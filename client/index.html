@@ -15,7 +15,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="foot">
 <canvas id="gl"></canvas>
 
 <style>
@@ -46,11 +46,23 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pedal.on{background:rgba(233,181,72,.9);color:var(--ink);transform:scale(.94)}
 #gas{right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px;font-size:30px}
 #brake{right:calc(132px + var(--sr));bottom:calc(20px + var(--sb));width:76px;height:76px;font-size:24px}
+#lookzone{position:fixed;right:0;top:0;bottom:0;width:54%}
+#enter{right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px;font-size:14px;display:none;background:rgba(233,181,72,.92);color:var(--ink)}
+#exit{right:calc(140px + var(--sr));bottom:calc(112px + var(--sb));width:60px;height:60px;font-size:11px;display:none}
+body.car #exit.ok{display:flex}
+body.foot #gas,body.foot #brake,body.foot #hand,body.foot #speed{display:none}
+body.foot.near #enter{display:flex}
+#fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
+#fade.on{opacity:1}
 #hand{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:64px;height:64px}
 </style>
+<div id="lookzone"></div>
 <div id="joyzone"></div>
 <div id="joyhint">◀ ▶</div>
 <div id="joy"><div id="knob"></div></div>
+<button class="pedal" id="enter" aria-label="Monter en voiture">MONTER</button>
+<button class="pedal" id="exit" aria-label="Sortir de la voiture">SORTIR</button>
+<div id="fade"></div>
 <button class="pedal" id="hand" aria-label="Frein à main">DRIFT</button>
 <button class="pedal" id="brake" aria-label="Freiner ou reculer">▼</button>
 <button class="pedal" id="gas" aria-label="Accélérer">▲</button>
@@ -89,10 +101,11 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style>
 <div id="start" class="overlay">
   <h1>PROJET OBÉLISQUE</h1>
-  <p>Pouce gauche : direction. Pouce droit : ▲ accélérer, ▼ freiner / reculer, DRIFT pour déraper.</p>
+  <p>À pied : pouce gauche pour marcher, pouce droit pour regarder autour. Approche-toi d'une voiture et touche MONTER.</p>
+  <p>En voiture : pouce gauche pour tourner, ▲ accélérer, ▼ freiner / reculer, DRIFT pour déraper, SORTIR à l'arrêt.</p>
   <p>Fais le tour de l'obélisque et franchis la ligne à damier pour chronométrer ton tour.</p>
   <div class="go">Toucher pour jouer</div>
-  <div class="tag">Prototype M1 — décor provisoire</div>
+  <div class="tag">Prototype — décor provisoire</div>
 </div>
 <div id="rotate" class="overlay"><span>⟳</span>Tourne ton téléphone en paysage</div>
 

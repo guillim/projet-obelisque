@@ -6,11 +6,9 @@ const errs = []; p.on('console', m => { if (m.type() === 'error') errs.push(m.te
 await p.goto('file://' + process.cwd() + '/dist/index.html#test');
 await p.waitForFunction(() => window.__game);
 const shot = async (name, setup) => { const info = await p.evaluate(setup); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 80 }); console.log(name, JSON.stringify(info)); };
-await shot('m1-depart', () => { const g = window.__game; const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
-await shot('m1-ligne', () => { const g = window.__game; g.set({ x: 60, y: -6, h: Math.PI / 2, vx: 0, vy: 20 }); g.step(30); const r = g.render(); return { calls: r.calls, tris: r.triangles, lap: g.lap.running }; });
-await shot('m1-nord', () => { const g = window.__game; g.set({ x: 50, y: 40, h: 2.2, vx: -10, vy: 14, steer: 0.3 }); g.step(20); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
-await shot('m1-fontaine', () => { const g = window.__game; g.set({ x: -30, y: -85, h: 0.9, vx: 5, vy: 5 }); g.step(5); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
-await p.evaluate(() => document.getElementById('gear').click());
-await p.screenshot({ path: '../qa/m1-reglages.jpg', type: 'jpeg', quality: 80 });
+await shot('m3-pied-depart', () => { const g = window.__game; g.step(2); const r = g.render(); return { calls: r.calls, mode: g.mode(), near: g.near() }; });
+await shot('m3-pied-marche', () => { const g = window.__game; g.setWalker({ x: 20, y: -30, h: 2, vx: -2.5, vy: 5 }, 2.0); g.step(1); const r = g.render(); return { calls: r.calls, near: g.near() }; });
+await shot('m3-en-voiture', () => { const g = window.__game; g.setWalker({ x: 58.5, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); g.setCar(0, { vy: 18 }); g.step(40); const r = g.render(); return { calls: r.calls, mode: g.mode() }; });
+await shot('m3-sortie', () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0 }); g.step(30); g.exit(); g.step(2); const r = g.render(); return { mode: g.mode(), w: [g.walker.x.toFixed(1), g.walker.y.toFixed(1)], car: [g.cars[0].x.toFixed(1), g.cars[0].y.toFixed(1)] }; });
 console.log('errors', JSON.stringify(errs));
 await b.close();

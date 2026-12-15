@@ -60,3 +60,32 @@ describe('tour chronométré', () => {
     expect(l.best).not.toBeNull(); expect(l.best!).toBeGreaterThan(5);
   });
 });
+
+import { collideCars } from '@shared/car';
+import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
+
+describe('à pied', () => {
+  it('atteint sa vitesse de course et s\'arrête net', () => {
+    const w = makeWalker(100, 0, 0);
+    for (let i = 0; i < 60; i++) stepWalker(w, 1, 0, DEFAULT_WALKER, [], DT);
+    expect(Math.hypot(w.vx, w.vy)).toBeCloseTo(DEFAULT_WALKER.speed, 1);
+    for (let i = 0; i < 30; i++) stepWalker(w, 0, 0, DEFAULT_WALKER, [], DT);
+    expect(Math.hypot(w.vx, w.vy)).toBeLessThan(0.01);
+  });
+  it('ne traverse ni la fontaine, ni l\'obélisque, ni une voiture', () => {
+    const w = makeWalker(0, 30, Math.PI / 2);
+    for (let i = 0; i < 600; i++) { stepWalker(w, 0, 1, DEFAULT_WALKER, [], DT); expect(Math.hypot(w.x, w.y - 52)).toBeGreaterThan(9.5); }
+    const o = makeWalker(20, 0.3, Math.PI);
+    for (let i = 0; i < 600; i++) { stepWalker(o, -1, 0, DEFAULT_WALKER, [], DT); expect(Math.max(Math.abs(o.x), Math.abs(o.y))).toBeGreaterThan(4.2); }
+    const car = makeCar(100, 0, Math.PI / 2), p = makeWalker(90, 0, 0);
+    for (let i = 0; i < 300; i++) { stepWalker(p, 1, 0, DEFAULT_WALKER, [car], DT); expect(Math.hypot(p.x - 100, p.y)).toBeGreaterThan(1.2); }
+  });
+});
+
+describe('chocs entre voitures', () => {
+  it('sépare les voitures et transmet de l\'élan', () => {
+    const a = makeCar(0, -98, 0), b = makeCar(20, -98, 0); a.vx = 20;
+    for (let i = 0; i < 120; i++) { stepCar(a, inp({ throttle: 1 }), DEFAULT_CAR, DT); stepCar(b, inp({ handbrake: true }), DEFAULT_CAR, DT); collideCars(a, b, DEFAULT_CAR); }
+    expect(b.x).toBeGreaterThan(21); expect(b.x - a.x).toBeGreaterThan(4.4);
+  });
+});

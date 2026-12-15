@@ -24,8 +24,9 @@ export function unlockAudio(): void {
 
 const GEARS = [0, 9, 17, 26, 40];
 
-export function updateAudio(speed: number, throttle: number, slip: number): void {
+export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true): void {
   if (!ctx) return;
+  if (!engineOn) { engGain.gain.setTargetAtTime(0, ctx.currentTime, 0.1); skidGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
   const v = Math.abs(speed);
   let gi = 0; while (gi < GEARS.length - 2 && v > GEARS[gi + 1]) gi++;
   const frac = Math.min(1, (v - GEARS[gi]) / (GEARS[gi + 1] - GEARS[gi]));

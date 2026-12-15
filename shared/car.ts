@@ -164,3 +164,27 @@ function collide(s: CarState, c: CarConfig): void {
     if (py < -my) pushOut(s, c, 0, 1, -my - py);
   }
 }
+
+export const CAR_CIRCLE_R = CAR_R, CAR_CIRCLE_OFF = CAR_OFF;
+export const IDLE_INPUT: CarInput = { steer: 0, throttle: 0, brake: 0, handbrake: true };
+
+// Choc entre deux voitures (masses égales) : séparation + échange d'élan le long de la normale.
+export function collideCars(a: CarState, b: CarState, c: CarConfig): void {
+  const dxc = b.x - a.x, dyc = b.y - a.y;
+  if (dxc * dxc + dyc * dyc > 25) return;
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    const oa = i ? -CAR_OFF : CAR_OFF, ob = j ? -CAR_OFF : CAR_OFF;
+    const dx = b.x + Math.cos(b.h) * ob - (a.x + Math.cos(a.h) * oa);
+    const dy = b.y + Math.sin(b.h) * ob - (a.y + Math.sin(a.h) * oa);
+    const d2 = dx * dx + dy * dy, rr = CAR_R * 2;
+    if (d2 >= rr * rr || d2 < 1e-9) continue;
+    const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, pen = (rr - d) / 2;
+    a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
+    const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    if (vn < 0) {
+      const jn = -(1 + c.restitution) * vn / 2;
+      a.vx -= jn * nx; a.vy -= jn * ny; b.vx += jn * nx; b.vy += jn * ny;
+      a.hit = Math.max(a.hit, -vn); b.hit = Math.max(b.hit, -vn);
+    }
+  }
+}

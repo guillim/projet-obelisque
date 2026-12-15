@@ -192,6 +192,40 @@ export function buildScene(renderer: THREE.WebGLRenderer): THREE.Scene {
 
 export interface CarVisual { root: THREE.Group; chassis: THREE.Group; frontWheels: THREE.Object3D[]; wheels: THREE.Mesh[] }
 
+function blobShadow(w: number, d: number): THREE.Mesh {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d')!; const gr = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(30,20,50,0.55)'); gr.addColorStop(1, 'rgba(30,20,50,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; return m;
+}
+
+export interface WalkerVisual { root: THREE.Group; body: THREE.Group; legL: THREE.Group; legR: THREE.Group; armL: THREE.Group; armR: THREE.Group }
+
+// Personnage stylisé en volumes simples (avant = +x), animé par code : aucun fichier externe.
+export function buildWalker(shirt: number): WalkerVisual {
+  const root = new THREE.Group(), body = new THREE.Group();
+  const lam = (c: number) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const skin = lam(0xe9b98f), top = lam(shirt), pants = lam(0x34405a), shoe = lam(0x23232b), hair = lam(0x3a2a22);
+  const part = (parent: THREE.Object3D, w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m;
+  };
+  part(body, 0.3, 0.62, 0.5, top, 0, 1.22, 0);
+  part(body, 0.26, 0.28, 0.28, skin, 0.01, 1.71, 0);
+  part(body, 0.29, 0.1, 0.3, hair, -0.01, 1.87, 0);
+  const limb = (z: number, y: number, len: number, w: number, mat: THREE.Material, end: THREE.Material) => {
+    const g = new THREE.Group(); g.position.set(0, y, z);
+    part(g, w, len, w, mat, 0, -len / 2, 0); part(g, w + 0.06, 0.1, w, end, 0.03, -len - 0.04, 0);
+    body.add(g); return g;
+  };
+  const legL = limb(0.13, 0.92, 0.8, 0.2, pants, shoe), legR = limb(-0.13, 0.92, 0.8, 0.2, pants, shoe);
+  const armL = limb(0.33, 1.5, 0.55, 0.14, top, skin), armR = limb(-0.33, 1.5, 0.55, 0.14, top, skin);
+  const blob = blobShadow(1.5, 1.3); blob.position.y = 0.03; root.add(blob);
+  root.add(body);
+  return { root, body, legL, legR, armL, armR };
+}
+
 export function buildCar(color: number): CarVisual {
   const root = new THREE.Group(), chassis = new THREE.Group();
   const lam = (c: number, e = 0) => new THREE.MeshLambertMaterial({ color: c, emissive: e });
@@ -213,14 +247,7 @@ export function buildCar(color: number): CarVisual {
     const w = new THREE.Mesh(wheelGeo, wheelMat); pivot.add(w); root.add(pivot); wheels.push(w);
     if (x > 0) frontWheels.push(pivot);
   }
-  // Ombre « blob »
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-  const g = cv.getContext('2d')!; const gr = g.createRadialGradient(32, 32, 6, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(30,20,50,0.55)'); gr.addColorStop(1, 'rgba(30,20,50,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  const blob = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.4),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
-  blob.rotation.x = -Math.PI / 2; blob.position.set(0.5, 0.03, -0.2); root.add(blob);
+  const blob = blobShadow(6.4, 3.4); blob.position.set(0.5, 0.03, -0.2); root.add(blob);
   root.add(chassis);
   return { root, chassis, frontWheels, wheels };
 }
