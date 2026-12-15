@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 const PORT = 2599, sleep = ms => new Promise(r => setTimeout(r, ms));
-const startServer = () => spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + '/dist' }, stdio: 'inherit' });
+const startServer = () => spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' });
 let srv = startServer(); await sleep(700);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [], pages = [];
@@ -47,5 +47,18 @@ check('Alice a repris sa voiture', await A.evaluate(() => window.__game.mode() =
 // Alice sort : la voiture redevient libre pour tous
 await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); }); await sleep(500);
 check('voiture libérée', await C.evaluate(i => window.__game.net.carOwner[i] === -1, carA.i));
+// Câlin : Chloé rejoint Bob et le câline ; Bob est en léthargie 5 s, Alice voit les cœurs.
+const bobPos = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, id: window.__game.net.id }));
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy: 0 }), [bobPos.x, bobPos.y]); await sleep(700);
+await C.evaluate(() => window.__game.hug()); await sleep(500);
+check('Bob est en léthargie', await B.evaluate(() => window.__game.lulled()));
+check('Alice voit le câlin', await A.evaluate(id => window.__game.hugged.has(id), bobPos.id));
+const x0 = await B.evaluate(() => window.__game.walker.x);
+await B.evaluate(() => { const g = window.__game; window.__w = setInterval(() => { g.walker.vx = 0.74; }, 16); }); await sleep(1000);
+check('Bob engourdi avance à peine', (await B.evaluate(() => window.__game.walker.x)) - x0 < 1.2);
+await C.evaluate(() => window.__game.hug()); await sleep(300);
+check('pas de second câlin immédiat (délai serveur)', await B.evaluate(() => { const g = window.__game; return (g.hugged.get(g.net.id) ?? 0) - performance.now() < 4300; }));
+await sleep(4200);
+check('léthargie terminée après 5 s', await B.evaluate(() => !window.__game.lulled()));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

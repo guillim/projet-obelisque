@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { CAR_SPAWNS, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
+import { CAR_SPAWNS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { STATICS, WORLD } from '@shared/world';
-import { buildCar, buildLabel, buildScene, buildWalker, type CarVisual, type WalkerVisual } from './scene';
+import { buildCar, buildHeart, buildLabel, buildScene, buildWalker, type CarVisual, type WalkerVisual } from './scene';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { muteAudio, unlockAudio, updateAudio } from './audio';
-import { claim, connect, net, sampleRemotes, sendLap, sendRelease, sendState, type Remote } from './net';
+import { claim, connect, net, sampleRemotes, sendHug, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -22,8 +22,9 @@ renderer.toneMappingExposure = 1.05;
 const PR_MAX = Math.min(window.devicePixelRatio || 1, 1.5), PR_MIN = 0.75;
 let pixelRatio = PR_MAX;
 renderer.setPixelRatio(pixelRatio);
+renderer.shadowMap.enabled = true;
 
-const scene = buildScene(renderer);
+const world = buildScene(renderer), scene = world.scene;
 const camera = new THREE.PerspectiveCamera(cam.fov, 1, 0.5, 1200);
 
 function resize(): void {
@@ -35,8 +36,8 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 
 // --- État de jeu ---
 interface CarEntity { s: CarState; px: number; py: number; ph: number; v: CarVisual; roll: number; pitch: number; spin: number; yawRate: number; accel: number; remote: boolean; touched: number }
-const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h, color]) => {
-  const v = buildCar(color); scene.add(v.root);
+const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h, color], i) => {
+  const v = buildCar(color, i % 3); scene.add(v.root);
   return { s: makeCar(x, y, h), px: x, py: y, ph: h, v, roll: 0, pitch: 0, spin: 0, yawRate: 0, accel: 0, remote: false, touched: 0 };
 });
 const carStates = cars.map(c => c.s);
@@ -72,7 +73,7 @@ const myState = () => mode === 'car'
   : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0 };
 
 function enterCar(): void {
-  if (mode !== 'foot' || nearCar < 0 || entering) return;
+  if (mode !== 'foot' || nearCar < 0 || entering || lulled()) return;
   const i = nearCar; entering = true;
   sendState(myState());
   void claim(i).then(ok => {
@@ -104,8 +105,32 @@ interface RemoteVisual { wv: WalkerVisual; label: THREE.Sprite; x: number; y: nu
 const remoteVisuals = new Map<number, RemoteVisual>();
 let remotes: Remote[] = [];
 
+// --- Câlins : 5 s de léthargie pour la personne câlinée, avec des cœurs au-dessus de sa tête ---
+const DUMMY = -99;                                   // mannequin d'entraînement, présent seulement hors ligne
+const dummy: Remote = { id: DUMMY, m: 0, x: 44, y: -30, h: -0.6, car: -1, steer: 0 };
+const hugged = new Map<number, number>();            // identifiant → fin de la léthargie
+const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
+let nearPlayer = -1, hugCd = 0, lullFrom = '', dummyRevenge = 0;
+const lulled = () => (hugged.get(net.id) ?? 0) > nowMs;
+function onHug(from: number, to: number): void {
+  hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + 900); posing.set(to, nowMs + 900);
+  if (to === net.id) { lullFrom = net.roster.get(from)?.name ?? 'Mannequin'; releaseAll(); }
+}
+net.onHug = onHug;
+function hug(): void {
+  if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd) return;
+  hugCd = nowMs + 8000;
+  if (nearPlayer === DUMMY) { onHug(net.id, DUMMY); dummyRevenge = nowMs + HUG_MS + 1000; } else sendHug(nearPlayer);
+}
+el('hug').addEventListener('click', hug);
+
 function syncNet(now: number): void {
-  remotes = net.online ? sampleRemotes(now) : [];
+  remotes = net.online ? sampleRemotes(now) : [dummy];
+  if (!net.online) {
+    if (!net.roster.has(DUMMY)) net.roster.set(DUMMY, { name: 'Mannequin', color: 0xe07fa5 });
+    // Le mannequin rend le câlin : on peut ainsi essayer la léthargie tout seul.
+    if (dummyRevenge && now > dummyRevenge) { dummyRevenge = 0; if (mode === 'foot' && Math.hypot(walker.x - dummy.x, walker.y - dummy.y) < 3.5) onHug(DUMMY, net.id); }
+  } else net.roster.delete(DUMMY);
   for (let i = 0; i < cars.length; i++) cars[i].remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving;
   for (const r of remotes) {
     if (r.m === 1 && r.car >= 0 && r.car < cars.length && r.car !== driving) {
@@ -154,9 +179,11 @@ function step(): void {
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const st = readStick();
+    const st = readStick(), slow = lulled() ? 0.12 : 1;
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
-    stepWalker(walker, fx * st.y + fy * st.x, fy * st.y - fx * st.x, foot, carStates, DT);
+    stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, carStates, DT);
+    nearPlayer = -1; let bestP = HUG_RANGE;
+    for (const r of remotes) { if (r.m !== 0) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; nearPlayer = r.id; } }
     nearCar = -1; let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
       if (!carFree(i)) continue;
@@ -179,13 +206,17 @@ function netSend(): void {
 }
 
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
+const lullEl = el('lull');
 const netBox = el('netbox'), netState = el('netState'), boardEl = el('board');
 let flashUntil = 0, hudTick = 0;
 function hud(now: number): void {
   if (lap.justFinished) { flashUntil = now + 2500; lapBox.classList.add('flash'); }
   if (flashUntil && now > flashUntil) { flashUntil = 0; lapBox.classList.remove('flash'); }
   if (++hudTick % 3) return;
-  body.classList.toggle('near', mode === 'foot' && nearCar >= 0);
+  body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled());
+  body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
+  const lu = lulled(); lullEl.classList.toggle('on', lu);
+  if (lu) lullEl.textContent = `♥ Câlin de ${lullFrom}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
   exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4);
   lapTime.textContent = flashUntil ? fmtTime(lap.last) : lap.running ? fmtTime(lap.time) : '--:--.--';
   if (lap.best !== null) lapBest.textContent = 'Meilleur tour ' + fmtTime(lap.best);
@@ -216,12 +247,38 @@ const tmp = new THREE.Vector3();
 function lerpAngle(a: number, b: number, t: number): number {
   let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t;
 }
-function animateWalker(v: WalkerVisual, phase: number, speed: number): void {
+function animateWalker(v: WalkerVisual, phase: number, speed: number, id: number): void {
   // Marche animée par code : balancement des jambes et des bras proportionnel à la vitesse
   const amp = Math.min(1, speed / 5) * 0.85, sw = Math.sin(phase) * amp;
   v.legL.rotation.z = sw; v.legR.rotation.z = -sw; v.armL.rotation.z = -sw * 0.8; v.armR.rotation.z = sw * 0.8;
   v.body.position.y = Math.abs(Math.cos(phase)) * 0.06 * amp;
-  v.body.rotation.z = -Math.min(1, speed / foot.speed) * 0.12;
+  v.body.rotation.z = -Math.min(1, speed / foot.speed) * 0.12; v.body.rotation.x = 0;
+  if ((posing.get(id) ?? 0) > nowMs) { v.armL.rotation.z = v.armR.rotation.z = 1.35; v.body.rotation.z = -0.14; }      // bras tendus
+  else if ((hugged.get(id) ?? 0) > nowMs) { v.body.rotation.x = Math.sin(nowMs / 420) * 0.13; v.body.rotation.z = 0.1; v.body.position.y = -0.04; }  // dodeline
+}
+
+// Cœurs : petite réserve de sprites recyclés.
+const hearts = Array.from({ length: 28 }, () => { const sp = buildHeart(); scene.add(sp); return { sp, t0: -1e9, x: 0, z: 0, ph: 0 }; });
+let heartNext = 0, heartTick = 0;
+function emitHearts(): void {
+  if (nowMs < heartTick) return; heartTick = nowMs + 230;
+  for (const [id, until] of hugged) {
+    if (until <= nowMs) { hugged.delete(id); continue; }
+    let x: number, y: number;
+    if (id === net.id) { if (mode !== 'foot') continue; x = walker.x; y = walker.y; }
+    else { const r = remotes.find(q => q.id === id); if (!r) continue; x = r.x; y = r.y; }
+    const hrt = hearts[heartNext++ % hearts.length];
+    hrt.t0 = nowMs; hrt.x = x + (Math.random() - 0.5) * 0.5; hrt.z = -y + (Math.random() - 0.5) * 0.5; hrt.ph = Math.random() * 6;
+  }
+}
+function renderHearts(): void {
+  emitHearts();
+  for (const hrt of hearts) {
+    const a = (nowMs - hrt.t0) / 1500;
+    if (a < 0 || a >= 1) { hrt.sp.visible = false; continue; }
+    hrt.sp.visible = true; hrt.sp.position.set(hrt.x + Math.sin(hrt.ph + a * 5) * 0.18, 2.6 + a * 1.5, hrt.z);
+    const sc = 0.28 + a * 0.3; hrt.sp.scale.set(sc, sc, 1); hrt.sp.material.opacity = 1 - a * a;
+  }
 }
 
 function renderRemotes(dt: number): void {
@@ -242,10 +299,10 @@ function renderRemotes(dt: number): void {
       const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 2.4;
       rv.wv.root.position.set(r.x, 0, -r.y); rv.wv.root.rotation.y = r.h;
-      animateWalker(rv.wv, rv.phase, speed);
+      animateWalker(rv.wv, rv.phase, speed, r.id);
     }
     rv.x = r.x; rv.y = r.y;
-    rv.label.position.set(r.x, onFoot ? 2.5 : 2.7, -r.y);
+    rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);
   }
 }
 
@@ -261,7 +318,8 @@ function render(alpha: number, dt: number): void {
     for (const p of c.v.frontWheels) p.rotation.y = s.steer;
     c.spin -= s.vf * dt / 0.36; for (const w of c.v.wheels) w.rotation.z = c.spin;
   }
-  renderRemotes(dt);
+  renderRemotes(dt); renderHearts();
+  const foc = mode === 'car' ? cars[driving].s : walker; world.update(nowMs / 1000, foc.x, foc.y);
 
   if (mode === 'car') {
     const c = cars[driving], s = c.s;
@@ -281,7 +339,7 @@ function render(alpha: number, dt: number): void {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
     const speed = Math.hypot(walker.vx, walker.vy);
     wv.root.position.set(x, 0, -y); wv.root.rotation.y = lerpAngle(wPrev.h, walker.h, alpha);
-    walkPhase += speed * dt * 2.4; animateWalker(wv, walkPhase, speed);
+    walkPhase += speed * dt * 2.4; animateWalker(wv, walkPhase, speed, net.id);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
     if (!look.active && speed > 1.5) {
@@ -297,7 +355,7 @@ function render(alpha: number, dt: number): void {
 }
 
 // --- Résolution dynamique : on baisse la finesse plutôt que de perdre en fluidité ---
-let frames = 0, fpsT = 0, lowStreak = 0;
+let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true;
 function perf(now: number): void {
   frames++;
   if (now - fpsT < 1000) return;
@@ -306,7 +364,7 @@ function perf(now: number): void {
   lowStreak = fps < 50 ? lowStreak + 1 : 0;
   if (lowStreak >= 2 && pixelRatio > PR_MIN) {
     pixelRatio = Math.max(PR_MIN, pixelRatio - 0.125); renderer.setPixelRatio(pixelRatio); resize(); lowStreak = 0;
-  }
+  } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }   // dernier recours : plus d'ombre dynamique
 }
 
 function advance(now: number, dt: number): void {
@@ -356,7 +414,7 @@ if (TEST) {
     render: () => { nowMs = performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); return renderer.info.render; },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
-    enter: enterCar, exit: exitCar, send: netSend,
+    enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);

@@ -8,8 +8,9 @@ import { CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
+const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; m: number; x: number; y: number; h: number; steer: number; car: number; best: number | null; lastMs: number; ready: boolean }
+interface Player { id: number; ws: WebSocket; name: string; color: number; m: number; x: number; y: number; h: number; steer: number; car: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number }
 interface Car { x: number; y: number; h: number; owner: number }
 interface Room { id: number; players: Map<number, Player>; cars: Car[] }
 
@@ -81,6 +82,14 @@ function onMessage(room: Room, p: Player, raw: string): void {
       p.car = -1; p.m = 0;
       break;
     }
+    case 'hug': {
+      // Câlin : les deux joueurs à pied et proches ; 5 s de léthargie pour la cible, puis 5 s d'immunité.
+      const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
+      if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
+      p.hugCd = now + 8000; to.immune = now + 10000;
+      broadcast(room, { t: 'hug', from: p.id, to: to.id });
+      break;
+    }
     case 'lap': {
       const time = num(msg.time, 0, 3600, 0);
       if (p.m !== 1 || time < MIN_LAP_S) return;
@@ -107,6 +116,14 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ ok: true, rooms: rooms.length, players: rooms.reduce((n, r) => n + r.players.size, 0), ...stats }));
     return;
   }
+  // Three.js servi depuis le paquet npm installé sur le serveur (variante légère du client).
+  if (THREE_DIR && /^\/vendor\/three\/(build|examples\/jsm)\/[\w./-]+\.js$/.test(url) && !url.includes('..')) {
+    fs.readFile(path.join(THREE_DIR, url.slice('/vendor/three/'.length)), (err, data) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'public, max-age=31536000, immutable' }); res.end(data);
+    });
+    return;
+  }
   const file = path.join(DIST, path.normalize(url === '/' ? '/index.html' : url));
   if (!file.startsWith(DIST)) { res.writeHead(403); res.end(); return; }
   fs.readFile(file, (err, data) => {
@@ -119,7 +136,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, best: null, lastMs: 0, ready: false };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0 };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {

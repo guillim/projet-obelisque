@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Projet Obélisque</title>
-<meta name="claude:search" content="Prototype de jeu de conduite arcade en 3D pour téléphone, sur une grande place stylisée avec un obélisque au centre. On pilote une voiture au pouce avec un joystick et des pédales tactiles, et on chronomètre ses tours de l'obélisque. Jeu de course, driving game, démo mobile.">
+<meta name="claude:search" content="Prototype de jeu en 3D pour téléphone sur une grande place parisienne stylisée, avec un obélisque, des fontaines et des façades à colonnades. On se promène à pied, on monte en voiture pour chronométrer ses tours de l'obélisque, et on peut faire un câlin à un mannequin qui fait apparaître des cœurs. Jeu de conduite arcade, monde ouvert, démo mobile.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f0c998">
@@ -56,6 +56,11 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 body.car #exit.ok{display:flex}
 body.foot #gas,body.foot #brake,body.foot #hand,body.foot #speed{display:none}
 body.foot.near #enter{display:flex}
+#hug{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:72px;height:72px;font-size:12px;display:none;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
+#hug span{font-size:22px;line-height:1}
+body.foot.canhug #hug{display:flex}
+#lull{position:fixed;inset:0;pointer-events:none;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--sb));background:radial-gradient(ellipse at center,rgba(255,120,160,0) 35%,rgba(255,105,150,.5) 100%);color:#fff;font-size:17px;text-shadow:0 1px 6px rgba(90,20,50,.8);z-index:3}
+#lull.on{display:flex}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
 #hand{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:64px;height:64px}
@@ -66,6 +71,8 @@ body.foot.near #enter{display:flex}
 <div id="joy"><div id="knob"></div></div>
 <button class="pedal" id="enter" aria-label="Monter en voiture">MONTER</button>
 <button class="pedal" id="exit" aria-label="Sortir de la voiture">SORTIR</button>
+<button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
+<div id="lull"></div>
 <div id="fade"></div>
 <button class="pedal" id="hand" aria-label="Frein à main">DRIFT</button>
 <button class="pedal" id="brake" aria-label="Freiner ou reculer">▼</button>

@@ -11,6 +11,7 @@ export const net = {
   carOwner: CAR_SPAWNS.map(() => -1),
   carPos: CAR_SPAWNS.map(() => null as [number, number, number] | null),
   onChange: () => { /* remplacé par le jeu */ },
+  onHug: (_from: number, _to: number) => { /* remplacé par le jeu */ },
 };
 
 let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
@@ -33,6 +34,7 @@ function open(): void {
       case 'welcome': net.id = msg.id; net.online = true; net.onChange(); break;
       case 'roster': net.roster.clear(); for (const [id, name, color] of msg.l) net.roster.set(id, { name, color }); net.onChange(); break;
       case 'board': net.board = msg.l; net.onChange(); break;
+      case 'hug': net.onHug(msg.from, msg.to); break;
       case 'claimed': claimCb?.(msg.ok); claimCb = null; break;
       case 's': {
         const seen = new Set<number>();
@@ -65,6 +67,7 @@ export function connect(getHello: () => object): void {
 function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 export const sendState = (o: object) => tx({ t: 'st', ...o });
 export const sendRelease = (i: number, x: number, y: number, h: number) => tx({ t: 'release', i, x, y, h });
+export const sendHug = (to: number) => tx({ t: 'hug', to });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
   if (!net.online) return Promise.resolve(true);

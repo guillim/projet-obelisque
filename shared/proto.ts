@@ -3,18 +3,21 @@
 // Client → serveur
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
-//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }
+//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
 //   { t:'s', p:[[id,m,x,y,h,car,steer]...], c:[[x,y,h,owner]...] }   instantané, SEND_HZ fois par seconde
 //   { t:'claimed', i, ok }
 //   { t:'board', l:[[name,time]...] }
+//   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;
 export const INTERP_MS = 130;
 export const MIN_LAP_S = 9;
+export const HUG_MS = 5000;
+export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]
 export const CAR_SPAWNS: [number, number, number, number][] = [
