@@ -58,6 +58,8 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #enter{right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px;font-size:14px;display:none;background:rgba(233,181,72,.92);color:var(--ink)}
 #exit{right:calc(140px + var(--sr));bottom:calc(112px + var(--sb));width:60px;height:60px;font-size:11px;display:none}
 body.car #exit.ok{display:flex}
+#horn{right:calc(34px + var(--sr));bottom:calc(208px + var(--sb));width:52px;height:52px;font-size:20px;display:none}
+body.car #horn{display:flex}
 body.foot #gas,body.foot #brake,body.foot #hand,body.foot #speed{display:none}
 body.foot.near #enter{display:flex}
 #hug{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:72px;height:72px;font-size:12px;display:none;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
@@ -74,6 +76,7 @@ body.foot.canhug #hug{display:flex}
 <div id="joyhint">◀ ▶</div>
 <div id="joy"><div id="knob"></div></div>
 <button class="pedal" id="enter" aria-label="Monter en voiture">MONTER</button>
+<button class="pedal" id="horn" aria-label="Klaxon">📣</button>
 <button class="pedal" id="exit" aria-label="Sortir de la voiture">SORTIR</button>
 <button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
 <div id="lull"></div>

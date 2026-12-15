@@ -113,3 +113,18 @@ describe('circulation', () => {
     expect(c.v).toBeGreaterThan(7); expect(laneLength(LANES[0])).toBeGreaterThan(300);
   });
 });
+
+import { makePeds, stepPeds } from '@shared/peds';
+describe('promeneurs', () => {
+  it('marchent, restent hors de la chaussée et s\'écartent d\'un joueur', () => {
+    const peds = makePeds(36); let moved = 0; const x0 = peds.map(p => p.st.x);
+    for (let i = 0; i < 60 * 40; i++) stepPeds(peds, [], DT);
+    peds.forEach((p, i) => { if (Math.abs(p.st.x - x0[i]) > 1) moved++;
+      const onIsland = Math.abs(p.st.x) <= 34 && Math.abs(p.st.y) <= 78, onWalk = Math.abs(p.st.y) >= 93 || Math.abs(p.st.x) >= 168;
+      expect(onIsland || onWalk).toBe(true); expect(Number.isFinite(p.st.x + p.st.y)).toBe(true); });
+    expect(moved).toBeGreaterThan(20);
+    const p = peds[0], me = { x: p.st.x + 0.6, y: p.st.y, fast: false }, d0 = Math.hypot(p.st.x - me.x, p.st.y - me.y);
+    for (let i = 0; i < 60; i++) stepPeds(peds, [me], DT);
+    expect(Math.hypot(p.st.x - me.x, p.st.y - me.y)).toBeGreaterThan(d0);
+  });
+});

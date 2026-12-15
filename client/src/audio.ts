@@ -1,5 +1,6 @@
 // Son synthétisé (aucun fichier) : moteur lié à la vitesse, crissement en dérapage.
 let ctx: AudioContext | null = null;
+let cityGain: GainNode, fountainGain: GainNode;
 let o1: OscillatorNode, o2: OscillatorNode, engGain: GainNode, lp: BiquadFilterNode, skidGain: GainNode;
 
 export function unlockAudio(): void {
@@ -19,6 +20,11 @@ export function unlockAudio(): void {
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.5;
     skidGain = ctx.createGain(); skidGain.gain.value = 0;
     noise.connect(bp).connect(skidGain).connect(ctx.destination); noise.start();
+    // Rumeur de ville (grave et continue) et bruissement des fontaines (selon la distance)
+    const city = ctx.createBiquadFilter(); city.type = 'lowpass'; city.frequency.value = 260;
+    cityGain = ctx.createGain(); cityGain.gain.value = 0.06; noise.connect(city).connect(cityGain).connect(ctx.destination);
+    const fo = ctx.createBiquadFilter(); fo.type = 'highpass'; fo.frequency.value = 2200;
+    fountainGain = ctx.createGain(); fountainGain.gain.value = 0; noise.connect(fo).connect(fountainGain).connect(ctx.destination);
   } catch { ctx = null; }
 }
 
@@ -39,4 +45,19 @@ export function updateAudio(speed: number, throttle: number, slip: number, engin
   skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
 }
 
-export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; } }
+export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; } }
+
+// dist : distance à la fontaine la plus proche (m).
+export function updateAmbience(dist: number): void {
+  if (!ctx) return;
+  fountainGain.gain.setTargetAtTime(0.05 * Math.max(0, 1 - dist / 45) ** 2, ctx.currentTime, 0.2);
+}
+
+// Klaxon deux tons ; volume de 0 à 1.
+export function honk(volume = 1, pitch = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11 * volume, t + 0.02); g.gain.setValueAtTime(0.11 * volume, t + 0.28); g.gain.linearRampToValueAtTime(0, t + 0.36);
+  for (const hz of [415, 523]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz * pitch; o.connect(f); o.start(t); o.stop(t + 0.4); }
+  f.connect(g).connect(ctx.destination);
+}

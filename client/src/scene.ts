@@ -256,7 +256,8 @@ function colored(parts: Part[]): THREE.BufferGeometry {
 }
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const cyl = (rt: number, rb: number, h: number, seg: number, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y, z);
-const ball = (r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 10, 8).scale(sx, sy, sz).translate(x, y, z);
+let LO = false;   // géométries allégées (foule)
+const ball = (r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, LO ? 6 : 10, LO ? 4 : 8).scale(sx, sy, sz).translate(x, y, z);
 const lathe = (pts: [number, number][], seg = 16) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 function texBox(w: number, h: number, d: number): THREE.BoxGeometry {
   const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
@@ -378,7 +379,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     const cx = sx * 63;
     add(texBox(96, 7, 20), lam(0xffffff, { map: rep(tex.arcade, 17) }), cx, 3.5, zF - 10);
     add(texBox(70, 12.6, 14), lam(0xffffff, { map: rep(tex.loggia, 13) }), cx, 13.3, zF - 13);
-    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f], [box(95, 1.1, 0.4, 0, 22.4, 10.4), 0xdfcfa8]]), vcFlat, cx, 0, zF - 10);
+    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f]]), vcFlat, cx, 0, zF - 10);
     add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
     for (const ex of [-41, 41]) {
       add(new THREE.BoxGeometry(14, 12.6, 20.4), lam(0xffffff, { map: rep(tex.wall, 3) }), cx + ex, 13.3, zF - 10);
@@ -388,6 +389,24 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
   }
   inst(colGeo, vcSmooth, cols);
+  // Relief : piles entre les arcades, modillons sous la corniche, lucarnes et cheminées sur le comble, balustres au faîte
+  const piers: THREE.Matrix4[] = [], mods: THREE.Matrix4[] = [], dorm: THREE.Matrix4[] = [], chim: THREE.Matrix4[] = [];
+  for (const sx of [-1, 1]) {
+    const cx = sx * 63;
+    for (let i = 0; i <= 17; i++) piers.push(T(cx - 48 + i * (96 / 17), 0, zF + 0.18));
+    for (let x = -48; x <= 48; x += 1.2) mods.push(T(cx + x, 19.35, zF + 0.95));
+    for (let x = -36; x <= 36; x += 8) dorm.push(T(cx + x, 22.2, zF - 3.6));
+    for (let x = -40; x <= 40; x += 16) chim.push(T(cx + x, 25.6, zF - 12));
+  }
+  inst(colored([[box(0.9, 6.9, 0.5, 0, 3.45, 0), 0xdccaa2], [box(1.15, 0.35, 0.62, 0, 5.2, 0), 0xe6d6b0], [box(1.1, 0.5, 0.6, 0, 0.25, 0), 0xc4b088]]), vcFlat, piers);
+  inst(box(0.42, 0.34, 0.6), lam(0xdccaa2), mods);
+  inst(colored([[box(1.9, 2.0, 1.6, 0, 1.0, 0), 0xe0d0aa], [box(1.1, 1.3, 0.1, 0, 1.0, 0.8), 0x2c3848], [box(2.2, 0.3, 1.9, 0, 2.1, 0), 0x596074]]), vcFlat, dorm);
+  inst(colored([[box(2.6, 3.2, 1.2, 0, 1.6, 0), 0xcdbb96], [box(2.8, 0.25, 1.4, 0, 3.3, 0), 0xb9a680], [cyl(0.22, 0.25, 0.7, 6, -0.8, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0.8, 3.75, 0), 0xa8563e]]), vcFlat, chim);
+  const balTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e6d6b0'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 10, w, 10);
+    for (let i = 0; i < 4; i++) { const x = i * 16 + 8; g.beginPath(); g.moveTo(x - 2.5, 9); g.quadraticCurveTo(x - 7, 30, x - 3, 44); g.lineTo(x - 2.5, 54); g.lineTo(x + 2.5, 54); g.lineTo(x + 3, 44); g.quadraticCurveTo(x + 7, 30, x + 2.5, 9); g.fill(); } });
+  balTex.wrapS = THREE.RepeatWrapping; balTex.repeat.x = 60;
+  const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * 63, 22.45, zF + 1.05);
   // Rue au nord, bordée d'immeubles, fermée par un temple à colonnes dans la brume
   for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), lam(0xffffff, { map: rep(tex.street, 44) }), sx * 30, 12, zF - 20 - 140);
   add(new THREE.PlaneGeometry(30, 300).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, zF - 150);
@@ -477,24 +496,65 @@ function blobShadow(w: number, d: number, a = 0.5): THREE.Mesh {
   m.rotation.x = -Math.PI / 2; return m;
 }
 
+interface WalkerGeo { body: THREE.BufferGeometry; leg: THREE.BufferGeometry; arm: THREE.BufferGeometry }
+function walkerGeo(shirt: number, pants = 0x2f3a52, hair = 0x3a2a22): WalkerGeo {
+  const skin = 0xe2b08a, shoe = 0x1f1f26;
+  const cap = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, LO ? 1 : 3, LO ? 5 : 8);
+  const limb = (len: number, rad: number, c: number, end: number, foot: boolean) => colored([[cap(rad, len - rad * 2).translate(0, -len / 2, 0), c],
+    foot ? [ball(0.1, 0.06, -len - 0.02, 0, 1.5, 0.6, 0.9), end] : [ball(rad * 0.95, 0, -len - 0.02, 0), end]]);
+  return {
+    body: colored([[cap(0.2, 0.34).scale(0.8, 1, 1.15).translate(0, 1.24, 0), shirt], [ball(0.19, 0, 0.97, 0, 0.85, 0.7, 1.1), pants],
+      [ball(0.155, 0.01, 1.72, 0, 0.95, 1.08, 0.92), skin], [ball(0.165, -0.02, 1.76, 0, 0.98, 0.95, 0.97), hair], [cyl(0.06, 0.07, 0.1, 6, 0, 1.56, 0), skin]]),
+    leg: limb(0.84, 0.085, pants, shoe, true), arm: limb(0.56, 0.06, shirt, skin, false),
+  };
+}
+const LEG = { y: 0.95, z: 0.1 }, ARM = { y: 1.5, z: 0.27 };
+
 // Personnage aux volumes arrondis (avant = +x), animé par code. 6 draw calls.
 export function buildWalker(shirt: number): WalkerVisual {
-  const root = new THREE.Group(), body = new THREE.Group();
-  const skin = 0xe2b08a, pants = 0x2f3a52, shoe = 0x1f1f26, hair = 0x3a2a22;
-  const cap = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 3, 8);
-  const mesh = (parts: Part[]) => { const m = new THREE.Mesh(colored(parts), vcSmooth); m.castShadow = true; return m; };
-  body.add(mesh([[cap(0.2, 0.34).scale(0.8, 1, 1.15).translate(0, 1.24, 0), shirt], [ball(0.19, 0, 0.97, 0, 0.85, 0.7, 1.1), pants],
-    [ball(0.155, 0.01, 1.72, 0, 0.95, 1.08, 0.92), skin], [ball(0.165, -0.02, 1.76, 0, 0.98, 0.95, 0.97), hair], [cyl(0.06, 0.07, 0.1, 6, 0, 1.56, 0), skin]]));
-  const limb = (z: number, y: number, len: number, rad: number, c: number, end: number, foot: boolean) => {
-    const parts: Part[] = [[cap(rad, len - rad * 2).translate(0, -len / 2, 0), c]];
-    parts.push(foot ? [ball(0.1, 0.06, -len - 0.02, 0, 1.5, 0.6, 0.9), end] : [ball(rad * 0.95, 0, -len - 0.02, 0), end]);
-    const m = mesh(parts); m.position.set(0, y, z); body.add(m); return m;
-  };
-  const legL = limb(0.1, 0.95, 0.84, 0.085, pants, shoe, true), legR = limb(-0.1, 0.95, 0.84, 0.085, pants, shoe, true);
-  const armL = limb(0.27, 1.5, 0.56, 0.06, shirt, skin, false), armR = limb(-0.27, 1.5, 0.56, 0.06, shirt, skin, false);
+  const root = new THREE.Group(), body = new THREE.Group(), geo = walkerGeo(shirt);
+  const mesh = (g: THREE.BufferGeometry, y = 0, z = 0) => { const m = new THREE.Mesh(g, vcSmooth); m.castShadow = true; m.position.set(0, y, z); body.add(m); return m; };
+  mesh(geo.body);
+  const legL = mesh(geo.leg, LEG.y, LEG.z), legR = mesh(geo.leg, LEG.y, -LEG.z), armL = mesh(geo.arm, ARM.y, ARM.z), armR = mesh(geo.arm, ARM.y, -ARM.z);
   const blob = blobShadow(1.1, 1.0, 0.45); blob.position.y = 0.03; root.add(blob);
   root.add(body);
   return { root, body, legL, legR, armL, armR };
+}
+
+// Foule : tous les promeneurs en 6 draw calls. La couleur d'instance ne teinte que les sommets blancs (le haut).
+export interface Crowd { set(i: number, x: number, y: number, h: number, phase: number, amp: number): void; commit(): void }
+export function buildCrowd(scene: THREE.Scene, n: number): Crowd {
+  LO = true; const geo = walkerGeo(0xffffff); LO = false;
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `
+	vColor = vec4( 1.0 );
+	vColor.rgb = color.rgb;
+#ifdef USE_INSTANCING_COLOR
+	if ( color.r > 0.97 && color.g > 0.97 && color.b > 0.97 ) vColor.rgb = instanceColor.rgb;
+#endif`);
+  };
+  const mk = (g: THREE.BufferGeometry) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; };
+  const body = mk(geo.body), legL = mk(geo.leg), legR = mk(geo.leg), armL = mk(geo.arm), armR = mk(geo.arm);
+  const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.1, 1.0).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.45 }), n);
+  shadow.frustumCulled = false; scene.add(shadow);
+  const shirts = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a], c = new THREE.Color();
+  for (let i = 0; i < n; i++) { c.setHex(shirts[i % shirts.length]); for (const m of [body, legL, legR, armL, armR]) m.setColorAt(i, c); }
+  const m4 = new THREE.Matrix4(), qh = new THREE.Quaternion(), qs = new THREE.Quaternion(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), zAxis = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const limb = (m: THREE.InstancedMesh, i: number, x: number, y: number, h: number, oy: number, oz: number, swing: number, bob: number) => {
+    // décalage latéral (oz) tourné par le cap ; balancement autour de l'axe transversal
+    p.set(x + Math.sin(h) * oz, oy + bob, -y + Math.cos(h) * oz); qs.setFromAxisAngle(zAxis, swing); q.copy(qh).multiply(qs); m4.compose(p, q, one); m.setMatrixAt(i, m4);
+  };
+  return {
+    set(i, x, y, h, phase, amp) {
+      qh.setFromAxisAngle(up, h); const sw = Math.sin(phase) * amp * 0.75, bob = Math.abs(Math.cos(phase)) * 0.05 * amp;
+      p.set(x, bob, -y); m4.compose(p, qh, one); body.setMatrixAt(i, m4);
+      p.set(x, 0, -y); m4.compose(p, qh, one); shadow.setMatrixAt(i, m4);
+      limb(legL, i, x, y, h, LEG.y, LEG.z, sw, bob); limb(legR, i, x, y, h, LEG.y, -LEG.z, -sw, bob);
+      limb(armL, i, x, y, h, ARM.y, ARM.z, -sw * 0.8, bob); limb(armR, i, x, y, h, ARM.y, -ARM.z, sw * 0.8, bob);
+    },
+    commit() { for (const m of [body, legL, legR, armL, armR, shadow]) m.instanceMatrix.needsUpdate = true; },
+  };
 }
 
 // ---------- Voitures ----------
@@ -503,9 +563,12 @@ export interface CarVisual { root: THREE.Group; chassis: THREE.Object3D; frontWh
 
 const wheelGeo = colored([[cyl(0.35, 0.35, 0.24, 16).rotateX(Math.PI / 2), 0x18181c], [cyl(0.21, 0.21, 0.26, 10).rotateX(Math.PI / 2), 0xb9bcc4], [cyl(0.07, 0.07, 0.28, 6).rotateX(Math.PI / 2), 0x55585f]]);
 const rearGeo = mergeGeometries([wheelGeo.clone().translate(0, 0, 0.84), wheelGeo.clone().translate(0, 0, -0.84)])!;
-function profile(pts: [number, number][], width: number, bevel: number): THREE.BufferGeometry {
-  const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath();
-  return new THREE.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -(width - bevel * 2) / 2);
+// Profil latéral lissé : chaque sommet est arrondi par une courbe passant par les milieux des segments voisins.
+function profile(pts: [number, number][], width: number, bevel: number, smooth = true): THREE.BufferGeometry {
+  const s = new THREE.Shape(), n = pts.length, mid = (i: number) => [(pts[i][0] + pts[(i + 1) % n][0]) / 2, (pts[i][1] + pts[(i + 1) % n][1]) / 2];
+  if (smooth) { const m0 = mid(0); s.moveTo(m0[0], m0[1]); for (let i = 1; i <= n; i++) { const c = pts[i % n], m = mid(i % n); if (c[1] < 0.35) { s.lineTo(c[0], c[1]); s.lineTo(m[0], m[1]); } else s.quadraticCurveTo(c[0], c[1], m[0], m[1]); } }
+  else { pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); }
+  return new THREE.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 3 }).translate(0, 0, -(width - bevel * 2) / 2);
 }
 
 interface CarGeo { paint: THREE.BufferGeometry; rest: THREE.BufferGeometry; L: number }
@@ -514,9 +577,9 @@ const carGeoCache = new Map<number, CarGeo>();
 function carGeo(kind: number): CarGeo {
   let c = carGeoCache.get(kind); if (c) return c;
   const L = kind === 1 ? 0.88 : 1, top = kind === 1 ? 1.5 : 1.42;
-  const body = profile([[-2.08 * L, 0.3], [2.02 * L, 0.3], [2.12 * L, 0.46], [2.1 * L, 0.7], [1.95 * L, 0.82], [1.5 * L, 0.9], [0.86 * L, 0.97], [-1.42 * L, 1.0], [-1.85 * L, kind === 1 ? 0.99 : 0.95], [-2.06 * L, kind === 1 ? 0.95 : 0.88], [-2.13 * L, 0.6]], 1.78, 0.1);
+  const body = profile([[-2.08 * L, 0.3], [2.02 * L, 0.3], [2.12 * L, 0.46], [2.1 * L, 0.7], [1.95 * L, 0.82], [1.5 * L, 0.9], [0.86 * L, 0.97], [-1.42 * L, 1.0], [-1.85 * L, kind === 1 ? 0.99 : 0.95], [-2.06 * L, kind === 1 ? 0.95 : 0.88], [-2.13 * L, 0.6]], 1.78, 0.16);
   const cabPts: [number, number][] = kind === 1 ? [[0.9 * L, 0.95], [0.4 * L, top - 0.04], [0.2 * L, top], [-1.5 * L, top], [-1.7 * L, top - 0.06], [-1.95 * L, 0.97]] : [[0.9, 0.95], [0.36, top - 0.04], [0.16, top], [-0.85, top], [-1.02, top - 0.05], [-1.5, 0.98]];
-  const cabin = profile(cabPts, 1.56, 0.07);
+  const cabin = profile(cabPts, 1.5, 0.12, false);
   const rx0 = cabPts[2][0], rx1 = cabPts[3][0], bx = (rx0 + rx1) / 2;
   const bare = (g: THREE.BufferGeometry) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
   // Peinture : caisse, pavillon, montants, rétroviseurs

@@ -10,6 +10,7 @@ export const net = {
   board: [] as [string, number][],
   carOwner: CAR_SPAWNS.map(() => -1),
   carPos: CAR_SPAWNS.map(() => null as [number, number, number] | null),
+  aiS: null as number[] | null,
   onChange: () => { /* remplacé par le jeu */ },
   onHug: (_from: number, _to: number) => { /* remplacé par le jeu */ },
 };
@@ -45,13 +46,14 @@ function open(): void {
           b.push({ at, m, x, y, h, car, steer }); if (b.length > 12) b.shift();
         }
         for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
+        net.aiS = msg.a ?? null;
         (msg.c as number[][]).forEach(([x, y, h, owner], i) => { net.carOwner[i] = owner; net.carPos[i] = [x, y, h]; });
         break;
       }
     }
   };
   sock.onclose = () => {
-    const was = net.online; net.online = false; buffers.clear(); claimCb?.(false); claimCb = null;
+    const was = net.online; net.online = false; net.aiS = null; buffers.clear(); claimCb?.(false); claimCb = null;
     if (was) net.onChange();
     // Hors d'un vrai serveur (page d'essai, fichier local) : on reste en solo sans insister.
     if (everConnected || attempts < 2) setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500);

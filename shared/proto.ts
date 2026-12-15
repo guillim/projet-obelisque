@@ -7,7 +7,7 @@
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
-//   { t:'s', p:[[id,m,x,y,h,car,steer]...], c:[[x,y,h,owner]...] }   instantané, SEND_HZ fois par seconde
+//   { t:'s', p:[[id,m,x,y,h,car,steer]...], c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
 //   { t:'claimed', i, ok }
 //   { t:'board', l:[[name,time]...] }
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
@@ -17,6 +17,7 @@ export const SEND_HZ = 15;
 export const INTERP_MS = 130;
 export const MIN_LAP_S = 9;
 export const HUG_MS = 5000;
+export const AI_CARS = 12;
 export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]

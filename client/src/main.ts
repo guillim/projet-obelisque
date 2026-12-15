@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { CAR_SPAWNS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SPAWNS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
+import { makePeds, stepPeds } from '@shared/peds';
+import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
-import { buildCar, buildHeart, buildLabel, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
+import { buildCar, buildHeart, buildLabel, buildCrowd, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
-import { muteAudio, unlockAudio, updateAudio } from './audio';
+import { honk, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
 import { claim, connect, net, sampleRemotes, sendHug, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
@@ -36,6 +38,7 @@ function resize(): void {
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
 
+const el2 = (id: string) => document.getElementById(id)!;
 // --- État de jeu ---
 interface CarEntity { s: CarState; px: number; py: number; ph: number; v: CarVisual; roll: number; pitch: number; spin: number; yawRate: number; accel: number; remote: boolean; touched: number }
 const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h, color], i) => {
@@ -44,9 +47,14 @@ const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h, color], i) => {
 });
 const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
-const AI_N = 12, ai = makeTraffic(AI_N), trafficVis = buildTraffic(scene, AI_N), fx = buildEffects(scene);
+const AI_N = AI_CARS, ai = makeTraffic(AI_N), trafficVis = buildTraffic(scene, AI_N), fx = buildEffects(scene);
 const allCarStates = [...carStates, ...ai.map(c => c.st)];
 const obstacles: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
+// Promeneurs d'ambiance (locaux à chaque téléphone)
+const PED_N = 36, peds = makePeds(PED_N), crowd = buildCrowd(scene, PED_N);
+const avoid: { x: number; y: number; fast: boolean }[] = [];
+const honkAt = new Float64Array(AI_N);
+el2('horn').addEventListener('pointerdown', () => honk(1, 0.92));
 const me = { name: '', color: PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] };
 const [sx0, sy0, sh0] = spawnPoint(0);
 const walker = makeWalker(sx0, sy0, sh0);
@@ -164,6 +172,18 @@ function step(): void {
   if (mode === 'foot') obstacles.push(walker);
   for (const r of remotes) if (r.m === 0) obstacles.push(r);
   stepTraffic(ai, obstacles, DT);
+  if (net.online && net.aiS) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
+    // En ligne, la circulation suit celle du serveur (correction douce de l'abscisse sur la voie)
+    const L = laneLength(LANES[ai[i].lane]); let d = (net.aiS[i] - ai[i].s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
+    ai[i].s += Math.abs(d) > 30 ? d : d * 0.06;
+  }
+  const meS = mode === 'car' ? cars[driving].s : walker;
+  for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
+    honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - Math.hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
+  }
+  avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2 });
+  for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1 });
+  stepPeds(peds, avoid, DT);
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
@@ -359,6 +379,8 @@ function render(alpha: number, dt: number): void {
   }
   for (let i = 0; i < AI_N; i++) trafficVis.set(i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
   trafficVis.commit(); fx.update(nowMs);
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; crowd.set(i, p.st.x, p.st.y, p.st.h, p.phase, p.amp); }
+  crowd.commit();
   renderRemotes(dt); renderHearts();
   const foc = mode === 'car' ? cars[driving].s : walker; world.update(nowMs / 1000, foc.x, foc.y);
 
@@ -423,6 +445,7 @@ function frame(now: number): void {
   if (started) {
     advance(now, dt);
     if (mode === 'car') { const s = cars[driving].s; updateAudio(s.vf, readCarInput().throttle, s.slip); } else updateAudio(0, 0, 0, false);
+    const fs = mode === 'car' ? cars[driving].s : walker; updateAmbience(Math.min(Math.hypot(fs.x, fs.y - 52), Math.hypot(fs.x, fs.y + 52)));
     hud(now);
   }
   render(started ? acc / DT : 1, dt);

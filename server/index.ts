@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD } from '../shared/world';
-import { CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
+import { AI_CARS, CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
+import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
@@ -12,7 +13,7 @@ const THREE_DIR = process.env.THREE_DIR ?? '';
 
 interface Player { id: number; ws: WebSocket; name: string; color: number; m: number; x: number; y: number; h: number; steer: number; car: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number }
 interface Car { x: number; y: number; h: number; owner: number }
-interface Room { id: number; players: Map<number, Player>; cars: Car[] }
+interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[] }
 
 const rooms: Room[] = [];
 let nextId = 1, nextRoom = 1;
@@ -23,7 +24,7 @@ const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number
 
 function pickRoom(): Room {
   let room = rooms.find(r => r.players.size < MAX_PLAYERS);
-  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SPAWNS.map(([x, y, h]) => ({ x, y, h, owner: -1 })) }; rooms.push(room); }
+  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SPAWNS.map(([x, y, h]) => ({ x, y, h, owner: -1 })), ai: makeTraffic(AI_CARS) }; rooms.push(room); }
   return room;
 }
 function send(p: Player, o: unknown): void { if (p.ws.readyState === 1) { const s = JSON.stringify(o); stats.bytesOut += s.length; p.ws.send(s); } }
@@ -104,7 +105,10 @@ function tick(): void {
     if (!room.players.size) continue;
     const ps: number[][] = [];
     for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer)]);
-    broadcast(room, { t: 's', p: ps, c: room.cars.map(c => [r2(c.x), r2(c.y), r2(c.h), c.owner]) });
+    // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
+    const obs: { x: number; y: number }[] = [...room.cars]; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0) obs.push(p);
+    stepTraffic(room.ai, obs, 1 / SEND_HZ);
+    broadcast(room, { t: 's', p: ps, c: room.cars.map(c => [r2(c.x), r2(c.y), r2(c.h), c.owner]), a: room.ai.map(c => Math.round(c.s * 10) / 10) });
   }
 }
 

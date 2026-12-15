@@ -10,6 +10,8 @@ const foot = (x, y, yaw) => [x, y, yaw];
 const view = ([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1); const r = g.render(); return { calls: r.calls, tris: r.triangles }; };
 await shot('v2-depart', view, foot(46, -44, 2.4));
 await shot('v2-obelisque', view, foot(26, -14, 2.6));
+await shot('v2-facade', view, foot(60, 99, 1.75));
+await shot('v2-ile', async ([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(240); const r = g.render(); return { calls: r.calls, tris: r.triangles }; }, foot(-6, -34, 1.2));
 await shot('v2-nord', view, foot(10, 60, 1.45));
 await shot('v2-fontaine', view, foot(18, 36, 2.3));
 await shot('v2-ouest', view, foot(-120, -8, 3.05));
