@@ -1,0 +1,41 @@
+// Son synthétisé (aucun fichier) : moteur lié à la vitesse, crissement en dérapage.
+let ctx: AudioContext | null = null;
+let o1: OscillatorNode, o2: OscillatorNode, engGain: GainNode, lp: BiquadFilterNode, skidGain: GainNode;
+
+export function unlockAudio(): void {
+  if (ctx) { void ctx.resume(); return; }
+  try {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    ctx = new AC();
+    lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+    engGain = ctx.createGain(); engGain.gain.value = 0;
+    o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o2 = ctx.createOscillator(); o2.type = 'square';
+    const g2 = ctx.createGain(); g2.gain.value = 0.35;
+    o1.connect(lp); o2.connect(g2).connect(lp); lp.connect(engGain).connect(ctx.destination);
+    o1.start(); o2.start();
+    const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.5;
+    skidGain = ctx.createGain(); skidGain.gain.value = 0;
+    noise.connect(bp).connect(skidGain).connect(ctx.destination); noise.start();
+  } catch { ctx = null; }
+}
+
+const GEARS = [0, 9, 17, 26, 40];
+
+export function updateAudio(speed: number, throttle: number, slip: number): void {
+  if (!ctx) return;
+  const v = Math.abs(speed);
+  let gi = 0; while (gi < GEARS.length - 2 && v > GEARS[gi + 1]) gi++;
+  const frac = Math.min(1, (v - GEARS[gi]) / (GEARS[gi + 1] - GEARS[gi]));
+  const f = 48 + frac * 78 + gi * 9;
+  const t = ctx.currentTime;
+  o1.frequency.setTargetAtTime(f, t, 0.05); o2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
+  lp.frequency.setTargetAtTime(320 + frac * 700 + throttle * 500, t, 0.08);
+  engGain.gain.setTargetAtTime(0.035 + throttle * 0.045, t, 0.08);
+  const s = Math.max(0, Math.min(1, (Math.abs(slip) - 2.5) / 6));
+  skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
+}
+
+export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; } }

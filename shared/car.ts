@@ -1,0 +1,166 @@
+// Modèle de voiture arcade 2D (type « bicyclette »), déterministe, sans dépendance.
+import { STATICS, WORLD, type StaticShape } from './world';
+
+export interface CarConfig {
+  maxSpeed: number;        // m/s
+  accel: number;           // m/s²
+  brake: number;           // m/s²
+  reverseAccel: number;    // m/s²
+  maxReverse: number;      // m/s
+  drag: number;            // 1/s
+  rolling: number;         // m/s²
+  wheelbase: number;       // m
+  steerMax: number;        // rad à l'arrêt
+  steerFalloff: number;    // m/s : vitesse à laquelle le braquage est divisé par 2
+  steerResponse: number;   // 1/s
+  grip: number;            // 1/s, adhérence latérale
+  gripHandbrake: number;   // 1/s, adhérence frein à main
+  slideStart: number;      // m/s latéral à partir duquel l'adhérence chute
+  slideGrip: number;       // 1/s, adhérence une fois en glisse
+  handbrakeDrag: number;   // 1/s
+  restitution: number;     // rebond sur obstacle
+}
+
+export const DEFAULT_CAR: CarConfig = {
+  maxSpeed: 34, accel: 11, brake: 26, reverseAccel: 7, maxReverse: 9,
+  drag: 0.05, rolling: 1.6, wheelbase: 2.6,
+  steerMax: 0.62, steerFalloff: 11, steerResponse: 9,
+  grip: 9, gripHandbrake: 1.3, slideStart: 5.5, slideGrip: 3.2,
+  handbrakeDrag: 0.55, restitution: 0.25,
+};
+
+// Bornes des curseurs du panneau de réglages : [min, max, pas].
+export const CAR_RANGES: Record<keyof CarConfig, [number, number, number]> = {
+  maxSpeed: [15, 60, 1], accel: [4, 25, 0.5], brake: [8, 45, 1], reverseAccel: [2, 15, 0.5],
+  maxReverse: [3, 20, 1], drag: [0, 0.3, 0.01], rolling: [0, 5, 0.1], wheelbase: [1.8, 3.6, 0.1],
+  steerMax: [0.2, 1.0, 0.02], steerFalloff: [3, 30, 0.5], steerResponse: [2, 20, 0.5],
+  grip: [2, 20, 0.5], gripHandbrake: [0.2, 6, 0.1], slideStart: [1, 15, 0.5], slideGrip: [0.5, 10, 0.1],
+  handbrakeDrag: [0, 2, 0.05], restitution: [0, 0.8, 0.05],
+};
+
+export interface CarState {
+  x: number; y: number; h: number;   // position, cap (rad, 0 = est, sens trigo)
+  vx: number; vy: number;            // vitesse monde
+  steer: number;                     // angle de braquage courant
+  slip: number;                      // vitesse latérale (pour effets)
+  vf: number;                        // vitesse longitudinale (pour HUD / son)
+  hit: number;                       // intensité du dernier choc (0 si aucun ce pas)
+}
+
+export interface CarInput { steer: number; throttle: number; brake: number; handbrake: boolean }
+
+export function makeCar(x: number, y: number, h: number): CarState {
+  return { x, y, h, vx: 0, vy: 0, steer: 0, slip: 0, vf: 0, hit: 0 };
+}
+
+const CAR_R = 1.0;      // rayon des deux cercles de collision
+const CAR_OFF = 1.25;   // décalage avant/arrière des cercles
+
+export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): void {
+  let cos = Math.cos(s.h), sin = Math.sin(s.h);
+  let vf = s.vx * cos + s.vy * sin;
+  let vl = -s.vx * sin + s.vy * cos;
+
+  // Longitudinal
+  if (inp.throttle > 0) {
+    const k = Math.max(0, 1 - vf / c.maxSpeed);
+    vf += c.accel * inp.throttle * (0.35 + 0.65 * k) * (vf < c.maxSpeed ? 1 : 0) * dt;
+  }
+  if (inp.brake > 0) {
+    if (vf > 0.4) vf = Math.max(0, vf - c.brake * inp.brake * dt);
+    else vf -= c.reverseAccel * inp.brake * Math.max(0, 1 + vf / c.maxReverse) * dt;
+  }
+  vf -= vf * c.drag * dt;
+  if (inp.throttle === 0 && inp.brake === 0) {
+    const d = Math.min(Math.abs(vf), c.rolling * dt);
+    vf -= Math.sign(vf) * d;
+  }
+  if (inp.handbrake) vf -= vf * c.handbrakeDrag * dt;
+
+  // Direction
+  const speed = Math.abs(vf);
+  const target = inp.steer * c.steerMax / (1 + speed / c.steerFalloff);
+  s.steer += (target - s.steer) * Math.min(1, c.steerResponse * dt);
+  const yaw = (vf / c.wheelbase) * Math.tan(s.steer);
+
+  // Recompose, tourne, redécompose : la rotation du cap crée la vitesse latérale.
+  s.vx = vf * cos - vl * sin;
+  s.vy = vf * sin + vl * cos;
+  s.h += yaw * dt;
+  cos = Math.cos(s.h); sin = Math.sin(s.h);
+  vf = s.vx * cos + s.vy * sin;
+  vl = -s.vx * sin + s.vy * cos;
+
+  // Adhérence latérale
+  let grip = c.grip;
+  if (inp.handbrake) grip = c.gripHandbrake;
+  else if (Math.abs(vl) > c.slideStart) grip = c.slideGrip;
+  vl -= vl * Math.min(1, grip * dt);
+
+  s.vx = vf * cos - vl * sin;
+  s.vy = vf * sin + vl * cos;
+  s.x += s.vx * dt;
+  s.y += s.vy * dt;
+  s.slip = vl;
+  s.vf = vf;
+  s.hit = 0;
+
+  collide(s, c);
+}
+
+function pushOut(s: CarState, c: CarConfig, nx: number, ny: number, pen: number): void {
+  s.x += nx * pen; s.y += ny * pen;
+  const vn = s.vx * nx + s.vy * ny;
+  if (vn < 0) {
+    s.vx -= (1 + c.restitution) * vn * nx;
+    s.vy -= (1 + c.restitution) * vn * ny;
+    // Frottement tangentiel au contact
+    s.vx *= 0.985; s.vy *= 0.985;
+    s.hit = Math.max(s.hit, -vn);
+  }
+}
+
+function collideCircleShape(s: CarState, c: CarConfig, px: number, py: number, sh: StaticShape): void {
+  if (sh.kind === 'circle') {
+    const dx = px - sh.x, dy = py - sh.y;
+    const rr = CAR_R + sh.r;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < rr * rr && d2 > 1e-9) {
+      const d = Math.sqrt(d2);
+      pushOut(s, c, dx / d, dy / d, rr - d);
+    }
+  } else {
+    const cx = Math.max(sh.x - sh.hw, Math.min(px, sh.x + sh.hw));
+    const cy = Math.max(sh.y - sh.hh, Math.min(py, sh.y + sh.hh));
+    const dx = px - cx, dy = py - cy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < CAR_R * CAR_R) {
+      if (d2 > 1e-9) {
+        const d = Math.sqrt(d2);
+        pushOut(s, c, dx / d, dy / d, CAR_R - d);
+      } else {
+        // Centre à l'intérieur : sortir par l'axe le plus court.
+        const ex = sh.hw - Math.abs(px - sh.x), ey = sh.hh - Math.abs(py - sh.y);
+        if (ex < ey) pushOut(s, c, Math.sign(px - sh.x) || 1, 0, ex + CAR_R);
+        else pushOut(s, c, 0, Math.sign(py - sh.y) || 1, ey + CAR_R);
+      }
+    }
+  }
+}
+
+function collide(s: CarState, c: CarConfig): void {
+  for (let k = 0; k < 2; k++) {
+    const off = k === 0 ? CAR_OFF : -CAR_OFF;
+    for (let i = 0; i < STATICS.length; i++) {
+      const px = s.x + Math.cos(s.h) * off, py = s.y + Math.sin(s.h) * off;
+      collideCircleShape(s, c, px, py, STATICS[i]);
+    }
+    // Limites du monde
+    const px = s.x + Math.cos(s.h) * off, py = s.y + Math.sin(s.h) * off;
+    const mx = WORLD.halfW - CAR_R, my = WORLD.halfH - CAR_R;
+    if (px > mx) pushOut(s, c, -1, 0, px - mx);
+    if (px < -mx) pushOut(s, c, 1, 0, -mx - px);
+    if (py > my) pushOut(s, c, 0, -1, py - my);
+    if (py < -my) pushOut(s, c, 0, 1, -my - py);
+  }
+}

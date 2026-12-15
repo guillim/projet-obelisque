@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Projet Obélisque</title>
+<meta name="claude:search" content="Prototype de jeu de conduite arcade en 3D pour téléphone, sur une grande place stylisée avec un obélisque au centre. On pilote une voiture au pouce avec un joystick et des pédales tactiles, et on chronomètre ses tours de l'obélisque. Jeu de course, driving game, démo mobile.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f0c998">
+<style>
+:root{--stone:#f4e7cc;--ink:#2a2233;--gold:#e9b548;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#f0c998;color:var(--ink);font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+.pill{position:absolute;background:rgba(42,34,51,.62);color:#fff;border-radius:14px;padding:6px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
+#lap{top:calc(8px + var(--st));left:50%;transform:translateX(-50%);text-align:center;min-width:150px}
+#lap b{display:block;font-size:22px;letter-spacing:.5px}
+#lap small{opacity:.8;font-weight:500}
+#lap.flash{background:var(--gold);color:var(--ink)}
+#speed{bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);font-size:20px}
+#speed small{font-size:12px;opacity:.75;margin-left:3px}
+#fps{top:calc(8px + var(--st));right:calc(10px + var(--sr));font-size:12px;padding:4px 9px;opacity:.75}
+#gear{position:fixed;top:calc(6px + var(--st));left:calc(8px + var(--sl));width:44px;height:44px;border:0;border-radius:12px;background:rgba(42,34,51,.45);color:#fff;font-size:22px}
+</style>
+<div id="hud">
+  <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest">Franchis la ligne pour lancer le chrono</small></div>
+  <div id="speed" class="pill"><span id="kmh">0</span><small>km/h</small></div>
+  <div id="fps" class="pill">-- i/s</div>
+</div>
+<button id="gear" aria-label="Réglages">⚙</button>
+
+<style>
+#joyzone{position:fixed;left:0;top:0;bottom:0;width:46%}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(42,34,51,.18);display:none;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#joyhint{position:fixed;left:calc(34px + var(--sl));bottom:calc(40px + var(--sb));width:110px;height:110px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.8);font-size:26px;pointer-events:none}
+.pedal{position:fixed;border:0;border-radius:50%;color:#fff;font:700 13px/1 inherit;display:flex;align-items:center;justify-content:center;background:rgba(42,34,51,.5);border:2px solid rgba(255,255,255,.55);touch-action:none}
+.pedal.on{background:rgba(233,181,72,.9);color:var(--ink);transform:scale(.94)}
+#gas{right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px;font-size:30px}
+#brake{right:calc(132px + var(--sr));bottom:calc(20px + var(--sb));width:76px;height:76px;font-size:24px}
+#hand{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:64px;height:64px}
+</style>
+<div id="joyzone"></div>
+<div id="joyhint">◀ ▶</div>
+<div id="joy"><div id="knob"></div></div>
+<button class="pedal" id="hand" aria-label="Frein à main">DRIFT</button>
+<button class="pedal" id="brake" aria-label="Freiner ou reculer">▼</button>
+<button class="pedal" id="gas" aria-label="Accélérer">▲</button>
+
+<style>
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(360px,80vw);background:rgba(244,231,204,.97);box-shadow:-6px 0 24px rgba(0,0,0,.3);padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(10px + var(--sb)) 14px;overflow-y:auto;touch-action:pan-y;display:none;font-weight:500;font-size:13px;z-index:5}
+#panel.open{display:block}
+#panel h2{margin:0 0 4px;font-size:16px}
+#panel h3{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;opacity:.6}
+#panel .row{display:grid;grid-template-columns:1fr 46px;gap:2px 8px;align-items:center;margin:5px 0}
+#panel .row label{grid-column:1/3;display:flex;justify-content:space-between}
+#panel input[type=range]{grid-column:1/3;width:100%;height:28px;margin:0;touch-action:pan-x}
+#panel .btns{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#panel button{min-height:44px;padding:0 12px;border-radius:10px;border:0;background:var(--ink);color:#fff;font:600 13px inherit}
+#panel button.alt{background:#cdbb97;color:var(--ink)}
+#panel textarea{width:100%;height:110px;box-sizing:border-box;font:11px/1.3 ui-monospace,Menlo,monospace;display:none;-webkit-user-select:text;user-select:text}
+</style>
+<div id="panel">
+  <h2>Réglages de conduite</h2>
+  <div>Règle, teste, puis copie les valeurs pour me les envoyer.</div>
+  <div class="btns"><button id="pCopy">Copier les réglages</button><button id="pReset" class="alt">Réinitialiser</button><button id="pClose" class="alt">Fermer</button></div>
+  <textarea id="pOut" readonly></textarea>
+  <div id="pRows"></div>
+</div>
+
+<style>
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px;z-index:10}
+#start{background:linear-gradient(#f6d7a6,#eab683);}
+#start h1{margin:0;font-size:34px;letter-spacing:1px}
+#start p{margin:0;max-width:440px;font-weight:500}
+#start .go{margin-top:10px;padding:14px 28px;border-radius:16px;background:var(--ink);color:#fff;font-size:18px}
+#start .tag{font-size:12px;opacity:.65}
+#rotate{background:var(--ink);color:#fff;display:none;font-size:18px}
+#rotate span{font-size:54px}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+</style>
+<div id="start" class="overlay">
+  <h1>PROJET OBÉLISQUE</h1>
+  <p>Pouce gauche : direction. Pouce droit : ▲ accélérer, ▼ freiner / reculer, DRIFT pour déraper.</p>
+  <p>Fais le tour de l'obélisque et franchis la ligne à damier pour chronométrer ton tour.</p>
+  <div class="go">Toucher pour jouer</div>
+  <div class="tag">Prototype M1 — décor provisoire</div>
+</div>
+<div id="rotate" class="overlay"><span>⟳</span>Tourne ton téléphone en paysage</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

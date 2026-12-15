@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
+import { makeLap, stepLap } from '@shared/lap';
+import { WORLD } from '@shared/world';
+
+const DT = 1 / 60;
+const inp = (o: Partial<CarInput> = {}): CarInput => ({ steer: 0, throttle: 0, brake: 0, handbrake: false, ...o });
+
+describe('voiture', () => {
+  it('accélère en ligne droite jusqu\'à la vitesse max sans la dépasser', () => {
+    const s = makeCar(-150, -98, 0);
+    let t100 = -1;
+    for (let i = 0; i < 60 * 8; i++) { stepCar(s, inp({ throttle: 1 }), DEFAULT_CAR, DT); if (t100 < 0 && s.vf * 3.6 >= 100) t100 = i * DT; }
+    expect(s.vf).toBeGreaterThan(DEFAULT_CAR.maxSpeed * 0.85);
+    expect(s.vf).toBeLessThanOrEqual(DEFAULT_CAR.maxSpeed + 0.01);
+    expect(Math.abs(s.y + 98)).toBeLessThan(0.01);
+    expect(t100).toBeGreaterThan(2); expect(t100).toBeLessThan(6);
+  });
+  it('freine puis recule', () => {
+    const s = makeCar(-100, -98, 0); s.vx = 25; s.vf = 25;
+    let d = 0; for (let i = 0; i < 600 && s.vf > 0.01; i++) { stepCar(s, inp({ brake: 1 }), DEFAULT_CAR, DT); d = s.x + 100; }
+    expect(d).toBeGreaterThan(8); expect(d).toBeLessThan(25);
+    for (let i = 0; i < 240; i++) stepCar(s, inp({ brake: 1 }), DEFAULT_CAR, DT);
+    expect(s.vf).toBeLessThan(-3); expect(s.vf).toBeGreaterThanOrEqual(-DEFAULT_CAR.maxReverse - 0.01);
+  });
+  it('tourne à gauche avec un braquage positif', () => {
+    const s = makeCar(-100, -98, 0); s.vx = 12;
+    for (let i = 0; i < 60; i++) stepCar(s, inp({ steer: 1, throttle: 0.5 }), DEFAULT_CAR, DT);
+    expect(s.h).toBeGreaterThan(0.5); expect(s.y).toBeGreaterThan(-98);
+  });
+  it('dérape davantage au frein à main', () => {
+    const run = (handbrake: boolean) => { const s = makeCar(-100, -60, 0); s.vx = 24; let m = 0;
+      for (let i = 0; i < 90; i++) { stepCar(s, inp({ steer: 1, handbrake }), DEFAULT_CAR, DT); m = Math.max(m, Math.abs(s.slip)); } return m; };
+    expect(run(true)).toBeGreaterThan(run(false) * 1.8);
+  });
+  it('ne traverse ni l\'obélisque ni les limites, et reste finie', () => {
+    const s = makeCar(60, 0, Math.PI);
+    for (let i = 0; i < 600; i++) { stepCar(s, inp({ throttle: 1 }), DEFAULT_CAR, DT); expect(Math.hypot(s.x, s.y)).toBeGreaterThan(3.9); }
+    const b = makeCar(100, -98, 0);
+    for (let i = 0; i < 900; i++) stepCar(b, inp({ throttle: 1, steer: 0.1 }), DEFAULT_CAR, DT);
+    expect(Math.abs(b.x)).toBeLessThanOrEqual(WORLD.halfW); expect(Math.abs(b.y)).toBeLessThanOrEqual(WORLD.halfH);
+    expect(Number.isFinite(b.x + b.y + b.h + b.vx + b.vy)).toBe(true);
+  });
+  it('est déterministe', () => {
+    const run = () => { const s = makeCar(56, -40, 1.57); for (let i = 0; i < 1000; i++) stepCar(s, inp({ throttle: 1, steer: Math.sin(i / 37), handbrake: i % 200 > 170 }), DEFAULT_CAR, DT); return JSON.stringify(s); };
+    expect(run()).toBe(run());
+  });
+});
+
+describe('tour chronométré', () => {
+  it('compte un tour complet et ignore un aller-retour sur la ligne', () => {
+    const l = makeLap(); const R = 60; let px = R, py = -1;
+    const go = (a: number) => { const x = R * Math.cos(a), y = R * Math.sin(a); stepLap(l, px, py, x, y, DT); px = x; py = y; };
+    for (let a = -0.02; a < 0.1; a += 0.01) go(a);
+    expect(l.running).toBe(true);
+    for (let a = 0.1; a > -0.1; a -= 0.01) go(a);
+    for (let a = -0.1; a < 0.1; a += 0.01) go(a);
+    expect(l.best).toBeNull();
+    for (let a = 0.1; a < Math.PI * 2 + 0.1; a += 0.01) go(a);
+    expect(l.best).not.toBeNull(); expect(l.best!).toBeGreaterThan(5);
+  });
+});

@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const p = await ctx.newPage();
+const errs = []; p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('pageerror', e => errs.push(String(e)));
+await p.goto('file://' + process.cwd() + '/dist/index.html#test');
+await p.waitForFunction(() => window.__game);
+const shot = async (name, setup) => { const info = await p.evaluate(setup); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 80 }); console.log(name, JSON.stringify(info)); };
+await shot('m1-depart', () => { const g = window.__game; const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
+await shot('m1-ligne', () => { const g = window.__game; g.set({ x: 60, y: -6, h: Math.PI / 2, vx: 0, vy: 20 }); g.step(30); const r = g.render(); return { calls: r.calls, tris: r.triangles, lap: g.lap.running }; });
+await shot('m1-nord', () => { const g = window.__game; g.set({ x: 50, y: 40, h: 2.2, vx: -10, vy: 14, steer: 0.3 }); g.step(20); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
+await shot('m1-fontaine', () => { const g = window.__game; g.set({ x: -30, y: -85, h: 0.9, vx: 5, vy: 5 }); g.step(5); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
+await p.evaluate(() => document.getElementById('gear').click());
+await p.screenshot({ path: '../qa/m1-reglages.jpg', type: 'jpeg', quality: 80 });
+console.log('errors', JSON.stringify(errs));
+await b.close();
