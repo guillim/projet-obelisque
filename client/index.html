@@ -17,6 +17,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 </head>
 <body class="foot">
 <canvas id="gl"></canvas>
+<div id="vig"></div>
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
@@ -31,6 +32,8 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #netbox{top:calc(38px + var(--st));right:calc(10px + var(--sr));font-size:12px;padding:4px 9px;text-align:right;font-weight:500}
 #netbox.on #netState::before{content:"● ";color:#7be08a}
 #board div{white-space:nowrap}
+#map{position:fixed;left:calc(8px + var(--sl));top:calc(56px + var(--st));width:132px;height:77px;border-radius:10px;pointer-events:none;opacity:.92}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
 #gear{position:fixed;top:calc(6px + var(--st));left:calc(8px + var(--sl));width:44px;height:44px;border:0;border-radius:12px;background:rgba(42,34,51,.45);color:#fff;font-size:22px}
 </style>
 <div id="hud">
@@ -40,6 +43,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="netbox" class="pill"><span id="netState">solo</span><div id="board"></div></div>
 </div>
 <button id="gear" aria-label="Réglages">⚙</button>
+<canvas id="map" width="264" height="154"></canvas>
 
 <style>
 #joyzone{position:fixed;left:0;top:0;bottom:0;width:46%}

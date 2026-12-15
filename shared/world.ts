@@ -43,3 +43,27 @@ export const STATICS: StaticShape[] = [
   ...pavilions(),
   ...lamps(),
 ];
+
+// Voies de circulation autour du terre-plein (rectangles arrondis, parcourus dans le sens inverse des aiguilles d'une montre).
+export const LANES = [
+  { a: ISLAND.hw + 21, b: ISLAND.hh + 4.5, r: ISLAND.radius + 4.5 },
+  { a: ISLAND.hw + 35, b: ISLAND.hh + 9.5, r: ISLAND.radius + 9.5 },
+];
+export const LANE_EDGES = [[14, 2], [28, 7], [42, 12]];   // [décalage est-ouest, décalage nord-sud] des lignes pointillées
+export function laneLength(l: { a: number; b: number; r: number }): number { return 4 * (l.a - l.r) + 4 * (l.b - l.r) + 2 * Math.PI * l.r; }
+
+// Point à l'abscisse curviligne s sur une voie : position et cap.
+export function lanePoint(l: { a: number; b: number; r: number }, s: number, out: { x: number; y: number; h: number }): void {
+  const sv = 2 * (l.b - l.r), sh = 2 * (l.a - l.r), arc = Math.PI * l.r / 2, L = 2 * sv + 2 * sh + 4 * arc;
+  s = ((s % L) + L) % L;
+  const cx = l.a - l.r, cy = l.b - l.r;
+  const corner = (ox: number, oy: number, a0: number, d: number) => { const a = a0 + d / l.r; out.x = ox + Math.cos(a) * l.r; out.y = oy + Math.sin(a) * l.r; out.h = a + Math.PI / 2; };
+  if (s < sv) { out.x = l.a; out.y = -cy + s; out.h = Math.PI / 2; return; } s -= sv;
+  if (s < arc) { corner(cx, cy, 0, s); return; } s -= arc;
+  if (s < sh) { out.x = cx - s; out.y = l.b; out.h = Math.PI; return; } s -= sh;
+  if (s < arc) { corner(-cx, cy, Math.PI / 2, s); return; } s -= arc;
+  if (s < sv) { out.x = -l.a; out.y = cy - s; out.h = -Math.PI / 2; return; } s -= sv;
+  if (s < arc) { corner(-cx, -cy, Math.PI, s); return; } s -= arc;
+  if (s < sh) { out.x = -cx + s; out.y = -l.b; out.h = 0; return; } s -= sh;
+  corner(cx, -cy, 1.5 * Math.PI, s);
+}

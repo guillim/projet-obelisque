@@ -3,8 +3,10 @@ import { collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@share
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { CAR_SPAWNS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
-import { STATICS, WORLD } from '@shared/world';
-import { buildCar, buildHeart, buildLabel, buildScene, buildWalker, type CarVisual, type WalkerVisual } from './scene';
+import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
+import { buildEffects } from './effects';
+import { ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
+import { buildCar, buildHeart, buildLabel, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { muteAudio, unlockAudio, updateAudio } from './audio';
@@ -41,6 +43,10 @@ const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h, color], i) => {
   return { s: makeCar(x, y, h), px: x, py: y, ph: h, v, roll: 0, pitch: 0, spin: 0, yawRate: 0, accel: 0, remote: false, touched: 0 };
 });
 const carStates = cars.map(c => c.s);
+// Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
+const AI_N = 12, ai = makeTraffic(AI_N), trafficVis = buildTraffic(scene, AI_N), fx = buildEffects(scene);
+const allCarStates = [...carStates, ...ai.map(c => c.st)];
+const obstacles: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
 const me = { name: '', color: PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] };
 const [sx0, sy0, sh0] = spawnPoint(0);
 const walker = makeWalker(sx0, sy0, sh0);
@@ -153,6 +159,11 @@ function syncNet(now: number): void {
 const simulated = (i: number) => i === driving || !net.online || (!cars[i].remote && net.carOwner[i] === -1 && cars[i].touched > nowMs);
 
 function step(): void {
+  obstacles.length = 0;
+  for (const c of cars) obstacles.push(c.s);
+  if (mode === 'foot') obstacles.push(walker);
+  for (const r of remotes) if (r.m === 0) obstacles.push(r);
+  stepTraffic(ai, obstacles, DT);
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
@@ -173,7 +184,16 @@ function step(): void {
   }
 
   if (mode === 'car') {
-    const c = cars[driving];
+    const c = cars[driving], ps = c.s;
+    // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
+    for (const a of ai) {
+      if (Math.abs(a.st.x - ps.x) > 6 || Math.abs(a.st.y - ps.y) > 6) continue;
+      aiTmp.x = a.st.x; aiTmp.y = a.st.y; aiTmp.h = a.st.h; aiTmp.vx = a.st.vx; aiTmp.vy = a.st.vy; aiTmp.hit = 0;
+      collideCars(ps, aiTmp, carCfg);
+      if (aiTmp.hit > 0) { ps.x -= (aiTmp.x - a.st.x); ps.y -= (aiTmp.y - a.st.y); a.v *= 0.6; }
+    }
+    const slipping = Math.abs(ps.slip) > 3.2 || (readCarInput().handbrake && Math.abs(ps.vf) > 5);
+    if (slipping) fx.skid(ps.x, ps.y, ps.h, Math.min(1, Math.abs(ps.slip) / 9 + 0.3), nowMs);
     if (c.s.hit > 3) shake = Math.min(1, c.s.hit / 14);
     stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
@@ -181,7 +201,7 @@ function step(): void {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const st = readStick(), slow = lulled() ? 0.12 : 1;
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
-    stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, carStates, DT);
+    stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
     nearPlayer = -1; let bestP = HUG_RANGE;
     for (const r of remotes) { if (r.m !== 0) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; nearPlayer = r.id; } }
     nearCar = -1; let best = 3.8;
@@ -205,6 +225,24 @@ function netSend(): void {
   sendState(st);
 }
 
+// --- Mini-carte ---
+const mapCv = el('map') as HTMLCanvasElement, mc = mapCv.getContext('2d')!;
+function drawMap(): void {
+  const W = mapCv.width, H = mapCv.height, k = W / (WORLD.halfW * 2), X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
+  mc.clearRect(0, 0, W, H);
+  mc.fillStyle = 'rgba(42,34,51,0.8)'; mc.beginPath(); mc.roundRect(0, 0, W, H, 18); mc.fill();
+  mc.fillStyle = 'rgba(236,220,186,0.85)'; mc.beginPath(); mc.roundRect(X(-ISLAND.hw), Y(ISLAND.hh), ISLAND.hw * 2 * k, ISLAND.hh * 2 * k, ISLAND.radius * k); mc.fill();
+  mc.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.tag === 'fountain') { mc.beginPath(); mc.arc(X(s.x), Y(s.y), 7, 0, 7); mc.fill(); }
+  mc.fillStyle = '#f0bf4a'; mc.fillRect(X(0) - 4, Y(0) - 4, 8, 8);
+  mc.strokeStyle = '#fff'; mc.lineWidth = 2; mc.setLineDash([4, 3]); mc.beginPath(); mc.moveTo(X(START_LINE.x0), Y(0)); mc.lineTo(X(START_LINE.x1), Y(0)); mc.stroke(); mc.setLineDash([]);
+  mc.fillStyle = 'rgba(210,214,222,0.8)'; for (const a of ai) mc.fillRect(X(a.st.x) - 2, Y(a.st.y) - 2, 4, 4);
+  cars.forEach((c, i) => { if (i === driving) return; mc.fillStyle = '#' + CAR_SPAWNS[i][3].toString(16).padStart(6, '0'); mc.fillRect(X(c.s.x) - 4, Y(c.s.y) - 4, 8, 8); });
+  for (const r of remotes) { mc.fillStyle = r.id === DUMMY ? '#ff9fbd' : '#7be08a'; mc.beginPath(); mc.arc(X(r.x), Y(r.y), 4.5, 0, 7); mc.fill(); }
+  const me2 = mode === 'car' ? cars[driving].s : walker, h = mode === 'car' ? me2.h : footYaw;
+  mc.save(); mc.translate(X(me2.x), Y(me2.y)); mc.rotate(-h); mc.fillStyle = '#fff'; mc.strokeStyle = '#2a2233'; mc.lineWidth = 2;
+  mc.beginPath(); mc.moveTo(10, 0); mc.lineTo(-7, 6.5); mc.lineTo(-3, 0); mc.lineTo(-7, -6.5); mc.closePath(); mc.fill(); mc.stroke(); mc.restore();
+}
+
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
 const lullEl = el('lull');
 const netBox = el('netbox'), netState = el('netState'), boardEl = el('board');
@@ -213,6 +251,7 @@ function hud(now: number): void {
   if (lap.justFinished) { flashUntil = now + 2500; lapBox.classList.add('flash'); }
   if (flashUntil && now > flashUntil) { flashUntil = 0; lapBox.classList.remove('flash'); }
   if (++hudTick % 3) return;
+  if (hudTick % 6 === 0) drawMap();
   body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled());
   body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
@@ -318,6 +357,8 @@ function render(alpha: number, dt: number): void {
     for (const p of c.v.frontWheels) p.rotation.y = s.steer;
     c.spin -= s.vf * dt / 0.36; for (const w of c.v.wheels) w.rotation.z = c.spin;
   }
+  for (let i = 0; i < AI_N; i++) trafficVis.set(i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
+  trafficVis.commit(); fx.update(nowMs);
   renderRemotes(dt); renderHearts();
   const foc = mode === 'car' ? cars[driving].s : walker; world.update(nowMs / 1000, foc.x, foc.y);
 
@@ -411,7 +452,8 @@ if (TEST) {
     // Avance le jeu de n pas de simulation, réseau compris.
     run: (n: number) => { for (let i = 0; i < n; i++) { acc = 0; advance(performance.now(), DT); } },
     step: (n: number) => { for (let i = 0; i < n; i++) step(); },
-    render: () => { nowMs = performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); return renderer.info.render; },
+    render: () => { nowMs = performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
+    ai, fx,
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,

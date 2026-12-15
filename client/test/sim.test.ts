@@ -89,3 +89,27 @@ describe('chocs entre voitures', () => {
     expect(b.x).toBeGreaterThan(21); expect(b.x - a.x).toBeGreaterThan(4.4);
   });
 });
+
+import { makeTraffic, stepTraffic } from '@shared/traffic';
+import { laneLength, LANES } from '@shared/world';
+
+describe('circulation', () => {
+  it('roule sans se rentrer dedans et reste sur la chaussée', () => {
+    const cars = makeTraffic(12);
+    for (let i = 0; i < 60 * 60; i++) {
+      stepTraffic(cars, [], DT);
+      if (i % 30 === 0) for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++)
+        expect(Math.hypot(cars[a].st.x - cars[b].st.x, cars[a].st.y - cars[b].st.y)).toBeGreaterThan(4.6);
+    }
+    for (const c of cars) { expect(c.v).toBeGreaterThan(5); expect(Math.abs(c.st.x)).toBeLessThan(166); expect(Math.abs(c.st.y)).toBeLessThan(91); expect(Math.abs(c.st.x) > 34 || Math.abs(c.st.y) > 78).toBe(true); }
+  });
+  it('s\'arrête devant un obstacle puis repart', () => {
+    const cars = makeTraffic(2).filter(c => c.lane === 0), c = cars[0];
+    for (let i = 0; i < 120; i++) stepTraffic(cars, [], DT);
+    const ob = { x: c.st.x + Math.cos(c.st.h) * 18, y: c.st.y + Math.sin(c.st.h) * 18 };
+    for (let i = 0; i < 300; i++) stepTraffic(cars, [ob], DT);
+    expect(c.v).toBeLessThan(0.2); expect(Math.hypot(ob.x - c.st.x, ob.y - c.st.y)).toBeGreaterThan(5);
+    for (let i = 0; i < 300; i++) stepTraffic(cars, [], DT);
+    expect(c.v).toBeGreaterThan(7); expect(laneLength(LANES[0])).toBeGreaterThan(300);
+  });
+});

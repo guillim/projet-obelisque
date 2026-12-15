@@ -21,12 +21,12 @@ export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]
 export const CAR_SPAWNS: [number, number, number, number][] = [
-  [56, -40, Math.PI / 2, 0xd8583f],
-  [-62, 34, -Math.PI / 2, 0x3f78c9],
-  [24, 84, 0, 0xf0d9a0],
-  [-56, -46, -Math.PI / 2, 0x5aa469],
-  [70, 58, Math.PI / 2, 0x8e6fc9],
-  [-30, -86, Math.PI, 0x3fb3a6],
+  [41, -40, Math.PI / 2, 0xd8583f],
+  [-41, 34, -Math.PI / 2, 0x3f78c9],
+  [41, 30, Math.PI / 2, 0xf0d9a0],
+  [-41, -46, -Math.PI / 2, 0x5aa469],
+  [92, 58, Math.PI / 2, 0x8e6fc9],
+  [-92, -30, -Math.PI / 2, 0x3fb3a6],
 ];
 
 export const PLAYER_COLORS = [0xe9b548, 0xd8583f, 0x3f78c9, 0x5aa469, 0x8e6fc9, 0x3fb3a6, 0xe07fa5, 0xf2f2f2];
