@@ -1,0 +1,2 @@
+{"name":"obelisque-server","private":true,"type":"module","scripts":{"dev":"tsx index.ts","build":"esbuild index.ts --bundle --platform=node --format=esm --external:ws --outfile=dist/server.mjs","start":"node dist/server.mjs"},
+"dependencies":{"ws":"^8.18.0"},"devDependencies":{"@types/ws":"^8.5.13","@types/node":"^22.0.0","esbuild":"^0.24.0","tsx":"^4.19.0","typescript":"^5.6.0"}}

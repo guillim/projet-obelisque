@@ -1,0 +1,51 @@
+// Test multijoueur : 3 téléphones émulés sur le serveur local, puis redémarrage du serveur (reconnexion).
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+const PORT = 2599, sleep = ms => new Promise(r => setTimeout(r, ms));
+const startServer = () => spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + '/dist' }, stdio: 'inherit' });
+let srv = startServer(); await sleep(700);
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const errs = [], pages = [];
+for (const [name, color] of [['Alice', 0xd8583f], ['Bob', 0x3f78c9], ['Chloé', 0x5aa469]]) {
+  const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e));
+  await p.goto(`http://localhost:${PORT}/#test`); await p.waitForFunction(() => window.__game);
+  await p.evaluate(([n, c]) => { const g = window.__game; g.begin(n, c); window.__loop = setInterval(() => g.run(1), 16); }, [name, color]);
+  pages.push(p);
+}
+const [A, B, C] = pages; let fail = 0;
+const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
+await sleep(1200);
+check('3 joueurs connectés', await C.evaluate(() => window.__game.net.roster.size) === 3);
+// Bob marche vers le nord ; Alice monte dans la voiture la plus proche et roule.
+await B.evaluate(() => { const g = window.__game; window.__w = setInterval(() => { g.walker.vy = 4; g.walker.vx = 0; }, 16); });
+const carA = await A.evaluate(async () => { const g = window.__game; g.run(2); const i = g.near(); g.enter(); await new Promise(r => setTimeout(r, 400)); return { i, mode: g.mode() }; });
+check('Alice est montée en voiture', carA.mode === 'car', JSON.stringify(carA));
+await A.evaluate(() => { const g = window.__game; window.__d = setInterval(() => { const c = g.cars[g.driving()]; c.vx = Math.cos(c.h) * 12; c.vy = Math.sin(c.h) * 12; }, 16); });
+await sleep(1500);
+const seen = await C.evaluate(() => window.__game.remotes().map(r => ({ id: r.id, m: r.m, car: r.car, x: +r.x.toFixed(1), y: +r.y.toFixed(1) })));
+const truthA = await A.evaluate(() => { const g = window.__game, c = g.cars[g.driving()]; return { x: c.x, y: c.y }; });
+const ra = seen.find(r => r.m === 1);
+check('Chloé voit Alice en voiture', !!ra && ra.car === carA.i, JSON.stringify(seen));
+check('position vue proche de la vraie (retard d\'interpolation compris)', !!ra && Math.hypot(ra.x - truthA.x, ra.y - truthA.y) < 6, ra && Math.hypot(ra.x - truthA.x, ra.y - truthA.y).toFixed(2) + ' m');
+check('Chloé voit Bob marcher', seen.some(r => r.m === 0));
+check('la voiture d\'Alice n\'est pas proposée à Chloé', await C.evaluate(i => window.__game.net.carOwner[i] !== -1, carA.i));
+await C.evaluate(() => window.__game.render()); await C.screenshot({ path: '../qa/m2-vue-de-chloe.jpg', type: 'jpeg', quality: 80 });
+// Chloé se place près d'Alice pour la capture
+await A.evaluate(() => clearInterval(window.__d)); await B.evaluate(() => clearInterval(window.__w)); await sleep(600);
+await C.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x: x + 5, y: y - 7, vx: 0, vy: 0, h: 1.9 }, 1.9); }, [truthA.x, (await A.evaluate(() => window.__game.cars[window.__game.driving()].y))]);
+await B.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x: x + 3, y: y + 3, vx: 0, vy: 0, h: -1.5 }); }, [truthA.x, (await A.evaluate(() => window.__game.cars[window.__game.driving()].y))]);
+await sleep(700);
+const dc = await C.evaluate(() => window.__game.render().calls); await C.screenshot({ path: '../qa/m2-ensemble.jpg', type: 'jpeg', quality: 80 });
+console.log('draw calls (3 joueurs, 6 voitures) :', dc);
+// Redémarrage du serveur : tout le monde doit se reconnecter, Alice doit garder sa voiture.
+srv.kill(); await sleep(600);
+check('clients hors ligne après coupure', await A.evaluate(() => !window.__game.net.online));
+srv = startServer(); await sleep(4500);
+check('reconnexion automatique', await C.evaluate(() => window.__game.net.online && window.__game.net.roster.size === 3), await C.evaluate(() => window.__game.net.roster.size));
+check('Alice a repris sa voiture', await A.evaluate(() => window.__game.mode() === 'car') && await C.evaluate(i => window.__game.net.carOwner[i] !== -1, carA.i));
+// Alice sort : la voiture redevient libre pour tous
+await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); }); await sleep(500);
+check('voiture libérée', await C.evaluate(i => window.__game.net.carOwner[i] === -1, carA.i));
+console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
+await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

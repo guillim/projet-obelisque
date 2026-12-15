@@ -1,0 +1,90 @@
+// Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
+import { INTERP_MS, CAR_SPAWNS } from '@shared/proto';
+
+export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number }
+interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number }
+
+export const net = {
+  online: false, id: -1,
+  roster: new Map<number, { name: string; color: number }>(),
+  board: [] as [string, number][],
+  carOwner: CAR_SPAWNS.map(() => -1),
+  carPos: CAR_SPAWNS.map(() => null as [number, number, number] | null),
+  onChange: () => { /* remplacé par le jeu */ },
+};
+
+let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
+const buffers = new Map<number, Snap[]>();
+let claimCb: ((ok: boolean) => void) | null = null;
+const out: Remote[] = [];
+
+function lerpAngle(a: number, b: number, t: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * t; }
+
+function open(): void {
+  let sock: WebSocket;
+  try { sock = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); }
+  catch { return; }
+  ws = sock; attempts++;
+  sock.onopen = () => { everConnected = true; attempts = 0; sock.send(JSON.stringify({ t: 'hello', ...hello!() })); };
+  sock.onmessage = e => {
+    const msg = JSON.parse(e.data as string);
+    const at = performance.now();
+    switch (msg.t) {
+      case 'welcome': net.id = msg.id; net.online = true; net.onChange(); break;
+      case 'roster': net.roster.clear(); for (const [id, name, color] of msg.l) net.roster.set(id, { name, color }); net.onChange(); break;
+      case 'board': net.board = msg.l; net.onChange(); break;
+      case 'claimed': claimCb?.(msg.ok); claimCb = null; break;
+      case 's': {
+        const seen = new Set<number>();
+        for (const [id, m, x, y, h, car, steer] of msg.p as number[][]) {
+          if (id === net.id) continue;
+          seen.add(id);
+          let b = buffers.get(id); if (!b) { b = []; buffers.set(id, b); }
+          b.push({ at, m, x, y, h, car, steer }); if (b.length > 12) b.shift();
+        }
+        for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
+        (msg.c as number[][]).forEach(([x, y, h, owner], i) => { net.carOwner[i] = owner; net.carPos[i] = [x, y, h]; });
+        break;
+      }
+    }
+  };
+  sock.onclose = () => {
+    const was = net.online; net.online = false; buffers.clear(); claimCb?.(false); claimCb = null;
+    if (was) net.onChange();
+    // Hors d'un vrai serveur (page d'essai, fichier local) : on reste en solo sans insister.
+    if (everConnected || attempts < 2) setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500);
+  };
+  sock.onerror = () => { /* suivi par onclose */ };
+}
+
+export function connect(getHello: () => object): void {
+  if (!location.protocol.startsWith('http')) return;
+  hello = getHello; open();
+}
+
+function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+export const sendState = (o: object) => tx({ t: 'st', ...o });
+export const sendRelease = (i: number, x: number, y: number, h: number) => tx({ t: 'release', i, x, y, h });
+export const sendLap = (time: number) => tx({ t: 'lap', time });
+export function claim(i: number, re = false): Promise<boolean> {
+  if (!net.online) return Promise.resolve(true);
+  return new Promise(res => {
+    claimCb = res; tx({ t: 'claim', i, re });
+    setTimeout(() => { if (claimCb === res) { claimCb = null; res(false); } }, 1500);
+  });
+}
+
+// États interpolés des autres joueurs, avec un léger retard pour lisser le réseau.
+export function sampleRemotes(nowMs: number): Remote[] {
+  out.length = 0;
+  const t = nowMs - INTERP_MS;
+  for (const [id, b] of buffers) {
+    if (!b.length) continue;
+    let i = b.length - 1; while (i > 0 && b[i].at > t) i--;
+    const a = b[i], c = b[Math.min(i + 1, b.length - 1)];
+    const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0;
+    const jump = Math.hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
+    out.push({ id, m: c.m, car: c.car, steer: c.steer, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
+  }
+  return out;
+}

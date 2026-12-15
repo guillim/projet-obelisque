@@ -28,12 +28,16 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #speed{bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);font-size:20px}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
 #fps{top:calc(8px + var(--st));right:calc(10px + var(--sr));font-size:12px;padding:4px 9px;opacity:.75}
+#netbox{top:calc(38px + var(--st));right:calc(10px + var(--sr));font-size:12px;padding:4px 9px;text-align:right;font-weight:500}
+#netbox.on #netState::before{content:"● ";color:#7be08a}
+#board div{white-space:nowrap}
 #gear{position:fixed;top:calc(6px + var(--st));left:calc(8px + var(--sl));width:44px;height:44px;border:0;border-radius:12px;background:rgba(42,34,51,.45);color:#fff;font-size:22px}
 </style>
 <div id="hud">
   <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest">Franchis la ligne pour lancer le chrono</small></div>
   <div id="speed" class="pill"><span id="kmh">0</span><small>km/h</small></div>
   <div id="fps" class="pill">-- i/s</div>
+  <div id="netbox" class="pill"><span id="netState">solo</span><div id="board"></div></div>
 </div>
 <button id="gear" aria-label="Réglages">⚙</button>
 
@@ -91,9 +95,12 @@ body.foot.near #enter{display:flex}
 <style>
 .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px;z-index:10}
 #start{background:linear-gradient(#f6d7a6,#eab683);}
-#start h1{margin:0;font-size:34px;letter-spacing:1px}
+#start{gap:7px}
+#start h1{margin:0;font-size:28px;letter-spacing:1px}
 #start p{margin:0;max-width:440px;font-weight:500}
-#start .go{margin-top:10px;padding:14px 28px;border-radius:16px;background:var(--ink);color:#fff;font-size:18px}
+#start .go{margin-top:2px;padding:12px 34px;border-radius:16px;background:var(--ink);color:#fff;font-size:18px}
+#start input{font:600 18px inherit;padding:10px 14px;border-radius:12px;border:2px solid var(--ink);background:#fff8ea;color:var(--ink);text-align:center;width:200px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#start .go{border:0;font:600 18px inherit;touch-action:manipulation}
 #start .tag{font-size:12px;opacity:.65}
 #rotate{background:var(--ink);color:#fff;display:none;font-size:18px}
 #rotate span{font-size:54px}
@@ -104,7 +111,8 @@ body.foot.near #enter{display:flex}
   <p>À pied : pouce gauche pour marcher, pouce droit pour regarder autour. Approche-toi d'une voiture et touche MONTER.</p>
   <p>En voiture : pouce gauche pour tourner, ▲ accélérer, ▼ freiner / reculer, DRIFT pour déraper, SORTIR à l'arrêt.</p>
   <p>Fais le tour de l'obélisque et franchis la ligne à damier pour chronométrer ton tour.</p>
-  <div class="go">Toucher pour jouer</div>
+  <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ton pseudo" aria-label="Ton pseudo">
+  <button class="go" id="go">Jouer</button>
   <div class="tag">Prototype — décor provisoire</div>
 </div>
 <div id="rotate" class="overlay"><span>⟳</span>Tourne ton téléphone en paysage</div>

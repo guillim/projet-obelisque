@@ -1,0 +1,135 @@
+// Serveur du Projet Obélisque : sert la page du jeu et relaie les états entre joueurs (WebSocket sur /ws).
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { WORLD } from '../shared/world';
+import { CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
+
+const PORT = Number(process.env.PORT ?? 2567);
+const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
+
+interface Player { id: number; ws: WebSocket; name: string; color: number; m: number; x: number; y: number; h: number; steer: number; car: number; best: number | null; lastMs: number; ready: boolean }
+interface Car { x: number; y: number; h: number; owner: number }
+interface Room { id: number; players: Map<number, Player>; cars: Car[] }
+
+const rooms: Room[] = [];
+let nextId = 1, nextRoom = 1;
+const stats = { bytesOut: 0, msgsIn: 0 };
+
+const r2 = (v: number) => Math.round(v * 100) / 100;
+const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+
+function pickRoom(): Room {
+  let room = rooms.find(r => r.players.size < MAX_PLAYERS);
+  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SPAWNS.map(([x, y, h]) => ({ x, y, h, owner: -1 })) }; rooms.push(room); }
+  return room;
+}
+function send(p: Player, o: unknown): void { if (p.ws.readyState === 1) { const s = JSON.stringify(o); stats.bytesOut += s.length; p.ws.send(s); } }
+function broadcast(room: Room, o: unknown): void {
+  const s = JSON.stringify(o);
+  for (const p of room.players.values()) if (p.ws.readyState === 1) { stats.bytesOut += s.length; p.ws.send(s); }
+}
+const roster = (room: Room) => ({ t: 'roster', l: [...room.players.values()].filter(p => p.ready).map(p => [p.id, p.name, p.color]) });
+const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filter(p => p.best !== null).sort((a, b) => a.best! - b.best!).slice(0, 5).map(p => [p.name, r2(p.best!)]) });
+
+function onMessage(room: Room, p: Player, raw: string): void {
+  if (raw.length > 2000) return;
+  let msg: Record<string, unknown>;
+  try { msg = JSON.parse(raw); } catch { return; }
+  stats.msgsIn++;
+  switch (msg.t) {
+    case 'hello': {
+      p.name = String(msg.name ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 14) || `Pilote-${p.id}`;
+      p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0;
+      p.ready = true;
+      send(p, { t: 'welcome', id: p.id, room: room.id });
+      broadcast(room, roster(room)); send(p, board(room));
+      break;
+    }
+    case 'st': {
+      if (!p.ready) return;
+      const now = Date.now(), x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
+      // Bon sens : pas de téléportation (80 m/s max, avec marge pour les à-coups réseau).
+      const dt = Math.max(0.03, (now - p.lastMs) / 1000);
+      if (p.lastMs && Math.hypot(x - p.x, y - p.y) > 80 * dt + 6) { p.lastMs = now; return; }
+      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2);
+      p.m = msg.m === 1 && p.car >= 0 ? 1 : 0;
+      if (p.m === 1) { const c = room.cars[p.car]; c.x = x; c.y = y; c.h = p.h; }
+      if (Array.isArray(msg.cs)) for (const e of msg.cs.slice(0, 4)) {
+        if (!Array.isArray(e)) continue;
+        const c = room.cars[num(e[0], 0, room.cars.length - 1, -1) | 0];
+        if (!c || c.owner !== -1) continue;
+        const cx = num(e[1], -WORLD.halfW, WORLD.halfW), cy = num(e[2], -WORLD.halfH, WORLD.halfH);
+        if (Math.hypot(cx - p.x, cy - p.y) > 14 || Math.hypot(cx - c.x, cy - c.y) > 12) continue;
+        c.x = cx; c.y = cy; c.h = num(e[3], -1e4, 1e4);
+      }
+      break;
+    }
+    case 'claim': {
+      const i = num(msg.i, 0, room.cars.length - 1, -1) | 0, c = room.cars[i];
+      // re : reprise après une coupure — la voiture est replacée là où le joueur la conduisait.
+      const ok = !!c && p.ready && p.car === -1 && c.owner === -1 && (msg.re === true || Math.hypot(c.x - p.x, c.y - p.y) < 9);
+      if (ok) { c.owner = p.id; p.car = i; if (msg.re === true) { c.x = p.x; c.y = p.y; c.h = p.h; } }
+      send(p, { t: 'claimed', i, ok });
+      break;
+    }
+    case 'release': {
+      if (p.car < 0) return;
+      const c = room.cars[p.car];
+      c.owner = -1; c.x = num(msg.x, -WORLD.halfW, WORLD.halfW, c.x); c.y = num(msg.y, -WORLD.halfH, WORLD.halfH, c.y); c.h = num(msg.h, -1e4, 1e4, c.h);
+      p.car = -1; p.m = 0;
+      break;
+    }
+    case 'lap': {
+      const time = num(msg.time, 0, 3600, 0);
+      if (p.m !== 1 || time < MIN_LAP_S) return;
+      if (p.best === null || time < p.best) { p.best = time; broadcast(room, board(room)); }
+      break;
+    }
+  }
+}
+
+function tick(): void {
+  for (const room of rooms) {
+    if (!room.players.size) continue;
+    const ps: number[][] = [];
+    for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer)]);
+    broadcast(room, { t: 's', p: ps, c: room.cars.map(c => [r2(c.x), r2(c.y), r2(c.h), c.owner]) });
+  }
+}
+
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
+const server = http.createServer((req, res) => {
+  const url = (req.url ?? '/').split('?')[0];
+  if (url === '/health') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, rooms: rooms.length, players: rooms.reduce((n, r) => n + r.players.size, 0), ...stats }));
+    return;
+  }
+  const file = path.join(DIST, path.normalize(url === '/' ? '/index.html' : url));
+  if (!file.startsWith(DIST)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); res.end('Introuvable'); return; }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+wss.on('connection', ws => {
+  const room = pickRoom();
+  const p: Player = { id: nextId++, ws, name: '', color: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, best: null, lastMs: 0, ready: false };
+  room.players.set(p.id, p);
+  ws.on('message', d => onMessage(room, p, d.toString()));
+  ws.on('close', () => {
+    if (p.car >= 0) room.cars[p.car].owner = -1;
+    room.players.delete(p.id);
+    broadcast(room, roster(room));
+    if (!room.players.size && rooms.length > 1) rooms.splice(rooms.indexOf(room), 1);
+  });
+  ws.on('error', () => ws.close());
+});
+
+setInterval(tick, 1000 / SEND_HZ);
+server.listen(PORT, () => console.log(`Projet Obélisque : http://localhost:${PORT}`));

@@ -1,5 +1,6 @@
 // Décor provisoire de la place (M1) : volumes stylisés, peu de draw calls, aucune ombre dynamique.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
 
 const C = {
@@ -190,7 +191,6 @@ export function buildScene(renderer: THREE.WebGLRenderer): THREE.Scene {
   return scene;
 }
 
-export interface CarVisual { root: THREE.Group; chassis: THREE.Group; frontWheels: THREE.Object3D[]; wheels: THREE.Mesh[] }
 
 function blobShadow(w: number, d: number): THREE.Mesh {
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
@@ -201,53 +201,72 @@ function blobShadow(w: number, d: number): THREE.Mesh {
   m.rotation.x = -Math.PI / 2; return m;
 }
 
-export interface WalkerVisual { root: THREE.Group; body: THREE.Group; legL: THREE.Group; legR: THREE.Group; armL: THREE.Group; armR: THREE.Group }
+// Fusionne des boîtes colorées en un seul maillage (couleurs par sommet) : un seul draw call.
+type BoxSpec = [w: number, h: number, d: number, x: number, y: number, z: number, color: number];
+function mergedBoxes(specs: BoxSpec[]): THREE.BufferGeometry {
+  const col = new THREE.Color();
+  const geos = specs.map(([w, h, d, x, y, z, c]) => {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); g.translate(x, y, z);
+    col.setHex(c); const n = g.attributes.position.count, arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
+  });
+  return mergeGeometries(geos)!;
+}
+const vcMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
-// Personnage stylisé en volumes simples (avant = +x), animé par code : aucun fichier externe.
+export interface WalkerVisual { root: THREE.Group; body: THREE.Group; legL: THREE.Object3D; legR: THREE.Object3D; armL: THREE.Object3D; armR: THREE.Object3D }
+
+// Personnage stylisé en volumes simples (avant = +x), animé par code : aucun fichier externe. 6 draw calls.
 export function buildWalker(shirt: number): WalkerVisual {
   const root = new THREE.Group(), body = new THREE.Group();
-  const lam = (c: number) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
-  const skin = lam(0xe9b98f), top = lam(shirt), pants = lam(0x34405a), shoe = lam(0x23232b), hair = lam(0x3a2a22);
-  const part = (parent: THREE.Object3D, w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m;
-  };
-  part(body, 0.3, 0.62, 0.5, top, 0, 1.22, 0);
-  part(body, 0.26, 0.28, 0.28, skin, 0.01, 1.71, 0);
-  part(body, 0.29, 0.1, 0.3, hair, -0.01, 1.87, 0);
-  const limb = (z: number, y: number, len: number, w: number, mat: THREE.Material, end: THREE.Material) => {
-    const g = new THREE.Group(); g.position.set(0, y, z);
-    part(g, w, len, w, mat, 0, -len / 2, 0); part(g, w + 0.06, 0.1, w, end, 0.03, -len - 0.04, 0);
-    body.add(g); return g;
+  const skin = 0xe9b98f, pants = 0x34405a, shoe = 0x23232b, hair = 0x3a2a22;
+  body.add(new THREE.Mesh(mergedBoxes([[0.3, 0.62, 0.5, 0, 1.22, 0, shirt], [0.26, 0.28, 0.28, 0.01, 1.71, 0, skin], [0.29, 0.1, 0.3, -0.01, 1.87, 0, hair]]), vcMat));
+  const limb = (z: number, y: number, len: number, w: number, c: number, end: number) => {
+    const m = new THREE.Mesh(mergedBoxes([[w, len, w, 0, -len / 2, 0, c], [w + 0.06, 0.1, w, 0.03, -len - 0.04, 0, end]]), vcMat);
+    m.position.set(0, y, z); body.add(m); return m;
   };
   const legL = limb(0.13, 0.92, 0.8, 0.2, pants, shoe), legR = limb(-0.13, 0.92, 0.8, 0.2, pants, shoe);
-  const armL = limb(0.33, 1.5, 0.55, 0.14, top, skin), armR = limb(-0.33, 1.5, 0.55, 0.14, top, skin);
+  const armL = limb(0.33, 1.5, 0.55, 0.14, shirt, skin), armR = limb(-0.33, 1.5, 0.55, 0.14, shirt, skin);
   const blob = blobShadow(1.5, 1.3); blob.position.y = 0.03; root.add(blob);
   root.add(body);
   return { root, body, legL, legR, armL, armR };
 }
 
+export interface CarVisual { root: THREE.Group; chassis: THREE.Object3D; frontWheels: THREE.Object3D[]; wheels: THREE.Object3D[] }
+
+const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 12); wheelGeo.rotateX(Math.PI / 2);
+const rearGeo = mergeGeometries([wheelGeo.clone().translate(0, 0, 0.86), wheelGeo.clone().translate(0, 0, -0.86)])!;
+const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1d1d22 });
+
+// Voiture générique en volumes simples (avant = +x). 5 draw calls.
 export function buildCar(color: number): CarVisual {
-  const root = new THREE.Group(), chassis = new THREE.Group();
-  const lam = (c: number, e = 0) => new THREE.MeshLambertMaterial({ color: c, emissive: e });
-  const box = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); chassis.add(m); return m;
-  };
-  const paint = lam(color);
-  box(4.2, 0.62, 1.82, paint, 0, 0.62, 0);
-  box(1.0, 0.2, 1.7, paint, 1.5, 0.98, 0);
-  box(2.15, 0.62, 1.6, lam(0x26303d), -0.25, 1.22, 0);
-  box(2.0, 0.08, 1.5, paint, -0.25, 1.56, 0);
-  box(0.08, 0.2, 1.5, lam(0xfff3c4, 0xb89a4a), 2.11, 0.68, 0);
-  box(0.08, 0.2, 1.5, lam(0xd9483b, 0x7a1a12), -2.11, 0.7, 0);
-  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 12); wheelGeo.rotateX(Math.PI / 2);
-  const wheelMat = lam(0x1d1d22);
-  const wheels: THREE.Mesh[] = [], frontWheels: THREE.Object3D[] = [];
-  for (const [x, z] of [[1.3, 0.86], [1.3, -0.86], [-1.3, 0.86], [-1.3, -0.86]]) {
-    const pivot = new THREE.Group(); pivot.position.set(x, 0.36, z);
-    const w = new THREE.Mesh(wheelGeo, wheelMat); pivot.add(w); root.add(pivot); wheels.push(w);
-    if (x > 0) frontWheels.push(pivot);
+  const root = new THREE.Group();
+  const chassis = new THREE.Mesh(mergedBoxes([
+    [4.2, 0.62, 1.82, 0, 0.62, 0, color], [1.0, 0.2, 1.7, 1.5, 0.98, 0, color],
+    [2.15, 0.62, 1.6, -0.25, 1.22, 0, 0x26303d], [2.0, 0.08, 1.5, -0.25, 1.56, 0, color],
+    [0.08, 0.2, 1.5, 2.11, 0.68, 0, 0xfff3c4], [0.08, 0.2, 1.5, -2.11, 0.7, 0, 0xd9483b],
+  ]), vcMat);
+  const wheels: THREE.Object3D[] = [], frontWheels: THREE.Object3D[] = [];
+  for (const z of [0.86, -0.86]) {
+    const pivot = new THREE.Group(); pivot.position.set(1.3, 0.36, z);
+    const w = new THREE.Mesh(wheelGeo, wheelMat); pivot.add(w); root.add(pivot); wheels.push(w); frontWheels.push(pivot);
   }
+  const rear = new THREE.Mesh(rearGeo, wheelMat); rear.position.set(-1.3, 0.36, 0); root.add(rear); wheels.push(rear);
   const blob = blobShadow(6.4, 3.4); blob.position.set(0.5, 0.03, -0.2); root.add(blob);
   root.add(chassis);
   return { root, chassis, frontWheels, wheels };
+}
+
+// Étiquette de pseudo au-dessus d'un joueur.
+export function buildLabel(text: string): THREE.Sprite {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const g = cv.getContext('2d')!;
+  g.font = '600 30px -apple-system, "Segoe UI", Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = Math.min(244, g.measureText(text).width + 28);
+  g.fillStyle = 'rgba(42,34,51,0.72)'; g.beginPath(); g.roundRect(128 - w / 2, 10, w, 44, 14); g.fill();
+  g.fillStyle = '#fff'; g.fillText(text, 128, 33, 228);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(3.6, 0.9, 1); return sp;
 }

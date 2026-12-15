@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 import { collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
+import { CAR_SPAWNS, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
-import { START_LINE, STATICS, WORLD } from '@shared/world';
-import { buildCar, buildScene, buildWalker, type CarVisual } from './scene';
+import { STATICS, WORLD } from '@shared/world';
+import { buildCar, buildLabel, buildScene, buildWalker, type CarVisual, type WalkerVisual } from './scene';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { muteAudio, unlockAudio, updateAudio } from './audio';
+import { claim, connect, net, sampleRemotes, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
+const TOUCH_MS = 1500;      // durée pendant laquelle je simule une voiture libre que je viens de pousser
 
 const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -30,26 +33,23 @@ function resize(): void {
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
 
-// --- État de jeu (objets simples et sérialisables : prêts pour le réseau) ---
-interface CarEntity { s: CarState; px: number; py: number; ph: number; v: CarVisual; roll: number; pitch: number; spin: number; yawRate: number; accel: number }
-const mkCar = (x: number, y: number, h: number, color: number): CarEntity => {
+// --- État de jeu ---
+interface CarEntity { s: CarState; px: number; py: number; ph: number; v: CarVisual; roll: number; pitch: number; spin: number; yawRate: number; accel: number; remote: boolean; touched: number }
+const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h, color]) => {
   const v = buildCar(color); scene.add(v.root);
-  return { s: makeCar(x, y, h), px: x, py: y, ph: h, v, roll: 0, pitch: 0, spin: 0, yawRate: 0, accel: 0 };
-};
-const cars: CarEntity[] = [
-  mkCar(START_LINE.x0 + 22, -40, Math.PI / 2, 0xd8583f),
-  mkCar(-62, 34, -Math.PI / 2, 0x3f78c9),
-  mkCar(24, 84, 0, 0xf0d9a0),
-];
+  return { s: makeCar(x, y, h), px: x, py: y, ph: h, v, roll: 0, pitch: 0, spin: 0, yawRate: 0, accel: 0, remote: false, touched: 0 };
+});
 const carStates = cars.map(c => c.s);
-const walker = makeWalker(cars[0].s.x + 2.7, cars[0].s.y - 1.2, Math.PI);
+const me = { name: '', color: PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] };
+const [sx0, sy0, sh0] = spawnPoint(0);
+const walker = makeWalker(sx0, sy0, sh0);
 const wPrev = { x: walker.x, y: walker.y, h: walker.h };
-const wv = buildWalker(0xe9b548); scene.add(wv.root);
+let wv = buildWalker(me.color); scene.add(wv.root);
 const lap = makeLap();
 
-let mode: 'foot' | 'car' = 'foot', driving = -1, nearCar = -1;
-let started = false, acc = 0, last = 0;
-let camH = 0, footYaw = Math.PI - 0.5, shake = 0, walkPhase = 0, actionHeld = false;
+let mode: 'foot' | 'car' = 'foot', driving = -1, nearCar = -1, entering = false;
+let started = false, acc = 0, last = 0, nowMs = 0, sendAcc = 0, spawnedOnline = false, needReclaim = false;
+let camH = 0, footYaw = sh0, shake = 0, walkPhase = 0, actionHeld = false;
 
 const body = document.body, el = (id: string) => document.getElementById(id)!;
 const fade = el('fade'), exitBtn = el('exit');
@@ -66,50 +66,120 @@ function blocked(x: number, y: number): boolean {
   }
   return cars.some((c, i) => i !== driving && Math.hypot(x - c.s.x, y - c.s.y) < 2.6);
 }
+const carFree = (i: number) => !net.online || net.carOwner[i] === -1;
+const myState = () => mode === 'car'
+  ? { m: 1, x: cars[driving].s.x, y: cars[driving].s.y, h: cars[driving].s.h, steer: cars[driving].s.steer }
+  : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0 };
+
 function enterCar(): void {
-  if (mode !== 'foot' || nearCar < 0) return;
-  const i = nearCar;
-  withFade(() => { driving = i; camH = cars[i].s.h; setMode('car'); wv.root.visible = false; });
+  if (mode !== 'foot' || nearCar < 0 || entering) return;
+  const i = nearCar; entering = true;
+  sendState(myState());
+  void claim(i).then(ok => {
+    entering = false;
+    if (!ok || mode !== 'foot') return;
+    withFade(() => { driving = i; camH = cars[i].s.h; cars[i].remote = false; setMode('car'); wv.root.visible = false; });
+  });
+}
+function leaveCarTo(x: number, y: number, h: number): void {
+  walker.x = wPrev.x = x; walker.y = wPrev.y = y; walker.h = wPrev.h = h; walker.vx = walker.vy = 0;
+  footYaw = h; driving = -1; setMode('foot'); wv.root.visible = true;
 }
 function exitCar(): void {
   if (mode !== 'car' || Math.abs(cars[driving].s.vf) > 4) return;
-  const c = cars[driving].s;
+  const c = cars[driving].s, i = driving;
   // Côté conducteur (gauche), sinon à droite, sinon derrière.
   const spots: [number, number][] = [[-Math.sin(c.h) * 1.9, Math.cos(c.h) * 1.9], [Math.sin(c.h) * 1.9, -Math.cos(c.h) * 1.9], [-Math.cos(c.h) * 3.6, -Math.sin(c.h) * 3.6]];
   const spot = spots.find(([dx, dy]) => !blocked(c.x + dx, c.y + dy)) ?? spots[0];
   withFade(() => {
-    walker.x = wPrev.x = c.x + spot[0]; walker.y = wPrev.y = c.y + spot[1]; walker.h = wPrev.h = c.h; walker.vx = walker.vy = 0;
-    footYaw = c.h; driving = -1; setMode('foot'); wv.root.visible = true;
+    sendRelease(i, c.x, c.y, c.h); cars[i].touched = nowMs + TOUCH_MS;
+    leaveCarTo(c.x + spot[0], c.y + spot[1], c.h);
   });
 }
 el('enter').addEventListener('click', enterCar);
 exitBtn.addEventListener('click', exitCar);
 
+// --- Autres joueurs ---
+interface RemoteVisual { wv: WalkerVisual; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number }
+const remoteVisuals = new Map<number, RemoteVisual>();
+let remotes: Remote[] = [];
+
+function syncNet(now: number): void {
+  remotes = net.online ? sampleRemotes(now) : [];
+  for (let i = 0; i < cars.length; i++) cars[i].remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving;
+  for (const r of remotes) {
+    if (r.m === 1 && r.car >= 0 && r.car < cars.length && r.car !== driving) {
+      const c = cars[r.car], s = c.s; c.remote = true;
+      c.spin -= Math.hypot(r.x - s.x, r.y - s.y) / 0.36;
+      s.x = c.px = r.x; s.y = c.py = r.y; s.h = c.ph = r.h; s.steer = r.steer; s.vx = s.vy = s.vf = s.slip = 0;
+    }
+  }
+  if (!net.online) return;
+  // Voitures libres que je ne suis pas en train de pousser : elles suivent la position du serveur.
+  for (let i = 0; i < cars.length; i++) {
+    const c = cars[i], p = net.carPos[i];
+    if (!p || i === driving || c.remote || net.carOwner[i] !== -1 || c.touched > now) continue;
+    const s = c.s, d = Math.hypot(p[0] - s.x, p[1] - s.y), k = d > 15 ? 1 : 0.25;
+    s.x += (p[0] - s.x) * k; s.y += (p[1] - s.y) * k; s.h += Math.atan2(Math.sin(p[2] - s.h), Math.cos(p[2] - s.h)) * k;
+    s.vx = s.vy = s.vf = s.slip = 0; c.px = s.x; c.py = s.y; c.ph = s.h;
+  }
+}
+
+const simulated = (i: number) => i === driving || !net.online || (!cars[i].remote && net.carOwner[i] === -1 && cars[i].touched > nowMs);
+
 function step(): void {
   for (let i = 0; i < cars.length; i++) {
+    if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
     stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carCfg, DT);
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
   }
-  for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) collideCars(cars[i].s, cars[j].s, carCfg);
+  for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
+    const a = cars[i], b = cars[j], si = simulated(i), sj = simulated(j);
+    if (!si && !sj) continue;
+    const ax = a.s.x, ay = a.s.y, bx = b.s.x, by = b.s.y;
+    collideCars(a.s, b.s, carCfg);
+    // Une voiture libre que je pousse passe sous mon autorité pendant un court instant.
+    if (net.online) {
+      if (si && !sj && !b.remote && (b.s.x !== bx || b.s.y !== by)) b.touched = nowMs + TOUCH_MS;
+      if (sj && !si && !a.remote && (a.s.x !== ax || a.s.y !== ay)) a.touched = nowMs + TOUCH_MS;
+    }
+  }
 
   if (mode === 'car') {
     const c = cars[driving];
     if (c.s.hit > 3) shake = Math.min(1, c.s.hit / 14);
     stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
+    if (lap.justFinished && lap.last !== null) sendLap(lap.last);
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const st = readStick();
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     stepWalker(walker, fx * st.y + fy * st.x, fy * st.y - fx * st.x, foot, carStates, DT);
     nearCar = -1; let best = 3.8;
-    for (let i = 0; i < cars.length; i++) { const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; } }
+    for (let i = 0; i < cars.length; i++) {
+      if (!carFree(i)) continue;
+      const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; }
+    }
   }
   const a = keyAction(); if (a && !actionHeld) { if (mode === 'foot') enterCar(); else exitCar(); } actionHeld = a;
 }
 
+function netSend(): void {
+  if (!net.online) return;
+  const st: Record<string, unknown> = myState();
+  const cs: number[][] = [];
+  for (let i = 0; i < cars.length; i++) {
+    const c = cars[i];
+    if (i !== driving && c.touched > nowMs && net.carOwner[i] === -1) cs.push([i, +c.s.x.toFixed(2), +c.s.y.toFixed(2), +c.s.h.toFixed(2)]);
+  }
+  if (cs.length) st.cs = cs;
+  sendState(st);
+}
+
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
+const netBox = el('netbox'), netState = el('netState'), boardEl = el('board');
 let flashUntil = 0, hudTick = 0;
 function hud(now: number): void {
   if (lap.justFinished) { flashUntil = now + 2500; lapBox.classList.add('flash'); }
@@ -124,9 +194,59 @@ function hud(now: number): void {
   if (mode === 'car') kmh.textContent = String(Math.round(Math.abs(cars[driving].s.vf) * 3.6));
 }
 
+net.onChange = () => {
+  netBox.classList.toggle('on', net.online);
+  const n = net.roster.size;
+  netState.textContent = net.online ? (n > 1 ? `${n} joueurs` : 'en ligne, seul pour l\'instant') : 'solo';
+  boardEl.replaceChildren(...net.board.map(([name, t], i) => { const d = document.createElement('div'); d.textContent = `${i + 1}. ${name}  ${fmtTime(t)}`; return d; }));
+  if (!net.online) { needReclaim = mode === 'car'; return; }
+  if (!spawnedOnline) {
+    spawnedOnline = true;
+    if (mode === 'foot' && Math.hypot(walker.x - sx0, walker.y - sy0) < 1) { const [x, y, h] = spawnPoint(net.id); leaveCarTo(x, y, h); }
+  }
+  // Après une coupure : je reprends ma voiture si elle est encore libre, sinon je me retrouve à pied.
+  if (needReclaim && mode === 'car') {
+    needReclaim = false; const i = driving, s = cars[i].s;
+    sendState({ m: 0, x: s.x, y: s.y, h: s.h, steer: 0 });
+    void claim(i, true).then(ok => { if (!ok && mode === 'car' && driving === i) leaveCarTo(s.x - Math.sin(s.h) * 1.9, s.y + Math.cos(s.h) * 1.9, s.h); });
+  }
+};
+
 const tmp = new THREE.Vector3();
 function lerpAngle(a: number, b: number, t: number): number {
   let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t;
+}
+function animateWalker(v: WalkerVisual, phase: number, speed: number): void {
+  // Marche animée par code : balancement des jambes et des bras proportionnel à la vitesse
+  const amp = Math.min(1, speed / 5) * 0.85, sw = Math.sin(phase) * amp;
+  v.legL.rotation.z = sw; v.legR.rotation.z = -sw; v.armL.rotation.z = -sw * 0.8; v.armR.rotation.z = sw * 0.8;
+  v.body.position.y = Math.abs(Math.cos(phase)) * 0.06 * amp;
+  v.body.rotation.z = -Math.min(1, speed / foot.speed) * 0.12;
+}
+
+function renderRemotes(dt: number): void {
+  for (const [id, rv] of remoteVisuals) {
+    const info = net.roster.get(id);
+    if (!remotes.some(r => r.id === id) || (info && (info.name !== rv.name || info.color !== rv.color))) { scene.remove(rv.wv.root, rv.label); remoteVisuals.delete(id); }
+  }
+  for (const r of remotes) {
+    let rv = remoteVisuals.get(r.id);
+    if (!rv) {
+      const info = net.roster.get(r.id); if (!info) continue;
+      rv = { wv: buildWalker(info.color), label: buildLabel(info.name), x: r.x, y: r.y, phase: 0, name: info.name, color: info.color };
+      scene.add(rv.wv.root, rv.label); remoteVisuals.set(r.id, rv);
+    }
+    const onFoot = r.m === 0;
+    rv.wv.root.visible = onFoot;
+    if (onFoot) {
+      const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
+      rv.phase += speed * dt * 2.4;
+      rv.wv.root.position.set(r.x, 0, -r.y); rv.wv.root.rotation.y = r.h;
+      animateWalker(rv.wv, rv.phase, speed);
+    }
+    rv.x = r.x; rv.y = r.y;
+    rv.label.position.set(r.x, onFoot ? 2.5 : 2.7, -r.y);
+  }
 }
 
 function render(alpha: number, dt: number): void {
@@ -141,6 +261,7 @@ function render(alpha: number, dt: number): void {
     for (const p of c.v.frontWheels) p.rotation.y = s.steer;
     c.spin -= s.vf * dt / 0.36; for (const w of c.v.wheels) w.rotation.z = c.spin;
   }
+  renderRemotes(dt);
 
   if (mode === 'car') {
     const c = cars[driving], s = c.s;
@@ -160,12 +281,7 @@ function render(alpha: number, dt: number): void {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
     const speed = Math.hypot(walker.vx, walker.vy);
     wv.root.position.set(x, 0, -y); wv.root.rotation.y = lerpAngle(wPrev.h, walker.h, alpha);
-    // Marche animée par code : balancement des jambes et des bras proportionnel à la vitesse
-    walkPhase += speed * dt * 2.4;
-    const amp = Math.min(1, speed / 5) * 0.85, sw = Math.sin(walkPhase) * amp;
-    wv.legL.rotation.z = sw; wv.legR.rotation.z = -sw; wv.armL.rotation.z = -sw * 0.8; wv.armR.rotation.z = sw * 0.8;
-    wv.body.position.y = Math.abs(Math.cos(walkPhase)) * 0.06 * amp;
-    wv.body.rotation.z = -Math.min(1, speed / foot.speed) * 0.12;
+    walkPhase += speed * dt * 2.4; animateWalker(wv, walkPhase, speed);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
     if (!look.active && speed > 1.5) {
@@ -193,13 +309,20 @@ function perf(now: number): void {
   }
 }
 
+function advance(now: number, dt: number): void {
+  nowMs = now;
+  syncNet(now);
+  acc += dt; let n = 0;
+  while (acc >= DT && n++ < 5) { step(); acc -= DT; }
+  if (n > 5) acc = 0;
+  sendAcc += dt; if (sendAcc >= 1 / SEND_HZ) { sendAcc %= 1 / SEND_HZ; netSend(); }
+}
+
 function frame(now: number): void {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
   if (started) {
-    acc += dt; let n = 0;
-    while (acc >= DT && n++ < 5) { step(); acc -= DT; }
-    if (n > 5) acc = 0;
+    advance(now, dt);
     if (mode === 'car') { const s = cars[driving].s; updateAudio(s.vf, readCarInput().throttle, s.slip); } else updateAudio(0, 0, 0, false);
     hud(now);
   }
@@ -207,23 +330,34 @@ function frame(now: number): void {
   perf(now);
 }
 
+function begin(name: string): void {
+  me.name = name.trim().slice(0, 14) || `Pilote-${Math.floor(100 + Math.random() * 900)}`;
+  try { localStorage.setItem('obelisque.name', me.name); } catch { /* ignoré */ }
+  started = true; el('start').style.display = 'none';
+  connect(() => ({ name: me.name, color: me.color }));
+}
+
 initInput(); initTuning();
-const startEl = el('start');
-startEl.addEventListener('click', () => { unlockAudio(); started = true; startEl.style.display = 'none'; });
+const nameEl = el('name') as HTMLInputElement;
+try { nameEl.value = localStorage.getItem('obelisque.name') ?? ''; } catch { /* ignoré */ }
+el('go').addEventListener('click', () => { unlockAudio(); nameEl.blur(); begin(nameEl.value); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) muteAudio(); else last = performance.now(); });
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 if (TEST) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
-  startEl.style.display = 'none'; started = true;
   (window as unknown as Record<string, unknown>).__game = {
-    cars: carStates, walker, lap, mode: () => mode, near: () => nearCar,
+    cars: carStates, walker, lap, net, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
+    begin: (name: string, color?: number) => { if (color !== undefined) { me.color = color; scene.remove(wv.root); wv = buildWalker(color); scene.add(wv.root); } begin(name); },
+    // Avance le jeu de n pas de simulation, réseau compris.
+    run: (n: number) => { for (let i = 0; i < n; i++) { acc = 0; advance(performance.now(), DT); } },
     step: (n: number) => { for (let i = 0; i < n; i++) step(); },
-    render: () => { if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(performance.now()); return renderer.info.render; },
+    render: () => { nowMs = performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); return renderer.info.render; },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
-    enter: enterCar, exit: exitCar,
+    enter: enterCar, exit: exitCar, send: netSend,
   };
+  el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);
 } else requestAnimationFrame(frame);
