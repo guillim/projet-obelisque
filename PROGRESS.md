@@ -451,3 +451,6 @@ OK : 10 étape(s), 8m50s
 - Vérifié en émulation : tsc, vitest 29/29, build, `anim` limité aux trois séquences du coup de pied, sans erreur de page. Non relancés : `anim` complet, `shots`, `cast`, `multi` (pas de changement de jeu). Rien vu sur un iPhone.
 - Limites : jambe droite seulement ; écrit sur le profil 0 ; hauteur non ajustée à la taille de la cible ; main détendue ; le clip pilote les jambes, donc l'auteur ne doit pas se déplacer pendant le geste (sinon le pied d'appui glisse) ; sur la planche de trois quarts face le Mannequin cache le pied au contact.
 
+## T12 — README et design (16 déc.)
+
+Réécriture de `README.md` (contenu actuel, build, `npm run check` et options, `sheet.mjs`, limites, crédits MakeHuman/Quaternius/OSM) et de `docs/design.md` (Colyseus retiré : le relais est `ws` ; dimensions plus « provisoires » ; budget et ombre dynamique corrigés ; lien mort vers `docs/plan.md` retiré). Vérifié par grep : port 2567, `SEND_HZ` 15, `INTERP_MS` 130, ratio de pixels 0,75 à 2. Coups de pied et plaquage MMA non mentionnés (autres branches).
