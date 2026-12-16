@@ -10,7 +10,7 @@ import { ANIM, ANIM_BIN } from './anim-data';
 export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
-  hide(i: number): void; commit(cx?: number, cz?: number): void; profileOf(i: number): number;
+  hide(i: number): void; commit(cx?: number, cz?: number, first?: number): void; profileOf(i: number): number;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -19,7 +19,7 @@ export interface People {
 export const PROFILE_COUNT = META.profiles.length;
 
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
-const LOD_DIST = 13;
+const LOD_DIST = 13, NEAR_MAX = 3;   // maillage détaillé : à moins de 13 m de la caméra, et pour 3 personnes au plus (≈ 20k triangles chacune, ombre comprise)
 
 // Clips : par image, 22 quaternions puis bassin (x, y, z, en hauteurs de hanche) et garde au sol du pied le plus bas
 interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
@@ -107,6 +107,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   shadow.frustumCulled = false; shadow.count = 0; scene.add(shadow);
 
   // État par personne
+  const nearIdx = new Int32Array(NEAR_MAX), nearKey = new Float64Array(NEAR_MAX);
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
@@ -207,12 +208,22 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       }
       vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
     },
-    commit(cx, cz) {
+    commit(cx, cz, first = n) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
+      // Maillage détaillé plafonné aux NEAR_MAX personnes les plus proches de la caméra ; celles d'indice ≥ first (joueurs, Mannequin) passent d'abord.
+      const lod = cx !== undefined && cz !== undefined; let nn = 0;
+      if (lod) for (let i = 0; i < n; i++) {
+        if (!vis[i]) continue;
+        const d = (px[i] - cx) ** 2 + (pz[i] - cz) ** 2; if (d > LOD_DIST * LOD_DIST) continue;
+        const key = i >= first ? d - 1e6 : d; let k = Math.min(nn, NEAR_MAX - 1); if (nn === NEAR_MAX && key >= nearKey[k]) continue;
+        for (; k > 0 && nearKey[k - 1] > key; k--) { nearKey[k] = nearKey[k - 1]; nearIdx[k] = nearIdx[k - 1]; }
+        nearKey[k] = key; nearIdx[k] = i; if (nn < NEAR_MAX) nn++;
+      }
       let ns = 0;
       for (let i = 0; i < n; i++) {
         if (!vis[i]) continue;
-        const far = cx !== undefined && cz !== undefined && (px[i] - cx) ** 2 + (pz[i] - cz) ** 2 > LOD_DIST * LOD_DIST, m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
+        let far = lod; for (let k = 0; k < nn; k++) if (nearIdx[k] === i) far = false;
+        const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
         M.makeRotationY(ph_[i]); M.setPosition(px[i], 0, pz[i]); shadow.setMatrixAt(ns++, M);
       }

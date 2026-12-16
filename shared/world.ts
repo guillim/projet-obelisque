@@ -57,41 +57,119 @@ export function offRoad(x: number, y: number, r = 0): boolean {
   return surfaceAt(x, y) !== 'road' && (r <= 0 || [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dy]) => surfaceAt(x + dx, y + dy) !== 'road'));
 }
 
-// Ligne de départ du Tour : segment sur l'axe est, de x0 à x1, à y = 0 (du terre-plein au bord des anciens fossés).
-export const START_LINE = { x0: ISLAND.hw, x1: 55, y: 0 };
+// Ligne de départ du Tour : segment à y = 0 en travers des chaussées de l'ouest, du bord des anciens fossés au terre-plein.
+// Le tour se fait dans le sens de la circulation (vers le nord à l'ouest du terre-plein), puis revient par la demi-place piétonne.
+export const START_LINE = { x0: -55, x1: -ISLAND.hw, y: 0 };
 
-// Voies de circulation autour du terre-plein (rectangles arrondis, parcourus dans le sens inverse des aiguilles d'une montre).
-// Elles suivent les deux files réelles de l'anneau (axes à environ 31 m et 45 m de l'axe de la place).
-export interface Lane { a: number; b: number; r: number }
-export const LANES: Lane[] = [
-  { a: 31, b: ISLAND.hh + 7.6, r: 26 },
-  { a: 45, b: ISLAND.hh + 13.1, r: 40 },
+// ---------- Plan de circulation réel (place d'aujourd'hui) ----------
+// Depuis 2024, la moitié est de la place est piétonne : les anciennes chaussées de l'anneau est, de l'axe vers les Tuileries
+// et des diagonales sont relevées « highway=pedestrian, motor_vehicle=no » dans OpenStreetMap (OSM_PED_WAYS). Les voitures
+// ne circulent plus que sur les chaussées de l'ouest, du nord et du sud (OSM_ROADS).
+// PLAZA : contour de la demi-place piétonne, tracé à la main le long de ces relevés (OpenStreetMap ne donne que les axes,
+// pas la limite entre les deux). À l'ouest, la limite suit le bord est de la chaussée qui contourne le terre-plein ; au nord,
+// elle s'arrête avant la voie à accès restreint qui longe les palais (y > 138) ; au sud, à la bordure du quai.
+export const PLAZA: [number, number][] = [
+  [0, -79], [0, -100], [7, -117], [18, -127], [20, EDGE.south], [WORLD.halfW, EDGE.south],
+  [WORLD.halfW, 153], [78, 153], [56, 138], [14, 138], [-3, 104], [-2, 79],
 ];
-// Lignes pointillées peintes : entre le terre-plein et la première file, puis entre les deux files.
-export const LANE_EDGES: Lane[] = [{ a: 24, b: ISLAND.hh + 4, r: 20 }, { a: 38, b: ISLAND.hh + 10.4, r: 33 }];
-export function laneLength(l: Lane): number { return 4 * (l.a - l.r) + 4 * (l.b - l.r) + 2 * Math.PI * l.r; }
+// Raccords entre chaussée et demi-place (tronçons du contour ci-dessus) : barrés d'un rang de potelets, voir makeProps.
+export const PLAZA_GATES: [number, number][][] = [
+  [[1.5, -81], [1.5, -100], [7, -117], [18, -127], [20, EDGE.south + 1]],
+  [[-2, 80.5], [-3, 104], [14, 138]],
+  [[14, 138], [56, 138], [78, 153], [EDGE.east - 1, 153]],
+];
+// Vrai sur l'ancienne chaussée devenue piétonne (sol au niveau de la chaussée, mais sans circulation).
+export function inPlaza(x: number, y: number): boolean { return inPoly(PLAZA, x, y) && surfaceAt(x, y) === 'road'; }
+
+// Voies de la circulation automatique : deux boucles fermées, tracées à la main sur les chaussées réelles et dans leur sens
+// réel (toutes sont à sens unique). OpenStreetMap donne l'axe de chaque chaussée, pas ses files : chaque boucle suit un axe
+// ou s'en écarte de quelques mètres pour que les deux boucles ne se chevauchent jamais là où elles partagent une chaussée.
+//  0. Boucle intérieure : remonte vers le nord le long du terre-plein (x ≈ -33), fait demi-tour au nord par la gauche, redescend
+//     par la chaussée voisine (x = -45), puis demi-tour au sud pour repartir vers le nord.
+//  1. Grand tour de l'ouest : remonte à droite de la boucle intérieure (x ≈ -27), prend la grande chaussée du nord vers l'ouest
+//     (y ≈ 146), descend la chaussée du bord ouest (x ≈ -100), revient par celle du sud (y ≈ -137) et tourne à gauche vers le nord.
+// Approximations : pas d'entrée ni de sortie par les Champs-Élysées, la rue Royale ou le pont (boucles fermées) ; une seule file
+// de voitures par boucle.
+export interface Lane { n: number; step: number; len: number; x: Float64Array; y: Float64Array; h: Float64Array; vmax: Float64Array }
+// Points d'un arc de cercle parcouru dans le sens inverse des aiguilles d'une montre (angles en degrés) : demi-tours et virages serrés.
+const arc = (cx: number, cy: number, r: number, a0: number, a1: number, n: number): [number, number][] =>
+  Array.from({ length: n + 1 }, (_, k) => { const a = (a0 + (a1 - a0) * k / n) * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+const LANE_CTRL: [number, number][][] = [
+  [[-33.5, -45], [-33.5, 0], [-33.5, 45], [-32.6, 64], [-30.3, 77], [-26.5, 88], ...arc(-28.6, 97.5, 6, -20, 160, 4),
+   [-40.3, 86.8], [-44.2, 75], [-45, 62], [-45, 0], [-45, -62], [-44.2, -73], [-41.2, -81], [-35.5, -90], [-29.3, -96.2], [-23.2, -100.6],
+   [-18.4, -105.6], [-15.8, -111.5], [-14.6, -120], ...arc(-8.4, -124.5, 5.6, 190, 382, 4), [-3.6, -117.5], [-8, -106.5], [-11, -100.4],
+   [-14, -95.2], [-20, -87.4], [-26, -80.4], [-31.3, -72.6], [-33.3, -62]],
+  [[-27.5, -45], [-27.5, 0], [-27.5, 45], [-26.7, 62], [-24.2, 75], [-20.6, 85], [-15, 98], [-9.5, 113], [-6.5, 126], [-7.5, 138], [-15, 145.6],
+   [-30, 146.8], [-63, 146], [-72.4, 141.8], [-78, 137.3], [-83.6, 131.3], [-89.5, 123], [-96, 112], [-99.3, 104], [-99.8, 90], [-99.8, 0],
+   [-99.8, -88], [-98.6, -96.5], [-88, -115], [-78.5, -131.2], [-70, -136.4], [-45, -137.2], [-8, -137.2], ...arc(3.5, -130.7, 6.5, -90, 28, 3),
+   [3.2, -116.4], [-1.4, -104.8], [-4.2, -99.2], [-9.3, -91.8], [-15.2, -84], [-21.2, -77], [-25.6, -70], [-27.3, -60]],
+];
+const A_LAT = 2.6, V_SLOW = 3.6, A_BRAKE = 2.5;   // accélération latérale admise en virage (m/s²), vitesse plancher, freinage anticipé
+// Courbe de Catmull-Rom centripète fermée passant par les points de contrôle, rééchantillonnée à pas constant (≈ 0,5 m).
+function makeLane(ctrl: [number, number][]): Lane {
+  const m = ctrl.length, px: number[] = [], py: number[] = [], SUB = 24;
+  const P = (i: number) => ctrl[((i % m) + m) % m];
+  for (let i = 0; i < m; i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    const d = (a: [number, number], b: [number, number]) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1]));
+    const t1 = d(p0, p1), t2 = t1 + d(p1, p2), t3 = t2 + d(p2, p3);
+    for (let k = 0; k < SUB; k++) {
+      const t = t1 + (t2 - t1) * k / SUB;
+      for (let c = 0; c < 2; c++) {
+        const a1 = (t1 - t) / t1 * p0[c] + t / t1 * p1[c], a2 = (t2 - t) / (t2 - t1) * p1[c] + (t - t1) / (t2 - t1) * p2[c], a3 = (t3 - t) / (t3 - t2) * p2[c] + (t - t2) / (t3 - t2) * p3[c];
+        const b1 = (t2 - t) / t2 * a1 + t / t2 * a2, b2 = (t3 - t) / (t3 - t1) * a2 + (t - t1) / (t3 - t1) * a3;
+        (c ? py : px).push((t2 - t) / (t2 - t1) * b1 + (t - t1) / (t2 - t1) * b2);
+      }
+    }
+  }
+  // Rééchantillonnage à pas constant, lissage (les raccords entre arcs et lignes droites ne doivent pas faire de coude), puis
+  // nouveau rééchantillonnage : le pas final est exactement len / n.
+  const resample = (qx: ArrayLike<number>, qy: ArrayLike<number>) => {
+    const N = qx.length, cum = [0];
+    for (let i = 0; i < N; i++) cum.push(cum[i] + Math.hypot(qx[(i + 1) % N] - qx[i], qy[(i + 1) % N] - qy[i]));
+    const len = cum[N], n = Math.round(len / 0.5), step = len / n, x = new Float64Array(n), y = new Float64Array(n);
+    for (let i = 0, j = 0; i < n; i++) {
+      const s = i * step; while (cum[j + 1] < s) j++;
+      const f = (s - cum[j]) / (cum[j + 1] - cum[j]), k = (j + 1) % N;
+      x[i] = qx[j] + (qx[k] - qx[j]) * f; y[i] = qy[j] + (qy[k] - qy[j]) * f;
+    }
+    return { len, n, step, x, y };
+  };
+  const r0 = resample(px, py);
+  for (let pass = 0; pass < 24; pass++) for (const a of [r0.x, r0.y]) {
+    const first = a[0]; let prev = a[r0.n - 1];
+    for (let i = 0; i < r0.n; i++) { const cur = a[i], next = i + 1 < r0.n ? a[i + 1] : first; a[i] = (prev + 2 * cur + next) / 4; prev = cur; }
+  }
+  const { len, n, step, x, y } = resample(r0.x, r0.y), h = new Float64Array(n), vmax = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; h[i] = Math.atan2(y[b] - y[a], x[b] - x[a]); }
+  // Vitesse admise : limitée par la courbure (moyennée sur 3 m), puis abaissée en amont des virages pour freiner à temps.
+  for (let i = 0; i < n; i++) {
+    const a = (i + n - 3) % n, b = (i + 3) % n; let dh = h[b] - h[a]; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    const k = Math.abs(dh) / (6 * step); vmax[i] = k < 1e-4 ? 99 : Math.max(V_SLOW, Math.sqrt(A_LAT / k));
+  }
+  for (let pass = 0; pass < 2; pass++) for (let i = n - 1; i >= 0; i--) vmax[i] = Math.min(vmax[i], Math.sqrt(vmax[(i + 1) % n] ** 2 + 2 * A_BRAKE * step));
+  return { n, step, len, x, y, h, vmax };
+}
+export const LANES: Lane[] = LANE_CTRL.map(makeLane);
+export function laneLength(l: Lane): number { return l.len; }
 // Distance d'un point à l'axe d'une voie.
 export function laneDist(l: Lane, x: number, y: number): number {
-  const qx = Math.abs(x) - (l.a - l.r), qy = Math.abs(y) - (l.b - l.r);
-  return Math.abs(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - l.r);
+  let best = 1e18;
+  for (let i = 0; i < l.n; i++) { const dx = l.x[i] - x, dy = l.y[i] - y, d = dx * dx + dy * dy; if (d < best) best = d; }
+  return Math.sqrt(best);
 }
 const offLanes = (x: number, y: number, d: number) => LANES.every(l => laneDist(l, x, y) > d);
 
 // Point à l'abscisse curviligne s sur une voie : position et cap.
 export function lanePoint(l: Lane, s: number, out: { x: number; y: number; h: number }): void {
-  const sv = 2 * (l.b - l.r), sh = 2 * (l.a - l.r), arc = Math.PI * l.r / 2, L = 2 * sv + 2 * sh + 4 * arc;
-  s = ((s % L) + L) % L;
-  const cx = l.a - l.r, cy = l.b - l.r;
-  const corner = (ox: number, oy: number, a0: number, d: number) => { const a = a0 + d / l.r; out.x = ox + Math.cos(a) * l.r; out.y = oy + Math.sin(a) * l.r; out.h = a + Math.PI / 2; };
-  if (s < sv) { out.x = l.a; out.y = -cy + s; out.h = Math.PI / 2; return; } s -= sv;
-  if (s < arc) { corner(cx, cy, 0, s); return; } s -= arc;
-  if (s < sh) { out.x = cx - s; out.y = l.b; out.h = Math.PI; return; } s -= sh;
-  if (s < arc) { corner(-cx, cy, Math.PI / 2, s); return; } s -= arc;
-  if (s < sv) { out.x = -l.a; out.y = cy - s; out.h = -Math.PI / 2; return; } s -= sv;
-  if (s < arc) { corner(-cx, -cy, Math.PI, s); return; } s -= arc;
-  if (s < sh) { out.x = -cx + s; out.y = -l.b; out.h = 0; return; } s -= sh;
-  corner(cx, -cy, 1.5 * Math.PI, s);
+  s = ((s % l.len) + l.len) % l.len;
+  const u = s / l.step, i = Math.min(l.n - 1, Math.floor(u)), j = (i + 1) % l.n, f = u - i;
+  out.x = l.x[i] + (l.x[j] - l.x[i]) * f; out.y = l.y[i] + (l.y[j] - l.y[i]) * f;
+  let dh = l.h[j] - l.h[i]; if (dh > Math.PI) dh -= 2 * Math.PI; else if (dh < -Math.PI) dh += 2 * Math.PI;
+  out.h = l.h[i] + dh * f;
 }
+// Vitesse admise à l'abscisse s (virages serrés et demi-tours se prennent au pas).
+export function laneSpeed(l: Lane, s: number): number { return l.vmax[Math.min(l.n - 1, Math.floor((((s % l.len) + l.len) % l.len) / l.step))]; }
 
 // ---------- Monuments et mobilier : mêmes positions pour le rendu et pour les collisions ----------
 // Colonnes rostrales, sur les balustrades : celles relevées dans OpenStreetMap, plus les deux du côté ouest par symétrie.
@@ -134,12 +212,15 @@ for (const [x, y, h] of BENCHES) { const ns = Math.abs(Math.sin(h)) < 0.5; STATI
 for (const [x, y] of KIOSKS) STATICS.push({ kind: 'circle', x, y, r: 1.35, tag: 'kiosk' });
 
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,
-// trottoirs nord et sud.
+// trottoirs nord et sud, puis (à partir de PLAZA_ZONE0) la demi-place piétonne : ancienne chaussée le long du terre-plein
+// (à l'écart des voitures garées), axe vers la grille des Tuileries, bord est, et les deux passages au nord-est et au sud-est.
+export const PLAZA_ZONE0 = 13;
 export const PED_ZONES: [number, number, number, number][] = [
   [-ISLAND.hw + 3.5, ISLAND.hw - 3.5, -55, 55],
   [58, 83, 17, 80], [-83, -58, 17, 80], [58, 83, -80, -17], [-83, -58, -80, -17],
   [36, 58, 110, 120], [-58, -36, 110, 120], [36, 58, -120, -110], [-58, -36, -120, -110],
   [14, 102, 165.5, 170], [-102, -14, 165.5, 170], [22, 102, -170, -165.5], [-102, -22, -170, -165.5],
+  [23, 48, -72, 72], [57, 99, -9, 9], [93.5, 99.5, -88, 88], [20, 44, 78, 91], [20, 44, -91, -78],
 ];
 
 // Mobilier renversable : potelets du terre-plein (kind 0) et feux des passages piétons (kind 1).
@@ -181,6 +262,17 @@ export function makeProps(): Prop[] {
   for (const [x, y] of ring) {
     if (EDGE_LAMPS.some(l => Math.hypot(l[0] - x, l[1] - y) < 0.9) || out.some(q => Math.hypot(q.x - x, q.y - y) < 2)) continue;
     out.push({ kind: 0, x: r1x(x), y: r1x(y), r: 0.12, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+  }
+  // Potelets en travers de chaque raccord entre une chaussée et la demi-place piétonne, tous les 3 m : une voiture passe encore
+  // entre deux (ou les couche), mais la limite se lit. Rangs : sud du terre-plein, nord du terre-plein, voie des palais.
+  for (const row of PLAZA_GATES) for (let k = 0; k + 1 < row.length; k++) {
+    const [ax, ay] = row[k], [bx, by] = row[k + 1], L = Math.hypot(bx - ax, by - ay), m = Math.round(L / 3);
+    for (let j = k ? 1 : 0; j <= m; j++) {
+      const x = r1x(ax + (bx - ax) * j / m), y = r1x(ay + (by - ay) * j / m);
+      if (surfaceAt(x, y) !== 'road' || !offLanes(x, y, 2.6) || out.some(q => Math.hypot(q.x - x, q.y - y) < 1.5)) continue;
+      if (STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 0.6 : Math.abs(x - s.x) < s.hw + 0.5 && Math.abs(y - s.y) < s.hh + 0.5)) continue;
+      out.push({ kind: 0, x, y, r: 0.12, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+    }
   }
   // Feux tricolores : carrefours réels. Dans la donnée, un feu est un point de l'axe de la chaussée : chacun est reporté sur
   // la bordure la plus proche (à moins de 9 m, sinon abandonné), loin des voitures garées, un seul par carrefour (écart de 5 m).
