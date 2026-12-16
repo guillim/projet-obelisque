@@ -41,7 +41,11 @@ export const PUNCH_SAFE_MS = 4000;   // après un coup reçu, un joueur ne peut 
 // Coup de pied de face (T19) : le clip « pied » est écrit par code (tools/anim/retarget.py) ; ces trois valeurs en sont tirées
 export const KICK_HIT_MS = 350;      // du départ du geste au contact (la jambe est tendue, la semelle au plus loin)
 export const KICK_REACH = 1.25;      // distance entre les deux personnes à laquelle la semelle touche le ventre de la cible (m)
-export const KICK_RANGE = 1.5;       // distance maximale de la cible au départ du geste : l'auteur se cale à KICK_REACH dans les 100 ms (la jambe d'appui est plantée, le clip ne glisse pas)
+export const KICK_RANGE = 1.75;      // distance maximale de la cible au départ du geste (= celle où le bouton disparaît) : l'auteur se cale à KICK_REACH dans les 100 ms (la jambe d'appui est plantée, le clip ne glisse pas)
+export const KICK_MIN_GAP = 1.0;     // le coup de pied n'est joué que si le recalage peut amener l'auteur à cette distance au moins de la cible (sinon il traverserait le corps) ...
+export const KICK_MAX_GAP = 1.6;     // ... et au plus à celle-ci ; au contact, la cible n'est touchée que de KICK_MIN_GAP - 0,1 à KICK_MAX_GAP, et dans un cône de KICK_CONE autour du regard
+export const KICK_CONE = 0.44;       // demi-angle du cône de contact (rad, environ 25°)
+export const KICK_PUNCH_GAP_MS = 1000;  // délai imposé après un coup de pied avant tout autre coup (poing), identique côté client et côté serveur
 export const KICK_EASE_MS = 100;     // durée du recalage de l'auteur à KICK_REACH (avance ou recul), puis il ne bouge plus
 export const KICK_CD_MS = 1200;      // délai entre deux coups de pied (le serveur en exige 1000)
 export const KICK_PUSH = 3.3;        // vitesse de recul donnée à la cible : environ 0,9 m avant de s'arrêter (v² / 2a, a = 6)

@@ -199,11 +199,14 @@ const kPlace = async (bx, by, dx, dy = 0) => { await B.evaluate(([x, y]) => wind
 await kPlace(bob2.x, bob2.y, 1.45);
 const kb0 = await kB(); await C.evaluate(() => window.__game.kick()); const tK = Date.now(); await sleep(260);
 const kc1 = await C.evaluate(() => window.__game.walker.x);
-check('coup de pied : Chloé se cale à 1,25 m de Bob (recul de 0,2 m ici) avant le contact', Math.abs(kc1 - kb0.x - 1.25) < 0.12, JSON.stringify([kc1, kb0.x]));
+check('coup de pied : Chloé se cale à 1,25 m de Bob (recul de 0,2 m ici) avant le contact', Math.abs(kc1 - kb0.x - 1.25) < 0.04, JSON.stringify([kc1, kb0.x]));
+await sleep(Math.max(0, tK + 700 - Date.now()));
+const kc2 = await C.evaluate(() => window.__game.walker.x);
+check('puis Chloé ne bouge plus jusqu\'à la fin du geste (pas de glissade)', Math.abs(kc2 - kc1) < 0.03, JSON.stringify([kc1, kc2]));
 await sleep(Math.max(0, tK + 1300 - Date.now()));
 const kb1 = await kB();
 check('Bob est repoussé d\'environ 0,9 m sans tomber', kb0.x - kb1.x > 0.7 && kb0.x - kb1.x < 1.1 && Math.abs(kb1.y - kb0.y) < 0.1 && kb1.down === 0 && kb1.tilt === 0, JSON.stringify([kb0, kb1]));
-check('Alice voit le coup de pied de Chloé et la réaction de Bob', await A.evaluate(([c, bb]) => window.__game.acts.get(c)?.kind === 9 && window.__game.acts.get(bb)?.kind === 3, [idC, bobPos.id]) || await A.evaluate(([c]) => window.__game.acts.get(c)?.kind === 9, [idC]));
+check('Alice voit le coup de pied de Chloé et la réaction de Bob', await A.evaluate(([c, bb]) => window.__game.acts.get(c)?.kind === 9 && window.__game.acts.get(bb)?.kind === 3, [idC, bobPos.id]));
 check('Bob a repris ses esprits', await B.evaluate(() => !window.__game.meBody.stun));
 // Bob est protégé 4 s : le coup suivant (hors délai) part dans le vide
 await sleep(Math.max(0, tK + 2100 - Date.now()));
@@ -222,12 +225,18 @@ const kb5 = await kB();
 await C.evaluate(id => { const g = window.__game; g.sendKick(-1); setTimeout(() => g.sendKick(id), 250); }, bobPos.id); await sleep(1100);
 const kb6 = await kB();
 check('le serveur refuse un second coup de pied dans le délai', kb6.kind === undefined && Math.abs(kb6.x - kb5.x) < 0.05, JSON.stringify([kb5, kb6]));
-// Derrière un mur : Bob et Chloé de part et d'autre d'un décor fixe (à 1,8 m), sans ligne de vue
-await sleep(1500);
-await kPlace(-55.2, 15, -1.8);
+// Derrière un vrai mur (le coin du pavillon en (85,64 ; 86,79), 3,5 m de demi-côté, coin nord-est en (89,14 ; 90,29)) : Chloé à l'est, Bob au nord, la ligne de vue coupe le coin, 1,84 m entre eux.
+// Témoin : exactement la même géométrie en terrain dégagé, où le coup atteint Bob.
+await sleep(4600);
+await kPlace(bob2.x, bob2.y, 0.9, -1.6);
+const kb7c = await kB(); await C.evaluate(id => window.__game.sendKick(id), bobPos.id); await sleep(1000);
+const kb8c = await kB();
+check('témoin sans mur (1,84 m, même géométrie) : le coup de pied atteint Bob', Math.hypot(kb8c.x - kb7c.x, kb8c.y - kb7c.y) > 0.5 && kb8c.kind === 3, JSON.stringify([kb7c, kb8c]));
+await sleep(4600);
+await kPlace(88.7, 91.0, 0.9, -1.6);
 const kb7 = await kB(), gapW = await C.evaluate(([x, y]) => Math.hypot(window.__game.walker.x - x, window.__game.walker.y - y), [kb7.x, kb7.y]);
-await C.evaluate(id => window.__game.sendKick(id), bobPos.id); await sleep(700);
+await C.evaluate(id => window.__game.sendKick(id), bobPos.id); await sleep(1000);
 const kb8 = await kB();
-check('derrière un mur : le coup de pied part dans le vide', gapW < 2.6 && kb8.kind === undefined && Math.abs(kb8.x - kb7.x) < 0.05, JSON.stringify([gapW, kb7, kb8]));
+check('derrière le coin d\'un pavillon (même distance que le témoin) : le coup de pied part dans le vide', Math.abs(gapW - 1.84) < 0.1 && kb8.kind === undefined && Math.hypot(kb8.x - kb7.x, kb8.y - kb7.y) < 0.05, JSON.stringify([gapW, kb7, kb8]));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); killSrv(); process.exit(fail ? 1 : 0);

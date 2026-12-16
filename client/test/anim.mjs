@@ -59,7 +59,11 @@ console.log('coup de pied, trois quarts face :', JSON.stringify(await strip('p-s
 // Coup de pied pour de vrai (bouton, T19) : je suis à 1,45 m du Mannequin, je me cale à 1,25 m dans les 100 ms, la jambe part, il est repoussé d'environ 0,9 m et titube sans tomber. Une vue toutes les 66 ms.
 console.log('coup de pied sur le mannequin :', JSON.stringify(await strip('p-seq-pied-cible', () => { const g = window.__game, d = g.dummyBody.st; for (const pd of g.peds) { pd.st.x = -70; pd.st.y = 112; }
   window.__t = (window.__t ?? 50000) + 9000; g.clock(window.__t); g.setProfile(0); g.setWalker({ x: d.x + 6, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); for (let k = 0; k < 40; k++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); }
-  d.h = 0; g.setWalker({ x: d.x + 1.45, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.kick(); return { x: d.x + 0.5, y: d.y, nx: 0, ny: 1, d: 5.4 }; }, 18, 4)));
+  d.h = 0; g.setWalker({ x: d.x + 1.45, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.kick(); return { x: d.x + 0.1, y: d.y, nx: 0, ny: 1, d: 6.6 }; }, 18, 4)));   // centre entre l'auteur (à 1,25 m) et la cible repoussée de 0,9 m : elle reste dans le cadre jusqu'à la fin de son recul
+// Le même coup de pied avec la cible à 0,8 m : l'auteur recule d'abord jusqu'à 1,25 m (regard sur la cible, sans glisser ensuite), puis frappe. Vue de trois quarts.
+console.log('coup de pied à 0,8 m (recul puis coup) :', JSON.stringify(await strip('p-seq-pied-recul', () => { const g = window.__game, d = g.dummyBody.st; for (const pd of g.peds) { pd.st.x = -70; pd.st.y = 112; }
+  window.__t = (window.__t ?? 50000) + 9000; g.clock(window.__t); g.setProfile(0); g.setWalker({ x: d.x + 6, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); for (let k = 0; k < 40; k++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); }
+  d.h = 0; g.setWalker({ x: d.x + 0.8, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.kick(); return { x: d.x + 0.1, y: d.y, nx: -0.5, ny: 0.85, d: 6.6 }; }, 18, 4)));
 // Le même geste mesuré sur les articulations du joueur (deux images par pas) : pas de saut d'une image, pied d'appui immobile, contact à l'instant annoncé.
 // Profil 0 (celui sur lequel le clip est écrit) puis deux autres morphologies : le pied d'appui peut y glisser un peu, les proportions diffèrent.
 if (wanted('saut-pied')) for (const pf of [0, 4, 8]) {

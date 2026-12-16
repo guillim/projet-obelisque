@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD } from '../shared/world';
-import { AI_CARS, CAR_SPAWNS, HUG_MS, KICK_RANGE, MAX_PLAYERS, MIN_LAP_S, PUNCH_RANGE, PUNCH_SAFE_MS, SEND_HZ, TAKE_RANGE, TAKE_SAFE_MS } from '../shared/proto';
+import { AI_CARS, CAR_SPAWNS, HUG_MS, KICK_PUNCH_GAP_MS, KICK_RANGE, MAX_PLAYERS, MIN_LAP_S, PUNCH_RANGE, PUNCH_SAFE_MS, SEND_HZ, TAKE_RANGE, TAKE_SAFE_MS } from '../shared/proto';
 import { sightBlocked } from '../shared/walker';
 import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
 
@@ -113,9 +113,9 @@ function onMessage(room: Room, p: Player, raw: string): void {
       break;
     }
     case 'kick': {
-      // Coup de pied : mêmes règles et même protection de la cible que le coup de poing (punchSafe, PUNCH_SAFE_MS), portée KICK_RANGE, 1 s entre deux coups (le délai du poing est partagé).
+      // Coup de pied : mêmes règles et même protection de la cible que le coup de poing (punchSafe, PUNCH_SAFE_MS), portée KICK_RANGE, KICK_PUNCH_GAP_MS entre un coup de pied et tout autre coup (le délai du poing est partagé) ; le serveur ne vérifie la portée qu'au départ du geste, le contact (portée et cône) est jugé sur les téléphones.
       const now = Date.now(); if (!p.ready || p.m !== 0 || p.tl > 0.3 || now < p.punchCd || now < p.lull) return;
-      p.punchCd = now + 1000;
+      p.punchCd = now + KICK_PUNCH_GAP_MS;
       let to = room.players.get(num(msg.to, -1, 1e9, -1) | 0);
       if (to && (to === p || !to.ready || to.m !== 0 || to.tl > 0.3 || now < to.punchSafe || Math.hypot(to.x - p.x, to.y - p.y) > KICK_RANGE + 1.2 || sightBlocked(p.x, p.y, to.x, to.y))) to = undefined;
       if (to) to.punchSafe = now + PUNCH_SAFE_MS;

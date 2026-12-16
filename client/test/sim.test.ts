@@ -342,8 +342,10 @@ describe('coup de pied : recul de la cible (T19)', () => {
   });
   it('le recul passe par la collision : la limite de la carte et une voiture l\'arrêtent', () => {
     const edge = WORLD.halfW - WALKER_R - 0.3, p = kicked(edge, 0); expect(p.st.x).toBeLessThanOrEqual(WORLD.halfW - WALKER_R + 1e-6);
-    const car = makeCar(40.2, 0, Math.PI / 2), q = kicked(38, 0, [car]);
-    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) expect(Math.hypot(q.st.x - 40.2, q.st.y - o)).toBeGreaterThan(CAR_CIRCLE_R - 0.12);
-    expect(q.st.x - 38).toBeLessThan(0.9);
+    // Voiture posée pour barrer le recul : son cercle central (rayon CAR_CIRCLE_R) est à 0,5 m de la cible plus le rayon d'une personne ; sans elle la cible recule de 0,9 m
+    const cx = 38 + 0.5 + CAR_CIRCLE_R - 0.05 + WALKER_R, car = makeCar(cx, 0, Math.PI / 2), free = kicked(38, 0), q = kicked(38, 0, [car]);
+    expect(free.st.x - 38).toBeGreaterThan(0.8);
+    expect(q.st.x - 38).toBeLessThan(0.62); expect(q.st.x - 38).toBeGreaterThan(0.3);
+    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) expect(Math.hypot(q.st.x - cx, q.st.y - o)).toBeGreaterThan(CAR_CIRCLE_R - 0.12);
   });
 });
