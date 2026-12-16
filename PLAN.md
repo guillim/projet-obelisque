@@ -17,7 +17,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
-| H1 | Test the T6 build on iPhone: fluidity with the real-size square (185 lamp posts, bigger ground texture), driving room on the narrower south road, overall feel of the new layout | 16 Dec |
+| H1 | Test the latest build on iPhone: fluidity with the real-size square; driving room on the narrower south road; how people now walk, run, stand and get up (T2), and a new percentage for characters versus the earlier 40 % | 16 Dec |
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
 
@@ -90,6 +90,7 @@ The owner's current direction: push realism further, characters first, without l
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 16 Dec — orchestrator — T2 built, reviewed (hands, running arms, walk, knees found wanting), fixed by a second builder, checked on the run and walk sequences by the orchestrator, published and pushed. `CLAUDE.md` updated.
 - 16 Dec — builder — T2 review fixes: relaxed hands baked for the 10 profiles, running and walking arms authored (one arm behind the torso), legs re-solved by IK (knees over feet, less crouch, planted feet), jog gait added between walk and sprint, upright posture, folded arms lowered, lying arms on the ground; captures now show the in-game hug and the player running from behind; test clock hook `__game.clock`; foot slide measured (mean ≤ 0.23 m/s); page +8.6 KB; tsc, 22 tests, shots, cast, anim, multi 17/17 in emulation; not seen on an iPhone. B16 added.
 - 16 Dec — builder — T2 done: Quaternius CC0 clips (idle ×3, walk, sprint, get-up, lulled) retargeted offline to the 22 bones and blended in `people.ts`; hug arms and the fall blend stay computed; page +39 KB; tsc, 22 tests, shots, cast, multi 17/17 in emulation; not seen on an iPhone. T3 narrowed to what is left (hands, turning, start/stop, jog); B13–B15 added.
 - 16 Dec — owner — Traffic scheme: match today's real square (east half pedestrian). Now T15, queued after T2.
