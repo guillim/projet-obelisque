@@ -300,7 +300,18 @@ FZ = HEADC[2]; FY0, FY1, FTH = 6.0, 8.45, 1.45
 def face_uv(P):
     th = np.arctan2(P[:, 0], P[:, 2] - FZ); return np.stack([0.5 + th / (2 * FTH), (P[:, 1] - FY0) / (FY1 - FY0)], 1), th
 
+# ---------- Intérieur de la bouche ----------
+# Dans le maillage de base, la poche de la bouche est un îlot à part de la carte UV : on le retrouve à partir de ses sommets profonds.
+# Il ne se voit que bouche ouverte ; il est rendu sombre (pastille de la carte du corps) plutôt que couleur peau.
+def _inmouth():
+    from scipy.sparse.csgraph import connected_components
+    T = TRI[np.array(TG) == 'body']; e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(NBODY, NBODY)), directed=False)[1]
+    Vr = V0[RVv]; deep = (np.hypot(Vr[:, 0], Vr[:, 2] - FZ) < 0.95) & (np.abs(Vr[:, 0]) < 0.3) & (Vr[:, 1] > 6.35) & (Vr[:, 1] < 6.85) & (Vr[:, 2] > FZ + 0.3)
+    return np.isin(lab, np.unique(lab[deep]))
+INMOUTH = _inmouth()      # par sommet de rendu
+
 # ---------- Simplification partagée par tous les profils ----------
+XU = 'expression/units/caucasian/'      # unités d'expression MakeHuman (voir plus bas)
 NEUTRAL = dict(male=0.5, old=0, eth={'caucasian': 1}, muscle=0, weight=0, height=0, seed=1, shorts=False, long=False, vol=0.1)
 def decimate():
     P = relax_hands(shoeify(V0, None))[RVv]; tc = V0[RVv[TRI]]; yc = tc[:, :, 1].mean(1); body = np.array(TG) == 'body'
@@ -312,6 +323,8 @@ def decimate():
     with open(f'{OUT}/decim.bin', 'wb') as f:
         f.write(P.astype(np.float32).tobytes()); f.write(UV.astype(np.float32).tobytes())
         for m in reg.values(): f.write(TRI[m].astype(np.uint32).tobytes())
+        # paupières : sommets gardés tels quels dans le maillage détaillé, sinon le bord de la paupière fermée ondule
+        f.write((np.linalg.norm(sum(target(XU + f'eye-{sd}-closure') for sd in ('left', 'right')), axis=1)[RVv] > 0.004).astype(np.uint8).tobytes())
     json.dump(meta, open(f'{OUT}/decim.json', 'w'))
     print(subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'decim.mjs'), OUT], capture_output=True, text=True).stdout)
     o = json.load(open(f'{OUT}/decim.out.json')); eyes = TRI[~body].reshape(-1)
@@ -435,6 +448,7 @@ def swatches(img, p, pi):
     sc = [hexc(h) for h in ('e9e6e0', '23242a', '3a2c22', 'd8d2c4', '1d2a44')][pi % 5]; pc = hexc(p['pants'])
     img[806:840, 4:60] = [0.06, 0.06, 0.07]; img[806:840, 64:124] = 0.92
     img[4:40, 4:60] = pc * 0.97; img[44:80, 4:60] = sc * 0.98; img[4:40, 64:96] = [0.9, 0.89, 0.86]; img[44:80, 64:96] = 0.74; img[84:116, 4:60] = pc * 0.7
+    img[84:116, 64:96] = hexc(p['lips']) * [0.3, 0.2, 0.2]      # intérieur de la bouche
     return img
 
 def fill(img, ok):
@@ -466,7 +480,7 @@ def sphere(c, r, n=12, m=8):
 # Échantillons unis dans les zones vides de la carte du corps (pixels, carte 1024) : cheveux en haut à droite, tissus et chaussure en haut à gauche
 HX0, HX1, HY0, HY1 = 664, 1020, 4, 116
 flat_uv = lambda x, y: (lambda Vv: np.tile([[x / 1024, 1 - y / 1024]], (len(Vv), 1)))
-HAIRF_UV = flat_uv(800, (HY0 + HY1) / 2); DARK_UV = flat_uv(30, 822); SHIRT_UV = flat_uv(94, 822); PANTS_UV = flat_uv(30, 22); SHOE_UV = flat_uv(30, 62); SOLE_UV = flat_uv(80, 22); SHIRT_IN_UV = flat_uv(80, 62); PANTS_IN_UV = flat_uv(30, 100)
+HAIRF_UV = flat_uv(800, (HY0 + HY1) / 2); DARK_UV = flat_uv(30, 822); SHIRT_UV = flat_uv(94, 822); PANTS_UV = flat_uv(30, 22); SHOE_UV = flat_uv(30, 62); SOLE_UV = flat_uv(80, 22); SHIRT_IN_UV = flat_uv(80, 62); PANTS_IN_UV = flat_uv(30, 100); MOUTH_UV = flat_uv(80, 100)
 N0 = None
 
 # ---------- Chevelure : coques superposées, découpées en mèches ----------
@@ -726,6 +740,31 @@ def cuffs(p, P, Pskin, Nskin, J):
     ring(('col',), -cf, 0.0, nk, nk & (cf > 0.25) & (cf < 0.5), lambda B0: un((B0 - (NECK + [0, 0.6, 0.1])) * [1, 1, 1]), SHIRT_IN_UV if p.get('pat', 0) == 1 else SHIRT_UV, SHIRT_IN_UV, 0.22, 0.05, 0.0, 0.5, tangent=True)
     return out
 
+# ---------- Expressions du visage : écarts de sommets tirés des unités d'expression MakeHuman (CC0) ----------
+# Trois canaux suffisent au jeu : paupières closes, sourire, surprise. Chacun est une somme pondérée d'unités (targets/expression/units).
+# Sourire et surprise sont partagés par tous les profils (comme dans MakeHuman, les cibles s'ajoutent telles quelles) ; la fermeture des
+# paupières est recalée sur chaque profil, car les yeux y sont agrandis : l'écart de base est porté par la déformation affine de la région
+# de l'œil (base → profil), puis dosé pour que le bord de la paupière du haut rejoigne juste celle du bas.
+EXPR = dict(
+    smile=[('mouth-corner-puller', 1.0), ('mouth-elevation', 0.3), ('eye-left-slit', 0.3), ('eye-right-slit', 0.3)],
+    surprise=[('eyebrows-left-up', 1.0), ('eyebrows-right-up', 1.0), ('eyebrows-left-inner-up', 0.5), ('eyebrows-right-inner-up', 0.5), ('eyebrows-left-extern-up', 0.5), ('eyebrows-right-extern-up', 0.5),
+              ('eye-left-opened-up', 1.0), ('eye-right-opened-up', 1.0), ('mouth-open', 0.34), ('mouth-pursing', 0.3)])
+def expr_delta(name): return sum(w * target(XU + n) for n, w in EXPR[name])
+def blink_delta(P):
+    """Fermeture des deux paupières pour un profil (positions P dans le repère du maillage de base)."""
+    out = np.zeros((19158, 3))
+    for side in ('left', 'right'):
+        d = target(XU + f'eye-{side}-closure'); m = np.linalg.norm(d, axis=1); v = np.where((m > 1e-4) & bodyMask)[0]
+        X = V0[v] - V0[v].mean(0); Y = P[v] - P[v].mean(0); c = (X * Y).sum() / (X * X).sum(); lam = 0.15 * (X * X).sum() / 3
+        A = np.linalg.solve(X.T @ X + lam * np.eye(3), X.T @ Y + lam * c * np.eye(3))       # Y ≈ X A, tirée vers une simple mise à l'échelle
+        dp = d[v] @ A
+        # dosage : les sommets du bord supérieur (ceux qui descendent le plus) doivent arriver à la hauteur du bord inférieur, comme dans la base
+        up = v[np.argsort(d[v, 1])[:10]]; still = np.where(bodyMask & (m < 0.02) & (np.linalg.norm(V0 - V0[v].mean(0), axis=1) < 0.3))[0]
+        lo = still[cKDTree(V0[still]).query(V0[up] + d[up])[1]]; gap0 = (V0[up] + d[up] - V0[lo])[:, 1]
+        dpu = dp[np.searchsorted(v, up)]; k = np.median((P[up, 1] - P[lo, 1] - gap0 * c) / np.maximum(-dpu[:, 1], 1e-6))
+        out[v] = dp * np.clip(k, 0.6, 1.6); print('   paupière', side, 'échelle %.2f dosage %.2f' % (c, k))
+    return out
+
 # ---------- Assemblage et export ----------
 def main():
     hi, lo = decimate(); used = np.unique(np.concatenate([hi.ravel(), lo.ravel()])); remap = -np.ones(NBODY, int); remap[used] = np.arange(len(used)); nC = len(used)
@@ -737,6 +776,7 @@ def main():
         uv[m] = np.stack([(64 + d[:, 0] * k * 46) / 1024, 1 - (560 - d[:, 1] * k * 46) / 1024], 1)
     uv2, th = face_uv(V0[ov]); y = V0[ov, 1]
     fw = sst(1.36, 1.12, np.abs(th)) * sst(6.04, 6.22, y) * sst(8.43, 8.28, y) * (V0[ov, 2] > FZ + 0.05) * (ov < 13380)
+    inn = INMOUTH[used]; fw[inn] = 0; uv[inn] = MOUTH_UV(uv[:1])[0]      # intérieur de la bouche : pastille sombre de la carte du corps
     w = W[ov]; top = np.argsort(-w, 1)[:, :4]; tw = np.take_along_axis(w, top, 1); tw /= tw.sum(1, keepdims=True)
     tw8 = np.round(tw * 255).astype(int); tw8[:, 0] += 255 - tw8.sum(1)
     # cartes de positions (une fois) : corps 1024, visage 512
@@ -775,6 +815,16 @@ def main():
         if k not in blocks: blocks[k] = len(meta['eblocks']); meta['eblocks'].append(put(T, np.uint16))
         return blocks[k]
     conv = lambda Q, g, s: np.stack([Q[:, 2], Q[:, 1] - g, -Q[:, 0]], 1) * s
+    # expressions : sommets du maillage détaillé touchés par au moins un canal, écarts partagés (sourire, surprise) en octets signés
+    dS = [expr_delta('smile'), expr_delta('surprise')]; dB0 = sum(target(XU + f'eye-{sd}-closure') for sd in ('left', 'right'))
+    inhi = np.zeros(nC, bool); inhi[np.unique(hi)] = True
+    mv = np.where(inhi & (ov < 13380) & (np.maximum.reduce([np.linalg.norm(d[ov], axis=1) for d in dS + [dB0]]) > 0.002))[0]
+    mb = np.where(np.linalg.norm(dB0[ov[mv]], axis=1) > 0.002)[0]          # parmi eux, ceux des paupières (écart propre à chaque profil)
+    def q8(d): sc = float(np.abs(d).max()) / 127; return put(np.round(d / sc), np.int8), sc
+    cv = lambda d: np.stack([d[:, 2], d[:, 1], -d[:, 0]], 1)
+    meta['mo'] = dict(idx=put(mv, np.uint16), bl=put(mb, np.uint16), ch=[q8(cv(d[ov[mv]])) for d in dS])
+    for key, nm in (('helper-l-eye', 'eyeL'), ('helper-r-eye', 'eyeR')): a, b = VG[key][0]; meta['mo'][nm] = put(np.where(inhi & (ov >= a) & (ov <= b))[0], np.uint16)
+    print('expressions :', len(mv), 'sommets, dont paupières', len(mb))
     for pi, p in enumerate(PROFILES):
         P, J, N, Pskin, Nskin = build(p); g = P[bodyV, 1].min(); Ht = (1.64 if p['male'] < 0.5 else 1.77) + 0.06 * p['height']; s = Ht / (P[bodyV, 1].max() - g)
         eV, eN, eUV, eW, plist, nES, hOff, eH = extras(p, P, J, Pskin, Nskin)
@@ -785,6 +835,8 @@ def main():
         q = pos.copy(); q[:, 1] -= 1.0
         pm = dict(pos=put(np.clip(q / 1.25, -1, 1) * 32767, np.int16), nrm=put(np.clip(nrm, -1, 1) * 127, np.int8), joints=[[round(float(v), 4) for v in r] for r in jn],
                   nE=len(eV), euv=put(np.round(np.clip(eUV, 0, 1) * 255), np.uint8), eparts=eparts, nES=nES, ebi=put(etop[:nES], np.uint8), ebw=put(np.round(etw[:nES, 0] * 255), np.uint8), long=bool(p['long']), height=round(Ht, 3), hOff=int(hOff), eh=put(np.round(np.clip(eH * [80, 255], 0, 255)), np.uint8), hair=hair_meta(p, P, g, s, conv))
+        dbl = cv(blink_delta(P)[ov[mv[mb]]]) * s; ec = [conv(P[VG[k][0][0]:VG[k][0][1] + 1].mean(0)[None], g, s)[0] for k in ('helper-l-eye', 'helper-r-eye')]
+        pm['ms'] = round(float(s), 5); pm['bl'] = q8(dbl); pm['eyes'] = [[round(float(x), 4) for x in e] for e in ec]
         meta['profiles'].append(pm)
         cavB, cavF = cavity(Pskin, Nskin); dyB, dyF = pixv((P - V0)[:, 1] - (P - V0)[bodyV, 1].mean())
         fs_, fp_ = cloth_fields(bm[bok][:, :3], *bm[bok][:, 3:].T, p)
