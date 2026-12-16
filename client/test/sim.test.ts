@@ -133,7 +133,8 @@ describe('promeneurs', () => {
 
 import { carVsCircle } from '@shared/car';
 import { knockPed, stepKnocked, makeBody } from '@shared/peds';
-import { STATICS, makeProps, KIOSKS, BENCHES, EDGE_LAMPS } from '@shared/world';
+import { STATICS, makeProps, KIOSKS, BENCHES, EDGE_LAMPS, SCENERY_LAMPS, inWorld } from '@shared/world';
+import { OSM_ISLAND, OSM_LAMPS } from '@shared/map-data';
 describe('chocs', () => {
   it('un promeneur percuté est projeté, retombe, reste au sol puis se relève', () => {
     const p = makeBody(makeWalker(-40, -140, 0)); knockPed(p, 15, 0);
@@ -177,5 +178,51 @@ describe('carte réelle (OpenStreetMap)', () => {
     const sig = makeProps().filter(p => p.kind === 1); expect(sig.length).toBeGreaterThanOrEqual(6);
     for (const p of sig) for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(3);
     for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(surfaceAt(x, 0)).toBe('road');
+  });
+  // Les trois tests suivants empêchent le retour des défauts relevés à la relecture de T6 : mobilier posé sur la chaussée,
+  // volumes de collision hors de l'aire de jeu, potelets hors du terre-plein peint, interstice derrière les bancs.
+  const ring = (x: number, y: number, r: number): [number, number][] => [[x, y], [x + r, y], [x - r, y], [x, y + r], [x, y - r]];
+  it('aucun mobilier solide (candélabres, colonnes, feux, potelets, bancs, kiosques, balustrades) sur la chaussée ni hors de l\'aire de jeu', () => {
+    const bad: string[] = [];
+    const check = (tag: string, pts: [number, number][], x: number, y: number, ex: number, ey: number) => {
+      if (Math.abs(x) + ex > WORLD.halfW || Math.abs(y) + ey > WORLD.halfH) bad.push(`${tag} hors limites (${x}, ${y})`);
+      else if (pts.some(([px, py]) => surfaceAt(px, py) === 'road')) bad.push(`${tag} sur la chaussée (${x}, ${y})`);
+    };
+    for (const s of STATICS) {
+      // Candélabre : c'est le pied du fût (10 cm) qui doit être sur le trottoir ; le reste : toute l'emprise.
+      if (s.kind === 'circle') check(s.tag, ring(s.x, s.y, s.tag === 'edgelamp' ? 0.1 : s.r), s.x, s.y, s.r, s.r);
+      else check(s.tag, [[s.x, s.y], [s.x - s.hw, s.y - s.hh], [s.x + s.hw, s.y - s.hh], [s.x - s.hw, s.y + s.hh], [s.x + s.hw, s.y + s.hh]], s.x, s.y, s.hw, s.hh);
+    }
+    for (const p of makeProps()) check(p.kind ? 'feu' : 'potelet', ring(p.x, p.y, p.r), p.x, p.y, p.r, p.r);
+    expect(bad).toEqual([]);
+    for (const [x, y] of [...EDGE_LAMPS, ...BENCHES, ...KIOSKS]) expect(surfaceAt(x, y)).not.toBe('road');
+    expect(EDGE_LAMPS.length).toBeGreaterThan(170);
+  });
+  it('potelets sur le contour réel du terre-plein ; feux sur une bordure, loin des voitures garées', () => {
+    const edgeDist = (x: number, y: number) => Math.min(...OSM_ISLAND.map((a, i) => { const b = OSM_ISLAND[(i + 1) % OSM_ISLAND.length];
+      const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
+    const props = makeProps(), bol = props.filter(p => p.kind === 0), sig = props.filter(p => p.kind === 1);
+    expect(bol.length).toBeGreaterThan(60);
+    for (const p of bol) { expect(surfaceAt(p.x, p.y)).toBe('island'); expect(edgeDist(p.x, p.y)).toBeGreaterThan(0.15); expect(edgeDist(p.x, p.y)).toBeLessThan(0.6); }
+    expect(bol.some(p => p.x < -10)).toBe(true); expect(bol.some(p => p.x > 10)).toBe(true);
+    for (const p of sig) {
+      for (const [cx, cy] of CAR_SPAWNS) expect(Math.hypot(p.x - cx, p.y - cy)).toBeGreaterThan(4);
+      for (let id = 0; id < 18; id++) { const [x, y] = spawnPoint(id); expect(Math.hypot(p.x - x, p.y - y)).toBeGreaterThan(1.5); }
+      // Sur une bordure : de la chaussée à moins de 2 m (un feu au milieu d'un trottoir ne sert à rien).
+      let near = false; for (let k = 0; k < 16; k++) if (surfaceAt(p.x + Math.cos(k * Math.PI / 8) * 2, p.y + Math.sin(k * Math.PI / 8) * 2) === 'road') near = true;
+      expect(near).toBe(true);
+    }
+    for (const p of props) expect(clear(p.x, p.y, p.r + 0.2)).toBe(true);
+  });
+  it('candélabres hors de l\'aire de jeu : décor sans collision ; bancs adossés aux balustrades sans interstice', () => {
+    for (const [x, y] of SCENERY_LAMPS) { expect(Math.abs(x) > WORLD.halfW || Math.abs(y) > WORLD.halfH).toBe(true); expect(STATICS.some(s => Math.hypot(s.x - x, s.y - y) < 0.5)).toBe(false); }
+    for (const [x, y] of EDGE_LAMPS) expect(inWorld(x, y, 0.3)).toBe(true);
+    expect(EDGE_LAMPS.length + SCENERY_LAMPS.length).toBeLessThanOrEqual(OSM_LAMPS.length);
+    // Entre un banc et une balustrade parallèle : soit collés (moins de 5 cm), soit un passage d'au moins 1,2 m (un piéton fait 0,84 m).
+    const benches = STATICS.filter(s => s.tag === 'bench'), bal = STATICS.filter(s => s.tag === 'balustrade'); let backed = 0;
+    for (const b of benches) for (const w of bal) { if (b.kind !== 'box' || w.kind !== 'box' || Math.abs(b.y - w.y) > w.hh + b.hh || w.hh < w.hw) continue;
+      const gap = Math.abs(b.x - w.x) - b.hw - w.hw; if (gap > 3) continue; backed++;
+      expect(gap).toBeGreaterThanOrEqual(0); expect(gap < 0.05 || gap >= 1.2).toBe(true); }
+    expect(backed).toBe(8);
   });
 });

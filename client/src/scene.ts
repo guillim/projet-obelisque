@@ -3,7 +3,7 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, KIOSKS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Lane, type Prop } from '@shared/world';
+import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Lane, type Prop } from '@shared/world';
 import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 
 const HAZE = 0xf1d3ac;
@@ -59,6 +59,11 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     g.fillStyle = 'rgba(245,240,225,0.8)';
     for (const sx of [-1, 1]) for (let i = -7; i <= 7; i++) g.fillRect(X(sx * 73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
     for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
+    // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
+    for (const b of ISLETS) {
+      g.fillStyle = '#d9c8a4'; poly(b); g.fill(); g.save(); g.clip(); joints(3, 0.25); g.restore();
+      g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; poly(b); g.stroke();
+    }
     // Anciens fossés : huit aires dallées aux angles (contours réels)
     for (const b of BLOCKS) {
       g.fillStyle = '#dfcea9'; poly(b); g.fill(); g.save(); g.clip(); joints(2.5, 0.28); g.restore();
@@ -92,11 +97,20 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
       else if (sh.kind === 'circle' && sh.tag === 'fountain') { const k = sh.r / 9.5; quad(sh.x, sh.y, sh.r, 1.3); quad(sh.x, sh.y, 3.4 * k, 5, 3 * k); quad(sh.x, sh.y, 1.6 * k, 8, 1.2 * k); blob(sh.x, sh.y, sh.r + 0.8); }
       else if (sh.tag === 'pavilion') { quad(sh.x, sh.y, 4.6, 6.4); quad(sh.x, sh.y, 1.2, 10, 0.8); blob(sh.x, sh.y, 5.6); }
       else if (sh.tag === 'lamp') { quad(sh.x, sh.y, 0.42, 9.5, 0.3); blob(sh.x, sh.y, 1); }
-      else if (sh.tag === 'edgelamp') { quad(sh.x, sh.y, 0.16, 5.6, 0.22); blob(sh.x, sh.y, 0.5); }
       else if (sh.kind === 'box' && sh.tag === 'balustrade') { const L = 1.05 * SH.k; c.beginPath(); c.moveTo(X(sh.x - sh.hw), Y(sh.y - sh.hh)); c.lineTo(X(sh.x + sh.hw), Y(sh.y + sh.hh)); c.lineTo(X(sh.x + sh.hw + SH.dx * L), Y(sh.y + sh.hh + SH.dy * L)); c.lineTo(X(sh.x - sh.hw + SH.dx * L), Y(sh.y - sh.hh + SH.dy * L)); c.closePath(); c.fill(); }
       else if (sh.tag === 'kiosk') { quad(sh.x, sh.y, 1.3, 3.4, 1); blob(sh.x, sh.y, 1.7); }
     }
     g.globalAlpha = 0.36; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1;
+    // Ombres des candélabres : un fût de 14 cm donne une ombre fine. Tracées ici en pleine résolution : dans la couche
+    // basse résolution ci-dessus, elles bavaient en larges bandes sombres en travers du dallage.
+    g.strokeStyle = g.fillStyle = 'rgba(36,26,60,0.2)'; g.lineCap = 'round'; g.lineWidth = Math.max(1.5, 0.16 * s);
+    for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) {
+      const L = 5.0 * SH.k, tx = x + SH.dx * L, ty = y + SH.dy * L;
+      g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(tx), Y(ty)); g.stroke();
+      g.beginPath(); g.arc(X(tx + SH.dx * 0.5), Y(ty + SH.dy * 0.5), 0.3 * s, 0, 7); g.fill();
+      g.beginPath(); g.arc(X(x), Y(y), 0.32 * s, 0, 7); g.fill();
+    }
+    g.lineCap = 'butt';
     // Lumière rasante : chaud côté soleil, froid à l'opposé
     const grad = g.createLinearGradient(0, H, W, 0);
     grad.addColorStop(0, 'rgba(255,190,110,0.20)'); grad.addColorStop(1, 'rgba(110,105,170,0.12)');
@@ -386,7 +400,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   inst(lathe([[0.16, 7.4], [0.42, 7.7], [0.5, 8.2], [0.3, 8.5], [0, 8.5]], 8), lam(0xfff0c2, { emissive: 0xd9a23a, emissiveIntensity: 0.9 }), lamps);
 
   // --- Candélabres du pourtour et des trottoirs (positions réelles) : un maillage léger, lanterne claire, halo dans le nuage de points ---
-  const posts = EDGE_LAMPS.map(([x, y]) => T(x, 0, -y));
+  // Ceux du jardin, derrière la grille ouest, sont du décor sans collision.
+  const posts = [...EDGE_LAMPS, ...SCENERY_LAMPS].map(([x, y]) => T(x, 0, -y));
   inst(colored([[cyl(0.2, 0.26, 0.9, 6, 0, 0.45, 0), 0x2e4a3e], [cyl(0.07, 0.11, 4.0, 5, 0, 2.9, 0), 0x2e4a3e], [box(0.5, 0.06, 0.5, 0, 4.92, 0), 0x2e4a3e],
     [cyl(0.2, 0.13, 0.62, 4, 0, 5.26, 0), 0xfff3cf], [new THREE.ConeGeometry(0.3, 0.28, 4).translate(0, 5.71, 0), 0x2e4a3e]]), vcFlat, posts);
 

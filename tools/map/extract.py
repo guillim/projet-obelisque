@@ -124,6 +124,15 @@ def extract(path):
     out['island'] = [[R(x), R(y)] for x, y in simplify(island, 0.25)]
     out['islandBox'] = box(island)
     out['blocks'] = [[[R(x), R(y)] for x, y in simplify(b, 0.25)] for b in blocks]
+    # Autres aires piétonnes fermées (relevées comme surfaces) : refuges et terre-pleins entièrement dans l'emprise du jeu,
+    # et grandes promenades du quai, dont le bord nord donne la bordure réelle du trottoir sud.
+    areas = [[P(nodes[i]) for i in nd[:-1]] for w, (nd, t) in ways.items() if t.get('highway') == 'pedestrian' and t.get('area') == 'yes' and len(nd) > 3 and nd[0] == nd[-1]]
+    areas += [[P(nodes[i]) for i in ring[:-1]] for rid, (mem, t) in rels.items() if t.get('type') == 'multipolygon' and t.get('highway') == 'pedestrian' for ring in rings(mem, ways)]
+    quay = [a for a in areas if min(p[1] for p in a) < -160 and -150 < max(p[1] for p in a) < -140 and max(p[0] for p in a) - min(p[0] for p in a) > 50]
+    islets = [a for a in areas if all(abs(p[0]) < 106 and abs(p[1]) < 172 for p in a) and a not in quay and not inside(a, 0, 0) and not any(inside(b, *centroid(a)) for b in blocks)]
+    islets.sort(key=lambda a: (-centroid(a)[1], centroid(a)[0]))
+    out['islets'] = [[[R(x), R(y)] for x, y in simplify(a, 0.2)] for a in islets]
+    tops = sorted(p[1] for a in quay for p in a if p[1] > max(q[1] for q in a) - 1.5)
     # Pavillons d'angle (statues des villes)
     st = []
     for w, (nd, t) in ways.items():
@@ -171,6 +180,9 @@ def extract(path):
     out['west'] = {'gardenX': R(max(p[0] for g in gardens for p in g)), 'avenueHalf': R(min(abs(p[1]) for g in gardens for p in g if p[0] > -200))}
     sq = W(next(w for w, (nd, t) in ways.items() if t.get('place') == 'square' and nd))
     out['squareBox'] = box(sq)
+    # Bordures de trottoir : au sud, bord nord des promenades du quai (la voie sur berge passe en dessous, en tunnel) ;
+    # à l'est, aucune surface relevée : la bordure est prise 0,9 m devant la file de candélabres du trottoir des Tuileries.
+    out['kerbs'] = {'south': R(tops[len(tops) // 2]), 'east': R(min(p[0] for p in out['lamps'] if 100 < p[0] < HALF_W and abs(p[1]) < 150) - 0.9)}
     out['fountainSpacing'] = R(fts[0]['y'] - fts[1]['y'])
     return out
 
@@ -184,6 +196,7 @@ def write_ts(d, path):
     L.append(f'export const ROT_DEG = {d["rotDeg"]};')
     L.append(f'export const OSM_ISLAND: [number, number][] = {J(d["island"])};')
     L.append(f'export const OSM_BLOCKS: [number, number][][] = {J(d["blocks"])};')
+    L.append(f'export const OSM_ISLETS: [number, number][][] = {J(d["islets"])};   // refuges et terre-pleins secondaires')
     L.append(f'export const OSM_FOUNTAINS: [number, number, number][] = {J([[f["x"], f["y"], f["r"]] for f in d["fountains"]])};   // x, y, rayon du bassin')
     L.append(f'export const OSM_PAVILIONS: [number, number][] = {J([[p["x"], p["y"]] for p in d["pavilions"]])};   // {", ".join(p["name"] for p in d["pavilions"])}')
     L.append(f'export const OSM_BALUSTRADES: [number, number, number, number][] = {J(d["balustrades"])};   // x0, y0, x1, y1')
@@ -193,7 +206,7 @@ def write_ts(d, path):
     L.append(f'export const OSM_SIGNALS: [number, number][] = {J(d["signals"])};')
     L.append(f'export const OSM_HORSES: [number, number][] = {J(d["horses"])};')
     L.append(f'export const OSM_TREES: [number, number][] = {J([[round(x, 1), round(y, 1)] for x, y in d["trees"]])};')
-    L.append(f'export const OSM_REF = {J({k: d[k] for k in ("obelisk", "obeliskFence", "islandBox", "squareBox", "north", "south", "east", "west")})};')
+    L.append(f'export const OSM_REF = {J({k: d[k] for k in ("obelisk", "obeliskFence", "islandBox", "squareBox", "north", "south", "east", "west", "kerbs")})};')
     open(path, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 
 
@@ -204,6 +217,7 @@ def preview(d, path):
     fig, ax = plt.subplots(figsize=(9, 13))
     ax.add_patch(Polygon(d['island'], fc='#e4d3ae', ec='k', lw=0.6))
     for b in d['blocks']: ax.add_patch(Polygon(b, fc='#d9c8a4', ec='k', lw=0.6))
+    for b in d['islets']: ax.add_patch(Polygon(b, fc='#d9c8a4', ec='k', lw=0.6))
     for f in d['fountains']: ax.add_patch(Circle((f['x'], f['y']), f['r'], fc='#6aa'))
     for p in d['pavilions']: ax.plot(p['x'], p['y'], 's', c='#a53', ms=6); ax.annotate(p['name'], (p['x'], p['y']), fontsize=6)
     for x0, y0, x1, y1 in d['balustrades']: ax.plot([x0, x1], [y0, y1], c='#555', lw=2)
