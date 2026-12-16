@@ -3,7 +3,8 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BENCHES, EDGE_LAMPS, ISLAND, KIOSKS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Prop } from '@shared/world';
+import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, KIOSKS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Lane, type Prop } from '@shared/world';
+import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 
 const HAZE = 0xf1d3ac;
 // Direction des ombres au sol (soleil bas à l'ouest-sud-ouest) et allongement.
@@ -28,36 +29,48 @@ function roundRect(g: G, x: number, y: number, w: number, h: number, r: number) 
 // ---------- Textures ----------
 
 function groundTexture(maxSize: number): THREE.CanvasTexture {
-  const W = Math.min(3072, maxSize), H = Math.round(W * WORLD.halfH / WORLD.halfW / 4) * 4;
+  // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
+  const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
   return canvasTex(W, H, g => {
     const s = W / (WORLD.halfW * 2);
     const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
-    g.fillStyle = '#d9c8a4'; g.fillRect(0, 0, W, H);                                              // trottoirs en pierre
-    g.strokeStyle = 'rgba(120,100,70,0.25)'; g.lineWidth = 1;
-    for (let x = -180; x <= 180; x += 3) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
-    g.fillStyle = '#928d88'; roundRect(g, X(-166), Y(91), 332 * s, 182 * s, 26 * s); g.fill();    // chaussée pavée
-    g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke();                                   // bordure
-    // Usure : bandes plus sombres là où passent les roues ; voies en pointillés
-    const ring = (oe: number, on: number) => roundRect(g, X(-ISLAND.hw - oe), Y(ISLAND.hh + on), (ISLAND.hw + oe) * 2 * s, (ISLAND.hh + on) * 2 * s, (ISLAND.radius + on) * s);
+    const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
+    const lane = (l: Lane, d = 0) => roundRect(g, X(-l.a - d), Y(l.b + d), (l.a + d) * 2 * s, (l.b + d) * 2 * s, (l.r + d) * s);
+    const joints = (step: number, alpha: number) => { g.lineWidth = 1; g.strokeStyle = `rgba(130,108,76,${alpha})`;
+      for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
+      for (let y = -WORLD.halfH; y <= WORLD.halfH; y += step) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); } };
+    g.fillStyle = '#928d88'; g.fillRect(0, 0, W, H);                                              // chaussée pavée partout
+    // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue
+    const walks: [number, number, number, number][] = [
+      [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
+      [-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south], [EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south],
+      [EDGE.east, WORLD.halfW, EDGE.gateHalf, WORLD.halfH], [EDGE.east, WORLD.halfW, -WORLD.halfH, -EDGE.gateHalf],
+      [-WORLD.halfW, EDGE.west, EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfW, EDGE.west, -WORLD.halfH, -EDGE.avenueHalf],
+    ];
+    g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
+    g.fillStyle = '#d9c8a4'; g.fill(); g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke(); g.clip(); joints(3, 0.25); g.restore();
+    // Usure : bandes plus sombres là où passent les roues ; files en pointillés
     g.lineWidth = 2.2 * s; g.strokeStyle = 'rgba(30,28,34,0.10)';
-    for (const l of LANES) for (const d of [-0.8, 0.8]) { roundRect(g, X(-l.a - d), Y(l.b + d), (l.a + d) * 2 * s, (l.b + d) * 2 * s, (l.r + d) * s); g.stroke(); }
+    for (const l of LANES) for (const d of [-0.8, 0.8]) { lane(l, d); g.stroke(); }
     g.setLineDash([3 * s, 5 * s]); g.lineWidth = 0.22 * s; g.strokeStyle = 'rgba(245,240,225,0.7)';
-    for (const [oe, on] of LANE_EDGES) { ring(oe, on); g.stroke(); }
+    for (const l of LANE_EDGES) { lane(l); g.stroke(); }
     g.setLineDash([]);
-    // Passages piétons aux quatre accès
+    // Passages piétons dans les quatre ouvertures de l'axe
     g.fillStyle = 'rgba(245,240,225,0.8)';
-    for (const sx of [-1, 1]) for (let i = -5; i <= 5; i++) g.fillRect(X(sx * 150) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
-    for (const sy of [-1, 1]) for (let i = -8; i <= 8; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 84) - 2.5 * s, 0.7 * s, 5 * s);
-    // Terre-plein central dallé
-    g.fillStyle = '#e4d3ae'; roundRect(g, X(-ISLAND.hw), Y(ISLAND.hh), ISLAND.hw * 2 * s, ISLAND.hh * 2 * s, ISLAND.radius * s); g.fill();
-    g.save(); g.clip();
-    g.lineWidth = 1; g.strokeStyle = 'rgba(140,115,80,0.35)';
-    for (let x = -34; x <= 34; x += 2) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
-    for (let y = -78; y <= 78; y += 2) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); }
+    for (const sx of [-1, 1]) for (let i = -7; i <= 7; i++) g.fillRect(X(sx * 73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
+    for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
+    // Anciens fossés : huit aires dallées aux angles (contours réels)
+    for (const b of BLOCKS) {
+      g.fillStyle = '#dfcea9'; poly(b); g.fill(); g.save(); g.clip(); joints(2.5, 0.28); g.restore();
+      g.lineWidth = 0.7 * s; g.strokeStyle = '#b39d74'; poly(b); g.stroke();
+    }
+    // Terre-plein central dallé (contour réel)
+    g.fillStyle = '#e4d3ae'; poly(OSM_ISLAND); g.fill();
+    g.save(); g.clip(); joints(2, 0.35);
     g.strokeStyle = 'rgba(150,120,80,0.5)'; g.lineWidth = 0.6 * s;                                // motif autour de l'obélisque
-    g.beginPath(); g.arc(X(0), Y(0), 14 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 24 * s, 0, 7); g.stroke();
+    g.beginPath(); g.arc(X(0), Y(0), 9 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 13.5 * s, 0, 7); g.stroke();
     g.restore();
-    g.lineWidth = 0.9 * s; g.strokeStyle = '#b39d74'; roundRect(g, X(-ISLAND.hw), Y(ISLAND.hh), ISLAND.hw * 2 * s, ISLAND.hh * 2 * s, ISLAND.radius * s); g.stroke();
+    g.lineWidth = 0.9 * s; g.strokeStyle = '#b39d74'; poly(OSM_ISLAND); g.stroke();
     // Ligne de départ à damier
     const n = 14, cw = (START_LINE.x1 - START_LINE.x0) / n;
     for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
@@ -76,9 +89,12 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     const blob = (x: number, y: number, r: number) => { c.beginPath(); c.arc(X(x), Y(y), r * s, 0, 7); c.fill(); };
     for (const sh of STATICS) {
       if (sh.tag === 'obelisk') { quad(sh.x, sh.y, 4.6, 5.5); quad(sh.x, sh.y, 1.5, 28.5, 0.15); blob(sh.x, sh.y, 6.5); }
-      else if (sh.tag === 'fountain') { quad(sh.x, sh.y, 9.6, 1.3); quad(sh.x, sh.y, 3.4, 5, 3); quad(sh.x, sh.y, 1.6, 8, 1.2); blob(sh.x, sh.y, 10.4); }
+      else if (sh.kind === 'circle' && sh.tag === 'fountain') { const k = sh.r / 9.5; quad(sh.x, sh.y, sh.r, 1.3); quad(sh.x, sh.y, 3.4 * k, 5, 3 * k); quad(sh.x, sh.y, 1.6 * k, 8, 1.2 * k); blob(sh.x, sh.y, sh.r + 0.8); }
       else if (sh.tag === 'pavilion') { quad(sh.x, sh.y, 4.6, 6.4); quad(sh.x, sh.y, 1.2, 10, 0.8); blob(sh.x, sh.y, 5.6); }
       else if (sh.tag === 'lamp') { quad(sh.x, sh.y, 0.42, 9.5, 0.3); blob(sh.x, sh.y, 1); }
+      else if (sh.tag === 'edgelamp') { quad(sh.x, sh.y, 0.16, 5.6, 0.22); blob(sh.x, sh.y, 0.5); }
+      else if (sh.kind === 'box' && sh.tag === 'balustrade') { const L = 1.05 * SH.k; c.beginPath(); c.moveTo(X(sh.x - sh.hw), Y(sh.y - sh.hh)); c.lineTo(X(sh.x + sh.hw), Y(sh.y + sh.hh)); c.lineTo(X(sh.x + sh.hw + SH.dx * L), Y(sh.y + sh.hh + SH.dy * L)); c.lineTo(X(sh.x - sh.hw + SH.dx * L), Y(sh.y - sh.hh + SH.dy * L)); c.closePath(); c.fill(); }
+      else if (sh.tag === 'kiosk') { quad(sh.x, sh.y, 1.3, 3.4, 1); blob(sh.x, sh.y, 1.7); }
     }
     g.globalAlpha = 0.36; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1;
     // Lumière rasante : chaud côté soleil, froid à l'opposé
@@ -315,7 +331,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   groundMat.onBeforeCompile = sh => {
     sh.uniforms.detailMap = { value: setts };
     sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n\tvec3 detailTex = texture2D( detailMap, vMapUv * vec2( 170.0, 99.0 ) ).rgb;\n\tdiffuseColor.rgb *= detailTex * 2.0;')
+      .replace('#include <map_fragment>', `#include <map_fragment>\n\tvec3 detailTex = texture2D( detailMap, vMapUv * vec2( ${(WORLD.halfW * 0.944).toFixed(1)}, ${(WORLD.halfH * 0.944).toFixed(1)} ) ).rgb;\n\tdiffuseColor.rgb *= detailTex * 2.0;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = clamp( roughnessFactor * ( 0.55 + detailTex.g * 1.1 ), 0.2, 1.0 );');
   };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), groundMat);
@@ -328,23 +344,24 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), lam(0xffffff, { map: obeliskTexture() }), 0, 16.7, 0, Math.PI / 4);
   add(new THREE.ConeGeometry(1.1, 2.3, 4), gold, 0, 28.85, 0, Math.PI / 4);
   // Grille basse autour du piédestal
-  const posts: THREE.Matrix4[] = []; for (let i = -6; i <= 6; i++) for (const s of [-1, 1]) { posts.push(T(i * 0.75, 0.55, s * 4.5), T(s * 4.5, 0.55, i * 0.75)); }
-  inst(cyl(0.05, 0.05, 1.1, 5), lam(0x2a3a33), posts);
+  const rails: THREE.Matrix4[] = []; for (let i = -6; i <= 6; i++) for (const s of [-1, 1]) { rails.push(T(i * 0.75, 0.55, s * 4.5), T(s * 4.5, 0.55, i * 0.75)); }
+  inst(cyl(0.05, 0.05, 1.1, 5), lam(0x2a3a33), rails);
 
   // --- Fontaines : bassin, vasques en bronze, eau réfléchissante, jets animés ---
   const bronze = new THREE.MeshStandardMaterial({ color: 0x35584b, metalness: 0.7, roughness: 0.5 });
   const waves = waveNormals(); waves.repeat.set(3, 3);
   const water = new THREE.MeshStandardMaterial({ color: 0x4f8ea8, metalness: 0.2, roughness: 0.06, transparent: true, opacity: 0.88, normalMap: waves, normalScale: new THREE.Vector2(0.35, 0.35) });
-  const basin = lathe([[0, 0], [9.9, 0], [9.9, 0.25], [9.6, 0.4], [9.6, 0.95], [9.2, 1.05], [8.9, 0.95], [8.9, 0.5], [0, 0.5]], 40);
-  const stem = lathe([[2.1, 0.5], [1.9, 0.9], [1.2, 1.2], [0.9, 2.6], [1.3, 3.4], [4.1, 3.9], [4.2, 4.15], [3.6, 4.2], [1.0, 4.0], [0.7, 4.6], [0.55, 5.9], [1.0, 6.3], [2.1, 6.6], [2.15, 6.8], [1.6, 6.85], [0.5, 6.7], [0.35, 7.6], [0.5, 7.9], [0, 8.0]], 20);
   const fountains = STATICS.filter(s => s.tag === 'fountain');
+  const FS = (fountains[0] as { r: number }).r / 9.9, fs = (pts: [number, number][]) => pts.map(([r, y]) => [r * FS, y] as [number, number]);   // diamètre réel du bassin
+  const basin = lathe(fs([[0, 0], [9.9, 0], [9.9, 0.25], [9.6, 0.4], [9.6, 0.95], [9.2, 1.05], [8.9, 0.95], [8.9, 0.5], [0, 0.5]]), 40);
+  const stem = lathe(fs([[2.1, 0.5], [1.9, 0.9], [1.2, 1.2], [0.9, 2.6], [1.3, 3.4], [4.1, 3.9], [4.2, 4.15], [3.6, 4.2], [1.0, 4.0], [0.7, 4.6], [0.55, 5.9], [1.0, 6.3], [2.1, 6.6], [2.15, 6.8], [1.6, 6.85], [0.5, 6.7], [0.35, 7.6], [0.5, 7.9], [0, 8.0]]), 20);
   const figGeo = colored([[ball(0.5, 0, 0.5, 0, 1, 1.2, 1), 0x3d6455], [ball(0.28, 0.1, 1.25, 0), 0x3d6455], [cyl(0.2, 0.3, 0.5, 6, 0.4, 0.3, 0), 0xd9b24a]]);
   const figs: THREE.Matrix4[] = [];
   for (const f of fountains) {
     add(basin, stone, f.x, 0, -f.y); add(stem, bronze, f.x, 0, -f.y);
-    add(new THREE.CircleGeometry(8.9, 40).rotateX(-Math.PI / 2), water, f.x, 0.82, -f.y);
-    add(new THREE.CircleGeometry(3.5, 20).rotateX(-Math.PI / 2), water, f.x, 4.16, -f.y);
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; figs.push(T(f.x + Math.cos(a) * 2.9, 1.05, -f.y + Math.sin(a) * 2.9, -a)); }
+    add(new THREE.CircleGeometry(8.9 * FS, 40).rotateX(-Math.PI / 2), water, f.x, 0.82, -f.y);
+    add(new THREE.CircleGeometry(3.5 * FS, 20).rotateX(-Math.PI / 2), water, f.x, 4.16, -f.y);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; figs.push(T(f.x + Math.cos(a) * 2.9 * FS, 1.05, -f.y + Math.sin(a) * 2.9 * FS, -a)); }
   }
   inst(figGeo, vcSmooth, figs);
   const JETS = 9, PER = 7, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 5, 4), new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.75, depthWrite: false }), fountains.length * JETS * PER);
@@ -359,12 +376,19 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const pavM = STATICS.filter(s => s.tag === 'pavilion').map(p => T(p.x, 0, -p.y, Math.atan2(-p.y, -p.x)));
   inst(pav, vcFlat, pavM); inst(statue, vcSmooth, pavM);
 
+  // --- Balustrades de pierre le long des anciens fossés (un seul maillage fusionné) ---
+  add(colored(BALUSTRADES.flatMap(([x, y, hw, hh]): [THREE.BufferGeometry, number][] => [[box(hw * 2 + 0.3, 0.3, hh * 2 + 0.3, x, 0.15, -y), 0xc9b68e], [box(hw * 2, 0.62, hh * 2, x, 0.61, -y), 0xe0cea6], [box(hw * 2 + 0.3, 0.16, hh * 2 + 0.3, x, 1.0, -y), 0xd3c198]])), vcFlat);
+
   // --- Colonnes rostrales (réverbères) : fût en bronze tourné, lanterne dorée ---
   const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, 0, -l.y));
-  for (const [x, y] of EDGE_LAMPS) lamps.push(T(x, 0, -y));
   inst(colored([[lathe([[0.75, 0], [0.75, 0.5], [0.5, 0.7], [0.42, 1.6], [0.34, 1.8], [0.3, 6.6], [0.45, 6.9], [0.3, 7.2], [0.16, 7.4], [0, 7.4]], 10), 0x3c5a4c],
     [box(1.3, 0.16, 0.2, 0, 3.0, 0), 0xcfa63f], [box(0.2, 0.16, 1.3, 0, 4.4, 0), 0xcfa63f], [box(1.3, 0.16, 0.2, 0, 5.6, 0), 0xcfa63f], [cyl(0.5, 0.5, 0.1, 8, 0, 8.55, 0), 0x3c5a4c]]), vcSmooth, lamps);
   inst(lathe([[0.16, 7.4], [0.42, 7.7], [0.5, 8.2], [0.3, 8.5], [0, 8.5]], 8), lam(0xfff0c2, { emissive: 0xd9a23a, emissiveIntensity: 0.9 }), lamps);
+
+  // --- Candélabres du pourtour et des trottoirs (positions réelles) : un maillage léger, lanterne claire, halo dans le nuage de points ---
+  const posts = EDGE_LAMPS.map(([x, y]) => T(x, 0, -y));
+  inst(colored([[cyl(0.2, 0.26, 0.9, 6, 0, 0.45, 0), 0x2e4a3e], [cyl(0.07, 0.11, 4.0, 5, 0, 2.9, 0), 0x2e4a3e], [box(0.5, 0.06, 0.5, 0, 4.92, 0), 0x2e4a3e],
+    [cyl(0.2, 0.13, 0.62, 4, 0, 5.26, 0), 0xfff3cf], [new THREE.ConeGeometry(0.3, 0.28, 4).translate(0, 5.71, 0), 0x2e4a3e]]), vcFlat, posts);
 
   // --- Mobilier renversable : potelets autour du terre-plein, feux tricolores aux passages piétons ---
   const props = makeProps(), nBol = props.filter(q => q.kind === 0).length;
@@ -376,8 +400,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd9a0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); scene.add(halo);
-  const lg = new THREE.BufferGeometry(), lpos = new Float32Array(lamps.length * 3), v3 = new THREE.Vector3();
-  lamps.forEach((m, i) => { v3.setFromMatrixPosition(m); lpos[i * 3] = v3.x; lpos[i * 3 + 1] = 8.0; lpos[i * 3 + 2] = v3.z; });
+  const lg = new THREE.BufferGeometry(), lpos = new Float32Array((lamps.length + posts.length) * 3), v3 = new THREE.Vector3();
+  [...lamps, ...posts].forEach((m, i) => { v3.setFromMatrixPosition(m); lpos[i * 3] = v3.x; lpos[i * 3 + 1] = i < lamps.length ? 8.0 : 5.3; lpos[i * 3 + 2] = v3.z; });
   lg.setAttribute('position', new THREE.BufferAttribute(lpos, 3));
   scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: glowTex, color: 0xffcf8a, size: 3.4, sizeAttenuation: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
 
@@ -386,14 +410,14 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   inst(colored([[box(1.9, 0.07, 0.5, 0, 0.46, 0), 0x3e5a45], [box(1.9, 0.45, 0.06, 0, 0.74, -0.24), 0x3e5a45], [box(0.08, 0.46, 0.5, 0.85, 0.23, 0), 0x23302a], [box(0.08, 0.46, 0.5, -0.85, 0.23, 0), 0x23302a]]), vcFlat, benches);
   inst(colored([[cyl(1.25, 1.25, 2.9, 8, 0, 1.45, 0), 0x2f5a46], [cyl(1.5, 1.5, 0.18, 8, 0, 2.95, 0), 0x244536], [new THREE.ConeGeometry(1.45, 0.9, 8).translate(0, 3.5, 0), 0x2f5a46], [ball(0.16, 0, 4.05, 0), 0xcfa63f], [box(0.9, 1.5, 0.05, 0, 1.5, 1.26), 0xe9dfc6]]), vcFlat,
     KIOSKS.map(([x, y, h]) => T(x, 0, -y, h)));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(120, 132).rotateX(-Math.PI / 2), lam(0x7f9a55), sx * (WORLD.halfW + 74), -0.02, sz * 88);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(150, 170).rotateX(-Math.PI / 2), lam(0x7f9a55), sx * (WORLD.halfW + 84), -0.02, sz * 106);
 
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
-  const zF = -(WORLD.halfH + 6);                                   // plan de façade
+  const zF = -OSM_REF.north.facadeY, PAL = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2, RUE = EDGE.royaleHalf;   // plan de façade, axe des palais, demi-largeur de la rue Royale
   const colGeo = colored([[cyl(0.62, 0.72, 11.2, 14, 0, 6.2, 0), 0xeadbb6], [box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xdccaa2], [box(1.7, 0.7, 1.7, 0, 12.15, 0), 0xe2d2ab], [cyl(0.8, 0.62, 0.4, 14, 0, 11.6, 0), 0xdccaa2]]);
   const cols: THREE.Matrix4[] = [], pedGeo = new THREE.CylinderGeometry(9.2, 9.2, 1.2, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 0.36, 1);
   for (const sx of [-1, 1]) {
-    const cx = sx * 63;
+    const cx = sx * PAL;
     add(texBox(96, 7, 20), lam(0xffffff, { map: rep(tex.arcade, 17) }), cx, 3.5, zF - 10);
     add(texBox(70, 12.6, 14), glazed(tex.loggia, orm.loggia, 13), cx, 13.3, zF - 13);
     add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f]]), vcFlat, cx, 0, zF - 10);
@@ -409,7 +433,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // Relief : piles entre les arcades, modillons sous la corniche, lucarnes et cheminées sur le comble, balustres au faîte
   const piers: THREE.Matrix4[] = [], mods: THREE.Matrix4[] = [], dorm: THREE.Matrix4[] = [], chim: THREE.Matrix4[] = [];
   for (const sx of [-1, 1]) {
-    const cx = sx * 63;
+    const cx = sx * PAL;
     for (let i = 0; i <= 17; i++) piers.push(T(cx - 48 + i * (96 / 17), 0, zF + 0.18));
     for (let x = -48; x <= 48; x += 1.2) mods.push(T(cx + x, 19.35, zF + 0.95));
     for (let x = -36; x <= 36; x += 8) dorm.push(T(cx + x, 22.2, zF - 3.6));
@@ -423,27 +447,29 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     for (let i = 0; i < 4; i++) { const x = i * 16 + 8; g.beginPath(); g.moveTo(x - 2.5, 9); g.quadraticCurveTo(x - 7, 30, x - 3, 44); g.lineTo(x - 2.5, 54); g.lineTo(x + 2.5, 54); g.lineTo(x + 3, 44); g.quadraticCurveTo(x + 7, 30, x + 2.5, 9); g.fill(); } });
   balTex.wrapS = THREE.RepeatWrapping; balTex.repeat.x = 60;
   const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
-  for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * 63, 22.45, zF + 1.05);
+  for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05);
   // Rue au nord, bordée d'immeubles, fermée par un temple à colonnes dans la brume
-  for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), glazed(tex.street, orm.street, 44), sx * 30, 12, zF - 20 - 140);
-  add(new THREE.PlaneGeometry(30, 300).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, zF - 150);
+  for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), glazed(tex.street, orm.street, 44), sx * (RUE + 15), 12, zF - 20 - 140);
+  add(new THREE.PlaneGeometry(RUE * 2, 300 + WORLD.halfH + zF).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, (zF - 300 - WORLD.halfH) / 2);
   const mad = silhouette(512, 384, (g, w, h) => temple(g, w, h, 8, '#e3cfae', '#b79f84'), 46, 34); mad.position.set(0, 17, zF - 312); scene.add(mad);
 
   // --- Sud : quai, pont, fleuve, palais à colonnade sur l'autre rive ---
   const riverWaves = waves.clone(); riverWaves.repeat.set(60, 8); riverWaves.needsUpdate = true;
   const river = new THREE.MeshStandardMaterial({ color: 0x4f7886, metalness: 0.4, roughness: 0.12, normalMap: riverWaves, normalScale: new THREE.Vector2(0.5, 0.5) });
-  add(new THREE.PlaneGeometry(1400, 170).rotateX(-Math.PI / 2), river, 0, -3.5, WORLD.halfH + 100);
-  add(colored([[box(34, 4, 180, 0, -1.9, 0), 0xd3c198], [box(0.8, 1.1, 180, 16.6, 0.55, 0), 0xe0cea6], [box(0.8, 1.1, 180, -16.6, 0.55, 0), 0xe0cea6]]), vcFlat, 0, 0, WORLD.halfH + 96);
-  for (const sx of [-1, 1]) add(colored([[box(340, 5, 6, 0, -2.5, 0), 0xc9b68e], [box(340, 1.1, 0.8, 0, 0.55, 2.6), 0xe0cea6]]), vcFlat, sx * 187, 0, WORLD.halfH + 5);
+  const BANK = -OSM_REF.south.bankY, FAR = -OSM_REF.south.farBankY, BW = EDGE.bridgeHalf;   // berge, rive opposée, demi-largeur du pont
+  add(new THREE.PlaneGeometry(1400, FAR - BANK + 14).rotateX(-Math.PI / 2), river, 0, -3.5, (BANK + FAR) / 2);
+  const BL = FAR - WORLD.halfH + 4;
+  add(colored([[box(BW * 2, 4, BL, 0, -1.9, 0), 0xd3c198], [box(0.8, 1.1, BL, BW - 0.4, 0.55, 0), 0xe0cea6], [box(0.8, 1.1, BL, -BW + 0.4, 0.55, 0), 0xe0cea6]]), vcFlat, 0, 0, WORLD.halfH + BL / 2);
+  for (const sx of [-1, 1]) add(colored([[box(340, 5, BANK - WORLD.halfH + 1, 0, -2.5, 0), 0xc9b68e], [box(340, 1.1, 0.8, 0, 0.55, (BANK - WORLD.halfH) / 2), 0xe0cea6]]), vcFlat, sx * (BW + 170), 0, (BANK + WORLD.halfH) / 2);
   const asm = silhouette(768, 256, (g, w, h) => { g.fillStyle = '#c8b49a'; g.fillRect(0, h * 0.4, w, h * 0.6); g.save(); g.translate(w * 0.28, 0); temple(g, w * 0.44, h, 12, '#e2cfb0', '#b49d86'); g.restore(); }, 150, 50);
-  asm.position.set(0, 22, WORLD.halfH + 215); asm.rotation.y = Math.PI; scene.add(asm);
+  asm.position.set(0, 22, FAR + 48); asm.rotation.y = Math.PI; scene.add(asm);
 
   // --- Ouest et est : chevaux cabrés sur piédestaux ; avenue qui monte vers un arc lointain ; tour métallique à contre-jour ---
   const horse = colored([[box(3.4, 5.4, 5.6, 0, 2.7, 0), 0xdccaa2], [box(3.8, 0.5, 6, 0, 5.6, 0), 0xcbb890],
     [ball(1, 0, 0, 0, 0.8, 0.9, 1.9).rotateX(-0.6).translate(0, 7.9, 0), 0xf0e6d2], [cyl(0.34, 0.5, 2, 7).rotateX(0.5).translate(0, 9.4, 1.7), 0xf0e6d2], [box(0.5, 0.6, 1.2).rotateX(0.5).translate(0, 10.4, 2.5), 0xf0e6d2],
     [cyl(0.16, 0.2, 2.2, 5, 0.4, 6.9, -1.2), 0xf0e6d2], [cyl(0.16, 0.2, 2.2, 5, -0.4, 6.9, -1.2), 0xf0e6d2], [cyl(0.16, 0.18, 1.8, 5).rotateX(1.1).translate(0.4, 8.4, 2.2), 0xf0e6d2], [cyl(0.38, 0.45, 2.1, 7, 1.3, 6.9, 0.6), 0xf0e6d2], [ball(0.33, 1.3, 8.2, 0.6), 0xf0e6d2]]);
-  inst(horse, vcSmooth, [T(-WORLD.halfW - 10, 0, -22, Math.PI / 2), T(-WORLD.halfW - 10, 0, 22, Math.PI / 2), T(WORLD.halfW + 10, 0, -22, -Math.PI / 2), T(WORLD.halfW + 10, 0, 22, -Math.PI / 2)]);
-  add(new THREE.PlaneGeometry(600, 34).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0.02, 0);
+  inst(horse, vcSmooth, OSM_HORSES.flatMap(([x, y]) => [T(x - 1.2, 0, -y, Math.PI / 2), T(-x + 1.2, 0, -y, -Math.PI / 2)]));
+  add(new THREE.PlaneGeometry(600, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0.02, 0);
   const arc = silhouette(128, 128, (g, w, h) => { g.fillStyle = '#d9c2a6'; g.fillRect(w * 0.1, h * 0.12, w * 0.8, h * 0.88); g.fillStyle = '#f1d3ac'; g.beginPath(); g.moveTo(w * 0.34, h); g.lineTo(w * 0.34, h * 0.55); g.arc(w / 2, h * 0.55, w * 0.16, Math.PI, 0); g.lineTo(w * 0.66, h); g.fill(); }, 15, 16);
   arc.position.set(-720, 12, 0); arc.rotation.y = Math.PI / 2; scene.add(arc);
   const tower = silhouette(256, 512, (g, w, h) => {
@@ -460,7 +486,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const fence = canvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#1f2a26'; for (let i = 0; i < 4; i++) g.fillRect(i * 16 + 6, 10, 3, h); g.fillRect(0, 22, w, 4); g.fillRect(0, h - 12, w, 5); g.fillStyle = '#d2a93f'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(i * 16 + 3, 12); g.lineTo(i * 16 + 7.5, 0); g.lineTo(i * 16 + 12, 12); g.fill(); } });
   fence.wrapS = THREE.RepeatWrapping; fence.repeat.x = 70;
   const fenceMat = new THREE.MeshBasicMaterial({ map: fence, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(74, 3.4), fenceMat, sx * (WORLD.halfW + 8), 1.7, sz * 62, Math.PI / 2);
+  const sideL = WORLD.halfH - EDGE.gateHalf, sideZ = (WORLD.halfH + EDGE.gateHalf) / 2;
+  fence.repeat.x = Math.round(sideL / 1.06);
+  for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(sideL, 3.4), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2);
+  add(colored([-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, 4.4, sideL, 0.8, 2.2, sz * sideZ), 0xd6c59e], [box(1.9, 0.35, sideL, 0.8, 4.5, sz * sideZ), 0xc4b088], [box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ), 0xe0cea6], [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xdccaa2]])), vcFlat, WORLD.halfW + 0.3, 0, 0);
 
   // --- Arbres en alignements (instanciés, teintes variées, dessous assombri) ---
   const crownGeo = (() => {
@@ -470,10 +499,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
   })();
   const r = rng(42), trees: THREE.Matrix4[] = [], tcol: number[] = [];
-  for (const sx of [-1, 1]) for (let row = 0; row < 7; row++) for (let z = -150; z <= 150; z += 11) {
-    if (Math.abs(z) < 24) continue;
-    trees.push(T(sx * (WORLD.halfW + 22 + row * 12) + (r() - 0.5) * 2, 0, z + (r() - 0.5) * 3, r() * 6, 0.85 + r() * 0.4)); tcol.push([0x6f9c4f, 0x86ab58, 0x5d8a48, 0x9aae5a][Math.floor(r() * 4)]);
-  }
+  const outside = (x: number, y: number) => Math.max(Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH);
+  const real = OSM_TREES.filter(([x, y]) => outside(x, y) > 1.5 && -y < BANK - 2 && !(y > -zF - 2 && Math.abs(x) < WORLD.halfW + 4)).sort((p, q) => outside(p[0], p[1]) - outside(q[0], q[1])).slice(0, 380);
+  for (const [x, y] of real) { trees.push(T(x, 0, -y, r() * 6, 0.85 + r() * 0.4)); tcol.push([0x6f9c4f, 0x86ab58, 0x5d8a48, 0x9aae5a][Math.floor(r() * 4)]); }
   const crowns = inst(crownGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), trees);
   const cc = new THREE.Color(); tcol.forEach((c, i) => crowns.setColorAt(i, cc.setHex(c)));
   inst(cyl(0.28, 0.4, 5, 6, 0, 2.5, 0), lam(0x5d4a3a), trees);
@@ -502,7 +530,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
       for (const f of fountains) for (let j = 0; j < JETS; j++) for (let k = 0; k < PER; k++) {
         const u = (t * 0.55 + k / PER + j * 0.13) % 1;
         if (j === 0) dm.makeTranslation(f.x + (k % 2 ? 0.25 : -0.25) * u, 7.9 + 5.2 * u * (1 - u) - u * 3.6, -f.y + (k % 3 - 1) * 0.25 * u);
-        else { const a = j * Math.PI / 4, rad = 2.2 + u * 5.2; dm.makeTranslation(f.x + Math.cos(a) * rad, 4.2 + 3.5 * u * (1 - u) - u * 3.3, -f.y + Math.sin(a) * rad); }
+        else { const a = j * Math.PI / 4, rad = (2.2 + u * 5.2) * FS; dm.makeTranslation(f.x + Math.cos(a) * rad, 4.2 + 3.5 * u * (1 - u) - u * 3.3, -f.y + Math.sin(a) * rad); }
         drops.setMatrixAt(n++, dm);
       }
       drops.instanceMatrix.needsUpdate = true;

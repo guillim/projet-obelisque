@@ -22,17 +22,19 @@ export const MIN_LAP_S = 9;
 export const HUG_MS = 5000;
 export const AI_CARS = 12;
 // Pièces d'or à ramasser (défi solo chronométré)
-export const COINS: [number, number][] = [[60, 0], [48, 62], [0, 88], [-48, 62], [-60, 0], [-48, -62], [0, -88], [48, -62], [120, 40], [-120, -40], [0, 30], [0, -30], [104, -70], [-104, 70]];
+// Sur l'anneau entre les deux files, dans les ouvertures nord et sud, dans deux anciens fossés, sur le terre-plein, sur la voie extérieure.
+export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-97, 60]];
 export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]
+// Garées le long du terre-plein (quatre) et le long des anciens fossés (deux), à l'écart des files.
 export const CAR_SPAWNS: [number, number, number, number][] = [
-  [41, -40, Math.PI / 2, 0xd8583f],
-  [-41, 34, -Math.PI / 2, 0x3f78c9],
-  [41, 30, Math.PI / 2, 0xf0d9a0],
-  [-41, -46, -Math.PI / 2, 0x5aa469],
-  [92, 58, Math.PI / 2, 0x8e6fc9],
-  [-92, -30, -Math.PI / 2, 0x3fb3a6],
+  [19.5, -40, Math.PI / 2, 0xd8583f],
+  [-19.5, 34, -Math.PI / 2, 0x3f78c9],
+  [19.5, 30, Math.PI / 2, 0xf0d9a0],
+  [-19.5, -46, -Math.PI / 2, 0x5aa469],
+  [51.2, 58, Math.PI / 2, 0x8e6fc9],
+  [-51.2, -34, -Math.PI / 2, 0x3fb3a6],
 ];
 
 export const PLAYER_COLORS = [0xe9b548, 0xd8583f, 0x3f78c9, 0x5aa469, 0x8e6fc9, 0x3fb3a6, 0xe07fa5, 0xf2f2f2];

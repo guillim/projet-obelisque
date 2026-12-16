@@ -13,7 +13,7 @@
 - Pas fixe de 1/60 s, rendu interpolé. État des entités = objets simples sérialisables.
 
 ## Dimensions (PROVISOIRES — à recaler sur OpenStreetMap / données ouvertes en M4)
-- Emprise jouable : 360 × 210 m. Terre-plein central 68 × 156 m. Fontaines à ±52 m de l'obélisque sur l'axe nord-sud.
+- Emprise jouable : 213 × 344 m (grand axe nord-sud, repère tourné de 25,8° par rapport au nord géographique). Terre-plein central 30 × 158 m. Fontaines à ±64 m de l'obélisque. Cotes issues d'OpenStreetMap (`tools/map/extract.py`).
 - Obélisque ≈ 23 m + piédestal ; pyramidion doré.
 
 ## Palette

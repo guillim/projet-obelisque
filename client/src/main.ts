@@ -7,7 +7,7 @@ import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, stepKnocked, stepPeds } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
-import { ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
+import { BLOCKS, ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
 import { buildPeople } from './people';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
@@ -137,7 +137,7 @@ let remotes: Remote[] = [];
 
 // --- Câlins : 5 s de léthargie pour la personne câlinée, avec des cœurs au-dessus de sa tête ---
 const DUMMY = -99;                                   // mannequin d'entraînement, présent seulement hors ligne
-const dummy: Remote = { id: DUMMY, m: 0, x: 44, y: -30, h: -0.6, car: -1, steer: 0, tilt: 0, z: 0 };
+const dummy: Remote = { id: DUMMY, m: 0, x: 22.5, y: -30, h: -0.6, car: -1, steer: 0, tilt: 0, z: 0 };
 const dummyBody = makeBody(makeWalker(dummy.x, dummy.y, dummy.h));
 const hitAt = new Map<number, number>();
 net.onHit = (vx, vy) => { if (mode === 'foot') { knockPed(meBody, vx, vy); thud(1); shake = 1; } };
@@ -311,10 +311,11 @@ const mapCv = el('map') as HTMLCanvasElement, mc = mapCv.getContext('2d')!;
 function drawMap(): void {
   const W = mapCv.width, H = mapCv.height, k = W / (WORLD.halfW * 2), X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
   mc.clearRect(0, 0, W, H);
-  mc.fillStyle = 'rgba(42,34,51,0.8)'; mc.beginPath(); mc.roundRect(0, 0, W, H, 18); mc.fill();
+  mc.fillStyle = 'rgba(42,34,51,0.8)'; mc.beginPath(); mc.roundRect(0, 0, W, H, 16); mc.fill();
+  mc.fillStyle = 'rgba(236,220,186,0.42)'; for (const b of BLOCKS) { mc.beginPath(); b.forEach(([x, y], i) => i ? mc.lineTo(X(x), Y(y)) : mc.moveTo(X(x), Y(y))); mc.fill(); }
   mc.fillStyle = 'rgba(236,220,186,0.85)'; mc.beginPath(); mc.roundRect(X(-ISLAND.hw), Y(ISLAND.hh), ISLAND.hw * 2 * k, ISLAND.hh * 2 * k, ISLAND.radius * k); mc.fill();
-  mc.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.tag === 'fountain') { mc.beginPath(); mc.arc(X(s.x), Y(s.y), 7, 0, 7); mc.fill(); }
-  mc.fillStyle = '#f0bf4a'; mc.fillRect(X(0) - 4, Y(0) - 4, 8, 8);
+  mc.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.kind === 'circle' && s.tag === 'fountain') { mc.beginPath(); mc.arc(X(s.x), Y(s.y), Math.max(5, s.r * k), 0, 7); mc.fill(); }
+  mc.fillStyle = '#f0bf4a'; mc.fillRect(X(0) - 3.5, Y(0) - 3.5, 7, 7);
   mc.strokeStyle = '#fff'; mc.lineWidth = 2; mc.setLineDash([4, 3]); mc.beginPath(); mc.moveTo(X(START_LINE.x0), Y(0)); mc.lineTo(X(START_LINE.x1), Y(0)); mc.stroke(); mc.setLineDash([]);
   mc.fillStyle = '#ffd23f'; COINS.forEach(([x, y], i) => { if (!coinGot[i]) { mc.beginPath(); mc.arc(X(x), Y(y), 3, 0, 7); mc.fill(); } });
   mc.fillStyle = 'rgba(210,214,222,0.8)'; for (const a of ai) mc.fillRect(X(a.st.x) - 2, Y(a.st.y) - 2, 4, 4);

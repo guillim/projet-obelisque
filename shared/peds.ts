@@ -1,6 +1,6 @@
 // Piétons d'ambiance : promeneurs qui flânent sur le terre-plein et les trottoirs, et s'écartent des joueurs.
 import { makeWalker, stepWalker, type WalkerState } from './walker';
-import { ISLAND, WORLD } from './world';
+import { PED_ZONES, WORLD } from './world';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
 export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number }
@@ -11,13 +11,9 @@ export function knockPed(p: Ped, vx: number, vy: number): void {
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
   p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0;
 }
-// Zones de promenade [xmin, xmax, ymin, ymax] : terre-plein, trottoirs nord et sud, trottoirs est et ouest.
-const ZONES: [number, number, number, number][] = [
-  [-ISLAND.hw + 3, ISLAND.hw - 3, -ISLAND.hh + 12, ISLAND.hh - 12],
-  [-150, 150, 93.5, WORLD.halfH - 2], [-150, 150, -WORLD.halfH + 2, -93.5],
-  [168.5, WORLD.halfW - 2, -80, 80], [-WORLD.halfW + 2, -168.5, -80, 80],
-];
-const WEIGHTS = [0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 4];
+// Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud). Le terre-plein reste le plus fréquenté.
+const ZONES = PED_ZONES;
+const WEIGHTS = [0, 1, 0, 2, 9, 3, 0, 4, 10, 5, 6, 11, 0, 7, 8, 12];
 const CFG = { speed: 1, accel: 7 }, NO_CARS: never[] = [];
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 

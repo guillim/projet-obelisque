@@ -34,7 +34,7 @@ The owner's current direction: push realism further, characters first, without l
 | T3 | Movement polish with the current computed system. **First: arms when running** (owner's explicit request: they must behave better: bent elbows, natural swing close to the body, relaxed hands, no reaching forward). Then hands and fingers, turning, start and stop, idle variety | todo | — | `client/src/people.ts`, `pose()`. Independent of T2. Judge on `qa/p-course.jpg` and on a short frame sequence, not one still |
 | T4 | Faces: blinking and a few expressions (smile on hug, surprise on impact) | todo | — | Needs extra bones or morph deltas in the bake; measure the cost first |
 | T5 | Verify the hug pose and the knocked-down pose with the new skeleton, from close up | todo | — | Only seen from far in captures so far |
-| T6 | Real dimensions and layout of the square from open data | doing | builder | Unblocked 16 Dec. Source: `https://www.openstreetmap.org/api/0.6/map?bbox=2.3185,48.8640,2.3245,48.8672` (works from the sandbox; Overpass does not). OpenStreetMap is ODbL: credit "© OpenStreetMap contributors" in `README.md` and on the start screen. Keep the lap, coins, spawns and all tests working |
+| T6 | Real dimensions and layout of the square from open data | done | builder | **Result:** layout rebuilt from OpenStreetMap (`tools/map/extract.py` → `shared/map-data.ts`). Playable area 360 × 210 m → 213 × 344 m (the long axis is north-south; frame rotated 25.8° from true north); island 68 × 156 → 30 × 158 m; fountains ±52 → ±64 m; the 8 corner areas, pavilions, balustrades, 12 rostral columns, 204 street lamps, signals, trees, façade line, rue Royale, quay and bridge at surveyed positions. Checks: tsc clean, 19 unit tests, shots + cast no page errors (≤ 126 draw calls, 290–352k triangles), multi 17/17. Emulation only, not seen on an iPhone. Approximations: benches and kiosks are not in the data (kept for gameplay); the full traffic ring is kept although the east half is mapped as pedestrian today; east horses mirrored from the west ones |
 | T7 | Environment realism pass 2 (owner rates textures and objects 40 % of the ideal; pass 1 was "better but needs more work"): higher-quality textures on ground, stone, metal and water; more detailed objects (lamps, fountains, statues, benches, kiosks, bollards); façade relief; vegetation | todo | — | Keep the draw-call budget (≤ ~140). Expect several passes |
 | T8 | Cars: two realistic models in place of the current bodies. Owner's references: a compact electric SUV in the style of a Tesla Model Y, and a 2000s French supermini in the style of a Renault Clio 3. Realistic proportions, glass, lights, wheels that steer and spin visibly, simple interior | todo | — | Original designs in those two categories: same class and proportions, **no badges, names or exact replica of the real bodies** (`CLAUDE.md` section 3). Player cars and AI traffic both use the two models, with colour variants |
 | T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo | blocked | — | Needs H4. Script ready in `deploy/setup.sh` |
@@ -56,6 +56,10 @@ The owner's current direction: push realism further, characters first, without l
 | B8 | Sounds and screen feedback for punch and takedown |
 | B6 | Lap leaderboard kept on the server |
 | B7 | Install as a home-screen app (manifest, icons) once hosted on a real URL |
+| B9 | Map edges: the four openings (rue Royale, bridge, Tuileries gate, avenue) end on an invisible limit; add a visible barrier or extend the playable area |
+| B10 | Kerbs: the island and the 8 corner areas are flat paint, cars drive over them freely; decide whether kerbs should slow or block cars |
+| B11 | The river plane is hidden under the large sand-coloured far plane (already the case before T6); cut the far plane so the Seine shows from the quay |
+| B12 | Real traffic scheme: OSM maps the east half of the square as pedestrian since 2024; the game keeps cars all around the island. Owner's call |
 
 ## Done
 
@@ -81,6 +85,7 @@ The owner's current direction: push realism further, characters first, without l
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 16 Dec — builder — T6 done: square rebuilt at real dimensions from OpenStreetMap (213 × 344 m, long axis north-south). Tests whose coordinates were hard-coded were moved: `sim.test.ts` (plus 3 new map tests, 19 total), `shots.mjs`, `shot1.mjs`, `cast.mjs`, `multi.mjs`. `CLAUDE.md` sections 2, 4 (frame), 5 and 7 (16 → 19 tests, OSM credit) are now stale: orchestrator to update. Not published, not pushed.
 - 16 Dec — orchestrator — Owner allowed quaternius.com and open-data hosts. OpenStreetMap API reachable (T6 started); Overpass still unreachable, not needed. Quaternius files are behind itch.io, so T2 now waits on opengameart.org (H2).
 - 16 Dec — owner — iPhone verdict on the 16 Dec build: fluidity and load time good; characters and environment at about 40 % of the ideal; cars better. New requests added: running arms first in T3, punch (T13), takedown (T14), two realistic car models (T8).
 - 16 Dec — orchestrator — Plan file created; old `docs/plan.md` removed. Orchestrator and fresh-context reviewer rules added to `CLAUDE.md`.
