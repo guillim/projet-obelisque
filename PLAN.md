@@ -18,7 +18,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | What | Since |
 |---|---|---|
 | H1 | Test the T6 build on iPhone: fluidity with the real-size square (185 lamp posts, bigger ground texture), driving room on the narrower south road, overall feel of the new layout | 16 Dec |
-| H6 | Traffic scheme (B13): keep cars all around the island, or match today's real square where the east half is pedestrian | 16 Dec |
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
 
@@ -36,6 +35,7 @@ The owner's current direction: push realism further, characters first, without l
 | T4 | Faces: blinking and a few expressions (smile on hug, surprise on impact) | todo | — | Needs extra bones or morph deltas in the bake; measure the cost first |
 | T5 | Verify the hug pose and the knocked-down pose with the new skeleton, from close up | todo | — | Only seen from far in captures so far |
 | T6 | Real dimensions and layout of the square from open data | done | builder | **Result:** layout rebuilt from OpenStreetMap (`tools/map/extract.py` → `shared/map-data.ts`). Playable area 360 × 210 m → 213 × 344 m (the long axis is north-south; frame rotated 25.8° from true north); island 68 × 156 → 30 × 158 m; fountains ±52 → ±64 m; the 8 corner areas, pavilions, balustrades, rostral columns (10 surveyed + 2 mirrored on the west side), street lamps, signals, trees, façade line, rue Royale, quay and bridge at surveyed positions. Street lamps: 204 surveyed, **185 solid on the playable area** (none on roadway), 15 kept as scenery without collision behind the west fence, 4 dropped (3 inside the east terrace wall, 1 on a tunnel ramp). After the review fixes (16 Dec): south kerb at the surveyed y = −144 (everything beyond is promenade, the real quay road is in a tunnel), east kerb at x = 101.2 along the lamp row, 3 surveyed islets painted; 12 signals moved from the carriageway axis to the nearest kerb; 70 bollards on the real island outline; benches flush against the balustrades; lamp shadows drawn thin. Checks: tsc clean, 22 unit tests, shots + cast no page errors (44–126 draw calls, 290–349k triangles), multi 17/17. Emulation only, not seen on an iPhone. Approximations: benches and kiosks are not in the data (kept for gameplay); the full traffic ring is kept although the east half is mapped as pedestrian today; east horses mirrored from the west ones; perimeter kerbs are straight lines (the real east kerb slants by about 1°); north and west kerbs not surveyed |
+| T15 | Real traffic scheme of today's square (owner's decision, 16 Dec): the east half is pedestrian, as mapped in OpenStreetMap since 2024. AI traffic drives only on the real carriageways; the pedestrian half gets its real surface, more pedestrians, and no lane markings | todo | — | Start after T2 (same checkout). Defaults chosen by the orchestrator, to confirm with the owner on the build: the player can still drive anywhere (free roam), and the lap timer stays a loop around the island. Keep coins, spawns and all tests valid; `tools/map/extract.py` already has the data |
 | T7 | Environment realism pass 2 (owner rates textures and objects 40 % of the ideal; pass 1 was "better but needs more work"): higher-quality textures on ground, stone, metal and water; more detailed objects (lamps, fountains, statues, benches, kiosks, bollards); façade relief; vegetation | todo | — | Keep the draw-call budget (≤ ~140). Expect several passes |
 | T8 | Cars: two realistic models in place of the current bodies. Owner's references: a compact electric SUV in the style of a Tesla Model Y, and a 2000s French supermini in the style of a Renault Clio 3. Realistic proportions, glass, lights, wheels that steer and spin visibly, simple interior | todo | — | Original designs in those two categories: same class and proportions, **no badges, names or exact replica of the real bodies** (`CLAUDE.md` section 3). Player cars and AI traffic both use the two models, with colour variants |
 | T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo | blocked | — | Needs H4. Script ready in `deploy/setup.sh` |
@@ -61,7 +61,6 @@ The owner's current direction: push realism further, characters first, without l
 | B10 | Kerbs: the island and the 8 corner areas are flat paint, cars drive over them freely; decide whether kerbs should slow or block cars |
 | B11 | The river plane is hidden under the large sand-coloured far plane (already the case before T6); cut the far plane so the Seine shows from the quay |
 | B12 | After the T6 review fixes: the mini-map and the lap still use the simplified stadium for the island and do not show the 3 islets or the wider south promenade; north kerb is at y = 164 while the surveyed sidewalk starts near 168; east kerb is straight while the real one slants by about 1° |
-| B13 | Real traffic scheme: OSM maps the east half of the square as pedestrian since 2024; the game keeps cars all around the island. Owner's call |
 
 ## Done
 
@@ -87,6 +86,7 @@ The owner's current direction: push realism further, characters first, without l
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 16 Dec — owner — Traffic scheme: match today's real square (east half pedestrian). Now T15, queued after T2.
 - 16 Dec — orchestrator — Owner allowed opengameart.org; pack reachable. T2 started.
 - 16 Dec — orchestrator — T6 built, reviewed by a fresh-context reviewer (street furniture on the road found), fixed by a second builder, published to the artifact and pushed. `CLAUDE.md` updated for the real layout, 22 tests and the OpenStreetMap credit.
 - 16 Dec — builder — T6 review fixes (8 points): kerbs from data (south, east, 3 islets), no solid furniture on roadway or outside the playable area (185 solid lamps, 15 scenery, 4 dropped), signals snapped to kerbs, bollards on the real island outline, benches flush, lamp shadows thinned (the `v2-fosse` streaks were lamp shadows smeared by the quarter-resolution shadow layer; the remaining faint grid is the slab joints). 3 unit tests added (22 total). `CLAUDE.md` section 7 still says 16 tests and 325–360k triangles: orchestrator to update (22 tests, 290–349k). Not published, not pushed.
