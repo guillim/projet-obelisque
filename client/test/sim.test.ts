@@ -321,3 +321,29 @@ describe('câlin à un promeneur', () => {
     const p = makePeds(1)[0]; holdPed(p, 0, 0, 5); knockPed(p, 4, 0); expect(p.hold).toBe(0);
   });
 });
+
+import { KICK_PUSH, KICK_STUN_S } from '@shared/proto';
+import { stepStun } from '@shared/peds';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
+import { WALKER_R } from '@shared/walker';
+describe('coup de pied : recul de la cible (T19)', () => {
+  const kicked = (x: number, y: number, cars: ReturnType<typeof makeCar>[] = []) => {
+    const p = makeBody(makeWalker(x, y, 0)); staggerPed(p, x - 1.25, y, KICK_STUN_S, KICK_PUSH);
+    for (let i = 0; i < 60 * 2; i++) stepStun(p, cars, DT);
+    return p;
+  };
+  it('en terrain dégagé, la cible recule d\'environ 0,9 m, s\'arrête et ne tombe pas', () => {
+    const p = kicked(38, 0); expect(p.st.x - 38).toBeGreaterThan(0.75); expect(p.st.x - 38).toBeLessThan(1.05);
+    expect(Math.abs(p.st.y)).toBeLessThan(0.01); expect(p.down).toBe(0); expect(p.stun).toBe(0); expect(Math.hypot(p.st.vx, p.st.vy)).toBeLessThan(0.05);
+  });
+  it('le recul est plus long que celui du poing, sans le dépasser de beaucoup', () => {
+    const a = makeBody(makeWalker(38, 0, 0)); staggerPed(a, 37, 0, 0.6); for (let i = 0; i < 120; i++) stepStun(a, [], DT);
+    const b = kicked(38, 0); expect(b.st.x - 38).toBeGreaterThan((a.st.x - 38) * 2.5);
+  });
+  it('le recul passe par la collision : la limite de la carte et une voiture l\'arrêtent', () => {
+    const edge = WORLD.halfW - WALKER_R - 0.3, p = kicked(edge, 0); expect(p.st.x).toBeLessThanOrEqual(WORLD.halfW - WALKER_R + 1e-6);
+    const car = makeCar(40.2, 0, Math.PI / 2), q = kicked(38, 0, [car]);
+    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) expect(Math.hypot(q.st.x - 40.2, q.st.y - o)).toBeGreaterThan(CAR_CIRCLE_R - 0.12);
+    expect(q.st.x - 38).toBeLessThan(0.9);
+  });
+});

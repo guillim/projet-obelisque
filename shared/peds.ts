@@ -21,9 +21,9 @@ export function knockPed(p: Ped, vx: number, vy: number): void {
 }
 // Coup de poing reçu depuis (fromX, fromY) : la personne fait un pas court (environ 0,27 m en 0,3 s) à l'opposé du coup, sans tomber.
 // Frappée de face ou de côté elle recule en faisant face au coup ; frappée de dos elle trébuche vers l'avant, sans se retourner.
-export function staggerPed(p: Ped, fromX: number, fromY: number, secs: number): void {
+export function staggerPed(p: Ped, fromX: number, fromY: number, secs: number, speed = 1.8): void {
   const dx = p.st.x - fromX, dy = p.st.y - fromY, d = Math.hypot(dx, dy) || 1, back = Math.cos(p.st.h) * dx + Math.sin(p.st.h) * dy > 0.3 * d;
-  p.st.vx = dx / d * 1.8; p.st.vy = dy / d * 1.8; p.spin = back ? Math.atan2(dy, dx) : Math.atan2(-dy, -dx); p.stun = secs; p.wait = 0;
+  p.st.vx = dx / d * speed; p.st.vy = dy / d * speed; p.spin = back ? Math.atan2(dy, dx) : Math.atan2(-dy, -dx); p.stun = secs; p.wait = 0;
 }
 // Plaquage reçu : la personne part à la renverse dans la direction (dirX, dirY) (vecteur unité), face à l'opposé, glisse environ 1,1 m
 // et reste `secs` secondes à terre. Pas de vol : elle garde le contact du sol, décor et voitures l'arrêtent (voir stepKnocked).

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, KICK_CD_MS, KICK_EASE_MS, KICK_HIT_MS, KICK_LEN_MS, KICK_PUSH, KICK_RANGE, KICK_REACH, KICK_STUN_S, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, spawnPoint } from '@shared/proto';
 import { makeWalker, sightBlocked, stepWalker, WALKER_R, type WalkerState } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { GETUP_HOLD, GETUP_RATE, holdPed, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed } from '@shared/peds';
@@ -10,11 +10,11 @@ import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet } from './cars';
-import { ACT_DOWN, ACT_HIT, ACT_PUNCH_R, ACT_TAKE, buildPeople } from './people';
-import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll, setTouchStick, tapButton } from './input';
+import { ACT_DOWN, ACT_HIT, ACT_KICK, ACT_PUNCH_R, ACT_TAKE, buildPeople } from './people';
+import { initInput, keyAction, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll, setTouchStick, tapButton } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
-import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendProp, sendPunch, sendTake, sendLap, sendRelease, sendState, type Remote } from './net';
+import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendKick, sendProp, sendPunch, sendTake, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -81,7 +81,7 @@ const meBody = makeBody(walker);
 
 let mode: 'foot' | 'car' = 'foot', driving = -1, nearCar = -1, entering = false;
 let started = false, acc = 0, last = 0, nowMs = 0, sendAcc = 0, spawnedOnline = false, needReclaim = false;
-let camH = 0, footYaw = sh0, shake = 0, walkPhase = 0, actionHeld = false, punchHeld = false, takeHeld = false;
+let camH = 0, footYaw = sh0, shake = 0, walkPhase = 0, actionHeld = false, punchHeld = false, takeHeld = false, kickHeld = false;
 
 const body = document.body, el = (id: string) => document.getElementById(id)!;
 const fade = el('fade'), exitBtn = el('exit');
@@ -181,9 +181,11 @@ const NOBODY = -1, PED_CODE = -1000;
 const acts = new Map<number, { kind: number; t0: number }>();   // joueur ou mannequin → geste en cours (ACT_*) et instant de départ
 const pedHitAt = new Float64Array(PED_N).fill(-1e9);            // promeneurs : instant du dernier coup encaissé
 const pedAct = new Uint8Array(PED_N).fill(ACT_HIT);              // promeneurs : ce qu'ils ont encaissé (ACT_HIT ou ACT_DOWN)
-const blows: { at: number; from: number; to: number; take?: boolean }[] = [];   // coups et plaquages partis, en attente de l'instant du contact
+const blows: { at: number; from: number; to: number; take?: boolean; kick?: boolean }[] = [];   // coups et plaquages partis, en attente de l'instant du contact
 // punchUntil, punchAt, punchTo, reach : le geste en cours, coup de poing ou plaquage (fin du blocage, instant du contact, cible, distance de contact)
 let punchCd = 0, punchUntil = 0, punchAt = 0, punchTo = NOBODY, punchSide = 0, reach = PUNCH_REACH, dummyPunch = 0, dummyLunge = 0, dummyReach = PUNCH_REACH;
+// Coup de pied : kickCd (délai), kickUntil (fin du geste), kickEase (fin du recalage à KICK_REACH ; ensuite l'auteur ne bouge plus : la jambe d'appui est plantée)
+let kickCd = 0, kickUntil = 0, kickEase = 0;
 const actOf = (id: number) => acts.get(id)?.kind ?? 0, actT = (id: number) => (nowMs - (acts.get(id)?.t0 ?? 0)) / 1000;
 // Où se tient une personne (moi, un autre joueur à pied, le mannequin ou un promeneur) ; undefined si elle n'est pas debout à pied
 function standing(code: number): { x: number; y: number; vx?: number; vy?: number } | undefined {
@@ -197,12 +199,13 @@ function pushOut(s: { x: number; y: number }, cx: number, cy: number, rr: number
 function clearProps(s: { x: number; y: number }): void { for (const q of world.props) if (!q.down) pushOut(s, q.x, q.y, 0.42 + q.r); }
 // Pas vers la cible pendant l'armé : la personne se tourne vers elle et s'en approche jusqu'à portée de main pour l'instant du contact.
 // Le déplacement passe par stepWalker (décor et voitures l'arrêtent) ; t.vx, t.vy : vitesse de la cible si elle est connue (promeneur), pour viser où elle sera.
-function stepIn(s: WalkerState, t: { x: number; y: number; vx?: number; vy?: number }, until: number, dt: number, to: number): void {
+function stepIn(s: WalkerState, t: { x: number; y: number; vx?: number; vy?: number }, until: number, dt: number, to: number, back = false): void {
   const left = Math.max(dt, (until - nowMs) / 1000), dx = t.x + (t.vx ?? 0) * left - s.x, dy = t.y + (t.vy ?? 0) * left - s.y, d = Math.hypot(dx, dy) || 1, gap = d - to;
-  const v = gap > 0.02 ? Math.min(foot.speed, gap / left) : 0;
+  const v = back ? Math.max(-KICK_EASE_V, Math.min(KICK_EASE_V, gap / left)) : gap > 0.02 ? Math.min(foot.speed, gap / left) : 0;   // back : coup de pied, on se cale à la distance exacte, en avant comme en arrière
   s.vx = dx / d * v; s.vy = dy / d * v; stepWalker(s, s.vx / foot.speed, s.vy / foot.speed, foot, allCarStates, dt);
   s.h = lerpAngle(s.h, Math.atan2(t.y - s.y, t.x - s.x), Math.min(1, 22 * dt));
 }
+const KICK_EASE_V = 6;   // vitesse maximale du recalage du coup de pied (m/s), sur 100 ms
 // Ligne de vue : ni décor fixe, ni voiture entre deux personnes
 function inSight(x0: number, y0: number, x1: number, y1: number): boolean {
   if (sightBlocked(x0, y0, x1, y1)) return false;
@@ -274,9 +277,9 @@ function fallDir(x: number, y: number, fromX: number, fromY: number): [number, n
 // Une personne à terre est solide : trois cercles le long du corps allongé (tête derrière le repère, jambes devant) repoussent qui marche dessus
 function clearLying(s: { x: number; y: number }, x: number, y: number, h: number): void { const c = Math.cos(h), sn = Math.sin(h); for (const o of [-0.75, -0.15, 0.45]) pushOut(s, x + c * o, y + sn * o, 0.5); }
 // Instant du contact : la cible encaisse (si elle est encore debout et à portée). Coup de poing : elle recule d'un pas, dos à l'auteur du coup. Plaquage : elle tombe.
-function land(from: number, to: number, take = false): void {
+function land(from: number, to: number, take = false, kick = false): void {
   const a = from === net.id ? walker : remotes.find(r => r.id === from), t = standing(to);
-  if (!a || !t || Math.hypot(t.x - a.x, t.y - a.y) > (take ? TAKE_RANGE : PUNCH_RANGE) + 1.2) return;
+  if (!a || !t || Math.hypot(t.x - a.x, t.y - a.y) > (take ? TAKE_RANGE : kick ? KICK_RANGE : PUNCH_RANGE) + 1.2) return;
   if (take) {
     // Seul le téléphone qui simule la cible la fait tomber (moi, le mannequin, un promeneur) ; les autres jouent sa chute sur la position qu'elle diffuse
     const mine = to === net.id || to === DUMMY || to <= PED_CODE, [dx, dy, room] = mine ? fallDir(t.x, t.y, a.x, a.y) : [0, 0, false];
@@ -288,16 +291,18 @@ function land(from: number, to: number, take = false): void {
     }
     thud(Math.max(0, 0.8 - Math.hypot(t.x - walker.x, t.y - walker.y) / 30)); return;
   }
-  if (to <= PED_CODE) { staggerPed(peds[PED_CODE - to], a.x, a.y, STUN_S); pedAct[PED_CODE - to] = ACT_HIT; pedHitAt[PED_CODE - to] = nowMs; }
+  // Coup de pied : même réaction que le poing mais la cible est repoussée de KICK_PUSH (environ 0,9 m, par la collision normale : décor, voitures et mobilier l'arrêtent), sans tomber
+  const sp = kick ? KICK_PUSH : undefined, sec = kick ? KICK_STUN_S : STUN_S;
+  if (to <= PED_CODE) { staggerPed(peds[PED_CODE - to], a.x, a.y, sec, sp); pedAct[PED_CODE - to] = ACT_HIT; pedHitAt[PED_CODE - to] = nowMs; }
   else {
     acts.set(to, { kind: ACT_HIT, t0: nowMs });
-    if (to === net.id) { staggerPed(meBody, a.x, a.y, STUN_S); punchUntil = 0; shake = Math.max(shake, 0.45); }
-    else if (to === DUMMY) { staggerPed(dummyBody, a.x, a.y, STUN_S); dummyPunch = nowMs + 1500; }
+    if (to === net.id) { staggerPed(meBody, a.x, a.y, sec, sp); punchUntil = 0; shake = Math.max(shake, 0.45); }
+    else if (to === DUMMY) { staggerPed(dummyBody, a.x, a.y, sec, sp); dummyPunch = nowMs + 1500; }
   }
   thud(Math.max(0, 0.55 - Math.hypot(t.x - walker.x, t.y - walker.y) / 30));
 }
 function stepPunch(): void {
-  for (let i = blows.length - 1; i >= 0; i--) if (blows[i].at <= nowMs) { const b = blows[i]; blows.splice(i, 1); land(b.from, b.to, b.take); }
+  for (let i = blows.length - 1; i >= 0; i--) if (blows[i].at <= nowMs) { const b = blows[i]; blows.splice(i, 1); land(b.from, b.to, b.take, b.kick); }
   for (const [id, a] of acts) if (nowMs > a.t0 + (a.kind === ACT_DOWN ? 2000 : 1500)) acts.delete(id);
   // Le mannequin rend le coup (une fois), si l'on est resté à sa portée : on peut ainsi essayer d'encaisser tout seul.
   if (dummyPunch && nowMs > dummyPunch) {
@@ -314,7 +319,25 @@ function stepPunch(): void {
     }
   }
 }
-tapButton('punch', punch); tapButton('take', takedown);
+// --- Coup de pied de face : même relais, mêmes cibles et même protection que le poing ; la cible est repoussée d'environ 0,9 m et se remet, sans tomber ---
+// L'auteur se cale à KICK_REACH de la cible dans les KICK_EASE_MS premières ms (il recule si elle est trop près, avance si elle est plus loin, jusqu'à KICK_RANGE),
+// puis ne bouge plus jusqu'à la fin du geste : le pied d'appui du clip est planté.
+function kick(): void {
+  if (mode !== 'foot' || entering || lulled() || nowMs < kickCd || nowMs < punchUntil || nowMs < punchCd || meBody.down > 0 || meBody.stun) return;
+  const to = aim(KICK_RANGE);
+  kickCd = nowMs + KICK_CD_MS; kickUntil = nowMs + KICK_LEN_MS; kickEase = nowMs + KICK_EASE_MS;
+  punchUntil = nowMs + KICK_LEN_MS; punchAt = nowMs + KICK_HIT_MS; punchTo = to; reach = KICK_REACH; punchCd = Math.max(punchCd, nowMs + KICK_LEN_MS);
+  acts.set(net.id, { kind: ACT_KICK, t0: nowMs });
+  const player = net.online && to >= 0;
+  if (net.online) sendKick(player ? to : NOBODY);
+  if (!player && to !== NOBODY) blows.push({ at: punchAt, from: net.id, to, kick: true });
+}
+net.onKick = (from, to) => {
+  if (from !== net.id) acts.set(from, { kind: ACT_KICK, t0: nowMs + INTERP_MS });
+  else if (to === NOBODY && punchTo >= 0) kickCd = Math.min(kickCd, nowMs + 600);   // le serveur a refusé la cible : on peut réessayer vite
+  if (to !== NOBODY) blows.push({ at: from === net.id ? Math.max(nowMs, punchAt) : nowMs + INTERP_MS + KICK_HIT_MS, from, to, kick: true });
+};
+tapButton('punch', punch); tapButton('take', takedown); tapButton('kick', kick);
 
 let dummyT = -1;
 function syncNet(now: number): void {
@@ -440,8 +463,8 @@ function step(): void {
       const pal = nowMs < hugUntil ? (hugWith <= PED_CODE ? peds[PED_CODE - hugWith].st : remotes.find(r => r.id === hugWith && r.m === 0)) : undefined;
       if (meBody.stun) stepStun(meBody, allCarStates, DT);                          // coup de poing encaissé : un pas à l'opposé du coup, sans contrôle
       else if (nowMs < punchUntil) {                                                // coup de poing en cours : pas de joystick ; pendant l'armé, un pas vers la cible
-        const t = nowMs < punchAt ? standing(punchTo) : undefined;
-        if (t) stepIn(walker, t, punchAt, DT, reach); else stepWalker(walker, 0, 0, foot, allCarStates, DT);
+        const kicking = nowMs < kickUntil, eu = kicking ? kickEase : punchAt, t = nowMs < eu ? standing(punchTo) : undefined;
+        if (t) stepIn(walker, t, eu, DT, reach, kicking); else stepWalker(walker, 0, 0, foot, allCarStates, DT);
       } else if (rising) stepWalker(walker, 0, 0, foot, allCarStates, DT);
       else if (pal) {                                                               // câlin : face à l'autre ; celui qui câline s'approche à portée de bras
         if (hugLead) stepIn(walker, pal, hugUntil - 500, DT, HUG_REACH);
@@ -474,6 +497,7 @@ function step(): void {
   const a = keyAction(); if (a && !actionHeld) { if (mode === 'foot') enterCar(); else exitCar(); } actionHeld = a;
   const pk = keyPunch(); if (pk && !punchHeld) punch(); punchHeld = pk;
   const tk = keyTake(); if (tk && !takeHeld) takedown(); takeHeld = tk;
+  const kk = keyKick(); if (kk && !kickHeld) kick(); kickHeld = kk;
 }
 
 function netSend(): void {
@@ -512,7 +536,7 @@ function drawMap(): void {
 }
 
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
-const hugEl = el('hug'), punchEl = el('punch'), takeEl = el('take'), lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
+const hugEl = el('hug'), punchEl = el('punch'), takeEl = el('take'), kickEl = el('kick'), lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netBox = el('netbox'), netState = el('netState'), boardEl = el('board');
 let flashUntil = 0, hudTick = 0;
 function hud(now: number): void {
@@ -527,6 +551,7 @@ function hud(now: number): void {
   body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled());
   body.classList.toggle('street', mode === 'foot' && streetOn && !lulled()); hugEl.classList.toggle('wait', now < hugCd);
   punchEl.classList.toggle('wait', now < punchCd || meBody.down > 0 || !!meBody.stun);
+  kickEl.classList.toggle('wait', now < kickCd || now < punchUntil || now < punchCd || meBody.down > 0 || !!meBody.stun);
   takeEl.classList.toggle('wait', now < takeCd || now < punchUntil || meBody.down > 0 || !!meBody.stun);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
   if (lu) lullEl.textContent = `♥ Câlin de ${lullFrom}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
@@ -738,7 +763,7 @@ if (TEST) {
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged, hugging, posing,
-    punch, acts, sendPunch, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick,
+    punch, kick, acts, sendPunch, sendKick, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick,
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);

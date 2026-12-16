@@ -454,3 +454,10 @@ OK : 10 étape(s), 8m50s
 ## T12 — README et design (16 déc.)
 
 Réécriture de `README.md` (contenu actuel, build, `npm run check` et options, `sheet.mjs`, limites, crédits MakeHuman/Quaternius/OSM) et de `docs/design.md` (Colyseus retiré : le relais est `ws` ; dimensions plus « provisoires » ; budget et ombre dynamique corrigés ; lien mort vers `docs/plan.md` retiré). Vérifié par grep : port 2567, `SEND_HZ` 15, `INTERP_MS` 130, ratio de pixels 0,75 à 2. Coups de pied et plaquage MMA non mentionnés (autres branches).
+
+## T19 partie 2 : coup de pied câblé (16 déc, émulation)
+
+- Constantes ajoutées dans `shared/proto.ts` : `KICK_RANGE` 1,5, `KICK_EASE_MS` 100, `KICK_CD_MS` 1200, `KICK_PUSH` 3,3 (m/s), `KICK_STUN_S` 0,85. Le recul vient de la décélération de `stepStun` (6 m/s², v²/2a = 0,9 m) ; `staggerPed` prend une vitesse optionnelle (1,8 par défaut = poing inchangé).
+- Client : `kick()` / `net.onKick` / bouton `#kick` (touche H). Recalage de l'auteur à `KICK_REACH` pendant les 100 premières ms par `stepIn(..., back = true)` (avance ou recul, plafonné à 6 m/s, passe par `stepWalker`), puis immobile jusqu'à `KICK_LEN_MS`. `land(..., kick)` pousse la cible ; le Mannequin riposte par un poing (existant).
+- Serveur : message `kick`, mêmes contrôles que `punch` (à pied, debout, pas en léthargie, délai partagé `punchCd` de 1 s, cible protégée par `punchSafe` 4 s, portée `KICK_RANGE + 1,2`, ligne de vue) ; relayé `{t:'kick', from, to}`.
+- Tests : vitest 32, multi 57, séquence `p-seq-pied-cible`. Vérifié sur le serveur local seulement, jamais sur iPhone.

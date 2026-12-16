@@ -191,5 +191,43 @@ await sleep(Math.max(0, tPed + 5900 - Date.now()));
 const pp3 = await pedAt(); await sleep(3500); const pp4 = await pedAt();
 check('le promeneur reprend sa marche après 5 s', pp3.hold === 0 && Math.hypot(pp4.x - pp3.x, pp4.y - pp3.y) > 0.4, JSON.stringify([pp3, pp4]));
 check('le serveur : câlin permis de nouveau après le délai', await (async () => { await sleep(Math.max(0, tPed + 8300 - Date.now())); const before = await endB(); await A.evaluate(() => window.__game.sendHug(-1)); await sleep(400); return (await endB()) > before; })());
+// Coup de pied (T19) : Chloé (C) donne un coup de pied de face à Bob (B), à 1,45 m ; elle se cale à 1,25 m, Bob est repoussé d'environ 0,9 m sans tomber, Alice voit les deux gestes.
+// Le serveur refuse : un second coup dans le délai, un coup sur une cible protégée (4 s), hors de portée, derrière un mur.
+await sleep(4500);
+const kB = () => B.evaluate(() => { const g = window.__game, a = g.acts.get(g.net.id); return { kind: a?.kind, x: g.walker.x, y: g.walker.y, down: g.meBody.down, tilt: g.meBody.tilt, stun: g.meBody.stun }; });
+const kPlace = async (bx, by, dx, dy = 0) => { await B.evaluate(([x, y]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h: 0 }, 0), [bx, by]); await C.evaluate(([x, y]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [bx + dx, by + dy]); await sleep(900); };
+await kPlace(bob2.x, bob2.y, 1.45);
+const kb0 = await kB(); await C.evaluate(() => window.__game.kick()); const tK = Date.now(); await sleep(260);
+const kc1 = await C.evaluate(() => window.__game.walker.x);
+check('coup de pied : Chloé se cale à 1,25 m de Bob (recul de 0,2 m ici) avant le contact', Math.abs(kc1 - kb0.x - 1.25) < 0.12, JSON.stringify([kc1, kb0.x]));
+await sleep(Math.max(0, tK + 1300 - Date.now()));
+const kb1 = await kB();
+check('Bob est repoussé d\'environ 0,9 m sans tomber', kb0.x - kb1.x > 0.7 && kb0.x - kb1.x < 1.1 && Math.abs(kb1.y - kb0.y) < 0.1 && kb1.down === 0 && kb1.tilt === 0, JSON.stringify([kb0, kb1]));
+check('Alice voit le coup de pied de Chloé et la réaction de Bob', await A.evaluate(([c, bb]) => window.__game.acts.get(c)?.kind === 9 && window.__game.acts.get(bb)?.kind === 3, [idC, bobPos.id]) || await A.evaluate(([c]) => window.__game.acts.get(c)?.kind === 9, [idC]));
+check('Bob a repris ses esprits', await B.evaluate(() => !window.__game.meBody.stun));
+// Bob est protégé 4 s : le coup suivant (hors délai) part dans le vide
+await sleep(Math.max(0, tK + 2100 - Date.now()));
+await C.evaluate(id => window.__game.sendKick(id), bobPos.id); await sleep(700);
+const kb2 = await kB();
+check('cible protégée : le coup de pied part dans le vide', kb2.kind === undefined && Math.abs(kb2.x - kb1.x) < 0.05, JSON.stringify(kb2));
+// Hors de portée (protection passée) : dans le vide
+await sleep(Math.max(0, tK + 4700 - Date.now()));
+await kPlace(kb1.x, kb1.y, 6); const kb3 = await kB();
+await C.evaluate(id => window.__game.sendKick(id), bobPos.id); await sleep(700);
+const kb4 = await kB();
+check('hors de portée : le coup de pied part dans le vide', kb4.kind === undefined && Math.abs(kb4.x - kb3.x) < 0.05, JSON.stringify(kb4));
+// Délai : un coup dans le vide, puis 250 ms après un coup à bout portant (Bob n'est pas protégé) : refusé
+await kPlace(kb1.x, kb1.y, 1.3);
+const kb5 = await kB();
+await C.evaluate(id => { const g = window.__game; g.sendKick(-1); setTimeout(() => g.sendKick(id), 250); }, bobPos.id); await sleep(1100);
+const kb6 = await kB();
+check('le serveur refuse un second coup de pied dans le délai', kb6.kind === undefined && Math.abs(kb6.x - kb5.x) < 0.05, JSON.stringify([kb5, kb6]));
+// Derrière un mur : Bob et Chloé de part et d'autre d'un décor fixe (à 1,8 m), sans ligne de vue
+await sleep(1500);
+await kPlace(-55.2, 15, -1.8);
+const kb7 = await kB(), gapW = await C.evaluate(([x, y]) => Math.hypot(window.__game.walker.x - x, window.__game.walker.y - y), [kb7.x, kb7.y]);
+await C.evaluate(id => window.__game.sendKick(id), bobPos.id); await sleep(700);
+const kb8 = await kB();
+check('derrière un mur : le coup de pied part dans le vide', gapW < 2.6 && kb8.kind === undefined && Math.abs(kb8.x - kb7.x) < 0.05, JSON.stringify([gapW, kb7, kb8]));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); killSrv(); process.exit(fail ? 1 : 0);

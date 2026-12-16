@@ -56,6 +56,10 @@ const pied = ([nx, ny, dist, cx, pf = 0]) => { const g = window.__game, d = g.du
   return { x: d.x + cx, y: d.y, nx, ny, d: dist }; };
 console.log('coup de pied, profil :', JSON.stringify(await strip('p-seq-pied', pied, 16, 3, [0, 1, 5.2, 0.6])));
 console.log('coup de pied, trois quarts face :', JSON.stringify(await strip('p-seq-pied-face', pied, 16, 3, [-0.6, 0.8, 5, 0.75])));
+// Coup de pied pour de vrai (bouton, T19) : je suis à 1,45 m du Mannequin, je me cale à 1,25 m dans les 100 ms, la jambe part, il est repoussé d'environ 0,9 m et titube sans tomber. Une vue toutes les 66 ms.
+console.log('coup de pied sur le mannequin :', JSON.stringify(await strip('p-seq-pied-cible', () => { const g = window.__game, d = g.dummyBody.st; for (const pd of g.peds) { pd.st.x = -70; pd.st.y = 112; }
+  window.__t = (window.__t ?? 50000) + 9000; g.clock(window.__t); g.setProfile(0); g.setWalker({ x: d.x + 6, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); for (let k = 0; k < 40; k++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); }
+  d.h = 0; g.setWalker({ x: d.x + 1.45, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.kick(); return { x: d.x + 0.5, y: d.y, nx: 0, ny: 1, d: 5.4 }; }, 18, 4)));
 // Le même geste mesuré sur les articulations du joueur (deux images par pas) : pas de saut d'une image, pied d'appui immobile, contact à l'instant annoncé.
 // Profil 0 (celui sur lequel le clip est écrit) puis deux autres morphologies : le pied d'appui peut y glisser un peu, les proportions diffèrent.
 if (wanted('saut-pied')) for (const pf of [0, 4, 8]) {
@@ -247,7 +251,7 @@ console.log('visages, clignement :', JSON.stringify(await strip('p-seq-visage-cl
 // Boutons à pied sur un écran de téléphone (844 × 390) : sans personne à portée, aucun bouton de rue (MONTER garde sa propre règle) ; près d'une voiture et du mannequin, MONTER, CÂLIN, POING et PLAQUER
 const m = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(); m.on('pageerror', e => errs.push(String(e)));
 await m.goto('file://' + process.cwd() + '/dist/index.html#test'); await m.waitForFunction(() => window.__game);
-const rects = () => m.evaluate(() => Object.fromEntries(['enter', 'hug', 'punch', 'take'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [id, [Math.round(r.left), Math.round(r.top), Math.round(r.width), getComputedStyle(e).visibility]]; })));
+const rects = () => m.evaluate(() => Object.fromEntries(['enter', 'hug', 'kick', 'punch', 'take'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [id, [Math.round(r.left), Math.round(r.top), Math.round(r.width), getComputedStyle(e).visibility]]; })));
 await m.evaluate(() => { const g = window.__game, d = g.dummyBody.st; for (const q of g.peds) { q.st.x = -70; q.st.y = 112; q.speed = 0; } g.setWalker({ x: 21.9, y: -40.6, vx: 0, vy: 0, h: 0 }, 0.5); d.x = 40; d.y = 60; g.render(); g.step(1); g.render(); g.render(); });
 console.log('boutons à pied, personne à portée :', JSON.stringify(await rects()));
 await m.screenshot({ path: '../qa/v17-boutons-sans-cible.jpg', type: 'jpeg', quality: 85 });
