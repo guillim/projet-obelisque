@@ -1,0 +1,34 @@
+// Gros plans des personnages (T1) : portraits des dix profils (face / trois quarts / dos), ourlets des manches, du haut et des jambes.
+// Sortie : qa/p-portraits-*.jpg, qa/p-nuques-*.jpg, qa/p-ourlets-*.jpg. Lancer après `vite build`.
+import { chromium } from 'playwright';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const W = 1500, H = 440;
+const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 })).newPage();
+const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 400)); });
+await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
+await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+// o : { pfs, gap, turn (rad, ajouté au cap vers la caméra, alterné si alt), dist, camY, lookY, fov, speed, cyc }
+const stage = o => { const g = window.__game, P = g.people, n = o.pfs.length, gap = o.gap ?? 0.5, d = o.dist ?? 3, cz = 45 + d;
+  const shirts = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a];
+  for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; pd.tilt = 0; pd.z = 0; }
+  g.setWalker({ x: -70, y: 50 }); g.step(1); g.render();
+  for (let i = 0; i < n; i++) { const x = 70 + (i - (n - 1) / 2) * gap, toCam = Math.atan2(-d, 70 - x), pf = o.pfs[i];
+    P.look(i, pf, shirts[pf]); P.debug(i, o.cyc ?? 0.1 * i);
+    P.pose(i, { x, y: -45, h: toCam + (o.turn ?? 0) * (o.alt && i % 2 ? -1 : 1), phase: 0, speed: o.speed ?? 0 }, 3); }
+  P.commit(70, cz); g.shot(70, o.camY, cz, 70, o.lookY ?? o.camY, 45, o.fov ?? 14); return g.renderer ? g.renderer.info.render : null; };
+const shot = async (name, o) => { await p.evaluate(src => { window.__stage2 = window.__stage2 || eval('(' + src + ')'); }, stage.toString()); await p.evaluate(o => { window.__stage2(o); }, o); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 88 }); console.log(name); };
+const A = [0, 1, 2, 3, 4], B = [5, 6, 7, 8, 9];
+await shot('p-portraits-1', { pfs: A, camY: 1.62, fov: 13 });
+await shot('p-portraits-2', { pfs: B, camY: 1.62, fov: 13 });
+await shot('p-profils-1', { pfs: A, camY: 1.62, fov: 13, turn: 1.15, alt: true });
+await shot('p-profils-2', { pfs: B, camY: 1.62, fov: 13, turn: 1.15, alt: true });
+await shot('p-nuques-1', { pfs: A, camY: 1.62, fov: 13, turn: Math.PI - 0.5, alt: true });
+await shot('p-nuques-2', { pfs: B, camY: 1.62, fov: 13, turn: Math.PI - 0.5, alt: true });
+await shot('p-ourlets-haut', { pfs: [1, 2, 4, 7, 9], gap: 0.75, camY: 1.15, fov: 19, dist: 3.2, turn: 0.5, alt: true });
+await shot('p-ourlets-bas', { pfs: [1, 2, 4, 3, 6], gap: 0.75, camY: 0.42, fov: 16, dist: 3.2, turn: 0.6, alt: true });
+await shot('p-ourlets-marche', { pfs: [0, 3, 5, 8, 9], gap: 0.8, camY: 0.75, fov: 26, dist: 3.4, turn: 1.57, speed: 1.4, cyc: 0.3 });
+await shot('p-corps-1', { pfs: A, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: 0.45, alt: true });
+await shot('p-corps-2', { pfs: B, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: 0.45, alt: true });
+await shot('p-dos-1', { pfs: A, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: Math.PI - 0.35, alt: true });
+await shot('p-dos-2', { pfs: B, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: Math.PI - 0.35, alt: true });
+console.log('errs', JSON.stringify(errs).slice(0, 600)); await b.close();
