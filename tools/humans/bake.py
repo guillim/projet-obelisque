@@ -134,6 +134,43 @@ def shoeify(P, N):
         Q2[:, 1] = np.maximum(Q2[:, 1], Q[:, 1].min() - 0.12); P[idx] = Q2
     return P
 
+# ---------- Mains détendues ----------
+# Le squelette du jeu n'a pas d'os de doigts : la main garde donc pour toujours la forme qu'on lui donne ici.
+# Au repos MakeHuman, les doigts sont tendus et écartés et la main est fléchie d'environ 15° par rapport à l'avant-bras.
+# On pose les doigts avec le squelette complet « game_engine » (doigts serrés, légèrement repliés, pouce ramené vers l'index)
+# et on aligne la main sur l'avant-bras, avant que les poids des doigts soient fondus dans l'os de la main.
+CURL = {'index': (12, 20, 11), 'middle': (17, 23, 12), 'ring': (20, 26, 14), 'pinky': (24, 27, 15)}   # flexion des trois phalanges, degrés
+THUMB = (24, 10, 12)
+_WTOT = np.zeros(19158)
+for _l in WEI.values():
+    for _vi, _w in _l: _WTOT[_vi] += _w
+def _rot(axis, deg):
+    a = axis / np.linalg.norm(axis); t = np.radians(deg); K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
+def relax_hands(P, together=0.8):
+    P0 = P; P = P.copy(); out = np.zeros_like(P); ws = np.zeros(len(P))
+    jp = lambda b, e='head': cube(P0, RIG[b][e]['cube_name']); unit = lambda v: v / np.linalg.norm(v)
+    for s, sx in (('l', 1), ('r', -1)):
+        h = jp('hand_' + s); fore = unit(h - jp('lowerarm_' + s)); ax = unit(jp('middle_01_' + s) - h)
+        palm = -sx * unit(np.cross(jp('index_01_' + s) - h, jp('pinky_01_' + s) - h))      # normale du côté de la paume
+        c = np.cross(ax, fore); Rw = _rot(c, np.degrees(np.arcsin(min(1, np.linalg.norm(c))))); tw = h - Rw @ h   # poignet : la main prolonge l'avant-bras
+        mats = {'hand_' + s: (Rw, tw)}
+        def chain(names, rots):
+            R, t = Rw, tw
+            for nm, Rl in zip(names, rots): j = jp(nm); t = R @ (j - Rl @ j) + t; R = R @ Rl; mats[nm] = (R, t)
+        mid = unit(jp('middle_01_' + s, 'tail') - jp('middle_01_' + s)); mid = unit(mid - (mid @ palm) * palm)
+        for f, cu in CURL.items():
+            nm = [f'{f}_0{k}_{s}' for k in (1, 2, 3)]; d = unit(jp(nm[0], 'tail') - jp(nm[0])); flex = np.cross(d, palm)
+            sp = np.cross(unit(d - (d @ palm) * palm), mid); a = np.degrees(np.arcsin(min(1, np.linalg.norm(sp)))) * together
+            chain(nm, [_rot(flex, cu[0]) @ (_rot(sp, a) if a > 0.05 else np.eye(3)), _rot(flex, cu[1]), _rot(flex, cu[2])])
+        nm = [f'thumb_0{k}_{s}' for k in (1, 2, 3)]; a = np.cross(unit(jp(nm[0], 'tail') - jp(nm[0])), unit(jp('index_01_' + s, 'tail') - jp('index_01_' + s)))
+        chain(nm, [_rot(a, k) for k in THUMB])
+        for b, (R, t) in mats.items():
+            for vi, w in WEI.get(b, []): out[vi] += w * (R @ P0[vi] + t); ws[vi] += w
+    m = ws > 0; rest = np.maximum(_WTOT[m] - ws[m], 0)   # part des autres os (avant-bras) : le sommet y garde sa place
+    P[m] = (out[m] + rest[:, None] * P0[m]) / (ws[m] + rest)[:, None]
+    return P
+
 bodyMask = np.zeros(19158, bool); bodyMask[:13380] = True; bodyV = np.where(bodyMask)[0]
 from scipy.sparse import coo_matrix, identity
 _e = np.concatenate([bodyF[:, [i, (i + 1) % 4]] for i in range(4)]); _e = np.concatenate([_e, _e[:, ::-1]])
@@ -156,6 +193,7 @@ def build(p):
     for it in range(12):
         k = (ms * 0.7 + (mp * 0.5 if it < 4 else 0))[:, None]; P1 = P1 + (ADJ @ P1 - P1) * np.clip(k, 0, 0.7)
     d = ((P1 - P) * N).sum(1); need = np.maximum(mp * 0.07, ms * 0.085); lack = np.maximum(0, need - d); P = P1 + N * lack[:, None]
+    P = relax_hands(P)
     return P, J, vnormals(P, bodyF)
 
 PROFILES = json.load(open(os.path.join(os.path.dirname(__file__), 'profiles.json')))
@@ -197,7 +235,7 @@ def face_uv(P):
 # ---------- Simplification partagée par tous les profils ----------
 NEUTRAL = dict(male=0.5, old=0, eth={'caucasian': 1}, muscle=0, weight=0, height=0, seed=1, shorts=False, long=False, vol=0.1)
 def decimate():
-    P = shoeify(V0, None)[RVv]; tc = V0[RVv[TRI]]; yc = tc[:, :, 1].mean(1); body = np.array(TG) == 'body'
+    P = relax_hands(shoeify(V0, None))[RVv]; tc = V0[RVv[TRI]]; yc = tc[:, :, 1].mean(1); body = np.array(TG) == 'body'
     hand = W[RVv[TRI]][:, :, bi('hand_l', 'hand_r')].sum(2).mean(1) > 0.5
     reg = {'tete': body & (yc > NECK[1] - 0.2), 'mains': body & hand, 'pieds': body & (yc < ANK + 0.28)}
     reg['corps'] = body & ~reg['tete'] & ~reg['mains'] & ~reg['pieds']

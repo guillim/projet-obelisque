@@ -9,6 +9,10 @@ const shot = async (name, setup, arg) => { const info = await p.evaluate(setup, 
 const foot = (x, y, yaw) => [x, y, yaw];
 const view = ([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1); const r = g.render(); return { calls: r.calls, tris: r.triangles }; };
 await shot('v2-depart', view, foot(24.5, -45, 2.3));
+// Le joueur en pleine course, vu par la caméra du jeu (de dos) : 50 images à 6,2 m/s sur l'horloge des tests
+await shot('v2-course-dos', () => { const g = window.__game, h = 2.6, t0 = performance.now(); g.setWalker({ x: 22, y: -18, h }, h);
+  for (let i = 0; i <= 50; i++) { g.clock(t0 + i * 1000 / 60); g.setWalker({ vx: 6.2 * Math.cos(h), vy: 6.2 * Math.sin(h) }); g.step(1); g.render(); }
+  const r = g.render(); g.clock(null); g.setWalker({ vx: 0, vy: 0 }); return { calls: r.calls, tris: r.triangles, x: +g.walker.x.toFixed(1), y: +g.walker.y.toFixed(1) }; });
 await shot('v2-obelisque', view, foot(24, -13, 2.6));
 await shot('v2-facade', view, foot(40, 150, 1.75));
 await shot('v2-ile', async ([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(240); const r = g.render(); return { calls: r.calls, tris: r.triangles }; }, foot(-6, -34, 1.2));
@@ -31,8 +35,16 @@ await shot('v3-potelets', async () => { const g = window.__game; const q = g.wor
 await shot('v3-mannequin', async () => { const g = window.__game; g.setCar(0, { x: 22.5, y: -42, h: Math.PI / 2, vx: 0, vy: 14, vf: 14 }); let k = -1; for (let i = 0; i < 80; i++) { g.step(1); g.render(); if (k < 0 && g.dummyBody.down > 0) k = i; if (k >= 0 && i - k > 14) break; }
   return { hitStep: k, z: +g.dummyBody.z.toFixed(2), y: +g.dummyBody.st.y.toFixed(1) }; });
 await shot('v2-derapage', async () => { const g = window.__game; const c = g.cars[0]; for (let i = 0; i < 50; i++) { g.setCar(0, { slip: 7 }); g.fx.skid(c.x, c.y, c.h + 0.5, 1, performance.now()); g.step(1); await new Promise(r => setTimeout(r, 12)); } const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
-await shot('v2-calin', async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); g.step(30); g.exit(); g.setWalker({ x: 24.1, y: -30.6, h: 2.6, vx: 0, vy: 0 }, 2.6); g.step(2); const near = g.nearPlayer(); g.hug();
-  for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 240)); g.render(); } const r = g.render(); return { near, hugged: [...g.hugged.keys()], calls: r.calls }; });
+// Câlin en jeu avec le Mannequin : on le remet debout à sa place (un test précédent l'a renversé), le joueur se place face à lui, et le geste
+// (0,9 s d'horloge réelle en jeu) est joué sur l'horloge des tests ; vue de côté puis caméra du jeu.
+const hugScene = async () => { const g = window.__game, d = g.dummyBody, t0 = performance.now(); g.setCar(0, { x: 38, y: -30, vx: 0, vy: 0, vf: 0 }); g.step(2); if (g.mode() === 'car') g.exit();
+  Object.assign(d.st, { x: 22.5, y: -30, h: -0.6, vx: 0, vy: 0 }); d.tilt = 0; d.down = 0; d.z = 0; g.remotes()[0].h = -0.6;
+  const h = -0.6 + Math.PI; g.setWalker({ x: 22.5 + 0.72 * Math.cos(-0.6), y: -30 + 0.72 * Math.sin(-0.6), h, vx: 0, vy: 0 }, h); g.clock(t0); g.render(); g.step(2); g.render(); const near = g.nearPlayer(); g.hug();
+  for (let i = 1; i <= 30; i++) { g.clock(t0 + i * 1000 / 60); g.render(); } return { near, hugged: [...g.hugged.keys()] }; };
+await p.evaluate(src => { window.__hug = eval('(' + src + ')'); }, hugScene.toString());
+await shot('v2-calin', async () => { const g = window.__game, o = await window.__hug(), r = g.render(); return { ...o, calls: r.calls, tris: r.triangles }; });
+await shot('v2-calin-profil', () => { const g = window.__game, w = g.walker, mx = (w.x + 22.5) / 2, my = (w.y - 30) / 2, nx = -Math.sin(-0.6), ny = Math.cos(-0.6);
+  g.shot(mx + nx * 3.4, 1.35, -(my + ny * 3.4), mx, 1.05, -my, 30); g.clock(null); return null; });
 await shot('v2-lethargie', async () => { const g = window.__game; g.onHug(-99, g.net.id); for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 240)); g.render(); }
   const x0 = g.walker.x; g.walker.vx = 0; g.step(60); g.render(); return { lulled: g.lulled() }; });
 console.log('console', JSON.stringify(errs));
