@@ -15,9 +15,11 @@ from scipy.spatial.transform import Rotation as Rot, Slerp
 from scipy.interpolate import PchipInterpolator
 
 FPS = 15
-# Repères, en images : au sol, pose de contrôle, étranglement serré, fin des trois frappes, retour à la pose de contrôle,
-# cible libre (pose allongée de « releve »), auteur debout
-F = dict(sol=12, ctrl=21, serre=26, tape=38, lache=40, libre=44, fin=68)
+# Repères, en images : au sol, pose de contrôle, étranglement serré, troisième frappe (fin de la tenue, écrite en entier : 45 images = 3 s),
+# retour à la pose de contrôle, cible libre (pose allongée de « releve »), auteur debout
+F = dict(sol=12, ctrl=21, serre=26, tape=71, lache=75, libre=79, fin=103)
+TAPS = (61, 66, 71)              # images où la main libre de la cible claque le sol : trois temps à 0,33 s d'écart, le dernier clôt la tenue
+TAP = (1.08, -0.6)               # endroit du sol frappé (x, z), du côté opposé à l'auteur
 A0X = -0.8                       # départ de l'auteur, à portée de bras de la cible
 RA = 0.2                         # racine de l'auteur pendant l'amenée : au milieu de sa course (le bassin est stocké à ± 1,6 hauteur de hanche de la racine)
 A1 = (0.7, 1.0, 73.0)           # où l'auteur finit debout (x, z) et son cap (degrés, vers la cible)
@@ -114,15 +116,26 @@ def build(sk, clips):
     b3 = mod(SB, pel=(0.02, hip - 0.04, 0), rc=ori((-0.12, 1, 0), (-1, 0, 0)), hl=(-0.26, 1.08, 0.2), hr=(-0.26, 1.08, -0.2), el=(0.05, 0.8, 0.42), er=(0.05, 0.8, -0.42))
     b6 = mod(SB, pel=(0.1, hip - 0.08, 0), rp=ori((0.08, 1, 0), (-1, 0, 0)), rc=ori((-0.3, 0.95, 0), (-1, 0, 0)), rh=ori((-0.2, 1, 0), (-1, 0, 0)),
              hl=(-0.2, 0.9, 0.3), hr=(-0.24, 0.9, 0.0), el=(0.1, 0.75, 0.5), er=(0.1, 0.75, -0.4), fl=(0.03, an + 0.02, 0.13), fr=(0.03, an + 0.02, -0.13))
-    b9 = mod(SB, pel=(0.5, 0.42, 0), rp=ori((0.78, 0.62, 0), back), rc=ori((0.88, 0.47, 0), back), rh=ori((0.6, 0.8, 0), back),
-             hl=(0.72, 0.55, 0.5), hr=(0.72, 0.55, -0.5), el=(0.6, 0.3, 0.9), er=(0.6, 0.3, -0.9),
+    b9 = mod(SB, pel=(0.46, 0.33, 0), rp=ori((0.42, 0.9, 0), back), rc=ori((0.62, 0.78, 0), back), rh=ori((0.25, 0.97, 0), back),   # assise : hanches et genoux pliés, menton rentré
+             hl=(0.5, 0.6, 0.52), hr=(0.5, 0.6, -0.52), el=(0.6, 0.3, 0.9), er=(0.6, 0.3, -0.9),
              fl=(0.1, 0.2, 0.2), fr=(0.08, 0.24, -0.22), kl=(-0.3, 1.3, 0.25), kr=(-0.3, 1.3, -0.3), tl=0.0, tr=0.0)
     legs = dict(fl=(0.2, an, 0.2), kl=(0.5, 1.0, 0.32), tl=10.0, fr=(0.52, an, -0.27), kr=(0.75, 1.2, -0.32), tr=flat(180))
     b12 = mod(L, rh=ori((0.9, 0.42, 0), (-0.42, 0.9, 0)), hl=(1.25, 0.05, 0.62), hr=(1.2, 0.05, -0.6), el=(1.4, 0.2, 0.7), er=(1.4, 0.2, -0.7), **legs)
     b21 = mod(b12, rh=ori((0.9, 0.42, 0), (-0.42, 0.9, 0)), hl=(1.7, 0.05, 0.56), el=(1.45, 0.05, 0.9), hr=(1.12, 0.05, -0.52), er=(1.35, 0.1, -0.8), wr=-60.0)
     b26 = mod(b21, rh=ori((0.82, 0.57, 0), (-0.57, 0.82, 0)), fr=(0.56, an, -0.3))
-    kb = [(0, SB), (3, b3), (6, b6), (9, b9), (12, b12), (21, b21), (26, b26)]
-    for f in (28, 32, 36): kb += [(f, mod(b26, hr=(1.15, 0.4, -0.45))), (f + 2, mod(b26, hr=(1.12, 0.05, -0.52)))]   # trois frappes de la main libre au sol
+    # La tenue vit : la cible repousse l'épaule de l'auteur de sa main libre, tire sur le bras qui la tient, pousse sur ses jambes et soulève
+    # le bassin, puis renonce : le bras retombe et claque trois fois le sol, à plat, le visage tourné vers la main
+    lp = L['pel']; strain = ori((0.82, 0.57, 0), (-0.5, 0.82, -0.25)); look = ori((0.8, 0.6, -0.05), (-0.4, 0.7, -0.6))
+    push = dict(hr=(1.06, 0.47, -0.12), er=(1.3, 0.3, -0.75), wr=0.0); pull = dict(hr=(1.4, 0.36, -0.22), er=(1.3, 0.3, -0.8), wr=0.0)
+    down = dict(hr=(TAP[0], 0.045, TAP[1]), er=(1.4, 0.4, -0.9), wr=-60.0); up = dict(hr=(1.27, 0.6, -0.42), er=(1.45, 0.5, -0.95), wr=-60.0)
+    kb = [(0, SB), (3, b3), (6, b6), (9, b9), (12, b12), (21, b21), (26, b26),
+          (31, mod(b26, **push, rh=strain, fr=(0.14, 0.1, -0.34), fl=(0.46, an, 0.22))),
+          (36, mod(b26, **push, rh=strain, pel=lp + V(0, 0.05, 0), fr=(0.5, an, -0.3), fl=(0.44, an, 0.22))),
+          (41, mod(b26, **pull, fr=(0.58, an, -0.3), fl=(0.1, 0.09, 0.27))),
+          (46, mod(b26, **pull, rh=strain, pel=lp + V(0, 0.04, 0), fr=(0.56, an, -0.32), fl=(0.4, an, 0.2))),
+          (51, mod(b26, **push, fr=(0.3, an, -0.34), fl=(0.24, an, 0.2))),
+          (56, mod(b26, **down, rh=look, fr=(0.42, an, -0.32)))]
+    for f in TAPS: kb += [(f - 2, mod(b26, **up, rh=look, fr=(0.42, an, -0.32))), (f, mod(b26, **down, rh=look, fr=(0.42, an, -0.32)))]
     kb += [(F['lache'], b21), (F['libre'], L)]
     QB, PB = bd.track(kb, F['libre'] + 1)
     pb = lambda f, nm: PB[min(int(f), F['libre'])][i(nm)]
@@ -140,12 +153,15 @@ def build(sk, clips):
               hl=(1.14, 0.09, -0.3), el=(1.0, 1.0, -0.1), hr=(1.14, 0.09, 0.44), er=(0.9, 0.6, 0.95),
               fl=(-0.1, 0.07, 0.42), kl=(0.3, -1, 0.4), fr=(-0.02, 0.07, 0.76), kr=(0.3, -1, 0.7), **prone)
     f21 = V(0.15, -0.95, -0.25)
-    a21 = mod(a12, pel=(1.06, 0.17, 0.43), rp=ori((0.5, 0.1, -0.7), (0.1, -0.97, -0.2)), rc=ori((0.3, 0.17, -0.43), f21), rh=ori((0.45, 0.5, -0.55), (0.6, -0.6, 0.1)),
+    a21 = mod(a12, pel=(1.06, 0.17, 0.43), rp=ori((0.5, 0.1, -0.7), (0.1, -0.97, -0.2)), rc=ori((0.3, 0.3, -0.43), f21), rh=ori((0.3, 0.8, -0.4), (0.6, -0.5, -0.3)),   # buste en appui sur les mains, tête haute
               hr=(1.72, 0.09, 0.24), er=(1.6, 1.0, 0.6), hl=(1.28, 0.09, -0.36), el=(1.1, 1.0, -0.3),
               fl=(0.78, 0.07, 1.14), kl=(0.9, -1, 0.8), fr=(0.46, 0.07, 0.94), kr=(0.7, -1, 0.7))
-    # serré : le bras droit passe sous la nuque, la main gauche vient le verrouiller de l'autre côté du cou, la tête se pose contre l'épaule de la cible
-    a26 = mod(a21, pel=(1.08, 0.17, 0.42), rc=ori((0.32, 0.12, -0.43), f21), rh=ori((0.35, -0.15, -0.8), (0.5, -0.8, 0.2)),
-              hr=(1.5, 0.08, -0.12), er=(1.9, 0.1, 0.4), hl=(1.48, 0.11, -0.18), el=(1.2, 0.5, -0.7))
+    # serré : buste relevé et tourné vers la tête de la cible, tête haute (les deux têtes restent distinctes) ; le bras droit passe derrière la nuque,
+    # la main gauche vient le verrouiller devant le cou. La tenue vit : l'auteur se couche sur sa prise puis se redresse, et rajuste ses appuis.
+    fh = V(0.45, -0.85, -0.2); lock = dict(hr=(1.5, 0.17, -0.12), er=(1.95, 0.35, 0.25), hl=(1.44, 0.22, -0.17), el=(1.1, 0.5, -0.7))
+    a26 = mod(a21, pel=(1.04, 0.18, 0.43), rc=ori((0.2, 0.42, -0.45), fh), rh=ori((0.25, 0.9, -0.3), (0.75, -0.12, -0.65)), **lock)
+    a26s = mod(a26, pel=(1.05, 0.17, 0.4), rc=ori((0.22, 0.34, -0.45), fh), rh=ori((0.32, 0.82, -0.38), (0.7, -0.4, -0.6)), fr=(0.4, 0.07, 1.0), fl=(0.84, 0.07, 1.1))
+    a26t = mod(a26, rh=ori((0.2, 0.9, -0.35), (0.1, -0.45, -0.9)))                # à la troisième frappe il regarde la main qui tape
     fe = yaw(A1[2]).apply(V(1, 0, 0)); re = yaw(A1[2]).apply(V(0, 0, 1))          # avant et droite de l'auteur une fois debout
     pk = V(0.95, 0.42, 0.72)                                                      # à genoux à côté de la cible, mains sur les cuisses
     a44 = mod(a21, pel=pk, rp=ori(Y + 0.2 * fe, fe), rc=ori(Y + 0.45 * fe, fe), rh=ori(Y + 0.2 * fe, fe),
@@ -156,10 +172,11 @@ def build(sk, clips):
               fr=pe * [1, 0, 1] + fe * 0.3 + re * 0.12 + Y * an, kr=pe + fe * 2 + re * 0.12, tr=flat(A1[2]), fl=pe * [1, 0, 1] - fe * 0.3 - re * 0.1 + Y * 0.07, kl=pe + fe * 0.5 - Y * 2 - re * 0.1,
               hr=pe + fe * 0.34 + re * 0.16 - Y * 0.08, er=pe + re * 0.6 - fe * 0.2, hl=pe + fe * 0.1 - re * 0.3 - Y * 0.1, el=pe - fe * 0.4 - re * 0.5)
     a58 = mod(SE, pel=(SE['pel'] * [1, 0, 1] * 0.6 + pe * [1, 0, 1] * 0.4) + Y * (hip - 0.1), rc=ori(Y + 0.15 * fe, fe))
-    ka = [(0, SA), (3, a3), (6, a6), (9, a9), (12, a12), (F['ctrl'], a21), (F['serre'], a26), (F['tape'], a26), (F['lache'], a21), (48, a44), (54, a50), (61, a58), (F['fin'], SE)]
+    ka = [(0, SA), (3, a3), (6, a6), (9, a9), (12, a12), (F['ctrl'], a21), (F['serre'], a26), (33, a26s), (40, a26), (47, a26s), (54, a26), (61, a26s), (F['tape'], a26t), (F['lache'], a21),
+          (F['lache'] + 8, a44), (F['lache'] + 14, a50), (F['lache'] + 21, a58), (F['fin'], SE)]
     # mains de l'auteur derrière les genoux de la cible pendant l'amenée (sa gauche tient la jambe droite de la cible, qui lui fait face)
     att = [('hl', 6, 10, 2, lambda f: pb(f, 'calf_r') + V(0.09, -0.03, 0.02)), ('hr', 6, 10, 2, lambda f: pb(f, 'calf_l') + V(0.09, -0.03, -0.02))]
     QA, PA = bd.track(ka, F['fin'] + 1, att)
     DBG.update(PA=PA, PB=PB, QA=QA, QB=QB, R=bd.R, par=bd.par, B=bd.B)
-    META.update(fps=FPS, a0=A0X, ra=RA, a1=list(A1), b=round(float(bx), 4), **F)
+    META.update(fps=FPS, a0=A0X, ra=RA, a1=list(A1), b=round(float(bx), 4), taps=list(TAPS), tap=list(TAP), **F)
     return [bd.clip('prise_a', QA, PA, (RA, 0, 0), 0, F['ctrl']), bd.clip('prise_a2', QA, PA, A1, F['ctrl'], F['fin']), bd.clip('prise_b', QB, PB, (bx, 0, 180), 0, F['libre'])]

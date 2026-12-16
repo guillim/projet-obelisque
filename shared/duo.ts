@@ -34,6 +34,7 @@ export function duoSegments(ox: number, oy: number, c: number, s: number, sx: nu
   const [ax, ay] = w(d.a0, 0);
   return [
     seg(d.b - 0.5, 0, d.b + 0.9, 0),                  // la cible allongée (jambes devant, tête derrière)
+    seg(d.b + 0.3, 0, d.b + 0.3, -0.25),              // son bras libre, qui claque le sol du côté opposé à moi (main à 0,6 m de l'axe)
     seg(d.a0, 0, d.a1x, d.a1z),                       // mon élan puis ma course jusqu'à l'endroit où je finis debout
     seg(0, 0.7, d.a1x + 0.6, 0.7),                    // moi en travers de sa poitrine
     seg(-0.6, 1.1, d.a1x, d.a1z),                     // mes jambes écartées vers l'arrière

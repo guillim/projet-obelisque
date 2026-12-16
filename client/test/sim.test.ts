@@ -376,11 +376,11 @@ describe('prise au sol à deux : la place nécessaire (T18)', () => {
   it('les cercles et boîtes du décor (fontaine, mur) comptent comme tout le reste', () => {
     const circle = STATICS.find(s => s.kind === 'circle' && s.r > 1.5)!, box = STATICS.find(s => s.kind === 'box' && s.hw > 1)!;
     if (circle.kind !== 'circle' || box.kind !== 'box') throw new Error('décor');
-    // la tête de la cible à 0,3 m du bord de l'obstacle : refusé ; à 4 m : plus de contact avec lui
+    // la tête de la cible à 0,3 m du bord de l'obstacle : refusé ; à 8 m : plus de contact avec lui (à 6 m de la fontaine, le bras qui tape touche un autre décor)
     const near = (sh: typeof circle | typeof box, gap: number) => { const r = sh.kind === 'circle' ? sh.r : sh.hw; return [sh.x - r - gap - D.b - 0.9, sh.y, 0] as const; };
     for (const sh of [circle, box]) {
       const [x, y] = near(sh, 0.3); expect(duoFits(...at(x, y, 0), [], []), `${sh.tag} contre la tête`).toBe(false);
-      const [x2, y2] = near(sh, 6); expect(duoClearance(...at(x2, y2, 0), [], [])).toBeGreaterThan(duoClearance(...at(x, y, 0), [], []));
+      const [x2, y2] = near(sh, 8); expect(duoClearance(...at(x2, y2, 0), [], [])).toBeGreaterThan(duoClearance(...at(x, y, 0), [], []));
     }
   });
   it('la limite de la carte : refusé près du bord, accepté plus loin', () => {

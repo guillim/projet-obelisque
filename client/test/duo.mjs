@@ -1,4 +1,4 @@
-// Prise au sol à deux (T18) : la place, l'intouchabilité des deux personnes, le choc d'une voiture, les boutons. Hors ligne, sur un promeneur et le Mannequin.
+// Prise au sol à deux (T18) : la place, l'intouchabilité des deux personnes, le choc d'une voiture, les boutons, la caméra rapprochée et les trois frappes. Hors ligne, sur un promeneur et le Mannequin.
 import { chromium } from 'playwright';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 })).newPage();
@@ -58,9 +58,24 @@ check('la riposte du Mannequin est annulée : personne ne me touche pendant la s
 const car = await p.evaluate(() => { const g = window.__game, a = g.ai[0]; for (const c of g.ai) { c.cruise = 0; c.v = 0; } run(2);
   const P = { x: a.st.x, y: a.st.y }; a.s -= 6; run(2);   // la voiture reste immobile à 6 m derrière le point P de sa voie
   reset(P.x, P.y, 1.2); g.takedown(); run(60); const before = !!g.duo(), d0 = Math.hypot(a.st.x - P.x, a.st.y - P.y);
-  a.cruise = 9.5; a.v = 9; a.s += 5.5; run(2);
-  return { before, d0: +d0.toFixed(1), ended: !g.duo(), meDown: g.meBody.down, pedDown: g.peds[0].down, pedTake: g.peds[0].take }; });
+  const k0 = g.duoCam().k; a.cruise = 9.5; a.v = 9; a.s += 5.5; run(2); const ended = !g.duo(); let k = g.duoCam().k, jump = Math.abs(k - k0);
+  for (let j = 0; j < 45; j++) { run(1); const n = g.duoCam().k; jump = Math.max(jump, Math.abs(n - k)); k = n; }
+  return { before, d0: +d0.toFixed(1), ended, camK0: k0, camJump: +jump.toFixed(3), camEnd: k, meDown: g.meBody.down, pedDown: g.peds[0].down, pedTake: g.peds[0].take }; });
 check('voiture sur le couple : prise arrêtée, les deux projetés', car.before && car.ended && car.meDown > 2 && car.pedDown > 2 && car.pedTake === 0, JSON.stringify(car));
+check('voiture sur le couple : la caméra rapprochée repart en fondu, sans saut', car.camK0 > 0.8 && car.camJump < 0.07 && car.camEnd === 0, JSON.stringify(car));
+// F : la caméra de la prise et les trois frappes. Dégagé : elle vient du côté de la main qui tape, à 2,25 m, reste pendant la tenue, repart au relâchement,
+// toujours en fondu. Une voiture garée à cet endroit (hors de l'empreinte) : la prise part et la caméra prend un autre point de vue, loin de la voiture.
+for (const [name, block] of [['dégagé', false], ['voiture garée du côté de la main qui tape', true]]) {
+  const r = await p.evaluate(block => { const g = window.__game; reset(60, 0, 1.2); if (block) g.setCar(0, { x: 58, y: -2.6, h: 0, vx: 0, vy: 0, vf: 0 }); run(2); g.takedown(); const started = !!g.duo();
+    let k = 0, jump = 0, top = 0, hold = 1, taps = 0, press = false, eye = null;
+    for (let j = 0; j < 60 * 9; j++) { run(1); const d = g.duo(), c = g.duoCam(); jump = Math.max(jump, Math.abs(c.k - k)); k = c.k; top = Math.max(top, k);
+      if (d && !press && d.choke) { g.takedown(); press = true; } if (d) taps = Math.max(taps, d.taps); if (d && d.t > 1.8 && d.t < 4.9) { hold = Math.min(hold, k); eye = [c.x, c.y, c.z]; } }
+    return { started, press, top, hold, end: k, jump: +jump.toFixed(3), taps, eye: eye && eye.map(v => +v.toFixed(2)) }; }, block);
+  check(`caméra de la prise, ${name} : proche pendant toute la tenue, revenue à la fin, en fondu`, r.started && r.press && r.hold === 1 && r.end === 0 && r.jump < 0.07, JSON.stringify(r));
+  check(`${name} : trois frappes comptées`, r.taps === 3, JSON.stringify(r));
+  if (!block) check('dégagé : point de vue du côté de la main qui tape, près du sol', !!r.eye && Math.hypot(r.eye[0] - 58.03, r.eye[1] + 2.01) < 0.06 && r.eye[2] > 0.9 && r.eye[2] < 1.2, JSON.stringify(r));
+  else check('voiture garée : point de vue à plus de 1,2 m de la voiture', !!r.eye && Math.hypot(Math.max(0, Math.abs(r.eye[0] - 58) - 1.6), r.eye[1] + 2.6) > 1.2, JSON.stringify(r));
+}
 // E : les boutons pendant la prise, et le geste dans le vide
 const bt = await p.evaluate(() => { const g = window.__game; reset(60, 0, 1.2); g.setCar(1, { x: 63.8, y: 0, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); run(3); g.render();
   const near0 = document.body.classList.contains('near'); g.takedown(); run(40); g.render(); return { near0, duo: !!g.duo(), near: document.body.classList.contains('near'), kick: vis('kick') }; });

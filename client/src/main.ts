@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { duoFits } from '@shared/duo';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, KICK_CD_MS, KICK_CONE, KICK_EASE_MS, KICK_HIT_MS, KICK_MAX_GAP, KICK_MIN_GAP, KICK_PUNCH_GAP_MS, KICK_LEN_MS, KICK_PUSH, KICK_RANGE, KICK_REACH, KICK_STUN_S, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, CHOKE_S, CHOKE_TAP_S, CHOKE_WAIT_S, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, KICK_CD_MS, KICK_CONE, KICK_EASE_MS, KICK_HIT_MS, KICK_MAX_GAP, KICK_MIN_GAP, KICK_PUNCH_GAP_MS, KICK_LEN_MS, KICK_PUSH, KICK_RANGE, KICK_REACH, KICK_STUN_S, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, CHOKE_S, CHOKE_WAIT_S, spawnPoint } from '@shared/proto';
 import { makeWalker, sightBlocked, stepWalker, WALKER_R, type WalkerState } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { GETUP_HOLD, GETUP_RATE, holdPed, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed, type Ped } from '@shared/peds';
@@ -14,7 +14,7 @@ import { buildFleet } from './cars';
 import { ACT_DOWN, ACT_DUO_A, ACT_DUO_B, ACT_HIT, ACT_KICK, ACT_PUNCH_R, ACT_TAKE, PRISE, buildPeople, type Pose } from './people';
 import { initInput, keyAction, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll, setTouchStick, tapButton } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
-import { ding, honk, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
+import { ding, honk, slap, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
 import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendKick, sendProp, sendPunch, sendTake, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
@@ -307,14 +307,14 @@ function clearLying(s: { x: number; y: number }, x: number, y: number, h: number
 // (devenu « ÉTRANGLER ») est pressé dans les CHOKE_WAIT_S secondes, étranglement de CHOKE_S secondes : la personne tenue tape au sol, je la lâche
 // aussitôt, nous nous relevons. Rien de violent, personne n'est blessé. Les deux corps jouent des clips écrits pour aller ensemble
 // (tools/anim/prise.py), chacun autour d'une racine fixe placée dans un repère commun : origine = la cible au départ, axe = sens de l'attaque. ---
-interface Duo { to: number; t0: number; press: number; c: number; s: number; h: number; ox: number; oy: number; sx: number; sy: number; thud: boolean }
+interface Duo { to: number; t0: number; press: number; c: number; s: number; h: number; ox: number; oy: number; sx: number; sy: number; thud: boolean; taps: number; dh: number; camOff: boolean }
 let duo: Duo | null = null;
 const PK = 1 / PRISE.fps, DUO_SOL = PRISE.sol * PK, DUO_CTRL = PRISE.ctrl * PK, DUO_END = PRISE.fin * PK, DUO_FREE = PRISE.libre * PK, DUO_IN = (PRISE.serre - PRISE.ctrl) * PK, DUO_TURN = PRISE.a1[2] * Math.PI / 180;
 // Place nécessaire : l'empreinte réelle des deux corps pendant toute la séquence contre tout le décor, le mobilier debout et les voitures (@shared/duo)
 const DUO_DIMS = { a0: PRISE.a0, a1x: PRISE.a1[0], a1z: PRISE.a1[1], b: PRISE.b };
 const sm = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
 // Temps dans les clips (s) : amenée et contrôle au rythme réel ; puis attente sur la pose de contrôle ; sans seconde pression, relevé (à partir du repère
-// « lache ») ; avec, serrage, pose tenue, trois frappes dans les CHOKE_TAP_S dernières secondes, relâchement et relevé.
+// « lache ») ; avec, serrage, tenue de CHOKE_S secondes écrite en entier dans les clips (elle vit, puis trois frappes au sol dont la dernière la clôt), relâchement et relevé.
 function duoTime(d: Duo): number {
   const el = (nowMs - d.t0) / 1000;
   if (el < DUO_CTRL) return el;
@@ -322,7 +322,7 @@ function duoTime(d: Duo): number {
   let ph = el - Math.max(DUO_CTRL, (d.press - d.t0) / 1000);
   if (ph < DUO_IN) return DUO_CTRL + ph;
   ph -= DUO_IN;
-  if (ph < CHOKE_S) return PRISE.serre * PK + Math.max(0, ph - (CHOKE_S - CHOKE_TAP_S)) / CHOKE_TAP_S * (PRISE.tape - PRISE.serre) * PK;
+  if (ph < CHOKE_S) return PRISE.serre * PK + ph / CHOKE_S * (PRISE.tape - PRISE.serre) * PK;
   return PRISE.tape * PK + (ph - CHOKE_S);
 }
 const duoBody = (code: number): Ped => code === DUMMY ? dummyBody : peds[PED_CODE - code];
@@ -342,7 +342,8 @@ function duoStart(to: number): boolean {
     takedownPed(duoBody(to), c, s, 2, false);
     // Les deux sont intouchables : la riposte en attente du mannequin et les coups partis sont annulés (pas repoussés à plus tard)
     blows.length = 0; dummyPunch = 0; dummyTake = 0; dummyLunge = 0; acts.delete(DUMMY); punchUntil = 0; kickUntil = 0;
-    duo = { to, t0: nowMs, press: -1, c, s, h: a0 + da, ox: t.x, oy: t.y, sx: walker.x, sy: walker.y, thud: false };
+    const dh = duoBody(to).st.h - (a0 + da + Math.PI);   // cible prise de dos ou de côté : elle se retourne sur place en DUO_FACE_S, pas d'un coup
+    duo = { to, t0: nowMs, press: -1, c, s, h: a0 + da, ox: t.x, oy: t.y, sx: walker.x, sy: walker.y, thud: false, taps: 0, dh: Math.atan2(Math.sin(dh), Math.cos(dh)), camOff: false };
     return true;
   }
   return false;
@@ -377,6 +378,8 @@ function duoStep(d: Duo): void {
   walker.x = d.sx + (x0 - d.sx) * u + (x1 - x0) * v; walker.y = d.sy + (y0 - d.sy) * u + (y1 - y0) * v; walker.vx = walker.vy = 0;
   walker.h = ct < DUO_CTRL ? lerpAngle(walker.h, d.h, 0.35) : lerpAngle(walker.h, d.h + DUO_TURN, 0.04);   // au sol, mon cap rejoint doucement celui du relevé
   if (!d.thud && el >= DUO_SOL - 0.1) { d.thud = true; thud(0.7); }
+  // Abandon : à chaque frappe de la main libre, une claque et une petite bouffée au ras du sol, là où la main tombe
+  if (d.press >= 0 && d.taps < PRISE.taps.length && ct >= PRISE.taps[d.taps] * PK && ct < PRISE.lache * PK) { d.taps++; slap(0.75 + 0.12 * d.taps); fx.puff(d.ox + d.c * PRISE.tap[0] + d.s * PRISE.tap[1], d.oy + d.s * PRISE.tap[0] - d.c * PRISE.tap[1], nowMs); }
   // Personne ne traverse les deux corps au sol
   for (let i = 0; i < crowdShown; i++) { const pd = peds[i]; if (pd === b || pd.down > 0) continue; clearLying(pd.st, ts.x, ts.y, ts.h); pushOut(pd.st, walker.x, walker.y, 0.8); }
   if (d.to !== DUMMY && !net.online && dummyBody.down === 0) { clearLying(dummyBody.st, ts.x, ts.y, ts.h); pushOut(dummyBody.st, walker.x, walker.y, 0.8); }
@@ -394,8 +397,45 @@ function duoPose(code: number, p: Pose): Pose {
     if (ct < DUO_CTRL) { const u = sm((nowMs - d.t0) / 250); const k = PRISE.ra - PRISE.a0;   // la racine du clip d'amenée est en avant de mon point de départ
       p.ax = d.sx + (d.ox + d.c * PRISE.a0 - d.sx) * u + d.c * k; p.ay = d.sy + (d.oy + d.s * PRISE.a0 - d.sy) * u + d.s * k; p.ah = d.h; }
     else { p.ax = d.ox + d.c * PRISE.a1[0] + d.s * PRISE.a1[1]; p.ay = d.oy + d.s * PRISE.a1[0] - d.c * PRISE.a1[1]; p.ah = d.h + DUO_TURN; }
-  } else if (code === d.to && ct < DUO_FREE + 0.3) { p.act = ACT_DUO_B; p.actT = ct; p.ax = d.ox + d.c * PRISE.b; p.ay = d.oy + d.s * PRISE.b; p.ah = d.h + Math.PI; }
+  } else if (code === d.to && ct < DUO_FREE + 0.3) {   // la racine tourne autour de l'endroit où la cible se tenait, le temps qu'elle fasse face
+    const a = d.h + d.dh * (1 - sm((nowMs - d.t0) / (DUO_FACE_S * 1000)));
+    p.act = ACT_DUO_B; p.actT = ct; p.ax = d.ox + Math.cos(a) * PRISE.b; p.ay = d.oy + Math.sin(a) * PRISE.b; p.ah = a + Math.PI; }
   return p;
+}
+// --- Caméra de la prise au sol : dès que les deux corps sont à terre elle vient plus près et plus bas, du côté du bras libre de la personne tenue (celui
+// qui tape), pour que la prise occupe environ un tiers de la largeur ; elle revient à la caméra normale au relâchement. Fondu en temps réel, sans rendu en
+// plus. Le point de vue est choisi une fois, libre de tout décor, voiture et bord de carte (autre angle, plus près, puis l'autre côté ; sinon la caméra ne
+// bouge pas) ; si une voiture vient s'y mettre ou si la prise est interrompue, elle repart en fondu de là où elle est : jamais de saut. ---
+const DUO_FACE_S = 0.3, DUO_CAM_MS = 500;
+const DUO_CAM_TRY: readonly (readonly [number, number])[] = [[0.35, 2.25], [-0.3, 2.25], [0.35, 1.8], [-0.3, 1.8], [1.1, 2.25], [-1.1, 2.25], [1.1, 1.8], [-1.1, 1.8], [Math.PI - 0.5, 2.25], [Math.PI + 0.5, 2.25], [Math.PI - 0.5, 1.8], [Math.PI + 0.5, 1.8]];   // angle autour de la prise (0 = côté de la main qui tape, + vers la tête) et distance
+const duoCam = { on: false, k0: 0, t: -1e9, x: 0, y: 0, mx: 0, my: 0, p: new THREE.Vector3(), look: new THREE.Vector3() };
+const duoCamK = (): number => duoCam.k0 + ((duoCam.on ? 1 : 0) - duoCam.k0) * sm((nowMs - duoCam.t) / DUO_CAM_MS);
+function duoCamSet(on: boolean): void { if (on === duoCam.on) return; duoCam.k0 = duoCamK(); duoCam.on = on; duoCam.t = nowMs; }
+// Rien entre la prise et le point de vue (et un peu au-delà) : ni décor, ni voiture à moins de 0,3 m, ni bord de carte
+function duoCamFree(x0: number, y0: number, x1: number, y1: number): boolean {
+  if (Math.abs(x1) > WORLD.halfW - 0.5 || Math.abs(y1) > WORLD.halfH - 0.5 || sightBlocked(x0, y0, x1, y1)) return false;
+  const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
+  for (const c of allCarStates) { if (Math.abs(c.x - x0) > 9 || Math.abs(c.y - y0) > 9) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h);
+    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (Math.hypot(x0 + dx * k - px, y0 + dy * k - py) < CAR_CIRCLE_R + 0.3) return false; } }
+  return true;
+}
+function duoCamPlace(d: Duo): boolean {
+  const mx = d.ox + d.c * 1.2 + d.s * 0.1, my = d.oy + d.s * 1.2 - d.c * 0.1;   // milieu de la prise : la poitrine de la personne tenue
+  for (const [a, dist] of DUO_CAM_TRY) {
+    const X = Math.sin(a), Z = -Math.cos(a), wx = d.c * X + d.s * Z, wy = d.s * X - d.c * Z, x = mx + wx * (dist + 0.5), y = my + wy * (dist + 0.5);
+    if (!duoCamFree(mx, my, x, y)) continue;
+    duoCam.x = x; duoCam.y = y; duoCam.mx = mx; duoCam.my = my; duoCam.p.set(mx + wx * dist, 0.46 * dist, -(my + wy * dist)); duoCam.look.set(mx, 0.34, -my); return true;
+  }
+  return false;
+}
+// À chaque pas : la vue rapprochée dure de l'arrivée au sol jusqu'au relâchement (le relevé se voit de la caméra normale)
+function duoCamStep(): void {
+  const d = duo; let want = false;
+  if (d && !d.camOff) {
+    want = (nowMs - d.t0) / 1000 >= DUO_SOL - 0.25 && duoTime(d) < PRISE.lache * PK;
+    if (want && (duoCam.on ? !duoCamFree(duoCam.mx, duoCam.my, duoCam.x, duoCam.y) : !duoCamPlace(d))) { d.camOff = true; want = false; }
+  }
+  duoCamSet(want);
 }
 // Instant du contact : la cible encaisse (si elle est encore debout et à portée). Coup de poing : elle recule d'un pas, dos à l'auteur du coup. Plaquage : elle tombe.
 function land(from: number, to: number, take = false, kick = false): void {
@@ -587,6 +627,7 @@ function step(): void {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const st = readStick(), slow = lulled() ? 0.12 : 1;
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
+    duoCamStep();
     if (duo) duoStep(duo);
     else if (meBody.down > 0) { stepKnocked(meBody, DT, allCarStates); if (meBody.take) clearProps(walker); }   // renversé ou plaqué : plus de contrôle jusqu'à se relever
     else {
@@ -821,7 +862,9 @@ function render(alpha: number, dt: number): void {
     }
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     camera.position.set(x - cx * foot.camDist, foot.camHeight, -(y - cy * foot.camDist));
-    tmp.set(x + cx * 2, 1.5, -(y + cy * 2)); camera.lookAt(tmp);
+    tmp.set(x + cx * 2, 1.5, -(y + cy * 2));
+    const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol : vue rapprochée, en fondu
+    camera.lookAt(tmp);
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
@@ -902,7 +945,7 @@ if (TEST) {
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged, hugging, posing,
     punch, kick, acts, sendPunch, sendKick, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick, slotMe: SLOT_ME,
-    duo: () => duo && { t: +duoTime(duo).toFixed(3), press: duo.press >= 0, choke: chokeOpen(duo) },
+    duo: () => duo && { t: +duoTime(duo).toFixed(3), press: duo.press >= 0, choke: chokeOpen(duo), taps: duo.taps }, duoCam: () => ({ k: +duoCamK().toFixed(4), x: duoCam.p.x, y: -duoCam.p.z, z: duoCam.p.y }),
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);

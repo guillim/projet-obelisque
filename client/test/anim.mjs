@@ -104,8 +104,8 @@ const prise = o => { const g = window.__game, d = g.dummyBody, pd = g.peds[0];
 const etatPrise = () => p.evaluate(() => { const g = window.__game, f = b => ({ down: +b.down.toFixed(2), tilt: +b.tilt.toFixed(2) }); return { prise: g.duo(), mannequin: f(g.dummyBody), promeneur: f(g.peds[0]), bouton: document.getElementById('take').textContent, affiché: document.body.classList.contains('duo') }; });
 for (const [nom, o, n, every] of [
   ['mma-profil', { vue: 'profil', press: 1.5 }, 16, 6], ['mma-dessus', { vue: 'dessus', ped: true, press: 1.5, cx: 0.8 }, 20, 6], ['mma-jeu', { vue: 'jeu', press: 1.5 }, 20, 6],
-  ['mma-tient', { vue: 'profil', press: 1.5, skip: 1.6, cx: 0.9, d: 6, lean: true }, 12, 15], ['mma-tape', { vue: 'profil', press: 1.5, skip: 4.1, cx: 0.9, d: 4.2 }, 12, 5], ['mma-releve', { vue: 'profil', press: 1.5, skip: 4.75, cx: 0.9, d: 7, lean: true }, 16, 12],
-  ['mma-jeu-tient', { vue: 'jeu', press: 1.5, skip: 1.5, lean: true }, 12, 30], ['mma-pieton', { vue: 'profil', ped: true, press: 1.5 }, 16, 8], ['mma-sans', { vue: 'profil', skip: 1.2, cx: 0.9, d: 7, lean: true }, 16, 15]]) {
+  ['mma-tient', { vue: 'profil', press: 1.5, skip: 1.6, cx: 0.9, d: 6, lean: true }, 12, 15], ['mma-tape', { vue: 'profil', press: 1.5, skip: 3.9, cx: 0.9, d: 4.2 }, 16, 5], ['mma-releve', { vue: 'profil', press: 1.5, skip: 4.9, cx: 0.9, d: 7, lean: true }, 16, 12],
+  ['mma-jeu-tient', { vue: 'jeu', press: 1.5, skip: 1.5, lean: true }, 12, 30], ['mma-jeu-tape', { vue: 'jeu', press: 1.5, skip: 3.9 }, 18, 4], ['mma-pieton', { vue: 'profil', ped: true, press: 1.5 }, 16, 8], ['mma-sans', { vue: 'profil', skip: 1.2, cx: 0.9, d: 7, lean: true }, 16, 15]]) {
   const r = await strip('p-seq-' + nom, prise, n, every, o); if (r) console.log(`prise au sol, ${nom} :`, JSON.stringify(r), JSON.stringify(await etatPrise()));
 }
 // Au sol, le bouton devient « ÉTRANGLER » et reste seul affiché ; une pression lance l'étranglement
