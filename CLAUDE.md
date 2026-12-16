@@ -27,7 +27,7 @@ In the game today:
 - The square at its real dimensions and layout from OpenStreetMap (octagon with corner areas, island about 30 × 158 m, playable area about 213 × 344 m, long axis north–south): obelisk, two fountains with animated jets, pavilions and statues, rostral lamps, north palaces, street, river and bridge, trees, benches, kiosks, knockable bollards and traffic lights.
 - On foot and by car from the same session; 6 shared cars, 12 AI traffic cars on lanes, 36 pedestrians. Two original unbadged car models (compact electric SUV, 2000s supermini) with glass, interior, steering and spinning wheels, brake lights. The supermini is drawn 21 cm shorter at each end than the shared 4.5 × 2 m collision shape.
 - Impact physics: pedestrians, the mannequin, other players and street furniture are thrown or knocked over, then people get back up.
-- Hug between two players: the hugged player is lulled for 5 seconds with hearts above the head. Offline, a "Mannequin" stands in and hugs back.
+- Hug on anyone within reach — players, the Mannequin and pedestrians: the hugged person is lulled for 5 seconds with hearts above the head and hugs back. The street buttons (CÂLIN, POING, PLAQUER) appear only when a person is within about 1.45 m and in sight. In multiplayer each phone simulates its own crowd, so other players see the gesture but not the pedestrian's reaction.
 - Punch (« POING » button on foot): the target staggers one step and recovers, nobody falls; works on pedestrians, the Mannequin and players (server check: range, line of sight, cooldown, 4 s protection for the target).
 - Takedown (« PLAQUER » button on foot): a two-hand shove, the target sits down, rolls onto its back, lies 3 s and gets up; 8 s immunity to takedown and punch, 6 s cooldown (`TAKE_*` in `shared/proto.ts`). The attacker stays standing.
 - Real traffic scheme: AI traffic only on the west carriageways; the east half is a pedestrian plaza with bollard rows at its entrances.
@@ -124,9 +124,9 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 One command runs the whole list below and prints a short summary (logs in `qa/.logs/`): `cd client && npm run check` (9 to 17 minutes, the animation sequences being the slow part; `--fast` for tsc, tests and build in 15 s; `--only=`, `--skip=`, `--seq=<anim sequences>`, `--keep=<glob of qa images to keep>`, `--par`). To look at captures, build one small sheet instead of opening full-size images: `node test/sheet.mjs ../qa/a.jpg ../qa/b.jpg`, `--crop x,y,w,h --zoom 2`, `--diff <rev> ../qa/x.jpg` (output in `qa/.sheets/`).
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
+1. `npx tsc --noEmit` clean and `npx vitest run` green (29 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
 2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups), `node test/env.mjs` (environment at player height, `qa/e-*.jpg`), `node test/cars.mjs` (cars, `qa/c-*.jpg`) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140; 39–131 today) and triangles (≈ 260–350k in ordinary views; the hug and crowd views reach about 375k).
-3. `node test/multi.mjs` (it picks a free port and stops only its own server; never `pkill`): 38 checks expected.
+3. `node test/multi.mjs` (it picks a free port and stops only its own server; never `pkill`): 49 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 
