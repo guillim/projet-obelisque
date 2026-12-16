@@ -18,6 +18,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | What | Since |
 |---|---|---|
 | H2 | Allow `opengameart.org` in Claude's allowed domains for T2. `quaternius.com` is now allowed, but its downloads go through itch.io; the same CC0 pack is a direct file on opengameart.org | 16 Dec |
+| H1 | Test the T6 build on iPhone: fluidity with the real-size square (185 lamp posts, bigger ground texture), driving room on the narrower south road, overall feel of the new layout | 16 Dec |
+| H6 | Traffic scheme (B13): keep cars all around the island, or match today's real square where the east half is pedestrian | 16 Dec |
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
 
@@ -60,7 +62,7 @@ The owner's current direction: push realism further, characters first, without l
 | B10 | Kerbs: the island and the 8 corner areas are flat paint, cars drive over them freely; decide whether kerbs should slow or block cars |
 | B11 | The river plane is hidden under the large sand-coloured far plane (already the case before T6); cut the far plane so the Seine shows from the quay |
 | B12 | After the T6 review fixes: the mini-map and the lap still use the simplified stadium for the island and do not show the 3 islets or the wider south promenade; north kerb is at y = 164 while the surveyed sidewalk starts near 168; east kerb is straight while the real one slants by about 1° |
-| B12 | Real traffic scheme: OSM maps the east half of the square as pedestrian since 2024; the game keeps cars all around the island. Owner's call |
+| B13 | Real traffic scheme: OSM maps the east half of the square as pedestrian since 2024; the game keeps cars all around the island. Owner's call |
 
 ## Done
 
@@ -86,6 +88,7 @@ The owner's current direction: push realism further, characters first, without l
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 16 Dec — orchestrator — T6 built, reviewed by a fresh-context reviewer (street furniture on the road found), fixed by a second builder, published to the artifact and pushed. `CLAUDE.md` updated for the real layout, 22 tests and the OpenStreetMap credit.
 - 16 Dec — builder — T6 review fixes (8 points): kerbs from data (south, east, 3 islets), no solid furniture on roadway or outside the playable area (185 solid lamps, 15 scenery, 4 dropped), signals snapped to kerbs, bollards on the real island outline, benches flush, lamp shadows thinned (the `v2-fosse` streaks were lamp shadows smeared by the quarter-resolution shadow layer; the remaining faint grid is the slab joints). 3 unit tests added (22 total). `CLAUDE.md` section 7 still says 16 tests and 325–360k triangles: orchestrator to update (22 tests, 290–349k). Not published, not pushed.
 - 16 Dec — builder — T6 done: square rebuilt at real dimensions from OpenStreetMap (213 × 344 m, long axis north-south). Tests whose coordinates were hard-coded were moved: `sim.test.ts` (plus 3 new map tests, 19 total), `shots.mjs`, `shot1.mjs`, `cast.mjs`, `multi.mjs`. `CLAUDE.md` sections 2, 4 (frame), 5 and 7 (16 → 19 tests, OSM credit) are now stale: orchestrator to update. Not published, not pushed.
 - 16 Dec — orchestrator — Owner allowed quaternius.com and open-data hosts. OpenStreetMap API reachable (T6 started); Overpass still unreachable, not needed. Quaternius files are behind itch.io, so T2 now waits on opengameart.org (H2).
