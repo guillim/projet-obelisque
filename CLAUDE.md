@@ -122,9 +122,11 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
+One command runs the whole list below and prints a short summary (logs in `qa/.logs/`): `cd client && npm run check` (about 9 minutes; `--fast` for tsc, tests and build in 15 s; `--only=`, `--skip=`, `--seq=<anim sequences>`, `--keep=<glob of qa images to keep>`, `--par`). To look at captures, build one small sheet instead of opening full-size images: `node test/sheet.mjs ../qa/a.jpg ../qa/b.jpg`, `--crop x,y,w,h --zoom 2`, `--diff <rev> ../qa/x.jpg` (output in `qa/.sheets/`).
+
 1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
 2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups), `node test/env.mjs` (environment at player height, `qa/e-*.jpg`) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140; 39–131 today) and triangles (≈ 260–350k in ordinary views; the hug and crowd views reach about 375k).
-3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 37 checks expected.
+3. `node test/multi.mjs` (it picks a free port and stops only its own server; never `pkill`): 37 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 
