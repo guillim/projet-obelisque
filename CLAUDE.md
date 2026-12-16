@@ -34,7 +34,7 @@ In the game today:
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
 - 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person.
 
-Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have stylised hair (two alpha-tested layers on the 3 nearest people, a flat shell beyond; rigid, jagged fringes up close); faces blink, smile in a hug and show surprise on impact, but only on the 3 nearest people and too small to read at the normal game camera, no teeth; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
+Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have stylised hair (two alpha-tested layers on the 3 nearest people, a flat shell beyond; rigid, jagged fringes up close); faces blink, smile in a hug and show surprise on impact, but only on the 3 nearest people and too small to read at the normal game camera, no teeth; turn lean, start/stop and the car-hit fall are authored blends or reused clips, feet still slide in turns and running starts, control returns about 0.7 s after the ground time ends, and the hug gesture is still two arms held forward (both people now face each other).
 
 Owner's later verdict on iPhone (16 Dec, build with real traffic scheme, punch, takedown, character passes 3 and 4): still extremely fluid, graphics going in the right direction. Earlier verdict the same day: fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
 
@@ -122,11 +122,11 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-One command runs the whole list below and prints a short summary (logs in `qa/.logs/`): `cd client && npm run check` (about 9 minutes; `--fast` for tsc, tests and build in 15 s; `--only=`, `--skip=`, `--seq=<anim sequences>`, `--keep=<glob of qa images to keep>`, `--par`). To look at captures, build one small sheet instead of opening full-size images: `node test/sheet.mjs ../qa/a.jpg ../qa/b.jpg`, `--crop x,y,w,h --zoom 2`, `--diff <rev> ../qa/x.jpg` (output in `qa/.sheets/`).
+One command runs the whole list below and prints a short summary (logs in `qa/.logs/`): `cd client && npm run check` (9 to 17 minutes, the animation sequences being the slow part; `--fast` for tsc, tests and build in 15 s; `--only=`, `--skip=`, `--seq=<anim sequences>`, `--keep=<glob of qa images to keep>`, `--par`). To look at captures, build one small sheet instead of opening full-size images: `node test/sheet.mjs ../qa/a.jpg ../qa/b.jpg`, `--crop x,y,w,h --zoom 2`, `--diff <rev> ../qa/x.jpg` (output in `qa/.sheets/`).
 
 1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
 2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups), `node test/env.mjs` (environment at player height, `qa/e-*.jpg`) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140; 39–131 today) and triangles (≈ 260–350k in ordinary views; the hug and crowd views reach about 375k).
-3. `node test/multi.mjs` (it picks a free port and stops only its own server; never `pkill`): 37 checks expected.
+3. `node test/multi.mjs` (it picks a free port and stops only its own server; never `pkill`): 38 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 
