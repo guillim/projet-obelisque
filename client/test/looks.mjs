@@ -31,4 +31,7 @@ await shot('p-corps-1', { pfs: A, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, tur
 await shot('p-corps-2', { pfs: B, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: 0.45, alt: true });
 await shot('p-dos-1', { pfs: A, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: Math.PI - 0.35, alt: true });
 await shot('p-dos-2', { pfs: B, gap: 0.85, camY: 0.95, fov: 34, dist: 3.4, turn: Math.PI - 0.35, alt: true });
+// à la distance de la caméra du jeu (à pied : 6 m derrière, 2,9 m de haut, champ 60°), de dos, en marche
+await shot('p-jeu-1', { pfs: A, gap: 0.9, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: Math.PI, speed: 1.4 });
+await shot('p-jeu-2', { pfs: B, gap: 0.9, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: Math.PI, speed: 1.4 });
 console.log('errs', JSON.stringify(errs).slice(0, 600)); await b.close();
