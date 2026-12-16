@@ -260,3 +260,13 @@ Tout se passe dans `tools/humans/bake.py` (+ `profiles.json`), avec un petit cha
 - `clearLying` limité à `crowdShown` ; `enterCar` : si je suis à terre quand la réponse arrive, la voiture est rendue (`sendRelease`) ; gestes affichés 1,5 s, 2 s pour la chute.
 - Bouton PLAQUER : `right` 134, `bottom` 112 (16 px au-dessus de POING, 28 px de CÂLIN à 844 × 390).
 - Après fusion de `claude/quirky-hypatia-8rjhja` (T1) : tsc, 26 tests, shots (44 à 123 appels de dessin, 288 à 369k triangles), cast, looks, anim sans erreur de page ; multi 37/37 (nouveau : une joueuse en léthargie ne peut pas être plaquée). Page 3 438 148 octets. Rien vu sur un iPhone.
+
+## T16 — corrections après relecture (16 déc.)
+
+- `people.ts` : le maillage détaillé a deux groupes (corps, cheveux) et un tableau de deux matériaux ; `HAIR_FRAG` (mèches, `discard`) n'est plus que dans le matériau des cheveux, ses dérivées sont calculées hors de toute branche. Le maillage lointain n'a plus de `discard` : ses cheveux prennent une teinte unie (`HAIR_FAR_U`, partie droite de la pastille de cheveux, teinte × 0,94). Coût : +1 appel de dessin par profil affiché de près, 3 au plus (`NEAR_MAX`) ; maximum mesuré 126 (`v2-derapage`), contre 123.
+- `bake.py`, `hair_shell` réécrit : franges qui suivent le front (`bangs`) pour 2, 7, 9 ; coque fine de chaume (bruit 2D) pour la coupe rase (1) ; coin de tempe, patte et descente derrière l'oreille redessinés (`HLY`) ; diagonale des quadrilatères choisie selon la valeur de coupe ; couche externe moins décollée ; `port` repousse les cheveux longs hors du torse habillé (marges 0,07 et 0,11) ; pas de coque lointaine pour la coupe rase.
+- Bords de tissu : `cloth_fields` + `coverage` (rampe de 1,6 texel d'après le gradient par îlot) remplacent le masque binaire ; cols et ourlets du niveau lointain (sans anneau) ne sont plus en escalier.
+- `looks.mjs` : options `pose` et `settle`, personnes inutilisées masquées ; vues `p-lod-*` (12,6 m / 13,4 m), `p-longs-*` (course, câlin, au sol pour 2, 7, 9), `p-tetes-*` (trois personnes, toutes au niveau détaillé). Dans une rangée de 5, les deux du bord sont au niveau lointain.
+- Budgets : près 12 726 à 13 462 triangles, loin 3 776 à 4 352 ; page 3 457 Ko après fusion de `claude/quirky-hypatia-8rjhja`.
+- Vérifié en émulation : tsc, 26 tests, shots (46 à 126 appels, 288 à 370k triangles), cast, anim, looks sans erreur de page ; multi 37/37 (114 appels à 3 joueurs).
+- Limites : dents de scie aux tempes de près (0, 1, 8), franges dentelées (7, 2), quelques mèches fines détachées (7, 5), boucles peu lisibles (5), cheveux longs rigides, petite marche sur les épaules (9). Rien vérifié sur un iPhone.
