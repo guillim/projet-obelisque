@@ -24,7 +24,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
-const PR_MAX = Math.min(window.devicePixelRatio || 1, 1.5), PR_MIN = 0.75;
+const PR_MAX = Math.min(window.devicePixelRatio || 1, 2), PR_MIN = 0.75;
 let pixelRatio = PR_MAX;
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
@@ -476,7 +476,7 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
-  people.limit(top + 1); people.commit();
+  void top; people.commit(camera.position.x, camera.position.z);
   renderer.render(scene, camera);
 }
 
