@@ -15,6 +15,7 @@ export const net = {
   onChange: () => { /* remplacé par le jeu */ },
   onHug: (_from: number, _to: number) => { /* remplacé par le jeu */ },
   onHit: (_vx: number, _vy: number) => { /* remplacé par le jeu */ },
+  onPunch: (_from: number, _to: number, _k: number) => { /* remplacé par le jeu */ },
 };
 
 let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
@@ -39,6 +40,7 @@ function open(): void {
       case 'board': net.board = msg.l; net.onChange(); break;
       case 'hug': net.onHug(msg.from, msg.to); break;
       case 'hit': net.onHit(msg.vx, msg.vy); break;
+      case 'punch': net.onPunch(msg.from, msg.to, msg.k); break;
       case 'tag': net.it = msg.it; net.onChange(); break;
       case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
       case 'claimed': claimCb?.(msg.ok); claimCb = null; break;
@@ -77,6 +79,7 @@ export const sendRelease = (i: number, x: number, y: number, h: number) => tx({ 
 export const sendHit = (to: number, vx: number, vy: number) => tx({ t: 'hit', to, vx, vy });
 export const sendProp = (i: number, dx: number, dy: number) => tx({ t: 'prop', i, dx: +dx.toFixed(2), dy: +dy.toFixed(2) });
 export const sendHug = (to: number) => tx({ t: 'hug', to });
+export const sendPunch = (to: number, k: number) => tx({ t: 'punch', to, k });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
   if (!net.online) return Promise.resolve(true);

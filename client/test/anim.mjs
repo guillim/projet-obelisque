@@ -26,4 +26,37 @@ const slide = await p.evaluate(() => { const g = window.__game, P = g.people, ou
     sp.sort((a, b) => a - b); out[v.toFixed(1)] = sp.length ? [+(sp.reduce((a, b) => a + b, 0) / sp.length).toFixed(2), +sp[Math.floor(sp.length * 0.95)].toFixed(2), sp.length] : null; }
   P.probe(-1); P.hide(0); return out; });
 console.log('glissement (m/s) moyenne, 95e centile, images au sol :', JSON.stringify(slide));
-await p.screenshot({ path: '../qa/p-direct-promeneur.jpg', type: 'jpeg', quality: 85 }); console.log(JSON.stringify(r), errs); await b.close();
+await p.screenshot({ path: '../qa/p-direct-promeneur.jpg', type: 'jpeg', quality: 85 }); console.log(JSON.stringify(r));
+// Coup de poing (T13) : le vrai jeu, hors ligne, image par image sur l'horloge de test. Chaque planche aligne des vues de profil prises toutes les 50 ms
+// (l'instant est écrit sous chaque vue, en ms depuis le départ du geste ; le contact est prévu à 170 ms).
+const strip = async (name, setup, n, every = 3) => {
+  const shots = [], cam = await p.evaluate(setup);
+  for (let k = 0; k < n; k++) {
+    await p.evaluate(([c, every]) => { const g = window.__game; for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); g.shot(c.x + c.nx * 5, 1.25, -(c.y + c.ny * 5), c.x, 0.95, -c.y, 34); }, [cam, every]);
+    shots.push((await p.screenshot({ type: 'jpeg', quality: 88, clip: { x: 330, y: 95, width: 440, height: 330 } })).toString('base64'));
+  }
+  const q = await b.newPage({ viewport: { width: 440 * Math.ceil(n / 2), height: 2 * 352 } });
+  await q.setContent('<body style="margin:0;background:#222;display:flex;flex-wrap:wrap;font:14px sans-serif;color:#fff">' + shots.map((s, k) => `<div style="width:440px;height:352px;text-align:center"><img src="data:image/jpeg;base64,${s}" style="display:block">${Math.round((k + 1) * every * 1000 / 60)} ms</div>`).join('') + '</body>');
+  await q.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 86 }); await q.close();
+  return p.evaluate(() => { const g = window.__game; return { moi: [+g.walker.x.toFixed(2), +g.walker.y.toFixed(2)], mannequin: [+g.dummyBody.st.x.toFixed(2), +g.dummyBody.st.y.toFixed(2)], gestes: [...g.acts].map(([id, a]) => [id, a.kind]) }; });
+};
+// Face à face avec le mannequin, à 1,25 m : je frappe, il recule d'un pas
+const face = () => { const g = window.__game, d = g.dummyBody.st; for (const pd of g.peds) { pd.st.x = -70; pd.st.y = 112; }
+  window.__t = 50000; g.clock(window.__t); g.setProfile(0); g.setWalker({ x: d.x + 1.25, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); d.h = 0; g.render(); g.step(1); g.render(); g.punch();
+  return { x: d.x + 0.45, y: d.y, nx: 0, ny: -1 }; };
+console.log('poing sur le mannequin :', JSON.stringify(await strip('p-seq-poing', face, 14)));
+// 1,5 s plus tard le mannequin rend le coup : c'est moi qui encaisse
+await p.evaluate(() => { const g = window.__game; for (let j = 0; j < 51; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } });
+console.log('le mannequin rend le coup :', JSON.stringify(await strip('p-seq-poing-rendu', () => { const g = window.__game, d = g.dummyBody.st; return { x: d.x + 0.9, y: d.y, nx: 0, ny: -1 }; }, 20)));
+// Un promeneur qui marche, frappé dans le dos : il trébuche d'un pas vers l'avant, sans se retourner, puis repart
+const dos = () => { const g = window.__game, pd = g.peds[0]; for (let j = 0; j < 90; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } pd.st.x = 60; pd.st.y = 40; pd.st.h = 0; pd.st.vx = 1.3; pd.st.vy = 0; pd.tx = 75; pd.ty = 40; pd.wait = 0; pd.zone = 1; g.people.look(0, 3, 0x8c2f2a);
+  g.setWalker({ x: 58.85, y: 40, vx: 1.3, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render(); g.punch();
+  return { x: 60.4, y: 40, nx: 0, ny: -1 }; };
+console.log('poing sur un promeneur :', JSON.stringify(await strip('p-seq-poing-pieton', dos, 14)), JSON.stringify(await p.evaluate(() => { const pd = window.__game.peds[0]; return { stun: pd.stun, down: pd.down, tilt: pd.tilt }; })));
+// Boutons à pied sur un écran de téléphone (844 × 390) : près d'une voiture et du mannequin, MONTER, CÂLIN et POING sont affichés ensemble
+const m = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(); m.on('pageerror', e => errs.push(String(e)));
+await m.goto('file://' + process.cwd() + '/dist/index.html#test'); await m.waitForFunction(() => window.__game);
+console.log('boutons à pied :', JSON.stringify(await m.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: 21.9, y: -40.6, vx: 0, vy: 0, h: 0 }, 0.5); d.x = 23.5; d.y = -39.8; g.render(); g.step(1); g.render();
+  return Object.fromEntries(['enter', 'hug', 'punch'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [id, [Math.round(r.left), Math.round(r.top), Math.round(r.width)]]; })); })));
+await m.screenshot({ path: '../qa/v3-boutons-a-pied.jpg', type: 'jpeg', quality: 85 });
+console.log('erreurs page :', JSON.stringify(errs)); await b.close();

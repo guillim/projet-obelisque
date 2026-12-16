@@ -3,14 +3,19 @@
 // Rendu : un maillage instancié par profil et par niveau de détail, déformé par un squelette de 22 os
 // dont les matrices sont rangées dans une petite texture (une ligne par personne).
 // Animation : clips CC0 de Quaternius recalés hors ligne sur ce squelette (tools/anim), mélangés ici selon la vitesse ; seuls les bras du câlin sont calculés.
+// Gestes ponctuels (coup de poing, coup encaissé) : clips joués sur l'horloge fournie par le jeu.
 import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
+import { PUNCH_HIT_MS } from '@shared/proto';
 
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean }
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean;
+  /** Geste en cours (ACT_*) et secondes écoulées depuis son départ ; ignoré avant 0 et après la fin du geste. */
+  act?: number; actT?: number }
+export const ACT_PUNCH_R = 1, ACT_PUNCH_L = 2, ACT_HIT = 3;   // direct du droit, direct du gauche, coup encaissé
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
-  hide(i: number): void; commit(cx?: number, cz?: number): void; profileOf(i: number): number;
+  hide(i: number): void; commit(cx?: number, cz?: number, first?: number): void; profileOf(i: number): number;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -19,7 +24,7 @@ export interface People {
 export const PROFILE_COUNT = META.profiles.length;
 
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
-const LOD_DIST = 13;
+const LOD_DIST = 13, NEAR_MAX = 3;   // maillage détaillé : à moins de 13 m de la caméra, et pour 3 personnes au plus (≈ 20k triangles chacune, ombre comprise)
 
 // Clips : par image, 22 quaternions puis bassin (x, y, z, en hauteurs de hanche) et garde au sol du pied le plus bas
 interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
@@ -39,6 +44,15 @@ const CLIPS: Record<string, Clip> = (() => {
   return out;
 })();
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
+// Gestes : seul le haut du corps (de la colonne aux mains) suit le clip ; bassin et jambes restent à l'attente ou à la marche, les pieds ne glissent donc pas.
+// Coup de poing : une frappe, pas une poussée. Le clip est relu sur une table [seconde, image] : garde levée, bras lancé en 60 ms,
+// contact à PUNCH_HIT_MS, puis le bras revient aussitôt (le clip d'origine le laisse tendu un tiers de seconde ; ces images sont sautées).
+// Coup encaissé : le clip part de la pose d'impact (buste et tête rejetés en arrière) et revient.
+const HIT_S = PUNCH_HIT_MS / 1000, PUNCH_LEN = 0.46, HIT = CLIPS.touche, HIT_LEN = 0.75;
+const PUNCH: [Clip, number[][]][] = [
+  [CLIPS.poing, [[0, 4], [HIT_S - 0.06, 4], [HIT_S, 6], [HIT_S + 0.03, 6.6], [HIT_S + 0.031, 14.5], [HIT_S + 0.15, 22], [1, 24]]],
+  [CLIPS.jab, [[0, 3], [HIT_S - 0.06, 3], [HIT_S, 5], [HIT_S + 0.03, 5.6], [HIT_S + 0.031, 9.5], [HIT_S + 0.15, 16], [1, 21]]],
+];
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 
 function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
@@ -109,6 +123,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   shadow.frustumCulled = false; shadow.count = 0; scene.add(shadow);
 
   // État par personne
+  const nearIdx = new Int32Array(NEAR_MAX), nearKey = new Float64Array(NEAR_MAX);
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
@@ -156,7 +171,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const pf = prof[i], R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y, tilt = q.tilt ?? 0;
       // Temps écoulé et distance parcourue depuis la dernière image de cette personne
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
-      let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0; lx[i] = q.x; ly[i] = q.y;
+      let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0;
+      if ((q.x - lx[i]) * Math.cos(q.h) + (q.y - ly[i]) * Math.sin(q.h) < 0) dist = -dist;   // à reculons : le cycle de pas remonte, les pieds restent posés
+      lx[i] = q.x; ly[i] = q.y;
       const ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k);
       spd[i] += (q.speed - spd[i]) * ease(9); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4);
       const sp = spd[i];
@@ -164,7 +181,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
       const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, u1 = sstep(1.55 * vW, 0.74 * vJ, sp), u2 = sstep(1.3 * vJ, 0.86 * vR, sp);
       const wW = 1 - u1, wJ = u1 * (1 - u2), wR = u1 * u2, stride = vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR;
-      cyc[i] = (cyc[i] + dist / stride) % 1;
+      cyc[i] = (cyc[i] + dist / stride + 1) % 1;
       const move = sstep(0.08, 0.5 * vW, sp);
       // Renversé : fondu vers la pose allongée pendant la chute, puis clip « se relever » joué sur sa propre horloge
       if (tilt > 0.05 && tilt >= prevTilt[i] - 1e-4) fallen[i] = 1;
@@ -172,6 +189,12 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       if (fallen[i] === 2) { rise[i] += dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
       prevTilt[i] = tilt;
       const sol = fallen[i] === 1 ? sstep(0, 1, tilt / (Math.PI / 2)) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
+      // Gestes : clip, image et poids
+      const act = q.act ?? 0, at = q.actT ?? -1; let gc: Clip | undefined, gf = 0, gw = 0;
+      if ((act === ACT_PUNCH_R || act === ACT_PUNCH_L) && at >= 0 && at < PUNCH_LEN) {
+        const [cl, map] = PUNCH[act - 1]; let k = 1; while (map[k][0] < at) k++;
+        gc = cl; gf = map[k - 1][1] + (map[k][1] - map[k - 1][1]) * (at - map[k - 1][0]) / (map[k][0] - map[k - 1][0]); gw = sstep(0, 0.09, at) * (1 - sstep(PUNCH_LEN - 0.14, PUNCH_LEN, at)) * (1 - sol);
+      } else if (act === ACT_HIT && at >= 0 && at < HIT_LEN) { gc = HIT; gf = Math.min(HIT.n - 1, at * 0.7 * (HIT.n - 1) / HIT.dur); gw = 0.8 * sstep(0, 0.06, at) * (1 - sstep(HIT_LEN - 0.3, HIT_LEN, at)) * (1 - sol); }
       const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
       add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
@@ -181,6 +204,10 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull);
       add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
+      if (gc && gw > 0) {
+        const d = gc.data, i0 = Math.min(gc.n - 1, Math.floor(gf)), i1 = Math.min(gc.n - 1, i0 + 1), fr = gf - i0;
+        for (let b = B.spine_01; b <= B.hand_r; b++) { const k0 = i0 * FS + b * 4, k1 = i1 * FS + b * 4; qa.set(d[k0], d[k0 + 1], d[k0 + 2], d[k0 + 3]); qb.set(d[k1], d[k1 + 1], d[k1 + 2], d[k1 + 3]); Q[b].slerp(qa.slerp(qb, fr).multiply(C[b]), gw); }
+      }
       const o4 = NB * 4; P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH / wsum, R[B.pelvis].y + acc[o4 + 1] * hipH / wsum, R[B.pelvis].z + acc[o4 + 2] * hipH / wsum);
       // Câlin : les deux bras se tendent vers l'avant (calculé), en fondu sur la pose du clip
       if (hugA[i] > 0.01) {
@@ -209,12 +236,22 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       }
       vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
     },
-    commit(cx, cz) {
+    commit(cx, cz, first = n) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
+      // Maillage détaillé plafonné aux NEAR_MAX personnes les plus proches de la caméra ; celles d'indice ≥ first (joueurs, Mannequin) passent d'abord.
+      const lod = cx !== undefined && cz !== undefined; let nn = 0;
+      if (lod) for (let i = 0; i < n; i++) {
+        if (!vis[i]) continue;
+        const d = (px[i] - cx) ** 2 + (pz[i] - cz) ** 2; if (d > LOD_DIST * LOD_DIST) continue;
+        const key = i >= first ? d - 1e6 : d; let k = Math.min(nn, NEAR_MAX - 1); if (nn === NEAR_MAX && key >= nearKey[k]) continue;
+        for (; k > 0 && nearKey[k - 1] > key; k--) { nearKey[k] = nearKey[k - 1]; nearIdx[k] = nearIdx[k - 1]; }
+        nearKey[k] = key; nearIdx[k] = i; if (nn < NEAR_MAX) nn++;
+      }
       let ns = 0;
       for (let i = 0; i < n; i++) {
         if (!vis[i]) continue;
-        const far = cx !== undefined && cz !== undefined && (px[i] - cx) ** 2 + (pz[i] - cz) ** 2 > LOD_DIST * LOD_DIST, m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
+        let far = lod; for (let k = 0; k < nn; k++) if (nearIdx[k] === i) far = false;
+        const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
         M.makeRotationY(ph_[i]); M.setPosition(px[i], 0, pz[i]); shadow.setMatrixAt(ns++, M);
       }

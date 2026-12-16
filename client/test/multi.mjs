@@ -70,5 +70,39 @@ await C.evaluate(() => window.__game.hug()); await sleep(300);
 check('pas de second câlin immédiat (délai serveur)', await B.evaluate(() => { const g = window.__game; return (g.hugged.get(g.net.id) ?? 0) - performance.now() < 4300; }));
 await sleep(4200);
 check('léthargie terminée après 5 s', await B.evaluate(() => !window.__game.lulled()));
+// Coup de poing : Chloé frappe Bob ; Bob fait un pas en arrière sans tomber, Alice voit le geste et la réaction.
+// Le serveur refuse : un second coup sur Bob pendant 4 s (ni immobilisation ni poussée à répétition), le coup d'un joueur en léthargie, le coup hors de portée.
+await B.evaluate(() => { clearInterval(window.__w); window.__game.walker.vx = 0; }); await sleep(400);
+const bob2 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })), idC = await C.evaluate(() => window.__game.net.id);
+const actB = () => B.evaluate(() => { const g = window.__game, a = g.acts.get(g.net.id); return { kind: a?.kind, t0: a?.t0, x: g.walker.x, down: g.meBody.down, tilt: g.meBody.tilt, stun: g.meBody.stun }; });
+const seenByA = () => A.evaluate(c => window.__game.acts.get(c)?.kind ?? 0, idC);
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [bob2.x, bob2.y]); await sleep(600);
+await C.evaluate(() => window.__game.punch()); const tHit = Date.now(); await sleep(260);
+check('Chloé fait un pas jusqu\'à portée de main', Math.abs((await C.evaluate(() => window.__game.walker.x)) - bob2.x - 0.8) < 0.2);
+await sleep(440);
+const hitB = await actB();
+check('Bob encaisse le coup et recule d\'un pas, sans tomber', hitB.kind === 3 && hitB.x < bob2.x - 0.15 && hitB.x > bob2.x - 0.5 && hitB.down === 0 && hitB.tilt === 0, JSON.stringify([hitB, bob2]));
+check('Alice voit le geste de Chloé et la réaction de Bob', (await seenByA()) > 0 && await A.evaluate(bb => window.__game.acts.get(bb)?.kind === 3, bobPos.id));
+await sleep(900);
+check('Bob a repris ses esprits', await B.evaluate(() => !window.__game.meBody.stun && window.__game.meBody.tilt === 0));
+// 1,6 s après : le délai de Chloé est passé, elle est à portée, mais Bob est protégé
+await C.evaluate(id => window.__game.sendPunch(id, 0), bobPos.id); await sleep(700);
+const again = await actB();
+check('Bob ne peut pas être frappé de nouveau pendant 4 s (le geste part dans le vide)', again.kind === undefined && Math.abs(again.x - hitB.x) < 0.05 && (await seenByA()) === 1, JSON.stringify(again));
+// Bob câline Chloé : en léthargie, elle ne peut pas frapper (Bob n'est plus protégé à ce moment-là)
+await B.evaluate(id => window.__game.sendHug(id), idC); await sleep(Math.max(400, tHit + 4400 - Date.now()));
+check('Chloé est en léthargie', await C.evaluate(() => window.__game.lulled()));
+await sleep(1600);   // le geste précédent de Chloé n'est plus affiché chez Alice
+await C.evaluate(id => window.__game.sendPunch(id, 0), bobPos.id); await sleep(600);
+const lullB = await actB();
+check('un joueur en léthargie ne peut pas frapper', lullB.kind === undefined && Math.abs(lullB.x - hitB.x) < 0.05 && (await seenByA()) === 0, JSON.stringify(lullB));
+await C.evaluate(() => new Promise(res => { const w = setInterval(() => { if (!window.__game.lulled()) { clearInterval(w); res(); } }, 100); })); await sleep(300);
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 7, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [hitB.x, bob2.y]); await sleep(700);
+await C.evaluate(id => window.__game.sendPunch(id, 1), bobPos.id); await sleep(700);
+const farB = await actB();
+check('coup hors de portée : le geste part dans le vide', farB.kind === undefined && Math.abs(farB.x - hitB.x) < 0.05 && (await seenByA()) === 2, JSON.stringify(farB));
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [hitB.x, bob2.y]); await sleep(900);
+await C.evaluate(() => window.__game.punch()); await sleep(700);
+check('une fois la protection passée, Bob peut de nouveau être frappé', (await actB()).kind === 3);
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

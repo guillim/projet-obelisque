@@ -4,14 +4,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD } from '../shared/world';
-import { AI_CARS, CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
+import { AI_CARS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, PUNCH_RANGE, PUNCH_SAFE_MS, SEND_HZ } from '../shared/proto';
+import { sightBlocked } from '../shared/walker';
 import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number }
+interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; punchSafe: number; lull: number }
 interface Car { x: number; y: number; h: number; owner: number }
 interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]> }
 
@@ -90,8 +91,20 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // Câlin : les deux joueurs à pied et proches ; 5 s de léthargie pour la cible, puis 5 s d'immunité.
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
       if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
-      p.hugCd = now + 8000; to.immune = now + 10000;
+      p.hugCd = now + 8000; to.immune = now + 10000; to.lull = now + HUG_MS;
       broadcast(room, { t: 'hug', from: p.id, to: to.id });
+      break;
+    }
+    case 'punch': {
+      // Coup de poing : le geste est relayé à tous. L'auteur doit être à pied, debout, pas en léthargie, 700 ms après son coup précédent.
+      // La cible n'est retenue que si elle est à pied, debout, à portée (marge pour le retard réseau et le pas en avant), en vue,
+      // et n'a pas été touchée depuis PUNCH_SAFE_MS : on ne peut ni l'immobiliser ni la pousser à répétition. Sinon le coup part dans le vide.
+      const now = Date.now(); if (!p.ready || p.m !== 0 || p.tl > 0.3 || now < p.punchCd || now < p.lull) return;
+      p.punchCd = now + 700;
+      let to = room.players.get(num(msg.to, -1, 1e9, -1) | 0);
+      if (to && (to === p || !to.ready || to.m !== 0 || to.tl > 0.3 || now < to.punchSafe || Math.hypot(to.x - p.x, to.y - p.y) > PUNCH_RANGE + 1.2 || sightBlocked(p.x, p.y, to.x, to.y))) to = undefined;
+      if (to) to.punchSafe = now + PUNCH_SAFE_MS;
+      broadcast(room, { t: 'punch', from: p.id, to: to ? to.id : -1, k: msg.k === 1 ? 1 : 0 });
       break;
     }
     case 'prop': {
@@ -169,7 +182,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0 };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, punchSafe: 0, lull: 0 };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {
