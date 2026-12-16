@@ -1,3 +1,5 @@
 node_modules
 dist
 tools/map/data/
+tools/anim/data/
+__pycache__/
