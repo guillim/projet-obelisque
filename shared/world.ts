@@ -37,7 +37,7 @@ function lamps(): StaticShape[] {
 }
 
 export const STATICS: StaticShape[] = [
-  { kind: 'box', x: 0, y: 0, hw: 4.2, hh: 4.2, tag: 'obelisk' },
+  { kind: 'box', x: 0, y: 0, hw: 4.7, hh: 4.7, tag: 'obelisk' },
   { kind: 'circle', x: 0, y: 52, r: 9.5, tag: 'fountain' },
   { kind: 'circle', x: 0, y: -52, r: 9.5, tag: 'fountain' },
   ...pavilions(),
@@ -66,4 +66,32 @@ export function lanePoint(l: { a: number; b: number; r: number }, s: number, out
   if (s < arc) { corner(-cx, -cy, Math.PI, s); return; } s -= arc;
   if (s < sh) { out.x = -cx + s; out.y = -l.b; out.h = 0; return; } s -= sh;
   corner(cx, -cy, 1.5 * Math.PI, s);
+}
+
+// ---------- Mobilier : mêmes positions pour le rendu et pour les collisions ----------
+// [x, y, rotation de rendu]
+export const EDGE_LAMPS: [number, number][] = [];
+for (let x = -150; x <= 150; x += 30) for (const s of [-1, 1]) if (Math.abs(x) > 20) EDGE_LAMPS.push([x, s * 96]);
+for (let y = -60; y <= 60; y += 30) for (const s of [-1, 1]) if (Math.abs(y) > 15) EDGE_LAMPS.push([s * 171, y]);
+export const BENCHES: [number, number, number][] = [];
+for (let x = -138; x <= 138; x += 23) { if (Math.abs(x) < 24) continue; BENCHES.push([x, 101.5, 0], [x, -101.5, Math.PI]); }
+for (let y = -66; y <= 66; y += 22) { if (Math.abs(y) < 20) continue; BENCHES.push([175, y, Math.PI / 2], [-175, y, -Math.PI / 2]); }
+export const KIOSKS: [number, number, number][] = [[-120, 100.5, 0], [120, -100.5, Math.PI], [174.5, -50, -Math.PI / 2], [-174.5, 50, Math.PI / 2]];
+
+for (const [x, y] of EDGE_LAMPS) STATICS.push({ kind: 'circle', x, y, r: 0.6, tag: 'edgelamp' });
+for (const [x, y, h] of BENCHES) { const ns = Math.abs(Math.sin(h)) < 0.5; STATICS.push({ kind: 'box', x, y, hw: ns ? 0.95 : 0.28, hh: ns ? 0.28 : 0.95, tag: 'bench' }); }
+for (const [x, y] of KIOSKS) STATICS.push({ kind: 'circle', x, y, r: 1.35, tag: 'kiosk' });
+
+// Mobilier renversable : potelets du terre-plein (kind 0) et feux des passages piétons (kind 1).
+// Solide à faible vitesse ; au-delà de KNOCK_SPEED, il se couche et ne gêne plus.
+export interface Prop { kind: 0 | 1; x: number; y: number; r: number; h: number; down: boolean; dx: number; dy: number; t0: number }
+export const KNOCK_SPEED = 5;
+export function makeProps(): Prop[] {
+  const out: Prop[] = [], p = { x: 0, y: 0, h: 0 }, edge = { a: ISLAND.hw + 0.6, b: ISLAND.hh + 0.6, r: ISLAND.radius + 0.6 }, L = laneLength(edge);
+  for (let d = 0; d < L - 2; d += 4.2) { lanePoint(edge, d, p); out.push({ kind: 0, x: p.x, y: p.y, r: 0.12, h: 0, down: false, dx: 0, dy: 0, t0: 0 }); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    out.push({ kind: 1, x: sx * 146.5, y: -sz * 10, r: 0.14, h: sx > 0 ? Math.PI : 0, down: false, dx: 0, dy: 0, t0: 0 });
+    out.push({ kind: 1, x: sz * 14.5, y: -sx * 87.5, r: 0.14, h: sx > 0 ? -Math.PI / 2 : Math.PI / 2, down: false, dx: 0, dy: 0, t0: 0 });
+  }
+  return out;
 }

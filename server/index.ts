@@ -11,7 +11,7 @@ const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; m: number; x: number; y: number; h: number; steer: number; car: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number }
+interface Player { id: number; ws: WebSocket; name: string; color: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number }
 interface Car { x: number; y: number; h: number; owner: number }
 interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[] }
 
@@ -55,7 +55,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // Bon sens : pas de téléportation (80 m/s max, avec marge pour les à-coups réseau).
       const dt = Math.max(0.03, (now - p.lastMs) / 1000);
       if (p.lastMs && Math.hypot(x - p.x, y - p.y) > 80 * dt + 6) { p.lastMs = now; return; }
-      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2);
+      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8);
       p.m = msg.m === 1 && p.car >= 0 ? 1 : 0;
       if (p.m === 1) { const c = room.cars[p.car]; c.x = x; c.y = y; c.h = p.h; }
       if (Array.isArray(msg.cs)) for (const e of msg.cs.slice(0, 4)) {
@@ -91,6 +91,14 @@ function onMessage(room: Room, p: Player, raw: string): void {
       broadcast(room, { t: 'hug', from: p.id, to: to.id });
       break;
     }
+    case 'hit': {
+      // Un conducteur a percuté un joueur à pied : le choc est transmis à la victime, qui se projette elle-même.
+      const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
+      if (!to || to === p || p.m !== 1 || to.m !== 0 || now < p.hitCd || Math.hypot(to.x - p.x, to.y - p.y) > 8) return;
+      p.hitCd = now + 800;
+      send(to, { t: 'hit', vx: num(msg.vx, -45, 45), vy: num(msg.vy, -45, 45) });
+      break;
+    }
     case 'lap': {
       const time = num(msg.time, 0, 3600, 0);
       if (p.m !== 1 || time < MIN_LAP_S) return;
@@ -104,7 +112,7 @@ function tick(): void {
   for (const room of rooms) {
     if (!room.players.size) continue;
     const ps: number[][] = [];
-    for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer)]);
+    for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z)]);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     const obs: { x: number; y: number }[] = [...room.cars]; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0) obs.push(p);
     stepTraffic(room.ai, obs, 1 / SEND_HZ);
@@ -140,7 +148,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0 };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0 };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {

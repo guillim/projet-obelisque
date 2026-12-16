@@ -128,3 +128,29 @@ describe('promeneurs', () => {
     expect(Math.hypot(p.st.x - me.x, p.st.y - me.y)).toBeGreaterThan(d0);
   });
 });
+
+import { carVsCircle } from '@shared/car';
+import { knockPed, stepKnocked, makeBody } from '@shared/peds';
+import { STATICS, makeProps, KIOSKS, BENCHES, EDGE_LAMPS } from '@shared/world';
+describe('chocs', () => {
+  it('un promeneur percuté est projeté, retombe, reste au sol puis se relève', () => {
+    const p = makeBody(makeWalker(100, 0, 0)); knockPed(p, 15, 0);
+    let maxZ = 0, t = 0; while (stepKnocked(p, DT) && t < 20) { maxZ = Math.max(maxZ, p.z); t += DT; }
+    expect(maxZ).toBeGreaterThan(0.8); expect(maxZ).toBeLessThan(3); expect(p.st.x - 100).toBeGreaterThan(6); expect(p.st.x - 100).toBeLessThan(40);
+    expect(t).toBeGreaterThan(3); expect(t).toBeLessThan(9); expect(p.z).toBe(0); expect(p.tilt).toBeCloseTo(Math.PI / 2);
+  });
+  it('tout le mobilier visible a un volume de collision', () => {
+    expect(STATICS.filter(s => s.tag === 'edgelamp').length).toBe(EDGE_LAMPS.length);
+    expect(STATICS.filter(s => s.tag === 'bench').length).toBe(BENCHES.length);
+    expect(STATICS.filter(s => s.tag === 'kiosk').length).toBe(KIOSKS.length);
+    expect(makeProps().length).toBeGreaterThan(80);
+  });
+  it('un kiosque arrête une voiture ; un potelet arrête une voiture lente', () => {
+    const [kx, ky] = KIOSKS[0], c = makeCar(kx - 12, ky, 0);
+    for (let i = 0; i < 400; i++) stepCar(c, inp({ throttle: 1 }), DEFAULT_CAR, DT);
+    expect(c.x).toBeLessThan(kx - 1.3);
+    const q = makeProps()[0], s = makeCar(q.x + 6, q.y, Math.PI); s.vx = -3;
+    for (let i = 0; i < 240; i++) { stepCar(s, inp({ throttle: 0.15 }), DEFAULT_CAR, DT); carVsCircle(s, DEFAULT_CAR, q.x, q.y, q.r, true); }
+    expect(s.x).toBeGreaterThan(q.x + 1.0);
+  });
+});

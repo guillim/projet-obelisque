@@ -3,7 +3,7 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ISLAND, LANE_EDGES, LANES, START_LINE, STATICS, WORLD } from '@shared/world';
+import { BENCHES, EDGE_LAMPS, ISLAND, KIOSKS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Prop } from '@shared/world';
 
 const HAZE = 0xf1d3ac;
 // Direction des ombres au sol (soleil bas à l'ouest-sud-ouest) et allongement.
@@ -275,7 +275,7 @@ function texBox(w: number, h: number, d: number): THREE.BoxGeometry {
 const vcFlat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const vcSmooth = new THREE.MeshLambertMaterial({ vertexColors: true });
 
-export interface World { scene: THREE.Scene; update(t: number, px: number, py: number): void; setShadows(on: boolean): void }
+export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void }
 
 export function buildScene(renderer: THREE.WebGLRenderer): World {
   const scene = new THREE.Scene();
@@ -361,26 +361,16 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Colonnes rostrales (réverbères) : fût en bronze tourné, lanterne dorée ---
   const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, 0, -l.y));
-  for (let x = -150; x <= 150; x += 30) for (const s of [-1, 1]) if (Math.abs(x) > 20) lamps.push(T(x, 0, s * 96));
-  for (let z = -60; z <= 60; z += 30) for (const s of [-1, 1]) if (Math.abs(z) > 15) lamps.push(T(s * 171, 0, z));
+  for (const [x, y] of EDGE_LAMPS) lamps.push(T(x, 0, -y));
   inst(colored([[lathe([[0.75, 0], [0.75, 0.5], [0.5, 0.7], [0.42, 1.6], [0.34, 1.8], [0.3, 6.6], [0.45, 6.9], [0.3, 7.2], [0.16, 7.4], [0, 7.4]], 10), 0x3c5a4c],
     [box(1.3, 0.16, 0.2, 0, 3.0, 0), 0xcfa63f], [box(0.2, 0.16, 1.3, 0, 4.4, 0), 0xcfa63f], [box(1.3, 0.16, 0.2, 0, 5.6, 0), 0xcfa63f], [cyl(0.5, 0.5, 0.1, 8, 0, 8.55, 0), 0x3c5a4c]]), vcSmooth, lamps);
   inst(lathe([[0.16, 7.4], [0.42, 7.7], [0.5, 8.2], [0.3, 8.5], [0, 8.5]], 8), lam(0xfff0c2, { emissive: 0xd9a23a, emissiveIntensity: 0.9 }), lamps);
 
-  // --- Mobilier urbain : potelets autour du terre-plein, feux tricolores aux passages piétons ---
-  const bol: THREE.Matrix4[] = [], lp = { x: 0, y: 0, h: 0 }, edge = { a: ISLAND.hw + 0.6, b: ISLAND.hh + 0.6, r: ISLAND.radius + 0.6 };
-  for (let d = 0; d < 2 * Math.PI * 60; d += 4.2) {
-    // parcours du bord : même paramétrage qu'une voie
-    const sv = 2 * (edge.b - edge.r), shh = 2 * (edge.a - edge.r), arc = Math.PI * edge.r / 2, Ltot = 2 * sv + 2 * shh + 4 * arc; if (d > Ltot) break;
-    let q = d; const cx = edge.a - edge.r, cy = edge.b - edge.r, cor = (ox: number, oy: number, a0: number) => { lp.x = ox + Math.cos(a0 + q / edge.r) * edge.r; lp.y = oy + Math.sin(a0 + q / edge.r) * edge.r; };
-    if (q < sv) { lp.x = edge.a; lp.y = -cy + q; } else if ((q -= sv) < arc) cor(cx, cy, 0); else if ((q -= arc) < shh) { lp.x = cx - q; lp.y = edge.b; } else if ((q -= shh) < arc) cor(-cx, cy, Math.PI / 2);
-    else if ((q -= arc) < sv) { lp.x = -edge.a; lp.y = cy - q; } else if ((q -= sv) < arc) cor(-cx, -cy, Math.PI); else if ((q -= arc) < shh) { lp.x = -cx + q; lp.y = -edge.b; } else { q -= shh; cor(cx, -cy, 1.5 * Math.PI); }
-    bol.push(T(lp.x, 0, -lp.y));
-  }
-  inst(colored([[cyl(0.07, 0.09, 0.95, 6, 0, 0.475, 0), 0x2e3d36], [ball(0.1, 0, 1.0, 0), 0x2e3d36]]), vcSmooth, bol);
-  const sig: THREE.Matrix4[] = [];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { sig.push(T(sx * 146.5, 0, sz * 10, sx > 0 ? Math.PI : 0), T(sz * 14.5, 0, sx * 87.5, sx > 0 ? -Math.PI / 2 : Math.PI / 2)); }
-  inst(colored([[cyl(0.07, 0.09, 3.2, 6, 0, 1.6, 0), 0x2e3d36], [box(0.26, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a]]), vcFlat, sig);
+  // --- Mobilier renversable : potelets autour du terre-plein, feux tricolores aux passages piétons ---
+  const props = makeProps(), nBol = props.filter(q => q.kind === 0).length;
+  const bolMesh = inst(colored([[cyl(0.07, 0.09, 0.95, 6, 0, 0.475, 0), 0x2e3d36], [ball(0.1, 0, 1.0, 0), 0x2e3d36]]), vcSmooth, props.filter(q => q.kind === 0).map(q => T(q.x, 0, -q.y)));
+  const sigMesh = inst(colored([[cyl(0.07, 0.09, 3.2, 6, 0, 1.6, 0), 0x2e3d36], [box(0.26, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a]]), vcFlat, props.filter(q => q.kind === 1).map(q => T(q.x, 0, -q.y, q.h)));
+  const falling: number[] = [], fq = new THREE.Quaternion(), fq2 = new THREE.Quaternion(), fAxis = new THREE.Vector3(), fPos = new THREE.Vector3(), fOne = new THREE.Vector3(1, 1, 1), fUp = new THREE.Vector3(0, 1, 0);
 
   // --- Halos : soleil (sprite additif) et lanternes (un seul nuage de points) ---
   const glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
@@ -392,12 +382,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: glowTex, color: 0xffcf8a, size: 3.4, sizeAttenuation: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
 
   // --- Mobilier des trottoirs : bancs et kiosques ; pelouses sous les arbres ---
-  const benches: THREE.Matrix4[] = [];
-  for (let x = -138; x <= 138; x += 23) { if (Math.abs(x) < 24) continue; benches.push(T(x, 0, -101.5, 0), T(x, 0, 101.5, Math.PI)); }
-  for (let z = -66; z <= 66; z += 22) { if (Math.abs(z) < 20) continue; benches.push(T(175, 0, z, -Math.PI / 2), T(-175, 0, z, Math.PI / 2)); }
+  const benches = BENCHES.map(([x, y, h]) => T(x, 0, -y, h));
   inst(colored([[box(1.9, 0.07, 0.5, 0, 0.46, 0), 0x3e5a45], [box(1.9, 0.45, 0.06, 0, 0.74, -0.24), 0x3e5a45], [box(0.08, 0.46, 0.5, 0.85, 0.23, 0), 0x23302a], [box(0.08, 0.46, 0.5, -0.85, 0.23, 0), 0x23302a]]), vcFlat, benches);
   inst(colored([[cyl(1.25, 1.25, 2.9, 8, 0, 1.45, 0), 0x2f5a46], [cyl(1.5, 1.5, 0.18, 8, 0, 2.95, 0), 0x244536], [new THREE.ConeGeometry(1.45, 0.9, 8).translate(0, 3.5, 0), 0x2f5a46], [ball(0.16, 0, 4.05, 0), 0xcfa63f], [box(0.9, 1.5, 0.05, 0, 1.5, 1.26), 0xe9dfc6]]), vcFlat,
-    [T(-120, 0, -100.5), T(120, 0, 100.5, Math.PI), T(174.5, 0, 50, -Math.PI / 2), T(-174.5, 0, -50, Math.PI / 2)]);
+    KIOSKS.map(([x, y, h]) => T(x, 0, -y, h)));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(120, 132).rotateX(-Math.PI / 2), lam(0x7f9a55), sx * (WORLD.halfW + 74), -0.02, sz * 88);
 
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
@@ -494,10 +482,20 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   return {
     scene,
     setShadows(on) { sun.castShadow = on; },
+    props,
+    // Renverse un potelet ou un feu dans la direction du choc (dx, dy)
+    knockProp(i, dx, dy, now) { const q = props[i]; if (q.down) return; const d = Math.hypot(dx, dy) || 1; q.down = true; q.dx = dx / d; q.dy = dy / d; q.t0 = now; falling.push(i); },
     update(t, px, py) {
       // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller
       const texel = 48 / 1024, cx = Math.round(px / texel) * texel, cz = Math.round(-py / texel) * texel;
       sun.target.position.set(cx, 0, cz); off.copy(sunDir).multiplyScalar(80); sun.position.set(cx + off.x, off.y, cz + off.z); sun.target.updateMatrixWorld();
+      for (let k = falling.length - 1; k >= 0; k--) {
+        const i = falling[k], q = props[i], a = Math.min(1, (t * 1000 - q.t0) / 380), ang = (1 - (1 - a) * (1 - a)) * 1.5;
+        fAxis.set(-q.dy, 0, -q.dx).normalize(); fq.setFromAxisAngle(fAxis, ang); fq2.setFromAxisAngle(fUp, q.h); fq.multiply(fq2);
+        fPos.set(q.x + q.dx * a * 0.5, 0.06 * a, -(q.y + q.dy * a * 0.5)); dm.compose(fPos, fq, fOne);
+        if (q.kind === 0) { bolMesh.setMatrixAt(i, dm); bolMesh.instanceMatrix.needsUpdate = true; } else { sigMesh.setMatrixAt(i - nBol, dm); sigMesh.instanceMatrix.needsUpdate = true; }
+        if (a >= 1) falling.splice(k, 1);
+      }
       waves.offset.set(t * 0.05, t * 0.035); riverWaves.offset.set(t * 0.02, t * 0.05);
       // Jets d'eau : gouttes sur des paraboles, recyclées en boucle
       let n = 0;
@@ -551,7 +549,7 @@ export function buildWalker(shirt: number): WalkerVisual {
 }
 
 // Foule : tous les promeneurs en 6 draw calls. La couleur d'instance ne teinte que les sommets blancs (le haut).
-export interface Crowd { set(i: number, x: number, y: number, h: number, phase: number, amp: number): void; commit(): void; limit(n: number): void }
+export interface Crowd { set(i: number, x: number, y: number, h: number, phase: number, amp: number, lift?: number, tilt?: number): void; commit(): void; limit(n: number): void }
 export function buildCrowd(scene: THREE.Scene, n: number): Crowd {
   LO = true; const geo = walkerGeo(0xffffff); LO = false;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -571,17 +569,22 @@ export function buildCrowd(scene: THREE.Scene, n: number): Crowd {
   for (let i = 0; i < n; i++) { c.setHex(shirts[i % shirts.length]); for (const m of [body, legL, legR, armL, armR]) m.setColorAt(i, c); }
   const m4 = new THREE.Matrix4(), qh = new THREE.Quaternion(), qs = new THREE.Quaternion(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), zAxis = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const sizes = Float32Array.from({ length: n }, (_, i) => 0.9 + ((i * 53) % 19) / 100), sv = new THREE.Vector3();   // tailles de 0,90 à 1,08
-  const limb = (m: THREE.InstancedMesh, i: number, x: number, y: number, h: number, oy: number, oz: number, swing: number, bob: number) => {
-    // décalage latéral (oz) tourné par le cap ; balancement autour de l'axe transversal
-    const k = sizes[i]; p.set(x + Math.sin(h) * oz * k, (oy + bob) * k, -y + Math.cos(h) * oz * k); qs.setFromAxisAngle(zAxis, swing); q.copy(qh).multiply(qs); m4.compose(p, q, sv.set(k, k, k)); m.setMatrixAt(i, m4);
+  const root = new THREE.Vector3(), qt = new THREE.Quaternion(), off = new THREE.Vector3();
+  // Membre : décalage (oy, oz) exprimé dans le repère du corps (qui peut être basculé), balancement autour de l'axe transversal
+  const limb = (m: THREE.InstancedMesh, i: number, oy: number, oz: number, swing: number, k: number) => {
+    off.set(0, oy * k, oz * k).applyQuaternion(qh); p.copy(root).add(off); qs.setFromAxisAngle(zAxis, swing); q.copy(qh).multiply(qs); m4.compose(p, q, sv.set(k, k, k)); m.setMatrixAt(i, m4);
   };
   return {
-    set(i, x, y, h, phase, amp) {
-      qh.setFromAxisAngle(up, h); const sw = Math.sin(phase) * amp * 0.75, bob = Math.abs(Math.cos(phase)) * 0.05 * amp;
-      const k = sizes[i]; p.set(x, bob * k, -y); m4.compose(p, qh, sv.set(k, k, k)); body.setMatrixAt(i, m4);
-      p.set(x, 0, -y); m4.compose(p, qh, one); shadow.setMatrixAt(i, m4);
-      limb(legL, i, x, y, h, LEG.y, LEG.z, sw, bob); limb(legR, i, x, y, h, LEG.y, -LEG.z, -sw, bob);
-      limb(armL, i, x, y, h, ARM.y, ARM.z, -sw * 0.8, bob); limb(armR, i, x, y, h, ARM.y, -ARM.z, sw * 0.8, bob);
+    set(i, x, y, h, phase, amp, lift = 0, tilt = 0) {
+      const k = sizes[i], sw = Math.sin(phase) * amp * 0.75, bob = Math.abs(Math.cos(phase)) * 0.05 * amp;
+      // qh = cap, puis bascule vers l'arrière autour de l'axe transversal quand le promeneur est renversé
+      qh.setFromAxisAngle(up, h); if (tilt > 0) { qt.setFromAxisAngle(zAxis, tilt); qh.multiply(qt); }
+      root.set(x, lift + bob * k + (tilt > 0 ? 0.16 * Math.sin(tilt) : 0), -y);
+      m4.compose(root, qh, sv.set(k, k, k)); body.setMatrixAt(i, m4);
+      qs.setFromAxisAngle(up, h); p.set(x, 0, -y); m4.compose(p, qs, one); shadow.setMatrixAt(i, m4);
+      const flail = tilt > 0 ? 0.5 : 0;
+      limb(legL, i, LEG.y, LEG.z, sw + flail * 0.3, k); limb(legR, i, LEG.y, -LEG.z, -sw - flail * 0.2, k);
+      limb(armL, i, ARM.y, ARM.z, -sw * 0.8 - flail * 2.4, k); limb(armR, i, ARM.y, -ARM.z, sw * 0.8 - flail * 2.0, k);
     },
     commit() { for (const m of [body, legL, legR, armL, armR, shadow]) m.instanceMatrix.needsUpdate = true; },
     limit(k) { for (const m of [body, legL, legR, armL, armR, shadow]) m.count = Math.min(n, k); },

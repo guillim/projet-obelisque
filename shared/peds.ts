@@ -2,7 +2,15 @@
 import { makeWalker, stepWalker, type WalkerState } from './walker';
 import { ISLAND, WORLD } from './world';
 
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number }
+// z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number }
+
+// Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
+export function knockPed(p: Ped, vx: number, vy: number): void {
+  const sp = Math.hypot(vx, vy);
+  p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
+  p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0;
+}
 // Zones de promenade [xmin, xmax, ymin, ymax] : terre-plein, trottoirs nord et sud, trottoirs est et ouest.
 const ZONES: [number, number, number, number][] = [
   [-ISLAND.hw + 3, ISLAND.hw - 3, -ISLAND.hh + 12, ISLAND.hh - 12],
@@ -17,16 +25,35 @@ export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   for (let i = 0; i < n; i++) {
     const zone = WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
-    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0 };
+    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0 };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
   }
   return out;
 }
 
+// Fait avancer un corps renversé : vol balistique, glissade, temps au sol. Renvoie false quand il peut se relever.
+export function stepKnocked(p: Ped, dt: number): boolean {
+  const s = p.st;
+  p.vz -= 16 * dt; p.z += p.vz * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+  if (p.z <= 0) { p.z = 0; if (p.vz < -3) p.vz = -p.vz * 0.25; else p.vz = 0; const f = Math.max(0, 1 - 6 * dt); s.vx *= f; s.vy *= f; }
+  s.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, s.x)); s.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, s.y));
+  s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + 9 * dt); p.amp = 0;
+  if (p.z === 0 && Math.hypot(s.vx, s.vy) < 0.3) p.down -= dt;
+  if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; return false; }
+  return true;
+}
+export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0 }; }
+
 let seedCounter = 1;
 export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number): void {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i], s = p.st, z = ZONES[p.zone];
+    if (p.down > 0) {
+      if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = 0.6; }
+      continue;
+    }
+    if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - 2.6 * dt);                       // se relève
+    const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = Math.hypot(dx, dy);
     let speed = p.speed;
     if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
@@ -44,7 +71,7 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
     CFG.speed = speed;
     stepWalker(s, dx, dy, CFG, NO_CARS, dt);
     // Reste dans sa zone (ne descend pas sur la chaussée)
-    if (s.x < z[0]) s.x = z[0]; if (s.x > z[1]) s.x = z[1]; if (s.y < z[2]) s.y = z[2]; if (s.y > z[3]) s.y = z[3];
+    if (!outside) { if (s.x < z[0]) s.x = z[0]; if (s.x > z[1]) s.x = z[1]; if (s.y < z[2]) s.y = z[2]; if (s.y > z[3]) s.y = z[3]; }
     const v = Math.hypot(s.vx, s.vy); p.phase += v * dt * 2.9; p.amp = Math.min(1, v / 2.2);
   }
 }

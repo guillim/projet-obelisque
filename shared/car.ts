@@ -188,3 +188,18 @@ export function collideCars(a: CarState, b: CarState, c: CarConfig): void {
     }
   }
 }
+
+// Contact entre la voiture et un petit obstacle rond : renvoie la vitesse d'approche (m/s), ou -1 s'il n'y a pas contact.
+// Avec resolve = true, la voiture est repoussée et sa vitesse vers l'obstacle annulée (obstacle solide).
+export function carVsCircle(s: CarState, c: CarConfig, x: number, y: number, r: number, resolve: boolean): number {
+  let impact = -1;
+  for (let k = 0; k < 3; k++) {
+    const off = k === 0 ? CAR_OFF : k === 1 ? -CAR_OFF : 0;
+    const dx = s.x + Math.cos(s.h) * off - x, dy = s.y + Math.sin(s.h) * off - y, rr = CAR_R + r, d2 = dx * dx + dy * dy;
+    if (d2 >= rr * rr || d2 < 1e-9) continue;
+    const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = -(s.vx * nx + s.vy * ny);
+    if (vn > impact) impact = Math.max(0, vn);
+    if (resolve) pushOut(s, c, nx, ny, rr - d);
+  }
+  return impact;
+}

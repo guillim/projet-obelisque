@@ -53,6 +53,15 @@ export function updateAmbience(dist: number): void {
   fountainGain.gain.setTargetAtTime(0.05 * Math.max(0, 1 - dist / 45) ** 2, ctx.currentTime, 0.2);
 }
 
+// Choc sourd (percussion grave) ; volume de 0 à 1.
+export function thud(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
+  g.gain.setValueAtTime(0.5 * volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
+}
+
 // Klaxon deux tons ; volume de 0 à 1.
 export function honk(volume = 1, pitch = 1): void {
   if (!ctx || volume <= 0.02) return;

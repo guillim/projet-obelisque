@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
+import { carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { AI_CARS, CAR_SPAWNS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
-import { makePeds, stepPeds } from '@shared/peds';
-import { laneLength, LANES } from '@shared/world';
+import { knockPed, makeBody, makePeds, stepKnocked, stepPeds } from '@shared/peds';
+import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildCar, buildHeart, buildLabel, buildCarLights, buildCrowd, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
-import { honk, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
-import { claim, connect, net, sampleRemotes, sendHug, sendLap, sendRelease, sendState, type Remote } from './net';
+import { honk, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
+import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -62,6 +62,8 @@ const walker = makeWalker(sx0, sy0, sh0);
 const wPrev = { x: walker.x, y: walker.y, h: walker.h };
 let wv = buildWalker(me.color); scene.add(wv.root);
 const lap = makeLap();
+// Corps « renversables » : moi et le mannequin (les autres joueurs se projettent eux-mêmes et diffusent leur pose)
+const meBody = makeBody(walker);
 
 let mode: 'foot' | 'car' = 'foot', driving = -1, nearCar = -1, entering = false;
 let started = false, acc = 0, last = 0, nowMs = 0, sendAcc = 0, spawnedOnline = false, needReclaim = false;
@@ -85,10 +87,10 @@ function blocked(x: number, y: number): boolean {
 const carFree = (i: number) => !net.online || net.carOwner[i] === -1;
 const myState = () => mode === 'car'
   ? { m: 1, x: cars[driving].s.x, y: cars[driving].s.y, h: cars[driving].s.h, steer: cars[driving].s.steer }
-  : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0 };
+  : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0, tl: +meBody.tilt.toFixed(2), z: +meBody.z.toFixed(2) };
 
 function enterCar(): void {
-  if (mode !== 'foot' || nearCar < 0 || entering || lulled()) return;
+  if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0) return;
   const i = nearCar; entering = true;
   sendState(myState());
   void claim(i).then(ok => {
@@ -122,7 +124,10 @@ let remotes: Remote[] = [];
 
 // --- Câlins : 5 s de léthargie pour la personne câlinée, avec des cœurs au-dessus de sa tête ---
 const DUMMY = -99;                                   // mannequin d'entraînement, présent seulement hors ligne
-const dummy: Remote = { id: DUMMY, m: 0, x: 44, y: -30, h: -0.6, car: -1, steer: 0 };
+const dummy: Remote = { id: DUMMY, m: 0, x: 44, y: -30, h: -0.6, car: -1, steer: 0, tilt: 0, z: 0 };
+const dummyBody = makeBody(makeWalker(dummy.x, dummy.y, dummy.h));
+const hitAt = new Map<number, number>();
+net.onHit = (vx, vy) => { if (mode === 'foot') { knockPed(meBody, vx, vy); thud(1); shake = 1; } };
 const hugged = new Map<number, number>();            // identifiant → fin de la léthargie
 const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
 let nearPlayer = -1, hugCd = 0, lullFrom = '', dummyRevenge = 0;
@@ -133,13 +138,17 @@ function onHug(from: number, to: number): void {
 }
 net.onHug = onHug;
 function hug(): void {
-  if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd) return;
+  if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || meBody.down > 0) return;
   hugCd = nowMs + 8000;
   if (nearPlayer === DUMMY) { onHug(net.id, DUMMY); dummyRevenge = nowMs + HUG_MS + 1000; } else sendHug(nearPlayer);
 }
 el('hug').addEventListener('click', hug);
 
 function syncNet(now: number): void {
+  if (!net.online) {
+    if (dummyBody.down > 0) stepKnocked(dummyBody, 1 / 60); else if (dummyBody.tilt > 0) dummyBody.tilt = Math.max(0, dummyBody.tilt - 2.6 / 60);
+    dummy.x = dummyBody.st.x; dummy.y = dummyBody.st.y; dummy.tilt = dummyBody.tilt; dummy.z = dummyBody.z; if (dummyBody.down > 0) dummy.h = dummyBody.st.h;
+  }
   remotes = net.online ? sampleRemotes(now) : [dummy];
   if (!net.online) {
     if (!net.roster.has(DUMMY)) net.roster.set(DUMMY, { name: 'Mannequin', color: 0xe07fa5 });
@@ -213,6 +222,28 @@ function step(): void {
       collideCars(ps, aiTmp, carCfg);
       if (aiTmp.hit > 0) { ps.x -= (aiTmp.x - a.st.x); ps.y -= (aiTmp.y - a.st.y); a.v *= 0.6; }
     }
+    const speed = Math.hypot(ps.vx, ps.vy);
+    // Promeneurs : projetés si la voiture roule, simplement repoussés à très faible allure
+    for (const pd of peds) {
+      if (pd.down > 0 || Math.abs(pd.st.x - ps.x) > 4 || Math.abs(pd.st.y - ps.y) > 4) continue;
+      if (carVsCircle(ps, carCfg, pd.st.x, pd.st.y, 0.38, false) < 0) continue;
+      if (speed > 1.6) { knockPed(pd, ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, speed / 14)); shake = Math.max(shake, Math.min(0.7, speed / 25)); }
+      else { const dx = pd.st.x - ps.x, dy = pd.st.y - ps.y, d = Math.hypot(dx, dy) || 1; pd.st.x += dx / d * 0.08; pd.st.y += dy / d * 0.08; }
+    }
+    // Mobilier : potelets et feux se couchent sous un vrai choc, sinon ils arrêtent la voiture
+    for (let i = 0; i < world.props.length; i++) {
+      const q = world.props[i]; if (q.down || Math.abs(q.x - ps.x) > 4 || Math.abs(q.y - ps.y) > 4) continue;
+      const imp = carVsCircle(ps, carCfg, q.x, q.y, q.r, false); if (imp < 0) continue;
+      if (speed > KNOCK_SPEED) { world.knockProp(i, ps.vx, ps.vy, nowMs); const k = q.kind === 0 ? 0.93 : 0.86; ps.vx *= k; ps.vy *= k; thud(0.8); shake = Math.max(shake, 0.5); }
+      else { carVsCircle(ps, carCfg, q.x, q.y, q.r, true); if (ps.hit > 1) thud(0.4); }
+    }
+    // Joueurs à pied (et mannequin) : le choc leur est transmis, ils sont projetés
+    for (const r of remotes) {
+      if (r.m !== 0 || r.tilt > 0.3 || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
+      if (carVsCircle(ps, carCfg, r.x, r.y, 0.4, speed <= 1.6) < 0 || speed <= 1.6 || nowMs < (hitAt.get(r.id) ?? 0)) continue;
+      hitAt.set(r.id, nowMs + 900); ps.vx *= 0.94; ps.vy *= 0.94; thud(Math.min(1, speed / 14)); shake = Math.max(shake, 0.6);
+      if (r.id === DUMMY) knockPed(dummyBody, ps.vx, ps.vy); else sendHit(r.id, ps.vx, ps.vy);
+    }
     const slipping = Math.abs(ps.slip) > 3.2 || (readCarInput().handbrake && Math.abs(ps.vf) > 5);
     if (slipping) fx.skid(ps.x, ps.y, ps.h, Math.min(1, Math.abs(ps.slip) / 9 + 0.3), nowMs);
     if (c.s.hit > 3) shake = Math.min(1, c.s.hit / 14);
@@ -222,7 +253,17 @@ function step(): void {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const st = readStick(), slow = lulled() ? 0.12 : 1;
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
-    stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
+    if (meBody.down > 0) stepKnocked(meBody, DT);                                   // renversé : plus de contrôle jusqu'à se relever
+    else {
+      if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - 2.6 * DT);
+      stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
+      // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
+      for (const pd of peds) { const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = (0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
+      for (const r of remotes) { if (r.m !== 0) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { walker.x += dx * (0.8 - d) / d; walker.y += dy * (0.8 - d) / d; } }
+      for (const q of world.props) { if (q.down) continue; const dx = walker.x - q.x, dy = walker.y - q.y, rr = 0.42 + q.r, d = Math.hypot(dx, dy); if (d < rr && d > 0.01) { walker.x += dx * (rr - d) / d; walker.y += dy * (rr - d) / d; } }
+      // Percuté par une voiture de la circulation : projeté
+      for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); shake = 1; break; } }
+    }
     nearPlayer = -1; let bestP = HUG_RANGE;
     for (const r of remotes) { if (r.m !== 0) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; nearPlayer = r.id; } }
     nearCar = -1; let best = 3.8;
@@ -307,7 +348,8 @@ const tmp = new THREE.Vector3();
 function lerpAngle(a: number, b: number, t: number): number {
   let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t;
 }
-function animateWalker(v: WalkerVisual, phase: number, speed: number, id: number): void {
+function animateWalker(v: WalkerVisual, phase: number, speed: number, id: number, tilt = 0, lift = 0): void {
+  v.root.position.y = lift + (tilt > 0 ? 0.16 * Math.sin(tilt) : 0);
   // Marche animée par code : balancement des jambes et des bras proportionnel à la vitesse
   const amp = Math.min(1, speed / 5) * 0.85, sw = Math.sin(phase) * amp;
   v.legL.rotation.z = sw; v.legR.rotation.z = -sw; v.armL.rotation.z = -sw * 0.8; v.armR.rotation.z = sw * 0.8;
@@ -315,6 +357,7 @@ function animateWalker(v: WalkerVisual, phase: number, speed: number, id: number
   v.body.rotation.z = -Math.min(1, speed / foot.speed) * 0.12; v.body.rotation.x = 0;
   if ((posing.get(id) ?? 0) > nowMs) { v.armL.rotation.z = v.armR.rotation.z = 1.35; v.body.rotation.z = -0.14; }      // bras tendus
   else if ((hugged.get(id) ?? 0) > nowMs) { v.body.rotation.x = Math.sin(nowMs / 420) * 0.13; v.body.rotation.z = 0.1; v.body.position.y = -0.04; }  // dodeline
+  if (tilt > 0) { v.body.rotation.z = tilt; v.armL.rotation.z = -1.2; v.armR.rotation.z = -1.0; v.legL.rotation.z = 0.15; v.legR.rotation.z = -0.1; }   // renversé
 }
 
 // Cœurs : petite réserve de sprites recyclés.
@@ -359,7 +402,7 @@ function renderRemotes(dt: number): void {
       const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 2.4;
       rv.wv.root.position.set(r.x, 0, -r.y); rv.wv.root.rotation.y = r.h;
-      animateWalker(rv.wv, rv.phase, speed, r.id);
+      animateWalker(rv.wv, rv.phase, r.tilt > 0 ? 0 : speed, r.id, r.tilt, r.z);
     }
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);
@@ -383,7 +426,7 @@ function render(alpha: number, dt: number): void {
   cars.forEach((c, i) => carLights.set(i, c.v.root.position.x, -c.v.root.position.z, c.v.root.rotation.y));
   for (let i = 0; i < AI_N; i++) carLights.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
   carLights.commit();
-  for (let i = 0; i < PED_N; i++) { const p = peds[i]; crowd.set(i, p.st.x, p.st.y, p.st.h, p.phase, p.amp); if (i + 1 >= crowdShown) break; }
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; crowd.set(i, p.st.x, p.st.y, p.st.h, p.phase, p.amp, p.z, p.tilt); if (i + 1 >= crowdShown) break; }
   crowd.commit();
   renderRemotes(dt); renderHearts();
   const foc = mode === 'car' ? cars[driving].s : walker; world.update(nowMs / 1000, foc.x, foc.y);
@@ -406,7 +449,7 @@ function render(alpha: number, dt: number): void {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
     const speed = Math.hypot(walker.vx, walker.vy);
     wv.root.position.set(x, 0, -y); wv.root.rotation.y = lerpAngle(wPrev.h, walker.h, alpha);
-    walkPhase += speed * dt * 2.4; animateWalker(wv, walkPhase, speed, net.id);
+    walkPhase += speed * dt * 2.4; animateWalker(wv, walkPhase, meBody.down > 0 ? 0 : speed, net.id, meBody.tilt, meBody.z);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
     if (!look.active && speed > 1.5) {
@@ -481,7 +524,7 @@ if (TEST) {
     run: (n: number) => { for (let i = 0; i < n; i++) { acc = 0; advance(performance.now(), DT); } },
     step: (n: number) => { for (let i = 0; i < n; i++) step(); },
     render: () => { nowMs = performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
-    ai, fx,
+    ai, fx, peds, world, meBody, dummyBody,
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,
