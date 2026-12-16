@@ -334,3 +334,40 @@ Après fusion de `claude/quirky-hypatia-8rjhja` : tsc, 26 tests, shots (48 à 13
 - `anim.mjs` : planche du câlin toutes les 400 ms sur 4,8 s, cadrée sur les deux profils.
 - Après fusion de `claude/quirky-hypatia-8rjhja` (environnement, passe 2) : page 3 502 209 octets ; binaire des personnages 1 030 300 octets.
 - Non fait : rotation de la tête vers l'autre (B28), dents.
+## Outillage (T20) — vérification en une commande et planches d'images
+
+Depuis `client/` :
+
+```
+npm run check                      # tsc, vitest, build, server, shots, cast, looks, env, anim, multi — résumé compact
+npm run check -- --fast            # tsc + vitest + build (≈ 15 s)
+npm run check -- --only=shots,env  # ou --skip=anim,multi
+npm run check -- --only=anim --seq=poing,plaquage   # planches p-seq-* choisies (poing-rendu et plaquage-releve/rendu supposent poing / plaquage avant)
+npm run check -- --keep='p-seq-poing*,v6-*'          # après la run, git checkout des qa/*.jpg suivis qui ne correspondent pas
+npm run check -- --par             # shots, cast, looks, env en parallèle (≈ 1 min 20 au lieu de 2 min 50 ; mêmes appels de dessin)
+node test/sheet.mjs ../qa/a.jpg ../qa/b.jpg --width 1400 --cols 2
+node test/sheet.mjs ../qa/p-seq-poing.jpg --crop 0,0,1500,704 [--zoom 2]
+node test/sheet.mjs --diff <rév> ../qa/v2-fontaine.jpg [--crop x,y,w,h]
+```
+
+- Les journaux complets sont dans `qa/.logs/<étape>.log`, les planches dans `qa/.sheets/` (les deux ignorés par git ; `qa/` est à la racine du dépôt). Code de sortie non nul si une étape échoue ; en échec, les dernières lignes utiles et le chemin du journal sont affichés. Les avertissements « GL Driver Message … GPU stall » de SwiftShader ne comptent pas comme erreurs de page.
+- `multi.mjs` : port pris dans `PORT_MULTI` sinon libre ; ne tue que son serveur (sortie normale, échec, SIGINT/SIGTERM, délai `MULTI_TIMEOUT_MS`, 240 s par défaut) ; deux lancements simultanés : 37/37 chacun. Plus de `pkill` ni de `flock`.
+- `anim.mjs` : `SEQ=nom,nom` ne joue que les planches nommées (sans le préfixe `p-seq-`).
+- Les triangles varient de ~0,5 % d'une exécution à l'autre (foule tirée au hasard), en séquentiel comme en parallèle ; les appels de dessin sont identiques.
+- `sheet.mjs` : la planche est une page HTML capturée par Playwright (Chrome système), JPEG qualité 80 ; affiche chemin et taille en pixels.
+
+Run complète sur cette machine (8 min 50 s) :
+
+```
+ok    tsc       2.1s
+ok    vitest    5.9s  26/26 tests
+ok    build     2.3s  index.html 3479047 o
+ok    server    0.1s  server.mjs 32356 o
+ok    shots    1m05s  appels 48-131, tris 268074-376630 (max v2-calin), 0 erreur(s) page
+ok    cast     29.4s  0 erreur(s) page
+ok    looks    46.8s  0 erreur(s) page
+ok    env      12.2s  appels 39-102, tris 258404-328626 (max e-sol), 0 erreur(s) page
+ok    anim     5m09s  0 erreur(s) page
+ok    multi    57.3s  37/37 contrôles, appels 119, 0 erreur(s) page
+OK : 10 étape(s), 8m50s
+```

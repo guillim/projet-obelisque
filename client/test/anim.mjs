@@ -29,7 +29,10 @@ console.log('glissement (m/s) moyenne, 95e centile, images au sol :', JSON.strin
 await p.screenshot({ path: '../qa/p-direct-promeneur.jpg', type: 'jpeg', quality: 85 }); console.log(JSON.stringify(r));
 // Coup de poing (T13) : le vrai jeu, hors ligne, image par image sur l'horloge de test. Chaque planche aligne des vues de profil prises toutes les 50 ms
 // (l'instant est écrit sous chaque vue, en ms depuis le départ du geste ; le contact est prévu à 170 ms).
+// SEQ=poing,plaquage... (liste de noms, sans le préfixe p-seq-) : ne joue que ces planches. « poing-rendu » et « plaquage-releve/rendu » supposent l'état laissé par « poing » / « plaquage ».
+const SEQ = process.env.SEQ ? process.env.SEQ.split(',') : null;
 const strip = async (name, setup, n, every = 3) => {
+  if (SEQ && !SEQ.includes(name.replace(/^p-seq-/, ''))) return null;
   const shots = [], cam = await p.evaluate(setup);
   for (let k = 0; k < n; k++) {
     await p.evaluate(([c, every]) => { const g = window.__game; for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); const d = c.d ?? 5; g.shot(c.x + c.nx * d, c.cy ?? 1.25, -(c.y + c.ny * d), c.x, c.ty ?? 0.95, -c.y, c.fov ?? 34); }, [cam, every]);
