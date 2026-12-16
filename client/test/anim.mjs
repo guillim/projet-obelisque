@@ -75,7 +75,7 @@ const reset = () => { const g = window.__game, d = g.dummyBody.st; for (const pd
   d.x = 22.5; d.y = -30; d.h = 0; d.vx = d.vy = 0; g.dummyBody.tilt = 0; g.dummyBody.down = 0; g.setProfile(6); };
 await p.evaluate(reset);
 console.log('visages, câlin :', JSON.stringify(await strip('p-seq-visage-calin', () => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x + 0.62, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.hug();
-  return { x: d.x + 0.4, y: d.y, nx: 0.12, ny: -0.99, d: 4, cy: 1.56, ty: 1.52, fov: 12.5 }; }, 12, 24)), JSON.stringify(await p.evaluate(() => { const P = window.__game.people; return { moi: [...P.expr(36)].map(v => +v.toFixed(2)), mannequin: [...P.expr(37)].map(v => +v.toFixed(2)) }; })));
+  return { x: d.x + 0.4, y: d.y, nx: 0.12, ny: -0.99, d: 4, cy: 1.56, ty: 1.5, fov: 16.5 }; }, 12, 24)), JSON.stringify(await p.evaluate(() => { const P = window.__game.people; return { moi: [...P.expr(36)].map(v => +v.toFixed(2)), mannequin: [...P.expr(37)].map(v => +v.toFixed(2)) }; })));
 // Coup de poing : la surprise du mannequin, vu de trois quarts face (une vue toutes les 50 ms)
 await p.evaluate(reset);
 console.log('visages, coup de poing :', JSON.stringify(await strip('p-seq-visage-poing', () => { const g = window.__game, d = g.dummyBody.st; g.setProfile(0); g.setWalker({ x: d.x + 1.25, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.punch();

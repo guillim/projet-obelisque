@@ -322,3 +322,15 @@ Mesures (SwiftShader, 844 × 390 × 2, processeur partagé avec d'autres tâches
 Page prête (médiane de 8 chargements) : 2,95 s avant, environ 3,6 s en première version, 3,05 s maintenant. Ces séries ont été faites avant la fusion de la branche principale et avant les deux derniers allègements (candélabres, 90 arbres proches au lieu de 110), qui ne peuvent que réduire le coût.
 
 Après fusion de `claude/quirky-hypatia-8rjhja` : tsc, 26 tests, shots (48 à 131 appels, 268 à 352k triangles en vues ordinaires, 372k `v6-foule`, 377k câlin, soit environ 7k de plus que la branche principale dans ces deux cas), cast, anim (5 min 20 sur cette machine chargée), looks, env (39 à 102 appels, 258 à 328k), multi 37/37 — sans erreur de page. Textures : environ + 9 Mo par rapport à avant T7 (+ 16 en première version). Page : environ + 22 Ko. Rien n'a été vu sur un iPhone.
+
+## T4 — corrections après relecture (16 déc., builder-A)
+
+- Paupière fermée noire : la ligne des cils était une bande gaussienne en hauteur (σ 0,7 à 1,1 mm) alors que la paupière visible de la base ne fait que 1,4 mm ; fermée, elle s'étire sur un centimètre et tout devenait sombre. `bake.py` : champ `LASH` par sommet (bord libre de la paupière du haut : sommets que la fermeture fait descendre, les plus bas de leur colonne), passé par la rastérisation comme sixième attribut ; `paint` peint `lash^1,3` (cils) ou `lash^1,9`.
+- Paupières bosselées d'un côté : c'était l'éclairage, les normales restaient celles de l'œil ouvert. Chaque canal porte maintenant un écart de normale (normale du maillage déformé moins normale au repos ; pour les paupières, par profil). Texture 384 × 16, six texels par sommet ; `people.ts` lit les six dans le préambule du shader de sommets (`moP`, `moN`), `objectNormal = normalize(gzM * objectNormal + moN)`.
+- Symétrie : `expr_delta` moyenne chaque canal avec son miroir (table `_MIR`), certaines unités gauche / droite n'ayant pas le même nombre de sommets (sourcils externes : 66 et 74).
+- Surprise : sourcils `up` 1,5, `inner-up` et `extern-up` 0,8, `eye-*-opened-up` 1,7, `mouth-open` 0,2, `mouth-pursing` 0,32, `mouth-protusion` 0,12 (bouche arrondie plutôt que fendue).
+- `face()` : la surprise vient du geste reçu (0,9 s) ou d'une bascule en cours (`tilt` qui monte), plafonnée à 1 s (`shockT`), retombée à 3 /s ; plus de regard fixe au sol. Sourire : `smileTo` = instant du geste de câlin + `HUG_MS`, pour les deux personnes.
+- `commit()` : au-delà de 3 m de la caméra (plein effet à 7 m), sourire × 1,5 et surprise × 1,3.
+- `anim.mjs` : planche du câlin toutes les 400 ms sur 4,8 s, cadrée sur les deux profils.
+- Après fusion de `claude/quirky-hypatia-8rjhja` (environnement, passe 2) : page 3 502 209 octets ; binaire des personnages 1 030 300 octets.
+- Non fait : rotation de la tête vers l'autre (B28), dents.
