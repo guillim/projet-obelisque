@@ -433,3 +433,7 @@ OK : 10 étape(s), 8m50s
 - Outillage : `test/cars.mjs` gagne les vues `lod-pres` / `lod-loin` (33 et 45 m, même cadrage), `coeurs` (cœurs devant une voiture), `arret-b` et `recul-b` (feux à l'arrêt et en marche arrière) ; étape `cars` ajoutée à `test/check.mjs`.
 - Vérifié en émulation : tsc, 26 tests, shots, cast, looks, env, cars, anim sans erreur de page ; multi 37/37. Rien vu sur un iPhone.
 - Reste : pare-brise du SUV un peu plus pâle au niveau lointain ; vitres du côté opposé non teintées ; peinture un peu éclaircie en vue rasante (capot, toit) ; citadine dessinée 21 cm plus courte à chaque bout que la forme de collision (question au propriétaire).
+
+## T12 — README et design (16 déc.)
+
+Réécriture de `README.md` (contenu actuel, build, `npm run check` et options, `sheet.mjs`, limites, crédits MakeHuman/Quaternius/OSM) et de `docs/design.md` (Colyseus retiré : le relais est `ws` ; dimensions plus « provisoires » ; budget et ombre dynamique corrigés ; lien mort vers `docs/plan.md` retiré). Vérifié par grep : port 2567, `SEND_HZ` 15, `INTERP_MS` 130, ratio de pixels 0,75 à 2. Coups de pied et plaquage MMA non mentionnés (autres branches).
