@@ -17,7 +17,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
-| H1 | Test the 16 Dec build on iPhone: fluidity with the pixel-ratio cap at 2, load time of the 3.2 MB page, look and movement of the new characters | 16 Dec |
 | H2 | Allow `quaternius.com` in Claude's allowed domains, if motion-captured animation is wanted (T2) | 16 Dec |
 | H3 | Allow open-data hosts (OpenStreetMap / Overpass, Paris open data), if real dimensions of the square are wanted (T6) | earlier |
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
@@ -27,19 +26,23 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 The owner's current direction: push realism further, characters first, without losing fluidity.
 
+**Owner's verdict on the 16 Dec build (iPhone):** fluidity good, load time good. Characters look and move better but are at about **40 % of the ideal**. Textures and objects of the environment: same feeling, about 40 %. Cars are better. Treat "40 %" as the baseline: each pass on T1, T3 and T7 should state what it moved and ask him for a new figure.
+
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1 | Characters, visual pass 3: cleaner sleeve and trouser hems, real hair volume (short styles look painted on), more varied faces, less skin-tight clothing on some profiles | todo | — | All in `tools/humans/bake.py`. Check with `test/cast.mjs` close-ups |
+| T1 | Characters, visual pass 3 (owner rates them 40 % of the ideal): cleaner sleeve and trouser hems, real hair volume (short styles look painted on), more varied and more detailed faces, skin and fabric detail, less skin-tight clothing on some profiles | todo | — | All in `tools/humans/bake.py`. Check with `test/cast.mjs` close-ups. Expect several passes |
 | T2 | Motion-captured animation in place of the computed gait | blocked | — | Needs H2. Plan: retarget CC0 clips to the 22-bone rig offline, store sampled poses in the bone-texture format |
-| T3 | Animation polish with the current computed system: hands and fingers, running arms, turning, start and stop, idle variety | todo | — | `client/src/people.ts`, `pose()`. Independent of T2 |
+| T3 | Movement polish with the current computed system. **First: arms when running** (owner's explicit request: they must behave better: bent elbows, natural swing close to the body, relaxed hands, no reaching forward). Then hands and fingers, turning, start and stop, idle variety | todo | — | `client/src/people.ts`, `pose()`. Independent of T2. Judge on `qa/p-course.jpg` and on a short frame sequence, not one still |
 | T4 | Faces: blinking and a few expressions (smile on hug, surprise on impact) | todo | — | Needs extra bones or morph deltas in the bake; measure the cost first |
 | T5 | Verify the hug pose and the knocked-down pose with the new skeleton, from close up | todo | — | Only seen from far in captures so far |
 | T6 | Real dimensions and layout of the square from open data | blocked | — | Needs H3. `shared/world.ts` values are provisional |
-| T7 | Environment realism pass 2: materials, façade relief, vegetation, water, night or golden-hour variant | todo | — | Keep the draw-call budget (≤ ~140) |
-| T8 | Cars: more realistic bodies and interiors, wheels that steer and spin visibly, damage-free impact reactions | todo | — | No real brands |
+| T7 | Environment realism pass 2 (owner rates textures and objects 40 % of the ideal; pass 1 was "better but needs more work"): higher-quality textures on ground, stone, metal and water; more detailed objects (lamps, fountains, statues, benches, kiosks, bollards); façade relief; vegetation | todo | — | Keep the draw-call budget (≤ ~140). Expect several passes |
+| T8 | Cars: two realistic models in place of the current bodies. Owner's references: a compact electric SUV in the style of a Tesla Model Y, and a 2000s French supermini in the style of a Renault Clio 3. Realistic proportions, glass, lights, wheels that steer and spin visibly, simple interior | todo | — | Original designs in those two categories: same class and proportions, **no badges, names or exact replica of the real bodies** (`CLAUDE.md` section 3). Player cars and AI traffic both use the two models, with colour variants |
 | T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo | blocked | — | Needs H4. Script ready in `deploy/setup.sh` |
 | T10 | Real-phone multiplayer test: hug, hit relay, shared props, tag between two iPhones | blocked | — | Needs T9 |
 | T11 | Load time: lighter page (texture compression, smaller character data, lazy decode) | todo | — | Page went from 0.7 MB to 3.2 MB with the new characters |
+| T13 | New action: **punch** (coup de poing). Button on foot, short reach, animation, the target staggers or is knocked back and recovers. Works on pedestrians, the mannequin and other players (relayed by the server like the car hit) | todo | — | Non-graphic: no blood, no injury, people always get back up. Needs a cooldown and a server-side range check, like the hug |
+| T14 | New action: **takedown**. Close-range move that brings the target to the ground for a few seconds, with a two-person animation, then both get back up | todo | — | Same rules as T13. Build after T13 and reuse its relay. Decide with the owner how it differs from the hug's 5 s lull (duration, immunity) |
 | T12 | Refresh `README.md` and `docs/design.md` to match the code (they still mention early choices such as Colyseus) | todo | — | Small |
 
 ## Backlog (not ordered, not started)
@@ -51,6 +54,7 @@ The owner's current direction: push realism further, characters first, without l
 | B3 | Player customisation: choose profile and shirt colour on the start screen |
 | B4 | More pedestrians behaviours: groups, sitting on benches, phone in hand |
 | B5 | Emoji reactions between players |
+| B8 | Sounds and screen feedback for punch and takedown |
 | B6 | Lap leaderboard kept on the server |
 | B7 | Install as a home-screen app (manifest, icons) once hosted on a real URL |
 
@@ -70,14 +74,15 @@ The owner's current direction: push realism further, characters first, without l
 | D10 | Impact physics: people thrown and getting back up, knockable bollards and signals, shared knocked props | Dec | Owner: "C'est très bien" |
 | D11 | Gold coins challenge, tag game, anti-teleport fix on the server | Dec | 17 checks pass |
 | D12 | Characters v1: articulated primitives, painted faces, 10 profiles | 16 Dec | Superseded by D13 |
-| D13 | Characters v2: real human meshes (MakeHuman CC0), offline bake, instanced skinning, two detail levels | 16 Dec | 16 unit tests and 17 multiplayer checks pass, no page errors. Not yet seen on iPhone (H1) |
-| D14 | Resolution: pixel-ratio cap raised from 1.5 to 2, dynamic guard kept | 16 Dec | Not yet seen on iPhone (H1) |
+| D13 | Characters v2: real human meshes (MakeHuman CC0), offline bake, instanced skinning, two detail levels | 16 Dec | Tests pass. Owner on iPhone: better, about 40 % of the ideal |
+| D14 | Resolution: pixel-ratio cap raised from 1.5 to 2, dynamic guard kept | 16 Dec | Owner on iPhone: fluidity good, load time good |
 | D15 | Repo pushed to GitHub, `CLAUDE.md` and this plan written | 16 Dec | — |
 
 ## Log
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 16 Dec — owner — iPhone verdict on the 16 Dec build: fluidity and load time good; characters and environment at about 40 % of the ideal; cars better. New requests added: running arms first in T3, punch (T13), takedown (T14), two realistic car models (T8).
 - 16 Dec — orchestrator — Plan file created; old `docs/plan.md` removed. Orchestrator and fresh-context reviewer rules added to `CLAUDE.md`.
-- 16 Dec — orchestrator — D13, D14 published to the artifact and pushed. Waiting on H1.
+- 16 Dec — orchestrator — D13, D14 published to the artifact and pushed.
 - 16 Dec — owner — Deployment postponed until the game is much better (H4).
