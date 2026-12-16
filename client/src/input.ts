@@ -63,6 +63,14 @@ export function releaseAll(): void {
 
 const k = (...c: string[]) => c.some(x => keys.has(x));
 export const keyAction = () => k('KeyE', 'Enter');
+export const keyPunch = () => k('KeyF');
+export const keyTake = () => k('KeyG');
+// Bouton d'action immédiate : réagit dès que le doigt se pose (un « click » arrive trop tard pour un geste vif).
+export function tapButton(id: string, fn: () => void): void {
+  const b = document.getElementById(id)!;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
 
 export function readStick(): typeof stick {
   const kx = (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA', 'KeyQ') ? 1 : 0);

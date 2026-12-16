@@ -3,11 +3,16 @@
 // Rendu : un maillage instancié par profil et par niveau de détail, déformé par un squelette de 22 os
 // dont les matrices sont rangées dans une petite texture (une ligne par personne).
 // Animation : clips CC0 de Quaternius recalés hors ligne sur ce squelette (tools/anim), mélangés ici selon la vitesse ; seuls les bras du câlin sont calculés.
+// Gestes ponctuels (coup de poing, coup encaissé, plaquage donné ou reçu) : clips joués sur l'horloge fournie par le jeu.
 import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
+import { PUNCH_HIT_MS, TAKE_HIT_MS } from '@shared/proto';
 
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean }
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean;
+  /** Geste en cours (ACT_*) et secondes écoulées depuis son départ ; ignoré avant 0 et après la fin du geste. */
+  act?: number; actT?: number }
+export const ACT_PUNCH_R = 1, ACT_PUNCH_L = 2, ACT_HIT = 3, ACT_TAKE = 4, ACT_DOWN = 5;   // direct du droit, direct du gauche, coup encaissé, plaquage donné, plaquage reçu
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void; commit(cx?: number, cz?: number, first?: number): void; profileOf(i: number): number;
@@ -18,6 +23,7 @@ export interface People {
 }
 export const PROFILE_COUNT = META.profiles.length;
 
+const HAIR_FAR_U = 990 / 1024;
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
 const LOD_DIST = 13, NEAR_MAX = 3;   // maillage détaillé : à moins de 13 m de la caméra, et pour 3 personnes au plus (≈ 20k triangles chacune, ombre comprise)
 
@@ -39,20 +45,67 @@ const CLIPS: Record<string, Clip> = (() => {
   return out;
 })();
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
+// Gestes : seul le haut du corps (de la colonne aux mains) suit le clip ; bassin et jambes restent à l'attente ou à la marche, les pieds ne glissent donc pas.
+// Coup de poing : une frappe, pas une poussée. Le clip est relu sur une table [seconde, image] : garde levée, bras lancé en 60 ms,
+// contact à PUNCH_HIT_MS, puis le bras revient aussitôt (le clip d'origine le laisse tendu un tiers de seconde ; ces images sont sautées).
+// Coup encaissé : le clip part de la pose d'impact (buste et tête rejetés en arrière) et revient.
+const HIT_S = PUNCH_HIT_MS / 1000, PUNCH_LEN = 0.46, HIT = CLIPS.touche, HIT_LEN = 0.75;
+const PUNCH: [Clip, number[][]][] = [
+  [CLIPS.poing, [[0, 4], [HIT_S - 0.06, 4], [HIT_S, 6], [HIT_S + 0.03, 6.6], [HIT_S + 0.031, 14.5], [HIT_S + 0.15, 22], [1, 24]]],
+  [CLIPS.jab, [[0, 3], [HIT_S - 0.06, 3], [HIT_S, 5], [HIT_S + 0.03, 5.6], [HIT_S + 0.031, 9.5], [HIT_S + 0.15, 16], [1, 21]]],
+];
+// Plaquage : gestes du corps entier, mélangés aux autres clips. L'auteur se fend et pousse des deux mains (pose du clip « pousse »), bras tendus
+// à l'instant du contact, puis se redresse. La cible joue « chute » à partir du contact : projetée en arrière, elle finit allongée sur le dos,
+// dans la pose d'où part le clip « se relever ».
+const PUSH = CLIPS.pousse, FALL = CLIPS.chute, TAKE_S = TAKE_HIT_MS / 1000, TAKE_LEN = TAKE_S + 0.62;
+// La chute est relue sur une table [seconde, image] : elle recule et s'assied en une demi-seconde (le temps de la glissade), bascule sur le dos, puis se pose.
+const FALL_MAP = [[0, 1], [0.12, 2.6], [0.5, 6], [0.72, 7.5], [1.25, FALL.n - 1]], FALL_END = 1.25, DOWN_LEN = FALL_END + 0.3;
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 
 function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
 
 const SKIN_VERT = `
 attribute vec4 aBi; attribute vec4 aBw; attribute vec2 aUv2; attribute float aFw; attribute vec3 aShirt;
-uniform highp sampler2D uBones; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; mat4 skM;
+uniform highp sampler2D uBones; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec3 vHp; mat4 skM;
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3;
 	vec4 a = texelFetch( uBones, ivec2( x, gl_InstanceID ), 0 ), b = texelFetch( uBones, ivec2( x + 1, gl_InstanceID ), 0 ), c = texelFetch( uBones, ivec2( x + 2, gl_InstanceID ), 0 );
 	return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
 void main() {
 	skM = aBw.x * pBone( aBi.x ) + aBw.y * pBone( aBi.y ) + aBw.z * pBone( aBi.z ) + aBw.w * pBone( aBi.w );
-	vUv2 = aUv2; vFw = aFw; vShirt = aShirt;`;
-function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void): void {
+	vUv2 = aUv2; vFw = aFw; vShirt = aShirt; vHp = position;`;
+// Cheveux : les mèches sont calculées, pas peintes. Autour de l'axe de l'épi (uHa, uHb), l'angle donne un numéro de mèche ; trois
+// échelles de bruit (touffes, mèches, cheveux) forment une « force » de mèche. Le sommet porte un seuil de coupe : le pixel est écarté
+// si sa mèche est plus faible (test alpha, ni mélange ni tri), ce qui effile les bords et les pointes. De loin, chaque échelle se fond
+// dans sa moyenne dès qu'elle passe sous le pixel : pas de fourmillement. La même force nuance la couleur et décale le reflet.
+// Ce shader n'habille que la chevelure du maillage détaillé (son propre groupe de triangles, 3 personnes au plus) : le corps et tout le
+// niveau lointain gardent un shader sans « discard », pour que le rejet précoce en profondeur reste entier sur les GPU à tuiles.
+const HAIR_FRAG = `uniform vec3 uHc, uHa, uHb, uHair; varying vec2 vUv2; varying float vFw; varying vec3 vHp;
+float hHash( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
+float hNoise( float x, float per ) { float i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( hHash( mod( i, per ) + per ), hHash( mod( i + 1.0, per ) + per ), f ); }
+float hNoise2( vec2 p, float per ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); float a = mod( i.x, per ) + i.y * 57.0 + per, b = mod( i.x + 1.0, per ) + i.y * 57.0 + per;
+	return mix( mix( hHash( a ), hHash( b ), f.x ), mix( hHash( a + 57.0 ), hHash( b + 57.0 ), f.x ), f.y ); }
+vec3 hairColor( vec3 base ) {
+	float cut = -vFw - 1.0, v = vUv2.x;
+	vec3 d = vHp - uHc; float a = dot( d, uHa ), b = dot( d, uHb ), r2 = a * a + b * b + 1e-6;
+	float ang = atan( a, b ), x = ang * 10.18592 + 32.0;      // 64 touffes par tour
+	float fw = 10.18592 * ( abs( b * dFdx( a ) - a * dFdx( b ) ) + abs( b * dFdy( a ) - a * dFdy( b ) ) ) / r2;
+	float k1 = clamp( 0.45 / max( fw, 1e-4 ), 0.0, 1.0 ), k2 = clamp( 0.45 / max( fw * 4.0, 1e-4 ), 0.0, 1.0 ), k3 = clamp( 0.45 / max( fw * 12.0, 1e-4 ), 0.0, 1.0 );
+	float s1, s2, s3;
+	if ( uHair.x > 0.5 ) {      // cheveux crépus : des boucles serrées plutôt que des mèches
+		float y = v * 26.0; s1 = hNoise2( vec2( x, y ), 64.0 ); s2 = hNoise2( vec2( x * 3.0, y * 3.0 + 7.3 ), 192.0 ); s3 = hNoise2( vec2( x * 8.0, y * 8.0 + 3.1 ), 512.0 ); k2 = clamp( 0.45 / max( fw * 3.0, 1e-4 ), 0.0, 1.0 ); k3 = clamp( 0.45 / max( fw * 8.0, 1e-4 ), 0.0, 1.0 );
+	} else {
+		x += 0.3 * sin( v * 7.0 + ang * 5.0 ) + 0.05 * sin( v * 19.0 + ang * 17.0 );      // les mèches ondulent un peu
+		s1 = hNoise( x, 64.0 ); s2 = hNoise( x * 4.0, 256.0 ); s3 = hNoise( x * 12.0, 768.0 );
+	}
+	s1 = mix( 0.5, s1, k1 ); s2 = mix( 0.5, s2, k2 ); s3 = mix( 0.5, s3, k3 );
+	float s = 0.42 * s1 + 0.36 * s2 + 0.22 * s3;
+	if ( s < cut ) discard;
+	float tone = ( 0.5 + 0.62 * s + uHair.z * 0.5 * ( s2 - 0.5 ) ) * ( 0.86 + 0.28 * s3 ) * ( 1.0 + 0.16 * step( 0.3, cut ) );      // creux entre les touffes plus sombres, mèches du dessus plus claires
+	float hl = exp( -pow( ( v - 0.5 - ( s - 0.5 ) * 0.35 ) / 0.13, 2.0 ) ) + 0.6 * exp( -pow( ( v - 1.75 - ( s - 0.5 ) * 0.4 ) / 0.2, 2.0 ) );
+	return base * tone * ( 1.0 - 0.18 * smoothstep( 0.25, 0.0, v ) ) + ( base * 0.9 + 0.06 ) * hl * uHair.y * ( 0.4 + 0.6 * s2 );
+}
+`;
+function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void, key = 'd'): void {
   m.onBeforeCompile = sh => {
     sh.uniforms.uBones = { value: bones };
     sh.vertexShader = sh.vertexShader.replace('void main() {', SKIN_VERT)
@@ -60,7 +113,7 @@ function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { unifo
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;');
     extra?.(sh);
   };
-  m.customProgramCacheKey = () => 'people' + (extra ? 'c' : 'd');
+  m.customProgramCacheKey = () => 'people' + key;
 }
 
 export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture): People {
@@ -75,30 +128,48 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
   META.profiles.forEach((pm, pi) => {
-    const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = view(Uint16Array, pm.eidx);
-    const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
+    const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint8Array, pm.euv), ebi = view(Uint8Array, pm.ebi), ebw = view(Uint8Array, pm.ebw), eh = view(Uint8Array, pm.eh);
+    // Ajouts (revers, chaussures, chevelure, lunettes) : sommets propres au profil, listes de triangles partagées (indices locaux)
+    const part = (k: number, hair: boolean) => pm.eparts.flatMap(q => q[k] < 0 || (q[0] >= pm.hOff) !== hair ? [] : Array.from(view(Uint16Array, META.eblocks[q[k]]), v => v + nC + q[0]));
+    const eidx = [1, 2].map(k => [part(k, false), part(k, true)]);     // par niveau : ajouts du corps, puis chevelure (toujours en fin de liste)
+    const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), UF = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
     for (let i = 0; i < nV; i++) {
       for (let k = 0; k < 3; k++) { pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0); nrm[i * 3 + k] = nq[i * 3 + k] / 127; }
       if (i < nC) { U[i * 2] = uv[i * 2] / 65535; U[i * 2 + 1] = uv[i * 2 + 1] / 65535; U2[i * 2] = uv2[i * 2] / 65535; U2[i * 2 + 1] = uv2[i * 2 + 1] / 65535; FW[i] = fw[i] / 255; for (let k = 0; k < 4; k++) { BI[i * 4 + k] = bi[i * 4 + k]; BW[i * 4 + k] = bw[i * 4 + k] / 255; } }
-      else { const e = i - nC; U[i * 2] = euv[e * 2] / 65535; U[i * 2 + 1] = euv[e * 2 + 1] / 65535; BI[i * 4] = B.head; BW[i * 4] = 1; }
+      else { const e = i - nC; U[i * 2] = euv[e * 2] / 255; U[i * 2 + 1] = euv[e * 2 + 1] / 255; if (e < pm.nES) { BI[i * 4] = ebi[e * 2]; BI[i * 4 + 1] = ebi[e * 2 + 1]; BW[i * 4] = ebw[e] / 255; BW[i * 4 + 1] = 1 - BW[i * 4]; } else { BI[i * 4] = B.head; BW[i * 4] = 1; }
+        // chevelure : aFw négatif = -(1 + coupe), aUv2.x = position le long de la mèche (voir HAIR_FRAG)
+        if (e >= pm.hOff) { const h = e - pm.hOff; U2[i * 2] = eh[h * 2] / 80; FW[i] = -1 - eh[h * 2 + 1] / 255; } }
     }
+    // De loin la chevelure est pleine et unie : elle prend la teinte moyenne des mèches, peinte à droite de l'échantillon de cheveux
+    UF.set(U); for (let i = nC + pm.hOff; i < nV; i++) UF[i * 2] = HAIR_FAR_U;
     rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
     const body = load(BODY[pi]), face = load(FACE[pi]);
     meshes.push([0, 1].map(lod => {
       const g = new THREE.BufferGeometry(), a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
-      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
-      const ix = new Uint16Array(idx[lod].length + eidx.length); ix.set(idx[lod]); ix.set(eidx, idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(lod ? UF : U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
+      const eb = eidx[lod][0], eh2 = eidx[lod][1], nB = idx[lod].length + eb.length;
+      const ix = new Uint16Array(nB + eh2.length); ix.set(idx[lod]); ix.set(eb, idx[lod].length); ix.set(eh2, nB); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      const split = lod === 0 && eh2.length > 0; if (split) { g.addGroup(0, nB, 0); g.addGroup(nB, eh2.length, 1); }
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const data = new Float32Array(NB * 3 * n * 4), bones = new THREE.DataTexture(data, NB * 3, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
       patch(mat, bones, sh => {
         sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
         sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
-	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, vFw );
-	float sm = dot( texture2D( uMask, vMapUv ).rg, uSel ) * ( 1.0 - vFw );
+	float fwc = max( vFw, 0.0 );
+	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, fwc );
+	float sm = dot( texture2D( uMask, vMapUv ).rg, uSel ) * ( 1.0 - fwc );
 	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`);
-      });
-      const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
+      }, 'c');
+      let hairMat: THREE.MeshStandardMaterial | null = null;
+      if (split) {
+        hairMat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 }); const H = pm.hair;
+        patch(hairMat, bones, sh => {
+          sh.uniforms.uHc = { value: new THREE.Vector3(...H.c) }; sh.uniforms.uHa = { value: new THREE.Vector3(...H.a) }; sh.uniforms.uHb = { value: new THREE.Vector3(...H.b) }; sh.uniforms.uHair = { value: new THREE.Vector3(H.curl, H.shine, H.mix) };
+          sh.fragmentShader = HAIR_FRAG + sh.fragmentShader.replace('#include <map_fragment>', '\n\tdiffuseColor.rgb *= hairColor( texture2D( map, vMapUv ).rgb );');
+        }, 'h');
+      }
+      const im = new THREE.InstancedMesh(g, hairMat ? [mat, hairMat] : mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
       if (lod === 0) { const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(dm, bones); im.customDepthMaterial = dm; }
       scene.add(im); return { im, bones, data, shirt };
     }));
@@ -155,7 +226,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const pf = prof[i], R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y, tilt = q.tilt ?? 0;
       // Temps écoulé et distance parcourue depuis la dernière image de cette personne
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
-      let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0; lx[i] = q.x; ly[i] = q.y;
+      let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0;
+      if ((q.x - lx[i]) * Math.cos(q.h) + (q.y - ly[i]) * Math.sin(q.h) < 0) dist = -dist;   // à reculons : le cycle de pas remonte, les pieds restent posés
+      lx[i] = q.x; ly[i] = q.y;
       const ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k);
       spd[i] += (q.speed - spd[i]) * ease(9); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4);
       const sp = spd[i];
@@ -163,7 +236,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
       const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, u1 = sstep(1.55 * vW, 0.74 * vJ, sp), u2 = sstep(1.3 * vJ, 0.86 * vR, sp);
       const wW = 1 - u1, wJ = u1 * (1 - u2), wR = u1 * u2, stride = vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR;
-      cyc[i] = (cyc[i] + dist / stride) % 1;
+      cyc[i] = (cyc[i] + dist / stride + 1) % 1;
       const move = sstep(0.08, 0.5 * vW, sp);
       // Renversé : fondu vers la pose allongée pendant la chute, puis clip « se relever » joué sur sa propre horloge
       if (tilt > 0.05 && tilt >= prevTilt[i] - 1e-4) fallen[i] = 1;
@@ -171,15 +244,32 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       if (fallen[i] === 2) { rise[i] += dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
       prevTilt[i] = tilt;
       const sol = fallen[i] === 1 ? sstep(0, 1, tilt / (Math.PI / 2)) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
-      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
+      // Gestes : clip, image et poids
+      const act = q.act ?? 0, at = q.actT ?? -1; let gc: Clip | undefined, gf = 0, gw = 0;
+      if ((act === ACT_PUNCH_R || act === ACT_PUNCH_L) && at >= 0 && at < PUNCH_LEN) {
+        const [cl, map] = PUNCH[act - 1]; let k = 1; while (map[k][0] < at) k++;
+        gc = cl; gf = map[k - 1][1] + (map[k][1] - map[k - 1][1]) * (at - map[k - 1][0]) / (map[k][0] - map[k - 1][0]); gw = sstep(0, 0.09, at) * (1 - sstep(PUNCH_LEN - 0.14, PUNCH_LEN, at)) * (1 - sol);
+      } else if (act === ACT_HIT && at >= 0 && at < HIT_LEN) { gc = HIT; gf = Math.min(HIT.n - 1, at * 0.7 * (HIT.n - 1) / HIT.dur); gw = 0.8 * sstep(0, 0.06, at) * (1 - sstep(HIT_LEN - 0.3, HIT_LEN, at)) * (1 - sol); }
+      // Gestes du corps entier (plaquage) : clip, image, poids, et part « allongée » de l'appui au sol
+      let fc: Clip | undefined, ff = 0, fw = 0, flay = 0;
+      if (act === ACT_TAKE && at >= 0 && at < TAKE_LEN) { fc = PUSH; ff = at * 1.5; fw = sstep(0.08, TAKE_S, at) * (1 - sstep(TAKE_LEN - 0.38, TAKE_LEN, at)) * (1 - sol); }
+      else if (act === ACT_DOWN && at >= 0 && at < DOWN_LEN) { fc = FALL; let k = 1; while (k < FALL_MAP.length - 1 && FALL_MAP[k][0] < at) k++;
+        ff = Math.min(FALL.n - 1, FALL_MAP[k - 1][1] + (FALL_MAP[k][1] - FALL_MAP[k - 1][1]) * (at - FALL_MAP[k - 1][0]) / (FALL_MAP[k][0] - FALL_MAP[k - 1][0])); fw = sstep(0, 0.1, at) * (1 - sstep(FALL_END, DOWN_LEN, at)); flay = sstep(4.5, 6.5, ff); }
+      const rest1 = 1 - fw, lay = sol * rest1 + flay * fw;
+      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * rest1, idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
       add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
       add(WALK, cyc[i] * WALK.n, live * move * wW);
       add(JOG, cyc[i] * JOG.n, live * move * wJ);
       add(RUN, cyc[i] * RUN.n, live * move * wR);
-      add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull);
-      add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
+      add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull * rest1);
+      add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol * rest1);
+      if (fc) add(fc, ff, fw);
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
+      if (gc && gw > 0) {
+        const d = gc.data, i0 = Math.min(gc.n - 1, Math.floor(gf)), i1 = Math.min(gc.n - 1, i0 + 1), fr = gf - i0;
+        for (let b = B.spine_01; b <= B.hand_r; b++) { const k0 = i0 * FS + b * 4, k1 = i1 * FS + b * 4; qa.set(d[k0], d[k0 + 1], d[k0 + 2], d[k0 + 3]); qb.set(d[k1], d[k1 + 1], d[k1 + 2], d[k1 + 3]); Q[b].slerp(qa.slerp(qb, fr).multiply(C[b]), gw); }
+      }
       const o4 = NB * 4; P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH / wsum, R[B.pelvis].y + acc[o4 + 1] * hipH / wsum, R[B.pelvis].z + acc[o4 + 2] * hipH / wsum);
       // Câlin : les deux bras se tendent vers l'avant (calculé), en fondu sur la pose du clip
       if (hugA[i] > 0.01) {
@@ -194,8 +284,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(v.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
       let feet = 1e9, low = 0;
       for (const f of [B.foot_l, B.ball_l, B.foot_r, B.ball_r]) feet = Math.min(feet, P[f].y - R[f].y);
-      if (sol > 0) for (let b = 0; b < NB; b++) low = Math.min(low, P[b].y - RAD[b]);
-      const dy = (feet - acc[o4 + 3] * hipH / wsum) * (1 - sol) + low * sol;
+      if (lay > 0) for (let b = 0; b < NB; b++) low = Math.min(low, P[b].y - RAD[b]);
+      const dy = (feet - acc[o4 + 3] * hipH / wsum) * (1 - lay) + low * lay;
       for (let b = 0; b < NB; b++) P[b].y -= dy;
       if (i === probed) for (let b = 0; b < NB; b++) P[b].toArray(probeOut, b * 3);
       // Racine : position et cap (la pose allongée vient du clip, plus de bascule du corps entier)

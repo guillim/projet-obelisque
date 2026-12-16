@@ -23,7 +23,7 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
        2: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r',
            'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']}
 # Clips embarqués : nom, pack, clip source, images par seconde, boucle, type ('loco' = cycle de pas recalé en phase)
-# Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
+# Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; 'couche' = finit allongé (bras posés au sol comme pour 'sol') ; 'assis' = chute ramenée au sol (voir sitfall) ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
 # bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
 # pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers)
 CLIPS = [
@@ -35,6 +35,14 @@ CLIPS = [
     ('course', 1, 'Sprint_Loop', 36, True, 'loco dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
     ('releve', 2, 'LayToIdle', 20, False, 'sol'),
     ('torpeur', 2, 'Zombie_Idle_Loop', 12, True, 'jambes:0.5 paume:-40'),
+    # Coup de poing (T13) : direct du droit, direct du gauche, et la personne qui encaisse (le client n'en garde que le haut du corps)
+    ('poing', 1, 'Punch_Cross', 24, False, ''),
+    ('jab', 1, 'Punch_Jab', 24, False, ''),
+    ('touche', 1, 'Hit_Chest', 24, False, ''),
+    # Plaquage (T14) : la poussée à deux mains de l'auteur (le client n'en lit que quelques images) et la chute sur le dos de la personne plaquée,
+    # qui finit dans la pose allongée d'où part « releve »
+    ('pousse', 1, 'Push_Loop', 6, True, ''),
+    ('chute', 2, 'Hit_Knockback', 24, False, 'assis couche'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -201,6 +209,31 @@ def settle(q, pel, sk):
         for b, Qn in ((iu, Qu), (il, Ql), (ih, Qh)):
             qn = qmul(Qn, qinv(C[b])); qn = qn * np.sign((qn * q[:, b]).sum(-1, keepdims=True)); q[:, b] = qnorm(q[:, b] * (1 - w) + qn * w)
 
+def sitfall(q, pel, sk):
+    """Chute à la renverse ramenée au sol. Le clip d'origine est une projection : le corps décolle, passe à l'horizontale à hauteur de hanche,
+    jambes en l'air, puis rebondit. Pour une poussée à deux mains on garde le haut du corps du clip (buste, bras, tête) mais :
+    le bassin descend avec l'inclinaison du buste (la personne recule, s'assied, puis roule sur le dos), sans jamais remonter ;
+    les jambes sont reposées par cinématique inverse, chevilles près du sol, de l'appui debout à la pose allongée finale du clip.
+    Renvoie le bassin et la garde au sol (en hauteurs de hanche)."""
+    B, par, R, C = sk; i = B.index; n = len(q); hipH = R[0, 1]; P, Q = fkN(q, pel, sk)
+    g = (P[:, :, 1] - np.array(RAD)).min(1)                                         # sol sous le corps allongé, comme le place le client
+    d = unit(P[:, i('neck_01')] - P[:, 0]); th = np.maximum.accumulate(np.degrees(np.arctan2(-d[:, 0], d[:, 1])))
+    u = sst(6, 78, th)[:, None]; u2 = sst(0.1, 1.0, u)                               # avancement de la chute ; les pieds partent un peu après le buste
+    yl = P[-1, 0, 1] - g[-1]; p1 = P[0, 0] * [1, 0, 1] * (1 - u) + P[-1, 0] * [1, 0, 1] * u; p1[:, 1] = yl + (0.95 * hipH - yl) * (1 - u[:, 0]) ** 1.4
+    L1 = np.linalg.norm(R[i('calf_l')] - R[i('thigh_l')]); L2 = np.linalg.norm(R[i('foot_l')] - R[i('calf_l')]); LM = 0.992 * (L1 + L2)
+    for s, sg in (('l', -1), ('r', 1)):
+        it, ic, ia, ib = (i(b + s) for b in ('thigh_', 'calf_', 'foot_', 'ball_')); H = p1 + (P[:, it] - P[:, 0])
+        A1 = P[-1, ia] - [0, g[-1], 0]; A = R[ia] * (1 - u2) + A1 * u2; A[:, 1] += 0.07 * np.sin(np.pi * u2[:, 0])
+        vv = A - H; dd = np.linalg.norm(vv, axis=-1, keepdims=True); nrm = vv / dd; dd = np.clip(dd, abs(L1 - L2) + 0.01, LM)
+        a = (L1 ** 2 - L2 ** 2 + dd ** 2) / (2 * dd); h = np.sqrt(np.maximum(L1 ** 2 - a ** 2, 0)); pole = np.array([1.0, 0.8, sg * 0.05])
+        K = H + nrm * a + unit(pole - (nrm @ pole)[:, None] * nrm) * h; A2 = H + nrm * dd
+        Qt = qmul(arcN(P[:, ic] - P[:, it], K - H), Q[:, it]); Qc = qmul(arcN(P[:, ia] - P[:, ic], A2 - K), Q[:, ic])
+        mix = lambda b: qnorm(C[b] * (1 - u2) + Q[-1, b] * np.sign((Q[-1, b] * C[b]).sum()) * u2)   # pied : à plat debout, puis comme dans la pose allongée
+        for b, Qn in ((it, Qt), (ic, Qc), (ia, mix(ia)), (ib, mix(ib))): q[:, b] = qmul(Qn, qinv(C[b]))
+    pel2 = (p1 - R[0]) / hipH; P2, _ = fkN(q, pel2, sk)
+    low = np.min([P2[:, i(b), 1] - R[i(b), 1] for b in ('foot_l', 'ball_l', 'foot_r', 'ball_r')], 0)
+    return pel2, np.maximum(low, 0) / hipH
+
 def build():
     packs = {k: Glb(os.path.join(HERE, p)) for k, p in PACKS.items()}
     ref = {}
@@ -235,6 +268,8 @@ def build():
         pel = (p[:, 0] - refp[0]) / hip
         if loop: pel[:, [0, 2]] -= pel[:, [0, 2]].mean(0)
         if kind == 'sol': clear = np.zeros_like(clear); settle(q, pel, sk)
+        if 'assis' in kind.split(): pel, clear = sitfall(q, pel, sk); clear = clear * hip
+        if 'couche' in kind.split(): settle(q, pel, sk)
         for opt in kind.split():
             if opt.startswith('buste:'): straighten(q, *map(float, opt[6:].split(',')))
             if opt.startswith('dos:'): upright(q, float(opt[4:]))

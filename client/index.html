@@ -72,6 +72,13 @@ body.foot.near #enter{display:flex}
 #hug{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:72px;height:72px;font-size:12px;display:none;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
 #hug span{font-size:22px;line-height:1}
 body.foot.canhug #hug{display:flex}
+#punch{right:calc(132px + var(--sr));bottom:calc(20px + var(--sb));width:76px;height:76px;font-size:12px;display:none;flex-direction:column;gap:1px}
+#punch span{font-size:22px;line-height:1}
+body.foot.canpunch #punch{display:flex}
+#punch.wait,#take.wait{opacity:.45}
+#take{right:calc(134px + var(--sr));bottom:calc(112px + var(--sb));width:72px;height:72px;font-size:10.5px;display:none;flex-direction:column;gap:1px}
+#take span{font-size:21px;line-height:1}
+body.foot.canpunch #take{display:flex}
 #lull{position:fixed;inset:0;pointer-events:none;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--sb));background:radial-gradient(ellipse at center,rgba(255,120,160,0) 35%,rgba(255,105,150,.5) 100%);color:#fff;font-size:17px;text-shadow:0 1px 6px rgba(90,20,50,.8);z-index:3}
 #lull.on{display:flex}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
@@ -86,6 +93,8 @@ body.foot.canhug #hug{display:flex}
 <button class="pedal" id="horn" aria-label="Klaxon">📣</button>
 <button class="pedal" id="exit" aria-label="Sortir de la voiture">SORTIR</button>
 <button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
+<button class="pedal" id="punch" aria-label="Donner un coup de poing"><span>👊</span>POING</button>
+<button class="pedal" id="take" aria-label="Plaquer au sol"><span>🤼</span>PLAQUER</button>
 <div id="lull"></div>
 <div id="fade"></div>
 <button class="pedal" id="hand" aria-label="Frein à main">DRIFT</button>

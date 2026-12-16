@@ -3,7 +3,8 @@
 // Client → serveur
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
-//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
+//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }  { t:'punch', to, k }   to : joueur visé, -1 si le coup part dans le vide ou vise un promeneur ; k : 0 droit, 1 gauche
+//   { t:'take', to }   plaquage : to comme pour 'punch'
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -14,6 +15,8 @@
 //   { t:'prop', i, dx, dy }   mobilier renversé (aussi envoyé par le client qui le renverse)
 //   { t:'hit', vx, vy }   je viens d'être percuté par une voiture
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
+//   { t:'punch', from, to, k }   coup de poing validé (to = -1 : dans le vide) : tout le monde joue le geste, `to` titube de lui-même
+//   { t:'take', from, to }   plaquage validé (to = -1 : dans le vide) : tout le monde joue le geste, `to` tombe de lui-même et se relève
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;
@@ -25,6 +28,23 @@ export const AI_CARS = 12;
 // Sur l'anneau entre les deux files, dans les ouvertures nord et sud, dans deux anciens fossés, sur le terre-plein, sur la voie extérieure.
 export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-97, 60]];
 export const HUG_RANGE = 2.3;
+// Coup de poing : non violent à l'image (personne n'est blessé, la cible titube et se remet).
+export const PUNCH_RANGE = 1.3;      // distance maximale de la cible au départ du geste (m)
+export const PUNCH_REACH = 0.8;      // distance à laquelle la main touche le corps : l'auteur fait un pas jusque-là pendant l'armé
+export const PUNCH_HIT_MS = 170;     // du départ du geste au contact
+export const PUNCH_LOCK_MS = 350;    // l'auteur ne se déplace pas pendant ce temps
+export const PUNCH_CD_MS = 900;      // délai entre deux coups (le serveur en exige 700)
+export const STUN_S = 0.6;           // durée pendant laquelle la cible titube, sans contrôle
+export const PUNCH_SAFE_MS = 4000;   // après un coup reçu, un joueur ne peut plus être touché pendant ce temps (pas de harcèlement)
+// Plaquage : une poussée à deux mains qui couche la cible sur le dos ; elle se relève d'elle-même. Non violent à l'image, comme le coup de poing.
+export const TAKE_RANGE = 1.5;       // distance maximale de la cible au départ du geste (m)
+export const TAKE_REACH = 0.8;       // distance à laquelle les mains touchent le buste
+export const TAKE_HIT_MS = 300;      // du départ du geste au contact
+export const TAKE_LOCK_MS = 900;     // l'auteur ne se déplace pas pendant ce temps
+export const TAKE_CD_MS = 6000;      // délai entre deux plaquages réussis (le serveur en exige 5500)
+export const TAKE_MISS_CD_MS = 1500; // délai après un geste dans le vide (le serveur en exige 1200)
+export const TAKE_DOWN_S = 3;        // durée au sol de la cible, avant de se relever
+export const TAKE_SAFE_MS = 8000;    // après un plaquage reçu, un joueur ne peut plus être ni plaqué ni frappé pendant ce temps
 
 // [x, y, cap, couleur]
 // Garées le long du terre-plein (quatre) et le long des anciens fossés (deux), à l'écart des files.
