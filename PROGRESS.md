@@ -224,6 +224,7 @@ Tout se passe dans `tools/humans/bake.py` (+ `profiles.json`), avec un petit cha
 - Tests : `sim.test.ts` 26 (glissade d'un mètre sans quitter le sol puis relevé à 3 s ; pas de traversée de l'obélisque) ; `anim.mjs` : quatre planches `qa/p-seq-plaquage*.jpg` (vues de profil à 8 m, 67 ms ou 250 ms par vue) et le bouton dans `qa/v3-boutons-a-pied.jpg` ; `multi.mjs` 36 (10 nouveaux : fente jusqu'au contact, chute et glissade de Bob, vu par Alice, corps écartés, pas de coup de poing sur Bob à terre, délai de Chloé, relevé à 3 s, protection 8 s contre poing et plaquage, nouveau plaquage après la protection).
 - Vérifié en émulation : tsc, 26 tests, shots (109 à 124 appels de dessin, 324 à 368k triangles), cast, anim sans erreur de page, multi 36/36. Rien vu sur un iPhone.
 - Limites : voir la ligne T14 de `PLAN.md`.
+
 ## T1 — corrections de relecture (16 déc.)
 
 - Anneaux d'ourlet : rang haut à 0,8 × l'écart (presque à fleur), lèvre intérieure en tissu assombri (0,74 au lieu de 0,5) ; manches longues : anneau serré (gain 0,55, sans évasement), fondu de manche plus court ; anneau de col rétabli sur l'iso-contour du champ `collar` avec direction tangente à la peau ; revers de pantalon plus fins.
@@ -234,3 +235,13 @@ Tout se passe dans `tools/humans/bake.py` (+ `profiles.json`), avec un petit cha
 - Coût : binaire 960 Ko ; proche ≈ 12,6–13,3k triangles, lointain ≤ 4,5k ; page +158 Ko par rapport à avant T1.
 - Après fusion de `claude/quirky-hypatia-8rjhja` : tsc propre, vitest 24/24, shots/cast/anim/looks sans erreur de page, multi 26 OK (après reconstruction du serveur ; un premier passage sur l'ancien `server.mjs` donnait 2 échecs sur le coup de poing).
 - Non réglé : voir « Limits » de T1 dans `PLAN.md`. Palette du jeu : B23.
+
+## T14 — corrections après relecture (16 déc.)
+- Chute (`tools/anim/retarget.py`, option `assis`, fonction `sitfall`) : le clip d'origine est une projection (corps à l'horizontale à hauteur de hanche). On garde son haut du corps ; le bassin descend avec l'inclinaison du buste (maximum cumulé, donc jamais de remontée) de 0,95 hauteur de hanche à la hauteur allongée ; les jambes sont reposées par cinématique inverse, chevilles de l'appui debout à la pose allongée finale avec 7 cm de levée au milieu, genoux vers le haut et l'avant ; la garde au sol est recalculée. Le client relit le clip sur une table (`FALL_MAP` dans `people.ts`) : assise vers 0,3 s, sur le dos vers 0,7 s, posé à 1,25 s ; l'appui « allongé » prend le relais entre les images 4,5 et 6,5.
+- Poussée de dos (`shared/peds.ts`, `stepKnocked`) : le cap ne tourne plus qu'une fois le corps en train de basculer (`tilt` > 0,25) et à 7,5 rad/s au plus.
+- Léthargie : le serveur refuse une cible câlinée (`to.lull`) ; hors ligne `aim(range, awake)` l'écarte et le Mannequin ne plaque pas un joueur en léthargie ; le câlin est refusé si l'un des deux est à terre (serveur, et client pour le Mannequin).
+- `fallDir` : directions 0, ±0,8, ±1,6 rad seulement ; sinon chute sur place (`takedownPed(..., slide = false)`).
+- Mannequin : `syncNet` ne l'avance qu'une fois par instant (`dummyT`) ; dans les planches de test il avançait de 5 pas pour 4 images et arrivait en avance au contact. Les bras de la poussée se tendent de 80 à 300 ms.
+- `clearLying` limité à `crowdShown` ; `enterCar` : si je suis à terre quand la réponse arrive, la voiture est rendue (`sendRelease`) ; gestes affichés 1,5 s, 2 s pour la chute.
+- Bouton PLAQUER : `right` 134, `bottom` 112 (16 px au-dessus de POING, 28 px de CÂLIN à 844 × 390).
+- Après fusion de `claude/quirky-hypatia-8rjhja` (T1) : tsc, 26 tests, shots (44 à 123 appels de dessin, 288 à 369k triangles), cast, looks, anim sans erreur de page ; multi 37/37 (nouveau : une joueuse en léthargie ne peut pas être plaquée). Page 3 438 148 octets. Rien vu sur un iPhone.

@@ -22,8 +22,9 @@ export function staggerPed(p: Ped, fromX: number, fromY: number, secs: number): 
 }
 // Plaquage reçu : la personne part à la renverse dans la direction (dirX, dirY) (vecteur unité), face à l'opposé, glisse environ 1,1 m
 // et reste `secs` secondes à terre. Pas de vol : elle garde le contact du sol, décor et voitures l'arrêtent (voir stepKnocked).
-export function takedownPed(p: Ped, dirX: number, dirY: number, secs: number): void {
-  p.st.vx = dirX * 4.6; p.st.vy = dirY * 4.6; p.spin = Math.atan2(-dirY, -dirX); p.down = secs; p.take = 1; p.stun = 0; p.wait = 0; p.z = 0; p.vz = 0;
+// slide = false : pas la place de reculer, elle tombe sur place.
+export function takedownPed(p: Ped, dirX: number, dirY: number, secs: number, slide = true): void {
+  const v = slide ? 4.6 : 0; p.st.vx = dirX * v; p.st.vy = dirY * v; p.spin = Math.atan2(-dirY, -dirX); p.down = secs; p.take = 1; p.stun = 0; p.wait = 0; p.z = 0; p.vz = 0;
 }
 const STUN_CFG = { speed: 0, accel: 6 }, TAKE_CFG = { speed: 0, accel: 9.5 };
 // Fait avancer une personne qui titube : elle freine sur sa lancée (décor et voitures l'arrêtent). Renvoie false quand elle a repris ses esprits.
@@ -57,7 +58,8 @@ export function stepKnocked(p: Ped, dt: number, cars: readonly CarState[] = NO_C
   const s = p.st;
   if (p.take) {   // plaquée : elle glisse en freinant, se tourne face à la poussée et se couche ; le compte à rebours court dès le contact
     const h = s.h; stepWalker(s, 0, 0, TAKE_CFG, cars, dt);
-    const d = p.spin - h; s.h = h + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, 14 * dt);
+    // Poussée de dos ou de côté : elle ne pivote pas debout ; elle se retourne en tombant, à vitesse bornée, une fois le corps en train de basculer
+    const d = Math.atan2(Math.sin(p.spin - h), Math.cos(p.spin - h)), turn = p.tilt > 0.25 ? 7.5 * dt : 0; s.h = h + Math.max(-turn, Math.min(turn, d));
     p.tilt = Math.min(Math.PI / 2, p.tilt + 2.6 * dt); p.amp = 0; p.down -= dt;
     if (p.down <= 0) { p.down = 0; p.take = 0; s.vx = s.vy = 0; return false; }
     return true;

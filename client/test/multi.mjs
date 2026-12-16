@@ -134,8 +134,12 @@ await A.evaluate(([x, y]) => window.__game.setWalker({ x: x - 1.1, y, vx: 0, vy:
 await A.evaluate(id => window.__game.sendTake(id), bobPos.id); await sleep(500);
 const safe2 = await actB();
 check('Bob relevé est protégé d\'un nouveau plaquage pendant 8 s (le geste part dans le vide)', Date.now() < tTake + 7800 && safe2.kind === undefined && safe2.down === 0 && await C.evaluate(a => window.__game.acts.get(a)?.kind === 4, idA), JSON.stringify(safe2));
-// Une fois le délai de Chloé (6 s) et la protection de Bob (8 s) passés, Bob peut de nouveau être plaqué
-await sleep(Math.max(0, tTake + 8400 - Date.now()));
+// Bob câline Alice : en léthargie, elle ne peut pas être plaquée (le délai de Chloé est passé, Alice est à portée et en vue)
+await B.evaluate(id => window.__game.sendHug(id), idA); await sleep(300);
+await C.evaluate(id => window.__game.sendTake(id), idA); await sleep(500);
+check('une joueuse en léthargie ne peut pas être plaquée (le geste part dans le vide)', await A.evaluate(c => { const g = window.__game; return g.lulled() && g.meBody.down === 0 && g.acts.get(g.net.id)?.kind !== 5 && g.acts.get(c)?.kind === 4; }, idC));
+// Une fois le délai de Chloé et la protection de Bob (8 s) passés, Bob peut de nouveau être plaqué
+await sleep(Math.max(0, tTake + 9200 - Date.now()));
 await C.evaluate(() => window.__game.takedown()); await sleep(1100);
 const again2 = await actB();
 check('une fois la protection passée, Bob peut de nouveau être plaqué', again2.kind === 5 && again2.down > 0, JSON.stringify(again2));

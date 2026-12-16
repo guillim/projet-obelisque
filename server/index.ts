@@ -88,9 +88,9 @@ function onMessage(room: Room, p: Player, raw: string): void {
       break;
     }
     case 'hug': {
-      // Câlin : les deux joueurs à pied et proches ; 5 s de léthargie pour la cible, puis 5 s d'immunité.
+      // Câlin : les deux joueurs à pied, debout et proches ; 5 s de léthargie pour la cible, puis 5 s d'immunité.
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
-      if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
+      if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || p.tl > 0.3 || to.tl > 0.3 || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
       p.hugCd = now + 8000; to.immune = now + 10000; to.lull = now + HUG_MS;
       broadcast(room, { t: 'hug', from: p.id, to: to.id });
       break;
@@ -109,10 +109,10 @@ function onMessage(room: Room, p: Player, raw: string): void {
     }
     case 'take': {
       // Plaquage : mêmes règles que le coup de poing. L'auteur attend 5,5 s après un plaquage réussi (1,2 s après un geste dans le vide).
-      // La cible plaquée ne peut plus être ni plaquée ni frappée pendant TAKE_SAFE_MS : le temps de se relever et de s'éloigner.
+      // Une cible en léthargie (câlinée) ne peut pas être plaquée. La cible plaquée ne peut plus être ni plaquée ni frappée pendant TAKE_SAFE_MS : le temps de se relever et de s'éloigner.
       const now = Date.now(); if (!p.ready || p.m !== 0 || p.tl > 0.3 || now < p.takeCd || now < p.lull) return;
       let to = room.players.get(num(msg.to, -1, 1e9, -1) | 0);
-      if (to && (to === p || !to.ready || to.m !== 0 || to.tl > 0.3 || now < to.takeSafe || Math.hypot(to.x - p.x, to.y - p.y) > TAKE_RANGE + 1.2 || sightBlocked(p.x, p.y, to.x, to.y))) to = undefined;
+      if (to && (to === p || !to.ready || to.m !== 0 || to.tl > 0.3 || now < to.takeSafe || now < to.lull || Math.hypot(to.x - p.x, to.y - p.y) > TAKE_RANGE + 1.2 || sightBlocked(p.x, p.y, to.x, to.y))) to = undefined;
       p.takeCd = now + (to ? 5500 : 1200); p.punchCd = Math.max(p.punchCd, now + 700);
       if (to) { to.takeSafe = now + TAKE_SAFE_MS; to.punchSafe = Math.max(to.punchSafe, now + TAKE_SAFE_MS); }
       broadcast(room, { t: 'take', from: p.id, to: to ? to.id : -1 });

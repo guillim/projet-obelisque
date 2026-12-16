@@ -56,7 +56,9 @@ const PUNCH: [Clip, number[][]][] = [
 // Plaquage : gestes du corps entier, mélangés aux autres clips. L'auteur se fend et pousse des deux mains (pose du clip « pousse »), bras tendus
 // à l'instant du contact, puis se redresse. La cible joue « chute » à partir du contact : projetée en arrière, elle finit allongée sur le dos,
 // dans la pose d'où part le clip « se relever ».
-const PUSH = CLIPS.pousse, FALL = CLIPS.chute, TAKE_S = TAKE_HIT_MS / 1000, TAKE_LEN = TAKE_S + 0.62, DOWN_LEN = FALL.dur + 0.3;
+const PUSH = CLIPS.pousse, FALL = CLIPS.chute, TAKE_S = TAKE_HIT_MS / 1000, TAKE_LEN = TAKE_S + 0.62;
+// La chute est relue sur une table [seconde, image] : elle recule et s'assied en une demi-seconde (le temps de la glissade), bascule sur le dos, puis se pose.
+const FALL_MAP = [[0, 1], [0.12, 2.6], [0.5, 6], [0.72, 7.5], [1.25, FALL.n - 1]], FALL_END = 1.25, DOWN_LEN = FALL_END + 0.3;
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 
 function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
@@ -201,8 +203,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       } else if (act === ACT_HIT && at >= 0 && at < HIT_LEN) { gc = HIT; gf = Math.min(HIT.n - 1, at * 0.7 * (HIT.n - 1) / HIT.dur); gw = 0.8 * sstep(0, 0.06, at) * (1 - sstep(HIT_LEN - 0.3, HIT_LEN, at)) * (1 - sol); }
       // Gestes du corps entier (plaquage) : clip, image, poids, et part « allongée » de l'appui au sol
       let fc: Clip | undefined, ff = 0, fw = 0, flay = 0;
-      if (act === ACT_TAKE && at >= 0 && at < TAKE_LEN) { fc = PUSH; ff = at * 1.5; fw = sstep(0, TAKE_S * 0.8, at) * (1 - sstep(TAKE_LEN - 0.38, TAKE_LEN, at)) * (1 - sol); }
-      else if (act === ACT_DOWN && at >= 0 && at < DOWN_LEN) { fc = FALL; ff = Math.min(FALL.n - 1, at / FALL.dur * (FALL.n - 1)); fw = sstep(0, 0.07, at) * (1 - sstep(FALL.dur, DOWN_LEN, at)); flay = sstep(4, 8, ff); }
+      if (act === ACT_TAKE && at >= 0 && at < TAKE_LEN) { fc = PUSH; ff = at * 1.5; fw = sstep(0.08, TAKE_S, at) * (1 - sstep(TAKE_LEN - 0.38, TAKE_LEN, at)) * (1 - sol); }
+      else if (act === ACT_DOWN && at >= 0 && at < DOWN_LEN) { fc = FALL; let k = 1; while (k < FALL_MAP.length - 1 && FALL_MAP[k][0] < at) k++;
+        ff = Math.min(FALL.n - 1, FALL_MAP[k - 1][1] + (FALL_MAP[k][1] - FALL_MAP[k - 1][1]) * (at - FALL_MAP[k - 1][0]) / (FALL_MAP[k][0] - FALL_MAP[k - 1][0])); fw = sstep(0, 0.1, at) * (1 - sstep(FALL_END, DOWN_LEN, at)); flay = sstep(4.5, 6.5, ff); }
       const rest1 = 1 - fw, lay = sol * rest1 + flay * fw;
       const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * rest1, idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
