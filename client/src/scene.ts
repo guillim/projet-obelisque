@@ -36,21 +36,28 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
     const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
     // Trace une ligne parallèle à l'axe d'une voie, décalée de d mètres vers la gauche du sens de marche ; `keep` permet de
-    // l'interrompre (la ligne est alors tracée en plusieurs tronçons).
+    // l'interrompre : la ligne est alors tracée en tronçons, et les tronçons de moins de 12 m (bouts isolés) sont abandonnés.
     const lane = (l: Lane, d: number, keep?: (x: number, y: number, i: number) => boolean) => {
-      g.beginPath(); let pen = false;
+      g.beginPath(); let run: number[] = [];
+      const flush = () => { if (run.length >= (keep ? 24 : 4)) for (let q = 0; q < run.length; q += 2) q ? g.lineTo(run[q], run[q + 1]) : g.moveTo(run[q], run[q + 1]); run = []; };
       for (let k = 0; k <= l.n; k += 2) {
         const i = k % l.n, x = l.x[i] - Math.sin(l.h[i]) * d, y = l.y[i] + Math.cos(l.h[i]) * d;
-        if (keep && !keep(x, y, i)) { pen = false; continue; }
-        if (pen) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); pen = true;
+        if (keep && !keep(x, y, i)) flush(); else run.push(X(x), Y(y));
       }
+      flush();
     };
     const joints = (step: number, alpha: number) => { g.lineWidth = 1; g.strokeStyle = `rgba(130,108,76,${alpha})`;
       for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
       for (let y = -WORLD.halfH; y <= WORLD.halfH; y += step) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); } };
     g.fillStyle = '#928d88'; g.fillRect(0, 0, W, H);                                              // chaussée pavée partout
-    // Demi-place piétonne de l'est : mêmes pavés (c'est le revêtement relevé), mais sans la patine sombre de la circulation
-    g.fillStyle = '#a19b92'; poly(PLAZA); g.fill();
+    // Demi-place piétonne de l'est : toujours pavée (c'est le revêtement relevé), mais sans la patine sombre de la circulation,
+    // et dallée en grands carreaux clairs posés en biais, bordée d'un bandeau de pierre là où elle touche la chaussée
+    g.fillStyle = '#b9ae9b'; poly(PLAZA); g.fill();
+    g.save(); g.clip(); g.lineWidth = Math.max(1, 0.14 * s);
+    for (let k = -420; k <= 420; k += 6) for (const [dx, col] of [[1, 'rgba(120,100,74,0.30)'], [-1, 'rgba(255,248,232,0.22)']] as [number, string][]) {
+      g.strokeStyle = col; g.beginPath(); g.moveTo(X(k - 400 * dx), Y(-400)); g.lineTo(X(k + 400 * dx), Y(400)); g.stroke(); }
+    g.restore();
+    g.lineWidth = 0.9 * s; g.strokeStyle = '#d8ccb2'; g.lineJoin = 'round'; poly(PLAZA); g.stroke();
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue
     const walks: [number, number, number, number][] = [
       [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
@@ -72,11 +79,11 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
       g.stroke();
     } });
     g.setLineDash([]);
-    // Passages piétons : dans l'ouverture ouest de l'axe (Champs-Élysées) et en travers des chaussées au nord et au sud du
-    // terre-plein ; aucun marquage sur la demi-place piétonne
+    // Passages piétons : dans l'ouverture ouest de l'axe (Champs-Élysées) et en travers de la chaussée au nord du terre-plein.
+    // Pas de passage au sud (le demi-tour de la boucle intérieure s'y fait) ; aucun marquage sur la demi-place piétonne.
     g.fillStyle = 'rgba(245,240,225,0.8)';
     for (let i = -7; i <= 7; i++) g.fillRect(X(-73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
-    for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) if (!inPlaza(i * 1.6, sy * 121)) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
+    for (let i = -11; i <= 11; i++) if (!inPlaza(i * 1.6 + 1.5, 121)) g.fillRect(X(i * 1.6) - 0.35 * s, Y(121) - 2.5 * s, 0.7 * s, 5 * s);
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) {
       g.fillStyle = '#d9c8a4'; poly(b); g.fill(); g.save(); g.clip(); joints(3, 0.25); g.restore();
@@ -425,7 +432,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Mobilier renversable : potelets autour du terre-plein, feux tricolores aux passages piétons ---
   const props = makeProps(), nBol = props.filter(q => q.kind === 0).length;
-  const bolMesh = inst(colored([[cyl(0.07, 0.09, 0.95, 6, 0, 0.475, 0), 0x2e3d36], [ball(0.1, 0, 1.0, 0), 0x2e3d36]]), vcSmooth, props.filter(q => q.kind === 0).map(q => T(q.x, 0, -q.y)));
+  // Potelets (terre-plein et raccords de la demi-place) : pommeau à 36 triangles, il y en a 145
+  const bolMesh = inst(colored([[cyl(0.07, 0.09, 0.95, 6, 0, 0.475, 0), 0x2e3d36], [new THREE.SphereGeometry(0.1, 6, 4).translate(0, 1.0, 0), 0x2e3d36]]), vcSmooth, props.filter(q => q.kind === 0).map(q => T(q.x, 0, -q.y)));
   const sigMesh = inst(colored([[cyl(0.07, 0.09, 3.2, 6, 0, 1.6, 0), 0x2e3d36], [box(0.26, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a]]), vcFlat, props.filter(q => q.kind === 1).map(q => T(q.x, 0, -q.y, q.h)));
   const falling: number[] = [], fq = new THREE.Quaternion(), fq2 = new THREE.Quaternion(), fAxis = new THREE.Vector3(), fPos = new THREE.Vector3(), fOne = new THREE.Vector3(1, 1, 1), fUp = new THREE.Vector3(0, 1, 0);
 

@@ -49,8 +49,9 @@ describe('voiture', () => {
 
 describe('tour chronométré', () => {
   it('compte un tour complet et ignore un aller-retour sur la ligne', () => {
-    const l = makeLap(); const R = 40; let px = R, py = -1;
-    const go = (a: number) => { const x = R * Math.cos(a), y = R * Math.sin(a); stepLap(l, px, py, x, y, DT); px = x; py = y; };
+    const l = makeLap(); const R = 40; let px = -R, py = 1;
+    const go = (a: number) => { const x = -R * Math.cos(a), y = -R * Math.sin(a);   // la ligne est à l'ouest : départ vers le nord, dans le sens de la circulation
+       stepLap(l, px, py, x, y, DT); px = x; py = y; };
     for (let a = -0.02; a < 0.1; a += 0.01) go(a);
     expect(l.running).toBe(true);
     for (let a = 0.1; a > -0.1; a -= 0.01) go(a);
@@ -224,7 +225,7 @@ describe('carte réelle (OpenStreetMap)', () => {
     for (const s of STATICS) for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : 2);
     const sig = makeProps().filter(p => p.kind === 1); expect(sig.length).toBeGreaterThanOrEqual(6);
     for (const p of sig) for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(3);
-    for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(surfaceAt(x, 0)).toBe('road');
+    for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) { expect(surfaceAt(x, 0)).toBe('road'); expect(inPlaza(x, 0)).toBe(false); }   // sur la chaussée de l'ouest, pas sur la demi-place
   });
   // Les trois tests suivants empêchent le retour des défauts relevés à la relecture de T6 : mobilier posé sur la chaussée,
   // volumes de collision hors de l'aire de jeu, potelets hors du terre-plein peint, interstice derrière les bancs.
@@ -240,7 +241,10 @@ describe('carte réelle (OpenStreetMap)', () => {
       if (s.kind === 'circle') check(s.tag, ring(s.x, s.y, s.tag === 'edgelamp' ? 0.1 : s.r), s.x, s.y, s.r, s.r);
       else check(s.tag, [[s.x, s.y], [s.x - s.hw, s.y - s.hh], [s.x + s.hw, s.y - s.hh], [s.x - s.hw, s.y + s.hh], [s.x + s.hw, s.y + s.hh]], s.x, s.y, s.hw, s.hh);
     }
-    for (const p of makeProps()) check(p.kind ? 'feu' : 'potelet', ring(p.x, p.y, p.r), p.x, p.y, p.r, p.r);
+    // Seule exception : les potelets (renversables) qui barrent les raccords entre chaussée et demi-place piétonne, sur le contour
+    // de celle-ci ; leur écart aux files et leur espacement sont vérifiés plus bas.
+    const gate = (p: { kind: number; x: number; y: number }) => p.kind === 0 && surfaceAt(p.x, p.y) === 'road' && ring(p.x, p.y, 1.5).some(([x, y]) => inPlaza(x, y));
+    for (const p of makeProps()) if (!gate(p)) check(p.kind ? 'feu' : 'potelet', ring(p.x, p.y, p.r), p.x, p.y, p.r, p.r);
     expect(bad).toEqual([]);
     for (const [x, y] of [...EDGE_LAMPS, ...BENCHES, ...KIOSKS]) expect(surfaceAt(x, y)).not.toBe('road');
     expect(EDGE_LAMPS.length).toBeGreaterThan(170);
@@ -248,7 +252,15 @@ describe('carte réelle (OpenStreetMap)', () => {
   it('potelets sur le contour réel du terre-plein ; feux sur une bordure, loin des voitures garées', () => {
     const edgeDist = (x: number, y: number) => Math.min(...OSM_ISLAND.map((a, i) => { const b = OSM_ISLAND[(i + 1) % OSM_ISLAND.length];
       const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
-    const props = makeProps(), bol = props.filter(p => p.kind === 0), sig = props.filter(p => p.kind === 1);
+    const props = makeProps(), sig = props.filter(p => p.kind === 1); let bol = props.filter(p => p.kind === 0);
+    // Potelets des raccords entre chaussée et demi-place : sur la chaussée, sur le contour de la demi-place, à l'écart des files,
+    // espacés d'au moins 2,5 m (une voiture de 1,9 m passe entre deux)
+    const gate = props.filter(p => p.kind === 0 && surfaceAt(p.x, p.y) !== 'island'); bol = bol.filter(p => !gate.includes(p));
+    expect(gate.length).toBeGreaterThan(40); expect(props.indexOf(sig[0])).toBeGreaterThan(props.indexOf(gate[gate.length - 1]));
+    for (const p of gate) { expect(surfaceAt(p.x, p.y)).toBe('road'); for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(2.6);
+      expect(inPlaza(p.x + 1.5, p.y) || inPlaza(p.x - 1.5, p.y) || inPlaza(p.x, p.y + 1.5) || inPlaza(p.x, p.y - 1.5)).toBe(true);
+      for (const q of gate) if (q !== p) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(2.5); }
+    for (const [x, y] of COINS) for (const p of props) expect(Math.hypot(p.x - x, p.y - y)).toBeGreaterThan(1.5);   // aucune pièce contre un potelet ou un feu
     expect(bol.length).toBeGreaterThan(60);
     for (const p of bol) { expect(surfaceAt(p.x, p.y)).toBe('island'); expect(edgeDist(p.x, p.y)).toBeGreaterThan(0.15); expect(edgeDist(p.x, p.y)).toBeLessThan(0.6); }
     expect(bol.some(p => p.x < -10)).toBe(true); expect(bol.some(p => p.x > 10)).toBe(true);

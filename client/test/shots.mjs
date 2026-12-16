@@ -27,6 +27,10 @@ await shot('v5-dessus', () => { const g = window.__game; g.setWalker({ x: 22, y:
 await p.screenshot({ path: '../qa/v5-dessus.jpg', type: 'jpeg', quality: 82 });
 // T15, plan de circulation réel : la demi-place piétonne de l'est (à pied puis vue d'en haut) et la circulation sur les chaussées de l'ouest.
 await shot('v6-est-pieton', ([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(900); const r = g.render(); return { calls: r.calls, tris: r.triangles, aiMaxX: +Math.max(...g.ai.map(a => a.st.x)).toFixed(1) }; }, foot(31, -58, 1.5));
+// Pire cas pour le nombre de triangles : dix promeneurs regroupés à moins de 10 m du joueur, au milieu de la demi-place (le maillage détaillé est plafonné à 3 personnes).
+await shot('v6-foule', ([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw);
+  for (let i = 0; i < 10; i++) { const p = g.peds[i], a = 0.9 + i * 0.14, d = 3 + (i % 4) * 2; Object.assign(p.st, { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, h: a + 2 + i, vx: 0, vy: 0 }); p.tx = p.st.x; p.ty = p.st.y; p.wait = 9; p.down = 0; p.tilt = 0; p.z = 0; }
+  g.step(1); const r = g.render(); return { calls: r.calls, tris: r.triangles }; }, foot(35, 20, 1.5));
 await shot('v6-est-dessus', () => { const g = window.__game; g.render(); g.shot(118, 95, 40, 45, 0, -5, 50); return null; });
 await shot('v6-circulation', () => { const g = window.__game; g.render(); g.shot(-6, 42, 85, -44, 0, -5, 50); return null; });
 await shot('v6-demi-tour-sud', () => { const g = window.__game; g.render(); g.shot(-10, 85, 150, -8, 0, 112, 50); return null; });

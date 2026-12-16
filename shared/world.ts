@@ -57,8 +57,9 @@ export function offRoad(x: number, y: number, r = 0): boolean {
   return surfaceAt(x, y) !== 'road' && (r <= 0 || [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dy]) => surfaceAt(x + dx, y + dy) !== 'road'));
 }
 
-// Ligne de départ du Tour : segment sur l'axe est, de x0 à x1, à y = 0 (du terre-plein au bord des anciens fossés).
-export const START_LINE = { x0: ISLAND.hw, x1: 55, y: 0 };
+// Ligne de départ du Tour : segment à y = 0 en travers des chaussées de l'ouest, du bord des anciens fossés au terre-plein.
+// Le tour se fait dans le sens de la circulation (vers le nord à l'ouest du terre-plein), puis revient par la demi-place piétonne.
+export const START_LINE = { x0: -55, x1: -ISLAND.hw, y: 0 };
 
 // ---------- Plan de circulation réel (place d'aujourd'hui) ----------
 // Depuis 2024, la moitié est de la place est piétonne : les anciennes chaussées de l'anneau est, de l'axe vers les Tuileries
@@ -70,6 +71,12 @@ export const START_LINE = { x0: ISLAND.hw, x1: 55, y: 0 };
 export const PLAZA: [number, number][] = [
   [0, -79], [0, -100], [7, -117], [18, -127], [20, EDGE.south], [WORLD.halfW, EDGE.south],
   [WORLD.halfW, 153], [78, 153], [56, 138], [14, 138], [-3, 104], [-2, 79],
+];
+// Raccords entre chaussée et demi-place (tronçons du contour ci-dessus) : barrés d'un rang de potelets, voir makeProps.
+export const PLAZA_GATES: [number, number][][] = [
+  [[1.5, -81], [1.5, -100], [7, -117], [18, -127], [20, EDGE.south + 1]],
+  [[-2, 80.5], [-3, 104], [14, 138]],
+  [[14, 138], [56, 138], [78, 153], [EDGE.east - 1, 153]],
 ];
 // Vrai sur l'ancienne chaussée devenue piétonne (sol au niveau de la chaussée, mais sans circulation).
 export function inPlaza(x: number, y: number): boolean { return inPoly(PLAZA, x, y) && surfaceAt(x, y) === 'road'; }
@@ -255,6 +262,17 @@ export function makeProps(): Prop[] {
   for (const [x, y] of ring) {
     if (EDGE_LAMPS.some(l => Math.hypot(l[0] - x, l[1] - y) < 0.9) || out.some(q => Math.hypot(q.x - x, q.y - y) < 2)) continue;
     out.push({ kind: 0, x: r1x(x), y: r1x(y), r: 0.12, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+  }
+  // Potelets en travers de chaque raccord entre une chaussée et la demi-place piétonne, tous les 3 m : une voiture passe encore
+  // entre deux (ou les couche), mais la limite se lit. Rangs : sud du terre-plein, nord du terre-plein, voie des palais.
+  for (const row of PLAZA_GATES) for (let k = 0; k + 1 < row.length; k++) {
+    const [ax, ay] = row[k], [bx, by] = row[k + 1], L = Math.hypot(bx - ax, by - ay), m = Math.round(L / 3);
+    for (let j = k ? 1 : 0; j <= m; j++) {
+      const x = r1x(ax + (bx - ax) * j / m), y = r1x(ay + (by - ay) * j / m);
+      if (surfaceAt(x, y) !== 'road' || !offLanes(x, y, 2.6) || out.some(q => Math.hypot(q.x - x, q.y - y) < 1.5)) continue;
+      if (STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 0.6 : Math.abs(x - s.x) < s.hw + 0.5 && Math.abs(y - s.y) < s.hh + 0.5)) continue;
+      out.push({ kind: 0, x, y, r: 0.12, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+    }
   }
   // Feux tricolores : carrefours réels. Dans la donnée, un feu est un point de l'axe de la chaussée : chacun est reporté sur
   // la bordure la plus proche (à moins de 9 m, sinon abandonné), loin des voitures garées, un seul par carrefour (écart de 5 m).
