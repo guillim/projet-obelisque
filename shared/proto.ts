@@ -36,6 +36,10 @@ export const PUNCH_LOCK_MS = 350;    // l'auteur ne se déplace pas pendant ce t
 export const PUNCH_CD_MS = 900;      // délai entre deux coups (le serveur en exige 700)
 export const STUN_S = 0.6;           // durée pendant laquelle la cible titube, sans contrôle
 export const PUNCH_SAFE_MS = 4000;   // après un coup reçu, un joueur ne peut plus être touché pendant ce temps (pas de harcèlement)
+// Coup de pied de face (T19) : le clip « pied » est écrit par code (tools/anim/retarget.py) ; ces trois valeurs en sont tirées
+export const KICK_HIT_MS = 350;      // du départ du geste au contact (la jambe est tendue, la semelle au plus loin)
+export const KICK_REACH = 1.25;      // distance entre les deux personnes à laquelle la semelle touche le ventre de la cible (m)
+export const KICK_LEN_MS = 750;      // durée du geste : le pied est reposé à 700 ms
 // Plaquage : une poussée à deux mains qui couche la cible sur le dos ; elle se relève d'elle-même. Non violent à l'image, comme le coup de poing.
 export const TAKE_RANGE = 1.5;       // distance maximale de la cible au départ du geste (m)
 export const TAKE_REACH = 0.8;       // distance à laquelle les mains touchent le buste
