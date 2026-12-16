@@ -22,6 +22,7 @@ const STEPS = [
   { name: 'cast', cmd: node('cast'), cap: true },
   { name: 'looks', cmd: node('looks'), cap: true },
   { name: 'env', cmd: node('env'), cap: true },
+  { name: 'cars', cmd: node('cars'), cap: true },
   { name: 'anim', cmd: node('anim'), env: opt.seq ? { SEQ: String(opt.seq) } : {} },
   { name: 'multi', cmd: node('multi') },
 ];
