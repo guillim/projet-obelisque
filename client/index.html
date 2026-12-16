@@ -33,12 +33,19 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #netbox.on #netState::before{content:"● ";color:#7be08a}
 #board div{white-space:nowrap}
 #map{position:fixed;left:calc(8px + var(--sl));top:calc(56px + var(--st));width:132px;height:77px;border-radius:10px;pointer-events:none;opacity:.92}
+#coins{left:calc(8px + var(--sl));top:calc(138px + var(--st));font-size:13px;padding:4px 10px}
+#coins.done{background:var(--gold);color:var(--ink)}
+#tag{top:calc(74px + var(--st));left:50%;transform:translateX(-50%);font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
+#tag.on{display:block}
+#tag.me{background:var(--gold);color:var(--ink)}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
 #gear{position:fixed;top:calc(6px + var(--st));left:calc(8px + var(--sl));width:44px;height:44px;border:0;border-radius:12px;background:rgba(42,34,51,.45);color:#fff;font-size:22px}
 </style>
 <div id="hud">
   <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest">Franchis la ligne pour lancer le chrono</small></div>
   <div id="speed" class="pill"><span id="kmh">0</span><small>km/h</small></div>
+  <div id="coins" class="pill">★ 0/14</div>
+  <div id="tag" class="pill"></div>
   <div id="fps" class="pill">-- i/s</div>
   <div id="netbox" class="pill"><span id="netState">solo</span><div id="board"></div></div>
 </div>

@@ -10,7 +10,8 @@ export const net = {
   board: [] as [string, number][],
   carOwner: CAR_SPAWNS.map(() => -1),
   carPos: CAR_SPAWNS.map(() => null as [number, number, number] | null),
-  aiS: null as number[] | null,
+  aiS: null as number[] | null, it: -1,
+  onProp: (_i: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
   onChange: () => { /* remplacé par le jeu */ },
   onHug: (_from: number, _to: number) => { /* remplacé par le jeu */ },
   onHit: (_vx: number, _vy: number) => { /* remplacé par le jeu */ },
@@ -38,6 +39,8 @@ function open(): void {
       case 'board': net.board = msg.l; net.onChange(); break;
       case 'hug': net.onHug(msg.from, msg.to); break;
       case 'hit': net.onHit(msg.vx, msg.vy); break;
+      case 'tag': net.it = msg.it; net.onChange(); break;
+      case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
       case 'claimed': claimCb?.(msg.ok); claimCb = null; break;
       case 's': {
         const seen = new Set<number>();
@@ -55,7 +58,7 @@ function open(): void {
     }
   };
   sock.onclose = () => {
-    const was = net.online; net.online = false; net.aiS = null; buffers.clear(); claimCb?.(false); claimCb = null;
+    const was = net.online; net.online = false; net.aiS = null; net.it = -1; buffers.clear(); claimCb?.(false); claimCb = null;
     if (was) net.onChange();
     // Hors d'un vrai serveur (page d'essai, fichier local) : on reste en solo sans insister.
     if (everConnected || attempts < 2) setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500);
@@ -72,6 +75,7 @@ function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.strin
 export const sendState = (o: object) => tx({ t: 'st', ...o });
 export const sendRelease = (i: number, x: number, y: number, h: number) => tx({ t: 'release', i, x, y, h });
 export const sendHit = (to: number, vx: number, vy: number) => tx({ t: 'hit', to, vx, vy });
+export const sendProp = (i: number, dx: number, dy: number) => tx({ t: 'prop', i, dx: +dx.toFixed(2), dy: +dy.toFixed(2) });
 export const sendHug = (to: number) => tx({ t: 'hug', to });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {

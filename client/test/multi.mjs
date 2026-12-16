@@ -17,6 +17,16 @@ const [A, B, C] = pages; let fail = 0;
 const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 await sleep(1200);
 check('3 joueurs connectés', await C.evaluate(() => window.__game.net.roster.size) === 3);
+// Jeu du chat : un chat est désigné, le même pour tous ; il passe le rôle en touchant un autre joueur
+const its = await Promise.all(pages.map(p => p.evaluate(() => window.__game.net.it)));
+check('un chat est désigné, le même pour tous', its[0] > 0 && its.every(v => v === its[0]), JSON.stringify(its));
+const ids = await Promise.all(pages.map(p => p.evaluate(() => window.__game.net.id)));
+const catIdx = ids.indexOf(its[0]), preyIdx = (catIdx + 1) % 3;
+const prey = await pages[preyIdx].evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
+await pages[catIdx].evaluate(([x, y]) => window.__game.setWalker({ x: x + 0.9, y, vx: 0, vy: 0 }), [prey.x, prey.y]); await sleep(3600);
+const itNow = await pages[2].evaluate(() => window.__game.net.it); check('le rôle de chat passe au joueur touché', itNow === ids[preyIdx], JSON.stringify({ ids, its, itNow, catIdx, preyIdx, prey, cat: await pages[catIdx].evaluate(() => [window.__game.walker.x, window.__game.walker.y, window.__game.mode()]) }));
+const back = await pages[catIdx].evaluate(() => { const g = window.__game; const [x, y] = [g.walker.x, g.walker.y]; return [x, y]; });
+await pages[catIdx].evaluate(() => window.__game.setWalker({ x: -120 + Math.random() * 5, y: 60, vx: 0, vy: 0 })); await sleep(300);
 // Bob marche vers le nord ; Alice monte dans la voiture la plus proche et roule.
 await B.evaluate(() => { const g = window.__game; window.__w = setInterval(() => { g.walker.vy = 4; g.walker.vx = 0; }, 16); });
 const carA = await A.evaluate(async () => { const g = window.__game; g.run(2); const i = g.near(); g.enter(); await new Promise(r => setTimeout(r, 400)); return { i, mode: g.mode() }; });

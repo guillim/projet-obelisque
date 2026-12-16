@@ -682,6 +682,25 @@ export function buildCarLights(scene: THREE.Scene, n: number): CarLights {
   };
 }
 
+// Pièces d'or : disques qui tournent, 1 draw call.
+export interface Coins { show(i: number, on: boolean): void; update(t: number): void }
+export function buildCoins(scene: THREE.Scene, pts: readonly [number, number][]): Coins {
+  const geo = mergeGeometries([new THREE.CylinderGeometry(0.62, 0.62, 0.12, 20).rotateX(Math.PI / 2), new THREE.TorusGeometry(0.62, 0.07, 6, 20)])!;
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xf5c542, metalness: 1, roughness: 0.22, emissive: 0x7a5200, emissiveIntensity: 0.6 }), pts.length);
+  im.frustumCulled = false; scene.add(im);
+  const on = pts.map(() => true), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  return {
+    show(i, v) { on[i] = v; },
+    update(t) { pts.forEach(([x, y], i) => { q.setFromAxisAngle(up, t * 2.4 + i); p.set(x, 1.25 + Math.sin(t * 2 + i) * 0.15, -y); const k = on[i] ? 1 : 0.0001; m4.compose(p, q, sc.set(k, k, k)); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; },
+  };
+}
+
+// Marqueur du « chat » : petite couronne flottante au-dessus du joueur.
+export function buildTagMarker(): THREE.Sprite {
+  const tex = canvasTex(64, 64, g => { g.fillStyle = '#ffd23f'; g.strokeStyle = '#7a4d00'; g.lineWidth = 3; g.beginPath(); g.moveTo(8, 50); g.lineTo(8, 20); g.lineTo(21, 34); g.lineTo(32, 12); g.lineTo(43, 34); g.lineTo(56, 20); g.lineTo(56, 50); g.closePath(); g.fill(); g.stroke(); });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); sp.scale.set(0.9, 0.9, 1); sp.visible = false; return sp;
+}
+
 // ---------- Étiquettes et cœurs ----------
 
 export function buildLabel(text: string): THREE.Sprite {

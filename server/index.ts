@@ -11,9 +11,9 @@ const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number }
+interface Player { id: number; ws: WebSocket; name: string; color: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number }
 interface Car { x: number; y: number; h: number; owner: number }
-interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[] }
+interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]> }
 
 const rooms: Room[] = [];
 let nextId = 1, nextRoom = 1;
@@ -24,7 +24,7 @@ const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number
 
 function pickRoom(): Room {
   let room = rooms.find(r => r.players.size < MAX_PLAYERS);
-  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SPAWNS.map(([x, y, h]) => ({ x, y, h, owner: -1 })), ai: makeTraffic(AI_CARS) }; rooms.push(room); }
+  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SPAWNS.map(([x, y, h]) => ({ x, y, h, owner: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map() }; rooms.push(room); }
   return room;
 }
 function send(p: Player, o: unknown): void { if (p.ws.readyState === 1) { const s = JSON.stringify(o); stats.bytesOut += s.length; p.ws.send(s); } }
@@ -46,7 +46,8 @@ function onMessage(room: Room, p: Player, raw: string): void {
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0;
       p.ready = true;
       send(p, { t: 'welcome', id: p.id, room: room.id });
-      broadcast(room, roster(room)); send(p, board(room));
+      broadcast(room, roster(room)); send(p, board(room)); send(p, { t: 'tag', it: room.it });
+      for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
       break;
     }
     case 'st': {
@@ -54,7 +55,9 @@ function onMessage(room: Room, p: Player, raw: string): void {
       const now = Date.now(), x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
       // Bon sens : pas de téléportation (80 m/s max, avec marge pour les à-coups réseau).
       const dt = Math.max(0.03, (now - p.lastMs) / 1000);
-      if (p.lastMs && Math.hypot(x - p.x, y - p.y) > 80 * dt + 6) { p.lastMs = now; return; }
+      // Un saut isolé est ignoré ; s'il persiste (reprise après une coupure, par exemple), la nouvelle position est acceptée.
+      if (p.lastMs && Math.hypot(x - p.x, y - p.y) > 80 * dt + 6 && ++p.jumps < 5) { p.lastMs = now; return; }
+      p.jumps = 0;
       p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8);
       p.m = msg.m === 1 && p.car >= 0 ? 1 : 0;
       if (p.m === 1) { const c = room.cars[p.car]; c.x = x; c.y = y; c.h = p.h; }
@@ -91,6 +94,13 @@ function onMessage(room: Room, p: Player, raw: string): void {
       broadcast(room, { t: 'hug', from: p.id, to: to.id });
       break;
     }
+    case 'prop': {
+      // Mobilier renversé par ce joueur : mémorisé pour la salle et relayé aux autres
+      const i = num(msg.i, 0, 400, -1) | 0; if (i < 0 || room.down.has(i) || p.m !== 1) return;
+      const dx = num(msg.dx, -1, 1), dy = num(msg.dy, -1, 1); room.down.set(i, [dx, dy]);
+      for (const o of room.players.values()) if (o !== p) send(o, { t: 'prop', i, dx, dy });
+      break;
+    }
     case 'hit': {
       // Un conducteur a percuté un joueur à pied : le choc est transmis à la victime, qui se projette elle-même.
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
@@ -111,6 +121,17 @@ function onMessage(room: Room, p: Player, raw: string): void {
 function tick(): void {
   for (const room of rooms) {
     if (!room.players.size) continue;
+    // Jeu du chat : dès deux joueurs, l'un est le chat ; il passe le rôle en touchant quelqu'un
+    const ready = [...room.players.values()].filter(q => q.ready && q.lastMs), now = Date.now();
+    let it = room.players.get(room.it);
+    if (ready.length < 2) { if (room.it !== -1) { room.it = -1; broadcast(room, { t: 'tag', it: -1 }); } }
+    else {
+      if (!it || !it.ready) { it = ready[Math.floor(Math.random() * ready.length)]; room.it = it.id; room.tagCd = now + 3000; broadcast(room, { t: 'tag', it: it.id }); }
+      else if (now > room.tagCd) for (const o of ready) {
+        if (o === it || (o.id === room.prevIt && now < room.noBack)) continue;   // pas de « retour à l'envoyeur » pendant 6 s
+        if (Math.hypot(o.x - it.x, o.y - it.y) < (it.m === 0 && o.m === 0 ? 1.4 : 3.4)) { room.prevIt = it.id; room.noBack = now + 6000; room.it = o.id; room.tagCd = now + 3000; broadcast(room, { t: 'tag', it: o.id }); break; }
+      }
+    }
     const ps: number[][] = [];
     for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z)]);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
@@ -148,12 +169,13 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0 };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0 };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {
     if (p.car >= 0) room.cars[p.car].owner = -1;
     room.players.delete(p.id);
+    if (!room.players.size) { room.down.clear(); room.it = -1; }
     broadcast(room, roster(room));
     if (!room.players.size && rooms.length > 1) rooms.splice(rooms.indexOf(room), 1);
   });

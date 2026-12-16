@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { AI_CARS, CAR_SPAWNS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, stepKnocked, stepPeds } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
-import { buildCar, buildHeart, buildLabel, buildCarLights, buildCrowd, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
+import { buildCar, buildHeart, buildLabel, buildCarLights, buildCoins, buildCrowd, buildTagMarker, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
-import { honk, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
-import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendLap, sendRelease, sendState, type Remote } from './net';
+import { ding, honk, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
+import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -55,6 +55,12 @@ const PED_N = 36, peds = makePeds(PED_N), crowd = buildCrowd(scene, PED_N);
 const avoid: { x: number; y: number; fast: boolean }[] = [];
 const honkAt = new Float64Array(AI_N);
 const carLights = buildCarLights(scene, cars.length + AI_N);
+// Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
+const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);
+let coinCount = 0, coinT0 = 0, coinDoneAt = 0, coinBest: number | null = null;
+try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) coinBest = b; } catch { /* ignoré */ }
+const tagMarker = buildTagMarker(); scene.add(tagMarker);
+net.onProp = (i, dx, dy) => world.knockProp(i, dx, dy, nowMs);
 el2('horn').addEventListener('pointerdown', () => honk(1, 0.92));
 const me = { name: '', color: PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] };
 const [sx0, sy0, sh0] = spawnPoint(0);
@@ -234,7 +240,7 @@ function step(): void {
     for (let i = 0; i < world.props.length; i++) {
       const q = world.props[i]; if (q.down || Math.abs(q.x - ps.x) > 4 || Math.abs(q.y - ps.y) > 4) continue;
       const imp = carVsCircle(ps, carCfg, q.x, q.y, q.r, false); if (imp < 0) continue;
-      if (speed > KNOCK_SPEED) { world.knockProp(i, ps.vx, ps.vy, nowMs); const k = q.kind === 0 ? 0.93 : 0.86; ps.vx *= k; ps.vy *= k; thud(0.8); shake = Math.max(shake, 0.5); }
+      if (speed > KNOCK_SPEED) { world.knockProp(i, ps.vx, ps.vy, nowMs); sendProp(i, ps.vx / speed, ps.vy / speed); const k = q.kind === 0 ? 0.93 : 0.86; ps.vx *= k; ps.vy *= k; thud(0.8); shake = Math.max(shake, 0.5); }
       else { carVsCircle(ps, carCfg, q.x, q.y, q.r, true); if (ps.hit > 1) thud(0.4); }
     }
     // Joueurs à pied (et mannequin) : le choc leur est transmis, ils sont projetés
@@ -272,6 +278,12 @@ function step(): void {
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; }
     }
   }
+  // Pièces d'or
+  if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, true)); } }
+  else { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
+    for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
+      coinGot[i] = true; coins.show(i, false); if (!coinCount++) coinT0 = nowMs;
+      if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
   const a = keyAction(); if (a && !actionHeld) { if (mode === 'foot') enterCar(); else exitCar(); } actionHeld = a;
 }
 
@@ -297,6 +309,7 @@ function drawMap(): void {
   mc.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.tag === 'fountain') { mc.beginPath(); mc.arc(X(s.x), Y(s.y), 7, 0, 7); mc.fill(); }
   mc.fillStyle = '#f0bf4a'; mc.fillRect(X(0) - 4, Y(0) - 4, 8, 8);
   mc.strokeStyle = '#fff'; mc.lineWidth = 2; mc.setLineDash([4, 3]); mc.beginPath(); mc.moveTo(X(START_LINE.x0), Y(0)); mc.lineTo(X(START_LINE.x1), Y(0)); mc.stroke(); mc.setLineDash([]);
+  mc.fillStyle = '#ffd23f'; COINS.forEach(([x, y], i) => { if (!coinGot[i]) { mc.beginPath(); mc.arc(X(x), Y(y), 3, 0, 7); mc.fill(); } });
   mc.fillStyle = 'rgba(210,214,222,0.8)'; for (const a of ai) mc.fillRect(X(a.st.x) - 2, Y(a.st.y) - 2, 4, 4);
   cars.forEach((c, i) => { if (i === driving) return; mc.fillStyle = '#' + CAR_SPAWNS[i][3].toString(16).padStart(6, '0'); mc.fillRect(X(c.s.x) - 4, Y(c.s.y) - 4, 8, 8); });
   for (const r of remotes) { mc.fillStyle = r.id === DUMMY ? '#ff9fbd' : '#7be08a'; mc.beginPath(); mc.arc(X(r.x), Y(r.y), 4.5, 0, 7); mc.fill(); }
@@ -306,7 +319,7 @@ function drawMap(): void {
 }
 
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
-const lullEl = el('lull');
+const lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netBox = el('netbox'), netState = el('netState'), boardEl = el('board');
 let flashUntil = 0, hudTick = 0;
 function hud(now: number): void {
@@ -314,6 +327,10 @@ function hud(now: number): void {
   if (flashUntil && now > flashUntil) { flashUntil = 0; lapBox.classList.remove('flash'); }
   if (++hudTick % 3) return;
   if (hudTick % 6 === 0) drawMap();
+  coinsEl.classList.toggle('done', !!coinDoneAt);
+  coinsEl.textContent = coinDoneAt ? `★ ${fmtTime((coinDoneAt - coinT0) / 1000)}${coinBest !== null ? ' · record ' + fmtTime(coinBest) : ''}` : `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime((now - coinT0) / 1000) : coinBest !== null ? '  record ' + fmtTime(coinBest) : '');
+  tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
+  if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
   body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled());
   body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
@@ -428,7 +445,11 @@ function render(alpha: number, dt: number): void {
   carLights.commit();
   for (let i = 0; i < PED_N; i++) { const p = peds[i]; crowd.set(i, p.st.x, p.st.y, p.st.h, p.phase, p.amp, p.z, p.tilt); if (i + 1 >= crowdShown) break; }
   crowd.commit();
-  renderRemotes(dt); renderHearts();
+  renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
+  // Couronne du chat au-dessus du joueur concerné
+  tagMarker.visible = net.it !== -1;
+  if (tagMarker.visible) { const r = net.it === net.id ? (mode === 'car' ? cars[driving].s : walker) : remotes.find(q => q.id === net.it);
+    if (r) tagMarker.position.set(r.x, 2.9 + Math.sin(nowMs / 300) * 0.08, -r.y); else tagMarker.visible = false; }
   const foc = mode === 'car' ? cars[driving].s : walker; world.update(nowMs / 1000, foc.x, foc.y);
 
   if (mode === 'car') {

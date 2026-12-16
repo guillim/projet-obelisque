@@ -10,6 +10,9 @@
 //   { t:'s', p:[[id,m,x,y,h,car,steer]...], c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
 //   { t:'claimed', i, ok }
 //   { t:'board', l:[[name,time]...] }
+//   { t:'tag', it }   jeu du chat : identifiant du chat (-1 s'il n'y a pas assez de joueurs)
+//   { t:'prop', i, dx, dy }   mobilier renversé (aussi envoyé par le client qui le renverse)
+//   { t:'hit', vx, vy }   je viens d'être percuté par une voiture
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
 
 export const MAX_PLAYERS = 12;
@@ -18,6 +21,8 @@ export const INTERP_MS = 130;
 export const MIN_LAP_S = 9;
 export const HUG_MS = 5000;
 export const AI_CARS = 12;
+// Pièces d'or à ramasser (défi solo chronométré)
+export const COINS: [number, number][] = [[60, 0], [48, 62], [0, 88], [-48, 62], [-60, 0], [-48, -62], [0, -88], [48, -62], [120, 40], [-120, -40], [0, 30], [0, -30], [104, -70], [-104, 70]];
 export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]

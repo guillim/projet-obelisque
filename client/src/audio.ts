@@ -53,6 +53,15 @@ export function updateAmbience(dist: number): void {
   fountainGain.gain.setTargetAtTime(0.05 * Math.max(0, 1 - dist / 45) ** 2, ctx.currentTime, 0.2);
 }
 
+// Tintement d'une pièce ramassée ; final = fanfare de fin.
+export function ding(final = false): void {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  (final ? [660, 880, 1320] : [990, 1480]).forEach((hz, i) => { const o = ctx!.createOscillator(), g = ctx!.createGain(), at = t + i * (final ? 0.11 : 0.06);
+    o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.16, at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, at + 0.35);
+    o.connect(g).connect(ctx!.destination); o.start(at); o.stop(at + 0.4); });
+}
+
 // Choc sourd (percussion grave) ; volume de 0 à 1.
 export function thud(volume = 1): void {
   if (!ctx || volume <= 0.02) return;
