@@ -589,7 +589,10 @@ function render(alpha: number, dt: number): void {
     c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) - c.roll) * k;
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     c.spin -= s.vf * dt / fleet.wheelR(i);
-    const braking = Math.abs(s.vf) > 0.3 && (c.accel * Math.sign(s.vf) < -4 || (i === driving && (readCarInput().brake > 0 || readCarInput().handbrake)));
+    // Feux stop. Au volant : frein tenu en marche avant ou à l'arrêt, accélérateur tenu en marche arrière (il freine alors), frein à
+    // main ; pas en accélération arrière (la touche de frein sert aussi de marche arrière). Autres voitures : forte décélération.
+    const inp = mode === 'car' && i === driving ? readCarInput() : null;
+    const braking = inp ? inp.handbrake || (inp.brake > 0 && s.vf > -0.3) || (inp.throttle > 0 && s.vf < -0.3) : Math.abs(s.vf) > 0.3 && c.accel * Math.sign(s.vf) < -4;
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), c.roll, c.pitch, s.steer, c.spin, braking ? 1 : 0);
   }
   for (let i = 0; i < AI_N; i++) fleet.auto(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h, ai[i].st.vf, dt);

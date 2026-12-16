@@ -22,11 +22,19 @@ const views = [
   ['b-avant', [50.4, 1.45, -23.4], [45, 0.7, -21.5], 38], ['b-arriere', [40.4, 1.5, -25.2], [45, 0.7, -21.5], 38], ['b-profil', [45.9, 1.2, -26.9], [45, 0.7, -21.5], 40],
   ['b-habitacle', [46.1, 1.4, -23.5], [45.1, 1.0, -21.5], 40], ['duo', [52, 1.6, -11], [44.5, 0.7, -18], 45],
   ['rue', [-36.2, 1.6, -30], [-42, 0.8, -6], 50], ['rue-dos', [-45.5, 1.6, 30], [-41.5, 0.7, 4], 50], ['rue-loin', [-30, 1.7, -70], [-42, 0.8, -6], 30],
+  // Les deux niveaux de détail au même cadrage (trois quarts avant, roue du côté opposé visible sous le bouclier) : à 33 m (proche)
+  // puis à 45 m (lointain). La bascule a une marge (35 / 41 m) : l'ordre des vues compte.
+  ['lod-pres', [75.2, 1.6, -29.9], [44.5, 0.7, -17.7], 11], ['lod-loin', [86.4, 1.6, -34.4], [44.5, 0.7, -17.7], 8.1],
 ];
 for (const [name, c, t, fov] of views) {
   const info = await p.evaluate(([c, t, fov]) => { const g = window.__game; g.render(); const r = g.shot(c[0], c[1], -c[2], t[0], t[1], -t[2], fov); return { calls: r.calls, tris: r.triangles }; }, [c, t, fov]);
   await p.screenshot({ path: `../qa/${pre}${name}.jpg`, type: 'jpeg', quality: 86 }); console.log(pre + name, JSON.stringify(info));
 }
+// Ordre de dessin : des cœurs (objets transparents) entre la caméra et les vitres d'une voiture doivent rester visibles.
+{ const info = await p.evaluate(() => { const g = window.__game; g.setWalker({ x: 46.7, y: -15.05, vx: 0, vy: 0 }); g.step(1); g.hugged.set(g.net.id, 106000);
+    for (let k = 0; k <= 10; k++) { g.clock(100000 + k * 240); g.render(); }
+    const r = g.shot(49.6, 3.6, 16.2, 44, 0.9, 14, 30); g.hugged.delete(g.net.id); g.clock(null); return { calls: r.calls, tris: r.triangles }; });
+  await p.screenshot({ path: `../qa/${pre}coeurs.jpg`, type: 'jpeg', quality: 86 }); console.log(pre + 'coeurs', JSON.stringify(info)); }
 // Caméra du jeu : au volant, en virage à gauche, puis en freinage (feux stop, touche de frein tenue). Les deux modèles tour à tour.
 for (const [name, car, brake] of [['poursuite-a', 0, 0], ['frein-a', 0, 1], ['poursuite-b', 1, 0], ['frein-b', 1, 1]]) {
   const info = await p.evaluate(async ([car, brake]) => { const g = window.__game;
@@ -37,6 +45,15 @@ for (const [name, car, brake] of [['poursuite-a', 0, 0], ['frein-a', 0, 1], ['po
     for (let i = 0; i < (brake ? 14 : 40); i++) { if (!brake) g.setCar(car, { vf: 11, steer: 0.4 }); g.step(1); g.render(); }
     const r = g.render(); if (brake) window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowDown', key: 'ArrowDown' }));
     return { calls: r.calls, tris: r.triangles, mode: g.mode(), driving: g.driving(), v: +g.cars[car].vf.toFixed(1) }; }, [car, brake]);
+  await p.screenshot({ path: `../qa/${pre}${name}.jpg`, type: 'jpeg', quality: 86 }); console.log(pre + name, JSON.stringify(info));
+}
+// Feux stop de la citadine (au volant de la voiture 1) : à l'arrêt, frein tenu → allumés ; puis en marche arrière, frein toujours tenu → éteints.
+for (const [name, steps] of [['arret-b', 1], ['recul-b', 70]]) {
+  const info = await p.evaluate(([steps]) => { const g = window.__game;
+    if (steps === 1) { g.setCar(1, { x: -44, y: -60, h: Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', key: 'ArrowDown' })); }
+    for (let i = 0; i < steps; i++) { g.step(1); g.render(); }
+    const r = g.render(); if (steps > 1) window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowDown', key: 'ArrowDown' }));
+    return { calls: r.calls, tris: r.triangles, v: +g.cars[1].vf.toFixed(2) }; }, [steps]);
   await p.screenshot({ path: `../qa/${pre}${name}.jpg`, type: 'jpeg', quality: 86 }); console.log(pre + name, JSON.stringify(info));
 }
 console.log('console', JSON.stringify(errs)); await b.close();
