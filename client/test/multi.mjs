@@ -92,15 +92,19 @@ check('Bob ne peut pas être frappé de nouveau pendant 4 s (le geste part dans 
 // Bob câline Chloé : en léthargie, elle ne peut pas frapper (Bob n'est plus protégé à ce moment-là)
 await B.evaluate(id => window.__game.sendHug(id), idC); await sleep(Math.max(400, tHit + 4400 - Date.now()));
 check('Chloé est en léthargie', await C.evaluate(() => window.__game.lulled()));
+// Pendant le geste, les deux se tournent l'un vers l'autre et Bob (qui câline) s'approche à portée de bras : écart de cap de chacun par rapport à l'autre
+const wOf = P => P.evaluate(() => { const w = window.__game.walker; return { x: w.x, y: w.y, h: w.h }; }), wB = await wOf(B), wC = await wOf(C);
+const off = (a, b) => { const d = a.h - Math.atan2(b.y - a.y, b.x - a.x); return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); }, gapBC = Math.hypot(wB.x - wC.x, wB.y - wC.y);
+check('câlin : Bob et Chloé se font face, à portée de bras', off(wB, wC) < 0.25 && off(wC, wB) < 0.25 && gapBC > 0.75 && gapBC < 1.1, JSON.stringify([+off(wB, wC).toFixed(2), +off(wC, wB).toFixed(2), +gapBC.toFixed(2)]));
 await sleep(1600);   // le geste précédent de Chloé n'est plus affiché chez Alice
 await C.evaluate(id => window.__game.sendPunch(id, 0), bobPos.id); await sleep(600);
 const lullB = await actB();
-check('un joueur en léthargie ne peut pas frapper', lullB.kind === undefined && Math.abs(lullB.x - hitB.x) < 0.05 && (await seenByA()) === 0, JSON.stringify(lullB));
+check('un joueur en léthargie ne peut pas frapper', lullB.kind === undefined && Math.abs(lullB.x - wB.x) < 0.05 && (await seenByA()) === 0, JSON.stringify(lullB));
 await C.evaluate(() => new Promise(res => { const w = setInterval(() => { if (!window.__game.lulled()) { clearInterval(w); res(); } }, 100); })); await sleep(300);
 await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 7, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [hitB.x, bob2.y]); await sleep(700);
 await C.evaluate(id => window.__game.sendPunch(id, 1), bobPos.id); await sleep(700);
 const farB = await actB();
-check('coup hors de portée : le geste part dans le vide', farB.kind === undefined && Math.abs(farB.x - hitB.x) < 0.05 && (await seenByA()) === 2, JSON.stringify(farB));
+check('coup hors de portée : le geste part dans le vide', farB.kind === undefined && Math.abs(farB.x - wB.x) < 0.05 && (await seenByA()) === 2, JSON.stringify(farB));
 await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [hitB.x, bob2.y]); await sleep(900);
 await C.evaluate(() => window.__game.punch()); await sleep(700);
 check('une fois la protection passée, Bob peut de nouveau être frappé', (await actB()).kind === 3);

@@ -4,13 +4,13 @@ import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, spawnPoint } from '@shared/proto';
 import { makeWalker, sightBlocked, stepWalker, WALKER_R, type WalkerState } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
-import { knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed } from '@shared/peds';
+import { GETUP_RATE, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
 import { ACT_DOWN, ACT_HIT, ACT_PUNCH_R, ACT_TAKE, buildPeople } from './people';
-import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll, tapButton } from './input';
+import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll, setTouchStick, tapButton } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
 import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendProp, sendPunch, sendTake, sendLap, sendRelease, sendState, type Remote } from './net';
@@ -145,9 +145,15 @@ net.onHit = (vx, vy) => { if (mode === 'foot') { knockPed(meBody, vx, vy); thud(
 const hugged = new Map<number, number>();            // identifiant → fin de la léthargie
 const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
 let nearPlayer = -1, hugCd = 0, lullFrom = '', dummyRevenge = 0;
+// Pendant le geste (HUG_POSE_MS), les deux se tournent l'un vers l'autre et l'auteur fait un pas jusqu'à portée de bras : hugWith = l'autre, hugLead = c'est moi qui câline
+const HUG_POSE_MS = 900, HUG_TURN_MS = 250, HUG_REACH = 0.85;   // les bras ne s'ouvrent qu'après HUG_TURN_MS, une fois les corps tournés
+const hugging = (id: number) => { const end = posing.get(id) ?? 0; return end > nowMs && nowMs > end - HUG_POSE_MS; };
+let hugWith = -1, hugUntil = 0, hugLead = false, dummyHug = 0;
 const lulled = () => (hugged.get(net.id) ?? 0) > nowMs;
 function onHug(from: number, to: number): void {
-  hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + 900); posing.set(to, nowMs + 900);
+  hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + HUG_TURN_MS + HUG_POSE_MS); posing.set(to, nowMs + HUG_TURN_MS + HUG_POSE_MS);
+  if (from === net.id || to === net.id) { hugWith = from === net.id ? to : from; hugLead = from === net.id; hugUntil = nowMs + HUG_TURN_MS + HUG_POSE_MS - 200; }
+  if (from === DUMMY || to === DUMMY) dummyHug = nowMs + HUG_TURN_MS + HUG_POSE_MS;
   if (to === net.id) { lullFrom = net.roster.get(from)?.name ?? 'Mannequin'; releaseAll(); }
 }
 net.onHug = onHug;
@@ -302,8 +308,9 @@ function syncNet(now: number): void {
     dummyT = now;
     if (dummyBody.down > 0) { stepKnocked(dummyBody, 1 / 60, allCarStates); if (dummyBody.take) clearProps(dummyBody.st); } else if (dummyBody.stun) { stepStun(dummyBody, allCarStates, 1 / 60); clearProps(dummyBody.st); if (mode === 'foot') pushOut(dummyBody.st, walker.x, walker.y, 0.8); dummy.h = dummyBody.st.h; }
     else if (now < dummyLunge) { stepIn(dummyBody.st, walker, dummyLunge, 1 / 60, dummyReach); clearProps(dummyBody.st); dummy.h = dummyBody.st.h;   // le mannequin rend le coup : un pas vers moi
-    } else if (dummyBody.tilt > 0) dummyBody.tilt = Math.max(0, dummyBody.tilt - 2.6 / 60);
-    dummy.x = dummyBody.st.x; dummy.y = dummyBody.st.y; dummy.tilt = dummyBody.tilt; dummy.z = dummyBody.z; if (dummyBody.down > 0) dummy.h = dummyBody.st.h;
+    } else if (dummyBody.tilt > 0) dummyBody.tilt = Math.max(0, dummyBody.tilt - GETUP_RATE / 60);
+    else if (now < dummyHug && mode === 'foot') dummyBody.st.h = lerpAngle(dummyBody.st.h, Math.atan2(walker.y - dummy.y, walker.x - dummy.x), 0.2);   // câlin : il se tourne vers moi
+    dummy.x = dummyBody.st.x; dummy.y = dummyBody.st.y; dummy.tilt = dummyBody.tilt; dummy.z = dummyBody.z; dummy.h = dummyBody.st.h;
   }
   remotes = net.online ? sampleRemotes(now) : [dummy];
   if (!net.online) {
@@ -414,11 +421,16 @@ function step(): void {
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.down > 0) { stepKnocked(meBody, DT, allCarStates); if (meBody.take) clearProps(walker); }   // renversé ou plaqué : plus de contrôle jusqu'à se relever
     else {
-      if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - 2.6 * DT);
+      const rising = meBody.tilt > 0; if (rising) meBody.tilt = Math.max(0, meBody.tilt - GETUP_RATE * DT);   // se relève : pas de déplacement avant d'être debout
+      const pal = nowMs < hugUntil ? remotes.find(r => r.id === hugWith && r.m === 0) : undefined;
       if (meBody.stun) stepStun(meBody, allCarStates, DT);                          // coup de poing encaissé : un pas à l'opposé du coup, sans contrôle
       else if (nowMs < punchUntil) {                                                // coup de poing en cours : pas de joystick ; pendant l'armé, un pas vers la cible
         const t = nowMs < punchAt ? standing(punchTo) : undefined;
         if (t) stepIn(walker, t, punchAt, DT, reach); else stepWalker(walker, 0, 0, foot, allCarStates, DT);
+      } else if (rising) stepWalker(walker, 0, 0, foot, allCarStates, DT);
+      else if (pal) {                                                               // câlin : face à l'autre ; celui qui câline s'approche à portée de bras
+        if (hugLead) stepIn(walker, pal, hugUntil - 500, DT, HUG_REACH);
+        else { stepWalker(walker, 0, 0, foot, allCarStates, DT); walker.h = lerpAngle(walker.h, Math.atan2(pal.y - walker.y, pal.x - walker.x), Math.min(1, 12 * DT)); }
       } else stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
       // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
       for (const pd of peds) { const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = (0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
@@ -572,7 +584,7 @@ function renderRemotes(dt: number): void {
     if (onFoot) {
       const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
-      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 ? 0 : speed, lift: r.z, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: actOf(r.id), actT: actT(r.id) }, nowMs / 1000);
+      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 ? 0 : speed, lift: r.z, tilt: r.tilt, hug: hugging(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: actOf(r.id), actT: actT(r.id) }, nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);
@@ -623,7 +635,7 @@ function render(alpha: number, dt: number): void {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
     const speed = Math.hypot(walker.vx, walker.vy);
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
-    people.pose(SLOT_ME, { x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : speed, lift: meBody.z, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled(), act: actOf(net.id), actT: actT(net.id) }, nowMs / 1000);
+    people.pose(SLOT_ME, { x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : speed, lift: meBody.z, tilt: meBody.tilt, hug: hugging(net.id), lull: lulled(), act: actOf(net.id), actT: actT(net.id) }, nowMs / 1000);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
     if (!look.active && speed > 1.5) {
@@ -709,7 +721,7 @@ if (TEST) {
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,
-    punch, acts, sendPunch, sendHug, pedHitAt, takedown, sendTake,
+    punch, acts, sendPunch, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick,
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);

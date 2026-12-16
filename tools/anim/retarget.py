@@ -43,6 +43,11 @@ CLIPS = [
     # qui finit dans la pose allongée d'où part « releve »
     ('pousse', 1, 'Push_Loop', 6, True, ''),
     ('chute', 2, 'Hit_Knockback', 24, False, 'assis couche'),
+    # Mouvement (T3) : la projection d'origine, pour une personne renversée par une voiture (le corps décolle, passe à l'horizontale, retombe
+    # sur le dos ; la hauteur vient de la simulation), et un piétinement sur place dérivé de la marche (pas très courts, bras presque immobiles)
+    # pour tourner sans que les pieds pivotent au sol
+    ('vol', 2, 'Hit_Knockback', 24, False, 'couche'),
+    ('pietine', 1, 'Walk_Loop', 24, True, 'loco dos:0.2 balancier:-7,5,10,16,7,2 pas:0.42,0.05,0.25,0.0,0.085'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]

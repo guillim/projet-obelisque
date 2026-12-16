@@ -72,6 +72,9 @@ export function tapButton(id: string, fn: () => void): void {
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 
+/** Tests : pose le joystick tactile (x : droite, y : avant, norme ≤ 1). */
+export function setTouchStick(x: number, y: number): void { touch.jx = x; touch.jy = y; }
+
 export function readStick(): typeof stick {
   const kx = (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA', 'KeyQ') ? 1 : 0);
   const ky = (k('ArrowUp', 'KeyW', 'KeyZ') ? 1 : 0) - (k('ArrowDown', 'KeyS') ? 1 : 0);
