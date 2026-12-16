@@ -36,7 +36,7 @@ In the game today:
 
 Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have stylised hair (two alpha-tested layers on the 3 nearest people, a flat shell beyond; rigid, jagged fringes up close), no facial expressions; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
 
-Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
+Owner's later verdict on iPhone (16 Dec, build with real traffic scheme, punch, takedown, character passes 3 and 4): still extremely fluid, graphics going in the right direction. Earlier verdict the same day: fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
 
 **Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
 
@@ -52,7 +52,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 **Content**
 
-- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons.
+- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the street actions (punch, kick, takedown, choke hold): no blood, no injury, no weapons. A hold always ends with the target tapping out and being released; nobody passes out.
 
 **Engineering**
 
