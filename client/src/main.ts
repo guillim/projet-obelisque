@@ -8,7 +8,8 @@ import { knockPed, makeBody, makePeds, stepKnocked, stepPeds } from '@shared/ped
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
-import { buildCar, buildHeart, buildLabel, buildCarLights, buildCoins, buildCrowd, buildTagMarker, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
+import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
+import { buildPeople } from './people';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
@@ -50,8 +51,12 @@ const carStates = cars.map(c => c.s);
 const AI_N = AI_CARS, ai = makeTraffic(AI_N), trafficVis = buildTraffic(scene, AI_N), fx = buildEffects(scene);
 const allCarStates = [...carStates, ...ai.map(c => c.st)];
 const obstacles: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
+// Tous les humains passent par le même rendu instancié
+const PED_N = 36, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;   // promeneurs d'abord, puis moi, puis les autres
+const people = buildPeople(scene, SLOT_MAX, blobTex());
 // Promeneurs d'ambiance (locaux à chaque téléphone)
-const PED_N = 36, peds = makePeds(PED_N), crowd = buildCrowd(scene, PED_N);
+const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a];
+for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
 const avoid: { x: number; y: number; fast: boolean }[] = [];
 const honkAt = new Float64Array(AI_N);
 const carLights = buildCarLights(scene, cars.length + AI_N);
@@ -66,7 +71,8 @@ const me = { name: '', color: PLAYER_COLORS[Math.floor(Math.random() * PLAYER_CO
 const [sx0, sy0, sh0] = spawnPoint(0);
 const walker = makeWalker(sx0, sy0, sh0);
 const wPrev = { x: walker.x, y: walker.y, h: walker.h };
-let wv = buildWalker(me.color); scene.add(wv.root);
+let myProfile = Math.floor(Math.random() * 10);
+people.look(SLOT_ME, myProfile, me.color);
 const lap = makeLap();
 // Corps « renversables » : moi et le mannequin (les autres joueurs se projettent eux-mêmes et diffusent leur pose)
 const meBody = makeBody(walker);
@@ -102,12 +108,12 @@ function enterCar(): void {
   void claim(i).then(ok => {
     entering = false;
     if (!ok || mode !== 'foot') return;
-    withFade(() => { driving = i; camH = cars[i].s.h; cars[i].remote = false; setMode('car'); wv.root.visible = false; });
+    withFade(() => { driving = i; camH = cars[i].s.h; cars[i].remote = false; setMode('car'); });
   });
 }
 function leaveCarTo(x: number, y: number, h: number): void {
   walker.x = wPrev.x = x; walker.y = wPrev.y = y; walker.h = wPrev.h = h; walker.vx = walker.vy = 0;
-  footYaw = h; driving = -1; setMode('foot'); wv.root.visible = true;
+  footYaw = h; driving = -1; setMode('foot');
 }
 function exitCar(): void {
   if (mode !== 'car' || Math.abs(cars[driving].s.vf) > 4) return;
@@ -124,7 +130,8 @@ el('enter').addEventListener('click', enterCar);
 exitBtn.addEventListener('click', exitCar);
 
 // --- Autres joueurs ---
-interface RemoteVisual { wv: WalkerVisual; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number }
+interface RemoteVisual { slot: number; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number }
+const freeSlots = Array.from({ length: SLOT_MAX - SLOT_REMOTE }, (_, i) => SLOT_MAX - 1 - i);   // les plus petits numéros d'abord
 const remoteVisuals = new Map<number, RemoteVisual>();
 let remotes: Remote[] = [];
 
@@ -157,7 +164,7 @@ function syncNet(now: number): void {
   }
   remotes = net.online ? sampleRemotes(now) : [dummy];
   if (!net.online) {
-    if (!net.roster.has(DUMMY)) net.roster.set(DUMMY, { name: 'Mannequin', color: 0xe07fa5 });
+    if (!net.roster.has(DUMMY)) net.roster.set(DUMMY, { name: 'Mannequin', color: 0xe07fa5, pf: 2 });
     // Le mannequin rend le câlin : on peut ainsi essayer la léthargie tout seul.
     if (dummyRevenge && now > dummyRevenge) { dummyRevenge = 0; if (mode === 'foot' && Math.hypot(walker.x - dummy.x, walker.y - dummy.y) < 3.5) onHug(DUMMY, net.id); }
   } else net.roster.delete(DUMMY);
@@ -365,18 +372,6 @@ const tmp = new THREE.Vector3();
 function lerpAngle(a: number, b: number, t: number): number {
   let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t;
 }
-function animateWalker(v: WalkerVisual, phase: number, speed: number, id: number, tilt = 0, lift = 0): void {
-  v.root.position.y = lift + (tilt > 0 ? 0.16 * Math.sin(tilt) : 0);
-  // Marche animée par code : balancement des jambes et des bras proportionnel à la vitesse
-  const amp = Math.min(1, speed / 5) * 0.85, sw = Math.sin(phase) * amp;
-  v.legL.rotation.z = sw; v.legR.rotation.z = -sw; v.armL.rotation.z = -sw * 0.8; v.armR.rotation.z = sw * 0.8;
-  v.body.position.y = Math.abs(Math.cos(phase)) * 0.06 * amp;
-  v.body.rotation.z = -Math.min(1, speed / foot.speed) * 0.12; v.body.rotation.x = 0;
-  if ((posing.get(id) ?? 0) > nowMs) { v.armL.rotation.z = v.armR.rotation.z = 1.35; v.body.rotation.z = -0.14; }      // bras tendus
-  else if ((hugged.get(id) ?? 0) > nowMs) { v.body.rotation.x = Math.sin(nowMs / 420) * 0.13; v.body.rotation.z = 0.1; v.body.position.y = -0.04; }  // dodeline
-  if (tilt > 0) { v.body.rotation.z = tilt; v.armL.rotation.z = -1.2; v.armR.rotation.z = -1.0; v.legL.rotation.z = 0.15; v.legR.rotation.z = -0.1; }   // renversé
-}
-
 // Cœurs : petite réserve de sprites recyclés.
 const hearts = Array.from({ length: 28 }, () => { const sp = buildHeart(); scene.add(sp); return { sp, t0: -1e9, x: 0, z: 0, ph: 0 }; });
 let heartNext = 0, heartTick = 0;
@@ -404,23 +399,21 @@ function renderHearts(): void {
 function renderRemotes(dt: number): void {
   for (const [id, rv] of remoteVisuals) {
     const info = net.roster.get(id);
-    if (!remotes.some(r => r.id === id) || (info && (info.name !== rv.name || info.color !== rv.color))) { scene.remove(rv.wv.root, rv.label); remoteVisuals.delete(id); }
+    if (!remotes.some(r => r.id === id) || (info && (info.name !== rv.name || info.color !== rv.color))) { scene.remove(rv.label); people.hide(rv.slot); freeSlots.push(rv.slot); remoteVisuals.delete(id); }
   }
   for (const r of remotes) {
     let rv = remoteVisuals.get(r.id);
     if (!rv) {
-      const info = net.roster.get(r.id); if (!info) continue;
-      rv = { wv: buildWalker(info.color), label: buildLabel(info.name), x: r.x, y: r.y, phase: 0, name: info.name, color: info.color };
-      scene.add(rv.wv.root, rv.label); remoteVisuals.set(r.id, rv);
+      const info = net.roster.get(r.id); if (!info || !freeSlots.length) continue;
+      rv = { slot: freeSlots.pop()!, label: buildLabel(info.name), x: r.x, y: r.y, phase: 0, name: info.name, color: info.color };
+      people.look(rv.slot, info.pf, info.color); scene.add(rv.label); remoteVisuals.set(r.id, rv);
     }
     const onFoot = r.m === 0;
-    rv.wv.root.visible = onFoot;
     if (onFoot) {
       const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
-      rv.phase += speed * dt * 2.4;
-      rv.wv.root.position.set(r.x, 0, -r.y); rv.wv.root.rotation.y = r.h;
-      animateWalker(rv.wv, rv.phase, r.tilt > 0 ? 0 : speed, r.id, r.tilt, r.z);
-    }
+      rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
+      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 ? 0 : speed, lift: r.z, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs }, nowMs / 1000);
+    } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);
   }
@@ -443,8 +436,8 @@ function render(alpha: number, dt: number): void {
   cars.forEach((c, i) => carLights.set(i, c.v.root.position.x, -c.v.root.position.z, c.v.root.rotation.y));
   for (let i = 0; i < AI_N; i++) carLights.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
   carLights.commit();
-  for (let i = 0; i < PED_N; i++) { const p = peds[i]; crowd.set(i, p.st.x, p.st.y, p.st.h, p.phase, p.amp, p.z, p.tilt); if (i + 1 >= crowdShown) break; }
-  crowd.commit();
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt }, nowMs / 1000); }
+  if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
   // Couronne du chat au-dessus du joueur concerné
   tagMarker.visible = net.it !== -1;
@@ -469,8 +462,8 @@ function render(alpha: number, dt: number): void {
   } else {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
     const speed = Math.hypot(walker.vx, walker.vy);
-    wv.root.position.set(x, 0, -y); wv.root.rotation.y = lerpAngle(wPrev.h, walker.h, alpha);
-    walkPhase += speed * dt * 2.4; animateWalker(wv, walkPhase, meBody.down > 0 ? 0 : speed, net.id, meBody.tilt, meBody.z);
+    walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
+    people.pose(SLOT_ME, { x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : speed, lift: meBody.z, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled() }, nowMs / 1000);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
     if (!look.active && speed > 1.5) {
@@ -482,6 +475,8 @@ function render(alpha: number, dt: number): void {
     tmp.set(x + cx * 2, 1.5, -(y + cy * 2)); camera.lookAt(tmp);
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
+  let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
+  people.limit(top + 1); people.commit();
   renderer.render(scene, camera);
 }
 
@@ -496,7 +491,7 @@ function perf(now: number): void {
   if (lowStreak >= 2 && pixelRatio > PR_MIN) {
     pixelRatio = Math.max(PR_MIN, pixelRatio - 0.125); renderer.setPixelRatio(pixelRatio); resize(); lowStreak = 0;
   } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }
-  else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; crowd.limit(12); lowStreak = 0; }   // puis une foule plus clairsemée   // dernier recours : plus d'ombre dynamique
+  else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; lowStreak = 0; }   // puis une foule plus clairsemée   // dernier recours : plus d'ombre dynamique
 }
 
 function advance(now: number, dt: number): void {
@@ -525,7 +520,7 @@ function begin(name: string): void {
   me.name = name.trim().slice(0, 14) || `Pilote-${Math.floor(100 + Math.random() * 900)}`;
   try { localStorage.setItem('obelisque.name', me.name); } catch { /* ignoré */ }
   started = true; el('start').style.display = 'none';
-  connect(() => ({ name: me.name, color: me.color }));
+  connect(() => ({ name: me.name, color: me.color, pf: myProfile }));
 }
 
 initInput(); initTuning();
@@ -540,12 +535,14 @@ if (TEST) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
     cars: carStates, walker, lap, net, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
-    begin: (name: string, color?: number) => { if (color !== undefined) { me.color = color; scene.remove(wv.root); wv = buildWalker(color); scene.add(wv.root); } begin(name); },
+    begin: (name: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } begin(name); },
+    setProfile: (pf: number) => { myProfile = pf; people.look(SLOT_ME, pf, me.color); }, people,
     // Avance le jeu de n pas de simulation, réseau compris.
     run: (n: number) => { for (let i = 0; i < n; i++) { acc = 0; advance(performance.now(), DT); } },
     step: (n: number) => { for (let i = 0; i < n; i++) step(); },
     render: () => { nowMs = performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody,
+    shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, tx, -tz); renderer.render(scene, camera); },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,

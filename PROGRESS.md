@@ -88,3 +88,8 @@ Prochaine étape : essai sur iPhone → intégrer les réglages renvoyés → M2
 - Correction d'une affirmation précédente : il n'y a pas de « mur invisible » devant les façades, les limites de la carte sont matérialisées par des murets bas.
 - Tests : 16 unitaires, multi 17/17 (dont chat désigné et transmis).
 - Restent locaux à chaque téléphone : promeneurs, pièces d'or.
+
+## Passe personnages (16 déc.)
+- `client/src/people.ts` : 10 profils originaux, visages peints (atlas), corps articulé (bassin, torse, tête, bras et avant-bras, cuisses et tibias), cinématique de marche, course, câlin, léthargie, chute.
+- Tous les humains (joueur, mannequin, autres joueurs, 36 promeneurs) passent par ce rendu instancié ; profil tiré au hasard, couleur de haut variable ; `pf` ajouté au protocole.
+- Vérifié : 16 tests unitaires, 17/17 multijoueur émulé, ≤ 139 appels de dessin, ~365k triangles (contre 186k avant). Non vérifié sur iPhone réel.

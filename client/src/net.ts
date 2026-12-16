@@ -6,7 +6,7 @@ interface Snap { at: number; m: number; x: number; y: number; h: number; car: nu
 
 export const net = {
   online: false, id: -1,
-  roster: new Map<number, { name: string; color: number }>(),
+  roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
   carOwner: CAR_SPAWNS.map(() => -1),
   carPos: CAR_SPAWNS.map(() => null as [number, number, number] | null),
@@ -35,7 +35,7 @@ function open(): void {
     const at = performance.now();
     switch (msg.t) {
       case 'welcome': net.id = msg.id; net.online = true; net.onChange(); break;
-      case 'roster': net.roster.clear(); for (const [id, name, color] of msg.l) net.roster.set(id, { name, color }); net.onChange(); break;
+      case 'roster': net.roster.clear(); for (const [id, name, color, pf = 0] of msg.l) net.roster.set(id, { name, color, pf }); net.onChange(); break;
       case 'board': net.board = msg.l; net.onChange(); break;
       case 'hug': net.onHug(msg.from, msg.to); break;
       case 'hit': net.onHit(msg.vx, msg.vy); break;

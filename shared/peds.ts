@@ -72,6 +72,6 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
     stepWalker(s, dx, dy, CFG, NO_CARS, dt);
     // Reste dans sa zone (ne descend pas sur la chaussée)
     if (!outside) { if (s.x < z[0]) s.x = z[0]; if (s.x > z[1]) s.x = z[1]; if (s.y < z[2]) s.y = z[2]; if (s.y > z[3]) s.y = z[3]; }
-    const v = Math.hypot(s.vx, s.vy); p.phase += v * dt * 2.9; p.amp = Math.min(1, v / 2.2);
+    const v = Math.hypot(s.vx, s.vy); p.phase += v * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (v - 2.2) / 3))); p.amp = v;   // amp = vitesse (m/s), lue par l'animation
   }
 }

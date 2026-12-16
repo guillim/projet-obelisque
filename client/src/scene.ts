@@ -515,7 +515,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 export interface WalkerVisual { root: THREE.Group; body: THREE.Group; legL: THREE.Object3D; legR: THREE.Object3D; armL: THREE.Object3D; armR: THREE.Object3D }
 
 let _blob: THREE.CanvasTexture | null = null;
-function blobTex(): THREE.CanvasTexture {
+export function blobTex(): THREE.CanvasTexture {
   return _blob ??= canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(25,15,40,0.8)'); gr.addColorStop(1, 'rgba(25,15,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
 }
 function blobShadow(w: number, d: number, a = 0.5): THREE.Mesh {
