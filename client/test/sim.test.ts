@@ -178,7 +178,7 @@ describe('promeneurs', () => {
 });
 
 import { carVsCircle } from '@shared/car';
-import { knockPed, stepKnocked, makeBody } from '@shared/peds';
+import { knockPed, stepKnocked, makeBody, takedownPed } from '@shared/peds';
 import { STATICS, makeProps, KIOSKS, BENCHES, EDGE_LAMPS, SCENERY_LAMPS, inWorld } from '@shared/world';
 import { OSM_ISLAND, OSM_LAMPS } from '@shared/map-data';
 describe('chocs', () => {
@@ -187,6 +187,17 @@ describe('chocs', () => {
     let maxZ = 0, t = 0; while (stepKnocked(p, DT) && t < 20) { maxZ = Math.max(maxZ, p.z); t += DT; }
     expect(maxZ).toBeGreaterThan(0.8); expect(maxZ).toBeLessThan(3); expect(p.st.x + 40).toBeGreaterThan(6); expect(p.st.x + 40).toBeLessThan(40);
     expect(t).toBeGreaterThan(3); expect(t).toBeLessThan(9); expect(p.z).toBe(0); expect(p.tilt).toBeCloseTo(Math.PI / 2);
+  });
+  it('une personne plaquée glisse d\'un mètre sans quitter le sol, reste 3 s à terre face à la poussée, puis peut se relever', () => {
+    const p = makeBody(makeWalker(-40, -140, Math.PI / 2)); takedownPed(p, 1, 0, 3);
+    let maxZ = 0, t = 0; while (stepKnocked(p, DT) && t < 20) { maxZ = Math.max(maxZ, p.z); t += DT; }
+    expect(maxZ).toBe(0); expect(p.st.x + 40).toBeGreaterThan(0.8); expect(p.st.x + 40).toBeLessThan(1.4); expect(Math.abs(p.st.y + 140)).toBeLessThan(0.01);
+    expect(t).toBeGreaterThan(2.95); expect(t).toBeLessThan(3.05); expect(p.tilt).toBeCloseTo(Math.PI / 2); expect(Math.cos(p.st.h)).toBeLessThan(-0.99); expect(p.take).toBe(0);
+  });
+  it('une personne plaquée contre l\'obélisque ne le traverse pas', () => {
+    const p = makeBody(makeWalker(6, 0, 0)); takedownPed(p, -1, 0, 3);
+    while (stepKnocked(p, DT)) { /* jusqu'au relevé */ }
+    expect(p.st.x).toBeGreaterThan(4.7 + 0.4);
   });
   it('tout le mobilier visible a un volume de collision', () => {
     expect(STATICS.filter(s => s.tag === 'edgelamp').length).toBe(EDGE_LAMPS.length);

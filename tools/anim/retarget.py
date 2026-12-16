@@ -23,7 +23,7 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
        2: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r',
            'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']}
 # Clips embarqués : nom, pack, clip source, images par seconde, boucle, type ('loco' = cycle de pas recalé en phase)
-# Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
+# Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; 'couche' = finit allongé (bras posés au sol comme pour 'sol') ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
 # bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
 # pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers)
 CLIPS = [
@@ -39,6 +39,10 @@ CLIPS = [
     ('poing', 1, 'Punch_Cross', 24, False, ''),
     ('jab', 1, 'Punch_Jab', 24, False, ''),
     ('touche', 1, 'Hit_Chest', 24, False, ''),
+    # Plaquage (T14) : la poussée à deux mains de l'auteur (le client n'en lit que quelques images) et la chute sur le dos de la personne plaquée,
+    # qui finit dans la pose allongée d'où part « releve »
+    ('pousse', 1, 'Push_Loop', 6, True, ''),
+    ('chute', 2, 'Hit_Knockback', 24, False, 'couche'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -239,6 +243,7 @@ def build():
         pel = (p[:, 0] - refp[0]) / hip
         if loop: pel[:, [0, 2]] -= pel[:, [0, 2]].mean(0)
         if kind == 'sol': clear = np.zeros_like(clear); settle(q, pel, sk)
+        if 'couche' in kind.split(): settle(q, pel, sk)
         for opt in kind.split():
             if opt.startswith('buste:'): straighten(q, *map(float, opt[6:].split(',')))
             if opt.startswith('dos:'): upright(q, float(opt[4:]))
