@@ -36,7 +36,7 @@ In the game today:
 
 Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have stylised hair (two alpha-tested layers on the 3 nearest people, a flat shell beyond; rigid, jagged fringes up close), no facial expressions; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
 
-Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
+Owner's later verdict on iPhone (16 Dec, build with real traffic scheme, punch, takedown, character passes 3 and 4): still extremely fluid, graphics going in the right direction. Earlier verdict the same day: fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
 
 **Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
 
@@ -52,7 +52,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 **Content**
 
-- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons.
+- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the street actions (punch, kick, takedown, choke hold): no blood, no injury, no weapons. A hold always ends with the target tapping out and being released; nobody passes out.
 
 **Engineering**
 
@@ -123,7 +123,7 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 ## 7. Checks before reporting
 
 1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
+2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups), `node test/env.mjs` (environment at player height, `qa/e-*.jpg`) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140; 39–131 today) and triangles (≈ 260–350k in ordinary views; the hug and crowd views reach about 375k).
 3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 37 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
