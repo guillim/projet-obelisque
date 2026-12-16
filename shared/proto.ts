@@ -3,7 +3,7 @@
 // Client → serveur
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
-//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
+//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }  { t:'punch', to, k }   to : joueur visé, -1 si le coup part dans le vide ou vise un promeneur ; k : 0 droit, 1 gauche
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -14,6 +14,7 @@
 //   { t:'prop', i, dx, dy }   mobilier renversé (aussi envoyé par le client qui le renverse)
 //   { t:'hit', vx, vy }   je viens d'être percuté par une voiture
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
+//   { t:'punch', from, to, k }   coup de poing validé (to = -1 : dans le vide) : tout le monde joue le geste, `to` titube de lui-même
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;
@@ -25,6 +26,13 @@ export const AI_CARS = 12;
 // Sur l'anneau entre les deux files, dans les ouvertures nord et sud, dans deux anciens fossés, sur le terre-plein, sur la voie extérieure.
 export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-97, 60]];
 export const HUG_RANGE = 2.3;
+// Coup de poing : non violent à l'image (personne n'est blessé, la cible titube et se remet).
+export const PUNCH_RANGE = 1.5;      // distance maximale de la cible au départ du geste (m)
+export const PUNCH_REACH = 0.9;      // distance à laquelle le poing touche : l'auteur avance jusque-là pendant l'armé
+export const PUNCH_HIT_MS = 170;     // du départ du geste au contact
+export const PUNCH_LOCK_MS = 450;    // l'auteur ne se déplace pas pendant ce temps
+export const PUNCH_CD_MS = 900;      // délai entre deux coups (le serveur en exige 700)
+export const STUN_S = 0.6;           // durée pendant laquelle la cible titube, sans contrôle
 
 // [x, y, cap, couleur]
 // Garées le long du terre-plein (quatre) et le long des anciens fossés (deux), à l'écart des files.

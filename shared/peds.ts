@@ -1,15 +1,30 @@
 // Piétons d'ambiance : promeneurs qui flânent sur le terre-plein et les trottoirs, et s'écartent des joueurs.
 import { makeWalker, stepWalker, type WalkerState } from './walker';
+import type { CarState } from './car';
 import { PED_ZONES, WORLD } from './world';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number }
+// stun : secondes restantes à tituber après un coup de poing (absent ou 0 : rien).
+export interface Ped { stun?: number; st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number }
 
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 export function knockPed(p: Ped, vx: number, vy: number): void {
   const sp = Math.hypot(vx, vy);
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
-  p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0;
+  p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0; p.stun = 0;
+}
+// Coup de poing reçu depuis (fromX, fromY) : la personne recule d'un pas (environ 0,45 m) en se tournant vers le coup, sans tomber.
+export function staggerPed(p: Ped, fromX: number, fromY: number, secs: number): void {
+  const dx = p.st.x - fromX, dy = p.st.y - fromY, d = Math.hypot(dx, dy) || 1;
+  p.st.vx = dx / d * 2.7; p.st.vy = dy / d * 2.7; p.spin = Math.atan2(-dy, -dx); p.stun = secs; p.wait = 0;
+}
+const STUN_CFG = { speed: 0, accel: 8 };
+// Fait avancer une personne qui titube : elle freine sur sa lancée (le décor l'arrête). Renvoie false quand elle a repris ses esprits.
+export function stepStun(p: Ped, cars: readonly CarState[], dt: number): boolean {
+  const s = p.st, h = s.h; stepWalker(s, 0, 0, STUN_CFG, cars, dt);                    // le cap ne suit pas le recul : elle se tourne vers le coup
+  const d = p.spin - h; s.h = h + Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, 12 * dt);
+  p.amp = Math.hypot(s.vx, s.vy); p.stun = Math.max(0, (p.stun ?? 0) - dt);
+  return p.stun > 0;
 }
 // Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud). Le terre-plein reste le plus fréquenté.
 const ZONES = PED_ZONES;
@@ -48,6 +63,7 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
       if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = 0.6; }
       continue;
     }
+    if (p.stun) { if (!stepStun(p, NO_CARS, dt)) p.wait = 0.5; continue; }           // titube après un coup de poing
     if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - 2.6 * dt);                       // se relève
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = Math.hypot(dx, dy);

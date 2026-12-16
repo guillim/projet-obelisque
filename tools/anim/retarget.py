@@ -35,6 +35,10 @@ CLIPS = [
     ('course', 1, 'Sprint_Loop', 36, True, 'loco dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
     ('releve', 2, 'LayToIdle', 20, False, 'sol'),
     ('torpeur', 2, 'Zombie_Idle_Loop', 12, True, 'jambes:0.5 paume:-40'),
+    # Coup de poing (T13) : direct du droit, direct du gauche, et la personne qui encaisse (le client n'en garde que le haut du corps)
+    ('poing', 1, 'Punch_Cross', 24, False, ''),
+    ('jab', 1, 'Punch_Jab', 24, False, ''),
+    ('touche', 1, 'Hit_Chest', 24, False, ''),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]

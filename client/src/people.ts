@@ -3,11 +3,16 @@
 // Rendu : un maillage instancié par profil et par niveau de détail, déformé par un squelette de 22 os
 // dont les matrices sont rangées dans une petite texture (une ligne par personne).
 // Animation : clips CC0 de Quaternius recalés hors ligne sur ce squelette (tools/anim), mélangés ici selon la vitesse ; seuls les bras du câlin sont calculés.
+// Gestes ponctuels (coup de poing, coup encaissé) : clips joués sur l'horloge fournie par le jeu.
 import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
+import { PUNCH_HIT_MS } from '@shared/proto';
 
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean }
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean;
+  /** Geste en cours (ACT_*) et secondes écoulées depuis son départ ; ignoré avant 0 et après la fin du geste. */
+  act?: number; actT?: number }
+export const ACT_PUNCH_R = 1, ACT_PUNCH_L = 2, ACT_HIT = 3;   // direct du droit, direct du gauche, coup encaissé
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void; commit(cx?: number, cz?: number): void; profileOf(i: number): number;
@@ -39,6 +44,9 @@ const CLIPS: Record<string, Clip> = (() => {
   return out;
 })();
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
+// Coup de poing (corps entier) : le clip est calé pour que le poing arrive PUNCH_HIT_MS après le départ, puis joué plus vite pour ramener le bras.
+// Coup encaissé : seul le haut du corps suit le clip (il part de la pose d'impact, buste et tête rejetés en arrière) ; les jambes restent à la marche, à reculons.
+const PUNCH = [CLIPS.poing, CLIPS.jab], PUNCH_F = [5.6, 4.4], PUNCH_LEN = 0.7, HIT = CLIPS.touche, HIT_LEN = 0.75, HIT_S = PUNCH_HIT_MS / 1000;
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 
 function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
@@ -154,7 +162,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const pf = prof[i], R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y, tilt = q.tilt ?? 0;
       // Temps écoulé et distance parcourue depuis la dernière image de cette personne
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
-      let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0; lx[i] = q.x; ly[i] = q.y;
+      let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0;
+      if ((q.x - lx[i]) * Math.cos(q.h) + (q.y - ly[i]) * Math.sin(q.h) < 0) dist = -dist;   // à reculons : le cycle de pas remonte, les pieds restent posés
+      lx[i] = q.x; ly[i] = q.y;
       const ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k);
       spd[i] += (q.speed - spd[i]) * ease(9); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4);
       const sp = spd[i];
@@ -162,7 +172,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
       const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, u1 = sstep(1.55 * vW, 0.74 * vJ, sp), u2 = sstep(1.3 * vJ, 0.86 * vR, sp);
       const wW = 1 - u1, wJ = u1 * (1 - u2), wR = u1 * u2, stride = vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR;
-      cyc[i] = (cyc[i] + dist / stride) % 1;
+      cyc[i] = (cyc[i] + dist / stride + 1) % 1;
       const move = sstep(0.08, 0.5 * vW, sp);
       // Renversé : fondu vers la pose allongée pendant la chute, puis clip « se relever » joué sur sa propre horloge
       if (tilt > 0.05 && tilt >= prevTilt[i] - 1e-4) fallen[i] = 1;
@@ -170,15 +180,26 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       if (fallen[i] === 2) { rise[i] += dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
       prevTilt[i] = tilt;
       const sol = fallen[i] === 1 ? sstep(0, 1, tilt / (Math.PI / 2)) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
-      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
+      // Gestes : poids et image du clip
+      const act = q.act ?? 0, at = q.actT ?? -1; let pw = 0, pfr = 0, hw = 0, hf = 0;
+      if ((act === ACT_PUNCH_R || act === ACT_PUNCH_L) && at >= 0 && at < PUNCH_LEN) {
+        const cl = PUNCH[act - 1]; pw = sstep(0, 0.09, at) * (1 - sstep(PUNCH_LEN - 0.25, PUNCH_LEN, at)) * (1 - sol);
+        pfr = Math.max(0, PUNCH_F[act - 1] + (at - HIT_S) * (cl.n - 1) / cl.dur * (at > HIT_S ? 1.5 : 1));
+      } else if (act === ACT_HIT && at >= 0 && at < HIT_LEN) { hw = 0.8 * sstep(0, 0.06, at) * (1 - sstep(HIT_LEN - 0.3, HIT_LEN, at)) * (1 - sol); hf = Math.min(HIT.n - 1, at * 0.7 * (HIT.n - 1) / HIT.dur); }
+      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * (1 - pw), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
       add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
       add(WALK, cyc[i] * WALK.n, live * move * wW);
       add(JOG, cyc[i] * JOG.n, live * move * wJ);
       add(RUN, cyc[i] * RUN.n, live * move * wR);
-      add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull);
+      add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull * (1 - pw));
+      if (pw > 0) add(PUNCH[act - 1], pfr, pw);
       add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
+      if (hw > 0) {   // coup encaissé : du bas de la colonne aux mains
+        const d = HIT.data, i0 = Math.floor(hf), i1 = Math.min(HIT.n - 1, i0 + 1), fr = hf - i0;
+        for (let b = B.spine_01; b <= B.hand_r; b++) { const k0 = i0 * FS + b * 4, k1 = i1 * FS + b * 4; qa.set(d[k0], d[k0 + 1], d[k0 + 2], d[k0 + 3]); qb.set(d[k1], d[k1 + 1], d[k1 + 2], d[k1 + 3]); Q[b].slerp(qa.slerp(qb, fr).multiply(C[b]), hw); }
+      }
       const o4 = NB * 4; P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH / wsum, R[B.pelvis].y + acc[o4 + 1] * hipH / wsum, R[B.pelvis].z + acc[o4 + 2] * hipH / wsum);
       // Câlin : les deux bras se tendent vers l'avant (calculé), en fondu sur la pose du clip
       if (hugA[i] > 0.01) {
