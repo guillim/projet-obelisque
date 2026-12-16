@@ -23,6 +23,7 @@ export interface People {
 }
 export const PROFILE_COUNT = META.profiles.length;
 
+const HAIR_FAR_U = 990 / 1024;
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
 const LOD_DIST = 13, NEAR_MAX = 3;   // maillage détaillé : à moins de 13 m de la caméra, et pour 3 personnes au plus (≈ 20k triangles chacune, ombre comprise)
 
@@ -70,7 +71,9 @@ void main() {
 // échelles de bruit (touffes, mèches, cheveux) forment une « force » de mèche. Le sommet porte un seuil de coupe : le pixel est écarté
 // si sa mèche est plus faible (test alpha, ni mélange ni tri), ce qui effile les bords et les pointes. De loin, chaque échelle se fond
 // dans sa moyenne dès qu'elle passe sous le pixel : pas de fourmillement. La même force nuance la couleur et décale le reflet.
-const HAIR_FRAG = `uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; uniform vec3 uHc, uHa, uHb, uHair; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec3 vHp;
+// Ce shader n'habille que la chevelure du maillage détaillé (son propre groupe de triangles, 3 personnes au plus) : le corps et tout le
+// niveau lointain gardent un shader sans « discard », pour que le rejet précoce en profondeur reste entier sur les GPU à tuiles.
+const HAIR_FRAG = `uniform vec3 uHc, uHa, uHb, uHair; varying vec2 vUv2; varying float vFw; varying vec3 vHp;
 float hHash( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
 float hNoise( float x, float per ) { float i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( hHash( mod( i, per ) + per ), hHash( mod( i + 1.0, per ) + per ), f ); }
 float hNoise2( vec2 p, float per ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); float a = mod( i.x, per ) + i.y * 57.0 + per, b = mod( i.x + 1.0, per ) + i.y * 57.0 + per;
@@ -96,7 +99,7 @@ vec3 hairColor( vec3 base ) {
 	return base * tone * ( 1.0 - 0.18 * smoothstep( 0.25, 0.0, v ) ) + ( base * 0.9 + 0.06 ) * hl * uHair.y * ( 0.4 + 0.6 * s2 );
 }
 `;
-function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void): void {
+function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void, key = 'd'): void {
   m.onBeforeCompile = sh => {
     sh.uniforms.uBones = { value: bones };
     sh.vertexShader = sh.vertexShader.replace('void main() {', SKIN_VERT)
@@ -104,7 +107,7 @@ function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { unifo
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;');
     extra?.(sh);
   };
-  m.customProgramCacheKey = () => 'people' + (extra ? 'c' : 'd');
+  m.customProgramCacheKey = () => 'people' + key;
 }
 
 export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture): People {
@@ -121,8 +124,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   META.profiles.forEach((pm, pi) => {
     const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint8Array, pm.euv), ebi = view(Uint8Array, pm.ebi), ebw = view(Uint8Array, pm.ebw), eh = view(Uint8Array, pm.eh);
     // Ajouts (revers, chaussures, chevelure, lunettes) : sommets propres au profil, listes de triangles partagées (indices locaux)
-    const eidx = [1, 2].map(k => pm.eparts.flatMap(q => q[k] < 0 ? [] : Array.from(view(Uint16Array, META.eblocks[q[k]]), v => v + nC + q[0])));
-    const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
+    const part = (k: number, hair: boolean) => pm.eparts.flatMap(q => q[k] < 0 || (q[0] >= pm.hOff) !== hair ? [] : Array.from(view(Uint16Array, META.eblocks[q[k]]), v => v + nC + q[0]));
+    const eidx = [1, 2].map(k => [part(k, false), part(k, true)]);     // par niveau : ajouts du corps, puis chevelure (toujours en fin de liste)
+    const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), UF = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
     for (let i = 0; i < nV; i++) {
       for (let k = 0; k < 3; k++) { pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0); nrm[i * 3 + k] = nq[i * 3 + k] / 127; }
       if (i < nC) { U[i * 2] = uv[i * 2] / 65535; U[i * 2 + 1] = uv[i * 2 + 1] / 65535; U2[i * 2] = uv2[i * 2] / 65535; U2[i * 2 + 1] = uv2[i * 2 + 1] / 65535; FW[i] = fw[i] / 255; for (let k = 0; k < 4; k++) { BI[i * 4 + k] = bi[i * 4 + k]; BW[i * 4 + k] = bw[i * 4 + k] / 255; } }
@@ -130,27 +134,36 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         // chevelure : aFw négatif = -(1 + coupe), aUv2.x = position le long de la mèche (voir HAIR_FRAG)
         if (e >= pm.hOff) { const h = e - pm.hOff; U2[i * 2] = eh[h * 2] / 80; FW[i] = -1 - eh[h * 2 + 1] / 255; } }
     }
+    // De loin la chevelure est pleine et unie : elle prend la teinte moyenne des mèches, peinte à droite de l'échantillon de cheveux
+    UF.set(U); for (let i = nC + pm.hOff; i < nV; i++) UF[i * 2] = HAIR_FAR_U;
     rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
     const body = load(BODY[pi]), face = load(FACE[pi]);
     meshes.push([0, 1].map(lod => {
       const g = new THREE.BufferGeometry(), a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
-      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
-      const ix = new Uint16Array(idx[lod].length + eidx[lod].length); ix.set(idx[lod]); ix.set(eidx[lod], idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(lod ? UF : U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
+      const eb = eidx[lod][0], eh2 = eidx[lod][1], nB = idx[lod].length + eb.length;
+      const ix = new Uint16Array(nB + eh2.length); ix.set(idx[lod]); ix.set(eb, idx[lod].length); ix.set(eh2, nB); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      const split = lod === 0 && eh2.length > 0; if (split) { g.addGroup(0, nB, 0); g.addGroup(nB, eh2.length, 1); }
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const data = new Float32Array(NB * 3 * n * 4), bones = new THREE.DataTexture(data, NB * 3, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
       patch(mat, bones, sh => {
-        const H = pm.hair;
         sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
-        sh.uniforms.uHc = { value: new THREE.Vector3(...H.c) }; sh.uniforms.uHa = { value: new THREE.Vector3(...H.a) }; sh.uniforms.uHb = { value: new THREE.Vector3(...H.b) }; sh.uniforms.uHair = { value: new THREE.Vector3(H.curl, H.shine, H.mix) };
-        sh.fragmentShader = HAIR_FRAG + sh.fragmentShader.replace('#include <map_fragment>', `
+        sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
 	float fwc = max( vFw, 0.0 );
 	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, fwc );
 	float sm = dot( texture2D( uMask, vMapUv ).rg, uSel ) * ( 1.0 - fwc );
-	if ( vFw < -0.5 ) pc = hairColor( pc );
 	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`);
-      });
-      const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
+      }, 'c');
+      let hairMat: THREE.MeshStandardMaterial | null = null;
+      if (split) {
+        hairMat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 }); const H = pm.hair;
+        patch(hairMat, bones, sh => {
+          sh.uniforms.uHc = { value: new THREE.Vector3(...H.c) }; sh.uniforms.uHa = { value: new THREE.Vector3(...H.a) }; sh.uniforms.uHb = { value: new THREE.Vector3(...H.b) }; sh.uniforms.uHair = { value: new THREE.Vector3(H.curl, H.shine, H.mix) };
+          sh.fragmentShader = HAIR_FRAG + sh.fragmentShader.replace('#include <map_fragment>', '\n\tdiffuseColor.rgb *= hairColor( texture2D( map, vMapUv ).rgb );');
+        }, 'h');
+      }
+      const im = new THREE.InstancedMesh(g, hairMat ? [mat, hairMat] : mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
       if (lod === 0) { const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(dm, bones); im.customDepthMaterial = dm; }
       scene.add(im); return { im, bones, data, shirt };
     }));
