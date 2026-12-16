@@ -19,10 +19,11 @@ const r = await p.evaluate(async () => { const g = window.__game, P = g.people;
 await p.screenshot({ path: '../qa/p-direct-promeneur.jpg', type: 'jpeg', quality: 85 }); console.log(JSON.stringify(r));
 // Coup de poing (T13) : le vrai jeu, hors ligne, image par image sur l'horloge de test. Chaque planche aligne des vues de profil prises toutes les 50 ms
 // (l'instant est écrit sous chaque vue, en ms depuis le départ du geste ; le contact est prévu à 170 ms).
-// SEQ=nom : ne joue que les planches dont le nom contient ce texte (pour itérer vite ; le contrôle complet se lance sans)
-const SEQ = process.env.SEQ;
+// SEQ=poing,plaquage... (liste de noms, sans le préfixe p-seq-) : ne joue que ces planches (aussi via `check.mjs --seq=`). « poing-rendu » et « plaquage-releve/rendu » supposent l'état laissé par « poing » / « plaquage ».
+const SEQ = process.env.SEQ ? process.env.SEQ.split(',') : null;
+const wanted = name => !SEQ || SEQ.includes(name.replace(/^p-seq-/, ''));
 const strip = async (name, setup, n, every = 3) => {
-  if (SEQ && !name.includes(SEQ)) return {};
+  if (!wanted(name)) return null;
   const shots = [], cam = await p.evaluate(setup);
   for (let k = 0; k < n; k++) {
     await p.evaluate(([c, every]) => { const g = window.__game; for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); const d = c.d ?? 5; g.shot(c.x + c.nx * d, c.cy ?? 1.25, -(c.y + c.ny * d), c.x, c.ty ?? 0.95, -c.y, c.fov ?? 34); }, [cam, every]);
@@ -66,7 +67,7 @@ console.log('plaquage d\'un promeneur, de dos :', JSON.stringify(await strip('p-
 // film : comme strip, mais la caméra suit la personne filmée (who : 'moi', 'ped' = promeneur 0, 'fixe') sans tourner avec elle ; window.__yaw fixe la direction
 // du joystick (cap monde) à chaque pas, window.__plan = [[pas, fonction]] déclenche des actions en cours de film.
 const film = async (name, setup, arg, n, every, rows = 2) => {
-  if (SEQ && !name.includes(SEQ)) return;
+  if (!wanted(name)) return;
   const shots = [], cam = await p.evaluate(setup, arg);
   for (let k = 0; k < n; k++) {
     await p.evaluate(([c, every, k]) => { const g = window.__game;
@@ -125,7 +126,7 @@ await film('p-seq-releve-depart-course', releveDepart, 1, 16, 3); await film('p-
 // planche rigide ou chute rejouée, déplace le corps de 0,6 m et plus ; les mouvements voulus les plus vifs donnent 21 cm au départ de la chute du plaquage
 // et 15 cm dans le clip « se relever »). Fenêtre réduite : le rendu logiciel est lent.
 const saut = async (name, setup, arg, steps) => {
-  if (SEQ && !name.includes(SEQ)) return;
+  if (!wanted(name)) return;
   await p.setViewportSize({ width: 330, height: 156 }); await p.evaluate(setup, arg);
   const r = await p.evaluate(steps => { const g = window.__game, J = g.people.probe(0), prev = new Float32Array(66); let max = 0, at = 0, n = 0;
     for (let k = 0; k < steps; k++) { for (const [a, fn] of window.__plan ?? []) if (a === k) fn(g);
@@ -144,7 +145,7 @@ await saut('saut-plaquage', () => { const g = window.__game, pd = g.peds[0]; win
   g.setWalker({ x: pd.st.x - 1.25, y: 40, vx: 1.3, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render(); g.takedown(); }, null, 330);
 await saut('saut-choc', async () => { const g = window.__game; g.setCar(0, { x: 23.5, y: -41, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0, h: 0 }, 0); window.__run(3); g.enter(); await new Promise(r => setTimeout(r, 60)); window.__run(3); }, null, 1);
 await saut('saut-choc', choc, -Math.PI / 2, 540);
-if (!SEQ || 'saut-choc'.includes(SEQ)) console.log('sortie de voiture :', await p.evaluate(async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); window.__run(5); g.exit(); await new Promise(r => setTimeout(r, 700)); window.__run(5); return g.mode(); }));
+if (wanted('saut-choc')) console.log('sortie de voiture :', await p.evaluate(async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); window.__run(5); g.exit(); await new Promise(r => setTimeout(r, 700)); window.__run(5); return g.mode(); }));
 // Reprise du joystick après un relevé : à terre, joystick poussé à fond ; temps entre la fin du temps au sol (down = 0) et le premier centimètre parcouru
 console.log('reprise du joystick, ms après la fin du temps au sol :', await p.evaluate(() => { const g = window.__game; window.__clear(); g.setWalker({ x: 50, y: 40, vx: 0, vy: 0, h: 0 }, 0); window.__run(3);
   g.meBody.tilt = Math.PI / 2; g.meBody.down = 3 / 60; window.__yaw = 0; g.stick(0, 1); let k = 0, k0 = -1, x0 = 0;
