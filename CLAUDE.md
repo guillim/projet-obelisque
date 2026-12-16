@@ -1,6 +1,6 @@
 # Projet Obélisque — project memory
 
-Read this first. It records what we are building, why each technical decision was made, and the rules that must keep holding. Update it whenever a decision changes. The shared task list, done and planned, is `PLAN.md`: every agent reads and updates it. Detailed technical history of each pass lives in `PROGRESS.md`.
+Read this first. It records what we are building, why each technical decision was made, and the rules that must keep holding. Update it whenever a decision changes. The shared task list is `PLAN.md` (open tasks only, kept under 15 KB): every agent reads its own row and updates it. Finished tasks and old log entries are in `PLAN-archive.md`. Detailed technical history of each pass lives in `PROGRESS.md`.
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, in French or English. Code comments, UI text, commit messages and docs are in French; keep that.
 
@@ -106,7 +106,7 @@ Owner's later verdict on iPhone (16 Dec, build with real traffic scheme, punch, 
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`.
 - `tools/anim/` — retargeting of the CC0 clips to our skeleton → `client/src/anim-data.ts` (generated); raw pack in a git-ignored folder.
 - `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`); the raw download in `tools/map/data/` is git-ignored.
-- `PLAN.md` (shared task list), `PROGRESS.md` (technical log), `.claude/agents/` (builder and fresh-context reviewer), `deploy/`, `docs/design.md`, `README.md`.
+- `PLAN.md` (open tasks), `PLAN-archive.md` (finished tasks), `PROGRESS.md` (technical log, one section per task; read by section, never whole), `.claude/agents/` (builder and fresh-context reviewer), `deploy/`, `docs/design.md`, `README.md`.
 
 ## 6. Commands
 
@@ -124,6 +124,8 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 ## 7. Checks before reporting
 
 One command runs the whole list below and prints a short summary (logs in `qa/.logs/`): `cd client && npm run check` (9 to 17 minutes, the animation sequences being the slow part; `--fast` for tsc, tests and build in 15 s; `--only=`, `--skip=`, `--seq=<anim sequences>`, `--keep=<glob of qa images to keep>`, `--par`). To look at captures, build one small sheet instead of opening full-size images: `node test/sheet.mjs ../qa/a.jpg ../qa/b.jpg`, `--crop x,y,w,h --zoom 2`, `--diff <rev> ../qa/x.jpg` (output in `qa/.sheets/`).
+
+Who runs what: builders and reviewers run `--fast` plus only the steps they touched or doubt; the full check runs once per task, at merge, by `checker-merger`. Waiting on a full check inside a builder cost more than half of the agents' time on 16 Dec.
 
 1. `npx tsc --noEmit` clean and `npx vitest run` green (32 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
 2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups), `node test/env.mjs` (environment at player height, `qa/e-*.jpg`), `node test/cars.mjs` (cars, `qa/c-*.jpg`) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140; 39–131 today) and triangles (≈ 260–350k in ordinary views; the hug and crowd views reach about 375k).
@@ -149,7 +151,9 @@ Rules for the orchestrator:
 - **It does not implement.** No editing source files, no running builds, bakes or test suites, no reading large files or tool output in the main context. Its tools are `CLAUDE.md`, `PLAN.md`, short git commands, and subagents.
 - **It delegates every task** to a subagent from `.claude/agents/`, one task ID from `PLAN.md` per subagent, each with a pinned model and effort: `builder-visual` (top model, high effort: bake, scene, vehicles, animation), `builder-gameplay` (Sonnet, medium: actions, server, simulation, tests, tooling), `checker-merger` (Haiku, low: merges and runs the checks), `goldfish-reviewer` (top model, high), and the generic `builder` as a fallback.
 - **Keep agents small** (audit of 16 Dec: 92 % of tokens were context re-read on each tool call). One task is about 50 tool calls; split larger ones (for example ground / trees / sculpture, not "environment"). Review fixes go to a fresh agent with the reviewer's findings, not to the builder that already carries a full context. Merges go to `checker-merger`. Independent tasks can run in parallel; tasks touching the same files run one after another.
-- **Briefs are self-contained.** A subagent starts with no memory of the conversation, so the brief names the task ID, the goal in the owner's words, the files to start from, the constraints that apply, and what "done" looks like. If the brief needs more than that, the missing knowledge belongs in `CLAUDE.md` or `PLAN.md` first.
+- **Builders check themselves before handing back.** The list is in the builder agent files (game camera, edge cases run, collisions, tests that can fail, neighbours, cost, claims backed by numbers). It comes from the reviews of 16 Dec, where 10 of 11 came back "fix first" on the same kinds of finding. When a review finds a new recurring kind, add it to that list.
+- **Keep the start-up small.** `PLAN.md` holds open tasks only: when a task is merged, the orchestrator moves its row to `PLAN-archive.md` and leaves one line in "Done". Agents read their row and their section of `PROGRESS.md`, and outline source files with `grep -n` instead of dumping them. A `tools:` allowlist in the agent files was tried on 16 Dec and changed nothing here (about 82k tokens at start either way), so it is not used.
+- **Briefs are self-contained.** A subagent starts with no memory of the conversation, so the brief names the task ID, the goal in the owner's words, the files to start from, the constraints that apply, and what "done" looks like. A review brief also names the commit, the check command the builder ran green and the paths of its evidence sheets, so the reviewer probes instead of redoing. If the brief needs more than that, the missing knowledge belongs in `CLAUDE.md` or `PLAN.md` first.
 - **Reports are short.** Builders answer in at most 12 lines and write the detail into `PLAN.md` and `PROGRESS.md`. The orchestrator reads the report and one or two images, not the logs.
 - **Fresh-eyes review before telling the owner.** After a builder reports `done` on anything the owner will see, a `goldfish-reviewer` subagent (`.claude/agents/goldfish-reviewer.md`) checks it from the repo alone. Its findings go back to a builder, not into the orchestrator's hands.
 - **The files are the memory.** A decision that is only in the conversation is lost when the thread closes. Write decisions to `CLAUDE.md`, tasks and results to `PLAN.md`, before ending a turn.
