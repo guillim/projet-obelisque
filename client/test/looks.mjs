@@ -9,7 +9,7 @@ await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitF
 await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 // o : { pfs, gap, turn (rad, ajouté au cap vers la caméra, alterné si alt), dist, camY, lookY, fov, speed, cyc }
 const stage = o => { const g = window.__game, P = g.people, n = o.pfs.length, gap = o.gap ?? 0.5, d = o.dist ?? 3, cz = 45 + d;
-  const shirts = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a];
+  const shirts = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0x2f7f86, 0x54406a];
   for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; pd.tilt = 0; pd.z = 0; }
   g.setWalker({ x: -70, y: 50 }); g.step(1); g.render();
   for (let i = 0; i < n; i++) { const x = 70 + (i - (n - 1) / 2) * gap, toCam = Math.atan2(-d, 70 - x), pf = o.pfs[i];

@@ -59,6 +59,7 @@ def hairline(P, prof, n=None):
     """> 0 dans les cheveux. Ligne frontale, tempes, tour d'oreille, nuque."""
     d = P - HEADC; az = np.abs(np.arctan2(d[:, 0], d[:, 2]))
     yl = np.interp(az, [0, 0.55, 0.95, 1.25, 1.5, 1.75, 2.1, 3.15], [8.12 + prof.get('front', 0), 8.08, 7.72, 7.42, 7.52, 7.05, 6.55, 6.42])
+    if prof.get('male', 0) > 0.5: yl = yl - 0.42 * np.exp(-((az - 1.22) / 0.07) ** 2)     # pattes
     if n is None: n = 0
     return (P[:, 1] - yl) + n
 def collar(P):
@@ -121,6 +122,7 @@ def details(p):
         if '/l-' in n:
             tw = n.replace('/l-', '/r-')
             if os.path.exists(f'{D}/targets/{tw}.target.gz'): d += target(tw) * w
+    add('eyes/l-eye-scale-incr', 0.5); add('eyes/l-eye-height2-incr', 0.35)      # l'œil visible plus grand : les visages se lisent à la taille d'un téléphone
     for k, w in p.get('face', {}).items(): add(DETN[k] if k in DETN else DETN['l-' + k], w)
     names = [n for n in DET if '/r-' not in n and 'trans-in' not in n and 'trans-out' not in n and 'age' not in n and 'eyebrows-angle' not in n and 'neck' not in n]
     for n in r.choice(names, 8, replace=False): add(n, r.uniform(0.12, 0.35))
@@ -233,7 +235,7 @@ def build(p):
     for _ in range(2): ms = ADJ @ ms; mp = ADJ @ mp
     # aux ourlets (manche, col, bas de jambe) le tissu rejoint la peau sur une courte distance ; un revers (cuffs) cache ce raccord
     dn = np.linalg.norm((V0 - (NECK + [0, -0.3, 0.2])) * [1, 1.35, 0.85], axis=1); sl = SLEEVE(p); ll = LEGLEN(p)
-    ms *= np.where(wArm > 0.5, sst(sl + 0.02, sl - 0.12, armT0), 1) * sst(0.0, 0.2, collar(V0)) * sst(HEM - 0.03, HEM + 0.3, V0[:, 1]); mp *= np.where(wLeg > 0.5, sst(ll + 0.02, ll - 0.1, legT0), 1)
+    ms *= np.where(wArm > 0.5, sst(sl + 0.02, sl - (0.06 if p['long'] else 0.12), armT0), 1) * sst(0.0, 0.2, collar(V0)) * sst(HEM - 0.03, HEM + 0.3, V0[:, 1]); mp *= np.where(wLeg > 0.5, sst(ll + 0.02, ll - 0.1, legT0), 1)
     infl = mp * 0.1 + ms * (0.2 if not p['long'] else 0.22)
     hl = hairline(V0, p); sc = sst(-0.05, 0.35, hl) * (wHead > 0.5) * bodyMask
     P1 = drape(widen_limbs(P + N * infl[:, None], J, p, ms, mp), J, p, ms)
@@ -244,7 +246,7 @@ def build(p):
     ti = np.where(tor[:, 0] > 0.01)[0]
     def spatial(A, sig, k=48):
         dd, nn = cKDTree(A[ti]).query(A[ti], k=k); w = np.exp(-(dd / sig) ** 2); B2 = A.copy(); B2[ti] = A[ti] + ((w[..., None] * A[ti][nn]).sum(1) / w.sum(1, keepdims=True) - A[ti]) * tor[ti]; return B2
-    for it in range(2): P1 = spatial(P1, 0.3); Pref = spatial(Pref, 0.3)
+    for it in range(3): P1 = spatial(P1, 0.4); Pref = spatial(Pref, 0.4)
     for it in range(18):
         P1 = P1 + (ADJ @ P1 - P1) * cloth * 0.55; P1 = P1 - (ADJ @ P1 - P1) * cloth * 0.57
     for it in range(3):
@@ -296,7 +298,7 @@ def decimate():
     hand = W[RVv[TRI]][:, :, bi('hand_l', 'hand_r')].sum(2).mean(1) > 0.5
     reg = {'tete': body & (yc > NECK[1] - 0.2), 'mains': body & hand, 'pieds': body & (yc < ANK + 0.28)}
     reg['corps'] = body & ~reg['tete'] & ~reg['mains'] & ~reg['pieds']
-    ratio = {'tete': (0.62, 0.17), 'mains': (0.30, 0.07), 'pieds': (0.05, 0.05), 'corps': (0.45, 0.17)}
+    ratio = {'tete': (0.62, 0.17), 'mains': (0.30, 0.07), 'pieds': (0.05, 0.02), 'corps': (0.45, 0.17)}
     meta = dict(nv=len(P), regions=[dict(name=k, n=int(m.sum() * 3), hi=ratio[k][0], lo=ratio[k][1]) for k, m in reg.items()])
     with open(f'{OUT}/decim.bin', 'wb') as f:
         f.write(P.astype(np.float32).tobytes()); f.write(UV.astype(np.float32).tobytes())
@@ -353,9 +355,10 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, cav, dyc):
     blend(skin * 0.62, head * front * (np.abs(ex) < 1.0) * np.exp(-((y - low) / 0.006) ** 2), 0.45)
     blend(skin * 0.72, head * front * (np.abs(ex) < 1.0) * np.exp(-((y - (lid + 0.05)) / 0.012) ** 2), 0.4)
     # cheveux du crâne
-    hl = hairline(P, p) + (n2 - 0.5) * 0.07 + (n3 - 0.5) * 0.05
     d = P - HEADC; az = np.arctan2(d[:, 0], d[:, 2]); strand = noise(np.stack([az * 6.0, y * 0.5, np.zeros(n)], 1), 6.0, 2)
-    hm = sst(-0.02, 0.07, hl) * (wh > 0.4) * (y > 6.2)
+    wisp = noise(np.stack([az * 14.0, y * 0.25, np.zeros(n)], 1), 9.0, 2)      # mèches fines : le bord de la chevelure est irrégulier et fondu
+    hl = hairline(P, p) + (n2 - 0.5) * 0.07 + (wisp - 0.5) * 0.22
+    hm = sst(-0.09, 0.1, hl) * (wh > 0.4) * (y > 6.2)
     blend(hair * ((0.72 + 0.6 * strand) if p['style'] == 3 else (0.8 + 0.25 * strand))[:, None], hm, 0.72 if p['style'] == 3 else 1.0)
     # relief cuit : les creux (narines, coins des yeux, plis, entre les doigts) sont assombris et réchauffés, les arêtes à peine éclaircies
     a = np.clip(cav, -0.12, 0.6)[:, None]; col = np.where(a > 0, col * (1 - a) + col * [0.64, 0.46, 0.42] * a, col * (1 - 0.6 * a))
@@ -372,31 +375,28 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, cav, dyc):
     col[shirt] = (np.ones(3)[None] * (0.92 + (1 - hs) * (0.2 * (fold - 0.5) + 0.012 * (weave - 0.5)))[:, None])[shirt]
     # pantalon : coutures de côté et d'entrejambe, poches arrière, braguette, plis au genou et sur la chaussure, cuisses un peu délavées
     sd = np.where(x >= 0, 1.0, -1.0); Ol = chain_pt(lT, J0['joint-l-upper-leg'], J0['joint-l-knee'], J0['joint-l-ankle']) * np.stack([sd, np.ones(n), np.ones(n)], 1)
-    dz = z - Ol[:, 2]; legm = pants & (wl > 0.5); k = np.ones(n)
+    dz = z - Ol[:, 2]; legm = pants * sst(0.5, 0.95, wl) * sst(0.12, 0.45, lT); k = np.ones(n)     # fondu vers le bassin : pas de contour d'entrejambe
     k -= 0.2 * np.exp(-(dz / 0.022) ** 2) * legm
     k += 0.07 * sst(0.2, 0.9, dz) * legm * sst(1.3, 0.5, lT)
     k -= 0.07 * legm * (np.exp(-((lT - 1.02) / 0.1) ** 2) * (0.5 + 0.5 * np.sin(lT * 95 + 3 * n1)) * (dz < 0.1) + sst(1.55, 1.85, lT) * (0.5 + 0.5 * np.sin(lT * 70 + 4 * n1)) * (not p['shorts']))
     px_, py_ = np.abs(x) - 0.85, y - (-0.12); pk = np.maximum(np.abs(px_) - 0.42, np.abs(py_ + 0.12 * (np.abs(px_) / 0.42) ** 2 * (py_ < 0)) - 0.46)
     k -= 0.22 * np.exp(-(pk / 0.02) ** 2) * (z < -0.2) * pants + 0.1 * np.exp(-((pk + 0.07) / 0.012) ** 2) * (z < -0.2) * pants
-    k -= 0.12 * np.exp(-(x / 0.018) ** 2) * (z > 0.6) * pants * sst(-0.5, -0.3, y) + 0.07 * np.exp(-((np.hypot(x + 0.02, (y + 0.1) * 0.5) - 0.28) / 0.015) ** 2) * (z > 0.6) * (x > 0) * (y > -0.45) * pants
     k -= 0.14 * np.exp(-((y - (HEM + 0.32)) / 0.02) ** 2) * pants
     col[pants] *= k[pants, None]
     # haut : bord-côte du col, motif propre au profil (rayures, manches contrastées, patte boutonnée, bande de poitrine)
     cf = collar(P); pat = p.get('pat', 0); k = np.ones(n); arm = wa > 0.5
     k -= 0.13 * sst(0.11, 0.09, cf) + 0.1 * np.exp(-((cf - 0.1) / 0.012) ** 2)
     k -= 0.1 * arm * np.exp(-((aT - 0.0) / 0.03) ** 2) * 0   # (réservé : couture d'épaule)
-    if pat == 1:
-        per = p.get('stripe', 0.42); ph_ = np.where(arm, aT * 3.0 / per, (y + dyc) / per); k *= 1 - 0.42 * sst(0.42, 0.58, np.abs((ph_ % 1) - 0.5) * 2)
+    if pat == 1: k -= 0.3 * sst(0.2, 0.17, cf)     # col contrasté
     if pat == 2: k *= 1 - 0.38 * sst(0.45, 0.55, wa) * sst(-0.05, 0.02, aT - 0.02)
     if pat == 3:
         yb = NECK[1] - 0.85 - 0.62 * np.arange(8 if p['long'] else 3); fr = (z > 0.8) & (y > (HEM if p['long'] else NECK[1] - 2.6))
         k += 0.05 * (np.abs(x) < 0.13) * fr; k -= 0.16 * np.exp(-((np.abs(x) - 0.13) / 0.012) ** 2) * fr
         for b in yb: k -= 0.3 * sst(0.045, 0.03, np.hypot(x, y - b)) * fr
         k -= 0.1 * sst(0.3, 0.26, cf)
-    if pat == 4: k *= 1 - 0.4 * sst(0.34, 0.3, np.abs(y + dyc - (NECK[1] - 1.75))) * ~arm
     col[shirt] *= k[shirt, None]
     sc = [hexc(h) for h in ('e9e6e0', '23242a', '3a2c22', 'd8d2c4', '1d2a44')][pi % 5]
-    soleY = y < (-8.18 + 0.02); col[shoe] = sc * (0.9 + 0.2 * n1[shoe])[:, None]; col[shoe & (y < -8.02)] = [0.93, 0.92, 0.9]
+    soleY = y < (-8.18 + 0.02); shoe = shoe & (y < ANK - 0.05); col[shoe] = sc * (0.9 + 0.2 * n1[shoe])[:, None]; col[shoe & (y < -8.02)] = [0.93, 0.92, 0.9]
     return np.clip(col, 0, 1), shirt
 
 def swatches(img, p, pi):
@@ -420,7 +420,7 @@ def swatches(img, p, pi):
     img[HY0:HY1, HX0:HX1] = np.clip(hair[None, None] * np.clip(st, 0.35, 1.7)[..., None], 0, 1)
     sc = [hexc(h) for h in ('e9e6e0', '23242a', '3a2c22', 'd8d2c4', '1d2a44')][pi % 5]; pc = hexc(p['pants'])
     img[806:840, 4:60] = [0.06, 0.06, 0.07]; img[806:840, 64:124] = 0.92
-    img[4:40, 4:60] = pc * 0.97; img[44:80, 4:60] = sc * 0.98; img[4:40, 64:96] = [0.9, 0.89, 0.86]; img[44:80, 64:96] = 0.5; img[84:116, 4:60] = pc * 0.45
+    img[4:40, 4:60] = pc * 0.97; img[44:80, 4:60] = sc * 0.98; img[4:40, 64:96] = [0.9, 0.89, 0.86]; img[44:80, 64:96] = 0.74; img[84:116, 4:60] = pc * 0.7
     return img
 
 def fill(img, ok):
@@ -477,17 +477,19 @@ def hair_shell(p, P):
     phs = np.linspace(-1.1, 1.3, 72); ph0 = np.zeros(NA_H + 1)
     for j in range(NA_H + 1):
         yy = HEADC[1] + scalp(dirs(az[j], phs)) * np.sin(phs); k = np.argmax(yy > yl[j]); ph0[j] = phs[k]
-    fr = np.random.default_rng(p['seed'] + 5).random(NA_H + 1); fr[-1] = fr[0]; ph0 = ph0 + (fr - 0.5) * 0.07 * (aaz < 1.2)     # frange irrégulière
+    fr = np.random.default_rng(p['seed'] + 5).random(NA_H + 1); fr[-1] = fr[0]; ph0 = ph0 + (fr - 0.5) * 0.1 * (aaz < 1.2) + 0.035     # frange irrégulière, un peu en retrait : le bord peint (fondu) dépasse dessous
+    if st != 1: ph0 = np.maximum(ph0, -0.5 - 0.25 * (st == 2))      # coupe courte : la coque s'arrête au-dessus de la nuque (le reste est peint)
     vol = p['vol']; curl = p.get('curl', 0); long_ = st == 1
     base = {0: 0.1 + 1.1 * vol, 1: 0.1 + 0.8 * vol, 2: 0.1}[st] * (1 + 0.3 * curl); side = min(1, {0: 0.55, 1: 0.9, 2: 1.0}[st] + 0.4 * curl)
-    rows = []; rs = np.random.default_rng(p['seed'])
+    rows = []; rim0 = np.where(aaz < 1.3, 0.12, 0.2 if st == 0 else 0.45) if st != 1 else np.where(aaz < 0.9, 0.15, 0.7)     # épaisseur au bord : presque nulle au front
     part = p.get('part', 0.0)   # raie : décale le volume d'un côté
     for k in range(M_H + 1):
         v = k / M_H; ph = ph0 + (np.pi / 2 - ph0) * v; D = dirs(az, ph); topness = sst(-0.1, 1.0, np.sin(ph))
         tuft = noise(np.stack([az * 1.3 + 9.1 * p['seed'], np.full_like(az, v * 2.0), np.zeros_like(az)], 1), 2.6, 2); tuft[-1] = tuft[0]
-        th = base * (side + (1 - side) * topness) * ((0.3 if st == 0 else 0.6) + (0.7 if st == 0 else 0.4) * sst(0, 0.34, v)) * (0.82 + 0.36 * tuft + 0.25 * curl * (tuft - 0.5))
+        th = base * (side + (1 - side) * topness) * (rim0 + (1 - rim0) * sst(0, 0.4, v)) * (0.92 + 0.16 * tuft + 0.2 * curl * (tuft - 0.5))
         if st == 0: th = th + base * 0.28 * np.exp(-((az - part) / 0.75) ** 2) * sst(0.05, 0.4, v) * sst(1.0, 0.5, v) + base * 0.15 * np.sin(az - part) * topness * (part != 0)
-        rows.append(HEADC + D * (scalp(D) + np.maximum(th, 0.05))[:, None])
+        if st == 1: th = th + 0.38 * np.exp(-((aaz - 1.5) / 0.45) ** 2) * (1 - topness)      # cheveux longs : par-dessus les oreilles
+        rows.append(HEADC + D * (scalp(D) + np.maximum(th, 0.03))[:, None])
     # bord : retour vers la peau, ou rideau pour les cheveux longs
     Kc = 3 if long_ else 1; D = dirs(az, ph0 - 0.07); skin = HEADC + D * (scalp(D) + 0.012)[:, None]; r0 = rows[0]
     lf = sst(0.5, 1.15, aaz) if long_ else np.zeros_like(az); yend = NECK[1] - 0.25 - p.get('len', 0.0)
@@ -515,7 +517,13 @@ def hair_shell(p, P):
     fo = np.cross(Vb[out[:, 1]] - Vb[out[:, 0]], Vb[out[:, 2]] - Vb[out[:, 0]])
     for i in range(3): np.add.at(Nn, out[:, i], fo)
     Nn = Nn.reshape(nr, nc, 3); Nn[:, 0] += Nn[:, -1]; Nn[:, -1] = Nn[:, 0]; Nn[-1] = [0, 1, 0]; Nn = Nn.reshape(-1, 3); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-12
-    u = np.tile(np.arange(nc) / NA_H, nr); UVv = np.stack([(HX0 + 2 + u * (HX1 - HX0 - 4)) / 1024, HAIR_V(Vb[:, 1])], 1)
+    rad = Vb - HEADC; rad /= np.linalg.norm(rad, axis=1, keepdims=True); Nn = Nn * 0.55 + rad * 0.45; Nn /= np.linalg.norm(Nn, axis=1, keepdims=True)     # ombrage adouci : moins de facettes
+    if long_:      # l'intérieur du rideau a ses propres sommets, normales retournées (sinon il paraît sombre)
+        nd = (Kc + 1) * nc; Vb = np.concatenate([Vb, Vb[:nd]]); Nn = np.concatenate([Nn, -Nn[:nd]]); nv0 = nr * nc
+        def inner(Tx):
+            f = np.cross(Vb[Tx[:, 1]] - Vb[Tx[:, 0]], Vb[Tx[:, 2]] - Vb[Tx[:, 0]]); back = (f * (Vb[Tx].mean(1) - HEADC)).sum(1) < 0; Tx = Tx.copy(); Tx[back] += nv0; return Tx
+        back = (fn * c).sum(1) < 0; T = T.copy(); T[back] += nv0; Tlo = inner(Tlo)
+    u = np.tile(np.arange(nc) / NA_H, len(Vb) // nc); UVv = np.stack([(HX0 + 2 + u * (HX1 - HX0 - 4)) / 1024, HAIR_V(Vb[:, 1])], 1)
     # portage sur le profil : déplacement des sommets de la tête les plus proches
     hv2 = np.where(bodyMask & (wHead > 0.5))[0]; dd, nn = cKDTree(V0[hv2]).query(Vb, k=8); w = 1 / (dd + 0.05) ** 2; w /= w.sum(1, keepdims=True)
     Vp = Vb + ((P[hv2] - V0[hv2])[nn] * w[..., None]).sum(1)
@@ -533,8 +541,7 @@ def shoes(p, P):
             m = np.argsort(np.abs(Q[:, 2] - z))[:max(10, int((np.abs(Q[:, 2] - z) < (z1 - z0) * 0.07).sum()))]; x = Q[m, 0]
             cx.append((x.min() + x.max()) / 2); hw.append((x.max() - x.min()) / 2 + 0.05); ht.append(min(Q[m, 1].max() - g + 0.06, 0.72))
         cx = gaussian_filter1d(np.array(cx), 0.8, mode='nearest'); hw = gaussian_filter1d(np.array(hw), 0.8, mode='nearest'); ht = gaussian_filter1d(np.array(ht), 0.7, mode='nearest')
-        e = np.minimum(sv, 1 - sv) / 0.11; m = np.sqrt(np.clip(1 - (1 - np.clip(e, 0, 1)) ** 2, 0, 1)); m = 0.08 + 0.92 * m
-        hw = hw * m; ht = np.maximum(ht * (0.72 + 0.28 * m), hs + 0.14)
+        e = np.minimum(sv, 1 - sv) / 0.11; m = np.sqrt(np.clip(1 - (1 - np.clip(e, 0, 1)) ** 2, 0, 1));         hw = hw * m; ht = np.maximum(ht * (0.72 + 0.28 * m), hs + 0.14)
         Vv, Uv = [], []
         for c, w, h, z in zip(cx, hw, ht, zs):
             loop = [(-0.9 * w, 0, 0), (0.9 * w, 0, 0), (w, hs, 0), (w, hs, 1), (0.96 * w, hs + (h - hs) * 0.5, 1), (0.62 * w, h * 0.97, 1), (0, h, 1), (-0.62 * w, h * 0.97, 1), (-0.96 * w, hs + (h - hs) * 0.5, 1), (-w, hs, 1), (-w, hs, 0)]
@@ -550,7 +557,12 @@ def shoes(p, P):
         for i in range(3): np.add.at(Nn, T[:, i], fn)
         Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-12
         _, nn = cKDTree(Q).query(Vv, k=3); Wr = W[idx][nn].mean(1); Uv = np.array(Uv)[:, None]
-        out.append(dict(V=Vv, N=Nn, T=T, UV=SHOE_UV(Vv) * Uv + SOLE_UV(Vv) * (1 - Uv), W=Wr, near=True))
+        Tl = []
+        for a0, a1 in zip(range(0, len(zs) - 2, 2), range(2, len(zs), 2)):
+            for b0, b1 in ((0, 1), (1, 2), (3, 4), (4, 6), (6, 8), (8, 9), (10, 0)):
+                q = [a0 * L + b0, a0 * L + b1, a1 * L + b1, a1 * L + b0]; Tl += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+        Tl = np.array(Tl); fl = np.cross(Vv[Tl[:, 1]] - Vv[Tl[:, 0]], Vv[Tl[:, 2]] - Vv[Tl[:, 0]]); flip = (fl * (Vv[Tl].mean(1) - ctr)).sum(1) < 0; Tl[flip] = Tl[flip][:, ::-1]
+        out.append(dict(V=Vv, N=Nn, T=T, Tlo=Tl, UV=SHOE_UV(Vv) * Uv + SOLE_UV(Vv) * (1 - Uv), W=Wr, near=True))
     return out
 
 selF = None
@@ -591,14 +603,16 @@ def contour(key, field, val, vmask):
 def cuffs(p, P, Pskin, Nskin, J):
     out = []; sl = SLEEVE(p); ll = LEGLEN(p); un = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
     disp = ((P - Pskin) * Nskin).sum(1)
-    def ring(key, field, val, vmask, band, updir, uvf, inuv, h, drop, flare, gain=1.0, far=False):
+    def ring(key, field, val, vmask, band, updir, uvf, inuv, h, drop, flare, gain=1.0, far=False, tangent=False):
         E, t, segs = contour(key, field, val, vmask); t3 = t[:, None]; mix = lambda A: A[E[:, 0]] * (1 - t3) + A[E[:, 1]] * t3
-        S = mix(Pskin); B0 = mix(V0); u = updir(B0); n = mix(Nskin); n = un(n - (n * u).sum(1, keepdims=True) * u)
+        S = mix(Pskin); B0 = mix(V0); u = updir(B0); n = un(mix(Nskin))
+        if tangent: u = un(u - (u * n).sum(1, keepdims=True) * n)      # col : « vers le tissu » le long de la surface
+        else: n = un(n - (n * u).sum(1, keepdims=True) * u)
         bi = np.where(band & bodyMask)[0]; _, nn = cKDTree(V0[bi]).query(B0, k=4); off = np.maximum(disp[bi][nn].mean(1), 0.05)
         nb = np.zeros((len(S), len(S))); nb[segs[:, 0], segs[:, 1]] = 1; nb = nb + nb.T + np.eye(len(S)); nb /= nb.sum(1, keepdims=True)
         for _ in range(6): off = nb @ off
         off = off[:, None] * gain + 0.02
-        A = S + u * h + n * off * 0.5; B = S - u * drop + n * (off + flare); C = S + u * h * 0.4 + n * 0.005; n0 = len(S)
+        A = S + u * h + n * off * 0.8; B = S - u * drop + n * (off + flare); C = S + u * h * 0.5 + n * 0.005; n0 = len(S)
         Vv = np.concatenate([A, B, B, C]); Nn = np.concatenate([n, n, -u, -u]); T = []; Tw = []
         for i, j in segs:
             for r0, ref in ((0, n[i]), (2, -u[i])):
@@ -618,9 +632,11 @@ def cuffs(p, P, Pskin, Nskin, J):
         return f
     arm = bodyMask & (wArm > 0.3); leg = bodyMask & (wLeg > 0.3); torso = bodyMask & (wArm < 0.3) & (wHead < 0.3)
     top = p.get('top', 0.5); lg = p.get('leg', 0.5)
-    ring(('arm', sl), armT0, sl, arm, arm & (armT0 > sl - 0.4) & (armT0 < sl - 0.16), limb('shoulder', 'elbow', 'hand', sl), SHIRT_UV, SHIRT_IN_UV, 0.4, 0.0, 0.03 + 0.05 * top)
-    ring(('leg', ll), legT0, ll, leg, leg & (legT0 > ll - 0.3) & (legT0 < ll - 0.12), limb('upper-leg', 'knee', 'ankle', ll), PANTS_UV, PANTS_IN_UV, 0.45, 0.0 if p['shorts'] else 0.22, 0.02 + 0.04 * lg, far=True)   # de loin, seul le bas de jambe garde son revers
+    ring(('arm', sl), armT0, sl, arm, arm & (armT0 > sl - 0.4) & (armT0 < sl - 0.16), limb('shoulder', 'elbow', 'hand', sl), SHIRT_UV, SHIRT_IN_UV, *((0.3, 0.03, 0.0, 0.55) if p['long'] else (0.4, 0.05, 0.02 + 0.04 * top, 1.0)))
+    ring(('leg', ll), legT0, ll, leg, leg & (legT0 > ll - 0.3) & (legT0 < ll - 0.12), limb('upper-leg', 'knee', 'ankle', ll), PANTS_UV, PANTS_IN_UV, 0.4, 0.05 if p['shorts'] else 0.14, 0.01 + 0.03 * lg, far=True)   # de loin, seul le bas de jambe garde son revers
     ring(('waist',), V0[:, 1], HEM, torso, torso & (V0[:, 1] > HEM + 0.35) & (V0[:, 1] < HEM + 0.8), lambda B0: np.tile([[0.0, 1.0, 0.0]], (len(B0), 1)), SHIRT_UV, SHIRT_IN_UV, 0.3, 0.1, 0.02)
+    cf = collar(V0); nk = bodyMask & (wArm < 0.4) & (V0[:, 1] > NECK[1] - 1.6) & (V0[:, 1] < NECK[1] + 0.28)
+    ring(('col',), -cf, 0.0, nk, nk & (cf > 0.25) & (cf < 0.5), lambda B0: un((B0 - (NECK + [0, 0.6, 0.1])) * [1, 1, 1]), SHIRT_UV, SHIRT_IN_UV, 0.2, 0.02, 0.0, 0.5, tangent=True)
     return out
 
 # ---------- Assemblage et export ----------
