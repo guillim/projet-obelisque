@@ -17,8 +17,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
-| H2 | Allow `quaternius.com` in Claude's allowed domains, if motion-captured animation is wanted (T2) | 16 Dec |
-| H3 | Allow open-data hosts (OpenStreetMap / Overpass, Paris open data), if real dimensions of the square are wanted (T6) | earlier |
+| H2 | Allow `opengameart.org` in Claude's allowed domains for T2. `quaternius.com` is now allowed, but its downloads go through itch.io; the same CC0 pack is a direct file on opengameart.org | 16 Dec |
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
 
@@ -31,11 +30,11 @@ The owner's current direction: push realism further, characters first, without l
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T1 | Characters, visual pass 3 (owner rates them 40 % of the ideal): cleaner sleeve and trouser hems, real hair volume (short styles look painted on), more varied and more detailed faces, skin and fabric detail, less skin-tight clothing on some profiles | todo | — | All in `tools/humans/bake.py`. Check with `test/cast.mjs` close-ups. Expect several passes |
-| T2 | Motion-captured animation in place of the computed gait | blocked | — | Needs H2. Plan: retarget CC0 clips to the 22-bone rig offline, store sampled poses in the bone-texture format |
+| T2 | Motion-captured animation in place of the computed gait | blocked | — | Needs H2. Plan: retarget the CC0 Universal Animation Library clips to the 22-bone rig offline, store sampled poses in the bone-texture format. Would also settle the running arms of T3 |
 | T3 | Movement polish with the current computed system. **First: arms when running** (owner's explicit request: they must behave better: bent elbows, natural swing close to the body, relaxed hands, no reaching forward). Then hands and fingers, turning, start and stop, idle variety | todo | — | `client/src/people.ts`, `pose()`. Independent of T2. Judge on `qa/p-course.jpg` and on a short frame sequence, not one still |
 | T4 | Faces: blinking and a few expressions (smile on hug, surprise on impact) | todo | — | Needs extra bones or morph deltas in the bake; measure the cost first |
 | T5 | Verify the hug pose and the knocked-down pose with the new skeleton, from close up | todo | — | Only seen from far in captures so far |
-| T6 | Real dimensions and layout of the square from open data | blocked | — | Needs H3. `shared/world.ts` values are provisional |
+| T6 | Real dimensions and layout of the square from open data | doing | builder | Unblocked 16 Dec. Source: `https://www.openstreetmap.org/api/0.6/map?bbox=2.3185,48.8640,2.3245,48.8672` (works from the sandbox; Overpass does not). OpenStreetMap is ODbL: credit "© OpenStreetMap contributors" in `README.md` and on the start screen. Keep the lap, coins, spawns and all tests working |
 | T7 | Environment realism pass 2 (owner rates textures and objects 40 % of the ideal; pass 1 was "better but needs more work"): higher-quality textures on ground, stone, metal and water; more detailed objects (lamps, fountains, statues, benches, kiosks, bollards); façade relief; vegetation | todo | — | Keep the draw-call budget (≤ ~140). Expect several passes |
 | T8 | Cars: two realistic models in place of the current bodies. Owner's references: a compact electric SUV in the style of a Tesla Model Y, and a 2000s French supermini in the style of a Renault Clio 3. Realistic proportions, glass, lights, wheels that steer and spin visibly, simple interior | todo | — | Original designs in those two categories: same class and proportions, **no badges, names or exact replica of the real bodies** (`CLAUDE.md` section 3). Player cars and AI traffic both use the two models, with colour variants |
 | T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo | blocked | — | Needs H4. Script ready in `deploy/setup.sh` |
@@ -82,6 +81,7 @@ The owner's current direction: push realism further, characters first, without l
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 16 Dec — orchestrator — Owner allowed quaternius.com and open-data hosts. OpenStreetMap API reachable (T6 started); Overpass still unreachable, not needed. Quaternius files are behind itch.io, so T2 now waits on opengameart.org (H2).
 - 16 Dec — owner — iPhone verdict on the 16 Dec build: fluidity and load time good; characters and environment at about 40 % of the ideal; cars better. New requests added: running arms first in T3, punch (T13), takedown (T14), two realistic car models (T8).
 - 16 Dec — orchestrator — Plan file created; old `docs/plan.md` removed. Orchestrator and fresh-context reviewer rules added to `CLAUDE.md`.
 - 16 Dec — orchestrator — D13, D14 published to the artifact and pushed.
