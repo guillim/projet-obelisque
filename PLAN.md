@@ -17,7 +17,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | What | Since |
 |---|---|---|
-| H2 | Allow `opengameart.org` in Claude's allowed domains for T2. `quaternius.com` is now allowed, but its downloads go through itch.io; the same CC0 pack is a direct file on opengameart.org | 16 Dec |
 | H1 | Test the T6 build on iPhone: fluidity with the real-size square (185 lamp posts, bigger ground texture), driving room on the narrower south road, overall feel of the new layout | 16 Dec |
 | H6 | Traffic scheme (B13): keep cars all around the island, or match today's real square where the east half is pedestrian | 16 Dec |
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
@@ -32,7 +31,7 @@ The owner's current direction: push realism further, characters first, without l
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T1 | Characters, visual pass 3 (owner rates them 40 % of the ideal): cleaner sleeve and trouser hems, real hair volume (short styles look painted on), more varied and more detailed faces, skin and fabric detail, less skin-tight clothing on some profiles | todo | — | All in `tools/humans/bake.py`. Check with `test/cast.mjs` close-ups. Expect several passes |
-| T2 | Motion-captured animation in place of the computed gait | blocked | — | Needs H2. Plan: retarget the CC0 Universal Animation Library clips to the 22-bone rig offline, store sampled poses in the bone-texture format. Would also settle the running arms of T3 |
+| T2 | Motion-captured animation in place of the computed gait | doing | builder | Unblocked 16 Dec. Source (CC0, Quaternius Universal Animation Library): `https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip`, and pack 2 at `.../universal_animation_library_2standard.zip`. Retarget offline to the 22-bone rig, store sampled poses for the bone-texture renderer. Owner's explicit ask: arms must behave well when running |
 | T3 | Movement polish with the current computed system. **First: arms when running** (owner's explicit request: they must behave better: bent elbows, natural swing close to the body, relaxed hands, no reaching forward). Then hands and fingers, turning, start and stop, idle variety | todo | — | `client/src/people.ts`, `pose()`. Independent of T2. Judge on `qa/p-course.jpg` and on a short frame sequence, not one still |
 | T4 | Faces: blinking and a few expressions (smile on hug, surprise on impact) | todo | — | Needs extra bones or morph deltas in the bake; measure the cost first |
 | T5 | Verify the hug pose and the knocked-down pose with the new skeleton, from close up | todo | — | Only seen from far in captures so far |
@@ -88,6 +87,7 @@ The owner's current direction: push realism further, characters first, without l
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 16 Dec — orchestrator — Owner allowed opengameart.org; pack reachable. T2 started.
 - 16 Dec — orchestrator — T6 built, reviewed by a fresh-context reviewer (street furniture on the road found), fixed by a second builder, published to the artifact and pushed. `CLAUDE.md` updated for the real layout, 22 tests and the OpenStreetMap credit.
 - 16 Dec — builder — T6 review fixes (8 points): kerbs from data (south, east, 3 islets), no solid furniture on roadway or outside the playable area (185 solid lamps, 15 scenery, 4 dropped), signals snapped to kerbs, bollards on the real island outline, benches flush, lamp shadows thinned (the `v2-fosse` streaks were lamp shadows smeared by the quarter-resolution shadow layer; the remaining faint grid is the slab joints). 3 unit tests added (22 total). `CLAUDE.md` section 7 still says 16 tests and 325–360k triangles: orchestrator to update (22 tests, 290–349k). Not published, not pushed.
 - 16 Dec — builder — T6 done: square rebuilt at real dimensions from OpenStreetMap (213 × 344 m, long axis north-south). Tests whose coordinates were hard-coded were moved: `sim.test.ts` (plus 3 new map tests, 19 total), `shots.mjs`, `shot1.mjs`, `cast.mjs`, `multi.mjs`. `CLAUDE.md` sections 2, 4 (frame), 5 and 7 (16 → 19 tests, OSM credit) are now stale: orchestrator to update. Not published, not pushed.
