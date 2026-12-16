@@ -396,3 +396,11 @@ ok    anim     5m09s  0 erreur(s) page
 ok    multi    57.3s  37/37 contrôles, appels 119, 0 erreur(s) page
 OK : 10 étape(s), 8m50s
 ```
+
+## T17 — câlin à un promeneur, boutons de rue (16 déc, builder-gameplay)
+- `shared/peds.ts` : `Ped.hold`, `holdPed(p, x, y, secs)` (refuse si à terre, couché, titube ou déjà câliné), branche `hold` dans `stepPeds` (immobile, cap vers l'auteur, puis `wait` 0,6 s et nouvelle destination depuis place), `knockPed` annule le câlin.
+- `client/src/main.ts` : `aim(range, awake, front)` sans allocation (variables de module, plus de fermeture) ; `hug()` vise n'importe qui à 2,3 m de tous côtés, en vue ; `onHug(from, to)` accepte un code promeneur (PED_CODE - rang) et `NOBODY` (geste d'un autre téléphone) ; cœurs, sourire et léthargie des promeneurs via les mêmes tables `hugged`/`posing` ; classe `body.street` avec hystérésis 1,45 / 1,75 m. Promeneurs câlinés exclus de `aim` (ni poing ni plaquage).
+- Serveur : `hug` avec `to: -1` (promeneur) : contrôle à pied, debout, pas en léthargie, délai 8 s, puis diffusion. Les promeneurs ne sont pas simulés par le serveur (chaque téléphone a sa foule) : c'est le même modèle que poing et plaquage sur promeneur.
+- `client/index.html` : les trois boutons gardent leur place (`visibility`), emplacement réservé pour le coup de pied (T19).
+- Tests : vitest +3 ; multi +11 (portée, boutons et hystérésis, arrêt et léthargie, face à face, geste vu par Bob, poing et plaquage refusés, délai serveur, reprise de la marche) ; anim : `p-seq-calin-pieton`, `v17-boutons-sans-cible/cible` (`v3-boutons-a-pied` n'est plus produit). Pièges de test : les promeneurs fuient le joueur à moins de 2,2 m (le test fige leur vitesse) et `run()` n'appelle pas `hud()` (le test appelle `render()`).
+- Contrôle complet : tsc, vitest 29, shots, cast, looks, env, anim, multi 49/49, 0 erreur page, 16 min.

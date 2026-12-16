@@ -3,7 +3,7 @@
 // Client → serveur
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
-//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }  { t:'punch', to, k }   to : joueur visé, -1 si le coup part dans le vide ou vise un promeneur ; k : 0 droit, 1 gauche
+//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }   (to : -1 = un promeneur, simulé sur chaque téléphone : seul le geste est relayé)  { t:'punch', to, k }   to : joueur visé, -1 si le coup part dans le vide ou vise un promeneur ; k : 0 droit, 1 gauche
 //   { t:'take', to }   plaquage : to comme pour 'punch'
 // Serveur → client
 //   { t:'welcome', id, room }

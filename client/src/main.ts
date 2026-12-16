@@ -4,7 +4,7 @@ import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, spawnPoint } from '@shared/proto';
 import { makeWalker, sightBlocked, stepWalker, WALKER_R, type WalkerState } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
-import { GETUP_HOLD, GETUP_RATE, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed } from '@shared/peds';
+import { GETUP_HOLD, GETUP_RATE, holdPed, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
@@ -144,13 +144,16 @@ const hitAt = new Map<number, number>();
 net.onHit = (vx, vy) => { if (mode === 'foot') { knockPed(meBody, vx, vy); thud(1); shake = 1; } };
 const hugged = new Map<number, number>();            // identifiant → fin de la léthargie
 const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
-let nearPlayer = -1, hugCd = 0, lullFrom = '', dummyRevenge = 0;
+let nearPlayer = -1, streetOn = false, hugCd = 0, lullFrom = '', dummyRevenge = 0;
 // Pendant le geste (HUG_POSE_MS), les deux se tournent l'un vers l'autre et l'auteur fait un pas jusqu'à portée de bras : hugWith = l'autre, hugLead = c'est moi qui câline
+const STREET_IN = 1.45, STREET_OUT = 1.75;   // distance d'apparition et de disparition des boutons d'actions de rue (le poing porte à 1,3 m, le plaquage à 1,5 m, le câlin à 2,3 m)
 const HUG_POSE_MS = 900, HUG_TURN_MS = 250, HUG_REACH = 0.85;   // les bras ne s'ouvrent qu'après HUG_TURN_MS, une fois les corps tournés
 const hugging = (id: number) => { const end = posing.get(id) ?? 0; return end > nowMs && nowMs > end - HUG_POSE_MS; };
 let hugWith = -1, hugUntil = 0, hugLead = false, dummyHug = 0;
 const lulled = () => (hugged.get(net.id) ?? 0) > nowMs;
 function onHug(from: number, to: number): void {
+  if (to === NOBODY) { posing.set(from, nowMs + HUG_TURN_MS + HUG_POSE_MS); return; }   // câlin à un promeneur d'un autre téléphone : on ne voit que le geste
+  if (to <= PED_CODE) { const p = peds[PED_CODE - to]; if (p && !holdPed(p, from === net.id ? walker.x : (remotes.find(r => r.id === from)?.x ?? p.st.x), from === net.id ? walker.y : (remotes.find(r => r.id === from)?.y ?? p.st.y), (HUG_MS + 300) / 1000)) return; }
   hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + HUG_TURN_MS + HUG_POSE_MS); posing.set(to, nowMs + HUG_TURN_MS + HUG_POSE_MS);
   if (from === net.id || to === net.id) { hugWith = from === net.id ? to : from; hugLead = from === net.id; hugUntil = nowMs + HUG_TURN_MS + HUG_POSE_MS - 200; }
   if (from === DUMMY || to === DUMMY) dummyHug = nowMs + HUG_TURN_MS + HUG_POSE_MS;
@@ -158,11 +161,15 @@ function onHug(from: number, to: number): void {
 }
 net.onHug = onHug;
 function hug(): void {
-  if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || meBody.down > 0 || meBody.stun || nowMs < punchUntil) return;
-  if ((remotes.find(r => r.id === nearPlayer)?.tilt ?? 0) > 0.3) return;   // pas de câlin à quelqu'un qui est à terre
+  if (mode !== 'foot' || lulled() || nowMs < hugCd || meBody.down > 0 || meBody.stun || nowMs < punchUntil) return;
+  const to = aim(HUG_RANGE, true, false);   // n'importe qui debout à portée, de tous côtés, sans obstacle entre nous (pas de câlin à quelqu'un à terre ni déjà câliné)
+  if (to === NOBODY) return;
   hugCd = nowMs + 8000;
-  if (nearPlayer === DUMMY) { onHug(net.id, DUMMY); dummyRevenge = nowMs + HUG_MS + 1000; } else sendHug(nearPlayer);
+  if (to === DUMMY) { onHug(net.id, DUMMY); dummyRevenge = nowMs + HUG_MS + 1000; }
+  else if (to <= PED_CODE) { hugWithPed(to); } else sendHug(to);
 }
+// Promeneur : simulé sur ce téléphone (chaque téléphone a sa foule). Il s'arrête, me serre en retour, puis repart ; les autres joueurs ne voient que mon geste.
+function hugWithPed(code: number): void { onHug(net.id, code); if (net.online) sendHug(NOBODY); }
 el('hug').addEventListener('click', hug);
 
 // --- Coup de poing : un geste bref, la cible titube d'un pas et se remet (personne n'est blessé ni ne tombe) ---
@@ -202,14 +209,19 @@ function inSight(x0: number, y0: number, x1: number, y1: number): boolean {
     for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (Math.hypot(x0 + dx * k - px, y0 + dy * k - py) < CAR_CIRCLE_R - 0.25) return false; } }
   return true;
 }
-// Cible d'un geste : la personne debout la plus proche à moins de `range`, devant moi (ou tout contre moi), sans obstacle entre nous
-// awake : sans les personnes en léthargie (on ne plaque pas quelqu'un qu'on vient de câliner)
-function aim(range: number, awake = false): number {
-  let to = NOBODY, best = range; const cx = Math.cos(walker.h), cy = Math.sin(walker.h);
-  const see = (x: number, y: number, code: number) => { const dx = x - walker.x, dy = y - walker.y, d = Math.hypot(dx, dy); if (d < best && (d < 0.95 || dx * cx + dy * cy > d * 0.3) && inSight(walker.x, walker.y, x, y)) { best = d; to = code; } };
-  for (const r of remotes) if (r.m === 0 && r.tilt < 0.3 && !(awake && (hugged.get(r.id) ?? 0) > nowMs)) see(r.x, r.y, r.id);
-  for (let i = 0; i < crowdShown; i++) if (peds[i].down === 0 && peds[i].tilt === 0) see(peds[i].st.x, peds[i].st.y, PED_CODE - i);
-  return to;
+// Cible d'un geste : la personne debout la plus proche à moins de `range`, devant moi (ou tout contre moi) si front, sans obstacle entre nous.
+// awake : sans les joueurs en léthargie (on ne plaque pas quelqu'un qu'on vient de câliner) ; un promeneur câliné est toujours écarté.
+// Sans allocation (appelée à chaque image pour les boutons) ; aimD : distance de la cible trouvée.
+let aimBest = 0, aimTo = NOBODY, aimD = 0, aimCx = 0, aimCy = 0, aimFront = true;
+function aimSee(x: number, y: number, code: number): void {
+  const dx = x - walker.x, dy = y - walker.y, d = Math.hypot(dx, dy);
+  if (d < aimBest && (!aimFront || d < 0.95 || dx * aimCx + dy * aimCy > d * 0.3) && inSight(walker.x, walker.y, x, y)) { aimBest = d; aimTo = code; }
+}
+function aim(range: number, awake = false, front = true): number {
+  aimBest = range; aimTo = NOBODY; aimFront = front; aimCx = Math.cos(walker.h); aimCy = Math.sin(walker.h);
+  for (let i = 0; i < remotes.length; i++) { const r = remotes[i]; if (r.m === 0 && r.tilt < 0.3 && !(awake && (hugged.get(r.id) ?? 0) > nowMs)) aimSee(r.x, r.y, r.id); }
+  for (let i = 0; i < crowdShown; i++) { const p = peds[i]; if (p.down === 0 && p.tilt === 0 && !p.stun && !((p.hold ?? 0) > 0)) aimSee(p.st.x, p.st.y, PED_CODE - i); }
+  aimD = aimBest; return aimTo;
 }
 function punch(): void {
   if (mode !== 'foot' || entering || lulled() || nowMs < punchCd || meBody.down > 0 || meBody.stun) return;
@@ -423,7 +435,7 @@ function step(): void {
     else {
       if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - GETUP_RATE * DT);
       const rising = meBody.tilt > GETUP_HOLD;   // se relève : pas de déplacement avant d'être sur ses pieds, puis le joystick reprend la main (le clip se fond dans la marche)
-      const pal = nowMs < hugUntil ? remotes.find(r => r.id === hugWith && r.m === 0) : undefined;
+      const pal = nowMs < hugUntil ? (hugWith <= PED_CODE ? peds[PED_CODE - hugWith].st : remotes.find(r => r.id === hugWith && r.m === 0)) : undefined;
       if (meBody.stun) stepStun(meBody, allCarStates, DT);                          // coup de poing encaissé : un pas à l'opposé du coup, sans contrôle
       else if (nowMs < punchUntil) {                                                // coup de poing en cours : pas de joystick ; pendant l'armé, un pas vers la cible
         const t = nowMs < punchAt ? standing(punchTo) : undefined;
@@ -441,8 +453,9 @@ function step(): void {
       // Percuté par une voiture de la circulation : projeté
       for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); shake = 1; break; } }
     }
-    nearPlayer = -1; let bestP = HUG_RANGE;
-    for (const r of remotes) { if (r.m !== 0) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; nearPlayer = r.id; } }
+    // Actions de rue (câlin, poing, plaquer) : proposées seulement s'il y a quelqu'un debout à portée, en vue ; hystérésis pour ne pas clignoter à la limite
+    const tgt = meBody.down > 0 || meBody.stun || lulled() ? NOBODY : aim(STREET_OUT, true, false);
+    streetOn = tgt !== NOBODY && aimD < (streetOn ? STREET_OUT : STREET_IN); nearPlayer = streetOn ? tgt : -1;
     nearCar = -1; let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
       if (!carFree(i)) continue;
@@ -497,7 +510,7 @@ function drawMap(): void {
 }
 
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
-const punchEl = el('punch'), takeEl = el('take'), lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
+const hugEl = el('hug'), punchEl = el('punch'), takeEl = el('take'), lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netBox = el('netbox'), netState = el('netState'), boardEl = el('board');
 let flashUntil = 0, hudTick = 0;
 function hud(now: number): void {
@@ -510,8 +523,8 @@ function hud(now: number): void {
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
   body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled());
-  body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
-  body.classList.toggle('canpunch', mode === 'foot' && !lulled()); punchEl.classList.toggle('wait', now < punchCd || meBody.down > 0 || !!meBody.stun);
+  body.classList.toggle('street', mode === 'foot' && streetOn && !lulled()); hugEl.classList.toggle('wait', now < hugCd);
+  punchEl.classList.toggle('wait', now < punchCd || meBody.down > 0 || !!meBody.stun);
   takeEl.classList.toggle('wait', now < takeCd || now < punchUntil || meBody.down > 0 || !!meBody.stun);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
   if (lu) lullEl.textContent = `♥ Câlin de ${lullFrom}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
@@ -554,6 +567,7 @@ function emitHearts(): void {
     if (until <= nowMs) { hugged.delete(id); continue; }
     let x: number, y: number;
     if (id === net.id) { if (mode !== 'foot') continue; x = walker.x; y = walker.y; }
+    else if (id <= PED_CODE) { const p = peds[PED_CODE - id]; if (!p || p.down > 0) continue; x = p.st.x; y = p.st.y; }
     else { const r = remotes.find(q => q.id === id); if (!r) continue; x = r.x; y = r.y; }
     const hrt = hearts[heartNext++ % hearts.length];
     hrt.t0 = nowMs; hrt.x = x + (Math.random() - 0.5) * 0.5; hrt.z = -y + (Math.random() - 0.5) * 0.5; hrt.ph = Math.random() * 6;
@@ -609,7 +623,7 @@ function render(alpha: number, dt: number): void {
   cars.forEach((c, i) => carLights.set(i, c.v.root.position.x, -c.v.root.position.z, c.v.root.rotation.y));
   for (let i = 0; i < AI_N; i++) carLights.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
   carLights.commit();
-  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, act: pedAct[i], actT: (nowMs - pedHitAt[i]) / 1000 }, nowMs / 1000); }
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, hug: hugging(PED_CODE - i), lull: (hugged.get(PED_CODE - i) ?? 0) > nowMs, act: pedAct[i], actT: (nowMs - pedHitAt[i]) / 1000 }, nowMs / 1000); }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
   // Couronne du chat au-dessus du joueur concerné
@@ -721,7 +735,7 @@ if (TEST) {
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, tx, -tz); renderer.render(scene, camera); },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
-    enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,
+    enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged, hugging, posing,
     punch, acts, sendPunch, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick,
   };
   el('start').style.display = 'none'; started = true;

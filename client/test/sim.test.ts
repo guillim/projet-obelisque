@@ -296,3 +296,28 @@ describe('carte réelle (OpenStreetMap)', () => {
     expect(backed).toBe(8);
   });
 });
+
+import { holdPed, staggerPed } from '@shared/peds';
+describe('câlin à un promeneur', () => {
+  it('il s\'arrête, se tourne vers qui le serre, puis reprend sa route', () => {
+    const peds = makePeds(4), p = peds[0]; p.wait = 0; for (let i = 0; i < 120; i++) stepPeds(peds, [], DT);
+    const x0 = p.st.x, y0 = p.st.y;
+    expect(holdPed(p, x0 + 1, y0, 2)).toBe(true);
+    for (let i = 0; i < 100; i++) stepPeds(peds, [], DT);
+    expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeLessThan(0.3);
+    expect(Math.abs(Math.atan2(Math.sin(p.st.h), Math.cos(p.st.h)))).toBeLessThan(0.1);   // face à l'est
+    expect(p.amp).toBe(0);
+    for (let i = 0; i < 60 * 6; i++) stepPeds(peds, [], DT);
+    expect(p.hold).toBe(0);
+    const x1 = p.st.x, y1 = p.st.y; for (let i = 0; i < 60 * 4; i++) stepPeds(peds, [], DT);
+    expect(Math.hypot(p.st.x - x1, p.st.y - y1)).toBeGreaterThan(0.5);   // il marche de nouveau
+  });
+  it('pas de câlin à une personne à terre, qui titube ou déjà câlinée', () => {
+    const a = makePeds(3); knockPed(a[0], 3, 0); expect(holdPed(a[0], 0, 0, 2)).toBe(false);
+    staggerPed(a[1], 0, 0, 0.5); expect(holdPed(a[1], 0, 0, 2)).toBe(false);
+    expect(holdPed(a[2], 0, 0, 2)).toBe(true); expect(holdPed(a[2], 0, 0, 2)).toBe(false);
+  });
+  it('un câlin est interrompu si une voiture projette la personne', () => {
+    const p = makePeds(1)[0]; holdPed(p, 0, 0, 5); knockPed(p, 4, 0); expect(p.hold).toBe(0);
+  });
+});

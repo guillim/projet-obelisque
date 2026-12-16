@@ -155,5 +155,41 @@ await sleep(Math.max(0, tTake + 9200 - Date.now()));
 await C.evaluate(() => window.__game.takedown()); await sleep(1100);
 const again2 = await actB();
 check('une fois la protection passée, Bob peut de nouveau être plaqué', again2.kind === 5 && again2.down > 0, JSON.stringify(again2));
+
+// Câlin à un promeneur : chaque téléphone simule sa propre foule, donc Alice voit son promeneur s'arrêter et se laisser câliner, Bob ne voit que le geste d'Alice.
+await sleep(Math.max(0, tTake + 9500 - Date.now()));
+await B.evaluate(() => window.__game.setWalker({ x: -80, y: 120, vx: 0, vy: 0 })); await C.evaluate(() => window.__game.setWalker({ x: 80, y: -120, vx: 0, vy: 0 })); await sleep(500);   // les deux autres s'éloignent : seuls Alice et les promeneurs sont à portée
+await A.evaluate(() => window.__game.peds.forEach((p, i) => { if (i) { p.speed = 0; p.st.x = -100; p.st.y = 150; } })); await sleep(200);   // un seul promeneur près d'Alice
+const pedAt = () => A.evaluate(() => { const p = window.__game.peds[0]; return { x: p.st.x, y: p.st.y, hold: p.hold ?? 0, amp: p.amp, down: p.down, tilt: p.tilt, stun: p.stun ?? 0 }; });
+const street = () => A.evaluate(() => { window.__game.render(); return document.body.classList.contains('street'); });
+const place = async d => { const p = await pedAt(); await A.evaluate(([x, y]) => { const g = window.__game, p = g.peds[0]; p.speed = 0; p.wait = 3; g.setWalker({ x: x + 1, y, vx: 0, vy: 0, h: Math.PI }, Math.PI); }, [p.x, p.y]); await sleep(120); const q = await pedAt(); await A.evaluate(([x, y, d]) => window.__game.setWalker({ x: x + d, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [q.x, q.y, d]); await sleep(300); return q; };
+// Hors de portée (2,8 m) : ni boutons de rue ni câlin
+await place(2.8); await A.evaluate(() => window.__game.hug()); await sleep(300);
+check('pas de câlin à un promeneur hors de portée, pas de boutons de rue', await A.evaluate(() => !window.__game.hugged.has(-1000)) && !(await street()));
+// À portée : les boutons apparaissent ; plus loin que la limite de disparition (1,55 m) ils se retirent
+await place(1.0); await sleep(300);
+check('à 1 m d\'un promeneur : boutons de rue affichés', await street(), await A.evaluate(() => { const g = window.__game, p = g.peds[0]; return JSON.stringify([g.nearPlayer(), g.mode(), g.lulled(), g.walker.x - p.st.x, g.walker.y - p.st.y, p.hold, p.down, p.tilt]); }));
+await A.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.6, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [(await pedAt()).x, (await pedAt()).y]); await sleep(300);
+check('à 1,6 m (hystérésis) les boutons restent affichés', await street());
+await A.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.95, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [(await pedAt()).x, (await pedAt()).y]); await sleep(300);
+check('à 1,95 m les boutons de rue disparaissent', !(await street()));
+const pp0 = await place(1.0); await A.evaluate(() => window.__game.hug()); const tPed = Date.now(); await A.evaluate(() => { window.__game.peds[0].speed = 1.3; }); await sleep(650);
+const pp1 = await pedAt();
+check('le promeneur s\'arrête et est en léthargie chez Alice', pp1.hold > 3 && pp1.amp === 0 && await A.evaluate(() => window.__game.hugged.has(-1000)), JSON.stringify(pp1));
+check('Alice et le promeneur se font face (cœurs, câlin)', await A.evaluate(() => { const g = window.__game, p = g.peds[0]; return g.hugging(-1000) && g.hugging(g.net.id) && Math.abs(Math.atan2(Math.sin(p.st.h - Math.atan2(g.walker.y - p.st.y, g.walker.x - p.st.x)), Math.cos(p.st.h - Math.atan2(g.walker.y - p.st.y, g.walker.x - p.st.x)))) < 0.4; }));
+check('Bob voit le geste d\'Alice', await B.evaluate(a => window.__game.hugging(a), idA));
+// Le promeneur câliné refuse le poing et le plaquage
+await A.evaluate(() => { const g = window.__game; g.punch(); }); await sleep(700);
+await A.evaluate(() => { const g = window.__game; g.takedown(); }); await sleep(900);
+const pp2 = await pedAt();
+check('un promeneur câliné ne peut être ni frappé ni plaqué', pp2.down === 0 && pp2.tilt === 0 && pp2.stun === 0 && pp2.hold > 1, JSON.stringify(pp2));
+// Délai : pas de second câlin (client), le serveur ignore un second geste immédiat
+const endB = () => B.evaluate(a => window.__game.posing.get(a) ?? 0, idA);
+const e0 = await endB(); await A.evaluate(() => window.__game.sendHug(-1)); await sleep(500);
+check('le serveur refuse un second câlin dans le délai', (await endB()) === e0, e0);
+await sleep(Math.max(0, tPed + 5900 - Date.now()));
+const pp3 = await pedAt(); await sleep(3500); const pp4 = await pedAt();
+check('le promeneur reprend sa marche après 5 s', pp3.hold === 0 && Math.hypot(pp4.x - pp3.x, pp4.y - pp3.y) > 0.4, JSON.stringify([pp3, pp4]));
+check('le serveur : câlin permis de nouveau après le délai', await (async () => { await sleep(Math.max(0, tPed + 8300 - Date.now())); const before = await endB(); await A.evaluate(() => window.__game.sendHug(-1)); await sleep(400); return (await endB()) > before; })());
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); killSrv(); process.exit(fail ? 1 : 0);

@@ -6,7 +6,7 @@ import { PED_ZONES, WORLD } from './world';
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
 // stun : secondes restantes à tituber après un coup de poing (absent ou 0 : rien).
 // take : 1 pendant qu'elle est à terre après un plaquage (elle glisse au sol au lieu d'être projetée en l'air).
-export interface Ped { stun?: number; take?: number; st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number }
+export interface Ped { hold?: number; stun?: number; take?: number; st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number }
 
 // Durée du relevé (s) : tilt redescend de π/2 à 0 en ce temps (c'est la durée du clip « se relever »). La personne ne se déplace pas tant qu'elle n'est pas
 // sur ses pieds : la main est rendue à GETUP_FREE (part du relevé accomplie), soit tant que tilt > GETUP_HOLD ; l'animation fond alors le clip dans la marche.
@@ -17,7 +17,7 @@ export const GETUP_S = 1, GETUP_RATE = Math.PI / 2 / GETUP_S, GETUP_FREE = 0.65,
 export function knockPed(p: Ped, vx: number, vy: number): void {
   const sp = Math.hypot(vx, vy);
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
-  p.spin = (sp > 0.1 ? Math.atan2(-vy, -vx) : p.st.h); p.wait = 0; p.stun = 0; p.take = 0;
+  p.spin = (sp > 0.1 ? Math.atan2(-vy, -vx) : p.st.h); p.wait = 0; p.stun = 0; p.take = 0; p.hold = 0;
 }
 // Coup de poing reçu depuis (fromX, fromY) : la personne fait un pas court (environ 0,27 m en 0,3 s) à l'opposé du coup, sans tomber.
 // Frappée de face ou de côté elle recule en faisant face au coup ; frappée de dos elle trébuche vers l'avant, sans se retourner.
@@ -30,6 +30,11 @@ export function staggerPed(p: Ped, fromX: number, fromY: number, secs: number): 
 // slide = false : pas la place de reculer, elle tombe sur place.
 export function takedownPed(p: Ped, dirX: number, dirY: number, secs: number, slide = true): void {
   const v = slide ? 4.6 : 0; p.st.vx = dirX * v; p.st.vy = dirY * v; p.spin = Math.atan2(-dirY, -dirX); p.down = secs; p.take = 1; p.stun = 0; p.wait = 0; p.z = 0; p.vz = 0;
+}
+// Câlin reçu : la personne s'arrête et se tourne vers (fromX, fromY) pendant `secs` secondes, puis reprend sa route (voir stepPeds). Sans effet si elle est à terre ou titube.
+export function holdPed(p: Ped, fromX: number, fromY: number, secs: number): boolean {
+  if (p.down > 0 || p.tilt > 0 || p.stun || (p.hold ?? 0) > 0) return false;
+  p.hold = secs; p.spin = Math.atan2(fromY - p.st.y, fromX - p.st.x); p.wait = 0; return true;
 }
 const STUN_CFG = { speed: 0, accel: 6 }, TAKE_CFG = { speed: 0, accel: 9.5 };
 // Fait avancer une personne qui titube : elle freine sur sa lancée (décor et voitures l'arrêtent). Renvoie false quand elle a repris ses esprits.
@@ -87,6 +92,11 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
     const p = peds[i], s = p.st, z = ZONES[p.zone];
     if (p.down > 0) {
       if (!stepKnocked(p, dt, cars)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = 0.3; }
+      continue;
+    }
+    if (p.hold) {                                                                    // câlin : immobile, face à qui la serre, puis elle repart
+      stepWalker(s, 0, 0, STUN_CFG, NO_CARS, dt); const d = Math.atan2(Math.sin(p.spin - s.h), Math.cos(p.spin - s.h)); s.h += d * Math.min(1, 12 * dt);
+      p.amp = 0; p.hold = Math.max(0, p.hold - dt); if (p.hold === 0) { p.wait = 0.6; p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); }
       continue;
     }
     if (p.stun) { if (!stepStun(p, cars, dt)) p.wait = 0.5; continue; }           // titube après un coup de poing

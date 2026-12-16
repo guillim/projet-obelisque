@@ -89,7 +89,12 @@ function onMessage(room: Room, p: Player, raw: string): void {
     }
     case 'hug': {
       // Câlin : les deux joueurs à pied, debout et proches ; 5 s de léthargie pour la cible, puis 5 s d'immunité.
-      const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
+      const now = Date.now();
+      if (msg.to === -1) {   // câlin à un promeneur (simulé par chaque téléphone) : le serveur ne garde que le droit de câliner (à pied, debout, pas en léthargie, délai) et diffuse le geste
+        if (!p.ready || p.m !== 0 || p.tl > 0.3 || now < p.hugCd || now < p.lull) return;
+        p.hugCd = now + 8000; broadcast(room, { t: 'hug', from: p.id, to: -1 }); break;
+      }
+      const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0);
       if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || p.tl > 0.3 || to.tl > 0.3 || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
       p.hugCd = now + 8000; to.immune = now + 10000; to.lull = now + HUG_MS;
       broadcast(room, { t: 'hug', from: p.id, to: to.id });

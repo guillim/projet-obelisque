@@ -115,6 +115,12 @@ const etatCalin = () => p.evaluate(() => { const g = window.__game, d = g.dummyB
   return { distance: +Math.hypot(d.x - w.x, d.y - w.y).toFixed(2), ecartMoi: a(w.h - to), ecartMannequin: a(d.h - to - Math.PI), capMannequinAffiche: +g.remotes()[0].h.toFixed(2) }; });
 await film('p-seq-calin-dessus', calin, true, 12, 5); console.log('câlin, après 1 s (écarts de cap en rad, 0 = face à face) :', JSON.stringify(await etatCalin()));
 await film('p-seq-calin-profil', calin, false, 12, 5); console.log('câlin de profil :', JSON.stringify(await etatCalin()));
+// Câlin à un promeneur (T17) : un seul promeneur près de moi, vue de profil ; il s'arrête, me fait face, me serre en retour, des cœurs montent, puis il repart (une vue toutes les 100 ms)
+const pedCalin = () => { const g = window.__game, P = g.peds, q = P[0]; window.__clear(); P.forEach((o, i) => { o.speed = 0; if (i) { o.st.x = -70; o.st.y = 112; } });
+  g.setWalker({ x: 50, y: 40, vx: 0, vy: 0, h: 0 }, 0); window.__t += 15000; g.clock(window.__t); window.__run(5);
+  q.st.x = 22.5; q.st.y = -8; q.st.h = Math.PI / 2; q.tx = q.st.x; q.ty = q.st.y; q.wait = 99; g.setProfile(0); g.setWalker({ x: q.st.x + 1.9, y: q.st.y, vx: 0, vy: 0, h: 0 }, 0); window.__run(40); g.hug();
+  return { who: 'fixe', x: q.st.x + 0.9, y: q.st.y, nx: 0, ny: -1, d: 7.5, cy: 1.6, ty: 1.45 }; };
+console.log('câlin à un promeneur :', JSON.stringify(await strip('p-seq-calin-pieton', pedCalin, 12, 6)), JSON.stringify(await p.evaluate(() => { const g = window.__game, q = g.peds[0]; return { hold: +(q.hold ?? 0).toFixed(2), calin: g.hugged.has(-1000), dist: +Math.hypot(g.walker.x - q.st.x, g.walker.y - q.st.y).toFixed(2) }; })));
 // Relevé puis départ : je suis à terre, joystick poussé (à fond, puis à la marche). La simulation rend la main à 65 % du relevé (GETUP_FREE) ; le clip doit se
 // fondre dans la course sans que le corps glisse accroupi. Une vue toutes les 50 ms à partir de 45 % du relevé.
 const releveDepart = mag => { const g = window.__game; window.__clear(); g.setProfile(0); g.setWalker({ x: 50, y: 40, vx: 0, vy: 0, h: 0 }, 0); window.__run(3);
@@ -210,10 +216,14 @@ await p.evaluate(reset);
 await p.evaluate(() => { const g = window.__game, P = g.people; g.setWalker({ x: 30, y: -30, vx: 0, vy: 0, h: 0 }, 0); let prev = 0;
   for (let j = 0; j < 500; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); const b = P.expr(37)[0]; if (b > 0 && prev === 0) break; prev = b; } window.__t -= 3000 / 60; });
 console.log('visages, clignement :', JSON.stringify(await strip('p-seq-visage-clin', () => { const g = window.__game, d = g.dummyBody.st; return { x: d.x, y: d.y, nx: 1, ny: 0, d: 3.5, cy: 1.55, ty: 1.52, fov: 6 }; }, 14, 1)));
-// Boutons à pied sur un écran de téléphone (844 × 390) : près d'une voiture et du mannequin, MONTER, CÂLIN, POING et PLAQUER sont affichés ensemble
+// Boutons à pied sur un écran de téléphone (844 × 390) : sans personne à portée, aucun bouton de rue (MONTER garde sa propre règle) ; près d'une voiture et du mannequin, MONTER, CÂLIN, POING et PLAQUER
 const m = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(); m.on('pageerror', e => errs.push(String(e)));
 await m.goto('file://' + process.cwd() + '/dist/index.html#test'); await m.waitForFunction(() => window.__game);
-console.log('boutons à pied :', JSON.stringify(await m.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: 21.9, y: -40.6, vx: 0, vy: 0, h: 0 }, 0.5); d.x = 23.5; d.y = -39.8; g.render(); g.step(1); g.render();
-  return Object.fromEntries(['enter', 'hug', 'punch', 'take'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [id, [Math.round(r.left), Math.round(r.top), Math.round(r.width)]]; })); })));
-await m.screenshot({ path: '../qa/v3-boutons-a-pied.jpg', type: 'jpeg', quality: 85 });
+const rects = () => m.evaluate(() => Object.fromEntries(['enter', 'hug', 'punch', 'take'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [id, [Math.round(r.left), Math.round(r.top), Math.round(r.width), getComputedStyle(e).visibility]]; })));
+await m.evaluate(() => { const g = window.__game, d = g.dummyBody.st; for (const q of g.peds) { q.st.x = -70; q.st.y = 112; q.speed = 0; } g.setWalker({ x: 21.9, y: -40.6, vx: 0, vy: 0, h: 0 }, 0.5); d.x = 40; d.y = 60; g.render(); g.step(1); g.render(); g.render(); });
+console.log('boutons à pied, personne à portée :', JSON.stringify(await rects()));
+await m.screenshot({ path: '../qa/v17-boutons-sans-cible.jpg', type: 'jpeg', quality: 85 });
+await m.evaluate(() => { const g = window.__game, d = g.dummyBody.st; d.x = 22.9; d.y = -40.2; g.render(); g.step(1); g.render(); g.render(); });
+console.log('boutons à pied, mannequin à portée :', JSON.stringify(await rects()));
+await m.screenshot({ path: '../qa/v17-boutons-cible.jpg', type: 'jpeg', quality: 85 });
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) process.exitCode = 1; await b.close();
