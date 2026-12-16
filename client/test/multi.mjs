@@ -1,9 +1,17 @@
 // Test multijoueur : 3 téléphones émulés sur le serveur local, puis redémarrage du serveur (reconnexion).
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-const PORT = 2599, sleep = ms => new Promise(r => setTimeout(r, ms));
+import net from 'node:net';
+// Port : PORT_MULTI, sinon un port libre choisi par le système (plusieurs worktrees peuvent lancer ce test en même temps).
+const freePort = () => new Promise((ok, ko) => { const s = net.createServer(); s.on('error', ko); s.listen(0, () => { const p = s.address().port; s.close(() => ok(p)); }); });
+const PORT = process.env.PORT_MULTI ? Number(process.env.PORT_MULTI) : await freePort(), sleep = ms => new Promise(r => setTimeout(r, ms));
 const startServer = () => spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' });
-let srv = startServer(); await sleep(700);
+let srv = startServer();
+// On ne tue que le serveur lancé ici, quelle que soit la sortie (échec, exception, interruption, délai dépassé).
+const killSrv = () => { try { srv.kill('SIGKILL'); } catch {} };
+process.on('exit', killSrv); for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { killSrv(); process.exit(130); });
+const watchdog = setTimeout(() => { console.log('ÉCHEC délai dépassé (' + Number(process.env.MULTI_TIMEOUT_MS || 240000) / 1000 + ' s)'); killSrv(); process.exit(1); }, Number(process.env.MULTI_TIMEOUT_MS || 240000)); watchdog.unref();
+await sleep(700);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [], pages = [];
 for (const [name, color] of [['Alice', 0xd8583f], ['Bob', 0x3f78c9], ['Chloé', 0x5aa469]]) {
@@ -144,4 +152,4 @@ await C.evaluate(() => window.__game.takedown()); await sleep(1100);
 const again2 = await actB();
 check('une fois la protection passée, Bob peut de nouveau être plaqué', again2.kind === 5 && again2.down > 0, JSON.stringify(again2));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
-await b.close(); srv.kill(); process.exit(fail ? 1 : 0);
+await b.close(); killSrv(); process.exit(fail ? 1 : 0);

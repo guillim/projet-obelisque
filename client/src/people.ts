@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
-import { PUNCH_HIT_MS, TAKE_HIT_MS } from '@shared/proto';
+import { PUNCH_HIT_MS, TAKE_HIT_MS, HUG_MS } from '@shared/proto';
 
 export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean;
   /** Geste en cours (ACT_*) et secondes écoulées depuis son départ ; ignoré avant 0 et après la fin du geste. */
@@ -20,6 +20,8 @@ export interface People {
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
+  /** Tests : impose le visage de la personne i ([paupières, sourire, surprise, regard en lacet, en tangage], 0..1 et radians) ; sans valeur, rend la main au jeu. Renvoie l'état vivant [paupières, sourire, surprise, regard codé]. */
+  expr(i: number, v?: number[]): Float32Array;
 }
 export const PROFILE_COUNT = META.profiles.length;
 
@@ -67,12 +69,33 @@ function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length
 const SKIN_VERT = `
 attribute vec4 aBi; attribute vec4 aBw; attribute vec2 aUv2; attribute float aFw; attribute vec3 aShirt;
 uniform highp sampler2D uBones; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec3 vHp; mat4 skM;
+#ifdef FACE_MORPH
+attribute float aMi; attribute vec4 aExp; uniform highp sampler2D uMorph; uniform vec3 uEye[ 2 ]; mat3 gzM; vec3 gzC, moP, moN;
+#endif
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3;
 	vec4 a = texelFetch( uBones, ivec2( x, gl_InstanceID ), 0 ), b = texelFetch( uBones, ivec2( x + 1, gl_InstanceID ), 0 ), c = texelFetch( uBones, ivec2( x + 2, gl_InstanceID ), 0 );
 	return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
 void main() {
 	skM = aBw.x * pBone( aBi.x ) + aBw.y * pBone( aBi.y ) + aBw.z * pBone( aBi.z ) + aBw.w * pBone( aBi.w );
-	vUv2 = aUv2; vFw = aFw; vShirt = aShirt; vHp = position;`;
+	vUv2 = aUv2; vFw = aFw; vShirt = aShirt; vHp = position;
+#ifdef FACE_MORPH
+	gzM = mat3( 1.0 ); moP = vec3( 0.0 ); moN = vec3( 0.0 );
+	if ( aMi > -0.5 ) {      // sommet du visage : écarts de position et de normale des trois canaux
+		int mi = int( aMi + 0.5 ); ivec2 mc = ivec2( ( mi % 64 ) * 6, mi / 64 );
+		moP = aExp.x * texelFetch( uMorph, mc, 0 ).xyz + aExp.y * texelFetch( uMorph, mc + ivec2( 1, 0 ), 0 ).xyz + aExp.z * texelFetch( uMorph, mc + ivec2( 2, 0 ), 0 ).xyz;
+		moN = aExp.x * texelFetch( uMorph, mc + ivec2( 3, 0 ), 0 ).xyz + aExp.y * texelFetch( uMorph, mc + ivec2( 4, 0 ), 0 ).xyz + aExp.z * texelFetch( uMorph, mc + ivec2( 5, 0 ), 0 ).xyz;
+	} else if ( aMi < -1.5 ) {      // globe oculaire : tourne autour de son centre (regard)
+		float ya = ( floor( aExp.w ) - 128.0 ) * 0.005, pa = ( floor( fract( aExp.w ) * 256.0 + 0.5 ) - 128.0 ) * 0.005, cy = cos( ya ), sy = sin( ya ), cp = cos( pa ), sp = sin( pa );
+		gzM = mat3( cy * cp, sp, -sy * cp, -cy * sp, cp, sy * sp, sy, 0.0, cy ); gzC = aMi < -2.5 ? uEye[ 1 ] : uEye[ 0 ];
+	}
+#endif`;
+// Visage (maillage détaillé seulement) : chaque sommet du visage porte un rang dans une petite texture d'écarts (trois canaux : paupières,
+// sourire, surprise ; pour chacun un écart de position et un écart de normale, pour que la lumière suive l'expression), pondérés par
+// personne (aExp). Les globes oculaires tournent autour de leur centre et reculent d'un rien quand la paupière passe.
+const MORPH_VERT = `
+#ifdef FACE_MORPH
+	if ( aMi > -0.5 ) transformed += moP; else if ( aMi < -1.5 ) { transformed = gzC + gzM * ( transformed - gzC ); transformed.x -= 0.0025 * aExp.x; }
+#endif`;
 // Cheveux : les mèches sont calculées, pas peintes. Autour de l'axe de l'épi (uHa, uHb), l'angle donne un numéro de mèche ; trois
 // échelles de bruit (touffes, mèches, cheveux) forment une « force » de mèche. Le sommet porte un seuil de coupe : le pixel est écarté
 // si sa mèche est plus faible (test alpha, ni mélange ni tri), ce qui effile les bords et les pointes. De loin, chaque échelle se fond
@@ -109,8 +132,8 @@ function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { unifo
   m.onBeforeCompile = sh => {
     sh.uniforms.uBones = { value: bones };
     sh.vertexShader = sh.vertexShader.replace('void main() {', SKIN_VERT)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = mat3( skM ) * objectNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;');
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef FACE_MORPH\n\tobjectNormal = normalize( gzM * objectNormal + moN );\n#endif\n\tobjectNormal = mat3( skM ) * objectNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>' + MORPH_VERT + '\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;');
     extra?.(sh);
   };
   m.customProgramCacheKey = () => 'people' + key;
@@ -125,8 +148,11 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const load = (url: string, srgb = true) => { const t = loader.load(url); pending.push(new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = url; })); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const mask = load(MASK, false);
 
-  interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute }
+  interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; exp?: THREE.InstancedBufferAttribute }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
+  // Expressions : rangs des sommets animés et écarts partagés (sourire, surprise) ; la fermeture des paupières est propre à chaque profil
+  const MO = META.mo, moIdx = view(Uint16Array, MO.idx), moBl = view(Uint16Array, MO.bl), moCh = MO.ch.map(c => ({ d: view(Int8Array, c[0] as number[]), sc: c[1] as number, n: view(Int8Array, c[2] as number[]), nsc: c[3] as number }));
+  const MW = 64 * 6, MH = Math.ceil(moIdx.length / 64), eyeIdx = [view(Uint16Array, MO.eyeL), view(Uint16Array, MO.eyeR)];
   META.profiles.forEach((pm, pi) => {
     const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint8Array, pm.euv), ebi = view(Uint8Array, pm.ebi), ebw = view(Uint8Array, pm.ebw), eh = view(Uint8Array, pm.eh);
     // Ajouts (revers, chaussures, chevelure, lunettes) : sommets propres au profil, listes de triangles partagées (indices locaux)
@@ -142,25 +168,34 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     }
     // De loin la chevelure est pleine et unie : elle prend la teinte moyenne des mèches, peinte à droite de l'échantillon de cheveux
     UF.set(U); for (let i = nC + pm.hOff; i < nV; i++) UF[i * 2] = HAIR_FAR_U;
+    const MI = new Float32Array(nV).fill(-1), md = new Float32Array(MW * MH * 4), bl = view(Int8Array, pm.bl[0] as number[]), blS = pm.bl[1] as number, bn = view(Int8Array, pm.bl[2] as number[]), bnS = pm.bl[3] as number;
+    // par sommet animé, six texels : positions (paupières, sourire, surprise) puis normales dans le même ordre
+    moIdx.forEach((v, m) => { MI[v] = m; for (let c = 0; c < 2; c++) for (let k = 0; k < 3; k++) { md[(m * 6 + 1 + c) * 4 + k] = moCh[c].d[m * 3 + k] * moCh[c].sc * pm.ms; md[(m * 6 + 4 + c) * 4 + k] = moCh[c].n[m * 3 + k] * moCh[c].nsc; } });
+    moBl.forEach((m, j) => { for (let k = 0; k < 3; k++) { md[m * 24 + k] = bl[j * 3 + k] * blS; md[(m * 6 + 3) * 4 + k] = bn[j * 3 + k] * bnS; } });
+    eyeIdx.forEach((a, s) => a.forEach(v => { MI[v] = -2 - s; }));
+    const morph = new THREE.DataTexture(md, MW, MH, THREE.RGBAFormat, THREE.FloatType); morph.needsUpdate = true;
     rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
     const body = load(BODY[pi]), face = load(FACE[pi]);
     meshes.push([0, 1].map(lod => {
       const g = new THREE.BufferGeometry(), a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
       g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(lod ? UF : U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
+      let exp: THREE.InstancedBufferAttribute | undefined; if (lod === 0) { g.setAttribute('aMi', a(MI, 1)); exp = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('aExp', exp); }
       const eb = eidx[lod][0], eh2 = eidx[lod][1], nB = idx[lod].length + eb.length;
       const ix = new Uint16Array(nB + eh2.length); ix.set(idx[lod]); ix.set(eb, idx[lod].length); ix.set(eh2, nB); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const split = lod === 0 && eh2.length > 0; if (split) { g.addGroup(0, nB, 0); g.addGroup(nB, eh2.length, 1); }
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const data = new Float32Array(NB * 3 * n * 4), bones = new THREE.DataTexture(data, NB * 3, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
+      if (lod === 0) mat.defines = { ...mat.defines, FACE_MORPH: '' };
       patch(mat, bones, sh => {
+        if (lod === 0) { sh.uniforms.uMorph = { value: morph }; sh.uniforms.uEye = { value: pm.eyes.map(e => new THREE.Vector3(...e)) }; }
         sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
         sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
 	float fwc = max( vFw, 0.0 );
 	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, fwc );
 	float sm = dot( texture2D( uMask, vMapUv ).rg, uSel ) * ( 1.0 - fwc );
 	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`);
-      }, 'c');
+      }, lod ? 'c' : 'cm');
       let hairMat: THREE.MeshStandardMaterial | null = null;
       if (split) {
         hairMat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 }); const H = pm.hair;
@@ -171,7 +206,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       }
       const im = new THREE.InstancedMesh(g, hairMat ? [mat, hairMat] : mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
       if (lod === 0) { const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(dm, bones); im.customDepthMaterial = dm; }
-      scene.add(im); return { im, bones, data, shirt };
+      scene.add(im); return { im, bones, data, shirt, exp };
     }));
   });
   const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.0).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.45 }), n);
@@ -182,6 +217,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
+  // Visage, par personne : [paupières, sourire, surprise, regard codé], prochain clignement, cible du regard (lacet, NaN = personne à regarder)
+  const fx = new Float32Array(n * 4), gz = new Float32Array(n * 2), gzT = new Float32Array(n).fill(NaN), blinkAt = new Float64Array(n).fill(-1e9), blinkN = new Uint16Array(n), fTilt = new Float32Array(n), shockT = new Float32Array(n), smileTo = new Float64Array(n).fill(-1e9), forced: (number[] | undefined)[] = [];
+  const BLINK = 0.13, hash = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
   const corr = rest.map(R => META.bones.map((_, b) => { const d = ANIM.dirs[b], kid = META.parent.indexOf(b); return d ? new THREE.Quaternion().setFromUnitVectors(R[kid].clone().sub(R[b]).normalize(), new THREE.Vector3(d[0], d[1], d[2])) : new THREE.Quaternion(); }));
   for (const C of corr) { C[B.hand_l].copy(C[B.lowerarm_l]); C[B.hand_r].copy(C[B.lowerarm_r]); C[B.ball_l].copy(C[B.foot_l]); C[B.ball_r].copy(C[B.foot_r]); }
@@ -214,8 +252,34 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     wsum += w;
   };
 
+  // Visage : clignements irréguliers (toutes les 2 à 6 s, 130 ms, parfois doublés), sourire pendant le câlin et la léthargie (yeux mi-clos),
+  // surprise au choc (coup, plaquage, renversé), regard qui se pose sur la personne la plus proche ou flâne. Tiré d'un hachage par personne : ni Math.random ni état partagé.
+  const face = (i: number, q: Pose, t: number, dt: number, fresh: boolean) => {
+    const o = i * 4, ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k), act = q.act ?? 0, at = q.actT ?? -1;
+    // surprise : au coup reçu ou tant que le corps bascule, une seconde au plus ; une personne à terre retrouve un visage calme et cligne normalement
+    const tilt = q.tilt ?? 0, falling = !fresh && tilt > fTilt[i] + 1e-4; fTilt[i] = tilt;
+    const hit = ((act === ACT_HIT || act === ACT_DOWN) && at >= 0 && at < 0.9) || falling; shockT[i] = hit ? shockT[i] + dt : 0;
+    const shock = hit && shockT[i] < 1 ? 1 : 0;
+    // sourire : tenu pendant toute la léthargie pour les deux (le geste du câlin ne dure que 0,9 s)
+    if (q.hug) smileTo[i] = t + HUG_MS / 1000; if (t < smileTo[i] - HUG_MS / 1000 - 1) smileTo[i] = -1e9;
+    const happy = t < smileTo[i] ? 1 : q.lull ? 0.8 : 0;
+    fx[o + 2] += (shock - fx[o + 2]) * ease(shock ? 30 : 3);
+    const sm = happy * (1 - fx[o + 2]); fx[o + 1] += (sm - fx[o + 1]) * ease(sm > fx[o + 1] ? 7 : 1.1);
+    let b0 = blinkAt[i], bl = 0; if (!(t > b0 - 8 && t < b0 + 8)) { blinkN[i] = 0; b0 = blinkAt[i] = t + 0.4 + 4 * hash(i, 0); }
+    const u = t - b0;
+    if (u >= BLINK) { const h = hash(i, ++blinkN[i]); blinkAt[i] = b0 + (h < 0.12 ? 0.3 : 2 + 4 * hash(i + 0.5, blinkN[i])); }
+    else if (u >= 0) bl = sstep(0, 0.045, u) * (1 - sstep(0.065, BLINK, u));
+    fx[o] = Math.max(bl, 0.9 * lullA[i]) * (1 - 0.9 * fx[o + 2]);
+    // regard : vers la cible trouvée au dernier commit, sinon petites saccades de flânerie ; baissé pendant la léthargie
+    const slot = Math.floor(t / 2.3 + i * 0.37), tg = gzT[i], idle = hash(i, slot + 40) < 0.6;
+    const ty = tg === tg ? tg : idle ? 0 : (hash(i, slot + 80) - 0.5) * 0.36, tp = q.lull ? -0.12 : tg === tg || idle ? 0 : (hash(i, slot + 120) - 0.5) * 0.1, k = ease(22);
+    gz[i * 2] += (ty - gz[i * 2]) * k; gz[i * 2 + 1] += (tp - gz[i * 2 + 1]) * k;
+    fx[o + 3] = Math.round(gz[i * 2] / 0.005) + 128 + (Math.round(gz[i * 2 + 1] / 0.005) + 128) / 256;
+  };
+
   return {
     ready: Promise.all(pending).then(() => undefined),
+    expr(i, v) { forced[i] = v; return fx.subarray(i * 4, i * 4 + 4); },
     profileOf: i => prof[i],
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
@@ -297,6 +361,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         mats[k] = m[0]; mats[k + 1] = m[4]; mats[k + 2] = m[8]; mats[k + 3] = m[12]; mats[k + 4] = m[1]; mats[k + 5] = m[5]; mats[k + 6] = m[9]; mats[k + 7] = m[13]; mats[k + 8] = m[2]; mats[k + 9] = m[6]; mats[k + 10] = m[10]; mats[k + 11] = m[14];
       }
       vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
+      face(i, q, t, dt, fresh);
     },
     commit(cx, cz, first = n) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
@@ -309,15 +374,24 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         for (; k > 0 && nearKey[k - 1] > key; k--) { nearKey[k] = nearKey[k - 1]; nearIdx[k] = nearIdx[k - 1]; }
         nearKey[k] = key; nearIdx[k] = i; if (nn < NEAR_MAX) nn++;
       }
+      // Regard des personnes vues de près : la plus proche des autres, à moins de 4 m et dans le champ (± 70°) ; servi à la pose suivante
+      gzT.fill(NaN);
+      for (let k = 0; k < nn; k++) { const i = nearIdx[k]; let best = 16;
+        for (let j = 0; j < n; j++) { if (j === i || !vis[j]) continue; const dx = px[j] - px[i], dz = pz[j] - pz[i], d = dx * dx + dz * dz; if (d >= best || d < 0.01) continue;
+          let a = Math.atan2(-dz, dx) - ph_[i]; a -= Math.round(a / (2 * Math.PI)) * 2 * Math.PI; if (Math.abs(a) < 1.2) { best = d; gzT[i] = Math.max(-0.4, Math.min(0.4, a * 0.7)); } } }
       let ns = 0;
       for (let i = 0; i < n; i++) {
         if (!vis[i]) continue;
         let far = lod; for (let k = 0; k < nn; k++) if (nearIdx[k] === i) far = false;
         const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
+        if (m.exp) {      // de loin (au-delà de 3 m de la caméra) sourire et surprise sont forcés, comme un maquillage de scène : le visage ne fait plus que quelques pixels
+          const f = forced[i], far2 = lod ? sstep(3, 7, Math.hypot(px[i] - cx!, pz[i] - cz!)) : 0, ks = 1 + 0.5 * far2, ku = 1 + 0.3 * far2;
+          if (f) m.exp.setXYZW(k, f[0], f[1] * ks, f[2] * ku, Math.round((f[3] ?? 0) / 0.005) + 128 + (Math.round((f[4] ?? 0) / 0.005) + 128) / 256); else m.exp.setXYZW(k, fx[i * 4], fx[i * 4 + 1] * ks, fx[i * 4 + 2] * ku, fx[i * 4 + 3]);
+        }
         M.makeRotationY(ph_[i]); M.setPosition(px[i], 0, pz[i]); shadow.setMatrixAt(ns++, M);
       }
-      for (const pm of meshes) for (const m of pm) if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; }
+      for (const pm of meshes) for (const m of pm) if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.exp) m.exp.needsUpdate = true; }
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = true;
     },
   };

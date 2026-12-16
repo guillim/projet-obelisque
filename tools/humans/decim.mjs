@@ -8,11 +8,12 @@ const f32 = n => { const a = new Float32Array(buf.buffer, buf.byteOffset + o, n)
 const u32 = n => { const a = new Uint32Array(buf.buffer, buf.byteOffset + o, n); o += n * 4; return a; };
 const pos = f32(meta.nv * 3), att = f32(meta.nv * 2), out = {};
 const regions = meta.regions.map(r => u32(r.n));
+const lock = new Uint8Array(buf.buffer, buf.byteOffset + o, meta.nv);      // sommets des paupières : verrouillés au niveau détaillé
 for (const lod of ['hi', 'lo']) {
   const all = [];
   meta.regions.forEach((r, k) => {
     const target = Math.max(12, Math.floor(r.n * r[lod] / 3) * 3);
-    const [idx, err] = MeshoptSimplifier.simplifyWithAttributes(regions[k], pos, 3, att, 2, [0.5, 0.5], null, target, 0.05, ['LockBorder']);
+    const [idx, err] = MeshoptSimplifier.simplifyWithAttributes(regions[k], pos, 3, att, 2, [0.5, 0.5], lod === 'hi' ? lock : null, target, 0.05, ['LockBorder']);
     console.log(lod, r.name, r.n / 3, '→', idx.length / 3, 'err', err.toFixed(4)); all.push(...idx);
   });
   out[lod] = all;

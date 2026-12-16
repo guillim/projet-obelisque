@@ -283,6 +283,18 @@ Tout se passe dans `tools/humans/bake.py` (+ `profiles.json`), avec un petit cha
 - Vérifié en émulation : tsc, 26 tests, shots (46 à 126 appels, 288 à 370k triangles), cast, anim, looks sans erreur de page ; multi 37/37 (114 appels à 3 joueurs).
 - Limites : dents de scie aux tempes de près (0, 1, 8), franges dentelées (7, 2), quelques mèches fines détachées (7, 5), boucles peu lisibles (5), cheveux longs rigides, petite marche sur les épaules (9). Rien vérifié sur un iPhone.
 
+## T4 — visages : clignement, sourire, surprise, regard (16 déc., builder-A)
+
+- Choix, après mesure : écarts de sommets pondérés par personne (morphes), pas d'os en plus. Les os auraient demandé de repeindre des poids de paupières et de lèvres à la main ; MakeHuman fournit déjà les écarts (unités d'expression CC0, `targets/expression/units/caucasian`, dans le clone MPFB2 déjà utilisé). Aucune autre donnée tierce.
+- `tools/humans/bake.py` : `EXPR` compose les canaux à partir des unités — sourire = `mouth-corner-puller` 1,0 + `mouth-elevation` 0,3 + `eye-*-slit` 0,3 ; surprise = sourcils (`up` 1,0, `inner-up` 0,5, `extern-up` 0,5) + `eye-*-opened-up` 1,0 + `mouth-open` 0,34 + `mouth-pursing` 0,3. Ces deux canaux sont partagés par les dix profils (octets signés, une échelle par canal). La fermeture des paupières (`blink_delta`) est propre à chaque profil : l'écart de base passe par la déformation affine de la région de l'œil (base → profil, moindres carrés tirés vers une mise à l'échelle), puis est dosé pour que le bord supérieur rejoigne le bord inférieur (dosage 1,02 à 1,13).
+- 1 002 sommets du maillage détaillé sont animés, dont 75 de paupières. `decim.mjs` verrouille les sommets des paupières pour le niveau détaillé (sinon le bord de la paupière fermée ondulait) ; nombre de triangles inchangé.
+- Intérieur de la bouche : c'est un îlot à part de la carte UV du maillage de base (`_inmouth`, composante connexe partant des sommets profonds). Il prenait la couleur des lèvres par la carte du visage ; il pointe maintenant sur une pastille sombre (lèvres × 0,3 / 0,2 / 0,2) de la carte du corps, poids de visage 0. Essais écartés : peinture par position (débordait sous la lèvre et sur les narines), par occlusion (bandes claires entre les sommets).
+- `humans.json` : `mo` (rangs des sommets animés, sous-liste des paupières, deux canaux partagés, sommets des deux globes) ; par profil `ms` (échelle), `bl` (paupières), `eyes` (centres des globes).
+- `client/src/people.ts` : par profil, une texture flottante 192 × 16 (trois texels par sommet animé : paupières, sourire, surprise). Le matériau du corps du niveau détaillé reçoit `FACE_MORPH` (clé de programme `cm`) : attribut `aMi` (rang dans la texture, −1 sinon, −2 / −3 pour les globes), attribut par instance `aExp` (trois poids + regard codé lacet / tangage par pas de 0,005 rad). Les globes tournent autour de leur centre et reculent de 2,5 mm × paupières. Niveau lointain, matériau des cheveux, matériau d'ombre et tous les shaders de fragment : inchangés.
+- Logique (`face`, appelée en fin de `pose`) : clignement 130 ms toutes les 2 à 6 s, doublé dans 12 % des cas, tiré d'un hachage (rang de la personne, numéro du clignement) ; sourire = câlin (1) ou léthargie (0,8), montée rapide, retombée lente ; paupières à 0,9 pendant la léthargie ; surprise = geste `ACT_HIT` / `ACT_DOWN` pendant 0,9 s ou chute en cours (`fallen` = 1), montée en 30 ms, retombée en 1 s environ, elle efface sourire et clignement. Regard : `commit` cherche pour les 3 personnes proches la personne la plus près à moins de 4 m et ± 70° ; sinon saccades de flânerie toutes les 2,3 s. `main.ts` n'est pas modifié.
+- Tests : `People.expr(i, [paupières, sourire, surprise, lacet, tangage])` impose un visage (et renvoie l'état vivant). `looks.mjs` : vues `p-visage-*` (`node test/looks.mjs visages` ne lance que celles-ci). `anim.mjs` : `p-seq-visage-calin` (toutes les 200 ms), `p-seq-visage-poing` (50 ms), `p-seq-visage-clin` (chaque image).
+- Coût : page 3 482 807 octets (+26 Ko) ; binaire 1 018 312 octets ; appels de dessin 46 à 126 et triangles 288 à 370k, inchangés ; 50 poses : 0,26 à 0,34 ms sous SwiftShader, visage compris.
+- Limites : pas de dents ; normales non déformées ; ligne de cils un peu baveuse paupières closes (0, 8) ; expressions au niveau détaillé seulement (3 personnes) et peu lisibles à la caméra à pied ; regard sans tangage vers la cible et sans rotation de tête ; un seul jeu d'écarts pour tous les profils. Rien vérifié sur un iPhone. Suite : B25.
 ## T7 — corrections après relecture (16 déc.)
 
 Verdict de la relecture : l'aspect progresse, mais les vues tournées vers les arbres coûtaient 40 à 50 % de plus par image en rendu logiciel (et non 10 à 15 % comme annoncé), et le chargement passait de 3,1 à 3,7 s. Tout est dans `client/src/scene.ts`.
@@ -326,3 +338,51 @@ Après fusion de `claude/quirky-hypatia-8rjhja` : tsc, 26 tests, shots (48 à 13
 - Captures : `client/test/cars.mjs` → `qa/c-*.jpg` (17 vues : trois quarts avant et arrière, profil, roue braquée, habitacle, duo, rue, poursuite, freinage) ; état d'avant dans `qa/avant-c-*.jpg`.
 - Vérifié en émulation : tsc, 26 tests, shots, cast, looks, env, anim, cars sans erreur de page ; multi 37/37.
 - Limites : rien vu sur un iPhone (fluidité avec les vitres transparentes, temps de chargement, rendu de la peinture). La citadine est dessinée 21 cm plus courte à chaque bout que la forme de collision (4,5 × 2 m, inchangée). Pas de conducteur visible ; sièges en boîtes ; feux stop éteints pour les voitures conduites par d'autres joueurs (pas d'information de freinage sur le réseau) ; portes fixes. `CLAUDE.md` (sections 2 et 5) décrit encore les voitures dans `scene.ts` : à mettre à jour par l'orchestrateur.
+## T4 — corrections après relecture (16 déc., builder-A)
+
+- Paupière fermée noire : la ligne des cils était une bande gaussienne en hauteur (σ 0,7 à 1,1 mm) alors que la paupière visible de la base ne fait que 1,4 mm ; fermée, elle s'étire sur un centimètre et tout devenait sombre. `bake.py` : champ `LASH` par sommet (bord libre de la paupière du haut : sommets que la fermeture fait descendre, les plus bas de leur colonne), passé par la rastérisation comme sixième attribut ; `paint` peint `lash^1,3` (cils) ou `lash^1,9`.
+- Paupières bosselées d'un côté : c'était l'éclairage, les normales restaient celles de l'œil ouvert. Chaque canal porte maintenant un écart de normale (normale du maillage déformé moins normale au repos ; pour les paupières, par profil). Texture 384 × 16, six texels par sommet ; `people.ts` lit les six dans le préambule du shader de sommets (`moP`, `moN`), `objectNormal = normalize(gzM * objectNormal + moN)`.
+- Symétrie : `expr_delta` moyenne chaque canal avec son miroir (table `_MIR`), certaines unités gauche / droite n'ayant pas le même nombre de sommets (sourcils externes : 66 et 74).
+- Surprise : sourcils `up` 1,5, `inner-up` et `extern-up` 0,8, `eye-*-opened-up` 1,7, `mouth-open` 0,2, `mouth-pursing` 0,32, `mouth-protusion` 0,12 (bouche arrondie plutôt que fendue).
+- `face()` : la surprise vient du geste reçu (0,9 s) ou d'une bascule en cours (`tilt` qui monte), plafonnée à 1 s (`shockT`), retombée à 3 /s ; plus de regard fixe au sol. Sourire : `smileTo` = instant du geste de câlin + `HUG_MS`, pour les deux personnes.
+- `commit()` : au-delà de 3 m de la caméra (plein effet à 7 m), sourire × 1,5 et surprise × 1,3.
+- `anim.mjs` : planche du câlin toutes les 400 ms sur 4,8 s, cadrée sur les deux profils.
+- Après fusion de `claude/quirky-hypatia-8rjhja` (environnement, passe 2) : page 3 502 209 octets ; binaire des personnages 1 030 300 octets.
+- Non fait : rotation de la tête vers l'autre (B28), dents.
+## Outillage (T20) — vérification en une commande et planches d'images
+
+Depuis `client/` :
+
+```
+npm run check                      # tsc, vitest, build, server, shots, cast, looks, env, anim, multi — résumé compact
+npm run check -- --fast            # tsc + vitest + build (≈ 15 s)
+npm run check -- --only=shots,env  # ou --skip=anim,multi
+npm run check -- --only=anim --seq=poing,plaquage   # planches p-seq-* choisies (poing-rendu et plaquage-releve/rendu supposent poing / plaquage avant)
+npm run check -- --keep='p-seq-poing*,v6-*'          # après la run, git checkout des qa/*.jpg suivis qui ne correspondent pas
+npm run check -- --par             # shots, cast, looks, env en parallèle (≈ 1 min 20 au lieu de 2 min 50 ; mêmes appels de dessin)
+node test/sheet.mjs ../qa/a.jpg ../qa/b.jpg --width 1400 --cols 2
+node test/sheet.mjs ../qa/p-seq-poing.jpg --crop 0,0,1500,704 [--zoom 2]
+node test/sheet.mjs --diff <rév> ../qa/v2-fontaine.jpg [--crop x,y,w,h]
+```
+
+- Les journaux complets sont dans `qa/.logs/<étape>.log`, les planches dans `qa/.sheets/` (les deux ignorés par git ; `qa/` est à la racine du dépôt). Code de sortie non nul si une étape échoue ; en échec, les dernières lignes utiles et le chemin du journal sont affichés. Les avertissements « GL Driver Message … GPU stall » de SwiftShader ne comptent pas comme erreurs de page.
+- `multi.mjs` : port pris dans `PORT_MULTI` sinon libre ; ne tue que son serveur (sortie normale, échec, SIGINT/SIGTERM, délai `MULTI_TIMEOUT_MS`, 240 s par défaut) ; deux lancements simultanés : 37/37 chacun. Plus de `pkill` ni de `flock`.
+- `anim.mjs` : `SEQ=nom,nom` ne joue que les planches nommées (sans le préfixe `p-seq-`).
+- Les triangles varient de ~0,5 % d'une exécution à l'autre (foule tirée au hasard), en séquentiel comme en parallèle ; les appels de dessin sont identiques.
+- `sheet.mjs` : la planche est une page HTML capturée par Playwright (Chrome système), JPEG qualité 80 ; affiche chemin et taille en pixels.
+
+Run complète sur cette machine (8 min 50 s) :
+
+```
+ok    tsc       2.1s
+ok    vitest    5.9s  26/26 tests
+ok    build     2.3s  index.html 3479047 o
+ok    server    0.1s  server.mjs 32356 o
+ok    shots    1m05s  appels 48-131, tris 268074-376630 (max v2-calin), 0 erreur(s) page
+ok    cast     29.4s  0 erreur(s) page
+ok    looks    46.8s  0 erreur(s) page
+ok    env      12.2s  appels 39-102, tris 258404-328626 (max e-sol), 0 erreur(s) page
+ok    anim     5m09s  0 erreur(s) page
+ok    multi    57.3s  37/37 contrôles, appels 119, 0 erreur(s) page
+OK : 10 étape(s), 8m50s
+```

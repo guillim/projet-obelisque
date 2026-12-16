@@ -14,13 +14,26 @@ const stage = o => { const g = window.__game, P = g.people, n = o.pfs.length, ga
   for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; pd.tilt = 0; pd.z = 0; }
   g.setWalker({ x: -70, y: 50 }); g.step(1); g.render();
   for (let i = 0; i < n; i++) { const x = 70 + (i - (n - 1) / 2) * gap, toCam = Math.atan2(-d, 70 - x), pf = o.pfs[i];
-    P.look(i, pf, shirts[pf]); P.debug(i, o.cyc ?? 0.1 * i);
+    P.look(i, pf, shirts[pf]); P.debug(i, o.cyc ?? 0.1 * i); P.expr(i, o.faces ? o.faces[i] : undefined);
     const po = { x, y: -45, h: toCam + (o.turn ?? 0) * (o.alt && i % 2 ? -1 : 1), phase: 0, speed: o.speed ?? 0, ...(o.pose ?? {}) };
     for (let k = 0; k < (o.settle ?? 1); k++) P.pose(i, po, 3 + k * 0.1); }
   for (let i = n; i < 5; i++) P.hide(i);
   P.commit(70, cz); g.shot(70, o.camY, cz, 70, o.lookY ?? o.camY, 45, o.fov ?? 14); return g.renderer ? g.renderer.info.render : null; };
 const shot = async (name, o) => { await p.evaluate(src => { window.__stage2 = window.__stage2 || eval('(' + src + ')'); }, stage.toString()); await p.evaluate(o => { window.__stage2(o); }, o); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 88 }); console.log(name); };
 const A = [0, 1, 2, 3, 4], B = [5, 6, 7, 8, 9];
+// visages (T4) : le même profil trois fois (neutre, à mi-course, complet) pour le clignement, le sourire et la surprise ; puis regard de côté,
+// et les mêmes expressions à la distance de la caméra du jeu. Ne lancer que cette partie : `node test/looks.mjs visages`.
+const only = process.argv[2];
+const FACES = { clin: [[0, 0, 0], [0.5, 0, 0], [1, 0, 0]], sourire: [[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], surprise: [[0, 0, 0], [0, 0, 0.5], [0, 0, 1]], regard: [[0, 0, 0, 0.45, 0], [0, 0, 0, -0.45, 0], [0.9, 0.8, 0, 0, -0.12]] };
+for (const pf of [0, 1, 3, 4, 6, 8]) for (const [nm, faces] of Object.entries(FACES)) {
+  if (nm === 'regard' && pf !== 0 && pf !== 6) continue;
+  const cy = pf === 3 || pf === 6 ? 1.5 : 1.62; await shot(`p-visage-${nm}-${pf}`, { pfs: [pf, pf, pf], gap: 0.36, camY: cy, lookY: cy - 0.02, fov: 6.2, turn: 0.12, faces });
+}
+await shot('p-visage-profil', { pfs: [0, 6, 4], gap: 0.4, camY: 1.62, lookY: 1.6, fov: 7, turn: 1.25, faces: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
+await shot('p-visage-jeu-neutre', { pfs: [0, 6, 4], gap: 0.8, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: 0.2 });
+await shot('p-visage-jeu-sourire', { pfs: [0, 6, 4], gap: 0.8, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: 0.2, faces: [[0, 1, 0], [0, 1, 0], [0, 1, 0]] });
+await shot('p-visage-jeu-surprise', { pfs: [0, 6, 4], gap: 0.8, camY: 2.9, lookY: 1.2, fov: 60, dist: 6, turn: 0.2, faces: [[0, 0, 1], [0, 0, 1], [0, 0, 1]] });
+if (only === 'visages') { console.log('errs', JSON.stringify(errs).slice(0, 600)); await b.close(); process.exit(0); }
 await shot('p-portraits-1', { pfs: A, camY: 1.62, fov: 13 });
 await shot('p-portraits-2', { pfs: B, camY: 1.62, fov: 13 });
 await shot('p-profils-1', { pfs: A, camY: 1.62, fov: 13, turn: 1.15, alt: true });
