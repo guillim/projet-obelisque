@@ -5,6 +5,7 @@
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }   (to : -1 = un promeneur, simulé sur chaque téléphone : seul le geste est relayé)  { t:'punch', to, k }   to : joueur visé, -1 si le coup part dans le vide ou vise un promeneur ; k : 0 droit, 1 gauche
 //   { t:'take', to }   plaquage : to comme pour 'punch'
+//   { t:'kick', to }   coup de pied : to comme pour 'punch'
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -15,6 +16,7 @@
 //   { t:'prop', i, dx, dy }   mobilier renversé (aussi envoyé par le client qui le renverse)
 //   { t:'hit', vx, vy }   je viens d'être percuté par une voiture
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
+//   { t:'kick', from, to }   coup de pied validé (to = -1 : dans le vide), mêmes règles et protection que 'punch'
 //   { t:'punch', from, to, k }   coup de poing validé (to = -1 : dans le vide) : tout le monde joue le geste, `to` titube de lui-même
 //   { t:'take', from, to }   plaquage validé (to = -1 : dans le vide) : tout le monde joue le geste, `to` tombe de lui-même et se relève
 
@@ -36,6 +38,19 @@ export const PUNCH_LOCK_MS = 350;    // l'auteur ne se déplace pas pendant ce t
 export const PUNCH_CD_MS = 900;      // délai entre deux coups (le serveur en exige 700)
 export const STUN_S = 0.6;           // durée pendant laquelle la cible titube, sans contrôle
 export const PUNCH_SAFE_MS = 4000;   // après un coup reçu, un joueur ne peut plus être touché pendant ce temps (pas de harcèlement)
+// Coup de pied de face (T19) : le clip « pied » est écrit par code (tools/anim/retarget.py) ; ces trois valeurs en sont tirées
+export const KICK_HIT_MS = 350;      // du départ du geste au contact (la jambe est tendue, la semelle au plus loin)
+export const KICK_REACH = 1.25;      // distance entre les deux personnes à laquelle la semelle touche le ventre de la cible (m)
+export const KICK_RANGE = 1.75;      // distance maximale de la cible au départ du geste (= celle où le bouton disparaît) : l'auteur se cale à KICK_REACH dans les 100 ms (la jambe d'appui est plantée, le clip ne glisse pas)
+export const KICK_MIN_GAP = 1.0;     // le coup de pied n'est joué que si le recalage peut amener l'auteur à cette distance au moins de la cible (sinon il traverserait le corps) ...
+export const KICK_MAX_GAP = 1.6;     // ... et au plus à celle-ci ; au contact, la cible n'est touchée que de KICK_MIN_GAP - 0,1 à KICK_MAX_GAP, et dans un cône de KICK_CONE autour du regard
+export const KICK_CONE = 0.44;       // demi-angle du cône de contact (rad, environ 25°)
+export const KICK_PUNCH_GAP_MS = 1000;  // délai imposé après un coup de pied avant tout autre coup (poing), identique côté client et côté serveur
+export const KICK_EASE_MS = 100;     // durée du recalage de l'auteur à KICK_REACH (avance ou recul), puis il ne bouge plus
+export const KICK_CD_MS = 1200;      // délai entre deux coups de pied (le serveur en exige 1000)
+export const KICK_PUSH = 3.3;        // vitesse de recul donnée à la cible : environ 0,9 m avant de s'arrêter (v² / 2a, a = 6)
+export const KICK_STUN_S = 0.85;     // durée pendant laquelle la cible recule et titube, sans contrôle (sans tomber)
+export const KICK_LEN_MS = 750;      // durée du geste : le pied est reposé à 700 ms
 // Plaquage : une poussée à deux mains qui couche la cible sur le dos ; elle se relève d'elle-même. Non violent à l'image, comme le coup de poing.
 export const TAKE_RANGE = 1.5;       // distance maximale de la cible au départ du geste (m)
 export const TAKE_REACH = 0.8;       // distance à laquelle les mains touchent le buste

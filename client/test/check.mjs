@@ -24,6 +24,8 @@ const STEPS = [
   { name: 'env', cmd: node('env'), cap: true },
   { name: 'cars', cmd: node('cars'), cap: true },
   { name: 'anim', cmd: node('anim'), env: opt.seq ? { SEQ: String(opt.seq) } : {} },
+  { name: 'kick', cmd: node('kick') },
+  { name: 'duo', cmd: node('duo') },
   { name: 'multi', cmd: node('multi') },
 ];
 let steps = STEPS;

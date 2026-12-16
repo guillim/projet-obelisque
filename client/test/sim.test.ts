@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
 import { makeLap, stepLap } from '@shared/lap';
+import { duoClearance, duoFits } from '@shared/duo';
 import { WORLD } from '@shared/world';
 
 const DT = 1 / 60;
@@ -319,5 +320,72 @@ describe('câlin à un promeneur', () => {
   });
   it('un câlin est interrompu si une voiture projette la personne', () => {
     const p = makePeds(1)[0]; holdPed(p, 0, 0, 5); knockPed(p, 4, 0); expect(p.hold).toBe(0);
+  });
+});
+
+import { KICK_PUSH, KICK_STUN_S } from '@shared/proto';
+import { stepStun } from '@shared/peds';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
+import { WALKER_R } from '@shared/walker';
+describe('coup de pied : recul de la cible (T19)', () => {
+  const kicked = (x: number, y: number, cars: ReturnType<typeof makeCar>[] = []) => {
+    const p = makeBody(makeWalker(x, y, 0)); staggerPed(p, x - 1.25, y, KICK_STUN_S, KICK_PUSH);
+    for (let i = 0; i < 60 * 2; i++) stepStun(p, cars, DT);
+    return p;
+  };
+  it('en terrain dégagé, la cible recule d\'environ 0,9 m, s\'arrête et ne tombe pas', () => {
+    const p = kicked(38, 0); expect(p.st.x - 38).toBeGreaterThan(0.75); expect(p.st.x - 38).toBeLessThan(1.05);
+    expect(Math.abs(p.st.y)).toBeLessThan(0.01); expect(p.down).toBe(0); expect(p.stun).toBe(0); expect(Math.hypot(p.st.vx, p.st.vy)).toBeLessThan(0.05);
+  });
+  it('le recul est plus long que celui du poing, sans le dépasser de beaucoup', () => {
+    const a = makeBody(makeWalker(38, 0, 0)); staggerPed(a, 37, 0, 0.6); for (let i = 0; i < 120; i++) stepStun(a, [], DT);
+    const b = kicked(38, 0); expect(b.st.x - 38).toBeGreaterThan((a.st.x - 38) * 2.5);
+  });
+  it('le recul passe par la collision : la limite de la carte et une voiture l\'arrêtent', () => {
+    const edge = WORLD.halfW - WALKER_R - 0.3, p = kicked(edge, 0); expect(p.st.x).toBeLessThanOrEqual(WORLD.halfW - WALKER_R + 1e-6);
+    // Voiture posée pour barrer le recul : son cercle central (rayon CAR_CIRCLE_R) est à 0,5 m de la cible plus le rayon d'une personne ; sans elle la cible recule de 0,9 m
+    const cx = 38 + 0.5 + CAR_CIRCLE_R - 0.05 + WALKER_R, car = makeCar(cx, 0, Math.PI / 2), free = kicked(38, 0), q = kicked(38, 0, [car]);
+    expect(free.st.x - 38).toBeGreaterThan(0.8);
+    expect(q.st.x - 38).toBeLessThan(0.62); expect(q.st.x - 38).toBeGreaterThan(0.3);
+    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) expect(Math.hypot(q.st.x - cx, q.st.y - o)).toBeGreaterThan(CAR_CIRCLE_R - 0.12);
+  });
+});
+
+describe('prise au sol à deux : la place nécessaire (T18)', () => {
+  const D = { a0: -0.8, a1x: 0.7, a1z: 1.0, b: 0.7856 };   // = ANIM.prise
+  const at = (x: number, y: number, h: number, sx = x - Math.cos(h) * 1.2, sy = y - Math.sin(h) * 1.2) => [x, y, Math.cos(h), Math.sin(h), sx, sy, D] as const;
+  // un point dans le repère de la prise (X le long de l'attaque, Z à droite) → monde, pour poser un obstacle précisément
+  const w = (x: number, y: number, h: number, X: number, Z: number) => ({ x: x + Math.cos(h) * X + Math.sin(h) * Z, y: y + Math.sin(h) * X - Math.cos(h) * Z });
+  const X0 = 60, Y0 = 0;   // terrain dégagé (zone piétonne à l'est)
+  it('en terrain dégagé : place suffisante, avec au moins 0,1 m de jeu', () => {
+    for (const h of [0, 1, 2.5, -2]) { const g = at(X0, Y0, h); expect(duoClearance(...g, [], [])).toBeGreaterThanOrEqual(0.1); expect(duoFits(...g, [], [])).toBe(true); }
+  });
+  it('un potelet ou un lampadaire, même un peu à côté des corps, refuse (et ne laisse pas de trou entre les points)', () => {
+    for (const [X, Z] of [[0.4, 0], [D.b + 0.3, 0.1], [D.b, -0.55], [0.3, 0.95], [-0.4, 0.9], [1.4, 0.8], [0, 1.5]]) {
+      const q = { ...w(X0, Y0, 0, X, Z), r: 0.12 };
+      expect(duoFits(...at(X0, Y0, 0), [], [q]), `obstacle en (${X}, ${Z})`).toBe(false);
+    }
+    expect(duoFits(...at(X0, Y0, 0), [], [{ ...w(X0, Y0, 0, 0.7, 3), r: 0.12 }])).toBe(true);   // loin : accepté
+  });
+  it('une voiture en travers juste derrière la cible refuse ; plus loin, accepte', () => {
+    const car = (X: number, Z: number) => { const p = w(X0, Y0, 0, X, Z); return { x: p.x, y: p.y, h: Math.PI / 2 }; };
+    expect(duoFits(...at(X0, Y0, 0), [car(D.b + 1.4, 0)], [])).toBe(false);
+    expect(duoFits(...at(X0, Y0, 0), [car(0.5, -1.4)], [])).toBe(false);
+    expect(duoFits(...at(X0, Y0, 0), [car(0, 7)], [])).toBe(true);
+  });
+  it('les cercles et boîtes du décor (fontaine, mur) comptent comme tout le reste', () => {
+    const circle = STATICS.find(s => s.kind === 'circle' && s.r > 1.5)!, box = STATICS.find(s => s.kind === 'box' && s.hw > 1)!;
+    if (circle.kind !== 'circle' || box.kind !== 'box') throw new Error('décor');
+    // la tête de la cible à 0,3 m du bord de l'obstacle : refusé ; à 4 m : plus de contact avec lui
+    const near = (sh: typeof circle | typeof box, gap: number) => { const r = sh.kind === 'circle' ? sh.r : sh.hw; return [sh.x - r - gap - D.b - 0.9, sh.y, 0] as const; };
+    for (const sh of [circle, box]) {
+      const [x, y] = near(sh, 0.3); expect(duoFits(...at(x, y, 0), [], []), `${sh.tag} contre la tête`).toBe(false);
+      const [x2, y2] = near(sh, 6); expect(duoClearance(...at(x2, y2, 0), [], [])).toBeGreaterThan(duoClearance(...at(x, y, 0), [], []));
+    }
+  });
+  it('la limite de la carte : refusé près du bord, accepté plus loin', () => {
+    expect(duoFits(...at(WORLD.halfW - 1.2, 0, 0), [], [])).toBe(false);
+    expect(duoFits(...at(WORLD.halfW - 4, 0, 0), [], [])).toBe(true);
+    expect(duoFits(...at(0, WORLD.halfH - 1.2, Math.PI / 2), [], [])).toBe(false);
   });
 });

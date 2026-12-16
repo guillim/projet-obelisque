@@ -18,6 +18,7 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   ax?: number; ay?: number; ah?: number }
 export const ACT_DUO_A = 8, ACT_DUO_B = 9;   // prise au sol à deux (T18) : auteur, personne tenue
 export const ACT_PUNCH_R = 1, ACT_PUNCH_L = 2, ACT_HIT = 3, ACT_TAKE = 4, ACT_DOWN = 5;   // direct du droit, direct du gauche, coup encaissé, plaquage donné, plaquage reçu
+export const ACT_KICK = 9;   // coup de pied de face (T19) ; 6 à 8 sont laissés aux états du plaquage au sol (T18)
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void; commit(cx?: number, cz?: number, first?: number): void; profileOf(i: number): number;
@@ -66,6 +67,8 @@ const PUNCH: [Clip, number[][]][] = [
 // à l'instant du contact, puis se redresse. La cible joue « chute » à partir du contact : projetée en arrière, elle finit allongée sur le dos,
 // dans la pose d'où part le clip « se relever ».
 const PUSH = CLIPS.pousse, FALL = CLIPS.chute, TAKE_S = TAKE_HIT_MS / 1000, TAKE_LEN = TAKE_S + 0.62;
+// Coup de pied de face (T19) : geste du corps entier écrit par code (tools/anim/retarget.py, fonction kick), joué en temps réel ; contact à KICK_HIT_MS.
+const KICK = CLIPS.pied, KICK_LEN = KICK.dur;
 // La chute est relue sur une table [seconde, image] : elle recule et s'assied en une demi-seconde (le temps de la glissade), bascule sur le dos, puis se pose.
 const FALL_MAP = [[0, 1], [0.12, 2.6], [0.5, 6], [0.72, 7.5], [1.25, FALL.n - 1]], FALL_END = 1.25, DOWN_LEN = FALL_END + 0.3;
 // Virages sur place (câlin, visée) : vitesse de rotation maximale du corps (rad/s) et gain (1/s) ; en déplacement le cap de la simulation, déjà lissé
@@ -275,7 +278,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     const o = i * 4, ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k), act = q.act ?? 0, at = q.actT ?? -1;
     // surprise : au coup reçu ou tant que le corps bascule, une seconde au plus ; une personne à terre retrouve un visage calme et cligne normalement
     const tilt = q.tilt ?? 0, falling = !fresh && tilt > fTilt[i] + 1e-4; fTilt[i] = tilt;
-    const hit = ((act === ACT_HIT || act === ACT_DOWN) && at >= 0 && at < 0.9) || (falling && act !== ACT_DUO_B) || (act === ACT_DUO_B && at >= 0.25 && at < 0.75);   // prise au sol : surprise à l'amenée seulement, visage calme une fois à terre shockT[i] = hit ? shockT[i] + dt : 0;
+    const hit = ((act === ACT_HIT || act === ACT_DOWN) && at >= 0 && at < 0.9) || (falling && act !== ACT_DUO_B) || (act === ACT_DUO_B && at >= 0.25 && at < 0.75);   // prise au sol : surprise à l'amenée seulement, visage calme une fois à terre
+    shockT[i] = hit ? shockT[i] + dt : 0;
     const shock = hit && shockT[i] < 1 ? 1 : 0;
     // sourire : tenu pendant toute la léthargie pour les deux (le geste du câlin ne dure que 0,9 s)
     if (q.hug) smileTo[i] = t + HUG_MS / 1000; if (t < smileTo[i] - HUG_MS / 1000 - 1) smileTo[i] = -1e9;
@@ -379,6 +383,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
           fade = 1 - sstep(FLY_LAND_S + FLY_REST_S, FLY_LAND_S + FLY_REST_S + 0.3, u); if (fade <= 0) fallT[i] = -1; }
         fc = FLY; ff = f; fw = sstep(0, 0.08, ft) * fade; flay = sstep(1.2, 3, f);
       }
+      if (!fc && act === ACT_KICK && at >= 0 && at < KICK_LEN) { fc = KICK; ff = at / KICK.dur * (KICK.n - 1); fw = sstep(0, 0.08, at) * (1 - sstep(KICK_LEN - 0.1, KICK_LEN, at)) * (1 - sol); }
       const rest1 = 1 - fw, lay = sol * rest1 + flay * fw;
       const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * rest1, idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
