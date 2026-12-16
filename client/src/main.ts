@@ -7,7 +7,7 @@ import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
-import { BLOCKS, ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
+import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
 import { ACT_HIT, ACT_PUNCH_R, buildPeople } from './people';
 import { initInput, keyAction, keyPunch, look, readCarInput, readStick, releaseAll, tapButton } from './input';
@@ -287,6 +287,7 @@ function step(): void {
   }
   avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2 });
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1 });
+  for (let i = 0; i < cars.length; i++) if (i !== driving) avoid.push({ x: cars[i].s.x, y: cars[i].s.y, fast: false });   // les promeneurs contournent les voitures à l'arrêt
   stepPeds(peds, avoid, DT, carStates);
   // Un promeneur qui titube ne traverse rien non plus : mobilier debout et joueurs à pied le repoussent (les voitures l'arrêtent dans stepPeds)
   for (const pd of peds) { if (!pd.stun) continue; clearProps(pd.st); for (const r of remotes) if (r.m === 0) pushOut(pd.st, r.x, r.y, 0.8); if (mode === 'foot') pushOut(pd.st, walker.x, walker.y, 0.8); }
@@ -401,6 +402,9 @@ function drawMap(): void {
   const W = mapCv.width, H = mapCv.height, k = W / (WORLD.halfW * 2), X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
   mc.clearRect(0, 0, W, H);
   mc.fillStyle = 'rgba(42,34,51,0.8)'; mc.beginPath(); mc.roundRect(0, 0, W, H, 16); mc.fill();
+  // Demi-place piétonne (teinte claire) et les deux boucles de circulation (traits fins)
+  mc.fillStyle = 'rgba(236,220,186,0.16)'; mc.beginPath(); PLAZA.forEach(([x, y], i) => i ? mc.lineTo(X(x), Y(y)) : mc.moveTo(X(x), Y(y))); mc.fill();
+  mc.strokeStyle = 'rgba(210,214,222,0.28)'; mc.lineWidth = 2; for (const l of LANES) { mc.beginPath(); for (let i = 0; i < l.n; i += 8) mc.lineTo(X(l.x[i]), Y(l.y[i])); mc.closePath(); mc.stroke(); }
   mc.fillStyle = 'rgba(236,220,186,0.42)'; for (const b of BLOCKS) { mc.beginPath(); b.forEach(([x, y], i) => i ? mc.lineTo(X(x), Y(y)) : mc.moveTo(X(x), Y(y))); mc.fill(); }
   mc.fillStyle = 'rgba(236,220,186,0.85)'; mc.beginPath(); mc.roundRect(X(-ISLAND.hw), Y(ISLAND.hh), ISLAND.hw * 2 * k, ISLAND.hh * 2 * k, ISLAND.radius * k); mc.fill();
   mc.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.kind === 'circle' && s.tag === 'fountain') { mc.beginPath(); mc.arc(X(s.x), Y(s.y), Math.max(5, s.r * k), 0, 7); mc.fill(); }
@@ -567,7 +571,7 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
-  void top; people.commit(camera.position.x, camera.position.z);
+  void top; people.commit(camera.position.x, camera.position.z, SLOT_ME);
   renderer.render(scene, camera);
 }
 

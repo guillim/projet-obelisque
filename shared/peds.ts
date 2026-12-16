@@ -1,4 +1,4 @@
-// Piétons d'ambiance : promeneurs qui flânent sur le terre-plein et les trottoirs, et s'écartent des joueurs.
+// Piétons d'ambiance : promeneurs qui flânent sur le terre-plein, les trottoirs et la demi-place piétonne, et s'écartent des joueurs.
 import { makeWalker, stepWalker, type WalkerState } from './walker';
 import type { CarState } from './car';
 import { PED_ZONES, WORLD } from './world';
@@ -27,9 +27,11 @@ export function stepStun(p: Ped, cars: readonly CarState[], dt: number): boolean
   p.amp = Math.hypot(s.vx, s.vy); p.stun = Math.max(0, (p.stun ?? 0) - dt);
   return p.stun > 0;
 }
-// Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud). Le terre-plein reste le plus fréquenté.
+// Zones de promenade : voir PED_ZONES. Un promeneur garde sa zone ; la liste ci-dessous donne la zone de chacun, dans l'ordre.
+// Sur 36 : 16 sur la demi-place piétonne de l'est (zones 13 à 17), 6 sur le terre-plein, 14 dans les anciens fossés et sur les
+// trottoirs. Les 12 premiers (seuls affichés quand le garde-fou de performance réduit la foule) gardent ce mélange.
 const ZONES = PED_ZONES;
-const WEIGHTS = [0, 1, 0, 2, 9, 3, 0, 4, 10, 5, 6, 11, 0, 7, 8, 12];
+const WEIGHTS = [13, 0, 14, 3, 13, 15, 0, 4, 16, 1, 13, 9, 17, 0, 14, 2, 13, 15, 5, 11, 13, 0, 6, 10, 14, 4, 16, 0, 13, 7, 3, 15, 17, 12, 0, 8];
 const CFG = { speed: 1, accel: 7 }, NO_CARS: never[] = [];
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -84,7 +86,7 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
     const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     CFG.speed = speed;
     stepWalker(s, dx, dy, CFG, NO_CARS, dt);
-    // Reste dans sa zone (ne descend pas sur la chaussée)
+    // Reste dans sa zone (ne descend pas sur la chaussée ouverte aux voitures)
     if (!outside) { if (s.x < z[0]) s.x = z[0]; if (s.x > z[1]) s.x = z[1]; if (s.y < z[2]) s.y = z[2]; if (s.y > z[3]) s.y = z[3]; }
     const v = Math.hypot(s.vx, s.vy); p.phase += v * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (v - 2.2) / 3))); p.amp = v;   // amp = vitesse (m/s), lue par l'animation
   }
