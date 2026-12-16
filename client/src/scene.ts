@@ -190,6 +190,14 @@ function streetTexture(): THREE.CanvasTexture {
   t.wrapS = THREE.RepeatWrapping; return t;
 }
 
+// Carte ORM (vert = rugosité, bleu = métal) : la pierre est mate, les vitres sont lisses et réfléchissantes.
+function glassMask(w: number, h: number, rects: [number, number, number, number][]): THREE.CanvasTexture {
+  const t = canvasTex(w, h, g => { g.fillStyle = 'rgb(0,235,0)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgb(0,26,235)'; for (const [x, y, ww, hh] of rects) g.fillRect(x, y, ww, hh); }, false);
+  t.wrapS = THREE.RepeatWrapping; return t;
+}
+const LOGGIA_GLASS: [number, number, number, number][] = [[89, 70, 78, 110], [84, 250, 88, 210]];
+const STREET_GLASS: [number, number, number, number][] = [0, 1, 2, 3, 4].flatMap(j => [0, 1].map(i => [36 + i * 128, 96 + j * 82, 56, j === 4 ? 64 : 58] as [number, number, number, number]));
+
 function obeliskTexture(): THREE.CanvasTexture {
   return canvasTex(512, 1024, (g, w, h) => {
     g.fillStyle = '#c99578'; g.fillRect(0, 0, w, h);
@@ -288,6 +296,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   scene.add(sun, sun.target);
 
   const tex = { arcade: arcadeTexture(), loggia: loggiaTexture(true), wall: loggiaTexture(false), street: streetTexture() };
+  const orm = { loggia: glassMask(256, 512, LOGGIA_GLASS), street: glassMask(256, 512, STREET_GLASS) };
+  const glazed = (map: THREE.CanvasTexture, mask: THREE.CanvasTexture, n: number) => { const m = mask.clone(); m.repeat.x = n; m.needsUpdate = true;
+    const t = map.clone(); t.repeat.x = n; t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, roughnessMap: m, metalnessMap: m, roughness: 1, metalness: 1, envMapIntensity: 1.4 }); };
   const rep = (t: THREE.CanvasTexture, n: number) => { const c = t.clone(); c.repeat.x = n; c.needsUpdate = true; return c; };
   const lam = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const stone = lam(0xe2d0a8), slate = lam(0x596074);
@@ -371,6 +382,24 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { sig.push(T(sx * 146.5, 0, sz * 10, sx > 0 ? Math.PI : 0), T(sz * 14.5, 0, sx * 87.5, sx > 0 ? -Math.PI / 2 : Math.PI / 2)); }
   inst(colored([[cyl(0.07, 0.09, 3.2, 6, 0, 1.6, 0), 0x2e3d36], [box(0.26, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a]]), vcFlat, sig);
 
+  // --- Halos : soleil (sprite additif) et lanternes (un seul nuage de points) ---
+  const glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd9a0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); scene.add(halo);
+  const lg = new THREE.BufferGeometry(), lpos = new Float32Array(lamps.length * 3), v3 = new THREE.Vector3();
+  lamps.forEach((m, i) => { v3.setFromMatrixPosition(m); lpos[i * 3] = v3.x; lpos[i * 3 + 1] = 8.0; lpos[i * 3 + 2] = v3.z; });
+  lg.setAttribute('position', new THREE.BufferAttribute(lpos, 3));
+  scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: glowTex, color: 0xffcf8a, size: 3.4, sizeAttenuation: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
+
+  // --- Mobilier des trottoirs : bancs et kiosques ; pelouses sous les arbres ---
+  const benches: THREE.Matrix4[] = [];
+  for (let x = -138; x <= 138; x += 23) { if (Math.abs(x) < 24) continue; benches.push(T(x, 0, -101.5, 0), T(x, 0, 101.5, Math.PI)); }
+  for (let z = -66; z <= 66; z += 22) { if (Math.abs(z) < 20) continue; benches.push(T(175, 0, z, -Math.PI / 2), T(-175, 0, z, Math.PI / 2)); }
+  inst(colored([[box(1.9, 0.07, 0.5, 0, 0.46, 0), 0x3e5a45], [box(1.9, 0.45, 0.06, 0, 0.74, -0.24), 0x3e5a45], [box(0.08, 0.46, 0.5, 0.85, 0.23, 0), 0x23302a], [box(0.08, 0.46, 0.5, -0.85, 0.23, 0), 0x23302a]]), vcFlat, benches);
+  inst(colored([[cyl(1.25, 1.25, 2.9, 8, 0, 1.45, 0), 0x2f5a46], [cyl(1.5, 1.5, 0.18, 8, 0, 2.95, 0), 0x244536], [new THREE.ConeGeometry(1.45, 0.9, 8).translate(0, 3.5, 0), 0x2f5a46], [ball(0.16, 0, 4.05, 0), 0xcfa63f], [box(0.9, 1.5, 0.05, 0, 1.5, 1.26), 0xe9dfc6]]), vcFlat,
+    [T(-120, 0, -100.5), T(120, 0, 100.5, Math.PI), T(174.5, 0, 50, -Math.PI / 2), T(-174.5, 0, -50, Math.PI / 2)]);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(120, 132).rotateX(-Math.PI / 2), lam(0x7f9a55), sx * (WORLD.halfW + 74), -0.02, sz * 88);
+
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
   const zF = -(WORLD.halfH + 6);                                   // plan de façade
   const colGeo = colored([[cyl(0.62, 0.72, 11.2, 14, 0, 6.2, 0), 0xeadbb6], [box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xdccaa2], [box(1.7, 0.7, 1.7, 0, 12.15, 0), 0xe2d2ab], [cyl(0.8, 0.62, 0.4, 14, 0, 11.6, 0), 0xdccaa2]]);
@@ -378,11 +407,11 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const sx of [-1, 1]) {
     const cx = sx * 63;
     add(texBox(96, 7, 20), lam(0xffffff, { map: rep(tex.arcade, 17) }), cx, 3.5, zF - 10);
-    add(texBox(70, 12.6, 14), lam(0xffffff, { map: rep(tex.loggia, 13) }), cx, 13.3, zF - 13);
+    add(texBox(70, 12.6, 14), glazed(tex.loggia, orm.loggia, 13), cx, 13.3, zF - 13);
     add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f]]), vcFlat, cx, 0, zF - 10);
     add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
     for (const ex of [-41, 41]) {
-      add(new THREE.BoxGeometry(14, 12.6, 20.4), lam(0xffffff, { map: rep(tex.wall, 3) }), cx + ex, 13.3, zF - 10);
+      add(new THREE.BoxGeometry(14, 12.6, 20.4), glazed(tex.wall, orm.loggia, 3), cx + ex, 13.3, zF - 10);
       add(pedGeo, stone, cx + ex, 23.2, zF + 0.1);
       for (let k = -1.5; k <= 1.5; k++) cols.push(T(cx + ex + k * 3.6, 7.2, zF + 1.1));
     }
@@ -408,7 +437,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
   for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * 63, 22.45, zF + 1.05);
   // Rue au nord, bordée d'immeubles, fermée par un temple à colonnes dans la brume
-  for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), lam(0xffffff, { map: rep(tex.street, 44) }), sx * 30, 12, zF - 20 - 140);
+  for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), glazed(tex.street, orm.street, 44), sx * 30, 12, zF - 20 - 140);
   add(new THREE.PlaneGeometry(30, 300).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, zF - 150);
   const mad = silhouette(512, 384, (g, w, h) => temple(g, w, h, 8, '#e3cfae', '#b79f84'), 46, 34); mad.position.set(0, 17, zF - 312); scene.add(mad);
 
@@ -522,7 +551,7 @@ export function buildWalker(shirt: number): WalkerVisual {
 }
 
 // Foule : tous les promeneurs en 6 draw calls. La couleur d'instance ne teinte que les sommets blancs (le haut).
-export interface Crowd { set(i: number, x: number, y: number, h: number, phase: number, amp: number): void; commit(): void }
+export interface Crowd { set(i: number, x: number, y: number, h: number, phase: number, amp: number): void; commit(): void; limit(n: number): void }
 export function buildCrowd(scene: THREE.Scene, n: number): Crowd {
   LO = true; const geo = walkerGeo(0xffffff); LO = false;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -541,19 +570,21 @@ export function buildCrowd(scene: THREE.Scene, n: number): Crowd {
   const shirts = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a], c = new THREE.Color();
   for (let i = 0; i < n; i++) { c.setHex(shirts[i % shirts.length]); for (const m of [body, legL, legR, armL, armR]) m.setColorAt(i, c); }
   const m4 = new THREE.Matrix4(), qh = new THREE.Quaternion(), qs = new THREE.Quaternion(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), zAxis = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const sizes = Float32Array.from({ length: n }, (_, i) => 0.9 + ((i * 53) % 19) / 100), sv = new THREE.Vector3();   // tailles de 0,90 à 1,08
   const limb = (m: THREE.InstancedMesh, i: number, x: number, y: number, h: number, oy: number, oz: number, swing: number, bob: number) => {
     // décalage latéral (oz) tourné par le cap ; balancement autour de l'axe transversal
-    p.set(x + Math.sin(h) * oz, oy + bob, -y + Math.cos(h) * oz); qs.setFromAxisAngle(zAxis, swing); q.copy(qh).multiply(qs); m4.compose(p, q, one); m.setMatrixAt(i, m4);
+    const k = sizes[i]; p.set(x + Math.sin(h) * oz * k, (oy + bob) * k, -y + Math.cos(h) * oz * k); qs.setFromAxisAngle(zAxis, swing); q.copy(qh).multiply(qs); m4.compose(p, q, sv.set(k, k, k)); m.setMatrixAt(i, m4);
   };
   return {
     set(i, x, y, h, phase, amp) {
       qh.setFromAxisAngle(up, h); const sw = Math.sin(phase) * amp * 0.75, bob = Math.abs(Math.cos(phase)) * 0.05 * amp;
-      p.set(x, bob, -y); m4.compose(p, qh, one); body.setMatrixAt(i, m4);
+      const k = sizes[i]; p.set(x, bob * k, -y); m4.compose(p, qh, sv.set(k, k, k)); body.setMatrixAt(i, m4);
       p.set(x, 0, -y); m4.compose(p, qh, one); shadow.setMatrixAt(i, m4);
       limb(legL, i, x, y, h, LEG.y, LEG.z, sw, bob); limb(legR, i, x, y, h, LEG.y, -LEG.z, -sw, bob);
       limb(armL, i, x, y, h, ARM.y, ARM.z, -sw * 0.8, bob); limb(armR, i, x, y, h, ARM.y, -ARM.z, sw * 0.8, bob);
     },
     commit() { for (const m of [body, legL, legR, armL, armR, shadow]) m.instanceMatrix.needsUpdate = true; },
+    limit(k) { for (const m of [body, legL, legR, armL, armR, shadow]) m.count = Math.min(n, k); },
   };
 }
 
@@ -627,6 +658,24 @@ export function buildTraffic(scene: THREE.Scene, n: number): Traffic {
   return {
     set(i, x, y, h) { q.setFromAxisAngle(up, h); p.set(x, 0, -y); m4.compose(p, q, one); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); w.setMatrixAt(i, m4); shadow.setMatrixAt(i, m4); },
     commit() { for (const m of [a, b, w, shadow]) m.instanceMatrix.needsUpdate = true; },
+  };
+}
+
+// Phares et feux arrière de toutes les voitures : halos additifs, 1 draw call.
+export interface CarLights { set(i: number, x: number, y: number, h: number): void; commit(): void }
+export function buildCarLights(scene: THREE.Scene, n: number): CarLights {
+  const tex = canvasTex(32, 32, g => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 12), col = new Float32Array(n * 12);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const o = (i * 4 + k) * 3, head = k < 2; col[o] = 1; col[o + 1] = head ? 0.9 : 0.12; col[o + 2] = head ? 0.7 : 0.08; }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size: 1.15, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pts.frustumCulled = false; scene.add(pts);
+  return {
+    set(i, x, y, h) {
+      const cx = Math.cos(h), cy = Math.sin(h);
+      for (let k = 0; k < 4; k++) { const f = k < 2 ? 2.14 : -2.16, side = k % 2 ? 0.6 : -0.6, o = (i * 4 + k) * 3; pos[o] = x + cx * f - cy * side; pos[o + 1] = k < 2 ? 0.67 : 0.75; pos[o + 2] = -(y + cy * f + cx * side); }
+    },
+    commit() { geo.attributes.position.needsUpdate = true; },
   };
 }
 

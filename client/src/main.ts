@@ -8,7 +8,7 @@ import { makePeds, stepPeds } from '@shared/peds';
 import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
-import { buildCar, buildHeart, buildLabel, buildCrowd, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
+import { buildCar, buildHeart, buildLabel, buildCarLights, buildCrowd, buildScene, buildTraffic, buildWalker, type CarVisual, type WalkerVisual } from './scene';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { honk, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
@@ -54,6 +54,7 @@ const obstacles: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
 const PED_N = 36, peds = makePeds(PED_N), crowd = buildCrowd(scene, PED_N);
 const avoid: { x: number; y: number; fast: boolean }[] = [];
 const honkAt = new Float64Array(AI_N);
+const carLights = buildCarLights(scene, cars.length + AI_N);
 el2('horn').addEventListener('pointerdown', () => honk(1, 0.92));
 const me = { name: '', color: PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] };
 const [sx0, sy0, sh0] = spawnPoint(0);
@@ -379,7 +380,10 @@ function render(alpha: number, dt: number): void {
   }
   for (let i = 0; i < AI_N; i++) trafficVis.set(i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
   trafficVis.commit(); fx.update(nowMs);
-  for (let i = 0; i < PED_N; i++) { const p = peds[i]; crowd.set(i, p.st.x, p.st.y, p.st.h, p.phase, p.amp); }
+  cars.forEach((c, i) => carLights.set(i, c.v.root.position.x, -c.v.root.position.z, c.v.root.rotation.y));
+  for (let i = 0; i < AI_N; i++) carLights.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
+  carLights.commit();
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; crowd.set(i, p.st.x, p.st.y, p.st.h, p.phase, p.amp); if (i + 1 >= crowdShown) break; }
   crowd.commit();
   renderRemotes(dt); renderHearts();
   const foc = mode === 'car' ? cars[driving].s : walker; world.update(nowMs / 1000, foc.x, foc.y);
@@ -418,7 +422,7 @@ function render(alpha: number, dt: number): void {
 }
 
 // --- Résolution dynamique : on baisse la finesse plutôt que de perdre en fluidité ---
-let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true;
+let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true, crowdShown = PED_N;
 function perf(now: number): void {
   frames++;
   if (now - fpsT < 1000) return;
@@ -427,7 +431,8 @@ function perf(now: number): void {
   lowStreak = fps < 50 ? lowStreak + 1 : 0;
   if (lowStreak >= 2 && pixelRatio > PR_MIN) {
     pixelRatio = Math.max(PR_MIN, pixelRatio - 0.125); renderer.setPixelRatio(pixelRatio); resize(); lowStreak = 0;
-  } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }   // dernier recours : plus d'ombre dynamique
+  } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }
+  else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; crowd.limit(12); lowStreak = 0; }   // puis une foule plus clairsemée   // dernier recours : plus d'ombre dynamique
 }
 
 function advance(now: number, dt: number): void {
