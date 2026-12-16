@@ -4,8 +4,8 @@
 // dont les matrices sont rangées dans une petite texture (une ligne par personne).
 // Animation : clips CC0 de Quaternius recalés hors ligne sur ce squelette (tools/anim), mélangés ici selon la vitesse ; seuls les bras du câlin sont calculés.
 // Gestes ponctuels (coup de poing, coup encaissé, plaquage donné ou reçu) : clips joués sur l'horloge fournie par le jeu.
-// Mouvement (T3) : le cap affiché suit le cap de la simulation à vitesse bornée, le corps penche dans les virages et à l'accélération,
-// piétine quand il tourne sur place, ramène le pied à l'arrêt, et une personne renversée par une voiture joue une vraie chute.
+// Mouvement (T3) : en déplacement le cap affiché est celui de la simulation (déjà progressif) ; sur place il le rejoint à vitesse bornée et le corps piétine.
+// Le corps penche dans les virages et à l'accélération, ramène le pied à l'arrêt, et une personne renversée par une voiture joue une vraie chute.
 import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
@@ -62,8 +62,9 @@ const PUNCH: [Clip, number[][]][] = [
 const PUSH = CLIPS.pousse, FALL = CLIPS.chute, TAKE_S = TAKE_HIT_MS / 1000, TAKE_LEN = TAKE_S + 0.62;
 // La chute est relue sur une table [seconde, image] : elle recule et s'assied en une demi-seconde (le temps de la glissade), bascule sur le dos, puis se pose.
 const FALL_MAP = [[0, 1], [0.12, 2.6], [0.5, 6], [0.72, 7.5], [1.25, FALL.n - 1]], FALL_END = 1.25, DOWN_LEN = FALL_END + 0.3;
-// Virages : vitesse de rotation maximale du corps (rad/s ; un demi-tour prend environ 0,4 s), angle parcouru par cycle de piétinement sur place ; durée du pas d'arrêt (s)
-const TURN_MAX = 10, TURN_CYCLE = 1.7, STOP_S = 0.34;
+// Virages sur place (câlin, visée) : vitesse de rotation maximale du corps (rad/s) et gain (1/s) ; en déplacement le cap de la simulation, déjà lissé
+// (shared/walker.ts), est repris tel quel, sans second retard. Angle parcouru par cycle de piétinement sur place ; durée du pas d'arrêt (s)
+const TURN_MAX = 14, TURN_GAIN = 20, TURN_CYCLE = 1.7, STOP_S = 0.34;
 // Renversé par une voiture : clip « vol » (plié par le choc, décollé, à l'horizontale jambes en l'air, puis retombé sur le dos). Images : départ → en l'air,
 // image d'arrivée au sol, fin ; durées en secondes. La hauteur du corps vient de la simulation (vol balistique), le clip ne donne que la pose.
 const FLY_AIR = 4, FLY_UP_S = 0.3, FLY_LAND = 9, FLY_LAND_S = 0.2, FLY_REST_S = 0.45;
@@ -139,7 +140,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   // État par personne
   const nearIdx = new Int32Array(NEAR_MAX), nearKey = new Float64Array(NEAR_MAX);
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
-  const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hv = new Float32Array(n), omS = new Float32Array(n), roll = new Float32Array(n), pit = new Float32Array(n), fallT = new Float32Array(n).fill(-1), landT = new Float32Array(n), airF = new Float32Array(n), stl = new Float32Array(n), stopA = new Float32Array(n), dbgUp = new Float32Array(n).fill(-1), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
+  const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), ext = new Float32Array(n), rise = new Float32Array(n), upOut = new Float32Array(n), hv = new Float32Array(n), omS = new Float32Array(n), roll = new Float32Array(n), pit = new Float32Array(n), fallT = new Float32Array(n).fill(-1), landT = new Float32Array(n), airF = new Float32Array(n), stl = new Float32Array(n), stopA = new Float32Array(n), dbgUp = new Float32Array(n).fill(-1), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3 + 3);
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
   const corr = rest.map(R => META.bones.map((_, b) => { const d = ANIM.dirs[b], kid = META.parent.indexOf(b); return d ? new THREE.Quaternion().setFromUnitVectors(R[kid].clone().sub(R[b]).normalize(), new THREE.Vector3(d[0], d[1], d[2])) : new THREE.Quaternion(); }));
@@ -187,12 +188,13 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
       let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0;
       const ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k);
-      // Cap affiché : il rejoint le cap de la simulation à vitesse bornée (le corps tourne progressivement) ; à terre ou pendant un geste il le suit de près
+      // Cap affiché. En déplacement (part « go ») c'est le cap de la simulation, qui tourne déjà progressivement vers la direction de marche : pas de second retard.
+      // Sur place, où la simulation tourne d'un coup (câlin, visée), il le rejoint à vitesse bornée ; à terre ou pendant un geste il le suit de près.
       const act = q.act ?? 0, at = q.actT ?? -1, quick = tilt > 0.02 || (act !== 0 && at >= 0 && at < 0.6); let turned = 0;
       if (fresh) { hv[i] = q.h; omS[i] = roll[i] = pit[i] = stl[i] = 0; fallT[i] = -1; }
       else if (dt > 1e-4) {
-        const dh = Math.atan2(Math.sin(q.h - hv[i]), Math.cos(q.h - hv[i])), cap = (quick ? 26 : TURN_MAX) * dt;
-        turned = Math.max(-cap, Math.min(cap, dh * (1 - Math.exp(-dt * (quick ? 30 : 13))))); hv[i] += turned; omS[i] += (turned / dt - omS[i]) * ease(12);
+        const dh = Math.atan2(Math.sin(q.h - hv[i]), Math.cos(q.h - hv[i])), go = quick ? 0 : sstep(0.3, 1, q.speed), k = 1 - Math.exp(-dt * (quick ? 30 : TURN_GAIN)), cap = (quick ? 26 : TURN_MAX + 90 * go) * dt;
+        turned = Math.max(-cap, Math.min(cap, dh * (k + (1 - k) * go))); hv[i] += turned; omS[i] += (turned / dt - omS[i]) * ease(12);
       }
       if ((q.x - lx[i]) * Math.cos(hv[i]) + (q.y - ly[i]) * Math.sin(hv[i]) < 0) dist = -dist;   // à reculons : le cycle de pas remonte, les pieds restent posés
       lx[i] = q.x; ly[i] = q.y;
@@ -214,16 +216,26 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       else if (halt && move > 0.03) { const c5 = cyc[i] % 0.5; adv += Math.min(c5 <= 0.25 ? 0.25 - c5 : 0.75 - c5, dt * 2.2); }
       cyc[i] = (cyc[i] + adv + 1) % 1;
       // Renversé : chute (clip « vol » si la personne est projetée, sinon fondu vers la pose allongée), puis clip « se relever » calé sur le redressement
-      // de la simulation (tilt qui redescend en GETUP_S) : la personne ne repart qu'une fois debout
-      if (dbgUp[i] >= 0) { fallen[i] = 2; rise[i] = dbgUp[i]; dbgUp[i] = -1; }
-      else if (tilt > 0.05) {
-        if (tilt >= prevTilt[i] - 1e-4) { if (fallen[i] !== 1 && !fresh) { fallT[i] = 0; landT[i] = -1; } fallen[i] = 1; }
-        else if (prevTilt[i] - tilt < 0.5) fallen[i] = 2; else fallen[i] = 0;
+      // de la simulation (tilt qui redescend en GETUP_S). États : 0 debout, 1 tombe ou reste à terre, 2 se relève. Le passage de l'un à l'autre se fait avec
+      // une marge sur l'extremum de tilt (ext : le plus haut atteint à terre, le plus bas atteint en se relevant), jamais sur la comparaison de deux images
+      // voisines : une image rendue sans pas de simulation (tilt identique) ne change donc pas d'état.
+      const tk = act === ACT_DOWN && at >= 0 && at < DOWN_LEN;   // plaquage reçu : c'est son clip qui joue la chute, jamais celui de la voiture
+      if (dbgUp[i] >= 0) { fallen[i] = 2; rise[i] = dbgUp[i]; dbgUp[i] = -1; ext[i] = tilt; }
+      else {
+        const st = fallen[i];
+        if (fresh) { fallen[i] = tilt > 0.05 ? 1 : 0; ext[i] = tilt; }   // apparaît déjà à terre : pose allongée, sans rejouer de chute
+        else if (st === 0) { if (tilt > 0.05) { fallen[i] = 1; ext[i] = tilt; fallT[i] = 0; landT[i] = -1; } }
+        else if (tilt <= 1e-3 || prevTilt[i] - tilt >= 0.5) fallen[i] = 0;   // debout (ou remis debout d'un coup)
+        else if (st === 1) { if (tilt > ext[i]) ext[i] = tilt; else if (tilt < ext[i] - 0.02) { fallen[i] = 2; ext[i] = tilt; } }
+        else if (tilt < ext[i]) ext[i] = tilt; else if (tilt > ext[i] + 0.06) { fallen[i] = 1; ext[i] = tilt; fallT[i] = 0; landT[i] = -1; }   // renversé de nouveau en se relevant
         if (fallen[i] === 2) rise[i] = 1 - tilt / (Math.PI / 2);
-      } else fallen[i] = 0;
-      if (fallen[i] !== 1) fallT[i] = -1; else if (fallT[i] >= 0) fallT[i] += dt;
+      }
+      if (fallen[i] !== 1 || tk) fallT[i] = -1; else if (fallT[i] >= 0) fallT[i] += dt;
       prevTilt[i] = tilt;
-      const sol = fallen[i] === 1 ? sstep(0, 1, tilt / (Math.PI / 2)) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
+      // La simulation rend la main avant la fin du relevé (GETUP_FREE) : dès que la personne repart, le clip s'efface en 0,2 s au profit de la marche (sans retour
+      // en arrière si elle s'arrête de nouveau), elle ne glisse donc pas accroupie
+      upOut[i] = fallen[i] !== 2 ? 0 : upOut[i] > 0 || (rise[i] > 0.5 && q.speed > 0.25) ? upOut[i] + (1 - upOut[i]) * ease(10) : 0;
+      const sol = fallen[i] === 1 ? sstep(0, 1, tilt / (Math.PI / 2)) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - upOut[i]) : 0;
       // Gestes : clip, image et poids
       let gc: Clip | undefined, gf = 0, gw = 0;
       if ((act === ACT_PUNCH_R || act === ACT_PUNCH_L) && at >= 0 && at < PUNCH_LEN) {

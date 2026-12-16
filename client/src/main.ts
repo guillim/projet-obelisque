@@ -4,7 +4,7 @@ import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, spawnPoint } from '@shared/proto';
 import { makeWalker, sightBlocked, stepWalker, WALKER_R, type WalkerState } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
-import { GETUP_RATE, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed } from '@shared/peds';
+import { GETUP_HOLD, GETUP_RATE, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
@@ -421,7 +421,8 @@ function step(): void {
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.down > 0) { stepKnocked(meBody, DT, allCarStates); if (meBody.take) clearProps(walker); }   // renversé ou plaqué : plus de contrôle jusqu'à se relever
     else {
-      const rising = meBody.tilt > 0; if (rising) meBody.tilt = Math.max(0, meBody.tilt - GETUP_RATE * DT);   // se relève : pas de déplacement avant d'être debout
+      if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - GETUP_RATE * DT);
+      const rising = meBody.tilt > GETUP_HOLD;   // se relève : pas de déplacement avant d'être sur ses pieds, puis le joystick reprend la main (le clip se fond dans la marche)
       const pal = nowMs < hugUntil ? remotes.find(r => r.id === hugWith && r.m === 0) : undefined;
       if (meBody.stun) stepStun(meBody, allCarStates, DT);                          // coup de poing encaissé : un pas à l'opposé du coup, sans contrôle
       else if (nowMs < punchUntil) {                                                // coup de poing en cours : pas de joystick ; pendant l'armé, un pas vers la cible
@@ -584,7 +585,7 @@ function renderRemotes(dt: number): void {
     if (onFoot) {
       const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
-      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 ? 0 : speed, lift: r.z, tilt: r.tilt, hug: hugging(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: actOf(r.id), actT: actT(r.id) }, nowMs / 1000);
+      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > GETUP_HOLD ? 0 : speed, lift: r.z, tilt: r.tilt, hug: hugging(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: actOf(r.id), actT: actT(r.id) }, nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);

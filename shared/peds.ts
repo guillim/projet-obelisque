@@ -8,8 +8,9 @@ import { PED_ZONES, WORLD } from './world';
 // take : 1 pendant qu'elle est à terre après un plaquage (elle glisse au sol au lieu d'être projetée en l'air).
 export interface Ped { stun?: number; take?: number; st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number }
 
-// Durée du relevé (s) : tilt redescend de π/2 à 0 en ce temps, la personne ne se déplace pas avant d'être debout (c'est la durée du clip « se relever »).
-export const GETUP_S = 1, GETUP_RATE = Math.PI / 2 / GETUP_S;
+// Durée du relevé (s) : tilt redescend de π/2 à 0 en ce temps (c'est la durée du clip « se relever »). La personne ne se déplace pas tant qu'elle n'est pas
+// sur ses pieds : la main est rendue à GETUP_FREE (part du relevé accomplie), soit tant que tilt > GETUP_HOLD ; l'animation fond alors le clip dans la marche.
+export const GETUP_S = 1, GETUP_RATE = Math.PI / 2 / GETUP_S, GETUP_FREE = 0.65, GETUP_HOLD = (1 - GETUP_FREE) * Math.PI / 2;
 
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 // Il part à la renverse : son dos se tourne vers là où il est projeté (cap visé = face à ce qui l'a heurté), à vitesse bornée, voir stepKnocked.
@@ -89,7 +90,7 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
       continue;
     }
     if (p.stun) { if (!stepStun(p, cars, dt)) p.wait = 0.5; continue; }           // titube après un coup de poing
-    if (p.tilt > 0) { p.tilt = Math.max(0, p.tilt - GETUP_RATE * dt); CFG.speed = 0; stepWalker(s, 0, 0, CFG, NO_CARS, dt); p.amp = 0; continue; }   // se relève, sans se déplacer
+    if (p.tilt > 0) { p.tilt = Math.max(0, p.tilt - GETUP_RATE * dt); if (p.tilt > GETUP_HOLD) { CFG.speed = 0; stepWalker(s, 0, 0, CFG, NO_CARS, dt); p.amp = 0; continue; } }   // se relève, sans se déplacer avant d'être sur ses pieds
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = Math.hypot(dx, dy);
     let speed = p.speed;

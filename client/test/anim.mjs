@@ -114,18 +114,48 @@ const etatCalin = () => p.evaluate(() => { const g = window.__game, d = g.dummyB
   return { distance: +Math.hypot(d.x - w.x, d.y - w.y).toFixed(2), ecartMoi: a(w.h - to), ecartMannequin: a(d.h - to - Math.PI), capMannequinAffiche: +g.remotes()[0].h.toFixed(2) }; });
 await film('p-seq-calin-dessus', calin, true, 12, 5); console.log('câlin, après 1 s (écarts de cap en rad, 0 = face à face) :', JSON.stringify(await etatCalin()));
 await film('p-seq-calin-profil', calin, false, 12, 5); console.log('câlin de profil :', JSON.stringify(await etatCalin()));
+// Saut d'une image : deux images rendues par pas de simulation (écran à 120 Hz, images sans pas de la vraie boucle : le tilt reçu est alors identique deux fois
+// de suite). Entre deux images voisines aucune articulation du promeneur 0 ne doit bouger de plus de 20 cm dans son repère (un changement d'état d'une image,
+// planche rigide ou chute rejouée, déplace le corps de 0,5 m et plus). Fenêtre réduite : le rendu logiciel est lent.
+const saut = async (name, setup, arg, steps) => {
+  if (SEQ && !name.includes(SEQ)) return;
+  await p.setViewportSize({ width: 330, height: 156 }); await p.evaluate(setup, arg);
+  const r = await p.evaluate(steps => { const g = window.__game, J = g.people.probe(0), prev = new Float32Array(66); let max = 0, at = 0, n = 0;
+    for (let k = 0; k < steps; k++) { for (const [a, fn] of window.__plan ?? []) if (a === k) fn(g);
+      for (let half = 0; half < 2; half++) { g.clock(window.__t + half * 500 / 60); g.render(); let d = 0; for (let b = 0; b < 66; b += 3) d = Math.max(d, Math.hypot(J[b] - prev[b], J[b + 1] - prev[b + 1], J[b + 2] - prev[b + 2]));
+        if (n++ && d > max) { max = d; at = Math.round((k + half / 2) * 1000 / 60); } prev.set(J.subarray(0, 66)); }
+      window.__t += 1000 / 60; g.clock(window.__t); g.step(1); }
+    g.people.probe(-1); window.__plan = null; const pd = g.peds[0]; return { sautMax: +max.toFixed(3), aMs: at, down: +pd.down.toFixed(2), tilt: +pd.tilt.toFixed(2), vitesse: +pd.amp.toFixed(2) }; }, steps);
+  await p.setViewportSize({ width: 1100, height: 520 }); console.log(name + ' (deux images par pas) :', JSON.stringify(r));
+  if (r.sautMax > 0.2) errs.push(`${name} : saut de ${r.sautMax} m en une image à ${r.aMs} ms`);
+  if (r.down > 0 || r.tilt > 0) errs.push(`${name} : le promeneur n'est pas relevé à la fin du contrôle`);
+};
+// Plaqué de dos puis relevé et reparti (5,5 s) ; renversé par une voiture puis relevé (9 s)
+await saut('saut-plaquage', () => { const g = window.__game, pd = g.peds[0]; window.__clear(); window.__t += 9000; g.clock(window.__t); window.__run(3);
+  Object.assign(pd.st, { x: 60, y: 40, h: 0, vx: 1.3, vy: 0 }); pd.tx = 75; pd.ty = 40; pd.wait = 0; pd.zone = 1; g.people.look(0, 3, 0x8c2f2a);
+  g.setWalker({ x: 58.75, y: 40, vx: 1.3, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render(); g.takedown(); }, null, 330);
+await saut('saut-choc', async () => { const g = window.__game; g.setCar(0, { x: 23.5, y: -41, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0, h: 0 }, 0); window.__run(3); g.enter(); await new Promise(r => setTimeout(r, 60)); window.__run(3); }, null, 1);
+await saut('saut-choc', choc, -Math.PI / 2, 540);
+if (!SEQ || 'saut-choc'.includes(SEQ)) console.log('sortie de voiture :', await p.evaluate(async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); window.__run(5); g.exit(); await new Promise(r => setTimeout(r, 700)); window.__run(5); return g.mode(); }));
+// Reprise du joystick après un relevé : à terre, joystick poussé à fond ; temps entre la fin du temps au sol (down = 0) et le premier centimètre parcouru
+console.log('reprise du joystick, ms après la fin du temps au sol :', await p.evaluate(() => { const g = window.__game; window.__clear(); g.setWalker({ x: 50, y: 40, vx: 0, vy: 0, h: 0 }, 0); window.__run(3);
+  g.meBody.tilt = Math.PI / 2; g.meBody.down = 3 / 60; window.__yaw = 0; g.stick(0, 1); let k = 0, k0 = -1, x0 = 0;
+  for (; k < 240; k++) { window.__run(1); if (k0 < 0 && g.meBody.down === 0) { k0 = k; x0 = g.walker.x; } if (k0 >= 0 && Math.abs(g.walker.x - x0) > 0.01) break; }
+  g.stick(0, 0); window.__yaw = null; window.__run(70); return Math.round((k - k0) * 1000 / 60); }));
 // Glissement des pieds : une personne suit une trajectoire image par image (1/60 s). Tant qu'un pied porte (talon ou avant du pied à moins de 1,2 cm de sa
 // hauteur de repos), la vitesse horizontale dans le monde du point qui porte devrait être nulle. Points replacés dans le monde avec le cap affiché.
 // Résultat : moyenne et 95e centile en m/s, nombre d'images. (La mesure de T2 ne comptait que le pied gauche : indices de repos du pied droit indéfinis.)
+// Transitions (virage, demi-tour, départ, arrêt) : la mesure est refaite pour 8 phases de départ du cycle de pas et les images sont mises en commun ; avec une
+// seule phase, un virage en courant ne compte que 16 à 30 images d'appui et le chiffre varie de 1,4 à 2,4 m/s selon le pied qui se trouve au sol à cet instant.
 const trans = await p.evaluate(() => { const g = window.__game, P = g.people, J = P.probe(0), out = {}; P.look(0, 0, 0xffffff); const F = [16, 17, 20, 21];
   P.debug(0, 0); P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, 900); const lo = F.map(b => J[b * 3 + 1]);
   // path(k) → { x, y, h, speed } à l'image k ; la mesure porte sur les images [k0, k1[
-  const mesure = (path, n, k0, k1, feet = [0, 2]) => { const tr = []; P.debug(0, 0);
+  const P8 = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875];
+  const mesure = (path, n, k0, k1, feet = [0, 2], phases = [0]) => { const sp = []; for (const c0 of phases) { const tr = []; P.debug(0, c0);
     for (let k = 0; k < n; k++) { const q = path(k); P.pose(0, { ...q, phase: 0 }, 1000 + k / 60); const hv = J[66], c = Math.cos(hv), s = Math.sin(hv);
       tr.push(F.flatMap(b => [q.x + c * J[b * 3] + s * J[b * 3 + 2], q.y + s * J[b * 3] - c * J[b * 3 + 2], J[b * 3 + 1]])); }
-    const sp = [];
     for (const o of feet) for (let k = Math.max(1, k0); k < k1; k++) { const a = tr[k - 1], b = tr[k], h = (t, j) => t[(o + j) * 3 + 2] - lo[o + j], c = h(a, 1) <= h(a, 0) ? o + 1 : o;
-      if (Math.min(h(a, 0), h(a, 1)) < 0.012 && Math.min(h(b, 0), h(b, 1)) < 0.012) sp.push(Math.hypot(b[c * 3] - a[c * 3], b[c * 3 + 1] - a[c * 3 + 1]) * 60); }
+      if (Math.min(h(a, 0), h(a, 1)) < 0.012 && Math.min(h(b, 0), h(b, 1)) < 0.012) sp.push(Math.hypot(b[c * 3] - a[c * 3], b[c * 3 + 1] - a[c * 3 + 1]) * 60); } }
     sp.sort((a, b) => a - b); return sp.length ? [+(sp.reduce((a, b) => a + b, 0) / sp.length).toFixed(2), +sp[Math.floor(sp.length * 0.95)].toFixed(2), sp.length] : null; };
   // Trajectoire d'un marcheur de la simulation : vitesse qui rejoint la consigne à 34 m/s² (joueur), cap = celui de la vitesse
   const marcheur = plan => { let x = 0, y = 0, vx = 0, vy = 0, h = 0; const pts = [];
@@ -134,12 +164,19 @@ const trans = await p.evaluate(() => { const g = window.__game, P = g.people, J 
     return k => pts[k]; };
   for (let v = 1; v <= 6.21; v += v < 5.9 ? 0.5 : 0.2) out['ligne droite ' + v.toFixed(1) + ' (deux pieds | gauche | droit)'] = [[0, 2], [0], [2]].map(f => (mesure(k => ({ x: v * k / 60, y: 0, h: 0, speed: v }), 360, 60, 360, f) ?? []).join(' ')).join(' | ');
   for (const v of [1.7, 6.2]) {
-    out['virage 90° à ' + v] = mesure(marcheur(k => k < 120 ? [v, 0] : [0, v]), 170, 120, 165);
-    out['demi-tour à ' + v] = mesure(marcheur(k => k < 120 ? [v, 0] : [-v, 0]), 180, 120, 175);
-    out['départ à ' + v] = mesure(marcheur(k => k < 60 ? [0, 0] : [v, 0]), 100, 60, 100);
-    out['arrêt depuis ' + v] = mesure(marcheur(k => k < 120 ? [v, 0] : [0, 0]), 170, 120, 170);
+    out['virage 90° à ' + v] = mesure(marcheur(k => k < 120 ? [v, 0] : [0, v]), 170, 120, 165, [0, 2], P8);
+    out['demi-tour à ' + v] = mesure(marcheur(k => k < 120 ? [v, 0] : [-v, 0]), 180, 120, 175, [0, 2], P8);
+    out['départ à ' + v] = mesure(marcheur(k => k < 60 ? [0, 0] : [v, 0]), 100, 60, 100, [0, 2], P8);
+    out['arrêt depuis ' + v] = mesure(marcheur(k => k < 120 ? [v, 0] : [0, 0]), 170, 120, 170, [0, 2], P8);
   }
-  out['demi-tour sur place'] = mesure(k => ({ x: 0, y: 0, h: k < 30 ? 0 : Math.PI, speed: 0 }), 100, 30, 80);
+  // Réponse du cap : temps (ms) après le changement de direction au bout duquel le cap reste à moins de 10° de la nouvelle direction, pour le cap affiché
+  // puis pour celui de la simulation ; et temps passé à se déplacer à reculons par rapport au cap affiché
+  const reponse = (path, cible) => { let aff = 119, sim = 119, recul = 0; const e = h => Math.abs(Math.atan2(Math.sin(h - cible), Math.cos(h - cible))) * 57.3; P.debug(0, 0);
+    for (let k = 0; k < 240; k++) { const q = path(k); P.pose(0, { ...q, phase: 0 }, 1500 + k / 60); if (k < 120) continue; const o = path(k - 1);
+      if (e(J[66]) > 10) aff = k; if (e(q.h) > 10) sim = k; if (q.speed > 0.2 && (q.x - o.x) * Math.cos(J[66]) + (q.y - o.y) * Math.sin(J[66]) < 0) recul++; }
+    return `${Math.round((aff - 119) * 1000 / 60)} affiché, ${Math.round((sim - 119) * 1000 / 60)} simulation, ${Math.round(recul * 1000 / 60)} à reculons`; };
+  for (const v of [1.7, 6.2]) { out['cap : virage 90° à ' + v + ' (ms)'] = reponse(marcheur(k => k < 120 ? [v, 0] : [0, v]), Math.PI / 2); out['cap : demi-tour à ' + v + ' (ms)'] = reponse(marcheur(k => k < 120 ? [v, 0] : [-v, 0]), Math.PI); }
+  out['demi-tour sur place'] = mesure(k => ({ x: 0, y: 0, h: k < 30 ? 0 : Math.PI, speed: 0 }), 100, 30, 80, [0, 2], P8);
   // Inclinaisons maximales (degrés) : roulis dans un virage à 90° en courant, tangage au départ et à l'arrêt d'une course
   const maxi = (path, n, j) => { let lo = 0, hi = 0; P.debug(0, 0); for (let k = 0; k < n; k++) { P.pose(0, { ...path(k), phase: 0 }, 2000 + k / 60); lo = Math.min(lo, J[66 + j]); hi = Math.max(hi, J[66 + j]); } return [+(lo * 57.3).toFixed(1), +(hi * 57.3).toFixed(1)]; };
   out['roulis virage 90° course (°)'] = maxi(marcheur(k => k < 120 ? [6.2, 0] : [0, 6.2]), 180, 1); out['roulis virage 90° marche (°)'] = maxi(marcheur(k => k < 120 ? [1.7, 0] : [0, 1.7]), 180, 1);
@@ -154,4 +191,4 @@ await m.goto('file://' + process.cwd() + '/dist/index.html#test'); await m.waitF
 console.log('boutons à pied :', JSON.stringify(await m.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: 21.9, y: -40.6, vx: 0, vy: 0, h: 0 }, 0.5); d.x = 23.5; d.y = -39.8; g.render(); g.step(1); g.render();
   return Object.fromEntries(['enter', 'hug', 'punch', 'take'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [id, [Math.round(r.left), Math.round(r.top), Math.round(r.width)]]; })); })));
 await m.screenshot({ path: '../qa/v3-boutons-a-pied.jpg', type: 'jpeg', quality: 85 });
-console.log('erreurs page :', JSON.stringify(errs)); await b.close();
+console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) process.exitCode = 1; await b.close();
