@@ -225,3 +225,19 @@ Tout se passe dans `tools/humans/bake.py` (+ `profiles.json`), avec un petit cha
 - Coût : binaire 960 Ko ; proche ≈ 12,6–13,3k triangles, lointain ≤ 4,5k ; page +158 Ko par rapport à avant T1.
 - Après fusion de `claude/quirky-hypatia-8rjhja` : tsc propre, vitest 24/24, shots/cast/anim/looks sans erreur de page, multi 26 OK (après reconstruction du serveur ; un premier passage sur l'ancien `server.mjs` donnait 2 échecs sur le coup de poing).
 - Non réglé : voir « Limits » de T1 dans `PLAN.md`. Palette du jeu : B23.
+
+## T16 — personnages, passe visuelle 4 : chevelure (16 déc., builder-A)
+
+- Chevelure (`tools/humans/bake.py`, `hair_shell`) : grille azimut (32) × rangs autour de la tête de base, portée sur chaque profil. Nappe pleine : sommet + 6 rangs (5 pour les cheveux longs) dont l'épaisseur tombe à presque rien à la ligne des cheveux (`rim`), puis 2 rangs de frange à ras de peau (front 1 cm, nuque 2 cm) ; cheveux longs : 5 rangs de rideau (ondulation, touffes, passage par-dessus l'oreille), intérieur doublé là où il se voit, poids partagés tête / `spine_03` sous la mâchoire. Nappe extérieure (niveau proche seulement) : 5 rangs + 1, soulevée de `0,28 × épaisseur + 3 mm`, clairsemée.
+- Chaque sommet de cheveux porte deux octets (`eh`, `hOff` dans `humans.json`) : v (0 à l'épi, 1 à la ligne des cheveux, au-delà le long des longueurs) et la coupe (0 = plein, 1 = rien). Dans `people.ts` ils passent par `aUv2.x` et `aFw` négatif (−1 − coupe) : aucun attribut ni texture de plus.
+- Shader (`HAIR_FRAG` dans `people.ts`) : l'angle autour de l'axe de l'épi (`uHc`, `uHa`, `uHb`, par profil ; axe vers le chignon pour les chignons) donne le numéro de mèche ; bruit de valeur périodique à 64, 256 et 768 par tour (bruit 2D pour les cheveux crépus), chaque échelle ramenée à 0,5 quand elle passe sous le pixel (dérivées de l'angle calculées sans la coupure de `atan`). `discard` si force < coupe. La force nuance la teinte, la nappe extérieure est éclaircie, deux bandes de reflet décalées par mèche. L'échantillon de cheveux de la texture est maintenant une couleur unie.
+- Essayé et écarté : `alphaToCoverage` (liserés clairs autour des mèches sous SwiftShader, comportement non vérifiable sur iPhone) ; anneau de bas de haut dans le niveau lointain (+92 triangles par personne, vues à 375k).
+- Ligne des cheveux (`HLY`) : coin de tempe à 0,72 rad, patte devant l'oreille (7,05 hommes, 7,25 femmes) ; options de profil `front`, `recede`, `len`. Sous la chevelure, le crâne ne porte plus qu'une ombre de racines sans bord.
+- Profils : 4 dégarni (`front` 0,1, `recede` 0,22), 8 coupe courte (`vol` 0,07), 7 carré (`len` −0,25), 2 mi-long (0,35), 9 long (0,9).
+- Plis de poitrine : c'étaient des faces du haut retournées (sous la poitrine, nombril, flancs : 38 à 68 par profil). `build` les détend (lissage local, 80 passes au plus) jusqu'à ce que chaque face regarde du même côté que la peau lissée ; il n'en reste aucune.
+- Revers (`cuffs`) : le haut de l'anneau affleure le tissu mesuré à cet endroit (+1,4 mm ; +0,6 mm pour les jambes de pantalon, anneau de 3 cm), le bas passe par-dessus ce qu'il recouvre, la lèvre rejoint la peau 3 mm sous l'ourlet et cache le bord peint en marches d'escalier. Col contrasté (motif 1) porté par l'anneau.
+- Chaussettes peintes (socquettes pour les shorts) ; la chaussure n'est peinte que sous le bord de sa tige, tige montée de 0,72 à 0,84.
+- Lunettes allégées (tore 14 × 4, branches à 4 pans).
+- Coût : binaire 1,0 Mo ; proche 12 246–13 462 triangles, lointain 3 776–4 352 ; page 3 439 Ko (+12 Ko) ; vues 288–371k triangles ; un appel de dessin par profil et par niveau, inchangé.
+- Contrôles : tsc propre, vitest 24/24, shots / cast / anim / looks sans erreur de page, multi 26 OK. `looks.mjs` ajoute `p-jeu-1/2` (caméra du jeu à pied : 6 m, 2,9 m de haut, 60°).
+- Non réglé : voir « Limits » de T16 et B24 dans `PLAN.md`. `CLAUDE.md` (section 2, « simple hair ») est à mettre à jour par l'orchestrateur.

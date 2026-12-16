@@ -250,6 +250,16 @@ def build(p):
         P1 = P1 + (ADJ @ P1 - P1) * cloth * 0.55; P1 = P1 - (ADJ @ P1 - P1) * cloth * 0.57
     for it in range(3):
         d = ((P1 - Pref) * N).sum(1); P1 = P1 + N * np.maximum(0, need - d)[:, None]; P1 = P1 + (ADJ @ P1 - P1) * cloth * 0.3
+    # dépliage : sous la poitrine, au nombril et aux flancs, le tissu déplacé peut se replier sur lui-même (faces retournées, qui se
+    # voient comme des éclats sombres). On détend ces endroits jusqu'à ce que chaque face du haut regarde du même côté que la peau lissée.
+    def fnorm(A, Fq):
+        a, b, c, d = (A[Fq[:, i]] for i in range(4)); return np.cross(c - a, d - b)
+    Ft = bodyF[(ms[bodyF] > 0.3).all(1)]; n0 = fnorm(Pref, Ft); n0 /= np.linalg.norm(n0, axis=1, keepdims=True) + 1e-12
+    for it in range(80):
+        n1 = fnorm(P1, Ft); n1 /= np.linalg.norm(n1, axis=1, keepdims=True) + 1e-12; bad = (n1 * n0).sum(1) < 0.4
+        if not bad.any(): break
+        m = np.zeros(19158); m[np.unique(Ft[bad])] = 1; m = np.minimum(1, m + (ADJ @ m > 0))[:, None] * (ms > 0.3)[:, None]
+        P1 = P1 + (ADJ @ P1 - P1) * m * 0.6
     P1 = P1 + N * (sc * (p['vol'] if p['style'] == 3 else 0.02))[:, None]
     return relax_hands(P1), J, vnormals(P1, bodyF), relax_hands(P), N
 
@@ -373,6 +383,9 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, cav, dyc):
     dn = np.linalg.norm((P - (NECK + [0, -0.3, 0.2])) * [1, 1.35, 0.85], axis=1); sl = SLEEVE(p); ll = LEGLEN(p)
     hs = np.maximum(np.maximum(np.where(wa > 0.5, sst(sl - 0.3, sl - 0.1, aT), 0), sst(HEM + 0.6, HEM + 0.25, y)), sst(0.35, 0.15, collar(P)))   # 1 près d'un ourlet du haut
     hp = np.where(wl > 0.5, sst(ll - 0.25, ll - 0.1, lT), 0)
+    # chaussettes : tout ce qui dépasse de la chaussure (jusque sous le pantalon, ou socquette pour les shorts) ; le bord net est celui de la chaussure
+    ytop = ANK + (0.34 if p['shorts'] else 1.6); sockc = [hexc(h) for h in ('ecebe6', '2a2c33', 'd9d6cf', '8a8f98', 'f0efea')][pi % 5]
+    blend(sockc * (0.95 + 0.1 * n3 + 0.02 * np.sin(y * 90))[:, None], sst(ytop + 0.025, ytop - 0.025, y) * (wl > 0.5) * (y < ANK + 1.7))
     pc = hexc(p['pants']); col[pants] = (pc[None] * (0.97 + (1 - hp) * (0.22 * (fold - 0.5) + 0.025 * (weave - 0.5)))[:, None])[pants]
     col[shirt] = (np.ones(3)[None] * (0.92 + (1 - hs) * (0.2 * (fold - 0.5) + 0.012 * (weave - 0.5)))[:, None])[shirt]
     # pantalon : coutures de côté et d'entrejambe, poches arrière, braguette, plis au genou et sur la chaussure, cuisses un peu délavées
@@ -389,7 +402,6 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, cav, dyc):
     cf = collar(P); pat = p.get('pat', 0); k = np.ones(n); arm = wa > 0.5
     k -= 0.13 * sst(0.11, 0.09, cf) + 0.1 * np.exp(-((cf - 0.1) / 0.012) ** 2)
     k -= 0.1 * arm * np.exp(-((aT - 0.0) / 0.03) ** 2) * 0   # (réservé : couture d'épaule)
-    if pat == 1: k -= 0.3 * sst(0.2, 0.17, cf)     # col contrasté
     if pat == 2: k *= 1 - 0.38 * sst(0.45, 0.55, wa) * sst(-0.05, 0.02, aT - 0.02)
     if pat == 3:
         yb = NECK[1] - 0.85 - 0.62 * np.arange(8 if p['long'] else 3); fr = (z > 0.8) & (y > (HEM if p['long'] else NECK[1] - 2.6))
@@ -398,7 +410,8 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, cav, dyc):
         k -= 0.1 * sst(0.3, 0.26, cf)
     col[shirt] *= k[shirt, None]
     sc = [hexc(h) for h in ('e9e6e0', '23242a', '3a2c22', 'd8d2c4', '1d2a44')][pi % 5]
-    soleY = y < (-8.18 + 0.02); shoe = shoe & (y < ANK - 0.05); col[shoe] = sc * (0.9 + 0.2 * n1[shoe])[:, None]; col[shoe & (y < -8.02)] = [0.93, 0.92, 0.9]
+    shoe = shoe & (y < -7.84);     # la chaussure n'est peinte que sous le bord de sa tige : au-dessus, c'est la chaussette
+    col[shoe] = sc * (0.9 + 0.2 * n1[shoe])[:, None]; col[shoe & (y < -8.02)] = [0.93, 0.92, 0.9]
     return np.clip(col, 0, 1), shirt
 
 def swatches(img, p, pi):
@@ -570,7 +583,7 @@ def shoes(p, P):
         cx, hw, ht = [], [], []
         for z in zs:
             m = np.argsort(np.abs(Q[:, 2] - z))[:max(10, int((np.abs(Q[:, 2] - z) < (z1 - z0) * 0.07).sum()))]; x = Q[m, 0]
-            cx.append((x.min() + x.max()) / 2); hw.append((x.max() - x.min()) / 2 + 0.05); ht.append(min(Q[m, 1].max() - g + 0.06, 0.72))
+            cx.append((x.min() + x.max()) / 2); hw.append((x.max() - x.min()) / 2 + 0.05); ht.append(min(Q[m, 1].max() - g + 0.06, 0.84))
         cx = gaussian_filter1d(np.array(cx), 0.8, mode='nearest'); hw = gaussian_filter1d(np.array(hw), 0.8, mode='nearest'); ht = gaussian_filter1d(np.array(ht), 0.7, mode='nearest')
         e = np.minimum(sv, 1 - sv) / 0.11; m = np.sqrt(np.clip(1 - (1 - np.clip(e, 0, 1)) ** 2, 0, 1));         hw = hw * m; ht = np.maximum(ht * (0.72 + 0.28 * m), hs + 0.14)
         Vv, Uv = [], []
@@ -639,8 +652,8 @@ def contour(key, field, val, vmask):
     _cont[key] = (E, t, np.array(segs)); return _cont[key]
 def cuffs(p, P, Pskin, Nskin, J):
     out = []; sl = SLEEVE(p); ll = LEGLEN(p); un = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
-    disp = ((P - Pskin) * Nskin).sum(1)
-    def ring(key, field, val, vmask, band, updir, uvf, inuv, h, drop, flare, gain=1.0, far=False, tangent=False):
+    disp = ((P - Pskin) * Nskin).sum(1); kdB = cKDTree(V0[bodyV])
+    def ring(key, field, val, vmask, band, updir, uvf, inuv, h, drop, flare, gain=1.0, far=False, tangent=False, lip=True, margin=0.014):
         E, t, segs = contour(key, field, val, vmask); t3 = t[:, None]; mix = lambda A: A[E[:, 0]] * (1 - t3) + A[E[:, 1]] * t3
         S = mix(Pskin); B0 = mix(V0); u = updir(B0); n = un(mix(Nskin))
         if tangent: u = un(u - (u * n).sum(1, keepdims=True) * n)      # col : « vers le tissu » le long de la surface
@@ -649,7 +662,14 @@ def cuffs(p, P, Pskin, Nskin, J):
         nb = np.zeros((len(S), len(S))); nb[segs[:, 0], segs[:, 1]] = 1; nb = nb + nb.T + np.eye(len(S)); nb /= nb.sum(1, keepdims=True)
         for _ in range(6): off = nb @ off
         off = off[:, None] * gain + 0.02
-        A = S + u * h + n * off * 0.8; B = S - u * drop + n * (off + flare); C = S + u * h * 0.5 + n * 0.005; n0 = len(S)
+        # le haut de l'anneau affleure le tissu à cet endroit (juste au-dessus) : sans cela les deux surfaces se croisent en biais et le bord paraît déchiré
+        _, na = kdB.query(B0 + u * h, k=4); dA = np.maximum(disp[bodyV][na].max(1), 0)
+        for _ in range(3): dA = np.maximum(dA, nb @ dA)
+        dA = dA[:, None] + margin
+        _, nq = kdB.query(B0 - u * drop, k=4); dB = np.maximum(disp[bodyV][nq].max(1), 0)      # et le bas passe par-dessus ce qu'il recouvre (le pantalon, sous le bas du haut)
+        for _ in range(3): dB = np.maximum(dB, nb @ dB)
+        off = np.maximum(off, dB[:, None] + 0.02)
+        A = S + u * h + n * dA; B = S - u * drop + n * (np.maximum(off, dA) + flare); C = (S - u * (drop + 0.03) + n * 0.006) if lip else (S + u * h * 0.5 + n * 0.005); n0 = len(S)     # la lèvre rejoint la peau juste sous l'ourlet : le bord peint du vêtement, en marches d'escalier, reste caché
         Vv = np.concatenate([A, B, B, C]); Nn = np.concatenate([n, n, -u, -u]); T = []; Tw = []
         for i, j in segs:
             for r0, ref in ((0, n[i]), (2, -u[i])):
@@ -670,10 +690,10 @@ def cuffs(p, P, Pskin, Nskin, J):
     arm = bodyMask & (wArm > 0.3); leg = bodyMask & (wLeg > 0.3); torso = bodyMask & (wArm < 0.3) & (wHead < 0.3)
     top = p.get('top', 0.5); lg = p.get('leg', 0.5)
     ring(('arm', sl), armT0, sl, arm, arm & (armT0 > sl - 0.4) & (armT0 < sl - 0.16), limb('shoulder', 'elbow', 'hand', sl), SHIRT_UV, SHIRT_IN_UV, *((0.3, 0.03, 0.0, 0.55) if p['long'] else (0.4, 0.05, 0.02 + 0.04 * top, 1.0)))
-    ring(('leg', ll), legT0, ll, leg, leg & (legT0 > ll - 0.3) & (legT0 < ll - 0.12), limb('upper-leg', 'knee', 'ankle', ll), PANTS_UV, PANTS_IN_UV, 0.4, 0.05 if p['shorts'] else 0.14, 0.01 + 0.03 * lg, far=True)   # de loin, seul le bas de jambe garde son revers
-    ring(('waist',), V0[:, 1], HEM, torso, torso & (V0[:, 1] > HEM + 0.35) & (V0[:, 1] < HEM + 0.8), lambda B0: np.tile([[0.0, 1.0, 0.0]], (len(B0), 1)), SHIRT_UV, SHIRT_IN_UV, 0.3, 0.1, 0.02)
+    ring(('leg', ll), legT0, ll, leg, leg & (legT0 > ll - 0.3) & (legT0 < ll - 0.12), limb('upper-leg', 'knee', 'ankle', ll), PANTS_UV, PANTS_IN_UV, 0.4 if p['shorts'] else 0.3, 0.05 if p['shorts'] else 0.14, 0.0, 1.0 if p['shorts'] else 0.35, far=True, margin=0.014 if p['shorts'] else 0.006)   # de loin, seul le bas de jambe garde son revers
+    ring(('waist',), V0[:, 1], HEM, torso, torso & (V0[:, 1] > HEM + 0.35) & (V0[:, 1] < HEM + 0.8), lambda B0: np.tile([[0.0, 1.0, 0.0]], (len(B0), 1)), SHIRT_UV, SHIRT_IN_UV, 0.3, 0.1, 0.02, lip=False)
     cf = collar(V0); nk = bodyMask & (wArm < 0.4) & (V0[:, 1] > NECK[1] - 1.6) & (V0[:, 1] < NECK[1] + 0.28)
-    ring(('col',), -cf, 0.0, nk, nk & (cf > 0.25) & (cf < 0.5), lambda B0: un((B0 - (NECK + [0, 0.6, 0.1])) * [1, 1, 1]), SHIRT_UV, SHIRT_IN_UV, 0.2, 0.02, 0.0, 0.5, tangent=True)
+    ring(('col',), -cf, 0.0, nk, nk & (cf > 0.25) & (cf < 0.5), lambda B0: un((B0 - (NECK + [0, 0.6, 0.1])) * [1, 1, 1]), SHIRT_IN_UV if p.get('pat', 0) == 1 else SHIRT_UV, SHIRT_IN_UV, 0.22, 0.05, 0.0, 0.5, tangent=True)
     return out
 
 # ---------- Assemblage et export ----------
