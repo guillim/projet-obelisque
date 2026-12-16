@@ -114,9 +114,16 @@ const etatCalin = () => p.evaluate(() => { const g = window.__game, d = g.dummyB
   return { distance: +Math.hypot(d.x - w.x, d.y - w.y).toFixed(2), ecartMoi: a(w.h - to), ecartMannequin: a(d.h - to - Math.PI), capMannequinAffiche: +g.remotes()[0].h.toFixed(2) }; });
 await film('p-seq-calin-dessus', calin, true, 12, 5); console.log('câlin, après 1 s (écarts de cap en rad, 0 = face à face) :', JSON.stringify(await etatCalin()));
 await film('p-seq-calin-profil', calin, false, 12, 5); console.log('câlin de profil :', JSON.stringify(await etatCalin()));
+// Relevé puis départ : je suis à terre, joystick poussé (à fond, puis à la marche). La simulation rend la main à 65 % du relevé (GETUP_FREE) ; le clip doit se
+// fondre dans la course sans que le corps glisse accroupi. Une vue toutes les 50 ms à partir de 45 % du relevé.
+const releveDepart = mag => { const g = window.__game; window.__clear(); g.setProfile(0); g.setWalker({ x: 50, y: 40, vx: 0, vy: 0, h: 0 }, 0); window.__run(3);
+  g.meBody.tilt = Math.PI / 2; g.meBody.down = 1.6; window.__yaw = 0; g.stick(0, mag); window.__run(96 + 27);
+  return { who: 'moi', nx: 0, ny: -1, d: 6.5 }; };
+await film('p-seq-releve-depart-course', releveDepart, 1, 16, 3); await film('p-seq-releve-depart-marche', releveDepart, 0.28, 16, 3);
 // Saut d'une image : deux images rendues par pas de simulation (écran à 120 Hz, images sans pas de la vraie boucle : le tilt reçu est alors identique deux fois
-// de suite). Entre deux images voisines aucune articulation du promeneur 0 ne doit bouger de plus de 20 cm dans son repère (un changement d'état d'une image,
-// planche rigide ou chute rejouée, déplace le corps de 0,5 m et plus). Fenêtre réduite : le rendu logiciel est lent.
+// de suite). Entre deux images voisines aucune articulation du promeneur 0 ne doit bouger de plus de 30 cm dans son repère (un changement d'état d'une image,
+// planche rigide ou chute rejouée, déplace le corps de 0,6 m et plus ; les mouvements voulus les plus vifs donnent 21 cm au départ de la chute du plaquage
+// et 15 cm dans le clip « se relever »). Fenêtre réduite : le rendu logiciel est lent.
 const saut = async (name, setup, arg, steps) => {
   if (SEQ && !name.includes(SEQ)) return;
   await p.setViewportSize({ width: 330, height: 156 }); await p.evaluate(setup, arg);
@@ -127,13 +134,14 @@ const saut = async (name, setup, arg, steps) => {
       window.__t += 1000 / 60; g.clock(window.__t); g.step(1); }
     g.people.probe(-1); window.__plan = null; const pd = g.peds[0]; return { sautMax: +max.toFixed(3), aMs: at, down: +pd.down.toFixed(2), tilt: +pd.tilt.toFixed(2), vitesse: +pd.amp.toFixed(2) }; }, steps);
   await p.setViewportSize({ width: 1100, height: 520 }); console.log(name + ' (deux images par pas) :', JSON.stringify(r));
-  if (r.sautMax > 0.2) errs.push(`${name} : saut de ${r.sautMax} m en une image à ${r.aMs} ms`);
+  if (r.sautMax > 0.3) errs.push(`${name} : saut de ${r.sautMax} m en une image à ${r.aMs} ms`);
   if (r.down > 0 || r.tilt > 0) errs.push(`${name} : le promeneur n'est pas relevé à la fin du contrôle`);
 };
 // Plaqué de dos puis relevé et reparti (5,5 s) ; renversé par une voiture puis relevé (9 s)
 await saut('saut-plaquage', () => { const g = window.__game, pd = g.peds[0]; window.__clear(); window.__t += 9000; g.clock(window.__t); window.__run(3);
   Object.assign(pd.st, { x: 60, y: 40, h: 0, vx: 1.3, vy: 0 }); pd.tx = 75; pd.ty = 40; pd.wait = 0; pd.zone = 1; g.people.look(0, 3, 0x8c2f2a);
-  g.setWalker({ x: 58.75, y: 40, vx: 1.3, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render(); g.takedown(); }, null, 330);
+  window.__run(14);   // la marche du promeneur est établie avant le plaquage (sinon le fondu de départ compte comme un saut)
+  g.setWalker({ x: pd.st.x - 1.25, y: 40, vx: 1.3, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render(); g.takedown(); }, null, 330);
 await saut('saut-choc', async () => { const g = window.__game; g.setCar(0, { x: 23.5, y: -41, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0, h: 0 }, 0); window.__run(3); g.enter(); await new Promise(r => setTimeout(r, 60)); window.__run(3); }, null, 1);
 await saut('saut-choc', choc, -Math.PI / 2, 540);
 if (!SEQ || 'saut-choc'.includes(SEQ)) console.log('sortie de voiture :', await p.evaluate(async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); window.__run(5); g.exit(); await new Promise(r => setTimeout(r, 700)); window.__run(5); return g.mode(); }));
