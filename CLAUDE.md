@@ -29,6 +29,7 @@ In the game today:
 - Impact physics: pedestrians, the mannequin, other players and street furniture are thrown or knocked over, then people get back up.
 - Hug between two players: the hugged player is lulled for 5 seconds with hearts above the head. Offline, a "Mannequin" stands in and hugs back.
 - Punch (« POING » button on foot): the target staggers one step and recovers, nobody falls; works on pedestrians, the Mannequin and players (server check: range, line of sight, cooldown, 4 s protection for the target).
+- Takedown (« PLAQUER » button on foot): a two-hand shove, the target sits down, rolls onto its back, lies 3 s and gets up; 8 s immunity to takedown and punch, 6 s cooldown (`TAKE_*` in `shared/proto.ts`). The attacker stays standing.
 - Real traffic scheme: AI traffic only on the west carriageways; the east half is a pedestrian plaza with bollard rows at its entrances.
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
 - 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person.
@@ -121,9 +122,9 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (24 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
-3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 26 checks expected.
+1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
+2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
+3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 37 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 

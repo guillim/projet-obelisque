@@ -104,5 +104,44 @@ check('coup hors de portée : le geste part dans le vide', farB.kind === undefin
 await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [hitB.x, bob2.y]); await sleep(900);
 await C.evaluate(() => window.__game.punch()); await sleep(700);
 check('une fois la protection passée, Bob peut de nouveau être frappé', (await actB()).kind === 3);
+// Plaquage : Chloé plaque Bob ; Bob tombe à la renverse, reste environ 3 s à terre puis se relève ; Alice voit le geste et la chute.
+// Le serveur refuse : un coup de poing sur Bob à terre, un second plaquage de Chloé avant 5,5 s, un coup de poing ou un plaquage sur Bob pendant 8 s.
+await sleep(1700);   // les gestes précédents ne sont plus affichés
+const bob3 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })), idA = await A.evaluate(() => window.__game.net.id);
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.4, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [bob3.x, bob3.y]); await sleep(600);
+await C.evaluate(() => window.__game.takedown()); const tTake = Date.now(); await sleep(330);
+check('Chloé se fend jusqu\'au contact', Math.abs((await C.evaluate(() => window.__game.walker.x)) - bob3.x - 0.8) < 0.25);
+await sleep(900);
+const downB = await actB();
+check('Bob est plaqué : à terre, repoussé d\'un mètre environ', downB.kind === 5 && downB.down > 0 && downB.tilt > 1.4 && downB.x < bob3.x - 0.6 && downB.x > bob3.x - 1.6, JSON.stringify([downB, bob3]));
+check('Alice voit le plaquage de Chloé et Bob à terre', await A.evaluate(([c, bb]) => { const g = window.__game; return g.acts.get(c)?.kind === 4 && g.acts.get(bb)?.kind === 5 && (g.remotes().find(r => r.id === bb)?.tilt ?? 0) > 1.2; }, [idC, bobPos.id]));
+const gap = await C.evaluate(bx => window.__game.walker.x - bx, downB.x);
+check('les deux corps finissent écartés', gap > 1.5, gap.toFixed(2));
+await sleep(Math.max(0, tTake + 1900 - Date.now()));   // le geste de Chloé n'est plus affiché ; son délai de poing est passé, pas celui de plaquage
+await C.evaluate(([bb, a]) => { window.__game.sendPunch(bb, 0); window.__game.sendTake(a); }, [bobPos.id, idA]); await sleep(500);
+check('Bob à terre ne peut pas être frappé', (await actB()).kind !== 3 && await A.evaluate(c => window.__game.acts.get(c)?.kind === 1, idC));
+check('délai de Chloé : son second plaquage n\'est pas relayé', await A.evaluate(c => { const g = window.__game; return g.meBody.down === 0 && g.acts.get(c)?.kind !== 4; }, idC));
+await sleep(Math.max(0, tTake + 4700 - Date.now()));
+const upB = await actB();
+check('Bob s\'est relevé après environ 3 s', upB.down === 0 && upB.tilt === 0, JSON.stringify(upB));
+// Bob est debout, Chloé revient à portée : son coup de poing part dans le vide (protection de 8 s)
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [upB.x, bob3.y]); await sleep(500);
+await C.evaluate(id => window.__game.sendPunch(id, 0), bobPos.id); await sleep(500);
+const safeB = await actB();
+check('Bob relevé est protégé du coup de poing pendant 8 s', safeB.kind === undefined && Math.abs(safeB.x - upB.x) < 0.05, JSON.stringify(safeB));
+// Alice, qui n'a plaqué personne, tente de plaquer Bob : son geste part dans le vide lui aussi
+await A.evaluate(([x, y]) => window.__game.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }, 0), [upB.x, bob3.y]); await sleep(500);
+await A.evaluate(id => window.__game.sendTake(id), bobPos.id); await sleep(500);
+const safe2 = await actB();
+check('Bob relevé est protégé d\'un nouveau plaquage pendant 8 s (le geste part dans le vide)', Date.now() < tTake + 7800 && safe2.kind === undefined && safe2.down === 0 && await C.evaluate(a => window.__game.acts.get(a)?.kind === 4, idA), JSON.stringify(safe2));
+// Bob câline Alice : en léthargie, elle ne peut pas être plaquée (le délai de Chloé est passé, Alice est à portée et en vue)
+await B.evaluate(id => window.__game.sendHug(id), idA); await sleep(300);
+await C.evaluate(id => window.__game.sendTake(id), idA); await sleep(500);
+check('une joueuse en léthargie ne peut pas être plaquée (le geste part dans le vide)', await A.evaluate(c => { const g = window.__game; return g.lulled() && g.meBody.down === 0 && g.acts.get(g.net.id)?.kind !== 5 && g.acts.get(c)?.kind === 4; }, idC));
+// Une fois le délai de Chloé et la protection de Bob (8 s) passés, Bob peut de nouveau être plaqué
+await sleep(Math.max(0, tTake + 9200 - Date.now()));
+await C.evaluate(() => window.__game.takedown()); await sleep(1100);
+const again2 = await actB();
+check('une fois la protection passée, Bob peut de nouveau être plaqué', again2.kind === 5 && again2.down > 0, JSON.stringify(again2));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);
