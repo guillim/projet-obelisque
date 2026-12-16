@@ -25,7 +25,7 @@ const strip = async (name, setup, n, every = 3) => {
   if (SEQ && !name.includes(SEQ)) return {};
   const shots = [], cam = await p.evaluate(setup);
   for (let k = 0; k < n; k++) {
-    await p.evaluate(([c, every]) => { const g = window.__game; for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); const d = c.d ?? 5; g.shot(c.x + c.nx * d, 1.25, -(c.y + c.ny * d), c.x, 0.95, -c.y, 34); }, [cam, every]);
+    await p.evaluate(([c, every]) => { const g = window.__game; for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); const d = c.d ?? 5; g.shot(c.x + c.nx * d, c.cy ?? 1.25, -(c.y + c.ny * d), c.x, c.ty ?? 0.95, -c.y, c.fov ?? 34); }, [cam, every]);
     shots.push((await p.screenshot({ type: 'jpeg', quality: 88, clip: { x: 330, y: 95, width: 440, height: 330 } })).toString('base64'));
   }
   const q = await b.newPage({ viewport: { width: 440 * Math.ceil(n / 2), height: 2 * 352 } });
@@ -185,6 +185,22 @@ const trans = await p.evaluate(() => { const g = window.__game, P = g.people, J 
   out['coût de 50 poses en mouvement (ms)'] = +((performance.now() - t0) / 200).toFixed(3);
   P.probe(-1); for (let i = 0; i < 50; i++) P.hide(i); return out; });
 console.log('glissement (m/s) moyenne, 95e centile, images au sol :', JSON.stringify(trans, null, 1).replace(/\[\n\s+/g, '[').replace(/,\n\s+(?=[-\d])/g, ', ').replace(/\n\s+\]/g, ']'));
+// Visages (T4), dans le vrai jeu hors ligne, cadrés sur les têtes. Câlin : je serre le mannequin, les deux sourient, il ferme les yeux (léthargie).
+const reset = () => { const g = window.__game, d = g.dummyBody.st; for (const pd of g.peds) { pd.st.x = -70; pd.st.y = 112; }
+  for (let j = 0; j < 12; j++) { window.__t += 1000; g.clock(window.__t); g.render(); g.step(1); }      // 12 s d'un coup : délais de câlin et de riposte écoulés
+  d.x = 22.5; d.y = -30; d.h = 0; d.vx = d.vy = 0; g.dummyBody.tilt = 0; g.dummyBody.down = 0; g.setProfile(6); };
+await p.evaluate(reset);
+console.log('visages, câlin :', JSON.stringify(await strip('p-seq-visage-calin', () => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x + 0.62, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.hug();
+  return { x: d.x + 0.4, y: d.y, nx: 0.12, ny: -0.99, d: 4, cy: 1.56, ty: 1.5, fov: 16.5 }; }, 12, 24)), JSON.stringify(await p.evaluate(() => { const P = window.__game.people; return { moi: [...P.expr(36)].map(v => +v.toFixed(2)), mannequin: [...P.expr(37)].map(v => +v.toFixed(2)) }; })));
+// Coup de poing : la surprise du mannequin, vu de trois quarts face (une vue toutes les 50 ms)
+await p.evaluate(reset);
+console.log('visages, coup de poing :', JSON.stringify(await strip('p-seq-visage-poing', () => { const g = window.__game, d = g.dummyBody.st; g.setProfile(0); g.setWalker({ x: d.x + 1.25, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.punch();
+  return { x: d.x - 0.1, y: d.y, nx: 0.85, ny: -0.53, d: 4.2, cy: 1.62, ty: 1.52, fov: 10 }; }, 14)));
+// Clignement : on avance jusqu'au prochain battement de paupières du mannequin, puis une vue par image (17 ms)
+await p.evaluate(reset);
+await p.evaluate(() => { const g = window.__game, P = g.people; g.setWalker({ x: 30, y: -30, vx: 0, vy: 0, h: 0 }, 0); let prev = 0;
+  for (let j = 0; j < 500; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); const b = P.expr(37)[0]; if (b > 0 && prev === 0) break; prev = b; } window.__t -= 3000 / 60; });
+console.log('visages, clignement :', JSON.stringify(await strip('p-seq-visage-clin', () => { const g = window.__game, d = g.dummyBody.st; return { x: d.x, y: d.y, nx: 1, ny: 0, d: 3.5, cy: 1.55, ty: 1.52, fov: 6 }; }, 14, 1)));
 // Boutons à pied sur un écran de téléphone (844 × 390) : près d'une voiture et du mannequin, MONTER, CÂLIN, POING et PLAQUER sont affichés ensemble
 const m = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage(); m.on('pageerror', e => errs.push(String(e)));
 await m.goto('file://' + process.cwd() + '/dist/index.html#test'); await m.waitForFunction(() => window.__game);

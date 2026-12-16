@@ -34,9 +34,9 @@ In the game today:
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
 - 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person.
 
-Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have simple hair, no facial expressions, slightly irregular sleeve hems up close; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
+Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have stylised hair (two alpha-tested layers on the 3 nearest people, a flat shell beyond; rigid, jagged fringes up close); faces blink, smile in a hug and show surprise on impact, but only on the 3 nearest people and too small to read at the normal game camera, no teeth; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
 
-Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
+Owner's later verdict on iPhone (16 Dec, build with real traffic scheme, punch, takedown, character passes 3 and 4): still extremely fluid, graphics going in the right direction. Earlier verdict the same day: fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
 
 **Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
 
@@ -52,7 +52,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 **Content**
 
-- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons.
+- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the street actions (punch, kick, takedown, choke hold): no blood, no injury, no weapons. A hold always ends with the target tapping out and being released; nobody passes out.
 
 **Engineering**
 
@@ -123,7 +123,7 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 ## 7. Checks before reporting
 
 1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
+2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/looks.mjs` (character close-ups), `node test/env.mjs` (environment at player height, `qa/e-*.jpg`) and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140; 39–131 today) and triangles (≈ 260–350k in ordinary views; the hug and crowd views reach about 375k).
 3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 37 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
@@ -144,7 +144,8 @@ The main session is an **orchestrator**. It must keep its own context small, bec
 Rules for the orchestrator:
 
 - **It does not implement.** No editing source files, no running builds, bakes or test suites, no reading large files or tool output in the main context. Its tools are `CLAUDE.md`, `PLAN.md`, short git commands, and subagents.
-- **It delegates every task** to a `builder` subagent (`.claude/agents/builder.md`), one task ID from `PLAN.md` per subagent. Independent tasks can run in parallel; tasks touching the same files run one after another.
+- **It delegates every task** to a subagent from `.claude/agents/`, one task ID from `PLAN.md` per subagent, each with a pinned model and effort: `builder-visual` (top model, high effort: bake, scene, vehicles, animation), `builder-gameplay` (Sonnet, medium: actions, server, simulation, tests, tooling), `checker-merger` (Haiku, low: merges and runs the checks), `goldfish-reviewer` (top model, high), and the generic `builder` as a fallback.
+- **Keep agents small** (audit of 16 Dec: 92 % of tokens were context re-read on each tool call). One task is about 50 tool calls; split larger ones (for example ground / trees / sculpture, not "environment"). Review fixes go to a fresh agent with the reviewer's findings, not to the builder that already carries a full context. Merges go to `checker-merger`. Independent tasks can run in parallel; tasks touching the same files run one after another.
 - **Briefs are self-contained.** A subagent starts with no memory of the conversation, so the brief names the task ID, the goal in the owner's words, the files to start from, the constraints that apply, and what "done" looks like. If the brief needs more than that, the missing knowledge belongs in `CLAUDE.md` or `PLAN.md` first.
 - **Reports are short.** Builders answer in at most 12 lines and write the detail into `PLAN.md` and `PROGRESS.md`. The orchestrator reads the report and one or two images, not the logs.
 - **Fresh-eyes review before telling the owner.** After a builder reports `done` on anything the owner will see, a `goldfish-reviewer` subagent (`.claude/agents/goldfish-reviewer.md`) checks it from the repo alone. Its findings go back to a builder, not into the orchestrator's hands.
