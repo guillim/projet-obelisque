@@ -1,6 +1,6 @@
 # Projet Obélisque — project memory
 
-Read this first. It records what we are building, why each technical decision was made, and the rules that must keep holding. Update it whenever a decision changes. Session-by-session history lives in `PROGRESS.md`.
+Read this first. It records what we are building, why each technical decision was made, and the rules that must keep holding. Update it whenever a decision changes. The shared task list, done and planned, is `PLAN.md`: every agent reads and updates it. Detailed technical history of each pass lives in `PROGRESS.md`.
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, in French or English. Code comments, UI text, commit messages and docs are in French; keep that.
 
@@ -99,7 +99,7 @@ Motion-capture clips (Quaternius, CC0) would look better but the host was blocke
 - `client/test/` — `sim.test.ts` (vitest), `shots.mjs`, `cast.mjs`, `multi.mjs` (Playwright).
 - `server/` — `index.ts` (HTTP static + `ws` relay), `bots.mjs` (load test).
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`.
-- `deploy/`, `docs/design.md`, `docs/plan.md`, `PROGRESS.md`, `README.md`.
+- `PLAN.md` (shared task list), `PROGRESS.md` (technical log), `.claude/agents/` (builder and fresh-context reviewer), `deploy/`, `docs/design.md`, `README.md`.
 
 ## 6. Commands
 
@@ -131,9 +131,24 @@ Test notes: Playwright runs system Chrome with `--use-angle=swiftshader` in `#te
 - Be honest about limits. Say what is not photoreal, what is untested, what is blocked.
 - Do not leave abandoned code or infrastructure behind.
 
-## 9. Open items
+## 9. Working mode: one orchestrator, many short-lived workers
 
-- Owner to confirm on iPhone: fluidity with the pixel-ratio cap at 2, load time of the 3.2 MB page, look of the new characters.
-- Characters: better hair, cleaner hems, facial variety, motion-captured animation if the host is allowed.
-- Map: real dimensions of the square from open data once those hosts are allowed.
-- Multiplayer deployment: on hold until the owner asks.
+The main session is an **orchestrator**. It must keep its own context small, because a long session that reads code and build output fills up and then forgets the project's reasons. This follows the Elephant-Goldfish idea: one agent keeps the long memory, and fresh agents that see only the written documents do the work and the reviews.
+
+Rules for the orchestrator:
+
+- **It does not implement.** No editing source files, no running builds, bakes or test suites, no reading large files or tool output in the main context. Its tools are `CLAUDE.md`, `PLAN.md`, short git commands, and subagents.
+- **It delegates every task** to a `builder` subagent (`.claude/agents/builder.md`), one task ID from `PLAN.md` per subagent. Independent tasks can run in parallel; tasks touching the same files run one after another.
+- **Briefs are self-contained.** A subagent starts with no memory of the conversation, so the brief names the task ID, the goal in the owner's words, the files to start from, the constraints that apply, and what "done" looks like. If the brief needs more than that, the missing knowledge belongs in `CLAUDE.md` or `PLAN.md` first.
+- **Reports are short.** Builders answer in at most 12 lines and write the detail into `PLAN.md` and `PROGRESS.md`. The orchestrator reads the report and one or two images, not the logs.
+- **Fresh-eyes review before telling the owner.** After a builder reports `done` on anything the owner will see, a `goldfish-reviewer` subagent (`.claude/agents/goldfish-reviewer.md`) checks it from the repo alone. Its findings go back to a builder, not into the orchestrator's hands.
+- **The files are the memory.** A decision that is only in the conversation is lost when the thread closes. Write decisions to `CLAUDE.md`, tasks and results to `PLAN.md`, before ending a turn.
+- **The orchestrator owns three things itself:** talking with the owner, ordering `PLAN.md`, and the final publish and push.
+
+Exception: a change of a few lines to a document, or a one-line answer to the owner, does not need a subagent.
+
+Starting a new session: read `CLAUDE.md`, read `PLAN.md`, check "Waiting on the owner", then take the first `todo` task in "Next" and delegate it.
+
+## 10. Open items
+
+See `PLAN.md`: "Waiting on the owner" and "Next".

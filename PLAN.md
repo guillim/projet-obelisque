@@ -1,0 +1,83 @@
+# Projet Obélisque — shared plan
+
+The single place where every agent working on this project reads what is done, what is next, and who is on what. `CLAUDE.md` explains why; this file says what and who. `PROGRESS.md` keeps the detailed technical log of each pass.
+
+## How to use this file
+
+1. **Read** `CLAUDE.md`, then this file, before touching anything.
+2. **Claim** a task before starting: set `Status` to `doing` and put your name in `Owner` (for example `orchestrator`, `builder-1`). Commit that change first, so two agents never take the same task.
+3. **One task, one owner.** If you need a piece of someone else's task, add a note under it instead of editing their work.
+4. **Finish** by setting `Status` to `done` or `blocked`, filling `Result` in one or two lines (what changed, what was verified, what was not), and adding a line to the log at the bottom.
+5. **New ideas** go in the backlog with the next free ID. Do not start them unless the owner or the orchestrator has ordered them into "Next".
+6. **Never mark `done` on trust.** `done` means the checks in `CLAUDE.md` section 7 ran and passed. If something could only be checked in emulation, say so in `Result`.
+
+Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
+
+## Waiting on the owner
+
+| ID | What | Since |
+|---|---|---|
+| H1 | Test the 16 Dec build on iPhone: fluidity with the pixel-ratio cap at 2, load time of the 3.2 MB page, look and movement of the new characters | 16 Dec |
+| H2 | Allow `quaternius.com` in Claude's allowed domains, if motion-captured animation is wanted (T2) | 16 Dec |
+| H3 | Allow open-data hosts (OpenStreetMap / Overpass, Paris open data), if real dimensions of the square are wanted (T6) | earlier |
+| H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
+| H5 | His time on the 14 coins and his view on the course length | earlier |
+
+## Next (ordered)
+
+The owner's current direction: push realism further, characters first, without losing fluidity.
+
+| ID | Task | Status | Owner | Notes |
+|---|---|---|---|---|
+| T1 | Characters, visual pass 3: cleaner sleeve and trouser hems, real hair volume (short styles look painted on), more varied faces, less skin-tight clothing on some profiles | todo | — | All in `tools/humans/bake.py`. Check with `test/cast.mjs` close-ups |
+| T2 | Motion-captured animation in place of the computed gait | blocked | — | Needs H2. Plan: retarget CC0 clips to the 22-bone rig offline, store sampled poses in the bone-texture format |
+| T3 | Animation polish with the current computed system: hands and fingers, running arms, turning, start and stop, idle variety | todo | — | `client/src/people.ts`, `pose()`. Independent of T2 |
+| T4 | Faces: blinking and a few expressions (smile on hug, surprise on impact) | todo | — | Needs extra bones or morph deltas in the bake; measure the cost first |
+| T5 | Verify the hug pose and the knocked-down pose with the new skeleton, from close up | todo | — | Only seen from far in captures so far |
+| T6 | Real dimensions and layout of the square from open data | blocked | — | Needs H3. `shared/world.ts` values are provisional |
+| T7 | Environment realism pass 2: materials, façade relief, vegetation, water, night or golden-hour variant | todo | — | Keep the draw-call budget (≤ ~140) |
+| T8 | Cars: more realistic bodies and interiors, wheels that steer and spin visibly, damage-free impact reactions | todo | — | No real brands |
+| T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo | blocked | — | Needs H4. Script ready in `deploy/setup.sh` |
+| T10 | Real-phone multiplayer test: hug, hit relay, shared props, tag between two iPhones | blocked | — | Needs T9 |
+| T11 | Load time: lighter page (texture compression, smaller character data, lazy decode) | todo | — | Page went from 0.7 MB to 3.2 MB with the new characters |
+| T12 | Refresh `README.md` and `docs/design.md` to match the code (they still mention early choices such as Colyseus) | todo | — | Small |
+
+## Backlog (not ordered, not started)
+
+| ID | Idea |
+|---|---|
+| B1 | Sounds for footsteps, crowd, impacts on people |
+| B2 | Battle-royale style mode, the owner's second gameplay option after free roam |
+| B3 | Player customisation: choose profile and shirt colour on the start screen |
+| B4 | More pedestrians behaviours: groups, sitting on benches, phone in hand |
+| B5 | Emoji reactions between players |
+| B6 | Lap leaderboard kept on the server |
+| B7 | Install as a home-screen app (manifest, icons) once hosted on a real URL |
+
+## Done
+
+| ID | Task | When | Result |
+|---|---|---|---|
+| D1 | Research: how to get an AI to build a browser game from prompts | Dec | Report and prompt skeleton written in the first session (not in this repo) |
+| D2 | Research: best stack for rendering and performance | Dec | Three.js 0.187 on WebGL2, Vite, TypeScript. Reasons in `CLAUDE.md` |
+| D3 | Critical review of the plan before building | Dec | Plan v3: small map, 2D simulation, on foot and car from v1 |
+| D4 | v1: one car on the square, touch controls, lap timer | Dec | Owner on iPhone: fluidity and handling "incroyable" |
+| D5 | On foot and car in the same session, enter and exit | Dec | Owner confirmed |
+| D6 | Multiplayer relay server and client (rooms of 12, shared cars, reconnect) | Dec | 17 emulated checks pass. Never run between real phones |
+| D7 | Environment pass: palaces, fountains with jets, lamps, river, bridge, trees, street furniture, sky, baked shadows | Dec | Owner: fluidity still perfect |
+| D8 | Hug: 5 s lull with hearts, offline mannequin that hugs back | Dec | Emulated only for two real players |
+| D9 | AI traffic on lanes, pedestrians, minimap, sounds, tyre smoke and skid marks | Dec | — |
+| D10 | Impact physics: people thrown and getting back up, knockable bollards and signals, shared knocked props | Dec | Owner: "C'est très bien" |
+| D11 | Gold coins challenge, tag game, anti-teleport fix on the server | Dec | 17 checks pass |
+| D12 | Characters v1: articulated primitives, painted faces, 10 profiles | 16 Dec | Superseded by D13 |
+| D13 | Characters v2: real human meshes (MakeHuman CC0), offline bake, instanced skinning, two detail levels | 16 Dec | 16 unit tests and 17 multiplayer checks pass, no page errors. Not yet seen on iPhone (H1) |
+| D14 | Resolution: pixel-ratio cap raised from 1.5 to 2, dynamic guard kept | 16 Dec | Not yet seen on iPhone (H1) |
+| D15 | Repo pushed to GitHub, `CLAUDE.md` and this plan written | 16 Dec | — |
+
+## Log
+
+Newest first. One line per finished task or decision: date, who, what.
+
+- 16 Dec — orchestrator — Plan file created; old `docs/plan.md` removed. Orchestrator and fresh-context reviewer rules added to `CLAUDE.md`.
+- 16 Dec — orchestrator — D13, D14 published to the artifact and pushed. Waiting on H1.
+- 16 Dec — owner — Deployment postponed until the game is much better (H4).
