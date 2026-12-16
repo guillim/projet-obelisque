@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, CHOKE_S, CHOKE_TAP_S, CHOKE_WAIT_S, spawnPoint } from '@shared/proto';
 import { makeWalker, sightBlocked, stepWalker, WALKER_R, type WalkerState } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
-import { GETUP_HOLD, GETUP_RATE, holdPed, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed } from '@shared/peds';
+import { GETUP_HOLD, GETUP_RATE, holdPed, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed, type Ped } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet } from './cars';
-import { ACT_DOWN, ACT_HIT, ACT_PUNCH_R, ACT_TAKE, buildPeople } from './people';
+import { ACT_DOWN, ACT_DUO_A, ACT_DUO_B, ACT_HIT, ACT_PUNCH_R, ACT_TAKE, PRISE, buildPeople, type Pose } from './people';
 import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll, setTouchStick, tapButton } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
@@ -104,6 +104,7 @@ const myState = () => mode === 'car'
   : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0, tl: +meBody.tilt.toFixed(2), z: +meBody.z.toFixed(2) };
 
 function enterCar(): void {
+  if (duo) return;
   if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stun || nowMs < punchUntil) return;
   const i = nearCar; entering = true;
   sendState(myState());
@@ -163,6 +164,7 @@ function onHug(from: number, to: number): void {
 }
 net.onHug = onHug;
 function hug(): void {
+  if (duo) return;
   if (mode !== 'foot' || lulled() || nowMs < hugCd || meBody.down > 0 || meBody.stun || nowMs < punchUntil) return;
   const to = aim(HUG_RANGE, true, false);   // n'importe qui debout à portée, de tous côtés, sans obstacle entre nous (pas de câlin à quelqu'un à terre ni déjà câliné)
   if (to === NOBODY) return;
@@ -226,7 +228,7 @@ function aim(range: number, awake = false, front = true): number {
   aimD = aimBest; return aimTo;
 }
 function punch(): void {
-  if (mode !== 'foot' || entering || lulled() || nowMs < punchCd || meBody.down > 0 || meBody.stun) return;
+  if (duo || mode !== 'foot' || entering || lulled() || nowMs < punchCd || meBody.down > 0 || meBody.stun) return;
   const to = aim(PUNCH_RANGE);
   punchCd = nowMs + PUNCH_CD_MS; punchUntil = nowMs + PUNCH_LOCK_MS; punchAt = nowMs + PUNCH_HIT_MS; punchTo = to; reach = PUNCH_REACH; punchSide ^= 1;
   acts.set(net.id, { kind: ACT_PUNCH_R + punchSide, t0: nowMs });
@@ -244,8 +246,11 @@ net.onPunch = (from, to, k) => {
 // Même relais et mêmes cibles que le coup de poing. Le Mannequin, hors ligne, plaque en retour une fois relevé.
 let takeCd = 0, dummyTake = 0;
 function takedown(): void {
+  if (duo) { if (chokeOpen(duo)) duo.press = nowMs; return; }   // au sol : la seconde pression lance l'étranglement
   if (mode !== 'foot' || entering || lulled() || nowMs < takeCd || nowMs < punchUntil || meBody.down > 0 || meBody.stun) return;
   const to = aim(TAKE_RANGE, true);
+  // Hors ligne, sur le Mannequin ou un promeneur : prise au sol à deux (T18) ; refusée (délai court) s'il n'y a pas la place d'aller au sol
+  if (!net.online && to !== NOBODY) { const ok = duoStart(to); takeCd = nowMs + (ok ? TAKE_CD_MS : TAKE_MISS_CD_MS); if (ok) { punchUntil = 0; punchTo = NOBODY; } return; }
   takeCd = nowMs + (to === NOBODY ? TAKE_MISS_CD_MS : TAKE_CD_MS); punchCd = Math.max(punchCd, nowMs + TAKE_LOCK_MS);
   punchUntil = nowMs + TAKE_LOCK_MS; punchAt = nowMs + TAKE_HIT_MS; punchTo = to; reach = TAKE_REACH;
   acts.set(net.id, { kind: ACT_TAKE, t0: nowMs });
@@ -273,6 +278,83 @@ function fallDir(x: number, y: number, fromX: number, fromY: number): [number, n
 }
 // Une personne à terre est solide : trois cercles le long du corps allongé (tête derrière le repère, jambes devant) repoussent qui marche dessus
 function clearLying(s: { x: number; y: number }, x: number, y: number, h: number): void { const c = Math.cos(h), sn = Math.sin(h); for (const o of [-0.75, -0.15, 0.45]) pushOut(s, x + c * o, y + sn * o, 0.5); }
+// --- Prise au sol (T18), hors ligne, sur le Mannequin ou un promeneur : amenée au sol où je tombe avec la cible, contrôle au sol, puis, si le bouton
+// (devenu « ÉTRANGLER ») est pressé dans les CHOKE_WAIT_S secondes, étranglement de CHOKE_S secondes : la personne tenue tape au sol, je la lâche
+// aussitôt, nous nous relevons. Rien de violent, personne n'est blessé. Les deux corps jouent des clips écrits pour aller ensemble
+// (tools/anim/prise.py), chacun autour d'une racine fixe placée dans un repère commun : origine = la cible au départ, axe = sens de l'attaque. ---
+interface Duo { to: number; t0: number; press: number; c: number; s: number; h: number; ox: number; oy: number; sx: number; sy: number; thud: boolean }
+let duo: Duo | null = null;
+const PK = 1 / PRISE.fps, DUO_SOL = PRISE.sol * PK, DUO_CTRL = PRISE.ctrl * PK, DUO_END = PRISE.fin * PK, DUO_FREE = PRISE.libre * PK, DUO_IN = (PRISE.serre - PRISE.ctrl) * PK, DUO_TURN = PRISE.a1[2] * Math.PI / 180;
+// Place nécessaire, dans le repère de la prise (le long de l'attaque, à droite) : le corps allongé de la cible, moi en travers à sa droite, mon élan
+const DUO_ROOM = [[2.2, 0], [1.1, 0], [1.5, 0.9], [0.5, 1.4], [1.2, -0.8], [PRISE.a0, 0]];
+const sm = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+// Temps dans les clips (s) : amenée et contrôle au rythme réel ; puis attente sur la pose de contrôle ; sans seconde pression, relevé (à partir du repère
+// « lache ») ; avec, serrage, pose tenue, trois frappes dans les CHOKE_TAP_S dernières secondes, relâchement et relevé.
+function duoTime(d: Duo): number {
+  const el = (nowMs - d.t0) / 1000;
+  if (el < DUO_CTRL) return el;
+  if (d.press < 0) return el < DUO_CTRL + CHOKE_WAIT_S ? DUO_CTRL : PRISE.lache * PK + (el - DUO_CTRL - CHOKE_WAIT_S);
+  let ph = el - Math.max(DUO_CTRL, (d.press - d.t0) / 1000);
+  if (ph < DUO_IN) return DUO_CTRL + ph;
+  ph -= DUO_IN;
+  if (ph < CHOKE_S) return PRISE.serre * PK + Math.max(0, ph - (CHOKE_S - CHOKE_TAP_S)) / CHOKE_TAP_S * (PRISE.tape - PRISE.serre) * PK;
+  return PRISE.tape * PK + (ph - CHOKE_S);
+}
+const duoBody = (code: number): Ped => code === DUMMY ? dummyBody : peds[PED_CODE - code];
+// L'étranglement est proposé une fois au sol, tant que l'attente n'est pas écoulée
+const chokeOpen = (d: Duo): boolean => { const el = (nowMs - d.t0) / 1000; return d.press < 0 && el >= DUO_SOL && el < DUO_CTRL + CHOKE_WAIT_S; };
+function duoFree(x: number, y: number, c: number, s: number): boolean {
+  for (const [X, Z] of DUO_ROOM) {
+    const px = x + c * X + s * Z, py = y + s * X - c * Z;
+    if (Math.abs(px) > WORLD.halfW - 0.5 || Math.abs(py) > WORLD.halfH - 0.5 || !inSight(x, y, px, py)) return false;
+    if (world.props.some(q => !q.down && Math.hypot(q.x - px, q.y - py) < 0.55 + q.r)) return false;
+  }
+  return true;
+}
+// Départ : dans l'axe de l'attaque s'il y a la place d'aller au sol, sinon en tournant autour de la cible (jusqu'à 1 rad) ; refusé s'il n'y a de place nulle part
+function duoStart(to: number): boolean {
+  const t = standing(to); if (!t) return false;
+  const a0 = Math.atan2(t.y - walker.y, t.x - walker.x);
+  for (const da of [0, 0.5, -0.5, 1, -1]) {
+    const c = Math.cos(a0 + da), s = Math.sin(a0 + da); if (!duoFree(t.x, t.y, c, s)) continue;
+    takedownPed(duoBody(to), c, s, 2, false);
+    duo = { to, t0: nowMs, press: -1, c, s, h: a0 + da, ox: t.x, oy: t.y, sx: walker.x, sy: walker.y, thud: false };
+    return true;
+  }
+  return false;
+}
+// Un pas de simulation pendant la prise : ni joystick ni collisions pour nous deux (la place a été vérifiée au départ), les autres sont repoussés
+function duoStep(d: Duo): void {
+  const el = (nowMs - d.t0) / 1000, ct = duoTime(d), b = duoBody(d.to), ts = b.st;
+  // La cible : tenue à terre, son repère glisse vers l'endroit où elle s'allonge ; elle se relève une seconde après avoir été lâchée
+  const e = sm(el / 0.5); ts.x = d.ox + d.c * PRISE.b * e; ts.y = d.oy + d.s * PRISE.b * e; ts.vx = ts.vy = 0; ts.h = lerpAngle(ts.h, d.h + Math.PI, 0.3);
+  if (ct < DUO_FREE) b.down = Math.max(b.down, 1);
+  // Moi : un pas d'élan jusqu'à portée de bras, puis mon repère glisse vers l'endroit où je finirai debout, à côté d'elle
+  const x0 = d.ox + d.c * PRISE.a0, y0 = d.oy + d.s * PRISE.a0, x1 = d.ox + d.c * PRISE.a1[0] + d.s * PRISE.a1[1], y1 = d.oy + d.s * PRISE.a1[0] - d.c * PRISE.a1[1];
+  const u = sm(el / 0.25), v = sm((el - 0.25) / (DUO_CTRL - 0.25));
+  walker.x = d.sx + (x0 - d.sx) * u + (x1 - x0) * v; walker.y = d.sy + (y0 - d.sy) * u + (y1 - y0) * v; walker.vx = walker.vy = 0;
+  walker.h = ct < DUO_CTRL ? lerpAngle(walker.h, d.h, 0.35) : lerpAngle(walker.h, d.h + DUO_TURN, 0.04);   // au sol, mon cap rejoint doucement celui du relevé
+  if (!d.thud && el >= DUO_SOL - 0.1) { d.thud = true; thud(0.7); }
+  // Personne ne traverse les deux corps au sol
+  for (let i = 0; i < crowdShown; i++) { const pd = peds[i]; if (pd === b || pd.down > 0) continue; clearLying(pd.st, ts.x, ts.y, ts.h); pushOut(pd.st, walker.x, walker.y, 0.8); }
+  if (d.to !== DUMMY && !net.online && dummyBody.down === 0) { clearLying(dummyBody.st, ts.x, ts.y, ts.h); pushOut(dummyBody.st, walker.x, walker.y, 0.8); }
+  if (ct >= DUO_END) {   // debout : je reprends la main ; le Mannequin, comme avant, plaque une fois en retour (ancienne poussée debout)
+    duo = null; punchUntil = 0; punchCd = nowMs + 300; takeCd = Math.max(takeCd, nowMs + 1500);
+    if (d.to === DUMMY) dummyTake = nowMs + 3200;
+  }
+}
+// Pose d'une personne prise dans la séquence : geste, temps dans le clip et racine imposée
+function duoPose(code: number, p: Pose): Pose {
+  const d = duo; if (!d) return p;
+  const ct = duoTime(d);
+  if (code === net.id) {
+    p.act = ACT_DUO_A; p.actT = ct;
+    if (ct < DUO_CTRL) { const u = sm((nowMs - d.t0) / 250); const k = PRISE.ra - PRISE.a0;   // la racine du clip d'amenée est en avant de mon point de départ
+      p.ax = d.sx + (d.ox + d.c * PRISE.a0 - d.sx) * u + d.c * k; p.ay = d.sy + (d.oy + d.s * PRISE.a0 - d.sy) * u + d.s * k; p.ah = d.h; }
+    else { p.ax = d.ox + d.c * PRISE.a1[0] + d.s * PRISE.a1[1]; p.ay = d.oy + d.s * PRISE.a1[0] - d.c * PRISE.a1[1]; p.ah = d.h + DUO_TURN; }
+  } else if (code === d.to && ct < DUO_FREE + 0.3) { p.act = ACT_DUO_B; p.actT = ct; p.ax = d.ox + d.c * PRISE.b; p.ay = d.oy + d.s * PRISE.b; p.ah = d.h + Math.PI; }
+  return p;
+}
 // Instant du contact : la cible encaisse (si elle est encore debout et à portée). Coup de poing : elle recule d'un pas, dos à l'auteur du coup. Plaquage : elle tombe.
 function land(from: number, to: number, take = false): void {
   const a = from === net.id ? walker : remotes.find(r => r.id === from), t = standing(to);
@@ -433,7 +515,8 @@ function step(): void {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const st = readStick(), slow = lulled() ? 0.12 : 1;
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
-    if (meBody.down > 0) { stepKnocked(meBody, DT, allCarStates); if (meBody.take) clearProps(walker); }   // renversé ou plaqué : plus de contrôle jusqu'à se relever
+    if (duo) duoStep(duo);
+    else if (meBody.down > 0) { stepKnocked(meBody, DT, allCarStates); if (meBody.take) clearProps(walker); }   // renversé ou plaqué : plus de contrôle jusqu'à se relever
     else {
       if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - GETUP_RATE * DT);
       const rising = meBody.tilt > GETUP_HOLD;   // se relève : pas de déplacement avant d'être sur ses pieds, puis le joystick reprend la main (le clip se fond dans la marche)
@@ -456,7 +539,7 @@ function step(): void {
       for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); shake = 1; break; } }
     }
     // Actions de rue (câlin, poing, plaquer) : proposées seulement s'il y a quelqu'un debout à portée, en vue ; hystérésis pour ne pas clignoter à la limite
-    const tgt = meBody.down > 0 || meBody.stun || lulled() ? NOBODY : aim(STREET_OUT, true, false);
+    const tgt = duo || meBody.down > 0 || meBody.stun || lulled() ? NOBODY : aim(STREET_OUT, true, false);
     streetOn = tgt !== NOBODY && aimD < (streetOn ? STREET_OUT : STREET_IN); nearPlayer = streetOn ? tgt : -1;
     nearCar = -1; let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
@@ -512,6 +595,7 @@ function drawMap(): void {
 }
 
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
+let chokeShown = false;
 const hugEl = el('hug'), punchEl = el('punch'), takeEl = el('take'), lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netBox = el('netbox'), netState = el('netState'), boardEl = el('board');
 let flashUntil = 0, hudTick = 0;
@@ -527,7 +611,9 @@ function hud(now: number): void {
   body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled());
   body.classList.toggle('street', mode === 'foot' && streetOn && !lulled()); hugEl.classList.toggle('wait', now < hugCd);
   punchEl.classList.toggle('wait', now < punchCd || meBody.down > 0 || !!meBody.stun);
-  takeEl.classList.toggle('wait', now < takeCd || now < punchUntil || meBody.down > 0 || !!meBody.stun);
+  const choke = !!duo && chokeOpen(duo); body.classList.toggle('duo', choke);
+  if (choke !== chokeShown) { chokeShown = choke; takeEl.lastChild!.textContent = choke ? 'ÉTRANGLER' : 'PLAQUER'; }
+  takeEl.classList.toggle('wait', duo ? !choke : now < takeCd || now < punchUntil || meBody.down > 0 || !!meBody.stun);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
   if (lu) lullEl.textContent = `♥ Câlin de ${lullFrom}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
   exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4);
@@ -601,7 +687,7 @@ function renderRemotes(dt: number): void {
     if (onFoot) {
       const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
-      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > GETUP_HOLD ? 0 : speed, lift: r.z, tilt: r.tilt, hug: hugging(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: actOf(r.id), actT: actT(r.id) }, nowMs / 1000);
+      people.pose(rv.slot, duoPose(r.id, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > GETUP_HOLD ? 0 : speed, lift: r.z, tilt: r.tilt, hug: hugging(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: actOf(r.id), actT: actT(r.id) }), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);
@@ -624,7 +710,7 @@ function render(alpha: number, dt: number): void {
   }
   for (let i = 0; i < AI_N; i++) fleet.auto(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h, ai[i].st.vf, dt);
   fx.update(nowMs);
-  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, hug: hugging(PED_CODE - i), lull: (hugged.get(PED_CODE - i) ?? 0) > nowMs, act: pedAct[i], actT: (nowMs - pedHitAt[i]) / 1000 }, nowMs / 1000); }
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, duoPose(PED_CODE - i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, hug: hugging(PED_CODE - i), lull: (hugged.get(PED_CODE - i) ?? 0) > nowMs, act: pedAct[i], actT: (nowMs - pedHitAt[i]) / 1000 }), nowMs / 1000); }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
   // Couronne du chat au-dessus du joueur concerné
@@ -651,7 +737,7 @@ function render(alpha: number, dt: number): void {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
     const speed = Math.hypot(walker.vx, walker.vy);
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
-    people.pose(SLOT_ME, { x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : speed, lift: meBody.z, tilt: meBody.tilt, hug: hugging(net.id), lull: lulled(), act: actOf(net.id), actT: actT(net.id) }, nowMs / 1000);
+    people.pose(SLOT_ME, duoPose(net.id, { x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : speed, lift: meBody.z, tilt: meBody.tilt, hug: hugging(net.id), lull: lulled(), act: actOf(net.id), actT: actT(net.id) }), nowMs / 1000);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
     if (!look.active && speed > 1.5) {
@@ -732,13 +818,16 @@ if (TEST) {
     step: (n: number) => { for (let i = 0; i < n; i++) step(); },
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
+    // Un instant sans rendu : l'horloge des tests et le pas du Mannequin avancent quand même (planches à pas longs, le rendu logiciel est lent)
+    tick: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); },
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); camera.updateMatrixWorld(); world.update(nowMs / 1000, tx, -tz); fleet.commit(camera, tx, -tz); renderer.render(scene, camera); return renderer.info.render; },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged, hugging, posing,
-    punch, acts, sendPunch, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick,
+    punch, acts, sendPunch, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick, slotMe: SLOT_ME,
+    duo: () => duo && { t: +duoTime(duo).toFixed(3), press: duo.press >= 0, choke: chokeOpen(duo) },
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);
