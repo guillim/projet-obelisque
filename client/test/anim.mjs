@@ -26,7 +26,7 @@ const strip = async (name, setup, n, every = 3) => {
   if (!wanted(name)) return null;
   const shots = [], cam = await p.evaluate(setup);
   for (let k = 0; k < n; k++) {
-    await p.evaluate(([c, every]) => { const g = window.__game; for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); const d = c.d ?? 5; g.shot(c.x + c.nx * d, c.cy ?? 1.25, -(c.y + c.ny * d), c.x, c.ty ?? 0.95, -c.y, c.fov ?? 34); }, [cam, every]);
+    await p.evaluate(([c, every, k]) => { const g = window.__game; if (c.pressAt === k) { if (c.speed0) g.peds[0].speed = c.speed0; g.hug(); } for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); const d = c.d ?? 5; g.shot(c.x + c.nx * d, c.cy ?? 1.25, -(c.y + c.ny * d), c.x, c.ty ?? 0.95, -c.y, c.fov ?? 34); }, [cam, every, k]);
     shots.push((await p.screenshot({ type: 'jpeg', quality: 88, clip: { x: 330, y: 95, width: 440, height: 330 } })).toString('base64'));
   }
   const q = await b.newPage({ viewport: { width: 440 * Math.ceil(n / 2), height: 2 * 352 } });
@@ -116,11 +116,12 @@ const etatCalin = () => p.evaluate(() => { const g = window.__game, d = g.dummyB
 await film('p-seq-calin-dessus', calin, true, 12, 5); console.log('câlin, après 1 s (écarts de cap en rad, 0 = face à face) :', JSON.stringify(await etatCalin()));
 await film('p-seq-calin-profil', calin, false, 12, 5); console.log('câlin de profil :', JSON.stringify(await etatCalin()));
 // Câlin à un promeneur (T17) : un seul promeneur près de moi, vue de profil ; il s'arrête, me fait face, me serre en retour, des cœurs montent, puis il repart (une vue toutes les 100 ms)
-const pedCalin = () => { const g = window.__game, P = g.peds, q = P[0]; window.__clear(); P.forEach((o, i) => { o.speed = 0; if (i) { o.st.x = -70; o.st.y = 112; } });
+const pedCalin = () => { const g = window.__game, P = g.peds, q = P[0]; window.__clear(); const speed0 = q.speed; P.forEach((o, i) => { o.speed = 0; if (i) { o.st.x = -70; o.st.y = 112; } });
   g.setWalker({ x: 50, y: 40, vx: 0, vy: 0, h: 0 }, 0); window.__t += 15000; g.clock(window.__t); window.__run(5);
-  q.st.x = 22.5; q.st.y = -8; q.st.h = Math.PI / 2; q.tx = q.st.x; q.ty = q.st.y; q.wait = 99; g.setProfile(0); g.setWalker({ x: q.st.x + 1.9, y: q.st.y, vx: 0, vy: 0, h: 0 }, 0); window.__run(40); g.hug();
-  return { who: 'fixe', x: q.st.x + 0.9, y: q.st.y, nx: 0, ny: -1, d: 7.5, cy: 1.6, ty: 1.45 }; };
-console.log('câlin à un promeneur :', JSON.stringify(await strip('p-seq-calin-pieton', pedCalin, 12, 6)), JSON.stringify(await p.evaluate(() => { const g = window.__game, q = g.peds[0]; return { hold: +(q.hold ?? 0).toFixed(2), calin: g.hugged.has(-1000), dist: +Math.hypot(g.walker.x - q.st.x, g.walker.y - q.st.y).toFixed(2) }; })));
+  const d = g.dummyBody.st; d.x = -70; d.y = 100;                      // le mannequin hors champ ; la scène : terre-plein dégagé, loin des voitures et du mobilier
+  q.st.x = 22.5; q.st.y = -30; q.st.h = Math.PI / 2; q.tx = q.st.x; q.ty = q.st.y; q.wait = 99; g.setProfile(0); g.setWalker({ x: q.st.x + 1.9, y: q.st.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); window.__run(40);
+  return { who: 'fixe', x: q.st.x + 0.9, y: q.st.y, nx: 0, ny: -1, d: 4.6, cy: 2.0, ty: 2.0, fov: 52, pressAt: 1, speed0 }; };
+console.log('câlin à un promeneur :', JSON.stringify(await strip('p-seq-calin-pieton', pedCalin, 18, 28)), JSON.stringify(await p.evaluate(() => { const g = window.__game, q = g.peds[0]; return { hold: +(q.hold ?? 0).toFixed(2), calin: g.hugged.has(-1000), dist: +Math.hypot(g.walker.x - q.st.x, g.walker.y - q.st.y).toFixed(2) }; })));
 // Relevé puis départ : je suis à terre, joystick poussé (à fond, puis à la marche). La simulation rend la main à 65 % du relevé (GETUP_FREE) ; le clip doit se
 // fondre dans la course sans que le corps glisse accroupi. Une vue toutes les 50 ms à partir de 45 % du relevé.
 const releveDepart = mag => { const g = window.__game; window.__clear(); g.setProfile(0); g.setWalker({ x: 50, y: 40, vx: 0, vy: 0, h: 0 }, 0); window.__run(3);
