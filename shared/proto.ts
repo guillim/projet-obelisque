@@ -27,12 +27,13 @@ export const AI_CARS = 12;
 export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-97, 60]];
 export const HUG_RANGE = 2.3;
 // Coup de poing : non violent à l'image (personne n'est blessé, la cible titube et se remet).
-export const PUNCH_RANGE = 1.5;      // distance maximale de la cible au départ du geste (m)
-export const PUNCH_REACH = 0.9;      // distance à laquelle le poing touche : l'auteur avance jusque-là pendant l'armé
+export const PUNCH_RANGE = 1.3;      // distance maximale de la cible au départ du geste (m)
+export const PUNCH_REACH = 0.8;      // distance à laquelle la main touche le corps : l'auteur fait un pas jusque-là pendant l'armé
 export const PUNCH_HIT_MS = 170;     // du départ du geste au contact
-export const PUNCH_LOCK_MS = 450;    // l'auteur ne se déplace pas pendant ce temps
+export const PUNCH_LOCK_MS = 350;    // l'auteur ne se déplace pas pendant ce temps
 export const PUNCH_CD_MS = 900;      // délai entre deux coups (le serveur en exige 700)
 export const STUN_S = 0.6;           // durée pendant laquelle la cible titube, sans contrôle
+export const PUNCH_SAFE_MS = 4000;   // après un coup reçu, un joueur ne peut plus être touché pendant ce temps (pas de harcèlement)
 
 // [x, y, cap, couleur]
 // Garées le long du terre-plein (quatre) et le long des anciens fossés (deux), à l'écart des files.

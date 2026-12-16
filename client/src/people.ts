@@ -44,9 +44,15 @@ const CLIPS: Record<string, Clip> = (() => {
   return out;
 })();
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
-// Coup de poing (corps entier) : le clip est calé pour que le poing arrive PUNCH_HIT_MS après le départ, puis joué plus vite pour ramener le bras.
-// Coup encaissé : seul le haut du corps suit le clip (il part de la pose d'impact, buste et tête rejetés en arrière) ; les jambes restent à la marche, à reculons.
-const PUNCH = [CLIPS.poing, CLIPS.jab], PUNCH_F = [5.6, 4.4], PUNCH_LEN = 0.7, HIT = CLIPS.touche, HIT_LEN = 0.75, HIT_S = PUNCH_HIT_MS / 1000;
+// Gestes : seul le haut du corps (de la colonne aux mains) suit le clip ; bassin et jambes restent à l'attente ou à la marche, les pieds ne glissent donc pas.
+// Coup de poing : une frappe, pas une poussée. Le clip est relu sur une table [seconde, image] : garde levée, bras lancé en 60 ms,
+// contact à PUNCH_HIT_MS, puis le bras revient aussitôt (le clip d'origine le laisse tendu un tiers de seconde ; ces images sont sautées).
+// Coup encaissé : le clip part de la pose d'impact (buste et tête rejetés en arrière) et revient.
+const HIT_S = PUNCH_HIT_MS / 1000, PUNCH_LEN = 0.46, HIT = CLIPS.touche, HIT_LEN = 0.75;
+const PUNCH: [Clip, number[][]][] = [
+  [CLIPS.poing, [[0, 4], [HIT_S - 0.06, 4], [HIT_S, 6], [HIT_S + 0.03, 6.6], [HIT_S + 0.031, 14.5], [HIT_S + 0.15, 22], [1, 24]]],
+  [CLIPS.jab, [[0, 3], [HIT_S - 0.06, 3], [HIT_S, 5], [HIT_S + 0.03, 5.6], [HIT_S + 0.031, 9.5], [HIT_S + 0.15, 16], [1, 21]]],
+];
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 
 function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
@@ -180,25 +186,24 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       if (fallen[i] === 2) { rise[i] += dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
       prevTilt[i] = tilt;
       const sol = fallen[i] === 1 ? sstep(0, 1, tilt / (Math.PI / 2)) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
-      // Gestes : poids et image du clip
-      const act = q.act ?? 0, at = q.actT ?? -1; let pw = 0, pfr = 0, hw = 0, hf = 0;
+      // Gestes : clip, image et poids
+      const act = q.act ?? 0, at = q.actT ?? -1; let gc: Clip | undefined, gf = 0, gw = 0;
       if ((act === ACT_PUNCH_R || act === ACT_PUNCH_L) && at >= 0 && at < PUNCH_LEN) {
-        const cl = PUNCH[act - 1]; pw = sstep(0, 0.09, at) * (1 - sstep(PUNCH_LEN - 0.25, PUNCH_LEN, at)) * (1 - sol);
-        pfr = Math.max(0, PUNCH_F[act - 1] + (at - HIT_S) * (cl.n - 1) / cl.dur * (at > HIT_S ? 1.5 : 1));
-      } else if (act === ACT_HIT && at >= 0 && at < HIT_LEN) { hw = 0.8 * sstep(0, 0.06, at) * (1 - sstep(HIT_LEN - 0.3, HIT_LEN, at)) * (1 - sol); hf = Math.min(HIT.n - 1, at * 0.7 * (HIT.n - 1) / HIT.dur); }
-      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * (1 - pw), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
+        const [cl, map] = PUNCH[act - 1]; let k = 1; while (map[k][0] < at) k++;
+        gc = cl; gf = map[k - 1][1] + (map[k][1] - map[k - 1][1]) * (at - map[k - 1][0]) / (map[k][0] - map[k - 1][0]); gw = sstep(0, 0.09, at) * (1 - sstep(PUNCH_LEN - 0.14, PUNCH_LEN, at)) * (1 - sol);
+      } else if (act === ACT_HIT && at >= 0 && at < HIT_LEN) { gc = HIT; gf = Math.min(HIT.n - 1, at * 0.7 * (HIT.n - 1) / HIT.dur); gw = 0.8 * sstep(0, 0.06, at) * (1 - sstep(HIT_LEN - 0.3, HIT_LEN, at)) * (1 - sol); }
+      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
       add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
       add(WALK, cyc[i] * WALK.n, live * move * wW);
       add(JOG, cyc[i] * JOG.n, live * move * wJ);
       add(RUN, cyc[i] * RUN.n, live * move * wR);
-      add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull * (1 - pw));
-      if (pw > 0) add(PUNCH[act - 1], pfr, pw);
+      add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull);
       add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
-      if (hw > 0) {   // coup encaissé : du bas de la colonne aux mains
-        const d = HIT.data, i0 = Math.floor(hf), i1 = Math.min(HIT.n - 1, i0 + 1), fr = hf - i0;
-        for (let b = B.spine_01; b <= B.hand_r; b++) { const k0 = i0 * FS + b * 4, k1 = i1 * FS + b * 4; qa.set(d[k0], d[k0 + 1], d[k0 + 2], d[k0 + 3]); qb.set(d[k1], d[k1 + 1], d[k1 + 2], d[k1 + 3]); Q[b].slerp(qa.slerp(qb, fr).multiply(C[b]), hw); }
+      if (gc && gw > 0) {
+        const d = gc.data, i0 = Math.min(gc.n - 1, Math.floor(gf)), i1 = Math.min(gc.n - 1, i0 + 1), fr = gf - i0;
+        for (let b = B.spine_01; b <= B.hand_r; b++) { const k0 = i0 * FS + b * 4, k1 = i1 * FS + b * 4; qa.set(d[k0], d[k0 + 1], d[k0 + 2], d[k0 + 3]); qb.set(d[k1], d[k1 + 1], d[k1 + 2], d[k1 + 3]); Q[b].slerp(qa.slerp(qb, fr).multiply(C[b]), gw); }
       }
       const o4 = NB * 4; P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH / wsum, R[B.pelvis].y + acc[o4 + 1] * hipH / wsum, R[B.pelvis].z + acc[o4 + 2] * hipH / wsum);
       // Câlin : les deux bras se tendent vers l'avant (calculé), en fondu sur la pose du clip
