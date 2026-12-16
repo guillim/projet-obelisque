@@ -47,9 +47,10 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
       flush();
     };
     // Aires dallées (trottoirs, refuges, anciens fossés, terre-plein) : elles sont surélevées. La bordure de granit est peinte avec
-    // son ombre portée côté opposé au soleil et son chant éclairé côté soleil, puis le dallage, puis le dessus de la bordure.
+    // son ombre portée côté opposé au soleil et son chant éclairé côté soleil, puis le dallage. Le dessus de la bordure est tracé net
+    // par le shader du sol, à la limite entre pavés et dalles du canal alpha (une bande peinte ici serait floue de près).
     const slabs: (() => void)[] = [];
-    const slab = (path: () => void, fill: string, step: number, alpha: number, kerb = 0.3) => {
+    const slab = (path: () => void, fill: string, step: number, alpha: number) => {
       slabs.push(path);
       g.save(); g.lineJoin = 'round';
       g.translate(SH.dx * 0.5 * s, -SH.dy * 0.5 * s); g.lineWidth = 1.5 * s; g.strokeStyle = 'rgba(40,30,60,0.10)'; path(); g.stroke();
@@ -59,8 +60,6 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
       g.fillStyle = fill; path(); g.fill(); g.save(); g.clip(); joints(step, alpha);
       g.lineWidth = 2.4 * s; g.strokeStyle = 'rgba(96,78,60,0.10)'; path(); g.stroke();                  // salissure au pied de la bordure
       g.restore();
-      g.lineJoin = 'round'; g.lineWidth = kerb * s; g.strokeStyle = '#c9c2b4'; path(); g.stroke();
-      g.lineWidth = Math.max(1, 0.05 * s); g.strokeStyle = 'rgba(70,60,50,0.35)'; g.setLineDash([1.0 * s, 0.06 * s]); path(); g.stroke(); g.setLineDash([]);
     };
     const joints = (step: number, alpha: number) => { g.lineWidth = 1; g.strokeStyle = `rgba(130,108,76,${alpha})`;
       for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
@@ -103,9 +102,9 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) slab(() => poly(b), '#d6c6a4', 3, 0.25);
     // Anciens fossés : huit aires dallées aux angles (contours réels)
-    for (const b of BLOCKS) slab(() => poly(b), '#dbcba8', 2.5, 0.28, 0.36);
+    for (const b of BLOCKS) slab(() => poly(b), '#dbcba8', 2.5, 0.28);
     // Terre-plein central dallé (contour réel)
-    slab(() => poly(OSM_ISLAND), '#e0d0ac', 2, 0.35, 0.4);
+    slab(() => poly(OSM_ISLAND), '#e0d0ac', 2, 0.35);
     g.save(); poly(OSM_ISLAND); g.clip();
     g.strokeStyle = 'rgba(150,120,80,0.5)'; g.lineWidth = 0.6 * s;                                // motif autour de l'obélisque
     g.beginPath(); g.arc(X(0), Y(0), 9 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 13.5 * s, 0, 7); g.stroke();
@@ -119,7 +118,8 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
         if (surfaceAt(x, y) !== 'road' || surfaceAt(x + 1, y + 1) !== 'road' || surfaceAt(x - 1, y - 1) !== 'road') continue;
         g.fillStyle = 'rgba(84,80,80,0.8)'; g.beginPath(); g.arc(X(x), Y(y), 0.36 * s, 0, 7); g.fill();
         g.strokeStyle = 'rgba(120,112,104,0.9)'; g.lineWidth = Math.max(1, 0.07 * s); g.stroke(); }
-      for (let i = 0; i < 320; i++) { const x = r() * W, y = r() * H, rad = (2 + r() * 8) * s, a = 0.045 + r() * 0.06, gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      // deux échelles : nappes de 2 à 10 m, et taches de 0,5 à 2,7 m qui cassent la répétition du motif de pavés (3,2 m)
+      for (let i = 0; i < 1500; i++) { const big = i < 180, x = r() * W, y = r() * H, rad = (big ? 2 + r() * 8 : 0.5 + r() * 2.2) * s, a = big ? 0.055 + r() * 0.07 : 0.035 + r() * 0.055, gr = g.createRadialGradient(x, y, 0, x, y, rad);
         const c = r() > 0.55 ? '58,50,58' : '250,238,214'; gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`);
         g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } }
     // Ligne de départ à damier
@@ -162,8 +162,8 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     grad.addColorStop(0, 'rgba(255,190,110,0.20)'); grad.addColorStop(1, 'rgba(110,105,170,0.12)');
     g.fillStyle = grad; g.fillRect(0, 0, W, H);
     // Canal alpha = nature du sol, lu par le shader : 1 = pavés (relief de pavés), 0,5 = dalles sciées (grain fin, sans relief)
-    const mk = document.createElement('canvas'); mk.width = W / 2; mk.height = H / 2;
-    const real = g; g = mk.getContext('2d')!; g.scale(0.5, 0.5); g.fillStyle = '#000'; for (const path of slabs) { path(); g.fill(); } g = real;
+    const mk = document.createElement('canvas'); mk.width = W / 4; mk.height = H / 4;
+    const real = g; g = mk.getContext('2d')!; g.scale(0.25, 0.25); g.fillStyle = '#000'; for (const path of slabs) { path(); g.fill(); } g = real;
     g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.5; g.drawImage(mk, 0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     mk.width = mk.height = 0;
   });
@@ -185,13 +185,13 @@ function dataTex(data: Uint8Array, N: number, aniso = 8): THREE.DataTexture {
 // Détail du sol, répété tous les SETT_TILE mètres. Rouge : teinte des pavés (0,5 = neutre, multipliée par 2 dans le shader) ; vert et bleu :
 // pente du relief des pavés (normale) ; alpha : grain fin des dalles sciées. Une seule lecture de texture par pixel pour les quatre.
 const SETT_TILE = 3.2;
-const NEAR_TREES = 110, TREE_CARDS = 22;   // arbres en volume (les autres, plus loin, sont peints sur des cartes) et cartes de feuillage par arbre
+const NEAR_TREES = 110, TREE_CARDS = 10;   // arbres à 3 lobes, et nombre de cartes de feuillage par arbre ; les autres n'ont qu'un lobe et 4 cartes
 function settTexture(): THREE.DataTexture {
-  const N = 1024, cols = 20, rows = 28, cw = N / cols, ch = N / rows, r = rng(3);       // pavés de 16 × 11,4 cm
-  const H = new Float32Array(N * N), out = new Uint8Array(N * N * 4), lump = tileNoise(N, 128, 5), mid = tileNoise(N, 16, 6);
+  const N = 512, cols = 20, rows = 28, cw = N / cols, ch = N / rows, r = rng(3);       // pavés de 16 × 11,4 cm
+  const H = new Float32Array(N * N), out = new Uint8Array(N * N * 4), lump = tileNoise(N, 64, 5), mid = tileNoise(N, 16, 6);
   const tone = new Float32Array(cols * rows), top = new Float32Array(cols * rows), tx = new Float32Array(cols * rows), ty = new Float32Array(cols * rows), off = new Float32Array(rows);
   for (let j = 0; j < rows; j++) { off[j] = ((j % 2) * 0.5 + (r() - 0.5) * 0.24) * cw;
-    for (let i = 0; i < cols; i++) { const k = j * cols + i, v = r(); tone[k] = 0.5 + (r() - 0.5) * 0.13 + (v > 0.93 ? 0.09 : v < 0.08 ? -0.1 : 0); top[k] = 0.8 + r() * 0.2; tx[k] = (r() - 0.5) * 0.16; ty[k] = (r() - 0.5) * 0.16; } }
+    for (let i = 0; i < cols; i++) { const k = j * cols + i, v = r(); tone[k] = 0.5 + (r() - 0.5) * 0.12 + (v - 0.5) * 0.05; top[k] = 0.8 + r() * 0.2; tx[k] = (r() - 0.5) * 0.16; ty[k] = (r() - 0.5) * 0.16; } }
   for (let y = 0; y < N; y++) { const j = Math.floor(y / ch), v = ((y - j * ch) / ch * 2 - 1) * 1.14;
     for (let x = 0; x < N; x++) {
       const fx = (x - off[j] + N) % N, i = Math.floor(fx / cw) % cols, u = ((fx - i * cw) / cw * 2 - 1) * 1.1, k = j * cols + i, p = y * N + x;
@@ -202,8 +202,8 @@ function settTexture(): THREE.DataTexture {
       out[p * 4 + 3] = (0.5 + (n - 0.5) * 0.11 + (lump[p] - 0.5) * 0.09 + (mid[p] - 0.5) * 0.1) * 255;
     } }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const p = y * N + x, dx = H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N], dy = H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x];
-    out[p * 4 + 1] = Math.max(0, Math.min(255, 128 - dx * 260)); out[p * 4 + 2] = Math.max(0, Math.min(255, 128 - dy * 260)); }
-  return dataTex(out, N);
+    out[p * 4 + 1] = Math.max(0, Math.min(255, 128 - dx * 130)); out[p * 4 + 2] = Math.max(0, Math.min(255, 128 - dy * 130)); }
+  return dataTex(out, N, 4);
 }
 
 function skyTexture(): THREE.CanvasTexture {
@@ -274,9 +274,9 @@ function galleryTexture(): THREE.CanvasTexture {
 }
 
 // Une travée de l'étage noble : mur (sombre s'il est en retrait derrière la colonnade), haute fenêtre et mezzanine.
-function loggiaTexture(dark: boolean): THREE.CanvasTexture {
-  const t = canvasTex(512, 1024, g => {
-    g.scale(2, 2); const w = 256, h = 512;
+function loggiaTexture(dark: boolean, k = 2): THREE.CanvasTexture {
+  const t = canvasTex(256 * k, 512 * k, g => {
+    g.scale(k, k); const w = 256, h = 512;
     stoneBase(g, w, h, dark ? '#a8946f' : '#d6c298', 4);
     g.fillStyle = 'rgba(70,50,30,0.22)'; for (let y = 34; y < 470; y += 31) g.fillRect(0, y, w, 1.2);                    // assises
     g.fillStyle = 'rgba(255,246,222,0.2)'; for (let y = 34; y < 470; y += 31) g.fillRect(0, y + 1.2, w, 1);
@@ -382,33 +382,39 @@ function streakTexture(): THREE.CanvasTexture {
 let _stone: THREE.DataTexture | null = null;
 function stoneTexture(): THREE.DataTexture {
   if (_stone) return _stone;
-  const N = 512, r = rng(17), out = new Uint8Array(N * N * 4), fine = tileNoise(N, 128, 12), mid = tileNoise(N, 16, 13), big = tileNoise(N, 4, 14), run = tileNoise(N, 64, 15, 3);
+  const N = 256, r = rng(17), out = new Uint8Array(N * N * 4), fine = tileNoise(N, 64, 12), mid = tileNoise(N, 16, 13), big = tileNoise(N, 4, 14), run = tileNoise(N, 64, 15, 3);
   const course = N / 6, half = N / 2, blockTone = Float32Array.from({ length: 12 }, () => 0.95 + r() * 0.1);
   for (let y = 0; y < N; y++) { const j = Math.floor(y / course), dy = Math.min(y - j * course, (j + 1) * course - y), ox = (j % 2) * half / 2;
     for (let x = 0; x < N; x++) { const p = y * N + x, fx = (x + ox) % N, i = Math.floor(fx / half), dxj = Math.min(fx - i * half, (i + 1) * half - fx), d = Math.min(dy, dxj);
       out[p * 4] = Math.max(0, Math.min(255, (0.5 + (r() - 0.5) * 0.14 + (fine[p] - 0.5) * 0.2 + (mid[p] - 0.5) * 0.26 + (big[p] - 0.5) * 0.24) * 255));
-      out[p * 4 + 1] = (1 - 0.26 * Math.exp(-d * d / 2.2)) * blockTone[j * 2 + i] * 0.8 * 255;
+      out[p * 4 + 1] = (1 - 0.26 * Math.exp(-d * d / 0.8)) * blockTone[j * 2 + i] * 0.8 * 255;
       out[p * 4 + 2] = Math.max(0, Math.min(255, (0.5 + (run[p] - 0.5) * 0.9 + (fine[p] - 0.5) * 0.2) * 255)); out[p * 4 + 3] = 255; } }
-  return _stone = dataTex(out, N, 4);
+  return _stone = dataTex(out, N, 1);
 }
-// Ajoute à un matériau à couleurs de sommets la matière ci-dessus (projetée selon la face, sans coordonnées de texture), des joints
+// Ajoute à un matériau à couleurs de sommets la matière ci-dessus (projetée selon la normale du sommet, sans coordonnées de texture ni dérivées), des joints
 // d'appareil si `joint` vaut 1, et un pied assombri : les objets ne sont plus des aplats et paraissent posés sur le sol.
-function weather<M extends THREE.Material>(mat: M, joint: number, grain = 1): M {
+function weather<M extends THREE.Material>(mat: M, joint: number, grain = 1, facets = false): M {
+  mat.userData.weather = true; mat.userData.facets = facets;
   mat.onBeforeCompile = sh => {
     sh.uniforms.stoneMap = { value: stoneTexture() }; sh.uniforms.uStone = { value: new THREE.Vector2(joint, grain) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vWN;')
       .replace('#include <project_vertex>', `#include <project_vertex>
 	vec4 wp4 = vec4( transformed, 1.0 );
 #ifdef USE_INSTANCING
 	wp4 = instanceMatrix * wp4;
 #endif
-	vWPos = ( modelMatrix * wp4 ).xyz;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform sampler2D stoneMap;\nuniform vec2 uStone;')
+	vWPos = ( modelMatrix * wp4 ).xyz;
+	mat3 wm3 = mat3( modelMatrix );
+#ifdef USE_INSTANCING
+	wm3 = wm3 * mat3( instanceMatrix );
+#endif
+	vWN = wm3 * objectNormal;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vWN;\nuniform sampler2D stoneMap;\nuniform vec2 uStone;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-	vec3 wn = abs( normalize( cross( dFdx( vWPos ), dFdy( vWPos ) ) ) );
-	vec2 suv = wn.y > 0.6 ? vWPos.xz : ( wn.x > wn.z ? vWPos.zy : vWPos.xy );
+	vec3 wn = abs( vWN );
+	float wall = step( wn.y, 1.33 * max( wn.x, wn.z ) );
+	vec2 suv = wall < 0.5 ? vWPos.xz : ( wn.x > wn.z ? vWPos.zy : vWPos.xy );
 	vec4 st = texture2D( stoneMap, suv * 0.4167 );
-	float wall = step( wn.y, 0.6 );
 	diffuseColor.rgb *= ( 1.0 + ( st.r - 0.5 ) * 0.9 * uStone.y ) * mix( 1.0, st.g * 1.25, uStone.x * wall ) * ( 1.0 + ( st.b - 0.5 ) * 0.4 * wall * uStone.y );
 	diffuseColor.rgb *= mix( 0.66, 1.0, smoothstep( 0.0, 0.8, vWPos.y ) );`);
   };
@@ -427,7 +433,7 @@ function foliageTexture(): THREE.CanvasTexture {
   const t = canvasTex(512, 512, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     g.save(); g.beginPath(); g.rect(0, h / 2 + 8, w, h / 2 - 8); g.clip(); g.fillStyle = '#74895f'; g.fillRect(0, h / 2, w, h / 2);
-    leaves(g, 9000, r => [r() * w, h / 2 + r() * h / 2], w, 51, 0.42); g.restore();
+    leaves(g, 3800, r => [r() * w, h / 2 + r() * h / 2], w, 51, 0.58); g.restore();
     g.save(); g.beginPath(); g.rect(4, 4, w - 8, h / 2 - 12); g.clip();
     const blob = (cx: number, cy: number, rad: number, n: number, seed: number) => leaves(g, n, r => { const a = r() * 6.283, d = Math.sqrt(r()) * rad; return [cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8]; }, 9999, seed, 1.25);
     const r = rng(52); blob(w / 2, h / 4, 78, 420, 53);
@@ -436,19 +442,6 @@ function foliageTexture(): THREE.CanvasTexture {
   });
   t.anisotropy = 2; return t;
 }
-// Arbre entier (tronc et couronne) peint sur une carte : sert aux rangs du fond, derrière les arbres en volume. Le tronc est peint en
-// rose : multiplié par le vert de la teinte d'instance, il redevient brun.
-function treeCardTexture(): THREE.CanvasTexture {
-  return canvasTex(256, 256, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.fillStyle = '#b87078'; g.beginPath(); g.moveTo(w / 2 - 7, h); g.lineTo(w / 2 - 4, h * 0.45); g.lineTo(w / 2 + 4, h * 0.45); g.lineTo(w / 2 + 7, h); g.fill();
-    const r0 = rng(71), lobes: [number, number, number][] = [[w / 2, h * 0.36, 78]];
-    for (let i = 0; i < 7; i++) lobes.push([w / 2 + (r0() - 0.5) * 120, h * (0.2 + r0() * 0.3), 30 + r0() * 26]);
-    lobes.forEach(([cx, cy, rad], k) => leaves(g, Math.floor(rad * rad / 9), r => { const a = r() * 6.283, d = Math.sqrt(r()) * rad; return [cx + Math.cos(a) * d, Math.min(h * 0.62, cy + Math.sin(a) * d * 0.9)]; }, 9999, 80 + k, 0.8));
-    g.globalCompositeOperation = 'source-atop'; const sh = g.createLinearGradient(0, h * 0.05, 0, h * 0.66); sh.addColorStop(0, 'rgba(255,255,235,0.16)'); sh.addColorStop(0.55, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(10,25,10,0.5)');
-    g.fillStyle = sh; g.fillRect(0, 0, w, h * 0.66); g.globalCompositeOperation = 'source-over';
-  });
-}
-
 // Silhouettes lointaines, déjà voilées par la brume (matériaux non éclairés, sans brouillard).
 function silhouette(w: number, h: number, draw: (g: G, w: number, h: number) => void, pw: number, ph: number): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: canvasTex(w, h, draw), transparent: true, fog: false, depthWrite: false }));
@@ -480,6 +473,32 @@ function colored(parts: Part[]): THREE.BufferGeometry {
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const cyl = (rt: number, rb: number, h: number, seg: number, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y, z);
 let LO = false;   // géométries allégées (foule)
+// Forme organique lisse (sculptures) : anneaux le long d'une courbe passant par les points [x, y, z, rayon, élargissement latéral],
+// normales lissées, bouts fermés. `side` donne l'axe latéral (perpendiculaire au plan de la courbe).
+type SP = [number, number, number, number, number?];
+function sweep(pts: SP[], seg = 6, side: [number, number, number] = [0, 0, 1], steps = 2): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2]))), N = (pts.length - 1) * steps, pos: number[] = [], idx: number[] = [];
+  const P = new THREE.Vector3(), Tg = new THREE.Vector3(), U = new THREE.Vector3(), V = new THREE.Vector3(), S = new THREE.Vector3(...side);
+  for (let i = 0; i <= N; i++) { const t = i / N, f = i / steps, a = Math.min(pts.length - 2, Math.floor(f)), k = f - a, p = pts[a], q = pts[a + 1], r = p[3] + (q[3] - p[3]) * k, fl = (p[4] ?? 1) + ((q[4] ?? 1) - (p[4] ?? 1)) * k;
+    curve.getPoint(t, P); curve.getTangent(t, Tg); U.copy(S).addScaledVector(Tg, -S.dot(Tg)).normalize(); V.crossVectors(Tg, U);
+    if (i === 0) pos.push(P.x - Tg.x * r * 0.6, P.y - Tg.y * r * 0.6, P.z - Tg.z * r * 0.6);
+    for (let j = 0; j < seg; j++) { const an = j / seg * Math.PI * 2, cu = Math.cos(an) * r * fl, cv = Math.sin(an) * r; pos.push(P.x + U.x * cu + V.x * cv, P.y + U.y * cu + V.y * cv, P.z + U.z * cu + V.z * cv); }
+    if (i === N) pos.push(P.x + Tg.x * r * 0.6, P.y + Tg.y * r * 0.6, P.z + Tg.z * r * 0.6); }
+  const end = 1 + (N + 1) * seg;
+  for (let j = 0; j < seg; j++) { const j1 = (j + 1) % seg; idx.push(0, 1 + j1, 1 + j, end, 1 + N * seg + j, 1 + N * seg + j1);
+    for (let i = 0; i < N; i++) { const a = 1 + i * seg + j, b = 1 + i * seg + j1, c = a + seg, d = b + seg; idx.push(a, b, d, a, d, c); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// Figure assise (avant = +x), 1,66 m, sur un siège ; sert aux fontaines (bronze) et, agrandie, aux statues des pavillons (marbre)
+function seated(c: number, seat: number): Part[] {
+  const Z: [number, number, number] = [0, 0, 1];
+  return [[cyl(0.46, 0.56, 0.36, 7, 0, 0.18, 0), seat],
+    [sweep([[0.02, 0.38, 0, 0.2, 1.45], [-0.04, 0.66, 0, 0.17, 1.35], [-0.05, 0.98, 0, 0.19, 1.55], [-0.01, 1.2, 0, 0.15, 1.7], [0.02, 1.33, 0, 0.07, 1]], 7, Z), c],
+    [sweep([[0.03, 1.4, 0, 0.1, 0.9], [0.05, 1.52, 0, 0.135, 0.92], [0.04, 1.66, 0, 0.09, 0.95]], 6, Z), c],
+    ...[-1, 1].flatMap((sg): Part[] => [
+      [sweep([[0.02, 0.5, sg * 0.15, 0.15], [0.36, 0.56, sg * 0.19, 0.14], [0.64, 0.56, sg * 0.2, 0.105], [0.7, 0.3, sg * 0.19, 0.085], [0.72, 0.1, sg * 0.18, 0.06], [0.86, 0.05, sg * 0.18, 0.05]], 5, Z), c],
+      [sweep([[-0.01, 1.17, sg * 0.27, 0.085], [0.04, 0.88, sg * 0.36, 0.07], [0.3, 0.78, sg * 0.3, 0.06], [0.5, 0.8, sg * 0.2, 0.05]], 4, Z), c]])];
+}
 const ball = (r: number, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, LO ? 6 : 10, LO ? 4 : 8).scale(sx, sy, sz).translate(x, y, z);
 const lathe = (pts: [number, number][], seg = 16) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 function texBox(w: number, h: number, d: number): THREE.BoxGeometry {
@@ -510,23 +529,28 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
 
-  const tex = { arcade: arcadeTexture(), gallery: galleryTexture(), loggia: loggiaTexture(true), wall: loggiaTexture(false), street: streetTexture() };
+  const tex = { arcade: arcadeTexture(), gallery: galleryTexture(), loggia: loggiaTexture(true), wall: loggiaTexture(false, 1), street: streetTexture() };
+  for (const t of [tex.arcade, tex.loggia]) t.anisotropy = 2;   // deux fois plus définies qu'avant : moins de filtrage oblique suffit
   const orm = { loggia: glassMask(256, 512, LOGGIA_GLASS), street: glassMask(256, 512, STREET_GLASS) };
-  const glazed = (map: THREE.CanvasTexture, mask: THREE.CanvasTexture, n: number) => { const m = mask.clone(); m.repeat.x = n; m.needsUpdate = true;
-    const t = map.clone(); t.repeat.x = n; t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, roughnessMap: m, metalnessMap: m, roughness: 1, metalness: 1, envMapIntensity: 1.4 }); };
+  const glazed = (map: THREE.CanvasTexture, mask: THREE.CanvasTexture, n: number, off = 0) => { const m = mask.clone(); m.repeat.x = n; m.offset.x = off; m.needsUpdate = true;
+    const t = map.clone(); t.repeat.x = n; t.offset.x = off; t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, roughnessMap: m, metalnessMap: m, roughness: 1, metalness: 1, envMapIntensity: 1.4 }); };
   const rep = (t: THREE.CanvasTexture, n: number) => { const c = t.clone(); c.repeat.x = n; c.needsUpdate = true; return c; };
   const lam = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const slate = lam(0x596074);
   // Décor à couleurs de sommets : pierre appareillée (facettes ou lisse), marbre sans joints, fonte peinte (mêmes programmes que la pierre : moins de shaders à compiler au chargement)
-  const stoneFlat = weather(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 1), stoneSmooth = weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 1);
+  // Un seul programme de shader pour toutes ces matières (moins de compilation au chargement) : les versions « à facettes » portent
+  // leurs facettes dans les normales de la géométrie, et les objets isolés passent eux aussi par un maillage instancié.
+  const stoneFlat = weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 1, 1, true), stoneSmooth = weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 1);
   const marble = weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 0, 0.7);
-  const ironFlat = weather(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 0, 0.5), iron = weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 0, 0.5);
+  const ironFlat = weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 0, 0.5, true), iron = weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 0, 0.5);
   const bands = (parts: [[number, number][], number][], seg: number): Part[] => parts.map(([pts, c]) => [lathe(pts, seg), c]);
   const gold = new THREE.MeshStandardMaterial({ color: 0xf2c14e, metalness: 1, roughness: 0.28, emissive: 0x5a3c08 });
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, ry = 0) => {
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, ry = 0): THREE.Mesh => {
+    if (mat.userData.weather) return inst(geo, mat, [T(x, y, z, ry)]);
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m;
   };
-  const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, ms: THREE.Matrix4[]) => { const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); scene.add(im); return im; };
+  const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, ms: THREE.Matrix4[]) => { if (mat.userData.facets) { geo = geo.index ? geo.toNonIndexed() : geo; geo.computeVertexNormals(); }
+    const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); scene.add(im); return im; };
   const T = (x: number, y: number, z: number, ry = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s));
 
   // --- Sol : grande texture (couleurs, marquages, ombres peintes) × pavés répétés pour la netteté de près ---
@@ -537,10 +561,17 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;')
       .replace('#include <map_fragment>', `#include <map_fragment>
 	vec4 det = texture2D( detailMap, vMapUv * vec2( ${(WORLD.halfW * 2 / SETT_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / SETT_TILE).toFixed(3)} ) );
-	float sett = smoothstep( 0.6, 0.9, sampledDiffuseColor.a );
-	diffuseColor.rgb *= mix( det.a, det.r, sett ) * 2.0;`)
+	float ga = sampledDiffuseColor.a, ge = max( 0.02, fwidth( ga ) );
+	float sett = smoothstep( 0.9 - ge, 0.9 + ge, ga );
+	float kerb = smoothstep( 0.6 - ge, 0.6 + ge, ga ) * ( 1.0 - sett );
+	// Le motif répété s'efface avec la distance (de 6 à 30 m) : de loin, seules les variations de la grande texture restent
+	diffuseColor.rgb *= 1.0 + ( mix( det.a, det.r, sett ) * 2.0 - 1.0 ) * ( 1.0 - 0.6 * smoothstep( 6.0, 30.0, length( vViewPosition ) ) );
+	// Bordure de granit : bande nette à la limite pavés / dalles, qui garde les ombres peintes ; caniveau sombre côté chaussée
+	float gl = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) ) / mix( 0.58, 0.29, clamp( ga * 2.0 - 1.0, 0.0, 1.0 ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.55, 0.53, 0.49 ) * clamp( gl, 0.35, 1.05 ), kerb );
+	diffuseColor.rgb *= 1.0 - 0.3 * ( sett - smoothstep( 0.955, 0.985, ga ) ) * step( ga, 0.99 );`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix( 0.78, clamp( 1.12 - det.r * 1.15, 0.3, 1.0 ), sett );')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tvec2 dn = ( det.gb - 0.5 ) * ( 1.5 * sett );\n\tnormal = normalize( normal + ( viewMatrix * vec4( dn.x, 0.0, - dn.y, 0.0 ) ).xyz );');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tvec2 dn = ( det.gb - 0.5 ) * ( 0.85 * sett );\n\tnormal = normalize( normal + ( viewMatrix * vec4( dn.x, 0.0, - dn.y, 0.0 ) ).xyz );');
   };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), groundMat);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -578,7 +609,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const basin = colored(bands([[fs([[0, 0], [9.9, 0], [9.9, 0.2], [9.72, 0.3], [9.66, 0.84], [9.8, 0.94], [9.8, 1.04], [9.66, 1.12], [9.15, 1.12], [9.0, 1.02], [8.9, 0.9], [8.9, 0.5]]), 0xe2d0a8], [fs([[8.9, 0.5], [0, 0.5]]), 0x9aa79a]], 40));
   const spouts: Part[] = []; LO = true;
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, m = (g: THREE.BufferGeometry) => g.rotateY(-a);
-    spouts.push([m(cyl(0.18, 0.26, 0.6, 6, 6.6 * FS, 0.72, 0)), BRONZE], [m(ball(0.22, 6.55 * FS, 1.2, 0, 1.7, 1, 0.8)), 0x3d6455], [m(ball(0.11, 6.22 * FS, 1.36, 0, 1.3, 0.9, 0.9)), GILT]); }
+    // dauphin de bronze : queue dressée en éventail, corps cambré, gueule d'où part le jet
+    spouts.push([m(cyl(0.3, 0.38, 0.3, 6, 6.7 * FS, 0.62, 0)), 0x25403a],
+      [m(sweep([[7.02 * FS, 1.5, 0, 0.05, 1.2], [6.98 * FS, 1.26, 0, 0.08, 1.1], [6.86 * FS, 0.98, 0, 0.15, 0.9], [6.6 * FS, 0.94, 0, 0.21, 0.85], [6.36 * FS, 1.2, 0, 0.2, 0.9], [6.22 * FS, 1.44, 0, 0.12, 0.95], [6.12 * FS, 1.56, 0, 0.055, 1]], 6)), 0x3d6455],
+      [m(sweep([[7.02 * FS, 1.44, 0, 0.05, 1.5], [7.1 * FS, 1.74, 0, 0.05, 6.5], [7.13 * FS, 1.86, 0, 0.02, 9]], 4, [0, 0, 1], 1)), 0x3d6455]); }
   LO = false;
   const stem = colored([...bands([
     [fs([[3.7, 0.5], [3.7, 0.86], [3.5, 0.98], [2.3, 1.02], [2.1, 1.2], [1.3, 1.34], [1.02, 1.6], [0.9, 2.5], [0.98, 2.95], [1.3, 3.3], [2.3, 3.46], [3.4, 3.68], [4.05, 3.9]]), BRONZE],
@@ -586,12 +620,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     [fs([[2.02, 6.56], [2.16, 6.64], [2.16, 6.78], [2.0, 6.84], [1.7, 6.84]]), GILT], [fs([[1.7, 6.84], [1.5, 6.72], [0.5, 6.7], [0.36, 7.1], [0.34, 7.55]]), BRONZE], [fs([[0.34, 7.55], [0.5, 7.72], [0.42, 7.9], [0.16, 8.0], [0, 8.0]]), GILT]], 28), ...spouts]);
   // Figure assise (avant = +x), bronze sombre, tenant un poisson doré
   LO = true;
-  const limbZ = (rt: number, rb: number, len: number, rz: number, x: number, y: number, z: number) => cyl(rt, rb, len, 6).rotateZ(rz).translate(x, y, z);
-  const figGeo = colored([[cyl(0.46, 0.56, 0.36, 7, 0, 0.18, 0), 0x25403a], [ball(0.34, 0, 0.5, 0, 1, 0.8, 1.15), BRONZE],
-    ...[-1, 1].flatMap((sg): Part[] => [[limbZ(0.13, 0.16, 0.62, -1.45, 0.34, 0.56, sg * 0.18), BRONZE], [limbZ(0.1, 0.13, 0.56, 0.12, 0.68, 0.3, sg * 0.18), BRONZE],
-      [limbZ(0.075, 0.09, 0.5, -0.25, 0.06, 1.0, sg * 0.34), BRONZE], [limbZ(0.065, 0.075, 0.46, -1.15, 0.32, 0.8, sg * 0.27), BRONZE]]),
-    [cyl(0.21, 0.28, 0.66, 7).rotateZ(0.1).translate(-0.02, 0.92, 0), BRONZE], [ball(0.28, -0.02, 1.16, 0, 0.85, 0.75, 1.2), BRONZE], [cyl(0.08, 0.1, 0.16, 6, 0, 1.4, 0), BRONZE], [ball(0.17, 0.02, 1.56, 0, 1, 1.1, 0.95), BRONZE],
-    [ball(0.2, 0.56, 0.82, 0, 1.7, 0.7, 0.8), GILT]]);
+  const figGeo = colored([...seated(BRONZE, 0x25403a),
+    [sweep([[0.44, 0.78, -0.32, 0.03, 1.2], [0.5, 0.82, -0.14, 0.09, 1.4], [0.54, 0.84, 0.06, 0.1, 1.4], [0.56, 0.86, 0.24, 0.04, 1.6], [0.58, 0.9, 0.36, 0.02, 5]], 6, [0, 1, 0]), GILT]]);
   LO = false;
   const figs: THREE.Matrix4[] = [];
   const jetParts: THREE.BufferGeometry[] = [];
@@ -611,7 +641,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     add(new THREE.CircleGeometry(8.9 * FS, 40).rotateX(-Math.PI / 2), water, f.x, 0.82, -f.y);
     add(new THREE.CircleGeometry(3.6 * FS, 24).rotateX(-Math.PI / 2), water, f.x, 4.12, -f.y);
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; figs.push(T(f.x + Math.cos(a) * 2.75 * FS, 0.98, -f.y + Math.sin(a) * 2.75 * FS, -a)); }
-    // Jets : huit paraboles des poissons du bassin vers la grande vasque, nappes qui tombent des deux vasques, panache au sommet
+    // Jets : huit paraboles des dauphins du bassin vers la grande vasque, nappes qui tombent des deux vasques, panache au sommet
     const here = (g: THREE.BufferGeometry) => jetParts.push(g.translate(f.x, 0, -f.y));
     for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
       const arc = (u: number, v: THREE.Vector3) => { const rad = (6.25 - 3.5 * u) * FS; v.set(ca * rad, 1.45 + 13.1 * u - 10.4 * u * u, sa * rad); };
@@ -631,10 +661,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     pavParts.push([m(box(0.85, 3.75, 0.14, 2.83, 3.17, 3.3)), 0xe6d6b0], [m(box(0.85, 3.75, 0.14, -2.83, 3.17, 3.3)), 0xe6d6b0], [m(box(4.3, 2.9, 0.1, 0, 3.2, 3.24)), 0xc9b68e], [m(box(4.3, 0.16, 0.2, 0, 4.73, 3.3)), 0xe6d6b0], [m(box(4.3, 0.16, 0.2, 0, 1.67, 3.3)), 0xe6d6b0],
       [m(box(3.5, 2.1, 0.08, 0, 3.2, 3.3)), 0xd6c59e]); }
   LO = true;
-  const M = 0xd9cfba, statue = colored([[box(1.7, 0.5, 2.0, 0, 6.82, 0), 0xe6d9bc], [box(0.95, 0.85, 1.3, -0.3, 7.5, 0), M], [cyl(0.4, 0.62, 1.05, 8).scale(1, 1, 1.25).translate(0.3, 7.6, 0), M], [ball(0.52, 0.12, 8.02, 0, 1.25, 0.5, 1.2), M],
-    [cyl(0.34, 0.46, 1.05, 8, -0.18, 8.5, 0), M], [ball(0.42, -0.18, 8.98, 0, 0.8, 0.5, 1.35), M], [cyl(0.12, 0.14, 0.2, 6, -0.16, 9.2, 0), M], [ball(0.25, -0.13, 9.5, 0, 1, 1.12, 0.95), M], [cyl(0.25, 0.23, 0.2, 8, -0.13, 9.78, 0), 0xe6d9bc],
-    [limbZ(0.1, 0.12, 0.7, -0.35, -0.05, 8.62, 0.52), M], [limbZ(0.09, 0.1, 0.6, -1.3, 0.3, 8.3, 0.5), M], [limbZ(0.1, 0.12, 0.7, -0.2, -0.1, 8.62, -0.52), M], [limbZ(0.09, 0.1, 0.55, -0.9, 0.16, 8.22, -0.55), M],
-    [cyl(0.04, 0.04, 2.3, 5, 0.42, 8.5, -0.62), 0xe6d9bc]]);
+  const M = 0xd9cfba, statue = colored([[box(1.7, 0.5, 2.0, 0, 6.82, 0), 0xe6d9bc], ...seated(M, 0xe6d9bc).map(([g, c]): Part => [g.scale(1.75, 1.75, 1.75).translate(0, 7.05, 0), c]),
+    [cyl(0.04, 0.04, 2.6, 5, 0.9, 8.6, -0.5), 0xe6d9bc]]);
   LO = false;
   const pavM = STATICS.filter(s => s.tag === 'pavilion').map(p => T(p.x, 0, -p.y, Math.atan2(-p.y, -p.x)));
   inst(colored(pavParts), stoneFlat, pavM); inst(statue, marble, pavM);
@@ -713,8 +741,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
   const zF = -OSM_REF.north.facadeY, PAL = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2, RUE = EDGE.royaleHalf;   // plan de façade, axe des palais, demi-largeur de la rue Royale
   const colGeo = colored([[cyl(0.62, 0.72, 11.2, 14, 0, 6.2, 0), 0xeadbb6], [box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xdccaa2], [box(1.7, 0.7, 1.7, 0, 12.15, 0), 0xe2d2ab], [cyl(0.8, 0.62, 0.4, 14, 0, 11.6, 0), 0xdccaa2]]);
-  // Soubassement : un écran de pierre d'un mètre percé de vraies arcades, devant une galerie sombre de 2,2 m (17 travées par palais)
-  const BAY = 96 / 17, bays: THREE.Matrix4[] = [], galleryMat = lam(0xffffff, { map: rep(tex.gallery, 17) });
+  // Soubassement : un écran de pierre d'un mètre percé de vraies arcades, devant une galerie sombre de 2,2 m (17 travées de 5,5 m par palais, à l'aplomb des entrecolonnements et des fenêtres de l'étage)
+  const BAY = 5.5, bays: THREE.Matrix4[] = [], galleryMat = lam(0xffffff, { map: rep(tex.gallery, 17) }), wallMat = glazed(tex.wall, orm.loggia, 42 / 11, 13 / 22);
   const bayGeo = (() => { const sh = new THREE.Shape(), hw = BAY / 2, R = 70 / 256 * BAY, cy = 7 * (1 - 110 / 320);
     sh.moveTo(-hw, 0); sh.lineTo(-R, 0); sh.lineTo(-R, cy); sh.absarc(0, cy, R, Math.PI, 0, true); sh.lineTo(R, 0); sh.lineTo(hw, 0); sh.lineTo(hw, 7); sh.lineTo(-hw, 7); sh.closePath();
     const g = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false, curveSegments: 10 }), p = g.attributes.position, uv = g.attributes.uv;
@@ -723,25 +751,25 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const cols: THREE.Matrix4[] = [], pedGeo = colored([[new THREE.CylinderGeometry(9.2, 9.2, 1.2, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 0.36, 1), 0xe2d0a8]]);
   for (const sx of [-1, 1]) {
     const cx = sx * PAL;
-    add(texBox(96, 7, 16.8), galleryMat, cx, 3.5, zF - 11.6);
-    for (let i = 0; i < 17; i++) bays.push(T(cx - 48 + (i + 0.5) * BAY, 0, zF - 1));
-    add(texBox(70, 12.6, 14), glazed(tex.loggia, orm.loggia, 13), cx, 13.3, zF - 13);
-    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f], [box(97, 0.14, 0.34, 0, 23.1, 11.05), 0xe6d6b0]]), stoneFlat, cx, 0, zF - 10);
+    add(texBox(93.5, 7, 16.8), galleryMat, cx, 3.5, zF - 11.6);
+    for (let i = 0; i < 17; i++) bays.push(T(cx + (i - 8) * BAY, 0, zF - 1));
+    add(texBox(71.5, 12.6, 14), glazed(tex.loggia, orm.loggia, 13), cx, 13.3, zF - 13);
+    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f], [box(97, 0.14, 0.34, 0, 23.1, 11.05), 0xe6d6b0], [box(1.25, 7, 3.4, -47.375, 3.5, 8.3), 0xd2be94], [box(1.25, 7, 3.4, 47.375, 3.5, 8.3), 0xd2be94]]), vcFlat, cx, 0, zF - 10);
     add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
-    for (const ex of [-41, 41]) {
-      add(new THREE.BoxGeometry(14, 12.6, 20.4), glazed(tex.wall, orm.loggia, 3), cx + ex, 13.3, zF - 10);
-      add(pedGeo, stoneSmooth, cx + ex, 23.2, zF + 0.1);
-      for (let k = -1.5; k <= 1.5; k++) cols.push(T(cx + ex + k * 3.6, 7.2, zF + 1.1));
+    for (const ex of [-41.25, 41.25]) {   // pavillons d'angle : quatre colonnes, celles des bouts à l'aplomb des piles
+      add(new THREE.BoxGeometry(14, 12.6, 20.4), wallMat, cx + ex, 13.3, zF - 10);
+      add(pedGeo, vcSmooth, cx + ex, 23.2, zF + 0.1);
+      for (let k = -1.5; k <= 1.5; k++) cols.push(T(cx + ex + k * 11 / 3, 7.2, zF + 1.1));
     }
     for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
   }
-  inst(colGeo, stoneSmooth, cols);
+  inst(colGeo, vcSmooth, cols);   // parties hautes des palais : couleurs de sommets simples (la matière projetée coûterait sur de grandes surfaces vues de loin)
   { const m = new THREE.InstancedMesh(bayGeo, [lam(0xffffff, { map: tex.arcade }), stoneFlat], bays.length); bays.forEach((b, i) => m.setMatrixAt(i, b)); scene.add(m); }
   // Relief : piles entre les arcades, modillons sous la corniche, lucarnes et cheminées sur le comble, balustres au faîte
   const piers: THREE.Matrix4[] = [], mods: THREE.Matrix4[] = [], dorm: THREE.Matrix4[] = [], chim: THREE.Matrix4[] = [];
   for (const sx of [-1, 1]) {
     const cx = sx * PAL;
-    for (let i = 0; i <= 17; i++) piers.push(T(cx - 48 + i * (96 / 17), 0, zF + 0.18));
+    for (let i = 0; i <= 17; i++) piers.push(T(cx + (i - 8.5) * BAY, 0, zF + 0.18));
     for (let x = -48; x <= 48; x += 1.2) mods.push(T(cx + x, 19.35, zF + 0.95));
     for (let x = -36; x <= 36; x += 8) dorm.push(T(cx + x, 22.2, zF - 3.6));
     for (let x = -40; x <= 40; x += 16) chim.push(T(cx + x, 25.6, zF - 12));
@@ -771,14 +799,23 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Ouest et est : chevaux cabrés sur piédestaux ; avenue qui monte vers un arc lointain ; tour métallique à contre-jour ---
   LO = true;
-  const HM = 0xd9cfba, leg = (rt: number, rb: number, len: number, rx: number, x: number, y: number, z: number, seg = 5) => cyl(rt, rb, len, seg).rotateX(rx).translate(x, y, z);
+  // Cheval cabré (avant = +z) retenu par un palefrenier, d'un seul marbre : corps, encolure et tête d'une traite, membres fléchis, rocher d'appui
+  const HM = 0xd9cfba, X1: [number, number, number] = [1, 0, 0];
   const horse = colored([[box(3.9, 0.5, 6.1, 0, 0.25, 0), 0xc4b088], [box(3.6, 0.4, 5.8, 0, 0.7, 0), 0xd3c198], [box(3.3, 4.2, 5.5, 0, 3.0, 0), 0xdccaa2], [box(3.6, 0.25, 5.8, 0, 5.22, 0), 0xd3c198], [box(3.9, 0.3, 6.1, 0, 5.5, 0), 0xe0cea6], [box(3.5, 0.2, 5.7, 0, 5.75, 0), 0xd3c198],
     [ball(1, 0, 0, 0, 1.3, 0.35, 2.2).translate(0, 5.9, 0), 0xe6d9bc],
-    [ball(1, 0, 0, 0, 0.62, 0.72, 1.5).rotateX(-0.7).translate(0, 8.0, 0.1), HM], [ball(0.74, 0, 7.3, -0.85, 0.9, 1, 1), HM], [ball(0.64, 0, 8.75, 0.95), HM],
-    [leg(0.28, 0.48, 1.8, 0.35, 0, 9.6, 1.5, 7), HM], [leg(0.15, 0.3, 1.05, 1.9, 0, 10.45, 2.2, 6), HM], [box(0.1, 1.5, 0.42).rotateX(0.35).translate(0, 9.75, 1.12), 0xe6d9bc],
-    ...[-1, 1].flatMap((sg): Part[] => [[leg(0.2, 0.34, 1.35, -0.3, sg * 0.4, 6.95, -1.0, 6), HM], [leg(0.11, 0.17, 1.0, 0.25, sg * 0.4, 6.35, -1.1), HM], [leg(0.15, 0.22, 1.1, 1.15, sg * 0.36, 8.65, 1.75), HM], [leg(0.1, 0.13, 0.95, -0.25, sg * 0.36, 8.05, 2.3), HM]]),
-    [leg(0.07, 0.2, 1.6, -0.55, 0, 6.85, -1.8), HM],
-    [cyl(0.2, 0.25, 1.7, 6, 1.25, 6.75, 0.9), HM], [cyl(0.3, 0.34, 1.1, 6, 1.25, 8.1, 0.9), HM], [ball(0.24, 1.25, 8.95, 0.9), HM], [cyl(0.09, 0.11, 1.6, 5).rotateX(0.5).rotateZ(0.55).translate(0.75, 9.1, 1.4), HM]]);
+    [sweep([[0, 5.85, -0.35, 0.9, 1.1], [0, 6.6, -0.3, 0.6, 1], [0, 7.35, -0.3, 0.35, 1]], 7, X1), 0xcfc3aa],
+    [sweep([[0, 6.95, -1.3, 0.42, 0.95], [0, 7.4, -0.95, 0.64, 0.95], [0, 8.0, -0.3, 0.66, 0.92], [0, 8.65, 0.4, 0.68, 0.9], [0, 9.3, 0.85, 0.48, 0.7], [0, 9.95, 1.15, 0.34, 0.6], [0, 10.45, 1.5, 0.27, 0.62], [0, 10.4, 1.95, 0.21, 0.6], [0, 10.0, 2.3, 0.14, 0.65]], 10, X1), HM],
+    [sweep([[0, 9.2, 0.38, 0.16, 0.3], [0, 9.95, 0.78, 0.2, 0.3], [0, 10.62, 1.22, 0.16, 0.3], [0, 10.62, 1.6, 0.08, 0.3]], 5, X1), 0xe6d9bc],
+    [sweep([[0, 7.25, -1.5, 0.12], [0, 7.05, -2.0, 0.17], [0, 6.4, -2.2, 0.13], [0, 5.98, -2.1, 0.05]], 6, X1), 0xe6d9bc],
+    ...[-1, 1].flatMap((sg): Part[] => [
+      [sweep([[sg * 0.36, 7.35, -0.95, 0.34], [sg * 0.42, 6.95, -0.5, 0.24], [sg * 0.42, 6.5, -0.95, 0.13], [sg * 0.42, 6.08, -0.85, 0.09], [sg * 0.42, 5.92, -0.72, 0.12]], 6, X1), HM],
+      [sweep([[sg * 0.34, 8.75, 0.55, 0.26], [sg * 0.38, 9.05 + sg * 0.12, 1.35, 0.14], [sg * 0.38, 8.55 + sg * 0.12, 1.7, 0.09], [sg * 0.38, 8.25 + sg * 0.12, 1.55, 0.11]], 6, X1), HM],
+      [new THREE.ConeGeometry(0.07, 0.24, 4).translate(sg * 0.11, 10.72, 1.5), HM],
+      [sweep([[1.25 + sg * 0.15, 7.6, 0.85, 0.17], [1.25 + sg * 0.17, 6.75, 0.95 + sg * 0.15, 0.13], [1.25 + sg * 0.17, 6.0, 0.85 + sg * 0.2, 0.085], [1.25 + sg * 0.17, 5.9, 1.05 + sg * 0.2, 0.07]], 6, X1), HM]]),
+    [sweep([[1.25, 7.5, 0.85, 0.2, 1.4], [1.22, 7.95, 0.9, 0.19, 1.3], [1.18, 8.4, 0.98, 0.22, 1.5], [1.15, 8.65, 1.02, 0.16, 1.6], [1.14, 8.8, 1.04, 0.08, 1]], 8, X1), HM],
+    [sweep([[1.13, 8.86, 1.05, 0.1], [1.12, 9.0, 1.08, 0.14], [1.1, 9.16, 1.1, 0.09]], 7, X1), HM],
+    [sweep([[0.95, 8.68, 1.05, 0.09], [0.7, 9.1, 1.35, 0.075], [0.42, 9.6, 1.75, 0.06]], 5), HM],
+    [sweep([[1.45, 8.66, 1.0, 0.09], [1.6, 8.2, 0.8, 0.075], [1.55, 7.8, 0.95, 0.06]], 5, X1), HM]]);
   LO = false;
   inst(horse, marble, OSM_HORSES.flatMap(([x, y]) => [T(x - 1.2, 0, -y, Math.PI / 2), T(-x + 1.2, 0, -y, -Math.PI / 2)]));
   add(new THREE.PlaneGeometry(600, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0.02, 0);
@@ -803,47 +840,45 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(sideL, 3.4), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2);
   add(colored([-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, 4.4, sideL, 0.8, 2.2, sz * sideZ), 0xd6c59e], [box(1.9, 0.35, sideL, 0.8, 4.5, sz * sideZ), 0xc4b088], [box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ), 0xe0cea6], [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xdccaa2]])), stoneFlat, WORLD.halfW + 0.3, 0, 0);
 
-  // --- Arbres. Près de la place (110 arbres) : cœur opaque (lobes à normales arrondies, texture de feuilles) et, dans un maillage à
-  // part, des cartes de feuillage découpées qui cassent la silhouette. Rangs du fond (270 arbres) : un arbre entier peint sur deux
-  // cartes croisées, 4 triangles. Teintes variées par instance.
+  // --- Arbres. Tous ont une couronne opaque à normales arrondies qui porte la texture de feuilles (même matériau, mêmes teintes, même
+  // tronc). Les 110 plus proches de la place : 3 lobes et, dans un maillage à part, 10 petites cartes de feuillage découpées qui cassent
+  // la silhouette. Derrière eux : un lobe et 4 cartes seulement (la découpe coûte cher en remplissage). Les rangs à plus de 26 m de la
+  // place, masqués par les précédents, ne sont pas dessinés.
   const rt = rng(8), C = new THREE.Vector3(0, 6.6, 0), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Vector3(), tg = new THREE.Vector3();
   const finish = (parts: THREE.BufferGeometry[], shade: number[]) => { const g = mergeGeometries(parts)!, p = g.attributes.position, nor = g.attributes.normal, arr = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).sub(C); v.y += 1.6; v.normalize(); nor.setXYZ(i, v.x, v.y, v.z);
-      const k = shade[i] * THREE.MathUtils.clamp((p.getY(i) - 2.4) / 6.5, 0.42, 1); arr[i * 3] = arr[i * 3 + 1] = arr[i * 3 + 2] = k; }
+      const k = shade[i] * THREE.MathUtils.clamp((p.getY(i) - 2.4) / 6.5, 0.5, 1); arr[i * 3] = arr[i * 3 + 1] = arr[i * 3 + 2] = k; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g; };
   type Lobe = [number, number, number, number, number];
-  const lobeGeo = (lobes: Lobe[], lump: number) => { const parts: THREE.BufferGeometry[] = [], shade: number[] = [];
+  const lobeGeo = (lobes: Lobe[], lump: number, bump: number) => { const parts: THREE.BufferGeometry[] = [], shade: number[] = [];
     for (const [x, y, z, rad, det] of lobes) { const g = new THREE.IcosahedronGeometry(rad, det), p = g.attributes.position, uv = g.attributes.uv;
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * lump; p.setXYZ(i, v.x * k + x, v.y * k * 0.92 + y, v.z * k + z); }
-      // Texture projetée par triangle selon sa face (dessus : plan horizontal ; flancs : le plan vertical le plus proche), sans étirement
-      for (let i = 0; i < p.count; i += 3) { n.set(0, 0, 0); for (let k = 0; k < 3; k++) n.x += p.getX(i + k) - x, n.y += p.getY(i + k) - y, n.z += p.getZ(i + k) - z;
-        const topF = Math.abs(n.y) > Math.max(Math.abs(n.x), Math.abs(n.z)), alongX = Math.abs(n.z) > Math.abs(n.x);
-        for (let k = 0; k < 3; k++) { const px = p.getX(i + k), py = p.getY(i + k), pz = p.getZ(i + k);
-          uv.setXY(i + k, (topF || alongX ? px : pz) / 15, 0.04 + 0.42 * THREE.MathUtils.clamp(topF ? (pz + 5) / 10 : (py - 3.2) / 8, 0, 1)); shade.push(0.85); } }
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7) * lump * 0.5 + Math.sin(v.x * 1.1 + x) * Math.sin(v.z * 1.3 + 1 + z) * Math.cos(v.y * 0.9) * bump; p.setXYZ(i, v.x * k + x, v.y * k * 0.92 + y, v.z * k + z); }
+      // Une seule projection pour toute la couronne (pas de couture d'un triangle à l'autre) : biais horizontal et hauteur
+      for (let i = 0; i < p.count; i++) { uv.setXY(i, (p.getX(i) * 0.8 + p.getZ(i) * 0.6) / 13, 0.04 + 0.42 * THREE.MathUtils.clamp((p.getY(i) - 3.2) / 8, 0, 1)); shade.push(1); }
       parts.push(g); }
     return finish(parts, shade); };
-  const LOBES: Lobe[] = [[0, 7.5, 0, 3.3, 1], [1.9, 6.4, 0.8, 2.5, 0], [-1.6, 6.6, -1.1, 2.6, 0], [0.2, 6.2, 2, 2.3, 0], [-0.3, 6.3, -2.2, 2.1, 0]];
-  const cardGeo = (() => { const parts: THREE.BufferGeometry[] = [], shade: number[] = [];
+  const LOBES: Lobe[] = [[0.3, 7.6, -0.2, 3.1, 1], [1.7, 6.3, 1.5, 2.6, 1], [-1.9, 6.5, -0.9, 2.7, 1]];
+  const cardGeo = (L: Lobe[], count: number) => { const parts: THREE.BufferGeometry[] = [], shade: number[] = [];
     const card = (c: THREE.Vector3, n: THREE.Vector3, size: number, k: number) => { const g = new THREE.PlaneGeometry(size * 1.5, size * 0.9), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setY(i, 0.52 + uv.getY(i) * 0.47);
-      g.lookAt(n); g.applyMatrix4(new THREE.Matrix4().makeRotationAxis(n, rt() * 6.28)); g.translate(c.x, c.y, c.z); parts.push(g.toNonIndexed()); for (let i = 0; i < 6; i++) shade.push(k); };
-    // Cartes réparties régulièrement sur les lobes (spirale), une sur deux à plat sur la surface, l'autre de chant : silhouette déchiquetée
-    for (let i = 0; i < TREE_CARDS; i++) { const [x, y, z, rad] = LOBES[i % LOBES.length], q = Math.floor(i / LOBES.length), hy = 0.85 - q / (TREE_CARDS / 5) * 1.25 + (rt() - 0.5) * 0.2, a = q * 2.4 + i * 1.3 + rt(), rr = Math.sqrt(Math.max(0.05, 1 - hy * hy));
-      n.set(Math.cos(a) * rr, hy, Math.sin(a) * rr).normalize(); c.set(x, y, z).addScaledVector(n, rad * 0.98);
-      if (i % 2) { tg.set(n.z, 0.3, -n.x).normalize(); card(c, tg, 3.1 + rt() * 1.0, 0.95 + rt() * 0.2); } else card(c.addScaledVector(n, 0.3), n.clone(), 3.3 + rt() * 1.2, 1.0 + rt() * 0.25); }
-    return finish(parts, shade); })();
+      g.lookAt(n); g.applyMatrix4(new THREE.Matrix4().makeRotationAxis(n, (rt() - 0.5) * 0.8)); g.translate(c.x, c.y, c.z); parts.push(g.toNonIndexed()); for (let i = 0; i < 6; i++) shade.push(k); };
+    // Cartes réparties sur les lobes (spirale). Sur les flancs elles sont à plat sur la surface, face au promeneur ; au sommet elles
+    // sont dressées (sinon on les verrait par la tranche depuis le sol).
+    for (let i = 0; i < count; i++) { const [x, y, z, rad] = L[i % L.length], q = Math.floor(i / L.length), hy = 0.8 - q / (count / L.length) * 0.9 + (rt() - 0.5) * 0.2, a = q * 2.4 + i * 1.3 + rt(), rr = Math.sqrt(Math.max(0.05, 1 - hy * hy));
+      n.set(Math.cos(a) * rr, hy, Math.sin(a) * rr).normalize(); c.set(x, y, z).addScaledVector(n, rad * 1.02);
+      if (hy > 0.5) { tg.set(n.z, 0, -n.x).normalize(); card(c, tg, 2.0 + rt() * 0.5, 1.0 + rt() * 0.2); } else card(c, n.clone(), 2.1 + rt() * 0.6, 0.95 + rt() * 0.2); }
+    return finish(parts, shade); };
   const r = rng(42), outside = (x: number, y: number) => Math.max(Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH);
   const real = OSM_TREES.filter(([x, y]) => outside(x, y) > 1.5 && -y < BANK - 2 && !(y > -zF - 2 && Math.abs(x) < WORLD.halfW + 4)).sort((p, q) => outside(p[0], p[1]) - outside(q[0], q[1])).slice(0, 380);
   const TONES = [0x76a254, 0x8cae5c, 0x66914c, 0x9cae5e], nearT: THREE.Matrix4[] = [], farT: THREE.Matrix4[] = [], nearC: number[] = [], farC: number[] = [];
-  for (const [x, y] of real) { const m = T(x, 0, -y, r() * 6, 0.85 + r() * 0.4), c = TONES[Math.floor(r() * 4)]; if (nearT.length < NEAR_TREES && outside(x, y) < 16) { nearT.push(m); nearC.push(c); } else { farT.push(m); farC.push(c); } }
+  for (const [x, y] of real) { const m = T(x, 0, -y, r() * 6, 0.85 + r() * 0.4), c = TONES[Math.floor(r() * 4)], d = outside(x, y);
+    if (nearT.length < NEAR_TREES && d < 16) { nearT.push(m); nearC.push(c); } else if (d < 26) { farT.push(m); farC.push(c); } }
   const cc = new THREE.Color(), leafTex = foliageTexture(); leafTex.wrapS = THREE.RepeatWrapping;
   const leafMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: leafTex, emissive: 0x141e0c });
   const tint = (m: THREE.InstancedMesh, cols: number[]) => cols.forEach((c, i) => m.setColorAt(i, cc.setHex(c)));
-  const farGeo = (() => { const mk = (a: number) => { const g = new THREE.PlaneGeometry(9.4, 11).translate(0, 5.5, 0).rotateY(a), nor = g.attributes.normal, p = g.attributes.position; for (let i = 0; i < 4; i++) { const k = Math.hypot(p.getX(i), p.getZ(i)) || 1; nor.setXYZ(i, p.getX(i) / k * 0.5, 0.86, p.getZ(i) / k * 0.5); } return g; };
-    return mergeGeometries([mk(0.4), mk(0.4 + Math.PI / 2)])!; })();
-  tint(inst(lobeGeo(LOBES, 0.12), leafMat, nearT), nearC);
-  tint(inst(farGeo, new THREE.MeshLambertMaterial({ map: treeCardTexture(), alphaTest: 0.45, side: THREE.DoubleSide, emissive: 0x141e0c }), farT), farC);
-  tint(inst(cardGeo, new THREE.MeshLambertMaterial({ vertexColors: true, map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x141e0c }), nearT), nearC);
-  inst(colored([[new THREE.CylinderGeometry(0.2, 0.36, 5.6, 5, 1, true).translate(0, 2.8, 0), 0x5a4a3c]]), weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 0, 1.6), nearT);
+  const FAR_LOBE: Lobe[] = [[0, 7.1, 0, 3.6, 1]], cardMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, emissive: 0x141e0c });
+  tint(inst(lobeGeo(LOBES, 0.12, 0.19), leafMat, nearT), nearC); tint(inst(lobeGeo(FAR_LOBE, 0.12, 0.08), leafMat, farT), farC);
+  tint(inst(cardGeo(LOBES, TREE_CARDS), cardMat, nearT), nearC); tint(inst(cardGeo(FAR_LOBE, 4), cardMat, farT), farC);
+  inst(colored([[new THREE.CylinderGeometry(0.2, 0.36, 5.6, 5, 1, true).translate(0, 2.8, 0), 0x5a4a3c]]), weather(new THREE.MeshLambertMaterial({ vertexColors: true }), 0, 1.6), [...nearT, ...farT]);
 
   const off = new THREE.Vector3();
   return {
