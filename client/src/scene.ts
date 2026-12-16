@@ -185,7 +185,7 @@ function dataTex(data: Uint8Array, N: number, aniso = 8): THREE.DataTexture {
 // Détail du sol, répété tous les SETT_TILE mètres. Rouge : teinte des pavés (0,5 = neutre, multipliée par 2 dans le shader) ; vert et bleu :
 // pente du relief des pavés (normale) ; alpha : grain fin des dalles sciées. Une seule lecture de texture par pixel pour les quatre.
 const SETT_TILE = 3.2;
-const NEAR_TREES = 110, TREE_CARDS = 10;   // arbres à 3 lobes, et nombre de cartes de feuillage par arbre ; les autres n'ont qu'un lobe et 4 cartes
+const NEAR_TREES = 90, TREE_CARDS = 10;   // arbres à 3 lobes, et nombre de cartes de feuillage par arbre ; les autres n'ont qu'un lobe et 4 cartes
 function settTexture(): THREE.DataTexture {
   const N = 512, cols = 20, rows = 28, cw = N / cols, ch = N / rows, r = rng(3);       // pavés de 16 × 11,4 cm
   const H = new Float32Array(N * N), out = new Uint8Array(N * N * 4), lump = tileNoise(N, 64, 5), mid = tileNoise(N, 16, 6);
@@ -694,9 +694,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   inst(lathe([[0.16, 7.4], [0.42, 7.7], [0.5, 8.2], [0.3, 8.5], [0, 8.5]], 8), lam(0xfff0c2, { emissive: 0xd9a23a, emissiveIntensity: 0.9 }), lamps);
 
   // --- Candélabres du pourtour et des trottoirs (positions réelles) : pied et fût tournés à 5 pans, bagues dorées, lanterne à quatre faces ---
-  // Ceux du jardin, derrière la grille ouest, sont du décor sans collision. Il y en a 200 : le maillage fait 127 triangles.
+  // Ceux du jardin, derrière la grille ouest, sont du décor sans collision. Il y en a 200 : le maillage fait 102 triangles.
   const posts = [...EDGE_LAMPS, ...SCENERY_LAMPS].map(([x, y]) => T(x, 0, -y));
-  inst(colored([...bands([[[[0.27, 0], [0.27, 0.14], [0.2, 0.24], [0.19, 0.8], [0.13, 0.98]], IRON], [[[0.13, 0.98], [0.14, 1.08]], 0xa8883a], [[[0.14, 1.08], [0.08, 1.3], [0.06, 4.56]], IRON], [[[0.06, 4.56], [0.11, 4.66]], 0xa8883a], [[[0.11, 4.66], [0.07, 4.76], [0.2, 4.92]], IRON]], 5),
+  inst(colored([...bands([[[[0.27, 0], [0.26, 0.12], [0.19, 0.3], [0.13, 0.98]], IRON], [[[0.13, 0.98], [0.14, 1.08]], 0xa8883a], [[[0.14, 1.08], [0.08, 1.3], [0.06, 4.56]], IRON], [[[0.06, 4.56], [0.11, 4.66]], 0xa8883a], [[[0.11, 4.66], [0.2, 4.92]], IRON]], 5),
     [new THREE.CylinderGeometry(0.22, 0.13, 0.62, 4, 1, true).translate(0, 5.24, 0).rotateY(Math.PI / 4), 0xfff3cf], [new THREE.ConeGeometry(0.33, 0.3, 4).translate(0, 5.7, 0).rotateY(Math.PI / 4), IRON], [new THREE.ConeGeometry(0.04, 0.2, 3).translate(0, 5.93, 0), 0xa8883a]]), iron, posts);
 
   // --- Mobilier renversable : potelets autour du terre-plein, feux tricolores aux passages piétons ---
@@ -841,7 +841,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   add(colored([-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, 4.4, sideL, 0.8, 2.2, sz * sideZ), 0xd6c59e], [box(1.9, 0.35, sideL, 0.8, 4.5, sz * sideZ), 0xc4b088], [box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ), 0xe0cea6], [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xdccaa2]])), stoneFlat, WORLD.halfW + 0.3, 0, 0);
 
   // --- Arbres. Tous ont une couronne opaque à normales arrondies qui porte la texture de feuilles (même matériau, mêmes teintes, même
-  // tronc). Les 110 plus proches de la place : 3 lobes et, dans un maillage à part, 10 petites cartes de feuillage découpées qui cassent
+  // tronc). Les 90 plus proches de la place : 3 lobes et, dans un maillage à part, 10 petites cartes de feuillage découpées qui cassent
   // la silhouette. Derrière eux : un lobe et 4 cartes seulement (la découpe coûte cher en remplissage). Les rangs à plus de 26 m de la
   // place, masqués par les précédents, ne sont pas dessinés.
   const rt = rng(8), C = new THREE.Vector3(0, 6.6, 0), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Vector3(), tg = new THREE.Vector3();

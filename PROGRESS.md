@@ -282,3 +282,31 @@ Tout se passe dans `tools/humans/bake.py` (+ `profiles.json`), avec un petit cha
 - Budgets : près 12 726 à 13 462 triangles, loin 3 776 à 4 352 ; page 3 457 Ko après fusion de `claude/quirky-hypatia-8rjhja`.
 - Vérifié en émulation : tsc, 26 tests, shots (46 à 126 appels, 288 à 370k triangles), cast, anim, looks sans erreur de page ; multi 37/37 (114 appels à 3 joueurs).
 - Limites : dents de scie aux tempes de près (0, 1, 8), franges dentelées (7, 2), quelques mèches fines détachées (7, 5), boucles peu lisibles (5), cheveux longs rigides, petite marche sur les épaules (9). Rien vérifié sur un iPhone.
+
+## T7 — corrections après relecture (16 déc.)
+
+Verdict de la relecture : l'aspect progresse, mais les vues tournées vers les arbres coûtaient 40 à 50 % de plus par image en rendu logiciel (et non 10 à 15 % comme annoncé), et le chargement passait de 3,1 à 3,7 s. Tout est dans `client/src/scene.ts`.
+
+- **Arbres.** Les cartes croisées des arbres lointains (270 × 2 grands plans découpés) étaient le premier coût : supprimées. Toutes les couronnes sont opaques, à normales sphériques, avec la même texture de feuilles (une seule projection par couronne, sans couture), les mêmes teintes d'instance et le même tronc. Les 90 arbres les plus proches : 3 lobes (icosaèdres de détail 1, bosses basse fréquence) et 10 petites cartes découpées (2,0 à 2,7 m, dressées au sommet, à plat sur les flancs) ; les suivants : un lobe et 4 cartes ; au-delà de 26 m hors de la place, rien (rangs masqués).
+- **Matière projetée (`weather`).** L'axe de projection vient de la normale du sommet (varying `vWN`), plus de `dFdx`/`dFdy` par pixel. Les variantes « à facettes » portent leurs facettes dans les normales de la géométrie et les objets isolés passent par un `InstancedMesh` d'une instance : un seul programme pour toute la pierre et la fonte (programmes compilés au chargement : 33 avant T7, 41 en première version, 37 maintenant). Les parties hautes des palais (colonnes, corniche, frontons) reviennent à de simples couleurs de sommets : la matière projetée y coûtait environ 45 ms dans la vue de façade.
+- **Sol.** Texture de pavés en 512 px (au lieu de 1024), anisotropie 4, relief 0,85 (au lieu de 1,5), pavés sans valeurs extrêmes ; le motif répété s'efface de 6 à 30 m (il reste 40 % de son contraste) et 1 500 taches peintes de 0,5 à 10 m prennent le relais. Bordures : le dessus n'est plus peint (bande floue de 0,5 m de près) ; le shader du sol trace une bande nette là où le canal alpha passe de dalles (0,5) à pavés (1), avec `fwidth` pour l'anticrénelage, la luminosité de la texture pour garder les ombres peintes, et un filet de caniveau. Le masque alpha est dessiné au quart de la résolution pour que la rampe fasse environ 45 cm.
+- **Sculptures.** Nouvelle fonction `sweep` : anneaux le long d'une courbe de Catmull-Rom passant par des points [x, y, z, rayon, élargissement latéral], normales lissées, bouts fermés. Figure assise commune (`seated`) pour les fontaines (bronze, poisson doré) et, agrandie 1,75 fois, pour les statues des pavillons ; dauphins du bassin (corps cambré, queue en éventail, le jet part de la gueule) à la place des « champignons » ; chevaux cabrés d'une traite (croupe, corps, encolure, tête), membres fléchis, crinière, queue, rocher d'appui, palefrenier. Cela reste schématique : ni visages, ni mains, ni drapés (B26).
+- **Façades.** Travées de 5,5 m (17 par palais, 93,5 m, bandes pleines de 1,25 m aux extrémités) : les piles tombent sous les colonnes, les arcades sous les entrecolonnements et les 13 fenêtres de l'étage (boîte de 71,5 m) ; pavillons d'angle recentrés à ± 41,25 m, quatre colonnes espacées de 3,67 m, fenêtres recalées (répétition 42/11, décalage 13/22).
+- **Chargement.** Texture de pierre en 256 px, texture des pavillons d'angle en 256 × 512, 3 800 feuilles au lieu de 9 000 dans la masse opaque du feuillage, 180 grandes taches au lieu de 320. Reste le plus gros poste, inchangé depuis avant T7 : l'envoi de la grande texture du sol (1904 × 3072, 230 à 400 ms en émulation).
+- **Maillages allégés** pour tenir le budget : candélabres 122 → 102 triangles, figures à 5 à 7 pans.
+
+Mesures (SwiftShader, 844 × 390 × 2, processeur partagé avec d'autres tâches : indicatif). Temps par image, minimum de 14 rendus après une passe de chauffe, meilleur de deux séries, en ms — avant T7 / première version T7 / maintenant :
+
+| vue | avant | T7 v1 | maintenant |
+|---|---|---|---|
+| sol | 234 | 286 | 236 |
+| sol de près | 241 | 269 | 241 |
+| candélabre et rangée d'arbres | 167 | 273 | 178 |
+| arbres | 140 | 205 | 147 |
+| façade | 166 | 242 | 184 |
+| fontaine | 198 | 240 | 206 |
+| chevaux | 160 | 251 | 163 |
+
+Page prête (médiane de 8 chargements) : 2,95 s avant, environ 3,6 s en première version, 3,05 s maintenant. Ces séries ont été faites avant la fusion de la branche principale et avant les deux derniers allègements (candélabres, 90 arbres proches au lieu de 110), qui ne peuvent que réduire le coût.
+
+Après fusion de `claude/quirky-hypatia-8rjhja` : tsc, 26 tests, shots (48 à 131 appels, 268 à 352k triangles en vues ordinaires, 372k `v6-foule`, 377k câlin, soit environ 7k de plus que la branche principale dans ces deux cas), cast, anim (5 min 20 sur cette machine chargée), looks, env (39 à 102 appels, 258 à 328k), multi 37/37 — sans erreur de page. Textures : environ + 9 Mo par rapport à avant T7 (+ 16 en première version). Page : environ + 22 Ko. Rien n'a été vu sur un iPhone.
