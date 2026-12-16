@@ -184,6 +184,21 @@ def extract(path):
     # à l'est, aucune surface relevée : la bordure est prise 0,9 m devant la file de candélabres du trottoir des Tuileries.
     out['kerbs'] = {'south': R(tops[len(tops) // 2]), 'east': R(min(p[0] for p in out['lamps'] if 100 < p[0] < HALF_W and abs(p[1]) < 150) - 0.9)}
     out['fountainSpacing'] = R(fts[0]['y'] - fts[1]['y'])
+    # Plan de circulation réel. Chaussées ouvertes aux voitures : axes des voies en surface qui touchent l'emprise du jeu,
+    # avec sens unique, nombre de files (0 si non relevé) et accès restreint (riverains et ayants droit). Demi-place
+    # piétonne : axes des anciennes chaussées de l'est, relevées « highway=pedestrian, motor_vehicle=no » depuis 2024.
+    clip = lambda pts: [[R(x), R(y)] for x, y in pts if near((x, y), 30, 30)]
+    roads, pedw = [], []
+    for w, (nd, t) in sorted(ways.items(), key=lambda kv: int(kv[0])):
+        if len(nd) < 2 or t.get('area') == 'yes' or t.get('tunnel') == 'yes' or t.get('layer', '0').startswith('-'): continue
+        pts = W(w)
+        if not any(near(p) for p in pts): continue
+        if t.get('highway') == 'pedestrian' and t.get('motor_vehicle') == 'no': pedw.append(clip(pts))
+        elif t.get('highway') in ('primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'primary_link', 'service'):
+            lanes = t.get('lanes', '0')
+            roads.append({'pts': clip(pts), 'oneway': t.get('oneway') == 'yes', 'lanes': int(lanes) if lanes.isdigit() else 0,
+                          'restricted': any(v in t.get(k, '') for k in ('motor_vehicle', 'access', 'vehicle') for v in ('destination', 'permit', 'private', 'no'))})
+    out['roads'], out['pedWays'] = roads, pedw
     return out
 
 
@@ -206,6 +221,9 @@ def write_ts(d, path):
     L.append(f'export const OSM_SIGNALS: [number, number][] = {J(d["signals"])};')
     L.append(f'export const OSM_HORSES: [number, number][] = {J(d["horses"])};')
     L.append(f'export const OSM_TREES: [number, number][] = {J([[round(x, 1), round(y, 1)] for x, y in d["trees"]])};')
+    L.append('// Chaussées ouvertes aux voitures (axe, sens unique dans l\'ordre des points, files, accès restreint) et anciennes chaussées devenues piétonnes.')
+    L.append(f'export const OSM_ROADS: {{ pts: [number, number][]; oneway: boolean; lanes: number; restricted: boolean }}[] = {J(d["roads"])};')
+    L.append(f'export const OSM_PED_WAYS: [number, number][][] = {J(d["pedWays"])};')
     L.append(f'export const OSM_REF = {J({k: d[k] for k in ("obelisk", "obeliskFence", "islandBox", "squareBox", "north", "south", "east", "west", "kerbs")})};')
     open(path, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 
@@ -241,4 +259,4 @@ if __name__ == '__main__':
     json.dump(d, open(os.path.join(HERE, 'concorde.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     write_ts(d, os.path.join(HERE, '..', '..', 'shared', 'map-data.ts'))
     if '--preview' in sys.argv: preview(d, os.path.join(HERE, 'preview.png'))
-    print({k: (len(v) if isinstance(v, list) else v) for k, v in d.items() if k not in ('island', 'blocks')})
+    print({k: (len(v) if isinstance(v, list) else v) for k, v in d.items() if k not in ('island', 'blocks', 'roads', 'pedWays')})

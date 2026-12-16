@@ -1,18 +1,22 @@
-// Circulation automatique : voitures sur rails autour du terre-plein. Elles ralentissent derrière un obstacle
-// (autre voiture automatique, voiture de joueur, piéton) et repartent ensuite.
+// Circulation automatique : voitures sur rails le long des chaussées réelles (voir LANES : deux boucles à l'ouest, au nord et
+// au sud ; la moitié est de la place est piétonne). Elles ralentissent derrière un obstacle (autre voiture automatique,
+// voiture de joueur, piéton) et dans les virages serrés, puis repartent.
 import { makeCar, type CarState } from './car';
-import { laneLength, lanePoint, LANES } from './world';
+import { laneLength, lanePoint, laneSpeed, LANES } from './world';
 
 export interface AiCar { lane: number; s: number; v: number; cruise: number; st: CarState; blocked: number }
 export interface Obstacle { x: number; y: number }
 
+// Répartition : une voiture sur trois sur la boucle intérieure (voie 0), les autres sur le grand tour, deux fois plus long.
+const laneOf = (i: number) => i % 3 === 0 ? 0 : 1;
 export function makeTraffic(n: number): AiCar[] {
-  const out: AiCar[] = [], p = { x: 0, y: 0, h: 0 };
+  const out: AiCar[] = [], p = { x: 0, y: 0, h: 0 }, count = [0, 0], rank = [0, 0];
+  for (let i = 0; i < n; i++) count[laneOf(i)]++;
   for (let i = 0; i < n; i++) {
-    const lane = i % LANES.length, L = laneLength(LANES[lane]);
-    const s = ((Math.floor(i / LANES.length) + 0.5 * lane) / Math.ceil(n / LANES.length)) * L + 40;
+    const lane = laneOf(i), L = laneLength(LANES[lane]);
+    const s = ((rank[lane]++ + 0.5 * lane) / count[lane]) * L + 40;
     lanePoint(LANES[lane], s, p);
-    out.push({ lane, s, v: 9, cruise: 9.5 + ((i * 37) % 10) * 0.35, st: makeCar(p.x, p.y, p.h), blocked: 0 });
+    out.push({ lane, s, v: Math.min(9, laneSpeed(LANES[lane], s)), cruise: 9.5 + ((i * 37) % 10) * 0.35, st: makeCar(p.x, p.y, p.h), blocked: 0 });
   }
   return out;
 }
@@ -35,7 +39,7 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
       const ahead = dx * fx + dy * fy, side = Math.abs(-dx * fy + dy * fx);
       if (ahead > 0.5 && ahead < 26 && side < 2.3 + ahead * 0.06 && ahead < gap) { gap = ahead; byObstacle = true; }
     }
-    const target = gap < 7 ? 0 : Math.min(c.cruise, (gap - 7) * 0.9);
+    const target = gap < 7 ? 0 : Math.min(c.cruise, (gap - 7) * 0.9, laneSpeed(lane, c.s));
     c.v += Math.max(-14 * dt, Math.min(4 * dt, target - c.v));
     if (c.v < 0) c.v = 0;
     c.blocked = byObstacle && c.v < 0.5 ? c.blocked + dt : 0;   // secondes passées à l'arrêt derrière un joueur

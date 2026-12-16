@@ -92,11 +92,16 @@ describe('chocs entre voitures', () => {
 });
 
 import { makeTraffic, stepTraffic } from '@shared/traffic';
-import { laneLength, LANES, surfaceAt, PED_ZONES, laneDist, ISLAND, BLOCKS, START_LINE } from '@shared/world';
-import { OSM_FOUNTAINS, OSM_PAVILIONS } from '@shared/map-data';
+import { laneLength, LANES, surfaceAt, PED_ZONES, laneDist, ISLAND, BLOCKS, START_LINE, inPlaza, PLAZA_ZONE0 } from '@shared/world';
+import { OSM_FOUNTAINS, OSM_PAVILIONS, OSM_ROADS, OSM_PED_WAYS } from '@shared/map-data';
 import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 
 describe('circulation', () => {
+  // Distance d'un point à l'axe réel le plus proche d'une chaussée ouverte aux voitures (OpenStreetMap)
+  const open = OSM_ROADS.filter(r => !r.restricted);
+  const axisDist = (x: number, y: number) => { let d = 1e9; for (const r of open) for (let q = 0; q + 1 < r.pts.length; q++) {
+    const [ax, ay] = r.pts[q], [bx, by] = r.pts[q + 1], vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)));
+    d = Math.min(d, Math.hypot(x - ax - vx * t, y - ay - vy * t)); } return d; };
   it('roule sans se rentrer dedans et reste sur la chaussée', () => {
     const cars = makeTraffic(12);
     for (let i = 0; i < 60 * 60; i++) {
@@ -104,7 +109,46 @@ describe('circulation', () => {
       if (i % 30 === 0) for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++)
         expect(Math.hypot(cars[a].st.x - cars[b].st.x, cars[a].st.y - cars[b].st.y)).toBeGreaterThan(4.6);
     }
-    for (const c of cars) { expect(c.v).toBeGreaterThan(5); expect(surfaceAt(c.st.x, c.st.y)).toBe('road'); expect(Math.abs(c.st.x)).toBeLessThan(47); expect(Math.abs(c.st.y)).toBeLessThan(93); }
+    for (const c of cars) { expect(surfaceAt(c.st.x, c.st.y)).toBe('road'); expect(inPlaza(c.st.x, c.st.y)).toBe(false); }
+  });
+  // Plan de circulation réel (T15) : la moitié est de la place est piétonne. Dix minutes simulées, avec un joueur à pied qui
+  // traverse une voie de temps en temps : aucune voiture automatique n'entre sur la demi-place piétonne ni ne quitte une
+  // chaussée réelle ouverte aux voitures, la circulation s'écoule (pas de bouchon durable) et aucune voiture ne pivote sur place.
+  it('reste sur les chaussées réelles, jamais sur la demi-place piétonne, et s\'écoule sans bouchon ni demi-tour sur place', () => {
+    // Les voies elles-mêmes : chaque point, élargi à la carrosserie (1,6 m), est sur la chaussée, hors de la demi-place, à moins de 8 m d'un axe réel
+    for (const l of LANES) for (let i = 0; i < l.n; i++) {
+      for (let a = 0; a < 8; a++) { const x = l.x[i] + Math.cos(a * Math.PI / 4) * 1.6, y = l.y[i] + Math.sin(a * Math.PI / 4) * 1.6; expect(surfaceAt(x, y)).toBe('road'); expect(inPlaza(x, y)).toBe(false); expect(inWorld(x, y, 1)).toBe(true); }
+      expect(axisDist(l.x[i], l.y[i])).toBeLessThan(8);
+    }
+    for (let i = 0; i < LANES[0].n; i++) expect(laneDist(LANES[1], LANES[0].x[i], LANES[0].y[i])).toBeGreaterThan(5.2);   // les deux boucles ne se chevauchent jamais
+    const cars = makeTraffic(12), dist = cars.map(() => 0), still = cars.map(() => 0), prevH = cars.map(c => c.st.h); let worstStill = 0, maxX = -1e9;
+    for (let i = 0; i < 60 * 600; i++) {
+      const t = i / 60, walker = t % 90 > 70 ? [{ x: -45 + (t % 90 - 70) * 1.5, y: 20 }] : [];   // un piéton traverse les deux voies de l'ouest toutes les 90 s
+      stepTraffic(cars, walker, DT);
+      cars.forEach((c, k) => {
+        dist[k] += c.v * DT; still[k] = c.v < 0.5 ? still[k] + DT : 0; worstStill = Math.max(worstStill, still[k]); maxX = Math.max(maxX, c.st.x);
+        let dh = c.st.h - prevH[k]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); prevH[k] = c.st.h;
+        expect(Math.abs(dh)).toBeLessThan(0.9 * DT);                                           // au plus 0,9 rad/s : un virage, pas une pirouette
+        if (i % 6 === 0) { expect(surfaceAt(c.st.x, c.st.y)).toBe('road'); expect(inPlaza(c.st.x, c.st.y)).toBe(false); }
+      });
+      if (i % 30 === 0) for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++)
+        expect(Math.hypot(cars[a].st.x - cars[b].st.x, cars[a].st.y - cars[b].st.y)).toBeGreaterThan(4.6);
+    }
+    expect(maxX).toBeLessThan(14);                                                              // rien à l'est du contournement du terre-plein
+    expect(worstStill).toBeLessThan(25);                                                        // arrêts brefs seulement (le temps que le piéton passe)
+    for (const d of dist) expect(d / 600).toBeGreaterThan(5.5);                                 // vitesse moyenne de chaque voiture, en m/s
+  });
+  it('demi-place piétonne conforme au relevé : anciennes chaussées dedans, chaussées ouvertes dehors', () => {
+    let inside = 0, total = 0;
+    for (const r of open) for (const [x, y] of r.pts) if (inWorld(x, y)) expect(inPlaza(x, y)).toBe(false);
+    // Les axes piétons relevés, échantillonnés tous les 2 m : tout ce qui est au niveau de la chaussée et à plus de 12 m d'un axe
+    // ouvert aux voitures (les raccords avec le contournement ouest) est dans la demi-place.
+    for (const w of OSM_PED_WAYS) for (let q = 0; q + 1 < w.length; q++) { const [ax, ay] = w[q], [bx, by] = w[q + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2);
+      for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; if (!inWorld(x, y, 1) || surfaceAt(x, y) !== 'road') continue;
+        if (axisDist(x, y) < 12) continue;
+        total++; if (inPlaza(x, y)) inside++; } }
+    expect(OSM_PED_WAYS.length).toBeGreaterThanOrEqual(5); expect(total).toBeGreaterThan(300); expect(inside).toBe(total);
+    expect(inPlaza(38, 0)).toBe(true); expect(inPlaza(-38, 0)).toBe(false); expect(inPlaza(0, 40)).toBe(false); expect(inPlaza(70, 50)).toBe(false); expect(inPlaza(75, 0)).toBe(true);
   });
   it('s\'arrête devant un obstacle puis repart', () => {
     const cars = makeTraffic(2).filter(c => c.lane === 0), c = cars[0];
@@ -123,7 +167,8 @@ describe('promeneurs', () => {
     const peds = makePeds(36); let moved = 0; const x0 = peds.map(p => p.st.x);
     for (let i = 0; i < 60 * 40; i++) stepPeds(peds, [], DT);
     peds.forEach((p, i) => { if (Math.abs(p.st.x - x0[i]) > 1) moved++;
-      expect(surfaceAt(p.st.x, p.st.y)).not.toBe('road'); expect(Number.isFinite(p.st.x + p.st.y)).toBe(true); });
+      expect(surfaceAt(p.st.x, p.st.y) !== 'road' || inPlaza(p.st.x, p.st.y)).toBe(true); expect(Number.isFinite(p.st.x + p.st.y)).toBe(true); });
+    expect(peds.filter(p => inPlaza(p.st.x, p.st.y)).length).toBeGreaterThanOrEqual(14);   // la demi-place piétonne est la plus fréquentée
     expect(moved).toBeGreaterThan(20);
     const p = peds[0], me = { x: p.st.x + 0.6, y: p.st.y, fast: false }, d0 = Math.hypot(p.st.x - me.x, p.st.y - me.y);
     for (let i = 0; i < 60; i++) stepPeds(peds, [me], DT);
@@ -173,7 +218,9 @@ describe('carte réelle (OpenStreetMap)', () => {
     for (const [x, y] of COINS) { expect(clear(x, y, 1.2)).toBe(true); expect(Math.abs(x)).toBeLessThan(WORLD.halfW - 2); expect(Math.abs(y)).toBeLessThan(WORLD.halfH - 2); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(2.5); }
   });
   it('zones de promenade hors chaussée ; mobilier fixe et feux hors des files ; ligne de départ sur la chaussée', () => {
-    for (const [x0, x1, y0, y1] of PED_ZONES) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2]]) expect(surfaceAt(x, y)).not.toBe('road');
+    PED_ZONES.forEach(([x0, x1, y0, y1], zi) => { for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2]]) expect(surfaceAt(x, y)).not.toBe(zi < PLAZA_ZONE0 ? 'road' : 'none');
+      // Zones de la demi-place piétonne : entièrement sur l'ancienne chaussée, à 1 m au moins de tout obstacle fixe
+      if (zi >= PLAZA_ZONE0) for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) { expect(inPlaza(x, y)).toBe(true); expect(clear(x, y, 1)).toBe(true); } });
     for (const s of STATICS) for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : 2);
     const sig = makeProps().filter(p => p.kind === 1); expect(sig.length).toBeGreaterThanOrEqual(6);
     for (const p of sig) for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(3);

@@ -3,7 +3,7 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Lane, type Prop } from '@shared/world';
+import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, inPlaza, laneDist, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
 import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 
 const HAZE = 0xf1d3ac;
@@ -35,11 +35,22 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     const s = W / (WORLD.halfW * 2);
     const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
     const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
-    const lane = (l: Lane, d = 0) => roundRect(g, X(-l.a - d), Y(l.b + d), (l.a + d) * 2 * s, (l.b + d) * 2 * s, (l.r + d) * s);
+    // Trace une ligne parallèle à l'axe d'une voie, décalée de d mètres vers la gauche du sens de marche ; `keep` permet de
+    // l'interrompre (la ligne est alors tracée en plusieurs tronçons).
+    const lane = (l: Lane, d: number, keep?: (x: number, y: number, i: number) => boolean) => {
+      g.beginPath(); let pen = false;
+      for (let k = 0; k <= l.n; k += 2) {
+        const i = k % l.n, x = l.x[i] - Math.sin(l.h[i]) * d, y = l.y[i] + Math.cos(l.h[i]) * d;
+        if (keep && !keep(x, y, i)) { pen = false; continue; }
+        if (pen) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); pen = true;
+      }
+    };
     const joints = (step: number, alpha: number) => { g.lineWidth = 1; g.strokeStyle = `rgba(130,108,76,${alpha})`;
       for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
       for (let y = -WORLD.halfH; y <= WORLD.halfH; y += step) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); } };
     g.fillStyle = '#928d88'; g.fillRect(0, 0, W, H);                                              // chaussée pavée partout
+    // Demi-place piétonne de l'est : mêmes pavés (c'est le revêtement relevé), mais sans la patine sombre de la circulation
+    g.fillStyle = '#a19b92'; poly(PLAZA); g.fill();
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue
     const walks: [number, number, number, number][] = [
       [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
@@ -49,16 +60,23 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     ];
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     g.fillStyle = '#d9c8a4'; g.fill(); g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke(); g.clip(); joints(3, 0.25); g.restore();
-    // Usure : bandes plus sombres là où passent les roues ; files en pointillés
+    // Chaussées ouvertes aux voitures. Usure : bandes plus sombres là où passent les roues ; lignes de files en pointillés de
+    // part et d'autre de chaque voie, interrompues dans les virages serrés, près des bordures et là où l'autre voie les trace déjà.
     g.lineWidth = 2.2 * s; g.strokeStyle = 'rgba(30,28,34,0.10)';
     for (const l of LANES) for (const d of [-0.8, 0.8]) { lane(l, d); g.stroke(); }
     g.setLineDash([3 * s, 5 * s]); g.lineWidth = 0.22 * s; g.strokeStyle = 'rgba(245,240,225,0.7)';
-    for (const l of LANE_EDGES) { lane(l); g.stroke(); }
+    const onRoad = (x: number, y: number) => surfaceAt(x, y) === 'road' && !inPlaza(x, y);
+    LANES.forEach((l, li) => { for (const d of [-3, 3]) {
+      lane(l, d, (x, y, i) => l.vmax[i] > 7.5 && onRoad(x + 1.5, y) && onRoad(x - 1.5, y) && onRoad(x, y + 1.5) && onRoad(x, y - 1.5)
+        && LANES.every((o, oi) => oi === li ? true : oi < li ? laneDist(o, x, y) > 4.6 : laneDist(o, x, y) > 2));
+      g.stroke();
+    } });
     g.setLineDash([]);
-    // Passages piétons dans les quatre ouvertures de l'axe
+    // Passages piétons : dans l'ouverture ouest de l'axe (Champs-Élysées) et en travers des chaussées au nord et au sud du
+    // terre-plein ; aucun marquage sur la demi-place piétonne
     g.fillStyle = 'rgba(245,240,225,0.8)';
-    for (const sx of [-1, 1]) for (let i = -7; i <= 7; i++) g.fillRect(X(sx * 73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
-    for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
+    for (let i = -7; i <= 7; i++) g.fillRect(X(-73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
+    for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) if (!inPlaza(i * 1.6, sy * 121)) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) {
       g.fillStyle = '#d9c8a4'; poly(b); g.fill(); g.save(); g.clip(); joints(3, 0.25); g.restore();
