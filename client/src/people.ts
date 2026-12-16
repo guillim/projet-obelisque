@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
-import { PUNCH_HIT_MS, TAKE_HIT_MS } from '@shared/proto';
+import { PUNCH_HIT_MS, TAKE_HIT_MS, HUG_MS } from '@shared/proto';
 
 export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean;
   /** Geste en cours (ACT_*) et secondes écoulées depuis son départ ; ignoré avant 0 et après la fin du geste. */
@@ -70,7 +70,7 @@ const SKIN_VERT = `
 attribute vec4 aBi; attribute vec4 aBw; attribute vec2 aUv2; attribute float aFw; attribute vec3 aShirt;
 uniform highp sampler2D uBones; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec3 vHp; mat4 skM;
 #ifdef FACE_MORPH
-attribute float aMi; attribute vec4 aExp; uniform highp sampler2D uMorph; uniform vec3 uEye[ 2 ]; mat3 gzM; vec3 gzC;
+attribute float aMi; attribute vec4 aExp; uniform highp sampler2D uMorph; uniform vec3 uEye[ 2 ]; mat3 gzM; vec3 gzC, moP, moN;
 #endif
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3;
 	vec4 a = texelFetch( uBones, ivec2( x, gl_InstanceID ), 0 ), b = texelFetch( uBones, ivec2( x + 1, gl_InstanceID ), 0 ), c = texelFetch( uBones, ivec2( x + 2, gl_InstanceID ), 0 );
@@ -79,19 +79,22 @@ void main() {
 	skM = aBw.x * pBone( aBi.x ) + aBw.y * pBone( aBi.y ) + aBw.z * pBone( aBi.z ) + aBw.w * pBone( aBi.w );
 	vUv2 = aUv2; vFw = aFw; vShirt = aShirt; vHp = position;
 #ifdef FACE_MORPH
-	gzM = mat3( 1.0 );
-	if ( aMi < -1.5 ) {      // globe oculaire : tourne autour de son centre (regard)
+	gzM = mat3( 1.0 ); moP = vec3( 0.0 ); moN = vec3( 0.0 );
+	if ( aMi > -0.5 ) {      // sommet du visage : écarts de position et de normale des trois canaux
+		int mi = int( aMi + 0.5 ); ivec2 mc = ivec2( ( mi % 64 ) * 6, mi / 64 );
+		moP = aExp.x * texelFetch( uMorph, mc, 0 ).xyz + aExp.y * texelFetch( uMorph, mc + ivec2( 1, 0 ), 0 ).xyz + aExp.z * texelFetch( uMorph, mc + ivec2( 2, 0 ), 0 ).xyz;
+		moN = aExp.x * texelFetch( uMorph, mc + ivec2( 3, 0 ), 0 ).xyz + aExp.y * texelFetch( uMorph, mc + ivec2( 4, 0 ), 0 ).xyz + aExp.z * texelFetch( uMorph, mc + ivec2( 5, 0 ), 0 ).xyz;
+	} else if ( aMi < -1.5 ) {      // globe oculaire : tourne autour de son centre (regard)
 		float ya = ( floor( aExp.w ) - 128.0 ) * 0.005, pa = ( floor( fract( aExp.w ) * 256.0 + 0.5 ) - 128.0 ) * 0.005, cy = cos( ya ), sy = sin( ya ), cp = cos( pa ), sp = sin( pa );
 		gzM = mat3( cy * cp, sp, -sy * cp, -cy * sp, cp, sy * sp, sy, 0.0, cy ); gzC = aMi < -2.5 ? uEye[ 1 ] : uEye[ 0 ];
 	}
 #endif`;
 // Visage (maillage détaillé seulement) : chaque sommet du visage porte un rang dans une petite texture d'écarts (trois canaux : paupières,
-// sourire, surprise), pondérés par personne (aExp). Les globes oculaires tournent autour de leur centre et reculent d'un rien quand la paupière passe.
+// sourire, surprise ; pour chacun un écart de position et un écart de normale, pour que la lumière suive l'expression), pondérés par
+// personne (aExp). Les globes oculaires tournent autour de leur centre et reculent d'un rien quand la paupière passe.
 const MORPH_VERT = `
 #ifdef FACE_MORPH
-	if ( aMi > -0.5 ) { int mi = int( aMi + 0.5 ); ivec2 mc = ivec2( ( mi % 64 ) * 3, mi / 64 );
-		transformed += aExp.x * texelFetch( uMorph, mc, 0 ).xyz + aExp.y * texelFetch( uMorph, mc + ivec2( 1, 0 ), 0 ).xyz + aExp.z * texelFetch( uMorph, mc + ivec2( 2, 0 ), 0 ).xyz;
-	} else if ( aMi < -1.5 ) { transformed = gzC + gzM * ( transformed - gzC ); transformed.x -= 0.0025 * aExp.x; }
+	if ( aMi > -0.5 ) transformed += moP; else if ( aMi < -1.5 ) { transformed = gzC + gzM * ( transformed - gzC ); transformed.x -= 0.0025 * aExp.x; }
 #endif`;
 // Cheveux : les mèches sont calculées, pas peintes. Autour de l'axe de l'épi (uHa, uHb), l'angle donne un numéro de mèche ; trois
 // échelles de bruit (touffes, mèches, cheveux) forment une « force » de mèche. Le sommet porte un seuil de coupe : le pixel est écarté
@@ -129,7 +132,7 @@ function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { unifo
   m.onBeforeCompile = sh => {
     sh.uniforms.uBones = { value: bones };
     sh.vertexShader = sh.vertexShader.replace('void main() {', SKIN_VERT)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef FACE_MORPH\n\tobjectNormal = gzM * objectNormal;\n#endif\n\tobjectNormal = mat3( skM ) * objectNormal;')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef FACE_MORPH\n\tobjectNormal = normalize( gzM * objectNormal + moN );\n#endif\n\tobjectNormal = mat3( skM ) * objectNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + MORPH_VERT + '\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;');
     extra?.(sh);
   };
@@ -148,8 +151,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; exp?: THREE.InstancedBufferAttribute }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
   // Expressions : rangs des sommets animés et écarts partagés (sourire, surprise) ; la fermeture des paupières est propre à chaque profil
-  const MO = META.mo, moIdx = view(Uint16Array, MO.idx), moBl = view(Uint16Array, MO.bl), moCh = MO.ch.map(c => ({ d: view(Int8Array, c[0] as number[]), sc: c[1] as number }));
-  const MW = 64 * 3, MH = Math.ceil(moIdx.length / 64), eyeIdx = [view(Uint16Array, MO.eyeL), view(Uint16Array, MO.eyeR)];
+  const MO = META.mo, moIdx = view(Uint16Array, MO.idx), moBl = view(Uint16Array, MO.bl), moCh = MO.ch.map(c => ({ d: view(Int8Array, c[0] as number[]), sc: c[1] as number, n: view(Int8Array, c[2] as number[]), nsc: c[3] as number }));
+  const MW = 64 * 6, MH = Math.ceil(moIdx.length / 64), eyeIdx = [view(Uint16Array, MO.eyeL), view(Uint16Array, MO.eyeR)];
   META.profiles.forEach((pm, pi) => {
     const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint8Array, pm.euv), ebi = view(Uint8Array, pm.ebi), ebw = view(Uint8Array, pm.ebw), eh = view(Uint8Array, pm.eh);
     // Ajouts (revers, chaussures, chevelure, lunettes) : sommets propres au profil, listes de triangles partagées (indices locaux)
@@ -165,9 +168,10 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     }
     // De loin la chevelure est pleine et unie : elle prend la teinte moyenne des mèches, peinte à droite de l'échantillon de cheveux
     UF.set(U); for (let i = nC + pm.hOff; i < nV; i++) UF[i * 2] = HAIR_FAR_U;
-    const MI = new Float32Array(nV).fill(-1), md = new Float32Array(MW * MH * 4), bl = view(Int8Array, pm.bl[0] as number[]), blS = pm.bl[1] as number;
-    moIdx.forEach((v, m) => { MI[v] = m; for (let c = 0; c < 2; c++) for (let k = 0; k < 3; k++) md[(m * 3 + 1 + c) * 4 + k] = moCh[c].d[m * 3 + k] * moCh[c].sc * pm.ms; });
-    moBl.forEach((m, j) => { for (let k = 0; k < 3; k++) md[m * 12 + k] = bl[j * 3 + k] * blS; });
+    const MI = new Float32Array(nV).fill(-1), md = new Float32Array(MW * MH * 4), bl = view(Int8Array, pm.bl[0] as number[]), blS = pm.bl[1] as number, bn = view(Int8Array, pm.bl[2] as number[]), bnS = pm.bl[3] as number;
+    // par sommet animé, six texels : positions (paupières, sourire, surprise) puis normales dans le même ordre
+    moIdx.forEach((v, m) => { MI[v] = m; for (let c = 0; c < 2; c++) for (let k = 0; k < 3; k++) { md[(m * 6 + 1 + c) * 4 + k] = moCh[c].d[m * 3 + k] * moCh[c].sc * pm.ms; md[(m * 6 + 4 + c) * 4 + k] = moCh[c].n[m * 3 + k] * moCh[c].nsc; } });
+    moBl.forEach((m, j) => { for (let k = 0; k < 3; k++) { md[m * 24 + k] = bl[j * 3 + k] * blS; md[(m * 6 + 3) * 4 + k] = bn[j * 3 + k] * bnS; } });
     eyeIdx.forEach((a, s) => a.forEach(v => { MI[v] = -2 - s; }));
     const morph = new THREE.DataTexture(md, MW, MH, THREE.RGBAFormat, THREE.FloatType); morph.needsUpdate = true;
     rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
@@ -214,7 +218,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
   // Visage, par personne : [paupières, sourire, surprise, regard codé], prochain clignement, cible du regard (lacet, NaN = personne à regarder)
-  const fx = new Float32Array(n * 4), gz = new Float32Array(n * 2), gzT = new Float32Array(n).fill(NaN), blinkAt = new Float64Array(n).fill(-1e9), blinkN = new Uint16Array(n), forced: (number[] | undefined)[] = [];
+  const fx = new Float32Array(n * 4), gz = new Float32Array(n * 2), gzT = new Float32Array(n).fill(NaN), blinkAt = new Float64Array(n).fill(-1e9), blinkN = new Uint16Array(n), fTilt = new Float32Array(n), shockT = new Float32Array(n), smileTo = new Float64Array(n).fill(-1e9), forced: (number[] | undefined)[] = [];
   const BLINK = 0.13, hash = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
   const corr = rest.map(R => META.bones.map((_, b) => { const d = ANIM.dirs[b], kid = META.parent.indexOf(b); return d ? new THREE.Quaternion().setFromUnitVectors(R[kid].clone().sub(R[b]).normalize(), new THREE.Vector3(d[0], d[1], d[2])) : new THREE.Quaternion(); }));
@@ -252,8 +256,14 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   // surprise au choc (coup, plaquage, renversé), regard qui se pose sur la personne la plus proche ou flâne. Tiré d'un hachage par personne : ni Math.random ni état partagé.
   const face = (i: number, q: Pose, t: number, dt: number, fresh: boolean) => {
     const o = i * 4, ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k), act = q.act ?? 0, at = q.actT ?? -1;
-    const shock = ((act === ACT_HIT || act === ACT_DOWN) && at >= 0 && at < 0.9) || fallen[i] === 1 ? 1 : 0, happy = q.hug ? 1 : q.lull ? 0.8 : 0;
-    fx[o + 2] += (shock - fx[o + 2]) * ease(shock ? 30 : 2.2);
+    // surprise : au coup reçu ou tant que le corps bascule, une seconde au plus ; une personne à terre retrouve un visage calme et cligne normalement
+    const tilt = q.tilt ?? 0, falling = !fresh && tilt > fTilt[i] + 1e-4; fTilt[i] = tilt;
+    const hit = ((act === ACT_HIT || act === ACT_DOWN) && at >= 0 && at < 0.9) || falling; shockT[i] = hit ? shockT[i] + dt : 0;
+    const shock = hit && shockT[i] < 1 ? 1 : 0;
+    // sourire : tenu pendant toute la léthargie pour les deux (le geste du câlin ne dure que 0,9 s)
+    if (q.hug) smileTo[i] = t + HUG_MS / 1000; if (t < smileTo[i] - HUG_MS / 1000 - 1) smileTo[i] = -1e9;
+    const happy = t < smileTo[i] ? 1 : q.lull ? 0.8 : 0;
+    fx[o + 2] += (shock - fx[o + 2]) * ease(shock ? 30 : 3);
     const sm = happy * (1 - fx[o + 2]); fx[o + 1] += (sm - fx[o + 1]) * ease(sm > fx[o + 1] ? 7 : 1.1);
     let b0 = blinkAt[i], bl = 0; if (!(t > b0 - 8 && t < b0 + 8)) { blinkN[i] = 0; b0 = blinkAt[i] = t + 0.4 + 4 * hash(i, 0); }
     const u = t - b0;
@@ -375,7 +385,10 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         let far = lod; for (let k = 0; k < nn; k++) if (nearIdx[k] === i) far = false;
         const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
-        if (m.exp) { const f = forced[i]; if (f) m.exp.setXYZW(k, f[0], f[1], f[2], Math.round((f[3] ?? 0) / 0.005) + 128 + (Math.round((f[4] ?? 0) / 0.005) + 128) / 256); else m.exp.setXYZW(k, fx[i * 4], fx[i * 4 + 1], fx[i * 4 + 2], fx[i * 4 + 3]); }
+        if (m.exp) {      // de loin (au-delà de 3 m de la caméra) sourire et surprise sont forcés, comme un maquillage de scène : le visage ne fait plus que quelques pixels
+          const f = forced[i], far2 = lod ? sstep(3, 7, Math.hypot(px[i] - cx!, pz[i] - cz!)) : 0, ks = 1 + 0.5 * far2, ku = 1 + 0.3 * far2;
+          if (f) m.exp.setXYZW(k, f[0], f[1] * ks, f[2] * ku, Math.round((f[3] ?? 0) / 0.005) + 128 + (Math.round((f[4] ?? 0) / 0.005) + 128) / 256); else m.exp.setXYZW(k, fx[i * 4], fx[i * 4 + 1] * ks, fx[i * 4 + 2] * ku, fx[i * 4 + 3]);
+        }
         M.makeRotationY(ph_[i]); M.setPosition(px[i], 0, pz[i]); shadow.setMatrixAt(ns++, M);
       }
       for (const pm of meshes) for (const m of pm) if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.exp) m.exp.needsUpdate = true; }
