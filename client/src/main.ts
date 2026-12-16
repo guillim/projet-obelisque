@@ -8,7 +8,8 @@ import { GETUP_HOLD, GETUP_RATE, holdPed, knockPed, makeBody, makePeds, staggerP
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
-import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
+import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
+import { buildFleet } from './cars';
 import { ACT_DOWN, ACT_HIT, ACT_PUNCH_R, ACT_TAKE, buildPeople } from './people';
 import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll, setTouchStick, tapButton } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
@@ -41,14 +42,13 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 
 const el2 = (id: string) => document.getElementById(id)!;
 // --- État de jeu ---
-interface CarEntity { s: CarState; px: number; py: number; ph: number; v: CarVisual; roll: number; pitch: number; spin: number; yawRate: number; accel: number; remote: boolean; touched: number }
-const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h, color], i) => {
-  const v = buildCar(color, i % 3); scene.add(v.root);
-  return { s: makeCar(x, y, h), px: x, py: y, ph: h, v, roll: 0, pitch: 0, spin: 0, yawRate: 0, accel: 0, remote: false, touched: 0 };
+interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; spin: number; yawRate: number; accel: number; remote: boolean; touched: number }
+const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h]) => {
+  return { s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, spin: 0, yawRate: 0, accel: 0, remote: false, touched: 0 };
 });
 const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
-const AI_N = AI_CARS, ai = makeTraffic(AI_N), trafficVis = buildTraffic(scene, AI_N), fx = buildEffects(scene);
+const AI_N = AI_CARS, ai = makeTraffic(AI_N), fx = buildEffects(scene);
 const allCarStates = [...carStates, ...ai.map(c => c.st)];
 const obstacles: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
 // Tous les humains passent par le même rendu instancié
@@ -59,7 +59,9 @@ const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 
 for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
 const avoid: { x: number; y: number; fast: boolean }[] = [];
 const honkAt = new Float64Array(AI_N);
-const carLights = buildCarLights(scene, cars.length + AI_N);
+// Les deux modèles de voitures alternent ; la circulation porte des teintes de série.
+const AI_PAINT = [0xdfe1e3, 0x1f2226, 0x8b9096, 0x27406b, 0x7d1c22, 0xcfc9b8, 0x39463f, 0x4e535a, 0xb9bdc3, 0x5a6d7c, 0x8a3a24, 0x2e2f33];
+const fleet = buildFleet(scene, [...CAR_SPAWNS.map((c, i) => ({ model: i % 2, color: c[3] })), ...ai.map((_, i) => ({ model: (i * 7 + 1) % 3 ? 1 : 0, color: AI_PAINT[i % AI_PAINT.length] }))]);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
 const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);
 let coinCount = 0, coinT0 = 0, coinDoneAt = 0, coinBest: number | null = null;
@@ -608,21 +610,20 @@ function renderRemotes(dt: number): void {
 
 function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
-  for (const c of cars) {
-    const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
-    c.v.root.position.set(x, 0, -y); c.v.root.rotation.y = lerpAngle(c.ph, s.h, alpha);
+  for (let i = 0; i < cars.length; i++) {
+    const c = cars[i], s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
     c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) - c.roll) * k;
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
-    c.v.chassis.rotation.x = c.roll; c.v.chassis.rotation.z = c.pitch;
-    for (const p of c.v.frontWheels) p.rotation.y = s.steer;
-    c.spin -= s.vf * dt / 0.36; for (const w of c.v.wheels) w.rotation.z = c.spin;
+    c.spin -= s.vf * dt / fleet.wheelR(i);
+    // Feux stop. Au volant : frein tenu en marche avant ou à l'arrêt, accélérateur tenu en marche arrière (il freine alors), frein à
+    // main ; pas en accélération arrière (la touche de frein sert aussi de marche arrière). Autres voitures : forte décélération.
+    const inp = mode === 'car' && i === driving ? readCarInput() : null;
+    const braking = inp ? inp.handbrake || (inp.brake > 0 && s.vf > -0.3) || (inp.throttle > 0 && s.vf < -0.3) : Math.abs(s.vf) > 0.3 && c.accel * Math.sign(s.vf) < -4;
+    fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), c.roll, c.pitch, s.steer, c.spin, braking ? 1 : 0);
   }
-  for (let i = 0; i < AI_N; i++) trafficVis.set(i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
-  trafficVis.commit(); fx.update(nowMs);
-  cars.forEach((c, i) => carLights.set(i, c.v.root.position.x, -c.v.root.position.z, c.v.root.rotation.y));
-  for (let i = 0; i < AI_N; i++) carLights.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
-  carLights.commit();
+  for (let i = 0; i < AI_N; i++) fleet.auto(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h, ai[i].st.vf, dt);
+  fx.update(nowMs);
   for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, hug: hugging(PED_CODE - i), lull: (hugged.get(PED_CODE - i) ?? 0) > nowMs, act: pedAct[i], actT: (nowMs - pedHitAt[i]) / 1000 }, nowMs / 1000); }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
@@ -664,6 +665,7 @@ function render(alpha: number, dt: number): void {
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   void top; people.commit(camera.position.x, camera.position.z, SLOT_ME);
+  camera.updateMatrixWorld(); fleet.commit(camera, foc.x, foc.y);
   renderer.render(scene, camera);
 }
 
@@ -732,7 +734,7 @@ if (TEST) {
     clock: (ms: number | null) => { testClock = ms; },
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody,
-    shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, tx, -tz); renderer.render(scene, camera); },
+    shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); camera.updateMatrixWorld(); world.update(nowMs / 1000, tx, -tz); fleet.commit(camera, tx, -tz); renderer.render(scene, camera); return renderer.info.render; },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged, hugging, posing,
