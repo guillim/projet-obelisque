@@ -94,7 +94,7 @@ The owner's current direction: push realism further, characters first, without l
 | B20 | After T1 pass 3: shoes are still a rough convex hull (white blobs at mid distance); model a sole and a toe cap |
 | B21 | After T1 pass 3: the bun (profiles 3, 6) is a dull sphere; give it strands and the hair texture; small strand spikes at the temples of the long-hair profiles (2, 7, 9) |
 | B22 | After T1 pass 3: no facial expression yet (blink, smile during a hug); hair has no secondary motion |
-| B23 | After T16 D-2: kerbs are visual only (0.12 m, cars and people pass through in the simulation, B10 still open); lowered kerbs at crossings are paint only, no geometry ramp; no lane arrows in rue Royale, no yellow kerb paint |
+| B24 | After T16 D-2: kerbs are visual only (0.12 m, cars and people pass through in the simulation, B10 still open); lowered kerbs at crossings are paint only, no geometry ramp; no lane arrows in rue Royale, no yellow kerb paint |
 | B16 | After the T2 review fixes: the Mannequin keeps the heading it had when it was knocked down (`dummy.h` is only copied while it is down), and nobody turns to face the other during a hug, so two players can hug side by side or back to front; turn both towards each other for the 0.9 s of the gesture |
 | B23 | (numbered B17 on `main`) After T17: the joystick hint (`#joyhint`) shows only ◀ ▶ and disappears after the first touch on foot, so the car's forward/back axis is never hinted on screen; add a ▲ ▼ hint the first time the player drives |
 
