@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 // Contrôle de l'animation en temps réel : fait tourner le jeu ~3 s image par image, cadre le promeneur le plus rapide (qa/p-direct-promeneur.jpg) et mesure le coût de 50 poses.
-// Puis des planches du vrai jeu image par image : coup de poing (T13), plaquage (T14), virages, départ et arrêt, chute sous une voiture, câlin (T3).
+// Puis des planches du vrai jeu image par image : coup de poing (T13), prise au sol (T18), virages, départ et arrêt, chute sous une voiture, câlin (T3).
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 1 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -19,14 +19,14 @@ const r = await p.evaluate(async () => { const g = window.__game, P = g.people;
 await p.screenshot({ path: '../qa/p-direct-promeneur.jpg', type: 'jpeg', quality: 85 }); console.log(JSON.stringify(r));
 // Coup de poing (T13) : le vrai jeu, hors ligne, image par image sur l'horloge de test. Chaque planche aligne des vues de profil prises toutes les 50 ms
 // (l'instant est écrit sous chaque vue, en ms depuis le départ du geste ; le contact est prévu à 170 ms).
-// SEQ=poing,plaquage... (liste de noms, sans le préfixe p-seq-) : ne joue que ces planches (aussi via `check.mjs --seq=`). « poing-rendu » et « plaquage-releve/rendu » supposent l'état laissé par « poing » / « plaquage ».
+// SEQ=poing,plaquage... (liste de noms, sans le préfixe p-seq-) : ne joue que ces planches (aussi via `check.mjs --seq=`). « poing-rendu » suppose l'état laissé par « poing » ; les planches « mma-* » et « plaquage-rendu » (prise au sol, T18) remettent la scène en place elles-mêmes.
 const SEQ = process.env.SEQ ? process.env.SEQ.split(',') : null;
 const wanted = name => !SEQ || SEQ.includes(name.replace(/^p-seq-/, ''));
 const strip = async (name, setup, n, every = 3, arg) => {
   if (!wanted(name)) return null;
   const shots = [], cam = await p.evaluate(setup, arg);
   for (let k = 0; k < n; k++) {
-    await p.evaluate(([c, every, k]) => { const g = window.__game; if (c.pressAt === k) { if (c.speed0) g.peds[0].speed = c.speed0; g.hug(); } for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); const d = c.d ?? 5; g.shot(c.x + c.nx * d, c.cy ?? 1.25, -(c.y + c.ny * d), c.x, c.ty ?? 0.95, -c.y, c.fov ?? 34); }, [cam, every, k]);
+    await p.evaluate(([c, every, k]) => { const g = window.__game; if (c.pressAt === k) { if (c.speed0) g.peds[0].speed = c.speed0; g.hug(); } for (let j = 0; j < every; j++) { window.__t += 1000 / 60; g.clock(window.__t); if (c.takeT != null && window.__takeT !== null && window.__t >= c.takeT) { window.__takeT = null; g.takedown(); } if (!c.lean || j >= every - 3) g.render(); else g.tick(); g.step(1); } g.render(); const d = c.d ?? 5; if (!c.game) g.shot(c.x + c.nx * d, c.cy ?? 1.25, -(c.y + c.ny * d), c.x, c.ty ?? 0.95, -c.y, c.fov ?? 34); }, [cam, every, k]);
     shots.push((await p.screenshot({ type: 'jpeg', quality: 88, clip: { x: 330, y: 95, width: 440, height: 330 } })).toString('base64'));
   }
   const q = await b.newPage({ viewport: { width: 440 * Math.ceil(n / 2), height: 2 * 352 } });
@@ -84,20 +84,37 @@ if (wanted('saut-pied')) for (const pf of [0, 4, 8]) {
 await p.evaluate(() => { const g = window.__game; g.setProfile(0); g.acts.delete(g.net.id); });   // état rendu aux planches suivantes
 // Plaquage (T14) : même méthode, vues de profil plus larges (le contact est prévu à 300 ms). Face au mannequin à 1,4 m : je me fends et le pousse des deux mains, il part à la renverse.
 const etat = () => p.evaluate(() => { const g = window.__game, f = b => ({ x: +b.st.x.toFixed(2), y: +b.st.y.toFixed(2), down: +b.down.toFixed(2), tilt: +b.tilt.toFixed(2) }); return { moi: f(g.meBody), mannequin: f(g.dummyBody), promeneur: f(g.peds[0]) }; });
-const plaque = () => { const g = window.__game, d = g.dummyBody.st; for (const pd of g.peds) { pd.st.x = -70; pd.st.y = 112; }
-  for (let j = 0; j < 120; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); }
-  d.x = 22.5; d.y = -30; d.h = 0; d.vx = d.vy = 0; g.setProfile(0); g.setWalker({ x: d.x + 1.4, y: d.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.render(); g.step(1); g.render(); g.takedown();
-  return { x: d.x - 0.25, y: d.y, nx: 0, ny: -1, d: 8 }; };
-console.log('plaquage du mannequin :', JSON.stringify(await strip('p-seq-plaquage', plaque, 20, 4)), JSON.stringify(await etat()));
-// La suite, une vue toutes les 250 ms : il reste au sol 3 s puis se relève ; je peux marcher librement
-console.log('le mannequin se relève :', JSON.stringify(await strip('p-seq-plaquage-releve', () => { const g = window.__game, d = g.dummyBody.st; return { x: d.x + 0.6, y: d.y, nx: 0, ny: -1, d: 8 }; }, 16, 15)), JSON.stringify(await etat()));
-// Une fois relevé, le mannequin me plaque en retour : c'est moi qui tombe et perds le contrôle
-console.log('le mannequin plaque en retour :', JSON.stringify(await strip('p-seq-plaquage-rendu', () => { const g = window.__game, d = g.dummyBody.st; return { x: d.x + 1.9, y: d.y, nx: 0, ny: -1, d: 8 }; }, 24, 4)), JSON.stringify(await etat()));
-// Un promeneur qui marche, plaqué de dos : il se retourne en tombant
-const plaqueDos = () => { const g = window.__game, pd = g.peds[0]; for (let j = 0; j < 400; j++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } pd.st.x = 60; pd.st.y = 40; pd.st.h = 0; pd.st.vx = 1.3; pd.st.vy = 0; pd.tx = 75; pd.ty = 40; pd.wait = 0; pd.zone = 1; pd.down = 0; pd.tilt = 0; g.people.look(0, 3, 0x8c2f2a);
-  g.setWalker({ x: 58.75, y: 40, vx: 1.3, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render(); g.takedown();
-  return { x: 60.9, y: 40, nx: 0, ny: -1, d: 8 }; };
-console.log('plaquage d\'un promeneur, de dos :', JSON.stringify(await strip('p-seq-plaquage-pieton', plaqueDos, 20, 4)), JSON.stringify(await etat()));
+// --- Prise au sol (T18) : amenée au sol à deux, contrôle, étranglement, frappes au sol, relâchement, relevé. Vrai jeu, image par image. ---
+// o : vue (profil, vu du côté de la main qui tape ; dessus ; jeu = caméra du joueur), ped (cible = promeneur qui marche, pris de dos), press (s : seconde
+// pression du bouton, absente = pas d'étranglement), skip (s joués avant la première image).
+const prise = o => { const g = window.__game, d = g.dummyBody, pd = g.peds[0];
+  // comme __run : seuls les derniers pas sont rendus (le rendu logiciel est lent, les clips de la prise suivent l'horloge)
+  const run = n => { for (let j = 0; j < n; j++) { window.__t += 1000 / 60; g.clock(window.__t); if (window.__takeT !== null && window.__t >= window.__takeT) { window.__takeT = null; g.takedown(); } if (j >= n - 12) g.render(); else g.tick(); g.step(1); } };
+  // une prise précédente se termine ; je m'éloigne le temps que le Mannequin renonce à plaquer en retour
+  window.__takeT = null; window.__t += 30000; run(3); g.setWalker({ x: 50, y: 44, vx: 0, vy: 0, h: 0 }, 0); window.__t += 8000; run(3);
+  for (const q of g.peds) { q.st.x = -70; q.st.y = 112; q.down = 0; q.tilt = 0; q.take = 0; q.stun = 0; }
+  for (const q of [d, g.meBody]) { q.down = 0; q.tilt = 0; q.take = 0; q.stun = 0; }
+  let t = d.st, c = -1, s = 0; g.setProfile(0);
+  if (o.ped) { t = pd.st; Object.assign(t, { x: 60, y: 40, h: 0, vx: 1.3, vy: 0 }); pd.tx = 75; pd.ty = 40; pd.wait = 0; pd.zone = 1; g.people.look(0, 3, 0x8c2f2a); c = 1; run(14); g.setWalker({ x: t.x - 1.25, y: t.y, vx: 1.3, vy: 0, h: 0 }, 0); }
+  else { Object.assign(t, { x: 22.5, y: -30, h: 0, vx: 0, vy: 0 }); g.setWalker({ x: t.x + 1.3, y: t.y, vx: 0, vy: 0, h: Math.PI }, Math.PI); }
+  const ox = t.x, oy = t.y; run(2); const t0 = window.__t; g.takedown(); window.__takeT = o.press != null ? t0 + o.press * 1000 : null; run(Math.round((o.skip ?? 0) * 60));
+  const cx = o.cx ?? 0.4, x = ox + c * cx + s * 0.3, y = oy + s * cx - c * 0.3, takeT = window.__takeT;
+  const lean = !!o.lean;   // planches à pas longs : seuls les trois derniers pas avant chaque vue sont rendus
+  return o.vue === 'jeu' ? { x, y, game: true, takeT, lean } : o.vue === 'dessus' ? { x, y, nx: -s * 0.2 - c * 0.02, ny: c * 0.2 - s * 0.02, d: 1, cy: 7.5, ty: 0, fov: 30, takeT, lean } : { x, y, nx: -s, ny: c, d: o.d ?? 8.5, cy: 1.3, ty: 0.55, fov: o.fov ?? 34, takeT, lean }; };
+const etatPrise = () => p.evaluate(() => { const g = window.__game, f = b => ({ down: +b.down.toFixed(2), tilt: +b.tilt.toFixed(2) }); return { prise: g.duo(), mannequin: f(g.dummyBody), promeneur: f(g.peds[0]), bouton: document.getElementById('take').textContent, affiché: document.body.classList.contains('duo') }; });
+for (const [nom, o, n, every] of [
+  ['mma-profil', { vue: 'profil', press: 1.5 }, 16, 6], ['mma-dessus', { vue: 'dessus', ped: true, press: 1.5, cx: 0.8 }, 20, 6], ['mma-jeu', { vue: 'jeu', press: 1.5 }, 20, 6],
+  ['mma-tient', { vue: 'profil', press: 1.5, skip: 1.6, cx: 0.9, d: 6, lean: true }, 12, 15], ['mma-tape', { vue: 'profil', press: 1.5, skip: 3.9, cx: 0.9, d: 4.2 }, 16, 5], ['mma-releve', { vue: 'profil', press: 1.5, skip: 4.9, cx: 0.9, d: 7, lean: true }, 16, 12],
+  ['mma-jeu-tient', { vue: 'jeu', press: 1.5, skip: 1.5, lean: true }, 12, 30], ['mma-jeu-tape', { vue: 'jeu', press: 1.5, skip: 3.9 }, 18, 4], ['mma-pieton', { vue: 'profil', ped: true, press: 1.5 }, 16, 8], ['mma-sans', { vue: 'profil', skip: 1.2, cx: 0.9, d: 7, lean: true }, 16, 15]]) {
+  const r = await strip('p-seq-' + nom, prise, n, every, o); if (r) console.log(`prise au sol, ${nom} :`, JSON.stringify(r), JSON.stringify(await etatPrise()));
+}
+// Au sol, le bouton devient « ÉTRANGLER » et reste seul affiché ; une pression lance l'étranglement
+if (wanted('p-seq-mma-bouton')) { await p.evaluate(prise, { vue: 'jeu', skip: 1.6 }); await p.evaluate(() => window.__game.render()); const avant = await etatPrise();
+  await p.screenshot({ path: '../qa/p-seq-mma-bouton.jpg', type: 'jpeg', quality: 86 }); const apres = await p.evaluate(() => { const g = window.__game; g.takedown(); g.render(); return g.duo(); });
+  console.log('prise au sol, bouton :', JSON.stringify(avant), JSON.stringify(apres));
+  if (!avant.affiché || !avant.bouton.includes('ÉTRANGLER') || !apres?.press) errs.push('prise au sol : le bouton ÉTRANGLER n\'est pas proposé au sol ou ne lance pas l\'étranglement'); }
+// Le Mannequin, une fois relevé (3,2 s après la fin de la prise), plaque encore en retour avec l'ancienne poussée debout (T14) : c'est moi qui tombe et perds le contrôle
+console.log('le mannequin plaque en retour :', JSON.stringify(await strip('p-seq-plaquage-rendu', prise, 24, 4, { vue: 'profil', skip: 8.3, cx: 0.9, d: 8 })), JSON.stringify(await etat()));
 // --- Mouvement (T3) : virages, départ et arrêt, chute sous une voiture et relevé, câlin face à face. Toujours le vrai jeu, image par image. ---
 // film : comme strip, mais la caméra suit la personne filmée (who : 'moi', 'ped' = promeneur 0, 'fixe') sans tourner avec elle ; window.__yaw fixe la direction
 // du joystick (cap monde) à chaque pas, window.__plan = [[pas, fonction]] déclenche des actions en cours de film.
@@ -167,24 +184,33 @@ await film('p-seq-releve-depart-course', releveDepart, 1, 16, 3); await film('p-
 // de suite). Entre deux images voisines aucune articulation du promeneur 0 ne doit bouger de plus de 30 cm dans son repère (un changement d'état d'une image,
 // planche rigide ou chute rejouée, déplace le corps de 0,6 m et plus ; les mouvements voulus les plus vifs donnent 21 cm au départ de la chute du plaquage
 // et 15 cm dans le clip « se relever »). Fenêtre réduite : le rendu logiciel est lent.
-const saut = async (name, setup, arg, steps) => {
+const saut = async (name, setup, arg, steps, moi = false) => {
   if (!wanted(name)) return;
   await p.setViewportSize({ width: 330, height: 156 }); await p.evaluate(setup, arg);
-  const r = await p.evaluate(steps => { const g = window.__game, J = g.people.probe(0), prev = new Float32Array(66); let max = 0, at = 0, n = 0;
+  const r = await p.evaluate(([steps, moi]) => { const g = window.__game, J = g.people.probe(moi ? g.slotMe : 0), prev = new Float32Array(66); let max = 0, at = 0, n = 0;
     for (let k = 0; k < steps; k++) { for (const [a, fn] of window.__plan ?? []) if (a === k) fn(g);
       for (let half = 0; half < 2; half++) { g.clock(window.__t + half * 500 / 60); g.render(); let d = 0; for (let b = 0; b < 66; b += 3) d = Math.max(d, Math.hypot(J[b] - prev[b], J[b + 1] - prev[b + 1], J[b + 2] - prev[b + 2]));
         if (n++ && d > max) { max = d; at = Math.round((k + half / 2) * 1000 / 60); } prev.set(J.subarray(0, 66)); }
       window.__t += 1000 / 60; g.clock(window.__t); g.step(1); }
-    g.people.probe(-1); window.__plan = null; const pd = g.peds[0]; return { sautMax: +max.toFixed(3), aMs: at, down: +pd.down.toFixed(2), tilt: +pd.tilt.toFixed(2), vitesse: +pd.amp.toFixed(2) }; }, steps);
+    g.people.probe(-1); window.__plan = null; const pd = g.peds[0]; return { sautMax: +max.toFixed(3), aMs: at, down: +pd.down.toFixed(2), tilt: +pd.tilt.toFixed(2), vitesse: +pd.amp.toFixed(2), ...(window.__dbg ? { prise: window.__dbg } : {}) }; }, [steps, moi]);
+  await p.evaluate(() => { window.__dbg = null; }); if (r.prise && r.prise !== 'partie') errs.push(`${name} : la prise au sol n'est pas partie`);
   await p.setViewportSize({ width: 1100, height: 520 }); console.log(name + ' (deux images par pas) :', JSON.stringify(r));
   if (r.sautMax > 0.3) errs.push(`${name} : saut de ${r.sautMax} m en une image à ${r.aMs} ms`);
   if (r.down > 0 || r.tilt > 0) errs.push(`${name} : le promeneur n'est pas relevé à la fin du contrôle`);
 };
 // Plaqué de dos puis relevé et reparti (5,5 s) ; renversé par une voiture puis relevé (9 s)
-await saut('saut-plaquage', () => { const g = window.__game, pd = g.peds[0]; window.__clear(); window.__t += 9000; g.clock(window.__t); window.__run(3);
-  Object.assign(pd.st, { x: 60, y: 40, h: 0, vx: 1.3, vy: 0 }); pd.tx = 75; pd.ty = 40; pd.wait = 0; pd.zone = 1; g.people.look(0, 3, 0x8c2f2a);
-  window.__run(14);   // la marche du promeneur est établie avant le plaquage (sinon le fondu de départ compte comme un saut)
-  g.setWalker({ x: pd.st.x - 1.25, y: 40, vx: 1.3, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render(); g.takedown(); }, null, 330);
+// Prise au sol entière sur un promeneur pris de dos (étranglement demandé à 1,8 s), jusqu'à ce qu'il soit relevé : la personne tenue, puis l'auteur
+for (const moi of [false, true]) await saut(moi ? 'saut-mma-auteur' : 'saut-mma', () => { const g = window.__game, pd = g.peds[0]; window.__clear(); window.__t += 30000; g.clock(window.__t); window.__run(3); g.setWalker({ x: 50, y: 44, vx: 0, vy: 0, h: 0 }, 0); window.__t += 8000; g.clock(window.__t); window.__run(3); window.__clear();
+  Object.assign(pd.st, { x: 60, y: 40, h: 0, vx: 1.3, vy: 0 }); pd.tx = 75; pd.ty = 40; pd.wait = 0; pd.zone = 1; g.people.look(0, 3, 0x8c2f2a); window.__run(14);
+  g.setWalker({ x: pd.st.x - 1.2, y: 40, vx: 0, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render(); g.takedown(); window.__dbg = g.duo() ? 'partie' : 'refusée'; window.__plan = [[108, q => q.takedown()]]; }, null, 620, moi);
+// Plaquage en ligne (T14), qui sert toujours en ligne et pour la riposte du Mannequin : la poussée des deux mains (clip « pousse ») puis la chute (« chute »)
+// d'un promeneur de dos. Hors ligne le bouton lance la prise au sol ; le contact est donc déclenché par le relais (net.onTake), 300 ms après le geste.
+const pousse = () => { const g = window.__game, pd = g.peds[0]; window.__clear(); window.__t += 30000; g.clock(window.__t); window.__run(3);
+  Object.assign(pd.st, { x: 60, y: 40, h: 0, vx: 1.3, vy: 0 }); pd.tx = 75; pd.ty = 40; pd.wait = 0; pd.zone = 1; g.people.look(0, 3, 0x8c2f2a); window.__run(14);
+  g.setWalker({ x: pd.st.x - 1.25, y: 40, vx: 1.3, vy: 0, h: 0 }, 0); g.render(); g.step(1); g.render();
+  window.__plan = [[0, q => q.acts.set(q.net.id, { kind: 4, t0: window.__t })], [18, q => q.net.onTake(q.net.id, -1000)]]; return { who: 'ped', nx: 0, ny: -1, d: 8 }; };
+await film('p-seq-plaquage-pieton', pousse, null, 20, 4);
+await saut('saut-plaquage', pousse, null, 330);
 await saut('saut-choc', async () => { const g = window.__game; g.setCar(0, { x: 23.5, y: -41, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0, h: 0 }, 0); window.__run(3); g.enter(); await new Promise(r => setTimeout(r, 60)); window.__run(3); }, null, 1);
 await saut('saut-choc', choc, -Math.PI / 2, 540);
 if (wanted('saut-choc')) console.log('sortie de voiture :', await p.evaluate(async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); window.__run(5); g.exit(); await new Promise(r => setTimeout(r, 700)); window.__run(5); return g.mode(); }));

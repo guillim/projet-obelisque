@@ -76,6 +76,7 @@ body.foot.street #hug,body.foot.street #punch,body.foot.street #take,body.foot.s
 #punch{right:calc(132px + var(--sr));bottom:calc(20px + var(--sb));width:76px;height:76px;font-size:12px;display:none;visibility:hidden;flex-direction:column;gap:1px}
 #punch span{font-size:22px;line-height:1}
 body.foot #punch{display:flex}
+body.foot.duo #take{visibility:visible}   /* prise au sol (T18) : le bouton, devenu ÉTRANGLER, reste seul affiché pendant l'attente au sol */
 #hug.wait,#punch.wait,#take.wait,#kick.wait{opacity:.45}
 #kick{right:calc(34px + var(--sr));bottom:calc(216px + var(--sb));width:72px;height:72px;font-size:12px;display:none;visibility:hidden;flex-direction:column;gap:1px}
 #kick span{font-size:21px;line-height:1}

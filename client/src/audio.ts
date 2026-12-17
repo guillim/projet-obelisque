@@ -1,6 +1,7 @@
 // Son synthétisé (aucun fichier) : moteur lié à la vitesse, crissement en dérapage.
 let ctx: AudioContext | null = null;
 let cityGain: GainNode, fountainGain: GainNode;
+let noiseBuf: AudioBuffer;
 let o1: OscillatorNode, o2: OscillatorNode, engGain: GainNode, lp: BiquadFilterNode, skidGain: GainNode;
 
 export function unlockAudio(): void {
@@ -16,6 +17,7 @@ export function unlockAudio(): void {
     o1.start(); o2.start();
     const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    noiseBuf = buf;
     const noise = ctx.createBufferSource(); noise.buffer = buf; noise.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.5;
     skidGain = ctx.createGain(); skidGain.gain.value = 0;
@@ -69,6 +71,18 @@ export function thud(volume = 1): void {
   o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
   g.gain.setValueAtTime(0.5 * volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
+}
+
+// Claque d'une main à plat sur le sol (abandon dans la prise au sol) : bouffée de bruit brève et claire, avec un petit corps grave ; volume de 0 à 1.
+export function slap(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), og = ctx.createGain();
+  n.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.7;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * volume, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  n.connect(bp).connect(g).connect(ctx.destination); n.start(t, Math.random() * 0.8, 0.1);
+  o.type = 'sine'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.07);
+  og.gain.setValueAtTime(0.22 * volume, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.1);
 }
 
 // Klaxon deux tons ; volume de 0 à 1.

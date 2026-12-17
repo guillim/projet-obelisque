@@ -59,6 +59,8 @@ export const TAKE_LOCK_MS = 900;     // l'auteur ne se déplace pas pendant ce t
 export const TAKE_CD_MS = 6000;      // délai entre deux plaquages réussis (le serveur en exige 5500)
 export const TAKE_MISS_CD_MS = 1500; // délai après un geste dans le vide (le serveur en exige 1200)
 export const TAKE_DOWN_S = 3;        // durée au sol de la cible, avant de se relever
+export const CHOKE_WAIT_S = 2;       // prise au sol (T18) : temps laissé à l'auteur, une fois au sol, pour enchaîner sur l'étranglement
+export const CHOKE_S = 3;            // durée de l'étranglement : la personne tenue tape trois fois au sol pendant la dernière seconde (images « taps » du clip), elle est lâchée à la troisième frappe
 export const TAKE_SAFE_MS = 8000;    // après un plaquage reçu, un joueur ne peut plus être ni plaqué ni frappé pendant ce temps
 
 // [x, y, cap, couleur]
