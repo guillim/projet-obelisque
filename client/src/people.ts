@@ -73,14 +73,14 @@ const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attent
 function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
 
 const SKIN_VERT = `
-attribute vec4 aBi; attribute vec4 aBw; attribute vec2 aUv2; attribute float aFw; attribute vec3 aShirt;
-uniform highp sampler2D uBones; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; mat4 skM;
+attribute vec4 aBi; attribute vec4 aBw; attribute vec2 aUv2; attribute float aFw; attribute vec3 aShirt; attribute vec2 aSm;
+uniform highp sampler2D uBones; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm; mat4 skM;
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3;
 	vec4 a = texelFetch( uBones, ivec2( x, gl_InstanceID ), 0 ), b = texelFetch( uBones, ivec2( x + 1, gl_InstanceID ), 0 ), c = texelFetch( uBones, ivec2( x + 2, gl_InstanceID ), 0 );
 	return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
 void main() {
 	skM = aBw.x * pBone( aBi.x ) + aBw.y * pBone( aBi.y ) + aBw.z * pBone( aBi.z ) + aBw.w * pBone( aBi.w );
-	vUv2 = aUv2; vFw = aFw; vShirt = aShirt;`;
+	vUv2 = aUv2; vFw = aFw; vShirt = aShirt; vSm = aSm;`;
 function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void): void {
   m.onBeforeCompile = sh => {
     sh.uniforms.uBones = { value: bones };
@@ -89,13 +89,13 @@ function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { unifo
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;');
     extra?.(sh);
   };
-  m.customProgramCacheKey = () => 'people' + (extra ? 'c' : 'd');
+  m.customProgramCacheKey = () => 'people' + m.type + (extra ? 'c' : 'd');
 }
 
 export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture): People {
-  const buf = bytes(), nC = META.nC;
+  const buf = bytes(), nC = META.nC, nS = META.nS;
   const view = <T>(C: new (b: ArrayBuffer, o: number, l: number) => T, r: number[]) => new C(buf, r[0], r[1]);
-  const uv = view(Uint16Array, META.uv), uv2 = view(Uint16Array, META.uv2), fw = view(Uint8Array, META.fw), bi = view(Uint8Array, META.bi), bw = view(Uint8Array, META.bw);
+  const uv = view(Uint16Array, META.uv), uv2 = view(Uint16Array, META.uv2), fw = view(Uint8Array, META.fw), sm = view(Uint8Array, META.sm), ds = view(Uint16Array, META.ds), bi = view(Uint8Array, META.bi), bw = view(Uint8Array, META.bw);
   const idx = [view(Uint16Array, META.hi), view(Uint16Array, META.lo)];
   const loader = new THREE.TextureLoader(), pending: Promise<unknown>[] = [];
   const load = (url: string, srgb = true) => { const t = loader.load(url); pending.push(new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = url; })); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -105,34 +105,47 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
   META.profiles.forEach((pm, pi) => {
     const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = [view(Uint16Array, pm.eidx), view(Uint16Array, pm.eidxLo)];
-    const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
+    const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), SM = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
     for (let i = 0; i < nV; i++) {
-      for (let k = 0; k < 3; k++) pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0);
+      // sommets nS → nC (bandes des ourlets) : pas stockés, recopiés plus bas depuis leur source
+      const si = i < nS ? i : i - (nC - nS);
+      if (i >= nS && i < nC) { const d = ds[i - nS]; pos.copyWithin(i * 3, d * 3, d * 3 + 3); nrm.copyWithin(i * 3, d * 3, d * 3 + 3); }
+      else {
+      for (let k = 0; k < 3; k++) pos[i * 3 + k] = pq[si * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0);
       // normale en projection octaédrique (deux octets)
-      let ox = nq[i * 2] / 127, oy = nq[i * 2 + 1] / 127; const oz = 1 - Math.abs(ox) - Math.abs(oy);
+      let ox = nq[si * 2] / 127, oy = nq[si * 2 + 1] / 127; const oz = 1 - Math.abs(ox) - Math.abs(oy);
       if (oz < 0) { const tx = (1 - Math.abs(oy)) * (ox >= 0 ? 1 : -1), ty = (1 - Math.abs(ox)) * (oy >= 0 ? 1 : -1); ox = tx; oy = ty; }
       const nl = Math.hypot(ox, oy, oz) || 1; nrm[i * 3] = ox / nl; nrm[i * 3 + 1] = oy / nl; nrm[i * 3 + 2] = oz / nl;
-      if (i < nC) { U[i * 2] = uv[i * 2] / 65535; U[i * 2 + 1] = uv[i * 2 + 1] / 65535; U2[i * 2] = uv2[i * 2] / 65535; U2[i * 2 + 1] = uv2[i * 2 + 1] / 65535; FW[i] = fw[i] / 255; for (let k = 0; k < 4; k++) { BI[i * 4 + k] = bi[i * 4 + k]; BW[i * 4 + k] = bw[i * 4 + k] / 255; } }
+      }
+      if (i < nC) { U[i * 2] = uv[i * 2] / 65535; U[i * 2 + 1] = uv[i * 2 + 1] / 65535; U2[i * 2] = uv2[i * 2] / 65535; U2[i * 2 + 1] = uv2[i * 2 + 1] / 65535; FW[i] = fw[i] / 255; SM[i * 2] = sm[i] & 1; SM[i * 2 + 1] = sm[i] >> 1; for (let k = 0; k < 4; k++) { BI[i * 4 + k] = bi[i * 4 + k]; BW[i * 4 + k] = bw[i * 4 + k] / 255; } }
       else { const e = i - nC; U[i * 2] = euv[e * 2] / 65535; U[i * 2 + 1] = euv[e * 2 + 1] / 65535; BI[i * 4] = B.head; BW[i * 4] = 1; }
     }
     rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
     const body = load(BODY[pi]), face = load(FACE[pi]);
     meshes.push([0, 1].map(lod => {
       const g = new THREE.BufferGeometry(), a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
-      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
+      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aSm', a(SM, 2)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
       const ix = new Uint16Array(idx[lod].length + eidx[lod].length); ix.set(idx[lod]); ix.set(eidx[lod], idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const data = new Float32Array(NB * 3 * n * 4), bones = new THREE.DataTexture(data, NB * 3, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
       patch(mat, bones, sh => {
         sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
-        sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+        sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+	vec4 mk = texture2D( uMask, vMapUv );
+	if ( mk.b < 0.5 ) discard;   // mèches des cartes de cheveux (transparence par seuil)
 	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, vFw );
-	float sm = smoothstep( 0.05, 0.4, dot( texture2D( uMask, vMapUv ).rg, uSel ) ) * ( 1.0 - vFw );   // bord du haut net, sans liseré clair
+	// haut teinté : drapeau par sommet (exact au niveau proche, où le maillage est coupé aux ourlets) ; sur une face à cheval (niveau lointain), le masque peint
+	float fs = dot( vSm, uSel );
+	float sm = ( fs > 0.01 && fs < 0.99 ? smoothstep( 0.05, 0.4, dot( mk.rg, uSel ) ) : fs ) * ( 1.0 - vFw );
 	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`);
       });
       const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
-      if (lod === 0) { const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(dm, bones); im.customDepthMaterial = dm; }
+      if (lod === 0) {   // ombre portée : les cartes de cheveux découpées comme à l'écran (opacité dans le canal B du masque)
+        const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: mask, alphaTest: 0.5 });
+        patch(dm, bones, sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphamap_fragment>', '#ifdef USE_ALPHAMAP\n\tdiffuseColor.a *= texture2D( alphaMap, vAlphaMapUv ).b;\n#endif'); });
+        im.customDepthMaterial = dm;
+      }
       scene.add(im); return { im, bones, data, shirt };
     }));
   });
