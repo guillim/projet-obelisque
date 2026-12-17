@@ -7,13 +7,13 @@ import { WORLD } from '../shared/world';
 import { AI_CARS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
 import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
-import { recordTake, takeAllowed } from '../shared/takedown';
+import { recordTake, takeAllowed, TAKE_SAFE_NET } from '../shared/takedown';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number }
+interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number }
 interface Car { x: number; y: number; h: number; owner: number }
 interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]> }
 
@@ -121,6 +121,17 @@ function onMessage(room: Room, p: Player, raw: string): void {
       broadcast(room, { t: 'take', from: p.id, to: to.id, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });
       break;
     }
+    case 'npc': {
+      // Un promeneur a agi sur ce joueur (chaque téléphone décide pour son propre joueur) : le serveur en tient compte
+      // (léthargie d'un câlin, immunité d'un plaquage) et relaie aux autres pour qu'ils voient le même geste au même endroit.
+      const now = Date.now(), i = num(msg.i, 0, 63, -1) | 0, k = num(msg.k, 1, 3, 0) | 0;
+      if (!p.ready || p.m !== 0 || i < 0 || !k || now < p.npcCd) return;
+      p.npcCd = now + 250;
+      if (k === 3) p.immune = now + 2 * HUG_MS; else if (k === 2) p.safe = now / 1000 + TAKE_SAFE_NET;
+      const o = { t: 'npc', from: p.id, i, k, c: msg.c === 1 ? 1 : 0, r: msg.r === 2 ? 2 : 1, x: num(msg.x, -WORLD.halfW, WORLD.halfW), y: num(msg.y, -WORLD.halfH, WORLD.halfH), h: num(msg.h, -1e4, 1e4) };
+      for (const q of room.players.values()) if (q !== p) send(q, o);
+      break;
+    }
     case 'prop': {
       // Mobilier renversé par ce joueur : mémorisé pour la salle et relayé aux autres
       const i = num(msg.i, 0, 400, -1) | 0; if (i < 0 || room.down.has(i) || p.m !== 1) return;
@@ -196,7 +207,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0 };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0 };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {
