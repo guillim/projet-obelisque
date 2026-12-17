@@ -13,7 +13,10 @@ const r = await p.evaluate(async () => { const g = window.__game, P = g.people;
   g.shot(s.x + nx * 4.2, 1.2, -(s.y + ny * 4.2), s.x, 0.95, -s.y, 30);
   // Coût : 50 poses
   const t0 = performance.now(); for (let k = 0; k < 200; k++) for (let i = 0; i < 50; i++) P.pose(i, { x: i, y: 0, h: 0, phase: 0, speed: (i % 3) * 3, tilt: 0 }, 100 + k / 60); const ms = (performance.now() - t0) / 200;
-  return { best, amp: pd.amp, msPer50: +ms.toFixed(3) }; });
+  // T4 : clignements au vivant, une personne immobile posée image par image pendant 20 s ; on compte les fermetures (> 0,5) et leur durée
+  let blinks = 0, closed = 0, was = false; P.debug(1, 0);
+  for (let k = 0; k < 1200; k++) { P.pose(1, { x: 5, y: 5, h: 0, phase: 0, speed: 0 }, 200 + k / 60); const c = P.face(1)[0] > 0.5; if (c) closed++; if (c && !was) blinks++; was = c; }
+  return { best, amp: pd.amp, msPer50: +ms.toFixed(3), clignements20s: blinks, imagesFermees: closed }; });
 // Glissement des pieds : une personne avance en ligne droite à vitesse constante, image par image (1/60 s). Tant qu'un pied porte
 // (talon ou avant du pied à moins de 1,2 cm de sa hauteur de repos), la vitesse horizontale dans le monde du point qui porte devrait être nulle.
 const slide = await p.evaluate(() => { const g = window.__game, P = g.people, out = {}, J = P.probe(0); P.look(0, 0, 0xffffff);

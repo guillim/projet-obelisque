@@ -456,6 +456,17 @@ def main():
         a, b = VG[key][0]; m = (ov >= a) & (ov <= b); c = V0[a:b + 1].mean(0); d = V0[ov[m]] - c; r = np.linalg.norm(d, axis=1).mean(); d /= r
         k = np.where(d[:, 2] > 0, 1.0, 1.0 / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-3) * 1.02)
         uv[m] = np.stack([(64 + d[:, 0] * k * 46) / 1024, 1 - (560 - d[:, 1] * k * 46) / 1024], 1)
+    # Expressions (T4) : quatre jeux de cibles d'expression MakeHuman (CC0), réduits aux sommets du visage qu'ils déplacent et partagés
+    # par les dix profils (les cibles sont additives dans l'espace du maillage de base ; chaque profil les remet à son échelle au chargement).
+    # Rangés en int8 avec une échelle par jeu : indices + 4 × 3 octets par sommet touché.
+    EX = 'expression/units/caucasian/'
+    EXPR = [('clin', [(EX + 'eye-left-closure', 1), (EX + 'eye-right-closure', 1)]),
+            ('sourire', [(EX + 'mouth-corner-puller', 1), (EX + 'eye-left-slit', 0.3), (EX + 'eye-right-slit', 0.3)]),
+            ('bouche', [(EX + 'mouth-open', 1)]),
+            ('surprise', [(EX + 'eyebrows-left-up', 1), (EX + 'eyebrows-right-up', 1), (EX + 'eye-left-opened-up', 1), (EX + 'eye-right-opened-up', 1)])]
+    dl = [sum(target(n) * w for n, w in lst)[ov] for _, lst in EXPR]; dl = [np.stack([d[:, 2], d[:, 1], -d[:, 0]], 1) for d in dl]
+    aff = np.where(np.max([np.linalg.norm(d, axis=1) for d in dl], 0) > 0.002)[0]
+    esc = [max(float(np.abs(d[aff]).max()), 1e-6) for d in dl]
     uv2, th = face_uv(V0[ov]); y = V0[ov, 1]
     fw = sst(1.36, 1.12, np.abs(th)) * sst(6.04, 6.22, y) * sst(8.43, 8.28, y) * (V0[ov, 2] > FZ + 0.05) * (ov < 13380)
     w = W[ov]; top = np.argsort(-w, 1)[:, :4]; tw = np.take_along_axis(w, top, 1); tw /= tw.sum(1, keepdims=True)
@@ -470,6 +481,7 @@ def main():
     chunks = []; meta = dict(bones=BONES, parent=PARENT, nC=nC, profiles=[])
     def put(a, dt): b = np.ascontiguousarray(a.astype(dt)).tobytes(); off = sum(len(c) for c in chunks); chunks.append(b + b'\0' * (-len(b) % 4)); return [off, a.size]
     meta['uv'] = put(np.clip(uv, 0, 1) * 65535, np.uint16); meta['uv2'] = put(np.clip(uv2, 0, 1) * 65535, np.uint16); meta['fw'] = put(fw * 255, np.uint8)
+    meta['expr'] = dict(names=[n for n, _ in EXPR], idx=put(aff, np.uint16), d=put(np.concatenate([np.clip(d[aff] / s * 127, -127, 127) for d, s in zip(dl, esc)]), np.int8), scale=[round(s / 127, 7) for s in esc])
     meta['bi'] = put(top, np.uint8); meta['bw'] = put(tw8, np.uint8); meta['hi'] = put(hi, np.uint16); meta['lo'] = put(lo, np.uint16)
     conv = lambda Q, g, s: np.stack([Q[:, 2], Q[:, 1] - g, -Q[:, 0]], 1) * s
     for pi, p in enumerate(PROFILES):
@@ -479,7 +491,7 @@ def main():
         jn = conv(np.array([J[RIG[b]['head']['cube_name']] for b in BONES]), g, s)
         q = pos.copy(); q[:, 1] -= 1.0
         pm = dict(pos=put(np.clip(q / 1.25, -1, 1) * 32767, np.int16), nrm=put(np.clip(nrm, -1, 1) * 127, np.int8), joints=[[round(float(v), 4) for v in r] for r in jn],
-                  nE=len(eV), euv=put(np.clip(eUV, 0, 1) * 65535, np.uint16), eidx=put(eT + nC, np.uint16), long=bool(p['long']), height=round(Ht, 3))
+                  nE=len(eV), euv=put(np.clip(eUV, 0, 1) * 65535, np.uint16), eidx=put(eT + nC, np.uint16), long=bool(p['long']), height=round(Ht, 3), scale=round(float(s), 5))
         meta['profiles'].append(pm)
         c, sh, mid = paint(bm[bok][:, :3], *bm[bok][:, 3:].T, p, pi); img = np.zeros((1024, 1024, 3), np.float32); img[bok] = c; img = fill(img, bok)
         mi = np.full((1024, 1024), 4, np.uint8); mi[bok] = mid; mi = fill(mi[..., None], bok)[..., 0]; img = detail(img, mi, 1024, pi); img = swatches(img, p)
