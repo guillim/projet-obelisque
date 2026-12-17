@@ -75,11 +75,12 @@ export function connect(getHello: () => object): void {
 
 function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 export const sendState = (o: object) => tx({ t: 'st', ...o });
+export const sendRaw = (o: object) => tx(o);   // tests : message brut (pour vérifier ce que le serveur refuse)
 export const sendRelease = (i: number, x: number, y: number, h: number) => tx({ t: 'release', i, x, y, h });
 export const sendHit = (to: number, vx: number, vy: number) => tx({ t: 'hit', to, vx, vy });
 export const sendProp = (i: number, dx: number, dy: number) => tx({ t: 'prop', i, dx: +dx.toFixed(2), dy: +dy.toFixed(2) });
 export const sendHug = (to: number) => tx({ t: 'hug', to });
-export const sendPunch = (to: number, dx: number, dy: number, strong: boolean) => tx({ t: 'punch', to, dx: +dx.toFixed(2), dy: +dy.toFixed(2), k: strong ? 1 : 0 });
+export const sendPunch = (to: number, dx: number, dy: number) => tx({ t: 'punch', to, dx: +dx.toFixed(2), dy: +dy.toFixed(2) });   // la force (k) est décidée par le serveur
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
   if (!net.online) return Promise.resolve(true);

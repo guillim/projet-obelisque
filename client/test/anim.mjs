@@ -76,15 +76,20 @@ for (let k = 0; k < 6; k++) await t3(`jeu-chute-${k + 1}`, k => { const g = wind
   if (k === 0) { pd.st.x = 70; pd.st.y = -45; pd.st.h = Math.PI / 2; pd.tilt = 0; pd.z = 0; pd.st.vx = 0; pd.st.vy = 4.5; pd.vz = 3; pd.down = 4; pd.spin = Math.PI / 2; pd.wait = 0; g.render(); }
   else { g.step(6); g.render(); }
   g.shot(70 + 7, 1.5, 45 + 1, 70, 0.7, 45 - 1, 30); return { y: +pd.st.y.toFixed(2), z: +pd.z.toFixed(2), tilt: +pd.tilt.toFixed(2) }; }, k, [0.2, 0.8]);
-// T13 : coup de poing. Séquences de 8 instants (0 à 0,9 s) : celui qui frappe (clip Punch_Jab) et celui qui encaisse (Hit_Chest), vus de profil puis de trois quarts.
+// T13 : coup de poing. Séquences de 8 instants (0 à 1,05 s) : celui qui frappe (clip Punch_Jab) et celui qui encaisse (Hit_Chest amplifié, première image tenue 0,3 s), vus de profil puis de trois quarts.
 for (const [nm, view] of [['coup', 'profil'], ['coup', 'face'], ['recul', 'profil'], ['recul', 'face']]) await cap(`t13-seq-${nm}${view === 'face' ? '-face' : ''}`, ([nm, view]) => { const P = window.__game.people, n = 8, d = 11, row = window.__row(n, 1.5, view, d);
-  row.forEach((r, i) => { const k = view === 'profil' ? i : n - 1 - i, tt = k / (n - 1) * 0.9; P.look(i, 2 + (i % 2), window.__pal[2]); P.debug(i, 0, undefined, undefined, nm === 'coup' ? tt : undefined, nm === 'recul' ? tt : undefined); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0 }, 3); });
+  row.forEach((r, i) => { const k = view === 'profil' ? i : n - 1 - i, tt = k / (n - 1) * 1.05; P.look(i, 2 + (i % 2), window.__pal[2]); P.debug(i, 0, undefined, undefined, nm === 'coup' ? tt : undefined, nm === 'recul' ? tt : undefined); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0 }, 3); });
   window.__cam(d, 1.5, 0.9, 30); }, [nm, view], [0.2, 0.8]);
-// Dans le jeu, hors ligne : je frappe le Mannequin ; trois images (0, 0,25 et 0,6 s après le coup), bouton visible, caméra du jeu
+// Dans le jeu, hors ligne : je frappe le Mannequin ; cinq images (0, 0,25, 0,5, 0,75 et 1 s après le coup), bouton visible, caméra de côté
+// (la caméra du jeu, dans mon dos, cache la cible), puis une image de face (dans mon dos mais décalée) à 0,35 s.
 await p2.addStyleTag({ content: '.pedal{display:flex!important}#gas,#brake,#hand,#horn,#exit,#enter,#hug{display:none!important}' });
-for (let k = 0; k < 3; k++) await cap(`t13-jeu-${k + 1}`, k => { const g = window.__game, d = g.dummyBody.st, t = [0, 250, 600];
-  if (k === 0) { g.clock(30000); d.x = 22.5; d.y = -30; d.h = Math.PI; g.dummyBody.stagger = 0; g.dummyBody.tilt = 0; g.setWalker({ x: 21.3, y: -30, vx: 0, vy: 0, h: 0 }, 0); g.step(1); g.render(); g.punch(); g.render(); }
-  else for (let j = t[k - 1]; j < t[k]; j += 1000 / 60) { g.clock(30000 + j + 1000 / 60); g.step(1); g.render(); }   // le mannequin avance d'un pas de simulation par image rendue
-  return { stagger: +g.dummyBody.stagger.toFixed(2), dx: +(d.x - 22.5).toFixed(2), h: +g.walker.h.toFixed(2) }; }, k, null);
+await p2.evaluate(() => { window.__jeu = (reset, fromMs, toMs, face, base = 30000) => { const g = window.__game, d = g.dummyBody.st;   // base : horloge de départ (le délai entre deux coups doit être passé)
+  if (reset) { g.clock(base); d.x = 22.5; d.y = -30; d.h = Math.PI; g.dummyBody.stagger = 0; g.dummyBody.tilt = 0; g.dummyBody.immune = 0; g.setWalker({ x: 21.3, y: -30, vx: 0, vy: 0, h: 0 }, 0); g.step(1); g.render(); g.punch(); g.render(); }
+  for (let j = fromMs; j < toMs; j += 1000 / 60) { g.clock(base + j + 1000 / 60); g.step(1); g.render(); }   // le mannequin avance d'un pas de simulation par image rendue
+  if (face) g.shot(19.6, 1.6, 28.6, 22.4, 0.9, 30, 40); else g.shot(22.2, 1.3, 26.2, 22.2, 0.9, 30, 38);
+  return { stagger: +g.dummyBody.stagger.toFixed(2), dx: +(d.x - 22.5).toFixed(2), amp: +g.dummyBody.amp.toFixed(2), h: +g.walker.h.toFixed(2) }; }; });
+const T = [0, 250, 500, 750, 1000];
+for (let k = 0; k < 5; k++) await cap(`t13-jeu-${k + 1}`, ([k, T]) => window.__jeu(k === 0, k ? T[k - 1] : 0, T[k], false), [k, T], null);
+await cap('t13-jeu-face', () => window.__jeu(true, 0, 350, true, 40000), null, null);
 await p2.evaluate(() => window.__game.clock(null));
 console.log('erreurs', JSON.stringify(errs)); await b.close();

@@ -79,5 +79,22 @@ await C.evaluate(() => window.__game.punch()); await sleep(350);
 const bobHit = await B.evaluate(() => { const g = window.__game; return { stagger: +g.meBody.stagger.toFixed(2), down: g.meBody.down, x: +g.walker.x.toFixed(2) }; });
 const seenByAlice = await A.evaluate(id => window.__game.punched.has(id), bobPos.id);
 check('coup de poing relayé : Bob recule, Alice voit le geste', bobHit.stagger > 0 && bobHit.x > bobNow.x + 0.05 && seenByAlice, JSON.stringify({ bobHit, bobNow, seenByAlice }));
+// Immunité (serveur) : 1 s plus tard Bob est debout mais ne peut pas être refrappé avant 2,5 s ; puis un k=1 forgé par le client est ignoré
+// (Chloé est immobile : le serveur décide la force d'après la vitesse qu'il lui connaît) ; enfin un vrai sprint de 0,4 s renverse.
+await sleep(1000);
+const near = async () => { const bx = await B.evaluate(() => window.__game.walker.x); await C.evaluate(x => window.__game.setWalker({ x: x - 1.1, y: -45, vx: 0, vy: 0, h: 0 }), bx); await sleep(250); return bx; };
+await near(); await C.evaluate(() => window.__game.punch()); await sleep(350);
+const bob2 = await B.evaluate(() => { const g = window.__game; return { stagger: g.meBody.stagger, down: g.meBody.down }; });
+check('immunité : pas de second coup avant 2,5 s', bob2.stagger === 0 && bob2.down === 0, JSON.stringify(bob2));
+await sleep(1300); const bx3 = await near();
+await C.evaluate(id => window.__game.raw({ t: 'punch', to: id, dx: 1, dy: 0, k: 1 }), bobPos.id); await sleep(350);
+const bob3 = await B.evaluate(() => { const g = window.__game; return { stagger: +g.meBody.stagger.toFixed(2), down: g.meBody.down, x: +g.walker.x.toFixed(2) }; });
+check('force décidée par le serveur : k forgé à l\'arrêt ne renverse pas, Bob recule seulement', bob3.stagger > 0 && bob3.down === 0 && bob3.x > bx3 + 0.02, JSON.stringify({ bob3, bx3 }));
+await sleep(2700); const bx4 = await B.evaluate(() => window.__game.walker.x);
+await C.evaluate(x => { const g = window.__game; g.setWalker({ x: x - 7.2, y: -45, vx: 6.2, vy: 0, h: 0 }); window.__s = setInterval(() => { g.walker.vx = 6.2; g.walker.vy = 0; }, 16); }, bx4); await sleep(1000);
+await C.evaluate(() => { clearInterval(window.__s); window.__game.punch(); }); await sleep(400);
+const bob4 = await B.evaluate(() => { const g = window.__game; return { stagger: g.meBody.stagger, down: +g.meBody.down.toFixed(2), z: +g.meBody.z.toFixed(2) }; });
+const chloe4 = await C.evaluate(() => ({ x: +window.__game.walker.x.toFixed(2) }));
+check('coup en plein sprint (≥ 5,4 m/s depuis 0,4 s) : Bob est renversé', bob4.down > 0, JSON.stringify({ bob4, chloe4, bx4 }));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

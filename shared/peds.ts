@@ -1,39 +1,62 @@
 // Piétons d'ambiance : promeneurs qui flânent sur le terre-plein et les trottoirs, et s'écartent des joueurs.
-import { makeWalker, stepWalker, type WalkerState } from './walker';
-import { PED_ZONES, WORLD } from './world';
-import { PUNCH_RANGE, STAGGER_S } from './proto';
+import { clampWorld, collideStatics, makeWalker, stepWalker, type WalkerState } from './walker';
+import { PED_ZONES } from './world';
+import { PUNCH_IMMUNE_S, PUNCH_RANGE, PUNCH_RUN_HOLD_MS, PUNCH_RUN_SPEED, STAGGER_S } from './proto';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol ;
-// stagger : secondes de recul restantes après un coup de poing (debout, sans contrôle, glisse en arrière).
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stagger: number }
+// stagger : secondes de recul restantes après un coup de poing (debout, sans contrôle, recule d'un pas) ;
+// immune : secondes pendant lesquelles un nouveau coup de poing est ignoré (après un coup reçu ; après un renversement, décomptées une fois debout).
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stagger: number; immune: number }
 
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 export function knockPed(p: Ped, vx: number, vy: number): void {
   const sp = Math.hypot(vx, vy);
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
-  p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0;
+  p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0; p.stagger = 0; p.immune = PUNCH_IMMUNE_S;   // l'immunité ne court qu'une fois debout
 }
 // Coup de poing reçu depuis la direction (dx, dy) (vecteur unitaire du frappeur vers la cible). Coup normal : la personne encaisse,
-// recule d'un pas en glissant et se reprend après STAGGER_S ; coup fort (frappeur en pleine course) : renversée, comme par une voiture lente.
-export function punchPed(p: Ped, dx: number, dy: number, strong: boolean): void {
+// recule d'un pas et se reprend après STAGGER_S ; coup fort (frappeur en plein sprint) : renversée, comme par une voiture lente.
+// Ignoré (false) si la personne est au sol, recule déjà ou vient d'encaisser (fenêtre d'immunité PUNCH_IMMUNE_S).
+export function punchPed(p: Ped, dx: number, dy: number, strong: boolean): boolean {
+  if (!canBePunched(p)) return false;
   const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-  if (strong) { knockPed(p, dx * 5.5, dy * 5.5); return; }
-  p.stagger = STAGGER_S; p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.st.h = Math.atan2(-dy, -dx); p.wait = 0;
-}
-// Fait reculer une personne qui encaisse : glissade freinée, cap vers le frappeur. Renvoie false quand elle reprend la main.
-export function stepStagger(p: Ped, dt: number): boolean {
-  const s = p.st, f = Math.max(0, 1 - 4.5 * dt);
-  s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= f; s.vy *= f;
-  s.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, s.x)); s.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, s.y));
-  p.amp = 0; p.stagger -= dt;
-  if (p.stagger <= 0) { p.stagger = 0; s.vx = s.vy = 0; return false; }
+  if (strong) { knockPed(p, dx * 5.5, dy * 5.5); return true; }
+  p.stagger = STAGGER_S; p.immune = PUNCH_IMMUNE_S; p.st.vx = dx * 0.6; p.st.vy = dy * 0.6; p.st.h = Math.atan2(-dy, -dx); p.wait = 0;
   return true;
+}
+export const canBePunched = (p: Ped): boolean => p.down === 0 && p.stagger === 0 && p.immune <= 0;
+// Un frappeur qui encaisse peut rendre le coup après le premier tiers de son recul.
+export const canPunch = (p: Ped): boolean => p.down === 0 && p.stagger < STAGGER_S - 0.3;
+// Fait reculer une personne qui encaisse : le buste encaisse d'abord (0,3 s presque sur place), puis un pas en arrière (vitesse ~1,8 m/s
+// qui s'éteint), cap vers le frappeur, sans traverser le décor. Le cycle de pas recule avec la distance (l'animation pose les pieds).
+// Renvoie false quand elle reprend la main.
+export function stepStagger(p: Ped, dt: number): boolean {
+  const s = p.st, t = STAGGER_S - p.stagger, v0 = Math.hypot(s.vx, s.vy) || 1;
+  const want = t < 0.3 ? 0.6 : Math.max(0, 1.9 * (1 - (t - 0.3) / (STAGGER_S - 0.3)));
+  const v = v0 + (want - v0) * Math.min(1, 14 * dt), ux = s.vx / v0, uy = s.vy / v0;
+  s.vx = ux * v; s.vy = uy * v;
+  s.x += s.vx * dt; s.y += s.vy * dt; collideStatics(s); clampWorld(s);
+  p.amp = v; p.phase -= v * dt * 4.4; p.stagger -= dt;
+  if (p.stagger <= 0) { p.stagger = 0; s.vx = s.vy = 0; p.amp = 0; return false; }
+  return true;
+}
+// Suivi du sprint du frappeur : renvoie l'instant (ms) depuis lequel il sprinte sans interruption, 0 sinon.
+export function trackSprint(fastSince: number, speed: number, nowMs: number): number { return speed >= PUNCH_RUN_SPEED ? (fastSince || nowMs) : 0; }
+// Coup fort (qui renverse) seulement après PUNCH_RUN_HOLD_MS de sprint ininterrompu.
+export const strongPunch = (fastSince: number, nowMs: number): boolean => fastSince > 0 && nowMs - fastSince >= PUNCH_RUN_HOLD_MS;
+// Corps d'un joueur (moi, le mannequin) : chute, recul, relevé et fin d'immunité. Renvoie true tant que le corps n'a pas la main.
+export function stepBody(p: Ped, dt: number): boolean {
+  if (p.down > 0) { stepKnocked(p, dt); return true; }
+  p.immune = Math.max(0, p.immune - dt);
+  if (p.stagger > 0) { stepStagger(p, dt); return true; }
+  if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - 2.6 * dt);
+  return false;
 }
 // Cible d'un coup de poing donné depuis (x, y) face au cap h : la plus proche des cibles debout à portée, dans un cône de ±70° devant. -1 sinon.
 export function pickPunchTarget(x: number, y: number, h: number, targets: readonly { x: number; y: number; up: boolean }[]): number {
   let best = -1, bd = PUNCH_RANGE; const fx = Math.cos(h), fy = Math.sin(h);
   for (let i = 0; i < targets.length; i++) {
-    const t = targets[i]; if (!t.up) continue;
+    const t = targets[i]; if (!t.up) continue;      // up : debout, pas en train d'encaisser ni immunisée
     const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy);
     if (d < bd && (d < 0.3 || (dx * fx + dy * fy) / d > Math.cos(70 * Math.PI / 180))) { bd = d; best = i; }
   }
@@ -50,7 +73,7 @@ export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   for (let i = 0; i < n; i++) {
     const zone = WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
-    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stagger: 0 };
+    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stagger: 0, immune: 0 };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
   }
   return out;
@@ -61,13 +84,13 @@ export function stepKnocked(p: Ped, dt: number): boolean {
   const s = p.st;
   p.vz -= 16 * dt; p.z += p.vz * dt; s.x += s.vx * dt; s.y += s.vy * dt;
   if (p.z <= 0) { p.z = 0; if (p.vz < -3) p.vz = -p.vz * 0.25; else p.vz = 0; const f = Math.max(0, 1 - 6 * dt); s.vx *= f; s.vy *= f; }
-  s.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, s.x)); s.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, s.y));
+  collideStatics(s); clampWorld(s);
   s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + 9 * dt); p.amp = 0;
   if (p.z === 0 && Math.hypot(s.vx, s.vy) < 0.3) p.down -= dt;
   if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; return false; }
   return true;
 }
-export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stagger: 0 }; }
+export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stagger: 0, immune: 0 }; }
 
 let seedCounter = 1;
 export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number): void {
@@ -77,6 +100,7 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
       if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = 0.6; }
       continue;
     }
+    p.immune = Math.max(0, p.immune - dt);
     if (p.stagger > 0) { if (!stepStagger(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = 0.4; } continue; }
     if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - 2.6 * dt);                       // se relève
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone

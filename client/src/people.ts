@@ -54,7 +54,10 @@ const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attent
 // le clip avance au moins au rythme de tilt, puis sur sa propre horloge. Il finit dans la pose d'où part le relevé.
 const FALL_LAND = 0.22;
 // Coup de poing (T13) : clips joués une fois, déclenchés sur le front montant du drapeau (punch : celui qui frappe ; hit : celui qui encaisse),
-// fondu d'entrée court, dernière image tenue puis effacée. Le recul du corps lui-même vient de la simulation (stagger).
+// fondu d'entrée court, dernière image tenue puis effacée. Le clip « recul » part déjà plié (le coup est à son image 0) : cette image
+// est tenue HIT_HOLD s avant que la personne ne se redresse. Le pas en arrière vient de la simulation (stagger) : le corps recule,
+// et le cycle de marche tourne à l'envers avec la distance (voir `dist` signée), donc les pieds suivent au lieu de glisser.
+const HIT_HOLD = 0.3;
 const sstep0 = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const ONE_SHOT = (cl: Clip, t: number, tail: number) => (t < 0 ? 0 : sstep0(0, 0.07, t) * (1 - sstep0(cl.dur, cl.dur + tail, t)));
 // Os du haut du corps (spine_02 et descendants) : tournés d'un bloc dans les virages et les départs
@@ -182,7 +185,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const pf = prof[i], R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y, tilt = q.tilt ?? 0;
       // Temps écoulé et distance parcourue depuis la dernière image de cette personne
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
-      let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0; lx[i] = q.x; ly[i] = q.y;
+      // (distance signée : négative quand la personne recule par rapport à son cap, le cycle de pas tourne alors à l'envers)
+      const ddx = q.x - lx[i], ddy = q.y - ly[i]; let dist = Math.hypot(ddx, ddy); if (fresh || dist > 1.5) dist = 0; lx[i] = q.x; ly[i] = q.y;
+      if (ddx * Math.cos(q.h) + ddy * Math.sin(q.h) < 0) dist = -dist;
       const ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k);
       // Cap et vitesse : vitesse de lacet lissée (virages) et accélération lissée (départs, arrêts) ; nulles après un saut ou une remise à zéro
       let dh = q.h - hd[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); hd[i] = q.h;
@@ -194,7 +199,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
       const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, u1 = sstep(1.55 * vW, 0.74 * vJ, sp), u2 = sstep(1.3 * vJ, 0.86 * vR, sp);
       const wW = 1 - u1, wJ = u1 * (1 - u2), wR = u1 * u2, stride = vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR;
-      cyc[i] = (cyc[i] + dist / stride) % 1;
+      cyc[i] = (cyc[i] + dist / stride + 1) % 1;
       // Arrêt : la marche s'efface en ~0,45 s, pendant que le dernier pas se termine (le cycle continue à la cadence de la marche
       // jusqu'au prochain croisement des pieds, puis s'y arrête : les pieds se rejoignent avant que l'attente ne prenne le dessus)
       const moveNow = sstep(0.08, 0.5 * vW, sp);
@@ -209,9 +214,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       // Coup de poing : départ sur le front montant du drapeau, puis horloge propre jusqu'à la fin du clip
       const fl = (q.punch ? 1 : 0) | (q.hit ? 2 : 0);
       if (!fresh) { if (q.punch && !(flags[i] & 1)) punchT[i] = 0; else if (punchT[i] >= 0) punchT[i] = punchT[i] + dt > PUNCH.dur + 0.3 ? -1 : punchT[i] + dt;
-        if (q.hit && !(flags[i] & 2)) hitT[i] = 0; else if (hitT[i] >= 0) hitT[i] = hitT[i] + dt > HIT.dur + 0.5 ? -1 : hitT[i] + dt; }
+        if (q.hit && !(flags[i] & 2)) hitT[i] = 0; else if (hitT[i] >= 0) hitT[i] = hitT[i] + dt > HIT_HOLD + HIT.dur + 0.5 ? -1 : hitT[i] + dt; }
       flags[i] = fl;
-      const wPunch = ONE_SHOT(PUNCH, punchT[i], 0.25), wHit = ONE_SHOT(HIT, hitT[i], 0.45), act = Math.min(1, wPunch + wHit);
+      const hitS = hitT[i] < 0 ? -1 : Math.max(0, hitT[i] - HIT_HOLD), wPunch = ONE_SHOT(PUNCH, punchT[i], 0.25), wHit = hitT[i] < 0 ? 0 : sstep0(0, 0.07, hitT[i]) * (1 - sstep0(HIT.dur, HIT.dur + 0.45, hitS)), act = Math.min(1, wPunch + wHit);
       const sol = fallen[i] === 1 ? sstep(0, 0.25, fallT[i]) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
       // Chute : clip joué depuis le choc, au moins aussi avancé que la bascule de la simulation, et fondu depuis la pose debout sur 0,25 s
       // (le corps quitte ses pieds au lieu d'y être téléporté) ; au relevé, sa dernière image s'efface vers le clip « se relever »
@@ -219,7 +224,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * (1 - act), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
       add(PUNCH, punchT[i] / PUNCH.dur * (PUNCH.n - 1), (1 - sol) * wPunch / Math.max(1, wPunch + wHit));
-      add(HIT, hitT[i] / HIT.dur * (HIT.n - 1), (1 - sol) * wHit / Math.max(1, wPunch + wHit));
+      add(HIT, Math.max(0, hitS) / HIT.dur * (HIT.n - 1), (1 - sol) * wHit / Math.max(1, wPunch + wHit));
       add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
       add(WALK, cyc[i] * WALK.n, live * move * wW);
       add(JOG, cyc[i] * JOG.n, live * move * wJ);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
 import { makeLap, stepLap } from '@shared/lap';
 import { WORLD } from '@shared/world';
-import { PUNCH_CD_MS, PUNCH_RANGE, STAGGER_S } from '@shared/proto';
+import { PUNCH_CD_MS, PUNCH_IMMUNE_S, PUNCH_RANGE, PUNCH_RUN_HOLD_MS, PUNCH_RUN_SPEED, STAGGER_S } from '@shared/proto';
 
 const DT = 1 / 60;
 const inp = (o: Partial<CarInput> = {}): CarInput => ({ steer: 0, throttle: 0, brake: 0, handbrake: false, ...o });
@@ -63,7 +63,7 @@ describe('tour chronométré', () => {
 });
 
 import { collideCars } from '@shared/car';
-import { DEFAULT_WALKER, makeWalker, stepWalker } from '@shared/walker';
+import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 
 describe('à pied', () => {
   it('atteint sa vitesse de course et s\'arrête net', () => {
@@ -125,7 +125,7 @@ describe('circulation', () => {
   });
 });
 
-import { makePeds, pickPunchTarget, punchPed, stepPeds, stepStagger } from '@shared/peds';
+import { canBePunched, canPunch, makePeds, pickPunchTarget, punchPed, stepBody, stepPeds, stepStagger, strongPunch, trackSprint } from '@shared/peds';
 describe('promeneurs', () => {
   it('marchent, restent hors de la chaussée et s\'écartent d\'un joueur', () => {
     const peds = makePeds(36); let moved = 0; const x0 = peds.map(p => p.st.x);
@@ -168,6 +168,36 @@ describe('chocs', () => {
     const q = makeBody(makeWalker(60, -40, 0)); punchPed(q, 0, 1, true);
     expect(q.down).toBeGreaterThan(0); let t2 = 0; while (stepKnocked(q, DT) && t2 < 20) t2 += DT;
     expect(q.st.y + 40).toBeGreaterThan(0.5); expect(q.st.y + 40).toBeLessThan(6); expect(q.z).toBe(0); expect(t2).toBeLessThan(9);
+  });
+  it('coup de poing : fenêtre d\'immunité (pas d\'enchaînement sans fin), riposte possible après 0,3 s de recul', () => {
+    const p = makeBody(makeWalker(60, -40, 0));
+    expect(punchPed(p, 1, 0, false)).toBe(true); expect(canBePunched(p)).toBe(false); expect(canPunch(p)).toBe(false);
+    expect(punchPed(p, 1, 0, false)).toBe(false); expect(punchPed(p, 1, 0, true)).toBe(false); expect(p.down).toBe(0);   // second coup ignoré, même fort
+    let t = 0; while (!canPunch(p) && t < 5) { stepBody(p, DT); t += DT; }
+    expect(t).toBeGreaterThan(0.25); expect(t).toBeLessThan(0.4);                                  // riposte dès le premier tiers du recul
+    while (p.stagger > 0 && t < 5) { stepBody(p, DT); t += DT; }
+    expect(canBePunched(p)).toBe(false); expect(punchPed(p, 1, 0, false)).toBe(false);              // debout mais encore immunisé
+    while (!canBePunched(p) && t < 10) { stepBody(p, DT); t += DT; }
+    expect(t).toBeGreaterThan(PUNCH_IMMUNE_S - 0.05); expect(t).toBeLessThan(PUNCH_IMMUNE_S + 0.1);
+    expect(punchPed(p, 1, 0, false)).toBe(true);
+    // Renversé : immunisé pendant la chute, le relevé et encore PUNCH_IMMUNE_S debout
+    const q = makeBody(makeWalker(60, -40, 0)); punchPed(q, 1, 0, true); let t2 = 0, upAt = -1;
+    while (!canBePunched(q) && t2 < 30) { if (upAt < 0 && q.down === 0) upAt = t2; stepBody(q, DT); t2 += DT; }
+    expect(upAt).toBeGreaterThan(2); expect(t2 - upAt).toBeGreaterThan(PUNCH_IMMUNE_S - 0.05); expect(t2 - upAt).toBeLessThan(PUNCH_IMMUNE_S + 0.1);
+  });
+  it('coup de poing : la force vient de la vitesse (sprint tenu 0,4 s), le recul ne traverse pas le décor', () => {
+    expect(PUNCH_RUN_SPEED).toBeGreaterThanOrEqual(5.4);
+    let fs = 0, now = 10000;
+    fs = trackSprint(fs, 3.5, now); expect(fs).toBe(0);                                             // marche rapide : jamais un coup fort
+    fs = trackSprint(fs, 6.2, now); expect(fs).toBe(now); expect(strongPunch(fs, now)).toBe(false);  // sprint depuis 0 ms : coup normal
+    expect(strongPunch(fs, now + PUNCH_RUN_HOLD_MS - 1)).toBe(false); expect(strongPunch(fs, now + PUNCH_RUN_HOLD_MS)).toBe(true);
+    now += 300; fs = trackSprint(fs, 6.2, now); expect(fs).toBe(10000);                            // le départ du sprint est conservé
+    now += 50; fs = trackSprint(fs, 4.0, now); expect(fs).toBe(0); expect(strongPunch(fs, now + 1000)).toBe(false);   // un ralentissement remet à zéro
+    // Recul vers une fontaine : la personne s'arrête contre la margelle au lieu d'y entrer
+    const c = STATICS.find((s): s is Extract<typeof s, { kind: 'circle' }> => s.kind === 'circle' && s.r > 2)!; expect(c).toBeDefined();
+    const p = makeBody(makeWalker(c.x - c.r - WALKER_R - 0.3, c.y, 0)); punchPed(p, 1, 0, false); let dmin = Infinity;
+    while (stepStagger(p, DT)) dmin = Math.min(dmin, Math.hypot(p.st.x - c.x, p.st.y - c.y));
+    expect(dmin).toBeGreaterThan(c.r + WALKER_R - 1e-6); expect(p.st.x - (c.x - c.r - WALKER_R)).toBeLessThan(0.05);
   });
   it('tout le mobilier visible a un volume de collision', () => {
     expect(STATICS.filter(s => s.tag === 'edgelamp').length).toBe(EDGE_LAMPS.length);

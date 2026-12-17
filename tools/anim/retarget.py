@@ -26,7 +26,7 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
 # Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
 # bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
 # pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers) ;
-# coupe:début,fin (secondes gardées d'un clip non bouclé) ; surplace : bassin ramené à la verticale (clip joué sans déplacement)
+# coupe:début,fin (secondes gardées d'un clip non bouclé) ; surplace : bassin ramené à la verticale (clip joué sans déplacement) ; ampli:k : buste et tête amplifiés
 CLIPS = [
     ('idle', 1, 'Idle_Loop', 12, True, 'bras:7,0,-12 buste:4,3 jambes:0.35 paume:-80'),
     ('idle_bras', 2, 'Idle_FoldArms_Loop', 12, True, 'bras:0,-15,-12 buste:4,3 jambes:0.35'),
@@ -41,8 +41,10 @@ CLIPS = [
     ('torpeur', 2, 'Zombie_Idle_Loop', 12, True, 'jambes:0.5 paume:-40'),
     # Coup de poing (T13) : direct du bras droit pour celui qui frappe, recul du buste pour celui qui encaisse. Les deux clips se jouent sur place
     # (bassin fixé à la verticale du personnage : c'est la simulation qui fait reculer la cible) ; la garde de combat des jambes est adoucie.
+    # Le clip d'encaissement part déjà plié (le coup est à l'image 0) et se redresse : le client tient sa première image 0,3 s ;
+    # le buste d'origine est timide sur nos corps, il est amplifié de 1,8.
     ('coup', 1, 'Punch_Jab', 24, False, 'surplace jambes:0.5 buste:4,3'),
-    ('recul', 1, 'Hit_Chest', 24, False, 'surplace jambes:0.5'),
+    ('recul', 1, 'Hit_Chest', 24, False, 'surplace jambes:0.5 ampli:1.8'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -76,6 +78,12 @@ def legs(q, keep):
     one = np.array([0, 0, 0, 1.0])
     for nm in ('thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r'):
         i = BONES.index(nm); q[:, i] = qnorm(one * (1 - keep) + q[:, i] * np.sign(q[:, i, 3:4]) * keep)
+
+def amplify(q, k):
+    """Accentue le mouvement du buste, du cou et de la tête : l'angle de rotation de chaque vertèbre (par rapport à la pose droite)
+    est multiplié par k. Les clips d'encaissement d'origine sont timides sur nos corps."""
+    for nm in ('spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'):
+        i = BONES.index(nm); r = Rotation.from_quat(q[:, i]); q[:, i] = Rotation.from_rotvec(r.as_rotvec() * k).as_quat()
 
 def straighten(q, deg, head):
     """Redresse le buste de deg degrés (réparti sur la colonne) et la tête de head degrés : la marche et surtout le sprint
@@ -249,6 +257,7 @@ def build():
             if opt.startswith('buste:'): straighten(q, *map(float, opt[6:].split(',')))
             if opt.startswith('dos:'): upright(q, float(opt[4:]))
             if opt.startswith('jambes:'): legs(q, float(opt[7:]))
+            if opt.startswith('ampli:'): amplify(q, float(opt[6:]))
             if opt.startswith('bras:'): arms(q, dirs, *map(float, opt[5:].split(',')))
             if opt.startswith('balancier:'): swing(q, dirs, *map(float, opt[10:].split(',')))
         for opt in kind.split():

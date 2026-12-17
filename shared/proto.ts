@@ -3,7 +3,7 @@
 // Client → serveur
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
-//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }  { t:'punch', to, dx, dy, k }   k : 1 = coup fort (en courant), renverse
+//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }  { t:'punch', to, dx, dy }   (la force du coup est décidée par le serveur d'après la vitesse du frappeur)
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -27,11 +27,15 @@ export const AI_CARS = 12;
 // terre-plein, sur le pourtour.
 export const COINS: [number, number][] = [[38, 0], [38, 55], [8, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-93, 60]];
 export const HUG_RANGE = 2.3;
-// Coup de poing : portée courte, un coup par seconde ; la cible recule pendant STAGGER_S puis reprend la main (personne n'est blessé).
+// Coup de poing : portée courte, un coup par seconde ; la cible recule pendant STAGGER_S puis reprend la main (personne n'est blessé),
+// et ne peut pas être frappée de nouveau avant PUNCH_IMMUNE_S (pas d'enchaînement sans fin). Le coup renverse seulement si le frappeur
+// sprinte (≥ PUNCH_RUN_SPEED) depuis au moins PUNCH_RUN_HOLD_MS : le renversement est l'exception, pas le coup par défaut.
 export const PUNCH_RANGE = 1.7;
 export const PUNCH_CD_MS = 1000;
-export const STAGGER_S = 0.8;
-export const PUNCH_RUN_SPEED = 3.5;   // au-delà (course), le coup renverse au lieu de faire reculer
+export const STAGGER_S = 0.9;
+export const PUNCH_IMMUNE_S = 2.5;
+export const PUNCH_RUN_SPEED = 5.4;   // seuil du sprint (allure « course » de l'animation)
+export const PUNCH_RUN_HOLD_MS = 400;
 
 // [x, y, cap, couleur]
 // Garées côté ouest, le seul côté encore ouvert aux voitures : le long du terre-plein (quatre) et le long des anciens fossés
