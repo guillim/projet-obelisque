@@ -18,24 +18,25 @@ Product goals, in priority order:
 
 Not goals for now: desktop polish, missions or story, a larger map, public deployment. The owner wants "a much better version" before the multiplayer server is deployed.
 
-## 2. Current state (16 Dec 2026)
+## 2. Current state (17 Dec 2026)
 
 Playable solo as a single HTML page, published as a Claude artifact ("Projet Obélisque"). Multiplayer works against a local server and passes emulated tests, but no server is deployed.
 
 In the game today:
 
 - The square at its real dimensions and layout from OpenStreetMap (octagon with corner areas, island about 30 × 158 m, playable area about 213 × 344 m, long axis north–south): obelisk, two fountains with animated jets, pavilions and statues, rostral lamps, north palaces, street, river and bridge, trees, benches, kiosks, knockable bollards and traffic lights.
-- On foot and by car from the same session; 6 shared cars, 12 AI traffic cars on lanes, 36 pedestrians.
+- Traffic scheme of today's square (T15): the east half, towards the Tuileries, is a pedestrian esplanade with no markings; AI traffic runs only on the west carriageways (two closed lanes from OpenStreetMap, never east of the island). The player can still drive anywhere and the lap still loops the island (defaults to confirm with the owner).
+- On foot and by car from the same session; 6 shared cars, 12 AI traffic cars on lanes, 40 pedestrians.
 - Impact physics: pedestrians, the mannequin, other players and street furniture are thrown or knocked over, then people get back up.
 - Hug between two players: the hugged player is lulled for 5 seconds with hearts above the head. Offline, a "Mannequin" stands in and hugs back.
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
-- 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person.
+- 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person. Pass 3 (T1, 17 Dec): stitched hems, looser clothing, skin and fabric grain, more varied faces, bob hairstyle as a closed shell.
 
 Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have simple hair, no facial expressions, slightly irregular sleeve hems up close; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
 
-Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
+Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better. T1 pass 3 and T15 await his new figure.
 
-**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
+**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
 
 ## 3. Hard rules
 
@@ -80,6 +81,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 - Ground shadows baked; one single 1024 px dynamic shadow that follows the player.
 - Silhouette billboards for distant monuments, point clouds for lamp glows.
 - Environment map generated from the painted sky; detail texture injected with `onBeforeCompile`.
+- Characters: people outside the camera frustum beyond 14 m are not drawn, and at most the 10 closest use the near detail level (added 17 Dec to pay for 40 walkers; worst scene 410k → 320k triangles).
 - Performance guard, in this order: lower the pixel ratio (max 2, min 0.75), then turn off the dynamic shadow, then reduce the crowd to 12.
 
 **Characters: real human meshes, baked offline.** The first two character systems (boxes, then articulated primitives with painted faces) read as dolls. The owner asked for real faces and fluid limbs. Decision:
@@ -119,8 +121,8 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (22 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
+1. `npx tsc --noEmit` clean and `npx vitest run` green (23 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
+2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 250–320k). Characters pass 3 and the frustum culling are not yet seen on iPhone.
 3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 17 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
