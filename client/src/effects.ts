@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const SMOKE = 36, MARKS = 320;
 
-export interface Effects { skid(x: number, y: number, h: number, strength: number, now: number): void; update(now: number): void }
+export interface Effects { skid(x: number, y: number, h: number, strength: number, now: number, axle?: number, track?: number): void; update(now: number): void }
 
 export function buildEffects(scene: THREE.Scene): Effects {
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
@@ -22,20 +22,20 @@ export function buildEffects(scene: THREE.Scene): Effects {
   let pn = 0, mn = 0, lastPuff = 0, lx = 1e9, ly = 1e9;
 
   return {
-    // Appelé à chaque pas quand la voiture du joueur glisse ; (x, y, h) = position et cap de la voiture.
-    skid(x, y, h, strength, now) {
+    // Appelé à chaque pas quand la voiture du joueur glisse ; (x, y, h) = position et cap de la voiture, (axle, track) = position des roues arrière du modèle.
+    skid(x, y, h, strength, now, axle = 1.3, track = 0.8) {
       const cx = Math.cos(h), cy = Math.sin(h);
       if (Math.hypot(x - lx, y - ly) > 0.55) {
         lx = x; ly = y; q.setFromAxisAngle(up, h);
-        for (const side of [0.8, -0.8]) {
-          p.set(x - cx * 1.3 - cy * side, 0.035, -(y - cy * 1.3 + cx * side)); m4.compose(p, q, one);
+        for (const side of [track, -track]) {
+          p.set(x - cx * axle - cy * side, 0.035, -(y - cy * axle + cx * side)); m4.compose(p, q, one);
           marks.setMatrixAt(mn % MARKS, m4); mn++;
         }
         marks.count = Math.min(mn, MARKS); marks.instanceMatrix.needsUpdate = true;
       }
       if (now - lastPuff > 45 && strength > 0.35) {
-        lastPuff = now; const f = puffs[pn++ % SMOKE], side = pn % 2 ? 0.8 : -0.8;
-        f.t0 = now; f.x = x - cx * 1.4 - cy * side; f.z = -(y - cy * 1.4 + cx * side); f.vx = (Math.random() - 0.5) * 0.8; f.vz = (Math.random() - 0.5) * 0.8; f.s = 0.7 + Math.random() * 0.5 + strength * 0.6;
+        lastPuff = now; const f = puffs[pn++ % SMOKE], side = pn % 2 ? track : -track, back = axle + 0.1;
+        f.t0 = now; f.x = x - cx * back - cy * side; f.z = -(y - cy * back + cx * side); f.vx = (Math.random() - 0.5) * 0.8; f.vz = (Math.random() - 0.5) * 0.8; f.s = 0.7 + Math.random() * 0.5 + strength * 0.6;
       }
     },
     update(now) {

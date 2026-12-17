@@ -53,12 +53,18 @@ await shot('t15-pourtour-ouest', view, foot(-88, 40, -2.6));
 // citadine (voiture 1), roues braquées, arrières, profil, circulation vue du trottoir, caméra de conduite. Le joueur est placé près de la
 // voiture pour que le modèle de près soit choisi (le niveau de détail suit le joueur).
 const P8 = process.env.T8 || 't8-apres';
-await p.evaluate(() => { window.__car34 = (i, sx, sy, dz, dx, steer) => { const g = window.__game; g.setWalker({ x: sx + 3, y: sy, vx: 0, vy: 0 }); g.setCar(i, { x: sx, y: sy, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer }); g.step(1); g.render(); const r = g.render(); g.shot(sx + dx, 1.35, -sy + dz, sx, 0.75, -sy, 32); return { calls: r.calls, tris: r.triangles }; }; });
+await p.evaluate(() => { window.__car34 = (i, sx, sy, dz, dx, steer) => { const g = window.__game; g.setWalker({ x: sx + 3, y: sy, vx: 0, vy: 0 }); g.setCar(i, { x: sx, y: sy, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer }); g.step(1); const r = g.render(); g.shot(sx + dx, 1.35, -sy + dz, sx, 0.75, -sy, 32); return { calls: r.calls, tris: r.triangles }; }; });
 await shot(P8 + '-suv', a => window.__car34(...a), [0, -19.5, -40, 5.2, 3.6, 0.45]);
 await shot(P8 + '-citadine', a => window.__car34(...a), [1, -19.5, 34, 5.0, -3.4, -0.45]);
 await shot(P8 + '-suv-arriere', a => window.__car34(...a), [0, -19.5, -40, -5.2, -3.6, 0]);
 await shot(P8 + '-citadine-arriere', a => window.__car34(...a), [1, -19.5, 34, -5.0, 3.4, 0]);
-await shot(P8 + '-profil', ([i, sx, sy]) => { const g = window.__game; g.setWalker({ x: sx + 3, y: sy + 4, vx: 0, vy: 0 }); g.setCar(i, { x: sx, y: sy, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); g.render(); g.render(); g.shot(sx + 6.2, 1.1, -sy, sx, 0.7, -sy, 32); return null; }, [0, -19.5, -40]);
+const profil = ([i, sx, sy]) => { const g = window.__game; g.setWalker({ x: sx + 3, y: sy + 4, vx: 0, vy: 0 }); g.setCar(i, { x: sx, y: sy, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); g.render(); g.shot(sx + 6.2, 1.1, -sy, sx, 0.7, -sy, 32); return null; };
+await shot(P8 + '-profil', profil, [0, -19.5, -40]);
+await shot(P8 + '-profil-citadine', profil, [1, -19.5, 34]);
+// Modèle lointain : les deux voitures à 50 m puis 70 m du joueur (bascule à 60 m), même cadrage, pour comparer teinte des vitres et des roues
+await p.evaluate(() => { window.__loin = d => { const g = window.__game; g.setWalker({ x: -19.5 - d, y: -40, vx: 0, vy: 0 }); g.setCar(0, { x: -19.5, y: -40, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setCar(1, { x: -19.5, y: -34, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); const r = g.render(); g.shot(-19.5 + 9, 2.2, 40 - 10, -19.5, 0.8, 37, 26); return { calls: r.calls, tris: r.triangles }; }; });
+await shot(P8 + '-loin-50', d => window.__loin(d), 50);
+await shot(P8 + '-loin-70', d => window.__loin(d), 70);
 await shot(P8 + '-trafic', () => { const g = window.__game; g.setWalker({ x: -17, y: -30, h: 2.4, vx: 0, vy: 0 }, 2.4); g.step(600); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
 await shot(P8 + '-conduite', async () => { const g = window.__game; g.setWalker({ x: -17.1, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: -34, y: -30, vy: 18, vf: 18 }); g.step(40); g.setCar(0, { steer: 0.3 }); const r = g.render(); return { calls: r.calls, tris: r.triangles, mode: g.mode() }; });
 await p.evaluate(() => { const g = window.__game; g.exit(); g.setCar(0, { x: -19.5, y: -40, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(2); });

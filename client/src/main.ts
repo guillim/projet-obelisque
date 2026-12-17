@@ -209,7 +209,7 @@ function syncNet(now: number): void {
   for (const r of remotes) {
     if (r.m === 1 && r.car >= 0 && r.car < cars.length && r.car !== driving) {
       const c = cars[r.car], s = c.s; c.remote = true;
-      c.spin -= Math.hypot(r.x - s.x, r.y - s.y) / 0.36;
+      c.spin -= Math.hypot(r.x - s.x, r.y - s.y) / c.v.wheelR;
       s.x = c.px = r.x; s.y = c.py = r.y; s.h = c.ph = r.h; s.steer = r.steer; s.vx = s.vy = s.vf = s.slip = 0;
     }
   }
@@ -295,7 +295,7 @@ function step(): void {
       if (r.id === DUMMY) knockPed(dummyBody, ps.vx, ps.vy); else sendHit(r.id, ps.vx, ps.vy);
     }
     const slipping = Math.abs(ps.slip) > 3.2 || (readCarInput().handbrake && Math.abs(ps.vf) > 5);
-    if (slipping) fx.skid(ps.x, ps.y, ps.h, Math.min(1, Math.abs(ps.slip) / 9 + 0.3), nowMs);
+    if (slipping) fx.skid(ps.x, ps.y, ps.h, Math.min(1, Math.abs(ps.slip) / 9 + 0.3), nowMs, c.v.axle, c.v.track);
     if (c.s.hit > 3) shake = Math.min(1, c.s.hit / 14);
     stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
@@ -470,10 +470,9 @@ function render(alpha: number, dt: number): void {
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     c.v.chassis.rotation.x = c.roll; c.v.chassis.rotation.z = c.pitch;
     for (const p of c.v.frontWheels) p.rotation.y = s.steer;
-    c.spin -= s.vf * dt / 0.36; for (const w of c.v.wheels) w.rotation.z = c.spin;
+    c.spin -= s.vf * dt / c.v.wheelR; for (const w of c.v.wheels) w.rotation.z = c.spin;
   }
-  for (let i = 0; i < AI_N; i++) trafficVis.set(i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
-  trafficVis.commit(); fx.update(nowMs);
+  fx.update(nowMs);
   cars.forEach((c, i) => carLights.set(i, c.v.root.position.x, -c.v.root.position.z, c.v.root.rotation.y));
   for (let i = 0; i < AI_N; i++) carLights.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
   carLights.commit();
@@ -485,6 +484,9 @@ function render(alpha: number, dt: number): void {
   if (tagMarker.visible) { const r = net.it === net.id ? (mode === 'car' ? cars[driving].s : walker) : remotes.find(q => q.id === net.it);
     if (r) tagMarker.position.set(r.x, 2.9 + Math.sin(nowMs / 300) * 0.08, -r.y); else tagMarker.visible = false; }
   const foc = mode === 'car' ? cars[driving].s : walker; world.update(nowMs / 1000, foc.x, foc.y);
+  // La flotte est validée après le braquage, la rotation des roues et le recentrage du niveau de détail : une seule image suffit
+  for (let i = 0; i < AI_N; i++) trafficVis.set(i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
+  trafficVis.commit();
 
   if (mode === 'car') {
     const c = cars[driving], s = c.s;
