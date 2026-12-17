@@ -3,7 +3,7 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANES, laneSamples, makeProps, PLAZA, START_LINE, STATICS, WORLD, type Prop } from '@shared/world';
+import { BALUSTRADES, BENCHES, BLOCKS, BUS, CLOSURES, CLOSURE_BOXES, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANES, laneSamples, makeProps, PLAZA, START_LINE, STATICS, VAN, WORLD, type Prop } from '@shared/world';
 import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { setCarFocus } from './cars';
 
@@ -65,6 +65,14 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     g.fillStyle = 'rgba(245,240,225,0.8)';
     for (const [cx, hw] of [[-35, 15], [-99, 7]]) for (let i = -hw; i <= hw; i += 1.6) g.fillRect(X(cx + i) - 0.35 * s, Y(0) - 2.5 * s, 0.7 * s, 5 * s);
     for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
+    // Fermetures (T18) : ligne d'arrêt blanche devant chaque obstacle, zone zébrée jaune devant le chantier de la rue Royale
+    g.fillStyle = 'rgba(245,240,225,0.85)';
+    g.fillRect(X(-EDGE.royaleHalf), Y(CLOSURES.north.from) - 0.4 * s, EDGE.royaleHalf * 2 * s, 0.4 * s);
+    g.fillRect(X(-EDGE.bridgeHalf), Y(CLOSURES.south.from), EDGE.bridgeHalf * 2 * s, 0.4 * s);
+    g.fillRect(X(CLOSURES.east.from) - 0.4 * s, Y(EDGE.gateHalf), 0.4 * s, EDGE.gateHalf * 2 * s);
+    g.fillRect(X(CLOSURES.west.from), Y(EDGE.avenueHalf), 0.4 * s, EDGE.avenueHalf * 2 * s);
+    g.fillStyle = 'rgba(232,180,40,0.55)';
+    for (let x = -EDGE.royaleHalf + 0.6; x < EDGE.royaleHalf; x += 1.4) g.fillRect(X(x), Y(CLOSURES.north.line) , 0.5 * s, (CLOSURES.north.line - CLOSURES.north.from - 0.5) * s);
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) {
       g.fillStyle = '#d9c8a4'; poly(b); g.fill();
@@ -108,6 +116,7 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
       else if (sh.tag === 'lamp') { quad(sh.x, sh.y, 0.42, 9.5, 0.3); blob(sh.x, sh.y, 1); }
       else if (sh.kind === 'box' && sh.tag === 'balustrade') { const L = 1.05 * SH.k; c.beginPath(); c.moveTo(X(sh.x - sh.hw), Y(sh.y - sh.hh)); c.lineTo(X(sh.x + sh.hw), Y(sh.y + sh.hh)); c.lineTo(X(sh.x + sh.hw + SH.dx * L), Y(sh.y + sh.hh + SH.dy * L)); c.lineTo(X(sh.x - sh.hw + SH.dx * L), Y(sh.y - sh.hh + SH.dy * L)); c.closePath(); c.fill(); }
       else if (sh.tag === 'kiosk') { quad(sh.x, sh.y, 1.3, 3.4, 1); blob(sh.x, sh.y, 1.7); }
+      else if (sh.kind === 'box' && (sh.tag === 'bus' || sh.tag === 'van')) { c.fillRect(X(sh.x - sh.hw), Y(sh.y + sh.hh), sh.hw * 2 * s, sh.hh * 2 * s); quad(sh.x, sh.y, sh.hh, sh.tag === 'bus' ? 3.3 : 2.3, sh.hh); }
     }
     g.globalAlpha = 0.36; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1;
     // Ombres des candélabres : un fût de 14 cm donne une ombre fine. Tracées ici en pleine résolution : dans la couche
@@ -592,7 +601,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // --- Mobilier renversable : potelets autour du terre-plein, feux tricolores aux passages piétons ---
   const props = makeProps(), nBol = props.filter(q => q.kind === 0).length;
   const bolMesh = inst(colored([[lathe([[0.11, 0], [0.11, 0.08], [0.08, 0.12], [0.07, 0.8], [0.1, 0.86], [0.08, 0.92], [0.1, 1.0], [0.07, 1.1], [0, 1.14]], 7), 0x2e3d36]]), vcSmooth, props.filter(q => q.kind === 0).map(q => T(q.x, 0, -q.y)));
+  const nSig = props.filter(q => q.kind === 1).length;
   const sigMesh = inst(colored([[cyl(0.07, 0.09, 3.2, 6, 0, 1.6, 0), 0x2e3d36], [box(0.26, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a]]), vcFlat, props.filter(q => q.kind === 1).map(q => T(q.x, 0, -q.y, q.h)));
+  // Cônes de chantier (T18) : socle noir, cône orange, bande blanche rétroréfléchissante
+  const coneMesh = inst(colored([[box(0.4, 0.04, 0.4, 0, 0.02, 0), 0x1c1c1c], [cyl(0.03, 0.16, 0.72, 8, 0, 0.4, 0), 0xe8641c], [cyl(0.085, 0.11, 0.14, 8, 0, 0.5, 0), 0xf4f1ea]]), vcFlat, props.filter(q => q.kind === 2).map(q => T(q.x, 0, -q.y)));
   const falling: number[] = [], fq = new THREE.Quaternion(), fq2 = new THREE.Quaternion(), fAxis = new THREE.Vector3(), fPos = new THREE.Vector3(), fOne = new THREE.Vector3(1, 1, 1), fUp = new THREE.Vector3(0, 1, 0);
 
   // --- Halos : soleil (sprite additif) et lanternes (un seul nuage de points) ---
@@ -711,6 +723,46 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(sideL, 3.4), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2);
   add(colored([-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, 4.4, sideL, 0.8, 2.2, sz * sideZ), 0xd6c59e], [box(1.9, 0.35, sideL, 0.8, 4.5, sz * sideZ), 0xc4b088], [box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ), 0xe0cea6], [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xdccaa2]])), vcFlat, WORLD.halfW + 0.3, 0, 0);
 
+  // --- Fermetures des quatre ouvertures (T18) : positions de shared/world.ts (CLOSURES, CLOSURE_BOXES) ---
+  // Barrières de chantier rayées rouge et blanc (2 m, pieds et lisse), instanciées le long de chaque boîte « works »
+  const RED = 0xc8352a, WHITE = 0xf3efe6, GREY = 0x8e9398;
+  const panel = colored([...[0, 1, 2, 3, 4].map((k): Part => [box(0.4, 0.5, 0.05, -0.8 + k * 0.4, 0.75, 0), k % 2 ? WHITE : RED]), [box(2.0, 0.05, 0.05, 0, 1.02, 0), GREY], [box(2.0, 0.05, 0.05, 0, 0.48, 0), GREY],
+    ...[-0.9, 0.9].flatMap((x): Part[] => [[box(0.05, 1.05, 0.05, x, 0.52, 0), GREY], [box(0.4, 0.06, 0.4, x, 0.03, 0), 0x6f6a66]])]);
+  const panels: THREE.Matrix4[] = [];
+  for (const [x, y, hw, hh] of CLOSURE_BOXES.filter(b => b[4] === 'works')) {
+    const ns = hh > hw, L = ns ? hh * 2 : hw * 2, n = Math.max(1, Math.round(L / 2.05));
+    for (let k = 0; k < n; k++) { const u = -L / 2 + (k + 0.5) * L / n; panels.push(ns ? T(x, 0, -(y + u), Math.PI / 2) : T(x + u, 0, -y)); }
+  }
+  inst(panel, vcFlat, panels);
+  // Rue Royale : chaussée ouverte derrière les barrières (tranchée sombre, tas de gravier, baraque de chantier)
+  { const zN = -(CLOSURES.north.line + 1.2), d = WORLD.halfH - CLOSURES.north.line - 1.2;
+    add(new THREE.PlaneGeometry(EDGE.royaleHalf * 2 - 3, d + 3).rotateX(-Math.PI / 2), lam(0x4e4a46), 0, 0.03, zN - d / 2 - 1.5);
+    add(colored([[new THREE.IcosahedronGeometry(1.4, 1).scale(1.4, 0.55, 1).translate(-5.5, 0, -1.6), 0x9c9184], [new THREE.IcosahedronGeometry(1.1, 1).scale(1.2, 0.5, 1).translate(5.8, 0, -2.2), 0xa39786],
+      [box(3.2, 2.5, 1.3, 0, 1.25, -3.8), 0xe9e4dc], [box(3.4, 0.12, 1.5, 0, 2.56, -3.8), 0x5e6166], [box(0.8, 1.6, 0.06, 0.6, 0.85, -3.14), 0x7a8086]]), vcFlat, 0, 0, zN - 1.2);
+  }
+  // Pont : potelets de granit chaînés tous les 2,1 m, barrière basculante rayée au centre
+  { const [bx, by, bhw] = CLOSURE_BOXES.find(b => b[4] === 'chain')!, n = Math.round(bhw * 2 / 2.1), step = bhw * 2 / n, posts: THREE.Matrix4[] = [];
+    for (let k = 0; k <= n; k++) posts.push(T(bx - bhw + k * step, 0, -by));
+    inst(colored([[cyl(0.17, 0.2, 0.95, 8, 0, 0.47, 0), 0xcfc4ad], [new THREE.SphereGeometry(0.19, 8, 6).translate(0, 0.98, 0), 0xcfc4ad]]), vcSmooth, posts);
+    const chains = colored(posts.slice(0, -1).map((_, k): Part => [cyl(0.03, 0.03, step - 0.3, 5).rotateZ(Math.PI / 2).translate(bx - bhw + (k + 0.5) * step, 0.72, -by), 0x3a3d40]));
+    add(chains, vcSmooth);
+    add(colored([[box(0.3, 1.0, 0.3, -3.2, 0.5, 0), GREY], [box(0.3, 1.0, 0.3, 3.2, 0.5, 0), GREY], ...[0, 1, 2, 3, 4, 5, 6, 7].map((k): Part => [box(0.8, 0.14, 0.12, -2.8 + k * 0.8, 0.95, 0), k % 2 ? WHITE : RED])]), vcFlat, bx, 0, -(by + 0.3));
+  }
+  // Tuileries : grille fermée (deux vantaux), même motif que la grille du jardin, piliers de pierre
+  { const [gx, gy, , ghh] = CLOSURE_BOXES.find(b => b[4] === 'gate')!, gate = fence.clone(); gate.repeat.x = Math.round(ghh * 2 / 1.06); gate.needsUpdate = true;
+    add(new THREE.PlaneGeometry(ghh * 2, 3.4), new THREE.MeshBasicMaterial({ map: gate, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), gx, 1.7, -gy, Math.PI / 2);
+    add(colored([[box(0.12, 3.4, 0.12, 0, 1.7, 0), 0x1f2a26], [box(0.12, 0.12, ghh * 2, 0, 3.46, 0), 0x1f2a26], [box(0.12, 0.12, ghh * 2, 0, 0.18, 0), 0x1f2a26]]), vcFlat, gx, 0, -gy);
+  }
+  // Avenue : autocar et camionnette garés en travers (sans marque), vitres sombres, roues
+  // Caisse, bas de caisse sombre, bandeau de vitres (côtés et pare-brise), toit, pare-chocs, roues avec enjoliveur
+  const vehicle = (L: number, W: number, H: number, body: number, glassY: number) => colored([[box(L, H - 0.55, W, 0, 0.55 + (H - 0.55) / 2, 0), body], [box(L + 0.02, 0.35, W + 0.02, 0, 0.75, 0), 0x55595c],
+    [box(L - 0.8, 0.9, W + 0.04, 0, glassY, 0), 0x2b3540], [box(0.04, 0.9, W - 0.5, L / 2, glassY, 0), 0x2b3540], [box(L - 0.3, 0.1, W - 0.3, 0, H + 0.03, 0), 0xc3c7ca],
+    [box(0.1, 0.3, W + 0.04, L / 2, 0.45, 0), 0x2a2c2e], [box(0.1, 0.3, W + 0.04, -L / 2, 0.45, 0), 0x2a2c2e],
+    ...[-1, 1].flatMap((sx): Part[] => [-1, 1].flatMap((sz): Part[] => [[cyl(0.5, 0.5, 0.3, 12).rotateX(Math.PI / 2).translate(sx * (L / 2 - 1.6), 0.5, sz * (W / 2 - 0.1)), 0x1c1c1c],
+      [cyl(0.3, 0.3, 0.32, 10).rotateX(Math.PI / 2).translate(sx * (L / 2 - 1.6), 0.5, sz * (W / 2 - 0.1)), 0x9da1a4]]))]);
+  add(vehicle(BUS.hh * 2, BUS.hw * 2, 3.3, 0xd9dde0, 2.25), vcFlat, BUS.x, 0, -BUS.y, Math.PI / 2);
+  add(vehicle(VAN.hh * 2, VAN.hw * 2, 2.3, 0xe4e6e3, 1.7), vcFlat, VAN.x, 0, -VAN.y, Math.PI / 2);
+
   // --- Arbres en alignements (instanciés, teintes variées, dessous assombri) ---
   const crownGeo = (() => {
     const g = mergeGeometries([new THREE.IcosahedronGeometry(3.4, 1).scale(1.05, 0.9, 1).translate(0, 7.6, 0), new THREE.IcosahedronGeometry(2.5, 0).translate(1.8, 6.3, -0.6)])!;
@@ -750,7 +802,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
         const i = falling[k], q = props[i], a = Math.min(1, (t * 1000 - q.t0) / 380), ang = (1 - (1 - a) * (1 - a)) * 1.5;
         fAxis.set(-q.dy, 0, -q.dx).normalize(); fq.setFromAxisAngle(fAxis, ang); fq2.setFromAxisAngle(fUp, q.h); fq.multiply(fq2);
         fPos.set(q.x + q.dx * a * 0.5, 0.06 * a, -(q.y + q.dy * a * 0.5)); dm.compose(fPos, fq, fOne);
-        if (q.kind === 0) { bolMesh.setMatrixAt(i, dm); bolMesh.instanceMatrix.needsUpdate = true; } else { sigMesh.setMatrixAt(i - nBol, dm); sigMesh.instanceMatrix.needsUpdate = true; }
+        const mesh = q.kind === 0 ? bolMesh : q.kind === 1 ? sigMesh : coneMesh;
+        mesh.setMatrixAt(q.kind === 0 ? i : q.kind === 1 ? i - nBol : i - nBol - nSig, dm); mesh.instanceMatrix.needsUpdate = true;
         if (a >= 1) falling.splice(k, 1);
       }
       waterOff.value.set(t * 0.012, t * 0.009, -t * 0.007, t * 0.011); riverWaves.offset.set(t * 0.02, t * 0.05);

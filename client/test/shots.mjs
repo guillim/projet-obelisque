@@ -29,6 +29,12 @@ await shot('v2-sud', view, foot(6, -104, -1.52));
 await shot('v2-tour', view, foot(-98, -112, 3.36));
 await shot('v2-est', view, foot(62, -5, 0.06));
 await shot('v2-fosse', view, foot(60, 22, 0.9));
+// T18, fermetures des quatre ouvertures, vues depuis la hauteur d'une caméra de conduite qui approche de chaque bout
+const end = ([px, py, cx, cy, tx, ty]) => { const g = window.__game; g.setWalker({ x: px, y: py, vx: 0, vy: 0 }); g.step(1); const r = g.render(); g.shot(cx, 1.6, -cy, tx, 0.9, -ty, 55); return { calls: r.calls, tris: r.triangles }; };
+await shot('t18-nord', end, [0, 150, 1, 150, 0, 170]);
+await shot('t18-sud', end, [0, -140, -2, -143, 0, -168]);
+await shot('t18-est', end, [90, 0, 88, -1, 106, 0]);
+await shot('t18-ouest', end, [-90, 0, -86, 1, -105, 0]);
 // T7, environnement passe 2 : mêmes vues avant/après (préfixe T7=t7-avant ou t7-apres). Bordure de l'esplanade, mobilier du
 // trottoir nord (banc, candélabre, kiosque, arcades), fontaine de près, candélabre de près, arbres et pelouse du pourtour ouest.
 const P = process.env.T7 || 't7-apres';

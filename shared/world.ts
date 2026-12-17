@@ -45,11 +45,23 @@ function inPoly(poly: readonly [number, number][], x: number, y: number): boolea
 // entre le terre-plein et la terrasse des Tuileries, de la bordure sud jusqu'à la voie nord (accès depuis la rue de Rivoli, y ≈ 128
 // à 164). Contour de jeu : bordure est du terre-plein, bord est de l'accès de la rue Royale et du pont (x ≈ 19,5), bordures relevées.
 export const PLAZA: [number, number][] = [[19.5, EDGE.south], [EDGE.east, EDGE.south], [EDGE.east, 128], [19.5, 128], [19.5, 80], [15, 78], [15, -78], [19.5, -80]];
+// Fermetures des quatre ouvertures (T18) : la rue continue au-delà du bord du monde, mais la limite jouable est matérialisée
+// par un obstacle solide en travers de l'ouverture : chantier (barrières rayées, cônes) dans la rue Royale, potelets de granit
+// chaînés et barrière basculante à l'entrée du pont, grille fermée des Tuileries, autocar et camionnette en stationnement en
+// travers de l'avenue. `line` : face côté place de l'obstacle (en y au nord et au sud, en x à l'est et à l'ouest) ; `from` :
+// début de la bande fermée (cônes et obstacle compris), qui n'est plus de la chaussée (surface 'closed').
+export const CLOSURES = {
+  north: { line: 169.9, from: 168.2 }, south: { line: -166.0, from: -164.4 }, east: { line: 105.5, from: 104.2 }, west: { line: -103.9, from: -102.4 },
+};
 // Nature du sol en un point : terre-plein, ancien fossé, trottoir du pourtour ou refuge (« walk »), esplanade piétonne est
-// (« plaza »), ou chaussée.
-export function surfaceAt(x: number, y: number): 'island' | 'block' | 'walk' | 'plaza' | 'road' {
+// (« plaza »), bande fermée d'une ouverture (« closed », derrière le chantier, les potelets, la grille, l'autocar), ou chaussée.
+export function surfaceAt(x: number, y: number): 'island' | 'block' | 'walk' | 'plaza' | 'closed' | 'road' {
   if (Math.abs(x) < 17 && Math.abs(y) < 80 && inPoly(OSM_ISLAND, x, y)) return 'island';
   if (Math.abs(x) > 18 && Math.abs(x) < 92 && Math.abs(y) < 130) for (const b of BLOCKS) if (inPoly(b, x, y)) return 'block';
+  if (y > CLOSURES.north.from && Math.abs(x) <= EDGE.royaleHalf) return 'closed';
+  if (y < CLOSURES.south.from && Math.abs(x) <= EDGE.bridgeHalf) return 'closed';
+  if (x > CLOSURES.east.from && Math.abs(y) <= EDGE.gateHalf) return 'closed';
+  if (x < CLOSURES.west.from && Math.abs(y) <= EDGE.avenueHalf) return 'closed';
   if (y > EDGE.north && Math.abs(x) > EDGE.royaleHalf) return 'walk';
   if (y < EDGE.south && Math.abs(x) > EDGE.bridgeHalf) return 'walk';
   if (x > EDGE.east && Math.abs(y) > EDGE.gateHalf) return 'walk';
@@ -185,6 +197,21 @@ for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const y of [41, 67]) {
 for (const x of [-81, -34, 34, 81]) BENCHES.push([x, 170.8, 0]);
 export const KIOSKS: [number, number, number][] = [[-52, 166.6, 0], [52, 166.6, 0], [-63, -167, Math.PI], [63, -167, Math.PI]];
 
+// Obstacles des fermetures (mêmes positions pour le rendu, scene.ts) : [x, y, demi-largeur, demi-hauteur, étiquette].
+// Rue Royale : une rangée de barrières de chantier sur toute la largeur. Pont : potelets chaînés, une barrière basculante au
+// centre (une seule boîte basse). Tuileries : la grille fermée. Avenue : autocar (12 m) et camionnette (5,2 m) garés en travers,
+// barrières rayées entre les deux et sur les côtés.
+export const BUS = { x: r1x(CLOSURES.west.line - 1.3), y: 5.6, hw: 1.3, hh: 6.0 }, VAN = { x: r1x(CLOSURES.west.line - 1.15), y: -7.2, hw: 1.15, hh: 2.6 };
+export const CLOSURE_BOXES: [number, number, number, number, string][] = [
+  [0, r1x(CLOSURES.north.line + 0.25), EDGE.royaleHalf, 0.25, 'works'],
+  [0, r1x(CLOSURES.south.line - 0.25), EDGE.bridgeHalf, 0.25, 'chain'],
+  [r1x(CLOSURES.east.line + 0.2), 0, 0.2, EDGE.gateHalf, 'gate'],
+  [BUS.x, BUS.y, BUS.hw, BUS.hh, 'bus'], [VAN.x, VAN.y, VAN.hw, VAN.hh, 'van'],
+  [r1x(CLOSURES.west.line - 0.25), (BUS.y - BUS.hh + VAN.y + VAN.hh) / 2, 0.25, (BUS.y - BUS.hh - VAN.y - VAN.hh) / 2, 'works'],
+  [r1x(CLOSURES.west.line - 0.25), (BUS.y + BUS.hh + EDGE.avenueHalf) / 2, 0.25, (EDGE.avenueHalf - BUS.y - BUS.hh) / 2, 'works'],
+  [r1x(CLOSURES.west.line - 0.25), (VAN.y - VAN.hh - EDGE.avenueHalf) / 2, 0.25, (VAN.y - VAN.hh + EDGE.avenueHalf) / 2, 'works'],
+];
+for (const [x, y, hw, hh, tag] of CLOSURE_BOXES) STATICS.push({ kind: 'box', x, y, hw, hh, tag });
 for (const [x, y] of EDGE_LAMPS) STATICS.push({ kind: 'circle', x, y, r: LAMP_R, tag: 'edgelamp' });
 for (const [x, y, h] of BENCHES) { const ns = Math.abs(Math.sin(h)) < 0.5; STATICS.push({ kind: 'box', x, y, hw: ns ? BENCH_HALF.along : BENCH_HALF.across, hh: ns ? BENCH_HALF.across : BENCH_HALF.along, tag: 'bench' }); }
 for (const [x, y] of KIOSKS) STATICS.push({ kind: 'circle', x, y, r: 1.35, tag: 'kiosk' });
@@ -200,9 +227,9 @@ export const PED_ZONES: [number, number, number, number][] = [
   [20, 50, -76, 76], [56, 100, -10, 10], [23, 100, -141, -131], [93, 100, -125, 125],
 ];
 
-// Mobilier renversable : potelets du terre-plein (kind 0) et feux des passages piétons (kind 1).
-// Solide à faible vitesse ; au-delà de KNOCK_SPEED, il se couche et ne gêne plus.
-export interface Prop { kind: 0 | 1; x: number; y: number; r: number; h: number; down: boolean; dx: number; dy: number; t0: number }
+// Mobilier renversable : potelets du terre-plein (kind 0), feux des passages piétons (kind 1), cônes de chantier devant les
+// fermetures nord et ouest (kind 2). Solide à faible vitesse ; au-delà de KNOCK_SPEED, il se couche et ne gêne plus.
+export interface Prop { kind: 0 | 1 | 2; x: number; y: number; r: number; h: number; down: boolean; dx: number; dy: number; t0: number }
 export const KNOCK_SPEED = 5;
 // Points espacés de `step` le long d'un contour fermé, décalés de `inset` vers l'intérieur ; départ au sommet `start`,
 // parcours dans le sens inverse des aiguilles d'une montre.
@@ -257,5 +284,8 @@ export function makeProps(): Prop[] {
     const h = Math.abs(x) * 1.6 > Math.abs(y) ? (x > 0 ? Math.PI : 0) : (y > 0 ? -Math.PI / 2 : Math.PI / 2);
     out.push({ kind: 1, x, y, r: 0.14, h, down: false, dx: 0, dy: 0, t0: 0 });
   }
+  // Cônes : dans la bande fermée, 0,9 m devant les barrières de chantier de la rue Royale et de l'avenue.
+  for (const x of [-7.5, -2.5, 3, 8.5]) out.push({ kind: 2, x, y: r1x(CLOSURES.north.line - 0.9), r: 0.2, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+  for (const y of [-2.4, 12.4, -11.6]) out.push({ kind: 2, x: r1x(CLOSURES.west.line + 0.9), y, r: 0.2, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
   return out;
 }
