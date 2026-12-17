@@ -50,6 +50,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 **Content**
 
+- **Same rules for everyone (owner, 17 Dec).** Every action between people (hug, punch, takedown, kick, car hit) works the same whoever does it and whoever receives it: player, other player, pedestrian (PNJ) or Mannequin. Pedestrians and the Mannequin can do to the player everything the player can do to them, and the player receives exactly the same effects (stagger, fall, get-up, lull). Code actions once, actor-agnostic, in `shared/`.
 - Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons.
 
 **Engineering**
