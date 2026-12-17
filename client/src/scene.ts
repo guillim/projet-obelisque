@@ -58,9 +58,10 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     g.setLineDash([3 * s, 5 * s]); g.lineWidth = 0.22 * s; g.strokeStyle = 'rgba(245,240,225,0.7)';
     for (let i = 0; i < LANES.length; i++) for (const d of [-2.75, 2.75]) { lane(i, d); g.stroke(); }
     g.setLineDash([]);
-    // Passages piétons : axe ouest (vers les Champs-Élysées), accès de la rue Royale et du pont
+    // Passages piétons : axe ouest (vers les Champs-Élysées) en travers de la chaussée ouest (files x ≈ −24,5 à −45) et de la
+    // voie du pourtour ouest (x ≈ −99), accès de la rue Royale et du pont
     g.fillStyle = 'rgba(245,240,225,0.8)';
-    for (let i = -7; i <= 7; i++) g.fillRect(X(-73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
+    for (const [cx, hw] of [[-35, 15], [-99, 7]]) for (let i = -hw; i <= hw; i += 1.6) g.fillRect(X(cx + i) - 0.35 * s, Y(0) - 2.5 * s, 0.7 * s, 5 * s);
     for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) {

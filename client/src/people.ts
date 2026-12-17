@@ -10,7 +10,9 @@ import { ANIM, ANIM_BIN } from './anim-data';
 export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
-  hide(i: number): void; commit(cx?: number, cz?: number): void; profileOf(i: number): number;
+  hide(i: number): void;
+  /** Envoie les poses au GPU. Avec la caméra : cadrage (personnes hors champ non dessinées) et niveau de détail ; avec (x, z) seuls (tests) : niveau de détail seulement. */
+  commit(cam?: THREE.Camera | number, cz?: number): void; profileOf(i: number): number;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -20,6 +22,13 @@ export const PROFILE_COUNT = META.profiles.length;
 
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
 const LOD_DIST = 13;
+// Au plus NEAR_MAX personnes au niveau de détail proche (les plus près de la caméra), les autres au niveau lointain : borne le
+// pire cas en triangles quand la foule se masse autour du joueur (fluidité iPhone).
+const NEAR_MAX = 10;
+// Hors du champ de la caméra (marge d'une sphère de 1,3 m) et à plus de CULL_DIST, une personne n'est pas dessinée : elle
+// n'apparaît ni à l'image ni dans l'ombre dynamique qui suit le joueur.
+const CULL_DIST = 14;
+const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 1.3);
 
 // Clips : par image, 22 quaternions puis bassin (x, y, z, en hauteurs de hanche) et garde au sol du pied le plus bas
 interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
@@ -108,7 +117,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
 
   // État par personne
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
-  const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
+  const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), d2s = new Float32Array(n), culled = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
   const corr = rest.map(R => META.bones.map((_, b) => { const d = ANIM.dirs[b], kid = META.parent.indexOf(b); return d ? new THREE.Quaternion().setFromUnitVectors(R[kid].clone().sub(R[b]).normalize(), new THREE.Vector3(d[0], d[1], d[2])) : new THREE.Quaternion(); }));
@@ -207,12 +216,31 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       }
       vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
     },
-    commit(cx, cz) {
+    commit(cam, cz) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
-      let ns = 0;
+      let ns = 0, near2 = LOD_DIST * LOD_DIST, cx: number | undefined;
+      culled.fill(0);
+      if (typeof cam === 'number') cx = cam;
+      else if (cam) {
+        cx = cam.position.x; cz = cam.position.z;
+        cam.updateMatrixWorld(); pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert()); frustum.setFromProjectionMatrix(pv);
+        for (let i = 0; i < n; i++) {
+          if (!vis[i] || (px[i] - cx) ** 2 + (pz[i] - cz) ** 2 < CULL_DIST * CULL_DIST) continue;
+          sph.center.set(px[i], 0.9, pz[i]); if (!frustum.intersectsSphere(sph)) culled[i] = 1;
+        }
+      }
+      if (cx !== undefined && cz !== undefined) {
+        // Seuil de distance : la NEAR_MAX-ième plus petite distance² parmi les personnes visibles (sélection partielle)
+        let nv = 0;
+        for (let i = 0; i < n; i++) if (vis[i] && !culled[i]) d2s[nv++] = (px[i] - cx) ** 2 + (pz[i] - cz) ** 2;
+        if (nv > NEAR_MAX) {
+          const a = d2s.subarray(0, nv).slice().sort();
+          near2 = Math.min(near2, (a[NEAR_MAX - 1] + a[NEAR_MAX]) / 2);
+        }
+      } else near2 = Infinity;
       for (let i = 0; i < n; i++) {
-        if (!vis[i]) continue;
-        const far = cx !== undefined && cz !== undefined && (px[i] - cx) ** 2 + (pz[i] - cz) ** 2 > LOD_DIST * LOD_DIST, m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
+        if (!vis[i] || culled[i]) continue;
+        const far = (px[i] - (cx ?? 0)) ** 2 + (pz[i] - (cz ?? 0)) ** 2 > near2, m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
         M.makeRotationY(ph_[i]); M.setPosition(px[i], 0, pz[i]); shadow.setMatrixAt(ns++, M);
       }
