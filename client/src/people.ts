@@ -202,18 +202,18 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
   const corr = rest.map(R => META.bones.map((_, b) => { const d = ANIM.dirs[b], kid = META.parent.indexOf(b); return d ? new THREE.Quaternion().setFromUnitVectors(R[kid].clone().sub(R[b]).normalize(), new THREE.Vector3(d[0], d[1], d[2])) : new THREE.Quaternion(); }));
   for (const C of corr) { C[B.hand_l].copy(C[B.lowerarm_l]); C[B.hand_r].copy(C[B.lowerarm_r]); C[B.ball_l].copy(C[B.foot_l]); C[B.ball_r].copy(C[B.foot_r]); }
-  // Bras du câlin (calculés, le pack n'a pas de clip) : une étreinte, bras droit par-dessus l'épaule du partenaire, bras gauche sous son bras.
-  // Pour chaque os, rotation qui amène sa direction de repos sur la direction voulue dans le repère du corps (x devant, y haut, z = droite),
-  // suivie d'un vrillage autour de l'os (paumes tournées vers le dos du partenaire).
-  const DOWN = new THREE.Vector3(0, -1, 0);
-  const aim = (R: THREE.Vector3[], a: number, b: number, d: THREE.Vector3, twist: number) =>
-    new THREE.Quaternion().setFromUnitVectors(DOWN, d.clone().normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(DOWN, twist)).multiply(new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), DOWN));
-  const q0 = rest.map(R => ({
-    uL: aim(R, B.upperarm_l, B.lowerarm_l, new THREE.Vector3(0.78, -0.5, -0.37), 0.4), fL: aim(R, B.lowerarm_l, B.hand_l, new THREE.Vector3(0.7, 0.1, 0.7), 0.6),
-    uR: aim(R, B.upperarm_r, B.lowerarm_r, new THREE.Vector3(0.9, -0.15, 0.4), -0.4), fR: aim(R, B.lowerarm_r, B.hand_r, new THREE.Vector3(0.7, -0.15, -0.7), -0.6),
-  }));
+  // Bras du câlin (calculés, le pack n'a pas de clip) : une étreinte résolue contre le corps réel du partenaire (T19). Le bras droit passe
+  // par-dessus son épaule gauche, main sur le haut du dos ; le bras gauche passe sous son bras droit, main au milieu du dos. Les deux font de
+  // même, donc sur chaque côté du couple un bras passe dessus et l'autre dessous. Coudes tenus hors du tronc (cylindre) et de la tête (sphère)
+  // du partenaire, et sous son menton. Chaque bras : cible de la main, coude par la loi des cosinus dans le plan du pôle, puis rotations absolues
+  // (repère du corps : x devant, y haut, z droite) qui amènent l'os de repos sur sa direction, le coude plié dans son plan de flexion de repos.
+  const HUG_TORSO = 0.13, HUG_HEAD = 0.13, HUG_DIST0 = 0.45, HUG_PALM = 0;   // m : rayon du tronc, rayon de la tête (cheveux compris), distance par défaut sans partenaire
+  const hv = Array.from({ length: 10 }, () => new THREE.Vector3()), hq = new THREE.Quaternion();
+  // Positions de repos des membres supérieurs et leur plan de flexion (u0 = bras, f0 = avant-bras, n0 = normale de flexion)
+  const arm0 = rest.map(R => [false, true].map(L => { const up = L ? B.upperarm_l : B.upperarm_r, lo = L ? B.lowerarm_l : B.lowerarm_r, ha = L ? B.hand_l : B.hand_r;
+    const u0 = R[lo].clone().sub(R[up]), f0 = R[ha].clone().sub(R[lo]), L1 = u0.length(), L2 = f0.length(); u0.normalize(); f0.normalize();
+    return { up, lo, ha, L1, L2, u0, f0, n0: u0.clone().cross(f0).normalize() }; }));
   // Rayon approximatif du corps autour de chaque os, pour poser au sol une personne allongée
-  const c3inv = corr.map(C => C[B.spine_03].clone().invert());
   const RAD = META.bones.map(nm => /pelvis|spine/.test(nm) ? 0.09 : /head/.test(nm) ? 0.1 : /neck|clav|thigh/.test(nm) ? 0.07 : 0.045);
   const Q = Array.from({ length: NB }, () => new THREE.Quaternion()), P = Array.from({ length: NB }, () => new THREE.Vector3());
   const e = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), v = new THREE.Vector3(), M = new THREE.Matrix4(), Rm = new THREE.Matrix4(), T = new THREE.Matrix4(), c = new THREE.Color(), ONE = new THREE.Vector3(1, 1, 1);
@@ -310,14 +310,49 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol * wUp);
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
       const o4 = NB * 4; P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH / wsum, R[B.pelvis].y + acc[o4 + 1] * hipH / wsum, R[B.pelvis].z + acc[o4 + 2] * hipH / wsum);
-      // Câlin : les deux bras se tendent vers l'avant (calculé), en fondu sur la pose du clip
+      // Câlin : bras résolus contre le partenaire (voir arm0), en fondu sur la pose du clip
       if (hugA[i] > 0.01) {
-        const z0 = q0[pf]; qa.copy(Q[B.spine_03]).multiply(c3inv[pf]);
-        for (const L of [false, true]) {
-          const up = L ? B.upperarm_l : B.upperarm_r, lo = L ? B.lowerarm_l : B.lowerarm_r, ha = L ? B.hand_l : B.hand_r;
-          Q[up].slerp(qb.copy(qa).multiply(L ? z0.uL : z0.uR), hugA[i]);
-          qc.copy(qa).multiply(L ? z0.fL : z0.fR); Q[lo].slerp(qc, hugA[i]);
-          eul(qb, 0, 0, L ? 0.35 : -0.35); Q[ha].slerp(qb.premultiply(qc), hugA[i]);
+        // Partenaire : la personne en câlin la plus proche (à moins de 1,3 m, posée récemment) ; sinon un partenaire virtuel de mon gabarit à 0,45 m devant
+        let j = -1, bd = 1.3 * 1.3;
+        for (let k = 0; k < n; k++) if (k !== i && vis[k] && hugA[k] > 0.01 && t - lastT[k] < 0.6) { const d2 = (lx[k] - q.x) ** 2 + (ly[k] - q.y) ** 2; if (d2 < bd) { bd = d2; j = k; } }
+        const ch = Math.cos(q.h), sh = Math.sin(q.h), ddx = j < 0 ? 0 : lx[j] - q.x, ddy = j < 0 ? 0 : ly[j] - q.y, Rj = rest[j < 0 ? pf : prof[j]];
+        let cf = j < 0 ? HUG_DIST0 : ddx * ch + ddy * sh, cr = j < 0 ? 0 : ddx * sh - ddy * ch;   // centre du partenaire dans mon repère (devant, droite)
+        const cd = Math.hypot(cf, cr); if (cd < 0.3) { cf *= 0.3 / cd; cr *= 0.3 / cd; }
+        const ux = cf / Math.hypot(cf, cr), uz = cr / Math.hypot(cf, cr);   // vers le partenaire ; (−uz, ux) : vers ma droite
+        const shJ = Rj[B.upperarm_r].y, chinY = Rj[B.head].y - 0.03, headY = Rj[B.head].y + 0.1;
+        for (let b = 1; b <= B.upperarm_r; b++) { const pa = META.parent[b]; P[b].copy(v.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
+        for (const A of arm0[pf]) {
+          const L = A.up === B.upperarm_l, s = L ? -1 : 1, over = !L, S = P[A.up], T_ = hv[0], E = hv[1], H = hv[2], d = hv[3], pl = hv[4];
+          // Cible du poignet : sur le flanc arrière du partenaire, à 65° (dessus, haut du dos) ou 75° (dessous, milieu du dos) de l'axe qui s'éloigne
+          // de moi autour de son tronc, du côté où le bras s'enroule (le droit par ma droite) ; à 0,45 m le bras est presque tendu, la main
+          // continue autour, tangente au dos et un peu vers le bas (c'est elle qui se pose sur le dos)
+          const phi = over ? 1.6 : 1.7, rr = HUG_TORSO + 0.02, cph = Math.cos(phi), sph = Math.sin(phi);
+          T_.set(cf + rr * (cph * ux - s * sph * uz), over ? shJ - 0.1 : shJ - 0.27, cr + rr * (cph * uz + s * sph * ux));
+          const tx = sph * ux - s * cph * uz, tz = sph * uz + s * cph * ux;   // tangente au tronc au poignet, vers le milieu du dos
+          d.copy(T_).sub(S); let dT = d.length(); const reach = 0.985 * (A.L1 + A.L2); if (dT > reach) { T_.copy(S).addScaledVector(d, reach / dT); dT = reach; } d.normalize();
+          const cosA = Math.max(-1, Math.min(1, (A.L1 * A.L1 + dT * dT - A.L2 * A.L2) / (2 * A.L1 * dT))), sinA = Math.sqrt(1 - cosA * cosA);
+          pl.set(over ? -0.1 : 0.1, over ? 0.5 : -0.35, s * (over ? 0.85 : 1)); pl.addScaledVector(d, -pl.dot(d)).normalize();
+          E.copy(S).addScaledVector(d, A.L1 * cosA).addScaledVector(pl, A.L1 * sinA);
+          // Coude : hors du tronc du partenaire, au-dessus de son épaule et sous son menton (dessus) ou sous son épaule (dessous), hors de sa tête (deux passes, la seconde après remise à longueur)
+          for (let pass = 0; pass < 2; pass++) {
+            let ex_ = E.x - cf, ez = E.z - cr, er = Math.hypot(ex_, ez); const rMin = HUG_TORSO + 0.06;
+            if (er < rMin) { E.x = cf + ex_ / er * rMin; E.z = cr + ez / er * rMin; }
+            if (over) E.y = Math.min(chinY - 0.02, Math.max(shJ + 0.04, E.y)); else E.y = Math.min(shJ - 0.08, E.y);
+            if (E.y > chinY - 0.12) { ex_ = E.x - cf; ez = E.z - cr; er = Math.hypot(ex_, ez); const hr = HUG_HEAD + 0.05 - Math.max(0, headY - E.y) * 0.5; if (er < hr) { E.x = cf + ex_ / er * hr; E.z = cr + ez / er * hr; } }
+            E.sub(S).setLength(A.L1).add(S);
+          }
+          H.copy(T_).sub(E).setLength(A.L2).add(E);
+          // Rotations : bras sur (E − S) avec son plan de flexion de repos tourné vers (H − E) ; avant-bras par la rotation minimale depuis le bras ;
+          // main à plat sur le dos (sa direction perd l'essentiel de sa composante radiale), paume vers le partenaire
+          const d1 = hv[5].copy(E).sub(S).normalize(), d2 = hv[6].copy(H).sub(E).normalize();
+          qb.setFromUnitVectors(A.u0, d1); const n0 = hv[7].copy(A.n0).applyQuaternion(qb), nn = hv[8].copy(d1).cross(d2);
+          if (nn.lengthSq() < 1e-3) nn.copy(d1).cross(pl);   // bras presque tendu : le plan de flexion suit le pôle
+          n0.addScaledVector(d1, -n0.dot(d1)); nn.addScaledVector(d1, -nn.dot(d1));
+          if (nn.lengthSq() > 1e-6) { const ang = Math.atan2(hv[9].copy(n0).cross(nn).dot(d1), n0.dot(nn)); qb.premultiply(hq.setFromAxisAngle(d1, ang)); }
+          qc.setFromUnitVectors(hv[7].copy(A.f0).applyQuaternion(qb), d2).multiply(qb);
+          const hd_ = hv[9].set(tx, -0.45, tz).normalize();
+          qa.setFromUnitVectors(d2, hd_).multiply(qc).premultiply(hq.setFromAxisAngle(hd_, s * HUG_PALM));
+          Q[A.up].slerp(qb, hugA[i]); Q[A.lo].slerp(qc, hugA[i]); Q[A.ha].slerp(qa, hugA[i]);
         }
         // Tête (T16) : tournée vers sa gauche et un peu penchée, pour passer à côté de celle du partenaire (lunettes et cheveux ne la traversent plus)
         eul(qb, -0.1 * hugA[i], 0.55 * hugA[i], 0.06 * hugA[i]); Q[B.head].premultiply(qb); eul(qb, -0.05 * hugA[i], 0.2 * hugA[i], 0); Q[B.neck_01].premultiply(qb);

@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { execSync } from 'node:child_process';
 // Contrôle de l'animation en temps réel : fait tourner le jeu ~3 s image par image, cadre le promeneur le plus rapide (qa/p-direct-promeneur.jpg) et mesure le coût de 50 poses.
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 1 })).newPage();
@@ -71,6 +72,14 @@ for (const [nm, v0, v1] of [['depart', 0, 1.3], ['arret', 1.3, 0]]) await t3(`se
 for (const [view, th] of [['profil', 0], ['trois-quarts', 0.8], ['face', 1.35]]) await t3(`calin-${view}`, th => { const P = window.__game.people, d = 4.2;
   for (let i = 0; i < 2; i++) { const s = i ? 0.2 : -0.2; P.look(i, 4 + i, window.__pal[1 + i]); P.debug(i, 0); P.pose(i, { x: 70 + s * Math.cos(th), y: -45 + s * Math.sin(th), h: th + (i ? Math.PI : 0), phase: 0, speed: 0, hug: true }, 3); }
   window.__cam(d, 1.4, 1.05, 26); }, th, [0.08, 0.92]);
+// T19 : câlin entre deux gabarits différents (le plus grand, profil 5, et la plus petite, profil 7, dans les deux rôles), à 0,45 m, de profil,
+// de trois-quarts et de face ; chaque bande assemble les trois vues. Les bras sont résolus contre le corps réel du partenaire.
+for (const [nm, a, c] of [['grand-petit', 5, 7], ['petit-grand', 7, 5]]) {
+  for (const [k, th] of [0, 0.8, 1.35].entries()) await cap(`t19-calin-${nm}-${k}`, ([a, c, th]) => { const P = window.__game.people, d = 3.4; for (let i = 2; i < 12; i++) P.hide(i);   // figurants des séquences précédentes
+    for (const t of [3, 3.5]) for (let i = 0; i < 2; i++) { const s = i ? 0.225 : -0.225; P.look(i, i ? c : a, window.__pal[1 + i]); if (t === 3) P.debug(i, 0); P.pose(i, { x: 70 + s * Math.cos(th), y: -45 + s * Math.sin(th), h: th + (i ? Math.PI : 0), phase: 0, speed: 0, hug: true }, t); }
+    window.__cam(d, 1.45, 1.1, 26); }, [a, c, th], [0.05, 0.9]);
+  execSync(`montage ../qa/t19-calin-${nm}-[0-2].jpg -tile 3x1 -geometry +2+0 -quality 86 ../qa/t19-calin-${nm}.jpg && rm ../qa/t19-calin-${nm}-[0-2].jpg`);
+}
 for (const view of ['profil', 'face', 'dos']) await t3(`au-sol-${view}`, view => { const P = window.__game.people, d = 5, row = window.__row(2, 2.6, view, d);
   row.forEach((r, i) => { P.look(i, i ? 3 : 0, window.__pal[i]); P.debug(i, 0, undefined, 0.75); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0, tilt: Math.PI / 2 }, 3); }); window.__cam(d, 1.6, 0.25, 30); }, view, [0.3, 0.9]);
 // Dans le jeu : un promeneur projeté par la simulation (mêmes champs que knockPed), six images à 0,1 s d'intervalle, caméra fixe
@@ -124,7 +133,7 @@ await p2.evaluate(() => { window.__calin = (reset, fromMs, toMs, cam, mx, my, ba
   if (reset) { g.clock(base); g.resetHug(); d.st.x = 22.5; d.st.y = -30; d.st.h = g.dummy.h = Math.PI; d.st.vx = d.st.vy = 0; d.stagger = 0; d.tilt = 0; d.immune = 0; d.down = 0; d.z = 0; g.meBody.lunge = 0; g.meBody.stagger = 0; g.meBody.down = 0; g.meBody.tilt = 0; g.setWalker({ x: -70, y: 50 }); g.render(); g.setWalker({ x: mx, y: my, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.people.debug(40, 0); g.step(1); g.render(); g.hug(); g.render(); }
   for (let j = fromMs; j < toMs; j += 1000 / 60) { g.clock(base + j + 1000 / 60); g.step(1); g.render(); }
   g.shot(...cam); return { moi: +g.walker.h.toFixed(2), mannequin: +g.dummyBody.st.h.toFixed(2), dist: +Math.hypot(g.walker.x - d.st.x, g.walker.y - d.st.y).toFixed(2), vMoi: +Math.hypot(g.walker.vx, g.walker.vy).toFixed(2) }; }; });
-const { execSync } = await import('node:child_process'); const T16 = [0, 100, 200, 300, 500, 850];
+const T16 = [0, 100, 200, 300, 500, 850];
 for (const [nm, mx, my, cam, base] of [['cote', 22.5, -31.2, [26.5, 1.5, 30.6, 22.5, 1.0, 30.6, 36], 80000], ['dos', 23.7, -30, [23.1, 1.5, 34.2, 23.1, 1.0, 30, 36], 100000]]) {
   for (let k = 0; k < T16.length; k++) { const r = await p2.evaluate(a => window.__calin(...a), [k === 0, k ? T16[k - 1] : 0, T16[k], cam, mx, my, base]); console.log(`t16-calin-${nm} ${T16[k]} ms`, JSON.stringify(r));
     await p2.screenshot({ path: `../qa/t16-calin-${nm}-${k}.jpg`, type: 'jpeg', quality: 86, clip: { x: 275, y: 40, width: 550, height: 440 } }); }
