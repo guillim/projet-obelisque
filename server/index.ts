@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD } from '../shared/world';
-import { AI_CARS, CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, PUNCH_CD_MS, PUNCH_IMMUNE_S, PUNCH_RANGE, SEND_HZ, STAGGER_S, TAKEDOWN_CD_MS, TAKEDOWN_DOWN_S, TAKEDOWN_IMMUNE_S, TAKEDOWN_RANGE, TAKEDOWN_SELF_S } from '../shared/proto';
-import { strongPunch, TAKEDOWN_UP_S, trackSprint } from '../shared/peds';
+import { AI_CARS, CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, PUNCH_CD_MS, PUNCH_IMMUNE_S, PUNCH_RANGE, SEND_HZ, STAGGER_S, TAKEDOWN_CD_MS, TAKEDOWN_IMMUNE_S, TAKEDOWN_RANGE, TAKEDOWN_SELF_S } from '../shared/proto';
+import { knockUpS, strongPunch, TAKEDOWN_UP_S, takedownUpS, trackSprint } from '../shared/peds';
+// Fenêtres au sol : celles de la simulation (shared/peds.ts) plus NET_MS de tolérance réseau, pour que le serveur n'avale pas des coups que les téléphones acceptent.
+const NET_MS = 200;
 import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
 
 const PORT = Number(process.env.PORT ?? 2567);
@@ -24,6 +26,8 @@ let nextId = 1, nextRoom = 1;
 const stats = { bytesOut: 0, msgsIn: 0 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
+// Câliné (en léthargie HUG_MS, les 5 premières secondes de `immune`) : on ne frappe ni ne balaie quelqu'un qui ne peut pas réagir
+const lulled = (p: Player, now: number) => now < p.immune - 5000;
 const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 
 function pickRoom(): Room {
@@ -108,8 +112,8 @@ function onMessage(room: Room, p: Player, raw: string): void {
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
       if (!to || to === p || !p.ready || !to.ready || p.m !== 0 || to.m !== 0 || now < p.punchCd || now < to.punchImmune || now < p.hitUntil - 300 || Math.hypot(to.x - p.x, to.y - p.y) > PUNCH_RANGE + 1.3) return;
       const k = strongPunch(p.fastSince, now) ? 1 : 0;
-      if (now < p.downUntil || now < to.downUntil) return;
-      p.punchCd = now + PUNCH_CD_MS - 150; to.hitUntil = now + (k ? 4000 : STAGGER_S * 1000); if (k) to.downUntil = to.hitUntil; to.punchImmune = to.hitUntil + PUNCH_IMMUNE_S * 1000 - (k ? 0 : STAGGER_S * 1000);
+      if (now < p.downUntil || now < to.downUntil || lulled(to, now)) return;   // personne au sol ni câlinée ne se fait frapper
+      p.punchCd = now + PUNCH_CD_MS - 150; to.hitUntil = now + (k ? knockUpS(5.5) * 1000 + NET_MS : STAGGER_S * 1000); if (k) to.downUntil = to.hitUntil; to.punchImmune = to.hitUntil + PUNCH_IMMUNE_S * 1000 - (k ? 0 : STAGGER_S * 1000);
       let dx = num(msg.dx, -1, 1, 0), dy = num(msg.dy, -1, 1, 0); const l = Math.hypot(dx, dy); if (l < 0.01) { dx = to.x - p.x; dy = to.y - p.y; } const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
       broadcast(room, { t: 'punch', from: p.id, to: to.id, dx: r2(dx), dy: r2(dy), k });
       break;
@@ -119,10 +123,10 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // de balayer ; la cible n'est pas immunisée, sauf si elle est en train de reculer d'un coup (enchaînement permis). Le serveur relaie à tous :
       // chaque téléphone couche son propre corps ; celui qui balaie glisse au sol TAKEDOWN_SELF_S + TAKEDOWN_UP_S et ne peut pas être frappé pendant ce temps.
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
-      if (!to || to === p || !p.ready || !to.ready || p.m !== 0 || to.m !== 0 || now < p.takeCd || now < p.downUntil || now < p.hitUntil - 300 || now < to.downUntil || Math.hypot(to.x - p.x, to.y - p.y) > TAKEDOWN_RANGE + 1.3) return;
+      if (!to || to === p || !p.ready || !to.ready || p.m !== 0 || to.m !== 0 || now < p.takeCd || now < p.downUntil || now < p.hitUntil - 300 || now < to.downUntil || lulled(to, now) || Math.hypot(to.x - p.x, to.y - p.y) > TAKEDOWN_RANGE + 1.3) return;
       const staggering = now < to.hitUntil; if (!staggering && now < to.punchImmune) return;
       p.takeCd = now + TAKEDOWN_CD_MS - 150; p.downUntil = now + (TAKEDOWN_SELF_S + TAKEDOWN_UP_S) * 1000; p.punchImmune = Math.max(p.punchImmune, p.downUntil);
-      to.downUntil = now + TAKEDOWN_DOWN_S * 1000 + 1500; to.hitUntil = to.downUntil; to.punchImmune = to.downUntil + TAKEDOWN_IMMUNE_S * 1000;
+      to.downUntil = now + takedownUpS() * 1000 + NET_MS; to.hitUntil = to.downUntil; to.punchImmune = to.downUntil + TAKEDOWN_IMMUNE_S * 1000;
       let dx = num(msg.dx, -1, 1, 0), dy = num(msg.dy, -1, 1, 0); const l = Math.hypot(dx, dy); if (l < 0.01) { dx = to.x - p.x; dy = to.y - p.y; } const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
       broadcast(room, { t: 'take', from: p.id, to: to.id, dx: r2(dx), dy: r2(dy) });
       break;
@@ -138,8 +142,10 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // Un conducteur a percuté un joueur à pied : le choc est transmis à la victime, qui se projette elle-même.
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
       if (!to || to === p || p.m !== 1 || to.m !== 0 || now < p.hitCd || Math.hypot(to.x - p.x, to.y - p.y) > 8) return;
-      p.hitCd = now + 800;
-      send(to, { t: 'hit', vx: num(msg.vx, -45, 45), vy: num(msg.vy, -45, 45) });
+      p.hitCd = now + 800; const vx = num(msg.vx, -45, 45), vy = num(msg.vy, -45, 45);
+      // Le renversé est au sol pour la durée que simule son téléphone (plus la tolérance) : ni coup ni prise sur lui, puis immunité aux coups
+      to.downUntil = Math.max(to.downUntil, now + knockUpS(Math.hypot(vx, vy)) * 1000 + NET_MS); to.hitUntil = to.downUntil; to.punchImmune = Math.max(to.punchImmune, to.downUntil + PUNCH_IMMUNE_S * 1000);
+      send(to, { t: 'hit', vx, vy });
       break;
     }
     case 'lap': {

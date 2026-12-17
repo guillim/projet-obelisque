@@ -285,8 +285,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
         if (q.take && !(flags[i] & 4)) takeT[i] = 0; else if (takeT[i] >= 0) takeT[i] = takeT[i] + dt > TAKE_END + 0.35 ? -1 : takeT[i] + dt; }
       flags[i] = fl;
       const hitS = hitT[i] < 0 ? -1 : Math.max(0, hitT[i] - HIT_HOLD), wPunch = ONE_SHOT(PUNCH, punchT[i], 0.25), wHit = hitT[i] < 0 ? 0 : sstep0(0, 0.07, hitT[i]) * (1 - sstep0(HIT.dur, HIT.dur + 0.45, hitS));
-      // Prise : glissade, pose assise tenue, puis relevé ; la part « sortie » passe du clip assis au clip de relevé en 0,1 s
-      const tk = takeT[i], wTake = tk < 0 ? 0 : sstep0(0, 0.07, tk) * (1 - sstep0(TAKE_END, TAKE_END + 0.3, tk)), kFin = tk < 0 ? 0 : sstep0(TAKE_UP - 0.1, TAKE_UP, tk);
+      // Prise : fondu de debout à assis en 0,12 s (le clip part déjà au sol), glissade, pose assise tenue, puis relevé ; la part « sortie » passe du clip assis au clip de relevé en 0,1 s, et de l'accroupi final à l'attente en 0,3 s
+      const tk = takeT[i], wTake = tk < 0 ? 0 : sstep0(0, 0.12, tk) * (1 - sstep0(TAKE_END, TAKE_END + 0.3, tk)), kFin = tk < 0 ? 0 : sstep0(TAKE_UP - 0.1, TAKE_UP, tk);
       const act = Math.min(1, wPunch + wHit + wTake), wAct = Math.max(1, wPunch + wHit + wTake);
       const sol = fallen[i] === 1 ? sstep(0, 0.25, fallT[i]) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
       // Chute : clip joué depuis le choc, au moins aussi avancé que la bascule de la simulation, et fondu depuis la pose debout sur 0,25 s

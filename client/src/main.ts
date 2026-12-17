@@ -2,10 +2,10 @@ import * as THREE from 'three';
 const T_MODULE = performance.now();   // mesure du temps de démarrage (page → module → écran d'accueil)
 import { carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_IMMUNE_S, SEND_HZ, spawnPoint, STAGGER_S, TAKEDOWN_CD_MS, TAKEDOWN_CONE_DEG, TAKEDOWN_DOWN_S, TAKEDOWN_IMMUNE_S, TAKEDOWN_RANGE } from '@shared/proto';
+import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_IMMUNE_S, SEND_HZ, spawnPoint, STAGGER_S, TAKEDOWN_CD_MS, TAKEDOWN_CONE_DEG, TAKEDOWN_IMMUNE_S, TAKEDOWN_RANGE } from '@shared/proto';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
-import { canBePunched, canBeTaken, canPunch, canTakedown, knockPed, makeBody, makePeds, pickPunchTarget, punchPed, stepBody, stepPeds, strongPunch, takedownPed, takedownSelf, trackSprint } from '@shared/peds';
+import { canBePunched, canBeTaken, canPunch, canTakedown, knockPed, makeBody, makePeds, pickPunchTarget, punchPed, stepBody, stepPeds, strongPunch, takedownPed, takedownSelf, takedownUpS, trackSprint } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
@@ -168,6 +168,7 @@ el('hug').addEventListener('click', hug);
 const punchers = new Map<number, number>();         // identifiant → fin du drapeau « frappe » (le clip part sur le front montant)
 const punched = new Map<number, number>();           // identifiant → fin du drapeau « encaisse »
 const immuneUntil = new Map<number, number>();       // joueur → fin de son immunité (miroir local de la règle du serveur, pour viser)
+const staggerUntil = new Map<number, number>();     // joueur → fin de son recul (miroir local : l'enchaînement d'une prise est permis sur quelqu'un qui recule)
 let punchCd = 0, punchHeld = false, fastSince = 0;  // fastSince : depuis quand je sprinte sans interruption (ms), 0 sinon
 const punchBtn = el('punch');
 function onPunch(from: number, to: number, dx: number, dy: number, strong: boolean): void {
@@ -187,8 +188,9 @@ function punch(): void {
   if (mode !== 'foot' || lulled() || nowMs < punchCd || !canPunch(meBody)) return;
   punchCd = nowMs + PUNCH_CD_MS; punchers.set(net.id, nowMs + 250);
   const strong = strongPunch(fastSince, nowMs);                                 // décision locale pour les promeneurs et le mannequin ; en ligne, c'est le serveur
-  // Cible : promeneur ou joueur debout, pas en train d'encaisser ni immunisé, à portée, devant moi ; les promeneurs d'abord (ils sont locaux), puis les joueurs
-  const tg = [...peds.map(pd => ({ x: pd.st.x, y: pd.st.y, up: canBePunched(pd) })), ...remotes.map(r => ({ x: r.x, y: r.y, up: r.m === 0 && r.tilt < 0.3 && (immuneUntil.get(r.id) ?? 0) <= nowMs }))];
+  // Cible : promeneur ou joueur debout, pas en train d'encaisser, ni immunisé, ni en léthargie (personne au sol ou câlinée ne se fait frapper),
+  // à portée, devant moi ; les promeneurs d'abord (ils sont locaux), puis les joueurs
+  const tg = [...peds.map(pd => ({ x: pd.st.x, y: pd.st.y, up: canBePunched(pd) })), ...remotes.map(r => ({ x: r.x, y: r.y, up: r.m === 0 && r.tilt < 0.3 && (immuneUntil.get(r.id) ?? 0) <= nowMs && (hugged.get(r.id) ?? 0) <= nowMs }))];
   const k = pickPunchTarget(walker.x, walker.y, walker.h, tg);
   if (k < 0) { whack(0.25); return; }                                            // dans le vide : juste le geste
   const dx = tg[k].x - walker.x, dy = tg[k].y - walker.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
@@ -203,11 +205,10 @@ punchBtn.addEventListener('click', punch);
 // quelqu'un qui recule d'un coup passe (enchaînement), pas sur quelqu'un au sol ni immunisé. Même relais que le coup : le serveur valide et diffuse,
 // chaque téléphone couche son propre corps ; promeneurs et Mannequin sont locaux. Dans le vide : rien que le bouton (pas de glissade pour rien).
 const takers = new Map<number, number>();           // identifiant → fin du drapeau « balaie » (le clip part sur le front montant)
-const staggerUntil = new Map<number, number>();     // joueur → fin de son recul (miroir local : l'enchaînement est permis sur quelqu'un qui recule)
 let takeCd = 0, takeHeld = false;
 const takeBtn = el('take');
 function onTake(from: number, to: number, dx: number, dy: number): void {
-  takers.set(from, nowMs + 250); immuneUntil.set(to, nowMs + (TAKEDOWN_DOWN_S + TAKEDOWN_IMMUNE_S) * 1000 + 1500);
+  takers.set(from, nowMs + 250); immuneUntil.set(to, nowMs + (takedownUpS() + TAKEDOWN_IMMUNE_S) * 1000 + 200);   // même fenêtre que le serveur
   const vol = (id: number) => { const r = remotes.find(q => q.id === id); return r ? Math.max(0, 1 - Math.hypot(r.x - walker.x, r.y - walker.y) / 30) : 0.8; };
   if (from === net.id) { if (mode !== 'foot' || meBody.down > 0) return; takedownSelf(meBody, dx, dy); walker.h = wPrev.h = meBody.st.h; tumble(1); shake = Math.max(shake, 0.4); }
   if (to === net.id) { if (mode !== 'foot' || meBody.down > 0) return; meBody.immune = 0; takedownPed(meBody, dx, dy); tumble(1); shake = Math.max(shake, 0.7); }
@@ -218,7 +219,7 @@ net.onTake = onTake;
 function takedown(): void {
   if (mode !== 'foot' || lulled() || nowMs < takeCd || !canTakedown(meBody)) return;
   takeCd = nowMs + TAKEDOWN_CD_MS;
-  const tg = [...peds.map(pd => ({ x: pd.st.x, y: pd.st.y, up: canBeTaken(pd) })), ...remotes.map(r => ({ x: r.x, y: r.y, up: r.m === 0 && r.tilt < 0.3 && ((staggerUntil.get(r.id) ?? 0) > nowMs || (immuneUntil.get(r.id) ?? 0) <= nowMs) }))];
+  const tg = [...peds.map(pd => ({ x: pd.st.x, y: pd.st.y, up: canBeTaken(pd) })), ...remotes.map(r => ({ x: r.x, y: r.y, up: r.m === 0 && r.tilt < 0.3 && (hugged.get(r.id) ?? 0) <= nowMs && ((staggerUntil.get(r.id) ?? 0) > nowMs || (immuneUntil.get(r.id) ?? 0) <= nowMs) }))];
   const k = pickPunchTarget(walker.x, walker.y, walker.h, tg, TAKEDOWN_RANGE, TAKEDOWN_CONE_DEG);
   if (k < 0) { whack(0.2); takeCd = nowMs + 600; return; }
   const dx = tg[k].x - walker.x, dy = tg[k].y - walker.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;

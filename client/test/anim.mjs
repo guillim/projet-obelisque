@@ -99,18 +99,21 @@ await cap('t13-jeu-face', () => window.__jeu(true, 0, 350, true, 40000), null, n
 for (const view of ['profil', 'face']) await cap(`t14-seq-prise${view === 'face' ? '-face' : ''}`, view => { const P = window.__game.people, n = 8, d = 11, row = window.__row(n, 1.5, view, d);
   row.forEach((r, i) => { const k = view === 'profil' ? i : n - 1 - i, tt = k / (n - 1) * 2.0; P.look(i, 2 + (i % 2), window.__pal[3]); P.debug(i, 0, undefined, undefined, undefined, undefined, undefined, tt); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0, take: true }, 3); });
   window.__cam(d, 1.5, 0.7, 30); }, view, [0.2, 0.85]);
-await cap('t14-seq-duo', () => { const P = window.__game.people, n = 6, d = 12, row = window.__row(n, 2.6, 'profil', d);
+await cap('t14-seq-duo', () => { const P = window.__game.people, n = 6, d = 12, row = window.__row(n, 3.0, 'profil', d);
   row.forEach((r, i) => { const tt = i / (n - 1) * 2.0, h = r.h; const fx = Math.cos(h), fy = Math.sin(h);
-    P.look(2 * i, 2, window.__pal[3]); P.debug(2 * i, 0, undefined, undefined, undefined, undefined, undefined, tt); P.pose(2 * i, { x: r.x - fx * 0.55, y: -45 - fy * 0.55, h, phase: 0, speed: 0, take: true }, 3);
+    P.look(2 * i, 2, window.__pal[3]); P.debug(2 * i, 0, undefined, undefined, undefined, undefined, undefined, tt); P.pose(2 * i, { x: r.x - fx * (0.55 - Math.min(0.1, tt * 0.3)), y: -45 - fy * (0.55 - Math.min(0.1, tt * 0.3)), h, phase: 0, speed: 0, take: true }, 3);
     const ft = Math.max(0, tt - 0.08), tilt = Math.min(Math.PI / 2, ft / 0.22 * Math.PI / 2);   // la cible : chute (clip) puis au sol, en s'éloignant un peu
-    P.look(2 * i + 1, 5, window.__pal[2]); P.debug(2 * i + 1, 0, undefined, ft); P.pose(2 * i + 1, { x: r.x + fx * (0.55 + Math.min(0.5, tt * 0.8)), y: -45 + fy * (0.55 + Math.min(0.5, tt * 0.8)), h: h + Math.PI, phase: 0, speed: 0, tilt }, 3); });
+    P.look(2 * i + 1, 5, window.__pal[2]); P.debug(2 * i + 1, 0, undefined, ft); P.pose(2 * i + 1, { x: r.x + fx * (0.55 + Math.min(0.9, tt * 1.8)), y: -45 + fy * (0.55 + Math.min(0.9, tt * 1.8)), h: h + Math.PI, phase: 0, speed: 0, tilt }, 3); });
   window.__cam(d, 1.6, 0.6, 32); }, null, [0.2, 0.85]);
-// Dans le jeu, hors ligne : je balaie le Mannequin ; images à 0, 0,4, 0,8, 1,4, 2,2, 3, 3,8 et 4,6 s, bouton PRISE visible, caméra de côté
-await p2.evaluate(() => { window.__prise = (reset, fromMs, toMs, base = 50000) => { const g = window.__game, d = g.dummyBody.st;
-  if (reset) { g.clock(base); d.x = 22.5; d.y = -30; d.h = Math.PI; g.dummyBody.stagger = 0; g.dummyBody.tilt = 0; g.dummyBody.immune = 0; g.dummyBody.down = 0; g.dummyBody.z = 0; g.meBody.lunge = 0; g.setWalker({ x: 21.4, y: -30, vx: 0, vy: 0, h: 0 }, 0); g.step(1); g.render(); g.takedown(); g.render(); }
+// Dans le jeu, hors ligne : je balaie le Mannequin ; images à 0, 0,4, 0,8, 1,4, 2,2, 3, 3,8 et 4,6 s, bouton PRISE visible, caméra de côté.
+// (Horloge à 60 s, après celle de la séquence T13, et `debug(40, 0)` efface les horloges coup/recul encore en cours de « moi » (personne 40) depuis
+// la séquence T13, sinon le clip de recul resté à mi-course se mélange à la prise sur les premières images.)
+await p2.evaluate(() => { window.__prise = (reset, fromMs, toMs, base = 60000) => { const g = window.__game, d = g.dummyBody.st;
+  if (reset) { g.clock(base); d.x = 22.5; d.y = -30; d.h = Math.PI; g.dummyBody.stagger = 0; g.dummyBody.tilt = 0; g.dummyBody.immune = 0; g.dummyBody.down = 0; g.dummyBody.z = 0; g.meBody.lunge = 0; g.setWalker({ x: 21.4, y: -30, vx: 0, vy: 0, h: 0 }, 0); g.people.debug(40, 0); g.step(1); g.render(); g.takedown(); g.render(); }
   for (let j = fromMs; j < toMs; j += 1000 / 60) { g.clock(base + j + 1000 / 60); g.step(1); g.render(); }
+  const pr = g.people.probe(40); g.render(); let top = 0; for (let k = 1; k < pr.length; k += 3) top = Math.max(top, pr[k]);   // hauteur du point le plus haut de mon corps (assis ≈ 0,55 m)
   g.shot(22.0, 1.3, 26.0, 22.0, 0.6, 30, 40);
-  return { lunge: +g.meBody.lunge.toFixed(2), down: +g.dummyBody.down.toFixed(2), tilt: +g.dummyBody.tilt.toFixed(2), dx: +(d.x - 22.5).toFixed(2), mx: +(g.walker.x - 21.4).toFixed(2) }; }; });
+  return { lunge: +g.meBody.lunge.toFixed(2), down: +g.dummyBody.down.toFixed(2), tilt: +g.dummyBody.tilt.toFixed(2), dx: +(d.x - 22.5).toFixed(2), mx: +(g.walker.x - 21.4).toFixed(2), haut: +top.toFixed(2) }; }; });
 const TP = [0, 400, 800, 1400, 2200, 3000, 3800, 4600];
 for (let k = 0; k < TP.length; k++) await cap(`t14-jeu-${k + 1}`, ([k, TP]) => window.__prise(k === 0, k ? TP[k - 1] : 0, TP[k]), [k, TP], null);
 await p2.evaluate(() => window.__game.clock(null));

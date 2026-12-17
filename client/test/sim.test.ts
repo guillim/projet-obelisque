@@ -125,7 +125,7 @@ describe('circulation', () => {
   });
 });
 
-import { canBePunched, canBeTaken, canPunch, canTakedown, makePeds, pickPunchTarget, punchPed, stepBody, stepPeds, stepStagger, strongPunch, takedownPed, takedownSelf, TAKEDOWN_UP_S, trackSprint } from '@shared/peds';
+import { canBePunched, canBeTaken, canPunch, canTakedown, knockUpS, makePeds, pickPunchTarget, punchPed, stepBody, stepPeds, stepStagger, strongPunch, takedownPed, takedownSelf, TAKEDOWN_UP_S, takedownUpS, trackSprint } from '@shared/peds';
 describe('promeneurs', () => {
   it('marchent, restent hors de la chaussée et s\'écartent d\'un joueur', () => {
     const peds = makePeds(36); let moved = 0; const x0 = peds.map(p => p.st.x);
@@ -215,7 +215,7 @@ describe('chocs', () => {
     while ((aUp < 0 || vUp < 0) && t < 15) { stepBody(a, DT); stepBody(v, DT); t += DT; vMaxTilt = Math.max(vMaxTilt, v.tilt); aMaxTilt = Math.max(aMaxTilt, a.tilt); if (aUp < 0 && a.lunge === 0) aUp = t; if (vUp < 0 && v.down === 0) vUp = t; }
     expect(aUp).toBeGreaterThan(TAKEDOWN_SELF_S); expect(aUp).toBeLessThan(TAKEDOWN_SELF_S + TAKEDOWN_UP_S + 0.05); expect(aMaxTilt).toBe(0);   // il reste assis (clip), jamais couché
     expect(vUp).toBeGreaterThan(TAKEDOWN_DOWN_S); expect(vUp).toBeLessThan(TAKEDOWN_DOWN_S + 1.2); expect(vMaxTilt).toBeCloseTo(Math.PI / 2, 5);   // elle, sur le dos, puis se relève
-    expect(a.st.x).toBeGreaterThan(60.2); expect(a.st.x).toBeLessThan(60.7); expect(v.st.x).toBeGreaterThan(61.3);   // il a glissé vers elle, elle s'est éloignée
+    expect(a.st.x).toBeGreaterThan(60.06); expect(a.st.x).toBeLessThan(60.16); expect(v.st.x).toBeGreaterThan(61.75);   // il a glissé un peu vers elle (≈ 0,1 m), elle s'est éloignée (≈ 0,9 m)
     expect(a.st.vx).toBe(0); expect(v.st.vx).toBe(0); expect(canTakedown(a)).toBe(true);
   });
   it('prise : immunité de 4 s après (coup et prise refusés), enchaînement permis sur quelqu\'un qui recule d\'un coup', () => {
@@ -227,6 +227,20 @@ describe('chocs', () => {
     // Enchaînement : un coup de poing puis, pendant le recul, une prise ; la prise efface le recul
     expect(punchPed(v, 1, 0, false)).toBe(true); expect(canBePunched(v)).toBe(false); expect(canBeTaken(v)).toBe(true);
     expect(takedownPed(v, 1, 0)).toBe(true); expect(v.stagger).toBe(0); expect(v.down).toBe(TAKEDOWN_DOWN_S);
+  });
+  it('fenêtres au sol partagées avec le serveur : takedownUpS et knockUpS donnent le relevé simulé à 0,25 s près', () => {
+    // Prise : la cible retombe, glisse et reste TAKEDOWN_DOWN_S au sol ; le serveur refuse coups et prises jusque-là (+ 200 ms), pas plus
+    const v = makeBody(makeWalker(60, -40, Math.PI)); takedownPed(v, 1, 0);
+    let t = 0; while (v.down > 0 && t < 30) { stepBody(v, DT); t += DT; }
+    expect(Math.abs(t - takedownUpS())).toBeLessThan(0.25); expect(takedownUpS()).toBeGreaterThan(TAKEDOWN_DOWN_S); expect(takedownUpS()).toBeLessThan(TAKEDOWN_DOWN_S + 0.8);
+    expect(v.st.x - 60).toBeGreaterThan(0.75); expect(v.st.x - 60).toBeLessThan(1.0);   // elle a glissé ≈ 0,9 m (les deux corps ne s'imbriquent pas)
+    const a = makeBody(makeWalker(58.9, -40, 0)); takedownSelf(a, 1, 0); t = 0; while (a.lunge > 0) { stepBody(a, DT); t += DT; }
+    expect(a.st.x - 58.9).toBeGreaterThan(0.06); expect(a.st.x - 58.9).toBeLessThan(0.16);   // lui ≈ 0,1 m : bassins à ≈ 1,9 m
+    // Renversement (voiture lente, voiture rapide, coup en sprint = 5,5 m/s) : même règle
+    for (const sp of [5.5, 12, 30]) {
+      const k = makeBody(makeWalker(60, -40, 0)); knockPed(k, sp, 0); let tk = 0; while (k.down > 0 && tk < 30) { stepBody(k, DT); tk += DT; }
+      expect(Math.abs(tk - knockUpS(sp))).toBeLessThan(0.25);
+    }
   });
   it('tout le mobilier visible a un volume de collision', () => {
     expect(STATICS.filter(s => s.tag === 'edgelamp').length).toBe(EDGE_LAMPS.length);

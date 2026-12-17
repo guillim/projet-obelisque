@@ -45,11 +45,12 @@ CLIPS = [
     # le buste d'origine est timide sur nos corps, il est amplifié de 1,8.
     ('coup', 1, 'Punch_Jab', 24, False, 'surplace jambes:0.5 buste:4,3'),
     ('recul', 1, 'Hit_Chest', 24, False, 'surplace jambes:0.5 ampli:1.8'),
-    # Prise (T14) : balayage sportif. Celui qui balaie part d'une foulée et glisse assis au sol, jambe tendue devant (Slide_Start), tient cette pose,
-    # puis se relève (Slide_Exit, qui part de la même pose assise). Les deux sur place : c'est la simulation qui le fait glisser d'un demi-mètre.
-    # La cible réutilise la chute (Hit_Knockback) et le relevé (LayToIdle).
-    ('prise', 2, 'Slide_Start', 24, False, 'surplace'),
-    ('prise_fin', 2, 'Slide_Exit', 24, False, 'surplace'),
+    # Prise (T14) : balayage sportif. Celui qui balaie s'accroupit et glisse assis au sol, jambe tendue devant (Slide_Start, dont on coupe la
+    # foulée en l'air et l'accroupi du début : 0,25 s, il lisait comme une chute en arrière ; le jeu fond de debout à assis en 0,12 s), tient cette pose, puis se relève (Slide_Exit, qui part de la même
+    # pose assise, coupé à 0,30 s : avant la foulée de course qui suit ; le jeu fond de l'accroupi vers l'attente). Les deux sur place :
+    # c'est la simulation qui le fait glisser un peu. La cible réutilise la chute (Hit_Knockback) et le relevé (LayToIdle).
+    ('prise', 2, 'Slide_Start', 24, False, 'surplace coupe:0.25,0.8333'),
+    ('prise_fin', 2, 'Slide_Exit', 24, False, 'surplace coupe:0,0.30'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]

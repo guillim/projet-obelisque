@@ -12,7 +12,7 @@ export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; sp
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 export function knockPed(p: Ped, vx: number, vy: number): void {
   const sp = Math.hypot(vx, vy);
-  p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
+  p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = knockVz(sp); p.z = Math.max(p.z, 0.05); p.down = knockDownS(sp);
   p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0; p.stagger = 0; p.lunge = 0; p.immune = PUNCH_IMMUNE_S;   // l'immunité ne court qu'une fois debout
 }
 // Coup de poing reçu depuis la direction (dx, dy) (vecteur unitaire du frappeur vers la cible). Coup normal : la personne encaisse,
@@ -35,19 +35,30 @@ export const canBeTaken = (p: Ped): boolean => p.down === 0 && p.lunge === 0 && 
 export function takedownPed(p: Ped, dx: number, dy: number): boolean {
   if (!canBeTaken(p)) return false;
   const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-  p.st.vx = dx * 1.7; p.st.vy = dy * 1.7; p.vz = 1.2; p.z = Math.max(p.z, 0.02); p.down = TAKEDOWN_DOWN_S;
+  p.st.vx = dx * TAKE_PUSH; p.st.vy = dy * TAKE_PUSH; p.vz = TAKE_VZ; p.z = Math.max(p.z, 0.02); p.down = TAKEDOWN_DOWN_S;
   p.spin = Math.atan2(-dy, -dx); p.wait = 0; p.stagger = 0; p.immune = TAKEDOWN_IMMUNE_S;
   return true;
 }
-// Celui qui balaie : il glisse d'un demi-mètre vers la cible, assis au sol (clip), sans contrôle pendant TAKEDOWN_SELF_S, puis se relève
+// Celui qui balaie : il glisse d'une dizaine de centimètres vers la cible, assis au sol (clip), sans contrôle pendant TAKEDOWN_SELF_S, puis se relève
 // (TAKEDOWN_UP_S, le clip de sortie de glissade). Il ne peut pas être frappé ni balayé pendant ce temps.
+// Écarts au repos (revue T14) : lui glisse peu (≈ 0,1 m), elle glisse loin (≈ 0,9 m) : depuis 1,1 m, les deux corps finissent à ≈ 1,9 m
+// de bassin à bassin, ses pieds à elle à une trentaine de centimètres de ses pieds à lui (jambe tendue), sans s'imbriquer.
 export const TAKEDOWN_UP_S = 0.5;
+const TAKE_PUSH = 2.8, TAKE_VZ = 1.2, SELF_PUSH = 0.5;
 export const canTakedown = (p: Ped): boolean => p.down === 0 && p.lunge === 0 && p.stagger < STAGGER_S - 0.3;
 export function takedownSelf(p: Ped, dx: number, dy: number): void {
   const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-  p.lunge = TAKEDOWN_SELF_S + TAKEDOWN_UP_S; p.st.vx = dx * 1.6; p.st.vy = dy * 1.6; p.st.h = Math.atan2(dy, dx); p.stagger = 0; p.amp = 0;
+  p.lunge = TAKEDOWN_SELF_S + TAKEDOWN_UP_S; p.st.vx = dx * SELF_PUSH; p.st.vy = dy * SELF_PUSH; p.st.h = Math.atan2(dy, dx); p.stagger = 0; p.amp = 0;
 }
-// Glissade de celui qui balaie : vitesse qui s'éteint sur 0,5 s (≈ 0,4 m), sans traverser le décor. Renvoie false quand il reprend la main.
+// Fenêtres partagées avec le serveur (qui ne simule pas les corps) : durée entre le choc et le moment où la personne reprend la main.
+// Renversement (voiture, coup en sprint) : vol balistique (un rebond si l'arrivée dépasse 3 m/s), glissade au sol jusqu'à 0,3 m/s, puis
+// knockDownS au sol. Prise : même calcul avec la poussée de la prise. Le serveur ajoute une petite tolérance réseau (200 ms), rien de plus.
+export const knockVz = (sp: number): number => Math.min(6.5, 1.5 + sp * 0.32);
+export const knockDownS = (sp: number): number => 3.2 + Math.min(2, sp * 0.1);
+const airS = (vz: number): number => vz / 8 * (vz > 3 ? 1.25 : 1);   // montée + descente (g = 16), rebond à 25 % si l'arrivée dépasse 3 m/s
+export const knockUpS = (sp: number): number => knockDownS(sp) + airS(knockVz(sp)) + Math.log(Math.max(1, sp * 1.05 / 0.3)) / 6;
+export const takedownUpS = (): number => TAKEDOWN_DOWN_S + airS(TAKE_VZ) + Math.log(TAKE_PUSH / 0.3) / 6;
+// Glissade de celui qui balaie : vitesse qui s'éteint sur 0,5 s (≈ 0,1 m), sans traverser le décor. Renvoie false quand il reprend la main.
 export function stepLunge(p: Ped, dt: number): boolean {
   const s = p.st, f = Math.max(0, 1 - 4.5 * dt); s.vx *= f; s.vy *= f;
   s.x += s.vx * dt; s.y += s.vy * dt; collideStatics(s); clampWorld(s);

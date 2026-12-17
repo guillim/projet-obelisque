@@ -63,6 +63,11 @@ await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy:
 await C.evaluate(() => window.__game.hug()); await sleep(500);
 check('Bob est en léthargie', await B.evaluate(() => window.__game.lulled()));
 check('Alice voit le câlin', await A.evaluate(id => window.__game.hugged.has(id), bobPos.id));
+// Personne câlinée ne se fait balayer ni frapper : le bouton PRISE de Chloé ne vise pas Bob (client), et une prise forgée est refusée (serveur)
+await C.evaluate(() => window.__game.takedown()); await sleep(350);
+check('prise sur un joueur câliné : le client ne vise pas Bob', await C.evaluate(() => window.__game.meBody.lunge === 0) && await B.evaluate(() => window.__game.meBody.down === 0));
+await C.evaluate(id => window.__game.raw({ t: 'take', to: id, dx: 1, dy: 0 }), bobPos.id); await C.evaluate(id => window.__game.raw({ t: 'punch', to: id, dx: 1, dy: 0 }), bobPos.id); await sleep(400);
+check('prise et coup forgés sur un joueur câliné : refusés par le serveur', await B.evaluate(() => { const g = window.__game; return g.meBody.down === 0 && g.meBody.stagger === 0 && g.lulled(); }));
 const x0 = await B.evaluate(() => window.__game.walker.x);
 await B.evaluate(() => { const g = window.__game; window.__w = setInterval(() => { g.walker.vx = 0.74; }, 16); }); await sleep(1000);
 check('Bob engourdi avance à peine', (await B.evaluate(() => window.__game.walker.x)) - x0 < 1.2);
@@ -110,7 +115,7 @@ await C.evaluate(x => window.__game.setWalker({ x: x - 1.0, y: -45, vx: 0, vy: 0
 await C.evaluate(() => window.__game.takedown()); await sleep(450);
 const bobT = await B.evaluate(() => { const g = window.__game; return { down: +g.meBody.down.toFixed(2), tilt: +g.meBody.tilt.toFixed(2), x: +g.walker.x.toFixed(2) }; });
 const chloeT = await C.evaluate(() => { const g = window.__game; return { lunge: +g.meBody.lunge.toFixed(2), x: +g.walker.x.toFixed(2), h: +g.walker.h.toFixed(2) }; });
-check('prise relayée : Bob tombe sur son téléphone, Chloé glisse au sol sur le sien', bobT.down > 0 && bobT.tilt > 0.3 && chloeT.lunge > 0 && chloeT.x > bx5 - 1.0 + 0.05, JSON.stringify({ bobT, chloeT, bx5 }));
+check('prise relayée : Bob tombe sur son téléphone, Chloé glisse au sol sur le sien', bobT.down > 0 && bobT.tilt > 0.3 && chloeT.lunge > 0 && chloeT.x > bx5 - 1.0 + 0.03, JSON.stringify({ bobT, chloeT, bx5 }));
 await C.evaluate(id => window.__game.raw({ t: 'take', to: id, dx: 1, dy: 0 }), bobPos.id); await sleep(500);
 const chloeId = await C.evaluate(() => window.__game.net.id);   // (les identifiants ont changé au redémarrage du serveur)
 const seenA = await A.evaluate(([b, c]) => { const g = window.__game, R = g.remotes(); const rb = R.find(r => r.id === b), rc = R.find(r => r.id === c); return { bobTilt: rb ? +rb.tilt.toFixed(2) : -1, chloeTake: g.takers.has(c), chloeOnFoot: rc ? rc.m === 0 : false }; }, [bobPos.id, chloeId]);
@@ -119,6 +124,6 @@ const bobT2 = await B.evaluate(() => +window.__game.meBody.down.toFixed(2));
 check('seconde prise forgée aussitôt (cadence, cible au sol) : refusée, le temps au sol de Bob n\'est pas remis à 3 s', bobT2 < bobT.down - 0.3 && bobT2 > 0, JSON.stringify({ bobT2, bobT }));
 await sleep(1200);
 const upOrder = await Promise.all([B.evaluate(() => window.__game.meBody.down > 0), C.evaluate(() => window.__game.meBody.lunge === 0)]);
-check('Chloé est relevée (≈ 1,7 s) alors que Bob est encore au sol (3 s)', upOrder[0] && upOrder[1], JSON.stringify(upOrder));
+check('Chloé est relevée (≈ 1,7 s) alors que Bob est encore au sol (≈ 3,5 s)', upOrder[0] && upOrder[1], JSON.stringify(upOrder));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);
