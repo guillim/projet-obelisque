@@ -12,7 +12,9 @@ import { ANIM, ANIM_BIN } from './anim-data';
 export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean; act?: number; actT?: number }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
-  hide(i: number): void; commit(cx?: number, cz?: number): void; profileOf(i: number): number;
+  hide(i: number): void;
+  /** Prépare l'image : niveau de détail selon la distance à (cx, cz) ; avec cam, les personnes simplifiées hors du champ ne sont pas dessinées. */
+  commit(cx?: number, cz?: number, cam?: THREE.Camera): void; profileOf(i: number): number;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -22,6 +24,9 @@ export const PROFILE_COUNT = META.profiles.length;
 
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
 const LOD_DIST = 13;
+// Au plus NEAR_MAX personnes en maillage détaillé à la fois (les plus proches) : sans ce plafond, une foule groupée près
+// de la caméra dépassait le budget de triangles. Hystérésis : qui était détaillé garde 1,5 m d'avance, pour éviter le clignotement.
+const NEAR_MAX = 6, NEAR_KEEP = 1.5;
 
 // Clips : par image, 22 quaternions puis bassin (x, y, z, en hauteurs de hanche) et garde au sol du pied le plus bas
 interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
@@ -121,6 +126,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
 
   // État par personne
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
+  const wasNear = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
+  const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
@@ -248,14 +255,26 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       }
       vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
     },
-    commit(cx, cz) {
+    commit(cx, cz, cam) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
-      let ns = 0;
+      let ns = 0, nc = 0;
+      if (cx !== undefined && cz !== undefined) for (let i = 0; i < n; i++) {
+        const d = vis[i] ? Math.hypot(px[i] - cx, pz[i] - cz) - (wasNear[i] ? NEAR_KEEP : 0) : 1e9;
+        nearD[i] = d; if (d < LOD_DIST) cand[nc++] = d;
+      }
+      // seuil = distance de la NEAR_MAX-ième personne la plus proche (petit tableau : tri direct)
+      const lim = nc > NEAR_MAX ? cand.subarray(0, nc).sort()[NEAR_MAX - 1] : LOD_DIST;
+      // Hors champ : une personne simplifiée derrière la caméra n'est pas dessinée (sa tache d'ombre reste) ; les détaillées
+      // restent toutes, leur ombre portée peut entrer dans l'image.
+      if (cam) { cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
       for (let i = 0; i < n; i++) {
         if (!vis[i]) continue;
-        const far = cx !== undefined && cz !== undefined && (px[i] - cx) ** 2 + (pz[i] - cz) ** 2 > LOD_DIST * LOD_DIST, m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
-        m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
+        const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
+        wasNear[i] = far ? 0 : 1;
         M.makeRotationY(ph_[i]); M.setPosition(px[i], 0, pz[i]); shadow.setMatrixAt(ns++, M);
+        if (cam && far && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9, pz[i]), 1.4))) continue;
+        const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
+        m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
       }
       for (const pm of meshes) for (const m of pm) if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; }
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = true;

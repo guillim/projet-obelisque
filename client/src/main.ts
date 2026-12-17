@@ -541,7 +541,7 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
-  void top; people.commit(camera.position.x, camera.position.z);
+  void top; people.commit(camera.position.x, camera.position.z, camera);
   renderer.render(scene, camera);
 }
 
