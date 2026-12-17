@@ -8,12 +8,12 @@ import type { Ped } from './peds';
 export const TAKE_REACH = 1.3;           // m, d'un centre à l'autre, devant soi (même cône que le coup de poing)
 export const TAKE_CD = 5;                // s entre deux plaquages du même joueur
 export const TAKE_DOWN = 3;              // s au sol (le câlin, lui, engourdit 5 s debout)
-export const TAKE_IMMUNE = 6;            // s d'immunité (coup de poing et plaquage) une fois relevé
+export const TAKE_IMMUNE = 1;            // s d'immunité (coup de poing et plaquage) une fois relevé (choix du propriétaire, 17 déc. : 1 s)
 export const TAKE_RISE = 1;              // s : durée du relevé, comptée avant l'immunité
 // Redressement après toute chute (choc, coup, plaquage) : tilt de π/2 à 0 en TAKE_RISE, au rythme du clip de relevé du client (B15)
 export const RISE_RATE = Math.PI / 2 / TAKE_RISE;
 export const TAKE_GRAB = 0.35;           // s entre l'appui et la saisie (l'attaquant se fend vers la cible)
-export const TAKE_HOLD = 0.85;           // m : distance de saisie, l'attaquant s'avance jusque-là s'il est plus loin
+export const TAKE_HOLD = 0.72;           // m : distance de saisie (mains au contact), l'attaquant s'avance jusque-là s'il est plus loin
 export const TAKE_LOCK = 1.9;            // s pendant lesquels l'attaquant ne contrôle plus son personnage (il se relève avant la cible)
 // Côté serveur : marges pour le retard réseau ; immunité comptée dès le plaquage (chute + sol + relevé + immunité, un peu moins pour la gigue)
 export const TAKE_REACH_NET = 2.2;
@@ -38,11 +38,11 @@ export function recordTake(a: TakeActor, b: TakeActor, t: number): void { a.take
 export const grabPoint = (ax: number, ay: number, tx: number, ty: number) => punchStep(ax, ay, tx, ty, TAKE_HOLD);
 
 // La cible se fige, tournée vers l'attaquant en (ax, ay), le temps de la saisie (titubement sans vitesse).
-export function holdForGrab(b: Ped, ax: number, ay: number): void { b.st.vx = b.st.vy = 0; b.st.h = Math.atan2(ay - b.st.y, ax - b.st.x); b.stag = TAKE_GRAB + 0.05; b.wait = Math.max(b.wait, 0.5); }
+export function holdForGrab(b: Ped, ax: number, ay: number): void { b.st.vx = b.st.vy = 0; b.st.h = Math.atan2(ay - b.st.y, ax - b.st.x); b.stag = TAKE_GRAB + 0.05; b.wait = Math.max(b.wait, 0.5); b.lock = 0; b.lg.dur = 0; }
 
 // La cible (n'importe quel corps), tournée vers l'attaquant, part en arrière (direction (dx, dy), unitaire, de l'attaquant vers elle) et tombe sur le dos :
 // petite glissade, puis TAKE_DOWN s au sol ; stepKnocked (peds.ts) déclenche l'immunité quand elle se relève.
 export function takeDownPed(p: Ped, dx: number, dy: number): void {
   p.st.vx = dx * 0.9; p.st.vy = dy * 0.9; p.vz = 0; p.z = 0; p.down = TAKE_DOWN; p.spin = Math.atan2(-dy, -dx); p.st.h = p.spin;
-  p.stag = 0; p.wait = 0; p.tk = 1; p.pc.n = 0;
+  p.stag = 0; p.wait = 0; p.tk = 1; p.pc.n = 0; p.lock = 0; p.lg.dur = 0;
 }
