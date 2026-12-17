@@ -28,6 +28,7 @@ In the game today:
 - On foot and by car from the same session; 6 shared cars, 12 AI traffic cars on lanes, 36 pedestrians.
 - Impact physics: pedestrians, the mannequin, other players and street furniture are thrown or knocked over, then people get back up.
 - Hug between two players: the hugged player is lulled for 5 seconds with hearts above the head. Offline, a "Mannequin" stands in and hugs back.
+- Punch (T13): reach 1.4 m, cooldown 0.8 s; the target staggers back 1.5 m, the third punch within 3 s knocks it down, then it gets up. Rules in `shared/punch.ts`, checked and relayed by the server.
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
 - 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person.
 
@@ -49,6 +50,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 **Content**
 
+- **Same rules for everyone (owner, 17 Dec).** Every action between people (hug, punch, takedown, kick, car hit) works the same whoever does it and whoever receives it: player, other player, pedestrian (PNJ) or Mannequin. Pedestrians and the Mannequin can do to the player everything the player can do to them, and the player receives exactly the same effects (stagger, fall, get-up, lull). Code actions once, actor-agnostic, in `shared/`.
 - Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons.
 
 **Engineering**
@@ -95,9 +97,9 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 ## 5. Repository map
 
-- `shared/` — deterministic simulation and protocol: `world.ts` (map, statics, lanes, props), `car.ts`, `walker.ts`, `lap.ts`, `traffic.ts`, `peds.ts`, `proto.ts` (constants, spawns, coins).
+- `shared/` — deterministic simulation and protocol: `world.ts` (map, statics, lanes, props), `car.ts`, `walker.ts`, `lap.ts`, `traffic.ts`, `peds.ts`, `proto.ts` (constants, spawns, coins), `punch.ts` (punch rules).
 - `client/src/` — `main.ts` (loop, modes, hug, impacts, coins, tag, minimap, perf guards, `window.__game` test hooks), `scene.ts` (the square and vehicles), `people.ts` (character renderer and animation), `humans-data.ts` (generated, do not edit), `net.ts`, `input.ts`, `audio.ts`, `effects.ts`, `tuning.ts`.
-- `client/test/` — `sim.test.ts` (vitest), `shots.mjs`, `cast.mjs`, `multi.mjs` (Playwright).
+- `client/test/` — `sim.test.ts` (vitest), `shots.mjs`, `cast.mjs`, `anim.mjs`, `punch.mjs`, `multi.mjs` (Playwright).
 - `server/` — `index.ts` (HTTP static + `ws` relay), `bots.mjs` (load test).
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`.
 - `tools/anim/` — retargeting of the CC0 clips to our skeleton → `client/src/anim-data.ts` (generated); raw pack in a git-ignored folder.
@@ -119,9 +121,9 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (22 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
-3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 17 checks expected.
+1. `npx tsc --noEmit` clean and `npx vitest run` green (28 tests on 17 Dec, the count grows with each task; including one that fails if any solid street furniture stands on drivable road or outside the map).
+2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/anim.mjs` (frame sequences of walk, run, idle, get-up, punch) and `node test/punch.mjs` (three punches on the Mannequin and one on a pedestrian, game camera, 5 checks): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
+3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 20 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 

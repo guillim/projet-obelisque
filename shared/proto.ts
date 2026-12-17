@@ -4,6 +4,7 @@
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
+//   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : 0 direct, 1 crochet)
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -14,6 +15,8 @@
 //   { t:'prop', i, dx, dy }   mobilier renversé (aussi envoyé par le client qui le renverse)
 //   { t:'hit', vx, vy }   je viens d'être percuté par une voiture
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
+//   { t:'punch', from, to, c, k, dx, dy }   coup validé : k 1 la cible titube, 2 elle tombe (troisième coup en 3 s), 0 coup dans le vide ;
+//                                           (dx, dy) direction de la poussée ; la cible s'applique elle-même le recul
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;
