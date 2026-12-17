@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, EDGE, EDGE_LAMPS, groundAt, ISLETS, METRO, MORRIS_COLS, RACKS, SCENERY_LAMPS, SHELTERS, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
 import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
+import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const HAZE = 0xf1d3ac;
 // Direction des ombres au sol (soleil bas à l'ouest-sud-ouest) et allongement.
@@ -423,7 +424,7 @@ const STREET_GLASS: [number, number, number, number][] = [0, 1, 2, 3, 4].flatMap
 
 function obeliskTexture(): THREE.CanvasTexture {
   return canvasTex(512, 1024, (g, w, h) => {
-    g.fillStyle = '#c99578'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c29685'; g.fillRect(0, 0, w, h);   // granit rose-gris
     const r = rng(21);
     for (let i = 0; i < 14000; i++) { const v = r(); g.fillStyle = v > 0.6 ? 'rgba(255,225,205,0.10)' : v > 0.3 ? 'rgba(90,40,30,0.10)' : 'rgba(40,30,30,0.08)'; g.fillRect(r() * w, r() * h, 2 + r() * 3, 2 + r() * 3); }
     // Colonnes de signes gravés (formes abstraites, sans prétention épigraphique)
@@ -525,7 +526,6 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const rep = (t: THREE.CanvasTexture, n: number) => { const c = t.clone(); c.repeat.x = n; c.needsUpdate = true; return c; };
   const lam = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const stone = lam(0xe2d0a8), slate = lam(0x596074);
-  const gold = new THREE.MeshStandardMaterial({ color: 0xf2c14e, metalness: 1, roughness: 0.28, emissive: 0x5a3c08 });
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, ry = 0) => {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m;
   };
@@ -581,57 +581,84 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const far = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), lam(0xcdbd9a)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);
 
   // --- Obélisque ---
-  add(colored([[box(9.2, 0.5, 9.2, 0, 0.25, 0), 0xb9a680], [box(8, 0.5, 8, 0, 0.75, 0), 0xcbb890], [box(4.6, 0.5, 4.6, 0, 5.45, 0), 0xb98a70]]), vcFlat);
-  add(new THREE.BoxGeometry(4.1, 4.2, 4.1), lam(0xc4937a), 0, 3.1, 0);
+  // Marches et plateforme de granit pâle, corniche grise, bande claire des appareils d'éclairage au pied du fût (T16 D-4)
+  add(colored([[box(9.2, 0.5, 9.2, 0, 0.25, 0), 0xb4b0a6], [box(8, 0.5, 8, 0, 0.75, 0), 0xc2beb3], [box(4.6, 0.5, 4.6, 0, 5.45, 0), 0x9d9a94], [box(4.3, 0.12, 4.3, 0, 5.14, 0), 0x8a8782], [box(2.62, 0.2, 2.62, 0, 5.8, 0), 0xd8d6cf]]), vcFlat);
+  // Piédestal de granit gris : schémas de l'érection et inscriptions dorés (or métallique via le masque rugosité/métal)
+  const ped = pedestalTextures();
+  add(pedestalBox(4.1, 4.2), new THREE.MeshStandardMaterial({ map: ped.map, roughnessMap: ped.orm, metalnessMap: ped.orm, roughness: 1, metalness: 1, envMapIntensity: 1.4 }), 0, 3.1, 0);
   add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), lam(0xffffff, { map: obeliskTexture() }), 0, 16.7, 0, Math.PI / 4);
-  add(new THREE.ConeGeometry(1.1, 2.3, 4), gold, 0, 28.85, 0, Math.PI / 4);
-  // Grille basse autour du piédestal
-  const rails: THREE.Matrix4[] = []; for (let i = -6; i <= 6; i++) for (const s of [-1, 1]) { rails.push(T(i * 0.75, 0.55, s * 4.5), T(s * 4.5, 0.55, i * 0.75)); }
-  inst(cyl(0.05, 0.05, 1.1, 5), lam(0x2a3a33), rails);
+  // Pyramidion et pointe dorés, grille basse noire à pointes et palmettes dorées : un seul maillage
+  add(obeliskMetal(), vcMetal);
 
   // --- Fontaines : bassin, vasques en bronze, eau réfléchissante, jets animés ---
-  const bronze = new THREE.MeshStandardMaterial({ color: 0x35584b, metalness: 0.7, roughness: 0.5 });
+  // T16 D-4 + T7 : figures de bronze brun-vert et dorures (un maillage par fontaine), mur à pilastres et pommes de pin, margelle mouillée,
+  // eau sombre à double houle, nappes qui tombent des vasques et écume (un maillage pour les deux fontaines), embruns en points.
   const waves = waveNormals(); waves.repeat.set(3, 3);
-  const water = new THREE.MeshStandardMaterial({ color: 0x4f8ea8, metalness: 0.2, roughness: 0.06, transparent: true, opacity: 0.88, normalMap: waves, normalScale: new THREE.Vector2(0.35, 0.35) });
+  const water = new THREE.MeshStandardMaterial({ color: 0x2c5658, metalness: 0.05, roughness: 0.05, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.18, 0.18), envMapIntensity: 1.5 });
+  // seconde lecture de la carte de houle, tournée et à une autre échelle : la répétition disparaît et l'eau semble bouger dans deux sens
+  water.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+    'vec3 mapN = ( texture2D( normalMap, vNormalMapUv ).xyz + texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 1.7 + 0.31 ).xyz ) - 2.0; mapN.z = max( mapN.z, 0.4 );'); };
   const fountains = STATICS.filter(s => s.tag === 'fountain');
-  const FS = (fountains[0] as { r: number }).r / 9.9, fs = (pts: [number, number][]) => pts.map(([r, y]) => [r * FS, y] as [number, number]);   // diamètre réel du bassin
-  const basin = lathe(fs([[0, 0], [9.9, 0], [9.9, 0.25], [9.6, 0.4], [9.6, 0.95], [9.2, 1.05], [8.9, 0.95], [8.9, 0.5], [0, 0.5]]), 40);
-  const stem = lathe(fs([[2.1, 0.5], [1.9, 0.9], [1.2, 1.2], [0.9, 2.6], [1.3, 3.4], [4.1, 3.9], [4.2, 4.15], [3.6, 4.2], [1.0, 4.0], [0.7, 4.6], [0.55, 5.9], [1.0, 6.3], [2.1, 6.6], [2.15, 6.8], [1.6, 6.85], [0.5, 6.7], [0.35, 7.6], [0.5, 7.9], [0, 8.0]]), 20);
-  const figGeo = colored([[ball(0.5, 0, 0.5, 0, 1, 1.2, 1), 0x3d6455], [ball(0.28, 0.1, 1.25, 0), 0x3d6455], [cyl(0.2, 0.3, 0.5, 6, 0.4, 0.3, 0), 0xd9b24a]]);
-  const figs: THREE.Matrix4[] = [];
+  const FS = (fountains[0] as { r: number }).r / 9.9;   // diamètre réel du bassin
+  const basin = basinGeo(FS), fMetal = fountainMetal(FS), fWater = waterGeo(FS), mouths: number[][] = [], curtains: THREE.BufferGeometry[] = [];
   for (const f of fountains) {
-    add(basin, stone, f.x, 0, -f.y); add(stem, bronze, f.x, 0, -f.y);
-    add(new THREE.CircleGeometry(8.9 * FS, 40).rotateX(-Math.PI / 2), water, f.x, 0.82, -f.y);
-    add(new THREE.CircleGeometry(3.5 * FS, 20).rotateX(-Math.PI / 2), water, f.x, 4.16, -f.y);
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; figs.push(T(f.x + Math.cos(a) * 2.9 * FS, 1.05, -f.y + Math.sin(a) * 2.9 * FS, -a)); }
+    add(basin, vcSmooth, f.x, 0, -f.y); add(fMetal.geo, vcMetal, f.x, 0, -f.y); add(fWater, water, f.x, 0, -f.y);
+    for (const m of fMetal.mouths) { const l = Math.hypot(m.x, m.z); mouths.push([m.x + f.x, m.y, m.z - f.y, m.x / l, m.z / l]); }
+    curtains.push(curtainGeo(FS).translate(f.x, 0, -f.y));
   }
-  inst(figGeo, vcSmooth, figs);
-  const JETS = 9, PER = 7, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 5, 4), new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.75, depthWrite: false }), fountains.length * JETS * PER);
-  drops.frustumCulled = false; scene.add(drops);
+  const fall = curtainTexture();
+  add(mergeGeometries(curtains)!, new THREE.MeshBasicMaterial({ map: fall, color: 0xe4f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  // Embruns : jet central, jets des poissons, brume au pied des nappes (un nuage de points, positions recalculées à chaque image)
+  const PER = 12, MIST = 24, nSpray = fountains.length * (PER + MIST) + mouths.length * PER;
+  const sprayPos = new Float32Array(nSpray * 3), sprayGeo = new THREE.BufferGeometry(); sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+  const sprayTex = canvasTex(32, 32, g => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.4, 'rgba(240,248,255,0.35)'); gr.addColorStop(1, 'rgba(240,248,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
+  const spray = new THREE.Points(sprayGeo, new THREE.PointsMaterial({ map: sprayTex, color: 0xf2f8fb, size: 0.42, transparent: true, opacity: 0.8, depthWrite: false }));
+  spray.frustumCulled = false; scene.add(spray);
   const dm = new THREE.Matrix4();
 
   // --- Pavillons d'angle et statues assises (silhouettes stylisées) ---
   const pav = colored([[box(7.4, 0.6, 7.4, 0, 0.3, 0), 0xc9b68e], [box(6.6, 4.6, 6.6, 0, 2.9, 0), 0xe0cea6], [box(5.2, 3.2, 0.1, 0, 2.9, 3.31), 0xc7b48c], [box(5.2, 3.2, 0.1, 0, 2.9, -3.31), 0xc7b48c],
     [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xc7b48c], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xc7b48c], [box(7.6, 0.5, 7.6, 0, 5.45, 0), 0xd3c198], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xe0cea6]]);
-  const statue = colored([[box(1.5, 1.0, 1.7, 0, 7.0, 0), 0xefe5d0], [ball(0.62, 0.25, 7.55, 0, 1.3, 0.6, 1.25), 0xefe5d0], [cyl(0.5, 0.68, 1.5, 8, -0.2, 8.25, 0), 0xefe5d0],
-    [ball(0.36, -0.15, 9.3, 0), 0xefe5d0], [cyl(0.34, 0.3, 0.3, 8, -0.15, 9.72, 0), 0xe6d9bc], [cyl(0.12, 0.14, 1.2, 5, 0.25, 8.2, 0.7), 0xefe5d0], [cyl(0.12, 0.14, 1.2, 5, 0.25, 8.2, -0.7), 0xefe5d0]]);
   const pavM = STATICS.filter(s => s.tag === 'pavilion').map(p => T(p.x, groundAt(p.x, p.y), -p.y, Math.atan2(-p.y, -p.x)));
-  inst(pav, vcFlat, pavM); inst(statue, vcSmooth, pavM);
+  inst(pav, vcFlat, pavM); inst(pavilionStatue(), vcMetal, pavM);   // figure assise drapée et couronnée sur bloc à feuillage (T7)
 
   // --- Balustrades de pierre le long des anciens fossés (un seul maillage fusionné) ---
   add(colored(BALUSTRADES.flatMap(([x, y, hw, hh]): [THREE.BufferGeometry, number][] => [[box(hw * 2 + 0.3, 0.3 + SLAB_H, hh * 2 + 0.3, x, (0.3 + SLAB_H) / 2, -y), 0xc9b68e], [box(hw * 2, 0.62, hh * 2, x, 0.61 + SLAB_H, -y), 0xe0cea6], [box(hw * 2 + 0.3, 0.16, hh * 2 + 0.3, x, 1.0 + SLAB_H, -y), 0xd3c198]])), vcFlat);
 
-  // --- Colonnes rostrales (réverbères) : fût en bronze tourné, lanterne dorée ---
-  const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, groundAt(l.x, l.y), -l.y));   // pieds posés sur le dallage surélevé (revue D-2)
-  inst(colored([[lathe([[0.75, 0], [0.75, 0.5], [0.5, 0.7], [0.42, 1.6], [0.34, 1.8], [0.3, 6.6], [0.45, 6.9], [0.3, 7.2], [0.16, 7.4], [0, 7.4]], 10), 0x3c5a4c],
-    [box(1.3, 0.16, 0.2, 0, 3.0, 0), 0xcfa63f], [box(0.2, 0.16, 1.3, 0, 4.4, 0), 0xcfa63f], [box(1.3, 0.16, 0.2, 0, 5.6, 0), 0xcfa63f], [cyl(0.5, 0.5, 0.1, 8, 0, 8.55, 0), 0x3c5a4c]]), vcSmooth, lamps);
-  inst(lathe([[0.16, 7.4], [0.42, 7.7], [0.5, 8.2], [0.3, 8.5], [0, 8.5]], 8), lam(0xfff0c2, { emissive: 0xd9a23a, emissiveIntensity: 0.9 }), lamps);
+  // --- Colonnes rostrales (T16 D-4) : socle gris à panneaux de marbre vert, fût cannelé vert-de-gris, proues, acanthes, globe et ancres dorés, lanterne Durenne ---
+  const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, groundAt(l.x, l.y), -l.y, Math.atan2(-l.y, -l.x)));   // pieds posés sur le dallage surélevé (revue D-2)
+  // Deux niveaux de détail par famille (proche ≤ 45 m, lointain), réaffectés quand le joueur s'est déplacé de plus de 4 m : 2 draw calls par famille.
+  const lods: ((px: number, py: number) => void)[] = [];
+  const lodSet = (near: THREE.BufferGeometry, farG: THREE.BufferGeometry, ms: THREE.Matrix4[]) => {
+    const a = new THREE.InstancedMesh(near, vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
+    a.frustumCulled = b.frustumCulled = false; scene.add(a, b);
+    const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
+    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
+      let n = 0, k = 0; ms.forEach((m, i) => { if (Math.hypot(xy[i][0] - px, xy[i][1] - py) < 45) a.setMatrixAt(n++, m); else b.setMatrixAt(k++, m); });
+      a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; };
+    f(0, 0); lods.push(f);
+  };
+  lodSet(rostralColumn(), rostralFar(), lamps);
 
-  // --- Candélabres du pourtour et des trottoirs (positions réelles) : un maillage léger, lanterne claire, halo dans le nuage de points ---
-  // Ceux du jardin, derrière la grille ouest, sont du décor sans collision.
-  const posts = [...EDGE_LAMPS.map(([x, y]) => T(x, groundAt(x, y), -y)), ...SCENERY_LAMPS.map(([x, y]) => T(x, 0, -y))];
-  inst(colored([[cyl(0.2, 0.26, 0.9, 6, 0, 0.45, 0), 0x2e4a3e], [cyl(0.07, 0.11, 4.0, 5, 0, 2.9, 0), 0x2e4a3e], [box(0.5, 0.06, 0.5, 0, 4.92, 0), 0x2e4a3e],
-    [cyl(0.2, 0.13, 0.62, 4, 0, 5.26, 0), 0xfff3cf], [new THREE.ConeGeometry(0.3, 0.28, 4).translate(0, 5.71, 0), 0x2e4a3e]]), vcFlat, posts);
+  // --- Réverbères du pourtour et des trottoirs (positions réelles, T16 D-4) ---
+  // Famille A : fût cannelé vert-brun très sombre, bagues laiton, lanterne carrée R4 ; deux niveaux de détail (proche ≤ 45 m, ~450 triangles ; lointain ~60),
+  // réaffectés quand le joueur s'est déplacé de plus de 4 m. Famille B (candélabre à trois lanternes) aux angles de la grille des Tuileries et devant
+  // l'hôtel de la Marine, fusionnée avec les lanternes à console des arcades nord. Ceux du jardin, derrière la grille ouest, sont du décor sans collision.
+  const isB = ([x, y]: [number, number]) => (x > 100 && Math.abs(y) < 18) || (y > 167 && x > 15 && x < 70);
+  const postXY = [...EDGE_LAMPS.filter(p => !isB(p)).map(([x, y]) => [x, y, groundAt(x, y)]), ...SCENERY_LAMPS.map(([x, y]) => [x, y, 0])];
+  const posts = postXY.map(([x, y, z]) => T(x, z, -y, x * 0.37 + y));
+  lodSet(lampA(), lampAFar(), posts);
+  const candXY = EDGE_LAMPS.filter(isB), glowXYZ: [number, number, number][] = [], glowCol: number[] = [], cands: THREE.Matrix4[] = [];
+  const ornGeo: THREE.BufferGeometry[] = [];
+  for (const [x, y] of candXY) { const z = groundAt(x, y), a = Math.abs(y) < 18 ? Math.PI / 2 : 0;   // bras parallèles à la grille ou à la façade
+    cands.push(T(x, z, -y, a));
+    for (const [dx, h] of CANDELABRA_GLOWS) glowXYZ.push([x + dx * Math.cos(a), z + h, -y - dx * Math.sin(a)]); }
+  lodSet(candelabra(), candelabraFar(), cands);
+  // Lanternes à console en fer forgé sous les arcades des deux palais nord, une pile sur deux
+  { const fz = -OSM_REF.north.facadeY + 0.43, pal = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2;
+    for (const sx of [-1, 1]) for (let i = 1; i < 17; i += 2) { const x = sx * pal - 48 + i * (96 / 17);
+      ornGeo.push(consoleLantern().translate(x, 0, fz)); glowXYZ.push([x, CONSOLE_GLOW[1], fz + CONSOLE_GLOW[0]]); } }
+  add(mergeGeometries(ornGeo)!, vcMetal);
 
   // --- Mobilier renversable (T16 D-3) : potelets blancs, feux tricolores, bornes noires, bornes hautes ---
   // Un maillage instancié par famille ; chaque objet est posé sur le sol réel (dallage surélevé compris).
@@ -666,10 +693,15 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd9a0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); scene.add(halo);
-  const lg = new THREE.BufferGeometry(), lpos = new Float32Array((lamps.length + posts.length) * 3), v3 = new THREE.Vector3();
-  [...lamps, ...posts].forEach((m, i) => { v3.setFromMatrixPosition(m); lpos[i * 3] = v3.x; lpos[i * 3 + 1] = v3.y + (i < lamps.length ? 8.0 : 5.3); lpos[i * 3 + 2] = v3.z; });
-  lg.setAttribute('position', new THREE.BufferAttribute(lpos, 3));
-  scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: glowTex, color: 0xffcf8a, size: 3.4, sizeAttenuation: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
+  // Iodures 2800 K partout ; quelques vieux sodium 2000 K, plus orangés, côté Champs-Élysées (décor ouest)
+  const v3 = new THREE.Vector3();
+  lamps.forEach(m => { v3.setFromMatrixPosition(m); glowXYZ.push([v3.x, v3.y + ROSTRAL_GLOW, v3.z]); });
+  posts.forEach(m => { v3.setFromMatrixPosition(m); glowXYZ.push([v3.x, v3.y + LAMP_A_GLOW, v3.z]); });
+  for (const [x, , z] of glowXYZ) glowCol.push(x < -WORLD.halfW - 0.5 && Math.round(z) % 3 !== 0 ? 1 : 0);
+  const lg = new THREE.BufferGeometry(), lc = new Float32Array(glowXYZ.length * 3);
+  glowCol.forEach((k, i) => lc.set(k ? [1, 0.68, 0.36] : [1, 1, 1], i * 3));
+  lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(glowXYZ.flat()), 3)); lg.setAttribute('color', new THREE.BufferAttribute(lc, 3));
+  scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: glowTex, color: 0xffcf8a, vertexColors: true, size: 3.0, sizeAttenuation: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
 
   // --- Mobilier urbain fixe (T16 D-3, positions réelles) : un seul maillage fusionné à couleurs de sommets ---
   // Bouches de métro (génériques, sans plaque ni logo), colonnes Morris (affiches unies), abri et poteaux de bus (panneaux
@@ -827,16 +859,18 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
         const im = meshes[q.kind]; im.setMatrixAt(slot[i], dm); im.instanceMatrix.needsUpdate = true;
         if (a >= 1) falling.splice(k, 1);
       }
-      waves.offset.set(t * 0.05, t * 0.035); riverWaves.offset.set(t * 0.02, t * 0.05);
-      // Jets d'eau : gouttes sur des paraboles, recyclées en boucle
-      let n = 0;
-      for (const f of fountains) for (let j = 0; j < JETS; j++) for (let k = 0; k < PER; k++) {
-        const u = (t * 0.55 + k / PER + j * 0.13) % 1;
-        if (j === 0) dm.makeTranslation(f.x + (k % 2 ? 0.25 : -0.25) * u, 7.9 + 5.2 * u * (1 - u) - u * 3.6, -f.y + (k % 3 - 1) * 0.25 * u);
-        else { const a = j * Math.PI / 4, rad = (2.2 + u * 5.2) * FS; dm.makeTranslation(f.x + Math.cos(a) * rad, 4.2 + 3.5 * u * (1 - u) - u * 3.3, -f.y + Math.sin(a) * rad); }
-        drops.setMatrixAt(n++, dm);
+      waves.offset.set(t * 0.05, t * 0.035); riverWaves.offset.set(t * 0.02, t * 0.05); fall.offset.y = (t * 0.9) % 1;
+      for (const f of lods) f(px, py);
+      // Embruns : gouttes sur des paraboles, recyclées en boucle ; brume qui monte et s'étale au pied de la nappe basse
+      let n = 0; const sp = (x: number, y: number, z: number) => { sprayPos[n++] = x; sprayPos[n++] = y; sprayPos[n++] = z; };
+      for (const f of fountains) {
+        for (let k = 0; k < PER; k++) { const u = (t * 0.55 + k / PER) % 1; sp(f.x + (k % 2 ? 0.25 : -0.25) * u, 7.95 + 5.2 * u * (1 - u) - u * 1.2, -f.y + (k % 3 - 1) * 0.25 * u); }
+        for (let k = 0; k < MIST; k++) { const u = (t * 0.3 + k * 0.618) % 1, a = k * 2.4 + t * 0.05, rad = (4.75 + 0.5 * Math.sin(k * 7.1)) * FS + u * 0.5;
+          sp(f.x + Math.cos(a) * rad, 0.9 + u * 0.9, -f.y + Math.sin(a) * rad); }
       }
-      drops.instanceMatrix.needsUpdate = true;
+      mouths.forEach(([x, y, z, ux, uz], j) => { for (let k = 0; k < PER; k++) { const u = (t * 0.7 + k / PER + j * 0.17) % 1, r = 1.1 * u;
+        sp(x + ux * r, y + 1.2 * u * (1 - u) - (y - 0.82) * u * u, z + uz * r); } });
+      sprayGeo.attributes.position.needsUpdate = true;
     },
   };
 }
