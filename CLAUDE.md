@@ -85,6 +85,8 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 - Ground shadows baked; one single 1024 px dynamic shadow that follows the player.
 - Silhouette billboards for distant monuments, point clouds for lamp glows.
 - Environment map generated from the painted sky; detail texture injected with `onBeforeCompile`.
+- Page weight (T11, 17 Dec): 2.48 MB; body maps 768 px, normals recomputed at load, expression deltas in a float texture read by vertex id (12 of 16 attribute slots used), only the player's profile decoded before the start screen, the rest in idle callbacks.
+- Three people detail levels: near, far, and a 1.2k-triangle level beyond 30 m; cars switch to the far model at 45 m.
 - Characters: people outside the camera frustum beyond 14 m are not drawn, and at most the 10 closest use the near detail level (added 17 Dec to pay for 40 walkers; worst scene 410k → 320k triangles).
 - Performance guard, in this order: lower the pixel ratio (max 2, min 0.75), then turn off the dynamic shadow, then switch the ground to its cheap path (no normal maps, 3 texture reads per pixel instead of 6; `__game.groundDetail`), then reduce the crowd to 12.
 
@@ -96,7 +98,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 - Render with instanced skinning: 22 bones, bone matrices stored in a small float texture (one row per person), one draw call per profile and detail level.
 - Animate from authored clips: the Quaternius Universal Animation Library (CC0, fetched from opengameart.org) is retargeted offline to the 22 bones by `tools/anim/` into `client/src/anim-data.ts`. Idle (three variants), walk, jog, sprint, lying and get-up come from clips, blended on speed, with the step cycle driven by distance travelled. Arms for walk and run and the legs' knee tracking are authored in the retarget step because the source clips read badly on our bodies. Still computed: the hug arms and the fall itself.
 - Fingers are not bones: a relaxed, slightly curled hand is baked into every profile.
-- Faces (T4, 17 Dec): four MakeHuman CC0 expression deltas (eyelids, smile, mouth open, brows up) baked once for the 943 face vertices of the near mesh and applied in the skinning shader through three interleaved attributes plus a per-instance weight. Blink, smile on hug, "oh" on punch and fall. **The near-LOD people shader uses 15 of the 16 vertex attribute slots: one left.**
+- Faces (T4, 17 Dec): four MakeHuman CC0 expression deltas (eyelids, smile, mouth open, brows up) baked once for the 943 face vertices of the near mesh and applied in the skinning shader through three interleaved attributes plus a per-instance weight. Blink, smile on hug, "oh" on punch and fall. Since T11 the deltas live in a float texture: 12 of 16 vertex attribute slots used.
 
 **Delivery.** The page is published with the artifact tool. The repo was pushed to GitHub on 16 Dec 2026. A deployment script for a small Ubuntu droplet with Caddy exists in `deploy/setup.sh`; it is on hold by the owner's choice.
 
@@ -121,14 +123,14 @@ cd client && npx tsc --noEmit && npx vitest run && npx vite build     # → clie
 cd server && npm run build                                            # → dist/server.mjs
 
 # characters (needs a clone of makehumancommunity/mpfb2; path set in tools/humans/mh.py)
-cd tools/humans && python3 bake.py && python3 pack.py                 # → client/src/humans-data.ts
+cd tools/humans && python3 bake.py && python3 pack.py                 # → client/src/humans-data.ts (pack.py needs numpy, Pillow and node for meshoptimizer)
 ```
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (23 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 250–320k; after T8 the worst case is 363k, to bring back under T11). Characters pass 3 and the frustum culling are not yet seen on iPhone.
-3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 17 checks expected.
+1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
+2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 150–285k on the shot views since T11; about 400k only with 10 people at near detail within 13 m). Characters pass 3 and the frustum culling are not yet seen on iPhone.
+3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 21 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 
