@@ -25,7 +25,8 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
 # Clips embarqués : nom, pack, clip source, images par seconde, boucle, type ('loco' = cycle de pas recalé en phase)
 # Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
 # bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
-# pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers)
+# pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers) ;
+# coupe:début,fin (secondes gardées d'un clip non bouclé)
 CLIPS = [
     ('idle', 1, 'Idle_Loop', 12, True, 'bras:7,0,-12 buste:4,3 jambes:0.35 paume:-80'),
     ('idle_bras', 2, 'Idle_FoldArms_Loop', 12, True, 'bras:0,-15,-12 buste:4,3 jambes:0.35'),
@@ -34,6 +35,9 @@ CLIPS = [
     ('trot', 1, 'Sprint_Loop', 36, True, 'loco dos:0.2 balancier:-46,10,84,104,8,22 pas:0.5,0.54,0.5,0.09,0.1'),
     ('course', 1, 'Sprint_Loop', 36, True, 'loco dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
     ('releve', 2, 'LayToIdle', 20, False, 'sol'),
+    # Chute : le mannequin encaisse un coup, part en arrière, bascule et retombe sur le dos dans la pose d'où part LayToIdle (bassin et tête
+    # au même endroit à 4 cm près). On coupe l'encaissement du début (0,06 s) : dans le jeu, c'est la simulation qui projette le corps.
+    ('chute', 2, 'Hit_Knockback', 30, False, 'sol coupe:0.06,0.83'),
     ('torpeur', 2, 'Zombie_Idle_Loop', 12, True, 'jambes:0.5 paume:-40'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
@@ -211,9 +215,10 @@ def build():
     B, par, R = skeleton(0); assert B == BONES; sk = (B, par, R, corr(B, par, R, dirs))   # squelette de référence pour la cinématique inverse
     out = []
     for name, pk, src, fps, loop, kind in CLIPS:
-        g = packs[pk]; idx, rr, rt = ref[pk]; T = g.duration(src); n = max(2, round(T * fps))
+        g = packs[pk]; idx, rr, rt = ref[pk]; t0, t1 = next((map(float, o[6:].split(',')) for o in kind.split() if o.startswith('coupe:')), (0.0, g.duration(src)))
+        T = t1 - t0; n = max(2, round(T * fps))
         def take(shift=0.0):
-            t = ((np.arange(n) / n + shift) % 1) * T if loop else np.arange(n + 1) / n * T
+            t = ((np.arange(n) / n + shift) % 1) * T if loop else t0 + np.arange(n + 1) / n * T
             gr, gt = g.sample(src, t); gr = gr[:, idx]; gt = gt[:, idx]
             q = qmul(qmul(A, qmul(gr, qinv(rr))), qinv(A)); p = toGame(gt)
             # Notre spine_03 porte toute la cage thoracique (34 cm) alors que celui de la source n'en est que le haut (17 cm) et

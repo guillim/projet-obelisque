@@ -3,6 +3,7 @@
 // Rendu : un maillage instancié par profil et par niveau de détail, déformé par un squelette de 22 os
 // dont les matrices sont rangées dans une petite texture (une ligne par personne).
 // Animation : clips CC0 de Quaternius recalés hors ligne sur ce squelette (tools/anim), mélangés ici selon la vitesse ; seuls les bras du câlin sont calculés.
+// Par-dessus les clips : inclinaison dans les virages (hanches en retard sur le cap, buste en avance), posture de départ et d'arrêt.
 import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
@@ -13,8 +14,8 @@ export interface People {
   hide(i: number): void;
   /** Envoie les poses au GPU. Avec la caméra : cadrage (personnes hors champ non dessinées) et niveau de détail ; avec (x, z) seuls (tests) : niveau de détail seulement. */
   commit(cam?: THREE.Camera | number, cz?: number): void; profileOf(i: number): number;
-  /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
-  debug(i: number, cycle: number, up?: number): void;
+  /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ou le temps de chute (s) ; la vitesse suivante est prise sans lissage. */
+  debug(i: number, cycle: number, up?: number, fall?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
 }
@@ -47,8 +48,13 @@ const CLIPS: Record<string, Clip> = (() => {
   }
   return out;
 })();
-const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
+const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, FALL = CLIPS.chute, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
+// Chute (clip « encaisse un coup et part en arrière ») : la personne touche le sol à FALL_LAND s ; tant que la simulation couche le corps (tilt),
+// le clip avance au moins au rythme de tilt, puis sur sa propre horloge. Il finit dans la pose d'où part le relevé.
+const FALL_LAND = 0.22;
+// Os du haut du corps (spine_02 et descendants) : tournés d'un bloc dans les virages et les départs
+const UPPER = META.bones.map((_, b) => { let a = b; while (a >= 0 && a !== B.spine_02) a = META.parent[a]; return a === B.spine_02; });
 
 function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
 
@@ -118,6 +124,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   // État par personne
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), d2s = new Float32Array(n), culled = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
+  const hd = new Float32Array(n), yaw = new Float32Array(n), lean = new Float32Array(n), fallT = new Float32Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
   const corr = rest.map(R => META.bones.map((_, b) => { const d = ANIM.dirs[b], kid = META.parent.indexOf(b); return d ? new THREE.Quaternion().setFromUnitVectors(R[kid].clone().sub(R[b]).normalize(), new THREE.Vector3(d[0], d[1], d[2])) : new THREE.Quaternion(); }));
@@ -132,6 +139,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const Q = Array.from({ length: NB }, () => new THREE.Quaternion()), P = Array.from({ length: NB }, () => new THREE.Vector3());
   const e = new THREE.Euler(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), v = new THREE.Vector3(), M = new THREE.Matrix4(), Rm = new THREE.Matrix4(), T = new THREE.Matrix4(), c = new THREE.Color(), ONE = new THREE.Vector3(1, 1, 1);
   const eul = (out: THREE.Quaternion, rx: number, ry: number, rz: number) => out.setFromEuler(e.set(rx, ry, rz, 'YXZ'));
+  const clamp = (x: number, m: number) => Math.max(-m, Math.min(m, x));
   const sstep = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   // Mélange de clips : somme pondérée des rotations (même hémisphère), du bassin et de la garde au sol
   const acc = new Float32Array(FS); let wsum = 0;
@@ -158,13 +166,17 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
     probe(i) { probed = i; return probeOut; },
-    debug(i, cycle, up) { cyc[i] = cycle; snap[i] = 1; if (up !== undefined) { fallen[i] = 2; rise[i] = up; } },
+    debug(i, cycle, up, fall) { cyc[i] = cycle; snap[i] = 1; if (up !== undefined) { fallen[i] = 2; rise[i] = up; } if (fall !== undefined) { fallen[i] = 1; fallT[i] = fall; prevTilt[i] = 0; } },
     pose(i, q, t) {
       const pf = prof[i], R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y, tilt = q.tilt ?? 0;
       // Temps écoulé et distance parcourue depuis la dernière image de cette personne
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
       let dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0; lx[i] = q.x; ly[i] = q.y;
       const ease = (k: number) => fresh ? 1 : 1 - Math.exp(-dt * k);
+      // Cap et vitesse : vitesse de lacet lissée (virages) et accélération lissée (départs, arrêts) ; nulles après un saut ou une remise à zéro
+      let dh = q.h - hd[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); hd[i] = q.h;
+      yaw[i] += ((fresh || dt <= 0 || Math.abs(dh) > 1 ? 0 : dh / dt) - yaw[i]) * ease(12);
+      lean[i] += ((fresh ? 0 : (q.speed - spd[i]) * 9) - lean[i]) * ease(5);
       spd[i] += (q.speed - spd[i]) * ease(9); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4);
       const sp = spd[i];
       // Marche et course : le cycle avance avec la distance parcourue (une foulée du clip = sa longueur réelle à l'échelle du profil), les pieds ne glissent donc pas
@@ -174,11 +186,13 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       cyc[i] = (cyc[i] + dist / stride) % 1;
       const move = sstep(0.08, 0.5 * vW, sp);
       // Renversé : fondu vers la pose allongée pendant la chute, puis clip « se relever » joué sur sa propre horloge
-      if (tilt > 0.05 && tilt >= prevTilt[i] - 1e-4) fallen[i] = 1;
+      if (tilt > 0.05 && tilt >= prevTilt[i] - 1e-4) { if (fallen[i] !== 1) fallT[i] = 0; else fallT[i] += dt; fallen[i] = 1; }
       else if (fallen[i] === 1) { if (tilt > 0.05 && prevTilt[i] - tilt < 0.5) { fallen[i] = 2; rise[i] = 0; } else fallen[i] = 0; }
       if (fallen[i] === 2) { rise[i] += dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
       prevTilt[i] = tilt;
-      const sol = fallen[i] === 1 ? sstep(0, 1, tilt / (Math.PI / 2)) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
+      const sol = fallen[i] === 1 ? Math.max(sstep(0, 1, tilt / (Math.PI / 2)), sstep(0, 0.08, fallT[i])) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
+      // Chute : clip joué depuis le choc, au moins aussi avancé que la bascule de la simulation ; au relevé, sa dernière image s'efface vers le clip « se relever »
+      const fallS = Math.max(fallT[i], tilt / (Math.PI / 2) * FALL_LAND), wUp = fallen[i] === 2 ? sstep(0, 0.1, rise[i]) : 0;
       const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
       add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
@@ -186,7 +200,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       add(JOG, cyc[i] * JOG.n, live * move * wJ);
       add(RUN, cyc[i] * RUN.n, live * move * wR);
       add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull);
-      add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
+      add(FALL, fallen[i] === 2 ? FALL.n - 1 : fallS / FALL.dur * (FALL.n - 1), sol * (1 - wUp));
+      add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol * wUp);
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
       const o4 = NB * 4; P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH / wsum, R[B.pelvis].y + acc[o4 + 1] * hipH / wsum, R[B.pelvis].z + acc[o4 + 2] * hipH / wsum);
       // Câlin : les deux bras se tendent vers l'avant (calculé), en fondu sur la pose du clip
@@ -194,9 +209,16 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         const z0 = q0[pf]; qa.copy(Q[B.spine_03]);
         for (const side of [1, -1]) {
           const L = side < 0, up = L ? B.upperarm_l : B.upperarm_r, lo = L ? B.lowerarm_l : B.lowerarm_r, ha = L ? B.hand_l : B.hand_r;
-          eul(qb, side * 0.2, 0, 1.25); qc.copy(qa).multiply(qb); Q[up].slerp(qb.copy(qc).multiply(L ? z0.uL : z0.uR), hugA[i]);
-          eul(qb, 0, side * -0.85, 0.35); qc.multiply(qb).multiply(L ? z0.fL : z0.fR); Q[lo].slerp(qc, hugA[i]); Q[ha].slerp(qc, hugA[i]);
+          eul(qb, side * 0.42, 0, 1.32); qc.copy(qa).multiply(qb); Q[up].slerp(qb.copy(qc).multiply(L ? z0.uL : z0.uR), hugA[i]);
+          eul(qb, 0, side * -1.05, 0.55); qc.multiply(qb).multiply(L ? z0.fL : z0.fR); Q[lo].slerp(qc, hugA[i]); Q[ha].slerp(qc, hugA[i]);
         }
+      }
+      // Virage : le corps penche vers l'intérieur (depuis les chevilles), les hanches suivent le cap avec retard et le buste le devance.
+      // Départ et arrêt : le corps se penche dans le sens de l'accélération, le buste deux fois plus que l'ensemble.
+      const roll = clamp(1.2 * Math.atan(sp * yaw[i] / 9.81), 0.28) * move * live, lag = clamp(yaw[i] * 0.1, 0.25) * move * live, pitch = clamp(lean[i] * 0.04, 0.2) * live;
+      if (Math.abs(lag) + Math.abs(pitch) > 1e-3) {
+        eul(qb, 0, lag * 1.5, -pitch * 0.6);
+        for (let b = 0; b < NB; b++) if (UPPER[b]) Q[b].premultiply(qb);
       }
       // Positions le long de la chaîne, puis appui : debout, le pied le plus bas est à la hauteur voulue par le clip ; allongé, rien ne passe sous le sol
       for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(v.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
@@ -207,7 +229,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       for (let b = 0; b < NB; b++) P[b].y -= dy;
       if (i === probed) for (let b = 0; b < NB; b++) P[b].toArray(probeOut, b * 3);
       // Racine : position et cap (la pose allongée vient du clip, plus de bascule du corps entier)
-      Rm.makeRotationY(q.h); Rm.setPosition(q.x, q.lift ?? 0, -q.y);
+      Rm.makeRotationFromQuaternion(eul(qa, -roll, q.h - lag, -pitch * 0.4)); Rm.setPosition(q.x, q.lift ?? 0, -q.y);
       const o = i * NB * 12;
       for (let b = 0; b < NB; b++) {
         M.compose(P[b], Q[b], ONE); T.makeTranslation(-R[b].x, -R[b].y, -R[b].z); M.multiply(T).premultiply(Rm);

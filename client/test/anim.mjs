@@ -26,4 +26,52 @@ const slide = await p.evaluate(() => { const g = window.__game, P = g.people, ou
     sp.sort((a, b) => a - b); out[v.toFixed(1)] = sp.length ? [+(sp.reduce((a, b) => a + b, 0) / sp.length).toFixed(2), +sp[Math.floor(sp.length * 0.95)].toFixed(2), sp.length] : null; }
   P.probe(-1); P.hide(0); return out; });
 console.log('glissement (m/s) moyenne, 95e centile, images au sol :', JSON.stringify(slide));
-await p.screenshot({ path: '../qa/p-direct-promeneur.jpg', type: 'jpeg', quality: 85 }); console.log(JSON.stringify(r), errs); await b.close();
+await p.screenshot({ path: '../qa/p-direct-promeneur.jpg', type: 'jpeg', quality: 85 }); console.log(JSON.stringify(r), errs);
+// T3 : séquences d'images de ce qui s'ajoute par-dessus les clips (virage, départ, arrêt, chute) et poses de près (câlin, au sol).
+// Chaque figurant est le même profil à un instant différent ; pour le virage et les départs, chacun est simulé image par image (1/60 s)
+// pendant 2 s, parce que l'inclinaison dépend des vitesses lissées. Caméra et figurants sur l'esplanade est (70, −45).
+const p2 = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 2 })).newPage(); p2.on('pageerror', e => errs.push(String(e)));
+await p2.goto('file://' + process.cwd() + '/dist/index.html#test'); await p2.waitForFunction(() => window.__game);
+await p2.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+const t3 = async (name, fn, arg, band = [0.25, 0.78]) => { const r = await p2.evaluate(fn, arg); await p2.screenshot({ path: `../qa/t3-${name}.jpg`, type: 'jpeg', quality: 86, ...(band ? { clip: { x: 0, y: 520 * band[0], width: 1100, height: 520 * (band[1] - band[0]) } } : {}) }); console.log('t3-' + name, JSON.stringify(r ?? null)); };
+await p2.evaluate(() => { const g = window.__game; for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; pd.tilt = 0; pd.z = 0; } g.setWalker({ x: -70, y: 50 }); g.step(1); g.render();
+  window.__pal = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a];
+  // Figurants alignés en x autour de 70, tournés par rapport à la caméra (à cz) : vue 'profil' | 'face' | 'dos'
+  window.__row = (n, gap, view, d) => Array.from({ length: n }, (_, i) => { const x = 70 + (i - (n - 1) / 2) * gap, toCam = Math.atan2(-d, 70 - x); return { x, h: view === 'profil' ? toCam + Math.PI / 2 : view === 'dos' ? toCam + Math.PI : toCam }; });
+  window.__cam = (d, camY, lookY, fov) => { const g = window.__game; g.people.commit(70, 45 + d); g.shot(70, camY, 45 + d, 70, lookY, 45, fov); }; });
+// Chute : 8 instants du clip (0 à 0,7 s), la bascule de la simulation (tilt) suit le même rythme
+for (const view of ['profil', 'face']) await t3(`seq-chute-${view}`, view => { const P = window.__game.people, n = 8, d = 11, row = window.__row(n, 1.5, view, d);
+  row.forEach((r, i) => { const k = view === 'profil' ? i : n - 1 - i, ft = k / (n - 1) * 0.7; P.look(i, 0, window.__pal[0]); P.debug(i, 0, undefined, ft); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0, tilt: Math.min(Math.PI / 2, ft / 0.22 * Math.PI / 2) }, 3); });
+  window.__cam(d, 1.6, 0.7, 30); }, view, [0.2, 0.8]);
+// Virage : chaque figurant marche droit puis tourne à gauche à vitesse de lacet constante ; de gauche à droite, 0 à 0,7 s après le début du virage.
+// Le chemin est intégré à rebours depuis la position finale, pour que chacun finisse sur le rang, tourné comme la vue le demande.
+for (const [nm, v, om, view] of [['marche-dos', 1.3, 1.2, 'dos'], ['marche-face', 1.3, 1.2, 'face'], ['course-dos', 5, 0.9, 'dos']]) await t3(`seq-virage-${nm}`, ([v, om, view]) => { const P = window.__game.people, n = 8, d = 11, row = window.__row(n, 1.5, view, d), K = 120;
+  row.forEach((r, i) => { const k = view === 'face' ? n - 1 - i : i, sw = Math.round(k / (n - 1) * 42), H = [], X = [], Y = []; X[K] = r.x; Y[K] = -45;
+    for (let j = 0; j <= K; j++) H[j] = r.h - om * Math.min(sw, K - j) / 60;
+    for (let j = K; j > 0; j--) { X[j - 1] = X[j] - v / 60 * Math.cos(H[j]); Y[j - 1] = Y[j] - v / 60 * Math.sin(H[j]); }
+    P.look(i, 0, window.__pal[0]); P.debug(i, i * 0.37 % 1);
+    for (let j = 0; j <= K; j++) P.pose(i, { x: X[j], y: Y[j], h: H[j], phase: 0, speed: v }, 3 + j / 60); });
+  window.__cam(d, 1.3, 0.9, 30); return { v, om }; }, [v, om, view]);
+// Virage en continu : course sur un cercle de 6 m de rayon, 8 figurants répartis sur le cercle
+await t3('seq-virage-cercle', () => { const g = window.__game, P = g.people, n = 8, v = 5, rad = 6, cx = 70, cy = -45 - 2;
+  for (let i = 0; i < n; i++) { P.look(i, 0, window.__pal[0]); P.debug(i, i * 0.37 % 1); const th0 = -Math.PI / 2 + i / n * 2 * Math.PI;
+    for (let k = 0; k <= 120; k++) { const th = th0 + v / rad * k / 60; P.pose(i, { x: cx + rad * Math.cos(th), y: cy + rad * Math.sin(th), h: th + Math.PI / 2, phase: 0, speed: v }, 3 + k / 60); } }
+  P.commit(cx, 45 + rad + 8); g.shot(cx, 4, -cy + rad + 7, cx, 0.6, -cy, 40); }, null, [0.1, 0.9]);
+// Départ et arrêt : vitesse de marche qui passe de 0 à 1,3 m/s (ou l'inverse) ; de gauche à droite, 0 à 0,7 s après le changement
+for (const [nm, v0, v1] of [['depart', 0, 1.3], ['arret', 1.3, 0]]) await t3(`seq-${nm}`, ([v0, v1]) => { const P = window.__game.people, n = 8, d = 10, row = window.__row(n, 1.7, 'profil', d);
+  row.forEach((r, i) => { P.look(i, 0, window.__pal[0]); P.debug(i, 0.3); const sw = 120 - Math.round(i / (n - 1) * 42); let x = 0;
+    for (let k = 0; k <= 120; k++) { const v = k < sw ? v0 : v1; x += v / 60; P.pose(i, { x: r.x, y: -45 + x, h: r.h, phase: 0, speed: v }, 3 + k / 60); } });
+  window.__cam(d, 1.2, 0.9, 30); }, [v0, v1]);
+// Câlin et au sol, de près (T5)
+for (const view of ['profil', 'face']) await t3(`calin-${view}`, view => { const P = window.__game.people, d = 4.6, row = window.__row(2, 1.6, view, d);
+  row.forEach((r, i) => { P.look(i, 4 + i, window.__pal[1 + i]); P.debug(i, 0); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0, hug: true }, 3); }); window.__cam(d, 1.3, 1.05, 26); }, view, [0.08, 0.92]);
+for (const view of ['profil', 'face', 'dos']) await t3(`au-sol-${view}`, view => { const P = window.__game.people, d = 5, row = window.__row(2, 2.6, view, d);
+  row.forEach((r, i) => { P.look(i, i ? 3 : 0, window.__pal[i]); P.debug(i, 0, undefined, 0.75); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0, tilt: Math.PI / 2 }, 3); }); window.__cam(d, 1.6, 0.25, 30); }, view, [0.3, 0.9]);
+// Dans le jeu : un promeneur projeté par la simulation (mêmes champs que knockPed), six images à 0,1 s d'intervalle, caméra fixe
+for (let k = 0; k < 6; k++) await t3(`jeu-chute-${k + 1}`, k => { const g = window.__game, pd = g.peds[0];
+  g.clock(20000 + k * 100);
+  if (k === 0) { pd.st.x = 70; pd.st.y = -45; pd.st.h = Math.PI / 2; pd.tilt = 0; pd.z = 0; pd.st.vx = 0; pd.st.vy = 4.5; pd.vz = 3; pd.down = 4; pd.spin = Math.PI / 2; pd.wait = 0; g.render(); }
+  else { g.step(6); g.render(); }
+  g.shot(70 + 7, 1.5, 45 + 1, 70, 0.7, 45 - 1, 30); return { y: +pd.st.y.toFixed(2), z: +pd.z.toFixed(2), tilt: +pd.tilt.toFixed(2) }; }, k, [0.2, 0.8]);
+await p2.evaluate(() => window.__game.clock(null));
+console.log('erreurs', JSON.stringify(errs)); await b.close();
