@@ -3,7 +3,7 @@
 // Ce repère est tourné de ROT_DEG (≈ 26°) par rapport au nord géographique : la place réelle n'est pas orientée plein nord.
 // Dimensions et positions réelles : shared/map-data.ts, généré par tools/map/extract.py depuis OpenStreetMap
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
-// ligne de départ, bancs et kiosques, zones de promenade.
+// ligne de départ, bancs et kiosques, zones de promenade, contour de jeu de l'esplanade piétonne est.
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_REF, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { CAR_SPAWNS } from './proto';
 
@@ -41,8 +41,13 @@ function inPoly(poly: readonly [number, number][], x: number, y: number): boolea
   }
   return c;
 }
-// Nature du sol en un point : terre-plein, ancien fossé, trottoir du pourtour ou refuge (« walk »), ou chaussée.
-export function surfaceAt(x: number, y: number): 'island' | 'block' | 'walk' | 'road' {
+// Esplanade piétonne de la moitié est (aménagement de 2024) : dans OpenStreetMap, plus aucune voie ne traverse l'est de la place,
+// entre le terre-plein et la terrasse des Tuileries, de la bordure sud jusqu'à la voie nord (accès depuis la rue de Rivoli, y ≈ 128
+// à 164). Contour de jeu : bordure est du terre-plein, bord est de l'accès de la rue Royale et du pont (x ≈ 19,5), bordures relevées.
+export const PLAZA: [number, number][] = [[19.5, EDGE.south], [EDGE.east, EDGE.south], [EDGE.east, 128], [19.5, 128], [19.5, 80], [15, 78], [15, -78], [19.5, -80]];
+// Nature du sol en un point : terre-plein, ancien fossé, trottoir du pourtour ou refuge (« walk »), esplanade piétonne est
+// (« plaza »), ou chaussée.
+export function surfaceAt(x: number, y: number): 'island' | 'block' | 'walk' | 'plaza' | 'road' {
   if (Math.abs(x) < 17 && Math.abs(y) < 80 && inPoly(OSM_ISLAND, x, y)) return 'island';
   if (Math.abs(x) > 18 && Math.abs(x) < 92 && Math.abs(y) < 130) for (const b of BLOCKS) if (inPoly(b, x, y)) return 'block';
   if (y > EDGE.north && Math.abs(x) > EDGE.royaleHalf) return 'walk';
@@ -50,6 +55,7 @@ export function surfaceAt(x: number, y: number): 'island' | 'block' | 'walk' | '
   if (x > EDGE.east && Math.abs(y) > EDGE.gateHalf) return 'walk';
   if (x < EDGE.west && Math.abs(y) > EDGE.avenueHalf) return 'walk';
   if (Math.abs(y) > 118) for (const b of ISLETS) if (inPoly(b, x, y)) return 'walk';
+  if (x > 14 && inPoly(PLAZA, x, y)) return 'plaza';
   return 'road';
 }
 // Vrai si un objet de rayon r posé en (x, y) est entièrement hors chaussée.
@@ -60,37 +66,87 @@ export function offRoad(x: number, y: number, r = 0): boolean {
 // Ligne de départ du Tour : segment sur l'axe est, de x0 à x1, à y = 0 (du terre-plein au bord des anciens fossés).
 export const START_LINE = { x0: ISLAND.hw, x1: 55, y: 0 };
 
-// Voies de circulation autour du terre-plein (rectangles arrondis, parcourus dans le sens inverse des aiguilles d'une montre).
-// Elles suivent les deux files réelles de l'anneau (axes à environ 31 m et 45 m de l'axe de la place).
-export interface Lane { a: number; b: number; r: number }
+// Voies de la circulation automatique : boucles fermées suivant le schéma réel relevé dans OpenStreetMap (2024). La moitié est
+// est piétonne ; les voitures roulent à l'ouest. Chaque voie est une ligne brisée fermée dont les angles sont arrondis (rayon r),
+// parcourue dans l'ordre des points, sur la droite. Les deux boucles ne se croisent jamais (vérifié par un test).
+//  - voie 0, « grande boucle » (sens inverse des aiguilles d'une montre) : accès du pont → file nord (x ≈ −25) de la chaussée
+//    ouest → accès de la rue Royale → voie nord (y ≈ 148) vers l'ouest → voie du pourtour ouest (x ≈ −99) vers le sud → voie sud
+//    (y ≈ −135) vers l'est → accès du pont ;
+//  - voie 1, « navette » : file sud de la chaussée ouest (x ≈ −45) jusqu'à l'accès du pont, demi-tour devant le refuge du pont,
+//    remontée par la file nord (x ≈ −30) jusqu'à l'accès de la rue Royale, demi-tour.
+export interface Lane { pts: readonly [number, number][]; r: number }
 export const LANES: Lane[] = [
-  { a: 31, b: ISLAND.hh + 7.6, r: 26 },
-  { a: 45, b: ISLAND.hh + 13.1, r: 40 },
+  { r: 10, pts: [[8, -124], [8, -106], [3, -92], [-8, -80], [-20, -68], [-24.5, -56], [-24.5, 60], [-20, 78], [-4, 95], [2, 110], [2, 140], [-20, 148], [-63.3, 147],
+    [-71.8, 143.5], [-77.4, 138.9], [-83.1, 133.2], [-86.1, 129.2], [-89, 125], [-92.2, 120], [-96, 113.9], [-98.6, 107], [-98.8, -94], [-78, -130.6], [-71, -135.4], [8, -135.4]] },
+  { r: 4.5, pts: [[-17, 130], [-18, 112], [-28, 98], [-40, 86], [-45, 70], [-45, -66], [-41, -80], [-35, -88], [-26, -95], [-18, -100], [-12, -105], [-12, -124], [-3, -124],
+    [-3, -105], [-8, -92], [-16, -80], [-26, -68], [-30, -56], [-30, 80], [-20, 95], [-12, 112], [-8, 130]] },
 ];
-// Lignes pointillées peintes : entre le terre-plein et la première file, puis entre les deux files.
-export const LANE_EDGES: Lane[] = [{ a: 24, b: ISLAND.hh + 4, r: 20 }, { a: 38, b: ISLAND.hh + 10.4, r: 33 }];
-export function laneLength(l: Lane): number { return 4 * (l.a - l.r) + 4 * (l.b - l.r) + 2 * Math.PI * l.r; }
-// Distance d'un point à l'axe d'une voie.
+// Tracé développé d'une voie : segments droits et arcs de raccordement, avec l'abscisse curviligne de départ de chacun.
+interface Piece { s0: number; len: number; x: number; y: number; ux: number; uy: number; cx: number; cy: number; a0: number; da: number; r: number }
+const paths = new Map<Lane, { pieces: Piece[]; L: number }>();
+function lanePath(l: Lane): { pieces: Piece[]; L: number } {
+  let p = paths.get(l); if (p) return p;
+  const n = l.pts.length, pieces: Piece[] = [];
+  let s = 0;
+  const arcs: { cx: number; cy: number; a0: number; da: number; r: number; len: number; in: [number, number]; out: [number, number] }[] = [];
+  for (let i = 0; i < n; i++) {
+    const P = l.pts[i], A = l.pts[(i - 1 + n) % n], B = l.pts[(i + 1) % n];
+    let ax = A[0] - P[0], ay = A[1] - P[1], bx = B[0] - P[0], by = B[1] - P[1];
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by); ax /= la; ay /= la; bx /= lb; by /= lb;
+    const cosT = Math.max(-1, Math.min(1, ax * bx + ay * by)), theta = Math.acos(cosT);   // angle intérieur au sommet
+    if (theta > Math.PI - 1e-3) { arcs.push({ cx: P[0], cy: P[1], a0: 0, da: 0, r: 0, len: 0, in: [P[0], P[1]], out: [P[0], P[1]] }); continue; }   // sommet aligné : pas d'arc
+    const r = Math.min(l.r, Math.tan(theta / 2) * Math.min(la, lb) * 0.49), t = r / Math.tan(theta / 2);   // recul des tangentes
+    const pin: [number, number] = [P[0] + ax * t, P[1] + ay * t], pout: [number, number] = [P[0] + bx * t, P[1] + by * t];
+    const mx = ax + bx, my = ay + by, ml = Math.hypot(mx, my), d = r / Math.sin(theta / 2);
+    const cx = P[0] + mx / ml * d, cy = P[1] + my / ml * d;
+    const a0 = Math.atan2(pin[1] - cy, pin[0] - cx); let da = Math.atan2(pout[1] - cy, pout[0] - cx) - a0;
+    if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+    arcs.push({ cx, cy, a0, da, r, len: Math.abs(da) * r, in: pin, out: pout });
+  }
+  for (let i = 0; i < n; i++) {
+    const a = arcs[i], next = arcs[(i + 1) % n];
+    if (a.len > 0) { pieces.push({ s0: s, len: a.len, x: 0, y: 0, ux: 0, uy: 0, cx: a.cx, cy: a.cy, a0: a.a0, da: a.da, r: a.r }); s += a.len; }
+    const dx = next.in[0] - a.out[0], dy = next.in[1] - a.out[1], L = Math.hypot(dx, dy);
+    pieces.push({ s0: s, len: L, x: a.out[0], y: a.out[1], ux: dx / L, uy: dy / L, cx: 0, cy: 0, a0: 0, da: 0, r: 0 }); s += L;
+  }
+  p = { pieces, L: s }; paths.set(l, p); return p;
+}
+export function laneLength(l: Lane): number { return lanePath(l).L; }
+// Distance d'un point à l'axe d'une voie (exacte : segments et arcs).
 export function laneDist(l: Lane, x: number, y: number): number {
-  const qx = Math.abs(x) - (l.a - l.r), qy = Math.abs(y) - (l.b - l.r);
-  return Math.abs(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - l.r);
+  let best = Infinity;
+  for (const p of lanePath(l).pieces) {
+    let d: number;
+    if (p.r > 0) {
+      let a = Math.atan2(y - p.cy, x - p.cx) - p.a0; const sgn = Math.sign(p.da);
+      a = ((a * sgn) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);   // angle parcouru depuis l'entrée, dans le sens de l'arc
+      if (a <= Math.abs(p.da)) d = Math.abs(Math.hypot(x - p.cx, y - p.cy) - p.r);
+      else { const e = p.a0 + p.da; d = Math.min(Math.hypot(x - p.cx - Math.cos(p.a0) * p.r, y - p.cy - Math.sin(p.a0) * p.r), Math.hypot(x - p.cx - Math.cos(e) * p.r, y - p.cy - Math.sin(e) * p.r)); }
+    } else {
+      const t = Math.max(0, Math.min(p.len, (x - p.x) * p.ux + (y - p.y) * p.uy));
+      d = Math.hypot(x - p.x - p.ux * t, y - p.y - p.uy * t);
+    }
+    if (d < best) best = d;
+  }
+  return best;
 }
 const offLanes = (x: number, y: number, d: number) => LANES.every(l => laneDist(l, x, y) > d);
 
 // Point à l'abscisse curviligne s sur une voie : position et cap.
 export function lanePoint(l: Lane, s: number, out: { x: number; y: number; h: number }): void {
-  const sv = 2 * (l.b - l.r), sh = 2 * (l.a - l.r), arc = Math.PI * l.r / 2, L = 2 * sv + 2 * sh + 4 * arc;
+  const { pieces, L } = lanePath(l);
   s = ((s % L) + L) % L;
-  const cx = l.a - l.r, cy = l.b - l.r;
-  const corner = (ox: number, oy: number, a0: number, d: number) => { const a = a0 + d / l.r; out.x = ox + Math.cos(a) * l.r; out.y = oy + Math.sin(a) * l.r; out.h = a + Math.PI / 2; };
-  if (s < sv) { out.x = l.a; out.y = -cy + s; out.h = Math.PI / 2; return; } s -= sv;
-  if (s < arc) { corner(cx, cy, 0, s); return; } s -= arc;
-  if (s < sh) { out.x = cx - s; out.y = l.b; out.h = Math.PI; return; } s -= sh;
-  if (s < arc) { corner(-cx, cy, Math.PI / 2, s); return; } s -= arc;
-  if (s < sv) { out.x = -l.a; out.y = cy - s; out.h = -Math.PI / 2; return; } s -= sv;
-  if (s < arc) { corner(-cx, -cy, Math.PI, s); return; } s -= arc;
-  if (s < sh) { out.x = -cx + s; out.y = -l.b; out.h = 0; return; } s -= sh;
-  corner(cx, -cy, 1.5 * Math.PI, s);
+  let lo = 0, hi = pieces.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pieces[mid].s0 <= s) lo = mid; else hi = mid - 1; }
+  const p = pieces[lo], u = s - p.s0;
+  if (p.r > 0) { const a = p.a0 + Math.sign(p.da) * u / p.r; out.x = p.cx + Math.cos(a) * p.r; out.y = p.cy + Math.sin(a) * p.r; out.h = a + Math.sign(p.da) * Math.PI / 2; }
+  else { out.x = p.x + p.ux * u; out.y = p.y + p.uy * u; out.h = Math.atan2(p.uy, p.ux); }
+}
+// Points échantillonnés le long d'une voie, tous les `step` mètres (rendu des marquages, tests).
+export function laneSamples(l: Lane, step: number, offset = 0): [number, number][] {
+  const out: [number, number][] = [], p = { x: 0, y: 0, h: 0 }, L = laneLength(l);
+  for (let s = 0; s < L; s += step) { lanePoint(l, s, p); out.push([p.x - Math.sin(p.h) * offset, p.y + Math.cos(p.h) * offset]); }
+  return out;
 }
 
 // ---------- Monuments et mobilier : mêmes positions pour le rendu et pour les collisions ----------
@@ -134,12 +190,14 @@ for (const [x, y, h] of BENCHES) { const ns = Math.abs(Math.sin(h)) < 0.5; STATI
 for (const [x, y] of KIOSKS) STATICS.push({ kind: 'circle', x, y, r: 1.35, tag: 'kiosk' });
 
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,
-// trottoirs nord et sud.
+// trottoirs nord et sud, puis l'esplanade piétonne de l'est (entre le terre-plein et les fossés est, axe vers la grille des
+// Tuileries, bande sud-est, bande est le long des candélabres).
 export const PED_ZONES: [number, number, number, number][] = [
   [-ISLAND.hw + 3.5, ISLAND.hw - 3.5, -55, 55],
   [58, 83, 17, 80], [-83, -58, 17, 80], [58, 83, -80, -17], [-83, -58, -80, -17],
   [36, 58, 110, 120], [-58, -36, 110, 120], [36, 58, -120, -110], [-58, -36, -120, -110],
   [14, 102, 165.5, 170], [-102, -14, 165.5, 170], [22, 102, -170, -165.5], [-102, -22, -170, -165.5],
+  [20, 50, -76, 76], [56, 100, -10, 10], [23, 100, -141, -131], [93, 100, -125, 125],
 ];
 
 // Mobilier renversable : potelets du terre-plein (kind 0) et feux des passages piétons (kind 1).
@@ -172,6 +230,11 @@ function toKerb(x: number, y: number, max: number): [number, number] | null {
   }
   return null;
 }
+// Vrai s'il y a de la chaussée à moins de `d` mètres : un feu qui n'en borde plus aucune (esplanade est) a été déposé.
+function nearRoad(x: number, y: number, d: number): boolean {
+  for (let k = 0; k < 16; k++) if (surfaceAt(x + Math.cos(k * Math.PI / 8) * d, y + Math.sin(k * Math.PI / 8) * d) === 'road') return true;
+  return false;
+}
 export const BOLLARD_INSET = 0.35;
 export function makeProps(): Prop[] {
   const out: Prop[] = [];
@@ -188,7 +251,7 @@ export function makeProps(): Prop[] {
   for (const [sx, sy] of OSM_SIGNALS) {
     const k = inWorld(sx, sy, 1) ? toKerb(sx, sy, 9) : null; if (!k) continue;
     const [x, y] = k;
-    if (!inWorld(x, y, 1) || !offLanes(x, y, 3.2) || kept.some(q => Math.hypot(q[0] - x, q[1] - y) < 5) || CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < 4.5)) continue;
+    if (!inWorld(x, y, 1) || !offLanes(x, y, 3.2) || !nearRoad(x, y, 2) || kept.some(q => Math.hypot(q[0] - x, q[1] - y) < 5) || CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < 4.5)) continue;
     if (STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 0.6 : Math.abs(x - s.x) < s.hw + 0.5 && Math.abs(y - s.y) < s.hh + 0.5) || out.some(q => Math.hypot(q.x - x, q.y - y) < 0.8)) continue;
     kept.push([x, y]);
     const h = Math.abs(x) * 1.6 > Math.abs(y) ? (x > 0 ? Math.PI : 0) : (y > 0 ? -Math.PI / 2 : Math.PI / 2);

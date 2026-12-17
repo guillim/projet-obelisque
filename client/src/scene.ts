@@ -3,7 +3,7 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Lane, type Prop } from '@shared/world';
+import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANES, laneSamples, makeProps, PLAZA, START_LINE, STATICS, WORLD, type Prop } from '@shared/world';
 import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 
 const HAZE = 0xf1d3ac;
@@ -35,7 +35,7 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     const s = W / (WORLD.halfW * 2);
     const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
     const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
-    const lane = (l: Lane, d = 0) => roundRect(g, X(-l.a - d), Y(l.b + d), (l.a + d) * 2 * s, (l.b + d) * 2 * s, (l.r + d) * s);
+    const lane = (i: number, d = 0) => { const pts = laneSamples(LANES[i], 1, d); g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
     const joints = (step: number, alpha: number) => { g.lineWidth = 1; g.strokeStyle = `rgba(130,108,76,${alpha})`;
       for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
       for (let y = -WORLD.halfH; y <= WORLD.halfH; y += step) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); } };
@@ -49,15 +49,18 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     ];
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     g.fillStyle = '#d9c8a4'; g.fill(); g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke(); g.clip(); joints(3, 0.25); g.restore();
-    // Usure : bandes plus sombres là où passent les roues ; files en pointillés
+    // Esplanade piétonne de l'est (2024) : grandes dalles de granit clair, sans aucun marquage routier
+    g.fillStyle = '#ccc6b7'; poly(PLAZA); g.fill(); g.save(); g.clip(); joints(4, 0.3); joints(1.33, 0.08); g.restore();
+    g.lineWidth = 0.6 * s; g.strokeStyle = '#b5ab96'; poly(PLAZA); g.stroke();
+    // Usure : bandes plus sombres là où passent les roues ; files en pointillés, de part et d'autre de chaque voie automatique
     g.lineWidth = 2.2 * s; g.strokeStyle = 'rgba(30,28,34,0.10)';
-    for (const l of LANES) for (const d of [-0.8, 0.8]) { lane(l, d); g.stroke(); }
+    for (let i = 0; i < LANES.length; i++) for (const d of [-0.8, 0.8]) { lane(i, d); g.stroke(); }
     g.setLineDash([3 * s, 5 * s]); g.lineWidth = 0.22 * s; g.strokeStyle = 'rgba(245,240,225,0.7)';
-    for (const l of LANE_EDGES) { lane(l); g.stroke(); }
+    for (let i = 0; i < LANES.length; i++) for (const d of [-2.75, 2.75]) { lane(i, d); g.stroke(); }
     g.setLineDash([]);
-    // Passages piétons dans les quatre ouvertures de l'axe
+    // Passages piétons : axe ouest (vers les Champs-Élysées), accès de la rue Royale et du pont
     g.fillStyle = 'rgba(245,240,225,0.8)';
-    for (const sx of [-1, 1]) for (let i = -7; i <= 7; i++) g.fillRect(X(sx * 73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
+    for (let i = -7; i <= 7; i++) g.fillRect(X(-73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
     for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) {

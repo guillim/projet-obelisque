@@ -92,7 +92,7 @@ describe('chocs entre voitures', () => {
 });
 
 import { makeTraffic, stepTraffic } from '@shared/traffic';
-import { laneLength, LANES, surfaceAt, PED_ZONES, laneDist, ISLAND, BLOCKS, START_LINE } from '@shared/world';
+import { laneLength, lanePoint, laneSamples, LANES, surfaceAt, PED_ZONES, laneDist, ISLAND, BLOCKS, PLAZA, START_LINE } from '@shared/world';
 import { OSM_FOUNTAINS, OSM_PAVILIONS } from '@shared/map-data';
 import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 
@@ -104,12 +104,19 @@ describe('circulation', () => {
       if (i % 30 === 0) for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++)
         expect(Math.hypot(cars[a].st.x - cars[b].st.x, cars[a].st.y - cars[b].st.y)).toBeGreaterThan(4.6);
     }
-    for (const c of cars) { expect(c.v).toBeGreaterThan(5); expect(surfaceAt(c.st.x, c.st.y)).toBe('road'); expect(Math.abs(c.st.x)).toBeLessThan(47); expect(Math.abs(c.st.y)).toBeLessThan(93); }
+    for (const c of cars) { expect(c.v).toBeGreaterThan(5); expect(surfaceAt(c.st.x, c.st.y)).toBe('road'); expect(c.st.x).toBeLessThan(14); }
+  });
+  it('suit les voies réelles de la moitié ouest : tout le tracé sur la chaussée, jamais sur l\'esplanade est, voies jamais à moins de 3,5 m', () => {
+    expect(LANES.length).toBe(2);
+    for (const l of LANES) { expect(laneLength(l)).toBeGreaterThan(500); for (const [x, y] of laneSamples(l, 1)) { expect(surfaceAt(x, y)).toBe('road'); expect(x).toBeLessThan(14); } }
+    for (const [x, y] of laneSamples(LANES[0], 1)) expect(laneDist(LANES[1], x, y)).toBeGreaterThan(3.5);
+    const p = { x: 0, y: 0, h: 0 }; lanePoint(LANES[0], 0, p); expect(laneDist(LANES[0], p.x, p.y)).toBeLessThan(0.01);
+    lanePoint(LANES[0], 123.4, p); expect(laneDist(LANES[0], p.x, p.y)).toBeLessThan(0.01); expect(laneDist(LANES[0], p.x + 5 * Math.sin(p.h), p.y - 5 * Math.cos(p.h))).toBeCloseTo(5, 0);
   });
   it('s\'arrête devant un obstacle puis repart', () => {
     const cars = makeTraffic(2).filter(c => c.lane === 0), c = cars[0];
     for (let i = 0; i < 120; i++) stepTraffic(cars, [], DT);
-    const ob = { x: c.st.x + Math.cos(c.st.h) * 18, y: c.st.y + Math.sin(c.st.h) * 18 };
+    const ob = { x: 0, y: 0, h: 0 }; lanePoint(LANES[0], c.s + 18, ob);   // obstacle sur la voie, 18 m devant
     for (let i = 0; i < 300; i++) stepTraffic(cars, [ob], DT);
     expect(c.v).toBeLessThan(0.2); expect(Math.hypot(ob.x - c.st.x, ob.y - c.st.y)).toBeGreaterThan(5);
     for (let i = 0; i < 300; i++) stepTraffic(cars, [], DT);
@@ -164,7 +171,11 @@ describe('carte réelle (OpenStreetMap)', () => {
     expect(ISLAND.hw * 2).toBeGreaterThan(29); expect(ISLAND.hw * 2).toBeLessThan(32); expect(ISLAND.hh * 2).toBeGreaterThan(155); expect(ISLAND.hh * 2).toBeLessThan(160);
     expect(OSM_FOUNTAINS[0][1] - OSM_FOUNTAINS[1][1]).toBeGreaterThan(125); expect(OSM_FOUNTAINS[0][1] - OSM_FOUNTAINS[1][1]).toBeLessThan(130);
     expect(OSM_PAVILIONS.length).toBe(8); expect(BLOCKS.length).toBe(8);
-    expect(surfaceAt(0, 40)).toBe('island'); expect(surfaceAt(70, 50)).toBe('block'); expect(surfaceAt(38, 0)).toBe('road'); expect(surfaceAt(-60, 168)).toBe('walk'); expect(surfaceAt(0, 168)).toBe('road');
+    expect(surfaceAt(0, 40)).toBe('island'); expect(surfaceAt(70, 50)).toBe('block'); expect(surfaceAt(-38, 0)).toBe('road'); expect(surfaceAt(-60, 168)).toBe('walk'); expect(surfaceAt(0, 168)).toBe('road');
+    // Moitié est piétonne (2024) : esplanade du terre-plein à la terrasse des Tuileries ; accès nord (rue de Rivoli), rue Royale et pont encore ouverts
+    for (const [x, y] of [[38, 0], [38, -55], [95, 0], [60, -138], [25, 100], [90, 120]]) expect(surfaceAt(x, y)).toBe('plaza');
+    for (const [x, y] of [[60, 150], [0, 100], [0, -120], [-38, -100], [-97, 0], [-70, 0]]) expect(surfaceAt(x, y)).toBe('road');
+    expect(PLAZA.every(([x]) => x >= 14)).toBe(true);
   });
   it('voitures garées, points d\'apparition et pièces : hors des files, hors des obstacles, dans les limites', () => {
     for (const [x, y] of CAR_SPAWNS) { expect(surfaceAt(x, y)).toBe('road'); expect(clear(x, y, 1.5)).toBe(true); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(4.5); }
@@ -172,12 +183,12 @@ describe('carte réelle (OpenStreetMap)', () => {
     expect(COINS.length).toBe(14);
     for (const [x, y] of COINS) { expect(clear(x, y, 1.2)).toBe(true); expect(Math.abs(x)).toBeLessThan(WORLD.halfW - 2); expect(Math.abs(y)).toBeLessThan(WORLD.halfH - 2); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(2.5); }
   });
-  it('zones de promenade hors chaussée ; mobilier fixe et feux hors des files ; ligne de départ sur la chaussée', () => {
+  it('zones de promenade hors chaussée ; mobilier fixe et feux hors des files ; ligne de départ sur l\'esplanade', () => {
     for (const [x0, x1, y0, y1] of PED_ZONES) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2]]) expect(surfaceAt(x, y)).not.toBe('road');
     for (const s of STATICS) for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : 2);
     const sig = makeProps().filter(p => p.kind === 1); expect(sig.length).toBeGreaterThanOrEqual(6);
     for (const p of sig) for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(3);
-    for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(surfaceAt(x, 0)).toBe('road');
+    for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(surfaceAt(x, 0)).toBe('plaza');
   });
   // Les trois tests suivants empêchent le retour des défauts relevés à la relecture de T6 : mobilier posé sur la chaussée,
   // volumes de collision hors de l'aire de jeu, potelets hors du terre-plein peint, interstice derrière les bancs.

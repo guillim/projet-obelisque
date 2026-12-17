@@ -11,9 +11,10 @@ export function knockPed(p: Ped, vx: number, vy: number): void {
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
   p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0;
 }
-// Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud). Le terre-plein reste le plus fréquenté.
+// Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud, esplanade est). Le terre-plein et
+// l'esplanade piétonne de l'est (zones 13 à 16) sont les plus fréquentés.
 const ZONES = PED_ZONES;
-const WEIGHTS = [0, 1, 0, 2, 9, 3, 0, 4, 10, 5, 6, 11, 0, 7, 8, 12];
+const WEIGHTS = [0, 13, 1, 13, 0, 14, 2, 9, 13, 3, 15, 0, 4, 13, 10, 5, 16, 6, 13, 11, 0, 14, 7, 13, 8, 12, 15, 13];
 const CFG = { speed: 1, accel: 7 }, NO_CARS: never[] = [];
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 

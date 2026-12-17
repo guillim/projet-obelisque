@@ -22,26 +22,27 @@ export const MIN_LAP_S = 9;
 export const HUG_MS = 5000;
 export const AI_CARS = 12;
 // Pièces d'or à ramasser (défi solo chronométré)
-// Sur l'anneau entre les deux files, dans les ouvertures nord et sud, dans deux anciens fossés, sur le terre-plein, sur la voie extérieure.
-export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-97, 60]];
+// Sur l'esplanade est, entre les files de la chaussée ouest, dans les accès nord et sud, dans deux anciens fossés, sur le
+// terre-plein, sur le pourtour.
+export const COINS: [number, number][] = [[38, 0], [38, 55], [8, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-93, 60]];
 export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]
-// Garées le long du terre-plein (quatre) et le long des anciens fossés (deux), à l'écart des files.
+// Garées côté ouest, le seul côté encore ouvert aux voitures : le long du terre-plein (quatre) et le long des anciens fossés
+// ouest (deux), à l'écart des files.
 export const CAR_SPAWNS: [number, number, number, number][] = [
-  [19.5, -40, Math.PI / 2, 0xd8583f],
+  [-19.5, -40, -Math.PI / 2, 0xd8583f],
   [-19.5, 34, -Math.PI / 2, 0x3f78c9],
-  [19.5, 30, Math.PI / 2, 0xf0d9a0],
-  [-19.5, -46, -Math.PI / 2, 0x5aa469],
-  [51.2, 58, Math.PI / 2, 0x8e6fc9],
+  [-19.5, 8, -Math.PI / 2, 0xf0d9a0],
+  [-19.5, -16, -Math.PI / 2, 0x5aa469],
+  [-51.2, 58, -Math.PI / 2, 0x8e6fc9],
   [-51.2, -34, -Math.PI / 2, 0x3fb3a6],
 ];
 
 export const PLAYER_COLORS = [0xe9b548, 0xd8583f, 0x3f78c9, 0x5aa469, 0x8e6fc9, 0x3fb3a6, 0xe07fa5, 0xf2f2f2];
 
-// Point d'apparition à pied : à côté d'une voiture, décalé selon l'identifiant.
+// Point d'apparition à pied : à côté d'une voiture, du côté du trottoir (à l'est, loin des files), décalé selon l'identifiant.
 export function spawnPoint(id: number): [number, number, number] {
   const [x, y] = CAR_SPAWNS[id % CAR_SPAWNS.length];
-  const side = x >= 0 ? 1 : -1;
-  return [x + side * (2.7 + (Math.floor(id / CAR_SPAWNS.length) % 3) * 0.9), y - 1.2, side > 0 ? Math.PI : 0];
+  return [x + 2.4 + (Math.floor(id / CAR_SPAWNS.length) % 3) * 0.3, y - 1.2, Math.PI];
 }

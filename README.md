@@ -19,3 +19,5 @@ Animations (attente, marche, course, se relever, torpeur) : clips de la « Unive
 
 ## Crédits du plan de la place
 Dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, balustrades, colonnes rostrales, candélabres, feux, arbres, façades, quai et pont) : © les contributeurs d'OpenStreetMap, données sous licence ODbL (https://www.openstreetmap.org/copyright). Extraction : `tools/map/extract.py` ; le fichier dérivé `shared/map-data.ts` et `tools/map/concorde.json` restent sous ODbL.
+
+Schéma de circulation : celui de la place réaménagée en 2024, telle que relevée dans OpenStreetMap — moitié est piétonne (esplanade entre le terre-plein et la terrasse des Tuileries), voitures sur la moitié ouest seulement (chaussée à double sens le long du terre-plein, pourtour ouest, voies nord et sud, accès de la rue Royale et du pont). Les voies des voitures automatiques (`LANES` dans `shared/world.ts`) suivent les axes relevés ; le joueur, lui, peut rouler partout.

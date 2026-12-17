@@ -1,5 +1,6 @@
-// Circulation automatique : voitures sur rails autour du terre-plein. Elles ralentissent derrière un obstacle
-// (autre voiture automatique, voiture de joueur, piéton) et repartent ensuite.
+// Circulation automatique : voitures sur rails le long des voies réelles de la moitié ouest (LANES). Elles ralentissent derrière
+// un obstacle (autre voiture automatique, voiture de joueur, piéton) et repartent ensuite. Les voies ne se croisent jamais et
+// restent à plus de 3,5 m l'une de l'autre (test), donc deux voitures de voies différentes ne se touchent pas.
 import { makeCar, type CarState } from './car';
 import { laneLength, lanePoint, LANES } from './world';
 

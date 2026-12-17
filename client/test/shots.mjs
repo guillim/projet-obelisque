@@ -25,7 +25,17 @@ await shot('v2-est', view, foot(62, -5, 0.06));
 await shot('v2-fosse', view, foot(60, 22, 0.9));
 await shot('v5-dessus', () => { const g = window.__game; g.setWalker({ x: 22, y: -41, vx: 0, vy: 0 }); g.step(1); document.body.classList.add('nohud'); g.shot(-2, 300, 0, 0, 0, 0, 62); return null; });
 await p.screenshot({ path: '../qa/v5-dessus.jpg', type: 'jpeg', quality: 82 });
-await shot('v2-voiture', async () => { const g = window.__game; g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: 38, y: -30, vy: 18 }); g.step(40); const r = g.render(); return { calls: r.calls, mode: g.mode() }; });
+// T15, schéma de circulation réel : vues du dessus (moitié nord, moitié sud) après 10 s de circulation, puis au sol : esplanade
+// piétonne de l'est sans marquage, files de la chaussée ouest avec les voitures automatiques, accès de la rue Royale.
+const above = async (name, cz) => { await p.evaluate(z => { const g = window.__game; g.step(600); g.shot(-2, 230, z, 0, 0, z, 62); }, cz); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 82 }); console.log(name); };
+await above('t15-dessus-nord', -85); await above('t15-dessus-sud', 85);
+await shot('t15-dessus-ai', () => { const g = window.__game; g.shot(-2, 300, 0, 0, 0, 0, 62); return { ai: g.ai.map(c => [+c.st.x.toFixed(0), +c.st.y.toFixed(0)]), estAi: g.ai.filter(c => c.st.x > 14).length }; });
+await shot('t15-esplanade', view, foot(40, 20, -2.3));
+await shot('t15-esplanade-sud', view, foot(30, -110, 0.9));
+await shot('t15-files-ouest', view, foot(-17, -30, 2.4));
+await shot('t15-acces-nord', view, foot(14, 88, 2.2));
+await shot('t15-pourtour-ouest', view, foot(-88, 40, -2.6));
+await shot('v2-voiture', async () => { const g = window.__game; g.setWalker({ x: -17.1, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: -34, y: -30, vy: 18 }); g.step(40); const r = g.render(); return { calls: r.calls, mode: g.mode() }; });
 await shot('v3-choc-pieton', async () => { const g = window.__game; const pd = g.peds[0]; pd.st.x = 24; pd.st.y = -20; pd.down = 0; pd.tilt = 0; pd.z = 0;
   g.setCar(0, { x: 24, y: -32, h: Math.PI / 2, vx: 0, vy: 16, vf: 16 }); let hit = -1; for (let i = 0; i < 70; i++) { g.step(1); if (hit < 0 && pd.down > 0) hit = i; if (hit >= 0 && i - hit > 16) break; }
   const r = g.render(); return { hit, z: +pd.z.toFixed(2), tilt: +pd.tilt.toFixed(2), moved: +(pd.st.y + 20).toFixed(1), carY: +g.cars[0].y.toFixed(1), calls: r.calls }; });
