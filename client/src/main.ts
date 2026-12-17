@@ -469,7 +469,7 @@ function duoStep(d: Duo): void {
     // Je suis la personne tenue : tenue à terre, mon repère glisse vers l'endroit où je m'allonge (fondu depuis là où j'étais à l'arrivée du message) ; je me relève une seconde après avoir été lâchée
     if (meBody.down > 0) stepKnocked(meBody, DT, []);
     else meBody.tilt = Math.max(0, meBody.tilt - GETUP_RATE * DT);
-    const e = sm(el / 0.5) - d.e0 * kk; walker.x = d.ox + d.c * PRISE.b * e + (d.mx - d.ox) * kk; walker.y = d.oy + d.s * PRISE.b * e + (d.my - d.oy) * kk;   // e0 : part de la glissade déjà écoulée à l'arrivée tardive du message, reprise sur d.kd (sans elle, le corps sautait de b·e0) walker.vx = walker.vy = 0; walker.h = lerpAngle(walker.h, d.h + Math.PI, 0.3);
+    const e = sm(el / 0.5) - d.e0 * kk; walker.x = d.ox + d.c * PRISE.b * e + (d.mx - d.ox) * kk; walker.y = d.oy + d.s * PRISE.b * e + (d.my - d.oy) * kk; walker.vx = walker.vy = 0; walker.h = lerpAngle(walker.h, d.h + Math.PI, 0.3);   // e0 : part de la glissade déjà écoulée à l'arrivée tardive du message, reprise sur d.kd (sans elle, le corps sautait de b·e0)
     if (ct < DUO_FREE) meBody.down = Math.max(meBody.down, 1);
     if (!d.thud && el >= DUO_SOL - 0.1) { d.thud = true; thud(0.7); }
     duoTaps(d, ct, 1);
@@ -506,7 +506,7 @@ function duoWatch(d: Duo): void {
 // Pose d'une personne prise dans la séquence : geste, temps dans le clip et racine imposée
 function duoPose(code: number, p: Pose): Pose {
   const d = duoFor(code) ?? (code === net.id ? lunge : undefined); if (!d) return p;
-  const kb = d === lunge ? 0 : 1 - sm((nowMs - d.arr) / DUO_BLEND_MS), ct = Math.max(0, duoTime(d) + d.dct * kb), kk = 1 - sm((nowMs - d.arr) / d.kd);   // fondu d'entrée : un corps vu en retard (autre joueur) rejoint sa racine sans à-coup
+  const kb = d === lunge ? 0 : 1 - sm((nowMs - d.arr) / DUO_BLEND_MS), ct = Math.max(0, duoTime(d) + (code === d.from ? d.dct * kb : 0)), kk = 1 - sm((nowMs - d.arr) / d.kd);   // fondu d'entrée : un corps vu en retard (autre joueur) rejoint sa racine sans à-coup
   if (code === d.from) {
     p.act = ACT_DUO_A; p.actT = ct;
     const [rx, ry, rh] = atkRoot(d, ct, duoEl(d)); p.ax = rx + d.pox * kb; p.ay = ry + d.poy * kb; p.ah = rh;
@@ -516,7 +516,7 @@ function duoPose(code: number, p: Pose): Pose {
     const a = d.h + d.dh * (1 - sm((nowMs - d.t0) / (DUO_FACE_S * 1000)));
     p.act = ACT_DUO_B; p.actT = ct; p.ax = d.ox + Math.cos(a) * PRISE.b; p.ay = d.oy + Math.sin(a) * PRISE.b; p.ah = a + Math.PI;
     if (code === net.id) { p.ax = (p.ax ?? 0) + (d.mx - d.ox) * kk; p.ay = (p.ay ?? 0) + (d.my - d.oy) * kk; } else if (code > 0) { p.ax = (p.ax ?? 0) + d.fb[0] * kk; p.ay = (p.ay ?? 0) + d.fb[1] * kk; } }
-  if (d !== lunge && !d.bl && d.arr - d.t0 > 30) p.aw = Math.min(p.aw ?? 1, sm((nowMs - d.arr) / DUO_BLEND_MS));   // message arrivé en retard : une partie de l'entrée en scène du clip (0,12 s) est déjà écoulée, elle est reprise sur DUO_BLEND_MS pour que le corps ne saute pas vers sa racine
+  if (d !== lunge && (!d.bl || code !== d.from) && d.arr - d.t0 > 30) p.aw = Math.min(p.aw ?? 1, sm((nowMs - d.arr) / DUO_BLEND_MS));   // message arrivé en retard : une partie de l'entrée en scène du clip (0,12 s) est déjà écoulée, elle est reprise sur DUO_BLEND_MS pour que le corps ne saute pas vers sa racine
   return p;
 }
 // --- Caméra de la prise au sol : dès que les deux corps sont à terre elle vient plus près et plus bas, du côté du bras libre de la personne tenue (celui

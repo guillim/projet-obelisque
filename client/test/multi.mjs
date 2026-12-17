@@ -393,25 +393,33 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
   const r0 = await crossing(Y, Z, iZ, [Y], 1.8, false);   // d'abord une cible qui marche (Yvon → Zoé), puis qui court (Xavier → Yvon)
   check('latence 150 ms : une cible qui marche à 1,2 m devant est plaquée', !!r0 && await waitDuo([Y, Z], 1, 1500), JSON.stringify(r0 && r0.sync));
   await waitDuo([X, Y, Z], 0, 9000); await sleep(2500);
-  await X.setViewportSize({ width: 422, height: 195 });   // la planche : une image rendue coûte moins cher en petit (même cadrage, moitié de résolution), pour tenir le pas de 50 ms
-  const r1 = await crossing(X, Y, iY, [X, Y, Z], 5.5, true);
+  const r1 = await crossing(X, Y, iY, [X, Y, Z], 5.5, false);   // sans planche : le rendu de la planche bloque la page de l'auteur, des messages s'y accumulent et les corps distants y avancent par à-coups qui ne sont pas ceux de la prise
   const accepted = r1 && await waitDuo([X, Y, Z], 1, 1500);
   check('latence 150 ms : une cible qui court (plein stick) à 1,2 m devant est plaquée (acceptée, comme à 0 ms)', !!accepted, JSON.stringify(r1 && { sync: r1.sync, duoAtPress: r1.duoAtPress }));
   check('l\'élan de l\'auteur part dans l\'image de l\'appui (avant la réponse du serveur, 150 ms plus tard)', !!r1 && r1.sync && r1.sync.act === 8 && r1.duoAtPress === false, JSON.stringify(r1 && r1.sync));
-  if (r1) { const fs = await import('node:fs'); fs.mkdirSync('../qa/.t18', { recursive: true }); r1.frames.forEach(([t, d], i) => fs.writeFileSync(`../qa/t18l-bande-${String(i).padStart(2, '0')}-${t}ms.jpg`, Buffer.from(d.split(',')[1], 'base64')));
-    console.log('bande de l\'auteur (ms depuis l\'appui) :', r1.frames.map(f => f[0]).join(' ')); }
   await sleep(1700);
   const jr = await Promise.all([X, Y, Z].map(P => jumps(P, '')));
-  const mxj = jr.map(o => Math.max(...Object.values(o).map(v => v[0])));
-  const lim = (o, aut) => Math.max(...Object.entries(o).map(([c, v]) => v[0] / (Number(c) === iX && aut ? 1.6 : 1)));   // le corps de l'auteur (X) a le pic de vitesse de son élan : jusqu'à 0,24 m/image dans l'entrée en scène du clip, voulu (même formule que hors ligne) ; le saut d'un coup de 0,54 m d'avant est ce que le test cherche
-  check('aucun saut de corps supérieur à 0,15 m par image pour la cible et la tierce personne, 0,24 pour l\'élan de l\'auteur (leurs deux corps vus de chacun)', jr.every(o => lim(o, true) <= 0.15), JSON.stringify(jr));
+  // Limites par corps (m par image de 1/60 s), mesurées sur la racine imposée au poids du geste (pas sur le bassin dessiné) :
+  // - auteur (iX) : élan et amenée du clip, pic voulu d'environ 0,19 m/image (même formule hors ligne), limite 0,24 ;
+  // - cible et tierce personne, sur tous les téléphones : le décalage de 0,78 m entre le corps et la racine du clip est repris par la montée du poids (lissée sur 0,12 s, pente maximale 1,5 / 0,12 s = 0,16 m/image) plus la glissade de 0,045 m/image : pic voulu 0,21, limite 0,21 (mesuré 0,14 à 0,20 selon la gigue des images) ;
+  // - le saut cherché est celui d'un corps qui passe d'un coup à sa racine : 0,784 m avant la correction du temps de clip.
+  const limOf = c => Number(c) === iX ? 0.24 : 0.21;
+  const worst = jr.map((o, ph) => Math.max(...Object.entries(o).map(([c, v]) => v[0] / limOf(c))));
+  check('aucun saut de corps au-delà du pic voulu : auteur 0,24 m/image, cible et tierce personne 0,21 (leurs corps vus de chacun)', worst.every(w => w <= 1), JSON.stringify(jr));
   // 2. étranglement et signaux forgés : seul le serveur termine
   await sleep(300);
   await Promise.all([Y, Z].map(P => P.evaluate(() => { const g = window.__game; g.sendDuoEnd(0, 0, false); g.sendDuoEnd(8, 0, true); g.sendChoke(); }))); await sleep(900);
   check('« duoend » forgé par la cible ou par une tierce personne (abandon, choc sans voiture) : la prise continue pour tous', (await Promise.all([X, Y, Z].map(nDuo))).every(v => v === 1) && await Y.evaluate(() => !!window.__game.duo()));
   check('personne n\'a été libéré par erreur : la cible est toujours à terre', await Y.evaluate(() => window.__game.meBody.tilt > 0.5 || window.__game.meBody.down > 0));
+  // jeu du chat : quelqu'un en prise ne donne ni ne reçoit le rôle (Zoé se colle à Xavier et Yvon pendant la prise ; le rôle ne bouge pas, puis passe une fois la prise finie)
+  const itOf = P => P.evaluate(() => window.__game.net.it), it0 = await itOf(Z), x0 = await X.evaluate(() => [window.__game.walker.x, window.__game.walker.y]);
+  await putC(Z, x0[0] + 0.5, x0[1] + 0.3, 0); await sleep(1000);
+  const itHold = await itOf(Z), stillHeld = (await Promise.all([X, Y, Z].map(nDuo))).every(v => v === 1);
+  check('jeu du chat : pendant une prise le rôle ne passe pas à une tierce personne collée aux deux (et la prise durait encore)', stillHeld && itHold === it0, JSON.stringify({ it0, itHold, stillHeld }));
   check('la prise se termine d\'elle-même au même moment pour tous (pas de fenêtre muette de 600 ms)', await waitDuo([X, Y, Z], 0, 8000));
   const endAt = Date.now();
+  { let itEnd = it0; for (let k = 0; k < 60 && itEnd === it0; k++) { await sleep(100); itEnd = await itOf(Z); }   // témoin : la prise finie, les trois sont collés et le rôle passe
+    check('jeu du chat (témoin) : la prise terminée, le rôle passe de nouveau entre joueurs collés', itEnd !== it0, JSON.stringify({ it0, itEnd })); }
   // 3. élan manqué : Zoé plaque Yvon, encore protégé (le client ne le sait pas, le serveur refuse)
   await putC(Y, 61.3, -10, 0); await putC(Z, 60, -10, 0); await putC(X, 40, 0, 0); await sleep(1300);
   await rec(Z, [iZ]);
@@ -419,6 +427,12 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
     await new Promise(r => setTimeout(r, 750)); out.after = g.duoRoot(g.net.id); out.duo = !!g.duo(); const w0 = [g.walker.x, g.walker.y]; g.stick(0, 1); await new Promise(r => setTimeout(r, 500)); g.stick(0, 0); out.moved = Math.hypot(g.walker.x - w0[0], g.walker.y - w0[1]); return out; }, iY);
   check('refus du serveur (cible protégée) : l\'élan part aussitôt puis se termine en geste manqué, debout, la main revient', r3.start === 8 && r3.after === null && r3.duo === false && r3.moved > 0.5, JSON.stringify(r3));
   const j3 = (await jumps(Z)); check('l\'élan manqué n\'a aucun saut de corps supérieur à 0,25 m par image (pic voulu de l\'élan)', Object.values(j3).every(v => v[0] <= 0.25), JSON.stringify(j3));
+  // planche d'évidence : même geste (cible qui court), l'auteur rend une vue 422 × 195 toutes les 50 ms ; hors de la mesure de saut ci-dessus (le rendu bloque sa page)
+  await putC(Y, 30, 10, 0); await sleep(6000); await X.setViewportSize({ width: 422, height: 195 });
+  const r2 = await crossing(X, Z, iZ, [X], 5.5, true);
+  if (r2) { const fs = await import('node:fs'); fs.mkdirSync('../qa/.t18', { recursive: true }); r2.frames.forEach(([t, d], i) => fs.writeFileSync(`../qa/t18l-bande-${String(i).padStart(2, '0')}-${t}ms.jpg`, Buffer.from(d.split(',')[1], 'base64')));
+    console.log('bande de l\'auteur (ms depuis l\'appui) :', r2.frames.map(f => f[0]).join(' ')); }
+  await waitDuo([X, Y, Z], 0, 9000); await sleep(500);
   // 4. voiture réclamée juste avant : plaquage refusé, sans consommer le délai ni protéger la cible
   const fc2 = await freeCar(X); await putC(X, fc2.x + 3, fc2.y, 0); await putC(Z, fc2.x + 3, fc2.y - 1.4, 0); await sleep(1300);
   await X.evaluate(async () => { const g = window.__game; for (let k = 0; k < 6; k++) { g.run(4); await new Promise(r => setTimeout(r, 120)); } g.enter(); });
