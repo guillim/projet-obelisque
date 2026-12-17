@@ -4,15 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD } from '../shared/world';
-import { AI_CARS, CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
+import { AI_CARS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
 import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
-import { countPunch, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
+import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
+import { recordTake, takeAllowed } from '../shared/takedown';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount }
+interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number }
 interface Car { x: number; y: number; h: number; owner: number }
 interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]> }
 
@@ -36,6 +37,9 @@ function broadcast(room: Room, o: unknown): void {
 const roster = (room: Room) => ({ t: 'roster', l: [...room.players.values()].filter(p => p.ready).map(p => [p.id, p.name, p.color, p.pf]) });
 const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filter(p => p.best !== null).sort((a, b) => a.best! - b.best!).slice(0, 5).map(p => [p.name, r2(p.best!)]) });
 
+// Coup de poing et plaquage : la cible est à pied, debout, ni engourdie par un câlin ni sous l'immunité d'après plaquage, et devant l'attaquant (±80°)
+const lulled = (q: Player, now: number) => now < q.immune - HUG_MS;
+const shieldOk = (p: Player, to: Player, now: number) => to.m === 0 && to.tl <= 0.3 && !lulled(to, now) && now / 1000 >= to.safe && inCone(p.x, p.y, p.h, to.x, to.y, CONE_NET);
 function onMessage(room: Room, p: Player, raw: string): void {
   if (raw.length > 2000) return;
   let msg: Record<string, unknown>;
@@ -96,15 +100,25 @@ function onMessage(room: Room, p: Player, raw: string): void {
       break;
     }
     case 'punch': {
-      // Coup de poing : à pied, debout, délai respecté ; la cible (à pied, debout, à portée) titube ou tombe au troisième coup en 3 s.
-      // Portée et délai un peu plus larges que dans le jeu (1,4 m, 0,8 s) pour le retard des positions relayées.
+      // Coup de poing : à pied, debout, délai respecté ; la cible (voir shieldOk, à portée) titube ou tombe au troisième coup en 3 s.
+      // Portée et délai un peu plus larges que dans le jeu (1,4 m + un pas de 0,8 m, 0,8 s) pour le retard des positions relayées.
       const now = Date.now(), c = msg.c === 1 ? 1 : 0, toId = num(msg.to, -1, 1e9, -1) | 0;
-      if (!p.ready || p.m !== 0 || p.tl > 0.3 || now < p.punchCd) return;
+      if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, now) || now < p.punchCd) return;
       const to = room.players.get(toId);
       p.punchCd = now + PUNCH_CD_NET * 1000;
-      if (!to || to === p || to.m !== 0 || to.tl > 0.3 || Math.hypot(to.x - p.x, to.y - p.y) > PUNCH_REACH_NET) { broadcast(room, { t: 'punch', from: p.id, to: -1, c, k: 0, dx: 0, dy: 0 }); return; }
+      if (!to || to === p || !shieldOk(p, to, now) || Math.hypot(to.x - p.x, to.y - p.y) > PUNCH_REACH_NET) { broadcast(room, { t: 'punch', from: p.id, to: -1, c, k: 0, dx: 0, dy: 0 }); return; }
       const d = Math.hypot(to.x - p.x, to.y - p.y) || 1, k = countPunch(to.pc, now / 1000);
       broadcast(room, { t: 'punch', from: p.id, to: to.id, c, k, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });
+      break;
+    }
+    case 'take': {
+      // Plaquage : à pied, debout, délai de 5 s respecté ; la cible (à pied, debout, hors immunité, à portée) part au sol 3 s puis se relève,
+      // immunisée ensuite 6 s (coups de poing et plaquages refusés pendant ce temps). Marges de portée et de délai pour le retard réseau.
+      const t = Date.now() / 1000, to = room.players.get(num(msg.to, -1, 1e9, -1) | 0);
+      if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, t * 1000) || !to || to === p || !shieldOk(p, to, t * 1000) || !takeAllowed(p, to, t)) return;
+      recordTake(p, to, t);
+      const d = Math.hypot(to.x - p.x, to.y - p.y) || 1;
+      broadcast(room, { t: 'take', from: p.id, to: to.id, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });
       break;
     }
     case 'prop': {
@@ -182,7 +196,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 } };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0 };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {

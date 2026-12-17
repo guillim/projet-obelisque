@@ -47,13 +47,17 @@ const CLIPS: Record<string, Clip> = (() => {
 })();
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
 // Gestes : clip, vitesse de lecture, corps entier (sinon haut du corps quand la personne bouge), posé au sol par l'os le plus bas, fondu de sortie
-export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4;
+// Chute (troisième coup de poing, plaquage) : le clip « se relever » joué à l'envers (rev) : les genoux cèdent, la personne s'assoit et roule sur le dos, sans vol plané ;
+// elle finit exactement dans la pose allongée d'où part le relevé. Plaquage : l'attaquant se fend, saisit et descend sur un genou puis se relève.
+export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4, ACT_TAKE = 5, ACT_TAKEN = 6;
 const ACTS = [
-  { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16 },
-  { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16 },
-  { clip: CLIPS.coup_tete, rate: 0.75, full: false, out: 0.2 },
-  { clip: CLIPS.coup_buste, rate: 0.75, full: false, out: 0.2 },
-  { clip: CLIPS.recul, rate: 1, full: true, out: 0 },
+  { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16, in: 0.07 },
+  { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16, in: 0.07 },
+  { clip: CLIPS.coup_tete, rate: 0.75, full: false, out: 0.2, in: 0.07 },
+  { clip: CLIPS.coup_buste, rate: 0.75, full: false, out: 0.2, in: 0.07 },
+  { clip: UP, rate: 1.7, full: true, out: 0, in: 0.1, rev: true },
+  { clip: CLIPS.plaquage, rate: 1.2, full: true, out: 0.25, in: 0.14, feet: true },
+  { clip: UP, rate: 1.4, full: true, out: 0, in: 0.12, rev: true },
 ];
 /** Durée d'un geste en secondes (à sa vitesse de lecture). */
 export const actDuration = (k: number) => ACTS[k].clip.dur / ACTS[k].rate;
@@ -218,16 +222,16 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
       const o4 = NB * 4; for (let k = o4; k < FS; k++) acc[k] /= wsum;
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize(); }
-      // Geste par-dessus : fondu d'entrée de 0,07 s, de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)
+      // Geste par-dessus : fondu d'entrée et de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)
       let aw = 0, fall = 0; const A = q.act !== undefined && q.act >= 0 ? ACTS[q.act] : null;
       if (A) {
         const at = q.actT ?? 0, len = A.clip.dur / A.rate;
         if (at >= 0 && at < len) {
-          aw = Math.min(1, at / 0.07) * (A.out ? Math.min(1, (len - at) / A.out) : 1); sample(A.clip, at * A.rate / A.clip.dur * (A.clip.n - 1));
+          aw = Math.min(1, at / A.in) * (A.out ? Math.min(1, (len - at) / A.out) : 1); const u = at * A.rate / A.clip.dur; sample(A.clip, ('rev' in A ? 1 - u : u) * (A.clip.n - 1));
           const lw = aw * (A.full ? 1 : 1 - move);
           for (let b = 0; b < NB; b++) { const w = UPPER[b] ? aw : lw; if (w > 0.002) Q[b].slerp(qa.set(ab[b * 4], ab[b * 4 + 1], ab[b * 4 + 2], ab[b * 4 + 3]).normalize(), w); }
           for (let k = o4; k < FS; k++) acc[k] += (ab[k] - acc[k]) * lw;
-          if (A.full) fall = aw;
+          if (A.full && !('feet' in A)) fall = aw;                                   // chute : posé au sol par l'os le plus bas ; plaquage : appui sur les pieds, comme le clip
         }
       }
       for (let b = 0; b < NB; b++) Q[b].multiply(C[b]);

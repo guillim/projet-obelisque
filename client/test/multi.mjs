@@ -81,5 +81,18 @@ const cId = await C.evaluate(() => window.__game.net.id);
 check('Alice voit le geste de Chloé et la réaction de Bob', await A.evaluate(([c, bo]) => window.__game.acts.has(c) && window.__game.acts.has(bo), [cId, bobPos.id]));
 await sleep(500); await punchBob(); await sleep(300); await punchBob();
 check('au troisième coup en 3 s, Bob tombe', await B.evaluate(() => window.__game.meBody.down > 0));
+// Plaquage (T14) : une fois Bob relevé, Chloé le plaque ; le serveur vérifie et relaie, Bob est au sol, Alice voit les deux gestes.
+// Puis Alice tente de le plaquer pendant son immunité (elle oublie ce qu'elle sait de l'immunité) : le serveur refuse.
+await sleep(5000);
+const bp = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }), [bp.x, bp.y]); await sleep(450);
+await C.evaluate(() => window.__game.takedown()); await sleep(900);
+check('Chloé plaque Bob : il est au sol', await B.evaluate(() => window.__game.meBody.down > 0 && window.__game.meBody.tk === 1), JSON.stringify(await B.evaluate(() => ({ down: window.__game.meBody.down, tk: window.__game.meBody.tk }))));
+check('Alice voit le plaquage (geste de Chloé, chute de Bob)', await A.evaluate(([c, bo]) => window.__game.acts.has(c) && window.__game.acts.has(bo), [cId, bobPos.id]));
+await sleep(4500);
+const bq = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, down: window.__game.meBody.down }));
+await A.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.safeUntil.clear(); }, [bq.x, bq.y]); await sleep(450);
+await A.evaluate(() => { window.__game.safeUntil.clear(); window.__game.takedown(); }); await sleep(900);
+check('pendant son immunité, le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0), JSON.stringify(bq));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

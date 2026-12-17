@@ -7,19 +7,22 @@ import type { Ped } from './peds';
 export const PUNCH_REACH = 1.4;          // m, d'un centre à l'autre, devant soi
 export const PUNCH_CONE = 0.5;           // cosinus du demi-angle du cône devant soi (±60°)
 export const PUNCH_CD = 0.8;             // s entre deux coups du même joueur
-export const PUNCH_COMBO = 3;            // s : trois coups reçus dans ce délai font tomber
-export const PUNCH_PUSH = 1.5;           // m de recul quand la cible titube
+export const PUNCH_COMBO = 3;            // s : trois coups reçus dans ce délai, compté depuis le premier de la série, font tomber
+export const PUNCH_PUSH = 1.1;           // m de recul quand la cible titube
+export const PUNCH_STEP = 0.8;           // m : l'attaquant fait un pas vers une cible un peu trop loin (jusqu'à PUNCH_REACH + PUNCH_STEP)
+export const PUNCH_HOLD = 1.0;           // m : distance d'un centre à l'autre au moment du coup après ce pas
 export const PUNCH_STAGGER = 0.9;        // s de titubement
 export const PUNCH_IMPACT = 0.2;         // s entre l'appui sur le bouton et le contact (geste du bras)
-// Côté serveur : marge pour le retard réseau (les positions relayées ont jusqu'à ~150 ms de retard)
-export const PUNCH_REACH_NET = 2.4;
+// Côté serveur : marge pour le retard réseau (les positions relayées ont jusqu'à ~150 ms de retard) ; cône de ±80° au lieu de ±60°
+export const PUNCH_REACH_NET = 3.0;
+export const CONE_NET = 0.17;
 export const PUNCH_CD_NET = 0.7;
 
 export interface PunchTarget { x: number; y: number }
 
-// Cible la plus proche devant soi, à portée ; -1 s'il n'y en a pas. skip(i) écarte une cible (déjà au sol, par exemple).
-export function pickPunchTarget(x: number, y: number, h: number, list: readonly PunchTarget[], skip?: (i: number) => boolean): number {
-  const fx = Math.cos(h), fy = Math.sin(h); let best = -1, bd = PUNCH_REACH;
+// Cible la plus proche devant soi, à portée ; -1 s'il n'y en a pas. skip(i) écarte une cible (déjà au sol, par exemple). reach : portée (le plaquage est plus court).
+export function pickPunchTarget(x: number, y: number, h: number, list: readonly PunchTarget[], skip?: (i: number) => boolean, reach = PUNCH_REACH): number {
+  const fx = Math.cos(h), fy = Math.sin(h); let best = -1, bd = reach;
   for (let i = 0; i < list.length; i++) {
     if (skip?.(i)) continue;
     const dx = list[i].x - x, dy = list[i].y - y, d = Math.hypot(dx, dy);
@@ -29,13 +32,24 @@ export function pickPunchTarget(x: number, y: number, h: number, list: readonly 
   return best;
 }
 
-// Série de coups reçus : renvoie 1 (titube) ou 2 (tombe, au troisième coup en moins de PUNCH_COMBO s). t en secondes.
+// Série de coups reçus : renvoie 1 (titube) ou 2 (tombe, au troisième coup moins de PUNCH_COMBO s après le premier). t en secondes.
 export interface PunchCount { n: number; t: number }
+// c.t : instant du premier coup de la série ; la série repart si le délai est dépassé.
 export function countPunch(c: PunchCount, t: number): 1 | 2 {
-  c.n = t - c.t <= PUNCH_COMBO ? c.n + 1 : 1; c.t = t;
+  if (c.n > 0 && t - c.t <= PUNCH_COMBO) c.n++; else { c.n = 1; c.t = t; }
   if (c.n >= 3) { c.n = 0; return 2; }
   return 1;
 }
+
+// --- Règles communes à tous : joueur, autre joueur, promeneur, mannequin sont des corps (Ped) qui frappent et reçoivent de la même façon ---
+// Protégé : plaqué (jusqu'au relevé) ou dans les 6 s d'immunité qui suivent (voir takedown.ts). L'engourdissement du câlin protège aussi (tenu par le jeu et le serveur).
+export const shielded = (b: Ped) => b.tk > 0 || b.safe > 0;
+// Peut recevoir un coup : debout (ni au sol ni en train de tomber) et pas protégé.
+export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b);
+// Effet d'un coup reçu, quel que soit le corps : k 1 titube, 2 tombe ; (dx, dy) unitaire, de l'attaquant vers la cible.
+export function applyPunch(b: Ped, k: 1 | 2, dx: number, dy: number): void { if (k === 2) floorPed(b, dx, dy); else staggerPed(b, dx, dy); }
+// Un coup qui porte : compte la série de la cible (t en secondes) puis applique l'effet. Le serveur compte lui-même pour les joueurs et relaie k.
+export function landPunch(b: Ped, dx: number, dy: number, t: number): 1 | 2 { const k = countPunch(b.pc, t); applyPunch(b, k, dx, dy); return k; }
 
 // Vitesse initiale du titubement : décélération constante, recul total PUNCH_PUSH en PUNCH_STAGGER s.
 const STAG_V = 2 * PUNCH_PUSH / PUNCH_STAGGER, STAG_CFG: WalkerConfig = { speed: 0, accel: STAG_V / PUNCH_STAGGER };
@@ -54,4 +68,14 @@ export function stepStagger(p: Ped, cars: readonly CarState[], dt: number): bool
   p.stag = Math.max(0, p.stag - dt); p.amp = Math.hypot(p.st.vx, p.st.vy);
   if (p.stag === 0) { p.st.vx = p.st.vy = 0; return false; }
   return true;
+}
+
+// La cible (tx, ty) est-elle dans le cône devant (x, y, h) ? cos : cosinus du demi-angle (PUNCH_CONE en jeu, CONE_NET côté serveur).
+export function inCone(x: number, y: number, h: number, tx: number, ty: number, cos = PUNCH_CONE): boolean {
+  const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy); return d < 1e-3 || (dx * Math.cos(h) + dy * Math.sin(h)) / d >= cos;
+}
+// Pas vers la cible avant le coup : position de l'attaquant au moment où le poing arrive (inchangée si la cible est déjà assez près).
+export function punchStep(ax: number, ay: number, tx: number, ty: number, hold = PUNCH_HOLD): { x: number; y: number } {
+  const d = Math.hypot(tx - ax, ty - ay); if (d <= hold || d < 1e-6) return { x: ax, y: ay };
+  const k = (d - hold) / d; return { x: ax + (tx - ax) * k, y: ay + (ty - ay) * k };
 }

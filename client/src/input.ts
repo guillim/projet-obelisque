@@ -64,6 +64,7 @@ export function releaseAll(): void {
 const k = (...c: string[]) => c.some(x => keys.has(x));
 export const keyAction = () => k('KeyE', 'Enter');
 export const keyPunch = () => k('KeyF');
+export const keyTake = () => k('KeyG');
 
 export function readStick(): typeof stick {
   const kx = (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA', 'KeyQ') ? 1 : 0);
