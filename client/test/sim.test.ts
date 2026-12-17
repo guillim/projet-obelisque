@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
 import { makeLap, stepLap } from '@shared/lap';
 import { WORLD } from '@shared/world';
+import { PUNCH_CD_MS, PUNCH_RANGE, STAGGER_S } from '@shared/proto';
 
 const DT = 1 / 60;
 const inp = (o: Partial<CarInput> = {}): CarInput => ({ steer: 0, throttle: 0, brake: 0, handbrake: false, ...o });
@@ -124,7 +125,7 @@ describe('circulation', () => {
   });
 });
 
-import { makePeds, stepPeds } from '@shared/peds';
+import { makePeds, pickPunchTarget, punchPed, stepPeds, stepStagger } from '@shared/peds';
 describe('promeneurs', () => {
   it('marchent, restent hors de la chaussée et s\'écartent d\'un joueur', () => {
     const peds = makePeds(36); let moved = 0; const x0 = peds.map(p => p.st.x);
@@ -148,6 +149,25 @@ describe('chocs', () => {
     let maxZ = 0, t = 0; while (stepKnocked(p, DT) && t < 20) { maxZ = Math.max(maxZ, p.z); t += DT; }
     expect(maxZ).toBeGreaterThan(0.8); expect(maxZ).toBeLessThan(3); expect(p.st.x + 40).toBeGreaterThan(6); expect(p.st.x + 40).toBeLessThan(40);
     expect(t).toBeGreaterThan(3); expect(t).toBeLessThan(9); expect(p.z).toBe(0); expect(p.tilt).toBeCloseTo(Math.PI / 2);
+  });
+  it('coup de poing : cible à portée et devant seulement ; la cible recule puis se reprend debout ; un coup en courant la renverse', () => {
+    // Portée et cône : à portée devant, hors de portée, derrière, au sol
+    const tg = [{ x: 1.2, y: 0.2, up: true }, { x: PUNCH_RANGE + 0.3, y: 0, up: true }, { x: -1, y: 0, up: true }, { x: 0.8, y: 0, up: false }];
+    expect(pickPunchTarget(0, 0, 0, tg)).toBe(0);
+    expect(pickPunchTarget(0, 0, Math.PI, tg)).toBe(2);
+    expect(pickPunchTarget(0, 0, Math.PI / 2, tg)).toBe(-1);
+    expect(PUNCH_CD_MS).toBeGreaterThanOrEqual(800);
+    // Recul : glisse d'un pas dans la direction du coup, reste debout, reprend la main après STAGGER_S
+    const p = makeBody(makeWalker(60, -40, 0)); punchPed(p, 1, 0, false);
+    expect(p.stagger).toBe(STAGGER_S); expect(Math.abs(Math.cos(p.st.h) + 1)).toBeLessThan(1e-6);
+    let t = 0; const mid: number[] = []; while (stepStagger(p, DT) && t < 5) { t += DT; mid.push(Math.hypot(p.st.vx, p.st.vy)); }
+    expect(t).toBeGreaterThan(STAGGER_S - 0.05); expect(t).toBeLessThan(STAGGER_S + 0.05);
+    expect(p.st.x - 60).toBeGreaterThan(0.3); expect(p.st.x - 60).toBeLessThan(1.2); expect(Math.abs(p.st.y + 40)).toBeLessThan(1e-6);
+    expect(mid[mid.length - 1]).toBeLessThan(mid[0]); expect(p.tilt).toBe(0); expect(p.down).toBe(0); expect(p.stagger).toBe(0); expect(p.st.vx).toBe(0);
+    // Coup fort : renversé (chute puis relevé, comme un choc de voiture lente), projeté de quelques mètres au plus
+    const q = makeBody(makeWalker(60, -40, 0)); punchPed(q, 0, 1, true);
+    expect(q.down).toBeGreaterThan(0); let t2 = 0; while (stepKnocked(q, DT) && t2 < 20) t2 += DT;
+    expect(q.st.y + 40).toBeGreaterThan(0.5); expect(q.st.y + 40).toBeLessThan(6); expect(q.z).toBe(0); expect(t2).toBeLessThan(9);
   });
   it('tout le mobilier visible a un volume de collision', () => {
     expect(STATICS.filter(s => s.tag === 'edgelamp').length).toBe(EDGE_LAMPS.length);

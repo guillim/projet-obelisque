@@ -33,7 +33,8 @@ await p.screenshot({ path: '../qa/p-direct-promeneur.jpg', type: 'jpeg', quality
 const p2 = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 2 })).newPage(); p2.on('pageerror', e => errs.push(String(e)));
 await p2.goto('file://' + process.cwd() + '/dist/index.html#test'); await p2.waitForFunction(() => window.__game);
 await p2.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
-const t3 = async (name, fn, arg, band = [0.25, 0.78]) => { const r = await p2.evaluate(fn, arg); await p2.screenshot({ path: `../qa/t3-${name}.jpg`, type: 'jpeg', quality: 86, ...(band ? { clip: { x: 0, y: 520 * band[0], width: 1100, height: 520 * (band[1] - band[0]) } } : {}) }); console.log('t3-' + name, JSON.stringify(r ?? null)); };
+const cap = async (file, fn, arg, band = [0.25, 0.78]) => { const r = await p2.evaluate(fn, arg); await p2.screenshot({ path: `../qa/${file}.jpg`, type: 'jpeg', quality: 86, ...(band ? { clip: { x: 0, y: 520 * band[0], width: 1100, height: 520 * (band[1] - band[0]) } } : {}) }); console.log(file, JSON.stringify(r ?? null)); };
+const t3 = (name, fn, arg, band) => cap('t3-' + name, fn, arg, band);
 await p2.evaluate(() => { const g = window.__game; for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; pd.tilt = 0; pd.z = 0; } g.setWalker({ x: -70, y: 50 }); g.step(1); g.render();
   window.__pal = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a];
   // Figurants alignés en x autour de 70, tournés par rapport à la caméra (à cz) : vue 'profil' | 'face' | 'dos'
@@ -75,5 +76,15 @@ for (let k = 0; k < 6; k++) await t3(`jeu-chute-${k + 1}`, k => { const g = wind
   if (k === 0) { pd.st.x = 70; pd.st.y = -45; pd.st.h = Math.PI / 2; pd.tilt = 0; pd.z = 0; pd.st.vx = 0; pd.st.vy = 4.5; pd.vz = 3; pd.down = 4; pd.spin = Math.PI / 2; pd.wait = 0; g.render(); }
   else { g.step(6); g.render(); }
   g.shot(70 + 7, 1.5, 45 + 1, 70, 0.7, 45 - 1, 30); return { y: +pd.st.y.toFixed(2), z: +pd.z.toFixed(2), tilt: +pd.tilt.toFixed(2) }; }, k, [0.2, 0.8]);
+// T13 : coup de poing. Séquences de 8 instants (0 à 0,9 s) : celui qui frappe (clip Punch_Jab) et celui qui encaisse (Hit_Chest), vus de profil puis de trois quarts.
+for (const [nm, view] of [['coup', 'profil'], ['coup', 'face'], ['recul', 'profil'], ['recul', 'face']]) await cap(`t13-seq-${nm}${view === 'face' ? '-face' : ''}`, ([nm, view]) => { const P = window.__game.people, n = 8, d = 11, row = window.__row(n, 1.5, view, d);
+  row.forEach((r, i) => { const k = view === 'profil' ? i : n - 1 - i, tt = k / (n - 1) * 0.9; P.look(i, 2 + (i % 2), window.__pal[2]); P.debug(i, 0, undefined, undefined, nm === 'coup' ? tt : undefined, nm === 'recul' ? tt : undefined); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0 }, 3); });
+  window.__cam(d, 1.5, 0.9, 30); }, [nm, view], [0.2, 0.8]);
+// Dans le jeu, hors ligne : je frappe le Mannequin ; trois images (0, 0,25 et 0,6 s après le coup), bouton visible, caméra du jeu
+await p2.addStyleTag({ content: '.pedal{display:flex!important}#gas,#brake,#hand,#horn,#exit,#enter,#hug{display:none!important}' });
+for (let k = 0; k < 3; k++) await cap(`t13-jeu-${k + 1}`, k => { const g = window.__game, d = g.dummyBody.st, t = [0, 250, 600];
+  if (k === 0) { g.clock(30000); d.x = 22.5; d.y = -30; d.h = Math.PI; g.dummyBody.stagger = 0; g.dummyBody.tilt = 0; g.setWalker({ x: 21.3, y: -30, vx: 0, vy: 0, h: 0 }, 0); g.step(1); g.render(); g.punch(); g.render(); }
+  else for (let j = t[k - 1]; j < t[k]; j += 1000 / 60) { g.clock(30000 + j + 1000 / 60); g.step(1); g.render(); }   // le mannequin avance d'un pas de simulation par image rendue
+  return { stagger: +g.dummyBody.stagger.toFixed(2), dx: +(d.x - 22.5).toFixed(2), h: +g.walker.h.toFixed(2) }; }, k, null);
 await p2.evaluate(() => window.__game.clock(null));
 console.log('erreurs', JSON.stringify(errs)); await b.close();

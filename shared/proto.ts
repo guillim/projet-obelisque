@@ -3,7 +3,7 @@
 // Client → serveur
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
-//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
+//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }  { t:'punch', to, dx, dy, k }   k : 1 = coup fort (en courant), renverse
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -14,6 +14,7 @@
 //   { t:'prop', i, dx, dy }   mobilier renversé (aussi envoyé par le client qui le renverse)
 //   { t:'hit', vx, vy }   je viens d'être percuté par une voiture
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
+//   { t:'punch', from, to, dx, dy, k }   coup de poing validé : `to` recule (k = 0) ou est renversé (k = 1) dans la direction (dx, dy)
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;
@@ -26,6 +27,11 @@ export const AI_CARS = 12;
 // terre-plein, sur le pourtour.
 export const COINS: [number, number][] = [[38, 0], [38, 55], [8, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-93, 60]];
 export const HUG_RANGE = 2.3;
+// Coup de poing : portée courte, un coup par seconde ; la cible recule pendant STAGGER_S puis reprend la main (personne n'est blessé).
+export const PUNCH_RANGE = 1.7;
+export const PUNCH_CD_MS = 1000;
+export const STAGGER_S = 0.8;
+export const PUNCH_RUN_SPEED = 3.5;   // au-delà (course), le coup renverse au lieu de faire reculer
 
 // [x, y, cap, couleur]
 // Garées côté ouest, le seul côté encore ouvert aux voitures : le long du terre-plein (quatre) et le long des anciens fossés

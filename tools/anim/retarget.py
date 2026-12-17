@@ -26,7 +26,7 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
 # Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
 # bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
 # pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers) ;
-# coupe:début,fin (secondes gardées d'un clip non bouclé)
+# coupe:début,fin (secondes gardées d'un clip non bouclé) ; surplace : bassin ramené à la verticale (clip joué sans déplacement)
 CLIPS = [
     ('idle', 1, 'Idle_Loop', 12, True, 'bras:7,0,-12 buste:4,3 jambes:0.35 paume:-80'),
     ('idle_bras', 2, 'Idle_FoldArms_Loop', 12, True, 'bras:0,-15,-12 buste:4,3 jambes:0.35'),
@@ -39,6 +39,10 @@ CLIPS = [
     # au même endroit à 4 cm près). On coupe l'encaissement du début (0,06 s) : dans le jeu, c'est la simulation qui projette le corps.
     ('chute', 2, 'Hit_Knockback', 30, False, 'sol coupe:0.06,0.83'),
     ('torpeur', 2, 'Zombie_Idle_Loop', 12, True, 'jambes:0.5 paume:-40'),
+    # Coup de poing (T13) : direct du bras droit pour celui qui frappe, recul du buste pour celui qui encaisse. Les deux clips se jouent sur place
+    # (bassin fixé à la verticale du personnage : c'est la simulation qui fait reculer la cible) ; la garde de combat des jambes est adoucie.
+    ('coup', 1, 'Punch_Jab', 24, False, 'surplace jambes:0.5 buste:4,3'),
+    ('recul', 1, 'Hit_Chest', 24, False, 'surplace jambes:0.5'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -239,6 +243,7 @@ def build():
             v = np.concatenate([vL[(cL < 0.025) & (cL <= cR)], vR[(cR < 0.025) & (cR < cL)]]); speed = float(np.median(v)) / hip
         pel = (p[:, 0] - refp[0]) / hip
         if loop: pel[:, [0, 2]] -= pel[:, [0, 2]].mean(0)
+        if 'surplace' in kind: pel[:, [0, 2]] = 0
         if kind == 'sol': clear = np.zeros_like(clear); settle(q, pel, sk)
         for opt in kind.split():
             if opt.startswith('buste:'): straighten(q, *map(float, opt[6:].split(',')))

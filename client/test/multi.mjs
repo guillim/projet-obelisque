@@ -70,5 +70,14 @@ await C.evaluate(() => window.__game.hug()); await sleep(300);
 check('pas de second câlin immédiat (délai serveur)', await B.evaluate(() => { const g = window.__game; return (g.hugged.get(g.net.id) ?? 0) - performance.now() < 4300; }));
 await sleep(4200);
 check('léthargie terminée après 5 s', await B.evaluate(() => !window.__game.lulled()));
+// Coup de poing (T13) : Chloé rejoint Bob et le frappe ; Bob recule sur son propre téléphone (stagger), Alice voit le geste relayé par le serveur.
+// Les deux sur l'esplanade est, loin de la circulation (Bob a dérivé jusqu'à la chaussée ouest pendant le câlin).
+await B.evaluate(() => { clearInterval(window.__w); window.__game.setWalker({ x: 70, y: -45, vx: 0, vy: 0, h: Math.PI }); });
+await C.evaluate(() => window.__game.setWalker({ x: 68.9, y: -45, vx: 0, vy: 0, h: 0 })); await sleep(900);
+const bobNow = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
+await C.evaluate(() => window.__game.punch()); await sleep(350);
+const bobHit = await B.evaluate(() => { const g = window.__game; return { stagger: +g.meBody.stagger.toFixed(2), down: g.meBody.down, x: +g.walker.x.toFixed(2) }; });
+const seenByAlice = await A.evaluate(id => window.__game.punched.has(id), bobPos.id);
+check('coup de poing relayé : Bob recule, Alice voit le geste', bobHit.stagger > 0 && bobHit.x > bobNow.x + 0.05 && seenByAlice, JSON.stringify({ bobHit, bobNow, seenByAlice }));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

@@ -79,3 +79,16 @@ export function honk(volume = 1, pitch = 1): void {
   for (const hz of [415, 523]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz * pitch; o.connect(f); o.start(t); o.stop(t + 0.4); }
   f.connect(g).connect(ctx.destination);
 }
+
+// Coup de poing : « pof » étouffé (souffle bref filtré) sur une percussion sourde ; volume de 0 à 1. Rien de violent à l'oreille.
+export function whack(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.09), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf; f.type = 'lowpass'; f.frequency.value = 900;
+  g.gain.setValueAtTime(0.6 * volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+  const o = ctx.createOscillator(), g2 = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.08);
+  g2.gain.setValueAtTime(0.35 * volume, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  o.connect(g2).connect(ctx.destination); o.start(t); o.stop(t + 0.14);
+}
