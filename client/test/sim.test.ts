@@ -152,7 +152,7 @@ describe('promeneurs : comportements (T21)', () => {
   it('les groupes marchent en rang : chaque membre reste à moins de 2,2 m de son meneur, le groupe s\'arrête pour discuter', () => {
     const peds = makePeds(40), n = PED_GROUPS.reduce((x, y) => x + y, 0); let far = 0, samples = 0, talks = 0, moved = 0;
     expect(peds.filter(p => p.grp >= 0).length).toBe(n); expect(n / 40).toBeGreaterThan(0.3);
-    run(peds, 120, i => { if (i % 30) return; for (let k = 0; k < n; k++) { const p = peds[k]; if (p.grp === k) { if (p.talk) talks++; if (p.amp > 0.5) moved++; continue; } const l = peds[p.grp]; samples++; if (Math.hypot(l.st.x - p.st.x, l.st.y - p.st.y) > 2.2) far++; } });
+    run(peds, 120, i => { if (i % 30) return; for (let k = 0; k < n; k++) { const p = peds[k]; if (p.grp === k) { if (p.talk) talks++; if (p.amp > 0.5) moved++; continue; } const l = peds[p.grp], dd = Math.hypot(l.st.x - p.st.x, l.st.y - p.st.y); samples++; if (dd > 2.2 || dd < 0.4) far++; } });
     expect(far / samples).toBeLessThan(0.03); expect(talks).toBeGreaterThan(20); expect(moved).toBeGreaterThan(100);
     for (let k = 0; k < n; k++) if (peds[k].grp !== k) expect(peds[k].zone).toBe(peds[peds[k].grp].zone);
   });

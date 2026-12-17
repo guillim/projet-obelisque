@@ -11,8 +11,10 @@ import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
 import { TAKEDOWN_SELF_S } from '@shared/proto';
+import { sitMix } from './people-behaviours';
 
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean; punch?: boolean; hit?: boolean; take?: boolean }
+// sit, talk, idle (T21, voir people-behaviours.ts) : position assise (secondes depuis le début du geste, négatif pour le relevé), variante assise qui discute, variante d'attente imposée
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean; punch?: boolean; hit?: boolean; take?: boolean; sit?: number; talk?: boolean; idle?: number }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void;
@@ -25,6 +27,8 @@ export interface People {
   face(i: number): Float32Array;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
+  /** Matrices d'os de toutes les personnes (3 × 4 par os, lignes, repère de repos → monde), pour attacher un objet à une main (people-behaviours.ts). */
+  bones(): Float32Array;
 }
 export const PROFILE_COUNT = META.profiles.length;
 
@@ -56,7 +60,8 @@ const CLIPS: Record<string, Clip> = (() => {
   }
   return out;
 })();
-const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, FALL = CLIPS.chute, LULL = CLIPS.torpeur, PUNCH = CLIPS.coup, HIT = CLIPS.recul, TAKE = CLIPS.prise, TAKE_FIN = CLIPS.prise_fin, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
+const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, FALL = CLIPS.chute, LULL = CLIPS.torpeur, PUNCH = CLIPS.coup, HIT = CLIPS.recul, TAKE = CLIPS.prise, TAKE_FIN = CLIPS.prise_fin, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle, CLIPS.idle_tel];
+const SITN = { assis: CLIPS.assis.n, assis_parle: CLIPS.assis_parle.n, assis_entree: CLIPS.assis_entree.n, assis_sortie: CLIPS.assis_sortie.n };   // T21 : images des clips assis
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 // Chute (clip « encaisse un coup et part en arrière ») : la personne touche le sol à FALL_LAND s ; tant que la simulation couche le corps (tilt),
 // le clip avance au moins au rythme de tilt, puis sur sa propre horloge. Il finit dans la pose d'où part le relevé.
@@ -245,6 +250,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
     probe(i) { probed = i; return probeOut; },
+    bones: () => mats,
     debug(i, cycle, up, fall, punch, hit, face, take) { cyc[i] = cycle; snap[i] = 1; fallen[i] = 0; rise[i] = 0; fallT[i] = 0; prevTilt[i] = 0; mv[i] = 0; spd[i] = 0; lean[i] = 0; yaw[i] = 0;   // état propre : rien ne reste de la séquence précédente (chute, relevé, allure)
       if (up !== undefined) { fallen[i] = 2; rise[i] = up; } if (fall !== undefined) { fallen[i] = 1; fallT[i] = fall; } punchT[i] = punch ?? -1; hitT[i] = hit ?? -1; takeT[i] = take ?? -1; flags[i] = 0;
       for (let k = 0; k < 4; k++) forced[i * 4 + k] = face ? face[k] : NaN; },
@@ -296,12 +302,14 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       // Chute : clip joué depuis le choc, au moins aussi avancé que la bascule de la simulation, et fondu depuis la pose debout sur 0,25 s
       // (le corps quitte ses pieds au lieu d'y être téléporté) ; au relevé, sa dernière image s'efface vers le clip « se relever »
       const fallS = Math.max(fallT[i], tilt / (Math.PI / 2) * FALL_LAND), wUp = fallen[i] === 2 ? sstep(0, 0.1, rise[i]) : 0;
-      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * (1 - act), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
+      // Assis (T21) : les clips assis prennent le pas sur l'attente et la marche ; la variante d'attente peut être imposée (parle, téléphone)
+      const sm = sitMix(q.sit ?? 0, !!q.talk, t, i, SITN), lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * (1 - act) * (1 - sm.w), idle = IDLES[q.idle ?? IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
       add(PUNCH, punchT[i] / PUNCH.dur * (PUNCH.n - 1), (1 - sol) * wPunch / wAct);
       add(HIT, Math.max(0, hitS) / HIT.dur * (HIT.n - 1), (1 - sol) * wHit / wAct);
       if (wTake > 0) { add(TAKE, Math.min(1, tk / TAKE.dur) * (TAKE.n - 1), (1 - sol) * wTake * (1 - kFin) / wAct); add(TAKE_FIN, Math.max(0, Math.min(1, (tk - TAKE_UP) / TAKE_FIN.dur)) * (TAKE_FIN.n - 1), (1 - sol) * wTake * kFin / wAct); }
       add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
+      add(CLIPS[sm.clip], sm.f, (1 - sol) * (1 - lull) * (1 - act) * sm.w);
       add(WALK, cyc[i] * WALK.n, live * move * wW);
       add(JOG, cyc[i] * JOG.n, live * move * wJ);
       add(RUN, cyc[i] * RUN.n, live * move * wR);

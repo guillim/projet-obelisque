@@ -143,7 +143,7 @@ export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   // Groupes : les premières personnes, par tailles PED_GROUPS ; le premier de chaque groupe mène, les autres marchent à son côté
   const groupOf: number[] = [], rankOf: number[] = [];
-  for (const size of PED_GROUPS) { const lead = groupOf.length; for (let k = 0; k < size; k++) { groupOf.push(lead); rankOf.push(size === 2 ? k * 2 - 1 : k - 1); } }
+  for (const size of PED_GROUPS) { const lead = groupOf.length; for (let k = 0; k < size; k++) { groupOf.push(lead); rankOf.push(k === 0 ? 0 : size === 2 ? 1 : k * 2 - 3); } }
   let toSeat = Math.min(SEATS_MIN + 1, SEATS.length);   // personnes déjà assises au départ, sur des bancs différents
   for (let i = 0; i < n; i++) {
     const grp = i < groupOf.length ? groupOf[i] : -1, lead = grp >= 0 && grp !== i ? out[grp] : null;

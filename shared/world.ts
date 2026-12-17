@@ -192,7 +192,7 @@ export const BENCH_HALF = { along: 0.95, across: 0.28 };
 export const BENCHES: [number, number, number][] = [];
 for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const y of [41, 67]) {
   const b = BALUSTRADES.find(([bx, by, hw, hh]) => hh > hw && bx * sx > 0 && Math.abs(sy * y - by) < hh - 1.5);
-  if (b) BENCHES.push([r1x(b[0] - sx * (b[2] + BENCH_HALF.across + 0.02)), sy * y, sx * Math.PI / 2]);
+  if (b) BENCHES.push([r1x(b[0] - sx * (b[2] + BENCH_HALF.across + 0.02)), sy * y, -sx * Math.PI / 2]);   // dossier contre la balustrade (rendu : le dossier est côté −z local)
 }
 for (const x of [-81, -34, 34, 81]) BENCHES.push([x, 170.8, 0]);
 export const KIOSKS: [number, number, number][] = [[-52, 166.6, 0], [52, 166.6, 0], [-63, -167, Math.PI], [63, -167, Math.PI]];

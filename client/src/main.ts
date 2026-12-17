@@ -12,6 +12,7 @@ import { BLOCKS, CLOSURES, EDGE, ISLETS, PLAZA, START_LINE, STATICS, WORLD } fro
 import { OSM_ISLAND } from '@shared/map-data';
 import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
 import { buildPeople } from './people';
+import { buildPhones, pedExtras } from './people-behaviours';
 import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, muteAudio, tumble, unlockAudio, updateAmbience, updateAudio, whack } from './audio';
@@ -59,6 +60,7 @@ const T_SCENE = performance.now();
 let myProfile = Math.floor(Math.random() * 10);
 // Hors tests, seul le profil du joueur est décodé tout de suite ; les autres suivent pendant les temps morts (écran d'accueil plus tôt)
 const people = buildPeople(scene, SLOT_MAX, blobTex(), TEST ? undefined : myProfile);
+const phones = buildPhones(scene, PED_N), phoneSlots: number[] = [];   // téléphones des promeneurs (T21), un appel de dessin
 const T_PEOPLE = performance.now(); let T_TEX = 0; people.ready.then(() => { T_TEX = performance.now(); });
 // Promeneurs d'ambiance (locaux à chaque téléphone)
 const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a];
@@ -383,7 +385,7 @@ function step(): void {
       fastSince = trackSprint(fastSince, Math.hypot(walker.vx, walker.vy), nowMs);
       if (hp) walker.h = turnTo(walker.h, hp.x, hp.y, walker.x, walker.y, HUG_TURN, DT);
       // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
-      for (const pd of peds) { const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = (0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
+      for (const pd of peds) { const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && pd.sit < 2 && d < 0.8 && d > 0.01) { const o = (0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
       for (const r of remotes) { if (r.m !== 0 || (hp && r.id === hugPair.get(net.id))) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { walker.x += dx * (0.8 - d) / d; walker.y += dy * (0.8 - d) / d; } }
       for (const q of world.props) { if (q.down) continue; const dx = walker.x - q.x, dy = walker.y - q.y, rr = 0.42 + q.r, d = Math.hypot(dx, dy); if (d < rr && d > 0.01) { walker.x += dx * (rr - d) / d; walker.y += dy * (rr - d) / d; } }
       // Percuté par une voiture de la circulation : projeté
@@ -604,7 +606,9 @@ function render(alpha: number, dt: number): void {
   cars.forEach((c, i) => carLights.set(i, c.v.root.position.x, -c.v.root.position.z, c.v.root.rotation.y));
   for (let i = 0; i < AI_N; i++) carLights.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
   carLights.commit();
-  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, hit: (punched.get(-1000 - i) ?? 0) > nowMs }, nowMs / 1000); }
+  phoneSlots.length = 0;
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, hit: (punched.get(-1000 - i) ?? 0) > nowMs, ...pedExtras(p) }, nowMs / 1000);
+    if (p.phone && p.sit === 0 && p.amp < 0.3 && p.down === 0 && p.stagger === 0 && p.talk === 0) phoneSlots.push(SLOT_PED + i); }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
   // Couronne du chat au-dessus du joueur concerné
@@ -647,7 +651,7 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
-  void top; people.commit(camera);
+  void top; people.commit(camera); phones.update(people, phoneSlots);
   renderer.render(scene, camera);
 }
 
