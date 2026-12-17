@@ -1,5 +1,5 @@
 // Modèle de voiture arcade 2D (type « bicyclette »), déterministe, sans dépendance.
-import { STATICS, WORLD, type StaticShape } from './world';
+import { KNOCK_SPEED, PROP_DRAG, STATICS, WORLD, type Prop, type StaticShape } from './world';
 
 export interface CarConfig {
   maxSpeed: number;        // m/s
@@ -187,6 +187,21 @@ export function collideCars(a: CarState, b: CarState, c: CarConfig): void {
       a.hit = Math.max(a.hit, -vn); b.hit = Math.max(b.hit, -vn);
     }
   }
+}
+
+// Mobilier renversable (potelets, bornes, feux) contre une voiture, quelle qu'elle soit : conduite, libre poussée par une autre,
+// prise à la circulation. Au-delà de KNOCK_SPEED l'objet se couche (onKnock, avec la vitesse) et freine un peu la voiture ;
+// en deçà il l'arrête comme un obstacle solide (rien ne traverse rien). Renvoie le plus fort choc arrêté (m/s), 0 sinon.
+export function carVsProps(s: CarState, c: CarConfig, props: readonly Prop[], onKnock: (i: number, speed: number) => void): number {
+  let stopped = 0;
+  for (let i = 0; i < props.length; i++) {
+    const q = props[i]; if (q.down || Math.abs(q.x - s.x) > 4 || Math.abs(q.y - s.y) > 4) continue;
+    const imp = carVsCircle(s, c, q.x, q.y, q.r, false); if (imp < 0) continue;
+    const speed = Math.hypot(s.vx, s.vy);
+    if (speed > KNOCK_SPEED) { onKnock(i, speed); const k = PROP_DRAG[q.kind]; s.vx *= k; s.vy *= k; }
+    else { carVsCircle(s, c, q.x, q.y, q.r, true); stopped = Math.max(stopped, imp); }
+  }
+  return stopped;
 }
 
 // Contact entre la voiture et un petit obstacle rond : renvoie la vitesse d'approche (m/s), ou -1 s'il n'y a pas contact.
