@@ -75,10 +75,14 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
   META.profiles.forEach((pm, pi) => {
-    const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = view(Uint16Array, pm.eidx);
+    const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = [view(Uint16Array, pm.eidx), view(Uint16Array, pm.eidxLo)];
     const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
     for (let i = 0; i < nV; i++) {
-      for (let k = 0; k < 3; k++) { pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0); nrm[i * 3 + k] = nq[i * 3 + k] / 127; }
+      for (let k = 0; k < 3; k++) pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0);
+      // normale en projection octaédrique (deux octets)
+      let ox = nq[i * 2] / 127, oy = nq[i * 2 + 1] / 127; const oz = 1 - Math.abs(ox) - Math.abs(oy);
+      if (oz < 0) { const tx = (1 - Math.abs(oy)) * (ox >= 0 ? 1 : -1), ty = (1 - Math.abs(ox)) * (oy >= 0 ? 1 : -1); ox = tx; oy = ty; }
+      const nl = Math.hypot(ox, oy, oz) || 1; nrm[i * 3] = ox / nl; nrm[i * 3 + 1] = oy / nl; nrm[i * 3 + 2] = oz / nl;
       if (i < nC) { U[i * 2] = uv[i * 2] / 65535; U[i * 2 + 1] = uv[i * 2 + 1] / 65535; U2[i * 2] = uv2[i * 2] / 65535; U2[i * 2 + 1] = uv2[i * 2 + 1] / 65535; FW[i] = fw[i] / 255; for (let k = 0; k < 4; k++) { BI[i * 4 + k] = bi[i * 4 + k]; BW[i * 4 + k] = bw[i * 4 + k] / 255; } }
       else { const e = i - nC; U[i * 2] = euv[e * 2] / 65535; U[i * 2 + 1] = euv[e * 2 + 1] / 65535; BI[i * 4] = B.head; BW[i * 4] = 1; }
     }
@@ -87,7 +91,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     meshes.push([0, 1].map(lod => {
       const g = new THREE.BufferGeometry(), a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
       g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
-      const ix = new Uint16Array(idx[lod].length + eidx.length); ix.set(idx[lod]); ix.set(eidx, idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      const ix = new Uint16Array(idx[lod].length + eidx[lod].length); ix.set(idx[lod]); ix.set(eidx[lod], idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const data = new Float32Array(NB * 3 * n * 4), bones = new THREE.DataTexture(data, NB * 3, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
@@ -95,7 +99,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
         sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
 	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, vFw );
-	float sm = dot( texture2D( uMask, vMapUv ).rg, uSel ) * ( 1.0 - vFw );
+	float sm = smoothstep( 0.05, 0.4, dot( texture2D( uMask, vMapUv ).rg, uSel ) ) * ( 1.0 - vFw );   // bord du haut net, sans liseré clair
 	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`);
       });
       const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
