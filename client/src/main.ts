@@ -147,10 +147,11 @@ const hitAt = new Map<number, number>();
 net.onHit = (vx, vy) => { if (mode === 'foot') { knockPed(meBody, vx, vy); thud(1); shake = 1; } };
 const hugged = new Map<number, number>();            // identifiant → fin de la léthargie
 const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
+const hugPair = new Map<number, number>();           // identifiant → partenaire du câlin en cours (les deux sens)
 let nearPlayer = -1, hugCd = 0, lullFrom = '', dummyRevenge = 0;
 const lulled = () => (hugged.get(net.id) ?? 0) > nowMs;
 function onHug(from: number, to: number): void {
-  hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + 900); posing.set(to, nowMs + 900);
+  hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + 900); posing.set(to, nowMs + 900); hugPair.set(from, to); hugPair.set(to, from);
   if (to === net.id) { lullFrom = net.roster.get(from)?.name ?? 'Mannequin'; releaseAll(); }
 }
 net.onHug = onHug;
@@ -160,6 +161,23 @@ function hug(): void {
   if (nearPlayer === DUMMY) { onHug(net.id, DUMMY); dummyRevenge = nowMs + HUG_MS + 1000; } else sendHug(nearPlayer);
 }
 el('hug').addEventListener('click', hug);
+// Face à face (T16) : pendant le geste, chacun se tourne vers l'autre en ~0,25 s (tour complet au plus). Dérivé des positions sur chaque
+// téléphone, sans message : le cap voulu est la direction du partenaire. `turnTo` fait tourner un cap d'un pas de simulation ; `faceHug`
+// donne le cap de rendu d'un joueur distant (son propre cap converge dès qu'il reçoit le câlin, mais 130 ms plus tard que nous).
+const HUG_TURN = Math.PI / 0.25;                       // rad/s
+const partnerOf = (id: number): { x: number; y: number } | null => {
+  if ((posing.get(id) ?? 0) <= nowMs) return null; const q = hugPair.get(id); if (q === undefined) return null;
+  if (q === net.id) return walker; const r = remotes.find(o => o.id === q); return r && r.m === 0 ? r : null;
+};
+function turnTo(h: number, tx: number, ty: number, x: number, y: number, rate: number, dt: number): number {
+  if (Math.hypot(tx - x, ty - y) < 0.05) return h;
+  let d = Math.atan2(ty - y, tx - x) - h; d = Math.atan2(Math.sin(d), Math.cos(d));
+  return h + Math.max(-rate * dt, Math.min(rate * dt, d));
+}
+function faceHug(id: number, h: number, x: number, y: number): number {
+  const q = partnerOf(id); if (!q) return h;
+  const k = Math.min(1, (900 - ((posing.get(id) ?? 0) - nowMs)) / 250); return lerpAngle(h, Math.atan2(q.y - y, q.x - x), k * k * (3 - 2 * k));
+}
 
 // --- Coup de poing (T13) : portée courte, un coup par seconde ; la cible encaisse et recule d'un pas (ou tombe si je frappe en plein sprint
 // depuis 0,4 s), puis se reprend ; elle ne peut pas être refrappée pendant PUNCH_IMMUNE_S (pas d'enchaînement sans fin à deux).
@@ -231,7 +249,11 @@ takeBtn.addEventListener('click', takedown);
 function syncNet(now: number): void {
   if (!net.online) {
     stepBody(dummyBody, 1 / 60);
-    dummy.x = dummyBody.st.x; dummy.y = dummyBody.st.y; dummy.tilt = dummyBody.tilt; dummy.z = dummyBody.z; if (dummyBody.down > 0 || dummyBody.stagger > 0) dummy.h = dummyBody.st.h;
+    dummy.x = dummyBody.st.x; dummy.y = dummyBody.st.y; dummy.tilt = dummyBody.tilt; dummy.z = dummyBody.z;
+    // Cap du Mannequin (T16) : au sol, en recul ou balayé, celui de la simulation ; debout, il se tourne vers moi (vite pendant le câlin,
+    // sinon posément si je suis à moins de 8 m), et la simulation reprend ce cap pour le prochain choc.
+    if (dummyBody.down > 0 || dummyBody.stagger > 0 || dummyBody.lunge > 0) dummy.h = dummyBody.st.h;
+    else { const q = partnerOf(DUMMY); if (q) dummy.h = turnTo(dummy.h, q.x, q.y, dummy.x, dummy.y, HUG_TURN, 1 / 60); else if (mode === 'foot' && Math.hypot(walker.x - dummy.x, walker.y - dummy.y) < 8) dummy.h = turnTo(dummy.h, walker.x, walker.y, dummy.x, dummy.y, 2, 1 / 60); dummyBody.st.h = dummy.h; }
   }
   remotes = net.online ? sampleRemotes(now) : [dummy];
   if (!net.online) {
@@ -341,6 +363,7 @@ function step(): void {
     else {
       stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
       fastSince = trackSprint(fastSince, Math.hypot(walker.vx, walker.vy), nowMs);
+      const hp = partnerOf(net.id); if (hp) walker.h = turnTo(walker.h, hp.x, hp.y, walker.x, walker.y, HUG_TURN, DT);   // câlin : je me tourne vers l'autre
       // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
       for (const pd of peds) { const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = (0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
       for (const r of remotes) { if (r.m !== 0) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { walker.x += dx * (0.8 - d) / d; walker.y += dy * (0.8 - d) / d; } }
@@ -488,7 +511,7 @@ function renderRemotes(dt: number): void {
     if (onFoot) {
       const speed = dt > 0 ? Math.min(9, Math.hypot(r.x - rv.x, r.y - rv.y) / dt) : 0;
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
-      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 ? 0 : speed, lift: r.z, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, punch: (punchers.get(r.id) ?? 0) > nowMs, hit: (punched.get(r.id) ?? 0) > nowMs, take: (takers.get(r.id) ?? 0) > nowMs }, nowMs / 1000);
+      people.pose(rv.slot, { x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 ? 0 : speed, lift: r.z, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, punch: (punchers.get(r.id) ?? 0) > nowMs, hit: (punched.get(r.id) ?? 0) > nowMs, take: (takers.get(r.id) ?? 0) > nowMs }, nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);
@@ -625,7 +648,7 @@ if (TEST) {
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
-    ai, fx, peds, world, meBody, dummyBody, scene,
+    ai, fx, peds, world, meBody, dummyBody, dummy, scene,
     // Sol léger (repli de fluidité) : sans cartes de normales, pour capturer les deux chemins du shader
     groundDetail: (rich: boolean) => { groundRich = rich; world.setGroundDetail(rich); },
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, tx, -tz); people.commit(camera); renderer.render(scene, camera); },

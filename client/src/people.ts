@@ -315,6 +315,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
           qc.copy(qa).multiply(L ? z0.fL : z0.fR); Q[lo].slerp(qc, hugA[i]);
           eul(qb, 0, 0, L ? 0.35 : -0.35); Q[ha].slerp(qb.premultiply(qc), hugA[i]);
         }
+        // Tête (T16) : tournée vers sa gauche et un peu penchée, pour passer à côté de celle du partenaire (lunettes et cheveux ne la traversent plus)
+        eul(qb, -0.1 * hugA[i], 0.55 * hugA[i], 0.06 * hugA[i]); Q[B.head].premultiply(qb); eul(qb, -0.05 * hugA[i], 0.2 * hugA[i], 0); Q[B.neck_01].premultiply(qb);
       }
       // Visage. Clignement : fermeture puis réouverture à l'instant tiré au sort, prochain tirage 2 à 6 s plus tard (plus long en torpeur, où les
       // paupières restent mi-closes). Sourire : câlin (les deux) et torpeur. « Oh » de surprise (sourcils et yeux levés, bouche ouverte) : coup
