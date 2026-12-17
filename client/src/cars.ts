@@ -478,7 +478,7 @@ function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
 // ---------- Assemblage d'un modèle ----------
 
 interface ModelGeo { paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
-export function buildModel(model: number): ModelGeo {
+function buildModel(model: number): ModelGeo {
   const s = CAR_MODELS[model], B = makeBody(s);
   const o: Out = { paint: new Buf(), glass: new Buf(true), trim: new Buf(), lamps: new Buf() };
   lowerBody(B, o, 2, null); greenhouse(B, o, 2, null); details(B, o, model, 2);
