@@ -169,8 +169,10 @@ describe('promeneurs', () => {
 
 import { carVsCircle } from '@shared/car';
 import { knockPed, stepKnocked, makeBody } from '@shared/peds';
-import { STATICS, makeProps, KIOSKS, BENCHES, EDGE_LAMPS, SCENERY_LAMPS, inWorld } from '@shared/world';
-import { OSM_ISLAND, OSM_LAMPS } from '@shared/map-data';
+import { groundSmooth, groundAt as gAt } from '@shared/world';
+import { STATICS, makeProps, EDGE_LAMPS, SCENERY_LAMPS, inWorld, METRO, MORRIS_COLS, SHELTERS, BUS_POLE_LIST, BINS, RACKS, CAMERAS, PLAZA, pushFromProps, DUMMY_AT } from '@shared/world';
+import { PARIS_BORNES } from '@shared/furniture-data';
+import { OSM_LAMPS } from '@shared/map-data';
 describe('chocs', () => {
   it('un promeneur percuté est projeté, retombe, reste au sol puis se relève', () => {
     const p = makeBody(makeWalker(-40, -140, 0)); knockPed(p, 15, 0);
@@ -180,14 +182,26 @@ describe('chocs', () => {
   });
   it('tout le mobilier visible a un volume de collision', () => {
     expect(STATICS.filter(s => s.tag === 'edgelamp').length).toBe(EDGE_LAMPS.length);
-    expect(STATICS.filter(s => s.tag === 'bench').length).toBe(BENCHES.length);
-    expect(STATICS.filter(s => s.tag === 'kiosk').length).toBe(KIOSKS.length);
-    expect(makeProps().length).toBeGreaterThan(80);
+    for (const [tag, list, min] of [['metro', METRO, 3], ['morris', MORRIS_COLS, 2], ['shelter', SHELTERS, 1], ['buspole', BUS_POLE_LIST, 3], ['bin', BINS, 3], ['rack', RACKS, 2], ['camera', CAMERAS, 3]] as const) {
+      expect(STATICS.filter(s => s.tag === tag).length).toBe(list.length); expect(list.length).toBeGreaterThanOrEqual(min); }
+    expect(STATICS.some(s => s.tag === 'bench' || s.tag === 'kiosk')).toBe(false);   // bancs et kiosques inventés retirés (T16 D-3)
+    // index de mobilier partagé par le réseau : le serveur accepte les index 0..400
+    expect(makeProps().length).toBeGreaterThan(200); expect(makeProps().length).toBeLessThan(400);
   });
-  it('un kiosque arrête une voiture ; un potelet arrête une voiture lente', () => {
-    const [kx, ky] = KIOSKS[0], c = makeCar(kx - 12, ky, 0);
+  it('hauteur de rendu lissée : on monte une bordure sur une rampe, sans marche de 10 cm', () => {
+    let prev = groundSmooth(25, 20), maxStep = 0;
+    for (let x = 25; x > 5; x -= 0.05) { const g = groundSmooth(x, 20); maxStep = Math.max(maxStep, Math.abs(g - prev)); prev = g; }
+    expect(gAt(25, 20)).toBe(0); expect(gAt(5, 20)).toBeGreaterThan(0.09); expect(groundSmooth(5, 20)).toBeCloseTo(gAt(5, 20)); expect(maxStep).toBeLessThan(0.03);
+  });
+  it('une colonne Morris arrête une voiture ; un potelet et une borne arrêtent une voiture lente ; un piéton contourne une borne', () => {
+    const { x: kx, y: ky } = MORRIS_COLS[0], c = makeCar(kx - 12, ky, 0);
     for (let i = 0; i < 400; i++) stepCar(c, inp({ throttle: 1 }), DEFAULT_CAR, DT);
-    expect(c.x).toBeLessThan(kx - 1.3);
+    expect(c.x).toBeLessThan(kx - 0.68);
+    const props = makeProps(), b = props.find(p => p.kind === 2)!, w = { x: b.x + 0.05, y: b.y };
+    pushFromProps(props, w, 0.42); expect(Math.hypot(w.x - b.x, w.y - b.y)).toBeGreaterThan(0.51);
+    const s2 = makeCar(b.x + 6, b.y, Math.PI); s2.vx = -3;
+    for (let i = 0; i < 240; i++) { stepCar(s2, inp({ throttle: 0.15 }), DEFAULT_CAR, DT); carVsCircle(s2, DEFAULT_CAR, b.x, b.y, b.r, true); }
+    expect(s2.x).toBeGreaterThan(b.x + 1.0);
     const q = makeProps()[0], s = makeCar(q.x + 6, q.y, Math.PI); s.vx = -3;
     for (let i = 0; i < 240; i++) { stepCar(s, inp({ throttle: 0.15 }), DEFAULT_CAR, DT); carVsCircle(s, DEFAULT_CAR, q.x, q.y, q.r, true); }
     expect(s.x).toBeGreaterThan(q.x + 1.0);
@@ -229,18 +243,22 @@ describe('carte réelle (OpenStreetMap)', () => {
       if (s.kind === 'circle') check(s.tag, ring(s.x, s.y, s.tag === 'edgelamp' ? 0.1 : s.r), s.x, s.y, s.r, s.r);
       else check(s.tag, [[s.x, s.y], [s.x - s.hw, s.y - s.hh], [s.x + s.hw, s.y - s.hh], [s.x - s.hw, s.y + s.hh], [s.x + s.hw, s.y + s.hh]], s.x, s.y, s.hw, s.hh);
     }
-    for (const p of makeProps()) check(p.kind ? 'feu' : 'potelet', ring(p.x, p.y, p.r), p.x, p.y, p.r, p.r);
+    for (const p of makeProps()) check(['potelet', 'feu', 'borne', 'borne haute'][p.kind], ring(p.x, p.y, p.r), p.x, p.y, p.r, p.r);
     expect(bad).toEqual([]);
-    for (const [x, y] of [...EDGE_LAMPS, ...BENCHES, ...KIOSKS]) expect(surfaceAt(x, y)).not.toBe('road');
+    for (const [x, y] of EDGE_LAMPS) expect(surfaceAt(x, y)).not.toBe('road');
     expect(EDGE_LAMPS.length).toBeGreaterThan(170);
   });
-  it('potelets sur le contour réel du terre-plein ; feux sur une bordure, loin des voitures garées', () => {
-    const edgeDist = (x: number, y: number) => Math.min(...OSM_ISLAND.map((a, i) => { const b = OSM_ISLAND[(i + 1) % OSM_ISLAND.length];
-      const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); }));
-    const props = makeProps(), bol = props.filter(p => p.kind === 0), sig = props.filter(p => p.kind === 1);
-    expect(bol.length).toBeGreaterThan(60);
-    for (const p of bol) { expect(surfaceAt(p.x, p.y)).toBe('island'); expect(edgeDist(p.x, p.y)).toBeGreaterThan(0.15); expect(edgeDist(p.x, p.y)).toBeLessThan(0.6); }
-    expect(bol.some(p => p.x < -10)).toBe(true); expect(bol.some(p => p.x > 10)).toBe(true);
+  it('potelets blancs au bord de la demi-place côté chaussée ; bornes réelles ; feux sur une bordure, loin des voitures garées', () => {
+    const props = makeProps(), post = props.filter(p => p.kind === 0), bor = props.filter(p => p.kind === 2), sig = props.filter(p => p.kind === 1);
+    const nearRoad = (x: number, y: number, r: number) => { for (let k = 0; k < 16; k++) if (surfaceAt(x + Math.cos(k * Math.PI / 8) * r, y + Math.sin(k * Math.PI / 8) * r) === 'road') return true; return false; };
+    expect(post.length).toBeGreaterThan(40);
+    for (const p of post) { expect(surfaceAt(p.x, p.y)).toBe('plaza'); expect(nearRoad(p.x, p.y, 1.5)).toBe(true); }
+    expect(post.some(p => p.x < -20)).toBe(true); expect(post.some(p => p.y > 130)).toBe(true);
+    // ~200 bornes du plan de voirie : chacune à moins de 5 cm d'un relevé ; aucune sur le mannequin
+    expect(bor.length).toBeGreaterThan(180);
+    for (const p of bor) expect(PARIS_BORNES.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.05)).toBe(true);
+    for (const p of props) expect(Math.hypot(p.x - DUMMY_AT[0], p.y - DUMMY_AT[1])).toBeGreaterThan(1.4);
+    expect(PLAZA.length).toBeGreaterThan(10);
     for (const p of sig) {
       for (const [cx, cy] of CAR_SPAWNS) expect(Math.hypot(p.x - cx, p.y - cy)).toBeGreaterThan(4);
       for (let id = 0; id < 18; id++) { const [x, y] = spawnPoint(id); expect(Math.hypot(p.x - x, p.y - y)).toBeGreaterThan(1.5); }
@@ -250,16 +268,13 @@ describe('carte réelle (OpenStreetMap)', () => {
     }
     for (const p of props) expect(clear(p.x, p.y, p.r + 0.2)).toBe(true);
   });
-  it('candélabres hors de l\'aire de jeu : décor sans collision ; bancs adossés aux balustrades sans interstice', () => {
+  it('candélabres hors de l\'aire de jeu : décor sans collision ; mobilier fixe hors des zones de promenade', () => {
     for (const [x, y] of SCENERY_LAMPS) { expect(Math.abs(x) > WORLD.halfW || Math.abs(y) > WORLD.halfH).toBe(true); expect(STATICS.some(s => Math.hypot(s.x - x, s.y - y) < 0.5)).toBe(false); }
     for (const [x, y] of EDGE_LAMPS) expect(inWorld(x, y, 0.3)).toBe(true);
     expect(EDGE_LAMPS.length + SCENERY_LAMPS.length).toBeLessThanOrEqual(OSM_LAMPS.length);
-    // Entre un banc et une balustrade parallèle : soit collés (moins de 5 cm), soit un passage d'au moins 1,2 m (un piéton fait 0,84 m).
-    const benches = STATICS.filter(s => s.tag === 'bench'), bal = STATICS.filter(s => s.tag === 'balustrade'); let backed = 0;
-    for (const b of benches) for (const w of bal) { if (b.kind !== 'box' || w.kind !== 'box' || Math.abs(b.y - w.y) > w.hh + b.hh || w.hh < w.hw) continue;
-      const gap = Math.abs(b.x - w.x) - b.hw - w.hw; if (gap > 3) continue; backed++;
-      expect(gap).toBeGreaterThanOrEqual(0); expect(gap < 0.05 || gap >= 1.2).toBe(true); }
-    expect(backed).toBe(8);
+    // Aucun objet fixe plus large qu'une borne ne déborde sur une zone de promenade (un promeneur y viserait l'intérieur)
+    for (const s of STATICS) { if (!['metro', 'morris', 'shelter', 'rack'].includes(s.tag)) continue; const hw = s.kind === 'box' ? s.hw : s.r, hh = s.kind === 'box' ? s.hh : s.r;
+      for (const [x0, x1, y0, y1] of PED_ZONES) expect(s.x + hw < x0 || s.x - hw > x1 || s.y + hh < y0 || s.y - hh > y1).toBe(true); }
   });
 });
 
@@ -350,11 +365,11 @@ describe('plaquage', () => {
     expect(TAKE_CD).toBe(5);
     expect(takeAllowed(a, c, 103)).toBe(false);                             // délai de l'attaquant
     expect(takeAllowed(a, c, 104.7)).toBe(true);                            // marge réseau : 4,6 s côté serveur
-    expect(takeAllowed(c, b, 105)).toBe(false);                             // b vient d'être plaqué : immunisé
+    expect(takeAllowed(c, b, 104.5)).toBe(false);                           // b vient d'être plaqué : immunisé (au sol 3 s, relevé 1 s, immunité 1 s)
     expect(takeAllowed(c, b, 100 + TAKE_DOWN + TAKE_RISE + TAKE_IMMUNE + 0.1)).toBe(true);
     expect(takeAllowed(c, { x: 3, y: 1.2, takeCd: 0, safe: 0 }, 200)).toBe(false);   // trop loin, même avec la marge réseau
   });
-  it('la cible face à l\'attaquant reste 3 s au sol, se relève, puis est 6 s à l\'abri des coups et des plaquages', () => {
+  it('la cible face à l\'attaquant reste 3 s au sol, se relève, puis est 1 s à l\'abri des coups et des plaquages', () => {
     const o = makeBody(makeWalker(-6.2, 0, 0)); takeDownPed(o, 1, 0); let m = 0; while (stepKnocked(o, DT) && m < 600) { m++; expect(o.st.x).toBeLessThan(-5.1); }   // pas à travers l'obélisque
     const p = makeBody(makeWalker(-40, -140, 1)); expect(takeable(p)).toBe(true);
     takeDownPed(p, 1, 0); expect(Math.cos(p.st.h)).toBeCloseTo(-1, 5); expect(shielded(p)).toBe(true); expect(takeable(p)).toBe(false);

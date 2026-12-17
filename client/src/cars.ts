@@ -10,7 +10,7 @@
 // tenant, une ombre portée et les halos des feux. 14 draw calls pour les 18 voitures (41 avant).
 import * as THREE from 'three';
 import { blobTex } from './scene';
-import { groundAt } from '@shared/world';
+import { groundSmooth } from '@shared/world';
 
 type V3 = [number, number, number];
 type Keys = [number, number][];
@@ -567,8 +567,14 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     for (const { i, d } of order) {
       const c = st[i], mm = M[models[i]], sp = mm.spec, isNear = nearN < NEAR_MAX && d < NEAR_DIST + (c.lod === 2 ? HYST : 0);
       c.lod = isNear ? 2 : d < MID_DIST + (c.lod >= 1 ? HYST : 0) ? 1 : 0;
-      p.set(c.x, groundAt(c.x, c.y), -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one);   // sur un dallage : sur la bordure (T16 D-2)
-      p.set(0, 0, 0); q.setFromEuler(e.set(c.roll, 0, c.pitch)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
+      // Sur un dallage (T16 D-2) : hauteur du sol sous chaque roue (lissée), d'où levée, tangage et roulis de la caisse
+      // quand elle chevauche une bordure. Rendu seulement : la conduite n'en sait rien.
+      const fx = Math.cos(c.h), fy = Math.sin(c.h), rx = fy, ry = -fx, w = sp.wz;
+      const gFR = groundSmooth(c.x + fx * sp.axF + rx * w, c.y + fy * sp.axF + ry * w), gFL = groundSmooth(c.x + fx * sp.axF - rx * w, c.y + fy * sp.axF - ry * w);
+      const gRR = groundSmooth(c.x + fx * sp.axR + rx * w, c.y + fy * sp.axR + ry * w), gRL = groundSmooth(c.x + fx * sp.axR - rx * w, c.y + fy * sp.axR - ry * w);
+      const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR)) / 4 / w;
+      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one);
+      p.set(0, 0, 0); q.setFromEuler(e.set(c.roll + gr, 0, c.pitch + gp)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
       col.setHex(colors[i]);
       if (isNear) {
         nearN++; const k = mm.paint.count++;

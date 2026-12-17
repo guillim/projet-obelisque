@@ -81,12 +81,12 @@ def regions(P, aT, lT, wa, wl, wh, prof):
 # garde ces anneaux (sommets verrouillés). Déplacements de l'ordre du centimètre, le long du membre.
 _bf = np.array([[a for a, _ in f] for f, g in zip(F, G) if g == 'body'])
 EDG = np.unique(np.sort(np.concatenate([_bf[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0)
-HEMV = set()
+HEMV = set(); HR = {}   # HR : anneau de chaque ourlet (sommets du maillage de base)
 from collections import defaultdict
 _BF = [f for f, g in zip(F, G) if g == 'body']; _FOF = defaultdict(list)
 for _i, _f in enumerate(_BF):
     for _a, _ in _f: _FOF[_a].append(_i)
-def _snap(fn, c, mask, move):
+def _snap(fn, c, mask, move, name=''):
     """Chaque arête qui traverse le bord : son extrémité la plus proche glisse le long de l'arête jusqu'au bord, et ses UV avec elle
     (la texture ne se déforme pas) ; une petite correction finale la pose exactement sur la valeur voulue."""
     f = fn(); a, b = EDG.T; fa, fb = f[a], f[b]; m = mask[a] & mask[b] & ((fa - c) * (fb - c) < 0)
@@ -103,7 +103,7 @@ def _snap(fn, c, mask, move):
                 if tu: uvs[tv[0]].append(VT[tv[0]] + (VT[tu[0]] - VT[tv[0]]) * ti)
     for vi, q in newP.items(): V0[vi] = q
     for ti, l in uvs.items(): VT[ti] = np.mean(l, 0)
-    cand = np.array(sorted(acc)); V0[cand] = move(V0[cand], fn()[cand], c); HEMV.update(cand.tolist())
+    cand = np.array(sorted(acc)); V0[cand] = move(V0[cand], fn()[cand], c); HEMV.update(cand.tolist()); HR[name] = cand
 def _chain(lim, names):
     def move(P, f, c):
         out = P.copy()
@@ -111,11 +111,11 @@ def _chain(lim, names):
             m = P[:, 0] * s >= 0; seg = (J0[b] - J0[a]) if c < 1 else (J0[cc] - J0[b]); out[m] = P[m] + (c - f[m])[:, None] * seg
         return out
     return move
-for c in SLEEVE.values(): _snap(lambda: fields(V0)[0], c, wArm > 0.5, _chain('arm', lambda s: (f'joint-{s}-shoulder', f'joint-{s}-elbow', f'joint-{s}-hand')))
-for c in LEG.values(): _snap(lambda: fields(V0)[1], c, (wLeg > 0.5) & (V0[:, 1] > ANK + 0.3), _chain('leg', lambda s: (f'joint-{s}-upper-leg', f'joint-{s}-knee', f'joint-{s}-ankle')))
-_snap(lambda: V0[:, 1].copy(), HEM, (wArm < 0.5) & (np.abs(V0[:, 1] - HEM) < 0.6), lambda P, f, c: P + np.outer(c - f, [0, 1, 0]))
-_snap(lambda: DN(V0), COL, (wArm < 0.5) & (wHead < 0.9) & (V0[:, 1] > NECK[1] - 1.6), lambda P, f, c: NECKC + (P - NECKC) * (c / f)[:, None])
-_snap(lambda: hairline(V0, {}), 0.0, (wHead > 0.5) & (V0[:, 1] > 6.2), lambda P, f, c: P - np.outer(f - c, [0, 1, 0]))
+for k, c in SLEEVE.items(): _snap(lambda: fields(V0)[0], c, wArm > 0.5, _chain('arm', lambda s: (f'joint-{s}-shoulder', f'joint-{s}-elbow', f'joint-{s}-hand')), 'm%d' % k)
+for k, c in LEG.items(): _snap(lambda: fields(V0)[1], c, (wLeg > 0.5) & (V0[:, 1] > ANK + 0.3), _chain('leg', lambda s: (f'joint-{s}-upper-leg', f'joint-{s}-knee', f'joint-{s}-ankle')), 'j%d' % k)
+_snap(lambda: V0[:, 1].copy(), HEM, (wArm < 0.5) & (np.abs(V0[:, 1] - HEM) < 0.6), lambda P, f, c: P + np.outer(c - f, [0, 1, 0]), 'bas')
+_snap(lambda: DN(V0), COL, (wArm < 0.5) & (wHead < 0.9) & (V0[:, 1] > NECK[1] - 1.6), lambda P, f, c: NECKC + (P - NECKC) * (c / f)[:, None], 'col')
+_snap(lambda: hairline(V0, {}), 0.0, (wHead > 0.5) & (V0[:, 1] > 6.2), lambda P, f, c: P - np.outer(f - c, [0, 1, 0]), 'cheveux')
 HEMV = np.array(sorted(HEMV))
 armT0, legT0 = fields(V0)
 
@@ -159,11 +159,41 @@ def macro(p):
                     if abs(p['height']) > 1e-3: d += target(f"macrodetails/height/{gn}-{an}-{mn}-{wn}-{'max' if p['height'] > 0 else 'min'}height") * k * abs(p['height'])
     return d
 DET = sorted(os.path.relpath(f, f'{D}/targets')[:-10] for dd in ('nose', 'chin', 'cheek', 'mouth', 'forehead', 'head', 'eyes', 'eyebrows', 'neck') for f in glob.glob(f'{D}/targets/{dd}/*.target.gz'))
+# Forme du visage, choisie profil par profil (clé « face » de profiles.json) : axe → valeur dans [-1, 1].
+# Chaque axe est une paire de cibles MakeHuman (positive, négative) ; « l- » est appliqué aussi du côté droit.
+FACE_AX = {
+    'carre': ('head/head-square', None), 'rond': ('head/head-round', None), 'ovale': ('head/head-oval', None), 'rect': ('head/head-rectangular', None),
+    'tri': ('head/head-triangular', None), 'coeur': ('head/head-invertedtriangular', None), 'diamant': ('head/head-diamond', None),
+    'largeur': ('head/head-scale-horiz-incr', 'head/head-scale-horiz-decr'), 'hauteur': ('head/head-scale-vert-incr', 'head/head-scale-vert-decr'),
+    'gras': ('head/head-fat-incr', 'head/head-fat-decr'), 'age': ('head/head-age-incr', 'head/head-age-decr'),
+    'machoire': ('chin/chin-width-incr', 'chin/chin-width-decr'), 'menton': ('chin/chin-prominent-incr', 'chin/chin-prominent-decr'),
+    'mentonH': ('chin/chin-height-incr', 'chin/chin-height-decr'), 'prognathe': ('chin/chin-prognathism-incr', 'chin/chin-prognathism-decr'),
+    'mentonOs': ('chin/chin-bones-incr', 'chin/chin-bones-decr'), 'fossette': ('chin/chin-cleft-incr', None),
+    'pommettes': ('cheek/l-cheek-bones-incr', 'cheek/l-cheek-bones-decr'), 'joues': ('cheek/l-cheek-volume-incr', 'cheek/l-cheek-volume-decr'),
+    'nezL': ('nose/nose-scale-horiz-incr', 'nose/nose-scale-horiz-decr'), 'nezH': ('nose/nose-scale-vert-incr', 'nose/nose-scale-vert-decr'),
+    'nezP': ('nose/nose-scale-depth-incr', 'nose/nose-scale-depth-decr'), 'bosse': ('nose/nose-hump-incr', 'nose/nose-hump-decr'),
+    'pointe': ('nose/nose-point-up', 'nose/nose-point-down'), 'narines': ('nose/nose-flaring-incr', 'nose/nose-flaring-decr'),
+    'arete': ('nose/nose-width1-incr', 'nose/nose-width1-decr'), 'nezVol': ('nose/nose-volume-incr', 'nose/nose-volume-decr'),
+    'levreH': ('mouth/mouth-upperlip-volume-incr', 'mouth/mouth-upperlip-volume-decr'), 'levreB': ('mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-lowerlip-volume-decr'),
+    'bouche': ('mouth/mouth-scale-horiz-incr', 'mouth/mouth-scale-horiz-decr'), 'coins': ('mouth/mouth-angles-up', 'mouth/mouth-angles-down'),
+    'front': ('forehead/forehead-scale-vert-incr', 'forehead/forehead-scale-vert-decr'), 'tempes': ('forehead/forehead-temple-incr', 'forehead/forehead-temple-decr'),
+    'arcade': ('eyebrows/eyebrows-trans-forward', 'eyebrows/eyebrows-trans-backward'), 'sourcils': ('eyebrows/eyebrows-angle-up', 'eyebrows/eyebrows-angle-down'),
+    'yeux': ('eyes/l-eye-scale-incr', 'eyes/l-eye-scale-decr'), 'cou': ('neck/neck-double-incr', None),
+}
+def face_shape(p):
+    d = np.zeros((19158, 3))
+    for k, v in p.get('face', {}).items():
+        t = FACE_AX[k][0 if v > 0 else 1]
+        if t is None: continue
+        d += target(t) * abs(v)
+        if '/l-' in t: d += target(t.replace('/l-', '/r-')) * abs(v)
+    return d
 def details(p):
-    r = np.random.default_rng(p['seed']); d = np.zeros((19158, 3))
-    names = [n for n in DET if '/r-' not in n and 'trans-in' not in n and 'trans-out' not in n and 'age' not in n]
-    for n in r.choice(names, 22, replace=False):
-        w = r.uniform(0.25, 0.75); d += target(n) * w
+    r = np.random.default_rng(p['seed']); d = face_shape(p)
+    # petites variations au hasard en plus (faibles, hors yeux : les paupières ne doivent pas découvrir le globe)
+    names = [n for n in DET if '/r-' not in n and 'trans-in' not in n and 'trans-out' not in n and 'age' not in n and not n.startswith('eyes/') and not n.startswith('head/head-')]
+    for n in r.choice(names, 12, replace=False):
+        w = r.uniform(0.1, 0.3); d += target(n) * w
         base = os.path.basename(n)
         if base.startswith('l-'):
             tw = n.replace('/l-', '/r-')
@@ -293,10 +323,13 @@ def build(p):
     d = ((P - base) * N).sum(1); need = np.where(cs, 0.075, np.where(cp, 0.06, 0)); P = P + N * np.maximum(0, need - d)[:, None]
     # chevelure : coque d'épaisseur réelle, plus haute sur le dessus, avec un rebord net à la lisière
     hl = hairline(V0, p); hs = (hl >= -1e-4) & (wHead > 0.5) & bodyMask
-    vol = p['vol'] * (0.75 + 0.3 * sst(7.2, 8.0, V0[:, 1])) * (0.45 + 0.55 * sst(0, 0.18, hl)) * (0.85 + 0.3 * noise(V0, 2.5, 2))   # mèches : épaisseur irrégulière
+    vol = p['vol'] * (0.75 + 0.3 * sst(7.2, 8.0, V0[:, 1])) * sst(-0.02, 0.32, hl) * (0.9 + 0.2 * noise(V0, 2.5, 2))   # la coque s'amincit jusqu'à rien à la lisière (pas de rebord)
     P = P + N * (hs * vol)[:, None]; P = smooth_in(P, hs, 6, 0.5, hemv)
     P = relax_hands(P)
-    return P, J, vnormals(P, bodyF)
+    N = vnormals(P, bodyF); hm_ = (wHead > 0.5) & (V0[:, 1] > 5.9) & bodyMask
+    for _ in range(3):   # visage : normales lissées (joues et nez sans facettes)
+        Ns = ADJ @ N; N[hm_] = 0.45 * N[hm_] + 0.55 * Ns[hm_]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
+    return P, J, N, relax_hands(base)
 
 PROFILES = json.load(open(os.path.join(os.path.dirname(__file__), 'profiles.json')))
 
@@ -343,7 +376,7 @@ def decimate():
     hand = W[RVv[TRI]][:, :, bi('hand_l', 'hand_r')].sum(2).mean(1) > 0.5
     reg = {'tete': body & (yc > NECK[1] - 0.2), 'mains': body & hand, 'pieds': body & (yc < ANK + 0.28)}
     reg['corps'] = body & ~reg['tete'] & ~reg['mains'] & ~reg['pieds']
-    ratio = {'tete': (0.72, 0.17), 'mains': (0.30, 0.07), 'pieds': (0.10, 0.05), 'corps': (0.40, 0.17)}
+    ratio = {'tete': (0.66, 0.17), 'mains': (0.20, 0.07), 'pieds': (0.10, 0.05), 'corps': (0.36, 0.17)}
     # chaque côté de chaque ourlet est simplifié à part : le bord, verrouillé, garde exactement les arêtes de l'ourlet
     vb = RVv[TRI]; mf = lambda f: f[vb].mean(1); e = 1e-4
     bits = [(mf(wArm) > 0.5) & (mf(armT0) < c - e) for c in SLEEVE.values()] + [(mf(wLeg) > 0.5) & (mf(legT0) < c - e) for c in LEG.values()]
@@ -362,6 +395,7 @@ def decimate():
     # anneaux des ourlets et leurs voisins : verrouillés, pour que la marche du tissu et le trait de couleur restent sur la même arête
     ring = np.zeros(19158, bool); ring[HEMV] = True; ring |= np.asarray(_A01 @ ring.astype(float)).ravel() > 0
     open(f'{OUT}/decim.lock', 'wb').write(ring[RVv].astype(np.uint8).tobytes())
+    r0 = np.zeros(19158, bool); r0[np.concatenate([HR[h[0]] for h in HEMS])] = True; open(f'{OUT}/decim.lock2', 'wb').write(r0[RVv].astype(np.uint8).tobytes())
     json.dump(meta, open(f'{OUT}/decim.json', 'w'))
     print(subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'decim.mjs'), OUT], capture_output=True, text=True).stdout)
     o = json.load(open(f'{OUT}/decim.out.json')); eyes = TRI[~body].reshape(-1)
@@ -433,7 +467,8 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, ao=None):
     # cheveux du crâne : plein jusqu'au rebord de la coque, puis quelques cheveux fins au-delà
     hl0 = hairline(P, p); hl = hl0 + (n2 - 0.5) * 0.07 + (n3 - 0.5) * 0.05
     d = P - HEADC; az = np.arctan2(d[:, 0], d[:, 2]); strand = noise(np.stack([az * 6.0, y * 0.5, np.zeros(n)], 1), 6.0, 2)
-    hm = np.maximum(sst(-0.07, 0.0, hl) * (0.55 + 0.45 * n3), (hl0 >= -1e-3)) * (wh > 0.4) * (y > 6.2)
+    fine = noise(np.stack([az * 40.0, y * 3.0, np.zeros(n)], 1), 1.0, 2); e = hl0 + 0.07 * (fine - 0.5) + 0.03 * (n2 - 0.5)
+    hm = sst(-0.13, 0.03, e) * (0.65 + 0.35 * sst(-0.04, 0.1, e)) * (wh > 0.4) * (y > 6.2)   # lisière douce : duvet qui s'éclaircit en mèches fines
     blend(hair * (0.72 + 0.6 * strand)[:, None] * (0.8 + 0.2 * sst(0, 0.25, hl0))[:, None], hm, 0.72 if p['style'] == 3 else 1.0)
     # vêtements : distances aux ourlets (unités du maillage, 1 = 10 cm)
     shoe, pants, shirt = regions(P, aT, lT, wa, wl, wh, p)
@@ -446,10 +481,11 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, ao=None):
     def shade(m, k): col[m] *= np.asarray(k)[m][:, None] if np.ndim(k) else k
     # ourlet replié (bande un peu plus sombre) et sa piqûre ; col et poignets en côtes
     rib = 0.93 + 0.07 * np.sin(np.arctan2(P[:, 0], P[:, 2] - NECKC[2]) * 70)
-    shade(shirt, np.where(dE < 0.15, 0.94, 1.0) * (1 - 0.16 * np.exp(-((dE - 0.115) / 0.008) ** 2)))
-    shade(shirt & (np.abs(dC) < 0.13), rib * 0.95)
-    if p['long']: shade(shirt & (np.abs(dS) < 0.4), 0.93 + 0.07 * np.sin(np.arctan2(P[:, 2], P[:, 1]) * 40))
-    shade(pants, np.where(np.abs(dL) < 0.2, 0.92, 1.0) * (1 - 0.18 * np.exp(-((np.abs(dL) - 0.16) / 0.009) ** 2)))
+    # (le bord lui-même est en géométrie : ici seulement un léger assombrissement continu, sans trait)
+    shade(shirt, 1 - 0.07 * sst(0.16, 0.0, dE))
+    shade(shirt, 1 - (1 - rib * 0.95) * sst(0.16, 0.1, np.abs(dC)))
+    if p['long']: shade(shirt, 1 - (0.07 - 0.07 * np.sin(np.arctan2(P[:, 2], P[:, 1]) * 40)) * sst(0.45, 0.35, np.abs(dS)))
+    shade(pants, 1 - 0.07 * sst(0.2, 0.0, np.abs(dL)))
     # coutures : emmanchure, côté extérieur de la jambe ; poches du pantalon
     shade(shirt & (wa > 0.5), 1 - 0.18 * np.exp(-((aT - 0.06) / 0.012) ** 2))
     side = np.abs(x) - np.interp(y, [ANK, PEL - 1.5, PEL], [0.95, 1.05, 1.65])
@@ -458,8 +494,6 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, ao=None):
     shade(pk, 1 - 0.3 * np.exp(-((y - PEL - 0.9 + (np.abs(x) - 0.75) * 0.9) / 0.03) ** 2))
     bp = pants & (z < -0.2) & (np.abs(np.abs(x) - 0.62) < 0.36) & (y < PEL + 0.6) & (y > PEL - 0.4)
     shade(bp, 1 - 0.25 * np.maximum(np.exp(-((np.abs(np.abs(x) - 0.62) - 0.34) / 0.02) ** 2), np.exp(-((y - PEL + 0.38) / 0.02) ** 2)))
-    if not p['shorts'] and p['pants'] in ('35507a', '2f3a52', '1f2633'):   # jean : piqûres ocre
-        col[pants & (np.exp(-((np.abs(dL) - 0.16) / 0.006) ** 2) > 0.5)] = [0.62, 0.46, 0.24]
     # plis aux coudes, genoux et entrejambe
     shade(shirt & (wa > 0.5), 1 - 0.12 * np.exp(-((aT - 1) / 0.12) ** 2) * (0.5 + n2))
     shade(pants & (wl > 0.5), 1 - 0.12 * np.exp(-((lT - 1) / 0.15) ** 2) * (0.5 + n2) - 0.08 * np.exp(-(lT / 0.12) ** 2) * (z > 0))
@@ -475,6 +509,28 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, ao=None):
     if ao is not None: col *= (np.where(shirt | pants, ao, ao ** 0.8))[:, None]
     return np.clip(col, 0, 1), shirt.astype(np.float32)
 
+_CA = None
+def card_atlas():
+    """Quatre bandes de mèches (44 × 152 px chacune) : opacité (partagée, canal B du masque) et éclat de chaque mèche. Racine en haut, pointes en bas."""
+    global _CA
+    if _CA is not None: return _CA
+    rg = np.random.default_rng(5); A = np.zeros((152, 176)); Br = np.full((152, 176), 0.8); yy = np.arange(152)[:, None] / 151.0; xx = np.arange(44)[None, :] + 0.5
+    for v in range(4):
+        a = np.zeros((152, 44)); b = np.full((152, 44), 0.95)
+        # trois ou quatre mèches par bande : un corps plein qui s'effile en pointe, strié de cheveux fins sur les bords
+        for _ in range(rg.integers(3, 5)):
+            c0 = rg.uniform(9, 35); L = rg.uniform(0.72, 1.0); W = rg.uniform(7, 12); ph = rg.uniform(0, 6.3); br = rg.uniform(0.92, 1.05)
+            xc = c0 + 1.2 * np.sin(yy * rg.uniform(3, 6) + ph) + (22 - c0) * 0.15 * yy
+            hw = W * (1 - (np.clip(yy / L, 0, 1)) ** 1.7) * sst(0.0, 0.2, yy) + 0.6; d_ = np.abs(xx - xc)   # effilée aux deux bouts (pas de bord net à la racine)
+            st = 0.5 + 0.5 * np.sin(xx * rg.uniform(1.9, 2.6) + yy * rg.uniform(2, 5) + ph)   # stries
+            m = sst(hw, hw - 3.5, d_ + 2.2 * st * sst(hw - 5, hw, d_)) * (yy < L)
+            b = np.where(m > a, br * (0.96 + 0.06 * st), b); a = np.maximum(a, m)
+        for _ in range(6):   # quelques cheveux isolés
+            c0 = rg.uniform(4, 40); L = rg.uniform(0.5, 0.95); xc = c0 + 1.5 * np.sin(yy * 5 + c0); m = sst(0.9, 0.3, np.abs(xx - xc)) * (yy < L)
+            b = np.where(m > a, 1.0, b); a = np.maximum(a, m)
+        a[:, :1] = 0; a[:, -1:] = 0; a[-2:] = 0      # bord transparent (les mipmaps ne bavent pas d'une bande à l'autre)
+        A[:, v * 44:(v + 1) * 44] = a; Br[:, v * 44:(v + 1) * 44] = b
+    _CA = (A, Br); return _CA
 def swatches(img, p):
     """Œil, mèche de cheveux et monture dans les zones vides de la carte du corps (coordonnées en pixels, 1024)."""
     yy, xx = np.mgrid[512:612, 14:114].astype(np.float32); r = np.hypot(xx - 64, yy - 560) / 46
@@ -485,10 +541,17 @@ def swatches(img, p):
     m = sst(0.5, 0.46, r) * sst(0.4, 0.5, r); c = c * (1 - 0.55 * m[..., None])
     m = sst(0.21, 0.18, r)[..., None]; c = c * (1 - m) + np.array([0.02, 0.02, 0.025]) * m
     hlm = np.exp(-(((xx - 55) / 4.5) ** 2 + ((yy - 550) / 4.5) ** 2))[..., None]; c = c * (1 - hlm) + hlm
+    m = sst(0.8, 0.97, r)[..., None]; c = c * (1 - m) + hexc(p['skin']) * 0.3 * m   # arrière du globe (coins de l'œil) : sombre, pas de tache blanche
     img[512:612, 14:114] = c
     hair = hexc(p['hair']); xs = np.arange(4, 124); st = 0.74 + 0.5 * gaussian_filter(np.random.default_rng(3).random(120), 0.9)
     img[620:800, 4:124] = hair[None, None] * st[None, :, None] * np.linspace(1.05, 0.85, 180)[:, None, None]
     img[806:840, 4:60] = [0.06, 0.06, 0.07]
+    # tranche des ourlets : bord clair du tissu puis l'intérieur dans l'ombre (le haut est teinté en jeu, le bas a sa couleur)
+    g = (0.42 + 0.5 * np.exp(-np.linspace(0, 1, 120) * 4))[:, None, None]   # l'intérieur du vêtement reste lisible (ombre, pas un trou noir)
+    img[4:124, SW_HAUT[0]:SW_HAUT[1]] = 0.92 * g; img[4:124, SW_BAS[0]:SW_BAS[1]] = hexc(p['pants'])[None, None] * g
+    # atlas des mèches : couleur des cheveux, chaque mèche son éclat, racine plus sombre
+    A, Br = card_atlas(); yy = np.linspace(0, 1, 152)[:, None, None]
+    img[4:156, 840:1016] = hair[None, None] * (Br[..., None] * (0.86 + 0.24 * yy))
     return img
 
 def fill(img, ok):
@@ -526,7 +589,7 @@ def curtain(p, P, J):
     """Cheveux longs : un rideau continu, épais, qui part de la calotte au-dessus de la lisière et tombe droit depuis le point le plus large
     de la tête (il ne rentre ni dans la tête, ni dans la nuque), pointes légèrement rentrées, bord inférieur fermé."""
     zc = J['joint-head'][2]; ln = p.get('len', 0.0); NY = J['joint-neck'][1]; top = P[bodyV, 1].max()   # repère du profil (pas celui du maillage de base)
-    Q = P[bodyMask & (P[:, 1] > NY - 1.8 - ln) & ((P[:, 1] > NY - 0.3) | (P[:, 2] < zc - 0.25)) & (np.abs(P[:, 0]) < 1.25)]   # tête, cou, haut du dos
+    Q = P[bodyMask & (P[:, 1] > NY - 1.8 - ln) & ((P[:, 1] > NY - 0.3) | ((P[:, 2] < zc - 0.25) & (np.abs(P[:, 0]) < 0.75)))]   # tête, puis nuque et haut du dos seulement (pas les épaules)
     az = np.arctan2(Q[:, 0], -(Q[:, 2] - zc)); r = np.hypot(Q[:, 0], Q[:, 2] - zc)
     na, dy = 72, 0.08; y0 = NY - 2.0 - ln; ny = int((top + 0.4 - y0) / dy) + 1
     ai = ((az + np.pi) / (2 * np.pi) * na).astype(int) % na; yi = np.clip(((Q[:, 1] - y0) / dy).astype(int), 0, ny - 1)
@@ -535,7 +598,7 @@ def curtain(p, P, J):
     for k in range(ny - 2, -1, -1): R[:, k] = np.maximum(R[:, k], R[:, k + 1] * 0.985)   # tombe du point le plus large
     R = gaussian_filter(R, (1.5, 1.0), mode=('wrap', 'nearest'))
     Rf = lambda a_, y_: R[((a_ + np.pi) / (2 * np.pi) * na).astype(int) % na, np.clip(((y_ - y0) / dy).astype(int), 0, ny - 1)]
-    th1 = np.pi - 0.92; nc, nr = 34, 9; th = np.linspace(-th1, th1, nc)
+    th1 = np.pi - 0.95; nc, nr = 34, 9; th = np.linspace(-th1, th1, nc)
     rg = HEMV[(wHead[HEMV] > 0.5) & (np.abs(hairline(V0[HEMV], {})) < 1e-3)]; ra = np.arctan2(P[rg, 0], -(P[rg, 2] - zc)); o = np.argsort(ra)
     yl = np.interp(th, ra[o], P[rg, 1][o])   # hauteur de la lisière (anneau recalé), sur ce profil
     ytop = yl + 0.45; ytop += (top - 0.06 - ytop) * sst(2.0, 0.7, np.abs(th))   # part du sommet dans le dos, au-dessus de l'oreille sur les côtés
@@ -555,7 +618,39 @@ def curtain(p, P, J):
         a0 = nr * nc + c; a1 = a0 + 1; T += [[a0, n0 + a0, a1], [a1, n0 + a0, n0 + a1]]
     Vv = np.concatenate([Vo, Vi]); T = np.array(T)
     uv = np.stack([(10 + (np.arctan2(Vv[:, 0], -(Vv[:, 2] - zc)) / np.pi * 0.5 + 0.5) * 108) / 1024, 1 - (630 + np.clip((top + 0.1 - Vv[:, 1]) / 3.4, 0, 1) * 160) / 1024], 1)
-    return Vv, tri_normals(Vv, T), T, lambda _: uv, T[(T < n0).all(1)]   # au loin : la face extérieure seule
+    # cartes de mèches posées sur le rideau, débordant un peu sur les tempes et sous le bord (pointes fines au lieu d'un bord net)
+    ytf = lambda a_: np.interp(a_, th, ytop); yef = lambda a_: np.interp(a_, th, yend); sdf = lambda a_: np.minimum(np.abs(a_) / th1, 1)
+    def F(a_, t):
+        y = np.minimum(ytf(a_) + (yef(a_) - ytf(a_)) * t, top - 0.12); tt = np.clip(t, 0, 1)   # au-dessus du rideau : la carte remonte sur le crâne, sans le dépasser
+        rr = Rf(a_, np.maximum(y, y0)) + 0.04 + 0.03 * (1 - tt) + 0.1 * tt * (1 - sdf(a_)) - 0.05 * sst(0.75, 1.0, tt) - 0.06 * np.maximum(t - 1, 0)
+        n_ = np.stack([np.sin(a_), np.zeros_like(a_) + 0.15, -np.cos(a_)], 1); return np.stack([np.sin(a_) * rr, y, zc - np.cos(a_) * rr], 1), n_ / np.linalg.norm(n_, axis=1, keepdims=True)
+    rgc = np.random.default_rng(p['seed'] + 7)
+    cards = surf_cards(F, -th1 + 0.05, th1 - 0.05, 22, [(0.035, 1.14)], 0.15, 8, rgc, t0=-0.4)
+    rad = np.stack([Vv[:, 0], np.zeros(len(Vv)) + 0.15, Vv[:, 2] - zc], 1); rad /= np.linalg.norm(rad, axis=1, keepdims=True) + 1e-9
+    Nc = tri_normals(Vv, T); Nc[:n0] = rad[:n0]   # face extérieure : normale radiale, éclairée comme les cartes posées dessus (pas de plaques plus claires)
+    return [(Vv, Nc, T, lambda _: uv, T[(T < n0).all(1)]), cards]   # au loin : la face extérieure seule, sans les cartes
+def surf_cards(F, a0, a1, ncol, layers, half, nseg, rg, t0=0.0):
+    """Cartes de mèches sur une surface paramétrée F(angle, t) → (points, normales) ; t de 0 (racine) à 1 (bas), au-delà : pointes.
+    layers : (décalage le long de la normale, longueur en t). Chaque carte prend une des quatre bandes de mèches de l'atlas."""
+    Vs, Ns, Us, Ts = [], [], [], []; o = 0
+    for off, tl in layers:
+        for j in range(ncol):
+            a = a0 + (a1 - a0) * (j + rg.uniform(0.2, 0.8)) / ncol; w = half * rg.uniform(0.8, 1.2); var = rg.integers(0, 4)
+            ed = abs(2 * (a - a0) / (a1 - a0) - 1); L = (tl - (tl - 1.0) * sst(0.6, 0.9, ed)) * rg.uniform(0.92, 1.03)   # sur les bords, la mèche s'arrête avec le rideau
+            ts = t0 + (L - t0) * np.linspace(0, 1, nseg + 1) ** 1.5 + rg.uniform(0, 0.04); A = np.full(nseg + 1, a)   # rangs serrés en haut (le crâne est bombé : une corde trop longue passerait sous le rideau)
+            c, n_ = F(A, ts); l, _ = F(A - w, ts); r, _ = F(A + w, ts); k = 1 - 0.5 * np.clip(ts - 1, 0, 1)[:, None]   # la carte s'affine sous le bord
+            l = c + (l - c) * k + n_ * off; r = c + (r - c) * k + n_ * off; nn = len(ts)
+            Vs += [l, r]; Ns += [n_, n_]; vv = 1 - (CARD_Y0 + np.linspace(0, 1, nn) * (CARD_Y1 - CARD_Y0)) / 1024
+            Us += [np.stack([np.full(nn, (CARD_X0 + 44 * var + 2) / 1024), vv], 1), np.stack([np.full(nn, (CARD_X0 + 44 * var + 42) / 1024), vv], 1)]
+            for i in range(nseg): Ts += [[o + i, o + nn + i, o + i + 1], [o + nn + i, o + nn + i + 1, o + i + 1]]
+            o += 2 * nn
+    Vv = np.concatenate(Vs); T = np.array(Ts); T = fix_winding(Vv, np.concatenate(Ns), T); U = np.concatenate(Us)
+    return Vv, np.concatenate(Ns), T, lambda _: U, np.zeros((0, 3), int)
+def fix_winding(Vv, Nn, T):
+    """Oriente chaque triangle vers la normale donnée (face visible à l'extérieur)."""
+    fn = np.cross(Vv[T[:, 1]] - Vv[T[:, 0]], Vv[T[:, 2]] - Vv[T[:, 0]]); flip = (fn * Nn[T].mean(1)).sum(1) < 0
+    T = T.copy(); T[flip] = T[flip][:, ::-1]; return T
+CARD_X0, CARD_Y0, CARD_Y1 = 840, 6, 154      # atlas des mèches (carte du corps 1024 : x 840 → 1016, y 4 → 156) ; opacité dans le canal B du masque
 def fringe(p, P, J):
     """Frange : une mèche épaisse qui part du dessus de la tête et retombe sur le front, plus courte vers les tempes."""
     zc = J['joint-head'][2]; top = P[bodyV, 1].max(); brow = J['joint-l-eye'][1] + 0.25
@@ -582,26 +677,142 @@ def fringe(p, P, J):
     for c in range(nc - 1): a0 = nr * nc + c; a1 = a0 + 1; T += [[a0, n0 + a0, a1], [a1, n0 + a0, n0 + a1]]
     Vv = np.concatenate([Vo, Vi]); T = np.array(T)
     uv = np.stack([(10 + (th[np.arange(len(Vv)) % nc] / 2.3 + 0.5) * 108) / 1024, 1 - (630 + np.clip((top + 0.1 - Vv[:, 1]) / 3.4, 0, 1) * 160) / 1024], 1)
-    return Vv, tri_normals(Vv, T), T, lambda _: uv, T[(T < n0).all(1)]   # au loin : la face extérieure seule
+    ytf = lambda a_: np.interp(a_, th, ytop); yef = lambda a_: np.interp(a_, th, yend)
+    def F(a_, t):
+        y = ytf(a_) + (yef(a_) - ytf(a_)) * t; tt = np.minimum(t, 1)
+        rr = Rf(a_, np.maximum(y, y0)) + 0.035 + 0.02 * (1 - tt) - 0.02 * sst(0.7, 1.0, tt) - 0.04 * np.maximum(t - 1, 0)
+        n_ = np.stack([np.sin(a_), np.zeros_like(a_) + 0.2, np.cos(a_)], 1); return np.stack([np.sin(a_) * rr, y, zc + np.cos(a_) * rr], 1), n_ / np.linalg.norm(n_, axis=1, keepdims=True)
+    cards = surf_cards(F, -1.2, 1.2, 12, [(0.02, 1.12)], 0.11, 4, np.random.default_rng(p['seed'] + 9))
+    return [(Vv, tri_normals(Vv, T), T, lambda _: uv, T[(T < n0).all(1)]), cards]   # au loin : la face extérieure seule
+def scalp_cards(p, P, N, J, flow, count, L, half, nseg, rg, where=None):
+    """Mèches courtes : cartes posées sur la coque du crâne, qui suivent le sens de pousse (flow) et s'arrêtent à la lisière."""
+    idx = np.where(bodyMask & (wHead > 0.5) & (V0[:, 1] > 6.2))[0]; tree = cKDTree(P[idx]); hl = hairline(V0[idx], p)
+    unit = lambda v: v / (np.linalg.norm(v) + 1e-9); tang = lambda v, n: unit(v - (v @ n) * n)
+    def onto(q, off):
+        j = tree.query(q)[1]; b, n = P[idx[j]], N[idx[j]]; return q - ((q - b) @ n) * n + n * off, n, j
+    cand = idx[(hl > 0.06) & (True if where is None else where(P[idx]))]; roots = []
+    for i in rg.permutation(cand):
+        if all(np.linalg.norm(P[i] - P[r]) > 0.26 for r in roots): roots.append(i)
+        if len(roots) >= count: break
+    Vs, Ns, Us, Ts = [], [], [], []; o = 0
+    for i in roots:
+        Li = L * rg.uniform(0.75, 1.15); q = P[i] + N[i] * 0.012; n = N[i]; d = tang(flow(q), n); C, Nn = [q], [n]
+        for k in range(nseg):
+            q2, n2, j = onto(q + d * Li / nseg, 0.01 + 0.025 * (k + 1) / nseg)
+            if hl[j] < -0.05: break
+            d = tang(flow(q2), n2); q, n = q2, n2; C.append(q); Nn.append(n)
+        if len(C) < 3: continue
+        C, Nn = np.array(C), np.array(Nn); D = np.gradient(C, axis=0); S = np.array([unit(np.cross(nn, dd)) for nn, dd in zip(Nn, D)])
+        w = half * rg.uniform(0.8, 1.2); var = rg.integers(0, 4); nn_ = len(C)
+        offs = 0.01 + 0.025 * np.arange(nn_) / nseg
+        l = np.array([onto(c - s * w, of)[0] for c, s, of in zip(C, S, offs)]); r = np.array([onto(c + s * w, of)[0] for c, s, of in zip(C, S, offs)])
+        Vs += [l, r]; Ns += [Nn, Nn]; vv = 1 - (CARD_Y0 + np.linspace(0, 1, nn_) * (CARD_Y1 - CARD_Y0)) / 1024
+        Us += [np.stack([np.full(nn_, (CARD_X0 + 44 * var + 2) / 1024), vv], 1), np.stack([np.full(nn_, (CARD_X0 + 44 * var + 42) / 1024), vv], 1)]
+        for k in range(nn_ - 1): Ts += [[o + k, o + nn_ + k, o + k + 1], [o + nn_ + k, o + nn_ + k + 1, o + k + 1]]
+        o += 2 * nn_
+    if not Ts: return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3), int), lambda _: np.zeros((0, 2)), np.zeros((0, 3), int)
+    Vv = np.concatenate(Vs); Nv = np.concatenate(Ns); T = fix_winding(Vv, Nv, np.array(Ts)); U = np.concatenate(Us)
+    return Vv, Nv, T, lambda _: U, np.zeros((0, 3), int)
+def bun(p, P, N, J, rg):
+    """Chignon : un ovoïde enfoncé dans le crâne, enveloppé de cartes de mèches enroulées."""
+    hc = J['joint-head'] + [0, 0.55, 0]; d = np.array([0, 0.55, -0.83]); d /= np.linalg.norm(d)
+    H = P[bodyMask & (wHead > 0.5)]; rel = H - hc; along = rel @ d; perp = np.linalg.norm(rel - np.outer(along, d), axis=1)
+    S = hc + d * along[perp < 0.25].max(); R = 0.37; B = S + d * (R - 0.12)
+    Vv, Nn, T = sphere(B, 1.0, 16, 10); Vv = B + (Vv - B) * [R, R * 0.86, R * 0.92]; top = P[bodyV, 1].max()
+    base = (Vv, tri_normals(Vv, T), T, lambda V_: np.stack([(8 + (np.arctan2(V_[:, 0], V_[:, 2] - B[2]) / np.pi * 0.5 + 0.5) * 112) / 1024, 1 - (690 + np.clip((B[1] + R - V_[:, 1]) / (2 * R), 0, 1) * 100) / 1024], 1))
+    Vs, Ns, Us, Ts = [], [], [], []; o = 0
+    for k in range(12):
+        m = d + rg.normal(0, 0.6, 3); m /= np.linalg.norm(m); a1 = np.cross(m, [0.3, 1, 0.2]); a1 /= np.linalg.norm(a1); a2 = np.cross(m, a1)
+        ph = rg.uniform(0, 2 * np.pi) + np.linspace(0, 4.6, 10); rr = R * 0.93 + 0.02 + 0.01 * k / 14; w = 0.085
+        c = B + rr * (np.cos(ph)[:, None] * a1 + np.sin(ph)[:, None] * a2); c = B + (c - B) * [1, 0.86, 0.92]; nr = (c - B) / np.linalg.norm(c - B, axis=1, keepdims=True)
+        l = B + (c - m * w - B) * 1.0; r = B + (c + m * w - B) * 1.0; nn_ = len(ph); var = rg.integers(0, 4)
+        Vs += [l, r]; Ns += [nr, nr]; vv = 1 - (CARD_Y0 + np.linspace(0, 1, nn_) * (CARD_Y1 - CARD_Y0)) / 1024
+        Us += [np.stack([np.full(nn_, (CARD_X0 + 44 * var + 2) / 1024), vv], 1), np.stack([np.full(nn_, (CARD_X0 + 44 * var + 42) / 1024), vv], 1)]
+        for i in range(nn_ - 1): Ts += [[o + i, o + nn_ + i, o + i + 1], [o + nn_ + i, o + nn_ + i + 1, o + i + 1]]
+        o += 2 * nn_
+    Vc = np.concatenate(Vs); Nc = np.concatenate(Ns); Tc = fix_winding(Vc, Nc, np.array(Ts)); Uc = np.concatenate(Us)
+    return [base, (Vc, Nc, Tc, lambda _: Uc, np.zeros((0, 3), int))], B
 selF = None
-def extras(p, P, J):
-    parts = []
+def extras(p, P, J, N):
+    parts = []; rg = np.random.default_rng(p['seed'] + 3); unit = lambda v: v / (np.linalg.norm(v) + 1e-9)
+    zc = J['joint-head'][2]; top = P[bodyV, 1].max(); down = np.array([0, -1.0, 0])
     if p['glasses']:
         for s in (1, -1):
             e = J['joint-l-eye' if s > 0 else 'joint-r-eye']; c = e + [0.02 * s, -0.02, 0.22]
             parts.append((*torus(c, 0.25, 0.02), DARK_UV))
             parts.append((*tube(c + [0.25 * s, 0.03, 0], [s * 0.76, e[1] + 0.02, e[2] - 1.15], 0.016), DARK_UV))
         e = J['joint-l-eye']; parts.append((*tube([0.06, e[1] + 0.03, e[2] + 0.22], [-0.06, e[1] + 0.03, e[2] + 0.22], 0.018), DARK_UV))
+    if p['style'] == 0:   # court : la pousse part de l'épi (haut de l'arrière du crâne) et retombe sur les côtés
+        C = np.array([0, top - 0.3, zc - 0.55]); parts.append(scalp_cards(p, P, N, J, lambda q: unit(unit(q - C) + down * 0.35), 42, 0.65, 0.13, 3, rg))
     if p['style'] == 2:
-        h = J['joint-head']; top = P[bodyV, 1].max(); parts.append((*sphere(h + [0, 1.02, -1.02], 0.46, 18, 12), lambda Vv: np.stack([(8 + (np.arctan2(Vv[:, 0], Vv[:, 2] - h[2]) / np.pi * 0.5 + 0.5) * 112) / 1024, 1 - (630 + np.clip((top + 0.1 - Vv[:, 1]) / 3.4, 0, 1) * 160) / 1024], 1)))
+        bp, B = bun(p, P, N, J, rg); parts += bp
+        parts.append(scalp_cards(p, P, N, J, lambda q: unit(B - q), 26, 1.3, 0.13, 4, rg))   # cheveux tirés vers le chignon
     if p['style'] == 1:
-        parts.append(curtain(p, P, J))
-    if p.get('bangs'): parts.append(fringe(p, P, J))
+        a_, b_ = np.array([0, top, zc + 0.5]), np.array([0, top - 0.2, zc - 0.6])
+        def fl(q):
+            t = np.clip((q - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1); return unit(unit(q - (a_ + t * (b_ - a_))) + down * 0.6)   # depuis la raie
+        parts.append(scalp_cards(p, P, N, J, fl, 30, 1.2, 0.17, 4, rg, where=lambda Q: (Q[:, 2] > zc - 0.1) | (Q[:, 1] > top - 0.9)))   # devant et sommet (le rideau couvre l'arrière)
+        parts += curtain(p, P, J)
+    if p.get('bangs'): parts += fringe(p, P, J)
     if not parts: return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 2)), np.zeros((0, 3), int), np.zeros((0, 3), int)
     Vs, Ns, Us, Ts, Tl = [], [], [], [], []; o = 0
     for q in parts:
         Vv, Nn, T, uvf = q[:4]; Vs.append(Vv); Ns.append(Nn); Us.append(uvf(Vv)); Ts.append(T + o); Tl.append((q[4] if len(q) > 4 else T) + o); o += len(Vv)
     return np.concatenate(Vs), np.concatenate(Ns), np.concatenate(Us), np.concatenate(Ts), np.concatenate(Tl)
+
+# ---------- Ourlets en vraie géométrie ----------
+# Au niveau de détail proche, le maillage est coupé le long de chaque anneau d'ourlet : le côté extérieur (peau, ou pantalon sous le haut)
+# reçoit ses propres sommets, et une bande d'épaisseur relie le bord du tissu à la peau (la tranche de l'ourlet, puis l'intérieur sombre
+# de la manche). Le bord se voit donc dans la silhouette, net, sans dépendre d'un trait peint dans la texture.
+# (nom, grandeur, niveau, sens vers l'extérieur, vêtement, l'ourlet existe-t-il pour ce profil)
+HEMS = [('m0', 'a', SLEEVE[False], 1, 'haut', lambda p: not p['long']), ('m1', 'a', SLEEVE[True], 1, 'haut', lambda p: bool(p['long'])),
+        ('j0', 'l', LEG[False], 1, 'bas', lambda p: not p['shorts']), ('j1', 'l', LEG[True], 1, 'bas', lambda p: bool(p['shorts'])),
+        ('bas', 'y', HEM, -1, 'haut', lambda p: True), ('col', 'n', COL, -1, 'haut', lambda p: True)]
+SW_HAUT, SW_BAS = (8, 40), (50, 82)       # nuanciers de la tranche (colonnes en pixels de la carte 1024, lignes 8 → 120)
+def split_hems(hi, ov):
+    fv = {'a': armT0, 'l': legT0, 'y': V0[:, 1], 'n': DN(V0)}
+    nxt = len(ov); strips = []; info = []; ov = list(ov); D = []   # D : source de chaque sommet de bande (copié en jeu, pas stocké)
+    for name, key, c, sg, kind, real in HEMS:
+        isR = np.zeros(19158, bool); isR[HR[name]] = True; ova = np.array(ov)
+        fr = isR[ova[hi]]; touch = fr.any(1); d = (fv[key][ova[hi]] - c) * sg; d[fr] = 0; sm = d.sum(1)
+        outer = touch & (sm > 1e-7); inner = touch & (sm < -1e-7)
+        rv = np.unique(hi[outer][fr[outer]]); cp = {}; lip = {}; inn = {}
+        for r in rv:
+            r = int(r); cp[r] = nxt; nxt += 1; ov.append(ov[r]); D.append(r); lip[r] = -len(D); D.append(cp[r]); inn[r] = -len(D)
+        nbI = defaultdict(set); nbO = defaultdict(set)
+        for t in np.where(inner)[0]:
+            for a in hi[t]:
+                if a in cp: nbI[int(a)].update(int(b) for b in hi[t] if not isR[ova[b]])
+        oe = set()
+        for t in np.where(outer)[0]:
+            for k in range(3):
+                a, b = int(hi[t][k]), int(hi[t][(k + 1) % 3]); oe.add((a, b))
+                if a in cp: nbO[a].update(int(q) for q in hi[t] if not isR[ova[q]])
+            hi[t] = [cp.get(int(a), int(a)) for a in hi[t]]
+        for t in np.where(inner)[0]:
+            for k in range(3):
+                a, b = int(hi[t][k]), int(hi[t][(k + 1) % 3])
+                if a in cp and b in cp and (b, a) in oe: strips += [[lip[b], lip[a], inn[a]], [lip[b], inn[a], inn[b]]]
+        info.append(dict(name=name, kind=kind, real=real, cp=cp, lip=lip, inn=inn, nbI={k: sorted(v) for k, v in nbI.items()}, nbO={k: sorted(v) for k, v in nbO.items()}))
+        print('ourlet', name, 'anneau', len(rv), 'faces ext.', int(outer.sum()), 'ambiguës', int((touch & ~outer & ~inner).sum()), 'bande', len(strips))
+    nS = nxt; fx = lambda i: nS + (-i - 1) if i < 0 else i; ov += [ov[q] for q in D]
+    for h in info: h['lip'] = {k: fx(v) for k, v in h['lip'].items()}; h['inn'] = {k: fx(v) for k, v in h['inn'].items()}
+    strips = np.array([[fx(i) for i in t] for t in strips], int).reshape(-1, 3)
+    return hi, strips, info, nS + len(D), nS, np.array(D, int)
+def hem_geometry(info, P, N, Bk, ov, pos, nrm, real_of):
+    """Positions et normales des sommets ajoutés (côté extérieur, bord et fond de la bande) pour un profil. pos, nrm : tableaux complets."""
+    unit = lambda v: v / (np.linalg.norm(v) + 1e-9)
+    for h in info:
+        real = real_of(h)
+        for r, c in h['cp'].items():
+            I = h['nbI'].get(r, []); O = h['nbO'].get(r, []); v = ov[r]
+            if real and O: q = Bk[v] + N[v] * np.mean([(P[ov[u]] - Bk[ov[u]]) @ N[ov[u]] for u in O])   # épaisseur du côté extérieur, le long de la normale seulement
+            else: q = P[v]
+            pos[c] = q; pos[h['lip'][r]] = P[v]; pos[h['inn'][r]] = q
+            if real and I: nrm[r] = unit(np.mean(N[ov[I]], 0) + N[v] * 0.5)
+            nrm[c] = unit(np.mean(N[ov[O]], 0)) if (real and O) else nrm[r]
+            along = unit(P[v] - np.mean(P[ov[I]], 0)) if I else nrm[r]
+            nrm[h['lip'][r]] = unit(along + 0.6 * nrm[r]); nrm[h['inn'][r]] = unit(along - 0.3 * nrm[r])
 
 def oct_enc(n):
     """Normale → deux nombres (projection octaédrique) : 2 octets par sommet au lieu de 3."""
@@ -617,6 +828,24 @@ def main():
         a, b = VG[key][0]; m = (ov >= a) & (ov <= b); c = V0[a:b + 1].mean(0); d = V0[ov[m]] - c; r = np.linalg.norm(d, axis=1).mean(); d /= r
         k = np.where(d[:, 2] > 0, 1.0, 1.0 / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-3) * 1.02)
         uv[m] = np.stack([(64 + d[:, 0] * k * 46) / 1024, 1 - (560 - d[:, 1] * k * 46) / 1024], 1)
+    # ourlets : coupe du maillage proche, sommets ajoutés (côté extérieur, bord et fond de la tranche)
+    hi, strips, hinfo, nAll, nS, dsrc = split_hems(hi, ov); ovx = np.zeros(nAll, int); ovx[:nC] = ov; uvx = np.zeros((nAll, 2)); uvx[:nC] = uv
+    rS = regions(V0, armT0, legT0, wArm, wLeg, wHead, dict(shorts=False, long=False))[2]; rL = regions(V0, armT0, legT0, wArm, wLeg, wHead, dict(shorts=False, long=True))[2]
+    flag = np.zeros(nAll, np.uint8); flag[:nC] = rS[ov] * 1 + rL[ov] * 2
+    toward = lambda a, nb, px: a + (np.mean(uv[nb], 0) - a) * min(0.4, px / 1024 / (np.linalg.norm(np.mean(uv[nb], 0) - a) + 1e-9)) if len(nb) else a
+    shift = {}
+    for h in hinfo:
+        sw = SW_HAUT if h['kind'] == 'haut' else SW_BAS
+        for r, c in h['cp'].items():
+            O = h['nbO'].get(r, []); I = h['nbI'].get(r, [])
+            ovx[[c, h['lip'][r], h['inn'][r]]] = ov[r]
+            uvx[c] = toward(uv[r], O, 1.5); shift[r] = toward(uv[r], I, 1.5)   # chaque côté lit la texture chez lui (pas de liseré)
+            u = (sw[0] + 3 + (r * 7) % (sw[1] - sw[0] - 6)) / 1024
+            uvx[h['lip'][r]] = [u, 1 - 9 / 1024]; uvx[h['inn'][r]] = [u, 1 - 119 / 1024]
+            fo = np.round(np.mean([flag[q] & 1 for q in O])) if O else flag[r] & 1; fo2 = np.round(np.mean([flag[q] >> 1 for q in O])) if O else flag[r] >> 1
+            flag[c] = int(fo) + 2 * int(fo2); flag[[h['lip'][r], h['inn'][r]]] = 3 if h['kind'] == 'haut' else 0
+    for r, q in shift.items(): uvx[r] = q
+    hi = np.concatenate([hi, strips]); ov = ovx; uv = uvx; nC = nAll
     uv2, th = face_uv(V0[ov]); y = V0[ov, 1]
     fw = sst(1.36, 1.12, np.abs(th)) * sst(6.04, 6.22, y) * sst(8.43, 8.28, y) * (V0[ov, 2] > FZ + 0.05) * (ov < 13380)
     w = W[ov]; top = np.argsort(-w, 1)[:, :4]; tw = np.take_along_axis(w, top, 1); tw /= tw.sum(1, keepdims=True)
@@ -627,19 +856,21 @@ def main():
     uvf, thf = face_uv(V0[RVv]); bt = TRI[np.array(TG) == 'body']
     sel = bt[(np.abs(thf[bt]).max(1) < 1.5) & (V0[RVv[bt]][:, :, 1].min(1) > 5.9) & (V0[RVv[bt]][:, :, 2].min(1) > FZ)]
     fR = Raster(uvf, sel, 1024, depth=np.hypot(V0[RVv][:, 0], V0[RVv][:, 2] - FZ)); fm = fR(att)
-    masks = np.zeros((1024, 1024, 3), np.float32)
+    masks = np.zeros((1024, 1024, 3), np.float32); masks[..., 2] = 1   # B : opacité (1 partout sauf les mèches des cartes de cheveux)
+    masks[4:156, 840:1016, 2] = card_atlas()[0]
     chunks = []; meta = dict(bones=BONES, parent=PARENT, nC=nC, profiles=[])
     def put(a, dt): b = np.ascontiguousarray(a.astype(dt)).tobytes(); off = sum(len(c) for c in chunks); chunks.append(b + b'\0' * (-len(b) % 4)); return [off, a.size]
     meta['uv'] = put(np.clip(uv, 0, 1) * 65535, np.uint16); meta['uv2'] = put(np.clip(uv2, 0, 1) * 65535, np.uint16); meta['fw'] = put(fw * 255, np.uint8)
-    meta['bi'] = put(top, np.uint8); meta['bw'] = put(tw8, np.uint8); meta['hi'] = put(hi, np.uint16); meta['lo'] = put(lo, np.uint16)
+    meta['nS'] = int(nS); meta['ds'] = put(dsrc, np.uint16); meta['sm'] = put(flag, np.uint8); meta['bi'] = put(top, np.uint8); meta['bw'] = put(tw8, np.uint8); meta['hi'] = put(hi, np.uint16); meta['lo'] = put(lo, np.uint16)
     conv = lambda Q, g, s: np.stack([Q[:, 2], Q[:, 1] - g, -Q[:, 0]], 1) * s
     for pi, p in enumerate(PROFILES):
-        P, J, N = build(p); g = P[bodyV, 1].min(); Ht = (1.64 if p['male'] < 0.5 else 1.77) + 0.06 * p['height']; s = Ht / (P[bodyV, 1].max() - g)
-        eV, eN, eUV, eT, eTl = extras(p, P, J)
-        pos = conv(np.concatenate([P[ov], eV]), g, s); nrm = np.concatenate([N[ov], eN]); nrm = np.stack([nrm[:, 2], nrm[:, 1], -nrm[:, 0]], 1)
+        P, J, N, Bk = build(p); g = P[bodyV, 1].min(); Ht = (1.64 if p['male'] < 0.5 else 1.77) + 0.06 * p['height']; s = Ht / (P[bodyV, 1].max() - g)
+        eV, eN, eUV, eT, eTl = extras(p, P, J, N)
+        pc = P[ov].copy(); nc_ = N[ov].copy(); hem_geometry(hinfo, P, N, Bk, ov, pc, nc_, lambda h: h['real'](p))
+        pos = conv(np.concatenate([pc, eV]), g, s); nrm = np.concatenate([nc_, eN]); nrm = np.stack([nrm[:, 2], nrm[:, 1], -nrm[:, 0]], 1)
         jn = conv(np.array([J[RIG[b]['head']['cube_name']] for b in BONES]), g, s)
-        q = pos.copy(); q[:, 1] -= 1.0
-        pm = dict(pos=put(np.clip(q / 1.25, -1, 1) * 32767, np.int16), nrm=put(np.round(oct_enc(nrm) * 127), np.int8), joints=[[round(float(v), 4) for v in r] for r in jn],
+        q = pos.copy(); q[:, 1] -= 1.0; st = np.r_[0:nS, nC:len(q)]   # sommets de bande (nS → nC) : recopiés en jeu depuis leur source
+        pm = dict(pos=put(np.clip(q[st] / 1.25, -1, 1) * 32767, np.int16), nrm=put(np.round(oct_enc(nrm[st]) * 127), np.int8), joints=[[round(float(v), 4) for v in r] for r in jn],
                   nE=len(eV), euv=put(np.clip(eUV, 0, 1) * 65535, np.uint16), eidx=put(eT + nC, np.uint16), eidxLo=put(eTl + nC, np.uint16), long=bool(p['long']), height=round(Ht, 3))
         meta['profiles'].append(pm)
         ao = cavity(P, N)[RVv][:, None]
@@ -647,9 +878,7 @@ def main():
         img = fill(img, bR.ok); m2 = img[..., 3:4]; a = down2(m2); maj = a >= 0.5
         # texel à cheval sur le bord du haut : couleur du seul côté majoritaire (sinon la teinte du haut, appliquée en jeu, éclaircit le bord)
         cs_ = down2(img[..., :3] * m2) / np.maximum(a, 1e-6); cn_ = down2(img[..., :3] * (1 - m2)) / np.maximum(1 - a, 1e-6)
-        img = np.where(maj, cs_, cn_); m = maj[..., 0].astype(np.float32); sm_ = m > 0.5; out1 = binary_dilation(sm_) & ~sm_; out2 = binary_dilation(sm_, iterations=2) & ~sm_ & ~out1
-        in1 = sm_ & ~binary_erosion(sm_, iterations=3)
-        img[out1] *= 0.45; img[out2] *= 0.75; img[in1] *= 0.72   # bord du haut : ombre portée sur la peau, ourlet plus sombre (évite aussi le liseré clair des mipmaps)
+        img = np.where(maj, cs_, cn_); m = maj[..., 0].astype(np.float32)
         img = swatches(img.copy(), p); masks[:, :, 1 if p['long'] else 0] = m
         Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/body{pi}.jpg', quality=80)
         c, _ = paint(fm[:, :3], *fm[:, 3:].T, p, pi, ao=fR(ao)[:, 0]); img = np.zeros((1024, 1024, 3), np.float32); img[fR.ok] = c; img = down2(fill(img, fR.ok))

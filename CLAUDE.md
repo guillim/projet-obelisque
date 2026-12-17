@@ -32,7 +32,7 @@ In the game today:
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
 - 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person.
 
-Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have simple hair, no facial expressions, slightly irregular sleeve hems up close; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
+Known limits: the four street openings end on an invisible limit, the river is hidden; characters have simple hair, no facial expressions, slightly irregular sleeve hems up close; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
 
 Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
 
@@ -121,9 +121,9 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (35 tests on 17 Dec, the count grows with each task; including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs` (exits non-zero if a character close-up draws nobody), `node test/anim.mjs` (frame sequences of walk, run, idle, get-up, punch), `node test/punch.mjs` (three punches on the Mannequin and one on a pedestrian, game camera, 5 checks), `node test/takedown.mjs` (takedown on the Mannequin, a pedestrian, and the Mannequin flooring the player, 16 checks), `node test/sol.mjs` (ground close-ups) and `node test/cars.mjs` (car close-ups, brake lights): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
-3. `MULTI_PORT=<free port> node test/multi.mjs` with a timeout (port defaults to 2599; builders in parallel worktrees each pick their own): 23 checks expected. The test starts and stops its own server; never kill `server.mjs` processes globally (other worktrees run theirs), only one you started yourself, by its PID.
+1. `npx tsc --noEmit` clean and `npx vitest run` green (50 tests on 17 Dec, the count grows with each task; including one that fails if any solid street furniture stands on drivable road or outside the map).
+2. `node test/shots.mjs`, `node test/cast.mjs` (exits non-zero if a character close-up draws nobody), `node test/anim.mjs` (frame sequences of walk, run, idle, get-up, punch), `node test/punch.mjs` (three punches on the Mannequin and one on a pedestrian, game camera, 5 checks), `node test/takedown.mjs` (takedown on the Mannequin, a pedestrian, and the Mannequin flooring the player, 16 checks), `node test/npc.mjs` (pedestrians and the Mannequin acting on the player and on each other, 13 checks), `node test/sol.mjs` (ground close-ups) and `node test/cars.mjs` (car close-ups, brake lights), `node test/mobilier.mjs`, `node test/hud.mjs` (iPhone landscape touch: every button reachable) and `node test/perf.mjs` (frame time): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
+3. `MULTI_PORT=<free port> node test/multi.mjs` with a timeout (port defaults to 2599; builders in parallel worktrees each pick their own): 28 checks expected. The test starts and stops its own server; never kill `server.mjs` processes globally (other worktrees run theirs), only one you started yourself, by its PID.
 3b. Any change to rendering (shaders, textures, geometry, characters): measure whole-frame time before and after, same SwiftShader setup, at least two runs, on the eye-level, oblique and island views, and give the page-size delta from a build of the parent commit. Fluidity is goal 1: a frame-time rise above ~5 % needs a compensating saving or the orchestrator's agreement.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.

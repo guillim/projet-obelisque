@@ -11,7 +11,7 @@ for (const [name, color] of [['Alice', 0xd8583f], ['Bob', 0x3f78c9], ['Chloé', 
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e));
   await p.goto(`http://localhost:${PORT}/#test`); await p.waitForFunction(() => window.__game);
-  await p.evaluate(([n, c]) => { const g = window.__game; g.begin(n, c); window.__loop = setInterval(() => g.run(1), 16); }, [name, color]);
+  await p.evaluate(([n, c]) => { const g = window.__game; g.begin(n, c); g.npcCalm(true); window.__loop = setInterval(() => g.run(1), 16); }, [name, color]);
   pages.push(p);
 }
 const [A, B, C] = pages; let fail = 0;
@@ -64,6 +64,12 @@ await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy:
 await C.evaluate(() => window.__game.hug()); await sleep(500);
 check('Bob est en léthargie', await B.evaluate(() => window.__game.lulled()));
 check('Alice voit le câlin', await A.evaluate(id => window.__game.hugged.has(id), bobPos.id));
+// Pendant la léthargie, le serveur refuse coup de poing et plaquage sur Bob (Alice oublie ce qu'elle sait du câlin pour que la demande parte)
+await A.evaluate(([x, y, id]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.hugged.delete(id); }, [bobPos.x, bobPos.y, bobPos.id]); await sleep(300);
+await A.evaluate(id => { const g = window.__game; g.hugged.delete(id); g.punch(); }, bobPos.id); await sleep(400);
+await A.evaluate(id => { const g = window.__game; g.hugged.delete(id); g.takedown(); }, bobPos.id); await sleep(700);
+check('Bob engourdi par un câlin : le serveur refuse coup et plaquage', await B.evaluate(() => { const b = window.__game.meBody; return b.stag === 0 && b.down === 0 && b.tk === 0; }));
+await A.evaluate(() => window.__game.setWalker({ x: window.__game.walker.x - 6, vx: 0, vy: 0 }));
 const x0 = await B.evaluate(() => window.__game.walker.x);
 await B.evaluate(() => { const g = window.__game; window.__w = setInterval(() => { g.walker.vx = 0.74; }, 16); }); await sleep(1000);
 check('Bob engourdi avance à peine', (await B.evaluate(() => window.__game.walker.x)) - x0 < 1.2);
@@ -78,9 +84,11 @@ const punchBob = async () => { const bp = await B.evaluate(() => ({ x: window.__
 const bp1 = await punchBob();
 const b1 = await B.evaluate(() => ({ x: window.__game.walker.x, stag: window.__game.meBody.stag, down: window.__game.meBody.down }));
 check('Bob titube et recule sous le coup de Chloé', b1.stag > 0 && b1.down === 0 && b1.x < bp1.x - 0.2, JSON.stringify({ bp1, b1 }));
+await sleep(800); const b1e = await B.evaluate(() => window.__game.walker.x);
+check('recul complet de Bob ≈ 1,1 m (mesuré après le titubement)', bp1.x - b1e > 0.95 && bp1.x - b1e < 1.35, (bp1.x - b1e).toFixed(2) + ' m');
 const cId = await C.evaluate(() => window.__game.net.id);
 check('Alice voit le geste de Chloé et la réaction de Bob', await A.evaluate(([c, bo]) => window.__game.acts.has(c) && window.__game.acts.has(bo), [cId, bobPos.id]));
-await sleep(500); await punchBob(); await sleep(300); await punchBob();
+await punchBob(); await sleep(300); await punchBob();   // (l'attente de 0,8 s pour mesurer le recul tient lieu de pause)
 check('au troisième coup en 3 s, Bob tombe', await B.evaluate(() => window.__game.meBody.down > 0));
 // Plaquage (T14) : une fois Bob relevé, Chloé le plaque ; le serveur vérifie et relaie, Bob est au sol, Alice voit les deux gestes.
 // Puis Alice tente de le plaquer pendant son immunité (elle oublie ce qu'elle sait de l'immunité) : le serveur refuse.
@@ -91,10 +99,21 @@ await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy:
 await C.evaluate(() => window.__game.takedown()); await sleep(900);
 check('Chloé plaque Bob : il est au sol', await B.evaluate(() => window.__game.meBody.down > 0 && window.__game.meBody.tk === 1), JSON.stringify(await B.evaluate(() => ({ down: window.__game.meBody.down, tk: window.__game.meBody.tk }))));
 check('Alice voit le plaquage (geste de Chloé, chute de Bob)', await A.evaluate(([c, bo]) => window.__game.acts.has(c) && window.__game.acts.has(bo), [cId, bobPos.id]));
-await sleep(4500);
+for (let n = 0; n < 80 && await B.evaluate(() => window.__game.meBody.down > 0); n++) await sleep(50);   // dès que Bob se relève (immunité d'1 s ensuite)
 const bq = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, down: window.__game.meBody.down }));
 await A.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.safeUntil.clear(); }, [bq.x, bq.y]); await sleep(450);
 await A.evaluate(() => { window.__game.safeUntil.clear(); window.__game.takedown(); }); await sleep(900);
-check('pendant son immunité, le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0), JSON.stringify(bq));
+check('juste relevé (immunité), le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0), JSON.stringify(bq));
+// Promeneurs (T19) : sur le téléphone d'Alice, un promeneur la frappe puis la câline ; Bob voit son promeneur au même endroit faire le même geste.
+await sleep(6000);
+const aId = await A.evaluate(() => window.__game.net.id);
+const placePed = async (i, act) => { const ap = await A.evaluate(([i, act]) => { const g = window.__game, q = g.peds[i]; Object.assign(q.st, { x: g.walker.x + 1.0, y: g.walker.y, vx: 0, vy: 0, h: Math.PI }); Object.assign(q, { wait: 3, stag: 0, down: 0, tilt: 0, lull: 0 }); g.npcAct(i, act, -2); return { x: q.st.x, y: q.st.y }; }, [i, act]); return ap; };
+const pp = await placePed(4, 1); await sleep(900);
+check('un promeneur frappe Alice : elle titube', await A.evaluate(() => { const b = window.__game.meBody; return b.stag > 0 || b.pc.n > 0; }));
+const pa = await A.evaluate(() => { const q = window.__game.peds[4].st; return { x: q.x, y: q.y }; });   // où le promeneur d'Alice a frappé
+const seenP = await B.evaluate(([id, x, y]) => { const g = window.__game, q = g.peds[4].st; return { act: g.acts.has(id), ped: g.pedAct[4], d: Math.hypot(q.x - x, q.y - y) }; }, [aId, pa.x, pa.y]);
+check('Bob voit le même promeneur frapper Alice, au même endroit', seenP.act && seenP.ped >= 0 && seenP.d < 0.6, JSON.stringify({ pp, seenP }));
+await sleep(1500); await placePed(9, 3); await sleep(1600);
+check('un promeneur câline Alice : elle est engourdie, Bob voit les cœurs', await A.evaluate(() => window.__game.lulled()) && await B.evaluate(id => window.__game.hugged.has(id), aId));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

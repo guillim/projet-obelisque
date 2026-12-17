@@ -56,11 +56,11 @@ const STAG_V = 2 * PUNCH_PUSH / PUNCH_STAGGER, STAG_CFG: WalkerConfig = { speed:
 
 // La cible titube en arrière, dans la direction (dx, dy) (unitaire, de l'attaquant vers elle), tournée vers l'attaquant.
 export function staggerPed(p: Ped, dx: number, dy: number): void {
-  p.st.vx = dx * STAG_V; p.st.vy = dy * STAG_V; p.st.h = Math.atan2(-dy, -dx); p.stag = PUNCH_STAGGER; p.wait = 0.4;
+  p.st.vx = dx * STAG_V; p.st.vy = dy * STAG_V; p.st.h = Math.atan2(-dy, -dx); p.stag = PUNCH_STAGGER; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
 }
 // Au troisième coup : chute en arrière (même relevé qu'après un choc de voiture), sans vol plané.
 export function floorPed(p: Ped, dx: number, dy: number): void {
-  p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; p.spin = Math.atan2(-dy, -dx); p.st.h = p.spin; p.stag = 0; p.wait = 0;
+  p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; p.spin = Math.atan2(-dy, -dx); p.st.h = p.spin; p.stag = 0; p.wait = 0; p.lock = 0; p.lg.dur = 0;
 }
 // Un pas de titubement : glisse en ralentissant, sans changer de cap, en butant contre le décor. Renvoie false quand c'est fini.
 export function stepStagger(p: Ped, cars: readonly CarState[], dt: number): boolean {
