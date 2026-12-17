@@ -34,7 +34,6 @@ The owner's current direction: push realism further, characters first, without l
 | T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo | blocked | — | Needs H4. Script ready in `deploy/setup.sh` |
 | T10 | Real-phone multiplayer test: hug, hit relay, shared props, tag between two iPhones | blocked | — | Needs T9 |
 | T11 | Load time: lighter page (texture compression, smaller character data, lazy decode) | todo | — | Page went from 0.7 MB to 3.2 MB with the new characters |
-| T18 | Takedown reworked as an MMA takedown (owner, 16 Dec): the attacker goes to the ground with the target, can then apply a jiu-jitsu choke hold, the target taps the ground by itself after 3 s, the attacker releases, both get up | doing | builder-gameplay | **Part 1 merged 17 Dec** (offline; `shared/duo.ts`, `duo.mjs`). **Part 2 (emulation only, not merged): player vs player online**, server `duo`/`choke`/`duoend`, local lunge blended into the server sequence in 200 ms. **17 Dec: attacker's 1 m snap fixed**: the server-corrected heading (target running across, > 1.2 rad) hit the clip root in one frame; root heading now blended around the body. Forged-heading check in `multi.mjs` (58.7 m/s reverted, 4.6-5.5 fixed). Left: fresh review, merge; 2 flaky checks (B36, B37). Not verified: iPhone, real network. PROGRESS.md 'saut de l'auteur'. |
 | T22 | Réordonner les boutons de rue selon le corps humain (propriétaire, 17 déc) : POING en haut, PLAQUER au milieu, PIED en bas, CÂLIN au milieu vers la droite ; tout reste dans la partie droite de l'écran, comme aujourd'hui, et n'apparaît que près d'une personne | todo | — | À faire après la fusion de T18 (mêmes fichiers : `client/index.html`, `client/src/input.ts`, `main.ts`). Vérifier : pas de chevauchement en 844×390 ni avec MONTER, le bouton ÉTRANGLER garde la place de PLAQUER, capture du HUD avec et sans cible. |
 | T23 | Riposte des non-joueurs (propriétaire, 17 déc) : un piéton ou le Mannequin qui reçoit un coup de poing, un coup de pied ou un plaquage peut répondre par la même action, avec une chance sur deux d'y parvenir | todo | — | À préciser par défaut : une riposte au plus par agression, après que la personne s'est remise ; une fois sur deux elle réussit (le joueur subit l'action comme une cible), sinon elle rate ou n'ose pas. Tirage déterministe dans `shared/peds.ts`. Non graphique, tout le monde se relève. Le Mannequin riposte déjà une fois (poing, pied, bousculade) : unifier. En ligne la foule est simulée par téléphone (B32). |
 
@@ -79,6 +78,7 @@ The owner's current direction: push realism further, characters first, without l
 
 ## Done
 
+- T18 (17 déc) : plaquage MMA et étranglement, hors ligne puis entre joueurs en ligne (séquence validée par le serveur). Contrôle complet OK sauf anim hors délai en un bloc (20 min), repassée en 3 parties OK ; vitest 39, multi 104. Trois dernières corrections sans relecture neuve. Ligne complète dans `PLAN-archive.md`.
 Détails de chaque tâche terminée dans `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archive.md`).
 
 - D1 — Research: building a browser game from prompts

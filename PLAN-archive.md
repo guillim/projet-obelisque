@@ -117,3 +117,7 @@ Ancien texte complet des lignes raccourcies ou réécrites dans `PLAN.md`.
 | B31 | After T8, car detail pass on the owner's verdict: rounder seats and door cards, dials and wipers, modelled lamp units, real spoke sections, tint of the far-side windows, metallic flake in the paint; draw the supermini at the collision length or give each model its own collision length in `shared/car.ts` (a sim change, needs the owner's agreement); send a brake flag so other players' brake lights work |
 
 Ancienne ligne T18 de cette branche (avant la scission) : voir ci-dessus; la version plus récente est sur la branche `worktree-agent-a2a8e45370416b554`.
+
+Ligne T18 à la fusion (17 déc) :
+
+| T18 | Takedown reworked as an MMA takedown (owner, 16 Dec): the attacker goes to the ground with the target, can then apply a jiu-jitsu choke hold, the target taps the ground by itself after 3 s, the attacker releases, both get up | done | builder-gameplay | **Part 1 merged 17 Dec** (offline; `shared/duo.ts`, `duo.mjs`). **Part 2 (emulation only, not merged): player vs player online**, server `duo`/`choke`/`duoend`, local lunge blended into the server sequence in 200 ms. **17 Dec: attacker's 1 m snap fixed**: the server-corrected heading (target running across, > 1.2 rad) hit the clip root in one frame; root heading now blended around the body. Forged-heading check in `multi.mjs` (58.7 m/s reverted, 4.6-5.5 fixed). Left: fresh review, merge; 2 flaky checks (B36, B37). Not verified: iPhone, real network. PROGRESS.md 'saut de l'auteur'. |
