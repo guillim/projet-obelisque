@@ -15,6 +15,7 @@ await p.evaluate(() => { window.__t = 50000; const g = window.__game;
     for (const a of g.ai) { a.v = 0; a.st.x = -90; a.st.y = 150; a.st.vx = a.st.vy = 0; }
     const pd = g.peds[0]; pd.st.x = x; pd.st.y = y; pd.st.h = Math.PI; pd.wait = 99; g.meBody.down = 0; g.meBody.tilt = 0; g.meBody.stun = 0;
     g.setWalker({ x: x + gap, y, vx: 0, vy: 0, h: Math.PI }, Math.PI); run(40); g.setWalker({ x: x + gap, y, vx: 0, vy: 0, h: Math.PI }, Math.PI); run(3); };
+  window.rnd = (() => { let q = 12345; return () => { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; }; })();
   window.vis = id => getComputedStyle(document.getElementById(id)).visibility;
   window.free = () => { const m = g.meBody; return m.down === 0 && !m.stun && m.tilt === 0; };
 });
@@ -73,9 +74,51 @@ for (const [name, block] of [['dégagé', false], ['voiture garée du côté de 
     return { started, press, top, hold, end: k, jump: +jump.toFixed(3), taps, eye: eye && eye.map(v => +v.toFixed(2)) }; }, block);
   check(`caméra de la prise, ${name} : proche pendant toute la tenue, revenue à la fin, en fondu`, r.started && r.press && r.hold === 1 && r.end === 0 && r.jump < 0.07, JSON.stringify(r));
   check(`${name} : trois frappes comptées`, r.taps === 3, JSON.stringify(r));
-  if (!block) check('dégagé : point de vue du côté de la main qui tape, près du sol', !!r.eye && Math.hypot(r.eye[0] - 58.03, r.eye[1] + 2.01) < 0.06 && r.eye[2] > 0.9 && r.eye[2] < 1.2, JSON.stringify(r));
+  if (!block) check('dégagé : point de vue du côté de la main qui tape (candidat de moindre écart avec la vue actuelle), près du sol', !!r.eye && Math.hypot(r.eye[0] - 60.81, r.eye[1] + 0.92) < 0.06 && r.eye[2] > 0.9 && r.eye[2] < 1.2, JSON.stringify(r));
   else check('voiture garée : point de vue à plus de 1,2 m de la voiture', !!r.eye && Math.hypot(Math.max(0, Math.abs(r.eye[0] - 58) - 1.6), r.eye[1] + 2.6) > 1.2, JSON.stringify(r));
 }
+// G : la caméra rapprochée ne se loge jamais contre le décor : l'œil garde 0,9 m de tout plein, sinon la caméra normale reste en place (aucun fondu)
+await p.evaluate(() => { const g = window.__game;
+  window.clr = (x, y) => { let m = 1e9; for (const s of g.statics) m = Math.min(m, s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) - s.r : Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hw), Math.max(0, Math.abs(y - s.y) - s.hh)));
+    for (const q of g.world.props) if (!q.down) m = Math.min(m, Math.hypot(x - q.x, y - q.y) - q.r); return m; };
+  // prise complète sur le promeneur 0 déjà placé : { started, k (plus petit k pendant la tenue), eye, jump }
+  window.hold = () => { g.takedown(); const started = !!g.duo(); let k = 0, jump = 0, kmin = 1, press = false, eye = null;
+    for (let j = 0; j < 60 * 9 && (j < 5 || g.duo()); j++) { run(1); const d = g.duo(), c = g.duoCam(); jump = Math.max(jump, Math.abs(c.k - k)); k = c.k;
+      if (d && !press && d.choke) { g.takedown(); press = true; } if (d && d.t > 2.0 && d.t < 4.8) { kmin = Math.min(kmin, k); eye = [c.x, c.y]; } }
+    return { started, kmin, eye, jump, end: k }; };
+});
+const pav = await p.evaluate(() => { reset(68.01, 125.3, 1.2); const r = hold(); r.clr = r.eye && clr(r.eye[0], r.eye[1]); return r; });
+check('pavillon du relecteur : la prise part', pav && pav.started, JSON.stringify(pav));
+check('pavillon du relecteur : œil à 0,9 m du décor, ou caméra normale sans aucun fondu', pav && pav.started && (pav.kmin === 0 ? pav.jump === 0 && pav.end === 0 : pav.clr >= 0.9), JSON.stringify(pav));
+// balayage : 40 prises lancées contre les pavillons, l'obélisque, les kiosques et les fontaines, dans tous les angles
+const sw = await p.evaluate(() => { const g = window.__game, S = g.statics.filter(s => ['pavilion', 'obelisk', 'kiosk', 'fountain'].includes(s.tag)); let n = 0, started = 0, close = 0, off = 0, worst = 9, badJump = 0, bad = null; const per = {};
+  for (let t = 0; t < 200 && started < 60; t++) { const s = S[t % S.length], r = s.kind === 'circle' ? s.r : Math.max(s.hw, s.hh), a = rnd() * 6.283, d = r + 0.9 + rnd() * 1.6, x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d, ang = rnd() * 6.283; n++;
+    if (clr(x, y) < 0.6 || clr(x + Math.cos(ang) * 1.2, y + Math.sin(ang) * 1.2) < 0.6) continue;
+    reset(x, y, 1.2); g.setWalker({ x: x + Math.cos(ang) * 1.2, y: y + Math.sin(ang) * 1.2, vx: 0, vy: 0, h: ang + Math.PI }, ang + Math.PI); run(3);
+    const r1 = hold(); if (!r1.started) continue; started++; per[s.tag] = (per[s.tag] || 0) + 1;
+    if (r1.kmin === 1) { close++; const c = clr(r1.eye[0], r1.eye[1]); if (c < worst) worst = c; if (c < 0.9 && !bad) bad = { x, y, ang, eye: r1.eye, c }; } else { off++; if (r1.jump > 0.001 || r1.end !== 0) badJump++; }
+    if (r1.jump > 0.07) badJump++; }
+  return { n, started, close, off, worst: +worst.toFixed(2), badJump, per, bad }; });
+console.log('  balayage :', JSON.stringify(sw));
+check('balayage : au moins 40 prises lancées près du décor', sw.started >= 40, JSON.stringify(sw));
+check('balayage : œil à 0,9 m de tout plein chaque fois que la caméra rapprochée est utilisée', sw.close > 0 && sw.worst >= 0.9 && !sw.bad, JSON.stringify(sw));
+check('balayage : jamais de saut, repli sans aucun fondu', sw.badJump === 0, JSON.stringify(sw));
+// un promeneur devant l'objectif : le point de vue libre, sans lui, est celui du cas dégagé ; avec lui à 0,6 m de cet œil, le point choisi s'en écarte
+const lens = await p.evaluate(() => { const g = window.__game; reset(60, 0, 1.2); const free = hold(); reset(60, 0, 1.2); const q = g.peds[1]; q.st.x = free.eye[0] + 0.3; q.st.y = free.eye[1] - 0.3; q.st.vx = q.st.vy = 0; q.wait = 99;
+  const w = hold(); return { free, w, dist: w.eye && Math.hypot(w.eye[0] - q.st.x, w.eye[1] - q.st.y), same: w.eye && Math.hypot(w.eye[0] - free.eye[0], w.eye[1] - free.eye[1]) }; });
+check('passant à 0,4 m de l\'œil : un autre point de vue (ou la caméra normale), à plus de 0,9 m de lui', lens.free.kmin === 1 && lens.w.started && (lens.w.kmin === 0 || (lens.dist >= 0.9 && lens.same > 0.3)), JSON.stringify(lens));
+// passant planté dans le couloir de vue (entre l'œil libre et la prise) : même chose
+const cor = await p.evaluate(() => { const g = window.__game; reset(60, 0, 1.2); const free = hold(); reset(60, 0, 1.2); const q = g.peds[1]; q.st.x = (free.eye[0] + 58.8) / 2; q.st.y = (free.eye[1] + 0.1) / 2 + 0.05; q.st.vx = q.st.vy = 0; q.wait = 99;
+  const w = hold(); return { w, same: w.eye && Math.hypot(w.eye[0] - free.eye[0], w.eye[1] - free.eye[1]) }; });
+check('passant dans le couloir de vue : l\'œil ne reste pas derrière lui', cor.w.started && (cor.w.kmin === 0 || cor.same > 0.3), JSON.stringify(cor));
+// repli : un cercle de passants autour de la prise, aucun point de vue possible : la caméra normale reste, sans fondu, la prise se joue
+const ring = await p.evaluate(() => { const g = window.__game; reset(60, 0, 1.2); let n = 1; for (const rr of [1.4, 1.8, 2.25]) for (let i = 0; i < 11; i++) { const q = g.peds[n++], a = (i + (rr > 2 ? 0.5 : 0)) / 11 * 6.283; q.st.x = 58.8 + Math.cos(a) * rr; q.st.y = 0.1 + Math.sin(a) * rr; q.st.vx = q.st.vy = 0; q.wait = 99; }
+  const w = hold(); const near = g.peds.slice(1, 34).filter(q => Math.hypot(q.st.x - 58.8, q.st.y - 0.1) < 3.2).length; return { w, near }; });
+check('cercle de passants : caméra normale conservée, sans fondu, prise jouée', ring.w.started && ring.near > 25 && ring.w.kmin === 0 && ring.w.jump === 0 && ring.w.end === 0, JSON.stringify(ring));
+// la foule réduite à 12 pendant la prise : la cible (promeneur 20) reste visible jusqu'à la fin de la séquence, puis disparaît
+const crowd = await p.evaluate(() => { const g = window.__game; reset(60, 0, 1.2); const t = g.peds[20], z = g.peds[0]; t.st.x = 60; t.st.y = 0; t.st.h = Math.PI; t.wait = 99; z.st.x = -70; z.st.y = 112; run(2);
+  g.takedown(); const started = !!g.duo(); g.setCrowd(12); run(40); g.render(); const during = g.pedShown(20); let k = 0; while (g.duo() && k++ < 900) run(1); run(3); g.render(); const after = g.pedShown(20); g.setCrowd(36); return { started, during, after, other: null }; });
+check('foule réduite à 12 en pleine prise : la cible reste visible, puis disparaît à la fin', crowd.started && crowd.during === true && crowd.after === false, JSON.stringify(crowd));
 // E : les boutons pendant la prise, et le geste dans le vide
 const bt = await p.evaluate(() => { const g = window.__game; reset(60, 0, 1.2); g.setCar(1, { x: 63.8, y: 0, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); run(3); g.render();
   const near0 = document.body.classList.contains('near'); g.takedown(); run(40); g.render(); return { near0, duo: !!g.duo(), near: document.body.classList.contains('near'), kick: vis('kick') }; });

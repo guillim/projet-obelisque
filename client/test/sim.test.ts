@@ -380,7 +380,7 @@ describe('prise au sol à deux : la place nécessaire (T18)', () => {
     const near = (sh: typeof circle | typeof box, gap: number) => { const r = sh.kind === 'circle' ? sh.r : sh.hw; return [sh.x - r - gap - D.b - 0.9, sh.y, 0] as const; };
     for (const sh of [circle, box]) {
       const [x, y] = near(sh, 0.3); expect(duoFits(...at(x, y, 0), [], []), `${sh.tag} contre la tête`).toBe(false);
-      const [x2, y2] = near(sh, 8); expect(duoClearance(...at(x2, y2, 0), [], [])).toBeGreaterThan(duoClearance(...at(x, y, 0), [], []));
+      const [x2, y2] = near(sh, 8); expect(duoFits(...at(x2, y2, 0), [], []), `${sh.tag} à 8 m : acceptée`).toBe(true);
     }
   });
   it('la limite de la carte : refusé près du bord, accepté plus loin', () => {

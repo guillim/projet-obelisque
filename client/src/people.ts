@@ -21,7 +21,7 @@ export const ACT_PUNCH_R = 1, ACT_PUNCH_L = 2, ACT_HIT = 3, ACT_TAKE = 4, ACT_DO
 export const ACT_KICK = 9;   // coup de pied de face (T19) ; 6 à 8 sont laissés aux états du plaquage au sol (T18)
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
-  hide(i: number): void; commit(cx?: number, cz?: number, first?: number): void; profileOf(i: number): number;
+  hide(i: number): void; shown(i: number): boolean; commit(cx?: number, cz?: number, first?: number): void; profileOf(i: number): number;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones,
@@ -305,6 +305,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
+    shown(i) { return vis[i] !== 0; },
     probe(i) { probed = i; return probeOut; },
     debug(i, cycle, up) { cyc[i] = cycle; snap[i] = 1; dbgUp[i] = up ?? -1; },
     pose(i, q, t) {

@@ -407,7 +407,7 @@ function duoPose(code: number, p: Pose): Pose {
 // plus. Le point de vue est choisi une fois, libre de tout décor, voiture et bord de carte (autre angle, plus près, puis l'autre côté ; sinon la caméra ne
 // bouge pas) ; si une voiture vient s'y mettre ou si la prise est interrompue, elle repart en fondu de là où elle est : jamais de saut. ---
 const DUO_FACE_S = 0.3, DUO_CAM_MS = 500;
-const DUO_CAM_TRY: readonly (readonly [number, number])[] = [[0.35, 2.25], [-0.3, 2.25], [0.35, 1.8], [-0.3, 1.8], [1.1, 2.25], [-1.1, 2.25], [1.1, 1.8], [-1.1, 1.8], [Math.PI - 0.5, 2.25], [Math.PI + 0.5, 2.25], [Math.PI - 0.5, 1.8], [Math.PI + 0.5, 1.8]];   // angle autour de la prise (0 = côté de la main qui tape, + vers la tête) et distance
+const DUO_CAM_ANG = [0.35, -0.3, 1.1, -1.1, Math.PI - 0.5, Math.PI + 0.5], DUO_CAM_DIST = [2.25, 1.8, 1.4];   // angle autour de la prise (0 = côté de la main qui tape, + vers la tête) et distances essayées dans l'ordre
 const duoCam = { on: false, k0: 0, t: -1e9, x: 0, y: 0, mx: 0, my: 0, p: new THREE.Vector3(), look: new THREE.Vector3() };
 const duoCamK = (): number => duoCam.k0 + ((duoCam.on ? 1 : 0) - duoCam.k0) * sm((nowMs - duoCam.t) / DUO_CAM_MS);
 function duoCamSet(on: boolean): void { if (on === duoCam.on) return; duoCam.k0 = duoCamK(); duoCam.on = on; duoCam.t = nowMs; }
@@ -419,12 +419,47 @@ function duoCamFree(x0: number, y0: number, x1: number, y1: number): boolean {
     for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (Math.hypot(x0 + dx * k - px, y0 + dy * k - py) < CAR_CIRCLE_R + 0.3) return false; } }
   return true;
 }
+// Jeu (m) entre un point et le décor plein le plus proche : décor fixe, mobilier debout, voitures, bord de la carte
+function solidClear(x: number, y: number): number {
+  let m = Math.min(WORLD.halfW - Math.abs(x), WORLD.halfH - Math.abs(y));
+  for (const sh of STATICS) m = Math.min(m, sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) - sh.r : Math.hypot(Math.max(0, Math.abs(x - sh.x) - sh.hw), Math.max(0, Math.abs(y - sh.y) - sh.hh)));
+  for (const q of world.props) if (!q.down) m = Math.min(m, Math.hypot(x - q.x, y - q.y) - q.r);
+  for (const c of allCarStates) { const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) m = Math.min(m, Math.hypot(x - c.x - ch * o, y - c.y - sh * o) - CAR_CIRCLE_R); }
+  return m;
+}
+const DUO_EYE_CLEAR = 0.9, DUO_SIGHT_CLEAR = 0.3, DUO_PED_CLEAR = 0.5;
+// Un point de vue est valable si l'œil garde 0,9 m de tout décor plein et de tout passant, et si le couloir de vue vers la tête et le bassin des deux corps et vers la main qui tape
+// reste à 0,3 m du décor et à 0,5 m des passants (choisi une fois, au moment du choix)
+function duoCamOk(ex: number, ey: number, targets: readonly (readonly [number, number])[], others: readonly (readonly [number, number])[]): boolean {
+  if (solidClear(ex, ey) < DUO_EYE_CLEAR) return false;
+  for (const [px, py] of others) if (Math.hypot(px - ex, py - ey) < DUO_EYE_CLEAR) return false;
+  for (const [tx, ty] of targets) {
+    const dx = tx - ex, dy = ty - ey, L = Math.hypot(dx, dy), n = Math.max(2, Math.ceil(L / 0.2)), use = L - 0.4;   // les derniers 0,4 m sont ceux du corps lui-même
+    for (let k = 1; k <= n; k++) { const u = k / n * L; if (u > use) break; if (solidClear(ex + dx * u / L, ey + dy * u / L) < DUO_SIGHT_CLEAR) return false; }
+    for (const [px, py] of others) { const u = Math.max(0, Math.min(use, ((px - ex) * dx + (py - ey) * dy) / L)); if (Math.hypot(ex + dx * u / L - px, ey + dy * u / L - py) < DUO_PED_CLEAR) return false; }
+  }
+  return true;
+}
+// Distance, puis angle : du côté de la main qui tape d'abord, puis par plus petit écart avec la vue actuelle (de préférence à moins de 90°) ; aucun point valable : la caméra ne bouge pas
 function duoCamPlace(d: Duo): boolean {
   const mx = d.ox + d.c * 1.2 + d.s * 0.1, my = d.oy + d.s * 1.2 - d.c * 0.1;   // milieu de la prise : la poitrine de la personne tenue
-  for (const [a, dist] of DUO_CAM_TRY) {
-    const X = Math.sin(a), Z = -Math.cos(a), wx = d.c * X + d.s * Z, wy = d.s * X - d.c * Z, x = mx + wx * (dist + 0.5), y = my + wy * (dist + 0.5);
-    if (!duoCamFree(mx, my, x, y)) continue;
-    duoCam.x = x; duoCam.y = y; duoCam.mx = mx; duoCam.my = my; duoCam.p.set(mx + wx * dist, 0.46 * dist, -(my + wy * dist)); duoCam.look.set(mx, 0.34, -my); return true;
+  const w = (X: number, Z: number): [number, number] => [d.ox + d.c * X + d.s * Z, d.oy + d.s * X - d.c * Z];
+  const targets = [w(PRISE.b - 0.4, 0), w(PRISE.b + 0.4, 0), w(PRISE.tap[0], PRISE.tap[1]), w(0.1, 0.7), w(1.0, 0.7)];   // tête et bassin de la cible, sa main, ma tête et mon bassin
+  const others: [number, number][] = [];
+  for (let i = 0; i < crowdShown; i++) if (PED_CODE - i !== d.to) others.push([peds[i].st.x, peds[i].st.y]);
+  if (d.to !== DUMMY) others.push([dummyBody.st.x, dummyBody.st.y]);
+  for (const r of remotes) others.push([r.x, r.y]);
+  const view = footYaw + Math.PI;
+  for (const dist of DUO_CAM_DIST) {
+    let best = -1, bc = 1e9, bx = 0, by = 0, bwx = 0, bwy = 0;
+    for (let i = 0; i < DUO_CAM_ANG.length; i++) {
+      const a = DUO_CAM_ANG[i], X = Math.sin(a), Z = -Math.cos(a), wx = d.c * X + d.s * Z, wy = d.s * X - d.c * Z, x = mx + wx * dist, y = my + wy * dist;
+      const sw = Math.abs(Math.atan2(Math.sin(Math.atan2(wy, wx) - view), Math.cos(Math.atan2(wy, wx) - view))), cost = (Math.abs(a) <= 1.1 ? 0 : 10) + (sw > Math.PI / 2 ? 3 : 0) + sw;
+      if (cost >= bc || !duoCamOk(x, y, targets, others)) continue;
+      best = i; bc = cost; bx = x; by = y; bwx = wx; bwy = wy;
+    }
+    if (best < 0) continue;
+    duoCam.x = bx + bwx * 0.5; duoCam.y = by + bwy * 0.5; duoCam.mx = mx; duoCam.my = my; duoCam.p.set(bx, 0.46 * dist, -by); duoCam.look.set(mx, 0.34, -my); return true;
   }
   return false;
 }
@@ -826,7 +861,7 @@ function render(alpha: number, dt: number): void {
   }
   for (let i = 0; i < AI_N; i++) fleet.auto(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h, ai[i].st.vf, dt);
   fx.update(nowMs);
-  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, duoPose(PED_CODE - i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, hug: hugging(PED_CODE - i), lull: (hugged.get(PED_CODE - i) ?? 0) > nowMs, act: pedAct[i], actT: (nowMs - pedHitAt[i]) / 1000 }), nowMs / 1000); }
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (i >= crowdShown && !(duo && duo.to === PED_CODE - i)) { people.hide(SLOT_PED + i); continue; } people.pose(SLOT_PED + i, duoPose(PED_CODE - i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.amp, lift: p.z, tilt: p.tilt, hug: hugging(PED_CODE - i), lull: (hugged.get(PED_CODE - i) ?? 0) > nowMs, act: pedAct[i], actT: (nowMs - pedHitAt[i]) / 1000 }), nowMs / 1000); }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
   // Couronne du chat au-dessus du joueur concerné
@@ -939,7 +974,7 @@ if (TEST) {
     // Un instant sans rendu : l'horloge des tests et le pas du Mannequin avancent quand même (planches à pas longs, le rendu logiciel est lent)
     tick: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); },
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
-    ai, fx, peds, world, meBody, dummyBody,
+    ai, fx, peds, world, meBody, dummyBody, statics: STATICS, setCrowd: (n: number) => { crowdShown = n; }, pedShown: (i: number) => people.shown(SLOT_PED + i),
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); camera.updateMatrixWorld(); world.update(nowMs / 1000, tx, -tz); fleet.commit(camera, tx, -tz); renderer.render(scene, camera); return renderer.info.render; },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
