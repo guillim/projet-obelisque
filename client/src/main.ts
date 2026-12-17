@@ -14,7 +14,7 @@ import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_TAKE, ACT_TAKEN, actDuration, buildPeople } from './people';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP, stepStagger } from '@shared/punch';
-import { holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, TAKE_GRAB, TAKE_HOLD, TAKE_REACH, TAKE_SAFE_NET } from '@shared/takedown';
+import { holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, RISE_RATE, TAKE_GRAB, TAKE_HOLD, TAKE_REACH, TAKE_SAFE_NET } from '@shared/takedown';
 import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
@@ -356,7 +356,7 @@ function stepDummy(): void {
   if (dummyBody.down > 0) stepKnocked(dummyBody, DT); else if (dummyBody.stag > 0) stepStagger(dummyBody, carStates, DT);
   else if (stepLunge(dummyBody, DT)) collideStatics(dummyBody.st);                // son propre geste (pas vers la cible, blocage)
   else {
-    if (dummyBody.tilt > 0) dummyBody.tilt = Math.max(0, dummyBody.tilt - 2.6 * DT);
+    if (dummyBody.tilt > 0) dummyBody.tilt = Math.max(0, dummyBody.tilt - RISE_RATE * DT);
     const g = dummyGo; DUMMY_CFG.speed = g ? g.speed : 0;                          // il ne marche que pour rendre un geste (comme un promeneur)
     if (g || Math.hypot(dummyBody.st.vx, dummyBody.st.vy) > 0.01) { const h = dummyBody.st.h; stepWalker(dummyBody.st, g ? g.dx : 0, g ? g.dy : 0, DUMMY_CFG, carStates, DT); if (!g || g.speed <= 0) dummyBody.st.h = h; }
   }
@@ -472,7 +472,7 @@ function step(): void {
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const st = readStick(), slow = lulled() ? 0.12 : 1;
+    const st = readStick(), slow = (lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
@@ -484,7 +484,7 @@ function step(): void {
       stepWalker(walker, 0, 0, foot, allCarStates, DT); walker.h = h;                // le décor et les voitures repoussent toujours
     }
     else {
-      if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - 2.6 * DT);
+      if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - RISE_RATE * DT);
       stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
       // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
       for (const pd of peds) { const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = (0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }

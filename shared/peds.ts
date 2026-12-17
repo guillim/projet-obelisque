@@ -2,7 +2,7 @@
 import { collideStatics, makeWalker, stepWalker, type WalkerState } from './walker';
 import { PED_ZONES, WORLD } from './world';
 import { stepStagger, type PunchCount } from './punch';
-import { TAKE_IMMUNE, TAKE_RISE } from './takedown';
+import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -20,7 +20,8 @@ const actorInit = () => ({ pcd: 0, tcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y
 export function knockPed(p: Ped, vx: number, vy: number): void {
   const sp = Math.hypot(vx, vy);
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
-  p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0;
+  // face au choc : le corps part en arrière (clip « chute » du client) et retombe sur le dos, la tête dans le sens de la projection
+  p.spin = (sp > 0.1 ? Math.atan2(-vy, -vx) : p.st.h); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0;
 }
 // Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud, demi-place est piétonne).
 // Le terre-plein et la demi-place piétonne sont les plus fréquentés.
@@ -69,16 +70,17 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
     if (p.lull > 0) p.lull = Math.max(0, p.lull - dt);
     tickActor(p, dt);
     if (p.down > 0) {
-      if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = 0.6; }
+      if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = TAKE_RISE; }   // immobile le temps du relevé
       continue;
     }
     if (p.stag > 0) { stepStagger(p, NO_CARS, dt); continue; }                      // titube après un coup de poing
     if (stepLunge(p, dt)) { collideStatics(s); continue; }                          // son propre geste : pas vers la cible, ou bloqué après un plaquage
-    if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - 2.6 * dt);                       // se relève
+    if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - RISE_RATE * dt);                       // se relève
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = Math.hypot(dx, dy);
     let speed = p.speed; const g = go?.[i] ?? null;
     if (p.lull > 0) { dx = dy = 0; p.wait = Math.max(p.wait, 0.3); }               // câliné : reste sur place, engourdi
+    else if (p.tilt > 0 && p.wait > 0) { p.wait -= dt; dx = dy = 0; }              // se relève : immobile le temps du relevé
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) dx = dy = 0; } // agit : va vers sa cible, fuit, ou reste sur place
     else if (p.lead >= 0) {                                                        // en groupe : marche à sa place, à côté du meneur
       const L = peds[p.lead], lx = L.st.x - Math.sin(L.st.h) * p.slot - Math.cos(L.st.h) * 0.15, ly = L.st.y + Math.cos(L.st.h) * p.slot - Math.sin(L.st.h) * 0.15;

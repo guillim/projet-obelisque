@@ -43,6 +43,9 @@ CLIPS = [
     ('coup_buste', 1, 'Hit_Chest', 30, False, 'ampli:1.5'),
     # Plaquage (T14) : l'attaquant se fend bras en avant (saisie), descend sur un genou en accompagnant la cible au sol, puis se relève.
     # Clip monté : morceaux de deux clips du pack, raccords fondus (voir montage). La cible rejoue « releve » à l'envers.
+    # Chute après un choc de voiture (T3) : projeté en arrière, il retombe sur le dos dans la pose d'où part « releve » (raccord sans saut).
+    # Joué dans le client sur sa propre horloge pendant le vol ; le déplacement vient de la simulation (le clip ne recule que de 5 cm).
+    ('chute', 2, 'Hit_Knockback', 30, False, ''),
     ('plaquage', 1, 'Push_Loop:0.0-0.5|Fixing_Kneeling:0.3-1.0,4.0-5.2', 15, False, ''),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
