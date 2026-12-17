@@ -51,6 +51,15 @@ CLIPS = [
     # c'est la simulation qui le fait glisser un peu. La cible réutilise la chute (Hit_Knockback) et le relevé (LayToIdle).
     ('prise', 2, 'Slide_Start', 24, False, 'surplace coupe:0.25,0.8333'),
     ('prise_fin', 2, 'Slide_Exit', 24, False, 'surplace coupe:0,0.30'),
+    # Assis sur un banc (T21) : attente assise, s'asseoir et se relever. Le bassin des trois clips est ancré sur la position assise
+    # (ancre : le bassin de la boucle est centré, celui de l'entrée est ramené sur sa dernière image, celui de la sortie sur sa première),
+    # ainsi la racine du personnage reste au point d'assise pendant toute la séquence ; la simulation l'y place quand il commence à s'asseoir.
+    ('assis', 1, 'Sitting_Idle_Loop', 12, True, 'buste:4,3'),
+    ('assis_parle', 1, 'Sitting_Talking_Loop', 12, True, 'buste:4,3'),
+    ('assis_entree', 1, 'Sitting_Enter', 24, False, 'ancre:fin buste:4,3'),
+    ('assis_sortie', 1, 'Sitting_Exit', 24, False, 'ancre:debut buste:4,3'),
+    # Téléphone à l'oreille (T21) : attente debout, main droite levée ; le client y attache une petite plaque sombre.
+    ('idle_tel', 2, 'Idle_TalkingPhone_Loop', 12, True, 'buste:4,3 jambes:0.35'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -258,6 +267,8 @@ def build():
         pel = (p[:, 0] - refp[0]) / hip
         if loop: pel[:, [0, 2]] -= pel[:, [0, 2]].mean(0)
         if 'surplace' in kind: pel[:, [0, 2]] = 0
+        if 'ancre:fin' in kind: pel[:, [0, 2]] -= pel[-1, [0, 2]]
+        if 'ancre:debut' in kind: pel[:, [0, 2]] -= pel[0, [0, 2]]
         if kind == 'sol': clear = np.zeros_like(clear); settle(q, pel, sk)
         for opt in kind.split():
             if opt.startswith('buste:'): straighten(q, *map(float, opt[6:].split(',')))

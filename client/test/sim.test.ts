@@ -139,6 +139,49 @@ describe('promeneurs', () => {
   });
 });
 
+import { freeSeatNear, SEATS, seatedCount } from '@shared/peds';
+import { PED_GROUPS, SEATS_MAX, SEATS_MIN, SIT_CLEAR, SIT_IN_S, SIT_MAX_S, SIT_OUT_S } from '@shared/proto';
+
+describe('promeneurs : comportements (T21)', () => {
+  const run = (peds: ReturnType<typeof makePeds>, secs: number, each?: (i: number) => void) => { for (let i = 0; i < 60 * secs; i++) { stepPeds(peds, [], DT); each?.(i); } };
+  it('deux simulations de même graine, même entrelacées, restent identiques', () => {
+    const a = makePeds(40), b = makePeds(40), c = makePeds(40, 5);
+    for (let i = 0; i < 60 * 90; i++) { stepPeds(a, [], DT); stepPeds(c, [], DT); stepPeds(b, [], DT); }
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b)); expect(JSON.stringify(a)).not.toBe(JSON.stringify(c));
+  });
+  it('les groupes marchent en rang : chaque membre reste à moins de 2,2 m de son meneur, le groupe s\'arrête pour discuter', () => {
+    const peds = makePeds(40), n = PED_GROUPS.reduce((x, y) => x + y, 0); let far = 0, samples = 0, talks = 0, moved = 0;
+    expect(peds.filter(p => p.grp >= 0).length).toBe(n); expect(n / 40).toBeGreaterThan(0.3);
+    run(peds, 120, i => { if (i % 30) return; for (let k = 0; k < n; k++) { const p = peds[k]; if (p.grp === k) { if (p.talk) talks++; if (p.amp > 0.5) moved++; continue; } const l = peds[p.grp]; samples++; if (Math.hypot(l.st.x - p.st.x, l.st.y - p.st.y) > 2.2) far++; } });
+    expect(far / samples).toBeLessThan(0.03); expect(talks).toBeGreaterThan(20); expect(moved).toBeGreaterThan(100);
+    for (let k = 0; k < n; k++) if (peds[k].grp !== k) expect(peds[k].zone).toBe(peds[peds[k].grp].zone);
+  });
+  it('bancs : deux places par banc, jamais deux personnes sur la même, entre 2 et SEATS_MAX assises, des relais sur 6 minutes', () => {
+    expect(SEATS.length).toBe(BENCHES.length * 2);
+    const peds = makePeds(40); let mx = 0, mn = 99, sits = 0, ups = 0;
+    expect(seatedCount(peds)).toBe(SEATS_MIN + 1);
+    run(peds, 360, () => {
+      const seen = new Set<number>(); for (const p of peds) { if (p.seat >= 0) { expect(seen.has(p.seat)).toBe(false); seen.add(p.seat); } if (p.sit === 2 && p.sitT === 0) sits++; if (p.sit === 4 && p.sitT === 0) ups++;
+        if (p.sit >= 2 && p.sit <= 4) { const q = SEATS[p.seat]; expect(Math.hypot(p.st.x - q.x, p.st.y - q.y)).toBeLessThan(1e-6); expect(p.grp).toBe(-1); } }
+      const c = seatedCount(peds); mx = Math.max(mx, c); mn = Math.min(mn, c); });
+    expect(mx).toBeLessThanOrEqual(SEATS_MAX); expect(mn).toBeGreaterThanOrEqual(2); expect(sits).toBeGreaterThan(12); expect(ups).toBeGreaterThan(12);
+  });
+  it('une personne assise reste entre SIT_MIN_S et SIT_MAX_S, puis se relève en SIT_OUT_S et s\'éloigne du banc ; percutée, elle quitte sa place', () => {
+    const peds = makePeds(40), p = peds.find(o => o.sit === 3)!, k = p.seat; const t0 = p.sitT; expect(t0).toBeGreaterThanOrEqual(20); expect(t0).toBeLessThanOrEqual(SIT_MAX_S);
+    let t = 0; while (p.sit === 3) { stepPeds(peds, [], DT); t += DT; } expect(t).toBeCloseTo(t0, 0); expect(p.sit).toBe(4);
+    t = 0; while (p.sit === 4) { stepPeds(peds, [], DT); t += DT; } expect(t).toBeCloseTo(SIT_OUT_S, 1); expect(p.sit).toBe(5);
+    while (p.sit === 5) stepPeds(peds, [], DT); expect(p.seat).toBe(-1); expect(Math.hypot(p.st.x - SEATS[k].x, p.st.y - SEATS[k].y)).toBeGreaterThanOrEqual(SIT_CLEAR - 0.01);
+    const q = peds.find(o => o.sit === 3)!; knockPed(q, 6, 0); expect(q.seat).toBe(-1); expect(q.sit).toBe(0); expect(q.down).toBeGreaterThan(0);
+    // le relais : le point d'approche d'une place libre est dans la zone demandée ; s'asseoir prend SIT_IN_S
+    expect(freeSeatNear(peds, 0, 0, 1e3, 0)).toBe(-1); expect(freeSeatNear(peds, 70, 50, 1e3, 1)).toBeGreaterThanOrEqual(0);
+    expect(SIT_IN_S).toBeCloseTo(1.3, 2);
+  });
+  it('un promeneur seul sur trois tient un téléphone ; personne dans un groupe', () => {
+    const peds = makePeds(40), solo = peds.filter(p => p.grp < 0), ph = solo.filter(p => p.phone).length;
+    expect(ph / solo.length).toBeGreaterThan(0.2); expect(ph / solo.length).toBeLessThan(0.5); expect(peds.filter(p => p.grp >= 0 && p.phone).length).toBe(0);
+  });
+});
+
 import { carVsCircle } from '@shared/car';
 import { knockPed, stepKnocked, makeBody, hugGoal, hugStep } from '@shared/peds';
 import { HUG_DIST, HUG_STEP_S, HUG_LEAD_SHARE } from '@shared/proto';

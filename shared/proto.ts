@@ -55,6 +55,20 @@ export const TAKEDOWN_DOWN_S = 3;
 export const TAKEDOWN_SELF_S = 1.2;
 export const TAKEDOWN_IMMUNE_S = 4;
 
+// Comportements des promeneurs (T21). Groupes : tailles des groupes formés parmi les premiers promeneurs (13 des 40 marchent à deux ou trois) ;
+// GROUP_GAP : écart latéral entre voisins (m) ; GROUP_TALK_S : durée d'une pause où le groupe discute (min, max).
+export const PED_GROUPS = [3, 2, 3, 2, 3];
+export const GROUP_GAP = 0.8;
+export const GROUP_TALK_S: [number, number] = [4, 9];
+// Bancs : entre SEATS_MIN et SEATS_MAX personnes assises à la fois ; chacune reste de SIT_MIN_S à SIT_MAX_S secondes.
+// SIT_IN_S / SIT_OUT_S : durée des clips s'asseoir / se relever ; SIT_STEP : avance du bassin entre debout et assis dans ces clips (m) ;
+// SIT_GAP : demi-écart des deux places d'un banc le long de l'assise (m) ; SIT_CLEAR : distance au banc à partir de laquelle on marche sans collision (m).
+export const SEATS_MIN = 4, SEATS_MAX = 6;
+export const SIT_MIN_S = 20, SIT_MAX_S = 60;
+export const SIT_IN_S = 1.3, SIT_OUT_S = 1.0333, SIT_STEP = 0.26, SIT_GAP = 0.45, SIT_CLEAR = 1.0;
+// Téléphone : part des promeneurs seuls qui tiennent un téléphone à l'oreille quand ils s'arrêtent.
+export const PHONE_SHARE = 1 / 3;
+
 // [x, y, cap, couleur]
 // Garées côté ouest, le seul côté encore ouvert aux voitures : le long du terre-plein (quatre) et le long des anciens fossés
 // ouest (deux), à l'écart des files.
