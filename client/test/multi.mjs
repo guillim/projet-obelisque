@@ -110,8 +110,9 @@ const aId = await A.evaluate(() => window.__game.net.id);
 const placePed = async (i, act) => { const ap = await A.evaluate(([i, act]) => { const g = window.__game, q = g.peds[i]; Object.assign(q.st, { x: g.walker.x + 1.0, y: g.walker.y, vx: 0, vy: 0, h: Math.PI }); Object.assign(q, { wait: 3, stag: 0, down: 0, tilt: 0, lull: 0 }); g.npcAct(i, act, -2); return { x: q.st.x, y: q.st.y }; }, [i, act]); return ap; };
 const pp = await placePed(4, 1); await sleep(900);
 check('un promeneur frappe Alice : elle titube', await A.evaluate(() => { const b = window.__game.meBody; return b.stag > 0 || b.pc.n > 0; }));
-const seenP = await B.evaluate(([id, x, y]) => { const g = window.__game, q = g.peds[4].st; return { act: g.acts.has(id), ped: g.pedAct[4], d: Math.hypot(q.x - x, q.y - y) }; }, [aId, pp.x, pp.y]);
-check('Bob voit le même promeneur frapper Alice, au même endroit', seenP.act && seenP.ped >= 0 && seenP.d < 0.6, JSON.stringify(seenP));
+const pa = await A.evaluate(() => { const q = window.__game.peds[4].st; return { x: q.x, y: q.y }; });   // où le promeneur d'Alice a frappé
+const seenP = await B.evaluate(([id, x, y]) => { const g = window.__game, q = g.peds[4].st; return { act: g.acts.has(id), ped: g.pedAct[4], d: Math.hypot(q.x - x, q.y - y) }; }, [aId, pa.x, pa.y]);
+check('Bob voit le même promeneur frapper Alice, au même endroit', seenP.act && seenP.ped >= 0 && seenP.d < 0.6, JSON.stringify({ pp, seenP }));
 await sleep(1500); await placePed(9, 3); await sleep(1600);
 check('un promeneur câline Alice : elle est engourdie, Bob voit les cœurs', await A.evaluate(() => window.__game.lulled()) && await B.evaluate(id => window.__game.hugged.has(id), aId));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
