@@ -39,7 +39,8 @@ const stage = o => { const g = window.__game, P = g.people, n = o.n ?? 8, gap = 
   for (let i = 0; i < n; i++) { const k = o.view === 'profil' ? i : n - 1 - i, x = 70 + (i - (n - 1) / 2) * gap, toCam = Math.atan2(-d, 70 - x);
     P.look(i, o.pf ?? 0, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46][(o.pf ?? 0) % 4]); P.debug(i, o.cyc ?? k / n, o.up === undefined ? 1 : o.up === 'seq' ? k / (n - 1) : o.up);   // 1 : efface un relevé laissé par une séquence précédente
     const q = { x, y: -45, h: o.view === 'profil' ? toCam + Math.PI / 2 : o.view === 'dos' ? toCam + Math.PI : toCam, phase: 0, speed: o.speed ?? 0, tilt: o.tilt ?? 0, hug: !!o.hug, lull: !!o.lull, act: o.act, actT: o.act === undefined ? undefined : 0.02 + k / (n - 1) * (o.len - 0.04) };
-    if (o.tilt) { P.pose(i, { ...q, tilt: o.tilt - 0.01 }, t - 0.01); } P.pose(i, q, t + (o.dt ?? 0) * i); }
+    if (o.tilt) for (let k = 12; k >= 1; k--) P.pose(i, { ...q, tilt: o.tilt - 0.0001 * k }, t - k * 0.1);   // au sol depuis plus d'une seconde : fin du clip de chute
+    P.pose(i, q, t + (o.dt ?? 0) * i); }
   P.commit(70, cz); g.shot(70, o.camY ?? 1.2, cz, 70, o.lookY ?? 0.92, 45, o.fov ?? 30); };
 await p.evaluate(src => { window.__stage = eval('(' + src + ')'); }, stage.toString());
 const seq = (name, o, band = [0.3, 0.72]) => shot(name, o => { window.__stage(o); }, o, band);
@@ -62,6 +63,37 @@ await seq('p-seq-direct-marche', { pf: 0, act: 0, len: 0.644, view: 'profil', sp
 await seq('p-seq-coup-tete', { pf: 5, act: 2, len: 0.573, view: 'profil' });
 await seq('p-seq-coup-buste', { pf: 5, act: 3, len: 0.44, view: 'profil' });
 await seq('p-seq-chute', { pf: 0, n: 8, gap: 1.9, act: 4, len: 0.83, view: 'profil', camY: 1.5 }, [0.28, 0.76]);
+// Mouvement dans le temps (T3) : chaque figure rejoue la même trajectoire image par image (1/60 s) jusqu'à son instant t0 + k·dt,
+// puis est ramenée à sa place dans la rangée (seuls les déplacements comptent pour la pose). o.fn(t) → { x, y, h, speed, tilt, lift } en mètres et radians,
+// cap relatif (0 = vue choisie). Virages, départs, arrêts, chute après un choc et relevé.
+const track = o => { const g = window.__game, P = g.people, n = o.n ?? 8, gap = o.gap ?? 1.5, fn = eval('(' + o.fn + ')');
+  for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; pd.tilt = 0; pd.z = 0; }
+  g.setWalker({ x: -70, y: 50 }); g.step(1); g.render();
+  const d = o.dist ?? Math.max(6, n * gap * 0.74 + 1.5), cz = 45 + d;
+  for (let i = 0; i < n; i++) { const k = o.view === 'profil' ? i : n - 1 - i, x0 = 70 + (i - (n - 1) / 2) * gap, toCam = Math.atan2(-d, 70 - x0);
+    const h0 = o.view === 'profil' ? toCam + Math.PI / 2 : o.view === 'dos' ? toCam + Math.PI : toCam, te = o.t0 + k * o.dt, e = fn(te), c = Math.cos(h0 - e.h), s = Math.sin(h0 - e.h);
+    P.look(i, o.pf ?? 0, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46][(o.pf ?? 0) % 4]); P.debug(i, 0.25, 1);
+    for (let t = 0; t <= te + 1e-6; t += 1 / 60) { const f = fn(Math.min(t, te)), dx = f.x - e.x, dy = f.y - e.y;
+      P.pose(i, { x: x0 + dx * c - dy * s, y: -45 + dx * s + dy * c, h: f.h + h0 - e.h, phase: 0, speed: f.speed ?? 0, tilt: f.tilt ?? 0, lift: f.lift ?? 0 }, 50 + t); } }
+  P.commit(70, cz); g.shot(70, o.camY ?? 1.2, cz, 70, o.lookY ?? 0.92, 45, o.fov ?? 30); };
+await p.evaluate(src => { window.__track = eval('(' + src + ')'); }, track.toString());
+const tseq = (name, o, band = [0.3, 0.72]) => shot(name, o => { window.__track(o); }, { ...o, fn: o.fn.toString() }, band);
+// Virage à vitesse constante sur un cercle (ω rad/s), vu de dos : le corps penche vers l'intérieur
+const circle = (v, w) => `t => ({ x: ${v / w} * Math.sin(${w} * t), y: ${v / w} * (1 - Math.cos(${w} * t)), h: ${w} * t, speed: ${v} })`;
+await tseq('p-seq-virage-course', { pf: 0, n: 6, gap: 1.6, view: 'dos', t0: 1.5, dt: 0.07, fn: eval(circle(6.2, 1.6)) });
+await tseq('p-seq-virage-marche', { pf: 3, n: 6, gap: 1.4, view: 'dos', t0: 1.5, dt: 0.15, fn: eval(circle(1.4, 1.3)) });
+await tseq('p-seq-virage-trot-face', { pf: 0, n: 6, gap: 1.6, view: 'face', t0: 1.5, dt: 0.1, fn: eval(circle(3.4, -1.4)) });
+// Départ et arrêt d'un promeneur (accélération 7 m/s², comme shared/peds.ts), et départ en course du joueur (34 m/s²), de profil
+const ramp = (v, a, t1, stop) => `t => { const u = ${stop ? `Math.max(0, ${v} - ${a} * Math.max(0, t - ${t1}))` : `Math.min(${v}, ${a} * Math.max(0, t - ${t1}))`}; const x = ${stop ? `t < ${t1} ? ${v} * t : ${v} * ${t1} + (${v} * ${v} - u * u) / (2 * ${a})` : `t < ${t1} ? 0 : u < ${v} ? u * u / (2 * ${a}) : ${v} * ${v} / (2 * ${a}) + ${v} * (t - ${t1} - ${v} / ${a})`}; return { x, y: 0, h: 0, speed: u }; }`;
+await tseq('p-seq-depart', { pf: 0, n: 9, gap: 1.3, view: 'profil', t0: 0.9, dt: 0.12, fn: eval(ramp(1.4, 7, 1, false)) });
+await tseq('p-seq-arret', { pf: 0, n: 9, gap: 1.3, view: 'profil', t0: 1.95, dt: 0.1, fn: eval(ramp(1.4, 7, 2, true)) });
+await tseq('p-seq-depart-course', { pf: 3, n: 8, gap: 1.6, view: 'profil', t0: 0.95, dt: 0.08, fn: eval(ramp(6.2, 34, 1, false)) });
+await tseq('p-seq-arret-course', { pf: 3, n: 8, gap: 1.6, view: 'profil', t0: 1.95, dt: 0.08, fn: eval(ramp(6.2, 34, 2, true)) });
+// Chute après un choc de voiture : vol balistique (comme knockPed + stepKnocked, choc à 9 m/s), puis au sol ; relevé au rythme de la simulation
+const knock = `t => { const T = Math.max(0, t - 0.3), vz = 1.5 + 9 * 0.32, tf = 2 * vz / 16, z = T < tf ? vz * T - 8 * T * T : 0, xs = T < tf ? 9.45 * T : 9.45 * tf + 9.45 / 6 * (1 - Math.exp(-6 * (T - tf)));
+  return { x: -xs, y: 0, h: 0, speed: t < 0.3 ? 1.3 : 0, tilt: t < 0.3 ? 0 : Math.min(Math.PI / 2, 9 * T), lift: z }; }`;
+await tseq('p-seq-chute-voiture', { pf: 0, n: 8, gap: 1.9, view: 'profil', t0: 0.3, dt: 0.12, camY: 1.5, fn: eval(knock) }, [0.2, 0.76]);
+await tseq('p-seq-releve-sim', { pf: 6, n: 8, gap: 1.9, view: 'profil', t0: 1.5, dt: 1 / 7, camY: 1.5, fn: eval(`t => ({ x: 0, y: 0, h: 0, speed: 0, tilt: t < 1.5 ? Math.min(Math.PI / 2, 9 * t) : Math.max(0, Math.PI / 2 - Math.PI / 2 * (t - 1.5)) })`) }, [0.28, 0.76]);
 // Les dix profils, chacun à un instant différent du pas : marche puis course, de profil
 for (const [nm, speed] of [['p-marche', 1.4], ['p-course', 6.2]]) await shot(nm, ([sp]) => { const g = window.__game, P = g.people; window.__stage({ n: 0 });
   for (let i = 0; i < 10; i++) { P.look(i, i, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a][i]); P.debug(i, (i * 0.37) % 1); P.pose(i, { x: 70 + (i - 4.5) * 1.6, y: -45, h: 0, phase: 0, speed: sp }, 3); }

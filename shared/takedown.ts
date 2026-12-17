@@ -10,6 +10,8 @@ export const TAKE_CD = 5;                // s entre deux plaquages du même joue
 export const TAKE_DOWN = 3;              // s au sol (le câlin, lui, engourdit 5 s debout)
 export const TAKE_IMMUNE = 6;            // s d'immunité (coup de poing et plaquage) une fois relevé
 export const TAKE_RISE = 1;              // s : durée du relevé, comptée avant l'immunité
+// Redressement après toute chute (choc, coup, plaquage) : tilt de π/2 à 0 en TAKE_RISE, au rythme du clip de relevé du client (B15)
+export const RISE_RATE = Math.PI / 2 / TAKE_RISE;
 export const TAKE_GRAB = 0.35;           // s entre l'appui et la saisie (l'attaquant se fend vers la cible)
 export const TAKE_HOLD = 0.85;           // m : distance de saisie, l'attaquant s'avance jusque-là s'il est plus loin
 export const TAKE_LOCK = 1.9;            // s pendant lesquels l'attaquant ne contrôle plus son personnage (il se relève avant la cible)
