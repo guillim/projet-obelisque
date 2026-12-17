@@ -8,7 +8,8 @@ import { knockPed, makeBody, makePeds, stepKnocked, stepPeds } from '@shared/ped
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
-import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
+import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
+import { buildCar, buildCarLights, buildTraffic, type CarVisual } from './cars';
 import { buildPeople } from './people';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
