@@ -32,6 +32,7 @@ In the game today:
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
 - 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person. Pass 3 (T1, 17 Dec): stitched hems, looser clothing, skin and fabric grain, more varied faces, bob hairstyle as a closed shell.
 - Cars (T8, 17 Dec): two original procedural models, a compact electric SUV and a 2000s five-door supermini, same class and proportions as the owner's references but no badge or copied body; 18 cars in 13 draw calls, near/far LOD at 55 m, wheels steer and spin, interiors.
+- Takedown (T14, 17 Dec): on-foot button, 1.3 m reach, 3 s cooldown; the target falls for 3 s, the attacker slides seated and gets up after 1.2 s, 4 s immunity after; refused on anyone down, lulled or immune; server windows derive from the sim constants. Defaults chosen by the orchestrator, to confirm with the owner.
 - Punch (T13, 17 Dec): on-foot button, 1.7 m reach, 1 s cooldown, 0.9 s stagger with a real step back, 2.5 s immunity on the target; a sprinting punch knocks down. Server decides the strong hit from its own speed estimate and enforces range, cooldown and immunity.
 - Movement (T3, 17 Dec): turning lean above the hips, start and stop settle, a CC0 knock-back clip chained into the get-up, a real embrace for the hug.
 - Environment pass 2 (T7, 17 Dec): fan-pattern setts on the roadway, granite slabs with kerbs elsewhere, normal-mapped ground, detailed lamps, bollards, benches, kiosks and fountains, rippling water, façade relief, grass and leaf cards. Kerbs are visual only (B10).
@@ -40,7 +41,7 @@ Known limits: benches and kiosks are placed by hand (not in the map data), the f
 
 Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better. T1 pass 3 and T15 await his new figure.
 
-**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the movement polish (T3), the faces (T4), the two car models (T8), the punch (T13), the environment pass 2 and its cheap ground path (T7), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
+**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the movement polish (T3), the faces (T4), the two car models (T8), the punch (T13), the takedown (T14), the lighter page (T11), the environment pass 2 and its cheap ground path (T7), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
 
 ## 3. Hard rules
 
@@ -128,9 +129,9 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
+1. `npx tsc --noEmit` clean and `npx vitest run` green (29 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
 2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 150–285k on the shot views since T11; about 400k only with 10 people at near detail within 13 m). Characters pass 3 and the frustum culling are not yet seen on iPhone.
-3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 21 checks expected.
+3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 29 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 
