@@ -182,11 +182,11 @@ function groundTextures(maxSize: number): Groundmaps {
       g.lineWidth = 0.05 * s; g.strokeStyle = 'rgba(50,48,46,0.35)'; g.stroke(); }
     mottle(120, 0.6, 2.2, 0.16, 34);
     // Marelles et traits de craie (aucun texte)
-    g.strokeStyle = 'rgba(250,250,245,0.55)'; g.lineWidth = Math.max(1, 0.05 * s);
+    g.strokeStyle = 'rgba(250,250,245,0.4)'; g.lineWidth = Math.max(1, 0.05 * s);
     for (const [x, y, a] of [[44, 30, 0.3], [70, -40, 1.9], [30, -96, 0.8]]) { g.save(); g.translate(X(x), Y(y)); g.rotate(-a);
       for (let k = 0; k < 7; k++) { const cx = (k - 3) * 0.6 * s; if (k === 2 || k === 4) { g.strokeRect(cx - 0.3 * s, -0.6 * s, 0.6 * s, 0.6 * s); g.strokeRect(cx - 0.3 * s, 0, 0.6 * s, 0.6 * s); } else g.strokeRect(cx - 0.3 * s, -0.3 * s, 0.6 * s, 0.6 * s); }
       g.restore(); }
-    for (let i = 0; i < 10; i++) { const x = rt() * 90, y = -120 + rt() * 240; g.beginPath(); g.moveTo(X(x), Y(y)); for (let k = 0; k < 5; k++) g.lineTo(X(x + (rt() - 0.5) * 1.4), Y(y + (rt() - 0.5) * 1.4)); g.stroke(); }
+    // (gribouillis de craie retirés en D-4 : un trait d'un texel, 25 cm, fait une tache blanche à forme de corps une fois la peinture affûtée en D-2)
     g.restore(); g.lineCap = 'butt';
     g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
     // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)

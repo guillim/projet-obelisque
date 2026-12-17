@@ -234,8 +234,15 @@ export const STATICS: StaticShape[] = [
 // Candélabres : positions réelles. Solides : ceux de l'aire de jeu qui tiennent sur un trottoir, un fossé, un refuge ou le
 // terre-plein (pied du fût jamais sur la chaussée, ni dans un monument). [x, y]
 export const LAMP_R = 0.3;
+// Revue D-3 : le candélabre de la rue Royale tombait contre l'angle du garde-corps de la bouche de métro (même calcul de trémie
+// que METRO plus bas) ; il est poussé le long de x jusqu'à 1 m du garde-corps (63 cm, dans la tolérance du relevé).
+const nudgeOffMetro = ([x, y]: [number, number]): [number, number] => {
+  for (const [mx, my0] of OSM_METRO) { if (mx > WORLD.halfW - 3) continue; const my = Math.min(my0, WORLD.halfH - 1.45) - 0.9;
+    if (Math.abs(x - mx) < 3.4 + 1 && Math.abs(y - my) < 1.25 + 1) return [r1x(mx + Math.sign(x - mx) * (3.4 + 1)), y]; }
+  return [x, y];
+};
 export const EDGE_LAMPS: [number, number][] = OSM_LAMPS.filter(([x, y]) => inWorld(x, y, LAMP_R) && offRoad(x, y, 0.1) && offLanes(x, y, 2.6)
-  && !STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 1 : Math.abs(x - s.x) < s.hw + 0.6 && Math.abs(y - s.y) < s.hh + 0.6));
+  && !STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 1 : Math.abs(x - s.x) < s.hw + 0.6 && Math.abs(y - s.y) < s.hh + 0.6)).map(nudgeOffMetro);
 // Candélabres de décor, sans collision : ceux du jardin à l'ouest, hors de l'aire de jeu mais visibles à travers la grille.
 // Ceux qui tomberaient dans le mur des terrasses à l'est (invisibles) ne sont pas repris.
 export const SCENERY_LAMPS: [number, number][] = OSM_LAMPS.filter(([x, y]) => x < -WORLD.halfW - 0.5 && x > -WORLD.halfW - 6 && Math.abs(y) < WORLD.halfH);
