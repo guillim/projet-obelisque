@@ -63,8 +63,10 @@ for (const [nm, v0, v1] of [['depart', 0, 1.3], ['arret', 1.3, 0]]) await t3(`se
     for (let k = 0; k <= 120; k++) { const v = k < sw ? v0 : v1; x += v / 60; P.pose(i, { x: r.x, y: -45 + x, h: r.h, phase: 0, speed: v }, 3 + k / 60); } });
   window.__cam(d, 1.2, 0.9, 30); }, [v0, v1]);
 // Câlin et au sol, de près (T5)
-for (const view of ['profil', 'face']) await t3(`calin-${view}`, view => { const P = window.__game.people, d = 4.6, row = window.__row(2, 1.6, view, d);
-  row.forEach((r, i) => { P.look(i, 4 + i, window.__pal[1 + i]); P.debug(i, 0); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0, hug: true }, 3); }); window.__cam(d, 1.3, 1.05, 26); }, view, [0.08, 0.92]);
+// Câlin : les deux à distance d'étreinte (0,4 m poitrine à poitrine), face à face, la paire tournée par rapport à la caméra
+for (const [view, th] of [['profil', 0], ['trois-quarts', 0.8], ['face', 1.35]]) await t3(`calin-${view}`, th => { const P = window.__game.people, d = 4.2;
+  for (let i = 0; i < 2; i++) { const s = i ? 0.2 : -0.2; P.look(i, 4 + i, window.__pal[1 + i]); P.debug(i, 0); P.pose(i, { x: 70 + s * Math.cos(th), y: -45 + s * Math.sin(th), h: th + (i ? Math.PI : 0), phase: 0, speed: 0, hug: true }, 3); }
+  window.__cam(d, 1.4, 1.05, 26); }, th, [0.08, 0.92]);
 for (const view of ['profil', 'face', 'dos']) await t3(`au-sol-${view}`, view => { const P = window.__game.people, d = 5, row = window.__row(2, 2.6, view, d);
   row.forEach((r, i) => { P.look(i, i ? 3 : 0, window.__pal[i]); P.debug(i, 0, undefined, 0.75); P.pose(i, { x: r.x, y: -45, h: r.h, phase: 0, speed: 0, tilt: Math.PI / 2 }, 3); }); window.__cam(d, 1.6, 0.25, 30); }, view, [0.3, 0.9]);
 // Dans le jeu : un promeneur projeté par la simulation (mêmes champs que knockPed), six images à 0,1 s d'intervalle, caméra fixe
