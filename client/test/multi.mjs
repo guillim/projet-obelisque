@@ -70,5 +70,16 @@ await C.evaluate(() => window.__game.hug()); await sleep(300);
 check('pas de second câlin immédiat (délai serveur)', await B.evaluate(() => { const g = window.__game; return (g.hugged.get(g.net.id) ?? 0) - performance.now() < 4300; }));
 await sleep(4200);
 check('léthargie terminée après 5 s', await B.evaluate(() => !window.__game.lulled()));
+// Coup de poing (T13) : Chloé frappe Bob ; le serveur vérifie et relaie, Bob titube, Alice voit le geste ; au troisième coup en 3 s, Bob tombe.
+await B.evaluate(() => clearInterval(window.__w)); await sleep(300);
+const punchBob = async () => { const bp = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }), [bp.x, bp.y]); await sleep(450);   // du côté où elle était pour le câlin : elle ne traverse pas Bob
+  const b0 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); await C.evaluate(() => window.__game.punch()); await sleep(350); return b0; };   // b0 : Bob une fois Chloé arrivée (elle a pu le bousculer en passant)
+const bp1 = await punchBob();
+const b1 = await B.evaluate(() => ({ x: window.__game.walker.x, stag: window.__game.meBody.stag, down: window.__game.meBody.down }));
+check('Bob titube et recule sous le coup de Chloé', b1.stag > 0 && b1.down === 0 && b1.x < bp1.x - 0.2, JSON.stringify({ bp1, b1 }));
+const cId = await C.evaluate(() => window.__game.net.id);
+check('Alice voit le geste de Chloé et la réaction de Bob', await A.evaluate(([c, bo]) => window.__game.acts.has(c) && window.__game.acts.has(bo), [cId, bobPos.id]));
+await sleep(500); await punchBob(); await sleep(300); await punchBob();
+check('au troisième coup en 3 s, Bob tombe', await B.evaluate(() => window.__game.meBody.down > 0));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

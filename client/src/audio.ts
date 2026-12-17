@@ -79,3 +79,24 @@ export function honk(volume = 1, pitch = 1): void {
   for (const hz of [415, 523]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz * pitch; o.connect(f); o.start(t); o.stop(t + 0.4); }
   f.connect(g).connect(ctx.destination);
 }
+
+// Coup de poing qui porte : claquement bref (bruit filtré) sur un petit choc grave ; volume de 0 à 1.
+export function smack(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.09), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.9; g.gain.value = 0.55 * volume;
+  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+  thud(0.6 * volume);
+}
+
+// Coup dans le vide : souffle court.
+export function whoosh(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.16), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  bp.type = 'bandpass'; bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1600, t + 0.15); bp.Q.value = 1.4; g.gain.value = 0.12 * volume;
+  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+}
