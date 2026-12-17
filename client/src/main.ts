@@ -314,15 +314,16 @@ function clearLying(s: { x: number; y: number }, x: number, y: number, h: number
 // (tools/anim/prise.py), chacun autour d'une racine fixe placée dans un repère commun : origine = la cible au départ, axe = sens de l'attaque. ---
 // from : l'auteur (moi ou un autre joueur) ; to : la personne tenue (joueur, promeneur ou mannequin) ; t0 : départ (horloge de ce téléphone) ; arr : arrivée du message (le fondu d'entrée de 150 ms part de là) ;
 // asked : étranglement demandé, en attente du relais ; mx, my : ma position à l'arrivée si je suis la personne tenue ; fa, fb : écart entre ce qu'on voyait de l'auteur et de la cible et leur ancrage, résorbé en 150 ms
-interface Duo { from: number; to: number; t0: number; arr: number; press: number; asked: boolean; c: number; s: number; h: number; ox: number; oy: number; sx: number; sy: number; thud: boolean; taps: number; dh: number; camOff: boolean; mx: number; my: number; fa: [number, number]; fb: [number, number]; hitSent: boolean; cap: number; kd: number; wox: number; woy: number; pox: number; poy: number; dct: number; bl: boolean; e0: number }
+interface Duo { from: number; to: number; t0: number; arr: number; press: number; asked: boolean; c: number; s: number; h: number; ox: number; oy: number; sx: number; sy: number; thud: boolean; taps: number; dh: number; camOff: boolean; mx: number; my: number; fa: [number, number]; fb: [number, number]; hitSent: boolean; cap: number; kd: number; wox: number; woy: number; pox: number; poy: number; poh: number; dct: number; bl: boolean; e0: number }
 let duo: Duo | null = null;               // la prise où je suis (auteur ou personne tenue)
 let lunge: Duo | null = null;             // en ligne, l'élan de l'auteur joué aussitôt à l'appui, avant la réponse du serveur (même formules que la prise, temps borné à LUNGE_CAP_S) ; null : pas d'élan
 let lungeMiss = 0;                        // heure à laquelle l'élan a été déclaré manqué (le geste s'efface en LUNGE_FADE_MS, puis la main revient)
 const LUNGE_CAP_S = 0.35, LUNGE_WAIT_MS = 600, LUNGE_FADE_MS = 250, DUO_BLEND_MS = 200;
+const DUO_PIV = PRISE.ra - PRISE.a0;       // pendant l'amenée le corps de l'auteur se tient à cette distance derrière la racine de son clip : c'est autour de ce point que tourne la racine quand le serveur corrige le cap de l'élan
 const duosAll: Duo[] = [];                // toutes les prises de la salle, la mienne comprise (au plus six, une par paire)
 const duoFor = (code: number): Duo | undefined => { for (let i = 0; i < duosAll.length; i++) { const d = duosAll[i]; if (d.from === code || d.to === code) return d; } return undefined; };
 function mkDuo(from: number, to: number, ox: number, oy: number, h: number, sx: number, sy: number, dh: number, t0: number): Duo {
-  return { from, to, t0, arr: nowMs, press: -1, asked: false, c: Math.cos(h), s: Math.sin(h), h, ox, oy, sx, sy, thud: false, taps: 0, dh, camOff: false, mx: ox, my: oy, fa: [0, 0], fb: [0, 0], hitSent: false, cap: 1e9, kd: 250, wox: 0, woy: 0, pox: 0, poy: 0, dct: 0, bl: false, e0: 0 };
+  return { from, to, t0, arr: nowMs, press: -1, asked: false, c: Math.cos(h), s: Math.sin(h), h, ox, oy, sx, sy, thud: false, taps: 0, dh, camOff: false, mx: ox, my: oy, fa: [0, 0], fb: [0, 0], hitSent: false, cap: 1e9, kd: 250, wox: 0, woy: 0, pox: 0, poy: 0, poh: 0, dct: 0, bl: false, e0: 0 };
 }
 const PK = 1 / PRISE.fps, DUO_SOL = PRISE.sol * PK, DUO_CTRL = PRISE.ctrl * PK, DUO_END = PRISE.fin * PK, DUO_FREE = PRISE.libre * PK, DUO_IN = (PRISE.serre - PRISE.ctrl) * PK, DUO_TURN = PRISE.a1[2] * Math.PI / 180;
 // Place nécessaire : l'empreinte réelle des deux corps pendant toute la séquence contre tout le décor, le mobilier debout et les voitures (@shared/duo)
@@ -397,9 +398,13 @@ net.onDuo = m => {
     if (m.to === net.id) { d.mx = walker.x; d.my = walker.y; takedownPed(meBody, 0, 0, 2, false); d.kd = Math.max(250, Math.min(800, Math.hypot(d.mx - d.ox, d.my - d.oy) / 3.5 * 1000)); d.e0 = sm((now - d.t0) / 500); }   // personne tenue : je m'allonge là où l'auteur m'a ancré ; la glissade vers la racine est bornée à environ 3,5 m/s en pointe
     else {
       takeCd = nowMs + TAKE_CD_MS;
-      if (lunge) {   // l'élan déjà joué ici devient la vraie séquence : écarts de corps, de racine et de temps de clip résorbés en DUO_BLEND_MS
-        const l = lunge, ct = duoTime(d), el = duoEl(d), [wx, wy] = atkWalker(d, el), [rx, ry] = atkRoot(d, ct, el), [lx, ly] = atkRoot(l, duoTime(l), duoEl(l));
-        d.wox = walker.x - wx; d.woy = walker.y - wy; d.pox = lx - rx; d.poy = ly - ry; d.dct = duoTime(l) - ct; d.bl = true;
+      if (lunge) {   // l'élan déjà joué ici devient la vraie séquence : écarts de corps, de racine (position ET cap) et de temps de clip résorbés en DUO_BLEND_MS
+        // Le serveur corrige le cap quand la cible a bougé (jusqu'à plus de 1,2 rad pour une cible qui court en travers). Le cap de la racine se fond donc lui aussi, et l'écart de
+        // position est pris au point où se tient le corps (DUO_PIV derrière la racine), pas à la racine : sans cela le corps, à 1 m de sa racine, sautait de 0,9 à 1,1 m en une image.
+        const l = lunge, ct = duoTime(d), el = duoEl(d), [wx, wy] = atkWalker(d, el), [rx, ry, rh] = atkRoot(d, ct, el), [lx, ly, lh] = atkRoot(l, duoTime(l), duoEl(l));
+        d.poh = Math.atan2(Math.sin(lh - rh), Math.cos(lh - rh));
+        d.pox = lx - rx - (Math.cos(lh) - Math.cos(rh)) * DUO_PIV; d.poy = ly - ry - (Math.sin(lh) - Math.sin(rh)) * DUO_PIV;
+        d.wox = walker.x - wx; d.woy = walker.y - wy; d.dct = duoTime(l) - ct; d.bl = true;
       }
     }
     lungeDone(); duo = d;
@@ -509,7 +514,8 @@ function duoPose(code: number, p: Pose): Pose {
   const kb = d === lunge ? 0 : 1 - sm((nowMs - d.arr) / DUO_BLEND_MS), ct = Math.max(0, duoTime(d) + (code === d.from ? d.dct * kb : 0)), kk = 1 - sm((nowMs - d.arr) / d.kd);   // fondu d'entrée : un corps vu en retard (autre joueur) rejoint sa racine sans à-coup
   if (code === d.from) {
     p.act = ACT_DUO_A; p.actT = ct;
-    const [rx, ry, rh] = atkRoot(d, ct, duoEl(d)); p.ax = rx + d.pox * kb; p.ay = ry + d.poy * kb; p.ah = rh;
+    const [rx, ry, rh] = atkRoot(d, ct, duoEl(d)), hb = rh + d.poh * kb;   // cap fondu depuis celui de l'élan ; la racine tourne autour du corps (DUO_PIV derrière elle), qui ne balaie donc pas un arc
+    p.ax = rx + d.pox * kb + (Math.cos(hb) - Math.cos(rh)) * DUO_PIV; p.ay = ry + d.poy * kb + (Math.sin(hb) - Math.sin(rh)) * DUO_PIV; p.ah = hb;
     if (d === lunge && lungeMiss) p.aw = 1 - sm((nowMs - lungeMiss) / LUNGE_FADE_MS);   // élan manqué : le geste s'efface
     if (code !== net.id) { p.ax = (p.ax ?? 0) + d.fa[0] * kk; p.ay = (p.ay ?? 0) + d.fa[1] * kk; }
   } else if (code === d.to && ct < DUO_FREE + 0.3) {   // la racine tourne autour de l'endroit où la cible se tenait, le temps qu'elle fasse face
@@ -1100,7 +1106,7 @@ if (TEST) {
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged, hugging, posing,
     punch, kick, acts, sendPunch, sendKick, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick, slotMe: SLOT_ME, slotOf: (code: number) => code === net.id ? SLOT_ME : remoteVisuals.get(code)?.slot ?? -1,
-    duo: () => duo && { t: +duoTime(duo).toFixed(3), press: duo.press >= 0, choke: chokeOpen(duo), taps: duo.taps }, duoRoot: (code: number) => { const r = remotes.find(q => q.id === code), p = duoPose(code, { x: code === net.id ? walker.x : r?.x ?? 0, y: code === net.id ? walker.y : r?.y ?? 0, h: 0, phase: 0, speed: 0, lift: 0, tilt: 0 } as Pose); return p.ax === undefined ? null : { x: p.ax, y: p.ay, act: p.act, t: p.actT, w: p.aw }; }, duoAll: () => duosAll.map(d => ({ from: d.from, to: d.to, ox: d.ox, oy: d.oy, h: d.h, t: +duoTime(d).toFixed(3), press: d.press >= 0, taps: d.taps })), sendDuo, sendChoke, sendDuoEnd, duoRequest, duoCam: () => ({ k: +duoCamK().toFixed(4), x: duoCam.p.x, y: -duoCam.p.z, z: duoCam.p.y }),
+    duo: () => duo && { t: +duoTime(duo).toFixed(3), press: duo.press >= 0, choke: chokeOpen(duo), taps: duo.taps, turn: +duo.poh.toFixed(3) }, duoRoot: (code: number) => { const r = remotes.find(q => q.id === code), p = duoPose(code, { x: code === net.id ? walker.x : r?.x ?? 0, y: code === net.id ? walker.y : r?.y ?? 0, h: 0, phase: 0, speed: 0, lift: 0, tilt: 0 } as Pose); return p.ax === undefined ? null : { x: p.ax, y: p.ay, h: p.ah, act: p.act, t: p.actT, w: p.aw }; }, duoAll: () => duosAll.map(d => ({ from: d.from, to: d.to, ox: d.ox, oy: d.oy, h: d.h, t: +duoTime(d).toFixed(3), press: d.press >= 0, taps: d.taps })), sendDuo, sendChoke, sendDuoEnd, duoRequest, duoCam: () => ({ k: +duoCamK().toFixed(4), x: duoCam.p.x, y: -duoCam.p.z, z: duoCam.p.y }),
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);

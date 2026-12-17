@@ -396,6 +396,7 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
   check('latence 150 ms : une cible qui court (plein stick) à 1,2 m devant est plaquée (acceptée, comme à 0 ms)', !!accepted, JSON.stringify(r1 && { sync: r1.sync, duoAtPress: r1.duoAtPress }));
   check('l\'élan de l\'auteur part dans l\'image de l\'appui (avant la réponse du serveur, 150 ms plus tard)', !!r1 && r1.sync && r1.sync.act === 8 && r1.duoAtPress === false, JSON.stringify(r1 && r1.sync));
   await sleep(1700);
+  const turn1 = await X.evaluate(() => { const d = window.__game.duo(); return d ? d.turn : null; });   // écart de cap entre l'élan et la séquence du serveur (0 : cap gardé)
   const jr = await Promise.all([X, Y, Z].map(P => jumps(P, '')));
   // Mesure : bassin réellement dessiné de chaque corps (people.probe, repère du monde), sur chacun des trois téléphones, une image rendue par pas de simulation.
   // Exigence en vitesse (m/s) : LIM_VITESSE = pic voulu x marge (voir le commentaire de justification) ; saut visible = plus de 0,3 m en une image.
@@ -403,7 +404,7 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
   // Limite de saut : 0,3 m en une image (un saut visible). Un saut réel de 0,9 à 1,1 m (57 à 64 m/s) de l'auteur sur son propre téléphone, à l'arrivée de la réponse du serveur (élan local vers prise), fait échouer ce contrôle une exécution sur trois environ : voir PROGRESS.md.
   const LIM_VITESSE = 14, LIM_SAUT = 0.3;
   const vit = jr.map(o => Math.max(...Object.values(o).map(v => v[0]))), pas = jr.map(o => Math.max(...Object.values(o).map(v => v[1])));
-  check('aucun saut de corps : le bassin dessiné de chaque corps ne dépasse pas ' + LIM_VITESSE + ' m/s ni ' + LIM_SAUT + ' m en une image, vu de chaque téléphone', vit.every(v => v <= LIM_VITESSE) && pas.every(v => v <= LIM_SAUT), JSON.stringify(jr));
+  check('aucun saut de corps : le bassin dessiné de chaque corps ne dépasse pas ' + LIM_VITESSE + ' m/s ni ' + LIM_SAUT + ' m en une image, vu de chaque téléphone', vit.every(v => v <= LIM_VITESSE) && pas.every(v => v <= LIM_SAUT), 'cap corrigé par le serveur : ' + turn1 + ' rad ; max par téléphone (m/s) ' + JSON.stringify(vit) + ' (m/image) ' + JSON.stringify(pas) + ' ' + JSON.stringify(jr));
   // 2. étranglement et signaux forgés : seul le serveur termine
   await sleep(300);
   await Promise.all([Y, Z].map(P => P.evaluate(() => { const g = window.__game; g.sendDuoEnd(0, 0, false); g.sendDuoEnd(8, 0, true); g.sendChoke(); }))); await sleep(900);
@@ -442,6 +443,18 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
   const t4 = Date.now(); await Z.evaluate(i => { const g = window.__game, r = g.remotes().find(q => q.id === i); g.sendDuo({ to: i, ox: r.x, oy: r.y, sx: g.walker.x, sy: g.walker.y, h: Math.atan2(r.y - g.walker.y, r.x - g.walker.x), dh: 0 }); }, iX);
   check('le refus n\'a ni consommé le délai de l\'attaquant ni protégé la cible : la même demande, aussitôt après, est acceptée', await waitDuo([X, Z], 1, 1500), String(Date.now() - t4));
   await waitDuo([X, Z, Y], 0, 9000);
+  // 4 bis. cap de l'élan corrigé par le serveur. Quand la cible a bougé, le serveur remplace le cap proposé par le sien (au-delà de 1,2 rad d'écart) : le corps de l'auteur, déjà lancé
+  // à 1 m derrière la racine de son clip, ne doit pas sauter quand cette racine tourne. Le cas naturel (cible qui court, plus haut) ne le produit qu'une exécution sur trois ; ici il est
+  // provoqué à coup sûr : sur le téléphone de l'auteur seulement, la réponse du serveur est lue avec un cap tourné de TURN rad. Mêmes limites que plus haut, sur le bassin dessiné.
+  { const TURN = 1.3; await putC(Y, 60.1, -10, 0); await putC(Z, 61.3, -10, Math.PI); await putC(X, 40, 0, 0); await sleep(1500);
+    await rec(Y, [iY]);
+    const r5 = await Y.evaluate(turn => { const g = window.__game, real = g.net.onDuo; window.__onDuo = real; g.net.onDuo = m => real(m.from === g.net.id ? { ...m, h: m.h + turn } : m);
+      g.takedown(); const a = g.duoRoot(g.net.id); return { act: a && a.act, h: a && a.h, duoAtPress: !!g.duo() }; }, TURN);
+    await sleep(1300);
+    const e5 = await Y.evaluate(() => { const g = window.__game, d = g.duo(), a = g.duoRoot(g.net.id); g.net.onDuo = window.__onDuo; return { turn: d ? d.turn : null, h: a && a.h }; }), j5 = await jumps(Y);
+    check('cap de l\'élan corrigé de ' + TURN + ' rad par la réponse du serveur : l\'élan était parti, la prise a bien le cap corrigé', r5.act === 8 && r5.duoAtPress === false && e5.turn !== null && Math.abs(e5.turn + TURN) < 0.02 && Math.abs(e5.h - r5.h - TURN) < 0.02, JSON.stringify({ r5, e5 }));
+    check('cap de l\'élan corrigé : le bassin dessiné de l\'auteur ne dépasse pas ' + LIM_VITESSE + ' m/s ni ' + LIM_SAUT + ' m en une image sur son téléphone', j5[iY][2] > 40 && j5[iY][0] <= LIM_VITESSE && j5[iY][1] <= LIM_SAUT, JSON.stringify(j5[iY].slice(0, 3)));
+    await waitDuo([X, Y, Z], 0, 9000); }
   // 5. reconnexion en pleine prise : le serveur redémarre, les identifiants sont réattribués ; aucun corps ne doit rester échangé ou à terre
   await sleep(6500);   // protection de la cible passée
   await putC(Y, 61.3, -10, 0); await putC(Z, 60, -10, 0); await putC(X, 40, 0, 0); await sleep(1300);
