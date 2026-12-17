@@ -102,7 +102,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`.
 - `tools/anim/` — retargeting of the CC0 clips to our skeleton → `client/src/anim-data.ts` (generated); raw pack in a git-ignored folder.
 - `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`); the raw download in `tools/map/data/` is git-ignored.
-- `PLAN.md` (shared task list), `PROGRESS.md` (technical log), `.claude/agents/` (builder and fresh-context reviewer), `deploy/`, `docs/design.md`, `README.md`.
+- `PLAN.md` (shared task list), `PROGRESS.md` (technical log), `.claude/agents/` (builder and fresh-context reviewer), `deploy/`, `docs/design.md`, `docs/details-concorde.md` (inventory of the real square's small details, autumn–winter 2026, with the D-1…D-6 sub-passes of T16), `tools/map/data-details/` (derived positions, OSM + Paris open data), `README.md`.
 
 ## 6. Commands
 

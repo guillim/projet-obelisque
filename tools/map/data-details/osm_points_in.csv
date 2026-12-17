@@ -1,0 +1,516 @@
+category,id,x,y,lat,lon,edited,tags
+bus_stop,263917856,100.0,77.9,48.86572,2.322817,2026-05-09,STIF:zone=1;name=Concorde;operator=RATP;public_transport=stop_position;railway=stop;station=subway;subway=yes;type:RATP=metro;wheelchair=no
+bus_stop,1212027115,-75.9,-15.4,48.865654,2.320105,2025-09-22,STIF:zone=1;bench=no;bin=no;bus=yes;highway=bus_stop;lit=yes;name=Concorde - Cours la Reine;public_transport=platform;shelter=no;tactile_paving=no;temporary=yes;was:highway=bus_stop;wheelchair=no
+bus_stop,1489806669,-7.4,120.3,48.866484,2.321752,2026-05-09,STIF:zone=1;name=Concorde;operator=RATP;public_transport=stop_position;railway=stop;station=subway;subway=yes;type:RATP=metro;wheelchair=no
+bus_stop,2880433268,-67.3,-7.3,48.865686,2.32026,2023-10-15,bus=yes;name=Concorde - Cours de la Reine;public_transport=stop_position
+bus_stop,4837679258,-83.7,156.1,48.867073,2.321029,2025-03-19,STIF:zone=1;bench=no;bus=yes;highway=bus_stop;name=Concorde;public_transport=platform;shelter=no;wheelchair=no
+bus_stop,4882132189,-100.2,81.4,48.866533,2.320383,2024-04-02,alt_name=Concorde - Cours la Reine;bus=yes;name=Concorde;public_transport=stop_position
+bus_stop,6283978241,-108.8,89.0,48.866628,2.320321,2024-09-06,"bench=no;bin=no;bus=yes;highway=bus_stop;name=Concorde;note=une affichette indique que cet arrêt ""est momentanément fermé"";public_transport=platform;shelter=no;tactile_paving=no;was:highway=bus_stop"
+bus_stop,8196916376,-87.2,155.6,48.867083,2.320982,2025-03-19,bench=no;bus=yes;highway=bus_stop;name=Concorde;public_transport=platform;shelter=no;temporary=yes
+bus_stop,9604504754,-107.7,82.9,48.866574,2.320298,2025-03-19,STIF:zone=1;bus=yes;highway=bus_stop;name=Concorde;public_transport=platform;was:highway=bus_stop
+bus_stop,w135681354,-8.0,99.0,48.866314,2.321617,2024-09-06,layer=-1;note:fr=Quai Concorde Ligne 8;public_transport=platform;railway=platform;tunnel=yes
+bus_stop,w135681363,-15.1,100.5,48.866354,2.321541,2024-09-06,layer=-1;note:fr=Quai Concorde Ligne 8;public_transport=platform;railway=platform;tunnel=yes
+bus_stop,w135681367,93.9,64.2,48.865634,2.322662,2026-10-02,bench=yes;bin=yes;layer=-2;lit=yes;public_transport=platform;railway=platform;tactile_paving=yes;tunnel=yes
+bus_stop,w135681370,104.7,63.8,48.865587,2.32279,2026-10-02,bench=yes;bin=yes;layer=-2;lit=yes;public_transport=platform;railway=platform;tactile_paving=yes;tunnel=yes
+crossing,147024227,-86.1,127.2,48.866849,2.320827,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=yes;was:highway=crossing
+crossing,370560118,-98.9,25.9,48.866078,2.320068,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=yes
+crossing,810600949,-96.8,146.5,48.867046,2.320811,2025-09-19,crossing=marked;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;traffic_signals:sound=no
+crossing,1212027126,21.6,161.3,48.866702,2.322351,2025-08-25,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no
+crossing,1212027185,-45.3,33.2,48.865928,2.320769,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=dashes;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no
+crossing,1524568696,22.0,-141.5,48.86425,2.320557,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no
+crossing,2271678897,-41.6,162.2,48.866957,2.321581,2025-01-02,crossing:markings=zebra;highway=crossing;kerb=lowered
+crossing,2271678903,-98.3,162.5,48.867181,2.320887,2025-01-02,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered
+crossing,6620331059,-45.3,25.3,48.865864,2.320722,2025-04-30,crossing=marked;crossing:markings=pictograms;highway=crossing
+crossing,6620331064,-98.8,19.3,48.866025,2.32003,2024-10-15,crossing=traffic_signals;crossing:markings=pictograms;crossing:signals=yes;highway=crossing
+crossing,6620331066,-110.7,-0.4,48.865912,2.319768,2024-10-22,crossing=unmarked;crossing:markings=no;highway=crossing
+crossing,7010868063,19.7,-146.4,48.864219,2.3205,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;highway=crossing;traffic_signals:sound=no
+crossing,8149048108,-79.9,105.3,48.866647,2.320773,2025-01-18,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;highway=crossing;tactile_paving=yes
+crossing,11029695135,-109.2,168.0,48.867269,2.320786,2026-09-04,button_operated=no;crossing=traffic_signals;crossing:markings=zebra;highway=crossing;traffic_signals:sound=yes
+crossing,11187908909,-31.2,32.7,48.865868,2.32094,2026-09-23,button_operated=no;crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=no;traffic_signals:vibration=no
+crossing,11187908910,-31.1,25.2,48.865807,2.320896,2026-09-23,crossing=marked;crossing:markings=pictograms;highway=crossing
+crossing,11187908912,-30.5,-31.3,48.865347,2.320567,2026-09-23,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing;was:highway=crossing
+crossing,11693585801,-17.6,25.2,48.865754,2.321062,2025-08-06,crossing:markings=pictograms;highway=crossing
+crossing,11693585802,-17.7,33.2,48.86582,2.321109,2026-09-23,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;highway=crossing
+crossing,12164999595,-10.9,-162.2,48.864211,2.320031,2024-10-28,crossing=unmarked;crossing:markings=no;highway=crossing
+crossing,12165026556,-98.7,-20.3,48.865704,2.319796,2024-10-22,crossing=marked;crossing:markings=yes;highway=crossing
+crossing,12218907348,11.9,-142.3,48.864283,2.320428,2026-08-30,button_operated=yes;crossing:signals=yes;highway=crossing
+crossing,12218907350,-10.5,-146.8,48.864334,2.320127,2024-10-25,highway=crossing
+crossing,12218907364,22.3,135.0,48.866487,2.322203,2026-04-05,crossing=marked;crossing:island=no;crossing:markings=yes;highway=crossing
+crossing,12218907374,-45.2,-22.3,48.865478,2.320441,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:markings=pictograms;crossing:signals=yes;highway=crossing
+crossing,12218907375,-30.6,-22.6,48.865419,2.320618,2026-09-23,crossing=traffic_signals;crossing:markings=pictograms;crossing:signals=yes;highway=crossing
+crossing,12218907376,-18.2,-22.5,48.86537,2.320771,2025-08-06,crossing:markings=pictograms;highway=crossing
+crossing,12218907385,-98.9,-87.7,48.865158,2.319394,2026-10-07,crossing=uncontrolled;crossing:markings=zebra;crossing:signals=no;highway=crossing;tactile_paving=yes
+crossing,12218907390,-98.7,-24.3,48.865671,2.319772,2026-07-18,button_operated=yes;crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes;traffic_signals:vibration=no
+crossing,12218907393,-45.2,-31.6,48.865402,2.320386,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing
+crossing,12218907394,-18.3,-31.3,48.8653,2.320718,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing
+crossing,12279513352,-87.3,-20.2,48.865659,2.319937,2025-08-06,highway=crossing
+crossing,12279513354,-87.1,-7.9,48.865759,2.320013,2026-10-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes
+crossing,12279513355,-87.1,6.3,48.865874,2.320097,2025-04-21,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes
+crossing,12279513357,-87.4,19.2,48.865979,2.32017,2025-08-06,highway=crossing
+crossing,12314245205,98.6,96.9,48.86588,2.322913,2025-08-18,crossing=uncontrolled;crossing:markings=zebra;highway=crossing
+crossing,12314245215,34.7,-32.2,48.865085,2.321362,2025-08-18,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=yes
+crossing,12314245216,33.8,33.1,48.865617,2.321739,2025-08-18,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=yes
+crossing,12314245229,53.8,-92.3,48.864523,2.32124,2025-09-18,crossing=marked;crossing:markings=zebra;highway=crossing
+crossing,12314245246,52.5,91.2,48.866014,2.322313,2025-09-18,crossing=marked;crossing:markings=zebra;highway=crossing
+crossing,13380313446,-62.6,-7.2,48.865668,2.320317,2026-06-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=no
+crossing,13380313447,-62.4,6.6,48.86578,2.320402,2026-06-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=no
+crossing,w14882375,-79.8,105.3,48.866647,2.320775,2025-01-31,crossing=uncontrolled;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes
+crossing,w14882389,-24.8,33.1,48.865847,2.32102,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett
+crossing,w52490958,-98.6,25.8,48.866077,2.320072,2025-01-31,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;traffic_signals:sound=yes
+crossing,w139093044,21.9,-138.0,48.864279,2.320577,2024-12-19,crossing=traffic_signals;crossing:markings=yes;footway=crossing;highway=footway;lit=yes;surface=sett;traffic_signals:sound=yes
+crossing,w139098125,-96.8,147.1,48.867051,2.320814,2025-09-19,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=asphalt
+crossing,w139098128,-84.6,126.5,48.866837,2.320841,2025-08-18,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes;traffic_signals:sound=yes
+crossing,w592246071,22.0,146.3,48.866579,2.322267,2025-08-25,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes
+crossing,w753518643,-13.7,-159.2,48.864246,2.320014,2026-04-17,crossing=traffic_signals;crossing:markings=yes;footway=crossing;highway=footway;lit=yes;traffic_signals:sound=yes
+crossing,w753518644,7.9,-145.8,48.86427,2.320359,2026-04-17,bicycle=designated;crossing=traffic_signals;crossing:markings=yes;foot=designated;footway=crossing;highway=path;lit=yes;segregated=no;surface=paving_stones;traffic_signals:sound=yes
+crossing,w753518646,15.1,-146.0,48.864241,2.320445,2026-04-17,bicycle=designated;crossing=traffic_signals;crossing:markings=yes;cycleway:surface=sett;foot=designated;footway=crossing;footway:surface=sett;highway=path;lit=yes;path=crossing;segregated=yes;surface=sett;traffic_signals:sound=yes
+crossing,w1187797061,-108.5,168.4,48.867269,2.320797,2024-07-30,crossing=traffic_signals;footway=crossing;highway=footway;lit=yes;traffic_signals:sound=yes
+crossing,w1192608120,-98.3,162.9,48.867185,2.320889,2024-10-06,crossing=uncontrolled;crossing:markings=yes;footway=crossing;highway=footway;lit=yes
+crossing,w1260611239,18.9,-146.3,48.864223,2.320491,2026-04-17,bicycle=designated;crossing=traffic_signals;crossing:markings=yes;cycleway:surface=paving_stones;foot=designated;footway=crossing;footway:surface=paving_stones;highway=path;lit=yes;path=crossing;segregated=yes;surface=paving_stones;traffic_signals:sound=yes
+crossing,w1320409641,-21.1,-135.9,48.864464,2.320062,2026-09-23,crossing=uncontrolled;crossing:markings=yes;footway=crossing;highway=footway;lit=yes;smoothness=bad;surface=sett
+crossing,w1320409646,-98.5,-87.8,48.865156,2.319398,2025-08-18,crossing=uncontrolled;crossing:markings=zebra;crossing:signals=no;footway=crossing;highway=footway;lit=yes;smoothness=bad;surface=sett
+crossing,w1320409648,-24.7,-31.3,48.865325,2.320638,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=asphalt
+crossing,w1320409649,35.3,-32.2,48.865082,2.32137,2025-08-18,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=sett
+crossing,w1320409651,-98.5,-24.3,48.86567,2.319776,2025-10-21,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=asphalt
+crossing,w1327330729,-87.1,-7.8,48.865759,2.320013,2026-04-17,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=sett
+crossing,w1330892443,53.7,-92.1,48.864526,2.32124,2026-04-17,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;lit=yes;name=Place de la Concorde;old_name=Place de Louis XV;old_name:br=Plasenn Loeiz XV;operator=Maire de Paris dans le respect des prescriptions prises par le préfet de police;operator:url=https://www.legifrance.gouv.fr/loda/id/LEGIARTI000035244298/#LEGIARTI000035244298;surface=sett
+crossing,w1330892445,35.0,33.1,48.865613,2.321754,2025-11-01,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;name=Place de la Concorde;old_name=Place de Louis XV;old_name:br=Plasenn Loeiz XV;operator=Maire de Paris dans le respect des prescriptions prises par le préfet de police;operator:url=https://www.legifrance.gouv.fr/loda/id/LEGIARTI000035244298/#LEGIARTI000035244298;surface=sett
+crossing,w1330892447,52.5,91.1,48.866013,2.322313,2025-11-01,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;lit=yes;name=Place de la Concorde;old_name=Place de Louis XV;old_name:br=Plasenn Loeiz XV;operator=Maire de Paris dans le respect des prescriptions prises par le préfet de police;operator:url=https://www.legifrance.gouv.fr/loda/id/LEGIARTI000035244298/#LEGIARTI000035244298;surface=sett
+crossing,w1330892448,97.7,96.4,48.865879,2.322899,2025-11-01,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;lit=yes;name=Place de la Concorde;old_name=Place de Louis XV;old_name:br=Plasenn Loeiz XV;operator=Maire de Paris dans le respect des prescriptions prises par le préfet de police;operator:url=https://www.legifrance.gouv.fr/loda/id/LEGIARTI000035244298/#LEGIARTI000035244298;surface=sett
+crossing,w1423110633,-46.3,-31.6,48.865407,2.320372,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=asphalt
+crossing,w1423110635,-46.5,33.2,48.865932,2.320755,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett
+crossing,w1423110637,-87.2,6.7,48.865877,2.320098,2026-04-17,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=sett
+crossing,w1424877904,21.7,158.3,48.866678,2.322334,2025-08-25,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes
+crossing,w1424877906,22.4,132.3,48.866465,2.322188,2025-08-25,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes
+crossing,w1458931445,-62.5,-0.5,48.865722,2.320358,2026-06-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=sett
+traffic_signals,147024227,-86.1,127.2,48.866849,2.320827,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=yes;was:highway=crossing
+traffic_signals,370560118,-98.9,25.9,48.866078,2.320068,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=yes
+traffic_signals,1212027185,-45.3,33.2,48.865928,2.320769,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=dashes;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no
+traffic_signals,1524568696,22.0,-141.5,48.86425,2.320557,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no
+traffic_signals,1912519457,-83.1,131.2,48.866869,2.320887,2024-09-09,highway=traffic_signals;traffic_signals:direction=forward
+traffic_signals,1938058382,26.3,161.5,48.866686,2.322409,2023-10-15,highway=traffic_signals;traffic_signals:direction=forward
+traffic_signals,3149359085,-98.8,26.9,48.866086,2.320075,2019-12-21,highway=traffic_signals
+traffic_signals,6620331064,-98.8,19.3,48.866025,2.32003,2024-10-15,crossing=traffic_signals;crossing:markings=pictograms;crossing:signals=yes;highway=crossing
+traffic_signals,7010868063,19.7,-146.4,48.864219,2.3205,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;highway=crossing;traffic_signals:sound=no
+traffic_signals,9060861014,12.0,-145.8,48.864254,2.320409,2025-01-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no;was:highway=crossing
+traffic_signals,11029695135,-109.2,168.0,48.867269,2.320786,2026-09-04,button_operated=no;crossing=traffic_signals;crossing:markings=zebra;highway=crossing;traffic_signals:sound=yes
+traffic_signals,11187908909,-31.2,32.7,48.865868,2.32094,2026-09-23,button_operated=no;crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=no;traffic_signals:vibration=no
+traffic_signals,11187908912,-30.5,-31.3,48.865347,2.320567,2026-09-23,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing;was:highway=crossing
+traffic_signals,11693585802,-17.7,33.2,48.86582,2.321109,2026-09-23,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;highway=crossing
+traffic_signals,12218907374,-45.2,-22.3,48.865478,2.320441,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:markings=pictograms;crossing:signals=yes;highway=crossing
+traffic_signals,12218907375,-30.6,-22.6,48.865419,2.320618,2026-09-23,crossing=traffic_signals;crossing:markings=pictograms;crossing:signals=yes;highway=crossing
+traffic_signals,12218907383,-63.3,-7.2,48.865671,2.320308,2025-02-04,highway=traffic_signals;traffic_signals=signal
+traffic_signals,12218907390,-98.7,-24.3,48.865671,2.319772,2026-07-18,button_operated=yes;crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes;traffic_signals:vibration=no
+traffic_signals,12218907393,-45.2,-31.6,48.865402,2.320386,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing
+traffic_signals,12218907394,-18.3,-31.3,48.8653,2.320718,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing
+traffic_signals,12279513354,-87.1,-7.9,48.865759,2.320013,2026-10-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes
+traffic_signals,12279513355,-87.1,6.3,48.865874,2.320097,2025-04-21,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes
+traffic_signals,12314245215,34.7,-32.2,48.865085,2.321362,2025-08-18,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=yes
+traffic_signals,12314245216,33.8,33.1,48.865617,2.321739,2025-08-18,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=yes
+traffic_signals,12557683639,-36.3,6.9,48.865679,2.320724,2026-09-23,direction=forward;highway=traffic_signals;traffic_signals=signal
+traffic_signals,13380313446,-62.6,-7.2,48.865668,2.320317,2026-06-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=no
+traffic_signals,13380313447,-62.4,6.6,48.86578,2.320402,2026-06-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=no
+traffic_signals,w14882389,-24.8,33.1,48.865847,2.32102,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett
+traffic_signals,w52490958,-98.6,25.8,48.866077,2.320072,2025-01-31,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;traffic_signals:sound=yes
+traffic_signals,w139093044,21.9,-138.0,48.864279,2.320577,2024-12-19,crossing=traffic_signals;crossing:markings=yes;footway=crossing;highway=footway;lit=yes;surface=sett;traffic_signals:sound=yes
+traffic_signals,w139098128,-84.6,126.5,48.866837,2.320841,2025-08-18,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes;traffic_signals:sound=yes
+traffic_signals,w753518643,-13.7,-159.2,48.864246,2.320014,2026-04-17,crossing=traffic_signals;crossing:markings=yes;footway=crossing;highway=footway;lit=yes;traffic_signals:sound=yes
+traffic_signals,w753518644,7.9,-145.8,48.86427,2.320359,2026-04-17,bicycle=designated;crossing=traffic_signals;crossing:markings=yes;foot=designated;footway=crossing;highway=path;lit=yes;segregated=no;surface=paving_stones;traffic_signals:sound=yes
+traffic_signals,w753518646,15.1,-146.0,48.864241,2.320445,2026-04-17,bicycle=designated;crossing=traffic_signals;crossing:markings=yes;cycleway:surface=sett;foot=designated;footway=crossing;footway:surface=sett;highway=path;lit=yes;path=crossing;segregated=yes;surface=sett;traffic_signals:sound=yes
+traffic_signals,w1187797061,-108.5,168.4,48.867269,2.320797,2024-07-30,crossing=traffic_signals;footway=crossing;highway=footway;lit=yes;traffic_signals:sound=yes
+traffic_signals,w1260611239,18.9,-146.3,48.864223,2.320491,2026-04-17,bicycle=designated;crossing=traffic_signals;crossing:markings=yes;cycleway:surface=paving_stones;foot=designated;footway=crossing;footway:surface=paving_stones;highway=path;lit=yes;path=crossing;segregated=yes;surface=paving_stones;traffic_signals:sound=yes
+traffic_signals,w1320409648,-24.7,-31.3,48.865325,2.320638,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=asphalt
+traffic_signals,w1320409649,35.3,-32.2,48.865082,2.32137,2025-08-18,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=sett
+traffic_signals,w1320409651,-98.5,-24.3,48.86567,2.319776,2025-10-21,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=asphalt
+traffic_signals,w1327330729,-87.1,-7.8,48.865759,2.320013,2026-04-17,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=sett
+traffic_signals,w1330892445,35.0,33.1,48.865613,2.321754,2025-11-01,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;name=Place de la Concorde;old_name=Place de Louis XV;old_name:br=Plasenn Loeiz XV;operator=Maire de Paris dans le respect des prescriptions prises par le préfet de police;operator:url=https://www.legifrance.gouv.fr/loda/id/LEGIARTI000035244298/#LEGIARTI000035244298;surface=sett
+traffic_signals,w1423110633,-46.3,-31.6,48.865407,2.320372,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=asphalt
+traffic_signals,w1423110635,-46.5,33.2,48.865932,2.320755,2025-08-18,crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett
+traffic_signals,w1423110637,-87.2,6.7,48.865877,2.320098,2026-04-17,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=sett
+traffic_signals,w1458931445,-62.5,-0.5,48.865722,2.320358,2026-06-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;lit=yes;surface=sett
+kerb_node,147024227,-86.1,127.2,48.866849,2.320827,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=yes;was:highway=crossing
+kerb_node,370560118,-98.9,25.9,48.866078,2.320068,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=yes
+kerb_node,687070605,-55.3,33.2,48.865967,2.320647,2025-12-05,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,810600949,-96.8,146.5,48.867046,2.320811,2025-09-19,crossing=marked;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;traffic_signals:sound=no
+kerb_node,830668003,-106.6,25.5,48.866105,2.319972,2025-08-18,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,1212027126,21.6,161.3,48.866702,2.322351,2025-08-25,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no
+kerb_node,1212027185,-45.3,33.2,48.865928,2.320769,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=dashes;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no
+kerb_node,1212027334,22.0,146.0,48.866577,2.322265,2025-08-25,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;was:highway=crossing
+kerb_node,1524568696,22.0,-141.5,48.86425,2.320557,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no
+kerb_node,1524568798,22.5,127.4,48.866424,2.32216,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,2271678897,-41.6,162.2,48.866957,2.321581,2025-01-02,crossing:markings=zebra;highway=crossing;kerb=lowered
+kerb_node,2271678903,-98.3,162.5,48.867181,2.320887,2025-01-02,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered
+kerb_node,7075672802,55.7,-32.6,48.865,2.321618,2026-10-07,barrier=kerb;kerb=lowered
+kerb_node,11029695117,-105.2,170.2,48.867271,2.320848,2026-09-04,barrier=kerb;kerb=lowered
+kerb_node,12218907386,-90.3,-88.9,48.865116,2.319493,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,12218907391,-90.3,-24.2,48.865639,2.319877,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,12218907395,-55.1,-31.8,48.86544,2.320264,2026-03-18,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,12279513353,-87.1,-14.3,48.865707,2.319974,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,12354128193,104.4,100.1,48.865883,2.323003,2025-06-09,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,13078731429,-38.7,-31.5,48.865378,2.320466,2026-03-18,barrier=kerb;kerb=lowered
+kerb_node,13078731433,-87.1,-1.3,48.865812,2.320052,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,13078731434,-87.1,0.7,48.865828,2.320064,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,13097152234,21.8,155.3,48.866653,2.322317,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,13097152235,21.9,152.4,48.866629,2.322301,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,13097152236,22.2,137.5,48.866507,2.322217,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,13097152237,22.1,140.4,48.866531,2.322234,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+kerb_node,13380313442,-62.3,12.2,48.865825,2.320436,2026-06-07,barrier=kerb;kerb=raised;tactile_paving=no
+kerb_node,13380313445,-62.7,-13.7,48.865616,2.320278,2026-06-07,barrier=kerb;kerb=raised;tactile_paving=no
+tactile,147024227,-86.1,127.2,48.866849,2.320827,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=yes;was:highway=crossing
+tactile,370560118,-98.9,25.9,48.866078,2.320068,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=yes
+tactile,687070605,-55.3,33.2,48.865967,2.320647,2025-12-05,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,830668003,-106.6,25.5,48.866105,2.319972,2025-08-18,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,1212027115,-75.9,-15.4,48.865654,2.320105,2025-09-22,STIF:zone=1;bench=no;bin=no;bus=yes;highway=bus_stop;lit=yes;name=Concorde - Cours la Reine;public_transport=platform;shelter=no;tactile_paving=no;temporary=yes;was:highway=bus_stop;wheelchair=no
+tactile,1212027126,21.6,161.3,48.866702,2.322351,2025-08-25,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no
+tactile,1212027185,-45.3,33.2,48.865928,2.320769,2025-08-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=dashes;crossing:signals=yes;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no
+tactile,1212027334,22.0,146.0,48.866577,2.322265,2025-08-25,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;was:highway=crossing
+tactile,1524568696,22.0,-141.5,48.86425,2.320557,2025-01-02,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;highway=crossing;kerb=lowered;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no
+tactile,1524568798,22.5,127.4,48.866424,2.32216,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,6283978241,-108.8,89.0,48.866628,2.320321,2024-09-06,"bench=no;bin=no;bus=yes;highway=bus_stop;name=Concorde;note=une affichette indique que cet arrêt ""est momentanément fermé"";public_transport=platform;shelter=no;tactile_paving=no;was:highway=bus_stop"
+tactile,8149048108,-79.9,105.3,48.866647,2.320773,2025-01-18,crossing=uncontrolled;crossing:island=no;crossing:markings=zebra;highway=crossing;tactile_paving=yes
+tactile,9060861014,12.0,-145.8,48.864254,2.320409,2025-01-18,button_operated=no;crossing=traffic_signals;crossing:island=no;crossing:markings=zebra;tactile_paving=yes;traffic_signals:sound=no;traffic_signals:vibration=no;was:highway=crossing
+tactile,11187908909,-31.2,32.7,48.865868,2.32094,2026-09-23,button_operated=no;crossing=traffic_signals;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=no;traffic_signals:vibration=no
+tactile,12218907385,-98.9,-87.7,48.865158,2.319394,2026-10-07,crossing=uncontrolled;crossing:markings=zebra;crossing:signals=no;highway=crossing;tactile_paving=yes
+tactile,12218907386,-90.3,-88.9,48.865116,2.319493,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,12218907390,-98.7,-24.3,48.865671,2.319772,2026-07-18,button_operated=yes;crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes;traffic_signals:vibration=no
+tactile,12218907391,-90.3,-24.2,48.865639,2.319877,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,12218907395,-55.1,-31.8,48.86544,2.320264,2026-03-18,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,12279513353,-87.1,-14.3,48.865707,2.319974,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,12279513354,-87.1,-7.9,48.865759,2.320013,2026-10-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes
+tactile,12279513355,-87.1,6.3,48.865874,2.320097,2025-04-21,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=yes
+tactile,12314245215,34.7,-32.2,48.865085,2.321362,2025-08-18,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=yes
+tactile,12314245216,33.8,33.1,48.865617,2.321739,2025-08-18,crossing=traffic_signals;crossing:island=yes;crossing:markings=dashes;crossing:signals=yes;highway=crossing;tactile_paving=yes
+tactile,12354128193,104.4,100.1,48.865883,2.323003,2025-06-09,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,13078731433,-87.1,-1.3,48.865812,2.320052,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,13078731434,-87.1,0.7,48.865828,2.320064,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,13097152234,21.8,155.3,48.866653,2.322317,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,13097152235,21.9,152.4,48.866629,2.322301,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,13097152236,22.2,137.5,48.866507,2.322217,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,13097152237,22.1,140.4,48.866531,2.322234,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+tactile,13380313442,-62.3,12.2,48.865825,2.320436,2026-06-07,barrier=kerb;kerb=raised;tactile_paving=no
+tactile,13380313445,-62.7,-13.7,48.865616,2.320278,2026-06-07,barrier=kerb;kerb=raised;tactile_paving=no
+tactile,13380313446,-62.6,-7.2,48.865668,2.320317,2026-06-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=no
+tactile,13380313447,-62.4,6.6,48.86578,2.320402,2026-06-07,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;highway=crossing;tactile_paving=no
+tactile,w14882375,-79.8,105.3,48.866647,2.320775,2025-01-31,crossing=uncontrolled;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes
+tactile,w135681367,93.9,64.2,48.865634,2.322662,2026-10-02,bench=yes;bin=yes;layer=-2;lit=yes;public_transport=platform;railway=platform;tactile_paving=yes;tunnel=yes
+tactile,w135681370,104.7,63.8,48.865587,2.32279,2026-10-02,bench=yes;bin=yes;layer=-2;lit=yes;public_transport=platform;railway=platform;tactile_paving=yes;tunnel=yes
+tactile,w139098128,-84.6,126.5,48.866837,2.320841,2025-08-18,crossing=traffic_signals;crossing:markings=zebra;crossing:signals=yes;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes;traffic_signals:sound=yes
+tactile,w592246071,22.0,146.3,48.866579,2.322267,2025-08-25,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes
+tactile,w1424877904,21.7,158.3,48.866678,2.322334,2025-08-25,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes
+tactile,w1424877906,22.4,132.3,48.866465,2.322188,2025-08-25,crossing=marked;crossing:markings=zebra;footway=crossing;highway=footway;kerb=lowered;lit=yes;surface=sett;tactile_paving=yes
+barrier_other,338666820,108.6,-0.5,48.865052,2.322458,2025-12-04,barrier=gate;entrance=yes;foot=yes;name=Entrée Concorde
+barrier_other,687070605,-55.3,33.2,48.865967,2.320647,2025-12-05,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,830668003,-106.6,25.5,48.866105,2.319972,2025-08-18,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,1524568798,22.5,127.4,48.866424,2.32216,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,7075672802,55.7,-32.6,48.865,2.321618,2026-10-07,barrier=kerb;kerb=lowered
+barrier_other,11029695117,-105.2,170.2,48.867271,2.320848,2026-09-04,barrier=kerb;kerb=lowered
+barrier_other,11264503562,7.8,109.3,48.866335,2.321873,2023-10-15,barrier=block
+barrier_other,12218907386,-90.3,-88.9,48.865116,2.319493,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,12218907391,-90.3,-24.2,48.865639,2.319877,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,12218907395,-55.1,-31.8,48.86544,2.320264,2026-03-18,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,12279513353,-87.1,-14.3,48.865707,2.319974,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,12354128193,104.4,100.1,48.865883,2.323003,2025-06-09,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,13078731429,-38.7,-31.5,48.865378,2.320466,2026-03-18,barrier=kerb;kerb=lowered
+barrier_other,13078731433,-87.1,-1.3,48.865812,2.320052,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,13078731434,-87.1,0.7,48.865828,2.320064,2026-10-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,13097152234,21.8,155.3,48.866653,2.322317,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,13097152235,21.9,152.4,48.866629,2.322301,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,13097152236,22.2,137.5,48.866507,2.322217,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,13097152237,22.1,140.4,48.866531,2.322234,2026-06-07,barrier=kerb;kerb=lowered;tactile_paving=yes
+barrier_other,13380313442,-62.3,12.2,48.865825,2.320436,2026-06-07,barrier=kerb;kerb=raised;tactile_paving=no
+barrier_other,13380313445,-62.7,-13.7,48.865616,2.320278,2026-06-07,barrier=kerb;kerb=raised;tactile_paving=no
+barrier_other,w72937684,0.1,63.5,48.865995,2.321507,2026-05-09,amenity=fountain;architect=Jacques Hittorff;barrier=wall;name=Fontaine des Fleuves;natural=water;start_date=1836
+barrier_other,w72937685,0.1,-64.1,48.864962,2.320749,2026-05-09,amenity=fountain;architect=Jacques Hittorff;barrier=wall;name=Fontaine des Mers;natural=water;start_date=1836
+barrier_other,w522497988,-81.0,-126.2,48.864777,2.319385,2019-12-01,barrier=jersey_barrier;layer=-1;tunnel=yes
+barrier_other,w751325419,85.9,-159.5,48.863854,2.321235,2019-12-01,barrier=jersey_barrier
+barrier_other,w1212114105,107.9,37.1,48.865358,2.322672,2023-09-30,barrier=retaining_wall
+barrier_other,w1212114106,112.6,93.6,48.865798,2.323065,2024-04-02,barrier=retaining_wall
+entrance_gate,338666820,108.6,-0.5,48.865052,2.322458,2025-12-04,barrier=gate;entrance=yes;foot=yes;name=Entrée Concorde
+drinking_water,w72937684,0.1,63.5,48.865995,2.321507,2026-05-09,amenity=fountain;architect=Jacques Hittorff;barrier=wall;name=Fontaine des Fleuves;natural=water;start_date=1836
+drinking_water,w72937685,0.1,-64.1,48.864962,2.320749,2026-05-09,amenity=fountain;architect=Jacques Hittorff;barrier=wall;name=Fontaine des Mers;natural=water;start_date=1836
+metro_entrance,1114193838,108.1,35.5,48.865345,2.322665,2020-02-21,name=Musée de l'Orangerie Jardin des Tuileries;railway=subway_entrance;ref=4;wheelchair=no
+metro_entrance,1986875859,34.5,171.5,48.866734,2.32257,2025-08-25,name=Rue Royale;railway=subway_entrance;ref=6;wheelchair=no
+metro_entrance,1986875861,-34.3,171.3,48.867002,2.321724,2024-02-14,name=Avenue Gabriel;railway=subway_entrance;ref=7;wheelchair=no
+post_box_etc,11965040391,12.1,-24.1,48.865239,2.321134,2025-02-19,"amenity=clock;description=Emplacement du centre du cadran solaire formé par l'Obélisque de la Concorde, les marque des horaires sont inscrite par des lignes au nord de l'obélisque.;display=sundial;indoor=no;name=Centre du cadran solaire formé par l'Obélisque de la Concorde;support=ground;visibility=area"
+artwork_memorial,865487023,-85.1,-30.9,48.865565,2.319901,2023-04-11,artwork_type=rostral column;lit=yes;tourism=artwork;wheelchair=yes
+artwork_memorial,865487058,-25.4,122.2,48.866569,2.321542,2023-04-11,artwork_type=rostral column;lit=yes;tourism=artwork;wheelchair=yes
+artwork_memorial,865487104,-85.1,30.1,48.866058,2.320262,2023-04-11,artwork_type=rostral column;lit=yes;tourism=artwork;wheelchair=yes
+artwork_memorial,865487262,85.6,-15.2,48.865023,2.322088,2024-09-29,artwork_type=rostral column;lit=yes;tourism=artwork;wheelchair=yes
+artwork_memorial,865487407,25.3,122.1,48.866371,2.322163,2023-04-11,artwork_type=rostral column;lit=yes;tourism=artwork;wheelchair=yes
+artwork_memorial,865487465,25.7,-123.1,48.864384,2.320712,2025-04-30,artwork_type=rostral_column;lit=yes;tourism=artwork;wheelchair=yes
+artwork_memorial,865487590,85.7,15.4,48.865271,2.322271,2023-04-11,artwork_type=rostral column;lit=yes;tourism=artwork;wheelchair=yes
+artwork_memorial,1524568750,85.5,49.7,48.865549,2.322472,2023-04-11,artwork_type=rostral column;lit=yes;tourism=artwork;wheelchair=yes
+artwork_memorial,2165181089,108.3,-15.6,48.864931,2.322364,2024-02-11,artist:wikidata=Q505134;artist_name=Antoine Coysevox;artwork_type=statue;material=marble;name=La Renommée montée sur Pégase;statue=equestrian;tourism=artwork;wheelchair=yes;year=1702
+artwork_memorial,5311490411,109.1,16.3,48.865186,2.322564,2023-09-20,artist_name=Antoine Coysevox;artwork_type=statue;name=Mercure monté sur Pégase;statue=equestrian;tourism=artwork;wheelchair=yes;year=1702
+artwork_memorial,5342147477,111.3,140.7,48.866184,2.323329,2023-09-20,artist_name=Giuseppe Franchi;artwork_type=sculpture;name=Lion;tourism=artwork;year=1806
+artwork_memorial,5344112120,-24.9,-123.2,48.864581,2.320091,2023-04-11,artwork_type=rostral_column;tourism=artwork;wheelchair=yes
+artwork_memorial,5344123819,85.7,-50.9,48.864734,2.321877,2023-04-11,artwork_type=rostral_column;tourism=artwork;wheelchair=yes
+artwork_memorial,w54191271,86.4,-87.1,48.864438,2.321671,2025-04-30,area=yes;artwork_type=statue;name=Lyon;start_date=1836;tourism=artwork;wheelchair=yes
+artwork_memorial,w54191274,68.5,-121.2,48.864232,2.321248,2026-05-22,area=yes;artwork_type=statue;name=Marseille;start_date=1836;tourism=artwork;wheelchair=yes
+artwork_memorial,w54194586,-84.4,-87.6,48.865103,2.319572,2026-05-22,area=yes;artwork_type=statue;image=https://photos.app.goo.gl/yHkjkw8fgYMVGCRs5;name=Nantes;start_date=1836;tourism=artwork;wheelchair=yes
+artwork_memorial,w54194591,-66.6,-121.7,48.864757,2.319588,2026-05-22,area=yes;artwork_type=statue;name=Bordeaux;start_date=1836;tourism=artwork;wheelchair=yes
+artwork_memorial,w54194601,-84.6,86.7,48.866515,2.320605,2026-05-22,area=yes;artwork_type=statue;name=Brest;start_date=1836;tourism=artwork;wheelchair=yes
+artwork_memorial,w54194602,86.2,86.7,48.865846,2.3227,2025-04-30,area=yes;artwork_type=statue;name=Strasbourg;start_date=1836;tourism=artwork;wheelchair=yes
+artwork_memorial,w54194607,68.1,120.6,48.86619,2.32268,2025-04-30,area=yes;artwork_type=statue;name=Lille;start_date=1836;tourism=artwork;wheelchair=yes
+artwork_memorial,w54194609,-66.7,120.7,48.86672,2.321027,2026-05-22,area=yes;artwork_type=statue;image=https://photos.app.goo.gl/uMpx12TbKdHw6EzAA;name=Rouen;start_date=1836;tourism=artwork;wheelchair=yes
+artwork_memorial,w72937686,-0.0,0.0,48.865481,2.321128,2026-11-30,3dmr=82;building=yes;height=33.37;heritage=2;heritage:operator=mhs;historic=monument;man_made=obelisk;mhs:inscription_date=1937-04-13;name=Obélisque de Louxor;ref:mhs=PA00088875;start_date=1836-10-25;tourism=attraction;wheelchair=yes;year_of_construction=2000 b.C.
+artwork_memorial,w553416270,-108.1,15.6,48.866031,2.319894,2018-03-01,artist_name=Guillaume Coustou;artwork_type=statue;name=Chevaux de Marly;start_date=1794;tourism=artwork
+artwork_memorial,w553416271,-108.1,-15.7,48.865778,2.319709,2018-03-01,artist_name=Guillaume Coustou;artwork_type=statue;name=Chevaux de Marly;start_date=1794;tourism=artwork
+bollard,1525476354,-49.2,-89.9,48.864946,2.31999,2013-10-12,barrier=bollard;bicycle=yes;foot=yes
+bollard,1525476357,-49.8,90.2,48.866406,2.321052,2013-10-12,barrier=bollard;bicycle=yes;foot=yes
+bollard,1525476359,-78.8,104.7,48.866637,2.320784,2013-10-12,barrier=bollard;bicycle=yes;foot=yes
+bollard,12314245211,3.9,-100.3,48.864654,2.32058,2026-09-23,barrier=bollard;bicycle=yes;foot=yes;motor_vehicle=no
+bollard,12314245220,8.8,102.8,48.866279,2.321847,2026-09-23,barrier=bollard;bicycle=yes;foot=yes;motor_vehicle=no
+bollard,12314245257,-2.8,-101.8,48.864668,2.320489,2026-09-23,barrier=bollard;bicycle=yes;foot=yes;motor_vehicle=no
+bollard,12314245260,-6.4,105.7,48.866361,2.321677,2025-04-30,barrier=bollard;bicycle=yes;foot=yes;motor_vehicle=no
+bollard,w241780942,-79.8,-106.6,48.864931,2.319517,2016-11-09,barrier=bollard;bicycle=yes;foot=yes
+bollard,w241780943,-78.7,104.8,48.866638,2.320784,2013-10-12,barrier=bollard;bicycle=yes;foot=yes
+bollard,w241780944,-49.1,-90.1,48.864945,2.31999,2013-10-12,barrier=bollard;bicycle=yes;foot=yes
+bollard,w241780945,-50.0,89.9,48.866405,2.321049,2013-10-12,barrier=bollard;bicycle=yes;foot=yes
+tree,2165103641,-113.6,-103.6,48.865088,2.319119,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103658,-111.3,-96.6,48.865135,2.319189,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103673,-109.5,-89.9,48.865183,2.319251,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103682,-109.4,-84.3,48.865228,2.319285,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103694,-109.2,-79.1,48.865269,2.319318,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103703,-109.2,-73.9,48.865311,2.319349,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103712,-109.1,-68.9,48.865351,2.31938,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103724,-109.3,-63.7,48.865394,2.319409,2026-11-08,genus=Aesculus;leaf_cycle=deciduous;leaf_type=broadleaved;natural=tree;species=Aesculus × carnea
+tree,2165103733,-109.4,-58.6,48.865436,2.319438,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103743,-109.3,-53.2,48.865479,2.319471,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103753,-109.3,-47.8,48.865523,2.319503,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103763,-109.3,-42.5,48.865565,2.319535,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103772,-109.5,-37.7,48.865605,2.319561,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103783,-109.6,-32.6,48.865647,2.31959,2025-12-26,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165103999,-108.4,30.9,48.866156,2.319982,2025-12-28,genus=Aesculus;leaf_cycle=deciduous;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104006,-113.8,30.8,48.866177,2.319915,2025-12-28,genus=Aesculus;leaf_cycle=deciduous;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104016,-109.5,34.9,48.866193,2.319992,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104031,-109.6,40.1,48.866235,2.320022,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104051,-109.6,45.3,48.866277,2.320052,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104071,-109.7,50.5,48.86632,2.320083,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104095,-109.7,55.6,48.866361,2.320113,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104116,-109.6,60.4,48.8664,2.320142,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104140,-109.5,65.9,48.866444,2.320176,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104164,-109.6,71.1,48.866486,2.320206,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104190,-109.6,76.1,48.866527,2.320235,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104215,-109.7,81.3,48.866569,2.320265,2025-12-28,genus=Aesculus;leaf_type=broadleaved;natural=tree;species=Aesculus hippocastanum
+tree,2165104312,-109.6,102.8,48.866743,2.320394,2026-11-08,genus=Aesculus;leaf_cycle=deciduous;leaf_type=broadleaved;natural=tree;species=Aesculus × carnea
+bicycle_parking,13708301264,48.4,133.5,48.866372,2.322514,2026-04-05,amenity=bicycle_parking;covered=no
+bicycle_parking,w1506893369,57.6,-131.6,48.86419,2.321053,2026-07-19,access=yes;amenity=bicycle_parking;bicycle_parking=stands;covered=no;fee=no
+manhole_etc,2271678895,-90.9,135.3,48.866932,2.320817,2021-09-04,camera:mount=traffic_signals;camera:type=dome;man_made=surveillance;operator=Préfecture de Paris;surveillance=public;surveillance:type=camera
+manhole_etc,6488824654,13.6,169.4,48.866799,2.3223,2025-06-29,camera:direction=270;camera:mount=pole;camera:type=dome;height=4;man_made=surveillance;operator=Mairie de Paris;operator:wikidata=Q3278478;surveillance=public;surveillance:type=camera;surveillance:zone=town
+manhole_etc,7128382991,-108.0,-27.9,48.865679,2.319637,2025-08-18,camera:type=dome;man_made=surveillance;surveillance=public;surveillance:type=camera
+manhole_etc,9062848166,-105.9,171.7,48.867286,2.320849,2021-09-04,camera:mount=pole;camera:type=dome;man_made=surveillance;surveillance=public;surveillance:type=camera
+manhole_etc,9062848167,-111.9,113.4,48.866838,2.320428,2021-09-04,camera:mount=street_lamp;camera:type=dome;man_made=surveillance;surveillance=public;surveillance:type=camera
+manhole_etc,9064286234,-90.5,-144.9,48.864663,2.319158,2021-09-05,camera:mount=pole;camera:type=dome;man_made=surveillance;surveillance=public;surveillance:type=camera
+manhole_etc,9067205414,2.2,1.3,48.865483,2.321162,2025-06-17,camera:mount=building;camera:type=dome;man_made=surveillance;surveillance=public;surveillance:type=camera
+manhole_etc,9067205415,-1.3,-2.1,48.865469,2.321099,2025-06-17,camera:mount=building;camera:type=dome;man_made=surveillance;surveillance=public;surveillance:type=camera
+manhole_etc,10977973740,103.4,-16.5,48.864943,2.322299,2023-06-15,man_made=manhole;manhole=drain
+street_lamp,2493726724,67.9,-147.3,48.864023,2.321086,2018-03-02,highway=street_lamp
+street_lamp,2493726725,56.8,-153.0,48.86402,2.320916,2019-12-01,highway=street_lamp
+street_lamp,2493726726,44.6,-147.2,48.864115,2.320801,2018-03-02,highway=street_lamp
+street_lamp,2493726727,56.8,-126.9,48.864232,2.321072,2024-09-29,highway=street_lamp
+street_lamp,2493726728,-20.3,-162.4,48.864246,2.319914,2013-10-12,highway=street_lamp
+street_lamp,2493726729,31.9,-127.0,48.864329,2.320765,2024-09-29,highway=street_lamp
+street_lamp,2493726730,65.6,-107.0,48.864359,2.321298,2024-09-29,highway=street_lamp
+street_lamp,2493726731,-20.0,-147.0,48.86437,2.320009,2024-09-29,highway=street_lamp
+street_lamp,2493726733,72.7,-93.1,48.864443,2.321467,2024-09-29,highway=street_lamp
+street_lamp,2493726734,55.7,-101.5,48.864442,2.321208,2024-09-29,highway=street_lamp
+street_lamp,2493726735,20.8,-117.9,48.864445,2.320683,2024-09-29,highway=street_lamp
+street_lamp,2493726736,32.3,-110.5,48.864461,2.320868,2024-09-29,highway=street_lamp
+street_lamp,2493726737,-43.8,-147.3,48.864461,2.319715,2024-09-29,highway=street_lamp
+street_lamp,2493726738,-55.8,-152.5,48.864465,2.319538,2024-09-29,highway=street_lamp
+street_lamp,2493726739,39.8,-104.2,48.864482,2.320997,2024-09-29,highway=street_lamp
+street_lamp,2493726740,46.4,-96.5,48.864519,2.321124,2024-09-29,highway=street_lamp
+street_lamp,2493726741,62.9,-88.0,48.864523,2.321377,2024-09-29,highway=street_lamp
+street_lamp,2493726742,-24.2,-123.1,48.86458,2.3201,2024-09-29,highway=street_lamp
+street_lamp,2493726743,-67.7,-147.2,48.864555,2.319423,2024-09-29,highway=street_lamp
+street_lamp,2493726744,-80.8,-152.3,48.864565,2.319233,2024-09-29,highway=street_lamp
+street_lamp,2493726745,-33.1,-127.1,48.864582,2.319968,2024-09-29,highway=street_lamp
+street_lamp,2493726746,53.2,-82.9,48.864601,2.321288,2024-09-29,highway=street_lamp
+street_lamp,2493726747,-19.8,-117.5,48.864608,2.320188,2024-09-29,highway=street_lamp
+street_lamp,2493726748,-92.7,-147.3,48.864652,2.319116,2024-09-29,highway=street_lamp
+street_lamp,2493726749,55.7,-73.8,48.864665,2.321373,2024-09-29,highway=street_lamp
+street_lamp,2493726750,-56.0,-127.1,48.864672,2.319686,2024-09-29,highway=street_lamp
+street_lamp,2493726751,-31.5,-110.4,48.864711,2.320086,2024-09-29,highway=street_lamp
+street_lamp,2493726752,56.5,-64.0,48.864742,2.321441,2024-09-29,highway=street_lamp
+street_lamp,2493726754,-38.8,-104.4,48.864789,2.320032,2024-09-29,highway=street_lamp
+street_lamp,2493726755,103.9,-33.0,48.864807,2.322207,2014-03-07,highway=street_lamp
+street_lamp,2493726756,-93.0,-128.1,48.864809,2.319227,2013-10-12,highway=street_lamp
+street_lamp,2493726757,56.5,-51.5,48.864843,2.321515,2024-09-29,highway=street_lamp
+street_lamp,2493726758,7.9,-76.4,48.864832,2.320771,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726759,12.9,-71.3,48.864854,2.320863,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726760,0.3,-78.4,48.864845,2.320665,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726761,-74.4,-112.3,48.864863,2.319549,2024-09-29,highway=street_lamp
+street_lamp,2493726762,-65.4,-107.3,48.864869,2.319689,2024-09-29,highway=street_lamp
+street_lamp,2493726763,-55.3,-102.0,48.864873,2.319843,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726764,-45.3,-96.7,48.864876,2.319998,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726765,-6.9,-76.5,48.864889,2.320588,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726766,14.7,-64.0,48.864905,2.320928,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726768,56.5,-39.5,48.86494,2.321586,2024-09-29,highway=street_lamp
+street_lamp,2493726769,-12.0,-71.1,48.864953,2.320558,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726771,-81.3,-98.6,48.865002,2.319546,2013-10-12,highway=street_lamp
+street_lamp,2493726772,-13.9,-64.1,48.865017,2.320577,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726773,-72.0,-93.5,48.865007,2.319689,2013-10-12,highway=street_lamp
+street_lamp,2493726774,-62.5,-88.7,48.865009,2.319835,2024-09-29,highway=street_lamp
+street_lamp,2493726775,-51.6,-82.9,48.865012,2.320002,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726776,56.5,-27.4,48.865038,2.321659,2024-09-29,highway=street_lamp
+street_lamp,2493726777,76.1,-15.1,48.86506,2.321972,2024-09-29,highway=street_lamp
+street_lamp,2493726778,-55.1,-73.7,48.865101,2.320015,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726779,66.1,-15.2,48.865099,2.321849,2024-09-29,highway=street_lamp
+street_lamp,2493726780,14.8,-39.7,48.865102,2.321074,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726781,-13.8,-52.3,48.865113,2.320648,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726782,56.4,-15.3,48.865137,2.32173,2024-09-29,highway=street_lamp
+street_lamp,2493726783,5.4,-39.7,48.865139,2.320958,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726785,-55.9,-64.4,48.86518,2.32006,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726786,-13.8,-39.6,48.865215,2.320724,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726787,14.8,-25.3,48.865218,2.321159,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726791,-55.9,-52.2,48.865278,2.320132,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726792,14.9,-15.3,48.865299,2.32122,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726793,74.4,14.5,48.865307,2.322127,2013-10-12,highway=street_lamp
+street_lamp,2493726794,-13.9,-25.4,48.86533,2.320807,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726795,5.4,-15.3,48.865337,2.321104,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726796,65.5,14.3,48.86534,2.322017,2013-10-12,highway=street_lamp
+street_lamp,2493726797,-4.1,-15.3,48.865373,2.320987,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726798,-55.9,-39.7,48.865379,2.320206,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726799,56.4,14.7,48.865379,2.321908,2013-10-12,highway=street_lamp
+street_lamp,2493726800,14.7,-5.0,48.865383,2.321279,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726801,-13.8,-15.4,48.865411,2.320868,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726802,14.9,4.7,48.865461,2.321338,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726803,56.5,27.2,48.86548,2.321983,2024-09-29,highway=street_lamp
+street_lamp,2493726804,-55.9,-27.7,48.865476,2.320278,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726805,-13.5,-6.5,48.865482,2.320924,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726806,14.7,14.7,48.865543,2.321396,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726807,-13.6,3.7,48.865565,2.320983,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726808,56.5,39.4,48.865578,2.322055,2024-09-29,highway=street_lamp
+street_lamp,2493726809,-55.8,-15.4,48.865575,2.320352,2024-09-29,highway=street_lamp
+street_lamp,2493726810,5.4,14.9,48.865581,2.321282,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726811,-65.7,-15.4,48.865614,2.320231,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726812,-4.3,14.9,48.865619,2.321164,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726813,14.8,27.3,48.865644,2.321471,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726814,-13.8,14.8,48.865655,2.321046,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726815,-75.1,-15.4,48.865651,2.320114,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726816,56.5,51.3,48.865675,2.322126,2024-09-29,highway=street_lamp
+street_lamp,2493726817,-85.3,-15.5,48.86569,2.31999,2024-09-29,highway=street_lamp
+street_lamp,2493726818,-107.1,-22.9,48.865716,2.319679,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726819,14.8,39.0,48.865739,2.321541,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726820,-13.8,27.2,48.865756,2.32112,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726821,56.5,63.6,48.865774,2.322199,2024-09-29,highway=street_lamp
+street_lamp,2493726822,5.5,39.1,48.865776,2.321427,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726823,-4.4,39.1,48.865815,2.321307,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726824,-55.9,15.0,48.865822,2.320531,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726825,14.8,51.5,48.86584,2.321615,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726826,-13.9,39.3,48.865854,2.321191,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726827,55.8,73.0,48.865854,2.322246,2024-09-29,highway=street_lamp
+street_lamp,2493726828,-65.7,14.9,48.86586,2.32041,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726829,-75.3,14.9,48.865897,2.320294,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726830,-55.9,27.0,48.865919,2.320603,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726831,14.8,63.0,48.865933,2.321684,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726832,53.1,82.5,48.865941,2.322269,2024-09-29,highway=street_lamp
+street_lamp,2493726833,-85.2,15.0,48.865936,2.320172,2024-09-29,highway=street_lamp
+street_lamp,2493726834,-13.8,51.2,48.86595,2.321263,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726835,62.7,87.7,48.865945,2.322418,2024-09-29,highway=street_lamp
+street_lamp,2493726836,72.3,92.8,48.865949,2.322566,2024-09-29,highway=street_lamp
+street_lamp,2493726837,82.2,98.1,48.865953,2.322719,2024-09-29,highway=street_lamp
+street_lamp,2493726838,12.7,70.9,48.866006,2.321706,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726839,-55.8,39.0,48.866016,2.320674,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726840,-89.6,22.8,48.866017,2.320165,2013-10-12,highway=street_lamp
+street_lamp,2493726841,-13.8,63.9,48.866052,2.321338,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726842,-111.9,14.3,48.866035,2.319841,2023-09-19,highway=street_lamp
+street_lamp,2493726843,7.1,76.1,48.866069,2.321667,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726844,-108.5,21.5,48.86608,2.319925,2013-10-12,highway=street_lamp
+street_lamp,2493726845,-12.4,70.3,48.866099,2.321394,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726846,46.2,96.4,48.866081,2.322268,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726847,55.7,101.4,48.866084,2.322414,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726848,65.2,106.5,48.866088,2.32256,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726849,74.9,111.8,48.866093,2.32271,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726850,-55.9,51.1,48.866114,2.320746,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726851,0.0,77.9,48.866111,2.321591,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726852,-7.0,75.8,48.866122,2.321492,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726853,-89.6,37.4,48.866135,2.320251,2013-10-12,highway=street_lamp
+street_lamp,2493726854,39.6,103.6,48.866164,2.322229,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726855,-55.9,63.4,48.866213,2.320819,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726856,31.8,109.9,48.866246,2.322171,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726857,62.7,126.7,48.866261,2.32265,2024-09-29,highway=street_lamp
+street_lamp,2493726858,-55.1,73.6,48.866293,2.320889,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726859,47.5,126.7,48.866321,2.322463,2024-09-29,highway=street_lamp
+street_lamp,2493726860,20.0,117.7,48.866355,2.322072,2024-09-29,highway=street_lamp
+street_lamp,2493726861,-53.2,83.3,48.866364,2.32097,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726862,32.7,126.6,48.866378,2.322281,2024-09-29,highway=street_lamp
+street_lamp,2493726864,-62.3,87.8,48.866436,2.320885,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726866,-45.9,96.4,48.866442,2.321137,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726867,-39.5,103.6,48.866475,2.321259,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726868,-31.9,110.0,48.866497,2.32139,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726869,-72.0,92.8,48.866515,2.320797,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726870,-20.0,119.1,48.866524,2.32159,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726871,-55.2,101.2,48.866516,2.321052,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726873,-64.9,106.4,48.866596,2.320964,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726874,-81.6,97.7,48.866592,2.320708,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726875,-33.6,126.6,48.866638,2.321468,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726876,-48.1,126.6,48.866695,2.32129,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,2493726877,-74.3,111.5,48.866675,2.320879,2024-09-29,highway=street_lamp
+street_lamp,2493726879,-39.5,155.0,48.86689,2.321563,2013-10-12,highway=street_lamp
+street_lamp,2493726880,-19.8,169.2,48.866928,2.32189,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2493726881,-93.9,140.2,48.866984,2.320809,2024-09-29,highway=street_lamp
+street_lamp,2493726882,-51.9,155.2,48.866941,2.321413,2013-10-12,highway=street_lamp
+street_lamp,2493726883,-34.3,169.3,48.866986,2.321713,2013-10-12,highway=street_lamp
+street_lamp,2493726884,-45.6,169.4,48.867031,2.321575,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2493726885,-53.9,169.3,48.867063,2.321473,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2493726886,-84.8,155.0,48.867068,2.321007,2013-10-12,highway=street_lamp
+street_lamp,2493726887,-95.8,155.2,48.867113,2.320875,2013-10-12,highway=street_lamp
+street_lamp,2493726888,-68.2,169.1,48.867117,2.321296,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2493726889,-75.1,169.1,48.867144,2.321211,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2493726896,-88.5,168.9,48.867195,2.321045,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2493726903,-100.8,168.9,48.867244,2.320894,2013-10-12,highway=street_lamp
+street_lamp,2705514273,102.4,-122.4,48.864089,2.321657,2014-03-07,highway=street_lamp
+street_lamp,2705514275,102.7,-104.4,48.864234,2.321768,2024-09-29,highway=street_lamp
+street_lamp,2705514276,103.0,-86.6,48.864377,2.321877,2024-09-29,highway=street_lamp
+street_lamp,2705514277,103.3,-68.3,48.864523,2.32199,2024-09-29,highway=street_lamp
+street_lamp,2705514280,103.9,-50.4,48.864666,2.322103,2014-03-07,highway=street_lamp
+street_lamp,2705514296,105.4,32.6,48.865332,2.322614,2024-09-29,highway=street_lamp
+street_lamp,2705514297,105.5,50.1,48.865474,2.32272,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2705514298,105.9,68.5,48.86562,2.322834,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2705514299,106.2,86.6,48.865766,2.322945,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2705514300,106.9,104.5,48.865909,2.32306,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2705514302,106.9,122.5,48.866054,2.323167,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,2705514304,107.1,135.3,48.866156,2.323246,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,5448777075,75.1,-112.2,48.864279,2.321383,2024-09-29,highway=street_lamp
+street_lamp,5448777076,82.0,-98.6,48.864362,2.321549,2018-03-02,highway=street_lamp
+street_lamp,10878192281,20.7,-160.0,48.864105,2.320432,2023-05-08,highway=street_lamp
+street_lamp,10878192282,20.7,-147.2,48.864209,2.320508,2023-05-08,highway=street_lamp
+street_lamp,10977973739,104.3,-14.7,48.864953,2.322321,2023-06-15,highway=street_lamp
+street_lamp,10977973743,104.8,14.6,48.865189,2.3225,2023-06-15,highway=street_lamp
+street_lamp,11203420303,-107.1,22.7,48.866085,2.319949,2023-09-19,highway=street_lamp
+street_lamp,12202603294,-111.8,-14.8,48.8658,2.319668,2024-09-26,highway=street_lamp
+street_lamp,12207953838,-104.7,-147.3,48.864699,2.318968,2024-09-29,highway=street_lamp
+street_lamp,12207953839,25.2,-123.1,48.864386,2.320707,2024-09-29,highway=street_lamp
+street_lamp,12207953840,14.8,-51.9,48.865003,2.321001,2026-03-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,12207953842,-85.0,-30.0,48.865572,2.319907,2024-09-29,highway=street_lamp
+street_lamp,12207953843,-110.4,-98.6,48.865115,2.319188,2024-09-29,highway=street_lamp
+street_lamp,12207953844,-107.5,-75.4,48.865292,2.319362,2024-09-29,highway=street_lamp
+street_lamp,12207953845,-107.2,-65.0,48.865375,2.319427,2024-09-29,highway=street_lamp
+street_lamp,12207953846,-107.4,-54.7,48.865459,2.319486,2024-09-29,highway=street_lamp
+street_lamp,12207953847,-107.1,-39.6,48.865581,2.319579,2024-09-29,highway=street_lamp
+street_lamp,12207953848,-107.3,-29.2,48.865666,2.319638,2026-06-07,highway=street_lamp;lamp_mount=bent_mast
+street_lamp,12207953853,-107.5,69.5,48.866465,2.320221,2025-08-18,highway=street_lamp;lamp_mount=bent_mast
+street_lamp,12207953854,-107.8,59.8,48.866387,2.320161,2025-08-18,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,12207953855,-107.3,48.9,48.866297,2.320102,2025-08-18,highway=street_lamp;lamp_mount=bent_mast
+street_lamp,12207953856,-107.2,38.7,48.866214,2.320043,2024-09-29,highway=street_lamp
+street_lamp,12207953858,-24.5,122.3,48.866567,2.321554,2024-09-29,highway=street_lamp
+street_lamp,12207953859,-62.7,126.5,48.866751,2.321109,2026-06-07,highway=street_lamp;lamp_mount=straight_mast
+street_lamp,12207953860,87.2,169.3,48.86651,2.323204,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,12207953861,99.6,169.4,48.866462,2.323355,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,12207953862,65.3,169.1,48.866594,2.322934,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,12207953863,73.5,169.1,48.866562,2.323034,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,12207953864,52.4,169.1,48.866645,2.322775,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,12207953865,43.7,169.2,48.86668,2.322669,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,12207953866,30.7,169.1,48.86673,2.322509,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,12207953867,17.9,169.1,48.86678,2.322352,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+street_lamp,12207953872,-29.2,169.3,48.866966,2.321776,2025-08-18,highway=street_lamp;lamp_mount=angled_mast
+emergency,6918662841,-85.8,168.3,48.86718,2.321075,2025-08-18,emergency=fire_hydrant;fire_hydrant:position=sidewalk;fire_hydrant:type=underground;operator=Eau de Paris;ref:signed=no
+emergency,7533643985,-101.9,-166.1,48.864536,2.318891,2022-02-15,emergency=fire_hydrant;fire_hydrant:position=sidewalk;fire_hydrant:type=underground;operator=Eau de Paris;ref=751080481
+emergency,9503413919,63.1,171.3,48.866621,2.322919,2022-03-04,emergency=fire_hydrant;fire_hydrant:position=sidewalk;fire_hydrant:type=underground;operator=Eau de Paris;ref=751080409
+information,w72937686,-0.0,0.0,48.865481,2.321128,2026-11-30,3dmr=82;building=yes;height=33.37;heritage=2;heritage:operator=mhs;historic=monument;man_made=obelisk;mhs:inscription_date=1937-04-13;name=Obélisque de Louxor;ref:mhs=PA00088875;start_date=1836-10-25;tourism=attraction;wheelchair=yes;year_of_construction=2000 b.C.
+information,w432819047,21.8,10.6,48.865482,2.321458,2026-10-20,heritage=2;heritage:operator=mhs;leisure=square;mhs:inscription_date=1937-08-23;name=Place de la Concorde;old_name=Place Louis XV;Place Louis XVI;Place de la Révolution;Place de la Charte;old_name:br=Plasenn Loeiz XV;operator=Maire de Paris dans le respect des prescriptions prises par le préfet de police;operator:url=https://www.legifrance.gouv.fr/loda/id/LEGIARTI000035244298/#LEGIARTI000035244298;place=square;ref:mhs=PA00088880;tourism=attraction;wheelchair=yes
+waste_basket,10977973741,104.2,-16.7,48.864938,2.322308,2023-06-15,amenity=waste_basket;colour=grey;material=metal;waste=trash;cigarettes
+waste_basket,10977973742,104.2,-17.2,48.864933,2.322305,2023-06-15,amenity=waste_basket;colour=grey;material=metal;waste=trash;cigarettes
+waste_basket,12207953841,-59.2,-15.8,48.865586,2.320308,2024-09-29,amenity=waste_basket
