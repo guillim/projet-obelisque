@@ -1,9 +1,10 @@
-// Contrôles : joystick dynamique à gauche, zone de regard et boutons à droite, clavier pour le debug.
+// Contrôles : joystick dynamique à gauche (marche à pied et conduite), zone de regard et boutons à droite, clavier pour le debug.
 import type { CarInput } from '@shared/car';
 
 const carInput: CarInput = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 const keys = new Set<string>();
-const touch = { jx: 0, jy: 0, gas: false, brake: false, hand: false };
+const touch = { jx: 0, jy: 0 };
+const CAR_DEAD = 0.15;                         // zone morte verticale : tourner pouce au repos ne fait pas avancer
 export const stick = { x: 0, y: 0 };            // x : droite, y : avant
 export const look = { dx: 0, active: false };   // glissement horizontal accumulé (pixels)
 
@@ -39,16 +40,6 @@ export function initInput(): void {
   lz.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; look.dx += e.clientX - lx; lx = e.clientX; });
   lz.addEventListener('pointerup', lend); lz.addEventListener('pointercancel', lend);
 
-  const pedal = (elId: string, key: 'gas' | 'brake' | 'hand') => {
-    const el = document.getElementById(elId)!;
-    const set = (v: boolean) => { touch[key] = v; el.classList.toggle('on', v); };
-    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); set(true); e.preventDefault(); });
-    el.addEventListener('pointerup', () => set(false));
-    el.addEventListener('pointercancel', () => set(false));
-    el.addEventListener('contextmenu', e => e.preventDefault());
-  };
-  pedal('gas', 'gas'); pedal('brake', 'brake'); pedal('hand', 'hand');
-
   addEventListener('keydown', e => { keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', releaseAll);
@@ -57,13 +48,13 @@ export function initInput(): void {
 }
 
 export function releaseAll(): void {
-  keys.clear(); touch.gas = touch.brake = touch.hand = false;
-  for (const id of ['gas', 'brake', 'hand']) document.getElementById(id)!.classList.remove('on');
+  keys.clear(); touch.jx = touch.jy = 0;
 }
 
 const k = (...c: string[]) => c.some(x => keys.has(x));
 export const keyAction = () => k('KeyE', 'Enter');
 export const keyPunch = () => k('KeyF');
+export const keyTake = () => k('KeyG');
 
 export function readStick(): typeof stick {
   const kx = (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA', 'KeyQ') ? 1 : 0);
@@ -77,8 +68,11 @@ export function readCarInput(): CarInput {
   const n = Math.max(-1, Math.min(1, touch.jx));
   // Simulation : braquage positif = vers la gauche. Plus fin autour du centre.
   carInput.steer = kSteer !== 0 ? kSteer : -Math.sign(n) * Math.pow(Math.abs(n), 1.35);
-  carInput.throttle = touch.gas || k('ArrowUp', 'KeyW', 'KeyZ') ? 1 : 0;
-  carInput.brake = touch.brake || k('ArrowDown', 'KeyS') ? 1 : 0;
-  carInput.handbrake = touch.hand || k('Space');
+  // Un seul pouce : avant = gaz proportionnel, arrière = frein puis marche arrière (géré par la sim).
+  const v = Math.max(-1, Math.min(1, touch.jy));
+  const a = Math.abs(v) > CAR_DEAD ? (Math.abs(v) - CAR_DEAD) / (1 - CAR_DEAD) : 0;
+  carInput.throttle = k('ArrowUp', 'KeyW', 'KeyZ') ? 1 : v > 0 ? a : 0;
+  carInput.brake = k('ArrowDown', 'KeyS') ? 1 : v < 0 ? a : 0;
+  carInput.handbrake = k('Space');                 // clavier seulement (debug) : pas de frein à main au tactile
   return carInput;
 }

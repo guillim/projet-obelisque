@@ -47,13 +47,17 @@ const CLIPS: Record<string, Clip> = (() => {
 })();
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
 // Gestes : clip, vitesse de lecture, corps entier (sinon haut du corps quand la personne bouge), posé au sol par l'os le plus bas, fondu de sortie
-export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4;
+// Chute (troisième coup de poing, plaquage) : le clip « se relever » joué à l'envers (rev) : les genoux cèdent, la personne s'assoit et roule sur le dos, sans vol plané ;
+// elle finit exactement dans la pose allongée d'où part le relevé. Plaquage : l'attaquant se fend, saisit et descend sur un genou puis se relève.
+export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4, ACT_TAKE = 5, ACT_TAKEN = 6;
 const ACTS = [
-  { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16 },
-  { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16 },
-  { clip: CLIPS.coup_tete, rate: 0.75, full: false, out: 0.2 },
-  { clip: CLIPS.coup_buste, rate: 0.75, full: false, out: 0.2 },
-  { clip: CLIPS.recul, rate: 1, full: true, out: 0 },
+  { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16, in: 0.07 },
+  { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16, in: 0.07 },
+  { clip: CLIPS.coup_tete, rate: 0.75, full: false, out: 0.2, in: 0.07 },
+  { clip: CLIPS.coup_buste, rate: 0.75, full: false, out: 0.2, in: 0.07 },
+  { clip: UP, rate: 1.7, full: true, out: 0, in: 0.1, rev: true },
+  { clip: CLIPS.plaquage, rate: 1.2, full: true, out: 0.25, in: 0.14, feet: true },
+  { clip: UP, rate: 1.4, full: true, out: 0, in: 0.12, rev: true },
 ];
 /** Durée d'un geste en secondes (à sa vitesse de lecture). */
 export const actDuration = (k: number) => ACTS[k].clip.dur / ACTS[k].rate;
@@ -93,10 +97,14 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
   META.profiles.forEach((pm, pi) => {
-    const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = view(Uint16Array, pm.eidx);
+    const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = [view(Uint16Array, pm.eidx), view(Uint16Array, pm.eidxLo)];
     const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
     for (let i = 0; i < nV; i++) {
-      for (let k = 0; k < 3; k++) { pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0); nrm[i * 3 + k] = nq[i * 3 + k] / 127; }
+      for (let k = 0; k < 3; k++) pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0);
+      // normale en projection octaédrique (deux octets)
+      let ox = nq[i * 2] / 127, oy = nq[i * 2 + 1] / 127; const oz = 1 - Math.abs(ox) - Math.abs(oy);
+      if (oz < 0) { const tx = (1 - Math.abs(oy)) * (ox >= 0 ? 1 : -1), ty = (1 - Math.abs(ox)) * (oy >= 0 ? 1 : -1); ox = tx; oy = ty; }
+      const nl = Math.hypot(ox, oy, oz) || 1; nrm[i * 3] = ox / nl; nrm[i * 3 + 1] = oy / nl; nrm[i * 3 + 2] = oz / nl;
       if (i < nC) { U[i * 2] = uv[i * 2] / 65535; U[i * 2 + 1] = uv[i * 2 + 1] / 65535; U2[i * 2] = uv2[i * 2] / 65535; U2[i * 2 + 1] = uv2[i * 2 + 1] / 65535; FW[i] = fw[i] / 255; for (let k = 0; k < 4; k++) { BI[i * 4 + k] = bi[i * 4 + k]; BW[i * 4 + k] = bw[i * 4 + k] / 255; } }
       else { const e = i - nC; U[i * 2] = euv[e * 2] / 65535; U[i * 2 + 1] = euv[e * 2 + 1] / 65535; BI[i * 4] = B.head; BW[i * 4] = 1; }
     }
@@ -105,7 +113,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     meshes.push([0, 1].map(lod => {
       const g = new THREE.BufferGeometry(), a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
       g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
-      const ix = new Uint16Array(idx[lod].length + eidx.length); ix.set(idx[lod]); ix.set(eidx, idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      const ix = new Uint16Array(idx[lod].length + eidx[lod].length); ix.set(idx[lod]); ix.set(eidx[lod], idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const data = new Float32Array(NB * 3 * n * 4), bones = new THREE.DataTexture(data, NB * 3, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
@@ -113,7 +121,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
         sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
 	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, vFw );
-	float sm = dot( texture2D( uMask, vMapUv ).rg, uSel ) * ( 1.0 - vFw );
+	float sm = smoothstep( 0.05, 0.4, dot( texture2D( uMask, vMapUv ).rg, uSel ) ) * ( 1.0 - vFw );   // bord du haut net, sans liseré clair
 	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`);
       });
       const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
@@ -214,16 +222,16 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
       const o4 = NB * 4; for (let k = o4; k < FS; k++) acc[k] /= wsum;
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize(); }
-      // Geste par-dessus : fondu d'entrée de 0,07 s, de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)
+      // Geste par-dessus : fondu d'entrée et de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)
       let aw = 0, fall = 0; const A = q.act !== undefined && q.act >= 0 ? ACTS[q.act] : null;
       if (A) {
         const at = q.actT ?? 0, len = A.clip.dur / A.rate;
         if (at >= 0 && at < len) {
-          aw = Math.min(1, at / 0.07) * (A.out ? Math.min(1, (len - at) / A.out) : 1); sample(A.clip, at * A.rate / A.clip.dur * (A.clip.n - 1));
+          aw = Math.min(1, at / A.in) * (A.out ? Math.min(1, (len - at) / A.out) : 1); const u = at * A.rate / A.clip.dur; sample(A.clip, ('rev' in A ? 1 - u : u) * (A.clip.n - 1));
           const lw = aw * (A.full ? 1 : 1 - move);
           for (let b = 0; b < NB; b++) { const w = UPPER[b] ? aw : lw; if (w > 0.002) Q[b].slerp(qa.set(ab[b * 4], ab[b * 4 + 1], ab[b * 4 + 2], ab[b * 4 + 3]).normalize(), w); }
           for (let k = o4; k < FS; k++) acc[k] += (ab[k] - acc[k]) * lw;
-          if (A.full) fall = aw;
+          if (A.full && !('feet' in A)) fall = aw;                                   // chute : posé au sol par l'os le plus bas ; plaquage : appui sur les pieds, comme le clip
         }
       }
       for (let b = 0; b < NB; b++) Q[b].multiply(C[b]);

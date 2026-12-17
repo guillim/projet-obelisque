@@ -263,7 +263,7 @@ describe('carte réelle (OpenStreetMap)', () => {
   });
 });
 
-import { countPunch, floorPed, pickPunchTarget, PUNCH_CD, PUNCH_PUSH, PUNCH_REACH, staggerPed, stepStagger } from '@shared/punch';
+import { countPunch, floorPed, landPunch, pickPunchTarget, punchable, punchStep, PUNCH_CD, PUNCH_IMPACT, PUNCH_PUSH, PUNCH_REACH, PUNCH_STEP, staggerPed, stepStagger } from '@shared/punch';
 describe('coup de poing', () => {
   it('ne touche qu\'une cible à portée, devant soi, la plus proche', () => {
     const list = [{ x: 1.6, y: 0 }, { x: 1.2, y: 0.3 }, { x: -1, y: 0 }, { x: 0.3, y: 1.0 }];
@@ -281,6 +281,40 @@ describe('coup de poing', () => {
     expect(countPunch(c, 17.5)).toBe(1);                                    // plus de 3 s après le précédent : premier coup
     expect([countPunch(c, 18), countPunch(c, 21.2)]).toEqual([1, 1]);      // 3,2 s d'écart : la série repart
   });
+  it('les 3 s se comptent depuis le premier coup de la série : coups à 0, 2,9 et 5,8 s ne font pas tomber', () => {
+    const c = { n: 0, t: -1e9 };
+    expect([countPunch(c, 100), countPunch(c, 102.9), countPunch(c, 105.8)]).toEqual([1, 1, 1]);
+  });
+  it('un attaquant qui ne fait que se tourner fait tomber la cible en trois coups en moins de 3 s (pas vers la cible compris)', () => {
+    const a = makeWalker(-40, -140, 0.4), p = makeBody(makeWalker(-39.1, -140, Math.PI)); let t = 0, next = 0, hit = -1, dx = 0, dy = 0, floored = -1;
+    expect(PUNCH_PUSH).toBe(1.1);
+    while (t < 3 && floored < 0) {
+      if (t >= next && p.down === 0) {                                         // appui : cible devant à portée, je me tourne vers elle et fais un pas
+        const h = Math.atan2(p.st.y - a.y, p.st.x - a.x); a.h = h;
+        expect(pickPunchTarget(a.x, a.y, a.h, [p.st], undefined, PUNCH_REACH + PUNCH_STEP)).toBe(0);
+        const g = punchStep(a.x, a.y, p.st.x, p.st.y); a.x = g.x; a.y = g.y; dx = Math.cos(h); dy = Math.sin(h); hit = t + PUNCH_IMPACT; next = t + PUNCH_CD;
+      }
+      if (hit >= 0 && t >= hit) { hit = -1; if (countPunch(p.pc, t) === 2) { floorPed(p, dx, dy); floored = t; } else staggerPed(p, dx, dy); }
+      if (p.down > 0) stepKnocked(p, DT); else if (p.stag > 0) stepStagger(p, [], DT);
+      t += DT;
+    }
+    expect(floored).toBeGreaterThan(0); expect(floored).toBeLessThan(3);
+  });
+  it('mêmes effets quel que soit le corps : joueur, promeneur, mannequin', () => {
+    const me = makeBody(makeWalker(-40, -140, 0)), ped = makePeds(1)[0]; ped.st.x = -40; ped.st.y = -140; ped.st.h = 0;
+    for (const t of [0, 0.8, 1.6]) {
+      const a = landPunch(me, 1, 0, t), b = landPunch(ped, 1, 0, t); expect(a).toBe(b);
+      for (let n = 0; n < 48; n++) { if (me.down > 0) { stepKnocked(me, DT); stepKnocked(ped, DT); } else { stepStagger(me, [], DT); stepStagger(ped, [], DT); } }
+      expect(me.st.x).toBeCloseTo(ped.st.x, 6); expect(me.down).toBeCloseTo(ped.down, 6); expect(punchable(me)).toBe(punchable(ped));
+    }
+    expect(me.down).toBeGreaterThan(0);
+  });
+  it('une chute ne traverse pas le décor : poussé vers l\'obélisque, le corps au sol s\'y arrête', () => {
+    const p = makeBody(makeWalker(-6.4, 0, 0)); floorPed(p, 1, 0); let n = 0;
+    while (stepKnocked(p, DT) && n < 600) { n++; expect(p.st.x).toBeLessThan(-5.1); }
+    const q = makeBody(makeWalker(-7, 0, 0)); knockPed(q, 12, 0); n = 0;   // choc de voiture
+    while (stepKnocked(q, DT) && n < 900) { n++; expect(q.st.x).toBeLessThan(-5.1); }
+  });
   it('la cible recule d\'environ 1,5 m sans se retourner, puis tombe et se relève au troisième coup', () => {
     const p = makeBody(makeWalker(-40, -140, 0)); staggerPed(p, 1, 0);
     expect(Math.cos(p.st.h)).toBeCloseTo(-1, 5);
@@ -296,5 +330,42 @@ describe('coup de poing', () => {
     const p = makeBody(makeWalker(-6.2, 0, 0)); staggerPed(p, 1, 0);
     let n = 0; while (stepStagger(p, [], DT) && n < 600) { n++; expect(p.st.x).toBeLessThan(-5.1); }
     expect(p.st.x).toBeGreaterThan(-5.2);
+  });
+});
+
+import { grabPoint, pickTakeTarget, recordTake, shielded, takeable, takeAllowed, takeDownPed, TAKE_CD, TAKE_DOWN, TAKE_HOLD, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE } from '@shared/takedown';
+describe('plaquage', () => {
+  it('portée de 1,3 m devant soi, la plus proche ; l\'attaquant s\'avance jusqu\'à la distance de saisie', () => {
+    const list = [{ x: 1.35, y: 0 }, { x: 1.2, y: 0.2 }, { x: -1, y: 0 }];
+    expect(TAKE_REACH).toBe(1.3);
+    expect(pickTakeTarget(0, 0, 0, list)).toBe(1);                         // 1,22 m ; la première (1,35 m) est hors de portée
+    expect(pickTakeTarget(0, 0, 0, [list[0]])).toBe(-1);
+    expect(pickTakeTarget(0, 0, Math.PI, list)).toBe(2);
+    expect(pickTakeTarget(0, 0, Math.PI / 2, list)).toBe(-1);               // personne devant
+    const g = grabPoint(0, 0, 1.2, 0); expect(g.x).toBeCloseTo(1.2 - TAKE_HOLD, 6); expect(grabPoint(0, 0, 0.6, 0).x).toBe(0);
+  });
+  it('délai de 5 s pour l\'attaquant, immunité de la cible après le plaquage, portée vérifiée par le serveur', () => {
+    const a = { x: 0, y: 0, takeCd: 0, safe: 0 }, b = { x: 1.2, y: 0, takeCd: 0, safe: 0 }, c = { x: 0, y: 1.2, takeCd: 0, safe: 0 };
+    expect(takeAllowed(a, b, 100)).toBe(true); recordTake(a, b, 100);
+    expect(TAKE_CD).toBe(5);
+    expect(takeAllowed(a, c, 103)).toBe(false);                             // délai de l'attaquant
+    expect(takeAllowed(a, c, 104.7)).toBe(true);                            // marge réseau : 4,6 s côté serveur
+    expect(takeAllowed(c, b, 105)).toBe(false);                             // b vient d'être plaqué : immunisé
+    expect(takeAllowed(c, b, 100 + TAKE_DOWN + TAKE_RISE + TAKE_IMMUNE + 0.1)).toBe(true);
+    expect(takeAllowed(c, { x: 3, y: 1.2, takeCd: 0, safe: 0 }, 200)).toBe(false);   // trop loin, même avec la marge réseau
+  });
+  it('la cible face à l\'attaquant reste 3 s au sol, se relève, puis est 6 s à l\'abri des coups et des plaquages', () => {
+    const o = makeBody(makeWalker(-6.2, 0, 0)); takeDownPed(o, 1, 0); let m = 0; while (stepKnocked(o, DT) && m < 600) { m++; expect(o.st.x).toBeLessThan(-5.1); }   // pas à travers l'obélisque
+    const p = makeBody(makeWalker(-40, -140, 1)); expect(takeable(p)).toBe(true);
+    takeDownPed(p, 1, 0); expect(Math.cos(p.st.h)).toBeCloseTo(-1, 5); expect(shielded(p)).toBe(true); expect(takeable(p)).toBe(false);
+    let n = 0, down = 0; while (stepKnocked(p, DT) && n < 1200) { n++; if (p.tilt > 1.5) down++; }
+    expect(down * DT).toBeGreaterThan(TAKE_DOWN - 0.2); expect(n * DT).toBeLessThan(TAKE_DOWN + 0.5);
+    expect(p.st.x + 40).toBeGreaterThan(0.05); expect(p.st.x + 40).toBeLessThan(0.6);   // petite glissade, pas de vol plané
+    expect(p.tk).toBe(0); expect(p.safe).toBeCloseTo(TAKE_RISE + TAKE_IMMUNE, 6); expect(shielded(p)).toBe(true);
+    // Promeneur : l'immunité s'écoule avec le temps
+    const peds = makePeds(1); takeDownPed(peds[0], 0, 1); let t = 0;
+    while (t < 30 && (peds[0].down > 0 || peds[0].safe > 0)) { stepPeds(peds, [], DT); t += DT; if (peds[0].down === 0 && t < TAKE_DOWN + TAKE_RISE + 1) expect(shielded(peds[0])).toBe(true); }
+    expect(t).toBeGreaterThan(TAKE_DOWN + TAKE_RISE + TAKE_IMMUNE - 0.3); expect(t).toBeLessThan(TAKE_DOWN + TAKE_RISE + TAKE_IMMUNE + 1);
+    expect(takeable(peds[0]) || peds[0].tilt > 0.3).toBe(true);
   });
 });

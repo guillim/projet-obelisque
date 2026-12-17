@@ -1,6 +1,6 @@
 # Lecture du maillage de base MakeHuman (CC0), des cibles de morphologie et du squelette « game_engine » (CC0)
 import json, gzip, os, numpy as np
-D = '/home/claude/mh/mpfb2/src/mpfb/data'
+D = os.environ.get('MPFB_DATA', '/home/claude/mh/mpfb2/src/mpfb/data')   # clone de makehumancommunity/mpfb2
 def load_obj():
     V, VT, F, G = [], [], [], []; g = ''
     for l in open(f'{D}/3dobjs/base.obj'):
