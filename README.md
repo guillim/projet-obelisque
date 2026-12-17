@@ -34,7 +34,7 @@ Dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, bal
 Schéma de circulation : celui de la place réaménagée en 2024, telle que relevée dans OpenStreetMap — moitié est piétonne (esplanade entre le terre-plein et la terrasse des Tuileries), voitures sur la moitié ouest seulement (chaussée à double sens le long du terre-plein, pourtour ouest, voies nord et sud, accès de la rue Royale et du pont). Les voies des voitures automatiques (`LANES` dans `shared/world.ts`) suivent les axes relevés ; le joueur, lui, peut rouler partout.
 
 ## Crédits des personnages
-Corps, visages, mains et squelette (rig « game_engine ») : maillage de base et cibles de morphologie MakeHuman / MPFB2 (makehumancommunity), publiés en CC0. Textures, vêtements, chaussures et coiffures : générés par le code de ce dépôt.
+Corps, visages, mains et squelette (rig « game_engine ») : maillage de base et cibles de morphologie et d'expression MakeHuman / MPFB2 (makehumancommunity), publiés en CC0. Textures, vêtements, chaussures et coiffures : générés par le code de ce dépôt.
 
 Animations (attente, marche, jogging, sprint, se relever, torpeur) : clips de la « Universal Animation Library » de Quaternius, publiés en CC0, recalés hors ligne sur notre squelette par `tools/anim/retarget.py`. Les bras du câlin et la chute restent calculés. Aucun pack brut n'est versionné ni embarqué.
 

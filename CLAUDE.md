@@ -31,6 +31,8 @@ In the game today:
 - Hug between two players: the hugged player is lulled for 5 seconds with hearts above the head. Offline, a "Mannequin" stands in and hugs back.
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
 - 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person. Pass 3 (T1, 17 Dec): stitched hems, looser clothing, skin and fabric grain, more varied faces, bob hairstyle as a closed shell.
+- Cars (T8, 17 Dec): two original procedural models, a compact electric SUV and a 2000s five-door supermini, same class and proportions as the owner's references but no badge or copied body; 18 cars in 13 draw calls, near/far LOD at 55 m, wheels steer and spin, interiors.
+- Punch (T13, 17 Dec): on-foot button, 1.7 m reach, 1 s cooldown, 0.9 s stagger with a real step back, 2.5 s immunity on the target; a sprinting punch knocks down. Server decides the strong hit from its own speed estimate and enforces range, cooldown and immunity.
 - Movement (T3, 17 Dec): turning lean above the hips, start and stop settle, a CC0 knock-back clip chained into the get-up, a real embrace for the hug.
 - Environment pass 2 (T7, 17 Dec): fan-pattern setts on the roadway, granite slabs with kerbs elsewhere, normal-mapped ground, detailed lamps, bollards, benches, kiosks and fountains, rippling water, façade relief, grass and leaf cards. Kerbs are visual only (B10).
 
@@ -38,7 +40,7 @@ Known limits: benches and kiosks are placed by hand (not in the map data), the f
 
 Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better. T1 pass 3 and T15 await his new figure.
 
-**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the movement polish (T3), the environment pass 2 and its cheap ground path (T7), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
+**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the movement polish (T3), the faces (T4), the two car models (T8), the punch (T13), the environment pass 2 and its cheap ground path (T7), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
 
 ## 3. Hard rules
 
@@ -94,6 +96,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 - Render with instanced skinning: 22 bones, bone matrices stored in a small float texture (one row per person), one draw call per profile and detail level.
 - Animate from authored clips: the Quaternius Universal Animation Library (CC0, fetched from opengameart.org) is retargeted offline to the 22 bones by `tools/anim/` into `client/src/anim-data.ts`. Idle (three variants), walk, jog, sprint, lying and get-up come from clips, blended on speed, with the step cycle driven by distance travelled. Arms for walk and run and the legs' knee tracking are authored in the retarget step because the source clips read badly on our bodies. Still computed: the hug arms and the fall itself.
 - Fingers are not bones: a relaxed, slightly curled hand is baked into every profile.
+- Faces (T4, 17 Dec): four MakeHuman CC0 expression deltas (eyelids, smile, mouth open, brows up) baked once for the 943 face vertices of the near mesh and applied in the skinning shader through three interleaved attributes plus a per-instance weight. Blink, smile on hug, "oh" on punch and fall. **The near-LOD people shader uses 15 of the 16 vertex attribute slots: one left.**
 
 **Delivery.** The page is published with the artifact tool. The repo was pushed to GitHub on 16 Dec 2026. A deployment script for a small Ubuntu droplet with Caddy exists in `deploy/setup.sh`; it is on hold by the owner's choice.
 
@@ -124,7 +127,7 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 ## 7. Checks before reporting
 
 1. `npx tsc --noEmit` clean and `npx vitest run` green (23 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 250–320k). Characters pass 3 and the frustum culling are not yet seen on iPhone.
+2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 250–320k; after T8 the worst case is 363k, to bring back under T11). Characters pass 3 and the frustum culling are not yet seen on iPhone.
 3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 17 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
