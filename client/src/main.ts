@@ -7,7 +7,7 @@ import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, stepKnocked, stepPeds } from '@shared/peds';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
-import { BLOCKS, ISLAND, START_LINE, STATICS, WORLD } from '@shared/world';
+import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
 import { buildPeople } from './people';
 import { initInput, keyAction, look, readCarInput, readStick, releaseAll } from './input';
@@ -312,6 +312,7 @@ function drawMap(): void {
   const W = mapCv.width, H = mapCv.height, k = W / (WORLD.halfW * 2), X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
   mc.clearRect(0, 0, W, H);
   mc.fillStyle = 'rgba(42,34,51,0.8)'; mc.beginPath(); mc.roundRect(0, 0, W, H, 16); mc.fill();
+  mc.fillStyle = 'rgba(196,200,206,0.30)'; mc.beginPath(); PLAZA.forEach(([x, y], i) => i ? mc.lineTo(X(x), Y(y)) : mc.moveTo(X(x), Y(y))); mc.fill();   // demi-place piétonne
   mc.fillStyle = 'rgba(236,220,186,0.42)'; for (const b of BLOCKS) { mc.beginPath(); b.forEach(([x, y], i) => i ? mc.lineTo(X(x), Y(y)) : mc.moveTo(X(x), Y(y))); mc.fill(); }
   mc.fillStyle = 'rgba(236,220,186,0.85)'; mc.beginPath(); mc.roundRect(X(-ISLAND.hw), Y(ISLAND.hh), ISLAND.hw * 2 * k, ISLAND.hh * 2 * k, ISLAND.radius * k); mc.fill();
   mc.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.kind === 'circle' && s.tag === 'fountain') { mc.beginPath(); mc.arc(X(s.x), Y(s.y), Math.max(5, s.r * k), 0, 7); mc.fill(); }

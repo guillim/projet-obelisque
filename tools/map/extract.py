@@ -184,7 +184,47 @@ def extract(path):
     # à l'est, aucune surface relevée : la bordure est prise 0,9 m devant la file de candélabres du trottoir des Tuileries.
     out['kerbs'] = {'south': R(tops[len(tops) // 2]), 'east': R(min(p[0] for p in out['lamps'] if 100 < p[0] < HALF_W and abs(p[1]) < 150) - 0.9)}
     out['fountainSpacing'] = R(fts[0]['y'] - fts[1]['y'])
+    # Chaussées ouvertes aux voitures (axes relevés, hors tunnels) : base des trajets de la circulation automatique (T15).
+    # Depuis 2024, la moitié est de la place est piétonne : il n'y passe plus aucune voie ouverte aux voitures.
+    roads = {}
+    for w, (nd, t) in ways.items():
+        if t.get('highway') not in MOTOR or t.get('tunnel') == 'yes' or t.get('area') == 'yes' or len(nd) < 2: continue
+        pts = W(w)
+        if not any(abs(p[0]) < ROAD_BOX[0] and abs(p[1]) < ROAD_BOX[1] for p in pts): continue
+        lanes = int(t['lanes']) if t.get('lanes', '').isdigit() else 4
+        roads[w] = {'name': t.get('name', ''), 'lanes': lanes, 'oneway': t.get('oneway') == 'yes',
+                    'restricted': t.get('motor_vehicle', '') != '' or t.get('access', '') != '',
+                    'pts': [[R(x), R(y)] for x, y in pts]}
+    out['roads'] = dict(sorted(roads.items(), key=lambda kv: int(kv[0])))
+    out['plaza'] = plaza(roads, out['kerbs'])
     return out
+
+
+MOTOR = ('primary', 'primary_link', 'secondary', 'tertiary', 'residential', 'unclassified', 'service')
+ROAD_BOX = (112, 176)   # emprise du jeu + marge : on garde les chemins qui la touchent, en entier
+LANE_W = 3.2
+
+
+def plaza(roads, kerbs):
+    """Demi-place est piétonne : de la bordure est (trottoir des Tuileries) jusqu'au bord est des chaussées ouvertes à la
+    circulation générale, entre la bordure sud et le bord sud de la voie de desserte nord (accès réservé vers la rue de
+    Rivoli). Le bord ouest est calculé ligne par ligne : chaque axe est épaissi de sa demi-largeur (voies × LANE_W / 2)."""
+    general = [r for r in roads.values() if not r['restricted']]
+    north = min(p[1] for r in roads.values() if r['restricted'] and r['name'] == 'Place de la Concorde' for p in r['pts'] if p[0] > 0) - 6.0
+    south, east = kerbs['south'], kerbs['east']
+    samples = []
+    for r in general:
+        hw = r['lanes'] * LANE_W / 2
+        for (x1, y1), (x2, y2) in zip(r['pts'], r['pts'][1:]):
+            n = max(1, int(math.hypot(x2 - x1, y2 - y1) / 0.25))
+            samples += [(x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n, hw) for k in range(n + 1)]
+    edge = []
+    y = south
+    while y <= north + 1e-6:
+        xs = [px + math.sqrt(hw * hw - (py - y) ** 2) for px, py, hw in samples if abs(py - y) < hw and px < 60]
+        edge.append((max(xs), y)); y += 0.5
+    ring = [(east, south), (east, north)] + edge[::-1]
+    return [[round(x, 2), round(y, 2)] for x, y in simplify(ring, 0.3)]
 
 
 def write_ts(d, path):
@@ -207,6 +247,10 @@ def write_ts(d, path):
     L.append(f'export const OSM_HORSES: [number, number][] = {J(d["horses"])};')
     L.append(f'export const OSM_TREES: [number, number][] = {J([[round(x, 1), round(y, 1)] for x, y in d["trees"]])};')
     L.append(f'export const OSM_REF = {J({k: d[k] for k in ("obelisk", "obeliskFence", "islandBox", "squareBox", "north", "south", "east", "west", "kerbs")})};')
+    L.append('// Axes des chaussées ouvertes aux voitures, par identifiant de chemin OSM (sens de saisie ; voies : 4 si non renseigné ;')
+    L.append('// restricted : accès réservé, riverains ou ayants droit).')
+    L.append(f'export const OSM_ROADS: Record<string, {{ name: string; lanes: number; oneway: boolean; restricted: boolean; pts: [number, number][] }}> = {J(d["roads"])};')
+    L.append(f'export const OSM_PLAZA: [number, number][] = {J(d["plaza"])};   // demi-place est piétonne (depuis 2024)')
     open(path, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 
 
@@ -215,6 +259,8 @@ def preview(d, path):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Polygon, Circle
     fig, ax = plt.subplots(figsize=(9, 13))
+    ax.add_patch(Polygon(d['plaza'], fc='#cfd3d6', ec='#789', lw=0.6))
+    for r in d['roads'].values(): ax.plot([p[0] for p in r['pts']], [p[1] for p in r['pts']], c='#c60' if r['restricted'] else '#e33', lw=1)
     ax.add_patch(Polygon(d['island'], fc='#e4d3ae', ec='k', lw=0.6))
     for b in d['blocks']: ax.add_patch(Polygon(b, fc='#d9c8a4', ec='k', lw=0.6))
     for b in d['islets']: ax.add_patch(Polygon(b, fc='#d9c8a4', ec='k', lw=0.6))
@@ -241,4 +287,4 @@ if __name__ == '__main__':
     json.dump(d, open(os.path.join(HERE, 'concorde.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     write_ts(d, os.path.join(HERE, '..', '..', 'shared', 'map-data.ts'))
     if '--preview' in sys.argv: preview(d, os.path.join(HERE, 'preview.png'))
-    print({k: (len(v) if isinstance(v, list) else v) for k, v in d.items() if k not in ('island', 'blocks')})
+    print({k: (len(v) if isinstance(v, (list, dict)) else v) for k, v in d.items() if k not in ('island', 'blocks')})

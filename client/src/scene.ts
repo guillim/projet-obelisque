@@ -3,7 +3,7 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Lane, type Prop } from '@shared/world';
+import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANES, makeProps, PLAZA, START_LINE, STATICS, WORLD, type Prop } from '@shared/world';
 import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 
 const HAZE = 0xf1d3ac;
@@ -35,7 +35,6 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     const s = W / (WORLD.halfW * 2);
     const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
     const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
-    const lane = (l: Lane, d = 0) => roundRect(g, X(-l.a - d), Y(l.b + d), (l.a + d) * 2 * s, (l.b + d) * 2 * s, (l.r + d) * s);
     const joints = (step: number, alpha: number) => { g.lineWidth = 1; g.strokeStyle = `rgba(130,108,76,${alpha})`;
       for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
       for (let y = -WORLD.halfH; y <= WORLD.halfH; y += step) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); } };
@@ -49,16 +48,18 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     ];
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     g.fillStyle = '#d9c8a4'; g.fill(); g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke(); g.clip(); joints(3, 0.25); g.restore();
-    // Usure : bandes plus sombres là où passent les roues ; files en pointillés
-    g.lineWidth = 2.2 * s; g.strokeStyle = 'rgba(30,28,34,0.10)';
-    for (const l of LANES) for (const d of [-0.8, 0.8]) { lane(l, d); g.stroke(); }
-    g.setLineDash([3 * s, 5 * s]); g.lineWidth = 0.22 * s; g.strokeStyle = 'rgba(245,240,225,0.7)';
-    for (const l of LANE_EDGES) { lane(l); g.stroke(); }
-    g.setLineDash([]);
-    // Passages piétons dans les quatre ouvertures de l'axe
+    // Usure : bandes plus sombres là où passent les roues, le long des trajets de la circulation (chaussées ouest)
+    g.lineWidth = 3.2 * s; g.strokeStyle = 'rgba(30,28,34,0.10)'; g.lineJoin = 'round';
+    for (const l of LANES) { g.beginPath(); for (let i = 0; i <= l.n; i++) { const k = i % l.n; if (i) g.lineTo(X(l.x[k]), Y(l.y[k])); else g.moveTo(X(l.x[k]), Y(l.y[k])); } g.stroke(); }
+    // Passages piétons dans les ouvertures de l'axe (celui de l'est, sur la demi-place piétonne, est recouvert ci-dessous)
     g.fillStyle = 'rgba(245,240,225,0.8)';
     for (const sx of [-1, 1]) for (let i = -7; i <= 7; i++) g.fillRect(X(sx * 73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
     for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
+    // Demi-place est piétonne (T15, version simple ; D-1 affinera les matériaux) : surface plane gris clair, sans marquage,
+    // grandes dalles à peine marquées, liseré de bordure côté chaussée
+    g.fillStyle = '#c3bfb7'; poly(PLAZA); g.fill();
+    g.save(); g.clip(); joints(6, 0.12); speckle(g, W, H, 9000, 0.035, 5); g.restore();
+    g.lineWidth = 0.35 * s; g.strokeStyle = '#8f8a82'; poly(PLAZA); g.stroke();
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) {
       g.fillStyle = '#d9c8a4'; poly(b); g.fill(); g.save(); g.clip(); joints(3, 0.25); g.restore();

@@ -25,6 +25,10 @@ await shot('v2-est', view, foot(62, -5, 0.06));
 await shot('v2-fosse', view, foot(60, 22, 0.9));
 await shot('v5-dessus', () => { const g = window.__game; g.setWalker({ x: 22, y: -41, vx: 0, vy: 0 }); g.step(1); document.body.classList.add('nohud'); g.shot(-2, 300, 0, 0, 0, 0, 62); return null; });
 await p.screenshot({ path: '../qa/v5-dessus.jpg', type: 'jpeg', quality: 82 });
+// T15 : plan de circulation réel vu du ciel (grand axe à l'horizontale, nord à gauche, rue Royale comprise), puis vue
+// plongeante depuis le nord-est : demi-place piétonne à l'est, circulation automatique sur les chaussées ouest.
+await shot('v6-circulation-dessus', () => { const g = window.__game; document.body.classList.add('nohud'); g.step(300); g.shot(-1, 240, -40, 0, 0, -40, 55); return null; });
+await shot('v6-circulation-oblique', () => { const g = window.__game; g.step(1); g.shot(95, 45, -150, -20, 0, -10, 55); return null; });
 await shot('v2-voiture', async () => { const g = window.__game; g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: 38, y: -30, vy: 18 }); g.step(40); const r = g.render(); return { calls: r.calls, mode: g.mode() }; });
 await shot('v3-choc-pieton', async () => { const g = window.__game; const pd = g.peds[0]; pd.st.x = 24; pd.st.y = -20; pd.down = 0; pd.tilt = 0; pd.z = 0;
   g.setCar(0, { x: 24, y: -32, h: Math.PI / 2, vx: 0, vy: 16, vf: 16 }); let hit = -1; for (let i = 0; i < 70; i++) { g.step(1); if (hit < 0 && pd.down > 0) hit = i; if (hit >= 0 && i - hit > 16) break; }

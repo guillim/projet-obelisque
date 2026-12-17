@@ -98,13 +98,22 @@ import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 
 describe('circulation', () => {
   it('roule sans se rentrer dedans et reste sur la chaussée', () => {
-    const cars = makeTraffic(12);
+    const cars = makeTraffic(12); let moving = 0;
+    expect(new Set(cars.map(c => c.lane)).size).toBe(LANES.length);
     for (let i = 0; i < 60 * 60; i++) {
       stepTraffic(cars, [], DT);
-      if (i % 30 === 0) for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++)
-        expect(Math.hypot(cars[a].st.x - cars[b].st.x, cars[a].st.y - cars[b].st.y)).toBeGreaterThan(4.6);
+      // Jamais en contact (deux files côte à côte : 3 m d'axe à axe) ; sur une même boucle, jamais à moins de 4,6 m à la file
+      if (i % 30 === 0) for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) {
+        expect(Math.hypot(cars[a].st.x - cars[b].st.x, cars[a].st.y - cars[b].st.y)).toBeGreaterThan(2.4);
+        if (cars[a].lane === cars[b].lane) { const L = laneLength(LANES[cars[a].lane]), d = ((cars[a].s - cars[b].s) % L + L) % L; expect(Math.min(d, L - d)).toBeGreaterThan(4.6); }
+      }
     }
-    for (const c of cars) { expect(c.v).toBeGreaterThan(5); expect(surfaceAt(c.st.x, c.st.y)).toBe('road'); expect(Math.abs(c.st.x)).toBeLessThan(47); expect(Math.abs(c.st.y)).toBeLessThan(93); }
+    for (const c of cars) {
+      if (c.v > 5) moving++;
+      if (Math.abs(c.st.y) < WORLD.halfH) expect(surfaceAt(c.st.x, c.st.y)).toBe('road');
+      expect(Math.abs(c.st.x)).toBeLessThan(WORLD.halfW); expect(c.st.x).toBeLessThan(20); expect(c.st.y).toBeLessThan(260); expect(c.st.y).toBeGreaterThan(-140);
+    }
+    expect(moving).toBeGreaterThan(6);   // les autres ralentissent dans un virage
   });
   it('s\'arrête devant un obstacle puis repart', () => {
     const cars = makeTraffic(2).filter(c => c.lane === 0), c = cars[0];
@@ -113,7 +122,34 @@ describe('circulation', () => {
     for (let i = 0; i < 300; i++) stepTraffic(cars, [ob], DT);
     expect(c.v).toBeLessThan(0.2); expect(Math.hypot(ob.x - c.st.x, ob.y - c.st.y)).toBeGreaterThan(5);
     for (let i = 0; i < 300; i++) stepTraffic(cars, [], DT);
-    expect(c.v).toBeGreaterThan(7); expect(laneLength(LANES[0])).toBeGreaterThan(300);
+    expect(c.v).toBeGreaterThan(3); expect(laneLength(LANES[0])).toBeGreaterThan(300);
+  });
+});
+
+describe('plan de circulation réel (T15)', () => {
+  it('les voies automatiques ne passent jamais sur la demi-place piétonne ni hors de la chaussée, et ne se croisent pas', () => {
+    const bad: string[] = [];
+    LANES.forEach((l, k) => {
+      for (let i = 0; i < l.n; i++) {
+        const nx = -Math.sin(l.h[i]), ny = Math.cos(l.h[i]);
+        for (const d of [-1.1, 0, 1.1]) {   // axe et flancs d'une voiture (1,9 m de large, plus une marge)
+          const x = l.x[i] + nx * d, y = l.y[i] + ny * d, s = surfaceAt(x, y);
+          if (s === 'plaza' || (Math.abs(y) < WORLD.halfH && s !== 'road')) bad.push(`voie ${k} sur ${s} (${x.toFixed(1)}, ${y.toFixed(1)})`);
+        }
+      }
+      for (let i = 0; i < l.n; i += 2) for (let j = k + 1; j < LANES.length; j++) {
+        const d = laneDist(LANES[j], l.x[i], l.y[i]); if (d < 2.6) bad.push(`voies ${k} et ${j} à ${d.toFixed(1)} m (${l.x[i].toFixed(1)}, ${l.y[i].toFixed(1)})`);
+      }
+    });
+    expect(bad).toEqual([]);
+    // La demi-place est bien piétonne et couvre la moitié est, du sud au nord
+    for (const [x, y] of [[40, 0], [30, -110], [95, 120], [60, -136], [25, 90]]) expect(surfaceAt(x, y)).toBe('plaza');
+    for (const l of LANES) for (let i = 0; i < l.n; i++) expect(l.x[i]).toBeLessThan(15);
+  });
+  it('les voitures automatiques ralentissent dans les virages serrés', () => {
+    const l = LANES[0]; let slow = 0, fast = 0;
+    for (let i = 0; i < l.n; i++) { if (l.vmax[i] < 6) slow++; if (l.vmax[i] > 10) fast++; }
+    expect(slow).toBeGreaterThan(20); expect(fast).toBeGreaterThan(l.n / 3);
   });
 });
 
@@ -164,10 +200,10 @@ describe('carte réelle (OpenStreetMap)', () => {
     expect(ISLAND.hw * 2).toBeGreaterThan(29); expect(ISLAND.hw * 2).toBeLessThan(32); expect(ISLAND.hh * 2).toBeGreaterThan(155); expect(ISLAND.hh * 2).toBeLessThan(160);
     expect(OSM_FOUNTAINS[0][1] - OSM_FOUNTAINS[1][1]).toBeGreaterThan(125); expect(OSM_FOUNTAINS[0][1] - OSM_FOUNTAINS[1][1]).toBeLessThan(130);
     expect(OSM_PAVILIONS.length).toBe(8); expect(BLOCKS.length).toBe(8);
-    expect(surfaceAt(0, 40)).toBe('island'); expect(surfaceAt(70, 50)).toBe('block'); expect(surfaceAt(38, 0)).toBe('road'); expect(surfaceAt(-60, 168)).toBe('walk'); expect(surfaceAt(0, 168)).toBe('road');
+    expect(surfaceAt(0, 40)).toBe('island'); expect(surfaceAt(70, 50)).toBe('block'); expect(surfaceAt(38, 0)).toBe('plaza'); expect(surfaceAt(-38, 0)).toBe('road'); expect(surfaceAt(-60, 168)).toBe('walk'); expect(surfaceAt(0, 168)).toBe('road');
   });
   it('voitures garées, points d\'apparition et pièces : hors des files, hors des obstacles, dans les limites', () => {
-    for (const [x, y] of CAR_SPAWNS) { expect(surfaceAt(x, y)).toBe('road'); expect(clear(x, y, 1.5)).toBe(true); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(4.5); }
+    for (const [x, y] of CAR_SPAWNS) { expect(['road', 'plaza']).toContain(surfaceAt(x, y)); expect(clear(x, y, 1.5)).toBe(true); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(4.5); }
     for (let id = 0; id < 18; id++) { const [x, y] = spawnPoint(id); expect(clear(x, y, 0.6)).toBe(true); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(3); }
     expect(COINS.length).toBe(14);
     for (const [x, y] of COINS) { expect(clear(x, y, 1.2)).toBe(true); expect(Math.abs(x)).toBeLessThan(WORLD.halfW - 2); expect(Math.abs(y)).toBeLessThan(WORLD.halfH - 2); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(2.5); }
@@ -177,7 +213,7 @@ describe('carte réelle (OpenStreetMap)', () => {
     for (const s of STATICS) for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : 2);
     const sig = makeProps().filter(p => p.kind === 1); expect(sig.length).toBeGreaterThanOrEqual(6);
     for (const p of sig) for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(3);
-    for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(surfaceAt(x, 0)).toBe('road');
+    for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(['road', 'plaza']).toContain(surfaceAt(x, 0));
   });
   // Les trois tests suivants empêchent le retour des défauts relevés à la relecture de T6 : mobilier posé sur la chaussée,
   // volumes de collision hors de l'aire de jeu, potelets hors du terre-plein peint, interstice derrière les bancs.
