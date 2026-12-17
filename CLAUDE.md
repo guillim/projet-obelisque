@@ -81,6 +81,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 - `InstancedMesh` everywhere, merged static geometry with vertex colours, around 100 to 140 draw calls.
 - Ground shadows baked; one single 1024 px dynamic shadow that follows the player.
 - Silhouette billboards for distant monuments, point clouds for lamp glows.
+- One shared `vcMetal` material for all metalwork: the vertex-colour alpha carries metalness/roughness (1 = gold, 2 = lit glass), so gilding costs no draw call; lamps and rostral columns have near/far instanced LODs (45 m), reassigned when the player moves 4 m.
 - Environment map generated from the painted sky; detail texture injected with `onBeforeCompile`.
 - Performance guard, in this order: lower the pixel ratio (max 2, min 0.75), then turn off the dynamic shadow, then reduce the crowd to 12.
 
@@ -98,7 +99,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 ## 5. Repository map
 
 - `shared/` — deterministic simulation and protocol: `world.ts` (map, statics, lanes, props), `car.ts`, `walker.ts`, `lap.ts`, `traffic.ts`, `peds.ts`, `proto.ts` (constants, spawns, coins), `punch.ts` (punch rules).
-- `client/src/` — `main.ts` (loop, modes, hug, impacts, coins, tag, minimap, perf guards, `window.__game` test hooks), `scene.ts` (the square and vehicles), `people.ts` (character renderer and animation), `humans-data.ts` (generated, do not edit), `net.ts`, `input.ts`, `audio.ts`, `effects.ts`, `tuning.ts`.
+- `client/src/` — `main.ts` (loop, modes, hug, impacts, coins, tag, minimap, perf guards, `window.__game` test hooks), `scene.ts` (the square and vehicles), `ornements.ts` (lamps, rostral columns, obelisk gilding, fountains, statues; the shared `vcMetal` material), `people.ts` (character renderer and animation), `humans-data.ts` (generated, do not edit), `net.ts`, `input.ts`, `audio.ts`, `effects.ts`, `tuning.ts`.
 - `client/test/` — `sim.test.ts` (vitest), `shots.mjs`, `cast.mjs`, `anim.mjs`, `punch.mjs`, `takedown.mjs`, `sol.mjs`, `cars.mjs`, `multi.mjs` (Playwright).
 - `server/` — `index.ts` (HTTP static + `ws` relay), `bots.mjs` (load test).
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`.
