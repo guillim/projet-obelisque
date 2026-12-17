@@ -132,6 +132,7 @@ Test notes: Playwright runs system Chrome with `--use-angle=swiftshader` in `#te
 ## 8. How to work with the owner
 
 - He wants long autonomous stretches of work, not questions. If a choice truly changes the outcome, ask one A/B question; otherwise pick the sensible default and say so in one line.
+- **Never end a turn asking him to test on his iPhone or to confirm a default** (his words, 17 Dec: autonomous for 99 % of the cases). Publish, push, note what is unverified in `PLAN.md`, and take the next task. He will test when he wants to.
 - Replies are read on a phone: lead with the result, keep it short.
 - Be honest about limits. Say what is not photoreal, what is untested, what is blocked.
 - Do not leave abandoned code or infrastructure behind.
