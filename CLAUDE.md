@@ -121,7 +121,7 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
+1. `npx tsc --noEmit` clean and `npx vitest run` green (28 tests on 17 Dec, the count grows with each task; including one that fails if any solid street furniture stands on drivable road or outside the map).
 2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/anim.mjs` (frame sequences of walk, run, idle, get-up, punch) and `node test/punch.mjs` (three punches on the Mannequin and one on a pedestrian, game camera, 5 checks): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
 3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 20 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
