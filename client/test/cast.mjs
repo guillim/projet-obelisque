@@ -72,9 +72,12 @@ await t4('sourire', { list: [0, 2, 4, 6, 8].map(pf => ({ pf, w: [0, 1, 0, 0] }))
 await t4('surprise', { list: [0, 2, 4, 6, 8].map(pf => ({ pf, w: [0, 0, 0.42, 1] })) });
 await t4('surprise-profil', { list: [1, 3, 5, 7, 9].map(pf => ({ pf, w: [0, 0, 0.42, 1], dh: 1.1 })) });
 await t4('torpeur', { list: [1, 3, 5, 7, 9].map(pf => ({ pf, lull: true })) });
-// T17 : coiffures, les dix profils de face, de trois quarts, de profil et de dos (cinq têtes par image, caméra à 2,6 m)
+// T17 : coiffures, les dix profils de face, de trois quarts, de profil et de dos (cinq têtes par image, caméra à 2,8 m, champ élargi
+//  pour qu'aucune tête ne soit coupée), puis un gros plan de trois quarts arrière et de trois quarts avant par profil (lisière, nuque, bord de la coque).
 for (const [nm, dh] of [['face', 0], ['trois-quarts', 0.75], ['profil', 1.5708], ['dos', 3.1416]]) for (const half of [0, 1])
-  await shot4(`t17-tetes-${nm}-${half + 1}`, o => window.__faces(o), { list: [0, 1, 2, 3, 4].map(k => ({ pf: half * 5 + k, w: [0, 0, 0, 0], dh })), gap: 0.5, dist: 2.6, fov: 20 }, [0.22, 0.78]);
+  await shot4(`t17-tetes-${nm}-${half + 1}`, o => window.__faces(o), { list: [0, 1, 2, 3, 4].map(k => ({ pf: half * 5 + k, w: [0, 0, 0, 0], dh })), gap: 0.56, dist: 2.8, fov: 28 }, [0.2, 0.8]);
+for (let pf = 0; pf < 10; pf++)
+  await shot4(`t17-gros-plan-${pf}`, o => window.__faces(o), { list: [{ pf, w: [0, 0, 0, 0], dh: 0.6 }, { pf, w: [0, 0, 0, 0], dh: 2.5 }], gap: 0.5, dist: 1.1, fov: 24 }, [0.16, 0.84]);
 // Câlin : les deux à 0,4 m, de trois quarts, caméra à hauteur de visage ; les sourires viennent des drapeaux de la pose, pas de poids imposés
 await shot4('t4-calin', () => { const g = window.__game, P = g.people, th = 0.8, d = 2.4;
   for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; } g.setWalker({ x: -70, y: 50 }); g.step(1); g.render(); for (let i = 0; i < 60; i++) P.hide(i);

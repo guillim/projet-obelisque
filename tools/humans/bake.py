@@ -334,10 +334,18 @@ def paint(P, aT, lT, wa, wl, wh, p, pi):
     hl = hairline(P, p) + (n2 - 0.5) * 0.07 + (n3 - 0.5) * 0.05
     d = P - HEADC; az = np.arctan2(d[:, 0], d[:, 2]); strand = noise(np.stack([az * 6.0, y * 0.5, np.zeros(n)], 1), 6.0, 2)
     fine = noise(np.stack([az * 18.0, y * 1.1, np.zeros(n) + 2], 1), 9.0, 2)
-    hm = sst(-0.035, 0.035, hl) * (wh > 0.4) * (y > 6.2)
-    tone = (0.55 + 0.7 * strand + 0.35 * (fine - 0.5)) * (0.8 + 0.2 * sst(0.0, 0.3, hl))
-    blend(hair * np.clip(tone, 0.3, 1.5)[:, None], hm, 0.72 if p['style'] == 3 else 1.0)
-    blend(skin * 0.85, (1 - hm) * (wh > 0.4) * sst(-0.1, -0.01, hl) * (y > 6.9), 0.25 * min(1, p['vol'] / 0.2))   # ombre d'un centimètre sous la lisière, discrète
+    if p['style'] in SHELL:   # sous une coque : même ton que le bord de la coque, et la peinture s'efface sur 2 cm sous la lisière (pas de bande sombre en nuque)
+        hm = sst(-0.2, 0.0, hl) * (wh > 0.4) * (y > 6.2); tone = 0.85 + 0.45 * strand + 0.25 * (fine - 0.5)
+        blend(hair * np.clip(tone, 0.3, 1.5)[:, None], hm, 1.0)
+    elif p['style'] == 3:   # tondu : la peau transparaît sous un poivre-et-sel fin, bord en dégradé de 1,5 cm
+        dots = noise(np.stack([az * 40.0, y * 2.2, np.zeros(n) + 5], 1), 11.0, 2)
+        hm = sst(-0.15, 0.03, hl) * (wh > 0.4) * (y > 6.2); stub = np.clip(0.3 + 0.9 * (dots - 0.4) + 0.25 * (fine - 0.5), 0, 1)
+        blend(hair * 0.9 * (0.8 + 0.4 * strand)[:, None], hm * stub, 0.75)
+    else:
+        hm = sst(-0.035, 0.035, hl) * (wh > 0.4) * (y > 6.2)
+        tone = (0.55 + 0.7 * strand + 0.35 * (fine - 0.5)) * (0.8 + 0.2 * sst(0.0, 0.3, hl))
+        blend(hair * np.clip(tone, 0.3, 1.5)[:, None], hm, 1.0)
+        blend(skin * 0.85, (1 - hm) * (wh > 0.4) * sst(-0.1, -0.01, hl) * (y > 6.9), 0.25 * min(1, p['vol'] / 0.2))   # ombre d'un centimètre sous la lisière, discrète
     # vêtements
     shoe, pants, shirt = regions(P, aT, lT, wa, wl, wh, p)
     fold = noise(P * [1.6, 0.5, 1.6], 2.2, 3); weave = n3
@@ -378,9 +386,11 @@ def swatches(img, p):
     coarse = gaussian_filter(r.random(168), 1.6); fine = gaussian_filter(r.random(168 * 2), 0.5)
     sx = lambda a, scale=1: a[(np.round(xs * scale).astype(int) % len(a))]
     st = 0.62 + 0.55 * sx(coarse) + 0.3 * (sx(fine, 2) - 0.5); st = st * (1 - 0.18 * np.exp(-((v - 0.28) / 0.1) ** 2) * (sx(coarse) < 0.5))
-    shade = (0.78 + 0.36 * v) * (1 + 0.25 * np.exp(-((v - 0.22) / 0.14) ** 2))   # racines sombres, reflet sur le dessus
-    hc = hair * (1 - 0.3 * (p['style'] == 3)) + hexc(p['skin']) * 0.3 * (p['style'] == 3)   # coupe très courte : la peau transparaît
-    img[32:176, 848:1016] = np.clip(hc[None, None] * (st * shade)[..., None], 0, 1)
+    shade = (0.74 + 0.4 * v) * (1 + 0.32 * np.exp(-((v - 0.22) / 0.14) ** 2))   # racines sombres au sommet, reflet sur le dessus
+    tone = 0.9 + 0.2 * gaussian_filter(r.random((144, 168)), 9)   # variation lente de ton d'une zone à l'autre
+    dark = 1 - np.clip(hair.mean() / 0.45, 0, 1)   # cheveux sombres : les mèches claires sont ajoutées, pas seulement multipliées
+    sheen = (0.05 + 0.1 * dark) * (sx(coarse) > 0.58) * (0.4 + 0.6 * np.exp(-((v - 0.22) / 0.2) ** 2)) + 0.03 * dark * (sx(fine, 2) - 0.5)
+    img[32:176, 848:1016] = np.clip(hair[None, None] * (st * shade * tone)[..., None] + sheen[..., None] * np.array([1.0, 0.95, 0.9]), 0, 1)
     return img
 
 def detail(img, matid, size, seed):
@@ -423,44 +433,61 @@ def sphere(c, r, n=12, m=8):
     Nn = np.array(Vv); return np.array(c) + Nn * r, Nn, np.array(T)[:, ::-1]
 HAIR_UV = lambda Vv: np.stack([(8 + (np.arctan2(Vv[:, 0], Vv[:, 2] - HEADC[2]) / np.pi * 0.5 + 0.5) * 112) / 1024, 1 - (630 + np.clip((8.7 - Vv[:, 1]) / 3.4, 0, 1) * 160) / 1024], 1)
 DARK_UV = lambda Vv: np.tile([[30 / 1024, 1 - 822 / 1024]], (len(Vv), 1))
-SHELL = (0, 3)   # styles qui reçoivent une coque de cheveux (court, très court) ; 1 = carré, 2 = chignon
+SHELL = (0, 1)   # styles qui reçoivent une coque de cheveux (court, carré) ; 2 = chignon (sphère), 3 = tondu (peint, sans coque)
+EAR = (np.abs(V0[:, 0]) > 0.76) & (V0[:, 1] < 7.5)   # oreilles du maillage de base : exclues du rayon du crâne (sinon la coque faisait une marche au-dessus de l'oreille)
 def orient(Vv, Nn, T):
     """Un seul sens d'enroulement, vers l'extérieur : les normales ne sont plus embarquées (pack.py), le client les recalcule
     à partir des triangles. Un chignon enroulé à l'envers faisait un disque sombre, un carré à double face une normale nulle."""
     fn = np.cross(Vv[T[:, 1]] - Vv[T[:, 0]], Vv[T[:, 2]] - Vv[T[:, 0]]); flip = (fn * Nn[T].mean(1)).sum(1) < 0
     T = T.copy(); T[flip] = T[flip][:, ::-1]; return Vv, Nn, T
 def hair_shell(p, Pb, J):
-    """Coque de cheveux des coupes courtes (T17) : surface décalée du crâne nu de 1,5 à 3 cm (plus épaisse dessus et derrière),
-    qui s'amincit jusqu'à rentrer sous la peau à la lisière. Grille azimut × rangs : calotte sphérique autour d'un centre au milieu
-    du crâne jusqu'à l'équateur, puis rangs cylindriques qui descendent jusqu'à la lisière (nuque), pôle au sommet."""
-    hv = np.where((wHead > 0.5) & bodyMask & (V0[:, 1] > 6.0))[0]; hl = hairline(V0[hv], p); Q = Pb[hv]
-    top = Q[:, 1].max(); edge = np.abs(hl) < 0.1; inh = hl > -0.25
+    """Coque de cheveux (T17) : surface décalée du crâne nu de 1,5 à 3 cm (plus épaisse dessus et derrière), qui s'amincit
+    jusqu'à rentrer sous la peau à la lisière (bord en biseau sur les deux derniers centimètres, dernier rang 5 mm sous la peau).
+    Grille azimut × rangs : calotte sphérique autour d'un centre au milieu du crâne jusqu'à l'équateur, puis rangs cylindriques
+    qui descendent jusqu'à la lisière, pôle au sommet. Les rangs se resserrent vers la lisière pour que le bord suive sa courbe.
+    Carré (style 1) : même calotte, puis des rangs qui tombent droit (oreilles comprises dans le rayon) jusqu'au niveau du cou ;
+    devant, le bas remonte en S jusqu'à la lisière de la tempe (pas de pointe sous la mâchoire)."""
+    bob = p['style'] == 1
+    hv = np.where((wHead > 0.5) & bodyMask & (V0[:, 1] > 6.0))[0]; hl = hairline(V0[hv], p); Q = Pb[hv]; ear = EAR[hv]
+    top = Q[:, 1].max(); edge = np.abs(hl) < 0.1; inh = (hl > -0.25) & ~ear
     rh = np.hypot(Q[inh, 0], Q[inh, 2] - Q[inh, 2].mean()).max(); c = np.array([0, top - rh * 0.95, Q[inh, 2].mean()])
     d = Q - c; rr = np.linalg.norm(d, axis=1); dn = d / rr[:, None]; az = np.arctan2(d[:, 0], d[:, 2]); el = np.arccos(np.clip(dn[:, 1], -1, 1)); rxz = np.hypot(d[:, 0], d[:, 2])
-    M, K = 26, 9; thick = (1.0 if p['style'] == 0 else 0.22) * (0.15 + 0.16 * p['vol'] / 0.3)   # 1,5 cm + jusqu'à 1,6 cm sur le dessus
+    M, K, K2 = (24, 7, 4) if bob else (26, 9, 0); thick = 0.15 + 0.16 * p['vol'] / 0.3   # 1,5 cm + jusqu'à 1,6 cm sur le dessus
+    ts = np.linspace(0, 1, K + 1)[1:] ** 0.8   # rangs plus serrés vers la lisière
     azs = np.linspace(-np.pi, np.pi, M, endpoint=False); yh = np.zeros(M); elh = np.zeros(M)
     for i, a in enumerate(azs):
-        sel = edge & (np.abs(((az - a + np.pi) % (2 * np.pi)) - np.pi) < 0.3)
-        yh[i] = (Q[sel, 1].mean() if sel.any() else Q[edge, 1].min()) + 0.3 * sst(1.5, 2.4, abs(a)); elh[i] = el[sel].mean() if sel.any() else np.pi / 2   # nuque : la coque s'arrête 3 cm au-dessus de la lisière peinte
-    yh = gaussian_filter(yh, 1.0, mode='wrap'); elh = np.minimum(gaussian_filter(elh, 1.0, mode='wrap'), np.pi / 2)
+        sel = edge & (np.abs(((az - a + np.pi) % (2 * np.pi)) - np.pi) < 0.22)
+        yh[i] = (Q[sel, 1].mean() if sel.any() else Q[edge, 1].min()) + 0.1 * sst(1.6, 2.4, abs(a)); elh[i] = el[sel].mean() if sel.any() else np.pi / 2   # nuque : 1 cm au-dessus de la lisière peinte
+    yh = gaussian_filter(yh, 0.7, mode='wrap'); elh = np.minimum(gaussian_filter(elh, 0.7, mode='wrap'), np.pi / 2)
     def radius(a, e):   # rayon du crâne dans la direction (a, e) : plus grande projection des sommets d'un petit cône
         dd = np.array([np.sin(e) * np.sin(a), np.cos(e), np.sin(e) * np.cos(a)]); cosang = dn @ dd
         sel = (cosang > np.cos(0.2)) & inh; return (rr[sel] * cosang[sel]).max() if sel.any() else rh
-    def radius_cyl(a, y):   # rayon horizontal du crâne à la hauteur y (maximum cumulé vers le bas : la coque tombe droit)
-        sel = inh & (np.abs(((az - a + np.pi) % (2 * np.pi)) - np.pi) < 0.2) & (Q[:, 1] >= y - 0.1); return rxz[sel].max() if sel.any() else rh
-    Vv = [c + [0, radius(0, 0) + thick * 1.1, 0]]; Nn = [np.array([0, 1.0, 0])]; UVs = [[0.5, 0.0]]
-    for k in range(1, K + 1):
-        t = k / K
+    def radius_cyl(a, y, ears=False):   # rayon horizontal à la hauteur y (maximum cumulé vers le bas : la coque tombe droit)
+        sel = (inh | (ears & ear)) & (np.abs(((az - a + np.pi) % (2 * np.pi)) - np.pi) < 0.2) & (Q[:, 1] >= y - 0.1); return rxz[sel].max() if sel.any() else rh
+    drop = lambda a: sst(1.2, 2.0, abs(a))   # carré : part de la longueur qui pend (0 devant la tempe, 1 derrière l'oreille)
+    vcap = 0.6 if bob else 1.0   # part de la nappe de mèches réservée à la calotte
+    Vv = [c + [0, radius(0, 0) + thick * 1.1, 0]]; Nn = [np.array([0, 1.0, 0])]; UVs = [[0.5, 0.0]]; rlast = np.zeros(M)
+    for t in ts:
         for i, a in enumerate(azs):
             Ls = elh[i] * rh; L = Ls + max(0, c[1] - yh[i]) * (elh[i] >= np.pi / 2 - 1e-3); s_ = t * L
             if s_ <= Ls: e = s_ / rh; r = radius(a, e); dd = np.array([np.sin(e) * np.sin(a), np.cos(e), np.sin(e) * np.cos(a)]); base = c
             else: e = np.pi / 2; r = radius_cyl(a, c[1] - (s_ - Ls)); dd = np.array([np.sin(a), 0, np.cos(a)]); base = np.array([c[0], c[1] - (s_ - Ls), c[2]])
-            w = thick * (0.55 + 0.55 * np.cos(e) ** 2 + 0.35 * max(0, -np.cos(a)) * np.sin(e) ** 2) * (1 - 0.5 * sst(1.5, 2.4, abs(a)) * sst(0.5, 1.0, t))   # dessus et arrière plus épais, nuque dégradée
-            w = w * (1 + 0.12 * (noise(np.array([[a * 1.5, e * 2, 0]]), 1.0, 2)[0] - 0.5)) * sst(1.0, 0.72, t) - 0.03 * sst(0.8, 1.0, t)   # rentre sous la peau à la lisière
-            Vv.append(base + dd * (r + w)); Nn.append(dd); UVs.append([abs(a) / np.pi, t])
+            w = thick * (0.55 + 0.55 * np.cos(e) ** 2 + 0.35 * max(0, -np.cos(a)) * np.sin(e) ** 2) * (1 - 0.4 * sst(1.6, 2.4, abs(a)) * sst(0.5, 1.0, t))   # dessus et arrière plus épais, nuque dégradée
+            w = w * (1 + 0.12 * (noise(np.array([[a * 1.5, e * 2, 0]]), 1.0, 2)[0] - 0.5))
+            feather = w * sst(0.93, 0.8, t) - 0.012 * sst(0.8, 0.93, t) - 0.04 * sst(0.93, 1.0, t)   # biseau : 0 à 1,5 cm de la lisière, dernier rang 5 mm sous la peau
+            if bob: w = feather + (w * 0.5 + 0.03 - feather) * drop(a) * sst(0.7, 1.0, t)   # le carré ne rentre sous la peau que devant
+            else: w = feather
+            rlast[i] = r + w; Vv.append(base + dd * (r + w)); Nn.append(dd); UVs.append([abs(a) / np.pi, t * vcap])
+    yend = J['joint-neck'][1] - p.get('len', 0.0)   # bas du carré au niveau du cou (pas sous la mâchoire)
+    for k in range(1, K2 + 1):
+        s = k / K2
+        for i, a in enumerate(azs):
+            ybot = yend + (yh[i] - yend) * (1 - drop(a)); yk = yh[i] + (ybot - yh[i]) * s
+            r = max(radius_cyl(a, yk, True) + (0.04 + 0.09 * np.sin(min(1, s * 1.4) * np.pi * 0.5) - 0.03 * s * s) * drop(a), rlast[i]) if drop(a) > 0 else rlast[i]   # décollé du crâne et des oreilles, de plus en plus vers le bas
+            rlast[i] = r; dd = np.array([np.sin(a), 0, np.cos(a)]); Vv.append(np.array([c[0], yk, c[2] - 0.06 * s * drop(a)]) + dd * r); Nn.append(dd); UVs.append([abs(a) / np.pi, vcap + (1 - vcap) * s])
     Vv, Nn = np.array(Vv), np.array(Nn); T = []
     for i in range(M): T.append([0, 1 + i, 1 + (i + 1) % M])
-    for k in range(K - 1):
+    for k in range(K + K2 - 1):
         for i in range(M):
             i0, i1 = 1 + k * M + i, 1 + k * M + (i + 1) % M; j0, j1 = i0 + M, i1 + M; T += [[i0, j0, i1], [i1, j0, j1]]
     T = np.array(T); fn = np.cross(Vv[T[:, 1]] - Vv[T[:, 0]], Vv[T[:, 2]] - Vv[T[:, 0]]); Ns = np.zeros_like(Vv)
@@ -479,28 +506,6 @@ def extras(p, P, J, Pb):
         e = J['joint-l-eye']; parts.append((*tube([0.06, e[1] + 0.03, e[2] + 0.22], [-0.06, e[1] + 0.03, e[2] + 0.22], 0.018), DARK_UV))
     if p['style'] == 2:
         h = J['joint-head']; parts.append((*sphere(h + [0, 1.02, -1.02], 0.46), HAIR_UV))
-    if p['style'] == 1:
-        # carré : une coque fermée qui épouse le crâne, des tempes jusqu'à la nuque, et tombe droit depuis le point le plus
-        # large de la tête (rayon du crâne mesuré par tranche d'azimut, maximum cumulé vers le bas), arrondie derrière.
-        axis = J['joint-head']; hv = np.where((wHead > 0.5) & bodyMask & (V0[:, 1] > 6.2))[0]
-        d = P[hv] - axis; azv = np.arctan2(d[:, 0], d[:, 2]); rad = np.hypot(d[:, 0], d[:, 2]); yv = P[hv, 1]; hlv = hairline(V0[hv], p)   # la lisière se lit dans la pose de base
-        M, K = 26, 7; yend = J['joint-neck'][1] - 0.15 - p.get('len', 0.0); grid = np.zeros((M, K + 1, 3))
-        for i, a in enumerate(np.linspace(1.25, 2 * np.pi - 1.25, M)):
-            a0 = (a + np.pi) % (2 * np.pi) - np.pi; sel = np.abs(((azv - a0 + np.pi) % (2 * np.pi)) - np.pi) < 0.22
-            edge = sel & (np.abs(hlv) < 0.12); ytop = (yv[edge].mean() if edge.any() else yv[sel].max()) + 0.04
-            for k in range(K + 1):
-                t = k / K; yk = ytop + (yend + 0.9 * max(0, 1 - min(i, M - 1 - i) / 5) - ytop) * t; r = rad[sel & (yv >= yk - 0.08)].max()   # bord avant coupé en biais : rien ne pend devant la joue
-                out = (0.02 + 0.11 * np.sin(min(1, t * 1.4) * np.pi * 0.5) - 0.04 * t * t) * min(1, min(i, M - 1 - i) / 3)   # les bords avant se plaquent sur la tempe
-                grid[i, k] = [axis[0] + np.sin(a0) * (r + out), yk, axis[2] + np.cos(a0) * (r + out) - 0.06 * t]
-        du = np.gradient(grid, axis=0); dv = np.gradient(grid, axis=1); Nn = np.cross(dv, du).reshape(-1, 3)
-        Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-9; Vv = grid.reshape(-1, 3); T = []
-        Nn *= np.sign(((Vv - axis) * [1, 0, 1] * Nn).sum(1, keepdims=True) + 1e-9)   # vers l'extérieur
-        for i in range(M - 1):
-            for k in range(K):
-                i0, i1, j0, j1 = i * (K + 1) + k, i * (K + 1) + k + 1, (i + 1) * (K + 1) + k, (i + 1) * (K + 1) + k + 1
-                T += [[i0, j0, i1], [j0, j1, i1]]
-        BOB_UV = lambda _: np.array([[(848 + abs((a + np.pi) % (2 * np.pi) - np.pi) / np.pi * 168) / 1024, 1 - (32 + k / K * 144) / 1024] for a in np.linspace(1.25, 2 * np.pi - 1.25, M) for k in range(K + 1)])
-        parts.append((Vv, Nn, np.array(T), BOB_UV))   # même nappe de mèches que la coque (T17)
     if not parts: return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 2)), np.zeros((0, 3), int)
     Vs, Ns, Us, Ts = [], [], [], []; o = 0
     for Vv, Nn, T, uvf in parts:
