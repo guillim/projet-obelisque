@@ -104,6 +104,22 @@ const bq = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game
 await A.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.safeUntil.clear(); }, [bq.x, bq.y]); await sleep(450);
 await A.evaluate(() => { window.__game.safeUntil.clear(); window.__game.takedown(); }); await sleep(900);
 check('juste relevé (immunité), le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0), JSON.stringify(bq));
+// Coup de pied (T20) : Chloé donne un coup de pied à Bob ; le serveur vérifie et relaie, Bob recule d'environ 1,8 m, Alice voit le geste.
+// Puis un coup de poing et, pendant que Bob titube encore, un coup de pied : le serveur le sait (dernier coup relayé), Bob tombe.
+await sleep(2500);
+const nearBob = async gap => { const p0 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); await C.evaluate(([x, y, gap]) => window.__game.setWalker({ x: x + gap, y, vx: 0, vy: 0, h: Math.PI }), [p0.x, p0.y, gap]); await sleep(450); return B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); };
+const kb0 = await nearBob(1.4);
+await C.evaluate(() => window.__game.kick()); await sleep(400);
+const seenK = await A.evaluate(c => window.__game.acts.get(c)?.[0], cId); await sleep(1100);
+const kb1 = await B.evaluate(() => ({ x: window.__game.walker.x, down: window.__game.meBody.down }));
+check('Chloé donne un coup de pied à Bob : il recule d\'environ 1,8 m sans tomber', kb1.down === 0 && kb0.x - kb1.x > 1.3 && kb0.x - kb1.x < 2.3, JSON.stringify({ kb0, kb1 }));
+check('Alice voit le coup de pied de Chloé', seenK === 7, String(seenK));
+await sleep(3200);
+await nearBob(1.1);
+await C.evaluate(() => window.__game.punch()); await sleep(380);
+await C.evaluate(() => window.__game.kick()); await sleep(700);
+check('coup de pied pendant que Bob titube encore : il tombe', await B.evaluate(() => window.__game.meBody.down > 0 || window.__game.meBody.tilt > 0.5), JSON.stringify(await B.evaluate(() => ({ down: window.__game.meBody.down, stag: window.__game.meBody.stag }))));
+{ const t0 = Date.now(); await sleep(4000); while (Date.now() - t0 < 12000 && await B.evaluate(() => window.__game.meBody.down > 0 || window.__game.meBody.tilt > 0.05)) await sleep(250); }
 // Promeneurs (T19) : sur le téléphone d'Alice, un promeneur la frappe puis la câline ; Bob voit son promeneur au même endroit faire le même geste.
 await sleep(6000);
 const aId = await A.evaluate(() => window.__game.net.id);

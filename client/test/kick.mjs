@@ -41,6 +41,7 @@ await sleep(150);
 await p.evaluate(([I]) => { const g = window.__game; g.minds[I].calm = false; g.npcAct(I, g.A_KICK, -2); }, [I]);
 const m0 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 sheets.promeneur = await frames('promeneur', 10, 150);
+await sleep(900);   // fin du titubement
 const m1 = await p.evaluate(() => { const g = window.__game; return { x: g.walker.x, y: g.walker.y, stag: g.meBody.stag, down: g.meBody.down }; });
 const pk = await p.evaluate(I => { const g = window.__game; return { act: g.pedAct[I], cd: g.minds[I].cd }; }, I);
 check('le promeneur m\'a donné un coup de pied : je recule d\'environ 1,8 m', Math.hypot(m1.x - m0.x, m1.y - m0.y) > 1.2, JSON.stringify({ m0, m1, pk }));
