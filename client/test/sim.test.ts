@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
 import { makeLap, stepLap } from '@shared/lap';
 import { WORLD } from '@shared/world';
-import { PUNCH_CD_MS, PUNCH_IMMUNE_S, PUNCH_RANGE, PUNCH_RUN_HOLD_MS, PUNCH_RUN_SPEED, STAGGER_S } from '@shared/proto';
+import { PUNCH_CD_MS, PUNCH_IMMUNE_S, PUNCH_RANGE, PUNCH_RUN_HOLD_MS, PUNCH_RUN_SPEED, STAGGER_S, TAKEDOWN_CONE_DEG, TAKEDOWN_DOWN_S, TAKEDOWN_IMMUNE_S, TAKEDOWN_RANGE, TAKEDOWN_SELF_S } from '@shared/proto';
 
 const DT = 1 / 60;
 const inp = (o: Partial<CarInput> = {}): CarInput => ({ steer: 0, throttle: 0, brake: 0, handbrake: false, ...o });
@@ -125,7 +125,7 @@ describe('circulation', () => {
   });
 });
 
-import { canBePunched, canPunch, makePeds, pickPunchTarget, punchPed, stepBody, stepPeds, stepStagger, strongPunch, trackSprint } from '@shared/peds';
+import { canBePunched, canBeTaken, canPunch, canTakedown, makePeds, pickPunchTarget, punchPed, stepBody, stepPeds, stepStagger, strongPunch, takedownPed, takedownSelf, TAKEDOWN_UP_S, trackSprint } from '@shared/peds';
 describe('promeneurs', () => {
   it('marchent, restent hors de la chaussée et s\'écartent d\'un joueur', () => {
     const peds = makePeds(36); let moved = 0; const x0 = peds.map(p => p.st.x);
@@ -198,6 +198,35 @@ describe('chocs', () => {
     const p = makeBody(makeWalker(c.x - c.r - WALKER_R - 0.3, c.y, 0)); punchPed(p, 1, 0, false); let dmin = Infinity;
     while (stepStagger(p, DT)) dmin = Math.min(dmin, Math.hypot(p.st.x - c.x, p.st.y - c.y));
     expect(dmin).toBeGreaterThan(c.r + WALKER_R - 1e-6); expect(p.st.x - (c.x - c.r - WALKER_R)).toBeLessThan(0.05);
+  });
+  it('prise : cible à 1,3 m dans un cône de ±50° seulement ; les deux tombent, celui qui balaie se relève le premier, puis la cible', () => {
+    expect(TAKEDOWN_RANGE).toBeLessThan(PUNCH_RANGE); expect(TAKEDOWN_CONE_DEG).toBeLessThan(70);
+    const tg = [{ x: 1.2, y: 0, up: true }, { x: 1.5, y: 0, up: true }, { x: 0.9 * Math.cos(1.0), y: 0.9 * Math.sin(1.0), up: true }, { x: 0.9 * Math.cos(0.7), y: 0.9 * Math.sin(0.7), up: false }];
+    expect(pickPunchTarget(0, 0, 0, tg, TAKEDOWN_RANGE, TAKEDOWN_CONE_DEG)).toBe(0);              // 1,2 m devant : oui ; 1,5 m : hors portée ; à 57° : hors cône ; à 40° mais au sol : non
+    expect(pickPunchTarget(0, 0, 0.6, tg, TAKEDOWN_RANGE, TAKEDOWN_CONE_DEG)).toBe(2);            // tourné de 34° : la cible à 57° entre dans le cône
+    expect(pickPunchTarget(0, 0, 0, tg)).toBe(2);                                                   // le coup de poing (±70°, 1,7 m) garde ses propres règles : la plus proche, à 57°
+    const a = makeBody(makeWalker(60, -40, 0)), v = makeBody(makeWalker(61.1, -40, Math.PI));
+    expect(canTakedown(a)).toBe(true); expect(takedownPed(v, 1, 0)).toBe(true); takedownSelf(a, 1, 0);
+    expect(v.down).toBe(TAKEDOWN_DOWN_S); expect(Math.abs(Math.cos(v.spin) + 1)).toBeLessThan(1e-6);   // la cible regarde celui qui balaie…
+    expect(a.lunge).toBeCloseTo(TAKEDOWN_SELF_S + TAKEDOWN_UP_S, 5); expect(a.st.h).toBe(0);           // …et lui la regarde
+    expect(canTakedown(a)).toBe(false); expect(canBePunched(a)).toBe(false); expect(canBeTaken(a)).toBe(false); expect(canPunch(a)).toBe(false);
+    expect(takedownPed(v, 1, 0)).toBe(false); expect(punchPed(v, 1, 0, false)).toBe(false);          // au sol : ni prise ni coup
+    let t = 0, aUp = -1, vUp = -1, vMaxTilt = 0, aMaxTilt = 0;
+    while ((aUp < 0 || vUp < 0) && t < 15) { stepBody(a, DT); stepBody(v, DT); t += DT; vMaxTilt = Math.max(vMaxTilt, v.tilt); aMaxTilt = Math.max(aMaxTilt, a.tilt); if (aUp < 0 && a.lunge === 0) aUp = t; if (vUp < 0 && v.down === 0) vUp = t; }
+    expect(aUp).toBeGreaterThan(TAKEDOWN_SELF_S); expect(aUp).toBeLessThan(TAKEDOWN_SELF_S + TAKEDOWN_UP_S + 0.05); expect(aMaxTilt).toBe(0);   // il reste assis (clip), jamais couché
+    expect(vUp).toBeGreaterThan(TAKEDOWN_DOWN_S); expect(vUp).toBeLessThan(TAKEDOWN_DOWN_S + 1.2); expect(vMaxTilt).toBeCloseTo(Math.PI / 2, 5);   // elle, sur le dos, puis se relève
+    expect(a.st.x).toBeGreaterThan(60.2); expect(a.st.x).toBeLessThan(60.7); expect(v.st.x).toBeGreaterThan(61.3);   // il a glissé vers elle, elle s'est éloignée
+    expect(a.st.vx).toBe(0); expect(v.st.vx).toBe(0); expect(canTakedown(a)).toBe(true);
+  });
+  it('prise : immunité de 4 s après (coup et prise refusés), enchaînement permis sur quelqu\'un qui recule d\'un coup', () => {
+    const v = makeBody(makeWalker(60, -40, Math.PI)); takedownPed(v, 1, 0);
+    let t = 0; while (v.down > 0 && t < 15) { stepBody(v, DT); t += DT; }
+    expect(canBeTaken(v)).toBe(false); expect(canBePunched(v)).toBe(false); expect(takedownPed(v, 1, 0)).toBe(false); expect(punchPed(v, 1, 0, true)).toBe(false);
+    const t0 = t; while (!canBeTaken(v) && t < 30) { stepBody(v, DT); t += DT; }
+    expect(t - t0).toBeGreaterThan(TAKEDOWN_IMMUNE_S - 0.05); expect(t - t0).toBeLessThan(TAKEDOWN_IMMUNE_S + 0.1); expect(canBePunched(v)).toBe(true);
+    // Enchaînement : un coup de poing puis, pendant le recul, une prise ; la prise efface le recul
+    expect(punchPed(v, 1, 0, false)).toBe(true); expect(canBePunched(v)).toBe(false); expect(canBeTaken(v)).toBe(true);
+    expect(takedownPed(v, 1, 0)).toBe(true); expect(v.stagger).toBe(0); expect(v.down).toBe(TAKEDOWN_DOWN_S);
   });
   it('tout le mobilier visible a un volume de collision', () => {
     expect(STATICS.filter(s => s.tag === 'edgelamp').length).toBe(EDGE_LAMPS.length);

@@ -10,16 +10,17 @@
 import * as THREE from 'three';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
+import { TAKEDOWN_SELF_S } from '@shared/proto';
 
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean; punch?: boolean; hit?: boolean }
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean; punch?: boolean; hit?: boolean; take?: boolean }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void;
   /** Envoie les poses au GPU. Avec la caméra : cadrage (personnes hors champ non dessinées) et niveau de détail ; avec (x, z) seuls (tests) : niveau de détail seulement. */
   commit(cam?: THREE.Camera | number, cz?: number): void; profileOf(i: number): number;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1), le temps de chute (s), le temps depuis le coup de poing donné ou reçu (s),
-   *  et les poids d'expression imposés [clin, sourire, bouche, surprise] ; la vitesse suivante est prise sans lissage. */
-  debug(i: number, cycle: number, up?: number, fall?: number, punch?: number, hit?: number, face?: number[]): void;
+   *  les poids d'expression imposés [clin, sourire, bouche, surprise] et le temps depuis le début d'une prise donnée (s) ; la vitesse suivante est prise sans lissage. */
+  debug(i: number, cycle: number, up?: number, fall?: number, punch?: number, hit?: number, face?: number[], take?: number): void;
   /** Tests : poids d'expression courants de la personne i [clin, sourire, bouche, surprise] (vue vivante). */
   face(i: number): Float32Array;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -55,7 +56,7 @@ const CLIPS: Record<string, Clip> = (() => {
   }
   return out;
 })();
-const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, FALL = CLIPS.chute, LULL = CLIPS.torpeur, PUNCH = CLIPS.coup, HIT = CLIPS.recul, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
+const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, FALL = CLIPS.chute, LULL = CLIPS.torpeur, PUNCH = CLIPS.coup, HIT = CLIPS.recul, TAKE = CLIPS.prise, TAKE_FIN = CLIPS.prise_fin, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 // Chute (clip « encaisse un coup et part en arrière ») : la personne touche le sol à FALL_LAND s ; tant que la simulation couche le corps (tilt),
 // le clip avance au moins au rythme de tilt, puis sur sa propre horloge. Il finit dans la pose d'où part le relevé.
@@ -65,6 +66,9 @@ const FALL_LAND = 0.22;
 // est tenue HIT_HOLD s avant que la personne ne se redresse. Le pas en arrière vient de la simulation (stagger) : le corps recule,
 // et le cycle de marche tourne à l'envers avec la distance (voir `dist` signée), donc les pieds suivent au lieu de glisser.
 const HIT_HOLD = 0.3;
+// Prise (T14), celui qui balaie : glissade assise (clip « prise »), dernière image tenue jusqu'à TAKE_UP s, puis sortie de glissade (« prise_fin »)
+// qui le remet debout ; fondu de sortie court. Le demi-mètre de glissade vient de la simulation (lunge). La cible, elle, tombe (tilt) comme après une voiture.
+const TAKE_UP = TAKEDOWN_SELF_S, TAKE_END = TAKE_UP + TAKE_FIN.dur;
 // Clignement : fermeture en BLINK_DOWN s, réouverture en BLINK_UP s, puis prochain clignement dans 2 à 6 s
 const BLINK_DOWN = 0.06, BLINK_UP = 0.1;
 const sstep0 = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -191,7 +195,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), d2s = new Float32Array(n), culled = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   const hd = new Float32Array(n), yaw = new Float32Array(n), lean = new Float32Array(n), fallT = new Float32Array(n), mv = new Float32Array(n);
-  const punchT = new Float32Array(n).fill(-1), hitT = new Float32Array(n).fill(-1), flags = new Uint8Array(n);   // temps depuis le coup (−1 : aucun) ; drapeaux précédents (bit 0 punch, bit 1 hit)
+  const punchT = new Float32Array(n).fill(-1), hitT = new Float32Array(n).fill(-1), takeT = new Float32Array(n).fill(-1), flags = new Uint8Array(n);   // temps depuis le coup / la prise (−1 : aucun) ; drapeaux précédents (bit 0 punch, bit 1 hit, bit 2 take)
   // Visage : poids courants [clin, sourire, bouche, surprise], instant du prochain clignement, poids imposés (tests, NaN = libre)
   const ex = new Float32Array(n * 4), blinkAt = new Float64Array(n), forced = new Float32Array(n * 4).fill(NaN);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
@@ -241,7 +245,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
     probe(i) { probed = i; return probeOut; },
-    debug(i, cycle, up, fall, punch, hit, face) { cyc[i] = cycle; snap[i] = 1; if (up !== undefined) { fallen[i] = 2; rise[i] = up; } if (fall !== undefined) { fallen[i] = 1; fallT[i] = fall; prevTilt[i] = 0; } punchT[i] = punch ?? -1; hitT[i] = hit ?? -1; flags[i] = 0;
+    debug(i, cycle, up, fall, punch, hit, face, take) { cyc[i] = cycle; snap[i] = 1; if (up !== undefined) { fallen[i] = 2; rise[i] = up; } if (fall !== undefined) { fallen[i] = 1; fallT[i] = fall; prevTilt[i] = 0; } punchT[i] = punch ?? -1; hitT[i] = hit ?? -1; takeT[i] = take ?? -1; flags[i] = 0;
       for (let k = 0; k < 4; k++) forced[i * 4 + k] = face ? face[k] : NaN; },
     face: i => ex.subarray(i * 4, i * 4 + 4),
     pose(i, q, t) {
@@ -275,19 +279,24 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       if (fallen[i] === 2) { rise[i] += dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
       prevTilt[i] = tilt;
       // Coup de poing : départ sur le front montant du drapeau, puis horloge propre jusqu'à la fin du clip
-      const fl = (q.punch ? 1 : 0) | (q.hit ? 2 : 0);
+      const fl = (q.punch ? 1 : 0) | (q.hit ? 2 : 0) | (q.take ? 4 : 0);
       if (!fresh) { if (q.punch && !(flags[i] & 1)) punchT[i] = 0; else if (punchT[i] >= 0) punchT[i] = punchT[i] + dt > PUNCH.dur + 0.3 ? -1 : punchT[i] + dt;
-        if (q.hit && !(flags[i] & 2)) hitT[i] = 0; else if (hitT[i] >= 0) hitT[i] = hitT[i] + dt > HIT_HOLD + HIT.dur + 0.5 ? -1 : hitT[i] + dt; }
+        if (q.hit && !(flags[i] & 2)) hitT[i] = 0; else if (hitT[i] >= 0) hitT[i] = hitT[i] + dt > HIT_HOLD + HIT.dur + 0.5 ? -1 : hitT[i] + dt;
+        if (q.take && !(flags[i] & 4)) takeT[i] = 0; else if (takeT[i] >= 0) takeT[i] = takeT[i] + dt > TAKE_END + 0.35 ? -1 : takeT[i] + dt; }
       flags[i] = fl;
-      const hitS = hitT[i] < 0 ? -1 : Math.max(0, hitT[i] - HIT_HOLD), wPunch = ONE_SHOT(PUNCH, punchT[i], 0.25), wHit = hitT[i] < 0 ? 0 : sstep0(0, 0.07, hitT[i]) * (1 - sstep0(HIT.dur, HIT.dur + 0.45, hitS)), act = Math.min(1, wPunch + wHit);
+      const hitS = hitT[i] < 0 ? -1 : Math.max(0, hitT[i] - HIT_HOLD), wPunch = ONE_SHOT(PUNCH, punchT[i], 0.25), wHit = hitT[i] < 0 ? 0 : sstep0(0, 0.07, hitT[i]) * (1 - sstep0(HIT.dur, HIT.dur + 0.45, hitS));
+      // Prise : glissade, pose assise tenue, puis relevé ; la part « sortie » passe du clip assis au clip de relevé en 0,1 s
+      const tk = takeT[i], wTake = tk < 0 ? 0 : sstep0(0, 0.07, tk) * (1 - sstep0(TAKE_END, TAKE_END + 0.3, tk)), kFin = tk < 0 ? 0 : sstep0(TAKE_UP - 0.1, TAKE_UP, tk);
+      const act = Math.min(1, wPunch + wHit + wTake), wAct = Math.max(1, wPunch + wHit + wTake);
       const sol = fallen[i] === 1 ? sstep(0, 0.25, fallT[i]) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
       // Chute : clip joué depuis le choc, au moins aussi avancé que la bascule de la simulation, et fondu depuis la pose debout sur 0,25 s
       // (le corps quitte ses pieds au lieu d'y être téléporté) ; au relevé, sa dernière image s'efface vers le clip « se relever »
       const fallS = Math.max(fallT[i], tilt / (Math.PI / 2) * FALL_LAND), wUp = fallen[i] === 2 ? sstep(0, 0.1, rise[i]) : 0;
       const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull) * (1 - act), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
       acc.fill(0); wsum = 0;
-      add(PUNCH, punchT[i] / PUNCH.dur * (PUNCH.n - 1), (1 - sol) * wPunch / Math.max(1, wPunch + wHit));
-      add(HIT, Math.max(0, hitS) / HIT.dur * (HIT.n - 1), (1 - sol) * wHit / Math.max(1, wPunch + wHit));
+      add(PUNCH, punchT[i] / PUNCH.dur * (PUNCH.n - 1), (1 - sol) * wPunch / wAct);
+      add(HIT, Math.max(0, hitS) / HIT.dur * (HIT.n - 1), (1 - sol) * wHit / wAct);
+      if (wTake > 0) { add(TAKE, Math.min(1, tk / TAKE.dur) * (TAKE.n - 1), (1 - sol) * wTake * (1 - kFin) / wAct); add(TAKE_FIN, Math.max(0, Math.min(1, (tk - TAKE_UP) / TAKE_FIN.dur)) * (TAKE_FIN.n - 1), (1 - sol) * wTake * kFin / wAct); }
       add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
       add(WALK, cyc[i] * WALK.n, live * move * wW);
       add(JOG, cyc[i] * JOG.n, live * move * wJ);

@@ -4,6 +4,7 @@
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }  { t:'punch', to, dx, dy }   (la force du coup est décidée par le serveur d'après la vitesse du frappeur)
+//   { t:'take', to, dx, dy }   prise (balayage) : la cible est mise au sol
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -15,6 +16,7 @@
 //   { t:'hit', vx, vy }   je viens d'être percuté par une voiture
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
 //   { t:'punch', from, to, dx, dy, k }   coup de poing validé : `to` recule (k = 0) ou est renversé (k = 1) dans la direction (dx, dy)
+//   { t:'take', from, to, dx, dy }   prise validée : `from` glisse en balayage et `to` tombe sur le dos dans la direction (dx, dy) ; les deux se relèvent
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;
@@ -36,6 +38,15 @@ export const STAGGER_S = 0.9;
 export const PUNCH_IMMUNE_S = 2.5;
 export const PUNCH_RUN_SPEED = 5.4;   // seuil du sprint (allure « course » de l'animation)
 export const PUNCH_RUN_HOLD_MS = 400;
+// Prise (T14) : balayage sportif de très près, dans un cône étroit devant soi ; la cible tombe sur le dos pour TAKEDOWN_DOWN_S (plus court
+// que les 5 s du câlin, plus physique), celui qui balaie glisse au sol et se relève après TAKEDOWN_SELF_S ; la cible est ensuite immunisée
+// TAKEDOWN_IMMUNE_S contre coups et prises. Une prise sur quelqu'un qui recule d'un coup passe (enchaînement) ; au sol ou immunisé, non.
+export const TAKEDOWN_RANGE = 1.3;
+export const TAKEDOWN_CONE_DEG = 50;
+export const TAKEDOWN_CD_MS = 3000;
+export const TAKEDOWN_DOWN_S = 3;
+export const TAKEDOWN_SELF_S = 1.2;
+export const TAKEDOWN_IMMUNE_S = 4;
 
 // [x, y, cap, couleur]
 // Garées côté ouest, le seul côté encore ouvert aux voitures : le long du terre-plein (quatre) et le long des anciens fossés

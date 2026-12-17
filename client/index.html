@@ -76,6 +76,10 @@ body.foot.canhug #hug{display:flex}
 #punch span{font-size:24px;line-height:1}
 body.foot.canpunch #punch{display:flex}
 #punch.cd{opacity:.45}
+#take{right:calc(226px + var(--sr));bottom:calc(30px + var(--sb));width:72px;height:72px;font-size:12px;display:none;background:rgba(42,34,51,.55);flex-direction:column;gap:1px}
+#take span{font-size:24px;line-height:1}
+body.foot.canpunch #take{display:flex}
+#take.cd{opacity:.45}
 #lull{position:fixed;inset:0;pointer-events:none;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--sb));background:radial-gradient(ellipse at center,rgba(255,120,160,0) 35%,rgba(255,105,150,.5) 100%);color:#fff;font-size:17px;text-shadow:0 1px 6px rgba(90,20,50,.8);z-index:3}
 #lull.on{display:flex}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
@@ -91,6 +95,7 @@ body.foot.canpunch #punch{display:flex}
 <button class="pedal" id="exit" aria-label="Sortir de la voiture">SORTIR</button>
 <button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
 <button class="pedal" id="punch" aria-label="Donner un coup de poing"><span>👊</span>COUP</button>
+<button class="pedal" id="take" aria-label="Faire une prise (balayage)"><span>🦵</span>PRISE</button>
 <div id="lull"></div>
 <div id="fade"></div>
 <button class="pedal" id="hand" aria-label="Frein à main">DRIFT</button>

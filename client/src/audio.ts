@@ -81,6 +81,18 @@ export function honk(volume = 1, pitch = 1): void {
 }
 
 // Coup de poing : « pof » étouffé (souffle bref filtré) sur une percussion sourde ; volume de 0 à 1. Rien de violent à l'oreille.
+// Prise (T14) : souffle du balayage (bruit filtré en bande, 0,18 s) puis chute sourde du corps au sol (sinus 110 → 40 Hz).
+export function tumble(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.2), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { const u = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * u) ** 2; }
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 650; f.Q.value = 1.2;
+  g.gain.setValueAtTime(0.5 * volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+  const o = ctx.createOscillator(), g2 = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110, t + 0.18); o.frequency.exponentialRampToValueAtTime(40, t + 0.4);
+  g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.5 * volume, t + 0.19); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+  o.connect(g2).connect(ctx.destination); o.start(t); o.stop(t + 0.45);
+}
 export function whack(volume = 1): void {
   if (!ctx || volume <= 0.02) return;
   const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.09), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
