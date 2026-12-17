@@ -49,6 +49,19 @@ await shot('t15-esplanade-sud', view, foot(30, -110, 0.9));
 await shot('t15-files-ouest', view, foot(-17, -30, 2.4));
 await shot('t15-acces-nord', view, foot(14, 88, 2.2));
 await shot('t15-pourtour-ouest', view, foot(-88, 40, -2.6));
+// T8, deux modèles de voiture : mêmes vues avant/après (préfixe T8=t8-avant ou t8-apres). Trois quarts avant du SUV (voiture 0) et de la
+// citadine (voiture 1), roues braquées, arrières, profil, circulation vue du trottoir, caméra de conduite. Le joueur est placé près de la
+// voiture pour que le modèle de près soit choisi (le niveau de détail suit le joueur).
+const P8 = process.env.T8 || 't8-apres';
+await p.evaluate(() => { window.__car34 = (i, sx, sy, dz, dx, steer) => { const g = window.__game; g.setWalker({ x: sx + 3, y: sy, vx: 0, vy: 0 }); g.setCar(i, { x: sx, y: sy, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer }); g.step(1); g.render(); const r = g.render(); g.shot(sx + dx, 1.35, -sy + dz, sx, 0.75, -sy, 32); return { calls: r.calls, tris: r.triangles }; }; });
+await shot(P8 + '-suv', a => window.__car34(...a), [0, -19.5, -40, 5.2, 3.6, 0.45]);
+await shot(P8 + '-citadine', a => window.__car34(...a), [1, -19.5, 34, 5.0, -3.4, -0.45]);
+await shot(P8 + '-suv-arriere', a => window.__car34(...a), [0, -19.5, -40, -5.2, -3.6, 0]);
+await shot(P8 + '-citadine-arriere', a => window.__car34(...a), [1, -19.5, 34, -5.0, 3.4, 0]);
+await shot(P8 + '-profil', ([i, sx, sy]) => { const g = window.__game; g.setWalker({ x: sx + 3, y: sy + 4, vx: 0, vy: 0 }); g.setCar(i, { x: sx, y: sy, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); g.render(); g.render(); g.shot(sx + 6.2, 1.1, -sy, sx, 0.7, -sy, 32); return null; }, [0, -19.5, -40]);
+await shot(P8 + '-trafic', () => { const g = window.__game; g.setWalker({ x: -17, y: -30, h: 2.4, vx: 0, vy: 0 }, 2.4); g.step(600); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
+await shot(P8 + '-conduite', async () => { const g = window.__game; g.setWalker({ x: -17.1, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: -34, y: -30, vy: 18, vf: 18 }); g.step(40); g.setCar(0, { steer: 0.3 }); const r = g.render(); return { calls: r.calls, tris: r.triangles, mode: g.mode() }; });
+await p.evaluate(() => { const g = window.__game; g.exit(); g.setCar(0, { x: -19.5, y: -40, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(2); });
 await shot('v2-voiture', async () => { const g = window.__game; g.setWalker({ x: -17.1, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: -34, y: -30, vy: 18 }); g.step(40); const r = g.render(); return { calls: r.calls, mode: g.mode() }; });
 await shot('v3-choc-pieton', async () => { const g = window.__game; const pd = g.peds[0]; pd.st.x = 24; pd.st.y = -20; pd.down = 0; pd.tilt = 0; pd.z = 0;
   g.setCar(0, { x: 24, y: -32, h: Math.PI / 2, vx: 0, vy: 16, vf: 16 }); let hit = -1; for (let i = 0; i < 70; i++) { g.step(1); if (hit < 0 && pd.down > 0) hit = i; if (hit >= 0 && i - hit > 16) break; }
