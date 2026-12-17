@@ -15,6 +15,8 @@ await p.evaluate(src => { window.__line = src; }, line.toString());
 await shot('p-casting', ([ps, sp]) => { eval('(' + window.__line + ')')(ps, sp); window.__game.shot(70, 1.5, 45 + 9.5, 70, 0.95, 45, 30); }, [0, 0]);
 await shot('p-visages-1', () => { window.__game.shot(66.5, 1.68, 45 + 2.6, 66.5, 1.62, 45, 32); });
 await shot('p-visages-2', () => { window.__game.shot(73.5, 1.68, 45 + 2.6, 73.5, 1.62, 45, 32); });
+// Têtes de près, deux par deux : coiffure, lisière des cheveux, traits du visage
+for (let k = 0; k < 5; k++) await shot(`p-tetes-${k + 1}`, k => { const x = 70 - 6.3 + (2 * k + 0.5) * 1.4; window.__game.shot(x, 1.7, 45 + 2.1, x, 1.6, 45, 40); }, k);
 await shot('p-dos', () => { const g = window.__game; g.shot(70, 1.5, 45 - 9.5, 70, 0.95, 45, 30); });
 // Mise en scène directe : n exemplaires du même profil alignés, chacun à un instant différent du cycle (une séquence d'images en une capture).
 // Chacun est tourné par rapport à la caméra (vrai profil, vraie face, vrai dos), pour que la perspective ne fausse pas la lecture.

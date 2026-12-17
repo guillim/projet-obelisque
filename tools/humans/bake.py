@@ -112,12 +112,14 @@ DET = sorted(os.path.relpath(f, f'{D}/targets')[:-10] for dd in ('nose', 'chin',
 def details(p):
     r = np.random.default_rng(p['seed']); d = np.zeros((19158, 3))
     names = [n for n in DET if '/r-' not in n and 'trans-in' not in n and 'trans-out' not in n and 'age' not in n]
-    for n in r.choice(names, 16, replace=False):
-        w = r.uniform(0.2, 0.6); d += target(n) * w
-        base = os.path.basename(n)
-        if base.startswith('l-'):
+    def add(n, w):
+        nonlocal d; d += target(n) * w
+        if os.path.basename(n).startswith('l-'):   # cible gauche : on applique aussi la droite (visage symétrique)
             tw = n.replace('/l-', '/r-')
             if os.path.exists(f'{D}/targets/{tw}.target.gz'): d += target(tw) * w
+    # traits choisis à la main dans profiles.json (forme de tête, nez, menton…) puis tirage aléatoire plus large qu'avant
+    for n, w in p.get('feat', []): add(n, w)
+    for n in r.choice(names, 22, replace=False): add(n, r.uniform(0.25, 0.7))
     return d
 
 def shoeify(P, N):
@@ -184,17 +186,32 @@ def build(p):
     P = shoeify(P, N)
     ms = (shirt & bodyMask).astype(float); mp = (pants & bodyMask).astype(float)
     for _ in range(2): ms = ADJ @ ms; mp = ADJ @ mp
-    # aux ourlets (manche, col, bas de jambe) le tissu rejoint la peau sans marche
+    # Ourlets (manche, col, bas de jambe) : le tissu garde son épaisseur jusqu'au bord puis s'arrête net, avec un petit
+    # bourrelet de couture juste avant ; la peau reprend en dessous (c'est la marche qui fait lire un vrai ourlet).
     dn = np.linalg.norm((V0 - (NECK + [0, -0.3, 0.2])) * [1, 1.35, 0.85], axis=1); sl = 1.86 if p['long'] else 0.6; ll = 0.92 if p['shorts'] else 1.9
-    ms *= np.where(wArm > 0.5, sst(sl + 0.02, sl - 0.2, armT0), 1) * sst(0.8, 1.1, dn); mp *= np.where(wLeg > 0.5, sst(ll + 0.02, ll - (0.14 if p['shorts'] else 0.1), legT0), 1)
-    infl = mp * 0.1 + ms * (0.17 if not p['long'] else 0.19)
-    hl = hairline(V0, p); sc = sst(-0.05, 0.35, hl) * (wHead > 0.5) * bodyMask
-    P1 = P + N * (infl + sc * p['vol'])[:, None]
-    for it in range(12):
-        k = (ms * 0.7 + (mp * 0.5 if it < 4 else 0))[:, None]; P1 = P1 + (ADJ @ P1 - P1) * np.clip(k, 0, 0.7)
-    d = ((P1 - P) * N).sum(1); need = np.maximum(mp * 0.07, ms * 0.085); lack = np.maximum(0, need - d); P = P1 + N * lack[:, None]
+    hemA = np.where(wArm > 0.5, sst(sl + 0.012, sl - 0.04, armT0), 1); hemL = np.where(wLeg > 0.5, sst(ll + 0.012, ll - 0.04, legT0), 1)
+    rollA = np.where(wArm > 0.5, sst(sl - 0.16, sl - 0.08, armT0) * sst(sl + 0.01, sl - 0.03, armT0), 0); rollL = np.where(wLeg > 0.5, sst(ll - 0.16, ll - 0.08, legT0) * sst(ll + 0.01, ll - 0.03, legT0), 0)
+    ms *= hemA * sst(0.8, 1.1, dn); mp *= hemL
+    loose = p.get('loose', 0.3)   # ampleur : plus de gonflement et plus de lissage, le tissu suit moins le corps
+    tS = (0.17 if not p['long'] else 0.19) + 0.14 * loose; tP = 0.1 + 0.07 * loose
+    infl = mp * tP + ms * tS
+    # Cheveux : volume franc à partir de la lisière (bord net à ~1 cm), plus épais sur le dessus et l'arrière, légèrement grumeleux (mèches)
+    topY = P[bodyV, 1].max()   # sommet du crâne nu : la taille du personnage ne compte pas les cheveux
+    hl = hairline(V0, p); sc = sst(-0.01, 0.09, hl) * (wHead > 0.5) * bodyMask
+    top = 0.55 + 0.45 * sst(7.2, 8.2, V0[:, 1]) + 0.25 * sst(0.0, -0.9, V0[:, 2] - HEADC[2]) * sst(6.6, 7.4, V0[:, 1])
+    clump = 1 + 0.3 * (noise(V0, 7.0, 2) - 0.5)
+    P1 = P + N * (infl + sc * p['vol'] * top * clump)[:, None]
+    # Lissage de Taubin (passe λ puis passe µ < 0) : il gomme le relief du corps sous le tissu (poitrine, abdomen) sans faire
+    # rétrécir le vêtement, contrairement au lissage laplacien simple qui ramenait tout contre la peau.
+    nit = 14 + int(12 * loose)
+    for it in range(nit):
+        k = np.clip(ms * 0.7 + (mp * 0.5 if it < 5 + int(5 * loose) else 0), 0, 0.7)[:, None]
+        P1 = P1 + (ADJ @ P1 - P1) * k * 0.6; P1 = P1 + (ADJ @ P1 - P1) * k * -0.63
+    d = ((P1 - P) * N).sum(1)
+    need = np.maximum(mp * (tP * 0.75 + 0.025 * rollL), ms * (tS * (0.4 + 0.2 * (1 - loose)) + 0.025 * rollA))
+    lack = np.maximum(0, need - d); P = P1 + N * lack[:, None]
     P = relax_hands(P)
-    return P, J, vnormals(P, bodyF)
+    return P, J, vnormals(P, bodyF), topY
 
 PROFILES = json.load(open(os.path.join(os.path.dirname(__file__), 'profiles.json')))
 
@@ -266,6 +283,14 @@ def paint(P, aT, lT, wa, wl, wh, p, pi):
     blend(red, head * (ath > 1.25) * (ath < 1.9) * sst(7.6, 7.3, y) * sst(6.6, 6.8, y), 0.3)
     # orbites légèrement plus sombres, pli sous la lèvre
     blend(skin * 0.8, np.exp(-(((ath - 0.25) / 0.17) ** 2 + ((y - 7.31) / 0.13) ** 2)) * head * front, 0.3 + 0.2 * p['old'])
+    # narines (deux ombres sous la pointe du nez), sillon naso-génien discret chez tous, plus net avec l'âge
+    blend(skin * 0.7, np.exp(-(((ath - 0.1) / 0.045) ** 2 + ((y - 6.84) / 0.02) ** 2)) * head * front, 0.3)
+    blend(skin * 0.8, head * front * np.exp(-((ath - 0.3 - (6.9 - y) * 0.3) / 0.025) ** 2) * sst(6.6, 6.72, y) * sst(6.95, 6.88, y), 0.12 + 0.3 * p['old'])
+    # caroncule rosée au coin interne de l'œil, rougeur des coudes et des genoux, taches de rousseur
+    blend(red * [1.05, 0.9, 0.9], np.exp(-(((ath - 0.135) / 0.02) ** 2 + ((y - 7.27) / 0.016) ** 2)) * head * front, 0.6)
+    blend(red, np.exp(-((aT - 1.0) / 0.1) ** 2) * (wa > 0.5) * (~head), 0.18); blend(red, np.exp(-((lT - 1.0) / 0.08) ** 2) * (wl > 0.5) * (~head), 0.15)
+    if p.get('freckles', 0) > 0:
+        fr = noise(P * [1, 1, 1] + 3.1, 70.0, 1); blend(skin * [0.72, 0.62, 0.58], sst(0.78, 0.86, fr) * np.exp(-(((ath - 0.45) / 0.45) ** 2 + ((y - 6.95) / 0.35) ** 2)) * head * front, 0.6 * p['freckles'])
     if p['old'] > 0.4:
         blend(skin * 0.78, head * front * np.exp(-((y - 7.9 - 0.02 * np.sin(th * 9)) / 0.012) ** 2) * (ath < 0.6), 0.3)
         blend(skin * 0.78, head * front * np.exp(-((y - 8.02 - 0.02 * np.sin(th * 7 + 1)) / 0.012) ** 2) * (ath < 0.55), 0.25)
@@ -276,6 +301,7 @@ def paint(P, aT, lT, wa, wl, wh, p, pi):
     lipm = head * front * (ath < 0.215) * sst(0, 0.012, up - y) * sst(0, 0.014, y - lowr)
     blend(lips * (0.92 + 0.12 * sst(line, lowr, y))[:, None], lipm, 0.86 if p['lashes'] else 0.6)
     blend(lips * 0.45, head * front * (ath < 0.2) * np.exp(-((y - line) / 0.007) ** 2), 0.75)
+    blend(lips * 0.8, lipm * (0.5 + 0.5 * np.sin(th * 190 + y * 30)), 0.25)
     # barbe et moustache
     if p['beard'] > 0:
         jaw = sst(6.9, 6.72, y) * sst(0.25, 0.4, ath) + sst(6.62, 6.5, y) * (ath <= 0.4) + sst(6.82, 6.74, y) * sst(6.66, 6.7, y) * (ath < 0.36)
@@ -288,7 +314,7 @@ def paint(P, aT, lT, wa, wl, wh, p, pi):
     bx = np.clip((ath - 0.075) / 0.36, 0, 1); by = 7.475 + 0.055 * np.sin(bx * 2.4) - 0.02 * bx + (0.012 if p['male'] < 0.5 else 0)
     bt = (0.034 if p['male'] > 0.5 else 0.022) * (p['brow'] / 5) * (1 - 0.72 * bx ** 1.6) * sst(0.0, 0.08, bx)
     brm = head * front * (ath > 0.075) * (ath < 0.435) * sst(bt, bt * 0.45, np.abs(y - by))
-    blend(np.minimum(hair, skin * 0.55) * 0.8, brm * (0.6 + 0.4 * n3), 0.92)
+    blend(np.minimum(hair, skin * 0.55) * 0.8, brm * (0.5 + 0.5 * n3) * (0.55 + 0.45 * np.sin(th * 230 + y * 90) ** 2), 0.95)
     # cils et paupière
     ex = (ath - 0.252) / 0.108; ey = np.sqrt(np.clip(1 - ex ** 2, 0, 1)); lid = 7.283 + 0.047 * ey; low = 7.283 - 0.036 * ey
     lm = head * front * (np.abs(ex) < 1.08) * np.exp(-((y - lid) / (0.011 if p['lashes'] else 0.007)) ** 2)
@@ -298,18 +324,29 @@ def paint(P, aT, lT, wa, wl, wh, p, pi):
     # cheveux du crâne
     hl = hairline(P, p) + (n2 - 0.5) * 0.07 + (n3 - 0.5) * 0.05
     d = P - HEADC; az = np.arctan2(d[:, 0], d[:, 2]); strand = noise(np.stack([az * 6.0, y * 0.5, np.zeros(n)], 1), 6.0, 2)
-    hm = sst(-0.02, 0.07, hl) * (wh > 0.4) * (y > 6.2)
-    blend(hair * (0.72 + 0.6 * strand)[:, None], hm, 0.72 if p['style'] == 3 else 1.0)
+    fine = noise(np.stack([az * 18.0, y * 1.1, np.zeros(n) + 2], 1), 9.0, 2)
+    hm = sst(-0.02, 0.05, hl) * (wh > 0.4) * (y > 6.2)
+    tone = (0.55 + 0.7 * strand + 0.35 * (fine - 0.5)) * (0.8 + 0.2 * sst(0.0, 0.3, hl))
+    blend(hair * np.clip(tone, 0.3, 1.5)[:, None], hm, 0.72 if p['style'] == 3 else 1.0)
+    blend(skin * 0.78, (1 - hm) * (wh > 0.4) * sst(-0.3, -0.02, hl) * (y > 6.9), 0.5 * min(1, p['vol'] / 0.2))
     # vêtements
     shoe, pants, shirt = regions(P, aT, lT, wa, wl, wh, p)
     fold = noise(P * [1.6, 0.5, 1.6], 2.2, 3); weave = n3
     pc = hexc(p['pants']); col[pants] = (pc[None] * (0.86 + 0.22 * fold + 0.06 * (weave - 0.5))[:, None])[pants]
     col[shirt] = (np.ones(3)[None] * (0.84 + 0.2 * fold + 0.03 * (weave - 0.5))[:, None])[shirt]
     dn = np.linalg.norm((P - (NECK + [0, -0.3, 0.2])) * [1, 1.35, 0.85], axis=1)
-    col[shirt & (dn < 0.87)] *= 0.86
+    col[shirt & (dn < 0.87)] *= 0.86; col[shirt & (dn < 0.87) & (dn > 0.84)] *= 0.9   # col côtelé
+    sl = 1.86 if p['long'] else 0.6; ll = 0.92 if p['shorts'] else 1.9
+    def hem(mask, T, t0, wb):
+        # bande cousue (deux surpiqûres) au bord du tissu, et ombre portée sur la peau juste en dessous
+        band = mask & wb & (T > t0 - 0.09) & (T <= t0); col[band] *= 0.9
+        col[band & (np.abs(T - (t0 - 0.02)) < 0.006)] *= 0.82; col[band & (np.abs(T - (t0 - 0.07)) < 0.006)] *= 0.86
+        under = (~mask) & wb & (T > t0) & (T < t0 + 0.3); col[under] *= (0.7 + 0.3 * sst(t0, t0 + 0.3, T))[under][:, None]
+    hem(shirt, aT, sl, wa > 0.5); hem(pants | shoe, lT, ll, wl > 0.5)
     sc = [hexc(h) for h in ('e9e6e0', '23242a', '3a2c22', 'd8d2c4', '1d2a44')][pi % 5]
     soleY = y < (-8.18 + 0.02); col[shoe] = sc * (0.9 + 0.2 * n1[shoe])[:, None]; col[shoe & (y < -8.02)] = [0.93, 0.92, 0.9]
-    return np.clip(col, 0, 1), shirt
+    matid = np.zeros(n, np.uint8); matid[shirt] = 1; matid[pants] = 2; matid[shoe] = 3; matid[hm > 0.5] = 4
+    return np.clip(col, 0, 1), shirt, matid
 
 def swatches(img, p):
     """Œil, mèche de cheveux et monture dans les zones vides de la carte du corps (coordonnées en pixels, 1024)."""
@@ -326,6 +363,18 @@ def swatches(img, p):
     img[620:800, 4:124] = hair[None, None] * st[None, :, None] * np.linspace(1.05, 0.85, 180)[:, None, None]
     img[806:840, 4:60] = [0.06, 0.06, 0.07]
     return img
+
+def detail(img, matid, size, seed):
+    """Grain fin en espace texture : pores et micro-variations sur la peau, trame et maille sur le tissu, rien sur les cheveux."""
+    r = np.random.default_rng(seed); k = 1024 / size
+    pores = gaussian_filter(r.random((size, size)), 0.7 * k) - 0.5; micro = gaussian_filter(r.random((size, size)), 2.2 * k) - 0.5
+    weave = gaussian_filter(r.random((size, size)), 0.5 * k) - 0.5
+    yy, xx = np.mgrid[0:size, 0:size]; knit = np.sin(xx * np.pi / (1.6 * k)) * np.sin(yy * np.pi / (1.6 * k))
+    g = np.ones((size, size), np.float32)
+    skin = matid == 0; cloth = (matid == 1) | (matid == 2)
+    g[skin] = 1 + 0.07 * pores[skin] + 0.08 * micro[skin]
+    g[cloth] = 1 + 0.09 * weave[cloth] + 0.03 * knit[cloth]
+    return img * g[..., None]
 
 def fill(img, ok):
     from scipy.ndimage import distance_transform_edt
@@ -421,7 +470,7 @@ def main():
     meta['bi'] = put(top, np.uint8); meta['bw'] = put(tw8, np.uint8); meta['hi'] = put(hi, np.uint16); meta['lo'] = put(lo, np.uint16)
     conv = lambda Q, g, s: np.stack([Q[:, 2], Q[:, 1] - g, -Q[:, 0]], 1) * s
     for pi, p in enumerate(PROFILES):
-        P, J, N = build(p); g = P[bodyV, 1].min(); Ht = (1.64 if p['male'] < 0.5 else 1.77) + 0.06 * p['height']; s = Ht / (P[bodyV, 1].max() - g)
+        P, J, N, topY = build(p); g = P[bodyV, 1].min(); Ht = (1.64 if p['male'] < 0.5 else 1.77) + 0.06 * p['height']; s = Ht / (topY - g)
         eV, eN, eUV, eT = extras(p, P, J)
         pos = conv(np.concatenate([P[ov], eV]), g, s); nrm = np.concatenate([N[ov], eN]); nrm = np.stack([nrm[:, 2], nrm[:, 1], -nrm[:, 0]], 1)
         jn = conv(np.array([J[RIG[b]['head']['cube_name']] for b in BONES]), g, s)
@@ -429,13 +478,15 @@ def main():
         pm = dict(pos=put(np.clip(q / 1.25, -1, 1) * 32767, np.int16), nrm=put(np.clip(nrm, -1, 1) * 127, np.int8), joints=[[round(float(v), 4) for v in r] for r in jn],
                   nE=len(eV), euv=put(np.clip(eUV, 0, 1) * 65535, np.uint16), eidx=put(eT + nC, np.uint16), long=bool(p['long']), height=round(Ht, 3))
         meta['profiles'].append(pm)
-        c, sh = paint(bm[bok][:, :3], *bm[bok][:, 3:].T, p, pi); img = np.zeros((1024, 1024, 3), np.float32); img[bok] = c; img = fill(img, bok); img = swatches(img, p)
+        c, sh, mid = paint(bm[bok][:, :3], *bm[bok][:, 3:].T, p, pi); img = np.zeros((1024, 1024, 3), np.float32); img[bok] = c; img = fill(img, bok)
+        mi = np.full((1024, 1024), 4, np.uint8); mi[bok] = mid; mi = fill(mi[..., None], bok)[..., 0]; img = detail(img, mi, 1024, pi); img = swatches(img, p)
         m = np.zeros((1024, 1024), np.float32); m[bok] = sh; m = fill(m, bok); masks[:, :, 1 if p['long'] else 0] = m
         from scipy.ndimage import binary_erosion
-        edge = (m > 0.5) & ~binary_erosion(m > 0.5, iterations=3); img[edge] *= 0.8
-        Image.fromarray((img * 255).astype(np.uint8)).save(f'{OUT}/body{pi}.jpg', quality=84)
-        c, _ = paint(fm[fok][:, :3], *fm[fok][:, 3:].T, p, pi); img = np.zeros((512, 512, 3), np.float32); img[fok] = c; img = fill(img, fok)
-        Image.fromarray((img * 255).astype(np.uint8)).save(f'{OUT}/face{pi}.jpg', quality=88)
+        edge = (m > 0.5) & ~binary_erosion(m > 0.5, iterations=2); img[edge] *= 0.88
+        Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/body{pi}.jpg', quality=82)
+        c, _, mid = paint(fm[fok][:, :3], *fm[fok][:, 3:].T, p, pi); img = np.zeros((512, 512, 3), np.float32); img[fok] = c; img = fill(img, fok)
+        mi = np.full((512, 512), 4, np.uint8); mi[fok] = mid; mi = fill(mi[..., None], fok)[..., 0]; img = detail(img, mi, 512, 100 + pi)
+        Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/face{pi}.jpg', quality=86)
         print(pi, 'sommets', nC + len(eV), 'tris hi', len(hi) + len(eT), 'taille', Ht)
     Image.fromarray((masks * 255).astype(np.uint8)).save(f'{OUT}/mask.png')
     open(f'{OUT}/humans.bin', 'wb').write(b''.join(chunks)); json.dump(meta, open(f'{OUT}/humans.json', 'w'))
