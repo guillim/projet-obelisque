@@ -5,11 +5,12 @@
 // Animation : clips CC0 de Quaternius recalés hors ligne sur ce squelette (tools/anim), mélangés ici selon la vitesse ; seuls les bras du câlin sont calculés.
 // Gestes ponctuels (coup de poing, réaction à un coup, chute en arrière) : un clip joué par-dessus, sur le haut du corps seul quand la personne se déplace.
 import * as THREE from 'three';
+import { groundAt } from '@shared/world';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; hug?: boolean; lull?: boolean; act?: number; actT?: number }
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void;
@@ -25,8 +26,10 @@ export const PROFILE_COUNT = META.profiles.length;
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
 const LOD_DIST = 13;
 // Au plus NEAR_MAX personnes en maillage détaillé à la fois (les plus proches) : sans ce plafond, une foule groupée près
-// de la caméra dépassait le budget de triangles. Hystérésis : qui était détaillé garde 1,5 m d'avance, pour éviter le clignotement.
-const NEAR_MAX = 6, NEAR_KEEP = 1.5;
+// de la caméra dépassait le budget de triangles. Hystérésis : qui était détaillé garde 2,5 m d'avance, pour éviter le clignotement.
+// Prioritaires, toujours détaillés dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
+// bercé ou dans une action à deux (coup, plaquage : Pose.act) ; ils passent avant les plus proches.
+const NEAR_MAX = 6, NEAR_KEEP = 2.5;
 
 // Clips : par image, 22 quaternions puis bassin (x, y, z, en hauteurs de hanche) et garde au sol du pied le plus bas
 interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
@@ -126,7 +129,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
 
   // État par personne
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
-  const wasNear = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
+  const prio = new Uint8Array(n), gy = new Float32Array(n), wasNear = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
@@ -246,20 +249,21 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       for (let b = 0; b < NB; b++) P[b].y -= dy;
       if (i === probed) for (let b = 0; b < NB; b++) P[b].toArray(probeOut, b * 3);
       // Racine : position et cap (la pose allongée vient du clip, plus de bascule du corps entier)
-      Rm.makeRotationY(q.h); Rm.setPosition(q.x, q.lift ?? 0, -q.y);
+      const g0 = groundAt(q.x, q.y);   // dallage surélevé (bordures, T16 D-2)
+      Rm.makeRotationY(q.h); Rm.setPosition(q.x, (q.lift ?? 0) + g0, -q.y);
       const o = i * NB * 12;
       for (let b = 0; b < NB; b++) {
         M.compose(P[b], Q[b], ONE); T.makeTranslation(-R[b].x, -R[b].y, -R[b].z); M.multiply(T).premultiply(Rm);
         const m = M.elements, k = o + b * 12;
         mats[k] = m[0]; mats[k + 1] = m[4]; mats[k + 2] = m[8]; mats[k + 3] = m[12]; mats[k + 4] = m[1]; mats[k + 5] = m[5]; mats[k + 6] = m[9]; mats[k + 7] = m[13]; mats[k + 8] = m[2]; mats[k + 9] = m[6]; mats[k + 10] = m[10]; mats[k + 11] = m[14];
       }
-      vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
+      vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h; gy[i] = g0; prio[i] = q.near || q.hug || q.lull || q.act !== undefined ? 1 : 0;
     },
     commit(cx, cz, cam) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
       let ns = 0, nc = 0;
       if (cx !== undefined && cz !== undefined) for (let i = 0; i < n; i++) {
-        const d = vis[i] ? Math.hypot(px[i] - cx, pz[i] - cz) - (wasNear[i] ? NEAR_KEEP : 0) : 1e9;
+        const r = vis[i] ? Math.hypot(px[i] - cx, pz[i] - cz) : 1e9, d = prio[i] && r < LOD_DIST ? -1 : r - (wasNear[i] ? NEAR_KEEP : 0);
         nearD[i] = d; if (d < LOD_DIST) cand[nc++] = d;
       }
       // seuil = distance de la NEAR_MAX-ième personne la plus proche (petit tableau : tri direct)
@@ -271,7 +275,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         if (!vis[i]) continue;
         const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
         wasNear[i] = far ? 0 : 1;
-        M.makeRotationY(ph_[i]); M.setPosition(px[i], 0, pz[i]); shadow.setMatrixAt(ns++, M);
+        M.makeRotationY(ph_[i]); M.setPosition(px[i], gy[i], pz[i]); shadow.setMatrixAt(ns++, M);
         if (cam && far && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9, pz[i]), 1.4))) continue;
         const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);

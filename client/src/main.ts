@@ -5,7 +5,7 @@ import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, 
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, stepKnocked, stepPeds, type Ped } from '@shared/peds';
-import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
+import { groundAt, KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildCar, buildHeart, buildLabel, blobTex, buildCarLights, buildCoins, buildTagMarker, buildScene, buildTraffic, type CarVisual } from './scene';
@@ -482,7 +482,7 @@ function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
   for (const c of cars) {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
-    c.v.root.position.set(x, 0, -y); c.v.root.rotation.y = lerpAngle(c.ph, s.h, alpha);
+    c.v.root.position.set(x, groundAt(x, y), -y);   // sur un dallage, la voiture monte sur la bordure c.v.root.rotation.y = lerpAngle(c.ph, s.h, alpha);
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
     c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) - c.roll) * k;
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
@@ -527,7 +527,7 @@ function render(alpha: number, dt: number): void {
     const speed = Math.hypot(walker.vx, walker.vy);
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
-    people.pose(SLOT_ME, { x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled(), act: an?.act, actT: an?.actT }, nowMs / 1000);
+    people.pose(SLOT_ME, { near: true, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled(), act: an?.act, actT: an?.actT }, nowMs / 1000);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
     if (!look.active && speed > 1.5) {

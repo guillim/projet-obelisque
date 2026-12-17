@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
-import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
+import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
+import { kerbGeometry, paintMarks, raisedTops } from './marks';
 
 const HAZE = 0xf1d3ac;
 // Direction des ombres au sol (soleil bas à l'ouest-sud-ouest) et allongement.
@@ -43,6 +44,7 @@ const MASK_DIV = 3;                            // le masque est 3 fois moins dé
 // Zones d'asphalte sombre sur la chaussée (relevés photo 2026, voir docs/details-concorde.md §3)
 const ASPHALT_SO: [number, number][] = [[-107, -9], [-36, -9], [-36, -58], [-44, -76], [-66, -98], [-107, -98]];
 const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
+const FOUNTAIN_RINGS = OSM_FOUNTAINS.map(([x, y, r]) => [x, y, r + 0.1] as const);
 const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
 
 type Groundmaps = { map: THREE.CanvasTexture; mask: THREE.DataTexture };
@@ -52,11 +54,13 @@ function groundTextures(maxSize: number): Groundmaps {
   const MW = Math.round(W / MASK_DIV), MH = Math.round(H / MASK_DIV);
   const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true })!; };
   const gm = mk(MW, MH), gp = mk(MW, MH);                                   // masque des matériaux, poli des roues
-  const ctx = (c: G, w: number) => { const s = w / (WORLD.halfW * 2);
-    const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
+  // Échelles séparées en x et en y : la largeur de la texture est arrondie, une échelle unique décalait le sud de 0,3 à
+  // 0,5 m (et différemment entre couleur et masque : bord flou gravier/dallage, revue D-1). Les tailles utilisent s.
+  const ctx = (c: G, w: number, h: number) => { const s = w / (WORLD.halfW * 2), sy = h / (WORLD.halfH * 2);
+    const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * sy;
     return { c, s, X, Y,
       poly(pts: readonly [number, number][]) { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); },
-      rect(x0: number, x1: number, y0: number, y1: number) { c.beginPath(); c.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); },
+      rect(x0: number, x1: number, y0: number, y1: number) { c.beginPath(); c.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * sy); },
       // rectangle tourné (centre, longueur, largeur, angle en radians dans le repère de la simulation)
       obox(x: number, y: number, l: number, w: number, a: number) { const ca = Math.cos(a), sa = Math.sin(a), pts: [number, number][] = [];
         for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push([x + ca * u * l / 2 - sa * v * w / 2, y + sa * u * l / 2 + ca * v * w / 2]);
@@ -65,7 +69,7 @@ function groundTextures(maxSize: number): Groundmaps {
         for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, q = r * (0.65 + rr() * 0.5); k ? c.lineTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)) : c.moveTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)); }
         c.closePath(); },
     }; };
-  const M = ctx(gm, MW), Pp = ctx(gp, MW);
+  const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH);
   const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
   const walks: [number, number, number, number][] = [
     [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
@@ -106,6 +110,8 @@ function groundTextures(maxSize: number): Groundmaps {
     gp.stroke(); }
   // Hors chaussée, pas de poli (les voies passent parfois au ras d'un trottoir)
   gp.fillStyle = '#000'; for (const w of walks) { Pp.rect(...w); gp.fill(); } for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND, PLAZA]) { Pp.poly(b); gp.fill(); }
+  // Couronne de pavés en rangs droits autour des fontaines (A sur un dallage : lu comme tel par le shader du sol)
+  gp.fillStyle = '#fff'; for (const [x, y, r] of FOUNTAIN_RINGS) { gp.beginPath(); gp.arc(Pp.X(x), Pp.Y(y), (r + 4.8) * Pp.s, 0, 7); gp.arc(Pp.X(x), Pp.Y(y), r * Pp.s, 0, 7, true); gp.fill(); }
   const md = gm.getImageData(0, 0, MW, MH).data, pd = gp.getImageData(0, 0, MW, MH).data, mdata = new Uint8Array(MW * MH * 4);
   for (let j = 0; j < MH; j++) { const src = (MH - 1 - j) * MW * 4, dst = j * MW * 4;           // retournement : ligne 0 = sud (v = 0)
     for (let i = 0; i < MW * 4; i += 4) { mdata[dst + i] = md[src + i]; mdata[dst + i + 1] = md[src + i + 1]; mdata[dst + i + 2] = md[src + i + 2]; mdata[dst + i + 3] = pd[src + i]; } }
@@ -114,7 +120,7 @@ function groundTextures(maxSize: number): Groundmaps {
 
   // --- Couleurs, usure et ombres ---
   const map = canvasTex(W, H, g => {
-    const C = ctx(g, W), { s, X, Y } = C, poly = C.poly.bind(C);
+    const C = ctx(g, W, H), { s, X, Y } = C, poly = C.poly.bind(C);
     // Marbrures basse fréquence : taches douces claires et sombres, pour qu'aucune zone ne soit unie de loin
     const mottle = (n: number, rmin: number, rmax: number, a: number, seed: number, warm = false) => { const r = rng(seed);
       for (let i = 0; i < n; i++) { const x = r() * W, y = r() * H, rad = (rmin + r() * (rmax - rmin)) * s, dark = r() < 0.55, gr = g.createRadialGradient(x, y, 0, x, y, rad);
@@ -128,7 +134,7 @@ function groundTextures(maxSize: number): Groundmaps {
     // Asphalte sombre (quart sud-ouest, bande devant la Marine, pont), rustines plus claires ou plus fraîches
     g.fillStyle = '#5a5855'; poly(ASPHALT_SO); g.fill(); C.rect(...ASPHALT_MARINE); g.fill(); C.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); g.fill();
     g.save(); poly(ASPHALT_SO); g.clip(); mottle(40, 2, 8, 0.12, 23);
-    const ra = rng(24); for (let i = 0; i < 9; i++) { g.fillStyle = ra() < 0.5 ? 'rgba(120,118,116,0.45)' : 'rgba(40,40,44,0.35)'; C.obox(-100 + ra() * 60, -90 + ra() * 80, 2 + ra() * 6, 1 + ra() * 3, (ra() - 0.5) * 0.08); g.fill(); }
+    const ra = rng(24); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(46,46,50,0.22)'; C.blob(-100 + ra() * 60, -90 + ra() * 80, 1 + ra() * 2.5, 400 + i); g.fill(); }   // reprises sombres, sans bord droit
     g.restore();
     const rp = rng(25);
     for (const [x, y, l, w, a] of patches) { const v = 62 + Math.floor(rp() * 40); g.fillStyle = `rgb(${v},${v},${v + 2})`; C.obox(x, y, l, w, a); g.fill();
@@ -146,10 +152,6 @@ function groundTextures(maxSize: number): Groundmaps {
     const along = (l: Lane, side: number) => { g.beginPath(); for (let i = 0; i <= l.n; i++) { const k = i % l.n, x = l.x[k] - Math.sin(l.h[k]) * side, y = l.y[k] + Math.cos(l.h[k]) * side; if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); };
     g.lineWidth = 1.1 * s; g.strokeStyle = 'rgba(32,26,20,0.10)'; for (const l of LANES) along(l, 0);
     g.lineWidth = 0.5 * s; g.strokeStyle = 'rgba(30,30,36,0.08)'; for (const l of LANES) { along(l, -0.8); along(l, 0.8); }
-    // Passages piétons dans les ouvertures de l'axe (ceux de la demi-place est sont recouverts ensuite ; D-2 posera les 23 vrais)
-    g.fillStyle = 'rgba(238,234,222,0.78)';
-    for (const sx of [-1, 1]) for (let i = -7; i <= 7; i++) g.fillRect(X(sx * 73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
-    for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue : dalles de granit
     g.fillStyle = '#bcb4a6'; for (const w of walks) { C.rect(...w); g.fill(); }
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip(); mottle(160, 2, 8, 0.18, 26, true); g.restore();
@@ -163,6 +165,8 @@ function groundTextures(maxSize: number): Groundmaps {
     for (let i = 0; i < 1600; i++) { const v = rl(); g.fillStyle = v < 0.5 ? 'rgba(150,92,40,0.35)' : v < 0.8 ? 'rgba(120,98,52,0.3)' : 'rgba(90,60,34,0.3)';
       g.fillRect(X(-106 + rl() * 212), Y(-148 - rl() * 24), 0.12 * s + 1, 0.09 * s + 1); }
     g.restore();
+    // Bordurette de granit à fleur entre gravier et dallage : arête nette (revue D-1)
+    g.lineWidth = 0.26 * s; g.strokeStyle = '#7f7a71'; for (const [x0, x1, y0, y1] of grav) g.strokeRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     // Demi-place est piétonne : revêtement lisse gris clair, traces de pneus pâles des véhicules de service, craie
     g.fillStyle = '#b6b0a6'; poly(PLAZA); g.fill();
     g.save(); poly(PLAZA); g.clip(); mottle(160, 3, 12, 0.08, 29);
@@ -185,14 +189,19 @@ function groundTextures(maxSize: number): Groundmaps {
     g.restore(); g.lineCap = 'butt';
     g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
     // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)
-    const slabs = (b: readonly [number, number][], col: string, edge: string, wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); g.lineWidth = wEdge * s; g.strokeStyle = edge; poly(b); g.stroke(); };
+    const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
     for (const b of ISLETS) slabs(b, '#bfb7a8', '#958d80', 0.5);
     for (const b of BLOCKS) slabs(b, '#c3bba9', '#958b78', 0.7);
     slabs(OSM_ISLAND, '#c8bfad', '#968b77', 0.9);
+    // Pavés en rangs droits autour des fontaines : plus clairs, pierres de teintes variées (le dessin vient du détail)
+    for (const [x, y, r] of FOUNTAIN_RINGS) { g.save(); g.beginPath(); g.arc(X(x), Y(y), (r + 4.8) * s, 0, 7); g.arc(X(x), Y(y), r * s, 0, 7, true); g.clip();
+      g.fillStyle = '#cdc6b8'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
+      for (let i = 0; i < 160; i++) { const an = rr() * 7, d = r + rr() * 4.8; g.fillStyle = `rgba(${rr() < 0.5 ? '90,84,76' : '245,240,228'},${0.08 + rr() * 0.14})`; C.blob(x + Math.cos(an) * d, y + Math.sin(an) * d, 0.3 + rr() * 0.9, 600 + i); g.fill(); }
+      g.restore(); }
     // Crasse : bord des dallages plus sombre (poussière poussée contre les bordures), auréoles humides, chewing-gums
     g.save(); g.beginPath(); for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { b.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); } g.clip();
     mottle(260, 1.5, 6, 0.2, 31, true);
-    g.lineWidth = 1.2 * s; g.strokeStyle = 'rgba(70,60,48,0.13)'; for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { poly(b); g.stroke(); }
+    g.lineWidth = 1.2 * s; g.strokeStyle = 'rgba(60,58,54,0.09)'; for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { poly(b); g.stroke(); }
     g.strokeStyle = 'rgba(150,120,80,0.45)'; g.lineWidth = 0.6 * s;                                 // motif autour de l'obélisque
     g.beginPath(); g.arc(X(0), Y(0), 9 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 13.5 * s, 0, 7); g.stroke();
     const rg = rng(32);
@@ -201,6 +210,8 @@ function groundTextures(maxSize: number): Groundmaps {
     g.restore();
     for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) { const gr = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), 1.3 * s);   // pied des candélabres : salissures
       gr.addColorStop(0, 'rgba(50,44,38,0.22)'); gr.addColorStop(1, 'rgba(50,44,38,0)'); g.fillStyle = gr; g.fillRect(X(x) - 1.3 * s, Y(y) - 1.3 * s, 2.6 * s, 2.6 * s); }
+    // Marquages réels (T16 D-2) : passages piétons, lignes de voies, couloirs de bus, hachures, bandes podotactiles, fil d'eau
+    paintMarks(g, X, Y, s, BIKE_LANES);
     // Ligne de départ à damier : peinture de jeu, usée et assourdie
     const n = 14, cw = (START_LINE.x1 - START_LINE.x0) / n, rs = rng(33);
     g.globalAlpha = 0.62;
@@ -531,21 +542,38 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
       .replace('#include <map_fragment>', `#include <map_fragment>
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	vec4 mk = texture2D( matMask, vMapUv );
-	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) ); wm /= max( dot( wm, vec4( 1.0 ) ), 1e-3 );
-	float dt = dot( texture2D( detailMap, dUv ), wm );
+	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
+	wm = wm * wm * wm; wm /= max( dot( wm, vec4( 1.0 ) ), 1e-3 );          // transitions nettes malgré le masque à 0,33 m
+	vec4 dd = texture2D( detailMap, dUv );
+	// Couronne de pavés en rangs droits autour des fontaines : A sur dallage = pavés (le canal dalles, 6 fois plus fin)
+	float ring = mk.a * wm.g, pol = mk.a - ring;
+	if ( ring > 0.01 ) dd.g = mix( dd.g, texture2D( detailMap, dUv * vec2( 6.0, 7.0 ) + 0.37 ).g, ring );
+	float dt = dot( dd, wm );
 	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
-	dt *= 1.0 + wm.g * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.2;
+	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.2;
+	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
+	// basse fréquence (bruit de valeur sur deux échelles, sans texture) casse la répétition de 2,4 m.
+	float fd = clamp( 1.45 - length( fwidth( dUv ) ) * 4.5, 0.3, 1.0 );
+	dt = 0.5 + ( dt - 0.5 ) * fd;
+	vec2 mc = dUv * 0.29, mc2 = mat2( 0.8, -0.6, 0.6, 0.8 ) * dUv * 0.73 + 5.1, mi = floor( mc ), mf = fract( mc ), mi2 = floor( mc2 ), mf2 = fract( mc2 );
+	mf = mf * mf * ( 3.0 - 2.0 * mf ); mf2 = mf2 * mf2 * ( 3.0 - 2.0 * mf2 );
+	#define HSH( p ) fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 )
+	float mv = mix( mix( HSH( mi ), HSH( mi + vec2( 1.0, 0.0 ) ), mf.x ), mix( HSH( mi + vec2( 0.0, 1.0 ) ), HSH( mi + 1.0 ), mf.x ), mf.y ) * 0.6
+	         + mix( mix( HSH( mi2 ), HSH( mi2 + vec2( 1.0, 0.0 ) ), mf2.x ), mix( HSH( mi2 + vec2( 0.0, 1.0 ) ), HSH( mi2 + 1.0 ), mf2.x ), mf2.y ) * 0.4;
+	dt *= 0.88 + mv * 0.24;
 	diffuseColor.rgb *= dt * 2.0;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - mk.a * 0.42 ), 0.18, 1.0 );`)
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
 	  float fd = dot( sx, r1 ) * faceDirection;
 	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
   };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), groundMat);
+  // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
+  const ground = new THREE.Mesh(mergeGeometries([new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), ...raisedTops()])!, groundMat);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  add(kerbGeometry(), vcFlat);   // bordures de granit : un seul maillage pour toute la place
   const far = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), lam(0xcdbd9a)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);
 
   // --- Obélisque ---

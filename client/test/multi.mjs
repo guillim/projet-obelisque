@@ -1,7 +1,8 @@
 // Test multijoueur : 3 téléphones émulés sur le serveur local, puis redémarrage du serveur (reconnexion).
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-const PORT = 2599, sleep = ms => new Promise(r => setTimeout(r, ms));
+const PORT = Number(process.env.MULTI_PORT ?? 2599),   // MULTI_PORT : plusieurs worktrees en parallèle
+  sleep = ms => new Promise(r => setTimeout(r, ms));
 const startServer = () => spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' });
 let srv = startServer(); await sleep(700);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
