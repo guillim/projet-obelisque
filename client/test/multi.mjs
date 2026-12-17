@@ -115,5 +115,21 @@ const seenP = await B.evaluate(([id, x, y]) => { const g = window.__game, q = g.
 check('Bob voit le même promeneur frapper Alice, au même endroit', seenP.act && seenP.ped >= 0 && seenP.d < 0.6, JSON.stringify({ pp, seenP }));
 await sleep(1500); await placePed(9, 3); await sleep(1600);
 check('un promeneur câline Alice : elle est engourdie, Bob voit les cœurs', await A.evaluate(() => window.__game.lulled()) && await B.evaluate(id => window.__game.hugged.has(id), aId));
+// Voiture de la circulation (T21) : Chloé se plante devant une voiture automatique (le serveur la fait s'arrêter), va à la portière,
+// monte ; le serveur lui attribue une place de réserve ; Alice la voit au volant de cette voiture, sortie de la circulation.
+let kAi = -1;
+for (let n = 0; n < 120 && kAi < 0; n++) { await sleep(250); kAi = await C.evaluate(() => window.__game.ai.findIndex(a => a.lane === 0 && a.gone === 0 && Math.abs(a.st.x + 101) < 4 && a.st.y < 95 && a.st.y > 45 && Math.abs(a.st.h + Math.PI / 2) < 0.1)); }
+const ai0 = await C.evaluate(k => ({ x: window.__game.ai[k].st.x, y: window.__game.ai[k].st.y }), kAi);
+await C.evaluate(([x, y]) => window.__game.setWalker({ x, y, h: Math.PI / 2, vx: 0, vy: 0 }, Math.PI / 2), [ai0.x, ai0.y - 30]);
+await sleep(6500);
+const aiStop = await C.evaluate(k => { const a = window.__game.ai[k].st; return { x: a.x, y: a.y, h: a.h, v: window.__game.ai[k].v }; }, kAi);
+await C.evaluate(([x, y, h]) => window.__game.setWalker({ x: x - Math.sin(h) * 2, y: y + Math.cos(h) * 2 - 1.5, vx: 0, vy: 0 }), [aiStop.x, aiStop.y, aiStop.h]);
+await sleep(1500);
+const nearAi = await C.evaluate(() => window.__game.near() - window.__game.cars.length);
+await C.evaluate(() => window.__game.enter()); await sleep(1500);
+const cTook = await C.evaluate(() => ({ mode: window.__game.mode(), j: window.__game.driving(), id: window.__game.net.id }));
+check('Chloé arrête une voiture de la circulation et y monte (place de réserve)', kAi >= 0 && aiStop.v < 0.2 && nearAi === kAi && cTook.mode === 'car' && cTook.j >= 6, JSON.stringify({ kAi, aiStop, nearAi, cTook }));
+const seenAi = await A.evaluate(([j, id, k]) => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { owner: g.net.carOwner[j], src: g.net.carSrc[j], gone: g.ai[k].gone > 0, car: r?.car }; }, [cTook.j, cTook.id, kAi]);
+check('Alice voit Chloé au volant de la voiture prise, sortie de la circulation', seenAi.owner === cTook.id && seenAi.car === cTook.j && seenAi.gone && Math.floor(seenAi.src / 1000) === kAi, JSON.stringify(seenAi));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

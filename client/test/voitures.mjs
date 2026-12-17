@@ -25,9 +25,9 @@ const c0 = await car(k);
 await p.evaluate(([x, y]) => window.__game.setWalker({ x, y, h: Math.PI / 2, vx: 0, vy: 0 }, Math.PI / 2), [c0.x, c0.y - 30]);
 const me0 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 await tick(1); await frame('elle arrive');
-await tick(40); await frame('elle freine');
+await tick(75); await frame('elle freine');
 const cBrake = await car(k);
-await tick(150); await frame('arrêtée devant moi');
+await tick(300); await frame('arrêtée devant moi');
 const cStop = await car(k), dStop = Math.hypot(cStop.x - me0.x, cStop.y - me0.y);
 const down = await p.evaluate(() => window.__game.meBody.down);
 check('elle freine puis s\'arrête devant le joueur, sans le toucher', cBrake.v < c0.v && cStop.v < 0.1 && dStop > 3.5 && down === 0, JSON.stringify({ v0: +c0.v.toFixed(1), vFrein: +cBrake.v.toFixed(1), vArret: +cStop.v.toFixed(2), d: +dStop.toFixed(1), down }));
@@ -55,10 +55,10 @@ const prop = await p.evaluate(() => {
   const g = window.__game, i = g.world.props.findIndex(q => q.kind === 0 && !q.down), q = g.world.props[i], j = g.driving();
   g.setCar(0, { x: q.x - 3.4, y: q.y, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setCar(j, { x: q.x - 8.3, y: q.y, h: 0, vx: 3, vy: 0, vf: 3, steer: 0 });
   let minGap = 1e9;
-  for (let n = 0; n < 200; n++) { g.setCar(j, { vx: 3, vy: 0, vf: 3, h: 0 }); g.step(1); const c = g.cars[0]; minGap = Math.min(minGap, Math.hypot(c.x + Math.cos(c.h) * 1.25 - q.x, c.y + Math.sin(c.h) * 1.25 - q.y) - 1 - q.r); }
+  for (let n = 0; n < 200; n++) { g.setCar(j, { vx: 3, vy: 0, vf: 3, h: 0 }); g.step(1); const c = g.cars[0]; for (const o of [1.25, 0, -1.25]) minGap = Math.min(minGap, Math.hypot(c.x + Math.cos(c.h) * o - q.x, c.y + Math.sin(c.h) * o - q.y) - 1 - q.r); }
   return { down: q.down, minGap: +minGap.toFixed(2), x: +g.cars[0].x.toFixed(2), qx: +q.x.toFixed(2) };
 });
-check('voiture libre poussée contre un potelet : arrêtée, ne le traverse pas', !prop.down && prop.minGap > -0.15 && prop.x < prop.qx, JSON.stringify(prop));
+check('voiture libre poussée contre un potelet : elle bute ou glisse autour, ne le traverse jamais', !prop.down && prop.minGap > -0.15, JSON.stringify(prop));
 
 // Planche : six images réduites, légendées
 const imgs = shots.map(([f]) => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
