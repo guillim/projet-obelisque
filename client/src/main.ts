@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { duoFits } from '@shared/duo';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, KICK_CD_MS, KICK_CONE, KICK_EASE_MS, KICK_HIT_MS, KICK_MAX_GAP, KICK_MIN_GAP, KICK_PUNCH_GAP_MS, KICK_LEN_MS, KICK_PUSH, KICK_RANGE, KICK_REACH, KICK_STUN_S, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, CHOKE_S, CHOKE_WAIT_S, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SPAWNS, COINS, DUO_MAX_MS, HUG_MS, HUG_RANGE, INTERP_MS, PLAYER_COLORS, KICK_CD_MS, KICK_CONE, KICK_EASE_MS, KICK_HIT_MS, KICK_MAX_GAP, KICK_MIN_GAP, KICK_PUNCH_GAP_MS, KICK_LEN_MS, KICK_PUSH, KICK_RANGE, KICK_REACH, KICK_STUN_S, PUNCH_CD_MS, PUNCH_HIT_MS, PUNCH_LOCK_MS, PUNCH_RANGE, PUNCH_REACH, SEND_HZ, STUN_S, TAKE_CD_MS, TAKE_DOWN_S, TAKE_HIT_MS, TAKE_LOCK_MS, TAKE_MISS_CD_MS, TAKE_RANGE, TAKE_REACH, CHOKE_S, CHOKE_WAIT_S, spawnPoint } from '@shared/proto';
 import { makeWalker, sightBlocked, stepWalker, WALKER_R, type WalkerState } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { GETUP_HOLD, GETUP_RATE, holdPed, knockPed, makeBody, makePeds, staggerPed, stepKnocked, stepPeds, stepStun, takedownPed, type Ped } from '@shared/peds';
@@ -15,7 +15,7 @@ import { ACT_DOWN, ACT_DUO_A, ACT_DUO_B, ACT_HIT, ACT_KICK, ACT_PUNCH_R, ACT_TAK
 import { initInput, keyAction, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll, setTouchStick, tapButton } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, slap, thud, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
-import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendKick, sendProp, sendPunch, sendTake, sendLap, sendRelease, sendState, type Remote } from './net';
+import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendKick, sendProp, sendPunch, sendTake, sendDuo, sendChoke, sendDuoEnd, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -191,8 +191,8 @@ let punchCd = 0, punchUntil = 0, punchAt = 0, punchTo = NOBODY, punchSide = 0, r
 let kickCd = 0, kickUntil = 0, kickEase = 0;
 const actOf = (id: number) => acts.get(id)?.kind ?? 0, actT = (id: number) => (nowMs - (acts.get(id)?.t0 ?? 0)) / 1000;
 // Où se tient une personne (moi, un autre joueur à pied, le mannequin ou un promeneur) ; undefined si elle n'est pas debout à pied
-function standing(code: number): { x: number; y: number; vx?: number; vy?: number } | undefined {
-  if (duo && (code === net.id || code === duo.to)) return undefined;   // les deux personnes d'une prise au sol sont intouchables (poing, pied, plaquage, riposte du mannequin)
+function standing(code: number): { x: number; y: number; h: number; vx?: number; vy?: number } | undefined {
+  if (duoFor(code)) return undefined;   // les deux personnes d'une prise au sol, la mienne ou celle d'autres joueurs, sont intouchables (poing, pied, plaquage, riposte du mannequin)
   if (code === net.id) return mode === 'foot' && meBody.down === 0 ? walker : undefined;
   if (code <= PED_CODE) { const p = peds[PED_CODE - code]; return p && p.down === 0 && p.tilt === 0 ? p.st : undefined; }
   const r = remotes.find(q => q.id === code); return r && r.m === 0 && r.tilt < 0.3 ? r : undefined;
@@ -245,7 +245,7 @@ function aimSee(x: number, y: number, code: number): void {
 }
 function aim(range: number, awake = false, front = true): number {
   aimBest = range; aimTo = NOBODY; aimFront = front; aimCx = Math.cos(walker.h); aimCy = Math.sin(walker.h);
-  for (let i = 0; i < remotes.length; i++) { const r = remotes[i]; if (r.m === 0 && r.tilt < 0.3 && !(awake && (hugged.get(r.id) ?? 0) > nowMs)) aimSee(r.x, r.y, r.id); }
+  for (let i = 0; i < remotes.length; i++) { const r = remotes[i]; if (r.m === 0 && r.tilt < 0.3 && !duoFor(r.id) && !(awake && (hugged.get(r.id) ?? 0) > nowMs)) aimSee(r.x, r.y, r.id); }
   for (let i = 0; i < crowdShown; i++) { const p = peds[i]; if (p.down === 0 && p.tilt === 0 && !p.stun && !((p.hold ?? 0) > 0)) aimSee(p.st.x, p.st.y, PED_CODE - i); }
   aimD = aimBest; return aimTo;
 }
@@ -268,7 +268,11 @@ net.onPunch = (from, to, k) => {
 // Même relais et mêmes cibles que le coup de poing. Le Mannequin, hors ligne, plaque en retour une fois relevé.
 let takeCd = 0, dummyTake = 0;
 function takedown(): void {
-  if (duo) { if (duo.press < 0 && (nowMs - duo.t0) / 1000 < DUO_CTRL + CHOKE_WAIT_S) duo.press = nowMs; return; }   // au sol : la seconde pression lance l'étranglement ; trop tôt (avant 0,8 s), elle est gardée et prend effet à la pose de contrôle
+  if (duo) {   // au sol : la seconde pression lance l'étranglement (seul l'attaquant) ; trop tôt (avant 0,8 s), elle est gardée et prend effet à la pose de contrôle, hors ligne
+    if (duo.from !== net.id) return;
+    if (net.online) { if (chokeOpen(duo)) { duo.asked = true; sendChoke(); } return; }   // en ligne : le serveur relaie, la prise de chacun (la mienne aussi) démarre à l'heure relayée
+    if (duo.press < 0 && (nowMs - duo.t0) / 1000 < DUO_CTRL + CHOKE_WAIT_S) duo.press = nowMs; return;
+  }
   if (mode !== 'foot' || entering || lulled() || nowMs < takeCd || nowMs < punchUntil || meBody.down > 0 || meBody.stun) return;
   const to = aim(TAKE_RANGE, true);
   // Hors ligne, sur le Mannequin ou un promeneur : prise au sol à deux (T18) ; refusée (délai court) s'il n'y a pas la place d'aller au sol
@@ -276,18 +280,17 @@ function takedown(): void {
     if (to === NOBODY) { takeCd = nowMs + 400; return; }   // personne à saisir : rien à voir, le bouton se grise un instant
     const ok = duoStart(to); takeCd = nowMs + (ok ? TAKE_CD_MS : 400); if (ok) { punchUntil = 0; punchTo = NOBODY; } return;   // pas la place d'aller au sol : refus bref, comme le coup de pied
   }
+  // En ligne, sur un autre joueur : prise au sol à deux, demandée au serveur ; rien ne se joue avant sa réponse (refus : « duono », le bouton se grise 0,4 s)
+  if (net.online && to >= 0) { takeCd = nowMs + 1500; if (!duoRequest(to)) takeCd = nowMs + 400; return; }
+  // Promeneur ou geste dans le vide en ligne : la poussée d'avant (chaque téléphone simule sa foule)
   takeCd = nowMs + (to === NOBODY ? TAKE_MISS_CD_MS : TAKE_CD_MS); punchCd = Math.max(punchCd, nowMs + TAKE_LOCK_MS);
   punchUntil = nowMs + TAKE_LOCK_MS; punchAt = nowMs + TAKE_HIT_MS; punchTo = to; reach = TAKE_REACH;
   acts.set(net.id, { kind: ACT_TAKE, t0: nowMs });
-  const player = net.online && to >= 0;
-  if (net.online) sendTake(player ? to : NOBODY);
-  if (!player && to !== NOBODY) blows.push({ at: punchAt, from: net.id, to, take: true });
+  if (net.online) sendTake();
+  if (to !== NOBODY) blows.push({ at: punchAt, from: net.id, to, take: true });
 }
-net.onTake = (from, to) => {
-  if (from !== net.id) acts.set(from, { kind: ACT_TAKE, t0: nowMs + INTERP_MS });
-  else if (to === NOBODY && punchTo >= 0) takeCd = Math.min(takeCd, nowMs + TAKE_MISS_CD_MS);   // le serveur a refusé la cible (protégée, trop loin) : délai court
-  if (to !== NOBODY) blows.push({ at: from === net.id ? Math.max(nowMs, punchAt) : nowMs + INTERP_MS + TAKE_HIT_MS, from, to, take: true });
-};
+net.onTake = (from) => { if (from !== net.id) acts.set(from, { kind: ACT_TAKE, t0: nowMs + INTERP_MS }); };   // geste d'un autre joueur (promeneur ou vide) : les autres téléphones ne voient que le geste
+net.onDuoNo = () => { takeCd = Math.min(takeCd, nowMs + 400); };
 // Direction de la chute : à l'opposé de l'auteur ; s'il n'y a pas la place de s'allonger par là (mur, voiture, mobilier), le côté libre le plus proche,
 // jamais vers l'auteur. Troisième valeur : false s'il n'y a de place nulle part (elle tombe alors sur place).
 const FALL_TRY = [0, 0.8, -0.8, 1.6, -1.6];
@@ -307,8 +310,15 @@ function clearLying(s: { x: number; y: number }, x: number, y: number, h: number
 // (devenu « ÉTRANGLER ») est pressé dans les CHOKE_WAIT_S secondes, étranglement de CHOKE_S secondes : la personne tenue tape au sol, je la lâche
 // aussitôt, nous nous relevons. Rien de violent, personne n'est blessé. Les deux corps jouent des clips écrits pour aller ensemble
 // (tools/anim/prise.py), chacun autour d'une racine fixe placée dans un repère commun : origine = la cible au départ, axe = sens de l'attaque. ---
-interface Duo { to: number; t0: number; press: number; c: number; s: number; h: number; ox: number; oy: number; sx: number; sy: number; thud: boolean; taps: number; dh: number; camOff: boolean }
-let duo: Duo | null = null;
+// from : l'auteur (moi ou un autre joueur) ; to : la personne tenue (joueur, promeneur ou mannequin) ; t0 : départ (horloge de ce téléphone) ; arr : arrivée du message (le fondu d'entrée de 150 ms part de là) ;
+// asked : étranglement demandé, en attente du relais ; mx, my : ma position à l'arrivée si je suis la personne tenue ; fa, fb : écart entre ce qu'on voyait de l'auteur et de la cible et leur ancrage, résorbé en 150 ms
+interface Duo { from: number; to: number; t0: number; arr: number; press: number; asked: boolean; c: number; s: number; h: number; ox: number; oy: number; sx: number; sy: number; thud: boolean; taps: number; dh: number; camOff: boolean; mx: number; my: number; fa: [number, number]; fb: [number, number]; hitSent: boolean }
+let duo: Duo | null = null;               // la prise où je suis (auteur ou personne tenue)
+const duosAll: Duo[] = [];                // toutes les prises de la salle, la mienne comprise (au plus six, une par paire)
+const duoFor = (code: number): Duo | undefined => { for (let i = 0; i < duosAll.length; i++) { const d = duosAll[i]; if (d.from === code || d.to === code) return d; } return undefined; };
+function mkDuo(from: number, to: number, ox: number, oy: number, h: number, sx: number, sy: number, dh: number, t0: number): Duo {
+  return { from, to, t0, arr: nowMs, press: -1, asked: false, c: Math.cos(h), s: Math.sin(h), h, ox, oy, sx, sy, thud: false, taps: 0, dh, camOff: false, mx: ox, my: oy, fa: [0, 0], fb: [0, 0], hitSent: false };
+}
 const PK = 1 / PRISE.fps, DUO_SOL = PRISE.sol * PK, DUO_CTRL = PRISE.ctrl * PK, DUO_END = PRISE.fin * PK, DUO_FREE = PRISE.libre * PK, DUO_IN = (PRISE.serre - PRISE.ctrl) * PK, DUO_TURN = PRISE.a1[2] * Math.PI / 180;
 // Place nécessaire : l'empreinte réelle des deux corps pendant toute la séquence contre tout le décor, le mobilier debout et les voitures (@shared/duo)
 const DUO_DIMS = { a0: PRISE.a0, a1x: PRISE.a1[0], a1z: PRISE.a1[1], b: PRISE.b };
@@ -325,81 +335,155 @@ function duoTime(d: Duo): number {
   if (ph < CHOKE_S) return PRISE.serre * PK + ph / CHOKE_S * (PRISE.tape - PRISE.serre) * PK;
   return PRISE.tape * PK + (ph - CHOKE_S);
 }
-const duoBody = (code: number): Ped => code === DUMMY ? dummyBody : peds[PED_CODE - code];
-// L'étranglement est proposé une fois au sol, tant que l'attente n'est pas écoulée
-const chokeOpen = (d: Duo): boolean => { const el = (nowMs - d.t0) / 1000; return d.press < 0 && el >= DUO_SOL && el < DUO_CTRL + CHOKE_WAIT_S; };
+const duoBody = (code: number): Ped | undefined => code === net.id ? meBody : code === DUMMY ? dummyBody : code <= PED_CODE ? peds[PED_CODE - code] : undefined;   // undefined : un autre joueur (son corps est chez lui)
+// L'étranglement est proposé à l'auteur seul, une fois au sol, tant que l'attente n'est pas écoulée et qu'il n'a pas déjà été demandé
+const chokeOpen = (d: Duo): boolean => { const el = (nowMs - d.t0) / 1000; return d.from === net.id && !d.asked && d.press < 0 && el >= DUO_SOL && el < DUO_CTRL + CHOKE_WAIT_S; };
 const duoProps: { x: number; y: number; r: number }[] = [];
 function duoFree(x: number, y: number, c: number, s: number): boolean {
   duoProps.length = 0; for (const q of world.props) if (!q.down) duoProps.push(q);
   return duoFits(x, y, c, s, walker.x, walker.y, DUO_DIMS, allCarStates, duoProps);
 }
-// Départ : dans l'axe de l'attaque s'il y a la place d'aller au sol, sinon en tournant autour de la cible (jusqu'à 1 rad) ; refusé s'il n'y a de place nulle part
-function duoStart(to: number): boolean {
-  const t = standing(to); if (!t) return false;
+// Ancrage : dans l'axe de l'attaque s'il y a la place d'aller au sol, sinon en tournant autour de la cible (jusqu'à 1 rad) ; null s'il n'y a de place nulle part
+function duoAim(to: number): { t: { x: number; y: number }; h: number; c: number; s: number; dh: number } | null {
+  const t = standing(to); if (!t) return null;
   const a0 = Math.atan2(t.y - walker.y, t.x - walker.x);
   for (const da of [0, 0.5, -0.5, 1, -1]) {
     const c = Math.cos(a0 + da), s = Math.sin(a0 + da); if (!duoFree(t.x, t.y, c, s)) continue;
-    takedownPed(duoBody(to), c, s, 2, false);
-    // Les deux sont intouchables : la riposte en attente du mannequin et les coups partis sont annulés (pas repoussés à plus tard)
-    blows.length = 0; dummyPunch = 0; dummyTake = 0; dummyLunge = 0; acts.delete(DUMMY); punchUntil = 0; kickUntil = 0;
-    const dh = duoBody(to).st.h - (a0 + da + Math.PI);   // cible prise de dos ou de côté : elle se retourne sur place en DUO_FACE_S, pas d'un coup
-    duo = { to, t0: nowMs, press: -1, c, s, h: a0 + da, ox: t.x, oy: t.y, sx: walker.x, sy: walker.y, thud: false, taps: 0, dh: Math.atan2(Math.sin(dh), Math.cos(dh)), camOff: false };
-    return true;
+    const dh = t.h - (a0 + da + Math.PI);   // cible prise de dos ou de côté : elle se retourne sur place en DUO_FACE_S, pas d'un coup
+    return { t, h: a0 + da, c, s, dh: Math.atan2(Math.sin(dh), Math.cos(dh)) };
   }
-  return false;
+  return null;
+}
+// Hors ligne : départ aussitôt ; refusé s'il n'y a de place nulle part
+function duoStart(to: number): boolean {
+  const a = duoAim(to); if (!a) return false;
+  takedownPed(duoBody(to)!, a.c, a.s, 2, false);
+  // Les deux sont intouchables : la riposte en attente du mannequin et les coups partis sont annulés (pas repoussés à plus tard)
+  blows.length = 0; dummyPunch = 0; dummyTake = 0; dummyLunge = 0; acts.delete(DUMMY); punchUntil = 0; kickUntil = 0;
+  duo = mkDuo(net.id, to, a.t.x, a.t.y, a.h, walker.x, walker.y, a.dh, nowMs); duosAll.push(duo);
+  return true;
+}
+// En ligne : demande au serveur, avec l'ancrage calculé ici (mêmes racines et même cap pour tous les téléphones) ; le départ vient du relais
+function duoRequest(to: number): boolean {
+  const a = duoAim(to); if (!a) return false;
+  const r2 = (v: number) => +v.toFixed(2);
+  sendDuo({ to, ox: r2(a.t.x), oy: r2(a.t.y), h: +a.h.toFixed(3), sx: r2(walker.x), sy: r2(walker.y), dh: +a.dh.toFixed(3) });
+  return true;
+}
+// Départ relayé par le serveur, pour tous les téléphones : même ancrage, départ à l'heure du serveur (le clip commence là où il en est si le message a mis du temps)
+net.onDuo = m => {
+  if (duosAll.some(q => q.from === m.from || q.to === m.to || q.to === m.from || q.from === m.to)) return;
+  // L'horloge du jeu n'avance qu'à chaque image : un message arrivé avant la première image d'un téléphone qui vient de se connecter la trouverait à 0, d'où l'horloge réelle ici
+  const now = testClock ?? performance.now();
+  const d = mkDuo(m.from, m.to, m.ox, m.oy, m.h, m.sx, m.sy, m.dh, m.L !== undefined ? now - m.L : Math.min(now, net.local(m.T)));   // arrivée en cours de prise : l'âge donné par le serveur, sinon son heure convertie
+  d.arr = now;
+  if (m.P !== undefined) { d.press = Math.max(d.t0, m.LP !== undefined ? now - m.LP : Math.min(now, net.local(m.P))); d.asked = true; }
+  const ra = remotes.find(r => r.id === m.from), rb = remotes.find(r => r.id === m.to);
+  if (ra) d.fa = [ra.x - m.sx, ra.y - m.sy];
+  if (rb) d.fb = [rb.x - m.ox, rb.y - m.oy];
+  if (m.from === net.id || m.to === net.id) {
+    if (mode !== 'foot') { sendDuoEnd(0, 0, false); return; }   // monté en voiture entre-temps : la prise ne peut pas être jouée, le serveur la libère pour tous
+    blows.length = 0; punchUntil = 0; kickUntil = 0; acts.delete(net.id); releaseAll(); hugUntil = 0;
+    if (m.to === net.id) { d.mx = walker.x; d.my = walker.y; takedownPed(meBody, 0, 0, 2, false); }   // personne tenue : je m'allonge là où l'auteur m'a ancré
+    else takeCd = nowMs + TAKE_CD_MS;
+    duo = d;
+  }
+  duosAll.push(d);
+};
+net.onChoke = (from, T) => { const d = duosAll.find(q => q.from === from); if (d && d.press < 0) { d.press = Math.max(d.t0, Math.min(testClock ?? performance.now(), net.local(T))); d.asked = true; } };
+net.onDuoEnd = (from, to, why, vx, vy) => { const d = duosAll.find(q => q.from === from && q.to === to); if (d) duoEnd(d, why === 'hit' ? [vx, vy] : null); };
+// Fin d'une prise (terminée, interrompue, ou projetée par une voiture) : je reprends la main si j'en étais ; les deux projetés, en cas de choc, par le code normal des chocs
+function duoEnd(d: Duo, hit: [number, number] | null = null): void {
+  const k = duosAll.indexOf(d); if (k >= 0) duosAll.splice(k, 1);
+  if (d !== duo) return;
+  duo = null; punchUntil = 0; punchCd = nowMs + 300; takeCd = Math.max(takeCd, nowMs + 1500);
+  if (hit && mode === 'foot') { knockPed(meBody, hit[0], hit[1]); thud(1); shake = 1; }
 }
 // Un pas de simulation pendant la prise : ni joystick ni collisions pour nous deux (la place a été vérifiée au départ), les autres sont repoussés
-// Une voiture de la circulation qui touche l'un des deux corps : la séquence s'arrête et les deux sont projetés par le code normal des chocs
+// Une voiture de la circulation qui touche mon corps (ou, hors ligne, celui de la cible) : la séquence s'arrête et les deux sont projetés par le code normal des chocs.
+// En ligne, c'est le serveur qui arrête la prise pour tous (chaque téléphone ne juge que son propre corps).
 function duoCarHit(d: Duo): boolean {
-  const b = duoBody(d.to), ts = b.st, hc = Math.cos(ts.h), hs = Math.sin(ts.h);
+  const tb = duoBody(d.to), ts = tb === meBody ? walker : tb?.st, hc = ts ? Math.cos(ts.h) : 0, hs = ts ? Math.sin(ts.h) : 0, iA = d.from === net.id;
   for (const a of ai) {
     if (a.v < 2.5 || Math.abs(a.st.x - walker.x) > 8 || Math.abs(a.st.y - walker.y) > 8) continue;
     const ch = Math.cos(a.st.h), sh = Math.sin(a.st.h);
     for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) {
       const cx = a.st.x + ch * o, cy = a.st.y + sh * o, rr = CAR_CIRCLE_R + 0.3;
-      if (Math.hypot(walker.x - cx, walker.y - cy) < rr || [-0.75, -0.15, 0.45].some(k => Math.hypot(ts.x + hc * k - cx, ts.y + hs * k - cy) < rr)) {
-        duo = null; punchUntil = 0; punchCd = nowMs + 300; takeCd = Math.max(takeCd, nowMs + 1500);
-        knockPed(meBody, a.st.vx, a.st.vy); knockPed(b, a.st.vx, a.st.vy); if (d.to === DUMMY) dummyTake = 0;
-        thud(1); shake = 1; return true;
+      if ((iA && Math.hypot(walker.x - cx, walker.y - cy) < rr) || (ts && [-0.75, -0.15, 0.45].some(k => Math.hypot(ts.x + hc * k - cx, ts.y + hs * k - cy) < rr))) {
+        if (net.online) { if (!d.hitSent) { d.hitSent = true; sendDuoEnd(a.st.vx, a.st.vy, true); } return false; }
+        if (tb && tb !== meBody) knockPed(tb, a.st.vx, a.st.vy);
+        if (d.to === DUMMY) dummyTake = 0;
+        duoEnd(d, [a.st.vx, a.st.vy]); return true;
       }
     }
   }
   return false;
 }
+// Abandon : à chaque frappe de la main libre, une claque et une petite bouffée au ras du sol, là où la main tombe (volume réduit si la prise est à distance)
+function duoTaps(d: Duo, ct: number, vol: number): void {
+  if (d.press >= 0 && d.taps < PRISE.taps.length && ct >= PRISE.taps[d.taps] * PK && ct < PRISE.lache * PK) { d.taps++; slap((0.75 + 0.12 * d.taps) * vol); fx.puff(d.ox + d.c * PRISE.tap[0] + d.s * PRISE.tap[1], d.oy + d.s * PRISE.tap[0] - d.c * PRISE.tap[1], nowMs); }
+}
+// Personne ne traverse les corps au sol : les promeneurs sont repoussés de la cible allongée et de l'auteur
+function duoClearPeds(skip: Ped | undefined, bx: number, by: number, bh: number, ax: number, ay: number): void {
+  for (let i = 0; i < crowdShown; i++) { const pd = peds[i]; if (pd === skip || pd.down > 0) continue; clearLying(pd.st, bx, by, bh); pushOut(pd.st, ax, ay, 0.8); }
+}
 function duoStep(d: Duo): void {
   if (duoCarHit(d)) return;
-  const el = (nowMs - d.t0) / 1000, ct = duoTime(d), b = duoBody(d.to), ts = b.st;
-  // La cible : tenue à terre, son repère glisse vers l'endroit où elle s'allonge ; elle se relève une seconde après avoir été lâchée
-  const e = sm(el / 0.5); ts.x = d.ox + d.c * PRISE.b * e; ts.y = d.oy + d.s * PRISE.b * e; ts.vx = ts.vy = 0; ts.h = lerpAngle(ts.h, d.h + Math.PI, 0.3);
-  if (ct < DUO_FREE) b.down = Math.max(b.down, 1);
+  const el = (nowMs - d.t0) / 1000, ct = duoTime(d), kk = 1 - sm((nowMs - d.arr) / 150);
+  if (d.to === net.id) {
+    // Je suis la personne tenue : tenue à terre, mon repère glisse vers l'endroit où je m'allonge (fondu depuis là où j'étais à l'arrivée du message) ; je me relève une seconde après avoir été lâchée
+    if (meBody.down > 0) stepKnocked(meBody, DT, []);
+    else meBody.tilt = Math.max(0, meBody.tilt - GETUP_RATE * DT);
+    const e = sm(el / 0.5); walker.x = d.ox + d.c * PRISE.b * e + (d.mx - d.ox) * kk; walker.y = d.oy + d.s * PRISE.b * e + (d.my - d.oy) * kk; walker.vx = walker.vy = 0; walker.h = lerpAngle(walker.h, d.h + Math.PI, 0.3);
+    if (ct < DUO_FREE) meBody.down = Math.max(meBody.down, 1);
+    if (!d.thud && el >= DUO_SOL - 0.1) { d.thud = true; thud(0.7); }
+    duoTaps(d, ct, 1);
+    duoClearPeds(undefined, walker.x, walker.y, walker.h, d.ox + d.c * PRISE.a1[0] + d.s * PRISE.a1[1], d.oy + d.s * PRISE.a1[0] - d.c * PRISE.a1[1]);
+    if (ct >= DUO_END) duoEnd(d);
+    return;
+  }
+  const b = duoBody(d.to), ts = b?.st, bx = d.ox + d.c * PRISE.b, by = d.oy + d.s * PRISE.b;
+  // La cible (promeneur ou mannequin, simulée ici) : tenue à terre, son repère glisse vers l'endroit où elle s'allonge ; elle se relève une seconde après avoir été lâchée
+  if (b && ts) {
+    const e = sm(el / 0.5); ts.x = d.ox + d.c * PRISE.b * e; ts.y = d.oy + d.s * PRISE.b * e; ts.vx = ts.vy = 0; ts.h = lerpAngle(ts.h, d.h + Math.PI, 0.3);
+    if (ct < DUO_FREE) b.down = Math.max(b.down, 1);
+  }
   // Moi : un pas d'élan jusqu'à portée de bras, puis mon repère glisse vers l'endroit où je finirai debout, à côté d'elle
   const x0 = d.ox + d.c * PRISE.a0, y0 = d.oy + d.s * PRISE.a0, x1 = d.ox + d.c * PRISE.a1[0] + d.s * PRISE.a1[1], y1 = d.oy + d.s * PRISE.a1[0] - d.c * PRISE.a1[1];
   const u = sm(el / 0.25), v = sm((el - 0.25) / (DUO_CTRL - 0.25));
   walker.x = d.sx + (x0 - d.sx) * u + (x1 - x0) * v; walker.y = d.sy + (y0 - d.sy) * u + (y1 - y0) * v; walker.vx = walker.vy = 0;
   walker.h = ct < DUO_CTRL ? lerpAngle(walker.h, d.h, 0.35) : lerpAngle(walker.h, d.h + DUO_TURN, 0.04);   // au sol, mon cap rejoint doucement celui du relevé
   if (!d.thud && el >= DUO_SOL - 0.1) { d.thud = true; thud(0.7); }
-  // Abandon : à chaque frappe de la main libre, une claque et une petite bouffée au ras du sol, là où la main tombe
-  if (d.press >= 0 && d.taps < PRISE.taps.length && ct >= PRISE.taps[d.taps] * PK && ct < PRISE.lache * PK) { d.taps++; slap(0.75 + 0.12 * d.taps); fx.puff(d.ox + d.c * PRISE.tap[0] + d.s * PRISE.tap[1], d.oy + d.s * PRISE.tap[0] - d.c * PRISE.tap[1], nowMs); }
-  // Personne ne traverse les deux corps au sol
-  for (let i = 0; i < crowdShown; i++) { const pd = peds[i]; if (pd === b || pd.down > 0) continue; clearLying(pd.st, ts.x, ts.y, ts.h); pushOut(pd.st, walker.x, walker.y, 0.8); }
-  if (d.to !== DUMMY && !net.online && dummyBody.down === 0) { clearLying(dummyBody.st, ts.x, ts.y, ts.h); pushOut(dummyBody.st, walker.x, walker.y, 0.8); }
+  duoTaps(d, ct, 1);
+  duoClearPeds(b, ts ? ts.x : bx, ts ? ts.y : by, ts ? ts.h : d.h + Math.PI, walker.x, walker.y);
+  if (d.to !== DUMMY && !net.online && dummyBody.down === 0 && ts) { clearLying(dummyBody.st, ts.x, ts.y, ts.h); pushOut(dummyBody.st, walker.x, walker.y, 0.8); }
   if (ct >= DUO_END) {   // debout : je reprends la main ; le Mannequin, comme avant, plaque une fois en retour (ancienne poussée debout)
-    duo = null; punchUntil = 0; punchCd = nowMs + 300; takeCd = Math.max(takeCd, nowMs + 1500);
+    duoEnd(d);
     if (d.to === DUMMY) dummyTake = nowMs + 3200;
   }
 }
+// Prise d'autres joueurs, vue d'ici : leurs corps sont joués par duoPose ; ici seulement le bruit de leurs frappes, les promeneurs de ma foule qui ne les traversent pas, la fin
+function duoWatch(d: Duo): void {
+  const ct = duoTime(d), el = (nowMs - d.t0) / 1000, ax = d.ox + d.c * PRISE.a1[0] + d.s * PRISE.a1[1], ay = d.oy + d.s * PRISE.a1[0] - d.c * PRISE.a1[1];
+  duoTaps(d, ct, Math.max(0, 1 - Math.hypot(d.ox - walker.x, d.oy - walker.y) / 25));
+  if (!d.thud && el >= DUO_SOL - 0.1) { d.thud = true; thud(Math.max(0, 0.5 - Math.hypot(d.ox - walker.x, d.oy - walker.y) / 40)); }
+  duoClearPeds(undefined, d.ox + d.c * PRISE.b, d.oy + d.s * PRISE.b, d.h + Math.PI, ax, ay);
+  if (ct >= DUO_END || el > DUO_MAX_MS / 1000 + 1) duoEnd(d);
+}
 // Pose d'une personne prise dans la séquence : geste, temps dans le clip et racine imposée
 function duoPose(code: number, p: Pose): Pose {
-  const d = duo; if (!d) return p;
-  const ct = duoTime(d);
-  if (code === net.id) {
+  const d = duoFor(code); if (!d) return p;
+  const ct = duoTime(d), kk = 1 - sm((nowMs - d.arr) / 150);   // fondu d'entrée : un corps vu en retard (autre joueur) rejoint sa racine sans à-coup
+  if (code === d.from) {
     p.act = ACT_DUO_A; p.actT = ct;
     if (ct < DUO_CTRL) { const u = sm((nowMs - d.t0) / 250); const k = PRISE.ra - PRISE.a0;   // la racine du clip d'amenée est en avant de mon point de départ
       p.ax = d.sx + (d.ox + d.c * PRISE.a0 - d.sx) * u + d.c * k; p.ay = d.sy + (d.oy + d.s * PRISE.a0 - d.sy) * u + d.s * k; p.ah = d.h; }
     else { p.ax = d.ox + d.c * PRISE.a1[0] + d.s * PRISE.a1[1]; p.ay = d.oy + d.s * PRISE.a1[0] - d.c * PRISE.a1[1]; p.ah = d.h + DUO_TURN; }
+    if (code !== net.id) { p.ax = (p.ax ?? 0) + d.fa[0] * kk; p.ay = (p.ay ?? 0) + d.fa[1] * kk; }
   } else if (code === d.to && ct < DUO_FREE + 0.3) {   // la racine tourne autour de l'endroit où la cible se tenait, le temps qu'elle fasse face
     const a = d.h + d.dh * (1 - sm((nowMs - d.t0) / (DUO_FACE_S * 1000)));
-    p.act = ACT_DUO_B; p.actT = ct; p.ax = d.ox + Math.cos(a) * PRISE.b; p.ay = d.oy + Math.sin(a) * PRISE.b; p.ah = a + Math.PI; }
+    p.act = ACT_DUO_B; p.actT = ct; p.ax = d.ox + Math.cos(a) * PRISE.b; p.ay = d.oy + Math.sin(a) * PRISE.b; p.ah = a + Math.PI;
+    if (code === net.id) { p.ax = (p.ax ?? 0) + (d.mx - d.ox) * kk; p.ay = (p.ay ?? 0) + (d.my - d.oy) * kk; } else if (code > 0) { p.ax = (p.ax ?? 0) + d.fb[0] * kk; p.ay = (p.ay ?? 0) + d.fb[1] * kk; } }
   return p;
 }
 // --- Caméra de la prise au sol : dès que les deux corps sont à terre elle vient plus près et plus bas, du côté du bras libre de la personne tenue (celui
@@ -448,7 +532,7 @@ function duoCamPlace(d: Duo): boolean {
   const others: [number, number][] = [];
   for (let i = 0; i < crowdShown; i++) if (PED_CODE - i !== d.to) others.push([peds[i].st.x, peds[i].st.y]);
   if (d.to !== DUMMY) others.push([dummyBody.st.x, dummyBody.st.y]);
-  for (const r of remotes) others.push([r.x, r.y]);
+  for (const r of remotes) if (r.id !== d.from && r.id !== d.to) others.push([r.x, r.y]);
   const view = footYaw + Math.PI;
   for (const dist of DUO_CAM_DIST) {
     let best = -1, bc = 1e9, bx = 0, by = 0, bwx = 0, bwy = 0;
@@ -588,6 +672,7 @@ function step(): void {
   if (mode === 'foot') obstacles.push(walker);
   for (const r of remotes) if (r.m === 0) obstacles.push(r);
   stepTraffic(ai, obstacles, DT);
+  for (let i = duosAll.length - 1; i >= 0; i--) if (duosAll[i] !== duo) duoWatch(duosAll[i]);   // prises d'autres joueurs : bruit, foule, fin
   if (net.online && net.aiS) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
     // En ligne, la circulation suit celle du serveur (correction douce de l'abscisse sur la voie)
     const L = laneLength(LANES[ai[i].lane]); let d = (net.aiS[i] - ai[i].s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
@@ -980,7 +1065,7 @@ if (TEST) {
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged, hugging, posing,
     punch, kick, acts, sendPunch, sendKick, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick, slotMe: SLOT_ME,
-    duo: () => duo && { t: +duoTime(duo).toFixed(3), press: duo.press >= 0, choke: chokeOpen(duo), taps: duo.taps }, duoCam: () => ({ k: +duoCamK().toFixed(4), x: duoCam.p.x, y: -duoCam.p.z, z: duoCam.p.y }),
+    duo: () => duo && { t: +duoTime(duo).toFixed(3), press: duo.press >= 0, choke: chokeOpen(duo), taps: duo.taps }, duoRoot: (code: number) => { const r = remotes.find(q => q.id === code), p = duoPose(code, { x: code === net.id ? walker.x : r?.x ?? 0, y: code === net.id ? walker.y : r?.y ?? 0, h: 0, phase: 0, speed: 0, lift: 0, tilt: 0 } as Pose); return p.ax === undefined ? null : { x: p.ax, y: p.ay, act: p.act }; }, duoAll: () => duosAll.map(d => ({ from: d.from, to: d.to, ox: d.ox, oy: d.oy, h: d.h, t: +duoTime(d).toFixed(3), press: d.press >= 0, taps: d.taps })), sendDuo, sendChoke, sendDuoEnd, duoRequest, duoCam: () => ({ k: +duoCamK().toFixed(4), x: duoCam.p.x, y: -duoCam.p.z, z: duoCam.p.y }),
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);

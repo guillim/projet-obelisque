@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
 import { makeLap, stepLap } from '@shared/lap';
-import { duoClearance, duoFits } from '@shared/duo';
+import { DUO_DIMS, duoClearance, duoFits } from '@shared/duo';
+import { DUO_END_MS, DUO_END_PRESS_MS, DUO_PRESS_MAX_MS, DUO_PRESS_MIN_MS, CHOKE_S, CHOKE_WAIT_S } from '@shared/proto';
+import { ANIM } from '../src/anim-data';
 import { WORLD } from '@shared/world';
 
 const DT = 1 / 60;
@@ -387,5 +389,20 @@ describe('prise au sol à deux : la place nécessaire (T18)', () => {
     expect(duoFits(...at(WORLD.halfW - 1.2, 0, 0), [], [])).toBe(false);
     expect(duoFits(...at(WORLD.halfW - 4, 0, 0), [], [])).toBe(true);
     expect(duoFits(...at(0, WORLD.halfH - 1.2, Math.PI / 2), [], [])).toBe(false);
+  });
+});
+
+// Le serveur juge la prise au sol à deux sans connaître les clips : ses constantes doivent suivre les clips (si on les retouche, ce test échoue)
+describe('prise au sol en ligne : constantes du serveur et clips', () => {
+  const P = ANIM.prise, ms = (f: number) => f / P.fps * 1000;
+  it('place : mêmes dimensions que les clips', () => {
+    expect(DUO_DIMS).toEqual({ a0: P.a0, a1x: P.a1[0], a1z: P.a1[1], b: P.b });
+  });
+  it('durées : fin sans étranglement, fin après la pression, fenêtre de pression', () => {
+    expect(Math.abs(DUO_END_MS - (ms(P.ctrl) + CHOKE_WAIT_S * 1000 + ms(P.fin - P.lache)))).toBeLessThan(1);
+    expect(Math.abs(DUO_END_PRESS_MS - (ms(P.serre - P.ctrl) + CHOKE_S * 1000 + ms(P.fin - P.tape)))).toBeLessThan(1);
+    expect(DUO_PRESS_MIN_MS).toBeLessThanOrEqual(ms(P.sol));
+    expect(DUO_PRESS_MAX_MS).toBeGreaterThanOrEqual(ms(P.ctrl) + CHOKE_WAIT_S * 1000);
+    expect(DUO_PRESS_MAX_MS).toBeLessThan(ms(P.ctrl) + CHOKE_WAIT_S * 1000 + 500);
   });
 });

@@ -6,6 +6,8 @@ import { STATICS, WORLD } from './world';
 export const DUO_BODY_R = 0.42;     // demi-largeur d'un corps (debout ; plus que couché)
 export const DUO_MARGIN = 0.1;      // jeu minimal exigé entre un corps et un obstacle
 export interface DuoDims { a0: number; a1x: number; a1z: number; b: number }
+// Mêmes valeurs que ANIM.prise du client (a0, a1, b) : le serveur juge la place sans connaître les clips ; un test vitest les compare
+export const DUO_DIMS: DuoDims = { a0: -0.8, a1x: 0.7, a1z: 1.0, b: 0.7856 };
 interface Seg { x0: number; y0: number; x1: number; y1: number }
 export interface Disc { x: number; y: number; r: number }
 export interface CarLike { x: number; y: number; h: number }

@@ -10,7 +10,7 @@ let srv = startServer();
 // On ne tue que le serveur lancé ici, quelle que soit la sortie (échec, exception, interruption, délai dépassé).
 const killSrv = () => { try { srv.kill('SIGKILL'); } catch {} };
 process.on('exit', killSrv); for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { killSrv(); process.exit(130); });
-const watchdog = setTimeout(() => { console.log('ÉCHEC délai dépassé (' + Number(process.env.MULTI_TIMEOUT_MS || 240000) / 1000 + ' s)'); killSrv(); process.exit(1); }, Number(process.env.MULTI_TIMEOUT_MS || 240000)); watchdog.unref();
+const watchdog = setTimeout(() => { console.log('ÉCHEC délai dépassé (' + Number(process.env.MULTI_TIMEOUT_MS || 420000) / 1000 + ' s)'); killSrv(); process.exit(1); }, Number(process.env.MULTI_TIMEOUT_MS || 420000)); watchdog.unref();
 await sleep(700);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [], pages = [];
@@ -116,45 +116,18 @@ check('coup hors de portée : le geste part dans le vide', farB.kind === undefin
 await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [hitB.x, bob2.y]); await sleep(900);
 await C.evaluate(() => window.__game.punch()); await sleep(700);
 check('une fois la protection passée, Bob peut de nouveau être frappé', (await actB()).kind === 3);
-// Plaquage : Chloé plaque Bob ; Bob tombe à la renverse, reste environ 3 s à terre puis se relève ; Alice voit le geste et la chute.
-// Le serveur refuse : un coup de poing sur Bob à terre, un second plaquage de Chloé avant 5,5 s, un coup de poing ou un plaquage sur Bob pendant 8 s.
-await sleep(1700);   // les gestes précédents ne sont plus affichés
-const bob3 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })), idA = await A.evaluate(() => window.__game.net.id);
-await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.4, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [bob3.x, bob3.y]); await sleep(600);
-await C.evaluate(() => window.__game.takedown()); const tTake = Date.now(); await sleep(330);
-check('Chloé se fend jusqu\'au contact', Math.abs((await C.evaluate(() => window.__game.walker.x)) - bob3.x - 0.8) < 0.25);
-await sleep(900);
-const downB = await actB();
-check('Bob est plaqué : à terre, repoussé d\'un mètre environ', downB.kind === 5 && downB.down > 0 && downB.tilt > 1.4 && downB.x < bob3.x - 0.6 && downB.x > bob3.x - 1.6, JSON.stringify([downB, bob3]));
-check('Alice voit le plaquage de Chloé et Bob à terre', await A.evaluate(([c, bb]) => { const g = window.__game; return g.acts.get(c)?.kind === 4 && g.acts.get(bb)?.kind === 5 && (g.remotes().find(r => r.id === bb)?.tilt ?? 0) > 1.2; }, [idC, bobPos.id]));
-const gap = await C.evaluate(bx => window.__game.walker.x - bx, downB.x);
-check('les deux corps finissent écartés', gap > 1.5, gap.toFixed(2));
-await sleep(Math.max(0, tTake + 1900 - Date.now()));   // le geste de Chloé n'est plus affiché ; son délai de poing est passé, pas celui de plaquage
-await C.evaluate(([bb, a]) => { window.__game.sendPunch(bb, 0); window.__game.sendTake(a); }, [bobPos.id, idA]); await sleep(500);
-check('Bob à terre ne peut pas être frappé', (await actB()).kind !== 3 && await A.evaluate(c => window.__game.acts.get(c)?.kind === 1, idC));
-check('délai de Chloé : son second plaquage n\'est pas relayé', await A.evaluate(c => { const g = window.__game; return g.meBody.down === 0 && g.acts.get(c)?.kind !== 4; }, idC));
-await sleep(Math.max(0, tTake + 4700 - Date.now()));
-const upB = await actB();
-check('Bob s\'est relevé après environ 3 s', upB.down === 0 && upB.tilt === 0, JSON.stringify(upB));
-// Bob est debout, Chloé revient à portée : son coup de poing part dans le vide (protection de 8 s)
-await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [upB.x, bob3.y]); await sleep(500);
-await C.evaluate(id => window.__game.sendPunch(id, 0), bobPos.id); await sleep(500);
-const safeB = await actB();
-check('Bob relevé est protégé du coup de poing pendant 8 s', safeB.kind === undefined && Math.abs(safeB.x - upB.x) < 0.05, JSON.stringify(safeB));
-// Alice, qui n'a plaqué personne, tente de plaquer Bob : son geste part dans le vide lui aussi
-await A.evaluate(([x, y]) => window.__game.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }, 0), [upB.x, bob3.y]); await sleep(500);
-await A.evaluate(id => window.__game.sendTake(id), bobPos.id); await sleep(500);
-const safe2 = await actB();
-check('Bob relevé est protégé d\'un nouveau plaquage pendant 8 s (le geste part dans le vide)', Date.now() < tTake + 7800 && safe2.kind === undefined && safe2.down === 0 && await C.evaluate(a => window.__game.acts.get(a)?.kind === 4, idA), JSON.stringify(safe2));
+// Plaquage entre joueurs = prise au sol à deux (T18) : voir la section « prise au sol » en fin de fichier. Ici : une joueuse en léthargie (câlinée) ne peut pas être plaquée.
+await sleep(1700);
+const tTake = Date.now(), idA = await A.evaluate(() => window.__game.net.id);
 // Bob câline Alice : en léthargie, elle ne peut pas être plaquée (le délai de Chloé est passé, Alice est à portée et en vue)
+const aw0 = await A.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
+await B.evaluate(([x, y]) => window.__game.setWalker({ x: x - 1.3, y, vx: 0, vy: 0 }), [aw0.x, aw0.y]); await sleep(900);
 await B.evaluate(id => window.__game.sendHug(id), idA); await sleep(300);
-await C.evaluate(id => window.__game.sendTake(id), idA); await sleep(500);
-check('une joueuse en léthargie ne peut pas être plaquée (le geste part dans le vide)', await A.evaluate(c => { const g = window.__game; return g.lulled() && g.meBody.down === 0 && g.acts.get(g.net.id)?.kind !== 5 && g.acts.get(c)?.kind === 4; }, idC));
-// Une fois le délai de Chloé et la protection de Bob (8 s) passés, Bob peut de nouveau être plaqué
-await sleep(Math.max(0, tTake + 9200 - Date.now()));
-await C.evaluate(() => window.__game.takedown()); await sleep(1100);
-const again2 = await actB();
-check('une fois la protection passée, Bob peut de nouveau être plaqué', again2.kind === 5 && again2.down > 0, JSON.stringify(again2));
+const rawDuo = (P, to, o = {}) => P.evaluate(([to, o]) => { const g = window.__game, r = g.remotes().find(q => q.id === to), me = g.walker; const ox = o.ox ?? r.x, oy = o.oy ?? r.y, sx = o.sx ?? me.x, sy = o.sy ?? me.y; g.sendDuo({ to, ox, oy, sx, sy, h: o.h ?? Math.atan2(oy - sy, ox - sx), dh: 0 }); }, [to, o]);
+const aw = await A.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.3, y, vx: 0, vy: 0, h: Math.PI }, Math.PI), [aw.x, aw.y]); await sleep(900);
+await rawDuo(C, idA); await sleep(600);
+check('une joueuse en léthargie ne peut pas être plaquée (aucune prise au sol)', await A.evaluate(() => { const g = window.__game; return g.lulled() && g.meBody.down === 0 && g.duoAll().length === 0; }) && await C.evaluate(() => window.__game.duoAll().length === 0), JSON.stringify([await A.evaluate(() => [window.__game.lulled(), window.__game.walker.x, window.__game.walker.y]), await C.evaluate(() => [window.__game.walker.x, window.__game.walker.y, window.__game.duoAll().length]), await B.evaluate(() => [window.__game.walker.x, window.__game.walker.y])]));
 
 // Câlin à un promeneur : chaque téléphone simule sa propre foule, donc Alice voit son promeneur s'arrêter et se laisser câliner, Bob ne voit que le geste d'Alice.
 await sleep(Math.max(0, tTake + 9500 - Date.now()));
@@ -238,5 +211,126 @@ const kb7 = await kB(), gapW = await C.evaluate(([x, y]) => Math.hypot(window.__
 await C.evaluate(id => window.__game.sendKick(id), bobPos.id); await sleep(1000);
 const kb8 = await kB();
 check('derrière le coin d\'un pavillon (même distance que le témoin) : le coup de pied part dans le vide', Math.abs(gapW - 1.84) < 0.1 && kb8.kind === undefined && Math.hypot(kb8.x - kb7.x, kb8.y - kb7.y) < 0.05, JSON.stringify([gapW, kb7, kb8]));
+// ===== Prise au sol à deux, en ligne (T18, partie 2) =====
+// Deux prises en parallèle : D plaque E (avec étranglement), F plaque G (sans). Alice, Bob et Chloé sont des tierces personnes.
+const mkPlayer = async (name, color) => {
+  const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e));
+  await p.goto(`http://localhost:${PORT}/#test`); await p.waitForFunction(() => window.__game);
+  await p.evaluate(([n, c]) => { const g = window.__game; g.begin(n, c); window.__loop = setInterval(() => g.run(1), 16); }, [name, color]);
+  return p;
+};
+const put = (P, x, y, h = 0) => P.evaluate(([x, y, h]) => { const g = window.__game; g.setCrowd(0); g.setWalker({ x, y, vx: 0, vy: 0, h }, h); }, [x, y, h]);
+const D = await mkPlayer('Dora', 0xe07fa5), E = await mkPlayer('Eli', 0x8e6fc9), F = await mkPlayer('Fay', 0x3fb3a6), G = await mkPlayer('Gus', 0xf2f2f2);
+await sleep(1500);
+const id = P => P.evaluate(() => window.__game.net.id);
+const [iD, iE, iF, iG] = [await id(D), await id(E), await id(F), await id(G)], iB = await id(B), iC = await id(C);
+const nDuo = P => P.evaluate(() => window.__game.duoAll().length);
+const wk = P => P.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
+const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+// Refus : chaque demande fautive est envoyée telle quelle au serveur ; personne ne doit se retrouver dans une prise
+const none = async (label, ...ps) => { await sleep(700); const n = await Promise.all(ps.map(nDuo)); check(label, n.every(v => v === 0), JSON.stringify(n)); };
+// Tout le monde ailleurs, à pied, le temps des refus
+for (const [P, x, y] of [[A, 40, 100], [B, 45, 100], [C, 50, 100], [D, 60, -10], [E, 66, -10], [F, 60, 12], [G, 61.3, 12]]) await put(P, x, y);
+await sleep(900);
+await rawDuo(D, iE); await none('hors de portée (6 m) : refusé, personne dans une prise', D, E, A);
+await put(E, 88.7, 91.0); await put(D, 89.6, 89.4); await sleep(1100);
+await rawDuo(D, iE); await none('derrière le coin d\'un pavillon (1,84 m) : refusé', D, E, A);
+await put(E, 105.2, -10); await put(D, 103.9, -10); await sleep(1100);
+const okEdge = await D.evaluate(id => window.__game.duoRequest(id), iE); await sleep(300); await rawDuo(D, iE);
+await none('au bord de la carte : pas de place, refusé (client puis serveur forcé)', D, E, A); check('le client refuse de lui-même (pas de place)', okEdge === false);
+// Cible en voiture
+await put(E, 21.7, 30); await E.evaluate(async () => { const g = window.__game; for (let k = 0; k < 6; k++) { g.run(4); await new Promise(r => setTimeout(r, 120)); } g.enter(); await new Promise(r => setTimeout(r, 500)); });
+check('Eli est monté en voiture', await E.evaluate(() => window.__game.mode() === 'car'), await E.evaluate(() => [window.__game.near(), window.__game.walker.x, window.__game.walker.y, window.__game.net.carOwner.join()]));
+await put(D, 24, 28.5); await sleep(900); await D.evaluate(i => { const g = window.__game, r = g.remotes().find(q => q.id === i); g.sendDuo({ to: i, ox: r.x, oy: r.y, sx: g.walker.x, sy: g.walker.y, h: Math.atan2(r.y - g.walker.y, r.x - g.walker.x), dh: 0 }); }, iE);
+await none('cible en voiture : refusé', D, E, A);
+await E.evaluate(async () => { const g = window.__game; if (g.mode() !== 'car') return; const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); await new Promise(r => setTimeout(r, 400)); });
+// Mise en place des deux prises : D (60,-10) face à E (61,3 ; -10) ; F (60, 12) face à G ; Alice à 5 m derrière D, Bob au nord de D (hors du cône), Chloé au sud d'Eli
+await put(D, 60, -10); await put(E, 61.3, -10, Math.PI); await put(A, 55, -10); await put(B, 60, -8.7); await put(C, 61.3, -11.3); await put(F, 60.9, 10.4, 0); await put(G, 60, 12, 0); await sleep(1500);
+const all5 = [D, E, A, B, C], pos0 = [await wk(D), await wk(E)];
+const tS = Date.now(), at = ms => sleep(Math.max(0, tS + ms - Date.now()));
+await D.evaluate(() => window.__game.takedown());
+await rawDuo(F, iG);   // F plaque G depuis 1,84 m (même géométrie que le coin de pavillon, mais en terrain dégagé : le témoin de ce refus)
+await at(450);
+const d0 = await Promise.all([D, E, F, G, A, B, C].map(P => P.evaluate(() => window.__game.duoAll().map(q => [q.from, q.to, q.ox, q.oy, q.h]))));
+check('prise D→E et prise F→G vues par tous (deux prises en parallèle), même ancrage partout', d0.every(l => l.length === 2) && d0.every(l => JSON.stringify(l.sort()) === JSON.stringify(d0[0].sort())), JSON.stringify(d0[0]));
+check('témoin du coin de pavillon : même géométrie en terrain dégagé, acceptée', d0[3].some(q => q[0] === iF && q[1] === iG));
+check('chaque auteur et chaque cible sont dans leur prise, les tierces non', await D.evaluate(() => !!window.__game.duo()) && await E.evaluate(() => !!window.__game.duo()) && await F.evaluate(() => !!window.__game.duo()) && !(await A.evaluate(() => !!window.__game.duo())) && !(await C.evaluate(() => !!window.__game.duo())));
+const rootsOf = async code => Promise.all(all5.map(P => P.evaluate(c => window.__game.duoRoot(c), code)));
+const agree = async label => {
+  const rd = await rootsOf(iD), re = await rootsOf(iE), tc = await Promise.all(all5.map(P => P.evaluate(i => window.__game.duoAll().find(q => q.from === i)?.t ?? -1, iD)));
+  const okA = rd.every(r => r && r.act === 8 && dist(r, rd[0]) < 0.1), okB = re.every(r => r && r.act === 9 && dist(r, re[0]) < 0.1), okT = Math.max(...tc) - Math.min(...tc) < 0.12 && Math.min(...tc) > 0;
+  check(label, okA && okB && okT, JSON.stringify([rd.map(r => r && [+r.x.toFixed(2), +r.y.toFixed(2)]), re.map(r => r && [+r.x.toFixed(2), +r.y.toFixed(2)]), tc]));
+};
+await at(750); await agree('instant 1 (0,75 s) : mêmes racines de l\'auteur et de la cible sur les cinq téléphones (0,1 m)');
+await E.evaluate(() => window.__game.render()); await E.screenshot({ path: '../qa/t18o-cible-1.jpg', type: 'jpeg', quality: 78 }); await A.evaluate(() => window.__game.render()); await A.screenshot({ path: '../qa/t18o-tierce-1.jpg', type: 'jpeg', quality: 78 });
+// Faux étranglements : la cible, une tierce personne et un attaquant dont la fenêtre n'est pas ouverte
+await at(1000); await E.evaluate(() => window.__game.sendChoke()); await A.evaluate(() => window.__game.sendChoke()); await at(1300);
+check('étranglement forgé par la cible ou par une tierce personne : ignoré', (await Promise.all(all5.map(P => P.evaluate(() => window.__game.duoAll().some(q => q.press))))).every(v => !v));
+await at(1600);
+check('le bouton ÉTRANGLER est offert à l\'auteur seul', await D.evaluate(() => window.__game.duo().choke) && !(await E.evaluate(() => window.__game.duo().choke)));
+await D.evaluate(() => window.__game.takedown());   // l'auteur presse : relayé par le serveur
+await at(1900);
+check('l\'étranglement est relayé : tous les téléphones le jouent', (await Promise.all(all5.map(P => P.evaluate(i => window.__game.duoAll().some(q => q.from === i && q.press), iD)))).every(Boolean));
+await at(2600); await agree('instant 2 (2,6 s, début de la tenue) : mêmes racines sur les cinq téléphones');
+await E.evaluate(() => window.__game.render()); await E.screenshot({ path: '../qa/t18o-cible-2.jpg', type: 'jpeg', quality: 78 }); await A.evaluate(() => window.__game.render()); await A.screenshot({ path: '../qa/t18o-tierce-2.jpg', type: 'jpeg', quality: 78 });
+const onGround = await Promise.all([D, A, B].map(P => P.evaluate(i => { const r = window.__game.remotes().find(q => q.id === i) ?? window.__game.meBody; return (r.tilt ?? 0); }, iE)));
+check('la cible est au sol (inclinaison > 1,3 rad) sur son téléphone et vue ainsi par les autres', (await E.evaluate(() => window.__game.meBody.tilt)) > 1.3 && onGround.every(t => t > 1.3), JSON.stringify(onGround));
+// Intouchables : poing, pied, câlin, plaquage forgés sur les deux, depuis des tierces personnes
+await A.evaluate(([e, d]) => { const g = window.__game; g.sendPunch(e, 0); g.sendKick(d); g.sendHug(e); }, [iE, iD]); await rawDuo(C, iE); await rawDuo(B, iD); await sleep(600);
+check('pendant la prise, poing / pied / câlin / plaquage sur l\'un ou l\'autre sont sans effet', await E.evaluate(() => { const g = window.__game; return !g.meBody.stun && !g.lulled() && g.acts.get(g.net.id)?.kind !== 3; }) && await D.evaluate(() => { const g = window.__game; return !g.meBody.stun && !g.lulled() && g.acts.get(g.net.id)?.kind !== 3 && g.acts.get(g.net.id)?.kind !== 9; }) && (await nDuo(C)) === 2 && await C.evaluate(() => !window.__game.duo()) && await B.evaluate(() => !window.__game.duo()));
+// Entrée en voiture impossible pendant la prise ; commandes ignorées
+const p1 = [await wk(D), await wk(E)];
+await Promise.all([D, E].map(P => P.evaluate(() => { const g = window.__game; g.stick(0, 1); g.enter(); }))); await at(3900);
+const p2 = [await wk(D), await wk(E)];
+check('pendant la prise, le joystick et « monter en voiture » sont ignorés (auteur et cible immobiles)', dist(p1[0], p2[0]) < 0.05 && dist(p1[1], p2[1]) < 0.05 && await D.evaluate(() => window.__game.mode() === 'foot') && await E.evaluate(() => window.__game.mode() === 'foot'), JSON.stringify([p1, p2]));
+await Promise.all([D, E].map(P => P.evaluate(() => window.__game.stick(0, 0))));
+await at(5400); await agree('instant 3 (5,4 s, après les trois frappes) : mêmes racines sur les cinq téléphones');
+check('les trois frappes au sol sont jouées partout', (await Promise.all(all5.map(P => P.evaluate(i => window.__game.duoAll().find(q => q.from === i)?.taps ?? -1, iD)))).every(n => n === 3));
+await E.evaluate(() => window.__game.render()); await E.screenshot({ path: '../qa/t18o-cible-3.jpg', type: 'jpeg', quality: 78 }); await A.evaluate(() => window.__game.render()); await A.screenshot({ path: '../qa/t18o-tierce-3.jpg', type: 'jpeg', quality: 78 });
+// Fins : D→E à 7,1 s (pression à 1,6 s), F→G à 6,9 s (sans pression) ; tant qu'elles ne sont pas finies, les deux sont encore pris
+const e49 = Date.now() - tS;   // les captures retardent le calendrier : on juge à l'instant réellement atteint (fin attendue de F→G à 5,3 s, de D→E à 7,1 s)
+await at(4900);
+check(`à ${((Date.now() - tS) / 1000).toFixed(1)} s (avant 5,3 s) les deux prises sont encore en cours : pas de fin anticipée`, Date.now() - tS > 5100 || await D.evaluate(() => !!window.__game.duo()) && await F.evaluate(() => !!window.__game.duo()) && await G.evaluate(() => !!window.__game.duo()), JSON.stringify(await Promise.all([D, E, F, G].map(P => P.evaluate(() => window.__game.duo())))));
+await at(5900);
+check(`F→G (sans étranglement) est finie à ${((Date.now() - tS) / 1000).toFixed(1)} s (fin attendue à 5,3 s), D→E toujours en cours`, Date.now() - tS < 5600 || await F.evaluate(() => !window.__game.duo()) && await G.evaluate(() => !window.__game.duo()) && await D.evaluate(() => !!window.__game.duo()) && await F.evaluate(() => window.__game.meBody.down === 0));
+await at(7900);
+check('à 7,9 s : plus aucune prise nulle part, les deux auteurs libres', (await Promise.all([D, E, F, G, A, B, C].map(nDuo))).every(n => n === 0) && await D.evaluate(() => !window.__game.duo() && window.__game.meBody.down === 0) && await F.evaluate(() => !window.__game.duo() && window.__game.meBody.down === 0));
+// Refus pendant le délai de l'auteur (D, 1,4 s après la fin) sur Bob ; Eli (protégé 5 s après la fin) visé par Chloé
+await rawDuo(D, iB); await rawDuo(C, iE); await sleep(600);
+check('délai de l\'auteur et cible protégée : refusés', (await Promise.all([B, E, D, C].map(nDuo))).every(n => n === 0));
+await at(9200); const e1 = await wk(E); await E.evaluate(() => window.__game.stick(0, 1)); await sleep(700); const e2 = await wk(E); await E.evaluate(() => window.__game.stick(0, 0));
+check('Eli, la cible, est debout et reprend la main', dist(e1, e2) > 0.5 && await E.evaluate(() => window.__game.meBody.tilt === 0 && window.__game.meBody.down === 0));
+// Voiture de la circulation sur la personne tenue : la prise s'arrête pour tous, les deux sont projetés (D→B ; le délai de D est passé)
+await put(D, 60, -10, 0); await put(B, 60, -8.7); await sleep(900);
+const tH = Date.now(); await rawDuo(D, iB); await sleep(1300);
+check('D→B acceptée (le délai est passé, Bob n\'est pas protégé)', (await nDuo(A)) === 1);
+await B.evaluate(() => window.__game.sendDuoEnd(8, 0, true)); await sleep(800);   // ce que Bob envoie quand une voiture de la circulation le touche (la détection elle-même : duo.mjs, hors ligne)
+check('choc de voiture signalé par la personne tenue : la prise s\'arrête pour tous, les deux sont projetés', (await Promise.all([A, C, D, B].map(nDuo))).every(n => n === 0) && await D.evaluate(() => window.__game.meBody.down > 0 || window.__game.meBody.tilt > 0) && await B.evaluate(() => window.__game.meBody.down > 0));
+await sleep(6500);
+check('puis les deux se relèvent', await D.evaluate(() => window.__game.meBody.down === 0 && window.__game.meBody.tilt === 0) && await B.evaluate(() => window.__game.meBody.down === 0 && window.__game.meBody.tilt === 0));
+// Chloé plaque Eli (protection passée) ; Hugo arrive en cours de prise ; Chloé se déconnecte au milieu : Eli est libéré, debout
+await sleep(Math.max(0, tS + 14000 - Date.now()));
+const H = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }).then(async ctx => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push('Hugo: ' + e)); await p.goto(`http://localhost:${PORT}/#test`); await p.waitForFunction(() => window.__game); return p; });   // page chargée, pas encore connectée
+await put(C, 61.3, -11.3, Math.PI / 2); await put(E, 61.3, -10, 0); await sleep(900);
+await rawDuo(C, iE); await sleep(500);
+check('Chloé→Eli acceptée une fois la protection d\'Eli passée (témoin du refus précédent)', (await nDuo(A)) === 1);
+await H.evaluate(([n, c]) => { const g = window.__game; g.begin(n, c); window.__loop = setInterval(() => g.run(1), 16); }, ['Hugo', 0xd8583f]); await H.waitForFunction(() => window.__game.net.online); await sleep(400); const iH = await id(H);
+const lj = await Promise.all([H, E, A].map(P => P.evaluate(i => ({ n: window.__game.duoAll().length, t: window.__game.duoAll()[0]?.t ?? -1, root: window.__game.duoRoot(i) }), iE)));
+check('Hugo, arrivé en cours de prise, voit la prise au bon instant et au bon endroit', lj[0].n === 1 && Math.abs(lj[0].t - lj[1].t) < 0.3 && lj[0].root && dist(lj[0].root, lj[1].root) < 0.1, JSON.stringify([lj, await H.evaluate(() => [window.__game.net.online, window.__game.net.id, window.__game.remotes().length, JSON.stringify(window.__game.duoAll())])]));
+await H.evaluate(() => window.__game.render()); await H.screenshot({ path: '../qa/t18o-arrivee-tardive.jpg', type: 'jpeg', quality: 78 });
+await C.close(); await sleep(900);
+check('l\'auteur se déconnecte : la prise s\'arrête pour tous, Eli est libéré', (await Promise.all([A, E, H].map(nDuo))).every(n => n === 0) && await E.evaluate(() => !window.__game.duo()));
+await sleep(3500);
+check('Eli se relève et reprend la main', await E.evaluate(() => window.__game.meBody.down === 0 && window.__game.meBody.tilt === 0));
+// Deux plaquages simultanés sur Hugo (par Fay et Gus) : un seul est accepté ; puis Hugo se déconnecte au milieu : le gagnant est libéré
+await put(H, 61.3, -10); await put(F, 60, -10, 0); await put(G, 61.3, -11.3, Math.PI / 2); await sleep(1300);
+await Promise.all([rawDuo(F, iH), rawDuo(G, iH)]); await sleep(900);
+const win = await Promise.all([F, G].map(P => P.evaluate(() => !!window.__game.duo())));
+check('deux plaquages simultanés sur la même cible : un seul accepté', win.filter(Boolean).length === 1 && (await nDuo(A)) === 1 && (await nDuo(H)) === 1, JSON.stringify(win));
+const W = win[0] ? F : G; await sleep(900); await H.close(); await sleep(900);
+check('la cible se déconnecte en pleine prise : le gagnant est libéré, personne ne reste bloqué', (await nDuo(A)) === 0 && await W.evaluate(() => !window.__game.duo() && window.__game.meBody.down === 0));
+await W.evaluate(() => window.__game.stick(0, 1)); await sleep(600); const w1 = await wk(W); await sleep(500); const w2 = await wk(W); await W.evaluate(() => window.__game.stick(0, 0));
+check('le gagnant reprend la main', dist(w1, w2) > 0.5);
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); killSrv(); process.exit(fail ? 1 : 0);

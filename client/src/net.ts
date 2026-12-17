@@ -18,7 +18,18 @@ export const net = {
   onPunch: (_from: number, _to: number, _k: number) => { /* remplacé par le jeu */ },
   onTake: (_from: number, _to: number) => { /* remplacé par le jeu */ },
   onKick: (_from: number, _to: number) => { /* remplacé par le jeu */ },
+  // Prise au sol à deux (T18) : départ relayé (ancrage et heure du serveur), étranglement, fin (why : 'done' | 'hit' | 'left' | 'car' | 'timeout'), refus (à l'attaquant seul)
+  onDuo: (_m: DuoMsg) => { /* remplacé par le jeu */ },
+  onChoke: (_from: number, _T: number) => { /* remplacé par le jeu */ },
+  onDuoEnd: (_from: number, _to: number, _why: string, _vx: number, _vy: number) => { /* remplacé par le jeu */ },
+  onDuoNo: () => { /* remplacé par le jeu */ },
+  /** Heure du serveur (ms, Date.now() côté serveur) convertie en horloge de ce téléphone (performance.now()) ; sans mesure encore, l'instant présent. */
+  local: (T: number): number => (srvOff === null ? performance.now() : T + srvOff),
 };
+export interface DuoMsg { from: number; to: number; ox: number; oy: number; h: number; sx: number; sy: number; dh: number; T: number; P?: number; L?: number; LP?: number }
+// Décalage entre l'horloge du serveur et la nôtre : le plus petit écart (arrivée − heure d'envoi) observé sur les états à 15 Hz, soit le décalage d'horloges plus le trajet le plus court ;
+// il remonte lentement (0,05 ms par message) pour suivre une dérive. Deux téléphones convertissent donc la même heure du serveur à moins de la gigue près.
+let srvOff: number | null = null;
 
 let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
 const buffers = new Map<number, Snap[]>();
@@ -45,10 +56,15 @@ function open(): void {
       case 'punch': net.onPunch(msg.from, msg.to, msg.k); break;
       case 'take': net.onTake(msg.from, msg.to); break;
       case 'kick': net.onKick(msg.from, msg.to); break;
+      case 'duo': net.onDuo(msg); break;
+      case 'choke': net.onChoke(msg.from, msg.T); break;
+      case 'duoend': net.onDuoEnd(msg.from, msg.to, msg.why, msg.vx ?? 0, msg.vy ?? 0); break;
+      case 'duono': net.onDuoNo(); break;
       case 'tag': net.it = msg.it; net.onChange(); break;
       case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
       case 'claimed': claimCb?.(msg.ok); claimCb = null; break;
       case 's': {
+        if (typeof msg.T === 'number') { const o = at - msg.T; srvOff = srvOff === null || o < srvOff ? o : srvOff + 0.05; }
         const seen = new Set<number>();
         for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0] of msg.p as number[][]) {
           if (id === net.id) continue;
@@ -85,7 +101,10 @@ export const sendProp = (i: number, dx: number, dy: number) => tx({ t: 'prop', i
 export const sendHug = (to: number) => tx({ t: 'hug', to });
 export const sendPunch = (to: number, k: number) => tx({ t: 'punch', to, k });
 export const sendKick = (to: number) => tx({ t: 'kick', to });
-export const sendTake = (to: number) => tx({ t: 'take', to });
+export const sendTake = () => tx({ t: 'take', to: -1 });
+export const sendDuo = (o: object) => tx({ t: 'duo', ...o });
+export const sendChoke = () => tx({ t: 'choke' });
+export const sendDuoEnd = (vx: number, vy: number, hit: boolean) => tx({ t: 'duoend', hit, vx: +vx.toFixed(2), vy: +vy.toFixed(2) });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
   if (!net.online) return Promise.resolve(true);
