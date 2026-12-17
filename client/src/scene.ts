@@ -3,8 +3,9 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
-import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
+import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, EDGE, EDGE_LAMPS, groundAt, ISLETS, METRO, MORRIS_COLS, RACKS, SCENERY_LAMPS, SHELTERS, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
+import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
+import { kerbGeometry, paintMarks, raisedTops } from './marks';
 
 const HAZE = 0xf1d3ac;
 // Direction des ombres au sol (soleil bas à l'ouest-sud-ouest) et allongement.
@@ -43,6 +44,7 @@ const MASK_DIV = 3;                            // le masque est 3 fois moins dé
 // Zones d'asphalte sombre sur la chaussée (relevés photo 2026, voir docs/details-concorde.md §3)
 const ASPHALT_SO: [number, number][] = [[-107, -9], [-36, -9], [-36, -58], [-44, -76], [-66, -98], [-107, -98]];
 const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
+const FOUNTAIN_RINGS = OSM_FOUNTAINS.map(([x, y, r]) => [x, y, r + 0.1] as const);
 const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
 
 type Groundmaps = { map: THREE.CanvasTexture; mask: THREE.DataTexture };
@@ -52,11 +54,13 @@ function groundTextures(maxSize: number): Groundmaps {
   const MW = Math.round(W / MASK_DIV), MH = Math.round(H / MASK_DIV);
   const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true })!; };
   const gm = mk(MW, MH), gp = mk(MW, MH);                                   // masque des matériaux, poli des roues
-  const ctx = (c: G, w: number) => { const s = w / (WORLD.halfW * 2);
-    const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
+  // Échelles séparées en x et en y : la largeur de la texture est arrondie, une échelle unique décalait le sud de 0,3 à
+  // 0,5 m (et différemment entre couleur et masque : bord flou gravier/dallage, revue D-1). Les tailles utilisent s.
+  const ctx = (c: G, w: number, h: number) => { const s = w / (WORLD.halfW * 2), sy = h / (WORLD.halfH * 2);
+    const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * sy;
     return { c, s, X, Y,
       poly(pts: readonly [number, number][]) { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); },
-      rect(x0: number, x1: number, y0: number, y1: number) { c.beginPath(); c.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); },
+      rect(x0: number, x1: number, y0: number, y1: number) { c.beginPath(); c.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * sy); },
       // rectangle tourné (centre, longueur, largeur, angle en radians dans le repère de la simulation)
       obox(x: number, y: number, l: number, w: number, a: number) { const ca = Math.cos(a), sa = Math.sin(a), pts: [number, number][] = [];
         for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push([x + ca * u * l / 2 - sa * v * w / 2, y + sa * u * l / 2 + ca * v * w / 2]);
@@ -65,7 +69,7 @@ function groundTextures(maxSize: number): Groundmaps {
         for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, q = r * (0.65 + rr() * 0.5); k ? c.lineTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)) : c.moveTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)); }
         c.closePath(); },
     }; };
-  const M = ctx(gm, MW), Pp = ctx(gp, MW);
+  const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH);
   const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
   const walks: [number, number, number, number][] = [
     [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
@@ -106,6 +110,8 @@ function groundTextures(maxSize: number): Groundmaps {
     gp.stroke(); }
   // Hors chaussée, pas de poli (les voies passent parfois au ras d'un trottoir)
   gp.fillStyle = '#000'; for (const w of walks) { Pp.rect(...w); gp.fill(); } for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND, PLAZA]) { Pp.poly(b); gp.fill(); }
+  // Couronne de pavés en rangs droits autour des fontaines (A sur un dallage : lu comme tel par le shader du sol)
+  gp.fillStyle = '#fff'; for (const [x, y, r] of FOUNTAIN_RINGS) { gp.beginPath(); gp.arc(Pp.X(x), Pp.Y(y), (r + 4.8) * Pp.s, 0, 7); gp.arc(Pp.X(x), Pp.Y(y), r * Pp.s, 0, 7, true); gp.fill(); }
   const md = gm.getImageData(0, 0, MW, MH).data, pd = gp.getImageData(0, 0, MW, MH).data, mdata = new Uint8Array(MW * MH * 4);
   for (let j = 0; j < MH; j++) { const src = (MH - 1 - j) * MW * 4, dst = j * MW * 4;           // retournement : ligne 0 = sud (v = 0)
     for (let i = 0; i < MW * 4; i += 4) { mdata[dst + i] = md[src + i]; mdata[dst + i + 1] = md[src + i + 1]; mdata[dst + i + 2] = md[src + i + 2]; mdata[dst + i + 3] = pd[src + i]; } }
@@ -114,7 +120,7 @@ function groundTextures(maxSize: number): Groundmaps {
 
   // --- Couleurs, usure et ombres ---
   const map = canvasTex(W, H, g => {
-    const C = ctx(g, W), { s, X, Y } = C, poly = C.poly.bind(C);
+    const C = ctx(g, W, H), { s, X, Y } = C, poly = C.poly.bind(C);
     // Marbrures basse fréquence : taches douces claires et sombres, pour qu'aucune zone ne soit unie de loin
     const mottle = (n: number, rmin: number, rmax: number, a: number, seed: number, warm = false) => { const r = rng(seed);
       for (let i = 0; i < n; i++) { const x = r() * W, y = r() * H, rad = (rmin + r() * (rmax - rmin)) * s, dark = r() < 0.55, gr = g.createRadialGradient(x, y, 0, x, y, rad);
@@ -128,7 +134,7 @@ function groundTextures(maxSize: number): Groundmaps {
     // Asphalte sombre (quart sud-ouest, bande devant la Marine, pont), rustines plus claires ou plus fraîches
     g.fillStyle = '#5a5855'; poly(ASPHALT_SO); g.fill(); C.rect(...ASPHALT_MARINE); g.fill(); C.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); g.fill();
     g.save(); poly(ASPHALT_SO); g.clip(); mottle(40, 2, 8, 0.12, 23);
-    const ra = rng(24); for (let i = 0; i < 9; i++) { g.fillStyle = ra() < 0.5 ? 'rgba(120,118,116,0.45)' : 'rgba(40,40,44,0.35)'; C.obox(-100 + ra() * 60, -90 + ra() * 80, 2 + ra() * 6, 1 + ra() * 3, (ra() - 0.5) * 0.08); g.fill(); }
+    const ra = rng(24); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(46,46,50,0.22)'; C.blob(-100 + ra() * 60, -90 + ra() * 80, 1 + ra() * 2.5, 400 + i); g.fill(); }   // reprises sombres, sans bord droit
     g.restore();
     const rp = rng(25);
     for (const [x, y, l, w, a] of patches) { const v = 62 + Math.floor(rp() * 40); g.fillStyle = `rgb(${v},${v},${v + 2})`; C.obox(x, y, l, w, a); g.fill();
@@ -146,10 +152,6 @@ function groundTextures(maxSize: number): Groundmaps {
     const along = (l: Lane, side: number) => { g.beginPath(); for (let i = 0; i <= l.n; i++) { const k = i % l.n, x = l.x[k] - Math.sin(l.h[k]) * side, y = l.y[k] + Math.cos(l.h[k]) * side; if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); };
     g.lineWidth = 1.1 * s; g.strokeStyle = 'rgba(32,26,20,0.10)'; for (const l of LANES) along(l, 0);
     g.lineWidth = 0.5 * s; g.strokeStyle = 'rgba(30,30,36,0.08)'; for (const l of LANES) { along(l, -0.8); along(l, 0.8); }
-    // Passages piétons dans les ouvertures de l'axe (ceux de la demi-place est sont recouverts ensuite ; D-2 posera les 23 vrais)
-    g.fillStyle = 'rgba(238,234,222,0.78)';
-    for (const sx of [-1, 1]) for (let i = -7; i <= 7; i++) g.fillRect(X(sx * 73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
-    for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue : dalles de granit
     g.fillStyle = '#bcb4a6'; for (const w of walks) { C.rect(...w); g.fill(); }
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip(); mottle(160, 2, 8, 0.18, 26, true); g.restore();
@@ -163,6 +165,8 @@ function groundTextures(maxSize: number): Groundmaps {
     for (let i = 0; i < 1600; i++) { const v = rl(); g.fillStyle = v < 0.5 ? 'rgba(150,92,40,0.35)' : v < 0.8 ? 'rgba(120,98,52,0.3)' : 'rgba(90,60,34,0.3)';
       g.fillRect(X(-106 + rl() * 212), Y(-148 - rl() * 24), 0.12 * s + 1, 0.09 * s + 1); }
     g.restore();
+    // Bordurette de granit à fleur entre gravier et dallage : arête nette (revue D-1)
+    g.lineWidth = 0.26 * s; g.strokeStyle = '#7f7a71'; for (const [x0, x1, y0, y1] of grav) g.strokeRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     // Demi-place est piétonne : revêtement lisse gris clair, traces de pneus pâles des véhicules de service, craie
     g.fillStyle = '#b6b0a6'; poly(PLAZA); g.fill();
     g.save(); poly(PLAZA); g.clip(); mottle(160, 3, 12, 0.08, 29);
@@ -185,14 +189,19 @@ function groundTextures(maxSize: number): Groundmaps {
     g.restore(); g.lineCap = 'butt';
     g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
     // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)
-    const slabs = (b: readonly [number, number][], col: string, edge: string, wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); g.lineWidth = wEdge * s; g.strokeStyle = edge; poly(b); g.stroke(); };
+    const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
     for (const b of ISLETS) slabs(b, '#bfb7a8', '#958d80', 0.5);
     for (const b of BLOCKS) slabs(b, '#c3bba9', '#958b78', 0.7);
     slabs(OSM_ISLAND, '#c8bfad', '#968b77', 0.9);
+    // Pavés en rangs droits autour des fontaines : plus clairs, pierres de teintes variées (le dessin vient du détail)
+    for (const [x, y, r] of FOUNTAIN_RINGS) { g.save(); g.beginPath(); g.arc(X(x), Y(y), (r + 4.8) * s, 0, 7); g.arc(X(x), Y(y), r * s, 0, 7, true); g.clip();
+      g.fillStyle = '#cdc6b8'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
+      for (let i = 0; i < 160; i++) { const an = rr() * 7, d = r + rr() * 4.8; g.fillStyle = `rgba(${rr() < 0.5 ? '90,84,76' : '245,240,228'},${0.08 + rr() * 0.14})`; C.blob(x + Math.cos(an) * d, y + Math.sin(an) * d, 0.3 + rr() * 0.9, 600 + i); g.fill(); }
+      g.restore(); }
     // Crasse : bord des dallages plus sombre (poussière poussée contre les bordures), auréoles humides, chewing-gums
     g.save(); g.beginPath(); for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { b.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); } g.clip();
     mottle(260, 1.5, 6, 0.2, 31, true);
-    g.lineWidth = 1.2 * s; g.strokeStyle = 'rgba(70,60,48,0.13)'; for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { poly(b); g.stroke(); }
+    g.lineWidth = 1.2 * s; g.strokeStyle = 'rgba(60,58,54,0.09)'; for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { poly(b); g.stroke(); }
     g.strokeStyle = 'rgba(150,120,80,0.45)'; g.lineWidth = 0.6 * s;                                 // motif autour de l'obélisque
     g.beginPath(); g.arc(X(0), Y(0), 9 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 13.5 * s, 0, 7); g.stroke();
     const rg = rng(32);
@@ -201,6 +210,8 @@ function groundTextures(maxSize: number): Groundmaps {
     g.restore();
     for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) { const gr = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), 1.3 * s);   // pied des candélabres : salissures
       gr.addColorStop(0, 'rgba(50,44,38,0.22)'); gr.addColorStop(1, 'rgba(50,44,38,0)'); g.fillStyle = gr; g.fillRect(X(x) - 1.3 * s, Y(y) - 1.3 * s, 2.6 * s, 2.6 * s); }
+    // Marquages réels (T16 D-2) : passages piétons, lignes de voies, couloirs de bus, hachures, bandes podotactiles, fil d'eau
+    paintMarks(g, X, Y, s, BIKE_LANES);
     // Ligne de départ à damier : peinture de jeu, usée et assourdie
     const n = 14, cw = (START_LINE.x1 - START_LINE.x0) / n, rs = rng(33);
     g.globalAlpha = 0.62;
@@ -227,7 +238,8 @@ function groundTextures(maxSize: number): Groundmaps {
       else if (sh.tag === 'pavilion') { quad(sh.x, sh.y, 4.6, 6.4); quad(sh.x, sh.y, 1.2, 10, 0.8); blob(sh.x, sh.y, 5.6); }
       else if (sh.tag === 'lamp') { quad(sh.x, sh.y, 0.42, 9.5, 0.3); blob(sh.x, sh.y, 1); }
       else if (sh.kind === 'box' && sh.tag === 'balustrade') { const L = 1.05 * SH.k; c.beginPath(); c.moveTo(X(sh.x - sh.hw), Y(sh.y - sh.hh)); c.lineTo(X(sh.x + sh.hw), Y(sh.y + sh.hh)); c.lineTo(X(sh.x + sh.hw + SH.dx * L), Y(sh.y + sh.hh + SH.dy * L)); c.lineTo(X(sh.x - sh.hw + SH.dx * L), Y(sh.y - sh.hh + SH.dy * L)); c.closePath(); c.fill(); }
-      else if (sh.tag === 'kiosk') { quad(sh.x, sh.y, 1.3, 3.4, 1); blob(sh.x, sh.y, 1.7); }
+      else if (sh.tag === 'morris') { quad(sh.x, sh.y, 0.68, 3.5, 0.3); blob(sh.x, sh.y, 0.95); }
+      else if (sh.kind === 'box' && sh.tag === 'shelter') { quad(sh.x, sh.y, Math.max(sh.hw, sh.hh), 2.5, Math.max(sh.hw, sh.hh)); }
     }
     g.globalAlpha = 0.36; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1;
     // Ombres des candélabres : un fût de 14 cm donne une ombre fine. Tracées ici en pleine résolution : dans la couche
@@ -531,21 +543,41 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
       .replace('#include <map_fragment>', `#include <map_fragment>
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	vec4 mk = texture2D( matMask, vMapUv );
-	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) ); wm /= max( dot( wm, vec4( 1.0 ) ), 1e-3 );
-	float dt = dot( texture2D( detailMap, dUv ), wm );
+	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
+	wm = wm * wm * wm; wm /= max( dot( wm, vec4( 1.0 ) ), 1e-3 );          // transitions nettes malgré le masque à 0,33 m
+	vec4 dd = texture2D( detailMap, dUv );
+	// Couronne de pavés en rangs droits autour des fontaines : A sur dallage = pavés (le canal dalles, 6 fois plus fin)
+	float ring = mk.a * wm.g, pol = mk.a - ring;
+	// (rangs droits calculés, sans seconde lecture de texture : joints sombres d'une grille de 10 × 11 cm décalée d'un rang sur deux)
+	vec2 rq = dUv * vec2( 24.0, 22.0 ); rq.x += 0.5 * mod( floor( rq.y ), 2.0 ); vec2 rf = abs( fract( rq ) - 0.5 );
+	float rfd = clamp( 1.6 - length( fwidth( rq ) ) * 2.2, 0.0, 1.0 );           // s'efface au loin (pas de moiré)
+	dd.g = mix( dd.g, 0.5 + rfd * ( 0.12 - 0.32 * smoothstep( 0.36, 0.48, max( rf.x, rf.y ) ) ), ring );
+	float dt = dot( dd, wm );
 	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
-	dt *= 1.0 + wm.g * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.2;
+	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.2;
+	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
+	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
+	float fd = clamp( 1.45 - length( fwidth( dUv ) ) * 4.5, 0.3, 1.0 );
+	dt = 0.5 + ( dt - 0.5 ) * fd;
+	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
+	// Peinture des chaussées plus nette de près (revue de D-2) : la couverture de peinture, lue dans la luminance sur pavés et
+	// asphalte (la peinture n'est jamais posée ailleurs), est raidie autour de 0,5 en proportion du grossissement de la texture.
+	float pl = smoothstep( 0.3, 0.62, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * ( wm.r + wm.b );
+	float pk = clamp( 0.22 / max( fwidth( pl ), 1e-4 ), 1.0, 5.0 );
+	diffuseColor.rgb += ( clamp( ( pl - 0.5 ) * pk + 0.5, 0.0, 1.0 ) - pl ) * ( wm.r + wm.b ) * vec3( 0.36, 0.35, 0.33 );
 	diffuseColor.rgb *= dt * 2.0;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - mk.a * 0.42 ), 0.18, 1.0 );`)
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
 	  float fd = dot( sx, r1 ) * faceDirection;
 	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
   };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), groundMat);
+  // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
+  const ground = new THREE.Mesh(mergeGeometries([...raisedTops(), new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  add(kerbGeometry(), vcFlat);   // bordures de granit : un seul maillage pour toute la place
   const far = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), lam(0xcdbd9a)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);
 
   // --- Obélisque ---
@@ -583,28 +615,51 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xc7b48c], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xc7b48c], [box(7.6, 0.5, 7.6, 0, 5.45, 0), 0xd3c198], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xe0cea6]]);
   const statue = colored([[box(1.5, 1.0, 1.7, 0, 7.0, 0), 0xefe5d0], [ball(0.62, 0.25, 7.55, 0, 1.3, 0.6, 1.25), 0xefe5d0], [cyl(0.5, 0.68, 1.5, 8, -0.2, 8.25, 0), 0xefe5d0],
     [ball(0.36, -0.15, 9.3, 0), 0xefe5d0], [cyl(0.34, 0.3, 0.3, 8, -0.15, 9.72, 0), 0xe6d9bc], [cyl(0.12, 0.14, 1.2, 5, 0.25, 8.2, 0.7), 0xefe5d0], [cyl(0.12, 0.14, 1.2, 5, 0.25, 8.2, -0.7), 0xefe5d0]]);
-  const pavM = STATICS.filter(s => s.tag === 'pavilion').map(p => T(p.x, 0, -p.y, Math.atan2(-p.y, -p.x)));
+  const pavM = STATICS.filter(s => s.tag === 'pavilion').map(p => T(p.x, groundAt(p.x, p.y), -p.y, Math.atan2(-p.y, -p.x)));
   inst(pav, vcFlat, pavM); inst(statue, vcSmooth, pavM);
 
   // --- Balustrades de pierre le long des anciens fossés (un seul maillage fusionné) ---
-  add(colored(BALUSTRADES.flatMap(([x, y, hw, hh]): [THREE.BufferGeometry, number][] => [[box(hw * 2 + 0.3, 0.3, hh * 2 + 0.3, x, 0.15, -y), 0xc9b68e], [box(hw * 2, 0.62, hh * 2, x, 0.61, -y), 0xe0cea6], [box(hw * 2 + 0.3, 0.16, hh * 2 + 0.3, x, 1.0, -y), 0xd3c198]])), vcFlat);
+  add(colored(BALUSTRADES.flatMap(([x, y, hw, hh]): [THREE.BufferGeometry, number][] => [[box(hw * 2 + 0.3, 0.3 + SLAB_H, hh * 2 + 0.3, x, (0.3 + SLAB_H) / 2, -y), 0xc9b68e], [box(hw * 2, 0.62, hh * 2, x, 0.61 + SLAB_H, -y), 0xe0cea6], [box(hw * 2 + 0.3, 0.16, hh * 2 + 0.3, x, 1.0 + SLAB_H, -y), 0xd3c198]])), vcFlat);
 
   // --- Colonnes rostrales (réverbères) : fût en bronze tourné, lanterne dorée ---
-  const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, 0, -l.y));
+  const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, groundAt(l.x, l.y), -l.y));   // pieds posés sur le dallage surélevé (revue D-2)
   inst(colored([[lathe([[0.75, 0], [0.75, 0.5], [0.5, 0.7], [0.42, 1.6], [0.34, 1.8], [0.3, 6.6], [0.45, 6.9], [0.3, 7.2], [0.16, 7.4], [0, 7.4]], 10), 0x3c5a4c],
     [box(1.3, 0.16, 0.2, 0, 3.0, 0), 0xcfa63f], [box(0.2, 0.16, 1.3, 0, 4.4, 0), 0xcfa63f], [box(1.3, 0.16, 0.2, 0, 5.6, 0), 0xcfa63f], [cyl(0.5, 0.5, 0.1, 8, 0, 8.55, 0), 0x3c5a4c]]), vcSmooth, lamps);
   inst(lathe([[0.16, 7.4], [0.42, 7.7], [0.5, 8.2], [0.3, 8.5], [0, 8.5]], 8), lam(0xfff0c2, { emissive: 0xd9a23a, emissiveIntensity: 0.9 }), lamps);
 
   // --- Candélabres du pourtour et des trottoirs (positions réelles) : un maillage léger, lanterne claire, halo dans le nuage de points ---
   // Ceux du jardin, derrière la grille ouest, sont du décor sans collision.
-  const posts = [...EDGE_LAMPS, ...SCENERY_LAMPS].map(([x, y]) => T(x, 0, -y));
+  const posts = [...EDGE_LAMPS.map(([x, y]) => T(x, groundAt(x, y), -y)), ...SCENERY_LAMPS.map(([x, y]) => T(x, 0, -y))];
   inst(colored([[cyl(0.2, 0.26, 0.9, 6, 0, 0.45, 0), 0x2e4a3e], [cyl(0.07, 0.11, 4.0, 5, 0, 2.9, 0), 0x2e4a3e], [box(0.5, 0.06, 0.5, 0, 4.92, 0), 0x2e4a3e],
     [cyl(0.2, 0.13, 0.62, 4, 0, 5.26, 0), 0xfff3cf], [new THREE.ConeGeometry(0.3, 0.28, 4).translate(0, 5.71, 0), 0x2e4a3e]]), vcFlat, posts);
 
-  // --- Mobilier renversable : potelets autour du terre-plein, feux tricolores aux passages piétons ---
-  const props = makeProps(), nBol = props.filter(q => q.kind === 0).length;
-  const bolMesh = inst(colored([[cyl(0.07, 0.09, 0.95, 6, 0, 0.475, 0), 0x2e3d36], [ball(0.1, 0, 1.0, 0), 0x2e3d36]]), vcSmooth, props.filter(q => q.kind === 0).map(q => T(q.x, 0, -q.y)));
-  const sigMesh = inst(colored([[cyl(0.07, 0.09, 3.2, 6, 0, 1.6, 0), 0x2e3d36], [box(0.26, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a]]), vcFlat, props.filter(q => q.kind === 1).map(q => T(q.x, 0, -q.y, q.h)));
+  // --- Mobilier renversable (T16 D-3) : potelets blancs, feux tricolores, bornes noires, bornes hautes ---
+  // Un maillage instancié par famille ; chaque objet est posé sur le sol réel (dallage surélevé compris).
+  const props = makeProps(), gy = props.map(q => groundAt(q.x, q.y));
+  const hash = (i: number) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  // Profils tournés sans couvercle (le dessous ne se voit jamais) : peu de triangles, il y en a plus de 250 sur la place.
+  const postGeo = colored([[lathe([[0.125, 0], [0.122, 0.1]], 7), 0x9d978b], [lathe([[0.122, 0.1], [0.085, 0.62], [0.06, 0.665], [0, 0.67]], 7), 0xe4e1d8]]);
+  // Borne noire de Paris : pied évasé, fût de fonte, bande blanche réfléchissante, tête en calotte
+  const borneGeo = colored([[lathe([[0.125, 0], [0.105, 0.07], [0.085, 0.12], [0.08, 0.71]], 6), 0x1b1c1c],
+    [lathe([[0.092, 0.71], [0.092, 0.77]], 6), 0xf1f0ea], [lathe([[0.092, 0.77], [0.085, 0.86], [0, 0.905]], 6), 0x222323]]);
+  // Feu tricolore : fût gris « N », tête 3 feux à visières, répétiteur bas, caisson piéton au dos, boîtier bouton
+  const sigGeo = colored([[cyl(0.06, 0.075, 3.2, 7, 0, 1.6, 0), 0x55595b], [cyl(0.09, 0.09, 0.12, 7, 0, 0.06, 0), 0x3a3d3f],
+    [box(0.24, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a],
+    [box(0.1, 0.03, 0.2, 0.19, 3.75, 0), 0x16181a], [box(0.1, 0.03, 0.2, 0.19, 3.49, 0), 0x16181a], [box(0.1, 0.03, 0.2, 0.19, 3.23, 0), 0x16181a],
+    [box(0.12, 0.38, 0.13, 0.08, 1.95, 0.0), 0x1c1f22], [box(0.03, 0.08, 0.08, 0.15, 2.07, 0), 0x6a1a14], [box(0.03, 0.08, 0.08, 0.15, 1.95, 0), 0x6a5814], [box(0.03, 0.08, 0.08, 0.15, 1.83, 0), 0x2fbf68],
+    [box(0.14, 0.44, 0.26, -0.11, 2.6, 0), 0x1c1f22], [box(0.02, 0.15, 0.15, -0.185, 2.71, 0), 0x6e1c16], [box(0.02, 0.15, 0.15, -0.185, 2.5, 0), 0x1f6a3c],
+    [box(0.1, 0.16, 0.08, -0.09, 1.1, 0), 0x8b8f91], [box(0.02, 0.05, 0.05, -0.145, 1.12, 0), 0xd8d4c4]]);
+  const bhGeo = colored([[cyl(0.13, 0.15, 0.92, 9, 0, 0.46, 0), 0xe8e6e0], [cyl(0.135, 0.135, 0.12, 9, 0, 0.78, 0), 0xd86a1e], [cyl(0.15, 0.16, 0.06, 9, 0, 0.03, 0), 0x8e897f], [ball(0.13, 0, 0.92, 0, 1, 0.4, 1), 0xdcdad3]]);
+  const propGeo = [postGeo, sigGeo, borneGeo, bhGeo], propMat = [vcSmooth, vcFlat, vcSmooth, vcSmooth];
+  const slot = props.map(() => 0), meshes: THREE.InstancedMesh[] = [];
+  for (let k = 0; k < 4; k++) {
+    const ids = props.map((q, i) => q.kind === k ? i : -1).filter(i => i >= 0);
+    ids.forEach((i, j) => { slot[i] = j; });
+    meshes[k] = inst(propGeo[k], propMat[k], ids.map(i => { const q = props[i];
+      // quelques bornes penchées (choc ancien), légèrement
+      if (k === 2 && hash(i) < 0.1) { const a = hash(i + 7) * 6.28, t = 0.04 + hash(i + 3) * 0.06; return new THREE.Matrix4().compose(new THREE.Vector3(q.x, gy[i], -q.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), t), new THREE.Vector3(1, 1, 1)); }
+      return T(q.x, gy[i], -q.y, q.h); }));
+  }
   const falling: number[] = [], fq = new THREE.Quaternion(), fq2 = new THREE.Quaternion(), fAxis = new THREE.Vector3(), fPos = new THREE.Vector3(), fOne = new THREE.Vector3(1, 1, 1), fUp = new THREE.Vector3(0, 1, 0);
 
   // --- Halos : soleil (sprite additif) et lanternes (un seul nuage de points) ---
@@ -612,15 +667,52 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd9a0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); scene.add(halo);
   const lg = new THREE.BufferGeometry(), lpos = new Float32Array((lamps.length + posts.length) * 3), v3 = new THREE.Vector3();
-  [...lamps, ...posts].forEach((m, i) => { v3.setFromMatrixPosition(m); lpos[i * 3] = v3.x; lpos[i * 3 + 1] = i < lamps.length ? 8.0 : 5.3; lpos[i * 3 + 2] = v3.z; });
+  [...lamps, ...posts].forEach((m, i) => { v3.setFromMatrixPosition(m); lpos[i * 3] = v3.x; lpos[i * 3 + 1] = v3.y + (i < lamps.length ? 8.0 : 5.3); lpos[i * 3 + 2] = v3.z; });
   lg.setAttribute('position', new THREE.BufferAttribute(lpos, 3));
   scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: glowTex, color: 0xffcf8a, size: 3.4, sizeAttenuation: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
 
-  // --- Mobilier des trottoirs : bancs et kiosques ; pelouses sous les arbres ---
-  const benches = BENCHES.map(([x, y, h]) => T(x, 0, -y, h));
-  inst(colored([[box(1.9, 0.07, 0.5, 0, 0.46, 0), 0x3e5a45], [box(1.9, 0.45, 0.06, 0, 0.74, -0.24), 0x3e5a45], [box(0.08, 0.46, 0.5, 0.85, 0.23, 0), 0x23302a], [box(0.08, 0.46, 0.5, -0.85, 0.23, 0), 0x23302a]]), vcFlat, benches);
-  inst(colored([[cyl(1.25, 1.25, 2.9, 8, 0, 1.45, 0), 0x2f5a46], [cyl(1.5, 1.5, 0.18, 8, 0, 2.95, 0), 0x244536], [new THREE.ConeGeometry(1.45, 0.9, 8).translate(0, 3.5, 0), 0x2f5a46], [ball(0.16, 0, 4.05, 0), 0xcfa63f], [box(0.9, 1.5, 0.05, 0, 1.5, 1.26), 0xe9dfc6]]), vcFlat,
-    KIOSKS.map(([x, y, h]) => T(x, 0, -y, h)));
+  // --- Mobilier urbain fixe (T16 D-3, positions réelles) : un seul maillage fusionné à couleurs de sommets ---
+  // Bouches de métro (génériques, sans plaque ni logo), colonnes Morris (affiches unies), abri et poteaux de bus (panneaux
+  // vierges), corbeilles, arceaux vélos, caméras sur mât. Les pelouses suivent.
+  const fParts: THREE.BufferGeometry[] = [];
+  const place = (parts: Part[], x: number, y: number, h = 0) => { const g = colored(parts); g.applyMatrix4(T(x, groundAt(x, y), -y, h)); fParts.push(g); };
+  for (const f of METRO) {
+    const L = Math.max(f.hw, f.hh), Wd = Math.min(f.hw, f.hh), parts: Part[] = [], N = 10;
+    // marches : bandes de plus en plus sombres vers le bas (la trémie se lit comme un trou dans le dallage)
+    for (let k = 0; k < N; k++) { const u = k / (N - 1), c = new THREE.Color(0x7a756c).lerp(new THREE.Color(0x121110), Math.pow(u, 0.7));
+      parts.push([box(2 * L / N, 0.012, 2 * Wd - 0.3, -L + (k + 0.5) * 2 * L / N, 0.006, 0), c.getHex()]);
+      parts.push([box(0.05, 0.014, 2 * Wd - 0.3, -L + k * 2 * L / N + 0.03, 0.008, 0), new THREE.Color(0x9a948a).lerp(new THREE.Color(0x1a1918), u).getHex()]); }
+    for (const z of [-1, 1]) {
+      parts.push([box(2 * L, 0.3, 0.18, 0, 0.15, z * (Wd - 0.09)), 0xb5aea0]);
+      parts.push([box(2 * L, 0.04, 0.05, 0, 1.15, z * (Wd - 0.09)), 0x151617], [box(2 * L, 0.03, 0.04, 0, 0.7, z * (Wd - 0.09)), 0x151617]);
+      for (let k = 0; k <= 8; k++) parts.push([box(0.035, 0.85, 0.035, -L + k * 2 * L / 8, 0.72, z * (Wd - 0.09)), 0x151617]);
+    }
+    parts.push([box(0.18, 0.3, 2 * Wd, L - 0.09, 0.15, 0), 0xb5aea0], [box(0.05, 0.04, 2 * Wd, L - 0.09, 1.15, 0), 0x151617]);
+    // mât de signalisation générique : fût vert sombre, panneau vierge
+    parts.push([cyl(0.05, 0.06, 2.8, 7, -L + 0.2, 1.4, Wd + 0.15), 0x24342c], [box(0.06, 0.5, 0.5, -L + 0.2, 2.75, Wd + 0.15), 0xe9e6dc]);
+    place(parts, f.x, f.y, f.h);
+  }
+  const posters = [0xb8a27a, 0x6d7f8c, 0xc9c2b0, 0x8c5a4a, 0xd8cfa8, 0x4f6a5a, 0xa8a4a0, 0x7a6a8a, 0xc0b49a, 0x5a6670];
+  for (const f of MORRIS_COLS) {
+    const parts: Part[] = [[cyl(0.7, 0.72, 0.35, 16, 0, 0.175, 0), 0x22392c], [cyl(0.66, 0.66, 0.08, 16, 0, 0.39, 0), 0x2c4a39]];
+    for (let k = 0; k < posters.length; k++) parts.push([new THREE.CylinderGeometry(0.64, 0.64, 2.15, 2, 1, true, k * 2 * Math.PI / posters.length, 2 * Math.PI / posters.length - 0.03).translate(0, 1.5, 0), posters[((k + Math.round(f.x)) % posters.length + posters.length) % posters.length]]);
+    parts.push([cyl(0.635, 0.635, 2.15, 16, 0, 1.5, 0), 0x22392c], [cyl(0.74, 0.7, 0.14, 16, 0, 2.64, 0), 0x2c4a39], [lathe([[0.72, 2.7], [0.6, 2.95], [0.36, 3.25], [0.1, 3.45], [0.06, 3.6], [0, 3.62]], 16), 0x22392c], [ball(0.09, 0, 3.66, 0), 0x2c4a39]);
+    place(parts, f.x, f.y);
+  }
+  for (const f of SHELTERS) place([[box(4.7, 0.08, 1.6, 0, 2.45, 0), 0x3a3e41], [box(4.5, 0.12, 0.08, 0, 2.38, 0.76), 0x2c2f31],
+    ...[-2.25, 2.25].flatMap((x): Part[] => [[box(0.07, 2.4, 0.07, x, 1.2, -0.72), 0x2c2f31], [box(0.07, 2.4, 0.07, x, 1.2, 0.72), 0x2c2f31]]),
+    [box(4.4, 2.0, 0.02, 0, 1.25, -0.72), 0xa9b6b9], [box(0.05, 1.9, 1.3, 2.25, 1.25, 0), 0xf0eee6], [box(0.03, 1.9, 1.3, -2.25, 1.25, 0), 0xa9b6b9],
+    [box(2.2, 0.05, 0.36, 0, 0.5, -0.5), 0x5d6366], [box(0.05, 0.5, 0.05, -0.8, 0.25, -0.5), 0x2c2f31], [box(0.05, 0.5, 0.05, 0.8, 0.25, -0.5), 0x2c2f31]], f.x, f.y, f.h);
+  for (const f of BUS_POLE_LIST) place([[cyl(0.04, 0.045, 2.7, 7, 0, 1.35, 0), 0x6b6f71], [cyl(0.28, 0.28, 0.03, 14).rotateX(Math.PI / 2).translate(0, 2.45, 0), 0xdadcd7], [cyl(0.2, 0.2, 0.034, 14).rotateX(Math.PI / 2).translate(0, 2.45, 0), 0x41627a],
+    [box(0.3, 0.45, 0.05, 0, 1.55, 0.06), 0x3a4a56]], f.x, f.y, 0.4);
+  for (const f of BINS) place([[cyl(0.035, 0.035, 1.0, 6, 0, 0.5, -0.2), 0x5c6164], [new THREE.CylinderGeometry(0.21, 0.21, 0.05, 12, 1, true).translate(0, 0.93, 0), 0x6b7073],
+    [cyl(0.19, 0.16, 0.55, 10, 0, 0.62, 0), 0x9fae9d]], f.x, f.y);
+  for (const f of RACKS) { const parts: Part[] = [];
+    for (let k = 0; k < 5; k++) { const x = -1.6 + k * 0.8; parts.push([box(0.045, 0.75, 0.045, x, 0.375, -0.3), 0x4a4f52], [box(0.045, 0.75, 0.045, x, 0.375, 0.3), 0x4a4f52], [box(0.045, 0.045, 0.645, x, 0.77, 0), 0x4a4f52]); }
+    place(parts, f.x, f.y); }
+  for (const [x, y] of [...CAMERAS.map(f => [f.x, f.y]), ...CAMERAS_DECOR]) place([[cyl(0.05, 0.065, 4.2, 7, 0, 2.1, 0), 0x55595b], [box(0.5, 0.05, 0.05, 0.25, 4.15, 0), 0x55595b],
+    [ball(0.11, 0.48, 4.05, 0, 1, 0.8, 1), 0xe6e6e2], [cyl(0.08, 0.08, 0.06, 8, 0.48, 4.16, 0), 0xdadad5]], x, y, 0.8);
+  if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(150, 170).rotateX(-Math.PI / 2), lam(0x7f9a55), sx * (WORLD.halfW + 84), -0.02, sz * 106);
 
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
@@ -731,8 +823,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
       for (let k = falling.length - 1; k >= 0; k--) {
         const i = falling[k], q = props[i], a = Math.min(1, (t * 1000 - q.t0) / 380), ang = (1 - (1 - a) * (1 - a)) * 1.5;
         fAxis.set(-q.dy, 0, -q.dx).normalize(); fq.setFromAxisAngle(fAxis, ang); fq2.setFromAxisAngle(fUp, q.h); fq.multiply(fq2);
-        fPos.set(q.x + q.dx * a * 0.5, 0.06 * a, -(q.y + q.dy * a * 0.5)); dm.compose(fPos, fq, fOne);
-        if (q.kind === 0) { bolMesh.setMatrixAt(i, dm); bolMesh.instanceMatrix.needsUpdate = true; } else { sigMesh.setMatrixAt(i - nBol, dm); sigMesh.instanceMatrix.needsUpdate = true; }
+        fPos.set(q.x + q.dx * a * 0.5, gy[i] + 0.06 * a, -(q.y + q.dy * a * 0.5)); dm.compose(fPos, fq, fOne);
+        const im = meshes[q.kind]; im.setMatrixAt(slot[i], dm); im.instanceMatrix.needsUpdate = true;
         if (a >= 1) falling.splice(k, 1);
       }
       waves.offset.set(t * 0.05, t * 0.035); riverWaves.offset.set(t * 0.02, t * 0.05);
@@ -838,10 +930,11 @@ export function buildCoins(scene: THREE.Scene, pts: readonly [number, number][])
   const geo = mergeGeometries([new THREE.CylinderGeometry(0.62, 0.62, 0.12, 20).rotateX(Math.PI / 2), new THREE.TorusGeometry(0.62, 0.07, 6, 20)])!;
   const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xf5c542, metalness: 1, roughness: 0.22, emissive: 0x7a5200, emissiveIntensity: 0.6 }), pts.length);
   im.frustumCulled = false; scene.add(im);
+  const gs = pts.map(([x, y]) => groundAt(x, y));   // au-dessus du sol réel (dallage surélevé)
   const on = pts.map(() => true), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
   return {
     show(i, v) { on[i] = v; },
-    update(t) { pts.forEach(([x, y], i) => { q.setFromAxisAngle(up, t * 2.4 + i); p.set(x, 1.25 + Math.sin(t * 2 + i) * 0.15, -y); const k = on[i] ? 1 : 0.0001; m4.compose(p, q, sc.set(k, k, k)); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; },
+    update(t) { pts.forEach(([x, y], i) => { q.setFromAxisAngle(up, t * 2.4 + i); p.set(x, gs[i] + 1.25 + Math.sin(t * 2 + i) * 0.15, -y); const k = on[i] ? 1 : 0.0001; m4.compose(p, q, sc.set(k, k, k)); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; },
   };
 }
 

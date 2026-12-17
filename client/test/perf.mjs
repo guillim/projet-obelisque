@@ -1,0 +1,19 @@
+// Coût d'image en émulation (SwiftShader) : temps moyen de rendu de 12 images (pixel ratio 1) sur quelques vues fixes, deux passes.
+// Usage : node test/perf.mjs [chemin de index.html]  — à comparer seulement entre builds mesurés sur la même machine.
+import { chromium } from 'playwright';
+const file = process.argv[2] ?? process.cwd() + '/dist/index.html';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+const p = await ctx.newPage();
+await p.goto('file://' + file + '#test');
+await p.waitForFunction(() => window.__game);
+const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5] };
+const out = {};
+for (let pass = 0; pass < 2; pass++) for (const [n, [x, y, yaw]] of Object.entries(views)) {
+  const ms = await p.evaluate(([x, y, yaw]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
+    g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1); g.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const t0 = performance.now(); for (let i = 0; i < 12; i++) { g.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / 12; }, [x, y, yaw]);
+  (out[n] ??= []).push(+ms.toFixed(1));
+}
+console.log(JSON.stringify(out));
+await b.close();

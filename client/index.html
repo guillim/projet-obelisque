@@ -39,7 +39,8 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #tag.on{display:block}
 #tag.me{background:var(--gold);color:var(--ink)}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
-#gear{position:fixed;top:calc(6px + var(--st));left:calc(8px + var(--sl));width:44px;height:44px;border:0;border-radius:12px;background:rgba(42,34,51,.45);color:#fff;font-size:22px}
+/* Le ⚙ passe au-dessus de la zone du joystick (qui le recouvrait au pouce, T27) ; 48 px de cible tactile, hors de l'encoche */
+#gear{position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:12px;background:rgba(42,34,51,.45);color:#fff;font-size:22px;z-index:2;touch-action:manipulation}
 </style>
 <div id="hud">
   <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest">Franchis la ligne pour lancer le chrono</small></div>
@@ -57,7 +58,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(42,34,51,.18);display:none;pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 #joyhint{position:fixed;left:calc(34px + var(--sl));bottom:calc(40px + var(--sb));width:110px;height:110px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.8);font-size:26px;pointer-events:none}
-.pedal{position:fixed;border:0;border-radius:50%;color:#fff;font:700 13px/1 inherit;display:flex;align-items:center;justify-content:center;background:rgba(42,34,51,.5);border:2px solid rgba(255,255,255,.55);touch-action:none}
+.pedal{position:fixed;z-index:2;border:0;border-radius:50%;color:#fff;font:700 13px/1 inherit;display:flex;align-items:center;justify-content:center;background:rgba(42,34,51,.5);border:2px solid rgba(255,255,255,.55);touch-action:none}
 .pedal.on{background:rgba(233,181,72,.9);color:var(--ink);transform:scale(.94)}
 #lookzone{position:fixed;right:0;top:0;bottom:0;width:54%}
 #enter{right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px;font-size:14px;display:none;background:rgba(233,181,72,.92);color:var(--ink)}
@@ -141,7 +142,7 @@ body.foot.cantake #take{display:flex}
   <p>Fais le tour de l'obélisque et franchis la ligne à damier pour chronométrer ton tour.</p>
   <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ton pseudo" aria-label="Ton pseudo">
   <button class="go" id="go">Jouer</button>
-  <div class="tag">Prototype — plan de la place : © les contributeurs d'OpenStreetMap</div>
+  <div class="tag">Prototype — plan de la place : © les contributeurs d'OpenStreetMap ; passages piétons et mobilier : Ville de Paris (Licence Ouverte)</div>
 </div>
 <div id="rotate" class="overlay"><span>⟳</span>Tourne ton téléphone en paysage</div>
 
