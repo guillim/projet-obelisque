@@ -35,6 +35,12 @@ CLIPS = [
     ('course', 1, 'Sprint_Loop', 36, True, 'loco dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
     ('releve', 2, 'LayToIdle', 20, False, 'sol'),
     ('torpeur', 2, 'Zombie_Idle_Loop', 12, True, 'jambes:0.5 paume:-40'),
+    # Coup de poing (T13) : direct et crochet de l'attaquant, réactions de la cible (secousse amplifiée, chute en arrière au troisième coup)
+    ('direct', 1, 'Punch_Jab', 30, False, 'jambes:0.6'),
+    ('crochet', 1, 'Punch_Cross', 30, False, 'jambes:0.6'),
+    ('coup_tete', 1, 'Hit_Head', 30, False, 'ampli:1.6'),
+    ('coup_buste', 1, 'Hit_Chest', 30, False, 'ampli:1.5'),
+    ('recul', 2, 'Hit_Knockback', 30, False, ''),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -61,6 +67,14 @@ def arms(q, dirs, adduct, swing, elbow):
         pre(q, ARM(s), qmul(axq(fwd, sg * adduct), axq(lat, swing)))
         u = qrot(q[:, BONES.index('upperarm_' + s)], np.array(dirs['upperarm_' + s])); f = qrot(q[:, BONES.index('lowerarm_' + s)], np.array(dirs['lowerarm_' + s]))
         pre(q, ARM(s)[1:], axq(np.cross(u, f), elbow))
+
+def ampli(q, k):
+    """Amplifie le mouvement d'un clip court par rapport à sa dernière image, la pose de repos (rotation relative de chaque os multipliée par k) :
+    les réactions aux coups du pack sont de petites secousses, illisibles de loin sur un téléphone."""
+    rel = qmul(qinv(q[-1:]), q); rel = rel * np.where(rel[..., 3:4] < 0, -1, 1)
+    ang = 2 * np.arccos(np.clip(rel[..., 3:4], -1, 1)); nz = np.linalg.norm(rel[..., :3], axis=-1, keepdims=True)
+    ax = np.where(nz > 1e-8, rel[..., :3] / np.maximum(nz, 1e-12), np.array([1.0, 0, 0])); h = ang * k / 2
+    q[:] = qmul(q[-1:], np.concatenate([ax * np.sin(h), np.cos(h)], -1))
 
 def legs(q, keep):
     """Resserre l'appui : les attentes d'origine ont une garde de combat (pieds très écartés, un pied en avant).
@@ -239,6 +253,7 @@ def build():
             if opt.startswith('buste:'): straighten(q, *map(float, opt[6:].split(',')))
             if opt.startswith('dos:'): upright(q, float(opt[4:]))
             if opt.startswith('jambes:'): legs(q, float(opt[7:]))
+            if opt.startswith('ampli:'): ampli(q, float(opt[6:]))
             if opt.startswith('bras:'): arms(q, dirs, *map(float, opt[5:].split(',')))
             if opt.startswith('balancier:'): swing(q, dirs, *map(float, opt[10:].split(',')))
         for opt in kind.split():
