@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { A_HUG, A_NONE, A_PUNCH, A_TAKE, attacked, makeMind, makeMinds, mindFired, M_CHASE, M_FLEE, M_HOLD, M_IDLE, M_LATER, NPC_CD, NPC_FIRE, NPC_STEER, NPC_GO, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { makeBody, stepPeds, type Ped } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
-import { PUNCH_REACH } from '@shared/punch';
+import { PUNCH_CD, PUNCH_HOLD, PUNCH_REACH } from '@shared/punch';
+import { TAKE_CD, TAKE_HOLD, TAKE_LOCK, takeDownPed } from '@shared/takedown';
+import { beginPunch, beginTake, canPunch, canTake, stepLunge, tickActor } from '@shared/actor';
 
 const DT = 1 / 60, ME = -2;
 const body = (x: number, y: number) => makeBody(makeWalker(x, y, 0));
@@ -108,4 +110,27 @@ describe('personnages non joueurs', () => {
     for (let s = 0; s < 30; s++) stepPeds(peds, [], DT, [{ dx: 1, dy: 0, speed: 2.6 }]);
     expect(Math.hypot(p.st.vx, p.st.vy)).toBeLessThan(0.01);                      // engourdi par un câlin : il reste sur place
   });
+  it('côté attaquant, mêmes règles pour tout corps : délais, blocage après un plaquage, pas vers la cible', () => {
+    for (const a of [body(0, 0), makePedsLike()]) {
+      const t = body(2.0, 0);
+      expect(canPunch(a)).toBe(true);
+      beginPunch(a, t.st.x, t.st.y); expect(canPunch(a)).toBe(false);
+      let n = 0; while (stepLunge(a, DT)) { tickActor(a, DT); n++; }
+      expect(Math.abs(Math.hypot(t.st.x - a.st.x, t.st.y - a.st.y) - PUNCH_HOLD)).toBeLessThan(0.01);   // s'est avancé jusqu'au contact
+      expect(n).toBeLessThan(13);                                                    // avant que le poing n'arrive (0,2 s)
+      for (let s = n; s < PUNCH_CD * 60 - 2; s++) tickActor(a, DT);
+      expect(canPunch(a)).toBe(false); tickActor(a, 3 * DT); expect(canPunch(a)).toBe(true);
+      const g = beginTake(a, t.st.x, t.st.y);
+      expect(Math.hypot(t.st.x - g.x, t.st.y - g.y)).toBeCloseTo(TAKE_HOLD, 5);
+      let locked = 0; while (stepLunge(a, DT)) { tickActor(a, DT); locked++; }
+      expect(locked / 60).toBeCloseTo(TAKE_LOCK, 1);                                 // bloqué 1,9 s, quel que soit le corps
+      expect(canTake(a)).toBe(false); for (let s = 0; s < (TAKE_CD - TAKE_LOCK) * 60 + 2; s++) tickActor(a, DT); expect(canTake(a)).toBe(true);
+    }
+  });
+  it('plaqué : au sol 3 s comptées dès la chute, quel que soit le corps', () => {
+    const p = body(0, 0); takeDownPed(p, 1, 0); let n = 0;
+    while (p.down > 0 && n < 600) { stepPeds([p], [], DT); n++; }
+    expect(n / 60).toBeGreaterThan(2.9); expect(n / 60).toBeLessThan(3.1);
+  });
 });
+function makePedsLike(): Ped { const p = body(5, 5); p.zone = 1; return p; }

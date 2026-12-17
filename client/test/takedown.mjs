@@ -40,7 +40,7 @@ check('pas de second plaquage immédiat (délai)', await p.evaluate(() => !windo
 await sleep(1500);
 check('l\'attaquant se relève avant la cible', await p.evaluate(() => !window.__game.busy() && window.__game.dummyBody.down > 0));
 const tUp = await p.evaluate(async () => { let n = 0; while (window.__game.dummyBody.down > 0 && n < 600) { window.__tick(1); n++; } return n / 60; });
-check('au sol environ 3 s', tUp + 2.1 > 2.8 && tUp + 2.1 < 3.6, (tUp + 2.1).toFixed(2) + ' s après l\'appui');
+check('au sol 3 s (± 0,2 s) depuis la chute', tUp + 2.1 - 0.35 > 2.8 && tUp + 2.1 - 0.35 < 3.2, (tUp + 2.1 - 0.35).toFixed(2) + ' s depuis la saisie');
 // Promeneur placé devant moi
 await p.evaluate(() => { const g = window.__game, pd = g.peds[0]; g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }, 1.0); pd.st.x = -68.85; pd.st.y = 40.2; pd.st.vx = pd.st.vy = 0; pd.wait = 5; pd.st.h = Math.PI / 2; pd.safe = 0; pd.tk = 0; });
 await sleep(5200);

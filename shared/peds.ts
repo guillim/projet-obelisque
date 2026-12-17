@@ -3,18 +3,23 @@ import { collideStatics, makeWalker, stepWalker, type WalkerState } from './walk
 import { PED_ZONES, WORLD } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { TAKE_IMMUNE, TAKE_RISE } from './takedown';
+import { stepLunge, tickActor } from './actor';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
 // stag : secondes restantes de titubement après un coup de poing ; pc : coups reçus récemment (voir punch.ts).
+// pcd, tcd : délais restants avant le prochain coup de poing ou plaquage ; lock : blocage après un plaquage ; lg : pas vers la cible (voir actor.ts).
 // lull : secondes de léthargie restantes après un câlin reçu (il reste sur place).
 // tk : 1 pendant un plaquage (jusqu'au relevé) ; safe : secondes d'immunité restantes après un plaquage (voir takedown.ts).
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; safe: number; lull: number }
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; safe: number; lull: number; pcd: number; tcd: number; lock: number; lg: Lunge }
+// Pas vers la cible : de (x0, y0) à (x1, y1) en dur s (t : écoulé) ; v : vitesse affichée
+export interface Lunge { x0: number; y0: number; x1: number; y1: number; t: number; dur: number; v: number }
+const actorInit = () => ({ pcd: 0, tcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 } });
 
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 export function knockPed(p: Ped, vx: number, vy: number): void {
   const sp = Math.hypot(vx, vy);
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
-  p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0; p.stag = 0;
+  p.spin = (sp > 0.1 ? Math.atan2(vy, vx) : p.st.h); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0;
 }
 // Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud, demi-place est piétonne).
 // Le terre-plein et la demi-place piétonne sont les plus fréquentés.
@@ -27,7 +32,7 @@ export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   for (let i = 0; i < n; i++) {
     const zone = WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
-    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0 };
+    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, ...actorInit() };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
   }
   return out;
@@ -41,11 +46,11 @@ export function stepKnocked(p: Ped, dt: number): boolean {
   collideStatics(s);                                                              // glisse au sol sans traverser le décor
   s.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, s.x)); s.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, s.y));
   s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + 9 * dt); p.amp = 0;
-  if (p.z === 0 && Math.hypot(s.vx, s.vy) < 0.3) p.down -= dt;
+  if (p.z === 0 && (p.tk || Math.hypot(s.vx, s.vy) < 0.3)) p.down -= dt;          // plaqué : TAKE_DOWN s comptées dès la chute
   if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; if (p.tk) { p.tk = 0; p.safe = TAKE_RISE + TAKE_IMMUNE; } return false; }
   return true;
 }
-export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0 }; }
+export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, ...actorInit() }; }
 
 let seedCounter = 1;
 // Consigne d'un personnage qui agit (voir npc.ts) : direction (dx, dy) et allure, ou rester sur place (speed 0) ; null : promenade normale.
@@ -55,11 +60,13 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
     const p = peds[i], s = p.st, z = ZONES[p.zone];
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
     if (p.lull > 0) p.lull = Math.max(0, p.lull - dt);
+    tickActor(p, dt);
     if (p.down > 0) {
       if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = 0.6; }
       continue;
     }
     if (p.stag > 0) { stepStagger(p, NO_CARS, dt); continue; }                      // titube après un coup de poing
+    if (stepLunge(p, dt)) { collideStatics(s); continue; }                          // son propre geste : pas vers la cible, ou bloqué après un plaquage
     if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - 2.6 * dt);                       // se relève
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = Math.hypot(dx, dy);

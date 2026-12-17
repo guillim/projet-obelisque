@@ -10,7 +10,7 @@ await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitF
 let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 await p.evaluate(() => { const g = window.__game; window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); if (i % 6 === 5) g.render(); g.step(1); } g.render(); }; });
 const sleep = ms => p.evaluate(n => window.__tick(n), Math.round(ms * 0.06));
-const frames = async (name, times, shot) => { const out = []; let t = 0; for (const at of times) { await sleep(at - t); t = at; if (shot) await p.evaluate(s => window.__game.shot(...s), shot); const f = `../qa/n-${name}-${out.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); out.push([f, at]); } return out; };
+const frames = async (name, times) => { const out = []; let t = 0; for (const at of times) { await sleep(at - t); t = at; const f = `../qa/n-${name}-${out.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); out.push([f, at]); } return out; };
 const me = () => p.evaluate(() => { const g = window.__game, b = g.meBody; return { x: g.walker.x, y: g.walker.y, stag: b.stag, down: b.down, tk: b.tk, lulled: g.lulled() }; });
 const ped = i => p.evaluate(i => { const g = window.__game, q = g.peds[i], m = g.minds[i]; return { x: q.st.x, y: q.st.y, h: q.st.h, stag: q.stag, down: q.down, lull: q.lull, mode: m.mode, act: m.act, to: m.to, cd: m.cd }; }, i);
 // Place le promeneur i en (x, y), immobile ; tous les autres esprits calmes (pas d'initiative parasite pendant les captures)
@@ -26,7 +26,7 @@ await p.evaluate(i => { const g = window.__game; g.minds[i].calm = false; }, I);
 // Le tirage décide ; pour la capture, on rejoue jusqu'à un tirage « rend le coup » (les autres issues sont couvertes par les tests unitaires)
 let tries = 0, decided;
 for (;;) {
-  await p.evaluate(() => window.__game.punch()); await sleep(260);
+  await p.evaluate(() => window.__game.punch()); await sleep(400);   // le poing arrive à 0,2 s (horloge des tests par pas de 0,1 s)
   decided = await ped(I);
   if (decided.act === 1 || tries++ > 12) break;
   await sleep(900); await p.evaluate(i => { const m = window.__game.minds[i]; Object.assign(m, { mode: 0, act: 0, cd: 0 }); }, I);
@@ -42,11 +42,10 @@ check('il ne recommence pas tout de suite (délai ≥ 10 s)', p1.cd > 8 && p1.mo
 // 2. Câlin spontané entre deux promeneurs (forcé ici ; en jeu, tiré au hasard une fois toutes les 20 s environ)
 await sleep(1500); await p.evaluate(() => window.__game.npcCalm(true));
 const HX = -66, HY = 52;
-await p.evaluate(([X, Y]) => window.__game.setWalker({ x: X, y: Y - 6, vx: 0, vy: 0, h: Math.PI / 2 }, Math.PI / 2), [HX, HY]);
+await p.evaluate(([X, Y]) => window.__game.setWalker({ x: X + 1.3, y: Y - 4.2, vx: 0, vy: 0, h: Math.PI / 2 }, Math.PI / 2), [HX, HY]);   // caméra du jeu, derrière moi, un peu à droite du couple
 await put(5, HX - 1.4, HY, 0); await put(6, HX + 1.4, HY, Math.PI + 0.6);
 await p.evaluate(() => window.__game.npcAct(5, window.__game.A_HUG, 6));
-const cam = [HX - 0.4, 2.1, -(HY - 5.2), HX, 1.0, -HY, 40];
-sheets['calin-pnj'] = await frames('calin', [0, 400, 800, 1200, 1600, 2000, 2600, 3400], cam);
+sheets['calin-pnj'] = await frames('calin', [0, 400, 800, 1200, 1600, 2000, 2600, 3400]);
 const h6 = await ped(6);
 check('le promeneur câliné est engourdi (cœurs, 5 s sur place)', h6.lull > 2, JSON.stringify(h6));
 check('les deux se font face', await p.evaluate(() => { const g = window.__game, a = g.peds[5].st, c = g.peds[6].st; return Math.cos(a.h - c.h) < -0.9; }));
@@ -84,7 +83,7 @@ check('sans provocation, aucun promeneur ne m\'attaque (60 s)', attacks === 0, S
 const dc = await p.evaluate(() => window.__game.render().calls); console.log('draw calls :', dc); check('draw calls ≤ 140', dc <= 140, String(dc));
 for (const [nm, fs_] of Object.entries(sheets)) {
   const imgs = fs_.map(([f]) => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
-  const W = 340, q = await b.newPage({ viewport: { width: W * imgs.length, height: 420 } });
+  const W = nm === 'calin-pnj' ? 560 : 340, q = await b.newPage({ viewport: { width: W * imgs.length, height: 420 } });
   await q.setContent(`<body style="margin:0;display:flex;background:#000">${imgs.map((s, i) => `<div style="width:${W}px;height:420px;overflow:hidden;position:relative"><img src="${s}" style="position:absolute;left:${-(844 - W / 2)}px;top:-200px;width:1688px"><b style="position:absolute;left:6px;top:4px;color:#fff;font:14px sans-serif">${fs_[i][1]} ms</b></div>`).join('')}</body>`);
   await q.screenshot({ path: `../qa/n-seq-${nm}.jpg`, type: 'jpeg', quality: 82 }); await q.close();
   for (const [f] of fs_) fs.unlinkSync(f);

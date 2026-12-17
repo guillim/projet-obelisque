@@ -1,0 +1,54 @@
+// Côté attaquant, commun à tous les corps (joueur, promeneur, mannequin) : délais du coup de poing et du plaquage, blocage après un plaquage,
+// pas vers la cible. Le joueur, les promeneurs et le mannequin passent par ces mêmes fonctions (règle « mêmes règles pour tous »).
+import { PUNCH_CD, PUNCH_IMPACT, punchStep } from './punch';
+import { grabPoint, TAKE_CD, TAKE_GRAB, TAKE_LOCK } from './takedown';
+import type { Ped } from './peds';
+
+// Le pas vers la cible se termine un peu avant le contact, pour que les mains touchent quand la cible part (poing ou saisie)
+export const LUNGE_LEAD = 0.8;
+
+// Délais et blocage qui s'écoulent (à chaque pas de simulation, pour tout corps)
+export function tickActor(a: Ped, dt: number): void {
+  if (a.pcd > 0) a.pcd = Math.max(0, a.pcd - dt);
+  if (a.tcd > 0) a.tcd = Math.max(0, a.tcd - dt);
+  if (a.lock > 0) a.lock = Math.max(0, a.lock - dt);
+}
+export const lunging = (a: Ped) => a.lg.t < a.lg.dur;
+// Occupé par son propre geste : en train de s'avancer, ou bloqué après un plaquage
+export const acting = (a: Ped) => a.lock > 0 || lunging(a);
+// Debout et libre d'agir (sans compter les délais)
+export const free = (a: Ped) => a.down <= 0 && a.stag <= 0 && a.tk === 0 && a.tilt <= 0.3 && !acting(a);
+export const canPunch = (a: Ped) => free(a) && a.pcd <= 0;
+export const canTake = (a: Ped) => free(a) && a.tcd <= 0;
+
+function lungeTo(a: Ped, x: number, y: number, s: number): void {
+  const L = a.lg, d = Math.hypot(x - a.st.x, y - a.st.y);
+  L.x0 = a.st.x; L.y0 = a.st.y; L.x1 = x; L.y1 = y; L.t = 0; L.dur = d > 0.02 ? s : 0; L.v = d / s;
+}
+// Arrête net le geste en cours (renversé, frappé, plaqué)
+export function stopActing(a: Ped): void { a.lock = 0; a.lg.dur = 0; a.lg.t = 0; }
+
+// Coup de poing vers (tx, ty) : délai, se tourne vers la cible et s'avance jusqu'à PUNCH_HOLD si elle est plus loin. Coup dans le vide : délai seul.
+export function beginPunch(a: Ped, tx?: number, ty?: number): void {
+  a.pcd = PUNCH_CD;
+  if (tx === undefined || ty === undefined) return;
+  a.st.h = Math.atan2(ty - a.st.y, tx - a.st.x); a.st.vx = a.st.vy = 0;
+  const g = punchStep(a.st.x, a.st.y, tx, ty); lungeTo(a, g.x, g.y, PUNCH_IMPACT * LUNGE_LEAD);
+}
+// Plaquage vers (tx, ty) : délai, blocage TAKE_LOCK, se tourne et se fend jusqu'au point de saisie ; renvoie ce point.
+export function beginTake(a: Ped, tx: number, ty: number): { x: number; y: number } {
+  a.tcd = TAKE_CD; a.lock = TAKE_LOCK;
+  a.st.h = Math.atan2(ty - a.st.y, tx - a.st.x); a.st.vx = a.st.vy = 0;
+  const g = grabPoint(a.st.x, a.st.y, tx, ty); lungeTo(a, g.x, g.y, TAKE_GRAB * LUNGE_LEAD); return g;
+}
+// Un pas du geste : s'avance (lissé) vers le point visé ; renvoie true tant que le corps est conduit par son geste (pas ou blocage).
+// amp reçoit la vitesse du pas (les jambes marchent). Le décor est géré par l'appelant.
+export function stepLunge(a: Ped, dt: number): boolean {
+  const L = a.lg;
+  if (L.t < L.dur) {
+    L.t = Math.min(L.dur, L.t + dt); const k = L.t / L.dur, e = k * k * (3 - 2 * k), h = a.st.h;
+    a.st.x = L.x0 + (L.x1 - L.x0) * e; a.st.y = L.y0 + (L.y1 - L.y0) * e; a.st.vx = a.st.vy = 0; a.st.h = h; a.amp = L.v; return true;
+  }
+  if (a.lock > 0) { a.st.vx = a.st.vy = 0; a.amp = 0; return true; }
+  return false;
+}

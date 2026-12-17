@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
-import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
+import { collideStatics, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
+import { beginPunch, beginTake, canPunch, canTake, free, lunging, stepLunge, tickActor } from '@shared/actor';
 import { A_HUG, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
@@ -12,8 +13,8 @@ import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_TAKE, ACT_TAKEN, actDuration, buildPeople } from './people';
-import { applyPunch, countPunch, pickPunchTarget, punchable, punchStep, PUNCH_CD, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP, stepStagger } from '@shared/punch';
-import { grabPoint, holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, TAKE_CD, TAKE_GRAB, TAKE_HOLD, TAKE_LOCK, TAKE_REACH, TAKE_SAFE_NET } from '@shared/takedown';
+import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP, stepStagger } from '@shared/punch';
+import { holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, TAKE_GRAB, TAKE_HOLD, TAKE_REACH, TAKE_SAFE_NET } from '@shared/takedown';
 import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
@@ -205,10 +206,10 @@ function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy: number
 }
 // Coups lancés par un corps local sur un corps local : appliqués quand le poing arrive, PUNCH_IMPACT s après le geste
 const impacts: { at: number; from: number; to: number; c: number }[] = [];
-let punchCd = 0, punchSeq = 0;
-// Un corps local frappe un autre corps local : il se tourne vers lui et lance le geste (le pas vers la cible, pour moi, est fait par l'appelant)
+let punchSeq = 0;
+// Un corps local frappe un autre corps local : délai, il se tourne vers lui et s'avance si besoin (shared/actor.ts), puis lance le geste
 function strike(from: number, to: number, c: number): void {
-  const a = bodyOf(from), b = bodyOf(to); a.st.h = Math.atan2(b.st.y - a.st.y, b.st.x - a.st.x); if (from === K_DUMMY) dummy.h = a.st.h;
+  const a = bodyOf(from), b = bodyOf(to); beginPunch(a, b.st.x, b.st.y);
   setAct(from, c ? ACT_CROSS : ACT_JAB); impacts.push({ at: nowMs + PUNCH_IMPACT * 1000, from, to, c });
 }
 function stepImpacts(): void {
@@ -222,18 +223,16 @@ function stepImpacts(): void {
 }
 // Mon coup : cible = promeneur ou joueur à pied (le mannequin hors ligne) le plus proche devant moi, à portée en comptant le pas vers elle, non protégé
 function punch(): void {
-  if (mode !== 'foot' || lulled() || meBody.down > 0 || meBody.stag > 0 || busy() || nowMs < punchCd) return;
-  punchCd = nowMs + PUNCH_CD * 1000; const c = punchSeq++ % 2, R = PUNCH_REACH + PUNCH_STEP;
+  if (mode !== 'foot' || lulled() || !canPunch(meBody)) return;
+  const c = punchSeq++ % 2, R = PUNCH_REACH + PUNCH_STEP;
   const pi = pickPunchTarget(walker.x, walker.y, walker.h, pedSt, i => i >= crowdShown || !punchable(peds[i]) || peds[i].lull > 0, R);
   const ri = pickPunchTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remoteShielded(remotes[i].id), R);
   const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   const tx = dp <= dr ? (pi >= 0 ? pedSt[pi] : null) : remotes[ri];
-  if (!tx) { setAct(K_ME, c ? ACT_CROSS : ACT_JAB); whoosh(0.8); if (net.online) sendPunch(-1, c); return; }
-  walker.h = Math.atan2(tx.y - walker.y, tx.x - walker.x);                          // je me tourne vers la cible
-  startLunge(punchStep(walker.x, walker.y, tx.x, tx.y), PUNCH_IMPACT);              // et fais un pas vers elle si elle est un peu loin
+  if (!tx) { beginPunch(meBody); setAct(K_ME, c ? ACT_CROSS : ACT_JAB); whoosh(0.8); if (net.online) sendPunch(-1, c); return; }
   if (dp <= dr) strike(K_ME, pi, c);
   else if (remotes[ri].id === DUMMY) strike(K_ME, K_DUMMY, c);
-  else { setAct(K_ME, c ? ACT_CROSS : ACT_JAB); sendState(myState()); sendPunch(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie le cône et relaie
+  else { beginPunch(meBody, tx.x, tx.y); setAct(K_ME, c ? ACT_CROSS : ACT_JAB); sendState(myState()); sendPunch(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie le cône et relaie
 }
 net.onPunch = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [c ? ACT_CROSS : ACT_JAB, nowMs]);
@@ -245,23 +244,18 @@ punchBtn.addEventListener('pointerdown', e => { e.preventDefault(); punch(); });
 
 // Plaquage : à 1,3 m, la cible devant soi ; les deux se font face, l'attaquant se fend, saisit et l'accompagne au sol (3 s),
 // puis se relève avant elle ; une fois relevée, la cible est 6 s à l'abri des coups et des plaquages. Délai de 5 s. Non violent.
-let takeCd = 0, takeLock = 0;
-// Mon pas en avant (coup de poing, plaquage) : de (x0, y0) à (x1, y1) en dur ms ; v : vitesse affichée (pas de marche)
-const lunge = { t0: 0, dur: 0, x0: 0, y0: 0, x1: 0, y1: 0, v: 0 };
-const lunging = () => nowMs < lunge.t0 + lunge.dur;
-function startLunge(g: { x: number; y: number }, s: number): void { const d = Math.hypot(g.x - walker.x, g.y - walker.y); Object.assign(lunge, { t0: nowMs, dur: d > 0.02 ? s * 1000 : 0, x0: walker.x, y0: walker.y, x1: g.x, y1: g.y, v: d / s }); }
 // Saisies en attente (appliquées TAKE_GRAB s après le geste) : cible locale, point de saisie de l'attaquant
 const grabs: { at: number; from: number; to: number; ax: number; ay: number }[] = [];
-const busy = () => nowMs < takeLock;
+const busy = () => meBody.lock > 0;                  // bloqué après mon plaquage (délais et blocage : shared/actor.ts, communs à tous)
 // Un attaquant (local ou distant, en (ax, ay)) saisit un corps local : la cible se fige face à lui, puis part au sol à la saisie
 function seize(from: number, to: number, ax: number, ay: number): void {
   const b = bodyOf(to); holdForGrab(b, ax, ay); if (to === K_DUMMY) dummy.h = b.st.h; if (to === K_ME) releaseAll();
   grabs.push({ at: nowMs + TAKE_GRAB * 1000, from, to, ax, ay });
 }
-// Un corps local en plaque un autre (le pas vers la cible, pour moi, est fait par l'appelant)
-function grab(from: number, to: number, ax: number, ay: number): void {
-  const a = bodyOf(from), b = bodyOf(to); a.st.h = Math.atan2(b.st.y - ay, b.st.x - ax); if (from === K_DUMMY) dummy.h = a.st.h;
-  setAct(from, ACT_TAKE); seize(from, to, ax, ay);
+// Un corps local en plaque un autre : délai, blocage, il se tourne et se fend jusqu'au point de saisie (shared/actor.ts)
+function grab(from: number, to: number): void {
+  const a = bodyOf(from), b = bodyOf(to), g = beginTake(a, b.st.x, b.st.y);
+  setAct(from, ACT_TAKE); seize(from, to, g.x, g.y);
 }
 function stepGrabs(): void {
   for (let j = grabs.length - 1; j >= 0; j--) {
@@ -286,14 +280,12 @@ function findTake(): { ped: number; rid: number; x: number; y: number } | null {
 }
 const upright = () => mode === 'foot' && meBody.down <= 0 && meBody.stag <= 0 && meBody.tk === 0 && !busy(), canAct = () => upright() && !lulled();
 function takedown(): void {
-  if (!canAct() || nowMs < takeCd) return;
+  if (!canAct() || !canTake(meBody)) return;
   const t = findTake(); if (!t) return;
-  takeCd = nowMs + TAKE_CD * 1000; takeLock = nowMs + TAKE_LOCK * 1000;
-  walker.h = Math.atan2(t.y - walker.y, t.x - walker.x); walker.vx = walker.vy = 0;   // je me tourne vers la cible
-  const g = grabPoint(walker.x, walker.y, t.x, t.y); startLunge(g, TAKE_GRAB); whoosh(0.5);
-  if (t.ped >= 0) grab(K_ME, t.ped, g.x, g.y);
-  else if (t.rid === DUMMY) grab(K_ME, K_DUMMY, g.x, g.y);
-  else { setAct(K_ME, ACT_TAKE); sendState(myState()); sendTake(t.rid); }           // le serveur vérifie et relaie, la cible se met au sol elle-même
+  whoosh(0.5);
+  if (t.ped >= 0) grab(K_ME, t.ped);
+  else if (t.rid === DUMMY) grab(K_ME, K_DUMMY);
+  else { beginTake(meBody, t.x, t.y); setAct(K_ME, ACT_TAKE); sendState(myState()); sendTake(t.rid); }           // le serveur vérifie et relaie, la cible se met au sol elle-même
 }
 net.onTake = (from, to, dx, dy) => {
   safeUntil.set(to, nowMs + TAKE_SAFE_NET * 1000);
@@ -316,9 +308,9 @@ net.onNpc = (from, i, k, c, r, x, y, h) => {
 function dummyAct(kind: 'punch' | 'take', c = 0): boolean {
   if (net.online || !punchable(dummyBody) || hugLulled(K_DUMMY)) return false;
   const a = dummyBody.st, d = Math.hypot(walker.x - a.x, walker.y - a.y);
-  if (kind === 'punch') { if (d > PUNCH_REACH) return false; strike(K_DUMMY, K_ME, c); return true; }
-  if (d > TAKE_REACH || !takeable(meBody) || lulled()) return false;
-  grab(K_DUMMY, K_ME, a.x, a.y); return true;
+  if (kind === 'punch') { if (d > PUNCH_REACH + PUNCH_STEP || !canPunch(dummyBody)) return false; strike(K_DUMMY, K_ME, c); return true; }
+  if (d > TAKE_REACH || !takeable(meBody) || lulled() || !canTake(dummyBody)) return false;
+  grab(K_DUMMY, K_ME); return true;
 }
 
 function syncNet(now: number): void {
@@ -354,7 +346,9 @@ const simulated = (i: number) => i === driving || !net.online || (!cars[i].remot
 let dummyGo: PedGo | null = null; const DUMMY_CFG = { speed: 1, accel: 7 };
 function stepDummy(): void {
   if (dummyBody.safe > 0) dummyBody.safe = Math.max(0, dummyBody.safe - DT);
+  tickActor(dummyBody, DT);
   if (dummyBody.down > 0) stepKnocked(dummyBody, DT); else if (dummyBody.stag > 0) stepStagger(dummyBody, carStates, DT);
+  else if (stepLunge(dummyBody, DT)) collideStatics(dummyBody.st);                // son propre geste (pas vers la cible, blocage)
   else {
     if (dummyBody.tilt > 0) dummyBody.tilt = Math.max(0, dummyBody.tilt - 2.6 * DT);
     const g = dummyGo; DUMMY_CFG.speed = g ? g.speed : 0;                          // il ne marche que pour rendre un geste (comme un promeneur)
@@ -363,12 +357,12 @@ function stepDummy(): void {
 }
 
 // --- Personnages non joueurs : mêmes gestes que le joueur, décidés dans shared/npc.ts, exécutés avec les mêmes fonctions ---
-const npcReady = (k: number) => { const b = bodyOf(k); return b.down <= 0 && b.stag <= 0 && b.tilt <= 0.3 && b.tk === 0 && !hugLulled(k); };
+const npcReady = (k: number) => free(bodyOf(k)) && !hugLulled(k);
 // La cible d'un personnage : son corps local si elle est là (moi seulement à pied ; le mannequin seulement hors ligne ; un promeneur affiché)
 function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
   const k = m.to;
   if ((k === K_ME && mode !== 'foot') || (k === K_DUMMY && net.online) || k >= crowdShown || k < K_ME) return null;
-  const b = bodyOf(k), up = b.down <= 0 && b.stag <= 0 && b.tilt <= 0.3 && (k !== K_ME || !busy());
+  const b = bodyOf(k), up = b.down <= 0 && b.stag <= 0 && b.tilt <= 0.3 && b.lock <= 0;
   return { x: b.st.x, y: b.st.y, ok: up && !hugLulled(k) && (m.act === A_HUG || !shielded(b)) };
 }
 const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0 };
@@ -377,9 +371,11 @@ function thinkNpc(k: number, m: Mind): PedGo | null {
   if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed };
   if (r === NPC_STAND) return NPC_STILL;
   if (r !== NPC_FIRE) return null;
-  const to = m.to, act = m.act; mindFired(m);
+  const to = m.to, act = m.act;
+  if ((act === A_PUNCH && !canPunch(self)) || (act === A_TAKE && !canTake(self))) return NPC_STILL;   // mêmes délais que le joueur
+  mindFired(m);
   if (act === A_PUNCH) strike(k, to, m.n & 1);
-  else if (act === A_TAKE) grab(k, to, self.st.x, self.st.y);
+  else if (act === A_TAKE) grab(k, to);
   else onHug(hugOfKey(k), hugOfKey(to));
   return NPC_STILL;
 }
@@ -389,7 +385,7 @@ function stepNpcs(): void {
   // Rares initiatives spontanées : un promeneur câline un voisin (ou moi), plus rarement le bouscule
   cands.length = 0;
   for (let i = 0; i < crowdShown; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) });
-  if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && !busy() });
+  if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) });
   spontaneous(spontRng, allMinds, cands, crowdShown, k => k === K_ME, DT);
 }
 
@@ -473,12 +469,12 @@ function step(): void {
     const st = readStick(), slow = lulled() ? 0.12 : 1;
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
-    if (meBody.down > 0 && busy()) { takeLock = 0; if (acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id); }   // renversé pendant un plaquage : il s'arrête
+    tickActor(meBody, DT);
+    if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
     if (meBody.down > 0) stepKnocked(meBody, DT);                                   // renversé : plus de contrôle jusqu'à se relever
     else if (meBody.stag > 0) stepStagger(meBody, allCarStates, DT);                 // titube après un coup de poing
-    else if (busy() || lunging()) {                                                  // pas vers la cible (poing, plaquage) ; après un plaquage, plus de contrôle
-      const k = Math.min(1, (nowMs - lunge.t0) / Math.max(1, lunge.dur)), e = k * k * (3 - 2 * k), h = walker.h;
-      walker.x = lunge.x0 + (lunge.x1 - lunge.x0) * e; walker.y = lunge.y0 + (lunge.y1 - lunge.y0) * e; walker.vx = walker.vy = 0;
+    else if (stepLunge(meBody, DT)) {                                                 // pas vers la cible (poing, plaquage) ; après un plaquage, plus de contrôle
+      const h = walker.h;
       stepWalker(walker, 0, 0, foot, allCarStates, DT); walker.h = h;                // le décor et les voitures repoussent toujours
     }
     else {
@@ -560,8 +556,8 @@ function hud(now: number): void {
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
   body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled());
   body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
-  punchBtn.classList.toggle('cd', now < punchCd || meBody.stag > 0 || meBody.down > 0 || busy() || lulled());
-  const canTake = upright() && findTake() !== null; body.classList.toggle('cantake', canTake); takeBtn.classList.toggle('cd', canTake && (now < takeCd || lulled()));
+  punchBtn.classList.toggle('cd', !canPunch(meBody) || lulled());
+  const canTake = upright() && findTake() !== null; body.classList.toggle('cantake', canTake); takeBtn.classList.toggle('cd', canTake && (meBody.tcd > 0 || lulled()));
   const lu = lulled(); lullEl.classList.toggle('on', lu);
   if (lu) lullEl.textContent = `♥ Câlin de ${lullFrom}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
   exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4);
@@ -684,7 +680,7 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   } else {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
-    const speed = lunging() ? lunge.v : Math.hypot(walker.vx, walker.vy);           // pas vers la cible : les jambes marchent
+    const speed = lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);           // pas vers la cible : les jambes marchent
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
     people.pose(SLOT_ME, { x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled(), act: an?.act, actT: an?.actT }, nowMs / 1000);
@@ -774,12 +770,12 @@ if (TEST) {
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,
-    punch, acts, pedAct, punchReady: () => nowMs >= punchCd,
+    punch, acts, pedAct, punchReady: () => meBody.pcd <= 0,
     minds, dummyMind, crowd: () => crowdShown, A_PUNCH, A_TAKE, A_HUG,
     // Force un personnage (promeneur i, ou -1 le mannequin) à aller faire un geste à une cible (clé : promeneur ≥ 0, -1 mannequin, -2 moi)
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
-    takedown, findTake, takeReady: () => nowMs >= takeCd, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
+    takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);

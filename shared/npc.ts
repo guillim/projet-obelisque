@@ -97,7 +97,8 @@ export function stepMind(m: Mind, minds: readonly Mind[], self: Ped, ready: bool
     m.mode = M_CHASE; m.t = NPC_CHASE_T; m.speed = m.act === A_HUG ? NPC_WALK : NPC_RUN;
   }
   if (m.mode === M_FLEE) {
-    if (m.t <= 0 || !ready) { rest(m); return NPC_NOTHING; }
+    if (!ready) { m.t += dt; return NPC_NOTHING; }                                // titube encore : il fuira ensuite
+    if (m.t <= 0) { rest(m); return NPC_NOTHING; }
     NPC_GO.dx = m.fx; NPC_GO.dy = m.fy; NPC_GO.speed = m.speed; return NPC_STEER;
   }
   // M_CHASE
