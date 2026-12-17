@@ -31,12 +31,14 @@ In the game today:
 - Hug between two players: the hugged player is lulled for 5 seconds with hearts above the head. Offline, a "Mannequin" stands in and hugs back.
 - A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
 - 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person. Pass 3 (T1, 17 Dec): stitched hems, looser clothing, skin and fabric grain, more varied faces, bob hairstyle as a closed shell.
+- Movement (T3, 17 Dec): turning lean above the hips, start and stop settle, a CC0 knock-back clip chained into the get-up, a real embrace for the hug.
+- Environment pass 2 (T7, 17 Dec): fan-pattern setts on the roadway, granite slabs with kerbs elsewhere, normal-mapped ground, detailed lamps, bollards, benches, kiosks and fountains, rippling water, façade relief, grass and leaf cards. Kerbs are visual only (B10).
 
-Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; characters have simple hair, no facial expressions, slightly irregular sleeve hems up close; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
+Known limits: benches and kiosks are placed by hand (not in the map data), the four street openings end on an invisible limit, the river is hidden; short hair is still painted on (B17), no facial expressions, no finger bones; the fall is the same clip whatever the hit direction, some foot slide on landing frames, and nobody turns to face the other during a hug (B16). Tree crowns are faceted, statues are simple.
 
 Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better. T1 pass 3 and T15 await his new figure.
 
-**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
+**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the movement polish (T3), the environment pass 2 and its cheap ground path (T7), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
 
 ## 3. Hard rules
 
@@ -82,7 +84,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 - Silhouette billboards for distant monuments, point clouds for lamp glows.
 - Environment map generated from the painted sky; detail texture injected with `onBeforeCompile`.
 - Characters: people outside the camera frustum beyond 14 m are not drawn, and at most the 10 closest use the near detail level (added 17 Dec to pay for 40 walkers; worst scene 410k → 320k triangles).
-- Performance guard, in this order: lower the pixel ratio (max 2, min 0.75), then turn off the dynamic shadow, then reduce the crowd to 12.
+- Performance guard, in this order: lower the pixel ratio (max 2, min 0.75), then turn off the dynamic shadow, then switch the ground to its cheap path (no normal maps, 3 texture reads per pixel instead of 6; `__game.groundDetail`), then reduce the crowd to 12.
 
 **Characters: real human meshes, baked offline.** The first two character systems (boxes, then articulated primitives with painted faces) read as dolls. The owner asked for real faces and fluid limbs. Decision:
 
