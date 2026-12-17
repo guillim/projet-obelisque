@@ -97,11 +97,11 @@ await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy:
 await C.evaluate(() => window.__game.takedown()); await sleep(900);
 check('Chloé plaque Bob : il est au sol', await B.evaluate(() => window.__game.meBody.down > 0 && window.__game.meBody.tk === 1), JSON.stringify(await B.evaluate(() => ({ down: window.__game.meBody.down, tk: window.__game.meBody.tk }))));
 check('Alice voit le plaquage (geste de Chloé, chute de Bob)', await A.evaluate(([c, bo]) => window.__game.acts.has(c) && window.__game.acts.has(bo), [cId, bobPos.id]));
-await sleep(4500);
+for (let n = 0; n < 80 && await B.evaluate(() => window.__game.meBody.down > 0); n++) await sleep(50);   // dès que Bob se relève (immunité d'1 s ensuite)
 const bq = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, down: window.__game.meBody.down }));
 await A.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.safeUntil.clear(); }, [bq.x, bq.y]); await sleep(450);
 await A.evaluate(() => { window.__game.safeUntil.clear(); window.__game.takedown(); }); await sleep(900);
-check('pendant son immunité, le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0), JSON.stringify(bq));
+check('juste relevé (immunité), le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0), JSON.stringify(bq));
 // Promeneurs (T19) : sur le téléphone d'Alice, un promeneur la frappe puis la câline ; Bob voit son promeneur au même endroit faire le même geste.
 await sleep(6000);
 const aId = await A.evaluate(() => window.__game.net.id);

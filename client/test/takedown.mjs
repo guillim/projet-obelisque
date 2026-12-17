@@ -6,6 +6,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
+await p.evaluate(() => window.__game.npcCalm(true));   // réactions des personnages (T19) testées à part dans npc.mjs : ici, la mécanique seule
 let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 await p.evaluate(() => { const g = window.__game; window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); if (i % 6 === 5) g.render(); g.step(1); } g.render(); }; });   // rendu toutes les 0,1 s (le rendu logiciel est lent ; l'animation garde son horloge)
 const sleep = ms => p.evaluate(n => window.__tick(n), Math.round(ms * 0.06));
@@ -21,12 +22,8 @@ const sheets = {};
 sheets.mannequin = await frames('mannequin', [0, 120, 260, 420, 650, 1000, 1500, 2100, 3000, 3900, 4600, 5200]);
 const s1 = await dum();
 check('le mannequin s\'est relevé', s1.down === 0 && s1.tilt < 0.2, JSON.stringify(s1));
-check('puis il est immunisé', s1.tk === 0 && s1.safe > 4, JSON.stringify(s1));
-check('le délai de 5 s est écoulé, mais le bouton reste caché (cible immunisée)', await p.evaluate(() => { const g = window.__game; g.setWalker({ x: g.dummyBody.st.x - 1.1, y: g.dummyBody.st.y, vx: 0, vy: 0, h: 0 }); g.step(1); g.render(); return g.takeReady() && !g.canTake(); }));
-const s2 = await p.evaluate(() => { const g = window.__game; g.punch(); return true; }).then(() => sleep(400)).then(dum);
-check('un coup de poing ne le fait pas tituber pendant l\'immunité', s2.stag === 0 && s2.down === 0, JSON.stringify(s2));
 // Contrôle chiffré de la séquence : rejouée sans capture
-await sleep(6500);
+await sleep(2500);
 await p.evaluate(() => { const g = window.__game, d = g.dummyBody.st; d.h = 2.4; g.setWalker({ x: d.x - 1.25, y: d.y, vx: 0, vy: 0, h: 0 }); }); await sleep(100);
 const w0 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 await p.evaluate(() => window.__game.takedown()); await sleep(200);
@@ -40,6 +37,12 @@ check('pas de second plaquage immédiat (délai)', await p.evaluate(() => !windo
 await sleep(1500);
 check('l\'attaquant se relève avant la cible', await p.evaluate(() => !window.__game.busy() && window.__game.dummyBody.down > 0));
 const tUp = await p.evaluate(async () => { let n = 0; while (window.__game.dummyBody.down > 0 && n < 600) { window.__tick(1); n++; } return n / 60; });
+// Immunité d'une seconde une fois relevé (choix du propriétaire) : le bouton reste caché, un coup ne porte pas
+const s1b = await dum();
+check('relevé, le mannequin est immunisé (relevé 1 s + 1 s)', s1b.tk === 0 && s1b.safe > 1.5 && s1b.safe <= 2.01, JSON.stringify(s1b));
+check('pendant l\'immunité, le bouton PLAQUER reste caché', await p.evaluate(() => { const g = window.__game; g.setWalker({ x: g.dummyBody.st.x - 1.1, y: g.dummyBody.st.y, vx: 0, vy: 0, h: 0 }); g.step(1); g.render(); return !g.canTake(); }));
+const s2 = await p.evaluate(() => { const g = window.__game; g.punch(); return true; }).then(() => sleep(400)).then(dum);
+check('un coup de poing ne le fait pas tituber pendant l\'immunité', s2.stag === 0 && s2.down === 0, JSON.stringify(s2));
 check('au sol 3 s (± 0,2 s) depuis la chute', tUp + 2.1 - 0.35 > 2.8 && tUp + 2.1 - 0.35 < 3.2, (tUp + 2.1 - 0.35).toFixed(2) + ' s depuis la saisie');
 // Promeneur placé devant moi
 await p.evaluate(() => { const g = window.__game, pd = g.peds[0]; g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }, 1.0); pd.st.x = -68.85; pd.st.y = 40.2; pd.st.vx = pd.st.vy = 0; pd.wait = 5; pd.st.h = Math.PI / 2; pd.safe = 0; pd.tk = 0; });
@@ -56,9 +59,9 @@ check('le mannequin frappe le joueur : il titube et recule', await p.evaluate(()
 await sleep(900);
 await p.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x + 1.0, y: d.y, vx: 0, vy: 0, h: Math.PI }, 2.3); }); await sleep(100);
 check('le mannequin plaque le joueur', await p.evaluate(() => window.__game.dummyTakedown()));
-sheets['joueur-plaque'] = await frames('joueur', [0, 150, 300, 450, 650, 1000, 1600, 2400, 3300, 3900, 4500]);
+sheets['joueur-plaque'] = await frames('joueur', [0, 150, 300, 450, 650, 1000, 1600, 2400, 3000, 3600]);
 const me1 = await p.evaluate(() => { const b = window.__game.meBody; return { down: b.down, tilt: b.tilt, tk: b.tk, safe: b.safe }; });
-check('le joueur s\'est relevé et il est immunisé, comme un promeneur', me1.down === 0 && me1.tk === 0 && me1.safe > 4, JSON.stringify(me1));
+check('le joueur s\'est relevé et il est immunisé, comme un promeneur', me1.down === 0 && me1.tk === 0 && me1.safe > 0.6, JSON.stringify(me1));
 await p.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x + 1.0, y: d.y, vx: 0, vy: 0, h: Math.PI }); });
 check('pendant son immunité, le mannequin ne peut ni le frapper ni le plaquer', await p.evaluate(() => { const g = window.__game; g.dummyPunch(); g.dummyTakedown(); return true; }) && await sleep(500).then(() => p.evaluate(() => { const b = window.__game.meBody; return b.stag === 0 && b.down === 0; })));
 const dc = await p.evaluate(() => window.__game.render().calls); console.log('draw calls :', dc);

@@ -8,7 +8,7 @@ import type { Ped } from './peds';
 export const TAKE_REACH = 1.3;           // m, d'un centre à l'autre, devant soi (même cône que le coup de poing)
 export const TAKE_CD = 5;                // s entre deux plaquages du même joueur
 export const TAKE_DOWN = 3;              // s au sol (le câlin, lui, engourdit 5 s debout)
-export const TAKE_IMMUNE = 6;            // s d'immunité (coup de poing et plaquage) une fois relevé
+export const TAKE_IMMUNE = 1;            // s d'immunité (coup de poing et plaquage) une fois relevé (choix du propriétaire, 17 déc. : 1 s)
 export const TAKE_RISE = 1;              // s : durée du relevé, comptée avant l'immunité
 export const TAKE_GRAB = 0.35;           // s entre l'appui et la saisie (l'attaquant se fend vers la cible)
 export const TAKE_HOLD = 0.72;           // m : distance de saisie (mains au contact), l'attaquant s'avance jusque-là s'il est plus loin

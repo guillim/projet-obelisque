@@ -8,9 +8,10 @@ import { stepLunge, tickActor } from './actor';
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
 // stag : secondes restantes de titubement après un coup de poing ; pc : coups reçus récemment (voir punch.ts).
 // pcd, tcd : délais restants avant le prochain coup de poing ou plaquage ; lock : blocage après un plaquage ; lg : pas vers la cible (voir actor.ts).
+// lead : rang du meneur pour qui marche en petit groupe (-1 sinon), slot : décalage latéral dans le groupe (m) ; grp : groupe (rang du meneur, -1 seul).
 // lull : secondes de léthargie restantes après un câlin reçu (il reste sur place).
 // tk : 1 pendant un plaquage (jusqu'au relevé) ; safe : secondes d'immunité restantes après un plaquage (voir takedown.ts).
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; safe: number; lull: number; pcd: number; tcd: number; lock: number; lg: Lunge }
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; lock: number; lg: Lunge }
 // Pas vers la cible : de (x0, y0) à (x1, y1) en dur s (t : écoulé) ; v : vitesse affichée
 export interface Lunge { x0: number; y0: number; x1: number; y1: number; t: number; dur: number; v: number }
 const actorInit = () => ({ pcd: 0, tcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 } });
@@ -32,8 +33,14 @@ export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   for (let i = 0; i < n; i++) {
     const zone = WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
-    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, ...actorInit() };
+    const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
+    // Petits groupes : sur neuf promeneurs, un trio (0, 1, 2) et un couple (4, 5) ; les suiveurs marchent aux côtés du meneur
+    const k = i % 9, lead = k === 1 || k === 5 ? i - 1 : k === 2 ? i - 2 : -1;
+    if (lead >= 0) {
+      const L = out[lead]; p.lead = lead; p.grp = L.grp = lead; p.zone = L.zone; p.speed = L.speed; p.slot = k === 2 ? -0.8 : 0.8;
+      p.st.x = L.st.x - Math.sin(L.st.h) * p.slot; p.st.y = L.st.y + Math.cos(L.st.h) * p.slot; p.st.h = L.st.h;
+    }
   }
   return out;
 }
@@ -50,7 +57,7 @@ export function stepKnocked(p: Ped, dt: number): boolean {
   if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; if (p.tk) { p.tk = 0; p.safe = TAKE_RISE + TAKE_IMMUNE; } return false; }
   return true;
 }
-export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, ...actorInit() }; }
+export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() }; }
 
 let seedCounter = 1;
 // Consigne d'un personnage qui agit (voir npc.ts) : direction (dx, dy) et allure, ou rester sur place (speed 0) ; null : promenade normale.
@@ -73,6 +80,11 @@ export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fa
     let speed = p.speed; const g = go?.[i] ?? null;
     if (p.lull > 0) { dx = dy = 0; p.wait = Math.max(p.wait, 0.3); }               // câliné : reste sur place, engourdi
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) dx = dy = 0; } // agit : va vers sa cible, fuit, ou reste sur place
+    else if (p.lead >= 0) {                                                        // en groupe : marche à sa place, à côté du meneur
+      const L = peds[p.lead], lx = L.st.x - Math.sin(L.st.h) * p.slot - Math.cos(L.st.h) * 0.15, ly = L.st.y + Math.cos(L.st.h) * p.slot - Math.sin(L.st.h) * 0.15;
+      dx = lx - s.x; dy = ly - s.y; const e = Math.hypot(dx, dy);
+      if (e < 0.25 || e > 25) dx = dy = 0; else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, Math.hypot(L.st.vx, L.st.vy) + e * 0.8)); }
+    }
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
     else if (d < 0.8) {
       // Arrivé : petite pause, puis nouvelle destination dans la même zone

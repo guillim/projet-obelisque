@@ -6,9 +6,10 @@
 //  - frappé : rend parfois le coup (1 ou 2 coups), sinon s'enfuit, ou ne fait rien ;
 //  - plaqué ou mis au sol : une fois relevé, se venge parfois (coup ou plaquage), sinon s'éloigne en marchant ;
 //  - câliné : rend souvent le câlin quand sa léthargie se termine ;
-//  - rarement, de lui-même : câline un voisin (ou le joueur), plus rarement le bouscule d'un coup de poing.
-// Limites pour que le jeu reste agréable : au moins NPC_CD s entre deux initiatives d'un même personnage ; jamais deux attaquants à la fois
-// sur la même cible ; il s'approche à portée avant d'agir et abandonne si la cible s'éloigne ou tarde.
+//  - en groupe (2 ou 3 qui marchent ensemble) : si l'un est frappé ou plaqué, les autres peuvent riposter avec lui (3 au plus) ;
+//  - rarement, de lui-même : câline un voisin (ou le joueur). Jamais d'attaque sans provocation (choix du propriétaire, 17 déc.).
+// Limites pour que le jeu reste agréable : au moins NPC_CD s entre deux initiatives d'un même personnage ; jamais deux inconnus à la fois
+// sur la même cible (un groupe provoqué : trois au plus) ; il s'approche à portée avant d'agir et abandonne si la cible s'éloigne ou tarde.
 import { PUNCH_CD, PUNCH_REACH } from './punch';
 import { TAKE_REACH } from './takedown';
 import type { Ped } from './peds';
@@ -28,22 +29,44 @@ export const HUG_REACH = 1.2;            // m : distance du câlin (le joueur c�
 // Probabilités (sur un tirage) ; le mannequin ne fuit jamais et rend toujours le câlin
 export const P_HIT_BACK = 0.35, P_FLEE = 0.4, P_TAKE_BACK = 0.4, P_HUG_BACK = 0.6;
 export const SPONT_RATE = 1 / 20;        // initiatives spontanées par seconde, pour toute la foule (une toutes les 20 s en moyenne)
-export const SPONT_HUG = 0.85;           // part des câlins parmi elles (le reste : une bousculade d'un coup de poing)
 export const SPONT_ME = 0.3;             // le joueur n'est choisi que dans cette part des cas où il est le plus proche, et seulement pour un câlin
 export const SPONT_RANGE = 7;            // m : distance maximale du voisin choisi
 
 // mode : M_IDLE, M_CHASE (va vers la cible puis agit), M_FLEE (s'éloigne de (fx, fy) direction), M_LATER (agira une fois debout et libre),
 // M_HOLD (reste sur place le temps du geste) ; act : A_* ; to : clé de la cible (choisie par le jeu) ; t : minuteur du mode (s) ;
 // n : coups restants à rendre ; cd : s avant la prochaine initiative ; speed : allure du mode ; r : état du tirage pseudo-aléatoire.
-export interface Mind { mode: number; act: number; to: number; t: number; n: number; cd: number; fx: number; fy: number; speed: number; r: number; calm: boolean }
-export function makeMind(seed: number, calm = false): Mind { return { mode: M_IDLE, act: A_NONE, to: 0, t: 0, n: 0, cd: 0, fx: 0, fy: 0, speed: 0, r: (seed * 2654435761) >>> 0 || 1, calm }; }
+// g : groupe (le même pour qui marche ensemble, -1 seul).
+export interface Mind { mode: number; act: number; to: number; t: number; n: number; cd: number; fx: number; fy: number; speed: number; r: number; calm: boolean; g: number }
+export function makeMind(seed: number, calm = false, g = -1): Mind { return { mode: M_IDLE, act: A_NONE, to: 0, t: 0, n: 0, cd: 0, fx: 0, fy: 0, speed: 0, r: (seed * 2654435761) >>> 0 || 1, calm, g }; }
 export function makeMinds(n: number, seed = 31): Mind[] { return Array.from({ length: n }, (_, i) => makeMind(seed * 977 + i * 7919 + 1)); }
 export function rand(m: { r: number }): number { m.r = (m.r * 1664525 + 1013904223) >>> 0; return m.r / 4294967296; }
 
-// Attaque en cours ou prévue sur la cible `to` par un autre que `self` (une seule à la fois par cible)
+export const GROUP_MAX = 3;              // au plus trois d'un même groupe sur une même cible
+export const P_RALLY = 0.6;              // chance qu'un membre du groupe se joigne à la riposte
+export const RALLY_RANGE = 10;           // m : distance maximale d'un membre du groupe
+const attacking = (m: Mind, to: number) => m.to === to && (m.act === A_PUNCH || m.act === A_TAKE) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
+// La cible `to` est-elle déjà prise ? Un inconnu (hors du groupe de `self`) l'attaque déjà, ou GROUP_MAX membres du groupe le font.
+// Une personne seule n'est donc jamais attaquée par deux inconnus à la fois ; un groupe provoqué peut riposter ensemble, à trois au plus.
 export function attacked(minds: readonly Mind[], to: number, self: Mind | null): boolean {
-  for (const m of minds) if (m !== self && m.to === to && (m.act === A_PUNCH || m.act === A_TAKE) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD)) return true;
-  return false;
+  let n = 0;
+  for (const m of minds) {
+    if (m === self || !attacking(m, to)) continue;
+    if (!self || self.g < 0 || m.g !== self.g) return true;
+    n++;
+  }
+  return n >= GROUP_MAX;                                                         // self serait le quatrième
+}
+// Un membre du groupe vient d'être frappé ou plaqué par `from` : les autres membres proches et libres peuvent venir riposter (tirage chacun).
+// near(j) : le membre j est assez près et debout. Renvoie le nombre de membres qui s'y mettent.
+export function rally(minds: readonly Mind[], i: number, from: number, near: (j: number) => boolean): number {
+  const g = minds[i].g; let k = 0;
+  if (g < 0) return 0;
+  for (let j = 0; j < minds.length; j++) {
+    const m = minds[j]; if (j === i || m.g !== g || m.calm || m.cd > 0 || (m.mode !== M_IDLE && m.mode !== M_FLEE) || !near(j)) continue;
+    if (rand(m) >= P_RALLY || attacked(minds, from, m)) continue;
+    chase(m, A_PUNCH, from); m.mode = M_HOLD; m.t = 0.3 + 0.4 * rand(m); m.n = -1; k++;   // un temps de réaction, puis il y va
+  }
+  return k;
 }
 function chase(m: Mind, act: number, to: number, n = 1): void { m.mode = M_CHASE; m.act = act; m.to = to; m.t = NPC_CHASE_T; m.n = n; m.speed = act === A_HUG ? NPC_WALK : NPC_RUN; }
 function later(m: Mind, act: number, to: number): void { m.mode = M_LATER; m.act = act; m.to = to; m.t = NPC_LATER_T; m.n = 1; }
@@ -136,7 +159,5 @@ export function spontaneous(g: { r: number }, minds: readonly Mind[], cands: rea
   if (best < 0) return -1;
   const to = cands[best].key, me = isMe(to);
   if (me && rand(g) >= SPONT_ME) return -1;
-  const act = me || rand(g) < SPONT_HUG ? A_HUG : A_PUNCH;
-  if (act === A_PUNCH && attacked(minds, to, m)) return -1;
-  chase(m, act, to); return i;
+  chase(m, A_HUG, to); return i;
 }

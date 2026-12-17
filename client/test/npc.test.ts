@@ -1,7 +1,7 @@
 // Personnages non joueurs (T19) : réactions et limites, sans rendu.
 import { describe, expect, it } from 'vitest';
-import { A_HUG, A_NONE, A_PUNCH, A_TAKE, attacked, makeMind, makeMinds, mindFired, M_CHASE, M_FLEE, M_HOLD, M_IDLE, M_LATER, NPC_CD, NPC_FIRE, NPC_STEER, NPC_GO, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
-import { makeBody, stepPeds, type Ped } from '@shared/peds';
+import { GROUP_MAX, rally, A_HUG, A_NONE, A_PUNCH, A_TAKE, attacked, makeMind, makeMinds, mindFired, M_CHASE, M_FLEE, M_HOLD, M_IDLE, M_LATER, NPC_CD, NPC_FIRE, NPC_STEER, NPC_GO, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { makeBody, makePeds, stepPeds, type Ped } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
 import { PUNCH_CD, PUNCH_HOLD, PUNCH_REACH } from '@shared/punch';
 import { TAKE_CD, TAKE_HOLD, TAKE_LOCK, takeDownPed } from '@shared/takedown';
@@ -89,7 +89,7 @@ describe('personnages non joueurs', () => {
     for (; s < 600 && k.mode === M_CHASE; s++) { stepMind(k, [k], self, true, { x: fast.st.x, y: 0, ok: true }, DT); self.st.x += NPC_GO.dx * NPC_GO.speed * DT; fast.st.x += 1.6 * DT; }
     expect(k.mode).toBe(M_IDLE); expect(s).toBeLessThanOrEqual(5 * 60 + 2);
   });
-  it('initiatives spontanées rares : surtout des câlins entre promeneurs, le joueur seulement pour un câlin', () => {
+  it('initiatives spontanées rares : seulement des câlins (entre promeneurs, rarement le joueur), jamais d\'attaque', () => {
     const minds = makeMinds(36), g = { r: 5 }, cands: Cand[] = [];
     for (let i = 0; i < 36; i++) cands.push({ key: i, x: (i % 6) * 3, y: Math.floor(i / 6) * 3, ok: true });
     cands.push({ key: ME, x: 1, y: 1, ok: true });
@@ -100,7 +100,7 @@ describe('personnages non joueurs', () => {
       for (const m of minds) stepMind(m, minds, makeBody(makeWalker(0, 0, 0)), true, null, DT);
     }
     expect(hug + punch).toBeGreaterThan(12); expect(hug + punch).toBeLessThan(50);  // une toutes les 20 s environ
-    expect(hug).toBeGreaterThan(punch * 2); expect(onMe).toBeLessThan(10);
+    expect(punch).toBe(0); expect(onMe).toBeLessThan(10);                          // jamais d'attaque sans provocation
   });
   it('un promeneur qui agit quitte sa promenade : il va vers sa cible et ne s\'écarte plus du joueur', () => {
     const p = body(0, 30); p.zone = 1; const peds = [p];
@@ -131,6 +131,25 @@ describe('personnages non joueurs', () => {
     const p = body(0, 0); takeDownPed(p, 1, 0); let n = 0;
     while (p.down > 0 && n < 600) { stepPeds([p], [], DT); n++; }
     expect(n / 60).toBeGreaterThan(2.9); expect(n / 60).toBeLessThan(3.1);
+  });
+  it('petits groupes : les suiveurs marchent à côté du meneur', () => {
+    const peds = makePeds(36), f = peds.filter(p => p.lead >= 0);
+    expect(f.length).toBe(12); expect(new Set(peds.filter(p => p.grp >= 0).map(p => p.grp)).size).toBe(8);   // 4 trios et 4 couples
+    for (let s = 0; s < 60 * 40; s++) stepPeds(peds, [], DT);
+    for (const p of f) { const L = peds[p.lead]; expect(Math.hypot(p.st.x - L.st.x, p.st.y - L.st.y)).toBeLessThan(2.5); }
+  });
+  it('un groupe provoqué riposte ensemble, trois au plus ; un inconnu seul reste seul', () => {
+    let most = 0, some = 0;
+    for (let k = 0; k < 60; k++) {
+      const minds = [makeMind(k * 3 + 1, false, 0), makeMind(k * 3 + 2, false, 0), makeMind(k * 3 + 3, false, 0), makeMind(k * 3 + 4, false, 0), makeMind(900 + k)];
+      onPunched(minds[0], minds, ME, 1, 0, false); rally(minds, 0, ME, () => true);
+      const n = minds.filter(m => m.to === ME && (m.act === A_PUNCH || m.act === A_TAKE)).length;
+      most = Math.max(most, n); if (n >= 2) some++;
+      expect(n).toBeLessThanOrEqual(GROUP_MAX);
+      expect(minds[4].act).toBe(A_NONE);                                           // hors du groupe : ne s'en mêle pas
+      onPunched(minds[4], minds, ME, 1, 0, false); if (n > 0) expect(minds[4].act).not.toBe(A_PUNCH);   // un inconnu ne s'ajoute pas
+    }
+    expect(most).toBe(GROUP_MAX); expect(some).toBeGreaterThan(20);
   });
 });
 function makePedsLike(): Ped { const p = body(5, 5); p.zone = 1; return p; }

@@ -6,7 +6,7 @@ import { collideStatics, makeWalker, stepWalker, WALKER_R } from '@shared/walker
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { beginPunch, beginTake, canPunch, canTake, free, lunging, stepLunge, tickActor } from '@shared/actor';
-import { A_HUG, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { A_HUG, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
@@ -63,6 +63,7 @@ const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 
 const pedSt = peds.map(p => p.st);
 // Leurs décisions (shared/npc.ts) : réagir aux gestes reçus, rarement en prendre l'initiative ; le mannequin a les mêmes, en dernier dans la liste
 const minds = makeMinds(PED_N), dummyMind = makeMind(4242), allMinds: Mind[] = [...minds, dummyMind];
+minds.forEach((m, i) => { m.g = peds[i].grp; });                                  // petits groupes (peds.ts) : ils ripostent ensemble
 const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977 }, cands: Cand[] = [];
 for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
 const avoid: { x: number; y: number; fast: boolean }[] = [];
@@ -195,11 +196,16 @@ const remoteShielded = (id: number) => id === DUMMY ? localShielded(K_DUMMY) : (
 const hitFx = el2('hitfx'), punchBtn = el2('punch'), takeBtn = el2('take');
 function flashHit(): void { hitFx.classList.add('on'); requestAnimationFrame(() => hitFx.classList.remove('on')); }
 
+// Un promeneur en groupe est frappé ou plaqué par quelqu'un d'extérieur au groupe : ses compagnons proches peuvent venir riposter (3 au plus)
+function provoked(to: number, from: number): void {
+  if (to < 0 || peds[to].grp < 0 || (from >= 0 && peds[from].grp === peds[to].grp)) return;
+  const v = peds[to].st; rally(allMinds, to, from, j => j < crowdShown && npcReady(j) && Math.hypot(pedSt[j].x - v.x, pedSt[j].y - v.y) < RALLY_RANGE);
+}
 // Coup de poing qui porte sur un corps local (venu d'un attaquant local ou relayé par le serveur) : mêmes effets pour tous
 function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy: number, c: number): void {
   const byMe = from === K_ME;
   applyPunch(bodyOf(to), k, dx, dy); setAct(to, k === 2 ? ACT_FALL : c ? ACT_HIT_CHEST : ACT_HIT_HEAD);
-  if ((to >= 0 || to === K_DUMMY) && from !== NOBODY) onPunched(mindOf(to), allMinds, from, dx, dy, k === 2, to === K_DUMMY);   // il réagit (rend le coup, fuit…)
+  if ((to >= 0 || to === K_DUMMY) && from !== NOBODY) { onPunched(mindOf(to), allMinds, from, dx, dy, k === 2, to === K_DUMMY); provoked(to, from); }   // il réagit (rend le coup, fuit…), son groupe aussi
   if (to === K_ME && from >= 0 && net.online) { const q = peds[from].st; sendNpc(from, A_PUNCH, c, k, q.x, q.y, q.h); }
   if (to === K_ME) { releaseAll(); smack(1); shake = Math.max(shake, k === 2 ? 1 : 0.6); flashHit(); }
   else { smack(byMe ? (k === 2 ? 1 : 0.8) : 0.5); if (byMe) shake = Math.max(shake, k === 2 ? 0.5 : 0.3); }
@@ -264,7 +270,7 @@ function stepGrabs(): void {
     if (b.down > 0 || (m.to === K_ME && mode !== 'foot') || (m.to === K_DUMMY && net.online) || d > TAKE_REACH + 0.6) { whoosh(0.6); continue; }
     const dx = (b.st.x - m.ax) / d, dy = (b.st.y - m.ay) / d;
     takeDownPed(b, dx, dy); setAct(m.to, ACT_TAKEN);
-    if ((m.to >= 0 || m.to === K_DUMMY) && m.from !== NOBODY) onTaken(mindOf(m.to), allMinds, m.from, dx, dy, m.to === K_DUMMY);   // relevé, il se vengera peut-être
+    if ((m.to >= 0 || m.to === K_DUMMY) && m.from !== NOBODY) { onTaken(mindOf(m.to), allMinds, m.from, dx, dy, m.to === K_DUMMY); provoked(m.to, m.from); }   // relevé, il se vengera peut-être
     if (m.to === K_ME && m.from >= 0 && net.online) { const q = peds[m.from].st; sendNpc(m.from, A_TAKE, 0, 0, q.x, q.y, q.h); }
     tumble(1, 0.34); shake = Math.max(shake, m.to === K_ME ? 0.9 : 0.35);
     if (m.to === K_ME) flashHit();

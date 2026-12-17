@@ -350,11 +350,11 @@ describe('plaquage', () => {
     expect(TAKE_CD).toBe(5);
     expect(takeAllowed(a, c, 103)).toBe(false);                             // délai de l'attaquant
     expect(takeAllowed(a, c, 104.7)).toBe(true);                            // marge réseau : 4,6 s côté serveur
-    expect(takeAllowed(c, b, 105)).toBe(false);                             // b vient d'être plaqué : immunisé
+    expect(takeAllowed(c, b, 104.5)).toBe(false);                           // b vient d'être plaqué : immunisé (au sol 3 s, relevé 1 s, immunité 1 s)
     expect(takeAllowed(c, b, 100 + TAKE_DOWN + TAKE_RISE + TAKE_IMMUNE + 0.1)).toBe(true);
     expect(takeAllowed(c, { x: 3, y: 1.2, takeCd: 0, safe: 0 }, 200)).toBe(false);   // trop loin, même avec la marge réseau
   });
-  it('la cible face à l\'attaquant reste 3 s au sol, se relève, puis est 6 s à l\'abri des coups et des plaquages', () => {
+  it('la cible face à l\'attaquant reste 3 s au sol, se relève, puis est 1 s à l\'abri des coups et des plaquages', () => {
     const o = makeBody(makeWalker(-6.2, 0, 0)); takeDownPed(o, 1, 0); let m = 0; while (stepKnocked(o, DT) && m < 600) { m++; expect(o.st.x).toBeLessThan(-5.1); }   // pas à travers l'obélisque
     const p = makeBody(makeWalker(-40, -140, 1)); expect(takeable(p)).toBe(true);
     takeDownPed(p, 1, 0); expect(Math.cos(p.st.h)).toBeCloseTo(-1, 5); expect(shielded(p)).toBe(true); expect(takeable(p)).toBe(false);
