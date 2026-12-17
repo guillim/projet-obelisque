@@ -15,7 +15,7 @@ await p.evaluate(src => { window.__line = src; }, line.toString());
 await shot('p-casting', ([ps, sp]) => { eval('(' + window.__line + ')')(ps, sp); window.__game.shot(70, 1.5, 45 + 9.5, 70, 0.95, 45, 30); }, [0, 0]);
 await shot('p-visages-1', () => { window.__game.shot(66.5, 1.68, 45 + 2.6, 66.5, 1.62, 45, 32); });
 await shot('p-visages-2', () => { window.__game.shot(73.5, 1.68, 45 + 2.6, 73.5, 1.62, 45, 32); });
-// Gros plans : visage de face à 0,9 m, coiffure de trois quarts arrière, manches et ourlets à 1,5 m, assemblés en planches
+// Gros plans (chaque case recentre le niveau de détail sur la personne filmée) : visage de face à 0,9 m, coiffure de trois quarts arrière, manches et ourlets à 1,5 m, assemblés en planches
 const H = JSON.parse((await import('fs')).readFileSync('../tools/humans/profiles.json', 'utf8')).map(q => (q.male > 0.5 ? 1.77 : 1.64) + 0.06 * q.height);
 const board = async (name, cols, cells) => { const imgs = [];
   for (const [fn, arg] of cells) { await p.evaluate(fn, arg); imgs.push((await p.screenshot({ type: 'jpeg', quality: 90, clip: { x: 370, y: 40, width: 360, height: 440 } })).toString('base64')); }
@@ -24,9 +24,9 @@ const board = async (name, cols, cells) => { const imgs = [];
     ims.forEach((im, i) => c.drawImage(im, (i % cols) * w, Math.floor(i / cols) * h)); return cv.toDataURL('image/jpeg', 0.86); }, [imgs, cols]);
   (await import('fs')).writeFileSync(`../qa/${name}.jpg`, Buffer.from(url.split(',')[1], 'base64')); console.log(name); };
 const X = i => 70 - 6.3 + i * 1.4;
-await board('p-portraits', 5, H.map((h, i) => [([x, y]) => window.__game.shot(x, y, 45 + 0.9, x, y - 0.02, 45, 30), [X(i), h - 0.1]]));
-await board('p-coiffures', 5, H.map((h, i) => [([x, y]) => window.__game.shot(x + 0.62, y + 0.12, 45 - 0.62, x, y - 0.04, 45, 30), [X(i), h - 0.1]]));
-await board('p-ourlets', 5, H.map((h, i) => [([x, y]) => window.__game.shot(x + 0.9, y, 45 + 1.3, x, y - 0.1, 45, 38), [X(i), h * 0.62]]));
+await board('p-portraits', 5, H.map((h, i) => [([x, y]) => window.__game.people.commit(x, 45) || window.__game.shot(x, y, 45 + 0.9, x, y - 0.02, 45, 30), [X(i), h - 0.1]]));
+await board('p-coiffures', 5, H.map((h, i) => [([x, y]) => window.__game.people.commit(x, 45) || window.__game.shot(x + 0.62, y + 0.12, 45 - 0.62, x, y - 0.04, 45, 30), [X(i), h - 0.1]]));
+await board('p-ourlets', 5, H.map((h, i) => [([x, y]) => window.__game.people.commit(x, 45) || window.__game.shot(x + 0.9, y, 45 + 1.3, x, y - 0.1, 45, 38), [X(i), h * 0.62]]));
 await shot('p-dos', () => { const g = window.__game; g.shot(70, 1.5, 45 - 9.5, 70, 0.95, 45, 30); });
 // Mise en scène directe : n exemplaires du même profil alignés, chacun à un instant différent du cycle (une séquence d'images en une capture).
 // Chacun est tourné par rapport à la caméra (vrai profil, vraie face, vrai dos), pour que la perspective ne fausse pas la lecture.
