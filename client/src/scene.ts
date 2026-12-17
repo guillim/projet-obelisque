@@ -552,15 +552,11 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
 	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.2;
 	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
-	// basse fréquence (bruit de valeur sur deux échelles, sans texture) casse la répétition de 2,4 m.
+	// basse fréquence (le canal asphalte du détail, tourné, 4,3 fois plus grand et flou) casse la répétition de 2,4 m.
 	float fd = clamp( 1.45 - length( fwidth( dUv ) ) * 4.5, 0.3, 1.0 );
 	dt = 0.5 + ( dt - 0.5 ) * fd;
-	vec2 mc = dUv * 0.29, mc2 = mat2( 0.8, -0.6, 0.6, 0.8 ) * dUv * 0.73 + 5.1, mi = floor( mc ), mf = fract( mc ), mi2 = floor( mc2 ), mf2 = fract( mc2 );
-	mf = mf * mf * ( 3.0 - 2.0 * mf ); mf2 = mf2 * mf2 * ( 3.0 - 2.0 * mf2 );
-	#define HSH( p ) fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 )
-	float mv = mix( mix( HSH( mi ), HSH( mi + vec2( 1.0, 0.0 ) ), mf.x ), mix( HSH( mi + vec2( 0.0, 1.0 ) ), HSH( mi + 1.0 ), mf.x ), mf.y ) * 0.6
-	         + mix( mix( HSH( mi2 ), HSH( mi2 + vec2( 1.0, 0.0 ) ), mf2.x ), mix( HSH( mi2 + vec2( 0.0, 1.0 ) ), HSH( mi2 + 1.0 ), mf2.x ), mf2.y ) * 0.4;
-	dt *= 0.88 + mv * 0.24;
+	float mv = texture2D( detailMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * dUv * 0.23 + 0.5, 4.0 ).b;   // biais de mip : version floue
+	dt *= 1.0 + ( mv - 0.5 ) * 0.7;
 	diffuseColor.rgb *= dt * 2.0;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );`)
@@ -571,7 +567,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
   };
   // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
-  const ground = new THREE.Mesh(mergeGeometries([new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), ...raisedTops()])!, groundMat);
+  const ground = new THREE.Mesh(mergeGeometries([...raisedTops(), new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   add(kerbGeometry(), vcFlat);   // bordures de granit : un seul maillage pour toute la place
   const far = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), lam(0xcdbd9a)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);

@@ -6,7 +6,7 @@ Démo de jeu multijoueur pour smartphone (navigateur) sur la place de la Concord
 - `client/` — Three.js 0.187.0 + Vite + TypeScript. `npm run dev`, `npm run build` (un seul fichier HTML), `npm test`.
 - `server/` — relais WebSocket (`ws`) qui sert aussi la page. `npm run build && npm start` (port 2567).
 - `tools/anim/` — recalage hors ligne des clips d'animation CC0 sur le squelette de 22 os (`retarget.py` → `client/src/anim-data.ts`).
-- `tools/map/` — extraction hors ligne du plan de la place depuis OpenStreetMap (`extract.py` → `shared/map-data.ts`).
+- `tools/map/` — extraction hors ligne du plan de la place depuis OpenStreetMap (`extract.py` → `shared/map-data.ts`) et des marquages depuis le plan de voirie de Paris (`marks.py` → `shared/marks-data.ts`).
 - `deploy/setup.sh` — installation sur un serveur Ubuntu avec HTTPS automatique.
 - Tests : `client/test/sim.test.ts` (simulation), `client/test/multi.mjs` (3 téléphones émulés + reconnexion), `server/bots.mjs` (charge).
 
@@ -19,3 +19,5 @@ Animations (attente, marche, course, se relever, torpeur) : clips de la « Unive
 
 ## Crédits du plan de la place
 Dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, balustrades, colonnes rostrales, candélabres, feux, arbres, façades, quai et pont) : © les contributeurs d'OpenStreetMap, données sous licence ODbL (https://www.openstreetmap.org/copyright). Extraction : `tools/map/extract.py` ; le fichier dérivé `shared/map-data.ts` et `tools/map/concorde.json` restent sous ODbL.
+
+Positions des passages piétons et des îlots directionnels (plan de voirie) : Ville de Paris, opendata.paris.fr, Licence Ouverte v2. Extraction : `tools/map/marks.py` → `shared/marks-data.ts` (bordures abaissées : OpenStreetMap, ODbL). Positions du mobilier d'éclairage, de signalisation et des bornes (`tools/map/data-details/`) : Ville de Paris, opendata.paris.fr, Licence Ouverte v2.

@@ -40,11 +40,13 @@ const onBorder = (a: P2, b: P2) => (Math.abs(a[0]) >= HW - 0.01 && Math.abs(b[0]
 // Dessus des dallages dans le repère local du plan du sol (x, y de la simulation, z = hauteur), avec les UV de la grande
 // texture : fusionné dans le maillage du sol par scene.ts.
 export function raisedTops(): THREE.BufferGeometry[] {
-  return RAISED.map(p => {
-    const g = new THREE.ShapeGeometry(new THREE.Shape(ccw(p).map(([x, y]) => new THREE.Vector2(x, y))));
-    const pos = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, SLAB_H); uv.setXY(i, (x + HW) / (2 * HW), (y + HH) / (2 * HH)); }
-    return g;
+  return RAISED.map(raw => {
+    const p = ccw(raw), tri = THREE.ShapeUtils.triangulateShape(p.map(([x, y]) => new THREE.Vector2(x, y)), []);
+    const pos = new Float32Array(p.length * 3), nrm = new Float32Array(p.length * 3), uv = new Float32Array(p.length * 2);
+    p.forEach(([x, y], i) => { pos.set([x, y, SLAB_H], i * 3); nrm[i * 3 + 2] = 1; uv.set([(x + HW) / (2 * HW), (y + HH) / (2 * HH)], i * 2); });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(tri.flat()); return g;
   });
 }
 

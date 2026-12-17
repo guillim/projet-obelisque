@@ -84,7 +84,8 @@ await sleep(500); await punchBob(); await sleep(300); await punchBob();
 check('au troisième coup en 3 s, Bob tombe', await B.evaluate(() => window.__game.meBody.down > 0));
 // Plaquage (T14) : une fois Bob relevé, Chloé le plaque ; le serveur vérifie et relaie, Bob est au sol, Alice voit les deux gestes.
 // Puis Alice tente de le plaquer pendant son immunité (elle oublie ce qu'elle sait de l'immunité) : le serveur refuse.
-await sleep(5000);
+// attend que Bob soit relevé (au plus 12 s : sous SwiftShader, trois pages ralentissent la boucle)
+{ const t0 = Date.now(); await sleep(4000); while (Date.now() - t0 < 12000 && await B.evaluate(() => window.__game.meBody.down > 0 || window.__game.meBody.tilt > 0.05)) await sleep(250); await sleep(300); console.log('Bob relevé après', Date.now() - t0, 'ms'); }
 const bp = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }), [bp.x, bp.y]); await sleep(450);
 await C.evaluate(() => window.__game.takedown()); await sleep(900);
