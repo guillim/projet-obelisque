@@ -27,9 +27,13 @@ const drive = async ([X, Y, brake]) => { const g = window.__game; window.__park(
 await shot('c-feux-normaux', drive, [X, Y, false]);
 await shot('c-feux-stop', drive, [X, Y, true]);
 // En jeu : piéton au bord de la chaussée, la circulation passe ; puis caméra de conduite derrière le SUV.
-await shot('c-rue', () => { const g = window.__game; g.setWalker({ x: 30, y: -20, h: 2.0, vx: 0, vy: 0 }, 2.0);
-  g.step(1); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
+// Rue : le piéton au bord de la chaussée est ; les deux voitures garées le long du trottoir, la circulation passe derrière.
+await shot('c-rue', () => { const g = window.__game; g.setCar(0, { x: 36.5, y: -33, h: Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setCar(1, { x: 36.5, y: -40, h: Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0.2 });
+  g.setWalker({ x: 31, y: -39, h: 0.4, vx: 0, vy: 0 }, 0.4); g.step(1); g.render(); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
 await shot('c-conduite', async () => { const g = window.__game; g.setCar(0, { x: 19.5, y: -40, h: Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter();
   await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: 38, y: -30, h: Math.PI / 2, vy: 14 }); g.step(30); const r = g.render(); return { calls: r.calls, tris: r.triangles, mode: g.mode() }; });
+// Niveaux de détail : même cadrage (champ réduit avec la distance, voiture vue de l'avant gauche) à 28 m (proche), 40 m (intermédiaire) et 75 m (lointain).
+for (const [k, d] of [['proche', 28], ['inter', 40], ['loin', 75]]) await shot(`c-lod-${k}`, ([X, Y, d]) => { window.__park([X, Y, 0]); const g = window.__game;
+  const a = Math.PI - 0.5, ex = X + Math.cos(a) * d, ez = -Y + Math.sin(a) * d, fov = 2 * Math.atan(3.2 / d) * 180 / Math.PI; g.shot(ex, 1.6, ez, X, 0.7, -Y, fov); g.shot(ex, 1.6, ez, X, 0.7, -Y, fov); return { d }; }, [X, Y, d]);
 console.log('console', JSON.stringify(errs));
 await b.close();

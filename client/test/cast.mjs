@@ -5,20 +5,22 @@ const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
 await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 // band : [haut, bas] en fraction de la hauteur, pour ne garder que la bande où se tiennent les personnages
-const shot = async (name, fn, arg, band) => { const r = await p.evaluate(fn, arg); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 86, ...(band ? { clip: { x: 0, y: 520 * band[0], width: 1100, height: 520 * (band[1] - band[0]) } } : {}) }); console.log(name, JSON.stringify(r ?? null)); };
+// Garde : une capture de personnages où personne n'est dessiné fait échouer le script (shot() renvoie le nombre dessiné)
+const empty = []; const need = (name, r) => { if (r === 0) empty.push(name); };
+const shot = async (name, fn, arg, band) => { const r = await p.evaluate(fn, arg); need(name, r); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 86, ...(band ? { clip: { x: 0, y: 520 * band[0], width: 1100, height: 520 * (band[1] - band[0]) } } : {}) }); console.log(name, JSON.stringify(r ?? null)); };
 // Casting : les dix profils alignés, de face, sur le terre-plein
 const line = (phaseStep, speed) => { const g = window.__game; g.setWalker({ x: -70, y: 50 }); g.step(1);
   for (let i = 0; i < 36; i++) { const pd = g.peds[i]; if (i < 10) { g.people.look(i, i, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a][i]); pd.st.x = 70 - 6.3 + i * 1.4; pd.st.y = -45; pd.st.h = -Math.PI / 2; pd.phase = i * phaseStep; pd.amp = speed; pd.tilt = 0; pd.z = 0; } else { pd.st.x = -70; pd.st.y = 112; } }
   g.render(); };
 await shot('p-casting', ([ps, sp]) => { eval('(' + window.__line + ')')(ps, sp); const g = window.__game; g.shot(70, 1.45, 45 + 8.5, 70, 1.0, 45, 30); }, [0, 0]).catch(async () => {});
 await p.evaluate(src => { window.__line = src; }, line.toString());
-await shot('p-casting', ([ps, sp]) => { eval('(' + window.__line + ')')(ps, sp); window.__game.shot(70, 1.5, 45 + 9.5, 70, 0.95, 45, 30); }, [0, 0]);
-await shot('p-visages-1', () => { window.__game.shot(66.5, 1.68, 45 + 2.6, 66.5, 1.62, 45, 32); });
-await shot('p-visages-2', () => { window.__game.shot(73.5, 1.68, 45 + 2.6, 73.5, 1.62, 45, 32); });
+await shot('p-casting', ([ps, sp]) => { eval('(' + window.__line + ')')(ps, sp); return window.__game.shot(70, 1.5, 45 + 9.5, 70, 0.95, 45, 30); }, [0, 0]);
+await shot('p-visages-1', () => window.__game.shot(66.5, 1.68, 45 + 2.6, 66.5, 1.62, 45, 32));
+await shot('p-visages-2', () => window.__game.shot(73.5, 1.68, 45 + 2.6, 73.5, 1.62, 45, 32));
 // Gros plans : visage de face à 0,9 m, coiffure de trois quarts arrière, manches et ourlets à 1,5 m, assemblés en planches
 const H = JSON.parse((await import('fs')).readFileSync('../tools/humans/profiles.json', 'utf8')).map(q => (q.male > 0.5 ? 1.77 : 1.64) + 0.06 * q.height);
 const board = async (name, cols, cells) => { const imgs = [];
-  for (const [fn, arg] of cells) { await p.evaluate(fn, arg); imgs.push((await p.screenshot({ type: 'jpeg', quality: 90, clip: { x: 370, y: 40, width: 360, height: 440 } })).toString('base64')); }
+  for (const [fn, arg] of cells) { need(name, await p.evaluate(fn, arg)); imgs.push((await p.screenshot({ type: 'jpeg', quality: 90, clip: { x: 370, y: 40, width: 360, height: 440 } })).toString('base64')); }
   const url = await p.evaluate(async ([imgs, cols]) => { const ims = await Promise.all(imgs.map(b => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = 'data:image/jpeg;base64,' + b; })));
     const w = ims[0].width, h = ims[0].height, cv = document.createElement('canvas'); cv.width = w * cols; cv.height = h * Math.ceil(ims.length / cols); const c = cv.getContext('2d');
     ims.forEach((im, i) => c.drawImage(im, (i % cols) * w, Math.floor(i / cols) * h)); return cv.toDataURL('image/jpeg', 0.86); }, [imgs, cols]);
@@ -27,7 +29,7 @@ const X = i => 70 - 6.3 + i * 1.4;
 await board('p-portraits', 5, H.map((h, i) => [([x, y]) => window.__game.shot(x, y, 45 + 0.9, x, y - 0.02, 45, 30), [X(i), h - 0.1]]));
 await board('p-coiffures', 5, H.map((h, i) => [([x, y]) => window.__game.shot(x + 0.62, y + 0.12, 45 - 0.62, x, y - 0.04, 45, 30), [X(i), h - 0.1]]));
 await board('p-ourlets', 5, H.map((h, i) => [([x, y]) => window.__game.shot(x + 0.9, y, 45 + 1.3, x, y - 0.1, 45, 38), [X(i), h * 0.62]]));
-await shot('p-dos', () => { const g = window.__game; g.shot(70, 1.5, 45 - 9.5, 70, 0.95, 45, 30); });
+await shot('p-dos', () => window.__game.shot(70, 1.5, 45 - 9.5, 70, 0.95, 45, 30));
 // Mise en scène directe : n exemplaires du même profil alignés, chacun à un instant différent du cycle (une séquence d'images en une capture).
 // Chacun est tourné par rapport à la caméra (vrai profil, vraie face, vrai dos), pour que la perspective ne fausse pas la lecture.
 // o : { pf, n, gap, speed, view: 'profil' | 'face' | 'dos', up, tilt, hug, lull, cyc, dt, camY, lookY, dist, fov, act, len }
@@ -40,9 +42,9 @@ const stage = o => { const g = window.__game, P = g.people, n = o.n ?? 8, gap = 
     P.look(i, o.pf ?? 0, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46][(o.pf ?? 0) % 4]); P.debug(i, o.cyc ?? k / n, o.up === undefined ? 1 : o.up === 'seq' ? k / (n - 1) : o.up);   // 1 : efface un relevé laissé par une séquence précédente
     const q = { x, y: -45, h: o.view === 'profil' ? toCam + Math.PI / 2 : o.view === 'dos' ? toCam + Math.PI : toCam, phase: 0, speed: o.speed ?? 0, tilt: o.tilt ?? 0, hug: !!o.hug, lull: !!o.lull, act: o.act, actT: o.act === undefined ? undefined : 0.02 + k / (n - 1) * (o.len - 0.04) };
     if (o.tilt) { P.pose(i, { ...q, tilt: o.tilt - 0.01 }, t - 0.01); } P.pose(i, q, t + (o.dt ?? 0) * i); }
-  P.commit(70, cz); g.shot(70, o.camY ?? 1.2, cz, 70, o.lookY ?? 0.92, 45, o.fov ?? 30); };
+  P.commit(70, cz); return g.shot(70, o.camY ?? 1.2, cz, 70, o.lookY ?? 0.92, 45, o.fov ?? 30); };
 await p.evaluate(src => { window.__stage = eval('(' + src + ')'); }, stage.toString());
-const seq = (name, o, band = [0.3, 0.72]) => shot(name, o => { window.__stage(o); }, o, band);
+const seq = (name, o, band = [0.3, 0.72]) => shot(name, o => window.__stage(o), o, band);
 for (const [nm, speed] of [['marche', 1.3], ['trot', 3.4], ['course', 6.2]]) for (const view of ['profil', 'face', 'dos']) await seq(`p-seq-${nm}-${view}`, { pf: 0, speed, view });
 await seq('p-seq-course-profil-f', { pf: 3, speed: 6.2, view: 'profil' });
 await seq('p-seq-marche-profil-f', { pf: 3, speed: 1.3, view: 'profil' });
@@ -65,5 +67,7 @@ await seq('p-seq-chute', { pf: 0, n: 8, gap: 1.9, act: 4, len: 0.83, view: 'prof
 // Les dix profils, chacun à un instant différent du pas : marche puis course, de profil
 for (const [nm, speed] of [['p-marche', 1.4], ['p-course', 6.2]]) await shot(nm, ([sp]) => { const g = window.__game, P = g.people; window.__stage({ n: 0 });
   for (let i = 0; i < 10; i++) { P.look(i, i, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a][i]); P.debug(i, (i * 0.37) % 1); P.pose(i, { x: 70 + (i - 4.5) * 1.6, y: -45, h: 0, phase: 0, speed: sp }, 3); }
-  P.commit(70, 58); g.shot(70, 1.3, 58, 70, 0.95, 45, 30); }, [speed]);
+  P.commit(70, 58); return g.shot(70, 1.3, 58, 70, 0.95, 45, 30); }, [speed]);
 console.log('errs', JSON.stringify(errs).slice(0, 600)); await b.close();
+if (empty.length) { console.log('ÉCHEC : aucun personnage dessiné dans', JSON.stringify(empty)); process.exit(1); }
+if (errs.length) process.exit(1);

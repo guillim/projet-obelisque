@@ -5,6 +5,7 @@
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
 // ligne de départ, bancs et kiosques, zones de promenade.
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
+import { PARIS_DIR_ISLETS } from './marks-data';
 import { CAR_SPAWNS, spawnPoint } from './proto';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
@@ -57,6 +58,26 @@ export function surfaceAt(x: number, y: number): Surface {
   if (Math.abs(y) > 118) for (const b of ISLETS) if (inPoly(b, x, y)) return 'walk';
   if (x > -26 && Math.abs(y) < 145 && inPoly(PLAZA, x, y)) return 'plaza';
   return 'road';
+}
+// Bordures (T16 D-2) : terre-plein, anciens fossés, trottoirs et refuges sont surélevés. Le dallage est à SLAB_H, la
+// bordure de granit qui le ceinture affleure à KERB_H (2 cm plus haut, chanfrein compris). Purement visuel : la
+// simulation reste plane ; le rendu pose les personnes et les voitures à groundAt(x, y).
+export const KERB_H = 0.12, SLAB_H = 0.10;
+// Petits îlots directionnels du plan de voirie de Paris qui ne sont pas déjà des refuges OSM (surélevés, sans collision).
+export const DIR_ISLETS: [number, number][][] = PARIS_DIR_ISLETS.filter(p => {
+  // écarte ceux qui recouvrent un refuge OSM (même îlot relevé deux fois) ou sortent de l'aire de jeu
+  let n = 0, dup = 0, out = 0;
+  const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { const x = x0 + (i + 0.5) / 10 * (x1 - x0), y = y0 + (j + 0.5) / 10 * (y1 - y0);
+    if (!inPoly(p, x, y)) continue; n++; if (ISLETS.some(b => inPoly(b, x, y))) dup++; if (!inWorld(x, y)) out++; }
+  return n > 0 && dup < n * 0.3 && out === 0;
+});
+// Hauteur du sol au point (x, y) : dallage surélevé ou chaussée (0).
+export function groundAt(x: number, y: number): number {
+  const s = surfaceAt(x, y);
+  if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
+  for (const b of DIR_ISLETS) if (inPoly(b, x, y)) return SLAB_H;
+  return 0;
 }
 // Vrai si un objet de rayon r posé en (x, y) est entièrement hors chaussée.
 export function offRoad(x: number, y: number, r = 0): boolean {
