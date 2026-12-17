@@ -191,3 +191,6 @@ Prochaine étape : essai sur iPhone → intégrer les réglages renvoyés → M2
 - `scene.ts` : le passage piéton à x = −73 (plus aucune file depuis T15) est remplacé par deux zébras sur l'axe des Champs-Élysées, en travers de la chaussée ouest (x −50 à −20, files à −24,5 / −30 / −45) et de la voie du pourtour ouest (x −106 à −92, file à −99), visibles sur `qa/t15-dessus-ai.jpg`.
 - `PLAN.md` : la ligne T15 dit maintenant les positions réelles du code (files nord à x = −24,5 et −30, file sud à −45).
 - Vérifié : tsc, vitest 23, shots / cast / anim sans erreur de page, multi 17/17. Pas vu sur iPhone.
+
+## 17 déc. 2026 — T12 (builder-T12) : documentation
+`README.md` et `docs/design.md` réécrits d'après `CLAUDE.md` §1–5 et `PLAN.md` : plan OpenStreetMap aux dimensions réelles (crédit ODbL conservé, aussi sur l'écran de départ), schéma de circulation 2024 (moitié est piétonne, deux boucles `LANES`, 40 piétons, 6 voitures partagées à l'ouest), personnages MakeHuman/MPFB2 + clips Quaternius (CC0, packs bruts non versionnés), relais `ws` à la place de Colyseus (15 Hz, 130 ms), astuces de fluidité dont le culling de frustum des personnages (14 m, 10 personnes au LOD proche), commandes, verrous `locks/`, règles légales. Suppression du lien mort `docs/plan.md`. Aucun code touché.
