@@ -67,6 +67,7 @@ The owner's current direction: push realism further, characters first, without l
 | B14 | After T2: the pack also has `Punch_Jab`, `Punch_Cross`, `Melee_Hook`, `Hit_Chest`, `Hit_Head`, `Hit_Knockback` (useful for T13/T14), `Sitting_*` and `Idle_TalkingPhone_Loop` (B4), `Driving_Loop` (driver visible in the car). Add them to `CLIPS` in `tools/anim/retarget.py`, about 3 to 6 KB each |
 | B15 | After T2: the get-up lasts about 1 s but the simulation frees the person after 0.6 s (`tilt` decay 2.6 rad/s in `main.ts` and `shared/peds.ts`); align the two if the owner finds the slide visible |
 | B16 | After the T2 review fixes: the Mannequin keeps the heading it had when it was knocked down (`dummy.h` is only copied while it is down), and nobody turns to face the other during a hug, so two players can hug side by side or back to front; turn both towards each other for the 0.9 s of the gesture |
+| B17 | After T17: the joystick hint (`#joyhint`) shows only ◀ ▶ and disappears after the first touch on foot, so the car's forward/back axis is never hinted on screen; add a ▲ ▼ hint the first time the player drives |
 
 ## Done
 
@@ -92,6 +93,7 @@ The owner's current direction: push realism further, characters first, without l
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 17 Dec — orchestrator — T17 built, reviewed (two minor notes, B17 added), artifact updated and pushed to main. Not seen on an iPhone.
 - 17 Dec — builder — T17 done: joystick-only driving (forward dead zone 0.15, proportional throttle, stick back = brake then reverse), pedal and handbrake buttons removed, keyboard kept for debug, skid smoke from slip alone, start-screen text updated; tsc, 22 tests, shots, cast, anim, multi 17/17 in emulation; not seen on an iPhone, not published.
 - 17 Dec — owner — Car controls: joystick alone, no pedals, no handbrake (T17). The joystick's vertical axis was unused in car mode.
 - 17 Dec — orchestrator — T16 planned: real-state inventory of the square (press, Paris open data, OSM, Panoramax, Commons; no on-square photo after Sept 2026 found) written to `docs/details-concorde.md` with sub-passes D-1…D-6; derived position CSVs committed in `tools/map/data-details/`. Nothing built, nothing published.
