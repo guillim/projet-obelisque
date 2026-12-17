@@ -99,7 +99,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 - `shared/` — deterministic simulation and protocol: `world.ts` (map, statics, lanes, props), `car.ts`, `walker.ts`, `lap.ts`, `traffic.ts`, `peds.ts`, `proto.ts` (constants, spawns, coins), `punch.ts` (punch rules).
 - `client/src/` — `main.ts` (loop, modes, hug, impacts, coins, tag, minimap, perf guards, `window.__game` test hooks), `scene.ts` (the square and vehicles), `people.ts` (character renderer and animation), `humans-data.ts` (generated, do not edit), `net.ts`, `input.ts`, `audio.ts`, `effects.ts`, `tuning.ts`.
-- `client/test/` — `sim.test.ts` (vitest), `shots.mjs`, `cast.mjs`, `anim.mjs`, `punch.mjs`, `multi.mjs` (Playwright).
+- `client/test/` — `sim.test.ts` (vitest), `shots.mjs`, `cast.mjs`, `anim.mjs`, `punch.mjs`, `takedown.mjs`, `multi.mjs` (Playwright).
 - `server/` — `index.ts` (HTTP static + `ws` relay), `bots.mjs` (load test).
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`.
 - `tools/anim/` — retargeting of the CC0 clips to our skeleton → `client/src/anim-data.ts` (generated); raw pack in a git-ignored folder.
@@ -121,9 +121,9 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (28 tests on 17 Dec, the count grows with each task; including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/anim.mjs` (frame sequences of walk, run, idle, get-up, punch) and `node test/punch.mjs` (three punches on the Mannequin and one on a pedestrian, game camera, 5 checks): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
-3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 20 checks expected.
+1. `npx tsc --noEmit` clean and `npx vitest run` green (35 tests on 17 Dec, the count grows with each task; including one that fails if any solid street furniture stands on drivable road or outside the map).
+2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/anim.mjs` (frame sequences of walk, run, idle, get-up, punch) and `node test/takedown.mjs` (takedown on the Mannequin, a pedestrian, and the Mannequin flooring the player, 16 checks), `node test/punch.mjs` (three punches on the Mannequin and one on a pedestrian, game camera, 5 checks): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
+3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 24 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 
