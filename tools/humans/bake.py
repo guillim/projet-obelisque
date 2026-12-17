@@ -55,12 +55,14 @@ sst = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a),
 # ---------- Régions (fonctions de la position de base) ----------
 ANK = J0['joint-l-ankle'][1]; PEL = J0['joint-pelvis'][1]; NECK = J0['joint-neck']; HEADC = np.array([0, 7.62, 0.12])
 EYE = J0['joint-l-eye']; MOUTH = J0['joint-mouth']
+def hair_y(az, prof):
+    """Hauteur de la lisière des cheveux selon l'azimut (0 = front, π = nuque) : front, tempes avancées, tour d'oreille, nuque."""
+    return np.interp(np.abs(az), [0, 0.35, 0.6, 0.85, 1.1, 1.35, 1.6, 1.85, 2.1, 3.15], [8.05 + prof.get('front', 0), 8.0, 7.82, 7.5, 7.3, 7.26, 7.36, 7.0, 6.55, 6.42])
 def hairline(P, prof, n=None):
-    """> 0 dans les cheveux. Ligne frontale, tempes, tour d'oreille, nuque."""
-    d = P - HEADC; az = np.abs(np.arctan2(d[:, 0], d[:, 2]))
-    yl = np.interp(az, [0, 0.55, 0.95, 1.25, 1.5, 1.75, 2.1, 3.15], [8.12 + prof.get('front', 0), 8.08, 7.72, 7.42, 7.52, 7.05, 6.55, 6.42])
+    """> 0 dans les cheveux."""
+    d = P - HEADC; az = np.arctan2(d[:, 0], d[:, 2])
     if n is None: n = 0
-    return (P[:, 1] - yl) + n
+    return (P[:, 1] - hair_y(az, prof)) + n
 def regions(P, aT, lT, wa, wl, wh, prof):
     """Renvoie des masques flottants 0..1 : chaussure, pantalon, haut, cheveux."""
     y = P[:, 1]
@@ -197,7 +199,7 @@ def build(p):
     infl = mp * tP + ms * tS
     # Cheveux : volume franc à partir de la lisière (bord net à ~1 cm), plus épais sur le dessus et l'arrière, légèrement grumeleux (mèches)
     topY = P[bodyV, 1].max()   # sommet du crâne nu : la taille du personnage ne compte pas les cheveux
-    hl = hairline(V0, p); sc = sst(-0.01, 0.09, hl) * (wHead > 0.5) * bodyMask
+    hl = hairline(V0, p); sc = sst(-0.02, 0.17, hl) * (wHead > 0.5) * bodyMask   # rampe de 2 cm : pas de marche ni de tempes nues
     top = 0.55 + 0.45 * sst(7.2, 8.2, V0[:, 1]) + 0.25 * sst(0.0, -0.9, V0[:, 2] - HEADC[2]) * sst(6.6, 7.4, V0[:, 1])
     clump = 1 + 0.3 * (noise(V0, 7.0, 2) - 0.5)
     P1 = P + N * (infl + sc * p['vol'] * top * clump)[:, None]
@@ -211,7 +213,12 @@ def build(p):
     need = np.maximum(mp * (tP * 0.75 + 0.025 * rollL), ms * (tS * (0.4 + 0.2 * (1 - loose)) + 0.025 * rollA))
     lack = np.maximum(0, need - d); P = P1 + N * lack[:, None]
     P = relax_hands(P)
-    return P, J, vnormals(P, bodyF), topY
+    # Normales du tissu lissées : le lissage de Taubin laisse de petites ondulations qui, éclairées, faisaient des taches
+    # sombres sur les hauts clairs ; la silhouette garde son relief, seule l'ombre est adoucie.
+    N = vnormals(P, bodyF); Ns = N.copy()
+    for _ in range(5): Ns = ADJ @ Ns
+    mc = np.clip(ms + mp, 0, 1)[:, None]; N = N * (1 - mc) + Ns / (np.linalg.norm(Ns, axis=1, keepdims=True) + 1e-12) * mc
+    return P, J, N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-12), topY
 
 PROFILES = json.load(open(os.path.join(os.path.dirname(__file__), 'profiles.json')))
 
@@ -325,15 +332,15 @@ def paint(P, aT, lT, wa, wl, wh, p, pi):
     hl = hairline(P, p) + (n2 - 0.5) * 0.07 + (n3 - 0.5) * 0.05
     d = P - HEADC; az = np.arctan2(d[:, 0], d[:, 2]); strand = noise(np.stack([az * 6.0, y * 0.5, np.zeros(n)], 1), 6.0, 2)
     fine = noise(np.stack([az * 18.0, y * 1.1, np.zeros(n) + 2], 1), 9.0, 2)
-    hm = sst(-0.02, 0.05, hl) * (wh > 0.4) * (y > 6.2)
+    hm = sst(-0.035, 0.035, hl) * (wh > 0.4) * (y > 6.2)
     tone = (0.55 + 0.7 * strand + 0.35 * (fine - 0.5)) * (0.8 + 0.2 * sst(0.0, 0.3, hl))
     blend(hair * np.clip(tone, 0.3, 1.5)[:, None], hm, 0.72 if p['style'] == 3 else 1.0)
-    blend(skin * 0.78, (1 - hm) * (wh > 0.4) * sst(-0.3, -0.02, hl) * (y > 6.9), 0.5 * min(1, p['vol'] / 0.2))
+    blend(skin * 0.85, (1 - hm) * (wh > 0.4) * sst(-0.1, -0.01, hl) * (y > 6.9), 0.25 * min(1, p['vol'] / 0.2))   # ombre d'un centimètre sous la lisière, discrète
     # vêtements
     shoe, pants, shirt = regions(P, aT, lT, wa, wl, wh, p)
     fold = noise(P * [1.6, 0.5, 1.6], 2.2, 3); weave = n3
-    pc = hexc(p['pants']); col[pants] = (pc[None] * (0.86 + 0.22 * fold + 0.06 * (weave - 0.5))[:, None])[pants]
-    col[shirt] = (np.ones(3)[None] * (0.84 + 0.2 * fold + 0.03 * (weave - 0.5))[:, None])[shirt]
+    pc = hexc(p['pants']); col[pants] = (pc[None] * (0.9 + 0.14 * fold + 0.05 * (weave - 0.5))[:, None])[pants]
+    col[shirt] = (np.ones(3)[None] * (0.93 + 0.08 * fold + 0.03 * (weave - 0.5))[:, None])[shirt]   # plis légers : plus forts, ils lisaient comme des taches
     dn = np.linalg.norm((P - (NECK + [0, -0.3, 0.2])) * [1, 1.35, 0.85], axis=1)
     col[shirt & (dn < 0.87)] *= 0.86; col[shirt & (dn < 0.87) & (dn > 0.84)] *= 0.9   # col côtelé
     sl = 1.86 if p['long'] else 0.6; ll = 0.92 if p['shorts'] else 1.9
@@ -416,29 +423,25 @@ def extras(p, P, J):
     if p['style'] == 2:
         h = J['joint-head']; parts.append((*sphere(h + [0, 1.02, -1.02], 0.46), HAIR_UV))
     if p['style'] == 1:
-        # mèches : bandes qui tombent du bord de la chevelure, sur les côtés et la nuque
-        hl = hairline(V0, p); sel = bodyF[(hl[bodyF] > 0.03).all(1) & (wHead[bodyF] > 0.5).all(1)]
-        from collections import Counter
-        ec = Counter(); 
-        for f in sel:
-            for i in range(4): ec[(f[i], f[(i + 1) % 4])] += 1
-        yend = J['joint-neck'][1] - 0.15 - p.get('len', 0.0); K = 5; Vv, Nn, T = [], [], []
-        axis = J['joint-head']
-        for (a, b), cnt in ec.items():
-            if (b, a) in ec: continue
-            mid = (V0[a] + V0[b]) / 2; az = abs(np.arctan2(mid[0] - HEADC[0], mid[2] - HEADC[2]))
-            if az < 0.85: continue
-            base = len(Vv)
-            for q in (a, b):
-                o = P[q] - axis; nh = np.array([o[0], 0, o[2]]); nh /= np.linalg.norm(nh) + 1e-9
-                for k in range(K + 1):
-                    t = k / K; yk = P[q][1] + (yend - P[q][1]) * t
-                    out = 0.06 + 0.16 * np.sin(min(1, t * 1.4) * np.pi * 0.5) - 0.10 * t * t
-                    Vv.append([P[q][0] + nh[0] * out, yk, P[q][2] + nh[2] * out - 0.1 * t]); Nn.append(nh)
+        # carré : une coque fermée qui épouse le crâne, des tempes jusqu'à la nuque, et tombe droit depuis le point le plus
+        # large de la tête (rayon du crâne mesuré par tranche d'azimut, maximum cumulé vers le bas), arrondie derrière.
+        axis = J['joint-head']; hv = np.where((wHead > 0.5) & bodyMask & (V0[:, 1] > 6.2))[0]
+        d = P[hv] - axis; azv = np.arctan2(d[:, 0], d[:, 2]); rad = np.hypot(d[:, 0], d[:, 2]); yv = P[hv, 1]; hlv = hairline(V0[hv], p)   # la lisière se lit dans la pose de base
+        M, K = 26, 7; yend = J['joint-neck'][1] - 0.15 - p.get('len', 0.0); grid = np.zeros((M, K + 1, 3))
+        for i, a in enumerate(np.linspace(1.0, 2 * np.pi - 1.0, M)):
+            a0 = (a + np.pi) % (2 * np.pi) - np.pi; sel = np.abs(((azv - a0 + np.pi) % (2 * np.pi)) - np.pi) < 0.22
+            edge = sel & (np.abs(hlv) < 0.12); ytop = (yv[edge].mean() if edge.any() else yv[sel].max()) + 0.04
+            for k in range(K + 1):
+                t = k / K; yk = ytop + (yend - ytop) * t; r = rad[sel & (yv >= yk - 0.08)].max()
+                out = (0.02 + 0.11 * np.sin(min(1, t * 1.4) * np.pi * 0.5) - 0.04 * t * t) * min(1, min(i, M - 1 - i) / 3)   # les bords avant se plaquent sur la tempe
+                grid[i, k] = [axis[0] + np.sin(a0) * (r + out), yk, axis[2] + np.cos(a0) * (r + out) - 0.06 * t]
+        du = np.gradient(grid, axis=0); dv = np.gradient(grid, axis=1); Nn = np.cross(dv, du).reshape(-1, 3)
+        Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-9; Vv = grid.reshape(-1, 3); T = []
+        for i in range(M - 1):
             for k in range(K):
-                i0, i1, j0, j1 = base + k, base + k + 1, base + K + 1 + k, base + K + 2 + k
+                i0, i1, j0, j1 = i * (K + 1) + k, i * (K + 1) + k + 1, (i + 1) * (K + 1) + k, (i + 1) * (K + 1) + k + 1
                 T += [[i0, j0, i1], [j0, j1, i1], [i0, i1, j0], [j0, i1, j1]]
-        parts.append((np.array(Vv), np.array(Nn), np.array(T), HAIR_UV))
+        parts.append((Vv, Nn, np.array(T), HAIR_UV))
     if not parts: return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 2)), np.zeros((0, 3), int)
     Vs, Ns, Us, Ts = [], [], [], []; o = 0
     for Vv, Nn, T, uvf in parts: Vs.append(Vv); Ns.append(Nn); Us.append(uvf(Vv)); Ts.append(T + o); o += len(Vv)
