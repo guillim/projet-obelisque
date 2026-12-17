@@ -29,6 +29,7 @@ export const PROFILE_COUNT = META.profiles.length;
 
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
 const LOD_DIST = 13;
+const FAR_DIST = 30;   // m : au-delà, troisième niveau de détail (~1 200 triangles)
 // Au plus NEAR_MAX personnes au niveau de détail proche (les plus près de la caméra), les autres au niveau lointain : borne le
 // pire cas en triangles quand la foule se masse autour du joueur (fluidité iPhone).
 const NEAR_MAX = 10;
@@ -73,11 +74,13 @@ const UPPER = META.bones.map((_, b) => { let a = b; while (a >= 0 && a !== B.spi
 
 function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
 
-// aUv2 : (u, v) du visage et poids du visage ; aE0..aE2 : les quatre déplacements d'expression (xyz) rangés bout à bout ; aExpr : poids par personne
+// aUv2 : (u, v) du visage et poids du visage ; aExpr : poids des quatre expressions par personne. Les déplacements d'expression sont lus
+// dans une petite texture (une colonne par sommet du visage, une ligne par expression) : pack.py range ces sommets en tête (0..nX-1),
+// ce qui évite un tampon dense par sommet et trois attributs (le nuanceur en utilise 12 sur 16).
 const SKIN_VERT = `
 attribute vec4 aBi; attribute vec4 aBw; attribute vec3 aUv2; attribute vec3 aShirt;
 #ifdef EXPR
-attribute vec4 aE0; attribute vec4 aE1; attribute vec4 aE2; attribute vec4 aExpr;
+attribute vec4 aExpr; uniform highp sampler2D uExpr;
 #endif
 uniform highp sampler2D uBones; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; mat4 skM;
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3;
@@ -87,11 +90,12 @@ void main() {
 	skM = aBw.x * pBone( aBi.x ) + aBw.y * pBone( aBi.y ) + aBw.z * pBone( aBi.z ) + aBw.w * pBone( aBi.w );
 	vUv2 = aUv2.xy; vFw = aUv2.z; vShirt = aShirt;`;
 const EXPR_VERT = `
-	transformed += aE0.xyz * aExpr.x + vec3( aE0.w, aE1.xy ) * aExpr.y + vec3( aE1.zw, aE2.x ) * aExpr.z + aE2.yzw * aExpr.w;`;
-function patch(m: THREE.Material, bones: THREE.DataTexture, expr: boolean, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void): void {
+	if ( gl_VertexID < EXPR_N ) { ivec2 ev = ivec2( gl_VertexID, 0 );
+		transformed += texelFetch( uExpr, ev, 0 ).xyz * aExpr.x + texelFetch( uExpr, ev + ivec2( 0, 1 ), 0 ).xyz * aExpr.y + texelFetch( uExpr, ev + ivec2( 0, 2 ), 0 ).xyz * aExpr.z + texelFetch( uExpr, ev + ivec2( 0, 3 ), 0 ).xyz * aExpr.w; }`;
+function patch(m: THREE.Material, bones: THREE.DataTexture, expr: THREE.DataTexture | undefined, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void): void {
   m.onBeforeCompile = sh => {
-    sh.uniforms.uBones = { value: bones };
-    sh.vertexShader = (expr ? '#define EXPR\n' : '') + sh.vertexShader.replace('void main() {', SKIN_VERT)
+    sh.uniforms.uBones = { value: bones }; if (expr) sh.uniforms.uExpr = { value: expr };
+    sh.vertexShader = (expr ? `#define EXPR\n#define EXPR_N ${META.expr.n}\n` : '') + sh.vertexShader.replace('void main() {', SKIN_VERT)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = mat3( skM ) * objectNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + (expr ? EXPR_VERT : '') + '\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;');
     extra?.(sh);
@@ -99,46 +103,68 @@ function patch(m: THREE.Material, bones: THREE.DataTexture, expr: boolean, extra
   m.customProgramCacheKey = () => 'people' + (extra ? 'c' : 'd') + (expr ? 'e' : '');
 }
 
-export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture): People {
+// Normales pondérées par l'aire, calculées au chargement (les normales ne sont plus embarquées dans la page). Les listes de
+// triangles sont parcourues dans l'ordre ; un sommet prend sa normale dans la première liste qui le touche.
+function normals(pos: Float32Array, nV: number, lists: ArrayLike<number>[]): Float32Array {
+  const out = new Float32Array(nV * 3), acc = new Float32Array(nV * 3), done = new Uint8Array(nV);
+  for (const ix of lists) {
+    acc.fill(0);
+    for (let t = 0; t < ix.length; t += 3) {
+      const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+      const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      for (const o of [a, b, c]) { acc[o] += nx; acc[o + 1] += ny; acc[o + 2] += nz; }
+    }
+    for (let i = 0; i < nV; i++) {
+      if (done[i]) continue;
+      const l = Math.hypot(acc[i * 3], acc[i * 3 + 1], acc[i * 3 + 2]); if (l === 0) continue;
+      out[i * 3] = acc[i * 3] / l; out[i * 3 + 1] = acc[i * 3 + 1] / l; out[i * 3 + 2] = acc[i * 3 + 2] / l; done[i] = 1;
+    }
+  }
+  return out;
+}
+
+// `first` : profil à décoder tout de suite (celui du joueur) ; les neuf autres sont décodés ensuite pendant les temps morts, pour que
+// l'écran d'accueil réponde plus tôt. Sans `first` (tests), tout est décodé immédiatement. Une personne dont le profil n'est pas
+// encore décodé n'est pas dessinée.
+export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, first?: number): People {
   const buf = bytes(), nC = META.nC;
   const view = <T>(C: new (b: ArrayBuffer, o: number, l: number) => T, r: number[]) => new C(buf, r[0], r[1]);
   const uv = view(Uint16Array, META.uv), uv2 = view(Uint16Array, META.uv2), fw = view(Uint8Array, META.fw), bi = view(Uint8Array, META.bi), bw = view(Uint8Array, META.bw);
-  const idx = [view(Uint16Array, META.hi), view(Uint16Array, META.lo)];
+  const idx = [view(Uint16Array, META.hi), view(Uint16Array, META.lo), view(Uint16Array, META.xlo)];
   const loader = new THREE.TextureLoader(), pending: Promise<unknown>[] = [];
   const load = (url: string, srgb = true) => { const t = loader.load(url); pending.push(new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = url; })); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const mask = load(MASK, false);
-  // Expressions : indices des sommets du visage touchés et, pour chacun, quatre déplacements (int8 × échelle), en unités du maillage de base
-  const exIdx = view(Uint16Array, META.expr.idx), exD = view(Int8Array, META.expr.d), nX = exIdx.length;
+  // Expressions : les nX premiers sommets, quatre déplacements chacun (int8 × échelle), en unités du maillage de base
+  const exD = view(Int8Array, META.expr.d), nX = META.expr.n;
 
   interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; expr?: THREE.InstancedBufferAttribute }
-  const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
-  META.profiles.forEach((pm, pi) => {
-    const nV = nC + pm.nE, pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = view(Uint16Array, pm.eidx);
-    const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), U2 = new Float32Array(nV * 3), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
+  const meshes: (Mesh[] | undefined)[] = META.profiles.map(() => undefined), rest = META.profiles.map(pm => pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
+  let resolveReady: () => void = () => undefined; const ready = new Promise<void>(r => { resolveReady = r; }); let decoded = 0;
+  const decode = (pi: number): void => {
+    const pm = META.profiles[pi], nV = nC + pm.nE, pq = view(Int16Array, pm.pos), euv = view(Uint16Array, pm.euv), eidx = view(Uint16Array, pm.eidx);
+    const pos = new Float32Array(nV * 3), U = new Float32Array(nV * 2), U2 = new Float32Array(nV * 3), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
     for (let i = 0; i < nV; i++) {
-      for (let k = 0; k < 3; k++) { pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0); nrm[i * 3 + k] = nq[i * 3 + k] / 127; }
+      for (let k = 0; k < 3; k++) pos[i * 3 + k] = pq[i * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0);
       if (i < nC) { U[i * 2] = uv[i * 2] / 65535; U[i * 2 + 1] = uv[i * 2 + 1] / 65535; U2[i * 3] = uv2[i * 2] / 65535; U2[i * 3 + 1] = uv2[i * 2 + 1] / 65535; U2[i * 3 + 2] = fw[i] / 255; for (let k = 0; k < 4; k++) { BI[i * 4 + k] = bi[i * 4 + k]; BW[i * 4 + k] = bw[i * 4 + k] / 255; } }
       else { const e = i - nC; U[i * 2] = euv[e * 2] / 65535; U[i * 2 + 1] = euv[e * 2 + 1] / 65535; BI[i * 4] = B.head; BW[i * 4] = 1; }
     }
-    // Déplacements d'expression de ce profil (mis à son échelle), 12 nombres par sommet rangés dans trois vec4
-    const EX = new Float32Array(nV * 12);
-    for (let j = 0; j < nX; j++) for (let m = 0; m < 4; m++) { const sc = META.expr.scale[m] * pm.scale; for (let k = 0; k < 3; k++) EX[exIdx[j] * 12 + m * 3 + k] = exD[(m * nX + j) * 3 + k] * sc; }
-    rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
+    const nrm = normals(pos, nV, [idx[0], eidx, idx[1], idx[2]]);
+    // Déplacements d'expression de ce profil (mis à son échelle) : texture nX × 4 (une ligne par expression)
+    const EX = new Float32Array(nX * 4 * 4);
+    for (let m = 0; m < 4; m++) { const sc = META.expr.scale[m] * pm.scale; for (let j = 0; j < nX; j++) for (let k = 0; k < 3; k++) EX[(m * nX + j) * 4 + k] = exD[(m * nX + j) * 3 + k] * sc; }
+    const exTex = new THREE.DataTexture(EX, nX, 4, THREE.RGBAFormat, THREE.FloatType); exTex.needsUpdate = true;
     const body = load(BODY[pi]), face = load(FACE[pi]);
-    meshes.push([0, 1].map(lod => {
+    meshes[pi] = [0, 1, 2].map(lod => {
       const g = new THREE.BufferGeometry(), a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
       g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 3)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
       let expr: THREE.InstancedBufferAttribute | undefined;
-      if (lod === 0) {   // expressions au niveau proche seulement (attributs entrelacés : trois vec4 par sommet)
-        const ib = new THREE.InterleavedBuffer(EX, 12);
-        for (let m = 0; m < 3; m++) g.setAttribute('aE' + m, new THREE.InterleavedBufferAttribute(ib, 4, m * 4));
-        expr = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('aExpr', expr);
-      }
+      if (lod === 0) { expr = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('aExpr', expr); }   // expressions au niveau proche seulement
       const ix = new Uint16Array(idx[lod].length + eidx.length); ix.set(idx[lod]); ix.set(eidx, idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const data = new Float32Array(NB * 3 * n * 4), bones = new THREE.DataTexture(data, NB * 3, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
-      patch(mat, bones, lod === 0, sh => {
+      patch(mat, bones, lod === 0 ? exTex : undefined, sh => {
         sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
         sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
 	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, vFw );
@@ -146,10 +172,18 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
 	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`);
       });
       const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
-      if (lod === 0) { const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(dm, bones, true); im.customDepthMaterial = dm; }
+      if (lod === 0) { const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(dm, bones, exTex); im.customDepthMaterial = dm; }
       scene.add(im); return { im, bones, data, shirt, expr };
-    }));
-  });
+    });
+    if (++decoded === PROFILE_COUNT) Promise.all(pending).then(resolveReady);
+  };
+  if (first === undefined) for (let pi = 0; pi < PROFILE_COUNT; pi++) decode(pi);
+  else {
+    decode(first); const queue = META.profiles.map((_, pi) => pi).filter(pi => pi !== first);
+    const idle = (f: () => void) => { const w = window as unknown as { requestIdleCallback?: (cb: () => void, o: { timeout: number }) => void }; if (w.requestIdleCallback) w.requestIdleCallback(f, { timeout: 200 }); else setTimeout(f, 16); };
+    const next = (): void => { const pi = queue.shift(); if (pi === undefined) return; decode(pi); idle(next); };
+    idle(next);
+  }
   const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.0).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.45 }), n);
   shadow.frustumCulled = false; shadow.count = 0; scene.add(shadow);
 
@@ -201,7 +235,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   };
 
   return {
-    ready: Promise.all(pending).then(() => undefined),
+    ready,
     profileOf: i => prof[i],
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
@@ -309,7 +343,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
     },
     commit(cam, cz) {
-      for (const pm of meshes) for (const m of pm) m.im.count = 0;
+      for (const pm of meshes) if (pm) for (const m of pm) m.im.count = 0;
       let ns = 0, near2 = LOD_DIST * LOD_DIST, cx: number | undefined;
       culled.fill(0);
       if (typeof cam === 'number') cx = cam;
@@ -332,12 +366,13 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       } else near2 = Infinity;
       for (let i = 0; i < n; i++) {
         if (!vis[i] || culled[i]) continue;
-        const far = (px[i] - (cx ?? 0)) ** 2 + (pz[i] - (cz ?? 0)) ** 2 > near2, m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
+        const pm = meshes[prof[i]]; if (!pm) continue;
+        const d2 = (px[i] - (cx ?? 0)) ** 2 + (pz[i] - (cz ?? 0)) ** 2, m = pm[d2 > FAR_DIST * FAR_DIST ? 2 : d2 > near2 ? 1 : 0], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
         if (m.expr) m.expr.setXYZW(k, ex[i * 4], ex[i * 4 + 1], ex[i * 4 + 2], ex[i * 4 + 3]);
         M.makeRotationY(ph_[i]); M.setPosition(px[i], 0, pz[i]); shadow.setMatrixAt(ns++, M);
       }
-      for (const pm of meshes) for (const m of pm) if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.expr) m.expr.needsUpdate = true; }
+      for (const pm of meshes) if (pm) for (const m of pm) if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.expr) m.expr.needsUpdate = true; }
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = true;
     },
   };

@@ -309,7 +309,7 @@ restMat.onBeforeCompile = sh => {
 const glassMat = new THREE.MeshStandardMaterial({ color: 0x22313d, transparent: true, opacity: 0.7, roughness: 0.03, metalness: 0.75, envMapIntensity: 2.0, depthWrite: false });
 
 // ---------- Flotte instanciée ----------
-const NEAR_D = 55;   // m : au-delà, modèle lointain (60 m faisait dépasser le budget de triangles sur `v2-ile`)
+const NEAR_D = 45;   // m : au-delà, modèle lointain (T11 : 55 → 45 m pour tenir le budget de 320k triangles sur `v2-ile` avec 18 voitures et la foule)
 interface Slot { kind: number; color: number; v?: CarVisual; x: number; y: number; h: number; spin: number; steer: number; init: boolean }
 const players: Slot[] = [];
 let focus = { x: 0, y: 0 };

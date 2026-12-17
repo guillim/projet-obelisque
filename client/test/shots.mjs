@@ -2,6 +2,12 @@ import { chromium } from 'playwright';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
+// T11, temps de démarrage hors mode test (décodage paresseux des profils) : instant où le module a fini (écran d'accueil réactif),
+// fin du décodage du profil du joueur, puis tout décodé et toutes les textures chargées ; ms depuis le début de la navigation.
+await p.goto('file://' + process.cwd() + '/dist/index.html');
+await p.waitForFunction(() => window.__timing && window.__timing().textures > 0);
+console.log('demarrage', JSON.stringify(await p.evaluate(() => { const t = window.__timing(); return { debut: +t.module.toFixed(0), decor: +t.scene.toFixed(0), profil: +t.people.toFixed(0), module: +t.ready.toFixed(0), tout: +t.textures.toFixed(0) }; })));
+await p.goto('about:blank');   // un simple changement de « #hash » ne rechargerait pas la page
 const errs = []; p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test');
 await p.waitForFunction(() => window.__game);
@@ -61,9 +67,9 @@ await shot(P8 + '-citadine-arriere', a => window.__car34(...a), [1, -19.5, 34, -
 const profil = ([i, sx, sy]) => { const g = window.__game; g.setWalker({ x: sx + 3, y: sy + 4, vx: 0, vy: 0 }); g.setCar(i, { x: sx, y: sy, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); g.render(); g.shot(sx + 6.2, 1.1, -sy, sx, 0.7, -sy, 32); return null; };
 await shot(P8 + '-profil', profil, [0, -19.5, -40]);
 await shot(P8 + '-profil-citadine', profil, [1, -19.5, 34]);
-// Modèle lointain : les deux voitures à 50 m puis 70 m du joueur (bascule à 60 m), même cadrage, pour comparer teinte des vitres et des roues
+// Modèle lointain : les deux voitures à 40 m puis 70 m du joueur (bascule à 45 m depuis T11), même cadrage, pour comparer teinte des vitres et des roues
 await p.evaluate(() => { window.__loin = d => { const g = window.__game; g.setWalker({ x: -19.5 - d, y: -40, vx: 0, vy: 0 }); g.setCar(0, { x: -19.5, y: -40, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setCar(1, { x: -19.5, y: -34, h: -Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); const r = g.render(); g.shot(-19.5 + 9, 2.2, 40 - 10, -19.5, 0.8, 37, 26); return { calls: r.calls, tris: r.triangles }; }; });
-await shot(P8 + '-loin-50', d => window.__loin(d), 50);
+await shot(P8 + '-loin-40', d => window.__loin(d), 40);
 await shot(P8 + '-loin-70', d => window.__loin(d), 70);
 await shot(P8 + '-trafic', () => { const g = window.__game; g.setWalker({ x: -17, y: -30, h: 2.4, vx: 0, vy: 0 }, 2.4); g.step(600); const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
 await shot(P8 + '-conduite', async () => { const g = window.__game; g.setWalker({ x: -17.1, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: -34, y: -30, vy: 18, vf: 18 }); g.step(40); g.setCar(0, { steer: 0.3 }); const r = g.render(); return { calls: r.calls, tris: r.triangles, mode: g.mode() }; });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+const T_MODULE = performance.now();   // mesure du temps de démarrage (page → module → écran d'accueil)
 import { carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, PLAYER_COLORS, PUNCH_CD_MS, PUNCH_IMMUNE_S, SEND_HZ, spawnPoint } from '@shared/proto';
@@ -53,7 +54,11 @@ const allCarStates = [...carStates, ...ai.map(c => c.st)];
 const obstacles: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
 // Tous les humains passent par le même rendu instancié
 const PED_N = 40, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;   // promeneurs d'abord, puis moi, puis les autres
-const people = buildPeople(scene, SLOT_MAX, blobTex());
+const T_SCENE = performance.now();
+let myProfile = Math.floor(Math.random() * 10);
+// Hors tests, seul le profil du joueur est décodé tout de suite ; les autres suivent pendant les temps morts (écran d'accueil plus tôt)
+const people = buildPeople(scene, SLOT_MAX, blobTex(), TEST ? undefined : myProfile);
+const T_PEOPLE = performance.now(); let T_TEX = 0; people.ready.then(() => { T_TEX = performance.now(); });
 // Promeneurs d'ambiance (locaux à chaque téléphone)
 const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a];
 for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
@@ -71,7 +76,6 @@ const me = { name: '', color: PLAYER_COLORS[Math.floor(Math.random() * PLAYER_CO
 const [sx0, sy0, sh0] = spawnPoint(0);
 const walker = makeWalker(sx0, sy0, sh0);
 const wPrev = { x: walker.x, y: walker.y, h: walker.h };
-let myProfile = Math.floor(Math.random() * 10);
 people.look(SLOT_ME, myProfile, me.color);
 const lap = makeLap();
 // Corps « renversables » : moi et le mannequin (les autres joueurs se projettent eux-mêmes et diffusent leur pose)
@@ -576,6 +580,8 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 let testClock: number | null = null;
+const T_READY = performance.now();
+(window as unknown as Record<string, unknown>).__timing = () => ({ module: T_MODULE, scene: T_SCENE, people: T_PEOPLE, ready: T_READY, textures: T_TEX });   // mesure du démarrage (test/shots.mjs)
 if (TEST) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
@@ -588,7 +594,7 @@ if (TEST) {
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
-    ai, fx, peds, world, meBody, dummyBody,
+    ai, fx, peds, world, meBody, dummyBody, scene,
     // Sol léger (repli de fluidité) : sans cartes de normales, pour capturer les deux chemins du shader
     groundDetail: (rich: boolean) => { groundRich = rich; world.setGroundDetail(rich); },
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, tx, -tz); people.commit(camera); renderer.render(scene, camera); },
