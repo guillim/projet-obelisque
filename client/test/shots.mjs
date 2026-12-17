@@ -23,6 +23,15 @@ await shot('v2-sud', view, foot(6, -104, -1.52));
 await shot('v2-tour', view, foot(-98, -112, 3.36));
 await shot('v2-est', view, foot(62, -5, 0.06));
 await shot('v2-fosse', view, foot(60, 22, 0.9));
+// T7, environnement passe 2 : mêmes vues avant/après (préfixe T7=t7-avant ou t7-apres). Bordure de l'esplanade, mobilier du
+// trottoir nord (banc, candélabre, kiosque, arcades), fontaine de près, candélabre de près, arbres et pelouse du pourtour ouest.
+const P = process.env.T7 || 't7-apres';
+await shot(P + '-esplanade-bord', view, foot(21, -50, 2.9));
+await shot(P + '-mobilier', view, foot(42, 160, 1.45));
+await shot(P + '-fontaine', () => { const g = window.__game; g.setWalker({ x: 10, y: 50, vx: 0, vy: 0 }); g.step(1); g.shot(9.5, 2.2, -52.5, 0.3, 2.4, -63.3, 50); return null; });
+await shot(P + '-candelabre', () => { const g = window.__game, [lx, ly] = [-85.16, 14.99]; g.setWalker({ x: -80, y: 10, vx: 0, vy: 0 }); g.step(1); g.shot(lx + 4.2, 2.6, -(ly - 2.4), lx, 3.2, -ly, 48); return null; });
+await shot(P + '-arbres', view, foot(-96, 60, 2.75));
+await shot(P + '-banc', () => { const g = window.__game; g.setWalker({ x: 36, y: 166, vx: 0, vy: 0 }); g.step(1); g.shot(37.5, 1.5, -167.8, 34, 0.6, -170.8, 45); return null; });
 await shot('v5-dessus', () => { const g = window.__game; g.setWalker({ x: 22, y: -41, vx: 0, vy: 0 }); g.step(1); document.body.classList.add('nohud'); g.shot(-2, 300, 0, 0, 0, 0, 62); return null; });
 await p.screenshot({ path: '../qa/v5-dessus.jpg', type: 'jpeg', quality: 82 });
 // T15, schéma de circulation réel : vues du dessus (moitié nord, moitié sud) après 10 s de circulation, puis au sol : esplanade

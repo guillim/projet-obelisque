@@ -28,6 +28,13 @@ function roundRect(g: G, x: number, y: number, w: number, h: number, r: number) 
 
 // ---------- Textures ----------
 
+// Trottoirs du pourtour (x0, x1, y0, y1), ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue
+const WALKS: [number, number, number, number][] = [
+  [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
+  [-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south], [EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south],
+  [EDGE.east, WORLD.halfW, EDGE.gateHalf, WORLD.halfH], [EDGE.east, WORLD.halfW, -WORLD.halfH, -EDGE.gateHalf],
+  [-WORLD.halfW, EDGE.west, EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfW, EDGE.west, -WORLD.halfH, -EDGE.avenueHalf],
+];
 function groundTexture(maxSize: number): THREE.CanvasTexture {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
@@ -40,17 +47,13 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
       for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
       for (let y = -WORLD.halfH; y <= WORLD.halfH; y += step) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); } };
     g.fillStyle = '#928d88'; g.fillRect(0, 0, W, H);                                              // chaussée pavée partout
-    // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue
-    const walks: [number, number, number, number][] = [
-      [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
-      [-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south], [EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south],
-      [EDGE.east, WORLD.halfW, EDGE.gateHalf, WORLD.halfH], [EDGE.east, WORLD.halfW, -WORLD.halfH, -EDGE.gateHalf],
-      [-WORLD.halfW, EDGE.west, EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfW, EDGE.west, -WORLD.halfH, -EDGE.avenueHalf],
-    ];
-    g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
+    g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of WALKS) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     g.fillStyle = '#d9c8a4'; g.fill(); g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke(); g.clip(); joints(3, 0.25); g.restore();
     // Esplanade piétonne de l'est (2024) : grandes dalles de granit clair, sans aucun marquage routier
-    g.fillStyle = '#ccc6b7'; poly(PLAZA); g.fill(); g.save(); g.clip(); joints(4, 0.3); joints(1.33, 0.08); g.restore();
+    g.fillStyle = '#ccc6b7'; poly(PLAZA); g.fill(); g.save(); g.clip(); joints(4, 0.3); joints(1.33, 0.08);
+    g.fillStyle = 'rgba(120,112,100,0.16)'; for (let y = -140; y <= 128; y += 16) g.fillRect(0, Y(y + 0.6), W, 1.2 * s);   // bandes de granit sombre
+    g.strokeStyle = 'rgba(70,60,50,0.18)'; g.lineWidth = 2.4 * s; poly(PLAZA); g.stroke();                                   // salissure le long des bordures
+    g.restore();
     g.lineWidth = 0.6 * s; g.strokeStyle = '#b5ab96'; poly(PLAZA); g.stroke();
     // Usure : bandes plus sombres là où passent les roues ; files en pointillés, de part et d'autre de chaque voie automatique
     g.lineWidth = 2.2 * s; g.strokeStyle = 'rgba(30,28,34,0.10)';
@@ -87,6 +90,9 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
       g.fillRect(X(START_LINE.x0 + i * cw), Y(1.6 - j * 1.6), cw * s + 1, 1.6 * s + 1);
     }
     speckle(g, W, H, 16000, 0.03, 7);
+    // Taches de salissure et d'humidité, larges et douces, sur toutes les surfaces
+    { const r = rng(19); for (let i = 0; i < 420; i++) { const x = r() * W, y = r() * H, rad = (6 + r() * 40) * s, gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, r() > 0.35 ? 'rgba(70,60,52,0.10)' : 'rgba(255,250,235,0.08)'); gr.addColorStop(1, 'rgba(70,60,52,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } }
     // Ombres du décor : dessinées en basse résolution puis agrandies, ce qui adoucit leurs bords gratuitement
     const q = 4, sc = document.createElement('canvas'); sc.width = W / q; sc.height = H / q;
     const c = sc.getContext('2d')!; c.scale(1 / q, 1 / q); c.fillStyle = '#241a3c';
@@ -140,6 +146,102 @@ function settTexture(): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 
+// Dalles de granit : même échelle de tuile que les pavés (2,1 m), 2 × 3 dalles décalées, grain, joints sombres, chanfrein clair.
+function slabTexture(): THREE.CanvasTexture {
+  const t = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#767472'; g.fillRect(0, 0, w, h);
+    const r = rng(17), rows = 3, ch = h / rows, cols = 2, cw = w / cols;
+    for (let j = 0; j < rows; j++) for (let i = -1; i <= cols; i++) {
+      const x = i * cw + (j % 2) * cw / 2, y = j * ch, v = 120 + Math.floor(r() * 16), tint = r();
+      g.fillStyle = `rgb(${v + (tint > 0.7 ? 4 : 0)},${v},${v - (tint < 0.3 ? 3 : 0)})`; g.fillRect(x + 3, y + 3, cw - 6, ch - 6);
+      g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(x + 3, y + 3, cw - 6, 2); g.fillRect(x + 3, y + 3, 2, ch - 6);         // chanfrein éclairé
+      g.fillStyle = 'rgba(0,0,0,0.09)'; g.fillRect(x + 3, y + ch - 5, cw - 6, 2); g.fillRect(x + cw - 5, y + 3, 2, ch - 6);
+      for (let k = 0; k < 6; k++) { const bx = x + 8 + r() * (cw - 16), by = y + 8 + r() * (ch - 16);                               // veines et éclats
+        g.strokeStyle = r() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.09)'; g.lineWidth = 1 + r() * 2;
+        g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + (r() - 0.5) * 60, by + (r() - 0.5) * 24); g.stroke(); }
+    }
+    speckle(g, w, h, 9000, 0.045, 13);
+  }, false);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+
+// Carte de normales dérivée d'une image de hauteurs peinte (gris = hauteur). Petites tuiles répétées : le relief des joints de près.
+function heightToNormal(size: number, strength: number, draw: (g: G, w: number, h: number) => void): THREE.CanvasTexture {
+  const hc = document.createElement('canvas'); hc.width = hc.height = size;
+  const hg = hc.getContext('2d')!; draw(hg, size, size);
+  const hd = hg.getImageData(0, 0, size, size).data, H = (x: number, y: number) => hd[(((y + size) % size) * size + ((x + size) % size)) * 4];
+  const t = canvasTex(size, size, g => {
+    const img = g.createImageData(size, size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const dx = (H(x + 1, y) - H(x - 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength, l = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
+      img.data[i] = 128 - dx / l * 127; img.data[i + 1] = 128 + dy / l * 127; img.data[i + 2] = 128 + 127 / l; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }, false);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function settNormals(): THREE.CanvasTexture {
+  return heightToNormal(256, 0.009, (g, w, h) => {
+    g.fillStyle = '#404040'; g.fillRect(0, 0, w, h);
+    const rows = 16, ch = h / rows, cols = 10, cw = w / cols;
+    for (let j = 0; j < rows; j++) for (let i = -1; i <= cols; i++) {
+      const x = i * cw + (j % 2) * cw / 2 + 1, y = j * ch + 1, gr = g.createRadialGradient(x + cw / 2 - 1, y + ch / 2 - 1, 1, x + cw / 2 - 1, y + ch / 2 - 1, cw * 0.62);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.75, '#c8c8c8'); gr.addColorStop(1, '#606060');
+      g.fillStyle = gr; roundRect(g, x, y, cw - 2, ch - 2, 3); g.fill();
+    }
+  });
+}
+function slabNormals(): THREE.CanvasTexture {
+  return heightToNormal(256, 0.007, (g, w, h) => {
+    g.fillStyle = '#f0f0f0'; g.fillRect(0, 0, w, h);
+    const rows = 3, ch = h / rows, cols = 2, cw = w / cols, r = rng(23);
+    for (let j = 0; j < rows; j++) for (let i = -1; i <= cols; i++) {
+      const x = i * cw + (j % 2) * cw / 2, y = j * ch, v = 238 + Math.floor(r() * 8);                         // dalles à hauteurs légèrement inégales
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 2, y + 2, cw - 4, ch - 4);
+      g.fillStyle = '#b4b4b4'; g.fillRect(x, y, cw, 2); g.fillRect(x, y, 2, ch);                                // joints creux
+    }
+  });
+}
+
+// Nature du sol pour le shader : rouge = dallage piéton (dalles) contre chaussée (pavés) ; vert = taches d'usure et d'humidité.
+function maskTexture(): THREE.CanvasTexture {
+  const H = 1024, W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
+  const t = canvasTex(W, H, g => {
+    const s = W / (WORLD.halfW * 2), X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
+    const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); g.fill(); };
+    g.fillStyle = '#000000'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ff0000';
+    for (const [x0, x1, y0, y1] of WALKS) g.fillRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
+    for (const b of [PLAZA, ...ISLETS, ...BLOCKS, OSM_ISLAND]) poly(b);
+    g.globalCompositeOperation = 'lighter'; const r = rng(31);                                               // taches larges et douces, ajoutées au vert seul
+    for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H, rad = 15 + r() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, `rgba(0,255,0,${0.08 + r() * 0.22})`); gr.addColorStop(1, 'rgba(0,255,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  }, false);
+  t.anisotropy = 2; return t;
+}
+
+// Pelouse : herbe en touffes, deux verts, répétée.
+function grassTexture(): THREE.CanvasTexture {
+  const t = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#6f8f47'; g.fillRect(0, 0, w, h);
+    const r = rng(29);
+    for (let i = 0; i < 2600; i++) { const x = r() * w, y = r() * h, v = r(); g.strokeStyle = v > 0.6 ? 'rgba(170,196,96,0.55)' : v > 0.3 ? 'rgba(78,108,46,0.6)' : 'rgba(120,150,70,0.5)'; g.lineWidth = 1 + r();
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 5, y - 3 - r() * 6); g.stroke(); }
+    for (let i = 0; i < 40; i++) { const x = r() * w, y = r() * h, rad = 10 + r() * 30, gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, 'rgba(150,140,70,0.22)'); gr.addColorStop(1, 'rgba(150,140,70,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+
+// Eau du bassin : fond clair près de la margelle, profond au centre, caustiques.
+function waterTexture(): THREE.CanvasTexture {
+  return canvasTex(256, 256, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#2f6f86'); gr.addColorStop(0.55, '#4a8da3'); gr.addColorStop(0.9, '#8fbdc0'); gr.addColorStop(1, '#b9d4cc');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const r = rng(37); g.strokeStyle = 'rgba(235,250,255,0.35)'; g.lineWidth = 1.2;
+    for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * h, a = r() * 6.3; g.beginPath(); g.arc(x, y, 4 + r() * 9, a, a + 1.2 + r() * 1.6); g.stroke(); }
+  });
+}
+
 function skyTexture(): THREE.CanvasTexture {
   return canvasTex(1024, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
@@ -175,10 +277,18 @@ function arcadeTexture(): THREE.CanvasTexture {
     g.strokeStyle = 'rgba(90,70,40,0.45)'; g.lineWidth = 3;
     for (let y = 0; y <= h; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     for (let j = 0; j < 8; j++) for (let i = 0; i < 3; i++) { const x = (i + (j % 2) * 0.5) * w / 2.5; g.beginPath(); g.moveTo(x, j * 40); g.lineTo(x, j * 40 + 40); g.stroke(); }
+    // Bossages : arête haute et gauche éclairées, arête basse et droite dans l'ombre
+    for (let j = 0; j < 8; j++) for (let i = -1; i < 3; i++) { const x = (i + (j % 2) * 0.5) * w / 2.5, bw = w / 2.5, y = j * 40;
+      g.fillStyle = 'rgba(255,245,220,0.35)'; g.fillRect(x + 2, y + 2, bw - 4, 3); g.fillRect(x + 2, y + 2, 3, 36);
+      g.fillStyle = 'rgba(60,40,20,0.30)'; g.fillRect(x + 2, y + 35, bw - 4, 3); g.fillRect(x + bw - 5, y + 2, 3, 36); }
     const ax = w / 2, aw = 70, top = 96;
     const ins = g.createLinearGradient(0, top - aw, 0, h); ins.addColorStop(0, '#17131c'); ins.addColorStop(1, '#3a3038');
     g.fillStyle = ins; g.beginPath(); g.moveTo(ax - aw, h); g.lineTo(ax - aw, top + aw * 0.2); g.arc(ax, top + aw * 0.2, aw, Math.PI, 0); g.lineTo(ax + aw, h); g.closePath(); g.fill();
     g.strokeStyle = '#ead9b4'; g.lineWidth = 7; g.stroke();
+    // Claveaux : joints rayonnants autour de l'arc, clef plus claire
+    g.strokeStyle = 'rgba(90,70,40,0.5)'; g.lineWidth = 2;
+    for (let a = 0; a <= Math.PI; a += Math.PI / 9) { const cy = top + aw * 0.2; g.beginPath(); g.moveTo(ax + Math.cos(a) * (aw + 2), cy - Math.sin(a) * (aw + 2)); g.lineTo(ax + Math.cos(a) * (aw + 20), cy - Math.sin(a) * (aw + 20)); g.stroke(); }
+    g.fillStyle = 'rgba(255,245,220,0.16)'; g.fillRect(0, top - aw - 2, w, 6);
     g.fillStyle = 'rgba(255,225,160,0.16)'; g.fillRect(ax - aw + 12, h - 150, aw * 2 - 24, 150);       // lueur intérieure
     const ao = g.createLinearGradient(0, h - 50, 0, h); ao.addColorStop(0, 'rgba(40,25,40,0)'); ao.addColorStop(1, 'rgba(40,25,40,0.35)');
     g.fillStyle = ao; g.fillRect(0, h - 50, w, 50);
@@ -198,6 +308,8 @@ function loggiaTexture(dark: boolean): THREE.CanvasTexture {
       g.strokeStyle = 'rgba(235,225,200,0.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2, y + hh);
       for (let k = 1; k < 4; k++) { g.moveTo(w / 2 - ww / 2, y + hh * k / 4); g.lineTo(w / 2 + ww / 2, y + hh * k / 4); } g.stroke();
       g.fillStyle = 'rgba(255,236,190,0.18)'; g.fillRect(w / 2 - ww / 2, y, ww * 0.45, hh);
+      g.fillStyle = 'rgba(20,15,25,0.45)'; g.fillRect(w / 2 - ww / 2, y, ww, 6); g.fillRect(w / 2 + ww / 2 - 6, y, 6, hh);       // tableau en retrait
+      g.fillStyle = 'rgba(60,45,30,0.4)'; g.fillRect(w / 2 - ww / 2 - 12, y + hh + 5, ww + 24, 4);                               // ombre sous l'appui
     };
     win(70, 110, 78, false); win(250, 210, 88, true);
     g.fillStyle = 'rgba(60,45,30,0.35)'; g.fillRect(0, 468, w, 6); g.fillRect(0, 0, w, 10);
@@ -306,6 +418,18 @@ function texBox(w: number, h: number, d: number): THREE.BoxGeometry {
   for (let i = 0; i < 8; i++) uv.setX(i, uv.getX(i) * d / w);
   return g;
 }
+// Bordures de granit (30 cm × 13 cm) le long d'un contour fermé ou d'un segment, en coordonnées de simulation.
+function kerbSegments(ring: readonly [number, number][], closed = true): [number, number, number, number][] {
+  const out: [number, number, number, number][] = [];
+  for (let i = 0; i < ring.length - (closed ? 0 : 1); i++) { const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % ring.length]; out.push([x0, y0, x1, y1]); }
+  return out;
+}
+function kerbGeo(segs: [number, number, number, number][], color = 0xaaa497): THREE.BufferGeometry {
+  return colored(segs.map(([x0, y0, x1, y1]): Part => {
+    const L = Math.hypot(x1 - x0, y1 - y0) + 0.3, a = Math.atan2(y1 - y0, x1 - x0);
+    return [new THREE.BoxGeometry(L, 0.13, 0.3).rotateY(a).translate((x0 + x1) / 2, 0.065, -(y0 + y1) / 2), color];
+  }));
+}
 const vcFlat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const vcSmooth = new THREE.MeshLambertMaterial({ vertexColors: true });
 
@@ -344,17 +468,33 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const T = (x: number, y: number, z: number, ry = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s));
 
   // --- Sol : grande texture (couleurs, marquages, ombres peintes) × pavés répétés pour la netteté de près ---
-  const groundMat = new THREE.MeshStandardMaterial({ map: groundTexture(renderer.capabilities.maxTextureSize), roughness: 0.62, metalness: 0, envMapIntensity: 0.55 });
-  const setts = settTexture();
+  const DET = `vec2( ${(WORLD.halfW * 0.944).toFixed(1)}, ${(WORLD.halfH * 0.944).toFixed(1)} )`, settsN = settNormals();
+  settsN.repeat.set(WORLD.halfW * 0.944, WORLD.halfH * 0.944);
+  const groundMat = new THREE.MeshStandardMaterial({ map: groundTexture(renderer.capabilities.maxTextureSize), roughness: 0.62, metalness: 0, envMapIntensity: 0.55, normalMap: settsN, normalScale: new THREE.Vector2(0.45, 0.45) });
+  const setts = settTexture(), slabs = slabTexture(), slabsN = slabNormals(), mask = maskTexture();
+  // Le masque choisit, par texel du sol, pavés (chaussée) ou dalles (dallage piéton) : couleur de détail et relief des joints ;
+  // ses taches font varier la rugosité (zones humides plus brillantes).
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: setts };
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;')
-      .replace('#include <map_fragment>', `#include <map_fragment>\n\tvec3 detailTex = texture2D( detailMap, vMapUv * vec2( ${(WORLD.halfW * 0.944).toFixed(1)}, ${(WORLD.halfH * 0.944).toFixed(1)} ) ).rgb;\n\tdiffuseColor.rgb *= detailTex * 2.0;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = clamp( roughnessFactor * ( 0.55 + detailTex.g * 1.1 ), 0.2, 1.0 );');
+    Object.assign(sh.uniforms, { detailMap: { value: setts }, detailMap2: { value: slabs }, normalMap2: { value: slabsN }, maskMap: { value: mask } });
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;\nuniform sampler2D detailMap2;\nuniform sampler2D normalMap2;\nuniform sampler2D maskMap;')
+      .replace('#include <map_fragment>', `#include <map_fragment>\n\tvec3 maskTex = texture2D( maskMap, vMapUv ).rgb;\n\tfloat slab = maskTex.r;\n\tvec2 dUv = vMapUv * ${DET};\n\tvec3 detailTex = mix( texture2D( detailMap, dUv ).rgb, texture2D( detailMap2, dUv * 0.5 ).rgb, slab );\n\tdiffuseColor.rgb *= detailTex * 2.0;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = clamp( roughnessFactor * ( 0.55 + detailTex.g * 1.1 ) * ( 1.0 - maskTex.g * 0.45 ), 0.15, 1.0 );')
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv )', 'mix( texture2D( normalMap, vNormalMapUv ), texture2D( normalMap2, vNormalMapUv * 0.5 ), slab )'));
   };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), groundMat);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const far = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), lam(0xcdbd9a)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);
+  // Bordures en relief autour de tous les dallages : esplanade (sauf ses côtés confondus avec les trottoirs est et sud), terre-plein,
+  // refuges, anciens fossés et trottoirs du pourtour (côtés intérieurs). Un seul maillage.
+  const kerbs: [number, number, number, number][] = [
+    ...kerbSegments(PLAZA).filter(([x0, y0, x1, y1]) => !(x0 === EDGE.east && x1 === EDGE.east) && !(y0 === EDGE.south && y1 === EDGE.south)),
+    ...kerbSegments(OSM_ISLAND), ...ISLETS.flatMap(b => kerbSegments(b)), ...BLOCKS.flatMap(b => kerbSegments(b)),
+  ];
+  for (const [x0, x1, y0, y1] of WALKS) {
+    if (x0 > -WORLD.halfW + 0.1) kerbs.push([x0, y0, x0, y1]); if (x1 < WORLD.halfW - 0.1) kerbs.push([x1, y0, x1, y1]);
+    if (y0 > -WORLD.halfH + 0.1) kerbs.push([x0, y0, x1, y0]); if (y1 < WORLD.halfH - 0.1) kerbs.push([x0, y1, x1, y1]);
+  }
+  add(kerbGeo(kerbs), vcFlat);
 
   // --- Obélisque ---
   add(colored([[box(9.2, 0.5, 9.2, 0, 0.25, 0), 0xb9a680], [box(8, 0.5, 8, 0, 0.75, 0), 0xcbb890], [box(4.6, 0.5, 4.6, 0, 5.45, 0), 0xb98a70]]), vcFlat);
@@ -368,20 +508,24 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // --- Fontaines : bassin, vasques en bronze, eau réfléchissante, jets animés ---
   const bronze = new THREE.MeshStandardMaterial({ color: 0x35584b, metalness: 0.7, roughness: 0.5 });
   const waves = waveNormals(); waves.repeat.set(3, 3);
-  const water = new THREE.MeshStandardMaterial({ color: 0x4f8ea8, metalness: 0.2, roughness: 0.06, transparent: true, opacity: 0.88, normalMap: waves, normalScale: new THREE.Vector2(0.35, 0.35) });
+  const water = new THREE.MeshStandardMaterial({ map: waterTexture(), metalness: 0.25, roughness: 0.05, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.45, 0.45), envMapIntensity: 1.3 });
   const fountains = STATICS.filter(s => s.tag === 'fountain');
   const FS = (fountains[0] as { r: number }).r / 9.9, fs = (pts: [number, number][]) => pts.map(([r, y]) => [r * FS, y] as [number, number]);   // diamètre réel du bassin
   const basin = lathe(fs([[0, 0], [9.9, 0], [9.9, 0.25], [9.6, 0.4], [9.6, 0.95], [9.2, 1.05], [8.9, 0.95], [8.9, 0.5], [0, 0.5]]), 40);
   const stem = lathe(fs([[2.1, 0.5], [1.9, 0.9], [1.2, 1.2], [0.9, 2.6], [1.3, 3.4], [4.1, 3.9], [4.2, 4.15], [3.6, 4.2], [1.0, 4.0], [0.7, 4.6], [0.55, 5.9], [1.0, 6.3], [2.1, 6.6], [2.15, 6.8], [1.6, 6.85], [0.5, 6.7], [0.35, 7.6], [0.5, 7.9], [0, 8.0]]), 20);
-  const figGeo = colored([[ball(0.5, 0, 0.5, 0, 1, 1.2, 1), 0x3d6455], [ball(0.28, 0.1, 1.25, 0), 0x3d6455], [cyl(0.2, 0.3, 0.5, 6, 0.4, 0.3, 0), 0xd9b24a]]);
-  const figs: THREE.Matrix4[] = [];
+  // Figures assises : socle, jambes repliées, buste penché vers l'extérieur, tête, bras, attribut doré
+  const sph = (r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 8, 6).scale(sx, sy, sz).translate(x, y, z);
+  const figGeo = colored([[box(1.0, 0.25, 0.9, 0, 0.12, 0), 0x2f4f44], [sph(0.42, 0.1, 0.5, 0, 1.25, 0.7, 1.1), 0x3d6455], [sph(0.3, 0.1, 0.98, 0, 0.9, 1.25, 0.8), 0x3d6455],
+    [sph(0.17, 0.22, 1.5, 0), 0x3d6455], [cyl(0.07, 0.09, 0.62, 5).rotateZ(-1.1).translate(0.42, 1.0, 0.22), 0x3d6455], [cyl(0.07, 0.09, 0.62, 5).rotateZ(-0.5).translate(0.25, 0.95, -0.28), 0x3d6455],
+    [cyl(0.03, 0.14, 0.55, 6).rotateZ(-0.9).translate(0.62, 0.75, 0.3), 0xd9b24a], [cyl(0.12, 0.2, 0.3, 6, 0.55, 0.3, 0.3), 0xd9b24a]]);
+  const figs: THREE.Matrix4[] = [], waterParts: THREE.BufferGeometry[] = [];
   for (const f of fountains) {
     add(basin, stone, f.x, 0, -f.y); add(stem, bronze, f.x, 0, -f.y);
-    add(new THREE.CircleGeometry(8.9 * FS, 40).rotateX(-Math.PI / 2), water, f.x, 0.82, -f.y);
-    add(new THREE.CircleGeometry(3.5 * FS, 20).rotateX(-Math.PI / 2), water, f.x, 4.16, -f.y);
+    waterParts.push(new THREE.CircleGeometry(8.9 * FS, 40).rotateX(-Math.PI / 2).translate(f.x, 0.82, -f.y), new THREE.CircleGeometry(3.5 * FS, 20).rotateX(-Math.PI / 2).translate(f.x, 4.16, -f.y));
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; figs.push(T(f.x + Math.cos(a) * 2.9 * FS, 1.05, -f.y + Math.sin(a) * 2.9 * FS, -a)); }
   }
   inst(figGeo, vcSmooth, figs);
+  add(mergeGeometries(waterParts)!, water);   // les quatre nappes d'eau en un seul appel
   const JETS = 9, PER = 7, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 5, 4), new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.75, depthWrite: false }), fountains.length * JETS * PER);
   drops.frustumCulled = false; scene.add(drops);
   const dm = new THREE.Matrix4();
@@ -399,19 +543,23 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Colonnes rostrales (réverbères) : fût en bronze tourné, lanterne dorée ---
   const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, 0, -l.y));
-  inst(colored([[lathe([[0.75, 0], [0.75, 0.5], [0.5, 0.7], [0.42, 1.6], [0.34, 1.8], [0.3, 6.6], [0.45, 6.9], [0.3, 7.2], [0.16, 7.4], [0, 7.4]], 10), 0x3c5a4c],
-    [box(1.3, 0.16, 0.2, 0, 3.0, 0), 0xcfa63f], [box(0.2, 0.16, 1.3, 0, 4.4, 0), 0xcfa63f], [box(1.3, 0.16, 0.2, 0, 5.6, 0), 0xcfa63f], [cyl(0.5, 0.5, 0.1, 8, 0, 8.55, 0), 0x3c5a4c]]), vcSmooth, lamps);
-  inst(lathe([[0.16, 7.4], [0.42, 7.7], [0.5, 8.2], [0.3, 8.5], [0, 8.5]], 8), lam(0xfff0c2, { emissive: 0xd9a23a, emissiveIntensity: 0.9 }), lamps);
+  const prow = (y: number, ry: number) => [new THREE.BoxGeometry(0.9, 0.22, 0.34).translate(0.62, 0, 0).rotateY(ry).translate(0, y, 0), 0xcfa63f] as Part;
+  inst(colored([[lathe([[0.95, 0], [0.95, 0.22], [0.8, 0.3], [0.8, 0.5], [0.52, 0.7], [0.44, 1.5], [0.5, 1.65], [0.34, 1.8], [0.3, 6.5], [0.4, 6.7], [0.34, 6.9], [0.44, 7.1], [0.2, 7.3], [0, 7.3]], 12), 0x3c5a4c],
+    ...[2.9, 4.3, 5.7].flatMap(y => [prow(y, 0), prow(y, Math.PI / 2), prow(y, Math.PI), prow(y, -Math.PI / 2)]),
+    [cyl(0.36, 0.36, 0.08, 8, 0, 3.0, 0), 0xcfa63f], [cyl(0.36, 0.36, 0.08, 8, 0, 5.8, 0), 0xcfa63f], [cyl(0.42, 0.34, 0.14, 8, 0, 8.52, 0), 0x3c5a4c], [new THREE.ConeGeometry(0.14, 0.34, 6).translate(0, 8.75, 0), 0xcfa63f]]), vcSmooth, lamps);
+  inst(lathe([[0.2, 7.3], [0.44, 7.55], [0.52, 7.95], [0.4, 8.35], [0.18, 8.5], [0, 8.5]], 10), lam(0xfff0c2, { emissive: 0xd9a23a, emissiveIntensity: 0.9 }), lamps);
 
   // --- Candélabres du pourtour et des trottoirs (positions réelles) : un maillage léger, lanterne claire, halo dans le nuage de points ---
   // Ceux du jardin, derrière la grille ouest, sont du décor sans collision.
   const posts = [...EDGE_LAMPS, ...SCENERY_LAMPS].map(([x, y]) => T(x, 0, -y));
-  inst(colored([[cyl(0.2, 0.26, 0.9, 6, 0, 0.45, 0), 0x2e4a3e], [cyl(0.07, 0.11, 4.0, 5, 0, 2.9, 0), 0x2e4a3e], [box(0.5, 0.06, 0.5, 0, 4.92, 0), 0x2e4a3e],
-    [cyl(0.2, 0.13, 0.62, 4, 0, 5.26, 0), 0xfff3cf], [new THREE.ConeGeometry(0.3, 0.28, 4).translate(0, 5.71, 0), 0x2e4a3e]]), vcFlat, posts);
+  const openCyl = (rt: number, rb: number, h: number, seg: number, y: number) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, true).translate(0, y, 0);
+  inst(colored([[lathe([[0.3, 0], [0.26, 0.14], [0.24, 0.66], [0.1, 0.9]], 6), 0x2e4a3e], [openCyl(0.065, 0.1, 3.9, 5, 3.0), 0x2e4a3e],
+    [openCyl(0.14, 0.09, 0.16, 5, 3.3), 0x2e4a3e], [openCyl(0.2, 0.09, 0.1, 4, 4.96), 0x2e4a3e], [cyl(0.21, 0.15, 0.62, 4, 0, 5.3, 0), 0xfff3cf],
+    [new THREE.ConeGeometry(0.31, 0.3, 4).translate(0, 5.75, 0), 0x2e4a3e], [new THREE.ConeGeometry(0.05, 0.16, 4).translate(0, 5.96, 0), 0x2e4a3e]]), vcFlat, posts);
 
   // --- Mobilier renversable : potelets autour du terre-plein, feux tricolores aux passages piétons ---
   const props = makeProps(), nBol = props.filter(q => q.kind === 0).length;
-  const bolMesh = inst(colored([[cyl(0.07, 0.09, 0.95, 6, 0, 0.475, 0), 0x2e3d36], [ball(0.1, 0, 1.0, 0), 0x2e3d36]]), vcSmooth, props.filter(q => q.kind === 0).map(q => T(q.x, 0, -q.y)));
+  const bolMesh = inst(colored([[lathe([[0.11, 0], [0.11, 0.08], [0.08, 0.12], [0.07, 0.8], [0.1, 0.86], [0.08, 0.92], [0.1, 1.0], [0.07, 1.1], [0, 1.14]], 7), 0x2e3d36]]), vcSmooth, props.filter(q => q.kind === 0).map(q => T(q.x, 0, -q.y)));
   const sigMesh = inst(colored([[cyl(0.07, 0.09, 3.2, 6, 0, 1.6, 0), 0x2e3d36], [box(0.26, 0.8, 0.26, 0, 3.4, 0), 0x1c1f22], [box(0.05, 0.16, 0.16, 0.14, 3.66, 0), 0x5a1512], [box(0.05, 0.16, 0.16, 0.14, 3.4, 0), 0x5c4a12], [box(0.05, 0.16, 0.16, 0.14, 3.14, 0), 0x38e07a]]), vcFlat, props.filter(q => q.kind === 1).map(q => T(q.x, 0, -q.y, q.h)));
   const falling: number[] = [], fq = new THREE.Quaternion(), fq2 = new THREE.Quaternion(), fAxis = new THREE.Vector3(), fPos = new THREE.Vector3(), fOne = new THREE.Vector3(1, 1, 1), fUp = new THREE.Vector3(0, 1, 0);
 
@@ -426,10 +574,18 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Mobilier des trottoirs : bancs et kiosques ; pelouses sous les arbres ---
   const benches = BENCHES.map(([x, y, h]) => T(x, 0, -y, h));
-  inst(colored([[box(1.9, 0.07, 0.5, 0, 0.46, 0), 0x3e5a45], [box(1.9, 0.45, 0.06, 0, 0.74, -0.24), 0x3e5a45], [box(0.08, 0.46, 0.5, 0.85, 0.23, 0), 0x23302a], [box(0.08, 0.46, 0.5, -0.85, 0.23, 0), 0x23302a]]), vcFlat, benches);
-  inst(colored([[cyl(1.25, 1.25, 2.9, 8, 0, 1.45, 0), 0x2f5a46], [cyl(1.5, 1.5, 0.18, 8, 0, 2.95, 0), 0x244536], [new THREE.ConeGeometry(1.45, 0.9, 8).translate(0, 3.5, 0), 0x2f5a46], [ball(0.16, 0, 4.05, 0), 0xcfa63f], [box(0.9, 1.5, 0.05, 0, 1.5, 1.26), 0xe9dfc6]]), vcFlat,
+  const WOOD = 0x4d6a4a, IRON = 0x1f2a26;
+  inst(colored([...[-0.17, -0.02, 0.13].map((z): Part => [box(1.9, 0.04, 0.12, 0, 0.45, z), WOOD]), ...[0.6, 0.78].map((y): Part => [box(1.9, 0.12, 0.04, 0, y, -0.26 - (y - 0.6) * 0.3), WOOD]),
+    ...[-0.86, 0.86].flatMap((x): Part[] => [[box(0.06, 0.45, 0.4, x, 0.22, 0), IRON], [box(0.06, 0.5, 0.06, x, 0.65, -0.24), IRON], [box(0.06, 0.05, 0.44, x, 0.47, 0), IRON], [box(0.14, 0.04, 0.5, x, 0.02, 0), IRON]])]), vcFlat, benches);
+  const poster = (a: number, c: number): Part => [new THREE.BoxGeometry(0.8, 1.6, 0.05).translate(0, 1.55, 1.27).rotateY(a), c];
+  inst(colored([[cyl(1.3, 1.34, 0.2, 12, 0, 0.1, 0), 0x1f3a2e], [cyl(1.25, 1.25, 2.7, 12, 0, 1.55, 0), 0x2f5a46], [cyl(1.42, 1.3, 0.32, 12, 0, 3.0, 0), 0x244536], [cyl(1.5, 1.42, 0.12, 12, 0, 3.22, 0), 0x3b6b52],
+    [lathe([[1.4, 3.28], [1.3, 3.5], [1.0, 3.8], [0.6, 4.0], [0.25, 4.1], [0, 4.12]], 12), 0x2f5a46], ...[0, 1, 2, 3, 4, 5].map((k): Part => [new THREE.BoxGeometry(0.08, 0.1, 1.35).translate(0, 3.6, 0.68).rotateX(-0.45).translate(0, 0.15, 0).rotateY(k * Math.PI / 3), 0x244536]),
+    [cyl(0.1, 0.18, 0.2, 6, 0, 4.2, 0), 0xcfa63f], [new THREE.ConeGeometry(0.12, 0.5, 6).translate(0, 4.5, 0), 0xcfa63f],
+    poster(0, 0xe3d7bd), poster(2.1, 0xc9b7d6), poster(-2.1, 0xd6c6a8), ...[0, 2.1, -2.1].map((a): Part => [new THREE.BoxGeometry(0.9, 1.7, 0.03).translate(0, 1.55, 1.255).rotateY(a), 0x1f3a2e])]), vcFlat,
     KIOSKS.map(([x, y, h]) => T(x, 0, -y, h)));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(150, 170).rotateX(-Math.PI / 2), lam(0x7f9a55), sx * (WORLD.halfW + 84), -0.02, sz * 106);
+  const grass = grassTexture(); grass.repeat.set(50, 57);
+  const grassMat = lam(0xffffff, { map: grass });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(150, 170).rotateX(-Math.PI / 2), grassMat, sx * (WORLD.halfW + 84), -0.02, sz * 106);
 
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
   const zF = -OSM_REF.north.facadeY, PAL = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2, RUE = EDGE.royaleHalf;   // plan de façade, axe des palais, demi-largeur de la rue Royale
@@ -460,6 +616,15 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   }
   inst(colored([[box(0.9, 6.9, 0.5, 0, 3.45, 0), 0xdccaa2], [box(1.15, 0.35, 0.62, 0, 5.2, 0), 0xe6d6b0], [box(1.1, 0.5, 0.6, 0, 0.25, 0), 0xc4b088]]), vcFlat, piers);
   inst(box(0.42, 0.34, 0.6), lam(0xdccaa2), mods);
+  const keys: THREE.Matrix4[] = [], sills: THREE.Matrix4[] = [];
+  for (const sx of [-1, 1]) {
+    const cx = sx * PAL;
+    for (let i = 0; i < 17; i++) keys.push(T(cx - 48 + (i + 0.5) * (96 / 17), 4.75, zF + 0.1));
+    for (let i = 0; i < 13; i++) sills.push(T(cx - 35 + (i + 0.5) * (70 / 13), 8.3, zF - 5.8));
+    for (const ex of [-41, 41]) for (let i = 0; i < 3; i++) sills.push(T(cx + ex - 14 / 3 + (i + 0.5) * (14 / 3), 8.3, zF + 0.15));
+  }
+  inst(colored([[box(0.46, 0.9, 0.3, 0, 0, 0), 0xe8d9b6], [box(0.3, 0.3, 0.34, 0, 0.5, 0), 0xe8d9b6]]), vcFlat, keys);
+  inst(colored([[box(2.6, 0.16, 0.5, 0, 0, 0), 0xe6d6b0], [box(2.4, 0.5, 0.2, 0, -0.33, -0.1), 0xd2c098]]), vcFlat, sills);
   inst(colored([[box(1.9, 2.0, 1.6, 0, 1.0, 0), 0xe0d0aa], [box(1.1, 1.3, 0.1, 0, 1.0, 0.8), 0x2c3848], [box(2.2, 0.3, 1.9, 0, 2.1, 0), 0x596074]]), vcFlat, dorm);
   inst(colored([[box(2.6, 3.2, 1.2, 0, 1.6, 0), 0xcdbb96], [box(2.8, 0.25, 1.4, 0, 3.3, 0), 0xb9a680], [cyl(0.22, 0.25, 0.7, 6, -0.8, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0.8, 3.75, 0), 0xa8563e]]), vcFlat, chim);
   const balTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e6d6b0'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 10, w, 10);
@@ -512,7 +677,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Arbres en alignements (instanciés, teintes variées, dessous assombri) ---
   const crownGeo = (() => {
-    const g = mergeGeometries([new THREE.IcosahedronGeometry(3.4, 1).translate(0, 7.5, 0), new THREE.IcosahedronGeometry(2.6, 0).translate(1.9, 6.4, 0.8), new THREE.IcosahedronGeometry(2.7, 0).translate(-1.6, 6.6, -1.1), new THREE.IcosahedronGeometry(2.3, 0).translate(0.2, 6.2, 2)])!;
+    const g = mergeGeometries([new THREE.IcosahedronGeometry(3.4, 1).scale(1.05, 0.9, 1).translate(0, 7.6, 0), new THREE.IcosahedronGeometry(2.5, 0).translate(1.8, 6.3, -0.6)])!;
     const p = g.attributes.position, arr = new Float32Array(p.count * 3), r = rng(8);
     for (let i = 0; i < p.count; i++) { const k = THREE.MathUtils.clamp((p.getY(i) - 3.5) / 7, 0.25, 1) * (0.8 + r() * 0.35); arr[i * 3] = k; arr[i * 3 + 1] = k; arr[i * 3 + 2] = k; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
@@ -523,7 +688,14 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const [x, y] of real) { trees.push(T(x, 0, -y, r() * 6, 0.85 + r() * 0.4)); tcol.push([0x6f9c4f, 0x86ab58, 0x5d8a48, 0x9aae5a][Math.floor(r() * 4)]); }
   const crowns = inst(crownGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), trees);
   const cc = new THREE.Color(); tcol.forEach((c, i) => crowns.setColorAt(i, cc.setHex(c)));
-  inst(cyl(0.28, 0.4, 5, 6, 0, 2.5, 0), lam(0x5d4a3a), trees);
+  inst(colored([[new THREE.CylinderGeometry(0.26, 0.42, 5.2, 6, 1, true).translate(0, 2.6, 0), 0x5a4838], [new THREE.CylinderGeometry(0.1, 0.2, 2.6, 4, 1, true).rotateZ(0.7).translate(1.0, 5.6, 0.3), 0x5a4838], [new THREE.CylinderGeometry(0.1, 0.2, 2.6, 4, 1, true).rotateZ(-0.8).rotateY(1.2).translate(-0.6, 5.7, -0.7), 0x5a4838]]), vcFlat, trees);
+  // Feuillage : trois cartes croisées à découpe alpha par arbre, teintées comme leur couronne, pour casser la silhouette polygonale
+  const leafTex = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); const r = rng(44);
+    for (let i = 0; i < 170; i++) { const x = w / 2 + (r() - 0.5) * w * 0.92, y = h / 2 + (r() - 0.5) * h * 0.92; if (Math.hypot(x - w / 2, y - h / 2) > w * 0.47) continue;
+      const v = 150 + Math.floor(r() * 80); g.fillStyle = `rgba(${v - 40},${v},${v - 90},${0.75 + r() * 0.25})`; g.beginPath(); g.ellipse(x, y, 4 + r() * 6, 3 + r() * 4, r() * 3, 0, 7); g.fill(); } });
+  const leafGeo = mergeGeometries([0, 1, 2].map(k => new THREE.PlaneGeometry(7.2, 6.4).rotateY(k * Math.PI / 3).translate(0, 7.2, 0)))!;
+  const leaves = inst(leafGeo, new THREE.MeshLambertMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide }), trees);
+  tcol.forEach((c, i) => leaves.setColorAt(i, cc.setHex(c).multiplyScalar(1.1)));
 
   const off = new THREE.Vector3();
   return {
