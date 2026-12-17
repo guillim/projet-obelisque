@@ -5,11 +5,18 @@ The single place where every agent working on this project reads what is done, w
 ## How to use this file
 
 1. **Read** `CLAUDE.md`, then this file, before touching anything.
-2. **Claim** a task before starting: set `Status` to `doing` and put your name in `Owner` (for example `orchestrator`, `builder-1`). Commit that change first, so two agents never take the same task.
-3. **One task, one owner.** If you need a piece of someone else's task, add a note under it instead of editing their work.
-4. **Finish** by setting `Status` to `done` or `blocked`, filling `Result` in one or two lines (what changed, what was verified, what was not), and adding a line to the log at the bottom.
-5. **New ideas** go in the backlog with the next free ID. Do not start them unless the owner or the orchestrator has ordered them into "Next".
-6. **Never mark `done` on trust.** `done` means the checks in `CLAUDE.md` section 7 ran and passed. If something could only be checked in emulation, say so in `Result`.
+2. **Claim with a lock, then push, before any work.** See `locks/README.md`. In order:
+   - `git pull --rebase` on the shared branch, so you see the current locks;
+   - check `locks/`: if a lock for your task exists, or another active lock lists a file you will edit, stop and report `blocked`;
+   - create `locks/<ID>.md` (agent, session, start time, the exact files you will touch), set `Status` to `doing` and `Owner` to your name in this file;
+   - commit only those two files (`Verrou <ID>`) and **push immediately**. If the push is rejected, pull again and re-check the locks: another agent may have claimed first. The lock is only valid once pushed.
+3. **One task, one owner, only the locked files.** Edit only the files your lock lists, plus your own row here, your own appended lines in `PROGRESS.md`, and captures in `qa/` named with your task ID. Stage by path (`git add <files>`), never `git add -A` or `git stash`, because another agent may be working in the same checkout. If you need a file someone else has locked, add a note under their task instead of editing it.
+4. **Checks run one agent at a time.** Before `shots`, `cast`, `anim` or `multi`, create `locks/checks.md` (not committed); wait while it exists and is younger than 20 min; delete it when the suite is done. `tsc` and `vitest` need no lock.
+5. **Finish** by setting `Status` to `done` or `blocked`, filling `Result` in one or two lines (what changed, what was verified, what was not), adding a line to the log at the bottom, **deleting your lock file in the same commit**, and pushing.
+6. **New ideas** go in the backlog with the next free ID. Do not start them unless the owner or the orchestrator has ordered them into "Next".
+7. **Never mark `done` on trust.** `done` means the checks in `CLAUDE.md` section 7 ran and passed. If something could only be checked in emulation, say so in `Result`.
+
+Parallel work is allowed only between tasks whose locks list disjoint files. The orchestrator checks this before launching two builders at once; when the file sets might overlap, it runs them one after the other.
 
 Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 

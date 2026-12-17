@@ -3,3 +3,4 @@ dist
 tools/map/data/
 tools/anim/data/
 __pycache__/
+locks/checks.md
