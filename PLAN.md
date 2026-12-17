@@ -21,6 +21,22 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
 
+## Night session 17–18 Dec: orchestrator decisions
+
+The owner asked (17 Dec) for one long autonomous night session to finish every task in "Next" while keeping quality, fluidity and lightness, with the orchestrator taking all decisions and summarising them at the end. Decisions taken for him, to check in the morning:
+
+- **Not done tonight:** T9 and T10 stay blocked. Deploying is the owner's call (H4); nothing is deployed.
+- **Order:** wave 1 = T1 (characters), T15 (traffic scheme), T13 (punch) in parallel; wave 2 = T16 D-1, T4, T14, T8; wave 3 = D-2, T3, T5 (+B16); then D-3, D-4 (with the lamp, fountain and statue parts of T7), D-5, D-6, the rest of T7, T11, T12 last.
+- **Parallel work:** every builder works in its own git worktree and branch, merges the latest `claude/great-faraday-lhth7x` into it before reporting, and the orchestrator fast-forwards. Tasks on the same files never run at the same time.
+- **Budgets for every task:** draw calls ≤ 140, triangles ≤ 350k on the test views, frame cost not worse in the perf numbers, page size delta stated. Before T11 the page may grow to at most 3.6 MB; T11 must then bring it below today's 3.25 MB without visible loss.
+- **Punch (T13):** button on foot, reach 1.4 m in front, cooldown 0.8 s; the target staggers and is pushed back about 1.5 m, and a third punch within 3 s knocks it down (same get-up as a car hit). Clips from the CC0 pack (`Punch_Jab`, `Punch_Cross`, `Hit_*`, B14). Server checks range and cooldown, like the hug.
+- **Takedown (T14):** different from the hug: the target is on the ground for 3 s (hug lull is 5 s standing), then gets up; after getting up it is immune to punch and takedown for 6 s. Range 1.3 m, cooldown 5 s, both bodies turn to face each other. Non-graphic.
+- **Hug facing (B16):** folded into T5: both turn to face each other during the gesture.
+- **T7 vs T16:** D-4 and D-5 take the lamps, fountains, statues and balustrades; T7 keeps texture quality (ground, stone, metal, water), façade relief and vegetation, and runs after D-5.
+- **Cars (T8):** vehicle code moves to its own file; two original models (compact electric SUV class, 2000s French supermini class), no badge, shared by players and AI traffic with colour variants; handling untouched.
+- **Faces (T4):** the builder measures bones vs morph deltas and picks the cheaper; budget +150 KB page and +0.3 ms per frame for 50 people.
+- **Artifact:** the earlier "Projet Obélisque" artifact is not reachable from this session's artifact tool, so the build is published as a new artifact; its slug is written in `CLAUDE.md`.
+
 ## Next (ordered)
 
 The owner's current direction: push realism further, characters first, without losing fluidity.
