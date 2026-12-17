@@ -3,7 +3,7 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANE_EDGES, LANES, makeProps, START_LINE, STATICS, WORLD, type Lane, type Prop } from '@shared/world';
+import { BALUSTRADES, BENCHES, BLOCKS, EDGE, EDGE_LAMPS, ISLETS, KIOSKS, SCENERY_LAMPS, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
 import { OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 
 const HAZE = 0xf1d3ac;
@@ -21,6 +21,11 @@ function speckle(g: G, w: number, h: number, n: number, a: number, seed = 1): vo
   const r = rng(seed);
   for (let i = 0; i < n; i++) { g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 1.2})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
 }
+function inPolyXY(poly: readonly [number, number][], x: number, y: number): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < xi + (y - yi) * (xj - xi) / (yj - yi)) c = !c; }
+  return c;
+}
 function roundRect(g: G, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
@@ -28,60 +33,184 @@ function roundRect(g: G, x: number, y: number, w: number, h: number, r: number) 
 
 // ---------- Textures ----------
 
-function groundTexture(maxSize: number): THREE.CanvasTexture {
+// ---------- Sol (T16 D-1) ----------
+// Trois matériaux réels et le gravier : pavés en éventail (chaussées), dalles de granit (terre-plein, aires, trottoirs),
+// asphalte (quart sud-ouest, rustines, pont, demi-place est en gris clair), gravier compacté (promenade sud, grille des Tuileries).
+// La grande texture porte les couleurs, l'usure et les ombres ; un masque basse résolution dit quel matériau de détail
+// appliquer (R pavés, V dalles, B asphalte, reste = gravier) et, dans A, le poli des passages de roues.
+const DETAIL_TILE = 2.4;                       // m couverts par une répétition de la texture de détail
+const MASK_DIV = 3;                            // le masque est 3 fois moins défini que la grande texture (≈ 0,33 m par pixel)
+// Zones d'asphalte sombre sur la chaussée (relevés photo 2026, voir docs/details-concorde.md §3)
+const ASPHALT_SO: [number, number][] = [[-107, -9], [-36, -9], [-36, -58], [-44, -76], [-66, -98], [-107, -98]];
+const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
+const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
+
+type Groundmaps = { map: THREE.CanvasTexture; mask: THREE.DataTexture };
+function groundTextures(maxSize: number): Groundmaps {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
-  return canvasTex(W, H, g => {
-    const s = W / (WORLD.halfW * 2);
+  const MW = Math.round(W / MASK_DIV), MH = Math.round(H / MASK_DIV);
+  const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true })!; };
+  const gm = mk(MW, MH), gp = mk(MW, MH);                                   // masque des matériaux, poli des roues
+  const ctx = (c: G, w: number) => { const s = w / (WORLD.halfW * 2);
     const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
-    const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
-    const lane = (l: Lane, d = 0) => roundRect(g, X(-l.a - d), Y(l.b + d), (l.a + d) * 2 * s, (l.b + d) * 2 * s, (l.r + d) * s);
-    const joints = (step: number, alpha: number) => { g.lineWidth = 1; g.strokeStyle = `rgba(130,108,76,${alpha})`;
-      for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
-      for (let y = -WORLD.halfH; y <= WORLD.halfH; y += step) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); } };
-    g.fillStyle = '#928d88'; g.fillRect(0, 0, W, H);                                              // chaussée pavée partout
-    // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue
-    const walks: [number, number, number, number][] = [
-      [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
-      [-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south], [EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south],
-      [EDGE.east, WORLD.halfW, EDGE.gateHalf, WORLD.halfH], [EDGE.east, WORLD.halfW, -WORLD.halfH, -EDGE.gateHalf],
-      [-WORLD.halfW, EDGE.west, EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfW, EDGE.west, -WORLD.halfH, -EDGE.avenueHalf],
-    ];
-    g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
-    g.fillStyle = '#d9c8a4'; g.fill(); g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke(); g.clip(); joints(3, 0.25); g.restore();
-    // Usure : bandes plus sombres là où passent les roues ; files en pointillés
-    g.lineWidth = 2.2 * s; g.strokeStyle = 'rgba(30,28,34,0.10)';
-    for (const l of LANES) for (const d of [-0.8, 0.8]) { lane(l, d); g.stroke(); }
-    g.setLineDash([3 * s, 5 * s]); g.lineWidth = 0.22 * s; g.strokeStyle = 'rgba(245,240,225,0.7)';
-    for (const l of LANE_EDGES) { lane(l); g.stroke(); }
-    g.setLineDash([]);
-    // Passages piétons dans les quatre ouvertures de l'axe
-    g.fillStyle = 'rgba(245,240,225,0.8)';
+    return { c, s, X, Y,
+      poly(pts: readonly [number, number][]) { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); },
+      rect(x0: number, x1: number, y0: number, y1: number) { c.beginPath(); c.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); },
+      // rectangle tourné (centre, longueur, largeur, angle en radians dans le repère de la simulation)
+      obox(x: number, y: number, l: number, w: number, a: number) { const ca = Math.cos(a), sa = Math.sin(a), pts: [number, number][] = [];
+        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push([x + ca * u * l / 2 - sa * v * w / 2, y + sa * u * l / 2 + ca * v * w / 2]);
+        this.poly(pts); },
+      blob(x: number, y: number, r: number, seed: number) { const rr = rng(seed); c.beginPath();
+        for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, q = r * (0.65 + rr() * 0.5); k ? c.lineTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)) : c.moveTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)); }
+        c.closePath(); },
+    }; };
+  const M = ctx(gm, MW), Pp = ctx(gp, MW);
+  const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
+  const walks: [number, number, number, number][] = [
+    [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
+    [-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south], [EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south],
+    [EDGE.east, WORLD.halfW, EDGE.gateHalf, WORLD.halfH], [EDGE.east, WORLD.halfW, -WORLD.halfH, -EDGE.gateHalf],
+    [-WORLD.halfW, EDGE.west, EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfW, EDGE.west, -WORLD.halfH, -EDGE.avenueHalf],
+  ];
+  const onRoad = (x: number, y: number) => surfaceAt(x, y) === 'road' && !inPolyXY(ASPHALT_SO, x, y);
+  // Rustines (tranchées rebouchées) et pavés affaissés : tirés une fois, partagés par la couleur et le masque
+  const r0 = rng(41), patches: [number, number, number, number, number][] = [];
+  for (let t = 0; patches.length < 16 && t < 2000; t++) {
+    const x = -104 + r0() * 208, y = -142 + r0() * 305, long = r0() < 0.7, l = long ? 4 + r0() * 11 : 1.4 + r0() * 1.8, w = long ? 0.6 + r0() * 0.6 : 1.2 + r0() * 1.6;
+    const a = (r0() < 0.5 ? 0 : Math.PI / 2) + (r0() - 0.5) * 0.06, ca = Math.cos(a), sa = Math.sin(a);
+    if ([[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].every(([u, v]) => onRoad(x + ca * u * l / 2 - sa * v * w / 2, y + sa * u * l / 2 + ca * v * w / 2))) patches.push([x, y, l, w, a]);
+  }
+  // Devant l'Hôtel de la Marine, les rustines se resserrent (tranchées de réseaux)
+  for (let i = 0; i < 5; i++) patches.push([-14 + i * 15 + r0() * 6, 152 + r0() * 9, 3 + r0() * 7, 0.7 + r0() * 0.5, (r0() - 0.5) * 0.05]);
+  const sunk: [number, number, number][] = [];
+  for (let t = 0; sunk.length < 30 && t < 3000; t++) { const bad = t % 3 !== 0, x = bad ? -104 + r0() * 84 : -104 + r0() * 208, y = bad ? -142 + r0() * 62 : -142 + r0() * 305;
+    if (onRoad(x, y)) sunk.push([x, y, 0.25 + r0() * 0.45]); }
+
+  // --- Masque ---
+  gm.fillStyle = SETT; gm.fillRect(0, 0, MW, MH);
+  gm.fillStyle = ASPH; M.poly(ASPHALT_SO); gm.fill(); M.rect(...ASPHALT_MARINE); gm.fill();
+  M.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); gm.fill();
+  for (const [x, y, l, w, a] of patches) { M.obox(x, y, l, w, a); gm.fill(); }
+  for (const [x0, x1, y0, y1] of BIKE_LANES) { M.rect(x0, x1, y0, y1); gm.fill(); }
+  gm.fillStyle = SLAB; for (const w of walks) { M.rect(...w); gm.fill(); }
+  gm.fillStyle = GRAVEL; M.rect(-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south - 4.5); gm.fill(); M.rect(EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south - 4.5); gm.fill();
+  M.rect(EDGE.east, WORLD.halfW, -EDGE.gateHalf, EDGE.gateHalf); gm.fill();
+  gm.fillStyle = ASPH; M.poly(PLAZA); gm.fill();
+  gm.fillStyle = SLAB; for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { M.poly(b); gm.fill(); }
+  // Poli : deux traces de roues par file, plus marquées au milieu des chaussées pavées
+  gp.fillStyle = '#000'; gp.fillRect(0, 0, MW, MH);
+  gp.lineJoin = 'round'; gp.lineWidth = 0.5 * Pp.s; gp.strokeStyle = 'rgba(255,255,255,0.75)';
+  for (const l of LANES) for (const side of [-0.8, 0.8]) { gp.beginPath();
+    for (let i = 0; i <= l.n; i++) { const k = i % l.n, x = l.x[k] - Math.sin(l.h[k]) * side, y = l.y[k] + Math.cos(l.h[k]) * side; if (i) gp.lineTo(Pp.X(x), Pp.Y(y)); else gp.moveTo(Pp.X(x), Pp.Y(y)); }
+    gp.stroke(); }
+  // Hors chaussée, pas de poli (les voies passent parfois au ras d'un trottoir)
+  gp.fillStyle = '#000'; for (const w of walks) { Pp.rect(...w); gp.fill(); } for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND, PLAZA]) { Pp.poly(b); gp.fill(); }
+  const md = gm.getImageData(0, 0, MW, MH).data, pd = gp.getImageData(0, 0, MW, MH).data, mdata = new Uint8Array(MW * MH * 4);
+  for (let j = 0; j < MH; j++) { const src = (MH - 1 - j) * MW * 4, dst = j * MW * 4;           // retournement : ligne 0 = sud (v = 0)
+    for (let i = 0; i < MW * 4; i += 4) { mdata[dst + i] = md[src + i]; mdata[dst + i + 1] = md[src + i + 1]; mdata[dst + i + 2] = md[src + i + 2]; mdata[dst + i + 3] = pd[src + i]; } }
+  const mask = new THREE.DataTexture(mdata, MW, MH, THREE.RGBAFormat);
+  mask.magFilter = THREE.LinearFilter; mask.minFilter = THREE.LinearMipmapLinearFilter; mask.generateMipmaps = true; mask.needsUpdate = true;
+
+  // --- Couleurs, usure et ombres ---
+  const map = canvasTex(W, H, g => {
+    const C = ctx(g, W), { s, X, Y } = C, poly = C.poly.bind(C);
+    // Marbrures basse fréquence : taches douces claires et sombres, pour qu'aucune zone ne soit unie de loin
+    const mottle = (n: number, rmin: number, rmax: number, a: number, seed: number, warm = false) => { const r = rng(seed);
+      for (let i = 0; i < n; i++) { const x = r() * W, y = r() * H, rad = (rmin + r() * (rmax - rmin)) * s, dark = r() < 0.55, gr = g.createRadialGradient(x, y, 0, x, y, rad);
+        const col = dark ? (warm ? '60,48,36' : '30,30,34') : (warm ? '255,240,210' : '235,235,240');
+        gr.addColorStop(0, `rgba(${col},${a * (0.4 + r() * 0.6)})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } };
+    // Chaussée : pavés de granit gris-beige en éventail
+    g.fillStyle = '#8c877f'; g.fillRect(0, 0, W, H);
+    mottle(260, 3, 14, 0.10, 21);
+    // Zone « pavés en mauvais état » du sud-ouest : plus sombre, plus sale
+    g.save(); C.rect(-WORLD.halfW, -21, -WORLD.halfH, -80); g.clip(); mottle(70, 2, 7, 0.16, 22, true); g.restore();
+    // Asphalte sombre (quart sud-ouest, bande devant la Marine, pont), rustines plus claires ou plus fraîches
+    g.fillStyle = '#5a5855'; poly(ASPHALT_SO); g.fill(); C.rect(...ASPHALT_MARINE); g.fill(); C.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); g.fill();
+    g.save(); poly(ASPHALT_SO); g.clip(); mottle(40, 2, 8, 0.12, 23);
+    const ra = rng(24); for (let i = 0; i < 9; i++) { g.fillStyle = ra() < 0.5 ? 'rgba(120,118,116,0.45)' : 'rgba(40,40,44,0.35)'; C.obox(-100 + ra() * 60, -90 + ra() * 80, 2 + ra() * 6, 1 + ra() * 3, (ra() - 0.5) * 0.08); g.fill(); }
+    g.restore();
+    const rp = rng(25);
+    for (const [x, y, l, w, a] of patches) { const v = 62 + Math.floor(rp() * 40); g.fillStyle = `rgb(${v},${v},${v + 2})`; C.obox(x, y, l, w, a); g.fill();
+      g.lineWidth = 0.08 * s; g.strokeStyle = 'rgba(25,25,28,0.5)'; g.stroke(); }
+    // Pavés affaissés ou manquants rebouchés : petites taches sombres, et leur auréole d'eau croupie
+    for (const [i, [x, y, r]] of sunk.entries()) { g.fillStyle = 'rgba(40,38,40,0.22)'; C.blob(x, y, r * 2.2, 100 + i); g.fill(); g.fillStyle = 'rgba(48,46,48,0.85)'; C.blob(x, y, r, 200 + i); g.fill(); }
+    // Plaques d'égout rondes alignées sur l'asphalte et quelques-unes dans les pavés
+    const hole = (x: number, y: number, r: number) => { g.fillStyle = '#3e3d3f'; g.beginPath(); g.arc(X(x), Y(y), r * s, 0, 7); g.fill(); g.lineWidth = 0.07 * s; g.strokeStyle = '#6c6a68'; g.stroke(); };
+    for (let y = -88; y < -12; y += 17) hole(-73.5, y, 0.4);
+    for (const [x, y] of [[-60, 60], [-38, 118], [-66, 138], [-12, 152], [30, 156], [-90, 85], [-20, -130], [-72, -122]]) hole(x, y, 0.38);
+    // Pistes cyclables récentes en béton clair
+    g.fillStyle = '#a5a29c'; for (const [x0, x1, y0, y1] of BIKE_LANES) { C.rect(x0, x1, y0, y1); g.fill(); }
+    // Usure le long des trajets de la circulation : traces de roues lustrées (plus sombres) et film gras entre les roues
+    g.lineJoin = 'round';
+    const along = (l: Lane, side: number) => { g.beginPath(); for (let i = 0; i <= l.n; i++) { const k = i % l.n, x = l.x[k] - Math.sin(l.h[k]) * side, y = l.y[k] + Math.cos(l.h[k]) * side; if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); };
+    g.lineWidth = 1.1 * s; g.strokeStyle = 'rgba(32,26,20,0.10)'; for (const l of LANES) along(l, 0);
+    g.lineWidth = 0.5 * s; g.strokeStyle = 'rgba(30,30,36,0.08)'; for (const l of LANES) { along(l, -0.8); along(l, 0.8); }
+    // Passages piétons dans les ouvertures de l'axe (ceux de la demi-place est sont recouverts ensuite ; D-2 posera les 23 vrais)
+    g.fillStyle = 'rgba(238,234,222,0.78)';
     for (const sx of [-1, 1]) for (let i = -7; i <= 7; i++) g.fillRect(X(sx * 73) - 2.5 * s, Y(i * 1.6) - 0.35 * s, 5 * s, 0.7 * s);
     for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
-    // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
-    for (const b of ISLETS) {
-      g.fillStyle = '#d9c8a4'; poly(b); g.fill(); g.save(); g.clip(); joints(3, 0.25); g.restore();
-      g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; poly(b); g.stroke();
-    }
-    // Anciens fossés : huit aires dallées aux angles (contours réels)
-    for (const b of BLOCKS) {
-      g.fillStyle = '#dfcea9'; poly(b); g.fill(); g.save(); g.clip(); joints(2.5, 0.28); g.restore();
-      g.lineWidth = 0.7 * s; g.strokeStyle = '#b39d74'; poly(b); g.stroke();
-    }
-    // Terre-plein central dallé (contour réel)
-    g.fillStyle = '#e4d3ae'; poly(OSM_ISLAND); g.fill();
-    g.save(); g.clip(); joints(2, 0.35);
-    g.strokeStyle = 'rgba(150,120,80,0.5)'; g.lineWidth = 0.6 * s;                                // motif autour de l'obélisque
-    g.beginPath(); g.arc(X(0), Y(0), 9 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 13.5 * s, 0, 7); g.stroke();
+    // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue : dalles de granit
+    g.fillStyle = '#bcb4a6'; for (const w of walks) { C.rect(...w); g.fill(); }
+    g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip(); mottle(160, 2, 8, 0.18, 26, true); g.restore();
+    // Promenade sud et entrée des Tuileries : gravier compacté beige, flaques sombres et feuilles
+    g.fillStyle = '#b4a383';
+    const grav: [number, number, number, number][] = [[-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south - 4.5], [EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south - 4.5], [EDGE.east, WORLD.halfW, -EDGE.gateHalf, EDGE.gateHalf]];
+    for (const r of grav) { C.rect(...r); g.fill(); }
+    g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of grav) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip();
+    mottle(90, 1.5, 6, 0.16, 27, true);
+    const rl = rng(28); for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(70,62,52,0.30)'; C.blob(-106 + rl() * 212, -171 + rl() * 24, 0.5 + rl() * 1.4, 300 + i); g.fill(); }
+    for (let i = 0; i < 1600; i++) { const v = rl(); g.fillStyle = v < 0.5 ? 'rgba(150,92,40,0.35)' : v < 0.8 ? 'rgba(120,98,52,0.3)' : 'rgba(90,60,34,0.3)';
+      g.fillRect(X(-106 + rl() * 212), Y(-148 - rl() * 24), 0.12 * s + 1, 0.09 * s + 1); }
     g.restore();
-    g.lineWidth = 0.9 * s; g.strokeStyle = '#b39d74'; poly(OSM_ISLAND); g.stroke();
-    // Ligne de départ à damier
-    const n = 14, cw = (START_LINE.x1 - START_LINE.x0) / n;
+    // Demi-place est piétonne : revêtement lisse gris clair, traces de pneus pâles des véhicules de service, craie
+    g.fillStyle = '#b6b0a6'; poly(PLAZA); g.fill();
+    g.save(); poly(PLAZA); g.clip(); mottle(160, 3, 12, 0.08, 29);
+    const rt = rng(30); g.lineCap = 'round';
+    for (let i = 0; i < 14; i++) { const x = -10 + rt() * 105, y = -130 + rt() * 260, a = rt() * Math.PI * 2, L = 15 + rt() * 40, bend = (rt() - 0.5) * 0.9;
+      g.lineWidth = 0.22 * s; g.strokeStyle = `rgba(60,58,62,${0.05 + rt() * 0.05})`;
+      for (const off of [-0.8, 0.8]) { const nx = -Math.sin(a) * off, ny = Math.cos(a) * off; g.beginPath(); g.moveTo(X(x + nx), Y(y + ny));
+        g.quadraticCurveTo(X(x + nx + Math.cos(a + bend) * L / 2), Y(y + ny + Math.sin(a + bend) * L / 2), X(x + nx + Math.cos(a + bend * 2) * L), Y(y + ny + Math.sin(a + bend * 2) * L)); g.stroke(); } }
+    // Reprises de revêtement : bandes et carrés plus sombres à bords nets, joints de reprise
+    for (let i = 0; i < 12; i++) { const x = -5 + rt() * 100, y = -125 + rt() * 250, long = rt() < 0.6;
+      g.fillStyle = `rgba(${rt() < 0.5 ? '70,68,66' : '150,148,144'},${0.18 + rt() * 0.14})`; C.obox(x, y, long ? 8 + rt() * 25 : 2 + rt() * 3, long ? 0.8 + rt() * 0.8 : 2 + rt() * 2, (rt() < 0.5 ? 0 : Math.PI / 2) + (rt() - 0.5) * 0.04); g.fill();
+      g.lineWidth = 0.05 * s; g.strokeStyle = 'rgba(50,48,46,0.35)'; g.stroke(); }
+    mottle(120, 0.6, 2.2, 0.16, 34);
+    // Marelles et traits de craie (aucun texte)
+    g.strokeStyle = 'rgba(250,250,245,0.55)'; g.lineWidth = Math.max(1, 0.05 * s);
+    for (const [x, y, a] of [[44, 30, 0.3], [70, -40, 1.9], [30, -96, 0.8]]) { g.save(); g.translate(X(x), Y(y)); g.rotate(-a);
+      for (let k = 0; k < 7; k++) { const cx = (k - 3) * 0.6 * s; if (k === 2 || k === 4) { g.strokeRect(cx - 0.3 * s, -0.6 * s, 0.6 * s, 0.6 * s); g.strokeRect(cx - 0.3 * s, 0, 0.6 * s, 0.6 * s); } else g.strokeRect(cx - 0.3 * s, -0.3 * s, 0.6 * s, 0.6 * s); }
+      g.restore(); }
+    for (let i = 0; i < 10; i++) { const x = rt() * 90, y = -120 + rt() * 240; g.beginPath(); g.moveTo(X(x), Y(y)); for (let k = 0; k < 5; k++) g.lineTo(X(x + (rt() - 0.5) * 1.4), Y(y + (rt() - 0.5) * 1.4)); g.stroke(); }
+    g.restore(); g.lineCap = 'butt';
+    g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
+    // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)
+    const slabs = (b: readonly [number, number][], col: string, edge: string, wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); g.lineWidth = wEdge * s; g.strokeStyle = edge; poly(b); g.stroke(); };
+    for (const b of ISLETS) slabs(b, '#bfb7a8', '#958d80', 0.5);
+    for (const b of BLOCKS) slabs(b, '#c3bba9', '#958b78', 0.7);
+    slabs(OSM_ISLAND, '#c8bfad', '#968b77', 0.9);
+    // Crasse : bord des dallages plus sombre (poussière poussée contre les bordures), auréoles humides, chewing-gums
+    g.save(); g.beginPath(); for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { b.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); } g.clip();
+    mottle(260, 1.5, 6, 0.2, 31, true);
+    g.lineWidth = 1.2 * s; g.strokeStyle = 'rgba(70,60,48,0.13)'; for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { poly(b); g.stroke(); }
+    g.strokeStyle = 'rgba(150,120,80,0.45)'; g.lineWidth = 0.6 * s;                                 // motif autour de l'obélisque
+    g.beginPath(); g.arc(X(0), Y(0), 9 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 13.5 * s, 0, 7); g.stroke();
+    const rg = rng(32);
+    for (const [cx, cy, rad, n] of [[0, -6, 14, 500], [0, 70, 9, 250], [0, -70, 9, 250], [0, 0, 30, 400]] as const) for (let i = 0; i < n; i++) {
+      const a = rg() * 7, d = Math.sqrt(rg()) * rad; g.fillStyle = `rgba(40,36,34,${0.25 + rg() * 0.3})`; g.beginPath(); g.arc(X(cx + Math.cos(a) * d), Y(cy + Math.sin(a) * d), (0.03 + rg() * 0.03) * s, 0, 7); g.fill(); }
+    g.restore();
+    for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) { const gr = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), 1.3 * s);   // pied des candélabres : salissures
+      gr.addColorStop(0, 'rgba(50,44,38,0.22)'); gr.addColorStop(1, 'rgba(50,44,38,0)'); g.fillStyle = gr; g.fillRect(X(x) - 1.3 * s, Y(y) - 1.3 * s, 2.6 * s, 2.6 * s); }
+    // Ligne de départ à damier : peinture de jeu, usée et assourdie
+    const n = 14, cw = (START_LINE.x1 - START_LINE.x0) / n, rs = rng(33);
+    g.globalAlpha = 0.62;
     for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
-      g.fillStyle = (i + j) % 2 ? '#f6f1e6' : '#2a2233';
+      g.fillStyle = (i + j) % 2 ? '#e8e2d4' : '#2e2a30';
       g.fillRect(X(START_LINE.x0 + i * cw), Y(1.6 - j * 1.6), cw * s + 1, 1.6 * s + 1);
     }
+    g.globalAlpha = 1; g.fillStyle = '#b2aea7';
+    for (let i = 0; i < 700; i++) { const x = START_LINE.x0 + rs() * (START_LINE.x1 - START_LINE.x0), y = -1.6 + rs() * 3.2; g.globalAlpha = 0.3 + rs() * 0.5; g.fillRect(X(x), Y(y), (0.1 + rs() * 0.5) * s, (0.05 + rs() * 0.15) * s); }
+    g.globalAlpha = 1;
     speckle(g, W, H, 16000, 0.03, 7);
     // Ombres du décor : dessinées en basse résolution puis agrandies, ce qui adoucit leurs bords gratuitement
     const q = 4, sc = document.createElement('canvas'); sc.width = W / q; sc.height = H / q;
@@ -116,24 +245,76 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     grad.addColorStop(0, 'rgba(255,190,110,0.20)'); grad.addColorStop(1, 'rgba(110,105,170,0.12)');
     g.fillStyle = grad; g.fillRect(0, 0, W, H);
   });
+  return { map, mask };
 }
 
-// Pavés : motif répété, moyenne à 50 % de gris (multiplié par 2 dans le shader, donc neutre de loin).
-function settTexture(): THREE.CanvasTexture {
-  const t = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#6c6c6c'; g.fillRect(0, 0, w, h);
-    const r = rng(3), rows = 16, ch = h / rows;
-    for (let j = 0; j < rows; j++) {
-      const cols = 10, cw = w / cols, off = (j % 2) * cw / 2;
-      for (let i = -1; i <= cols; i++) {
-        const v = 124 + Math.floor(r() * 24); g.fillStyle = `rgb(${v},${v},${v})`;
-        roundRect(g, i * cw + off + 2, j * ch + 2, cw - 4, ch - 4, 5); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(i * cw + off + 5, j * ch + 4, cw - 12, 3);
+// Texture de détail du sol, 512 px pour DETAIL_TILE mètres, un matériau par canal (niveaux de gris, moyenne ramenée
+// à 50 % : multipliée par 2 dans le shader, elle est neutre de loin) :
+// R pavés de granit en éventail, V dalles de granit 1,2 × 0,6 m à joints décalés, B asphalte, A gravier compacté.
+function detailTexture(): THREE.DataTexture {
+  const N = 512, PX = N / DETAIL_TILE, out = new Uint8Array(N * N * 4), ch = [0, 1, 2, 3].map(() => new Float32Array(N * N));
+  const hash = (a: number, b: number, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const wrap = (v: number, n: number) => ((v % n) + n) % n;
+  // bruit de valeur périodique (période = n cellules sur la tuile), réseau tiré d'avance
+  const lattices = new Map<number, Float32Array>();
+  const vnoise = (x: number, y: number, n: number, seed: number) => { const key = n * 100 + seed; let L = lattices.get(key);
+    if (!L) { L = new Float32Array(n * n); for (let k = 0; k < n * n; k++) L[k] = hash(k % n, (k / n) | 0, seed); lattices.set(key, L); }
+    const fx = x / N * n, fy = y / N * n, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const i0 = ix % n, i1 = (ix + 1) % n, j0 = (iy % n) * n, j1 = ((iy + 1) % n) * n;
+    return (L[j0 + i0] * (1 - sx) + L[j0 + i1] * sx) * (1 - sy) + (L[j1 + i0] * (1 - sx) + L[j1 + i1] * sx) * sy; };
+  // grain par pixel : trois tirages indépendants
+  const rnd = rng(77), grains = new Float32Array(N * N * 3); for (let k = 0; k < grains.length; k++) grains[k] = rnd();
+  // Pavés en éventail : écailles de 1,2 m de corde, rangées tous les 0,6 m décalées d'une demi-écaille ;
+  // dans chaque écaille, pierres de ~10 × 11 cm posées en arcs concentriques
+  const FW = 1.2, FR = 0.86, ROWS = Math.round(DETAIL_TILE / (FW / 2)), COLS = Math.round(DETAIL_TILE / FW);
+  const ring = 0.1, stoneL = 0.11, joint = 0.009;
+  // galets du gravier : un par cellule de 8 px, tirés d'avance
+  const GC = 8, GN = N / GC, pebX = new Float32Array(GN * GN), pebY = new Float32Array(GN * GN), pebR = new Float32Array(GN * GN), pebT = new Float32Array(GN * GN);
+  for (let c = 0; c < GN * GN; c++) { pebX[c] = hash(c, 1, 21) * GC; pebY[c] = hash(c, 2, 22) * GC; pebR[c] = 1.6 + hash(c, 3, 23) * 3; pebT[c] = 0.3 + hash(c, 4, 24) * 0.7; }
+  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+    const x = px / PX, y = py / PX, k = py * N + px, grain = grains[k * 3];
+    // — pavés —
+    // l'écaille visible est celle de la rangée la plus haute qui contient le point : on descend et on s'arrête à la première
+    let bi = 0, bj = 0, bdx = 0, bdy = 0;
+    search: for (let j = Math.ceil((y + FR) / (FW / 2)); j >= Math.floor((y - FR) / (FW / 2)); j--) {
+      const ox = wrap(j, 2) ? FW / 2 : 0;
+      for (let i = Math.floor((x - FR - ox) / FW); i <= Math.ceil((x + FR - ox) / FW); i++) {
+        const dx = x - i * FW - ox, dy = y - j * FW / 2;
+        if (dx * dx + dy * dy < FR * FR) { bi = i; bj = j; bdx = dx; bdy = dy; break search; }
       }
     }
-    speckle(g, w, h, 2500, 0.05, 11);
-  }, false);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+    const d = Math.sqrt(bdx * bdx + bdy * bdy), th = Math.atan2(bdy, bdx), rk = Math.floor(d / ring), sh = hash(rk, wrap(bi, COLS), wrap(bj, ROWS)) * 7;
+    const sp = th * (rk + 0.5) * ring / stoneL + sh, sk = Math.floor(sp);
+    const er = Math.min(d - rk * ring, (rk + 1) * ring - d), et = Math.min(sp - sk, sk + 1 - sp) * stoneL;
+    const edge = Math.min(er, et, FR - d), round = Math.sqrt(Math.max(0, 0.02 - er) ** 2 + Math.max(0, 0.02 - et) ** 2);
+    const id = hash(sk & 1023, rk + 64 * wrap(bi, COLS), wrap(bj, ROWS) + 11), tone = 0.52 + (id - 0.5) * 0.22;
+    let v = edge < joint || round > 0.02 - joint ? 0.22 + grain * 0.06 : tone * (0.86 + 0.14 * Math.min(1, (edge - joint) / 0.02)) + (grain - 0.5) * 0.07;
+    ch[0][k] = v;
+    // — dalles —
+    const sj = Math.floor(y / 0.6), off = wrap(sj, 2) ? 0.6 : 0, si = Math.floor((x - off) / 1.2), lx = x - off - si * 1.2, ly = y - sj * 0.6;
+    const se = Math.min(lx, 1.2 - lx, ly, 0.6 - ly), sid = hash(wrap(si, COLS * 2), wrap(sj, ROWS * 2), 3);
+    const fleck = grains[k * 3 + 1], speck = fleck < 0.05 ? -0.14 : fleck > 0.96 ? 0.08 : 0;
+    v = 0.53 + (sid - 0.5) * 0.14 + speck + (grain - 0.5) * 0.06 + (vnoise(px, py, 16, 5) - 0.5) * 0.05;
+    if (se < 0.006) v = 0.22 + grain * 0.05; else if (se < 0.016) v *= 0.93;
+    // éclat au coin de quelques dalles
+    const cxn = Math.min(lx, 1.2 - lx), cyn = Math.min(ly, 0.6 - ly); if (sid > 0.8 && cxn + cyn < 0.05) v = 0.3;
+    ch[1][k] = v;
+    // — asphalte : granulats clairs sur liant sombre, nappes basse fréquence —
+    const ag = grains[((py >> 1) * N + (px >> 1)) * 3 + 2];
+    v = 0.48 + (grain - 0.5) * 0.12 + (ag > 0.9 ? 0.12 : ag < 0.06 ? -0.08 : 0) + (vnoise(px, py, 8, 6) - 0.5) * 0.08 + (vnoise(px, py, 32, 8) - 0.5) * 0.05;
+    ch[2][k] = v;
+    // — gravier : galets de 2 à 8 mm sur sable —
+    const gx = Math.floor(px / GC), gy = Math.floor(py / GC); let peb = 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const c = wrap(gy + oy, GN) * GN + wrap(gx + ox, GN);
+      const ddx = px - (gx + ox) * GC - pebX[c], ddy = py - (gy + oy) * GC - pebY[c], rr = pebR[c], dd = ddx * ddx + ddy * ddy;
+      if (dd < rr * rr) peb = Math.max(peb, pebT[c] * (1 - Math.sqrt(dd) / rr * 0.5)); }
+    ch[3][k] = 0.42 + (grain - 0.5) * 0.12 + peb * 0.3 + (vnoise(px, py, 16, 9) - 0.5) * 0.1;
+  }
+  for (let c = 0; c < 4; c++) { let m = 0; for (const v of ch[c]) m += v; m /= N * N;
+    for (let k = 0; k < N * N; k++) out[k * 4 + c] = Math.max(0, Math.min(255, Math.round(ch[c][k] * 0.5 / m * 255))); }
+  const t = new THREE.DataTexture(out, N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
 }
 
 function skyTexture(): THREE.CanvasTexture {
@@ -340,13 +521,28 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const T = (x: number, y: number, z: number, ry = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s));
 
   // --- Sol : grande texture (couleurs, marquages, ombres peintes) × pavés répétés pour la netteté de près ---
-  const groundMat = new THREE.MeshStandardMaterial({ map: groundTexture(renderer.capabilities.maxTextureSize), roughness: 0.62, metalness: 0, envMapIntensity: 0.55 });
-  const setts = settTexture();
+  const gt = groundTextures(renderer.capabilities.maxTextureSize), detail = detailTexture();
+  const groundMat = new THREE.MeshStandardMaterial({ map: gt.map, roughness: 0.7, metalness: 0, envMapIntensity: 0.55 });
+  // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,
+  // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: setts };
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;')
-      .replace('#include <map_fragment>', `#include <map_fragment>\n\tvec3 detailTex = texture2D( detailMap, vMapUv * vec2( ${(WORLD.halfW * 0.944).toFixed(1)}, ${(WORLD.halfH * 0.944).toFixed(1)} ) ).rgb;\n\tdiffuseColor.rgb *= detailTex * 2.0;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = clamp( roughnessFactor * ( 0.55 + detailTex.g * 1.1 ), 0.2, 1.0 );');
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.matMask = { value: gt.mask };
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
+	vec4 mk = texture2D( matMask, vMapUv );
+	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) ); wm /= max( dot( wm, vec4( 1.0 ) ), 1e-3 );
+	float dt = dot( texture2D( detailMap, dUv ), wm );
+	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
+	dt *= 1.0 + wm.g * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.2;
+	diffuseColor.rgb *= dt * 2.0;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - mk.a * 0.42 ), 0.18, 1.0 );`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
+	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
+	  float fd = dot( sx, r1 ) * faceDirection;
+	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
   };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), groundMat);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);

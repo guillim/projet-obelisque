@@ -50,6 +50,7 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 **Content**
 
+- **Same rules for everyone (owner, 17 Dec).** Every action between people (hug, punch, takedown, kick, car hit) works the same whoever does it and whoever receives it: player, other player, pedestrian (PNJ) or Mannequin. Pedestrians and the Mannequin can do to the player everything the player can do to them, and the player receives exactly the same effects (stagger, fall, get-up, lull). Code actions once, actor-agnostic, in `shared/`.
 - Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons.
 
 **Engineering**
@@ -120,7 +121,7 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (26 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
+1. `npx tsc --noEmit` clean and `npx vitest run` green (28 tests on 17 Dec, the count grows with each task; including one that fails if any solid street furniture stands on drivable road or outside the map).
 2. `node test/shots.mjs`, `node test/cast.mjs`, `node test/anim.mjs` (frame sequences of walk, run, idle, get-up, punch) and `node test/punch.mjs` (three punches on the Mannequin and one on a pedestrian, game camera, 5 checks): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
 3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 20 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.

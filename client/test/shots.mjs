@@ -7,6 +7,8 @@ await p.goto('file://' + process.cwd() + '/dist/index.html#test');
 await p.waitForFunction(() => window.__game);
 const shot = async (name, setup, arg) => { const info = await p.evaluate(setup, arg); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 82 }); console.log(name, JSON.stringify(info)); };
 const foot = (x, y, yaw) => [x, y, yaw];
+// Masque l'interface (tout sauf le canevas) pour les vues d'ensemble, puis la rétablit
+const hud = on => p.evaluate(v => { for (const e of document.body.children) if (e.clientWidth < innerWidth - 4 || e.tagName !== 'CANVAS') e.style.visibility = v ? '' : 'hidden'; }, on);
 const view = ([x, y, yaw]) => { const g = window.__game; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1); const r = g.render(); return { calls: r.calls, tris: r.triangles }; };
 await shot('v2-depart', view, foot(24.5, -45, 2.3));
 // Le joueur en pleine course, vu par la caméra du jeu (de dos) : 50 images à 6,2 m/s sur l'horloge des tests
@@ -23,8 +25,14 @@ await shot('v2-sud', view, foot(6, -104, -1.52));
 await shot('v2-tour', view, foot(-98, -112, 3.36));
 await shot('v2-est', view, foot(62, -5, 0.06));
 await shot('v2-fosse', view, foot(60, 22, 0.9));
-await shot('v5-dessus', () => { const g = window.__game; g.setWalker({ x: 22, y: -41, vx: 0, vy: 0 }); g.step(1); document.body.classList.add('nohud'); g.shot(-2, 300, 0, 0, 0, 0, 62); return null; });
+await hud(false);
+await shot('v5-dessus', () => { const g = window.__game; g.setWalker({ x: 22, y: -41, vx: 0, vy: 0 }); g.step(1); g.shot(-2, 300, 0, 0, 0, 0, 62); return null; });
 await p.screenshot({ path: '../qa/v5-dessus.jpg', type: 'jpeg', quality: 82 });
+// T15 : plan de circulation réel vu du ciel (grand axe à l'horizontale, nord à gauche, rue Royale comprise), puis vue
+// plongeante depuis le nord-est : demi-place piétonne à l'est, circulation automatique sur les chaussées ouest.
+await shot('v6-circulation-dessus', () => { const g = window.__game; g.step(300); g.shot(-1, 240, -40, 0, 0, -40, 55); return null; });
+await shot('v6-circulation-oblique', () => { const g = window.__game; g.step(1); g.shot(95, 45, -150, -20, 0, -10, 55); return null; });
+await hud(true);
 await shot('v2-voiture', async () => { const g = window.__game; g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setCar(0, { x: 38, y: -30, vy: 18 }); g.step(40); const r = g.render(); return { calls: r.calls, mode: g.mode() }; });
 await shot('v3-choc-pieton', async () => { const g = window.__game; const pd = g.peds[0]; pd.st.x = 24; pd.st.y = -20; pd.down = 0; pd.tilt = 0; pd.z = 0;
   g.setCar(0, { x: 24, y: -32, h: Math.PI / 2, vx: 0, vy: 16, vf: 16 }); let hit = -1; for (let i = 0; i < 70; i++) { g.step(1); if (hit < 0 && pd.down > 0) hit = i; if (hit >= 0 && i - hit > 16) break; }
