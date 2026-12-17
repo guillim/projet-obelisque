@@ -1,10 +1,10 @@
-// Décisions des personnages non joueurs (promeneurs, mannequin) : mêmes gestes que le joueur (câlin, coup de poing, plaquage),
-// mêmes règles et mêmes effets (voir punch.ts, takedown.ts). Ici seulement : qui fait quoi, à qui et quand. Déterministe (tirages
+// Décisions des personnages non joueurs (promeneurs, mannequin) : mêmes gestes que le joueur (câlin, coup de poing, coup de pied, plaquage),
+// mêmes règles et mêmes effets (voir punch.ts, kick.ts, takedown.ts). Ici seulement : qui fait quoi, à qui et quand. Déterministe (tirages
 // pseudo-aléatoires propres à chaque esprit), sans rendu ; le jeu exécute les gestes avec les fonctions communes.
 //
 // Comportement : surtout en réaction.
-//  - frappé : rend parfois le coup (1 ou 2 coups), sinon s'enfuit, ou ne fait rien ;
-//  - plaqué ou mis au sol : une fois relevé, se venge parfois (coup ou plaquage), sinon s'éloigne en marchant ;
+//  - frappé (poing ou pied) : rend parfois le coup (1 ou 2 coups de poing, ou un coup de pied), sinon s'enfuit, ou ne fait rien ;
+//  - plaqué ou mis au sol : une fois relevé, se venge parfois (coup de poing, coup de pied ou plaquage), sinon s'éloigne en marchant ;
 //  - câliné : rend souvent le câlin quand sa léthargie se termine ;
 //  - en groupe (2 ou 3 qui marchent ensemble) : si l'un est frappé ou plaqué, les autres peuvent riposter avec lui (3 au plus) ;
 //  - rarement, de lui-même : câline un voisin (ou le joueur). Jamais d'attaque sans provocation (choix du propriétaire, 17 déc.).
@@ -12,9 +12,10 @@
 // sur la même cible (un groupe provoqué : trois au plus) ; il s'approche à portée avant d'agir et abandonne si la cible s'éloigne ou tarde.
 import { PUNCH_CD, PUNCH_REACH } from './punch';
 import { TAKE_REACH } from './takedown';
+import { KICK_REACH } from './kick';
 import type { Ped } from './peds';
 
-export const A_NONE = 0, A_PUNCH = 1, A_TAKE = 2, A_HUG = 3;
+export const A_NONE = 0, A_PUNCH = 1, A_TAKE = 2, A_HUG = 3, A_KICK = 4;
 export const M_IDLE = 0, M_CHASE = 1, M_FLEE = 2, M_LATER = 3, M_HOLD = 4;
 export const NPC_CD = 10;                // s : délai minimal entre deux initiatives d'un même personnage
 export const NPC_CD_RND = 6;             // s : plus un tirage entre 0 et cette valeur
@@ -26,8 +27,9 @@ export const NPC_FLEE = 3.6;             // m/s en fuite
 export const NPC_FLEE_T = 2.6;           // s de fuite
 export const NPC_LATER_T = 12;           // s au plus d'attente d'une action différée (relevé, fin de léthargie)
 export const HUG_REACH = 1.2;            // m : distance du câlin (le joueur câline jusqu'à 2,3 m, le personnage s'approche davantage)
-// Probabilités (sur un tirage) ; le mannequin ne fuit jamais et rend toujours le câlin
-export const P_HIT_BACK = 0.35, P_FLEE = 0.4, P_TAKE_BACK = 0.4, P_HUG_BACK = 0.6;
+// Probabilités (sur un tirage) ; le mannequin ne fuit jamais et rend toujours le câlin.
+// Quand il rend un coup : P_KICK des ripostes sont un coup de pied (sur le second tirage, qui choisit aussi 1 ou 2 coups de poing)
+export const P_HIT_BACK = 0.35, P_FLEE = 0.4, P_TAKE_BACK = 0.4, P_HUG_BACK = 0.6, P_KICK = 0.25;
 export const SPONT_RATE = 1 / 20;        // initiatives spontanées par seconde, pour toute la foule (une toutes les 20 s en moyenne)
 export const SPONT_ME = 0.3;             // le joueur n'est choisi que dans cette part des cas où il est le plus proche, et seulement pour un câlin
 export const SPONT_RANGE = 7;            // m : distance maximale du voisin choisi
@@ -44,7 +46,8 @@ export function rand(m: { r: number }): number { m.r = (m.r * 1664525 + 10139042
 export const GROUP_MAX = 3;              // au plus trois d'un même groupe sur une même cible
 export const P_RALLY = 0.6;              // chance qu'un membre du groupe se joigne à la riposte
 export const RALLY_RANGE = 10;           // m : distance maximale d'un membre du groupe
-const attacking = (m: Mind, to: number) => m.to === to && (m.act === A_PUNCH || m.act === A_TAKE) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
+const hostile = (act: number) => act === A_PUNCH || act === A_TAKE || act === A_KICK;
+const attacking = (m: Mind, to: number) => m.to === to && hostile(m.act) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
 // La cible `to` est-elle déjà prise ? Un inconnu (hors du groupe de `self`) l'attaque déjà, ou GROUP_MAX membres du groupe le font.
 // Une personne seule n'est donc jamais attaquée par deux inconnus à la fois ; un groupe provoqué peut riposter ensemble, à trois au plus.
 export function attacked(minds: readonly Mind[], to: number, self: Mind | null): boolean {
@@ -74,23 +77,23 @@ function flee(m: Mind, dx: number, dy: number, speed = NPC_FLEE, t = NPC_FLEE_T)
 function rest(m: Mind): void { m.mode = M_IDLE; m.act = A_NONE; m.t = 0; m.n = 0; }
 
 // --- Réactions (appelées par le jeu quand le geste porte sur ce personnage) ---
-// Frappé par `from` ; (dx, dy) : direction de l'attaquant vers lui ; floored : troisième coup, il tombe ; kind : 'ped' ou 'dummy'.
+// Frappé par `from` (coup de poing ou coup de pied, même réaction) ; (dx, dy) : direction de l'attaquant vers lui ; floored : troisième coup, il tombe ; kind : 'ped' ou 'dummy'.
 export function onPunched(m: Mind, minds: readonly Mind[], from: number, dx: number, dy: number, floored: boolean, dummy = false): void {
   if (m.calm) return;
   if ((m.mode === M_CHASE || m.mode === M_LATER) && m.to === from && m.act !== A_HUG) { if (floored) m.mode = M_LATER, m.t = NPC_LATER_T; return; }   // déjà décidé à rendre
   const r = rand(m), mayHit = m.cd <= 0 && !attacked(minds, from, m);
   if (floored) {                                                                 // au sol : il décidera en se relevant
-    if (mayHit && r < P_TAKE_BACK) later(m, rand(m) < 0.5 ? A_TAKE : A_PUNCH, from);
+    if (mayHit && r < P_TAKE_BACK) { const r2 = rand(m); later(m, r2 < 0.5 ? A_TAKE : r2 >= 1 - P_KICK ? A_KICK : A_PUNCH, from); }
     else if (!dummy) { later(m, A_NONE, from); m.fx = dx; m.fy = dy; }
     return;
   }
-  if (mayHit && r < (dummy ? 0.5 : P_HIT_BACK)) { chase(m, A_PUNCH, from, rand(m) < 0.3 ? 2 : 1); m.mode = M_HOLD; m.t = 0.5; m.n = -m.n; return; }   // reprend ses esprits 0,5 s puis rend
+  if (mayHit && r < (dummy ? 0.5 : P_HIT_BACK)) { const r2 = rand(m); chase(m, r2 >= 1 - P_KICK ? A_KICK : A_PUNCH, from, r2 < 0.3 ? 2 : 1); m.mode = M_HOLD; m.t = 0.5; m.n = -m.n; return; }   // reprend ses esprits 0,5 s puis rend (poing, ou pied)
   if (!dummy && r < P_HIT_BACK + P_FLEE) flee(m, dx, dy);
 }
 // Plaqué par `from` : une fois relevé, se venge parfois, sinon s'éloigne
 export function onTaken(m: Mind, minds: readonly Mind[], from: number, dx: number, dy: number, dummy = false): void {
   if (m.calm) return;
-  if (m.cd <= 0 && !attacked(minds, from, m) && rand(m) < P_TAKE_BACK) later(m, rand(m) < 0.6 ? A_PUNCH : A_TAKE, from);
+  if (m.cd <= 0 && !attacked(minds, from, m) && rand(m) < P_TAKE_BACK) { const r2 = rand(m); later(m, r2 < 0.6 - P_KICK ? A_PUNCH : r2 < 0.6 ? A_KICK : A_TAKE, from); }
   else if (!dummy) { later(m, A_NONE, from); m.fx = dx; m.fy = dy; } else rest(m);
 }
 // Câliné par `from` : rend souvent le câlin quand sa léthargie se termine (le mannequin toujours)
@@ -128,7 +131,7 @@ export function stepMind(m: Mind, minds: readonly Mind[], self: Ped, ready: bool
   if (!ready) return NPC_NOTHING;                                                  // titube ou au sol : il reprendra après
   const dx = tgt ? tgt.x - self.st.x : 0, dy = tgt ? tgt.y - self.st.y : 0, d = Math.hypot(dx, dy);
   if (!tgt || m.t <= 0 || d > NPC_GIVEUP) { rest(m); m.cd = Math.max(m.cd, NPC_CD * 0.5); return NPC_NOTHING; }
-  const reach = m.act === A_PUNCH ? PUNCH_REACH * 0.85 : m.act === A_TAKE ? TAKE_REACH * 0.8 : HUG_REACH;
+  const reach = m.act === A_PUNCH ? PUNCH_REACH * 0.85 : m.act === A_KICK ? KICK_REACH * 0.85 : m.act === A_TAKE ? TAKE_REACH * 0.8 : HUG_REACH;
   if (d <= reach) {
     if (!tgt.ok) return NPC_STAND;                                                 // la cible est protégée ou au sol : il attend à côté
     return NPC_FIRE;
@@ -139,7 +142,7 @@ export function stepMind(m: Mind, minds: readonly Mind[], self: Ped, ready: bool
 export function mindFired(m: Mind): void {
   m.cd = NPC_CD + rand(m) * NPC_CD_RND;
   if (m.act === A_PUNCH && m.n > 1) { m.n--; m.mode = M_HOLD; m.t = PUNCH_CD + 0.1; m.n = -m.n; return; }   // second coup après le délai
-  const hold = m.act === A_TAKE ? 1.9 : m.act === A_HUG ? 1.0 : 0.6;
+  const hold = m.act === A_TAKE ? 1.9 : m.act === A_HUG ? 1.0 : m.act === A_KICK ? 0.9 : 0.6;
   rest(m); m.mode = M_HOLD; m.t = hold;
 }
 

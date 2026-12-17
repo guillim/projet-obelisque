@@ -25,7 +25,8 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
 # Clips embarqués : nom, pack, clip source (ou montage 'Clip:t0-t1,t2-t3|Autre:t0-t1', en secondes), images par seconde, boucle, type ('loco' = cycle de pas recalé en phase)
 # Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
 # bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
-# pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers)
+# pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers) ;
+# pied:côté,ampleur (coup de pied de face écrit ici, voir kickleg : le pack n'en a pas)
 CLIPS = [
     ('idle', 1, 'Idle_Loop', 12, True, 'bras:7,0,-12 buste:4,3 jambes:0.35 paume:-80'),
     ('idle_bras', 2, 'Idle_FoldArms_Loop', 12, True, 'bras:0,-15,-12 buste:4,3 jambes:0.35'),
@@ -47,6 +48,9 @@ CLIPS = [
     # Joué dans le client sur sa propre horloge pendant le vol ; le déplacement vient de la simulation (le clip ne recule que de 5 cm).
     ('chute', 2, 'Hit_Knockback', 30, False, ''),
     ('plaquage', 1, 'Push_Loop:0.0-0.5|Fixing_Kneeling:0.3-1.0,4.0-5.2', 15, False, ''),
+    # Coup de pied (T20) : le pack n'a pas de coup de pied. Le haut du corps vient de Punch_Enter (mise en garde, poings levés) ;
+    # la jambe droite et le buste sont écrits ici (kickleg) : genou levé, jambe qui se détend devant à hauteur de ventre, genou ramené, pied reposé.
+    ('coup_pied', 1, 'Punch_Enter', 30, False, 'jambes:0.5 pied:r,1'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -221,6 +225,20 @@ def settle(q, pel, sk):
         for b, Qn in ((iu, Qu), (il, Ql), (ih, Qh)):
             qn = qmul(Qn, qinv(C[b])); qn = qn * np.sign((qn * q[:, b]).sum(-1, keepdims=True)); q[:, b] = qnorm(q[:, b] * (1 - w) + qn * w)
 
+# Coup de pied de face : clés (fraction du clip ; flexion de hanche, flexion du genou, buste en arrière, en degrés), interpolées sans dépassement.
+# Contact jambe tendue vers 0,36 du clip (0,31 s à vitesse 1 : KICK_IMPACT = 0,3 s dans shared/kick.ts).
+KICK = np.array([[0.00, 0, 0, 0], [0.20, 74, 108, 6], [0.36, 86, 6, 16], [0.48, 82, 14, 14], [0.64, 64, 102, 8], [0.86, 6, 12, 1], [1.00, 0, 0, 0]])
+def kickleg(q, side, k=1.0):
+    """Écrit le coup de pied de face sur un clip : la cuisse, puis la jambe et le pied, tournent autour de l'axe latéral du bassin
+    (flexion de hanche, puis du genou), et le buste part en arrière pour l'équilibre (tête droite, regard vers la cible)."""
+    from scipy.interpolate import PchipInterpolator
+    n = len(q); u = np.arange(n) / (n - 1); hip, knee, lean = (PchipInterpolator(KICK[:, 0], KICK[:, j] * k)(u)[:, None] for j in (1, 2, 3))
+    lat = qrot(q[:, 0], np.array([0, 0, 1.0])); lat[:, 1] = 0; lat = lat / np.linalg.norm(lat, axis=-1, keepdims=True)
+    L = ['thigh_' + side, 'calf_' + side, 'foot_' + side, 'ball_' + side]
+    pre(q, L, axq(lat, hip)); pre(q, L[1:], axq(lat, -knee))
+    pre(q, ['spine_01'], axq(lat, lean / 3)); pre(q, ['spine_02'], axq(lat, lean * 2 / 3)); pre(q, ['neck_01'], axq(lat, lean / 2))
+    pre(q, ['spine_03', 'clavicle_l', 'clavicle_r'] + ARM('l') + ARM('r'), axq(lat, lean))
+
 def montage(g, segs, fps, blend=4):
     """Clip monté à partir de morceaux d'autres clips (même pack) : 'Clip:t0-t1,t2-t3|Autre:t0-t1'. Chaque raccord est fondu
     sur quelques images depuis la dernière image du morceau précédent, pour qu'aucune pose ne saute."""
@@ -281,6 +299,7 @@ def build():
             if opt.startswith('ampli:'): ampli(q, float(opt[6:]))
             if opt.startswith('bras:'): arms(q, dirs, *map(float, opt[5:].split(',')))
             if opt.startswith('balancier:'): swing(q, dirs, *map(float, opt[10:].split(',')))
+            if opt.startswith('pied:'): sd, kk = opt[5:].split(','); kickleg(q, sd, float(kk))
         for opt in kind.split():
             if opt.startswith('pas:'):
                 kl, ks, kb, rise, zmin = map(float, opt[4:].split(',')); pel, clear, v = steps(q, pel, clear / hip, sk, T / n, kl, ks, kb, rise, zmin); clear = clear * hip; speed = v / R[0, 1]

@@ -56,7 +56,8 @@ const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.rele
 // Gestes : clip, vitesse de lecture, corps entier (sinon haut du corps quand la personne bouge), posé au sol par l'os le plus bas, fondu de sortie
 // Chute (troisième coup de poing, plaquage) : le clip « se relever » joué à l'envers (rev) : les genoux cèdent, la personne s'assoit et roule sur le dos, sans vol plané ;
 // elle finit exactement dans la pose allongée d'où part le relevé. Plaquage : l'attaquant se fend, saisit et descend sur un genou puis se relève.
-export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4, ACT_TAKE = 5, ACT_TAKEN = 6;
+// Coup de pied (T20) : genou levé, jambe qui se détend devant, puis reposée ; appui sur l'autre pied (clip écrit dans tools/anim/retarget.py).
+export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4, ACT_TAKE = 5, ACT_TAKEN = 6, ACT_KICK = 7;
 const ACTS = [
   { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16, in: 0.07 },
   { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16, in: 0.07 },
@@ -65,6 +66,7 @@ const ACTS = [
   { clip: UP, rate: 1.7, full: true, out: 0, in: 0.1, rev: true },
   { clip: CLIPS.plaquage, rate: 1.2, full: true, out: 0.25, in: 0.14, feet: true },
   { clip: UP, rate: 1.4, full: true, out: 0, in: 0.12, rev: true },
+  { clip: CLIPS.coup_pied, rate: 1, full: true, out: 0.15, in: 0.06, feet: true },
 ];
 /** Durée d'un geste en secondes (à sa vitesse de lecture). */
 export const actDuration = (k: number) => ACTS[k].clip.dur / ACTS[k].rate;

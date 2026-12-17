@@ -1,6 +1,6 @@
 // Personnages non joueurs (T19) : réactions et limites, sans rendu.
 import { describe, expect, it } from 'vitest';
-import { GROUP_MAX, rally, A_HUG, A_NONE, A_PUNCH, A_TAKE, attacked, makeMind, makeMinds, mindFired, M_CHASE, M_FLEE, M_HOLD, M_IDLE, M_LATER, NPC_CD, NPC_FIRE, NPC_STEER, NPC_GO, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { GROUP_MAX, rally, A_HUG, A_KICK, A_NONE, A_PUNCH, A_TAKE, attacked, makeMind, makeMinds, mindFired, M_CHASE, M_FLEE, M_HOLD, M_IDLE, M_LATER, NPC_CD, NPC_FIRE, NPC_STEER, NPC_GO, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { makeBody, makePeds, stepPeds, type Ped } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
 import { PUNCH_CD, PUNCH_HOLD, PUNCH_REACH } from '@shared/punch';
@@ -23,7 +23,8 @@ describe('personnages non joueurs', () => {
   it('frappés, ils rendent parfois le coup, fuient parfois, et le tirage est reproductible', () => {
     const tally = (seed: number) => { const t = { hit: 0, flee: 0, none: 0 };
       for (let i = 0; i < 400; i++) { const m = makeMind(seed + i); onPunched(m, [m], ME, 1, 0, false);
-        if (m.act === A_PUNCH) t.hit++; else if (m.mode === M_FLEE) t.flee++; else t.none++; }
+        if (m.act === A_PUNCH || m.act === A_KICK) t.hit++; else   // rend le coup : poing, ou pied (T20)
+        if (m.mode === M_FLEE) t.flee++; else t.none++; }
       return t; };
     const a = tally(1), b = tally(1);
     expect(a).toEqual(b);
