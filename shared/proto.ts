@@ -66,7 +66,6 @@ export const DUO_PRESS_MIN_MS = 600;     // l'étranglement demandé plus tôt e
 export const DUO_PRESS_MAX_MS = 3700;    // fenêtre de 3400 ms (pose de contrôle 1400 ms + CHOKE_WAIT_S) plus la marge réseau
 export const DUO_END_MS = 5267;          // sans étranglement : fin de la séquence après le départ (attente de 3400 ms sur la pose de contrôle, puis relâchement et relevé jusqu'à l'image 103)
 export const DUO_END_PRESS_MS = 5467;    // avec étranglement : fin après la pression (serrage 333 ms, CHOKE_S, puis 32 images de relâchement et de relevé)
-export const DUO_GRACE_MS = 600;         // le serveur libère les deux un peu après la fin théorique (horloges des téléphones décalées de quelques dizaines de ms)
 export const DUO_MAX_MS = 11000;         // borne absolue : au-delà, le serveur libère les deux même si tous les messages se sont perdus
 export const DUO_SAFE_AFTER_MS = 5000;   // protection (plaquage, poing, pied) de la personne tenue, comptée à partir de la fin de la séquence
 export const TAKE_SAFE_MS = 8000;    // après un plaquage reçu, un joueur ne peut plus être ni plaqué ni frappé pendant ce temps

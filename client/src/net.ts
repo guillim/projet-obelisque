@@ -23,6 +23,7 @@ export const net = {
   onChoke: (_from: number, _T: number) => { /* remplacé par le jeu */ },
   onDuoEnd: (_from: number, _to: number, _why: string, _vx: number, _vy: number) => { /* remplacé par le jeu */ },
   onDuoNo: () => { /* remplacé par le jeu */ },
+  onReset: () => { /* remplacé par le jeu : coupure ou nouvelle connexion, fin propre de toute prise */ },
   /** Heure du serveur (ms, Date.now() côté serveur) convertie en horloge de ce téléphone (performance.now()) ; sans mesure encore, l'instant présent. */
   local: (T: number): number => (srvOff === null ? performance.now() : T + srvOff),
 };
@@ -48,7 +49,7 @@ function open(): void {
     const msg = JSON.parse(e.data as string);
     const at = performance.now();
     switch (msg.t) {
-      case 'welcome': net.id = msg.id; net.online = true; net.onChange(); break;
+      case 'welcome': net.onReset(); net.id = msg.id; net.online = true; net.onChange(); break;
       case 'roster': net.roster.clear(); for (const [id, name, color, pf = 0] of msg.l) net.roster.set(id, { name, color, pf }); net.onChange(); break;
       case 'board': net.board = msg.l; net.onChange(); break;
       case 'hug': net.onHug(msg.from, msg.to); break;
@@ -80,7 +81,7 @@ function open(): void {
     }
   };
   sock.onclose = () => {
-    const was = net.online; net.online = false; net.aiS = null; net.it = -1; buffers.clear(); claimCb?.(false); claimCb = null;
+    net.onReset(); const was = net.online; net.online = false; net.aiS = null; net.it = -1; buffers.clear(); claimCb?.(false); claimCb = null;
     if (was) net.onChange();
     // Hors d'un vrai serveur (page d'essai, fichier local) : on reste en solo sans insister.
     if (everConnected || attempts < 2) setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500);

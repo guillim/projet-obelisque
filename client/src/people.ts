@@ -15,7 +15,9 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** Geste en cours (ACT_*) et secondes écoulées depuis son départ ; ignoré avant 0 et après la fin du geste. */
   act?: number; actT?: number;
   /** Prise au sol à deux (ACT_DUO_*) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip. */
-  ax?: number; ay?: number; ah?: number }
+  ax?: number; ay?: number; ah?: number;
+  /** Poids du geste de prise (0..1), pour effacer un élan manqué ; absent : 1. */
+  aw?: number }
 export const ACT_DUO_A = 8, ACT_DUO_B = 9;   // prise au sol à deux (T18) : auteur, personne tenue
 export const ACT_PUNCH_R = 1, ACT_PUNCH_L = 2, ACT_HIT = 3, ACT_TAKE = 4, ACT_DOWN = 5;   // direct du droit, direct du gauche, coup encaissé, plaquage donné, plaquage reçu
 export const ACT_KICK = 9;   // coup de pied de face (T19) ; 6 à 8 sont laissés aux états du plaquage au sol (T18)
@@ -376,7 +378,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         ff = Math.min(FALL.n - 1, FALL_MAP[k - 1][1] + (FALL_MAP[k][1] - FALL_MAP[k - 1][1]) * (at - FALL_MAP[k - 1][0]) / (FALL_MAP[k][0] - FALL_MAP[k - 1][0])); fw = sstep(0, 0.1, at) * (1 - sstep(FALL_END, DOWN_LEN, at)); flay = sstep(4.5, 6.5, ff); }
       else if (duo && act === ACT_DUO_B) { fc = DUO_B; ff = at * PRISE.fps; fw = sstep(0, 0.12, at) * (1 - sstep(DUO_FREE, DUO_FREE + 0.3, at)); flay = sstep(0.35, 0.7, at); }
       else if (duo) { const f = at * PRISE.fps, two = f >= PRISE.ctrl; fc = two ? DUO_A2 : DUO_A; ff = two ? f - PRISE.ctrl : f;
-        fw = sstep(0, 0.12, at) * (1 - sstep(DUO_END - 0.25, DUO_END, at)); flay = sstep(0.5, 0.8, at) * (1 - sstep(DUO_END - 1.3, DUO_END - 0.7, at)); }
+        fw = sstep(0, 0.12, at) * (1 - sstep(DUO_END - 0.25, DUO_END, at)) * (q.aw ?? 1); flay = sstep(0.5, 0.8, at) * (1 - sstep(DUO_END - 1.3, DUO_END - 0.7, at)); }
       else if (fallT[i] >= 0) {   // projeté par une voiture : départ sur l'horloge, pose en l'air tenue tant que le corps vole, réception dès qu'il touche le sol
         const ft = fallT[i]; let f = 0.6 + Math.min(1, ft / FLY_UP_S) * (FLY_AIR - 0.6) + Math.min(1.2, Math.max(0, ft - FLY_UP_S) * 1.5), fade = 1;
         if (landT[i] < 0 && ft >= FLY_UP_S && (q.lift ?? 0) < 0.04) { landT[i] = ft; airF[i] = f; }

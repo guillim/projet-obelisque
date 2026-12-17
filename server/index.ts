@@ -5,7 +5,7 @@ import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD, makeProps } from '../shared/world';
 import { DUO_DIMS, duoFits } from '../shared/duo';
-import { AI_CARS, CAR_SPAWNS, DUO_END_MS, DUO_END_PRESS_MS, DUO_GRACE_MS, DUO_MAX_MS, DUO_PRESS_MAX_MS, DUO_PRESS_MIN_MS, DUO_SAFE_AFTER_MS, HUG_MS, KICK_PUNCH_GAP_MS, KICK_RANGE, MAX_PLAYERS, MIN_LAP_S, PUNCH_RANGE, PUNCH_SAFE_MS, SEND_HZ, TAKE_RANGE, TAKE_SAFE_MS } from '../shared/proto';
+import { AI_CARS, CAR_SPAWNS, DUO_END_MS, DUO_END_PRESS_MS, DUO_MAX_MS, DUO_PRESS_MAX_MS, DUO_PRESS_MIN_MS, DUO_SAFE_AFTER_MS, HUG_MS, KICK_PUNCH_GAP_MS, KICK_RANGE, MAX_PLAYERS, MIN_LAP_S, PUNCH_RANGE, PUNCH_SAFE_MS, SEND_HZ, TAKE_RANGE, TAKE_SAFE_MS } from '../shared/proto';
 import { sightBlocked } from '../shared/walker';
 import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
 
@@ -148,21 +148,28 @@ function onMessage(room: Room, p: Player, raw: string): void {
       break;
     }
     case 'duo': {
-      // Prise au sol à deux (T18) : même droit que l'ancien plaquage (à pied, debout, pas en léthargie, délai de 5,5 s), cible à pied, debout, à portée, en vue, ni câlinée, ni protégée (8 s), ni déjà dans une prise,
-      // et l'ancrage envoyé par l'attaquant doit correspondre aux positions connues, au cap d'attaque et à la place réelle (décor, mobilier debout, voitures, bord de la carte : shared/duo.ts).
-      // Refus : « duono » à l'attaquant seul, rien ne se joue.
+      // Prise au sol à deux (T18) : même droit que l'ancien plaquage (à pied, debout, pas en léthargie, délai de 5,5 s, pas de voiture réclamée), cible à pied, debout, à portée (+1,2 m de marge réseau, comme le poing),
+      // en vue, ni câlinée, ni protégée (8 s), ni déjà dans une prise. L'ancrage n'est pas cru sur parole : le serveur le recalcule depuis SES positions des deux joueurs (la cible court : la sienne,
+      // vue à l'arrivée du message, est en retard de l'aller-retour, alors qu'une exigence de 1,6 m près de la position connue refusait toute cible en mouvement). Il garde le cap proposé s'il reste
+      // à moins de 1,2 rad de la direction attaquant → cible et la position de départ de l'attaquant si elle est à 1,6 m de la sienne, puis rejoue le test de place sur l'ancrage corrigé
+      // (autres caps : de part et d'autre, comme le client). Refus : « duono » à l'attaquant seul, rien ne se joue, ni délai consommé ni protection donnée.
       const now = Date.now(), to = room.players.get(num(msg.to, 0, 1e9, -1) | 0);
-      const ox = num(msg.ox, -WORLD.halfW, WORLD.halfW), oy = num(msg.oy, -WORLD.halfH, WORLD.halfH), sx = num(msg.sx, -WORLD.halfW, WORLD.halfW), sy = num(msg.sy, -WORLD.halfH, WORLD.halfH);
-      const h = num(msg.h, -10, 10), dh = num(msg.dh, -4, 4);
-      const ok = !!to && to !== p && p.ready && to.ready && !p.duo && !to.duo && p.m === 0 && to.m === 0 && p.tl <= 0.3 && to.tl <= 0.3 && now >= p.takeCd && now >= p.lull && now >= to.takeSafe && now >= to.lull
-        && Math.hypot(to.x - p.x, to.y - p.y) <= TAKE_RANGE + 1.2 && !sightBlocked(p.x, p.y, to.x, to.y)
-        && Math.hypot(ox - to.x, oy - to.y) <= 1.6 && Math.hypot(sx - p.x, sy - p.y) <= 1.6 && Math.hypot(ox - sx, oy - sy) <= TAKE_RANGE + 1.4
-        && Math.abs(Math.atan2(Math.sin(h - Math.atan2(oy - sy, ox - sx)), Math.cos(h - Math.atan2(oy - sy, ox - sx)))) <= 1.2   // l'axe de l'attaque part de moi vers la cible (au plus 1 rad d'écart autour d'elle)
-        && duoFits(ox, oy, Math.cos(h), Math.sin(h), sx, sy, DUO_DIMS, [...room.cars, ...room.ai.map(a => a.st)], duoProps(room));
-      if (!ok || !to) { send(p, { t: 'duono' }); break; }
+      const ok0 = !!to && to !== p && p.ready && to.ready && !p.duo && !to.duo && p.m === 0 && to.m === 0 && p.car === -1 && to.car === -1 && p.tl <= 0.3 && to.tl <= 0.3 && now >= p.takeCd && now >= p.lull && now >= to.takeSafe && now >= to.lull
+        && !!to && Math.hypot(to.x - p.x, to.y - p.y) <= TAKE_RANGE + 1.2 && !sightBlocked(p.x, p.y, to.x, to.y);
+      let fit: { h: number; dh: number; sx: number; sy: number } | null = null;
+      if (ok0 && to) {
+        const px = num(msg.sx, -WORLD.halfW, WORLD.halfW), py = num(msg.sy, -WORLD.halfH, WORLD.halfH), hp = num(msg.h, -10, 10);
+        const sx = Math.hypot(px - p.x, py - p.y) <= 1.6 ? px : p.x, sy = sx === px ? py : p.y;
+        const a0 = Math.atan2(to.y - sy, to.x - sx), wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
+        const cands = Math.abs(wrap(hp - a0)) <= 1.2 ? [hp] : [];
+        for (const da of [0, 0.5, -0.5, 1, -1]) cands.push(a0 + da);
+        const blockers = [...room.cars, ...room.ai.map(a => a.st)], props = duoProps(room);
+        for (const h of cands) if (duoFits(to.x, to.y, Math.cos(h), Math.sin(h), sx, sy, DUO_DIMS, blockers, props)) { fit = { h, dh: wrap(to.h - (h + Math.PI)), sx, sy }; break; }
+      }
+      if (!fit || !to) { send(p, { t: 'duono' }); break; }
       p.takeCd = now + 5500; p.punchCd = Math.max(p.punchCd, now + 700); to.takeSafe = now + TAKE_SAFE_MS; to.punchSafe = Math.max(to.punchSafe, now + TAKE_SAFE_MS);
       const d: DuoS = { from: p, to, t0: now, press: 0 }; p.duo = to.duo = d; room.duos.add(d);
-      duoAnchor.set(d, { ox, oy, h, sx, sy, dh });
+      duoAnchor.set(d, { ox: r2(to.x), oy: r2(to.y), h: +fit.h.toFixed(3), sx: r2(fit.sx), sy: r2(fit.sy), dh: +fit.dh.toFixed(3) });
       broadcast(room, duoMsg(d));
       break;
     }
@@ -174,9 +181,13 @@ function onMessage(room: Room, p: Player, raw: string): void {
       break;
     }
     case 'duoend': {
-      // Un membre d'une prise signale qu'une voiture de la circulation l'a percuté (hit : les deux sont projetés) ou qu'il ne peut pas la jouer (monté en voiture) : la prise s'arrête pour tous
+      // Seul le serveur termine une prise (fin théorique, départ, voiture, délai). Un membre ne peut que signaler ce que le serveur peut recouper : une voiture de la circulation (ou conduite par un joueur)
+      // à moins de 8 m de lui (« hit » : les deux sont projetés), ou lui-même monté en voiture (abandon). Tout autre « duoend » (forgé par la cible, une tierce personne) est ignoré.
       const d = p.duo; if (!d) return;
-      endDuo(room, d, msg.hit === true ? 'hit' : 'abort', num(msg.vx, -45, 45), num(msg.vy, -45, 45));
+      if (msg.hit === true) {
+        const near = room.ai.some(a => Math.hypot(a.st.x - p.x, a.st.y - p.y) < 8) || [...room.players.values()].some(o => o !== p && o.m === 1 && Math.hypot(o.x - p.x, o.y - p.y) < 8);
+        if (near) endDuo(room, d, 'hit', num(msg.vx, -45, 45), num(msg.vy, -45, 45));
+      } else if (p.m !== 0 || p.car >= 0) endDuo(room, d, 'abort');
       break;
     }
     case 'prop': {
@@ -213,15 +224,15 @@ function tick(): void {
     if (ready.length < 2) { if (room.it !== -1) { room.it = -1; broadcast(room, { t: 'tag', it: -1 }); } }
     else {
       if (!it || !it.ready) { it = ready[Math.floor(Math.random() * ready.length)]; room.it = it.id; room.tagCd = now + 3000; broadcast(room, { t: 'tag', it: it.id }); }
-      else if (now > room.tagCd) for (const o of ready) {
-        if (o === it || (o.id === room.prevIt && now < room.noBack)) continue;   // pas de « retour à l'envoyeur » pendant 6 s
+      else if (now > room.tagCd && !it.duo) for (const o of ready) {
+        if (o === it || o.duo || (o.id === room.prevIt && now < room.noBack)) continue;   // pas de « retour à l'envoyeur » pendant 6 s
         if (Math.hypot(o.x - it.x, o.y - it.y) < (it.m === 0 && o.m === 0 ? 1.4 : 3.4)) { room.prevIt = it.id; room.noBack = now + 6000; room.it = o.id; room.tagCd = now + 3000; broadcast(room, { t: 'tag', it: o.id }); break; }
       }
     }
     // Prises au sol : fin théorique, délai absolu, ou l'un des deux a quitté la salle, est monté dans une voiture ou n'est plus à pied
     for (const d of [...room.duos]) {
       const gone = !room.players.has(d.from.id) || !room.players.has(d.to.id), car = d.from.m !== 0 || d.to.m !== 0 || d.from.car >= 0 || d.to.car >= 0;
-      const end = Math.min(d.t0 + DUO_MAX_MS, (d.press ? d.press + DUO_END_PRESS_MS : d.t0 + DUO_END_MS) + DUO_GRACE_MS);
+      const end = Math.min(d.t0 + DUO_MAX_MS, d.press ? d.press + DUO_END_PRESS_MS : d.t0 + DUO_END_MS);
       if (gone) endDuo(room, d, 'left'); else if (car) endDuo(room, d, 'car'); else if (now >= end) endDuo(room, d, now >= d.t0 + DUO_MAX_MS ? 'timeout' : 'done');
     }
     const ps: number[][] = [];

@@ -225,6 +225,7 @@ const D = await mkPlayer('Dora', 0xe07fa5), E = await mkPlayer('Eli', 0x8e6fc9),
 await sleep(1500);
 const id = P => P.evaluate(() => window.__game.net.id);
 const [iD, iE, iF, iG] = [await id(D), await id(E), await id(F), await id(G)], iB = await id(B), iC = await id(C);
+const freeCar = P => P.evaluate(() => { const g = window.__game, i = g.net.carOwner.findIndex(o => o === -1), [x, y] = g.net.carPos[i]; return { i, x, y }; });
 const nDuo = P => P.evaluate(() => window.__game.duoAll().length);
 const wk = P => P.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -285,13 +286,13 @@ await Promise.all([D, E].map(P => P.evaluate(() => { const g = window.__game; g.
 const p2 = [await wk(D), await wk(E)];
 check('pendant la prise, le joystick et « monter en voiture » sont ignorés (auteur et cible immobiles)', dist(p1[0], p2[0]) < 0.05 && dist(p1[1], p2[1]) < 0.05 && await D.evaluate(() => window.__game.mode() === 'foot') && await E.evaluate(() => window.__game.mode() === 'foot'), JSON.stringify([p1, p2]));
 await Promise.all([D, E].map(P => P.evaluate(() => window.__game.stick(0, 0))));
+// Pas de fin anticipée : jugé avant la fin attendue de F→G (5,3 s) ; les captures retardent le calendrier, la condition porte donc sur l'instant réellement atteint
+await at(4900);
+check(`à ${((Date.now() - tS) / 1000).toFixed(1)} s (avant 5,3 s) les deux prises sont encore en cours : pas de fin anticipée`, Date.now() - tS < 5200 && await D.evaluate(() => !!window.__game.duo()) && await F.evaluate(() => !!window.__game.duo()) && await G.evaluate(() => !!window.__game.duo()), JSON.stringify(await Promise.all([D, E, F, G].map(P => P.evaluate(() => window.__game.duo())))));
 await at(5400); await agree('instant 3 (5,4 s, après les trois frappes) : mêmes racines sur les cinq téléphones');
 check('les trois frappes au sol sont jouées partout', (await Promise.all(all5.map(P => P.evaluate(i => window.__game.duoAll().find(q => q.from === i)?.taps ?? -1, iD)))).every(n => n === 3));
 await E.evaluate(() => window.__game.render()); await E.screenshot({ path: '../qa/t18o-cible-3.jpg', type: 'jpeg', quality: 78 }); await A.evaluate(() => window.__game.render()); await A.screenshot({ path: '../qa/t18o-tierce-3.jpg', type: 'jpeg', quality: 78 });
-// Fins : D→E à 7,1 s (pression à 1,6 s), F→G à 6,9 s (sans pression) ; tant qu'elles ne sont pas finies, les deux sont encore pris
-const e49 = Date.now() - tS;   // les captures retardent le calendrier : on juge à l'instant réellement atteint (fin attendue de F→G à 5,3 s, de D→E à 7,1 s)
-await at(4900);
-check(`à ${((Date.now() - tS) / 1000).toFixed(1)} s (avant 5,3 s) les deux prises sont encore en cours : pas de fin anticipée`, Date.now() - tS > 5100 || await D.evaluate(() => !!window.__game.duo()) && await F.evaluate(() => !!window.__game.duo()) && await G.evaluate(() => !!window.__game.duo()), JSON.stringify(await Promise.all([D, E, F, G].map(P => P.evaluate(() => window.__game.duo())))));
+// Fins : D→E à 7,1 s (pression à 1,6 s), F→G à 5,3 s (sans pression) ; tant qu'elles ne sont pas finies, les deux sont encore pris
 await at(5900);
 check(`F→G (sans étranglement) est finie à ${((Date.now() - tS) / 1000).toFixed(1)} s (fin attendue à 5,3 s), D→E toujours en cours`, Date.now() - tS < 5600 || await F.evaluate(() => !window.__game.duo()) && await G.evaluate(() => !window.__game.duo()) && await D.evaluate(() => !!window.__game.duo()) && await F.evaluate(() => window.__game.meBody.down === 0));
 await at(7900);
@@ -305,9 +306,15 @@ check('Eli, la cible, est debout et reprend la main', dist(e1, e2) > 0.5 && awai
 await put(D, 60, -10, 0); await put(B, 60, -8.7); await sleep(900);
 const tH = Date.now(); await rawDuo(D, iB); await sleep(1300);
 check('D→B acceptée (le délai est passé, Bob n\'est pas protégé)', (await nDuo(A)) === 1);
-await B.evaluate(() => window.__game.sendDuoEnd(8, 0, true)); await sleep(800);   // ce que Bob envoie quand une voiture de la circulation le touche (la détection elle-même : duo.mjs, hors ligne)
+// Le serveur ne croit un « choc de voiture » que s'il le recoupe : ici une voiture conduite par Alice, amenée à 3 m de Bob
+await B.evaluate(() => window.__game.sendDuoEnd(8, 0, true)); await sleep(500);
+check('« choc de voiture » signalé sans aucune voiture à portée : ignoré, la prise continue', (await Promise.all([A, D, B].map(nDuo))).every(n => n === 1));
+const fc = await freeCar(A); await put(A, fc.x + 3, fc.y); await A.evaluate(async () => { const g = window.__game; for (let k = 0; k < 6; k++) { g.run(4); await new Promise(r => setTimeout(r, 120)); } g.enter(); await new Promise(r => setTimeout(r, 700)); });
+const aCar = await A.evaluate(() => { const g = window.__game; const i = g.driving(); if (i >= 0) g.setCar(i, { x: 63, y: -6, vx: 0, vy: 0, vf: 0 }); return [g.mode(), i]; }); await sleep(1100);
+await B.evaluate(() => window.__game.sendDuoEnd(8, 0, true)); await sleep(800);   // ce que Bob envoie quand une voiture le touche (la détection elle-même : duo.mjs, hors ligne)
 check('choc de voiture signalé par la personne tenue : la prise s\'arrête pour tous, les deux sont projetés', (await Promise.all([A, C, D, B].map(nDuo))).every(n => n === 0) && await D.evaluate(() => window.__game.meBody.down > 0 || window.__game.meBody.tilt > 0) && await B.evaluate(() => window.__game.meBody.down > 0));
-await sleep(6500);
+await A.evaluate(async ([i, fx, fy]) => { const g = window.__game; if (i >= 0) g.setCar(i, { x: fx, y: fy, vx: 0, vy: 0, vf: 0 }); await new Promise(r => setTimeout(r, 1100)); g.exit(); await new Promise(r => setTimeout(r, 500)); }, [aCar[1], fc.x, fc.y]);
+await sleep(6000);
 check('puis les deux se relèvent', await D.evaluate(() => window.__game.meBody.down === 0 && window.__game.meBody.tilt === 0) && await B.evaluate(() => window.__game.meBody.down === 0 && window.__game.meBody.tilt === 0));
 // Chloé plaque Eli (protection passée) ; Hugo arrive en cours de prise ; Chloé se déconnecte au milieu : Eli est libéré, debout
 await sleep(Math.max(0, tS + 14000 - Date.now()));
@@ -332,5 +339,113 @@ const W = win[0] ? F : G; await sleep(900); await H.close(); await sleep(900);
 check('la cible se déconnecte en pleine prise : le gagnant est libéré, personne ne reste bloqué', (await nDuo(A)) === 0 && await W.evaluate(() => !window.__game.duo() && window.__game.meBody.down === 0));
 await W.evaluate(() => window.__game.stick(0, 1)); await sleep(600); const w1 = await wk(W); await sleep(500); const w2 = await wk(W); await W.evaluate(() => window.__game.stick(0, 0));
 check('le gagnant reprend la main', dist(w1, w2) > 0.5);
+// --- Latence (T18 correctifs de relecture) : mandataire retardant le WebSocket de 75 ms dans chaque sens, foule présente ---
+{
+  const http = await import('node:http'), { createRequire } = await import('node:module');
+  const { WebSocketServer, WebSocket: WS } = createRequire(process.cwd() + '/../server/package.json')('ws');
+  const DELAY = 75, proxyPort = await freePort(), conns = new Set();
+  const proxy = http.createServer((req, res) => { const u = http.request({ host: '127.0.0.1', port: PORT, path: req.url, method: req.method, headers: req.headers }, r => { res.writeHead(r.statusCode, r.headers); r.pipe(res); }); u.on('error', () => res.destroy()); req.pipe(u); });
+  const pw = new WebSocketServer({ server: proxy, path: '/ws' });
+  pw.on('connection', c => {
+    const u = new WS(`ws://127.0.0.1:${PORT}/ws`), q = []; let open = false; conns.add(c);
+    u.on('open', () => { open = true; q.splice(0).forEach(s => u.send(s)); });
+    c.on('message', d => { const s = d.toString(); setTimeout(() => { if (open && u.readyState === 1) u.send(s); else if (!open) q.push(s); }, DELAY); });
+    u.on('message', d => { const s = d.toString(); setTimeout(() => { if (c.readyState === 1) c.send(s); }, DELAY); });
+    u.on('close', () => { conns.delete(c); try { c.close(); } catch {} }); u.on('error', () => {}); c.on('close', () => { conns.delete(c); try { u.close(); } catch {} }); c.on('error', () => {});
+  });
+  await new Promise(r => proxy.listen(proxyPort, r));
+  for (const ctx of b.contexts()) await ctx.close(); await sleep(1500);
+  const mk = async (name, color) => {
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('lat ' + name + ': ' + e));
+    await p.goto(`http://localhost:${proxyPort}/#test`); await p.waitForFunction(() => window.__game);
+    await p.evaluate(([n, c]) => { const g = window.__game; g.begin(n, c); window.__rec = null;
+      window.__loop = setInterval(() => { g.run(1); const R = window.__rec; if (!R) return; const o = { t: performance.now() }; for (const c of R.codes) { const dr = g.duoRoot(c), r = g.remotes().find(q => q.id === c); const nat = c === g.net.id ? [g.walker.x, g.walker.y] : r ? [r.x, r.y] : null;
+        if (dr && dr.t > 1.3) o[c] = null;   // après la pose de contrôle (1,4 s) le clip change : la racine imposée saute et le clip la compense, ce n'est plus la position du corps
+        else if (dr && nat) { const k = Math.max(0, Math.min(1, dr.t / 0.12)), w = k * k * (3 - 2 * k) * (dr.w ?? 1); o[c] = [nat[0] + (dr.x - nat[0]) * w, nat[1] + (dr.y - nat[1]) * w, 1]; }   // position réellement dessinée : la racine du clip n'est suivie qu'au poids du geste (people.ts)
+        else o[c] = dr ? [dr.x, dr.y, 1] : nat ? [nat[0], nat[1], 0] : null; } R.rows.push(o); }, 16); }, [name, color]);
+    return p;
+  };
+  const X = await mk('Xavier', 0xd8583f), Y = await mk('Yvon', 0x3f78c9), Z = await mk('Zoé', 0x5aa469);
+  await sleep(2500);
+  const [iX, iY, iZ] = [await id(X), await id(Y), await id(Z)];
+  const putC = (P, x, y, h = 0) => P.evaluate(([x, y, h]) => { const g = window.__game; g.setWalker({ x, y, vx: 0, vy: 0, h }, h); }, [x, y, h]);   // la foule reste en place
+  check('latence : trois joueurs connectés par le mandataire, foule présente', await Z.evaluate(() => window.__game.net.roster.size) === 3 && await X.evaluate(() => window.__game.peds.length > 10));
+  const rec = (P, codes) => P.evaluate(codes => { window.__rec = { codes, rows: [] }; }, codes);
+  const jumps = async (P, label) => { const R = await P.evaluate(() => { const r = window.__rec; window.__rec = null; return r; }); const out = {};
+    for (const c of R.codes) { let mx = 0, n = 0; for (let k = 1; k < R.rows.length; k++) { const a = R.rows[k - 1][c], q = R.rows[k][c]; if (!a || !q || !(a[2] || q[2])) continue; const dt = Math.max(R.rows[k].t - R.rows[k - 1].t, 16.7), d = Math.hypot(q[0] - a[0], q[1] - a[1]) * 16.7 / dt; n++; if (d > mx) mx = d; } out[c] = [+mx.toFixed(3), n]; }
+    return out; };
+  const waitDuo = async (Ps, n, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if ((await Promise.all(Ps.map(nDuo))).every(v => v === n)) return true; await sleep(60); } return false; };
+  // Appui sur un joueur qui court (plein stick) ou marche (demi-stick) en travers à environ 1,2 m devant l'auteur ; planche : sa propre vue toutes les 50 ms, depuis l'appui
+  const press = (P, to, doStrip) => P.evaluate(async ([yId, strip]) => {
+    const g = window.__game; let guard = 0;
+    for (;;) { const r = g.remotes().find(q => q.id === yId); if (r && Math.hypot(r.x - g.walker.x, r.y - g.walker.y) < 1.45) break; await new Promise(r => setTimeout(r, 2)); if (++guard > 4000) return null; }
+    const t0 = performance.now(); g.takedown(); const sync = g.duoRoot(g.net.id), duoAtPress = !!g.duo();
+    const frames = [], cv = document.querySelector('canvas'), sm = document.createElement('canvas'); sm.width = 422; sm.height = 195; const cx = sm.getContext('2d');
+    for (let k = 0; strip && k <= 12; k++) { const w = t0 + k * 50 - performance.now(); if (w > 0) await new Promise(r => setTimeout(r, w)); g.render(); cx.drawImage(cv, 0, 0, 422, 195); frames.push([Math.round(performance.now() - t0), sm.toDataURL('image/jpeg', 0.72)]); }
+    return { sync, duoAtPress, frames };
+  }, [to, doStrip]);
+  const crossing = async (att, tgt, tcode, ps, stickY, strip) => {   // l'auteur X en (60,-10) face à l'est ; la cible part 4 m plus au sud, monte vers le nord et passe à 1,3 m devant
+    await putC(att, 60.1, -10, 0); await putC(tgt, 61.3, -15, 1.57); await sleep(1500);
+    await Promise.all(ps.map(P => rec(P, [iX, iY, iZ]))); await tgt.evaluate(s => { const g = window.__game; window.__w = setInterval(() => { g.walker.vx = 0; g.walker.vy = s; }, 16); }, stickY);   // vitesse imposée (5,5 m/s : course ; 1,8 m/s : marche)
+    const r = await press(att, tcode, strip); await tgt.evaluate(() => clearInterval(window.__w)); return r;
+  };
+  // 1. cible qui court : acceptée comme à 0 ms
+  const r0 = await crossing(Y, Z, iZ, [Y], 1.8, false);   // d'abord une cible qui marche (Yvon → Zoé), puis qui court (Xavier → Yvon)
+  check('latence 150 ms : une cible qui marche à 1,2 m devant est plaquée', !!r0 && await waitDuo([Y, Z], 1, 1500), JSON.stringify(r0 && r0.sync));
+  await waitDuo([X, Y, Z], 0, 9000); await sleep(2500);
+  await X.setViewportSize({ width: 422, height: 195 });   // la planche : une image rendue coûte moins cher en petit (même cadrage, moitié de résolution), pour tenir le pas de 50 ms
+  const r1 = await crossing(X, Y, iY, [X, Y, Z], 5.5, true);
+  const accepted = r1 && await waitDuo([X, Y, Z], 1, 1500);
+  check('latence 150 ms : une cible qui court (plein stick) à 1,2 m devant est plaquée (acceptée, comme à 0 ms)', !!accepted, JSON.stringify(r1 && { sync: r1.sync, duoAtPress: r1.duoAtPress }));
+  check('l\'élan de l\'auteur part dans l\'image de l\'appui (avant la réponse du serveur, 150 ms plus tard)', !!r1 && r1.sync && r1.sync.act === 8 && r1.duoAtPress === false, JSON.stringify(r1 && r1.sync));
+  if (r1) { const fs = await import('node:fs'); fs.mkdirSync('../qa/.t18', { recursive: true }); r1.frames.forEach(([t, d], i) => fs.writeFileSync(`../qa/t18l-bande-${String(i).padStart(2, '0')}-${t}ms.jpg`, Buffer.from(d.split(',')[1], 'base64')));
+    console.log('bande de l\'auteur (ms depuis l\'appui) :', r1.frames.map(f => f[0]).join(' ')); }
+  await sleep(1700);
+  const jr = await Promise.all([X, Y, Z].map(P => jumps(P, '')));
+  const mxj = jr.map(o => Math.max(...Object.values(o).map(v => v[0])));
+  const lim = (o, aut) => Math.max(...Object.entries(o).map(([c, v]) => v[0] / (Number(c) === iX && aut ? 1.6 : 1)));   // le corps de l'auteur (X) a le pic de vitesse de son élan : jusqu'à 0,24 m/image dans l'entrée en scène du clip, voulu (même formule que hors ligne) ; le saut d'un coup de 0,54 m d'avant est ce que le test cherche
+  check('aucun saut de corps supérieur à 0,15 m par image pour la cible et la tierce personne, 0,24 pour l\'élan de l\'auteur (leurs deux corps vus de chacun)', jr.every(o => lim(o, true) <= 0.15), JSON.stringify(jr));
+  // 2. étranglement et signaux forgés : seul le serveur termine
+  await sleep(300);
+  await Promise.all([Y, Z].map(P => P.evaluate(() => { const g = window.__game; g.sendDuoEnd(0, 0, false); g.sendDuoEnd(8, 0, true); g.sendChoke(); }))); await sleep(900);
+  check('« duoend » forgé par la cible ou par une tierce personne (abandon, choc sans voiture) : la prise continue pour tous', (await Promise.all([X, Y, Z].map(nDuo))).every(v => v === 1) && await Y.evaluate(() => !!window.__game.duo()));
+  check('personne n\'a été libéré par erreur : la cible est toujours à terre', await Y.evaluate(() => window.__game.meBody.tilt > 0.5 || window.__game.meBody.down > 0));
+  check('la prise se termine d\'elle-même au même moment pour tous (pas de fenêtre muette de 600 ms)', await waitDuo([X, Y, Z], 0, 8000));
+  const endAt = Date.now();
+  // 3. élan manqué : Zoé plaque Yvon, encore protégé (le client ne le sait pas, le serveur refuse)
+  await putC(Y, 61.3, -10, 0); await putC(Z, 60, -10, 0); await putC(X, 40, 0, 0); await sleep(1300);
+  await rec(Z, [iZ]);
+  const r3 = await Z.evaluate(async yId => { const g = window.__game; const t0 = performance.now(); g.takedown(); const a = g.duoRoot(g.net.id); const out = { start: a && a.act };
+    await new Promise(r => setTimeout(r, 750)); out.after = g.duoRoot(g.net.id); out.duo = !!g.duo(); const w0 = [g.walker.x, g.walker.y]; g.stick(0, 1); await new Promise(r => setTimeout(r, 500)); g.stick(0, 0); out.moved = Math.hypot(g.walker.x - w0[0], g.walker.y - w0[1]); return out; }, iY);
+  check('refus du serveur (cible protégée) : l\'élan part aussitôt puis se termine en geste manqué, debout, la main revient', r3.start === 8 && r3.after === null && r3.duo === false && r3.moved > 0.5, JSON.stringify(r3));
+  const j3 = (await jumps(Z)); check('l\'élan manqué n\'a aucun saut de corps supérieur à 0,25 m par image (pic voulu de l\'élan)', Object.values(j3).every(v => v[0] <= 0.25), JSON.stringify(j3));
+  // 4. voiture réclamée juste avant : plaquage refusé, sans consommer le délai ni protéger la cible
+  const fc2 = await freeCar(X); await putC(X, fc2.x + 3, fc2.y, 0); await putC(Z, fc2.x + 3, fc2.y - 1.4, 0); await sleep(1300);
+  await X.evaluate(async () => { const g = window.__game; for (let k = 0; k < 6; k++) { g.run(4); await new Promise(r => setTimeout(r, 120)); } g.enter(); });
+  await sleep(330);   // le serveur a accordé la voiture (aller-retour de 150 ms) ; Xavier est encore « à pied » côté serveur
+  await Z.evaluate(i => { const g = window.__game, r = g.remotes().find(q => q.id === i); g.sendDuo({ to: i, ox: r.x, oy: r.y, sx: g.walker.x, sy: g.walker.y, h: Math.atan2(r.y - g.walker.y, r.x - g.walker.x), dh: 0 }); }, iX); await sleep(600);
+  check('plaquer quelqu\'un qui vient de réclamer une voiture : refusé, personne dans une prise', (await Promise.all([X, Z].map(nDuo))).every(v => v === 0));
+  await X.evaluate(async () => { const g = window.__game; if (g.mode() === 'car') { const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); await new Promise(r => setTimeout(r, 500)); } });
+  await sleep(1200); await putC(Z, fc2.x + 3, fc2.y - 1.4, 0); await putC(X, fc2.x + 3, fc2.y, 0); await sleep(1300);
+  const t4 = Date.now(); await Z.evaluate(i => { const g = window.__game, r = g.remotes().find(q => q.id === i); g.sendDuo({ to: i, ox: r.x, oy: r.y, sx: g.walker.x, sy: g.walker.y, h: Math.atan2(r.y - g.walker.y, r.x - g.walker.x), dh: 0 }); }, iX);
+  check('le refus n\'a ni consommé le délai de l\'attaquant ni protégé la cible : la même demande, aussitôt après, est acceptée', await waitDuo([X, Z], 1, 1500), String(Date.now() - t4));
+  await waitDuo([X, Z, Y], 0, 9000);
+  // 5. reconnexion en pleine prise : le serveur redémarre, les identifiants sont réattribués ; aucun corps ne doit rester échangé ou à terre
+  await sleep(6500);   // protection de la cible passée
+  await putC(Y, 61.3, -10, 0); await putC(Z, 60, -10, 0); await putC(X, 40, 0, 0); await sleep(1300);
+  await Z.evaluate(i => { const g = window.__game, r = g.remotes().find(q => q.id === i); g.sendDuo({ to: i, ox: r.x, oy: r.y, sx: g.walker.x, sy: g.walker.y, h: Math.atan2(r.y - g.walker.y, r.x - g.walker.x), dh: 0 }); }, iY);
+  check('prise Zoé → Yvon en cours avant la coupure', await waitDuo([Z, Y, X], 1, 2000));
+  await sleep(1300); killSrv(); await sleep(350);
+  const cut = await Promise.all([Z, Y, X].map(P => P.evaluate(() => ({ n: window.__game.duoAll().length, duo: !!window.__game.duo(), online: window.__game.net.online, root: window.__game.duoRoot(window.__game.net.id) }))));
+  check('coupure en pleine prise : sur chaque téléphone la séquence est terminée aussitôt (pas de corps échangé à la reconnexion)', cut.every(c => c.n === 0 && !c.duo && !c.online && c.root === null), JSON.stringify(cut));
+  srv = startServer(); await sleep(7000);
+  const back = await Promise.all([Z, Y, X].map(P => P.evaluate(() => ({ online: window.__game.net.online, n: window.__game.duoAll().length, down: window.__game.meBody.down, tilt: window.__game.meBody.tilt }))));
+  check('après reconnexion : tous en ligne, debout, sans prise', back.every(c => c.online && c.n === 0 && c.down === 0 && c.tilt === 0), JSON.stringify(back));
+  const iY2 = await id(Y), iZ2 = await id(Z); await putC(Y, 61.3, -10, 0); await putC(Z, 60, -10, 0); await sleep(1300);
+  await Z.evaluate(i => { const g = window.__game, r = g.remotes().find(q => q.id === i); g.sendDuo({ to: i, ox: r.x, oy: r.y, sx: g.walker.x, sy: g.walker.y, h: Math.atan2(r.y - g.walker.y, r.x - g.walker.x), dh: 0 }); }, iY2);
+  check('après reconnexion, une nouvelle prise démarre normalement (identifiants neufs)', await waitDuo([Z, Y], 1, 2000) && iY2 !== iY || iZ2 !== iZ);
+  proxy.close(); pw.close();
+}
+
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); killSrv(); process.exit(fail ? 1 : 0);
