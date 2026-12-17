@@ -1,3 +1,7 @@
+> Ne jamais lire ce fichier en entier : lister les sections avec `grep -n '^## ' PROGRESS.md`, puis lire seulement la section de sa tâche par plage de lignes.
+> Ajouter les nouvelles sections à la fin, avec l'identifiant de la tâche (T…) dans le titre.
+> Les détails courts de chaque tâche sont dans `PLAN.md` (ligne de la tâche) ; les tâches terminées sont dans `PLAN-archive.md`.
+
 # Avancement
 
 ## 2026-12-15 — M0 + M1
@@ -89,12 +93,12 @@ Prochaine étape : essai sur iPhone → intégrer les réglages renvoyés → M2
 - Tests : 16 unitaires, multi 17/17 (dont chat désigné et transmis).
 - Restent locaux à chaque téléphone : promeneurs, pièces d'or.
 
-## Passe personnages (16 déc.)
+## D12 — Passe personnages (16 déc.)
 - `client/src/people.ts` : 10 profils originaux, visages peints (atlas), corps articulé (bassin, torse, tête, bras et avant-bras, cuisses et tibias), cinématique de marche, course, câlin, léthargie, chute.
 - Tous les humains (joueur, mannequin, autres joueurs, 36 promeneurs) passent par ce rendu instancié ; profil tiré au hasard, couleur de haut variable ; `pf` ajouté au protocole.
 - Vérifié : 16 tests unitaires, 17/17 multijoueur émulé, ≤ 139 appels de dessin, ~365k triangles (contre 186k avant). Non vérifié sur iPhone réel.
 
-## Passe personnages 2 (16 déc.) — vrais corps humains
+## D13 — Passe personnages 2 (16 déc.) — vrais corps humains
 - Source : maillage de base, cibles de morphologie et squelette « game_engine » de MakeHuman / MPFB2 (dépôt GitHub, données CC0).
 - `tools/humans/bake.py` : 10 morphologies, vêtements par gonflement lissé du corps, chaussures (enveloppe convexe du pied), coiffures, lunettes,
   textures peintes par code dans l'espace 3D (corps 1024, visage 512), simplification partagée (meshoptimizer) en deux niveaux : ~11 700 et ~3 700 triangles.
