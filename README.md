@@ -20,7 +20,7 @@ cd client && npx tsc --noEmit && npx vitest run && npx vite build   # → client
 cd server && npm run build && npm start                              # → dist/server.mjs, port 2567
 cd tools/humans && python3 bake.py && python3 pack.py                # nécessite un clone de mpfb2 (chemin dans mh.py)
 ```
-Tests : `client/test/sim.test.ts` (vitest, 31 tests), `shots.mjs`, `cast.mjs`, `anim.mjs` (captures Playwright dans `qa/`), `multi.mjs` (3 téléphones émulés + reconnexion, 30 vérifications). Playwright utilise Chrome avec `--use-angle=swiftshader` en mode `#test`, piloté par `window.__game`.
+Tests : `client/test/sim.test.ts` (vitest, 36 tests), `shots.mjs`, `cast.mjs`, `anim.mjs` (captures Playwright dans `qa/`), `multi.mjs` (3 téléphones émulés + reconnexion, 30 vérifications). Playwright utilise Chrome avec `--use-angle=swiftshader` en mode `#test`, piloté par `window.__game`.
 
 ## Travail en parallèle
 Plusieurs agents peuvent travailler dans le même dépôt. Chaque tâche de `PLAN.md` est réclamée par un fichier `locks/<ID>.md` listant les fichiers qu'elle modifiera, commité et poussé avant le travail ; deux verrous actifs ne partagent jamais un fichier, et la suite Playwright se prend avec `locks/checks.md` (non commité). Règles complètes dans `locks/README.md` et en tête de `PLAN.md`.

@@ -35,6 +35,9 @@ In the game today:
 - Takedown (T14, 17 Dec): on-foot button, 1.3 m reach, 3 s cooldown; the target falls for 3 s, the attacker slides seated and gets up after 1.2 s, 4 s immunity after; refused on anyone down, lulled or immune; server windows derive from the sim constants. Defaults chosen by the orchestrator, to confirm with the owner.
 - Punch (T13, 17 Dec): on-foot button, 1.7 m reach, 1 s cooldown, 0.9 s stagger with a real step back, 2.5 s immunity on the target; a sprinting punch knocks down. Server decides the strong hit from its own speed estimate and enforces range, cooldown and immunity.
 - Movement (T3, 17 Dec): turning lean above the hips, start and stop settle, a CC0 knock-back clip chained into the get-up, a real embrace for the hug.
+- Pedestrians (T21, 17 Dec): a third walk in groups of 2–3 and pause to talk, 2–6 sit on benches (CC0 sit clips), one in three idle holds a phone (one instanced slab). Deterministic per-person RNG in `shared/peds.ts`, render side in `client/src/people-behaviours.ts`.
+- Minimap (T20, 17 Dec): static layer cached, real island, islets, esplanade tone, the four closures.
+- Hug arms (T19, 17 Dec): solved against the partner's real body and height (one arm over, one under, elbows kept outside the torso and head).
 - Hug (T16, 17 Dec): the pair turns face to face and steps to 0.45 m during the first 0.3 s of the gesture, the hugger's stick is ignored for 0.9 s; the Mannequin turns towards the player once up.
 - Hair (T17, 17 Dec): baked shells for the short styles with feathered edges and strand texture, a real buzz cut, the bob as a cap plus hanging rows.
 - Map edges (T18, 17 Dec): the four openings end on visible, solid closures (road works on the rue Royale, chained bollards and a swing barrier at the bridge, the closed Tuileries gate, a generic bus and van across the avenue) with a few metres of street painted beyond.
@@ -44,7 +47,7 @@ Known limits: benches and kiosks are placed by hand (not in the map data), the f
 
 Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better. T1 pass 3 and T15 await his new figure.
 
-**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the movement polish (T3), the faces (T4), the two car models (T8), the punch (T13), the takedown (T14), the lighter page (T11), the hug step-in (T16), the hair shells (T17), the closures (T18), the environment pass 2 and its cheap ground path (T7), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
+**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), the characters pass 3 (T1), the movement polish (T3), the faces (T4), the two car models (T8), the punch (T13), the takedown (T14), the lighter page (T11), the hug step-in (T16), the hair shells (T17), the closures (T18), the hug arms (T19), the minimap (T20), the pedestrian behaviours (T21), the environment pass 2 and its cheap ground path (T7), the pedestrian east half and the character frustum culling (T15), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
 
 ## 3. Hard rules
 
@@ -132,8 +135,8 @@ cd tools/humans && python3 bake.py && python3 pack.py                 # → clie
 
 ## 7. Checks before reporting
 
-1. `npx tsc --noEmit` clean and `npx vitest run` green (31 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
-2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 150–285k on the shot views since T11; about 400k only with 10 people at near detail within 13 m). Characters pass 3 and the frustum culling are not yet seen on iPhone.
+1. `npx tsc --noEmit` clean and `npx vitest run` green (36 tests, including one that fails if any solid street furniture stands on drivable road or outside the map).
+2. `node test/shots.mjs`, `node test/cast.mjs` and `node test/anim.mjs` (frame sequences of walk, run, idle, get-up): no page errors; look at the images in `qa/`, do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 150–320k on the shot views; about 400k only with 10 people at near detail within 13 m). Characters pass 3 and the frustum culling are not yet seen on iPhone.
 3. `pkill -f server.mjs` then `node test/multi.mjs` with a timeout: 30 checks expected.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
