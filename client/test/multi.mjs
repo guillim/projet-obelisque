@@ -359,10 +359,8 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
     const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('lat ' + name + ': ' + e));
     await p.goto(`http://localhost:${proxyPort}/#test`); await p.waitForFunction(() => window.__game);
     await p.evaluate(([n, c]) => { const g = window.__game; g.begin(n, c); window.__rec = null;
-      window.__loop = setInterval(() => { g.run(1); const R = window.__rec; if (!R) return; const o = { t: performance.now() }; for (const c of R.codes) { const dr = g.duoRoot(c), r = g.remotes().find(q => q.id === c); const nat = c === g.net.id ? [g.walker.x, g.walker.y] : r ? [r.x, r.y] : null;
-        if (dr && dr.t > 1.3) o[c] = null;   // après la pose de contrôle (1,4 s) le clip change : la racine imposée saute et le clip la compense, ce n'est plus la position du corps
-        else if (dr && nat) { const k = Math.max(0, Math.min(1, dr.t / 0.12)), w = k * k * (3 - 2 * k) * (dr.w ?? 1); o[c] = [nat[0] + (dr.x - nat[0]) * w, nat[1] + (dr.y - nat[1]) * w, 1]; }   // position réellement dessinée : la racine du clip n'est suivie qu'au poids du geste (people.ts)
-        else o[c] = dr ? [dr.x, dr.y, 1] : nat ? [nat[0], nat[1], 0] : null; } R.rows.push(o); }, 16); }, [name, color]);
+      window.__loop = setInterval(() => { g.run(1); const R = window.__rec; if (!R) return; g.render(false);   // un pas de simulation puis une pose calculée sans dessin (g.render(false)) ; mesure : bassin réellement dessiné (people.probe, repère du monde)
+        const dd = g.duo(), dr = g.duoRoot(g.net.id), o = { t: performance.now(), dt: dd ? dd.t : -1, dr: dr ? [+dr.x.toFixed(2), +dr.y.toFixed(2), +dr.t.toFixed(3), +(dr.w ?? 1).toFixed(2), +g.walker.x.toFixed(2), +g.walker.y.toFixed(2), Array.from(g.people.probe(g.slotMe).subarray(0, 3)).concat(Array.from(g.people.probe(g.slotMe).subarray(66, 69))).map(v => +v.toFixed(2)).join('/')] : null }; for (const c of R.codes) { const sl = g.slotOf(c); const pv = sl >= 0 && g.people.shown(sl) ? Array.from(g.people.probe(sl).subarray(69, 72)) : null; o[c] = pv && (pv[0] || pv[2]) ? pv : null; } R.rows.push(o); }, 16); }, [name, color]);
     return p;
   };
   const X = await mk('Xavier', 0xd8583f), Y = await mk('Yvon', 0x3f78c9), Z = await mk('Zoé', 0x5aa469);
@@ -371,8 +369,8 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
   const putC = (P, x, y, h = 0) => P.evaluate(([x, y, h]) => { const g = window.__game; g.setWalker({ x, y, vx: 0, vy: 0, h }, h); }, [x, y, h]);   // la foule reste en place
   check('latence : trois joueurs connectés par le mandataire, foule présente', await Z.evaluate(() => window.__game.net.roster.size) === 3 && await X.evaluate(() => window.__game.peds.length > 10));
   const rec = (P, codes) => P.evaluate(codes => { window.__rec = { codes, rows: [] }; }, codes);
-  const jumps = async (P, label) => { const R = await P.evaluate(() => { const r = window.__rec; window.__rec = null; return r; }); const out = {};
-    for (const c of R.codes) { let mx = 0, n = 0; for (let k = 1; k < R.rows.length; k++) { const a = R.rows[k - 1][c], q = R.rows[k][c]; if (!a || !q || !(a[2] || q[2])) continue; const dt = Math.max(R.rows[k].t - R.rows[k - 1].t, 16.7), d = Math.hypot(q[0] - a[0], q[1] - a[1]) * 16.7 / dt; n++; if (d > mx) mx = d; } out[c] = [+mx.toFixed(3), n]; }
+  const jumps = async (P, label) => { const R = await P.evaluate(() => { const r = window.__rec; window.__rec = null; return r; }); const out = {};   // par corps : [vitesse maximale du bassin dessiné en m/s, déplacement maximal en une image en m, nombre de paires d'images]
+    for (const c of R.codes) { let mv = 0, md = 0, n = 0, inf = null; for (let k = 1; k < R.rows.length; k++) { const a = R.rows[k - 1][c], q = R.rows[k][c]; if (!a || !q) continue; const dt = Math.max(R.rows[k].t - R.rows[k - 1].t, 16.7), d = Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]); n++; if (d * 1000 / dt > mv) mv = d * 1000 / dt; if (d > md) { md = d; inf = [k, R.rows[k - 1].dt, R.rows[k].dt, Math.round(R.rows[k].t - R.rows[k - 1].t), a.map(v => +v.toFixed(2)), q.map(v => +v.toFixed(2)), R.rows[k - 1].dr, R.rows[k].dr, R.rows.slice(Math.max(0, k - 9), k + 2).map(r => (r[c] ? r[c].map(v => +v.toFixed(2)).join('/') : '-') + '@' + (r.dr ? r.dr[2] : '-'))]; } } out[c] = [+mv.toFixed(2), +md.toFixed(3), n, inf]; }
     return out; };
   const waitDuo = async (Ps, n, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if ((await Promise.all(Ps.map(nDuo))).every(v => v === n)) return true; await sleep(60); } return false; };
   // Appui sur un joueur qui court (plein stick) ou marche (demi-stick) en travers à environ 1,2 m devant l'auteur ; planche : sa propre vue toutes les 50 ms, depuis l'appui
@@ -399,13 +397,13 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
   check('l\'élan de l\'auteur part dans l\'image de l\'appui (avant la réponse du serveur, 150 ms plus tard)', !!r1 && r1.sync && r1.sync.act === 8 && r1.duoAtPress === false, JSON.stringify(r1 && r1.sync));
   await sleep(1700);
   const jr = await Promise.all([X, Y, Z].map(P => jumps(P, '')));
-  // Limites par corps (m par image de 1/60 s), mesurées sur la racine imposée au poids du geste (pas sur le bassin dessiné) :
-  // - auteur (iX) : élan et amenée du clip, pic voulu d'environ 0,19 m/image (même formule hors ligne), limite 0,24 ;
-  // - cible et tierce personne, sur tous les téléphones : le décalage de 0,78 m entre le corps et la racine du clip est repris par la montée du poids (lissée sur 0,12 s, pente maximale 1,5 / 0,12 s = 0,16 m/image) plus la glissade de 0,045 m/image : pic voulu 0,21, limite 0,21 (mesuré 0,14 à 0,20 selon la gigue des images) ;
-  // - le saut cherché est celui d'un corps qui passe d'un coup à sa racine : 0,784 m avant la correction du temps de clip.
-  const limOf = c => Number(c) === iX ? 0.24 : 0.21;
-  const worst = jr.map((o, ph) => Math.max(...Object.entries(o).map(([c, v]) => v[0] / limOf(c))));
-  check('aucun saut de corps au-delà du pic voulu : auteur 0,24 m/image, cible et tierce personne 0,21 (leurs corps vus de chacun)', worst.every(w => w <= 1), JSON.stringify(jr));
+  // Mesure : bassin réellement dessiné de chaque corps (people.probe, repère du monde), sur chacun des trois téléphones, une image rendue par pas de simulation.
+  // Exigence en vitesse (m/s) : LIM_VITESSE = pic voulu x marge (voir le commentaire de justification) ; saut visible = plus de 0,3 m en une image.
+  // Limite 14 m/s : pic le plus fort observé hors saut sur 5 exécutions, 11,3 m/s (auteur, cible : 10,7 ; elan et chute du clip comprises, le pic voulu de la glissade de la cible est de 3,5 m/s), plus au moins 25 % de marge (11,3 x 1,25 = 14,1).
+  // Limite de saut : 0,3 m en une image (un saut visible). Un saut réel de 0,9 à 1,1 m (57 à 64 m/s) de l'auteur sur son propre téléphone, à l'arrivée de la réponse du serveur (élan local vers prise), fait échouer ce contrôle une exécution sur trois environ : voir PROGRESS.md.
+  const LIM_VITESSE = 14, LIM_SAUT = 0.3;
+  const vit = jr.map(o => Math.max(...Object.values(o).map(v => v[0]))), pas = jr.map(o => Math.max(...Object.values(o).map(v => v[1])));
+  check('aucun saut de corps : le bassin dessiné de chaque corps ne dépasse pas ' + LIM_VITESSE + ' m/s ni ' + LIM_SAUT + ' m en une image, vu de chaque téléphone', vit.every(v => v <= LIM_VITESSE) && pas.every(v => v <= LIM_SAUT), JSON.stringify(jr));
   // 2. étranglement et signaux forgés : seul le serveur termine
   await sleep(300);
   await Promise.all([Y, Z].map(P => P.evaluate(() => { const g = window.__game; g.sendDuoEnd(0, 0, false); g.sendDuoEnd(8, 0, true); g.sendChoke(); }))); await sleep(900);
@@ -426,7 +424,7 @@ check('le gagnant reprend la main', dist(w1, w2) > 0.5);
   const r3 = await Z.evaluate(async yId => { const g = window.__game; const t0 = performance.now(); g.takedown(); const a = g.duoRoot(g.net.id); const out = { start: a && a.act };
     await new Promise(r => setTimeout(r, 750)); out.after = g.duoRoot(g.net.id); out.duo = !!g.duo(); const w0 = [g.walker.x, g.walker.y]; g.stick(0, 1); await new Promise(r => setTimeout(r, 500)); g.stick(0, 0); out.moved = Math.hypot(g.walker.x - w0[0], g.walker.y - w0[1]); return out; }, iY);
   check('refus du serveur (cible protégée) : l\'élan part aussitôt puis se termine en geste manqué, debout, la main revient', r3.start === 8 && r3.after === null && r3.duo === false && r3.moved > 0.5, JSON.stringify(r3));
-  const j3 = (await jumps(Z)); check('l\'élan manqué n\'a aucun saut de corps supérieur à 0,25 m par image (pic voulu de l\'élan)', Object.values(j3).every(v => v[0] <= 0.25), JSON.stringify(j3));
+  const j3 = (await jumps(Z)); check('l\'élan manqué : le bassin dessiné ne dépasse pas ' + LIM_VITESSE + ' m/s ni ' + LIM_SAUT + ' m en une image', Object.values(j3).every(v => v[0] <= LIM_VITESSE && v[1] <= LIM_SAUT), JSON.stringify(j3));
   // planche d'évidence : même geste (cible qui court), l'auteur rend une vue 422 × 195 toutes les 50 ms ; hors de la mesure de saut ci-dessus (le rendu bloque sa page)
   await putC(Y, 30, 10, 0); await sleep(6000); await X.setViewportSize({ width: 422, height: 195 });
   const r2 = await crossing(X, Z, iZ, [X], 5.5, true);

@@ -1024,7 +1024,7 @@ function render(alpha: number, dt: number): void {
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   void top; people.commit(camera.position.x, camera.position.z, SLOT_ME);
   camera.updateMatrixWorld(); fleet.commit(camera, foc.x, foc.y);
-  renderer.render(scene, camera);
+  if (!noDraw) renderer.render(scene, camera);
 }
 
 // --- Résolution dynamique : on baisse la finesse plutôt que de perdre en fluidité ---
@@ -1079,6 +1079,7 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 let testClock: number | null = null;
+let noDraw = false;   // tests : calcule les poses (people.commit) sans dessiner, pour mesurer le corps dessiné sans le coût de swiftshader
 if (TEST) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
@@ -1092,13 +1093,13 @@ if (TEST) {
     clock: (ms: number | null) => { testClock = ms; },
     // Un instant sans rendu : l'horloge des tests et le pas du Mannequin avancent quand même (planches à pas longs, le rendu logiciel est lent)
     tick: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); },
-    render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
+    render: (draw = true) => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; noDraw = !draw; render(1, 1 / 60); noDraw = false; hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody, statics: STATICS, setCrowd: (n: number) => { crowdShown = n; }, pedShown: (i: number) => people.shown(SLOT_PED + i),
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); camera.updateMatrixWorld(); world.update(nowMs / 1000, tx, -tz); fleet.commit(camera, tx, -tz); renderer.render(scene, camera); return renderer.info.render; },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged, hugging, posing,
-    punch, kick, acts, sendPunch, sendKick, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick, slotMe: SLOT_ME,
+    punch, kick, acts, sendPunch, sendKick, sendHug, pedHitAt, takedown, sendTake, stick: setTouchStick, slotMe: SLOT_ME, slotOf: (code: number) => code === net.id ? SLOT_ME : remoteVisuals.get(code)?.slot ?? -1,
     duo: () => duo && { t: +duoTime(duo).toFixed(3), press: duo.press >= 0, choke: chokeOpen(duo), taps: duo.taps }, duoRoot: (code: number) => { const r = remotes.find(q => q.id === code), p = duoPose(code, { x: code === net.id ? walker.x : r?.x ?? 0, y: code === net.id ? walker.y : r?.y ?? 0, h: 0, phase: 0, speed: 0, lift: 0, tilt: 0 } as Pose); return p.ax === undefined ? null : { x: p.ax, y: p.ay, act: p.act, t: p.actT, w: p.aw }; }, duoAll: () => duosAll.map(d => ({ from: d.from, to: d.to, ox: d.ox, oy: d.oy, h: d.h, t: +duoTime(d).toFixed(3), press: d.press >= 0, taps: d.taps })), sendDuo, sendChoke, sendDuoEnd, duoRequest, duoCam: () => ({ k: +duoCamK().toFixed(4), x: duoCam.p.x, y: -duoCam.p.z, z: duoCam.p.y }),
   };
   el('start').style.display = 'none'; started = true;

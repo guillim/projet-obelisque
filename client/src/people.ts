@@ -238,7 +238,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const nearIdx = new Int32Array(NEAR_MAX), nearKey = new Float64Array(NEAR_MAX);
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), ext = new Float32Array(n), rise = new Float32Array(n), upOut = new Float32Array(n), hv = new Float32Array(n), omS = new Float32Array(n), roll = new Float32Array(n), pit = new Float32Array(n), fallT = new Float32Array(n).fill(-1), landT = new Float32Array(n), airF = new Float32Array(n), stl = new Float32Array(n), stopA = new Float32Array(n), dbgUp = new Float32Array(n).fill(-1), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
-  let probed = -1; const probeOut = new Float32Array(NB * 3 + 3);
+  const probes = new Map<number, Float32Array>();   // tests : articulations (repère du personnage), cap, roulis, tangage, puis bassin dessiné dans le monde (x, hauteur, y)
   // Visage, par personne : [paupières, sourire, surprise, regard codé], prochain clignement, cible du regard (lacet, NaN = personne à regarder)
   const fx = new Float32Array(n * 4), gz = new Float32Array(n * 2), gzT = new Float32Array(n).fill(NaN), blinkAt = new Float64Array(n).fill(-1e9), blinkN = new Uint16Array(n), fTilt = new Float32Array(n), shockT = new Float32Array(n), smileTo = new Float64Array(n).fill(-1e9), forced: (number[] | undefined)[] = [];
   const BLINK = 0.13, hash = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -308,7 +308,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
     shown(i) { return vis[i] !== 0; },
-    probe(i) { probed = i; return probeOut; },
+    probe(i) { if (i < 0) { probes.clear(); return new Float32Array(NB * 3 + 6); } let a = probes.get(i); if (!a) { a = new Float32Array(NB * 3 + 6); probes.set(i, a); } return a; },
     debug(i, cycle, up) { cyc[i] = cycle; snap[i] = 1; dbgUp[i] = up ?? -1; },
     pose(i, q, t) {
       const pf = prof[i], R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y, tilt = q.tilt ?? 0;
@@ -428,12 +428,14 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       if (lay > 0) for (let b = 0; b < NB; b++) low = Math.min(low, P[b].y - RAD[b]);
       const dy = (feet - acc[o4 + 3] * hipH / wsum) * (1 - lay) + low * lay;
       for (let b = 0; b < NB; b++) P[b].y -= dy;
-      if (i === probed) { for (let b = 0; b < NB; b++) P[b].toArray(probeOut, b * 3); probeOut[NB * 3] = hv[i]; probeOut[NB * 3 + 1] = roll[i]; probeOut[NB * 3 + 2] = pit[i]; }
+      const pr = probes.get(i);
+      if (pr) { for (let b = 0; b < NB; b++) P[b].toArray(pr, b * 3); pr[NB * 3] = hv[i]; pr[NB * 3 + 1] = roll[i]; pr[NB * 3 + 2] = pit[i]; }
       // Racine. Prise au sol : celle que le jeu impose, au poids du clip (au départ et à la fin elle rejoint la position de la simulation sans que le corps bouge)
       let rx = q.x, ry = q.y, rh = hv[i];
       if (duo) { rx += (q.ax! - rx) * fw; ry += (q.ay! - ry) * fw; rh += Math.atan2(Math.sin(q.ah! - rh), Math.cos(q.ah! - rh)) * fw; }
       // Racine : position, cap affiché, et inclinaison du corps entier autour du point d'appui (penché vers l'intérieur du virage, un peu vers l'avant à l'accélération)
       Rm.makeRotationFromQuaternion(eul(qa, -roll[i], rh, -pit[i] * 0.45)); Rm.setPosition(rx, q.lift ?? 0, -ry);
+      if (pr) { v.copy(P[B.pelvis]).applyMatrix4(Rm); pr[NB * 3 + 3] = v.x; pr[NB * 3 + 4] = v.y; pr[NB * 3 + 5] = -v.z; }
       const o = i * NB * 12;
       for (let b = 0; b < NB; b++) {
         M.compose(P[b], Q[b], ONE); T.makeTranslation(-R[b].x, -R[b].y, -R[b].z); M.multiply(T).premultiply(Rm);
@@ -443,7 +445,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       vis[i] = 1; px[i] = rx; pz[i] = -ry; ph_[i] = rh;
       if (duo) {   // l'ombre au sol suit le bassin (la racine est fixe, le corps s'en éloigne) ; tests : articulations ramenées au repère de la simulation (position et cap), comme hors de la prise
         v.copy(P[B.pelvis]).applyMatrix4(Rm); px[i] = v.x; pz[i] = v.z;
-        if (i === probed) { const ch = Math.cos(hv[i]), sh = Math.sin(hv[i]); for (let b = 0; b < NB; b++) { v.copy(P[b]).applyMatrix4(Rm); const dx = v.x - q.x, dz = v.z + q.y; probeOut[b * 3] = dx * ch - dz * sh; probeOut[b * 3 + 1] = v.y; probeOut[b * 3 + 2] = dx * sh + dz * ch; } }
+        if (pr) { const ch = Math.cos(hv[i]), sh = Math.sin(hv[i]); for (let b = 0; b < NB; b++) { v.copy(P[b]).applyMatrix4(Rm); const dx = v.x - q.x, dz = v.z + q.y; pr[b * 3] = dx * ch - dz * sh; pr[b * 3 + 1] = v.y; pr[b * 3 + 2] = dx * sh + dz * ch; } }
       }
       face(i, q, t, dt, fresh);
     },
