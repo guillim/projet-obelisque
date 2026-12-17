@@ -32,6 +32,19 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
     let d = Math.atan2(s.vy, s.vx) - s.h; d = Math.atan2(Math.sin(d), Math.cos(d));
     s.h += d * Math.min(1, 14 * dt);
   }
+  collideStatics(s);
+  for (let i = 0; i < cars.length; i++) {
+    const k = cars[i], cx = Math.cos(k.h), cy = Math.sin(k.h);
+    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) pushFromCircle(s, k.x + cx * o, k.y + cy * o, CAR_CIRCLE_R - 0.05);
+  }
+  const mxw = WORLD.halfW - WALKER_R, myw = WORLD.halfH - WALKER_R;
+  if (s.x > mxw) { s.x = mxw; s.vx = Math.min(0, s.vx); } if (s.x < -mxw) { s.x = -mxw; s.vx = Math.max(0, s.vx); }
+  if (s.y > myw) { s.y = myw; s.vy = Math.min(0, s.vy); } if (s.y < -myw) { s.y = -myw; s.vy = Math.max(0, s.vy); }
+}
+
+// Repousse un corps hors du décor fixe (monuments, bancs, kiosques…) et annule sa vitesse vers l'obstacle.
+// Utilisé aussi par les corps renversés ou plaqués qui glissent au sol : rien ne traverse le décor.
+export function collideStatics(s: WalkerState): void {
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i];
     if (sh.kind === 'circle') pushFromCircle(s, sh.x, sh.y, sh.r);
@@ -43,11 +56,4 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
       } else pushFromCircle(s, cx, cy, 0);
     }
   }
-  for (let i = 0; i < cars.length; i++) {
-    const k = cars[i], cx = Math.cos(k.h), cy = Math.sin(k.h);
-    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) pushFromCircle(s, k.x + cx * o, k.y + cy * o, CAR_CIRCLE_R - 0.05);
-  }
-  const mxw = WORLD.halfW - WALKER_R, myw = WORLD.halfH - WALKER_R;
-  if (s.x > mxw) { s.x = mxw; s.vx = Math.min(0, s.vx); } if (s.x < -mxw) { s.x = -mxw; s.vx = Math.max(0, s.vx); }
-  if (s.y > myw) { s.y = myw; s.vy = Math.min(0, s.vy); } if (s.y < -myw) { s.y = -myw; s.vy = Math.max(0, s.vy); }
 }

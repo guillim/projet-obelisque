@@ -100,3 +100,17 @@ export function whoosh(volume = 1): void {
   bp.type = 'bandpass'; bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1600, t + 0.15); bp.Q.value = 1.4; g.gain.value = 0.12 * volume;
   src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
 }
+
+// Plaquage : froissement de vêtements à la saisie, puis choc sourd et mat quand la cible touche le sol (delay s plus tard).
+export function tumble(volume = 1, delay = 0.38): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.3), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) ** 2;
+  const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.value = 0.3 * volume;
+  src.connect(lp).connect(g).connect(ctx.destination); src.start(t);
+  const at = t + delay, o = ctx.createOscillator(), h = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(36, at + 0.2);
+  h.gain.setValueAtTime(0, t); h.gain.setValueAtTime(0.55 * volume, at); h.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
+  o.connect(h).connect(ctx.destination); o.start(at); o.stop(at + 0.32);
+}

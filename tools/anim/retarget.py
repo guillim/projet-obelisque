@@ -22,7 +22,7 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
            'DEF-shoulder.R', 'DEF-upper_arm.R', 'DEF-forearm.R', 'DEF-hand.R', 'DEF-thigh.L', 'DEF-shin.L', 'DEF-foot.L', 'DEF-toe.L', 'DEF-thigh.R', 'DEF-shin.R', 'DEF-foot.R', 'DEF-toe.R'],
        2: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r',
            'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']}
-# Clips embarqués : nom, pack, clip source, images par seconde, boucle, type ('loco' = cycle de pas recalé en phase)
+# Clips embarqués : nom, pack, clip source (ou montage 'Clip:t0-t1,t2-t3|Autre:t0-t1', en secondes), images par seconde, boucle, type ('loco' = cycle de pas recalé en phase)
 # Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
 # bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
 # pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers)
@@ -35,12 +35,15 @@ CLIPS = [
     ('course', 1, 'Sprint_Loop', 36, True, 'loco dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
     ('releve', 2, 'LayToIdle', 20, False, 'sol'),
     ('torpeur', 2, 'Zombie_Idle_Loop', 12, True, 'jambes:0.5 paume:-40'),
-    # Coup de poing (T13) : direct et crochet de l'attaquant, réactions de la cible (secousse amplifiée, chute en arrière au troisième coup)
+    # Coup de poing (T13) : direct et crochet de l'attaquant, réactions de la cible (secousse amplifiée). La chute (troisième coup, plaquage)
+    # rejoue « releve » à l'envers dans le client : genoux qui cèdent, assis, roulé sur le dos, sans vol plané (Hit_Knockback retiré).
     ('direct', 1, 'Punch_Jab', 30, False, 'jambes:0.6'),
     ('crochet', 1, 'Punch_Cross', 30, False, 'jambes:0.6'),
     ('coup_tete', 1, 'Hit_Head', 30, False, 'ampli:1.6'),
     ('coup_buste', 1, 'Hit_Chest', 30, False, 'ampli:1.5'),
-    ('recul', 2, 'Hit_Knockback', 30, False, ''),
+    # Plaquage (T14) : l'attaquant se fend bras en avant (saisie), descend sur un genou en accompagnant la cible au sol, puis se relève.
+    # Clip monté : morceaux de deux clips du pack, raccords fondus (voir montage). La cible rejoue « releve » à l'envers.
+    ('plaquage', 1, 'Push_Loop:0.0-0.5|Fixing_Kneeling:0.3-1.0,4.0-5.2', 15, False, ''),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -215,6 +218,20 @@ def settle(q, pel, sk):
         for b, Qn in ((iu, Qu), (il, Ql), (ih, Qh)):
             qn = qmul(Qn, qinv(C[b])); qn = qn * np.sign((qn * q[:, b]).sum(-1, keepdims=True)); q[:, b] = qnorm(q[:, b] * (1 - w) + qn * w)
 
+def montage(g, segs, fps, blend=4):
+    """Clip monté à partir de morceaux d'autres clips (même pack) : 'Clip:t0-t1,t2-t3|Autre:t0-t1'. Chaque raccord est fondu
+    sur quelques images depuis la dernière image du morceau précédent, pour qu'aucune pose ne saute."""
+    R, P = [], []
+    for src, rs in segs:
+        for t0, t1 in rs:
+            gr, gt = g.sample(src, t0 + np.arange(max(2, round((t1 - t0) * fps))) / fps)
+            if R:
+                for k in range(min(blend, len(gr))):
+                    w = (k + 1) / (blend + 1); a = R[-1][-1]; b = gr[k] * np.where((a * gr[k]).sum(-1, keepdims=True) < 0, -1, 1)
+                    gr[k] = qnorm(a + (b - a) * w); gt[k] = P[-1][-1] + (gt[k] - P[-1][-1]) * w
+            R.append(gr); P.append(gt)
+    return np.concatenate(R), np.concatenate(P)
+
 def build():
     packs = {k: Glb(os.path.join(HERE, p)) for k, p in PACKS.items()}
     ref = {}
@@ -225,10 +242,14 @@ def build():
     B, par, R = skeleton(0); assert B == BONES; sk = (B, par, R, corr(B, par, R, dirs))   # squelette de référence pour la cinématique inverse
     out = []
     for name, pk, src, fps, loop, kind in CLIPS:
-        g = packs[pk]; idx, rr, rt = ref[pk]; T = g.duration(src); n = max(2, round(T * fps))
+        g = packs[pk]; idx, rr, rt = ref[pk]
+        segs = [(a, [tuple(map(float, r.split('-'))) for r in b.split(',')]) for a, b in (x.split(':') for x in src.split('|'))] if ':' in src else None
+        T = sum(t1 - t0 for _, rs in segs for t0, t1 in rs) if segs else g.duration(src); n = max(2, round(T * fps))
         def take(shift=0.0):
-            t = ((np.arange(n) / n + shift) % 1) * T if loop else np.arange(n + 1) / n * T
-            gr, gt = g.sample(src, t); gr = gr[:, idx]; gt = gt[:, idx]
+            if segs: gr, gt = montage(g, segs, fps); gr = gr[:, idx]; gt = gt[:, idx]
+            else:
+                t = ((np.arange(n) / n + shift) % 1) * T if loop else np.arange(n + 1) / n * T
+                gr, gt = g.sample(src, t); gr = gr[:, idx]; gt = gt[:, idx]
             q = qmul(qmul(A, qmul(gr, qinv(rr))), qinv(A)); p = toGame(gt)
             # Notre spine_03 porte toute la cage thoracique (34 cm) alors que celui de la source n'en est que le haut (17 cm) et
             # porte seul le dos rond du mannequin : on prend la moyenne des deux vertèbres source, sinon tout le buste penche.
@@ -237,6 +258,7 @@ def build():
             ih = BONES.index('head'); q[:, ih] = qmul(axq(qrot(q[:, ih], np.array([0, 0, 1.0])), HEAD_UP), q[:, ih])
             return q, p
         q, p = take(); speed = 0.0
+        if segs: T = (len(q) - 1) / fps
         iL, iR, tL, tR = (BONES.index(b) for b in ('foot_l', 'foot_r', 'ball_l', 'ball_r')); refp = toGame(rt)
         if 'loco' in kind:
             s = p[:, iL, 0] - p[:, iR, 0]; c = (s * np.exp(-2j * np.pi * np.arange(n) / n)).sum(); q, p = take(-np.angle(c) / (2 * np.pi))   # phase 0 : pied gauche le plus en avant
