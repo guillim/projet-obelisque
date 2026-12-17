@@ -262,3 +262,39 @@ describe('carte réelle (OpenStreetMap)', () => {
     expect(backed).toBe(8);
   });
 });
+
+import { countPunch, floorPed, pickPunchTarget, PUNCH_CD, PUNCH_PUSH, PUNCH_REACH, staggerPed, stepStagger } from '@shared/punch';
+describe('coup de poing', () => {
+  it('ne touche qu\'une cible à portée, devant soi, la plus proche', () => {
+    const list = [{ x: 1.6, y: 0 }, { x: 1.2, y: 0.3 }, { x: -1, y: 0 }, { x: 0.3, y: 1.0 }];
+    expect(pickPunchTarget(0, 0, 0, list)).toBe(1);                         // 1,24 m devant (la première est à 1,6 m, hors de portée)
+    expect(pickPunchTarget(0, 0, Math.PI, list)).toBe(2);                   // derrière moi si je me retourne
+    expect(pickPunchTarget(0, 0, Math.PI / 2, list)).toBe(3);               // à 73° de l'axe sinon : hors du cône
+    expect(pickPunchTarget(0, 0, -Math.PI / 2, list)).toBe(-1);
+    expect(pickPunchTarget(0, 0, 0, list, i => i === 1)).toBe(-1);         // seule cible devant écartée (déjà au sol)
+    expect(PUNCH_REACH).toBe(1.4); expect(PUNCH_CD).toBe(0.8);
+  });
+  it('titube au premier et au deuxième coup, tombe au troisième en moins de 3 s ; la série repart après 3 s', () => {
+    const c = { n: 0, t: -1e9 };
+    expect([countPunch(c, 10), countPunch(c, 11), countPunch(c, 12.5)]).toEqual([1, 1, 2]);
+    expect([countPunch(c, 13.4), countPunch(c, 14.3)]).toEqual([1, 1]);    // après une chute, la série recommence
+    expect(countPunch(c, 17.5)).toBe(1);                                    // plus de 3 s après le précédent : premier coup
+    expect([countPunch(c, 18), countPunch(c, 21.2)]).toEqual([1, 1]);      // 3,2 s d'écart : la série repart
+  });
+  it('la cible recule d\'environ 1,5 m sans se retourner, puis tombe et se relève au troisième coup', () => {
+    const p = makeBody(makeWalker(-40, -140, 0)); staggerPed(p, 1, 0);
+    expect(Math.cos(p.st.h)).toBeCloseTo(-1, 5);
+    let n = 0; while (stepStagger(p, [], DT) && n < 600) n++;
+    expect(Math.abs(p.st.x + 40 - PUNCH_PUSH)).toBeLessThan(0.12); expect(Math.abs(p.st.y + 140)).toBeLessThan(1e-6);
+    expect(Math.cos(p.st.h)).toBeCloseTo(-1, 5); expect(n * DT).toBeLessThan(1.2);
+    floorPed(p, 1, 0); let down = 0; n = 0;
+    while (stepKnocked(p, DT) && n < 1200) { n++; if (p.tilt > 1.5) down++; }
+    expect(p.z).toBe(0); expect(down * DT).toBeGreaterThan(2.5); expect(n * DT).toBeLessThan(5);
+    expect(p.st.x + 40 - PUNCH_PUSH).toBeGreaterThan(0.2); expect(p.st.x + 40 - PUNCH_PUSH).toBeLessThan(1.2);
+  });
+  it('ne fait pas traverser le décor : une cible poussée contre l\'obélisque s\'y arrête', () => {
+    const p = makeBody(makeWalker(-6.2, 0, 0)); staggerPed(p, 1, 0);
+    let n = 0; while (stepStagger(p, [], DT) && n < 600) { n++; expect(p.st.x).toBeLessThan(-5.1); }
+    expect(p.st.x).toBeGreaterThan(-5.2);
+  });
+});

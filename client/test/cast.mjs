@@ -18,14 +18,15 @@ await shot('p-visages-2', () => { window.__game.shot(73.5, 1.68, 45 + 2.6, 73.5,
 await shot('p-dos', () => { const g = window.__game; g.shot(70, 1.5, 45 - 9.5, 70, 0.95, 45, 30); });
 // Mise en scène directe : n exemplaires du même profil alignés, chacun à un instant différent du cycle (une séquence d'images en une capture).
 // Chacun est tourné par rapport à la caméra (vrai profil, vraie face, vrai dos), pour que la perspective ne fausse pas la lecture.
-// o : { pf, n, gap, speed, view: 'profil' | 'face' | 'dos', up, tilt, hug, lull, cyc, dt, camY, lookY, dist, fov }
+// o : { pf, n, gap, speed, view: 'profil' | 'face' | 'dos', up, tilt, hug, lull, cyc, dt, camY, lookY, dist, fov, act, len }
+// act : geste (0 direct, 1 crochet, 2 réaction tête, 3 réaction buste, 4 chute en arrière) réparti sur la séquence, len : sa durée en s
 const stage = o => { const g = window.__game, P = g.people, n = o.n ?? 8, gap = o.gap ?? 1.5, t = o.t ?? 3;
   for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; pd.tilt = 0; pd.z = 0; }
   g.setWalker({ x: -70, y: 50 }); g.step(1); g.render();
   const d = o.dist ?? Math.max(6, n * gap * 0.74 + 1.5), cz = 45 + d;
   for (let i = 0; i < n; i++) { const k = o.view === 'profil' ? i : n - 1 - i, x = 70 + (i - (n - 1) / 2) * gap, toCam = Math.atan2(-d, 70 - x);
-    P.look(i, o.pf ?? 0, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46][(o.pf ?? 0) % 4]); P.debug(i, o.cyc ?? k / n, o.up === undefined ? undefined : o.up === 'seq' ? k / (n - 1) : o.up);
-    const q = { x, y: -45, h: o.view === 'profil' ? toCam + Math.PI / 2 : o.view === 'dos' ? toCam + Math.PI : toCam, phase: 0, speed: o.speed ?? 0, tilt: o.tilt ?? 0, hug: !!o.hug, lull: !!o.lull };
+    P.look(i, o.pf ?? 0, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46][(o.pf ?? 0) % 4]); P.debug(i, o.cyc ?? k / n, o.up === undefined ? 1 : o.up === 'seq' ? k / (n - 1) : o.up);   // 1 : efface un relevé laissé par une séquence précédente
+    const q = { x, y: -45, h: o.view === 'profil' ? toCam + Math.PI / 2 : o.view === 'dos' ? toCam + Math.PI : toCam, phase: 0, speed: o.speed ?? 0, tilt: o.tilt ?? 0, hug: !!o.hug, lull: !!o.lull, act: o.act, actT: o.act === undefined ? undefined : 0.02 + k / (n - 1) * (o.len - 0.04) };
     if (o.tilt) { P.pose(i, { ...q, tilt: o.tilt - 0.01 }, t - 0.01); } P.pose(i, q, t + (o.dt ?? 0) * i); }
   P.commit(70, cz); g.shot(70, o.camY ?? 1.2, cz, 70, o.lookY ?? 0.92, 45, o.fov ?? 30); };
 await p.evaluate(src => { window.__stage = eval('(' + src + ')'); }, stage.toString());
@@ -41,6 +42,14 @@ await seq('p-torpeur', { pf: 2, n: 4, gap: 1.6, lull: true, view: 'profil', dt: 
 await seq('p-au-sol', { pf: 0, n: 3, gap: 2.4, tilt: 1.5708, view: 'profil', camY: 1.5, lookY: 0.2, dist: 6 }, [0.25, 0.8]);
 await seq('p-seq-releve', { pf: 0, n: 8, gap: 1.9, up: 'seq', view: 'profil', camY: 1.5 }, [0.28, 0.76]);
 await seq('p-seq-releve-f', { pf: 6, n: 8, gap: 1.9, up: 'seq', view: 'face', camY: 1.5 }, [0.28, 0.76]);
+// Coup de poing (T13) : direct, crochet (de profil et de face), direct en marchant (haut du corps seul), réactions de la cible, chute au troisième coup
+await seq('p-seq-direct', { pf: 0, act: 0, len: 0.644, view: 'profil' });
+await seq('p-seq-direct-face', { pf: 0, act: 0, len: 0.644, view: 'face' });
+await seq('p-seq-crochet', { pf: 3, act: 1, len: 0.741, view: 'profil' });
+await seq('p-seq-direct-marche', { pf: 0, act: 0, len: 0.644, view: 'profil', speed: 1.3 });
+await seq('p-seq-coup-tete', { pf: 5, act: 2, len: 0.573, view: 'profil' });
+await seq('p-seq-coup-buste', { pf: 5, act: 3, len: 0.44, view: 'profil' });
+await seq('p-seq-chute', { pf: 0, n: 8, gap: 1.9, act: 4, len: 0.83, view: 'profil', camY: 1.5 }, [0.28, 0.76]);
 // Les dix profils, chacun à un instant différent du pas : marche puis course, de profil
 for (const [nm, speed] of [['p-marche', 1.4], ['p-course', 6.2]]) await shot(nm, ([sp]) => { const g = window.__game, P = g.people; window.__stage({ n: 0 });
   for (let i = 0; i < 10; i++) { P.look(i, i, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a][i]); P.debug(i, (i * 0.37) % 1); P.pose(i, { x: 70 + (i - 4.5) * 1.6, y: -45, h: 0, phase: 0, speed: sp }, 3); }
