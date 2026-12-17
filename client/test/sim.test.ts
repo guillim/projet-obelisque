@@ -369,3 +369,19 @@ describe('plaquage', () => {
     expect(takeable(peds[0]) || peds[0].tilt > 0.3).toBe(true);
   });
 });
+
+describe('marquages et bordures (T16 D-2)', () => {
+  it('les passages piétons gardés sont sur la chaussée, aucune voie automatique ne monte sur un dallage surélevé', async () => {
+    const { CROSSINGS, RAISED } = await import('../src/marks');
+    const { groundAt, DIR_ISLETS, SLAB_H } = await import('@shared/world');
+    expect(CROSSINGS.length).toBeGreaterThanOrEqual(12);
+    for (const p of CROSSINGS) { const cx = p.reduce((a, q) => a + q[0], 0) / p.length, cy = p.reduce((a, q) => a + q[1], 0) / p.length; expect(surfaceAt(cx, cy)).not.toBe('plaza'); }
+    expect(RAISED.length).toBe(1 + BLOCKS.length + 3 + DIR_ISLETS.length + 4);
+    const bad: string[] = [];
+    LANES.forEach((l, k) => { for (let i = 0; i < l.n; i++) for (const d of [-1.1, 0, 1.1]) {
+      const x = l.x[i] - Math.sin(l.h[i]) * d, y = l.y[i] + Math.cos(l.h[i]) * d;
+      if (Math.abs(y) < WORLD.halfH && groundAt(x, y) > 0) bad.push(`voie ${k} (${x.toFixed(1)}, ${y.toFixed(1)})`); } });
+    expect(bad).toEqual([]);
+    expect(groundAt(0, 40)).toBe(SLAB_H); expect(groundAt(-38, 0)).toBe(0); expect(groundAt(38, 0)).toBe(0); expect(groundAt(-60, 168)).toBe(SLAB_H);
+  });
+});

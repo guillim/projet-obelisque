@@ -10,6 +10,7 @@
 // tenant, une ombre portée et les halos des feux. 14 draw calls pour les 18 voitures (41 avant).
 import * as THREE from 'three';
 import { blobTex } from './scene';
+import { groundAt } from '@shared/world';
 
 type V3 = [number, number, number];
 type Keys = [number, number][];
@@ -566,7 +567,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     for (const { i, d } of order) {
       const c = st[i], mm = M[models[i]], sp = mm.spec, isNear = nearN < NEAR_MAX && d < NEAR_DIST + (c.lod === 2 ? HYST : 0);
       c.lod = isNear ? 2 : d < MID_DIST + (c.lod >= 1 ? HYST : 0) ? 1 : 0;
-      p.set(c.x, 0, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one);
+      p.set(c.x, groundAt(c.x, c.y), -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one);   // sur un dallage : sur la bordure (T16 D-2)
       p.set(0, 0, 0); q.setFromEuler(e.set(c.roll, 0, c.pitch)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
       col.setHex(colors[i]);
       if (isNear) {
