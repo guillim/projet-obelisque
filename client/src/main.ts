@@ -483,7 +483,7 @@ function render(alpha: number, dt: number): void {
 }
 
 // --- Résolution dynamique : on baisse la finesse plutôt que de perdre en fluidité ---
-let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true, crowdShown = PED_N;
+let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true, groundRich = true, crowdShown = PED_N;
 function perf(now: number): void {
   frames++;
   if (now - fpsT < 1000) return;
@@ -492,8 +492,9 @@ function perf(now: number): void {
   lowStreak = fps < 50 ? lowStreak + 1 : 0;
   if (lowStreak >= 2 && pixelRatio > PR_MIN) {
     pixelRatio = Math.max(PR_MIN, pixelRatio - 0.125); renderer.setPixelRatio(pixelRatio); resize(); lowStreak = 0;
-  } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }
-  else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; lowStreak = 0; }   // puis une foule plus clairsemée   // dernier recours : plus d'ombre dynamique
+  } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }                 // puis plus d'ombre dynamique
+  else if (lowStreak >= 3 && groundRich) { groundRich = false; world.setGroundDetail(false); lowStreak = 0; }          // puis le sol sans relief (3 lectures par pixel au lieu de 6)
+  else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; lowStreak = 0; }                                    // dernier recours : une foule plus clairsemée
 }
 
 function advance(now: number, dt: number): void {
@@ -547,6 +548,8 @@ if (TEST) {
     clock: (ms: number | null) => { testClock = ms; },
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody,
+    // Sol léger (repli de fluidité) : sans cartes de normales, pour capturer les deux chemins du shader
+    groundDetail: (rich: boolean) => { groundRich = rich; world.setGroundDetail(rich); },
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, tx, -tz); people.commit(camera); renderer.render(scene, camera); },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },

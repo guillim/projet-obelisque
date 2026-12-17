@@ -43,14 +43,12 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     const X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
     const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
     const lane = (i: number, d = 0) => { const pts = laneSamples(LANES[i], 1, d); g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); };
-    const joints = (step: number, alpha: number) => { g.lineWidth = 1; g.strokeStyle = `rgba(130,108,76,${alpha})`;
-      for (let x = -WORLD.halfW; x <= WORLD.halfW; x += step) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
-      for (let y = -WORLD.halfH; y <= WORLD.halfH; y += step) { g.beginPath(); g.moveTo(0, Y(y)); g.lineTo(W, Y(y)); g.stroke(); } };
     g.fillStyle = '#928d88'; g.fillRect(0, 0, W, H);                                              // chaussée pavée partout
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of WALKS) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
-    g.fillStyle = '#d9c8a4'; g.fill(); g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke(); g.clip(); joints(3, 0.25); g.restore();
-    // Esplanade piétonne de l'est (2024) : grandes dalles de granit clair, sans aucun marquage routier
-    g.fillStyle = '#ccc6b7'; poly(PLAZA); g.fill(); g.save(); g.clip(); joints(4, 0.3); joints(1.33, 0.08);
+    g.fillStyle = '#d9c8a4'; g.fill(); g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; g.stroke(); g.restore();
+    // Esplanade piétonne de l'est (2024) : dalles de granit clair, sans aucun marquage routier. Les joints des dalles ne sont plus
+    // peints ici (ils se battaient avec ceux de la tuile de détail, qui seule dessine les dalles) : restent les bandes sombres.
+    g.fillStyle = '#ccc6b7'; poly(PLAZA); g.fill(); g.save(); g.clip();
     g.fillStyle = 'rgba(120,112,100,0.16)'; for (let y = -140; y <= 128; y += 16) g.fillRect(0, Y(y + 0.6), W, 1.2 * s);   // bandes de granit sombre
     g.strokeStyle = 'rgba(70,60,50,0.18)'; g.lineWidth = 2.4 * s; poly(PLAZA); g.stroke();                                   // salissure le long des bordures
     g.restore();
@@ -68,17 +66,17 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     for (const sy of [-1, 1]) for (let i = -11; i <= 11; i++) g.fillRect(X(i * 1.6) - 0.35 * s, Y(sy * 121) - 2.5 * s, 0.7 * s, 5 * s);
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) {
-      g.fillStyle = '#d9c8a4'; poly(b); g.fill(); g.save(); g.clip(); joints(3, 0.25); g.restore();
+      g.fillStyle = '#d9c8a4'; poly(b); g.fill();
       g.lineWidth = 0.5 * s; g.strokeStyle = '#b9ab8c'; poly(b); g.stroke();
     }
     // Anciens fossés : huit aires dallées aux angles (contours réels)
     for (const b of BLOCKS) {
-      g.fillStyle = '#dfcea9'; poly(b); g.fill(); g.save(); g.clip(); joints(2.5, 0.28); g.restore();
+      g.fillStyle = '#dfcea9'; poly(b); g.fill();
       g.lineWidth = 0.7 * s; g.strokeStyle = '#b39d74'; poly(b); g.stroke();
     }
     // Terre-plein central dallé (contour réel)
     g.fillStyle = '#e4d3ae'; poly(OSM_ISLAND); g.fill();
-    g.save(); g.clip(); joints(2, 0.35);
+    g.save(); g.clip();
     g.strokeStyle = 'rgba(150,120,80,0.5)'; g.lineWidth = 0.6 * s;                                // motif autour de l'obélisque
     g.beginPath(); g.arc(X(0), Y(0), 9 * s, 0, 7); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 13.5 * s, 0, 7); g.stroke();
     g.restore();
@@ -128,37 +126,54 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
   });
 }
 
-// Pavés : motif répété, moyenne à 50 % de gris (multiplié par 2 dans le shader, donc neutre de loin).
+// Pavés en éventail (« queue de paon »), le calepinage des chaussées parisiennes : rangs d'éventails décalés d'un demi-pas,
+// chaque rang recouvrant le précédent, pavés d'environ 12 cm posés en arcs concentriques. Tuile de 2,1 m (2 éventails par
+// rang), répétable ; `each` reçoit chaque pavé (centre de l'éventail, rayons intérieur/extérieur, angles) dans les pixels de la tuile.
+function fanSetts(w: number, seed: number, each: (cx: number, cy: number, r0: number, r1: number, a0: number, a1: number, rnd: number, jitter: number) => void): void {
+  const W = w / 2, HF = w / 4, S = w / 18.3, R = W * 0.63, r = rng(seed);
+  for (let j = -1; j <= 5; j++) for (let i = -1; i <= 3; i++) {
+    const cx = i * W + (j % 2 ? W / 2 : 0), cy = j * HF, rings = Math.ceil(R / S);
+    each(cx, cy, 0, S * 0.55, 0, Math.PI * 2, r(), r());
+    for (let k = 1; k <= rings; k++) {
+      const r0 = k * S - S * 0.45, r1 = k * S + S * 0.5, n = Math.max(6, Math.round(Math.PI * (r0 + r1) / S)), a = r() * 0.4;
+      for (let m = 0; m < n; m++) { const j0 = (r() - 0.5) * 0.25, j1 = (r() - 0.5) * 0.25; each(cx, cy, r0, r1, a + (m + j0) * Math.PI * 2 / n, a + (m + 1 + j1) * Math.PI * 2 / n, r(), r()); }
+    }
+  }
+}
+function sector(g: G, cx: number, cy: number, r0: number, r1: number, a0: number, a1: number, gap: number): void {
+  const da = r0 > 0 ? gap / r0 : 0; r0 = Math.max(0, r0 + gap / 2); r1 -= gap / 2;
+  g.beginPath(); g.arc(cx, cy, r1, a0 + da * 0.7, a1 - da * 0.7); if (r0 > 0) g.arc(cx, cy, r0, a1 - da, a0 + da, true); else g.lineTo(cx, cy); g.closePath();
+}
+// Moyenne proche de 50 % de gris (multiplié par 2 dans le shader, donc neutre de loin) ; tons très variés d'un pavé à l'autre,
+// quelques pavés plus sombres ou plus chauds, joints d'environ 1 cm.
 function settTexture(): THREE.CanvasTexture {
   const t = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#6c6c6c'; g.fillRect(0, 0, w, h);
-    const r = rng(3), rows = 16, ch = h / rows;
-    for (let j = 0; j < rows; j++) {
-      const cols = 10, cw = w / cols, off = (j % 2) * cw / 2;
-      for (let i = -1; i <= cols; i++) {
-        const v = 124 + Math.floor(r() * 24); g.fillStyle = `rgb(${v},${v},${v})`;
-        roundRect(g, i * cw + off + 2, j * ch + 2, cw - 4, ch - 4, 5); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(i * cw + off + 5, j * ch + 4, cw - 12, 3);
-      }
-    }
-    speckle(g, w, h, 2500, 0.05, 11);
+    g.fillStyle = '#3c3c3e'; g.fillRect(0, 0, w, h);
+    fanSetts(w, 3, (cx, cy, r0, r1, a0, a1, rnd, jit) => {
+      const v = 122 + Math.floor(rnd * 22) - (jit > 0.92 ? 16 : 0), warm = jit < 0.2 ? 5 : 0, cool = jit > 0.75 && jit <= 0.92 ? 4 : 0;   // tons proches : les arcs restent lisibles
+      g.fillStyle = `rgb(${v + warm},${v + warm / 2},${v - warm + cool})`; sector(g, cx, cy, r0, r1, a0, a1, 3.5); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.10)'; sector(g, cx, cy, r1 - (r1 - r0) * 0.4, r1, a0, a1, 4.5); g.fill();                 // face vers l'extérieur plus claire
+      g.fillStyle = 'rgba(0,0,0,0.10)'; sector(g, cx, cy, r0, r0 + (r1 - r0) * 0.3, a0, a1, 4.5); g.fill();                          // face vers le centre plus sombre
+    });
+    speckle(g, w, h, 3000, 0.05, 11);
   }, false);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 
-// Dalles de granit : même échelle de tuile que les pavés (2,1 m), 2 × 3 dalles décalées, grain, joints sombres, chanfrein clair.
+// Dalles de granit de l'esplanade et des trottoirs : tuile échantillonnée à l'échelle 1/2 (4,24 m), 4 × 6 dalles à joints
+// décalés, soit des dalles d'environ 1,06 × 0,71 m ; tons visiblement différents d'une dalle à l'autre (± 8 %), veines, chanfrein.
 function slabTexture(): THREE.CanvasTexture {
   const t = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#767472'; g.fillRect(0, 0, w, h);
-    const r = rng(17), rows = 3, ch = h / rows, cols = 2, cw = w / cols;
+    g.fillStyle = '#5e5c5a'; g.fillRect(0, 0, w, h);
+    const r = rng(17), rows = 6, ch = h / rows, cols = 4, cw = w / cols;
     for (let j = 0; j < rows; j++) for (let i = -1; i <= cols; i++) {
-      const x = i * cw + (j % 2) * cw / 2, y = j * ch, v = 120 + Math.floor(r() * 16), tint = r();
-      g.fillStyle = `rgb(${v + (tint > 0.7 ? 4 : 0)},${v},${v - (tint < 0.3 ? 3 : 0)})`; g.fillRect(x + 3, y + 3, cw - 6, ch - 6);
-      g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(x + 3, y + 3, cw - 6, 2); g.fillRect(x + 3, y + 3, 2, ch - 6);         // chanfrein éclairé
-      g.fillStyle = 'rgba(0,0,0,0.09)'; g.fillRect(x + 3, y + ch - 5, cw - 6, 2); g.fillRect(x + cw - 5, y + 3, 2, ch - 6);
-      for (let k = 0; k < 6; k++) { const bx = x + 8 + r() * (cw - 16), by = y + 8 + r() * (ch - 16);                               // veines et éclats
-        g.strokeStyle = r() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.09)'; g.lineWidth = 1 + r() * 2;
-        g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + (r() - 0.5) * 60, by + (r() - 0.5) * 24); g.stroke(); }
+      const x = i * cw + (j % 2) * cw / 2, y = j * ch, v = 112 + Math.floor(r() * 30), tint = r();
+      g.fillStyle = `rgb(${v + (tint > 0.65 ? 7 : 0)},${v + (tint > 0.65 ? 3 : 0)},${v - (tint < 0.3 ? 6 : 0) + (tint > 0.9 ? 4 : 0)})`; g.fillRect(x + 2, y + 2, cw - 4, ch - 4);
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x + 2, y + 2, cw - 4, 2); g.fillRect(x + 2, y + 2, 2, ch - 4);         // chanfrein éclairé
+      g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x + 2, y + ch - 4, cw - 4, 2); g.fillRect(x + cw - 4, y + 2, 2, ch - 4);
+      for (let k = 0; k < 5; k++) { const bx = x + 6 + r() * (cw - 12), by = y + 6 + r() * (ch - 12);                               // veines et éclats
+        g.strokeStyle = r() > 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.10)'; g.lineWidth = 1 + r() * 1.5;
+        g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + (r() - 0.5) * 50, by + (r() - 0.5) * 20); g.stroke(); }
     }
     speckle(g, w, h, 9000, 0.045, 13);
   }, false);
@@ -183,37 +198,42 @@ function heightToNormal(size: number, strength: number, draw: (g: G, w: number, 
 function settNormals(): THREE.CanvasTexture {
   return heightToNormal(256, 0.009, (g, w, h) => {
     g.fillStyle = '#404040'; g.fillRect(0, 0, w, h);
-    const rows = 16, ch = h / rows, cols = 10, cw = w / cols;
-    for (let j = 0; j < rows; j++) for (let i = -1; i <= cols; i++) {
-      const x = i * cw + (j % 2) * cw / 2 + 1, y = j * ch + 1, gr = g.createRadialGradient(x + cw / 2 - 1, y + ch / 2 - 1, 1, x + cw / 2 - 1, y + ch / 2 - 1, cw * 0.62);
-      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.75, '#c8c8c8'); gr.addColorStop(1, '#606060');
-      g.fillStyle = gr; roundRect(g, x, y, cw - 2, ch - 2, 3); g.fill();
-    }
+    fanSetts(w, 3, (cx, cy, r0, r1, a0, a1, rnd) => {                                                        // même calepinage que la couleur
+      const v = 196 + Math.floor(rnd * 30);
+      g.fillStyle = '#9a9a9a'; sector(g, cx, cy, r0, r1, a0, a1, 1.5); g.fill();                              // flanc
+      g.fillStyle = `rgb(${v},${v},${v})`; sector(g, cx, cy, r0 + (r1 - r0) * 0.22, r1 - (r1 - r0) * 0.22, a0, a1, 4.5); g.fill();   // dessus bombé
+    });
   });
 }
 function slabNormals(): THREE.CanvasTexture {
   return heightToNormal(256, 0.007, (g, w, h) => {
     g.fillStyle = '#f0f0f0'; g.fillRect(0, 0, w, h);
-    const rows = 3, ch = h / rows, cols = 2, cw = w / cols, r = rng(23);
+    const rows = 6, ch = h / rows, cols = 4, cw = w / cols, r = rng(23);
     for (let j = 0; j < rows; j++) for (let i = -1; i <= cols; i++) {
-      const x = i * cw + (j % 2) * cw / 2, y = j * ch, v = 238 + Math.floor(r() * 8);                         // dalles à hauteurs légèrement inégales
-      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 2, y + 2, cw - 4, ch - 4);
-      g.fillStyle = '#b4b4b4'; g.fillRect(x, y, cw, 2); g.fillRect(x, y, 2, ch);                                // joints creux
+      const x = i * cw + (j % 2) * cw / 2, y = j * ch, v = 236 + Math.floor(r() * 10);                        // dalles à hauteurs légèrement inégales
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+      g.fillStyle = '#b4b4b4'; g.fillRect(x, y, cw, 1); g.fillRect(x, y, 1, ch);                                // joints creux
     }
   });
 }
 
-// Nature du sol pour le shader : rouge = dallage piéton (dalles) contre chaussée (pavés) ; vert = taches d'usure et d'humidité.
+// Nature du sol pour le shader : rouge = dallage piéton (dalles) contre chaussée (pavés) ; vert = taches d'usure et d'humidité ;
+// bleu = variation lente de ton (0,5 au neutre), qui casse la répétition des tuiles de détail à l'échelle de 5 à 40 m.
 function maskTexture(): THREE.CanvasTexture {
   const H = 1024, W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
   const t = canvasTex(W, H, g => {
     const s = W / (WORLD.halfW * 2), X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * s;
     const poly = (pts: readonly [number, number][]) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); g.fill(); };
-    g.fillStyle = '#000000'; g.fillRect(0, 0, W, H);
+    const r = rng(31);
+    g.fillStyle = '#000080'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 260; i++) { const x = r() * W, y = r() * H, rad = 12 + r() * 110, gr = g.createRadialGradient(x, y, 0, x, y, rad), up = r() > 0.5;   // bleu : taches claires et sombres
+      gr.addColorStop(0, up ? `rgba(0,0,220,${0.25 + r() * 0.5})` : `rgba(0,0,40,${0.25 + r() * 0.5})`); gr.addColorStop(1, up ? 'rgba(0,0,220,0)' : 'rgba(0,0,40,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+    for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H, a = r() * 6.3, L = 40 + r() * 160; g.strokeStyle = r() > 0.5 ? 'rgba(0,0,200,0.18)' : 'rgba(0,0,60,0.18)'; g.lineWidth = 3 + r() * 12;   // traînées
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+    g.globalCompositeOperation = 'lighter';                                                                  // rouge et vert ajoutés sans toucher au bleu
     g.fillStyle = '#ff0000';
     for (const [x0, x1, y0, y1] of WALKS) g.fillRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     for (const b of [PLAZA, ...ISLETS, ...BLOCKS, OSM_ISLAND]) poly(b);
-    g.globalCompositeOperation = 'lighter'; const r = rng(31);                                               // taches larges et douces, ajoutées au vert seul
     for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H, rad = 15 + r() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rad);
       gr.addColorStop(0, `rgba(0,255,0,${0.08 + r() * 0.22})`); gr.addColorStop(1, 'rgba(0,255,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
   }, false);
@@ -232,13 +252,13 @@ function grassTexture(): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-// Eau du bassin : fond clair près de la margelle, profond au centre, caustiques.
+// Eau du bassin : fond clair près de la margelle, profond au centre, teinte sourde ; quelques caustiques très douces.
 function waterTexture(): THREE.CanvasTexture {
   return canvasTex(256, 256, (g, w, h) => {
-    const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#2f6f86'); gr.addColorStop(0.55, '#4a8da3'); gr.addColorStop(0.9, '#8fbdc0'); gr.addColorStop(1, '#b9d4cc');
+    const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, '#3c6672'); gr.addColorStop(0.55, '#55808a'); gr.addColorStop(0.9, '#86a9a8'); gr.addColorStop(1, '#a5bfb8');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    const r = rng(37); g.strokeStyle = 'rgba(235,250,255,0.35)'; g.lineWidth = 1.2;
-    for (let i = 0; i < 160; i++) { const x = r() * w, y = r() * h, a = r() * 6.3; g.beginPath(); g.arc(x, y, 4 + r() * 9, a, a + 1.2 + r() * 1.6); g.stroke(); }
+    const r = rng(37);
+    for (let i = 0; i < 36; i++) { const x = r() * w, y = r() * h, rad = 12 + r() * 30, c = g.createRadialGradient(x, y, 0, x, y, rad); c.addColorStop(0, 'rgba(225,240,240,0.06)'); c.addColorStop(1, 'rgba(225,240,240,0)'); g.fillStyle = c; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
   });
 }
 
@@ -368,12 +388,14 @@ function obeliskTexture(): THREE.CanvasTexture {
   });
 }
 
+// Normales de vaguelettes, basse fréquence (ondulations de 1,5 à 3 m sur le bassin), amplitude faible ; deux lectures à
+// des échelles et vitesses différentes dans le shader de l'eau.
 function waveNormals(): THREE.CanvasTexture {
   const N = 128, t = canvasTex(N, N, (g, w, h) => {
-    const img = g.createImageData(w, h), H = (x: number, y: number) => Math.sin(x * 0.196 + y * 0.098) + 0.6 * Math.sin(x * 0.393 - y * 0.294 + 1.3) + 0.4 * Math.sin(-x * 0.147 + y * 0.589 + 2.1) + 0.3 * Math.sin(x * 0.785 + y * 0.687);
+    const img = g.createImageData(w, h), H = (x: number, y: number) => Math.sin(x * 0.098 + y * 0.049) + 0.7 * Math.sin(x * 0.147 - y * 0.196 + 1.3) + 0.5 * Math.sin(-x * 0.049 + y * 0.245 + 2.1) + 0.25 * Math.sin(x * 0.294 + y * 0.343);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const dx = H(x + 1, y) - H(x - 1, y), dy = H(x, y + 1) - H(x, y - 1), i = (y * w + x) * 4;
-      img.data[i] = 128 + dx * 60; img.data[i + 1] = 128 + dy * 60; img.data[i + 2] = 255; img.data[i + 3] = 255;
+      const dx = (H(x + 1, y) - H(x - 1, y)) * 0.9, dy = (H(x, y + 1) - H(x, y - 1)) * 0.9, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+      img.data[i] = 128 - dx / l * 127; img.data[i + 1] = 128 + dy / l * 127; img.data[i + 2] = 128 + 127 / l; img.data[i + 3] = 255;
     }
     g.putImageData(img, 0, 0);
   }, false);
@@ -433,7 +455,7 @@ function kerbGeo(segs: [number, number, number, number][], color = 0xaaa497): TH
 const vcFlat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const vcSmooth = new THREE.MeshLambertMaterial({ vertexColors: true });
 
-export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void }
+export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void; setGroundDetail(rich: boolean): void }
 
 export function buildScene(renderer: THREE.WebGLRenderer): World {
   const scene = new THREE.Scene();
@@ -473,13 +495,15 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const groundMat = new THREE.MeshStandardMaterial({ map: groundTexture(renderer.capabilities.maxTextureSize), roughness: 0.62, metalness: 0, envMapIntensity: 0.55, normalMap: settsN, normalScale: new THREE.Vector2(0.45, 0.45) });
   const setts = settTexture(), slabs = slabTexture(), slabsN = slabNormals(), mask = maskTexture();
   // Le masque choisit, par texel du sol, pavés (chaussée) ou dalles (dallage piéton) : couleur de détail et relief des joints ;
-  // ses taches font varier la rugosité (zones humides plus brillantes).
+  // son bleu module lentement le ton (casse la répétition des tuiles), ses taches vertes font varier la rugosité (zones humides).
+  // Repli de fluidité (`groundRich` = 0) : plus aucune lecture des cartes de normales (3 lectures par pixel au lieu de 6).
+  const groundRich = { value: 1 };
   groundMat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { detailMap: { value: setts }, detailMap2: { value: slabs }, normalMap2: { value: slabsN }, maskMap: { value: mask } });
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;\nuniform sampler2D detailMap2;\nuniform sampler2D normalMap2;\nuniform sampler2D maskMap;')
-      .replace('#include <map_fragment>', `#include <map_fragment>\n\tvec3 maskTex = texture2D( maskMap, vMapUv ).rgb;\n\tfloat slab = maskTex.r;\n\tvec2 dUv = vMapUv * ${DET};\n\tvec3 detailTex = mix( texture2D( detailMap, dUv ).rgb, texture2D( detailMap2, dUv * 0.5 ).rgb, slab );\n\tdiffuseColor.rgb *= detailTex * 2.0;`)
+    Object.assign(sh.uniforms, { detailMap: { value: setts }, detailMap2: { value: slabs }, normalMap2: { value: slabsN }, maskMap: { value: mask }, groundRich });
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;\nuniform sampler2D detailMap2;\nuniform sampler2D normalMap2;\nuniform sampler2D maskMap;\nuniform float groundRich;')
+      .replace('#include <map_fragment>', `#include <map_fragment>\n\tvec3 maskTex = texture2D( maskMap, vMapUv ).rgb;\n\tfloat slab = maskTex.r;\n\tvec2 dUv = vMapUv * ${DET};\n\tvec3 detailTex = mix( texture2D( detailMap, dUv ).rgb, texture2D( detailMap2, dUv * 0.5 ).rgb, slab ) * ( 0.84 + maskTex.b * 0.32 );\n\tdiffuseColor.rgb *= detailTex * 2.0;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = clamp( roughnessFactor * ( 0.55 + detailTex.g * 1.1 ) * ( 1.0 - maskTex.g * 0.45 ), 0.15, 1.0 );')
-      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv )', 'mix( texture2D( normalMap, vNormalMapUv ), texture2D( normalMap2, vNormalMapUv * 0.5 ), slab )'));
+      .replace('#include <normal_fragment_maps>', 'if ( groundRich > 0.5 ) {\n' + THREE.ShaderChunk.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv )', 'mix( texture2D( normalMap, vNormalMapUv ), texture2D( normalMap2, vNormalMapUv * 0.5 ), slab )') + '\n}');
   };
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2), groundMat);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -508,7 +532,14 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // --- Fontaines : bassin, vasques en bronze, eau réfléchissante, jets animés ---
   const bronze = new THREE.MeshStandardMaterial({ color: 0x35584b, metalness: 0.7, roughness: 0.5 });
   const waves = waveNormals(); waves.repeat.set(3, 3);
-  const water = new THREE.MeshStandardMaterial({ map: waterTexture(), metalness: 0.25, roughness: 0.05, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.45, 0.45), envMapIntensity: 1.3 });
+  const water = new THREE.MeshStandardMaterial({ map: waterTexture(), color: 0xc8d6d2, metalness: 0.1, roughness: 0.2, transparent: true, opacity: 0.86, normalMap: waves, normalScale: new THREE.Vector2(0.22, 0.22), envMapIntensity: 0.7 });
+  // Deux nappes d'ondulations qui glissent en sens contraires (la seconde à l'échelle 0,6), au lieu d'un motif fixe répété
+  const waterOff = { value: new THREE.Vector4(0, 0, 0, 0) };
+  water.onBeforeCompile = sh => {
+    sh.uniforms.waterOff = waterOff;
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform vec4 waterOff;')
+      .replace('texture2D( normalMap, vNormalMapUv )', 'mix( texture2D( normalMap, vNormalMapUv + waterOff.xy ), texture2D( normalMap, vNormalMapUv.yx * 0.6 + waterOff.zw ), 0.5 )');
+  };
   const fountains = STATICS.filter(s => s.tag === 'fountain');
   const FS = (fountains[0] as { r: number }).r / 9.9, fs = (pts: [number, number][]) => pts.map(([r, y]) => [r * FS, y] as [number, number]);   // diamètre réel du bassin
   const basin = lathe(fs([[0, 0], [9.9, 0], [9.9, 0.25], [9.6, 0.4], [9.6, 0.95], [9.2, 1.05], [8.9, 0.95], [8.9, 0.5], [0, 0.5]]), 40);
@@ -577,11 +608,14 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const WOOD = 0x4d6a4a, IRON = 0x1f2a26;
   inst(colored([...[-0.17, -0.02, 0.13].map((z): Part => [box(1.9, 0.04, 0.12, 0, 0.45, z), WOOD]), ...[0.6, 0.78].map((y): Part => [box(1.9, 0.12, 0.04, 0, y, -0.26 - (y - 0.6) * 0.3), WOOD]),
     ...[-0.86, 0.86].flatMap((x): Part[] => [[box(0.06, 0.45, 0.4, x, 0.22, 0), IRON], [box(0.06, 0.5, 0.06, x, 0.65, -0.24), IRON], [box(0.06, 0.05, 0.44, x, 0.47, 0), IRON], [box(0.14, 0.04, 0.5, x, 0.02, 0), IRON]])]), vcFlat, benches);
-  const poster = (a: number, c: number): Part => [new THREE.BoxGeometry(0.8, 1.6, 0.05).translate(0, 1.55, 1.27).rotateY(a), c];
+  // Affiches : fond pastel, une forme abstraite (disque ou bande) et un bandeau clair ; ni texte ni marque
+  const poster = (a: number, c: number, c2: number, disc: boolean): Part[] => [[new THREE.BoxGeometry(0.8, 1.6, 0.05).translate(0, 1.55, 1.27).rotateY(a), c],
+    [(disc ? new THREE.CylinderGeometry(0.24, 0.24, 0.02, 10).rotateX(Math.PI / 2).translate(0.05, 1.75, 1.3) : new THREE.BoxGeometry(0.55, 0.3, 0.02).rotateZ(-0.35).translate(0, 1.7, 1.3)).rotateY(a), c2],
+    [new THREE.BoxGeometry(0.62, 0.1, 0.02).translate(0, 1.0, 1.3).rotateY(a), 0xf1e9d6]];
   inst(colored([[cyl(1.3, 1.34, 0.2, 12, 0, 0.1, 0), 0x1f3a2e], [cyl(1.25, 1.25, 2.7, 12, 0, 1.55, 0), 0x2f5a46], [cyl(1.42, 1.3, 0.32, 12, 0, 3.0, 0), 0x244536], [cyl(1.5, 1.42, 0.12, 12, 0, 3.22, 0), 0x3b6b52],
     [lathe([[1.4, 3.28], [1.3, 3.5], [1.0, 3.8], [0.6, 4.0], [0.25, 4.1], [0, 4.12]], 12), 0x2f5a46], ...[0, 1, 2, 3, 4, 5].map((k): Part => [new THREE.BoxGeometry(0.08, 0.1, 1.35).translate(0, 3.6, 0.68).rotateX(-0.45).translate(0, 0.15, 0).rotateY(k * Math.PI / 3), 0x244536]),
     [cyl(0.1, 0.18, 0.2, 6, 0, 4.2, 0), 0xcfa63f], [new THREE.ConeGeometry(0.12, 0.5, 6).translate(0, 4.5, 0), 0xcfa63f],
-    poster(0, 0xe3d7bd), poster(2.1, 0xc9b7d6), poster(-2.1, 0xd6c6a8), ...[0, 2.1, -2.1].map((a): Part => [new THREE.BoxGeometry(0.9, 1.7, 0.03).translate(0, 1.55, 1.255).rotateY(a), 0x1f3a2e])]), vcFlat,
+    ...poster(0, 0xd99a86, 0xa85a4c, true), ...poster(2.1, 0x96b3d4, 0x4f6f9a, false), ...poster(-2.1, 0xa9c293, 0x5e7f52, true), ...[0, 2.1, -2.1].map((a): Part => [new THREE.BoxGeometry(0.9, 1.7, 0.03).translate(0, 1.55, 1.255).rotateY(a), 0x1f3a2e])]), vcFlat,
     KIOSKS.map(([x, y, h]) => T(x, 0, -y, h)));
   const grass = grassTexture(); grass.repeat.set(50, 57);
   const grassMat = lam(0xffffff, { map: grass });
@@ -620,11 +654,12 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const sx of [-1, 1]) {
     const cx = sx * PAL;
     for (let i = 0; i < 17; i++) keys.push(T(cx - 48 + (i + 0.5) * (96 / 17), 4.75, zF + 0.1));
-    for (let i = 0; i < 13; i++) sills.push(T(cx - 35 + (i + 0.5) * (70 / 13), 8.3, zF - 5.8));
-    for (const ex of [-41, 41]) for (let i = 0; i < 3; i++) sills.push(T(cx + ex - 14 / 3 + (i + 0.5) * (14 / 3), 8.3, zF + 0.15));
+    for (let i = 0; i < 13; i++) sills.push(T(cx - 35 + (i + 0.5) * (70 / 13), 8.28, zF - 5.78));
+    for (const ex of [-41, 41]) for (let i = 0; i < 3; i++) sills.push(T(cx + ex - 14 / 3 + (i + 0.5) * (14 / 3), 8.28, zF + 0.3));
   }
   inst(colored([[box(0.46, 0.9, 0.3, 0, 0, 0), 0xe8d9b6], [box(0.3, 0.3, 0.34, 0, 0.5, 0), 0xe8d9b6]]), vcFlat, keys);
-  inst(colored([[box(2.6, 0.16, 0.5, 0, 0, 0), 0xe6d6b0], [box(2.4, 0.5, 0.2, 0, -0.33, -0.1), 0xd2c098]]), vcFlat, sills);
+  // Appuis des hautes fenêtres : étroits (la largeur du tableau), posés sous l'ouverture, ligne d'ombre dessous
+  inst(colored([[box(2.0, 0.12, 0.3, 0, -0.06, 0), 0xd9c79f], [box(1.9, 0.16, 0.12, 0, -0.2, -0.09), 0x8a775a]]), vcFlat, sills);
   inst(colored([[box(1.9, 2.0, 1.6, 0, 1.0, 0), 0xe0d0aa], [box(1.1, 1.3, 0.1, 0, 1.0, 0.8), 0x2c3848], [box(2.2, 0.3, 1.9, 0, 2.1, 0), 0x596074]]), vcFlat, dorm);
   inst(colored([[box(2.6, 3.2, 1.2, 0, 1.6, 0), 0xcdbb96], [box(2.8, 0.25, 1.4, 0, 3.3, 0), 0xb9a680], [cyl(0.22, 0.25, 0.7, 6, -0.8, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0.8, 3.75, 0), 0xa8563e]]), vcFlat, chim);
   const balTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e6d6b0'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 10, w, 10);
@@ -701,6 +736,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   return {
     scene,
     setShadows(on) { sun.castShadow = on; },
+    setGroundDetail(rich) { groundRich.value = rich ? 1 : 0; },
     props,
     // Renverse un potelet ou un feu dans la direction du choc (dx, dy)
     knockProp(i, dx, dy, now) { const q = props[i]; if (q.down) return; const d = Math.hypot(dx, dy) || 1; q.down = true; q.dx = dx / d; q.dy = dy / d; q.t0 = now; falling.push(i); },
@@ -715,7 +751,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
         if (q.kind === 0) { bolMesh.setMatrixAt(i, dm); bolMesh.instanceMatrix.needsUpdate = true; } else { sigMesh.setMatrixAt(i - nBol, dm); sigMesh.instanceMatrix.needsUpdate = true; }
         if (a >= 1) falling.splice(k, 1);
       }
-      waves.offset.set(t * 0.05, t * 0.035); riverWaves.offset.set(t * 0.02, t * 0.05);
+      waterOff.value.set(t * 0.012, t * 0.009, -t * 0.007, t * 0.011); riverWaves.offset.set(t * 0.02, t * 0.05);
       // Jets d'eau : gouttes sur des paraboles, recyclées en boucle
       let n = 0;
       for (const f of fountains) for (let j = 0; j < JETS; j++) for (let k = 0; k < PER; k++) {

@@ -28,6 +28,11 @@ await shot('v2-fosse', view, foot(60, 22, 0.9));
 const P = process.env.T7 || 't7-apres';
 await shot(P + '-esplanade-bord', view, foot(21, -50, 2.9));
 await shot(P + '-mobilier', view, foot(42, 160, 1.45));
+// Le même bord d'esplanade avec le sol léger (repli de fluidité : plus de cartes de normales), puis retour au sol complet
+await shot(P + '-sol-leger', ([x, y, yaw]) => { const g = window.__game; g.groundDetail(false); g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1); const r = g.render(); g.groundDetail(true); return { calls: r.calls, tris: r.triangles }; }, foot(21, -50, 2.9));
+// Pavés de la chaussée vus de près (hauteur d'homme), eau du bassin vue de près
+await shot(P + '-paves', () => { const g = window.__game; g.setWalker({ x: -36, y: -60, vx: 0, vy: 0 }); g.step(1); g.shot(-36, 1.6, 60, -30, 0, 48, 55); return null; });
+await shot(P + '-eau', () => { const g = window.__game; g.setWalker({ x: 10, y: 50, vx: 0, vy: 0 }); g.step(1); g.shot(4, 1.9, -60, 0.5, 0.8, -66, 45); return null; });
 await shot(P + '-fontaine', () => { const g = window.__game; g.setWalker({ x: 10, y: 50, vx: 0, vy: 0 }); g.step(1); g.shot(9.5, 2.2, -52.5, 0.3, 2.4, -63.3, 50); return null; });
 await shot(P + '-candelabre', () => { const g = window.__game, [lx, ly] = [-85.16, 14.99]; g.setWalker({ x: -80, y: 10, vx: 0, vy: 0 }); g.step(1); g.shot(lx + 4.2, 2.6, -(ly - 2.4), lx, 3.2, -ly, 48); return null; });
 await shot(P + '-arbres', view, foot(-96, 60, 2.75));
