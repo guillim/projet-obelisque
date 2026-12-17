@@ -257,7 +257,7 @@ function step(): void {
       hitAt.set(r.id, nowMs + 900); ps.vx *= 0.94; ps.vy *= 0.94; thud(Math.min(1, speed / 14)); shake = Math.max(shake, 0.6);
       if (r.id === DUMMY) knockPed(dummyBody, ps.vx, ps.vy); else sendHit(r.id, ps.vx, ps.vy);
     }
-    const slipping = Math.abs(ps.slip) > 3.2 || (readCarInput().handbrake && Math.abs(ps.vf) > 5);
+    const slipping = Math.abs(ps.slip) > 3.2;        // dérapage visible : glissement latéral seul (plus de frein à main au tactile)
     if (slipping) fx.skid(ps.x, ps.y, ps.h, Math.min(1, Math.abs(ps.slip) / 9 + 0.3), nowMs);
     if (c.s.hit > 3) shake = Math.min(1, c.s.hit / 14);
     stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
