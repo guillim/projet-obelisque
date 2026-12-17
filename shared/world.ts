@@ -3,10 +3,11 @@
 // Ce repère est tourné de ROT_DEG (≈ 26°) par rapport au nord géographique : la place réelle n'est pas orientée plein nord.
 // Dimensions et positions réelles : shared/map-data.ts, généré par tools/map/extract.py depuis OpenStreetMap
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
-// ligne de départ, bancs et kiosques, zones de promenade.
+// ligne de départ, zones de promenade. Mobilier urbain : shared/furniture-data.ts (tools/map/furniture.py).
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
-import { CAR_SPAWNS, spawnPoint } from './proto';
+import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
+import { CAR_SPAWNS, COINS, spawnPoint } from './proto';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
 export const WORLD = { halfW: 106.5, halfH: 172 };
@@ -78,6 +79,12 @@ export function groundAt(x: number, y: number): number {
   if (s === 'island' || s === 'block' || s === 'walk') return SLAB_H;
   for (const b of DIR_ISLETS) if (inPoly(b, x, y)) return SLAB_H;
   return 0;
+}
+// Hauteur de sol lissée, pour le rendu seulement : moyenne de quatre points à 0,3 m. Une personne ou une roue monte la
+// bordure sur une rampe d'environ 0,6 m au lieu de sauter de 10 cm d'une image à l'autre (revue de D-2).
+export function groundSmooth(x: number, y: number): number {
+  // motif tourné : une bordure droite croise les quatre points à quatre distances différentes (marches de 2,5 cm au plus)
+  return (groundAt(x - 0.3, y - 0.1) + groundAt(x + 0.1, y - 0.3) + groundAt(x + 0.3, y + 0.1) + groundAt(x - 0.1, y + 0.3)) * 0.25;
 }
 // Vrai si un objet de rayon r posé en (x, y) est entièrement hors chaussée.
 export function offRoad(x: number, y: number, r = 0): boolean {
@@ -232,20 +239,56 @@ export const EDGE_LAMPS: [number, number][] = OSM_LAMPS.filter(([x, y]) => inWor
 // Candélabres de décor, sans collision : ceux du jardin à l'ouest, hors de l'aire de jeu mais visibles à travers la grille.
 // Ceux qui tomberaient dans le mur des terrasses à l'est (invisibles) ne sont pas repris.
 export const SCENERY_LAMPS: [number, number][] = OSM_LAMPS.filter(([x, y]) => x < -WORLD.halfW - 0.5 && x > -WORLD.halfW - 6 && Math.abs(y) < WORLD.halfH);
-// Bancs et kiosques : absents de la donnée (il n'y en a pas de relevés sur la place) ; placés pour le jeu, adossés aux
-// balustrades (dossier contre la pierre, sans interstice) et sur les trottoirs nord et sud. [x, y, rotation de rendu]
-export const BENCH_HALF = { along: 0.95, across: 0.28 };
-export const BENCHES: [number, number, number][] = [];
-for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const y of [41, 67]) {
-  const b = BALUSTRADES.find(([bx, by, hw, hh]) => hh > hw && bx * sx > 0 && Math.abs(sy * y - by) < hh - 1.5);
-  if (b) BENCHES.push([r1x(b[0] - sx * (b[2] + BENCH_HALF.across + 0.02)), sy * y, sx * Math.PI / 2]);
-}
-for (const x of [-81, -34, 34, 81]) BENCHES.push([x, 170.8, 0]);
-export const KIOSKS: [number, number, number][] = [[-52, 166.6, 0], [52, 166.6, 0], [-63, -167, Math.PI], [63, -167, Math.PI]];
-
 for (const [x, y] of EDGE_LAMPS) STATICS.push({ kind: 'circle', x, y, r: LAMP_R, tag: 'edgelamp' });
-for (const [x, y, h] of BENCHES) { const ns = Math.abs(Math.sin(h)) < 0.5; STATICS.push({ kind: 'box', x, y, hw: ns ? BENCH_HALF.along : BENCH_HALF.across, hh: ns ? BENCH_HALF.across : BENCH_HALF.along, tag: 'bench' }); }
-for (const [x, y] of KIOSKS) STATICS.push({ kind: 'circle', x, y, r: 1.35, tag: 'kiosk' });
+// Les bancs et kiosques inventés des premières versions sont retirés (T16 D-3) : aucun n'existe dans la boîte réelle.
+
+// ---------- Mobilier urbain fixe (T16 D-3) : positions réelles, shared/furniture-data.ts ----------
+// Solide et non renversable (scellé au sol) : colonnes Morris, bouches de métro, abri et poteaux de bus, corbeilles,
+// arceaux vélos, mâts de caméra. Chaque objet est repris seulement s'il tient hors chaussée, loin des files, des
+// monuments, des candélabres, des voitures garées et des points d'apparition ; sinon il est abandonné (jamais déplacé loin).
+const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STATICS.every(s => s.kind === 'circle'
+  ? Math.abs(x - s.x) > hw + s.r + m || Math.abs(y - s.y) > hh + s.r + m : Math.abs(x - s.x) > hw + s.hw + m || Math.abs(y - s.y) > hh + s.hh + m);
+const boxOk = (x: number, y: number, hw: number, hh: number) => Math.abs(x) + hw <= WORLD.halfW && Math.abs(y) + hh <= WORLD.halfH
+  && [[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, hh], [0, -hh], [hw, 0], [-hw, 0]].every(([dx, dy]) => surfaceAt(x + dx, y + dy) !== 'road')
+  && offLanes(x, y, Math.hypot(hw, hh) + 1.6) && clearOf(x, y, hw, hh, 0.5)
+  && !CAR_SPAWNS.some(c => Math.abs(c[0] - x) < hw + 3.5 && Math.abs(c[1] - y) < hh + 3.5)
+  && !Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.abs(c[0] - x) < hw + 1.2 && Math.abs(c[1] - y) < hh + 1.2);
+// [x, y, demi-largeur x, demi-hauteur y] et un cap de rendu (0 = face à +x).
+export interface Furn { x: number; y: number; hw: number; hh: number; h: number }
+// Le relevé tombe parfois de quelques décimètres sur la chaussée simplifiée du jeu : on cherche alors la position valide la
+// plus proche, à 3 m au plus ; au-delà, l'objet est abandonné.
+const furn = (tag: string, list: Furn[], circle = false) => {
+  const out: Furn[] = [];
+  for (const f0 of list) {
+    let f: Furn | null = null;
+    for (let r = 0; r <= 3 && !f; r += 0.25) for (let k = 0, n = r ? Math.ceil(r * 8) : 1; k < n && !f; k++) {
+      const x = r1x(f0.x + r * Math.cos(k * 2 * Math.PI / n)), y = r1x(f0.y + r * Math.sin(k * 2 * Math.PI / n));
+      if (boxOk(x, y, f0.hw, f0.hh)) f = { ...f0, x, y };
+    }
+    if (!f) continue;
+    out.push(f); STATICS.push(circle ? { kind: 'circle', x: f.x, y: f.y, r: f.hw, tag } : { kind: 'box', x: f.x, y: f.y, hw: f.hw, hh: f.hh, tag });
+  }
+  return out;
+};
+// Bouches de métro : trémie dans le trottoir, garde-corps sur trois côtés, descente vers le mur. Rue Royale et avenue
+// Gabriel : le long des façades (escalier dans le sens x) ; Orangerie : dans le mur des Tuileries (sens y), ramenée dans
+// l'aire de jeu au pied du mur. h = direction de la descente.
+export const METRO: Furn[] = furn('metro', OSM_METRO.map(([x, y]): Furn => x > WORLD.halfW - 3
+  ? { x: WORLD.halfW - 1.3, y, hw: 1.25, hh: 3.4, h: Math.PI / 2 }
+  : { x, y: Math.min(y, WORLD.halfH - 1.45) - 0.9, hw: 3.4, hh: 1.25, h: x < 0 ? Math.PI : 0 }));
+export const MORRIS_COLS: Furn[] = furn('morris', MORRIS.map(([x, y]): Furn => ({ x, y: Math.min(y, WORLD.halfH - 0.75), hw: 0.68, hh: 0.68, h: 0 })), true);
+export const SHELTERS: Furn[] = furn('shelter', BUS_SHELTERS.map(([x, y, d]): Furn => {
+  const along = Math.abs(Math.sin(d * Math.PI / 180)) > 0.5;      // abri allongé le long de y
+  return { x, y, hw: along ? 0.75 : 2.3, hh: along ? 2.3 : 0.75, h: d * Math.PI / 180 };
+}));
+export const BUS_POLE_LIST: Furn[] = furn('buspole', BUS_POLES.map(([x, y]): Furn => ({ x, y, hw: 0.08, hh: 0.08, h: 0 })), true);
+export const BINS: Furn[] = furn('bin', OSM_BINS.map(([x, y]): Furn => ({ x, y, hw: 0.22, hh: 0.22, h: 0 })), true);
+// Arceaux vélos : une rangée de cinq, le long de x.
+export const RACKS: Furn[] = furn('rack', OSM_BIKE_RACKS.map(([x, y]): Furn => ({ x, y, hw: 1.95, hh: 0.38, h: 0 })));
+// Caméras dôme : sur leur mât quand il est dans l'aire de jeu et hors chaussée ; celles posées sur un candélabre ou un feu
+// hors de l'aire de jeu restent du décor (CAMERAS_DECOR), sans collision.
+export const CAMERAS: Furn[] = furn('camera', OSM_CAMERAS.filter(([x, y]) => inWorld(x, y, 0.2)).map(([x, y]): Furn => ({ x, y, hw: 0.1, hh: 0.1, h: 0 })), true);
+export const CAMERAS_DECOR: [number, number][] = OSM_CAMERAS.filter(([x, y]) => !inWorld(x, y, 0.2));
 
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,
 // trottoirs nord et sud, et (zones 13 à 18) la demi-place est piétonne : le long du terre-plein, sur l'axe vers la grille
@@ -254,13 +297,22 @@ export const PED_ZONES: [number, number, number, number][] = [
   [-ISLAND.hw + 3.5, ISLAND.hw - 3.5, -55, 55],
   [58, 83, 17, 80], [-83, -58, 17, 80], [58, 83, -80, -17], [-83, -58, -80, -17],
   [36, 58, 110, 120], [-58, -36, 110, 120], [36, 58, -120, -110], [-58, -36, -120, -110],
-  [14, 102, 165.5, 170], [-102, -14, 165.5, 170], [22, 102, -170, -165.5], [-102, -22, -170, -165.5],
-  [19, 48, -78, 78], [50, 99, -9, 9], [93.5, 99.5, -98, 98], [12, 98, 130, 137.5], [22, 98, -142, -131], [10, 18, 84, 118],
+  [39.5, 102, 165.5, 170], [-102, -39.5, 165.5, 170], [22, 102, -170, -165.5], [-102, -22, -170, -165.5],
+  [19, 48, -78, 78], [50, 99, -9, 9], [93.5, 99.5, -98, 98], [51.3, 98, 130, 137.5], [60.5, 98, -142, -131], [10, 18, 84, 118],
+  // 19 à 22 (T16 D-3) : trottoir nord entre la rue Royale et les bouches de métro, et la demi-place de part et d'autre des
+  // arceaux vélos (un promeneur ne vise jamais l'intérieur d'un objet fixe : il y resterait bloqué)
+  [14, 30.5, 165.5, 170], [-30.5, -14, 165.5, 170], [12, 45.5, 130, 137.5], [22, 54.7, -142, -131],
 ];
 
-// Mobilier renversable : potelets du terre-plein (kind 0) et feux des passages piétons (kind 1).
+// Mobilier renversable (index partagé par tous les clients et le serveur : l'ordre de makeProps est déterministe) :
+//  0 potelet blanc bas en béton (bord de la demi-place piétonne côté chaussée), 1 feu tricolore, 2 borne noire de Paris
+//  (plan de voirie, bande blanche réfléchissante), 3 borne haute blanche à réflecteur en nez d'îlot (signalisation de Paris).
 // Solide à faible vitesse ; au-delà de KNOCK_SPEED, il se couche et ne gêne plus.
-export interface Prop { kind: 0 | 1; x: number; y: number; r: number; h: number; down: boolean; dx: number; dy: number; t0: number }
+export type PropKind = 0 | 1 | 2 | 3;
+export const PK = { POST: 0, SIGNAL: 1, BORNE: 2, MUSOIR: 3 } as const;
+export interface Prop { kind: PropKind; x: number; y: number; r: number; h: number; down: boolean; dx: number; dy: number; t0: number }
+// Ralentissement d'une voiture qui couche un objet (fonte lourde, béton, feu sur son fût).
+export const PROP_DRAG: Record<PropKind, number> = { 0: 0.92, 1: 0.86, 2: 0.88, 3: 0.9 };
 export const KNOCK_SPEED = 5;
 // Points espacés de `step` le long d'un contour fermé, décalés de `inset` vers l'intérieur ; départ au sommet `start`,
 // parcours dans le sens inverse des aiguilles d'une montre.
@@ -288,15 +340,29 @@ function toKerb(x: number, y: number, max: number): [number, number] | null {
   }
   return null;
 }
-export const BOLLARD_INSET = 0.35;
+// Potelets blancs (photos 2025, docs/details-concorde.md §5 et §12) : une ligne basse et irrégulière, côté chaussée
+// seulement, le long du bord ouest de la demi-place piétonne (devant le terre-plein et les tabliers des fontaines) et de
+// son bord nord, avec des passages laissés libres (accès en roue libre, tour de l'obélisque par les pointes).
+export const POST_STEP = 3;
+const POST_GAPS_N = [25, 50, 75];
+const blocked = (x: number, y: number, r: number) => !STATICS.every(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r);
+const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < car)
+  || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.hypot(c[0] - x, c[1] - y) < foot);
+const COINS_NEAR = (x: number, y: number) => COINS.some(c => Math.hypot(c[0] - x, c[1] - y) < 1.2);
+export const DUMMY_AT: [number, number] = [22.5, -30];   // mannequin d'entraînement (client/src/main.ts) : rien de solide dessus
 export function makeProps(): Prop[] {
   const out: Prop[] = [];
-  // Potelets : sur le bord du terre-plein réel, juste en retrait de la bordure, tous les 4,2 m ; pas au pied d'un candélabre.
-  let s0 = 0; OSM_ISLAND.forEach(([x, y], i) => { if (x - y > OSM_ISLAND[s0][0] - OSM_ISLAND[s0][1]) s0 = i; });   // sommet sud-est : la liste commence le long du bord est
-  const ring = alongPoly(OSM_ISLAND, BOLLARD_INSET, 4.2, s0);
-  for (const [x, y] of ring) {
-    if (EDGE_LAMPS.some(l => Math.hypot(l[0] - x, l[1] - y) < 0.9) || out.some(q => Math.hypot(q.x - x, q.y - y) < 2)) continue;
-    out.push({ kind: 0, x: r1x(x), y: r1x(y), r: 0.12, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+  const free = (x: number, y: number, r: number, d: number) => !out.some(q => Math.hypot(q.x - x, q.y - y) < d) && !blocked(x, y, r + 0.25)
+    && !nearSpawn(x, y, 3.5, 1.5) && Math.hypot(x - DUMMY_AT[0], y - DUMMY_AT[1]) > 1.5 && !COINS_NEAR(x, y);
+  // Potelets blancs : 0,6 m en retrait du bord de la demi-place, là où la chaussée est à moins de 1,5 m.
+  let s0 = 0; PLAZA.forEach(([x, y], i) => { if (x + y < PLAZA[s0][0] + PLAZA[s0][1]) s0 = i; });
+  for (const [x0, y0] of alongPoly(PLAZA, 0.6, POST_STEP, s0)) {
+    const x = r1x(x0), y = r1x(y0);
+    const west = x < -10 && Math.abs(y) < 60, north = y > 125 && x > 12 && x < 94 && POST_GAPS_N.every(g => Math.abs(x - g) > 3.5);
+    if (!(west || north) || surfaceAt(x, y) !== 'plaza' || !inWorld(x, y, 0.5)) continue;
+    let road = false; for (let k = 0; k < 8; k++) if (surfaceAt(x + Math.cos(k * Math.PI / 4) * 1.5, y + Math.sin(k * Math.PI / 4) * 1.5) === 'road') road = true;
+    if (!road || !offLanes(x, y, 1.8) || !free(x, y, 0.11, 2)) continue;
+    out.push({ kind: 0, x, y, r: 0.11, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
   }
   // Feux tricolores : carrefours réels. Dans la donnée, un feu est un point de l'axe de la chaussée : chacun est reporté sur
   // la bordure la plus proche (à moins de 9 m, sinon abandonné), loin des voitures garées, un seul par carrefour (écart de 5 m).
@@ -307,10 +373,51 @@ export function makeProps(): Prop[] {
     const [x, y] = k;
     if (!inWorld(x, y, 1) || !offLanes(x, y, 3.2) || kept.some(q => Math.hypot(q[0] - x, q[1] - y) < 5) || CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < 4.5)
       || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.hypot(c[0] - x, c[1] - y) < 2)) continue;
-    if (STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 0.6 : Math.abs(x - s.x) < s.hw + 0.5 && Math.abs(y - s.y) < s.hh + 0.5) || out.some(q => Math.hypot(q.x - x, q.y - y) < 0.8)) continue;
+    if (blocked(x, y, 0.5) || out.some(q => q.kind === 1 && Math.hypot(q.x - x, q.y - y) < 0.8)) continue;
     kept.push([x, y]);
     const h = Math.abs(x) * 1.6 > Math.abs(y) ? (x > 0 ? Math.PI : 0) : (y > 0 ? -Math.PI / 2 : Math.PI / 2);
     out.push({ kind: 1, x, y, r: 0.14, h, down: false, dx: 0, dy: 0, t0: 0 });
   }
+  // Un feu réel prime sur un potelet blanc posé au même endroit.
+  for (let j = out.length - 1; j >= 0; j--) if (out[j].kind === 0 && out.some(q => q.kind === 1 && Math.hypot(q.x - out[j].x, q.y - out[j].y) < 1)) out.splice(j, 1);
+  // Bornes noires de Paris : positions du plan de voirie, reprises seulement hors chaussée et hors des files.
+  for (const [x, y] of PARIS_BORNES) {
+    if (!inWorld(x, y, 0.3) || !offRoad(x, y, 0.12) || !offLanes(x, y, 2.4) || !free(x, y, 0.1, 0.6)) continue;
+    out.push({ kind: 2, x, y, r: 0.1, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+  }
+  // Bornes hautes en nez d'îlot (une seule là où un musoir et une borne se superposent dans le relevé) ; ramenées sur la
+  // bordure la plus proche (2 m au plus). La plupart des nez relevés tombent sur la chaussée simplifiée du jeu (les refuges
+  // de l'avenue et du pont n'y sont pas) : ils sont abandonnés, comme les caissons lumineux des musoirs.
+  const noses: [number, number][] = [];
+  for (const p of [...PARIS_MUSOIRS, ...PARIS_BORNES_HAUTES]) if (!noses.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.2)) noses.push(p);
+  for (const [sx, sy] of noses) {
+    const k = inWorld(sx, sy, 0.5) ? toKerb(sx, sy, 2) : null; if (!k) continue;
+    const [x, y] = k;
+    if (!offRoad(x, y, 0.3) || !offLanes(x, y, 2.6) || !free(x, y, 0.3, 1)) continue;
+    // face à la circulation qui arrive : vers le côté de la chaussée le plus proche
+    let best = 0, bd = 9; for (let j = 0; j < 16; j++) { const a = j * Math.PI / 8; for (let r = 0.5; r < bd; r += 0.5) if (surfaceAt(x + Math.cos(a) * r, y + Math.sin(a) * r) === 'road') { if (r < bd) { bd = r; best = a; } break; } }
+    out.push({ kind: 3, x, y, r: 0.3, h: best, down: false, dx: 0, dy: 0, t0: 0 });
+  }
   return out;
+}
+
+// Repousse un corps (rayon rad) hors du mobilier renversable encore debout : rien ne traverse une borne ou un feu.
+// Grille de 4 m construite une fois par liste (les objets ne bougent pas ; un objet couché est ignoré).
+const PROP_CELL = 4, propGrids = new WeakMap<Prop[], Map<number, number[]>>();
+const cellKey = (cx: number, cy: number) => (cx + 512) * 1024 + (cy + 512);
+export function pushFromProps(props: Prop[], s: { x: number; y: number }, rad: number): void {
+  let g = propGrids.get(props);
+  if (!g) {
+    g = new Map(); propGrids.set(props, g);
+    props.forEach((q, i) => { const k = cellKey(Math.floor(q.x / PROP_CELL), Math.floor(q.y / PROP_CELL)); const l = g!.get(k); if (l) l.push(i); else g!.set(k, [i]); });
+  }
+  const cx = Math.floor(s.x / PROP_CELL), cy = Math.floor(s.y / PROP_CELL);
+  for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
+    const l = g.get(cellKey(ix, iy)); if (!l) continue;
+    for (const i of l) {
+      const q = props[i]; if (q.down) continue;
+      const dx = s.x - q.x, dy = s.y - q.y, rr = rad + q.r, d = Math.hypot(dx, dy);
+      if (d < rr && d > 0.01) { s.x += dx * (rr - d) / d; s.y += dy * (rr - d) / d; }
+    }
+  }
 }

@@ -9,7 +9,7 @@ import { beginPunch, beginTake, canPunch, canTake, free, lunging, stepLunge, tic
 import { A_HUG, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
-import { BLOCKS, ISLAND, PLAZA, START_LINE, STATICS, WORLD } from '@shared/world';
+import { BLOCKS, ISLAND, PLAZA, PROP_DRAG, pushFromProps, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_TAKE, ACT_TAKEN, actDuration, buildPeople } from './people';
@@ -415,6 +415,7 @@ function step(): void {
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1 });
   stepNpcs();
   stepPeds(peds, avoid, DT, pedGo);
+  for (const pd of peds) if (pd.down === 0) pushFromProps(world.props, pd.st, 0.36);   // bornes, potelets et feux : on les contourne
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
@@ -455,7 +456,7 @@ function step(): void {
     for (let i = 0; i < world.props.length; i++) {
       const q = world.props[i]; if (q.down || Math.abs(q.x - ps.x) > 4 || Math.abs(q.y - ps.y) > 4) continue;
       const imp = carVsCircle(ps, carCfg, q.x, q.y, q.r, false); if (imp < 0) continue;
-      if (speed > KNOCK_SPEED) { world.knockProp(i, ps.vx, ps.vy, nowMs); sendProp(i, ps.vx / speed, ps.vy / speed); const k = q.kind === 0 ? 0.93 : 0.86; ps.vx *= k; ps.vy *= k; thud(0.8); shake = Math.max(shake, 0.5); }
+      if (speed > KNOCK_SPEED) { world.knockProp(i, ps.vx, ps.vy, nowMs); sendProp(i, ps.vx / speed, ps.vy / speed); const k = PROP_DRAG[q.kind]; ps.vx *= k; ps.vy *= k; thud(0.8); shake = Math.max(shake, 0.5); }
       else { carVsCircle(ps, carCfg, q.x, q.y, q.r, true); if (ps.hit > 1) thud(0.4); }
     }
     // Joueurs à pied (et mannequin) : le choc leur est transmis, ils sont projetés
@@ -489,7 +490,7 @@ function step(): void {
       // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
       for (const pd of peds) { const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = (0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
       for (const r of remotes) { if (r.m !== 0) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { walker.x += dx * (0.8 - d) / d; walker.y += dy * (0.8 - d) / d; } }
-      for (const q of world.props) { if (q.down) continue; const dx = walker.x - q.x, dy = walker.y - q.y, rr = 0.42 + q.r, d = Math.hypot(dx, dy); if (d < rr && d > 0.01) { walker.x += dx * (rr - d) / d; walker.y += dy * (rr - d) / d; } }
+      pushFromProps(world.props, walker, 0.42);
       // Percuté par une voiture de la circulation : projeté
       for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); shake = 1; break; } }
     }

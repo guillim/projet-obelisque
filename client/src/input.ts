@@ -9,6 +9,8 @@ export const stick = { x: 0, y: 0 };            // x : droite, y : avant
 export const look = { dx: 0, active: false };   // glissement horizontal accumulé (pixels)
 
 const JOY_R = 52;
+// Un toucher qui commence sur un bouton (⚙, MONTER, POING…) n'est jamais pris par le joystick ni par le regard (T27).
+const onButton = (e: PointerEvent) => document.elementsFromPoint(e.clientX, e.clientY).some(x => x.closest('button'));
 
 export function initInput(): void {
   const zone = document.getElementById('joyzone')!, joy = document.getElementById('joy')!;
@@ -16,7 +18,7 @@ export function initInput(): void {
   let id = -1, ox = 0, oy = 0;
   const end = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; touch.jx = touch.jy = 0; joy.style.display = 'none'; };
   zone.addEventListener('pointerdown', e => {
-    if (id !== -1) return;
+    if (id !== -1 || onButton(e)) return;
     id = e.pointerId; ox = e.clientX; oy = e.clientY; zone.setPointerCapture(id);
     joy.style.display = 'block'; joy.style.left = ox + 'px'; joy.style.top = oy + 'px';
     knob.style.transform = 'translate(0px,0px)'; hint.style.display = 'none';
@@ -36,7 +38,7 @@ export function initInput(): void {
 
   const lz = document.getElementById('lookzone')!; let lid = -1, lx = 0;
   const lend = (e: PointerEvent) => { if (e.pointerId === lid) { lid = -1; look.active = false; } };
-  lz.addEventListener('pointerdown', e => { if (lid !== -1) return; lid = e.pointerId; lx = e.clientX; lz.setPointerCapture(lid); look.active = true; e.preventDefault(); });
+  lz.addEventListener('pointerdown', e => { if (lid !== -1 || onButton(e)) return; lid = e.pointerId; lx = e.clientX; lz.setPointerCapture(lid); look.active = true; e.preventDefault(); });
   lz.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; look.dx += e.clientX - lx; lx = e.clientX; });
   lz.addEventListener('pointerup', lend); lz.addEventListener('pointercancel', lend);
 

@@ -5,7 +5,7 @@
 // Animation : clips CC0 de Quaternius recalés hors ligne sur ce squelette (tools/anim), mélangés ici selon la vitesse ; seuls les bras du câlin sont calculés.
 // Gestes ponctuels (coup de poing, réaction à un coup, chute en arrière) : un clip joué par-dessus, sur le haut du corps seul quand la personne se déplace.
 import * as THREE from 'three';
-import { groundAt } from '@shared/world';
+import { groundSmooth } from '@shared/world';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
 
@@ -279,7 +279,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       for (let b = 0; b < NB; b++) P[b].y -= dy;
       if (i === probed) for (let b = 0; b < NB; b++) P[b].toArray(probeOut, b * 3);
       // Racine : position et cap (la pose allongée vient du clip, plus de bascule du corps entier)
-      const g0 = groundAt(q.x, q.y);   // dallage surélevé (bordures, T16 D-2)
+      const g0 = groundSmooth(q.x, q.y);   // dallage surélevé (bordures, T16 D-2), en rampe douce (revue D-2)
       Rm.makeRotationY(q.h); if (lean !== 0 || pitch !== 0) Rm.multiply(T.makeRotationFromEuler(e.set(-lean, 0, -pitch, 'YXZ'))); Rm.setPosition(q.x, (q.lift ?? 0) + g0, -q.y);
       const o = i * NB * 12;
       for (let b = 0; b < NB; b++) {

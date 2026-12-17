@@ -55,7 +55,7 @@ export function raisedTops(): THREE.BufferGeometry[] {
 export function kerbGeometry(): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [], c = new THREE.Color(), r = rng(91);
   const TOP = 0.22, BEV = 0.025;
-  const push = (x: number, y: number, h: number, k: number, t: number) => { pos.push(x, h, -y); c.setRGB(t * k * 0.96, t * k * 0.97, t * k, THREE.SRGBColorSpace); col.push(c.r, c.g, c.b); };
+  const push = (x: number, y: number, h: number, k: number, t: number) => { pos.push(x, h, -y); c.setRGB(t * k * 0.9, t * k * 0.93, t * k, THREE.SRGBColorSpace); col.push(c.r, c.g, c.b); };
   for (const raw of RAISED) {
     const p = ccw(raw), n = p.length;
     // décalage vers l'intérieur à chaque sommet (onglet borné)
@@ -71,17 +71,23 @@ export function kerbGeometry(): THREE.BufferGeometry {
       if (onBorder(A, B)) continue;
       const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.05) continue;
       const cuts = [0]; let s = 0; while (s < L) { s += 1.1 + r() * 0.8; cuts.push(Math.min(L, s > L - 0.5 ? L : s)); if (cuts[cuts.length - 1] >= L) break; }
-      for (let k = 0; k + 1 < cuts.length; k++) {
-        const t0 = cuts[k] / L, t1 = cuts[k + 1] / L, tone = 0.58 + r() * 0.13;
-        const at = (t: number, d: number): P2 => [A[0] + (B[0] - A[0]) * t + (mA[0] + (mB[0] - mA[0]) * t) * d, A[1] + (B[1] - A[1]) * t + (mA[1] + (mB[1] - mA[1]) * t) * d];
-        // trois bandes : face (0 → KERB_H - BEV), chanfrein, dessus ; sommets : [distance vers l'intérieur, hauteur, éclairage]
-        const rows: [number, number, number][] = [[0, 0, 0.42], [0, KERB_H - BEV, 0.8], [BEV, KERB_H, 1.02], [TOP, KERB_H, 0.96]];
+      const at = (t: number, d: number): P2 => [A[0] + (B[0] - A[0]) * t + (mA[0] + (mB[0] - mA[0]) * t) * d, A[1] + (B[1] - A[1]) * t + (mA[1] + (mB[1] - mA[1]) * t) * d];
+      // trois bandes : face (0 → KERB_H - BEV), chanfrein, dessus ; sommets : [distance vers l'intérieur, hauteur, éclairage]
+      const rows: [number, number, number][] = [[0, 0, 0.42], [0, KERB_H - BEV, 0.8], [BEV, KERB_H, 1.02], [TOP, KERB_H, 0.96]];
+      const seg = (t0: number, t1: number, tone: number) => {
         for (let q = 0; q < 3; q++) {
           const [d0, h0, k0] = rows[q], [d1, h1, k1] = rows[q + 1];
           const a0 = at(t0, d0), b0 = at(t1, d0), a1 = at(t0, d1), b1 = at(t1, d1);
           push(a0[0], a0[1], h0, k0, tone); push(b0[0], b0[1], h0, k0, tone); push(b1[0], b1[1], h1, k1, tone);
           push(a0[0], a0[1], h0, k0, tone); push(b1[0], b1[1], h1, k1, tone); push(a1[0], a1[1], h1, k1, tone);
         }
+      };
+      // blocs de granit gris de 1,1 à 1,9 m, chacun sa teinte, séparés par un joint sombre de 2 cm (revue de D-2)
+      const J = Math.min(0.02, L * 0.1) / L;
+      for (let k = 0; k + 1 < cuts.length; k++) {
+        const t0 = cuts[k] / L, t1 = cuts[k + 1] / L;
+        if (k > 0) seg(t0, t0 + J, 0.24);
+        seg(k > 0 ? t0 + J : t0, t1, 0.5 + r() * 0.2);
       }
     }
   }
