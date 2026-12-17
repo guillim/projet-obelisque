@@ -245,13 +245,17 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
     probe(i) { probed = i; return probeOut; },
-    debug(i, cycle, up, fall, punch, hit, face, take) { cyc[i] = cycle; snap[i] = 1; if (up !== undefined) { fallen[i] = 2; rise[i] = up; } if (fall !== undefined) { fallen[i] = 1; fallT[i] = fall; prevTilt[i] = 0; } punchT[i] = punch ?? -1; hitT[i] = hit ?? -1; takeT[i] = take ?? -1; flags[i] = 0;
+    debug(i, cycle, up, fall, punch, hit, face, take) { cyc[i] = cycle; snap[i] = 1; fallen[i] = 0; rise[i] = 0; fallT[i] = 0; prevTilt[i] = 0; mv[i] = 0; spd[i] = 0; lean[i] = 0; yaw[i] = 0;   // état propre : rien ne reste de la séquence précédente (chute, relevé, allure)
+      if (up !== undefined) { fallen[i] = 2; rise[i] = up; } if (fall !== undefined) { fallen[i] = 1; fallT[i] = fall; } punchT[i] = punch ?? -1; hitT[i] = hit ?? -1; takeT[i] = take ?? -1; flags[i] = 0;
       for (let k = 0; k < 4; k++) forced[i * 4 + k] = face ? face[k] : NaN; },
     face: i => ex.subarray(i * 4, i * 4 + 4),
     pose(i, q, t) {
       const pf = prof[i], R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y, tilt = q.tilt ?? 0;
       // Temps écoulé et distance parcourue depuis la dernière image de cette personne
-      let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
+      let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1;
+      // Reprise après une longue absence (personne sortie du champ, remise en place, nouveau joueur) : aucun coup ni prise à mi-course, et debout, rien ne reste d'une chute ou d'un relevé
+      if (fresh && snap[i] !== 1) { punchT[i] = hitT[i] = takeT[i] = -1; flags[i] = 0; if (tilt < 0.05) { fallen[i] = 0; rise[i] = 0; fallT[i] = 0; prevTilt[i] = 0; } }
+      lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
       // (distance signée : négative quand la personne recule par rapport à son cap, le cycle de pas tourne alors à l'envers)
       const ddx = q.x - lx[i], ddy = q.y - ly[i]; let dist = Math.hypot(ddx, ddy); if (fresh || dist > 1.5) dist = 0; lx[i] = q.x; ly[i] = q.y;
       if (ddx * Math.cos(q.h) + ddy * Math.sin(q.h) < 0) dist = -dist;

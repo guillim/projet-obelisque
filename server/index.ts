@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD } from '../shared/world';
-import { AI_CARS, CAR_SPAWNS, MAX_PLAYERS, MIN_LAP_S, PUNCH_CD_MS, PUNCH_IMMUNE_S, PUNCH_RANGE, SEND_HZ, STAGGER_S, TAKEDOWN_CD_MS, TAKEDOWN_IMMUNE_S, TAKEDOWN_RANGE, TAKEDOWN_SELF_S } from '../shared/proto';
+import { AI_CARS, CAR_SPAWNS, HUG_RANGE, MAX_PLAYERS, MIN_LAP_S, PUNCH_CD_MS, PUNCH_IMMUNE_S, PUNCH_RANGE, SEND_HZ, STAGGER_S, TAKEDOWN_CD_MS, TAKEDOWN_IMMUNE_S, TAKEDOWN_RANGE, TAKEDOWN_SELF_S } from '../shared/proto';
 import { knockUpS, strongPunch, TAKEDOWN_UP_S, takedownUpS, trackSprint } from '../shared/peds';
 // Fenêtres au sol : celles de la simulation (shared/peds.ts) plus NET_MS de tolérance réseau, pour que le serveur n'avale pas des coups que les téléphones acceptent.
 const NET_MS = 200;
@@ -100,7 +100,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
     case 'hug': {
       // Câlin : les deux joueurs à pied et proches ; 5 s de léthargie pour la cible, puis 5 s d'immunité.
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
-      if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
+      if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > HUG_RANGE + 0.9) return;   // marge : gigue des instantanés ; le couple se rapproche ensuite de lui-même (B20)
       p.hugCd = now + 8000; to.immune = now + 10000;
       broadcast(room, { t: 'hug', from: p.id, to: to.id });
       break;

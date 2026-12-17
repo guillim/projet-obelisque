@@ -140,7 +140,32 @@ describe('promeneurs', () => {
 });
 
 import { carVsCircle } from '@shared/car';
-import { knockPed, stepKnocked, makeBody } from '@shared/peds';
+import { knockPed, stepKnocked, makeBody, hugGoal, hugStep } from '@shared/peds';
+import { HUG_DIST, HUG_STEP_S, HUG_LEAD_SHARE } from '@shared/proto';
+
+describe('câlin : rapprochement (B20)', () => {
+  it('à 2,3 m, le couple se rejoint à HUG_DIST en HUG_STEP_S, celui qui câline faisant la plus grande part, les pieds avancent', () => {
+    const a = makeWalker(70, -45, Math.PI), b = makeWalker(70 - 2.3, -45, 0);   // esplanade est, aucun obstacle
+    const ga = hugGoal(a, b.x, b.y, true), gb = hugGoal(b, a.x, a.y, false);
+    const ax0 = a.x, bx0 = b.x; let maxV = 0;
+    for (let k = 0; k < 60; k++) { const age = k / 60; hugStep(a, ga.x, ga.y, age, 1 / 60); hugStep(b, gb.x, gb.y, age, 1 / 60); maxV = Math.max(maxV, Math.hypot(a.vx, a.vy)); }
+    expect(Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - HUG_DIST)).toBeLessThan(0.02);
+    const movedA = ax0 - a.x, movedB = b.x - bx0;
+    expect(Math.abs(movedA / (movedA + movedB) - HUG_LEAD_SHARE)).toBeLessThan(0.02);
+    expect(movedB).toBeLessThan(0.8);                        // l'autre fait un pas au plus
+    expect(maxV).toBeLessThanOrEqual(5);                     // petite foulée, pas un sprint
+    expect(Math.hypot(a.vx, a.vy)).toBe(0);                  // immobile une fois arrivé
+    expect(HUG_STEP_S).toBe(0.3);
+  });
+  it('but figé : si l\'autre est vu avec du retard, personne ne dépasse son but ; déjà tout près, personne ne bouge', () => {
+    const a = makeWalker(70, -45, Math.PI), b = makeWalker(68.8, -45, 0);
+    const ga = hugGoal(a, b.x, b.y, true);                                  // b vu à sa position d'avant son propre pas
+    for (let k = 0; k < 30; k++) hugStep(a, ga.x, ga.y, k / 60, 1 / 60);
+    expect(Math.abs(a.x - ga.x)).toBeLessThan(0.01); expect(a.vx).toBe(0);
+    const c = makeWalker(70, -45, 0), gc = hugGoal(c, 70.4, -45, true); expect(gc.x).toBe(70);
+    hugStep(c, gc.x, gc.y, 0, 1 / 60); expect(c.x).toBe(70); hugStep(c, gc.x, gc.y, 1, 1 / 60); expect(c.vx).toBe(0);
+  });
+});
 import { STATICS, makeProps, KIOSKS, BENCHES, EDGE_LAMPS, SCENERY_LAMPS, inWorld } from '@shared/world';
 import { OSM_ISLAND, OSM_LAMPS } from '@shared/map-data';
 describe('chocs', () => {

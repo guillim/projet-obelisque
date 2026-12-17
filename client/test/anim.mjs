@@ -117,11 +117,13 @@ await p2.evaluate(() => { window.__prise = (reset, fromMs, toMs, base = 60000) =
 const TP = [0, 400, 800, 1400, 2200, 3000, 3800, 4600];
 for (let k = 0; k < TP.length; k++) await cap(`t14-jeu-${k + 1}`, ([k, TP]) => window.__prise(k === 0, k ? TP[k - 1] : 0, TP[k]), [k, TP], null);
 // T16 : câlin face à face, dans le jeu hors ligne avec le Mannequin (22,5, −30, cap ouest). Côté : je suis à 1,2 m au sud de lui, même cap ;
-// dos : à 1,2 m derrière lui. Six images (0, 0,1, 0,2, 0,3, 0,5 et 0,85 s après le câlin) assemblées en une bande ; puis les visages de près.
+// dos : à 1,2 m derrière lui. Les deux se rapprochent à 0,45 m pendant les 0,3 premières secondes (B20). Six images (0, 0,1, 0,2, 0,3, 0,5 et 0,85 s après le câlin) assemblées en une bande ; puis les visages de près.
 await p2.evaluate(() => { window.__calin = (reset, fromMs, toMs, cam, mx, my, base) => { const g = window.__game, d = g.dummyBody;
-  if (reset) { g.clock(base); d.st.x = 22.5; d.st.y = -30; d.st.h = g.dummy.h = Math.PI; d.stagger = 0; d.tilt = 0; d.immune = 0; d.down = 0; d.z = 0; g.meBody.lunge = 0; g.setWalker({ x: -70, y: 50 }); g.render(); g.setWalker({ x: mx, y: my, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.people.debug(40, 0); g.step(1); g.render(); g.hug(); g.render(); }
+  // État propre : plus de câlin, de léthargie ni de revanche du Mannequin en cours (sinon la séquence précédente déborde sur celle-ci), Mannequin
+  // et moi remis en place et arrêtés, horloge d'animation repartie (snap), puis un pas pour poser les corps avant le geste.
+  if (reset) { g.clock(base); g.resetHug(); d.st.x = 22.5; d.st.y = -30; d.st.h = g.dummy.h = Math.PI; d.st.vx = d.st.vy = 0; d.stagger = 0; d.tilt = 0; d.immune = 0; d.down = 0; d.z = 0; g.meBody.lunge = 0; g.meBody.stagger = 0; g.meBody.down = 0; g.meBody.tilt = 0; g.setWalker({ x: -70, y: 50 }); g.render(); g.setWalker({ x: mx, y: my, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.people.debug(40, 0); g.step(1); g.render(); g.hug(); g.render(); }
   for (let j = fromMs; j < toMs; j += 1000 / 60) { g.clock(base + j + 1000 / 60); g.step(1); g.render(); }
-  g.shot(...cam); return { moi: +g.walker.h.toFixed(2), mannequin: +g.dummyBody.st.h.toFixed(2) }; }; });
+  g.shot(...cam); return { moi: +g.walker.h.toFixed(2), mannequin: +g.dummyBody.st.h.toFixed(2), dist: +Math.hypot(g.walker.x - d.st.x, g.walker.y - d.st.y).toFixed(2), vMoi: +Math.hypot(g.walker.vx, g.walker.vy).toFixed(2) }; }; });
 const { execSync } = await import('node:child_process'); const T16 = [0, 100, 200, 300, 500, 850];
 for (const [nm, mx, my, cam, base] of [['cote', 22.5, -31.2, [26.5, 1.5, 30.6, 22.5, 1.0, 30.6, 36], 80000], ['dos', 23.7, -30, [23.1, 1.5, 34.2, 23.1, 1.0, 30, 36], 100000]]) {
   for (let k = 0; k < T16.length; k++) { const r = await p2.evaluate(a => window.__calin(...a), [k === 0, k ? T16[k - 1] : 0, T16[k], cam, mx, my, base]); console.log(`t16-calin-${nm} ${T16[k]} ms`, JSON.stringify(r));

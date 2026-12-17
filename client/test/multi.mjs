@@ -63,6 +63,9 @@ await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy:
 await C.evaluate(() => window.__game.hug()); await sleep(500);
 check('Bob est en léthargie', await B.evaluate(() => window.__game.lulled()));
 check('Alice voit le câlin', await A.evaluate(id => window.__game.hugged.has(id), bobPos.id));
+// B20 : pendant le geste, Chloé a marché vers Bob (et Bob d'un pas vers elle, sur son téléphone) : de 1,2 m, le couple se retrouve à ~0,45 m
+const dHug = await C.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return r ? Math.hypot(r.x - g.walker.x, r.y - g.walker.y) : 99; }, bobPos.id);
+check('le couple s\'est rapproché pour le câlin (< 0,8 m)', dHug < 0.8, dHug.toFixed(2));
 // Personne câlinée ne se fait balayer ni frapper : le bouton PRISE de Chloé ne vise pas Bob (client), et une prise forgée est refusée (serveur)
 await C.evaluate(() => window.__game.takedown()); await sleep(350);
 check('prise sur un joueur câliné : le client ne vise pas Bob', await C.evaluate(() => window.__game.meBody.lunge === 0) && await B.evaluate(() => window.__game.meBody.down === 0));

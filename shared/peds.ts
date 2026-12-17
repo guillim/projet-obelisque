@@ -1,7 +1,7 @@
 // Piétons d'ambiance : promeneurs qui flânent sur le terre-plein et les trottoirs, et s'écartent des joueurs.
 import { clampWorld, collideStatics, makeWalker, stepWalker, type WalkerState } from './walker';
 import { PED_ZONES } from './world';
-import { PUNCH_IMMUNE_S, PUNCH_RANGE, PUNCH_RUN_HOLD_MS, PUNCH_RUN_SPEED, STAGGER_S, TAKEDOWN_DOWN_S, TAKEDOWN_IMMUNE_S, TAKEDOWN_SELF_S } from './proto';
+import { HUG_DIST, HUG_LEAD_SHARE, HUG_STEP_S, HUG_STEP_V, PUNCH_IMMUNE_S, PUNCH_RANGE, PUNCH_RUN_HOLD_MS, PUNCH_RUN_SPEED, STAGGER_S, TAKEDOWN_DOWN_S, TAKEDOWN_IMMUNE_S, TAKEDOWN_SELF_S } from './proto';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol ;
 // stagger : secondes de recul restantes après un coup de poing (debout, sans contrôle, recule d'un pas) ;
@@ -130,6 +130,25 @@ export function stepKnocked(p: Ped, dt: number): boolean {
   if (p.z === 0 && Math.hypot(s.vx, s.vy) < 0.3) p.down -= dt;
   if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; return false; }
   return true;
+}
+// Rapprochement du câlin (B20). `hugGoal` : point où ce corps doit se trouver à la fin du rapprochement, fixé une fois au début du geste
+// d'après les deux positions : sa part du chemin (gap − HUG_DIST) est HUG_LEAD_SHARE s'il a pris l'initiative, le complément sinon.
+// Le but est figé plutôt que recalculé à chaque pas : chaque téléphone voit l'autre avec ~130 ms de retard, et un partage recalculé sur
+// une position périmée ferait avancer les deux de trop (ils finissaient l'un dans l'autre). `hugStep` : pendant les HUG_STEP_S premières
+// secondes du geste (age : secondes écoulées), le corps marche vers son but par sa vitesse (vx, vy), ainsi le rendu fait avancer les pieds
+// au lieu de glisser ; après, il est immobile. Chaque téléphone déplace son propre corps, l'autre arrive par les instantanés.
+export function hugGoal(s: WalkerState, tx: number, ty: number, lead: boolean): { x: number; y: number } {
+  const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < 1e-3) return { x: s.x, y: s.y };
+  const k = Math.max(0, d - HUG_DIST) * (lead ? HUG_LEAD_SHARE : 1 - HUG_LEAD_SHARE) / d;
+  return { x: s.x + dx * k, y: s.y + dy * k };
+}
+export function hugStep(s: WalkerState, gx: number, gy: number, age: number, dt: number): void {
+  const dx = gx - s.x, dy = gy - s.y, d = Math.hypot(dx, dy);
+  let v = 0;
+  if (age < HUG_STEP_S && d > 0.01) v = Math.min(HUG_STEP_V, d / Math.max(dt, HUG_STEP_S - age));
+  s.vx = v > 0 ? dx / d * v : 0; s.vy = v > 0 ? dy / d * v : 0;
+  s.x += s.vx * dt; s.y += s.vy * dt;
+  collideStatics(s); clampWorld(s);
 }
 export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stagger: 0, immune: 0, lunge: 0 }; }
 

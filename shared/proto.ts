@@ -29,6 +29,13 @@ export const AI_CARS = 12;
 // terre-plein, sur le pourtour.
 export const COINS: [number, number][] = [[38, 0], [38, 55], [8, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-93, 60]];
 export const HUG_RANGE = 2.3;
+// Rapprochement (B20) : au départ du geste, les deux se rejoignent en HUG_STEP_S à HUG_DIST entre les centres ; celui qui câline fait la plus
+// grande part du chemin (HUG_LEAD_SHARE), l'autre un pas au plus ; vitesse plafonnée à HUG_STEP_V (petite foulée). Le serveur tolère un
+// câlin jusqu'à HUG_RANGE + 0,9 m (gigue des instantanés).
+export const HUG_DIST = 0.45;
+export const HUG_STEP_S = 0.3;
+export const HUG_LEAD_SHARE = 0.7;
+export const HUG_STEP_V = 5;
 // Coup de poing : portée courte, un coup par seconde ; la cible recule pendant STAGGER_S puis reprend la main (personne n'est blessé),
 // et ne peut pas être frappée de nouveau avant PUNCH_IMMUNE_S (pas d'enchaînement sans fin). Le coup renverse seulement si le frappeur
 // sprinte (≥ PUNCH_RUN_SPEED) depuis au moins PUNCH_RUN_HOLD_MS : le renversement est l'exception, pas le coup par défaut.
