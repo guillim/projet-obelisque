@@ -71,8 +71,11 @@ function groundTexture(maxSize: number): THREE.CanvasTexture {
     g.fillRect(X(-EDGE.bridgeHalf), Y(CLOSURES.south.from), EDGE.bridgeHalf * 2 * s, 0.4 * s);
     g.fillRect(X(CLOSURES.east.from) - 0.4 * s, Y(EDGE.gateHalf), 0.4 * s, EDGE.gateHalf * 2 * s);
     g.fillRect(X(CLOSURES.west.from), Y(EDGE.avenueHalf), 0.4 * s, EDGE.avenueHalf * 2 * s);
-    g.fillStyle = 'rgba(232,180,40,0.55)';
-    for (let x = -EDGE.royaleHalf + 0.6; x < EDGE.royaleHalf; x += 1.4) g.fillRect(X(x), Y(CLOSURES.north.line) , 0.5 * s, (CLOSURES.north.line - CLOSURES.north.from - 0.5) * s);
+    // Zébra jaune devant la ligne d'arrêt du chantier (côté place, donc visible de la caméra de conduite) : hachures à 45° sur 6 m
+    g.save(); g.beginPath(); g.rect(X(-EDGE.royaleHalf + 0.3), Y(CLOSURES.north.from - 0.6), (EDGE.royaleHalf * 2 - 0.6) * s, 6 * s); g.clip();
+    g.fillStyle = 'rgba(232,180,40,0.6)';
+    for (let x = -EDGE.royaleHalf - 6; x < EDGE.royaleHalf + 1; x += 1.6) { g.beginPath(); g.moveTo(X(x), Y(CLOSURES.north.from - 0.6)); g.lineTo(X(x + 0.5), Y(CLOSURES.north.from - 0.6)); g.lineTo(X(x + 6.5), Y(CLOSURES.north.from - 6.6)); g.lineTo(X(x + 6), Y(CLOSURES.north.from - 6.6)); g.fill(); }
+    g.restore();
     // Refuges et terre-pleins secondaires (contours réels), même dallage que les trottoirs
     for (const b of ISLETS) {
       g.fillStyle = '#d9c8a4'; poly(b); g.fill();
@@ -725,7 +728,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Fermetures des quatre ouvertures (T18) : positions de shared/world.ts (CLOSURES, CLOSURE_BOXES) ---
   // Barrières de chantier rayées rouge et blanc (2 m, pieds et lisse), instanciées le long de chaque boîte « works »
-  const RED = 0xc8352a, WHITE = 0xf3efe6, GREY = 0x8e9398;
+  const RED = 0xc8352a, WHITE = 0xf3efe6, GREY = 0x8e9398, DARK = 0x24272a;
   const panel = colored([...[0, 1, 2, 3, 4].map((k): Part => [box(0.4, 0.5, 0.05, -0.8 + k * 0.4, 0.75, 0), k % 2 ? WHITE : RED]), [box(2.0, 0.05, 0.05, 0, 1.02, 0), GREY], [box(2.0, 0.05, 0.05, 0, 0.48, 0), GREY],
     ...[-0.9, 0.9].flatMap((x): Part[] => [[box(0.05, 1.05, 0.05, x, 0.52, 0), GREY], [box(0.4, 0.06, 0.4, x, 0.03, 0), 0x6f6a66]])]);
   const panels: THREE.Matrix4[] = [];
@@ -734,34 +737,91 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     for (let k = 0; k < n; k++) { const u = -L / 2 + (k + 0.5) * L / n; panels.push(ns ? T(x, 0, -(y + u), Math.PI / 2) : T(x + u, 0, -y)); }
   }
   inst(panel, vcFlat, panels);
-  // Rue Royale : chaussée ouverte derrière les barrières (tranchée sombre, tas de gravier, baraque de chantier)
-  { const zN = -(CLOSURES.north.line + 1.2), d = WORLD.halfH - CLOSURES.north.line - 1.2;
-    add(new THREE.PlaneGeometry(EDGE.royaleHalf * 2 - 3, d + 3).rotateX(-Math.PI / 2), lam(0x4e4a46), 0, 0.03, zN - d / 2 - 1.5);
-    add(colored([[new THREE.IcosahedronGeometry(1.4, 1).scale(1.4, 0.55, 1).translate(-5.5, 0, -1.6), 0x9c9184], [new THREE.IcosahedronGeometry(1.1, 1).scale(1.2, 0.5, 1).translate(5.8, 0, -2.2), 0xa39786],
-      [box(3.2, 2.5, 1.3, 0, 1.25, -3.8), 0xe9e4dc], [box(3.4, 0.12, 1.5, 0, 2.56, -3.8), 0x5e6166], [box(0.8, 1.6, 0.06, 0.6, 0.85, -3.14), 0x7a8086]]), vcFlat, 0, 0, zN - 1.2);
+  // Rue Royale : chantier derrière les barrières. Tranchée en travers de la chaussée (sol excavé texturé, lèvres d'enrobé cassé,
+  // déblais en bourrelet, grillage orange sur piquets devant), tas de sable, tas de gravier, pile de buses en béton, baraque de
+  // chantier (porte, fenêtre, toit débordant, plots), dalle d'acier en travers de la tranchée. Tout cela dépasse des barrières
+  // (1,05 m) pour se lire depuis la caméra de conduite, qui ne voit le sol qu'à partir d'une trentaine de mètres derrière elles.
+  { const z0 = -(CLOSURES.north.line + 1.6), W = EDGE.royaleHalf * 2 - 2.5;
+    const dig = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#4a3f36'; g.fillRect(0, 0, w, h); const r = rng(77);
+      for (let i = 0; i < 900; i++) { const v = 40 + Math.floor(r() * 70); g.fillStyle = `rgba(${v + 20},${v + 8},${v - 4},${0.5 + r() * 0.5})`; const s = 1 + r() * 4; g.fillRect(r() * w, r() * h, s, s * (0.6 + r() * 0.8)); }
+      for (let i = 0; i < 70; i++) { const v = 95 + Math.floor(r() * 60); g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 4, 1.5 + r() * 3, r() * 3, 0, 7); g.fill(); } });
+    dig.wrapS = dig.wrapT = THREE.RepeatWrapping; dig.repeat.set(W / 4, 1.2);
+    add(new THREE.PlaneGeometry(W, 4.4).rotateX(-Math.PI / 2), lam(0xffffff, { map: dig }), 0, 0.035, z0 - 2.2);
+    const spoil = (L: number, x: number, z: number, ry = 0): Part[] => [[box(L, 0.3, 0.9, 0, 0.15, 0).rotateY(ry).translate(x, 0, z), 0x5c4e42], [box(L - 0.4, 0.22, 0.5, 0, 0.4, 0).rotateY(ry).translate(x, 0, z), 0x6a5a4c]];
+    add(colored([
+      ...[0, -4.4].flatMap((dz): Part[] => [[box(W + 0.5, 0.12, 0.35, 0, 0.06, z0 + dz), 0x76726d], [box(W + 0.5, 0.06, 0.5, 0, 0.14, z0 + dz + (dz ? -0.2 : 0.2)), 0x8d8882]]),
+      ...spoil(W * 0.42, -W * 0.27, z0 - 5.4), ...spoil(W * 0.3, W * 0.3, z0 - 5.6), ...spoil(3, W / 2 - 1, z0 - 2.2, Math.PI / 2),
+      [box(2.4, 0.08, 5.0, -2.5, 0.08, z0 - 2.2), 0x5f6468], [box(2.4, 0.03, 5.0, -2.5, 0.135, z0 - 2.2), 0x6d7276],
+      [new THREE.IcosahedronGeometry(1, 2).scale(2.4, 1.25, 2.0).translate(W * 0.28, 0, z0 - 7.8), 0xd9c38f], [new THREE.IcosahedronGeometry(1, 1).scale(1.6, 0.95, 1.5).translate(-W * 0.3, 0, z0 - 8.2), 0x9c9184],
+      ...[[-0.55, 0.5], [0.55, 0.5], [0, 1.42]].map(([dx, dy]): Part => [new THREE.CylinderGeometry(0.5, 0.5, 2.4, 14, 1, true).rotateZ(Math.PI / 2).translate(dx, dy, 0).rotateY(0.25).translate(W * 0.1, 0, z0 - 7.4), 0xb8b4ac]),
+      ...[[-0.55, 0.5], [0.55, 0.5], [0, 1.42]].map(([dx, dy]): Part => [new THREE.TorusGeometry(0.46, 0.06, 5, 14).rotateY(Math.PI / 2).translate(dx + 1.2, dy, 0).rotateY(0.25).translate(W * 0.1, 0, z0 - 7.4), 0x8e8a82]),
+    ]), vcFlat);
+    // Baraque de chantier sur plots : porte avec poignée et marche, fenêtre à cadre clair, toit débordant, panneau jaune (vide)
+    const cabin: Part[] = [[box(6.0, 2.55, 2.6, 0, 1.5, 0), 0xe9e6de], [box(6.2, 0.14, 2.9, 0, 2.84, 0.05), 0x50555a], [box(6.0, 0.22, 2.6, 0, 0.33, 0), 0x3f4347],
+      ...[-2.6, 0, 2.6].flatMap((dx): Part[] => [[box(0.5, 0.24, 0.5, dx, 0.12, 1.0), 0x4a4d50], [box(0.5, 0.24, 0.5, dx, 0.12, -1.0), 0x4a4d50]]),
+      [box(0.92, 2.0, 0.08, 1.9, 1.22, 1.32), 0x3a4552], [box(0.1, 0.06, 0.06, 2.22, 1.2, 1.38), GREY], [box(1.3, 0.25, 0.9, 1.9, 0.12, 1.75), 0x7d7a74],
+      [box(1.6, 1.1, 0.04, -1.2, 1.65, 1.3), 0xcfd2d6], [box(1.5, 1.0, 0.08, -1.2, 1.65, 1.32), 0x30363c], [box(0.06, 1.0, 0.1, -1.2, 1.65, 1.33), 0xcfd2d6], [box(1.5, 0.06, 0.1, -1.2, 1.65, 1.33), 0xcfd2d6],
+      [box(0.7, 0.5, 0.06, 0.0, 2.25, 1.32), 0xd8d070]];
+    add(colored(cabin.map(([g, c]): Part => [g.translate(-W * 0.22, 0.26, z0 - 11.5), c])), vcFlat);
+    // Grillage orange de chantier sur piquets le long de la lèvre côté place, 1,1 m, par-dessus les barrières
+    const mesh = canvasTex(32, 32, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#ee6b22'; for (let i = 0; i < 4; i++) { g.fillRect(i * 8, 0, 2, h); g.fillRect(0, i * 8, w, 2); } });
+    mesh.wrapS = THREE.RepeatWrapping; mesh.repeat.x = W / 0.5;
+    add(new THREE.PlaneGeometry(W, 1.1), new THREE.MeshBasicMaterial({ map: mesh, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), 0, 0.65, z0 + 0.45);
+    const stakes: THREE.Matrix4[] = []; for (let x = -W / 2; x <= W / 2 + 0.01; x += W / Math.round(W / 2.2)) stakes.push(T(x, 0, z0 + 0.45));
+    inst(colored([[box(0.06, 1.3, 0.06, 0, 0.65, 0), 0x5a4a3a]]), vcFlat, stakes);
   }
-  // Pont : potelets de granit chaînés tous les 2,1 m, barrière basculante rayée au centre
+  // Pont : potelets de granit chaînés tous les 2,1 m ; barrière basculante au centre (poteau pivot avec contrepoids, poteau de
+  // réception à fourche, embases), panneau rond à bande blanche sur mât derrière elle
   { const [bx, by, bhw] = CLOSURE_BOXES.find(b => b[4] === 'chain')!, n = Math.round(bhw * 2 / 2.1), step = bhw * 2 / n, posts: THREE.Matrix4[] = [];
     for (let k = 0; k <= n; k++) posts.push(T(bx - bhw + k * step, 0, -by));
     inst(colored([[cyl(0.17, 0.2, 0.95, 8, 0, 0.47, 0), 0xcfc4ad], [new THREE.SphereGeometry(0.19, 8, 6).translate(0, 0.98, 0), 0xcfc4ad]]), vcSmooth, posts);
     const chains = colored(posts.slice(0, -1).map((_, k): Part => [cyl(0.03, 0.03, step - 0.3, 5).rotateZ(Math.PI / 2).translate(bx - bhw + (k + 0.5) * step, 0.72, -by), 0x3a3d40]));
     add(chains, vcSmooth);
-    add(colored([[box(0.3, 1.0, 0.3, -3.2, 0.5, 0), GREY], [box(0.3, 1.0, 0.3, 3.2, 0.5, 0), GREY], ...[0, 1, 2, 3, 4, 5, 6, 7].map((k): Part => [box(0.8, 0.14, 0.12, -2.8 + k * 0.8, 0.95, 0), k % 2 ? WHITE : RED])]), vcFlat, bx, 0, -(by + 0.3));
+    add(colored([
+      [box(0.7, 0.06, 0.7, -3.3, 0.03, 0), 0x5a5d60], [box(0.28, 1.35, 0.28, -3.3, 0.7, 0), 0x4b4f53], [box(0.08, 0.2, 0.36, -3.3, 1.0, 0), 0x6a6e72],
+      [box(0.7, 0.06, 0.7, 3.3, 0.03, 0), 0x5a5d60], [box(0.22, 1.0, 0.22, 3.3, 0.52, 0), 0x4b4f53], [box(0.22, 0.3, 0.06, 3.3, 1.12, -0.09), 0x4b4f53], [box(0.22, 0.3, 0.06, 3.3, 1.12, 0.09), 0x4b4f53],
+      [box(1.1, 0.42, 0.3, -4.0, 0.95, 0), 0x2f3236], [box(0.3, 0.16, 0.14, -3.45, 0.95, 0), GREY],
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((k): Part => [box(0.8, 0.14, 0.12, -2.8 + k * 0.8, 0.95, 0), k % 2 ? WHITE : RED]),
+      [cyl(0.035, 0.045, 2.3, 6, 4.4, 1.15, -1.0), 0x5a5d60], [cyl(0.36, 0.36, 0.03, 16).rotateX(Math.PI / 2).translate(4.4, 2.5, -1.0), RED], [box(0.44, 0.12, 0.04, 4.4, 2.5, -1.0), WHITE],
+    ]), vcFlat, bx, 0, -(by + 0.3));
   }
   // Tuileries : grille fermée (deux vantaux), même motif que la grille du jardin, piliers de pierre
   { const [gx, gy, , ghh] = CLOSURE_BOXES.find(b => b[4] === 'gate')!, gate = fence.clone(); gate.repeat.x = Math.round(ghh * 2 / 1.06); gate.needsUpdate = true;
     add(new THREE.PlaneGeometry(ghh * 2, 3.4), new THREE.MeshBasicMaterial({ map: gate, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), gx, 1.7, -gy, Math.PI / 2);
     add(colored([[box(0.12, 3.4, 0.12, 0, 1.7, 0), 0x1f2a26], [box(0.12, 0.12, ghh * 2, 0, 3.46, 0), 0x1f2a26], [box(0.12, 0.12, ghh * 2, 0, 0.18, 0), 0x1f2a26]]), vcFlat, gx, 0, -gy);
   }
-  // Avenue : autocar et camionnette garés en travers (sans marque), vitres sombres, roues
-  // Caisse, bas de caisse sombre, bandeau de vitres (côtés et pare-brise), toit, pare-chocs, roues avec enjoliveur
-  const vehicle = (L: number, W: number, H: number, body: number, glassY: number) => colored([[box(L, H - 0.55, W, 0, 0.55 + (H - 0.55) / 2, 0), body], [box(L + 0.02, 0.35, W + 0.02, 0, 0.75, 0), 0x55595c],
-    [box(L - 0.8, 0.9, W + 0.04, 0, glassY, 0), 0x2b3540], [box(0.04, 0.9, W - 0.5, L / 2, glassY, 0), 0x2b3540], [box(L - 0.3, 0.1, W - 0.3, 0, H + 0.03, 0), 0xc3c7ca],
-    [box(0.1, 0.3, W + 0.04, L / 2, 0.45, 0), 0x2a2c2e], [box(0.1, 0.3, W + 0.04, -L / 2, 0.45, 0), 0x2a2c2e],
-    ...[-1, 1].flatMap((sx): Part[] => [-1, 1].flatMap((sz): Part[] => [[cyl(0.5, 0.5, 0.3, 12).rotateX(Math.PI / 2).translate(sx * (L / 2 - 1.6), 0.5, sz * (W / 2 - 0.1)), 0x1c1c1c],
-      [cyl(0.3, 0.3, 0.32, 10).rotateX(Math.PI / 2).translate(sx * (L / 2 - 1.6), 0.5, sz * (W / 2 - 0.1)), 0x9da1a4]]))]);
-  add(vehicle(BUS.hh * 2, BUS.hw * 2, 3.3, 0xd9dde0, 2.25), vcFlat, BUS.x, 0, -BUS.y, Math.PI / 2);
-  add(vehicle(VAN.hh * 2, VAN.hw * 2, 2.3, 0xe4e6e3, 1.7), vcFlat, VAN.x, 0, -VAN.y, Math.PI / 2);
+  // Avenue : autocar urbain (12 m) et camionnette (5,2 m) garés en travers, sans marque ni texte. Géométrie statique fusionnée,
+  // couleurs par sommet : caisse, jupe sombre, passages de roue, vitres latérales à montants, portes, pare-brise et lunette dans
+  // leur cadre, phares, feux, clignotants, pare-chocs, rétroviseurs, roues à flasque. Construits face +x, tournés en travers (π/2).
+  const wheel = (R: number, w: number, x: number, z: number): Part[] => [[cyl(R, R, w, 16).rotateX(Math.PI / 2).translate(x, R, z), 0x1c1c1c], [cyl(R * 0.6, R * 0.6, w + 0.04, 12).rotateX(Math.PI / 2).translate(x, R, z), 0x9da1a4], [cyl(R * 0.2, R * 0.2, w + 0.08, 8).rotateX(Math.PI / 2).translate(x, R, z), 0x55595c]];
+  const arch = (R: number, x: number, z: number): Part => [box(R * 2.5, R * 1.3, 0.06, x, R * 1.1, z), 0x2e3134];
+  const mirror = (x: number, z: number, y: number, s: number): Part[] => [[box(0.08, 0.08, 0.42, x, y, z + s * 0.2), DARK], [box(0.12, 0.42, 0.2, x, y, z + s * 0.45), DARK], [box(0.03, 0.34, 0.14, x + 0.05, y, z + s * 0.45), 0x8fa0ad]];
+  const vLights = (L: number, W: number, y: number, h: number): Part[] => [-1, 1].flatMap((sz): Part[] => [[box(0.05, h, 0.5, L / 2 + 0.01, y, sz * (W / 2 - 0.35)), 0xf2efdc], [box(0.05, h * 0.45, 0.18, L / 2 + 0.01, y, sz * (W / 2 - 0.72)), 0xe59a2c],
+    [box(0.05, h, 0.3, -L / 2 - 0.01, y, sz * (W / 2 - 0.25)), RED], [box(0.05, h * 0.5, 0.18, -L / 2 - 0.01, y, sz * (W / 2 - 0.53)), 0xe59a2c]]);
+  // Autocar : plancher à 0,55 m, ceinture à 1,45 m, vitres jusqu'à 2,75 m, toit blanc à 3,3 m ; deux portes côté place (+z), roues ∅ 1,1 m.
+  { const L = BUS.hh * 2, W = BUS.hw * 2, H = 3.3, BODY = 0x2f6f8e, R = 0.55, ax = [3.6, -2.4];
+    const parts: Part[] = [[box(L, 0.9, W, 0, 1.0, 0), BODY], [box(L, 0.1, W + 0.02, 0, 1.45, 0), 0xd6dbdf], [box(L, 1.4, W - 0.14, 0, 2.15, 0), 0x1a2028], [box(L, 0.4, W, 0, H - 0.25, 0), BODY], [box(L - 0.2, 0.12, W - 0.2, 0, H + 0.01, 0), 0xf1f3f4], [box(L - 2.5, 0.16, W - 0.9, 0, H + 0.12, 0), 0xdfe2e5],
+      [box(L + 0.06, 0.3, W + 0.06, 0, 0.4, 0), DARK], [box(0.1, 0.42, W + 0.1, L / 2 - 0.02, 0.38, 0), 0x3a3e42], [box(0.1, 0.42, W + 0.1, -L / 2 + 0.02, 0.38, 0), 0x3a3e42],
+      // pare-brise et lunette dans leur cadre, bandeau de destination (vide), montants latéraux et portes
+      [box(0.06, 1.5, W - 0.3, L / 2, 2.1, 0), 0x12171c], [box(0.06, 0.45, W - 0.5, L / 2 + 0.01, 2.98, 0), 0x0f1316], [box(0.05, 1.3, W - 0.4, -L / 2, 2.15, 0), 0x12171c],
+      ...[-1, 1].flatMap((sz): Part[] => [...[-4.2, -2.6, -1.0, 0.6, 2.2, 3.8].map((x): Part => [box(0.1, 1.5, 0.06, x, 2.15, sz * (W / 2 - 0.04)), BODY]), [box(L - 0.3, 0.06, 0.06, 0, 2.9, sz * (W / 2 - 0.04)), 0x3a3e42]]),
+      ...[4.1, -0.2].flatMap((x): Part[] => [[box(1.3, 2.3, 0.05, x, 1.7, W / 2 + 0.01), 0x1a2028], [box(0.05, 2.3, 0.07, x, 1.7, W / 2 + 0.01), 0xd6dbdf], [box(1.3, 0.05, 0.07, x, 0.57, W / 2 + 0.01), 0xd6dbdf], [box(1.3, 0.05, 0.07, x, 2.85, W / 2 + 0.01), 0xd6dbdf]]),
+      ...ax.flatMap(x => [-1, 1].flatMap((sz): Part[] => [arch(R, x, sz * (W / 2 + 0.005)), ...wheel(R, 0.32, x, sz * (W / 2 - 0.12))])),
+      ...vLights(L, W, 0.95, 0.32), ...[-1, 1].flatMap(sz => mirror(L / 2 - 0.25, sz * (W / 2 - 0.05), 2.3, sz))];
+    add(colored(parts), vcFlat, BUS.x, 0, -BUS.y, Math.PI / 2);
+  }
+  // Camionnette : capot court, pare-brise incliné, portes avant vitrées, fourgon tôlé, portes arrière, roues ∅ 0,7 m.
+  { const L = VAN.hh * 2, W = VAN.hw * 2, H = 2.3, BODY = 0xe6e8e4, R = 0.35, ax = [1.55, -1.5], cab = L / 2 - 1.6;
+    const parts: Part[] = [[box(L - 1.1, H - 0.5, W, -0.55, 0.5 + (H - 0.5) / 2, 0), BODY], [box(1.2, 0.95, W - 0.05, L / 2 - 0.6, 0.95, 0), BODY], [box(1.0, 0.05, W - 0.4, L / 2 - 0.5, 1.43, 0), 0xd4d6d2],
+      [new THREE.BoxGeometry(0.06, 1.05, W - 0.3).rotateZ(-0.36).translate(cab + 0.5, 1.9, 0), 0x12171c], [new THREE.BoxGeometry(0.1, 1.15, W - 0.2).rotateZ(-0.36).translate(cab + 0.49, 1.9, 0), 0x3a3e42],
+      [box(L - 1.2, 0.03, W + 0.02, -0.6, 1.5, 0), 0xcfd2cf], [box(L - 1.3, 0.1, W - 0.3, -0.65, H + 0.0, 0), 0xf1f3f4], [box(L + 0.04, 0.22, W + 0.04, 0, 0.42, 0), 0x3a3e42],
+      [box(0.08, 0.36, W + 0.06, L / 2, 0.42, 0), DARK], [box(0.08, 0.36, W + 0.06, -L / 2, 0.42, 0), DARK], [box(0.3, 0.12, W - 0.3, L / 2 - 0.1, 1.0, 0), 0x2e3134],
+      ...[-1, 1].flatMap((sz): Part[] => [[box(1.05, 0.65, 0.05, cab - 0.4, 1.78, sz * (W / 2)), 0x1a2028], [box(0.08, 0.95, 0.07, cab - 1.0, 1.1, sz * (W / 2)), 0xbfc2be], [box(0.08, 1.4, 0.07, cab + 0.15, 1.55, sz * (W / 2)), 0xbfc2be]]),
+      [box(0.05, 1.3, 0.08, -L / 2 - 0.01, 1.45, 0), 0xbfc2be], [box(0.05, 0.7, W - 0.5, -L / 2 - 0.01, 1.75, 0), 0x1a2028],
+      ...ax.flatMap(x => [-1, 1].flatMap((sz): Part[] => [arch(R, x, sz * (W / 2 + 0.005)), ...wheel(R, 0.22, x, sz * (W / 2 - 0.1))])),
+      ...vLights(L, W, 0.85, 0.3), ...[-1, 1].flatMap(sz => mirror(cab + 0.1, sz * (W / 2 - 0.05), 1.65, sz))];
+    add(colored(parts), vcFlat, VAN.x, 0, -VAN.y, Math.PI / 2);
+  }
 
   // --- Arbres en alignements (instanciés, teintes variées, dessous assombri) ---
   const crownGeo = (() => {

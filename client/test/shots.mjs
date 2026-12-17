@@ -29,12 +29,15 @@ await shot('v2-sud', view, foot(6, -104, -1.52));
 await shot('v2-tour', view, foot(-98, -112, 3.36));
 await shot('v2-est', view, foot(62, -5, 0.06));
 await shot('v2-fosse', view, foot(60, 22, 0.9));
-// T18, fermetures des quatre ouvertures, vues depuis la hauteur d'une caméra de conduite qui approche de chaque bout
-const end = ([px, py, cx, cy, tx, ty]) => { const g = window.__game; g.setWalker({ x: px, y: py, vx: 0, vy: 0 }); g.step(1); const r = g.render(); g.shot(cx, 1.6, -cy, tx, 0.9, -ty, 55); return { calls: r.calls, tris: r.triangles }; };
-await shot('t18-nord', end, [0, 150, 1, 150, 0, 170]);
-await shot('t18-sud', end, [0, -140, -2, -143, 0, -168]);
-await shot('t18-est', end, [90, 0, 88, -1, 106, 0]);
-await shot('t18-ouest', end, [-90, 0, -86, 1, -105, 0]);
+// T18, fermetures des quatre ouvertures, vues de la caméra de conduite (3,7 m, champ 60°) à 14 m de l'obstacle, comme une
+// voiture arrêtée sur la ligne d'arrêt ; le promeneur est posé derrière la caméra pour ne pas boucher la vue
+const end = ([px, py, cx, cy, tx, ty]) => { const g = window.__game; g.setWalker({ x: px, y: py, vx: 0, vy: 0 }); g.step(1); const r = g.render(); g.shot(cx, 3.7, -cy, tx, 1.0, -ty, 60); return { calls: r.calls, tris: r.triangles }; };
+await shot('t18-nord', end, [0, 148, 0, 156, 0, 171]);
+await shot('t18-sud', end, [0, -144, 0, -152, 0, -167]);
+await shot('t18-est', end, [84, 0, 91.5, 0, 106.5, 0]);
+await shot('t18-ouest', end, [-82, 0, -90, 0, -105, 0]);
+// Le chantier lui-même, vu de haut par-dessus les barrières (tranchée, déblais, buses, baraque) : contrôle de ce que cachent les barrières
+await shot('t18-chantier', ([px, py, cx, cy, tx, ty]) => { const g = window.__game; g.setWalker({ x: px, y: py, vx: 0, vy: 0 }); g.step(1); const r = g.render(); g.shot(cx, 7, -cy, tx, 0.5, -ty, 60); return { calls: r.calls, tris: r.triangles }; }, [0, 148, 6, 160, 0, 182]);
 // T7, environnement passe 2 : mêmes vues avant/après (préfixe T7=t7-avant ou t7-apres). Bordure de l'esplanade, mobilier du
 // trottoir nord (banc, candélabre, kiosque, arcades), fontaine de près, candélabre de près, arbres et pelouse du pourtour ouest.
 const P = process.env.T7 || 't7-apres';
