@@ -6,6 +6,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD } from '../shared/world';
 import { AI_CARS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
 import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
+import { emoteAllowed, emoteId } from '../shared/emote';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
 import { recordTake, takeAllowed, TAKE_SAFE_NET } from '../shared/takedown';
 
@@ -13,7 +14,7 @@ const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number }
+interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; emo: { last: number } }
 interface Car { x: number; y: number; h: number; owner: number }
 interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]> }
 
@@ -132,6 +133,13 @@ function onMessage(room: Room, p: Player, raw: string): void {
       for (const q of room.players.values()) if (q !== p) send(q, o);
       break;
     }
+    case 'emote': {
+      // Émoticône (T23) : rang d'émoji fixe vérifié (jamais de texte), au plus un par seconde ; relayé aux autres joueurs de la salle
+      const e = emoteId(msg.e);
+      if (!p.ready || e < 0 || !emoteAllowed(p.emo, Date.now())) return;
+      for (const q of room.players.values()) if (q !== p) send(q, { t: 'emote', from: p.id, e });
+      break;
+    }
     case 'prop': {
       // Mobilier renversé par ce joueur : mémorisé pour la salle et relayé aux autres
       const i = num(msg.i, 0, 400, -1) | 0; if (i < 0 || room.down.has(i) || p.m !== 1) return;
@@ -207,7 +215,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0 };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, emo: { last: -1e9 } };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {

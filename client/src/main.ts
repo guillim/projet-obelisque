@@ -9,6 +9,8 @@ import { beginPunch, beginTake, canPunch, canTake, free, lunging, stepLunge, tic
 import { A_HUG, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
+import { buildEmotes, initEmoteWheel } from './emotes';
+import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
 import { BLOCKS, ISLAND, PLAZA, PROP_DRAG, pushFromProps, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
@@ -18,7 +20,7 @@ import { holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, RISE_RATE
 import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
-import { claim, connect, net, sampleRemotes, sendHit, sendHug, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
+import { claim, connect, net, sampleRemotes, sendEmote, sendHit, sendHug, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -164,7 +166,7 @@ function onHug(from: number, to: number): void {
     const pi = pedOfHug(from); if (pi >= 0 && net.online) { const q = peds[pi].st; sendNpc(pi, A_HUG, 0, 0, q.x, q.y, q.h); }   // les autres voient le câlin du promeneur
   }
   if (tk >= 0) { peds[tk].lull = HUG_MS / 1000; peds[tk].st.vx = peds[tk].st.vy = 0; }
-  if (tk >= 0 || tk === K_DUMMY) onHugged(mindOf(tk), fk, tk === K_DUMMY);           // il rendra peut-être le câlin (le mannequin toujours)
+  if (tk >= 0 || tk === K_DUMMY) { onHugged(mindOf(tk), fk, tk === K_DUMMY); npcReact(to, EV_HUGGED); }           // il rendra peut-être le câlin (le mannequin toujours)
 }
 net.onHug = onHug;
 function hug(): void {
@@ -205,7 +207,8 @@ function provoked(to: number, from: number): void {
 function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy: number, c: number): void {
   const byMe = from === K_ME;
   applyPunch(bodyOf(to), k, dx, dy); setAct(to, k === 2 ? ACT_FALL : c ? ACT_HIT_CHEST : ACT_HIT_HEAD);
-  if ((to >= 0 || to === K_DUMMY) && from !== NOBODY) { onPunched(mindOf(to), allMinds, from, dx, dy, k === 2, to === K_DUMMY); provoked(to, from); }   // il réagit (rend le coup, fuit…), son groupe aussi
+  if ((to >= 0 || to === K_DUMMY) && from !== NOBODY) { onPunched(mindOf(to), allMinds, from, dx, dy, k === 2, to === K_DUMMY); provoked(to, from); }
+  if (to >= 0 || to === K_DUMMY) npcReact(hugOfKey(to), EV_PUNCHED);   // il réagit (rend le coup, fuit…), son groupe aussi
   if (to === K_ME && from >= 0 && net.online) { const q = peds[from].st; sendNpc(from, A_PUNCH, c, k, q.x, q.y, q.h); }
   if (to === K_ME) { releaseAll(); smack(1); shake = Math.max(shake, k === 2 ? 1 : 0.6); flashHit(); }
   else { smack(byMe ? (k === 2 ? 1 : 0.8) : 0.5); if (byMe) shake = Math.max(shake, k === 2 ? 0.5 : 0.3); }
@@ -270,6 +273,7 @@ function stepGrabs(): void {
     if (b.down > 0 || (m.to === K_ME && mode !== 'foot') || (m.to === K_DUMMY && net.online) || d > TAKE_REACH + 0.6) { whoosh(0.6); continue; }
     const dx = (b.st.x - m.ax) / d, dy = (b.st.y - m.ay) / d;
     takeDownPed(b, dx, dy); setAct(m.to, ACT_TAKEN);
+    if (m.to >= 0 || m.to === K_DUMMY) npcReact(hugOfKey(m.to), EV_TAKEN);
     if ((m.to >= 0 || m.to === K_DUMMY) && m.from !== NOBODY) { onTaken(mindOf(m.to), allMinds, m.from, dx, dy, m.to === K_DUMMY); provoked(m.to, m.from); }   // relevé, il se vengera peut-être
     if (m.to === K_ME && m.from >= 0 && net.online) { const q = peds[m.from].st; sendNpc(m.from, A_TAKE, 0, 0, q.x, q.y, q.h); }
     tumble(1, 0.34); shake = Math.max(shake, m.to === K_ME ? 0.9 : 0.35);
@@ -318,6 +322,50 @@ function dummyAct(kind: 'punch' | 'take', c = 0): boolean {
   if (d > TAKE_REACH || !takeable(meBody) || lulled() || !canTake(dummyBody)) return false;
   grab(K_DUMMY, K_ME); return true;
 }
+
+// --- Émoticônes (T23) : un émoji au-dessus de la tête pendant 3 s, jamais de texte. Mêmes règles pour tous : joueurs, mannequin et
+// promeneurs les affichent pareil ; personnes désignées comme pour le câlin (joueur net.id, DUMMY, PEDK(i)). Le serveur vérifie et relaie.
+const emo = buildEmotes(scene), myEmo = { last: -1e9 }, npcEmo = new Map<number, number>(), emoRng = { r: 4242 };
+const emoRnd = () => { emoRng.r = (emoRng.r * 1664525 + 1013904223) >>> 0; return emoRng.r / 4294967296; };
+const emoLater: { at: number; key: number; e: number }[] = [];
+// Pointe de la bulle : juste au-dessus de la tête, plus bas quand la personne est au sol
+const headY = (z: number, tilt: number) => 1.95 + z - Math.min(1, tilt / 1.5) * 1.3;
+function emotePos(k: number): [number, number, number] | null {
+  if (k === net.id) { if (mode === 'car') { const s = cars[driving].s; return [s.x, s.y, 1.9]; } return [walker.x, walker.y, headY(meBody.z, meBody.tilt)]; }
+  const pi = pedOfHug(k); if (pi >= 0) return pi < crowdShown ? [peds[pi].st.x, peds[pi].st.y, headY(peds[pi].z, peds[pi].tilt)] : null;
+  const r = remotes.find(q => q.id === k); if (!r) return null;
+  return [r.x, r.y, r.m === 1 ? 2.45 : headY(r.z, r.tilt) + 0.5];                  // au-dessus du nom des autres joueurs
+}
+// Un personnage non joueur répond après un court délai : toujours à un geste reçu (câlin, coup, plaquage), au plus toutes les 4 s à un émoji vu de près
+function npcSay(key: number, e: number, delay: number, seen = false): void {
+  if (e < 0 || (seen && nowMs - (npcEmo.get(key) ?? -1e9) < 4000)) return;
+  npcEmo.set(key, nowMs); emoLater.push({ at: nowMs + delay, key, e });
+}
+function npcReact(key: number, ev: number): void { npcSay(key, npcEmote(ev, emoRnd), ev === EV_HUGGED ? 700 : 450); }
+// Un joueur fait un émoji en (x, y) : un ou deux personnages proches répondent peut-être
+function npcHear(x: number, y: number, e: number): void {
+  let n = 0;
+  const near = (px: number, py: number) => Math.hypot(px - x, py - y) < EMOTE_NEAR;
+  if (!net.online && near(dummyBody.st.x, dummyBody.st.y) && free(dummyBody)) { const a = npcEmote(EV_SAW, emoRnd, e); if (a >= 0) { npcSay(DUMMY, a, 600 + emoRnd() * 700, true); n++; } }
+  for (let i = 0; i < crowdShown && n < 2; i++) if (near(pedSt[i].x, pedSt[i].y) && free(peds[i])) { const a = npcEmote(EV_SAW, emoRnd, e); if (a >= 0) { npcSay(PEDK(i), a, 600 + emoRnd() * 800, true); n++; } }
+}
+// Mon émoji : limite d'un par seconde (comme le serveur), affiché tout de suite chez moi
+function emote(e: number): boolean {
+  if (emoteId(e) < 0 || !started || !emoteAllowed(myEmo, nowMs)) return false;
+  emo.show(net.id, e, nowMs); if (net.online) sendEmote(e);
+  const p = mode === 'car' ? cars[driving].s : walker; npcHear(p.x, p.y, e);
+  return true;
+}
+net.onEmote = (from, e) => {
+  if (emoteId(e) < 0 || from === net.id) return;
+  emo.show(from, e, nowMs);
+  const r = remotes.find(q => q.id === from); if (r) npcHear(r.x, r.y, e);
+};
+function renderEmotes(): void {
+  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { emo.show(emoLater[j].key, emoLater[j].e, nowMs); emoLater.splice(j, 1); }
+  emo.update(nowMs, emotePos);
+}
+const emoWheel = initEmoteWheel(emo.atlas, e => { emote(e); }, () => started);
 
 function syncNet(now: number): void {
   if (!net.online) {
@@ -664,7 +712,7 @@ function render(alpha: number, dt: number): void {
     people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT }, nowMs / 1000);
   }
   if (mode === 'car') people.hide(SLOT_ME);
-  renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
+  renderRemotes(dt); renderHearts(); renderEmotes(); coins.update(nowMs / 1000);
   // Couronne du chat au-dessus du joueur concerné
   tagMarker.visible = net.it !== -1;
   if (tagMarker.visible) { const r = net.it === net.id ? (mode === 'car' ? cars[driving].s : walker) : remotes.find(q => q.id === net.it);
@@ -784,7 +832,7 @@ if (TEST) {
     // Force un personnage (promeneur i, ou -1 le mannequin) à aller faire un geste à une cible (clé : promeneur ≥ 0, -1 mannequin, -2 moi)
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
-    takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
+    emote, emo, emoWheel, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);

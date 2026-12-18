@@ -115,5 +115,9 @@ const seenP = await B.evaluate(([id, x, y]) => { const g = window.__game, q = g.
 check('Bob voit le même promeneur frapper Alice, au même endroit', seenP.act && seenP.ped >= 0 && seenP.d < 0.6, JSON.stringify({ pp, seenP }));
 await sleep(1500); await placePed(9, 3); await sleep(1600);
 check('un promeneur câline Alice : elle est engourdie, Bob voit les cœurs', await A.evaluate(() => window.__game.lulled()) && await B.evaluate(id => window.__game.hugged.has(id), aId));
+// Émoticône (T23) : l'émoji d'Alice est vu par Bob au-dessus d'elle ; une seconde émoticône dans la même seconde est refusée
+const ok1 = await A.evaluate(() => window.__game.emote(1)), ok2 = await A.evaluate(() => window.__game.emote(5)); await sleep(600);
+const seenE = await B.evaluate(id => window.__game.emotes().filter(([k]) => k === id), aId);
+check('Bob voit l\'émoji d\'Alice (cœur), un seul par seconde', ok1 && !ok2 && seenE.length === 1 && seenE[0][1] === 1, JSON.stringify({ ok1, ok2, seenE }));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);
