@@ -39,9 +39,11 @@ const onBorder = (a: P2, b: P2) => (Math.abs(a[0]) >= HW - 0.01 && Math.abs(b[0]
 
 // Dessus des dallages dans le repère local du plan du sol (x, y de la simulation, z = hauteur), avec les UV de la grande
 // texture : fusionné dans le maillage du sol par scene.ts.
-export function raisedTops(): THREE.BufferGeometry[] {
+// holes : contours à ne pas couvrir (tranchée du tunnel sud, T16 D-6), retirés du dallage qui les contient.
+export function raisedTops(holes: P2[][] = []): THREE.BufferGeometry[] {
   return RAISED.map(raw => {
-    const p = ccw(raw), tri = THREE.ShapeUtils.triangulateShape(p.map(([x, y]) => new THREE.Vector2(x, y)), []);
+    const p0 = ccw(raw), hs = holes.filter(h => inPoly(raw, h[0][0], h[0][1])).map(h => [...h].reverse() as P2[]), p = [...p0, ...hs.flat()];
+    const tri = THREE.ShapeUtils.triangulateShape(p0.map(([x, y]) => new THREE.Vector2(x, y)), hs.map(h => h.map(([x, y]) => new THREE.Vector2(x, y))));
     const pos = new Float32Array(p.length * 3), nrm = new Float32Array(p.length * 3), uv = new Float32Array(p.length * 2);
     p.forEach(([x, y], i) => { pos.set([x, y, SLAB_H], i * 3); nrm[i * 3 + 2] = 1; uv.set([(x + HW) / (2 * HW), (y + HH) / (2 * HH)], i * 2); });
     const g = new THREE.BufferGeometry();

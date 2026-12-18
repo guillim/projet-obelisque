@@ -245,7 +245,7 @@ Chaque sous-passe = une tâche builder ; ordre imposé par les dépendances de l
 - Vérif : shots jour et crépuscule ; perf guard non déclenché en émulation.
 - Astuce : balustres en `InstancedMesh` à la place des boîtes, salissures peintes dans les textures des pavillons (256-512 px), roue et grue en billboards.
 
-**D-6 — Couches temporaires** (§11 temporaire)
+**D-6 — Couches temporaires** (§11 temporaire) — **fait le 18 déc. (branche `t16-d6`)** : 5 emprises Heras avec contenu, clôture du mur des Tuileries, panneau seul, tranchée du tunnel sud creusée avec glissières Jersey et tag rouge, 14 barrières Vauban renversables, 4 blocs de pierre ; drapeau `TEMP_LAYER`. Pas fait : emprise de la rue Royale (hors aire de jeu), tentes et tribune (mode événement), fourgons et barrière levante (hors boîte), barrières stockées enchaînées → `PLAN.md` B36, B37.
 - Fichiers : `shared/world.ts` (props temporaires, renversables ou solides selon le cas), `client/src/scene.ts`, `shared/proto.ts` si partagés en multijoueur.
 - Faire : clôtures Heras + plots aux 5 emprises de chantier, panneau grillagé seul au nord-est, 10-15 barrières Vauban de travers (nord, grille est), clôture le long de la balustrade est, tranchée du tunnel sud avec glissières et tag rouge, blocs de pierre aux entrées ; un drapeau `TEMP_LAYER` pour tout retirer d'un coup.
 - Fini quand : aucune emprise ne coupe une file de circulation IA ; multi 17/17 ; ≤ +4 draw calls.
