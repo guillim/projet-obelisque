@@ -21,7 +21,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | H1 | Test the latest build on iPhone: fluidity with the real-size square; driving room on the narrower south road; how people now walk, run, stand and get up (T2), and a new percentage for characters versus the earlier 40 % | 16 Dec |
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | 16 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
-| H6 | Say whether to merge the 17 Dec parallel session (branch `claude/exciting-johnson-rqv11r`, 58 commits never merged into main, diverged at 727f01a on 16 Dec). See T33 | 18 Dec |
 
 ## Night session 17–18 Dec: orchestrator decisions
 
@@ -59,7 +58,7 @@ The owner's current direction: push realism further, characters first, without l
 | T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo | blocked | — | Needs H4. Script ready in `deploy/setup.sh` |
 | T10 | Real-phone multiplayer test: hug, hit relay, shared props, tag between two iPhones | blocked | — | Needs T9 |
 | T12 | Refresh `README.md` and `docs/design.md` to match the code (they still mention early choices such as Colyseus) | done | final-night builder | 18 Dec, branch `final-night`: `README.md` (what the game is now, how to run, credits OSM / Ville de Paris / MakeHuman / Quaternius, no trademark names), `docs/design.md` (current systems: world, rendering and page, characters, actions, tests), `CLAUDE.md` §2 (state on 18 Dec, never verified on a device) and §5 (repository map with tonight's files) rewritten. Docs only. |
-| T33 | Merge the work of the 17 Dec parallel session, branch `claude/exciting-johnson-rqv11r` (a613e6f, 58 commits, 268 files), keeping the best version of each part (owner's rule of 17 Dec for two sessions at once) | blocked | — | Needs H6. Found 18 Dec by the orchestrator: never merged, never mentioned in the plans. Its own numbering (T3–T21). Parts main lacks: street openings closed by visible solid obstacles (its T18; ours end on an invisible limit), lean in turns and start/stop posture + fall clip (its T3), minimap with static cached background and the real island (its T20), short-hair shells (its T17), pedestrian groups and phone (its T21; its benches are moot since D-3 removed them), hug arms solved against the partner's body (its T19). Overlaps with ours: punch, cars, faces, page size, hug facing, sweep vs our takedown: compare, keep the better. |
+| T33 | Merge the work of the 17 Dec parallel session, branch `claude/exciting-johnson-rqv11r` (a613e6f, 58 commits, 268 files), keeping the best version of each part (owner's rule of 17 Dec for two sessions at once; owner said yes on 18 Dec) | doing | builder-visual (phase 1: inventory) | Phase 1: compare both builds part by part, verdict per part, split the ports into T33a… rows. Found 18 Dec by the orchestrator: never merged, never mentioned in the plans. Its own numbering (T3–T21). Parts main lacks: street openings closed by visible solid obstacles (its T18; ours end on an invisible limit), lean in turns and start/stop posture + fall clip (its T3), minimap with static cached background and the real island (its T20), short-hair shells (its T17), pedestrian groups and phone (its T21; its benches are moot since D-3 removed them), hug arms solved against the partner's body (its T19). Overlaps with ours: punch, cars, faces, page size, hug facing, sweep vs our takedown: compare, keep the better. |
 
 ## Backlog (not ordered, not started)
 
@@ -173,6 +172,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 18 Dec — owner — H6 answered: yes, merge the 17 Dec parallel branch (T33). Orchestrator: phase 1 inventory by a builder-visual, then the ports as T33a… in parallel where files do not overlap.
 - 18 Dec — orchestrator — site copy on guillim.github.io (`/products/obelisque/`) refreshed from 48054dc to 140356c (2.37 MB, 133 tests, `_obelisque/check.mjs` all passed), PR https://github.com/guillim/guillim.github.io/pull/16 for the owner to merge; found the unmerged 17 Dec branch `claude/exciting-johnson-rqv11r`: H6 and T33 added.
 - 18 Dec — final-night builder — T12 done (README, docs/design.md, CLAUDE.md §2 and §5); final integration check of `claude/great-faraday-lhth7x` ca68a83; `ami.mjs` gesture-timing check made strict again (a ground takedown counts as a gesture start, and a gesture must be seen). Details in `PROGRESS.md`.
 - 18 Dec — merge builder — `origin/main` merged into the night branch (`merge-main`): T28 ground takedown for two, T29 buttons in body order, main's tooling (`npm run check`), PLAN split; main's kick, riposte, hair pass and duplicates of T1–T15 not taken (this branch's versions kept). Details in `PROGRESS.md`.
