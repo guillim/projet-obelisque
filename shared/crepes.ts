@@ -7,26 +7,38 @@ import type { Ped, PedGo } from './peds';
 // Emprise : camion garé le long de y, cabine au sud, passe-plat (comptoir) côté ouest, face au terre-plein. Entre la bande de
 // promenade qui longe le terre-plein (x ≤ 48) et l'ancien fossé (x ≥ 56) ; loin du tour (y = 0), des pièces, des voitures
 // garées, du mannequin et des emprises de chantier (D-6). Laisse libres les grands espaces nord-est et sud-est (concert, T24).
-export const TRUCK = { x: 52.5, y: -40, x0: 51.35, x1: 53.65, y0: -43.0, y1: -37.0, cab: -41.2, wall: 0.4, counter: 0.25 };
-// Boîtes de collision (alignées sur les axes) : cabine pleine, paroi arrière, paroi du comptoir, fond nord. L'intérieur reste
-// creux : le vendeur s'y tient, tout le monde peut l'atteindre par-dessus le comptoir (mêmes gestes pour tous), personne n'entre.
+// floor : plancher de la caisse (m au-dessus du sol) ; door0..door1 : porte arrière (fond nord), côté comptoir.
+export const TRUCK = { x: 52.5, y: -40, x0: 51.35, x1: 53.65, y0: -43.0, y1: -37.0, cab: -41.2, wall: 0.4, counter: 0.25, floor: 0.45, door0: 51.6, door1: 52.6 };
+// Boîtes de collision (alignées sur les axes) : cabine pleine, paroi arrière, paroi du comptoir, fond nord percé d'une porte.
+// L'intérieur reste creux : le vendeur s'y tient, tout le monde peut l'atteindre par-dessus le comptoir (mêmes gestes pour tous) ;
+// la porte arrière (1 m) laisse revenir à pied un vendeur sorti (ou y entrer quiconque, comme dans un vrai camion).
 // [x, y, demi-largeur, demi-hauteur]
 const T = TRUCK, W = T.wall / 2;
 export const TRUCK_BOXES: [number, number, number, number][] = [
   [T.x, (T.y0 + T.cab) / 2, (T.x1 - T.x0) / 2, (T.cab - T.y0) / 2],
   [T.x1 - W, (T.cab + T.y1) / 2, W, (T.y1 - T.cab) / 2],
   [T.x0 + T.counter / 2, (T.cab + T.y1) / 2, T.counter / 2, (T.y1 - T.cab) / 2],
-  [T.x, T.y1 - W, (T.x1 - T.x0) / 2, W],
+  [(T.door1 + T.x1) / 2, T.y1 - W, (T.x1 - T.door1) / 2, W],
 ];
+// Dans la caisse (entre les parois, derrière la cabine)
+export const inTruck = (x: number, y: number) => x > T.x0 + T.counter && x < T.x1 - T.wall && y > T.cab && y < T.y1;
+// Hauteur du plancher sous (x, y), pour le rendu de quiconque y monte (vendeur, joueur, promeneur poussé) : le plancher dans la
+// caisse, un marchepied en pente douce devant la porte arrière, le sol ailleurs.
+const STEP_L = 0.6;
+export function truckFloor(x: number, y: number): number {
+  if (x > T.x0 && x < T.x1 && y > T.cab && y < T.y1) return T.floor;
+  if (x > T.door0 - 0.1 && x < T.door1 + 0.1 && y >= T.y1 && y < T.y1 + STEP_L) return T.floor * (1 - (y - T.y1) / STEP_L);
+  return 0;
+}
 // Où le vendeur se tient et va et vient (zone de promenade à part, voir PED_ZONES) : contre le comptoir, à portée de coup de poing
 // (1,4 m) de quelqu'un qui s'y accoude (paroi du comptoir de 25 cm, corps de 42 cm de rayon : de 1,12 à 1,37 m).
 export const VENDOR_AREA: [number, number, number, number] = [T.x0 + T.counter + 0.45, T.x0 + T.counter + 0.7, T.cab + 0.5, T.y1 - T.wall - 0.5];
 // Promeneur qui tient le camion : un promeneur seul (ni meneur ni suiveur, voir makePeds), parmi les douze toujours affichés.
 export const VENDOR = 8;
 export const COUNTER = { x: T.x0 - 0.75, y: -39.3 };   // devant le passe-plat : première place de la file
-export const Q_MAX = 6, Q_MIN = 3, Q_WALK = 4;         // la file : au plus six qui attendent, et trois en chemin ; on en attire tant
+export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quatre qui attendent (coût d’image, revue T26), quatre en chemin ; on en attire tant
                                                        // qu'on n'en attend pas au moins quatre (arrivés et en chemin)
-export const Q_STEP = 0.85;                            // m entre deux personnes de la file
+export const Q_STEP = 1.0;                             // m entre deux personnes de la file (un pas d'écart : les jambes ne se mêlent pas)
 export const STAY_MIN = 20, STAY_MAX = 60;             // s d'attente dans la file, de l'arrivée au départ avec la crêpe
 export const SERVE_GAP = 6;                            // s au moins entre deux crêpes servies
 export const HOLD_T = 90;                              // s avec la crêpe à la main (il la mange en marchant)
@@ -35,6 +47,11 @@ export const ATTRACT_R = 80;                           // m : distance d'où un 
 export const ATTRACT_DT = 2;                           // s entre deux tentatives d'attirer quelqu'un
 export const P_ATTRACT = 0.3;                          // chance d'attirer quelqu'un quand trois personnes attendent déjà au comptoir
 const ARRIVE = 0.6, DROP = 3, ME_LEAVE = 2.5, ME_JOIN = 1.0, ME_AWAY_T = 1.5;
+// Vendeur absent (renversé, titubant, engourdi, occupé ou sorti du camion) : personne n'est servi, la file attend ; chacun a sa
+// patience (PAT_MIN à PAT_MAX s d'attente sans service) avant de renoncer. Sorti : il revient à pied par la porte arrière ;
+// téléporté à son poste seulement en dernier recours, après V_LOST s dehors.
+export const PAT_MIN = 12, PAT_MAX = 40, V_LOST = 40;
+
 
 // Place k de la file : en partant du comptoir vers l'ouest, avec une légère courbe.
 export function slot(k: number, out: { x: number; y: number }): { x: number; y: number } {
@@ -47,10 +64,13 @@ export function slot(k: number, out: { x: number; y: number }): { x: number; y: 
 export interface Crepes {
   n: number; clock: number; line: number[]; arr: Float64Array; leave: Float64Array; stay: Float64Array; cd: Float32Array; hold: Float32Array;
   away: number; lastLeave: number; attract: number; r: number; served: number; vout: number; gos: PedGo[];
+  // pat : patience de chacun (s sans service) ; idle : attente sans service déjà subie ; open : le vendeur sert (sinon la file attend) ; quit : abandons
+  pat: Float32Array; idle: Float32Array; open: boolean; quit: number;
 }
 export function makeCrepes(n: number, seed = 1337): Crepes {
   return { n, clock: 1000, line: [], arr: new Float64Array(n + 1).fill(-1), leave: new Float64Array(n + 1), stay: new Float64Array(n + 1).fill(-1), cd: new Float32Array(n + 1), hold: new Float32Array(n + 1),
-    away: 0, lastLeave: -1e9, attract: 0, r: seed >>> 0 || 1, served: 0, vout: 0, gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0 })) };
+    away: 0, lastLeave: -1e9, attract: 0, r: seed >>> 0 || 1, served: 0, vout: 0, gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true })),
+    pat: new Float32Array(n + 1), idle: new Float32Array(n + 1), open: true, quit: 0 };
 }
 const rnd = (q: Crepes) => (q.r = (q.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 const S = { x: 0, y: 0 };
@@ -62,7 +82,8 @@ function drop(q: Crepes, k: number, cd: number): void { const j = q.line.indexOf
 function arrive(q: Crepes, k: number, idx: number): boolean {
   const lv = Math.max(q.clock + STAY_MIN + rnd(q) * (STAY_MAX - STAY_MIN), tailLeave(q) + SERVE_GAP);
   if (lv - q.clock > STAY_MAX || arrivedCount(q) >= Q_MAX) { drop(q, k, k === q.n ? 5 : REJOIN_CD / 3); return false; }
-  q.line.splice(idx, 1); q.line.splice(arrivedCount(q), 0, k); q.arr[k] = q.clock; q.leave[k] = lv; return true;
+  q.line.splice(idx, 1); q.line.splice(arrivedCount(q), 0, k); q.arr[k] = q.clock; q.leave[k] = lv;
+  q.idle[k] = 0; q.pat[k] = PAT_MIN + rnd(q) * (PAT_MAX - PAT_MIN); return true;
 }
 // Contourner le camion : les promeneurs marchent droit vers leur but ; si le trajet traverse le camion (marge 0,7 m), ils passent
 // d'abord par le coin du bon côté, à l'extrémité la plus courte. Renvoie true et le point de passage dans `out`.
@@ -82,6 +103,13 @@ export function detour(sx: number, sy: number, tx: number, ty: number, out: { x:
   return true;
 }
 const W2 = { x: 0, y: 0 };
+// Chemin du vendeur sorti vers son poste : contourner le camion jusqu'au marchepied, puis entrer droit par la porte arrière.
+const DOOR_X = (T.door0 + T.door1) / 2;
+function vendorHome(x: number, y: number, out: { x: number; y: number }): void {
+  const front = y > T.y1 - 0.5 && y < T.y1 + 1.6 && x > T.door0 && x < T.door1;  // devant la porte ou dans l'embrasure
+  if (front) { out.x = DOOR_X; out.y = T.y1 - 1.0; return; }
+  if (!detour(x, y, DOOR_X, T.y1 + 1.0, out)) { out.x = DOOR_X; out.y = T.y1 + 1.0; }
+}
 // au ballon (T25) : fly.ph ≠ 0 (FLY_NONE de balloon.ts, non importé : balloon.ts importe world.ts, qui importe ce fichier)
 const aloft = (p: Ped) => p.fly.ph !== 0;
 const calmPed = (p: Ped) => p.down <= 0 && p.stag <= 0 && p.lull <= 0 && p.tilt <= 0 && p.lg.dur <= 0 && !aloft(p);
@@ -93,6 +121,7 @@ export function seedCrepes(q: Crepes, peds: Ped[], shown = peds.length): void {
     slot(q.line.length, S); p.st.x = S.x; p.st.y = S.y; p.st.vx = p.st.vy = 0; p.st.h = 0; p.wait = 0;
     q.line.push(i); q.leave[i] = Math.max(q.clock + 8 + rnd(q) * 20, tailLeave(q) + SERVE_GAP);
     q.arr[i] = q.leave[i] - STAY_MIN - rnd(q) * 10;                                // déjà là depuis un moment
+    q.idle[i] = 0; q.pat[i] = PAT_MIN + rnd(q) * (PAT_MAX - PAT_MIN);
   }
 }
 
@@ -105,14 +134,22 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   for (let k = 0; k <= q.n; k++) { if (q.cd[k] > 0) q.cd[k] = Math.max(0, q.cd[k] - dt); if (q.hold[k] > 0) q.hold[k] = Math.max(0, q.hold[k] - dt); }
   for (let i = 0; i < q.n; i++) if (peds[i].down > 0) q.hold[i] = 0;              // renversé : la crêpe tombe
   if (!me) { q.hold[ME] = 0; }
-  // Le vendeur : face au comptoir quand il ne bouge pas ; s'il s'est retrouvé dehors (tests, téléportation), il revient à son poste.
+  // Le vendeur sert s'il est à son poste, debout et libre (mêmes états que pour quitter la file : renversé, titubant, engourdi,
+  // occupé ailleurs ou sorti, il ne sert pas). Face au comptoir quand il ne bouge pas ; sorti du camion, il y revient à pied par la porte arrière.
+  q.open = false;
   if (VENDOR < shown) {
-    const v = peds[VENDOR], s = v.st, A = VENDOR_AREA;
+    const v = peds[VENDOR], s = v.st, A = VENDOR_AREA, inside = inTruck(s.x, s.y);
+    q.open = calmPed(v) && !go[VENDOR] && inside;
+    q.vout = inside ? 0 : q.vout + dt;
     if (calmPed(v) && !go[VENDOR]) {
-      if (Math.hypot(s.vx, s.vy) < 0.3) { let d = Math.PI - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); s.h += d * Math.min(1, 4 * dt); }
-      const out = s.x < T.x0 || s.x > T.x1 || s.y < T.y0 || s.y > T.y1;
-      q.vout = out ? q.vout + dt : 0;
-      if (q.vout > 8) { s.x = (A[0] + A[1]) / 2; s.y = (A[2] + A[3]) / 2; s.vx = s.vy = 0; v.tx = s.x; v.ty = s.y; q.vout = 0; }
+      if (inside && Math.hypot(s.vx, s.vy) < 0.3) { let d = Math.PI - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); s.h += d * Math.min(1, 4 * dt); }
+      const atPost = s.x >= A[0] - 0.05 && s.x <= A[1] + 0.05 && s.y >= A[2] - 0.05 && s.y <= A[3] + 0.05;
+      if (!inside && q.vout > V_LOST) { s.x = (A[0] + A[1]) / 2; s.y = (A[2] + A[3]) / 2; s.vx = s.vy = 0; v.tx = s.x; v.ty = s.y; q.vout = 0; }   // dernier recours
+      else if (!atPost) {                                                          // dehors, ou rentré mais pas encore au comptoir : il y va à pied
+        if (inside) { W2.x = Math.max(A[0], Math.min(A[1], s.x)); W2.y = Math.max(A[2], Math.min(A[3], s.y)); } else vendorHome(s.x, s.y, W2);
+        const g = q.gos[VENDOR], ex = W2.x - s.x, ey = W2.y - s.y, e = Math.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = inside ? Math.min(1, 0.3 + e) : 1.2; go[VENDOR] = g;
+        v.tx = W2.x; v.ty = W2.y; v.wait = 0;
+      }
     }
   }
   // Qui quitte la file : promeneur caché, renversé, titubant, qui agit (consigne npc), ou écarté de sa place ; moi : parti ou en voiture.
@@ -128,15 +165,22 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     if (k >= shown || p.down > 0 || p.stag > 0 || aloft(p) || go[k] || taken?.(k)) { drop(q, k, REJOIN_CD / 2); continue; }
     if (q.arr[k] >= 0 && Math.hypot(p.st.x - slot(j, S).x, p.st.y - S.y) > DROP) drop(q, k, REJOIN_CD / 2);
   }
-  // Servi : le premier, arrivé, à l'heure prévue et au comptoir, repart avec sa crêpe.
-  if (q.line.length) {
+  // Pas de vendeur : le temps d'attente ne compte plus (chacun garde son tour) ; qui a épuisé sa patience renonce et s'en va.
+  if (!q.open) for (let j = q.line.length - 1; j >= 0; j--) {
+    const k = q.line[j]; if (q.arr[k] < 0) continue;
+    q.leave[k] += dt; q.idle[k] += dt;
+    if (k !== ME && q.idle[k] > q.pat[k]) { drop(q, k, REJOIN_CD / 2); q.quit++; const p = peds[k]; p.tx = p.st.x; p.ty = p.st.y; p.wait = 0.4; }
+  }
+  if (!q.open) q.lastLeave += dt;
+  // Servi : le premier, arrivé, à l'heure prévue et au comptoir, repart avec sa crêpe (si le vendeur est là).
+  if (q.line.length && q.open) {
     const k = q.line[0], b = k === ME ? me : peds[k].st;
     if (q.arr[k] >= 0 && q.clock >= q.leave[k] && b && Math.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < 1.3) {
       q.stay[k] = q.clock - q.arr[k]; q.lastLeave = q.clock; q.served++; drop(q, k, REJOIN_CD); q.hold[k] = HOLD_T;
       // un petit groupe fait la queue avec son meneur (peds.ts : ils se tiennent à côté de lui) et repart avec lui, chacun sa crêpe
       if (k !== ME) for (let j = 0; j < Math.min(shown, q.n); j++) if (peds[j].lead === k && peds[j].down <= 0 && Math.hypot(peds[j].st.x - b.x, peds[j].st.y - b.y) < 3) q.hold[j] = HOLD_T;
       if (k === ME) mine = true;
-      else { const p = peds[k]; p.tx = p.st.x; p.ty = p.st.y; p.wait = 0.6; }       // il repart : nouvelle destination dans sa zone (peds.ts)
+      else { const p = peds[k]; p.tx = COUNTER.x - 1.2; p.ty = COUNTER.y + 4.5; p.wait = 0; }   // il repart aussitôt vers le nord, en dégageant le comptoir pour le suivant
     }
   }
   // Arrivées, et consignes de marche vers sa place
@@ -190,3 +234,4 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   }
   return mine;
 }
+

@@ -19,7 +19,7 @@ import { BLOCKS, ISLAND, PLAZA, pushFromProps, START_LINE, STATICS, WORLD } from
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { buildCrepes } from './crepes';
-import { makeCrepes, seedCrepes, stepCrepes, VENDOR } from '@shared/crepes';
+import { makeCrepes, seedCrepes, stepCrepes, truckFloor, VENDOR } from '@shared/crepes';
 import { makeCrowd, STAGE, nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { buildConcertView } from './concert';
 import { CROWD_LOD } from './crowd-data';
@@ -911,7 +911,7 @@ function step(): void {
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
-    nearBal = canAct() && !flying(meBody.fly) && meBody.lg.dur === 0 ? nearBalloon(balloons, walker.x, walker.y) : -1;
+    nearBal = canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1;
     for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; nearCar = cars.length + k; } }
   }
   stepConcert();
@@ -1109,7 +1109,9 @@ function render(alpha: number, dt: number): void {
   for (let i = 0; i < PED_N; i++) {
     const p = peds[i]; if (!shown(i)) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
-    people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt, hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: minds[i].fr > 0 && !angry(minds[i]) }, nowMs / 1000);
+    // file du camion (T26) : ceux qui attendent et le vendeur forment un groupe dont seuls les plus proches sont détaillés (people.ts, CROWD_NEAR)
+    const queued = i === VENDOR || (crepes.arr[i] >= 0 && crepes.line.includes(i));
+    people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt, floor: truckFloor(p.st.x, p.st.y), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: minds[i].fr > 0 && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0 }, nowMs / 1000);
   }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);
@@ -1138,7 +1140,7 @@ function render(alpha: number, dt: number): void {
     const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
-    people.pose(SLOT_ME, { near: true, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt, hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled(), act: an?.act, actT: an?.actT }, nowMs / 1000);
+    people.pose(SLOT_ME, { near: true, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt, floor: truckFloor(x, y), hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled(), act: an?.act, actT: an?.actT, hold: crepes.hold[crepes.n] > 0 }, nowMs / 1000);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
     const drift = flying(meBody.fly) ? Math.hypot(walker.vx, walker.vy) : 0;

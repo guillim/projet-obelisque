@@ -417,7 +417,9 @@ describe('balustrades (T16 D-5)', () => {
 // ---------- Couches temporaires (T16 D-6) ----------
 import { CHANTIERS, HERAS_LINES, TRENCH, STONE_BLOCKS, TEMP_TAGS, VAUBAN_AT, VAUBAN_HALF, BALLOON_SPOTS } from '@shared/world';
 import { CAR_SPAWNS as SPAWNS6, COINS as COINS6, spawnPoint as spawn6 } from '@shared/proto';
-import { carVsProps } from '@shared/car';
+import { carVsProps, CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
+import { TRENCH_J } from '@shared/world';
+import { WALKER_R as WR6 } from '@shared/walker';
 describe('couches temporaires (T16 D-6)', () => {
   const temp = STATICS.filter(s => TEMP_TAGS.includes(s.tag)) as Extract<(typeof STATICS)[number], { kind: 'box' }>[];
   it('chantiers, clôtures, tranchée et blocs : solides, hors chaussée, loin des files, des zones de promenade et des points de jeu', () => {
@@ -472,5 +474,21 @@ describe('couches temporaires (T16 D-6)', () => {
     const f = makeCar(b.x - nx * 8, b.y - ny * 8, Math.atan2(ny, nx)); f.vx = nx * 14; f.vy = ny * 14; f.vf = 14;
     for (let k = 0; k < 60 && !knocked; k++) { stepCar(f, inp({ throttle: 1 }), DEFAULT_CAR, DT); carVsProps(f, DEFAULT_CAR, props, () => { knocked = true; }); }
     expect(knocked).toBe(true);
+  });
+  it('tranchée : un piéton et une voiture poussés contre chaque côté s\'arrêtent devant le béton des glissières', () => {
+    const t = TRENCH!, J = TRENCH_J;
+    // [départ x, y, direction de poussée x, y, coordonnée du bord extérieur du béton le long de la poussée]
+    const sides: [number, number, number, number, number][] = [
+      [-65, t.y1 + 6, 0, -1, t.y1 + J], [-65, t.y0 - 5, 0, 1, t.y0 - J], [t.x1 + 7, -159, -1, 0, t.x1 + J], [t.x0 - 7, -159, 1, 0, t.x0 - J]];
+    for (const [sx, sy, dx, dy, edge] of sides) {
+      const w = makeWalker(sx, sy, Math.atan2(dy, dx));
+      for (let k = 0; k < 240; k++) stepWalker(w, dx, dy, DEFAULT_WALKER, [], DT);
+      const out = -((w.x * dx + w.y * dy) - edge * (dx + dy));   // distance du centre au béton, côté extérieur
+      expect(out).toBeGreaterThan(WR6 - 0.02); expect(out).toBeLessThan(WR6 + 0.3);
+      const c = makeCar(sx - dx * 3, sy - dy * 3, Math.atan2(dy, dx));
+      for (let k = 0; k < 300; k++) stepCar(c, inp({ throttle: 0.6 }), DEFAULT_CAR, DT);
+      const fx = c.x + Math.cos(c.h) * CAR_CIRCLE_OFF, fy = c.y + Math.sin(c.h) * CAR_CIRCLE_OFF;
+      expect(-((fx * dx + fy * dy) - edge * (dx + dy))).toBeGreaterThan(CAR_CIRCLE_R - 0.05);
+    }
   });
 });

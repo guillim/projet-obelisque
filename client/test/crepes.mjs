@@ -13,7 +13,7 @@ await p.evaluate(() => { for (const e of document.body.children) if (e.tagName !
 // Le joueur regarde le camion de loin, hors de la file ; 100 s de simulation
 await p.evaluate(() => window.__game.setWalker({ x: 40, y: -30, vx: 0, vy: 0, h: -0.6 }, -0.6));
 const info = await p.evaluate(() => { for (let k = 0; k < 20; k++) window.__tick(300); const g = window.__game, q = g.crepes; return { line: q.line.length, arrived: q.line.filter(k => q.arr[k] >= 0).length, served: q.served, hold: Array.from(q.hold).filter(h => h > 0).length }; });
-check('la file se forme (3 et plus, dont au plus 6 au comptoir) et des crêpes sont servies', info.line >= 3 && info.arrived >= 1 && info.arrived <= 6 && info.served >= 1, JSON.stringify(info));
+check('la file se forme (3 et plus, dont au plus 4 au comptoir) et des crêpes sont servies', info.line >= 3 && info.arrived >= 1 && info.arrived <= 4 && info.served >= 1, JSON.stringify(info));
 const shot = async (name, cam) => { const r = await p.evaluate(c => { const g = window.__game, i = g.render(); const n = g.shot(...c); return { calls: i.calls, tri: i.triangles, drawn: n }; }, cam); await p.screenshot({ path: `../qa/crepes-${name}${suf}.jpg`, type: 'jpeg', quality: 85 }); console.log(name, JSON.stringify(r)); return r; };
 // [x, hauteur, -y] caméra puis cible, fov
 await shot('oeil', [44.5, 1.65, 33.5, 52, 1.5, 39.4, 55]);
@@ -23,20 +23,28 @@ await shot('cote-fosse', [60.5, 3.2, 46.5, 52, 1.6, 39.5, 55]);
 const h = await p.evaluate(() => { const g = window.__game, q = g.crepes; let best = -1, bd = 1e9; for (let i = 0; i < 36; i++) if (q.hold[i] > 0) { const s = g.peds[i].st, d = Math.hypot(s.x - 50, s.y + 39); if (d < bd) { bd = d; best = i; } } if (best < 0) return null; const s = g.peds[best].st; return { i: best, x: s.x, y: s.y, h: s.h }; });
 if (h) await shot('main', [h.x + Math.cos(h.h) * 1.6 - Math.sin(h.h) * 0.9, 1.45, -(h.y + Math.sin(h.h) * 1.6 + Math.cos(h.h) * 0.9), h.x, 1.0, -h.y, 45]);
 check('un promeneur repart une crêpe à la main', !!h, JSON.stringify(h));
-// Le joueur rejoint la file (derrière le dernier arrivé), attend, est servi
-const me = await p.evaluate(() => {
-  const g = window.__game, q = g.crepes;
-  const slot = k => ({ x: 50.6 - 0.75 * 0 - k * 0.85 + 0 * 0, y: -39.3 - 0.06 * k * k });
-  let joined = -1, served = -1;
-  for (let s = 0; s < 120 * 10 && served < 0; s++) {
-    const idx = q.line.indexOf(36);
-    if (idx < 0 && joined < 0) { let a = 0; while (a < q.line.length && q.arr[q.line[a]] >= 0) a++; const t = slot(a); g.setWalker({ x: t.x, y: t.y, vx: 0, vy: 0, h: 0 }, 0); }
-    else if (idx >= 0) { const t = slot(idx); g.setWalker({ x: g.walker.x + (t.x - g.walker.x) * 0.5, y: g.walker.y + (t.y - g.walker.y) * 0.5, vx: 0, vy: 0, h: 0 }, Math.PI * 0.85); if (joined < 0) joined = s; }
-    window.__tick(6);
-    if (joined >= 0 && q.hold[36] > 0) served = s;
-  }
-  return { joined: joined / 10, served: served / 10, hold: q.hold[36] };
-});
+// Le joueur arrive à pied (touche Z, cap vers sa place) de 12 m, se place derrière le dernier arrivé, avance avec la file, est servi
+await p.evaluate(() => window.__game.setWalker({ x: 38, y: -45, vx: 0, vy: 0, h: 0.4 }, 0.4));
+const me = { joined: -1, served: -1, walked: 0, teleport: false, hold: 0 }; let down = false;
+for (let s = 0; s < 120 * 15 && me.served < 0; s++) {
+  const r = await p.evaluate(([s]) => {
+    const g = window.__game, q = g.crepes, w = g.walker, idx = q.line.indexOf(36);
+    let a = idx; if (a < 0) { a = 0; while (a < q.line.length && q.arr[q.line[a]] >= 0) a++; }
+    const t = { x: 50.6 - a * 1.0, y: -39.3 - 0.06 * a * a }, d = Math.hypot(t.x - w.x, t.y - w.y);
+    if (d > 0.35) g.setWalker({}, Math.atan2(t.y - w.y, t.x - w.x));
+    let moved = 0, jump = 0;
+    for (let k = 0; k < 4; k++) { const x0 = w.x, y0 = w.y; window.__t += 1000 / 60; g.clock(window.__t); g.step(1); const m = Math.hypot(w.x - x0, w.y - y0); moved += m; jump = Math.max(jump, m); }
+    return { d, idx, moved, jump, hold: q.hold[36] };
+  }, [s]);
+  const want = r.d > 0.35; if (want !== down) { if (want) await p.keyboard.down('KeyW'); else await p.keyboard.up('KeyW'); down = want; }
+  if (me.joined < 0) me.walked += r.moved;
+  if (r.jump > 0.2) me.teleport = true;                                         // plus de 12 m/s : téléporté
+  if (r.idx >= 0 && me.joined < 0) me.joined = s / 15;
+  if (me.joined >= 0 && r.hold > 0) me.served = s / 15;
+}
+if (down) await p.keyboard.up('KeyW');
+me.hold = await p.evaluate(() => window.__game.crepes.hold[36]);
+check('le joueur arrive à pied et rejoint la file (sans téléportation)', me.joined >= 0 && me.walked > 4 && !me.teleport, JSON.stringify(me));
 check('le joueur fait la queue et reçoit sa crêpe', me.joined >= 0 && me.served > me.joined && me.hold > 0, JSON.stringify(me));
 await p.evaluate(() => { const g = window.__game; g.setWalker({ x: 47, y: -40.5, vx: 0, vy: 0, h: -2.6 }, Math.PI * 0.8); window.__tick(2); });
 await shot('joueur', [45.6, 1.75, 38.6, 47, 1.0, 40.5, 50]);
