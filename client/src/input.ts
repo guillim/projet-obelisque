@@ -58,6 +58,7 @@ export const keyAction = () => k('KeyE', 'Enter');
 export const keyPunch = () => k('KeyF');
 export const keyTake = () => k('KeyG');
 export const keyKick = () => k('KeyV');
+export const keyBalloon = () => k('KeyB');
 
 export function readStick(): typeof stick {
   const kx = (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA', 'KeyQ') ? 1 : 0);

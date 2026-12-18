@@ -4,9 +4,11 @@ import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, COINS, pickSpare, spareHidden, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { collideStatics, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { aiTakeable, makeTraffic, replaceDelay, restoreAi, retireAi, stepTraffic, type Obstacle } from '@shared/traffic';
-import { BODY_R, knockPed, makeBody, makePeds, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
+import { BODY_R, knockPed, makeBody, makePeds, stepFlightBody, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free, lunging, stepLunge, tickActor } from '@shared/actor';
 import { A_HUG, A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { aloft, BAL_REACH_Z, driftFlight, flying, holding, makeBalloons, nearBalloon, pedWantsBalloon, startFlight, stepBalloons, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
+import { buildBalloons } from './balloons';
 import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
@@ -18,10 +20,10 @@ import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_KICK, AC
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP, stepStagger } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, KICK_REACH, KICK_STEP, pickKickTarget } from '@shared/kick';
 import { holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, RISE_RATE, TAKE_GRAB, TAKE_HOLD, TAKE_REACH, TAKE_SAFE_NET } from '@shared/takedown';
-import { initInput, keyAction, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
+import { initInput, keyAction, keyBalloon, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
-import { claim, claimAi, connect, net, sampleRemotes, sendEmote, sendHit, sendHug, sendKick, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
+import { claim, claimAi, connect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendKick, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -77,6 +79,9 @@ const avoid: { x: number; y: number; fast: boolean }[] = [];
 const honkAt = new Float64Array(AI_N);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
 const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);
+// Ballons cœur (T25) : poteaux, réapparition, vols (règles dans shared/balloon.ts) ; un seul appel de dessin pour tous
+const balloons = makeBalloons(), balloonFx = buildBalloons(scene, BALLOON_SPOTS, BALLOON_SPOTS.length + 20);
+let nearBal = -1, balHeld = false;
 let coinCount = 0, coinT0 = 0, coinDoneAt = 0, coinBest: number | null = null;
 try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) coinBest = b; } catch { /* ignoré */ }
 const tagMarker = buildTagMarker(); scene.add(tagMarker);
@@ -94,7 +99,7 @@ const meBody = makeBody(walker);
 
 let mode: 'foot' | 'car' = 'foot', driving = -1, nearCar = -1, entering = false;
 let started = false, acc = 0, last = 0, nowMs = 0, sendAcc = 0, spawnedOnline = false, needReclaim = false;
-let camH = 0, footYaw = sh0, shake = 0, walkPhase = 0, actionHeld = false, punchHeld = false, takeHeld = false, kickHeld = false;
+let camH = 0, camLift = 0, footYaw = sh0, shake = 0, walkPhase = 0, actionHeld = false, punchHeld = false, takeHeld = false, kickHeld = false;
 
 const body = document.body, el = (id: string) => document.getElementById(id)!;
 const fade = el('fade'), exitBtn = el('exit');
@@ -114,10 +119,10 @@ function blocked(x: number, y: number): boolean {
 const carFree = (i: number) => !net.online || net.carOwner[i] === -1;
 const myState = () => mode === 'car'
   ? { m: 1, x: cars[driving].s.x, y: cars[driving].s.y, h: cars[driving].s.h, steer: cars[driving].s.steer }
-  : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0, tl: +meBody.tilt.toFixed(2), z: +meBody.z.toFixed(2) };
+  : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0, tl: +meBody.tilt.toFixed(2), z: +meBody.z.toFixed(2), fy: +meBody.fly.alt.toFixed(2), bh: holding(meBody.fly) ? 1 : 0 };
 
 function enterCar(): void {
-  if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy()) return;
+  if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy() || flying(meBody.fly)) return;   // pas de voiture en vol (T25)
   if (nearCar >= cars.length) { takeAi(nearCar - cars.length); return; }
   const i = nearCar; entering = true;
   sendState(myState());
@@ -177,10 +182,10 @@ let remotes: Remote[] = [];
 
 // --- Câlins : 5 s de léthargie pour la personne câlinée, avec des cœurs au-dessus de sa tête ---
 const DUMMY = -99;                                   // mannequin d'entraînement, présent seulement hors ligne
-const dummy: Remote = { id: DUMMY, m: 0, x: 22.5, y: -30, h: -0.6, car: -1, steer: 0, tilt: 0, z: 0 };
+const dummy: Remote = { id: DUMMY, m: 0, x: 22.5, y: -30, h: -0.6, car: -1, steer: 0, tilt: 0, z: 0, fy: 0, bh: 0 };
 const dummyBody = makeBody(makeWalker(dummy.x, dummy.y, dummy.h));
 const hitAt = new Map<number, number>();
-net.onHit = (vx, vy) => { if (mode === 'foot') { knockPed(meBody, vx, vy); thud(1); shake = 1; } };
+net.onHit = (vx, vy) => { if (mode === 'foot' && !aloft(meBody.fly)) { knockPed(meBody, vx, vy); thud(1); shake = 1; } };
 const hugged = new Map<number, number>();            // identifiant → fin de la léthargie
 const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
 let nearPlayer = -1, hugCd = 0, lullFrom = '';
@@ -200,11 +205,21 @@ function onHug(from: number, to: number): void {
 }
 net.onHug = onHug;
 function hug(): void {
-  if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || meBody.down > 0 || busy()) return;
+  if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || meBody.down > 0 || busy() || flying(meBody.fly)) return;
   hugCd = nowMs + 8000;
   if (nearPlayer === DUMMY || pedOfHug(nearPlayer) >= 0) onHug(net.id, nearPlayer); else sendHug(nearPlayer);   // le mannequin et les promeneurs le rendent eux-mêmes (npc.ts)
 }
 el('hug').addEventListener('click', hug);
+// Ballon cœur (T25) : je l'attrape au poteau ; il me soulève (shared/balloon.ts). Les autres joueurs voient sa disparition.
+function grabBalloon(): void {
+  if (mode !== 'foot' || nearBal < 0 || !canAct() || flying(meBody.fly)) return;
+  const i = nearBal; nearBal = -1;
+  takeBalloon(balloons, i); startFlight(meBody.fly); walker.vx = walker.vy = 0; releaseAll(); whoosh(0.4);
+  walker.h = Math.atan2(BALLOON_SPOTS[i][1] - walker.y, BALLOON_SPOTS[i][0] - walker.x);
+  if (net.online) { sendState(myState()); sendBalloon(i); }
+}
+net.onBalloon = (i: number) => takeBalloon(balloons, i);
+el('balloon').addEventListener('pointerdown', e => { e.preventDefault(); grabBalloon(); });
 
 // --- Gestes entre personnes : coup de poing, coup de pied et plaquage ---
 // Règle : tout le monde frappe et reçoit de la même façon (moi, les autres joueurs, les promeneurs, le mannequin). Les règles et les effets
@@ -274,7 +289,7 @@ function punch(): void {
   if (mode !== 'foot' || lulled() || !canPunch(meBody)) return;
   const c = punchSeq++ % 2, R = PUNCH_REACH + PUNCH_STEP;
   const pi = pickPunchTarget(walker.x, walker.y, walker.h, pedSt, i => i >= crowdShown || !punchable(peds[i]) || peds[i].lull > 0, R);
-  const ri = pickPunchTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remoteShielded(remotes[i].id), R);
+  const ri = pickPunchTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id), R);
   const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   const tx = dp <= dr ? (pi >= 0 ? pedSt[pi] : null) : remotes[ri];
   if (!tx) { beginPunch(meBody); setAct(K_ME, c ? ACT_CROSS : ACT_JAB); whoosh(0.8); if (net.online) sendPunch(-1, c); return; }
@@ -285,7 +300,7 @@ function punch(): void {
 net.onPunch = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [c ? ACT_CROSS : ACT_JAB, nowMs]);
   if (to < 0 || k === 0) return;
-  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); }
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); }
   else { acts.set(to, [k === 2 ? ACT_FALL : c ? ACT_HIT_CHEST : ACT_HIT_HEAD, nowMs]); if (from === net.id) { smack(0.8); shake = Math.max(shake, 0.3); } }
 };
 punchBtn.addEventListener('pointerdown', e => { e.preventDefault(); punch(); });
@@ -295,7 +310,7 @@ punchBtn.addEventListener('pointerdown', e => { e.preventDefault(); punch(); });
 function kick(): void {
   if (!canAct() || !canKick(meBody)) return;
   const pi = pickKickTarget(walker.x, walker.y, walker.h, pedSt, i => i >= crowdShown || !punchable(peds[i]) || peds[i].lull > 0);
-  const ri = pickKickTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remoteShielded(remotes[i].id));
+  const ri = pickKickTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id));
   const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   whoosh(0.9);
   if (pi < 0 && ri < 0) { beginKick(meBody); setAct(K_ME, ACT_KICK); if (net.online) sendKick(-1); return; }
@@ -306,7 +321,7 @@ function kick(): void {
 net.onKick = (from, to, k, dx, dy) => {
   if (from !== net.id) acts.set(from, [ACT_KICK, nowMs]);
   if (to < 0 || k === 0) return;
-  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, 1, true); }
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, 1, true); }
   else { acts.set(to, [k === 2 ? ACT_FALL : ACT_HIT_CHEST, nowMs]); if (from === net.id) { smack(1); shake = Math.max(shake, 0.5); } }
 };
 kickBtn.addEventListener('pointerdown', e => { e.preventDefault(); kick(); });
@@ -343,7 +358,7 @@ function stepGrabs(): void {
 // Cible valable devant moi : promeneur ou joueur à pied (le mannequin hors ligne), debout, non protégé ; la plus proche
 function findTake(): { ped: number; rid: number; x: number; y: number } | null {
   const pi = pickTakeTarget(walker.x, walker.y, walker.h, pedSt, i => i >= crowdShown || !takeable(peds[i]) || peds[i].lull > 0);
-  const ri = pickTakeTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remoteShielded(remotes[i].id) || (remotes[i].id === DUMMY && !takeable(dummyBody)));
+  const ri = pickTakeTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id) || (remotes[i].id === DUMMY && !takeable(dummyBody)));
   const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
   if (pi < 0 && ri < 0) return null;
   return dp <= dr ? { ped: pi, rid: 0, x: pedSt[pi].x, y: pedSt[pi].y } : { ped: -1, rid: remotes[ri].id, x: remotes[ri].x, y: remotes[ri].y };
@@ -360,7 +375,7 @@ function takedown(): void {
 net.onTake = (from, to, dx, dy) => {
   safeUntil.set(to, nowMs + TAKE_SAFE_NET * 1000);
   if (from !== net.id) acts.set(from, [ACT_TAKE, nowMs]);
-  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) seize(NOBODY, K_ME, walker.x - dx * TAKE_HOLD, walker.y - dy * TAKE_HOLD); }
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) seize(NOBODY, K_ME, walker.x - dx * TAKE_HOLD, walker.y - dy * TAKE_HOLD); }
   else acts.set(to, [ACT_TAKEN, nowMs + (from === net.id ? 0 : TAKE_GRAB * 1000)]);   // vue de loin : la cible tombe à la saisie
 };
 takeBtn.addEventListener('pointerdown', e => { e.preventDefault(); takedown(); });
@@ -483,7 +498,7 @@ function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
   const k = m.to;
   if ((k === K_ME && mode !== 'foot') || (k === K_DUMMY && net.online) || k >= crowdShown || k < K_ME) return null;
   const b = bodyOf(k), up = b.down <= 0 && b.stag <= 0 && b.tilt <= 0.3 && b.lock <= 0;
-  return { x: b.st.x, y: b.st.y, ok: up && !hugLulled(k) && (m.act === A_HUG || !shielded(b)) };
+  return { x: b.st.x, y: b.st.y, ok: up && !aloft(b.fly) && !hugLulled(k) && (m.act === A_HUG || !shielded(b)) };
 }
 const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0 }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
 function thinkNpc(k: number, m: Mind): PedGo | null {
@@ -516,10 +531,10 @@ function step(): void {
   for (const c of cars) obstacles.push(c.s);
   // T21 : les voitures automatiques freinent pour toute personne sur leur trajectoire (moi, autres joueurs, mannequin, promeneurs ;
   // en ligne, les promeneurs sont propres à chaque téléphone et la circulation suit le serveur : ils n'en font pas partie)
-  if (mode === 'foot') folk.push(walker);
-  for (const r of remotes) if (r.m === 0) folk.push(r);
+  if (mode === 'foot' && !aloft(meBody.fly)) folk.push(walker);                   // au ballon, en l'air : plus sur la trajectoire (T25)
+  for (const r of remotes) if (r.m === 0 && r.fy <= BAL_REACH_Z) folk.push(r);
   if (!net.online) {
-    for (let i = 0; i < crowdShown; i++) folk.push(pedSt[i]);
+    for (let i = 0; i < crowdShown; i++) if (!aloft(peds[i].fly)) folk.push(pedSt[i]);
     for (let i = 0; i < AI_N; i++) if (ai[i].gone === Infinity) ai[i].gone = 5;   // de nouveau hors ligne : la remplaçante revient d'elle-même
   }
   stepTraffic(ai, obstacles, DT, folk, !net.online);
@@ -538,6 +553,13 @@ function step(): void {
   avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2 });
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1 });
   stepNpcs();
+  stepBalloons(balloons, DT);
+  // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (hors ligne : en ligne, les promeneurs sont propres à chaque téléphone)
+  if (!net.online) for (let i = 0; i < crowdShown; i++) {
+    const p = peds[i]; if (pedGo[i] || !free(p) || p.lull > 0) continue;
+    const b = pedWantsBalloon(balloons, p.st.x, p.st.y, DT); if (b < 0) continue;
+    takeBalloon(balloons, b); startFlight(p.fly); p.st.vx = p.st.vy = 0; break;
+  }
   stepPeds(peds, avoid, DT, pedGo, world.props);                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;
@@ -576,7 +598,7 @@ function step(): void {
     const speed = Math.hypot(ps.vx, ps.vy);
     // Promeneurs : projetés si la voiture roule, simplement repoussés à très faible allure
     for (const pd of peds) {
-      if (pd.down > 0 || Math.abs(pd.st.x - ps.x) > 4 || Math.abs(pd.st.y - ps.y) > 4) continue;
+      if (pd.down > 0 || aloft(pd.fly) || Math.abs(pd.st.x - ps.x) > 4 || Math.abs(pd.st.y - ps.y) > 4) continue;
       if (carVsCircle(ps, carCfg, pd.st.x, pd.st.y, 0.38, false) < 0) continue;
       if (speed > 1.6) { knockPed(pd, ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, speed / 14)); shake = Math.max(shake, Math.min(0.7, speed / 25)); }
       else { const dx = pd.st.x - ps.x, dy = pd.st.y - ps.y, d = Math.hypot(dx, dy) || 1; pd.st.x += dx / d * 0.08; pd.st.y += dy / d * 0.08; }
@@ -585,7 +607,7 @@ function step(): void {
     if (carVsProps(ps, carCfg, world.props, (i, v) => { knockPropBy(ps, i, v); thud(0.8); shake = Math.max(shake, 0.5); }) > 0 && ps.hit > 1) thud(0.4);
     // Joueurs à pied (et mannequin) : le choc leur est transmis, ils sont projetés
     for (const r of remotes) {
-      if (r.m !== 0 || r.tilt > 0.3 || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
+      if (r.m !== 0 || r.tilt > 0.3 || r.fy > BAL_REACH_Z || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
       if (carVsCircle(ps, carCfg, r.x, r.y, 0.4, speed <= 1.6) < 0 || speed <= 1.6 || nowMs < (hitAt.get(r.id) ?? 0)) continue;
       hitAt.set(r.id, nowMs + 900); ps.vx *= 0.94; ps.vy *= 0.94; thud(Math.min(1, speed / 14)); shake = Math.max(shake, 0.6);
       if (r.id === DUMMY) knockPed(dummyBody, ps.vx, ps.vy); else sendHit(r.id, ps.vx, ps.vy);
@@ -602,7 +624,13 @@ function step(): void {
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
-    if (meBody.down > 0) stepKnocked(meBody, DT);                                   // renversé : plus de contrôle jusqu'à se relever
+    if (stepFlightBody(meBody, DT)) {                                                 // au ballon (T25) : dérive au joystick, puis redescente seule
+      const k = holding(meBody.fly) ? 1 : 0;
+      driftFlight(meBody.fly, walker, (fx * st.y + fy * st.x) * k, (fy * st.y - fx * st.x) * k, DT);
+      // Encore près du sol (départ, arrivée) : une voiture de la circulation peut percuter, on lâche alors le ballon
+      if (!aloft(meBody.fly)) for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); shake = 1; break; } }
+    }
+    else if (meBody.down > 0) stepKnocked(meBody, DT);                                   // renversé : plus de contrôle jusqu'à se relever
     else if (meBody.stag > 0) stepStagger(meBody, allCarStates, DT);                 // titube après un coup de poing
     else if (stepLunge(meBody, DT)) {                                                 // pas vers la cible (poing, plaquage) ; après un plaquage, plus de contrôle
       const h = walker.h;
@@ -627,11 +655,12 @@ function step(): void {
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
+    nearBal = canAct() && !flying(meBody.fly) && meBody.lg.dur === 0 ? nearBalloon(balloons, walker.x, walker.y) : -1;
     for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; nearCar = cars.length + k; } }
   }
   // Pièces d'or
   if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, true)); } }
-  else { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
+  else if (mode === 'car' || !aloft(meBody.fly)) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
     for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
       coinGot[i] = true; coins.show(i, false); if (!coinCount++) coinT0 = nowMs;
       if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
@@ -639,7 +668,9 @@ function step(): void {
   const pk = keyPunch(); if (pk && !punchHeld) punch(); punchHeld = pk;
   const tk = keyTake(); if (tk && !takeHeld) takedown(); takeHeld = tk;
   const kk = keyKick(); if (kk && !kickHeld) kick(); kickHeld = kk;
+  const kb = keyBalloon(); if (kb && !balHeld) grabBalloon(); balHeld = kb;
   stepImpacts(); stepGrabs();
+  camLift += ((mode === 'foot' ? meBody.fly.alt : 0) - camLift) * 3 * DT;          // la caméra suit ma hauteur au ballon, lissée (T25)
 }
 
 function netSend(): void {
@@ -688,7 +719,8 @@ function hud(now: number): void {
   coinsEl.textContent = coinDoneAt ? `★ ${fmtTime((coinDoneAt - coinT0) / 1000)}${coinBest !== null ? ' · record ' + fmtTime(coinBest) : ''}` : `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime((now - coinT0) / 1000) : coinBest !== null ? '  record ' + fmtTime(coinBest) : '');
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
-  body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled());
+  body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled() && !flying(meBody.fly));
+  body.classList.toggle('canballoon', mode === 'foot' && nearBal >= 0); body.classList.toggle('fly', mode === 'foot' && flying(meBody.fly));
   body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
   punchBtn.classList.toggle('cd', !canPunch(meBody) || lulled());
   kickBtn.classList.toggle('cd', !canKick(meBody) || lulled());
@@ -750,6 +782,21 @@ function renderHearts(): void {
   }
 }
 
+// Ballons : aux poteaux, tenus par qui vole (moi, promeneurs, autres joueurs), et ceux qui s'envolent une fois lâchés
+const balTrack = new Map<number, { held: boolean; x: number; y: number; z: number }>();
+function trackBalloon(id: number, held: boolean, x: number, y: number, z: number): void {
+  const t = balTrack.get(id);
+  if (t && t.held && !held) balloonFx.release(t.x, t.y, t.z, nowMs);               // lâché ou posé : il part tout seul
+  if (held) balloonFx.hold(x, y, z, nowMs); balTrack.set(id, { held, x, y, z });
+}
+function renderBalloons(alpha: number): void {
+  balloonFx.begin();
+  for (let i = 0; i < BALLOON_SPOTS.length; i++) if (balloons.left[i] <= 0) balloonFx.tied(i, BALLOON_SPOTS[i][0], BALLOON_SPOTS[i][1], nowMs);
+  if (mode === 'foot') { const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha; trackBalloon(-1e6, holding(meBody.fly), x, y, meBody.fly.alt); }
+  for (let i = 0; i < crowdShown; i++) trackBalloon(PEDK(i), holding(peds[i].fly), pedSt[i].x, pedSt[i].y, peds[i].fly.alt);
+  for (const r of remotes) if (r.id !== DUMMY) trackBalloon(r.id, r.m === 0 && r.bh === 1, r.x, r.y, r.fy);
+  balloonFx.end(nowMs);
+}
 function renderRemotes(dt: number): void {
   for (const [id, rv] of remoteVisuals) {
     const info = net.roster.get(id);
@@ -768,10 +815,10 @@ function renderRemotes(dt: number): void {
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
       const reel = an !== null && an.act >= ACT_HIT_HEAD;                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT, angry: r.id === DUMMY && angry(dummyMind) }, nowMs / 1000);
+      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 || r.fy > 0.05 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, hang: r.bh, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT, angry: r.id === DUMMY && angry(dummyMind) }, nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
-    rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);
+    rv.label.position.set(r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
   }
 }
 
@@ -790,10 +837,10 @@ function render(alpha: number, dt: number): void {
   for (let i = 0; i < PED_N; i++) {
     const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
-    people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]) }, nowMs / 1000);
+    people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt, hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]) }, nowMs / 1000);
   }
   if (mode === 'car') people.hide(SLOT_ME);
-  renderRemotes(dt); renderHearts(); renderEmotes(); coins.update(nowMs / 1000);
+  renderRemotes(dt); renderHearts(); renderBalloons(alpha); renderEmotes(); coins.update(nowMs / 1000);
   // Couronne du chat au-dessus du joueur concerné
   tagMarker.visible = net.it !== -1;
   if (tagMarker.visible) { const r = net.it === net.id ? (mode === 'car' ? cars[driving].s : walker) : remotes.find(q => q.id === net.it);
@@ -816,20 +863,23 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   } else {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
-    const speed = lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);           // pas vers la cible : les jambes marchent
+    const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
-    people.pose(SLOT_ME, { near: true, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled(), act: an?.act, actT: an?.actT }, nowMs / 1000);
+    people.pose(SLOT_ME, { near: true, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt, hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, lull: lulled(), act: an?.act, actT: an?.actT }, nowMs / 1000);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     footYaw -= look.dx * foot.lookSens; look.dx = 0;
-    if (!look.active && speed > 1.5) {
+    const drift = flying(meBody.fly) ? Math.hypot(walker.vx, walker.vy) : 0;
+    if (!look.active && (speed > 1.5 || drift > 0.6)) {
       let d = walker.h - footYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) < 2.4) footYaw += d * Math.min(1, dt * foot.autoTurn);
     }
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     shake *= Math.max(0, 1 - dt * 8); const sk = shake * 0.22;
-    camera.position.set(x - cx * foot.camDist + (Math.random() - 0.5) * sk, foot.camHeight + (Math.random() - 0.5) * sk, -(y - cy * foot.camDist) + (Math.random() - 0.5) * sk);
-    tmp.set(x + cx * 2, 1.5, -(y + cy * 2)); camera.lookAt(tmp);
+    // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
+    const back = foot.camDist + camLift * 0.5;
+    camera.position.set(x - cx * back + (Math.random() - 0.5) * sk, foot.camHeight + camLift * 1.05 + (Math.random() - 0.5) * sk, -(y - cy * back) + (Math.random() - 0.5) * sk);
+    tmp.set(x + cx * 2, 1.5 + camLift * 0.92, -(y + cy * 2)); camera.lookAt(tmp);
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
@@ -914,6 +964,7 @@ if (TEST) {
     // Force un personnage (promeneur i, ou -1 le mannequin) à aller faire un geste à une cible (clé : promeneur ≥ 0, -1 mannequin, -2 moi)
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
+    balloons, grabBalloon, nearBal: () => nearBal, balloonFx, pedFly: (p: number, b: number) => { takeBalloon(balloons, b); startFlight(peds[p].fly); },
     emote, emo, emoWheel, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
   };
   el('start').style.display = 'none'; started = true;
