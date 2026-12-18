@@ -6,7 +6,8 @@ import fs from 'node:fs';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
-await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
+p.setDefaultTimeout(900000);
+await p.goto('file://' + process.cwd() + '/dist/index.html#test', { timeout: 900000 }); await p.waitForFunction(() => window.__game, null, { timeout: 900000 });
 let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 await p.evaluate(() => { const g = window.__game; g.npcCalm(true); window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); if (i % 6 === 5) g.render(); g.step(1); } return g.render(); }; });
 const tick = n => p.evaluate(n => window.__tick(n), n);
@@ -25,15 +26,27 @@ const c0 = await car(k);
 await p.evaluate(([x, y]) => window.__game.setWalker({ x, y, h: Math.PI / 2, vx: 0, vy: 0 }, Math.PI / 2), [c0.x, c0.y - 30]);
 const me0 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 await tick(1); await frame('elle arrive');
-await tick(75); await frame('elle freine');
+await tick(100); await frame('elle freine');
 const cBrake = await car(k);
 await tick(300); await frame('arrêtée devant moi');
 const cStop = await car(k), dStop = Math.hypot(cStop.x - me0.x, cStop.y - me0.y);
 const down = await p.evaluate(() => window.__game.meBody.down);
-check('elle freine puis s\'arrête devant le joueur, sans le toucher', cBrake.v < c0.v && cStop.v < 0.1 && dStop > 3.5 && down === 0, JSON.stringify({ v0: +c0.v.toFixed(1), vFrein: +cBrake.v.toFixed(1), vArret: +cStop.v.toFixed(2), d: +dStop.toFixed(1), down }));
+check('elle freine puis s\'arrête devant le joueur, pare-chocs à ~2,5 m, sans le toucher', cBrake.v < c0.v && cStop.v < 0.1 && dStop > 4.2 && dStop < 5.6 && down === 0, JSON.stringify({ v0: +c0.v.toFixed(1), vFrein: +cBrake.v.toFixed(1), vArret: +cStop.v.toFixed(2), d: +dStop.toFixed(1), down }));
 // 2. Il va à la portière (côté gauche de la voiture) : bouton « Monter » proposé, la voiture ne repart pas
-await p.evaluate(([x, y, h]) => window.__game.setWalker({ x: x - Math.sin(h) * 2.0, y: y + Math.cos(h) * 2.0 - 1.5, h: Math.PI / 2, vx: 0, vy: 0 }, Math.PI / 2 + 0.6), [cStop.x, cStop.y, cStop.h]);
-await tick(90); await frame('à la portière');
+// Il y va à pied depuis l'endroit où il s'est arrêté (aucune téléportation) : il oriente la vue vers la portière et avance (flèche haut).
+const door = { x: cStop.x - Math.sin(cStop.h) * 2.0 + Math.cos(cStop.h) * 0.3, y: cStop.y + Math.cos(cStop.h) * 2.0 + Math.sin(cStop.h) * 0.3 };
+let walked = 0, steps = 0, wPos = me0;
+await p.keyboard.down('ArrowUp');
+for (; steps < 120; steps++) {
+  const r = await p.evaluate(([dx, dy]) => { const w = window.__game.walker, d = Math.hypot(dx - w.x, dy - w.y); if (d > 0.35) window.__game.setWalker({}, Math.atan2(dy - w.y, dx - w.x)); return { x: w.x, y: w.y, d }; }, [door.x, door.y]);
+  walked += Math.hypot(r.x - wPos.x, r.y - wPos.y); wPos = r;
+  if (r.d < 0.35) break;
+  await tick(6); if (steps === 3) await frame('il marche vers la portière');
+}
+await p.keyboard.up('ArrowUp');
+check('il marche jusqu\'à la portière (pas de téléportation)', wPos.d < 0.5 && walked > 2.5 && walked < 8, JSON.stringify({ walked: +walked.toFixed(1), d: +wPos.d.toFixed(2), steps }));
+await p.evaluate(([x, y]) => { const w = window.__game.walker; window.__game.setWalker({}, Math.atan2(y - w.y, x - w.x) - 0.6); }, [cStop.x, cStop.y]);   // la vue se tourne vers la voiture, de trois quarts
+await tick(60); await frame('à la portière');
 const near = await p.evaluate(() => ({ near: window.__game.near(), n: window.__game.cars.length, btn: document.body.classList.contains('near') }));
 const cWait = await car(k);
 check('à la portière : bouton Monter, la voiture reste arrêtée', near.near === near.n + k && near.btn && cWait.v < 0.1, JSON.stringify({ ...near, k, v: cWait.v }));
@@ -60,10 +73,10 @@ const prop = await p.evaluate(() => {
 });
 check('voiture libre poussée contre un potelet : elle bute ou glisse autour, ne le traverse jamais', !prop.down && prop.minGap > -0.15, JSON.stringify(prop));
 
-// Planche : six images réduites, légendées
+// Planche : huit images réduites, légendées
 const imgs = shots.map(([f]) => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
-const q = await b.newPage({ viewport: { width: 1266, height: 390 } });
-await q.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(3,422px);background:#000">${imgs.map((s, i) => `<div style="position:relative;width:422px;height:195px"><img src="${s}" style="width:422px;height:195px"><b style="position:absolute;left:6px;top:4px;color:#fff;font:13px sans-serif;text-shadow:0 0 3px #000">${i + 1}. ${shots[i][1]}</b></div>`).join('')}</body>`);
+const q = await b.newPage({ viewport: { width: 1688, height: 390 } });
+await q.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(4,422px);background:#000">${imgs.map((s, i) => `<div style="position:relative;width:422px;height:195px"><img src="${s}" style="width:422px;height:195px"><b style="position:absolute;left:6px;top:4px;color:#fff;font:13px sans-serif;text-shadow:0 0 3px #000">${i + 1}. ${shots[i][1]}</b></div>`).join('')}</body>`);
 await q.screenshot({ path: '../qa/v-seq-prise.jpg', type: 'jpeg', quality: 84 }); await q.close();
 for (const [f] of shots.slice(1)) fs.unlinkSync(f);   // la première reste en grand pour un coup d'œil
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;

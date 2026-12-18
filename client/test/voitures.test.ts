@@ -1,6 +1,6 @@
 // T21 : prendre n'importe quelle voiture, y compris de la circulation.
 import { describe, expect, it } from 'vitest';
-import { aiTakeable, makeTraffic, PERSON_CLEAR, replaceDelay, retireAi, stepTraffic } from '@shared/traffic';
+import { aiTakeable, makeTraffic, PERSON_CLEAR, PERSON_STOP, replaceDelay, retireAi, stepTraffic } from '@shared/traffic';
 import { laneLength, lanePoint, LANES } from '@shared/world';
 import { CAR_SLOTS, CAR_SPAWNS, pickSpare, spareHidden } from '@shared/proto';
 
@@ -25,7 +25,7 @@ describe('circulation : personnes sur la trajectoire (T21)', () => {
     for (let i = 0; i < 300; i++) stepTraffic(cars, [], DT, [who]);
     expect(c.v).toBeLessThan(0.1);
     const d = Math.hypot(who.x - c.st.x, who.y - c.st.y);
-    expect(d).toBeGreaterThan(4); expect(d).toBeLessThan(12);
+    expect(d).toBeGreaterThan(PERSON_STOP - 0.6); expect(d).toBeLessThan(PERSON_STOP + 0.8);   // pare-chocs à ~2,5 m
     // la personne vient à la portière : la voiture ne repart pas, et elle est alors prenable
     const door = { x: c.st.x - Math.sin(c.st.h) * 2, y: c.st.y + Math.cos(c.st.h) * 2 };
     for (let i = 0; i < 240; i++) stepTraffic(cars, [], DT, [door]);
