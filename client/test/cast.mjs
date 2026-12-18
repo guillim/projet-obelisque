@@ -100,6 +100,36 @@ await tseq('p-seq-releve-sim', { pf: 6, n: 8, gap: 1.9, view: 'profil', t0: 1.5,
 for (const [nm, speed] of [['p-marche', 1.4], ['p-course', 6.2]]) await shot(nm, ([sp]) => { const g = window.__game, P = g.people; window.__stage({ n: 0 });
   for (let i = 0; i < 10; i++) { P.look(i, i, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a][i]); P.debug(i, (i * 0.37) % 1); P.pose(i, { x: 70 + (i - 4.5) * 1.6, y: -45, h: 0, phase: 0, speed: sp }, 3); }
   P.commit(70, 58); return g.shot(70, 1.3, 58, 70, 0.95, 45, 30); }, [speed]);
+// T33d : troisième niveau de détail (au-delà de 30 m de la caméra, retour à 27 m). Les dix profils en marche à 27,6–28,5 m de la
+// caméra du jeu (hauteur 2,9 m, champ 60°), dans la bande d'hystérésis : la même image est prise deux fois, en venant de près
+// (niveau lointain) puis en venant de loin (troisième niveau) ; puis retour sous 27 m. Échoue si le niveau ou l'hystérésis manquent.
+const lvl = [], ecart = [];
+const farShot = async (name, from) => { const r = await p.evaluate(([from]) => { const g = window.__game, P = g.people; window.__stage({ n: 0 });
+  for (let i = 0; i < 10; i++) { P.look(i, i, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a][i]); P.debug(i, (i * 0.37) % 1); P.pose(i, { x: -62 + (i - 4.5) * 1.6, y: 30, h: i % 3 ? -Math.PI / 2 : 0, phase: 0, speed: 1.4 }, 3); }
+  const at = d => g.shot(-62, 2.9, -30 + d, -62, 1.5, -30 + d - 8, 60);   // caméra au sud du rang, à d m, visée comme la caméra du jeu
+  for (const d of from) at(d);
+  const n = at(27.6);
+  // écart d'image avec la prise précédente, dans le cadre des dix personnes (pixels de l'écran) : part des pixels changés de plus de 24/255
+  const gl = document.querySelector('canvas').getContext('webgl2'), k = gl.drawingBufferHeight / 520, w = Math.round(250 * k), h = Math.round(40 * k), px = new Uint8Array(w * h * 4);
+  gl.readPixels(Math.round(425 * k), Math.round((520 - 235) * k), w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let ch = 0; const ref = window.__farPx; if (ref) for (let i = 0; i < px.length; i += 4) if (Math.max(Math.abs(px[i] - ref[i]), Math.abs(px[i + 1] - ref[i + 1]), Math.abs(px[i + 2] - ref[i + 2])) > 24) ch++;
+  window.__farPx = px; return { n, tris: P.tris().map(Math.round), ecart: ref ? +(ch / (w * h) * 100).toFixed(3) : null }; }, [from]);
+  need(name, r.n); lvl.push(r.tris); ecart.push(r.ecart); console.log(name, JSON.stringify(r));
+  if (name) await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 90, clip: { x: 330, y: 170, width: 440, height: 80 } }); };
+await farShot('p-loin-niveau2', [20]);          // venu de près : reste au niveau lointain (≈ 3 700 triangles) jusqu'à 30 m
+await farShot('p-loin-niveau3', [20, 33]);      // venu de loin : reste au troisième niveau jusqu'à 27 m
+await farShot('', [20, 33, 26]);                // repassé sous 27 m : niveau lointain de nouveau
+// les autres personnes de la scène (piétons rangés au loin, joueur) comptent aussi : on compare donc les écarts entre les trois prises
+const farBad = [], L1 = lvl[0][1] - lvl[1][1], L2 = lvl[1][2] - lvl[0][2];
+if (!(L1 > 10 * 3000 && lvl[0][2] === lvl[2][2])) farBad.push('venu de près : les dix devraient être au niveau lointain, obtenu ' + JSON.stringify(lvl[0]));
+if (!(L2 > 10 * 800)) farBad.push('venu de loin : les dix devraient être au troisième niveau, obtenu ' + JSON.stringify(lvl[1]));
+if (!(lvl[2][1] === lvl[0][1] && lvl[2][2] === lvl[0][2])) farBad.push('repassé sous 27 m : les dix devraient revenir au niveau lointain, obtenu ' + JSON.stringify(lvl[2]));
+if (!(L2 < L1 * 0.4 && L2 / 10 < 1500)) farBad.push('troisième niveau trop lourd : ' + L2 + ' triangles pour dix personnes (niveau lointain : ' + L1 + ')');
+// pas de saut visible : au changement de niveau, moins de 2,2 % des pixels du cadre changent (mesuré : 1,5 % ; une simplification
+// qui abîme les silhouettes dépasse 2,4 %), et plus de 0,1 % (le niveau a vraiment changé)
+if (!(ecart[1] > 0.1 && ecart[1] < 2.2 && ecart[2] > 0.1 && ecart[2] < 2.2)) farBad.push('écart d\'image au changement de niveau hors bornes : ' + JSON.stringify(ecart));
+console.log('T33d niveaux', farBad.length ? 'ÉCHEC ' + JSON.stringify(farBad) : 'ok', JSON.stringify({ lointain: L1, troisieme: L2, ecart2vers3: ecart[1], ecart3vers2: ecart[2] }));
 console.log('errs', JSON.stringify(errs).slice(0, 600)); await b.close();
 if (empty.length) { console.log('ÉCHEC : aucun personnage dessiné dans', JSON.stringify(empty)); process.exit(1); }
+if (farBad.length) process.exit(1);
 if (errs.length) process.exit(1);

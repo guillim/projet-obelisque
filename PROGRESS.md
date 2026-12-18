@@ -1202,3 +1202,51 @@ fichiers disputés : c'est ce qui fixe l'ordre. Détail de chaque ligne dans `PL
 
 **Non vérifié.** Rien sur iPhone. Mouvement jugé sur images fixes seulement. Le second câlin des planches (profil 7) est celui que
 rend le Mannequin, pas celui du joueur. Les coûts marqués « leurs chiffres » viennent de leur journal, sur leur page.
+
+## T33d — troisième niveau de détail des personnes lointaines (18 déc., branche `t33d`, depuis a194d5c, builder-visual)
+
+**Ce qui est porté.** Le niveau `xlo` de l'autre branche (41b0e54), refait chez nous comme une étape d'outil sans bake :
+`tools/humans/loin.mjs` (à côté de `foule.mjs`, à relancer après `pack.py`) lit `client/src/humans-data.ts`, re-simplifie le niveau
+lointain sur les mêmes sommets (meshoptimizer, positions moyennes des dix profils, coordonnées de texture en attributs) et écrit
+`client/src/far-data.ts` : une liste de triangles pour le corps (3 542 → 1 100, erreur 0,0065) et une par profil pour les pièces
+(cheveux, lunettes… gardées à 30 %, globes des yeux retirés). Le fichier est un bloc compact décodé par `client/src/blob.ts`.
+Par personne : 1 100 à 1 474 triangles (somme des dix profils 12 751) contre 3 622 à 4 870 au niveau lointain (somme 42 116).
+
+**Choix du niveau (`people.ts`, seul changement).** Troisième maillage instancié par profil, même matériau que le niveau lointain.
+Une personne déjà « lointaine » passe au troisième niveau au-delà de `FAR_DIST` = 30 m de la caméra et n'en revient qu'à
+`FAR_DIST − FAR_KEEP` = 27 m. Rien d'autre ne change (niveau proche, priorités, tri hors champ, foule du concert).
+
+**Mesures (SwiftShader, 844 × 390, 60 s de simulation, même profil de joueur des deux côtés ; compteur posé sur le contexte WebGL,
+passe d'ombre comprise).** Triangles | appels, parent → T33d :
+œil-île 236 779 → 196 193 | 98 → 98 ; œil-est 232 471 → 229 088 | 54 → 54 ; œil-ouest 139 899 → 139 899 | 51 → 51 ;
+départ 240 853 → 216 167 | 108 → 109 ; nord 169 237 → 160 696 | 88 → 88 ; camion 233 453 → 217 965 | 59 → 63 ;
+oblique 282 987 → 198 749 | 104 → 104 ; île (caméra fixe) 211 215 → 190 375 | 63 → 63.
+Temps d'image apparié (`test/ab.mjs`, copie avec profil fixé, 16 paires, deux passes, B/A) : oblique −10,0 % et −10,6 % ;
+œil-île −2,6 % et −5,6 % ; départ −4,0 % et −5,2 % ; camion −2,8 % et −0,1 % ; œil-est −1,5 % et +3,0 % ; île fixe +1,1 % et −1,5 %.
+Lecture : gain net là où beaucoup de personnes sont au loin (oblique, île à hauteur d'œil, départ) ; dans le bruit de la mesure
+(±1 à 3 %) sur camion, est et île fixe, où peu de personnes changent de niveau et où le camion ajoute 4 appels de dessin.
+Trois passes sur une première variante (pièces à 50 %) donnaient le même tableau (oblique −9,7 à −10,5 %, camion 0,0 à +2,3 %).
+Page : 2 369 764 → 2 379 370 o (+9 606 o).
+
+**Jugement du changement de niveau.** `test/cast.mjs` pose les dix profils en marche à 27,6–28,5 m de la caméra du jeu (hauteur
+2,9 m, champ 60°), dans la bande d'hystérésis, et prend la même image deux fois : en venant de près (niveau lointain,
+`qa/p-loin-niveau2.jpg`) puis en venant de 33 m (troisième niveau, `qa/p-loin-niveau3.jpg`). À cette échelle (3 pixels d'écran par
+pixel CSS) les deux rangs se confondent ; agrandi 4 fois, il reste un pixel de silhouette et la ligne des cheveux qui bougent sur des
+têtes de 9 pixels. Chiffre : 1,5 % des pixels du cadre des dix personnes changent de plus de 24/255 (1,495 dans la passe de
+vérification, 1,515 seul).
+
+**Essais écartés.** Simplification « sloppy » des pièces : vidait les petites pièces. Verrouiller la bande de mélange visage/corps
+ou peser plus lourd le visage : à triangles égaux le corps y perd, écart d'image 2,4 % au lieu de 1,4–1,5 %. Corps à 1 300
+triangles : écart 1,1 % mais +2 000 triangles pour dix personnes ; pièces à 50 % : 1,45 % ; retenu 1 100 et 30 %.
+
+**Tests qui peuvent échouer (vus échouer dans cette passe).** `cast` sort en erreur si : l'hystérésis est retirée (`FAR_KEEP` = 0),
+le troisième niveau dépasse 40 % du niveau lointain ou 1 500 triangles par personne en moyenne (essai avec toutes les pièces
+gardées : 17 656 pour dix), l'écart d'image sort de 0,1–2,2 %.
+
+**Vérifié.** `npm run check -- --fast` (tsc, 133/133 tests, page 2 379 370 o) ; `npm run check -- --only=cast,concert,perf` :
+3 étapes OK (concert : appels 54–75, triangles 173 143–248 145). Non lancés : le reste de la liste §7 (multi, punch, kick, etc.).
+
+**Non vérifié.** Rien sur iPhone : le gain est mesuré sur un rendu logiciel, où le coût par sommet pèse plus que sur un GPU de
+téléphone ; le sens du gain (moins de sommets à habiller d'os) vaut pour les deux, pas son ampleur. Le changement de niveau est
+jugé sur images fixes, pas en mouvement. `CLAUDE.md` (liste des fichiers générés, astuces de fluidité) n'est pas mis à jour par
+ce builder : à faire par l'orchestrateur.

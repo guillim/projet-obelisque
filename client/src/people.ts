@@ -9,6 +9,7 @@ import { groundSmooth } from '@shared/world';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
 import { CROWD_LOD, CROWD_BIN } from './crowd-data';
+import { FAR_LOD, FAR_BIN } from './far-data';
 import { unpackBlob } from './blob';
 import { planeTexture, YCC_GLSL } from './ycc';
 
@@ -54,6 +55,9 @@ export interface People {
 export const PROFILE_COUNT = META.profiles.length;
 
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
+// T33d : au-delà de FAR_DIST de la caméra, troisième niveau (~1 100 à 1 500 triangles, far-data.ts) ; on n'en revient qu'à
+// FAR_DIST − FAR_KEEP (pas de va-et-vient d'une image à l'autre pour qui marche sur la limite).
+const FAR_DIST = 30, FAR_KEEP = 3;
 const LOD_DIST = 13;   // m (11 avec T4 + ballons ; revenu à 13 après la revue T4 : niveau lointain plus riche, budget tenu)
 // Une ligne de la texture des os par personne : 3 texels par os, puis un texel de regard (décalage de la pastille de l'iris)
 const ROW = (NB * 3 + 1) * 4;
@@ -220,7 +224,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
   const buf = bytes(), nC = META.nC, nS = META.nS;
   const view = <T>(C: new (b: ArrayBuffer, o: number, l: number) => T, r: number[]) => new C(buf, r[0], r[1]);
   const uv = view(Uint16Array, META.uv), uv2 = view(Uint16Array, META.uv2), fw = view(Uint8Array, META.fw), sm = view(Uint8Array, META.sm), ds = view(Uint16Array, META.ds), bi = view(Uint8Array, META.bi), bw = view(Uint8Array, META.bw);
-  const idx = [view(Uint16Array, META.hi), view(Uint16Array, META.lo)];
+  const farBuf = unpackBlob(FAR_BIN, FAR_LOD.segs, FAR_LOD.size), farView = (r: number[]) => new Uint16Array(farBuf, r[0], r[1]);
+  const idx = [view(Uint16Array, META.hi), view(Uint16Array, META.lo), farView(FAR_LOD.body)];
   // Expressions : sommet rendu → sommet du visage (aMi, -1 ailleurs) et texture des déplacements (octets signés → unités du maillage)
   const XM = META.morph, xmap = view(Uint16Array, XM.map), xd = view(Int8Array, XM.d), MI = new Float32Array(nC).fill(-1);
   for (let k = 0; k < xmap.length; k += 2) MI[xmap[k]] = xmap[k + 1];
@@ -243,7 +248,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
   const matOf: ((bones: THREE.DataTexture, lod: number) => THREE.MeshStandardMaterial)[] = [], crowdMatOf: ((bones: THREE.DataTexture) => THREE.MeshBasicMaterial)[] = [];
   META.profiles.forEach((pm, pi) => {
     const nV = nC + pm.nE, AMI = new Float32Array(nV).fill(-1); AMI.set(MI); AMI.fill(-2, nC, nC + pm.nEye);   // -2 : sommets des globes (regard)
-    const pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = [view(Uint16Array, pm.eidx), view(Uint16Array, pm.eidxLo)];
+    const pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = [view(Uint16Array, pm.eidx), view(Uint16Array, pm.eidxLo), farView(FAR_LOD.extra[pi])];
     const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), SM = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
     for (let i = 0; i < nV; i++) {
       // sommets nS → nC (bandes des ourlets) : pas stockés, recopiés plus bas depuis leur source
@@ -288,7 +293,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
     };
     crowdMatOf[pi] = bones => crowdMat(body, face, grayY, mask, bones, new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0), scene);
     const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
-    meshes.push([0, 1].map(lod => {
+    meshes.push([0, 1, 2].map(lod => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aSm', a(SM, 2)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
       const ix = new Uint16Array(idx[lod].length + eidx[lod].length); ix.set(idx[lod]); ix.set(eidx[lod], idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
@@ -311,7 +316,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
 
   // État par personne
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
-  const prio = new Uint8Array(n), gy = new Float32Array(n), wasNear = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
+  const prio = new Uint8Array(n), gy = new Float32Array(n), wasNear = new Uint8Array(n), wasFar = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), smileA = new Float32Array(n), snap = new Uint8Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons), temps depuis le début d'une chute
@@ -415,7 +420,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
     probe(i) { probed = i; return probeOut; },
     blinkAt(i, t) { nextBlink[i] = t; },
     expr(i) { return Array.from(exw.subarray(i * 4, i * 4 + 4)); },
-    tris() { const o = [0, 0]; for (const pm of meshes) pm.forEach((m, l) => { o[l] += m.im.count * (m.im.geometry.index?.count ?? 0) / 3; }); return o; },
+    tris() { const o = [0, 0, 0]; for (const pm of meshes) pm.forEach((m, l) => { o[l] += m.im.count * (m.im.geometry.index?.count ?? 0) / 3; }); return o; },
     drawn() { let k = 0; for (const pm of meshes) for (const m of pm) k += m.im.count; return k; },
     debug(i, cycle, up) { cyc[i] = cycle; snap[i] = 1; if (up !== undefined) { fallen[i] = 2; rise[i] = up; } },
     pose(i, q, t) {
@@ -598,9 +603,10 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
         if (!vis[i]) continue;
         const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
         wasNear[i] = far ? 0 : 1;
+        const lvl = !far ? 0 : Math.hypot(px[i] - cx!, pz[i] - cz!) > FAR_DIST - (wasFar[i] ? FAR_KEEP : 0) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
         M.makeRotationY(ph_[i]); if (lf[i] > 0.3) M.scale(V3.setScalar(1 / (1 + lf[i] * 0.06))); M.setPosition(px[i], gy[i], pz[i]); shadow.setMatrixAt(ns++, M);   // en l'air (ballon) : ombre plus petite
         if (cam && far && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4))) continue;
-        const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
+        const m = meshes[prof[i]][lvl], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * ROW); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
         if (m.ex) {   // niveau proche : expressions et regard, effacés avant la distance de coupure
           const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz));
