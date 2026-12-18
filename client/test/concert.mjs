@@ -111,16 +111,22 @@ const car = await p.evaluate(async () => { const g = window.__game; g.setWalker(
   return { mode: g.mode(), hit }; });
 await tick(1); await snap('voiture');
 check('une voiture qui entre dans la foule renverse ceux qu\'elle touche (ils sortent de la foule)', car.mode === 'car' && car.hit >= 1, JSON.stringify(car));
-await p.evaluate(async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); g.step(1); g.enter(); await new Promise(r => setTimeout(r, 50)); g.setWalker({ x: 71, y: -45, vx: 0, vy: 0, h: -Math.PI / 2 }, -Math.PI / 2); });
+await p.evaluate(async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); g.step(1); g.exit(); await new Promise(r => setTimeout(r, 50)); g.setWalker({ x: 71, y: -45, vx: 0, vy: 0, h: -Math.PI / 2 }, -Math.PI / 2); });
 await p.evaluate(() => { const g = window.__game; g.setCar(0, { x: 40, y: -30, vx: 0, vy: 0, vf: 0 }); });
 await tick(60 * 30, false);
 const after = await p.evaluate(() => { const g = window.__game; return { promos: g.promo.filter(i => i >= 0).length, mode: g.mode() }; });
-check('les spectateurs renversés se relèvent et rejoignent la foule', after.promos === 0, JSON.stringify(after));
+check('les spectateurs renversés se relèvent et rejoignent la foule', after.promos === 0 && after.mode === 'foot', JSON.stringify(after));
 
 // 8. Garde-fou de fluidité : la foule réduite aux 60 plus proches de la scène
 await place(71, -55, -Math.PI / 2); await tick(2);
 const thin = await p.evaluate(() => { const g = window.__game, full = g.render().triangles; g.specShown(60); const thin = g.render().triangles; g.specShown(150); g.render(); return { full, thin }; });
 check('foule réduite à 60 : bien moins de triangles', thin.full - thin.thin > 30000, JSON.stringify(thin));
+
+// 9. De loin (plus de 25 m), la même foule passe au maillage lointain : moins de la moitié des triangles, sans appel de plus
+await place(40, -40, -0.9); await tick(2);
+const loin = await p.evaluate(() => { const g = window.__game, a = g.render(), on = { calls: a.calls, tris: a.triangles }; g.specShown(0); const b = g.render(), off = { calls: b.calls, tris: b.triangles }; g.specShown(150); g.render(); return { on, off, foule: on.tris - off.tris }; });
+await hud(false); await snap('loin'); await hud(true);
+check('foule vue de loin : maillage lointain (moins de 50 k triangles pour 150)', loin.foule > 20000 && loin.foule < 50000 && loin.on.calls - loin.off.calls <= 4, JSON.stringify(loin));
 
 // Planches
 const sheet = async (name, fs) => {

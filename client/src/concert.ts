@@ -5,7 +5,7 @@
 // (4 appels de dessin), au niveau de détail « foule » (≈ 550 à 720 triangles), posés par une ligne de texture partagée par image de boucle.
 // Scène originale : aucune marque, aucun logo, aucun nom d'artiste.
 import * as THREE from 'three';
-import { BAR, MIC, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
+import { BAR, MIC, SINGER, SPEAKERS, STAGE, STAGE_FRONT, loopPhase, specX, specY, type Crowd } from '@shared/concert';
 import { groundAt } from '@shared/world';
 import { META } from './humans-data';
 import { CROWD_LOD } from './crowd-data';
@@ -105,12 +105,13 @@ export interface ConcertView {
 }
 // Les NEAR spectateurs les plus proches de la caméra, à moins de NEAR_D m, sont dessinés en personnages complets (proches ou lointains
 // selon le plafond de people.ts) ; hystérésis de 1 m pour ne pas échanger les places à chaque image.
-const NEAR_D = 6;
+const NEAR_D = 6, FAR_D = 25;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
   people.look(slotSinger, SINGER_PF, SINGER_SHIRT);
   const near = new Int16Array(nNear).fill(-1), isNear = new Uint8Array(crowd.n), gh = Float32Array.from({ length: crowd.n }, (_, i) => groundAt(crowd.hx[i], crowd.hy[i]));
   const cx = (crowd.box[0] + crowd.box[1]) / 2, cy = (crowd.box[2] + crowd.box[3]) / 2;
   const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
+  let far = false;
   const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4();
   return {
     near,
@@ -139,14 +140,21 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: 0, loop: crowd.loop[i], loopT: loopPhase(crowd, i, t) }, poseT);
       }
       mesh.begin();
-      if (visible) for (let i = 0; i < shown; i++) {
+      // Ordre de dessin du plus proche au plus loin de la caméra (le test de profondeur écarte alors les rangs cachés avant l'éclairage) :
+      // les places vont du bord de la scène vers l'arrière, donc à l'envers quand la caméra est derrière la foule (le cas courant)
+      const back = py > STAGE_FRONT + 4;
+      if (visible) for (let k = 0; k < shown; k++) {
+        const i = back ? shown - 1 - k : k;
         if (crowd.out[i] || isNear[i]) continue;
         // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
         const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
         if (!frustum.intersectsSphere(one)) continue;
         mesh.add(crowd.pf[i], specX(crowd, i), specY(crowd, i), gh[i], crowd.h[i], crowd.loop[i], loopPhase(crowd, i, t), crowd.shirt[i]);
       }
-      mesh.end(visible);
+      // Toute la foule à plus de 25 m de la caméra (bord le plus proche de son emprise, hystérésis de 2 m) : maillage lointain
+      const dBox = Math.hypot(Math.max(0, crowd.box[0] - px, px - crowd.box[1]), Math.max(0, crowd.box[2] - py, py - crowd.box[3]));
+      far = dBox > (far ? FAR_D - 2 : FAR_D);
+      mesh.end(visible, far);
     },
   };
 }
