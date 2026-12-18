@@ -82,6 +82,15 @@ export function stepFlightBody(p: Ped, dt: number): boolean {
 }
 export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() }; }
 
+function solidFrom(s: WalkerState, x: number, y: number): void {
+  const ax = s.x - x, ay = s.y - y, d = Math.hypot(ax, ay);
+  if (d < SOLID && d > 0.01) { s.x = x + ax / d * SOLID; s.y = y + ay / d * SOLID; }
+}
+// Zone piétonne qui contient (x, y) (marge de 0,3 m), -1 sur la chaussée
+export function zoneAt(x: number, y: number): number {
+  for (let k = 0; k < ZONES.length; k++) { const z = ZONES[k]; if (x >= z[0] - 0.3 && x <= z[1] + 0.3 && y >= z[2] - 0.3 && y <= z[3] + 0.3) return k; }
+  return -1;
+}
 let seedCounter = 1;
 // Se tourne sur place vers le cap h (au plus 5 rad/s), sans dépasser
 export function turnTo(s: WalkerState, h: number, dt: number): void {
@@ -90,14 +99,18 @@ export function turnTo(s: WalkerState, h: number, dt: number): void {
 }
 // Consigne d'un personnage qui agit (voir npc.ts) : direction (dx, dy) et allure, ou rester sur place (speed 0) ; null : promenade normale.
 // fh : sur place, cap vers lequel il se tourne (un ami regarde la personne qu'il suit, T22).
-export interface PedGo { dx: number; dy: number; speed: number; fh?: number }
+// sep (ami, T22) : il s'écarte des autres corps (promeneurs, joueurs) même en courant, et ne les traverse pas ;
+// keep : il reste dans sa zone piétonne (ne descend pas sur la chaussée).
+export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep?: boolean; keep?: boolean }
+const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
-export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[]): void {
-  stepPedsInner(peds, avoid, dt, go);
+// shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
+export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length): void {
+  stepPedsInner(peds, avoid, dt, go, shown);
   if (props) for (const p of peds) pushFromProps(props, p.st, BODY_R);
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
-function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[]): void {
+function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number): void {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i], s = p.st, z = ZONES[p.zone];
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
@@ -137,11 +150,21 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
       if (g && !avoid[k].fast) continue;                                          // qui agit ne s'écarte pas des personnes
       if (ad < reach && ad > 0.01) { const w = (1 - ad / reach) * (avoid[k].fast ? 3 : 1.6); dx += ax / ad * w; dy += ay / ad * w; if (avoid[k].fast) speed = 3.6; p.wait = 0; }
     }
+    if (g?.sep && (dx || dy)) {                                                    // ami (T22) : s'écarte des autres corps au passage
+      for (let j = 0; j < shown; j++) { if (j !== i) { const o = peds[j].st, ax = s.x - o.x, ay = s.y - o.y, ad = Math.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } } }
+      for (let k = 0; k < avoid.length; k++) { if (avoid[k].fast) continue; const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = Math.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } }
+    }
     const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     CFG.speed = speed;
+    const ox = s.x, oy = s.y;
     stepWalker(s, dx, dy, CFG, NO_CARS, dt);
-    // Reste dans sa zone (ne descend pas sur la chaussée)
+    if (g?.sep) {                                                                  // ne traverse personne : repoussé à SOLID m de tout corps
+      for (let j = 0; j < shown; j++) { if (j !== i && peds[j].fly.ph === FLY_NONE) solidFrom(s, peds[j].st.x, peds[j].st.y); }
+      for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast) solidFrom(s, avoid[k].x, avoid[k].y);
+    }
+    // Reste dans sa zone (ne descend pas sur la chaussée) ; un ami qui suit : dans la zone où il était
     if (!outside && !g) { if (s.x < z[0]) s.x = z[0]; if (s.x > z[1]) s.x = z[1]; if (s.y < z[2]) s.y = z[2]; if (s.y > z[3]) s.y = z[3]; }
+    else if (g?.keep) { const k = zoneAt(ox, oy); if (k >= 0) { const q = ZONES[k]; s.x = Math.max(q[0], Math.min(q[1], s.x)); s.y = Math.max(q[2], Math.min(q[3], s.y)); } }
     const v = Math.hypot(s.vx, s.vy); p.phase += v * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (v - 2.2) / 3))); p.amp = v;   // amp = vitesse (m/s), lue par l'animation
   }
 }

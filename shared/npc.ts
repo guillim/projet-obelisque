@@ -10,9 +10,9 @@
 //  - rarement, de lui-même : câline un voisin (ou le joueur). Jamais d'attaque sans provocation (choix du propriétaire, 17 déc.).
 // Limites pour que le jeu reste agréable : au moins NPC_CD s entre deux initiatives d'un même personnage ; jamais deux inconnus à la fois
 // sur la même cible (un groupe provoqué : trois au plus) ; il s'approche à portée avant d'agir et abandonne si la cible s'éloigne ou tarde.
-import { PUNCH_CD, PUNCH_REACH } from './punch';
+import { PUNCH_CD, PUNCH_REACH, PUNCH_STEP } from './punch';
 import { TAKE_REACH } from './takedown';
-import { KICK_REACH } from './kick';
+import { KICK_REACH, KICK_STEP } from './kick';
 import type { Ped } from './peds';
 
 export const A_NONE = 0, A_PUNCH = 1, A_TAKE = 2, A_HUG = 3, A_KICK = 4;
@@ -47,7 +47,7 @@ export function makeMinds(n: number, seed = 31): Mind[] { return Array.from({ le
 export function rand(m: { r: number }): number { m.r = (m.r * 1664525 + 1013904223) >>> 0; return m.r / 4294967296; }
 
 export const GROUP_MAX = 3;              // au plus trois d'un même groupe sur une même cible
-export const FRIEND_GANG = 2;            // au plus deux amis d'une même personne sur un même agresseur (T22 : combat lisible)
+export const FRIEND_GANG = 1;            // au plus un ami d'une même personne sur un même agresseur : avec la personne défendue, jamais plus de deux contre un (revue T22)
 export const P_RALLY = 0.6;              // chance qu'un membre du groupe se joigne à la riposte
 export const RALLY_RANGE = 10;           // m : distance maximale d'un membre du groupe
 const hostile = (act: number) => act === A_PUNCH || act === A_TAKE || act === A_KICK;
@@ -56,7 +56,7 @@ const attacking = (m: Mind, to: number) => m.to === to && hostile(m.act) && (m.m
 const allies = (a: Mind, b: Mind) => (a.g >= 0 && a.g === b.g) || (a.fr > 0 && b.fr > 0 && a.fl === b.fl);
 // La cible `to` est-elle déjà prise ? Un inconnu (ni du groupe de `self`, ni ami de la même personne) l'attaque déjà, ou GROUP_MAX membres
 // du groupe (FRIEND_GANG amis) le font. Une personne seule n'est donc jamais attaquée par deux inconnus à la fois ; un groupe provoqué peut
-// riposter ensemble, à trois au plus ; les amis d'une personne la défendent à deux au plus.
+// riposter ensemble, à trois au plus ; un seul ami d'une personne la défend contre un même agresseur (elle compte pour le second).
 export function attacked(minds: readonly Mind[], to: number, self: Mind | null): boolean {
   let n = 0;
   for (const m of minds) {
@@ -64,7 +64,7 @@ export function attacked(minds: readonly Mind[], to: number, self: Mind | null):
     if (!self || !allies(m, self)) return true;
     n++;
   }
-  return n >= (self && self.fr > 0 ? FRIEND_GANG : GROUP_MAX);                   // self serait le quatrième (le troisième ami)
+  return n >= (self && self.fr > 0 ? FRIEND_GANG : GROUP_MAX);                   // self serait le quatrième du groupe (le deuxième ami)
 }
 // Un membre du groupe vient d'être frappé ou plaqué par `from` : les autres membres proches et libres peuvent venir riposter (tirage chacun).
 // near(j) : le membre j est assez près et debout. Renvoie le nombre de membres qui s'y mettent.
@@ -138,12 +138,15 @@ export function stepMind(m: Mind, minds: readonly Mind[], self: Ped, ready: bool
   if (!ready) return NPC_NOTHING;                                                  // titube ou au sol : il reprendra après
   const dx = tgt ? tgt.x - self.st.x : 0, dy = tgt ? tgt.y - self.st.y : 0, d = Math.hypot(dx, dy);
   if (!tgt || m.t <= 0 || d > NPC_GIVEUP) { rest(m); m.cd = Math.max(m.cd, NPC_CD * 0.5); return NPC_NOTHING; }
-  const reach = m.act === A_PUNCH ? PUNCH_REACH * 0.85 : m.act === A_KICK ? KICK_REACH * 0.85 : m.act === A_TAKE ? TAKE_REACH * 0.8 : HUG_REACH;
+  // Un ami qui défend (T22) frappe dès la portée du joueur, pas vers la cible compris (actor.ts), et ne ralentit pas à l'approche :
+  // il se met en mouvement 0,25 s après le coup, comme quelqu’un qui accourt, au lieu de marcher le dernier mètre
+  const guard = m.fr > 0 && hostile(m.act);
+  const reach = m.act === A_PUNCH ? (guard ? PUNCH_REACH + PUNCH_STEP * 0.9 : PUNCH_REACH * 0.85) : m.act === A_KICK ? (guard ? KICK_REACH + KICK_STEP * 0.9 : KICK_REACH * 0.85) : m.act === A_TAKE ? (guard ? TAKE_REACH : TAKE_REACH * 0.8) : HUG_REACH;
   if (d <= reach) {
     if (!tgt.ok) return NPC_STAND;                                                 // la cible est protégée ou au sol : il attend à côté
     return NPC_FIRE;
   }
-  NPC_GO.dx = dx / d; NPC_GO.dy = dy / d; NPC_GO.speed = d < 2.5 ? Math.min(m.speed, NPC_WALK) : m.speed; return NPC_STEER;
+  NPC_GO.dx = dx / d; NPC_GO.dy = dy / d; NPC_GO.speed = d < 2.5 && !guard ? Math.min(m.speed, NPC_WALK) : m.speed; return NPC_STEER;
 }
 // Le geste vient d'être lancé : délai avant la prochaine initiative, puis un second coup éventuel ou une courte pause sur place.
 export function mindFired(m: Mind): void {
