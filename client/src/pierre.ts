@@ -1,7 +1,7 @@
 // Pierre gravée (T7) : fût de l'obélisque en granit rose, trois colonnes de signes en creux par face (la centrale plus large et plus
-// profonde, comme sur l'original), cartouches, filets, usure. Signes abstraits inventés, aucun hiéroglyphe recopié.
-// Deux toiles dessinées par le même code : la couleur (creux plus sombres, arête claire côté lumière) et une carte de relief
-// (noir = creux) lue en `bumpMap` : le relief suit l'éclairage sans géométrie de plus.
+// marquée, comme sur l'original), cartouches, filets, épaufrures, coulures. Signes abstraits inventés, aucun hiéroglyphe recopié.
+// Le creux est peint (fond sombre, arête claire décalée côté lumière) : une carte de relief (`bumpMap`) a été essayée puis retirée,
+// son coût d'image dépassait le budget pour un gain visible seulement de très près.
 import * as THREE from 'three';
 
 type G = CanvasRenderingContext2D;
@@ -34,56 +34,51 @@ function glyph(g: G, k: number, x: number, y: number, s: number, r: () => number
 }
 
 /** Atlas du fût : 4 faces côte à côte (u de 0 à 1 autour de la pyramide tronquée), v le long des 22 m. */
-export function obeliskTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+export function obeliskTexture(): THREE.CanvasTexture {
   const W = 1024, H = 2048, F = W / 4;
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-  const cc = mk(), ch = mk(), g = cc.getContext('2d')!, h = ch.getContext('2d')!;
+  const cc = mk(), g = cc.getContext('2d')!;
   const r = rng(21);
   // granit rose-gris : grain, cristaux sombres et clairs, nuances par plaques
   g.fillStyle = '#c29685'; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 70; i++) { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, r() > 0.5 ? 'rgba(150,100,90,0.18)' : 'rgba(220,180,160,0.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.save(); g.translate(r() * W, r() * H); g.scale(40 + r() * 90, 60 + r() * 200); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore(); }
   for (let i = 0; i < 60000; i++) { const v = r(); g.fillStyle = v > 0.6 ? 'rgba(255,228,210,0.12)' : v > 0.3 ? 'rgba(90,40,30,0.12)' : 'rgba(30,24,26,0.12)'; g.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 3); }
-  h.fillStyle = '#fff'; h.fillRect(0, 0, W, H);
-  for (let i = 0; i < 20000; i++) { h.fillStyle = r() > 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'; h.fillRect(r() * W, r() * H, 1 + r() * 2, 1 + r() * 2); }   // grain sensible au toucher
   // colonnes : filets verticaux, signes en creux, cartouches ; la centrale plus large et plus profonde
   const cols: [number, number, number][] = [[0.2, 0.17, 0.55], [0.5, 0.24, 0.85], [0.8, 0.17, 0.55]];   // position, largeur (fractions de face), profondeur
   for (let f = 0; f < 4; f++) for (const [cx0, cw, deep] of cols) {
     const cx = f * F + cx0 * F, w = cw * F, top = 70, bot = H - 60;
-    for (const sx of [-1, 1]) { g.fillStyle = 'rgba(70,32,24,0.45)'; g.fillRect(cx + sx * w / 2 - 1, top, 2.5, bot - top); h.fillStyle = 'rgba(0,0,0,0.6)'; h.fillRect(cx + sx * w / 2 - 1, top, 2.5, bot - top); }
+    for (const sx of [-1, 1]) { g.fillStyle = 'rgba(70,32,24,0.45)'; g.fillRect(cx + sx * w / 2 - 1, top, 2.5, bot - top); }
     let y = top + 14;
     while (y < bot - 40) {
       const s = w * (0.62 + r() * 0.2);
       if (r() < 0.06 && y < bot - 4 * s) {                                                               // cartouche : cadre arrondi, petits signes dedans
         const ch2 = s * 2.6;
-        for (const [c, col, lw] of [[h, `rgba(0,0,0,${deep})`, 4], [g, 'rgba(70,32,24,0.62)', 3.5]] as [G, string, number][]) {
-          c.strokeStyle = col; c.lineWidth = lw; rrect(c, cx - s * 0.48, y, s * 0.96, ch2, s * 0.4); c.stroke(); c.fillStyle = col; c.fillRect(cx - s * 0.5, y + ch2 + 3, s, 4); }
+        g.strokeStyle = 'rgba(255,225,205,0.3)'; g.lineWidth = 3; rrect(g, cx - s * 0.48 + 1.5, y + 1.5, s * 0.96, ch2, s * 0.4); g.stroke();
+        g.strokeStyle = g.fillStyle = `rgba(70,32,24,${0.4 + deep * 0.3})`; g.lineWidth = 3.5; rrect(g, cx - s * 0.48, y, s * 0.96, ch2, s * 0.4); g.stroke(); g.fillRect(cx - s * 0.5, y + ch2 + 3, s, 4);
         for (let k = 0; k < 3; k++) { const kk = Math.floor(r() * 11), yy = y + s * 0.5 + k * s * 0.72;
           // relief : ombre portée du bord haut-gauche dans le creux, puis le creux ; couleur : creux plus sombre, arête basse claire
-          h.fillStyle = `rgba(0,0,0,${deep})`; glyph(h, kk, cx, yy, s * 0.52, r);
           g.fillStyle = 'rgba(255,225,205,0.35)'; glyph(g, kk, cx + 1.5, yy + 1.5, s * 0.52, r); g.fillStyle = 'rgba(66,30,22,0.62)'; glyph(g, kk, cx, yy, s * 0.52, r); }
         y += ch2 + 22; continue;
       }
       const kk = Math.floor(r() * 12);
       if (r() < 0.25) {                                                                                     // deux petits signes côte à côte
-        for (const dx of [-0.24, 0.24]) { const k2 = Math.floor(r() * 9); h.fillStyle = `rgba(0,0,0,${deep})`; glyph(h, k2, cx + dx * w, y + s * 0.3, s * 0.42, r);
+        for (const dx of [-0.24, 0.24]) { const k2 = Math.floor(r() * 9);
           g.fillStyle = 'rgba(255,225,205,0.35)'; glyph(g, k2, cx + dx * w + 1.5, y + s * 0.3 + 1.5, s * 0.42, r); g.fillStyle = 'rgba(66,30,22,0.6)'; glyph(g, k2, cx + dx * w, y + s * 0.3, s * 0.42, r); }
         y += s * 0.7 + 8; continue;
       }
-      h.fillStyle = `rgba(0,0,0,${deep})`; glyph(h, kk, cx, y + s / 2, s, r);
-      g.fillStyle = 'rgba(255,225,205,0.35)'; glyph(g, kk, cx + 1.5, y + s / 2 + 1.5, s, r); g.fillStyle = 'rgba(66,30,22,0.6)'; glyph(g, kk, cx, y + s / 2, s, r);
+      g.fillStyle = 'rgba(255,225,205,0.35)'; glyph(g, kk, cx + 1.5, y + s / 2 + 1.5, s, r); g.fillStyle = `rgba(66,30,22,${0.45 + deep * 0.2})`; glyph(g, kk, cx, y + s / 2, s, r);
       y += s + 10 + r() * 8;
     }
   }
   // éclats et épaufrures sur les arêtes, coulures de pluie, base plus sombre
   for (let f = 0; f <= 4; f++) for (let i = 0; i < 26; i++) { const x = f * F + (r() - 0.5) * 10, y = r() * H, s = 3 + r() * 8;
-    g.fillStyle = 'rgba(120,80,70,0.5)'; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); h.fillStyle = 'rgba(0,0,0,0.5)'; h.beginPath(); h.arc(x, y, s, 0, 7); h.fill(); }
+    g.fillStyle = 'rgba(120,80,70,0.5)'; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
   for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H * 0.9, l = 60 + r() * 300, gr = g.createLinearGradient(0, y, 0, y + l);
     gr.addColorStop(0, 'rgba(70,55,55,0)'); gr.addColorStop(0.3, 'rgba(70,55,55,0.12)'); gr.addColorStop(1, 'rgba(70,55,55,0)'); g.fillStyle = gr; g.fillRect(x, y, 2 + r() * 5, l); }
   const ao = g.createLinearGradient(0, H - 240, 0, H); ao.addColorStop(0, 'rgba(40,20,30,0)'); ao.addColorStop(1, 'rgba(40,20,30,0.3)'); g.fillStyle = ao; g.fillRect(0, H - 240, W, 240);
-  const map = new THREE.CanvasTexture(cc); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  // relief à demi-résolution : trois lectures par pixel, autant les garder légères ; les signes y font encore 10 à 20 px
-  const cb = document.createElement('canvas'); cb.width = W / 2; cb.height = H / 2; cb.getContext('2d')!.drawImage(ch, 0, 0, W / 2, H / 2);
-  const bump = new THREE.CanvasTexture(cb);
-  return { map, bump };
+  // dessiné à 1024 × 2048 (tracés nets), servi à 640 × 1280 : quatre fois moins de texels à lire de près pour un rendu presque identique
+  const out = document.createElement('canvas'); out.width = 640; out.height = 1280; out.getContext('2d')!.drawImage(cc, 0, 0, 640, 1280);
+  const map = new THREE.CanvasTexture(out); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return map;
 }
