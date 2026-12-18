@@ -134,6 +134,7 @@ The owner's current direction: push realism further, characters first, without l
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 18 Dec — builder — T20 merged again with `claude/great-faraday-lhth7x` (T21, T23 emotes): `kick` and `emote` messages kept distinct (proto, server, net), both HUD buttons; tsc, vitest 71, hud (all buttons reachable, no overlap), emote, kick, voitures 8/8, multi 34/34 green on the merged build.
 - 18 Dec — builder — T20 merged with `claude/great-faraday-lhth7x` (T21, D-4, T3 fixes, T1 pass 4): `anim-data.ts` regenerated (theirs + `coup_pied`), images from theirs, both log lines kept; tsc, vitest 68, hud, punch, kick and multi 33/33 green on the merged build.
 - 17 Dec — builder — T20 done on branch `t20-pied`: kick (own button, actor-agnostic `shared/kick.ts`, server `kick` check and relay, pedestrians kick back when provoked, clip authored on a CC0 guard), plus props now stop every body in every state (D-3 review); details in the T20 row; not seen on an iPhone.
 - 18 Dec — builder-T23 — T23 emotes done on `t23-emotes`: emote button and 8-emoji wheel, bubbles above heads (one draw call), server check and relay 1/s, Mannequin and pedestrians answer; multi 29/29 before the merge, 31/31 after. Not published, not tried on iPhone.
