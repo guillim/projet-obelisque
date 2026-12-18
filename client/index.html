@@ -79,6 +79,11 @@ body.foot #punch{display:flex}
 #take span{font-size:20px;line-height:1}
 #take.cd{opacity:.5}
 body.foot.cantake #take{display:flex}
+/* Ballon cœur (T25) : affiché près d'un ballon, au-dessus du coup de pied ; en vol, plus de geste (on tient la ficelle) */
+#balloon{right:calc(222px + var(--sr));bottom:calc(118px + var(--sb));width:66px;height:66px;font-size:10px;display:none;background:rgba(214,36,72,.9);border-color:#ffd0da;flex-direction:column;gap:2px}
+#balloon span{font-size:22px;line-height:1}
+body.foot.canballoon #balloon{display:flex}
+body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,body.foot.fly #enter{display:none}
 #hitfx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 45%,rgba(255,236,214,.55) 100%);z-index:3;transition:opacity .25s ease-out}
 #hitfx.on{opacity:1;transition:none}
 #lull{position:fixed;inset:0;pointer-events:none;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--sb));background:radial-gradient(ellipse at center,rgba(255,120,160,0) 35%,rgba(255,105,150,.5) 100%);color:#fff;font-size:17px;text-shadow:0 1px 6px rgba(90,20,50,.8);z-index:3}
@@ -96,6 +101,7 @@ body.foot.cantake #take{display:flex}
 <button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
 <button class="pedal" id="punch" aria-label="Coup de poing"><span>✊</span>POING</button>
 <button class="pedal" id="take" aria-label="Plaquer au sol"><span>⤵</span>PLAQUER</button>
+<button class="pedal" id="balloon" aria-label="Attraper le ballon"><span>🎈</span>BALLON</button>
 <div id="hitfx"></div>
 <div id="lull"></div>
 <div id="fade"></div>

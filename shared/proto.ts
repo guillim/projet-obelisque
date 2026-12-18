@@ -5,11 +5,13 @@
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : 0 direct, 1 crochet)
+//   { t:'bal', i }   je viens d'attraper le ballon cœur du poteau i (T25) ; dans 'st' : fy hauteur au ballon, bh 1 s'il le tient
 //   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup, 2 plaquage, 3 câlin ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
-//   { t:'s', p:[[id,m,x,y,h,car,steer]...], c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
+//   { t:'bal', from, i }   relais : le ballon du poteau i a été pris
+//   { t:'s', p:[[id,m,x,y,h,car,steer,tl,z,fy,bh]...], c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
 //   { t:'claimed', i, ok, k? }   k : réponse à claimAi, i est alors la place de réserve attribuée
 //   (dans 's' : c[j][4] = k * 1000 + gen pour une place de réserve, la voiture automatique d'origine et sa teinte ; a[k] = -1 si partie ; g : teintes)
 //   { t:'board', l:[[name,time]...] }

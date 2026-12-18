@@ -131,5 +131,12 @@ const cTook = await C.evaluate(() => ({ mode: window.__game.mode(), j: window.__
 check('Chloé arrête une voiture de la circulation et y monte (place de réserve)', kAi >= 0 && aiStop.v < 0.2 && nearAi === kAi && cTook.mode === 'car' && cTook.j >= 6, JSON.stringify({ kAi, aiStop, nearAi, cTook }));
 const seenAi = await A.evaluate(([j, id, k]) => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { owner: g.net.carOwner[j], src: g.net.carSrc[j], gone: g.ai[k].gone > 0, car: r?.car }; }, [cTook.j, cTook.id, kAi]);
 check('Alice voit Chloé au volant de la voiture prise, sortie de la circulation', seenAi.owner === cTook.id && seenAi.car === cTook.j && seenAi.gone && Math.floor(seenAi.src / 1000) === kAi, JSON.stringify(seenAi));
+// Ballon cœur (T25) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
+await B.evaluate(() => window.__game.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 })); await sleep(400);
+const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
+await sleep(4000);
+const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
+const seenBal = await A.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { fy: r?.fy ?? -1, bh: r?.bh ?? -1, left: g.balloons.left[3] }; }, bobPos.id);
+check('Alice voit Bob monter au ballon (hauteur relayée) et le poteau vide', bGrab.ph === 1 && seenBal.fy > 2 && Math.abs(seenBal.fy - bAlt) < 2.5 && seenBal.bh === 1 && seenBal.left > 0, JSON.stringify({ bGrab, bAlt, seenBal }));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

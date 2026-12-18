@@ -1,8 +1,9 @@
 // Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
 import { INTERP_MS, CAR_SLOTS } from '@shared/proto';
 
-export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number }
-interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number }
+// fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
+export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number }
+interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number }
 
 export const net = {
   online: false, id: -1,
@@ -18,6 +19,7 @@ export const net = {
   onHit: (_vx: number, _vy: number) => { /* remplacé par le jeu */ },
   onPunch: (_from: number, _to: number, _k: number, _dx: number, _dy: number, _c: number) => { /* remplacé par le jeu */ },
   onTake: (_from: number, _to: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
+  onBalloon: (_i: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
 };
 
@@ -46,16 +48,17 @@ function open(): void {
       case 'punch': net.onPunch(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'take': net.onTake(msg.from, msg.to, msg.dx ?? 0, msg.dy ?? 0); break;
       case 'npc': net.onNpc(msg.from, msg.i, msg.k, msg.c ?? 0, msg.r ?? 0, msg.x, msg.y, msg.h); break;
+      case 'bal': net.onBalloon(msg.i); break;
       case 'tag': net.it = msg.it; net.onChange(); break;
       case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
       case 'claimed': claimCb?.(msg.ok, msg.i); claimCb = null; break;
       case 's': {
         const seen = new Set<number>();
-        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0] of msg.p as number[][]) {
+        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0] of msg.p as number[][]) {
           if (id === net.id) continue;
           seen.add(id);
           let b = buffers.get(id); if (!b) { b = []; buffers.set(id, b); }
-          b.push({ at, m, x, y, h, car, steer, tilt, z }); if (b.length > 12) b.shift();
+          b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh }); if (b.length > 12) b.shift();
         }
         for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
         net.aiS = msg.a ?? null; net.aiG = msg.g ?? null;
@@ -87,6 +90,7 @@ export const sendHug = (to: number) => tx({ t: 'hug', to });
 export const sendPunch = (to: number, c: number) => tx({ t: 'punch', to, c });
 export const sendTake = (to: number) => tx({ t: 'take', to });
 export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
+export const sendBalloon = (i: number) => tx({ t: 'bal', i });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
   if (!net.online) return Promise.resolve(true);
@@ -116,7 +120,7 @@ export function sampleRemotes(nowMs: number): Remote[] {
     const a = b[i], c = b[Math.min(i + 1, b.length - 1)];
     const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0;
     const jump = Math.hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
-    out.push({ id, m: c.m, car: c.car, steer: c.steer, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
+    out.push({ id, m: c.m, car: c.car, steer: c.steer, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
   }
   return out;
 }

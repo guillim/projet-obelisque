@@ -1,5 +1,6 @@
 // Coup de poing : portée, délai, série de trois coups. Règles partagées par le client (promeneurs, mannequin) et le serveur (joueurs).
 // Non violent : la cible titube en arrière ou tombe assise sur le dos, puis se relève toujours ; aucune blessure.
+import { BAL_REACH_Z } from './balloon';
 import { stepWalker, type WalkerConfig } from './walker';
 import type { CarState } from './car';
 import type { Ped } from './peds';
@@ -45,7 +46,8 @@ export function countPunch(c: PunchCount, t: number): 1 | 2 {
 // Protégé : plaqué (jusqu'au relevé) ou dans les 6 s d'immunité qui suivent (voir takedown.ts). L'engourdissement du câlin protège aussi (tenu par le jeu et le serveur).
 export const shielded = (b: Ped) => b.tk > 0 || b.safe > 0;
 // Peut recevoir un coup : debout (ni au sol ni en train de tomber) et pas protégé.
-export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b);
+// Au ballon, au-dessus de BAL_REACH_Z (1,2 m), hors de portée (T25)
+export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b) && b.fly.alt <= BAL_REACH_Z;
 // Effet d'un coup reçu, quel que soit le corps : k 1 titube, 2 tombe ; (dx, dy) unitaire, de l'attaquant vers la cible.
 export function applyPunch(b: Ped, k: 1 | 2, dx: number, dy: number): void { if (k === 2) floorPed(b, dx, dy); else staggerPed(b, dx, dy); }
 // Un coup qui porte : compte la série de la cible (t en secondes) puis applique l'effet. Le serveur compte lui-même pour les joueurs et relaie k.

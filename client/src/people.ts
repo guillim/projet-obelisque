@@ -9,8 +9,8 @@ import { groundSmooth } from '@shared/world';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
 
-// act : geste en cours (ACT_*), actT : secondes écoulées depuis son début
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number }
+// act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void;
@@ -164,6 +164,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n), fallT = new Float32Array(n);
   // Temps passé immobile : les attentes à gestes (bras croisés, parler) ne viennent qu'après quelques secondes debout, en fondu lent
   const still = new Float32Array(n);
+  // T25 : part de la pose « pendu au ballon » (lissée) et hauteur au-dessus du sol (ombre plus petite, tri hors champ)
+  const hangA = new Float32Array(n), lf = new Float32Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
   const corr = rest.map(R => META.bones.map((_, b) => { const d = ANIM.dirs[b], kid = META.parent.indexOf(b); return d ? new THREE.Quaternion().setFromUnitVectors(R[kid].clone().sub(R[b]).normalize(), new THREE.Vector3(d[0], d[1], d[2])) : new THREE.Quaternion(); }));
@@ -172,6 +174,12 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const q0 = rest.map(R => {
     const arc = (a: number, b: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(0, -1, 0));
     return { uL: arc(B.upperarm_l, B.lowerarm_l), fL: arc(B.lowerarm_l, B.hand_l), uR: arc(B.upperarm_r, B.lowerarm_r), fR: arc(B.lowerarm_r, B.hand_r) };
+  });
+  // Pendu au ballon (T25, calculé) : bras tendus au-dessus de la tête, les mains se rejoignent sur la ficelle (légèrement devant)
+  const qUp = rest.map(R => {
+    const arc = (a: number, b: number, x: number, y: number, z: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(x, y, z).normalize());
+    const sl = Math.sign(R[B.upperarm_l].z) || 1, sr = Math.sign(R[B.upperarm_r].z) || -1;
+    return { uL: arc(B.upperarm_l, B.lowerarm_l, 0.06, 1, -sl * 0.26), fL: arc(B.lowerarm_l, B.hand_l, 0.08, 1, -sl * 0.08), uR: arc(B.upperarm_r, B.lowerarm_r, 0.06, 1, -sr * 0.26), fR: arc(B.lowerarm_r, B.hand_r, 0.08, 1, -sr * 0.12) };
   });
   // Rayon approximatif du corps autour de chaque os, pour poser au sol une personne allongée
   const RAD = META.bones.map(nm => /pelvis|spine/.test(nm) ? 0.09 : /head/.test(nm) ? 0.1 : /neck|clav|thigh/.test(nm) ? 0.07 : 0.045);
@@ -232,7 +240,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const sp0 = spd[i]; spd[i] += (q.speed - spd[i]) * ease(9);
       // Virage et élan : vitesse de rotation du cap et accélération, lissées (lues plus bas pour pencher le corps)
       let dh = q.h - lh[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); lh[i] = q.h;
-      yawR[i] += ((dt > 0 ? Math.max(-6, Math.min(6, dh / dt)) : 0) - yawR[i]) * (fresh ? 1 : ease(7)); acl[i] += ((dt > 0 ? (spd[i] - sp0) / dt : 0) - acl[i]) * (fresh ? 1 : ease(6)); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4);
+      yawR[i] += ((dt > 0 ? Math.max(-6, Math.min(6, dh / dt)) : 0) - yawR[i]) * (fresh ? 1 : ease(7)); acl[i] += ((dt > 0 ? (spd[i] - sp0) / dt : 0) - acl[i]) * (fresh ? 1 : ease(6)); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4); hangA[i] += ((q.hang ?? 0) - hangA[i]) * ease(5);
       const sp = spd[i];
       // Marche et course : le cycle avance avec la distance parcourue (une foulée du clip = sa longueur réelle à l'échelle du profil), les pieds ne glissent donc pas
       // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
@@ -289,6 +297,11 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
           eul(qb, 0, side * -0.85, 0.35); qc.multiply(qb).multiply(L ? z0.fL : z0.fR); Q[lo].slerp(qc, hugA[i]); Q[ha].slerp(qc, hugA[i]);
         }
       }
+      if (hangA[i] > 0.01) {
+        const z0 = qUp[pf], w = hangA[i];
+        Q[B.upperarm_l].slerp(z0.uL, w); Q[B.lowerarm_l].slerp(z0.fL, w); Q[B.hand_l].slerp(z0.fL, w);
+        Q[B.upperarm_r].slerp(z0.uR, w); Q[B.lowerarm_r].slerp(z0.fR, w); Q[B.hand_r].slerp(z0.fR, w);
+      }
       // Virage : tout le corps penche vers l'intérieur, autour des pieds, d'autant plus qu'il va vite (tan θ = v ω / g, adouci et plafonné) ;
       // la tête compense à moitié (regard à l'horizontale) et regarde vers où l'on tourne. Élan : penché en avant en accélérant, en arrière en freinant.
       // En course (rk : part de sprint, demi-part de petite foulée) l'inclinaison se répartit : le bassin n'en porte que la moitié autour des pieds,
@@ -319,7 +332,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         const m = M.elements, k = o + b * 12;
         mats[k] = m[0]; mats[k + 1] = m[4]; mats[k + 2] = m[8]; mats[k + 3] = m[12]; mats[k + 4] = m[1]; mats[k + 5] = m[5]; mats[k + 6] = m[9]; mats[k + 7] = m[13]; mats[k + 8] = m[2]; mats[k + 9] = m[6]; mats[k + 10] = m[10]; mats[k + 11] = m[14];
       }
-      vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h; gy[i] = g0; prio[i] = q.near || q.hug || q.lull || q.act !== undefined ? 1 : 0;
+      vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h; gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0;
     },
     commit(cx, cz, cam) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
@@ -337,8 +350,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         if (!vis[i]) continue;
         const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
         wasNear[i] = far ? 0 : 1;
-        M.makeRotationY(ph_[i]); M.setPosition(px[i], gy[i], pz[i]); shadow.setMatrixAt(ns++, M);
-        if (cam && far && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9, pz[i]), 1.4))) continue;
+        M.makeRotationY(ph_[i]); if (lf[i] > 0.3) M.scale(V3.setScalar(1 / (1 + lf[i] * 0.06))); M.setPosition(px[i], gy[i], pz[i]); shadow.setMatrixAt(ns++, M);   // en l'air (ballon) : ombre plus petite
+        if (cam && far && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4))) continue;
         const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
       }

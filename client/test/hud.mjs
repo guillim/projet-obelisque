@@ -21,7 +21,7 @@ const hits = () => p.evaluate(() => [...document.querySelectorAll('button')].fil
 // Chevauchements entre boutons visibles (rectangles)
 const overlaps = list => { const o = []; for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i].r, c = list[j].r; if (a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3]) o.push(list[i].id + '/' + list[j].id); } return o; };
 // À pied : on force l'affichage de tous les boutons contextuels
-await p.evaluate(() => { document.body.classList.add('near', 'canhug', 'cantake'); });
+await p.evaluate(() => { document.body.classList.add('near', 'canhug', 'cantake', 'canballoon'); });
 let h = await hits();
 for (const x of h) check(`à pied : « ${x.id} » reçoit le toucher`, x.bad.length === 0, x.bad.join(','));
 check('à pied : aucun bouton ne se chevauche', overlaps(h).length === 0, overlaps(h).join(' '));
