@@ -2,12 +2,12 @@
 // lointain des promeneurs. On repart du niveau lointain de humans-data.ts (mêmes sommets, mêmes poids, mêmes textures) et on ne
 // fait que simplifier ses triangles avec meshoptimizer : le corps une fois pour les profils de la foule (positions moyennes, même
 // topologie pour tous), puis les pièces propres à chaque profil (cheveux, globes des yeux retirés). Écrit client/src/crowd-data.ts.
-// Usage : node foule.mjs [triangles du corps, 540] [part gardée des cheveux, 0.2] [triangles du corps lointain, 300] (après npm ci dans ce dossier) ; coordonnées de
-// texture comptées comme attributs, bords bloqués (sinon les têtes se trouent)
+// Usage : node foule.mjs [triangles du corps, 540] [part gardée des cheveux, 0.12] [corps du milieu, 300] [corps du fond, 110]
+// (après npm ci dans ce dossier)
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import fs from 'fs';
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
-const PROFILES = [0, 3, 5, 8], BODY = +(process.argv[2] ?? 540), EXTRA = +(process.argv[3] ?? 0.2), FAR = +(process.argv[4] ?? 300), EXTRA_FAR = 0.08;
+const PROFILES = [0, 3, 5, 8], BODY = +(process.argv[2] ?? 540), EXTRA = +(process.argv[3] ?? 0.12), MID = +(process.argv[4] ?? 300), BACK = +(process.argv[5] ?? 110);
 const src = fs.readFileSync(new URL('../../client/src/humans-data.ts', import.meta.url), 'utf8');
 const META = JSON.parse(src.match(/export const META = (\{.*?\});\n/s)[1]);
 const BIN = Buffer.from(src.match(/export const BIN = '([^']*)'/)[1], 'base64');
@@ -29,23 +29,25 @@ const mean = new Float32Array(nC * 3); for (const p of P) for (let k = 0; k < nC
 // attributs pris en compte : coordonnées de texture (corps et visage) ; sans elles, la simplification étire la peinture (fentes sombres)
 const uv = view(Uint16Array, META.uv), uv2 = view(Uint16Array, META.uv2), att = new Float32Array(nC * 4), UVW = +(process.env.UVW ?? 1);
 for (let i = 0; i < nC; i++) { att[i * 4] = uv[i * 2] / 65535; att[i * 4 + 1] = uv[i * 2 + 1] / 65535; att[i * 4 + 2] = uv2[i * 2] / 65535; att[i * 4 + 3] = uv2[i * 2 + 1] / 65535; }
+// Trois niveaux, choisis par personne selon sa distance à la caméra (client/src/concert.ts) :
+// 0 premiers rangs : simplification fine, coordonnées de texture comme attributs, bords bloqués (sinon les têtes se trouent) ;
+// 1 rangs du milieu (~300) et 2 rangs du fond (~150, un corps avec ses bras) : même simplification, mais autorisée à traverser les
+//   coutures de texture (« Permissive » ; sans elle, elle bute vers 500 triangles ; le regroupement sur grille déchirait têtes et pieds).
 const [body, err] = MeshoptSimplifier.simplifyWithAttributes(lo, mean, 3, att, 4, [UVW, UVW, UVW * 0.5, UVW * 0.5], null, BODY * 3, 0.2, ['LockBorder']);
-console.log('corps', lo.length / 3, '→', body.length / 3, 'erreur', err.toFixed(4));
-// Version lointaine (toute la foule à plus de ~25 m de la caméra) : bords libres, une silhouette de ~15 px de haut n'en montre rien
-// (regroupement des sommets sur une grille : la simplification fine bute vers 500 triangles sur les coutures de texture)
-const [bodyFar, errFar] = MeshoptSimplifier.simplifySloppy(lo, mean, 3, null, FAR * 3, 0.5);
-console.log('corps lointain', lo.length / 3, '→', bodyFar.length / 3, 'erreur', errFar.toFixed(4));
-const parts = [Uint16Array.from(body)], far = [Uint16Array.from(bodyFar)];
-PROFILES.forEach((pf, k) => {
-  const pm = META.profiles[pf], e = Uint32Array.from(view(Uint16Array, pm.eidxLo)).filter((_, j, a) => true);
-  // pièces propres au profil, sans les globes des yeux (sommets nC .. nC + nEye) : à cette distance, la peinture du visage suffit
-  const keep = []; for (let j = 0; j < e.length; j += 3) if (![e[j], e[j + 1], e[j + 2]].some(v => v >= nC && v < nC + pm.nEye)) keep.push(e[j], e[j + 1], e[j + 2]);
-  const ex = keep.length ? MeshoptSimplifier.simplifySloppy(Uint32Array.from(keep), P[k], 3, null, Math.floor(keep.length * EXTRA / 3) * 3, 0.05)[0] : new Uint32Array(0);
-  console.log('profil', pf, 'pièces', e.length / 3, '→', keep.length / 3, '→', ex.length / 3);
-  parts.push(Uint16Array.from(ex));
-  far.push(keep.length ? Uint16Array.from(MeshoptSimplifier.simplifySloppy(Uint32Array.from(keep), P[k], 3, null, Math.floor(keep.length * EXTRA_FAR / 3) * 3, 0.1)[0]) : new Uint16Array(0));
-});
-parts.push(...far);
+const fine = n => MeshoptSimplifier.simplifyWithAttributes(lo, mean, 3, att, 4, [UVW, UVW, UVW * 0.5, UVW * 0.5], null, n * 3, 1, ['Permissive', 'Prune']);
+const bodies = [body, fine(MID)[0], fine(BACK)[0]];
+const RATIO = [EXTRA, 0, 0];   // cartes de cheveux : au milieu et au fond, aucune (la peinture du crâne suffit, et sans transparence elles feraient des taches)
+console.log('corps', lo.length / 3, '→', bodies.map(b => b.length / 3), 'erreur du niveau 0', err.toFixed(4));
+// parts[t * 5] : corps du niveau t ; parts[t * 5 + 1 + k] : pièces du profil k (cheveux ; globes des yeux retirés : la peinture du visage suffit)
+const parts = [];
+for (let t = 0; t < 3; t++) {
+  parts.push(Uint16Array.from(bodies[t]));
+  PROFILES.forEach((pf, k) => {
+    const pm = META.profiles[pf], e = view(Uint16Array, pm.eidxLo);
+    const keep = []; for (let j = 0; j < e.length; j += 3) if (![e[j], e[j + 1], e[j + 2]].some(v => v >= nC && v < nC + pm.nEye)) keep.push(e[j], e[j + 1], e[j + 2]);
+    parts.push(keep.length && RATIO[t] ? Uint16Array.from(MeshoptSimplifier.simplifySloppy(Uint32Array.from(keep), P[k], 3, null, Math.floor(keep.length * RATIO[t] / 3) * 3, t ? 0.1 : 0.05)[0]) : new Uint16Array(0));
+  });
+}
 // Ordre des triangles optimisé pour le cache des sommets (reorderMesh renumérote les sommets : on revient à la numérotation
 // d'origine, les sommets étant partagés avec le niveau lointain des promeneurs)
 for (let k = 0; k < parts.length; k++) {
@@ -56,9 +58,10 @@ for (let k = 0; k < parts.length; k++) {
 }
 let off = 0; const idx = parts.map(p => { const r = [off, p.length]; off += p.byteLength; return r; });
 const bin = Buffer.concat(parts.map(p => Buffer.from(p.buffer, p.byteOffset, p.byteLength)));
+const tiers = [0, 1, 2].map(t => ({ body: idx[t * 5], extra: idx.slice(t * 5 + 1, t * 5 + 5) }));
 fs.writeFileSync(new URL('../../client/src/crowd-data.ts', import.meta.url), [
   '// Fichier généré par tools/humans/foule.mjs — ne pas modifier à la main.',
-  '// Niveau de détail « foule » du concert (T24) : triangles simplifiés du niveau lointain de humans-data.ts (mêmes sommets).',
-  `export const CROWD_LOD = ${JSON.stringify({ profiles: PROFILES, body: idx[0], extra: idx.slice(1, 1 + PROFILES.length), bodyFar: idx[1 + PROFILES.length], extraFar: idx.slice(2 + PROFILES.length) })};`,
+  '// Niveaux de détail « foule » du concert (T24) : triangles simplifiés du niveau lointain de humans-data.ts (mêmes sommets).',
+  `export const CROWD_LOD = ${JSON.stringify({ profiles: PROFILES, tiers })};`,
   `export const CROWD_BIN = '${bin.toString('base64')}';`, ''].join('\n'));
-console.log('triangles par profil', PROFILES.map((pf, k) => (parts[0].length + parts[k + 1].length) / 3), 'lointain', PROFILES.map((pf, k) => (far[0].length + far[k + 1].length) / 3), 'octets', bin.length);
+console.log('triangles par profil et par niveau', [0, 1, 2].map(t => PROFILES.map((pf, k) => (parts[t * 5].length + parts[t * 5 + 1 + k].length) / 3)), 'octets', bin.length);

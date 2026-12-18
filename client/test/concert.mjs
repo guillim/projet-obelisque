@@ -35,7 +35,7 @@ for (const [n, [x, y, h]] of Object.entries(views)) {
   await place(x, y, h); await tick(2);
   const r = await p.evaluate(() => { const g = window.__game, i = g.render(), on = { calls: i.calls, tris: i.triangles }; g.specShown(0); const o = g.render(), sans = { calls: o.calls, tris: o.triangles }; g.specShown(150); g.render(); return { ...on, sans }; });
   await snap(n);
-  check(`${n} : ≤ 350 k triangles, ≤ 140 appels, foule ≤ 4 appels de plus`, r.tris <= 350000 && r.calls <= 140 && r.calls - r.sans.calls <= 4, JSON.stringify(r));
+  check(`${n} : ≤ 350 k triangles, ≤ 140 appels, foule ≤ 12 appels de plus (3 niveaux × 4 profils)`, r.tris <= 350000 && r.calls <= 140 && r.calls - r.sans.calls <= 12, JSON.stringify(r));
 }
 await hud(true);
 
@@ -120,13 +120,13 @@ check('les spectateurs renversés se relèvent et rejoignent la foule', after.pr
 // 8. Garde-fou de fluidité : la foule réduite aux 60 plus proches de la scène
 await place(71, -55, -Math.PI / 2); await tick(2);
 const thin = await p.evaluate(() => { const g = window.__game, full = g.render().triangles; g.specShown(60); const thin = g.render().triangles; g.specShown(150); g.render(); return { full, thin }; });
-check('foule réduite à 60 : bien moins de triangles', thin.full - thin.thin > 30000, JSON.stringify(thin));
+check('foule réduite à 60 : moins de triangles', thin.full - thin.thin > 5000, JSON.stringify(thin));
 
-// 9. De loin (plus de 25 m), la même foule passe au maillage lointain : moins de la moitié des triangles, sans appel de plus
+// 9. De loin (plus de 16 m), toute la foule passe au niveau du fond (~100 triangles par personne), sans appel de plus
 await place(40, -40, -0.9); await tick(2);
 const loin = await p.evaluate(() => { const g = window.__game, a = g.render(), on = { calls: a.calls, tris: a.triangles }; g.specShown(0); const b = g.render(), off = { calls: b.calls, tris: b.triangles }; g.specShown(150); g.render(); return { on, off, foule: on.tris - off.tris }; });
 await hud(false); await snap('loin'); await hud(true);
-check('foule vue de loin : maillage lointain (moins de 50 k triangles pour 150)', loin.foule > 20000 && loin.foule < 50000 && loin.on.calls - loin.off.calls <= 4, JSON.stringify(loin));
+check('foule vue de loin : niveau du fond (moins de 25 k triangles pour 150)', loin.foule > 8000 && loin.foule < 25000 && loin.on.calls - loin.off.calls <= 4, JSON.stringify(loin));
 
 // Planches
 const sheet = async (name, fs) => {
