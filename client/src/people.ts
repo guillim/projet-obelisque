@@ -31,7 +31,13 @@ export interface People {
 export const PROFILE_COUNT = META.profiles.length;
 
 const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
-const LOD_DIST = 11;   // m (13 avant T4 : 11 pour tenir 350 k triangles avec les ballons, T25)
+const LOD_DIST = 13;   // m (11 avec T4 + ballons ; revenu à 13 après la revue T4 : niveau lointain plus riche, budget tenu)
+// Une ligne de la texture des os par personne : 3 texels par os, puis un texel de regard (décalage de la pastille de l'iris)
+const ROW = (NB * 3 + 1) * 4;
+// Expressions et regard s'effacent entre ces distances, avant le passage au niveau simplifié (pas de saut à la coupure, revue T4)
+const EX_FADE = [LOD_DIST - 2.2, LOD_DIST - 0.6];
+// Regard : vers la personne la plus proche à moins de GAZE_R m devant soi ; décalage de la pastille (u, v) pour un écart d'un radian
+const GAZE_R = 4, GAZE_U = 0.0449, GAZE_MAX = 0.32;   // au-delà, le bord de la pastille apparaît au coin de l’œil
 // Au plus NEAR_MAX personnes en maillage détaillé à la fois (les plus proches) : sans ce plafond, une foule groupée près
 // de la caméra dépassait le budget de triangles. Hystérésis : qui était détaillé garde 2,5 m d'avance, pour éviter le clignotement.
 // Prioritaires, toujours détaillés dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
@@ -101,13 +107,26 @@ const MORPH_VERT = `
 			+ aEx.z * texelFetch( uMorph, ivec2( mx, my + 2 ), 0 ).xyz + aEx.w * texelFetch( uMorph, ivec2( mx, my + 3 ), 0 ).xyz );
 	}
 #endif`;
+// Regard (niveau proche) : les globes (aMi = -2) lisent la pastille de l'iris décalée de (gx, gy), rangés après les os dans la ligne de la personne
+const GAZE_VERT = `
+#ifdef FACE_MORPH
+	if ( aMi < -1.5 ) vMapUv += texelFetch( uBones, ivec2( ${NB * 3}, gl_InstanceID ), 0 ).xy;
+#endif`;
+// Peau (revue T4) : éclairage diffus « enveloppant » (la lumière passe un peu le terminateur, ombre plus douce) et teinte chaude
+// de diffusion sous la surface dans cette zone ; fort sur le visage (gSkin = poids du visage hors lèvres), léger ailleurs (vêtements, mains)
+const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
+	float nlR = dot( geometryNormal, directLight.direction ), wr = mix( 0.12, 0.5, gSkin ), wNL = saturate( ( nlR + wr ) / ( 1.0 + wr ) );
+	vec3 sss = mix( vec3( 1.0 ), vec3( 1.0, 0.6, 0.48 ), saturate( ( wNL - dotNL ) * 2.2 ) * gSkin );
+	reflectedLight.directDiffuse += wNL * sss * directLight.color * diffuseBRDF * ( 1.0 - F );`);
+if (SKIN_LIGHT === THREE.ShaderChunk.lights_physical_pars_fragment) throw new Error('people : morceau de nuanceur introuvable');
 function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void, morph?: { tex: THREE.DataTexture; s: number }): void {
   m.onBeforeCompile = sh => {
     sh.uniforms.uBones = { value: bones };
     if (morph) { sh.uniforms.uMorph = { value: morph.tex }; sh.uniforms.uMs = { value: morph.s }; }
     sh.vertexShader = sh.vertexShader.replace('void main() {', (morph ? '#define FACE_MORPH\nattribute float aMi; attribute vec4 aEx; uniform highp sampler2D uMorph; uniform float uMs;\n' : '') + SKIN_VERT)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tobjectNormal = mat3( skM ) * objectNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>' + MORPH_VERT + '\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>' + MORPH_VERT + '\n\ttransformed = ( skM * vec4( transformed, 1.0 ) ).xyz;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>' + GAZE_VERT);
     extra?.(sh);
   };
   m.customProgramCacheKey = () => 'people' + m.type + (extra ? 'c' : 'd') + (morph ? 'm' : '');
@@ -131,7 +150,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
   META.profiles.forEach((pm, pi) => {
-    const nV = nC + pm.nE, AMI = new Float32Array(nV).fill(-1); AMI.set(MI);
+    const nV = nC + pm.nE, AMI = new Float32Array(nV).fill(-1); AMI.set(MI); AMI.fill(-2, nC, nC + pm.nEye);   // -2 : sommets des globes (regard)
     const pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = [view(Uint16Array, pm.eidx), view(Uint16Array, pm.eidxLo)];
     const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), U = new Float32Array(nV * 2), SM = new Float32Array(nV * 2), U2 = new Float32Array(nV * 2), FW = new Float32Array(nV), BI = new Float32Array(nV * 4), BW = new Float32Array(nV * 4);
     for (let i = 0; i < nV; i++) {
@@ -157,11 +176,14 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const ex = lod === 0 ? new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4) : null;
       if (ex) { g.setAttribute('aEx', ex); g.setAttribute('aMi', a(AMI, 1)); }
-      const data = new Float32Array(NB * 3 * n * 4), bones = new THREE.DataTexture(data, NB * 3, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+      const data = new Float32Array(ROW * n), bones = new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
       patch(mat, bones, sh => {
         sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
-        sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+        sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm;\nfloat gSkin = 0.0;\n' + sh.fragmentShader
+          .replace('#include <lights_physical_pars_fragment>', SKIN_LIGHT).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+	material.specularColor *= 1.0 - 0.5 * gSkin; material.specularF90 *= 1.0 - 0.6 * gSkin;   // peau du visage : moins de reflet « plastique »`)
+          .replace('#include <map_fragment>', `
 	vec4 mk = texture2D( uMask, vMapUv );
 	if ( mk.b < 0.5 ) discard;   // mèches des cartes de cheveux (transparence par seuil)
 	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, vFw );
@@ -173,7 +195,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
 	vec2 eo = ( vMapUv - vec2( 0.0625, 0.4531 ) ) / 0.0449;
 	if ( max( abs( eo.x ), abs( eo.y ) ) < 1.08 ) roughnessFactor = mix( 0.05, 0.3, smoothstep( 0.45, 0.6, length( eo ) ) );
 	vec2 lo = ( vUv2 - vec2( 0.5, 0.25 ) ) / vec2( 0.075, 0.04 );
-	roughnessFactor = mix( roughnessFactor, 0.42, vFw * smoothstep( 1.0, 0.6, length( lo ) ) );`);
+	roughnessFactor = mix( roughnessFactor, 0.42, vFw * smoothstep( 1.0, 0.6, length( lo ) ) );
+	gSkin = vFw * smoothstep( 0.7, 1.1, length( lo ) );`);
       }, lod === 0 ? { tex: morphTex, s: pm.s } : undefined);
       const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
       if (lod === 0) {   // ombre portée : les cartes de cheveux découpées comme à l'écran (opacité dans le canal B du masque)
@@ -201,6 +224,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   let probed = -1; const probeOut = new Float32Array(NB * 3);
   // Visage (T4) : prochain clignement (s, horloge des poses), tirage propre à chacun, grimace et colère lissées, poids envoyés au nuanceur
   const nextBlink = new Float64Array(n).fill(-1e9), seed = Uint32Array.from({ length: n }, (_, i) => (i * 2654435761 + 12345) >>> 0 || 1), wince = new Float32Array(n), frown = new Float32Array(n), exw = new Float32Array(n * 4);
+  // dernier instant où la personne avait mal (la grimace tient encore un peu après la secousse de la tête) ; regard lissé (écart en radians)
+  const hurtAt = new Float64Array(n).fill(-1e9), gaze = new Float32Array(n);
   const rnd = (i: number) => { seed[i] = (seed[i] * 1664525 + 1013904223) >>> 0; return seed[i] / 4294967296; };
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
   const corr = rest.map(R => META.bones.map((_, b) => { const d = ANIM.dirs[b], kid = META.parent.indexOf(b); return d ? new THREE.Quaternion().setFromUnitVectors(R[kid].clone().sub(R[b]).normalize(), new THREE.Vector3(d[0], d[1], d[2])) : new THREE.Quaternion(); }));
@@ -287,7 +312,24 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const blink = bt >= 0 && bt <= 0.12 ? Math.sin(Math.PI * (bt < 0.05 ? bt / 0.1 : 0.5 + (bt - 0.05) / 0.14)) : 0;
       // Grimace : reçoit un coup, tombe ou est au sol (vite à l'arrivée, lentement au départ) ; colère : sur le point de riposter
       const ak = q.act ?? -1, hurt = ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || fallen[i] === 1 || tilt > 0.05 ? 1 : fallen[i] === 2 ? 0.5 * (1 - rise[i]) : 0;
-      wince[i] += (hurt - wince[i]) * (hurt > wince[i] ? ease(25) : ease(2.2)); frown[i] += ((q.angry ? 1 : 0) - frown[i]) * ease(5);
+      // la grimace tient 0,45 s de plus à plein après la fin du coup : la tête projetée revient de face pendant qu'elle se lit encore (revue T4)
+      if (fresh) hurtAt[i] = -1e9;   // nouvelle personne dans cet emplacement (ou téléportée) : pas de reste de grimace
+      if (hurt >= 1) hurtAt[i] = t; const hurtH = Math.max(hurt, t - hurtAt[i] < 0.45 ? 1 : 0);
+      wince[i] += (hurtH - wince[i]) * (hurtH > wince[i] ? ease(25) : ease(2.2));
+      // Colère : quiconque arme un coup de poing, un coup de pied ou un plaquage (joueur, joueur distant, promeneur, mannequin : même geste, même visage),
+      // ou un promeneur qui vient riposter (q.angry) ; vite à l'armé, lentement après
+      const atk = ak === ACT_JAB || ak === ACT_CROSS || ak === ACT_KICK || ak === ACT_TAKE, fr = q.angry || atk ? 1 : 0;
+      frown[i] += (fr - frown[i]) * ease(fr > frown[i] ? (atk ? 16 : 5) : 3);
+      // Regard : vers la personne visible la plus proche à moins de GAZE_R m, dans un cône devant soi (positions de l'image précédente)
+      let gd = GAZE_R * GAZE_R, gf = 0, gl = 0; const ch = Math.cos(q.h), sh = Math.sin(q.h);
+      if (wasNear[i]) for (let k = 0; k < n; k++) {   // seulement pour qui était détaillé à l'image précédente (le regard n'existe qu'au niveau proche)
+        if (k === i || !vis[k]) continue;
+        const dx = px[k] - q.x, dy = -pz[k] - q.y, d2 = dx * dx + dy * dy; if (d2 >= gd || d2 < 0.04) continue;
+        const f = dx * ch + dy * sh; if (f * f < 0.07 * d2 || f < 0) continue;   // cône de ±75° devant soi (cos² 75° ≈ 0,07)
+        gd = d2; gf = f; gl = dy * ch - dx * sh;
+      }
+      const ga = gf > 0 ? Math.max(-GAZE_MAX, Math.min(GAZE_MAX, Math.atan2(gl, gf))) : 0;
+      gaze[i] += (ga - gaze[i]) * ease(10);
       const wc = wince[i], ew = i * 4;
       exw[ew] = Math.max(blink, 0.45 * lullA[i]) * (1 - 0.7 * wc);   // bercé : paupières mi-closes
       exw[ew + 1] = Math.max(hugA[i], lullA[i], smileA[i]) * (1 - wc);   // sourire pendant un câlin, bercé, et ami (T22)
@@ -403,7 +445,12 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         M.makeRotationY(ph_[i]); if (lf[i] > 0.3) M.scale(V3.setScalar(1 / (1 + lf[i] * 0.06))); M.setPosition(px[i], gy[i], pz[i]); shadow.setMatrixAt(ns++, M);   // en l'air (ballon) : ombre plus petite
         if (cam && far && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4))) continue;
         const m = meshes[prof[i]][far ? 1 : 0], k = m.im.count++;
-        m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * NB * 12); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); if (m.ex) m.ex.setXYZW(k, exw[i * 4], exw[i * 4 + 1], exw[i * 4 + 2], exw[i * 4 + 3]);
+        m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * ROW); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
+        if (m.ex) {   // niveau proche : expressions et regard, effacés avant la distance de coupure
+          const f = cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz));
+          m.ex.setXYZW(k, exw[i * 4] * f, exw[i * 4 + 1] * f, exw[i * 4 + 2] * f, exw[i * 4 + 3] * f);
+          m.data[k * ROW + NB * 12] = -Math.sin(gaze[i]) * GAZE_U * f;
+        }
       }
       for (const pm of meshes) for (const m of pm) if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; }
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = true;
