@@ -1,6 +1,9 @@
 // Ballons cœur à l'hélium (T25), procéduraux : un cœur en feuille métallisée rouge, bombé, et sa ficelle, dans un seul maillage
 // instancié (un appel de dessin pour tous les ballons : aux poteaux, tenus en vol, et ceux qui s'envolent une fois lâchés) ;
 // les poteaux font un second petit maillage instancié. Légère oscillation, propre à chaque ballon.
+// Un cœur plat vu par la tranche ne se lit plus (fine ellipse rouge) : comme un ballon retenu par sa ficelle qui se met au
+// vent, chacun présente sa face à la caméra (rotation faite dans le nuanceur, aucun calcul ni appel de dessin de plus), et
+// ne garde qu'un léger balancement.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundSmooth } from '@shared/world';
@@ -11,7 +14,7 @@ const HAND = 2.05;            // m au-dessus des pieds : mains tendues au-dessus
 const FLOAT_S = 9;            // s : durée de vie d'un ballon qui s'envole
 
 // Cœur bombé (ballon en aluminium) : une sphère dont l'équateur est amené sur la courbe de cœur classique
-// (x = 16 sin³t, y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t) et l'épaisseur aplatie ; pointe en bas, 55 cm de large.
+// (x = 16 sin³t, y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t) et l'épaisseur aplatie (14 cm, gonflé) ; pointe en bas, 55 cm de large.
 // (Sans ExtrudeGeometry : la page n'embarque pas le code des formes et de la triangulation de Three.js.)
 function heartGeometry(): THREE.BufferGeometry {
   const sp = new THREE.SphereGeometry(1, 30, 16).rotateX(Math.PI / 2); sp.deleteAttribute('uv'); sp.deleteAttribute('normal');
@@ -19,7 +22,7 @@ function heartGeometry(): THREE.BufferGeometry {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), r = Math.hypot(x, y), t = Math.atan2(x, y), st = Math.sin(t);
     const hx = 16 * st * st * st, hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-    pos.setXYZ(i, hx * r * k, (hy * r + 17) * k, z * 0.16);
+    pos.setXYZ(i, hx * r * k, (hy * r + 17) * k, z * 0.26);
   }
   g.computeVertexNormals(); return g;
 }
@@ -51,6 +54,13 @@ export function buildBalloons(scene: THREE.Scene, spots: readonly [number, numbe
   const knot = colored(new THREE.SphereGeometry(0.03, 5, 3).translate(0, STRING + 0.02, 0), 0xa80f22);
   const geo = mergeGeometries([heart, string, knot])!;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.5, envMapIntensity: 1.3 });
+  // Face (+z local) tournée vers la caméra autour de la verticale, avant le balancement de l'instance ; normales comprises
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      vec3 bOff = cameraPosition - instanceMatrix[3].xyz; float bYaw = atan( bOff.x, bOff.z ), bc = cos( bYaw ), bs = sin( bYaw );
+      mat3 bRot = mat3( bc, 0.0, -bs, 0.0, 1.0, 0.0, bs, 0.0, bc ); objectNormal = bRot * objectNormal;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n      transformed = bRot * transformed;');
+  };
   const im = new THREE.InstancedMesh(geo, mat, max); im.count = 0; im.frustumCulled = false; im.castShadow = false; scene.add(im);
   // Poteaux : fût vert sombre à boule, comme le mobilier parisien (un par emplacement)
   const postGeo = mergeGeometries([
@@ -66,7 +76,7 @@ export function buildBalloons(scene: THREE.Scene, spots: readonly [number, numbe
   let n = 0;
   const put = (x: number, y: number, z: number, t: number, ph: number, amp: number, sc = 1) => {
     if (n >= max) return;
-    E.set(Math.sin(t * 1.1 + ph) * amp, t * 0.35 + ph, Math.cos(t * 0.83 + ph * 1.7) * amp, 'YXZ');
+    E.set(Math.sin(t * 1.1 + ph) * amp, Math.sin(t * 0.4 + ph) * 0.35, Math.cos(t * 0.83 + ph * 1.7) * amp, 'YXZ');   // balancement seul (la face suit la caméra)
     M.compose(P.set(x, z, -y), Q.setFromEuler(E), S.setScalar(sc)); im.setMatrixAt(n++, M);
   };
   return {

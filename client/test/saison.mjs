@@ -23,6 +23,8 @@ const vues = [
   ['arbres-tuileries', 96, 24, 1.65, 130, 40, 7, 60],
   ['arbres-ouest', -96, -34, 1.65, -135, -50, 7, 60],
   ['flaques', 4, -31, 1.65, -6, -46, 0, 60],
+  ['flaque-pres', 0.5, -34, 1.65, -3, -37.5, 0, 55],              // reflet net, bord mouillé (revue de D-5)
+  ['feuilles-dessus', -83, 35, 6, -84.9, 38, 0, 60],              // congères des deux côtés d'une balustrade, touffes d'herbe
   ['feuilles', -82, 25, 1.65, -84.5, 31, 0, 55],
   ['drapeaux', 30, 140, 1.65, 58, 186, 26, 45],
   ['horizon-est', 40, 40, 1.65, 250, 120, 30, 55],

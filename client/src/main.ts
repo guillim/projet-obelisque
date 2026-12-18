@@ -8,7 +8,7 @@ import { BODY_R, turnTo, knockPed, makeBody, makePeds, stepFlightBody, stepKnock
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free, lunging, stepLunge, tickActor } from '@shared/actor';
 import { A_HUG, A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { befriend, F_GO, F_STAND, FOLLOW, friendOf, rescue, stepFriend, unfriend, type Lead } from '@shared/friend';
-import { aloft, BAL_REACH_Z, driftFlight, flying, holding, makeBalloons, nearBalloon, pedWantsBalloon, startFlight, stepBalloons, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
+import { aloft, BAL_PED_CD, BAL_REACH_Z, driftFlight, endFlight, flying, holding, makeBalloons, nearBalloon, pedWantsBalloon, startFlight, stepBalloons, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
 import { buildBalloons } from './balloons';
 import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
@@ -83,6 +83,7 @@ const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);
 // Ballons cœur (T25) : poteaux, réapparition, vols (règles dans shared/balloon.ts) ; un seul appel de dessin pour tous
 const balloons = makeBalloons(), balloonFx = buildBalloons(scene, BALLOON_SPOTS, BALLOON_SPOTS.length + 20);
 let nearBal = -1, balHeld = false;
+const pedFlyIn = new Map<number, number>();   // promeneur → secondes avant son envol (il rejoint d'abord le poteau, voir net.onBalloon)
 let coinCount = 0, coinT0 = 0, coinDoneAt = 0, coinBest: number | null = null;
 try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) coinBest = b; } catch { /* ignoré */ }
 const tagMarker = buildTagMarker(); scene.add(tagMarker);
@@ -100,7 +101,7 @@ const meBody = makeBody(walker);
 
 let mode: 'foot' | 'car' = 'foot', driving = -1, nearCar = -1, entering = false;
 let started = false, acc = 0, last = 0, nowMs = 0, sendAcc = 0, spawnedOnline = false, needReclaim = false;
-let camH = 0, camLift = 0, footYaw = sh0, shake = 0, walkPhase = 0, actionHeld = false, punchHeld = false, takeHeld = false, kickHeld = false;
+let camH = 0, camLift = 0, camBal = 0, footYaw = sh0, shake = 0, walkPhase = 0, actionHeld = false, punchHeld = false, takeHeld = false, kickHeld = false;
 
 const body = document.body, el = (id: string) => document.getElementById(id)!;
 const fade = el('fade'), exitBtn = el('exit');
@@ -194,6 +195,7 @@ let nearPlayer = -1, hugCd = 0, lullFrom = '';
 const PEDK = (i: number) => -1000 - i, pedOfHug = (id: number) => id <= -1000 ? -1000 - id : -1;
 const lulled = () => (hugged.get(net.id) ?? 0) > nowMs;
 function onHug(from: number, to: number): void {
+  { const k = keyOfHug(to); if (k !== NOBODY && aloft(bodyOf(k).fly)) return; }           // en l'air au ballon : personne ne vous câline (T25)
   hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + 900); posing.set(to, nowMs + 900);
   const fk = keyOfHug(from), tk = keyOfHug(to);
   if (fk !== NOBODY && tk !== NOBODY && fk !== K_ME) { const a = bodyOf(fk), b = bodyOf(tk); a.st.h = Math.atan2(b.st.y - a.st.y, b.st.x - a.st.x); if (tk !== K_ME) b.st.h = a.st.h + Math.PI; }   // les personnages se tournent l'un vers l'autre
@@ -224,7 +226,8 @@ function rescueMe(from: number): void {
   rescue(allMinds, K_ME, from, j => keyOfMind(j) !== from && (j < PED_N ? j < crowdShown : !net.online) && Math.hypot(bodyOf(keyOfMind(j)).st.x - walker.x, bodyOf(keyOfMind(j)).st.y - walker.y) < 14);
 }
 const keyOfMind = (j: number) => j < PED_N ? j : K_DUMMY;
-// Position de la personne suivie : moi (à pied ou en voiture), ou un autre joueur ; null si elle a disparu
+// Position de la personne suivie : moi (à pied ou en voiture), ou un autre joueur ; null si elle a disparu. En vol (ballon, T25), on
+// suit sa position au sol : l'ami marche sous elle sans s'envoler (il ne prend jamais de ballon) et l'attend là où elle se pose.
 const leadTmp: Lead = { x: 0, y: 0, h: 0, v: 0, car: false };
 function leadOf(k: number): Lead | null {
   if (k === K_ME) {
@@ -249,9 +252,26 @@ function grabBalloon(): void {
   const i = nearBal; nearBal = -1;
   takeBalloon(balloons, i); startFlight(meBody.fly); walker.vx = walker.vy = 0; releaseAll(); whoosh(0.4);
   walker.h = Math.atan2(BALLOON_SPOTS[i][1] - walker.y, BALLOON_SPOTS[i][0] - walker.x);
-  if (net.online) { sendState(myState()); sendBalloon(i); }
+  if (net.online) { sendState(myState()); sendBalloon(i); }                       // le serveur tient les poteaux : il confirme ou refuse
 }
-net.onBalloon = (i: number) => takeBalloon(balloons, i);
+// Un promeneur prend un ballon (par jeu, rarement) : hors ligne tout de suite ; en ligne, sur l'accord du serveur, pour tous en même temps
+function pedTakeBalloon(i: number, b: number): void {
+  const q = peds[i].st;
+  if (net.online) { sendBalloon(b, i, q.x, q.y); return; }
+  takeBalloon(balloons, b); startFlight(peds[i].fly); q.vx = q.vy = 0;
+}
+net.onBalloon = (i, w, x, y) => {
+  takeBalloon(balloons, i);
+  const pi = pedOfHug(w); if (pi < 0 || pi >= PED_N) return;                     // un joueur : sa hauteur arrive avec ses états
+  balloons.pedCd = BAL_PED_CD;
+  // Le promeneur rejoint en 0,3 s l'endroit où il a pris le ballon (glissé ; placé s'il en est loin, simulations divergentes), puis s'envole
+  const q = peds[pi], d = Math.hypot(x - q.st.x, y - q.st.y); q.st.vx = q.st.vy = 0; q.wait = Math.max(q.wait, 1);
+  if (d < 6 && q.down <= 0) Object.assign(q.lg, { x0: q.st.x, y0: q.st.y, x1: x, y1: y, t: 0, dur: NPC_BLEND, v: d / NPC_BLEND }); else { q.st.x = x; q.st.y = y; }
+  pedFlyIn.set(pi, d < 6 && q.down <= 0 ? NPC_BLEND : 0);
+};
+// Prise refusée (quelqu'un d'autre l'a eue d'abord) : je lâche aussitôt, à peine décollé, et retombe sur mes pieds
+net.onBalloonNo = (_i, pi) => { if (pi < 0 && holding(meBody.fly)) meBody.z = Math.max(meBody.z, endFlight(meBody.fly)); };
+net.onBalloons = l => l.forEach((v, i) => { if (i < balloons.left.length) balloons.left[i] = v; });
 el('balloon').addEventListener('pointerdown', e => { e.preventDefault(); grabBalloon(); });
 
 // --- Gestes entre personnes : coup de poing, coup de pied et plaquage ---
@@ -559,6 +579,12 @@ function stepDummy(): void {
 
 // --- Personnages non joueurs : mêmes gestes que le joueur, décidés dans shared/npc.ts, exécutés avec les mêmes fonctions ---
 const npcReady = (k: number) => free(bodyOf(k)) && !hugLulled(k);
+// Peut recevoir un geste, câlin compris : debout, pas déjà engourdi, et pas en l'air au ballon (au-dessus de BAL_REACH_Z).
+// Même règle pour moi, un promeneur et le mannequin ; un autre joueur : d'après sa hauteur relayée (et le serveur, low()).
+// Pour agir, la règle est free() pour tous (personne n'agit en tenant un ballon, voir hug() et npcReady).
+function huggable(k: number): boolean {
+  const b = bodyOf(k); return b.down <= 0 && b.stag <= 0 && b.tilt <= 0.3 && b.lock <= 0 && !aloft(b.fly) && !hugLulled(k);
+}
 // La cible d'un personnage : son corps local si elle est là (moi seulement à pied ; le mannequin seulement hors ligne ; un promeneur affiché)
 function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
   const k = m.to;
@@ -567,8 +593,8 @@ function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
     return { x: r.x, y: r.y, ok: r.tilt <= 0.3 && !remoteShielded(r.id) };
   }
   if ((k === K_ME && mode !== 'foot') || (k === K_DUMMY && net.online) || k >= crowdShown || k < K_ME) return null;
-  const b = bodyOf(k), up = b.down <= 0 && b.stag <= 0 && b.tilt <= 0.3 && b.lock <= 0;
-  return { x: b.st.x, y: b.st.y, ok: up && !aloft(b.fly) && !hugLulled(k) && (m.act === A_HUG || !shielded(b)) };
+  const b = bodyOf(k);
+  return { x: b.st.x, y: b.st.y, ok: huggable(k) && (m.act === A_HUG || !shielded(b)) };
 }
 const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0 }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
 function thinkNpc(k: number, m: Mind): PedGo | null {
@@ -643,11 +669,15 @@ function step(): void {
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1 });
   stepNpcs();
   stepBalloons(balloons, DT);
-  // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (hors ligne : en ligne, les promeneurs sont propres à chaque téléphone)
-  if (!net.online) for (let i = 0; i < crowdShown; i++) {
-    const p = peds[i]; if (pedGo[i] || !free(p) || p.lull > 0) continue;
+  // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
+  for (let i = 0; i < crowdShown; i++) {
+    const p = peds[i]; if (pedGo[i] || !free(p) || p.lull > 0 || minds[i].fr > 0) continue;   // un ami (T22) ne prend pas de ballon
     const b = pedWantsBalloon(balloons, p.st.x, p.st.y, DT); if (b < 0) continue;
-    takeBalloon(balloons, b); startFlight(p.fly); p.st.vx = p.st.vy = 0; break;
+    pedTakeBalloon(i, b); break;
+  }
+  for (const [i, t] of pedFlyIn) {                                                // prise accordée par le serveur : envol une fois au poteau
+    if (t > 0) { pedFlyIn.set(i, t - DT); continue; }
+    pedFlyIn.delete(i); const p = peds[i]; if (p.down <= 0 && p.stag <= 0 && p.tk === 0 && !flying(p.fly)) { startFlight(p.fly); p.st.vx = p.st.vy = 0; }
   }
   stepPeds(peds, avoid, DT, pedGo, world.props);                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
   for (let i = 0; i < cars.length; i++) {
@@ -736,8 +766,8 @@ function step(): void {
     }
     pushFromProps(world.props, walker, 0.42);                                     // le mobilier m'arrête dans tous les états (marche, titube, tombe, se fend)
     nearPlayer = -1; let bestP = HUG_RANGE;
-    for (const r of remotes) { if (r.m !== 0) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; nearPlayer = r.id; } }
-    for (let i = 0; i < crowdShown; i++) { const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && npcReady(i)) { bestP = d; nearPlayer = PEDK(i); } }   // les promeneurs aussi
+    for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; nearPlayer = r.id; } }   // en l'air au ballon : pas de câlin
+    for (let i = 0; i < crowdShown; i++) { const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; nearPlayer = PEDK(i); } }   // les promeneurs aussi
     nearCar = -1; let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
       if (!carFree(i)) continue;
@@ -760,6 +790,7 @@ function step(): void {
   const kb = keyBalloon(); if (kb && !balHeld) grabBalloon(); balHeld = kb;
   stepImpacts(); stepGrabs();
   camLift += ((mode === 'foot' ? meBody.fly.alt : 0) - camLift) * 3 * DT;          // la caméra suit ma hauteur au ballon, lissée (T25)
+  camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)
 }
 
 function netSend(): void {
@@ -977,9 +1008,9 @@ function render(alpha: number, dt: number): void {
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     shake *= Math.max(0, 1 - dt * 8); const sk = shake * 0.22;
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
-    const back = foot.camDist + camLift * 0.5;
-    camera.position.set(x - cx * back + (Math.random() - 0.5) * sk, foot.camHeight + camLift * 1.05 + (Math.random() - 0.5) * sk, -(y - cy * back) + (Math.random() - 0.5) * sk);
-    tmp.set(x + cx * 2, 1.5 + camLift * 0.92, -(y + cy * 2)); camera.lookAt(tmp);
+    const back = foot.camDist + camLift * 0.5 + camBal * 1.2;
+    camera.position.set(x - cx * back + (Math.random() - 0.5) * sk, foot.camHeight + camLift * 1.05 + camBal * 0.5 + (Math.random() - 0.5) * sk, -(y - cy * back) + (Math.random() - 0.5) * sk);
+    tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2)); camera.lookAt(tmp);
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
@@ -1066,7 +1097,7 @@ if (TEST) {
     // Force un personnage (promeneur i, ou -1 le mannequin) à aller faire un geste à une cible (clé : promeneur ≥ 0, -1 mannequin, -2 moi)
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
-    balloons, grabBalloon, nearBal: () => nearBal, balloonFx, pedFly: (p: number, b: number) => { takeBalloon(balloons, b); startFlight(peds[p].fly); },
+    balloons, grabBalloon, nearBal: () => nearBal, balloonFx, pedFly: pedTakeBalloon,
     emote, emo, emoWheel, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
   };
   el('start').style.display = 'none'; started = true;
