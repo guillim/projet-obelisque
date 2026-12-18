@@ -1,18 +1,22 @@
 // Un câlin fait un ami (T22) : la personne câlinée (promeneur ou mannequin) suit celui qui l'a câlinée pendant 2 minutes, des cœurs
 // au-dessus de la tête, et le défend : si quelqu'un le frappe (poing, pied) ou le plaque, elle s'en prend à l'agresseur avec les mêmes
 // gestes et les mêmes règles que tout le monde (délais, portée, pas vers la cible ; voir actor.ts, npc.ts). Puis elle retourne à sa vie.
-// Limites : 3 amis au plus par personne (un quatrième câlin remplace celui à qui il reste le moins de temps) ; deux amis au plus sur un même
-// agresseur (FRIEND_GANG, npc.ts) ; une défense toutes les FRIEND_DCD s au plus par ami. Les amis ne montent pas en voiture : ils attendent
+// Limites : 3 amis au plus par personne (un quatrième câlin remplace celui à qui il reste le moins de temps) ; un seul ami sur un même
+// agresseur (FRIEND_GANG, npc.ts : avec la personne défendue, jamais plus de deux contre un) ; une défense toutes les FRIEND_DCD s au plus par ami.
+// Ils défendent seulement une victime : si la personne suivie a frappé l'agresseur (ou quelqu'un de son groupe) dans les FRIEND_PROVOKED s
+// précédentes, ils ne s'en mêlent pas (pas d'amis pour brutaliser les autres). Les amis ne montent pas en voiture : ils attendent
 // sur place et abandonnent au bout de FRIEND_WAIT s. Frappé ou plaqué par celui qu'il suit, l'ami le quitte.
 // Déterministe, sans rendu : le jeu fournit la position de celui qui est suivi et exécute les gestes.
 import { A_KICK, A_PUNCH, A_TAKE, attacked, chase, M_CHASE, M_HOLD, M_LATER, rand, type Mind } from './npc';
+import { zoneAt } from './peds';
 
 export const FRIEND_T = 120;             // s d'amitié (2 minutes) ; un nouveau câlin du même la relance
 export const FRIEND_MAX = 3;             // amis au plus par personne
 export const FRIEND_WAIT = 20;           // s d'attente pendant que la personne suivie est en voiture, puis il abandonne
 export const FRIEND_FAR = 60;            // m : la personne suivie est trop loin (repartie en voiture, réapparue ailleurs), il abandonne
 export const FRIEND_DCD = 3;             // s au moins entre deux défenses d'un même ami
-export const FRIEND_REACT = 0.25;        // s de réaction avant de foncer sur l'agresseur
+export const FRIEND_REACT = 0.25;        // s de réaction avant de foncer sur l'agresseur (puis course, frappe dès la portée avec le pas : voir stepMind)
+export const FRIEND_PROVOKED = 8;        // s : la personne suivie a frappé l'agresseur (ou son groupe) depuis moins longtemps : ses amis ne s'en mêlent pas
 export const FRIEND_RUN = 4.6;           // m/s pour rejoindre l'agresseur (course)
 export const FRIEND_DIST = 1.7;          // m : place derrière la personne suivie (espacement naturel)
 export const FRIEND_NEAR = 1.15;         // m : plus près, il s'écarte (ne la pousse pas)
@@ -49,17 +53,27 @@ export function defend(m: Mind, minds: readonly Mind[], from: number): boolean {
   return true;
 }
 // Tous les amis de `lead` (près de lui : near(j)) réagissent à l'agression de `from` ; renvoie le nombre de défenseurs.
-export function rescue(minds: readonly Mind[], lead: number, from: number, near: (j: number) => boolean): number {
+// provoked : `lead` a frappé `from` (ou son groupe) dans les FRIEND_PROVOKED s : ce n'est pas une victime, personne ne vient.
+export function rescue(minds: readonly Mind[], lead: number, from: number, near: (j: number) => boolean, provoked = false): number {
   let k = 0;
+  if (provoked) return 0;
   for (let j = 0; j < minds.length; j++) if (friendOf(minds[j], lead) && near(j) && defend(minds[j], minds, from)) k++;
   return k;
 }
 
+// La personne suivie a-t-elle provoqué `from` ? hitAt(k) : instant (s) de son dernier coup sur k ; group : membres du groupe de `from` (lui compris).
+export function provokedBy(hitAt: (k: number) => number, from: number, group: readonly number[], now: number): boolean {
+  if (now - hitAt(from) < FRIEND_PROVOKED) return true;
+  for (const k of group) if (now - hitAt(k) < FRIEND_PROVOKED) return true;
+  return false;
+}
 // Personne suivie : position, cap, vitesse (m/s), en voiture ou non ; null si elle a disparu.
 export interface Lead { x: number; y: number; h: number; v: number; car: boolean }
 export const F_NONE = 0, F_GO = 1, F_STAND = 2;
-// Consigne de marche (F_GO) : direction, allure ; à l'arrêt (F_STAND) : cap vers la personne suivie (fh)
-export const FOLLOW = { dx: 0, dy: 0, speed: 0, fh: 0 };
+// Consigne de marche (F_GO) : direction, allure ; à l'arrêt (F_STAND) : cap vers la personne suivie (fh).
+// keep : il reste dans sa zone piétonne (la personne suivie est sur le même trottoir) ; il ne descend sur la chaussée que pour la suivre
+// quand elle y est ou sur un autre trottoir (traversée, conducteur qui vient de quitter sa voiture).
+export const FOLLOW = { dx: 0, dy: 0, speed: 0, fh: 0, keep: false };
 // Un pas d'amitié : le temps s'écoule ; si idle (pas d'autre geste en cours), il suit. Renvoie F_NONE (rien : promenade ou autre geste),
 // F_GO (aller selon FOLLOW) ou F_STAND (rester sur place, tourné vers FOLLOW.fh).
 export function stepFriend(m: Mind, self: { x: number; y: number }, lead: Lead | null, idle: boolean, dt: number): number {
@@ -85,5 +99,6 @@ export function stepFriend(m: Mind, self: { x: number; y: number }, lead: Lead |
     const l = Math.hypot(ex, ey) || 1; ex /= l; ey /= l; speed = Math.max(speed, 1.4);
   }
   FOLLOW.dx = ex; FOLLOW.dy = ey; FOLLOW.speed = speed;
+  const zs = zoneAt(self.x, self.y); FOLLOW.keep = zs >= 0 && zs === zoneAt(lead.x, lead.y);
   return F_GO;
 }

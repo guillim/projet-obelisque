@@ -40,7 +40,12 @@ suit.push(...await frames('suitb', [1500, 4000, 6500, 9000]));
 await walk(false);
 const m1 = await me(), p1 = await ped(I), dist1 = Math.hypot(m1.x - p1.x, m1.y - p1.y);
 check('il me suit à bonne distance (1 à 4 m), derrière moi', dist1 > 1 && dist1 < 4 && p1.y < m1.y, JSON.stringify({ m1, p1, dist1 }));
-await walk(true, 6.2); await sleep(4000); await walk(false); await sleep(1500);
+// En courant (6,2 m/s), il ne traverse personne : distance minimale à tout autre corps affiché (promeneurs), mesurée toutes les 0,1 s
+await walk(true, 6.2);
+let minSep = 1e9;
+for (let k = 0; k < 40; k++) { await sleep(100, true); minSep = Math.min(minSep, await p.evaluate(i => { const g = window.__game, f = g.peds[i].st; let d = 1e9; for (let j = 0; j < g.crowd(); j++) if (j !== i) d = Math.min(d, Math.hypot(g.peds[j].st.x - f.x, g.peds[j].st.y - f.y)); return d; }, I)); }
+await walk(false); await sleep(1500);
+check('en courant derrière moi, il ne traverse personne (≥ 0,45 m de tout promeneur)', minSep >= 0.45, minSep.toFixed(2));
 const m2 = await me(), p2 = await ped(I), dist2 = Math.hypot(m2.x - p2.x, m2.y - p2.y);
 check('je cours 4 s : il me rattrape', dist2 < 4.5, JSON.stringify({ m2, p2, dist2 }));
 suit.push(...await frames('suitc', [0]));
@@ -52,19 +57,39 @@ const mm = await me();
 await put(A, mm.x + 1.2, mm.y + 1.8, -2.2);
 await p.evaluate(([a]) => window.__game.npcAct(a, window.__game.A_PUNCH, -2), [A]);
 await p.evaluate(() => { const g = window.__game; window.__side = () => { const w = g.walker, q = g.peds[16].st, cx = (w.x + q.x) / 2, cy = (w.y + q.y) / 2; g.shot(cx + 8, 1.9, -cy, cx, 1.5, -cy, 40); }; });
-let defendAt = -1;
+let defendAt = -1, hitAt = -1, gestAt = -1, moveAt = -1, defAct = 0, prevQ = null;
 const shots = [];
-for (let t = 0; t <= 3200; t += 200) {
-  await sleep(200);
-  const q = await ped(I);
-  if (defendAt < 0 && q.to === A && q.act >= 1 && q.act !== 3) defendAt = t;
-  if ([400, 800, 1000, 1200, 1400, 1600, 1800, 2200, 2800].includes(t)) { const f = `../qa/a-def-${shots.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); shots.push([f, t]); }
+await p.evaluate(i => { window.__game.pedAct[i] = -1; }, I);
+for (let t = 50; t <= 3200; t += 50) {
+  await sleep(50, t % 200 !== 0);
+  const q = await ped(I), st = await p.evaluate(i => ({ me: window.__game.meBody.stag > 0 || window.__game.meBody.down > 0, act: window.__game.pedAct[i] }), I);
+  if (hitAt < 0 && st.me) hitAt = t;
+  if (defendAt < 0 && q.to === A && q.act >= 1 && q.act !== 3) { defendAt = t; defAct = q.act; }
+  if (gestAt < 0 && st.act >= 0) gestAt = t;
+  if (moveAt < 0 && hitAt > 0 && prevQ && Math.hypot(q.x - prevQ.x, q.y - prevQ.y) > 0.03) moveAt = t;   // se met en mouvement (> 0,6 m/s ; il accélère ensuite jusqu’à la course)
+  prevQ = q;
+  if ([400, 800, 1000, 1200, 1400, 1600, 1800, 2200, 2800].includes(t)) { await p.evaluate(() => window.__side()); const f = `../qa/a-def-${shots.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); shots.push([f, t]); }
 }
+console.log('défense : coup reçu à', hitAt, 'ms, ami décidé à', defendAt, 'ms, il part à', moveAt, 'ms, son geste à', gestAt, 'ms ; geste', defAct === 2 ? 'plaquage (l\'ami accompagne l\'agresseur au sol : deux corps à terre, voulu)' : defAct === 4 ? 'coup de pied' : 'coup de poing');
 sheets.defend = shots;
 const pa = await ped(A), m3 = await me();
 check('le promeneur m\'a frappé', m3.stag > 0 || Math.hypot(m3.x - mm.x, m3.y - mm.y) > 0.4 || await p.evaluate(() => window.__game.meBody.pc.n > 0), JSON.stringify(m3));
 check('mon ami réagit et fonce sur l\'agresseur', defendAt >= 0, String(defendAt));
+check('il réagit en 0,25 à 0,45 s (il se met en mouvement), puis frappe ou plaque en moins de 1 s', hitAt > 0 && moveAt - hitAt >= 250 && moveAt - hitAt <= 450 && gestAt - hitAt <= 1000, JSON.stringify({ hitAt, moveAt, gestAt }));
 check('l\'agresseur est touché (titube, recule ou tombe)', pa.stag > 0 || pa.down > 0 || await p.evaluate(a => window.__game.peds[a].pc.n > 0 || window.__game.peds[a].tk > 0, A), JSON.stringify(pa));
+
+// 2b. Je frappe un promeneur, il me rend le coup : je ne suis pas une victime, mon ami ne s'en mêle pas (revue T22)
+await sleep(4000);
+{ const B2 = 20, w = await me();
+  await p.evaluate(([x, y]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h: 0 }, 0), [w.x, w.y]);
+  await put(B2, w.x + 1.0, w.y, Math.PI);
+  await p.evaluate(() => { const g = window.__game; g.step(1); g.punch(); }); await sleep(600);
+  const hitB2 = await p.evaluate(b => window.__game.peds[b].pc.n > 0 || window.__game.peds[b].stag > 0, B2);
+  await sleep(1200);
+  await p.evaluate(([b]) => window.__game.npcAct(b, window.__game.A_PUNCH, -2), [B2]);
+  let joined = false; for (let k = 0; k < 20; k++) { await sleep(100, true); const q = await ped(I); if (q.to === B2 && q.act >= 1 && q.act !== 3 && q.mode !== 0) joined = true; }
+  const fr2 = await ped(I);
+  check('je frappe le premier, il me rend le coup : mon ami ne s\'en mêle pas', hitB2 && !joined && fr2.fr > 0, JSON.stringify({ hitB2, joined, fr2 })); }
 
 // 3. Trois amis au plus : un quatrième câlin remplace le plus ancien
 await sleep(4000);
