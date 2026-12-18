@@ -59,6 +59,16 @@ const v0 = await p.evaluate(() => { const s = window.__game.cars[window.__game.d
 await drag(140, 260, 0, -60, 90);
 const v1 = await p.evaluate(() => { const s = window.__game.cars[window.__game.driving()]; return { x: s.x, y: s.y }; });
 check('glisser dans la zone du joystick fait rouler', Math.hypot(v1.x - v0.x, v1.y - v0.y) > 1, JSON.stringify(v1));
+// Roue des émoticônes (T23) : s'ouvre au toucher du bouton, chaque émoji reçoit le toucher (au-dessus des autres boutons), hors encoche
+const eb = await p.evaluate(() => { const r = document.getElementById('emote').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+await p.touchscreen.tap(eb.x, eb.y);
+check('le bouton émoticônes ouvre la roue', await p.evaluate(() => document.getElementById('emowheel').classList.contains('open')));
+const wheel = await p.evaluate(() => [...document.querySelectorAll('#emowheel button')].map(x => { const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return { id: x.id, ok: !!e && x.contains(e) && r.left >= 47 && r.right <= innerWidth - 47 && r.top >= 0 && r.bottom <= innerHeight - 21 }; }));
+check('roue : chaque émoji reçoit le toucher, hors encoche', wheel.length === 9 && wheel.every(x => x.ok), wheel.filter(x => !x.ok).map(x => x.id).join(','));
+await p.screenshot({ path: `../qa/hud-${tag}-emotes.jpg`, type: 'jpeg', quality: 80 });
+await p.touchscreen.tap(420, 330);
+check('toucher hors de la roue la ferme', await p.evaluate(() => !document.getElementById('emowheel').classList.contains('open')));
 check('aucune erreur de page', errs.length === 0, errs.join(' | '));
 await b.close();
 console.log(fail ? `${fail} échec(s)` : 'tout est bon');
