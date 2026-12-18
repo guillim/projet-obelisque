@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
 import { makeLap, stepLap } from '@shared/lap';
-import { WORLD } from '@shared/world';
+import { isClosure, WORLD } from '@shared/world';
 
 const DT = 1 / 60;
 const inp = (o: Partial<CarInput> = {}): CarInput => ({ steer: 0, throttle: 0, brake: 0, handbrake: false, ...o });
@@ -224,7 +224,8 @@ describe('carte réelle (OpenStreetMap)', () => {
   });
   it('zones de promenade hors chaussée ; mobilier fixe et feux hors des files ; ligne de départ sur la chaussée', () => {
     for (const [x0, x1, y0, y1] of PED_ZONES) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2]]) expect(surfaceAt(x, y)).not.toBe('road');
-    for (const s of STATICS) for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : 2);
+    // sauf l'îlot et les lisses des barrières levantes de la rue Royale (T33a), posés entre et sur les files par construction (ouvertures.test.ts)
+    for (const s of STATICS) if (s.tag !== 'ouv-ilot' && s.tag !== 'ouv-lisse') for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : 2);
     const sig = makeProps().filter(p => p.kind === 1); expect(sig.length).toBeGreaterThanOrEqual(6);
     for (const p of sig) for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(3);
     for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(['road', 'plaza']).toContain(surfaceAt(x, 0));
@@ -239,6 +240,7 @@ describe('carte réelle (OpenStreetMap)', () => {
       else if (pts.some(([px, py]) => surfaceAt(px, py) === 'road')) bad.push(`${tag} sur la chaussée (${x}, ${y})`);
     };
     for (const s of STATICS) {
+      if (isClosure(s.tag)) continue;   // fermetures des ouvertures (T33a) : en travers de la chaussée par construction, vérifiées dans ouvertures.test.ts
       // Candélabre : c'est le pied du fût (10 cm) qui doit être sur le trottoir ; le reste : toute l'emprise.
       if (s.kind === 'circle') check(s.tag, ring(s.x, s.y, s.tag === 'edgelamp' ? 0.1 : s.r), s.x, s.y, s.r, s.r);
       else check(s.tag, [[s.x, s.y], [s.x - s.hw, s.y - s.hh], [s.x + s.hw, s.y - s.hh], [s.x - s.hw, s.y + s.hh], [s.x + s.hw, s.y + s.hh]], s.x, s.y, s.hw, s.hh);

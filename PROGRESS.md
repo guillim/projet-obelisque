@@ -1202,3 +1202,65 @@ fichiers disputés : c'est ce qui fixe l'ordre. Détail de chaque ligne dans `PL
 
 **Non vérifié.** Rien sur iPhone. Mouvement jugé sur images fixes seulement. Le second câlin des planches (profil 7) est celui que
 rend le Mannequin, pas celui du joueur. Les coûts marqués « leurs chiffres » viennent de leur journal, sur leur page.
+
+## T33 — T33a : ouvertures fermées par des obstacles visibles et solides (18 déc., builder-visual, branche `t33a` depuis a194d5c)
+
+**Ce qui est porté.** L'idée du T18 de l'autre branche (1386feb, 94cad8c : une fermeture par ouverture, volumes dans `STATICS`), pas
+ses fichiers : redessinée dans notre vocabulaire de décembre (`temporaire.ts` : clôtures Heras, bâches, tas, palettes, mini-pelle) et
+sur notre carte à taille réelle. Pas de surface « closed » ni de cônes renversables : la liste du mobilier renversable est
+inchangée (vérifié par test : mêmes genres et positions avec et sans les fermetures, index du réseau intacts).
+
+**Simulation (`shared/world.ts`).** `CLOSURE_BOXES` (10 volumes fixes, étiquettes `ouv-*`, hauteurs dans `CLOSURE_Z` pour le vol au
+ballon), ajoutés à `STATICS` : marcheur, promeneur (`collideStatics`), voiture d'un joueur ou voiture libre (`stepCar`) s'y arrêtent
+comme sur tout décor fixe. Rue Royale : deux emprises (|x| 6,5 à 11,4), un îlot (x = 0), et deux lisses (`GATE`, x de ±0,3 à ±6,5,
+ligne y = 170,3) au-dessus des quatre files des boucles (x = ±1,6 et ±4,8). Pont : un volume sur toute la largeur (y de −168,6 à
+−171,2). Tuileries : la grille dans le plan du mur (x = 106,3). Avenue : autocar (12 m), camionnette (5,4 m), trois lignes de
+séparateurs, dans les 3 m entre la ligne des trottoirs et le bord du monde.
+Barrières : `gateTarget(côté, voitures)` est une fonction pure de la position des voitures automatiques en circulation (`gone === 0`),
+du bon côté : la lisse monte quand une voiture est entre 20 et 9 m avant elle, reste levée jusqu'à 5 m après, est baissée à 14 m.
+En ligne, l'abscisse de ces voitures vient du serveur (`net.aiS`) : chaque téléphone calcule la levée à partir du même état ; le
+serveur, lui, ne calcule rien et ne fait respecter aucune fermeture aux joueurs (comme pour tout le décor fixe : le client fait
+autorité, le serveur ne borne que l'aire de jeu). `stepClosures(voitures, dt)` (appelé dans `main.ts` après la circulation) applique
+la cible, avec une descente d'au moins 0,8 s même si la voiture disparaît d'un coup (prise par quelqu'un). Le volume d'une lisse va de
+sa face sud jusqu'au-delà du bord du monde ; quand la lisse monte la face recule jusqu'au bord, quand elle redescend la face revient
+et repousse vers la place ce qui s'était avancé dessous (mesuré dans le jeu : 4,9 cm par pas au plus, marcheur ramené 112 pas après
+s'être avancé ; jamais de corps coincé derrière). Une voiture prise ou partie ne lève rien.
+
+**Rendu (`client/src/temporaire.ts`).** Tout le fixe va dans les deux maillages du décor temporaire (0 draw call de plus) ; les deux
+lisses sont un maillage instancié (`gateArms`, 1 draw call, même matériau sans lumière par pixel), matrices retouchées seulement quand
+la levée change. Séparateurs rouges et blancs à 8 triangles (on ne les voit que côté place), sens interdit en géométrie (disque rouge,
+barre blanche, sans texte), pictogramme « travaux » de l'atlas existant, grille à barreaux et fers de lance dorés avec portail central
+cintré, autocar et camionnette génériques sans marque ni livrée (flanc caché sans détails). Aucune texture ajoutée.
+
+**Mesuré dans cette passe.** Page 2 369 764 → 2 377 742 o (+7 978 o). Triangles : `d6-nord` 3 692 → 6 942, `d6-sud` 7 682 → 8 958,
+lisses 352 : +4 878 dans toute la scène (donc au plus cela dans une vue). Appels de dessin aux quatre vues, caméra du jeu à pied :
+76 → 77, 52 → 52, 49 → 50, 46 → 47. Temps d'image, `test/ab.mjs` apparié A = a194d5c, B = cette branche, 16 paires, 3 passes
+(SwiftShader), B/A : rue Royale +3,4 / −0,4 / +2,1 % ; pont −3,4 / −1,5 / −3,5 % ; Tuileries −0,8 / +1,7 / −1,9 % ; avenue
+−1,3 / +2,3 / +2,5 % ; œil île −0,5 / +1,3 / +0,6 % ; oblique −0,5 / +2,1 / −0,4 % ; `f-ile` (où rien n'a changé) +0,3 / +4,5 / +1,4 %.
+Tout est dans le bruit de la mesure (une vue sans changement varie de 4,5 %) ; aucun écart au-dessus de 5 %. La passe 1 a été faite
+avant un dernier réglage de deux rayons de passages de roue (mêmes triangles) ; les trois avant le retrait de 30 cm à chaque bout du
+volume de collision de la grille (rendu identique). Circulation, 5 min simulées : 33 passages par lisse, chaque lisse levée à plus de
+moitié 23 à 26 % du temps, entièrement levée chaque fois qu'une carrosserie est à moins de 0,5 m, aucune voiture dans un volume.
+
+**Tests.** `client/test/ouvertures.test.ts` (11) : emplacements (dans une ouverture, dans l'aire de jeu, à plus de 1,25 m des files,
+3 m des points de jeu, hors zones de promenade) ; pour chacune des quatre ouvertures un marcheur tous les 25 cm et une voiture à
+16 m/s tous les 50 cm s'arrêtent sur l'obstacle, avec un choc d'au moins la moitié de celui d'une margelle de fontaine, et le même
+essai sans les fermetures va au bord du monde ; barrière (côtés, voiture prise, descente bornée, poussée sans saut) ; 5 min de
+circulation, qui échoue sans `stepClosures`. `client/test/ouvertures.mjs` (étape `ouvertures` de `check.mjs`, 20 vérifications) :
+les huit vues `qa/ouv-*-pied.jpg` et `qa/ouv-*-volant.jpg`, puis dans la boucle réelle du jeu : voiture à 16 m/s sur chaque obstacle
+(recul et choc), marcheur arrêté, lisse baissée sans voiture automatique, levée pour une sortie, marcheur qui avance dessous puis
+ramené. `sim.test.ts` : les fermetures sont exemptées du test « mobilier sur la chaussée » (elles y sont par construction), l'îlot
+et les lisses du test « 2 m des files ». `test/ab.mjs` : quatre vues `ouv-*`.
+Lancé : `npm run check -- --fast` (144/144), `--only=ouvertures,multi` avec `MULTI_PORT=2611` (20/20 ; 50/50), `mobilier` et
+`voitures` (verts, lancés avant le retrait de 30 cm du volume de la grille). Non lancé : le reste de la liste §7.
+
+**Limites, non vérifié.** Sous une lisse levée pour une voiture automatique, un joueur peut avancer jusqu'à la limite invisible,
+1,7 m derrière la ligne, et il est repoussé quand elle redescend. Les lisses sont levées environ un quart du temps (12 voitures sur
+deux boucles). Autocar et camionnette sont des volumes à facettes, corrects à la caméra du jeu, pauvres de près. Les trottoirs du
+pourtour finissent toujours sur la limite du monde (mur, façade ou grille du jardin déjà dessinés ; au sud la rivière cachée).
+Non vérifié : l'accord de la levée entre deux téléphones en ligne (par construction seulement, `multi.mjs` ne le contrôle pas) ; un
+promeneur ou une voiture libre contre une fermeture dans le jeu (seulement par les fonctions communes, en test) ; la descente au
+ballon sur l'autocar ; rien sur iPhone. `CLAUDE.md` §7 ne cite pas encore `node test/ouvertures.mjs` (ligne partagée avec les tâches
+parallèles : laissé à la fusion) ; seule la phrase des limites connues de §2 a été mise à jour.
+
+Planche : `qa/t33/t33a-ouvertures-camera-du-jeu.jpg` (rangée du haut à pied, rangée du bas au volant ; nord, sud, est, ouest).

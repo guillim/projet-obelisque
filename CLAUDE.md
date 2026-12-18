@@ -31,7 +31,7 @@ In the game today:
 - **Places:** a small concert (stage, singer, 150-spectator light crowd, procedural music), a crêpe truck with vendor and queue, heart helium balloons that lift you to 10 m; lap timer and 14 coins.
 - **Characters:** 10 profiles on MakeHuman meshes, CC0 clips, blinking, gaze and a few expressions.
 
-Known limits: street openings end on an invisible limit; the river is hidden; kerbs are visual only; no turn or start/stop clips, some foot slide; concert spectators, crêpes and the crowd's reactions are local to each phone (not relayed); see the backlog for the rest.
+Known limits: the four street openings are closed by solid obstacles (T33a), but under a rue Royale barrier raised for an AI car a player can still nose in up to the invisible limit 1.7 m behind it, and is pushed back when it lowers; the river is hidden; kerbs are visual only; no turn or start/stop clips, some foot slide; concert spectators, crêpes and the crowd's reactions are local to each phone (not relayed); see the backlog for the rest.
 
 Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good; characters and environment each about 40 % of the ideal; cars better.
 

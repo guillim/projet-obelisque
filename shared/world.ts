@@ -358,6 +358,65 @@ export const VAUBAN_AT: [number, number, number][] = TEMP_LAYER ? [
 ] : [];
 export const VAUBAN_HALF = 1.1, VAUBAN_R = 0.2;
 
+// ---------- Ouvertures fermées (T33a) ----------
+// Les quatre rues qui quittent la place finissaient sur la limite invisible de l'aire de jeu. Chacune est barrée par un obstacle
+// visible et solide, posé sur la chaussée entre sa ligne et le bord du monde (rendu : client/src/temporaire.ts, mêmes positions) :
+//  - rue Royale (nord) : une emprise de chantier de chaque côté ; au milieu, les quatre files des boucles automatiques
+//    (x = ±1,6 et ±4,8) passent sous deux barrières levantes, de part et d'autre d'un îlot ;
+//  - pont (sud) : séparateurs de voie rouges et blancs sur toute la largeur, sens interdit, chantier derrière ;
+//  - grille des Tuileries (est) : la grille, fermée ;
+//  - avenue (ouest) : un autocar et une camionnette sans marque garés en travers, séparateurs autour.
+// Mêmes règles pour tous : marcheur, promeneur, voiture d'un joueur ou voiture libre s'y arrêtent comme sur tout décor fixe.
+// Seules les voitures automatiques en circulation (sur rails, sans collision avec le décor) font lever une barrière.
+export const CLOSURE_Z: Record<string, number> = { 'ouv-chantier': 2.0, 'ouv-separateur': 2.0, 'ouv-grille': 3.4, 'ouv-autocar': 3.2, 'ouv-camionnette': 2.5, 'ouv-ilot': 1.0, 'ouv-lisse': 1.1 };
+export const isClosure = (tag: string) => tag in CLOSURE_Z;
+// Autocar (12 m) et camionnette (5,4 m), le long de y, dans les 3 m entre la ligne des trottoirs et le bord du monde.
+export const BUS = { x: -105.1, y: 5.9, hw: 1.3, hh: 6.05 }, VAN = { x: -105.2, y: -8.4, hw: 1.05, hh: 2.75 };
+export const SEP_W = -104.35;   // axe des séparateurs de l'avenue
+// [x, y, demi-largeur, demi-hauteur, étiquette]
+export const CLOSURE_BOXES: [number, number, number, number, string][] = [
+  [-8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [0, 170.3, 0.3, 0.55, 'ouv-ilot'],
+  [0, -169.9, EDGE.bridgeHalf, 1.3, 'ouv-separateur'],
+  [106.3, 0, 0.19, EDGE.gateHalf - 0.3, 'ouv-grille'],   // dans le plan du mur des Tuileries, qui commence au bord du monde ; 30 cm de moins à chaque bout pour dégager les bornes d'angle (personne ne passe dans 30 cm)
+  [BUS.x, BUS.y, BUS.hw, BUS.hh, 'ouv-autocar'], [VAN.x, VAN.y, VAN.hw, VAN.hh, 'ouv-camionnette'],
+  [SEP_W, (BUS.y - BUS.hh + VAN.y + VAN.hh) / 2, 0.35, (BUS.y - BUS.hh - VAN.y - VAN.hh) / 2, 'ouv-separateur'],
+  [SEP_W, (BUS.y + BUS.hh + EDGE.avenueHalf) / 2, 0.35, (EDGE.avenueHalf - BUS.y - BUS.hh) / 2, 'ouv-separateur'],
+  [SEP_W, (VAN.y - VAN.hh - EDGE.avenueHalf) / 2, 0.35, (VAN.y - VAN.hh + EDGE.avenueHalf) / 2, 'ouv-separateur'],
+];
+for (const [x, y, hw, hh, tag] of CLOSURE_BOXES) STATICS.push({ kind: 'box', x, y, hw, hh, tag });
+// Barrières levantes de la rue Royale : deux lisses, de l'îlot (x = ±x0) au pied de l'emprise (x = ±x1), sur la ligne y.
+// Côté 0 = ouest (x < 0, files qui rentrent sur la place, vers -y) ; côté 1 = est (x > 0, files qui sortent, vers +y).
+// La levée ne dépend que de la position des voitures automatiques en circulation (état possédé par le serveur en ligne, donc le
+// même sur tous les téléphones) : u = distance signée le long du sens de marche, négative avant la lisse. La lisse monte quand
+// une voiture arrive entre rise[0] et rise[1], reste levée jusqu'à fall[0] après la lisse, est redescendue à fall[1].
+export const GATE_PIVOT = 6.7;   // axe de rotation des lisses, dans l'armoire au pied de chaque emprise
+export const GATE = { y: 170.3, x0: 0.3, x1: 6.5, thick: 0.2, rise: [-20, -9], fall: [5, 14], drop: 0.8, deep: 3 };
+export interface GateCar { gone: number; st: { x: number; y: number } }
+export function gateTarget(side: 0 | 1, cars: readonly GateCar[]): number {
+  const sg = side ? 1 : -1; let best = 0;
+  for (let i = 0; i < cars.length; i++) {
+    const c = cars[i], x = c.st.x * sg; if (c.gone !== 0 || x < 0 || x > GATE.x1) continue;
+    const u = (c.st.y - GATE.y) * sg, k = u < 0 ? (u - GATE.rise[0]) / (GATE.rise[1] - GATE.rise[0]) : (GATE.fall[1] - u) / (GATE.fall[1] - GATE.fall[0]);
+    if (k > best) best = k;
+  }
+  return Math.min(1, best);
+}
+// Levée courante de chaque lisse (0 = baissée, 1 = levée) et son volume de collision, mis à jour par stepClosures. Le volume va
+// de sa face sud jusqu'au-delà du bord du monde : baissée, la face est sur la ligne ; quand la lisse se lève, la face recule
+// jusqu'au bord du monde (plus rien à heurter) ; quand elle redescend, la face revient et repousse doucement vers la place ce qui
+// s'était avancé dessous (jamais de corps coincé derrière, jamais de saut : la descente dure au moins `drop` s, même si la
+// voiture automatique disparaît d'un coup, prise par quelqu'un).
+export const GATE_LIFT: [number, number] = [0, 0];
+const GATE_BOX = [-1, 1].map(sg => ({ kind: 'box' as const, x: sg * (GATE.x0 + GATE.x1) / 2, y: 0, hw: (GATE.x1 - GATE.x0) / 2, hh: 0, tag: 'ouv-lisse' }));
+export function setGate(side: 0 | 1, lift: number): void {
+  const k = lift * lift * (3 - 2 * lift), top = WORLD.halfH + GATE.deep, face = GATE.y - GATE.thick / 2 + (WORLD.halfH - GATE.y + GATE.thick / 2) * k;
+  GATE_LIFT[side] = lift; GATE_BOX[side].y = (face + top) / 2; GATE_BOX[side].hh = (top - face) / 2;
+}
+export function stepClosures(cars: readonly GateCar[], dt: number): void {
+  for (const side of [0, 1] as const) setGate(side, Math.max(gateTarget(side, cars), GATE_LIFT[side] - dt / GATE.drop));
+}
+setGate(0, 0); setGate(1, 0); STATICS.push(...GATE_BOX);
+
 // ---------- Hauteurs du décor fixe (T25, vol au ballon) ----------
 // Au sol, seul le pied compte (STATICS). En l'air, un corps plus bas que le haut d'un objet s'y heurte ; plus haut, il le
 // survole. Hauteur du pied de chaque famille (m, d'après les maillages de client/src/scene.ts et ornements.ts) :
@@ -371,6 +430,7 @@ export const STATIC_Z: Record<string, number> = {
   scene: 1.35, enceinte: 2.3,   // plateau du concert (T24) et enceintes empilées
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
+Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)
 export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
 // Parties hautes plus étroites que le pied (ne comptent qu'en vol : au sol, le pied plus large arrête déjà le corps).
 export type SolidShape = StaticShape & { z: number };
@@ -455,7 +515,7 @@ function toKerb(x: number, y: number, max: number): [number, number] | null {
 export const POST_STEP = 3;
 const POST_GAPS_N = [25, 50, 75];
 // Les couches temporaires (T16 D-6) ne retirent aucun objet permanent : elles sont placées autour d'eux.
-const blocked = (x: number, y: number, r: number) => !STATICS.every(s => TEMP_TAGS.includes(s.tag) || (s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r));
+const blocked = (x: number, y: number, r: number) => !STATICS.every(s => TEMP_TAGS.includes(s.tag) || isClosure(s.tag) || (s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r));
 const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < car)
   || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.hypot(c[0] - x, c[1] - y) < foot);
 const COINS_NEAR = (x: number, y: number) => COINS.some(c => Math.hypot(c[0] - x, c[1] - y) < 1.2);

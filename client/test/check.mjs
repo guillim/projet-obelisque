@@ -37,6 +37,7 @@ const STEPS = [
   { name: 'concert', cmd: node('concert') },
   { name: 'sol', cmd: node('sol') },
   { name: 'mobilier', cmd: node('mobilier') },
+  { name: 'ouvertures', cmd: node('ouvertures') },
   { name: 'dorures', cmd: node('dorures') },
   { name: 'saison', cmd: node('saison') },
   { name: 'hud', cmd: node('hud') },

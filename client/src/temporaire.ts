@@ -9,7 +9,7 @@
 // Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CHANTIERS, groundAt, HERAS_LINES, HERAS_PANEL, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAUBAN_HALF } from '@shared/world';
+import { BUS, CHANTIERS, EDGE, GATE, GATE_LIFT, GATE_PIVOT, groundAt, HERAS_LINES, HERAS_PANEL, SEP_W, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAN, VAUBAN_HALF } from '@shared/world';
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -260,6 +260,145 @@ function contents(out: THREE.BufferGeometry[]): void {
     out.push(paint(box(s, s, s, x, z + s / 2, -y), tone(0xd9d0bd, k)), paint(box(s + 0.02, 0.03, s + 0.02, x, z + 0.02, -y), tone(0x6f6a60, k))); }
 }
 
+// ---------- Fermetures des quatre ouvertures (T33a) ----------
+// Positions et collisions : shared/world.ts (CLOSURE_BOXES, GATE). Tout est fixe et va dans les deux maillages du décor
+// temporaire (aucun draw call de plus), sauf les deux lisses des barrières levantes (un maillage instancié, gateArms).
+const RED = 0xc5372c, WHITE = 0xe8e6df, IRON = 0x1d2523, GOLD = 0xc8a445;
+// Séparateur de voie en plastique lesté, module de longueur len le long de x local, rouge ou blanc, pied sali. On ne le voit
+// jamais que du côté +z (la place) : dessus et flanc +z seulement, 8 triangles par module.
+function separator(len: number, c: number): THREE.BufferGeometry {
+  const pr = [[-0.07, 0.78], [0.07, 0.78], [0.09, 0.62], [0.24, 0.1], [0.24, 0]], l = (len - 0.05) / 2, pos: number[] = [], nor: number[] = [], idx: number[] = [];
+  for (let k = 0; k < 4; k++) { const [z0, y0] = pr[k], [z1, y1] = pr[k + 1], d = Math.hypot(z1 - z0, y1 - y0), b = pos.length / 3;
+    pos.push(-l, y0, z0, l, y0, z0, l, y1, z1, -l, y1, z1); for (let q = 0; q < 4; q++) nor.push(0, (z1 - z0) / d, (y0 - y1) / d); idx.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return paint(g, y => y < 0.09 ? mix(c, 0x5a5348, 0.6) : y > 0.7 ? mix(c, 0xffffff, 0.15) : c);
+}
+// Ligne de séparateurs de (x0, y0) à (x1, y1) ; le flanc visible est à droite du sens de parcours (comme les pictogrammes de herasLine).
+function sepLine(x0: number, y0: number, x1: number, y1: number, seed: number, out: THREE.BufferGeometry[]): void {
+  const r = rng(seed), L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 1.2)), h = Math.atan2(y1 - y0, x1 - x0);
+  for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+    out.push(separator(L / n, k % 2 ? WHITE : RED).applyMatrix4(T(x, groundAt(x, y), y, h + (r() - 0.5) * 0.06))); }
+}
+// Sens interdit (disque rouge à barre blanche, sans texte) sur poteau lesté ; la face regarde le cap h.
+function noEntry(x: number, y: number, h: number, out: THREE.BufferGeometry[], top = 2.15): void {
+  const m = T(x, groundAt(x, y), y, h), disc = (c: number, dx: number, ry: number) => paint(new THREE.CircleGeometry(0.36, 12).rotateY(ry).translate(dx, top, 0), c);
+  const parts = [paint(box(0.42, 0.09, 0.42, 0, 0.045, 0), 0x2b2c2e), paint(tubeY(top + 0.32, 0.032, 0, (top + 0.32) / 2, 0), 0x8f9497),
+    disc(RED, 0.05, Math.PI / 2), disc(0xa9adaf, 0.04, -Math.PI / 2), paint(box(0.014, 0.125, 0.54, 0.058, top, 0), WHITE)];
+  for (const g of parts) out.push(g.applyMatrix4(m));
+}
+// Rue Royale : emprise de chantier de chaque côté (séparateurs, clôture, tas, palette), armoires des barrières, îlot central.
+function closureNorth(out: THREE.BufferGeometry[]): void {
+  const r = rng(71), Y = GATE.y;
+  for (const sx of [-1, 1]) {
+    const lo = sx > 0 ? GATE_PIVOT + 0.4 : -EDGE.royaleHalf + 0.1, hi = sx > 0 ? EDGE.royaleHalf - 0.1 : -GATE_PIVOT - 0.4, mid = (lo + hi) / 2;
+    sepLine(lo, Y - 0.15, hi, Y - 0.15, 5 + sx, out);
+    herasLine(lo - 0.1, Y + 0.6, hi + 0.1, Y + 0.6, 60 + sx, 2, 0.5, out);   // parcourue vers l'est : pictogrammes vers la place
+    heap(mid + sx * 0.9, Y + 1.2, 0.75, 0.8, sx > 0 ? 0xb9a27a : 0x8f8a80, out); pallet(mid - sx * 1.1, Y + 1.15, 0.1, sx > 0 ? 1 : 2, out, r);
+    const m = T(sx * GATE_PIVOT, 0, Y, 0);   // armoire : socle, coffre, capot orange, feu
+    for (const g of [paint(box(0.5, 0.06, 0.6, 0, 0.03, 0), 0x77756f), paint(box(0.36, 1.06, 0.46, 0, 0.59, 0), 0xd9d7cf), paint(box(0.4, 0.05, 0.5, 0, 1.14, 0), 0xe0662a), paint(box(0.1, 0.12, 0.1, 0, 1.22, 0), 0xf0a020)]) out.push(g.applyMatrix4(m));
+  }
+  // îlot : bordure béton, fourches où reposent les lisses, balise rayée et pictogramme travaux tournés vers la place
+  const m = T(0, 0, Y, 0), parts = [paint(box(0.56, 0.2, 1.06, 0, 0.1, 0), 0xbdbab1), paint(tubeY(1.9, 0.03, 0, 1.15, 0.36), 0x8f9497)];
+  for (const sx of [-1, 1]) parts.push(paint(tubeY(0.78, 0.028, sx * 0.17, 0.59, 0), 0x8f9497), paint(box(0.07, 0.1, 0.2, sx * 0.17, 0.95, 0), 0x3a3c3f));
+  for (let k = 0; k < 5; k++) parts.push(paint(box(0.16, 0.2, 0.05, 0, 0.3 + k * 0.2, 0.5), k % 2 ? WHITE : RED));
+  parts.push(twoSided(inCell(new THREE.PlaneGeometry(0.62, 0.62).translate(0, 1.85, 0.4), 'works', true)));
+  for (const g of parts) out.push(g.applyMatrix4(m));
+}
+// Pont : séparateurs sur toute la largeur, clôture derrière, deux sens interdits, chantier (tas, palettes, mini-pelle).
+function closureSouth(out: THREE.BufferGeometry[]): void {
+  const B = EDGE.bridgeHalf, Y = -168.85, r = rng(83);
+  sepLine(B - 0.1, Y, -B + 0.1, Y, 9, out);
+  herasLine(B - 0.2, Y - 0.75, -B + 0.2, Y - 0.75, 77, 3, 0.3, out);   // parcourue vers l'ouest : pictogrammes vers la place
+  for (const x of [-9.5, 9.5]) noEntry(x, Y - 0.4, Math.PI / 2, out);
+  heap(-11, Y - 1.75, 1.1, 0.9, 0x8f8a80, out); heap(4.5, Y - 1.8, 0.9, 0.7, 0xb9a27a, out);
+  pallet(-4, Y - 1.6, 0.2, 1, out, r); pallet(-1.6, Y - 1.7, 1.7, 3, out, r); pallet(14, Y - 1.6, 0.1, 2, out, r);
+  digger(9.5, Y - 1.8, 0.15, out);
+}
+// Grille des Tuileries, fermée : soubassement de pierre et barreaux à fers de lance dorés de part et d'autre, portail central
+// à deux vantaux plus haut (cintré), montants dorés. Dans le plan du mur de soutènement (x = bord du monde).
+function closureEast(out: THREE.BufferGeometry[]): void {
+  const X = 106.3, H = EDGE.gateHalf, G = 3.1, add = (g: THREE.BufferGeometry, c: number) => out.push(paint(g, c));
+  const tip = (y: number, z: number, k = 1) => add(new THREE.ConeGeometry(0.04 * k, 0.22 * k, 3, 1, true).translate(X, z + 0.11 * k, -y), GOLD);
+  for (const s of [-1, 1]) {
+    const y0 = s * G, y1 = s * H, mid = (y0 + y1) / 2, len = H - G;
+    add(box(0.42, 0.5, len, X, 0.25, -mid), 0xcbbd9c); add(box(0.48, 0.06, len, X, 0.53, -mid), 0xb9aa88);
+    for (const z of [0.82, 2.78]) add(box(0.05, 0.07, len, X, z, -mid), IRON);
+    for (let y = G + 0.3; y < H - 0.1; y += 0.25) { add(tubeY(2.5, 0.016, X, 1.8, -s * y), IRON); tip(s * y, 3.05); }
+    for (let k = 1; k <= 3; k++) { const y = s * (G + k * len / 4); add(box(0.13, 3.0, 0.13, X, 2.05, -y), IRON); tip(y, 3.55, 2); }
+    // montant du portail et vantail
+    add(box(0.32, 4.4, 0.32, X, 2.2, -y0), IRON); add(box(0.4, 0.1, 0.4, X, 4.42, -y0), GOLD); tip(y0, 4.47, 3);
+    for (let y = 0.2; y < G - 0.2; y += 0.19) { const top = 3.25 + 0.75 * Math.cos(y / G * Math.PI / 2); add(tubeY(top - 0.15, 0.018, X, (top + 0.15) / 2, -s * y), IRON); tip(s * y, top, 1.2); }
+    for (const z of [0.2, 1.15, 3.05]) add(box(0.06, 0.09, G - 0.16, X, z, -s * G / 2), IRON);
+    add(box(0.1, 3.9, 0.1, X, 2.05, -s * 0.07), IRON);
+  }
+  add(box(0.12, 0.26, 0.34, X - 0.03, 1.15, 0), GOLD);   // serrure
+}
+// Autocar de tourisme générique (sans marque ni livrée), 12 m le long de x local, avant vers +x, portes du côté +z.
+function coach(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void {
+  const m = T(x, groundAt(x, y), y, h), C = 0xe3e1d9, D = 0x2c2f33, parts: THREE.BufferGeometry[] = [];
+  const P = (g: THREE.BufferGeometry, c: number) => parts.push(paint(g, c));
+  P(box(11.9, 0.34, 2.46, 0, 0.5, 0), D);                                        // bas de caisse
+  parts.push(paint(box(11.96, 0.72, 2.5, 0, 1.03, 0), yy => mix(0xb9b7b0, C, (yy - 0.67) / 0.5)));   // flancs, salis vers le bas
+  P(box(11.97, 0.1, 2.52, 0, 1.31, 0), 0x6d8796);   // flancs, filet gris-bleu
+  const glass = (g: THREE.BufferGeometry) => parts.push(paint(g, yy => mix(0x1a2329, 0x5d7382, (yy - 1.4) / 1.1)));   // reflet du ciel vers le haut
+  glass(box(11.8, 1.02, 2.47, 0, 1.9, 0));                                       // bandeau vitré
+  for (let k = 0; k < 9; k++) P(box(0.1, 1.02, 2.5, -5.9 + k * 1.475, 1.9, 0), C);   // montants
+  P(box(11.96, 0.4, 2.5, 0, 2.61, 0), C); P(box(11.6, 0.14, 2.2, 0, 2.88, 0), tone(C, 0.93)); P(box(2.6, 0.2, 1.7, -3.2, 3.02, 0), 0xc9c8c2);   // pavillon, climatisation
+  glass(box(0.06, 1.3, 2.3, 5.97, 1.8, 0)); P(box(0.07, 0.24, 1.5, 5.975, 2.6, 0), 0x0f1214); glass(box(0.06, 0.8, 2.0, -5.97, 2.0, 0));   // pare-brise, girouette éteinte, lunette
+  for (const s of [-1, 1]) { P(box(0.05, 0.14, 0.34, 5.985, 0.86, s * 0.9), 0xf2efe0); P(box(0.05, 0.1, 0.16, 5.985, 0.86, s * 1.14), 0xe8922c);
+    P(box(0.3, 0.26, 0.1, 6.08, 2.2, s * 1.33), D); P(box(0.05, 0.3, 0.2, -5.985, 1.1, s * 1.0), 0xb3261e); }
+  P(box(0.14, 0.3, 2.5, 5.96, 0.5, 0), D); P(box(0.14, 0.3, 2.5, -5.96, 0.5, 0), D);
+  for (const dx of [4.9, -1.2]) { P(box(0.9, 1.9, 0.03, dx, 1.3, 1.265), tone(C, 0.88)); glass(box(0.74, 0.9, 0.03, dx, 1.85, 1.275)); P(box(0.03, 1.9, 0.03, dx, 1.3, 1.285), D); }   // portes
+  for (const dx of [1.0, 2.6]) P(box(1.4, 0.5, 0.03, dx, 0.98, 1.262), tone(C, 0.94));   // trappes de soute (le flanc -z, hors du monde, ne se voit jamais : sans détails)
+  for (const ax of [3.95, -3.35]) for (const s of [-1, 1]) {
+    P(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 10).rotateX(Math.PI / 2).translate(ax, 0.5, s * 1.15), 0x16171a);
+    if (s > 0) { P(new THREE.CircleGeometry(0.58, 12, 0, Math.PI).translate(ax, 0.5, 1.268), 0x101113); P(new THREE.CircleGeometry(0.28, 10).translate(ax, 0.5, 1.305), 0x9a9da0); }   // passage de roue, jante
+  }
+  for (const g of parts) out.push(g.applyMatrix4(m));
+}
+// Camionnette de chantier générique (sans marque), 5,3 m le long de x local, avant vers +x : fourgon blanc, bande jaune, gyrophare.
+function van(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void {
+  const m = T(x, groundAt(x, y), y, h), C = 0xe9e8e3, D = 0x2c2f33, parts: THREE.BufferGeometry[] = [];
+  const P = (g: THREE.BufferGeometry, c: number) => parts.push(paint(g, c));
+  P(box(5.3, 0.3, 1.94, 0, 0.45, 0), D);
+  P(box(3.5, 1.78, 1.98, -0.9, 1.47, 0), C); P(box(3.51, 0.16, 2.0, -0.9, 0.98, 0), 0xe0b020);   // fourgon, bande jaune
+  P(box(1.25, 1.0, 1.98, 1.45, 1.08, 0), C); P(box(0.95, 0.74, 1.9, 1.3, 1.95, 0), C); P(box(0.8, 0.5, 1.94, 2.25, 0.84, 0), C);   // cabine, capot
+  for (const g of [box(0.05, 0.86, 1.74).rotateZ(0.5).translate(1.97, 1.9, 0), box(0.66, 0.5, 1.94, 1.36, 1.9, 0)]) parts.push(paint(g, yy => mix(0x1a2329, 0x5d7382, (yy - 1.6) / 0.7)));   // pare-brise incliné, vitres de portière
+  for (const s of [-1, 1]) { P(box(0.05, 0.14, 0.3, 2.66, 0.86, s * 0.72), 0xf2efe0); P(box(0.05, 0.34, 0.14, -2.66, 1.2, s * 0.86), 0xb3261e);
+    for (const ax of [1.75, -1.7]) { P(new THREE.CircleGeometry(0.42, 10, 0, Math.PI).rotateY(s > 0 ? 0 : Math.PI).translate(ax, 0.38, s * 1.0), 0x101113);
+      P(new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12).rotateX(Math.PI / 2).translate(ax, 0.36, s * 0.9), 0x16171a);
+      P(new THREE.CircleGeometry(0.2, 8).rotateY(s > 0 ? 0 : Math.PI).translate(ax, 0.36, s * 1.035), 0x9a9da0); } }
+  P(box(0.3, 0.1, 1.1, 0.9, 2.41, 0), 0xf0a020);   // rampe de gyrophares
+  for (const g of parts) out.push(g.applyMatrix4(m));
+}
+// Avenue : autocar et camionnette en travers, séparateurs autour, sens interdit dans l'intervalle.
+function closureWest(out: THREE.BufferGeometry[]): void {
+  coach(BUS.x, BUS.y, Math.PI / 2, out); van(VAN.x, VAN.y, -Math.PI / 2, out);
+  sepLine(SEP_W, VAN.y + VAN.hh + 0.1, SEP_W, BUS.y - BUS.hh - 0.1, 31, out);
+  sepLine(SEP_W, BUS.y + BUS.hh + 0.05, SEP_W, EDGE.avenueHalf - 0.05, 32, out);
+  sepLine(SEP_W, -EDGE.avenueHalf + 0.05, SEP_W, VAN.y - VAN.hh - 0.05, 33, out);
+  noEntry(SEP_W - 0.55, (VAN.y + VAN.hh + BUS.y - BUS.hh) / 2, 0, out);
+}
+let tempMat: THREE.MeshBasicMaterial | null = null;
+const material = () => tempMat ??= new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: 0.5 });
+/** Lisses des deux barrières levantes de la rue Royale : un maillage instancié (un draw call), même matériau que le décor
+ *  temporaire. update() relit la levée courante (GATE_LIFT, shared/world.ts) et ne touche aux matrices que si elle a changé. */
+export function gateArms(): { mesh: THREE.InstancedMesh; update(): void } {
+  const L = GATE_PIVOT - 0.22, n = 10, parts: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < n; k++) parts.push(paint(box(L / n, 0.13, 0.07, (k + 0.5) * L / n, 0, 0), k % 2 ? WHITE : RED));
+  parts.push(paint(box(0.7, 0.2, 0.12, -0.28, 0, 0), 0x3a3c3f));   // contrepoids
+  for (const s of [1, -1]) parts.push(paint(new THREE.CircleGeometry(0.22, 12).rotateY(s > 0 ? 0 : Math.PI).translate(L * 0.5, -0.03, s * 0.036), RED),
+    paint(new THREE.CircleGeometry(0.1, 10).rotateY(s > 0 ? 0 : Math.PI).translate(L * 0.5, -0.03, s * 0.042), WHITE));
+  const mesh = new THREE.InstancedMesh(bakeLight(mergeGeometries(parts)!), material(), 2); mesh.name = 'ouv-lisses';
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, -GATE.y), 9.5);   // lisse baissée ou levée
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), shown = [-1, -1];
+  const api = { mesh, update() {
+    for (let side = 0; side < 2; side++) { const l = GATE_LIFT[side]; if (l === shown[side]) continue; shown[side] = l;
+      e.set(0, side ? Math.PI : 0, l * l * (3 - 2 * l) * 1.4, 'YXZ'); m.compose(p.set((side ? 1 : -1) * GATE_PIVOT, 0.98, -GATE.y), q.setFromEuler(e), one);
+      mesh.setMatrixAt(side, m); mesh.instanceMatrix.needsUpdate = true; } } };
+  api.update(); return api;
+}
+
 // ---------- Assemblage ----------
 // Éclairage cuit dans les couleurs de sommets : ciel + soleil bas d'hiver (même direction que scene.ts), réglé à l'œil pour
 // rendre comme les objets voisins en Lambert. Les plans minces (grillage, bâches, panneaux) ont une copie retournée.
@@ -278,10 +417,11 @@ export function tempMeshes(): THREE.Mesh[] {
   CHANTIERS.forEach((c, i) => herasRect(c, 40 + i * 11, parts));
   HERAS_LINES.forEach(([x0, y0, x1, y1], i) => herasLine(x1, y1, x0, y0, 90 + i * 7, i === 0 ? 4 : 0, i === 0 ? 0.15 : 0, parts));   // parcourues à l'envers : pictogrammes vers la place
   contents(parts);   // la tranchée est construite dans contents, une seule fois
+  closureNorth(parts); closureSouth(parts); closureEast(parts); closureWest(parts);   // ouvertures fermées (T33a)
   if (!parts.length) return [];
   const halves: THREE.BufferGeometry[][] = [[], []], c = new THREE.Vector3();
   for (const g of parts) { g.computeBoundingBox(); g.boundingBox!.getCenter(c); halves[-c.z >= -20 ? 0 : 1].push(bakeLight(g)); }
-  const mat = new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: 0.5 });
+  const mat = material();
   return halves.filter(h => h.length).map((h, i) => { const m = new THREE.Mesh(mergeGeometries(h)!, mat); m.name = i ? 'd6-sud' : 'd6-nord'; m.matrixAutoUpdate = false; return m; });
 }
 
