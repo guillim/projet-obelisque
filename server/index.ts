@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { WORLD } from '../shared/world';
-import { AI_CARS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, SEND_HZ } from '../shared/proto';
-import { makeTraffic, stepTraffic, type AiCar } from '../shared/traffic';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ } from '../shared/proto';
+import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
 import { recordTake, takeAllowed, TAKE_SAFE_NET } from '../shared/takedown';
@@ -15,7 +15,7 @@ const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/d
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
 interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; emo: { last: number } }
-interface Car { x: number; y: number; h: number; owner: number }
+interface Car { x: number; y: number; h: number; owner: number; src: number }   // src : voiture automatique d'origine d'une place de réserve (k * 1000 + teinte), -1 sinon
 interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]> }
 
 const rooms: Room[] = [];
@@ -27,7 +27,7 @@ const num = (v: unknown, lo: number, hi: number, d = 0) => (typeof v === 'number
 
 function pickRoom(): Room {
   let room = rooms.find(r => r.players.size < MAX_PLAYERS);
-  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SPAWNS.map(([x, y, h]) => ({ x, y, h, owner: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map() }; rooms.push(room); }
+  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SLOTS.map(([x, y, h]) => ({ x, y, h, owner: -1, src: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map() }; rooms.push(room); }
   return room;
 }
 function send(p: Player, o: unknown): void { if (p.ws.readyState === 1) { const s = JSON.stringify(o); stats.bytesOut += s.length; p.ws.send(s); } }
@@ -83,6 +83,21 @@ function onMessage(room: Room, p: Player, raw: string): void {
       const ok = !!c && p.ready && p.car === -1 && c.owner === -1 && (msg.re === true || Math.hypot(c.x - p.x, c.y - p.y) < 9);
       if (ok) { c.owner = p.id; p.car = i; if (msg.re === true) { c.x = p.x; c.y = p.y; c.h = p.h; } }
       send(p, { t: 'claimed', i, ok });
+      break;
+    }
+    case 'claimAi': {
+      // Prendre une voiture de la circulation (T21) : à pied, debout, à portée de portière (marge pour le retard réseau), la voiture
+      // arrêtée ; elle devient une voiture partagée sur une place de réserve, et une remplaçante reviendra par la rue Royale.
+      const k = num(msg.k, 0, room.ai.length - 1, -1) | 0, a = room.ai[k];
+      let i = -1;
+      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
+        i = pickSpare(room.cars, [...room.players.values()].filter(q => q.ready && q.lastMs));
+        if (i >= 0) {
+          Object.assign(room.cars[i], { x: a.st.x, y: a.st.y, h: a.st.h, owner: p.id, src: k * 1000 + a.gen });
+          p.car = i; retireAi(room.ai, k, replaceDelay(k, a.gen));
+        }
+      }
+      send(p, { t: 'claimed', i, ok: i >= 0, k });
       break;
     }
     case 'release': {
@@ -181,9 +196,11 @@ function tick(): void {
     const ps: number[][] = [];
     for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z)]);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
-    const obs: { x: number; y: number }[] = [...room.cars]; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0) obs.push(p);
-    stepTraffic(room.ai, obs, 1 / SEND_HZ);
-    broadcast(room, { t: 's', p: ps, c: room.cars.map(c => [r2(c.x), r2(c.y), r2(c.h), c.owner]), a: room.ai.map(c => Math.round(c.s * 10) / 10) });
+    // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
+    const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0) foot.push(p);
+    stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot);
+    broadcast(room, { t: 's', p: ps, c: room.cars.map((c, i) => i < CAR_SPAWNS.length ? [r2(c.x), r2(c.y), r2(c.h), c.owner] : [r2(c.x), r2(c.y), r2(c.h), c.owner, c.src]),
+      a: room.ai.map(c => c.gone > 0 ? -1 : Math.round(c.s * 10) / 10), g: room.ai.map(c => c.gen) });
   }
 }
 

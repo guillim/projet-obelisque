@@ -1,17 +1,17 @@
 import * as THREE from 'three';
-import { carVsCircle, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
+import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { AI_CARS, CAR_SPAWNS, COINS, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, COINS, pickSpare, spareHidden, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { collideStatics, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
-import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
+import { aiTakeable, makeTraffic, replaceDelay, restoreAi, retireAi, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { beginPunch, beginTake, canPunch, canTake, free, lunging, stepLunge, tickActor } from '@shared/actor';
 import { A_HUG, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
-import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
+import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
-import { BLOCKS, ISLAND, PLAZA, PROP_DRAG, pushFromProps, START_LINE, STATICS, WORLD } from '@shared/world';
+import { BLOCKS, ISLAND, PLAZA, pushFromProps, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_TAKE, ACT_TAKEN, actDuration, buildPeople } from './people';
@@ -20,7 +20,7 @@ import { holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, RISE_RATE
 import { initInput, keyAction, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
-import { claim, connect, net, sampleRemotes, sendEmote, sendHit, sendHug, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
+import { claim, claimAi, connect, net, sampleRemotes, sendEmote, sendHit, sendHug, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -49,14 +49,18 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 const el2 = (id: string) => document.getElementById(id)!;
 // --- État de jeu ---
 interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number }
-const cars: CarEntity[] = CAR_SPAWNS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0 }));
+const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0 }));
 const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
 const AI_N = AI_CARS, ai = makeTraffic(AI_N), fx = buildEffects(scene);
 // Rendu de toutes les voitures (joueurs puis circulation) : deux modèles en alternance, instanciés
-const fleet = buildFleet(scene, [...cars.map((_, i) => i % 2), ...ai.map((_, i) => (i + 1) % 2)], [...CAR_SPAWNS.map(c => c[3]), ...ai.map((_, i) => TRAFFIC_COLORS[i % TRAFFIC_COLORS.length])]);
+// (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
+const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
+const fleetModels = [...cars.map((_, i) => i % 2), ...ai.map((_, i) => aiModel(i))], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0))];
+const fleet = buildFleet(scene, fleetModels, fleetColors);
+const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 const allCarStates = [...carStates, ...ai.map(c => c.st)];
-const obstacles: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
+const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
 // Tous les humains passent par le même rendu instancié
 const PED_N = 36, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;   // promeneurs d'abord, puis moi, puis les autres
 const people = buildPeople(scene, SLOT_MAX, blobTex());
@@ -113,6 +117,7 @@ const myState = () => mode === 'car'
 
 function enterCar(): void {
   if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy()) return;
+  if (nearCar >= cars.length) { takeAi(nearCar - cars.length); return; }
   const i = nearCar; entering = true;
   sendState(myState());
   void claim(i).then(ok => {
@@ -121,6 +126,30 @@ function enterCar(): void {
     withFade(() => { driving = i; camH = cars[i].s.h; cars[i].remote = false; setMode('car'); });
   });
 }
+// T21 : prendre une voiture de la circulation arrêtée. Pas de scène de « vol » : le conducteur s'efface, la voiture devient une
+// voiture partagée sur une place de réserve, à la même pose et de même teinte ; une remplaçante reviendra plus tard par la rue Royale.
+function adoptAi(j: number, k: number): void {
+  const a = ai[k].st, c = cars[j];
+  Object.assign(c.s, makeCar(a.x, a.y, a.h)); c.px = a.x; c.py = a.y; c.ph = a.h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0;
+  carSrc[j] = k * 1000 + ai[k].gen; fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, ai[k].gen);
+}
+function takeAi(k: number): void {
+  if (!aiTakeable(ai[k], walker.x, walker.y)) return;
+  const drive = (j: number) => withFade(() => { driving = j; camH = cars[j].s.h; cars[j].remote = false; setMode('car'); });
+  if (!net.online) {
+    const j = pickSpare(cars.map((c, i) => ({ x: c.s.x, y: c.s.y, owner: i === driving ? 0 : -1 })), [walker, ...remotes]);
+    if (j < 0) return;
+    adoptAi(j, k); retireAi(ai, k, replaceDelay(k, ai[k].gen)); drive(j); return;
+  }
+  entering = true; sendState(myState());
+  void claimAi(k).then(j => {
+    entering = false;
+    if (j < 0 || mode !== 'foot') return;
+    if (ai[k].gone === 0) { adoptAi(j, k); retireAi(ai, k, Infinity); }   // en ligne, la remplaçante viendra du serveur
+    drive(j);
+  });
+}
+function knockPropBy(s: CarState, i: number, v: number): void { world.knockProp(i, s.vx, s.vy, nowMs); sendProp(i, s.vx / v, s.vy / v); }
 function leaveCarTo(x: number, y: number, h: number): void {
   walker.x = wPrev.x = x; walker.y = wPrev.y = y; walker.h = wPrev.h = h; walker.vx = walker.vy = 0;
   footYaw = h; driving = -1; setMode('foot');
@@ -384,6 +413,7 @@ function syncNet(now: number): void {
     }
   }
   if (!net.online) return;
+  for (let i = CAR_SPAWNS.length; i < cars.length; i++) carSrc[i] = net.carSrc[i];   // places de réserve : teinte d'origine (T21)
   // Voitures libres que je ne suis pas en train de pousser : elles suivent la position du serveur.
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i], p = net.carPos[i];
@@ -445,12 +475,21 @@ function stepNpcs(): void {
 
 function step(): void {
   if (!net.online) stepDummy();
-  obstacles.length = 0;
+  obstacles.length = 0; folk.length = 0;
   for (const c of cars) obstacles.push(c.s);
-  if (mode === 'foot') obstacles.push(walker);
-  for (const r of remotes) if (r.m === 0) obstacles.push(r);
-  stepTraffic(ai, obstacles, DT);
+  // T21 : les voitures automatiques freinent pour toute personne sur leur trajectoire (moi, autres joueurs, mannequin, promeneurs ;
+  // en ligne, les promeneurs sont propres à chaque téléphone et la circulation suit le serveur : ils n'en font pas partie)
+  if (mode === 'foot') folk.push(walker);
+  for (const r of remotes) if (r.m === 0) folk.push(r);
+  if (!net.online) {
+    for (let i = 0; i < crowdShown; i++) folk.push(pedSt[i]);
+    for (let i = 0; i < AI_N; i++) if (ai[i].gone === Infinity) ai[i].gone = 5;   // de nouveau hors ligne : la remplaçante revient d'elle-même
+  }
+  stepTraffic(ai, obstacles, DT, folk, !net.online);
   if (net.online && net.aiS) for (let i = 0; i < AI_N && i < net.aiS.length; i++) {
+    // Voiture prise (partie) ou remplaçante revenue, d'après le serveur
+    if (net.aiS[i] < 0) { if (ai[i].gone === 0) retireAi(ai, i, Infinity); continue; }
+    if (ai[i].gone > 0) { restoreAi(ai, i, net.aiS[i], net.aiG?.[i] ?? ai[i].gen + 1); continue; }
     // En ligne, la circulation suit celle du serveur (correction douce de l'abscisse sur la voie)
     const L = laneLength(LANES[ai[i].lane]); let d = (net.aiS[i] - ai[i].s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
     ai[i].s += Math.abs(d) > 30 ? d : d * 0.06;
@@ -482,6 +521,12 @@ function step(): void {
       if (sj && !si && !a.remote && (a.s.x !== ax || a.s.y !== ay)) a.touched = nowMs + TOUCH_MS;
     }
   }
+  // Voitures libres (poussées par une autre, ou qui glissent encore) : le mobilier les arrête ou se couche, comme pour la voiture
+  // conduite (plus loin) ; rien ne traverse une borne (T21, relecture de D-3)
+  for (let i = 0; i < cars.length; i++) if (i !== driving && simulated(i)) {
+    const s = cars[i].s; if (s.vx * s.vx + s.vy * s.vy < 0.01) continue;
+    carVsProps(s, carCfg, world.props, (k, v) => { knockPropBy(s, k, v); thud(0.5); });
+  }
 
   if (mode === 'car') {
     const c = cars[driving], ps = c.s;
@@ -501,12 +546,7 @@ function step(): void {
       else { const dx = pd.st.x - ps.x, dy = pd.st.y - ps.y, d = Math.hypot(dx, dy) || 1; pd.st.x += dx / d * 0.08; pd.st.y += dy / d * 0.08; }
     }
     // Mobilier : potelets et feux se couchent sous un vrai choc, sinon ils arrêtent la voiture
-    for (let i = 0; i < world.props.length; i++) {
-      const q = world.props[i]; if (q.down || Math.abs(q.x - ps.x) > 4 || Math.abs(q.y - ps.y) > 4) continue;
-      const imp = carVsCircle(ps, carCfg, q.x, q.y, q.r, false); if (imp < 0) continue;
-      if (speed > KNOCK_SPEED) { world.knockProp(i, ps.vx, ps.vy, nowMs); sendProp(i, ps.vx / speed, ps.vy / speed); const k = PROP_DRAG[q.kind]; ps.vx *= k; ps.vy *= k; thud(0.8); shake = Math.max(shake, 0.5); }
-      else { carVsCircle(ps, carCfg, q.x, q.y, q.r, true); if (ps.hit > 1) thud(0.4); }
-    }
+    if (carVsProps(ps, carCfg, world.props, (i, v) => { knockPropBy(ps, i, v); thud(0.8); shake = Math.max(shake, 0.5); }) > 0 && ps.hit > 1) thud(0.4);
     // Joueurs à pied (et mannequin) : le choc leur est transmis, ils sont projetés
     for (const r of remotes) {
       if (r.m !== 0 || r.tilt > 0.3 || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
@@ -550,6 +590,8 @@ function step(): void {
       if (!carFree(i)) continue;
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; }
     }
+    // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
+    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; nearCar = cars.length + k; } }
   }
   // Pièces d'or
   if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, true)); } }
@@ -588,8 +630,8 @@ function drawMap(): void {
   mc.fillStyle = '#f0bf4a'; mc.fillRect(X(0) - 3.5, Y(0) - 3.5, 7, 7);
   mc.strokeStyle = '#fff'; mc.lineWidth = 2; mc.setLineDash([4, 3]); mc.beginPath(); mc.moveTo(X(START_LINE.x0), Y(0)); mc.lineTo(X(START_LINE.x1), Y(0)); mc.stroke(); mc.setLineDash([]);
   mc.fillStyle = '#ffd23f'; COINS.forEach(([x, y], i) => { if (!coinGot[i]) { mc.beginPath(); mc.arc(X(x), Y(y), 3, 0, 7); mc.fill(); } });
-  mc.fillStyle = 'rgba(210,214,222,0.8)'; for (const a of ai) mc.fillRect(X(a.st.x) - 2, Y(a.st.y) - 2, 4, 4);
-  cars.forEach((c, i) => { if (i === driving) return; mc.fillStyle = '#' + CAR_SPAWNS[i][3].toString(16).padStart(6, '0'); mc.fillRect(X(c.s.x) - 4, Y(c.s.y) - 4, 8, 8); });
+  mc.fillStyle = 'rgba(210,214,222,0.8)'; for (const a of ai) if (a.gone === 0) mc.fillRect(X(a.st.x) - 2, Y(a.st.y) - 2, 4, 4);
+  cars.forEach((c, i) => { if (i === driving || spareHidden(c.s.y)) return; mc.fillStyle = '#' + fleetColors[i].toString(16).padStart(6, '0'); mc.fillRect(X(c.s.x) - 4, Y(c.s.y) - 4, 8, 8); });
   for (const r of remotes) { mc.fillStyle = r.id === DUMMY ? '#ff9fbd' : '#7be08a'; mc.beginPath(); mc.arc(X(r.x), Y(r.y), 4.5, 0, 7); mc.fill(); }
   const me2 = mode === 'car' ? cars[driving].s : walker, h = mode === 'car' ? me2.h : footYaw;
   mc.save(); mc.translate(X(me2.x), Y(me2.y)); mc.rotate(-h); mc.fillStyle = '#fff'; mc.strokeStyle = '#2a2233'; mc.lineWidth = 2;
@@ -704,7 +746,8 @@ function render(alpha: number, dt: number): void {
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch);
   });
-  for (let i = 0; i < AI_N; i++) fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h);
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
+  for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   fleet.commit(dt); fx.update(nowMs);
   for (let i = 0; i < PED_N; i++) {
     const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; }
