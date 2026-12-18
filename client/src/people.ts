@@ -10,13 +10,15 @@ import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
-// angry : sur le point de frapper (riposte) : froncement de sourcils (T4)
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean }
+// angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean }
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void;
   /** Prépare l'image : niveau de détail selon la distance à (cx, cz) ; avec cam, les personnes simplifiées hors du champ ne sont pas dessinées. */
   commit(cx?: number, cz?: number, cam?: THREE.Camera): void; profileOf(i: number): number;
+  /** Hauteur du haut de la tête de la personne i debout (m, cheveux compris), selon son profil : les bulles d'émoji s'y posent. */
+  height(i: number): number;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -193,7 +195,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const prio = new Uint8Array(n), gy = new Float32Array(n), wasNear = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
-  const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
+  const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), smileA = new Float32Array(n), snap = new Uint8Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons), temps depuis le début d'une chute
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n), fallT = new Float32Array(n);
   // Temps passé immobile : les attentes à gestes (bras croisés, parler) ne viennent qu'après quelques secondes debout, en fondu lent
@@ -261,6 +263,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   return {
     ready: Promise.all(pending).then(() => undefined),
     profileOf: i => prof[i],
+    height: i => META.profiles[prof[i]].height,
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
@@ -289,7 +292,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       const sp0 = spd[i]; spd[i] += (q.speed - spd[i]) * ease(9);
       // Virage et élan : vitesse de rotation du cap et accélération, lissées (lues plus bas pour pencher le corps)
       let dh = q.h - lh[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); lh[i] = q.h;
-      yawR[i] += ((dt > 0 ? Math.max(-6, Math.min(6, dh / dt)) : 0) - yawR[i]) * (fresh ? 1 : ease(7)); acl[i] += ((dt > 0 ? (spd[i] - sp0) / dt : 0) - acl[i]) * (fresh ? 1 : ease(6)); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4); hangA[i] += ((q.hang ?? 0) - hangA[i]) * ease(5);
+      yawR[i] += ((dt > 0 ? Math.max(-6, Math.min(6, dh / dt)) : 0) - yawR[i]) * (fresh ? 1 : ease(7)); acl[i] += ((dt > 0 ? (spd[i] - sp0) / dt : 0) - acl[i]) * (fresh ? 1 : ease(6)); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4); smileA[i] += ((q.smile ? 0.7 : 0) - smileA[i]) * ease(3); hangA[i] += ((q.hang ?? 0) - hangA[i]) * ease(5);
       const sp = spd[i];
       // Visage : clignement toutes les 2 à 6 s (tirage propre à chacun), 120 ms (50 pour fermer, 70 pour rouvrir)
       if (!(Math.abs(t - nextBlink[i]) < 30)) nextBlink[i] = t + 0.3 + 5 * rnd(i);
@@ -301,7 +304,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       wince[i] += (hurt - wince[i]) * (hurt > wince[i] ? ease(25) : ease(2.2)); frown[i] += ((q.angry ? 1 : 0) - frown[i]) * ease(5);
       const wc = wince[i], ew = i * 4;
       exw[ew] = Math.max(blink, 0.45 * lullA[i]) * (1 - 0.7 * wc);   // bercé : paupières mi-closes
-      exw[ew + 1] = Math.max(hugA[i], lullA[i]) * (1 - wc);           // sourire pendant un câlin, et bercé
+      exw[ew + 1] = Math.max(hugA[i], lullA[i], smileA[i]) * (1 - wc);   // sourire pendant un câlin, bercé, et ami (T22)
       exw[ew + 2] = wc; exw[ew + 3] = frown[i] * (1 - wc) * (1 - hugA[i]);
       // Marche et course : le cycle avance avec la distance parcourue (une foulée du clip = sa longueur réelle à l'échelle du profil), les pieds ne glissent donc pas
       // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites

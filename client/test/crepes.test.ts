@@ -110,3 +110,15 @@ describe('contournement du camion', () => {
     }
   });
 });
+
+describe('amis (T22) et file', () => {
+  it('un promeneur pris ailleurs (ami qui suit quelqu\'un) n\'est ni attiré ni gardé dans la file', () => {
+    const peds = makePeds(N), q = makeCrepes(N), go: (PedGo | null)[] = new Array(N).fill(null);
+    seedCrepes(q, peds); const f = q.line[0], taken = (i: number) => i === f || i % 2 === 1;
+    for (let n = 0; n < 60 * 120; n++) {
+      go.fill(null); stepCrepes(q, peds, N, go, null, DT, taken); stepPeds(peds, [], DT, go);
+      for (const k of q.line) expect(taken(k)).toBe(false);
+    }
+    expect(q.hold[f]).toBe(0);
+  });
+});

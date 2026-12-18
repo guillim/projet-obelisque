@@ -45,6 +45,14 @@ await shot('joueur', [45.6, 1.75, 38.6, 47, 1.0, 40.5, 50]);
 const v = await p.evaluate(() => { const g = window.__game, q = g.peds[8]; q.st.x = 52.1; q.st.y = -39.3; q.st.vx = q.st.vy = 0; q.wait = 3; q.tx = q.st.x; q.ty = q.st.y;
   g.setWalker({ x: 50.9, y: -39.3, vx: 0, vy: 0, h: 0 }, 0); window.__tick(2); g.punch(); for (let k = 0; k < 10; k++) window.__tick(3); return { stag: q.st && q.stag, n: q.pc.n, x: q.st.x, y: q.st.y }; });
 check('le vendeur est frappé par-dessus le comptoir et reste dans le camion', (v.stag > 0 || v.n > 0) && v.x > 51.6 && v.x < 53.25, JSON.stringify(v));
+// Câlin du vendeur : cœurs et léthargie comme tout le monde, mais il ne devient l'ami de personne (il garde son comptoir)
+const hv = await p.evaluate(() => { const g = window.__game, q = g.peds[8], m = g.minds[8]; for (let k = 0; k < 40; k++) window.__tick(3);
+  Object.assign(q, { stag: 0, down: 0, tilt: 0, safe: 0, tk: 0, lull: 0, wait: 3 }); q.st.x = 52.1; q.st.y = -39.3; q.st.vx = q.st.vy = 0; q.tx = q.st.x; q.ty = q.st.y;
+  for (let i = 0; i < 36; i++) { const o = g.peds[i].st; if (i !== 8 && Math.hypot(o.x - 50.9, o.y + 39.3) < 4) { o.x = -70; o.y = 112 - i; } }   // la file s'écarte : le vendeur est le plus proche
+  g.setWalker({ x: 50.9, y: -39.3, vx: 0, vy: 0, h: 0 }, 0); window.__tick(3); g.hug(); for (let k = 0; k < 10; k++) window.__tick(3);
+  const a = { lull: q.lull, fr: m.fr }; for (let k = 0; k < 100; k++) window.__tick(6); return { ...a, x: q.st.x, y: q.st.y }; });
+// (le câlin vise la personne la plus proche : sans cela, c'est le premier de la file)
+check('câliné, le vendeur est engourdi mais ne devient pas un ami et reste dans le camion', hv.lull > 0 && hv.fr === 0 && hv.x > 51.6 && hv.x < 53.25 && hv.y > -41.2 && hv.y < -37.4, JSON.stringify(hv));
 check('aucune erreur de page', errs.length === 0, errs.join(' | '));
 await b.close();
 process.exit(fail ? 1 : 0);

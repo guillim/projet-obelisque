@@ -98,8 +98,9 @@ export function seedCrepes(q: Crepes, peds: Ped[], shown = peds.length): void {
 
 // Un pas. go : consignes déjà décidées (npc.ts) ; une consigne présente veut dire que le promeneur agit : il quitte la file.
 // La fonction remplit go pour ceux de la file. shown : promeneurs affichés (les autres ne font pas la queue).
-// me : moi à pied et debout (null sinon). Renvoie true quand on vient de me servir une crêpe.
-export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | null)[], me: { x: number; y: number; vx: number; vy: number } | null, dt: number): boolean {
+// me : moi à pied et debout (null sinon). taken(i) : promeneur pris ailleurs (ami qui suit quelqu'un, T22) : ni attiré, ni gardé
+// dans la file. Renvoie true quand on vient de me servir une crêpe.
+export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | null)[], me: { x: number; y: number; vx: number; vy: number } | null, dt: number, taken?: (i: number) => boolean): boolean {
   q.clock += dt; const ME = q.n; let mine = false;
   for (let k = 0; k <= q.n; k++) { if (q.cd[k] > 0) q.cd[k] = Math.max(0, q.cd[k] - dt); if (q.hold[k] > 0) q.hold[k] = Math.max(0, q.hold[k] - dt); }
   for (let i = 0; i < q.n; i++) if (peds[i].down > 0) q.hold[i] = 0;              // renversé : la crêpe tombe
@@ -124,7 +125,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       continue;
     }
     const p = peds[k];
-    if (k >= shown || p.down > 0 || p.stag > 0 || aloft(p) || go[k]) { drop(q, k, REJOIN_CD / 2); continue; }
+    if (k >= shown || p.down > 0 || p.stag > 0 || aloft(p) || go[k] || taken?.(k)) { drop(q, k, REJOIN_CD / 2); continue; }
     if (q.arr[k] >= 0 && Math.hypot(p.st.x - slot(j, S).x, p.st.y - S.y) > DROP) drop(q, k, REJOIN_CD / 2);
   }
   // Servi : le premier, arrivé, à l'heure prévue et au comptoir, repart avec sa crêpe.
@@ -175,7 +176,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       const off = rnd(q) * 12;                                                       // un peu de hasard dans le choix
       for (let i = 0; i < Math.min(shown, q.n); i++) {
         const p = peds[i], s = p.st;
-        if (i === VENDOR || p.lead >= 0 || go[i] || q.cd[i] > 0 || q.line.indexOf(i) >= 0 || !calmPed(p) || p.wait > 0 || p.amp < 0.4) continue;
+        if (i === VENDOR || p.lead >= 0 || go[i] || taken?.(i) || q.cd[i] > 0 || q.line.indexOf(i) >= 0 || !calmPed(p) || p.wait > 0 || p.amp < 0.4) continue;
         if (me && Math.hypot(me.x - s.x, me.y - s.y) < 4) continue;
         const d = Math.hypot(s.x - COUNTER.x, s.y - COUNTER.y), score = d + ((i * 7 + off * 13) % 12);
         if (d < ATTRACT_R && score < bd) { bd = score; best = i; }
