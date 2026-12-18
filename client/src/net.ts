@@ -19,6 +19,7 @@ export const net = {
   onPunch: (_from: number, _to: number, _k: number, _dx: number, _dy: number, _c: number) => { /* remplacé par le jeu */ },
   onTake: (_from: number, _to: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
   onKick: (_from: number, _to: number, _k: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
+  onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
 };
 
@@ -47,6 +48,7 @@ function open(): void {
       case 'punch': net.onPunch(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'take': net.onTake(msg.from, msg.to, msg.dx ?? 0, msg.dy ?? 0); break;
       case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0); break;
+      case 'emote': net.onEmote(msg.from, msg.e); break;
       case 'npc': net.onNpc(msg.from, msg.i, msg.k, msg.c ?? 0, msg.r ?? 0, msg.x, msg.y, msg.h); break;
       case 'tag': net.it = msg.it; net.onChange(); break;
       case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
@@ -90,6 +92,7 @@ export const sendPunch = (to: number, c: number) => tx({ t: 'punch', to, c });
 export const sendTake = (to: number) => tx({ t: 'take', to });
 export const sendKick = (to: number) => tx({ t: 'kick', to });
 export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
+export const sendEmote = (e: number) => tx({ t: 'emote', e });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
   if (!net.online) return Promise.resolve(true);

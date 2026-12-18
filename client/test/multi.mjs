@@ -147,5 +147,9 @@ const cTook = await C.evaluate(() => ({ mode: window.__game.mode(), j: window.__
 check('Chloé arrête une voiture de la circulation et y monte (place de réserve)', kAi >= 0 && aiStop.v < 0.2 && nearAi === kAi && cTook.mode === 'car' && cTook.j >= 6, JSON.stringify({ kAi, aiStop, nearAi, cTook }));
 const seenAi = await A.evaluate(([j, id, k]) => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { owner: g.net.carOwner[j], src: g.net.carSrc[j], gone: g.ai[k].gone > 0, car: r?.car }; }, [cTook.j, cTook.id, kAi]);
 check('Alice voit Chloé au volant de la voiture prise, sortie de la circulation', seenAi.owner === cTook.id && seenAi.car === cTook.j && seenAi.gone && Math.floor(seenAi.src / 1000) === kAi, JSON.stringify(seenAi));
+// Émoticône (T23) : l'émoji d'Alice est vu par Bob au-dessus d'elle ; une seconde émoticône dans la même seconde est refusée
+const ok1 = await A.evaluate(() => window.__game.emote(1)), ok2 = await A.evaluate(() => window.__game.emote(5)); await sleep(600);
+const seenE = await B.evaluate(id => window.__game.emotes().filter(([k]) => k === id), aId);
+check('Bob voit l\'émoji d\'Alice (cœur), un seul par seconde', ok1 && !ok2 && seenE.length === 1 && seenE[0][1] === 1, JSON.stringify({ ok1, ok2, seenE }));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);
