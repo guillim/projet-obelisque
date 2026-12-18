@@ -1,6 +1,6 @@
 # Plan détails — Place de la Concorde (état réel, automne–hiver 2026)
 
-Rédigé le 17 décembre 2026 pour la tâche T16 de `PLAN.md`. But : lister les petits détails vrais (sols, mobilier, usure, couches temporaires) qui feront paraître la place réelle, avec position, source, confiance, coût et gain, puis les ranger en sous-passes D-1 … D-6 tenables par un builder chacune.
+Rédigé le 17 décembre 2026 pour la tâche T24 de `PLAN.md`. But : lister les petits détails vrais (sols, mobilier, usure, couches temporaires) qui feront paraître la place réelle, avec position, source, confiance, coût et gain, puis les ranger en sous-passes D-1 … D-6 tenables par un builder chacune.
 
 Conventions : coordonnées du jeu en mètres, origine = obélisque, `x` vers l'est (Tuileries), `y` vers le nord (rue Royale). Confiance : **H** vu sur plusieurs photos ou donnée officielle, **M** vu une fois ou donnée ancienne, **F** déduit. Gain : **fort / moyen / faible**. Coût : `tex` = pixels dans la texture de sol (0 draw call), `inst` = instances d'un mesh existant ou nouveau (1 draw call par nouveau mesh), `géo` = géométrie nouvelle fusionnée dans un statique (0 à 2 draw calls).
 

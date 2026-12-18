@@ -67,9 +67,21 @@ body.car #exit.ok{display:flex}
 body.car #horn{display:flex}
 body.foot #speed{display:none}
 body.foot.near #enter{display:flex}
-#hug{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:72px;height:72px;font-size:12px;display:none;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
+#hug{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:72px;height:72px;font-size:12px;display:none;visibility:hidden;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
 #hug span{font-size:22px;line-height:1}
-body.foot.canhug #hug{display:flex}
+body.foot #hug{display:flex}
+body.foot.street #hug,body.foot.street #punch,body.foot.street #take,body.foot.street #kick{visibility:visible}   /* les places restent réservées : seul leur affichage change. Quatrième bouton de rue (coup de pied, T19) : même règle, place au-dessus de #hug */
+#punch{right:calc(132px + var(--sr));bottom:calc(20px + var(--sb));width:76px;height:76px;font-size:12px;display:none;visibility:hidden;flex-direction:column;gap:1px}
+#punch span{font-size:22px;line-height:1}
+body.foot #punch{display:flex}
+body.foot.duo #take{visibility:visible}   /* prise au sol (T18) : le bouton, devenu ÉTRANGLER, reste seul affiché pendant l'attente au sol */
+#hug.wait,#punch.wait,#take.wait,#kick.wait{opacity:.45}
+#kick{right:calc(34px + var(--sr));bottom:calc(216px + var(--sb));width:72px;height:72px;font-size:12px;display:none;visibility:hidden;flex-direction:column;gap:1px}
+#kick span{font-size:21px;line-height:1}
+body.foot #kick{display:flex}
+#take{right:calc(134px + var(--sr));bottom:calc(112px + var(--sb));width:72px;height:72px;font-size:10.5px;display:none;visibility:hidden;flex-direction:column;gap:1px}
+#take span{font-size:21px;line-height:1}
+body.foot #take{display:flex}
 #lull{position:fixed;inset:0;pointer-events:none;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--sb));background:radial-gradient(ellipse at center,rgba(255,120,160,0) 35%,rgba(255,105,150,.5) 100%);color:#fff;font-size:17px;text-shadow:0 1px 6px rgba(90,20,50,.8);z-index:3}
 #lull.on{display:flex}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
@@ -83,6 +95,9 @@ body.foot.canhug #hug{display:flex}
 <button class="pedal" id="horn" aria-label="Klaxon">📣</button>
 <button class="pedal" id="exit" aria-label="Sortir de la voiture">SORTIR</button>
 <button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
+<button class="pedal" id="punch" aria-label="Donner un coup de poing"><span>👊</span>POING</button>
+<button class="pedal" id="kick" aria-label="Donner un coup de pied"><span>🦶</span>PIED</button>
+<button class="pedal" id="take" aria-label="Plaquer au sol"><span>🤼</span>PLAQUER</button>
 <div id="lull"></div>
 <div id="fade"></div>
 
