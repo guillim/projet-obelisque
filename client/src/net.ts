@@ -1,28 +1,33 @@
 // Réseau côté client : connexion, envoi de son propre état, tampons d'interpolation des autres joueurs.
-import { INTERP_MS, CAR_SPAWNS } from '@shared/proto';
+import { INTERP_MS, CAR_SLOTS } from '@shared/proto';
 
-export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number }
-interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number }
+// fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
+export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number }
+interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number }
 
 export const net = {
   online: false, id: -1,
   roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
-  carOwner: CAR_SPAWNS.map(() => -1),
-  carPos: CAR_SPAWNS.map(() => null as [number, number, number] | null),
-  aiS: null as number[] | null, it: -1,
+  carOwner: CAR_SLOTS.map(() => -1),
+  carPos: CAR_SLOTS.map(() => null as [number, number, number] | null),
+  carSrc: CAR_SLOTS.map(() => -1),   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon
+  aiS: null as number[] | null, aiG: null as number[] | null, it: -1,
   onProp: (_i: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
   onChange: () => { /* remplacé par le jeu */ },
   onHug: (_from: number, _to: number) => { /* remplacé par le jeu */ },
   onHit: (_vx: number, _vy: number) => { /* remplacé par le jeu */ },
   onPunch: (_from: number, _to: number, _k: number, _dx: number, _dy: number, _c: number) => { /* remplacé par le jeu */ },
   onTake: (_from: number, _to: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
+  onKick: (_from: number, _to: number, _k: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
+  onBalloon: (_i: number) => { /* remplacé par le jeu */ },
+  onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
 };
 
 let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
 const buffers = new Map<number, Snap[]>();
-let claimCb: ((ok: boolean) => void) | null = null;
+let claimCb: ((ok: boolean, i: number) => void) | null = null;
 const out: Remote[] = [];
 
 function lerpAngle(a: number, b: number, t: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * t; }
@@ -44,27 +49,30 @@ function open(): void {
       case 'hit': net.onHit(msg.vx, msg.vy); break;
       case 'punch': net.onPunch(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'take': net.onTake(msg.from, msg.to, msg.dx ?? 0, msg.dy ?? 0); break;
+      case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0); break;
+      case 'emote': net.onEmote(msg.from, msg.e); break;
       case 'npc': net.onNpc(msg.from, msg.i, msg.k, msg.c ?? 0, msg.r ?? 0, msg.x, msg.y, msg.h); break;
+      case 'bal': net.onBalloon(msg.i); break;
       case 'tag': net.it = msg.it; net.onChange(); break;
       case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
-      case 'claimed': claimCb?.(msg.ok); claimCb = null; break;
+      case 'claimed': claimCb?.(msg.ok, msg.i); claimCb = null; break;
       case 's': {
         const seen = new Set<number>();
-        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0] of msg.p as number[][]) {
+        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0] of msg.p as number[][]) {
           if (id === net.id) continue;
           seen.add(id);
           let b = buffers.get(id); if (!b) { b = []; buffers.set(id, b); }
-          b.push({ at, m, x, y, h, car, steer, tilt, z }); if (b.length > 12) b.shift();
+          b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh }); if (b.length > 12) b.shift();
         }
         for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
-        net.aiS = msg.a ?? null;
-        (msg.c as number[][]).forEach(([x, y, h, owner], i) => { net.carOwner[i] = owner; net.carPos[i] = [x, y, h]; });
+        net.aiS = msg.a ?? null; net.aiG = msg.g ?? null;
+        (msg.c as number[][]).forEach(([x, y, h, owner, src = -1], i) => { net.carOwner[i] = owner; net.carPos[i] = [x, y, h]; net.carSrc[i] = src; });
         break;
       }
     }
   };
   sock.onclose = () => {
-    const was = net.online; net.online = false; net.aiS = null; net.it = -1; buffers.clear(); claimCb?.(false); claimCb = null;
+    const was = net.online; net.online = false; net.aiS = null; net.aiG = null; net.it = -1; buffers.clear(); claimCb?.(false, -1); claimCb = null;
     if (was) net.onChange();
     // Hors d'un vrai serveur (page d'essai, fichier local) : on reste en solo sans insister.
     if (everConnected || attempts < 2) setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500);
@@ -85,13 +93,26 @@ export const sendProp = (i: number, dx: number, dy: number) => tx({ t: 'prop', i
 export const sendHug = (to: number) => tx({ t: 'hug', to });
 export const sendPunch = (to: number, c: number) => tx({ t: 'punch', to, c });
 export const sendTake = (to: number) => tx({ t: 'take', to });
+export const sendKick = (to: number) => tx({ t: 'kick', to });
 export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
+export const sendBalloon = (i: number) => tx({ t: 'bal', i });
+export const sendEmote = (e: number) => tx({ t: 'emote', e });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
   if (!net.online) return Promise.resolve(true);
   return new Promise(res => {
-    claimCb = res; tx({ t: 'claim', i, re });
-    setTimeout(() => { if (claimCb === res) { claimCb = null; res(false); } }, 1500);
+    const cb = (ok: boolean) => res(ok);
+    claimCb = cb; tx({ t: 'claim', i, re });
+    setTimeout(() => { if (claimCb === cb) { claimCb = null; res(false); } }, 1500);
+  });
+}
+// Prendre la voiture automatique k (T21) : le serveur répond par la place de réserve où elle devient une voiture partagée, -1 si refus.
+export function claimAi(k: number): Promise<number> {
+  if (!net.online) return Promise.resolve(-1);
+  return new Promise(res => {
+    const cb = (ok: boolean, i: number) => res(ok ? i : -1);
+    claimCb = cb; tx({ t: 'claimAi', k });
+    setTimeout(() => { if (claimCb === cb) { claimCb = null; res(-1); } }, 1500);
   });
 }
 
@@ -105,7 +126,7 @@ export function sampleRemotes(nowMs: number): Remote[] {
     const a = b[i], c = b[Math.min(i + 1, b.length - 1)];
     const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0;
     const jump = Math.hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
-    out.push({ id, m: c.m, car: c.car, steer: c.steer, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
+    out.push({ id, m: c.m, car: c.car, steer: c.steer, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
   }
   return out;
 }

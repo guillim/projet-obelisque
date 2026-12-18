@@ -41,6 +41,15 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
 /* Le ⚙ passe au-dessus de la zone du joystick (qui le recouvrait au pouce, T27) ; 48 px de cible tactile, hors de l'encoche */
 #gear{position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:12px;background:rgba(42,34,51,.45);color:#fff;font-size:22px;z-index:2;touch-action:manipulation}
+/* Émoticônes (T23) : bouton à droite du ⚙, roue de huit émoji au-dessus de tout le reste ; toucher hors de la roue la ferme */
+#emote{position:fixed;top:calc(4px + var(--st));left:calc(60px + var(--sl));width:48px;height:48px;border:0;border-radius:12px;background:rgba(42,34,51,.45);z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center}
+#emote i,.emo i{display:block;width:40px;height:40px;background-repeat:no-repeat;pointer-events:none}
+#emote.on{background:rgba(233,181,72,.9)}
+#emowheel{position:fixed;inset:0;z-index:4;display:none;background:rgba(20,12,30,.18);touch-action:none}
+#emowheel.open{display:block}
+.emo{position:absolute;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(42,34,51,.55);padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}
+.emo i{width:50px;height:50px}
+.emo.shut{width:40px;height:40px;color:#fff;font:600 22px/1 inherit;background:rgba(42,34,51,.7)}
 </style>
 <div id="hud">
   <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest">Franchis la ligne pour lancer le chrono</small></div>
@@ -51,6 +60,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="netbox" class="pill"><span id="netState">solo</span><div id="board"></div></div>
 </div>
 <button id="gear" aria-label="Réglages">⚙</button>
+<button id="emote" aria-label="Émoticônes"><i></i></button>
 <canvas id="map" width="164" height="264"></canvas>
 
 <style>
@@ -79,6 +89,16 @@ body.foot #punch{display:flex}
 #take span{font-size:20px;line-height:1}
 #take.cd{opacity:.5}
 body.foot.cantake #take{display:flex}
+/* Coup de pied (T20) : à gauche du coup de poing, même hauteur ; hors de la zone du joystick (46 % gauche) */
+#kick{right:calc(226px + var(--sr));bottom:calc(30px + var(--sb));width:72px;height:72px;font-size:11px;display:none;background:rgba(40,140,118,.9);border-color:#c8f2e6;flex-direction:column;gap:2px}
+#kick span{font-size:22px;line-height:1}
+#kick.cd{opacity:.55}
+body.foot #kick{display:flex}
+/* Ballon cœur (T25) : affiché près d'un ballon, au-dessus du coup de pied ; en vol, plus de geste (on tient la ficelle) */
+#balloon{right:calc(222px + var(--sr));bottom:calc(118px + var(--sb));width:66px;height:66px;font-size:10px;display:none;background:rgba(214,36,72,.9);border-color:#ffd0da;flex-direction:column;gap:2px}
+#balloon span{font-size:22px;line-height:1}
+body.foot.canballoon #balloon{display:flex}
+body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,body.foot.fly #enter{display:none}
 #hitfx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 45%,rgba(255,236,214,.55) 100%);z-index:3;transition:opacity .25s ease-out}
 #hitfx.on{opacity:1;transition:none}
 #lull{position:fixed;inset:0;pointer-events:none;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--sb));background:radial-gradient(ellipse at center,rgba(255,120,160,0) 35%,rgba(255,105,150,.5) 100%);color:#fff;font-size:17px;text-shadow:0 1px 6px rgba(90,20,50,.8);z-index:3}
@@ -96,6 +116,9 @@ body.foot.cantake #take{display:flex}
 <button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
 <button class="pedal" id="punch" aria-label="Coup de poing"><span>✊</span>POING</button>
 <button class="pedal" id="take" aria-label="Plaquer au sol"><span>⤵</span>PLAQUER</button>
+<button class="pedal" id="kick" aria-label="Coup de pied"><span>🦶</span>PIED</button>
+<button class="pedal" id="balloon" aria-label="Attraper le ballon"><span>🎈</span>BALLON</button>
+<div id="emowheel"></div>
 <div id="hitfx"></div>
 <div id="lull"></div>
 <div id="fade"></div>

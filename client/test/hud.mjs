@@ -21,7 +21,7 @@ const hits = () => p.evaluate(() => [...document.querySelectorAll('button')].fil
 // Chevauchements entre boutons visibles (rectangles)
 const overlaps = list => { const o = []; for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i].r, c = list[j].r; if (a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3]) o.push(list[i].id + '/' + list[j].id); } return o; };
 // À pied : on force l'affichage de tous les boutons contextuels
-await p.evaluate(() => { document.body.classList.add('near', 'canhug', 'cantake'); });
+await p.evaluate(() => { document.body.classList.add('near', 'canhug', 'cantake', 'canballoon'); });
 let h = await hits();
 for (const x of h) check(`à pied : « ${x.id} » reçoit le toucher`, x.bad.length === 0, x.bad.join(','));
 check('à pied : aucun bouton ne se chevauche', overlaps(h).length === 0, overlaps(h).join(' '));
@@ -59,6 +59,16 @@ const v0 = await p.evaluate(() => { const s = window.__game.cars[window.__game.d
 await drag(140, 260, 0, -60, 90);
 const v1 = await p.evaluate(() => { const s = window.__game.cars[window.__game.driving()]; return { x: s.x, y: s.y }; });
 check('glisser dans la zone du joystick fait rouler', Math.hypot(v1.x - v0.x, v1.y - v0.y) > 1, JSON.stringify(v1));
+// Roue des émoticônes (T23) : s'ouvre au toucher du bouton, chaque émoji reçoit le toucher (au-dessus des autres boutons), hors encoche
+const eb = await p.evaluate(() => { const r = document.getElementById('emote').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+await p.touchscreen.tap(eb.x, eb.y);
+check('le bouton émoticônes ouvre la roue', await p.evaluate(() => document.getElementById('emowheel').classList.contains('open')));
+const wheel = await p.evaluate(() => [...document.querySelectorAll('#emowheel button')].map(x => { const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return { id: x.id, ok: !!e && x.contains(e) && r.left >= 47 && r.right <= innerWidth - 47 && r.top >= 0 && r.bottom <= innerHeight - 21 }; }));
+check('roue : chaque émoji reçoit le toucher, hors encoche', wheel.length === 9 && wheel.every(x => x.ok), wheel.filter(x => !x.ok).map(x => x.id).join(','));
+await p.screenshot({ path: `../qa/hud-${tag}-emotes.jpg`, type: 'jpeg', quality: 80 });
+await p.touchscreen.tap(420, 330);
+check('toucher hors de la roue la ferme', await p.evaluate(() => !document.getElementById('emowheel').classList.contains('open')));
 check('aucune erreur de page', errs.length === 0, errs.join(' | '));
 await b.close();
 console.log(fail ? `${fail} échec(s)` : 'tout est bon');

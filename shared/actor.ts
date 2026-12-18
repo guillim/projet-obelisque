@@ -1,6 +1,7 @@
-// Côté attaquant, commun à tous les corps (joueur, promeneur, mannequin) : délais du coup de poing et du plaquage, blocage après un plaquage,
+// Côté attaquant, commun à tous les corps (joueur, promeneur, mannequin) : délais du coup de poing, du coup de pied et du plaquage, blocage après un plaquage ou un coup de pied,
 // pas vers la cible. Le joueur, les promeneurs et le mannequin passent par ces mêmes fonctions (règle « mêmes règles pour tous »).
 import { PUNCH_CD, PUNCH_IMPACT, punchStep } from './punch';
+import { KICK_CD, KICK_IMPACT, KICK_LOCK, kickStep } from './kick';
 import { grabPoint, TAKE_CD, TAKE_GRAB, TAKE_LOCK } from './takedown';
 import type { Ped } from './peds';
 
@@ -11,15 +12,18 @@ export const LUNGE_LEAD = 0.8;
 export function tickActor(a: Ped, dt: number): void {
   if (a.pcd > 0) a.pcd = Math.max(0, a.pcd - dt);
   if (a.tcd > 0) a.tcd = Math.max(0, a.tcd - dt);
+  if (a.kcd > 0) a.kcd = Math.max(0, a.kcd - dt);
   if (a.lock > 0) a.lock = Math.max(0, a.lock - dt);
 }
 export const lunging = (a: Ped) => a.lg.t < a.lg.dur;
 // Occupé par son propre geste : en train de s'avancer, ou bloqué après un plaquage
 export const acting = (a: Ped) => a.lock > 0 || lunging(a);
 // Debout et libre d'agir (sans compter les délais)
-export const free = (a: Ped) => a.down <= 0 && a.stag <= 0 && a.tk === 0 && a.tilt <= 0.3 && !acting(a);
+// (au ballon, T25 : personne n'agit, il tient la ficelle)
+export const free = (a: Ped) => a.down <= 0 && a.stag <= 0 && a.tk === 0 && a.tilt <= 0.3 && !acting(a) && a.fly.ph === 0;
 export const canPunch = (a: Ped) => free(a) && a.pcd <= 0;
 export const canTake = (a: Ped) => free(a) && a.tcd <= 0;
+export const canKick = (a: Ped) => free(a) && a.kcd <= 0;
 
 function lungeTo(a: Ped, x: number, y: number, s: number): void {
   const L = a.lg, d = Math.hypot(x - a.st.x, y - a.st.y);
@@ -34,6 +38,14 @@ export function beginPunch(a: Ped, tx?: number, ty?: number): void {
   if (tx === undefined || ty === undefined) return;
   a.st.h = Math.atan2(ty - a.st.y, tx - a.st.x); a.st.vx = a.st.vy = 0;
   const g = punchStep(a.st.x, a.st.y, tx, ty); lungeTo(a, g.x, g.y, PUNCH_IMPACT * LUNGE_LEAD);
+}
+// Coup de pied vers (tx, ty) : délai, appui sur une jambe KICK_LOCK s (ni pas ni autre geste), se tourne et s'avance jusqu'à KICK_HOLD
+// si la cible est plus loin. Coup dans le vide : délai et appui seuls.
+export function beginKick(a: Ped, tx?: number, ty?: number): void {
+  a.kcd = KICK_CD; a.lock = KICK_LOCK; a.st.vx = a.st.vy = 0;
+  if (tx === undefined || ty === undefined) return;
+  a.st.h = Math.atan2(ty - a.st.y, tx - a.st.x);
+  const g = kickStep(a.st.x, a.st.y, tx, ty); lungeTo(a, g.x, g.y, KICK_IMPACT * LUNGE_LEAD);
 }
 // Plaquage vers (tx, ty) : délai, blocage TAKE_LOCK, se tourne et se fend jusqu'au point de saisie ; renvoie ce point.
 export function beginTake(a: Ped, tx: number, ty: number): { x: number; y: number } {

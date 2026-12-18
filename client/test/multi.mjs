@@ -104,6 +104,22 @@ const bq = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game
 await A.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.safeUntil.clear(); }, [bq.x, bq.y]); await sleep(450);
 await A.evaluate(() => { window.__game.safeUntil.clear(); window.__game.takedown(); }); await sleep(900);
 check('juste relevé (immunité), le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0), JSON.stringify(bq));
+// Coup de pied (T20) : Chloé donne un coup de pied à Bob ; le serveur vérifie et relaie, Bob recule d'environ 1,8 m, Alice voit le geste.
+// Puis un coup de poing et, pendant que Bob titube encore, un coup de pied : le serveur le sait (dernier coup relayé), Bob tombe.
+await sleep(2500);
+const nearBob = async gap => { const p0 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); await C.evaluate(([x, y, gap]) => window.__game.setWalker({ x: x + gap, y, vx: 0, vy: 0, h: Math.PI }), [p0.x, p0.y, gap]); await sleep(450); return B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); };
+const kb0 = await nearBob(1.4);
+await C.evaluate(() => window.__game.kick()); await sleep(400);
+const seenK = await A.evaluate(c => window.__game.acts.get(c)?.[0], cId); await sleep(1100);
+const kb1 = await B.evaluate(() => ({ x: window.__game.walker.x, down: window.__game.meBody.down }));
+check('Chloé donne un coup de pied à Bob : il recule d\'environ 1,8 m sans tomber', kb1.down === 0 && kb0.x - kb1.x > 1.3 && kb0.x - kb1.x < 2.3, JSON.stringify({ kb0, kb1 }));
+check('Alice voit le coup de pied de Chloé', seenK === 7, String(seenK));
+await sleep(3200);
+await nearBob(1.1);
+await C.evaluate(() => window.__game.punch()); await sleep(380);
+await C.evaluate(() => window.__game.kick()); await sleep(700);
+check('coup de pied pendant que Bob titube encore : il tombe', await B.evaluate(() => window.__game.meBody.down > 0 || window.__game.meBody.tilt > 0.5), JSON.stringify(await B.evaluate(() => ({ down: window.__game.meBody.down, stag: window.__game.meBody.stag }))));
+{ const t0 = Date.now(); await sleep(4000); while (Date.now() - t0 < 12000 && await B.evaluate(() => window.__game.meBody.down > 0 || window.__game.meBody.tilt > 0.05)) await sleep(250); }
 // Promeneurs (T19) : sur le téléphone d'Alice, un promeneur la frappe puis la câline ; Bob voit son promeneur au même endroit faire le même geste.
 await sleep(6000);
 const aId = await A.evaluate(() => window.__game.net.id);
@@ -115,5 +131,32 @@ const seenP = await B.evaluate(([id, x, y]) => { const g = window.__game, q = g.
 check('Bob voit le même promeneur frapper Alice, au même endroit', seenP.act && seenP.ped >= 0 && seenP.d < 0.6, JSON.stringify({ pp, seenP }));
 await sleep(1500); await placePed(9, 3); await sleep(1600);
 check('un promeneur câline Alice : elle est engourdie, Bob voit les cœurs', await A.evaluate(() => window.__game.lulled()) && await B.evaluate(id => window.__game.hugged.has(id), aId));
+// Voiture de la circulation (T21) : Chloé se plante devant une voiture automatique (le serveur la fait s'arrêter), va à la portière,
+// monte ; le serveur lui attribue une place de réserve ; Alice la voit au volant de cette voiture, sortie de la circulation.
+let kAi = -1;
+for (let n = 0; n < 120 && kAi < 0; n++) { await sleep(250); kAi = await C.evaluate(() => window.__game.ai.findIndex(a => a.lane === 0 && a.gone === 0 && Math.abs(a.st.x + 101) < 4 && a.st.y < 95 && a.st.y > 45 && Math.abs(a.st.h + Math.PI / 2) < 0.1)); }
+const ai0 = await C.evaluate(k => ({ x: window.__game.ai[k].st.x, y: window.__game.ai[k].st.y }), kAi);
+await C.evaluate(([x, y]) => window.__game.setWalker({ x, y, h: Math.PI / 2, vx: 0, vy: 0 }, Math.PI / 2), [ai0.x, ai0.y - 30]);
+await sleep(6500);
+const aiStop = await C.evaluate(k => { const a = window.__game.ai[k].st; return { x: a.x, y: a.y, h: a.h, v: window.__game.ai[k].v }; }, kAi);
+await C.evaluate(([x, y, h]) => window.__game.setWalker({ x: x - Math.sin(h) * 2, y: y + Math.cos(h) * 2 - 1.5, vx: 0, vy: 0 }), [aiStop.x, aiStop.y, aiStop.h]);
+await sleep(1500);
+const nearAi = await C.evaluate(() => window.__game.near() - window.__game.cars.length);
+await C.evaluate(() => window.__game.enter()); await sleep(1500);
+const cTook = await C.evaluate(() => ({ mode: window.__game.mode(), j: window.__game.driving(), id: window.__game.net.id }));
+check('Chloé arrête une voiture de la circulation et y monte (place de réserve)', kAi >= 0 && aiStop.v < 0.2 && nearAi === kAi && cTook.mode === 'car' && cTook.j >= 6, JSON.stringify({ kAi, aiStop, nearAi, cTook }));
+const seenAi = await A.evaluate(([j, id, k]) => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { owner: g.net.carOwner[j], src: g.net.carSrc[j], gone: g.ai[k].gone > 0, car: r?.car }; }, [cTook.j, cTook.id, kAi]);
+check('Alice voit Chloé au volant de la voiture prise, sortie de la circulation', seenAi.owner === cTook.id && seenAi.car === cTook.j && seenAi.gone && Math.floor(seenAi.src / 1000) === kAi, JSON.stringify(seenAi));
+// Ballon cœur (T25) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
+await B.evaluate(() => window.__game.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 })); await sleep(400);
+const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
+await sleep(4000);
+const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
+const seenBal = await A.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { fy: r?.fy ?? -1, bh: r?.bh ?? -1, left: g.balloons.left[3] }; }, bobPos.id);
+check('Alice voit Bob monter au ballon (hauteur relayée) et le poteau vide', bGrab.ph === 1 && seenBal.fy > 2 && Math.abs(seenBal.fy - bAlt) < 2.5 && seenBal.bh === 1 && seenBal.left > 0, JSON.stringify({ bGrab, bAlt, seenBal }));
+// Émoticône (T23) : l'émoji d'Alice est vu par Bob au-dessus d'elle ; une seconde émoticône dans la même seconde est refusée
+const ok1 = await A.evaluate(() => window.__game.emote(1)), ok2 = await A.evaluate(() => window.__game.emote(5)); await sleep(600);
+const seenE = await B.evaluate(id => window.__game.emotes().filter(([k]) => k === id), aId);
+check('Bob voit l\'émoji d\'Alice (cœur), un seul par seconde', ok1 && !ok2 && seenE.length === 1 && seenE[0][1] === 1, JSON.stringify({ ok1, ok2, seenE }));
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

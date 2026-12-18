@@ -3,10 +3,11 @@
 import { chromium } from 'playwright';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 1000, height: 560 }, deviceScaleFactor: 2 })).newPage();
+p.setDefaultTimeout(300000);   // rendu logiciel lent quand la machine est chargée : captures sans délai court (T19 revue)
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
 await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
-const shot = async (name, fn, arg) => { const r = await p.evaluate(fn, arg); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 86, timeout: 240000 }); console.log(name, JSON.stringify(r)); };
+const shot = async (name, fn, arg) => { const r = await p.evaluate(fn, arg); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 86, timeout: 300000 }); console.log(name, JSON.stringify(r)); };
 // Les deux voitures garées côte à côte sur le terre-plein est, cap vers +x ; le piéton est écarté.
 const X = 70, Y = -48;
 const park = ([X, Y0, steer]) => { const g = window.__game; g.setWalker({ x: -70, y: 50, vx: 0, vy: 0 });
