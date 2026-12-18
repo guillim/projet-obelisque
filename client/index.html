@@ -59,15 +59,13 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #joyhint{position:fixed;left:calc(34px + var(--sl));bottom:calc(40px + var(--sb));width:110px;height:110px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.8);font-size:26px;pointer-events:none}
 .pedal{position:fixed;border:0;border-radius:50%;color:#fff;font:700 13px/1 inherit;display:flex;align-items:center;justify-content:center;background:rgba(42,34,51,.5);border:2px solid rgba(255,255,255,.55);touch-action:none}
 .pedal.on{background:rgba(233,181,72,.9);color:var(--ink);transform:scale(.94)}
-#gas{right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px;font-size:30px}
-#brake{right:calc(132px + var(--sr));bottom:calc(20px + var(--sb));width:76px;height:76px;font-size:24px}
 #lookzone{position:fixed;right:0;top:0;bottom:0;width:54%}
 #enter{right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px;font-size:14px;display:none;background:rgba(233,181,72,.92);color:var(--ink)}
 #exit{right:calc(140px + var(--sr));bottom:calc(112px + var(--sb));width:60px;height:60px;font-size:11px;display:none}
 body.car #exit.ok{display:flex}
 #horn{right:calc(34px + var(--sr));bottom:calc(208px + var(--sb));width:52px;height:52px;font-size:20px;display:none}
 body.car #horn{display:flex}
-body.foot #gas,body.foot #brake,body.foot #hand,body.foot #speed{display:none}
+body.foot #speed{display:none}
 body.foot.near #enter{display:flex}
 #hug{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:72px;height:72px;font-size:12px;display:none;visibility:hidden;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
 #hug span{font-size:22px;line-height:1}
@@ -88,7 +86,6 @@ body.foot #take{display:flex}
 #lull.on{display:flex}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
-#hand{right:calc(34px + var(--sr));bottom:calc(136px + var(--sb));width:64px;height:64px}
 </style>
 <div id="lookzone"></div>
 <div id="joyzone"></div>
@@ -103,9 +100,6 @@ body.foot #take{display:flex}
 <button class="pedal" id="take" aria-label="Plaquer au sol"><span>🤼</span>PLAQUER</button>
 <div id="lull"></div>
 <div id="fade"></div>
-<button class="pedal" id="hand" aria-label="Frein à main">DRIFT</button>
-<button class="pedal" id="brake" aria-label="Freiner ou reculer">▼</button>
-<button class="pedal" id="gas" aria-label="Accélérer">▲</button>
 
 <style>
 #panel{position:fixed;top:0;right:0;bottom:0;width:min(360px,80vw);background:rgba(244,231,204,.97);box-shadow:-6px 0 24px rgba(0,0,0,.3);padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(10px + var(--sb)) 14px;overflow-y:auto;touch-action:pan-y;display:none;font-weight:500;font-size:13px;z-index:5}
@@ -145,7 +139,7 @@ body.foot #take{display:flex}
 <div id="start" class="overlay">
   <h1>PROJET OBÉLISQUE</h1>
   <p>À pied : pouce gauche pour marcher, pouce droit pour regarder autour. Approche-toi d'une voiture et touche MONTER.</p>
-  <p>En voiture : pouce gauche pour tourner, ▲ accélérer, ▼ freiner / reculer, DRIFT pour déraper, SORTIR à l'arrêt.</p>
+  <p>En voiture : pouce gauche seul — vers l'avant pour accélérer, sur les côtés pour tourner, vers l'arrière pour freiner puis reculer. SORTIR à l'arrêt.</p>
   <p>Fais le tour de l'obélisque et franchis la ligne à damier pour chronométrer ton tour.</p>
   <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ton pseudo" aria-label="Ton pseudo">
   <button class="go" id="go">Jouer</button>

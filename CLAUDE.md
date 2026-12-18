@@ -106,7 +106,7 @@ Owner's later verdict on iPhone (16 Dec, build with real traffic scheme, punch, 
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`.
 - `tools/anim/` — retargeting of the CC0 clips to our skeleton → `client/src/anim-data.ts` (generated); raw pack in a git-ignored folder.
 - `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`); the raw download in `tools/map/data/` is git-ignored.
-- `PLAN.md` (open tasks), `PLAN-archive.md` (finished tasks), `PROGRESS.md` (technical log, one section per task; read by section, never whole), `.claude/agents/` (builder and fresh-context reviewer), `deploy/`, `docs/design.md`, `README.md`.
+- `PLAN.md` (open tasks), `PLAN-archive.md` (finished tasks), `PROGRESS.md` (technical log, one section per task; read by section, never whole), `.claude/agents/` (builder and fresh-context reviewer), `deploy/`, `docs/design.md`, `docs/details-concorde.md` (inventory of the real square's small details, autumn–winter 2026, with the D-1…D-6 sub-passes of T24), `tools/map/data-details/` (derived positions, OSM + Paris open data), `README.md`.
 
 ## 6. Commands
 
