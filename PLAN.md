@@ -57,7 +57,7 @@ The owner's current direction: push realism further, characters first, without l
 | T5 | Verify the hug pose and the knocked-down pose with the new skeleton, from close up | todo | — | Only seen from far in captures so far. T2 added close captures (`qa/p-calin.jpg`, `qa/p-calin-face.jpg`, `qa/p-au-sol.jpg`, `qa/p-seq-releve.jpg`): lying and get-up now come from a clip; the hug is still computed (forearms turned inward since the T2 review fixes); in-game captures `qa/v2-calin.jpg` and `qa/v2-calin-profil.jpg` now show it with the Mannequin |
 | T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo | blocked | — | Needs H4. Script ready in `deploy/setup.sh` |
 | T10 | Real-phone multiplayer test: hug, hit relay, shared props, tag between two iPhones | blocked | — | Needs T9 |
-| T12 | Refresh `README.md` and `docs/design.md` to match the code (they still mention early choices such as Colyseus) | todo | — | Small. At the merge of `main` (18 Dec): `docs/design.md` taken from main's T12 rewrite (Colyseus gone; describes main's state, not tonight's features); `README.md` kept from this branch. Still to do: bring both up to date with T13–T29 |
+| T12 | Refresh `README.md` and `docs/design.md` to match the code (they still mention early choices such as Colyseus) | done | final-night builder | 18 Dec, branch `final-night`: `README.md` (what the game is now, how to run, credits OSM / Ville de Paris / MakeHuman / Quaternius, no trademark names), `docs/design.md` (current systems: world, rendering and page, characters, actions, tests), `CLAUDE.md` §2 (state on 18 Dec, never verified on a device) and §5 (repository map with tonight's files) rewritten. Docs only. |
 
 ## Backlog (not ordered, not started)
 
@@ -171,6 +171,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 18 Dec — final-night builder — T12 done (README, docs/design.md, CLAUDE.md §2 and §5); final integration check of `claude/great-faraday-lhth7x` ca68a83; `ami.mjs` gesture-timing check made strict again (a ground takedown counts as a gesture start, and a gesture must be seen). Details in `PROGRESS.md`.
 - 18 Dec — merge builder — `origin/main` merged into the night branch (`merge-main`): T28 ground takedown for two, T29 buttons in body order, main's tooling (`npm run check`), PLAN split; main's kick, riposte, hair pass and duplicates of T1–T15 not taken (this branch's versions kept). Details in `PROGRESS.md`.
 - 18 Dec — builder — T7 review: merged integration 7864c7f (T11) into `t7-fix`; lamp near LOD 45 → 26 m and coarser far figures for the triangle budget (east quay 348–353k, crowd-dominated, B56).
 - 18 Dec — builder — T7 review fixes on `t7-fix`: shader masonry (joints, block tone, AO) on pavilions, balustrades, Tuileries wall, basins and obelisk platform; far figure LOD from the same SDF, sculpted figures under the lower basins, crenellated mural crown, smooth prow hulls, shot LOD at the camera, lodSet culling restored, fountain views reframed. Draw calls = or lower, frame time −5…+1.4 % (paired A/B), page +1.9 kB; tsc, vitest 115, env, shots, dorures, mobilier, sol, cast, perf green, no page errors. B53–B55 added. Not seen on an iPhone.

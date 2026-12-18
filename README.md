@@ -1,23 +1,37 @@
 # Projet Obélisque
 
-Démo de jeu multijoueur pour smartphone (navigateur) sur la place de la Concorde, aux dimensions réelles : à pied et en voiture, tour de l'obélisque chronométré.
+Jeu de rue en monde ouvert pour smartphone, dans le navigateur, sur une seule petite carte très soignée : la place de la Concorde à Paris, aux dimensions réelles. Une adresse, rien à installer, en paysage avec des commandes tactiles. Jeu original : aucun nom, logo, personnage ni ressource d'un jeu existant ; voitures sans marque.
 
-- `shared/` — simulation 2D déterministe (voiture arcade, piéton, collisions, chrono) et protocole réseau.
-- `client/` — Three.js 0.187.0 + Vite + TypeScript. `npm run dev`, `npm run build` (un seul fichier HTML), `npm test`.
-- `server/` — relais WebSocket (`ws`) qui sert aussi la page. `npm run build && npm start` (port 2567).
-- `tools/anim/` — recalage hors ligne des clips d'animation CC0 sur le squelette de 22 os (`retarget.py` → `client/src/anim-data.ts`).
-- `tools/map/` — extraction hors ligne du plan de la place depuis OpenStreetMap (`extract.py` → `shared/map-data.ts`) et des marquages depuis le plan de voirie de Paris (`marks.py` → `shared/marks-data.ts`).
-- `deploy/setup.sh` — installation sur un serveur Ubuntu avec HTTPS automatique.
-- Tests : `client/test/sim.test.ts` (simulation), `client/test/multi.mjs` (3 téléphones émulés + reconnexion), `server/bots.mjs` (charge).
+## Ce qu'on y fait
+- Se promener à pied ou conduire : 6 voitures partagées, 12 voitures de circulation sur les voies réelles (on peut aussi prendre l'une d'elles), 36 promeneurs, un mannequin d'entraînement.
+- Gestes entre personnes, mêmes règles pour tout le monde (joueur, autre joueur, promeneur, mannequin) : câlin (la personne câlinée devient un ami qui vous suit et vous défend 2 min), coup de poing, coup de pied, plaquage au sol à deux. Rien de violent : personne n'est blessé, tout le monde se relève.
+- Émoticônes au-dessus des têtes (jamais de texte libre) ; noms de joueurs tirés au sort.
+- Ballon cœur à l'hélium qui emporte à 10 m, petit concert avec 150 spectateurs et sa musique, camion à crêpes avec sa file d'attente.
+- Tour chronométré de l'îlot, 14 pièces d'or, jeu du chat en multijoueur.
+- Décor : obélisque, fontaines animées, pavillons et statues sculptés, colonnes rostrales, candélabres, palais, mobilier urbain renversable, marquages, chantiers de l'hiver 2026.
 
-Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les états 15 fois par seconde et vérifie le bon sens. Voir `docs/design.md`, `docs/plan.md`, `PROGRESS.md`.
+## Lancer
+```
+# client (Three.js 0.187.0, Vite, TypeScript strict)
+cd client && npm ci
+npm run dev                      # développement
+npx vite build                   # → client/dist/index.html, une seule page autonome (jeu solo)
+npm run check                    # toutes les vérifications (tsc, vitest, captures Playwright, perf, multijoueur)
 
-## Crédits des personnages
-Corps, visages, mains et squelette : maillage de base et cibles MakeHuman / MPFB2 (makehumancommunity), publiés en CC0. Textures, vêtements et coiffures : générés par le code de ce dépôt.
+# serveur multijoueur (relais WebSocket qui sert aussi la page)
+cd server && npm ci && npm run build && npm start     # port 2567
+```
+Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les états 15 fois par seconde, vérifie le bon sens des déplacements et des gestes, et possède l'état partagé. `deploy/setup.sh` installe le serveur sur une petite machine Ubuntu avec HTTPS automatique (pas encore déployé).
 
-Animations (attente, marche, course, se relever, torpeur) : clips de la « Universal Animation Library » 1 et 2 de Quaternius, publiés en CC0, recalés hors ligne sur notre squelette par `tools/anim/retarget.py` (→ `client/src/anim-data.ts`). Les fichiers d'origine ne sont ni versionnés ni embarqués. Les bras du câlin restent calculés.
+Organisation du dépôt et décisions : `CLAUDE.md` ; conception technique : `docs/design.md` ; tâches : `PLAN.md` ; historique : `PROGRESS.md`.
 
-## Crédits du plan de la place
-Dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, balustrades, colonnes rostrales, candélabres, feux, arbres, façades, quai et pont) : © les contributeurs d'OpenStreetMap, données sous licence ODbL (https://www.openstreetmap.org/copyright). Extraction : `tools/map/extract.py` ; le fichier dérivé `shared/map-data.ts` et `tools/map/concorde.json` restent sous ODbL.
+## Crédits
+**Plan de la place** — dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, balustrades, colonnes rostrales, candélabres, feux, arbres, façades, quai et pont) : © les contributeurs d'OpenStreetMap, données sous licence ODbL (https://www.openstreetmap.org/copyright). Extraction : `tools/map/extract.py` ; le fichier dérivé `shared/map-data.ts` et `tools/map/concorde.json` restent sous ODbL. Le téléchargement brut n'est ni versionné ni embarqué.
 
-Positions des passages piétons et des îlots directionnels (plan de voirie) : Ville de Paris, opendata.paris.fr, Licence Ouverte v2. Extraction : `tools/map/marks.py` → `shared/marks-data.ts` (bordures abaissées : OpenStreetMap, ODbL). Positions du mobilier d'éclairage, de signalisation et des bornes (`tools/map/data-details/`) : Ville de Paris, opendata.paris.fr, Licence Ouverte v2. Mobilier urbain du jeu (bornes, bornes hautes ; corbeilles, arceaux, métro et caméras d'OpenStreetMap) : `tools/map/furniture.py` → `shared/furniture-data.ts`.
+**Voirie et mobilier** — passages piétons, îlots directionnels, positions de l'éclairage, de la signalisation et des bornes : Ville de Paris, opendata.paris.fr, Licence Ouverte v2 (`tools/map/marks.py` → `shared/marks-data.ts`, `tools/map/furniture.py` → `shared/furniture-data.ts`, `tools/map/data-details/`). Bordures abaissées, corbeilles, arceaux, bouches de métro et caméras : © les contributeurs d'OpenStreetMap, ODbL.
+
+**Personnages** — corps, visages, mains et squelette : maillage de base et cibles MakeHuman / MPFB2 (makehumancommunity), CC0. Textures, vêtements, coiffures et expressions : générés par le code de ce dépôt.
+
+**Animations** — clips de la « Universal Animation Library » 1 et 2 de Quaternius, CC0, recalés hors ligne sur notre squelette de 22 os (`tools/anim/retarget.py` → `client/src/anim-data.ts`). Les clips du plaquage au sol à deux sont écrits par code (`tools/anim/prise.py`). Les fichiers d'origine ne sont ni versionnés ni embarqués.
+
+**Tout le reste** (textures, sculptures, voitures, musique, sons) est généré par le code de ce dépôt.

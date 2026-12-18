@@ -18,28 +18,24 @@ Product goals, in priority order:
 
 Not goals for now: desktop polish, missions or story, a larger map, public deployment. The owner wants "a much better version" before the multiplayer server is deployed.
 
-## 2. Current state (16 Dec 2026)
+## 2. Current state (18 Dec 2026)
 
-Playable solo as a single HTML page, published as a Claude artifact ("Projet Obélisque"). Page size 2.31 MB and about 78 MB of GPU textures since T11 (18 Dec; were 3.63 MB and 131 MB). Multiplayer works against a local server and passes emulated tests, but no server is deployed.
+Playable solo as a single HTML page (2.37 MB, about 78 MB of GPU textures), published as a Claude artifact. Multiplayer works against a local server and passes emulated tests; no server is deployed (T9, T10 wait on the owner).
 
 In the game today:
 
-- The square at its real dimensions and layout from OpenStreetMap (octagon with corner areas, island about 30 × 158 m, playable area about 213 × 344 m, long axis north–south): obelisk, two fountains with animated jets, pavilions and statues, rostral lamps, north palaces, street, river and bridge, trees, benches, kiosks, knockable bollards and traffic lights.
-- On foot and by car from the same session; 6 shared cars, 12 AI traffic cars on lanes, 36 pedestrians.
-- Impact physics: pedestrians, the mannequin, other players and street furniture are thrown or knocked over, then people get back up.
-- Hug between two players: the hugged player is lulled for 5 seconds with hearts above the head. Offline, a "Mannequin" stands in and hugs back.
-- Punch (T13): reach 1.4 m, cooldown 0.8 s; the target staggers back 1.5 m, the third punch within 3 s knocks it down, then it gets up. Rules in `shared/punch.ts`, checked and relayed by the server.
-- Ground takedown for two (T28, from the `main` branch, merged 18 Dec): `PLAQUER` (reach 1.3 m, cooldown 5 s) grabs the target and both go to the ground (authored clips `prise_a`/`prise_b`, close low camera); during the 2 s on the ground a second press, `ÉTRANGLER`, starts a 3 s hold: the held person taps the ground three times and is released. Then both get up, the target is immune 1 s. Refused without room (scenery, cars, map edge, crêpe truck). Sequence in `shared/duo.ts`, same for everyone; between players the attacker's anchor is checked and relayed by the server.
-- Kick (T20): own `PIED` button, reach 1.6 m (+0.5 m step), cooldown 1.2 s; the target recoils 1.8 m, or falls if it is still staggering. Rules in `shared/kick.ts`, same for everyone, checked and relayed by the server; pedestrians kick back sometimes when provoked.
-- A lap timer around the island, 14 gold coins to collect, a tag game ("chat") in multiplayer.
-- A small concert (T24) in the south-east of the pedestrian half: a stage with truss and lights, a singer at the mic, 150 spectators packed in front (a separate light crowd: three detail levels by distance, shared pre-baked dance loops, per-vertex lighting), an original procedural music loop heard within 60 m. Anyone walking or driving in pushes them (the crowd opens, then closes); a punch, kick, takedown or hug turns a spectator into an ordinary pedestrian until it is over, then it walks back to its place.
-- 10 character profiles on real human meshes, assigned at random, with a random shirt colour per person.
+- **The square** at real size and layout (OpenStreetMap + Ville de Paris open data; playable area about 213 × 344 m): obelisk with carved signs, fountains with jets and sculpted figures, pavilions and statues, rostral columns, lamps, palaces, quay and bridge; real road markings and kerbs; knockable street furniture; December wear, bare trees, flags; the 2026 work sites and the south tunnel trench.
+- **Moving:** on foot or by car (joystick only); 6 shared cars, 12 AI cars on the real lanes, any car can be taken; two original unbadged car models. 36 pedestrians, a Mannequin.
+- **Actions between people, same rules for everyone** (player, other player, pedestrian, Mannequin): hug (lull 5 s; a hugged pedestrian becomes a friend who follows and defends you 2 min), punch, kick, ground takedown for two with a hold, car hits. Pedestrians answer only when provoked, sometimes as a group. Non-graphic: everyone gets back up.
+- **Social:** eight emotes in bubbles, generated player names (no free text), tag game.
+- **Places:** a small concert (stage, singer, 150-spectator light crowd, procedural music), a crêpe truck with vendor and queue, heart helium balloons that lift you to 10 m; lap timer and 14 coins.
+- **Characters:** 10 profiles on MakeHuman meshes, CC0 clips, blinking, gaze and a few expressions.
 
-Known limits: the four street openings end on an invisible limit, the river is hidden; characters have simple hair, no facial expressions, slightly irregular sleeve hems up close; no turn, start/stop or fall clips, some foot slide on landing frames, and nobody turns to face the other during a hug.
+Known limits: street openings end on an invisible limit; the river is hidden; kerbs are visual only; no turn or start/stop clips, some foot slide; concert spectators, crêpes and the crowd's reactions are local to each phone (not relayed); see the backlog for the rest.
 
-Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and environment each at about 40 % of the ideal; cars better.
+Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good; characters and environment each about 40 % of the ideal; cars better.
 
-**Never yet verified on a real device:** the real-size square (T6), the clip-based animation (T2), and anything multiplayer between real phones (hug, hit relay, shared props, tag).
+**Never verified on a real device:** the real-size square (T6) and the clips (T2); everything added in the night of 17–18 Dec (characters, faces, cars, details pass, punch, kick, takedowns, friend, emotes, names, concert, crêpes, balloon, joystick driving, lighter page); multiplayer between real phones; WebP textures and the blob decoder on iOS Safari; the music and sounds on iOS; the concert crowd's frame cost on an iPhone.
 
 ## 3. Hard rules
 
@@ -104,14 +100,17 @@ Owner's verdict on iPhone (16 Dec): fluidity and load time good; characters and 
 
 ## 5. Repository map
 
-- `shared/` — deterministic simulation and protocol: `world.ts` (map, statics, lanes, props), `car.ts`, `walker.ts`, `lap.ts`, `traffic.ts`, `peds.ts`, `proto.ts` (constants, spawns, coins), `punch.ts` (punch rules), `duo.ts` (ground takedown for two: anchor, room check, sequence timing and positions, shared by client and server), `balloon.ts` (heart helium balloon: flight height, collisions in the air against `SOLIDS` from `world.ts`, respawn; posts `BALLOON_SPOTS` live in `world.ts`), `crepes.ts` (crêpe truck footprint, vendor, the queue: deterministic), `concert.ts` (stage footprint, the 150 spectator places from a seed, pushing and return).
-- `client/src/` — `main.ts` (loop, modes, hug, impacts, coins, tag, minimap, perf guards, `window.__game` test hooks), `scene.ts` (the square and vehicles), `ornements.ts` (lamps, rostral columns, obelisk gilding, fountains, statues; the shared `vcMetal` material), `people.ts` (character renderer and animation), `balloons.ts` (heart balloons and posts, one instanced draw call), `sculpture.ts` (sculpted figures: signed-distance primitives polygonised by surface nets, built after load, near LOD), `pierre.ts` (obelisk carved-stone texture), `crepes.ts` (the crêpe truck: body on `vcMetal`, sign, steam and crêpes in hand on one atlas mesh), `concert.ts` (stage geometry on `vcMetal`, singer and concert crowd drawing), `crowd-data.ts` (generated by `tools/humans/foule.mjs`, do not edit), `humans-data.ts` (generated, do not edit), `net.ts`, `input.ts`, `audio.ts`, `effects.ts`, `tuning.ts`.
-- `client/test/` — `check.mjs` (`npm run check`: the whole §7 list in one command, logs in `qa/.logs/`), `sheet.mjs` (contact sheets and crops of captures), `looks.mjs` (character close-ups), `sim.test.ts` (vitest), `shots.mjs`, `cast.mjs`, `anim.mjs`, `punch.mjs`, `takedown.mjs`, `sol.mjs`, `cars.mjs`, `multi.mjs` (Playwright).
-- `server/` — `index.ts` (HTTP static + `ws` relay), `bots.mjs` (load test).
+- `shared/` — deterministic simulation and protocol, no rendering imports:
+  - world and movement: `world.ts` (map, statics, lanes, props, work sites, balloon posts), `map-data.ts`, `marks-data.ts`, `furniture-data.ts` (generated, do not edit), `walker.ts`, `car.ts`, `traffic.ts`, `peds.ts`, `lap.ts`, `proto.ts` (constants, spawns, coins);
+  - actions, same rules for everyone: `punch.ts`, `kick.ts`, `takedown.ts` (reach, cooldown, rise, immunity), `duo.ts` (ground takedown for two and hold: anchor, room check, timing; client and server), `actor.ts` (attacker side shared by every body), `npc.ts` (pedestrian and Mannequin decisions), `friend.ts` (a hug makes a friend);
+  - social and places: `emote.ts`, `names.ts` (generated names, the server accepts only these), `balloon.ts`, `crepes.ts` (truck, vendor, queue), `concert.ts` (stage, 150 places, pushing and return).
+- `client/src/` — `main.ts` (loop, modes, actions, impacts, coins, tag, minimap, perf guards, `window.__game` test hooks), `scene.ts` (the square), `cars.ts` (the two car models), `ornements.ts` (lamps, rostral columns, gilding, fountains, statues; the shared `vcMetal` material), `sculpture.ts` (SDF figures by surface nets, built after load), `pierre.ts` (obelisk carved stone), `marks.ts` (markings, kerbs), `saison.ts` (wear, bare trees, flags, horizon), `temporaire.ts` (work sites, Heras, trench, Vauban), `people.ts` (character renderer, animation, faces), `concert.ts` (stage, singer, concert crowd), `crepes.ts` (crêpe truck), `balloons.ts`, `emotes.ts` (emote atlas, bubbles, wheel), `blob.ts` (synchronous decoder of the compact data blocks written by `tools/blob.py`), `ycc.ts` (luma + chroma textures), `audio.ts` (synthesised sound and concert music), `effects.ts`, `net.ts`, `input.ts`, `tuning.ts`; generated, do not edit: `humans-data.ts`, `anim-data.ts`, `crowd-data.ts`.
+- `client/test/` — `check.mjs` (`npm run check`: the whole §7 list, logs in `qa/.logs/`), `sheet.mjs` (contact sheets), vitest files (`sim`, `kick`, `npc`, `friend`, `emote`, `names`, `balloon`, `concert`, `crepes`, `voitures`, `blob`), Playwright scripts (`shots`, `cast`, `looks`, `env`, `cars`, `anim`, `visages`, `punch`, `kick`, `takedown`, `npc`, `emote`, `voitures`, `ballon`, `ami`, `crepes`, `concert`, `sol`, `mobilier`, `dorures`, `saison`, `hud`, `perf`, `charge`, `multi`).
+- `server/` — `index.ts` (HTTP static + `ws` relay and checks), `bots.mjs` (load test).
 - `tools/humans/` — `mh.py`, `bake.py`, `decim.mjs`, `pack.py`, `profiles.json`, `foule.mjs` (concert crowd LOD → `client/src/crowd-data.ts`).
-- `tools/anim/` — retargeting of the CC0 clips to our skeleton → `client/src/anim-data.ts` (generated); `prise.py` writes the two-person ground takedown clips by code (T28); raw pack in a git-ignored folder.
-- `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`); the raw download in `tools/map/data/` is git-ignored.
-- `PLAN.md` (open tasks, backlog, short log), `PLAN-archive.md` (finished tasks with their full results, old log, and the ID map of the 18 Dec merge of `main`), `PROGRESS.md` (technical log), `.claude/agents/` (builder, builder-visual, builder-gameplay, checker-merger, fresh-context reviewer), `deploy/`, `docs/design.md`, `docs/details-concorde.md` (inventory of the real square's small details, autumn–winter 2026, with the D-1…D-6 sub-passes of T16), `tools/map/data-details/` (derived positions, OSM + Paris open data), `README.md`.
+- `tools/anim/` — `retarget.py` (CC0 clips → `client/src/anim-data.ts`), `prise.py` (two-person takedown clips by code), `glb.py`, `mesure.py`, `preview.py`; raw pack in a git-ignored folder.
+- `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`), `marks.py` (→ `marks-data.ts`), `furniture.py` (→ `furniture-data.ts`), `data-details/` (derived positions, OSM + Paris open data); raw downloads git-ignored. `tools/blob.py` packs the compact data blocks.
+- `PLAN.md` (open tasks, backlog, short log), `PLAN-archive.md` (finished tasks, old log, ID map of the 18 Dec merge of `main`), `PROGRESS.md` (technical log), `.claude/agents/` (builder, builder-visual, builder-gameplay, checker-merger, fresh-context reviewer), `deploy/`, `docs/design.md`, `docs/details-concorde.md` (inventory of the real square's details, D-1…D-6 of T16), `README.md`.
 
 ## 6. Commands
 

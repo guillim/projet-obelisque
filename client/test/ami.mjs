@@ -62,10 +62,10 @@ const shots = [];
 await p.evaluate(i => { window.__game.pedAct[i] = -1; }, I);
 for (let t = 50; t <= 3200; t += 50) {
   await sleep(50, t % 200 !== 0);
-  const q = await ped(I), st = await p.evaluate(i => ({ me: window.__game.meBody.stag > 0 || window.__game.meBody.down > 0, act: window.__game.pedAct[i] }), I);
+  const q = await ped(I), st = await p.evaluate(i => ({ me: window.__game.meBody.stag > 0 || window.__game.meBody.down > 0, act: window.__game.pedAct[i], duo: window.__game.peds[i].duo }), I);
   if (hitAt < 0 && st.me) hitAt = t;
   if (defendAt < 0 && q.to === A && q.act >= 1 && q.act !== 3) { defendAt = t; defAct = q.act; }
-  if (gestAt < 0 && st.act >= 0) gestAt = t;
+  if (gestAt < 0 && (st.act >= 0 || st.duo > 0)) gestAt = t;   // début de n'importe quel geste : coup, pied, ou prise au sol (duo, pedAct remis à -1)
   if (moveAt < 0 && hitAt > 0 && prevQ && Math.hypot(q.x - prevQ.x, q.y - prevQ.y) > 0.03) moveAt = t;   // se met en mouvement (> 0,6 m/s ; il accélère ensuite jusqu’à la course)
   prevQ = q;
   if ([400, 800, 1000, 1200, 1400, 1600, 1800, 2200, 2800].includes(t)) { await p.evaluate(() => window.__side()); const f = `../qa/a-def-${shots.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); shots.push([f, t]); }
@@ -75,7 +75,7 @@ sheets.defend = shots;
 const pa = await ped(A), m3 = await me();
 check('le promeneur m\'a frappé', m3.stag > 0 || Math.hypot(m3.x - mm.x, m3.y - mm.y) > 0.4 || await p.evaluate(() => window.__game.meBody.pc.n > 0), JSON.stringify(m3));
 check('mon ami réagit et fonce sur l\'agresseur', defendAt >= 0, String(defendAt));
-check('il réagit en 0,25 à 0,45 s (il se met en mouvement), puis frappe ou plaque en moins de 1 s', hitAt > 0 && moveAt - hitAt >= 250 && moveAt - hitAt <= 450 && gestAt - hitAt <= 1000, JSON.stringify({ hitAt, moveAt, gestAt }));
+check('il réagit en 0,25 à 0,45 s (il se met en mouvement), puis frappe ou plaque en moins de 1 s', hitAt > 0 && moveAt - hitAt >= 250 && moveAt - hitAt <= 450 && gestAt >= hitAt && gestAt - hitAt <= 1000, JSON.stringify({ hitAt, moveAt, gestAt }));
 check('l\'agresseur est touché (titube, recule, tombe ou est mis au sol)', pa.stag > 0 || pa.down > 0 || pa.duo > 0 || pa.tilt > 0.3 || await p.evaluate(a => window.__game.peds[a].pc.n > 0 || window.__game.peds[a].tk > 0, A), JSON.stringify(pa));
 
 // 2b. Je frappe un promeneur, il me rend le coup : je ne suis pas une victime, mon ami ne s'en mêle pas (revue T22)

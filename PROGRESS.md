@@ -1136,3 +1136,22 @@ clips de la prise et code). Temps d'image, `ab.mjs` contre b9e910b, 16 paires : 
 +1,7 % à 24 paires, f-statue +4,7 % à 24 paires (vue sans personnage : bruit de la machine) ; aucun changement de shader ni de géométrie.
 Faiblesse vue : dans `ami.mjs`, « geste en moins de 1 s » passe aussi quand le geste est une prise au sol (`pedAct` vide : `gestAt` = -1).
 Rien de cela n'a été essayé sur iPhone.
+
+## Passe finale de la nuit et T12 (18 déc., branche `final-night`, depuis ca68a83)
+
+**Contrôle complet de la construction intégrée** (`npm run check`, `MULTI_PORT=2861`, serveur reconstruit, émulation SwiftShader) : 29 étapes
+vertes en 49 min 54 s ; tsc, vitest 133/133, ami 16/16, takedown, npc, concert, hud 24/24, multi 50/50, aucune erreur de page. Appels 39–118
+(shots), triangles max 349 031 (`c-citadine-braque`), 325 871 sur les vues de jeu (`v2-ile`), concert 270 149. Page `client/dist/index.html`
+2 369 764 o. `perf.mjs` (ms par image, deux mesures) : oeil-ile 175,7/154,8, oeil-est 132,8/133,9, oeil-ouest 143,1/136,7, depart 172,9/159,5,
+nord 134,3/141,3, tranchee 126,3/110,1, chantier 136,1/127,9, camion 164/158,2, concert 162,7/153,7, oblique 174,7/165,9, visage 232,1/208,5.
+`charge.mjs` : première image ≈ 3,2 s après la navigation (scène 1,35–1,43 s). Images regardées : hud-apres-pied, v2-ile, v2-concert,
+crepes-large, p-visages-1, k-seq-mannequin, t-seq-etranglement : rien de cassé par les fusions (boutons dans l'ordre du corps, pas de
+scintillement, pas de maillage manquant).
+
+**`ami.mjs`, « geste en moins de 1 s » :** la prise au sol vide `pedAct` (`duoBegin`), donc `gestAt` restait à -1 et le contrôle passait sans
+rien prouver. Le début d'un geste est maintenant `pedAct >= 0` ou `peds[i].duo > 0`, et le contrôle exige `gestAt >= hitAt`. Mesuré : coup reçu
+1 100 ms, départ 1 450 ms, prise 1 800 ms : vrai à nouveau.
+
+**T12 :** `README.md` (le jeu aujourd'hui, comment le lancer, crédits OSM / Ville de Paris / MakeHuman / Quaternius, aucun nom de marque),
+`docs/design.md` (monde, rendu et page, personnages, gestes, tests), `CLAUDE.md` §2 (état du 18 déc., ce qui n'a jamais été vu sur un vrai
+téléphone) et §5 (carte du dépôt avec les fichiers de la nuit). Rien de cela n'a été essayé sur iPhone.
