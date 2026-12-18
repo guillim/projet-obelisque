@@ -1,5 +1,5 @@
 // Modèle de voiture arcade 2D (type « bicyclette »), déterministe, sans dépendance.
-import { KNOCK_SPEED, PROP_DRAG, STATICS, WORLD, type Prop, type StaticShape } from './world';
+import { KNOCK_SPEED, PROP_DRAG, propNearest, STATICS, WORLD, type Prop, type StaticShape } from './world';
 
 export interface CarConfig {
   maxSpeed: number;        // m/s
@@ -192,14 +192,23 @@ export function collideCars(a: CarState, b: CarState, c: CarConfig): void {
 // Mobilier renversable (potelets, bornes, feux) contre une voiture, quelle qu'elle soit : conduite, libre poussée par une autre,
 // prise à la circulation. Au-delà de KNOCK_SPEED l'objet se couche (onKnock, avec la vitesse) et freine un peu la voiture ;
 // en deçà il l'arrête comme un obstacle solide (rien ne traverse rien). Renvoie le plus fort choc arrêté (m/s), 0 sinon.
+const pn = { x: 0, y: 0 };
 export function carVsProps(s: CarState, c: CarConfig, props: readonly Prop[], onKnock: (i: number, speed: number) => void): number {
   let stopped = 0;
   for (let i = 0; i < props.length; i++) {
-    const q = props[i]; if (q.down || Math.abs(q.x - s.x) > 4 || Math.abs(q.y - s.y) > 4) continue;
-    const imp = carVsCircle(s, c, q.x, q.y, q.r, false); if (imp < 0) continue;
+    const q = props[i]; if (q.down || Math.abs(q.x - s.x) > 4 + q.l || Math.abs(q.y - s.y) > 4 + q.l) continue;
+    // barrière (segment) : contact avec son point le plus proche de chacun des trois cercles de la voiture
+    let imp = -1;
+    for (let k = 0; k < 3 && q.l > 0; k++) { const o = k === 0 ? CAR_OFF : k === 1 ? -CAR_OFF : 0; propNearest(q, s.x + Math.cos(s.h) * o, s.y + Math.sin(s.h) * o, pn); imp = Math.max(imp, carVsCircle(s, c, pn.x, pn.y, q.r, false)); }
+    if (q.l <= 0) imp = carVsCircle(s, c, q.x, q.y, q.r, false);
+    if (imp < 0) continue;
     const speed = Math.hypot(s.vx, s.vy);
     if (speed > KNOCK_SPEED) { onKnock(i, speed); const k = PROP_DRAG[q.kind]; s.vx *= k; s.vy *= k; }
-    else { carVsCircle(s, c, q.x, q.y, q.r, true); stopped = Math.max(stopped, imp); }
+    else {
+      if (q.l > 0) for (let k = 0; k < 3; k++) { const o = k === 0 ? CAR_OFF : k === 1 ? -CAR_OFF : 0; propNearest(q, s.x + Math.cos(s.h) * o, s.y + Math.sin(s.h) * o, pn); carVsCircle(s, c, pn.x, pn.y, q.r, true); }
+      else carVsCircle(s, c, q.x, q.y, q.r, true);
+      stopped = Math.max(stopped, imp);
+    }
   }
   return stopped;
 }

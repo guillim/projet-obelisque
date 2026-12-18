@@ -243,7 +243,7 @@ describe('carte réelle (OpenStreetMap)', () => {
       if (s.kind === 'circle') check(s.tag, ring(s.x, s.y, s.tag === 'edgelamp' ? 0.1 : s.r), s.x, s.y, s.r, s.r);
       else check(s.tag, [[s.x, s.y], [s.x - s.hw, s.y - s.hh], [s.x + s.hw, s.y - s.hh], [s.x - s.hw, s.y + s.hh], [s.x + s.hw, s.y + s.hh]], s.x, s.y, s.hw, s.hh);
     }
-    for (const p of makeProps()) check(['potelet', 'feu', 'borne', 'borne haute'][p.kind], ring(p.x, p.y, p.r), p.x, p.y, p.r, p.r);
+    for (const p of makeProps()) check(['potelet', 'feu', 'borne', 'borne haute', 'barrière Vauban'][p.kind], [-1, 0, 1].flatMap(t => ring(p.x + Math.cos(p.h) * p.l * t, p.y + Math.sin(p.h) * p.l * t, p.r)), p.x, p.y, p.r + p.l, p.r + p.l);
     expect(bad).toEqual([]);
     for (const [x, y] of EDGE_LAMPS) expect(surfaceAt(x, y)).not.toBe('road');
     expect(EDGE_LAMPS.length).toBeGreaterThan(170);
@@ -411,5 +411,66 @@ describe('balustrades (T16 D-5)', () => {
       const px = ns ? (x0 + x1) / 2 : m, py = ns ? m : (y0 + y1) / 2;
       expect(STATICS.filter(s => s.kind === 'box' && Math.abs(px - s.x) < s.hw && Math.abs(py - s.y) < s.hh)).toEqual([]);
     }
+  });
+});
+
+// ---------- Couches temporaires (T16 D-6) ----------
+import { CHANTIERS, HERAS_LINES, TRENCH, STONE_BLOCKS, TEMP_TAGS, VAUBAN_AT, VAUBAN_HALF, BALLOON_SPOTS } from '@shared/world';
+import { CAR_SPAWNS as SPAWNS6, COINS as COINS6, spawnPoint as spawn6 } from '@shared/proto';
+import { carVsProps } from '@shared/car';
+describe('couches temporaires (T16 D-6)', () => {
+  const temp = STATICS.filter(s => TEMP_TAGS.includes(s.tag)) as Extract<(typeof STATICS)[number], { kind: 'box' }>[];
+  it('chantiers, clôtures, tranchée et blocs : solides, hors chaussée, loin des files, des zones de promenade et des points de jeu', () => {
+    expect(CHANTIERS.length).toBe(5); expect(HERAS_LINES.length).toBe(2); expect(TRENCH).not.toBeNull(); expect(STONE_BLOCKS.length).toBe(4);
+    expect(temp.length).toBe(CHANTIERS.length + HERAS_LINES.length + 1 + STONE_BLOCKS.length);
+    const pts: [number, number][] = [...SPAWNS6.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawn6(i).slice(0, 2) as [number, number]), ...COINS6, ...BALLOON_SPOTS, DUMMY_AT];
+    for (const s of temp) {
+      expect(s.kind).toBe('box');
+      for (let x = s.x - s.hw; x <= s.x + s.hw + 1e-6; x += Math.max(0.25, s.hw / 8)) for (let y = s.y - s.hh; y <= s.y + s.hh + 1e-6; y += Math.max(0.25, s.hh / 8)) {
+        expect(surfaceAt(x, y)).not.toBe('road');
+        for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(2.5);
+      }
+      if (s.tag !== 'bloc') for (const [x0, x1, y0, y1] of PED_ZONES) expect(s.x + s.hw < x0 || s.x - s.hw > x1 || s.y + s.hh < y0 || s.y - s.hh > y1).toBe(true);
+      for (const [px, py] of pts) expect(Math.abs(px - s.x) > s.hw + 2 || Math.abs(py - s.y) > s.hh + 2).toBe(true);
+    }
+  });
+  it('le couloir du Tour autour du terre-plein reste libre (demi-place est et bouts du terre-plein)', () => {
+    // boucle de 4 m de large : x = ±25 le long du terre-plein, y = ±95 aux deux bouts
+    const loop: [number, number][] = [];
+    for (let y = -95; y <= 95; y += 1) loop.push([25, y], [-25, y]);
+    for (let x = -25; x <= 25; x += 1) loop.push([x, 95], [x, -95]);
+    for (const [x, y] of loop) for (const s of temp) expect(Math.abs(x - s.x) > s.hw + 2 || Math.abs(y - s.y) > s.hh + 2).toBe(true);
+  });
+  it('un candélabre dans une emprise est à l\'intérieur, jamais sous la clôture ; aucun objet fixe ne coupe la tranchée', () => {
+    for (const [x0, x1, y0, y1] of CHANTIERS) for (const [x, y] of EDGE_LAMPS) {
+      const inside = x > x0 + 0.6 && x < x1 - 0.6 && y > y0 + 0.6 && y < y1 - 0.6, outside = x < x0 - 0.6 || x > x1 + 0.6 || y < y0 - 0.6 || y > y1 + 0.6;
+      expect(inside || outside).toBe(true);
+    }
+    const t = TRENCH!;
+    for (const s of STATICS) { if (s.tag === 'tranchee') continue; const hw = s.kind === 'box' ? s.hw : s.r, hh = s.kind === 'box' ? s.hh : s.r;
+      expect(s.x + hw < t.x0 - 0.3 || s.x - hw > t.x1 + 0.3 || s.y + hh < t.y0 - 0.3 || s.y - hh > t.y1 + 0.3).toBe(true); }
+  });
+  it('barrières Vauban : toutes reprises, en fin de liste (index des autres objets inchangés), hors chaussée sur toute leur longueur', () => {
+    const props = makeProps(), v = props.filter(p => p.kind === 4), first = props.findIndex(p => p.kind === 4);
+    expect(v.length).toBe(VAUBAN_AT.length); expect(v.length).toBeGreaterThanOrEqual(10);
+    expect(props.slice(first).every(p => p.kind === 4)).toBe(true); expect(props.length).toBeLessThan(400);
+    for (const p of v) { expect(p.l).toBe(VAUBAN_HALF);
+      for (const t of [-1, -0.5, 0, 0.5, 1]) { const x = p.x + Math.cos(p.h) * p.l * t, y = p.y + Math.sin(p.h) * p.l * t;
+        expect(surfaceAt(x, y)).not.toBe('road'); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(2.6); } }
+  });
+  it('une barrière arrête un piéton sur toute sa longueur, une voiture lente ; une voiture rapide la renverse', () => {
+    // barrière du nord de la demi-place, abordée par le nord (côté dégagé) : n pointe vers la barrière
+    const props = makeProps(), i = props.findIndex(p => p.kind === 4 && Math.abs(p.x - 34.7) < 0.5), b = props[i], ux = Math.cos(b.h), uy = Math.sin(b.h), nx = Math.sin(b.h), ny = -Math.cos(b.h);
+    // piéton posé contre la barrière près de son extrémité (à 0,9 m du centre) : repoussé à rayon + 0,2 m de l'axe
+    const w = { x: b.x + ux * 0.9 - nx * 0.1, y: b.y + uy * 0.9 - ny * 0.1 };
+    pushFromProps(props, w, 0.42); expect(-((w.x - b.x) * nx + (w.y - b.y) * ny)).toBeGreaterThan(0.42 + b.r - 0.01);
+    // voiture lente perpendiculaire, visant un bout de la barrière : arrêtée sans la renverser
+    const c = makeCar(b.x + ux * 0.8 - nx * 6, b.y + uy * 0.8 - ny * 6, Math.atan2(ny, nx)); c.vx = nx * 2.5; c.vy = ny * 2.5;
+    let knocked = false;
+    for (let k = 0; k < 240; k++) { stepCar(c, inp({ throttle: 0.15 }), DEFAULT_CAR, DT); carVsProps(c, DEFAULT_CAR, props, () => { knocked = true; }); }
+    expect(knocked).toBe(false); expect((c.x - b.x) * nx + (c.y - b.y) * ny).toBeLessThan(-0.5);
+    const f = makeCar(b.x - nx * 8, b.y - ny * 8, Math.atan2(ny, nx)); f.vx = nx * 14; f.vy = ny * 14; f.vf = 14;
+    for (let k = 0; k < 60 && !knocked; k++) { stepCar(f, inp({ throttle: 1 }), DEFAULT_CAR, DT); carVsProps(f, DEFAULT_CAR, props, () => { knocked = true; }); }
+    expect(knocked).toBe(true);
   });
 });

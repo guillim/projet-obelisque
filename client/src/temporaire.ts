@@ -1,0 +1,277 @@
+// Couches temporaires de l'automne-hiver 2026 (T16 D-6) : emprises de chantier en clôtures Heras sur plots béton, clôture
+// du mur des Tuileries, panneau abandonné, tranchée ouverte du tunnel sud entre glissières béton, blocs de pierre, barrières
+// Vauban renversables. Positions et collisions : shared/world.ts (CHANTIERS, HERAS_LINES, TRENCH, STONE_BLOCKS, VAUBAN_AT).
+// Coût (revue de temps d'image en émulation) : tout le décor fixe temporaire (grillages, plots, panneaux à pictogrammes,
+// tranchée, glissières, contenu des chantiers, blocs) partage un matériau sans calcul de lumière par pixel (éclairage cuit
+// dans les couleurs de sommets, atlas à alpha testé), géométrie indexée, en deux maillages : moitié nord et moitié sud de la
+// place, chacun écarté par la caméra quand il est hors champ. Les barrières Vauban sont un maillage instancié de plus,
+// comme les autres familles de mobilier renversable. Au plus 3 draw calls.
+// Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CHANTIERS, groundAt, HERAS_LINES, HERAS_PANEL, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, VAUBAN_HALF } from '@shared/world';
+
+function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const cyl = (rt: number, rb: number, h: number, seg: number, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, true).translate(x, y, z);
+// Tube fin : prisme à trois pans sans bouts (6 triangles au lieu des 12 d'une boîte), vertical ou le long de x.
+const tubeY = (len: number, r: number, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(r, r, len, 3, 1, true).translate(x, y, z);
+const tubeX = (len: number, r: number, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(r, r, len, 3, 1, true).rotateZ(Math.PI / 2).translate(x, y, z);
+const T = (x: number, z: number, y: number, h = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, z, -y), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, h, 0)), new THREE.Vector3(1, 1, 1));
+const col = new THREE.Color();
+// Format commun : indexé, position + normale + UV (case blanche de l'atlas pour les objets unis) + couleur (albédo, la
+// lumière est multipliée plus tard par bakeLight).
+function indexed(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+  if (!g.attributes.normal) g.computeVertexNormals();
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+  return g;
+}
+function whiteUv(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const uv = g.attributes.uv, [wu, wv] = uvOf('white', 0.5, 0.5); for (let i = 0; i < uv.count; i++) uv.setXY(i, wu, wv); return g;
+}
+function paint(g: THREE.BufferGeometry, c: number | ((y: number) => number)): THREE.BufferGeometry {
+  indexed(g); const p = g.attributes.position, arr = new Float32Array(p.count * 3), uv = g.attributes.uv, [wu, wv] = uvOf('white', 0.5, 0.5);
+  for (let i = 0; i < p.count; i++) { col.setHex(typeof c === 'number' ? c : c(p.getY(i))); arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; uv.setXY(i, wu, wv); }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
+}
+const tone = (c: number, k: number) => col.setHex(c).multiplyScalar(k).getHex();
+
+// ---------- Atlas des clôtures (256 × 256) ----------
+// Moitié haute : grillage soudé galvanisé d'un panneau (fils verticaux tous les ~11 cm, horizontaux tous les ~25 cm), fond
+// transparent. Moitié basse : cases unies (tube galvanisé, plot béton) et deux panneaux à pictogrammes sans texte.
+const ATLAS = 256;
+// cases [x0, y0, x1, y1] en pixels du canevas
+const CELL = { mesh: [0, 0, 256, 128], tube: [0, 128, 32, 256], foot: [32, 128, 96, 256], noWalk: [96, 128, 176, 208], works: [176, 128, 256, 208], tarp: [96, 208, 224, 256], white: [224, 208, 256, 256] } as const;
+type Cell = keyof typeof CELL;
+export function fenceTexture(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas'); cv.width = cv.height = ATLAS; const g = cv.getContext('2d')!;
+  g.clearRect(0, 0, ATLAS, ATLAS);
+  // grillage : fil clair dessus, liseré sombre dessous (lisible sur fond clair comme sur fond sombre)
+  for (let x = 2; x < 256; x += 8) { g.fillStyle = '#5d6264'; g.fillRect(x + 1, 0, 1, 128); g.fillStyle = '#c4c9cb'; g.fillRect(x, 0, 1.6, 128); }
+  for (let y = 4; y < 128; y += 16) { g.fillStyle = '#5d6264'; g.fillRect(0, y + 1, 256, 1); g.fillStyle = '#d0d4d6'; g.fillRect(0, y, 256, 1.6); }
+  // tube galvanisé, plot de béton taché
+  g.fillStyle = '#a9aeb0'; g.fillRect(0, 128, 32, 128);
+  g.fillStyle = '#8f8c86'; g.fillRect(32, 128, 64, 128);
+  const r = rng(5); for (let i = 0; i < 160; i++) { g.fillStyle = r() < 0.5 ? 'rgba(60,56,50,0.25)' : 'rgba(200,196,186,0.2)'; g.fillRect(32 + r() * 62, 128 + r() * 126, 1 + r() * 4, 1 + r() * 4); }
+  // panneau 1 : interdit aux piétons (cercle rouge, piéton noir, barre rouge), fond blanc sale
+  { const [x0, y0] = CELL.noWalk, cx = x0 + 40, cy = y0 + 40; g.fillStyle = '#ecebe4'; g.fillRect(x0, y0, 80, 80);
+    g.fillStyle = '#c2201b'; g.beginPath(); g.arc(cx, cy, 33, 0, 7); g.fill(); g.fillStyle = '#f4f3ee'; g.beginPath(); g.arc(cx, cy, 25, 0, 7); g.fill();
+    g.fillStyle = '#16171a'; g.beginPath(); g.arc(cx + 2, cy - 15, 4, 0, 7); g.fill();
+    g.strokeStyle = '#16171a'; g.lineCap = 'round'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx + 1, cy - 9); g.lineTo(cx - 1, cy + 4); g.lineTo(cx - 7, cy + 17); g.moveTo(cx - 1, cy + 4); g.lineTo(cx + 6, cy + 17);
+    g.moveTo(cx + 1, cy - 7); g.lineTo(cx - 8, cy + 1); g.moveTo(cx + 1, cy - 7); g.lineTo(cx + 9, cy - 1); g.stroke();
+    g.strokeStyle = '#c2201b'; g.lineWidth = 7; g.beginPath(); g.moveTo(cx - 18, cy - 18); g.lineTo(cx + 18, cy + 18); g.stroke();
+    g.fillStyle = 'rgba(90,80,60,0.18)'; g.fillRect(x0, y0 + 66, 80, 14); }
+  // panneau 2 : travaux (triangle jaune bordé de rouge, ouvrier à la pelle et tas)
+  { const [x0, y0] = CELL.works, cx = x0 + 40; g.fillStyle = '#ecebe4'; g.fillRect(x0, y0, 80, 80);
+    const tri = (s: number) => { g.beginPath(); g.moveTo(cx, y0 + 40 - s); g.lineTo(cx + s * 1.1, y0 + 40 + s * 0.85); g.lineTo(cx - s * 1.1, y0 + 40 + s * 0.85); g.closePath(); };
+    g.fillStyle = '#c2201b'; tri(34); g.fill(); g.fillStyle = '#f1c21b'; tri(25); g.fill();
+    g.fillStyle = '#16171a'; g.beginPath(); g.arc(cx - 3, y0 + 33, 3.5, 0, 7); g.fill();
+    g.strokeStyle = '#16171a'; g.lineCap = 'round'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 4, y0 + 38); g.lineTo(cx - 8, y0 + 50); g.lineTo(cx - 13, y0 + 61); g.moveTo(cx - 8, y0 + 50); g.lineTo(cx - 2, y0 + 61);
+    g.moveTo(cx - 5, y0 + 40); g.lineTo(cx + 7, y0 + 47); g.moveTo(cx + 2, y0 + 44); g.lineTo(cx + 12, y0 + 56); g.stroke();
+    g.beginPath(); g.moveTo(cx + 6, y0 + 62); g.quadraticCurveTo(cx + 15, y0 + 50, cx + 22, y0 + 62); g.closePath(); g.fill(); }
+  // bâche de chantier vert sombre délavée (bande sur certains panneaux, à hauteur d'homme)
+  { const [x0, y0, x1, y1] = CELL.tarp; g.fillStyle = '#3f5a4a'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    for (let i = 0; i < 90; i++) { g.fillStyle = r() < 0.5 ? 'rgba(20,30,24,0.25)' : 'rgba(150,170,150,0.16)'; g.fillRect(x0 + r() * 160, y0 + r() * 48, 2 + r() * 14, 1 + r() * 2); }
+    for (let x = x0 + 6; x < x1; x += 26) { g.fillStyle = '#c9ccc8'; g.beginPath(); g.arc(x, y0 + 5, 2, 0, 7); g.arc(x, y1 - 5, 2, 0, 7); g.fill(); } }
+  { const [x0, y0, x1, y1] = CELL.white; g.fillStyle = '#ffffff'; g.fillRect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;   // sans filtrage anisotrope (coût par pixel du grillage)
+}
+const uvOf = (c: Cell, u: number, v: number): [number, number] => { const [x0, y0, x1, y1] = CELL[c]; return [(x0 + (x1 - x0) * u) / ATLAS, 1 - (y0 + (y1 - y0) * (1 - v)) / ATLAS]; };
+// Toutes les UV d'une géométrie dans une case : étirées (plan) ou ramenées au centre de la case (teinte unie).
+function inCell(g: THREE.BufferGeometry, c: Cell, stretch = false): THREE.BufferGeometry {
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) { const [u, v] = stretch ? uvOf(c, uv.getX(i), uv.getY(i)) : uvOf(c, 0.5, 0.5); uv.setXY(i, u, v); }
+  indexed(g); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3)); return g;
+}
+// Plan vu des deux côtés avec un matériau à une face : copie retournée (normales inversées), collée dos à dos.
+function twoSided(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const b = g.clone(), n = b.attributes.normal, idx = b.index!.array as ArrayLike<number>, rev: number[] = [];
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  for (let i = 0; i < idx.length; i += 3) rev.push(idx[i], idx[i + 2], idx[i + 1]);
+  b.setIndex(rev); return mergeGeometries([g, b])!;
+}
+
+// ---------- Panneaux Heras ----------
+// Un panneau de largeur w le long de x local, posé à z = 0 : grillage, cadre tubulaire ; plot de béton à l'extrémité -x.
+function herasPanel(w: number, r: () => number, sign: Cell | null, tarp: boolean, foot2: boolean): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [], H = 2.0, b = 0.14, wf = w - 0.1;
+  const mesh = new THREE.PlaneGeometry(wf - 0.04, H - 0.06); const uv = mesh.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wf / HERAS_PANEL, uv.getY(i));   // même maille quelle que soit la largeur
+  out.push(twoSided(inCell(mesh.translate(0, b + H / 2, 0), 'mesh', true)));
+  for (const x of [-wf / 2, wf / 2]) out.push(inCell(tubeY(H + 0.12, 0.026, x, b + H / 2, 0), 'tube'));
+  for (const y of [b, b + H]) out.push(inCell(tubeX(wf, 0.024, 0, y, 0), 'tube'));
+  // plot béton (sous le joint, côté -x) et collier qui tient les deux panneaux
+  const foot = (x: number) => { out.push(inCell(box(0.22, 0.15, 0.68, x, 0.075, 0), 'foot'), inCell(tubeY(0.08, 0.06, x, b + H - 0.25, 0), 'tube')); };
+  foot(-w / 2); if (foot2) foot(w / 2);
+  if (tarp) { const p = new THREE.PlaneGeometry(wf - 0.1, 0.9 + r() * 0.3); p.translate(0, b + 1.05, 0.03); out.push(twoSided(inCell(p, 'tarp', true))); }
+  if (sign) { const p = new THREE.PlaneGeometry(0.5, 0.5); p.translate((r() - 0.5) * 0.8, 1.45, 0.035); out.push(twoSided(inCell(p, sign, true))); }
+  return out;
+}
+// Ligne de panneaux de (x0, y0) à (x1, y1), légèrement de travers (un panneau sur deux décalé, inclinaisons) ; pictogrammes
+// (un panneau sur `every`) et bâches du côté +z local, à droite du sens de parcours.
+function herasLine(x0: number, y0: number, x1: number, y1: number, seed: number, every: number, tarpRate: number, out: THREE.BufferGeometry[]): void {
+  const r = rng(seed), L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / HERAS_PANEL - 0.05)), w = L / n, h = Math.atan2(y1 - y0, x1 - x0);
+  for (let k = 0; k < n; k++) {
+    const t = (k + 0.5) / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, z = groundAt(x, y);
+    const sign: Cell | null = every > 0 && k % every === Math.floor(every / 2) ? (r() < 0.5 ? 'noWalk' : 'works') : null;
+    const parts = herasPanel(w, r, sign, r() < tarpRate, k === n - 1);
+    const lean = (r() - 0.5) * 0.06, jog = (k % 2 ? 1 : -1) * 0.04, m = new THREE.Matrix4().compose(
+      new THREE.Vector3(x - Math.sin(h) * jog, z, -(y + Math.cos(h) * jog)), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, h, (r() - 0.5) * 0.015, 'YXZ')), new THREE.Vector3(1, 1, 1));
+    for (const g of parts) out.push(g.applyMatrix4(m));
+  }
+}
+// Rectangle [x0, x1, y0, y1] des emprises : panneaux tournés pour que les pictogrammes regardent vers l'extérieur.
+function herasRect([x0, x1, y0, y1]: [number, number, number, number], seed: number, out: THREE.BufferGeometry[]): void {
+  // +z local = à droite du sens de parcours : on tourne dans le sens inverse des aiguilles d'une montre, l'extérieur à droite
+  herasLine(x0, y0, x1, y0, seed, 3, 0.25, out);          // côté sud
+  herasLine(x1, y0, x1, y1, seed + 2, 3, 0.25, out);      // est
+  herasLine(x1, y1, x0, y1, seed + 1, 3, 0.25, out);      // nord
+  herasLine(x0, y1, x0, y0, seed + 3, 3, 0.25, out);      // ouest
+}
+
+
+// ---------- Tranchée du tunnel sud ----------
+// Murs de béton gris tachés de coulures, plus sombres vers le fond ; chaussée d'asphalte qui descend vers l'ouest jusqu'à la
+// bouche noire du tunnel ; luminaires en caisson ; glissières béton blanches (profil « Jersey ») tout autour, éraflées, avec
+// une main courante galvanisée côté promenade. Le sol est percé au-dessus (scene.ts : trouSol).
+export const trenchHole = (): [number, number][][] => TRENCH ? [[[TRENCH.x0, TRENCH.y0], [TRENCH.x1, TRENCH.y0], [TRENCH.x1, TRENCH.y1], [TRENCH.x0, TRENCH.y1]]] : [];
+function jersey(len: number, k: number): THREE.BufferGeometry {
+  const s = new THREE.Shape([[-0.3, 0], [0.3, 0], [0.3, 0.07], [0.19, 0.3], [0.08, 0.81], [-0.08, 0.81], [-0.19, 0.3], [-0.3, 0.07]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }).translate(0, 0, -len / 2).rotateY(Math.PI / 2);
+  return paint(g, y => tone(y < 0.12 ? 0x9e9b93 : 0xd6d4cc, k));
+}
+function trenchParts(out: THREE.BufferGeometry[]): void {
+  if (!TRENCH) return;
+  const { x0, x1, y0, y1, depth } = TRENCH, r = rng(17), top = SLAB_H;
+  const floorAt = (x: number) => -1.6 - (depth - 1.6) * (x1 - x) / (x1 - x0);    // pente vers l'ouest
+  // murs : bandes de 2 m, teinte par bande, coulures sombres ; plus sombre vers le fond (lumière qui manque)
+  const wall = (ax: number, ay: number, bx: number, by: number) => {
+    const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(L / 2)), ux = (bx - ax) / L, uy = (by - ay) / L;
+    for (let k = 0; k < n; k++) {
+      const xa = ax + ux * L * k / n, ya = ay + uy * L * k / n, xb = ax + ux * L * (k + 1) / n, yb = ay + uy * L * (k + 1) / n;
+      const fa = Math.min(floorAt(xa), floorAt(xb)) - 0.05, kk = 0.86 + r() * 0.2, streak = r() < 0.35;
+      // quad vertical vu depuis l'intérieur de la tranchée (sens des sommets choisi pour que la face regarde vers le centre)
+      const g = new THREE.BufferGeometry(), P = [xa, top, -ya, xb, top, -yb, xb, fa, -yb, xa, top, -ya, xb, fa, -yb, xa, fa, -ya];
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+      const c = new Float32Array(18);
+      for (let i = 0; i < 6; i++) { const y = P[i * 3 + 1], d = Math.min(1, (top - y) / depth); col.setHex(0xb3b0a8).multiplyScalar(kk * (1 - 0.62 * Math.pow(d, 0.7)) * (streak && y < top - 0.2 ? 0.8 : 1)); c.set([col.r, col.g, col.b], i * 3); }
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3)); out.push(whiteUv(indexed(g)));
+      // luminaire en caisson tous les 6 m, sous le couronnement
+      if (k % 3 === 1) { const mx = (xa + xb) / 2, my = (ya + yb) / 2, nx = -uy, ny = ux;
+        out.push(paint(box(0.9, 0.14, 0.12).rotateY(Math.atan2(uy, ux)).translate(mx + nx * 0.07, top - 1.0, -(my + ny * 0.07)), 0xe9eef2)); }
+    }
+  };
+  // contour parcouru pour que la face de chaque mur regarde vers l'intérieur
+  wall(x1, y1, x0, y1); wall(x0, y1, x0, y0); wall(x0, y0, x1, y0); wall(x1, y0, x1, y1);
+  // chaussée : bandes de 3 m qui suivent la pente, asphalte sombre, lignes blanches de rive et axe en tirets, caniveau à feuilles
+  for (let x = x0; x < x1 - 0.01; x += 3) {
+    const xb = Math.min(x1, x + 3), fa = floorAt(x), fb = floorAt(xb);
+    const g = new THREE.BufferGeometry(), P = [x, fa, -y0, xb, fb, -y0, xb, fb, -y1, x, fa, -y0, xb, fb, -y1, x, fa, -y1];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); out.push(paint(g, tone(0x34363a, 0.9 + r() * 0.15)));
+    const ln = (yy: number, w: number, c: number, dash: boolean) => { if (dash && Math.round((x - x0) / 3) % 2) return;
+      const q = new THREE.BufferGeometry(), a = fa + 0.01, b = fb + 0.01, Q = [x, a, -(yy - w), xb, b, -(yy - w), xb, b, -(yy + w), x, a, -(yy - w), xb, b, -(yy + w), x, a, -(yy + w)];
+      q.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); q.computeVertexNormals(); out.push(paint(q, c)); };
+    ln(y0 + 1.0, 0.07, 0xc9c7bf, false); ln(y1 - 1.0, 0.07, 0xc9c7bf, false); ln((y0 + y1) / 2, 0.06, 0xbdbab2, true);
+    ln(y0 + 0.35, 0.3, 0x3c3426, false);
+  }
+  // bouche du tunnel, au fond à l'ouest : rectangle noir dans le mur, linteau de béton
+  const fw = floorAt(x0), mid = (y0 + y1) / 2, ow = (y1 - y0) - 1.6;
+  out.push(paint(box(0.05, Math.min(4.4, top - fw - 0.6), ow, x0 + 0.04, fw + Math.min(4.4, top - fw - 0.6) / 2, -mid), 0x07080a));
+  out.push(paint(box(0.4, 0.5, ow + 0.4, x0 + 0.2, fw + 4.65, -mid), 0x8f8c85));
+  // glissières Jersey (4 m) sur les quatre bords, posées à 0,35 m du vide ; éraflures sombres ; main courante au nord
+  const jRun = (ax: number, ay: number, bx: number, by: number, rail: boolean) => {
+    const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(L / 4)), h = Math.atan2(by - ay, bx - ax);
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = groundAt(x, y);
+      const j = jersey(L / n - 0.03, 0.9 + r() * 0.12); j.applyMatrix4(T(x, z, y, h)); out.push(j);
+      if (r() < 0.5) out.push(paint(box(0.5 + r() * 1.4, 0.05, 0.02, (r() - 0.5) * 2, 0.35 + r() * 0.15, 0.175).applyMatrix4(T(x, z, y, h)), 0x3a3836));
+      if (rail) { out.push(paint(box(0.05, 0.42, 0.05, -L / n / 2 + 0.2, 1.02, 0).applyMatrix4(T(x, z, y, h)), 0x9aa0a3)); out.push(paint(box(L / n, 0.05, 0.05, 0, 1.22, 0).applyMatrix4(T(x, z, y, h)), 0x9aa0a3)); }
+    }
+  };
+  const o = 0.35;
+  jRun(x0 - o, y1 + o, x1 + o, y1 + o, true); jRun(x0 - o, y0 - o, x1 + o, y0 - o, false);
+  jRun(x1 + o, y0 - o + 0.6, x1 + o, y1 + o - 0.6, false); jRun(x0 - o, y0 - o + 0.6, x0 - o, y1 + o - 0.6, false);
+}
+/** Tag rouge sur la glissière côté promenade (photo du 21 nov. 2026) : centre, normale ; case 2 de l'atlas des tags. */
+export function trenchTag(): [THREE.Vector3, THREE.Vector3] | null {
+  if (!TRENCH) return null;
+  const x = TRENCH.x0 + (TRENCH.x1 - TRENCH.x0) * 0.62, y = TRENCH.y1 + 0.35 + 0.2;
+  return [new THREE.Vector3(x, groundAt(x, y) + 0.42, -y), new THREE.Vector3(0, 0.25, -1).normalize()];
+}
+
+// ---------- Contenu des chantiers, blocs de pierre ----------
+const pallet = (x: number, y: number, h: number, load: number, out: THREE.BufferGeometry[], r: () => number) => {
+  const z = groundAt(x, y), m = T(x, z, y, h), parts: THREE.BufferGeometry[] = [];
+  parts.push(paint(box(1.2, 0.08, 0.8, 0, 0.04, 0), 0x6e5538), paint(box(1.2, 0.03, 0.8, 0, 0.095, 0), tone(0xa88a62, 0.85 + r() * 0.2)));
+  if (load === 1) { // pavés de granit cerclés
+    parts.push(paint(box(1.1, 0.5, 0.74, 0, 0.36, 0), tone(0x8b8a86, 0.9 + r() * 0.15)), paint(box(1.12, 0.03, 0.76, 0, 0.5, 0), 0x2a2b2c), paint(box(1.12, 0.03, 0.76, 0, 0.25, 0), 0x2a2b2c));
+  } else if (load === 2) { // sac de sable blanc (« big bag »)
+    parts.push(paint(box(0.95, 0.8, 0.75, 0, 0.51, 0).scale(1, 1, 1), 0xd9d6cc), paint(box(0.97, 0.06, 0.77, 0, 0.9, 0), 0xc8c4b8));
+  } else if (load === 3) { // tuyaux et bordures de rechange
+    for (let k = 0; k < 4; k++) parts.push(paint(box(1.15, 0.12, 0.25, 0, 0.17 + k * 0.125, (k % 2 - 0.5) * 0.3), tone(0xb7b2a6, 0.9 + r() * 0.1)));
+  }
+  for (const g of parts) out.push(g.applyMatrix4(m));
+};
+const heap = (x: number, y: number, rad: number, ht: number, c: number, out: THREE.BufferGeometry[]) =>
+  out.push(paint(new THREE.ConeGeometry(rad, ht, 9, 1).scale(1, 1, 0.8).translate(x, groundAt(x, y) + ht / 2 - 0.05, -y), c));
+const cone = (x: number, y: number, out: THREE.BufferGeometry[]) => {
+  const z = groundAt(x, y); out.push(paint(box(0.36, 0.03, 0.36, x, z + 0.015, -y), 0x2a2a2c), paint(cyl(0.035, 0.15, 0.5, 6, x, z + 0.28, -y), 0xe0662a), paint(cyl(0.077, 0.107, 0.12, 6, x, z + 0.3, -y), 0xeeeeea));
+};
+// Mini-pelle générique (sans marque) : chenilles, tourelle, cabine vitrée, flèche repliée et godet.
+function digger(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void {
+  const m = T(x, groundAt(x, y), y, h), Y = 0xd7a62b, D = 0x262729;
+  const parts = [paint(box(2.0, 0.42, 0.34, 0, 0.21, 0.62), D), paint(box(2.0, 0.42, 0.34, 0, 0.21, -0.62), D), paint(box(1.6, 0.18, 1.0, 0, 0.42, 0), 0x3a3b3d),
+    paint(box(1.7, 0.6, 1.45, -0.15, 0.8, 0), Y), paint(box(0.85, 1.05, 0.95, 0.15, 1.62, 0.18), 0x30353a), paint(box(0.9, 0.06, 1.0, 0.15, 2.17, 0.18), Y),
+    paint(box(0.4, 0.4, 1.3, -0.95, 0.85, 0), 0x4a4b4d), paint(box(0.25, 0.22, 1.6, 1.2, 0.3, 0), 0x3a3b3d),
+    paint(box(1.5, 0.2, 0.22, 1.25, 1.3, -0.45).rotateZ(0), Y), paint(box(0.2, 1.1, 0.2, 1.95, 0.85, -0.45), Y), paint(box(0.5, 0.4, 0.55, 2.05, 0.25, -0.45), 0x46484a)];
+  for (const g of parts) out.push(g.applyMatrix4(m));
+}
+function contents(out: THREE.BufferGeometry[]): void {
+  const r = rng(23);
+  trenchParts(out);
+  CHANTIERS.forEach(([x0, x1, y0, y1], i) => {
+    const w = x1 - x0, hgt = y1 - y0, at = (u: number, v: number): [number, number] => [x0 + 0.9 + u * (w - 1.8), y0 + 0.9 + v * (hgt - 1.8)];
+    if (w < 3.6 || hgt < 2.6) { const [x, y] = at(0.5, 0.5); cone(x, y, out); return; }   // petite emprise : un cône
+    const [hx, hy] = at(0.75, 0.3); heap(hx, hy, Math.min(1.5, w * 0.2), 0.8, i % 2 ? 0xb9a27a : 0x8f8a80, out);
+    let [px, py] = at(0.25, 0.75); pallet(px, py, 0.1 + r(), 1, out, r);
+    [px, py] = at(0.3, 0.2); pallet(px, py, r() * 3, 2, out, r);
+    if (w * hgt > 120) { [px, py] = at(0.55, 0.8); pallet(px, py, r() * 3, 3, out, r); }
+    for (let k = 0; k < 3; k++) { const [cx, cy] = at(0.1 + k * 0.08, 0.05); cone(cx, cy, out); }
+    if (w * hgt > 220) { const [dx, dy] = at(0.6, 0.45); digger(dx, dy, 0.6, out); }
+  });
+  for (const [x, y] of STONE_BLOCKS) { const z = groundAt(x, y), s = STONE_HALF * 2, k = 0.9 + r() * 0.1;
+    out.push(paint(box(s, s, s, x, z + s / 2, -y), tone(0xd9d0bd, k)), paint(box(s + 0.02, 0.03, s + 0.02, x, z + 0.02, -y), tone(0x6f6a60, k))); }
+}
+
+// ---------- Assemblage ----------
+// Éclairage cuit dans les couleurs de sommets : ciel + soleil bas d'hiver (même direction que scene.ts), réglé à l'œil pour
+// rendre comme les objets voisins en Lambert. Les plans minces (grillage, bâches, panneaux) ont une copie retournée.
+const SUN = new THREE.Vector3(-0.92 * 2.3, 1, 0.39 * 2.3).normalize();
+function bakeLight(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const n = g.attributes.normal, c = g.attributes.color, v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); const k = 0.4 + 0.05 * v.y + 0.3 * Math.max(0, v.dot(SUN));
+    c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * 0.99, c.getZ(i) * k * 0.97); }
+  return g;
+}
+/** Tout le décor fixe temporaire : deux maillages (moitiés nord et sud de la place), un matériau sans lumière par pixel. */
+export function tempMeshes(): THREE.Mesh[] {
+  const parts: THREE.BufferGeometry[] = [];
+  CHANTIERS.forEach((c, i) => herasRect(c, 40 + i * 11, parts));
+  HERAS_LINES.forEach(([x0, y0, x1, y1], i) => herasLine(x1, y1, x0, y0, 90 + i * 7, i === 0 ? 4 : 0, i === 0 ? 0.15 : 0, parts));   // parcourues à l'envers : pictogrammes vers la place
+  trenchParts(parts); contents(parts);
+  if (!parts.length) return [];
+  const halves: THREE.BufferGeometry[][] = [[], []], c = new THREE.Vector3();
+  for (const g of parts) { g.computeBoundingBox(); g.boundingBox!.getCenter(c); halves[-c.z >= -20 ? 0 : 1].push(bakeLight(g)); }
+  const mat = new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: 0.5 });
+  return halves.filter(h => h.length).map((h, i) => { const m = new THREE.Mesh(mergeGeometries(h)!, mat); m.name = i ? 'd6-sud' : 'd6-nord'; m.matrixAutoUpdate = false; return m; });
+}
+
+// ---------- Barrière Vauban (mobilier renversable d'index 4) ----------
+/** Barrière de 2,2 m le long de x local : cadre tubulaire, barreaux, pieds plats, crochets ; galvanisé terne. */
+export function vaubanGeo(): THREE.BufferGeometry {
+  const L = VAUBAN_HALF * 2 - 0.2, G = 0x9da2a5, Gd = 0x80868a, parts: THREE.BufferGeometry[] = [];
+  parts.push(paint(tubeX(L, 0.022, 0, 1.08, 0), G), paint(tubeX(L, 0.02, 0, 0.2, 0), G));
+  for (const x of [-L / 2, L / 2]) parts.push(paint(tubeY(1.08, 0.024, x, 0.56, 0), G), paint(box(0.05, 0.025, 0.62, x, 0.012, 0), Gd), paint(tubeX(0.12, 0.016, x + Math.sign(x) * 0.08, 0.9, 0), Gd));
+  for (let k = 1; k < 14; k++) parts.push(paint(tubeY(0.86, 0.011, -L / 2 + L * k / 14, 0.64, 0), G));
+  return mergeGeometries(parts)!;
+}

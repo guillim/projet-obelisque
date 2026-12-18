@@ -3,9 +3,11 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CHANTIERS, HERAS_LINES, STONE_BLOCKS, TRENCH } from '@shared/world';
 import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, EDGE, EDGE_LAMPS, groundAt, ISLETS, METRO, MORRIS_COLS, RACKS, SCENERY_LAMPS, SHELTERS, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
 import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
+import { tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
 import { balusterPanels, balusterTexture, bareTreeWood, cityRing, flags, grimeMaterial, leafTexture, setSoot, skylineGeo, skylineTexture, tagQuad, tagTexture, twigCards, twigMaterial, twigTexture } from './saison';
 import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
@@ -260,6 +262,30 @@ function groundTextures(maxSize: number): Groundmaps {
       g.beginPath(); g.arc(X(x), Y(y), 0.32 * s, 0, 7); g.fill();
     }
     g.lineCap = 'butt';
+    // --- Couches temporaires (T16 D-6) : dans les emprises, pavés déposés en rectangle, sable et terre à nu, ornières ;
+    // autour, boue traînée ; ombre légère des grillages (le fil laisse passer la lumière) et des glissières de la tranchée.
+    const rc = rng(61);
+    for (const [x0, x1, y0, y1] of CHANTIERS) {
+      g.fillStyle = 'rgba(96,84,66,0.22)'; C.rect(x0 - 1.2, x1 + 1.2, y0 - 1.2, y1 + 1.2); g.fill();
+      for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(104,88,66,0.2)'; C.blob(x0 + rc() * (x1 - x0), rc() < 0.5 ? y0 - 0.8 : y1 + 0.8, 0.8 + rc() * 1.4, 720 + i); g.fill(); }
+      g.save(); C.rect(x0, x1, y0, y1); g.clip();
+      const fx0 = x0 + (x1 - x0) * 0.15, fx1 = x1 - (x1 - x0) * 0.2, fy0 = y0 + (y1 - y0) * 0.2, fy1 = y1 - (y1 - y0) * 0.25;
+      g.fillStyle = '#9b8c70'; C.rect(fx0, fx1, fy0, fy1); g.fill();                                      // forme de sable
+      for (let i = 0; i < 14; i++) { g.fillStyle = rc() < 0.5 ? 'rgba(122,98,66,0.55)' : 'rgba(170,154,122,0.5)'; C.blob(fx0 + rc() * (fx1 - fx0), fy0 + rc() * (fy1 - fy0), 0.5 + rc() * 1.2, 740 + i); g.fill(); }
+      g.strokeStyle = 'rgba(70,62,52,0.6)'; g.lineWidth = 0.12 * s; C.rect(fx0, fx1, fy0, fy1); g.stroke();   // bord net des pavés déposés
+      g.strokeStyle = 'rgba(80,68,52,0.35)'; g.lineWidth = 0.3 * s;                                       // ornières de la mini-pelle
+      for (const o of [-0.6, 0.6]) { g.beginPath(); g.moveTo(X(x0), Y((y0 + y1) / 2 + o)); g.lineTo(X(x1), Y((y0 + y1) / 2 + o + (rc() - 0.5) * 2)); g.stroke(); }
+      g.restore();
+      g.fillStyle = 'rgba(36,26,60,0.1)';
+      for (const [ax, ay, bx, by] of [[x0, y0, x1, y0], [x1, y0, x1, y1], [x0, y1, x1, y1], [x0, y0, x0, y1]]) { const L = 2 * SH.k;
+        C.poly([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); g.fill(); }
+    }
+    g.fillStyle = 'rgba(36,26,60,0.1)';
+    for (const [ax, ay, bx, by] of HERAS_LINES) { const L = 2 * SH.k; C.poly([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); g.fill(); }
+    if (TRENCH) { g.fillStyle = 'rgba(36,26,60,0.22)'; const L = 0.8 * SH.k;
+      for (const [ax, ay, bx, by] of [[TRENCH.x0 - 0.6, TRENCH.y1 + 0.6, TRENCH.x1 + 0.6, TRENCH.y1 + 0.6], [TRENCH.x1 + 0.6, TRENCH.y0 - 0.6, TRENCH.x1 + 0.6, TRENCH.y1 + 0.6]])
+        { C.poly([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); g.fill(); } }
+    for (const [x, y] of STONE_BLOCKS) { g.fillStyle = 'rgba(36,26,60,0.3)'; const L = 0.6 * SH.k; C.obox(x + SH.dx * L / 2, y + SH.dy * L / 2, 0.6 + L, 0.6, Math.atan2(SH.dy, SH.dx)); g.fill(); }
     // --- Saison et usure (T16 D-5) : feuilles mortes en congères, herbes aux pieds des murs, flaques ---
     const rw = rng(51), leafStyles = ['139,90,43', '160,112,47', '110,74,42', '176,138,62', '90,62,38', '122,96,58'].flatMap(c => [0.6, 0.85].map(a => `rgba(${c},${a})`));
     // Feuilles : un voile brun doux puis des feuilles d'un ou deux texels, denses au centre de la bande
@@ -596,6 +622,17 @@ function texBox(w: number, h: number, d: number): THREE.BoxGeometry {
 const vcFlat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const vcSmooth = new THREE.MeshLambertMaterial({ vertexColors: true });
 
+// Plan du sol (repère local : x, y de la simulation) percé de trous rectangulaires, avec les UV de PlaneGeometry.
+function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.BufferGeometry {
+  const c: [number, number][] = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]], hs = holes.map(h => [...h].reverse() as [number, number][]), p = [...c, ...hs.flat()];
+  const tri = THREE.ShapeUtils.triangulateShape(c.map(([x, y]) => new THREE.Vector2(x, y)), hs.map(h => h.map(([x, y]) => new THREE.Vector2(x, y))));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p.flatMap(([x, y]) => [x, y, 0]), 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(p.flatMap(() => [0, 0, 1]), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(p.flatMap(([x, y]) => [(x + hw) / (2 * hw), (y + hh) / (2 * hh)]), 2));
+  g.setIndex(tri.flat()); return g;
+}
+
 export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void }
 
 export function buildScene(renderer: THREE.WebGLRenderer): World {
@@ -685,10 +722,14 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
   };
   // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
-  const ground = new THREE.Mesh(mergeGeometries([...raisedTops(), new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
+  // Tranchée du tunnel sud (T16 D-6) : le sol et le disque lointain sont percés au-dessus, la tranchée est dessinée dessous.
+  const holes = trenchHole();
+  const ground = new THREE.Mesh(mergeGeometries([...raisedTops(holes), holes.length ? holedRect(WORLD.halfW, WORLD.halfH, holes) : new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   add(kerbGeometry(), vcFlat);   // bordures de granit : un seul maillage pour toute la place
-  const far = new THREE.Mesh(new THREE.CircleGeometry(580, 48), lam(0xb3b0a6)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);   // disque : l'horizon de la ville (anneau à 560 m) se pose sur son bord
+  const farShape = new THREE.Shape(); farShape.absarc(0, 0, 580, 0, Math.PI * 2, false);
+  for (const h of holes) farShape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  const far = new THREE.Mesh(holes.length ? new THREE.ShapeGeometry(farShape, 12) : new THREE.CircleGeometry(580, 48), lam(0xb3b0a6)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);   // disque : l'horizon de la ville (anneau à 560 m) se pose sur son bord
 
   // --- Obélisque ---
   // Marches et plateforme de granit pâle, corniche grise, bande claire des appareils d'éclairage au pied du fût (T16 D-4)
@@ -819,9 +860,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     [box(0.14, 0.44, 0.26, -0.11, 2.6, 0), 0x1c1f22], [box(0.02, 0.15, 0.15, -0.185, 2.71, 0), 0x6e1c16], [box(0.02, 0.15, 0.15, -0.185, 2.5, 0), 0x1f6a3c],
     [box(0.1, 0.16, 0.08, -0.09, 1.1, 0), 0x8b8f91], [box(0.02, 0.05, 0.05, -0.145, 1.12, 0), 0xd8d4c4]]);
   const bhGeo = colored([[cyl(0.13, 0.15, 0.92, 9, 0, 0.46, 0), 0xe8e6e0], [cyl(0.135, 0.135, 0.12, 9, 0, 0.78, 0), 0xd86a1e], [cyl(0.15, 0.16, 0.06, 9, 0, 0.03, 0), 0x8e897f], [ball(0.13, 0, 0.92, 0, 1, 0.4, 1), 0xdcdad3]]);
-  const propGeo = [postGeo, sigGeo, borneGeo, bhGeo], propMat = [vcSmooth, vcFlat, vcSmooth, vcSmooth];
+  const propGeo = [postGeo, sigGeo, borneGeo, bhGeo, vaubanGeo()], propMat = [vcSmooth, vcFlat, vcSmooth, vcSmooth, vcFlat];
   const slot = props.map(() => 0), meshes: THREE.InstancedMesh[] = [];
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < propGeo.length; k++) {
     const ids = props.map((q, i) => q.kind === k ? i : -1).filter(i => i >= 0);
     ids.forEach((i, j) => { slot[i] = j; });
     meshes[k] = inst(propGeo[k], propMat[k], ids.map(i => { const q = props[i];
@@ -887,6 +928,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const [x, y] of [...CAMERAS.map(f => [f.x, f.y]), ...CAMERAS_DECOR]) place([[cyl(0.05, 0.065, 4.2, 7, 0, 2.1, 0), 0x55595b], [box(0.5, 0.05, 0.05, 0.25, 4.15, 0), 0x55595b],
     [ball(0.11, 0.48, 4.05, 0, 1, 0.8, 1), 0xe6e6e2], [cyl(0.08, 0.08, 0.06, 8, 0.48, 4.16, 0), 0xdadad5]], x, y, 0.8);
   if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
+  for (const m of tempMeshes()) scene.add(m);   // couches temporaires (T16 D-6) : moitiés nord et sud, deux draw calls au plus
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(150, 170).rotateX(-Math.PI / 2), lam(0x6f7d52), sx * (WORLD.halfW + 84), -0.02, sz * 106);
 
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
@@ -1024,6 +1066,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   }
   for (const [y, h, cell, w] of [[-70, 1.3, 1, 2.2], [-118, 1.0, 2, 1.8], [52, 1.4, 3, 2.4], [131, 1.1, 0, 1.9], [-27, 1.2, 2, 1.6]] as const)
     tagParts.push(tagQuad(new THREE.Vector3(WORLD.halfW + 0.3, h, -y), new THREE.Vector3(-1, 0, 0), w, cell));
+  const tt = trenchTag(); if (tt) tagParts.push(tagQuad(tt[0], tt[1], 1.1, 2));   // tag rouge sur la glissière de la tranchée (T16 D-6)
   add(mergeGeometries(tagParts)!, new THREE.MeshLambertMaterial({ map: tagTexture(), alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }));
 
   // --- Drapeaux tricolores (T16 D-5) : grand drapeau sur mât au toit de l'Hôtel de la Marine (palais est), deux petits sur le
@@ -1047,7 +1090,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     setShadows(on) { sun.castShadow = on; },
     props,
     // Renverse un potelet ou un feu dans la direction du choc (dx, dy)
-    knockProp(i, dx, dy, now) { const q = props[i]; if (q.down) return; const d = Math.hypot(dx, dy) || 1; q.down = true; q.dx = dx / d; q.dy = dy / d; q.t0 = now; falling.push(i); },
+    // Une barrière (objet long) bascule par-dessus son pied, de travers au choc : direction ramenée sur sa normale.
+    knockProp(i, dx, dy, now) { const q = props[i]; if (q.down) return;
+      if (q.l > 0) { const nx = -Math.sin(q.h), ny = Math.cos(q.h), sd = dx * nx + dy * ny >= 0 ? 1 : -1; dx = nx * sd; dy = ny * sd; }
+      const d = Math.hypot(dx, dy) || 1; q.down = true; q.dx = dx / d; q.dy = dy / d; q.t0 = now; falling.push(i); },
     update(t, px, py) {
       // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller
       const texel = 48 / 1024, cx = Math.round(px / texel) * texel, cz = Math.round(-py / texel) * texel;

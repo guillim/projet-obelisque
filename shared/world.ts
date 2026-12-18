@@ -311,6 +311,46 @@ export const BALLOON_SPOTS: [number, number][] = [[29, 12], [35, -64], [72, 4], 
 export const BAL_POST_R = 0.12;
 for (const [x, y] of BALLOON_SPOTS) STATICS.push({ kind: 'circle', x, y, r: BAL_POST_R, tag: 'balpost' });
 
+// ---------- Couches temporaires de l'automne-hiver 2026 (T16 D-6, docs/details-concorde.md §11) ----------
+// Tout ce qui est provisoire sur la place réelle : emprises de chantier de la Ville (clôtures Heras sur plots béton),
+// clôture le long du mur des Tuileries, panneau grillagé abandonné, tranchée ouverte du tunnel sud entre glissières béton,
+// blocs de pierre anti-véhicules, barrières Vauban laissées de travers (renversables, dans makeProps). TEMP_LAYER = false
+// retire tout d'un coup (collisions, mobilier renversable et rendu). Ajoutés après tout le reste : rien n'est déplacé pour eux.
+export const TEMP_LAYER = true;
+export const TEMP_TAGS = ['chantier', 'heras', 'tranchee', 'bloc'];
+// Emprises de chantier [x0, x1, y0, y1] : positions et surfaces de l'open data « chantiers à Paris » (27 juil. 2026 →
+// 31 mai 2027), recadrées pour rester hors chaussée, hors des files, des zones de promenade et du couloir du Tour (demi-place
+// entre le terre-plein et les anciens fossés) ; un candélabre peut se retrouver dedans, jamais sous la clôture.
+//  (27.4, 112.6) 257 m² → nord-est, sur l'ancien fossé et la demi-place ; (21.9, 120.0) 12 m² → petite emprise voisine ;
+//  (12.8, 64.1) 72 m² et (11.5, -50.8) 188 m² → bandes le long du bord est du terre-plein, à côté des fontaines ;
+//  (40.7, -104.5) 334 m² → ancien fossé sud-est. Celle de la rue Royale (1.1, 199.5) est hors de l'aire de jeu.
+export const CHANTIERS: [number, number, number, number][] = TEMP_LAYER ? [[21, 35, 104, 117.2], [21.4, 24.8, 118.6, 121.2], [10.5, 16, 56, 72], [28, 45, -109, -95], [11.9, 16, -60, -44]] : [];
+// Lignes de clôture Heras seules [x0, y0, x1, y1] (axe x ou y) : le long du mur des Tuileries (photo déc. 2025, x ≈ 105,
+// y 60..130) et le panneau abandonné sur l'asphalte devant le pavillon de Lille (photo févr. 2026).
+export const HERAS_LINES: [number, number, number, number][] = TEMP_LAYER ? [[104.8, 60.2, 104.8, 129.8], [63.05, 138.15, 66.45, 138.15]] : [];
+export const HERAS_PANEL = 3.45, HERAS_HALF = 0.35;   // largeur d'un panneau ; demi-épaisseur au sol (plots béton)
+// Tranchée ouverte du tunnel sud (voie sur berge, photos du 21 nov. 2026) : [-93..-24] × [-168..-152] dans le relevé,
+// ramenée entre la file de candélabres de la promenade et la bande de promenade du bord du quai. Creusée dans le sol (rendu).
+export const TRENCH = TEMP_LAYER ? { x0: -90, x1: -27, y0: -164.6, y1: -153.3, depth: 5.5 } : null;
+// Blocs de pierre cubiques par paires (anti-véhicules), trottoir nord devant l'hôtel de la Marine : [x, y]
+export const STONE_BLOCKS: [number, number][] = TEMP_LAYER ? [[44.2, 167.6], [46.6, 167.6], [58.4, 167.6], [60.8, 167.6]] : [];
+export const STONE_HALF = 0.3;
+if (TEMP_LAYER) {
+  for (const [x0, x1, y0, y1] of CHANTIERS) STATICS.push({ kind: 'box', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2 + 0.15, hh: (y1 - y0) / 2 + 0.15, tag: 'chantier' });
+  for (const [x0, y0, x1, y1] of HERAS_LINES) STATICS.push({ kind: 'box', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: Math.abs(x1 - x0) / 2 + HERAS_HALF, hh: Math.abs(y1 - y0) / 2 + HERAS_HALF, tag: 'heras' });
+  if (TRENCH) STATICS.push({ kind: 'box', x: (TRENCH.x0 + TRENCH.x1) / 2, y: (TRENCH.y0 + TRENCH.y1) / 2, hw: (TRENCH.x1 - TRENCH.x0) / 2, hh: (TRENCH.y1 - TRENCH.y0) / 2, tag: 'tranchee' });
+  for (const [x, y] of STONE_BLOCKS) STATICS.push({ kind: 'box', x, y, hw: STONE_HALF, hh: STONE_HALF, tag: 'bloc' });
+}
+// Barrières Vauban (2,2 m, renversables : mobilier d'index 4 dans makeProps) [x, y, cap] : groupes laissés de travers après
+// les manifestations d'octobre et les démontages, au nord de la demi-place, près de la grille des Tuileries, et contre
+// l'emprise nord-est.
+export const VAUBAN_AT: [number, number, number][] = TEMP_LAYER ? [
+  [30.2, 127.4, 0.05], [32.5, 127.6, -0.04], [34.7, 127.2, 0.12], [37.1, 127.9, 0.3], [39.2, 128.9, 0.62], [41.8, 127.0, -0.2],
+  [90.2, 19.6, 0.42], [92.1, 21.0, 0.7], [94.6, 21.6, 0.08], [96.4, 23.4, 1.35], [91.0, 24.6, -0.3],
+  [22.4, 102.7, 0.02], [24.8, 102.5, -0.1], [27.3, 102.9, 0.18],
+] : [];
+export const VAUBAN_HALF = 1.1, VAUBAN_R = 0.2;
+
 // ---------- Hauteurs du décor fixe (T25, vol au ballon) ----------
 // Au sol, seul le pied compte (STATICS). En l'air, un corps plus bas que le haut d'un objet s'y heurte ; plus haut, il le
 // survole. Hauteur du pied de chaque famille (m, d'après les maillages de client/src/scene.ts et ornements.ts) :
@@ -321,6 +361,7 @@ export const STATIC_Z: Record<string, number> = {
   lamp: 9.6,          // colonnes rostrales, lanterne comprise
   balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
   truck: 3.5,         // camion à crêpes (T26) : toit à 2,85 m, enseigne jusqu'à 3,5 m
+  chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
 // Parties hautes plus étroites que le pied (ne comptent qu'en vol : au sol, le pied plus large arrête déjà le corps).
@@ -357,13 +398,20 @@ export const PED_ZONES: [number, number, number, number][] = [
 
 // Mobilier renversable (index partagé par tous les clients et le serveur : l'ordre de makeProps est déterministe) :
 //  0 potelet blanc bas en béton (bord de la demi-place piétonne côté chaussée), 1 feu tricolore, 2 borne noire de Paris
-//  (plan de voirie, bande blanche réfléchissante), 3 borne haute blanche à réflecteur en nez d'îlot (signalisation de Paris).
+//  (plan de voirie, bande blanche réfléchissante), 3 borne haute blanche à réflecteur en nez d'îlot (signalisation de Paris),
+//  4 barrière Vauban (T16 D-6) : un segment de demi-longueur l le long du cap h, épaissi de r (les autres : l = 0, un disque).
 // Solide à faible vitesse ; au-delà de KNOCK_SPEED, il se couche et ne gêne plus.
-export type PropKind = 0 | 1 | 2 | 3;
-export const PK = { POST: 0, SIGNAL: 1, BORNE: 2, MUSOIR: 3 } as const;
-export interface Prop { kind: PropKind; x: number; y: number; r: number; h: number; down: boolean; dx: number; dy: number; t0: number }
-// Ralentissement d'une voiture qui couche un objet (fonte lourde, béton, feu sur son fût).
-export const PROP_DRAG: Record<PropKind, number> = { 0: 0.92, 1: 0.86, 2: 0.88, 3: 0.9 };
+export type PropKind = 0 | 1 | 2 | 3 | 4;
+export const PK = { POST: 0, SIGNAL: 1, BORNE: 2, MUSOIR: 3, VAUBAN: 4 } as const;
+export interface Prop { kind: PropKind; x: number; y: number; r: number; l: number; h: number; down: boolean; dx: number; dy: number; t0: number }
+// Ralentissement d'une voiture qui couche un objet (fonte lourde, béton, feu sur son fût, barrière légère).
+export const PROP_DRAG: Record<PropKind, number> = { 0: 0.92, 1: 0.86, 2: 0.88, 3: 0.9, 4: 0.95 };
+// Point de l'objet le plus proche de (x, y) : son centre, ou le point le plus proche de son segment (barrière).
+export function propNearest(q: Prop, x: number, y: number, out: { x: number; y: number }): void {
+  if (q.l <= 0) { out.x = q.x; out.y = q.y; return; }
+  const ux = Math.cos(q.h), uy = Math.sin(q.h), t = Math.max(-q.l, Math.min(q.l, (x - q.x) * ux + (y - q.y) * uy));
+  out.x = q.x + ux * t; out.y = q.y + uy * t;
+}
 export const KNOCK_SPEED = 5;
 // Points espacés de `step` le long d'un contour fermé, décalés de `inset` vers l'intérieur ; départ au sommet `start`,
 // parcours dans le sens inverse des aiguilles d'une montre.
@@ -396,7 +444,8 @@ function toKerb(x: number, y: number, max: number): [number, number] | null {
 // son bord nord, avec des passages laissés libres (accès en roue libre, tour de l'obélisque par les pointes).
 export const POST_STEP = 3;
 const POST_GAPS_N = [25, 50, 75];
-const blocked = (x: number, y: number, r: number) => !STATICS.every(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r);
+// Les couches temporaires (T16 D-6) ne retirent aucun objet permanent : elles sont placées autour d'eux.
+const blocked = (x: number, y: number, r: number) => !STATICS.every(s => TEMP_TAGS.includes(s.tag) || (s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r));
 const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < car)
   || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.hypot(c[0] - x, c[1] - y) < foot);
 const COINS_NEAR = (x: number, y: number) => COINS.some(c => Math.hypot(c[0] - x, c[1] - y) < 1.2);
@@ -413,7 +462,7 @@ export function makeProps(): Prop[] {
     if (!(west || north) || surfaceAt(x, y) !== 'plaza' || !inWorld(x, y, 0.5)) continue;
     let road = false; for (let k = 0; k < 8; k++) if (surfaceAt(x + Math.cos(k * Math.PI / 4) * 1.5, y + Math.sin(k * Math.PI / 4) * 1.5) === 'road') road = true;
     if (!road || !offLanes(x, y, 1.8) || !free(x, y, 0.11, 2)) continue;
-    out.push({ kind: 0, x, y, r: 0.11, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+    out.push({ kind: 0, x, y, r: 0.11, l: 0, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
   }
   // Feux tricolores : carrefours réels. Dans la donnée, un feu est un point de l'axe de la chaussée : chacun est reporté sur
   // la bordure la plus proche (à moins de 9 m, sinon abandonné), loin des voitures garées, un seul par carrefour (écart de 5 m).
@@ -427,14 +476,14 @@ export function makeProps(): Prop[] {
     if (blocked(x, y, 0.5) || out.some(q => q.kind === 1 && Math.hypot(q.x - x, q.y - y) < 0.8)) continue;
     kept.push([x, y]);
     const h = Math.abs(x) * 1.6 > Math.abs(y) ? (x > 0 ? Math.PI : 0) : (y > 0 ? -Math.PI / 2 : Math.PI / 2);
-    out.push({ kind: 1, x, y, r: 0.14, h, down: false, dx: 0, dy: 0, t0: 0 });
+    out.push({ kind: 1, x, y, r: 0.14, l: 0, h, down: false, dx: 0, dy: 0, t0: 0 });
   }
   // Un feu réel prime sur un potelet blanc posé au même endroit.
   for (let j = out.length - 1; j >= 0; j--) if (out[j].kind === 0 && out.some(q => q.kind === 1 && Math.hypot(q.x - out[j].x, q.y - out[j].y) < 1)) out.splice(j, 1);
   // Bornes noires de Paris : positions du plan de voirie, reprises seulement hors chaussée et hors des files.
   for (const [x, y] of PARIS_BORNES) {
     if (!inWorld(x, y, 0.3) || !offRoad(x, y, 0.12) || !offLanes(x, y, 2.4) || !free(x, y, 0.1, 0.6)) continue;
-    out.push({ kind: 2, x, y, r: 0.1, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
+    out.push({ kind: 2, x, y, r: 0.1, l: 0, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
   }
   // Bornes hautes en nez d'îlot (une seule là où un musoir et une borne se superposent dans le relevé) ; ramenées sur la
   // bordure la plus proche (2 m au plus). La plupart des nez relevés tombent sur la chaussée simplifiée du jeu (les refuges
@@ -447,13 +496,22 @@ export function makeProps(): Prop[] {
     if (!offRoad(x, y, 0.3) || !offLanes(x, y, 2.6) || !free(x, y, 0.3, 1)) continue;
     // face à la circulation qui arrive : vers le côté de la chaussée le plus proche
     let best = 0, bd = 9; for (let j = 0; j < 16; j++) { const a = j * Math.PI / 8; for (let r = 0.5; r < bd; r += 0.5) if (surfaceAt(x + Math.cos(a) * r, y + Math.sin(a) * r) === 'road') { if (r < bd) { bd = r; best = a; } break; } }
-    out.push({ kind: 3, x, y, r: 0.3, h: best, down: false, dx: 0, dy: 0, t0: 0 });
+    out.push({ kind: 3, x, y, r: 0.3, l: 0, h: best, down: false, dx: 0, dy: 0, t0: 0 });
+  }
+  // Barrières Vauban (T16 D-6), en dernier : les index des autres objets ne changent pas. Chacune est reprise seulement si
+  // tout son segment est hors chaussée, loin des files, des obstacles fixes (couches temporaires comprises) et des autres.
+  for (const [x, y, h] of VAUBAN_AT) {
+    const pts = [-1, -0.5, 0, 0.5, 1].map(t => [x + Math.cos(h) * VAUBAN_HALF * t, y + Math.sin(h) * VAUBAN_HALF * t]);
+    if (!pts.every(([px, py]) => inWorld(px, py, 0.4) && offRoad(px, py, 0.3) && offLanes(px, py, 2.6) && free(px, py, VAUBAN_R, 0.6)
+      && STATICS.every(s => s.kind === 'circle' ? Math.hypot(px - s.x, py - s.y) > s.r + 0.5 : Math.abs(px - s.x) > s.hw + 0.5 || Math.abs(py - s.y) > s.hh + 0.5))) continue;
+    out.push({ kind: 4, x, y, r: VAUBAN_R, l: VAUBAN_HALF, h, down: false, dx: 0, dy: 0, t0: 0 });
   }
   return out;
 }
 
 // Repousse un corps (rayon rad) hors du mobilier renversable encore debout : rien ne traverse une borne ou un feu.
 // Grille de 4 m construite une fois par liste (les objets ne bougent pas ; un objet couché est ignoré).
+const near = { x: 0, y: 0 };
 const PROP_CELL = 4, propGrids = new WeakMap<Prop[], Map<number, number[]>>();
 const cellKey = (cx: number, cy: number) => (cx + 512) * 1024 + (cy + 512);
 // Si s porte une vitesse (vx, vy), sa composante vers le mobilier est annulée : un corps qui glisse (titube, tombe, se fend) s'arrête contre lui au lieu de forcer.
@@ -468,7 +526,8 @@ export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: num
     const l = g.get(cellKey(ix, iy)); if (!l) continue;
     for (const i of l) {
       const q = props[i]; if (q.down) continue;
-      const dx = s.x - q.x, dy = s.y - q.y, rr = rad + q.r, d = Math.hypot(dx, dy);
+      propNearest(q, s.x, s.y, near);
+      const dx = s.x - near.x, dy = s.y - near.y, rr = rad + q.r, d = Math.hypot(dx, dy);
       if (d < rr && d > 0.01) {
         s.x += dx * (rr - d) / d; s.y += dy * (rr - d) / d;
         if (s.vx !== undefined && s.vy !== undefined) { const vn = (s.vx * dx + s.vy * dy) / d; if (vn < 0) { s.vx -= vn * dx / d; s.vy -= vn * dy / d; } }

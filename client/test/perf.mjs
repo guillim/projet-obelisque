@@ -7,7 +7,8 @@ const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceSc
 const p = await ctx.newPage();
 await p.goto('file://' + file + '#test');
 await p.waitForFunction(() => window.__game);
-const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5], 'camion': [42, -33, -0.6] };
+// tranchee, chantier : couches temporaires de T16 D-6 (tranchée du tunnel sud, emprise sud-est) ; camion : camion à crêpes et sa file (T26)
+const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5], 'tranchee': [-40, -140, -2.4], 'chantier': [48, -88, -2.28], 'camion': [42, -33, -0.6] };
 const out = {};
 for (let pass = 0; pass < 2; pass++) for (const [n, [x, y, yaw]] of Object.entries(views)) {
   const ms = await p.evaluate(([x, y, yaw]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
