@@ -36,7 +36,7 @@ export const VENDOR_AREA: [number, number, number, number] = [T.x0 + T.counter +
 // Promeneur qui tient le camion : un promeneur seul (ni meneur ni suiveur, voir makePeds), parmi les douze toujours affichés.
 export const VENDOR = 8;
 export const COUNTER = { x: T.x0 - 0.75, y: -39.3 };   // devant le passe-plat : première place de la file
-export const Q_MAX = 6, Q_MIN = 3, Q_WALK = 4;         // la file : au plus six qui attendent, et trois en chemin ; on en attire tant
+export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quatre qui attendent (coût d’image, revue T26), quatre en chemin ; on en attire tant
                                                        // qu'on n'en attend pas au moins quatre (arrivés et en chemin)
 export const Q_STEP = 1.0;                             // m entre deux personnes de la file (un pas d'écart : les jambes ne se mêlent pas)
 export const STAY_MIN = 20, STAY_MAX = 60;             // s d'attente dans la file, de l'arrivée au départ avec la crêpe

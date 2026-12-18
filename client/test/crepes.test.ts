@@ -35,7 +35,7 @@ describe('camion à crêpes', () => {
     for (let k = 0; k < Q_MAX + 2; k++) { const s = slot(k, { x: 0, y: 0 }); expect(surfaceAt(s.x, s.y)).not.toBe('road'); expect(STATICS.every(b => b.kind === 'circle' ? Math.hypot(s.x - b.x, s.y - b.y) > b.r + 0.5 : Math.abs(s.x - b.x) > b.hw + 0.4 || Math.abs(s.y - b.y) > b.hh + 0.4)).toBe(true); }
   });
 
-  it('au plus 6 qui attendent et 4 en chemin, au moins 3 dans la file 60 % du temps, attente de 20 à 60 s, départ avec la crêpe ; le vendeur reste derrière son comptoir', () => {
+  it('au plus 4 qui attendent et 4 en chemin, au moins 3 dans la file 60 % du temps, attente de 20 à 60 s, départ avec la crêpe ; le vendeur reste derrière son comptoir', () => {
     let maxLen = 0, maxWalk = 0, filled = 0, samples = 0, gone = 0, checked = 0; const left: number[] = [];
     const seen = new Set<number>(), servedAt = new Map<number, number>();
     const { q, peds } = sim(600, (q, peds, t) => {
