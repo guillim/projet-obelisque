@@ -42,6 +42,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - **Artifact:** the earlier "Projet Obélisque" artifact is not reachable from this session's artifact tool, so the build is published as a new artifact; its slug is written in `CLAUDE.md`.
 - D-5 frame time ≈ +5 % (noisy, loaded machine), at the rule-3b limit: accepted provisionally, then reversed after review (+6 %, +12 % west view): the D-5 fixes brought frame time to −3.7 % vs the parent build, so T11 no longer owes it.
 - D-5 review fixes (18 Dec, `d5-fix`): whole-frame time now at or below parent 3545270 on every perf view (max +1.9 % at `oeil-est`, sum −3.7 %); the T11 recovery above is no longer owed for D-5.
+- T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Next (ordered)
 
