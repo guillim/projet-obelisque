@@ -378,7 +378,7 @@ def decimate():
     hand = W[RVv[TRI]][:, :, bi('hand_l', 'hand_r')].sum(2).mean(1) > 0.5
     reg = {'tete': body & (yc > NECK[1] - 0.2), 'mains': body & hand, 'pieds': body & (yc < ANK + 0.28)}
     reg['corps'] = body & ~reg['tete'] & ~reg['mains'] & ~reg['pieds']
-    ratio = {'tete': (0.66, 0.13), 'mains': (0.20, 0.05), 'pieds': (0.10, 0.04), 'corps': (0.36, 0.13)}   # au loin allégé (T4 : budget de 350 k triangles)
+    ratio = {'tete': (0.66, 0.11), 'mains': (0.20, 0.05), 'pieds': (0.10, 0.04), 'corps': (0.36, 0.11)}   # au loin allégé (T4 : budget de 350 k triangles)
     # chaque côté de chaque ourlet est simplifié à part : le bord, verrouillé, garde exactement les arêtes de l'ourlet
     vb = RVv[TRI]; mf = lambda f: f[vb].mean(1); e = 1e-4
     bits = [(mf(wArm) > 0.5) & (mf(armT0) < c - e) for c in SLEEVE.values()] + [(mf(wLeg) > 0.5) & (mf(legT0) < c - e) for c in LEG.values()]
@@ -741,7 +741,7 @@ selF = None
 # Globe refait à partir du globe de MakeHuman déformé par la morphologie du profil (même centre, même rayon : les paupières
 # se ferment dessus), plus fin, avec une cornée en dôme sur l'iris. Iris et pupille : pastille peinte (swatches) ;
 # le reflet humide vient du matériau (rugosité basse sur la pastille, voir people.ts).
-EYE_A = [0.0, 0.17, 0.34, 0.5, 0.66, 0.86, 1.15, 1.6, 2.2]; EYE_N = 16
+EYE_A = [0.0, 0.17, 0.34, 0.5, 0.66, 0.86, 1.15, 1.75]; EYE_N = 16   # l'arrière du globe (caché par les paupières) n'est pas fermé
 def eyeballs(P):
     out = []
     for key in ('helper-l-eye', 'helper-r-eye'):
@@ -756,7 +756,7 @@ def eyeballs(P):
             for k0, k1 in zip(ks, ks[1:]):
                 for j in range(0, EYE_N, step): T += [[ring(k0, j), ring(k1, j), ring(k1, j + step)], [ring(k0, j), ring(k1, j + step), ring(k0, j + step)]]
             return np.array(T)
-        T = tris(list(range(1, len(EYE_A))), 1); Tl = tris([2, 4, 6, 8], 2)
+        T = tris(list(range(1, len(EYE_A))), 1); Tl = tris([2, 4, 7], 2)
         Nn = tri_normals(Vv, T); T = fix_winding(Vv, Nn, T); Tl = fix_winding(Vv, Nn, Tl)
         # pastille : projection de face (l'avant du globe), l'arrière ramené sur le bord sombre
         k = np.where(cz > 0, 1.0, 1.0 / np.maximum(np.hypot(D[:, 0], D[:, 1]), 1e-3) * 1.02)

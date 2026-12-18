@@ -25,14 +25,16 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
 # Clips embarqués : nom, pack, clip source (ou montage 'Clip:t0-t1,t2-t3|Autre:t0-t1', en secondes), images par seconde, boucle, type ('loco' = cycle de pas recalé en phase)
 # Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
 # bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
-# pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers)
+# sym : jambe droite = jambe gauche en miroir, une demi-foulée plus tard ;
+# pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers) ;
+# pied:côté,ampleur (coup de pied de face écrit ici, voir kickleg : le pack n'en a pas)
 CLIPS = [
     ('idle', 1, 'Idle_Loop', 12, True, 'bras:7,0,-12 buste:4,3 jambes:0.35 paume:-80'),
     ('idle_bras', 2, 'Idle_FoldArms_Loop', 12, True, 'bras:0,-15,-12 buste:4,3 jambes:0.35'),
     ('idle_parle', 1, 'Idle_Talking_Loop', 12, True, 'buste:4,3 jambes:0.35'),
     ('marche', 1, 'Walk_Loop', 24, True, 'loco dos:0.35 balancier:-24,20,12,36,7,8 pas:0.5,1.08,1,0.03,0.085'),
-    ('trot', 1, 'Sprint_Loop', 36, True, 'loco dos:0.2 balancier:-46,10,84,104,8,22 pas:0.5,0.54,0.5,0.09,0.1'),
-    ('course', 1, 'Sprint_Loop', 36, True, 'loco dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
+    ('trot', 1, 'Sprint_Loop', 36, True, 'loco sym dos:0.2 balancier:-46,10,84,104,8,22 pas:0.5,0.54,0.5,0.09,0.1'),
+    ('course', 1, 'Sprint_Loop', 36, True, 'loco sym dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
     ('releve', 2, 'LayToIdle', 20, False, 'sol'),
     ('torpeur', 2, 'Zombie_Idle_Loop', 12, True, 'jambes:0.5 paume:-40'),
     # Coup de poing (T13) : direct et crochet de l'attaquant, réactions de la cible (secousse amplifiée). La chute (troisième coup, plaquage)
@@ -44,9 +46,12 @@ CLIPS = [
     # Plaquage (T14) : l'attaquant se fend bras en avant (saisie), descend sur un genou en accompagnant la cible au sol, puis se relève.
     # Clip monté : morceaux de deux clips du pack, raccords fondus (voir montage). La cible rejoue « releve » à l'envers.
     # Chute après un choc de voiture (T3) : projeté en arrière, il retombe sur le dos dans la pose d'où part « releve » (raccord sans saut).
-    # Joué dans le client sur sa propre horloge pendant le vol ; le déplacement vient de la simulation (le clip ne recule que de 5 cm).
-    ('chute', 2, 'Hit_Knockback', 30, False, ''),
+    # Jambes et bras réécrits (vol) : le clip brut se lisait comme une cascade. Joué dans le client sur sa propre horloge pendant le vol ; le déplacement vient de la simulation (le clip ne recule que de 5 cm).
+    ('chute', 2, 'Hit_Knockback', 30, False, 'vol'),
     ('plaquage', 1, 'Push_Loop:0.0-0.5|Fixing_Kneeling:0.3-1.0,4.0-5.2', 15, False, ''),
+    # Coup de pied (T20) : le pack n'a pas de coup de pied. Le haut du corps vient de Punch_Enter (mise en garde, poings levés) ;
+    # la jambe droite et le buste sont écrits ici (kickleg) : genou levé, jambe qui se détend devant à hauteur de ventre, genou ramené, pied reposé.
+    ('coup_pied', 1, 'Punch_Enter', 30, False, 'jambes:0.5 pied:r,1'),
 ]
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
@@ -81,6 +86,27 @@ def ampli(q, k):
     ang = 2 * np.arccos(np.clip(rel[..., 3:4], -1, 1)); nz = np.linalg.norm(rel[..., :3], axis=-1, keepdims=True)
     ax = np.where(nz > 1e-8, rel[..., :3] / np.maximum(nz, 1e-12), np.array([1.0, 0, 0])); h = ang * k / 2
     q[:] = qmul(q[-1:], np.concatenate([ax * np.sin(h), np.cos(h)], -1))
+
+def nlerp(a, b, w):
+    b = b * np.sign((a * b).sum(-1, keepdims=True)); return qnorm(a * (1 - w) + b * w)
+
+def vol(q, knee_l=32.0, knee_r=20.0, arm=0.45):
+    """Chute après un choc de voiture (T3, revue) : le clip Hit_Knockback se lit comme une acrobatie (genoux à la poitrine, coup de pied
+    au-dessus de la tête, bras levés). Les jambes sont réécrites : de la pose debout de la première image à la pose allongée de la dernière,
+    au rythme où le bassin bascule en arrière, avec retard (les pieds traînent sous le corps, hanches en avant), genoux un peu fléchis en vol,
+    un peu plus à gauche qu'à droite ; les bras gardent une part du clip (ils battent) autour de ce même fondu. Dernière image inchangée :
+    le relevé part toujours de la même pose allongée."""
+    up = qrot(q[:, 0], np.array([0, 1.0, 0])); tl = np.arccos(np.clip(up[:, 1], -1, 1)); s = np.clip(np.maximum.accumulate(tl / tl[-1]), 0, 1)[:, None]
+    lat = qrot(q[:, 0], np.array([0, 0, 1.0]))
+    for sd, kd, ex in (('l', knee_l, 2.0), ('r', knee_r, 2.5)):
+        sl = s ** ex
+        for b in ('thigh_', 'calf_', 'foot_', 'ball_'):
+            k = BONES.index(b + sd); q[:, k] = nlerp(np.broadcast_to(q[0, k], q[:, k].shape), np.broadcast_to(q[-1, k], q[:, k].shape), sl)
+        bend = -kd * np.sin(np.pi * s[:, 0] ** 0.8) ** 0.6     # flexion du genou en vol, nulle debout et une fois couché
+        pre(q, ['calf_' + sd, 'foot_' + sd, 'ball_' + sd], axq(lat, bend[:, None]))
+    for sd in 'lr':
+        for b in ARM(sd):
+            k = BONES.index(b); base = nlerp(np.broadcast_to(q[0, k], q[:, k].shape), np.broadcast_to(q[-1, k], q[:, k].shape), s); q[:, k] = nlerp(base, q[:, k], arm * np.sin(np.pi * s))
 
 def legs(q, keep):
     """Resserre l'appui : les attentes d'origine ont une garde de combat (pieds très écartés, un pied en avant).
@@ -157,13 +183,21 @@ def swing(q, dirs, back, front, flex_b, flex_f, out, inward):
         q[:, iu] = frameq(np.array(dirs['upperarm_' + s]), X, du, df)
         q[:, il] = frameq(np.array(dirs['lowerarm_' + s]), X, df, -du); q[:, ih] = q[:, il]
 
-def steps(q, pel, clear, sk, dt, lift, stride, bounce, rise, zmin):
+def mirror(q):
+    """Symétrique d'une rotation par rapport au plan sagittal (z → −z) : (x, y, z, w) → (−x, −y, z, w)."""
+    return q * np.array([-1.0, -1.0, 1.0, 1.0])
+
+def steps(q, pel, clear, sk, dt, lift, stride, bounce, rise, zmin, sym=False):
     """Jambes reposées par cinématique inverse sur le squelette de référence (profil 0). On garde du clip la trajectoire des chevilles
     et on en retouche : la levée du pied (lift), la longueur du pas (stride), le rebond du bassin (bounce) et sa hauteur (rise, m),
-    l'écart minimal des chevilles à l'axe (zmin, m). Le genou est placé dans le plan hanche-cheville tourné vers l'avant :
+    l'écart minimal des chevilles à l'axe (zmin, m). Avec sym, la jambe droite rejoue la gauche en miroir une demi-foulée plus tard (B27 :
+    au sprint, le pied droit du clip arrivait sur la pointe en rasant le sol talon à 2 cm, et glissait). Le genou est placé dans le plan hanche-cheville tourné vers l'avant :
     il reste au-dessus du pied. Le pied posé recule à vitesse constante (la même pour les deux pieds) : c'est la vitesse naturelle
     du clip, et à cette cadence le pied ne glisse pas. Renvoie le bassin, la garde au sol et la vitesse naturelle (m/s du profil 0)."""
-    B, par, R, C = sk; hipH = R[0, 1]; i = B.index; n = len(q); P, Q = fkN(q, pel, sk)
+    B, par, R, C = sk; hipH = R[0, 1]; i = B.index; n = len(q)
+    if sym:
+        for s in ('thigh_', 'calf_', 'foot_', 'ball_'): q[:, B.index(s + 'r')] = mirror(np.roll(q[:, B.index(s + 'l')], -(n // 2), 0))
+    P, Q = fkN(q, pel, sk)
     low = lambda P_: np.min([P_[:, i(b), 1] - R[i(b), 1] for b in ('foot_l', 'ball_l', 'foot_r', 'ball_r')], 0)
     P[:, :, 1] -= (low(P) - clear * hipH)[:, None]
     p0 = P[:, 0].copy(); p1 = p0.copy(); p1[:, 1] = p0[:, 1].mean() + rise + bounce * (p0[:, 1] - p0[:, 1].mean())
@@ -174,6 +208,9 @@ def steps(q, pel, clear, sk, dt, lift, stride, bounce, rise, zmin):
         px = np.where(cb <= ca, A[:, 0] + (P[:, ib, 0] - P[:, ia, 0]), A[:, 0])                       # point d'appui : avant du pied ou talon, le plus bas des deux
         px1 = np.where(cb <= ca, np.roll(A[:, 0] + (P[:, ib, 0] - P[:, ia, 0]), -1), np.roll(A[:, 0], -1))   # le même point à l'image suivante
         side.append([s, sg, cs, A, px1 - px])
+    if sym:   # cibles du pied droit : celles du gauche une demi-foulée plus tard, en miroir, rapportées à la hanche (en plan)
+        h = -(n // 2); Hl, Hr = P[:, i('thigh_l')], P[:, i('thigh_r')]; d = np.roll(side[0][3] - Hl, h, 0); d[:, 2] = -d[:, 2]; A = Hr + d; A[:, 1] = np.roll(side[0][3][:, 1], h)   # hauteur : celle du pied gauche (le sol)
+        D = A[:, 0] - np.roll(side[0][3][:, 0], h); side[1][2:] = [np.roll(side[0][2], h), A, np.roll(side[0][4], h) + np.roll(D, -1) - D]
     on = [(sd[2] < 0.022) & (sd[2] <= side[1 - k][2] + 0.004) for k, sd in enumerate(side)]; on = [o & np.roll(o, -1) for o in on]   # paires d'images où le pied porte
     v = -np.concatenate([sd[4][o] for sd, o in zip(side, on)]).mean() / dt
     for sd, o in zip(side, on):
@@ -220,6 +257,20 @@ def settle(q, pel, sk):
         Ql = qmul(a2, qmul(arcN(P[:, il] - P[:, iu], du), Q[:, il])); Qh = qmul(a2, qmul(arcN(P[:, il] - P[:, iu], du), Q[:, ih]))
         for b, Qn in ((iu, Qu), (il, Ql), (ih, Qh)):
             qn = qmul(Qn, qinv(C[b])); qn = qn * np.sign((qn * q[:, b]).sum(-1, keepdims=True)); q[:, b] = qnorm(q[:, b] * (1 - w) + qn * w)
+
+# Coup de pied de face : clés (fraction du clip ; flexion de hanche, flexion du genou, buste en arrière, en degrés), interpolées sans dépassement.
+# Contact jambe tendue vers 0,36 du clip (0,31 s à vitesse 1 : KICK_IMPACT = 0,3 s dans shared/kick.ts).
+KICK = np.array([[0.00, 0, 0, 0], [0.20, 74, 108, 6], [0.36, 86, 6, 16], [0.48, 82, 14, 14], [0.64, 64, 102, 8], [0.86, 6, 12, 1], [1.00, 0, 0, 0]])
+def kickleg(q, side, k=1.0):
+    """Écrit le coup de pied de face sur un clip : la cuisse, puis la jambe et le pied, tournent autour de l'axe latéral du bassin
+    (flexion de hanche, puis du genou), et le buste part en arrière pour l'équilibre (tête droite, regard vers la cible)."""
+    from scipy.interpolate import PchipInterpolator
+    n = len(q); u = np.arange(n) / (n - 1); hip, knee, lean = (PchipInterpolator(KICK[:, 0], KICK[:, j] * k)(u)[:, None] for j in (1, 2, 3))
+    lat = qrot(q[:, 0], np.array([0, 0, 1.0])); lat[:, 1] = 0; lat = lat / np.linalg.norm(lat, axis=-1, keepdims=True)
+    L = ['thigh_' + side, 'calf_' + side, 'foot_' + side, 'ball_' + side]
+    pre(q, L, axq(lat, hip)); pre(q, L[1:], axq(lat, -knee))
+    pre(q, ['spine_01'], axq(lat, lean / 3)); pre(q, ['spine_02'], axq(lat, lean * 2 / 3)); pre(q, ['neck_01'], axq(lat, lean / 2))
+    pre(q, ['spine_03', 'clavicle_l', 'clavicle_r'] + ARM('l') + ARM('r'), axq(lat, lean))
 
 def montage(g, segs, fps, blend=4):
     """Clip monté à partir de morceaux d'autres clips (même pack) : 'Clip:t0-t1,t2-t3|Autre:t0-t1'. Chaque raccord est fondu
@@ -279,11 +330,13 @@ def build():
             if opt.startswith('dos:'): upright(q, float(opt[4:]))
             if opt.startswith('jambes:'): legs(q, float(opt[7:]))
             if opt.startswith('ampli:'): ampli(q, float(opt[6:]))
+            if opt == 'vol': vol(q)
             if opt.startswith('bras:'): arms(q, dirs, *map(float, opt[5:].split(',')))
             if opt.startswith('balancier:'): swing(q, dirs, *map(float, opt[10:].split(',')))
+            if opt.startswith('pied:'): sd, kk = opt[5:].split(','); kickleg(q, sd, float(kk))
         for opt in kind.split():
             if opt.startswith('pas:'):
-                kl, ks, kb, rise, zmin = map(float, opt[4:].split(',')); pel, clear, v = steps(q, pel, clear / hip, sk, T / n, kl, ks, kb, rise, zmin); clear = clear * hip; speed = v / R[0, 1]
+                kl, ks, kb, rise, zmin = map(float, opt[4:].split(',')); pel, clear, v = steps(q, pel, clear / hip, sk, T / n, kl, ks, kb, rise, zmin, 'sym' in kind.split()); clear = clear * hip; speed = v / R[0, 1]
         wrists(q, dirs); hands(q, next((float(o[6:]) for o in kind.split() if o.startswith('paume:')), 0.0))
         q = np.where(q[..., 3:4] < 0, -q, q)
         out.append(dict(name=name, src=src, pack=pk, n=len(q), dur=round(T, 4), loop=loop, kind=kind, speed=round(speed, 4), q=q, pel=pel, clear=clear / hip))

@@ -234,8 +234,15 @@ export const STATICS: StaticShape[] = [
 // Candélabres : positions réelles. Solides : ceux de l'aire de jeu qui tiennent sur un trottoir, un fossé, un refuge ou le
 // terre-plein (pied du fût jamais sur la chaussée, ni dans un monument). [x, y]
 export const LAMP_R = 0.3;
+// Revue D-3 : le candélabre de la rue Royale tombait contre l'angle du garde-corps de la bouche de métro (même calcul de trémie
+// que METRO plus bas) ; il est poussé le long de x jusqu'à 1 m du garde-corps (63 cm, dans la tolérance du relevé).
+const nudgeOffMetro = ([x, y]: [number, number]): [number, number] => {
+  for (const [mx, my0] of OSM_METRO) { if (mx > WORLD.halfW - 3) continue; const my = Math.min(my0, WORLD.halfH - 1.45) - 0.9;
+    if (Math.abs(x - mx) < 3.4 + 1 && Math.abs(y - my) < 1.25 + 1) return [r1x(mx + Math.sign(x - mx) * (3.4 + 1)), y]; }
+  return [x, y];
+};
 export const EDGE_LAMPS: [number, number][] = OSM_LAMPS.filter(([x, y]) => inWorld(x, y, LAMP_R) && offRoad(x, y, 0.1) && offLanes(x, y, 2.6)
-  && !STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 1 : Math.abs(x - s.x) < s.hw + 0.6 && Math.abs(y - s.y) < s.hh + 0.6));
+  && !STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 1 : Math.abs(x - s.x) < s.hw + 0.6 && Math.abs(y - s.y) < s.hh + 0.6)).map(nudgeOffMetro);
 // Candélabres de décor, sans collision : ceux du jardin à l'ouest, hors de l'aire de jeu mais visibles à travers la grille.
 // Ceux qui tomberaient dans le mur des terrasses à l'est (invisibles) ne sont pas repris.
 export const SCENERY_LAMPS: [number, number][] = OSM_LAMPS.filter(([x, y]) => x < -WORLD.halfW - 0.5 && x > -WORLD.halfW - 6 && Math.abs(y) < WORLD.halfH);
@@ -405,7 +412,8 @@ export function makeProps(): Prop[] {
 // Grille de 4 m construite une fois par liste (les objets ne bougent pas ; un objet couché est ignoré).
 const PROP_CELL = 4, propGrids = new WeakMap<Prop[], Map<number, number[]>>();
 const cellKey = (cx: number, cy: number) => (cx + 512) * 1024 + (cy + 512);
-export function pushFromProps(props: Prop[], s: { x: number; y: number }, rad: number): void {
+// Si s porte une vitesse (vx, vy), sa composante vers le mobilier est annulée : un corps qui glisse (titube, tombe, se fend) s'arrête contre lui au lieu de forcer.
+export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: number; vy?: number }, rad: number): void {
   let g = propGrids.get(props);
   if (!g) {
     g = new Map(); propGrids.set(props, g);
@@ -417,7 +425,10 @@ export function pushFromProps(props: Prop[], s: { x: number; y: number }, rad: n
     for (const i of l) {
       const q = props[i]; if (q.down) continue;
       const dx = s.x - q.x, dy = s.y - q.y, rr = rad + q.r, d = Math.hypot(dx, dy);
-      if (d < rr && d > 0.01) { s.x += dx * (rr - d) / d; s.y += dy * (rr - d) / d; }
+      if (d < rr && d > 0.01) {
+        s.x += dx * (rr - d) / d; s.y += dy * (rr - d) / d;
+        if (s.vx !== undefined && s.vy !== undefined) { const vn = (s.vx * dx + s.vy * dy) / d; if (vn < 0) { s.vx -= vn * dx / d; s.vy -= vn * dy / d; } }
+      }
     }
   }
 }

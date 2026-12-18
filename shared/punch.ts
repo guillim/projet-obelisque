@@ -54,9 +54,12 @@ export function landPunch(b: Ped, dx: number, dy: number, t: number): 1 | 2 { co
 // Vitesse initiale du titubement : décélération constante, recul total PUNCH_PUSH en PUNCH_STAGGER s.
 const STAG_V = 2 * PUNCH_PUSH / PUNCH_STAGGER, STAG_CFG: WalkerConfig = { speed: 0, accel: STAG_V / PUNCH_STAGGER };
 
-// La cible titube en arrière, dans la direction (dx, dy) (unitaire, de l'attaquant vers elle), tournée vers l'attaquant.
-export function staggerPed(p: Ped, dx: number, dy: number): void {
-  p.st.vx = dx * STAG_V; p.st.vy = dy * STAG_V; p.st.h = Math.atan2(-dy, -dx); p.stag = PUNCH_STAGGER; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
+// Durée du titubement pour un recul `push` (m), à la même décélération qu'après un coup de poing (coup de pied : recul plus long, un peu plus long).
+export const staggerTime = (push: number) => PUNCH_STAGGER * Math.sqrt(push / PUNCH_PUSH);
+// La cible titube en arrière, dans la direction (dx, dy) (unitaire, de l'attaquant vers elle), tournée vers l'attaquant ; recul total `push`.
+export function staggerPed(p: Ped, dx: number, dy: number, push = PUNCH_PUSH): void {
+  const T = staggerTime(push), v = 2 * push / T;
+  p.st.vx = dx * v; p.st.vy = dy * v; p.st.h = Math.atan2(-dy, -dx); p.stag = T; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
 }
 // Au troisième coup : chute en arrière (même relevé qu'après un choc de voiture), sans vol plané.
 export function floorPed(p: Ped, dx: number, dy: number): void {

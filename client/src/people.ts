@@ -39,6 +39,9 @@ const LOD_DIST = 13;
 const NEAR_MAX = 6, NEAR_KEEP = 2.5;
 // Phases du cycle de pas où les deux pieds sont côte à côte (mesurées sur « marche ») : un arrêt finit là, un départ en part
 const STEP_REST = [0.25, 0.75];
+// Chute après un choc : la hauteur du vol balistique de la simulation n'est montrée qu'en partie (les pieds quittent à peine le sol, le corps est poussé en arrière)
+const FALL_LIFT = 0.4;
+const IDLE_WAIT = 3.5, IDLE_FADE = 2.5;
 
 // Clips : par image, 22 quaternions puis bassin (x, y, z, en hauteurs de hanche) et garde au sol du pied le plus bas
 interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
@@ -61,7 +64,8 @@ const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.rele
 // Gestes : clip, vitesse de lecture, corps entier (sinon haut du corps quand la personne bouge), posé au sol par l'os le plus bas, fondu de sortie
 // Chute (troisième coup de poing, plaquage) : le clip « se relever » joué à l'envers (rev) : les genoux cèdent, la personne s'assoit et roule sur le dos, sans vol plané ;
 // elle finit exactement dans la pose allongée d'où part le relevé. Plaquage : l'attaquant se fend, saisit et descend sur un genou puis se relève.
-export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4, ACT_TAKE = 5, ACT_TAKEN = 6;
+// Coup de pied (T20) : genou levé, jambe qui se détend devant, puis reposée ; appui sur l'autre pied (clip écrit dans tools/anim/retarget.py).
+export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4, ACT_TAKE = 5, ACT_TAKEN = 6, ACT_KICK = 7;
 const ACTS = [
   { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16, in: 0.07 },
   { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16, in: 0.07 },
@@ -70,6 +74,7 @@ const ACTS = [
   { clip: UP, rate: 1.7, full: true, out: 0, in: 0.1, rev: true },
   { clip: CLIPS.plaquage, rate: 1.2, full: true, out: 0.25, in: 0.14, feet: true },
   { clip: UP, rate: 1.4, full: true, out: 0, in: 0.12, rev: true },
+  { clip: CLIPS.coup_pied, rate: 1, full: true, out: 0.15, in: 0.06, feet: true },
 ];
 /** Durée d'un geste en secondes (à sa vitesse de lecture). */
 export const actDuration = (k: number) => ACTS[k].clip.dur / ACTS[k].rate;
@@ -189,6 +194,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), snap = new Uint8Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons), temps depuis le début d'une chute
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n), fallT = new Float32Array(n);
+  // Temps passé immobile : les attentes à gestes (bras croisés, parler) ne viennent qu'après quelques secondes debout, en fondu lent
+  const still = new Float32Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
   // Visage (T4) : prochain clignement (s, horloge des poses), tirage propre à chacun, grimace et colère lissées, poids envoyés au nuanceur
   const nextBlink = new Float64Array(n).fill(-1e9), seed = Uint32Array.from({ length: n }, (_, i) => (i * 2654435761 + 12345) >>> 0 || 1), wince = new Float32Array(n), frown = new Float32Array(n), exw = new Float32Array(n * 4);
@@ -236,6 +243,9 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   };
   // Os du haut du corps : ceux qui jouent le geste même quand les jambes marchent
   const UPPER = META.bones.map(nm => /spine|neck|head|clav|arm|hand/.test(nm) ? 1 : 0);
+  // Virage en course : os et ses descendants (pour courber la colonne autour d'une vertèbre), part de l'inclinaison prise par chaque vertèbre, bras intérieur rentré
+  const SUB = META.bones.map((_, b) => META.bones.map((_, k) => k).filter(k => { for (let a = k; a >= 0; a = a ? META.parent[a] : -1) if (a === b) return true; return false; }));
+  const BEND: [number, number][] = [[B.spine_01, 0.25], [B.spine_02, 0.25], [B.spine_03, 0.2]], TUCK = 1.1, AX = new THREE.Vector3(1, 0, 0);
 
   return {
     ready: Promise.all(pending).then(() => undefined),
@@ -293,13 +303,17 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       prevTilt[i] = tilt;
       const sol = fallen[i] === 1 ? Math.max(sstep(0, 0.1, fallT[i]), sstep(0, 1, tilt / (Math.PI / 2))) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
       const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
+      // Une personne qui apparaît est censée attendre depuis longtemps ; sinon le geste attend IDLE_WAIT s d'arrêt complet et se fond en IDLE_FADE s
+      still[i] = fresh ? (q.speed < 0.05 ? IDLE_WAIT + IDLE_FADE : 0) : move > 0.02 || sol > 0 ? 0 : still[i] + dt;
+      const vw = idle === IDLES[0] ? 0 : sstep(IDLE_WAIT, IDLE_WAIT + IDLE_FADE, still[i]), it = t * (0.85 + (i % 5) * 0.06) + i * 1.37;
       acc.fill(0); wsum = 0;
-      add(idle, (t * (0.85 + (i % 5) * 0.06) + i * 1.37) / idle.dur * idle.n, live * (1 - move));
+      add(IDLES[0], it / IDLES[0].dur * IDLES[0].n, live * (1 - move) * (1 - vw));
+      add(idle, it / idle.dur * idle.n, live * (1 - move) * vw);
       add(WALK, cyc[i] * WALK.n, live * move * wW);
       add(JOG, cyc[i] * JOG.n, live * move * wJ);
       add(RUN, cyc[i] * RUN.n, live * move * wR);
       add(LULL, (t + i) / LULL.dur * LULL.n, (1 - sol) * lull);
-      if (fallen[i] === 1) add(FALL, Math.min(FALL.n - 1, fallT[i] * 0.9 * (FALL.n - 1) / FALL.dur), sol); else add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
+      if (fallen[i] === 1) add(FALL, Math.min(FALL.n - 1, fallT[i] * 0.75 * (FALL.n - 1) / FALL.dur), sol); else add(UP, fallen[i] === 2 ? rise[i] * (UP.n - 1) : 0, sol);
       const o4 = NB * 4; for (let k = o4; k < FS; k++) acc[k] /= wsum;
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize(); }
       // Geste par-dessus : fondu d'entrée et de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)
@@ -327,10 +341,17 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       }
       // Virage : tout le corps penche vers l'intérieur, autour des pieds, d'autant plus qu'il va vite (tan θ = v ω / g, adouci et plafonné) ;
       // la tête compense à moitié (regard à l'horizontale) et regarde vers où l'on tourne. Élan : penché en avant en accélérant, en arrière en freinant.
+      // En course (rk : part de sprint, demi-part de petite foulée) l'inclinaison se répartit : le bassin n'en porte que la moitié autour des pieds,
+      // la colonne se courbe (épaules un peu plus penchées que le corps entier), la tête revient vers l'horizontale et le bras intérieur se rentre.
       const lean = move * (1 - sol) * Math.max(-1, Math.min(1, Math.atan(0.55 * sp * yawR[i] / 9.8) / (0.07 + 0.025 * sp))) * (0.07 + 0.025 * sp);
       const pitch = (1 - sol) * Math.max(-0.08, Math.min(0.12, 0.02 * acl[i]));
       const look = move * (1 - sol) * Math.max(-0.3, Math.min(0.3, 0.12 * yawR[i]));
-      if (lean !== 0 || look !== 0) { eul(qb, 0.5 * lean, look, 0); Q[B.head].premultiply(qb); }
+      const rk = lean !== 0 ? wR + 0.5 * wJ : 0;
+      if (rk > 0.01) {
+        for (const [b, f] of BEND) { qb.setFromAxisAngle(AX, -f * lean * rk); for (const k of SUB[b]) Q[k].premultiply(qb); }
+        qb.setFromAxisAngle(AX, -TUCK * lean * rk); for (const k of SUB[lean > 0 ? B.upperarm_l : B.upperarm_r]) Q[k].premultiply(qb);
+      }
+      if (lean !== 0 || look !== 0) { eul(qb, (0.5 + 0.4 * rk) * lean, look, 0); Q[B.head].premultiply(qb); }
       // Positions le long de la chaîne, puis appui : debout, le pied le plus bas est à la hauteur voulue par le clip ; allongé, rien ne passe sous le sol
       for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(v.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
       let feet = 1e9, low = 1e9; const gs = Math.max(sol, fall);
@@ -341,7 +362,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       if (i === probed) for (let b = 0; b < NB; b++) P[b].toArray(probeOut, b * 3);
       // Racine : position et cap (la pose allongée vient du clip, plus de bascule du corps entier)
       const g0 = groundSmooth(q.x, q.y);   // dallage surélevé (bordures, T16 D-2), en rampe douce (revue D-2)
-      Rm.makeRotationY(q.h); if (lean !== 0 || pitch !== 0) Rm.multiply(T.makeRotationFromEuler(e.set(-lean, 0, -pitch, 'YXZ'))); Rm.setPosition(q.x, (q.lift ?? 0) + g0, -q.y);
+      Rm.makeRotationY(q.h); if (lean !== 0 || pitch !== 0) Rm.multiply(T.makeRotationFromEuler(e.set(-lean * (1 - 0.5 * rk), 0, -pitch, 'YXZ'))); Rm.setPosition(q.x, (q.lift ?? 0) * (fallen[i] === 1 ? FALL_LIFT : 1) + g0, -q.y);
       const o = i * NB * 12;
       for (let b = 0; b < NB; b++) {
         M.compose(P[b], Q[b], ONE); T.makeTranslation(-R[b].x, -R[b].y, -R[b].z); M.multiply(T).premultiply(Rm);
