@@ -807,7 +807,7 @@ function step(): void {
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
-    nearBal = canAct() && !flying(meBody.fly) && meBody.lg.dur === 0 ? nearBalloon(balloons, walker.x, walker.y) : -1;
+    nearBal = canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1;
     for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; nearCar = cars.length + k; } }
   }
   // Pièces d'or

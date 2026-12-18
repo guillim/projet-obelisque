@@ -52,6 +52,16 @@ check('appels de dessin raisonnables', dc <= 145, `${dc}`);
 check('le poteau est vide', await p.evaluate(() => window.__game.balloons.left[0] > 0));
 await p.evaluate(() => window.__game.step(60 * 61));
 check('un nouveau ballon est revenu au poteau', await p.evaluate(() => window.__game.balloons.left[0] === 0));
+// B40 : après un coup de poing avec un pas vers la cible, le ballon reste attrapable (le pas fini n'est plus un geste en cours ; le test vérifie le pas, pas le coup, compté selon l'horloge du rendu) ; promeneur 6, seul (un membre de groupe rejoindrait son meneur)
+{ const r = await p.evaluate(([x, y]) => { const g = window.__game, h = 0.35; g.setWalker({ x: x - 1.0, y, vx: 0, vy: 0, h }, h);
+    const q = g.peds[6]; Object.assign(q.st, { x: x - 1.0 + Math.cos(h) * 1.9, y: y + Math.sin(h) * 1.9, vx: 0, vy: 0, h: h + Math.PI }); Object.assign(q, { wait: 3, stag: 0, down: 0, tilt: 0, safe: 0, tk: 0, lull: 0 });
+    const x0 = g.walker.x; g.step(1); g.punch(); return { x0, dur: g.meBody.lg.dur }; }, spot);
+  await sleep(1500);
+  const after = await p.evaluate(() => { const g = window.__game; return { x: g.walker.x, dur: g.meBody.lg.dur, near: g.nearBal(), stag: g.peds[6].stag, pc: g.peds[6].pc.n }; });
+  await p.evaluate(() => window.__game.grabBalloon()); await sleep(400);
+  const fl = await st();
+  check('après un coup de poing avec un pas vers la cible, le ballon s\'attrape (B40)', r.dur > 0 && after.x - r.x0 > 0.3 && after.dur === 0 && after.near === 0 && fl.ph === 1, JSON.stringify({ r, after, fl }));
+  await p.evaluate(() => { const g = window.__game; g.meBody.fly.ph = 0; g.meBody.fly.alt = 0; g.meBody.z = 0; g.step(60 * 61); }); }   // posé, poteau regarni pour la suite
 // Mêmes règles pour tous : un promeneur prend un ballon et s'envole
 await p.evaluate(() => { const g = window.__game, pd = g.peds[3]; pd.st.x = 70.8; pd.st.y = 4; pd.st.vx = pd.st.vy = 0; g.pedFly(3, 2); });
 await sleep(4500);

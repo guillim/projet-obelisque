@@ -13,7 +13,7 @@ await p.evaluate(() => { for (const e of document.body.children) if (e.tagName !
 // Le joueur regarde le camion de loin, hors de la file ; 100 s de simulation
 await p.evaluate(() => window.__game.setWalker({ x: 40, y: -30, vx: 0, vy: 0, h: -0.6 }, -0.6));
 const info = await p.evaluate(() => { for (let k = 0; k < 20; k++) window.__tick(300); const g = window.__game, q = g.crepes; return { line: q.line.length, arrived: q.line.filter(k => q.arr[k] >= 0).length, served: q.served, hold: Array.from(q.hold).filter(h => h > 0).length }; });
-check('la file se forme (3 et plus, dont au plus 6 au comptoir) et des crêpes sont servies', info.line >= 3 && info.arrived >= 1 && info.arrived <= 6 && info.served >= 1, JSON.stringify(info));
+check('la file se forme (3 et plus, dont au plus 4 au comptoir) et des crêpes sont servies', info.line >= 3 && info.arrived >= 1 && info.arrived <= 4 && info.served >= 1, JSON.stringify(info));
 const shot = async (name, cam) => { const r = await p.evaluate(c => { const g = window.__game, i = g.render(); const n = g.shot(...c); return { calls: i.calls, tri: i.triangles, drawn: n }; }, cam); await p.screenshot({ path: `../qa/crepes-${name}${suf}.jpg`, type: 'jpeg', quality: 85 }); console.log(name, JSON.stringify(r)); return r; };
 // [x, hauteur, -y] caméra puis cible, fov
 await shot('oeil', [44.5, 1.65, 33.5, 52, 1.5, 39.4, 55]);
