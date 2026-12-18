@@ -70,6 +70,7 @@ export function floorPed(p: Ped, dx: number, dy: number): void {
 // Un pas de titubement : glisse en ralentissant, sans changer de cap, en butant contre le décor. Renvoie false quand c'est fini.
 export function stepStagger(p: Ped, cars: readonly CarState[], dt: number): boolean {
   const h = p.st.h; stepWalker(p.st, 0, 0, STAG_CFG, cars, dt); p.st.h = h;
+  if (p.z > 0) { p.vz -= 16 * dt; p.z = Math.max(0, p.z + p.vz * dt); if (p.z === 0) p.vz = 0; }   // lâché du ballon près du sol (T25) : retombe en titubant
   p.stag = Math.max(0, p.stag - dt); p.amp = Math.hypot(p.st.vx, p.st.vy);
   if (p.stag === 0) { p.st.vx = p.st.vy = 0; return false; }
   return true;

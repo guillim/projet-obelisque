@@ -4,7 +4,7 @@ import { PED_ZONES, pushFromProps, WORLD, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
-import { driftFlight, FLY_DROP, FLY_NONE, holding, letGo, makeFlight, stepAlt, type Flight } from './balloon';
+import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
 // stag : secondes restantes de titubement après un coup de poing ; pc : coups reçus récemment (voir punch.ts).
@@ -60,13 +60,19 @@ export function stepKnocked(p: Ped, dt: number): boolean {
   if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; if (p.tk) { p.tk = 0; p.safe = TAKE_RISE + TAKE_IMMUNE; } return false; }
   return true;
 }
-// Vol au ballon, commun à tous les corps : un coup reçu (titube, renversé) fait lâcher le ballon ; la hauteur avance.
-// Renvoie true si le corps est conduit par le vol (il tient le ballon ou redescend sans être renversé ni titubant).
+// Vol au ballon, commun à tous les corps : un coup reçu (titube, renversé, plaqué ; seulement possible près du sol) fait
+// lâcher le ballon, et la hauteur restante devient la hauteur du corps, qui retombe (stepKnocked, stepStagger) : personne
+// ne titube en flottant. Sinon la hauteur avance, sans descendre à travers un objet survolé.
+// Renvoie true si le corps est conduit par le vol (il tient le ballon).
+// Debout sans ballon mais encore un peu en l'air (prise refusée par le serveur juste après l'envol) : retombe sur ses pieds.
 export function stepFlightBody(p: Ped, dt: number): boolean {
-  if (p.fly.ph === FLY_NONE) return false;
-  if (p.down > 0 || p.stag > 0 || p.tk > 0) letGo(p.fly);
-  stepAlt(p.fly, dt);
-  return holding(p.fly) || (p.fly.ph === FLY_DROP && p.down <= 0 && p.stag <= 0 && p.tk === 0);
+  if (p.fly.ph === FLY_NONE) {
+    if (p.z > 0 && p.down <= 0 && p.stag <= 0) { p.vz -= 16 * dt; p.z = Math.max(0, p.z + p.vz * dt); if (p.z === 0) p.vz = 0; }
+    return false;
+  }
+  if (p.down > 0 || p.stag > 0 || p.tk > 0) { p.z = Math.max(p.z, endFlight(p.fly)); return false; }
+  stepAlt(p.fly, dt, flightFloor(p.st.x, p.st.y, p.fly.alt));
+  return holding(p.fly);
 }
 export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() }; }
 

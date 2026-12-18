@@ -297,6 +297,39 @@ export const RACKS: Furn[] = furn('rack', OSM_BIKE_RACKS.map(([x, y]): Furn => (
 export const CAMERAS: Furn[] = furn('camera', OSM_CAMERAS.filter(([x, y]) => inWorld(x, y, 0.2)).map(([x, y]): Furn => ({ x, y, hw: 0.1, hh: 0.1, h: 0 })), true);
 export const CAMERAS_DECOR: [number, number][] = OSM_CAMERAS.filter(([x, y]) => !inWorld(x, y, 0.2));
 
+// Poteaux des ballons cœur (T25) : demi-place piétonne (le long du terre-plein, axe des Tuileries) et terre-plein. Solides
+// comme le reste du mobilier (un pied de 12 cm de rayon) ; ajoutés après le mobilier, aucun objet n'est déplacé pour eux.
+export const BALLOON_SPOTS: [number, number][] = [[29, 12], [35, -64], [72, 4], [-7.5, 27]];
+export const BAL_POST_R = 0.12;
+for (const [x, y] of BALLOON_SPOTS) STATICS.push({ kind: 'circle', x, y, r: BAL_POST_R, tag: 'balpost' });
+
+// ---------- Hauteurs du décor fixe (T25, vol au ballon) ----------
+// Au sol, seul le pied compte (STATICS). En l'air, un corps plus bas que le haut d'un objet s'y heurte ; plus haut, il le
+// survole. Hauteur du pied de chaque famille (m, d'après les maillages de client/src/scene.ts et ornements.ts) :
+export const STATIC_Z: Record<string, number> = {
+  obelisk: 1.0,       // marches et plateforme (9,2 m de côté)
+  fountain: 1.1,      // margelle du bassin
+  pavilion: 6.6,      // toit-terrasse du pavillon (6,6 m de côté)
+  lamp: 9.6,          // colonnes rostrales, lanterne comprise
+  balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
+};
+export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
+// Parties hautes plus étroites que le pied (ne comptent qu'en vol : au sol, le pied plus large arrête déjà le corps).
+export type SolidShape = StaticShape & { z: number };
+const fountainK = (r: number) => r / 9.9;   // échelle du maillage des fontaines (scene.ts : FS)
+export const STATICS_UP: SolidShape[] = [
+  { kind: 'box', x: 0, y: 0, hw: 2.3, hh: 2.3, tag: 'obelisk', z: 6.0 },          // piédestal de granit (4,1 à 4,6 m de côté)
+  { kind: 'circle', x: 0, y: 0, r: 1.3, tag: 'obelisk', z: 28.5 },                // fût et pyramidion
+  ...STATICS.filter(s => s.tag === 'pavilion').map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: 1.3, hh: 1.3, tag: 'pavilion', z: 10 })),   // statue assise
+  ...STATICS.flatMap((s): SolidShape[] => s.kind !== 'circle' || s.tag !== 'fountain' ? [] : [
+    { kind: 'circle', x: s.x, y: s.y, r: 7.0 * fountainK(s.r), tag: 'fountain', z: 3.1 },   // figures sur rochers dans le bassin
+    { kind: 'circle', x: s.x, y: s.y, r: 4.3 * fountainK(s.r), tag: 'fountain', z: 4.2 },   // vasque basse
+    { kind: 'circle', x: s.x, y: s.y, r: 2.2 * fountainK(s.r), tag: 'fountain', z: 8.0 },   // vasque haute et couronnement
+  ]),
+];
+// Tout le décor solide en vol : pieds (avec leur hauteur) et parties hautes
+export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) })), ...STATICS_UP];
+
 // Zones de promenade des piétons d'ambiance [xmin, xmax, ymin, ymax] : terre-plein, intérieur des huit anciens fossés,
 // trottoirs nord et sud, et (zones 13 à 18) la demi-place est piétonne : le long du terre-plein, sur l'axe vers la grille
 // des Tuileries, le long du trottoir est, et au nord et au sud entre les anciens fossés et la chaussée.
