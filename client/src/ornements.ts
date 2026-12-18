@@ -6,6 +6,7 @@
 // (0 = pierre ou peinture mate … 1 = or poli ; 2 = verre éclairé), donc la dorure et le bronze d'un même objet tiennent en un draw call.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { allegory, indexed, nereid, triton } from './sculpture';
 
 export const GOLD = 0xe3a838, BRASS = 0xc39a46, LAMP = 0x252f29, BRONZE = 0x3a4a3c, VERDI = 0x4f7b68, STONE_G = 0x9c9b96, SERP = 0x2c5a45;
 export const MAT = { stone: 0, paint: 0.18, marble: 0.12, bronze: 0.5, gold: 1, glow: 2 };
@@ -170,6 +171,25 @@ export function consoleLantern(): THREE.BufferGeometry {
 }
 export const CONSOLE_GLOW: [number, number] = [0.62, 4.21];   // (avancée z, hauteur)
 
+/** Coque de proue (T7) : sections en demi-ellipse sous un pont plat, de la colonne (x = 0,26) vers l'étrave (x = 0,8), quille qui remonte,
+ *  flancs renflés ; éperon à la flottaison, étrave enroulée en volute. Vers +x, centrée en y = 0. */
+function prowHull(): THREE.BufferGeometry {
+  const st = [[0.26, 0.17, 0.24], [0.44, 0.165, 0.245], [0.6, 0.12, 0.2], [0.72, 0.06, 0.14], [0.8, 0.012, 0.08]];   // x, demi-largeur, creux
+  const J = 7, pos: number[] = [], ring = (x: number, w: number, h: number) => { const r: number[][] = [];
+    for (let j = 0; j <= J; j++) { const t = Math.PI * j / J; r.push([x, 0.11 - h * Math.sin(t) * (1 - 0.25 * Math.cos(t) ** 2), w * Math.cos(t) * (1 + 0.12 * Math.sin(t))]); } return r; };
+  const R = st.map(([x, w, h]) => ring(x, w, h)), q = (a: number[], b: number[], c: number[], d: number[]) => pos.push(...a, ...c, ...b, ...a, ...d, ...c);
+  for (let i = 0; i + 1 < R.length; i++) {
+    for (let j = 0; j < J; j++) q(R[i][j], R[i + 1][j], R[i + 1][j + 1], R[i][j + 1]);
+    q(R[i][J], R[i + 1][J], R[i + 1][0], R[i][0]);                                        // pont
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+const PROW: MP[] = [
+  [prowHull(), GOLD, MAT.gold],
+  [cone(0.045, 0.24, 6).rotateZ(-Math.PI / 2).translate(0.9, -0.04, 0), GOLD, MAT.gold],                                   // éperon
+  [new THREE.TorusGeometry(0.065, 0.024, 3, 6, Math.PI * 1.5).rotateZ(-0.6).translate(0.76, 0.18, 0), GOLD, MAT.gold],     // volute d'étrave
+];
+
 /** Colonne rostrale : socle de pierre grise à panneaux de marbre vert serpentine veiné, fût cannelé vert-de-gris,
  *  proues de navire, bagues, acanthes, globe et ancres dorés, lanterne Durenne. */
 export function rostralColumn(): THREE.BufferGeometry {
@@ -202,8 +222,7 @@ export function rostralColumn(): THREE.BufferGeometry {
   // proues de navire dorées sur trois niveaux, en quinconce
   for (let lv = 0; lv < 3; lv++) for (let k = 0; k < 4; k++) {
     const y = 3.2 + lv * 1.3, a = k * Math.PI / 2 + (lv % 2) * Math.PI / 4;
-    parts.push([cone(0.2, 0.52, 4).rotateZ(-Math.PI / 2).scale(1, 1.1, 0.75).translate(0.5, y, 0).rotateY(a), GOLD, MAT.gold]);
-    parts.push([cone(0.06, 0.24, 4).rotateZ(-Math.PI / 2 + 0.9).translate(0.74, y + 0.12, 0).rotateY(a), GOLD, MAT.gold]);
+    for (const [g, c, m] of PROW) parts.push([g.clone().translate(0, y, 0).rotateY(a), c, m]);
   }
   return mparts(parts);
 }
@@ -325,20 +344,38 @@ function seatedFigure(body: number, attr: number, attrMat: number, opts: { fish?
 /** Position (repère de la figure, échelle 1) de la bouche du poisson, d'où part le jet. */
 export const FISH_MOUTH = V(0.72, 0.98, 0.1);
 
-/** Statue assise des guérites : figure drapée couronnée sur bloc brut à feuillage, pierre gris-brun plus sale que la balustrade. */
-export function pavilionStatue(): THREE.BufferGeometry {
+/** Statue assise des guérites : figure drapée couronnée sur bloc brut à feuillage, pierre gris-brun plus sale que la balustrade.
+ *  `near` (T7) : allégorie modelée par champ de distance ; sinon la figure simple (niveau lointain). */
+export function pavilionStatue(near = false): THREE.BufferGeometry {
   const S = 2.3, st = 0xbcb19c, P: MP[] = [
     [box(1.5, 1.0, 1.7, -0.2, 7.0, 0), 0xb3a891, MAT.stone],
     [ball(0.32, 0.55, 7.45, 0.7, 1.2, 0.7, 1, 6, 4), 0x9c9a84, MAT.stone], [ball(0.28, -0.6, 7.5, -0.7, 1, 0.8, 1.2, 6, 4), 0x9c9a84, MAT.stone], [ball(0.26, 0.85, 6.85, -0.6, 1, 0.8, 1, 6, 4), 0x9c9a84, MAT.stone],
   ];
-  for (const [g, c, m] of seatedFigure(st, 0xb2a78f, MAT.stone, { crown: true })) P.push([g.scale(S, S, S).translate(0, 7.5 - 0.45 * S, 0), c, m]);
+  const M = new THREE.Matrix4().makeScale(S, S, S).premultiply(new THREE.Matrix4().makeTranslation(0, 7.5 - 0.45 * S, 0));
+  if (near) return mergeGeometries([indexed(mparts(P)), SCULPT.statue().clone().applyMatrix4(M)])!;
+  for (const [g, c, m] of seatedFigure(st, 0xb2a78f, MAT.stone, { crown: true })) P.push([g.applyMatrix4(M), c, m]);
   return mparts(P);
 }
 
 // ---------- Fontaines ----------
 
-/** Bronze, dorures et figures d'une fontaine, en mètres, centrée sur l'origine. FS = échelle radiale (diamètre réel du bassin). */
-export function fountainMetal(FS: number): { geo: THREE.BufferGeometry; mouths: THREE.Vector3[] } {
+/** Siège des grandes figures du bassin (haut du rocher), au-dessus de l'eau (0,82 m) pour qu'on les voie en entier (T7). */
+const SEAT = 1.12;
+/** Niveau de l'eau du bassin (0,82 m) dans le repère des grandes figures (échelle 1,45) : rien n'est maillé dessous. */
+const CLIP = (0.8 - (SEAT - 0.45 * 1.45)) / 1.45;
+const lazy = <T>(f: () => T) => { let v: T | undefined; return () => (v ??= f()); };
+/** Figures sculptées (niveau proche), calculées une fois, à la demande : `scene.ts` les prépare une par tâche après le premier rendu. */
+export const SCULPT = {
+  triton: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.055, CLIP)),
+  nereid: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.055, CLIP)),
+  alleg: lazy(() => allegory(BRONZE, MAT.bronze, GOLD, MAT.gold, 0.08)),   // à demi cachées sous la vasque : maille plus grosse
+  statue: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.05)),
+};
+
+/** Bronze, dorures et figures d'une fontaine, en mètres, centrée sur l'origine. FS = échelle radiale (diamètre réel du bassin).
+ *  Deux niveaux de détail (T7) : `near` porte les figures sculptées (tritons et néréides sur rochers, allégories au pied de la vasque,
+ *  modelées par champ de distance), `far` les figures simples d'avant ; le socle, les vasques et les dorures sont communs. */
+export function fountainMetal(FS: number): { near: () => THREE.BufferGeometry; far: THREE.BufferGeometry; mouths: THREE.Vector3[] } {
   const fs = (pts: [number, number][]) => pts.map(([r, y]) => [r * FS, y] as [number, number]);
   const P: MP[] = [
     [lathe(fs([[2.1, 0.5], [1.9, 0.9], [1.2, 1.2], [0.9, 2.6], [1.3, 3.4]]), 20), BRONZE, MAT.bronze],
@@ -355,22 +392,28 @@ export function fountainMetal(FS: number): { geo: THREE.BufferGeometry; mouths: 
   ];
   // coquilles dorées au bord de la vasque basse
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P.push([ball(0.12, 0, 0, 0, 1, 0.7, 0.45, 6, 4).translate(0, 3.92, 4.3 * FS).rotateY(a), GOLD, MAT.gold]); }
+  const far: MP[] = [], nearM: [() => THREE.BufferGeometry, THREE.Matrix4][] = [];
   // quatre figures assises au pied, sous la vasque basse, tournées vers l'extérieur
   for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2 + Math.PI / 4, M = new THREE.Matrix4().makeRotationY(a);
+    const a = i * Math.PI / 2 + Math.PI / 4, M = new THREE.Matrix4().makeRotationY(a), S = new THREE.Matrix4().makeScale(1.25, 1.25, 1.25).premultiply(new THREE.Matrix4().makeTranslation(1.72, 0.5, 0)).premultiply(M);
     P.push([box(0.55, 0.56, 0.7, 1.6, 0.78, 0).applyMatrix4(M), BRONZE, MAT.bronze]);
-    for (const [g, c, m] of seatedFigure(BRONZE, GOLD, MAT.gold, { crown: true })) P.push([g.scale(1.25, 1.25, 1.25).translate(1.72, 0.5, 0).applyMatrix4(M), c, m]);
+    for (const [g, c, m] of seatedFigure(BRONZE, GOLD, MAT.gold, { crown: true })) far.push([g.applyMatrix4(S), c, m]);
+    nearM.push([SCULPT.alleg, S]);
   }
-  // six grandes figures sur rochers dans le bassin, tournées vers l'extérieur, un poisson doré qui crache ; proue dorée au pied de chaque rocher
+  // six grandes figures sur rochers dans le bassin, tournées vers l'extérieur, un poisson doré qui crache ; proue dorée au pied de chaque rocher.
+  // De près : tritons barbus à queue enroulée et néréides drapées en alternance, sur rochers modelés.
   const mouths: THREE.Vector3[] = [];
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3, M = new THREE.Matrix4().makeRotationY(-a), R = 6.2 * FS, s = 1.45;
-    P.push([box(1.0, 0.5, 1.1, R - 0.05, 0.62, 0).rotateY(-a), 0x50584c, MAT.stone]);
+    const S = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(R - 0.1, SEAT - 0.45 * s, 0)).premultiply(M);
+    far.push([box(1.0, SEAT - 0.37, 1.1, R - 0.05, (SEAT + 0.37) / 2, 0).rotateY(-a), 0x50584c, MAT.stone]);
     P.push([cone(0.2, 0.9, 4).rotateZ(-Math.PI / 2).scale(1, 1.2, 0.6).translate(R + 0.75, 0.88, 0).rotateY(-a), GOLD, MAT.gold]);
-    for (const [g, c, m] of seatedFigure(0x41503f, GOLD, MAT.gold, { fish: true })) P.push([g.scale(s, s, s).translate(R - 0.1, 0.87 - 0.45 * s, 0).applyMatrix4(M), c, m]);
-    mouths.push(FISH_MOUTH.clone().multiplyScalar(s).add(V(R - 0.1, 0.87 - 0.45 * s, 0)).applyMatrix4(M));
+    for (const [g, c, m] of seatedFigure(0x41503f, GOLD, MAT.gold, { fish: true })) far.push([g.applyMatrix4(S), c, m]);
+    nearM.push([i % 2 ? SCULPT.nereid : SCULPT.triton, S]);
+    mouths.push(FISH_MOUTH.clone().applyMatrix4(S));
   }
-  return { geo: mparts(P), mouths };
+  const base = indexed(mparts(P));
+  return { near: () => mergeGeometries([base, ...nearM.map(([g, m]) => g().clone().applyMatrix4(m))])!, far: mergeGeometries([base, indexed(mparts(far))])!, mouths };
 }
 
 /** Mur du bassin (Lambert, couleurs RGB) : calcaire chaud à pierres de teinte inégale, coulures, pilastres surmontés de pommes de pin
