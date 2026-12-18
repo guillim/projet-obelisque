@@ -25,6 +25,8 @@ export interface People {
   probe(i: number): Float32Array;
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
   drawn(): number;
+  /** Creux de la main droite de la personne i à sa dernière pose, en coordonnées du monde (objet tenu, T26) ; false si cachée. */
+  hand(i: number, out: THREE.Vector3): boolean;
   /** Tests : triangles des personnes au dernier commit, [maillages détaillés, simplifiés] (sans l'ombre portée). */
   tris(): number[];
   /** Tests : prochain clignement de la personne i à l'instant t (s) ; expr() : ses poids d'expression à la dernière pose (clignement, sourire, grimace, colère). */
@@ -221,6 +223,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n), fallT = new Float32Array(n);
   // Temps passé immobile : les attentes à gestes (bras croisés, parler) ne viennent qu'après quelques secondes debout, en fondu lent
   const still = new Float32Array(n);
+  const handTmp = new THREE.Vector3();
   // T25 : part de la pose « pendu au ballon » (lissée) et hauteur au-dessus du sol (ombre plus petite, tri hors champ)
   const hangA = new Float32Array(n), lf = new Float32Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
@@ -289,6 +292,14 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
+    hand(i, out) {
+      if (!vis[i]) return false;
+      const R = rest[prof[i]], o = i * NB * 12;
+      const at = (b: number, v: THREE.Vector3) => { const k = o + b * 12, r = R[b];
+        return v.set(mats[k] * r.x + mats[k + 1] * r.y + mats[k + 2] * r.z + mats[k + 3], mats[k + 4] * r.x + mats[k + 5] * r.y + mats[k + 6] * r.z + mats[k + 7], mats[k + 8] * r.x + mats[k + 9] * r.y + mats[k + 10] * r.z + mats[k + 11]); };
+      at(B.hand_r, out); at(B.lowerarm_r, handTmp);
+      return !!out.addScaledVector(handTmp.sub(out).normalize(), -0.085);   // poignet + 8,5 cm dans le prolongement de l'avant-bras
+    },
     probe(i) { probed = i; return probeOut; },
     blinkAt(i, t) { nextBlink[i] = t; },
     expr(i) { return Array.from(exw.subarray(i * 4, i * 4 + 4)); },

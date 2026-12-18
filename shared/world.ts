@@ -8,6 +8,7 @@ import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
 import { CAR_SPAWNS, COINS, spawnPoint } from './proto';
+import { TRUCK_BOXES, VENDOR_AREA } from './crepes';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
 export const WORLD = { halfW: 106.5, halfH: 172 };
@@ -234,6 +235,8 @@ export const STATICS: StaticShape[] = [
   ...OSM_PAVILIONS.map(([x, y]): StaticShape => ({ kind: 'box', x, y, hw: 3.5, hh: 3.5, tag: 'pavilion' })),
   ...ROSTRAL.map(([x, y]): StaticShape => ({ kind: 'circle', x, y, r: 0.6, tag: 'lamp' })),
   ...BALUSTRADES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'balustrade' })),
+  // Camion à crêpes (T26, shared/crepes.ts) : solide, jamais renversé ; intérieur creux pour le vendeur
+  ...TRUCK_BOXES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'truck' })),
 ];
 
 // Candélabres : positions réelles. Solides : ceux de l'aire de jeu qui tiennent sur un trottoir, un fossé, un refuge ou le
@@ -357,6 +360,7 @@ export const STATIC_Z: Record<string, number> = {
   pavilion: 6.6,      // toit-terrasse du pavillon (6,6 m de côté)
   lamp: 9.6,          // colonnes rostrales, lanterne comprise
   balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
+  truck: 3.5,         // camion à crêpes (T26) : toit à 2,85 m, enseigne jusqu'à 3,5 m
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
@@ -388,6 +392,8 @@ export const PED_ZONES: [number, number, number, number][] = [
   // 19 à 22 (T16 D-3) : trottoir nord entre la rue Royale et les bouches de métro, et la demi-place de part et d'autre des
   // arceaux vélos (un promeneur ne vise jamais l'intérieur d'un objet fixe : il y resterait bloqué)
   [14, 30.5, 165.5, 170], [-30.5, -14, 165.5, 170], [12, 45.5, 130, 137.5], [22, 54.7, -142, -131],
+  // 23 (T26) : derrière le comptoir du camion à crêpes, réservée au vendeur (aucun poids dans makePeds)
+  VENDOR_AREA,
 ];
 
 // Mobilier renversable (index partagé par tous les clients et le serveur : l'ordre de makeProps est déterministe) :

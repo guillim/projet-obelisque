@@ -18,6 +18,8 @@ import { isName, randomName } from '@shared/names';
 import { BLOCKS, ISLAND, PLAZA, pushFromProps, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
+import { buildCrepes } from './crepes';
+import { makeCrepes, seedCrepes, stepCrepes, VENDOR } from '@shared/crepes';
 import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_KICK, ACT_TAKE, ACT_TAKEN, actDuration, buildPeople } from './people';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP, stepStagger } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, KICK_REACH, KICK_STEP, pickKickTarget } from '@shared/kick';
@@ -78,6 +80,9 @@ minds.forEach((m, i) => { m.g = peds[i].grp; });                                
 const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977, me: 0 }, cands: Cand[] = [];
 for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
 const avoid: { x: number; y: number; fast: boolean }[] = [];
+// Camion à crêpes (T26) : file d'attente (shared/crepes.ts, locale comme les promeneurs) et son rendu
+const crepes = makeCrepes(PED_N), crepeView = buildCrepes(scene);
+seedCrepes(crepes, peds);
 const honkAt = new Float64Array(AI_N);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
 const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);
@@ -212,7 +217,10 @@ function onHug(from: number, to: number): void {
 // --- Amis (T22, shared/friend.ts) : qui est câliné par un joueur le suit 2 min, des cœurs au-dessus de la tête, et le défend ---
 // Clé d'un autre joueur comme cible ou personne suivie (les promeneurs : rang ≥ 0, le mannequin K_DUMMY, moi K_ME)
 const RK = (id: number) => -100 - id, ridOfKey = (k: number) => k <= -100 ? -100 - k : -1;
+// Le vendeur du camion à crêpes (T26) reçoit le câlin comme tout le monde (cœurs, léthargie de 5 s sur place) mais ne devient
+// l'ami de personne : il ne quitte pas son comptoir.
 function makeFriend(k: number, lead: number): void {
+  if (k === VENDOR) return;
   const old = befriend(mindOf(k), allMinds, lead); if (!mindOf(k).fr) return;
   if (lead === K_ME && k >= 0 && net.online) { const q = peds[k].st; sendNpc(k, 5, 0, 0, q.x, q.y, q.h); }    // les autres le voient me suivre, depuis sa pose
   if (old && lead === K_ME && net.online) { const j = minds.indexOf(old); if (j >= 0) sendNpc(j, 5, 1, 0, 0, 0, 0); }
@@ -445,6 +453,7 @@ net.onNpc = (from, i, k, c, r, x, y, h) => {
   if (i < 0 || i >= PED_N || from === net.id) return;
   if (k === 5) {                                                                  // T22 : il suit (ou quitte) ce joueur
     if (c) { if (friendOf(minds[i], RK(from))) unfriend(minds[i]); return; }
+    if (i === VENDOR) return;                                                     // le vendeur reste à son comptoir (T26)
     const q = peds[i]; if (Math.hypot(x - q.st.x, y - q.st.y) > 1 && q.down <= 0) { q.st.x = x; q.st.y = y; q.st.h = h; q.st.vx = q.st.vy = 0; }   // là où il a été câliné
     befriend(minds[i], allMinds, RK(from)); return;
   }
@@ -639,6 +648,8 @@ function stepNpcs(): void {
   for (let i = 0; i < crowdShown; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) });
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) });
   spontaneous(spontRng, allMinds, cands, crowdShown, k => k === K_ME, DT);
+  // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
+  if (stepCrepes(crepes, peds, crowdShown, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0)) ding();   // un ami (T22) suit, il ne fait pas la queue
 }
 
 function step(): void {
@@ -1015,6 +1026,7 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
+  crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1);
   void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderer.render(scene, camera);
 }
@@ -1102,6 +1114,7 @@ if (TEST) {
     friends: () => allMinds.map((m, j) => m.fr > 0 ? { j, fl: m.fl, fr: m.fr, fw: m.fw } : null).filter(Boolean), RK, K_ME, foot,
     // Force un personnage (promeneur i, ou -1 le mannequin) à aller faire un geste à une cible (clé : promeneur ≥ 0, -1 mannequin, -2 moi)
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
+    crepes,
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     balloons, grabBalloon, nearBal: () => nearBal, balloonFx, pedFly: pedTakeBalloon,
     emote, emo, emoWheel, camera, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),

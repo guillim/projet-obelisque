@@ -8,8 +8,8 @@ const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceSc
 const p = await ctx.newPage();
 await p.goto('file://' + file + '#test');
 await p.waitForFunction(() => window.__game);
-// tranchee, chantier : couches temporaires de T16 D-6 (tranchée du tunnel sud, emprise sud-est)
-const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5], 'tranchee': [-40, -140, -2.4], 'chantier': [48, -88, -2.28],
+// tranchee, chantier : couches temporaires de T16 D-6 (tranchée du tunnel sud, emprise sud-est) ; camion : camion à crêpes et sa file (T26)
+const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5], 'tranchee': [-40, -140, -2.4], 'chantier': [48, -88, -2.28], 'camion': [42, -33, -0.6],
   // [x, y, cap, caméra libre : position puis cible en coordonnées de rendu (x, haut, -y), champ]
   'oblique': [24.5, -45, 2.3, [-40, 24, 75, 5, 0, 0, 50]], 'visage': [24.5, -45, -1.2, 'face'] };
 const out = {};
