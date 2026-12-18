@@ -1237,3 +1237,151 @@ Quatre constats d'une relecture à contexte neuf, chacun reproduit puis corrigé
 4. **Texte et test.** Voir plus haut ; `ami.mjs` : candidat sans ambiguïté, « trois amis au plus » inchangé.
 Harnais : `g.sync()` met aussi à jour le Mannequin vu comme joueur distant hors ligne (avant, seul `render()` le faisait, les tests sans rendu le voyaient figé).
 Vérifié : `npm run check -- --fast` (tsc, 141 tests, build 2 372 321 o, avant 2 369,76 ko + 2,1 ko déjà comptés : +0,5 ko pour ces corrections) puis `--only=calin,npc,ami,punch,kick,takedown,crepes,concert,multi` : tout vert sauf un contrôle de `multi` (coup de pied : Bob projeté vers Alice posée juste derrière lui, désormais arrêté à 0,8 m, comme voulu) ; test corrigé (Alice écartée), `multi` rejoué seul : 60/60. Les nouveaux tests échouent tous sur `bce0f99` (calin : 7 échecs ; multi : 8 échecs). Non lancé : steps lourds hors liste (shots, cast, anim, perf, charge…).
+## T33 — T33a : ouvertures fermées par des obstacles visibles et solides (18 déc., builder-visual, branche `t33a` depuis a194d5c)
+
+**Ce qui est porté.** L'idée du T18 de l'autre branche (1386feb, 94cad8c : une fermeture par ouverture, volumes dans `STATICS`), pas
+ses fichiers : redessinée dans notre vocabulaire de décembre (`temporaire.ts` : clôtures Heras, bâches, tas, palettes, mini-pelle) et
+sur notre carte à taille réelle. Pas de surface « closed » ni de cônes renversables : la liste du mobilier renversable est
+inchangée (vérifié par test : mêmes genres et positions avec et sans les fermetures, index du réseau intacts).
+
+**Simulation (`shared/world.ts`).** `CLOSURE_BOXES` (10 volumes fixes, étiquettes `ouv-*`, hauteurs dans `CLOSURE_Z` pour le vol au
+ballon), ajoutés à `STATICS` : marcheur, promeneur (`collideStatics`), voiture d'un joueur ou voiture libre (`stepCar`) s'y arrêtent
+comme sur tout décor fixe. Rue Royale : deux emprises (|x| 6,5 à 11,4), un îlot (x = 0), et deux lisses (`GATE`, x de ±0,3 à ±6,5,
+ligne y = 170,3) au-dessus des quatre files des boucles (x = ±1,6 et ±4,8). Pont : un volume sur toute la largeur (y de −168,6 à
+−171,2). Tuileries : la grille dans le plan du mur (x = 106,3). Avenue : autocar (12 m), camionnette (5,4 m), trois lignes de
+séparateurs, dans les 3 m entre la ligne des trottoirs et le bord du monde.
+Barrières : `gateTarget(côté, voitures)` est une fonction pure de la position des voitures automatiques en circulation (`gone === 0`),
+du bon côté : la lisse monte quand une voiture est entre 20 et 9 m avant elle, reste levée jusqu'à 5 m après, est baissée à 14 m.
+En ligne, l'abscisse de ces voitures vient du serveur (`net.aiS`) : chaque téléphone calcule la levée à partir du même état ; le
+serveur, lui, ne calcule rien et ne fait respecter aucune fermeture aux joueurs (comme pour tout le décor fixe : le client fait
+autorité, le serveur ne borne que l'aire de jeu). `stepClosures(voitures, dt)` (appelé dans `main.ts` après la circulation) applique
+la cible, avec une descente d'au moins 0,8 s même si la voiture disparaît d'un coup (prise par quelqu'un). Le volume d'une lisse va de
+sa face sud jusqu'au-delà du bord du monde ; quand la lisse monte la face recule jusqu'au bord, quand elle redescend la face revient
+et repousse vers la place ce qui s'était avancé dessous (mesuré dans le jeu : 4,9 cm par pas au plus, marcheur ramené 112 pas après
+s'être avancé ; jamais de corps coincé derrière). Une voiture prise ou partie ne lève rien.
+
+**Rendu (`client/src/temporaire.ts`).** Tout le fixe va dans les deux maillages du décor temporaire (0 draw call de plus) ; les deux
+lisses sont un maillage instancié (`gateArms`, 1 draw call, même matériau sans lumière par pixel), matrices retouchées seulement quand
+la levée change. Séparateurs rouges et blancs à 8 triangles (on ne les voit que côté place), sens interdit en géométrie (disque rouge,
+barre blanche, sans texte), pictogramme « travaux » de l'atlas existant, grille à barreaux et fers de lance dorés avec portail central
+cintré, autocar et camionnette génériques sans marque ni livrée (flanc caché sans détails). Aucune texture ajoutée.
+
+**Mesuré dans cette passe.** Page 2 369 764 → 2 377 742 o (+7 978 o). Triangles : `d6-nord` 3 692 → 6 942, `d6-sud` 7 682 → 8 958,
+lisses 352 : +4 878 dans toute la scène (donc au plus cela dans une vue). Appels de dessin aux quatre vues, caméra du jeu à pied :
+76 → 77, 52 → 52, 49 → 50, 46 → 47. Temps d'image, `test/ab.mjs` apparié A = a194d5c, B = cette branche, 16 paires, 3 passes
+(SwiftShader), B/A : rue Royale +3,4 / −0,4 / +2,1 % ; pont −3,4 / −1,5 / −3,5 % ; Tuileries −0,8 / +1,7 / −1,9 % ; avenue
+−1,3 / +2,3 / +2,5 % ; œil île −0,5 / +1,3 / +0,6 % ; oblique −0,5 / +2,1 / −0,4 % ; `f-ile` (où rien n'a changé) +0,3 / +4,5 / +1,4 %.
+Tout est dans le bruit de la mesure (une vue sans changement varie de 4,5 %) ; aucun écart au-dessus de 5 %. La passe 1 a été faite
+avant un dernier réglage de deux rayons de passages de roue (mêmes triangles) ; les trois avant le retrait de 30 cm à chaque bout du
+volume de collision de la grille (rendu identique). Circulation, 5 min simulées : 33 passages par lisse, chaque lisse levée à plus de
+moitié 23 à 26 % du temps, entièrement levée chaque fois qu'une carrosserie est à moins de 0,5 m, aucune voiture dans un volume.
+
+**Tests.** `client/test/ouvertures.test.ts` (11) : emplacements (dans une ouverture, dans l'aire de jeu, à plus de 1,25 m des files,
+3 m des points de jeu, hors zones de promenade) ; pour chacune des quatre ouvertures un marcheur tous les 25 cm et une voiture à
+16 m/s tous les 50 cm s'arrêtent sur l'obstacle, avec un choc d'au moins la moitié de celui d'une margelle de fontaine, et le même
+essai sans les fermetures va au bord du monde ; barrière (côtés, voiture prise, descente bornée, poussée sans saut) ; 5 min de
+circulation, qui échoue sans `stepClosures`. `client/test/ouvertures.mjs` (étape `ouvertures` de `check.mjs`, 20 vérifications) :
+les huit vues `qa/ouv-*-pied.jpg` et `qa/ouv-*-volant.jpg`, puis dans la boucle réelle du jeu : voiture à 16 m/s sur chaque obstacle
+(recul et choc), marcheur arrêté, lisse baissée sans voiture automatique, levée pour une sortie, marcheur qui avance dessous puis
+ramené. `sim.test.ts` : les fermetures sont exemptées du test « mobilier sur la chaussée » (elles y sont par construction), l'îlot
+et les lisses du test « 2 m des files ». `test/ab.mjs` : quatre vues `ouv-*`.
+Lancé : `npm run check -- --fast` (144/144), `--only=ouvertures,multi` avec `MULTI_PORT=2611` (20/20 ; 50/50), `mobilier` et
+`voitures` (verts, lancés avant le retrait de 30 cm du volume de la grille). Non lancé : le reste de la liste §7.
+
+**Limites, non vérifié.** Sous une lisse levée pour une voiture automatique, un joueur peut avancer jusqu'à la limite invisible,
+1,7 m derrière la ligne, et il est repoussé quand elle redescend. Les lisses sont levées environ un quart du temps (12 voitures sur
+deux boucles). Autocar et camionnette sont des volumes à facettes, corrects à la caméra du jeu, pauvres de près. Les trottoirs du
+pourtour finissent toujours sur la limite du monde (mur, façade ou grille du jardin déjà dessinés ; au sud la rivière cachée).
+Non vérifié : l'accord de la levée entre deux téléphones en ligne (par construction seulement, `multi.mjs` ne le contrôle pas) ; un
+promeneur ou une voiture libre contre une fermeture dans le jeu (seulement par les fonctions communes, en test) ; la descente au
+ballon sur l'autocar ; rien sur iPhone. `CLAUDE.md` §7 ne cite pas encore `node test/ouvertures.mjs` (ligne partagée avec les tâches
+parallèles : laissé à la fusion) ; seule la phrase des limites connues de §2 a été mise à jour.
+
+Planche : `qa/t33/t33a-ouvertures-camera-du-jeu.jpg` (rangée du haut à pied, rangée du bas au volant ; nord, sud, est, ouest).
+## T33d — troisième niveau de détail des personnes lointaines (18 déc., branche `t33d`, depuis a194d5c, builder-visual)
+
+**Ce qui est porté.** Le niveau `xlo` de l'autre branche (41b0e54), refait chez nous comme une étape d'outil sans bake :
+`tools/humans/loin.mjs` (à côté de `foule.mjs`, à relancer après `pack.py`) lit `client/src/humans-data.ts`, re-simplifie le niveau
+lointain sur les mêmes sommets (meshoptimizer, positions moyennes des dix profils, coordonnées de texture en attributs) et écrit
+`client/src/far-data.ts` : une liste de triangles pour le corps (3 542 → 1 100, erreur 0,0065) et une par profil pour les pièces
+(cheveux, lunettes… gardées à 30 %, globes des yeux retirés). Le fichier est un bloc compact décodé par `client/src/blob.ts`.
+Par personne : 1 100 à 1 474 triangles (somme des dix profils 12 751) contre 3 622 à 4 870 au niveau lointain (somme 42 116).
+
+**Choix du niveau (`people.ts`, seul changement).** Troisième maillage instancié par profil, même matériau que le niveau lointain.
+Une personne déjà « lointaine » passe au troisième niveau au-delà de `FAR_DIST` = 30 m de la caméra et n'en revient qu'à
+`FAR_DIST − FAR_KEEP` = 27 m. Rien d'autre ne change (niveau proche, priorités, tri hors champ, foule du concert).
+
+**Mesures (SwiftShader, 844 × 390, 60 s de simulation, même profil de joueur des deux côtés ; compteur posé sur le contexte WebGL,
+passe d'ombre comprise).** Triangles | appels, parent → T33d :
+œil-île 236 779 → 196 193 | 98 → 98 ; œil-est 232 471 → 229 088 | 54 → 54 ; œil-ouest 139 899 → 139 899 | 51 → 51 ;
+départ 240 853 → 216 167 | 108 → 109 ; nord 169 237 → 160 696 | 88 → 88 ; camion 233 453 → 217 965 | 59 → 63 ;
+oblique 282 987 → 198 749 | 104 → 104 ; île (caméra fixe) 211 215 → 190 375 | 63 → 63.
+Temps d'image apparié (`test/ab.mjs`, copie avec profil fixé, 16 paires, deux passes, B/A) : oblique −10,0 % et −10,6 % ;
+œil-île −2,6 % et −5,6 % ; départ −4,0 % et −5,2 % ; camion −2,8 % et −0,1 % ; œil-est −1,5 % et +3,0 % ; île fixe +1,1 % et −1,5 %.
+Lecture : gain net là où beaucoup de personnes sont au loin (oblique, île à hauteur d'œil, départ) ; dans le bruit de la mesure
+(±1 à 3 %) sur camion, est et île fixe, où peu de personnes changent de niveau et où le camion ajoute 4 appels de dessin.
+Trois passes sur une première variante (pièces à 50 %) donnaient le même tableau (oblique −9,7 à −10,5 %, camion 0,0 à +2,3 %).
+Page : 2 369 764 → 2 379 370 o (+9 606 o).
+
+**Jugement du changement de niveau.** `test/cast.mjs` pose les dix profils en marche à 27,6–28,5 m de la caméra du jeu (hauteur
+2,9 m, champ 60°), dans la bande d'hystérésis, et prend la même image deux fois : en venant de près (niveau lointain,
+`qa/p-loin-niveau2.jpg`) puis en venant de 33 m (troisième niveau, `qa/p-loin-niveau3.jpg`). À cette échelle (3 pixels d'écran par
+pixel CSS) les deux rangs se confondent ; agrandi 4 fois, il reste un pixel de silhouette et la ligne des cheveux qui bougent sur des
+têtes de 9 pixels. Chiffre : 1,5 % des pixels du cadre des dix personnes changent de plus de 24/255 (1,495 dans la passe de
+vérification, 1,515 seul).
+
+**Essais écartés.** Simplification « sloppy » des pièces : vidait les petites pièces. Verrouiller la bande de mélange visage/corps
+ou peser plus lourd le visage : à triangles égaux le corps y perd, écart d'image 2,4 % au lieu de 1,4–1,5 %. Corps à 1 300
+triangles : écart 1,1 % mais +2 000 triangles pour dix personnes ; pièces à 50 % : 1,45 % ; retenu 1 100 et 30 %.
+
+**Tests qui peuvent échouer (vus échouer dans cette passe).** `cast` sort en erreur si : l'hystérésis est retirée (`FAR_KEEP` = 0),
+le troisième niveau dépasse 40 % du niveau lointain ou 1 500 triangles par personne en moyenne (essai avec toutes les pièces
+gardées : 17 656 pour dix), l'écart d'image sort de 0,1–2,2 %.
+
+**Vérifié.** `npm run check -- --fast` (tsc, 133/133 tests, page 2 379 370 o) ; `npm run check -- --only=cast,concert,perf` :
+3 étapes OK (concert : appels 54–75, triangles 173 143–248 145). Non lancés : le reste de la liste §7 (multi, punch, kick, etc.).
+
+**Non vérifié.** Rien sur iPhone : le gain est mesuré sur un rendu logiciel, où le coût par sommet pèse plus que sur un GPU de
+téléphone ; le sens du gain (moins de sommets à habiller d'os) vaut pour les deux, pas son ampleur. Le changement de niveau est
+jugé sur images fixes, pas en mouvement. `CLAUDE.md` (liste des fichiers générés, astuces de fluidité) n'est pas mis à jour par
+ce builder : à faire par l'orchestrateur.
+
+## T33d — corrections de relecture (18 déc., branche `t33d`)
+
+**Tampons de sommets partagés.** Les trois niveaux d'un profil ne diffèrent que par leur liste de triangles : `people.ts` crée
+maintenant les attributs de sommets une fois par profil et les pose sur les trois géométries (avant, chaque niveau en envoyait
+une copie, y compris les deux niveaux d'origine). Octets vivants envoyés par `bufferData` (compteur posé sur le prototype WebGL,
+toute la page, quatre vues rendues) : parent 26 356 040 (724 tampons) ; premier commit T33d 32 662 306 (834) ; après correction
+20 292 466 (674), soit −6 063 574 o par rapport au parent. Textures des os (67 × 59, RGBA32F, 63 248 o chacune) : 20 → 30 pour
+les promeneurs, +632 480 o. Bilan mémoire GPU par rapport au parent : −5,43 Mo. `charge` : 106 textures, 79,1 Mo.
+Page : 2 379 301 o (+9 537 o par rapport au parent).
+
+**Autres points.** `hide()` remet `wasFar` à zéro. `far-data.ts` porte le CRC du bloc de `humans-data.ts` dont il est tiré
+(`FAR_LOD.src`) ; `test/blob.test.ts` échoue si les deux ne correspondent plus (vu échouer avec un CRC faux) et vérifie que les
+indices restent dans les sommets de chaque profil.
+
+**Appels de dessin (correction de la ligne du plan).** Vues de `perf` : +0 à +4 (mes mesures). Chiffres du relecteur, non
+remesurés ici : grille de 308 vues, pire cas 117 (+5) ; pire cas théorique +10 ; aucune vue au-dessus de 140.
+
+**Temps d'image après correction.** Une seule passe appariée de 14 paires, machine plus chargée (A à 140 et 154 ms) :
+œil-île −12,7 %, oblique −12,0 %. Même sens que les deux passes d'avant correction ; l'écart avec elles n'est pas expliqué.
+
+**Vérifié.** `npm run check -- --fast` : 3 étapes OK, 134/134 tests ; `npm run check -- --only=cast,charge,perf` : 3 étapes OK
+(`cast` : écart d'image 1,528 %). Non lancés : `concert` (lancé avant la correction seulement) et le reste de la liste §7.
+
+**`CLAUDE.md` non modifié.** Ce builder n'a pas le droit de modifier `CLAUDE.md` sur la demande d'un autre agent. Texte proposé :
+§4, astuces de fluidité : « People have three detail levels (T33d): about 11,700 triangles near, 3,700 far, and 1,100–1,470
+beyond 30 m of the camera (back to the far level at 27 m); the three share one set of vertex buffers per profile and differ only
+by their index list. » §5 : `far-data.ts` dans les fichiers générés de `client/src/`, `loin.mjs` dans `tools/humans/`
+(troisième niveau → `client/src/far-data.ts`). §6 : `cd tools/humans && python3 bake.py && python3 pack.py && node foule.mjs &&
+node loin.mjs` (les deux étapes node à relancer après `pack.py`).
+
+## T33a — corrections de relecture (18 déc., builder-visual, branche `t33a`, après fusion de la branche T33d)
+
+1. **Pont contourné par le bord du monde (haute).** Le volume du pont s'arrêtait à y = −171,2, le marcheur est borné à −171,58 : il longeait le bord et passait derrière. Le volume va maintenant de −168,6 à −172 (bord du monde). Nouveau test `ouvertures.test.ts`, une série par ouverture : un marcheur parti à 4 m de chaque bout de l'ouverture longe l'obstacle à 13 profondeurs (de la face au bord du monde), des deux côtés, 14 s ; échec si son centre entre dans la largeur de l'ouverture derrière la face (repoussé devant, côté place, est permis). Sur af67d0d : échoue au pont (x de 18,67 à −62 m, y = −171,58) et à l'avenue ; **rue Royale, grille des Tuileries, autocar et camionnette : aucun jour mesuré** (le rapport de relecture le supposait), le test y passe avant et après.
+2. **Voitures de réserve cachées dans le chantier du pont (moyenne).** Cause : `stepCar` les faisait passer par la limite du monde, de y = −9500 à (0, −171). `stepCar` rend la main si `spareHidden(s.y)`. Test : les 4 places de réserve gardent y exactement, une voiture réelle reste simulée ; échoue sans le garde (−171 au lieu de −9500). En ligne, le serveur ne fait jamais avancer de voiture et les clients n'envoient rien pour une réserve non touchée : même cause, même correction partagée (non rejoué en ligne autrement que par `multi`, 50/50).
+3. **Poches du bout de l'avenue (basse).** Les deux lignes de séparateurs dépassent l'avenue de 0,5 m (`SEP_END`) et un bouchon de 0,9 × 0,5 m va de chaque bout au bord du monde (deux volumes de plus : 12 volumes fixes, 14 avec les lisses). Les séparateurs ont une face arrière (profil symétrique, enroulement inversé, 6 triangles de plus par module, même maillage, 0 draw call). Test : un marcheur du trottoir à x = −106,08, −105,6 et −105,0 ne descend plus sous y = 13,16 ; avant 11,57 (et 12,37 en sweep).
+4. **Chiffre corrigé.** Le recul de la lisse qui redescend : 5,6 cm par pas au plus (mesuré ici : bord du volume 0,0562 m par pas ; un marcheur immobile dessous bouge de 0,0562 m par pas). L'ancien 4,9 cm ne tenait que pour un marcheur à vitesse propre. Valeur analytique : 1,5 × 1,8 m / (0,8 s × 60) = 5,6 cm.
+
+**Coût.** Page : parent fusionné 2 387 277 o → 2 387 644 o (+367 o). Appels de dessin : aucun nouveau maillage, non remesuré. Triangles : non remesurés (séparateurs ×1,75 environ).
+**Lancé.** `npm run check -- --fast` : tsc ok, vitest 151/151, build ok ; `--only=ouvertures,mobilier,voitures,ballon,multi` (`MULTI_PORT=2611`) : tous ok, multi 50/50. Planche avant/après : `qa/t33/t33a-relecture-avant-apres.jpg` (haut : pont à la caméra du jeu, marcheur parti de x = 21 le long du bord sud, avant à x = 6,9 dans les chantiers, après arrêté à 19,4 ; bas : œil au bout de l'avenue, avant dans la poche à y = 12,37 derrière l'autocar, après arrêté à y = 14,12 devant le bouchon). Non lancé : le reste de §7, `perf`/`ab`, `shots`.
