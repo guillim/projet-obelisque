@@ -328,14 +328,18 @@ export const HERAS_LINES: [number, number, number, number][] = TEMP_LAYER ? [[10
 export const HERAS_PANEL = 3.45, HERAS_HALF = 0.35;   // largeur d'un panneau ; demi-épaisseur au sol (plots béton)
 // Tranchée ouverte du tunnel sud (voie sur berge, photos du 21 nov. 2026) : [-93..-24] × [-168..-152] dans le relevé,
 // ramenée entre la file de candélabres de la promenade et la bande de promenade du bord du quai. Creusée dans le sol (rendu).
-export const TRENCH = TEMP_LAYER ? { x0: -90, x1: -27, y0: -164.6, y1: -153.3, depth: 5.5 } : null;
+// Bord nord à y = -154 : la glissière (jusqu'à -153,35) passe à 0,5 m des pieds des candélabres (-152,3 et -152,5), pas dessous.
+export const TRENCH = TEMP_LAYER ? { x0: -90, x1: -27, y0: -164.6, y1: -154.0, depth: 5.5 } : null;
+// Glissières béton (profil Jersey, 0,6 m de base) posées à 0,05 m du vide tout autour : la collision s'arrête à leur face
+// extérieure, TRENCH_J au-delà du bord du trou (temporaire.ts les dessine avec la même constante).
+export const TRENCH_J = 0.65, TRENCH_JW = 0.3;   // débord extérieur ; demi-base d'une glissière
 // Blocs de pierre cubiques par paires (anti-véhicules), trottoir nord devant l'hôtel de la Marine : [x, y]
 export const STONE_BLOCKS: [number, number][] = TEMP_LAYER ? [[44.2, 167.6], [46.6, 167.6], [58.4, 167.6], [60.8, 167.6]] : [];
 export const STONE_HALF = 0.3;
 if (TEMP_LAYER) {
   for (const [x0, x1, y0, y1] of CHANTIERS) STATICS.push({ kind: 'box', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2 + 0.15, hh: (y1 - y0) / 2 + 0.15, tag: 'chantier' });
   for (const [x0, y0, x1, y1] of HERAS_LINES) STATICS.push({ kind: 'box', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: Math.abs(x1 - x0) / 2 + HERAS_HALF, hh: Math.abs(y1 - y0) / 2 + HERAS_HALF, tag: 'heras' });
-  if (TRENCH) STATICS.push({ kind: 'box', x: (TRENCH.x0 + TRENCH.x1) / 2, y: (TRENCH.y0 + TRENCH.y1) / 2, hw: (TRENCH.x1 - TRENCH.x0) / 2, hh: (TRENCH.y1 - TRENCH.y0) / 2, tag: 'tranchee' });
+  if (TRENCH) STATICS.push({ kind: 'box', x: (TRENCH.x0 + TRENCH.x1) / 2, y: (TRENCH.y0 + TRENCH.y1) / 2, hw: (TRENCH.x1 - TRENCH.x0) / 2 + TRENCH_J, hh: (TRENCH.y1 - TRENCH.y0) / 2 + TRENCH_J, tag: 'tranchee' });
   for (const [x, y] of STONE_BLOCKS) STATICS.push({ kind: 'box', x, y, hw: STONE_HALF, hh: STONE_HALF, tag: 'bloc' });
 }
 // Barrières Vauban (2,2 m, renversables : mobilier d'index 4 dans makeProps) [x, y, cap] : groupes laissés de travers après

@@ -25,6 +25,7 @@ export const BAL_REACH_Z = 1.2;        // m : au-dessus, plus personne ne peut v
 export const BAL_EDGE = 12;            // m : bande des bords de la carte où la dérive est freinée puis repoussée (pas au-dessus des façades)
 export const BAL_CLEAR = 3;            // m : à moins de cette hauteur au-dessus d'un objet, on glisse hors de son aplomb
 export const BAL_SLIDE = 1.6;          // m/s : vitesse de cette glissade
+export const BAL_VOID_SLIDE = 3.2;     // m/s : glissade au-dessus d'un vide (tranchée du tunnel, T16 D-6) : plus forte que la dérive (1,5 m/s), on n'y plane pas
 export const BAL_PUSH = 0.15;          // m : poussée maximale par pas contre le flanc d'un objet (jamais de saut)
 
 export const FLY_NONE = 0, FLY_RISE = 1, FLY_HOLD = 2, FLY_DOWN = 3;
@@ -99,7 +100,7 @@ export function driftFlight(f: Flight, s: WalkerState, mx: number, my: number, d
     const sh = SOLIDS[i]; if (f.alt >= sh.z + BAL_CLEAR) continue;
     const g = gapTo(sh, s.x, s.y); if (g.d >= 0) continue;
     // contre le flanc (plus bas que le sommet) : repoussé ; juste au-dessus : glisse lentement hors de l'aplomb
-    const k = Math.min(-g.d, f.alt < sh.z ? BAL_PUSH : BAL_SLIDE * dt);
+    const k = Math.min(-g.d, f.alt < sh.z ? BAL_PUSH : (sh.tag === 'tranchee' ? BAL_VOID_SLIDE : BAL_SLIDE) * dt);
     s.x += g.nx * k; s.y += g.ny * k;
     const vn = s.vx * g.nx + s.vy * g.ny; if (vn < 0) { s.vx -= vn * g.nx; s.vy -= vn * g.ny; }
   }
