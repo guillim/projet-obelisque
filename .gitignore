@@ -4,3 +4,5 @@ tools/map/data/
 tools/anim/data/
 __pycache__/
 .claude/worktrees/
+qa/.logs/
+qa/.sheets/

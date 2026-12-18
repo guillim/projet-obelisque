@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from glb import Glb, qmul, qinv, qrot, qnorm, qarc
 from mesure import skeleton, corr
 from scipy.spatial.transform import Rotation
+import prise   # prise au sol à deux (T28, venue de main) : clips écrits à la main
 
 PACKS = {1: 'data/ual1/AnimationLibrary_Godot_Standard.glb', 2: 'data/ual2/UAL2_Standard.glb'}
 BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r',
@@ -436,6 +437,9 @@ def build():
         q = np.where(q[..., 3:4] < 0, -q, q)
         out.append(dict(name=name, src=src, pack=pk, n=len(q), dur=round(T, 4), loop=loop, kind=kind, speed=round(speed, 4), q=q, pel=pel, clear=clear / hip))
         print(f'{name:11s} {src:22s} {len(q):3d} images  {T:.2f} s  vitesse {speed * (R[0, 1] if 'pas:' in kind else hip):.2f} m/s  garde max {clear.max():.3f}  bassin y {pel[:, 1].min():+.2f}..{pel[:, 1].max():+.2f}')
+    # Prise au sol à deux (T28) : écrite à la main dans prise.py, à partir de l'attente debout et de la pose allongée de « releve »
+    prise.RAD = np.array(RAD); out += prise.build(sk, {c['name']: c for c in out})
+    for c in out[-3:]: print(f"{c['name']:11s} {c['src']:22s} {c['n']:3d} images  bassin y {c['pel'][:, 1].min():+.2f}..{c['pel'][:, 1].max():+.2f}")
     return out, dirs
 
 def pack(clips, dirs):
@@ -448,7 +452,7 @@ def pack(clips, dirs):
           '// Clips d\'animation : Quaternius, Universal Animation Library 1 et 2, licence CC0. Recalés sur le squelette de 22 os.',
           '// Par image : 22 rotations (x, y, z ; w ≥ 0 reconstruit) puis bassin (x, y, z) et garde au sol, en entiers 16 bits.',
           '// Bloc compact (T11, tools/blob.py) : par clip, écart d\'une image à la précédente, puis deflate ; décodé par client/src/blob.ts.',
-          f'export const ANIM = {json.dumps(dict(stride=S, dirs=[dirs.get(b) for b in BONES], clips=meta, blob=dict(segs=segs, size=size, crc=crc)), separators=(",", ":"))};',
+          f'export const ANIM = {json.dumps(dict(stride=S, dirs=[dirs.get(b) for b in BONES], clips=meta, prise=prise.META, blob=dict(segs=segs, size=size, crc=crc)), separators=(",", ":"))};',
           f"export const ANIM_BIN = '{b64}';", '']
     path = os.path.join(HERE, '../../client/src/anim-data.ts'); open(path, 'w').write('\n'.join(ts)); print('écrit', os.path.normpath(path), sum(len(t) for t in ts), 'octets')
 

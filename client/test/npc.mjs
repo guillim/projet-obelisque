@@ -11,7 +11,7 @@ let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉC
 await p.evaluate(() => { const g = window.__game; window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); if (i % 6 === 5) g.render(); g.step(1); } g.render(); }; });
 const sleep = ms => p.evaluate(n => window.__tick(n), Math.round(ms * 0.06));
 const frames = async (name, times) => { const out = []; let t = 0; for (const at of times) { await sleep(at - t); t = at; const f = `../qa/n-${name}-${out.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); out.push([f, at]); } return out; };
-const me = () => p.evaluate(() => { const g = window.__game, b = g.meBody; return { x: g.walker.x, y: g.walker.y, stag: b.stag, down: b.down, tk: b.tk, lulled: g.lulled() }; });
+const me = () => p.evaluate(() => { const g = window.__game, b = g.meBody; return { x: g.walker.x, y: g.walker.y, stag: b.stag, down: b.down, tk: b.tk, duo: b.duo, lulled: g.lulled() }; });
 const ped = i => p.evaluate(i => { const g = window.__game, q = g.peds[i], m = g.minds[i]; return { x: q.st.x, y: q.st.y, h: q.st.h, stag: q.stag, down: q.down, lull: q.lull, mode: m.mode, act: m.act, to: m.to, cd: m.cd }; }, i);
 // Place le promeneur i en (x, y), immobile ; tous les autres esprits calmes (pas d'initiative parasite pendant les captures)
 const put = (i, x, y, h) => p.evaluate(([i, x, y, h]) => { const q = window.__game.peds[i]; Object.assign(q.st, { x, y, h, vx: 0, vy: 0 }); Object.assign(q, { wait: 3, tx: x, ty: y, stag: 0, down: 0, tilt: 0, safe: 0, tk: 0, lull: 0 }); }, [i, x, y, h]);
@@ -61,7 +61,7 @@ await put(17, X + 2.6, Y - 0.4, Math.PI);
 await p.evaluate(() => window.__game.npcAct(17, window.__game.A_TAKE, -2));
 sheets['plaque-joueur'] = await frames('plaque', [0, 300, 600, 900, 1200, 1600, 2200, 3200, 4200]);
 const m3 = await me();
-check('un promeneur me plaque : au sol puis relevé, comme un promeneur', m3.tk === 1 || m3.down > 0 || (await p.evaluate(() => window.__game.meBody.safe > 0)), JSON.stringify(m3));
+check('un promeneur me met au sol (prise à deux, T28) : au sol puis relevé, comme un promeneur', m3.duo > 0 || m3.tk === 1 || m3.down > 0 || m3.tilt > 0.3 || (await p.evaluate(() => window.__game.meBody.safe > 0)), JSON.stringify(m3));
 await sleep(3500);
 
 // 4. Le mannequin : je le câline, il me rend le câlin après sa léthargie ; il peut aussi me rendre un coup

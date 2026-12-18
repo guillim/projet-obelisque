@@ -15,7 +15,9 @@ import { planeTexture, YCC_GLSL } from './ycc';
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
 // angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
 // loop : boucle du concert jouée à l'arrêt à la place de l'attente (LOOP_*, T24), loopT : avancement dans la boucle (0..1)
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; hold?: boolean; loop?: number; loopT?: number }
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; hold?: boolean; loop?: number; loopT?: number;
+  /** Plaquage au sol à deux (ACT_DUO_*, T28) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip ; aw : poids du geste (élan manqué), absent : 1. */
+  ax?: number; ay?: number; ah?: number; aw?: number }
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
 export interface CrowdMesh {
   /** Commence une image ; puis add() pour chaque spectateur dessiné, et end(). */
@@ -99,6 +101,11 @@ const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.rele
 // elle finit exactement dans la pose allongée d'où part le relevé. Plaquage : l'attaquant se fend, saisit et descend sur un genou puis se relève.
 // Coup de pied (T20) : genou levé, jambe qui se détend devant, puis reposée ; appui sur l'autre pied (clip écrit dans tools/anim/retarget.py).
 export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, ACT_FALL = 4, ACT_TAKE = 5, ACT_TAKEN = 6, ACT_KICK = 7;
+// Plaquage au sol à deux (T28, venu de T18 sur main) : clips écrits dans tools/anim/prise.py, corps entier, joués autour d'une racine fixe donnée par le jeu
+// (Pose.ax, ay, ah) pour que mains, hanches et appuis des deux corps tombent juste. L'auteur change de racine à la pose de contrôle (clip « prise_a2 »).
+export const ACT_DUO_A = 8, ACT_DUO_B = 9;
+export const PRISE = ANIM.prise;
+const DUO_A = CLIPS.prise_a, DUO_A2 = CLIPS.prise_a2, DUO_B = CLIPS.prise_b, DUO_FREE_S = PRISE.libre / PRISE.fps, DUO_END_S = PRISE.fin / PRISE.fps;
 const ACTS = [
   { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16, in: 0.07 },
   { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16, in: 0.07 },
@@ -110,7 +117,7 @@ const ACTS = [
   { clip: CLIPS.coup_pied, rate: 1, full: true, out: 0.15, in: 0.06, feet: true },
 ];
 /** Durée d'un geste en secondes (à sa vitesse de lecture). */
-export const actDuration = (k: number) => ACTS[k].clip.dur / ACTS[k].rate;
+export const actDuration = (k: number) => k === ACT_DUO_A ? DUO_END_S : k === ACT_DUO_B ? DUO_FREE_S + 0.3 : ACTS[k].clip.dur / ACTS[k].rate;
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 
 function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob.size); }
@@ -371,7 +378,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
   const UPPER = META.bones.map(nm => /spine|neck|head|clav|arm|hand/.test(nm) ? 1 : 0);
   // Virage en course : os et ses descendants (pour courber la colonne autour d'une vertèbre), part de l'inclinaison prise par chaque vertèbre, bras intérieur rentré
   const SUB = META.bones.map((_, b) => META.bones.map((_, k) => k).filter(k => { for (let a = k; a >= 0; a = a ? META.parent[a] : -1) if (a === b) return true; return false; }));
-  const BEND: [number, number][] = [[B.spine_01, 0.25], [B.spine_02, 0.25], [B.spine_03, 0.2]], TUCK = 1.1, AX = new THREE.Vector3(1, 0, 0);
+  const BEND: [number, number][] = [[B.spine_01, 0.25], [B.spine_02, 0.25], [B.spine_03, 0.2]], TUCK = 1.1, AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
   // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
   // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
   let crowdBlob = new Float32Array(0), crowdBlobs = 0;
@@ -430,7 +437,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       if (bt > 0.12) { nextBlink[i] += 2 + 4 * rnd(i); if (nextBlink[i] < t) nextBlink[i] = t + 2 + 4 * rnd(i); bt = t - nextBlink[i]; }
       const blink = bt >= 0 && bt <= 0.12 ? Math.sin(Math.PI * (bt < 0.05 ? bt / 0.1 : 0.5 + (bt - 0.05) / 0.14)) : 0;
       // Grimace : reçoit un coup, tombe ou est au sol (vite à l'arrivée, lentement au départ) ; colère : sur le point de riposter
-      const ak = q.act ?? -1, hurt = ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || fallen[i] === 1 || tilt > 0.05 ? 1 : fallen[i] === 2 ? 0.5 * (1 - rise[i]) : 0;
+      const ak = q.act ?? -1, hurt = (ak === ACT_DUO_B && (q.actT ?? 0) >= 0.25 && (q.actT ?? 0) < 0.75) || ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || fallen[i] === 1 || tilt > 0.05 ? 1 : fallen[i] === 2 ? 0.5 * (1 - rise[i]) : 0;
       // la grimace tient 0,45 s de plus à plein après la fin du coup : la tête projetée revient de face pendant qu'elle se lit encore (revue T4)
       if (fresh) hurtAt[i] = -1e9;   // nouvelle personne dans cet emplacement (ou téléportée) : pas de reste de grimace
       if (hurt >= 1) hurtAt[i] = t; const hurtH = Math.max(hurt, t - hurtAt[i] < 0.45 ? 1 : 0);
@@ -486,7 +493,21 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       const o4 = NB * 4; for (let k = o4; k < FS; k++) acc[k] /= wsum;
       for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize(); }
       // Geste par-dessus : fondu d'entrée et de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)
-      let aw = 0, fall = 0; const A = q.act !== undefined && q.act >= 0 ? ACTS[q.act] : null;
+      const duo = (q.act === ACT_DUO_A || q.act === ACT_DUO_B) && q.ax !== undefined && (q.actT ?? -1) >= 0;
+      let aw = 0, fall = 0, dw = 0; const A = !duo && q.act !== undefined && q.act >= 0 && q.act < ACTS.length ? ACTS[q.act] : null;
+      if (duo) {   // plaquage au sol : corps entier, image du clip, poids et part « allongée » de l'appui au sol
+        const at = q.actT!, f = at * PRISE.fps; let fc: Clip, ff: number, flay: number;
+        if (q.act === ACT_DUO_B) { fc = DUO_B; ff = f; dw = sstep(0, 0.12, at) * (1 - sstep(DUO_FREE_S, DUO_FREE_S + 0.3, at)); flay = sstep(0.35, 0.7, at); }
+        else { const two = f >= PRISE.ctrl; fc = two ? DUO_A2 : DUO_A; ff = two ? f - PRISE.ctrl : f; dw = sstep(0, 0.12, at) * (1 - sstep(DUO_END_S - 0.25, DUO_END_S, at)) * (q.aw ?? 1); flay = sstep(0.5, 0.8, at) * (1 - sstep(DUO_END_S - 1.3, DUO_END_S - 0.7, at)); }
+        if (dw > 0.002) {
+          sample(fc, ff);
+          for (let b = 0; b < NB; b++) Q[b].slerp(qa.set(ab[b * 4], ab[b * 4 + 1], ab[b * 4 + 2], ab[b * 4 + 3]).normalize(), dw);
+          for (let k = o4; k < FS; k++) acc[k] += (ab[k] - acc[k]) * dw;
+          // souffle et effort : un léger va-et-vient du buste (plus rapide chez la personne tenue)
+          if (flay > 0.5) { qb.setFromAxisAngle(AZ, (q.act === ACT_DUO_A ? 0.02 * Math.sin(t * 2.6) : 0.014 * Math.sin(t * 4.4 + 1)) * dw * flay); for (let b = B.spine_02; b <= B.hand_r; b++) Q[b].premultiply(qb); }
+          fall = flay * dw;
+        }
+      }
       if (A) {
         const at = q.actT ?? 0, len = A.clip.dur / A.rate;
         if (at >= 0 && at < len) {
@@ -524,8 +545,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       // la tête compense à moitié (regard à l'horizontale) et regarde vers où l'on tourne. Élan : penché en avant en accélérant, en arrière en freinant.
       // En course (rk : part de sprint, demi-part de petite foulée) l'inclinaison se répartit : le bassin n'en porte que la moitié autour des pieds,
       // la colonne se courbe (épaules un peu plus penchées que le corps entier), la tête revient vers l'horizontale et le bras intérieur se rentre.
-      const lean = move * (1 - sol) * Math.max(-1, Math.min(1, Math.atan(0.55 * sp * yawR[i] / 9.8) / (0.07 + 0.025 * sp))) * (0.07 + 0.025 * sp);
-      const pitch = (1 - sol) * Math.max(-0.08, Math.min(0.12, 0.02 * acl[i]));
+      const lean = (1 - dw) * move * (1 - sol) * Math.max(-1, Math.min(1, Math.atan(0.55 * sp * yawR[i] / 9.8) / (0.07 + 0.025 * sp))) * (0.07 + 0.025 * sp);
+      const pitch = (1 - dw) * (1 - sol) * Math.max(-0.08, Math.min(0.12, 0.02 * acl[i]));
       const look = move * (1 - sol) * Math.max(-0.3, Math.min(0.3, 0.12 * yawR[i]));
       const rk = lean !== 0 ? wR + 0.5 * wJ : 0;
       if (rk > 0.01) {
@@ -537,20 +558,24 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(v.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
       let feet = 1e9, low = 1e9; const gs = Math.max(sol, fall);
       for (const f of [B.foot_l, B.ball_l, B.foot_r, B.ball_r]) feet = Math.min(feet, P[f].y - R[f].y);
-      if (gs > 0) { for (let b = 0; b < NB; b++) low = Math.min(low, P[b].y - RAD[b]); if (!fall) low = Math.min(low, 0); }
+      if (gs > 0) { for (let b = 0; b < NB; b++) low = Math.min(low, P[b].y - RAD[b]); if (!fall || duo) low = Math.min(low, 0); }   // prise au sol : rien sous le sol, sans descendre le corps posé par son clip
       const dy = (feet - acc[o4 + 3] * hipH) * (1 - gs) + (gs > 0 ? low * gs : 0);
       for (let b = 0; b < NB; b++) P[b].y -= dy;
       if (i === probed) for (let b = 0; b < NB; b++) P[b].toArray(probeOut, b * 3);
       // Racine : position et cap (la pose allongée vient du clip, plus de bascule du corps entier)
       const g0 = groundSmooth(q.x, q.y) + (q.floor ?? 0);   // dallage surélevé (bordures, T16 D-2), en rampe douce (revue D-2)
-      Rm.makeRotationY(q.h); if (lean !== 0 || pitch !== 0) Rm.multiply(T.makeRotationFromEuler(e.set(-lean * (1 - 0.5 * rk), 0, -pitch, 'YXZ'))); Rm.setPosition(q.x, (q.lift ?? 0) * (fallen[i] === 1 ? FALL_LIFT : 1) + g0, -q.y);
+      // Plaquage au sol : la racine que le jeu impose, au poids du clip (au départ et à la fin elle rejoint la position de la simulation sans que le corps bouge)
+      let rx = q.x, ry = q.y, rh = q.h;
+      if (dw > 0) { rx += (q.ax! - rx) * dw; ry += (q.ay! - ry) * dw; rh += Math.atan2(Math.sin(q.ah! - rh), Math.cos(q.ah! - rh)) * dw; }
+      Rm.makeRotationY(rh); if (lean !== 0 || pitch !== 0) Rm.multiply(T.makeRotationFromEuler(e.set(-lean * (1 - 0.5 * rk), 0, -pitch, 'YXZ'))); Rm.setPosition(rx, (q.lift ?? 0) * (fallen[i] === 1 ? FALL_LIFT : 1) + g0, -ry);
       const o = i * NB * 12;
       for (let b = 0; b < NB; b++) {
         M.compose(P[b], Q[b], ONE); T.makeTranslation(-R[b].x, -R[b].y, -R[b].z); M.multiply(T).premultiply(Rm);
         const m = M.elements, k = o + b * 12;
         mats[k] = m[0]; mats[k + 1] = m[4]; mats[k + 2] = m[8]; mats[k + 3] = m[12]; mats[k + 4] = m[1]; mats[k + 5] = m[5]; mats[k + 6] = m[9]; mats[k + 7] = m[13]; mats[k + 8] = m[2]; mats[k + 9] = m[6]; mats[k + 10] = m[10]; mats[k + 11] = m[14];
       }
-      vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h; gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; crowd[i] = q.crowd ? 1 : 0;
+      vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
+      if (dw > 0) { v.copy(P[B.pelvis]).applyMatrix4(Rm); px[i] = v.x; pz[i] = v.z; }   // l'ombre au sol et le niveau de détail suivent le bassin (la racine est fixe, le corps s'en éloigne) gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; crowd[i] = q.crowd ? 1 : 0;
     },
     commit(cx, cz, cam) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;

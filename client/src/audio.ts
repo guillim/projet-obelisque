@@ -92,6 +92,20 @@ export function smack(volume = 1): void {
   thud(0.6 * volume);
 }
 
+// Claque d'une main à plat sur le sol (abandon dans la prise au sol, T28) : bouffée de bruit brève et claire, avec un petit corps grave ; volume de 0 à 1.
+export function slap(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.1), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), og = ctx.createGain(); src.buffer = buf;
+  bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.7;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * volume, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+  o.type = 'sine'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.07);
+  og.gain.setValueAtTime(0.22 * volume, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.1);
+}
+
 // Coup dans le vide : souffle court.
 export function whoosh(volume = 1): void {
   if (!ctx || volume <= 0.02) return;

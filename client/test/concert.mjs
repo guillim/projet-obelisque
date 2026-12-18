@@ -82,7 +82,8 @@ const kk = await outOf(); await snap('pied');
 check('coup de pied : un spectateur sort de la foule', kk.out === 1, JSON.stringify(kk));
 await front(3, 90); await p.evaluate(() => window.__game.takedown()); await tick(40);
 const tk = await outOf(); await snap('plaquage');
-check('plaquage : le spectateur sort et tombe', tk.out === 1 && await p.evaluate(i => { const g = window.__game, k = g.promo.indexOf(i); return k >= 0 && (g.peds[g.PED_AMB + k].down > 0 || g.peds[g.PED_AMB + k].tilt > 0.5); }, tk.tgt), JSON.stringify(tk));
+check('plaquage : le spectateur sort et tombe', tk.out === 1 && await p.evaluate(i => { const g = window.__game, k = g.promo.indexOf(i); return k >= 0 && (g.peds[g.PED_AMB + k].duo > 0 || g.peds[g.PED_AMB + k].down > 0 || g.peds[g.PED_AMB + k].tilt > 0.5); }, tk.tgt), JSON.stringify(tk));
+await tick(300);   // la prise au sol (T28) dure environ 5,3 s : je ne peux rien faire d'autre avant
 await front(0, 120); await p.evaluate(() => window.__game.hug()); await tick(40);
 const hg = await outOf(); await snap('calin');
 check('câlin : le spectateur sort et le rend', hg.out === 1, JSON.stringify(hg));

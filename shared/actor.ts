@@ -20,7 +20,7 @@ export const lunging = (a: Ped) => a.lg.t < a.lg.dur;
 export const acting = (a: Ped) => a.lock > 0 || lunging(a);
 // Debout et libre d'agir (sans compter les délais)
 // (au ballon, T25 : personne n'agit, il tient la ficelle)
-export const free = (a: Ped) => a.down <= 0 && a.stag <= 0 && a.tk === 0 && a.tilt <= 0.3 && !acting(a) && a.fly.ph === 0;
+export const free = (a: Ped) => a.duo === 0 && a.down <= 0 && a.stag <= 0 && a.tk === 0 && a.tilt <= 0.3 && !acting(a) && a.fly.ph === 0;
 export const canPunch = (a: Ped) => free(a) && a.pcd <= 0;
 export const canTake = (a: Ped) => free(a) && a.tcd <= 0;
 export const canKick = (a: Ped) => free(a) && a.kcd <= 0;

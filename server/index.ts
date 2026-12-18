@@ -10,7 +10,8 @@ import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
 import { FRIEND_MAX, FRIEND_PROVOKED } from '../shared/friend';
-import { recordTake, takeAllowed, TAKE_REACH_NET, TAKE_SAFE_NET } from '../shared/takedown';
+import { recordTake, takeAllowed, TAKE_IMMUNE, TAKE_REACH_NET, TAKE_RISE, TAKE_SAFE_NET } from '../shared/takedown';
+import { CHOKE_WAIT_S, DUO_CTRL, DUO_SOL, duoEndAt, duoFreeAt } from '../shared/duo';
 import { countKick, KICK_CD_NET, KICK_REACH_NET, stagNet } from '../shared/kick';
 import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/balloon';
 
@@ -18,7 +19,7 @@ const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
+interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
@@ -54,7 +55,7 @@ const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filte
 const lulled = (q: Player, now: number) => now < q.immune - HUG_MS;
 // Au ballon (T25), au-dessus de BAL_REACH_Z : hors de portée des coups, plaquages et voitures
 const low = (q: Player) => q.fy <= BAL_REACH_Z;
-const shieldAt = (x: number, y: number, h: number, to: Player, now: number) => to.m === 0 && to.tl <= 0.3 && low(to) && !lulled(to, now) && now / 1000 >= to.safe && inCone(x, y, h, to.x, to.y, CONE_NET);
+const shieldAt = (x: number, y: number, h: number, to: Player, now: number) => to.m === 0 && now >= to.duoUntil && to.tl <= 0.3 && low(to) && !lulled(to, now) && now / 1000 >= to.safe && inCone(x, y, h, to.x, to.y, CONE_NET);
 const shieldOk = (p: Player, to: Player, now: number) => shieldAt(p.x, p.y, p.h, to, now);
 // Un coup de joueur a porté : la cible s'en souvient (son ami pourra la défendre, guard) ; l'attaquant aussi (il a provoqué : pas de défense pour lui)
 function landed(p: Player, to: Player, now: number): void {
@@ -174,13 +175,26 @@ function onMessage(room: Room, p: Player, raw: string): void {
       break;
     }
     case 'take': {
-      // Plaquage : à pied, debout, délai de 5 s respecté ; la cible (à pied, debout, hors immunité, à portée) part au sol 3 s puis se relève,
-      // immunisée ensuite 6 s (coups de poing et plaquages refusés pendant ce temps). Marges de portée et de délai pour le retard réseau.
+      // Plaquage au sol à deux (T28, prise de main) : à pied, debout, délai de 5 s ; la cible (à pied, debout, hors immunité et hors ballon, à portée, dans le cône).
+      // L'auteur a calculé l'ancrage (place libre vérifiée chez lui) ; le serveur vérifie qu'il colle aux deux positions et le relaie à tous.
+      // Les deux sont intouchables jusqu'à la fin de la séquence ; la cible, encore TAKE_RISE + TAKE_IMMUNE s après avoir été lâchée.
       const t = Date.now() / 1000, to = room.players.get(num(msg.to, -1, 1e9, -1) | 0);
-      if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, t * 1000) || !to || to === p || !shieldOk(p, to, t * 1000) || !takeAllowed(p, to, t)) return;
+      const ox = num(msg.ox, -1e4, 1e4), oy = num(msg.oy, -1e4, 1e4), sx = num(msg.sx, -1e4, 1e4), sy = num(msg.sy, -1e4, 1e4);
+      const ok = p.ready && p.m === 0 && p.tl <= 0.3 && !lulled(p, t * 1000) && t * 1000 >= p.duoUntil && !!to && to !== p && t * 1000 >= to.duoUntil && shieldOk(p, to, t * 1000) && takeAllowed(p, to, t)
+        && Math.hypot(ox - to.x, oy - to.y) < 1.6 && Math.hypot(sx - p.x, sy - p.y) < 1.6;
+      if (!ok || !to) { send(p, { t: 'takeno' }); return; }
       recordTake(p, to, t); landed(p, to, t * 1000);
-      const d = Math.hypot(to.x - p.x, to.y - p.y) || 1;
-      broadcast(room, { t: 'take', from: p.id, to: to.id, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });
+      p.duoTo = to.id; p.duoT0 = t; p.duoPe = -1;
+      p.duoUntil = (t + duoEndAt(-1)) * 1000; to.duoUntil = (t + duoFreeAt(-1)) * 1000; to.safe = t + duoFreeAt(-1) + TAKE_RISE + TAKE_IMMUNE;
+      broadcast(room, { t: 'take', from: p.id, to: to.id, ox: r2(ox), oy: r2(oy), h: num(msg.h, -1e4, 1e4), sx: r2(sx), sy: r2(sy), dh: num(msg.dh, -4, 4) });
+      break;
+    }
+    case 'choke': {
+      // Étranglement : seulement l'auteur d'une prise en cours, pendant l'attente au sol (marge de 0,3 s pour le retard réseau) ; durées prolongées d'autant
+      const t = Date.now() / 1000, el = t - p.duoT0, to = room.players.get(p.duoTo);
+      if (p.duoTo < 0 || p.duoPe >= 0 || !to || t * 1000 >= p.duoUntil || el < DUO_SOL - 0.3 || el > DUO_CTRL + CHOKE_WAIT_S + 0.3) return;
+      p.duoPe = el; p.duoUntil = (p.duoT0 + duoEndAt(el)) * 1000; to.duoUntil = (p.duoT0 + duoFreeAt(el)) * 1000; to.safe = p.duoT0 + duoFreeAt(el) + TAKE_RISE + TAKE_IMMUNE;
+      broadcast(room, { t: 'choke', from: p.id });
       break;
     }
     case 'bal': {
@@ -337,7 +351,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, fr: new Map(), hitBy: new Map(), hits: new Map() };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {
