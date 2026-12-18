@@ -10,7 +10,8 @@ import { kerbGeometry, paintMarks, raisedTops } from './marks';
 import { tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
 import { balusterPanels, balusterTexture, bareTreeWood, cityRing, flags, grimeMaterial, leafTexture, setSoot, skylineGeo, skylineTexture, tagQuad, tagTexture, twigCards, twigMaterial, twigTexture } from './saison';
 import { stageGeo } from './concert';
-import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
+import { obeliskTexture } from './pierre';
+import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const HAZE = 0xd2d6da;   // brume claire d'hiver (T16 D-5, éclaircie à la revue), raccord avec l'horizon du ciel
 // Direction des ombres au sol (soleil bas à l'ouest-sud-ouest) et allongement.
@@ -546,30 +547,6 @@ function glassMask(w: number, h: number, rects: [number, number, number, number]
 const LOGGIA_GLASS: [number, number, number, number][] = [[89, 70, 78, 110], [84, 250, 88, 210]];
 const STREET_GLASS: [number, number, number, number][] = [0, 1, 2, 3, 4].flatMap(j => [0, 1].map(i => [36 + i * 128, 96 + j * 82, 56, j === 4 ? 64 : 58] as [number, number, number, number]));
 
-function obeliskTexture(): THREE.CanvasTexture {
-  return canvasTex(512, 1024, (g, w, h) => {
-    g.fillStyle = '#c29685'; g.fillRect(0, 0, w, h);   // granit rose-gris
-    const r = rng(21);
-    for (let i = 0; i < 14000; i++) { const v = r(); g.fillStyle = v > 0.6 ? 'rgba(255,225,205,0.10)' : v > 0.3 ? 'rgba(90,40,30,0.10)' : 'rgba(40,30,30,0.08)'; g.fillRect(r() * w, r() * h, 2 + r() * 3, 2 + r() * 3); }
-    // Colonnes de signes gravés (formes abstraites, sans prétention épigraphique)
-    g.strokeStyle = 'rgba(70,35,25,0.55)'; g.fillStyle = 'rgba(70,35,25,0.5)'; g.lineWidth = 2.2;
-    for (let face = 0; face < 4; face++) for (let col = 0; col < 3; col++) {
-      const cx = face * 128 + 30 + col * 34;
-      g.beginPath(); g.moveTo(cx - 15, 40); g.lineTo(cx - 15, h - 20); g.stroke();
-      for (let y = 50; y < h - 30; y += 22) {
-        const k = Math.floor(r() * 7); g.beginPath();
-        if (k === 0) g.arc(cx, y, 6, 0, 7); else if (k === 1) { g.moveTo(cx - 8, y); g.lineTo(cx + 8, y); g.moveTo(cx - 8, y + 5); g.lineTo(cx + 8, y + 5); }
-        else if (k === 2) { g.moveTo(cx - 7, y + 7); g.lineTo(cx, y - 7); g.lineTo(cx + 7, y + 7); }
-        else if (k === 3) { g.moveTo(cx - 8, y - 4); g.quadraticCurveTo(cx, y + 10, cx + 8, y - 4); g.moveTo(cx + 8, y - 4); g.lineTo(cx + 4, y - 9); }
-        else if (k === 4) g.rect(cx - 6, y - 6, 12, 12); else if (k === 5) { g.moveTo(cx, y - 8); g.lineTo(cx, y + 8); g.moveTo(cx - 6, y - 2); g.lineTo(cx + 6, y - 2); }
-        else { g.ellipse(cx, y, 8, 4, 0, 0, 7); }
-        if (k === 0 && r() > 0.5) g.fill(); else g.stroke();
-      }
-    }
-    const ao = g.createLinearGradient(0, h - 120, 0, h); ao.addColorStop(0, 'rgba(40,20,30,0)'); ao.addColorStop(1, 'rgba(40,20,30,0.3)'); g.fillStyle = ao; g.fillRect(0, h - 120, w, 120);
-  });
-}
-
 function waveNormals(): THREE.CanvasTexture {
   const N = 128, t = canvasTex(N, N, (g, w, h) => {
     const img = g.createImageData(w, h), H = (x: number, y: number) => Math.sin(x * 0.196 + y * 0.098) + 0.6 * Math.sin(x * 0.393 - y * 0.294 + 1.3) + 0.4 * Math.sin(-x * 0.147 + y * 0.589 + 2.1) + 0.3 * Math.sin(x * 0.785 + y * 0.687);
@@ -632,6 +609,27 @@ function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.B
   g.setAttribute('normal', new THREE.Float32BufferAttribute(p.flatMap(() => [0, 0, 1]), 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(p.flatMap(([x, y]) => [(x + hw) / (2 * hw), (y + hh) / (2 * hh)]), 2));
   g.setIndex(tri.flat()); return g;
+}
+
+// Encadrements en relief des fenêtres de l'étage noble (T7), calés sur les travées peintes de la loggia (13 travées sur 70 m, mur à z = +4
+// dans le repère du palais) : appuis, corniches et frontons triangulaires des grandes baies. Ils avancent de
+// 15 à 30 cm : la vitre peinte se lit en retrait et les faces de côté prennent l'ombrage. Mezzanine laissée peinte
+// (chambranles, consoles et cadres de mezzanine retirés pour le coût d'image ; l'encadrement peint suffit).
+function windowFrames(): Part[] {
+  const P: Part[] = [], F = 0xe8d8b2, Z = 4;
+  const pediment = new THREE.CylinderGeometry(1, 1, 0.3, 3, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2);
+  for (let i = 0; i < 13; i++) {
+    const x = -35 + (i + 0.5) * 70 / 13;
+    const y0 = 8.28, y1 = 13.45, w = 1.85;   // grande baie peinte (la mezzanine reste peinte)
+    P.push([box(w + 0.6, 0.14, 0.3, x, y0 - 0.08, Z + 0.15), F], [box(w + 0.5, 0.16, 0.24, x, y1 + 0.16, Z + 0.12), F],
+      [pediment.clone().scale(w / 2 + 0.35, 0.42, 1).translate(x, y1 + 0.45, Z + 0.14), F]);
+  }
+  // archivoltes des 17 arcades du soubassement (façade à z = +10), clé saillante
+  for (let i = 0; i < 17; i++) {
+    const x = -48 + (i + 0.5) * 96 / 17;
+    P.push([new THREE.TorusGeometry(1.62, 0.1, 3, 5, Math.PI).scale(1, 1, 0.8).translate(x, 4.59, 10.04), 0xe8d8b2], [box(0.36, 0.5, 0.2, x, 6.3, 10.08), 0xe8d8b2]);
+  }
+  return P;
 }
 
 export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void }
@@ -738,9 +736,28 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // Piédestal de granit gris : schémas de l'érection et inscriptions dorés (or métallique via le masque rugosité/métal)
   const ped = pedestalTextures();
   add(pedestalBox(4.1, 4.2), new THREE.MeshStandardMaterial({ map: ped.map, roughnessMap: ped.orm, metalnessMap: ped.orm, roughness: 1, metalness: 1, envMapIntensity: 1.4 }), 0, 3.1, 0);
+  // fût de granit rose : signes abstraits en creux (ombre et arête claire peintes), cartouches, épaufrures et coulures (T7)
   add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), lam(0xffffff, { map: obeliskTexture() }), 0, 16.7, 0, Math.PI / 4);
   // Pyramidion et pointe dorés, grille basse noire à pointes et palmettes dorées : un seul maillage
   add(obeliskMetal(), vcMetal);
+
+  // Deux niveaux de détail par famille (proche ≤ R m, 45 par défaut ; lointain), réaffectés quand le joueur s'est déplacé de plus de 4 m :
+  // 2 draw calls par famille. Couleurs d'instance facultatives (statues noircies ou restaurées), suivies lors des réaffectations.
+  const lods: ((px: number, py: number) => void)[] = [];
+  // Un niveau proche donné comme fonction (figures sculptées, T7) est calculé plus tard, une famille par tâche après la construction
+  // de la scène : le chargement n'attend pas, et d'ici là le niveau proche montre la géométrie lointaine.
+  const later: (() => void)[] = [];
+  const lodSet = (near: THREE.BufferGeometry | (() => THREE.BufferGeometry), farG: THREE.BufferGeometry, ms: THREE.Matrix4[], R = 45, cols?: THREE.Color[]) => {
+    const a = new THREE.InstancedMesh(typeof near === 'function' ? farG : near, vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
+    a.frustumCulled = b.frustumCulled = false; scene.add(a, b); if (cols) { a.setColorAt(0, cols[0]); b.setColorAt(0, cols[0]); }
+    const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
+    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
+      let n = 0, k = 0; ms.forEach((m, i) => { const [o, j] = Math.hypot(xy[i][0] - px, xy[i][1] - py) < R ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
+      a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
+      if (cols) a.instanceColor!.needsUpdate = b.instanceColor!.needsUpdate = true; };
+    f(0, 0); lods.push(f);
+    if (typeof near === 'function') later.push(() => { a.geometry = near(); });
+  };
 
   // --- Fontaines : bassin, vasques en bronze, eau réfléchissante, jets animés ---
   // T16 D-4 + T7 : figures de bronze brun-vert et dorures (un maillage par fontaine), mur à pilastres et pommes de pin, margelle mouillée,
@@ -754,10 +771,12 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const FS = (fountains[0] as { r: number }).r / 9.9;   // diamètre réel du bassin
   const basin = basinGeo(FS), fMetal = fountainMetal(FS), fWater = waterGeo(FS), mouths: number[][] = [], curtains: THREE.BufferGeometry[] = [];
   for (const f of fountains) {
-    add(basin, vcSmooth, f.x, 0, -f.y); add(fMetal.geo, vcMetal, f.x, 0, -f.y); add(fWater, water, f.x, 0, -f.y);
+    add(basin, vcSmooth, f.x, 0, -f.y); add(fWater, water, f.x, 0, -f.y);
     for (const m of fMetal.mouths) { const l = Math.hypot(m.x, m.z); mouths.push([m.x + f.x, m.y, m.z - f.y, m.x / l, m.z / l]); }
     curtains.push(curtainGeo(FS).translate(f.x, 0, -f.y));
   }
+  // figures sculptées de près (≤ 20 m du centre du bassin, ~10 m du bord), figures simples au-delà : toujours deux draw calls pour les deux fontaines (T7)
+  lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20);
   const fall = curtainTexture();
   add(mergeGeometries(curtains)!, new THREE.MeshBasicMaterial({ map: fall, color: 0xe4f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   // Embruns : jet central, jets des poissons, brume au pied des nappes (un nuage de points, positions recalculées à chaque image)
@@ -783,6 +802,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     [box(0.05, 0.7, 0.7, -3.38, 3.4, -1.2), DK], [box(0.05, 0.7, 0.7, -3.38, 3.4, 1.2), DK],
     ...[-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[new THREE.CylinderGeometry(0.78, 0.78, 0.07, 14).rotateX(Math.PI / 2).scale(1, 1.3, 1).translate(0, 3.0, sz * 3.38), LAU],
       [new THREE.CylinderGeometry(0.58, 0.58, 0.1, 14).rotateX(Math.PI / 2).scale(1, 1.3, 1).translate(0, 3.0, sz * 3.4), MED]])];
+  // T7 : bossages d'angle, bandeau et sous-face de corniche essayés puis retirés (≈ 3 % de temps d'image chacun sur la vue rapprochée,
+  // le shader de patine les payait en surdessin).
   const pav = colored(pavParts);
   const pavS = STATICS.filter(s => s.tag === 'pavilion');
   const pavM = pavS.map(p => T(p.x, groundAt(p.x, p.y), -p.y, Math.atan2(-p.y, -p.x)));
@@ -790,8 +811,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   pav.setAttribute('aSoot', new THREE.InstancedBufferAttribute(new Float32Array(pavS.flatMap((p, i) => [restored(p.x, p.y) ? 0.06 : 0.85 + 0.15 * Math.sin(i * 2.1), i * 3.7])), 2));
   const pavMat = grimeMaterial({ vertexColors: true, flatShading: true }, [5.18, 5.68], 0.75, 'pav');
   inst(pav, pavMat, pavM).name = 'd5-guerites';
-  const statues = inst(pavilionStatue(), vcMetal, pavM);   // figure assise drapée et couronnée sur bloc à feuillage (T7)
-  pavS.forEach((p, i) => statues.setColorAt(i, new THREE.Color().setScalar(restored(p.x, p.y) ? 1.12 : 0.3)));   // statues restaurées claires, les autres noircies
+  // figure assise drapée et couronnée sur bloc à feuillage : allégorie modelée à moins de 18 m (on la voit alors d'en bas, de près), figure simple au-delà (T7) ;
+  // statues restaurées claires, les autres noircies (couleur d'instance)
+  lodSet(() => pavilionStatue(true), pavilionStatue(), pavM, 18, pavS.map(p => new THREE.Color().setScalar(restored(p.x, p.y) ? 1.12 : 0.3)));
 
   // --- Balustrades de pierre le long des anciens fossés ---
   // T16 D-5 : socle, dés carrés tous les ~2,6 m (et à chaque bout, y compris aux sections manquantes), balustres en vase sur deux
@@ -811,17 +833,6 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Colonnes rostrales (T16 D-4) : socle gris à panneaux de marbre vert, fût cannelé vert-de-gris, proues, acanthes, globe et ancres dorés, lanterne Durenne ---
   const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, groundAt(l.x, l.y), -l.y, Math.atan2(-l.y, -l.x)));   // pieds posés sur le dallage surélevé (revue D-2)
-  // Deux niveaux de détail par famille (proche ≤ 45 m, lointain), réaffectés quand le joueur s'est déplacé de plus de 4 m : 2 draw calls par famille.
-  const lods: ((px: number, py: number) => void)[] = [];
-  const lodSet = (near: THREE.BufferGeometry, farG: THREE.BufferGeometry, ms: THREE.Matrix4[]) => {
-    const a = new THREE.InstancedMesh(near, vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
-    a.frustumCulled = b.frustumCulled = false; scene.add(a, b);
-    const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
-    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
-      let n = 0, k = 0; ms.forEach((m, i) => { if (Math.hypot(xy[i][0] - px, xy[i][1] - py) < 45) a.setMatrixAt(n++, m); else b.setMatrixAt(k++, m); });
-      a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; };
-    f(0, 0); lods.push(f);
-  };
   lodSet(rostralColumn(), rostralFar(), lamps);
 
   // --- Réverbères du pourtour et des trottoirs (positions réelles, T16 D-4) ---
@@ -943,8 +954,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const sx of [-1, 1]) {
     const cx = sx * PAL;
     add(texBox(96, 7, 20), lam(0xffffff, { map: rep(tex.arcade, 17) }), cx, 3.5, zF - 10);
-    add(texBox(70, 12.6, 14), glazed(tex.loggia, orm.loggia, 13), cx, 13.3, zF - 13);
-    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f]]), vcFlat, cx, 0, zF - 10);
+    // étage noble en retrait : seule la face avant se voit (côtés dans les pavillons d'about, dessus sous le toit) ; un plan au lieu d'une
+    // boîte évite de rastériser ses autres faces avec le matériau vitré, plus cher (T7, compense le relief des fenêtres)
+    add(new THREE.PlaneGeometry(70, 12.6), glazed(tex.loggia, orm.loggia, 13), cx, 13.3, zF - 6);
+    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f], ]), vcFlat, cx, 0, zF - 10);
     add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
     for (const ex of [-41, 41]) {
       add(new THREE.BoxGeometry(14, 12.6, 20.4), glazed(tex.wall, orm.loggia, 3), cx + ex, 13.3, zF - 10);
@@ -954,6 +967,11 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
   }
   inst(colGeo, vcSmooth, cols);
+  // Encadrements de fenêtres, frontons et archivoltes (T7) : un maillage pour les deux palais, montré seulement quand le joueur est à
+  // moins de 45 m du plan de façade ; au-delà, la façade plate d'avant (le relief ne s'y lit plus). 1 draw call de près, 0 de loin.
+  const frames = add(mergeGeometries([-1, 1].map(sx => colored(windowFrames()).translate(sx * PAL, 0, zF - 10)))!, vcFlat);
+  frames.renderOrder = -1;   // dessinés avant la loggia vitrée : le test de profondeur lui épargne les pixels qu'ils couvrent
+  lods.push((_px, py) => { frames.visible = py > OSM_REF.north.facadeY - 45; });
   // Relief : piles entre les arcades, modillons sous la corniche, lucarnes et cheminées sur le comble, balustres au faîte
   const piers: THREE.Matrix4[] = [], mods: THREE.Matrix4[] = [], dorm: THREE.Matrix4[] = [], chim: THREE.Matrix4[] = [];
   for (const sx of [-1, 1]) {
@@ -1090,6 +1108,11 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   skyline.renderOrder = -2; skyline.matrixAutoUpdate = false; scene.add(skyline);   // avant les silhouettes des monuments (-1), qui passent devant
 
   const off = new THREE.Vector3();
+  // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent
+  const jobs: (() => unknown)[] = [SCULPT.triton, SCULPT.nereid, SCULPT.statue, ...later];
+  const run = () => { const j = jobs.shift(); if (j) { j(); setTimeout(run, 16); } };
+  setTimeout(run, 0);
+
   return {
     scene,
     setShadows(on) { sun.castShadow = on; },
