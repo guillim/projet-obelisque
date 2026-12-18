@@ -216,7 +216,7 @@ const gF0 = await gc(); await forge(await pose()); await sleep(500);
 const gF = await gc();
 check('Alice a frappé Bob la première : la défense de son ami est refusée', aHit && hit2 && gF === gF0, JSON.stringify({ aHit, hit2, gF0, gF }));
 // Ballon cœur (T25), après les combats (Bob en l'air ne peut être ni frappé ni défendu) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
-await B.evaluate(() => { const g = window.__game; g.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 }); g.meBody.lg.dur = 0; }); await sleep(1500);   // Bob remis de ses coups plus haut (titubement, pas vers la cible)
+await B.evaluate(() => { const g = window.__game; g.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 }); }); await sleep(1500);   // Bob remis de ses coups plus haut (titubement)
 const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
 await sleep(4000);
 const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
@@ -226,7 +226,7 @@ check('Alice voit Bob monter au ballon (hauteur relayée) et le poteau vide', bG
 // juste après : le serveur refuse, son envol est annulé aussitôt. Un seul ballon, un seul passager.
 for (const P of [A, C]) await P.evaluate(() => { clearInterval(window.__d); const g = window.__game; if (g.mode() === 'car') g.exit(); });
 await sleep(800);
-await A.evaluate(() => window.__game.setWalker({ x: 71, y: 4, vx: 0, vy: 0, h: 0 })); await C.evaluate(() => { const g = window.__game; g.setWalker({ x: 73.1, y: 4.3, vx: 0, vy: 0, h: Math.PI }); g.meBody.lg.dur = 0; });   // pas de geste en cours (coup de pied plus haut)
+await A.evaluate(() => window.__game.setWalker({ x: 71, y: 4, vx: 0, vy: 0, h: 0 })); await C.evaluate(() => { const g = window.__game; g.setWalker({ x: 73.1, y: 4.3, vx: 0, vy: 0, h: Math.PI }); });
 await sleep(500);
 const aNear = await A.evaluate(() => { const g = window.__game; g.grabBalloon(); return { near: g.nearBal(), ph: g.meBody.fly.ph, mode: g.mode() }; });
 await sleep(300);

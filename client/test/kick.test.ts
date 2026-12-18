@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyKick, countKick, KICK_CD, KICK_HOLD, KICK_IMPACT, KICK_LOCK, KICK_PUSH, KICK_REACH, KICK_STAGGER, KICK_STEP, kickStep, landKick, pickKickTarget } from '@shared/kick';
 import { landPunch, punchable, stepStagger, PUNCH_PUSH } from '@shared/punch';
-import { beginKick, beginPunch, canKick, canPunch, stepLunge, tickActor } from '@shared/actor';
+import { acting, beginKick, beginPunch, beginTake, canKick, canPunch, lunging, stepLunge, tickActor } from '@shared/actor';
 import { A_KICK, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, M_HOLD, M_LATER, onPunched, onTaken, P_KICK } from '@shared/npc';
 import { makeBody, stepKnocked, stepPeds, makePeds } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
@@ -83,6 +83,16 @@ describe('coup de pied (T20)', () => {
       const me = body(b.x - 1.0, b.y + 0.05); applyKick(me, k, 1, 0); minD = 9;
       for (let i = 0; i < 300; i++) { if (me.down > 0) stepKnocked(me, DT); else stepStagger(me, [], DT); pushFromProps(props, me.st, 0.42); minD = Math.min(minD, Math.hypot(me.st.x - b.x, me.st.y - b.y)); }
       expect(minD).toBeGreaterThan(b.r + 0.42 - 0.06); expect(me.st.x).toBeLessThan(b.x);
+    }
+  });
+  it('B40 : le pas vers la cible terminé, plus aucun geste en cours (poing, pied, plaquage), pour tout corps', () => {
+    for (const begin of [(a: ReturnType<typeof makeBody>) => beginPunch(a, 2, 0), (a: ReturnType<typeof makeBody>) => beginKick(a, 2.2, 0), (a: ReturnType<typeof makeBody>) => { beginTake(a, 2, 0); }]) {
+      const a = makeBody(makeWalker(0, 0, 0));
+      begin(a); expect(lunging(a)).toBe(true); expect(a.lg.dur).toBeGreaterThan(0);
+      for (let s = 0; s < 180; s++) { tickActor(a, DT); stepLunge(a, DT); }
+      expect(lunging(a)).toBe(false); expect(acting(a)).toBe(false);
+      expect(a.lg.dur).toBe(0);                                                   // lu par le bouton ballon et la file à crêpes
+      expect(a.st.x).toBeGreaterThan(0.3);                                         // il s'est bien avancé
     }
   });
 });
