@@ -1,0 +1,139 @@
+// Concert (T24) : une petite scène dans l'ancien fossé sud-est de la demi-place piétonne, une chanteuse, et 150 spectateurs
+// serrés devant la scène. Déterministe, sans rendu (client/src/concert.ts dessine, client/src/audio.ts joue la musique).
+// Ce fichier n'importe rien de world.ts : world.ts en reprend l'emprise (STATICS) ; le client passe les collisions à stepCrowd.
+//
+// La foule n'a pas d'intelligence : chaque spectateur a une place fixe (tirée d'une graine), regarde la scène et joue l'une de
+// trois boucles de danse sur l'horloge de la musique, avec son propre décalage de phase. Il ne bouge que poussé : quiconque entre
+// dans la foule (joueur, promeneur, mannequin, voiture) écarte ceux qu'il touche, qui poussent leurs voisins, puis chacun revient
+// à sa place quand la voie est libre (la foule s'ouvre, puis se referme). Un spectateur frappé, plaqué ou câliné devient le temps
+// de l'action un promeneur ordinaire (client/src/main.ts), puis reprend sa place (out = 1 pendant ce temps).
+
+export const BPM = 120, BAR = 240 / BPM;                 // s : une mesure de quatre temps (boucles de tools/anim/retarget.py)
+// Scène : plateau de 10 × 5 m, 1,2 m de haut, face au nord (+y), au fond de l'ancien fossé sud-est (dallage à 0,10 m). Loin des
+// pièces, des apparitions, du tour, des poteaux à ballons, des voies de circulation, du camion à crêpes et des chantiers (D-6).
+export const STAGE = { x: 71, y: -76, hw: 5, hh: 2.5, z: 1.2 };
+export const STAGE_FRONT = STAGE.y + STAGE.hh;           // bord avant du plateau
+// Enceintes posées au sol devant les deux coins du plateau [x, y, demi-largeur, demi-profondeur]
+export const SPEAKERS: [number, number, number, number][] = [[STAGE.x - STAGE.hw - 0.6, STAGE_FRONT - 0.5, 0.45, 0.4], [STAGE.x + STAGE.hw + 0.6, STAGE_FRONT - 0.5, 0.45, 0.4]];
+// Boîtes de collision [x, y, demi-largeur, demi-hauteur] : plateau, puis enceintes
+export const STAGE_BOXES: [number, number, number, number][] = [[STAGE.x, STAGE.y, STAGE.hw, STAGE.hh], ...SPEAKERS];
+// Chanteuse : au pied de micro, à 1,3 m du bord avant, face au public
+export const SINGER = { x: STAGE.x, y: STAGE_FRONT - 1.3, h: Math.PI / 2 };
+export const MIC = { x: SINGER.x, y: SINGER.y + 0.34 };  // pied de micro devant elle
+
+export const SPEC_N = 150, SPEC_R = 0.24;                // m : rayon d'un spectateur dans la foule serrée (centres à ≥ 0,5 m)
+export const CROWD_PROFILES = 4;                          // profils de la foule (client : CROWD_LOD.profiles)
+export const LOOPS = 3;                                   // 0 balancement, 1 mains qui frappent, 2 bras levés
+const RET = 1.4, RET_V = 0.7;                             // retour à sa place : taux (1/s) et vitesse plafond (m/s)
+
+export interface Crowd {
+  n: number; hx: Float32Array; hy: Float32Array; h: Float32Array;   // place et cap (vers la chanteuse)
+  ox: Float32Array; oy: Float32Array;                              // écart à sa place (poussé)
+  act: Uint8Array;                                                 // 1 : écarté de sa place (suivi par la simulation)
+  out: Uint8Array;                                                 // 1 : sorti de la foule (devenu promeneur le temps d'une action)
+  pf: Uint8Array; shirt: Uint32Array; loop: Uint8Array; ph: Float32Array;   // profil (0..3), haut, boucle, décalage de phase (mesures)
+  box: [number, number, number, number];                           // emprise de la foule [x0, x1, y0, y1]
+}
+export interface Pusher { x: number; y: number; r: number }
+
+// Hauts d'hiver : laine, parkas, sweats (teintes sourdes et quelques vives)
+const SHIRTS = [0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a, 0x2f6f8f, 0xd9d4c8];
+function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// Places : rangées en arc de cercle autour du bord avant de la scène (±70°), de 2 m à environ 7,5 m, 0,6 m entre voisins
+// (plus serré devant), légèrement désordonnées. On garde les 150 places les plus proches de la scène.
+export function makeCrowd(seed = 2024): Crowd {
+  const r = rnd(seed), pts: [number, number][] = [];
+  for (let row = 0; row < 14 && pts.length < SPEC_N * 1.6; row++) {
+    const R = 2 + row * 0.56, gap = 0.58 + row * 0.012, A = 1.22, m = Math.floor(2 * A * R / gap);
+    for (let k = 0; k <= m; k++) {
+      const a = -A + (k + 0.5 + (r() - 0.5) * 0.5) * (2 * A / (m + 1)), rr = R + (r() - 0.5) * 0.22;
+      const x = STAGE.x + Math.sin(a) * rr, y = STAGE_FRONT + Math.cos(a) * rr;
+      if (pts.every(([u, v]) => Math.hypot(u - x, v - y) >= 2 * SPEC_R + 0.03)) pts.push([x, y]);
+    }
+  }
+  pts.sort((p, q) => Math.hypot(p[0] - STAGE.x, p[1] - STAGE_FRONT) - Math.hypot(q[0] - STAGE.x, q[1] - STAGE_FRONT));
+  const n = SPEC_N, c: Crowd = {
+    n, hx: new Float32Array(n), hy: new Float32Array(n), h: new Float32Array(n), ox: new Float32Array(n), oy: new Float32Array(n),
+    act: new Uint8Array(n), out: new Uint8Array(n), pf: new Uint8Array(n), shirt: new Uint32Array(n), loop: new Uint8Array(n), ph: new Float32Array(n),
+    box: [1e9, -1e9, 1e9, -1e9],
+  };
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pts[i]; c.hx[i] = x; c.hy[i] = y;
+    c.h[i] = Math.atan2(SINGER.y - y, SINGER.x - x) + (r() - 0.5) * 0.45;
+    c.pf[i] = Math.floor(r() * CROWD_PROFILES); c.shirt[i] = SHIRTS[Math.floor(r() * SHIRTS.length)];
+    // Boucle : balancement 45 %, mains 35 %, bras levés 20 % (plus devant la scène). Phase : au hasard pour le balancement ;
+    // calée sur un temps pour les mains et sur une demi-mesure pour les bras (le public frappe en rythme), à quelques centièmes près.
+    const u = r(), front = 1 - Math.min(1, Math.hypot(x - STAGE.x, y - STAGE_FRONT) / 8);
+    c.loop[i] = u < 0.2 + 0.15 * front ? 2 : u < 0.55 + 0.1 * front ? 1 : 0;
+    const j = (r() - 0.5);
+    c.ph[i] = c.loop[i] === 0 ? r() : c.loop[i] === 1 ? Math.floor(r() * 4) / 4 + j * 0.04 : Math.floor(r() * 2) / 2 + j * 0.1;
+    c.box[0] = Math.min(c.box[0], x); c.box[1] = Math.max(c.box[1], x); c.box[2] = Math.min(c.box[2], y); c.box[3] = Math.max(c.box[3], y);
+  }
+  return c;
+}
+
+export const specX = (c: Crowd, i: number) => c.hx[i] + c.ox[i];
+export const specY = (c: Crowd, i: number) => c.hy[i] + c.oy[i];
+/** Image de la boucle du spectateur i à l'instant t (s, horloge de la musique) : avancement dans la mesure, 0..1. */
+export function loopPhase(c: Crowd, i: number, t: number): number { const u = t / BAR + c.ph[i]; return u - Math.floor(u); }
+/** Un corps à (x, y) de rayon r touche-t-il l'emprise de la foule (marge comprise) ? */
+export function nearCrowd(c: Crowd, x: number, y: number, r: number): boolean {
+  const m = r + SPEC_R + 1.5; return x > c.box[0] - m && x < c.box[1] + m && y > c.box[2] - m && y < c.box[3] + m;
+}
+
+const tmp = { x: 0, y: 0 };
+const sel: Pusher[] = [];
+// Un pas de la foule. pushers : corps qui écartent les spectateurs (cercles) ; collide : ramène un point hors du décor fixe et du mobilier.
+// Rien ne traverse : un spectateur touché est posé au bord du corps qui le pousse ; deux voisins qui se recouvrent s'écartent chacun de moitié.
+export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, collide?: (p: { x: number; y: number }) => void): void {
+  sel.length = 0;
+  for (const p of pushers) if (nearCrowd(c, p.x, p.y, p.r)) sel.push(p);
+  const k = Math.min(1, RET * dt), vmax = RET_V * dt;
+  for (let i = 0; i < c.n; i++) {
+    if (!c.act[i] || c.out[i]) continue;
+    let dx = -c.ox[i] * k, dy = -c.oy[i] * k; const m = Math.hypot(dx, dy);   // revient vers sa place
+    if (m > vmax) { dx *= vmax / m; dy *= vmax / m; }
+    c.ox[i] += dx; c.oy[i] += dy;
+  }
+  if (sel.length) pushOut(c);
+  // Deux corps qui se recouvrent s'écartent chacun de moitié. Seuls les spectateurs écartés de leur place sont testés, contre
+  // tous les autres (un spectateur poussé peut rencontrer quelqu'un qui n'était pas son voisin) ; trois passes : l'onde se propage
+  // de proche en proche d'une image à l'autre.
+  const min = 2 * SPEC_R;
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < c.n; i++) {
+      if (!c.act[i] || c.out[i]) continue;
+      for (let j = 0; j < c.n; j++) {
+        if (j === i || c.out[j] || (c.act[j] && j < i)) continue;
+        const dx = specX(c, j) - specX(c, i), dy = specY(c, j) - specY(c, i);
+        if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
+        const d = Math.hypot(dx, dy); if (d >= min) continue;
+        const nx = d > 1e-4 ? dx / d : Math.cos(i + j), ny = d > 1e-4 ? dy / d : Math.sin(i + j), o = (min - d) / 2;
+        c.ox[i] -= nx * o; c.oy[i] -= ny * o; c.ox[j] += nx * o; c.oy[j] += ny * o; c.act[j] = 1;
+      }
+    }
+    if (sel.length) pushOut(c);
+  }
+  for (let i = 0; i < c.n; i++) {
+    if (!c.act[i] || c.out[i]) continue;
+    if (collide) { tmp.x = specX(c, i); tmp.y = specY(c, i); collide(tmp); c.ox[i] = tmp.x - c.hx[i]; c.oy[i] = tmp.y - c.hy[i]; }
+    if (Math.abs(c.ox[i]) < 0.003 && Math.abs(c.oy[i]) < 0.003) { c.ox[i] = c.oy[i] = 0; c.act[i] = 0; }
+  }
+}
+function pushOut(c: Crowd): void {
+  for (const p of sel) {
+    const r = p.r + SPEC_R;
+    for (let i = 0; i < c.n; i++) {
+      if (c.out[i]) continue;
+      const dx = specX(c, i) - p.x, dy = specY(c, i) - p.y; if (Math.abs(dx) >= r || Math.abs(dy) >= r) continue;
+      const d = Math.hypot(dx, dy); if (d >= r) continue;
+      // Pris de face : écarté sur le côté le plus proche de sa place (il s'efface plutôt que d'être poussé devant)
+      let nx: number, ny: number;
+      if (d > 1e-3) { nx = dx / d; ny = dy / d; } else { const hx = c.hx[i] - p.x, hy = c.hy[i] - p.y, e = Math.hypot(hx, hy) || 1; nx = hx / e || 1; ny = hy / e; }
+      c.ox[i] += nx * (r - d); c.oy[i] += ny * (r - d); c.act[i] = 1;
+    }
+  }
+}
+/** Rend un spectateur à la foule à la position (x, y) (il rejoint sa place de lui-même). */
+export function rejoin(c: Crowd, i: number, x: number, y: number): void { c.out[i] = 0; c.ox[i] = x - c.hx[i]; c.oy[i] = y - c.hy[i]; c.act[i] = 1; }

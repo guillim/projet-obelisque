@@ -53,7 +53,16 @@ CLIPS = [
     # la jambe droite, le bassin et le buste sont écrits ici (kickleg) : genou levé, jambe qui se détend devant à hauteur de ventre, semelle en avant,
     # genou ramené, pied reposé à sa place ; garde descendue sous le menton (guard).
     ('coup_pied', 1, 'Punch_Enter', 30, False, 'jambes:0.5 pied:r,1 garde:30'),
+    # Concert (T24) : le pack n'a pas de boucle de public ni de chanteur au micro (Dance_Loop est une danse de scène). Base : l'attente
+    # Idle_Loop (respiration), ramenée à une mesure de 4 temps à 120 battements par minute (BAR s) ; le geste est écrit ici (voir foule) :
+    # balancement des hanches et rebond des genoux, mains qui frappent sur chaque temps, bras levés qui ondulent, et le chanteur aux deux
+    # mains sur le pied de micro (deux mesures). Boucles calées sur le temps : le client les joue sur l'horloge de la musique.
+    ('foule_balance', 1, 'Idle_Loop', 6, True, 'bras:7,0,-12 jambes:0.35 paume:-80 foule:balance'),
+    ('foule_tape', 1, 'Idle_Loop', 8, True, 'jambes:0.35 foule:tape'),
+    ('foule_bras', 1, 'Idle_Loop', 6, True, 'jambes:0.35 foule:bras'),
+    ('chanteur', 1, 'Idle_Loop', 5, True, 'jambes:0.35 foule:chant'),
 ]
+BAR = 2.0   # s : une mesure de 4 temps à 120 battements par minute (client/src/audio.ts et shared/concert.ts : BPM)
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
     CLIPS += [('x_trot', 1, 'Jog_Fwd_Loop', 30, True, 'loco dos:0.3 balancier:-46,12,84,100,8,20 pas:0.45,0.55,0.4,0.05,0.1'), ('x_marche2', 1, 'Walk_Formal_Loop', 24, True, 'loco')]
 HEAD_UP = 6.0; HAND_ROLL = -20.0
@@ -293,6 +302,65 @@ def guard(q, pel, sk, deg):
         sh, ha, el = P[:, i('upperarm_' + s)], P[:, i('hand_' + s)], P[:, i('lowerarm_' + s)]; fist = ha + (ha - el) * 0.4; d = fist - sh
         w = (1 - sst(0.42, 0.62, (d * fwd).sum(-1))) * sst(-0.12, 0.02, (d * up).sum(-1))
         pre(q, ARM(s), axq(lat, -deg * w[:, None]))
+def upper(q, axis, deg):
+    """Tourne tout le haut du corps (deg : un angle par image) autour de axis, réparti sur la colonne comme dans straighten."""
+    a = np.broadcast_to(np.asarray(deg, float).reshape(-1, 1), (len(q), 1))
+    pre(q, ['spine_01'], axq(axis, a / 3)); pre(q, ['spine_02'], axq(axis, a * 2 / 3))
+    pre(q, ['spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r'] + ARM('l') + ARM('r'), axq(axis, a))
+
+def reach(q, pel, sk, dirs, s, target, pole):
+    """Bras posé par cinématique inverse (deux os, squelette du profil 0) : la main (poignet) va en target (repère du jeu, une position par
+    image), le coude part du côté de pole (direction). La main prolonge l'avant-bras ; wrists et hands règlent ensuite poignet et paume."""
+    B, par, R, C = sk; i = B.index; P, _ = fkN(q, pel, sk); X = np.array([1.0, 0, 0])
+    iu, il, ih = i('upperarm_' + s), i('lowerarm_' + s), i('hand_' + s); S = P[:, iu]
+    L1 = np.linalg.norm(R[il] - R[iu]); L2 = np.linalg.norm(R[ih] - R[il])
+    v = target - S; d = np.clip(np.linalg.norm(v, axis=-1, keepdims=True), abs(L1 - L2) + 0.01, 0.995 * (L1 + L2)); nv = unit(v)
+    a = (L1 ** 2 - L2 ** 2 + d ** 2) / (2 * d); h = np.sqrt(np.maximum(L1 ** 2 - a ** 2, 0))
+    pp = unit(pole - (pole * nv).sum(-1, keepdims=True) * nv); E = S + nv * a + pp * h; W = S + nv * d
+    du, df = E - S, W - E
+    q[:, iu] = frameq(np.array(dirs['upperarm_' + s]), X, du, df)
+    q[:, il] = frameq(np.array(dirs['lowerarm_' + s]), X, df, -du); q[:, ih] = q[:, il]
+
+def foule(q, pel, sk, dirs, style):
+    """Gestes du concert (T24), écrits sur une base d'attente, sur une mesure (u : 0 → 1, quatre temps) ; le chanteur sur deux.
+    balance : les hanches vont d'un côté à l'autre en deux temps (jambes inclinées, pieds en place), le buste en sens contraire, petit rebond
+    des genoux et hochement de tête sur chaque temps. tape : la même chose plus doux, mains qui se rejoignent devant la poitrine sur chaque temps.
+    bras : bras levés en V au-dessus de la tête, qui ondulent avec le corps et poussent vers le haut sur chaque temps.
+    chant : les deux mains sur le pied de micro devant le menton, la tête penchée vers le micro, balancement lent ; la main gauche s'ouvre vers
+    le public sur la deuxième mesure."""
+    B, par, R, C = sk; i = B.index; n = len(q); bars = 2 if style == 'chant' else 1; u = np.arange(n) / n * bars
+    beat = (1 - np.cos(2 * np.pi * 4 * u)) / 2                           # 0 sur le temps, 1 entre deux temps
+    on = ((1 + np.cos(2 * np.pi * 4 * u)) / 2) ** 3                      # 1 sur le temps, bref
+    X, Y, Z = (np.tile(v, (n, 1)) for v in (np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])))
+    sway = {'balance': 0.06, 'tape': 0.025, 'bras': 0.04, 'chant': 0.02}[style] * np.sin(2 * np.pi * 2 * u / (2 if style == 'chant' else 1))   # hauteurs de hanche
+    knee = {'balance': 7.0, 'tape': 5.0, 'bras': 6.0, 'chant': 3.0}[style] * (1 - beat)    # degrés : genoux pliés sur le temps
+    hip = R[0, 1]; leg = 0.95 * hip
+    pel[:, 2] += sway; tilt = np.degrees(np.arcsin(np.clip(sway * hip / leg, -1, 1)))
+    pre(q, ['thigh_l', 'thigh_r', 'calf_l', 'calf_r'], axq(X, tilt[:, None]))
+    pre(q, ['thigh_l', 'thigh_r'], axq(Z, knee[:, None])); pre(q, ['calf_l', 'calf_r'], axq(Z, -knee[:, None]))
+    upper(q, X, -tilt * (2.2 if style != 'chant' else 1.2))               # le buste penche à l'opposé des hanches
+    nod = {'balance': 7.0, 'tape': 5.0, 'bras': 4.0, 'chant': 5.0}[style] * on
+    pre(q, ['head'], axq(Z, -nod[:, None])); pre(q, ['neck_01'], axq(Z, -nod[:, None] / 2))
+    if style == 'chant': upper(q, Z, -np.full(n, 7.0))                  # penché vers le micro
+    P, _ = fkN(q, pel, sk); ch = q[:, i('spine_03')]; f, up, lat = qrot(ch, X), qrot(ch, Y), qrot(ch, Z)
+    if style == 'balance': return
+    M = (P[:, i('upperarm_l')] + P[:, i('upperarm_r')]) / 2
+    for s, sg in (('l', -1), ('r', 1)):
+        S = P[:, i('upperarm_' + s)]
+        if style == 'tape':
+            gap = 0.02 + 0.13 * (1 - on)[:, None]                          # demi-écart des mains (m)
+            T = M + f * 0.33 - up * (0.04 - 0.02 * beat[:, None]) + lat * sg * gap
+            reach(q, pel, sk, dirs, s, T, -up * 0.8 + lat * sg * 0.35 - f * 0.1)
+        elif style == 'bras':
+            T = S + up * (0.5 + 0.05 * (1 - beat[:, None])) + f * 0.1 + lat * (sg * 0.2 + 0.12 * np.sin(2 * np.pi * 2 * u)[:, None])
+            reach(q, pel, sk, dirs, s, T, lat * sg * 1.0 - f * 0.4)
+        else:
+            Nk = P[:, i('neck_01')]
+            open_ = (sst(0.55, 0.7, u) * (1 - sst(0.9, 1.0, u)))[:, None] if s == 'l' else np.zeros((n, 1))
+            T = Nk + f * 0.21 + up * (0.05 - 0.035 * (s == 'l')) + lat * sg * 0.03   # sur le micro, devant le menton
+            T2 = S + f * 0.32 + lat * sg * 0.28 - up * 0.12
+            reach(q, pel, sk, dirs, s, T * (1 - open_) + T2 * open_, -up * 0.5 + lat * sg * 0.9)
+
 def montage(g, segs, fps, blend=4):
     """Clip monté à partir de morceaux d'autres clips (même pack) : 'Clip:t0-t1,t2-t3|Autre:t0-t1'. Chaque raccord est fondu
     sur quelques images depuis la dernière image du morceau précédent, pour qu'aucune pose ne saute."""
@@ -320,6 +388,8 @@ def build():
         g = packs[pk]; idx, rr, rt = ref[pk]
         segs = [(a, [tuple(map(float, r.split('-'))) for r in b.split(',')]) for a, b in (x.split(':') for x in src.split('|'))] if ':' in src else None
         T = sum(t1 - t0 for _, rs in segs for t0, t1 in rs) if segs else g.duration(src); n = max(2, round(T * fps))
+        fl = next((o[6:] for o in kind.split() if o.startswith('foule:')), None)
+        if fl: n = round(BAR * (2 if fl == 'chant' else 1) * fps)   # la source (respiration) est jouée sur une ou deux mesures
         def take(shift=0.0):
             if segs: gr, gt = montage(g, segs, fps); gr = gr[:, idx]; gt = gt[:, idx]
             else:
@@ -334,6 +404,7 @@ def build():
             return q, p
         q, p = take(); speed = 0.0
         if segs: T = (len(q) - 1) / fps
+        if fl: T = n / fps
         iL, iR, tL, tR = (BONES.index(b) for b in ('foot_l', 'foot_r', 'ball_l', 'ball_r')); refp = toGame(rt)
         if 'loco' in kind:
             s = p[:, iL, 0] - p[:, iR, 0]; c = (s * np.exp(-2j * np.pi * np.arange(n) / n)).sum(); q, p = take(-np.angle(c) / (2 * np.pi))   # phase 0 : pied gauche le plus en avant
@@ -356,6 +427,7 @@ def build():
             if opt.startswith('balancier:'): swing(q, dirs, *map(float, opt[10:].split(',')))
             if opt.startswith('pied:'): sd, kk = opt[5:].split(','); kickleg(q, pel, sd, float(kk), R[0, 1])
             if opt.startswith('garde:'): guard(q, pel, sk, float(opt[6:]))
+            if opt.startswith('foule:'): foule(q, pel, sk, dirs, opt[6:])
         for opt in kind.split():
             if opt.startswith('pas:'):
                 kl, ks, kb, rise, zmin = map(float, opt[4:].split(',')); pel, clear, v = steps(q, pel, clear / hip, sk, T / n, kl, ks, kb, rise, zmin, 'sym' in kind.split()); clear = clear * hip; speed = v / R[0, 1]

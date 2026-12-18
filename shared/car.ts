@@ -53,8 +53,8 @@ export function makeCar(x: number, y: number, h: number): CarState {
   return { x, y, h, vx: 0, vy: 0, steer: 0, slip: 0, vf: 0, hit: 0 };
 }
 
-const CAR_R = 1.0;      // rayon des deux cercles de collision
-const CAR_OFF = 1.25;   // décalage avant/arrière des cercles
+export const CAR_R = 1.0;      // rayon des deux cercles de collision
+export const CAR_OFF = 1.25;   // décalage avant/arrière des cercles
 
 export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): void {
   let cos = Math.cos(s.h), sin = Math.sin(s.h);

@@ -1,0 +1,152 @@
+// Concert (T24) : rendu de la scène, de la chanteuse et de la foule. La règle (places, poussées, horloge) est dans shared/concert.ts.
+// Coût : la scène est fusionnée avec les ornements de la place (matériau partagé vcMetal : aucun appel de dessin en plus), ses
+// projecteurs s'ajoutent au nuage de points des lanternes ; la chanteuse et les quelques spectateurs tout proches de la caméra
+// passent par le rendu des personnages (people.ts) ; les autres spectateurs, un maillage instancié par profil de la foule
+// (4 appels de dessin), au niveau de détail « foule » (≈ 550 à 720 triangles), posés par une ligne de texture partagée par image de boucle.
+// Scène originale : aucune marque, aucun logo, aucun nom d'artiste.
+import * as THREE from 'three';
+import { BAR, MIC, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
+import { groundAt } from '@shared/world';
+import { META } from './humans-data';
+import { CROWD_LOD } from './crowd-data';
+import { mparts, MAT, type MP } from './ornements';
+import { LOOP_SING, type CrowdMesh, type People } from './people';
+
+export const SINGER_PF = 9;                                // profil de la chanteuse (cheveux courts roux), haut rouge sombre
+export const SINGER_SHIRT = 0x7a1f2b;
+const ALU = 0xb9bdc2, BLACK = 0x161618, DECK = 0x232325, CLOTH = 0x1d1f2a, GRILLE = 0x2b2c2f;
+
+// Boîte en coordonnées de la simulation : x0..x1, y0..y1 au sol, z0..z1 en hauteur (rendu en (x, z, -y)).
+const bx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+  new THREE.BoxGeometry(x1 - x0, z1 - z0, y1 - y0).translate((x0 + x1) / 2, (z0 + z1) / 2, -(y0 + y1) / 2);
+// Tube de (xa, ya, za) à (xb, yb, zb), rayon r (coordonnées de la simulation)
+function tube(xa: number, ya: number, za: number, xb: number, yb: number, zb: number, r: number, seg = 5): THREE.BufferGeometry {
+  const a = new THREE.Vector3(xa, za, -ya), b = new THREE.Vector3(xb, zb, -yb), d = b.clone().sub(a), L = d.length();
+  const g = new THREE.CylinderGeometry(r, r, L, seg, 1, true);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  return g;
+}
+
+/** Géométrie de la scène (fusionnée, couleurs RGBA de vcMetal) et positions des lueurs des projecteurs (repère du rendu) avec leur teinte. */
+export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number, number][]; tints: [number, number, number][] } {
+  const P: MP[] = [], add = (g: THREE.BufferGeometry, c: number, m: number = MAT.paint) => P.push([g, c, m]);
+  const S = STAGE, g0 = groundAt(S.x, S.y), top = g0 + S.z, x0 = S.x - S.hw, x1 = S.x + S.hw, y0 = S.y - S.hh, y1 = S.y + S.hh;
+  // Plateau : praticables noirs sur pieds, jupe de molleton devant et sur les côtés, nez de scène gris (gaffer)
+  add(bx(x0, x1, y0, y1, top - 0.06, top), DECK, 0.05);
+  add(bx(x0, x1, y1 - 0.02, y1, g0, top - 0.06), CLOTH, 0);
+  for (const x of [x0, x1 - 0.02]) add(bx(x, x + 0.02, y0, y1, g0, top - 0.06), CLOTH, 0);
+  add(bx(x0, x1, y1 - 0.04, y1 + 0.005, top - 0.005, top + 0.004), 0x8a8a84, 0);
+  add(bx(x0 + 0.1, x1 - 0.1, y0 + 0.02, y0 + 0.1, g0, top - 0.06), 0x111113, 0);
+  // Escalier à l'arrière, côté est
+  for (let k = 0; k < 4; k++) add(bx(x1 - 1.6, x1 - 0.6, y0 - 0.3 * (k + 1), y0 - 0.3 * k, g0, top - (k + 1) * S.z / 4.5), BLACK, 0.3);
+  // Portique alu : deux tours carrées (4 membrures, entretoises) au fond, poutre des projecteurs à 6,2 m au-dessus du plateau
+  const TW = 0.3, ty = y0 + 0.35, H = 6.2;
+  const tower = (cx: number) => {
+    for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(tube(cx + dx * TW / 2, ty + dy * TW / 2, top, cx + dx * TW / 2, ty + dy * TW / 2, top + H, 0.024), ALU, 0.8);
+    for (let z = top + 0.5; z < top + H; z += 0.5) for (const [ax, ay, bx2, by] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]])
+      add(tube(cx + ax * TW / 2, ty + ay * TW / 2, z - 0.25, cx + bx2 * TW / 2, ty + by * TW / 2, z, 0.012, 4), ALU, 0.8);
+    add(bx(cx - 0.3, cx + 0.3, ty - 0.3, ty + 0.3, top, top + 0.03), 0x6b6e72, 0.8);
+  };
+  tower(x0 + 0.3); tower(x1 - 0.3);
+  for (const [dy, dz] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) add(tube(x0 + 0.15, ty + dy * TW / 2, top + H - 0.3 + dz * 0.3, x1 - 0.15, ty + dy * TW / 2, top + H - 0.3 + dz * 0.3, 0.024), ALU, 0.8);
+  for (let x = x0 + 0.6; x < x1 - 0.3; x += 0.5) add(tube(x, ty - TW / 2, top + H - 0.3, x + 0.25, ty + TW / 2, top + H, 0.012, 4), ALU, 0.8);
+  // Toile de fond tendue entre les tours (bleu nuit) jusqu'à 3,8 m, liseré clair en tête ; bande de lumière chaude en pied
+  add(bx(x0 + 0.5, x1 - 0.5, ty - 0.03, ty, top, top + 3.8), 0x262c52, 0);
+  add(bx(x0 + 0.5, x1 - 0.5, ty - 0.04, ty, top + 3.8, top + 3.86), 0x9aa0b0, 0.7);
+  add(bx(x0 + 0.5, x1 - 0.5, ty, ty + 0.02, top, top + 0.06), 0xffb070, MAT.glow);
+  // Projecteurs : six lyres sous la poutre, corps noir, lentille éclairée (ambre, magenta, bleu) orientée vers le plateau
+  const glows: [number, number, number][] = [], tints: [number, number, number][] = [];
+  const COLS: [number, [number, number, number]][] = [[0xffc47a, [1, 0.72, 0.4]], [0xff5fb0, [1, 0.35, 0.7]], [0x7aa8ff, [0.45, 0.6, 1]]];
+  for (let k = 0; k < 6; k++) {
+    const x = x0 + 1.2 + k * (2 * S.hw - 2.4) / 5, z = top + H - 0.55, y = ty + 0.25, [col, t] = COLS[k % 3];
+    add(bx(x - 0.04, x + 0.04, y - 0.05, y + 0.05, z + 0.12, z + 0.3), BLACK, 0.4);
+    add(tube(x, y - 0.12, z + 0.1, x, y + 0.2, z - 0.12, 0.13, 10), BLACK, 0.35);
+    add(tube(x, y + 0.2, z - 0.12, x, y + 0.23, z - 0.14, 0.11, 10), col, MAT.glow);
+    glows.push([x, z - 0.15, -(y + 0.24)]); tints.push(t);
+  }
+  // Deux projecteurs de face au pied des tours, vers le public
+  for (const x of [x0 + 0.3, x1 - 0.3]) { add(tube(x, ty + 0.3, top + 2.2, x, ty + 0.55, top + 2.15, 0.1, 10), BLACK, 0.35); add(tube(x, ty + 0.55, top + 2.15, x, ty + 0.57, top + 2.15, 0.085, 10), 0xfff0d8, MAT.glow); glows.push([x, top + 2.15, -(ty + 0.6)]); tints.push([1, 0.95, 0.85]); }
+  // Retours de scène (wedges) au bord avant
+  for (const x of [S.x - 1.6, S.x + 1.6]) {
+    add(new THREE.BoxGeometry(0.7, 0.32, 0.45).rotateX(-0.45).translate(x, top + 0.17, -(y1 - 0.4)), BLACK, 0.2);
+  }
+  // Pied de micro : embase ronde, tube, pince, micro tourné vers la bouche de la chanteuse
+  const pj = META.profiles[SINGER_PF].joints, mouth = pj[META.bones.indexOf('head')][1] + 0.03;
+  add(new THREE.CylinderGeometry(0.13, 0.14, 0.03, 14).translate(MIC.x, top + 0.015, -MIC.y), BLACK, 0.6);
+  add(tube(MIC.x, MIC.y, top, MIC.x, MIC.y, top + mouth - 0.2, 0.011, 6), 0x2a2a2c, 0.7);
+  add(tube(MIC.x, MIC.y, top + mouth - 0.2, MIC.x, MIC.y - 0.12, top + mouth - 0.05, 0.016, 6), 0x1a1a1c, 0.6);
+  add(new THREE.SphereGeometry(0.03, 8, 6).translate(MIC.x, top + mouth - 0.03, -(MIC.y - 0.14)), 0x55585c, 0.85);
+  // Un clavier sur son pied et un ampli, côté ouest du plateau ; câbles au sol
+  add(bx(x0 + 1.4, x0 + 2.6, y0 + 1.5, y0 + 1.85, top + 0.9, top + 0.98), BLACK, 0.3);
+  add(bx(x0 + 1.45, x0 + 2.55, y0 + 1.72, y0 + 1.82, top + 0.98, top + 0.995), 0xe8e6df, 0.1);
+  for (const x of [x0 + 1.6, x0 + 2.4]) add(tube(x, y0 + 1.6, top, x, y0 + 1.75, top + 0.9, 0.012, 4), ALU, 0.8);
+  add(bx(x1 - 2.4, x1 - 1.7, y0 + 1.2, y0 + 1.6, top, top + 0.55), 0x1c1c1e, 0.25);
+  add(bx(x1 - 2.35, x1 - 1.75, y0 + 1.595, y0 + 1.605, top + 0.08, top + 0.47), GRILLE, 0.1);
+  add(tube(MIC.x, MIC.y, top + 0.005, x1 - 2.0, y0 + 1.6, top + 0.005, 0.008, 4), 0x0c0c0d, 0.2);
+  // Enceintes posées au sol devant les coins du plateau : deux caissons empilés, façade grillagée, deux haut-parleurs et un pavillon
+  for (const [sx, sy, hw, hh] of SPEAKERS) {
+    const g = groundAt(sx, sy);
+    for (let k = 0; k < 2; k++) {
+      const z0 = g + k * 1.12, z1 = z0 + 1.1;
+      add(bx(sx - hw, sx + hw, sy - hh, sy + hh, z0, z1), BLACK, 0.25);
+      add(bx(sx - hw + 0.04, sx + hw - 0.04, sy + hh, sy + hh + 0.01, z0 + 0.04, z1 - 0.04), GRILLE, 0.05);
+      for (const [dz, r] of [[0.3, 0.17], [0.65, 0.17]] as const) add(new THREE.CylinderGeometry(r, r * 0.6, 0.04, 14).rotateX(Math.PI / 2).translate(sx, z0 + dz, -(sy + hh + 0.02)), 0x0e0e10, 0.3);
+      add(bx(sx - 0.2, sx + 0.2, sy + hh, sy + hh + 0.03, z0 + 0.88, z0 + 1.0), 0x0e0e10, 0.3);
+    }
+  }
+  return { geo: mparts(P), glows, tints };
+}
+
+export interface ConcertView {
+  /** t : horloge de la musique (s) ; cam : caméra de l'image ; shown : spectateurs affichés (garde-fou de fluidité) ; poseT : horloge des poses de people.ts. */
+  update(t: number, cam: THREE.Camera, shown: number, poseT: number): void;
+  /** Tests : spectateur porté par chaque place de détail (-1 aucune). */
+  near: Int16Array;
+}
+// Les NEAR spectateurs les plus proches de la caméra, à moins de NEAR_D m, sont dessinés en personnages complets (proches ou lointains
+// selon le plafond de people.ts) ; hystérésis de 1 m pour ne pas échanger les places à chaque image.
+const NEAR_D = 6;
+export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
+  people.look(slotSinger, SINGER_PF, SINGER_SHIRT);
+  const near = new Int16Array(nNear).fill(-1), isNear = new Uint8Array(crowd.n), gh = Float32Array.from({ length: crowd.n }, (_, i) => groundAt(crowd.hx[i], crowd.hy[i]));
+  const cx = (crowd.box[0] + crowd.box[1]) / 2, cy = (crowd.box[2] + crowd.box[3]) / 2;
+  const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
+  const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4();
+  return {
+    near,
+    update(t, cam, shown, poseT) {
+      people.pose(slotSinger, { x: SINGER.x, y: SINGER.y, h: SINGER.h, phase: 0, speed: 0, lift: STAGE.z, loop: LOOP_SING, loopT: (t / (2 * BAR)) % 1 }, poseT);
+      cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      const px = cam.position.x, py = -cam.position.z, visible = frustum.intersectsSphere(sphere);
+      // Places de détail : on garde ceux qui y sont encore, puis on complète par les plus proches
+      for (let k = 0; k < nNear; k++) {
+        const i = near[k]; if (i < 0) continue;
+        if (i >= shown || crowd.out[i] || Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py) > NEAR_D + 1) { isNear[i] = 0; near[k] = -1; }
+      }
+      for (let k = 0; k < nNear; k++) {
+        if (near[k] >= 0) continue;
+        let best = -1, bd = NEAR_D;
+        if (Math.abs(cx - px) < 20 && Math.abs(cy - py) < 20) for (let i = 0; i < shown; i++) {
+          if (isNear[i] || crowd.out[i]) continue;
+          const d = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (d < bd) { bd = d; best = i; }
+        }
+        if (best < 0) break;
+        near[k] = best; isNear[best] = 1; people.look(slotNear + k, CROWD_LOD.profiles[crowd.pf[best]], crowd.shirt[best]);
+      }
+      for (let k = 0; k < nNear; k++) {
+        const i = near[k];
+        if (i < 0) { people.hide(slotNear + k); continue; }
+        people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: 0, loop: crowd.loop[i], loopT: loopPhase(crowd, i, t) }, poseT);
+      }
+      mesh.begin();
+      if (visible) for (let i = 0; i < shown; i++) {
+        if (crowd.out[i] || isNear[i]) continue;
+        // tri par personne (sphère de 1 m autour du buste) : ceux hors du champ ne coûtent aucun triangle
+        const x = specX(crowd, i), y = specY(crowd, i); one.center.set(x, gh[i] + 0.9, -y);
+        if (!frustum.intersectsSphere(one)) continue;
+        mesh.add(crowd.pf[i], specX(crowd, i), specY(crowd, i), gh[i], crowd.h[i], crowd.loop[i], loopPhase(crowd, i, t), crowd.shirt[i]);
+      }
+      mesh.end(visible);
+    },
+  };
+}

@@ -1,7 +1,7 @@
-// Son synthétisé (aucun fichier) : moteur lié à la vitesse, crissement en dérapage.
+// Son synthétisé (aucun fichier) : moteur lié à la vitesse, crissement en dérapage, musique du concert (T24).
 let ctx: AudioContext | null = null;
 let cityGain: GainNode, fountainGain: GainNode;
-let o1: OscillatorNode, o2: OscillatorNode, engGain: GainNode, lp: BiquadFilterNode, skidGain: GainNode;
+let o1: OscillatorNode, o2: OscillatorNode, engGain: GainNode, lp: BiquadFilterNode, skidGain: GainNode, noiseBuf: AudioBuffer;
 
 export function unlockAudio(): void {
   if (ctx) { void ctx.resume(); return; }
@@ -16,6 +16,7 @@ export function unlockAudio(): void {
     o1.start(); o2.start();
     const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    noiseBuf = buf;
     const noise = ctx.createBufferSource(); noise.buffer = buf; noise.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.5;
     skidGain = ctx.createGain(); skidGain.gain.value = 0;
@@ -45,7 +46,7 @@ export function updateAudio(speed: number, throttle: number, slip: number, engin
   skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
 }
 
-export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; } }
+export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; } }
 
 // dist : distance à la fontaine la plus proche (m).
 export function updateAmbience(dist: number): void {
@@ -113,4 +114,45 @@ export function tumble(volume = 1, delay = 0.38): void {
   o.type = 'sine'; o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(36, at + 0.2);
   h.gain.setValueAtTime(0, t); h.gain.setValueAtTime(0.55 * volume, at); h.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
   o.connect(h).connect(ctx.destination); o.start(at); o.stop(at + 0.32);
+}
+
+// --- Concert (T24) : boucle originale synthétisée, jouée sur l'horloge partagée des boucles de danse (shared/concert.ts : 120 battements
+// par minute, mesure de 2 s). Quatre mesures (la mineur, fa, do, sol : une grille courante, sans mélodie) : grosse caisse sur 1 et 3,
+// caisse claire sur 2 et 4, charleston en croches, basse sur la fondamentale, accords plaqués à contretemps, nappe douce.
+// Aucun morceau ni air existant. Volume selon la distance à la scène, coupé au-delà de 60 m (rien n'est alors programmé).
+const STEP16 = 0.125, CHORDS = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]];   // notes MIDI des quatre accords
+const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+let musBus: GainNode | null = null, musLp: BiquadFilterNode, musNext = -1;
+function tone(type: OscillatorType, f: number, at: number, dur: number, vol: number, f1 = f, cut = 0): void {
+  const c = ctx!, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, at);
+  if (f1 !== f) o.frequency.exponentialRampToValueAtTime(f1, at + dur * 0.6);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.005); g.gain.exponentialRampToValueAtTime(0.0008, at + dur);
+  let out: AudioNode = g;
+  if (cut) { const f2 = c.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = cut; g.connect(f2); out = f2; }
+  o.connect(g); out.connect(musBus!); o.start(at); o.stop(at + dur + 0.02);
+}
+function hiss(at: number, dur: number, vol: number, type: BiquadFilterType, f: number): void {
+  const c = ctx!, src = c.createBufferSource(), bq = c.createBiquadFilter(), g = c.createGain(); src.buffer = noiseBuf;
+  bq.type = type; bq.frequency.value = f; bq.Q.value = 0.8; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0008, at + dur);
+  src.connect(bq).connect(g).connect(musBus!); src.start(at, Math.random() * 0.5); src.stop(at + dur + 0.02);
+}
+function musStep(k: number, at: number): void {
+  const s = k % 16, ch = CHORDS[Math.floor(k / 16) % 4], root = ch[0] - 24;
+  if (s === 0 || s === 8 || (s === 11 && (k >> 4) % 2 === 1)) tone('sine', 130, at, 0.3, 0.9, 42);           // grosse caisse
+  if (s === 4 || s === 12) { hiss(at, 0.18, 0.35, 'bandpass', 1900); tone('triangle', 200, at, 0.09, 0.25, 150); }   // caisse claire
+  if (s % 2 === 0) hiss(at, s === 14 ? 0.16 : 0.035, s % 4 === 2 ? 0.09 : 0.06, 'highpass', 7500);          // charleston
+  if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) tone('sawtooth', hz(s === 14 ? root + 7 : root), at, 0.22, 0.2, hz(s === 14 ? root + 7 : root), 420);   // basse
+  if (s === 2 || s === 6 || s === 10 || s === 14) for (const m of ch) tone('square', hz(m), at, 0.16, 0.035, hz(m), 1800);   // accords plaqués
+  if (s === 0) for (const m of ch) { tone('sine', hz(m + 12), at, 1.9, 0.025); tone('sine', hz(m + 12) * 1.004, at, 1.9, 0.02); }   // nappe
+}
+/** dist : distance de l'auditeur à la scène (m) ; t : horloge des boucles de danse (s). */
+export function updateConcert(dist: number, t: number): void {
+  if (!ctx) return;
+  const k = Math.max(0, 1 - dist / 60), vol = 0.32 * k ** 1.7;
+  if (!musBus) { musBus = ctx.createGain(); musBus.gain.value = 0; musLp = ctx.createBiquadFilter(); musLp.type = 'lowpass'; musLp.frequency.value = 2000; musBus.connect(musLp).connect(ctx.destination); }
+  musBus.gain.setTargetAtTime(vol, ctx.currentTime, 0.3); musLp.frequency.setTargetAtTime(700 + 11000 * k * k, ctx.currentTime, 0.3);   // de loin, les aigus se perdent
+  if (vol < 0.002) { musNext = -1; return; }
+  const end = Math.floor((t + 0.3) / STEP16);
+  for (let j = Math.max(musNext, Math.ceil(t / STEP16)); j <= end; j++) musStep(j, ctx.currentTime + (j * STEP16 - t));
+  musNext = end + 1;
 }
