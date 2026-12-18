@@ -95,6 +95,8 @@ export function connect(getHello: () => object): void {
 
 function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 export const sendState = (o: object) => tx({ t: 'st', ...o });
+// Tests seulement (window.__game.wire) : message brut, pour vérifier que le serveur refuse les messages forgés
+export const sendRaw = (o: object) => tx(o);
 export const sendRelease = (i: number, x: number, y: number, h: number) => tx({ t: 'release', i, x, y, h });
 export const sendHit = (to: number, vx: number, vy: number) => tx({ t: 'hit', to, vx, vy });
 export const sendProp = (i: number, dx: number, dy: number) => tx({ t: 'prop', i, dx: +dx.toFixed(2), dy: +dy.toFixed(2) });

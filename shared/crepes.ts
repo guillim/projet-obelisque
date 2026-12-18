@@ -51,9 +51,7 @@ const ARRIVE = 0.6, DROP = 3, ME_LEAVE = 2.5, ME_JOIN = 1.0, ME_AWAY_T = 1.5;
 // patience (PAT_MIN à PAT_MAX s d'attente sans service) avant de renoncer. Sorti : il revient à pied par la porte arrière ;
 // téléporté à son poste seulement en dernier recours, après V_LOST s dehors.
 export const PAT_MIN = 12, PAT_MAX = 40, V_LOST = 40;
-// Séparation : deux personnes debout près du camion ne se tiennent pas à moins de SEP m (centres) ; en chemin vers la file,
-// on s'écarte de qui est déjà là (AVOID m).
-export const SEP = 0.7, AVOID = 1.1, NEAR_TRUCK = 12;
+
 
 // Place k de la file : en partant du comptoir vers l'ouest, avec une légère courbe.
 export function slot(k: number, out: { x: number; y: number }): { x: number; y: number } {
@@ -71,7 +69,7 @@ export interface Crepes {
 }
 export function makeCrepes(n: number, seed = 1337): Crepes {
   return { n, clock: 1000, line: [], arr: new Float64Array(n + 1).fill(-1), leave: new Float64Array(n + 1), stay: new Float64Array(n + 1).fill(-1), cd: new Float32Array(n + 1), hold: new Float32Array(n + 1),
-    away: 0, lastLeave: -1e9, attract: 0, r: seed >>> 0 || 1, served: 0, vout: 0, gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0 })),
+    away: 0, lastLeave: -1e9, attract: 0, r: seed >>> 0 || 1, served: 0, vout: 0, gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true })),
     pat: new Float32Array(n + 1), idle: new Float32Array(n + 1), open: true, quit: 0 };
 }
 const rnd = (q: Crepes) => (q.r = (q.r * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -182,7 +180,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       // un petit groupe fait la queue avec son meneur (peds.ts : ils se tiennent à côté de lui) et repart avec lui, chacun sa crêpe
       if (k !== ME) for (let j = 0; j < Math.min(shown, q.n); j++) if (peds[j].lead === k && peds[j].down <= 0 && Math.hypot(peds[j].st.x - b.x, peds[j].st.y - b.y) < 3) q.hold[j] = HOLD_T;
       if (k === ME) mine = true;
-      else { const p = peds[k]; p.tx = p.st.x; p.ty = p.st.y; p.wait = 0.6; }       // il repart : nouvelle destination dans sa zone (peds.ts)
+      else { const p = peds[k]; p.tx = COUNTER.x - 1.2; p.ty = COUNTER.y + 4.5; p.wait = 0; }   // il repart aussitôt vers le nord, en dégageant le comptoir pour le suivant
     }
   }
   // Arrivées, et consignes de marche vers sa place
@@ -195,13 +193,6 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     if (q.arr[k] < 0 && detour(s.x, s.y, S.x, S.y, W2)) { const ex = W2.x - s.x, ey = W2.y - s.y, e = Math.hypot(ex, ey) || 1; g.dx = ex / e; g.dy = ey / e; g.speed = p.speed; }
     else if (d > 0.2) { g.dx = dx / d; g.dy = dy / d; g.speed = q.arr[k] >= 0 ? Math.min(0.9, 0.4 + d) : p.speed; }
     else { g.dx = g.dy = 0; g.speed = 0; }
-    // en chemin, ou en remontant la file : s'écarter de qui se tient déjà là (sans passer au travers de la file)
-    if (g.speed > 0) {
-      let ax = 0, ay = 0;
-      for (const o of q.line) { if (o === k) continue; const b = o === ME ? me : peds[o].st; if (!b) continue;
-        const ox = s.x - b.x, oy = s.y - b.y, od = Math.hypot(ox, oy); if (od < AVOID && od > 1e-3) { const w = (1 - od / AVOID) * 1.4; ax += ox / od * w; ay += oy / od * w; } }
-      if (ax || ay) { const nx = g.dx + ax, ny = g.dy + ay, nm = Math.hypot(nx, ny) || 1; g.dx = nx / nm; g.dy = ny / nm; }
-    }
     go[k] = g;
     if (q.arr[k] >= 0 && d < ARRIVE && Math.hypot(s.vx, s.vy) < 0.4) {               // à sa place : tourné vers le camion
       let a = Math.atan2(COUNTER.y - s.y, T.x - s.x) - s.h; a = Math.atan2(Math.sin(a), Math.cos(a)); s.h += a * Math.min(1, 5 * dt);
@@ -244,20 +235,3 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   return mine;
 }
 
-// Séparation près du camion (après le pas des promeneurs) : deux corps debout à moins de SEP m s'écartent chacun de la moitié du
-// recouvrement ; contre moi, seul le promeneur s'écarte (ma position est celle de mon téléphone). fix : recolle au décor après la poussée
-// (collideStatics, passé par l'appelant : ce fichier n'importe pas walker.ts, qui importe world.ts, qui importe ce fichier).
-const upright = (p: Ped) => p.down <= 0 && p.tilt <= 0.05 && !aloft(p) && p.lg.dur <= 0;
-export function separate(peds: Ped[], shown: number, me: { x: number; y: number } | null, fix?: (s: Ped['st']) => void): void {
-  const n = Math.min(shown, peds.length), near = (s: Ped['st']) => Math.abs(s.x - T.x) < NEAR_TRUCK && Math.abs(s.y - T.y) < NEAR_TRUCK;
-  for (let i = 0; i < n; i++) {
-    const a = peds[i], A = a.st; if (!upright(a) || !near(A)) continue;
-    for (let j = 0; j < n; j++) {
-      if (j === i) continue; const b = peds[j], B = b.st; if (!upright(b) || (j < i && near(B))) continue;   // chaque paire une fois
-      const dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx, dy); if (d >= SEP) continue;
-      const ux = d > 1e-4 ? dx / d : Math.cos(i * 2.4), uy = d > 1e-4 ? dy / d : Math.sin(i * 2.4), h = (SEP - d) / 2;
-      A.x += ux * h; A.y += uy * h; B.x -= ux * h; B.y -= uy * h; fix?.(A); fix?.(B);
-    }
-    if (me) { const dx = A.x - me.x, dy = A.y - me.y, d = Math.hypot(dx, dy); if (d < SEP && d > 1e-4) { A.x += dx / d * (SEP - d); A.y += dy / d * (SEP - d); fix?.(A); } }
-  }
-}

@@ -1,10 +1,12 @@
 // Un câlin fait un ami (T22) : suivre, défendre, fin au bout de 2 min, 3 amis au plus, attente de 20 s pendant la voiture.
 import { describe, expect, it } from 'vitest';
 import { A_KICK, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, M_CHASE, M_HOLD, NPC_FIRE, NPC_GO, NPC_STEER, onPunched, stepMind, type Mind } from '@shared/npc';
-import { befriend, defend, FOLLOW, F_GO, F_NONE, F_STAND, FRIEND_DIST, FRIEND_MAX, FRIEND_T, FRIEND_WAIT, friendsOf, rescue, stepFriend, type Lead } from '@shared/friend';
-import { makeBody } from '@shared/peds';
+import { befriend, defend, FOLLOW, F_GO, F_NONE, F_STAND, FRIEND_DIST, FRIEND_MAX, FRIEND_PROVOKED, FRIEND_T, FRIEND_WAIT, friendsOf, provokedBy, rescue, stepFriend, type Lead } from '@shared/friend';
+import { makeBody, makePeds, stepPeds, zoneAt, type PedGo } from '@shared/peds';
+import { PED_ZONES } from '@shared/world';
 import { makeWalker } from '@shared/walker';
-import { PUNCH_REACH } from '@shared/punch';
+import { PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
+import { KICK_REACH, KICK_STEP } from '@shared/kick';
 
 const DT = 1 / 60, ME = -2, BOB = -107;
 const body = (x: number, y: number) => makeBody(makeWalker(x, y, 0));
@@ -53,19 +55,47 @@ describe('un câlin fait un ami', () => {
       if (r === NPC_FIRE) fired = s;
       if (r === NPC_STEER) { friend.st.x += NPC_GO.dx * NPC_GO.speed * DT; friend.st.y += NPC_GO.dy * NPC_GO.speed * DT; }
     }
-    expect(fired).toBeGreaterThan(10);                                          // un temps de réaction, puis il y va
-    expect(fired).toBeLessThan(120);
-    expect(Math.hypot(friend.st.x - bully.st.x, friend.st.y - bully.st.y)).toBeLessThanOrEqual(PUNCH_REACH * 1.2);
+    expect(fired).toBeGreaterThan(13);                                          // un temps de réaction (0,25 s), puis il accourt
+    expect(fired).toBeLessThan(33);                                             // geste lancé en moins de 0,55 s depuis 2,8 m (revue T22 : pas 1 s)
+    expect(Math.hypot(friend.st.x - bully.st.x, friend.st.y - bully.st.y)).toBeLessThanOrEqual(Math.max(PUNCH_REACH + PUNCH_STEP, KICK_REACH + KICK_STEP));   // portée du joueur, pas compris
     mindFired(m);
     expect(rescue(minds, ME, 7, () => true)).toBe(0);                           // délai de défense : pas d'enchaînement
     // Jamais avec un inconnu : si quelqu'un d'autre s'en prend déjà à l'agresseur, il reste à sa place
     m = makeMind(9); const stranger = makeMind(10); stranger.mode = M_CHASE; stranger.act = A_PUNCH; stranger.to = 7;
     befriend(m, [m, stranger], ME); expect(defend(m, [m, stranger], 7)).toBe(false);
-    // Deux amis au plus sur un même agresseur
+    // Un seul ami sur un même agresseur : avec la personne défendue, jamais plus de deux contre un
     const ms = makeMinds(3, 5); for (const q of ms) befriend(q, ms, ME);
-    expect(rescue(ms, ME, 7, () => true)).toBe(2);
+    expect(rescue(ms, ME, 7, () => true)).toBe(1);
     // Trop loin (near faux) : il ne vient pas
     const far = makeMind(12); befriend(far, [far], ME); expect(rescue([far], ME, 7, () => false)).toBe(0);
+  });
+
+  it('ils ne défendent qu\'une victime : pas si la personne suivie a frappé l\'agresseur ou son groupe dans les 8 s', () => {
+    const ms = makeMinds(2, 6); for (const q of ms) befriend(q, ms, ME);
+    const hits = new Map<number, number>([[7, 100]]), at = (k: number) => hits.get(k) ?? -1e9;
+    expect(provokedBy(at, 7, [], 100 + FRIEND_PROVOKED - 0.5)).toBe(true);
+    expect(rescue(ms, ME, 7, () => true, provokedBy(at, 7, [], 105))).toBe(0);
+    expect(provokedBy(at, 9, [9, 7, 8], 105)).toBe(true);                        // j'ai frappé 7, son compagnon 9 me frappe : pas de défense
+    expect(provokedBy(at, 9, [9, 8], 105)).toBe(false);
+    expect(provokedBy(at, 7, [], 100 + FRIEND_PROVOKED + 0.1)).toBe(false);
+    expect(rescue(ms, ME, 7, () => true, provokedBy(at, 7, [], 109))).toBe(1);
+  });
+
+  it('un ami qui suit en courant ne traverse personne et ne descend pas du trottoir', () => {
+    const peds = makePeds(3, 9), z = PED_ZONES[0];
+    for (const p of peds) { p.lead = -1; p.grp = -1; p.zone = 0; p.wait = 99; p.st.vx = p.st.vy = 0; }
+    const f = peds[0], o = peds[1]; o.st.x = 0; o.st.y = 2; f.st.x = 0; f.st.y = -1; peds[2].st.x = 5; peds[2].st.y = 40;
+    const go: (PedGo | null)[] = [{ dx: 0, dy: 1, speed: 6.4, sep: true, keep: true }, null, null];
+    let minD = 1e9;
+    for (let s = 0; s < 120; s++) { o.wait = 99; stepPeds(peds, [], DT, go); minD = Math.min(minD, Math.hypot(f.st.x - o.st.x, f.st.y - o.st.y)); }
+    expect(minD).toBeGreaterThanOrEqual(0.49);                                   // jamais à travers le promeneur arrêté sur son chemin
+    // Vers la chaussée, la personne suivie sur le même trottoir : il s'arrête au bord de sa zone
+    f.st.x = z[1] - 0.5; f.st.y = 0; go[0] = { dx: 1, dy: 0, speed: 3, sep: true, keep: true };
+    for (let s = 0; s < 120; s++) stepPeds(peds, [], DT, go);
+    expect(zoneAt(f.st.x, f.st.y)).toBe(0); expect(f.st.x).toBeLessThanOrEqual(z[1] + 1e-6);
+    go[0] = { dx: 1, dy: 0, speed: 3, sep: true, keep: false };                  // elle traverse : il la suit sur la chaussée
+    for (let s = 0; s < 60; s++) stepPeds(peds, [], DT, go);
+    expect(f.st.x).toBeGreaterThan(z[1] + 0.5);
   });
 
   it('l\'amitié dure 2 minutes, puis il retourne à sa vie ; un nouveau câlin la relance', () => {
