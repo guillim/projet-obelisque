@@ -14,6 +14,8 @@ import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_
 import { BLOCKS, ISLAND, PLAZA, pushFromProps, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
+import { buildCrepes } from './crepes';
+import { makeCrepes, seedCrepes, stepCrepes } from '@shared/crepes';
 import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_TAKE, ACT_TAKEN, actDuration, buildPeople } from './people';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP, stepStagger } from '@shared/punch';
 import { holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, RISE_RATE, TAKE_GRAB, TAKE_HOLD, TAKE_REACH, TAKE_SAFE_NET } from '@shared/takedown';
@@ -73,6 +75,9 @@ minds.forEach((m, i) => { m.g = peds[i].grp; });                                
 const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977 }, cands: Cand[] = [];
 for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
 const avoid: { x: number; y: number; fast: boolean }[] = [];
+// Camion à crêpes (T26) : file d'attente (shared/crepes.ts, locale comme les promeneurs) et son rendu
+const crepes = makeCrepes(PED_N), crepeView = buildCrepes(scene);
+seedCrepes(crepes, peds);
 const honkAt = new Float64Array(AI_N);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
 const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);
@@ -471,6 +476,8 @@ function stepNpcs(): void {
   for (let i = 0; i < crowdShown; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) });
   if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) });
   spontaneous(spontRng, allMinds, cands, crowdShown, k => k === K_ME, DT);
+  // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
+  if (stepCrepes(crepes, peds, crowdShown, pedGo, mode === 'foot' && meBody.down <= 0 ? walker : null, DT)) ding();
 }
 
 function step(): void {
@@ -795,6 +802,7 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
+  crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1);
   void top; people.commit(camera.position.x, camera.position.z, camera);
   renderer.render(scene, camera);
 }
@@ -874,6 +882,7 @@ if (TEST) {
     minds, dummyMind, crowd: () => crowdShown, A_PUNCH, A_TAKE, A_HUG,
     // Force un personnage (promeneur i, ou -1 le mannequin) à aller faire un geste à une cible (clé : promeneur ≥ 0, -1 mannequin, -2 moi)
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
+    crepes,
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     emote, emo, emoWheel, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
   };
