@@ -9,7 +9,7 @@
 // Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CHANTIERS, groundAt, HERAS_LINES, HERAS_PANEL, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, VAUBAN_HALF } from '@shared/world';
+import { CHANTIERS, groundAt, HERAS_LINES, HERAS_PANEL, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAUBAN_HALF } from '@shared/world';
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -30,9 +30,9 @@ function indexed(g: THREE.BufferGeometry): THREE.BufferGeometry {
 function whiteUv(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const uv = g.attributes.uv, [wu, wv] = uvOf('white', 0.5, 0.5); for (let i = 0; i < uv.count; i++) uv.setXY(i, wu, wv); return g;
 }
-function paint(g: THREE.BufferGeometry, c: number | ((y: number) => number)): THREE.BufferGeometry {
+function paint(g: THREE.BufferGeometry, c: number | ((y: number, x: number) => number)): THREE.BufferGeometry {
   indexed(g); const p = g.attributes.position, arr = new Float32Array(p.count * 3), uv = g.attributes.uv, [wu, wv] = uvOf('white', 0.5, 0.5);
-  for (let i = 0; i < p.count; i++) { col.setHex(typeof c === 'number' ? c : c(p.getY(i))); arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; uv.setXY(i, wu, wv); }
+  for (let i = 0; i < p.count; i++) { col.setHex(typeof c === 'number' ? c : c(p.getY(i), p.getX(i))); arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; uv.setXY(i, wu, wv); }
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
 }
 const tone = (c: number, k: number) => col.setHex(c).multiplyScalar(k).getHex();
@@ -132,34 +132,49 @@ function herasRect([x0, x1, y0, y1]: [number, number, number, number], seed: num
 
 
 // ---------- Tranchée du tunnel sud ----------
-// Murs de béton gris tachés de coulures, plus sombres vers le fond ; chaussée d'asphalte qui descend vers l'ouest jusqu'à la
-// bouche noire du tunnel ; luminaires en caisson ; glissières béton blanches (profil « Jersey ») tout autour, éraflées, avec
-// une main courante galvanisée côté promenade. Le sol est percé au-dessus (scene.ts : trouSol).
+// Murs de béton gris salis (coulures sous le couronnement, éclaboussures de boue au pied, panneaux de paroi de teintes
+// inégales), plus sombres vers le fond ; chaussée d'asphalte qui part du niveau de la place à l'est (une marche de 0,3 m
+// sous la glissière) et descend vers l'ouest jusqu'à la bouche noire du tunnel ; luminaires en caisson ; glissières béton
+// (profil « Jersey ») jointives tout autour, salies en pied, éraflées, avec une main courante galvanisée côté promenade.
+// Le sol est percé au-dessus (scene.ts : trouSol). Construite une seule fois (dans contents).
 export const trenchHole = (): [number, number][][] => TRENCH ? [[[TRENCH.x0, TRENCH.y0], [TRENCH.x1, TRENCH.y0], [TRENCH.x1, TRENCH.y1], [TRENCH.x0, TRENCH.y1]]] : [];
-function jersey(len: number, k: number): THREE.BufferGeometry {
-  const s = new THREE.Shape([[-0.3, 0], [0.3, 0], [0.3, 0.07], [0.19, 0.3], [0.08, 0.81], [-0.08, 0.81], [-0.19, 0.3], [-0.3, 0.07]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }).translate(0, 0, -len / 2).rotateY(Math.PI / 2);
-  return paint(g, y => tone(y < 0.12 ? 0x9e9b93 : 0xd6d4cc, k));
+const c2 = new THREE.Color(), c3 = new THREE.Color();
+const mix = (a: number, b: number, t: number, k = 1) => c2.setHex(a).lerp(c3.setHex(b), Math.max(0, Math.min(1, t))).multiplyScalar(k).getHex();
+// Glissière de longueur len le long de x local, base 2 × TRENCH_JW ; quatre tronçons pour que la crasse varie en long.
+function jersey(len: number, k: number, seed: number): THREE.BufferGeometry {
+  const w = TRENCH_JW, s = new THREE.Shape([[-w, 0], [w, 0], [w, 0.07], [0.19, 0.3], [0.08, 0.81], [-0.08, 0.81], [-0.19, 0.3], [-w, 0.07]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: len, steps: 4, bevelEnabled: false }).translate(0, 0, -len / 2).rotateY(Math.PI / 2);
+  // pied gris-brun (boue des roues et de la pluie) qui remonte plus ou moins haut selon l'endroit ; tête un peu grisée
+  return paint(g, (y, x) => { const n = 0.5 + 0.5 * Math.sin(x * 1.7 + seed) * Math.sin(x * 0.63 + seed * 2.1), dirt = Math.max(0, 1 - (y - 0.04) / (0.45 + 0.4 * n)) * (0.75 + 0.25 * n) + 0.2 * (1 - n);
+    return y < 0.06 ? mix(0x7d776b, 0x4f483d, 0.6 + 0.4 * n, k) : mix(y > 0.78 ? 0xbebbb2 : 0xd2d0c7, 0x6e6452, dirt, k); });
 }
 function trenchParts(out: THREE.BufferGeometry[]): void {
   if (!TRENCH) return;
-  const { x0, x1, y0, y1, depth } = TRENCH, r = rng(17), top = SLAB_H;
-  const floorAt = (x: number) => -1.6 - (depth - 1.6) * (x1 - x) / (x1 - x0);    // pente vers l'ouest
-  // murs : bandes de 2 m, teinte par bande, coulures sombres ; plus sombre vers le fond (lumière qui manque)
+  const { x0, x1, y0, y1, depth } = TRENCH, r = rng(17), top = SLAB_H, fE = -0.2;
+  const floorAt = (x: number) => -depth + (fE + depth) * (x - x0) / (x1 - x0);    // rampe : du niveau de la place (est) au tunnel (ouest)
+  // murs : panneaux de 2 m, teinte par panneau et par arête ; quatre rangées de sommets : couronnement clair, ligne de
+  // coulures sombre juste dessous (plus marquée sur un panneau sur trois), béton qui s'assombrit vers le fond, pied boueux.
   const wall = (ax: number, ay: number, bx: number, by: number) => {
     const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(L / 2)), ux = (bx - ax) / L, uy = (by - ay) / L;
     for (let k = 0; k < n; k++) {
       const xa = ax + ux * L * k / n, ya = ay + uy * L * k / n, xb = ax + ux * L * (k + 1) / n, yb = ay + uy * L * (k + 1) / n;
-      const fa = Math.min(floorAt(xa), floorAt(xb)) - 0.05, kk = 0.86 + r() * 0.2, streak = r() < 0.35;
-      // quad vertical vu depuis l'intérieur de la tranchée (sens des sommets choisi pour que la face regarde vers le centre)
-      const g = new THREE.BufferGeometry(), P = [xa, top, -ya, xb, top, -yb, xb, fa, -yb, xa, top, -ya, xb, fa, -yb, xa, fa, -ya];
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
-      const c = new Float32Array(18);
-      for (let i = 0; i < 6; i++) { const y = P[i * 3 + 1], d = Math.min(1, (top - y) / depth); col.setHex(0xb3b0a8).multiplyScalar(kk * (1 - 0.62 * Math.pow(d, 0.7)) * (streak && y < top - 0.2 ? 0.8 : 1)); c.set([col.r, col.g, col.b], i * 3); }
-      g.setAttribute('color', new THREE.BufferAttribute(c, 3)); out.push(whiteUv(indexed(g)));
-      // luminaire en caisson tous les 6 m, sous le couronnement
-      if (k % 3 === 1) { const mx = (xa + xb) / 2, my = (ya + yb) / 2, nx = -uy, ny = ux;
-        out.push(paint(box(0.9, 0.14, 0.12).rotateY(Math.atan2(uy, ux)).translate(mx + nx * 0.07, top - 1.0, -(my + ny * 0.07)), 0xe9eef2)); }
+      const kk = 0.84 + r() * 0.2, P: number[] = [], C: number[] = [], M = 4;
+      for (let m = 0; m < M; m++) {
+        const x = xa + (xb - xa) * m / (M - 1), y = ya + (yb - ya) * m / (M - 1), streak = r() < 0.4;
+        const f = floorAt(x) - 0.05, j = kk * (0.94 + r() * 0.12), d = (top - f) / depth, h1 = Math.max(f, top - 0.3 - r() * 0.2);
+        const rows: [number, number][] = [[top, mix(0xbdbab2, 0xbdbab2, 0, j * 0.97)],
+          [h1, mix(0xb3b0a8, 0x5f5a50, streak ? 0.55 + r() * 0.2 : 0.2 + r() * 0.15, j)],
+          [Math.min(h1, f + 0.7 + r() * 0.5), mix(0xb3b0a8, 0x6b6153, (streak ? 0.45 : 0.3) + r() * 0.15, j * (1 - 0.55 * Math.pow(d, 0.7)))],
+          [f, mix(0x6b6153, 0x3f392f, 0.5, j * (1 - 0.45 * Math.pow(d, 0.7)))]];
+        for (const [h, c] of rows) { P.push(x, h, -y); col.setHex(c); C.push(col.r, col.g, col.b); }
+      }
+      // quatre sommets par colonne (haut → bas), M colonnes ; faces tournées vers le centre (sens du contour)
+      const I: number[] = []; for (let m = 0; m < M - 1; m++) for (let i = 0; i < 3; i++) { const a = m * 4 + i, b = a + 4; I.push(a, b, b + 1, a, b + 1, a + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+      g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); out.push(whiteUv(indexed(g)));
+      // luminaire en caisson tous les 6 m, sous le couronnement, là où la paroi est assez haute
+      const mx = (xa + xb) / 2, my = (ya + yb) / 2, nx = -uy, ny = ux;
+      if (k % 3 === 1 && floorAt(mx) < top - 2.6) out.push(paint(box(0.9, 0.14, 0.12).rotateY(Math.atan2(uy, ux)).translate(mx + nx * 0.07, top - 1.0, -(my + ny * 0.07)), 0xe9eef2));
     }
   };
   // contour parcouru pour que la face de chaque mur regarde vers l'intérieur
@@ -179,23 +194,25 @@ function trenchParts(out: THREE.BufferGeometry[]): void {
   const fw = floorAt(x0), mid = (y0 + y1) / 2, ow = (y1 - y0) - 1.6;
   out.push(paint(box(0.05, Math.min(4.4, top - fw - 0.6), ow, x0 + 0.04, fw + Math.min(4.4, top - fw - 0.6) / 2, -mid), 0x07080a));
   out.push(paint(box(0.4, 0.5, ow + 0.4, x0 + 0.2, fw + 4.65, -mid), 0x8f8c85));
-  // glissières Jersey (4 m) sur les quatre bords, posées à 0,35 m du vide ; éraflures sombres ; main courante au nord
+  // glissières Jersey (4 m) sur les quatre bords, à TRENCH_J - TRENCH_JW du vide (axe) : les longues courent jusqu'aux coins
+  // extérieurs, les courtes s'appuient contre elles (coins fermés). Parcours tel que +z local regarde vers l'extérieur
+  // (éraflures côté promenade) ; main courante au nord.
   const jRun = (ax: number, ay: number, bx: number, by: number, rail: boolean) => {
     const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(L / 4)), h = Math.atan2(by - ay, bx - ax);
     for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = groundAt(x, y);
-      const j = jersey(L / n - 0.03, 0.9 + r() * 0.12); j.applyMatrix4(T(x, z, y, h)); out.push(j);
-      if (r() < 0.5) out.push(paint(box(0.5 + r() * 1.4, 0.05, 0.02, (r() - 0.5) * 2, 0.35 + r() * 0.15, 0.175).applyMatrix4(T(x, z, y, h)), 0x3a3836));
+      const j = jersey(L / n - 0.03, 0.9 + r() * 0.12, r() * 6.28); j.applyMatrix4(T(x, z, y, h)); out.push(j);
+      if (r() < 0.5) out.push(paint(box(0.5 + r() * 1.4, 0.025, 0.02, (r() - 0.5) * 2, 0.35 + r() * 0.15, 0.175).applyMatrix4(T(x, z, y, h)), 0x6f6a62));   // éraflure grise
       if (rail) { out.push(paint(box(0.05, 0.42, 0.05, -L / n / 2 + 0.2, 1.02, 0).applyMatrix4(T(x, z, y, h)), 0x9aa0a3)); out.push(paint(box(L / n, 0.05, 0.05, 0, 1.22, 0).applyMatrix4(T(x, z, y, h)), 0x9aa0a3)); }
     }
   };
-  const o = 0.35;
-  jRun(x0 - o, y1 + o, x1 + o, y1 + o, true); jRun(x0 - o, y0 - o, x1 + o, y0 - o, false);
-  jRun(x1 + o, y0 - o + 0.6, x1 + o, y1 + o - 0.6, false); jRun(x0 - o, y0 - o + 0.6, x0 - o, y1 + o - 0.6, false);
+  const J = TRENCH_J, o = TRENCH_J - TRENCH_JW, e = o - TRENCH_JW;
+  jRun(x1 + J, y1 + o, x0 - J, y1 + o, true); jRun(x0 - J, y0 - o, x1 + J, y0 - o, false);
+  jRun(x1 + o, y0 - e, x1 + o, y1 + e, false); jRun(x0 - o, y1 + e, x0 - o, y0 - e, false);
 }
 /** Tag rouge sur la glissière côté promenade (photo du 21 nov. 2026) : centre, normale ; case 2 de l'atlas des tags. */
 export function trenchTag(): [THREE.Vector3, THREE.Vector3] | null {
   if (!TRENCH) return null;
-  const x = TRENCH.x0 + (TRENCH.x1 - TRENCH.x0) * 0.62, y = TRENCH.y1 + 0.35 + 0.2;
+  const x = TRENCH.x0 + (TRENCH.x1 - TRENCH.x0) * 0.62, y = TRENCH.y1 + TRENCH_J - TRENCH_JW + 0.2;
   return [new THREE.Vector3(x, groundAt(x, y) + 0.42, -y), new THREE.Vector3(0, 0.25, -1).normalize()];
 }
 
@@ -253,12 +270,14 @@ function bakeLight(g: THREE.BufferGeometry): THREE.BufferGeometry {
     c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * 0.99, c.getZ(i) * k * 0.97); }
   return g;
 }
-/** Tout le décor fixe temporaire : deux maillages (moitiés nord et sud de la place), un matériau sans lumière par pixel. */
+/** Tout le décor fixe temporaire : deux maillages (moitiés nord et sud de la place), un matériau sans lumière par pixel.
+ *  Les clôtures Heras ne reçoivent donc pas l'ombre dynamique du joueur : essayé en Lambert dans un maillage à part
+ *  (revue D-6, 18 déc.), +2 à +6 % de temps d'image sur les vues des chantiers, de la place et oblique ; abandonné. */
 export function tempMeshes(): THREE.Mesh[] {
   const parts: THREE.BufferGeometry[] = [];
   CHANTIERS.forEach((c, i) => herasRect(c, 40 + i * 11, parts));
   HERAS_LINES.forEach(([x0, y0, x1, y1], i) => herasLine(x1, y1, x0, y0, 90 + i * 7, i === 0 ? 4 : 0, i === 0 ? 0.15 : 0, parts));   // parcourues à l'envers : pictogrammes vers la place
-  trenchParts(parts); contents(parts);
+  contents(parts);   // la tranchée est construite dans contents, une seule fois
   if (!parts.length) return [];
   const halves: THREE.BufferGeometry[][] = [[], []], c = new THREE.Vector3();
   for (const g of parts) { g.computeBoundingBox(); g.boundingBox!.getCenter(c); halves[-c.z >= -20 ? 0 : 1].push(bakeLight(g)); }

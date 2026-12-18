@@ -1,5 +1,7 @@
 // Ballon cœur à l'hélium (T25) : montée, plafond, dérive, descente, lâcher sur un coup, réapparition ; sans rendu.
 import { describe, expect, it } from 'vitest';
+import { flightFloor } from '@shared/balloon';
+import { TRENCH, TRENCH_J } from '@shared/world';
 import { aloft, BAL_DESC, BAL_HOLD, BAL_REACH, BAL_RESPAWN, BAL_TOP, BALLOON_SPOTS, driftFlight, FLY_DOWN, FLY_HOLD, FLY_NONE, FLY_RISE, holding, makeBalloons, makeFlight, nearBalloon, pedWantsBalloon, startFlight, stepAlt, stepBalloons, takeBalloon } from '@shared/balloon';
 import { knockPed, makeBody, makePeds, stepFlightBody, stepPeds } from '@shared/peds';
 import { free } from '@shared/actor';
@@ -140,5 +142,23 @@ describe('ballon cœur : rien ne se traverse en vol', () => {
     const [x, y] = BALLOON_SPOTS[0], w = makeWalker(x - 2, y, 0);
     for (let k = 0; k < 60 * 3; k++) stepWalker(w, 1, 0, { speed: 1.4, accel: 7 } as never, [], DT);
     expect(w.x).toBeLessThan(x); expect(Math.hypot(w.x - x, w.y - y)).toBeGreaterThan(WALKER_R + 0.1);
+  });
+  it('au-dessus de la tranchée du tunnel (T16 D-6), la glissade l\'emporte sur la dérive : on n\'y plane pas, on se pose à côté', () => {
+    const t = TRENCH!, cy = (t.y0 + t.y1) / 2, cx = (t.x0 + t.x1) / 2;
+    const inside = (x: number, y: number) => x > t.x0 - TRENCH_J && x < t.x1 + TRENCH_J && y > t.y0 - TRENCH_J && y < t.y1 + TRENCH_J;
+    // départ à 1 m de l'axe, joystick à fond vers le milieu de la tranchée pendant toute la descente
+    for (const [x, y] of [[-60, cy + 1], [-60, cy - 1], [t.x1 - 2, cy], [t.x0 + 2, cy]]) {
+      const f = makeFlight(); f.ph = FLY_DOWN; f.alt = 3.9; const s = makeWalker(x, y, 0);
+      let lowOver = 99;
+      for (let k = 0; k < 60 * 15 && f.ph !== FLY_NONE; k++) {
+        const dx = cx - s.x, dy = cy - s.y, d = Math.hypot(dx, dy) || 1;
+        driftFlight(f, s, Math.abs(dx) > 3 ? dx / d : 0, dy / d, DT);
+        stepAlt(f, DT, flightFloor(s.x, s.y, f.alt));
+        if (inside(s.x, s.y)) lowOver = Math.min(lowOver, f.alt);
+      }
+      expect(f.ph).toBe(FLY_NONE);
+      expect(inside(s.x, s.y)).toBe(false);        // posé hors des glissières
+      expect(lowOver).toBeGreaterThan(1.5);         // sorti de l'aplomb bien avant d'atteindre le couvercle (0,85 m)
+    }
   });
 });
