@@ -59,7 +59,9 @@ export function stepLunge(a: Ped, dt: number): boolean {
   const L = a.lg;
   if (L.t < L.dur) {
     L.t = Math.min(L.dur, L.t + dt); const k = L.t / L.dur, e = k * k * (3 - 2 * k), h = a.st.h;
-    a.st.x = L.x0 + (L.x1 - L.x0) * e; a.st.y = L.y0 + (L.y1 - L.y0) * e; a.st.vx = a.st.vy = 0; a.st.h = h; a.amp = L.v; return true;
+    a.st.x = L.x0 + (L.x1 - L.x0) * e; a.st.y = L.y0 + (L.y1 - L.y0) * e; a.st.vx = a.st.vy = 0; a.st.h = h; a.amp = L.v;
+    if (L.t >= L.dur) { L.t = 0; L.dur = 0; }                                     // pas fini : plus de geste en cours (B40 : sinon ballon, file à crêpes… restaient bloqués)
+    return true;
   }
   if (a.lock > 0) { a.st.vx = a.st.vy = 0; a.amp = 0; return true; }
   return false;

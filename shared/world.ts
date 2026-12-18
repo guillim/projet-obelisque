@@ -8,6 +8,7 @@ import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
 import { CAR_SPAWNS, COINS, spawnPoint } from './proto';
+import { TRUCK_BOXES, VENDOR_AREA } from './crepes';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
 export const WORLD = { halfW: 106.5, halfH: 172 };
@@ -234,6 +235,8 @@ export const STATICS: StaticShape[] = [
   ...OSM_PAVILIONS.map(([x, y]): StaticShape => ({ kind: 'box', x, y, hw: 3.5, hh: 3.5, tag: 'pavilion' })),
   ...ROSTRAL.map(([x, y]): StaticShape => ({ kind: 'circle', x, y, r: 0.6, tag: 'lamp' })),
   ...BALUSTRADES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'balustrade' })),
+  // Camion à crêpes (T26, shared/crepes.ts) : solide, jamais renversé ; intérieur creux pour le vendeur
+  ...TRUCK_BOXES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'truck' })),
 ];
 
 // Candélabres : positions réelles. Solides : ceux de l'aire de jeu qui tiennent sur un trottoir, un fossé, un refuge ou le
@@ -328,14 +331,18 @@ export const HERAS_LINES: [number, number, number, number][] = TEMP_LAYER ? [[10
 export const HERAS_PANEL = 3.45, HERAS_HALF = 0.35;   // largeur d'un panneau ; demi-épaisseur au sol (plots béton)
 // Tranchée ouverte du tunnel sud (voie sur berge, photos du 21 nov. 2026) : [-93..-24] × [-168..-152] dans le relevé,
 // ramenée entre la file de candélabres de la promenade et la bande de promenade du bord du quai. Creusée dans le sol (rendu).
-export const TRENCH = TEMP_LAYER ? { x0: -90, x1: -27, y0: -164.6, y1: -153.3, depth: 5.5 } : null;
+// Bord nord à y = -154 : la glissière (jusqu'à -153,35) passe à 0,5 m des pieds des candélabres (-152,3 et -152,5), pas dessous.
+export const TRENCH = TEMP_LAYER ? { x0: -90, x1: -27, y0: -164.6, y1: -154.0, depth: 5.5 } : null;
+// Glissières béton (profil Jersey, 0,6 m de base) posées à 0,05 m du vide tout autour : la collision s'arrête à leur face
+// extérieure, TRENCH_J au-delà du bord du trou (temporaire.ts les dessine avec la même constante).
+export const TRENCH_J = 0.65, TRENCH_JW = 0.3;   // débord extérieur ; demi-base d'une glissière
 // Blocs de pierre cubiques par paires (anti-véhicules), trottoir nord devant l'hôtel de la Marine : [x, y]
 export const STONE_BLOCKS: [number, number][] = TEMP_LAYER ? [[44.2, 167.6], [46.6, 167.6], [58.4, 167.6], [60.8, 167.6]] : [];
 export const STONE_HALF = 0.3;
 if (TEMP_LAYER) {
   for (const [x0, x1, y0, y1] of CHANTIERS) STATICS.push({ kind: 'box', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: (x1 - x0) / 2 + 0.15, hh: (y1 - y0) / 2 + 0.15, tag: 'chantier' });
   for (const [x0, y0, x1, y1] of HERAS_LINES) STATICS.push({ kind: 'box', x: (x0 + x1) / 2, y: (y0 + y1) / 2, hw: Math.abs(x1 - x0) / 2 + HERAS_HALF, hh: Math.abs(y1 - y0) / 2 + HERAS_HALF, tag: 'heras' });
-  if (TRENCH) STATICS.push({ kind: 'box', x: (TRENCH.x0 + TRENCH.x1) / 2, y: (TRENCH.y0 + TRENCH.y1) / 2, hw: (TRENCH.x1 - TRENCH.x0) / 2, hh: (TRENCH.y1 - TRENCH.y0) / 2, tag: 'tranchee' });
+  if (TRENCH) STATICS.push({ kind: 'box', x: (TRENCH.x0 + TRENCH.x1) / 2, y: (TRENCH.y0 + TRENCH.y1) / 2, hw: (TRENCH.x1 - TRENCH.x0) / 2 + TRENCH_J, hh: (TRENCH.y1 - TRENCH.y0) / 2 + TRENCH_J, tag: 'tranchee' });
   for (const [x, y] of STONE_BLOCKS) STATICS.push({ kind: 'box', x, y, hw: STONE_HALF, hh: STONE_HALF, tag: 'bloc' });
 }
 // Barrières Vauban (2,2 m, renversables : mobilier d'index 4 dans makeProps) [x, y, cap] : groupes laissés de travers après
@@ -357,6 +364,7 @@ export const STATIC_Z: Record<string, number> = {
   pavilion: 6.6,      // toit-terrasse du pavillon (6,6 m de côté)
   lamp: 9.6,          // colonnes rostrales, lanterne comprise
   balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
+  truck: 3.5,         // camion à crêpes (T26) : toit à 2,85 m, enseigne jusqu'à 3,5 m
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
@@ -388,6 +396,8 @@ export const PED_ZONES: [number, number, number, number][] = [
   // 19 à 22 (T16 D-3) : trottoir nord entre la rue Royale et les bouches de métro, et la demi-place de part et d'autre des
   // arceaux vélos (un promeneur ne vise jamais l'intérieur d'un objet fixe : il y resterait bloqué)
   [14, 30.5, 165.5, 170], [-30.5, -14, 165.5, 170], [12, 45.5, 130, 137.5], [22, 54.7, -142, -131],
+  // 23 (T26) : derrière le comptoir du camion à crêpes, réservée au vendeur (aucun poids dans makePeds)
+  VENDOR_AREA,
 ];
 
 // Mobilier renversable (index partagé par tous les clients et le serveur : l'ordre de makeProps est déterministe) :

@@ -147,13 +147,6 @@ const cTook = await C.evaluate(() => ({ mode: window.__game.mode(), j: window.__
 check('Chloé arrête une voiture de la circulation et y monte (place de réserve)', kAi >= 0 && aiStop.v < 0.2 && nearAi === kAi && cTook.mode === 'car' && cTook.j >= 6, JSON.stringify({ kAi, aiStop, nearAi, cTook }));
 const seenAi = await A.evaluate(([j, id, k]) => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { owner: g.net.carOwner[j], src: g.net.carSrc[j], gone: g.ai[k].gone > 0, car: r?.car }; }, [cTook.j, cTook.id, kAi]);
 check('Alice voit Chloé au volant de la voiture prise, sortie de la circulation', seenAi.owner === cTook.id && seenAi.car === cTook.j && seenAi.gone && Math.floor(seenAi.src / 1000) === kAi, JSON.stringify(seenAi));
-// Ballon cœur (T25) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
-await B.evaluate(() => window.__game.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 })); await sleep(400);
-const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
-await sleep(4000);
-const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
-const seenBal = await A.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { fy: r?.fy ?? -1, bh: r?.bh ?? -1, left: g.balloons.left[3] }; }, bobPos.id);
-check('Alice voit Bob monter au ballon (hauteur relayée) et le poteau vide', bGrab.ph === 1 && seenBal.fy > 2 && Math.abs(seenBal.fy - bAlt) < 2.5 && seenBal.bh === 1 && seenBal.left > 0, JSON.stringify({ bGrab, bAlt, seenBal }));
 // Émoticône (T23) : l'émoji d'Alice est vu par Bob au-dessus d'elle ; une seconde émoticône dans la même seconde est refusée
 const ok1 = await A.evaluate(() => window.__game.emote(1)), ok2 = await A.evaluate(() => window.__game.emote(5)); await sleep(600);
 const seenE = await B.evaluate(id => window.__game.emotes().filter(([k]) => k === id), aId);
@@ -174,11 +167,66 @@ const pcT = await B.evaluate(() => { const g = window.__game; for (const q of g.
 let hitB = null; for (let n = 0; n < 24 && !hitB; n++) { await sleep(250); hitB = await B.evaluate(t => { const g = window.__game, b = g.meBody; return b.pc.t !== t || b.stag > 0 || b.tk > 0 || b.down > 0 ? { pc: b.pc.n, stag: b.stag, tk: b.tk, down: b.down } : null; }, pcT); }
 const defA = await A.evaluate(() => { const m = window.__game.minds[12]; return { mode: m.mode, act: m.act, to: m.to, fr: m.fr, stag: window.__game.meBody.stag }; });
 check('Bob frappe Alice : l\'ami d\'Alice le frappe (ou le plaque) en retour', !!hitB, JSON.stringify({ hitB, defA, bId }));
+// Revue T22 : le serveur ne croit pas une défense ('guard') sur parole. Alice envoie des défenses forgées (message brut) ; Bob compte celles
+// qui lui parviennent, et les messages 'npc' qu'il émet (recevoir une défense relayée ne doit rien renvoyer).
+await A.evaluate(() => { window.__game.minds[12].calm = true; });                 // son ami ne défend plus de lui-même : seules les défenses forgées comptent
+await B.evaluate(() => { const g = window.__game, o = g.net.onGuard; window.__gc = 0; window.__npcOut = 0; g.net.onGuard = (...a) => { if (a[2] === g.net.id) window.__gc++; o(...a); };
+  const send = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { try { if (JSON.parse(d).t === 'npc') window.__npcOut++; } catch { /* binaire */ } return send.call(this, d); }; });
+for (const P of [A, B]) await P.evaluate(() => { const g = window.__game, o = g.net.onPunch; window.__hit = 0; g.net.onPunch = (...a) => { if (a[1] === g.net.id && a[2] > 0) window.__hit++; o(...a); }; });   // coups de joueur reçus
+await sleep(6500);                                                                  // Bob debout, hors immunité
+const clearPeds = (P, keep) => P.evaluate(keep => { const g = window.__game; g.peds.forEach((q, j) => { if (j !== keep && Math.hypot(q.st.x - 35, q.st.y - 20) < 6) { q.st.x -= 30; q.tx = q.st.x; } }); }, keep);
+const face = async () => {                                                          // Alice et Bob face à face, à 1,1 m
+  await A.evaluate(() => { const g = window.__game; g.setWalker({ x: 34, y: 20, vx: 0, vy: 0, h: 0 }, 0); g.send(); });
+  await B.evaluate(() => { const g = window.__game; g.setWalker({ x: 35.1, y: 20, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); });
+  await clearPeds(A, 12); await clearPeds(B, -1); await sleep(500);
+};
+const bobHitsAlice = async () => { const t = await A.evaluate(() => window.__hit); await B.evaluate(() => { const g = window.__game; g.send(); g.punch(); }); await sleep(900); return A.evaluate(t => window.__hit > t, t); };
+// Pose plausible d'une défense : depuis la position de l'ami chez Alice, 0,9 m vers Bob, tournée vers lui
+const pose = async () => { const f = await A.evaluate(() => { const q = window.__game.peds[12].st; return [q.x, q.y]; }), w = await B.evaluate(() => [window.__game.walker.x, window.__game.walker.y]);
+  const d = Math.hypot(w[0] - f[0], w[1] - f[1]) || 1, x = f[0] + (w[0] - f[0]) / d * 0.9, y = f[1] + (w[1] - f[1]) / d * 0.9; return { i: 12, to: bId, k: 1, c: 0, x, y, h: Math.atan2(w[1] - y, w[0] - x), reach: Math.hypot(w[0] - x, w[1] - y) }; };
+const forge = o => A.evaluate(o => window.__game.wire({ t: 'guard', ...o }), o), gc = () => B.evaluate(() => window.__gc);
+await face();
+const hit1 = await bobHitsAlice();
+let P0 = await pose(), g0 = await gc();
+await forge({ ...P0, i: 20 }); await sleep(500);                                    // promeneur 20 : pas un ami d'Alice
+await forge({ ...P0, h: P0.h + Math.PI }); await sleep(500);                        // dos tourné à Bob : hors du cône
+const gA = await gc();
+check('défense forgée refusée : pas son ami, ou dos tourné à la cible', hit1 && gA === g0, JSON.stringify({ hit1, g0, gA, P0 }));
+P0 = await pose(); await forge(P0); await sleep(450);
+const gB = await gc(), npcOut = await B.evaluate(() => window.__npcOut);
+check('défense valide (son ami, à portée, Bob venait de la frapper) acceptée, et Bob ne la renvoie pas', gB === gA + 1 && npcOut === 0, JSON.stringify({ gA, gB, npcOut, P0 }));
+await forge(await pose()); await sleep(500);                                        // 0,45 s après : délai du coup de poing de l'ami (comme tout le monde)
+const gC = await gc();
+check('deuxième coup de l\'ami avant son délai : refusé', gC === gB, JSON.stringify({ gB, gC }));
+await sleep(600);
+{ const q = await pose(), w = await B.evaluate(() => [window.__game.walker.x, window.__game.walker.y]);   // pose près de Bob mais à plus de 3 m de l'ami
+  const far = { ...q, x: w[0] + 1.2, y: w[1], h: Math.PI }; await forge(far); await sleep(500);
+  const gD = await gc(); check('défense annoncée loin de la position relayée de l\'ami : refusée', gD === gC, JSON.stringify({ gC, gD, far, q })); }
+await sleep(7000);                                                                  // plus de 8 s depuis le coup de Bob
+await face(); const gE0 = await gc(); await forge(await pose()); await sleep(500);
+const gE = await gc();
+check('plus de 8 s après l\'attaque : défense refusée', gE === gE0, JSON.stringify({ gE0, gE }));
+// Alice frappe Bob, Bob riposte : Alice n'est pas une victime, son ami ne peut pas s'en mêler
+await face();
+const bt = await B.evaluate(() => window.__hit);
+await A.evaluate(() => { const g = window.__game; g.send(); g.punch(); }); await sleep(900);
+const aHit = await B.evaluate(t => window.__hit > t, bt);
+await face(); const hit2 = await bobHitsAlice();
+const gF0 = await gc(); await forge(await pose()); await sleep(500);
+const gF = await gc();
+check('Alice a frappé Bob la première : la défense de son ami est refusée', aHit && hit2 && gF === gF0, JSON.stringify({ aHit, hit2, gF0, gF }));
+// Ballon cœur (T25), après les combats (Bob en l'air ne peut être ni frappé ni défendu) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
+await B.evaluate(() => { const g = window.__game; g.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 }); }); await sleep(1500);   // Bob remis de ses coups plus haut (titubement)
+const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
+await sleep(4000);
+const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
+const seenBal = await A.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { fy: r?.fy ?? -1, bh: r?.bh ?? -1, left: g.balloons.left[3] }; }, bobPos.id);
+check('Alice voit Bob monter au ballon (hauteur relayée) et le poteau vide', bGrab.ph === 1 && seenBal.fy > 2 && Math.abs(seenBal.fy - bAlt) < 2.5 && seenBal.bh === 1 && seenBal.left > 0, JSON.stringify({ bGrab, bAlt, seenBal }));
 // Ballons tenus par le serveur (revue T25) : Alice prend le ballon du poteau 2 ; Chloé, qui le voit encore (message en route), le demande
 // juste après : le serveur refuse, son envol est annulé aussitôt. Un seul ballon, un seul passager.
 for (const P of [A, C]) await P.evaluate(() => { clearInterval(window.__d); const g = window.__game; if (g.mode() === 'car') g.exit(); });
 await sleep(800);
-await A.evaluate(() => window.__game.setWalker({ x: 71, y: 4, vx: 0, vy: 0, h: 0 })); await C.evaluate(() => { const g = window.__game; g.setWalker({ x: 73.1, y: 4.3, vx: 0, vy: 0, h: Math.PI }); g.meBody.lg.dur = 0; });   // pas de geste en cours (coup de pied plus haut)
+await A.evaluate(() => window.__game.setWalker({ x: 71, y: 4, vx: 0, vy: 0, h: 0 })); await C.evaluate(() => { const g = window.__game; g.setWalker({ x: 73.1, y: 4.3, vx: 0, vy: 0, h: Math.PI }); });
 await sleep(500);
 const aNear = await A.evaluate(() => { const g = window.__game; g.grabBalloon(); return { near: g.nearBal(), ph: g.meBody.fly.ph, mode: g.mode() }; });
 await sleep(300);
