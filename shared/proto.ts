@@ -8,6 +8,8 @@
 //   { t:'kick', to }   coup de pied (to : joueur visé, -1 dans le vide)
 //   { t:'emote', e }   émoticône (T23) : e rang de l'émoji (shared/emote.ts), au plus un par seconde ; jamais de texte libre
 //   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup de poing, 2 plaquage, 3 câlin, 4 coup de pied ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
+//                                      k 5 (T22) : le promeneur i devient mon ami (c 0), ou cesse de l'être (c 1) ; il me suit, des cœurs au-dessus de la tête
+//   { t:'guard', i, to, k, c, x, y, h }   T22 : mon ami (promeneur i) me défend contre le joueur `to` (k 1 coup de poing, 2 plaquage, 4 coup de pied), depuis la pose (x, y, h)
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -24,6 +26,8 @@
 //   { t:'kick', from, to, k, dx, dy }   coup de pied validé : k 1 la cible recule de 1,8 m en titubant, 2 elle tombe (elle titubait déjà, ou troisième coup en 3 s), 0 dans le vide
 //   { t:'emote', from, e }   émoticône d'un autre joueur, à afficher au-dessus de sa tête EMOTE_MS
 //   { t:'npc', from, i, k, c, r, x, y, h }   relais aux autres joueurs : leur promeneur i rejoint la pose et joue le geste sur `from`
+//   { t:'guard', from, i, to, k, c, r, dx, dy, x, y, h }   T22, validé et envoyé à tous : le promeneur i (ami de `from`) frappe ou plaque `to` ;
+//                                           r 1 titube, 2 tombe ; (dx, dy) direction de la poussée ; `to` s'applique lui-même l'effet
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;

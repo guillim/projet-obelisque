@@ -21,6 +21,7 @@ export const net = {
   onKick: (_from: number, _to: number, _k: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
+  onGuard: (_from: number, _i: number, _to: number, _k: number, _c: number, _r: number, _dx: number, _dy: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
 };
 
 let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
@@ -50,6 +51,7 @@ function open(): void {
       case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0); break;
       case 'emote': net.onEmote(msg.from, msg.e); break;
       case 'npc': net.onNpc(msg.from, msg.i, msg.k, msg.c ?? 0, msg.r ?? 0, msg.x, msg.y, msg.h); break;
+      case 'guard': net.onGuard(msg.from, msg.i, msg.to, msg.k, msg.c ?? 0, msg.r ?? 1, msg.dx, msg.dy, msg.x, msg.y, msg.h); break;
       case 'tag': net.it = msg.it; net.onChange(); break;
       case 'prop': net.onProp(msg.i, msg.dx, msg.dy); break;
       case 'claimed': claimCb?.(msg.ok, msg.i); claimCb = null; break;
@@ -92,6 +94,8 @@ export const sendPunch = (to: number, c: number) => tx({ t: 'punch', to, c });
 export const sendTake = (to: number) => tx({ t: 'take', to });
 export const sendKick = (to: number) => tx({ t: 'kick', to });
 export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
+// Un ami (promeneur i, T22) me défend contre le joueur `to` : geste k (1 poing, 2 plaquage, 4 pied) depuis la pose (x, y, h)
+export const sendGuard = (i: number, to: number, k: number, c: number, x: number, y: number, h: number) => tx({ t: 'guard', i, to, k, c, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 export const sendEmote = (e: number) => tx({ t: 'emote', e });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {

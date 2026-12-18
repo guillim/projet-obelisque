@@ -4,9 +4,10 @@ import { fmtTime, makeLap, stepLap } from '@shared/lap';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, COINS, pickSpare, spareHidden, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { collideStatics, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { aiTakeable, makeTraffic, replaceDelay, restoreAi, retireAi, stepTraffic, type Obstacle } from '@shared/traffic';
-import { BODY_R, knockPed, makeBody, makePeds, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
+import { BODY_R, turnTo, knockPed, makeBody, makePeds, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free, lunging, stepLunge, tickActor } from '@shared/actor';
-import { A_HUG, A_KICK, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { A_HUG, A_KICK, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { befriend, F_GO, F_STAND, FOLLOW, friendOf, rescue, stepFriend, unfriend, type Lead } from '@shared/friend';
 import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
@@ -21,7 +22,7 @@ import { holdForGrab, pickTakeTarget, shielded, takeable, takeDownPed, RISE_RATE
 import { initInput, keyAction, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
-import { claim, claimAi, connect, net, sampleRemotes, sendEmote, sendHit, sendHug, sendKick, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
+import { claim, claimAi, connect, net, sampleRemotes, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, type Remote } from './net';
 
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
@@ -197,6 +198,38 @@ function onHug(from: number, to: number): void {
   }
   if (tk >= 0) { peds[tk].lull = HUG_MS / 1000; peds[tk].st.vx = peds[tk].st.vy = 0; }
   if (tk >= 0 || tk === K_DUMMY) { onHugged(mindOf(tk), fk, tk === K_DUMMY); npcReact(to, EV_HUGGED); }           // il rendra peut-être le câlin (le mannequin toujours)
+  if (fk === K_ME && (tk >= 0 || tk === K_DUMMY)) makeFriend(tk, K_ME);                                          // T22 : il devient mon ami et me suit
+}
+// --- Amis (T22, shared/friend.ts) : qui est câliné par un joueur le suit 2 min, des cœurs au-dessus de la tête, et le défend ---
+// Clé d'un autre joueur comme cible ou personne suivie (les promeneurs : rang ≥ 0, le mannequin K_DUMMY, moi K_ME)
+const RK = (id: number) => -100 - id, ridOfKey = (k: number) => k <= -100 ? -100 - k : -1;
+function makeFriend(k: number, lead: number): void {
+  const old = befriend(mindOf(k), allMinds, lead); if (!mindOf(k).fr) return;
+  if (lead === K_ME && k >= 0 && net.online) { const q = peds[k].st; sendNpc(k, 5, 0, 0, q.x, q.y, q.h); }    // les autres le voient me suivre, depuis sa pose
+  if (old && lead === K_ME && net.online) { const j = minds.indexOf(old); if (j >= 0) sendNpc(j, 5, 1, 0, 0, 0, 0); }
+}
+function dropFriend(k: number): void {
+  const m = mindOf(k); if (m.fr <= 0) return;
+  if (m.fl === K_ME && k >= 0 && net.online) sendNpc(k, 5, 1, 0, 0, 0, 0);
+  unfriend(m);
+}
+// Je viens d'être frappé ou plaqué par `from` (clé locale, ou RK(id) d'un autre joueur) : mes amis proches viennent me défendre
+function rescueMe(from: number): void {
+  if (from === NOBODY) return;
+  rescue(allMinds, K_ME, from, j => keyOfMind(j) !== from && (j < PED_N ? j < crowdShown : !net.online) && Math.hypot(bodyOf(keyOfMind(j)).st.x - walker.x, bodyOf(keyOfMind(j)).st.y - walker.y) < 14);
+}
+const keyOfMind = (j: number) => j < PED_N ? j : K_DUMMY;
+// Position de la personne suivie : moi (à pied ou en voiture), ou un autre joueur ; null si elle a disparu
+const leadTmp: Lead = { x: 0, y: 0, h: 0, v: 0, car: false };
+function leadOf(k: number): Lead | null {
+  if (k === K_ME) {
+    if (mode === 'car') { const c = cars[driving].s; Object.assign(leadTmp, { x: c.x, y: c.y, h: c.h, v: 0, car: true }); }
+    else Object.assign(leadTmp, { x: walker.x, y: walker.y, h: walker.h, v: Math.hypot(walker.vx, walker.vy), car: false });
+    return leadTmp;
+  }
+  const id = ridOfKey(k); if (id < 0 || !net.online) return null;
+  const r = remotes.find(q => q.id === id); if (!r) return null;
+  Object.assign(leadTmp, { x: r.x, y: r.y, h: r.h, v: 0.8, car: r.m === 1 }); return leadTmp;             // vitesse inconnue : il garde un pas de marche
 }
 net.onHug = onHug;
 function hug(): void {
@@ -237,6 +270,9 @@ function provoked(to: number, from: number): void {
 // Le coup de pied pousse plus loin (shared/kick.ts) ; la cible réagit avec le même clip que pour un coup au buste, ou tombe.
 function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy: number, c: number, kick = false): void {
   const byMe = from === K_ME;
+  if ((to >= 0 || to === K_DUMMY) && from !== NOBODY && friendOf(mindOf(to), from)) dropFriend(to);           // frappé par celui qu'il suit : il le quitte
+  if ((from >= 0 || from === K_DUMMY) && friendOf(mindOf(from), to)) dropFriend(from);                          // il frappe celui qu'il suivait : plus ami
+  if (to === K_ME) rescueMe(from);                                                                             // mes amis me défendent (T22)
   if (kick) applyKick(bodyOf(to), k, dx, dy); else applyPunch(bodyOf(to), k, dx, dy);
   setAct(to, k === 2 ? ACT_FALL : c || kick ? ACT_HIT_CHEST : ACT_HIT_HEAD);
   if ((to >= 0 || to === K_DUMMY) && from !== NOBODY) { onPunched(mindOf(to), allMinds, from, dx, dy, k === 2, to === K_DUMMY); provoked(to, from); }
@@ -283,7 +319,7 @@ function punch(): void {
 net.onPunch = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [c ? ACT_CROSS : ACT_JAB, nowMs]);
   if (to < 0 || k === 0) return;
-  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); }
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); rescueMe(RK(from)); } }
   else { acts.set(to, [k === 2 ? ACT_FALL : c ? ACT_HIT_CHEST : ACT_HIT_HEAD, nowMs]); if (from === net.id) { smack(0.8); shake = Math.max(shake, 0.3); } }
 };
 punchBtn.addEventListener('pointerdown', e => { e.preventDefault(); punch(); });
@@ -304,7 +340,7 @@ function kick(): void {
 net.onKick = (from, to, k, dx, dy) => {
   if (from !== net.id) acts.set(from, [ACT_KICK, nowMs]);
   if (to < 0 || k === 0) return;
-  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, 1, true); }
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, 1, true); rescueMe(RK(from)); } }
   else { acts.set(to, [k === 2 ? ACT_FALL : ACT_HIT_CHEST, nowMs]); if (from === net.id) { smack(1); shake = Math.max(shake, 0.5); } }
 };
 kickBtn.addEventListener('pointerdown', e => { e.preventDefault(); kick(); });
@@ -331,6 +367,9 @@ function stepGrabs(): void {
     if (b.down > 0 || (m.to === K_ME && mode !== 'foot') || (m.to === K_DUMMY && net.online) || d > TAKE_REACH + 0.6) { whoosh(0.6); continue; }
     const dx = (b.st.x - m.ax) / d, dy = (b.st.y - m.ay) / d;
     takeDownPed(b, dx, dy); setAct(m.to, ACT_TAKEN);
+    if ((m.to >= 0 || m.to === K_DUMMY) && m.from !== NOBODY && friendOf(mindOf(m.to), m.from)) dropFriend(m.to);
+    if ((m.from >= 0 || m.from === K_DUMMY) && friendOf(mindOf(m.from), m.to)) dropFriend(m.from);
+    if (m.to === K_ME) rescueMe(m.from);
     if (m.to >= 0 || m.to === K_DUMMY) npcReact(hugOfKey(m.to), EV_TAKEN);
     if ((m.to >= 0 || m.to === K_DUMMY) && m.from !== NOBODY) { onTaken(mindOf(m.to), allMinds, m.from, dx, dy, m.to === K_DUMMY); provoked(m.to, m.from); }   // relevé, il se vengera peut-être
     if (m.to === K_ME && m.from >= 0 && net.online) { const q = peds[m.from].st; sendNpc(m.from, A_TAKE, 0, 0, q.x, q.y, q.h); }
@@ -358,7 +397,7 @@ function takedown(): void {
 net.onTake = (from, to, dx, dy) => {
   safeUntil.set(to, nowMs + TAKE_SAFE_NET * 1000);
   if (from !== net.id) acts.set(from, [ACT_TAKE, nowMs]);
-  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) seize(NOBODY, K_ME, walker.x - dx * TAKE_HOLD, walker.y - dy * TAKE_HOLD); }
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0) { seize(NOBODY, K_ME, walker.x - dx * TAKE_HOLD, walker.y - dy * TAKE_HOLD); rescueMe(RK(from)); } }
   else acts.set(to, [ACT_TAKEN, nowMs + (from === net.id ? 0 : TAKE_GRAB * 1000)]);   // vue de loin : la cible tombe à la saisie
 };
 takeBtn.addEventListener('pointerdown', e => { e.preventDefault(); takedown(); });
@@ -366,6 +405,11 @@ takeBtn.addEventListener('pointerdown', e => { e.preventDefault(); takedown(); }
 // annoncée et joue le même geste ; la réaction du joueur (recul, chute) arrive par ses instantanés.
 net.onNpc = (from, i, k, c, r, x, y, h) => {
   if (i < 0 || i >= PED_N || from === net.id) return;
+  if (k === 5) {                                                                  // T22 : il suit (ou quitte) ce joueur
+    if (c) { if (friendOf(minds[i], RK(from))) unfriend(minds[i]); return; }
+    const q = peds[i]; if (Math.hypot(x - q.st.x, y - q.st.y) > 1 && q.down <= 0) { q.st.x = x; q.st.y = y; q.st.h = h; q.st.vx = q.st.vy = 0; }   // là où il a été câliné
+    befriend(minds[i], allMinds, RK(from)); return;
+  }
   const q = peds[i], m = minds[i], d = Math.hypot(x - q.st.x, y - q.st.y); q.st.h = h; q.st.vx = q.st.vy = 0; q.wait = Math.max(q.wait, 1);
   // Rejoint la pose annoncée en 0,3 s (glissé, pas de téléportation) ; s'il en est très loin (simulations divergentes), il y est placé
   if (d < 6 && q.down <= 0) Object.assign(q.lg, { x0: q.st.x, y0: q.st.y, x1: x, y1: y, t: 0, dur: NPC_BLEND, v: d / NPC_BLEND }); else { q.st.x = x; q.st.y = y; }
@@ -374,6 +418,27 @@ net.onNpc = (from, i, k, c, r, x, y, h) => {
   else if (k === A_KICK) { setAct(i, ACT_KICK, nowMs - KICK_IMPACT * 1000); acts.set(from, [r === 2 ? ACT_FALL : ACT_HIT_CHEST, nowMs]); }
   else if (k === A_TAKE) { setAct(i, ACT_TAKE, nowMs - TAKE_GRAB * 1000); acts.set(from, [ACT_TAKEN, nowMs]); safeUntil.set(from, nowMs + TAKE_SAFE_NET * 1000); }
   else if (k === A_HUG) onHug(PEDK(i), from);
+};
+// T22 : l'ami (promeneur i) du joueur `from` frappe ou plaque le joueur `to` ; validé par le serveur et envoyé à tous.
+// La cible s'applique l'effet ; les autres voient le promeneur rejoindre la pose et faire le geste, et la cible réagir.
+net.onGuard = (from, i, to, k, c, r, dx, dy, x, y, h) => {
+  if (i < 0 || i >= PED_N) return;
+  const fall = r === 2 ? 2 : 1;
+  if (from !== net.id) {                                                          // chez moi, le geste de mon ami est déjà joué
+    const q = peds[i], d = Math.hypot(x - q.st.x, y - q.st.y); q.st.h = h; q.st.vx = q.st.vy = 0;
+    if (d < 6 && q.down <= 0) Object.assign(q.lg, { x0: q.st.x, y0: q.st.y, x1: x, y1: y, t: 0, dur: NPC_BLEND, v: d / NPC_BLEND }); else { q.st.x = x; q.st.y = y; }
+    const m = minds[i]; m.act = k; m.n = 0; mindFired(m);
+    setAct(i, k === A_PUNCH ? (c ? ACT_CROSS : ACT_JAB) : k === A_KICK ? ACT_KICK : ACT_TAKE, nowMs - (k === A_PUNCH ? PUNCH_IMPACT : k === A_KICK ? KICK_IMPACT : TAKE_GRAB) * 1000);
+  }
+  if (to === net.id) {
+    if (mode !== 'foot' || meBody.down > 0) return;
+    if (k === A_TAKE) { seize(i, K_ME, walker.x - dx * TAKE_HOLD, walker.y - dy * TAKE_HOLD); safeUntil.set(net.id, nowMs + TAKE_SAFE_NET * 1000); }
+    else receivePunch(i, K_ME, fall, dx, dy, c, k === A_KICK);
+    return;
+  }
+  if (k === A_TAKE) { acts.set(to, [ACT_TAKEN, nowMs]); safeUntil.set(to, nowMs + TAKE_SAFE_NET * 1000); }
+  else acts.set(to, [fall === 2 ? ACT_FALL : k === A_KICK || c ? ACT_HIT_CHEST : ACT_HIT_HEAD, nowMs]);
+  if (from === net.id) smack(0.6);
 };
 // Tests : le mannequin frappe (poing, pied) ou plaque le joueur, exactement comme le joueur le fait (mêmes fonctions, mêmes effets)
 function dummyAct(kind: 'punch' | 'take' | 'kick', c = 0): boolean {
@@ -470,6 +535,7 @@ function stepDummy(): void {
     if (dummyBody.tilt > 0) dummyBody.tilt = Math.max(0, dummyBody.tilt - RISE_RATE * DT);
     const g = dummyGo; DUMMY_CFG.speed = g ? g.speed : 0;                          // il ne marche que pour rendre un geste (comme un promeneur)
     if (g || Math.hypot(dummyBody.st.vx, dummyBody.st.vy) > 0.01) { const h = dummyBody.st.h; stepWalker(dummyBody.st, g ? g.dx : 0, g ? g.dy : 0, DUMMY_CFG, carStates, DT); if (!g || g.speed <= 0) dummyBody.st.h = h; }
+    if (g && g.speed <= 0 && g.fh !== undefined) turnTo(dummyBody.st, g.fh, DT);  // ami (T22) : il regarde la personne qu'il suit
   }
   pushFromProps(world.props, dummyBody.st, BODY_R);                               // le mobilier l'arrête aussi quand il titube ou tombe
 }
@@ -479,6 +545,10 @@ const npcReady = (k: number) => free(bodyOf(k)) && !hugLulled(k);
 // La cible d'un personnage : son corps local si elle est là (moi seulement à pied ; le mannequin seulement hors ligne ; un promeneur affiché)
 function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
   const k = m.to;
+  if (k <= -100) {                                                                // un autre joueur (un ami me défend contre lui, T22)
+    const r = net.online ? remotes.find(q => q.id === ridOfKey(k)) : undefined; if (!r || r.m !== 0) return null;
+    return { x: r.x, y: r.y, ok: r.tilt <= 0.3 && !remoteShielded(r.id) };
+  }
   if ((k === K_ME && mode !== 'foot') || (k === K_DUMMY && net.online) || k >= crowdShown || k < K_ME) return null;
   const b = bodyOf(k), up = b.down <= 0 && b.stag <= 0 && b.tilt <= 0.3 && b.lock <= 0;
   return { x: b.st.x, y: b.st.y, ok: up && !hugLulled(k) && (m.act === A_HUG || !shielded(b)) };
@@ -486,19 +556,38 @@ function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
 const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0 }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
 function thinkNpc(k: number, m: Mind): PedGo | null {
   const self = bodyOf(k), r = stepMind(m, allMinds, self, npcReady(k), npcTarget(m), DT);
+  // Ami (T22) : il suit quand il n'a pas d'autre geste en cours (son amitié s'écoule dans tous les cas)
+  const f = m.fr > 0 ? stepFriend(m, self.st, leadOf(m.fl), r === NPC_NOTHING && m.mode === 0 && npcReady(k), DT) : 0;
+  if (r === NPC_NOTHING) {
+    if (f === F_GO) return { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed };
+    if (f === F_STAND) return { dx: 0, dy: 0, speed: 0, fh: FOLLOW.fh };
+  }
   if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed };
   if (r === NPC_STAND) return NPC_STILL;
   if (r !== NPC_FIRE) return null;
   const to = m.to, act = m.act;
   if ((act === A_PUNCH && !canPunch(self)) || (act === A_KICK && !canKick(self)) || (act === A_TAKE && !canTake(self))) return NPC_STILL;   // mêmes délais que le joueur
   mindFired(m);
+  if (to <= -100) { guardRemote(k, to, act, m.n & 1); return NPC_STILL; }                                      // T22 : contre un autre joueur
   if (act === A_PUNCH) strike(k, to, m.n & 1);
   else if (act === A_KICK) kickBy(k, to);
   else if (act === A_TAKE) grab(k, to);
   else onHug(hugOfKey(k), hugOfKey(to));
   return NPC_STILL;
 }
+// T22 : mon ami (promeneur k) frappe ou plaque un autre joueur : il fait le geste ici (pas vers la cible, mêmes délais), le serveur vérifie et
+// transmet ; la cible s'applique l'effet chez elle (comme pour mes propres coups).
+function guardRemote(k: number, to: number, act: number, c: number): void {
+  const r = remotes.find(q => q.id === ridOfKey(to)); if (!r || k < 0) return;
+  const a = bodyOf(k);
+  if (act === A_PUNCH) { beginPunch(a, r.x, r.y); setAct(k, c ? ACT_CROSS : ACT_JAB); }
+  else if (act === A_KICK) { beginKick(a, r.x, r.y); setAct(k, ACT_KICK); }
+  else { beginTake(a, r.x, r.y); setAct(k, ACT_TAKE); }
+  const L = a.lg, x = L.dur > 0 ? L.x1 : a.st.x, y = L.dur > 0 ? L.y1 : a.st.y;   // pose au contact (après le pas vers la cible)
+  sendGuard(k, r.id, act, c, x, y, a.st.h); whoosh(0.6);
+}
 function stepNpcs(): void {
+  for (let i = crowdShown; i < PED_N; i++) if (minds[i].fr > 0) dropFriend(i);   // foule réduite (garde-fou de fluidité) : les amis cachés s'en vont
   for (let i = 0; i < PED_N; i++) pedGo[i] = i < crowdShown ? thinkNpc(i, minds[i]) : null;
   dummyGo = net.online ? null : thinkNpc(K_DUMMY, dummyMind);
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
@@ -738,8 +827,19 @@ function emitHearts(): void {
     hrt.t0 = nowMs; hrt.x = x + (Math.random() - 0.5) * 0.5; hrt.z = -y + (Math.random() - 0.5) * 0.5; hrt.ph = Math.random() * 6;
   }
 }
+// Amis (T22) : un cœur toutes les 0,6 s au-dessus de chacun, tant que dure l'amitié
+let friendTick = 0;
+function emitFriendHearts(): void {
+  if (nowMs < friendTick) return; friendTick = nowMs + 600;
+  for (let j = 0; j < allMinds.length; j++) {
+    if (allMinds[j].fr <= 0) continue;
+    const k = keyOfMind(j); if ((k >= 0 && k >= crowdShown) || (k === K_DUMMY && net.online)) continue;
+    const b = bodyOf(k), hrt = hearts[heartNext++ % hearts.length];
+    hrt.t0 = nowMs; hrt.x = b.st.x + (Math.random() - 0.5) * 0.3; hrt.z = -b.st.y + (Math.random() - 0.5) * 0.3; hrt.ph = Math.random() * 6;
+  }
+}
 function renderHearts(): void {
-  emitHearts();
+  emitHearts(); emitFriendHearts();
   for (const hrt of hearts) {
     const a = (nowMs - hrt.t0) / 1500;
     if (a < 0 || a >= 1) { hrt.sp.visible = false; continue; }
@@ -909,6 +1009,8 @@ if (TEST) {
     punch, acts, pedAct, punchReady: () => meBody.pcd <= 0,
     kick, kickReady: () => meBody.kcd <= 0, dummyKick: () => dummyAct('kick'),
     minds, dummyMind, crowd: () => crowdShown, A_PUNCH, A_TAKE, A_HUG, A_KICK,
+    // T22 : amis (rang de l'esprit : promeneur, puis le mannequin en dernier), fin d'amitié en s ; clé d'un autre joueur comme cible
+    friends: () => allMinds.map((m, j) => m.fr > 0 ? { j, fl: m.fl, fr: m.fr, fw: m.fw } : null).filter(Boolean), RK, K_ME, foot,
     // Force un personnage (promeneur i, ou -1 le mannequin) à aller faire un geste à une cible (clé : promeneur ≥ 0, -1 mannequin, -2 moi)
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },

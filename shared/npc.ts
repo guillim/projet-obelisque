@@ -39,26 +39,32 @@ export const SPONT_ME_CD = 180;          // s : au plus un câlin spontané sur 
 // M_HOLD (reste sur place le temps du geste) ; act : A_* ; to : clé de la cible (choisie par le jeu) ; t : minuteur du mode (s) ;
 // n : coups restants à rendre ; cd : s avant la prochaine initiative ; speed : allure du mode ; r : état du tirage pseudo-aléatoire.
 // g : groupe (le même pour qui marche ensemble, -1 seul).
-export interface Mind { mode: number; act: number; to: number; t: number; n: number; cd: number; fx: number; fy: number; speed: number; r: number; calm: boolean; g: number }
-export function makeMind(seed: number, calm = false, g = -1): Mind { return { mode: M_IDLE, act: A_NONE, to: 0, t: 0, n: 0, cd: 0, fx: 0, fy: 0, speed: 0, r: (seed * 2654435761) >>> 0 || 1, calm, g }; }
+// Ami (T22, voir friend.ts) : fr s d'amitié restantes (0 : pas ami), fl clé de celui qu'il suit, fw s passées à l'attendre (en voiture),
+// fs place autour de lui (0, 1, 2), dcd s avant de pouvoir de nouveau le défendre.
+export interface Mind { mode: number; act: number; to: number; t: number; n: number; cd: number; fx: number; fy: number; speed: number; r: number; calm: boolean; g: number; fr: number; fl: number; fw: number; fs: number; dcd: number }
+export function makeMind(seed: number, calm = false, g = -1): Mind { return { mode: M_IDLE, act: A_NONE, to: 0, t: 0, n: 0, cd: 0, fx: 0, fy: 0, speed: 0, r: (seed * 2654435761) >>> 0 || 1, calm, g, fr: 0, fl: 0, fw: 0, fs: 0, dcd: 0 }; }
 export function makeMinds(n: number, seed = 31): Mind[] { return Array.from({ length: n }, (_, i) => makeMind(seed * 977 + i * 7919 + 1)); }
 export function rand(m: { r: number }): number { m.r = (m.r * 1664525 + 1013904223) >>> 0; return m.r / 4294967296; }
 
 export const GROUP_MAX = 3;              // au plus trois d'un même groupe sur une même cible
+export const FRIEND_GANG = 2;            // au plus deux amis d'une même personne sur un même agresseur (T22 : combat lisible)
 export const P_RALLY = 0.6;              // chance qu'un membre du groupe se joigne à la riposte
 export const RALLY_RANGE = 10;           // m : distance maximale d'un membre du groupe
 const hostile = (act: number) => act === A_PUNCH || act === A_TAKE || act === A_KICK;
 const attacking = (m: Mind, to: number) => m.to === to && hostile(m.act) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
-// La cible `to` est-elle déjà prise ? Un inconnu (hors du groupe de `self`) l'attaque déjà, ou GROUP_MAX membres du groupe le font.
-// Une personne seule n'est donc jamais attaquée par deux inconnus à la fois ; un groupe provoqué peut riposter ensemble, à trois au plus.
+// Alliés : même groupe, ou amis de la même personne (T22)
+const allies = (a: Mind, b: Mind) => (a.g >= 0 && a.g === b.g) || (a.fr > 0 && b.fr > 0 && a.fl === b.fl);
+// La cible `to` est-elle déjà prise ? Un inconnu (ni du groupe de `self`, ni ami de la même personne) l'attaque déjà, ou GROUP_MAX membres
+// du groupe (FRIEND_GANG amis) le font. Une personne seule n'est donc jamais attaquée par deux inconnus à la fois ; un groupe provoqué peut
+// riposter ensemble, à trois au plus ; les amis d'une personne la défendent à deux au plus.
 export function attacked(minds: readonly Mind[], to: number, self: Mind | null): boolean {
   let n = 0;
   for (const m of minds) {
     if (m === self || !attacking(m, to)) continue;
-    if (!self || self.g < 0 || m.g !== self.g) return true;
+    if (!self || !allies(m, self)) return true;
     n++;
   }
-  return n >= GROUP_MAX;                                                         // self serait le quatrième
+  return n >= (self && self.fr > 0 ? FRIEND_GANG : GROUP_MAX);                   // self serait le quatrième (le troisième ami)
 }
 // Un membre du groupe vient d'être frappé ou plaqué par `from` : les autres membres proches et libres peuvent venir riposter (tirage chacun).
 // near(j) : le membre j est assez près et debout. Renvoie le nombre de membres qui s'y mettent.
@@ -72,7 +78,7 @@ export function rally(minds: readonly Mind[], i: number, from: number, near: (j:
   }
   return k;
 }
-function chase(m: Mind, act: number, to: number, n = 1): void { m.mode = M_CHASE; m.act = act; m.to = to; m.t = NPC_CHASE_T; m.n = n; m.speed = act === A_HUG ? NPC_WALK : NPC_RUN; }
+export function chase(m: Mind, act: number, to: number, n = 1): void { m.mode = M_CHASE; m.act = act; m.to = to; m.t = NPC_CHASE_T; m.n = n; m.speed = act === A_HUG ? NPC_WALK : NPC_RUN; }
 function later(m: Mind, act: number, to: number): void { m.mode = M_LATER; m.act = act; m.to = to; m.t = NPC_LATER_T; m.n = 1; }
 function flee(m: Mind, dx: number, dy: number, speed = NPC_FLEE, t = NPC_FLEE_T): void { const d = Math.hypot(dx, dy) || 1; m.mode = M_FLEE; m.act = A_NONE; m.fx = dx / d; m.fy = dy / d; m.t = t; m.speed = speed; }
 function rest(m: Mind): void { m.mode = M_IDLE; m.act = A_NONE; m.t = 0; m.n = 0; }
