@@ -69,6 +69,31 @@ check('roue : chaque émoji reçoit le toucher, hors encoche', wheel.length === 
 await p.screenshot({ path: `../qa/hud-${tag}-emotes.jpg`, type: 'jpeg', quality: 80 });
 await p.touchscreen.tap(420, 330);
 check('toucher hors de la roue la ferme', await p.evaluate(() => !document.getElementById('emowheel').classList.contains('open')));
+// Mini-carte (T33e) : fond en cache, fermetures hachurées, couronne du chat sur moi et sur un autre joueur
+const mapPx = () => p.evaluate(() => { const g = window.__game; g.drawMap(); const c = document.getElementById('map'); return Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data); });
+const diff = (a, b, x0 = 0, y0 = 0, x1 = 164, y1 = 264) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * 164 + x) * 4; if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; } return n; };
+const m0 = await mapPx(); await p.evaluate(() => { window.__game.net.id = 1; });
+const mePos = await p.evaluate(() => { const g = window.__game, k = 164 / 213, w = g.mode() === 'car' ? g.cars[g.driving()] : g.walker; return [Math.round((w.x + 106.5) * k), Math.round((172 - w.y) * k)]; });
+await p.evaluate(() => { const g = window.__game; g.net.it = g.net.id; });
+const m1 = await mapPx();
+check('couronne du chat : elle se dessine sur mon marqueur quand je suis le chat', diff(m0, m1, mePos[0] - 8, mePos[1] - 16, mePos[0] + 8, mePos[1] - 4) > 10 && diff(m0, m1, 0, 0, 164, 264) === diff(m0, m1, mePos[0] - 8, mePos[1] - 16, mePos[0] + 8, mePos[1] - 4), 'px ' + diff(m0, m1) + ' près du marqueur ' + diff(m0, m1, mePos[0] - 8, mePos[1] - 16, mePos[0] + 8, mePos[1] - 4));
+await p.evaluate(() => { const g = window.__game; g.net.it = -1; });
+const m2 = await mapPx();
+check('couronne retirée quand plus personne n\'est le chat', diff(m0, m2) === 0);
+// Fermetures : chaque boîte de CLOSURE_BOXES est hachurée (le pixel central diffère d'une carte sans fermeture : la bande hachurée est jaune)
+const clo = await p.evaluate(() => window.__game.closures);
+const px = (m, x, y) => { const i = (y * 164 + x) * 4; return [m[i], m[i + 1], m[i + 2]]; };
+const bad = clo.filter(([x, y, hw, hh]) => { const k = 164 / 213, x0 = Math.max(0, Math.floor((x - hw + 106.5) * k) - 1), x1 = Math.min(163, Math.ceil((x + hw + 106.5) * k) + 1), y0 = Math.max(0, Math.floor((172 - y - hh) * k) - 1), y1 = Math.min(263, Math.ceil((172 - y + hh) * k) + 1);
+  for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const q = px(m0, xx, yy); if (q[0] > 150 && q[0] > q[2] + 60) return false; } return true; }).map(c => c[4] + '@' + c[0] + ',' + c[1]);
+check('fermetures : ' + clo.length + ' boîtes lues de CLOSURE_BOXES, toutes jaunes sur la carte', clo.length >= 10 && bad.length === 0, bad.join(' '));
+// Fond en cache : un rafraîchissement ne coûte pas plus de 0,2 ms en moyenne
+const ms = await p.evaluate(() => { const g = window.__game; g.drawMap(); const t = performance.now(); for (let i = 0; i < 300; i++) g.drawMap(); return (performance.now() - t) / 300; });
+check('drawMap : moins de 0,2 ms par rafraîchissement', ms < 0.2, ms.toFixed(3) + ' ms');
+// Le fond se refait si la taille du canvas change
+await p.evaluate(() => { const c = document.getElementById('map'); c.width = 246; c.height = 396; window.__game.drawMap(); });
+const big = await p.evaluate(() => { const c = document.getElementById('map'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) n++; return n / (c.width * c.height); });
+check('redimensionnement : le fond est refait à la nouvelle taille', big > 0.6, 'couverture ' + big.toFixed(2));
+await p.evaluate(() => { const c = document.getElementById('map'); c.width = 164; c.height = 264; });
 check('aucune erreur de page', errs.length === 0, errs.join(' | '));
 await b.close();
 console.log(fail ? `${fail} échec(s)` : 'tout est bon');

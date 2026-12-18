@@ -16,7 +16,8 @@ import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
 import { isName, randomName } from '@shared/names';
-import { BLOCKS, ISLAND, PLAZA, pushFromProps, START_LINE, STATICS, stepClosures, WORLD } from '@shared/world';
+import { OSM_ISLAND } from '@shared/map-data';
+import { BLOCKS, CLOSURE_BOXES, EDGE, ISLETS, PLAZA, pushFromProps, START_LINE, STATICS, stepClosures, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { buildCrepes } from './crepes';
@@ -1179,23 +1180,68 @@ function netSend(): void {
 
 // --- Mini-carte ---
 const mapCv = el('map') as HTMLCanvasElement, mc = mapCv.getContext('2d')!;
+// Fond statique (sol, trottoirs du pourtour, esplanade, fossés, refuges, contour réel du terre-plein, fermetures hachurées,
+// fontaines, départ) dessiné une fois dans un canvas hors écran ; refait si la taille du canvas change. À chaque rafraîchissement,
+// seule la couche mobile (pièces, voitures, joueurs) est redessinée.
+let mapBg: HTMLCanvasElement | null = null;
+const mapK = (): number => mapCv.width / (WORLD.halfW * 2);
+function mapPoly(c: CanvasRenderingContext2D, poly: readonly (readonly [number, number])[], X: (x: number) => number, Y: (y: number) => number): void {
+  c.beginPath(); poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath();
+}
+function buildMapBg(): HTMLCanvasElement {
+  const W = mapCv.width, H = mapCv.height, k = mapK(), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d')!, X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
+  c.fillStyle = 'rgba(42,34,51,0.8)'; c.beginPath(); c.roundRect(0, 0, W, H, 16); c.fill();
+  c.save(); c.beginPath(); c.roundRect(0, 0, W, H, 16); c.clip();
+  // Trottoirs du pourtour (au-delà des bordures), les quatre ouvertures y sont découpées jusqu'aux fermetures
+  const hw = WORLD.halfW, hh = WORLD.halfH, o = 4 / k;   // o : déborde du cadre pour couvrir les coins arrondis
+  c.fillStyle = 'rgba(236,220,186,0.18)';
+  c.fillRect(X(-hw - o), Y(hh + o), (2 * hw + 2 * o) * k, (hh + o - EDGE.north) * k);
+  c.fillRect(X(-hw - o), Y(EDGE.south), (2 * hw + 2 * o) * k, (EDGE.south + hh + o) * k);
+  c.fillRect(X(EDGE.east), Y(hh + o), (hw + o - EDGE.east) * k, (2 * hh + 2 * o) * k);
+  c.fillRect(X(-hw - o), Y(hh + o), (EDGE.west + hw + o) * k, (2 * hh + 2 * o) * k);
+  c.fillStyle = 'rgba(42,34,51,0.8)';
+  c.fillRect(X(-EDGE.royaleHalf), Y(hh + o), 2 * EDGE.royaleHalf * k, (hh + o - EDGE.north) * k);
+  c.fillRect(X(-EDGE.bridgeHalf), Y(EDGE.south), 2 * EDGE.bridgeHalf * k, (EDGE.south + hh + o) * k);
+  c.fillRect(X(EDGE.east), Y(EDGE.gateHalf), (hw + o - EDGE.east) * k, 2 * EDGE.gateHalf * k);
+  c.fillRect(X(-hw - o), Y(EDGE.avenueHalf), (EDGE.west + hw + o) * k, 2 * EDGE.avenueHalf * k);
+  c.fillStyle = 'rgba(196,200,206,0.30)'; mapPoly(c, PLAZA, X, Y); c.fill();   // demi-place piétonne
+  c.fillStyle = 'rgba(236,220,186,0.42)'; for (const b of BLOCKS) { mapPoly(c, b, X, Y); c.fill(); }
+  for (const b of ISLETS) { mapPoly(c, b, X, Y); c.fill(); }
+  c.fillStyle = 'rgba(236,220,186,0.85)'; mapPoly(c, OSM_ISLAND, X, Y); c.fill();   // terre-plein : contour réel
+  // Fermetures (T33a) : chaque obstacle plein des ouvertures, hachuré, lu dans CLOSURE_BOXES
+  for (const [x, y, bw, bh] of CLOSURE_BOXES) {
+    const px = X(x - bw), py = Y(y + bh), pw = 2 * bw * k, ph = 2 * bh * k;
+    c.save(); c.beginPath(); c.rect(px, py, pw, ph); c.clip();
+    c.fillStyle = 'rgba(255,196,60,0.30)'; c.fillRect(px, py, pw, ph);
+    c.strokeStyle = 'rgba(255,196,60,0.85)'; c.lineWidth = 1; c.beginPath();
+    for (let d = -ph; d < pw + ph; d += 4) { c.moveTo(px + d, py); c.lineTo(px + d + ph, py + ph); }
+    c.stroke(); c.restore();
+    c.strokeStyle = '#ffd23f'; c.lineWidth = 1.2; c.strokeRect(px, py, pw, ph);
+  }
+  c.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.kind === 'circle' && s.tag === 'fountain') { c.beginPath(); c.arc(X(s.x), Y(s.y), Math.max(5, s.r * k), 0, 7); c.fill(); }
+  c.fillStyle = '#f0bf4a'; c.fillRect(X(0) - 3.5, Y(0) - 3.5, 7, 7);
+  c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(X(START_LINE.x0), Y(0)); c.lineTo(X(START_LINE.x1), Y(0)); c.stroke(); c.setLineDash([]);
+  c.restore();
+  return cv;
+}
+function mapCrown(x: number, y: number): void {   // couronne du chat au-dessus du marqueur
+  mc.fillStyle = '#ffd23f'; mc.strokeStyle = '#2a2233'; mc.lineWidth = 1;
+  mc.beginPath(); mc.moveTo(x - 5, y - 6); mc.lineTo(x - 5, y - 12); mc.lineTo(x - 2, y - 9); mc.lineTo(x, y - 13); mc.lineTo(x + 2, y - 9); mc.lineTo(x + 5, y - 12); mc.lineTo(x + 5, y - 6); mc.closePath(); mc.fill(); mc.stroke();
+}
 function drawMap(): void {
-  const W = mapCv.width, H = mapCv.height, k = W / (WORLD.halfW * 2), X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
+  const W = mapCv.width, H = mapCv.height, k = mapK(), X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
+  if (!mapBg || mapBg.width !== W || mapBg.height !== H) mapBg = buildMapBg();
   mc.clearRect(0, 0, W, H);
-  mc.fillStyle = 'rgba(42,34,51,0.8)'; mc.beginPath(); mc.roundRect(0, 0, W, H, 16); mc.fill();
-  mc.fillStyle = 'rgba(196,200,206,0.30)'; mc.beginPath(); PLAZA.forEach(([x, y], i) => i ? mc.lineTo(X(x), Y(y)) : mc.moveTo(X(x), Y(y))); mc.fill();   // demi-place piétonne
-  mc.fillStyle = 'rgba(236,220,186,0.42)'; for (const b of BLOCKS) { mc.beginPath(); b.forEach(([x, y], i) => i ? mc.lineTo(X(x), Y(y)) : mc.moveTo(X(x), Y(y))); mc.fill(); }
-  mc.fillStyle = 'rgba(236,220,186,0.85)'; mc.beginPath(); mc.roundRect(X(-ISLAND.hw), Y(ISLAND.hh), ISLAND.hw * 2 * k, ISLAND.hh * 2 * k, ISLAND.radius * k); mc.fill();
-  mc.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.kind === 'circle' && s.tag === 'fountain') { mc.beginPath(); mc.arc(X(s.x), Y(s.y), Math.max(5, s.r * k), 0, 7); mc.fill(); }
-  mc.fillStyle = '#f0bf4a'; mc.fillRect(X(0) - 3.5, Y(0) - 3.5, 7, 7);
-  mc.strokeStyle = '#fff'; mc.lineWidth = 2; mc.setLineDash([4, 3]); mc.beginPath(); mc.moveTo(X(START_LINE.x0), Y(0)); mc.lineTo(X(START_LINE.x1), Y(0)); mc.stroke(); mc.setLineDash([]);
+  mc.drawImage(mapBg, 0, 0);
   mc.fillStyle = '#ffd23f'; COINS.forEach(([x, y], i) => { if (!coinGot[i]) { mc.beginPath(); mc.arc(X(x), Y(y), 3, 0, 7); mc.fill(); } });
   mc.fillStyle = 'rgba(210,214,222,0.8)'; for (const a of ai) if (a.gone === 0) mc.fillRect(X(a.st.x) - 2, Y(a.st.y) - 2, 4, 4);
   cars.forEach((c, i) => { if (i === driving || spareHidden(c.s.y)) return; mc.fillStyle = '#' + fleetColors[i].toString(16).padStart(6, '0'); mc.fillRect(X(c.s.x) - 4, Y(c.s.y) - 4, 8, 8); });
-  for (const r of remotes) { mc.fillStyle = r.id === DUMMY ? '#ff9fbd' : '#7be08a'; mc.beginPath(); mc.arc(X(r.x), Y(r.y), 4.5, 0, 7); mc.fill(); }
+  for (const r of remotes) { mc.fillStyle = r.id === DUMMY ? '#ff9fbd' : '#7be08a'; mc.beginPath(); mc.arc(X(r.x), Y(r.y), 4.5, 0, 7); mc.fill(); if (net.it !== -1 && r.id === net.it) mapCrown(X(r.x), Y(r.y)); }
   const me2 = mode === 'car' ? cars[driving].s : walker, h = mode === 'car' ? me2.h : footYaw;
   mc.save(); mc.translate(X(me2.x), Y(me2.y)); mc.rotate(-h); mc.fillStyle = '#fff'; mc.strokeStyle = '#2a2233'; mc.lineWidth = 2;
   mc.beginPath(); mc.moveTo(10, 0); mc.lineTo(-7, 6.5); mc.lineTo(-3, 0); mc.lineTo(-7, -6.5); mc.closePath(); mc.fill(); mc.stroke(); mc.restore();
+  if (net.it !== -1 && net.it === net.id) mapCrown(X(me2.x), Y(me2.y));
 }
 
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
@@ -1472,7 +1518,7 @@ if (TEST) {
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
-    ai, fx, peds, world, meBody, dummyBody,
+    ai, fx, peds, world, meBody, dummyBody, drawMap, closures: CLOSURE_BOXES,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz);
       concertView.update(concertClock(), camera, specShown, nowMs / 1000);
       // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail
