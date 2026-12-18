@@ -77,8 +77,8 @@ export function obeliskTexture(): THREE.CanvasTexture {
   for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H * 0.9, l = 60 + r() * 300, gr = g.createLinearGradient(0, y, 0, y + l);
     gr.addColorStop(0, 'rgba(70,55,55,0)'); gr.addColorStop(0.3, 'rgba(70,55,55,0.12)'); gr.addColorStop(1, 'rgba(70,55,55,0)'); g.fillStyle = gr; g.fillRect(x, y, 2 + r() * 5, l); }
   const ao = g.createLinearGradient(0, H - 240, 0, H); ao.addColorStop(0, 'rgba(40,20,30,0)'); ao.addColorStop(1, 'rgba(40,20,30,0.3)'); g.fillStyle = ao; g.fillRect(0, H - 240, W, 240);
-  // dessiné à 1024 × 2048 (tracés nets), servi à 640 × 1280 : quatre fois moins de texels à lire de près pour un rendu presque identique
-  const out = document.createElement('canvas'); out.width = 640; out.height = 1280; out.getContext('2d')!.drawImage(cc, 0, 0, 640, 1280);
+  // dessiné à 1024 × 2048 (tracés nets), servi à 512 × 1024 comme l'ancienne texture : même coût de lecture, tracés plus propres
+  const out = document.createElement('canvas'); out.width = 512; out.height = 1024; out.getContext('2d')!.drawImage(cc, 0, 0, 512, 1024);
   const map = new THREE.CanvasTexture(out); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   return map;
 }

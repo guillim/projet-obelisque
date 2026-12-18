@@ -557,3 +557,15 @@ Mesures (SwiftShader, machine partagée avec d'autres constructeurs, charge ≈ 
 - Coût de calcul des figures (navigateur, émulation) : 40–70 ms par figure, trois figures ; une seule par tâche.
 
 Non vérifié : rien sur iPhone (fluidité, temps de calcul des figures sur le téléphone, accroc éventuel à la bascule de LOD). Les visages des figures sont des masques lisses (pas d'yeux ni de bouche à cette maille).
+
+## T7 suite : coupes pour tenir le budget de fluidité (18 déc.)
+
+Décision de l'orchestrateur : chaque vue ≤ +3 % de temps de frame. Coupes et réglages :
+
+- Guérites : tout le relief (chaînages d'angle, bandeau, sous-face de corniche) supprimé ; un test avec drapeaux montrait ≈ 3 % pour les seuls bandeaux. Reste à cuire dans la texture (B50).
+- Palais nord : seuls appuis, linteaux et frontons des 13 grandes fenêtres, plus 17 archivoltes (tore 3 × 5, demi-cercle) et clefs ; un seul maillage `vcFlat`, `renderOrder = -1`, visible seulement à moins de 45 m de la façade (au-delà, l'ancienne façade plate). Chambranles et cadres de mezzanine supprimés.
+- Obélisque : atlas peint ramené à 512 × 1024 (taille du parent), pas de bump map.
+- Figures : rayon proche des fontaines 20 m, des statues 18 m ; cellule 0,08 m pour triton, néréide et allégorie.
+- Fusion de `claude/great-faraday-lhth7x` (e67ea7f) : conflits PLAN/PROGRESS résolus en gardant les deux côtés.
+
+Mesures (A/B apparié, 40 paires, médiane, base = build de e67ea7f) : jeu oeil-île +0,6 %, est +2,3, ouest +0,9, départ +0,7, nord +0,7 ; caméras fixes oeil-île +0,2, oblique −0,3, île +0,8, palais +2,6, guérite +1,9, obélisque −0,1. Appels de dessin +0…+1 (dorures : 98/51/52/109/81/109), triangles max 268,2k, page 3 612 492 → 3 627 920 octets (+15,4 ko). tsc propre, vitest 112, env/shots/dorures/mobilier/cast/perf sans erreur de page.

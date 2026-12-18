@@ -366,9 +366,9 @@ const CLIP = (0.8 - (SEAT - 0.45 * 1.45)) / 1.45;
 const lazy = <T>(f: () => T) => { let v: T | undefined; return () => (v ??= f()); };
 /** Figures sculptées (niveau proche), calculées une fois, à la demande : `scene.ts` les prépare une par tâche après le premier rendu. */
 export const SCULPT = {
-  triton: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.065, CLIP)),
-  nereid: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.065, CLIP)),
-  statue: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.065)),
+  triton: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.08, CLIP)),
+  nereid: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.08, CLIP)),
+  statue: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.08)),
 };
 
 /** Bronze, dorures et figures d'une fontaine, en mètres, centrée sur l'origine. FS = échelle radiale (diamètre réel du bassin).
