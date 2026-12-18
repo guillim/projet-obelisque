@@ -156,6 +156,7 @@ Rules for the orchestrator:
 - **Fresh-eyes review before telling the owner.** After a builder reports `done` on anything the owner will see, a `goldfish-reviewer` subagent (`.claude/agents/goldfish-reviewer.md`) checks it from the repo alone. Its findings go back to a builder, not into the orchestrator's hands.
 - **The files are the memory.** A decision that is only in the conversation is lost when the thread closes. Write decisions to `CLAUDE.md`, tasks and results to `PLAN.md`, before ending a turn.
 - **The orchestrator owns three things itself:** talking with the owner, ordering `PLAN.md`, and the final publish and push.
+- **Hourly backup to `main` (owner, 18 Dec).** At least once an hour, the orchestrator pushes the integrated work to `main`, so nothing is lost if the session stops. Only merged, integrated work (the integration branch), fast-forward only: if `main` has commits the branch lacks, merge `main` into the integration branch first. Never force-push `main`.
 
 Exception: a change of a few lines to a document, or a one-line answer to the owner, does not need a subagent.
 
