@@ -84,8 +84,14 @@ check('couronne retirée quand plus personne n\'est le chat', diff(m0, m2) === 0
 const clo = await p.evaluate(() => window.__game.closures);
 const px = (m, x, y) => { const i = (y * 164 + x) * 4; return [m[i], m[i + 1], m[i + 2]]; };
 const bad = clo.filter(([x, y, hw, hh]) => { const k = 164 / 213, x0 = Math.max(0, Math.floor((x - hw + 106.5) * k) - 1), x1 = Math.min(163, Math.ceil((x + hw + 106.5) * k) + 1), y0 = Math.max(0, Math.floor((172 - y - hh) * k) - 1), y1 = Math.min(263, Math.ceil((172 - y + hh) * k) + 1);
-  for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const q = px(m0, xx, yy); if (q[0] > 150 && q[0] > q[2] + 60) return false; } return true; }).map(c => c[4] + '@' + c[0] + ',' + c[1]);
+  for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const q = px(m0, xx, yy); if (q[0] > 200 && q[1] < 120 && q[2] < 80) return false; } return true; }).map(c => c[4] + '@' + c[0] + ',' + c[1]);
+const gate = [-3.4, 3.4].filter(x => { const k = 164 / 213, cx = Math.round((x + 106.5) * k), cy = Math.round((172 - 170.3) * k); for (let yy = cy - 2; yy <= cy + 2; yy++) for (let xx = cx - 2; xx <= cx + 2; xx++) { const q = px(m0, xx, yy); if (q[0] > 200 && q[1] < 120 && q[2] < 80) return false; } return true; });
+check('lisses de la rue Royale dessinées (2)', gate.length === 0, gate.join(','));
 check('fermetures : ' + clo.length + ' boîtes lues de CLOSURE_BOXES, toutes jaunes sur la carte', clo.length >= 10 && bad.length === 0, bad.join(' '));
+// Couronne près du bord nord : elle reste dans le cadre
+await p.evaluate(() => { const g = window.__game, w = g.mode() === 'car' ? g.cars[g.driving()] : g.walker; w.y = 168; g.net.it = g.net.id; });
+const mn1 = await mapPx(); await p.evaluate(() => { window.__game.net.it = -1; }); const mn0 = await mapPx();
+check('couronne au bord nord : visible dans le cadre', diff(mn0, mn1, 0, 0, 164, 20) > 10, 'px ' + diff(mn0, mn1, 0, 0, 164, 20));
 // Fond en cache : un rafraîchissement ne coûte pas plus de 0,2 ms en moyenne
 const ms = await p.evaluate(() => { const g = window.__game; g.drawMap(); const t = performance.now(); for (let i = 0; i < 300; i++) g.drawMap(); return (performance.now() - t) / 300; });
 check('drawMap : moins de 0,2 ms par rafraîchissement', ms < 0.2, ms.toFixed(3) + ' ms');
