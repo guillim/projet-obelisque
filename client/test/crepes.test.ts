@@ -1,6 +1,6 @@
 // Camion à crêpes (T26) : emprise solide, vendeur au comptoir, file de 3 à 6 personnes, attente 20 à 60 s, départ avec la crêpe.
 import { describe, expect, it } from 'vitest';
-import { COUNTER, HOLD_T, makeCrepes, seedCrepes, Q_MAX, Q_MIN, Q_WALK, slot, stepCrepes, STAY_MAX, STAY_MIN, TRUCK, VENDOR, type Crepes } from '@shared/crepes';
+import { COUNTER, HOLD_T, inTruck, makeCrepes, PAT_MAX, seedCrepes, separate, Q_MAX, Q_MIN, Q_WALK, slot, stepCrepes, STAY_MAX, STAY_MIN, TRUCK, truckFloor, VENDOR, V_LOST, type Crepes } from '@shared/crepes';
 import { knockPed, makePeds, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { COINS, CAR_SPAWNS, spawnPoint } from '@shared/proto';
 import { DUMMY_AT, makeProps, STATICS, START_LINE, surfaceAt } from '@shared/world';
@@ -13,7 +13,7 @@ function sim(seconds: number, each?: (q: Crepes, peds: Ped[], t: number) => void
   for (let n = 0; n < seconds * 60; n++) {
     go.fill(null);
     if (stepCrepes(q, peds, N, go, me ? me() : null, DT)) mine++;
-    stepPeds(peds, [], DT, go);
+    stepPeds(peds, [], DT, go); separate(peds, N, null, collideStatics);
     each?.(q, peds, n * DT);
   }
   return { peds, q, mine };
@@ -120,5 +120,53 @@ describe('amis (T22) et file', () => {
       for (const k of q.line) expect(taken(k)).toBe(false);
     }
     expect(q.hold[f]).toBe(0);
+  });
+});
+
+describe('mêmes règles pour tous : le vendeur', () => {
+  it('renversé, titubant ou engourdi : personne n\'est servi, la file attend, certains renoncent ; relevé, il sert de nouveau', () => {
+    for (const state of ['down', 'stag', 'lull'] as const) {
+      const peds = makePeds(N), q = makeCrepes(N), go: (PedGo | null)[] = new Array(N).fill(null);
+      seedCrepes(q, peds); const v = peds[VENDOR], s0 = q.served;
+      for (let n = 0; n < 60 * (PAT_MAX + 10); n++) {
+        if (state === 'down') { v.down = 3; v.tilt = Math.PI / 2; } else if (state === 'stag') v.stag = 1; else v.lull = 1;
+        go.fill(null); stepCrepes(q, peds, N, go, null, DT); stepPeds(peds, [], DT, go);
+        expect(q.served, state).toBe(s0); expect(q.open).toBe(false);
+      }
+      expect(q.quit, state).toBeGreaterThan(0);
+      Object.assign(v, { down: 0, tilt: 0, stag: 0, lull: 0 });
+      for (let n = 0; n < 60 * 90; n++) { go.fill(null); stepCrepes(q, peds, N, go, null, DT); stepPeds(peds, [], DT, go); }
+      expect(q.served, state).toBeGreaterThan(s0);
+    }
+  });
+
+  it('poussé dehors, il revient à pied par la porte arrière (sans téléportation) ; on rend sa hauteur depuis le plancher', () => {
+    for (const [x, y] of [[52.1, -36.2], [56.5, -40], [48.5, -44.5], [52.5, -33.5]]) {
+      const peds = makePeds(N), q = makeCrepes(N), go: (PedGo | null)[] = new Array(N).fill(null);
+      seedCrepes(q, peds); const v = peds[VENDOR]; Object.assign(v.st, { x, y, vx: 0, vy: 0 });
+      let back = -1, jump = 0, px = x, py = y;
+      for (let n = 0; n < 60 * 30 && back < 0; n++) {
+        go.fill(null); stepCrepes(q, peds, N, go, null, DT); stepPeds(peds, [], DT, go);
+        if (n > 5) jump = Math.max(jump, Math.hypot(v.st.x - px, v.st.y - py)); px = v.st.x; py = v.st.y;   // (le premier pas peut le décoller d’un objet)
+        if (inTruck(v.st.x, v.st.y)) back = n * DT;
+      }
+      expect(back, `${x},${y}`).toBeGreaterThan(0); expect(back).toBeLessThan(V_LOST); expect(jump).toBeLessThan(0.2);
+    }
+    expect(truckFloor(52.1, -39)).toBeCloseTo(TRUCK.floor); expect(truckFloor(50, -39)).toBe(0); expect(truckFloor(52.1, -36.7)).toBeGreaterThan(0);
+  });
+});
+
+describe('corps près du camion', () => {
+  it('dans la file et autour, deux personnes debout ne se chevauchent pas (centres à plus de 0,6 m)', () => {
+    let close = 0, samples = 0;
+    sim(300, (q, peds, t) => {
+      if (t < 20 || Math.round(t * 60) % 15) return;
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+        const a = peds[i], b = peds[j]; if (i === VENDOR || j === VENDOR || a.down > 0 || b.down > 0) continue;
+        if (Math.hypot(a.st.x - 50, a.st.y + 40) > 8) continue;
+        samples++; if (Math.hypot(a.st.x - b.st.x, a.st.y - b.st.y) < 0.6) close++;
+      }
+    });
+    expect(samples).toBeGreaterThan(100); expect(close).toBe(0);
   });
 });
