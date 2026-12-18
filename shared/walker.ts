@@ -57,3 +57,21 @@ export function collideStatics(s: WalkerState): void {
     }
   }
 }
+
+// Vrai si un élément fixe du décor coupe le segment (x0, y0) → (x1, y1) : on ne frappe pas quelqu'un à travers un obstacle.
+export function sightBlocked(x0: number, y0: number, x1: number, y1: number): boolean {
+  const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
+  for (let i = 0; i < STATICS.length; i++) {
+    const sh = STATICS[i];
+    if (sh.kind === 'circle') { const t = Math.max(0, Math.min(1, ((sh.x - x0) * dx + (sh.y - y0) * dy) / l2)); if (Math.hypot(x0 + dx * t - sh.x, y0 + dy * t - sh.y) < sh.r) return true; }
+    else {   // rectangle : intersection par tranches
+      let a = 0, b = 1;
+      for (const [p, d, c, hw] of [[x0, dx, sh.x, sh.hw], [y0, dy, sh.y, sh.hh]]) {
+        if (Math.abs(d) < 1e-9) { if (Math.abs(p - c) > hw) { a = 2; break; } continue; }
+        const t1 = (c - hw - p) / d, t2 = (c + hw - p) / d; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2));
+      }
+      if (a <= b) return true;
+    }
+  }
+  return false;
+}

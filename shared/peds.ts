@@ -13,11 +13,12 @@ import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, ste
 // lead : rang du meneur pour qui marche en petit groupe (-1 sinon), slot : décalage latéral dans le groupe (m) ; grp : groupe (rang du meneur, -1 seul).
 // lull : secondes de léthargie restantes après un câlin reçu (il reste sur place).
 // fly : vol au ballon cœur (balloon.ts), la hauteur s'ajoute à z au rendu.
+// duo : 1 auteur, 2 personne tenue d'un plaquage au sol à deux (duo.ts), conduit par le jeu, 0 sinon ;
 // tk : 1 pendant un plaquage (jusqu'au relevé) ; safe : secondes d'immunité restantes après un plaquage (voir takedown.ts).
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight }
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight }
 // Pas vers la cible : de (x0, y0) à (x1, y1) en dur s (t : écoulé) ; v : vitesse affichée
 export interface Lunge { x0: number; y0: number; x1: number; y1: number; t: number; dur: number; v: number }
-const actorInit = () => ({ pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 }, fly: makeFlight() });
+const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 }, fly: makeFlight() });
 
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 export function knockPed(p: Ped, vx: number, vy: number): void {
@@ -116,6 +117,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
     if (p.lull > 0) p.lull = Math.max(0, p.lull - dt);
     tickActor(p, dt);
+    if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
     if (p.fly.ph !== FLY_NONE) {                                                    // au ballon (T25) : dérive vers le milieu de sa zone
       const air = stepFlightBody(p, dt);
       if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = Math.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0; continue; }

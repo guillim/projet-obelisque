@@ -492,3 +492,86 @@ describe('couches temporaires (T16 D-6)', () => {
     }
   });
 });
+
+import { CHOKE_S, CHOKE_WAIT_S, chokeOpen, DUO_CTRL, DUO_DIMS, DUO_END_MS, DUO_END_PRESS_MS, DUO_PRESS_MAX_MS, DUO_PRESS_MIN_MS, DUO_SEQ, DUO_SOL, duoAim, duoAtkPos, duoClearance, duoEndAt, duoFits, duoFreeAt, duoTgtPos, duoTime } from '@shared/duo';
+import { ANIM } from '../src/anim-data';
+describe('prise au sol à deux : la place nécessaire (T28)', () => {
+  const D = DUO_DIMS;   // = ANIM.prise (vérifié plus bas)
+  const at = (x: number, y: number, h: number, sx = x - Math.cos(h) * 1.2, sy = y - Math.sin(h) * 1.2) => [x, y, Math.cos(h), Math.sin(h), sx, sy, D] as const;
+  // un point dans le repère de la prise (X le long de l'attaque, Z à droite) → monde, pour poser un obstacle précisément
+  const w = (x: number, y: number, h: number, X: number, Z: number) => ({ x: x + Math.cos(h) * X + Math.sin(h) * Z, y: y + Math.sin(h) * X - Math.cos(h) * Z });
+  const X0 = 60, Y0 = 0;   // terrain dégagé (zone piétonne à l'est)
+  it('en terrain dégagé : place suffisante, avec au moins 0,1 m de jeu', () => {
+    for (const h of [0, 1, 2.5, -2]) { const g = at(X0, Y0, h); expect(duoClearance(...g, [], [])).toBeGreaterThanOrEqual(0.1); expect(duoFits(...g, [], [])).toBe(true); }
+  });
+  it('un potelet ou un lampadaire, même un peu à côté des corps, refuse (et ne laisse pas de trou entre les points)', () => {
+    for (const [X, Z] of [[0.4, 0], [D.b + 0.3, 0.1], [D.b, -0.55], [0.3, 0.95], [-0.4, 0.9], [1.4, 0.8], [0, 1.5]]) {
+      const q = { ...w(X0, Y0, 0, X, Z), r: 0.12 };
+      expect(duoFits(...at(X0, Y0, 0), [], [q]), `obstacle en (${X}, ${Z})`).toBe(false);
+    }
+    expect(duoFits(...at(X0, Y0, 0), [], [{ ...w(X0, Y0, 0, 0.7, 3), r: 0.12 }])).toBe(true);   // loin : accepté
+  });
+  it('une voiture en travers juste derrière la cible refuse ; plus loin, accepte', () => {
+    const car = (X: number, Z: number) => { const p = w(X0, Y0, 0, X, Z); return { x: p.x, y: p.y, h: Math.PI / 2 }; };
+    expect(duoFits(...at(X0, Y0, 0), [car(D.b + 1.4, 0)], [])).toBe(false);
+    expect(duoFits(...at(X0, Y0, 0), [car(0.5, -1.4)], [])).toBe(false);
+    expect(duoFits(...at(X0, Y0, 0), [car(0, 7)], [])).toBe(true);
+  });
+  it('les cercles et boîtes du décor (fontaine, mur) comptent comme tout le reste', () => {
+    const circle = STATICS.find(s => s.kind === 'circle' && s.r > 1.5)!, box = STATICS.find(s => s.kind === 'box' && s.hw > 1)!;
+    if (circle.kind !== 'circle' || box.kind !== 'box') throw new Error('décor');
+    // la tête de la cible à 0,3 m du bord de l'obstacle : refusé ; à 8 m : plus de contact avec lui (à 6 m de la fontaine, le bras qui tape touche un autre décor)
+    const near = (sh: typeof circle | typeof box, gap: number) => { const r = sh.kind === 'circle' ? sh.r : sh.hw; return [sh.x - r - gap - D.b - 0.9, sh.y, 0] as const; };
+    for (const sh of [circle, box]) {
+      const [x, y] = near(sh, 0.3); expect(duoFits(...at(x, y, 0), [], []), `${sh.tag} contre la tête`).toBe(false);
+      const [x2, y2] = near(sh, 8); expect(duoFits(...at(x2, y2, 0), [], []), `${sh.tag} à 8 m : acceptée`).toBe(true);
+    }
+  });
+  it('la limite de la carte : refusé près du bord, accepté plus loin', () => {
+    expect(duoFits(...at(WORLD.halfW - 1.2, 0, 0), [], [])).toBe(false);
+    expect(duoFits(...at(WORLD.halfW - 4, 0, 0), [], [])).toBe(true);
+    expect(duoFits(...at(0, WORLD.halfH - 1.2, Math.PI / 2), [], [])).toBe(false);
+  });
+});
+
+// Le serveur juge la prise au sol à deux sans connaître les clips : ses constantes doivent suivre les clips (si on les retouche, ce test échoue)
+describe('prise au sol en ligne : constantes du serveur et clips', () => {
+  const P = ANIM.prise, ms = (f: number) => f / P.fps * 1000;
+  it('place : mêmes dimensions que les clips', () => {
+    expect(DUO_DIMS).toEqual({ a0: P.a0, a1x: P.a1[0], a1z: P.a1[1], b: P.b });
+  });
+  it('durées : fin sans étranglement, fin après la pression, fenêtre de pression', () => {
+    expect(Math.abs(DUO_END_MS - (ms(P.ctrl) + CHOKE_WAIT_S * 1000 + ms(P.fin - P.lache)))).toBeLessThan(1);
+    expect(Math.abs(DUO_END_PRESS_MS - (ms(P.serre - P.ctrl) + CHOKE_S * 1000 + ms(P.fin - P.tape)))).toBeLessThan(1);
+    expect(DUO_PRESS_MIN_MS).toBeLessThanOrEqual(ms(P.sol));
+    expect(DUO_PRESS_MAX_MS).toBeGreaterThanOrEqual(ms(P.ctrl) + CHOKE_WAIT_S * 1000);
+    expect(DUO_PRESS_MAX_MS).toBeLessThan(ms(P.ctrl) + CHOKE_WAIT_S * 1000 + 500);
+  });
+});
+
+describe('prise au sol à deux : séquence commune (T28)', () => {
+  const P = ANIM.prise;
+  it('les repères de la séquence partagée suivent les clips', () => {
+    for (const k of ['fps', 'sol', 'ctrl', 'serre', 'tape', 'lache', 'libre', 'fin', 'a0', 'ra', 'b'] as const) expect(DUO_SEQ[k], k).toBe(P[k]);
+    expect([...DUO_SEQ.a1]).toEqual(P.a1); expect([...DUO_SEQ.taps]).toEqual(P.taps); expect([...DUO_SEQ.tap]).toEqual(P.tap);
+  });
+  it('temps dans le clip : attente au sol, puis relevé ; avec étranglement, la tenue dure CHOKE_S', () => {
+    expect(duoTime(DUO_CTRL + 1, -1)).toBeCloseTo(DUO_CTRL);
+    expect(duoTime(DUO_CTRL + CHOKE_WAIT_S + 0.5, -1)).toBeCloseTo(P.lache / P.fps + 0.5);
+    const pe = DUO_SOL + 0.2;
+    expect(duoTime(DUO_CTRL + 0.01, pe)).toBeGreaterThan(DUO_CTRL);
+    expect(duoTime(DUO_CTRL + (P.serre - P.ctrl) / P.fps + CHOKE_S + 0.1, pe)).toBeCloseTo(P.tape / P.fps + 0.1);
+    expect(duoFreeAt(-1)).toBeLessThan(duoEndAt(-1)); expect(duoFreeAt(pe)).toBeLessThan(duoEndAt(pe)); expect(duoEndAt(pe)).toBeGreaterThan(duoEndAt(-1));
+    expect(chokeOpen(DUO_SOL - 0.05)).toBe(false); expect(chokeOpen(DUO_SOL + 0.1)).toBe(true); expect(chokeOpen(DUO_CTRL + CHOKE_WAIT_S + 0.01)).toBe(false);
+  });
+  it('ancrage : dans l\'axe en terrain dégagé ; refusé quand rien ne passe', () => {
+    const a = duoAim(58.8, 0, 60, 0, 2, [], [])!;
+    expect(a).not.toBeNull(); expect(a.h).toBeCloseTo(0); expect(a.ox).toBe(60);
+    expect(duoAim(WORLD.halfW - 1.4, 0, WORLD.halfW - 0.4, 0, 0, [], [])).toBeNull();
+  });
+  it('positions : l\'auteur part d\'où il est, la cible glisse de 0,79 m dans l\'axe', () => {
+    const a = duoAim(58.8, 0, 60, 0, 2, [], [])!;
+    expect(duoAtkPos(a, 0)).toEqual([58.8, 0]);
+    const [bx, by] = duoTgtPos(a, 1); expect(bx - 60).toBeCloseTo(P.b); expect(by).toBeCloseTo(0);
+  });
+});

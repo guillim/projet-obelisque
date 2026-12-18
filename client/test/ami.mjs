@@ -18,7 +18,7 @@ await p.evaluate(() => {
 const sleep = (ms, fast = false) => p.evaluate(([n, f]) => window.__tick(n, f), [Math.round(ms * 0.06), fast]);
 const frames = async (name, times) => { const out = []; let t = 0; for (const at of times) { await sleep(at - t); t = at; const f = `../qa/a-${name}-${out.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); out.push([f, at]); } return out; };
 const me = () => p.evaluate(() => { const g = window.__game, b = g.meBody; return { x: g.walker.x, y: g.walker.y, stag: b.stag, down: b.down }; });
-const ped = i => p.evaluate(i => { const g = window.__game, q = g.peds[i], m = g.minds[i]; return { x: +q.st.x.toFixed(2), y: +q.st.y.toFixed(2), stag: q.stag, down: q.down, lull: q.lull, mode: m.mode, act: m.act, to: m.to, fr: m.fr, fl: m.fl, fw: m.fw }; }, i);
+const ped = i => p.evaluate(i => { const g = window.__game, q = g.peds[i], m = g.minds[i]; return { x: +q.st.x.toFixed(2), y: +q.st.y.toFixed(2), stag: q.stag, down: q.down, duo: q.duo, tilt: +q.tilt.toFixed(2), lull: q.lull, mode: m.mode, act: m.act, to: m.to, fr: m.fr, fl: m.fl, fw: m.fw }; }, i);
 const put = (i, x, y, h) => p.evaluate(([i, x, y, h]) => { const q = window.__game.peds[i]; Object.assign(q.st, { x, y, h, vx: 0, vy: 0 }); Object.assign(q, { wait: 3, tx: x, ty: y, stag: 0, down: 0, tilt: 0, safe: 0, tk: 0, lull: 0 }); }, [i, x, y, h]);
 const friends = () => p.evaluate(() => window.__game.friends());
 await p.evaluate(() => window.__game.npcCalm(true));
@@ -76,7 +76,7 @@ const pa = await ped(A), m3 = await me();
 check('le promeneur m\'a frappé', m3.stag > 0 || Math.hypot(m3.x - mm.x, m3.y - mm.y) > 0.4 || await p.evaluate(() => window.__game.meBody.pc.n > 0), JSON.stringify(m3));
 check('mon ami réagit et fonce sur l\'agresseur', defendAt >= 0, String(defendAt));
 check('il réagit en 0,25 à 0,45 s (il se met en mouvement), puis frappe ou plaque en moins de 1 s', hitAt > 0 && moveAt - hitAt >= 250 && moveAt - hitAt <= 450 && gestAt - hitAt <= 1000, JSON.stringify({ hitAt, moveAt, gestAt }));
-check('l\'agresseur est touché (titube, recule ou tombe)', pa.stag > 0 || pa.down > 0 || await p.evaluate(a => window.__game.peds[a].pc.n > 0 || window.__game.peds[a].tk > 0, A), JSON.stringify(pa));
+check('l\'agresseur est touché (titube, recule, tombe ou est mis au sol)', pa.stag > 0 || pa.down > 0 || pa.duo > 0 || pa.tilt > 0.3 || await p.evaluate(a => window.__game.peds[a].pc.n > 0 || window.__game.peds[a].tk > 0, A), JSON.stringify(pa));
 
 // 2b. Je frappe un promeneur, il me rend le coup : je ne suis pas une victime, mon ami ne s'en mêle pas (revue T22)
 await sleep(4000);

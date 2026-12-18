@@ -44,7 +44,7 @@ export function countPunch(c: PunchCount, t: number): 1 | 2 {
 
 // --- Règles communes à tous : joueur, autre joueur, promeneur, mannequin sont des corps (Ped) qui frappent et reçoivent de la même façon ---
 // Protégé : plaqué (jusqu'au relevé) ou dans les 6 s d'immunité qui suivent (voir takedown.ts). L'engourdissement du câlin protège aussi (tenu par le jeu et le serveur).
-export const shielded = (b: Ped) => b.tk > 0 || b.safe > 0;
+export const shielded = (b: Ped) => b.tk > 0 || b.duo > 0 || b.safe > 0;
 // Peut recevoir un coup : debout (ni au sol ni en train de tomber) et pas protégé.
 // Au ballon, au-dessus de BAL_REACH_Z (1,2 m), hors de portée (T25)
 export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b) && b.fly.alt <= BAL_REACH_Z;

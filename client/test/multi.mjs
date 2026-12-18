@@ -68,7 +68,8 @@ check('Alice voit le câlin', await A.evaluate(id => window.__game.hugged.has(id
 await A.evaluate(([x, y, id]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.hugged.delete(id); }, [bobPos.x, bobPos.y, bobPos.id]); await sleep(300);
 await A.evaluate(id => { const g = window.__game; g.hugged.delete(id); g.punch(); }, bobPos.id); await sleep(400);
 await A.evaluate(id => { const g = window.__game; g.hugged.delete(id); g.takedown(); }, bobPos.id); await sleep(700);
-check('Bob engourdi par un câlin : le serveur refuse coup et plaquage', await B.evaluate(() => { const b = window.__game.meBody; return b.stag === 0 && b.down === 0 && b.tk === 0; }));
+check('Bob engourdi par un câlin : le serveur refuse coup et plaquage', await B.evaluate(() => { const b = window.__game.meBody; return b.stag === 0 && b.down === 0 && b.tk === 0 && b.duo === 0; }));
+check('plaquage refusé : la prise commencée chez Alice s\'arrête', await A.evaluate(() => window.__game.duo() === null && window.__game.meBody.duo === 0));
 await A.evaluate(() => window.__game.setWalker({ x: window.__game.walker.x - 6, vx: 0, vy: 0 }));
 const x0 = await B.evaluate(() => window.__game.walker.x);
 await B.evaluate(() => { const g = window.__game; window.__w = setInterval(() => { g.walker.vx = 0.74; }, 16); }); await sleep(1000);
@@ -96,14 +97,20 @@ check('au troisième coup en 3 s, Bob tombe', await B.evaluate(() => window.__ga
 { const t0 = Date.now(); await sleep(4000); while (Date.now() - t0 < 12000 && await B.evaluate(() => window.__game.meBody.down > 0 || window.__game.meBody.tilt > 0.05)) await sleep(250); await sleep(300); console.log('Bob relevé après', Date.now() - t0, 'ms'); }
 const bp = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }), [bp.x, bp.y]); await sleep(450);
-await C.evaluate(() => window.__game.takedown()); await sleep(900);
-check('Chloé plaque Bob : il est au sol', await B.evaluate(() => window.__game.meBody.down > 0 && window.__game.meBody.tk === 1), JSON.stringify(await B.evaluate(() => ({ down: window.__game.meBody.down, tk: window.__game.meBody.tk }))));
-check('Alice voit le plaquage (geste de Chloé, chute de Bob)', await A.evaluate(([c, bo]) => window.__game.acts.has(c) && window.__game.acts.has(bo), [cId, bobPos.id]));
-for (let n = 0; n < 80 && await B.evaluate(() => window.__game.meBody.down > 0); n++) await sleep(50);   // dès que Bob se relève (immunité d'1 s ensuite)
+await C.evaluate(() => window.__game.takedown()); await sleep(1000);
+// Plaquage au sol à deux (T28) : même séquence chez les trois (ancrage relayé) ; Chloé enchaîne sur l'étranglement, relayé aussi
+const duoB = await B.evaluate(() => window.__game.duo()), duoA = await A.evaluate(() => window.__game.duoAll());
+check('Chloé met Bob au sol : prise à deux chez Bob (tenu) et chez Chloé (auteur)', duoB && !duoB.from && await C.evaluate(() => window.__game.meBody.duo === 1), JSON.stringify(duoB));
+check('Alice voit la prise (même ancrage, même temps à 0,4 s près)', duoA.length === 1 && Math.abs(duoA[0].el - duoB.el) < 0.4, JSON.stringify(duoA));
+await C.evaluate(() => window.__game.takedown()); await sleep(500);
+check('l\'étranglement de Chloé est relayé à Bob et à Alice', await B.evaluate(() => window.__game.duo()?.choke) && await A.evaluate(() => window.__game.duoAll()[0]?.choke));
+for (let n = 0; n < 200 && await B.evaluate(() => window.__game.meBody.duo > 0 || window.__game.meBody.down > 0); n++) await sleep(50);   // lâché, puis relevé (immunité d'1 s ensuite)
+check('Bob a tapé trois fois au sol et il est lâché', await A.evaluate(() => window.__game.duoAll().length === 0 || window.__game.duoAll()[0].taps === 3) && await B.evaluate(() => window.__game.meBody.duo === 0));
+for (let n = 0; n < 80 && await B.evaluate(() => window.__game.meBody.tilt > 0.3); n++) await sleep(50);
 const bq = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, down: window.__game.meBody.down }));
 await A.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.safeUntil.clear(); }, [bq.x, bq.y]); await sleep(450);
 await A.evaluate(() => { window.__game.safeUntil.clear(); window.__game.takedown(); }); await sleep(900);
-check('juste relevé (immunité), le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0), JSON.stringify(bq));
+check('juste relevé (immunité), le serveur refuse un plaquage sur Bob', bq.down === 0 && await B.evaluate(() => window.__game.meBody.down === 0 && window.__game.meBody.duo === 0), JSON.stringify(bq));
 // Coup de pied (T20) : Chloé donne un coup de pied à Bob ; le serveur vérifie et relaie, Bob recule d'environ 1,8 m, Alice voit le geste.
 // Puis un coup de poing et, pendant que Bob titube encore, un coup de pied : le serveur le sait (dernier coup relayé), Bob tombe.
 await sleep(2500);
