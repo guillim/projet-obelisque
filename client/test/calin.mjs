@@ -88,6 +88,25 @@ const t5 = await p.evaluate(() => { const g = window.__game; let free = -1; for 
 await p.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyA', key: 'a' })));
 check(`stick gelé le temps du geste (rendu après ${(t5.free / 60).toFixed(2)} s ≈ 0,9 s) puis la main revient (déplacé de ${t5.moved.toFixed(2)} m)`, t5.free >= 50 && t5.free <= 58 && t5.moved > 1);
 await park(12);
+// 5b. Rien ne se traverse après le câlin (revue T33b) : je pousse le stick vers celui que je viens de câliner (promeneur, Mannequin), à 1,3 s, 3 s et 5,5 s
+// du début du geste. Attendu : jamais plus près que 0,75 m, jamais de l'autre côté. Contrôle : sans câlin, même test (arrêt à 0,8 m).
+for (const [who, k] of [['promeneur', 12], ['Mannequin', -1]]) for (const [name, doHug, wait] of [['témoin sans câlin', 0, 80], ['câlin puis stick à 1,3 s', 1, 80], ['câlin puis stick à 3 s', 1, 180], ['câlin puis stick à 5,5 s', 1, 330]]) {
+  await reset();
+  const r = await p.evaluate(([k, doHug, wait]) => { const g = window.__game; window.__put(-2, -40, -50, Math.PI / 2); window.__put(k, -40, -48.8, -Math.PI / 2); if (k >= 0) g.peds[k].wait = 30; g.step(1); g.render(); g.step(1);
+    if (doHug) g.hug(); else if (k >= 0) g.peds[k].lull = 5; window.__run(wait, -2, k); const side0 = Math.sign(window.__st(k).y - g.walker.y);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' })); let min = 9, crossed = false;
+    for (let i = 0; i < 72; i++) { const o = window.__run(1, -2, k)[0]; min = Math.min(min, o[0]); if (Math.sign(window.__st(k).y - g.walker.y) !== side0) crossed = true; }
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' })); window.__run(5, -2, k); return { min, crossed }; }, [k, doHug, wait]);
+  check(`${who}, ${name} : plus près ${r.min.toFixed(3)} m (≥ 0,75), de l'autre côté : ${r.crossed}`, r.min >= 0.75 && (wait > 200 || !r.crossed));   // à 5,5 s le promeneur n'est plus engourdi : il peut s'écarter de lui-même
+  await park(k);
+}
+// 5c. Le Mannequin me frappe 0,05 s après le début du câlin : le coup me projette, je ne dois pas traverser le promeneur
+await reset();
+{ const r = await p.evaluate(() => { const g = window.__game; window.__put(-2, -40, -50, 0); window.__put(12, -38.2, -50, Math.PI); window.__put(-1, -42.2, -50, 0); g.step(1); g.render(); g.step(1); g.hug(); window.__run(3, -2, 12); window.__put(-1, g.walker.x - 0.9, -50, 0); g.dummyPunch(0);
+    let min = 9, crossed = false, stag = g.meBody.stag + g.meBody.down; for (let i = 0; i < 300; i++) { const o = window.__run(1, -2, 12)[0]; stag = Math.max(stag, g.meBody.stag + g.meBody.down); min = Math.min(min, o[0]); if (window.__st(12).x < g.walker.x - 0.05) crossed = true; } return { min, crossed, stag }; });
+  check(`coup du Mannequin au début du câlin : plus près ${r.min.toFixed(3)} m (≥ 0,38), traversé : ${r.crossed}, titube ${r.stag.toFixed(2)} (doit avoir été frappé)`, r.stag > 0 && r.min >= 0.38 && !r.crossed); }
+await park(12); await park(-1);
+await p.evaluate(() => window.__put(-1, 22.5, -30, -0.6));
 // 6. Planches : moi → promeneur de 2 m, aux instants 0 / 0,15 / 0,3 / 0,8 s ; caméra du jeu puis plan serré de côté (qa/t33b-calin-jeu.jpg, -pres.jpg)
 await reset();
 await p.evaluate(() => { window.__put(-2, -40, -50, 0); window.__put(12, -38, -50, Math.PI); window.__game.step(1); window.__game.render(); window.__game.step(1); });

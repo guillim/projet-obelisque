@@ -97,7 +97,11 @@ for (const j of [6, 7, 12]) {                                                   
   const w = await me(); await put(j, w.x + 1.2, w.y, Math.PI);
   await p.evaluate(j => { const g = window.__game; g.minds[j].calm = false; g.hugged.clear(); }, j);
   await p.evaluate(() => { const g = window.__game; g.step(1); }); await sleep(8200, true);   // délai du câlin (8 s)
-  await put(j, (await me()).x + 0.3, (await me()).y, Math.PI); await p.evaluate(() => { const g = window.__game; g.step(1); g.hug(); });   // T33b : un ami reste collé à 0,45 m après le câlin, le suivant doit être plus près pour être le plus proche
+  // T33b : un ami câliné reste à 0,8 m après le geste (0,45 m pendant). Pour que le candidat soit le plus proche sans dépendre de quelques millimètres,
+  // les amis déjà faits sont posés à 1,9 m (dans la portée du câlin, donc encore candidats) et le candidat est contrôlé avant de câliner.
+  { const w = await me(); for (const f of await friends()) if (f.j !== j) await put(f.j, w.x - 1.9, w.y, 0); await put(j, w.x + 0.3, w.y, Math.PI); }
+  const nearOk = await p.evaluate(j => { const g = window.__game; g.step(1); const n = g.nearPlayer(); g.hug(); return n === -1000 - j; }, j);
+  check(`candidat ${j} : le plus proche, sans ambiguïté, avant le câlin`, nearOk);
 }
 const fl = await friends();
 check('trois amis au plus', fl.length === 3 && !fl.some(f => f.j === I), JSON.stringify(fl));

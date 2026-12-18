@@ -124,6 +124,7 @@ check('juste relevé (immunité), le serveur refuse un plaquage sur Bob', bq.dow
 // Puis un coup de poing et, pendant que Bob titube encore, un coup de pied : le serveur le sait (dernier coup relayé), Bob tombe.
 await sleep(2500);
 const nearBob = async gap => { const p0 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); await C.evaluate(([x, y, gap]) => window.__game.setWalker({ x: x + gap, y, vx: 0, vy: 0, h: Math.PI }), [p0.x, p0.y, gap]); await sleep(450); return B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); };
+await A.evaluate(() => { const g = window.__game; g.setWalker({ x: g.walker.x, y: g.walker.y + 9, vx: 0, vy: 0 }); }); await sleep(300);   // T33b : Alice (posée derrière Bob plus haut) l'arrêterait à 0,8 m : on ne traverse plus personne, même projeté
 const kb0 = await nearBob(1.4);
 await C.evaluate(() => window.__game.kick()); await sleep(400);
 const seenK = await A.evaluate(c => window.__game.acts.get(c)?.[0], cId); await sleep(1100);
@@ -276,5 +277,58 @@ await A.evaluate(() => { const g = window.__game, q = g.peds[5].st; q.x = 35.9; 
 await sleep(2500);
 const pedSeen = await Promise.all([B, C, D].map(P => P.evaluate(() => { const g = window.__game, q = g.peds[5]; return { ph: q.fly.ph, alt: +q.fly.alt.toFixed(2), d: +Math.hypot(q.st.x - 35, q.st.y + 64).toFixed(2), left: g.balloons.left[1] > 0 }; })));
 check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau', pedSeen.every(r => r.ph !== 0 && r.alt > 0.3 && r.d < 2 && r.left), JSON.stringify(pedSeen));
+// T33b (revue) : câlin en ligne, sans dépendre de l'ordre d'arrivée (rôles tournés), sur les trois téléphones : on ne traverse pas son partenaire après le câlin,
+// un joueur qui court finit à 0,45 m (pas dedans), deux joueurs qui courent l'un vers l'autre ne se croisent pas, un promeneur qui câline un joueur est vu par les autres.
+{
+  await sleep(9000);
+  for (let k = 0; k < 40 && (await Promise.all(pages.map(P => P.evaluate(() => window.__game.meBody.fly.ph !== 0 || window.__game.mode() !== 'foot')))).some(Boolean); k++) await sleep(1000);   // plus personne au ballon ni en voiture
+  const ids3 = await Promise.all(pages.map(P => P.evaluate(() => window.__game.net.id)));
+  await Promise.all(pages.map(P => P.evaluate(() => { const g = window.__game; g.npcCalm(true); for (let i = 0; i < g.peds.length; i++) { const q = g.peds[i]; Object.assign(q.st, { x: 60 + (i % 6) * 3, y: 100 + Math.floor(i / 6) * 3, vx: 0, vy: 0 }); q.wait = 60; }
+    window.__keyOf = id => id <= -1000 ? g.peds[-1000 - id].st : id === g.net.id ? g.walker : g.remotes().find(r => r.id === id);
+    window.__rec = (a, c, ms, n) => new Promise(res => { const out = [], t = setInterval(() => { const u = window.__keyOf(a), v = window.__keyOf(c); out.push({ d: u && v ? Math.hypot(u.x - v.x, u.y - v.y) : null, s: u && v ? Math.sign(u.x - v.x) : 0, p: g.posing.size > 0 }); if (out.length >= n) { clearInterval(t); res(out); } }, ms); }); })));
+  const place = (P, x, y, h) => P.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [x, y, h]);
+  const park = P => P.evaluate(() => { const g = window.__game; for (let i = 0; i < g.peds.length; i++) Object.assign(g.peds[i].st, { x: 60 + (i % 6) * 3, y: 100 + Math.floor(i / 6) * 3, vx: 0, vy: 0 }); });
+  const key = (P, down, code) => P.evaluate(([down, code]) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code === 'ShiftLeft' ? 'Shift' : 'w' })), [down, code]);
+  const endOf = r => { let i = r.length - 1; while (i > 0 && !r[i].p) i--; return i; };           // dernier relevé du geste
+  const ok = (v, lo, hi) => v !== null && v >= lo && v <= hi;
+  const fire = (P, id) => P.evaluate(id => new Promise(res => { const g = window.__game, t0 = performance.now(), t = setInterval(() => { if (g.nearPlayer() === id) { g.hug(); clearInterval(t); res(true); } else if (performance.now() - t0 > 4000) { clearInterval(t); res(false); } }, 8); }), id);
+  const roles = [[0, 2, 1], [2, 0, 1], [1, 2, 0]];           // [qui câline, qui est câliné, témoin] : tous les ordres d'arrivée jouent chaque rôle
+  for (const [xi, yi, zi] of roles.slice(0, 2)) {
+    const [X, Y, Z] = [pages[xi], pages[yi], pages[zi]], xid = ids3[xi], yid = ids3[yi], tag = `${['Alice', 'Bob', 'Chloé'][xi]}→${['Alice', 'Bob', 'Chloé'][yi]}`;
+    // (a) coureur : X sprinte vers Y immobile et câline dès qu'il est à portée
+    await place(Y, -30, -60, Math.PI); await place(X, -40, -60, 0); await place(Z, -35, -50, -1.57); await sleep(900);
+    const rs = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 70), [xid, yid]));
+    await key(X, true, 'ShiftLeft'); await key(X, true, 'KeyW'); const f = await fire(X, yid); await sleep(1200); await key(X, false, 'KeyW'); await key(X, false, 'ShiftLeft');
+    const [rX, rY, rZ] = await Promise.all([rs[xi], rs[yi], rs[zi]]), gap = r => r[endOf(r)].d, mn = r => Math.min(...r.slice(0, endOf(r) + 1).map(q => q.d ?? 9));
+    check(`câlin d'un joueur qui court (${tag}) : écart en fin de geste 0,45 ± 0,07 m sur les trois téléphones (${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)}), jamais sous 0,36 m chez les deux (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)})`, f && ok(gap(rX), 0.38, 0.52) && ok(gap(rY), 0.38, 0.52) && ok(gap(rZ), 0.35, 0.55) && mn(rX) >= 0.36 && mn(rY) >= 0.36);
+    // (b) puis X pousse le stick vers Y juste après le geste : on ne le traverse pas, sur les trois téléphones
+    await sleep(1000); await X.evaluate(id => { const g = window.__game, y = g.remotes().find(r => r.id === id); g.setWalker({ vx: 0, vy: 0, h: Math.atan2(y.y - g.walker.y, y.x - g.walker.x) }, Math.atan2(y.y - g.walker.y, y.x - g.walker.x)); }, yid);
+    const rt = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 28), [xid, yid])); await key(X, true, 'KeyW'); await sleep(1300); await key(X, false, 'KeyW');
+    const [tX, tY, tZ] = await Promise.all([rt[xi], rt[yi], rt[zi]]), side = tX[0].s;
+    check(`${tag} : après le câlin, marcher sur son partenaire ne le traverse pas (plus près ${Math.min(...tX.map(q => q.d)).toFixed(2)} / ${Math.min(...tY.map(q => q.d)).toFixed(2)} / ${Math.min(...tZ.map(q => q.d)).toFixed(2)} m, ≥ 0,7 ; même côté)`, [tX, tY, tZ].every(r => Math.min(...r.map(q => q.d)) >= 0.7 && r.every(q => q.s === side)));
+    await sleep(9000);
+  }
+  // (c) deux joueurs courent l'un vers l'autre, l'un câline à portée : ils ne se croisent pas et finissent près de 0,45 m
+  for (const [xi, yi, zi] of roles.slice(0, 2)) {
+    const [X, Y, Z] = [pages[xi], pages[yi], pages[zi]], xid = ids3[xi], yid = ids3[yi], tag = `${['Alice', 'Bob', 'Chloé'][xi]}↔${['Alice', 'Bob', 'Chloé'][yi]}`;
+    await place(Y, -30, -60, Math.PI); await place(X, -40, -60, 0); await place(Z, -35, -50, -1.57); await sleep(900);
+    const rs = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 80), [xid, yid])); await key(X, true, 'KeyW'); await key(Y, true, 'KeyW');
+    const f = await fire(X, yid); await sleep(1500); await key(X, false, 'KeyW'); await key(Y, false, 'KeyW');
+    const [rX, rY, rZ] = await Promise.all([rs[xi], rs[yi], rs[zi]]), gap = r => r[endOf(r)].d, mn = r => Math.min(...r.slice(0, endOf(r) + 1).map(q => q.d ?? 9)), sw = r => r.slice(0, endOf(r) + 1).some(q => q.s > 0);
+    check(`deux joueurs courent l'un vers l'autre (${tag}) : jamais sous 0,30 m (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)}), pas de côtés échangés, fin de geste ${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)} m dans 0,38–0,58`, f && mn(rX) >= 0.30 && mn(rY) >= 0.30 && !sw(rX) && !sw(rY) && [rX, rY, rZ].every(r => ok(gap(r), 0.38, 0.58)));
+    await sleep(10000);
+  }
+  // (d) un promeneur câline un joueur (sur le téléphone du joueur) : les deux autres téléphones voient le geste et le couple à 0,45 m, que le promeneur y soit déjà (< 6 m) ou ailleurs (> 6 m)
+  for (const [far, i] of [[false, 14], [true, 15]]) {
+    const [yi, wi1, wi2] = far ? [1, 0, 2] : [2, 0, 1], Y = pages[yi], yid = ids3[yi];
+    await place(Y, -40, -70, 0); await place(pages[wi1], -40, -64, -1.57); await place(pages[wi2], -36, -64, -1.57); await sleep(900);
+    await Promise.all(pages.map((P, k) => P.evaluate(([i, far, owner]) => { const q = window.__game.peds[i]; Object.assign(q.st, { x: far && !owner ? -30 : -38.4, y: far && !owner ? -80 : -70, h: Math.PI, vx: 0, vy: 0 }); q.wait = 30; }, [i, far, k === yi])));
+    const pk = -1000 - i, rs = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 30), [pk, yid]));
+    await Y.evaluate(i => { const g = window.__game; g.npcAct(i, g.A_HUG, -2); }, i); const rr = await Promise.all(rs);
+    const gap = r => { const e = endOf(r); return r.some(q => q.p) ? r[e].d : null; };
+    check(`un promeneur ${far ? 'éloigné (> 6 m)' : 'proche'} câline ${['Alice', 'Bob', 'Chloé'][yi]} : le geste est vu des trois téléphones, écart en fin de geste ${gap(rr[0])?.toFixed(2)} / ${gap(rr[1])?.toFixed(2)} / ${gap(rr[2])?.toFixed(2)} m (0,45 ± 0,07, égaux à 0,06 près)`, rr.every(r => ok(gap(r), 0.38, 0.52)) && Math.max(...rr.map(gap)) - Math.min(...rr.map(gap)) <= 0.06);
+    await park(Y); await Promise.all(pages.map(P => park(P))); await sleep(10000);
+  }
+}
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@
 import { INTERP_MS, CAR_SLOTS } from '@shared/proto';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
-export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number }
+export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number }   // vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu
 interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number }
 
 export const net = {
@@ -148,7 +148,7 @@ export function sampleRemotes(nowMs: number): Remote[] {
     const a = b[i], c = b[Math.min(i + 1, b.length - 1)];
     const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0;
     const jump = Math.hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
-    out.push({ id, m: c.m, car: c.car, steer: c.steer, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
+    out.push({ id, m: c.m, car: c.car, steer: c.steer, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, vx: !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0, vy: !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
   }
   return out;
 }
