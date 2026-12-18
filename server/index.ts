@@ -7,6 +7,7 @@ import { WORLD } from '../shared/world';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ } from '../shared/proto';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
+import { nameOr } from '../shared/names';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
 import { recordTake, takeAllowed, TAKE_REACH_NET, TAKE_SAFE_NET } from '../shared/takedown';
 import { countKick, KICK_CD_NET, KICK_REACH_NET, stagNet } from '../shared/kick';
@@ -56,7 +57,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
   stats.msgsIn++;
   switch (msg.t) {
     case 'hello': {
-      p.name = String(msg.name ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 14) || `Pilote-${p.id}`;
+      p.name = nameOr(msg.name, p.id);   // aucun texte libre : seulement un nom du générateur (shared/names.ts), sinon un nom tiré du numéro
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
       send(p, { t: 'welcome', id: p.id, room: room.id });

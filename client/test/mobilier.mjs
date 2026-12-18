@@ -1,4 +1,6 @@
 // Mobilier urbain (T16 D-3) : vues à hauteur d'œil (1,65 m) et vues d'ensemble, plus deux essais de collision en voiture.
+// Couches temporaires (T16 D-6) : vues mob-d6-* des chantiers, de la tranchée, des clôtures, des blocs et des barrières Vauban,
+// et une barrière renversée par une voiture rapide (elle bascule de travers, par-dessus son pied).
 // Usage : node test/mobilier.mjs [suffixe]  → ../qa/mob-*.jpg ; sort en erreur si une collision attendue n'a pas lieu.
 import { chromium } from 'playwright';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
@@ -22,6 +24,16 @@ const vues = [
   ['arceaux', 40, 128, 1.65, 48.4, 133.5, 50],
   ['nord-ouest', -82, 96, 1.65, -94, 132, 55],
   ['tuileries', 98, 25, 1.65, 104, 36, 55],
+  ['d6-chantier-sud-est', 48, -90, 1.65, 36, -102, 55],
+  ['d6-chantier-nord-est', 36, 100, 1.65, 27, 110, 55],
+  ['d6-chantier-fontaine', 22, 50, 1.65, 14, 62, 60],
+  ['d6-tranchee', -20, -150, 3, -55, -160, 55],
+  ['d6-tranchee-tag', -50, -150.5, 1.65, -55, -162, 60],
+  ['d6-cloture-tuileries', 96, 70, 1.65, 105, 85, 60],
+  ['d6-panneau-seul', 62, 132, 1.65, 65, 138.5, 55],
+  ['d6-blocs-marine', 52, 160, 1.65, 52, 168, 60],
+  ['d6-vauban-nord', 37, 134, 1.65, 34, 127, 55],
+  ['d6-vauban-grille', 87.5, 12.5, 1.65, 93, 22, 55],
 ];
 for (const [n, x, y, h, tx, ty, fov] of vues) {
   await p.evaluate(([x, y, h, tx, ty, fov]) => { const g = window.__game; g.shot(x, h, -y, tx, 0, -ty, fov); }, [x, y, h, tx, ty, fov]);
@@ -31,6 +43,8 @@ await p.evaluate(() => window.__game.shot(40, 120, -10, 40, 0, -40, 55));
 await p.screenshot({ path: `../qa/mob-dessus-est${suf}.jpg`, type: 'jpeg', quality: 85 });
 await p.evaluate(() => window.__game.shot(-150, 70, -120, -20, 0, -10, 55));
 await p.screenshot({ path: `../qa/mob-oblique${suf}.jpg`, type: 'jpeg', quality: 85 });
+await p.evaluate(() => window.__game.shot(-30, 32, 118, -60, 0, 158, 50));
+await p.screenshot({ path: `../qa/mob-d6-tranchee-dessus${suf}.jpg`, type: 'jpeg', quality: 85 });
 // Collisions : une voiture lente est arrêtée par une borne ; une voiture rapide la couche ; un obstacle fixe (colonne Morris) l'arrête.
 const res = await p.evaluate(async () => {
   const g = window.__game, out = {};
@@ -49,13 +63,23 @@ const res = await p.evaluate(async () => {
     g.setCar(0, { x: q.x, y: q.y + 9, h: -Math.PI / 2, vx: 0, vy: -15, vf: 15 }); let y0 = g.cars[0].y; for (let i = 0; i < 60 && !q.down; i++) g.step(1);
     out.fast = { down: q.down, carY0: +y0.toFixed(1), carY: +g.cars[0].y.toFixed(1), bollardY: q.y };
   }
+  // barrière Vauban du nord de la demi-place, abordée par le nord à 14 m/s : elle se couche
+  const kv = props.findIndex(q => q.kind === 4 && Math.abs(q.x - 34.7) < 0.5); out.kv = kv;
+  if (kv >= 0) {
+    const q = props[kv], nx = Math.sin(q.h), ny = -Math.cos(q.h);
+    g.setCar(0, { x: q.x - nx * 9, y: q.y - ny * 9, h: Math.atan2(ny, nx), vx: nx * 14, vy: ny * 14, vf: 14 }); for (let i = 0; i < 60 && !q.down; i++) g.step(1);
+    out.vauban = { down: q.down, dx: +q.dx.toFixed(2), dy: +q.dy.toFixed(2) };
+  }
   return out;
 });
 console.log('collisions', JSON.stringify(res));
+await new Promise(r => setTimeout(r, 450));
+await p.evaluate(() => { const g = window.__game; g.setCar(0, { x: 19.5, y: -40, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); g.step(1); g.render(); g.shot(38, 1.65, -133, 34.7, 0.3, -127.2, 55); });
+await p.screenshot({ path: `../qa/mob-d6-vauban-renversee${suf}.jpg`, type: 'jpeg', quality: 85 });
 // Voiture conduite à cheval sur la bordure du terre-plein (revue D-2 : tangage et roulis de rendu, pas de caisse qui flotte)
 await p.evaluate(() => { const g = window.__game; g.setCar(0, { x: 15.4, y: 18, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); g.step(1); g.render(); g.shot(19, 1.0, -11, 15.4, 0.5, -18, 40); });
 await p.screenshot({ path: `../qa/mob-voiture-bordure${suf}.jpg`, type: 'jpeg', quality: 85 });
-const ok = res.slow && !res.slow.down && res.slow.carY < res.slow.bollardY - 1 && res.fast && res.fast.down;
+const ok = res.slow && !res.slow.down && res.slow.carY < res.slow.bollardY - 1 && res.fast && res.fast.down && res.vauban && res.vauban.down;
 console.log(ok ? 'collisions OK' : 'COLLISIONS EN ÉCHEC');
 console.log(errs.length ? 'ERREURS ' + JSON.stringify(errs) : 'aucune erreur de page');
 await b.close();

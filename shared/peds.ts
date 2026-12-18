@@ -117,7 +117,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     else if (p.lead >= 0) {                                                        // en groupe : marche à sa place, à côté du meneur
       const L = peds[p.lead], lx = L.st.x - Math.sin(L.st.h) * p.slot - Math.cos(L.st.h) * 0.15, ly = L.st.y + Math.cos(L.st.h) * p.slot - Math.sin(L.st.h) * 0.15;
       dx = lx - s.x; dy = ly - s.y; const e = Math.hypot(dx, dy);
-      if (e < 0.25) dx = dy = 0; else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, Math.hypot(L.st.vx, L.st.vy) + e * 0.8)); }   // loin de lui (après une poursuite) : il le rejoint au petit trot
+      if (e < 0.25) dx = dy = 0; else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, Math.hypot(L.st.vx, L.st.vy) + e * 0.8)); }   // loin de lui (après une poursuite), à toute distance (aucun seuil) : il le rejoint, au petit trot s'il est loin
     }
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
     else if (d < 0.8) {

@@ -14,6 +14,7 @@ import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
+import { isName, randomName } from '@shared/names';
 import { BLOCKS, ISLAND, PLAZA, pushFromProps, START_LINE, STATICS, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
@@ -204,7 +205,8 @@ function onHug(from: number, to: number): void {
     const pi = pedOfHug(from); if (pi >= 0 && net.online) { const q = peds[pi].st; sendNpc(pi, A_HUG, 0, 0, q.x, q.y, q.h); }   // les autres voient le câlin du promeneur
   }
   if (tk >= 0) { peds[tk].lull = HUG_MS / 1000; peds[tk].st.vx = peds[tk].st.vy = 0; }
-  if (tk >= 0 || tk === K_DUMMY) { onHugged(mindOf(tk), fk, tk === K_DUMMY); npcReact(to, EV_HUGGED); }           // il rendra peut-être le câlin (le mannequin toujours)
+  if ((tk >= 0 || tk === K_DUMMY) && fk !== NOBODY) npcReact(to, EV_HUGGED);   // émoji : seulement si celui qui câline a un corps ici (comme les coups)
+  if (tk >= 0 || tk === K_DUMMY) onHugged(mindOf(tk), fk, tk === K_DUMMY);           // il rendra peut-être le câlin (le mannequin toujours)
   if (fk === K_ME && (tk >= 0 || tk === K_DUMMY)) makeFriend(tk, K_ME);                                          // T22 : il devient mon ami et me suit
 }
 // --- Amis (T22, shared/friend.ts) : qui est câliné par un joueur le suit 2 min, des cœurs au-dessus de la tête, et le défend ---
@@ -312,8 +314,8 @@ function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy: number
   if (to === K_ME) rescueMe(from);                                                                             // mes amis me défendent (T22)
   if (kick) applyKick(bodyOf(to), k, dx, dy); else applyPunch(bodyOf(to), k, dx, dy);
   setAct(to, k === 2 ? ACT_FALL : c || kick ? ACT_HIT_CHEST : ACT_HIT_HEAD);
-  if ((to >= 0 || to === K_DUMMY) && from !== NOBODY) { onPunched(mindOf(to), allMinds, from, dx, dy, k === 2, to === K_DUMMY); provoked(to, from); }
-  if (to >= 0 || to === K_DUMMY) npcReact(hugOfKey(to), EV_PUNCHED);   // il réagit (rend le coup, fuit…), son groupe aussi
+  // il réagit (rend le coup, fuit…, émoji), son groupe aussi ; pas pour un attaquant sans corps ici (NOBODY : c'est le téléphone de l'attaquant qui décide)
+  if ((to >= 0 || to === K_DUMMY) && from !== NOBODY) { onPunched(mindOf(to), allMinds, from, dx, dy, k === 2, to === K_DUMMY); provoked(to, from); npcReact(hugOfKey(to), EV_PUNCHED); }
   if (to === K_ME && from >= 0 && net.online) { const q = peds[from].st; sendNpc(from, kick ? A_KICK : A_PUNCH, c, k, q.x, q.y, q.h); }
   if (to === K_ME) { releaseAll(); smack(1); if (kick) thud(0.5); shake = Math.max(shake, k === 2 || kick ? 1 : 0.6); flashHit(); }
   else { smack(byMe ? (k === 2 || kick ? 1 : 0.8) : 0.5); if (byMe) shake = Math.max(shake, k === 2 || kick ? 0.5 : 0.3); }
@@ -407,8 +409,7 @@ function stepGrabs(): void {
     if ((m.to >= 0 || m.to === K_DUMMY) && m.from !== NOBODY && friendOf(mindOf(m.to), m.from)) dropFriend(m.to);
     if ((m.from >= 0 || m.from === K_DUMMY) && friendOf(mindOf(m.from), m.to)) dropFriend(m.from);
     if (m.to === K_ME) rescueMe(m.from);
-    if (m.to >= 0 || m.to === K_DUMMY) npcReact(hugOfKey(m.to), EV_TAKEN);
-    if ((m.to >= 0 || m.to === K_DUMMY) && m.from !== NOBODY) { onTaken(mindOf(m.to), allMinds, m.from, dx, dy, m.to === K_DUMMY); provoked(m.to, m.from); }   // relevé, il se vengera peut-être
+    if ((m.to >= 0 || m.to === K_DUMMY) && m.from !== NOBODY) { onTaken(mindOf(m.to), allMinds, m.from, dx, dy, m.to === K_DUMMY); provoked(m.to, m.from); npcReact(hugOfKey(m.to), EV_TAKEN); }   // relevé, il se vengera peut-être
     if (m.to === K_ME && m.from >= 0 && net.online) { const q = peds[m.from].st; sendNpc(m.from, A_TAKE, 0, 0, q.x, q.y, q.h); }
     tumble(1, 0.34); shake = Math.max(shake, m.to === K_ME ? 0.9 : 0.35);
     if (m.to === K_ME) flashHit();
@@ -492,13 +493,13 @@ function dummyAct(kind: 'punch' | 'take' | 'kick', c = 0): boolean {
 const emo = buildEmotes(scene), myEmo = { last: -1e9 }, npcEmo = new Map<number, number>(), emoRng = { r: 4242 };
 const emoRnd = () => { emoRng.r = (emoRng.r * 1664525 + 1013904223) >>> 0; return emoRng.r / 4294967296; };
 const emoLater: { at: number; key: number; e: number }[] = [];
-// Pointe de la bulle : juste au-dessus de la tête, plus bas quand la personne est au sol
-const headY = (z: number, tilt: number) => 1.95 + z - Math.min(1, tilt / 1.5) * 1.3;
+// Pointe de la bulle : posée sur le haut de la tête de son propriétaire (taille de son profil), plus bas quand la personne est au sol
+const headY = (slot: number, z: number, tilt: number) => { const H = people.height(slot); return H + z - Math.min(1, tilt / 1.5) * (H - 0.45); };
 function emotePos(k: number): [number, number, number] | null {
-  if (k === net.id) { if (mode === 'car') { const s = cars[driving].s; return [s.x, s.y, 1.9]; } return [walker.x, walker.y, headY(meBody.z, meBody.tilt)]; }
-  const pi = pedOfHug(k); if (pi >= 0) return pi < crowdShown ? [peds[pi].st.x, peds[pi].st.y, headY(peds[pi].z, peds[pi].tilt)] : null;
+  if (k === net.id) { if (mode === 'car') { const s = cars[driving].s; return [s.x, s.y, 1.9]; } return [walker.x, walker.y, headY(SLOT_ME, meBody.z + meBody.fly.alt, meBody.tilt)]; }
+  const pi = pedOfHug(k); if (pi >= 0) return pi < crowdShown ? [peds[pi].st.x, peds[pi].st.y, headY(SLOT_PED + pi, peds[pi].z + peds[pi].fly.alt, peds[pi].tilt)] : null;
   const r = remotes.find(q => q.id === k); if (!r) return null;
-  return [r.x, r.y, r.m === 1 ? 2.45 : headY(r.z, r.tilt) + 0.5];                  // au-dessus du nom des autres joueurs
+  return [r.x, r.y, r.m === 1 ? 2.45 : r.fy + (r.tilt > 0.3 ? headY(remoteVisuals.get(k)?.slot ?? SLOT_ME, r.z, r.tilt) : r.z + 2.45)];   // debout : juste au-dessus de son nom
 }
 // Un personnage non joueur répond après un court délai : toujours à un geste reçu (câlin, coup, plaquage), au plus toutes les 4 s à un émoji vu de près
 function npcSay(key: number, e: number, delay: number, seen = false): void {
@@ -527,7 +528,7 @@ net.onEmote = (from, e) => {
 };
 function renderEmotes(): void {
   for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { emo.show(emoLater[j].key, emoLater[j].e, nowMs); emoLater.splice(j, 1); }
-  emo.update(nowMs, emotePos);
+  emo.update(nowMs, emotePos, camera);
 }
 const emoWheel = initEmoteWheel(emo.atlas, e => { emote(e); }, () => started);
 
@@ -971,7 +972,7 @@ function render(alpha: number, dt: number): void {
     people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt, hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: minds[i].fr > 0 && !angry(minds[i]) }, nowMs / 1000);
   }
   if (mode === 'car') people.hide(SLOT_ME);
-  renderRemotes(dt); renderHearts(); renderBalloons(alpha); renderEmotes(); coins.update(nowMs / 1000);
+  renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);
   // Couronne du chat au-dessus du joueur concerné
   tagMarker.visible = net.it !== -1;
   if (tagMarker.visible) { const r = net.it === net.id ? (mode === 'car' ? cars[driving].s : walker) : remotes.find(q => q.id === net.it);
@@ -1014,7 +1015,7 @@ function render(alpha: number, dt: number): void {
     if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
-  void top; people.commit(camera.position.x, camera.position.z, camera);
+  void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderer.render(scene, camera);
 }
 
@@ -1054,17 +1055,22 @@ function frame(now: number): void {
   perf(now);
 }
 
+// Nom tiré au sort (revue T23 : aucun texte libre) ; le serveur n'accepte que les noms du générateur de shared/names.ts
 function begin(name: string): void {
-  me.name = name.trim().slice(0, 14) || `Pilote-${Math.floor(100 + Math.random() * 900)}`;
+  me.name = isName(name) ? name : randomName(Math.random);
   try { localStorage.setItem('obelisque.name', me.name); } catch { /* ignoré */ }
   started = true; el('start').style.display = 'none';
   connect(() => ({ name: me.name, color: me.color, pf: myProfile }));
 }
 
 initInput(); initTuning();
-const nameEl = el('name') as HTMLInputElement;
-try { nameEl.value = localStorage.getItem('obelisque.name') ?? ''; } catch { /* ignoré */ }
-el('go').addEventListener('click', () => { unlockAudio(); nameEl.blur(); begin(nameEl.value); });
+// Écran d'accueil : le nom tiré (gardé d'une partie à l'autre) et un bouton pour en tirer un autre
+const nameEl = el('name');
+let pickedName = ''; try { pickedName = localStorage.getItem('obelisque.name') ?? ''; } catch { /* ignoré */ }
+if (!isName(pickedName)) pickedName = randomName(Math.random);
+nameEl.textContent = pickedName;
+el('reroll').addEventListener('click', () => { pickedName = randomName(Math.random, pickedName); nameEl.textContent = pickedName; });
+el('go').addEventListener('click', () => { unlockAudio(); begin(pickedName); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) muteAudio(); else last = performance.now(); });
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
@@ -1098,7 +1104,7 @@ if (TEST) {
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     balloons, grabBalloon, nearBal: () => nearBal, balloonFx, pedFly: pedTakeBalloon,
-    emote, emo, emoWheel, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
+    emote, emo, emoWheel, camera, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
   };
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);
