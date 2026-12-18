@@ -378,7 +378,7 @@ def decimate():
     hand = W[RVv[TRI]][:, :, bi('hand_l', 'hand_r')].sum(2).mean(1) > 0.5
     reg = {'tete': body & (yc > NECK[1] - 0.2), 'mains': body & hand, 'pieds': body & (yc < ANK + 0.28)}
     reg['corps'] = body & ~reg['tete'] & ~reg['mains'] & ~reg['pieds']
-    ratio = {'tete': (0.66, 0.11), 'mains': (0.20, 0.05), 'pieds': (0.10, 0.04), 'corps': (0.36, 0.11)}   # au loin allégé (T4 : budget de 350 k triangles)
+    ratio = {'tete': (0.66, 0.2), 'mains': (0.20, 0.05), 'pieds': (0.10, 0.04), 'corps': (0.36, 0.16)}   # au loin : tête plus fine (silhouette de la mâchoire, pas de saut à la coupure, revue T4)
     # chaque côté de chaque ourlet est simplifié à part : le bord, verrouillé, garde exactement les arêtes de l'ourlet
     vb = RVv[TRI]; mf = lambda f: f[vb].mean(1); e = 1e-4
     bits = [(mf(wArm) > 0.5) & (mf(armT0) < c - e) for c in SLEEVE.values()] + [(mf(wLeg) > 0.5) & (mf(legT0) < c - e) for c in LEG.values()]
@@ -464,6 +464,9 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, ao=None):
     ex = (ath - 0.252) / 0.108; ey = np.sqrt(np.clip(1 - ex ** 2, 0, 1)); lid = 7.283 + 0.047 * ey; low = 7.283 - 0.036 * ey
     lm = head * front * (np.abs(ex) < 1.08) * np.exp(-((y - lid) / (0.011 if p['lashes'] else 0.007)) ** 2)
     blend([0.05, 0.035, 0.03], lm, 0.95 if p['lashes'] else 0.7)
+    # trait de cils plus épais vers le coin extérieur (ex > 0), qui se relève un peu : l'œil se lit à mi-distance (revue T4)
+    wing = head * front * sst(0.1, 0.6, ex) * sst(1.25, 1.0, ex) * np.exp(-((y - lid - 0.004 - 0.022 * np.clip(ex - 0.75, 0, 1)) / (0.012 if p['lashes'] else 0.009)) ** 2)
+    blend([0.04, 0.03, 0.025], wing, 0.85 if p['lashes'] else 0.6)
     blend(skin * 0.62, head * front * (np.abs(ex) < 1.0) * np.exp(-((y - low) / 0.006) ** 2), 0.45)
     blend(skin * 0.72, head * front * (np.abs(ex) < 1.0) * np.exp(-((y - (lid + 0.05)) / 0.012) ** 2), 0.4)
     # cheveux du crâne : plein jusqu'au rebord de la coque, puis quelques cheveux fins au-delà
@@ -636,7 +639,7 @@ def curtain(p, P, J):
 def surf_cards(F, a0, a1, ncol, layers, half, nseg, rg, t0=0.0):
     """Cartes de mèches sur une surface paramétrée F(angle, t) → (points, normales) ; t de 0 (racine) à 1 (bas), au-delà : pointes.
     layers : (décalage le long de la normale, longueur en t). Chaque carte prend une des quatre bandes de mèches de l'atlas."""
-    Vs, Ns, Us, Ts = [], [], [], []; o = 0
+    Vs, Ns, Us, Ts, Tf = [], [], [], [], []; o = 0
     for off, tl in layers:
         for j in range(ncol):
             a = a0 + (a1 - a0) * (j + rg.uniform(0.2, 0.8)) / ncol; w = half * rg.uniform(0.8, 1.2); var = rg.integers(0, 4)
@@ -646,10 +649,11 @@ def surf_cards(F, a0, a1, ncol, layers, half, nseg, rg, t0=0.0):
             l = c + (l - c) * k + n_ * off; r = c + (r - c) * k + n_ * off; nn = len(ts)
             Vs += [l, r]; Ns += [n_, n_]; vv = 1 - (CARD_Y0 + np.linspace(0, 1, nn) * (CARD_Y1 - CARD_Y0)) / 1024
             Us += [np.stack([np.full(nn, (CARD_X0 + 44 * var + 2) / 1024), vv], 1), np.stack([np.full(nn, (CARD_X0 + 44 * var + 42) / 1024), vv], 1)]
-            for i in range(nseg): Ts += [[o + i, o + nn + i, o + i + 1], [o + nn + i, o + nn + i + 1, o + i + 1]]
+            for i in range(nseg):
+                Ts += [[o + i, o + nn + i, o + i + 1], [o + nn + i, o + nn + i + 1, o + i + 1]]; Tf += [j % 2 == 0] * 2   # au loin : une carte sur deux
             o += 2 * nn
     Vv = np.concatenate(Vs); T = np.array(Ts); T = fix_winding(Vv, np.concatenate(Ns), T); U = np.concatenate(Us)
-    return Vv, np.concatenate(Ns), T, lambda _: U, np.zeros((0, 3), int)
+    return Vv, np.concatenate(Ns), T, lambda _: U, T[np.array(Tf, bool)]
 def fix_winding(Vv, Nn, T):
     """Oriente chaque triangle vers la normale donnée (face visible à l'extérieur)."""
     fn = np.cross(Vv[T[:, 1]] - Vv[T[:, 0]], Vv[T[:, 2]] - Vv[T[:, 0]]); flip = (fn * Nn[T].mean(1)).sum(1) < 0
@@ -716,7 +720,7 @@ def scalp_cards(p, P, N, J, flow, count, L, half, nseg, rg, where=None):
         o += 2 * nn_
     if not Ts: return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3), int), lambda _: np.zeros((0, 2)), np.zeros((0, 3), int)
     Vv = np.concatenate(Vs); Nv = np.concatenate(Ns); T = fix_winding(Vv, Nv, np.array(Ts)); U = np.concatenate(Us)
-    return Vv, Nv, T, lambda _: U, np.zeros((0, 3), int)
+    return Vv, Nv, T, lambda _: U, T   # gardées au loin aussi : la masse des cheveux courts ne disparaît pas à la coupure (revue T4)
 def bun(p, P, N, J, rg):
     """Chignon : un ovoïde enfoncé dans le crâne, enveloppé de cartes de mèches enroulées."""
     hc = J['joint-head'] + [0, 0.55, 0]; d = np.array([0, 0.55, -0.83]); d /= np.linalg.norm(d)
@@ -920,7 +924,7 @@ def main():
         jn = conv(np.array([J[RIG[b]['head']['cube_name']] for b in BONES]), g, s)
         q = pos.copy(); q[:, 1] -= 1.0; st = np.r_[0:nS, nC:len(q)]   # sommets de bande (nS → nC) : recopiés en jeu depuis leur source
         pm = dict(pos=put(np.clip(q[st] / 1.25, -1, 1) * 32767, np.int16), nrm=put(np.round(oct_enc(nrm[st]) * 127), np.int8), joints=[[round(float(v), 4) for v in r] for r in jn],
-                  nE=len(eV), euv=put(np.clip(eUV, 0, 1) * 65535, np.uint16), eidx=put(eT + nC, np.uint16), eidxLo=put(eTl + nC, np.uint16), long=bool(p['long']), height=round(Ht, 3), s=round(float(s), 6))
+                  nE=len(eV), euv=put(np.clip(eUV, 0, 1) * 65535, np.uint16), eidx=put(eT + nC, np.uint16), eidxLo=put(eTl + nC, np.uint16), long=bool(p['long']), height=round(Ht, 3), s=round(float(s), 6), nEye=2 * (1 + (len(EYE_A) - 1) * EYE_N))   # nEye : sommets des globes (en tête des extras)
         meta['profiles'].append(pm)
         ao = cavity(P, N)[RVv][:, None]
         c, sh = paint(bm[:, :3], *bm[:, 3:].T, p, pi, ao=bR(ao)[:, 0]); img = np.zeros((2048, 2048, 4), np.float32); img[bR.ok, :3] = c; img[bR.ok, 3] = sh
@@ -932,7 +936,7 @@ def main():
         Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/body{pi}.jpg', quality=80)
         c, _ = paint(fm[:, :3], *fm[:, 3:].T, p, pi, ao=fR(ao)[:, 0]); img = np.zeros((1024, 1024, 3), np.float32); img[fR.ok] = c; img = down2(fill(img, fR.ok))
         Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/face{pi}.jpg', quality=85)
-        print(pi, 'sommets', nC + len(eV), 'tris hi', len(hi) + len(eT), 'taille', Ht)
+        print(pi, 'sommets', nC + len(eV), 'tris hi', len(hi) + len(eT), 'lo', len(lo) + len(eTl), 'taille', Ht)
     Image.fromarray((masks * 255).astype(np.uint8)).save(f'{OUT}/mask.png')
     open(f'{OUT}/humans.bin', 'wb').write(b''.join(chunks)); json.dump(meta, open(f'{OUT}/humans.json', 'w'))
     print('bin', sum(len(c) for c in chunks))

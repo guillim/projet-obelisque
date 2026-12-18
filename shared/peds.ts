@@ -4,6 +4,7 @@ import { PED_ZONES, pushFromProps, WORLD, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
+import { VENDOR } from './crepes';
 import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -44,6 +45,11 @@ export function makePeds(n: number, seed = 77): Ped[] {
       const L = out[lead]; p.lead = lead; p.grp = L.grp = lead; p.zone = L.zone; p.speed = L.speed; p.slot = k === 2 ? -0.8 : 0.8;
       p.st.x = L.st.x - Math.sin(L.st.h) * p.slot; p.st.y = L.st.y + Math.cos(L.st.h) * p.slot; p.st.h = L.st.h;
     }
+  }
+  // Le vendeur du camion à crêpes (T26) : un promeneur seul, posté derrière le comptoir (dernière zone), qui va et vient doucement
+  if (n > VENDOR) {
+    const v = out[VENDOR], z = ZONES[ZONES.length - 1];
+    v.zone = ZONES.length - 1; v.speed = 0.7; v.st.x = v.tx = (z[0] + z[1]) / 2; v.st.y = v.ty = (z[2] + z[3]) / 2; v.st.h = Math.PI; v.wait = 4;
   }
   return out;
 }

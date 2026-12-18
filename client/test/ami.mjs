@@ -93,7 +93,7 @@ await sleep(4000);
 
 // 3. Trois amis au plus : un quatrième câlin remplace le plus ancien
 await sleep(4000);
-for (const j of [5, 8, 11]) {
+for (const j of [5, 9, 11]) {                                                     // pas 8 : c'est le vendeur de crêpes (T26), jamais un ami
   const w = await me(); await put(j, w.x + 1.2, w.y, Math.PI);
   await p.evaluate(j => { const g = window.__game; g.minds[j].calm = false; g.hugged.clear(); }, j);
   await p.evaluate(() => { const g = window.__game; g.step(1); }); await sleep(8200, true);   // délai du câlin (8 s)

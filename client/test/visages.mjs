@@ -1,4 +1,4 @@
-// T4 : gros plans des visages (yeux, clignement, sourire pendant un câlin, grimace sous un coup, colère), en planches.
+// T4 : gros plans des visages (yeux, clignement, sourire pendant un câlin, grimace sous un coup, colère, coup armé, regard, coupure du niveau de détail), en planches.
 // Usage : node test/visages.mjs [préfixe] → qa/<préfixe>-*.jpg (préfixe par défaut : v)
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -15,7 +15,9 @@ const face = o => { const g = window.__game, P = g.people;
   for (let i = 0; i < 36; i++) { const pd = g.peds[i]; pd.st.x = -70; pd.st.y = 112; pd.tilt = 0; pd.z = 0; }
   g.setWalker({ x: -70, y: 50 }); g.step(1); g.render();
   P.look(0, o.pf, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46][o.pf % 4]); P.debug(0, 0.25, 1); P.blinkAt(0, o.blink ?? 1e6);
-  for (const [f, t] of o.poses) P.pose(0, { x: 70, y: -45, h: -Math.PI / 2, phase: 0, speed: 0, ...f }, t);
+  // o.other : une deuxième personne (rang 1) posée en (70 + dx, -45 + dy), que la première peut regarder
+  if (o.other) { P.look(1, 3, 0x8c2f2a); P.debug(1, 0.25, 1); }
+  for (const [f, t] of o.poses) { if (o.other) P.pose(1, { x: 70 + o.other[0], y: -45 + o.other[1], h: Math.PI / 2, phase: 0, speed: 0 }, t); P.pose(0, { x: 70, y: -45, h: -Math.PI / 2, phase: 0, speed: 0, ...f }, t); P.commit(70, 45 + o.d); }   // un commit par image, comme en jeu (le regard ne se calcule que pour qui était détaillé)
   P.commit(70, 45 + o.d); const ex = P.expr(0);
   const r = g.shot(70 + (o.dx ?? 0), o.y, 45 + o.d, 70, o.y - 0.02, 45, o.fov ?? 30); return [r, ex.map(v => +v.toFixed(2))]; };
 await p.evaluate(src => { window.__face = eval('(' + src + ')'); }, face.toString());
@@ -38,11 +40,20 @@ await board(`${pre}-trois-quarts`, 5, [0, 1, 2, 6, 9].map(pf => ({ pf, y: H[pf] 
 await board(`${pre}-clignement`, 6, [0, 0.025, 0.05, 0.075, 0.1, 0.125].map(dt => ({ pf: 0, y: H[0] - 0.1, d: 0.75, blink: T, poses: [...lead(), [{}, T + dt]] })));
 // Sourire pendant un câlin (0, 0,1, 0,3, 0,8 s), et bercé
 const ramp = (f, dur) => { const out = lead(); for (let t = 0; t <= dur + 1e-6; t += 1 / 30) out.push([f, T + t]); return out; };
-await board(`${pre}-sourire`, 5, [0, 4, 3].flatMap(pf => [[0, {}], [0.1, { hug: true }], [0.3, { hug: true }], [0.8, { hug: true }], [1.5, { lull: true }]].map(([d, f]) => ({ pf, y: H[pf] - (f.lull ? 0.3 : 0.1), d: f.lull ? 1.4 : 0.75, poses: ramp(f, d) }))));
-// Grimace sous un coup à la tête (réaction de 0,57 s) : 0, 0,05, 0,15, 0,3, 0,55 puis 1,2 s après (retour)
-const hit = (pf, at) => { const out = lead(); for (let t = 0; t <= at + 1e-6; t += 1 / 30) out.push([t < 0.57 ? { act: 2, actT: t } : {}, T + t]); return { pf, y: H[pf] - 0.1, d: 0.75, poses: out }; };
-await board(`${pre}-grimace`, 6, [5, 1].flatMap(pf => [0, 0.05, 0.15, 0.3, 0.55, 1.5].map(at => hit(pf, at))));
+await board(`${pre}-sourire`, 5, [0, 4, 3].flatMap(pf => [[0, {}], [0.1, { hug: true }], [0.3, { hug: true }], [0.8, { hug: true }], [1.5, { lull: true }]].map(([d, f]) => ({ pf, y: H[pf] - (f.lull ? 0.22 : 0.1), d: f.lull ? 1.5 : 0.9, poses: ramp(f, d) }))));   // cadrés comme les portraits : le haut du crâne reste dans l'image
+// Grimace sous un coup à la tête (réaction de 0,57 s, la grimace tient jusqu'à ~1 s) : 0, 0,1, 0,3, 0,55, 0,8, 1,0, 1,6 s
+const hit = (pf, at) => { const out = lead(); for (let t = 0; t <= at + 1e-6; t += 1 / 30) out.push([t < 0.57 ? { act: 2, actT: t } : {}, T + t]); return { pf, y: H[pf] - 0.1, d: 0.9, poses: out }; };
+await board(`${pre}-grimace`, 7, [5, 1].flatMap(pf => [0, 0.1, 0.3, 0.55, 0.8, 1.0, 1.6].map(at => hit(pf, at))));
 // Colère (riposte imminente)
-await board(`${pre}-colere`, 5, [0, 1, 3, 6, 8].map(pf => ({ pf, y: H[pf] - 0.1, d: 0.75, poses: ramp({ angry: true }, 0.8) })));
+await board(`${pre}-colere`, 5, [0, 1, 3, 6, 8].map(pf => ({ pf, y: H[pf] - 0.1, d: 0.9, poses: ramp({ angry: true }, 0.8) })));
+// Coup armé (même visage pour tous : joueur, joueur distant, promeneur) : direct (0), coup de pied (7), plaquage (5), à 0,05, 0,15 et 0,3 s du début
+// (le plaquage plonge vite : instants plus serrés, cadrage plus large)
+const arm = (pf, act, at) => { const out = lead(); for (let t = 0; t <= at + 1e-6; t += 1 / 30) out.push([{ act, actT: t }, T + t]); return { pf, y: H[pf] - (act === 5 ? 0.3 : 0.1), d: act === 5 ? 1.7 : 0.95, poses: out }; };
+await board(`${pre}-armer`, 6, [[0, 0], [2, 7], [6, 5]].flatMap(([pf, act]) => (act === 5 ? [0, 0.03, 0.06, 0.09, 0.12, 0.15] : [0, 0.05, 0.1, 0.15, 0.2, 0.3]).map(at => arm(pf, act, at))));
+// Regard : personne seule (devant), puis une autre personne à 1,5 m sur un côté, puis sur l'autre
+await board(`${pre}-regard`, 3, [0, 7].flatMap(pf => [null, [1.6, -1.2], [-1.6, -1.2]].map(ot => ({ pf, y: H[pf] - 0.005, d: 0.9, fov: 11, other: ot, poses: ramp({}, 0.4) }))), eye);
+// Coupure du niveau de détail (LODD, la distance LOD_DIST de people.ts) : 2 m et 0,8 m avant (effacement des expressions), juste avant et juste après, même cadrage
+const LODD = +(process.env.LODD ?? 13);   // LODD=11 pour un build d.avant la revue T4
+await board(`${pre}-lod`, 4, [0, 7, 2].flatMap(pf => [LODD - 2, LODD - 0.8, LODD - 0.1, LODD + 0.4].map(d => ({ pf, y: H[pf] - 0.12, d, fov: 2.6 * LODD / d, poses: ramp({ smile: true }, 1.5) }))));
 console.log('erreurs', errs.length ? errs : 'aucune', 'vides', empty);
 await b.close(); process.exit(errs.length || empty ? 1 : 0);
