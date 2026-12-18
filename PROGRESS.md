@@ -1264,3 +1264,81 @@ ballon sur l'autocar ; rien sur iPhone. `CLAUDE.md` §7 ne cite pas encore `node
 parallèles : laissé à la fusion) ; seule la phrase des limites connues de §2 a été mise à jour.
 
 Planche : `qa/t33/t33a-ouvertures-camera-du-jeu.jpg` (rangée du haut à pied, rangée du bas au volant ; nord, sud, est, ouest).
+## T33d — troisième niveau de détail des personnes lointaines (18 déc., branche `t33d`, depuis a194d5c, builder-visual)
+
+**Ce qui est porté.** Le niveau `xlo` de l'autre branche (41b0e54), refait chez nous comme une étape d'outil sans bake :
+`tools/humans/loin.mjs` (à côté de `foule.mjs`, à relancer après `pack.py`) lit `client/src/humans-data.ts`, re-simplifie le niveau
+lointain sur les mêmes sommets (meshoptimizer, positions moyennes des dix profils, coordonnées de texture en attributs) et écrit
+`client/src/far-data.ts` : une liste de triangles pour le corps (3 542 → 1 100, erreur 0,0065) et une par profil pour les pièces
+(cheveux, lunettes… gardées à 30 %, globes des yeux retirés). Le fichier est un bloc compact décodé par `client/src/blob.ts`.
+Par personne : 1 100 à 1 474 triangles (somme des dix profils 12 751) contre 3 622 à 4 870 au niveau lointain (somme 42 116).
+
+**Choix du niveau (`people.ts`, seul changement).** Troisième maillage instancié par profil, même matériau que le niveau lointain.
+Une personne déjà « lointaine » passe au troisième niveau au-delà de `FAR_DIST` = 30 m de la caméra et n'en revient qu'à
+`FAR_DIST − FAR_KEEP` = 27 m. Rien d'autre ne change (niveau proche, priorités, tri hors champ, foule du concert).
+
+**Mesures (SwiftShader, 844 × 390, 60 s de simulation, même profil de joueur des deux côtés ; compteur posé sur le contexte WebGL,
+passe d'ombre comprise).** Triangles | appels, parent → T33d :
+œil-île 236 779 → 196 193 | 98 → 98 ; œil-est 232 471 → 229 088 | 54 → 54 ; œil-ouest 139 899 → 139 899 | 51 → 51 ;
+départ 240 853 → 216 167 | 108 → 109 ; nord 169 237 → 160 696 | 88 → 88 ; camion 233 453 → 217 965 | 59 → 63 ;
+oblique 282 987 → 198 749 | 104 → 104 ; île (caméra fixe) 211 215 → 190 375 | 63 → 63.
+Temps d'image apparié (`test/ab.mjs`, copie avec profil fixé, 16 paires, deux passes, B/A) : oblique −10,0 % et −10,6 % ;
+œil-île −2,6 % et −5,6 % ; départ −4,0 % et −5,2 % ; camion −2,8 % et −0,1 % ; œil-est −1,5 % et +3,0 % ; île fixe +1,1 % et −1,5 %.
+Lecture : gain net là où beaucoup de personnes sont au loin (oblique, île à hauteur d'œil, départ) ; dans le bruit de la mesure
+(±1 à 3 %) sur camion, est et île fixe, où peu de personnes changent de niveau et où le camion ajoute 4 appels de dessin.
+Trois passes sur une première variante (pièces à 50 %) donnaient le même tableau (oblique −9,7 à −10,5 %, camion 0,0 à +2,3 %).
+Page : 2 369 764 → 2 379 370 o (+9 606 o).
+
+**Jugement du changement de niveau.** `test/cast.mjs` pose les dix profils en marche à 27,6–28,5 m de la caméra du jeu (hauteur
+2,9 m, champ 60°), dans la bande d'hystérésis, et prend la même image deux fois : en venant de près (niveau lointain,
+`qa/p-loin-niveau2.jpg`) puis en venant de 33 m (troisième niveau, `qa/p-loin-niveau3.jpg`). À cette échelle (3 pixels d'écran par
+pixel CSS) les deux rangs se confondent ; agrandi 4 fois, il reste un pixel de silhouette et la ligne des cheveux qui bougent sur des
+têtes de 9 pixels. Chiffre : 1,5 % des pixels du cadre des dix personnes changent de plus de 24/255 (1,495 dans la passe de
+vérification, 1,515 seul).
+
+**Essais écartés.** Simplification « sloppy » des pièces : vidait les petites pièces. Verrouiller la bande de mélange visage/corps
+ou peser plus lourd le visage : à triangles égaux le corps y perd, écart d'image 2,4 % au lieu de 1,4–1,5 %. Corps à 1 300
+triangles : écart 1,1 % mais +2 000 triangles pour dix personnes ; pièces à 50 % : 1,45 % ; retenu 1 100 et 30 %.
+
+**Tests qui peuvent échouer (vus échouer dans cette passe).** `cast` sort en erreur si : l'hystérésis est retirée (`FAR_KEEP` = 0),
+le troisième niveau dépasse 40 % du niveau lointain ou 1 500 triangles par personne en moyenne (essai avec toutes les pièces
+gardées : 17 656 pour dix), l'écart d'image sort de 0,1–2,2 %.
+
+**Vérifié.** `npm run check -- --fast` (tsc, 133/133 tests, page 2 379 370 o) ; `npm run check -- --only=cast,concert,perf` :
+3 étapes OK (concert : appels 54–75, triangles 173 143–248 145). Non lancés : le reste de la liste §7 (multi, punch, kick, etc.).
+
+**Non vérifié.** Rien sur iPhone : le gain est mesuré sur un rendu logiciel, où le coût par sommet pèse plus que sur un GPU de
+téléphone ; le sens du gain (moins de sommets à habiller d'os) vaut pour les deux, pas son ampleur. Le changement de niveau est
+jugé sur images fixes, pas en mouvement. `CLAUDE.md` (liste des fichiers générés, astuces de fluidité) n'est pas mis à jour par
+ce builder : à faire par l'orchestrateur.
+
+## T33d — corrections de relecture (18 déc., branche `t33d`)
+
+**Tampons de sommets partagés.** Les trois niveaux d'un profil ne diffèrent que par leur liste de triangles : `people.ts` crée
+maintenant les attributs de sommets une fois par profil et les pose sur les trois géométries (avant, chaque niveau en envoyait
+une copie, y compris les deux niveaux d'origine). Octets vivants envoyés par `bufferData` (compteur posé sur le prototype WebGL,
+toute la page, quatre vues rendues) : parent 26 356 040 (724 tampons) ; premier commit T33d 32 662 306 (834) ; après correction
+20 292 466 (674), soit −6 063 574 o par rapport au parent. Textures des os (67 × 59, RGBA32F, 63 248 o chacune) : 20 → 30 pour
+les promeneurs, +632 480 o. Bilan mémoire GPU par rapport au parent : −5,43 Mo. `charge` : 106 textures, 79,1 Mo.
+Page : 2 379 301 o (+9 537 o par rapport au parent).
+
+**Autres points.** `hide()` remet `wasFar` à zéro. `far-data.ts` porte le CRC du bloc de `humans-data.ts` dont il est tiré
+(`FAR_LOD.src`) ; `test/blob.test.ts` échoue si les deux ne correspondent plus (vu échouer avec un CRC faux) et vérifie que les
+indices restent dans les sommets de chaque profil.
+
+**Appels de dessin (correction de la ligne du plan).** Vues de `perf` : +0 à +4 (mes mesures). Chiffres du relecteur, non
+remesurés ici : grille de 308 vues, pire cas 117 (+5) ; pire cas théorique +10 ; aucune vue au-dessus de 140.
+
+**Temps d'image après correction.** Une seule passe appariée de 14 paires, machine plus chargée (A à 140 et 154 ms) :
+œil-île −12,7 %, oblique −12,0 %. Même sens que les deux passes d'avant correction ; l'écart avec elles n'est pas expliqué.
+
+**Vérifié.** `npm run check -- --fast` : 3 étapes OK, 134/134 tests ; `npm run check -- --only=cast,charge,perf` : 3 étapes OK
+(`cast` : écart d'image 1,528 %). Non lancés : `concert` (lancé avant la correction seulement) et le reste de la liste §7.
+
+**`CLAUDE.md` non modifié.** Ce builder n'a pas le droit de modifier `CLAUDE.md` sur la demande d'un autre agent. Texte proposé :
+§4, astuces de fluidité : « People have three detail levels (T33d): about 11,700 triangles near, 3,700 far, and 1,100–1,470
+beyond 30 m of the camera (back to the far level at 27 m); the three share one set of vertex buffers per profile and differ only
+by their index list. » §5 : `far-data.ts` dans les fichiers générés de `client/src/`, `loin.mjs` dans `tools/humans/`
+(troisième niveau → `client/src/far-data.ts`). §6 : `cd tools/humans && python3 bake.py && python3 pack.py && node foule.mjs &&
+node loin.mjs` (les deux étapes node à relancer après `pack.py`).
+
