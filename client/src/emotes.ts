@@ -110,20 +110,25 @@ export function paintEmoteAtlas(): HTMLCanvasElement {
 export interface EmoteFx {
   /** Affiche l'émoji e au-dessus de la personne `key` (remplace son émoji en cours). */
   show(key: number, e: number, now: number): void;
-  /** pos(key) : position (x, y sim, hauteur) de la tête, ou null si la personne n'est pas affichée. */
-  update(now: number, pos: (key: number) => [number, number, number] | null): void;
+  /** pos(key) : position (x, y sim) et hauteur du haut de la tête, ou null si la personne n'est pas affichée. cam : caméra de l'image (placement). */
+  update(now: number, pos: (key: number) => [number, number, number] | null, cam: THREE.Camera): void;
   /** Émoji affichés : [clé, rang] (tests). */
   live(now: number): [number, number][];
+  /** Tests : bulles placées à la dernière mise à jour, [clé, x, y, largeur, opacité] en unités d'écran (x/profondeur, y/profondeur). */
+  layout(): [number, number, number, number, number][];
   atlas: HTMLCanvasElement;
 }
 
+// Taille de la bulle (m) : BASE jusqu'à NEAR m de la caméra, puis elle grossit avec la distance (lisible de loin), au plus ×GROW.
+const BASE = 0.5, NEAR = 6, GROW = 3, GAP = 0.05;
 const VERT = `
-attribute vec3 iPos; attribute vec3 iInfo;
+attribute vec3 iPos; attribute vec4 iInfo;
 varying vec2 vUv; varying float vA;
 void main() {
   vec4 mv = viewMatrix * vec4(iPos, 1.0);
-  float s = iInfo.y * clamp(-mv.z / 10.0, 1.0, 2.5);         // lisible de loin : grossit un peu avec la distance
-  mv.xy += vec2(position.x, position.y + 0.5) * s;            // iPos : pointe de la bulle, juste au-dessus de la tête
+  float s = iInfo.y;
+  mv.x += iInfo.w * -mv.z;                                    // décalage latéral (bulles voisines), en unités d'écran
+  mv.xy += vec2(position.x, position.y + 0.5) * s;            // iPos : pointe de la bulle, posée sur la tête
   gl_Position = projectionMatrix * mv;
   float c = iInfo.x;
   vUv = vec2((mod(c, 4.0) + uv.x) / 4.0, (1.0 - floor(c / 4.0) + uv.y) / 2.0);
@@ -138,35 +143,65 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+interface Slot { key: number; e: number; x: number; y: number; z: number; s: number; a: number; vz: number; sx: number; sy: number; w: number; dx: number; lift: number }
+
 export function buildEmotes(scene: THREE.Scene): EmoteFx {
   const atlas = paintEmoteAtlas();
   const tex = new THREE.CanvasTexture(atlas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 2;
   const base = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
   geo.index = base.index; geo.setAttribute('position', base.getAttribute('position')); geo.setAttribute('uv', base.getAttribute('uv'));
-  const pos = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3), info = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+  const pos = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3), info = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
   pos.setUsage(THREE.DynamicDrawUsage); info.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('iPos', pos); geo.setAttribute('iInfo', info); geo.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.visible = false; scene.add(mesh);
   const on = new Map<number, [number, number]>();          // clé → [rang, début ms]
+  const v = new THREE.Vector3(); let placed: Slot[] = [];
   return {
     atlas,
     show(key, e, now) { if (e >= 0 && e < EMOTE_N) { on.delete(key); on.set(key, [e, now]); } },
     live(now) { return [...on].filter(([, [, t0]]) => now - t0 < EMOTE_MS).map(([k, [e]]) => [k, e]); },
-    update(now, where) {
-      let n = 0;
+    layout() { return placed.map(q => [q.key, q.sx + q.dx, q.sy + q.lift, q.w, q.a]); },
+    update(now, where, cam) {
+      cam.updateMatrixWorld(); const view = cam.matrixWorldInverse;
+      const list: Slot[] = [];
       for (const [key, [e, t0]] of on) {
         const t = (now - t0) / 1000, T = EMOTE_MS / 1000;
         if (t >= T || t < -1) { on.delete(key); continue; }
-        if (n >= MAX || t < 0) continue;
+        if (list.length >= MAX || t < 0) continue;
         const p = where(key); if (!p) continue;
         // Apparition : petit rebond (0 → 1,15 → 1) en 0,3 s ; disparition : rétrécit et s'efface les 0,3 dernières secondes
         const a = Math.min(1, t / 0.3), pop = a < 1 ? Math.sin(a * Math.PI * 0.5) * (1 + 0.15 * Math.sin(a * Math.PI)) : 1;
-        const out = Math.max(0, Math.min(1, (T - t) / 0.3)), s = 0.7 * pop * (0.55 + 0.45 * out);
-        const bob = Math.sin(t * 3.2) * 0.04 + (e === 7 ? Math.abs(Math.sin(t * 7)) * 0.08 : 0);
-        pos.setXYZ(n, p[0] + (e === 7 ? Math.sin(t * 7) * 0.05 : 0), p[2] + bob + 0.2 * (1 - a), -p[1]);
-        info.setXYZ(n, e, s, out); n++;
+        const out = Math.max(0, Math.min(1, (T - t) / 0.3));
+        const bob = Math.sin(t * 3.2) * 0.02 + (e === 7 ? Math.abs(Math.sin(t * 7)) * 0.06 : 0);
+        const x = p[0] + (e === 7 ? Math.sin(t * 7) * 0.04 : 0), y = p[2] + GAP + bob + 0.12 * (1 - a), z = -p[1];
+        v.set(x, y, z).applyMatrix4(view); if (v.z > -0.3) continue;                                 // derrière la caméra
+        const d = -v.z, s = BASE * Math.min(GROW, Math.max(1, d / NEAR)) * pop * (0.55 + 0.45 * out);
+        list.push({ key, e, x, y, z, s, a: out, vz: d, sx: v.x / d, sy: v.y / d, w: s / d, dx: 0, lift: 0 });
       }
+      // Placement (revue T23) : la bulle la plus proche de la caméra garde sa place, pointe sur la tête de son propriétaire ; une bulle plus
+      // lointaine qu'elle recouvrirait glisse de côté (vers son propre côté), ou à défaut monte d'une case ; si elle reste masquée, elle pâlit.
+      list.sort((p, q) => p.vz - q.vz);
+      const hit = (q: Slot, dx: number, lift: number, r: Slot) => {
+        const m = 0.9; return Math.abs(q.sx + dx - (r.sx + r.dx)) < (q.w + r.w) * 0.5 * m && Math.abs(q.sy + lift + q.w * 0.5 - (r.sy + r.lift + r.w * 0.5)) < (q.w + r.w) * 0.5 * m;
+      };
+      const done: Slot[] = [];
+      for (const q of list) {
+        const blockers = done.filter(r => hit(q, 0, 0, r));
+        if (blockers.length) {
+          const r = blockers[0], side = q.sx >= r.sx + r.dx ? 1 : -1;
+          const need = side > 0 ? (r.sx + r.dx + (r.w + q.w) * 0.5) - q.sx : (r.sx + r.dx - (r.w + q.w) * 0.5) - q.sx;
+          const up = r.sy + r.lift + r.w - q.sy;
+          if (Math.abs(need) <= q.w * 0.9 && !done.some(o => hit(q, need, 0, o))) q.dx = need;
+          else if (up <= q.w * 1.1 && !done.some(o => hit(q, 0, up, o))) q.lift = up;
+          else q.a *= 0.3;
+        }
+        done.push(q);
+      }
+      // Dessin du plus loin au plus proche : la bulle la plus proche passe devant
+      let n = 0;
+      for (let i = done.length - 1; i >= 0; i--) { const q = done[i]; pos.setXYZ(n, q.x, q.y + q.lift * q.vz, q.z); info.setXYZW(n, q.e, q.s, q.a, q.dx); n++; }
+      placed = done;
       geo.instanceCount = n; mesh.visible = n > 0;
       if (n) { pos.needsUpdate = true; info.needsUpdate = true; }
     },
