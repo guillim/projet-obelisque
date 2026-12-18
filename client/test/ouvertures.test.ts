@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { makeTraffic, retireAi, stepTraffic } from '@shared/traffic';
-import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
+import { CAR_SLOTS, CAR_SPAWNS, COINS, spareHidden, spawnPoint } from '@shared/proto';
 import { BALLOON_SPOTS, CLOSURE_BOXES, DUMMY_AT, EDGE, GATE, GATE_LIFT, gateTarget, isClosure, laneDist, LANES, makeProps, PED_ZONES, setGate, STATICS, stepClosures, WORLD } from '@shared/world';
 
 const DT = 1 / 60;
@@ -34,15 +34,15 @@ function drive(dx: number, dy: number, face: number, t: number): { nose: number;
 }
 
 describe('ouvertures fermées (T33a)', () => {
-  it('dix volumes fixes et deux lisses, dans les quatre ouvertures, loin des files, des zones de promenade et des points de jeu', () => {
-    expect(CLOSURE_BOXES.length).toBe(10); expect(closures().length).toBe(12);
+  it('douze volumes fixes et deux lisses, dans les quatre ouvertures, loin des files, des zones de promenade et des points de jeu', () => {
+    expect(CLOSURE_BOXES.length).toBe(12); expect(closures().length).toBe(14);
     const pts: [number, number][] = [...CAR_SPAWNS.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawnPoint(i).slice(0, 2) as [number, number]), ...COINS, ...BALLOON_SPOTS, DUMMY_AT];
     for (const s of closures()) {
       if (s.kind !== 'box') throw new Error('boîte attendue');
       const arm = s.tag === 'ouv-lisse';
       // dans une ouverture, au-delà de la ligne des trottoirs ; dans l'aire de jeu (le volume d'une lisse déborde exprès au nord)
       const inN = s.y > EDGE.north && Math.abs(s.x) + s.hw <= EDGE.royaleHalf + 1e-6, inS = s.y < EDGE.south && Math.abs(s.x) + s.hw <= EDGE.bridgeHalf + 1e-6;
-      const inE = s.x > EDGE.east && Math.abs(s.y) + s.hh <= EDGE.gateHalf + 1e-6, inW = s.x < EDGE.west && Math.abs(s.y) + s.hh <= EDGE.avenueHalf + 1e-6;
+      const inE = s.x > EDGE.east && Math.abs(s.y) + s.hh <= EDGE.gateHalf + 1e-6, inW = s.x < EDGE.west && Math.abs(s.y) + s.hh <= EDGE.avenueHalf + 0.5 + 1e-6;   // les lignes de séparateurs et leurs bouchons dépassent l'avenue de 0,5 m
       expect([inN, inS, inE, inW].filter(Boolean).length, s.tag).toBe(1);
       expect(Math.abs(s.x) + s.hw).toBeLessThanOrEqual(WORLD.halfW + 1e-6);
       if (!arm) expect(Math.abs(s.y) + s.hh).toBeLessThanOrEqual(WORLD.halfH + 1e-6);
@@ -149,5 +149,44 @@ describe('ouvertures fermées (T33a)', () => {
     const one = makeTraffic(12); for (let i = 0; i < one.length; i++) retireAi(one, i, Infinity);
     for (const c of one) { c.st.x = 1.6; c.st.y = GATE.y - 9; }
     expect(gateTarget(1, one)).toBe(0);
+  });
+
+  // Relecture T33a : on ne contourne pas une fermeture par le bord du monde ni par l'arrière des séparateurs.
+  for (const [name, dx, dy, half, near, face, edge] of ENDS) {
+    it(`${name} : un marcheur qui longe le bord du monde ou le trottoir ne passe pas derrière l'obstacle`, () => {
+      setGate(0, 0); setGate(1, 0);
+      const lx = -dy, ly = dx, clamp = edge - WALKER_R;   // lx, ly : axe en travers
+      let n = 0;
+      for (const side of [-1, 1]) for (let k = 0; k <= 12; k++, n++) {
+        const a = face + (clamp - face) * k / 12;   // profondeur : de la face au bord du monde
+        const s = makeWalker(dx * a + lx * side * (half + 4), dy * a + ly * side * (half + 4), Math.atan2(ly * -side, lx * -side));
+        let breach = '';   // entré dans la largeur de l'ouverture derrière la face : un corps frôlant la face est repoussé devant (côté place), c'est permis
+        for (let i = 0; i < 60 * 14; i++) {
+          stepWalker(s, -lx * side, -ly * side, DEFAULT_WALKER, [], DT);
+          const t = Math.abs(s.x * lx + s.y * ly), axe = s.x * dx + s.y * dy;
+          if (!breach && t < half - 0.3 && axe > near + 0.02) breach = `en travers ${t.toFixed(2)}, le long ${axe.toFixed(2)}`;
+        }
+        expect(breach, `${side > 0 ? '+' : '-'} départ à ${a.toFixed(2)} m`).toBe('');
+      }
+      expect(n).toBe(26);
+    });
+  }
+  it("l'avenue : rien dans les poches derrière les bouts des séparateurs, depuis le trottoir", () => {
+    for (const side of [-1, 1]) for (const x of [-106.08, -105.6, -105.0]) {
+      const s = makeWalker(x, side * (EDGE.avenueHalf + 4), 0);
+      for (let i = 0; i < 60 * 8; i++) stepWalker(s, 0, -side, DEFAULT_WALKER, [], DT);
+      expect(s.y * side, `x ${x}`).toBeGreaterThanOrEqual(EDGE.avenueHalf - 0.02);
+    }
+  });
+  it("une voiture de réserve cachée n'est pas ramenée dans le monde par la limite (pas derrière le pont)", () => {
+    const hidden = CAR_SLOTS.filter(c => spareHidden(c[1]));
+    expect(hidden.length).toBe(4);
+    for (const [x, y, h] of hidden) {
+      const s = makeCar(x, y, h);
+      for (let i = 0; i < 120; i++) stepCar(s, { steer: 0, throttle: 0, brake: 0, handbrake: true }, DEFAULT_CAR, DT);
+      expect(s.y).toBe(y); expect(spareHidden(s.y)).toBe(true);
+    }
+    const sorti = makeCar(0, -100, 0);   // une voiture réelle, elle, reste simulée
+    stepCar(sorti, { steer: 0, throttle: 1, brake: 0, handbrake: false }, DEFAULT_CAR, DT); expect(sorti.vx).not.toBe(0);
   });
 });

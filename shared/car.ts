@@ -1,4 +1,5 @@
 // Modèle de voiture arcade 2D (type « bicyclette »), déterministe, sans dépendance.
+import { spareHidden } from './proto';
 import { KNOCK_SPEED, PROP_DRAG, propNearest, STATICS, WORLD, type Prop, type StaticShape } from './world';
 
 export interface CarConfig {
@@ -57,6 +58,7 @@ export const CAR_R = 1.0;      // rayon des deux cercles de collision
 export const CAR_OFF = 1.25;   // décalage avant/arrière des cercles
 
 export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): void {
+  if (spareHidden(s.y)) return;   // voiture de réserve cachée hors du monde : sans cela la limite du monde la ramène en (0, -171), derrière le pont
   let cos = Math.cos(s.h), sin = Math.sin(s.h);
   let vf = s.vx * cos + s.vy * sin;
   let vl = -s.vx * sin + s.vy * cos;

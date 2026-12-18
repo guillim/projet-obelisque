@@ -9,7 +9,7 @@
 // Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BUS, CHANTIERS, EDGE, GATE, GATE_LIFT, GATE_PIVOT, groundAt, HERAS_LINES, HERAS_PANEL, SEP_W, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAN, VAUBAN_HALF } from '@shared/world';
+import { BUS, CHANTIERS, EDGE, GATE, GATE_LIFT, GATE_PIVOT, groundAt, HERAS_LINES, HERAS_PANEL, SEP_END, SEP_W, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAN, VAUBAN_HALF, WORLD } from '@shared/world';
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -264,12 +264,14 @@ function contents(out: THREE.BufferGeometry[]): void {
 // Positions et collisions : shared/world.ts (CLOSURE_BOXES, GATE). Tout est fixe et va dans les deux maillages du décor
 // temporaire (aucun draw call de plus), sauf les deux lisses des barrières levantes (un maillage instancié, gateArms).
 const RED = 0xc5372c, WHITE = 0xe8e6df, IRON = 0x1d2523, GOLD = 0xc8a445;
-// Séparateur de voie en plastique lesté, module de longueur len le long de x local, rouge ou blanc, pied sali. On ne le voit
-// jamais que du côté +z (la place) : dessus et flanc +z seulement, 8 triangles par module.
+// Séparateur de voie en plastique lesté, module de longueur len le long de x local, rouge ou blanc, pied sali. Dessus et flancs des deux côtés (face arrière en symétrie), 16 triangles par module.
 function separator(len: number, c: number): THREE.BufferGeometry {
   const pr = [[-0.07, 0.78], [0.07, 0.78], [0.09, 0.62], [0.24, 0.1], [0.24, 0]], l = (len - 0.05) / 2, pos: number[] = [], nor: number[] = [], idx: number[] = [];
   for (let k = 0; k < 4; k++) { const [z0, y0] = pr[k], [z1, y1] = pr[k + 1], d = Math.hypot(z1 - z0, y1 - y0), b = pos.length / 3;
-    pos.push(-l, y0, z0, l, y0, z0, l, y1, z1, -l, y1, z1); for (let q = 0; q < 4; q++) nor.push(0, (z1 - z0) / d, (y0 - y1) / d); idx.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+    pos.push(-l, y0, z0, l, y0, z0, l, y1, z1, -l, y1, z1); for (let q = 0; q < 4; q++) nor.push(0, (z1 - z0) / d, (y0 - y1) / d); idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    // face arrière : profil symétrique (z → -z), enroulement inversé, de sorte qu'un séparateur vu de dos reste plein
+    if (k === 0) continue;   // le dessus ne se voit que d'en haut
+    const b2 = pos.length / 3; pos.push(-l, y0, -z0, l, y0, -z0, l, y1, -z1, -l, y1, -z1); for (let q = 0; q < 4; q++) nor.push(0, (z1 - z0) / d, -(y0 - y1) / d); idx.push(b2, b2 + 1, b2 + 2, b2, b2 + 2, b2 + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   return paint(g, y => y < 0.09 ? mix(c, 0x5a5348, 0.6) : y > 0.7 ? mix(c, 0xffffff, 0.15) : c);
 }
@@ -375,8 +377,10 @@ function van(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void
 function closureWest(out: THREE.BufferGeometry[]): void {
   coach(BUS.x, BUS.y, Math.PI / 2, out); van(VAN.x, VAN.y, -Math.PI / 2, out);
   sepLine(SEP_W, VAN.y + VAN.hh + 0.1, SEP_W, BUS.y - BUS.hh - 0.1, 31, out);
-  sepLine(SEP_W, BUS.y + BUS.hh + 0.05, SEP_W, EDGE.avenueHalf - 0.05, 32, out);
-  sepLine(SEP_W, -EDGE.avenueHalf + 0.05, SEP_W, VAN.y - VAN.hh - 0.05, 33, out);
+  sepLine(SEP_W, BUS.y + BUS.hh + 0.05, SEP_W, SEP_END - 0.05, 32, out);
+  sepLine(-WORLD.halfW + 0.05, SEP_END - 0.25, SEP_W - 0.3, SEP_END - 0.25, 34, out);   // bouchon, face à la place
+  sepLine(SEP_W, -SEP_END + 0.05, SEP_W, VAN.y - VAN.hh - 0.05, 33, out);
+  sepLine(SEP_W - 0.3, -SEP_END + 0.25, -WORLD.halfW + 0.05, -SEP_END + 0.25, 35, out);
   noEntry(SEP_W - 0.55, (VAN.y + VAN.hh + BUS.y - BUS.hh) / 2, 0, out);
 }
 let tempMat: THREE.MeshBasicMaterial | null = null;

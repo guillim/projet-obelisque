@@ -373,15 +373,19 @@ export const isClosure = (tag: string) => tag in CLOSURE_Z;
 // Autocar (12 m) et camionnette (5,4 m), le long de y, dans les 3 m entre la ligne des trottoirs et le bord du monde.
 export const BUS = { x: -105.1, y: 5.9, hw: 1.3, hh: 6.05 }, VAN = { x: -105.2, y: -8.4, hw: 1.05, hh: 2.75 };
 export const SEP_W = -104.35;   // axe des séparateurs de l'avenue
+export const SEP_END = EDGE.avenueHalf + 0.5;   // les lignes de séparateurs dépassent l'avenue de 0,5 m, bouchon compris
 // [x, y, demi-largeur, demi-hauteur, étiquette]
 export const CLOSURE_BOXES: [number, number, number, number, string][] = [
   [-8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [0, 170.3, 0.3, 0.55, 'ouv-ilot'],
-  [0, -169.9, EDGE.bridgeHalf, 1.3, 'ouv-separateur'],
+  [0, -170.3, EDGE.bridgeHalf, 1.7, 'ouv-separateur'],   // de -168,6 jusqu'au bord du monde (-172) : un marcheur est borné à -171,58, aucun jour derrière le volume
   [106.3, 0, 0.19, EDGE.gateHalf - 0.3, 'ouv-grille'],   // dans le plan du mur des Tuileries, qui commence au bord du monde ; 30 cm de moins à chaque bout pour dégager les bornes d'angle (personne ne passe dans 30 cm)
   [BUS.x, BUS.y, BUS.hw, BUS.hh, 'ouv-autocar'], [VAN.x, VAN.y, VAN.hw, VAN.hh, 'ouv-camionnette'],
   [SEP_W, (BUS.y - BUS.hh + VAN.y + VAN.hh) / 2, 0.35, (BUS.y - BUS.hh - VAN.y - VAN.hh) / 2, 'ouv-separateur'],
-  [SEP_W, (BUS.y + BUS.hh + EDGE.avenueHalf) / 2, 0.35, (EDGE.avenueHalf - BUS.y - BUS.hh) / 2, 'ouv-separateur'],
-  [SEP_W, (VAN.y - VAN.hh - EDGE.avenueHalf) / 2, 0.35, (VAN.y - VAN.hh + EDGE.avenueHalf) / 2, 'ouv-separateur'],
+  [SEP_W, (BUS.y + BUS.hh + SEP_END) / 2, 0.35, (SEP_END - BUS.y - BUS.hh) / 2, 'ouv-separateur'],
+  [SEP_W, (VAN.y - VAN.hh - SEP_END) / 2, 0.35, (VAN.y - VAN.hh + SEP_END) / 2, 'ouv-separateur'],
+  // bouchons aux deux bouts, du séparateur au bord du monde : personne ne se glisse derrière la ligne depuis le trottoir
+  [(SEP_W - 0.35 - WORLD.halfW) / 2, EDGE.avenueHalf + 0.25, (WORLD.halfW + SEP_W - 0.35) / 2, 0.25, 'ouv-separateur'],
+  [(SEP_W - 0.35 - WORLD.halfW) / 2, -EDGE.avenueHalf - 0.25, (WORLD.halfW + SEP_W - 0.35) / 2, 0.25, 'ouv-separateur'],
 ];
 for (const [x, y, hw, hh, tag] of CLOSURE_BOXES) STATICS.push({ kind: 'box', x, y, hw, hh, tag });
 // Barrières levantes de la rue Royale : deux lisses, de l'îlot (x = ±x0) au pied de l'emprise (x = ±x1), sur la ligne y.
