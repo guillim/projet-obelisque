@@ -6,7 +6,7 @@ import { collideStatics, makeWalker, stepWalker, WALKER_R } from '@shared/walker
 import { aiTakeable, makeTraffic, replaceDelay, restoreAi, retireAi, stepTraffic, type Obstacle } from '@shared/traffic';
 import { BODY_R, turnTo, knockPed, makeBody, makePeds, stepFlightBody, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free, lunging, stepLunge, tickActor } from '@shared/actor';
-import { A_HUG, A_KICK, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { A_HUG, A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { befriend, F_GO, F_STAND, FOLLOW, friendOf, rescue, stepFriend, unfriend, type Lead } from '@shared/friend';
 import { aloft, BAL_REACH_Z, driftFlight, flying, holding, makeBalloons, nearBalloon, pedWantsBalloon, startFlight, stepBalloons, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
 import { buildBalloons } from './balloons';
@@ -264,6 +264,8 @@ const NOBODY = -9;                                   // attaquant distant ou inc
 const keyOfHug = (id: number) => id <= -1000 ? -1000 - id : id === DUMMY ? K_DUMMY : id === net.id ? K_ME : NOBODY;
 const hugOfKey = (k: number) => k >= 0 ? PEDK(k) : k === K_DUMMY ? DUMMY : net.id;
 const mindOf = (k: number): Mind => k >= 0 ? minds[k] : dummyMind;
+// Visage (T4) : un personnage qui va frapper, plaquer ou donner un coup de pied (riposte, vengeance) fronce les sourcils
+const angry = (m: Mind) => (m.act === A_PUNCH || m.act === A_TAKE || m.act === A_KICK) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
 // Gestes en cours (clip joué par-dessus l'allure) : joueurs et mannequin par identifiant, promeneurs par rang ; [geste, début en ms]
 const acts = new Map<number, [number, number]>(), pedAct = new Int8Array(PED_N).fill(-1), pedActT = new Float64Array(PED_N);
 function setAct(k: number, act: number, t0 = nowMs): void { if (k >= 0) { pedAct[k] = act; pedActT[k] = t0; } else acts.set(k === K_DUMMY ? DUMMY : net.id, [act, t0]); }
@@ -913,7 +915,7 @@ function renderRemotes(dt: number): void {
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
       const reel = an !== null && an.act >= ACT_HIT_HEAD;                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 || r.fy > 0.05 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, hang: r.bh, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }, nowMs / 1000);
+      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 || r.fy > 0.05 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, hang: r.bh, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT, angry: r.id === DUMMY && angry(dummyMind), smile: r.id === DUMMY && dummyMind.fr > 0 && !angry(dummyMind) }, nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
@@ -935,7 +937,7 @@ function render(alpha: number, dt: number): void {
   for (let i = 0; i < PED_N; i++) {
     const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
-    people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt, hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT }, nowMs / 1000);
+    people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt, hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: minds[i].fr > 0 && !angry(minds[i]) }, nowMs / 1000);
   }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); renderEmotes(); coins.update(nowMs / 1000);

@@ -120,7 +120,7 @@ HEMV = np.array(sorted(HEMV))
 armT0, legT0 = fields(V0)
 
 # ---------- Maillage de rendu ----------
-keep = lambda g: g == 'body' or g in ('helper-l-eye', 'helper-r-eye')
+keep = lambda g: g == 'body'   # les globes des yeux sont refaits à part (eyeballs), plus fins que ceux du maillage de base
 vmap = {}; RV = []; TRI = []; TG = []; _HEMS = set(HEMV.tolist())
 def rv(v, t):
     k = (v, t)
@@ -190,6 +190,8 @@ def face_shape(p):
     return d
 def details(p):
     r = np.random.default_rng(p['seed']); d = face_shape(p)
+    if 'levreH' not in p.get('face', {}): d += target('mouth/mouth-upperlip-volume-incr') * 0.25   # lèvres moins plates (T4)
+    if 'levreB' not in p.get('face', {}): d += target('mouth/mouth-lowerlip-volume-incr') * 0.2
     # petites variations au hasard en plus (faibles, hors yeux : les paupières ne doivent pas découvrir le globe)
     names = [n for n in DET if '/r-' not in n and 'trans-in' not in n and 'trans-out' not in n and 'age' not in n and not n.startswith('eyes/') and not n.startswith('head/head-')]
     for n in r.choice(names, 12, replace=False):
@@ -376,7 +378,7 @@ def decimate():
     hand = W[RVv[TRI]][:, :, bi('hand_l', 'hand_r')].sum(2).mean(1) > 0.5
     reg = {'tete': body & (yc > NECK[1] - 0.2), 'mains': body & hand, 'pieds': body & (yc < ANK + 0.28)}
     reg['corps'] = body & ~reg['tete'] & ~reg['mains'] & ~reg['pieds']
-    ratio = {'tete': (0.66, 0.17), 'mains': (0.20, 0.07), 'pieds': (0.10, 0.05), 'corps': (0.36, 0.17)}
+    ratio = {'tete': (0.66, 0.11), 'mains': (0.20, 0.05), 'pieds': (0.10, 0.04), 'corps': (0.36, 0.11)}   # au loin allégé (T4 : budget de 350 k triangles)
     # chaque côté de chaque ourlet est simplifié à part : le bord, verrouillé, garde exactement les arêtes de l'ourlet
     vb = RVv[TRI]; mf = lambda f: f[vb].mean(1); e = 1e-4
     bits = [(mf(wArm) > 0.5) & (mf(armT0) < c - e) for c in SLEEVE.values()] + [(mf(wLeg) > 0.5) & (mf(legT0) < c - e) for c in LEG.values()]
@@ -443,8 +445,8 @@ def paint(P, aT, lT, wa, wl, wh, p, pi, ao=None):
     w = np.clip(1 - (ath / 0.215) ** 2, 0, 1); line = 6.622 - 0.012 * np.cos(th * 16) * (ath < 0.1) + 0.02 * (ath / 0.2) ** 2
     up = line + 0.075 * w ** 0.8 * (1 - 0.22 * np.exp(-(th / 0.035) ** 2)); lowr = line - 0.105 * w ** 0.7
     lipm = head * front * (ath < 0.215) * sst(0, 0.012, up - y) * sst(0, 0.014, y - lowr)
-    blend((lips * 0.75 + skin * 0.25) * (0.88 + 0.16 * sst(line, lowr, y) + 0.06 * (n3 - 0.5))[:, None], lipm, 0.75 if p['lashes'] else 0.5)
-    blend(lips * 0.45, head * front * (ath < 0.2) * np.exp(-((y - line) / 0.007) ** 2), 0.75)
+    blend((lips * 0.82 + skin * 0.18) * (0.8 + 0.26 * sst(line + 0.01, lowr, y) + 0.06 * (n3 - 0.5))[:, None], lipm, 0.85 if p['lashes'] else 0.68)
+    blend(lips * 0.45, head * front * (ath < 0.2) * np.exp(-((y - line + 0.004) / 0.009) ** 2), 0.8)   # commissure : un peu sous la ligne (le dessus de la lèvre inférieure ne s'allume plus)
     # barbe et moustache
     if p['beard'] > 0:
         jaw = sst(6.9, 6.72, y) * sst(0.25, 0.4, ath) + sst(6.62, 6.5, y) * (ath <= 0.4) + sst(6.82, 6.74, y) * sst(6.66, 6.7, y) * (ath < 0.36)
@@ -536,11 +538,13 @@ def swatches(img, p):
     yy, xx = np.mgrid[512:612, 14:114].astype(np.float32); r = np.hypot(xx - 64, yy - 560) / 46
     iris = hexc(p['eyes']); ang = np.arctan2(yy - 560, xx - 64)
     c = np.ones((100, 100, 3)) * [0.93, 0.91, 0.89] * (1 - 0.22 * np.clip(r, 0, 1) ** 2)[..., None]
-    fib = 0.75 + 0.35 * np.sin(ang * 23) * np.sin(ang * 7 + 1); ir = iris[None, None] * (0.55 + 0.75 * (r / 0.5))[..., None] * fib[..., None]
+    fib = 0.86 + 0.1 * np.sin(ang * 23) * np.sin(ang * 7 + 1) + 0.12 * (gaussian_filter(np.random.default_rng(p['seed']).random((100, 100)), 1.2) - 0.5) * 6; ir = iris[None, None] * (0.55 + 0.75 * (r / 0.5))[..., None] * fib[..., None]
     m = sst(0.5, 0.46, r)[..., None]; c = c * (1 - m) + np.clip(ir, 0, 1) * m
     m = sst(0.5, 0.46, r) * sst(0.4, 0.5, r); c = c * (1 - 0.55 * m[..., None])
     m = sst(0.21, 0.18, r)[..., None]; c = c * (1 - m) + np.array([0.02, 0.02, 0.025]) * m
-    hlm = np.exp(-(((xx - 55) / 4.5) ** 2 + ((yy - 550) / 4.5) ** 2))[..., None]; c = c * (1 - hlm) + hlm
+    c = c * (1 - 0.35 * sst(-0.15, -0.75, (yy - 560) / 46))[..., None]   # ombre de la paupière supérieure sur le haut du globe
+    c = c * (1 - (1 - np.array([1.0, 0.86, 0.84])) * sst(0.55, 0.95, np.abs(xx - 64) / 46)[..., None])   # coins rosés
+    hlm = 0.85 * np.exp(-(((xx - 55) / 3.2) ** 2 + ((yy - 555) / 3.2) ** 2))[..., None]; c = c * (1 - hlm) + hlm
     m = sst(0.8, 0.97, r)[..., None]; c = c * (1 - m) + hexc(p['skin']) * 0.3 * m   # arrière du globe (coins de l'œil) : sombre, pas de tache blanche
     img[512:612, 14:114] = c
     hair = hexc(p['hair']); xs = np.arange(4, 124); st = 0.74 + 0.5 * gaussian_filter(np.random.default_rng(3).random(120), 0.9)
@@ -733,9 +737,36 @@ def bun(p, P, N, J, rg):
     Vc = np.concatenate(Vs); Nc = np.concatenate(Ns); Tc = fix_winding(Vc, Nc, np.array(Ts)); Uc = np.concatenate(Us)
     return [base, (Vc, Nc, Tc, lambda _: Uc, np.zeros((0, 3), int))], B
 selF = None
+# ---------- Yeux ----------
+# Globe refait à partir du globe de MakeHuman déformé par la morphologie du profil (même centre, même rayon : les paupières
+# se ferment dessus), plus fin, avec une cornée en dôme sur l'iris. Iris et pupille : pastille peinte (swatches) ;
+# le reflet humide vient du matériau (rugosité basse sur la pastille, voir people.ts).
+EYE_A = [0.0, 0.17, 0.34, 0.5, 0.66, 0.86, 1.15, 1.75]; EYE_N = 16   # l'arrière du globe (caché par les paupières) n'est pas fermé
+def eyeballs(P):
+    out = []
+    for key in ('helper-l-eye', 'helper-r-eye'):
+        a, b = VG[key][0]; E = P[a:b + 1]; c = E.mean(0); r = np.linalg.norm(E - c, axis=1).mean() * 0.985
+        D = [[0, 0, 1.0]] + [[np.sin(t) * np.cos(f), np.sin(t) * np.sin(f), np.cos(t)] for t in EYE_A[1:] for f in np.arange(EYE_N) * 2 * np.pi / EYE_N]
+        D = np.array(D); cz = D[:, 2]
+        rr = r * (1 + 0.07 * sst(np.cos(0.62), 1.0, cz) ** 1.2)   # cornée : dôme sur l'iris (rayon ≈ 37°)
+        Vv = c + D * rr[:, None]
+        ring = lambda k, j: 1 + (k - 1) * EYE_N + j % EYE_N
+        def tris(ks, step):
+            T = [[0, ring(ks[0], j), ring(ks[0], j + step)] for j in range(0, EYE_N, step)]
+            for k0, k1 in zip(ks, ks[1:]):
+                for j in range(0, EYE_N, step): T += [[ring(k0, j), ring(k1, j), ring(k1, j + step)], [ring(k0, j), ring(k1, j + step), ring(k0, j + step)]]
+            return np.array(T)
+        T = tris(list(range(1, len(EYE_A))), 1); Tl = tris([2, 4, 7], 2)
+        Nn = tri_normals(Vv, T); T = fix_winding(Vv, Nn, T); Tl = fix_winding(Vv, Nn, Tl)
+        # pastille : projection de face (l'avant du globe), l'arrière ramené sur le bord sombre
+        k = np.where(cz > 0, 1.0, 1.0 / np.maximum(np.hypot(D[:, 0], D[:, 1]), 1e-3) * 1.02)
+        U = np.stack([(64 + D[:, 0] * k * 46) / 1024, 1 - (560 - D[:, 1] * k * 46) / 1024], 1)
+        out.append((Vv, Nn, T, lambda _, U=U: U, Tl))
+    return out
 def extras(p, P, J, N):
     parts = []; rg = np.random.default_rng(p['seed'] + 3); unit = lambda v: v / (np.linalg.norm(v) + 1e-9)
     zc = J['joint-head'][2]; top = P[bodyV, 1].max(); down = np.array([0, -1.0, 0])
+    parts += eyeballs(P)
     if p['glasses']:
         for s in (1, -1):
             e = J['joint-l-eye' if s > 0 else 'joint-r-eye']; c = e + [0.02 * s, -0.02, 0.22]
@@ -819,15 +850,27 @@ def oct_enc(n):
     n = n / (np.abs(n).sum(1, keepdims=True) + 1e-12); o = n[:, :2].copy(); neg = n[:, 2] < 0
     o[neg] = (1 - np.abs(n[neg][:, ::-1][:, 1:])) * np.where(n[neg][:, :2] >= 0, 1, -1)
     return np.clip(o, -1, 1)
+# ---------- Expressions : cibles « expression units » de MakeHuman (CC0), mélangées en quatre canaux ----------
+# Communes à tous les profils (moyenne des trois jeux d'unités), appliquées en jeu dans le nuanceur de sommets du niveau proche,
+# avant le squelette, avec un poids par personne : 0 clignement, 1 sourire, 2 grimace (coup, chute), 3 colère.
+# Bouche toujours fermée : le maillage n'a ni dents ni intérieur de bouche.
+EXPR = [
+    {'eye-{s}-closure': 1.0},
+    {'mouth-corner-puller': 0.75, 'mouth-upward-retraction': 0.2, 'eye-{s}-slit': 0.35, 'eyebrows-{s}-up': 0.15, 'nose-{s}-elevation': 0.15},
+    {'eye-{s}-slit': 0.85, 'eye-{s}-closure': 0.25, 'eyebrows-{s}-down': 0.6, 'eyebrows-{s}-inner-up': 0.6, 'mouth-depression-retraction': 0.35, 'mouth-compression': 0.35, 'nose-{s}-elevation': 0.5},
+    {'eyebrows-{s}-down': 1.0, 'eye-{s}-slit': 0.3, 'mouth-compression': 0.5, 'mouth-depression': 0.75, 'nose-{s}-dilatation': 0.6},
+]
+def expressions():
+    D = np.zeros((len(EXPR), 19158, 3))
+    for k, ch in enumerate(EXPR):
+        for nm, w in ch.items():
+            for sd in (('left', 'right') if '{s}' in nm else ('',)):
+                for e in ('african', 'asian', 'caucasian'): D[k] += target(f"expression/units/{e}/{nm.replace('{s}', sd)}") * w / 3
+    return D
 # ---------- Assemblage et export ----------
 def main():
     hi, lo = decimate(); used = np.unique(np.concatenate([hi.ravel(), lo.ravel()])); remap = -np.ones(NBODY, int); remap[used] = np.arange(len(used)); nC = len(used)
     hi, lo = remap[hi], remap[lo]; ov = RVv[used]; uv = UV[used].copy()
-    # UV des yeux : pastille peinte
-    for s, key in ((1, 'helper-l-eye'), (-1, 'helper-r-eye')):
-        a, b = VG[key][0]; m = (ov >= a) & (ov <= b); c = V0[a:b + 1].mean(0); d = V0[ov[m]] - c; r = np.linalg.norm(d, axis=1).mean(); d /= r
-        k = np.where(d[:, 2] > 0, 1.0, 1.0 / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-3) * 1.02)
-        uv[m] = np.stack([(64 + d[:, 0] * k * 46) / 1024, 1 - (560 - d[:, 1] * k * 46) / 1024], 1)
     # ourlets : coupe du maillage proche, sommets ajoutés (côté extérieur, bord et fond de la tranche)
     hi, strips, hinfo, nAll, nS, dsrc = split_hems(hi, ov); ovx = np.zeros(nAll, int); ovx[:nC] = ov; uvx = np.zeros((nAll, 2)); uvx[:nC] = uv
     rS = regions(V0, armT0, legT0, wArm, wLeg, wHead, dict(shorts=False, long=False))[2]; rL = regions(V0, armT0, legT0, wArm, wLeg, wHead, dict(shorts=False, long=True))[2]
@@ -863,6 +906,12 @@ def main():
     meta['uv'] = put(np.clip(uv, 0, 1) * 65535, np.uint16); meta['uv2'] = put(np.clip(uv2, 0, 1) * 65535, np.uint16); meta['fw'] = put(fw * 255, np.uint8)
     meta['nS'] = int(nS); meta['ds'] = put(dsrc, np.uint16); meta['sm'] = put(flag, np.uint8); meta['bi'] = put(top, np.uint8); meta['bw'] = put(tw8, np.uint8); meta['hi'] = put(hi, np.uint16); meta['lo'] = put(lo, np.uint16)
     conv = lambda Q, g, s: np.stack([Q[:, 2], Q[:, 1] - g, -Q[:, 0]], 1) * s
+    # expressions : sommets touchés (indices du maillage de base), deltas en axes du jeu et en unités du maillage (× échelle du profil en jeu)
+    XD = expressions(); hit = np.where(np.abs(XD).max((0, 2)) > 2e-4)[0]; hit = hit[np.isin(hit, ov)]; slot = -np.ones(19158, int); slot[hit] = np.arange(len(hit))
+    rv_ = np.where(slot[ov] >= 0)[0]; XS = 0.22
+    xd = np.stack([XD[:, hit, 2], XD[:, hit, 1], -XD[:, hit, 0]], 2).transpose(1, 0, 2)   # (sommet, canal, xyz)
+    print('expressions : sommets', len(hit), 'rendus', len(rv_), 'max', np.abs(xd).max())
+    meta['morph'] = dict(n=int(len(hit)), scale=XS, map=put(np.stack([rv_, slot[ov[rv_]]], 1), np.uint16), d=put(np.round(np.clip(xd / XS, -1, 1) * 127), np.int8))
     for pi, p in enumerate(PROFILES):
         P, J, N, Bk = build(p); g = P[bodyV, 1].min(); Ht = (1.64 if p['male'] < 0.5 else 1.77) + 0.06 * p['height']; s = Ht / (P[bodyV, 1].max() - g)
         eV, eN, eUV, eT, eTl = extras(p, P, J, N)
@@ -871,7 +920,7 @@ def main():
         jn = conv(np.array([J[RIG[b]['head']['cube_name']] for b in BONES]), g, s)
         q = pos.copy(); q[:, 1] -= 1.0; st = np.r_[0:nS, nC:len(q)]   # sommets de bande (nS → nC) : recopiés en jeu depuis leur source
         pm = dict(pos=put(np.clip(q[st] / 1.25, -1, 1) * 32767, np.int16), nrm=put(np.round(oct_enc(nrm[st]) * 127), np.int8), joints=[[round(float(v), 4) for v in r] for r in jn],
-                  nE=len(eV), euv=put(np.clip(eUV, 0, 1) * 65535, np.uint16), eidx=put(eT + nC, np.uint16), eidxLo=put(eTl + nC, np.uint16), long=bool(p['long']), height=round(Ht, 3))
+                  nE=len(eV), euv=put(np.clip(eUV, 0, 1) * 65535, np.uint16), eidx=put(eT + nC, np.uint16), eidxLo=put(eTl + nC, np.uint16), long=bool(p['long']), height=round(Ht, 3), s=round(float(s), 6))
         meta['profiles'].append(pm)
         ao = cavity(P, N)[RVv][:, None]
         c, sh = paint(bm[:, :3], *bm[:, 3:].T, p, pi, ao=bR(ao)[:, 0]); img = np.zeros((2048, 2048, 4), np.float32); img[bR.ok, :3] = c; img[bR.ok, 3] = sh
