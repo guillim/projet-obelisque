@@ -8,7 +8,8 @@
 # ainsi que la garde au sol du pied le plus bas, pour que le client repose les pieds sans glisser ni flotter.
 #
 # Usage : python3 -I retarget.py [--preview dossier]
-import sys, os, json, base64, numpy as np
+import sys, os, json, numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import blob as cblob   # tools/blob.py (T11)
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from glb import Glb, qmul, qinv, qrot, qnorm, qarc
 from mesure import skeleton, corr
@@ -370,11 +371,13 @@ def pack(clips, dirs):
     for c in clips:
         f = np.concatenate([np.round(c['q'][..., :3] * 32767).reshape(c['n'], -1), np.round(np.clip(c['pel'], -1.6, 1.6) * 20000), np.round(np.clip(c['clear'], 0, 1.6)[:, None] * 20000)], 1).astype('<i2')
         meta.append(dict(name=c['name'], n=c['n'], dur=c['dur'], loop=c['loop'], speed=c['speed'], off=len(blob) // 2)); blob += f.tobytes()
+    S = len(BONES) * 3 + 4; b64, segs, size, crc = cblob.pack(blob, [(m['off'] * 2, m['n'] * S, 16, S, -1) for m in meta])
     ts = ['// Fichier généré par tools/anim/retarget.py — ne pas modifier à la main.',
           '// Clips d\'animation : Quaternius, Universal Animation Library 1 et 2, licence CC0. Recalés sur le squelette de 22 os.',
           '// Par image : 22 rotations (x, y, z ; w ≥ 0 reconstruit) puis bassin (x, y, z) et garde au sol, en entiers 16 bits.',
-          f'export const ANIM = {json.dumps(dict(stride=len(BONES) * 3 + 4, dirs=[dirs.get(b) for b in BONES], clips=meta), separators=(",", ":"))};',
-          f"export const ANIM_BIN = '{base64.b64encode(blob).decode()}';", '']
+          '// Bloc compact (T11, tools/blob.py) : par clip, écart d\'une image à la précédente, puis deflate ; décodé par client/src/blob.ts.',
+          f'export const ANIM = {json.dumps(dict(stride=S, dirs=[dirs.get(b) for b in BONES], clips=meta, blob=dict(segs=segs, size=size, crc=crc)), separators=(",", ":"))};',
+          f"export const ANIM_BIN = '{b64}';", '']
     path = os.path.join(HERE, '../../client/src/anim-data.ts'); open(path, 'w').write('\n'.join(ts)); print('écrit', os.path.normpath(path), sum(len(t) for t in ts), 'octets')
 
 if __name__ == '__main__':

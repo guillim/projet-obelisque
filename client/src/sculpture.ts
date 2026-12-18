@@ -4,8 +4,8 @@
 // Couleur et matière par sommet : celles de la primitive la plus proche ; une occlusion ambiante tirée du champ assombrit
 // les creux (aisselles, plis, entre les jambes), ce qui donne au bronze et à la pierre leur lecture de sculpture sans texture.
 // Tout est généré par code (aucun asset). Deux niveaux tirés du même champ : proche (maille 8 cm, ~0,9 à 1,4 k triangles, 20 à
-// 45 ms de calcul, fait après le chargement, une figure par tâche) et lointain (maille de 13 à 16 cm, champ gonflé de 1,5 à 2 cm pour
-// garder bras et rame, ~0,3 à 0,8 k triangles couronne comprise, quelques ms au chargement) : même silhouette aux deux niveaux.
+// 45 ms de calcul, fait après le chargement, une figure par tâche) et lointain (maille de 15 à 20 cm, champ gonflé de 2 à 2,5 cm pour
+// garder bras et rame, ~0,3 à 0,5 k triangles couronne comprise, quelques ms au chargement) : même silhouette aux deux niveaux.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 

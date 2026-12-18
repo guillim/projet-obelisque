@@ -29,6 +29,7 @@ import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio } from './audio';
 import { claim, claimAi, connect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, sendRaw, type Remote } from './net';
 
+performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
 const TOUCH_MS = 1500;      // durée pendant laquelle je simule une voiture libre que je viens de pousser
@@ -44,6 +45,7 @@ renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
 
 const world = buildScene(renderer), scene = world.scene;
+performance.mark('obelisque:scene');
 const camera = new THREE.PerspectiveCamera(cam.fov, 1, 0.5, 1200);
 
 function resize(): void {
@@ -71,6 +73,7 @@ const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0
 // Tous les humains passent par le même rendu instancié
 const PED_N = 36, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;   // promeneurs d'abord, puis moi, puis les autres
 const people = buildPeople(scene, SLOT_MAX, blobTex());
+performance.mark('obelisque:personnes');
 // Promeneurs d'ambiance (locaux à chaque téléphone)
 const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a];
 const pedSt = peds.map(p => p.st);
@@ -1113,6 +1116,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) muteA
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
+performance.mark('obelisque:fin');
 let testClock: number | null = null;
 if (TEST) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.

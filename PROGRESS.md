@@ -610,3 +610,36 @@ Mesures (SwiftShader, machine partagée, charge ≈ 3,5 ; base = build de d64793
 Contrôles : tsc ; vitest 115 ; env, shots, dorures, mobilier, sol, cast, perf sans erreur de page. Avant/après : `qa/env-*-avant.jpg` / `qa/env-*-apres.jpg` (avant = build de d64793b, ancienne règle de LOD de `shot`).
 
 Non vérifié : rien sur iPhone ; le calcul des figures lointaines au chargement (~30 ms en Node pour les quatre) n'est pas mesuré sur téléphone.
+
+## T11 — page plus légère, moins de mémoire graphique (18 déc., branche `t11-charge`)
+
+Mesures de départ (construction de d64793b, `test/charge.mjs`, SwiftShader) :
+- Page 3 632 884 octets : personnages 2 618 Ko (géométrie base64 1 238 Ko, 10 corps JPEG 1 082, 10 visages 266, masque 26, méta 7), Three.js 581, clips 75, notre code ≈ 330 (dont `map-data` 28), HTML/CSS 14.
+- Textures vivantes 130,8 Mo (mips comprises) : sol 1904 × 3072 SRGB8_A8 29,75 ; 10 corps 1024² 53,3 ; 10 visages 512² 13,3 ; masque des personnes 5,3 ; ombre (couleur 4 + profondeur 4) ; masque du sol 635 × 1024 3,3 ; environnement cube 256 RGBA16F 3 ; le reste < 3 chacun.
+- Chargement (Chrome sans tête, environ 4 fois plus lent qu'un ordinateur) : HTML + analyse du script ≈ 190 ms, `buildScene` ≈ 1 300 ms (dont textures peintes ≈ 1 000 : sol 560–800, détail 155–260, obélisque 90–105, marquages 125), `buildPeople` ≈ 220, première image ≈ 1 400 (compilation des nuanceurs ≈ 1 000, envoi des textures ≈ 300), deuxième ≈ 210.
+
+Fait :
+- `tools/blob.py` (nouveau) + `client/src/blob.ts` (nouveau) : bloc binaire compact. Par segment : valeurs rangées par composante, zigzag, delta facultatif (choisi au plus petit), écart à un tableau de référence facultatif (corps des profils 1–9 contre le profil 0, même topologie), octets faibles puis forts ; deflate brut, base64. Le tampon décodé a la disposition d'origine (les décalages de META ne changent pas). Décodeur : inflate synchrone écrit ici (tables directes), ≈ 10–50 ms en Node. CRC-32 du tampon d'origine dans les métadonnées, contrôlé par `test/blob.test.ts` (3 tests : inflate contre CompressionStream, personnes et clips octet pour octet).
+- `tools/humans/bake.py` écrit des PNG sans perte au lieu des JPEG (rebake complet : géométrie et masque identiques octet pour octet à la version d'avant) ; `pack.py` range chaque carte en plans Y (n × n) puis Cb | Cr (n/2 × n/2) dans une image en niveaux de gris WebP (corps q 85, visages q 90 ; PSNR contre la source sans perte 41,7 / 44,8 dB, contre 40,6 / 45,3 pour les JPEG couleur d'avant), et passe la géométrie par le bloc compact. `tools/anim/retarget.py` aussi (clips : delta image à image).
+- `client/src/people.ts` : décodage des blocs ; chaque carte est séparée à la réception de l'image (toile, `getImageData`) en texture R8 (Y) et RG8 (CbCr, demi-résolution, sans anisotropie) ; gris neutre avant ; le nuanceur recompose la couleur (`yccLin`). Rien d'autre du rendu n'a changé.
+- `client/src/ycc.ts` (nouveau) : GLSL `yccLin`, sRGB → linéaire par polynôme (trois multiplications-additions), textures de données mipmappées dont la copie en mémoire est libérée après l'envoi, conversion du sol.
+- Sol (`scene.ts`) : peint sur la toile comme avant, puis rangé en (Y, C1) pleine résolution RG8 et (C2, humidité) demi-résolution RG8, C1 = chrominance sur l'axe jaune–bleu (direction de la peinture jaune de `marks.ts`), C2 = le reste. Essai rejeté : Cb/Cr tous deux à demi-résolution (2 octets par texel) délavait les hachures jaunes (même luminance que le pavé, seule la couleur les dessine) ; la pondération par la saturation et le guidage par la luminance n'y suffisaient pas. La toile de 23 Mo est rendue aussitôt.
+- Grain du sol (16 000 points à 3 %) posé directement sur les pixels lus plutôt que sur la toile ; `speckle()` tire les mêmes points mais change de couleur deux fois au lieu de 16 000.
+- `main.ts` : jalons `performance.mark` (début, scène, personnes, fin) lus par `test/charge.mjs` (nouveau : mémoire de chaque texture WebGL avec format et mips, étapes du chargement, `--profil` pour un profil processeur par fonction sur une construction non minifiée). `test/ab.mjs` (nouveau) : temps d'image apparié A/B.
+
+Résultats :
+- Page 3 632 884 → 2 305 811 octets (−1 327 Ko, −36,5 %) : personnages 2 618 → 1 320 Ko (géométrie 571, corps 552, visages 162, masque 26, méta 10), clips 75 → 42 Ko.
+- Mémoire des textures 130,8 → 78,0 Mo (59,6 %) : personnes 66,7 → 25,0 ; sol 29,75 → 18,6.
+- Images : `sol.mjs`, `visages.mjs`, `cast.mjs` comparées côte à côte avec la construction de départ : PSNR 40–50 dB sur le sol (bruit JPEG des captures), hachures jaunes identiques à 2× ; visages et vêtements de même netteté (les écarts de pose viennent de l'horloge des animations, pas des textures).
+- Temps d'image (`ab.mjs`, 20 paires par vue, médiane B/A) : oeil-île +0,1 %, est +0,8, ouest +3,4, départ +1,9, nord +1,0, camion +3,4, oblique −0,1, visage +2,5 (bruit A/A ≈ ±2,5 % d'après T7). Première version à +2…+5 % : anisotropie retirée des textures de chrominance et sRGB par polynôme.
+- Chargement : analyse du script ≈ 190 → 165 ms ; `buildScene` ≈ +150 à +250 ms (lecture de la toile du sol ≈ 50 ms, conversion ≈ 95 ms) ; `buildPeople` ≈ +60 ms (inflate) ; deuxième image 210 → 40 ms (moins de texture à envoyer) ; fin de la première image depuis la navigation 3 114–3 770 → 3 277–4 098 ms sur 3 + 3 essais alternés : inchangée au bruit près, pas réduite. La séparation des 20 cartes des personnes (≈ 350 ms ici, après la première image, en 20 morceaux) remplace leur décodage JPEG et leur envoi d'avant.
+
+Non fait / limites :
+- Le temps de chargement n'a pas baissé (objectif 4 du brief) : la génération des textures peintes reste en tête ; la passer au GPU (conversion du sol par un rendu au lieu d'une lecture de toile) ou en différé est notée B51.
+- Contrôles : tsc ; vitest 118 ; shots, sol, cast, anim, visages, mobilier, dorures (draw calls ≤ 109, triangles ≤ 267 k), env, cars, hud : sans erreur de page ; multi 46/46 (port 2831) ; perf.mjs 2 passes alternées (bruit ±15 % sur cette machine) puis ab.mjs.
+- Rien vérifié sur iPhone : décodage WebP, `getImageData` sur la toile du sol (accélérée sur Safari), mémoire réelle (les formats R8/RG8 sont natifs sur les GPU Apple, non vérifié).
+
+### T7 revue — fusion de T11 et budget de triangles (18 déc., `t7-fix`)
+
+- Fusion de `claude/great-faraday-lhth7x` (7864c7f, T11) : `scene.ts` garde les deux côtés (sol T11 en `ycc.ts`, pierre et matériaux de pierre créés avant `groundMat`) ; `test/ab.mjs` réunit les deux outils (60 s de simulation au départ, vues `camion` et `visage` de T11, caméras fixes et choix des vues/paires de T7) ; images `env-*` et `dor-*` de cette branche, `p-*`, `sol-*`, `v2…v6-*`, `mob-*` de l'intégration.
+- Triangles sur la vue du quai est (`rostrale-socle`, ~360k avant cette branche, au-dessus de 350k) : niveau proche des colonnes rostrales, réverbères A et candélabres ramené de 45 à 26 m ; figures lointaines plus grossières (tritons et néréides 15 cm, allégories des guérites et du bassin 20 cm), allégories sous la vasque séparées en proche (15 cm) et lointain (20 cm). Mesuré joueur posé : 348–353k selon la foule (349,3k dans `env.mjs`) (~200k de personnes à cet endroit, ±5k d'une mesure à l'autre) ; la part du décor a baissé d'environ 10k. Passer franchement sous 350k demande de toucher la foule (B56).

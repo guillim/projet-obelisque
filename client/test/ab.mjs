@@ -1,22 +1,29 @@
-// Temps d'image A/B apparié (règle 3b) : deux builds dans le même navigateur (SwiftShader), chaque vue mesurée sur A puis B coup
-// sur coup (ordre alterné), médiane des rapports B/A. Vues de jeu (joueur posé, caméra du jeu) et caméras fixes (`f-…`).
+// Temps d'image A/B apparié (règle 3b) : deux builds ouverts côte à côte dans le même navigateur (SwiftShader), chaque vue mesurée
+// sur A puis B coup sur coup (ordre alterné), 6 images par mesure, médiane des rapports B/A. Plus stable que deux passes de perf.mjs.
+// Vues de jeu (joueur posé, caméra du jeu), gros plan du visage, caméras fixes (`f-…`, décor de T7).
 // Usage : node test/ab.mjs <A index.html absolu> <B index.html absolu> [paires = 20] [vues séparées par des virgules]
 // Bruit A/A sur une machine partagée : ±5 à 8 % à 8 paires, ±1 à 3 % à 16–24 paires.
 import { chromium } from 'playwright';
 const [fa, fb, nPairs = '20', onlyV] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// 60 s de simulation d'abord (file du camion à crêpes formée, comme en jeu), figures sculptées différées calculées
 const open = async f => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); const p = await ctx.newPage();
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);
-  await p.evaluate(() => { const g = window.__game; g.clock(4000); }); return p; };
+  await p.evaluate(() => { const g = window.__game; let t = 1e6; g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); for (let i = 0; i < 3600; i++) { t += 1000 / 60; g.clock(t); g.step(1); } }); return p; };
 const A = await open(fa), B = await open(fb);
 const c = ([x, y, h, tx, ty, th, fov]) => [x, h, -y, tx, th, -ty, fov];
-const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5],
-  'f-oblique': c([-60, -110, 45, 0, -10, 0, 50]), 'f-ile': c([13, -50, 1.65, 0.4, -64.25, 3.0, 55]), 'f-palais': c([22, 140, 1.65, 62, 175, 11, 60]), 'f-guerite': c([56, 104, 1.65, 67.51, 120.8, 6.5, 40]),
+// [x, y, cap] : vue de jeu ; [x, y, cap, 'face'] : visage du joueur à 0,9 m ; tableau de 7 nombres : caméra fixe (rendu)
+const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5], 'camion': [42, -33, -0.6],
+  'visage': [24.5, -45, -1.2, 'face'], 'oblique': [-40, 24, 75, 5, 0, 0, 50],
+  'f-ile': c([13, -50, 1.65, 0.4, -64.25, 3.0, 55]), 'f-palais': c([22, 140, 1.65, 62, 175, 11, 60]), 'f-guerite': c([56, 104, 1.65, 67.51, 120.8, 6.5, 40]),
   'f-obelisque': c([22, 16, 1.65, 0, 0, 14, 45]), 'f-statue': c([62.5, 113.5, 3.2, 67.51, 120.8, 7.8, 42]), 'f-bassin': c([-10.5, -61.5, 1.4, -7.2, -64.5, 0.6, 55]), 'f-balustrade': c([-80.5, 52, 1.5, -85, 56, 0.7, 55]),
   'f-fontaine': c([-12.2, -50, 1.65, 0.4, -64.25, 3.0, 55]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v) => p.evaluate(v => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
-  let draw; if (v.length === 3) { g.setWalker({ x: v[0], y: v[1], h: v[2], vx: 0, vy: 0 }, v[2]); g.step(1); draw = () => g.render(); } else { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
+  let draw;
+  if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
+  else { const [x, y, yaw, cam] = v; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1); g.render();
+    const fc = cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc ? () => g.shot(...fc) : () => g.render(); }
   draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / 6; }, v);
 const r = {};

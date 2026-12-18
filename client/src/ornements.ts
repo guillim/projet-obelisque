@@ -340,16 +340,17 @@ const CLIP = (0.8 - (SEAT - 0.45 * 1.45)) / 1.45;
 const lazy = <T>(f: () => T) => { let v: T | undefined; return () => (v ??= f()); };
 /** Figures sculptées, calculées une fois, à la demande. Niveau proche (maille 8 cm) : `scene.ts` les prépare une par tâche après le
  *  premier rendu. Niveau lointain (revue T7) : le même champ à maille grossière, un peu gonflé, ~300 à 500 triangles, calculé au
- *  chargement (quelques ms) ; la silhouette ne change pas au passage. `basin` : les quatre allégories de bronze sous la vasque basse,
- *  à demi cachées, en version grossière aux deux niveaux. */
+ *  chargement (quelques ms) ; la silhouette ne change pas au passage. `basin` / `basinFar` : les quatre allégories de bronze sous la
+ *  vasque basse, à demi cachées, grossières de près et plus encore de loin. */
 export const SCULPT = {
   triton: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.08, CLIP)),
   nereid: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.08, CLIP)),
   statue: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.08)),
-  tritonFar: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.13, CLIP, 0.016)),
-  nereidFar: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.13, CLIP, 0.016)),
-  statueFar: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.16, 0.02)),
+  tritonFar: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.15, CLIP, 0.02)),
+  nereidFar: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.15, CLIP, 0.02)),
+  statueFar: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.2, 0.025)),
   basin: lazy(() => allegory(BRONZE, MAT.bronze, GOLD, MAT.gold, 0.15, 0.02)),
+  basinFar: lazy(() => allegory(BRONZE, MAT.bronze, GOLD, MAT.gold, 0.2, 0.025)),
 };
 
 /** Bronze, dorures et figures d'une fontaine, en mètres, centrée sur l'origine. FS = échelle radiale (diamètre réel du bassin).
@@ -371,12 +372,12 @@ export function fountainMetal(FS: number): { near: () => THREE.BufferGeometry; f
   ];
   // coquilles dorées au bord de la vasque basse
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P.push([ball(0.12, 0, 0, 0, 1, 0.7, 0.45, 6, 4).translate(0, 3.92, 4.3 * FS).rotateY(a), GOLD, MAT.gold]); }
-  const far: THREE.BufferGeometry[] = [], basinFigs: THREE.BufferGeometry[] = [], nearM: [() => THREE.BufferGeometry, THREE.Matrix4][] = [];
+  const far: THREE.BufferGeometry[] = [], basinFigs: THREE.BufferGeometry[] = [], basinFar: THREE.BufferGeometry[] = [], nearM: [() => THREE.BufferGeometry, THREE.Matrix4][] = [];
   // quatre figures assises au pied, sous la vasque basse, tournées vers l'extérieur
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4, M = new THREE.Matrix4().makeRotationY(a), S = new THREE.Matrix4().makeScale(1.25, 1.25, 1.25).premultiply(new THREE.Matrix4().makeTranslation(1.72, 0.5, 0)).premultiply(M);
     P.push([box(0.55, 0.56, 0.7, 1.6, 0.78, 0).applyMatrix4(M), BRONZE, MAT.bronze]);
-    basinFigs.push(SCULPT.basin().clone().applyMatrix4(S));   // à demi cachées : version grossière aux deux niveaux
+    basinFigs.push(SCULPT.basin().clone().applyMatrix4(S)); basinFar.push(SCULPT.basinFar().clone().applyMatrix4(S));   // à demi cachées
   }
   // six grandes figures sur rochers dans le bassin, tournées vers l'extérieur, un poisson doré qui crache ; proue dorée au pied de chaque rocher.
   // De près : tritons barbus à queue enroulée et néréides drapées en alternance, sur rochers modelés.
@@ -389,8 +390,8 @@ export function fountainMetal(FS: number): { near: () => THREE.BufferGeometry; f
     nearM.push([i % 2 ? SCULPT.nereid : SCULPT.triton, S]);
     mouths.push(FISH_MOUTH.clone().applyMatrix4(S));
   }
-  const base = mergeGeometries([indexed(mparts(P)), ...basinFigs])!;
-  return { near: () => mergeGeometries([base, ...nearM.map(([g, m]) => g().clone().applyMatrix4(m))])!, far: mergeGeometries([base, ...far])!, mouths };
+  const base = indexed(mparts(P));
+  return { near: () => mergeGeometries([base, ...basinFigs, ...nearM.map(([g, m]) => g().clone().applyMatrix4(m))])!, far: mergeGeometries([base, ...basinFar, ...far])!, mouths };
 }
 
 /** Mur du bassin (Lambert, couleurs RGB) : calcaire chaud à pierres de teinte inégale, coulures, pilastres surmontés de pommes de pin
