@@ -6,7 +6,7 @@ import { collideStatics, makeWalker, stepWalker, WALKER_R } from '@shared/walker
 import { makeTraffic, stepTraffic, type Obstacle } from '@shared/traffic';
 import { knockPed, makeBody, makePeds, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { beginPunch, beginTake, canPunch, canTake, free, lunging, stepLunge, tickActor } from '@shared/actor';
-import { A_HUG, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { A_HUG, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { KNOCK_SPEED, laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { BLOCKS, ISLAND, PLAZA, PROP_DRAG, pushFromProps, START_LINE, STATICS, WORLD } from '@shared/world';
@@ -184,6 +184,8 @@ const NOBODY = -9;                                   // attaquant distant ou inc
 const keyOfHug = (id: number) => id <= -1000 ? -1000 - id : id === DUMMY ? K_DUMMY : id === net.id ? K_ME : NOBODY;
 const hugOfKey = (k: number) => k >= 0 ? PEDK(k) : k === K_DUMMY ? DUMMY : net.id;
 const mindOf = (k: number): Mind => k >= 0 ? minds[k] : dummyMind;
+// Visage (T4) : un personnage qui va frapper ou plaquer (riposte, vengeance) fronce les sourcils
+const angry = (m: Mind) => (m.act === A_PUNCH || m.act === A_TAKE) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
 // Gestes en cours (clip joué par-dessus l'allure) : joueurs et mannequin par identifiant, promeneurs par rang ; [geste, début en ms]
 const acts = new Map<number, [number, number]>(), pedAct = new Int8Array(PED_N).fill(-1), pedActT = new Float64Array(PED_N);
 function setAct(k: number, act: number, t0 = nowMs): void { if (k >= 0) { pedAct[k] = act; pedActT[k] = t0; } else acts.set(k === K_DUMMY ? DUMMY : net.id, [act, t0]); }
@@ -640,7 +642,7 @@ function renderRemotes(dt: number): void {
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
       const reel = an !== null && an.act >= ACT_HIT_HEAD;                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }, nowMs / 1000);
+      people.pose(rv.slot, { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT, angry: r.id === DUMMY && angry(dummyMind) }, nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 : 2.1, -r.y);
@@ -661,7 +663,7 @@ function render(alpha: number, dt: number): void {
   for (let i = 0; i < PED_N; i++) {
     const p = peds[i]; if (i >= crowdShown) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
-    people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT }, nowMs / 1000);
+    people.pose(SLOT_PED + i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]) }, nowMs / 1000);
   }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); coins.update(nowMs / 1000);
