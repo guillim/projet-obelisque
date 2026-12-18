@@ -89,6 +89,11 @@ body.foot #punch{display:flex}
 #take span{font-size:20px;line-height:1}
 #take.cd{opacity:.5}
 body.foot.cantake #take{display:flex}
+/* Coup de pied (T20) : à gauche du coup de poing, même hauteur ; hors de la zone du joystick (46 % gauche) */
+#kick{right:calc(226px + var(--sr));bottom:calc(30px + var(--sb));width:72px;height:72px;font-size:11px;display:none;background:rgba(40,140,118,.9);border-color:#c8f2e6;flex-direction:column;gap:2px}
+#kick span{font-size:22px;line-height:1}
+#kick.cd{opacity:.55}
+body.foot #kick{display:flex}
 /* Ballon cœur (T25) : affiché près d'un ballon, au-dessus du coup de pied ; en vol, plus de geste (on tient la ficelle) */
 #balloon{right:calc(222px + var(--sr));bottom:calc(118px + var(--sb));width:66px;height:66px;font-size:10px;display:none;background:rgba(214,36,72,.9);border-color:#ffd0da;flex-direction:column;gap:2px}
 #balloon span{font-size:22px;line-height:1}
@@ -111,6 +116,7 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 <button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
 <button class="pedal" id="punch" aria-label="Coup de poing"><span>✊</span>POING</button>
 <button class="pedal" id="take" aria-label="Plaquer au sol"><span>⤵</span>PLAQUER</button>
+<button class="pedal" id="kick" aria-label="Coup de pied"><span>🦶</span>PIED</button>
 <button class="pedal" id="balloon" aria-label="Attraper le ballon"><span>🎈</span>BALLON</button>
 <div id="emowheel"></div>
 <div id="hitfx"></div>

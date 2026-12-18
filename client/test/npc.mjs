@@ -19,8 +19,8 @@ await p.evaluate(() => window.__game.npcCalm(true));
 const sheets = {};
 
 // 1. Je frappe un promeneur : il titube, reprend ses esprits, revient à portée et me rend le coup (mêmes fonctions que mon coup)
-const X = -70, Y = 40, I = 3;
-await p.evaluate(([X, Y]) => window.__game.setWalker({ x: X, y: Y, vx: 0, vy: 0, h: 0 }, 0.35), [X, Y]); await put(I, X + 1.15, Y, Math.PI);
+const X = -70, Y = 40, I = 3, RIP_YAW = 1.35;   // caméra presque de profil : le bras du promeneur qui frappe se lit (revue T19)
+await p.evaluate(([X, Y, RIP_YAW]) => window.__game.setWalker({ x: X, y: Y, vx: 0, vy: 0, h: 0 }, RIP_YAW), [X, Y, RIP_YAW]); await put(I, X + 1.15, Y, Math.PI);
 await sleep(100);
 await p.evaluate(i => { const g = window.__game; g.minds[i].calm = false; }, I);
 // Le tirage décide ; pour la capture, on rejoue jusqu'à un tirage « rend le coup » (les autres issues sont couvertes par les tests unitaires)
@@ -30,11 +30,11 @@ for (;;) {
   decided = await ped(I);
   if (decided.act === 1 || tries++ > 12) break;
   await sleep(900); await p.evaluate(i => { const m = window.__game.minds[i]; Object.assign(m, { mode: 0, act: 0, cd: 0 }); }, I);
-  await p.evaluate(([X, Y]) => window.__game.setWalker({ x: X, y: Y, vx: 0, vy: 0, h: 0 }, 0.35), [X, Y]); await put(I, X + 1.15, Y, Math.PI); await sleep(900);
+  await p.evaluate(([X, Y, RIP_YAW]) => window.__game.setWalker({ x: X, y: Y, vx: 0, vy: 0, h: 0 }, RIP_YAW), [X, Y, RIP_YAW]); await put(I, X + 1.15, Y, Math.PI); await sleep(900);
 }
 check('frappé, le promeneur décide de rendre le coup (après ' + tries + ' tirage(s) autre)', decided.act === 1 && decided.to === -2, JSON.stringify(decided));
 const m0 = await me();
-sheets.riposte = await frames('riposte', [0, 250, 500, 750, 1000, 1250, 1500, 1750, 2100, 2600]);
+sheets.riposte = await frames('riposte', [0, 300, 600, 900, 1100, 1250, 1400, 1550, 1700, 1900, 2200, 2600]);
 const m1 = await me(), p1 = await ped(I);
 check('le promeneur a frappé : je titube et je recule, comme lui', (m1.stag > 0 || Math.hypot(m1.x - m0.x, m1.y - m0.y) > 0.5) && p1.cd >= 9, JSON.stringify({ m0, m1, p1 }));
 check('il ne recommence pas tout de suite (délai ≥ 10 s)', p1.cd > 8 && p1.mode !== 1, JSON.stringify(p1));

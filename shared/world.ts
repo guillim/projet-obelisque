@@ -412,7 +412,8 @@ export function makeProps(): Prop[] {
 // Grille de 4 m construite une fois par liste (les objets ne bougent pas ; un objet couché est ignoré).
 const PROP_CELL = 4, propGrids = new WeakMap<Prop[], Map<number, number[]>>();
 const cellKey = (cx: number, cy: number) => (cx + 512) * 1024 + (cy + 512);
-export function pushFromProps(props: Prop[], s: { x: number; y: number }, rad: number): void {
+// Si s porte une vitesse (vx, vy), sa composante vers le mobilier est annulée : un corps qui glisse (titube, tombe, se fend) s'arrête contre lui au lieu de forcer.
+export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: number; vy?: number }, rad: number): void {
   let g = propGrids.get(props);
   if (!g) {
     g = new Map(); propGrids.set(props, g);
@@ -424,7 +425,10 @@ export function pushFromProps(props: Prop[], s: { x: number; y: number }, rad: n
     for (const i of l) {
       const q = props[i]; if (q.down) continue;
       const dx = s.x - q.x, dy = s.y - q.y, rr = rad + q.r, d = Math.hypot(dx, dy);
-      if (d < rr && d > 0.01) { s.x += dx * (rr - d) / d; s.y += dy * (rr - d) / d; }
+      if (d < rr && d > 0.01) {
+        s.x += dx * (rr - d) / d; s.y += dy * (rr - d) / d;
+        if (s.vx !== undefined && s.vy !== undefined) { const vn = (s.vx * dx + s.vy * dy) / d; if (vn < 0) { s.vx -= vn * dx / d; s.vy -= vn * dy / d; } }
+      }
     }
   }
 }

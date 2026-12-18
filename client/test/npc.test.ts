@@ -1,6 +1,6 @@
 // Personnages non joueurs (T19) : réactions et limites, sans rendu.
 import { describe, expect, it } from 'vitest';
-import { GROUP_MAX, rally, A_HUG, A_NONE, A_PUNCH, A_TAKE, attacked, makeMind, makeMinds, mindFired, M_CHASE, M_FLEE, M_HOLD, M_IDLE, M_LATER, NPC_CD, NPC_FIRE, NPC_STEER, NPC_GO, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
+import { GROUP_MAX, rally, A_HUG, A_KICK, A_NONE, A_PUNCH, A_TAKE, attacked, makeMind, makeMinds, mindFired, M_CHASE, M_FLEE, M_HOLD, M_IDLE, M_LATER, NPC_CD, NPC_FIRE, NPC_STEER, NPC_GO, onHugged, onPunched, onTaken, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { makeBody, makePeds, stepPeds, type Ped } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
 import { PUNCH_CD, PUNCH_HOLD, PUNCH_REACH } from '@shared/punch';
@@ -23,7 +23,8 @@ describe('personnages non joueurs', () => {
   it('frappés, ils rendent parfois le coup, fuient parfois, et le tirage est reproductible', () => {
     const tally = (seed: number) => { const t = { hit: 0, flee: 0, none: 0 };
       for (let i = 0; i < 400; i++) { const m = makeMind(seed + i); onPunched(m, [m], ME, 1, 0, false);
-        if (m.act === A_PUNCH) t.hit++; else if (m.mode === M_FLEE) t.flee++; else t.none++; }
+        if (m.act === A_PUNCH || m.act === A_KICK) t.hit++; else   // rend le coup : poing, ou pied (T20)
+        if (m.mode === M_FLEE) t.flee++; else t.none++; }
       return t; };
     const a = tally(1), b = tally(1);
     expect(a).toEqual(b);
@@ -90,7 +91,7 @@ describe('personnages non joueurs', () => {
     expect(k.mode).toBe(M_IDLE); expect(s).toBeLessThanOrEqual(5 * 60 + 2);
   });
   it('initiatives spontanées rares : seulement des câlins (entre promeneurs, rarement le joueur), jamais d\'attaque', () => {
-    const minds = makeMinds(36), g = { r: 5 }, cands: Cand[] = [];
+    const minds = makeMinds(36), g = { r: 5, me: 0 }, cands: Cand[] = [];
     for (let i = 0; i < 36; i++) cands.push({ key: i, x: (i % 6) * 3, y: Math.floor(i / 6) * 3, ok: true });
     cands.push({ key: ME, x: 1, y: 1, ok: true });
     let hug = 0, punch = 0, onMe = 0;
@@ -100,7 +101,7 @@ describe('personnages non joueurs', () => {
       for (const m of minds) stepMind(m, minds, makeBody(makeWalker(0, 0, 0)), true, null, DT);
     }
     expect(hug + punch).toBeGreaterThan(12); expect(hug + punch).toBeLessThan(50);  // une toutes les 20 s environ
-    expect(punch).toBe(0); expect(onMe).toBeLessThan(10);                          // jamais d'attaque sans provocation
+    expect(punch).toBe(0); expect(onMe).toBeGreaterThan(0); expect(onMe).toBeLessThanOrEqual(4);   // le joueur : au plus un câlin spontané par 3 min                          // jamais d'attaque sans provocation
   });
   it('un promeneur qui agit quitte sa promenade : il va vers sa cible et ne s\'écarte plus du joueur', () => {
     const p = body(0, 30); p.zone = 1; const peds = [p];
@@ -153,3 +154,11 @@ describe('personnages non joueurs', () => {
   });
 });
 function makePedsLike(): Ped { const p = body(5, 5); p.zone = 1; return p; }
+describe('groupes (revue T19)', () => {
+  it('un suiveur très loin de son meneur (après une poursuite) le rejoint au lieu de rester planté', () => {
+    const peds = makePeds(9); const f = peds.find(p => p.lead >= 0)!, L = peds[f.lead];
+    Object.assign(L.st, { vx: 0, vy: 0 }); f.st.x = L.st.x + 40; f.st.y = L.st.y; f.wait = 0;
+    for (let s = 0; s < 60 * 30; s++) { L.wait = 1e9; stepPeds(peds, [], DT); }
+    expect(Math.hypot(f.st.x - L.st.x, f.st.y - L.st.y)).toBeLessThan(3);
+  });
+});
