@@ -217,10 +217,15 @@ export function lanePoint(l: Lane, s: number, out: { x: number; y: number; h: nu
 // ---------- Monuments et mobilier : mêmes positions pour le rendu et pour les collisions ----------
 // Colonnes rostrales, sur les balustrades : celles relevées dans OpenStreetMap, plus les deux du côté ouest par symétrie.
 export const ROSTRAL: [number, number][] = [...OSM_ROSTRAL, [-85.1, 50.3], [-85.1, -50.3]];
-// Balustrades de pierre le long des anciens fossés : [x, y, demi-largeur, demi-hauteur]
-export const BALUSTRADES: [number, number, number, number][] = OSM_BALUSTRADES.map(([x0, y0, x1, y1]) => {
-  const ns = Math.abs(y1 - y0) > Math.abs(x1 - x0);
-  return [(x0 + x1) / 2, (y0 + y1) / 2, ns ? 0.3 : Math.abs(x1 - x0) / 2, ns ? Math.abs(y1 - y0) / 2 : 0.3];
+// Sections de balustrade manquantes (T16 D-5) : au sud-ouest, le long des rampes du tunnel, des travées sont tombées ou ont
+// été déposées. [indice dans OSM_BALUSTRADES, début, fin] le long du grand axe ; les trous sont aussi des passages.
+export const BALUSTRADE_GAPS: [number, number, number][] = [[1, -66.2, -62.6], [3, -50.2, -46.6], [3, -34.4, -32.4]];
+// Balustrades de pierre le long des anciens fossés : [x, y, demi-largeur, demi-hauteur], coupées aux sections manquantes
+export const BALUSTRADES: [number, number, number, number][] = OSM_BALUSTRADES.flatMap(([x0, y0, x1, y1], i) => {
+  const ns = Math.abs(y1 - y0) > Math.abs(x1 - x0), x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+  let runs: [number, number][] = [ns ? [Math.min(y0, y1), Math.max(y0, y1)] : [Math.min(x0, x1), Math.max(x0, x1)]];
+  for (const [k, a, b] of BALUSTRADE_GAPS) if (k === i) runs = runs.flatMap(([lo, hi]): [number, number][] => b <= lo || a >= hi ? [[lo, hi]] : [[lo, a], [b, hi]].filter(([u, v]) => v - u > 0.5) as [number, number][]);
+  return runs.map(([lo, hi]): [number, number, number, number] => ns ? [x, (lo + hi) / 2, 0.3, (hi - lo) / 2] : [(lo + hi) / 2, y, (hi - lo) / 2, 0.3]);
 });
 
 export const STATICS: StaticShape[] = [
