@@ -8,12 +8,25 @@ import * as THREE from 'three';
 import { groundSmooth } from '@shared/world';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
+import { CROWD_LOD, CROWD_BIN } from './crowd-data';
 import { unpackBlob } from './blob';
 import { planeTexture, YCC_GLSL } from './ycc';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
 // angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; hold?: boolean }
+// loop : boucle du concert jouée à l'arrêt à la place de l'attente (LOOP_*, T24), loopT : avancement dans la boucle (0..1)
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; hold?: boolean; loop?: number; loopT?: number }
+/** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
+export interface CrowdMesh {
+  /** Commence une image ; puis add() pour chaque spectateur dessiné, et end(). */
+  begin(): void;
+  /** slot : profil de la foule (0..3) ; tier : niveau (0 premiers rangs ~580 triangles, 1 milieu ~280, 2 fond ~100) ;
+   *  (x, y) au sol à la hauteur g ; cap h ; boucle et avancement (0..1) ; haut (couleur). Appeler du plus proche au plus loin. */
+  add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, shirt: number): void;
+  /** Fin de l'image : visible = la foule est dans le champ (sinon rien n'est dessiné). */
+  end(visible: boolean): void;
+  drawn(): number; tris(): number;
+}
 export interface People {
   ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void;
@@ -33,6 +46,8 @@ export interface People {
   tris(): number[];
   /** Tests : prochain clignement de la personne i à l'instant t (s) ; expr() : ses poids d'expression à la dernière pose (clignement, sourire, grimace, colère). */
   blinkAt(i: number, t: number): void; expr(i: number): number[];
+  /** Foule du concert (T24) : un maillage instancié par profil de CROWD_LOD, au plus cap spectateurs (ombres au sol comprises). */
+  crowd(cap: number): CrowdMesh;
 }
 export const PROFILE_COUNT = META.profiles.length;
 
@@ -74,6 +89,10 @@ const CLIPS: Record<string, Clip> = (() => {
   }
   return out;
 })();
+// Boucles du concert (T24) : balancement, mains qui frappent, bras levés, chanteuse au micro (une mesure, deux pour la chanteuse)
+export const LOOP_SWAY = 0, LOOP_CLAP = 1, LOOP_ARMS = 2, LOOP_SING = 3;
+const LOOPC = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.chanteur];
+const CROWD_F = 24;   // images précalculées par boucle de la foule (une ligne de la texture des os chacune)
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, FALL = CLIPS.chute, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
 // Gestes : clip, vitesse de lecture, corps entier (sinon haut du corps quand la personne bouge), posé au sol par l'os le plus bas, fondu de sortie
 // Chute (troisième coup de poing, plaquage) : le clip « se relever » joué à l'envers (rev) : les genoux cèdent, la personne s'assoit et roule sur le dos, sans vol plané ;
@@ -98,6 +117,7 @@ function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
 // (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).
 type Planes = { y: THREE.DataTexture; c: THREE.DataTexture };
+type PlaneU = { y: { value: THREE.Texture }; c: { value: THREE.Texture } };
 let cv2: CanvasRenderingContext2D | null = null;
 function splitPlanes(im: HTMLImageElement): Planes {
   const n = im.width, h = n / 2;
@@ -154,7 +174,42 @@ function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { unifo
   m.customProgramCacheKey = () => 'people' + m.type + (extra ? 'c' : 'd') + (morph ? 'm' : '');
 }
 
-export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture): People {
+// Foule du concert (T24) : matériau sans éclairage par pixel. La ligne de la texture des os vient de l'attribut d'instance aRow
+// (une image de boucle partagée par tous) et non du rang de l'instance ; deux os par sommet (les deux plus lourds, renormalisés) ;
+// l'éclairage (ciel, sol, soleil de la scène, sans reflet) est calculé par sommet ; aucune ombre reçue ni portée, aucune transparence.
+// Le haut garde la teinte de la personne ; là où un triangle simplifié déborde de la peinture du t-shirt sur le fond sombre de la
+// texture (fentes au dos), on relève la valeur peinte.
+// body, face : cartes en plans Y + CbCr (T11), posées dans les uniformes une fois décodées ; gray : luminance neutre en attendant
+function crowdMat(body: PlaneU, face: PlaneU, gray: THREE.Texture, mask: THREE.Texture, bones: THREE.DataTexture, sel: THREE.Vector2, scene: THREE.Scene): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ map: gray });
+  m.onBeforeRender = () => { m.map = body.y.value; };
+  const sky = new THREE.Color(), ground = new THREE.Color(), sun = new THREE.Color(), sunDir = new THREE.Vector3(0, 1, 0);
+  m.onBeforeCompile = sh => {
+    scene.traverse(o => {
+      if (o instanceof THREE.HemisphereLight) { sky.copy(o.color).multiplyScalar(o.intensity); ground.copy(o.groundColor).multiplyScalar(o.intensity); }
+      else if (o instanceof THREE.DirectionalLight) { sun.copy(o.color).multiplyScalar(o.intensity); sunDir.subVectors(o.position, o.target.position).normalize(); }
+    });
+    Object.assign(sh.uniforms, { uBones: { value: bones }, uFace: face.y, uFaceC: face.c, uBodyC: body.c, uMask: { value: mask }, uSel: { value: sel }, uSky: { value: sky }, uGround: { value: ground }, uSun: { value: sun }, uSunDir: { value: sunDir } });
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aRow; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; varying vec3 vLit;\n'
+      + SKIN_VERT.replace(/gl_InstanceID/g, 'int( aRow + 0.5 )').replace(/skM = aBw\.x \* pBone\( aBi\.x \) \+ aBw\.y \* pBone\( aBi\.y \) \+ aBw\.z \* pBone\( aBi\.z \) \+ aBw\.w \* pBone\( aBi\.w \);/,
+        'skM = ( aBw.x * pBone( aBi.x ) + aBw.y * pBone( aBi.y ) ) / max( aBw.x + aBw.y, 1e-4 );'))
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+	transformed = ( skM * vec4( transformed, 1.0 ) ).xyz;
+	vec3 wn = normalize( mat3( modelMatrix ) * mat3( instanceMatrix ) * mat3( skM ) * normal );
+	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) ) * RECIPROCAL_PI;`);
+    sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uFaceC; uniform sampler2D uBodyC; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm; varying vec3 vLit;\n' + YCC_GLSL + '\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `
+	vec3 pc = yccLin( mix( vec3( texture2D( map, vMapUv ).r, texture2D( uBodyC, vMapUv ).rg ), vec3( texture2D( uFace, vUv2 ).r, texture2D( uFaceC, vUv2 ).rg ), vFw ) );
+	float fs = dot( vSm, uSel );
+	float sm = ( fs > 0.01 && fs < 0.99 ? smoothstep( 0.05, 0.4, dot( texture2D( uMask, vMapUv ).rg, uSel ) ) : fs ) * ( 1.0 - vFw );
+	pc = mix( pc, max( pc, vec3( 0.5 ) ), sm );
+	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm ) * vLit;`);
+    if (!sh.vertexShader.includes('/ max( aBw.x + aBw.y') || !sh.fragmentShader.includes('max( pc, vec3( 0.5 ) )')) throw new Error('people : nuanceur de la foule');
+  };
+  m.customProgramCacheKey = () => 'foule';
+  return m;
+}
+export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, crowdCap = 0): People {
   const buf = bytes(), nC = META.nC, nS = META.nS;
   const view = <T>(C: new (b: ArrayBuffer, o: number, l: number) => T, r: number[]) => new C(buf, r[0], r[1]);
   const uv = view(Uint16Array, META.uv), uv2 = view(Uint16Array, META.uv2), fw = view(Uint8Array, META.fw), sm = view(Uint8Array, META.sm), ds = view(Uint16Array, META.ds), bi = view(Uint8Array, META.bi), bw = view(Uint8Array, META.bw);
@@ -178,6 +233,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
 
   interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
+  const matOf: ((bones: THREE.DataTexture, lod: number) => THREE.MeshStandardMaterial)[] = [], crowdMatOf: ((bones: THREE.DataTexture) => THREE.MeshBasicMaterial)[] = [];
   META.profiles.forEach((pm, pi) => {
     const nV = nC + pm.nE, AMI = new Float32Array(nV).fill(-1); AMI.set(MI); AMI.fill(-2, nC, nC + pm.nEye);   // -2 : sommets des globes (regard)
     const pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = [view(Uint16Array, pm.eidx), view(Uint16Array, pm.eidxLo)];
@@ -198,14 +254,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
     }
     rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
     const body = planes(BODY[pi]), face = planes(FACE[pi]);
-    meshes.push([0, 1].map(lod => {
-      const g = new THREE.BufferGeometry(), a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
-      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aSm', a(SM, 2)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
-      const ix = new Uint16Array(idx[lod].length + eidx[lod].length); ix.set(idx[lod]); ix.set(eidx[lod], idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
-      const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
-      const ex = lod === 0 ? new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4) : null;
-      if (ex) { g.setAttribute('aEx', ex); g.setAttribute('aMi', a(AMI, 1)); }
-      const data = new Float32Array(ROW * n), bones = new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+    matOf[pi] = (bones, lod) => {
       const mat = new THREE.MeshStandardMaterial({ map: grayY, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
       mat.onBeforeRender = () => { mat.map = body.y.value; };   // luminance du corps une fois décodée (la carte reste présente : pas de recompilation)
       patch(mat, bones, sh => {
@@ -228,6 +277,19 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
 	roughnessFactor = mix( roughnessFactor, 0.42, vFw * smoothstep( 1.0, 0.6, length( lo ) ) );
 	gSkin = vFw * smoothstep( 0.7, 1.1, length( lo ) );`);
       }, lod === 0 ? { tex: morphTex, s: pm.s } : undefined);
+      return mat;
+    };
+    crowdMatOf[pi] = bones => crowdMat(body, face, grayY, mask, bones, new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0), scene);
+    const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
+    meshes.push([0, 1].map(lod => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aSm', a(SM, 2)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
+      const ix = new Uint16Array(idx[lod].length + eidx[lod].length); ix.set(idx[lod]); ix.set(eidx[lod], idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
+      const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
+      const ex = lod === 0 ? new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4) : null;
+      if (ex) { g.setAttribute('aEx', ex); g.setAttribute('aMi', a(AMI, 1)); }
+      const data = new Float32Array(ROW * n), bones = new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+      const mat = matOf[pi](bones, lod);
       const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
       if (lod === 0) {   // ombre portée : les cartes de cheveux découpées comme à l'écran (opacité dans le canal B du masque)
         const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: mask, alphaTest: 0.5 });
@@ -237,7 +299,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       scene.add(im); return { im, bones, data, shirt, ex };
     }));
   });
-  const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.0).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.45 }), n);
+  const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.0).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.45 }), n + crowdCap);
   shadow.frustumCulled = false; shadow.count = 0; scene.add(shadow);
 
   // État par personne
@@ -310,6 +372,23 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   // Virage en course : os et ses descendants (pour courber la colonne autour d'une vertèbre), part de l'inclinaison prise par chaque vertèbre, bras intérieur rentré
   const SUB = META.bones.map((_, b) => META.bones.map((_, k) => k).filter(k => { for (let a = k; a >= 0; a = a ? META.parent[a] : -1) if (a === b) return true; return false; }));
   const BEND: [number, number][] = [[B.spine_01, 0.25], [B.spine_02, 0.25], [B.spine_03, 0.2]], TUCK = 1.1, AX = new THREE.Vector3(1, 0, 0);
+  // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
+  // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
+  let crowdBlob = new Float32Array(0), crowdBlobs = 0;
+  const bake = (pf: number, cl: Clip, f: number, out: Float32Array, off: number) => {
+    const R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y, o4 = NB * 4;
+    acc.fill(0); wsum = 0; add(cl, f, 1);
+    for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
+    P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH, R[B.pelvis].y + acc[o4 + 1] * hipH, R[B.pelvis].z + acc[o4 + 2] * hipH);
+    for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(v.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
+    let feet = 1e9; for (const ft of [B.foot_l, B.ball_l, B.foot_r, B.ball_r]) feet = Math.min(feet, P[ft].y - R[ft].y);
+    const dy = feet - acc[o4 + 3] * hipH; for (let b = 0; b < NB; b++) P[b].y -= dy;
+    for (let b = 0; b < NB; b++) {
+      M.compose(P[b], Q[b], ONE); T.makeTranslation(-R[b].x, -R[b].y, -R[b].z); M.multiply(T);
+      const m = M.elements, k = off + b * 12;
+      out[k] = m[0]; out[k + 1] = m[4]; out[k + 2] = m[8]; out[k + 3] = m[12]; out[k + 4] = m[1]; out[k + 5] = m[5]; out[k + 6] = m[9]; out[k + 7] = m[13]; out[k + 8] = m[2]; out[k + 9] = m[6]; out[k + 10] = m[10]; out[k + 11] = m[14];
+    }
+  };
 
   return {
     ready: Promise.all(pending).then(() => undefined),
@@ -392,13 +471,13 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
       if (fallen[i] === 2) { rise[i] = tilt > 0 ? Math.max(rise[i], 1 - tilt / (Math.PI / 2)) : rise[i] + dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
       prevTilt[i] = tilt;
       const sol = fallen[i] === 1 ? Math.max(sstep(0, 0.1, fallT[i]), sstep(0, 1, tilt / (Math.PI / 2))) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
-      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull), idle = IDLES[IDLE_OF[i % IDLE_OF.length]];
+      const lull = 0.3 * lullA[i], live = (1 - sol) * (1 - lull), idle = IDLES[IDLE_OF[i % IDLE_OF.length]], lp = q.loop !== undefined && q.loop >= 0 ? LOOPC[q.loop] : null;
       // Une personne qui apparaît est censée attendre depuis longtemps ; sinon le geste attend IDLE_WAIT s d'arrêt complet et se fond en IDLE_FADE s
       still[i] = fresh ? (q.speed < 0.05 ? IDLE_WAIT + IDLE_FADE : 0) : move > 0.02 || sol > 0 ? 0 : still[i] + dt;
       const vw = idle === IDLES[0] ? 0 : sstep(IDLE_WAIT, IDLE_WAIT + IDLE_FADE, still[i]), it = t * (0.85 + (i % 5) * 0.06) + i * 1.37;
       acc.fill(0); wsum = 0;
-      add(IDLES[0], it / IDLES[0].dur * IDLES[0].n, live * (1 - move) * (1 - vw));
-      add(idle, it / idle.dur * idle.n, live * (1 - move) * vw);
+      if (lp) add(lp, (q.loopT ?? 0) * lp.n, live * (1 - move));   // concert (T24) : la boucle remplace l'attente
+      else { add(IDLES[0], it / IDLES[0].dur * IDLES[0].n, live * (1 - move) * (1 - vw)); add(idle, it / idle.dur * idle.n, live * (1 - move) * vw); }
       add(WALK, cyc[i] * WALK.n, live * move * wW);
       add(JOG, cyc[i] * JOG.n, live * move * wJ);
       add(RUN, cyc[i] * RUN.n, live * move * wR);
@@ -505,7 +584,54 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
         }
       }
       for (const pm of meshes) for (const m of pm) if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; }
+      for (let k = 0; k < crowdBlobs; k++) { shadow.instanceMatrix.array.set(crowdBlob.subarray(k * 16, k * 16 + 16), ns * 16); ns++; }   // foule du concert
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = true;
+    },
+    crowd(cap) {
+      // Une texture des os partagée : une ligne par (profil de la foule, boucle, image) ; chaque spectateur lit la sienne (aRow).
+      const PF = CROWD_LOD.profiles, nL = 3, rows = PF.length * nL * CROWD_F, data = new Float32Array(ROW * rows);
+      PF.forEach((pf, s) => { for (let l = 0; l < nL; l++) for (let f = 0; f < CROWD_F; f++) bake(pf, LOOPC[l], f / CROWD_F * LOOPC[l].n, data, ((s * nL + l) * CROWD_F + f) * ROW); });
+      const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+      const bin = (() => { const t = atob(CROWD_BIN), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; })();
+      const part = (r: number[]) => new Uint16Array(bin, r[0], r[1]);
+      // Un maillage par niveau (premiers rangs, milieu, fond) et par profil : attributs du niveau lointain partagés, indices propres.
+      // Ordre de rendu : premiers rangs d'abord (les rangs cachés derrière sont écartés par le test de profondeur avant d'être peints).
+      const mats = PF.map(pf => crowdMatOf[pf](bones));
+      const ms = CROWD_LOD.tiers.flatMap((tier, t) => PF.map((pf, s) => {
+        const src = meshes[pf][1].im.geometry, g = new THREE.BufferGeometry(), body = part(tier.body), ex = part(tier.extra[s]);
+        for (const k of ['position', 'normal', 'uv', 'aUv2', 'aFw', 'aSm', 'aBi', 'aBw']) g.setAttribute(k, src.getAttribute(k));
+        const ix = new Uint16Array(body.length + ex.length); ix.set(body); ix.set(ex, body.length); g.setIndex(new THREE.BufferAttribute(ix, 1));
+        const shirt = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3), row = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
+        shirt.setUsage(THREE.DynamicDrawUsage); row.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aShirt', shirt); g.setAttribute('aRow', row);
+        const im = new THREE.InstancedMesh(g, mats[s], cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.renderOrder = t - 3;
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
+        return { im, shirt, row, k: 0 };
+      }));
+      const cb = new THREE.Color(), MB = new THREE.Matrix4(), SB = new THREE.Vector3(0.62, 1, 0.62);
+      crowdBlob = new Float32Array(cap * 16);
+      return {
+        begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; },
+        add(slot, tier, x, y, g, h, loop, phase, shirt) {
+          const m = ms[tier * PF.length + slot], k = m.k++, f = Math.floor(phase * CROWD_F) % CROWD_F;
+          M.makeRotationY(h).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
+          m.row.setX(k, (slot * nL + loop) * CROWD_F + f); cb.setHex(shirt); m.shirt.setXYZ(k, cb.r, cb.g, cb.b);
+          // ombre au sol : premiers rangs seulement (plus loin, le sol entre des gens serrés ne se voit plus)
+          if (tier === 0) { MB.makeRotationY(h).scale(SB).setPosition(x, g, -y); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
+        },
+        end(visible) {
+          for (const m of ms) {
+            m.im.count = visible ? m.k : 0; if (!m.im.count) continue;
+            // envoi au GPU des seules instances utilisées
+            const n = m.im.count, im = m.im.instanceMatrix;
+            im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true;
+            m.row.clearUpdateRanges(); m.row.addUpdateRange(0, n); m.row.needsUpdate = true;
+            m.shirt.clearUpdateRanges(); m.shirt.addUpdateRange(0, n * 3); m.shirt.needsUpdate = true;
+          }
+          if (!visible) crowdBlobs = 0;
+        },
+        drawn() { return ms.reduce((a, m) => a + m.im.count, 0); },
+        tris() { return ms.reduce((a, m) => a + m.im.count * (m.im.geometry.index?.count ?? 0) / 3, 0); },
+      };
     },
   };
 }

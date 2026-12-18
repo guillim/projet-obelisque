@@ -25,6 +25,8 @@ await shot('v2-sud', view, foot(6, -104, -1.52));
 await shot('v2-tour', view, foot(-98, -112, 3.36));
 await shot('v2-est', view, foot(62, -5, 0.06));
 await shot('v2-fosse', view, foot(60, 22, 0.9));
+// Concert (T24) : derrière la foule, face à la scène
+await shot('v2-concert', view, foot(71, -55, -1.5708));
 await hud(false);
 await shot('v5-dessus', () => { const g = window.__game; g.setWalker({ x: 22, y: -41, vx: 0, vy: 0 }); g.step(1); g.shot(-2, 300, 0, 0, 0, 0, 62); return null; });
 await p.screenshot({ path: '../qa/v5-dessus.jpg', type: 'jpeg', quality: 82, timeout: 240000 });

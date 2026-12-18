@@ -123,12 +123,26 @@ check('coup de pied pendant que Bob titube encore : il tombe', await B.evaluate(
 // Promeneurs (T19) : sur le téléphone d'Alice, un promeneur la frappe puis la câline ; Bob voit son promeneur au même endroit faire le même geste.
 await sleep(6000);
 const aId = await A.evaluate(() => window.__game.net.id);
-const placePed = async (i, act) => { const ap = await A.evaluate(([i, act]) => { const g = window.__game, q = g.peds[i]; Object.assign(q.st, { x: g.walker.x + 1.0, y: g.walker.y, vx: 0, vy: 0, h: Math.PI }); Object.assign(q, { wait: 3, stag: 0, down: 0, tilt: 0, lull: 0 }); g.npcAct(i, act, -2); return { x: q.st.x, y: q.st.y }; }, [i, act]); return ap; };
-const pp = await placePed(4, 1); await sleep(900);
+// Le promeneur est posé à 1 m d'Alice du côté opposé à Bob (Bob se tient à ~0,8 m sur +x) : posé sur +x, il chevauchait Bob,
+// dont le corps le repoussait chez Bob seulement (B44 : écart de 0,5–0,6 m entre les deux copies dès le coup)
+const placePed = async (i, act) => { const ap = await A.evaluate(([i, act]) => { const g = window.__game, q = g.peds[i]; Object.assign(q.st, { x: g.walker.x, y: g.walker.y + 1.0, vx: 0, vy: 0, h: -Math.PI / 2 }); Object.assign(q, { wait: 3, stag: 0, down: 0, tilt: 0, lull: 0 }); g.npcAct(i, act, -2); return { x: q.st.x, y: q.st.y }; }, [i, act]); return ap; };
+await A.evaluate(() => { window.__game.npcTrace.out = null; }); await B.evaluate(() => { window.__game.npcTrace.in = null; });
+const t0P = Date.now(), pp = await placePed(4, 1);
+// Au moment du coup : pose du promeneur d'Alice quand elle annonce le coup (npcTrace.out), contre celle de la copie de Bob une fois
+// la pose relayée rejointe (fondu de 0,3 s ; il la tient ensuite au moins 1 s).
+let sentP = null; for (let k = 0; k < 40 && !(sentP = await B.evaluate(() => window.__game.npcTrace.in)); k++) await sleep(25);
+await sleep(350);
+const outP = await A.evaluate(() => window.__game.npcTrace.out);
+const atHit = await B.evaluate(([id, o]) => { const g = window.__game, q = g.peds[4].st; return { act: g.acts.has(id), ped: g.pedAct[4], d: o ? Math.hypot(q.x - o.x, q.y - o.y) : 99 }; }, [aId, outP]);
+check('Bob voit le même promeneur frapper Alice, au même endroit (au moment du coup)', !!sentP && sentP.i === 4 && outP?.i === 4 && atHit.act && atHit.ped >= 0 && atHit.d < 0.6, JSON.stringify({ pp, outP, atHit }));
+await sleep(Math.max(0, 900 - (Date.now() - t0P)));
 check('un promeneur frappe Alice : elle titube', await A.evaluate(() => { const b = window.__game.meBody; return b.stag > 0 || b.pc.n > 0; }));
-const pa = await A.evaluate(() => { const q = window.__game.peds[4].st; return { x: q.x, y: q.y }; });   // où le promeneur d'Alice a frappé
-const seenP = await B.evaluate(([id, x, y]) => { const g = window.__game, q = g.peds[4].st; return { act: g.acts.has(id), ped: g.pedAct[4], d: Math.hypot(q.x - x, q.y - y) }; }, [aId, pa.x, pa.y]);
-check('Bob voit le même promeneur frapper Alice, au même endroit', seenP.act && seenP.ped >= 0 && seenP.d < 0.6, JSON.stringify({ pp, seenP }));
+// Écart 900 ms après : les deux copies divergent par construction. Chez Alice, le promeneur la poursuit pendant qu'elle titube en
+// arrière (sa simulation locale) ; chez Bob, la copie tient la pose relayée (le recul d'Alice lui arrive par ses instantanés, pas
+// la poursuite). D'où une tolérance plus large que l'écart au moment du coup.
+const pa = await A.evaluate(() => { const q = window.__game.peds[4].st; return { x: q.x, y: q.y }; });
+const drift = await B.evaluate(([x, y]) => { const q = window.__game.peds[4].st; return Math.hypot(q.x - x, q.y - y); }, [pa.x, pa.y]);
+check('900 ms après, la copie de Bob reste près du promeneur d\'Alice (dérive < 1 m)', drift < 1.0, JSON.stringify({ pa, drift }));
 await sleep(1500); await placePed(9, 3); await sleep(1600);
 check('un promeneur câline Alice : elle est engourdie, Bob voit les cœurs', await A.evaluate(() => window.__game.lulled()) && await B.evaluate(id => window.__game.hugged.has(id), aId));
 // Voiture de la circulation (T21) : Chloé se plante devant une voiture automatique (le serveur la fait s'arrêter), va à la portière,

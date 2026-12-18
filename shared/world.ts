@@ -9,6 +9,7 @@ import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
 import { CAR_SPAWNS, COINS, spawnPoint } from './proto';
 import { TRUCK_BOXES, VENDOR_AREA } from './crepes';
+import { STAGE, STAGE_BOXES } from './concert';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
 export const WORLD = { halfW: 106.5, halfH: 172 };
@@ -237,6 +238,8 @@ export const STATICS: StaticShape[] = [
   ...BALUSTRADES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'balustrade' })),
   // Camion à crêpes (T26, shared/crepes.ts) : solide, jamais renversé ; intérieur creux pour le vendeur
   ...TRUCK_BOXES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'truck' })),
+  // Scène du concert (T24, shared/concert.ts) : plateau, puis les deux enceintes posées au sol devant ses coins
+  ...STAGE_BOXES.map(([x, y, hw, hh], k): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: k ? 'enceinte' : 'scene' })),
 ];
 
 // Candélabres : positions réelles. Solides : ceux de l'aire de jeu qui tiennent sur un trottoir, un fossé, un refuge ou le
@@ -365,6 +368,7 @@ export const STATIC_Z: Record<string, number> = {
   lamp: 9.6,          // colonnes rostrales, lanterne comprise
   balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
   truck: 3.5,         // camion à crêpes (T26) : toit à 2,85 m, enseigne jusqu'à 3,5 m
+  scene: 1.35, enceinte: 2.3,   // plateau du concert (T24) et enceintes empilées
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 export const staticZ = (s: StaticShape) => STATIC_Z[s.tag] ?? 3;
@@ -380,6 +384,8 @@ export const STATICS_UP: SolidShape[] = [
     { kind: 'circle', x: s.x, y: s.y, r: 4.3 * fountainK(s.r), tag: 'fountain', z: 4.2 },   // vasque basse
     { kind: 'circle', x: s.x, y: s.y, r: 2.2 * fountainK(s.r), tag: 'fountain', z: 8.0 },   // vasque haute et couronnement
   ]),
+  // Concert (T24) : portique au fond du plateau (deux tours et la poutre des projecteurs, client/src/concert.ts)
+  { kind: 'box', x: STAGE.x, y: STAGE.y - STAGE.hh + 0.35, hw: STAGE.hw, hh: 0.35, tag: 'scene', z: 6.6 },
 ];
 // Tout le décor solide en vol : pieds (avec leur hauteur) et parties hautes
 export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) })), ...STATICS_UP];
@@ -389,7 +395,7 @@ export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) 
 // des Tuileries, le long du trottoir est, et au nord et au sud entre les anciens fossés et la chaussée.
 export const PED_ZONES: [number, number, number, number][] = [
   [-ISLAND.hw + 3.5, ISLAND.hw - 3.5, -55, 55],
-  [58, 83, 17, 80], [-83, -58, 17, 80], [58, 83, -80, -17], [-83, -58, -80, -17],
+  [58, 83, 17, 80], [-83, -58, 17, 80], [58, 83, -62, -17], [-83, -58, -80, -17],   // fossé sud-est : au nord du concert (T24)
   [36, 58, 110, 120], [-58, -36, 110, 120], [36, 58, -120, -110], [-58, -36, -120, -110],
   [39.5, 102, 165.5, 170], [-102, -39.5, 165.5, 170], [22, 102, -170, -165.5], [-102, -22, -170, -165.5],
   [19, 48, -78, 78], [50, 99, -9, 9], [93.5, 99.5, -98, 98], [51.3, 98, 130, 137.5], [60.5, 98, -142, -131], [10, 18, 84, 118],
