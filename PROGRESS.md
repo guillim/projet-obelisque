@@ -1250,3 +1250,34 @@ gardées : 17 656 pour dix), l'écart d'image sort de 0,1–2,2 %.
 téléphone ; le sens du gain (moins de sommets à habiller d'os) vaut pour les deux, pas son ampleur. Le changement de niveau est
 jugé sur images fixes, pas en mouvement. `CLAUDE.md` (liste des fichiers générés, astuces de fluidité) n'est pas mis à jour par
 ce builder : à faire par l'orchestrateur.
+
+## T33d — corrections de relecture (18 déc., branche `t33d`)
+
+**Tampons de sommets partagés.** Les trois niveaux d'un profil ne diffèrent que par leur liste de triangles : `people.ts` crée
+maintenant les attributs de sommets une fois par profil et les pose sur les trois géométries (avant, chaque niveau en envoyait
+une copie, y compris les deux niveaux d'origine). Octets vivants envoyés par `bufferData` (compteur posé sur le prototype WebGL,
+toute la page, quatre vues rendues) : parent 26 356 040 (724 tampons) ; premier commit T33d 32 662 306 (834) ; après correction
+20 292 466 (674), soit −6 063 574 o par rapport au parent. Textures des os (67 × 59, RGBA32F, 63 248 o chacune) : 20 → 30 pour
+les promeneurs, +632 480 o. Bilan mémoire GPU par rapport au parent : −5,43 Mo. `charge` : 106 textures, 79,1 Mo.
+Page : 2 379 301 o (+9 537 o par rapport au parent).
+
+**Autres points.** `hide()` remet `wasFar` à zéro. `far-data.ts` porte le CRC du bloc de `humans-data.ts` dont il est tiré
+(`FAR_LOD.src`) ; `test/blob.test.ts` échoue si les deux ne correspondent plus (vu échouer avec un CRC faux) et vérifie que les
+indices restent dans les sommets de chaque profil.
+
+**Appels de dessin (correction de la ligne du plan).** Vues de `perf` : +0 à +4 (mes mesures). Chiffres du relecteur, non
+remesurés ici : grille de 308 vues, pire cas 117 (+5) ; pire cas théorique +10 ; aucune vue au-dessus de 140.
+
+**Temps d'image après correction.** Une seule passe appariée de 14 paires, machine plus chargée (A à 140 et 154 ms) :
+œil-île −12,7 %, oblique −12,0 %. Même sens que les deux passes d'avant correction ; l'écart avec elles n'est pas expliqué.
+
+**Vérifié.** `npm run check -- --fast` : 3 étapes OK, 134/134 tests ; `npm run check -- --only=cast,charge,perf` : 3 étapes OK
+(`cast` : écart d'image 1,528 %). Non lancés : `concert` (lancé avant la correction seulement) et le reste de la liste §7.
+
+**`CLAUDE.md` non modifié.** Ce builder n'a pas le droit de modifier `CLAUDE.md` sur la demande d'un autre agent. Texte proposé :
+§4, astuces de fluidité : « People have three detail levels (T33d): about 11,700 triangles near, 3,700 far, and 1,100–1,470
+beyond 30 m of the camera (back to the far level at 27 m); the three share one set of vertex buffers per profile and differ only
+by their index list. » §5 : `far-data.ts` dans les fichiers générés de `client/src/`, `loin.mjs` dans `tools/humans/`
+(troisième niveau → `client/src/far-data.ts`). §6 : `cd tools/humans && python3 bake.py && python3 pack.py && node foule.mjs &&
+node loin.mjs` (les deux étapes node à relancer après `pack.py`).
+

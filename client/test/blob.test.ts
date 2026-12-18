@@ -34,3 +34,15 @@ describe('blocs compacts', () => {
     expect(crc32(new Uint8Array(buf))).toBe(ANIM.blob.crc);
   });
 });
+
+describe('troisième niveau de détail des personnes (T33d)', () => {
+  it('far-data.ts est tiré du humans-data.ts présent (relancer tools/humans/loin.mjs après pack.py) et ne cite que ses sommets', async () => {
+    const { FAR_LOD, FAR_BIN } = await import('../src/far-data');
+    expect(FAR_LOD.src).toBe(META.blob.crc);
+    const buf = unpackBlob(FAR_BIN, FAR_LOD.segs, FAR_LOD.size), max = (r: number[]) => new Uint16Array(buf, r[0], r[1]).reduce((a, v) => Math.max(a, v), 0);
+    expect(FAR_LOD.body[1]).toBeGreaterThan(0); expect(FAR_LOD.body[1] % 3).toBe(0);
+    expect(max(FAR_LOD.body)).toBeLessThan(META.nC);
+    expect(FAR_LOD.extra.length).toBe(META.profiles.length);
+    META.profiles.forEach((p, i) => { expect(FAR_LOD.extra[i][1] % 3).toBe(0); if (FAR_LOD.extra[i][1]) expect(max(FAR_LOD.extra[i])).toBeLessThan(META.nC + p.nE); });
+  });
+});

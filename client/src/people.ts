@@ -293,9 +293,12 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
     };
     crowdMatOf[pi] = bones => crowdMat(body, face, grayY, mask, bones, new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0), scene);
     const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
+    // les trois niveaux ne diffèrent que par leur liste de triangles : les sommets sont créés une fois par profil et partagés
+    // (un seul jeu de tampons sur le GPU au lieu d'un par niveau)
+    const verts: [string, THREE.BufferAttribute][] = [['position', a(pos, 3)], ['normal', a(nrm, 3)], ['uv', a(U, 2)], ['aUv2', a(U2, 2)], ['aFw', a(FW, 1)], ['aSm', a(SM, 2)], ['aBi', a(BI, 4)], ['aBw', a(BW, 4)]];
     meshes.push([0, 1, 2].map(lod => {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', a(pos, 3)); g.setAttribute('normal', a(nrm, 3)); g.setAttribute('uv', a(U, 2)); g.setAttribute('aUv2', a(U2, 2)); g.setAttribute('aFw', a(FW, 1)); g.setAttribute('aSm', a(SM, 2)); g.setAttribute('aBi', a(BI, 4)); g.setAttribute('aBw', a(BW, 4));
+      for (const [name, at] of verts) g.setAttribute(name, at);
       const ix = new Uint16Array(idx[lod].length + eidx[lod].length); ix.set(idx[lod]); ix.set(eidx[lod], idx[lod].length); g.setIndex(new THREE.BufferAttribute(ix, 1));
       const shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); g.setAttribute('aShirt', shirt);
       const ex = lod === 0 ? new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4) : null;
@@ -408,7 +411,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
     height: i => META.profiles[prof[i]].height,
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
-    hide(i) { vis[i] = 0; },
+    hide(i) { vis[i] = 0; wasFar[i] = 0; },
     hand(i, out) {
       if (!vis[i]) return false;
       const R = rest[prof[i]], o = i * NB * 12;

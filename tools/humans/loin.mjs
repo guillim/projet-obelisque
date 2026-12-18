@@ -75,7 +75,8 @@ const bin = zlib.deflateRawSync(planes, { level: 9 });
 fs.writeFileSync(new URL('../../client/src/far-data.ts', import.meta.url), [
   '// Fichier généré par tools/humans/loin.mjs — ne pas modifier à la main.',
   '// Troisième niveau de détail des promeneurs (T33d) : triangles re-simplifiés du niveau lointain de humans-data.ts (mêmes sommets).',
+  '// src : CRC du bloc de humans-data.ts dont ces triangles sont tirés (test/blob.test.ts échoue si pack.py a été relancé sans loin.mjs).',
   '// FAR_BIN : bloc compact (client/src/blob.ts) d\'indices 16 bits ; body et extra (un par profil) : [décalage en octets, nombre d\'indices].',
-  `export const FAR_LOD = ${JSON.stringify({ size: off, segs: [[0, all.length, 16, 1, 1, -1]], body: idx[0], extra: idx.slice(1) })};`,
+  `export const FAR_LOD = ${JSON.stringify({ src: META.blob.crc, size: off, segs: [[0, all.length, 16, 1, 1, -1]], body: idx[0], extra: idx.slice(1) })};`,
   `export const FAR_BIN = '${bin.toString('base64')}';`, ''].join('\n'));
 console.log('far-data.ts :', bin.toString('base64').length, 'caractères');
