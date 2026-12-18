@@ -64,6 +64,15 @@ await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy:
 await C.evaluate(() => window.__game.hug()); await sleep(500);
 check('Bob est en léthargie', await B.evaluate(() => window.__game.lulled()));
 check('Alice voit le câlin', await A.evaluate(id => window.__game.hugged.has(id), bobPos.id));
+// T33b : le couple s'est rejoint à 0,45 m sur les trois téléphones (celle qui câline a fait la plus grande part), et fait face à l'autre
+{
+  const chloeId = await C.evaluate(() => window.__game.net.id);
+  const seen = async (P, idA, idB) => P.evaluate(([a, b]) => { const g = window.__game, pos = id => id === g.net.id ? g.walker : g.remotes().find(r => r.id === id); const u = pos(a), v = pos(b); return u && v ? { d: Math.hypot(u.x - v.x, u.y - v.y), x: [u.x, v.x] } : null; }, [idA, idB]);
+  const sC = await seen(C, chloeId, bobPos.id), sB = await seen(B, chloeId, bobPos.id), sA = await seen(A, chloeId, bobPos.id);
+  check('câlin : écart final 0,45 ± 0,07 m sur les trois téléphones (Chloé, Bob, Alice)', [sC, sB, sA].every(q => q && Math.abs(q.d - 0.45) <= 0.07), JSON.stringify([sC?.d, sB?.d, sA?.d]));
+  const bobMoved = Math.abs(sC.x[1] - bobPos.x), chloeMoved = Math.abs(sC.x[0] - (bobPos.x + 1.2));
+  check('câlin : celle qui câline fait la plus grande part du chemin (Chloé ' + chloeMoved.toFixed(2) + ' m, Bob ' + bobMoved.toFixed(2) + ' m)', chloeMoved > bobMoved + 0.1 && bobMoved > 0.05);
+}
 // Pendant la léthargie, le serveur refuse coup de poing et plaquage sur Bob (Alice oublie ce qu'elle sait du câlin pour que la demande parte)
 await A.evaluate(([x, y, id]) => { const g = window.__game; g.setWalker({ x: x - 1.1, y, vx: 0, vy: 0, h: 0 }); g.hugged.delete(id); }, [bobPos.x, bobPos.y, bobPos.id]); await sleep(300);
 await A.evaluate(id => { const g = window.__game; g.hugged.delete(id); g.punch(); }, bobPos.id); await sleep(400);

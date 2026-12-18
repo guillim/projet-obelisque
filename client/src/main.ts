@@ -6,6 +6,7 @@ import { collideStatics, makeWalker, sightBlocked, stepWalker, WALKER_R } from '
 import { aiTakeable, makeTraffic, replaceDelay, restoreAi, retireAi, stepTraffic, type Obstacle } from '@shared/traffic';
 import { BODY_R, turnTo, knockPed, makeBody, makePeds, stepFlightBody, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free, lunging, stepLunge, stopActing, tickActor } from '@shared/actor';
+import { HUG_GESTURE_S, HUG_TURN_S, hugGoal, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_IDLE, M_LATER, makeMind, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, rally, RALLY_RANGE, spontaneous, stepMind, type Cand, type Mind } from '@shared/npc';
 import { befriend, F_GO, F_STAND, FOLLOW, friendOf, provokedBy, rescue, stepFriend, unfriend, type Lead } from '@shared/friend';
 import { aloft, BAL_PED_CD, BAL_REACH_Z, driftFlight, endFlight, flying, holding, makeBalloons, nearBalloon, pedWantsBalloon, startFlight, stepBalloons, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
@@ -225,6 +226,9 @@ const hitAt = new Map<number, number>();
 net.onHit = (vx, vy) => { if (mode === 'foot' && !aloft(meBody.fly)) { knockKey(K_ME, vx, vy); thud(1); shake = 1; } };
 const hugged = new Map<number, number>();            // identifiant → fin de la léthargie
 const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
+// Câlin face à face (T33b, shared/hug.ts) : partenaire du couple en cours (les deux sens), qui a pris l'initiative, but figé de chaque corps que ce
+// téléphone déplace, et secondes de simulation écoulées (le rapprochement ne dépend pas de l'horloge)
+const hugPair = new Map<number, number>(), hugLead = new Set<number>(), hugGoals = new Map<number, HugGoal>(), hugT = new Map<number, number>();
 let nearPlayer = -1, hugCd = 0, lullFrom = '', nearSpec = -1;
 const SPEC_HUG = -7777;                              // nearPlayer : le plus proche est un spectateur du concert (nearSpec)
 // Identifiants de câlin : joueurs (net.id), mannequin (DUMMY), promeneur i (PEDK(i))
@@ -232,12 +236,13 @@ const PEDK = (i: number) => -1000 - i, pedOfHug = (id: number) => id <= -1000 ? 
 const lulled = () => (hugged.get(net.id) ?? 0) > nowMs;
 function onHug(from: number, to: number): void {
   { const k = keyOfHug(to); if (k !== NOBODY && aloft(bodyOf(k).fly)) return; }           // en l'air au ballon : personne ne vous câline (T25)
-  hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + 900); posing.set(to, nowMs + 900);
+  if (from === net.id) hugWith.set(to, nowMs); else if (to === net.id) hugWith.set(from, nowMs);
+  hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + HUG_GESTURE_S * 1000); posing.set(to, nowMs + HUG_GESTURE_S * 1000);
+  hugPair.set(from, to); hugPair.set(to, from); hugLead.add(from); hugLead.delete(to); for (const id of [from, to]) { hugGoals.delete(id); hugT.set(id, 0); }
   const fk = keyOfHug(from), tk = keyOfHug(to);
-  if (fk !== NOBODY && tk !== NOBODY && fk !== K_ME) { const a = bodyOf(fk), b = bodyOf(tk); a.st.h = Math.atan2(b.st.y - a.st.y, b.st.x - a.st.x); if (tk !== K_ME) b.st.h = a.st.h + Math.PI; }   // les personnages se tournent l'un vers l'autre
   if (to === net.id) {
     lullFrom = pedOfHug(from) >= 0 ? 'un passant' : net.roster.get(from)?.name ?? 'Mannequin'; releaseAll();
-    const pi = pedOfHug(from); if (pi >= 0 && pi < PED_AMB && net.online) { const q = peds[pi].st; sendNpc(pi, A_HUG, 0, 0, q.x, q.y, q.h); }   // les autres voient le câlin du promeneur
+    const pi = pedOfHug(from); if (pi >= 0 && pi < PED_AMB && net.online) { const q = peds[pi].st, g = hugGoal(q, walker.x, walker.y, true); sendNpc(pi, A_HUG, 0, 0, g.x, g.y, Math.atan2(walker.y - g.y, walker.x - g.x)); }   // les autres voient le câlin du promeneur, là où il s'arrête (T33b)
   }
   if (tk >= 0) { peds[tk].lull = HUG_MS / 1000; peds[tk].st.vx = peds[tk].st.vy = 0; }
   if ((tk >= 0 || tk === K_DUMMY) && fk !== NOBODY) npcReact(to, EV_HUGGED);   // émoji : seulement si celui qui câline a un corps ici (comme les coups)
@@ -288,6 +293,39 @@ function leadOf(k: number): Lead | null {
   Object.assign(leadTmp, { x: r.x, y: r.y, h: r.h, v: 0.8, car: r.m === 1 }); return leadTmp;             // vitesse inconnue : il garde un pas de marche
 }
 net.onHug = onHug;
+// --- Câlin face à face (T33b) : rapprochement, cap et fin du geste, pour tout corps que ce téléphone déplace (moi, promeneur, ami, Mannequin) ---
+const hugWith = new Map<number, number>();           // partenaire de mon dernier câlin → début du geste (ms) : la séparation reste douce un moment
+function endHug(id: number): void { for (const i of [id, hugPair.get(id) ?? id]) { posing.delete(i); hugPair.delete(i); hugLead.delete(i); hugGoals.delete(i); hugT.delete(i); } }
+function sweepHugs(): void { for (const [id, until] of posing) if (until <= nowMs) { posing.delete(id); hugPair.delete(id); hugLead.delete(id); hugGoals.delete(id); hugT.delete(id); } for (const [id, t0] of hugWith) if (nowMs - t0 > 6000) hugWith.delete(id); }
+// Poussée maximale (m) d'un pas de séparation entre moi et mon partenaire de câlin : nulle pendant le geste, douce ensuite (sinon le couple « saute » à 0,8 m)
+function hugPush(id: number, push: number): number {
+  const t0 = hugWith.get(id); if (t0 === undefined) return push;
+  return (posing.get(net.id) ?? 0) > nowMs && hugPair.get(net.id) === id ? 0 : Math.min(push, 1.2 * DT);
+}
+function hugPartnerPos(id: number): { x: number; y: number } | null {
+  const q = hugPair.get(id); if (q === undefined) return null;
+  const pk = keyOfHug(q); if (pk !== NOBODY) { if (pk >= 0 && !shown(pk)) return null; return bodyOf(pk).st; }
+  const r = remotes.find(o => o.id === q); return r && r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z ? r : null;
+}
+// Cap de rendu d'un joueur distant pendant le câlin : il se tourne vers son partenaire en HUG_TURN_S (son propre téléphone le fait aussi, mais 130 ms plus tard)
+function faceHug(id: number, h: number, x: number, y: number): number {
+  const until = posing.get(id) ?? 0; if (until <= nowMs) return h;
+  const p = hugPartnerPos(id); if (!p) return h;
+  const k = Math.min(1, (HUG_GESTURE_S - (until - nowMs) / 1000) / HUG_TURN_S); return lerpAngle(h, Math.atan2(p.y - y, p.x - x), k * k * (3 - 2 * k));
+}
+function stepHugs(): void {
+  sweepHugs();
+  for (const id of posing.keys()) {
+    const k = keyOfHug(id), q = hugPair.get(id); if (k === NOBODY || q === undefined) continue;   // un autre joueur : son téléphone le déplace
+    const b = bodyOf(k), st = b.st, p = hugPartnerPos(id);
+    // Interrompu (coup, voiture, plaquage, ballon, voiture prise, partenaire parti) : le geste s'arrête là, personne n'est tiré
+    if (!p || (k === K_ME && mode !== 'foot') || b.duo !== 0 || b.down > 0 || b.stag > 0 || b.tilt > 0.3 || aloft(b.fly) || lunging(b)) { endHug(id); continue; }
+    const t = hugT.get(id) ?? 0; hugT.set(id, t + DT);
+    let g = hugGoals.get(id); if (!g) { g = hugGoal(st, p.x, p.y, hugLead.has(id)); hugGoals.set(id, g); }
+    const v = hugStep(st, g, t, DT, allCarStates); pushFromProps(world.props, st, k === K_ME ? 0.42 : BODY_R); hugTurn(st, p.x, p.y, DT);
+    if (k !== K_ME) { b.amp = v; b.phase += v * DT * 4.4; }
+  }
+}
 function hug(): void {
   if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || meBody.down > 0 || busy() || flying(meBody.fly)) return;
   if (nearPlayer === SPEC_HUG && promo.indexOf(-1) < 0) return;
@@ -1072,10 +1110,11 @@ function step(): void {
     }
     else {
       if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - RISE_RATE * DT);
-      stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
+      const hugging = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);       // câlin : le stick est gelé, stepHugs me conduit (T33b)
+      if (!hugging) stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
       // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
-      for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = (0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
-      for (const r of remotes) { if (r.m !== 0) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { walker.x += dx * (0.8 - d) / d; walker.y += dy * (0.8 - d) / d; } }
+      for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = hugPush(PEDK(i), 0.8 - d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
+      for (const r of remotes) { if (r.m !== 0) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d) / d; walker.x += dx * o; walker.y += dy * o; } }
       // Percuté par une voiture de la circulation : projeté
       for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); shake = 1; break; } }
     }
@@ -1094,6 +1133,7 @@ function step(): void {
     nearBal = canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1;
     for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; nearCar = cars.length + k; } }
   }
+  stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs, mannequin), T33b
   stepConcert();
   // Pièces d'or
   if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, true)); } }
@@ -1268,7 +1308,7 @@ function renderRemotes(dt: number): void {
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
       const reel = an !== null && an.act >= ACT_HIT_HEAD;                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, duoPose(keyOfRemote(r.id), { x: r.x, y: r.y, h: r.h, phase: rv.phase, speed: r.tilt > 0 || r.fy > 0.05 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, hang: r.bh, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT, angry: r.id === DUMMY && angry(dummyMind), smile: r.id === DUMMY && dummyMind.fr > 0 && !angry(dummyMind) }), nowMs / 1000);
+      people.pose(rv.slot, duoPose(keyOfRemote(r.id), { x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || r.fy > 0.05 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, hang: r.bh, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT, angry: r.id === DUMMY && angry(dummyMind), smile: r.id === DUMMY && dummyMind.fr > 0 && !angry(dummyMind) }), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
@@ -1426,7 +1466,7 @@ if (TEST) {
       camera.updateMatrixWorld(); people.commit(px, pz, camera); renderer.render(scene, camera); return people.drawn(); },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
-    enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,
+    sync: () => { nowMs = testClock ?? performance.now(); }, hugPair, posing, endHug, enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,
     punch, acts, pedAct, punchReady: () => meBody.pcd <= 0,
     kick, kickReady: () => meBody.kcd <= 0, dummyKick: () => dummyAct('kick'),
     minds, dummyMind, crowd: () => crowdShown, A_PUNCH, A_TAKE, A_HUG, A_KICK,
