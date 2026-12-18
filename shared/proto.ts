@@ -3,7 +3,7 @@
 // Client → serveur
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
-//   { t:'claim', i, re? }  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
+//   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : 0 direct, 1 crochet)
 //   { t:'kick', to }   coup de pied (to : joueur visé, -1 dans le vide)
 //   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup de poing, 2 plaquage, 3 câlin, 4 coup de pied ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
@@ -11,7 +11,8 @@
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
 //   { t:'s', p:[[id,m,x,y,h,car,steer]...], c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
-//   { t:'claimed', i, ok }
+//   { t:'claimed', i, ok, k? }   k : réponse à claimAi, i est alors la place de réserve attribuée
+//   (dans 's' : c[j][4] = k * 1000 + gen pour une place de réserve, la voiture automatique d'origine et sa teinte ; a[k] = -1 si partie ; g : teintes)
 //   { t:'board', l:[[name,time]...] }
 //   { t:'tag', it }   jeu du chat : identifiant du chat (-1 s'il n'y a pas assez de joueurs)
 //   { t:'prop', i, dx, dy }   mobilier renversé (aussi envoyé par le client qui le renverse)
@@ -43,6 +44,25 @@ export const CAR_SPAWNS: [number, number, number, number][] = [
   [51.2, 58, Math.PI / 2, 0x8e6fc9],
   [-51.2, -34, -Math.PI / 2, 0x3fb3a6],
 ];
+
+// T21 : places de réserve pour les voitures prises à la circulation ; une fois prise, une voiture automatique devient une voiture
+// partagée comme les autres. Cachées hors du monde tant qu'elles ne servent pas. Plafond du parc : 6 + 4 + 12 = 22 voitures.
+export const SPARE_CARS = 4;
+const SPARE_Y = -9500;
+export const CAR_SLOTS: [number, number, number, number][] = [...CAR_SPAWNS, ...Array.from({ length: SPARE_CARS }, (_, j): [number, number, number, number] => [0, SPARE_Y - j * 20, 0, 0x888888])];
+export const spareHidden = (y: number) => y < SPARE_Y / 2;
+// Place de réserve pour une voiture prise : une libre (cachée) d'abord, sinon la réserve inoccupée la plus éloignée de tout le
+// monde, à plus de 40 m (elle disparaît hors de vue). -1 si aucune.
+export function pickSpare(cars: readonly { x: number; y: number; owner: number }[], people: readonly { x: number; y: number }[]): number {
+  let best = -1, bestD = 40;
+  for (let j = CAR_SPAWNS.length; j < cars.length; j++) {
+    const c = cars[j]; if (c.owner !== -1) continue;
+    if (spareHidden(c.y)) return j;
+    let d = 1e9; for (const p of people) d = Math.min(d, Math.hypot(p.x - c.x, p.y - c.y));
+    if (d > bestD) { bestD = d; best = j; }
+  }
+  return best;
+}
 
 export const PLAYER_COLORS = [0xe9b548, 0xd8583f, 0x3f78c9, 0x5aa469, 0x8e6fc9, 0x3fb3a6, 0xe07fa5, 0xf2f2f2];
 
