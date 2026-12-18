@@ -581,3 +581,32 @@ Décision de l'orchestrateur : chaque vue ≤ +3 % de temps de frame. Coupes et 
 - Fusion de `claude/great-faraday-lhth7x` (e67ea7f) : conflits PLAN/PROGRESS résolus en gardant les deux côtés.
 
 Mesures (A/B apparié, 40 paires, médiane, base = build de e67ea7f) : jeu oeil-île +0,6 %, est +2,3, ouest +0,9, départ +0,7, nord +0,7 ; caméras fixes oeil-île +0,2, oblique −0,3, île +0,8, palais +2,6, guérite +1,9, obélisque −0,1. Appels de dessin +0…+1 (dorures : 98/51/52/109/81/109), triangles max 268,2k, page 3 612 492 → 3 627 920 octets (+15,4 ko). tsc propre, vitest 112, env/shots/dorures/mobilier/cast/perf sans erreur de page.
+
+## T7 — corrections de la revue (18 déc., branche `t7-fix`, depuis d64793b)
+
+Fait :
+- **Pierre de taille** (`pierre.ts` : `STONE_FN`, `stoneShader`) : appareil calculé dans le shader, sans texture — assises de 50 cm, blocs de 1 m décalés d'un demi-bloc, joint fin adouci selon `fwidth`, teinte (±7 %) et nuance chaude/froide par bloc (hachage sans sinus). Projection par axe dominant de la normale en repère local (décalage par instance), ou en cylindre pour le mur du bassin : attribut `aArc` (angle en tours, tiré de l'u de la `LatheGeometry`, déroulé par pièce pour pilastres et médaillons), longueur d'arc arrondie à un nombre entier de blocs → pas de couture. Branché dans `grimeMaterial` (guérites, balustrades, mur des Tuileries ; avant la patine D-5, gardée ; exclus : peinture blanche, vitres sombres, balustres), dans `basinMat` (bassins) et `vcStone` (plate-forme de l'obélisque).
+- **Occlusion ambiante** : `grimeMaterial` assombrit le pied (−22 % au sol, sur 50 cm) et une bande de 45 cm sous `tops[0]` ; le bassin a un rang de sommets de plus (0,66 m) et des couleurs de sommet assombries au pied et sous la margelle en surplomb.
+- **Ordre de dessin** : `basinMat` et `vcStone` sont créés au niveau du module, avant `groundMat`. three.js trie les opaques par numéro de matériau avant la profondeur ; créé après le sol, le mur du bassin laissait le shader du sol tourner sous lui (+15 % mesuré sur un gros plan, à géométrie et images identiques). Piste générale en B54.
+- **Figures, niveau lointain** : `Sculpt.mesh(cell, clipY, grow)` (champ gonflé de `grow`) ; `SCULPT.tritonFar/nereidFar` (maille 13 cm, +1,6 cm, ~470 tri.), `statueFar` (16 cm, +2 cm, ~500 tri. couronne comprise), calculés au chargement (quelques ms chacun en Node). `fountainMetal().far` et `pavilionStatue(false)` les utilisent : plus de blocs de rocher ni de figures en cylindres. `seatedFigure` supprimée.
+- **Figures sous la vasque basse** : `SCULPT.basin` = allégorie de bronze à couronne et rame dorées (15 cm, +2 cm, ~540 tri.), aux deux niveaux.
+- **Couronne murale** : en géométrie ordinaire (`solid`) et non plus dans le champ (les créneaux de 5 cm fondaient à la maille de 8 cm en tronc de cône) : muraille, cordon, tours rondes, merlons ; centrée sur la tête (`body()` renvoie le centre de la tête).
+- **Proues** : coque en grille indexée → normales lissées ; pont à part, arête vive.
+- **`__game.shot`** : `world.update` reçoit la position de la caméra (niveaux de détail et ombre autour d'elle).
+- **Tri hors champ** : `lodSet` ne force plus `frustumCulled = false` ; `computeBoundingSphere()` à chaque réaffectation et après le calcul différé du niveau proche.
+- Nettoyage : en-tête de `sculpture.ts` (chiffres mesurés), commentaire du bump dans `pierre.ts`, `mk` à usage unique supprimé.
+- `test/env.mjs` : vues de la fontaine sud prises de l'ouest (l'emprise de chantier D-6 est à l'est), + `fontaine-mi` (~27 m, niveau lointain), `statue-mi` (~31 m), `bassin-mur`, `balustrade`, `obelisque-socle`, `rostrale-socle` ; draw calls et triangles relevés joueur posé à chaque endroit. `test/ab.mjs` (nouveau) : A/B apparié de deux builds, 9 vues de jeu et caméras fixes.
+
+Essayé puis retiré (coût) :
+- Grain par lecture de la texture de détail du sol (canaux dalles, asphalte, gravier) : +3 à +5 % sur les gros plans en SwiftShader, même avec `textureLod` (pas d'anisotrope) ; remplacé par l'appareil calculé.
+- Appareil sur les socles des colonnes rostrales dans `vcMetal` (matière dédiée) : tout pixel de métal payait la branche, +3 % sur la vue de jeu est (lampadaires) → retiré (B53).
+- `ground.renderOrder = 1` (sol dessiné après tous les opaques) : pas de gain net mesurable, bruit fort ; retiré (B54).
+
+Mesures (SwiftShader, machine partagée, charge ≈ 3,5 ; base = build de d64793b) :
+- Page : 3 632 884 → 3 634 754 octets (+1,9 kB).
+- Draw calls et triangles, joueur posé à chaque vue d'`env.mjs` (base → après) : triton 73 → 71 (193,5k → 192,4k), fontaine-pied 80 → 78, fontaine 78 → 75, fontaine-mi 75 → 74 (191,4k → 195,7k), bassin-mur 78 → 76, balustrade 57 → 55 (161,2k → 153,3k), obelisque-socle 69 → 69 (193,5k → 198,4k), rostrale-socle 103 → 101 (360,7k → 362,8k), statue 96 → 95 (230,9k → 234,4k), statue-loin 92 → 92, statue-mi 87 → 87, guerite-mur 96 → 95, rostrale-proues 103 → 101, obelisque-fut 69 → 69, obelisque 89 → 89, palais-oblique 83 → 81, palais-pres 88 → 86, palais-corniche 87 → 86. `dorures.mjs` : 98 / 51 / 51 / 109 / 80 / 108.
+- Temps d'image (A/B apparié, 16 paires, médiane ; A/A à 8 paires ±5–8 %) : jeu oeil-île +1,4 %, est −0,3, ouest +1,2, départ +0,5, nord +0,4 ; caméras fixes oblique +1,0, île −0,2, palais −3,7, guérite −5,3, obélisque −1,2, statue −4,8, bassin +1,1, balustrade +0,4, fontaine −1,4.
+
+Contrôles : tsc ; vitest 115 ; env, shots, dorures, mobilier, sol, cast, perf sans erreur de page. Avant/après : `qa/env-*-avant.jpg` / `qa/env-*-apres.jpg` (avant = build de d64793b, ancienne règle de LOD de `shot`).
+
+Non vérifié : rien sur iPhone ; le calcul des figures lointaines au chargement (~30 ms en Node pour les quatre) n'est pas mesuré sur téléphone.

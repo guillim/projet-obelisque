@@ -1,7 +1,7 @@
 // Pierre gravée (T7) : fût de l'obélisque en granit rose, trois colonnes de signes en creux par face (la centrale plus large et plus
 // marquée, comme sur l'original), cartouches, filets, épaufrures, coulures. Signes abstraits inventés, aucun hiéroglyphe recopié.
-// Le creux est peint (fond sombre, arête claire décalée côté lumière) : une carte de relief (`bumpMap`) a été essayée puis retirée,
-// son coût d'image dépassait le budget pour un gain visible seulement de très près.
+// Le creux est peint (fond sombre, arête claire décalée côté lumière), sans carte de relief.
+// Plus bas : la surface de la pierre de taille (teinte par bloc, joints d'appareil) partagée par les matériaux de pierre.
 import * as THREE from 'three';
 
 type G = CanvasRenderingContext2D;
@@ -36,8 +36,7 @@ function glyph(g: G, k: number, x: number, y: number, s: number, r: () => number
 /** Atlas du fût : 4 faces côte à côte (u de 0 à 1 autour de la pyramide tronquée), v le long des 22 m. */
 export function obeliskTexture(): THREE.CanvasTexture {
   const W = 1024, H = 2048, F = W / 4;
-  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-  const cc = mk(), g = cc.getContext('2d')!;
+  const cc = document.createElement('canvas'); cc.width = W; cc.height = H; const g = cc.getContext('2d')!;
   const r = rng(21);
   // granit rose-gris : grain, cristaux sombres et clairs, nuances par plaques
   g.fillStyle = '#c29685'; g.fillRect(0, 0, W, H);
@@ -81,4 +80,42 @@ export function obeliskTexture(): THREE.CanvasTexture {
   const out = document.createElement('canvas'); out.width = 512; out.height = 1024; out.getContext('2d')!.drawImage(cc, 0, 0, 512, 1024);
   const map = new THREE.CanvasTexture(out); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   return map;
+}
+
+// ---------- Pierre de taille (T7, revue) ----------
+// Les murs de bassin, guérites, balustrades, socles et plinthes étaient des aplats crème. Sans texture : appareil calculé dans le
+// shader (assises de 50 cm, blocs de 1 m à joints décalés d'un demi-bloc, joint fin adouci selon la taille du pixel), teinte et
+// nuance chaude ou froide par bloc (hachage sans sinus). Une lecture de la texture de détail du sol pour le grain a été essayée :
+// +3 à +5 % de temps d'image sur les gros plans en émulation (filtrage trilinéaire), retirée. Aucun draw call.
+
+/** GLSL : `stoneSurf( q, joints )` → facteur de couleur, q coordonnées projetées en mètres, joints de 0 (teinte seule) à 1 (appareil) ;
+ *  `stoneBoxUv( p, n )` projette selon l'axe dominant de la normale. */
+export const STONE_FN = `
+vec3 stoneSurf( vec2 q, float joints ) {
+	vec2 b = q * vec2( 1.0, 2.0 ); b.x += 0.5 * mod( floor( b.y ), 2.0 );
+	vec2 f = ( 0.5 - abs( fract( b ) - 0.5 ) ) * vec2( 1.0, 0.5 ), w = fwidth( q );
+	float jn = joints * ( 1.0 - smoothstep( 0.003, 0.008 + max( w.x, w.y ) * 1.5, min( f.x, f.y ) ) );
+	vec3 h = fract( floor( b ).xyx * 0.1031 ); h += dot( h, h.yzx + 33.33 );
+	float tn = fract( ( h.x + h.y ) * h.z ) - 0.5, tw = fract( h.x * h.z * 7.0 ) - 0.5;
+	return ( 1.0 + tn * 0.14 - jn * 0.38 ) * vec3( 1.0 + tw * 0.06, 1.0, 1.0 - tw * 0.08 );
+}
+vec2 stoneBoxUv( vec3 p, vec3 n ) { vec3 a = abs( n ); return a.y > max( a.x, a.z ) ? p.xz : ( a.x > a.z ? p.zy : p.xy ); }`;
+
+/**
+ * Branche la surface de pierre dans un matériau Lambert ou Standard (dans `onBeforeCompile`, avant ou après d'autres retouches) :
+ * `mode` « box » (projection par axe dominant) ou « cyl » (autour de l'axe y local : la géométrie porte `aArc`, angle en tours de
+ * 0 à 1 calculé sur le CPU, sans couture ; `k` mètres d'arc par tour, multiple de la longueur d'un bloc pour que l'appareil se referme).
+ * `joints` : expression GLSL, 0 (teinte par bloc seule) à 1 ; `cond` : expression GLSL qui limite l'effet (matières de pierre).
+ */
+export function stoneShader(sh: { vertexShader: string; fragmentShader: string }, joints: string, mode: 'box' | 'cyl' = 'box', k = 0, cond = ''): void {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;' + (mode === 'cyl' ? '\nattribute float aArc;' : ''))
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+	vSP = ${mode === 'cyl' ? 'vec3( aArc * ' + k.toFixed(3) + ', position.y, length( position.xz ) )' : 'position'}; vSN = normal;
+	#ifdef USE_INSTANCING
+	vSP.xz += instanceMatrix[ 3 ].xz * 0.37;                                    // décalage par instance : appareils différents
+	#endif`);
+  const uv = mode === 'cyl' ? 'vec2( vSP.x, abs( vSN.y ) > 0.7 ? vSP.z : vSP.y )' : 'stoneBoxUv( vSP, vSN )';
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;' + STONE_FN)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+	${cond ? `if ( ${cond} )` : ''} diffuseColor.rgb *= stoneSurf( ${uv}, ${joints} );`);
 }

@@ -175,14 +175,18 @@ export const CONSOLE_GLOW: [number, number] = [0.62, 4.21];   // (avancée z, ha
  *  flancs renflés ; éperon à la flottaison, étrave enroulée en volute. Vers +x, centrée en y = 0. */
 function prowHull(): THREE.BufferGeometry {
   const st = [[0.26, 0.17, 0.24], [0.44, 0.165, 0.245], [0.6, 0.12, 0.2], [0.72, 0.06, 0.14], [0.8, 0.012, 0.08]];   // x, demi-largeur, creux
-  const J = 5, pos: number[] = [], ring = (x: number, w: number, h: number) => { const r: number[][] = [];
+  const J = 5, ring = (x: number, w: number, h: number) => { const r: number[][] = [];
     for (let j = 0; j <= J; j++) { const t = Math.PI * j / J; r.push([x, 0.11 - h * Math.sin(t) * (1 - 0.25 * Math.cos(t) ** 2), w * Math.cos(t) * (1 + 0.12 * Math.sin(t))]); } return r; };
-  const R = st.map(([x, w, h]) => ring(x, w, h)), q = (a: number[], b: number[], c: number[], d: number[]) => pos.push(...a, ...c, ...b, ...a, ...d, ...c);
-  for (let i = 0; i + 1 < R.length; i++) {
-    for (let j = 0; j < J; j++) q(R[i][j], R[i + 1][j], R[i + 1][j + 1], R[i][j + 1]);
-    q(R[i][J], R[i + 1][J], R[i + 1][0], R[i][0]);                                        // pont
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+  const R = st.map(([x, w, h]) => ring(x, w, h));
+  // coque : grille indexée (sommets partagés) → normales lissées, la carène se lit galbée et non à facettes (revue T7)
+  const pos = R.flat().flat(), idx: number[] = [], v = (i: number, j: number) => i * (J + 1) + j;
+  for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < J; j++) idx.push(v(i, j), v(i + 1, j + 1), v(i + 1, j), v(i, j), v(i, j + 1), v(i + 1, j + 1));
+  const hull = new THREE.BufferGeometry(); hull.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hull.setIndex(idx); hull.computeVertexNormals();
+  // pont : plat, arête vive avec la coque
+  const deck: number[] = [];
+  for (let i = 0; i + 1 < R.length; i++) { const a = R[i][J], b = R[i + 1][J], c = R[i + 1][0], d = R[i][0]; deck.push(...a, ...c, ...b, ...a, ...d, ...c); }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(deck, 3)); dg.computeVertexNormals();
+  return mergeGeometries([hull.toNonIndexed(), dg])!;
 }
 const PROW: MP[] = [
   [prowHull(), GOLD, MAT.gold],
@@ -313,48 +317,18 @@ export function pedestalBox(w: number, h: number): THREE.BufferGeometry {
 
 // ---------- Figures sculptées ----------
 
-/** Figure assise drapée (face vers +x, pieds au sol en y = 0, siège à 0,45) : jambes, drapé, buste, tête à couronne,
- *  un bras sur un attribut (bouclier, rame), l'autre tenant un poisson ou posé. Échelle 1 ≈ une personne. */
-function seatedFigure(body: number, attr: number, attrMat: number, opts: { fish?: boolean; crown?: boolean } = {}): MP[] {
-  const bm = attrMat === MAT.gold ? MAT.bronze : MAT.stone;   // bronze si l'attribut est doré, sinon pierre
-  const P: MP[] = [];
-  for (const z of [-0.11, 0.11]) {
-    P.push([limb(V(-0.05, 0.52, z), V(0.4, 0.56, z * 1.15), 0.1, 0.075), body, bm]);
-    P.push([limb(V(0.42, 0.55, z * 1.15), V(0.47 + (z > 0 ? 0.06 : -0.04), 0.08, z * 1.2), 0.065, 0.05), body, bm]);
-    P.push([box(0.22, 0.07, 0.09, 0.55 + (z > 0 ? 0.06 : -0.04), 0.035, z * 1.2), body, bm]);
-  }
-  P.push([box(0.5, 0.07, 0.36, 0.17, 0.62, 0).rotateZ(-0.04), body, bm]);                      // drapé sur les cuisses
-  P.push([box(0.05, 0.5, 0.36, 0.45, 0.32, 0).rotateZ(0.1), body, bm]);                       // drapé qui tombe entre les genoux
-  P.push([lathe([[0.16, 0.5], [0.18, 0.64], [0.15, 0.8], [0.19, 1.0], [0.14, 1.11], [0.05, 1.16]], 7).scale(0.8, 1, 1).rotateZ(-0.06).translate(-0.06, 0, 0), body, bm]);
-  P.push([cyl(0.045, 0.055, 0.12, 5, -0.02, 1.18, 0, true), body, bm]);
-  P.push([ball(0.105, -0.02, 1.3, 0, 1, 1.15, 0.92, 7, 5), body, bm]);
-  if (opts.crown) P.push([cyl(0.105, 0.1, 0.1, 7, -0.02, 1.42, 0, true), attr, attrMat]);
-  // bras gauche (-z) posé sur un bouclier rond
-  P.push([limb(V(-0.06, 1.05, -0.19), V(-0.02, 0.8, -0.26), 0.05, 0.042), body, bm], [limb(V(-0.02, 0.8, -0.26), V(0.16, 0.66, -0.3), 0.042, 0.035), body, bm]);
-  P.push([cyl(0.24, 0.24, 0.04, 9, 0, 0, 0).rotateX(Math.PI / 2).rotateY(0.25).translate(0.08, 0.42, -0.37), body, bm]);
-  P.push([new THREE.TorusGeometry(0.24, 0.022, 3, 9).rotateY(0.25).translate(0.08, 0.42, -0.35), attr, attrMat]);
-  // bras droit : vers l'avant, tient un poisson doré (bouche vers l'avant et le haut) ou une rame
-  P.push([limb(V(-0.06, 1.05, 0.19), V(0.12, 0.86, 0.25), 0.05, 0.042), body, bm], [limb(V(0.12, 0.86, 0.25), V(0.34, 0.86, 0.16), 0.042, 0.035), body, bm]);
-  if (opts.fish) {
-    P.push([ball(0.1, 0, 0, 0, 2.2, 0.9, 0.8).rotateZ(0.5).translate(0.5, 0.82, 0.1), attr, attrMat]);
-    P.push([cone(0.14, 0.24, 4).scale(1, 1, 0.25).rotateZ(1.9).translate(0.28, 0.69, 0.1), attr, attrMat]);
-  } else P.push([limb(V(0.3, 0.2, 0.2), V(0.36, 1.5, 0.12), 0.022, 0.022, 4), attr, attrMat]);
-  return P;
-}
 /** Position (repère de la figure, échelle 1) de la bouche du poisson, d'où part le jet. */
 export const FISH_MOUTH = V(0.72, 0.98, 0.1);
 
 /** Statue assise des guérites : figure drapée couronnée sur bloc brut à feuillage, pierre gris-brun plus sale que la balustrade.
- *  `near` (T7) : allégorie modelée par champ de distance ; sinon la figure simple (niveau lointain). */
+ *  Allégorie modelée par champ de distance (T7) : `near` à la maille fine, sinon la version grossière du même champ (niveau lointain). */
 export function pavilionStatue(near = false): THREE.BufferGeometry {
-  const S = 2.3, st = 0xbcb19c, P: MP[] = [
+  const S = 2.3, P: MP[] = [
     [box(1.5, 1.0, 1.7, -0.2, 7.0, 0), 0xb3a891, MAT.stone],
     [ball(0.32, 0.55, 7.45, 0.7, 1.2, 0.7, 1, 6, 4), 0x9c9a84, MAT.stone], [ball(0.28, -0.6, 7.5, -0.7, 1, 0.8, 1.2, 6, 4), 0x9c9a84, MAT.stone], [ball(0.26, 0.85, 6.85, -0.6, 1, 0.8, 1, 6, 4), 0x9c9a84, MAT.stone],
   ];
   const M = new THREE.Matrix4().makeScale(S, S, S).premultiply(new THREE.Matrix4().makeTranslation(0, 7.5 - 0.45 * S, 0));
-  if (near) return mergeGeometries([indexed(mparts(P)), SCULPT.statue().clone().applyMatrix4(M)])!;
-  for (const [g, c, m] of seatedFigure(st, 0xb2a78f, MAT.stone, { crown: true })) P.push([g.applyMatrix4(M), c, m]);
-  return mparts(P);
+  return mergeGeometries([indexed(mparts(P)), (near ? SCULPT.statue() : SCULPT.statueFar()).clone().applyMatrix4(M)])!;
 }
 
 // ---------- Fontaines ----------
@@ -364,15 +338,22 @@ const SEAT = 1.12;
 /** Niveau de l'eau du bassin (0,82 m) dans le repère des grandes figures (échelle 1,45) : rien n'est maillé dessous. */
 const CLIP = (0.8 - (SEAT - 0.45 * 1.45)) / 1.45;
 const lazy = <T>(f: () => T) => { let v: T | undefined; return () => (v ??= f()); };
-/** Figures sculptées (niveau proche), calculées une fois, à la demande : `scene.ts` les prépare une par tâche après le premier rendu. */
+/** Figures sculptées, calculées une fois, à la demande. Niveau proche (maille 8 cm) : `scene.ts` les prépare une par tâche après le
+ *  premier rendu. Niveau lointain (revue T7) : le même champ à maille grossière, un peu gonflé, ~300 à 500 triangles, calculé au
+ *  chargement (quelques ms) ; la silhouette ne change pas au passage. `basin` : les quatre allégories de bronze sous la vasque basse,
+ *  à demi cachées, en version grossière aux deux niveaux. */
 export const SCULPT = {
   triton: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.08, CLIP)),
   nereid: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.08, CLIP)),
   statue: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.08)),
+  tritonFar: lazy(() => triton(0x41503f, GOLD, 0x50584c, 0.13, CLIP, 0.016)),
+  nereidFar: lazy(() => nereid(0x41503f, GOLD, 0x50584c, 0.13, CLIP, 0.016)),
+  statueFar: lazy(() => allegory(0xbcb19c, MAT.stone, 0xb2a78f, MAT.stone, 0.16, 0.02)),
+  basin: lazy(() => allegory(BRONZE, MAT.bronze, GOLD, MAT.gold, 0.15, 0.02)),
 };
 
 /** Bronze, dorures et figures d'une fontaine, en mètres, centrée sur l'origine. FS = échelle radiale (diamètre réel du bassin).
- *  Deux niveaux de détail (T7) : `near` porte les figures sculptées (tritons et néréides sur rochers, modelés par champ de distance), `far` les figures simples d'avant ; le socle, les vasques et les dorures sont communs. */
+ *  Deux niveaux de détail (T7) : `near` porte les figures sculptées (tritons et néréides sur rochers, modelés par champ de distance), `far` les mêmes à maille grossière ; le socle, les vasques, les dorures et les figures sous la vasque sont communs. */
 export function fountainMetal(FS: number): { near: () => THREE.BufferGeometry; far: THREE.BufferGeometry; mouths: THREE.Vector3[] } {
   const fs = (pts: [number, number][]) => pts.map(([r, y]) => [r * FS, y] as [number, number]);
   const P: MP[] = [
@@ -390,12 +371,12 @@ export function fountainMetal(FS: number): { near: () => THREE.BufferGeometry; f
   ];
   // coquilles dorées au bord de la vasque basse
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P.push([ball(0.12, 0, 0, 0, 1, 0.7, 0.45, 6, 4).translate(0, 3.92, 4.3 * FS).rotateY(a), GOLD, MAT.gold]); }
-  const far: MP[] = [], nearM: [() => THREE.BufferGeometry, THREE.Matrix4][] = [];
+  const far: THREE.BufferGeometry[] = [], basinFigs: THREE.BufferGeometry[] = [], nearM: [() => THREE.BufferGeometry, THREE.Matrix4][] = [];
   // quatre figures assises au pied, sous la vasque basse, tournées vers l'extérieur
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4, M = new THREE.Matrix4().makeRotationY(a), S = new THREE.Matrix4().makeScale(1.25, 1.25, 1.25).premultiply(new THREE.Matrix4().makeTranslation(1.72, 0.5, 0)).premultiply(M);
     P.push([box(0.55, 0.56, 0.7, 1.6, 0.78, 0).applyMatrix4(M), BRONZE, MAT.bronze]);
-    for (const [g, c, m] of seatedFigure(BRONZE, GOLD, MAT.gold, { crown: true })) P.push([g.applyMatrix4(S), c, m]);   // à demi cachées : figure simple aux deux niveaux
+    basinFigs.push(SCULPT.basin().clone().applyMatrix4(S));   // à demi cachées : version grossière aux deux niveaux
   }
   // six grandes figures sur rochers dans le bassin, tournées vers l'extérieur, un poisson doré qui crache ; proue dorée au pied de chaque rocher.
   // De près : tritons barbus à queue enroulée et néréides drapées en alternance, sur rochers modelés.
@@ -403,30 +384,33 @@ export function fountainMetal(FS: number): { near: () => THREE.BufferGeometry; f
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3, M = new THREE.Matrix4().makeRotationY(-a), R = 6.2 * FS, s = 1.45;
     const S = new THREE.Matrix4().makeScale(s, s, s).premultiply(new THREE.Matrix4().makeTranslation(R - 0.1, SEAT - 0.45 * s, 0)).premultiply(M);
-    far.push([box(1.0, SEAT - 0.37, 1.1, R - 0.05, (SEAT + 0.37) / 2, 0).rotateY(-a), 0x50584c, MAT.stone]);
     P.push([cone(0.2, 0.9, 4).rotateZ(-Math.PI / 2).scale(1, 1.2, 0.6).translate(R + 0.75, 0.88, 0).rotateY(-a), GOLD, MAT.gold]);
-    for (const [g, c, m] of seatedFigure(0x41503f, GOLD, MAT.gold, { fish: true })) far.push([g.applyMatrix4(S), c, m]);
+    far.push((i % 2 ? SCULPT.nereidFar : SCULPT.tritonFar)().clone().applyMatrix4(S));
     nearM.push([i % 2 ? SCULPT.nereid : SCULPT.triton, S]);
     mouths.push(FISH_MOUTH.clone().applyMatrix4(S));
   }
-  const base = indexed(mparts(P));
-  return { near: () => mergeGeometries([base, ...nearM.map(([g, m]) => g().clone().applyMatrix4(m))])!, far: mergeGeometries([base, indexed(mparts(far))])!, mouths };
+  const base = mergeGeometries([indexed(mparts(P)), ...basinFigs])!;
+  return { near: () => mergeGeometries([base, ...nearM.map(([g, m]) => g().clone().applyMatrix4(m))])!, far: mergeGeometries([base, ...far])!, mouths };
 }
 
 /** Mur du bassin (Lambert, couleurs RGB) : calcaire chaud à pierres de teinte inégale, coulures, pilastres surmontés de pommes de pin
- *  bronze-vert, médaillons ronds, margelle et paroi intérieure mouillées (plus sombres), fond sombre. */
+ *  bronze-vert, médaillons ronds, margelle et paroi intérieure mouillées (plus sombres), fond sombre. Occlusion ambiante dans les
+ *  couleurs de sommet (revue T7) : pied du mur et bande sous la margelle en surplomb (un rang de sommets de plus à 0,66 m la borne). */
 export function basinGeo(FS: number): THREE.BufferGeometry {
   const col = new THREE.Color(), stone = new THREE.Color(0xd9c8a3), wet = new THREE.Color(0x8c8270), floor = new THREE.Color(0x46524b);
-  const g0 = lathe([[9.9, 0], [9.9, 0.16], [9.76, 0.22], [9.74, 0.8], [9.98, 0.86], [9.98, 1.0], [9.6, 1.06], [9.16, 1.02], [9.04, 0.9], [8.96, 0.84], [8.92, 0.5], [0, 0.5]].map(([r, y]) => [r * FS, y] as [number, number]), 40).toNonIndexed();
+  const g0 = lathe([[9.9, 0], [9.9, 0.16], [9.76, 0.22], [9.745, 0.66], [9.74, 0.8], [9.98, 0.86], [9.98, 1.0], [9.6, 1.06], [9.16, 1.02], [9.04, 0.9], [8.96, 0.84], [8.92, 0.5], [0, 0.5]].map(([r, y]) => [r * FS, y] as [number, number]), 40).toNonIndexed();
   const p = g0.attributes.position, c = new Float32Array(p.count * 3);
   const h = (i: number) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z) / FS, blk = Math.floor((Math.atan2(x, z) + Math.PI) / (Math.PI * 2) * 30 + 0.5);
     if (y < 0.51 && r < 8.93) col.copy(floor).multiplyScalar(0.9 + 0.2 * h(blk + 50) * (r / 9));
     else { col.copy(stone).multiplyScalar(0.92 + 0.12 * h(blk)); if (h(blk + 9) < 0.3 && r > 9.7 && y < 0.82) col.multiplyScalar(0.86 + 0.25 * y / 0.8);   // coulures grises
-      if (r < 9.3) col.lerp(wet, r < 9.1 ? 0.75 : 0.45); if (y < 0.2) col.multiplyScalar(0.85); }
+      if (r < 9.3) col.lerp(wet, r < 9.1 ? 0.75 : 0.45); if (y < 0.2) col.multiplyScalar(y < 0.01 ? 0.72 : 0.85);
+      if (r > 9.7 && r < 9.78 && y > 0.75 && y < 0.85) col.multiplyScalar(0.68); }                                     // sous la margelle
     c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b;
   }
+  // angle en tours (0 à 1) pour l'appareil du mur (`stoneShader` en cylindre) : u du tour, sans la couture d'un atan par pixel
+  g0.setAttribute('aArc', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => g0.attributes.uv.getX(i)), 1));
   g0.deleteAttribute('uv'); g0.setAttribute('color', new THREE.BufferAttribute(c, 3));
   const parts: [THREE.BufferGeometry, number][] = [];
   for (let i = 0; i < 12; i++) {
@@ -438,7 +422,11 @@ export function basinGeo(FS: number): THREE.BufferGeometry {
     parts.push([new THREE.CircleGeometry(0.18, 12).translate(0, 0.52, R + 0.04).rotateY(b), 0xd2c19b]);
   }
   const rest = mergeGeometries(parts.map(([g, cc]) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); col.setHex(cc); const a = new Float32Array(n.attributes.position.count * 3);
-    for (let i = 0; i < a.length; i += 3) { a[i] = col.r; a[i + 1] = col.g; a[i + 2] = col.b; } n.setAttribute('color', new THREE.BufferAttribute(a, 3)); return n; }))!;
+    for (let i = 0; i < a.length; i += 3) { a[i] = col.r; a[i + 1] = col.g; a[i + 2] = col.b; } n.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    // angle en tours, déroulé à partir du premier sommet de la pièce (le médaillon à 360° chevauche la couture)
+    const q = n.attributes.position, a0 = Math.atan2(q.getX(0), q.getZ(0)), t = (a0 / (Math.PI * 2) + 1) % 1;
+    const da = (i: number) => { const d = Math.atan2(q.getX(i), q.getZ(i)) - a0; return d - Math.PI * 2 * Math.round(d / (Math.PI * 2)); };   // comme LatheGeometry : φ = atan2(x, z)
+    n.setAttribute('aArc', new THREE.BufferAttribute(Float32Array.from({ length: q.count }, (_, i) => t + da(i) / (Math.PI * 2)), 1)); return n; }))!;
   return mergeGeometries([g0, rest])!;
 }
 

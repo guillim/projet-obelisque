@@ -3,7 +3,9 @@
 // comme un modelé continu (épaules, genoux, drapé à plis) au lieu d'un assemblage de cylindres.
 // Couleur et matière par sommet : celles de la primitive la plus proche ; une occlusion ambiante tirée du champ assombrit
 // les creux (aisselles, plis, entre les jambes), ce qui donne au bronze et à la pierre leur lecture de sculpture sans texture.
-// Tout est généré par code (aucun asset). Coût : quelques dizaines de ms au chargement, ~3 à 5 k triangles par figure (niveau proche).
+// Tout est généré par code (aucun asset). Deux niveaux tirés du même champ : proche (maille 8 cm, ~0,9 à 1,4 k triangles, 20 à
+// 45 ms de calcul, fait après le chargement, une figure par tâche) et lointain (maille de 13 à 16 cm, champ gonflé de 1,5 à 2 cm pour
+// garder bras et rame, ~0,3 à 0,8 k triangles couronne comprise, quelques ms au chargement) : même silhouette aux deux niveaux.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -75,7 +77,7 @@ export class Sculpt {
   /** Champ complet : union douce (polynôme) de toutes les primitives dans l'ordre. */
   /** `list` : primitives retenues pour ce bloc de la grille (les autres sont à plus de 12 cm et ne changent pas le signe). */
   field(x: number, y: number, z: number, list: Prim[] = this.prims): number {
-    let d = 0.12;
+    let d = 0.12 + this.grow;
     for (const p of list) {
       if (x < p.lo[0] - 0.12 || y < p.lo[1] - 0.12 || z < p.lo[2] - 0.12 || x > p.hi[0] + 0.12 || y > p.hi[1] + 0.12 || z > p.hi[2] + 0.12) continue;
       const e = p.d(x, y, z);
@@ -83,11 +85,14 @@ export class Sculpt {
       const h = Math.max(p.k - Math.abs(d - e), 0) / p.k;
       d = Math.min(d, e) - h * h * p.k * 0.25;
     }
-    return d;
+    return d - this.grow;
   }
+  /** Gonflement du champ (m) : au niveau lointain, épaissit les pièces fines plus minces que la maille. */
+  grow = 0;
 
   /** Polygonisation « surface nets » à la maille `cell`, rien sous `clipY` (partie immergée, invisible) ; renvoie une géométrie (position, normale, couleur RGBA, A = matière), indexée. */
-  mesh(cell: number, clipY = -1e9): THREE.BufferGeometry {
+  mesh(cell: number, clipY = -1e9, grow = 0): THREE.BufferGeometry {
+    this.grow = grow;
     const lo: V = [1e9, 1e9, 1e9], hi: V = [-1e9, -1e9, -1e9];
     for (const p of this.prims) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p.lo[a]); hi[a] = Math.max(hi[a], p.hi[a]); }
     for (let a = 0; a < 3; a++) { lo[a] -= cell * 2; hi[a] += cell * 2; }
@@ -163,7 +168,7 @@ export class Sculpt {
 interface Pose { armL: [V, V, V]; armR: [V, V, V]; legs?: boolean; legR?: [V, V]; female?: boolean; beard?: boolean; lean?: number; turn?: number }
 
 /** Tronc, tête et bras d'une figure assise ; jambes nues ou non selon la pose. `col` : matière du corps. */
-function body(s: Sculpt, p: Pose): void {
+function body(s: Sculpt, p: Pose): V {
   const f = p.female ?? false, t = p.turn ?? 0, ln = p.lean ?? 0;
   const tw = (x: number, y: number, z: number): V => { const yy = y - 0.56; return [x * Math.cos(t) - z * Math.sin(t) + ln * yy, y, x * Math.sin(t) + z * Math.cos(t)]; };   // torsion du buste et inclinaison
   s.ell([-0.03, 0.57, 0], [0.15, 0.11, 0.17], undefined, 0.06);                                                   // bassin
@@ -195,6 +200,7 @@ function body(s: Sculpt, p: Pose): void {
     s.ell([kn[0] - 0.035, kn[1] - 0.15, kn[2]], [0.05, 0.1, 0.05], undefined, 0.04);                             // mollet
     s.cap(an, [an[0] + 0.15, 0.035, an[2]], 0.04, 0.03, 0.03);                                                 // pied
   }
+  return hc;
 }
 
 /** Drapé sur les cuisses et tombant entre les genoux, plis en côtes, écharpe en travers du buste. */
@@ -207,27 +213,35 @@ function drapery(s: Sculpt, shoulder: V): void {
   s.cap([-0.06, 0.6, -0.2], [-0.08, 0.6, 0.2], 0.05, 0.05, 0.06);                                            // tissu roulé à la taille
 }
 
-/** Couronne murale (créneaux), centrée sur la tête. */
-function muralCrown(s: Sculpt, col: number, mat: number): void {
-  s.cap([-0.03, 1.29, 0], [-0.03, 1.33, 0], 0.088, 0.094, 0.01, col, mat);
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; s.box([-0.03 + Math.cos(a) * 0.08, 1.36, Math.sin(a) * 0.08], [0.026, 0.03, 0.026], 0.006, [0, -a, 0], 0.01, col, mat); }
+/** Couronne murale : bandeau de muraille appareillée, tours rondes et créneaux, posée sur la chevelure (tête centrée en `hc`).
+ *  En géométrie ordinaire et non dans le champ : à la maille de 8 cm, les créneaux fondaient en un tronc de cône (« fez »). */
+function muralCrown(s: Sculpt, hc: V, col: number, mat: number, n = 8): void {
+  const cx = hc[0] - 0.02, cz = hc[2], y0 = hc[1] + 0.055, r = 0.098, parts: THREE.BufferGeometry[] = [];
+  parts.push(new THREE.CylinderGeometry(r, r * 0.94, 0.06, n * 2, 1, true).translate(0, y0 + 0.03, 0));               // muraille
+  parts.push(new THREE.CylinderGeometry(r + 0.008, r + 0.008, 0.012, n * 2, 1, true).translate(0, y0 + 0.064, 0));     // cordon sous les créneaux
+  for (let i = 0; i < n; i++) {
+    const a = (i + 0.5) * Math.PI * 2 / n, b = i * Math.PI * 2 / n;
+    if (i % 2 === 0) parts.push(new THREE.CylinderGeometry(0.024, 0.026, 0.1, 6).translate(Math.cos(b) * r, y0 + 0.05, Math.sin(b) * r));   // tour
+    parts.push(new THREE.BoxGeometry(0.014, 0.034, 0.05).translate(r, y0 + 0.085, 0).rotateY(-a));                    // merlon
+  }
+  s.solid(mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g).map(g => { g.deleteAttribute('uv'); return g; }))!.translate(cx, 0, cz), col, mat);
 }
 
 /** Allégorie assise drapée et couronnée : bras gauche sur un bouclier, bras droit tenant une rame dressée (statues des guérites,
  *  figures au pied des fontaines). `attr` = couleur et matière de la couronne, du bouclier et de la rame. */
-export function allegory(col: number, mat: number, attr: number, attrMat: number, cell: number): THREE.BufferGeometry {
+export function allegory(col: number, mat: number, attr: number, attrMat: number, cell: number, grow = 0): THREE.BufferGeometry {
   const s = new Sculpt(col, mat);
-  body(s, { female: true, turn: 0.12, lean: -0.05,
+  const hc = body(s, { female: true, turn: 0.12, lean: -0.05,
     armL: [[-0.06, 1.02, -0.15], [-0.03, 0.8, -0.24], [0.13, 0.66, -0.3]],
     armR: [[-0.06, 1.02, 0.15], [0.1, 0.88, 0.25], [0.3, 0.96, 0.2]],
     legR: [[0.38, 0.6, 0.15], [0.3, 0.1, 0.19]] });
   drapery(s, [-0.06, 1.02, 0.15]);
-  muralCrown(s, attr, attrMat);
+  muralCrown(s, hc, attr, attrMat, grow ? 6 : 8);
   s.ell([0.08, 0.42, -0.38], [0.25, 0.25, 0.048], [0, 0.25, 0], 0.02, attr, attrMat);                          // bouclier
   s.ell([0.1, 0.42, -0.4], [0.07, 0.07, 0.03], [0, 0.25, 0], 0.03, attr, attrMat);                             // ombilic
   const oar = new THREE.CylinderGeometry(0.024, 0.026, 1.45, 6, 1, true).rotateZ(-0.05).rotateX(0.03).translate(0.335, 0.84, 0.2);
   s.solid(oar, attr, attrMat).solid(new THREE.SphereGeometry(1, 6, 4).scale(0.03, 0.17, 0.08).translate(0.3, 0.22, 0.21), attr, attrMat);   // rame et pale
-  return s.mesh(cell);
+  return s.mesh(cell, -1e9, grow);
 }
 
 /** Corps et poisson communs aux figures du bassin : le poisson doré, tenu à deux mains, crache par la bouche en FISH_MOUTH. */
@@ -243,7 +257,7 @@ function fishInArms(s: Sculpt, gold: number, goldMat: number): void {
 const FISH_ARMS = { armL: [[-0.06, 1.02, -0.16], [0.1, 0.9, -0.22], [0.42, 0.95, 0.0]] as [V, V, V], armR: [[-0.06, 1.02, 0.16], [0.12, 0.84, 0.25], [0.36, 0.78, 0.16]] as [V, V, V] };
 
 /** Triton barbu à queue de poisson enroulée sur un rocher, poisson doré dans les bras. */
-export function triton(col: number, gold: number, rock: number, cell: number, clipY = -1e9): THREE.BufferGeometry {
+export function triton(col: number, gold: number, rock: number, cell: number, clipY = -1e9, grow = 0): THREE.BufferGeometry {
   const s = new Sculpt(col, 0.5);
   s.ell([0.03, 0.26, 0], [0.36, 0.22, 0.36], undefined, 0.08, rock, 0, 0.03);                                  // rocher
   body(s, { legs: false, beard: true, turn: -0.15, lean: 0.05, ...FISH_ARMS });
@@ -252,11 +266,11 @@ export function triton(col: number, gold: number, rock: number, cell: number, cl
   s.ell([0.08, 0.4, 0.4], [0.13, 0.035, 0.06], [0.3, 0.4, 1.1], 0.03);                                         // nageoire
   s.ell([0.1, 0.41, 0.33], [0.13, 0.035, 0.06], [-0.3, -0.5, 1.4], 0.03);
   fishInArms(s, gold, 1);
-  return s.mesh(cell, clipY);
+  return s.mesh(cell, clipY, grow);
 }
 
 /** Néréide assise sur un rocher, jambes drapées, poisson doré dans les bras. */
-export function nereid(col: number, gold: number, rock: number, cell: number, clipY = -1e9): THREE.BufferGeometry {
+export function nereid(col: number, gold: number, rock: number, cell: number, clipY = -1e9, grow = 0): THREE.BufferGeometry {
   const s = new Sculpt(col, 0.5);
   s.ell([0.03, 0.26, 0], [0.36, 0.22, 0.36], undefined, 0.08, rock, 0, 0.03);
   body(s, { female: true, turn: 0.1, legR: [[0.36, 0.62, 0.16], [0.28, 0.12, 0.2]], ...FISH_ARMS });
@@ -264,5 +278,5 @@ export function nereid(col: number, gold: number, rock: number, cell: number, cl
   for (const z of [-0.1, 0.06]) s.cap([0.44, 0.58, z], [0.5, 0.12, z * 1.2], 0.04, 0.055, 0.04);
   s.cap([-0.06, 0.6, -0.2], [-0.08, 0.6, 0.2], 0.05, 0.05, 0.06);
   fishInArms(s, gold, 1);
-  return s.mesh(cell, clipY);
+  return s.mesh(cell, clipY, grow);
 }

@@ -9,7 +9,7 @@ import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shar
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
 import { tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
 import { balusterPanels, balusterTexture, bareTreeWood, cityRing, flags, grimeMaterial, leafTexture, setSoot, skylineGeo, skylineTexture, tagQuad, tagTexture, twigCards, twigMaterial, twigTexture } from './saison';
-import { obeliskTexture } from './pierre';
+import { obeliskTexture, stoneShader } from './pierre';
 import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const HAZE = 0xd2d6da;   // brume claire d'hiver (T16 D-5, éclaircie à la revue), raccord avec l'horizon du ciel
@@ -598,6 +598,9 @@ function texBox(w: number, h: number, d: number): THREE.BoxGeometry {
 }
 const vcFlat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const vcSmooth = new THREE.MeshLambertMaterial({ vertexColors: true });
+// Pierre de taille (revue T7) : bassins et plate-forme de l'obélisque. Créés ici, avant le matériau du sol : three.js trie les opaques
+// par numéro de matériau d'abord, et un mur dessiné après le sol laisse le coûteux shader du sol tourner sous lui (+15 % mesuré).
+const basinMat = new THREE.MeshLambertMaterial({ vertexColors: true }), vcStone = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
 // Plan du sol (repère local : x, y de la simulation) percé de trous rectangulaires, avec les UV de PlaneGeometry.
 function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.BufferGeometry {
@@ -731,7 +734,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Obélisque ---
   // Marches et plateforme de granit pâle, corniche grise, bande claire des appareils d'éclairage au pied du fût (T16 D-4)
-  add(colored([[box(9.2, 0.5, 9.2, 0, 0.25, 0), 0xb4b0a6], [box(8, 0.5, 8, 0, 0.75, 0), 0xc2beb3], [box(4.6, 0.5, 4.6, 0, 5.45, 0), 0x9d9a94], [box(4.3, 0.12, 4.3, 0, 5.14, 0), 0x8a8782], [box(2.62, 0.2, 2.62, 0, 5.8, 0), 0xd8d6cf]]), vcFlat);
+  // (revue T7 : pierre de taille, appareil et teinte par bloc, dans le même draw call)
+  vcStone.onBeforeCompile = sh => stoneShader(sh, '1.0'); vcStone.customProgramCacheKey = () => 'vcStone';
+  add(colored([[box(9.2, 0.5, 9.2, 0, 0.25, 0), 0xb4b0a6], [box(8, 0.5, 8, 0, 0.75, 0), 0xc2beb3], [box(4.6, 0.5, 4.6, 0, 5.45, 0), 0x9d9a94], [box(4.3, 0.12, 4.3, 0, 5.14, 0), 0x8a8782], [box(2.62, 0.2, 2.62, 0, 5.8, 0), 0xd8d6cf]]), vcStone);
   // Piédestal de granit gris : schémas de l'érection et inscriptions dorés (or métallique via le masque rugosité/métal)
   const ped = pedestalTextures();
   add(pedestalBox(4.1, 4.2), new THREE.MeshStandardMaterial({ map: ped.map, roughnessMap: ped.orm, metalnessMap: ped.orm, roughness: 1, metalness: 1, envMapIntensity: 1.4 }), 0, 3.1, 0);
@@ -748,14 +753,16 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const later: (() => void)[] = [];
   const lodSet = (near: THREE.BufferGeometry | (() => THREE.BufferGeometry), farG: THREE.BufferGeometry, ms: THREE.Matrix4[], R = 45, cols?: THREE.Color[]) => {
     const a = new THREE.InstancedMesh(typeof near === 'function' ? farG : near, vcMetal, ms.length), b = new THREE.InstancedMesh(farG, vcMetal, ms.length), p = new THREE.Vector3(), at = { x: 1e9, y: 1e9 };
-    a.frustumCulled = b.frustumCulled = false; scene.add(a, b); if (cols) { a.setColorAt(0, cols[0]); b.setColorAt(0, cols[0]); }
+    scene.add(a, b); if (cols) { a.setColorAt(0, cols[0]); b.setColorAt(0, cols[0]); }
+    // tri hors champ (revue T7) : sphère englobante des seules instances affichées, recalculée à chaque réaffectation
     const xy = ms.map(m => { p.setFromMatrixPosition(m); return [p.x, -p.z]; });
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py;
       let n = 0, k = 0; ms.forEach((m, i) => { const [o, j] = Math.hypot(xy[i][0] - px, xy[i][1] - py) < R ? [a, n++] : [b, k++]; o.setMatrixAt(j, m); if (cols) o.setColorAt(j, cols[i]); });
       a.count = n; b.count = k; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true;
-      if (cols) a.instanceColor!.needsUpdate = b.instanceColor!.needsUpdate = true; };
+      if (cols) a.instanceColor!.needsUpdate = b.instanceColor!.needsUpdate = true;
+      a.computeBoundingSphere(); b.computeBoundingSphere(); };
     f(0, 0); lods.push(f);
-    if (typeof near === 'function') later.push(() => { a.geometry = near(); });
+    if (typeof near === 'function') later.push(() => { a.geometry = near(); a.computeBoundingSphere(); });
   };
 
   // --- Fontaines : bassin, vasques en bronze, eau réfléchissante, jets animés ---
@@ -768,9 +775,12 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     'vec3 mapN = ( texture2D( normalMap, vNormalMapUv ).xyz + texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 1.7 + 0.31 ).xyz ) - 2.0; mapN.z = max( mapN.z, 0.4 );'); };
   const fountains = STATICS.filter(s => s.tag === 'fountain');
   const FS = (fountains[0] as { r: number }).r / 9.9;   // diamètre réel du bassin
+  // mur du bassin : pierre de taille en cylindre autour de l'axe (blocs de 1 m d'arc, assises de 50 cm), même draw call (revue T7)
+  basinMat.onBeforeCompile = sh => stoneShader(sh, '1.0', 'cyl', Math.round(9.9 * FS * Math.PI * 2));
+  basinMat.customProgramCacheKey = () => 'basin';
   const basin = basinGeo(FS), fMetal = fountainMetal(FS), fWater = waterGeo(FS), mouths: number[][] = [], curtains: THREE.BufferGeometry[] = [];
   for (const f of fountains) {
-    add(basin, vcSmooth, f.x, 0, -f.y); add(fWater, water, f.x, 0, -f.y);
+    add(basin, basinMat, f.x, 0, -f.y); add(fWater, water, f.x, 0, -f.y);
     for (const m of fMetal.mouths) { const l = Math.hypot(m.x, m.z); mouths.push([m.x + f.x, m.y, m.z - f.y, m.x / l, m.z / l]); }
     curtains.push(curtainGeo(FS).translate(f.x, 0, -f.y));
   }

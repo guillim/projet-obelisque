@@ -6,6 +6,7 @@
 // partagent un atlas et un draw call ; drapeaux et mâts tiennent en un draw call, la houle des drapeaux est dans le vertex shader.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { stoneShader } from './pierre';
 
 type G = CanvasRenderingContext2D;
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -57,6 +58,8 @@ function grimeMap(): THREE.DataTexture {
  * `tops` : hauteurs (repère de l'objet) des dessous de corniches d'où partent les coulures ; `foot` : hauteur de la mousse au pied.
  * Pierre noircie (s élevé) : croûte noire dans les parties abritées (sous les corniches) et en taches, pierre grise délavée
  * ailleurs, et les coulures de pluie y sont PLUS CLAIRES (l'eau lave la suie). Pierre propre : coulures grises légères.
+ * Revue T7 : sous la patine, la pierre de taille (teinte par bloc, joints d'appareil, `pierre.ts`) sauf sur la peinture et les
+ * vitres ; occlusion ambiante calculée sur la hauteur (pied du mur, bande sous le premier dessous de corniche `tops[0]`).
  */
 export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops: number[], foot: number, key: string): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial(params);
@@ -82,7 +85,9 @@ export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops:
 	  vec3 clean = base * ( 1.0 - 0.4 * drip - 0.08 * gm.r * shel );                 // pierre propre : coulures grises légères
 	  vec3 c = mix( clean, sooty, s );
 	  c = mix( c, base * ( 1.0 - 0.3 * s ), painted * 0.85 );
-	  diffuseColor.rgb = mix( c, c * vec3( 0.55, 0.66, 0.42 ), feet * ( 0.25 + 0.55 * s ) * gm.r ); }`);
+	  diffuseColor.rgb = mix( c, c * vec3( 0.55, 0.66, 0.42 ), feet * ( 0.25 + 0.55 * s ) * gm.r );
+	  diffuseColor.rgb *= ( 0.78 + 0.22 * smoothstep( 0.0, 0.5, y ) ) * ( 1.0 - 0.22 * smoothstep( ${T[0]} - 0.45, ${T[0]} - 0.02, y ) * step( y, ${T[0]} ) ); }`);
+    stoneShader(sh, '1.0', 'box', 0, 'vColor.r > 0.2 && min( vColor.r, min( vColor.g, vColor.b ) ) < 0.75');
   };
   m.customProgramCacheKey = () => 'grime-' + key;
   return m;
