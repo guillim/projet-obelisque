@@ -10,12 +10,13 @@ import { emoteAllowed, emoteId } from '../shared/emote';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
 import { recordTake, takeAllowed, TAKE_REACH_NET, TAKE_SAFE_NET } from '../shared/takedown';
 import { countKick, KICK_CD_NET, KICK_REACH_NET, stagNet } from '../shared/kick';
+import { BAL_REACH_Z, BALLOON_SPOTS } from '../shared/balloon';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number } }
+interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; hitCd: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number } }
 interface Car { x: number; y: number; h: number; owner: number; src: number }   // src : voiture automatique d'origine d'une place de réserve (k * 1000 + teinte), -1 sinon
 interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]> }
 
@@ -41,7 +42,9 @@ const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filte
 
 // Coup de poing et plaquage : la cible est à pied, debout, ni engourdie par un câlin ni sous l'immunité d'après plaquage, et devant l'attaquant (±80°)
 const lulled = (q: Player, now: number) => now < q.immune - HUG_MS;
-const shieldOk = (p: Player, to: Player, now: number) => to.m === 0 && to.tl <= 0.3 && !lulled(to, now) && now / 1000 >= to.safe && inCone(p.x, p.y, p.h, to.x, to.y, CONE_NET);
+// Au ballon (T25), au-dessus de BAL_REACH_Z : hors de portée des coups, plaquages et voitures
+const low = (q: Player) => q.fy <= BAL_REACH_Z;
+const shieldOk = (p: Player, to: Player, now: number) => to.m === 0 && to.tl <= 0.3 && low(to) && !lulled(to, now) && now / 1000 >= to.safe && inCone(p.x, p.y, p.h, to.x, to.y, CONE_NET);
 function onMessage(room: Room, p: Player, raw: string): void {
   if (raw.length > 2000) return;
   let msg: Record<string, unknown>;
@@ -65,7 +68,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // Un saut isolé est ignoré ; s'il persiste (reprise après une coupure, par exemple), la nouvelle position est acceptée.
       if (p.lastMs && Math.hypot(x - p.x, y - p.y) > 80 * dt + 6 && ++p.jumps < 5) { p.lastMs = now; return; }
       p.jumps = 0;
-      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8);
+      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8); p.fy = num(msg.fy, 0, 12); p.bh = msg.bh === 1 ? 1 : 0;
       p.m = msg.m === 1 && p.car >= 0 ? 1 : 0;
       if (p.m === 1) { const c = room.cars[p.car]; c.x = x; c.y = y; c.h = p.h; }
       if (Array.isArray(msg.cs)) for (const e of msg.cs.slice(0, 4)) {
@@ -111,7 +114,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
     case 'hug': {
       // Câlin : les deux joueurs à pied et proches ; 5 s de léthargie pour la cible, puis 5 s d'immunité.
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
-      if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
+      if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || !low(p) || !low(to) || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
       p.hugCd = now + 8000; to.immune = now + 10000;
       broadcast(room, { t: 'hug', from: p.id, to: to.id });
       break;
@@ -150,6 +153,14 @@ function onMessage(room: Room, p: Player, raw: string): void {
       recordTake(p, to, t);
       const d = Math.hypot(to.x - p.x, to.y - p.y) || 1;
       broadcast(room, { t: 'take', from: p.id, to: to.id, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });
+      break;
+    }
+    case 'bal': {
+      // Ballon cœur pris par ce joueur à pied, près du poteau : relayé pour que les autres le voient disparaître (T25)
+      const i = num(msg.i, 0, BALLOON_SPOTS.length - 1, -1) | 0, now = Date.now();
+      if (!p.ready || p.m !== 0 || i < 0 || now < p.balCd || Math.hypot(BALLOON_SPOTS[i][0] - p.x, BALLOON_SPOTS[i][1] - p.y) > 4) return;
+      p.balCd = now + 1000;
+      for (const q of room.players.values()) if (q !== p) send(q, { t: 'bal', from: p.id, i });
       break;
     }
     case 'npc': {
@@ -199,7 +210,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
     case 'hit': {
       // Un conducteur a percuté un joueur à pied : le choc est transmis à la victime, qui se projette elle-même.
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
-      if (!to || to === p || p.m !== 1 || to.m !== 0 || now < p.hitCd || Math.hypot(to.x - p.x, to.y - p.y) > 8) return;
+      if (!to || to === p || p.m !== 1 || to.m !== 0 || !low(to) || now < p.hitCd || Math.hypot(to.x - p.x, to.y - p.y) > 8) return;
       p.hitCd = now + 800;
       send(to, { t: 'hit', vx: num(msg.vx, -45, 45), vy: num(msg.vy, -45, 45) });
       break;
@@ -228,10 +239,10 @@ function tick(): void {
       }
     }
     const ps: number[][] = [];
-    for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z)]);
+    for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
-    const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0) foot.push(p);
+    const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0 && low(p)) foot.push(p);
     stepTraffic(room.ai, room.cars, 1 / SEND_HZ, foot);
     broadcast(room, { t: 's', p: ps, c: room.cars.map((c, i) => i < CAR_SPAWNS.length ? [r2(c.x), r2(c.y), r2(c.h), c.owner] : [r2(c.x), r2(c.y), r2(c.h), c.owner, c.src]),
       a: room.ai.map(c => c.gone > 0 ? -1 : Math.round(c.s * 10) / 10), g: room.ai.map(c => c.gen) });
@@ -266,7 +277,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 } };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, hitCd: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 } };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {

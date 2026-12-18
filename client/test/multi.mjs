@@ -147,6 +147,13 @@ const cTook = await C.evaluate(() => ({ mode: window.__game.mode(), j: window.__
 check('Chloé arrête une voiture de la circulation et y monte (place de réserve)', kAi >= 0 && aiStop.v < 0.2 && nearAi === kAi && cTook.mode === 'car' && cTook.j >= 6, JSON.stringify({ kAi, aiStop, nearAi, cTook }));
 const seenAi = await A.evaluate(([j, id, k]) => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { owner: g.net.carOwner[j], src: g.net.carSrc[j], gone: g.ai[k].gone > 0, car: r?.car }; }, [cTook.j, cTook.id, kAi]);
 check('Alice voit Chloé au volant de la voiture prise, sortie de la circulation', seenAi.owner === cTook.id && seenAi.car === cTook.j && seenAi.gone && Math.floor(seenAi.src / 1000) === kAi, JSON.stringify(seenAi));
+// Ballon cœur (T25) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
+await B.evaluate(() => window.__game.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 })); await sleep(400);
+const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
+await sleep(4000);
+const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
+const seenBal = await A.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { fy: r?.fy ?? -1, bh: r?.bh ?? -1, left: g.balloons.left[3] }; }, bobPos.id);
+check('Alice voit Bob monter au ballon (hauteur relayée) et le poteau vide', bGrab.ph === 1 && seenBal.fy > 2 && Math.abs(seenBal.fy - bAlt) < 2.5 && seenBal.bh === 1 && seenBal.left > 0, JSON.stringify({ bGrab, bAlt, seenBal }));
 // Émoticône (T23) : l'émoji d'Alice est vu par Bob au-dessus d'elle ; une seconde émoticône dans la même seconde est refusée
 const ok1 = await A.evaluate(() => window.__game.emote(1)), ok2 = await A.evaluate(() => window.__game.emote(5)); await sleep(600);
 const seenE = await B.evaluate(id => window.__game.emotes().filter(([k]) => k === id), aId);
@@ -156,13 +163,14 @@ check('Bob voit l\'émoji d\'Alice (cœur), un seul par seconde', ok1 && !ok2 &&
 const bId = await B.evaluate(() => window.__game.net.id);
 for (const P of [A, B]) await P.evaluate(() => { const m = window.__game.minds[12]; m.calm = false; });
 await A.evaluate(() => { const g = window.__game; g.setWalker({ x: 34, y: 20, vx: 0, vy: 0, h: Math.PI / 2 }, Math.PI / 2); const q = g.peds[12]; Object.assign(q.st, { x: 34, y: 21.2, vx: 0, vy: 0, h: -Math.PI / 2 }); Object.assign(q, { wait: 3, stag: 0, down: 0, tilt: 0, lull: 0 }); });
-await B.evaluate(() => window.__game.setWalker({ x: 45, y: 10, vx: 0, vy: 0, h: 0 }));
+await B.evaluate(() => { const g = window.__game; Object.assign(g.meBody.fly, { ph: 0, alt: 0, t: 0 }); g.setWalker({ x: 45, y: 10, vx: 0, vy: 0, h: 0 }); });   // Bob a lâché son ballon (T25)
 await sleep(300); await A.evaluate(() => { const g = window.__game; g.hugged.clear(); g.hug(); Object.assign(g.minds[12], { mode: 0, act: 0 }); }); await sleep(800);
 const fA = await A.evaluate(() => window.__game.friends()), fB = await B.evaluate(() => window.__game.friends());
 check('Alice câline un promeneur : il devient son ami, Bob le voit la suivre', fA.some(f => f.j === 12 && f.fl === -2) && fB.some(f => f.j === 12 && f.fl === -100 - aId), JSON.stringify({ fA, fB }));
 await sleep(5200);                                                                  // fin de la léthargie du promeneur
 await B.evaluate(() => { const g = window.__game; g.setWalker({ x: 35.1, y: 20, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); }); await sleep(600);
-const pcT = await B.evaluate(() => { const g = window.__game; g.setWalker({ x: 35.1, y: 20, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); g.punch(); return g.meBody.pc.t; });
+const pcT = await B.evaluate(() => { const g = window.__game; for (const q of g.peds) if (Math.hypot(q.st.x - 35, q.st.y - 20) < 5) { q.st.x -= 30; q.tx = q.st.x; }   // chez Bob, aucun de ses promeneurs à portée : le coup vise Alice
+  g.setWalker({ x: 35.1, y: 20, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); g.punch(); return g.meBody.pc.t; });
 let hitB = null; for (let n = 0; n < 24 && !hitB; n++) { await sleep(250); hitB = await B.evaluate(t => { const g = window.__game, b = g.meBody; return b.pc.t !== t || b.stag > 0 || b.tk > 0 || b.down > 0 ? { pc: b.pc.n, stag: b.stag, tk: b.tk, down: b.down } : null; }, pcT); }
 const defA = await A.evaluate(() => { const m = window.__game.minds[12]; return { mode: m.mode, act: m.act, to: m.to, fr: m.fr, stag: window.__game.meBody.stag }; });
 check('Bob frappe Alice : l\'ami d\'Alice le frappe (ou le plaque) en retour', !!hitB, JSON.stringify({ hitB, defA, bId }));

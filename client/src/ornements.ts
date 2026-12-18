@@ -16,9 +16,10 @@ vcMetal.onBeforeCompile = s => {
   s.fragmentShader = s.fragmentShader
     .replace('#include <color_fragment>', '#include <color_fragment>\n float vcA = vColor.a; diffuseColor.a = opacity;')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vcA > 1.5 ? 0.0 : vcA;')
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vcA > 1.5 ? 0.5 : mix( 0.84, 0.24, vcA );')
-    // verre éclairé ; et un léger fond propre à l'or, pour qu'il reste jaune quand il ne reflète que le ciel pâle (incidence rasante)
-    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * ( step( 1.5, vcA ) * 0.85 + step( 0.95, vcA ) * step( vcA, 1.5 ) * 0.16 );');
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vcA > 1.5 ? 0.5 : mix( 0.84, 0.17, vcA );')
+    // verre éclairé seulement : l'or n'a plus de fond émissif (revue D-4, corrigé en D-5) ; il tient sa couleur des reflets de la carte
+    // d'environnement contrastée (ciel clair, façades sur l'horizon, sol sombre)
+    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * step( 1.5, vcA ) * 0.85;');
 };
 vcMetal.customProgramCacheKey = () => 'vcMetal';
 
@@ -49,12 +50,12 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, seg = 
 }
 /** Faces planes (pyramidion poli : chaque face reflète d'un bloc). */
 function flat(g: THREE.BufferGeometry): THREE.BufferGeometry { const n = g.toNonIndexed(); n.computeVertexNormals(); return n; }
-/** Fût cannelé : un sommet sur deux rentré, normales lissées → cannelures qui accrochent la lumière. */
-function fluted(r0: number, r1: number, h: number, y: number, n: number, depth = 0.1): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(r1, r0, h, n * 2, 1, true), p = g.attributes.position;
+/** Fût cannelé : un sommet sur deux rentré, faces à normales propres (non lissées) → chaque cannelure accroche ou perd la lumière. */
+function fluted(r0: number, r1: number, h: number, y: number, n: number, depth = 0.16): THREE.BufferGeometry {
+  const c = new THREE.CylinderGeometry(r1, r0, h, n * 2, 1, true), p = c.attributes.position;
   for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), j = Math.round(a / (Math.PI * 2) * n * 2 + n * 4) % 2;
     if (j) { p.setX(i, p.getX(i) * (1 - depth)); p.setZ(i, p.getZ(i) * (1 - depth)); } }
-  g.computeVertexNormals(); return g.translate(0, y + h / 2, 0);
+  const g = c.toNonIndexed(); g.computeVertexNormals(); return g.translate(0, y + h / 2, 0);
 }
 /** Godrons : lobes rayonnants sur le dessous d'une vasque (hauteur modulée selon l'angle). */
 function gadroon(pts: [number, number][], seg: number, lobes: number, amp: number): THREE.BufferGeometry {
@@ -72,9 +73,10 @@ function lantern4(s: number, y: number, body = LAMP): MP[] {
     [cone(0.16 * s, 0.14 * s, 4, 0, 0, 0).rotateX(Math.PI).translate(0, y - 0.07 * s, 0), body, MAT.paint],
     [cyl(0.24 * s, 0.16 * s, 0.6 * s, 4, 0, y + 0.3 * s, 0, true), 0xf2dfb0, MAT.glow],
     [cyl(0.29 * s, 0.26 * s, 0.07 * s, 4, 0, y + 0.635 * s, 0), body, MAT.paint],
-    [cone(0.31 * s, 0.26 * s, 4, 0, y + 0.8 * s, 0), body, MAT.paint],
-    [cyl(0.08 * s, 0.11 * s, 0.12 * s, 4, 0, y + 0.98 * s, 0, true), BRASS, MAT.gold],
-    [cone(0.045 * s, 0.26 * s, 5, 0, y + 1.16 * s, 0), GOLD, MAT.gold],
+    // chapeau tronqué à dessus plat : la couronne et le fleuron y sont posés (revue D-4 : ils flottaient sur la pointe)
+    [cyl(0.1 * s, 0.31 * s, 0.26 * s, 4, 0, y + 0.8 * s, 0), body, MAT.paint],
+    [cyl(0.08 * s, 0.1 * s, 0.12 * s, 4, 0, y + 0.99 * s, 0), BRASS, MAT.gold],
+    [cone(0.045 * s, 0.26 * s, 5, 0, y + 1.18 * s, 0), GOLD, MAT.gold],
   ];
   for (let k = 0; k < 4; k++) out.push([box(0.03 * s, 0.62 * s, 0.03 * s).rotateX(lean).translate(0, y + 0.3 * s, 0.205 * s).rotateY(k * Math.PI / 2), body, MAT.paint]);
   return out;
@@ -100,7 +102,7 @@ export function lampA(): THREE.BufferGeometry {
     [box(0.46, 0.22, 0.46, 0, 0.11, 0), 0x8f8b82, MAT.stone],
     [lathe([[0.19, 0.22], [0.19, 0.34], [0.15, 0.4], [0.155, 0.5], [0.12, 0.57], [0.1, 0.8], [0.085, 0.88], [0.075, 0.95]], 8), LAMP, MAT.paint],
     [lathe([[0.083, 0.95], [0.083, 1.02]], 8), BRASS, MAT.gold],
-    [fluted(0.074, 0.062, 2.92, 1.02, 6), LAMP, MAT.paint],
+    [fluted(0.074, 0.062, 2.92, 1.02, 12), LAMP, MAT.paint],
     [lathe([[0.07, 3.94], [0.085, 3.97], [0.085, 4.03], [0.07, 4.06]], 8), BRASS, MAT.gold],
     [lathe([[0.068, 4.06], [0.1, 4.14], [0.14, 4.22], [0.165, 4.26]], 8), LAMP, MAT.paint],
     [lathe([[0.165, 4.26], [0.165, 4.3], [0.12, 4.32]], 8), BRASS, MAT.gold],
@@ -126,7 +128,7 @@ export function candelabra(): THREE.BufferGeometry {
     [box(0.74, 0.32, 0.74, 0, 0.16, 0), 0x8f8b82, MAT.stone],
     [lathe([[0.3, 0.32], [0.3, 0.48], [0.24, 0.56], [0.25, 0.7], [0.18, 0.8], [0.15, 1.1], [0.13, 1.2], [0.115, 1.28]], 10), LAMP, MAT.paint],
     [lathe([[0.12, 1.28], [0.12, 1.36]], 10), BRASS, MAT.gold],
-    [fluted(0.11, 0.09, 2.2, 1.36, 8), LAMP, MAT.paint],
+    [fluted(0.11, 0.09, 2.2, 1.36, 12), LAMP, MAT.paint],
     [lathe([[0.095, 3.56], [0.115, 3.6], [0.115, 3.66], [0.095, 3.7]], 10), BRASS, MAT.gold],
     [lathe([[0.095, 3.7], [0.15, 3.8], [0.2, 3.88], [0.22, 3.92], [0.16, 3.95]], 10), LAMP, MAT.paint],
     [cyl(0.05, 0.07, 0.62, 6, 0, 4.26, 0, true), LAMP, MAT.paint],
@@ -178,7 +180,7 @@ export function rostralColumn(): THREE.BufferGeometry {
     [box(1.0, 0.2, 1.0, 0, 1.84, 0), STONE_G, MAT.stone],
     [lathe([[0.44, 1.94], [0.44, 2.04], [0.37, 2.1], [0.37, 2.18], [0.32, 2.24]], 12), VERDI, MAT.bronze],
     [lathe([[0.33, 2.24], [0.34, 2.3], [0.33, 2.36]], 12), GOLD, MAT.gold],
-    [fluted(0.31, 0.27, 4.6, 2.36, 10, 0.08), 0x56806d, MAT.bronze],
+    [fluted(0.31, 0.27, 4.6, 2.36, 16, 0.07), 0x56806d, MAT.bronze],
     [lathe([[0.28, 6.96], [0.3, 7.0], [0.28, 7.04]], 12), GOLD, MAT.gold],
     [lathe([[0.27, 7.04], [0.33, 7.18], [0.42, 7.32], [0.45, 7.4], [0.3, 7.44]], 12), VERDI, MAT.bronze],
     [ball(0.17, 0, 7.58, 0, 1, 0.9, 1, 8, 6), GOLD, MAT.gold],
