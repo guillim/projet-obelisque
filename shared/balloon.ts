@@ -3,28 +3,31 @@
 // s'envole alors et un autre reparaît à son poteau une minute plus tard.
 // La simulation reste plane : la hauteur est un champ à part (Flight.alt), ajouté à la hauteur du corps au rendu et relayée
 // dans les instantanés. Mêmes règles pour tous : joueur, autres joueurs, promeneurs (rarement, par jeu) et mannequin.
-// Un coup (poing, pied, voiture) ne porte que près du sol (alt < BAL_REACH_Z) ; il fait lâcher le ballon : on redescend
-// doucement (BAL_DROP), sans dommage.
+// Un coup (poing, pied, voiture) ne porte que près du sol (alt < BAL_REACH_Z) ; il fait lâcher le ballon : la hauteur
+// restante (≤ 1,2 m) devient une petite chute du corps (peds.ts, stepFlightBody), sans dommage.
+// Rien ne se traverse en vol : chaque objet du décor a une hauteur (world.ts, SOLIDS) ; plus bas que son sommet, on s'y
+// heurte comme au sol ; au-dessus, on ne peut pas redescendre à travers (plancher) et l'on glisse doucement hors de son
+// aplomb. Aucun saut : le déplacement par pas reste celui de la dérive plus une glissade lente.
 import type { WalkerState } from './walker';
-import { collideStatics } from './walker';
-import { WORLD } from './world';
+import { WALKER_R } from './walker';
+import { BALLOON_SPOTS, SOLIDS, WORLD, type SolidShape } from './world';
 
-// Poteaux où les ballons sont attachés : demi-place piétonne (le long du terre-plein, axe des Tuileries) et terre-plein
-export const BALLOON_SPOTS: [number, number][] = [[29, 12], [35, -64], [72, 4], [-7.5, 27]];
+export { BALLOON_SPOTS };
 export const BAL_REACH = 1.5;          // m : distance au poteau pour l'attraper
 export const BAL_RESPAWN = 60;         // s avant qu'un nouveau ballon reparaisse au poteau
 export const BAL_TOP = 10;             // m : hauteur de croisière (plafond doux)
 export const BAL_RISE = 1.8;           // m/s : vitesse de montée maximale (ralentit à l'approche du plafond)
 export const BAL_HOLD = 8;             // s de dérive là-haut
 export const BAL_DESC = 1.0;           // m/s : descente
-export const BAL_DROP = 1.5;           // m/s : descente après avoir lâché le ballon (coup reçu)
 export const BAL_DRIFT = 1.5;          // m/s : dérive au joystick (allure de marche)
 export const BAL_ACCEL = 2.2;          // m/s² : la dérive démarre et s'arrête en douceur
-export const BAL_REACH_Z = 1.2;        // m : au-dessus, plus personne ne peut vous frapper, plaquer ou percuter
-export const BAL_LOW = 3;              // m : en dessous, le décor bas (bancs, balustrades, fontaines) repousse le corps
+export const BAL_REACH_Z = 1.2;        // m : au-dessus, plus personne ne peut vous frapper, plaquer, câliner ou percuter
 export const BAL_EDGE = 12;            // m : bande des bords de la carte où la dérive est freinée puis repoussée (pas au-dessus des façades)
+export const BAL_CLEAR = 3;            // m : à moins de cette hauteur au-dessus d'un objet, on glisse hors de son aplomb
+export const BAL_SLIDE = 1.6;          // m/s : vitesse de cette glissade
+export const BAL_PUSH = 0.15;          // m : poussée maximale par pas contre le flanc d'un objet (jamais de saut)
 
-export const FLY_NONE = 0, FLY_RISE = 1, FLY_HOLD = 2, FLY_DOWN = 3, FLY_DROP = 4;
+export const FLY_NONE = 0, FLY_RISE = 1, FLY_HOLD = 2, FLY_DOWN = 3;
 // ph : phase (FLY_*) ; alt : hauteur des pieds (m) ; t : temps écoulé dans la phase (s)
 export interface Flight { ph: number; alt: number; t: number }
 export const makeFlight = (): Flight => ({ ph: FLY_NONE, alt: 0, t: 0 });
@@ -33,12 +36,37 @@ export const flying = (f: Flight) => f.ph !== FLY_NONE;
 export const aloft = (f: Flight) => f.alt > BAL_REACH_Z;
 
 export function startFlight(f: Flight): void { f.ph = FLY_RISE; f.t = 0; }
-// Lâche le ballon (coup reçu) : redescente douce. Sans effet si l'on ne tient pas de ballon.
-export function letGo(f: Flight): void { if (holding(f)) { f.ph = FLY_DROP; f.t = 0; } }
+// Fin du vol sans se poser en douceur (coup reçu, prise refusée par le serveur) : renvoie la hauteur restante, que
+// l'appelant transforme en petite chute du corps.
+export function endFlight(f: Flight): number { const a = f.alt; f.ph = FLY_NONE; f.alt = 0; f.t = 0; return a; }
 
-// Hauteur : montée vers BAL_TOP en ralentissant, dérive BAL_HOLD s, descente à BAL_DESC ; posé, le vol se termine.
-// Renvoie true au pas où l'on se pose (le ballon tenu part alors tout seul).
-export function stepAlt(f: Flight, dt: number): boolean {
+// Distance (m) du centre du corps au bord de l'objet, moins le rayon du corps (négatif : le corps empiète), et normale sortante
+const gap = { d: 0, nx: 0, ny: 0 };
+function gapTo(sh: SolidShape, x: number, y: number): typeof gap {
+  if (sh.kind === 'circle') {
+    const dx = x - sh.x, dy = y - sh.y, d = Math.hypot(dx, dy) || 1e-6;
+    gap.d = d - sh.r - WALKER_R; gap.nx = dx / d; gap.ny = dy / d; return gap;
+  }
+  const cx = Math.max(sh.x - sh.hw, Math.min(x, sh.x + sh.hw)), cy = Math.max(sh.y - sh.hh, Math.min(y, sh.y + sh.hh));
+  if (cx === x && cy === y) {                     // centre dans la boîte : sortie par le côté le plus proche
+    const ex = sh.hw - Math.abs(x - sh.x), ey = sh.hh - Math.abs(y - sh.y);
+    if (ex < ey) { gap.d = -ex - WALKER_R; gap.nx = Math.sign(x - sh.x) || 1; gap.ny = 0; } else { gap.d = -ey - WALKER_R; gap.nx = 0; gap.ny = Math.sign(y - sh.y) || 1; }
+    return gap;
+  }
+  const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1e-6;
+  gap.d = d - WALKER_R; gap.nx = dx / d; gap.ny = dy / d; return gap;
+}
+// Plancher sous un corps en vol à la hauteur alt : sommet le plus haut des objets qu'il survole (0 : le sol)
+export function flightFloor(x: number, y: number, alt: number): number {
+  let fl = 0;
+  for (let i = 0; i < SOLIDS.length; i++) { const sh = SOLIDS[i]; if (sh.z <= fl || sh.z > alt + 1e-6) continue; if (gapTo(sh, x, y).d < -0.01) fl = sh.z; }   // au ras du bord (1 cm) : on descend le long
+  return fl;
+}
+
+// Hauteur : montée vers BAL_TOP en ralentissant, dérive BAL_HOLD s, descente à BAL_DESC sans passer sous floor (sommet
+// de l'objet survolé, voir flightFloor) ; posé au sol, le vol se termine. Renvoie true au pas où l'on se pose (le ballon
+// tenu part alors tout seul).
+export function stepAlt(f: Flight, dt: number, floor = 0): boolean {
   if (f.ph === FLY_NONE) return false;
   f.t += dt;
   if (f.ph === FLY_RISE) {
@@ -47,13 +75,14 @@ export function stepAlt(f: Flight, dt: number): boolean {
   } else if (f.ph === FLY_HOLD) {
     if (f.t >= BAL_HOLD) { f.ph = FLY_DOWN; f.t = 0; }
   } else {
-    f.alt = Math.max(0, f.alt - (f.ph === FLY_DROP ? BAL_DROP : BAL_DESC) * dt);
-    if (f.alt <= 0) { const was = f.ph; f.ph = FLY_NONE; f.alt = 0; f.t = 0; return was === FLY_DOWN; }
+    f.alt = Math.max(Math.min(floor, f.alt), f.alt - BAL_DESC * dt);
+    if (f.alt <= 0) { endFlight(f); return true; }
   }
   return false;
 }
 
-// Dérive horizontale en vol, (mx, my) : direction voulue (norme ≤ 1). Bords doux, obélisque contourné, décor bas près du sol.
+// Dérive horizontale en vol, (mx, my) : direction voulue (norme ≤ 1). Bords doux ; le décor plus haut que soi arrête,
+// celui que l'on survole de près fait glisser hors de son aplomb (voir l'en-tête).
 export function driftFlight(f: Flight, s: WalkerState, mx: number, my: number, dt: number): void {
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   let ax = mx * BAL_DRIFT - s.vx, ay = my * BAL_DRIFT - s.vy; const al = Math.hypot(ax, ay), maxA = BAL_ACCEL * dt;
@@ -66,10 +95,14 @@ export function driftFlight(f: Flight, s: WalkerState, mx: number, my: number, d
   s.x += s.vx * dt; s.y += s.vy * dt;
   const sp = Math.hypot(s.vx, s.vy);
   if (sp > 0.3) { let d = Math.atan2(s.vy, s.vx) - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); s.h += d * Math.min(1, 3 * dt); }
-  // Obélisque (23 m) : on le contourne à toute hauteur ; le reste du décor fixe est bas, il ne compte que près du sol
-  const od = Math.hypot(s.x, s.y), orr = f.alt < BAL_LOW ? 0 : 1.9;
-  if (orr && od < orr) { const k = orr / (od || 1e-6); s.x *= k; s.y *= k; }
-  if (f.alt < BAL_LOW) collideStatics(s);
+  for (let i = 0; i < SOLIDS.length; i++) {
+    const sh = SOLIDS[i]; if (f.alt >= sh.z + BAL_CLEAR) continue;
+    const g = gapTo(sh, s.x, s.y); if (g.d >= 0) continue;
+    // contre le flanc (plus bas que le sommet) : repoussé ; juste au-dessus : glisse lentement hors de l'aplomb
+    const k = Math.min(-g.d, f.alt < sh.z ? BAL_PUSH : BAL_SLIDE * dt);
+    s.x += g.nx * k; s.y += g.ny * k;
+    const vn = s.vx * g.nx + s.vy * g.ny; if (vn < 0) { s.vx -= vn * g.nx; s.vy -= vn * g.ny; }
+  }
   const hx = WORLD.halfW - 2, hy = WORLD.halfH - 2;
   s.x = Math.max(-hx, Math.min(hx, s.x)); s.y = Math.max(-hy, Math.min(hy, s.y));
 }
