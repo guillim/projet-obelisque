@@ -5,7 +5,7 @@ const p = await ctx.newPage();
 const errs = []; p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test');
 await p.waitForFunction(() => window.__game);
-const shot = async (name, setup, arg) => { const info = await p.evaluate(setup, arg); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 82 }); console.log(name, JSON.stringify(info)); };
+const shot = async (name, setup, arg) => { const info = await p.evaluate(setup, arg); await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 82, timeout: 240000 }); console.log(name, JSON.stringify(info)); };
 const foot = (x, y, yaw) => [x, y, yaw];
 // Masque l'interface (tout sauf le canevas) pour les vues d'ensemble, puis la rétablit
 const hud = on => p.evaluate(v => { for (const e of document.body.children) if (e.clientWidth < innerWidth - 4 || e.tagName !== 'CANVAS') e.style.visibility = v ? '' : 'hidden'; }, on);
@@ -27,7 +27,7 @@ await shot('v2-est', view, foot(62, -5, 0.06));
 await shot('v2-fosse', view, foot(60, 22, 0.9));
 await hud(false);
 await shot('v5-dessus', () => { const g = window.__game; g.setWalker({ x: 22, y: -41, vx: 0, vy: 0 }); g.step(1); g.shot(-2, 300, 0, 0, 0, 0, 62); return null; });
-await p.screenshot({ path: '../qa/v5-dessus.jpg', type: 'jpeg', quality: 82 });
+await p.screenshot({ path: '../qa/v5-dessus.jpg', type: 'jpeg', quality: 82, timeout: 240000 });
 // T15 : plan de circulation réel vu du ciel (grand axe à l'horizontale, nord à gauche, rue Royale comprise), puis vue
 // plongeante depuis le nord-est : demi-place piétonne à l'est, circulation automatique sur les chaussées ouest.
 await shot('v6-circulation-dessus', () => { const g = window.__game; g.step(300); g.shot(-1, 240, -40, 0, 0, -40, 55); return null; });

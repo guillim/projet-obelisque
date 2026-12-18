@@ -400,3 +400,16 @@ describe('marquages et bordures (T16 D-2)', () => {
     expect(groundAt(0, 40)).toBe(SLAB_H); expect(groundAt(-38, 0)).toBe(0); expect(groundAt(38, 0)).toBe(0); expect(groundAt(-60, 168)).toBe(SLAB_H);
   });
 });
+
+import { BALUSTRADES, BALUSTRADE_GAPS } from '@shared/world';
+import { OSM_BALUSTRADES } from '@shared/map-data';
+describe('balustrades (T16 D-5)', () => {
+  it('les sections manquantes sont des passages : aucune boîte solide ne couvre un trou', () => {
+    expect(BALUSTRADES.length).toBe(OSM_BALUSTRADES.length + BALUSTRADE_GAPS.length);
+    for (const [k, a, b] of BALUSTRADE_GAPS) {
+      const [x0, y0, x1, y1] = OSM_BALUSTRADES[k], ns = Math.abs(y1 - y0) > Math.abs(x1 - x0), m = (a + b) / 2;
+      const px = ns ? (x0 + x1) / 2 : m, py = ns ? m : (y0 + y1) / 2;
+      expect(STATICS.filter(s => s.kind === 'box' && Math.abs(px - s.x) < s.hw && Math.abs(py - s.y) < s.hh)).toEqual([]);
+    }
+  });
+});
