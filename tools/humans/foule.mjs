@@ -6,11 +6,26 @@
 // (après npm ci dans ce dossier)
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import fs from 'fs';
+import zlib from 'zlib';
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 const PROFILES = [0, 3, 5, 8], BODY = +(process.argv[2] ?? 540), EXTRA = +(process.argv[3] ?? 0.12), MID = +(process.argv[4] ?? 300), BACK = +(process.argv[5] ?? 110);
 const src = fs.readFileSync(new URL('../../client/src/humans-data.ts', import.meta.url), 'utf8');
 const META = JSON.parse(src.match(/export const META = (\{.*?\});\n/s)[1]);
-const BIN = Buffer.from(src.match(/export const BIN = '([^']*)'/)[1], 'base64');
+// bloc compact (T11, tools/blob.py) : deflate brut puis, par segment, zigzag, delta et référence (même décodage que client/src/blob.ts)
+function unpackBlob(b64, segs, size) {
+  const raw = new Uint8Array(zlib.inflateRawSync(Buffer.from(b64, 'base64'))), out = raw.slice();
+  if (raw.length !== size) throw new Error('bloc : taille inattendue');
+  for (const [o, n, b, k, delta, ref] of segs) {
+    const m = n / k, mask = b === 16 ? 0xffff : 0xff, hi = b === 16 ? n : 0;
+    const dst = b === 16 ? new Uint16Array(out.buffer, o, n) : out.subarray(o, o + n), rf = ref < 0 ? null : b === 16 ? new Uint16Array(out.buffer, ref, n) : out.subarray(ref, ref + n);
+    for (let c = 0; c < k; c++) { let acc = 0;
+      for (let i = 0, j = o + c * m, at = c; i < m; i++, j++, at += k) {
+        const zz = hi ? raw[j] | raw[j + hi] << 8 : raw[j], d = (zz >>> 1) ^ -(zz & 1), v = delta ? (acc = (acc + d) & mask) : d & mask;
+        dst[at] = rf ? (v + rf[at]) & mask : v; } }
+  }
+  return Buffer.from(out.buffer);
+}
+const BIN = unpackBlob(src.match(/export const BIN = '([^']*)'/)[1], META.blob.segs, META.blob.size);
 const view = (C, [o, l]) => new C(BIN.buffer.slice(BIN.byteOffset + o, BIN.byteOffset + o + l * C.BYTES_PER_ELEMENT));
 const { nC, nS } = META, ds = view(Uint16Array, META.ds);
 function positions(pf) {

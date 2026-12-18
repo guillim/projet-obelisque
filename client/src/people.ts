@@ -9,6 +9,8 @@ import { groundSmooth } from '@shared/world';
 import { META, BIN, BODY, FACE, MASK } from './humans-data';
 import { ANIM, ANIM_BIN } from './anim-data';
 import { CROWD_LOD, CROWD_BIN } from './crowd-data';
+import { unpackBlob } from './blob';
+import { planeTexture, YCC_GLSL } from './ycc';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
 // angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
@@ -75,8 +77,7 @@ const IDLE_WAIT = 3.5, IDLE_FADE = 2.5;
 interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
 const FS = NB * 4 + 4;
 const CLIPS: Record<string, Clip> = (() => {
-  const s = atob(ANIM_BIN), raw = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) raw[i] = s.charCodeAt(i);
-  const i16 = new Int16Array(raw.buffer), out: Record<string, Clip> = {};
+  const i16 = new Int16Array(unpackBlob(ANIM_BIN, ANIM.blob.segs, ANIM.blob.size)), out: Record<string, Clip> = {};
   for (const m of ANIM.clips) {
     const data = new Float32Array(m.n * FS);
     for (let f = 0; f < m.n; f++) {
@@ -112,7 +113,22 @@ const ACTS = [
 export const actDuration = (k: number) => ACTS[k].clip.dur / ACTS[k].rate;
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 
-function bytes(): ArrayBuffer { const s = atob(BIN), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }
+function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob.size); }
+// Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
+// (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).
+type Planes = { y: THREE.DataTexture; c: THREE.DataTexture };
+type PlaneU = { y: { value: THREE.Texture }; c: { value: THREE.Texture } };
+let cv2: CanvasRenderingContext2D | null = null;
+function splitPlanes(im: HTMLImageElement): Planes {
+  const n = im.width, h = n / 2;
+  if (!cv2) { const c = document.createElement('canvas'); cv2 = c.getContext('2d', { willReadFrequently: true })!; }
+  const c = cv2.canvas; if (c.width !== n || c.height !== n + h) { c.width = n; c.height = n + h; }
+  cv2.drawImage(im, 0, 0); const px = cv2.getImageData(0, 0, n, n + h).data, Y = new Uint8Array(n * n), C = new Uint8Array(h * h * 2);
+  // retournement vertical (ligne 0 = bas, comme une image chargée avec flipY)
+  for (let r = 0; r < n; r++) { const s = (n - 1 - r) * n * 4, d = r * n; for (let i = 0; i < n; i++) Y[d + i] = px[s + i * 4]; }
+  for (let r = 0; r < h; r++) { const s = (n + h - 1 - r) * n * 4, d = r * h * 2; for (let i = 0; i < h; i++) { C[d + i * 2] = px[s + i * 4]; C[d + i * 2 + 1] = px[s + (h + i) * 4]; } }
+  return { y: planeTexture(Y, n, n, THREE.RedFormat), c: planeTexture(C, h, h, THREE.RGFormat, 1) };   // chrominance : sans filtrage anisotrope
+}
 
 const SKIN_VERT = `
 attribute vec4 aBi; attribute vec4 aBw; attribute vec2 aUv2; attribute float aFw; attribute vec3 aShirt; attribute vec2 aSm;
@@ -163,15 +179,17 @@ function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { unifo
 // l'éclairage (ciel, sol, soleil de la scène, sans reflet) est calculé par sommet ; aucune ombre reçue ni portée, aucune transparence.
 // Le haut garde la teinte de la personne ; là où un triangle simplifié déborde de la peinture du t-shirt sur le fond sombre de la
 // texture (fentes au dos), on relève la valeur peinte.
-function crowdMat(map: THREE.Texture, face: THREE.Texture, mask: THREE.Texture, bones: THREE.DataTexture, sel: THREE.Vector2, scene: THREE.Scene): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial({ map });
+// body, face : cartes en plans Y + CbCr (T11), posées dans les uniformes une fois décodées ; gray : luminance neutre en attendant
+function crowdMat(body: PlaneU, face: PlaneU, gray: THREE.Texture, mask: THREE.Texture, bones: THREE.DataTexture, sel: THREE.Vector2, scene: THREE.Scene): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ map: gray });
+  m.onBeforeRender = () => { m.map = body.y.value; };
   const sky = new THREE.Color(), ground = new THREE.Color(), sun = new THREE.Color(), sunDir = new THREE.Vector3(0, 1, 0);
   m.onBeforeCompile = sh => {
     scene.traverse(o => {
       if (o instanceof THREE.HemisphereLight) { sky.copy(o.color).multiplyScalar(o.intensity); ground.copy(o.groundColor).multiplyScalar(o.intensity); }
       else if (o instanceof THREE.DirectionalLight) { sun.copy(o.color).multiplyScalar(o.intensity); sunDir.subVectors(o.position, o.target.position).normalize(); }
     });
-    Object.assign(sh.uniforms, { uBones: { value: bones }, uFace: { value: face }, uMask: { value: mask }, uSel: { value: sel }, uSky: { value: sky }, uGround: { value: ground }, uSun: { value: sun }, uSunDir: { value: sunDir } });
+    Object.assign(sh.uniforms, { uBones: { value: bones }, uFace: face.y, uFaceC: face.c, uBodyC: body.c, uMask: { value: mask }, uSel: { value: sel }, uSky: { value: sky }, uGround: { value: ground }, uSun: { value: sun }, uSunDir: { value: sunDir } });
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aRow; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; varying vec3 vLit;\n'
       + SKIN_VERT.replace(/gl_InstanceID/g, 'int( aRow + 0.5 )').replace(/skM = aBw\.x \* pBone\( aBi\.x \) \+ aBw\.y \* pBone\( aBi\.y \) \+ aBw\.z \* pBone\( aBi\.z \) \+ aBw\.w \* pBone\( aBi\.w \);/,
         'skM = ( aBw.x * pBone( aBi.x ) + aBw.y * pBone( aBi.y ) ) / max( aBw.x + aBw.y, 1e-4 );'))
@@ -179,9 +197,9 @@ function crowdMat(map: THREE.Texture, face: THREE.Texture, mask: THREE.Texture, 
 	transformed = ( skM * vec4( transformed, 1.0 ) ).xyz;
 	vec3 wn = normalize( mat3( modelMatrix ) * mat3( instanceMatrix ) * mat3( skM ) * normal );
 	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) ) * RECIPROCAL_PI;`);
-    sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm; varying vec3 vLit;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uFaceC; uniform sampler2D uBodyC; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm; varying vec3 vLit;\n' + YCC_GLSL + '\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `
-	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, vFw );
+	vec3 pc = yccLin( mix( vec3( texture2D( map, vMapUv ).r, texture2D( uBodyC, vMapUv ).rg ), vec3( texture2D( uFace, vUv2 ).r, texture2D( uFaceC, vUv2 ).rg ), vFw ) );
 	float fs = dot( vSm, uSel );
 	float sm = ( fs > 0.01 && fs < 0.99 ? smoothstep( 0.05, 0.4, dot( texture2D( uMask, vMapUv ).rg, uSel ) ) : fs ) * ( 1.0 - vFw );
 	pc = mix( pc, max( pc, vec3( 0.5 ) ), sm );
@@ -203,6 +221,13 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
   for (let k = 0; k < XM.n; k++) for (let ch = 0; ch < 4; ch++) { const o = ((Math.floor(k / 1024) * 4 + ch) * 1024 + k % 1024) * 4, a = (k * 4 + ch) * 3; for (let c = 0; c < 3; c++) mData[o + c] = xd[a + c] / 127 * XM.scale; }
   const morphTex = new THREE.DataTexture(mData, 1024, mRows, THREE.RGBAFormat, THREE.FloatType); morphTex.needsUpdate = true;
   const loader = new THREE.TextureLoader(), pending: Promise<unknown>[] = [];
+  // avant le décodage des images : gris neutre (Y = 0,5, chrominance nulle)
+  const flat = (data: number[], f: THREE.PixelFormat) => { const t = new THREE.DataTexture(new Uint8Array(data), 1, 1, f); t.needsUpdate = true; return t; };
+  const grayY = flat([128], THREE.RedFormat), grayC = flat([128, 128], THREE.RGFormat);
+  // une carte en plans : les textures sont posées dans les uniformes (u.y, u.c) dès que l'image est décodée
+  const planes = (url: string) => { const u = { y: { value: grayY as THREE.Texture }, c: { value: grayC as THREE.Texture } };
+    pending.push(new Promise<void>(r => { const im = new Image(); im.onload = () => { const p = splitPlanes(im); u.y.value = p.y; u.c.value = p.c; r(); }; im.onerror = () => r(); im.src = url; }));
+    return u; };
   const load = (url: string, srgb = true) => { const t = loader.load(url); pending.push(new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = url; })); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const mask = load(MASK, false);
 
@@ -228,18 +253,19 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       else { const e = i - nC; U[i * 2] = euv[e * 2] / 65535; U[i * 2 + 1] = euv[e * 2 + 1] / 65535; BI[i * 4] = B.head; BW[i * 4] = 1; }
     }
     rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
-    const body = load(BODY[pi]), face = load(FACE[pi]);
+    const body = planes(BODY[pi]), face = planes(FACE[pi]);
     matOf[pi] = (bones, lod) => {
-      const mat = new THREE.MeshStandardMaterial({ map: body, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
+      const mat = new THREE.MeshStandardMaterial({ map: grayY, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
+      mat.onBeforeRender = () => { mat.map = body.y.value; };   // luminance du corps une fois décodée (la carte reste présente : pas de recompilation)
       patch(mat, bones, sh => {
-        sh.uniforms.uFace = { value: face }; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
-        sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm;\nfloat gSkin = 0.0;\n' + sh.fragmentShader
-          .replace('#include <lights_physical_pars_fragment>', SKIN_LIGHT).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        sh.uniforms.uFace = face.y; sh.uniforms.uFaceC = face.c; sh.uniforms.uBodyC = body.c; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
+        sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uFaceC; uniform sampler2D uBodyC; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm;\nfloat gSkin = 0.0;\n' + sh.fragmentShader
+          .replace('#include <lights_physical_pars_fragment>', SKIN_LIGHT + YCC_GLSL).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	material.specularColor *= 1.0 - 0.5 * gSkin; material.specularF90 *= 1.0 - 0.6 * gSkin;   // peau du visage : moins de reflet « plastique »`)
           .replace('#include <map_fragment>', `
 	vec4 mk = texture2D( uMask, vMapUv );
 	if ( mk.b < 0.5 ) discard;   // mèches des cartes de cheveux (transparence par seuil)
-	vec3 pc = mix( texture2D( map, vMapUv ).rgb, texture2D( uFace, vUv2 ).rgb, vFw );
+	vec3 pc = yccLin( mix( vec3( texture2D( map, vMapUv ).r, texture2D( uBodyC, vMapUv ).rg ), vec3( texture2D( uFace, vUv2 ).r, texture2D( uFaceC, vUv2 ).rg ), vFw ) );
 	// haut teinté : drapeau par sommet (exact au niveau proche, où le maillage est coupé aux ourlets) ; sur une face à cheval (niveau lointain), le masque peint
 	float fs = dot( vSm, uSel );
 	float sm = ( fs > 0.01 && fs < 0.99 ? smoothstep( 0.05, 0.4, dot( mk.rg, uSel ) ) : fs ) * ( 1.0 - vFw );
@@ -253,7 +279,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       }, lod === 0 ? { tex: morphTex, s: pm.s } : undefined);
       return mat;
     };
-    crowdMatOf[pi] = bones => crowdMat(body, face, mask, bones, new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0), scene);
+    crowdMatOf[pi] = bones => crowdMat(body, face, grayY, mask, bones, new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0), scene);
     const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
     meshes.push([0, 1].map(lod => {
       const g = new THREE.BufferGeometry();

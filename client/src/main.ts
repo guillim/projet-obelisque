@@ -32,6 +32,7 @@ import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
 import { claim, claimAi, connect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendProp, sendLap, sendRelease, sendState, sendRaw, type Remote } from './net';
 
+performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
 const TEST = location.hash === '#test';
 const DT = 1 / 60;
 const TOUCH_MS = 1500;      // durée pendant laquelle je simule une voiture libre que je viens de pousser
@@ -47,6 +48,7 @@ renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
 
 const world = buildScene(renderer), scene = world.scene;
+performance.mark('obelisque:scene');
 const camera = new THREE.PerspectiveCamera(cam.fov, 1, 0.5, 1200);
 
 function resize(): void {
@@ -77,6 +79,9 @@ const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0
 const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;
 const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 2, SLOT_SPEC = SLOT_MAX + 1;
 const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, blobTex(), SPEC_N);
+performance.mark('obelisque:personnes');
+// Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
+const npcTrace: { out: { i: number; x: number; y: number; t: number } | null; in: { i: number; x: number; y: number; t: number } | null } = { out: null, in: null };
 // Promeneurs d'ambiance (locaux à chaque téléphone)
 const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a];
 const pedSt = peds.map(p => p.st);
@@ -359,7 +364,7 @@ function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy: number
   setAct(to, k === 2 ? ACT_FALL : c || kick ? ACT_HIT_CHEST : ACT_HIT_HEAD);
   // il réagit (rend le coup, fuit…, émoji), son groupe aussi ; pas pour un attaquant sans corps ici (NOBODY : c'est le téléphone de l'attaquant qui décide)
   if ((to >= 0 || to === K_DUMMY) && from !== NOBODY) { onPunched(mindOf(to), allMinds, from, dx, dy, k === 2, to === K_DUMMY); provoked(to, from); npcReact(hugOfKey(to), EV_PUNCHED); }
-  if (to === K_ME && from >= 0 && from < PED_AMB && net.online) { const q = peds[from].st; sendNpc(from, kick ? A_KICK : A_PUNCH, c, k, q.x, q.y, q.h); }
+  if (to === K_ME && from >= 0 && from < PED_AMB && net.online) { const q = peds[from].st; sendNpc(from, kick ? A_KICK : A_PUNCH, c, k, q.x, q.y, q.h); npcTrace.out = { i: from, x: q.x, y: q.y, t: nowMs }; }
   if (to === K_ME) { releaseAll(); smack(1); if (kick) thud(0.5); shake = Math.max(shake, k === 2 || kick ? 1 : 0.6); flashHit(); }
   else { smack(byMe ? (k === 2 || kick ? 1 : 0.8) : 0.5); if (byMe) shake = Math.max(shake, k === 2 || kick ? 0.5 : 0.3); }
 }
@@ -497,6 +502,7 @@ takeBtn.addEventListener('pointerdown', e => { e.preventDefault(); takedown(); }
 // annoncée et joue le même geste ; la réaction du joueur (recul, chute) arrive par ses instantanés.
 net.onNpc = (from, i, k, c, r, x, y, h) => {
   if (i < 0 || i >= PED_AMB || from === net.id) return;                          // places de réserve du concert : locales à chaque téléphone
+  if (k === A_PUNCH || k === A_KICK) npcTrace.in = { i, x, y, t: nowMs };
   if (k === 5) {                                                                  // T22 : il suit (ou quitte) ce joueur
     if (c) { if (friendOf(minds[i], RK(from))) unfriend(minds[i]); return; }
     if (i === VENDOR) return;                                                     // le vendeur reste à son comptoir (T26)
@@ -1221,11 +1227,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) muteA
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
+performance.mark('obelisque:fin');
 let testClock: number | null = null;
 if (TEST) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
-    cars: carStates, walker, lap, net, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
+    cars: carStates, walker, lap, net, npcTrace, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
     begin: (name: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } begin(name); },
     setProfile: (pf: number) => { myProfile = pf; people.look(SLOT_ME, pf, me.color); }, people,
     // Avance le jeu de n pas de simulation, réseau compris.

@@ -11,6 +11,7 @@ import { tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
 import { balusterPanels, balusterTexture, bareTreeWood, cityRing, flags, grimeMaterial, leafTexture, setSoot, skylineGeo, skylineTexture, tagQuad, tagTexture, twigCards, twigMaterial, twigTexture } from './saison';
 import { stageGeo } from './concert';
 import { obeliskTexture } from './pierre';
+import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
 import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const HAZE = 0xd2d6da;   // brume claire d'hiver (T16 D-5, éclaircie à la revue), raccord avec l'horizon du ciel
@@ -25,8 +26,12 @@ function canvasTex(w: number, h: number, draw: (g: G, w: number, h: number) => v
   const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function speckle(g: G, w: number, h: number, n: number, a: number, seed = 1): void {
-  const r = rng(seed);
-  for (let i = 0; i < n; i++) { g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 1.2})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+  // (T11) même tirage qu'avant, mais deux passes d'une seule couleur chacune : changer de fillStyle à chaque point coûtait
+  // l'essentiel du temps (lecture de la chaîne de couleur) ; l'ordre clair/sombre ne change rien de visible à 3 % d'opacité
+  const r = rng(seed), pts = new Float32Array(n * 4), light = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { light[i] = r() > 0.5 ? 1 : 0; pts[i * 4] = r() * w; pts[i * 4 + 1] = r() * h; pts[i * 4 + 2] = 1 + r() * 3; pts[i * 4 + 3] = 1 + r() * 3; }
+  for (const l of [1, 0]) { g.fillStyle = l ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 1.2})`;
+    for (let i = 0; i < n; i++) if (light[i] === l) g.fillRect(pts[i * 4], pts[i * 4 + 1], pts[i * 4 + 2], pts[i * 4 + 3]); }
 }
 function inPolyXY(poly: readonly [number, number][], x: number, y: number): boolean {
   let c = false;
@@ -53,7 +58,7 @@ const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
 const FOUNTAIN_RINGS = OSM_FOUNTAINS.map(([x, y, r]) => [x, y, r + 0.1] as const);
 const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
 
-type Groundmaps = { map: THREE.CanvasTexture; mask: THREE.DataTexture; drifts: [number, number, number, number, number, number][]; tufts: [number, number][] };   // congères : x0, y0, x1, y1, largeur, nombre ; touffes d'herbe
+type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; drifts: [number, number, number, number, number, number][]; tufts: [number, number][] };   // congères : x0, y0, x1, y1, largeur, nombre ; touffes d'herbe
 function groundTextures(maxSize: number): Groundmaps {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
@@ -130,7 +135,11 @@ function groundTextures(maxSize: number): Groundmaps {
   mask.magFilter = THREE.LinearFilter; mask.minFilter = THREE.LinearMipmapLinearFilter; mask.generateMipmaps = true; mask.needsUpdate = true;
 
   // --- Couleurs, usure et ombres ---
-  const map = canvasTex(W, H, g => {
+  // (T11) peintes sur une toile, puis rangées en deux textures (ycc.ts) : luminance et chrominance jaune–bleu en pleine résolution,
+  // chrominance restante et humidité à demi-résolution ; 2,5 octets par texel au lieu de 4. La toile (23 Mo) est rendue aussitôt.
+  const gcv = document.createElement('canvas'); gcv.width = W; gcv.height = H;
+  const gctx = gcv.getContext('2d')!;
+  (g => {
     const C = ctx(g, W, H), { s, X, Y } = C, poly = C.poly.bind(C);
     // Marbrures basse fréquence : taches douces claires et sombres, pour qu'aucune zone ne soit unie de loin
     const mottle = (n: number, rmin: number, rmax: number, a: number, seed: number, warm = false) => { const r = rng(seed);
@@ -233,7 +242,7 @@ function groundTextures(maxSize: number): Groundmaps {
     g.globalAlpha = 1; g.fillStyle = '#b2aea7';
     for (let i = 0; i < 700; i++) { const x = START_LINE.x0 + rs() * (START_LINE.x1 - START_LINE.x0), y = -1.6 + rs() * 3.2; g.globalAlpha = 0.3 + rs() * 0.5; g.fillRect(X(x), Y(y), (0.1 + rs() * 0.5) * s, (0.05 + rs() * 0.15) * s); }
     g.globalAlpha = 1;
-    speckle(g, W, H, 16000, 0.03, 7);
+    // (le grain clair/sombre, 16 000 points, est posé sur les pixels à la fin : voir plus bas)
     // Ombres du décor : dessinées en basse résolution puis agrandies, ce qui adoucit leurs bords gratuitement
     const q = 4, sc = document.createElement('canvas'); sc.width = W / q; sc.height = H / q;
     const c = sc.getContext('2d')!; c.scale(1 / q, 1 / q); c.fillStyle = '#241a3c';
@@ -350,8 +359,17 @@ function groundTextures(maxSize: number): Groundmaps {
     g.globalCompositeOperation = 'destination-out';
     for (const [x, y, r, sd] of puddles) { halo(x, y, r * 2.3, 0.2); g.fillStyle = 'rgba(0,0,0,0.62)'; C.sblob(x, y, r, sd); g.fill(); }
     g.globalCompositeOperation = 'source-over';
-  });
-  return { map, mask, drifts, tufts };
+  })(gctx);
+  const px = gctx.getImageData(0, 0, W, H).data; gcv.width = gcv.height = 0;
+  // Grain (T11) : les mêmes 16 000 points clairs ou sombres à 3 % que speckle(), posés directement sur les pixels (un quart de
+  // seconde de moins sur la toile) ; arrondis au pixel, et peints après le reste plutôt qu'au milieu : invisible à cette opacité.
+  { const r = rng(7), a = 0.03;
+    for (let i = 0; i < 16000; i++) { const light = r() > 0.5, x0 = r() * W, y0 = r() * H, x1 = Math.min(W, Math.round(x0 + 1 + r() * 3)), y1 = Math.min(H, Math.round(y0 + 1 + r() * 3)), k = light ? a : a * 1.2;
+      for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) { const o = (y * W + x) * 4;
+        for (let c = 0; c < 3; c++) px[o + c] = light ? px[o + c] + (255 - px[o + c]) * k : px[o + c] * (1 - k); } } }
+  const pl = groundPlanes(px, W, H);
+  const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RGFormat, 1);   // basse fréquence : sans filtrage anisotrope
+  return { map, chroma, mask, drifts, tufts };
 }
 
 // Texture de détail du sol, 512 px pour DETAIL_TILE mètres, un matériau par canal (niveaux de gris, moyenne ramenée
@@ -673,9 +691,12 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,
   // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.envEq = { value: envSrc };
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform sampler2D envEq;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.envEq = { value: envSrc };
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform sampler2D envEq;')
+      .replace('#include <map_fragment>', `
+	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta et humidité (ycc.ts)
+	vec2 gF = texture2D( map, vMapUv ).rg, gH = texture2D( groundC, vMapUv ).rg;
+	diffuseColor *= vec4( groundLin( gF.r, gF.g, gH.r ), gH.g );
 	// Flaques (T16 D-5) : l'alpha de la texture de sol porte l'humidité (1 = sec)
 	float wet = clamp( ( 1.0 - diffuseColor.a ) * 2.2, 0.0, 1.0 ); diffuseColor.a = 1.0;
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );

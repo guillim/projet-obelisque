@@ -933,9 +933,9 @@ def main():
         cs_ = down2(img[..., :3] * m2) / np.maximum(a, 1e-6); cn_ = down2(img[..., :3] * (1 - m2)) / np.maximum(1 - a, 1e-6)
         img = np.where(maj, cs_, cn_); m = maj[..., 0].astype(np.float32)
         img = swatches(img.copy(), p); masks[:, :, 1 if p['long'] else 0] = m
-        Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/body{pi}.jpg', quality=80)
+        Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/body{pi}.png')   # sans perte : pack.py choisit le format embarqué
         c, _ = paint(fm[:, :3], *fm[:, 3:].T, p, pi, ao=fR(ao)[:, 0]); img = np.zeros((1024, 1024, 3), np.float32); img[fR.ok] = c; img = down2(fill(img, fR.ok))
-        Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/face{pi}.jpg', quality=85)
+        Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/face{pi}.png')
         print(pi, 'sommets', nC + len(eV), 'tris hi', len(hi) + len(eT), 'lo', len(lo) + len(eTl), 'taille', Ht)
     Image.fromarray((masks * 255).astype(np.uint8)).save(f'{OUT}/mask.png')
     open(f'{OUT}/humans.bin', 'wb').write(b''.join(chunks)); json.dump(meta, open(f'{OUT}/humans.json', 'w'))
