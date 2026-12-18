@@ -147,13 +147,6 @@ const cTook = await C.evaluate(() => ({ mode: window.__game.mode(), j: window.__
 check('Chloé arrête une voiture de la circulation et y monte (place de réserve)', kAi >= 0 && aiStop.v < 0.2 && nearAi === kAi && cTook.mode === 'car' && cTook.j >= 6, JSON.stringify({ kAi, aiStop, nearAi, cTook }));
 const seenAi = await A.evaluate(([j, id, k]) => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { owner: g.net.carOwner[j], src: g.net.carSrc[j], gone: g.ai[k].gone > 0, car: r?.car }; }, [cTook.j, cTook.id, kAi]);
 check('Alice voit Chloé au volant de la voiture prise, sortie de la circulation', seenAi.owner === cTook.id && seenAi.car === cTook.j && seenAi.gone && Math.floor(seenAi.src / 1000) === kAi, JSON.stringify(seenAi));
-// Ballon cœur (T25) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
-await B.evaluate(() => window.__game.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 })); await sleep(400);
-const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
-await sleep(4000);
-const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
-const seenBal = await A.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { fy: r?.fy ?? -1, bh: r?.bh ?? -1, left: g.balloons.left[3] }; }, bobPos.id);
-check('Alice voit Bob monter au ballon (hauteur relayée) et le poteau vide', bGrab.ph === 1 && seenBal.fy > 2 && Math.abs(seenBal.fy - bAlt) < 2.5 && seenBal.bh === 1 && seenBal.left > 0, JSON.stringify({ bGrab, bAlt, seenBal }));
 // Émoticône (T23) : l'émoji d'Alice est vu par Bob au-dessus d'elle ; une seconde émoticône dans la même seconde est refusée
 const ok1 = await A.evaluate(() => window.__game.emote(1)), ok2 = await A.evaluate(() => window.__game.emote(5)); await sleep(600);
 const seenE = await B.evaluate(id => window.__game.emotes().filter(([k]) => k === id), aId);
@@ -222,6 +215,13 @@ await face(); const hit2 = await bobHitsAlice();
 const gF0 = await gc(); await forge(await pose()); await sleep(500);
 const gF = await gc();
 check('Alice a frappé Bob la première : la défense de son ami est refusée', aHit && hit2 && gF === gF0, JSON.stringify({ aHit, hit2, gF0, gF }));
+// Ballon cœur (T25), après les combats (Bob en l'air ne peut être ni frappé ni défendu) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
+await B.evaluate(() => { const g = window.__game; g.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 }); g.meBody.lg.dur = 0; }); await sleep(1500);   // Bob remis de ses coups plus haut (titubement, pas vers la cible)
+const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
+await sleep(4000);
+const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
+const seenBal = await A.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { fy: r?.fy ?? -1, bh: r?.bh ?? -1, left: g.balloons.left[3] }; }, bobPos.id);
+check('Alice voit Bob monter au ballon (hauteur relayée) et le poteau vide', bGrab.ph === 1 && seenBal.fy > 2 && Math.abs(seenBal.fy - bAlt) < 2.5 && seenBal.bh === 1 && seenBal.left > 0, JSON.stringify({ bGrab, bAlt, seenBal }));
 // Ballons tenus par le serveur (revue T25) : Alice prend le ballon du poteau 2 ; Chloé, qui le voit encore (message en route), le demande
 // juste après : le serveur refuse, son envol est annulé aussitôt. Un seul ballon, un seul passager.
 for (const P of [A, C]) await P.evaluate(() => { clearInterval(window.__d); const g = window.__game; if (g.mode() === 'car') g.exit(); });
@@ -234,13 +234,13 @@ const cTry = await C.evaluate(() => { const g = window.__game, seen = g.balloons
 await sleep(1500);
 const race = await Promise.all([A, C].map(P => P.evaluate(() => ({ ph: window.__game.meBody.fly.ph, alt: +window.__game.meBody.fly.alt.toFixed(2), z: +window.__game.meBody.z.toFixed(2) }))));
 check('même ballon demandé par Chloé après Alice : le serveur refuse, Chloé retombe, Alice monte', aNear.ph === 1 && cTry.seen > 0 && cTry.near === 2 && cTry.ph === 1 && race[0].ph !== 0 && race[0].alt > 1 && race[1].ph === 0 && race[1].alt === 0 && race[1].z === 0, JSON.stringify({ aNear, cTry, race }));
-// Arrivée en cours de partie : le serveur donne l'état des poteaux (vides : 2 et 3 ; garnis : 0 et 1) (marge de 5 s : les défenses forgées de T22 passent entre la prise et ce test)
+// Arrivée en cours de partie : le serveur donne l'état des poteaux (vides : 2 et 3 ; garnis : 0 et 1)
 const D = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage(); D.on('pageerror', e => errs.push('Denis: ' + e));
 await D.goto(`http://localhost:${PORT}/#test`); await D.waitForFunction(() => window.__game);
 await D.evaluate(() => { const g = window.__game; g.begin('Denis', 0x9a6ad0); g.npcCalm(true); g.balloons.pedCd = 1e9; window.__loop = setInterval(() => g.run(1), 16); });
 await sleep(1200);
 const dLeft = await D.evaluate(() => window.__game.balloons.left.map(v => +v.toFixed(1)));
-check('un joueur qui arrive voit les poteaux vides et garnis comme les autres', dLeft[0] === 0 && dLeft[1] === 0 && dLeft[2] > 5 && dLeft[3] > 5, JSON.stringify(dLeft));
+check('un joueur qui arrive voit les poteaux vides et garnis comme les autres', dLeft[0] === 0 && dLeft[1] === 0 && dLeft[2] > 30 && dLeft[3] > 30, JSON.stringify(dLeft));
 // Un promeneur prend un ballon en ligne (mêmes règles pour tous) : accordé par le serveur, tout le monde le voit s'envoler au poteau 1
 await A.evaluate(() => { const g = window.__game, q = g.peds[5].st; q.x = 35.9; q.y = -64.2; q.vx = q.vy = 0; g.pedFly(5, 1); });
 await sleep(2500);

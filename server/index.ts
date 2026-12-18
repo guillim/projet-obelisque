@@ -208,9 +208,9 @@ function onMessage(room: Room, p: Player, raw: string): void {
       if (!p.ready || i < 0 || !k || (k !== 5 && (p.m !== 0 || now < p.npcCd))) return;
       if (k === 5) {
         const x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
-        // Amis connus du serveur (pour vérifier leurs défenses) : au plus FRIEND_MAX, câliné près du joueur
+        // Amis connus du serveur (pour vérifier leurs défenses) : au plus FRIEND_MAX, câliné près du joueur (25 m : marge pour le retard de sa position)
         if (msg.c === 1) p.fr.delete(i);
-        else if (Math.hypot(x - p.x, y - p.y) < 6) {
+        else if (Math.hypot(x - p.x, y - p.y) < 25) {
           const old = p.fr.get(i);
           p.fr.delete(i); p.fr.set(i, old ? { ...old, x, y, ms: now } : { x, y, ms: now, pcd: 0, kcd: 0, takeCd: 0, safe: 0, on: -1, onT: 0 });
           while (p.fr.size > FRIEND_MAX) p.fr.delete(p.fr.keys().next().value!);
