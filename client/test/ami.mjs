@@ -93,7 +93,7 @@ await sleep(4000);
 
 // 3. Trois amis au plus : un quatrième câlin remplace le plus ancien
 await sleep(4000);
-for (const j of [5, 9, 11]) {                                                     // pas 8 : c'est le vendeur de crêpes (T26), jamais un ami
+for (const j of [6, 7, 12]) {                                                      // promeneurs seuls (hors groupe : avec 9 et 11, du même groupe, le câlin visait 9 déjà ami au lieu de 11) ; pas 8, le vendeur de crêpes (T26)
   const w = await me(); await put(j, w.x + 1.2, w.y, Math.PI);
   await p.evaluate(j => { const g = window.__game; g.minds[j].calm = false; g.hugged.clear(); }, j);
   await p.evaluate(() => { const g = window.__game; g.step(1); }); await sleep(8200, true);   // délai du câlin (8 s)
@@ -107,9 +107,9 @@ const w4 = await me();
 await p.evaluate(([x, y]) => { const g = window.__game; g.setCar(0, { x: x + 2.6, y, h: Math.PI / 2, vx: 0, vy: 0, vf: 0 }); g.step(1); g.enter(); }, [w4.x, w4.y]);
 await sleep(300, true);
 const inCar = await p.evaluate(() => window.__game.mode());
-const before = await ped(11);
+const before = await ped(12);
 await sleep(12000, true);
-const mid = await ped(11), f12 = await friends();
+const mid = await ped(12), f12 = await friends();
 check('en voiture : mes amis m\'attendent sur place', inCar === 'car' && f12.length === 3 && Math.hypot(mid.x - before.x, mid.y - before.y) < 1.5, JSON.stringify({ inCar, before, mid, n: f12.length }));
 await sleep(9000, true);
 check('au bout de 20 s, ils abandonnent', (await friends()).length === 0, JSON.stringify(await friends()));

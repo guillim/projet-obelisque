@@ -95,7 +95,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
         if (!Array.isArray(e)) continue;
         const f = p.fr.get(num(e[0], 0, 63, -1) | 0); if (!f) continue;
         const fx = num(e[1], -WORLD.halfW, WORLD.halfW), fy = num(e[2], -WORLD.halfH, WORLD.halfH);
-        if (Math.hypot(fx - f.x, fy - f.y) > 8 * Math.max(0.05, (now - f.ms) / 1000) + 2) continue;   // un promeneur court à 6,4 m/s au plus
+        if (now - f.ms < 2000 && Math.hypot(fx - f.x, fy - f.y) > 8 * Math.max(0.05, (now - f.ms) / 1000) + 2) continue;   // un promeneur court à 6,4 m/s au plus (sans nouvelles depuis 2 s : position reprise)
         f.x = fx; f.y = fy; f.ms = now;
       }
       if (p.m === 1) { const c = room.cars[p.car]; c.x = x; c.y = y; c.h = p.h; }
@@ -208,9 +208,10 @@ function onMessage(room: Room, p: Player, raw: string): void {
       if (!p.ready || i < 0 || !k || (k !== 5 && (p.m !== 0 || now < p.npcCd))) return;
       if (k === 5) {
         const x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
-        // Amis connus du serveur (pour vérifier leurs défenses) : au plus FRIEND_MAX, câliné près du joueur (25 m : marge pour le retard de sa position)
+        // Amis connus du serveur (pour vérifier leurs défenses) : au plus FRIEND_MAX. Pas de test de distance ici (juste après un saut du joueur,
+        // le serveur garde quelques instants son ancienne position) : guard exige de toute façon l'ami près du joueur et près de sa position relayée.
         if (msg.c === 1) p.fr.delete(i);
-        else if (Math.hypot(x - p.x, y - p.y) < 25) {
+        else {
           const old = p.fr.get(i);
           p.fr.delete(i); p.fr.set(i, old ? { ...old, x, y, ms: now } : { x, y, ms: now, pcd: 0, kcd: 0, takeCd: 0, safe: 0, on: -1, onT: 0 });
           while (p.fr.size > FRIEND_MAX) p.fr.delete(p.fr.keys().next().value!);
