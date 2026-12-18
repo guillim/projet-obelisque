@@ -181,6 +181,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 18 Dec — orchestrator — full check of wave 1 green on 43915ce (31 steps, vitest 159, multi 60/60); site copy refreshed to 95359a3 and merged at the owner's request (https://github.com/guillim/guillim.github.io/pull/16), live sha256 772a20bb…, live `check.mjs` all passed. Artifact not republished (3b23d199 not reachable from this session).
 - 18 Dec — orchestrator — T33 wave 1 (T33a closures, T33b hug distance, T33d third detail level) and T33e (minimap) reviewed, fixed and merged; one full check for wave 1 instead of one per task; T33a and T33b fixes not re-reviewed (each fix has a test that fails before). Owner: « stop pour l'instant », merge and publish on guillim.github.io: T33c stopped, T33f and T33g left todo.
 - 18 Dec — builder-visual — T33a done on branch `t33a`: the four street openings are closed by solid, visible obstacles (lifting barriers for the AI loops in the rue Royale); fast check 144/144, `ouvertures` 20/20, `multi` 50/50; waits for review and merge.
 - 18 Dec — owner — H6 answered: yes, merge the 17 Dec parallel branch (T33). Orchestrator: phase 1 inventory by a builder-visual, then the ports as T33a… in parallel where files do not overlap.
