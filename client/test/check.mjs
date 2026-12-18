@@ -33,6 +33,7 @@ const STEPS = [
   { name: 'voitures', cmd: node('voitures') },
   { name: 'ballon', cmd: node('ballon') },
   { name: 'ami', cmd: node('ami') },
+  { name: 'calin', cmd: node('calin') },
   { name: 'crepes', cmd: node('crepes') },
   { name: 'concert', cmd: node('concert') },
   { name: 'sol', cmd: node('sol') },

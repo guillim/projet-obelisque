@@ -1202,3 +1202,28 @@ fichiers disputés : c'est ce qui fixe l'ordre. Détail de chaque ligne dans `PL
 
 **Non vérifié.** Rien sur iPhone. Mouvement jugé sur images fixes seulement. Le second câlin des planches (profil 7) est celui que
 rend le Mannequin, pas celui du joueur. Les coûts marqués « leurs chiffres » viennent de leur journal, sur leur page.
+
+### T33b — câlin à la vraie distance, face à face (18 déc., branche `t33b`)
+
+**Fait.** Reprise de T16 + B20 (351a37c, 209d978) réécrite pour tous les corps. `shared/hug.ts` (déterministe, sans rendu) : `hugGoal` (but figé au début du
+geste : part du chemin `gap − 0,45 m`, 70 % pour celui qui câline, 30 % pour l'autre), `hugStep` (marche vers le but pendant 0,3 s, vitesse plafonnée à 5 m/s ;
+passe par `stepWalker` : décor, voitures et bords de la carte arrêtent le corps), `hugTurn` (demi-tour au plus en 0,25 s). `main.ts` : `onHug` enregistre le
+couple (`hugPair`, `hugLead`) et ne tourne plus les corps d'un coup ; `stepHugs()` (une fois par pas, après `stepPeds`) conduit chaque corps que CE téléphone
+déplace : moi, promeneur (ami compris), Mannequin ; un autre joueur est déplacé par son propre téléphone et ne fait que se tourner au rendu (`faceHug`). Le stick
+est gelé pendant le geste (0,9 s). Interrompu (coup, voiture, plaquage, ballon, partenaire parti) : `endHug`, personne n'est tiré. Séparation joueur/promeneur et
+joueur/autre joueur : nulle pendant le geste, limitée à 1,2 m/s les 6 s suivantes (sinon le couple « saute » à 0,8 m). `shared/peds.ts` : un promeneur engourdi par un
+câlin ne s'écarte plus des gens (il dérivait de 0,2 m/s loin de celui qui le câlinait). Relais en ligne : le promeneur qui câline un joueur annonce sa pose d'arrivée
+(but) et non sa pose de départ. Taille de page : 2 369,76 → 2 371,83 ko (+2,1 ko), pas de changement de rendu (appels de dessin 105 en `multi`, avant : non mesuré ici). Serveur inchangé : sa tolérance (3,2 m, saut > 80·dt + 6 m) couvre déjà la marche de 5 m/s ; vérifié par `multi`.
+
+**Mesures** (`node test/calin.mjs`, hors ligne, SwiftShader, 18 déc.). Écart final entre centres, à la fin du geste, départ 1 m puis 2 m : moi→promeneur 0,456 / 0,468 ;
+moi→Mannequin 0,456 / 0,468 ; promeneur→moi 0,457 / 0,458 ; Mannequin→moi 0,456 / 0,459 ; promeneur→promeneur 0,456 / 0,458 ; Mannequin→promeneur 0,456 / 0,459 m.
+Demi-tour dos à dos : 0,233 s (14 pas) pour tous. Cas limites (tous passés) : lampadaire entre les deux : personne dedans (1,02 m du centre pour un rayon 0,6 + 0,42),
+écart 2,04 m, contrôle en terrain libre 0,468 m ; bord est de la carte : je reste dedans, écart 0,459 ; promeneur en marche à 1,51 m/s câliné de 1,53 m derrière : 0,463 ;
+voiture (`net.onHit`) à 0,1 s : geste arrêté, le promeneur bouge de 0,076 m en 0,2 s (inertie), je me relève en 4,2 s ; stick rendu à 0,88 s. `hug.test.ts` (8 tests) :
+mêmes écarts en pur, obstacle et voiture avec contrôle. `multi` : écart 0,45 ± 0,07 m sur les trois téléphones, celle qui câline fait plus du chemin.
+
+**Découvert en route.** `test/ami.mjs` (« trois amis au plus ») supposait qu'un ami câliné reste à 1,2 m ; il reste maintenant à 0,45 m, donc il est le plus proche et
+reçoit le câlin suivant : le test place le suivant à 0,3 m. Le câlin d'un autre joueur sur un autre joueur n'est pas rejoué dans `calin.mjs` (couvert par `multi`).
+
+**Non vérifié.** iPhone ; bras (T33c : la pose de bras est inchangée, ouverte) ; un promeneur qui câline un joueur distant n'est déplacé que sur le téléphone qui le possède
+(les autres le voient se placer par le relais) ; ordre d'arrivée des joueurs non permuté dans le test `multi` ajouté.

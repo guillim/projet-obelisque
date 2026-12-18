@@ -97,7 +97,7 @@ for (const j of [6, 7, 12]) {                                                   
   const w = await me(); await put(j, w.x + 1.2, w.y, Math.PI);
   await p.evaluate(j => { const g = window.__game; g.minds[j].calm = false; g.hugged.clear(); }, j);
   await p.evaluate(() => { const g = window.__game; g.step(1); }); await sleep(8200, true);   // délai du câlin (8 s)
-  await put(j, (await me()).x + 1.2, (await me()).y, Math.PI); await p.evaluate(() => { const g = window.__game; g.step(1); g.hug(); });
+  await put(j, (await me()).x + 0.3, (await me()).y, Math.PI); await p.evaluate(() => { const g = window.__game; g.step(1); g.hug(); });   // T33b : un ami reste collé à 0,45 m après le câlin, le suivant doit être plus près pour être le plus proche
 }
 const fl = await friends();
 check('trois amis au plus', fl.length === 3 && !fl.some(f => f.j === I), JSON.stringify(fl));
