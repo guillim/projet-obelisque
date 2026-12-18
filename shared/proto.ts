@@ -5,8 +5,9 @@
 //   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : 0 direct, 1 crochet)
+//   { t:'kick', to }   coup de pied (to : joueur visé, -1 dans le vide)
 //   { t:'emote', e }   émoticône (T23) : e rang de l'émoji (shared/emote.ts), au plus un par seconde ; jamais de texte libre
-//   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup, 2 plaquage, 3 câlin ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
+//   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup de poing, 2 plaquage, 3 câlin, 4 coup de pied ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -20,6 +21,7 @@
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
 //   { t:'punch', from, to, c, k, dx, dy }   coup validé : k 1 la cible titube, 2 elle tombe (troisième coup en 3 s), 0 coup dans le vide ;
 //                                           (dx, dy) direction de la poussée ; la cible s'applique elle-même le recul
+//   { t:'kick', from, to, k, dx, dy }   coup de pied validé : k 1 la cible recule de 1,8 m en titubant, 2 elle tombe (elle titubait déjà, ou troisième coup en 3 s), 0 dans le vide
 //   { t:'emote', from, e }   émoticône d'un autre joueur, à afficher au-dessus de sa tête EMOTE_MS
 //   { t:'npc', from, i, k, c, r, x, y, h }   relais aux autres joueurs : leur promeneur i rejoint la pose et joue le geste sur `from`
 
