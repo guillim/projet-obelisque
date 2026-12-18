@@ -1,5 +1,6 @@
 // Coup de poing : portée, délai, série de trois coups. Règles partagées par le client (promeneurs, mannequin) et le serveur (joueurs).
 // Non violent : la cible titube en arrière ou tombe assise sur le dos, puis se relève toujours ; aucune blessure.
+import { BAL_REACH_Z } from './balloon';
 import { stepWalker, type WalkerConfig } from './walker';
 import type { CarState } from './car';
 import type { Ped } from './peds';
@@ -45,7 +46,8 @@ export function countPunch(c: PunchCount, t: number): 1 | 2 {
 // Protégé : plaqué (jusqu'au relevé) ou dans les 6 s d'immunité qui suivent (voir takedown.ts). L'engourdissement du câlin protège aussi (tenu par le jeu et le serveur).
 export const shielded = (b: Ped) => b.tk > 0 || b.safe > 0;
 // Peut recevoir un coup : debout (ni au sol ni en train de tomber) et pas protégé.
-export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b);
+// Au ballon, au-dessus de BAL_REACH_Z (1,2 m), hors de portée (T25)
+export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b) && b.fly.alt <= BAL_REACH_Z;
 // Effet d'un coup reçu, quel que soit le corps : k 1 titube, 2 tombe ; (dx, dy) unitaire, de l'attaquant vers la cible.
 export function applyPunch(b: Ped, k: 1 | 2, dx: number, dy: number): void { if (k === 2) floorPed(b, dx, dy); else staggerPed(b, dx, dy); }
 // Un coup qui porte : compte la série de la cible (t en secondes) puis applique l'effet. Le serveur compte lui-même pour les joueurs et relaie k.
@@ -54,9 +56,12 @@ export function landPunch(b: Ped, dx: number, dy: number, t: number): 1 | 2 { co
 // Vitesse initiale du titubement : décélération constante, recul total PUNCH_PUSH en PUNCH_STAGGER s.
 const STAG_V = 2 * PUNCH_PUSH / PUNCH_STAGGER, STAG_CFG: WalkerConfig = { speed: 0, accel: STAG_V / PUNCH_STAGGER };
 
-// La cible titube en arrière, dans la direction (dx, dy) (unitaire, de l'attaquant vers elle), tournée vers l'attaquant.
-export function staggerPed(p: Ped, dx: number, dy: number): void {
-  p.st.vx = dx * STAG_V; p.st.vy = dy * STAG_V; p.st.h = Math.atan2(-dy, -dx); p.stag = PUNCH_STAGGER; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
+// Durée du titubement pour un recul `push` (m), à la même décélération qu'après un coup de poing (coup de pied : recul plus long, un peu plus long).
+export const staggerTime = (push: number) => PUNCH_STAGGER * Math.sqrt(push / PUNCH_PUSH);
+// La cible titube en arrière, dans la direction (dx, dy) (unitaire, de l'attaquant vers elle), tournée vers l'attaquant ; recul total `push`.
+export function staggerPed(p: Ped, dx: number, dy: number, push = PUNCH_PUSH): void {
+  const T = staggerTime(push), v = 2 * push / T;
+  p.st.vx = dx * v; p.st.vy = dy * v; p.st.h = Math.atan2(-dy, -dx); p.stag = T; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
 }
 // Au troisième coup : chute en arrière (même relevé qu'après un choc de voiture), sans vol plané.
 export function floorPed(p: Ped, dx: number, dy: number): void {
@@ -65,6 +70,7 @@ export function floorPed(p: Ped, dx: number, dy: number): void {
 // Un pas de titubement : glisse en ralentissant, sans changer de cap, en butant contre le décor. Renvoie false quand c'est fini.
 export function stepStagger(p: Ped, cars: readonly CarState[], dt: number): boolean {
   const h = p.st.h; stepWalker(p.st, 0, 0, STAG_CFG, cars, dt); p.st.h = h;
+  if (p.z > 0) { p.vz -= 16 * dt; p.z = Math.max(0, p.z + p.vz * dt); if (p.z === 0) p.vz = 0; }   // lâché du ballon près du sol (T25) : retombe en titubant
   p.stag = Math.max(0, p.stag - dt); p.amp = Math.hypot(p.st.vx, p.st.vy);
   if (p.stag === 0) { p.st.vx = p.st.vy = 0; return false; }
   return true;

@@ -82,7 +82,9 @@ export function detour(sx: number, sy: number, tx: number, ty: number, out: { x:
   return true;
 }
 const W2 = { x: 0, y: 0 };
-const calmPed = (p: Ped) => p.down <= 0 && p.stag <= 0 && p.lull <= 0 && p.tilt <= 0 && p.lg.dur <= 0;
+// au ballon (T25) : fly.ph ≠ 0 (FLY_NONE de balloon.ts, non importé : balloon.ts importe world.ts, qui importe ce fichier)
+const aloft = (p: Ped) => p.fly.ph !== 0;
+const calmPed = (p: Ped) => p.down <= 0 && p.stag <= 0 && p.lull <= 0 && p.tilt <= 0 && p.lg.dur <= 0 && !aloft(p);
 
 // Mise en place, à la création du jeu (avant la première image) : trois promeneurs seuls sont déjà dans la file.
 export function seedCrepes(q: Crepes, peds: Ped[], shown = peds.length): void {
@@ -122,7 +124,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       continue;
     }
     const p = peds[k];
-    if (k >= shown || p.down > 0 || p.stag > 0 || go[k]) { drop(q, k, REJOIN_CD / 2); continue; }
+    if (k >= shown || p.down > 0 || p.stag > 0 || aloft(p) || go[k]) { drop(q, k, REJOIN_CD / 2); continue; }
     if (q.arr[k] >= 0 && Math.hypot(p.st.x - slot(j, S).x, p.st.y - S.y) > DROP) drop(q, k, REJOIN_CD / 2);
   }
   // Servi : le premier, arrivé, à l'heure prévue et au comptoir, repart avec sa crêpe.

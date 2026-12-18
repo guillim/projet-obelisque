@@ -6,9 +6,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, EDGE, EDGE_LAMPS, groundAt, ISLETS, METRO, MORRIS_COLS, RACKS, SCENERY_LAMPS, SHELTERS, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
 import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
+import { balusterPanels, balusterTexture, bareTreeWood, cityRing, flags, grimeMaterial, leafTexture, setSoot, skylineGeo, skylineTexture, tagQuad, tagTexture, twigCards, twigMaterial, twigTexture } from './saison';
 import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
-const HAZE = 0xf1d3ac;
+const HAZE = 0xd2d6da;   // brume claire d'hiver (T16 D-5, éclaircie à la revue), raccord avec l'horizon du ciel
 // Direction des ombres au sol (soleil bas à l'ouest-sud-ouest) et allongement.
 const SH = { dx: 0.92, dy: 0.39, k: 2.3 };
 
@@ -48,7 +49,7 @@ const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
 const FOUNTAIN_RINGS = OSM_FOUNTAINS.map(([x, y, r]) => [x, y, r + 0.1] as const);
 const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
 
-type Groundmaps = { map: THREE.CanvasTexture; mask: THREE.DataTexture };
+type Groundmaps = { map: THREE.CanvasTexture; mask: THREE.DataTexture; drifts: [number, number, number, number, number, number][]; tufts: [number, number][] };   // congères : x0, y0, x1, y1, largeur, nombre ; touffes d'herbe
 function groundTextures(maxSize: number): Groundmaps {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
@@ -69,8 +70,13 @@ function groundTextures(maxSize: number): Groundmaps {
       blob(x: number, y: number, r: number, seed: number) { const rr = rng(seed); c.beginPath();
         for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, q = r * (0.65 + rr() * 0.5); k ? c.lineTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)) : c.moveTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)); }
         c.closePath(); },
+      // contour arrondi (flaques) : 14 points, courbes par les milieux
+      sblob(x: number, y: number, r: number, seed: number) { const rr = rng(seed), P: [number, number][] = [];
+        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, q = r * (0.72 + rr() * 0.4); P.push([X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)]); }
+        const m = (i: number) => [(P[i % 14][0] + P[(i + 1) % 14][0]) / 2, (P[i % 14][1] + P[(i + 1) % 14][1]) / 2];
+        c.beginPath(); c.moveTo(m(0)[0], m(0)[1]); for (let k = 1; k <= 14; k++) { const [mx, my] = m(k); c.quadraticCurveTo(P[k % 14][0], P[k % 14][1], mx, my); } c.closePath(); },
     }; };
-  const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH);
+  const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH), drifts: Groundmaps['drifts'] = [], tufts: Groundmaps['tufts'] = [];
   const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
   const walks: [number, number, number, number][] = [
     [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
@@ -242,7 +248,8 @@ function groundTextures(maxSize: number): Groundmaps {
       else if (sh.tag === 'morris') { quad(sh.x, sh.y, 0.68, 3.5, 0.3); blob(sh.x, sh.y, 0.95); }
       else if (sh.kind === 'box' && sh.tag === 'shelter') { quad(sh.x, sh.y, Math.max(sh.hw, sh.hh), 2.5, Math.max(sh.hw, sh.hh)); }
     }
-    g.globalAlpha = 0.36; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1;
+    g.globalAlpha = 0.4; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1;   // ombres un peu adoucies par le ciel d'hiver (D-5)
+    // (revue de D-5 : le retour à 1 était tombé dans le commentaire ; feuilles, herbes et flaques étaient peintes à 27 %)
     // Ombres des candélabres : un fût de 14 cm donne une ombre fine. Tracées ici en pleine résolution : dans la couche
     // basse résolution ci-dessus, elles bavaient en larges bandes sombres en travers du dallage.
     g.strokeStyle = g.fillStyle = 'rgba(36,26,60,0.2)'; g.lineCap = 'round'; g.lineWidth = Math.max(1.5, 0.16 * s);
@@ -253,12 +260,70 @@ function groundTextures(maxSize: number): Groundmaps {
       g.beginPath(); g.arc(X(x), Y(y), 0.32 * s, 0, 7); g.fill();
     }
     g.lineCap = 'butt';
+    // --- Saison et usure (T16 D-5) : feuilles mortes en congères, herbes aux pieds des murs, flaques ---
+    const rw = rng(51), leafStyles = ['139,90,43', '160,112,47', '110,74,42', '176,138,62', '90,62,38', '122,96,58'].flatMap(c => [0.6, 0.85].map(a => `rgba(${c},${a})`));
+    // Feuilles : un voile brun doux puis des feuilles d'un ou deux texels, denses au centre de la bande
+    const leaves = (x0: number, y0: number, x1: number, y1: number, wd: number, n: number) => {
+      drifts.push([x0, y0, x1, y1, wd, n]);
+      const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+      // congère : amas qui se recouvrent, serrés contre l'obstacle, bord irrégulier (revue de D-5 : doit se lire, pas une teinte)
+      for (let i = 0; i < Math.max(2, L / 0.6); i++) { const t = rw(), o = (rw() - 0.5) * wd * 0.7, cx = x0 + ux * L * t - uy * o, cy = y0 + uy * L * t + ux * o, r = wd * (0.45 + rw() * 0.6);
+        const col = ['118,76,36', '142,94,42', '98,64,34', '160,116,54'][Math.floor(rw() * 4)], gr = g.createRadialGradient(X(cx), Y(cy), 0, X(cx), Y(cy), r * s);
+        gr.addColorStop(0, `rgba(${col},0.85)`); gr.addColorStop(0.55, `rgba(${col},0.55)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(X(cx) - r * s, Y(cy) - r * s, 2 * r * s, 2 * r * s); }
+      const lw = Math.max(1, 0.1 * s);
+      for (let i = 0; i < n; i++) { const t = rw(), o = (rw() + rw() + rw() - 1.5) * wd * 0.8, x = x0 + ux * L * t - uy * o, y = y0 + uy * L * t + ux * o;
+        g.fillStyle = leafStyles[Math.floor(rw() * leafStyles.length)]; g.fillRect(X(x), Y(y), lw + (rw() < 0.4 ? 1 : 0), lw); } };
+    // Herbes folles : touffes vert olive de quelques texels, irrégulières
+    const weeds = (x0: number, y0: number, x1: number, y1: number, n: number) => {
+      for (let i = 0; i < n; i++) { const t = rw(), x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; tufts.push([x, y]);
+        for (let k = 0; k < 3 + rw() * 4; k++) { g.fillStyle = ['rgba(79,94,46,0.85)', 'rgba(107,111,52,0.8)', 'rgba(61,74,38,0.85)', 'rgba(122,116,68,0.7)'][Math.floor(rw() * 4)];
+          g.fillRect(X(x + (rw() - 0.5) * 0.25), Y(y + (rw() - 0.5) * 0.12), Math.max(1, 0.07 * s), Math.max(1, 0.07 * s)); } } };
+    // Le vent d'ouest-sud-ouest pousse les feuilles contre la face sud-ouest des obstacles
+    for (const [x, y, hw, hh] of BALUSTRADES) {
+      const ns = hh > hw, e = ns ? hw + 0.32 : hh + 0.32;
+      if (ns) { leaves(x - e - 0.2, y - hh, x - e - 0.2, y + hh, 0.85, hh * 170); leaves(x + e + 0.05, y - hh, x + e + 0.05, y + hh, 0.55, hh * 100); weeds(x - e + 0.1, y - hh, x - e + 0.1, y + hh, hh * 1.2); weeds(x + e - 0.1, y - hh, x + e - 0.1, y + hh, hh * 0.8); }
+      else { leaves(x - hw, y - e - 0.2, x + hw, y - e - 0.2, 0.85, hw * 170); leaves(x - hw, y + e + 0.05, x + hw, y + e + 0.05, 0.55, hw * 100); weeds(x - hw, y - e + 0.1, x + hw, y - e + 0.1, hw * 1.2); weeds(x - hw, y + e - 0.1, x + hw, y + e - 0.1, hw * 0.8); }
+    }
+    for (const sh of STATICS) if (sh.tag === 'pavilion') { const e = 3.85;
+      leaves(sh.x - e, sh.y - e, sh.x - e, sh.y + e, 0.55, 700); leaves(sh.x - e, sh.y - e, sh.x + e, sh.y - e, 0.55, 700);
+      for (const [a, b, c, d] of [[-e, -e, -e, e], [-e, -e, e, -e], [e, -e, e, e], [-e, e, e, e]]) weeds(sh.x + a, sh.y + b, sh.x + c, sh.y + d, 9); }
+    for (const [x, y, r] of OSM_FOUNTAINS) for (let k = 0; k < 40; k++) { const a = rw() * 7; weeds(x + Math.cos(a) * (r + 0.18), y + Math.sin(a) * (r + 0.18), x + Math.cos(a + 0.03) * (r + 0.18), y + Math.sin(a + 0.03) * (r + 0.18), 1); }
+    weeds(WORLD.halfW - 0.12, -WORLD.halfH, WORLD.halfW - 0.12, -EDGE.gateHalf, 120); weeds(WORLD.halfW - 0.12, EDGE.gateHalf, WORLD.halfW - 0.12, WORLD.halfH, 120);
+    leaves(WORLD.halfW - 0.4, -WORLD.halfH, WORLD.halfW - 0.4, -EDGE.gateHalf, 0.4, 900); leaves(WORLD.halfW - 0.4, EDGE.gateHalf, WORLD.halfW - 0.4, WORLD.halfH, 0.4, 900);
+    // Trottoir ouest, sous les arbres des jardins des Champs-Élysées : tapis de feuilles, plus dense vers les arbres
+    for (const [y0, y1] of [[EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfH, -EDGE.avenueHalf]]) { leaves(-WORLD.halfW + 0.6, y0, -WORLD.halfW + 0.6, y1, 1.2, 5200); leaves(-WORLD.halfW + 2.6, y0, -WORLD.halfW + 2.6, y1, 1.0, 1600); }
+    leaves(EDGE.east + 1, -EDGE.gateHalf, EDGE.east + 1, EDGE.gateHalf, 1.4, 1500);                   // entrée des Tuileries
+    for (const [i, [x, y]] of EDGE_LAMPS.entries()) if (i % 3 === 0) leaves(x - 0.5, y - 0.6, x + 0.2, y - 0.6, 0.35, 90);
+    // Caniveaux : feuilles poussées le long des bordures des refuges et du terre-plein, côté chaussée
+    for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { const cx = b.reduce((a, p) => a + p[0], 0) / b.length, cy = b.reduce((a, p) => a + p[1], 0) / b.length;
+      for (let i = 0; i < b.length; i++) { if (rw() > 0.45) continue; const [ax, ay] = b[i], [bx, by] = b[(i + 1) % b.length], mx = (ax + bx) / 2 - cx, my = (ay + by) / 2 - cy, m = Math.hypot(mx, my) || 1;
+        leaves(ax + mx / m * 0.35, ay + my / m * 0.35, bx + mx / m * 0.35, by + my / m * 0.35, 0.25, Math.hypot(bx - ax, by - ay) * 18); } }
+    // Flaques aux points bas : contre les bordures, dans les pavés affaissés, sur la demi-place, le gravier et devant les murs
+    const puddles: [number, number, number, number][] = [[-16.6, -44, 1.6, 1], [-16.4, -38.5, 0.9, 2], [5.5, -40, 1.1, 3], [-3, -37.5, 1.4, 4], [12, 58, 1.4, 5], [-88.4, 36, 1.2, 6], [-84.5, 40, 0.8, 7]];
+    for (let t = 0; puddles.length < 30 && t < 4000; t++) {
+      const x = -104 + rw() * 208, y = -150 + rw() * 315, k = surfaceAt(x, y), onPlaza = inPolyXY(PLAZA, x, y);
+      const nearKerb = [...ISLETS, ...BLOCKS, OSM_ISLAND].some(b => b.some(([px, py]) => Math.hypot(px - x, py - y) < 4));
+      if ((k === 'road' && nearKerb && rw() < 0.5) || (onPlaza && rw() < 0.08) || (y < EDGE.south - 5 && rw() < 0.15)) puddles.push([x, y, 0.5 + rw() * 1.6, 700 + t]);
+    }
+    for (const [x, y, r] of sunk.slice(0, 6)) puddles.push([x, y, r * 2, 900 + Math.round(x * 7)]);
+    // (revue de D-5 : les flaques ne se voyaient pas) pierre mouillée assombrie autour, bord net plus sombre, eau sombre
+    const halo = (x: number, y: number, r: number, a: number) => { const gr = g.createRadialGradient(X(x), Y(y), r * 0.4 * s, X(x), Y(y), r * s);
+      gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X(x) - r * s, Y(y) - r * s, 2 * r * s, 2 * r * s); };
+    for (const [x, y, r, sd] of puddles) {
+      halo(x, y, r * 2.3, 0.34);                                                                     // pierre mouillée autour
+      g.fillStyle = 'rgba(30,30,32,0.45)'; C.sblob(x, y, r * 1.1, sd); g.fill();                      // bord mouillé, plus sombre
+      g.fillStyle = 'rgba(26,28,32,0.8)'; C.sblob(x, y, r, sd); g.fill();                             // eau : fond sombre, le reflet fait le reste
+    }
     // Lumière rasante : chaud côté soleil, froid à l'opposé
     const grad = g.createLinearGradient(0, H, W, 0);
-    grad.addColorStop(0, 'rgba(255,190,110,0.20)'); grad.addColorStop(1, 'rgba(110,105,170,0.12)');
+    grad.addColorStop(0, 'rgba(255,214,170,0.07)'); grad.addColorStop(1, 'rgba(110,118,150,0.10)');   // lumière froide d'hiver (D-5)
     g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    // Humidité dans l'alpha (T16 D-5) : 1 = sec, plus bas = mouillé ; lu par le shader du sol (rugosité basse, détail aplati)
+    g.globalCompositeOperation = 'destination-out';
+    for (const [x, y, r, sd] of puddles) { halo(x, y, r * 2.3, 0.2); g.fillStyle = 'rgba(0,0,0,0.62)'; C.sblob(x, y, r, sd); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
   });
-  return { map, mask };
+  return { map, mask, drifts, tufts };
 }
 
 // Texture de détail du sol, 512 px pour DETAIL_TILE mètres, un matériau par canal (niveaux de gris, moyenne ramenée
@@ -331,28 +396,60 @@ function detailTexture(): THREE.DataTexture {
 }
 
 function skyTexture(): THREE.CanvasTexture {
+  // Ciel d'hiver lumineux (revue de D-5 : plus de gris uniforme) : bleu pâle délavé au zénith, bancs de stratocumulus aux sommets
+  // blancs et aux ventres gris, avec des trouées de bleu ; voile clair autour du soleil bas de l'ouest-sud-ouest (aligné sur les
+  // ombres) ; horizon laiteux clair qui rejoint la brume.
   return canvasTex(1024, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#2f63b3'); gr.addColorStop(0.28, '#5d8fd0'); gr.addColorStop(0.42, '#a9c2de'); gr.addColorStop(0.475, '#f0d2b0'); gr.addColorStop(0.5, '#f7c98e'); gr.addColorStop(0.54, '#f1d3ac'); gr.addColorStop(1, '#f1d3ac');
+    gr.addColorStop(0, '#5d7fa8'); gr.addColorStop(0.2, '#7896b9'); gr.addColorStop(0.38, '#a2b6cb'); gr.addColorStop(0.46, '#c6d1db'); gr.addColorStop(0.5, '#dde0e1'); gr.addColorStop(1, '#d6d9da');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    // Soleil bas à l'ouest-sud-ouest (aligné sur les ombres)
     const su = 0.064 * w, sv = h * (0.5 - 23 / 180);
+    // Bancs de nuages : groupes de lobes aplatis ; chaque lobe = ventre gris décalé vers le bas, puis sommet blanc par-dessus.
+    // Les groupes laissent des trouées ; plus bas sur le ciel, les lobes s'aplatissent et se serrent (perspective).
+    const r = rng(5), lobe = (x: number, y: number, len: number, th: number, col: string, a: number) => {
+      for (const dx of [-w, 0, w]) { const X = x + dx; if (X + len < 0 || X - len > w) continue;
+        const c = g.createRadialGradient(X, y, 0, X, y, len); c.addColorStop(0, `rgba(${col},${a})`); c.addColorStop(0.55, `rgba(${col},${a * 0.6})`); c.addColorStop(1, `rgba(${col},0)`);
+        g.save(); g.translate(X, y); g.scale(1, th / len); g.translate(-X, -y); g.fillStyle = c; g.fillRect(X - len, y - len, len * 2, len * 2); g.restore(); } };
+    for (let k = 0; k < 30; k++) {
+      const cx = r() * w, cy = h * (0.03 + Math.pow(r(), 0.75) * 0.43), p = cy / (h * 0.47), size = (1 - p * 0.65) * (50 + r() * 70), n = 5 + Math.floor(r() * 6);
+      const pts = Array.from({ length: n }, () => [cx + (r() - 0.5) * size * 2.0, cy + (r() - 0.5) * size * 0.5 * (1 - p * 0.6), size * (0.35 + r() * 0.45)] as const);
+      const fa = 1 - Math.min(1, Math.max(0, (p - 0.7) / 0.25));   // près de l'horizon, les lobes très aplatis feraient des traits : on les efface
+      if (fa <= 0) continue;
+      for (const [x, y, l] of pts) lobe(x, y + l * 0.22 * (1 - p * 0.5), l * 1.1, l * (0.42 - p * 0.22), '120,128,142', (0.32 + r() * 0.18) * fa);   // ventres gris
+      for (const [x, y, l] of pts) lobe(x, y - l * 0.05, l, l * (0.38 - p * 0.2), '246,247,248', (0.55 + r() * 0.3) * fa);                        // sommets blancs
+    }
+    // Voile lumineux autour du soleil (pas de disque net) et bords des nuages éclairés de ce côté
     for (const dx of [0, w]) {
-      const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 300);
-      glow.addColorStop(0, 'rgba(255,246,220,1)'); glow.addColorStop(0.035, 'rgba(255,236,190,0.95)'); glow.addColorStop(0.16, 'rgba(255,205,140,0.45)'); glow.addColorStop(1, 'rgba(255,190,120,0)');
+      const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 260);
+      glow.addColorStop(0, 'rgba(255,250,236,0.95)'); glow.addColorStop(0.07, 'rgba(255,246,226,0.6)'); glow.addColorStop(0.35, 'rgba(250,240,222,0.22)'); glow.addColorStop(1, 'rgba(240,234,224,0)');
       g.fillStyle = glow; g.fillRect(0, 0, w, h);
     }
-    // Nuages effilés, éclairés par dessous
-    const r = rng(5);
-    for (let i = 0; i < 46; i++) {
-      const x = r() * w, y = h * (0.2 + r() * 0.25), len = 60 + r() * 190, th = 5 + r() * 13, a = 0.45 + r() * 0.4, tint = 222 + Math.floor(r() * 20);
-      for (const dx of [-w, 0, w]) {
-        const c = g.createRadialGradient(x + dx, y, 0, x + dx, y, len);
-        c.addColorStop(0, `rgba(255,${tint},205,${a})`); c.addColorStop(1, 'rgba(255,220,200,0)');
-        g.save(); g.translate(x + dx, y); g.scale(1, th / len); g.translate(-x - dx, -y); g.fillStyle = c; g.fillRect(x + dx - len, y - len, len * 2, len * 2); g.restore();
-      }
-    }
+    // Voile laiteux sur l'horizon, raccord avec la brume
+    const hz = g.createLinearGradient(0, h * 0.42, 0, h * 0.5); hz.addColorStop(0, 'rgba(214,218,221,0)'); hz.addColorStop(1, 'rgba(214,218,221,0.95)');
+    g.fillStyle = hz; g.fillRect(0, h * 0.42, w, h * 0.08);
   });
+}
+
+// Carte d'environnement (revue D-4, corrigée en D-5) : le ciel couvert seul, presque uniforme, rendait l'or et le bronze plats.
+// On y ajoute ce qu'un métal poli reflète vraiment sur la place : une bande de ciel clair, l'horizon de façades crème à fenêtres
+// sombres et toits d'ardoise, des arbres nus, puis le sol sombre. Image d'équirectangle, filtrée une fois par PMREM au chargement.
+function envTexture(sky: THREE.CanvasTexture): THREE.CanvasTexture {
+  const t = canvasTex(512, 256, (g, w, h) => {
+    g.drawImage(sky.image as HTMLCanvasElement, 0, 0, w, h);
+    const br = g.createLinearGradient(0, h * 0.18, 0, h * 0.42); br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.7, 'rgba(250,250,248,0.55)'); br.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = br; g.fillRect(0, h * 0.18, w, h * 0.24);
+    const r = rng(71), hz = h * 0.5;
+    for (let x = 0; x < w;) {                                                  // façades et arbres sur l'horizon
+      const bw = 12 + r() * 40, bh = h * (0.03 + r() * 0.07), tree = r() < 0.3;
+      if (tree) { g.fillStyle = '#5b5750'; g.beginPath(); g.ellipse(x + bw / 2, hz - bh * 0.6, bw / 2, bh * 0.7, 0, 0, 7); g.fill(); }
+      else { g.fillStyle = r() < 0.5 ? '#b9ae98' : '#a59c8a'; g.fillRect(x, hz - bh, bw, bh); g.fillStyle = '#4c5260'; g.fillRect(x, hz - bh - 3, bw, 3);
+        g.fillStyle = '#3a3c42'; for (let yy = hz - bh + 3; yy < hz - 3; yy += 5) for (let xx = x + 2; xx < x + bw - 2; xx += 4) g.fillRect(xx, yy, 2, 2.5); }
+      x += bw + r() * 6;
+    }
+    const gr = g.createLinearGradient(0, hz, 0, h); gr.addColorStop(0, '#6d685f'); gr.addColorStop(0.15, '#4a4640'); gr.addColorStop(1, '#2a2826');
+    g.fillStyle = gr; g.fillRect(0, hz, w, h - hz);
+  });
+  t.mapping = THREE.EquirectangularReflectionMapping; return t;
 }
 
 const STONE = '#dcc9a0';
@@ -503,16 +600,18 @@ export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number,
 
 export function buildScene(renderer: THREE.WebGLRenderer): World {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(HAZE, 120, 640);
+  scene.fog = new THREE.Fog(HAZE, 140, 760);
   const skyTex = skyTexture();
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })));
   // Reflets : le ciel sert de carte d'environnement aux carrosseries, aux vitres et à l'eau
-  const envSrc = skyTex.clone(); envSrc.mapping = THREE.EquirectangularReflectionMapping; envSrc.needsUpdate = true;
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(envSrc).texture; pm.dispose();
+  const envSrc = envTexture(skyTex);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(envSrc).texture; pm.dispose();   // la source reste : les flaques y lisent un reflet net (revue de D-5)
   scene.environmentIntensity = 0.9;
 
-  scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x8a7460, 1.05));
-  const sun = new THREE.DirectionalLight(0xffd3a0, 2.5);
+  // Lumière d'hiver (T16 D-5, revue) : soleil bas blanc légèrement chaud, assez fort pour des ombres franches entre les nuages,
+  // ciel bleuté présent ; direction des ombres inchangée
+  scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x7d766c, 1.05));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
   const sunDir = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   const sc = sun.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 160; sc.updateProjectionMatrix();
@@ -538,9 +637,11 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,
   // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.matMask = { value: gt.mask };
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.envEq = { value: envSrc };
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform sampler2D envEq;')
       .replace('#include <map_fragment>', `#include <map_fragment>
+	// Flaques (T16 D-5) : l'alpha de la texture de sol porte l'humidité (1 = sec)
+	float wet = clamp( ( 1.0 - diffuseColor.a ) * 2.2, 0.0, 1.0 ); diffuseColor.a = 1.0;
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	vec4 mk = texture2D( matMask, vMapUv );
 	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
@@ -565,9 +666,18 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 	float pl = smoothstep( 0.3, 0.62, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * ( wm.r + wm.b );
 	float pk = clamp( 0.22 / max( fwidth( pl ), 1e-4 ), 1.0, 5.0 );
 	diffuseColor.rgb += ( clamp( ( pl - 0.5 ) * pk + 0.5, 0.0, 1.0 ) - pl ) * ( wm.r + wm.b ) * vec3( 0.36, 0.35, 0.33 );
+	dt = mix( dt, 0.5, wet * 0.9 );                                            // l'eau aplanit le relief et le grain
 	diffuseColor.rgb *= dt * 2.0;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );`)
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );
+	roughnessFactor = mix( roughnessFactor, 0.06, wet );`)
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+	// Flaques : reflet net de l'image d'environnement (ciel nuageux, façades à fenêtres sombres, arbres nus) au lieu du reflet
+	// filtré du PMREM, qui ne montrait qu'un gris moyen ; une lecture de plus, sur les pixels mouillés seulement.
+	if ( wet > 0.02 ) {
+		vec3 rv = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix ); rv.y = abs( rv.y );
+		radiance = mix( radiance, textureLod( envEq, equirectUv( rv ), 1.0 ).rgb * 1.6, wet );
+	}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
@@ -578,7 +688,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const ground = new THREE.Mesh(mergeGeometries([...raisedTops(), new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   add(kerbGeometry(), vcFlat);   // bordures de granit : un seul maillage pour toute la place
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), lam(0xcdbd9a)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);
+  const far = new THREE.Mesh(new THREE.CircleGeometry(580, 48), lam(0xb3b0a6)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);   // disque : l'horizon de la ville (anneau à 560 m) se pose sur son bord
 
   // --- Obélisque ---
   // Marches et plateforme de granit pâle, corniche grise, bande claire des appareils d'éclairage au pied du fût (T16 D-4)
@@ -616,14 +726,46 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   spray.frustumCulled = false; scene.add(spray);
   const dm = new THREE.Matrix4();
 
-  // --- Pavillons d'angle et statues assises (silhouettes stylisées) ---
-  const pav = colored([[box(7.4, 0.6, 7.4, 0, 0.3, 0), 0xc9b68e], [box(6.6, 4.6, 6.6, 0, 2.9, 0), 0xe0cea6], [box(5.2, 3.2, 0.1, 0, 2.9, 3.31), 0xc7b48c], [box(5.2, 3.2, 0.1, 0, 2.9, -3.31), 0xc7b48c],
-    [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xc7b48c], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xc7b48c], [box(7.6, 0.5, 7.6, 0, 5.45, 0), 0xd3c198], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xe0cea6]]);
-  const pavM = STATICS.filter(s => s.tag === 'pavilion').map(p => T(p.x, groundAt(p.x, p.y), -p.y, Math.atan2(-p.y, -p.x)));
-  inst(pav, vcFlat, pavM); inst(pavilionStatue(), vcMetal, pavM);   // figure assise drapée et couronnée sur bloc à feuillage (T7)
+  // --- Pavillons d'angle (guérites) et statues assises ---
+  // T16 D-5 : portes blanches à losanges, petites fenêtres, médaillons ovales à couronne sur les flancs ; patine calculée dans le
+  // shader (croûtes noires, coulures sous la corniche, mousse au socle). Lille et Strasbourg (nord-est et est) sont restaurées,
+  // claires ; les six autres sont noircies. Un attribut instancié porte la salissure : toujours un seul draw call.
+  const W8 = 0xeeece6, DK = 0x4a4a48, LZ = 0x9a9890, MED = 0xd8c8a2, LAU = 0x8f8a6a;
+  const pavParts: [THREE.BufferGeometry, number][] = [[box(7.4, 0.6, 7.4, 0, 0.3, 0), 0xc9b68e], [box(6.6, 4.6, 6.6, 0, 2.9, 0), 0xe0cea6], [box(5.2, 3.2, 0.1, 0, 2.9, 3.31), 0xc7b48c], [box(5.2, 3.2, 0.1, 0, 2.9, -3.31), 0xc7b48c],
+    [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xc7b48c], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xc7b48c], [box(7.6, 0.5, 7.6, 0, 5.45, 0), 0xd3c198], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xe0cea6],
+    // porte côté place : chambranle, battants blancs à panneaux losangés, imposte
+    [box(0.08, 2.75, 1.75, 3.37, 1.97, 0), 0xb8a580], [box(0.06, 2.45, 1.4, 3.42, 1.83, 0), W8], [box(0.04, 0.5, 1.3, 3.44, 2.95, 0), DK],
+    ...[-0.36, 0.36].flatMap(z => [1.2, 2.15].map((y): [THREE.BufferGeometry, number] => [new THREE.BoxGeometry(0.03, 0.42, 0.42).rotateX(Math.PI / 4).translate(3.46, y, z), LZ])),
+    [box(0.03, 2.45, 0.04, 3.46, 1.83, 0), LZ],
+    // petites fenêtres carrées sur la face arrière, médaillon ovale à couronne de laurier sur les flancs
+    [box(0.05, 0.7, 0.7, -3.38, 3.4, -1.2), DK], [box(0.05, 0.7, 0.7, -3.38, 3.4, 1.2), DK],
+    ...[-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[new THREE.CylinderGeometry(0.78, 0.78, 0.07, 14).rotateX(Math.PI / 2).scale(1, 1.3, 1).translate(0, 3.0, sz * 3.38), LAU],
+      [new THREE.CylinderGeometry(0.58, 0.58, 0.1, 14).rotateX(Math.PI / 2).scale(1, 1.3, 1).translate(0, 3.0, sz * 3.4), MED]])];
+  const pav = colored(pavParts);
+  const pavS = STATICS.filter(s => s.tag === 'pavilion');
+  const pavM = pavS.map(p => T(p.x, groundAt(p.x, p.y), -p.y, Math.atan2(-p.y, -p.x)));
+  const restored = (x: number, y: number) => x > 0 && y > 60;                                 // Lille (67.5, 120.8) et Strasbourg (85.6, 86.8)
+  pav.setAttribute('aSoot', new THREE.InstancedBufferAttribute(new Float32Array(pavS.flatMap((p, i) => [restored(p.x, p.y) ? 0.06 : 0.85 + 0.15 * Math.sin(i * 2.1), i * 3.7])), 2));
+  const pavMat = grimeMaterial({ vertexColors: true, flatShading: true }, [5.18, 5.68], 0.75, 'pav');
+  inst(pav, pavMat, pavM).name = 'd5-guerites';
+  const statues = inst(pavilionStatue(), vcMetal, pavM);   // figure assise drapée et couronnée sur bloc à feuillage (T7)
+  pavS.forEach((p, i) => statues.setColorAt(i, new THREE.Color().setScalar(restored(p.x, p.y) ? 1.12 : 0.3)));   // statues restaurées claires, les autres noircies
 
-  // --- Balustrades de pierre le long des anciens fossés (un seul maillage fusionné) ---
-  add(colored(BALUSTRADES.flatMap(([x, y, hw, hh]): [THREE.BufferGeometry, number][] => [[box(hw * 2 + 0.3, 0.3 + SLAB_H, hh * 2 + 0.3, x, (0.3 + SLAB_H) / 2, -y), 0xc9b68e], [box(hw * 2, 0.62, hh * 2, x, 0.61 + SLAB_H, -y), 0xe0cea6], [box(hw * 2 + 0.3, 0.16, hh * 2 + 0.3, x, 1.0 + SLAB_H, -y), 0xd3c198]])), vcFlat);
+  // --- Balustrades de pierre le long des anciens fossés ---
+  // T16 D-5 : socle, dés carrés tous les ~2,6 m (et à chaque bout, y compris aux sections manquantes), balustres en vase sur deux
+  // plans à alpha, couronnement mouluré ; coulures grises et lichen dans le shader ; celle de Strasbourg (est, restaurée en 1998) est propre.
+  const balStone: THREE.BufferGeometry[] = [], balPanels: THREE.BufferGeometry[] = [];
+  BALUSTRADES.forEach(([x, y, hw, hh], i) => {
+    const ns = hh > hw, len = 2 * (ns ? hh : hw), ry = ns ? Math.PI / 2 : 0, soot = x > 80 && y > 10 && y < 90 ? 0.12 : 0.55 + 0.25 * Math.sin(i * 1.7), y0 = SLAB_H;
+    const n = Math.max(1, Math.round(len / 2.6)), parts: [THREE.BufferGeometry, number][] = [[box(len + 0.3, 0.3 + y0, 0.6 + 0.3, 0, (0.3 + y0) / 2, 0), 0xc9b68e],
+      [box(len + 0.3, 0.16, 0.6 + 0.3, 0, 1.0 + y0, 0), 0xd3c198], [box(len + 0.1, 0.06, 0.66, 0, 0.9 + y0, 0), 0xd8c7a0], [box(len, 0.06, 0.62, 0, 0.33 + y0, 0), 0xd8c7a0]];
+    for (let k = 0; k <= n; k++) parts.push([box(0.5, 0.62, 0.62, -len / 2 + 0.25 + (len - 0.5) * k / n, 0.61 + y0, 0), 0xdcc9a2]);
+    const st = colored(parts).rotateY(ry).translate(x, 0, -y); balStone.push(setSoot(st, soot, i * 5.3));
+    const pn = balusterPanels(len, 0.36 + y0, 0.87 + y0), cc = new Float32Array(pn.attributes.position.count * 3).fill(1);
+    pn.setAttribute('color', new THREE.BufferAttribute(cc, 3)); balPanels.push(setSoot(pn.rotateY(ry).translate(x, 0, -y), soot, i * 5.3));
+  });
+  add(mergeGeometries(balStone)!, grimeMaterial({ vertexColors: true, flatShading: true }, [0.92 + SLAB_H, 0.82 + SLAB_H], 0.3, 'bal')).name = 'd5-balpierre';
+  add(mergeGeometries(balPanels)!, grimeMaterial({ vertexColors: true, map: balusterTexture(), alphaTest: 0.5, side: THREE.DoubleSide }, [0.92 + SLAB_H], 0.3, 'balp')).name = 'd5-balustres';
 
   // --- Colonnes rostrales (T16 D-4) : socle gris à panneaux de marbre vert, fût cannelé vert-de-gris, proues, acanthes, globe et ancres dorés, lanterne Durenne ---
   const lamps = STATICS.filter(s => s.tag === 'lamp').map(l => T(l.x, groundAt(l.x, l.y), -l.y, Math.atan2(-l.y, -l.x)));   // pieds posés sur le dallage surélevé (revue D-2)
@@ -691,7 +833,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Halos : soleil (sprite additif) et lanternes (un seul nuage de points) ---
   const glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd9a0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff0dc, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); scene.add(halo);
   // Iodures 2800 K partout ; quelques vieux sodium 2000 K, plus orangés, côté Champs-Élysées (décor ouest)
   const v3 = new THREE.Vector3();
@@ -745,7 +887,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   for (const [x, y] of [...CAMERAS.map(f => [f.x, f.y]), ...CAMERAS_DECOR]) place([[cyl(0.05, 0.065, 4.2, 7, 0, 2.1, 0), 0x55595b], [box(0.5, 0.05, 0.05, 0.25, 4.15, 0), 0x55595b],
     [ball(0.11, 0.48, 4.05, 0, 1, 0.8, 1), 0xe6e6e2], [cyl(0.08, 0.08, 0.06, 8, 0.48, 4.16, 0), 0xdadad5]], x, y, 0.8);
   if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(150, 170).rotateX(-Math.PI / 2), lam(0x7f9a55), sx * (WORLD.halfW + 84), -0.02, sz * 106);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(150, 170).rotateX(-Math.PI / 2), lam(0x6f7d52), sx * (WORLD.halfW + 84), -0.02, sz * 106);
 
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
   const zF = -OSM_REF.north.facadeY, PAL = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2, RUE = EDGE.royaleHalf;   // plan de façade, axe des palais, demi-largeur de la rue Royale
@@ -808,7 +950,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const arc = silhouette(128, 128, (g, w, h) => { g.fillStyle = '#d9c2a6'; g.fillRect(w * 0.1, h * 0.12, w * 0.8, h * 0.88); g.fillStyle = '#f1d3ac'; g.beginPath(); g.moveTo(w * 0.34, h); g.lineTo(w * 0.34, h * 0.55); g.arc(w / 2, h * 0.55, w * 0.16, Math.PI, 0); g.lineTo(w * 0.66, h); g.fill(); }, 15, 16);
   arc.position.set(-720, 12, 0); arc.rotation.y = Math.PI / 2; scene.add(arc);
   const tower = silhouette(256, 512, (g, w, h) => {
-    g.fillStyle = 'rgba(122,104,110,0.85)';
+    g.fillStyle = 'rgba(96,92,86,0.88)';   // fer brun-gris voilé (revue D-5 : n'est plus rose)
     g.beginPath(); g.moveTo(w * 0.04, h); g.quadraticCurveTo(w * 0.4, h * 0.62, w * 0.47, h * 0.03); g.lineTo(w * 0.53, h * 0.03); g.quadraticCurveTo(w * 0.6, h * 0.62, w * 0.96, h);
     g.lineTo(w * 0.74, h); g.quadraticCurveTo(w * 0.5, h * 0.72, w * 0.26, h); g.closePath(); g.fill();
     g.fillRect(w * 0.2, h * 0.8, w * 0.6, h * 0.022); g.fillRect(w * 0.33, h * 0.62, w * 0.34, h * 0.018); g.fillRect(w * 0.44, h * 0.2, w * 0.12, h * 0.014); g.fillRect(w * 0.492, 0, w * 0.016, h * 0.04);
@@ -824,22 +966,80 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const sideL = WORLD.halfH - EDGE.gateHalf, sideZ = (WORLD.halfH + EDGE.gateHalf) / 2;
   fence.repeat.x = Math.round(sideL / 1.06);
   for (const sz of [-1, 1]) add(new THREE.PlaneGeometry(sideL, 3.4), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2);
-  add(colored([-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, 4.4, sideL, 0.8, 2.2, sz * sideZ), 0xd6c59e], [box(1.9, 0.35, sideL, 0.8, 4.5, sz * sideZ), 0xc4b088], [box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ), 0xe0cea6], [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xdccaa2]])), vcFlat, WORLD.halfW + 0.3, 0, 0);
+  // mur de soutènement des Tuileries : coulures grises sous le chaperon, pied verdi (T16 D-5)
+  add(setSoot(colored([-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, 4.4, sideL, 0.8, 2.2, sz * sideZ), 0xd6c59e], [box(1.9, 0.35, sideL, 0.8, 4.5, sz * sideZ), 0xc4b088], [box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ), 0xe0cea6], [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xdccaa2]])), 0.3, 2), grimeMaterial({ vertexColors: true, flatShading: true }, [4.32], 0.5, 'mur'), WORLD.halfW + 0.3, 0, 0).name = 'd5-mur';
 
-  // --- Arbres en alignements (instanciés, teintes variées, dessous assombri) ---
-  const crownGeo = (() => {
-    const g = mergeGeometries([new THREE.IcosahedronGeometry(3.4, 1).translate(0, 7.5, 0), new THREE.IcosahedronGeometry(2.6, 0).translate(1.9, 6.4, 0.8), new THREE.IcosahedronGeometry(2.7, 0).translate(-1.6, 6.6, -1.1), new THREE.IcosahedronGeometry(2.3, 0).translate(0.2, 6.2, 2)])!;
-    const p = g.attributes.position, arr = new Float32Array(p.count * 3), r = rng(8);
-    for (let i = 0; i < p.count; i++) { const k = THREE.MathUtils.clamp((p.getY(i) - 3.5) / 7, 0.25, 1) * (0.8 + r() * 0.35); arr[i * 3] = k; arr[i * 3 + 1] = k; arr[i * 3 + 2] = k; }
-    g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
-  })();
-  const r = rng(42), trees: THREE.Matrix4[] = [], tcol: number[] = [];
+  // --- Arbres en alignements, nus en décembre (T16 D-5) : bois instancié (tronc, charpentières, branches) + ramilles sur cartes
+  // croisées à alpha testé ; hauteurs inégales (jeunes remplaçants), écorces variées. Deux draw calls, comme les couronnes d'avant.
+  const r = rng(42), trees: THREE.Matrix4[] = [], bark: number[] = [];
   const outside = (x: number, y: number) => Math.max(Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH);
   const real = OSM_TREES.filter(([x, y]) => outside(x, y) > 1.5 && -y < BANK - 2 && !(y > -zF - 2 && Math.abs(x) < WORLD.halfW + 4)).sort((p, q) => outside(p[0], p[1]) - outside(q[0], q[1])).slice(0, 380);
-  for (const [x, y] of real) { trees.push(T(x, 0, -y, r() * 6, 0.85 + r() * 0.4)); tcol.push([0x6f9c4f, 0x86ab58, 0x5d8a48, 0x9aae5a][Math.floor(r() * 4)]); }
-  const crowns = inst(crownGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), trees);
-  const cc = new THREE.Color(); tcol.forEach((c, i) => crowns.setColorAt(i, cc.setHex(c)));
-  inst(cyl(0.28, 0.4, 5, 6, 0, 2.5, 0), lam(0x5d4a3a), trees);
+  for (const [x, y] of real) { const young = r() < 0.15, sc = young ? 0.55 + r() * 0.15 : 0.8 + r() * 0.5;
+    trees.push(new THREE.Matrix4().compose(new THREE.Vector3(x, 0, -y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.3), new THREE.Vector3(sc * (0.9 + r() * 0.2), sc, sc * (0.9 + r() * 0.2))));
+    bark.push(0.82 + r() * 0.3); }
+  // Bois en deux niveaux de détail (≤ 50 m : charpentières coudées ; au-delà : 3 charpentières droites), réaffectés quand le joueur
+  // s'est déplacé de plus de 4 m, comme les réverbères. Revue de coût de D-5 : 52k → ~12k triangles pour les 380 arbres.
+  { const woodMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const wn = new THREE.InstancedMesh(bareTreeWood(), woodMat, trees.length), wf = new THREE.InstancedMesh(bareTreeWood(true), woodMat, trees.length);
+    wn.frustumCulled = wf.frustumCulled = false; wn.name = 'd5-bois'; wf.name = 'd5-boisloin'; scene.add(wn, wf);
+    const txy = trees.map(m => [m.elements[12], -m.elements[14]]), at = { x: 1e9, y: 1e9 }, bc = new THREE.Color();
+    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0, k = 0;
+      trees.forEach((m, i) => { bc.setScalar(bark[i]); if (Math.hypot(txy[i][0] - px, txy[i][1] - py) < 50) { wn.setMatrixAt(n, m); wn.setColorAt(n++, bc); } else { wf.setMatrixAt(k, m); wf.setColorAt(k++, bc); } });
+      wn.count = n; wf.count = k; for (const w of [wn, wf]) { w.instanceMatrix.needsUpdate = true; if (w.instanceColor) w.instanceColor.needsUpdate = true; } };
+    f(0, 0); lods.push(f); }
+  // Ramilles sur les 170 arbres les plus proches de la place seulement (les arbres sont triés par distance au bord) : derrière
+  // les premiers rangs, les cartes à alpha s'empilaient pour rien et leur remplissage coûtait cher (mesure de D-5).
+  inst(twigCards(), twigMaterial(twigTexture()), trees.slice(0, 170)).name = 'd5-ramilles';
+
+  // --- Feuilles mortes et herbes folles en relief (T16 D-5) : de près, la texture de sol (11 cm par texel) ne montre qu'une tache ;
+  // des feuilles à plat dans les mêmes congères que celles peintes au sol, et des touffes d'herbe (revue : les herbes ne se
+  // voyaient pas) aux mêmes endroits que celles peintes au pied des murs, balustrades, guérites et bassins. Un seul maillage
+  // instancié : la géométrie porte un quad à plat (feuille) et deux quads croisés debout (touffe) ; une feuille écrase les quads
+  // debout (échelle verticale ~0), une touffe enterre le quad à plat (posé à -0,5 dans le repère de l'objet).
+  { const rl = rng(61), lm: THREE.Matrix4[] = [], lc: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), sc = new THREE.Vector3();
+    for (const [x0, y0, x1, y1, wd, n] of gt.drifts) { const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+      for (let i = 0; i < n / 4; i++) { const t = rl(), o = (rl() + rl() + rl() - 1.5) * wd * 0.6, x = x0 + ux * L * t - uy * o, y = y0 + uy * L * t + ux * o, k = 0.12 + rl() * 0.08;
+        e.set((rl() - 0.5) * 0.5, rl() * 6.3, (rl() - 0.5) * 0.3, 'YXZ');
+        lm.push(new THREE.Matrix4().compose(sv.set(x, groundAt(x, y) + 0.012 + rl() * 0.015, -y), q.setFromEuler(e), sc.set(k, 0.001, k))); lc.push(0.75 + rl() * 0.5); } }
+    for (const [x, y] of gt.tufts) { const w = 0.22 + rl() * 0.22, h = 0.14 + rl() * 0.24;
+      lm.push(new THREE.Matrix4().compose(sv.set(x, groundAt(x, y), -y), q.setFromEuler(e.set(0, rl() * 6.3, 0)), sc.set(w, h, w))); lc.push(0.8 + rl() * 0.4); }
+    const quad = (rot: (g: THREE.PlaneGeometry) => THREE.BufferGeometry, u0: number) => { const p = new THREE.PlaneGeometry(1, 1), uv = p.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * 0.5); return rot(p); };
+    const lgeo = mergeGeometries([quad(p => p.rotateX(-Math.PI / 2).translate(0, -0.5, 0), 0), quad(p => p.translate(0, 0.5, 0), 0.5), quad(p => p.translate(0, 0.5, 0).rotateY(Math.PI / 2), 0.5)])!;
+    // Seules celles à moins de 16 m du joueur sont dessinées (réaffectées quand il s'est déplacé de plus de 4 m) : de loin, la
+    // congère peinte au sol suffit (revue de coût : 26 → 16 m).
+    const leafMesh = new THREE.InstancedMesh(lgeo, new THREE.MeshLambertMaterial({ map: leafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), lm.length);
+    leafMesh.frustumCulled = false; leafMesh.name = 'd5-feuilles'; scene.add(leafMesh);
+    const lxy = lm.map(m => [m.elements[12], -m.elements[14]]), at = { x: 1e9, y: 1e9 }, lcol = new THREE.Color();
+    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0;
+      for (let i = 0; i < lm.length; i++) if (Math.abs(lxy[i][0] - px) < 16 && Math.abs(lxy[i][1] - py) < 16) { leafMesh.setMatrixAt(n, lm[i]); leafMesh.setColorAt(n++, lcol.setScalar(lc[i])); }
+      leafMesh.count = n; leafMesh.instanceMatrix.needsUpdate = true; if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true; };
+    f(0, 0); lods.push(f); }
+
+  // --- Tags abstraits (T16 D-5) : bas des guérites noircies et mur des Tuileries ; un seul maillage, aucun texte lisible ---
+  const tagParts: THREE.BufferGeometry[] = [], tv = new THREE.Vector3(), tn = new THREE.Vector3();
+  for (const [k, side, u, cell] of [[1, 1, 0.8, 0], [4, 1, -1.2, 2], [6, -1, 1.1, 1], [7, 1, -0.6, 3], [5, -1, 0.4, 0]] as const) {
+    const m = pavM[k]; tv.set(u, 1.25, side * 3.37).applyMatrix4(m); tn.set(0, 0, side).transformDirection(m);
+    tagParts.push(tagQuad(tv, tn, 1.5, cell));
+  }
+  for (const [y, h, cell, w] of [[-70, 1.3, 1, 2.2], [-118, 1.0, 2, 1.8], [52, 1.4, 3, 2.4], [131, 1.1, 0, 1.9], [-27, 1.2, 2, 1.6]] as const)
+    tagParts.push(tagQuad(new THREE.Vector3(WORLD.halfW + 0.3, h, -y), new THREE.Vector3(-1, 0, 0), w, cell));
+  add(mergeGeometries(tagParts)!, new THREE.MeshLambertMaterial({ map: tagTexture(), alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }));
+
+  // --- Drapeaux tricolores (T16 D-5) : grand drapeau sur mât au toit de l'Hôtel de la Marine (palais est), deux petits sur le
+  // Crillon (palais ouest). Un maillage, mâts compris ; houle dans le vertex shader.
+  const fl = flags([[PAL, 25.55, zF - 6, 8, 3.6], [-PAL - 7, 22.4, zF + 0.9, 3.2, 1.7], [-PAL + 7, 22.4, zF + 0.9, 3.2, 1.7]]);
+  fl.mesh.name = 'd5-drapeaux'; scene.add(fl.mesh);
+
+  // --- Lointains (T16 D-5) : grande roue de Noël des Tuileries (14 nov. 2026 – 3 janv. 2027) et grues à tour ---
+  // ROUE_NOEL à false pour la retirer après la saison. Brume du lointain peinte dans l'atlas (le matériau n'a pas de brouillard).
+  const ROUE_NOEL = true;
+  const sky: [number, number, number, number, number, boolean][] = [[330, 60, 60, 60, 1, false], [-150, -300, 64, 64, 1, true]];
+  if (ROUE_NOEL) sky.push([250, -120, 74, 74, 0, false]);
+  // Horizon de la ville (revue de D-5 : plus de vide gris au bord de la carte) : anneau de 560 m de rayon, sur le bord du disque
+  // du sol lointain ; mêmes atlas et draw call que la roue et les grues. Couleurs déjà voilées, sans brouillard.
+  const skyline = new THREE.Mesh(mergeGeometries([skylineGeo(sky), cityRing(560, 75)])!, new THREE.MeshBasicMaterial({ map: skylineTexture(HAZE), transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  skyline.renderOrder = -2; skyline.matrixAutoUpdate = false; scene.add(skyline);   // avant les silhouettes des monuments (-1), qui passent devant
 
   const off = new THREE.Vector3();
   return {
@@ -859,7 +1059,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
         const im = meshes[q.kind]; im.setMatrixAt(slot[i], dm); im.instanceMatrix.needsUpdate = true;
         if (a >= 1) falling.splice(k, 1);
       }
-      waves.offset.set(t * 0.05, t * 0.035); riverWaves.offset.set(t * 0.02, t * 0.05); fall.offset.y = (t * 0.9) % 1;
+      fl.update(t); waves.offset.set(t * 0.05, t * 0.035); riverWaves.offset.set(t * 0.02, t * 0.05); fall.offset.y = (t * 0.9) % 1;
       for (const f of lods) f(px, py);
       // Embruns : gouttes sur des paraboles, recyclées en boucle ; brume qui monte et s'étale au pied de la nappe basse
       let n = 0; const sp = (x: number, y: number, z: number) => { sprayPos[n++] = x; sprayPos[n++] = y; sprayPos[n++] = z; };
@@ -962,13 +1162,27 @@ export function buildCrowd(scene: THREE.Scene, n: number): Crowd {
 export interface Coins { show(i: number, on: boolean): void; update(t: number): void }
 export function buildCoins(scene: THREE.Scene, pts: readonly [number, number][]): Coins {
   const geo = mergeGeometries([new THREE.CylinderGeometry(0.62, 0.62, 0.12, 20).rotateX(Math.PI / 2), new THREE.TorusGeometry(0.62, 0.07, 6, 20)])!;
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xf5c542, metalness: 1, roughness: 0.22, emissive: 0x7a5200, emissiveIntensity: 0.6 }), pts.length);
+  // Pièces de jeu : plus jaunes, plus lisses et lumineuses que les dorures, avec un éclat qui scintille (revue D-4, corrigé en D-5)
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffd640, metalness: 1, roughness: 0.1, emissive: 0xb07a00, emissiveIntensity: 0.85 }), pts.length);
   im.frustumCulled = false; scene.add(im);
+  // Éclat : cœur doux et quatre branches effilées qui s'éteignent avant le bord de l'image (revue de D-5 : les branches peintes
+  // en rectangles pleins se lisaient comme une barre blanche verticale)
+  const glintTex = canvasTex(64, 64, g => { const img = g.createImageData(64, 64);
+    for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const x = (i - 31.5) / 32, y = (j - 31.5) / 32, rr = Math.hypot(x, y), fade = Math.max(0, 1 - rr) ** 2;
+      const v = Math.min(1, Math.exp(-rr * rr * 60) + 0.55 * (Math.exp(-Math.abs(y) * 40) * Math.exp(-Math.abs(x) * 3.5) + Math.exp(-Math.abs(x) * 40) * Math.exp(-Math.abs(y) * 3.5)) * fade), k = (j * 64 + i) * 4;
+      img.data[k] = 255; img.data[k + 1] = 246; img.data[k + 2] = 210; img.data[k + 3] = Math.round(v * 255); }
+    g.putImageData(img, 0, 0); });
+  const gPos = new Float32Array(pts.length * 3), gCol = new Float32Array(pts.length * 3), gg = new THREE.BufferGeometry();
+  gg.setAttribute('position', new THREE.BufferAttribute(gPos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+  const glints = new THREE.Points(gg, new THREE.PointsMaterial({ map: glintTex, size: 0.7, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glints.frustumCulled = false; scene.add(glints);
   const gs = pts.map(([x, y]) => groundAt(x, y));   // au-dessus du sol réel (dallage surélevé)
   const on = pts.map(() => true), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
   return {
     show(i, v) { on[i] = v; },
-    update(t) { pts.forEach(([x, y], i) => { q.setFromAxisAngle(up, t * 2.4 + i); p.set(x, gs[i] + 1.25 + Math.sin(t * 2 + i) * 0.15, -y); const k = on[i] ? 1 : 0.0001; m4.compose(p, q, sc.set(k, k, k)); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; },
+    update(t) { pts.forEach(([x, y], i) => { q.setFromAxisAngle(up, t * 2.4 + i); p.set(x, gs[i] + 1.25 + Math.sin(t * 2 + i) * 0.15, -y); const k = on[i] ? 1 : 0.0001; m4.compose(p, q, sc.set(k, k, k)); im.setMatrixAt(i, m4);
+      const a = (t * 2.4 + i) % Math.PI, gl = on[i] ? Math.pow(Math.max(0, Math.cos(a * 2)), 12) * 0.9 + 0.1 : 0; gPos.set([x + 0.35, p.y + 0.3, -y], i * 3); gCol.set([gl, gl, gl], i * 3); });
+      gg.attributes.position.needsUpdate = true; gg.attributes.color.needsUpdate = true; im.instanceMatrix.needsUpdate = true; },
   };
 }
 
