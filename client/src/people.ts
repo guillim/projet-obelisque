@@ -17,6 +17,8 @@ export interface People {
   hide(i: number): void;
   /** Prépare l'image : niveau de détail selon la distance à (cx, cz) ; avec cam, les personnes simplifiées hors du champ ne sont pas dessinées. */
   commit(cx?: number, cz?: number, cam?: THREE.Camera): void; profileOf(i: number): number;
+  /** Hauteur du haut de la tête de la personne i debout (m, cheveux compris), selon son profil : les bulles d'émoji s'y posent. */
+  height(i: number): number;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -258,6 +260,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture):
   return {
     ready: Promise.all(pending).then(() => undefined),
     profileOf: i => prof[i],
+    height: i => META.profiles[prof[i]].height,
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; },
