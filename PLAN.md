@@ -40,6 +40,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - **Cars (T8):** vehicle code moves to its own file; two original models (compact electric SUV class, 2000s French supermini class), no badge, shared by players and AI traffic with colour variants; handling untouched.
 - **Faces (T4):** the builder measures bones vs morph deltas and picks the cheaper; budget +150 KB page and +0.3 ms per frame for 50 people.
 - **Artifact:** the earlier "Projet Obélisque" artifact is not reachable from this session's artifact tool, so the build is published as a new artifact; its slug is written in `CLAUDE.md`.
+- D-5 frame time ≈ +5 % (noisy, loaded machine), at the rule-3b limit: accepted provisionally; T11 must recover at least 5 % whole-frame time on the eye-level, oblique and island views, re-measured on a quiet machine.
 
 ## Next (ordered)
 
