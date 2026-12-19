@@ -1,6 +1,6 @@
 // Décor de la place : tout est généré par code (géométrie et textures), aucun fichier externe.
 // Artifices de fluidité : ombres du décor peintes dans le sol, une seule petite ombre dynamique qui suit le joueur,
-// texture de détail répétée pour la netteté de près, objets répétés instanciés, lointains en silhouettes plates.
+// texture de détail répétée pour la netteté de près, objets répétés instanciés, lointain en volumes simples et plans peints (lointain.ts).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHANTIERS, HERAS_LINES, STONE_BLOCKS, TRENCH } from '@shared/world';
@@ -8,8 +8,9 @@ import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECO
 import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
 import { gateArms, tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
-import { balusterPanels, balusterTexture, cityRing, flags, grimeMaterial, leafCrown, crownTexture, treeWood, tuftTexture, setSoot, skylineGeo, skylineTexture, tagQuad, tagTexture } from './saison';
+import { balusterPanels, balusterTexture, flags, grimeMaterial, leafCrown, crownTexture, treeWood, tuftTexture, setSoot, tagQuad, tagTexture } from './saison';
 import { stageGeo } from './concert';
+import { buildLointain } from './lointain';
 import { obeliskTexture, stoneShader } from './pierre';
 import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
 import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
@@ -587,21 +588,6 @@ function waveNormals(): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-// Silhouettes lointaines, déjà voilées par la brume (matériaux non éclairés, sans brouillard).
-function silhouette(w: number, h: number, draw: (g: G, w: number, h: number) => void, pw: number, ph: number): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: canvasTex(w, h, draw), transparent: true, fog: false, depthWrite: false }));
-  m.renderOrder = -1; return m;
-}
-function temple(g: G, w: number, h: number, cols: number, tone: string, shade: string): void {
-  const cw = w / (cols + 0.4), top = h * 0.36;
-  g.fillStyle = shade; g.fillRect(cw * 0.3, top, w - cw * 0.6, h * 0.52);
-  g.fillStyle = tone;
-  for (let i = 0; i < cols; i++) g.fillRect(cw * (0.35 + i) + cw * 0.14, top, cw * 0.42, h * 0.52);
-  g.fillRect(cw * 0.1, top - h * 0.07, w - cw * 0.2, h * 0.075);
-  g.beginPath(); g.moveTo(cw * 0.05, top - h * 0.07); g.lineTo(w / 2, h * 0.04); g.lineTo(w - cw * 0.05, top - h * 0.07); g.closePath(); g.fill();
-  g.fillRect(0, h * 0.88, w, h * 0.12);
-  g.fillStyle = 'rgba(120,90,60,0.25)'; for (let k = 0; k < 4; k++) g.fillRect(0, h * (0.89 + k * 0.03), w, 2);
-}
 
 // ---------- Géométrie utilitaire ----------
 
@@ -1025,10 +1011,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   balTex.wrapS = THREE.RepeatWrapping; balTex.repeat.x = 60;
   const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
   for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05);
-  // Rue au nord, bordée d'immeubles, fermée par un temple à colonnes dans la brume
+  // Rue au nord, bordée d'immeubles (toits, temple à colonnes au bout et rues voisines : lointain.ts)
   for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), glazed(tex.street, orm.street, 44), sx * (RUE + 15), 12, zF - 20 - 140);
   add(new THREE.PlaneGeometry(RUE * 2, 300 + WORLD.halfH + zF).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, (zF - 300 - WORLD.halfH) / 2);
-  const mad = silhouette(512, 384, (g, w, h) => temple(g, w, h, 8, '#e3cfae', '#b79f84'), 46, 34); mad.position.set(0, 17, zF - 312); scene.add(mad);
 
   // --- Sud : quai, pont, fleuve, palais à colonnade sur l'autre rive ---
   const riverWaves = waves.clone(); riverWaves.repeat.set(60, 8); riverWaves.needsUpdate = true;
@@ -1038,26 +1023,13 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const BL = FAR - WORLD.halfH + 4;
   add(colored([[box(BW * 2, 4, BL, 0, -1.9, 0), 0xd3c198], [box(0.8, 1.1, BL, BW - 0.4, 0.55, 0), 0xe0cea6], [box(0.8, 1.1, BL, -BW + 0.4, 0.55, 0), 0xe0cea6]]), vcFlat, 0, 0, WORLD.halfH + BL / 2);
   for (const sx of [-1, 1]) add(colored([[box(340, 5, BANK - WORLD.halfH + 1, 0, -2.5, 0), 0xc9b68e], [box(340, 1.1, 0.8, 0, 0.55, (BANK - WORLD.halfH) / 2), 0xe0cea6]]), vcFlat, sx * (BW + 170), 0, (BANK + WORLD.halfH) / 2);
-  const asm = silhouette(768, 256, (g, w, h) => { g.fillStyle = '#c8b49a'; g.fillRect(0, h * 0.4, w, h * 0.6); g.save(); g.translate(w * 0.28, 0); temple(g, w * 0.44, h, 12, '#e2cfb0', '#b49d86'); g.restore(); }, 150, 50);
-  asm.position.set(0, 22, FAR + 48); asm.rotation.y = Math.PI; scene.add(asm);
 
-  // --- Ouest et est : chevaux cabrés sur piédestaux ; avenue qui monte vers un arc lointain ; tour métallique à contre-jour ---
+  // --- Ouest et est : chevaux cabrés sur piédestaux ; chaussée de l'avenue (son décor et l'arc au bout : lointain.ts) ---
   const horse = colored([[box(3.4, 5.4, 5.6, 0, 2.7, 0), 0xdccaa2], [box(3.8, 0.5, 6, 0, 5.6, 0), 0xcbb890],
     [ball(1, 0, 0, 0, 0.8, 0.9, 1.9).rotateX(-0.6).translate(0, 7.9, 0), 0xf0e6d2], [cyl(0.34, 0.5, 2, 7).rotateX(0.5).translate(0, 9.4, 1.7), 0xf0e6d2], [box(0.5, 0.6, 1.2).rotateX(0.5).translate(0, 10.4, 2.5), 0xf0e6d2],
     [cyl(0.16, 0.2, 2.2, 5, 0.4, 6.9, -1.2), 0xf0e6d2], [cyl(0.16, 0.2, 2.2, 5, -0.4, 6.9, -1.2), 0xf0e6d2], [cyl(0.16, 0.18, 1.8, 5).rotateX(1.1).translate(0.4, 8.4, 2.2), 0xf0e6d2], [cyl(0.38, 0.45, 2.1, 7, 1.3, 6.9, 0.6), 0xf0e6d2], [ball(0.33, 1.3, 8.2, 0.6), 0xf0e6d2]]);
   inst(horse, vcSmooth, OSM_HORSES.flatMap(([x, y]) => [T(x - 1.2, 0, -y, Math.PI / 2), T(-x + 1.2, 0, -y, -Math.PI / 2)]));
   add(new THREE.PlaneGeometry(600, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0.02, 0);
-  const arc = silhouette(128, 128, (g, w, h) => { g.fillStyle = '#d9c2a6'; g.fillRect(w * 0.1, h * 0.12, w * 0.8, h * 0.88); g.fillStyle = '#f1d3ac'; g.beginPath(); g.moveTo(w * 0.34, h); g.lineTo(w * 0.34, h * 0.55); g.arc(w / 2, h * 0.55, w * 0.16, Math.PI, 0); g.lineTo(w * 0.66, h); g.fill(); }, 15, 16);
-  arc.position.set(-720, 12, 0); arc.rotation.y = Math.PI / 2; scene.add(arc);
-  const tower = silhouette(256, 512, (g, w, h) => {
-    g.fillStyle = 'rgba(96,92,86,0.88)';   // fer brun-gris voilé (revue D-5 : n'est plus rose)
-    g.beginPath(); g.moveTo(w * 0.04, h); g.quadraticCurveTo(w * 0.4, h * 0.62, w * 0.47, h * 0.03); g.lineTo(w * 0.53, h * 0.03); g.quadraticCurveTo(w * 0.6, h * 0.62, w * 0.96, h);
-    g.lineTo(w * 0.74, h); g.quadraticCurveTo(w * 0.5, h * 0.72, w * 0.26, h); g.closePath(); g.fill();
-    g.fillRect(w * 0.2, h * 0.8, w * 0.6, h * 0.022); g.fillRect(w * 0.33, h * 0.62, w * 0.34, h * 0.018); g.fillRect(w * 0.44, h * 0.2, w * 0.12, h * 0.014); g.fillRect(w * 0.492, 0, w * 0.016, h * 0.04);
-    g.globalCompositeOperation = 'destination-out'; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.5;
-    for (let y = h * 0.1; y < h; y += 9) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 9); g.moveTo(0, y + 9); g.lineTo(w, y); g.stroke(); }
-  }, 62, 116);
-  tower.position.set(-610, 54, 230); tower.lookAt(0, 54, 0); scene.add(tower);
 
   // --- Grilles du jardin, à l'est et à l'ouest ---
   const fence = canvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#1f2a26'; for (let i = 0; i < 4; i++) g.fillRect(i * 16 + 6, 10, 3, h); g.fillRect(0, 22, w, 4); g.fillRect(0, h - 12, w, 5); g.fillStyle = '#d2a93f'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(i * 16 + 3, 12); g.lineTo(i * 16 + 7.5, 0); g.lineTo(i * 16 + 12, 12); g.fill(); } });
@@ -1120,15 +1092,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const fl = flags([[PAL, 25.55, zF - 6, 8, 3.6], [-PAL - 7, 22.4, zF + 0.9, 3.2, 1.7], [-PAL + 7, 22.4, zF + 0.9, 3.2, 1.7]]);
   fl.mesh.name = 'd5-drapeaux'; scene.add(fl.mesh);
 
-  // --- Lointains (T16 D-5) : grande roue de Noël des Tuileries (14 nov. 2026 – 3 janv. 2027) et grues à tour ---
-  // ROUE_NOEL à false pour la retirer après la saison. Brume du lointain peinte dans l'atlas (le matériau n'a pas de brouillard).
-  const ROUE_NOEL = false;
-  const sky: [number, number, number, number, number, boolean][] = [[330, 60, 60, 60, 1, false], [-150, -300, 64, 64, 1, true]];
-  if (ROUE_NOEL) sky.push([250, -120, 74, 74, 0, false]);
-  // Horizon de la ville (revue de D-5 : plus de vide gris au bord de la carte) : anneau de 560 m de rayon, sur le bord du disque
-  // du sol lointain ; mêmes atlas et draw call que la roue et les grues. Couleurs déjà voilées, sans brouillard.
-  const skyline = new THREE.Mesh(mergeGeometries([skylineGeo(sky), cityRing(560, 75)])!, new THREE.MeshBasicMaterial({ map: skylineTexture(HAZE), transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-  skyline.renderOrder = -2; skyline.matrixAutoUpdate = false; scene.add(skyline);   // avant les silhouettes des monuments (-1), qui passent devant
+  // --- Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts) ---
+  for (const o of buildLointain(SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY)) scene.add(o);
 
   const off = new THREE.Vector3();
   // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent
