@@ -8,7 +8,6 @@
 // comme les autres familles de mobilier renversable. Au plus 3 draw calls.
 // Aucune marque, aucun texte : panneaux à pictogrammes génériques seulement.
 import * as THREE from 'three';
-import { SH } from './soleil';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BUS, CHANTIERS, EDGE, GATE, GATE_LIFT, GATE_PIVOT, groundAt, HERAS_LINES, HERAS_PANEL, SEP_END, SEP_W, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAN, VAUBAN_HALF, WORLD } from '@shared/world';
 
@@ -405,12 +404,12 @@ export function gateArms(): { mesh: THREE.InstancedMesh; update(): void } {
 }
 
 // ---------- Assemblage ----------
-// Éclairage cuit dans les couleurs de sommets : ciel + soleil d'été de T36 (direction de soleil.ts), réglé à l'œil pour
+// Éclairage cuit dans les couleurs de sommets : ciel + soleil bas d'hiver (même direction que scene.ts), réglé à l'œil pour
 // rendre comme les objets voisins en Lambert. Les plans minces (grillage, bâches, panneaux) ont une copie retournée.
-const SUN = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
+const SUN = new THREE.Vector3(-0.92 * 2.3, 1, 0.39 * 2.3).normalize();
 function bakeLight(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const n = g.attributes.normal, c = g.attributes.color, v = new THREE.Vector3();
-  for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); const k = 0.34 + 0.05 * v.y + 0.42 * Math.max(0, v.dot(SUN));
+  for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); const k = 0.4 + 0.05 * v.y + 0.3 * Math.max(0, v.dot(SUN));
     c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * 0.99, c.getZ(i) * k * 0.97); }
   return g;
 }

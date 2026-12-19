@@ -11,7 +11,6 @@ import { ANIM, ANIM_BIN } from './anim-data';
 import { CROWD_LOD, CROWD_BIN } from './crowd-data';
 import { FAR_LOD, FAR_BIN } from './far-data';
 import { unpackBlob } from './blob';
-import { OMBRE_CENTRE, SH } from './soleil';
 import { planeTexture, YCC_GLSL } from './ycc';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
@@ -221,7 +220,6 @@ function crowdMat(body: PlaneU, face: PlaneU, gray: THREE.Texture, mask: THREE.T
   m.customProgramCacheKey = () => 'foule';
   return m;
 }
-const OMBRE_CAP = Math.atan2(SH.dy, SH.dx);   // rotation (autour de la verticale) qui couche une tache d'ombre dans l'axe du soleil
 export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, crowdCap = 0): People {
   const buf = bytes(), nC = META.nC, nS = META.nS;
   const view = <T>(C: new (b: ArrayBuffer, o: number, l: number) => T, r: number[]) => new C(buf, r[0], r[1]);
@@ -316,12 +314,12 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       scene.add(im); return { im, bones, data, shirt, ex };
     }));
   });
-  const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.0).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.6 }), n + crowdCap); shadow.name = 'ombres-personnes';
+  const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.0).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.45 }), n + crowdCap);
   shadow.frustumCulled = false; shadow.count = 0; scene.add(shadow);
 
   // État par personne
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
-  const prio = new Uint8Array(n), gy = new Float32Array(n), couche = new Float32Array(n), wasNear = new Uint8Array(n), wasFar = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
+  const prio = new Uint8Array(n), gy = new Float32Array(n), wasNear = new Uint8Array(n), wasFar = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), smileA = new Float32Array(n), snap = new Uint8Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons), temps depuis le début d'une chute
@@ -585,7 +583,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
         mats[k] = m[0]; mats[k + 1] = m[4]; mats[k + 2] = m[8]; mats[k + 3] = m[12]; mats[k + 4] = m[1]; mats[k + 5] = m[5]; mats[k + 6] = m[9]; mats[k + 7] = m[13]; mats[k + 8] = m[2]; mats[k + 9] = m[6]; mats[k + 10] = m[10]; mats[k + 11] = m[14];
       }
       vis[i] = 1; px[i] = q.x; pz[i] = -q.y; ph_[i] = q.h;
-      if (dw > 0) { v.copy(P[B.pelvis]).applyMatrix4(Rm); px[i] = v.x; pz[i] = v.z; } couche[i] = Math.min(1, Math.max(0, dw));   // l'ombre au sol et le niveau de détail suivent le bassin (la racine est fixe, le corps s'en éloigne) gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; crowd[i] = q.crowd ? 1 : 0;
+      if (dw > 0) { v.copy(P[B.pelvis]).applyMatrix4(Rm); px[i] = v.x; pz[i] = v.z; }   // l'ombre au sol et le niveau de détail suivent le bassin (la racine est fixe, le corps s'en éloigne) gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near || q.hug || q.lull || (q.hang ?? 0) > 0 || q.act !== undefined ? 1 : 0; crowd[i] = q.crowd ? 1 : 0;
     },
     commit(cx, cz, cam) {
       for (const pm of meshes) for (const m of pm) m.im.count = 0;
@@ -609,13 +607,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
         const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
         wasNear[i] = far ? 0 : 1;
         const lvl = !far ? 0 : Math.hypot(px[i] - cx!, pz[i] - cz!) > FAR_DIST - (wasFar[i] ? FAR_KEEP : 0) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
-        // Tache d'ombre (T36) : qui porte une ombre dynamique (niveau proche, ombre non coupée par le garde-fou) ne garde qu'un
-        // contact sous les pieds ; les autres une tache allongée à l'opposé du soleil, de leur hauteur × l'allongement des ombres
-        // (plus courte couchés, décalée quand ils sont en l'air sous un ballon).
-        if (lvl === 0 && OMBRE_CENTRE.on) { M.makeRotationY(ph_[i]).scale(V3.setScalar(0.5 / (1 + lf[i] * 0.06))); M.setPosition(px[i], gy[i], pz[i]); }
-        else { const len = 1.7 * SH.k * (1 - 0.72 * couche[i]), o = len / 2 - 0.12 + lf[i] * SH.k;
-          M.makeRotationY(OMBRE_CAP).scale(V3.set(len * 1.2 / 1.15, 1, 0.66 + 0.5 * couche[i])); M.setPosition(px[i] + SH.dx * o, gy[i], pz[i] - SH.dy * o); }
-        shadow.setMatrixAt(ns++, M);
+        M.makeRotationY(ph_[i]); if (lf[i] > 0.3) M.scale(V3.setScalar(1 / (1 + lf[i] * 0.06))); M.setPosition(px[i], gy[i], pz[i]); shadow.setMatrixAt(ns++, M);   // en l'air (ballon) : ombre plus petite
         if (cam && far && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4))) continue;
         const m = meshes[prof[i]][lvl], k = m.im.count++;
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * ROW); m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
@@ -649,7 +641,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
         return { im, shirt, row, k: 0 };
       }));
-      const cb = new THREE.Color(), MB = new THREE.Matrix4(), LB = 1.6 * SH.k, SB = new THREE.Vector3(LB * 1.2 / 1.15, 1, 0.62);
+      const cb = new THREE.Color(), MB = new THREE.Matrix4(), SB = new THREE.Vector3(0.62, 1, 0.62);
       crowdBlob = new Float32Array(cap * 16);
       return {
         begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; },
@@ -657,8 +649,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
           const m = ms[tier * PF.length + slot], k = m.k++, f = Math.floor(phase * CROWD_F) % CROWD_F;
           M.makeRotationY(h).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
           m.row.setX(k, (slot * nL + loop) * CROWD_F + f); cb.setHex(shirt); m.shirt.setXYZ(k, cb.r, cb.g, cb.b);
-          // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs seulement (plus loin, le sol entre des gens serrés ne se voit plus)
-          if (tier === 0) { MB.makeRotationY(OMBRE_CAP).scale(SB).setPosition(x + SH.dx * (LB / 2 - 0.12), g, -y - SH.dy * (LB / 2 - 0.12)); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
+          // ombre au sol : premiers rangs seulement (plus loin, le sol entre des gens serrés ne se voit plus)
+          if (tier === 0) { MB.makeRotationY(h).scale(SB).setPosition(x, g, -y); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
         },
         end(visible) {
           for (const m of ms) {
