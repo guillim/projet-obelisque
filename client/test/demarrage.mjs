@@ -28,8 +28,11 @@ const hook = () => {
     return gl;
   };
   window.__f = [];   // [instant, durée du rappel]
-  const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = cb => raf(t => { const t0 = performance.now(); cb(t); window.__f.push([t0, performance.now() - t0]); });
+  // window.__gel : la page est figée (rappels d'animation et minuteries retenus) le temps de photographier l'indicateur de chargement
+  const raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window);
+  const img = cb => raf(t => { if (window.__gel) { st(() => img(cb), 30); return; } const t0 = performance.now(); cb(t); window.__f.push([t0, performance.now() - t0]); });
+  window.requestAnimationFrame = img;
+  window.setTimeout = (cb, ms, ...a) => { const f = () => { if (window.__gel) st(f, 30); else cb(...a); }; return st(f, ms); };
 };
 async function page() {
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
@@ -102,15 +105,16 @@ const indic = p => p.evaluate(() => { const e = document.getElementById('charge'
 // --- 2) toucher avant la fin du préchauffage ---
 if (!args.includes('--sans-tot')) {
   const { p, errs, phase, g } = await page();
-  const t = await g(() => { const G = window.__game, pret = G.pret?.() ?? null; document.getElementById('go').click(); const e = document.getElementById('charge');
+  const t = await g(() => { const G = window.__game, pret = G.pret?.() ?? null; window.__gel = true; document.getElementById('go').click(); const e = document.getElementById('charge');
     return { pret, parti: G.started(), indicateur: !!e && getComputedStyle(e).display !== 'none', texte: e?.textContent ?? '', t: performance.now() }; });
-  await p.waitForTimeout(150);
   await p.screenshot({ path: process.cwd() + '/../qa/t34-chargement.png' });
+  const fige = { indicateur: await indic(p), parti: await g(() => window.__game.started()) };
+  await g(() => { window.__gel = false; window.__tDegel = performance.now(); });
   await g(() => document.getElementById('go')?.click());   // second toucher pendant l'attente : toujours un seul départ
-  ctl('toucher avant la fin du préchauffage : indicateur affiché, jeu pas encore parti', t.pret === false && !t.parti && t.indicateur && /Chargement/.test(t.texte), JSON.stringify(t));
+  ctl('toucher avant la fin du préchauffage : indicateur affiché (encore à la capture), jeu pas encore parti', t.pret === false && !t.parti && t.indicateur && /Chargement/.test(t.texte) && fige.indicateur && !fige.parti, JSON.stringify({ ...t, capture: fige }));
   let parti = true; try { await p.waitForFunction(() => window.__game.started(), null, { timeout: 60000 }); } catch { parti = false; }
   const apres = await g(() => ({ dt: Math.round(performance.now() - performance.getEntriesByName('obelisque:fin')[0].startTime), pret: window.__game.pret?.() ?? null, accueil: getComputedStyle(document.getElementById('start')).display }));
-  ctl('le jeu part seul une fois prêt, l\'indicateur et l\'accueil disparaissent', parti && apres.pret === true && !(await indic(p)) && apres.accueil === 'none', `${Math.round((await g(() => performance.now())) - t.t)} ms après le toucher`);
+  ctl('le jeu part seul une fois prêt, l\'indicateur et l\'accueil disparaissent', parti && apres.pret === true && !(await indic(p)) && apres.accueil === 'none', `prêt ${await g(() => Math.round(performance.getEntriesByName('obelisque:pret')[0].startTime - window.__tDegel))} ms après la reprise de la page (constructions différées finies d'une traite, puis préchauffage)`);
   if (!GARDE) await g(() => window.__game.garde(false));   // en émulation (7 i/s) le garde-fou coupe l'ombre au bout de 7 s, ce qui recompile les programmes éclairés (hors sujet ici)
   await phase('toucher tôt, marche et regard 5 s', () => marche(p, 5000));
   ctl('aucune erreur de page (2)', errs.length === 0, errs.slice(0, 3).join(' | '));

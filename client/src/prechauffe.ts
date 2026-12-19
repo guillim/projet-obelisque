@@ -31,9 +31,9 @@ export function indicateur(): { montrer(): void; cacher(): void } {
     montrer() {
       if (!e) {
         e = document.createElement('div'); e.id = 'charge'; e.setAttribute('role', 'status'); e.setAttribute('aria-live', 'polite');
-        e.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(42,34,51,.82);color:#fff;font:700 18px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.5px;touch-action:none';
+        e.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2a2233;color:#fff;font:700 18px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.5px;touch-action:none';
         const rond = document.createElement('div');
-        rond.style.cssText = 'width:38px;height:38px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#ffd23f';
+        rond.style.cssText = 'width:38px;height:38px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#ffd23f;will-change:transform';
         // l'animation tourne sur le fil du compositeur : elle ne s'arrête pas pendant que le fil principal compile
         rond.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 900, iterations: Infinity });
         const txt = document.createElement('div'); txt.textContent = 'Chargement de la place…';
