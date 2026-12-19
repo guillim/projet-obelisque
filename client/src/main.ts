@@ -86,12 +86,12 @@ interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: num
 const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0 }));
 const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
-const AI_N = AI_CARS, ai = makeTraffic(AI_N), fx = buildEffects(scene);
+const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene);
 // Rendu de toutes les voitures (joueurs puis circulation) : deux modèles en alternance, instanciés
 // (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
 const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
 // T39 : les voitures garées (shared/world.ts PARKED) sont les dernières de la flotte : mêmes maillages et niveaux de détail, aucun appel de dessin de plus
-const fleetModels = [...cars.map((_, i) => i % 2), ...ai.map((_, i) => aiModel(i)), ...PARKED.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...PARKED.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
+const fleetModels = [...cars.map((_, i) => i % 2), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
 const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N);
 const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 const allCarStates = [...carStates, ...ai.map(c => c.st)];
@@ -127,8 +127,8 @@ const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PRO
 const shown = (i: number) => pedOn[i] === 1;
 function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < PED_AMB ? (i < crowdShown ? 1 : 0) : promo[i - PED_AMB] >= 0 ? 1 : 0; }
 const specPos = Array.from({ length: crowd.n }, (_, i) => ({ x: crowd.hx[i], y: crowd.hy[i] }));
-let ambShown = AMB_N;                                  // personnes d'ambiance affichées (T39 ; garde-fou : un tiers)
-const vie = buildStreetLife(scene);                   // kiosques, trottinettes, pigeons (T39)
+let ambShown = crowd.n - SPEC_N;                                  // personnes d'ambiance affichées (T39 ; garde-fou : un tiers)
+const vie = buildStreetLife(scene);                   // trottinettes, pigeons (T39)
 let specShown = SPEC_N;                               // spectateurs affichés (garde-fou de fluidité : 60)
 const honkAt = new Float64Array(AI_N);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
@@ -1415,7 +1415,7 @@ function render(alpha: number, dt: number): void {
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch);
   });
-  for (let i = 0; i < PARKED.length; i++) fleet.set(cars.length + AI_N + i, PARKED[i].x, PARKED[i].y, PARKED[i].h, 0);
+  for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
   for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   fleet.commit(dt); fx.update(nowMs);
@@ -1699,7 +1699,7 @@ if (TEST || BOUCLE) {
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     crepes,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
-    concertCrowd: crowd, promo, promote, concertView, specShown: (n?: number) => { if (n !== undefined) specShown = n; return specShown; }, ambShown: (n?: number) => { if (n !== undefined) ambShown = n; return ambShown; }, AMB0: SPEC_N, PARKED, vie, specPos, PED_AMB, SLOT_SINGER, SLOT_SPEC,
+    concertCrowd: crowd, promo, promote, concertView, specShown: (n?: number) => { if (n !== undefined) specShown = n; return specShown; }, ambShown: (n?: number) => { if (n !== undefined) ambShown = n; return ambShown; }, AMB0: SPEC_N, AMB_N, PARKED, vie, specPos, PED_AMB, SLOT_SINGER, SLOT_SPEC,
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     balloons, grabBalloon, nearBal: () => nearBal, balloonFx, pedFly: pedTakeBalloon,
     emote, emo, emoWheel, camera, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, chokeMine,

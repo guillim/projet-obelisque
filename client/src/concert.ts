@@ -108,8 +108,8 @@ export interface ConcertView {
 const NEAR_D = 6;
 // Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
 const TIER_D = [9, 16];
-// Foule d'ambiance (T39) : des gens isolés, vus en entier : mêmes seuils ou presque que le concert, et rien au-delà de AMB_FAR (à 95 m, une personne fait 7 pixels de haut sur l'iPhone)
-const AMB_TIER = [9, 18], AMB_FAR = 95;
+// Foule d'ambiance (T39) : des gens isolés, vus en entier : mêmes seuils ou presque que le concert, et rien au-delà de AMB_FAR (à 55 m, une personne fait 12 pixels de haut sur l'iPhone)
+const AMB_TIER = [7, 12], AMB_FAR = 55;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
   people.look(slotSinger, SINGER_PF, SINGER_SHIRT);
   const near = new Int16Array(nNear).fill(-1), isNear = new Uint8Array(crowd.n), gh = Float32Array.from({ length: crowd.n }, (_, i) => groundAt(crowd.hx[i], crowd.hy[i]));
@@ -133,8 +133,10 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         if (near[k] >= 0) continue;
         let best = -1, bd = NEAR_D;
         const conc = Math.abs(cx - px) < 20 && Math.abs(cy - py) < 20;
-        for (let i = conc ? 0 : n0; i < crowd.n; i++) {
-          if (isNear[i] || crowd.out[i] || !on(i) || Math.abs(crowd.hx[i] - px) > NEAR_D + 2) continue;
+        // Places de détail : spectateurs du concert seulement. Deux personnages complets presque toujours actifs pour la foule
+        // d'ambiance coûtaient 9 à 14 % du temps d'image (T39, ab.mjs) : elle reste au niveau « premiers rangs » de près.
+        if (conc) for (let i = 0; i < n0; i++) {
+          if (isNear[i] || crowd.out[i] || !on(i)) continue;
           const d = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (d < bd) { bd = d; best = i; }
         }
         if (best < 0) break;
@@ -143,9 +145,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       for (let k = 0; k < nNear; k++) {
         const i = near[k];
         if (i < 0) { people.hide(slotNear + k); continue; }
-        // ambiance : debout (attente) ou en marche, au pas de son cycle ; concert : sa boucle de danse
-        if (i >= n0) people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: crowd.ph[i] * 2 * Math.PI, speed: crowd.loop[i] === 5 ? 1.15 : 0 }, poseT);
-        else people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: 0, loop: crowd.loop[i], loopT: loopPhase(crowd, i, t) }, poseT);
+        people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: 0, loop: crowd.loop[i], loopT: loopPhase(crowd, i, t) }, poseT);
       }
       mesh.begin();
       // Distance à la caméra de chacun, puis ordre du plus proche au plus loin (tri par insertion : d'une image à l'autre, l'ordre

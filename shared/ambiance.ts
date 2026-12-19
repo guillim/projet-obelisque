@@ -8,7 +8,7 @@ import { COUNTER, TRUCK } from './crepes';
 import { STAGE, type Crowd } from './concert';
 import { BALLOON_SPOTS, CHANTIERS, DUMMY_AT, inWorld, LANES, START_LINE, STATICS, surfaceAt, TRENCH, WORLD } from './world';
 
-export const AMB_N = 600;
+export const AMB_N = 200;
 export const A_IDLE = 3, A_TALK = 4, A_WALK = 5;      // boucles de la foule après les trois du concert (client : people.ts)
 export const AMB_V = 1.15, AMB_TURN = 0.9;            // m/s d'un marcheur ; s pour faire demi-tour au bout de son segment
 export const AMB_LANE = 3;                            // m : aucune personne d'ambiance à moins de 3 m de l'axe d'une file
@@ -70,9 +70,11 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
   const stand = (x: number, y: number, h: number, loop: number): P => ({ x, y, h, loop, kind: 0, ax: x, ay: y, ux: 0, uy: 0, len: 0, lat: 0 });
   let total = 0;
   for (let tries = 0; tries < 20000 && total < count; tries++) {
-    // Point d'ancrage : un tiers autour des monuments (obélisque, fontaines, pavillons), le reste partout hors chaussée
-    let x: number, y: number;
-    if (r() < 0.34) { const s = sights[Math.floor(r() * sights.length)], rad = (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 1.6 + r() * 7, a = r() * 2 * Math.PI; x = s.x + Math.cos(a) * rad; y = s.y + Math.sin(a) * rad; }
+    // Point d'ancrage : 30 % autour des monuments (obélisque, fontaines, pavillons), 35 % au cœur de la place (terre-plein, demi-place
+    // piétonne et ses abords : là où le joueur passe et où la caméra de jeu les voit à 10–30 m), le reste partout hors chaussée
+    let x: number, y: number; const u0 = r();
+    if (u0 < 0.3) { const s = sights[Math.floor(r() * sights.length)], rad = (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 1.6 + r() * 7, a = r() * 2 * Math.PI; x = s.x + Math.cos(a) * rad; y = s.y + Math.sin(a) * rad; }
+    else if (u0 < 0.65) { x = -20 + r() * 80; y = (r() * 2 - 1) * 85; }
     else { x = (r() * 2 - 1) * WORLD.halfW; y = (r() * 2 - 1) * WORLD.halfH; }
     if (!ok(x, y)) continue;
     const u = r(), grp: P[] = [];

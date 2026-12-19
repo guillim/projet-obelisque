@@ -121,7 +121,7 @@ await p.evaluate(() => window.__game.ambShown(0));
 await farShot('p-loin-niveau2', [20]);          // venu de près : reste au niveau lointain (≈ 3 700 triangles) jusqu'à 30 m
 await farShot('p-loin-niveau3', [20, 33]);      // venu de loin : reste au troisième niveau jusqu'à 27 m
 await farShot('', [20, 33, 26]);                // repassé sous 27 m : niveau lointain de nouveau
-await p.evaluate(() => window.__game.ambShown(600));
+await p.evaluate(() => window.__game.ambShown(window.__game.AMB_N));
 // les autres personnes de la scène (piétons rangés au loin, joueur) comptent aussi : on compare donc les écarts entre les trois prises
 const farBad = [], L1 = lvl[0][1] - lvl[1][1], L2 = lvl[1][2] - lvl[0][2];
 if (!(L1 > 10 * 3000 && lvl[0][2] === lvl[2][2])) farBad.push('venu de près : les dix devraient être au niveau lointain, obtenu ' + JSON.stringify(lvl[0]));

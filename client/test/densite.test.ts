@@ -5,7 +5,7 @@ import { addAmbient, AMB_LANE, AMB_N, stepAmbient } from '@shared/ambiance';
 import { makeCrowd, nearCrowd, SPEC_N, SPEC_R, specX, specY, stepCrowd } from '@shared/concert';
 import { AI_CARS, CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
-import { DUMMY_AT, inWorld, KIOSKS, KIOSK_HALF, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
+import { DUMMY_AT, inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
 
 const ring8 = Array.from({ length: 8 }, (_, k) => [0.4 * Math.cos(k * Math.PI / 4), 0.4 * Math.sin(k * Math.PI / 4)]);
 const lane = (x: number, y: number) => Math.min(...LANES.map(l => laneDist(l, x, y)));
@@ -15,8 +15,8 @@ const spawns = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
 const toStatic = (s: (typeof STATICS)[number], x: number, y: number) => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) - s.r : Math.max(Math.abs(x - s.x) - s.hw, Math.abs(y - s.y) - s.hh);
 
 describe('voitures garées (T39)', () => {
-  it('au moins 15, sur la chaussée contre une bordure, hors des files, des points d\'apparition et des pièces', () => {
-    expect(PARKED.length).toBeGreaterThanOrEqual(15);
+  it('dix, sur la chaussée contre une bordure, hors des files, des points d\'apparition et des pièces', () => {
+    expect(PARKED.length).toBe(10);
     for (const [x, y] of circles) {
       expect(surfaceAt(x, y), `(${x}, ${y})`).toBe('road');
       expect(lane(x, y), `file à (${x}, ${y})`).toBeGreaterThan(2.6);
@@ -33,7 +33,7 @@ describe('voitures garées (T39)', () => {
     for (let i = 0; i < PARKED.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(PARKED[i].x - PARKED[j].x, PARKED[i].y - PARKED[j].y)).toBeGreaterThan(5.4);
   });
   it(`la circulation à ${AI_CARS} voitures roule toujours et ne frôle aucune voiture garée`, () => {
-    expect(AI_CARS).toBe(20);
+    expect(AI_CARS).toBe(16);
     const cars = makeTraffic(AI_CARS), s0 = cars.map(c => c.s); let min = 1e9, stopped = 0, samples = 0; const run = new Float64Array(cars.length);
     for (let k = 0; k < 60 * 180; k++) {
       const before = cars.map(c => c.s); stepTraffic(cars, [], 1 / 60);
@@ -47,11 +47,10 @@ describe('voitures garées (T39)', () => {
     // jamais deux voitures automatiques l'une dans l'autre
     for (let i = 0; i < cars.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(cars[i].st.x - cars[j].st.x, cars[i].st.y - cars[j].st.y)).toBeGreaterThan(1.9);
   });
-  it('kiosques et trottinettes : hors chaussée, loin des files, solides', () => {
-    expect(KIOSKS.length).toBe(2); expect(SCOOTERS.length).toBeGreaterThanOrEqual(6);
-    for (const [x, y] of KIOSKS) { for (const [dx, dy] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) expect(surfaceAt(x + dx * KIOSK_HALF, y + dy * KIOSK_HALF)).not.toBe('road'); expect(lane(x, y)).toBeGreaterThan(3); }
+  it('trottinettes : hors chaussée, loin des files, solides ; aucun kiosque (T16 D-3)', () => {
+    expect(SCOOTERS.length).toBeGreaterThanOrEqual(6);
     for (const [x, y] of SCOOTERS) { expect(surfaceAt(x, y)).not.toBe('road'); expect(lane(x, y)).toBeGreaterThan(2); }
-    expect(STATICS.filter(s => s.tag === 'kiosque').length).toBe(2); expect(STATICS.filter(s => s.tag === 'scooter').length).toBe(SCOOTERS.length);
+    expect(STATICS.filter(s => s.tag === 'kiosque').length).toBe(0); expect(STATICS.filter(s => s.tag === 'scooter').length).toBe(SCOOTERS.length);
   });
 });
 
@@ -86,7 +85,7 @@ describe('foule d\'ambiance (T39)', () => {
       }
     }
     for (let i = c.n0; i < c.n; i++) { if (c.amb.kind[i]) { walkers++; if (Math.hypot(c.hx[i] - x0[i], 0) > 0 || c.amb.len[i] >= 12) moved++; expect(c.amb.len[i]).toBeGreaterThanOrEqual(12); } }
-    expect(walkers).toBeGreaterThan(100); expect(moved).toBe(walkers);
+    expect(walkers).toBeGreaterThan(25); expect(moved).toBe(walkers);
   });
   it('un marcheur sorti de la foule arrête son horloge ; la grille de présence couvre chacun et pas le milieu d\'une chaussée vide', () => {
     const w = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => c.amb.kind[i])!, t = c.amb.ct[w];
@@ -97,7 +96,7 @@ describe('foule d\'ambiance (T39)', () => {
   });
   it('réduite au tiers par le garde-fou, elle reste répartie sur les quatre quarts de la place', () => {
     const quad = [0, 0, 0, 0]; for (let i = c.n0; i < c.n0 + AMB_N / 3; i++) quad[(c.hx[i] > 0 ? 1 : 0) + (c.hy[i] > 0 ? 2 : 0)]++;
-    for (const q of quad) expect(q).toBeGreaterThanOrEqual(8);
+    for (const q of quad) expect(q).toBeGreaterThanOrEqual(3);   // 67 personnes, dont un tiers au cœur de la place : au moins 3 par quart
   });
   it('coût d\'un pas de simulation avec la foule d\'ambiance et 60 corps qui poussent : moins de 0,5 ms en moyenne', () => {
     const push = Array.from({ length: 60 }, (_, k) => ({ x: specX(c, c.n0 + k * 7), y: specY(c, c.n0 + k * 7) + 0.4, r: 0.3 })), t = performance.now();

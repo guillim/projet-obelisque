@@ -523,7 +523,7 @@ const NEAR_MAX = 5, NEAR_DIST = 32, MID_DIST = 60, HYST = 5;
 
 // stillFrom (T39) : à partir de cet indice, les voitures sont garées et ne bougent jamais : assise au sol calculée une fois, et
 // niveau intermédiaire jusqu'à STILL_MID seulement (vues de loin, à l'arrêt, le niveau lointain suffit).
-const STILL_MID = 26;
+const STILL_MID = 26, STILL_NEAR = 14;
 export function buildFleet(scene: THREE.Scene, models: number[], colors: number[], stillFrom = models.length): Fleet {
   const n = models.length, G = [buildModel(0), buildModel(1)];
   const paintMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.4, roughness: 0.32, envMapIntensity: 0.75 });
@@ -552,7 +552,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const hg = new THREE.BufferGeometry(), hp = new Float32Array(n * 12), hc = new Float32Array(n * 12);
   hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3));
   const halos = new THREE.Points(hg, new THREE.PointsMaterial({ map: tex, size: 0.9, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
-  halos.frustumCulled = false; scene.add(halos);
+  halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7 }];
 
   const st = Array.from({ length: n }, () => ({ lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null }));
@@ -572,7 +572,8 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     order.sort((a, b) => (st[b.i].lod === 2 && b.d < NEAR_DIST + HYST ? 1 : 0) - (st[a.i].lod === 2 && a.d < NEAR_DIST + HYST ? 1 : 0) || a.d - b.d);
     let nearN = 0;
     for (const { i, d } of order) {
-      const c = st[i], mm = M[models[i]], sp = mm.spec, isNear = nearN < NEAR_MAX && d < NEAR_DIST + (c.lod === 2 ? HYST : 0);
+      // voiture garée : modèle détaillé à moins de STILL_NEAR m seulement (plus loin, immobile, le niveau intermédiaire suffit)
+      const c = st[i], mm = M[models[i]], sp = mm.spec, isNear = nearN < NEAR_MAX && d < (i >= stillFrom ? STILL_NEAR : NEAR_DIST) + (c.lod === 2 ? HYST : 0);
       c.lod = isNear ? 2 : d < (i >= stillFrom ? STILL_MID : MID_DIST) + (c.lod >= 1 ? HYST : 0) ? 1 : 0;
       // Sur un dallage (T16 D-2) : hauteur du sol sous chaque roue (lissée), d'où levée, tangage et roulis de la caisse
       // quand elle chevauche une bordure. Rendu seulement : la conduite n'en sait rien.

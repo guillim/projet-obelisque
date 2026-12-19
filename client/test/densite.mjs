@@ -27,12 +27,12 @@ await p.evaluate(() => { const g = window.__game; g.shot(-2, 300, 0, 0, 0, 0, 62
 console.log('vues ' + JSON.stringify(stats));
 if (full) {
   const base = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd; return { amb: c.n - g.AMB0, parked: g.PARKED.length, birds: g.vie.birds, flocks: g.vie.flocks().length, ai: g.ai.length, walkers: Array.from(c.amb.kind).filter(k => k).length }; });
-  check('600 personnes d\'ambiance, 20 voitures automatiques, au moins 15 garées, plus de 80 pigeons', base.amb === 600 && base.ai === 20 && base.parked >= 15 && base.birds > 80, JSON.stringify(base));
+  check('200 personnes d\'ambiance, 16 voitures automatiques, 10 garées, plus de 50 pigeons', base.amb === 200 && base.ai === 16 && base.parked === 10 && base.birds > 50, JSON.stringify(base));
   for (const [name, s] of Object.entries(stats)) check(`budget à la caméra de jeu, vue ${name} : ≤ 140 appels, ≤ 350 000 triangles`, s.calls <= 140 && s.tris <= 350000, JSON.stringify(s));
   // Garde-fou : la foule d'ambiance réduite au tiers, puis éteinte, coûte de moins en moins de triangles
   const thin = await p.evaluate(() => { const g = window.__game; g.setWalker({ x: 24.5, y: -45, h: 2.3, vx: 0, vy: 0 }, 2.3); window.__tick(2);
-    const a = g.render().triangles; g.ambShown(200); const t = g.render().triangles; g.ambShown(0); const z = g.render().triangles; g.ambShown(600); return { a, t, z }; });
-  check('garde-fou : 600 → 200 → 0 personnes d\'ambiance, triangles décroissants', thin.a > thin.t + 1000 && thin.t > thin.z + 500, JSON.stringify(thin));
+    const a = g.render().triangles; g.ambShown(67); const t = g.render().triangles; g.ambShown(0); const z = g.render().triangles; g.ambShown(g.AMB_N); return { a, t, z }; });
+  check('garde-fou : 200 → 67 → 0 personnes d\'ambiance, triangles décroissants', thin.a > thin.t + 300 && thin.t > thin.z + 150, JSON.stringify(thin));
   // Un marcheur avance à 1,15 m/s (hors demi-tour) ; une personne debout ne bouge pas
   const walk = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, a = c.amb; let w = -1;
     for (let i = g.AMB0; i < c.n && w < 0; i++) { const T1 = a.len[i] / 1.15; if (a.kind[i] && a.ct[i] > 1 && a.ct[i] < T1 - 4) w = i; }

@@ -421,12 +421,12 @@ export function stepClosures(cars: readonly GateCar[], dt: number): void {
 }
 setGate(0, 0); setGate(1, 0); STATICS.push(...GATE_BOX);
 
-// ---------- Densité (T39) : voitures garées, kiosques à journaux, trottinettes ----------
+// ---------- Densité (T39) : voitures garées, trottinettes ----------
 // Voitures garées le long des bordures : sur la chaussée, contre un trottoir, un refuge, un ancien fossé ou le terre-plein, hors de
 // portée des files (aucune voiture automatique ne les frôle), loin des points d'apparition, des pièces et du mobilier. Fixes et
 // solides (trois cercles le long de la caisse) : on ne peut pas les prendre (seules les voitures de la circulation le peuvent, T21).
 export interface Parked { x: number; y: number; h: number; model: number; color: number }
-export const PARKED_R = 0.95, PARKED_OFF = 1.35, PARKED_MAX = 30;
+export const PARKED_R = 0.95, PARKED_OFF = 1.35, PARKED_MAX = 10;
 const SPAWN_PTS = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
 const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 4)
   && !SPAWN_PTS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 1.5) && !COINS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 1.5);
@@ -457,9 +457,9 @@ export const PARKED: Parked[] = (() => {
   return out.length <= PARKED_MAX ? out : Array.from({ length: PARKED_MAX }, (_, k) => out[Math.floor(k * out.length / PARKED_MAX)]);
 })();
 for (const c of PARKED) for (const o of [-PARKED_OFF, 0, PARKED_OFF]) STATICS.push({ kind: 'circle', x: c.x + Math.cos(c.h) * o, y: c.y + Math.sin(c.h) * o, r: PARKED_R, tag: 'garee' });
-// Kiosques à journaux (deux, sur les trottoirs) et trottinettes en libre-service rangées près des arceaux vélos : solides et
-// scellés (jamais renversés). Chaque objet n'est gardé que s'il tient hors chaussée, loin des files et du reste (boxOk).
-export const KIOSK_HALF = 1.15, SCOOTER_R = 0.3;
+// Trottinettes en libre-service rangées près des arceaux vélos : solides et scellées (jamais renversées). Chacune n'est gardée que
+// si elle tient hors chaussée, loin des files et du reste (boxOk). Pas de kiosque : aucun n'existe sur la place réelle (T16 D-3).
+export const SCOOTER_R = 0.3;
 const nearOk = (x0: number, y0: number, hw: number, reach: number): [number, number] | null => {
   for (let r = 0; r <= reach; r += 0.5) for (let k = 0, n = r ? Math.ceil(r * 6) : 1; k < n; k++) {
     const x = Math.round((x0 + r * Math.cos(k * 2 * Math.PI / n)) * 10) / 10, y = Math.round((y0 + r * Math.sin(k * 2 * Math.PI / n)) * 10) / 10;
@@ -467,11 +467,9 @@ const nearOk = (x0: number, y0: number, hw: number, reach: number): [number, num
   }
   return null;
 };
-export const KIOSKS: [number, number][] = [[66, 167.6], [-58, -167.6], [96.5, -60]].flatMap(([x, y]) => { const q = nearOk(x, y, KIOSK_HALF, 8); return q ? [q] : []; }).slice(0, 2);
-for (const [x, y] of KIOSKS) STATICS.push({ kind: 'box', x, y, hw: KIOSK_HALF, hh: KIOSK_HALF, tag: 'kiosque' });
 export const SCOOTERS: [number, number, number][] = (() => {
   const out: [number, number, number][] = [];
-  const rows: [number, number, number][] = [...RACKS.map((q): [number, number, number] => [q.x, q.y + 1.5, Math.PI / 2]), ...KIOSKS.map(([x, y]): [number, number, number] => [x + 3.2, y, 0])];
+  const rows: [number, number, number][] = RACKS.map((q): [number, number, number] => [q.x, q.y + 1.5, Math.PI / 2]);
   rows.forEach(([x0, y0, h], ri) => {
     const q = nearOk(x0, y0, 1.1, 4); if (!q || out.length > 20) return;
     for (let k = 0; k < 3 + ri % 3; k++) { const x = Math.round((q[0] + (k - 1.5) * 0.62 * Math.sin(h)) * 100) / 100, y = Math.round((q[1] - (k - 1.5) * 0.62 * Math.cos(h)) * 100) / 100;
@@ -492,7 +490,7 @@ export const STATIC_Z: Record<string, number> = {
   balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
   truck: 3.5,         // camion à crêpes (T26) : toit à 2,85 m, enseigne jusqu'à 3,5 m
   scene: 1.35, enceinte: 2.3,   // plateau du concert (T24) et enceintes empilées
-  garee: 1.5, kiosque: 3.4, scooter: 1.15,   // voitures garées, kiosques, trottinettes (T39)
+  garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)
