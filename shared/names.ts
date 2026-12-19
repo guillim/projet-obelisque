@@ -29,24 +29,25 @@ export function makeName(k: number): string {
 export function randomName(rnd: () => number, not = ''): string {
   for (;;) { const s = makeName(Math.floor(rnd() * NAME_COUNT)); if (s !== not) return s; }
 }
-// Le nom vient-il du générateur (mêmes mots, même accord) ?
-export function isName(v: unknown): v is string {
-  if (typeof v !== 'string' || v.length > NAME_MAX) return false;
-  const sp = v.indexOf(' '); if (sp < 0) return false;
-  const n = NOUNS.find(([w]) => w === v.slice(0, sp)); if (!n) return false;
-  const a = v.slice(sp + 1); return ADJS.some(p => p[n[1]] === a);
-}
 // Pseudo tapé (T35, propriétaire, 19 déc. : « on tape le pseudo » dans le parcours SE CONNECTER). Cette règle remplace « aucun texte libre »
 // pour les noms seulement. Une seule fonction pour le client et le serveur : 2 à 16 caractères après nettoyage ; lettres (accents compris),
 // chiffres, espace, trait d'union, apostrophe ; espaces de bord retirés, espaces répétés réduits à un seul ; commence par une lettre ou un chiffre.
 // Tout le reste (ponctuation, balises, émojis, caractères de contrôle ou de sens d'écriture, accents empilés) est refusé : null.
+// Refusées aussi les lettres qui ne se voient pas (remplisseurs du hangeul U+115F, U+1160, U+3164, U+FFA0 : des « lettres » pour Unicode, et tout
+// caractère « à ignorer par défaut ») et le braille vide U+2800 : un pseudo doit se lire au-dessus de la tête.
+// Les apostrophes ‘ ’ ʼ (U+2018, U+2019, U+02BC ; la ponctuation d'iOS met l'une ou l'autre) valent l'apostrophe droite.
 export const PSEUDO_MIN = 2, PSEUDO_MAX = 16;
-const PSEUDO_RE = /^[\p{L}\p{N}][\p{L}\p{N} '-]*$/u;
+const PSEUDO_RE = /^[\p{L}\p{N}][\p{L}\p{N} '-]*$/u, BLANK_RE = /[\p{Default_Ignorable_Code_Point}\u2800]/u;
+// Pourquoi un pseudo est refusé (pour le message du client) ; null s'il est valable.
+export function nameFault(v: unknown): 'court' | 'long' | 'signes' | null {
+  if (typeof v !== 'string') return 'signes';
+  if (v.length > 200) return 'long';
+  const s = tidy(v), n = [...s].length;
+  return n < PSEUDO_MIN ? 'court' : BLANK_RE.test(s) || !PSEUDO_RE.test(s) ? 'signes' : n > PSEUDO_MAX ? 'long' : null;
+}
+const tidy = (v: string) => v.normalize('NFC').replace(/[\u2018\u2019\u02bc]/g, "'").replace(/\s+/g, ' ').trim();
 export function cleanName(v: unknown): string | null {
-  if (typeof v !== 'string' || v.length > 200) return null;
-  const s = v.normalize('NFC').replace(/[\u2019\u02bc]/g, "'").replace(/\s+/g, ' ').trim();
-  const n = [...s].length;
-  return n >= PSEUDO_MIN && n <= PSEUDO_MAX && PSEUDO_RE.test(s) ? s : null;
+  return typeof v === 'string' && nameFault(v) === null ? tidy(v) : null;
 }
 // Suggestion pour le champ du pseudo : un nom du générateur qui tient dans PSEUDO_MAX caractères ; avec `not`, jamais celui-là.
 export function suggestName(rnd: () => number, not = ''): string {

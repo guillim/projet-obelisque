@@ -42,7 +42,9 @@ export function initInput(): void {
   lz.addEventListener('pointermove', e => { if (e.pointerId !== lid) return; look.dx += e.clientX - lx; lx = e.clientX; });
   lz.addEventListener('pointerup', lend); lz.addEventListener('pointercancel', lend);
 
-  addEventListener('keydown', e => { keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+  // Une touche tapée dans un champ de saisie (pseudo, réglages) appartient au champ : ni annulée, ni comptée comme touche du jeu.
+  const editable = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  addEventListener('keydown', e => { if (editable(e.target)) return; keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', releaseAll);
   document.addEventListener('gesturestart', e => e.preventDefault());
@@ -53,6 +55,7 @@ export function releaseAll(): void {
   keys.clear(); touch.jx = touch.jy = 0;
 }
 
+export const heldKeys = () => [...keys];   // crochet de test
 const k = (...c: string[]) => c.some(x => keys.has(x));
 export const keyAction = () => k('KeyE', 'Enter');
 export const keyPunch = () => k('KeyF');

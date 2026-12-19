@@ -174,9 +174,25 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #start #solo{display:none}
 #start.echec #solo{display:block}
 #start .tag{font-size:11px;opacity:.65;max-width:700px}
-#start.kb{gap:4px}
-#start.kb h1,#start.kb .tag,#start.kb .lab,#start.kb .back{display:none}
-#start.kb .step{gap:4px}
+#start #pseudo::placeholder{color:var(--ink);opacity:.45;font-weight:500}
+#start[data-step=pseudo]{justify-content:flex-start;gap:6px;padding-top:calc(6px + var(--st))}
+#start[data-step=pseudo] h1{display:none}
+#start[data-step=pseudo] .step{gap:6px}
+#start[data-step=pseudo] .tag{margin-top:auto}
+@media (max-height:350px),(max-width:700px){
+#start{gap:6px;padding-top:calc(6px + var(--st));padding-bottom:calc(5px + var(--sb))}
+#start h1{font-size:20px}
+#start .step{gap:6px}
+#start .how{gap:6px}
+#start .how li{padding:5px 8px;font-size:11.5px;line-height:1.25}
+#start .how b{font-size:11px}
+#start .btns{gap:8px;flex-wrap:nowrap}
+#start .big{min-width:190px;min-height:54px;padding:4px 12px;font-size:19px}
+#start .row .big{min-width:120px}
+#start #pseudo{width:200px}
+#start .lab{font-size:13px}
+#start .tag{font-size:10px}
+}
 #rotate{background:var(--ink);color:#fff;display:none;font-size:18px}
 #rotate span{font-size:54px}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
@@ -195,9 +211,9 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
     </div>
   </div>
   <div class="step" id="sPseudo">
-    <label class="lab" for="pseudo">Choisis ton pseudo, les autres joueurs le verront</label>
+    <label class="lab" for="pseudo">Tape ton pseudo (ou garde celui proposé) : les autres joueurs le verront</label>
     <form class="row" id="pseudoForm" novalidate>
-      <input id="pseudo" type="text" inputmode="text" enterkeyhint="go" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="pseudoMsg">
+      <input id="pseudo" type="text" inputmode="text" enterkeyhint="go" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="pseudoMsg">
       <button type="button" class="reroll" id="reroll" aria-label="Proposer un autre pseudo">↻</button>
       <button type="submit" class="big" id="valider">REJOINDRE</button>
     </form>

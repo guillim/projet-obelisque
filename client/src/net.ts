@@ -45,6 +45,7 @@ const out: Remote[] = [];
 
 function lerpAngle(a: number, b: number, t: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * t; }
 
+let retry = 0;                           // essai suivant en attente (setTimeout)
 function open(): void {
   let sock: WebSocket;
   if (stopped) return;
@@ -95,7 +96,7 @@ function open(): void {
     if (was) net.onChange();
     if (stopped || sock !== ws) return;
     // Hors d'un vrai serveur (page d'essai, fichier local) : deux essais, puis on prévient l'écran d'accueil sans insister.
-    if (everConnected || attempts < 2) setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500); else fail();
+    if (everConnected || attempts < 2) retry = window.setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500); else fail();
   };
   sock.onerror = () => { /* suivi par onclose */ };
 }
@@ -108,7 +109,7 @@ export function connect(getHello: () => object, failed?: () => void): void {
 }
 // Abandon (solo après un échec, retour à l'accueil) : la connexion en cours est fermée et plus aucun essai n'est fait.
 export function disconnect(): void {
-  stopped = true; onFail = null; const s = ws; ws = null;
+  stopped = true; onFail = null; clearTimeout(retry); const s = ws; ws = null;   // l'essai en attente est annulé : il ne doit pas rouvrir une connexion après un nouveau connect()
   if (s) { try { s.close(); } catch { /* ignoré */ } }
   if (net.online) { net.online = false; net.aiS = null; net.aiG = null; net.it = -1; buffers.clear(); net.onChange(); }
 }

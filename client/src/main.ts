@@ -15,7 +15,7 @@ import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
-import { cleanName, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
+import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
 import { OSM_ISLAND } from '@shared/map-data';
 import { BLOCKS, CLOSURE_BOXES, EDGE, GATE, ISLETS, PLAZA, pushFromProps, START_LINE, STATICS, stepClosures, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
@@ -30,7 +30,7 @@ import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH
 import { applyKick, countKick, KICK_IMPACT, KICK_REACH, KICK_STEP, pickKickTarget } from '@shared/kick';
 import { pickTakeTarget, shielded, takeable, RISE_RATE, TAKE_CD, TAKE_GRAB, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE, TAKE_SAFE_NET } from '@shared/takedown';
 import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, duoAim, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
-import { initInput, keyAction, keyBalloon, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
+import { heldKeys, initInput, keyAction, keyBalloon, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, slap, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
 import { claim, claimAi, connect, disconnect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendChoke, sendProp, sendLap, sendRelease, sendState, sendRaw, type Remote } from './net';
@@ -1516,38 +1516,42 @@ function join(name: string): void {
   joinTo = window.setTimeout(failed, JOIN_WAIT);
   connect(helloMsg, failed);
 }
-// Clavier d'iOS en paysage : il couvre presque tout l'écran. Le contenu de l'accueil est ramené à la partie visible (visualViewport) et, à l'étape
-// du pseudo, réduit au champ, à ses boutons et au message.
+// Clavier d'iOS en paysage : il couvre à peu près la moitié basse de l'écran. L'étape du pseudo est toujours posée en haut de l'écran (CSS), que le
+// navigateur signale le clavier ou non (dans le cadre d'un artefact, visualViewport peut ne pas le suivre) : rien ne bouge à la prise de main.
+// Si visualViewport signale un décalage (page poussée vers le haut par le clavier), le contenu est redescendu d'autant.
 function fitStart(): void {
   const vv = window.visualViewport, kb = !!vv && startEl.dataset.step === 'pseudo' && vv.height < window.innerHeight - 60;
-  startEl.classList.toggle('kb', kb);
-  // le fond jaune reste sur tout l'écran ; seul le contenu est ramené dans la partie visible, par les marges intérieures
-  startEl.style.paddingTop = kb ? vv!.offsetTop + 4 + 'px' : ''; startEl.style.paddingBottom = kb ? Math.max(0, window.innerHeight - vv!.offsetTop - vv!.height) + 4 + 'px' : '';
+  startEl.style.paddingTop = kb ? vv!.offsetTop + 4 + 'px' : '';
 }
+// Le champ vide vaut la suggestion affichée en filigrane (placeholder) : on peut toujours taper, sans rien avoir à effacer ni à sélectionner.
+let suggestion = '';
+function suggest(): void { suggestion = suggestName(Math.random, suggestion); pseudoEl.placeholder = suggestion; }
+const FAULT = {
+  court: `Il faut au moins ${PSEUDO_MIN} caractères.`,
+  long: `Trop long : ${PSEUDO_MAX} caractères au plus.`,
+  signes: `Pseudo refusé : seulement des lettres, chiffres, espaces, tirets et apostrophes.`,
+};
 function submitPseudo(): void {
-  const name = cleanName(pseudoEl.value);
-  if (name === null) {
-    pseudoMsg.textContent = pseudoEl.value.trim().length < PSEUDO_MIN ? `Il faut au moins ${PSEUDO_MIN} caractères.`
-      : `Pseudo refusé : ${PSEUDO_MIN} à ${PSEUDO_MAX} caractères, seulement des lettres, chiffres, espaces, tirets et apostrophes.`;
-    return;
-  }
+  const typed = pseudoEl.value.trim() === '' ? suggestion : pseudoEl.value, fault = nameFault(typed), name = cleanName(typed);
+  if (fault !== null || name === null) { pseudoMsg.textContent = FAULT[fault ?? 'signes']; return; }
   pseudoMsg.textContent = ''; pseudoEl.value = name; unlockAudio(); join(name);
 }
 
 initInput(); initTuning();
-// Écran d'accueil (T35) : JOUER (solo, tout de suite) ou SE CONNECTER (pseudo tapé, prérempli par le dernier pseudo ou une suggestion)
+// Écran d'accueil (T35) : JOUER (solo, tout de suite) ou SE CONNECTER (pseudo tapé ; champ vide avec une suggestion en filigrane, ou le dernier
+// pseudo validé)
 {
   let saved: string | null = null; try { saved = cleanName(localStorage.getItem('obelisque.name')); } catch { /* ignoré */ }
-  pseudoEl.value = saved ?? suggestName(Math.random);
+  pseudoEl.value = saved ?? ''; suggest();
 }
 el('go').addEventListener('click', () => { unlockAudio(); begin(null); });
 el('connect').addEventListener('click', () => { pseudoMsg.textContent = ''; setStep('pseudo'); });
 el('retour').addEventListener('click', () => setStep('accueil'));
 el('reroll').addEventListener('pointerdown', e => e.preventDefault());   // le champ garde la main (le clavier reste ouvert)
-el('reroll').addEventListener('click', () => { pseudoEl.value = suggestName(Math.random, pseudoEl.value); pseudoMsg.textContent = ''; });
+el('reroll').addEventListener('click', () => { pseudoEl.value = ''; suggest(); pseudoMsg.textContent = ''; });
 el('pseudoForm').addEventListener('submit', e => { e.preventDefault(); submitPseudo(); });
-pseudoEl.addEventListener('focus', () => pseudoEl.select());
-pseudoEl.addEventListener('input', () => { pseudoMsg.textContent = ''; });
+// La limite se dit pendant la frappe : le champ ne bloque jamais une touche en silence (maxlength large, règle dans nameFault).
+pseudoEl.addEventListener('input', () => { pseudoMsg.textContent = nameFault(pseudoEl.value) === 'long' ? FAULT.long : ''; });
 el('solo').addEventListener('click', () => { joinStop(); disconnect(); unlockAudio(); begin(null); });
 el('annuler').addEventListener('click', () => { joinStop(); disconnect(); setStep('pseudo'); });
 window.visualViewport?.addEventListener('resize', fitStart); window.visualViewport?.addEventListener('scroll', fitStart);
@@ -1560,7 +1564,7 @@ let testClock: number | null = null;
 if (TEST) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
-    cars: carStates, walker, lap, net, npcTrace, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
+    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
     // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
     begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
     setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color); },
