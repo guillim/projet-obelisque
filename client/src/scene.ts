@@ -8,17 +8,30 @@ import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECO
 import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
 import { gateArms, tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
-import { balusterPanels, balusterTexture, bareTreeWood, cityRing, flags, grimeMaterial, leafTexture, setSoot, skylineGeo, skylineTexture, tagQuad, tagTexture, twigCards, twigMaterial, twigTexture } from './saison';
+import { balusterPanels, balusterTexture, cityRing, flags, grimeMaterial, leafCrown, crownTexture, treeWood, tuftTexture, setSoot, skylineGeo, skylineTexture, tagQuad, tagTexture } from './saison';
 import { stageGeo } from './concert';
 import { obeliskTexture, stoneShader } from './pierre';
 import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
 import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
-const HAZE = 0xd2d6da;   // brume claire d'hiver (T16 D-5, éclaircie à la revue), raccord avec l'horizon du ciel
-// Direction des ombres au sol (soleil bas à l'ouest-sud-ouest) et allongement.
-const SH = { dx: 0.92, dy: 0.39, k: 2.3 };
+const HAZE = 0xb2d0f0;   // brume bleutée et légère d'un après-midi d'été (T36), raccord avec l'horizon du ciel
+// Direction des ombres au sol (soleil d'ouest-sud-ouest, à 30° au-dessus de l'horizon : ombres longues) et allongement.
+export const SH = { dx: 0.92, dy: 0.39, k: 1.7 };
+// Ombres cuites dans le sol : teinte du ciel bleu qui les éclaire, opacité réglée sur l'ombre dynamique (T36)
+const OMBRE = '28,36,68', OMBRE_A = 0.7;
+/** Centre de l'ombre dynamique (elle suit le joueur) : au-delà de sa portée, les voitures allongent leur tache d'ombre (cars.ts). */
+export const OMBRE_CENTRE = { x: 0, y: 0 };
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
+/** Arbres des alignements hors de la place (positions OSM), du plus proche du bord au plus lointain. Partagés par les maillages
+ *  et par les ombres cuites au sol (T36) ; `tint` : teinte du feuillage, variée d'un arbre à l'autre. */
+const TREES = (() => {
+  const r = rng(42), outside = (x: number, y: number) => Math.max(Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH);
+  const zF = -OSM_REF.north.facadeY, BANK = -OSM_REF.south.bankY;
+  return OSM_TREES.filter(([x, y]) => outside(x, y) > 1.5 && -y < BANK - 2 && !(y > -zF - 2 && Math.abs(x) < WORLD.halfW + 4)).sort((p, q) => outside(p[0], p[1]) - outside(q[0], q[1])).slice(0, 380)
+    .map(([x, y]) => { const young = r() < 0.15, sc = young ? 0.55 + r() * 0.15 : 0.8 + r() * 0.5;
+      return { x, y, sc, rot: r() * 6.3, sx: sc * (0.9 + r() * 0.2), sz: sc * (0.9 + r() * 0.2), bark: 0.82 + r() * 0.3, tint: [0.84 + r() * 0.3, 0.9 + r() * 0.18, 0.7 + r() * 0.5] as const }; });
+})();
 type G = CanvasRenderingContext2D;
 function canvasTex(w: number, h: number, draw: (g: G, w: number, h: number) => void, srgb = true): THREE.CanvasTexture {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -50,6 +63,7 @@ function roundRect(g: G, x: number, y: number, w: number, h: number, r: number) 
 // asphalte (quart sud-ouest, rustines, pont, demi-place est en gris clair), gravier compacté (promenade sud, grille des Tuileries).
 // La grande texture porte les couleurs, l'usure et les ombres ; un masque basse résolution dit quel matériau de détail
 // appliquer (R pavés, V dalles, B asphalte, reste = gravier) et, dans A, le poli des passages de roues.
+const CROWN_NEAR = 36;                         // m : en deçà, couronne d'arbre détaillée (T36)
 const DETAIL_TILE = 2.4;                       // m couverts par une répétition de la texture de détail
 const MASK_DIV = 3;                            // le masque est 3 fois moins défini que la grande texture (≈ 0,33 m par pixel)
 // Zones d'asphalte sombre sur la chaussée (relevés photo 2026, voir docs/details-concorde.md §3)
@@ -58,7 +72,7 @@ const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
 const FOUNTAIN_RINGS = OSM_FOUNTAINS.map(([x, y, r]) => [x, y, r + 0.1] as const);
 const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
 
-type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; drifts: [number, number, number, number, number, number][]; tufts: [number, number][] };   // congères : x0, y0, x1, y1, largeur, nombre ; touffes d'herbe
+type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; tufts: [number, number][] };   // touffes d'herbe
 function groundTextures(maxSize: number): Groundmaps {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
@@ -85,7 +99,7 @@ function groundTextures(maxSize: number): Groundmaps {
         const m = (i: number) => [(P[i % 14][0] + P[(i + 1) % 14][0]) / 2, (P[i % 14][1] + P[(i + 1) % 14][1]) / 2];
         c.beginPath(); c.moveTo(m(0)[0], m(0)[1]); for (let k = 1; k <= 14; k++) { const [mx, my] = m(k); c.quadraticCurveTo(P[k % 14][0], P[k % 14][1], mx, my); } c.closePath(); },
     }; };
-  const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH), drifts: Groundmaps['drifts'] = [], tufts: Groundmaps['tufts'] = [];
+  const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH), tufts: Groundmaps['tufts'] = [];
   const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
   const walks: [number, number, number, number][] = [
     [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
@@ -147,17 +161,17 @@ function groundTextures(maxSize: number): Groundmaps {
         const col = dark ? (warm ? '60,48,36' : '30,30,34') : (warm ? '255,240,210' : '235,235,240');
         gr.addColorStop(0, `rgba(${col},${a * (0.4 + r() * 0.6)})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } };
     // Chaussée : pavés de granit gris-beige en éventail
-    g.fillStyle = '#8c877f'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#a69d8c'; g.fillRect(0, 0, W, H);
     mottle(260, 3, 14, 0.10, 21);
     // Zone « pavés en mauvais état » du sud-ouest : plus sombre, plus sale
     g.save(); C.rect(-WORLD.halfW, -21, -WORLD.halfH, -80); g.clip(); mottle(70, 2, 7, 0.16, 22, true); g.restore();
     // Asphalte sombre (quart sud-ouest, bande devant la Marine, pont), rustines plus claires ou plus fraîches
-    g.fillStyle = '#5a5855'; poly(ASPHALT_SO); g.fill(); C.rect(...ASPHALT_MARINE); g.fill(); C.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); g.fill();
+    g.fillStyle = '#726b60'; poly(ASPHALT_SO); g.fill(); C.rect(...ASPHALT_MARINE); g.fill(); C.rect(-EDGE.bridgeHalf, EDGE.bridgeHalf, -WORLD.halfH, EDGE.south); g.fill();
     g.save(); poly(ASPHALT_SO); g.clip(); mottle(40, 2, 8, 0.12, 23);
     const ra = rng(24); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(46,46,50,0.22)'; C.blob(-100 + ra() * 60, -90 + ra() * 80, 1 + ra() * 2.5, 400 + i); g.fill(); }   // reprises sombres, sans bord droit
     g.restore();
     const rp = rng(25);
-    for (const [x, y, l, w, a] of patches) { const v = 62 + Math.floor(rp() * 40); g.fillStyle = `rgb(${v},${v},${v + 2})`; C.obox(x, y, l, w, a); g.fill();
+    for (const [x, y, l, w, a] of patches) { const v = 78 + Math.floor(rp() * 44); g.fillStyle = `rgb(${v + 8},${v + 3},${v - 6})`; C.obox(x, y, l, w, a); g.fill();
       g.lineWidth = 0.08 * s; g.strokeStyle = 'rgba(25,25,28,0.5)'; g.stroke(); }
     // Pavés affaissés ou manquants rebouchés : petites taches sombres, et leur auréole d'eau croupie
     for (const [i, [x, y, r]] of sunk.entries()) { g.fillStyle = 'rgba(40,38,40,0.22)'; C.blob(x, y, r * 2.2, 100 + i); g.fill(); g.fillStyle = 'rgba(48,46,48,0.85)'; C.blob(x, y, r, 200 + i); g.fill(); }
@@ -166,29 +180,29 @@ function groundTextures(maxSize: number): Groundmaps {
     for (let y = -88; y < -12; y += 17) hole(-73.5, y, 0.4);
     for (const [x, y] of [[-60, 60], [-38, 118], [-66, 138], [-12, 152], [30, 156], [-90, 85], [-20, -130], [-72, -122]]) hole(x, y, 0.38);
     // Pistes cyclables récentes en béton clair
-    g.fillStyle = '#a5a29c'; for (const [x0, x1, y0, y1] of BIKE_LANES) { C.rect(x0, x1, y0, y1); g.fill(); }
+    g.fillStyle = '#b9b09c'; for (const [x0, x1, y0, y1] of BIKE_LANES) { C.rect(x0, x1, y0, y1); g.fill(); }
     // Usure le long des trajets de la circulation : traces de roues lustrées (plus sombres) et film gras entre les roues
     g.lineJoin = 'round';
     const along = (l: Lane, side: number) => { g.beginPath(); for (let i = 0; i <= l.n; i++) { const k = i % l.n, x = l.x[k] - Math.sin(l.h[k]) * side, y = l.y[k] + Math.cos(l.h[k]) * side; if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); };
     g.lineWidth = 1.1 * s; g.strokeStyle = 'rgba(32,26,20,0.10)'; for (const l of LANES) along(l, 0);
     g.lineWidth = 0.5 * s; g.strokeStyle = 'rgba(30,30,36,0.08)'; for (const l of LANES) { along(l, -0.8); along(l, 0.8); }
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue : dalles de granit
-    g.fillStyle = '#bcb4a6'; for (const w of walks) { C.rect(...w); g.fill(); }
+    g.fillStyle = '#cec6b6'; for (const w of walks) { C.rect(...w); g.fill(); }
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip(); mottle(160, 2, 8, 0.18, 26, true); g.restore();
-    // Promenade sud et entrée des Tuileries : gravier compacté beige, flaques sombres et feuilles
-    g.fillStyle = '#b4a383';
+    // Promenade sud et entrée des Tuileries : gravier compacté beige, taches de terre sèche et grains clairs (été, T36)
+    g.fillStyle = '#cbb88e';
     const grav: [number, number, number, number][] = [[-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south - 4.5], [EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south - 4.5], [EDGE.east, WORLD.halfW, -EDGE.gateHalf, EDGE.gateHalf]];
     for (const r of grav) { C.rect(...r); g.fill(); }
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of grav) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip();
     mottle(90, 1.5, 6, 0.16, 27, true);
-    const rl = rng(28); for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(70,62,52,0.30)'; C.blob(-106 + rl() * 212, -171 + rl() * 24, 0.5 + rl() * 1.4, 300 + i); g.fill(); }
-    for (let i = 0; i < 1600; i++) { const v = rl(); g.fillStyle = v < 0.5 ? 'rgba(150,92,40,0.35)' : v < 0.8 ? 'rgba(120,98,52,0.3)' : 'rgba(90,60,34,0.3)';
+    const rl = rng(28); for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(120,104,78,0.14)'; C.blob(-106 + rl() * 212, -171 + rl() * 24, 0.5 + rl() * 1.4, 300 + i); g.fill(); }
+    for (let i = 0; i < 1600; i++) { const v = rl(); g.fillStyle = v < 0.5 ? 'rgba(238,222,180,0.3)' : v < 0.8 ? 'rgba(150,130,96,0.25)' : 'rgba(252,244,216,0.3)';
       g.fillRect(X(-106 + rl() * 212), Y(-148 - rl() * 24), 0.12 * s + 1, 0.09 * s + 1); }
     g.restore();
     // Bordurette de granit à fleur entre gravier et dallage : arête nette (revue D-1)
     g.lineWidth = 0.26 * s; g.strokeStyle = '#7f7a71'; for (const [x0, x1, y0, y1] of grav) g.strokeRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     // Demi-place est piétonne : revêtement lisse gris clair, traces de pneus pâles des véhicules de service, craie
-    g.fillStyle = '#b6b0a6'; poly(PLAZA); g.fill();
+    g.fillStyle = '#cac3b4'; poly(PLAZA); g.fill();
     g.save(); poly(PLAZA); g.clip(); mottle(160, 3, 12, 0.08, 29);
     const rt = rng(30); g.lineCap = 'round';
     for (let i = 0; i < 14; i++) { const x = -10 + rt() * 105, y = -130 + rt() * 260, a = rt() * Math.PI * 2, L = 15 + rt() * 40, bend = (rt() - 0.5) * 0.9;
@@ -210,12 +224,12 @@ function groundTextures(maxSize: number): Groundmaps {
     g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
     // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)
     const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
-    for (const b of ISLETS) slabs(b, '#bfb7a8', '#958d80', 0.5);
-    for (const b of BLOCKS) slabs(b, '#c3bba9', '#958b78', 0.7);
-    slabs(OSM_ISLAND, '#c8bfad', '#968b77', 0.9);
+    for (const b of ISLETS) slabs(b, '#d0c8b8', '#958d80', 0.5);
+    for (const b of BLOCKS) slabs(b, '#d3cbba', '#958b78', 0.7);
+    slabs(OSM_ISLAND, '#d6cebd', '#968b77', 0.9);
     // Pavés en rangs droits autour des fontaines : plus clairs, pierres de teintes variées (le dessin vient du détail)
     for (const [x, y, r] of FOUNTAIN_RINGS) { g.save(); g.beginPath(); g.arc(X(x), Y(y), (r + 4.8) * s, 0, 7); g.arc(X(x), Y(y), r * s, 0, 7, true); g.clip();
-      g.fillStyle = '#cdc6b8'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
+      g.fillStyle = '#d8d0c0'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
       for (let i = 0; i < 160; i++) { const an = rr() * 7, d = r + rr() * 4.8; g.fillStyle = `rgba(${rr() < 0.5 ? '90,84,76' : '245,240,228'},${0.08 + rr() * 0.14})`; C.blob(x + Math.cos(an) * d, y + Math.sin(an) * d, 0.3 + rr() * 0.9, 600 + i); g.fill(); }
       g.restore(); }
     // Crasse : bord des dallages plus sombre (poussière poussée contre les bordures), auréoles humides, chewing-gums
@@ -243,34 +257,47 @@ function groundTextures(maxSize: number): Groundmaps {
     for (let i = 0; i < 700; i++) { const x = START_LINE.x0 + rs() * (START_LINE.x1 - START_LINE.x0), y = -1.6 + rs() * 3.2; g.globalAlpha = 0.3 + rs() * 0.5; g.fillRect(X(x), Y(y), (0.1 + rs() * 0.5) * s, (0.05 + rs() * 0.15) * s); }
     g.globalAlpha = 1;
     // (le grain clair/sombre, 16 000 points, est posé sur les pixels à la fin : voir plus bas)
-    // Ombres du décor : dessinées en basse résolution puis agrandies, ce qui adoucit leurs bords gratuitement
-    const q = 4, sc = document.createElement('canvas'); sc.width = W / q; sc.height = H / q;
-    const c = sc.getContext('2d')!; c.scale(1 / q, 1 / q); c.fillStyle = '#241a3c';
-    const quad = (x: number, y: number, half: number, h: number, tip = half) => {
-      const px = -SH.dy, py = SH.dx, L = h * SH.k;
-      c.beginPath(); c.moveTo(X(x + px * half), Y(y + py * half)); c.lineTo(X(x - px * half), Y(y - py * half));
-      c.lineTo(X(x + SH.dx * L - px * tip), Y(y + SH.dy * L - py * tip)); c.lineTo(X(x + SH.dx * L + px * tip), Y(y + SH.dy * L + py * tip)); c.closePath(); c.fill();
-    };
+    // Ombres du décor (T36, soleil d'été) : nettes et longues. Dessinées opaques à demi-résolution (0,22 m par pixel : la pénombre
+    // d'une ombre de plusieurs mètres), puis posées d'un coup : deux ombres qui se recouvrent n'assombrissent pas deux fois.
+    const q = 2, sc = document.createElement('canvas'); sc.width = W / q; sc.height = H / q;
+    const c = sc.getContext('2d')!; c.scale(1 / q, 1 / q); c.fillStyle = `rgb(${OMBRE})`;
+    const pg = (pts: number[][]) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); };
+    const quad = (x: number, y: number, half: number, h: number, tip = half) => { const px = -SH.dy, py = SH.dx, L = h * SH.k;
+      pg([[x + px * half, y + py * half], [x - px * half, y - py * half], [x + SH.dx * L - px * tip, y + SH.dy * L - py * tip], [x + SH.dx * L + px * tip, y + SH.dy * L + py * tip]]); };
     const blob = (x: number, y: number, r: number) => { c.beginPath(); c.arc(X(x), Y(y), r * s, 0, 7); c.fill(); };
+    // volume droit sur une emprise rectangulaire : l'emprise, son image décalée de h × k et les quatre flancs balayés
+    const boxSh = (x: number, y: number, hw: number, hh: number, h: number) => { const ox = SH.dx * h * SH.k, oy = SH.dy * h * SH.k, P = [[x - hw, y - hh], [x + hw, y - hh], [x + hw, y + hh], [x - hw, y + hh]];
+      pg(P); pg(P.map(([u, v]) => [u + ox, v + oy]));
+      for (let i = 0; i < 4; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % 4]; pg([[ax, ay], [bx, by], [bx + ox, by + oy], [ax + ox, ay + oy]]); } };
+    // Arbres des alignements : tronc, puis couronne en amas d'ellipses allongées dans l'axe du soleil ; trouées de soleil ensuite
+    { const rt = rng(63), ang = -Math.atan2(SH.dy, SH.dx), st = Math.hypot(1, SH.k), near: [number, number, number][] = [];
+      const ell = (x: number, y: number, r: number) => { c.beginPath(); c.ellipse(X(x), Y(y), r * st * s, r * s, ang, 0, 7); c.fill(); };
+      const at = (cx: number, cy: number, u: number, v: number): [number, number] => [cx + SH.dx * u * st - SH.dy * v, cy + SH.dy * u * st + SH.dx * v];
+      for (const t of TREES) { const Lc = 8 * t.sc * SH.k, cx = t.x + SH.dx * Lc, cy = t.y + SH.dy * Lc;
+        if (Math.abs(cx) > WORLD.halfW + 14 || Math.abs(cy) > WORLD.halfH + 14) continue;
+        near.push([cx, cy, t.sc]); quad(t.x, t.y, 0.28 * t.sc, 6 * t.sc, 0.2 * t.sc);
+        for (let i = 0; i < 5; i++) { const a = rt() * 7, d = i ? 2.0 * t.sc : 0; ell(...at(cx, cy, Math.cos(a) * d, Math.sin(a) * d), (i ? 2.5 + rt() * 0.6 : 3.0) * t.sc); } }
+      c.globalCompositeOperation = 'destination-out';
+      for (const [cx, cy, k] of near) for (let i = 0; i < 7; i++) { const a = rt() * 7, d = (1.2 + rt() * 3.2) * k; c.globalAlpha = 0.45 + rt() * 0.4; ell(...at(cx, cy, Math.cos(a) * d, Math.sin(a) * d), (0.22 + rt() * 0.3) * k); }
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
     for (const sh of STATICS) {
       if (sh.tag === 'obelisk') { quad(sh.x, sh.y, 4.6, 5.5); quad(sh.x, sh.y, 1.5, 28.5, 0.15); blob(sh.x, sh.y, 6.5); }
       else if (sh.kind === 'circle' && sh.tag === 'fountain') { const k = sh.r / 9.5; quad(sh.x, sh.y, sh.r, 1.3); quad(sh.x, sh.y, 3.4 * k, 5, 3 * k); quad(sh.x, sh.y, 1.6 * k, 8, 1.2 * k); blob(sh.x, sh.y, sh.r + 0.8); }
-      else if (sh.tag === 'pavilion') { quad(sh.x, sh.y, 4.6, 6.4); quad(sh.x, sh.y, 1.2, 10, 0.8); blob(sh.x, sh.y, 5.6); }
+      else if (sh.tag === 'pavilion') { boxSh(sh.x, sh.y, 3.5, 3.5, 6.4); quad(sh.x, sh.y, 1.2, 10, 0.8); blob(sh.x, sh.y, 5.0); }
       else if (sh.tag === 'lamp') { quad(sh.x, sh.y, 0.42, 9.5, 0.3); blob(sh.x, sh.y, 1); }
-      else if (sh.kind === 'box' && sh.tag === 'balustrade') { const L = 1.05 * SH.k; c.beginPath(); c.moveTo(X(sh.x - sh.hw), Y(sh.y - sh.hh)); c.lineTo(X(sh.x + sh.hw), Y(sh.y + sh.hh)); c.lineTo(X(sh.x + sh.hw + SH.dx * L), Y(sh.y + sh.hh + SH.dy * L)); c.lineTo(X(sh.x - sh.hw + SH.dx * L), Y(sh.y - sh.hh + SH.dy * L)); c.closePath(); c.fill(); }
+      else if (sh.kind === 'box' && sh.tag === 'balustrade') boxSh(sh.x, sh.y, sh.hw, sh.hh, 1.05);
       else if (sh.tag === 'morris') { quad(sh.x, sh.y, 0.68, 3.5, 0.3); blob(sh.x, sh.y, 0.95); }
-      else if (sh.kind === 'box' && sh.tag === 'shelter') { quad(sh.x, sh.y, Math.max(sh.hw, sh.hh), 2.5, Math.max(sh.hw, sh.hh)); }
+      else if (sh.kind === 'box' && sh.tag === 'shelter') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.5);
+      else if (sh.kind === 'box' && sh.tag === 'truck') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.75);          // camion à crêpes (toit à 2,75 m)
     }
-    g.globalAlpha = 0.4; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1;   // ombres un peu adoucies par le ciel d'hiver (D-5)
-    // (revue de D-5 : le retour à 1 était tombé dans le commentaire ; feuilles, herbes et flaques étaient peintes à 27 %)
-    // Ombres des candélabres : un fût de 14 cm donne une ombre fine. Tracées ici en pleine résolution : dans la couche
-    // basse résolution ci-dessus, elles bavaient en larges bandes sombres en travers du dallage.
-    g.strokeStyle = g.fillStyle = 'rgba(36,26,60,0.2)'; g.lineCap = 'round'; g.lineWidth = Math.max(1.5, 0.16 * s);
+    g.globalAlpha = OMBRE_A; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1; sc.width = sc.height = 0;
+    // Ombres des candélabres : un fût de 14 cm donne une ombre fine, tracée ici en pleine résolution (dans la couche à
+    // demi-résolution, elle baverait) ; lanterne au bout.
+    g.strokeStyle = g.fillStyle = `rgba(${OMBRE},${OMBRE_A * 0.9})`; g.lineCap = 'round'; g.lineWidth = Math.max(1.5, 0.16 * s);
     for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) {
       const L = 5.0 * SH.k, tx = x + SH.dx * L, ty = y + SH.dy * L;
       g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(tx), Y(ty)); g.stroke();
-      g.beginPath(); g.arc(X(tx + SH.dx * 0.5), Y(ty + SH.dy * 0.5), 0.3 * s, 0, 7); g.fill();
-      g.beginPath(); g.arc(X(x), Y(y), 0.32 * s, 0, 7); g.fill();
+      g.beginPath(); g.arc(X(tx + SH.dx * 0.5), Y(ty + SH.dy * 0.5), 0.32 * s, 0, 7); g.fill();
     }
     g.lineCap = 'butt';
     // --- Couches temporaires (T16 D-6) : dans les emprises, pavés déposés en rectangle, sable et terre à nu, ornières ;
@@ -287,78 +314,47 @@ function groundTextures(maxSize: number): Groundmaps {
       g.strokeStyle = 'rgba(80,68,52,0.35)'; g.lineWidth = 0.3 * s;                                       // ornières de la mini-pelle
       for (const o of [-0.6, 0.6]) { g.beginPath(); g.moveTo(X(x0), Y((y0 + y1) / 2 + o)); g.lineTo(X(x1), Y((y0 + y1) / 2 + o + (rc() - 0.5) * 2)); g.stroke(); }
       g.restore();
-      g.fillStyle = 'rgba(36,26,60,0.1)';
+      g.fillStyle = `rgba(${OMBRE},0.2)`;
       for (const [ax, ay, bx, by] of [[x0, y0, x1, y0], [x1, y0, x1, y1], [x0, y1, x1, y1], [x0, y0, x0, y1]]) { const L = 2 * SH.k;
         C.poly([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); g.fill(); }
     }
-    g.fillStyle = 'rgba(36,26,60,0.1)';
+    g.fillStyle = `rgba(${OMBRE},0.2)`;
     for (const [ax, ay, bx, by] of HERAS_LINES) { const L = 2 * SH.k; C.poly([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); g.fill(); }
-    if (TRENCH) { g.fillStyle = 'rgba(36,26,60,0.22)'; const L = 0.8 * SH.k;
+    if (TRENCH) { g.fillStyle = `rgba(${OMBRE},0.45)`; const L = 0.8 * SH.k;
       for (const [ax, ay, bx, by] of [[TRENCH.x0 - 0.6, TRENCH.y1 + 0.6, TRENCH.x1 + 0.6, TRENCH.y1 + 0.6], [TRENCH.x1 + 0.6, TRENCH.y0 - 0.6, TRENCH.x1 + 0.6, TRENCH.y1 + 0.6]])
         { C.poly([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); g.fill(); } }
-    for (const [x, y] of STONE_BLOCKS) { g.fillStyle = 'rgba(36,26,60,0.3)'; const L = 0.6 * SH.k; C.obox(x + SH.dx * L / 2, y + SH.dy * L / 2, 0.6 + L, 0.6, Math.atan2(SH.dy, SH.dx)); g.fill(); }
-    // --- Saison et usure (T16 D-5) : feuilles mortes en congères, herbes aux pieds des murs, flaques ---
-    const rw = rng(51), leafStyles = ['139,90,43', '160,112,47', '110,74,42', '176,138,62', '90,62,38', '122,96,58'].flatMap(c => [0.6, 0.85].map(a => `rgba(${c},${a})`));
-    // Feuilles : un voile brun doux puis des feuilles d'un ou deux texels, denses au centre de la bande
-    const leaves = (x0: number, y0: number, x1: number, y1: number, wd: number, n: number) => {
-      drifts.push([x0, y0, x1, y1, wd, n]);
-      const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
-      // congère : amas qui se recouvrent, serrés contre l'obstacle, bord irrégulier (revue de D-5 : doit se lire, pas une teinte)
-      for (let i = 0; i < Math.max(2, L / 0.6); i++) { const t = rw(), o = (rw() - 0.5) * wd * 0.7, cx = x0 + ux * L * t - uy * o, cy = y0 + uy * L * t + ux * o, r = wd * (0.45 + rw() * 0.6);
-        const col = ['118,76,36', '142,94,42', '98,64,34', '160,116,54'][Math.floor(rw() * 4)], gr = g.createRadialGradient(X(cx), Y(cy), 0, X(cx), Y(cy), r * s);
-        gr.addColorStop(0, `rgba(${col},0.85)`); gr.addColorStop(0.55, `rgba(${col},0.55)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(X(cx) - r * s, Y(cy) - r * s, 2 * r * s, 2 * r * s); }
-      const lw = Math.max(1, 0.1 * s);
-      for (let i = 0; i < n; i++) { const t = rw(), o = (rw() + rw() + rw() - 1.5) * wd * 0.8, x = x0 + ux * L * t - uy * o, y = y0 + uy * L * t + ux * o;
-        g.fillStyle = leafStyles[Math.floor(rw() * leafStyles.length)]; g.fillRect(X(x), Y(y), lw + (rw() < 0.4 ? 1 : 0), lw); } };
-    // Herbes folles : touffes vert olive de quelques texels, irrégulières
+    for (const [x, y] of STONE_BLOCKS) { g.fillStyle = `rgba(${OMBRE},0.5)`; const L = 0.6 * SH.k; C.obox(x + SH.dx * L / 2, y + SH.dy * L / 2, 0.6 + L, 0.6, Math.atan2(SH.dy, SH.dx)); g.fill(); }
+    // --- Été (T36) : ni feuilles mortes ni flaques ; herbes folles au pied des murs, poussière claire poussée contre les
+    // balustrades, dans les caniveaux et sous les arbres de l'ouest ---
+    const rw = rng(51);
     const weeds = (x0: number, y0: number, x1: number, y1: number, n: number) => {
       for (let i = 0; i < n; i++) { const t = rw(), x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; tufts.push([x, y]);
-        for (let k = 0; k < 3 + rw() * 4; k++) { g.fillStyle = ['rgba(79,94,46,0.85)', 'rgba(107,111,52,0.8)', 'rgba(61,74,38,0.85)', 'rgba(122,116,68,0.7)'][Math.floor(rw() * 4)];
+        for (let k = 0; k < 3 + rw() * 4; k++) { g.fillStyle = ['rgba(86,118,44,0.85)', 'rgba(118,132,54,0.8)', 'rgba(66,96,40,0.85)', 'rgba(170,150,84,0.7)'][Math.floor(rw() * 4)];
           g.fillRect(X(x + (rw() - 0.5) * 0.25), Y(y + (rw() - 0.5) * 0.12), Math.max(1, 0.07 * s), Math.max(1, 0.07 * s)); } } };
-    // Le vent d'ouest-sud-ouest pousse les feuilles contre la face sud-ouest des obstacles
+    const dust = (x0: number, y0: number, x1: number, y1: number, wd: number) => { const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+      for (let i = 0; i < Math.max(2, L / 0.9); i++) { const t = rw(), o = (rw() - 0.5) * wd * 0.6, cx = x0 + ux * L * t - uy * o, cy = y0 + uy * L * t + ux * o, r = wd * (0.5 + rw() * 0.7);
+        const gr = g.createRadialGradient(X(cx), Y(cy), 0, X(cx), Y(cy), r * s); gr.addColorStop(0, 'rgba(232,214,174,0.3)'); gr.addColorStop(1, 'rgba(232,214,174,0)');
+        g.fillStyle = gr; g.fillRect(X(cx) - r * s, Y(cy) - r * s, 2 * r * s, 2 * r * s); } };
     for (const [x, y, hw, hh] of BALUSTRADES) {
       const ns = hh > hw, e = ns ? hw + 0.32 : hh + 0.32;
-      if (ns) { leaves(x - e - 0.2, y - hh, x - e - 0.2, y + hh, 0.85, hh * 170); leaves(x + e + 0.05, y - hh, x + e + 0.05, y + hh, 0.55, hh * 100); weeds(x - e + 0.1, y - hh, x - e + 0.1, y + hh, hh * 1.2); weeds(x + e - 0.1, y - hh, x + e - 0.1, y + hh, hh * 0.8); }
-      else { leaves(x - hw, y - e - 0.2, x + hw, y - e - 0.2, 0.85, hw * 170); leaves(x - hw, y + e + 0.05, x + hw, y + e + 0.05, 0.55, hw * 100); weeds(x - hw, y - e + 0.1, x + hw, y - e + 0.1, hw * 1.2); weeds(x - hw, y + e - 0.1, x + hw, y + e - 0.1, hw * 0.8); }
+      if (ns) { dust(x - e - 0.2, y - hh, x - e - 0.2, y + hh, 0.8); weeds(x - e + 0.1, y - hh, x - e + 0.1, y + hh, hh * 1.2); weeds(x + e - 0.1, y - hh, x + e - 0.1, y + hh, hh * 0.8); }
+      else { dust(x - hw, y - e - 0.2, x + hw, y - e - 0.2, 0.8); weeds(x - hw, y - e + 0.1, x + hw, y - e + 0.1, hw * 1.2); weeds(x - hw, y + e - 0.1, x + hw, y + e - 0.1, hw * 0.8); }
     }
     for (const sh of STATICS) if (sh.tag === 'pavilion') { const e = 3.85;
-      leaves(sh.x - e, sh.y - e, sh.x - e, sh.y + e, 0.55, 700); leaves(sh.x - e, sh.y - e, sh.x + e, sh.y - e, 0.55, 700);
       for (const [a, b, c, d] of [[-e, -e, -e, e], [-e, -e, e, -e], [e, -e, e, e], [-e, e, e, e]]) weeds(sh.x + a, sh.y + b, sh.x + c, sh.y + d, 9); }
     for (const [x, y, r] of OSM_FOUNTAINS) for (let k = 0; k < 40; k++) { const a = rw() * 7; weeds(x + Math.cos(a) * (r + 0.18), y + Math.sin(a) * (r + 0.18), x + Math.cos(a + 0.03) * (r + 0.18), y + Math.sin(a + 0.03) * (r + 0.18), 1); }
     weeds(WORLD.halfW - 0.12, -WORLD.halfH, WORLD.halfW - 0.12, -EDGE.gateHalf, 120); weeds(WORLD.halfW - 0.12, EDGE.gateHalf, WORLD.halfW - 0.12, WORLD.halfH, 120);
-    leaves(WORLD.halfW - 0.4, -WORLD.halfH, WORLD.halfW - 0.4, -EDGE.gateHalf, 0.4, 900); leaves(WORLD.halfW - 0.4, EDGE.gateHalf, WORLD.halfW - 0.4, WORLD.halfH, 0.4, 900);
-    // Trottoir ouest, sous les arbres des jardins des Champs-Élysées : tapis de feuilles, plus dense vers les arbres
-    for (const [y0, y1] of [[EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfH, -EDGE.avenueHalf]]) { leaves(-WORLD.halfW + 0.6, y0, -WORLD.halfW + 0.6, y1, 1.2, 5200); leaves(-WORLD.halfW + 2.6, y0, -WORLD.halfW + 2.6, y1, 1.0, 1600); }
-    leaves(EDGE.east + 1, -EDGE.gateHalf, EDGE.east + 1, EDGE.gateHalf, 1.4, 1500);                   // entrée des Tuileries
-    for (const [i, [x, y]] of EDGE_LAMPS.entries()) if (i % 3 === 0) leaves(x - 0.5, y - 0.6, x + 0.2, y - 0.6, 0.35, 90);
-    // Caniveaux : feuilles poussées le long des bordures des refuges et du terre-plein, côté chaussée
+    for (const [y0, y1] of [[EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfH, -EDGE.avenueHalf]]) dust(-WORLD.halfW + 0.9, y0, -WORLD.halfW + 0.9, y1, 1.6);   // trottoir ouest, sous les arbres
     for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { const cx = b.reduce((a, p) => a + p[0], 0) / b.length, cy = b.reduce((a, p) => a + p[1], 0) / b.length;
       for (let i = 0; i < b.length; i++) { if (rw() > 0.45) continue; const [ax, ay] = b[i], [bx, by] = b[(i + 1) % b.length], mx = (ax + bx) / 2 - cx, my = (ay + by) / 2 - cy, m = Math.hypot(mx, my) || 1;
-        leaves(ax + mx / m * 0.35, ay + my / m * 0.35, bx + mx / m * 0.35, by + my / m * 0.35, 0.25, Math.hypot(bx - ax, by - ay) * 18); } }
-    // Flaques aux points bas : contre les bordures, dans les pavés affaissés, sur la demi-place, le gravier et devant les murs
-    const puddles: [number, number, number, number][] = [[-16.6, -44, 1.6, 1], [-16.4, -38.5, 0.9, 2], [5.5, -40, 1.1, 3], [-3, -37.5, 1.4, 4], [12, 58, 1.4, 5], [-88.4, 36, 1.2, 6], [-84.5, 40, 0.8, 7]];
-    for (let t = 0; puddles.length < 30 && t < 4000; t++) {
-      const x = -104 + rw() * 208, y = -150 + rw() * 315, k = surfaceAt(x, y), onPlaza = inPolyXY(PLAZA, x, y);
-      const nearKerb = [...ISLETS, ...BLOCKS, OSM_ISLAND].some(b => b.some(([px, py]) => Math.hypot(px - x, py - y) < 4));
-      if ((k === 'road' && nearKerb && rw() < 0.5) || (onPlaza && rw() < 0.08) || (y < EDGE.south - 5 && rw() < 0.15)) puddles.push([x, y, 0.5 + rw() * 1.6, 700 + t]);
-    }
-    for (const [x, y, r] of sunk.slice(0, 6)) puddles.push([x, y, r * 2, 900 + Math.round(x * 7)]);
-    // (revue de D-5 : les flaques ne se voyaient pas) pierre mouillée assombrie autour, bord net plus sombre, eau sombre
-    const halo = (x: number, y: number, r: number, a: number) => { const gr = g.createRadialGradient(X(x), Y(y), r * 0.4 * s, X(x), Y(y), r * s);
-      gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X(x) - r * s, Y(y) - r * s, 2 * r * s, 2 * r * s); };
-    for (const [x, y, r, sd] of puddles) {
-      halo(x, y, r * 2.3, 0.34);                                                                     // pierre mouillée autour
-      g.fillStyle = 'rgba(30,30,32,0.45)'; C.sblob(x, y, r * 1.1, sd); g.fill();                      // bord mouillé, plus sombre
-      g.fillStyle = 'rgba(26,28,32,0.8)'; C.sblob(x, y, r, sd); g.fill();                             // eau : fond sombre, le reflet fait le reste
-    }
-    // Lumière rasante : chaud côté soleil, froid à l'opposé
+        dust(ax + mx / m * 0.35, ay + my / m * 0.35, bx + mx / m * 0.35, by + my / m * 0.35, 0.35); } }
+    // Lumière de fin d'après-midi : un peu plus chaude côté soleil, un peu plus bleue à l'opposé
     const grad = g.createLinearGradient(0, H, W, 0);
-    grad.addColorStop(0, 'rgba(255,214,170,0.07)'); grad.addColorStop(1, 'rgba(110,118,150,0.10)');   // lumière froide d'hiver (D-5)
+    grad.addColorStop(0, 'rgba(255,224,176,0.07)'); grad.addColorStop(1, 'rgba(150,172,210,0.05)');
     g.fillStyle = grad; g.fillRect(0, 0, W, H);
-    // Humidité dans l'alpha (T16 D-5) : 1 = sec, plus bas = mouillé ; lu par le shader du sol (rugosité basse, détail aplati)
-    g.globalCompositeOperation = 'destination-out';
-    for (const [x, y, r, sd] of puddles) { halo(x, y, r * 2.3, 0.2); g.fillStyle = 'rgba(0,0,0,0.62)'; C.sblob(x, y, r, sd); g.fill(); }
-    g.globalCompositeOperation = 'source-over';
+    // Étalonnage du sol (T37) : l'ensemble tiré d'un cran vers le beige chaud par un aplat multiplié (pierre, pavés et asphalte
+    // lisaient gris clair sous le soleil ; les marquages blancs deviennent à peine crème)
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f6eee0'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
   })(gctx);
   const px = gctx.getImageData(0, 0, W, H).data; gcv.width = gcv.height = 0;
   // Grain (T11) : les mêmes 16 000 points clairs ou sombres à 3 % que speckle(), posés directement sur les pixels (un quart de
@@ -369,7 +365,7 @@ function groundTextures(maxSize: number): Groundmaps {
         for (let c = 0; c < 3; c++) px[o + c] = light ? px[o + c] + (255 - px[o + c]) * k : px[o + c] * (1 - k); } } }
   const pl = groundPlanes(px, W, H);
   const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RGFormat, 1);   // basse fréquence : sans filtrage anisotrope
-  return { map, chroma, mask, drifts, tufts };
+  return { map, chroma, mask, tufts };
 }
 
 // Texture de détail du sol, 512 px pour DETAIL_TILE mètres, un matériau par canal (niveaux de gris, moyenne ramenée
@@ -442,57 +438,71 @@ function detailTexture(): THREE.DataTexture {
 }
 
 function skyTexture(): THREE.CanvasTexture {
-  // Ciel d'hiver lumineux (revue de D-5 : plus de gris uniforme) : bleu pâle délavé au zénith, bancs de stratocumulus aux sommets
-  // blancs et aux ventres gris, avec des trouées de bleu ; voile clair autour du soleil bas de l'ouest-sud-ouest (aligné sur les
-  // ombres) ; horizon laiteux clair qui rejoint la brume.
-  return canvasTex(1024, 512, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#5d7fa8'); gr.addColorStop(0.2, '#7896b9'); gr.addColorStop(0.38, '#a2b6cb'); gr.addColorStop(0.46, '#c6d1db'); gr.addColorStop(0.5, '#dde0e1'); gr.addColorStop(1, '#d6d9da');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    const su = 0.064 * w, sv = h * (0.5 - 23 / 180);
-    // Bancs de nuages : groupes de lobes aplatis ; chaque lobe = ventre gris décalé vers le bas, puis sommet blanc par-dessus.
-    // Les groupes laissent des trouées ; plus bas sur le ciel, les lobes s'aplatissent et se serrent (perspective).
-    const r = rng(5), lobe = (x: number, y: number, len: number, th: number, col: string, a: number) => {
-      for (const dx of [-w, 0, w]) { const X = x + dx; if (X + len < 0 || X - len > w) continue;
-        const c = g.createRadialGradient(X, y, 0, X, y, len); c.addColorStop(0, `rgba(${col},${a})`); c.addColorStop(0.55, `rgba(${col},${a * 0.6})`); c.addColorStop(1, `rgba(${col},0)`);
-        g.save(); g.translate(X, y); g.scale(1, th / len); g.translate(-X, -y); g.fillStyle = c; g.fillRect(X - len, y - len, len * 2, len * 2); g.restore(); } };
-    for (let k = 0; k < 30; k++) {
-      const cx = r() * w, cy = h * (0.03 + Math.pow(r(), 0.75) * 0.43), p = cy / (h * 0.47), size = (1 - p * 0.65) * (50 + r() * 70), n = 5 + Math.floor(r() * 6);
-      const pts = Array.from({ length: n }, () => [cx + (r() - 0.5) * size * 2.0, cy + (r() - 0.5) * size * 0.5 * (1 - p * 0.6), size * (0.35 + r() * 0.45)] as const);
-      const fa = 1 - Math.min(1, Math.max(0, (p - 0.7) / 0.25));   // près de l'horizon, les lobes très aplatis feraient des traits : on les efface
-      if (fa <= 0) continue;
-      for (const [x, y, l] of pts) lobe(x, y + l * 0.22 * (1 - p * 0.5), l * 1.1, l * (0.42 - p * 0.22), '120,128,142', (0.32 + r() * 0.18) * fa);   // ventres gris
-      for (const [x, y, l] of pts) lobe(x, y - l * 0.05, l, l * (0.38 - p * 0.2), '246,247,248', (0.55 + r() * 0.3) * fa);                        // sommets blancs
-    }
-    // Voile lumineux autour du soleil (pas de disque net) et bords des nuages éclairés de ce côté
+  // Ciel d'un après-midi d'été (T36) : bleu saturé au zénith qui pâlit vers l'horizon, cumulus de beau temps (sommets blancs
+  // bourgeonnants, base plate gris-bleu, plus petits et plus serrés vers l'horizon), soleil net à 30° dans une trouée à
+  // l'ouest-sud-ouest (aligné sur les ombres), voile bleuté sur l'horizon qui rejoint la brume.
+  // La toile (2048 × 512) ne couvre que l'hémisphère du haut : deux fois plus fine que l'ancienne (1024 × 512 pour la sphère
+  // entière) à l'endroit où le regard porte ; sous l'horizon, la sphère répète la dernière ligne (voir buildScene).
+  // Les mesures ci-dessous sont en pixels de l'ancienne toile (w = 1024, horizon à h / 2 = 256) : tout est dessiné à l'échelle 2.
+  return canvasTex(2048, 512, g => {
+    const w = 1024, h = 512, K = 2; g.scale(K, K);
+    const gr = g.createLinearGradient(0, 0, 0, h / 2);
+    gr.addColorStop(0, '#0e4aae'); gr.addColorStop(0.4, '#1a62c6'); gr.addColorStop(0.72, '#3684e0'); gr.addColorStop(0.92, '#74aeee'); gr.addColorStop(1, '#b2d0f0');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h / 2);
+    const su = 0.064 * w, sv = h * (0.5 - Math.atan(1 / SH.k) / Math.PI);
+    // Un cumulus : disques blancs à bord franc empilés sur une base (corps, bourgeons, petits bourgeons du contour), creux
+    // ombrés entre les bourgeons, ventre gris-bleu, base coupée à plat
+    const cloud = (cx: number, base: number, wd: number, ht: number, seed: number, alpha: number) => {
+      const cw = Math.ceil(wd * 1.25), ch = Math.ceil(ht * 1.35), cv = document.createElement('canvas'); cv.width = cw * K; cv.height = ch * K;
+      const c = cv.getContext('2d')!, rr = rng(seed), n = 7 + Math.floor(rr() * 5), by = ch - ht * 0.1; c.scale(K, K);
+      for (let pass = 0; pass < 3; pass++) for (let i = 0; i < n * (pass + 1); i++) { const t = (i + 0.5) / (n * (pass + 1)), env = Math.pow(Math.sin(Math.PI * t), 0.7);
+        const rad = ht * (0.14 + 0.24 * env * (0.6 + rr() * 0.4)) * [1, 0.62, 0.36][pass], x = cw * (0.14 + 0.72 * t) + (rr() - 0.5) * wd * 0.06;
+        const y = by - rad * 0.7 - env * ht * [0.1, 0.36, 0.52][pass] * (0.45 + rr() * 0.55);
+        if (pass) { c.globalCompositeOperation = 'source-atop'; const sg = c.createRadialGradient(x + rad * 0.2, y + rad * 0.95, 0, x + rad * 0.2, y + rad * 0.95, rad);
+          sg.addColorStop(0, 'rgba(140,164,202,0.38)'); sg.addColorStop(1, 'rgba(140,164,202,0)'); c.fillStyle = sg; c.fillRect(0, 0, cw, ch); c.globalCompositeOperation = 'source-over'; }
+        const cg = c.createRadialGradient(x, y, rad * 0.8, x, y, rad); cg.addColorStop(0, 'rgba(255,255,255,1)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = cg; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
+      c.globalCompositeOperation = 'source-atop';
+      const belly = c.createLinearGradient(0, by - ht * 0.6, 0, by); belly.addColorStop(0, 'rgba(120,146,190,0)'); belly.addColorStop(1, 'rgba(108,134,180,0.9)');
+      c.fillStyle = belly; c.fillRect(0, 0, cw, ch);
+      c.globalCompositeOperation = 'destination-out';
+      const cut = c.createLinearGradient(0, by - ht * 0.04, 0, by + ht * 0.03); cut.addColorStop(0, 'rgba(0,0,0,0)'); cut.addColorStop(1, 'rgba(0,0,0,1)');
+      c.fillStyle = cut; c.fillRect(0, by - ht * 0.04, cw, ch);
+      g.globalAlpha = alpha; for (const dx of [-w, 0, w]) g.drawImage(cv, cx - cw / 2 + dx, base - by, cw, ch); g.globalAlpha = 1; cv.width = cv.height = 0;
+    };
+    const r = rng(5), away = (x: number) => { const d = Math.abs(x - su); return Math.min(d, w - d); };
+    // lointains d'abord (bas sur le ciel, petits, voilés), puis les grands cumulus proches, hors de la trouée du soleil
+    for (let k = 0; k < 18; k++) { const x = r() * w, p = r(); cloud(x, h * (0.492 - 0.045 * p), 44 + p * 60 + r() * 26, 9 + p * 14, 100 + k, 0.72 + p * 0.22); }
+    for (let k = 0; k < 12; k++) { const x = (k + 0.2 + r() * 0.6) / 12 * w, p = r(); if (away(x) < 120) continue; cloud(x, h * (0.468 - 0.17 * p * p), 130 + p * 120 + r() * 60, 40 + p * 36 + r() * 14, 200 + k, 0.98); }
+    // Soleil : disque net et halo chaud serré (ciel clair : pas de grand voile)
     for (const dx of [0, w]) {
-      const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 260);
-      glow.addColorStop(0, 'rgba(255,250,236,0.95)'); glow.addColorStop(0.07, 'rgba(255,246,226,0.6)'); glow.addColorStop(0.35, 'rgba(250,240,222,0.22)'); glow.addColorStop(1, 'rgba(240,234,224,0)');
-      g.fillStyle = glow; g.fillRect(0, 0, w, h);
+      const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 150);
+      glow.addColorStop(0, 'rgba(255,253,244,1)'); glow.addColorStop(0.06, 'rgba(255,251,236,1)'); glow.addColorStop(0.1, 'rgba(255,244,214,0.6)'); glow.addColorStop(0.4, 'rgba(255,240,210,0.14)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
+      g.fillStyle = glow; g.fillRect(0, 0, w, h / 2);
     }
-    // Voile laiteux sur l'horizon, raccord avec la brume
-    const hz = g.createLinearGradient(0, h * 0.42, 0, h * 0.5); hz.addColorStop(0, 'rgba(214,218,221,0)'); hz.addColorStop(1, 'rgba(214,218,221,0.95)');
-    g.fillStyle = hz; g.fillRect(0, h * 0.42, w, h * 0.08);
+    // Voile bleuté sur l'horizon, raccord avec la brume
+    const hz = g.createLinearGradient(0, h * 0.458, 0, h * 0.5); hz.addColorStop(0, 'rgba(178,208,240,0)'); hz.addColorStop(1, 'rgba(178,208,240,0.9)');
+    g.fillStyle = hz; g.fillRect(0, h * 0.458, w, h * 0.042);
   });
 }
 
-// Carte d'environnement (revue D-4, corrigée en D-5) : le ciel couvert seul, presque uniforme, rendait l'or et le bronze plats.
-// On y ajoute ce qu'un métal poli reflète vraiment sur la place : une bande de ciel clair, l'horizon de façades crème à fenêtres
-// sombres et toits d'ardoise, des arbres nus, puis le sol sombre. Image d'équirectangle, filtrée une fois par PMREM au chargement.
+// Carte d'environnement (revue D-4, D-5 ; été en T36) : le ciel seul rendait l'or et le bronze plats. On y ajoute ce qu'un métal
+// poli reflète vraiment sur la place : le ciel bleu et son soleil, l'horizon de façades crème ensoleillées à fenêtres sombres et
+// toits d'ardoise, des arbres en feuilles, puis le sol clair. Image d'équirectangle, filtrée une fois par PMREM au chargement.
 function envTexture(sky: THREE.CanvasTexture): THREE.CanvasTexture {
   const t = canvasTex(512, 256, (g, w, h) => {
-    g.drawImage(sky.image as HTMLCanvasElement, 0, 0, w, h);
-    const br = g.createLinearGradient(0, h * 0.18, 0, h * 0.42); br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.7, 'rgba(250,250,248,0.55)'); br.addColorStop(1, 'rgba(255,255,255,0)');
+    g.drawImage(sky.image as HTMLCanvasElement, 0, 0, w, h / 2);   // la toile du ciel ne couvre que l'hémisphère du haut
+    const br = g.createLinearGradient(0, h * 0.18, 0, h * 0.42); br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.7, 'rgba(250,250,248,0.2)'); br.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = br; g.fillRect(0, h * 0.18, w, h * 0.24);
     const r = rng(71), hz = h * 0.5;
     for (let x = 0; x < w;) {                                                  // façades et arbres sur l'horizon
       const bw = 12 + r() * 40, bh = h * (0.03 + r() * 0.07), tree = r() < 0.3;
-      if (tree) { g.fillStyle = '#5b5750'; g.beginPath(); g.ellipse(x + bw / 2, hz - bh * 0.6, bw / 2, bh * 0.7, 0, 0, 7); g.fill(); }
-      else { g.fillStyle = r() < 0.5 ? '#b9ae98' : '#a59c8a'; g.fillRect(x, hz - bh, bw, bh); g.fillStyle = '#4c5260'; g.fillRect(x, hz - bh - 3, bw, 3);
+      if (tree) { g.fillStyle = '#4d6a36'; g.beginPath(); g.ellipse(x + bw / 2, hz - bh * 0.6, bw / 2, bh * 0.7, 0, 0, 7); g.fill(); }
+      else { g.fillStyle = r() < 0.5 ? '#dccba6' : '#c6b692'; g.fillRect(x, hz - bh, bw, bh); g.fillStyle = '#4c5260'; g.fillRect(x, hz - bh - 3, bw, 3);
         g.fillStyle = '#3a3c42'; for (let yy = hz - bh + 3; yy < hz - 3; yy += 5) for (let xx = x + 2; xx < x + bw - 2; xx += 4) g.fillRect(xx, yy, 2, 2.5); }
       x += bw + r() * 6;
     }
-    const gr = g.createLinearGradient(0, hz, 0, h); gr.addColorStop(0, '#6d685f'); gr.addColorStop(0.15, '#4a4640'); gr.addColorStop(1, '#2a2826');
+    const gr = g.createLinearGradient(0, hz, 0, h); gr.addColorStop(0, '#a3977f'); gr.addColorStop(0.15, '#7a705e'); gr.addColorStop(1, '#4c463c');
     g.fillStyle = gr; g.fillRect(0, hz, w, h - hz);
   });
   t.mapping = THREE.EquirectangularReflectionMapping; return t;
@@ -659,18 +669,17 @@ export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number,
 
 export function buildScene(renderer: THREE.WebGLRenderer): World {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(HAZE, 140, 760);
-  const skyTex = skyTexture();
+  scene.fog = new THREE.Fog(HAZE, 120, 1100);
+  const skyTex = skyTexture(); skyTex.repeat.set(1, 2); skyTex.offset.set(0, -1);   // hémisphère du haut seulement ; dessous : dernière ligne (horizon) répétée
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })));
   // Reflets : le ciel sert de carte d'environnement aux carrosseries, aux vitres et à l'eau
   const envSrc = envTexture(skyTex);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(envSrc).texture; pm.dispose();   // la source reste : les flaques y lisent un reflet net (revue de D-5)
-  scene.environmentIntensity = 0.9;
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(envSrc).texture; pm.dispose(); envSrc.dispose();
+  scene.environmentIntensity = 0.6;
 
-  // Lumière d'hiver (T16 D-5, revue) : soleil bas blanc légèrement chaud, assez fort pour des ombres franches entre les nuages,
-  // ciel bleuté présent ; direction des ombres inchangée
-  scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x7d766c, 1.05));
-  const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
+  // Lumière d'été (T36) : soleil chaud et fort à 30°, ciel bleu en appoint ; l'ombre ne garde qu'un tiers de la lumière, teintée de bleu
+  scene.add(new THREE.HemisphereLight(0xb4d0ff, 0x9c8a68, 0.5));
+  const sun = new THREE.DirectionalLight(0xffe9c8, 2.7);
   const sunDir = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   const sc = sun.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 160; sc.updateProjectionMatrix();
@@ -696,14 +705,12 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,
   // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.envEq = { value: envSrc };
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform sampler2D envEq;')
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask };
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
       .replace('#include <map_fragment>', `
-	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta et humidité (ycc.ts)
+	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta (ycc.ts ; second canal libre depuis T36)
 	vec2 gF = texture2D( map, vMapUv ).rg, gH = texture2D( groundC, vMapUv ).rg;
-	diffuseColor *= vec4( groundLin( gF.r, gF.g, gH.r ), gH.g );
-	// Flaques (T16 D-5) : l'alpha de la texture de sol porte l'humidité (1 = sec)
-	float wet = clamp( ( 1.0 - diffuseColor.a ) * 2.2, 0.0, 1.0 ); diffuseColor.a = 1.0;
+	diffuseColor.rgb *= groundLin( gF.r, gF.g, gH.r );
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	vec4 mk = texture2D( matMask, vMapUv );
 	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
@@ -728,18 +735,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 	float pl = smoothstep( 0.3, 0.62, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * ( wm.r + wm.b );
 	float pk = clamp( 0.22 / max( fwidth( pl ), 1e-4 ), 1.0, 5.0 );
 	diffuseColor.rgb += ( clamp( ( pl - 0.5 ) * pk + 0.5, 0.0, 1.0 ) - pl ) * ( wm.r + wm.b ) * vec3( 0.36, 0.35, 0.33 );
-	dt = mix( dt, 0.5, wet * 0.9 );                                            // l'eau aplanit le relief et le grain
 	diffuseColor.rgb *= dt * 2.0;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );
-	roughnessFactor = mix( roughnessFactor, 0.06, wet );`)
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-	// Flaques : reflet net de l'image d'environnement (ciel nuageux, façades à fenêtres sombres, arbres nus) au lieu du reflet
-	// filtré du PMREM, qui ne montrait qu'un gris moyen ; une lecture de plus, sur les pixels mouillés seulement.
-	if ( wet > 0.02 ) {
-		vec3 rv = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix ); rv.y = abs( rv.y );
-		radiance = mix( radiance, textureLod( envEq, equirectUv( rv ), 1.0 ).rgb * 1.6, wet );
-	}`)
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
@@ -917,6 +915,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
       if (k === 2 && hash(i) < 0.1) { const a = hash(i + 7) * 6.28, t = 0.04 + hash(i + 3) * 0.06; return new THREE.Matrix4().compose(new THREE.Vector3(q.x, gy[i], -q.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), t), new THREE.Vector3(1, 1, 1)); }
       return T(q.x, gy[i], -q.y, q.h); }));
   }
+  // T36 : feux et barrières Vauban portent une ombre dynamique près du joueur (elle suit l'objet renversé, ce qu'une ombre cuite ne
+  // ferait pas) ; pas les potelets ni les bornes, nombreux et fins : toutes leurs instances repasseraient dans la carte d'ombre.
+  meshes[1].castShadow = meshes[4].castShadow = true;
   meshes[4].receiveShadow = true;   // barrières Vauban : l'ombre du joueur passe dessus (T16 D-6)
   const falling: number[] = [], fq = new THREE.Quaternion(), fq2 = new THREE.Quaternion(), fAxis = new THREE.Vector3(), fPos = new THREE.Vector3(), fOne = new THREE.Vector3(1, 1, 1), fUp = new THREE.Vector3(0, 1, 0);
 
@@ -1068,54 +1069,39 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // mur de soutènement des Tuileries : coulures grises sous le chaperon, pied verdi (T16 D-5)
   add(setSoot(colored([-1, 1].flatMap((sz): [THREE.BufferGeometry, number][] => [[box(1.6, 4.4, sideL, 0.8, 2.2, sz * sideZ), 0xd6c59e], [box(1.9, 0.35, sideL, 0.8, 4.5, sz * sideZ), 0xc4b088], [box(0.5, 1.0, sideL, 0.6, 5.15, sz * sideZ), 0xe0cea6], [box(2.4, 5.8, 2.4, 0.9, 2.9, sz * (EDGE.gateHalf + 1.2)), 0xdccaa2]])), 0.3, 2), grimeMaterial({ vertexColors: true, flatShading: true }, [4.32], 0.5, 'mur'), WORLD.halfW + 0.3, 0, 0).name = 'd5-mur';
 
-  // --- Arbres en alignements, nus en décembre (T16 D-5) : bois instancié (tronc, charpentières, branches) + ramilles sur cartes
-  // croisées à alpha testé ; hauteurs inégales (jeunes remplaçants), écorces variées. Deux draw calls, comme les couronnes d'avant.
-  const r = rng(42), trees: THREE.Matrix4[] = [], bark: number[] = [];
-  const outside = (x: number, y: number) => Math.max(Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH);
-  const real = OSM_TREES.filter(([x, y]) => outside(x, y) > 1.5 && -y < BANK - 2 && !(y > -zF - 2 && Math.abs(x) < WORLD.halfW + 4)).sort((p, q) => outside(p[0], p[1]) - outside(q[0], q[1])).slice(0, 380);
-  for (const [x, y] of real) { const young = r() < 0.15, sc = young ? 0.55 + r() * 0.15 : 0.8 + r() * 0.5;
-    trees.push(new THREE.Matrix4().compose(new THREE.Vector3(x, 0, -y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.3), new THREE.Vector3(sc * (0.9 + r() * 0.2), sc, sc * (0.9 + r() * 0.2))));
-    bark.push(0.82 + r() * 0.3); }
-  // Bois en deux niveaux de détail (≤ 50 m : charpentières coudées ; au-delà : 3 charpentières droites), réaffectés quand le joueur
-  // s'est déplacé de plus de 4 m, comme les réverbères. Revue de coût de D-5 : 52k → ~12k triangles pour les 380 arbres.
-  { const woodMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    const wn = new THREE.InstancedMesh(bareTreeWood(), woodMat, trees.length), wf = new THREE.InstancedMesh(bareTreeWood(true), woodMat, trees.length);
-    wn.frustumCulled = wf.frustumCulled = false; wn.name = 'd5-bois'; wf.name = 'd5-boisloin'; scene.add(wn, wf);
-    const txy = trees.map(m => [m.elements[12], -m.elements[14]]), at = { x: 1e9, y: 1e9 }, bc = new THREE.Color();
+  // --- Arbres en alignements, en feuilles (T36, été) : tronc et charpentières instanciés (un seul niveau : la couronne cache le
+  // reste), couronnes opaques en deux niveaux de détail (≤ 36 m : 5 lobes bosselés, 400 triangles ; au-delà : un ellipsoïde bosselé
+  // de 48), réaffectés quand le joueur s'est déplacé de plus de 4 m, comme les réverbères. Tout est opaque : aucun remplissage
+  // en alpha (les ramilles de décembre en coûtaient). Trois draw calls, comme avant.
+  { const trees = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, 0, -t.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot), new THREE.Vector3(t.sx, t.sc, t.sz)));
+    const wood = new THREE.InstancedMesh(treeWood(), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), trees.length), bc = new THREE.Color();
+    trees.forEach((m, i) => { wood.setMatrixAt(i, m); wood.setColorAt(i, bc.setScalar(TREES[i].bark)); });
+    wood.frustumCulled = false; wood.name = 't36-bois'; scene.add(wood);
+    const leafMat = new THREE.MeshLambertMaterial({ map: crownTexture(), vertexColors: true });
+    const cn = new THREE.InstancedMesh(leafCrown(), leafMat, trees.length), cf = new THREE.InstancedMesh(leafCrown(true), leafMat, trees.length);
+    cn.frustumCulled = cf.frustumCulled = false; cn.name = 't36-couronnes'; cf.name = 't36-couronnes-loin'; scene.add(cn, cf);
+    const at = { x: 1e9, y: 1e9 };
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0, k = 0;
-      trees.forEach((m, i) => { bc.setScalar(bark[i]); if (Math.hypot(txy[i][0] - px, txy[i][1] - py) < 50) { wn.setMatrixAt(n, m); wn.setColorAt(n++, bc); } else { wf.setMatrixAt(k, m); wf.setColorAt(k++, bc); } });
-      wn.count = n; wf.count = k; for (const w of [wn, wf]) { w.instanceMatrix.needsUpdate = true; if (w.instanceColor) w.instanceColor.needsUpdate = true; } };
+      trees.forEach((m, i) => { const t = TREES[i]; bc.setRGB(t.tint[0], t.tint[1], t.tint[2]); if (Math.hypot(t.x - px, t.y - py) < CROWN_NEAR) { cn.setMatrixAt(n, m); cn.setColorAt(n++, bc); } else { cf.setMatrixAt(k, m); cf.setColorAt(k++, bc); } });
+      cn.count = n; cf.count = k; for (const w of [cn, cf]) { w.instanceMatrix.needsUpdate = true; if (w.instanceColor) w.instanceColor.needsUpdate = true; } };
     // T34 : couleur par instance créée d'emblée sur les deux niveaux (sinon le premier arbre proche crée un tampon et change de programme en plein jeu)
-    wn.setColorAt(0, bc); wf.setColorAt(0, bc);
+    cn.setColorAt(0, bc); cf.setColorAt(0, bc);
     f(0, 0); lods.push(f); }
-  // Ramilles sur les 170 arbres les plus proches de la place seulement (les arbres sont triés par distance au bord) : derrière
-  // les premiers rangs, les cartes à alpha s'empilaient pour rien et leur remplissage coûtait cher (mesure de D-5).
-  inst(twigCards(), twigMaterial(twigTexture()), trees.slice(0, 170)).name = 'd5-ramilles';
 
-  // --- Feuilles mortes et herbes folles en relief (T16 D-5) : de près, la texture de sol (11 cm par texel) ne montre qu'une tache ;
-  // des feuilles à plat dans les mêmes congères que celles peintes au sol, et des touffes d'herbe (revue : les herbes ne se
-  // voyaient pas) aux mêmes endroits que celles peintes au pied des murs, balustrades, guérites et bassins. Un seul maillage
-  // instancié : la géométrie porte un quad à plat (feuille) et deux quads croisés debout (touffe) ; une feuille écrase les quads
-  // debout (échelle verticale ~0), une touffe enterre le quad à plat (posé à -0,5 dans le repère de l'objet).
+  // --- Herbes folles en relief (T16 D-5, gardées en été) : de près, la texture de sol (11 cm par texel) ne montre qu'une tache ;
+  // des touffes aux mêmes endroits que celles peintes au pied des murs, balustrades, guérites et bassins. Un maillage instancié
+  // de deux quads croisés ; seules celles à moins de 16 m du joueur sont dessinées (réaffectées tous les 4 m de déplacement).
   { const rl = rng(61), lm: THREE.Matrix4[] = [], lc: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), sc = new THREE.Vector3();
-    for (const [x0, y0, x1, y1, wd, n] of gt.drifts) { const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L;
-      for (let i = 0; i < n / 4; i++) { const t = rl(), o = (rl() + rl() + rl() - 1.5) * wd * 0.6, x = x0 + ux * L * t - uy * o, y = y0 + uy * L * t + ux * o, k = 0.12 + rl() * 0.08;
-        e.set((rl() - 0.5) * 0.5, rl() * 6.3, (rl() - 0.5) * 0.3, 'YXZ');
-        lm.push(new THREE.Matrix4().compose(sv.set(x, groundAt(x, y) + 0.012 + rl() * 0.015, -y), q.setFromEuler(e), sc.set(k, 0.001, k))); lc.push(0.75 + rl() * 0.5); } }
     for (const [x, y] of gt.tufts) { const w = 0.22 + rl() * 0.22, h = 0.14 + rl() * 0.24;
       lm.push(new THREE.Matrix4().compose(sv.set(x, groundAt(x, y), -y), q.setFromEuler(e.set(0, rl() * 6.3, 0)), sc.set(w, h, w))); lc.push(0.8 + rl() * 0.4); }
-    const quad = (rot: (g: THREE.PlaneGeometry) => THREE.BufferGeometry, u0: number) => { const p = new THREE.PlaneGeometry(1, 1), uv = p.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * 0.5); return rot(p); };
-    const lgeo = mergeGeometries([quad(p => p.rotateX(-Math.PI / 2).translate(0, -0.5, 0), 0), quad(p => p.translate(0, 0.5, 0), 0.5), quad(p => p.translate(0, 0.5, 0).rotateY(Math.PI / 2), 0.5)])!;
-    // Seules celles à moins de 16 m du joueur sont dessinées (réaffectées quand il s'est déplacé de plus de 4 m) : de loin, la
-    // congère peinte au sol suffit (revue de coût : 26 → 16 m).
-    const leafMesh = new THREE.InstancedMesh(lgeo, new THREE.MeshLambertMaterial({ map: leafTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), lm.length);
-    leafMesh.frustumCulled = false; leafMesh.name = 'd5-feuilles'; scene.add(leafMesh);
+    const lgeo = mergeGeometries([0, Math.PI / 2].map(ry => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(ry)))!;
+    const leafMesh = new THREE.InstancedMesh(lgeo, new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), lm.length);
+    leafMesh.frustumCulled = false; leafMesh.name = 'd5-herbes'; scene.add(leafMesh);
     const lxy = lm.map(m => [m.elements[12], -m.elements[14]]), at = { x: 1e9, y: 1e9 }, lcol = new THREE.Color();
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0;
       for (let i = 0; i < lm.length; i++) if (Math.abs(lxy[i][0] - px) < 16 && Math.abs(lxy[i][1] - py) < 16) { leafMesh.setMatrixAt(n, lm[i]); leafMesh.setColorAt(n++, lcol.setScalar(lc[i])); }
       leafMesh.count = n; leafMesh.instanceMatrix.needsUpdate = true; if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true; };
-    leafMesh.setColorAt(0, lcol);   // T34 : idem, avant la première ramille proche
+    leafMesh.setColorAt(0, lcol);   // T34 : tampon de couleur créé avant la première touffe proche
     f(0, 0); lods.push(f); }
 
   // --- Tags abstraits (T16 D-5) : bas des guérites noircies et mur des Tuileries ; un seul maillage, aucun texte lisible ---
@@ -1136,7 +1122,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
   // --- Lointains (T16 D-5) : grande roue de Noël des Tuileries (14 nov. 2026 – 3 janv. 2027) et grues à tour ---
   // ROUE_NOEL à false pour la retirer après la saison. Brume du lointain peinte dans l'atlas (le matériau n'a pas de brouillard).
-  const ROUE_NOEL = true;
+  const ROUE_NOEL = false;
   const sky: [number, number, number, number, number, boolean][] = [[330, 60, 60, 60, 1, false], [-150, -300, 64, 64, 1, true]];
   if (ROUE_NOEL) sky.push([250, -120, 74, 74, 0, false]);
   // Horizon de la ville (revue de D-5 : plus de vide gris au bord de la carte) : anneau de 560 m de rayon, sur le bord du disque
@@ -1169,6 +1155,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
       arms.update();
       // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller
       const texel = 48 / 1024, cx = Math.round(px / texel) * texel, cz = Math.round(-py / texel) * texel;
+      OMBRE_CENTRE.x = px; OMBRE_CENTRE.y = py;
       sun.target.position.set(cx, 0, cz); off.copy(sunDir).multiplyScalar(80); sun.position.set(cx + off.x, off.y, cz + off.z); sun.target.updateMatrixWorld();
       for (let k = falling.length - 1; k >= 0; k--) {
         const i = falling[k], q = props[i], a = Math.min(1, (t * 1000 - q.t0) / 380), ang = (1 - (1 - a) * (1 - a)) * 1.5;

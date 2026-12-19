@@ -9,7 +9,9 @@
 // et habitacle, feux (le rouge s'allume au freinage), roues (braquage et rotation par instance) ; plus un modèle lointain d'un seul
 // tenant, une ombre portée et les halos des feux. 14 draw calls pour les 18 voitures (41 avant).
 import * as THREE from 'three';
-import { blobTex } from './scene';
+import { blobTex, OMBRE_CENTRE, SH } from './scene';
+
+const OMBRE_DYN = 23;   // m du joueur : en deçà, l'ombre dynamique de la voiture fait le travail (boîte de ±24 m autour de lui)
 import { groundSmooth } from '@shared/world';
 
 type V3 = [number, number, number];
@@ -590,7 +592,10 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
         }
       } else { const im = c.lod === 1 ? mm.mid : mm.far, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); }
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
-      p.set(0, 0, 0); q.identity(); tmp.compose(p, q, sz.set(L, 1, W)); shadow.setMatrixAt(shadow.count++, tmp.premultiply(base));
+      // T36 : au-delà de la portée de l'ombre dynamique (centrée sur le joueur), la tache s'allonge
+      // du côté opposé au soleil, de la hauteur de la caisse × l'allongement des ombres : chaque voiture garde une ombre portée.
+      const ext = Math.hypot(c.x - OMBRE_CENTRE.x, c.y - OMBRE_CENTRE.y) > OMBRE_DYN ? 1.35 * SH.k : 0, ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
+      p.set(ex / 2, 0, -ey / 2); q.identity(); tmp.compose(p, q, sz.set(L + Math.abs(ex), 1, W + Math.abs(ey))); shadow.setMatrixAt(shadow.count++, tmp.premultiply(base));
     }
     for (const mm of M) for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     shadow.instanceMatrix.needsUpdate = true;
