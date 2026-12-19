@@ -37,8 +37,9 @@ if (full) {
   const walk = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, a = c.amb; let w = -1;
     for (let i = g.AMB0; i < c.n && w < 0; i++) { const T1 = a.len[i] / 1.15; if (a.kind[i] && a.ct[i] > 1 && a.ct[i] < T1 - 4) w = i; }
     let s = -1; for (let i = g.AMB0; i < c.n && s < 0; i++) if (!a.kind[i]) s = i;
-    const x0 = g.specPos[w].x, y0 = g.specPos[w].y, sx = g.specPos[s].x; window.__tick(120);
-    return { w, d: Math.hypot(g.specPos[w].x - x0, g.specPos[w].y - y0), still: Math.abs(g.specPos[s].x - sx) }; });
+    // sa place sur son segment (c.hx, c.hy) : un passant qui l'écarte de quelques centimètres pendant la mesure ne compte pas
+    const x0 = c.hx[w], y0 = c.hy[w], sx = c.hx[s]; window.__tick(120);
+    return { w, d: Math.hypot(c.hx[w] - x0, c.hy[w] - y0), still: Math.abs(c.hx[s] - sx) }; });
   check('un marcheur avance de 2,3 m en 2 s, une personne debout reste à sa place', Math.abs(walk.d - 2.3) < 0.05 && walk.still < 1e-6, JSON.stringify(walk));
   // Mêmes règles pour tous : un coup de poing sur une personne d'ambiance la sort de la foule (elle devient un promeneur), puis elle revient
   const tgt = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd; let best = -1;

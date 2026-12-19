@@ -1611,3 +1611,42 @@ Check complet (`MULTI_PORT=2687 npm run check`, 52 min 32 s) : 34 étapes, 29 r�
 **Images** : `qa/t36/revue.jpg` (caméra de jeu : camion à crêpes, départ, nord, circulation, obélisque, garde-fou sans ombre dynamique).
 
 **Non vérifié** : rien sur un vrai iPhone ; la file du camion à 12 m n'a été regardée qu'en petit (taches peu lisibles à cette taille, confirmées par le contrôle sur les matrices).
+
+## T39 — passe de coût après fusion de `t36-soleil` (19 déc., branche `t39-densite`, builder-visual)
+
+Décisions de l'orchestrateur : la hausse du temps d'image n'est pas acceptée (fluidité d'abord) ; les kiosques sont retirés (T16 D-3 reste). `origin/t36-soleil` fusionnée d'abord (conflits : `CLAUDE.md`, import de `scene.ts`, ombre de la foule dans `people.ts` : l'ombre allongée de T36 sert aussi à la foule d'ambiance, dans le même dessin instancié).
+
+Coût isolé avec `test/ab.mjs` contre la base fusionnée (build de `origin/t36-soleil`), machine sans autre charge, un ajout à la fois (drapeaux injectés dans des copies de la page, retirés ensuite), 10 paires, écart B/A en % (bruit constaté : ± 3 % à 10 paires) :
+
+| ajout seul | œil-île | œil-est | œil-ouest | départ | nord | oblique | f-obélisque |
+|---|---|---|---|---|---|---|---|
+| usure du sol (rien d'autre) | −0,2 | 0,4 | 0,3 | 0,8 | −0,1 | 1,4 | 0,6 |
+| +8 voitures automatiques (20) | 2,2 | −0,3 | 0,9 | 0,9 | −1,5 | 0,2 | 0,5 |
+| 30 voitures garées | 1,7 | 1,4 | 6,6 | 4,8 | 2,6 | 1,1 | 1,7 |
+| foule de 600, sans personnage complet | 4,7 | 6,6 | 2,5 | 3,3 | 1,1 | 1,9 | 3,9 |
+| foule de 600, avec les 2 personnages complets | 14,0 | 19,5 | 3,2 | 4,4 | 7,0 | 4,0 | 18,3 |
+| trottinettes, kiosques, pigeons | 1,4 | 1,5 | 2,7 | 3,3 | 2,0 | 2,2 | 2,3 |
+| tout | 17,1 | 18,8 | 4,2 | 7,3 | 5,5 | 6,4 | 24,2 |
+
+Le gros du coût : les deux places de personnage complet, presque toujours prises par une personne d'ambiance près de la caméra (9 à 14 %). Le reste suit les triangles (compte exact par bascule dans la page, vue de départ, avant coupes : voitures garées 10 200, 8 voitures automatiques 5 900, pigeons 4 400 toujours envoyés, foule 4 300, trottinettes 1 100).
+
+Ce qui est coupé ou allégé :
+
+- foule d'ambiance : plus jamais de personnage complet (niveau « premiers rangs » de 560 triangles de près) ; 600 → 200 personnes, dont 35 % au cœur de la place (rectangle x −20..60, |y| < 85 : terre-plein et demi-place, là où la caméra de jeu les voit à 10–30 m) et 30 % autour des monuments ; niveaux à 7 et 12 m (9 et 18) ; dessinée jusqu'à 55 m (95) ;
+- voitures automatiques : 20 → 16 ; voitures garées : 30 → 10, sans halos de feux, modèle détaillé à moins de 14 m seulement ;
+- pigeons : 52 → 24 triangles, 9 → 6 volées, seules les volées à moins de 70 m et dans le champ sont dessinées ; trottinettes : roues à 7 pans, plus d'ombre dynamique (ombre de contact peinte) ;
+- kiosques : retirés (géométrie, objets solides, tests).
+
+Résultat, `node test/ab.mjs <base fusionnée> <ce build> 18 oeil-ile,oeil-est,oeil-ouest,depart,nord,oblique,f-obelisque` : œil-île +4,8 %, œil-est −0,4 %, œil-ouest +0,3 %, départ +3,5 %, nord +3,9 %, oblique +3,3 %, f-obélisque +0,9 %. Passes intermédiaires (14 et 16 paires) : œil-île 7,0 → 6,2 → 3,2 ; départ 7,6 → 7,2 → 5,0 ; nord 2,9 → 6,5 → 6,3 (cette vue varie de ± 3 % d'une passe à l'autre). Limite : œil-île est à 0,2 point du seuil.
+
+Contrôles corrigés :
+
+- `concert.mjs` : ses sélections parcouraient toute la foule et prenaient une personne d'ambiance (n° 616) ; elles se limitent aux 150 spectateurs (`g.AMB0`). Relancé seul : réussi.
+- `ouvertures.mjs`, lisse de la rue Royale : avec plus de circulation, une autre voiture arrive dans la file où se tient le marcheur, s'arrête devant lui (une voiture n'écrase personne) et tient la lisse levée tant qu'il reste : le marcheur n'était donc jamais ramené dans la fenêtre du contrôle. Ce comportement existait à 12 voitures (le contrôle passait quand aucune voiture ne suivait dans les 20 s). Le contrôle retire maintenant de la circulation les voitures qui n'ont pas franchi la ligne, puis mesure la descente : 46 pas, y = 169,789. **À noter pour le jeu** : un joueur immobile sous la lisse levée, dans une file, bloque la sortie tant qu'il y reste.
+- `multi` : `cd server && npm ci` fait dans cet arbre de travail.
+
+Check complet après la passe de coût (`cd client && MULTI_PORT=2687 npm run check`, 53 min 17 s) : 34 étapes, 33 réussies, 1 en échec ; `multi` 64/64. L'échec : `densite`, mon contrôle « un marcheur avance de 2,3 m en 2 s » (2,355 m : un passant l'avait écarté de 5 cm pendant la mesure) ; la mesure porte maintenant sur sa place le long du segment ; `densite` relancé seul : 17/17. **Le check complet n'a pas été relancé après cette correction d'un script de test.**
+
+Vues à la caméra de jeu, base fusionnée → ce build, appels / triangles (`test/densite.mjs`) : départ 109 / 246 129 → 116 / 253 963 ; nord 90 / 193 610 → 90 / 185 536 ; ouest 52 / 174 525 → 54 / 172 595 ; est 51 / 193 836 → 53 / 190 016 ; fontaine 84 / 198 721 → 92 / 206 729 ; sud 44 / 157 415 → 46 / 154 835 ; trottoir 53 / 171 413 → 56 / 167 703 ; île 96 / 238 037 → 103 / 246 009 (les promeneurs ne sont pas aux mêmes endroits dans les deux builds : certains totaux baissent). Page : 2 401 485 → 2 420 449 octets (+18 964, build mesuré avant la dernière retouche de test). Comptes relus dans la page : 200 personnes d'ambiance dont 42 marcheurs, 16 voitures automatiques, 10 garées, 78 pigeons en 6 volées.
+
+Planches : `qa/t39/planche-avant-apres.jpg` (rangée du haut : base fusionnée `t36-soleil`), `qa/t39/planche-pres.jpg` (non ouverte après la passe de coût). Jugement à la caméra de jeu : le plan moyen est habité et l'usure du sol se lit sur le sol clair de T36 ; le premier plan reste clairsemé (200 personnes : c'est le prix de la règle 3b). Rien n'est vérifié sur un vrai iPhone.
