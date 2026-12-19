@@ -185,6 +185,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 Newest first. One line per finished task or decision: date, who, what.
 
+- 19 Dec — checker-merger — T35 on `t35` (head 51b63b4, `claude/beautiful-edison-vluck7` 1773c18 already an ancestor, no merge needed): `npm run check` complete, 32/32 steps ok in 41m08s (vitest 167/167, build 2398378 o, multi 64/64 checks, draw calls and triangles in range); no re-runs needed.
 - 19 Dec — builder — T35 on `t35` (from 1773c18): yellow start screen redone with two buttons, JOUER (solo, no connection attempt) and SE CONNECTER (typed pseudo, then join; clear message and solo fallback when no server answers); one sanitiser `cleanName` for client and server replaces the generated-names-only rule; new check step `accueil` (17), multi 64, vitest 165; page +5,118 bytes; real iOS keyboard not verified.
 - 19 Dec — builder — T35 review fixes on `t35`: keys reach the pseudo field, placeholder suggestion (no reliance on selection), 568 × 320 fits with the credit, pseudo step top-anchored, invisible letters refused, stale reconnect timer fixed; `accueil` 26 checks, 8 mutations each caught; real iPhone not verified.
 - 18 Dec — orchestrator — full check of wave 1 green on 43915ce (31 steps, vitest 159, multi 60/60); site copy refreshed to 95359a3 and merged at the owner's request (https://github.com/guillim/guillim.github.io/pull/16), live sha256 772a20bb…, live `check.mjs` all passed. Artifact not republished (3b23d199 not reachable from this session).
