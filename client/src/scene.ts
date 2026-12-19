@@ -13,15 +13,14 @@ import { stageGeo } from './concert';
 import { buildLointain } from './lointain';
 import { obeliskTexture, stoneShader } from './pierre';
 import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
-import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
+import { OMBRE_CENTRE, OMBRE_RGB, SH } from './soleil';
+import { basinGeo, candelabra, candelabraFar, consoleLantern, curtainGeo, curtainTexture, fountainMetal, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
+const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
 const HAZE = 0xb2d0f0;   // brume bleutée et légère d'un après-midi d'été (T36), raccord avec l'horizon du ciel
-// Direction des ombres au sol (soleil d'ouest-sud-ouest, à 30° au-dessus de l'horizon : ombres longues) et allongement.
-export const SH = { dx: 0.92, dy: 0.39, k: 1.7 };
-// Ombres cuites dans le sol : teinte du ciel bleu qui les éclaire, opacité réglée sur l'ombre dynamique (T36)
-const OMBRE = '28,36,68', OMBRE_A = 0.7;
-/** Centre de l'ombre dynamique (elle suit le joueur) : au-delà de sa portée, les voitures allongent leur tache d'ombre (cars.ts). */
-export const OMBRE_CENTRE = { x: 0, y: 0 };
+export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
+// Ombres cuites dans le sol : opacité réglée sur l'ombre dynamique (T36)
+const OMBRE = OMBRE_RGB, OMBRE_A = 0.7;
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 /** Arbres des alignements hors de la place (positions OSM), du plus proche du bord au plus lointain. Partagés par les maillages
@@ -94,11 +93,6 @@ function groundTextures(maxSize: number): Groundmaps {
       blob(x: number, y: number, r: number, seed: number) { const rr = rng(seed); c.beginPath();
         for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, q = r * (0.65 + rr() * 0.5); k ? c.lineTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)) : c.moveTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)); }
         c.closePath(); },
-      // contour arrondi (flaques) : 14 points, courbes par les milieux
-      sblob(x: number, y: number, r: number, seed: number) { const rr = rng(seed), P: [number, number][] = [];
-        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, q = r * (0.72 + rr() * 0.4); P.push([X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)]); }
-        const m = (i: number) => [(P[i % 14][0] + P[(i + 1) % 14][0]) / 2, (P[i % 14][1] + P[(i + 1) % 14][1]) / 2];
-        c.beginPath(); c.moveTo(m(0)[0], m(0)[1]); for (let k = 1; k <= 14; k++) { const [mx, my] = m(k); c.quadraticCurveTo(P[k % 14][0], P[k % 14][1], mx, my); } c.closePath(); },
     }; };
   const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH), tufts: Groundmaps['tufts'] = [];
   const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
@@ -151,7 +145,7 @@ function groundTextures(maxSize: number): Groundmaps {
 
   // --- Couleurs, usure et ombres ---
   // (T11) peintes sur une toile, puis rangées en deux textures (ycc.ts) : luminance et chrominance jaune–bleu en pleine résolution,
-  // chrominance restante et humidité à demi-résolution ; 2,5 octets par texel au lieu de 4. La toile (23 Mo) est rendue aussitôt.
+  // chrominance restante à demi-résolution ; 2,25 octets par texel au lieu de 4. La toile (23 Mo) est rendue aussitôt.
   const gcv = document.createElement('canvas'); gcv.width = W; gcv.height = H;
   const gctx = gcv.getContext('2d')!;
   (g => {
@@ -365,7 +359,7 @@ function groundTextures(maxSize: number): Groundmaps {
       for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) { const o = (y * W + x) * 4;
         for (let c = 0; c < 3; c++) px[o + c] = light ? px[o + c] + (255 - px[o + c]) * k : px[o + c] * (1 - k); } } }
   const pl = groundPlanes(px, W, H);
-  const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RGFormat, 1);   // basse fréquence : sans filtrage anisotrope
+  const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RedFormat, 1);   // basse fréquence : sans filtrage anisotrope
   return { map, chroma, mask, tufts };
 }
 
@@ -473,8 +467,8 @@ function skyTexture(): THREE.CanvasTexture {
     };
     const r = rng(5), away = (x: number) => { const d = Math.abs(x - su); return Math.min(d, w - d); };
     // lointains d'abord (bas sur le ciel, petits, voilés), puis les grands cumulus proches, hors de la trouée du soleil
-    for (let k = 0; k < 18; k++) { const x = r() * w, p = r(); cloud(x, h * (0.492 - 0.045 * p), 44 + p * 60 + r() * 26, 9 + p * 14, 100 + k, 0.72 + p * 0.22); }
-    for (let k = 0; k < 12; k++) { const x = (k + 0.2 + r() * 0.6) / 12 * w, p = r(); if (away(x) < 120) continue; cloud(x, h * (0.468 - 0.17 * p * p), 130 + p * 120 + r() * 60, 40 + p * 36 + r() * 14, 200 + k, 0.98); }
+    for (let k = 0; k < 12; k++) { const x = r() * w, p = r(); cloud(x, h * (0.492 - 0.045 * p), 44 + p * 60 + r() * 26, 9 + p * 14, 100 + k, 0.72 + p * 0.22); }
+    for (let k = 0; k < 8; k++) { const x = (k + 0.2 + r() * 0.6) / 8 * w, p = r(); if (away(x) < 120) continue; cloud(x, h * (0.468 - 0.17 * p * p), 110 + p * 110 + r() * 50, 36 + p * 34 + r() * 12, 200 + k, 0.98); }
     // Soleil : disque net et halo chaud serré (ciel clair : pas de grand voile)
     for (const dx of [0, w]) {
       const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 150);
@@ -530,13 +524,17 @@ function arcadeTexture(): THREE.CanvasTexture {
   t.wrapS = THREE.RepeatWrapping; return t;
 }
 
+// T38 : teinte des vitres peintes. Le masque ORM en fait un métal lisse : cette teinte est donc leur réflectance, claire et à
+// peine bleutée pour renvoyer le ciel (avant : bleu nuit, qui éteignait le reflet).
+const VITRE = ['#7f8c99', '#98a6b2', '#6d7884'];
+
 // Une travée de l'étage noble : mur (sombre s'il est en retrait derrière la colonnade), haute fenêtre et mezzanine.
 function loggiaTexture(dark: boolean): THREE.CanvasTexture {
   const t = canvasTex(256, 512, (g, w, h) => {
     stoneBase(g, w, h, dark ? '#a8946f' : '#d6c298', 4);
     const win = (y: number, hh: number, ww: number, arch: boolean) => {
       g.fillStyle = '#e6d6b0'; g.fillRect(w / 2 - ww / 2 - 9, y - 9, ww + 18, hh + 14);
-      const gl = g.createLinearGradient(0, y, 0, y + hh); gl.addColorStop(0, '#2b3a4d'); gl.addColorStop(0.6, '#465a6c'); gl.addColorStop(1, '#27303c');
+      const gl = g.createLinearGradient(0, y, 0, y + hh); gl.addColorStop(0, VITRE[0]); gl.addColorStop(0.6, VITRE[1]); gl.addColorStop(1, VITRE[2]);
       g.fillStyle = gl; g.fillRect(w / 2 - ww / 2, y, ww, hh);
       if (arch) { g.fillStyle = '#e6d6b0'; g.beginPath(); g.moveTo(w / 2 - ww / 2 - 16, y - 9); g.lineTo(w / 2, y - 34); g.lineTo(w / 2 + ww / 2 + 16, y - 9); g.closePath(); g.fill(); }
       g.strokeStyle = 'rgba(235,225,200,0.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2, y + hh);
@@ -558,7 +556,7 @@ function streetTexture(): THREE.CanvasTexture {
     g.fillStyle = '#6a6e80'; g.fillRect(0, 0, w, 70);                                               // comble en zinc
     for (let j = 0; j < 5; j++) for (let i = 0; i < 2; i++) {
       const x = 36 + i * 128, y = 96 + j * 82, hh = j === 4 ? 64 : 58;
-      g.fillStyle = j === 4 ? '#2a2630' : '#33414f'; g.fillRect(x, y, 56, hh);
+      g.fillStyle = j === 4 ? '#2a2630' : VITRE[1]; g.fillRect(x, y, 56, hh);
       g.fillStyle = 'rgba(255,230,170,0.15)'; g.fillRect(x, y, 24, hh);
       g.strokeStyle = '#efe2c2'; g.lineWidth = 4; g.strokeRect(x - 3, y - 3, 62, hh + 6);
     }
@@ -586,6 +584,86 @@ function waveNormals(): THREE.CanvasTexture {
     g.putImageData(img, 0, 0);
   }, false);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+// La Seine (T38) : eau turquoise qui reflète le ciel, sans passe de rendu supplémentaire. Un seul fragment shader non éclairé,
+// tenu au plus bas coût (revue : le fleuve couvre un quart de l'image depuis un ballon) :
+// - deux lectures d'une texture de pentes qui défilent en sens croisés (coordonnées calculées par sommet, filtrage bilinéaire sur le
+//   mip le plus proche, sans anisotropie) ; l'amplitude baisse avec la distance ;
+// - réflexion au premier ordre en la pente (ni normalisation ni `reflect`) ;
+// - le ciel réfléchi est lu dans une petite image « en dôme » (projection stéréographique de la toile du ciel, calculée une fois au
+//   chargement) : une lecture de texture ordinaire, sans atan ni asin par pixel ; la ville voilée de l'autre rive y est déjà peinte
+//   au ras de l'horizon ;
+// - reflet du mur de quai quand le rayon réfléchi arrive sous son arête (sans division) ; Fresnel plafonné et éclat du soleil par
+//   carrés successifs (aucun `pow`) ; brouillard de la scène.
+const SEINE_Y = -2.6;
+// Pentes des vaguelettes (R, V = pente en x et en y) : seize ondes de directions et de longueurs tirées au sort, à vecteurs d'onde
+// entiers pour que la texture se répète sans couture ; sans la trame régulière de la houle des fontaines (quatre sinus).
+function riverNormals(): THREE.CanvasTexture {
+  const N = 128, r = rng(38), W = Array.from({ length: 16 }, () => { const kx = Math.round((r() - 0.5) * 8), ky = Math.round(1 + r() * 9) * (r() < 0.5 ? -1 : 1); return [kx, ky, r() * 6.283, 1 / Math.hypot(kx, ky)]; });
+  const t = canvasTex(N, N, (g, w, h) => { const img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let dx = 0, dy = 0;
+      for (const [kx, ky, ph, am] of W) { const c = Math.cos((kx * x + ky * y) * 6.283185 / N + ph) * am; dx += c * kx; dy += c * ky; }
+      const i = (y * w + x) * 4; img.data[i] = 128 + dx * 22; img.data[i + 1] = 128 + dy * 22; img.data[i + 2] = 255; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0); }, false);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 1; t.minFilter = THREE.LinearMipmapNearestFilter; return t;
+}
+// Ciel « en dôme » pour le reflet : direction R (R.y ≥ 0) ↔ point R.xz / (1 + R.y) du disque unité. Chaque texel relit la toile du
+// ciel (même projection que la sphère : u = atan(z, −x) / 2π, v = hauteur / 90°), relevée de 4,5° au-dessus du voile pâle de
+// l'horizon ; sous 1 à 5° de hauteur, la teinte de la ville voilée de l'autre rive.
+function skyDome(sky: THREE.Texture, city: [number, number, number]): THREE.CanvasTexture {
+  const src = sky.image as HTMLCanvasElement, sw = src.width, sh = src.height, S = src.getContext('2d')!.getImageData(0, 0, sw, sh).data, N = 256;
+  const t = canvasTex(N, N, (g, w, h) => { const img = g.createImageData(w, h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const px = (i + 0.5) / w * 2 - 1, pz = 1 - (j + 0.5) / h * 2, r2 = Math.min(1, px * px + pz * pz), ry = (1 - r2) / (1 + r2), k = (1 + ry) / Math.max(1, Math.hypot(px, pz));
+      const u = Math.atan2(pz * k, -px * k) / 6.283185, v = Math.min(0.999, Math.asin(ry) / 1.570796 + 0.05);
+      const o = (Math.min(sh - 1, Math.floor((1 - v) * sh)) * sw + Math.floor((u - Math.floor(u)) * sw) % sw) * 4, d = (j * w + i) * 4;
+      const c = Math.min(1, Math.max(0, (ry - 0.02) / 0.065));   // 0 : ville voilée, 1 : ciel
+      for (let q = 0; q < 3; q++) img.data[d + q] = city[q] + (S[o + q] - city[q]) * c;
+      img.data[d + 3] = 255; }
+    g.putImageData(img, 0, 0); });
+  t.anisotropy = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+}
+function riverMaterial(sky: THREE.Texture, sun: THREE.Vector3, bank: number, far: number): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    name: 't38-seine', fog: true,
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tN: { value: riverNormals() }, tDome: { value: skyDome(sky, [143, 163, 184]) }, uT: { value: 0 }, uSun: { value: sun.clone() },
+      uBank: { value: new THREE.Vector2(bank, far) }, uTop: { value: new THREE.Vector2(1.1 - SEINE_Y, -SEINE_Y) },   // hauteur du parapet de la place et du quai opposé au-dessus de l'eau
+      uDeep: { value: new THREE.Color(0x0b6d7c) }, uShallow: { value: new THREE.Color(0x2aa5a4) }, uQuay: { value: new THREE.Color(0xc9b68e) } },   // uQuay : pierre du quai de la place (au soleil) ; le mur d'en face, à l'ombre, en garde 55 %
+    vertexShader: `uniform float uT; varying vec3 vToCam; varying vec4 vUv; varying float vZ;
+#include <fog_pars_vertex>
+void main() { vec4 w = modelMatrix * vec4( position, 1.0 ); vToCam = cameraPosition - w.xyz; vZ = w.z;
+  // les deux lectures de pentes, étirées dans le sens du courant (x), la seconde tournée de 37° ; tout est linéaire : exact par sommet
+  vUv = vec4( w.xz * vec2( 0.021, 0.052 ) + uT * vec2( 0.016, 0.006 ), mat2( 0.8, -0.6, 0.6, 0.8 ) * w.xz * vec2( 0.047, 0.13 ) + uT * vec2( -0.023, 0.031 ) );
+  vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`,
+    fragmentShader: `uniform sampler2D tN; uniform sampler2D tDome; uniform vec3 uSun; uniform vec2 uBank; uniform vec2 uTop; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uQuay;
+varying vec3 vToCam; varying vec4 vUv; varying float vZ;
+#include <common>
+#include <fog_pars_fragment>
+void main() {
+  float d2 = dot( vToCam, vToCam ), inv = inversesqrt( d2 ); vec3 V = vToCam * inv;
+  vec2 sl = ( texture2D( tN, vUv.xy ).xy + texture2D( tN, vUv.zw ).xy - 1.0 ) * ( 0.27 * clamp( 1.0 - d2 * inv * 0.0035, 0.3, 1.0 ) );
+  // normale ( sl.x, 1, sl.y ) non normalisée : produit scalaire et rayon réfléchi au premier ordre en la pente
+  float sv = dot( sl, V.xz ), nv = max( V.y + sv, 0.0 );
+  vec3 R = vec3( 2.0 * nv * sl.x - V.x, abs( V.y + 2.0 * sv ) + 0.002, 2.0 * nv * sl.y - V.z );
+  vec3 refl = texture2D( tDome, R.xz * ( 0.5 / ( 1.0 + R.y ) ) + 0.5 ).rgb;
+  // mur de quai : le rayon réfléchi atteint la berge sous son arête quand R.y × distance à la berge < hauteur × |R.z|
+  bool south = R.z > 0.0;
+  float q = R.y * ( south ? uBank.y - vZ : vZ - uBank.x ) - ( south ? uTop.y : uTop.x ) * abs( R.z );
+  refl = mix( south ? uQuay * 0.55 : uQuay, refl, clamp( q * 2.0 + 0.5, 0.0, 1.0 ) );
+  float f = 1.0 - nv; f *= f; f = 0.03 + 0.62 * f * f;   // Fresnel plafonné : même en incidence rasante (caméra du jeu) l'eau garde sa teinte turquoise
+  vec3 col = mix( mix( uDeep, uShallow, clamp( 0.3 + ( sl.x + sl.y ) * 2.2, 0.0, 1.0 ) * ( 0.3 + 0.7 * nv ) ), refl, f );
+  // éclat du soleil : puissances 32 (halo) et 256 (étincelles) par carrés successifs
+  float sp = max( dot( R, uSun ), 0.0 ); sp *= sp; sp *= sp; sp *= sp; sp *= sp; sp *= sp; float sp32 = sp; sp *= sp; sp *= sp; sp *= sp;
+  col += vec3( 1.0, 0.93, 0.8 ) * ( sp * 5.0 + sp32 * 0.1 );
+  gl_FragColor = vec4( col, 1.0 );
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`,
+  });
 }
 
 
@@ -660,11 +738,15 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })));
   // Reflets : le ciel sert de carte d'environnement aux carrosseries, aux vitres et à l'eau
   const envSrc = envTexture(skyTex);
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(envSrc).texture; pm.dispose(); envSrc.dispose();
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envSrc).texture; scene.environment = env; pm.dispose(); envSrc.dispose();
   scene.environmentIntensity = 0.6;
+  // T38 : `envMapIntensity` d'un matériau n'agit que si la carte lui est donnée en propre (sinon Three.js applique l'intensité de
+  // la scène). Les matières qui doivent refléter le ciel la reçoivent donc explicitement : métal et dorures ici, vitres des palais,
+  // eau des fontaines plus bas, carrosseries et vitres dans cars.ts (qui lit `scene.environment`).
+  vcMetal.envMap = env;
 
-  // Lumière d'été (T36) : soleil chaud et fort à 30°, ciel bleu en appoint ; l'ombre ne garde qu'un tiers de la lumière, teintée de bleu
-  scene.add(new THREE.HemisphereLight(0xb4d0ff, 0x9c8a68, 0.5));
+  // Lumière d'été (T36) : soleil chaud et fort à 30°, ciel bleu en appoint ; l'ombre ne garde qu'un tiers de la lumière, à peine refroidie (revue : la pierre à l'ombre virait au bleu ardoise)
+  scene.add(new THREE.HemisphereLight(0xd0dcf2, 0xa8946e, 0.5));
   const sun = new THREE.DirectionalLight(0xffe9c8, 2.7);
   const sunDir = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
@@ -675,7 +757,14 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const tex = { arcade: arcadeTexture(), loggia: loggiaTexture(true), wall: loggiaTexture(false), street: streetTexture() };
   const orm = { loggia: glassMask(256, 512, LOGGIA_GLASS), street: glassMask(256, 512, STREET_GLASS) };
   const glazed = (map: THREE.CanvasTexture, mask: THREE.CanvasTexture, n: number) => { const m = mask.clone(); m.repeat.x = n; m.needsUpdate = true;
-    const t = map.clone(); t.repeat.x = n; t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, roughnessMap: m, metalnessMap: m, roughness: 1, metalness: 1, envMapIntensity: 1.4 }); };
+    const t = map.clone(); t.repeat.x = n; t.needsUpdate = true; const mat = new THREE.MeshStandardMaterial({ map: t, roughnessMap: m, metalnessMap: m, roughness: 1, metalness: 1 });
+    // T38 : le reflet du ciel n'est renforcé que sur les vitres (métal du masque) ; la pierre garde l'éclairage d'ambiance de la scène
+    // et la normale des vitres est relevée vers le ciel : vues de loin, à l'horizontale, elles renverraient sinon la bande d'horizon
+    // de la carte (façades, arbres) au lieu du bleu ; l'astuce ne coûte qu'une addition par pixel de façade.
+    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal = normalize( normal + ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * ( ${VITRE_LEVEE.toFixed(2)} * metalnessFactor ) );`)
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectSpecular *= 1.0 + ${VITRE_REFLET.toFixed(2)} * metalnessFactor;\n#include <aomap_fragment>`); };
+    mat.customProgramCacheKey = () => 'vitres'; mat.name = 't38-vitres'; return mat; };
   const rep = (t: THREE.CanvasTexture, n: number) => { const c = t.clone(); c.repeat.x = n; c.needsUpdate = true; return c; };
   const lam = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const stone = lam(0xe2d0a8), slate = lam(0x596074);
@@ -694,9 +783,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask };
     sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
       .replace('#include <map_fragment>', `
-	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta (ycc.ts ; second canal libre depuis T36)
-	vec2 gF = texture2D( map, vMapUv ).rg, gH = texture2D( groundC, vMapUv ).rg;
-	diffuseColor.rgb *= groundLin( gF.r, gF.g, gH.r );
+	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta (ycc.ts)
+	vec2 gF = texture2D( map, vMapUv ).rg;
+	diffuseColor.rgb *= groundLin( gF.r, gF.g, texture2D( groundC, vMapUv ).r );
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	vec4 mk = texture2D( matMask, vMapUv );
 	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
@@ -736,9 +825,18 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const ground = new THREE.Mesh(mergeGeometries([...raisedTops(holes), holes.length ? holedRect(WORLD.halfW, WORLD.halfH, holes) : new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   add(kerbGeometry(), vcFlat);   // bordures de granit : un seul maillage pour toute la place
-  const farShape = new THREE.Shape(); farShape.absarc(0, 0, 580, 0, Math.PI * 2, false);
-  for (const h of holes) farShape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
-  const far = new THREE.Mesh(holes.length ? new THREE.ShapeGeometry(farShape, 12) : new THREE.CircleGeometry(580, 48), lam(0xb3b0a6)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; scene.add(far);   // disque : l'horizon de la ville (anneau à 560 m) se pose sur son bord
+  // Sol lointain : dodécagone de 580 m (l'horizon de la ville, anneau à 560 m, se pose sur son bord). T38 : il couvrait le
+  // fleuve ; il est maintenant coupé en deux le long des berges (calotte nord avec la place, calotte sud) et la Seine coule entre.
+  const farRing = Array.from({ length: 12 }, (_, k) => new THREE.Vector2(580 * Math.cos(k * Math.PI / 6), 580 * Math.sin(k * Math.PI / 6)));
+  const cap = (y0: number, north: boolean) => { const out: THREE.Vector2[] = [], inside = (q: THREE.Vector2) => north ? q.y >= y0 : q.y <= y0;
+    farRing.forEach((q, k) => { const r = farRing[(k + 1) % 12], qi = inside(q); if (qi) out.push(q); if (qi !== inside(r)) out.push(new THREE.Vector2(q.x + (r.x - q.x) * (y0 - q.y) / (r.y - q.y), y0)); });
+    return new THREE.Shape(out); };
+  const farNorth = cap(OSM_REF.south.bankY, true), farSouth = cap(OSM_REF.south.farBankY, false);
+  for (const h of holes) farNorth.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  // mur de quai de la rive opposée (face tournée vers la place), dans le même maillage : posé dans celui du pont, il en élargissait
+  // la sphère englobante à 580 m et le pont n'était plus jamais écarté par le frustum (+1 draw call dans toutes les vues)
+  const farWall = new THREE.PlaneGeometry(1120, 3).rotateX(-Math.PI / 2).translate(0, OSM_REF.south.farBankY, -1.5);
+  const far = new THREE.Mesh(mergeGeometries([new THREE.ShapeGeometry([farNorth, farSouth]), farWall])!, lam(0xb3b0a6)); far.rotation.x = -Math.PI / 2; far.position.y = -0.06; far.name = 't38-sol-lointain'; scene.add(far);
 
   // --- Obélisque ---
   // Marches et plateforme de granit pâle, corniche grise, bande claire des appareils d'éclairage au pied du fût (T16 D-4)
@@ -777,7 +875,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // T16 D-4 + T7 : figures de bronze brun-vert et dorures (un maillage par fontaine), mur à pilastres et pommes de pin, margelle mouillée,
   // eau sombre à double houle, nappes qui tombent des vasques et écume (un maillage pour les deux fontaines), embruns en points.
   const waves = waveNormals(); waves.repeat.set(3, 3);
-  const water = new THREE.MeshStandardMaterial({ color: 0x2c5658, metalness: 0.05, roughness: 0.05, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.18, 0.18), envMapIntensity: 1.5 });
+  const water = new THREE.MeshStandardMaterial({ color: 0x2c5658, metalness: 0.05, roughness: 0.05, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.18, 0.18), envMap: env, envMapIntensity: 1.5 });
   // seconde lecture de la carte de houle, tournée et à une autre échelle : la répétition disparaît et l'eau semble bouger dans deux sens
   water.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
     'vec3 mapN = ( texture2D( normalMap, vNormalMapUv ).xyz + texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 1.7 + 0.31 ).xyz ) - 2.0; mapN.z = max( mapN.z, 0.4 );'); };
@@ -794,7 +892,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   }
   // figures sculptées de près (≤ 20 m du centre du bassin, ~10 m du bord), figures simples au-delà : toujours deux draw calls pour les deux fontaines (T7)
   lodSet(fMetal.near, fMetal.far, fountains.map(f => T(f.x, 0, -f.y, 0)), 20);
-  const fall = curtainTexture();
+  const fall = curtainTexture(); fall.name = 'nappe-fontaine';
   add(mergeGeometries(curtains)!, new THREE.MeshBasicMaterial({ map: fall, color: 0xe4f0f2, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   // Embruns : jet central, jets des poissons, brume au pied des nappes (un nuage de points, positions recalculées à chaque image)
   const PER = 12, MIST = 24, nSpray = fountains.length * (PER + MIST) + mouths.length * PER;
@@ -860,16 +958,15 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const postXY = [...EDGE_LAMPS.filter(p => !isB(p)).map(([x, y]) => [x, y, groundAt(x, y)]), ...SCENERY_LAMPS.map(([x, y]) => [x, y, 0])];
   const posts = postXY.map(([x, y, z]) => T(x, z, -y, x * 0.37 + y));
   lodSet(lampA(), lampAFar(), posts, 26);
-  const candXY = EDGE_LAMPS.filter(isB), glowXYZ: [number, number, number][] = [], glowCol: number[] = [], cands: THREE.Matrix4[] = [];
+  const candXY = EDGE_LAMPS.filter(isB), cands: THREE.Matrix4[] = [];
   const ornGeo: THREE.BufferGeometry[] = [];
   for (const [x, y] of candXY) { const z = groundAt(x, y), a = Math.abs(y) < 18 ? Math.PI / 2 : 0;   // bras parallèles à la grille ou à la façade
-    cands.push(T(x, z, -y, a));
-    for (const [dx, h] of CANDELABRA_GLOWS) glowXYZ.push([x + dx * Math.cos(a), z + h, -y - dx * Math.sin(a)]); }
+    cands.push(T(x, z, -y, a)); }
   lodSet(candelabra(), candelabraFar(), cands, 26);
   // Lanternes à console en fer forgé sous les arcades des deux palais nord, une pile sur deux
   { const fz = -OSM_REF.north.facadeY + 0.43, pal = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2;
     for (const sx of [-1, 1]) for (let i = 1; i < 17; i += 2) { const x = sx * pal - 48 + i * (96 / 17);
-      ornGeo.push(consoleLantern().translate(x, 0, fz)); glowXYZ.push([x, CONSOLE_GLOW[1], fz + CONSOLE_GLOW[0]]); } }
+      ornGeo.push(consoleLantern().translate(x, 0, fz)); } }
   // Scène du concert (T24, client/src/concert.ts) : fusionnée ici, aucun appel de dessin en plus ; ses projecteurs rejoignent les lueurs
   const stage = stageGeo(); ornGeo.push(stage.geo);
   add(mergeGeometries(ornGeo)!, vcMetal);
@@ -911,15 +1008,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff0dc, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); scene.add(halo);
-  // Iodures 2800 K partout ; quelques vieux sodium 2000 K, plus orangés, côté Champs-Élysées (décor ouest)
-  const v3 = new THREE.Vector3();
-  lamps.forEach(m => { v3.setFromMatrixPosition(m); glowXYZ.push([v3.x, v3.y + ROSTRAL_GLOW, v3.z]); });
-  posts.forEach(m => { v3.setFromMatrixPosition(m); glowXYZ.push([v3.x, v3.y + LAMP_A_GLOW, v3.z]); });
-  for (const [x, , z] of glowXYZ) glowCol.push(x < -WORLD.halfW - 0.5 && Math.round(z) % 3 !== 0 ? 1 : 0);
-  const lg = new THREE.BufferGeometry(), lc = new Float32Array(glowXYZ.length * 3); let lcAll = lc;
-  glowCol.forEach((k, i) => lc.set(k ? [1, 0.68, 0.36] : [1, 1, 1], i * 3));
-  { const n0 = glowXYZ.length; stage.glows.forEach(p => { glowXYZ.push(p); glowCol.push(0); }); const l2 = new Float32Array(glowXYZ.length * 3); l2.set(lc); stage.tints.forEach((t, k) => l2.set(t, (n0 + k) * 3)); lcAll = l2; }
-  lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(glowXYZ.flat()), 3)); lg.setAttribute('color', new THREE.BufferAttribute(lcAll, 3));
+  // Lueurs : en plein jour (T36) les candélabres, lanternes et colonnes rostrales sont éteints ; seuls les projecteurs de la
+  // scène du concert gardent leur halo
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(stage.glows.flat()), 3)); lg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(stage.tints.flat()), 3));
   scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: glowTex, color: 0xffcf8a, vertexColors: true, size: 3.0, sizeAttenuation: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
 
   // --- Mobilier urbain fixe (T16 D-3, positions réelles) : un seul maillage fusionné à couleurs de sommets ---
@@ -1016,10 +1108,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   add(new THREE.PlaneGeometry(RUE * 2, 300 + WORLD.halfH + zF).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, (zF - 300 - WORLD.halfH) / 2);
 
   // --- Sud : quai, pont, fleuve, palais à colonnade sur l'autre rive ---
-  const riverWaves = waves.clone(); riverWaves.repeat.set(60, 8); riverWaves.needsUpdate = true;
-  const river = new THREE.MeshStandardMaterial({ color: 0x4f7886, metalness: 0.4, roughness: 0.12, normalMap: riverWaves, normalScale: new THREE.Vector2(0.5, 0.5) });
   const BANK = -OSM_REF.south.bankY, FAR = -OSM_REF.south.farBankY, BW = EDGE.bridgeHalf;   // berge, rive opposée, demi-largeur du pont
-  add(new THREE.PlaneGeometry(1400, FAR - BANK + 14).rotateX(-Math.PI / 2), river, 0, -3.5, (BANK + FAR) / 2);
+  const river = riverMaterial(skyTex, sunDir, BANK, FAR);
+  const riverMesh = add(new THREE.PlaneGeometry(1400, FAR - BANK + 14).rotateX(-Math.PI / 2), river, 0, SEINE_Y, (BANK + FAR) / 2); riverMesh.name = 't38-seine';
   const BL = FAR - WORLD.halfH + 4;
   add(colored([[box(BW * 2, 4, BL, 0, -1.9, 0), 0xd3c198], [box(0.8, 1.1, BL, BW - 0.4, 0.55, 0), 0xe0cea6], [box(0.8, 1.1, BL, -BW + 0.4, 0.55, 0), 0xe0cea6]]), vcFlat, 0, 0, WORLD.halfH + BL / 2);
   for (const sx of [-1, 1]) add(colored([[box(340, 5, BANK - WORLD.halfH + 1, 0, -2.5, 0), 0xc9b68e], [box(340, 1.1, 0.8, 0, 0.55, (BANK - WORLD.halfH) / 2), 0xe0cea6]]), vcFlat, sx * (BW + 170), 0, (BANK + WORLD.halfH) / 2);
@@ -1109,7 +1200,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     hater() { for (let j = jobs.shift(); j; j = jobs.shift()) fais(j); fini(); },
     // Ombre dynamique coupée sans toucher à la lumière (T34) : changer `castShadow` ferait recompiler tous les programmes éclairés
     // en plein jeu (+35 mesurés). La carte d'ombre n'est plus redessinée et son effet est mis à zéro : aucun programme ne change.
-    setShadows(on) { renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = on; sun.shadow.intensity = on ? 1 : 0; },
+    setShadows(on) { OMBRE_CENTRE.on = on; renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = on; sun.shadow.intensity = on ? 1 : 0; },
     props,
     // Renverse un potelet ou un feu dans la direction du choc (dx, dy)
     // Une barrière (objet long) bascule par-dessus son pied, de travers au choc : direction ramenée sur sa normale.
@@ -1129,7 +1220,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
         const im = meshes[q.kind]; im.setMatrixAt(slot[i], dm); im.instanceMatrix.needsUpdate = true;
         if (a >= 1) falling.splice(k, 1);
       }
-      fl.update(t); waves.offset.set(t * 0.05, t * 0.035); riverWaves.offset.set(t * 0.02, t * 0.05); fall.offset.y = (t * 0.9) % 1;
+      fl.update(t); waves.offset.set(t * 0.05, t * 0.035); fall.offset.y = (t * 0.9) % 1;
+      river.uniforms.uT.value = t % 1000;   // période de 1000 s : les quatre défilements (0,016 ; 0,006 ; 0,023 ; 0,031 par seconde) y font un nombre entier de tours, sans saut
       for (const f of lods) f(px, py);
       // Embruns : gouttes sur des paraboles, recyclées en boucle ; brume qui monte et s'étale au pied de la nappe basse
       let n = 0; const sp = (x: number, y: number, z: number) => { sprayPos[n++] = x; sprayPos[n++] = y; sprayPos[n++] = z; };
@@ -1149,9 +1241,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
 export interface WalkerVisual { root: THREE.Group; body: THREE.Group; legL: THREE.Object3D; legR: THREE.Object3D; armL: THREE.Object3D; armR: THREE.Object3D }
 
+// Tache d'ombre : ellipse pleine à bord assez franc (T36 : soleil net), de la teinte des ombres peintes
 let _blob: THREE.CanvasTexture | null = null;
 export function blobTex(): THREE.CanvasTexture {
-  return _blob ??= canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(25,15,40,0.8)'); gr.addColorStop(1, 'rgba(25,15,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  return _blob ??= canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 20, 32, 32, 31); gr.addColorStop(0, `rgba(${OMBRE_RGB},1)`); gr.addColorStop(1, `rgba(${OMBRE_RGB},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
 }
 function blobShadow(w: number, d: number, a = 0.5): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: a }));
