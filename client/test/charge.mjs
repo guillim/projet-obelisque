@@ -1,5 +1,6 @@
 // T11 : mesure du chargement et de la mémoire des textures (SwiftShader : temps relatifs seulement).
-// Usage : node test/charge.mjs [chemin de index.html] [--profil] [--n=3]
+// Usage : node test/charge.mjs [chemin de index.html] [--profil] [--n=3] [--tour]
+//  - --tour : mémoire GPU après une vraie partie (mode « #boucle » : départ, émote, câlin, voiture, tour de la place par une grille de 30 m)
 //  - mémoire GPU : chaque texture WebGL créée (taille, format interne, niveaux de mip), somme en Mo ; tampons de rendu à part ;
 //  - temps : HTML + analyse du script (jusqu'à la marque « obelisque:debut »), construction de la scène, des personnes, du reste,
 //    première image (premier rappel d'animation : compilation des nuanceurs et envoi des textures compris) ;
@@ -7,7 +8,7 @@
 //    (à lancer sur une construction non minifiée : npx vite build --minify false --outDir <dossier>).
 import { chromium } from 'playwright';
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html';
-const PROFIL = args.includes('--profil'), N = +(args.find(a => a.startsWith('--n='))?.slice(4) ?? 3);
+const PROFIL = args.includes('--profil'), TOUR = args.includes('--tour'), N = +(args.find(a => a.startsWith('--n='))?.slice(4) ?? 3);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 // Journal des textures : enveloppe le contexte WebGL2 avant que la page ne le crée
@@ -45,9 +46,19 @@ for (let r = 0; r < N; r++) {
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(hook);
   let cdp = null; if (PROFIL) { cdp = await ctx.newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 50 }); await cdp.send('Profiler.start'); }
-  await p.goto('file://' + file);
+  await p.goto('file://' + file + (TOUR ? '#boucle' : ''));
   await p.waitForFunction(() => window.__frames.length >= 3, null, { timeout: 120000 });
+  // T34 : le préchauffage (constructions différées finies, tout envoyé au GPU) marque « obelisque:pret » ; une construction plus
+  // ancienne ne le marque pas : on attend alors comme avant
+  await p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(1500);   // images des personnes (décodage asynchrone) puis quelques images
+  if (TOUR) {   // mémoire d'une vraie partie : départ, émote, câlin au Mannequin, voiture, puis la grille de 30 m sur toute la place
+    await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 60000 });
+    const g = f => p.evaluate(f), pres = () => g(() => { const G = window.__game, r = G.remotes()[0]; G.setWalker({ x: r.x - 0.9, y: r.y, vx: 0, vy: 0, h: 0 }, 0); });
+    await p.waitForTimeout(600); await g(() => window.__game.emote(0)); await pres(); await p.waitForTimeout(500); await g(() => window.__game.hug()); await p.waitForTimeout(2500);
+    await g(() => { const G = window.__game, c = G.cars[0]; G.setWalker({ x: c.x + 1.6, y: c.y, vx: 0, vy: 0, h: 0 }, 0); }); await p.waitForTimeout(600); await g(() => window.__game.enter()); await p.waitForTimeout(1200); await g(() => window.__game.exit()); await p.waitForTimeout(600);
+    let k = 0; for (let y = -165; y <= 165; y += 30) for (let x = -100; x <= 100; x += 33) { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [x, y, (k++ % 4) * 1.57]); await p.waitForTimeout(450); }
+  }
   const prof = cdp ? (await cdp.send('Profiler.stop')).profile : null;
   const m = await p.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0], mk = Object.fromEntries(performance.getEntriesByType('mark').map(e => [e.name, e.startTime]));
@@ -72,8 +83,10 @@ console.log('Tampons de rendu :', JSON.stringify(r0.rbs));
 const k = (a, b) => runs.map(r => +((r.mk[b] ?? NaN) - (a === 0 ? 0 : r.mk[a] ?? NaN)).toFixed(0));
 console.log('HTML reçu (ms)', runs.map(r => r.html));
 for (const [lab, a, z] of [['jusqu’au début du script', 0, 'obelisque:debut'], ['scène (buildScene)', 'obelisque:debut', 'obelisque:scene'], ['personnes (buildPeople)', 'obelisque:scene', 'obelisque:personnes'], ['reste du module', 'obelisque:personnes', 'obelisque:fin']]) console.log(lab, k(a, z));
+console.log('préchauffage : fin du script → prêt à jouer (ms)', k('obelisque:fin', 'obelisque:pret'));
 console.log('premières images (ms)', JSON.stringify(runs.map(r => r.frames)));
 console.log('fin de la première image depuis la navigation (ms)', runs.map(r => r.ready));
+console.log('prêt à jouer depuis la navigation (ms)', runs.map(r => +(r.mk['obelisque:pret'] ?? NaN).toFixed(0)));
 if (PROFIL) for (const r of runs) console.log(JSON.stringify(r.fn));
 const errs = runs.flatMap(r => r.errs); if (errs.length) { console.log('ERREURS', errs); process.exitCode = 1; }
 await b.close();

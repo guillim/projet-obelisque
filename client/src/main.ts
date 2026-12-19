@@ -30,6 +30,7 @@ import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH
 import { applyKick, countKick, KICK_IMPACT, KICK_REACH, KICK_STEP, pickKickTarget } from '@shared/kick';
 import { pickTakeTarget, shielded, takeable, RISE_RATE, TAKE_CD, TAKE_GRAB, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE, TAKE_SAFE_NET } from '@shared/takedown';
 import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, duoAim, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
+import { indicateur, prechauffer, type Chauffe } from './prechauffe';
 import { initInput, keyAction, keyBalloon, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, slap, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
@@ -37,6 +38,8 @@ import { claim, claimAi, connect, net, sampleRemotes, sendBalloon, sendEmote, se
 
 performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
 const TEST = location.hash === '#test';
+// T34 : « #boucle » = les crochets de test (window.__game) avec la vraie boucle d'animation et le vrai démarrage (test/demarrage.mjs)
+const BOUCLE = location.hash === '#boucle';
 const DT = 1 / 60;
 const TOUCH_MS = 1500;      // durée pendant laquelle je simule une voiture libre que je viens de pousser
 
@@ -1455,12 +1458,16 @@ function render(alpha: number, dt: number): void {
 
 // --- Résolution dynamique : on baisse la finesse plutôt que de perdre en fluidité ---
 let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true, crowdShown = PED_AMB;
+let gardeOn = true;   // tests (#boucle) : garde-fou coupé pour mesurer le coût d'image à réglages constants
 refreshPedOn();
 function perf(now: number): void {
   frames++;
   if (now - fpsT < 1000) return;
   const fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
   fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}`;
+  // T34 : le garde-fou ne juge que le jeu lui-même, pas le chargement derrière l'écran d'accueil (constructions différées,
+  // préchauffage) : avant le départ, rien ne baisse ; debut() remet les compteurs à zéro
+  if (!gardeOn || !started) { lowStreak = 0; return; }
   lowStreak = fps < 50 ? lowStreak + 1 : 0;
   if (lowStreak >= 2 && pixelRatio > PR_MIN) {
     pixelRatio = Math.max(PR_MIN, pixelRatio - 0.125); renderer.setPixelRatio(pixelRatio); resize(); lowStreak = 0;
@@ -1487,12 +1494,42 @@ function frame(now: number): void {
     updateConcert(Math.hypot(fs.x - STAGE.x, fs.y - STAGE.y), concertClock());
     hud(now);
   }
-  render(started ? acc / DT : 1, dt);
+  // T34 : rien n'est dessiné avant la fin du préchauffage (l'écran d'accueil couvre tout) : les constructions différées ne
+  // partagent pas le fil avec des images que personne ne voit, et la toute première image est celle du préchauffage
+  if (pret) render(started ? acc / DT : 1, dt);
   perf(now);
 }
 
 // Nom tiré au sort (revue T23 : aucun texte libre) ; le serveur n'accepte que les noms du générateur de shared/names.ts
+// T34 — préchauffage : le jeu ne part que lorsque tout est déjà au GPU (prechauffe.ts). Si l'on touche avant, un indicateur
+// s'affiche, les constructions différées sont finies d'une traite et le jeu part dès que c'est prêt.
+let pret = TEST, attente: (() => void) | null = null, chauffe: Chauffe | null = null;
+const charge = indicateur();
+function chauffer(): void {
+  try {
+    nowMs = performance.now(); syncNet(nowMs);      // hors ligne : le Mannequin existe déjà (son étiquette de nom part au GPU avec le reste)
+    render(1, 0);                                   // état du jeu à jour (niveaux de détail, poses) avant l'image forcée
+    chauffe = prechauffer(renderer, scene, camera);
+    hudTick = 2; hud(performance.now()); drawMap(); // premier tracé de l'ATH et de la carte
+    render(1, 0);                                   // une image normale par-dessus : l'image forcée n'est jamais présentée
+  } catch (e) { console.error(e); }                 // quoi qu'il arrive, le jeu part
+  pret = true; performance.mark('obelisque:pret');
+  if (attente) { const f = attente; attente = null; charge.cacher(); f(); }
+}
+/** Vrai si le jeu peut partir ; sinon retient le départ (le dernier demandé) et montre l'indicateur. */
+function quandPret(f: () => void): boolean {
+  if (pret) return true;
+  attente = f; charge.montrer();
+  // laisse l'indicateur se peindre (deux images), puis finit les constructions différées sans attendre leur rythme de fond
+  requestAnimationFrame(() => requestAnimationFrame(() => world.hater()));
+  return false;
+}
+/** Remise à zéro des mesures au départ : la première seconde jugée par le garde-fou est une seconde de jeu. */
+function debut(): void { frames = 0; fpsT = last = performance.now(); lowStreak = 0; acc = 0; }
+
 function begin(name: string): void {
+  if (!quandPret(() => begin(name))) return;
+  debut();
   me.name = isName(name) ? name : randomName(Math.random);
   try { localStorage.setItem('obelisque.name', me.name); } catch { /* ignoré */ }
   started = true; el('start').style.display = 'none';
@@ -1513,10 +1550,10 @@ canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 performance.mark('obelisque:fin');
 let testClock: number | null = null;
-if (TEST) {
+if (TEST || BOUCLE) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
-    cars: carStates, walker, lap, net, npcTrace, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
+    cars: carStates, walker, lap, net, npcTrace, renderer, scene, started: () => started, perfEtat: () => ({ pixelRatio, shadowsOn, crowdShown, specShown }), pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
     begin: (name: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } begin(name); },
     setProfile: (pf: number) => { myProfile = pf; people.look(SLOT_ME, pf, me.color); }, people,
     // Avance le jeu de n pas de simulation, réseau compris.
@@ -1551,6 +1588,8 @@ if (TEST) {
     duoAll: () => duos.map(d => ({ from: d.from, to: d.to, ox: d.ox, oy: d.oy, h: d.h, el: +duoEl(d).toFixed(3), t: +duoTime(duoEl(d), d.pe).toFixed(3), choke: d.pe >= 0, taps: d.taps, freed: d.freed })),
     duoCam: () => +duoCamK().toFixed(4), pedDuo: (i: number) => peds[i].duo, meDuo: () => meBody.duo, dummyDuo: () => dummyBody.duo, npcDuo, canTake: () => body.classList.contains('cantake'), safeUntil, dummyPunch: (c = 0) => dummyAct('punch', c), dummyTakedown: () => dummyAct('take'),
   };
+}
+if (TEST) {
   el('start').style.display = 'none'; started = true;
   render(1, 1 / 60);
-} else requestAnimationFrame(frame);
+} else { requestAnimationFrame(frame); void Promise.all([world.ready, people.ready]).then(chauffer); }

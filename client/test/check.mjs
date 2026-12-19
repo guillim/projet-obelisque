@@ -42,6 +42,7 @@ const STEPS = [
   { name: 'dorures', cmd: node('dorures') },
   { name: 'saison', cmd: node('saison') },
   { name: 'hud', cmd: node('hud') },
+  { name: 'demarrage', cmd: node('demarrage') },   // T34 : rien de neuf au GPU après le départ, indicateur de chargement
   { name: 'perf', cmd: node('perf') },
   { name: 'charge', cmd: node('charge') },
   { name: 'multi', cmd: node('multi') },

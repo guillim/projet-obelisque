@@ -653,7 +653,9 @@ function windowFrames(): Part[] {
   return P;
 }
 
-export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void }
+export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void;
+  /** T34 : résolue quand les constructions différées (figures sculptées, niveaux proches) sont finies ; hater() les finit tout de suite. */
+  ready: Promise<void>; hater(): void }
 
 export function buildScene(renderer: THREE.WebGLRenderer): World {
   const scene = new THREE.Scene();
@@ -1083,6 +1085,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0, k = 0;
       trees.forEach((m, i) => { bc.setScalar(bark[i]); if (Math.hypot(txy[i][0] - px, txy[i][1] - py) < 50) { wn.setMatrixAt(n, m); wn.setColorAt(n++, bc); } else { wf.setMatrixAt(k, m); wf.setColorAt(k++, bc); } });
       wn.count = n; wf.count = k; for (const w of [wn, wf]) { w.instanceMatrix.needsUpdate = true; if (w.instanceColor) w.instanceColor.needsUpdate = true; } };
+    // T34 : couleur par instance créée d'emblée sur les deux niveaux (sinon le premier arbre proche crée un tampon et change de programme en plein jeu)
+    wn.setColorAt(0, bc); wf.setColorAt(0, bc);
     f(0, 0); lods.push(f); }
   // Ramilles sur les 170 arbres les plus proches de la place seulement (les arbres sont triés par distance au bord) : derrière
   // les premiers rangs, les cartes à alpha s'empilaient pour rien et leur remplissage coûtait cher (mesure de D-5).
@@ -1111,6 +1115,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0;
       for (let i = 0; i < lm.length; i++) if (Math.abs(lxy[i][0] - px) < 16 && Math.abs(lxy[i][1] - py) < 16) { leafMesh.setMatrixAt(n, lm[i]); leafMesh.setColorAt(n++, lcol.setScalar(lc[i])); }
       leafMesh.count = n; leafMesh.instanceMatrix.needsUpdate = true; if (leafMesh.instanceColor) leafMesh.instanceColor.needsUpdate = true; };
+    leafMesh.setColorAt(0, lcol);   // T34 : idem, avant la première ramille proche
     f(0, 0); lods.push(f); }
 
   // --- Tags abstraits (T16 D-5) : bas des guérites noircies et mur des Tuileries ; un seul maillage, aucun texte lisible ---
@@ -1142,11 +1147,13 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const off = new THREE.Vector3();
   // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent
   const jobs: (() => unknown)[] = [SCULPT.triton, SCULPT.nereid, SCULPT.statue, ...later];
-  const run = () => { const j = jobs.shift(); if (j) { j(); setTimeout(run, 16); } };
+  let fini!: () => void; const ready = new Promise<void>(r => { fini = r; });
+  const run = () => { const j = jobs.shift(); if (j) { j(); setTimeout(run, 16); } else fini(); };
   setTimeout(run, 0);
 
   return {
-    scene,
+    scene, ready,
+    hater() { for (let j = jobs.shift(); j; j = jobs.shift()) j(); fini(); },
     setShadows(on) { sun.castShadow = on; },
     props,
     // Renverse un potelet ou un feu dans la direction du choc (dx, dy)
