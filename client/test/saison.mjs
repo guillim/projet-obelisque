@@ -1,7 +1,8 @@
 // Usure et saison (T16 D-5, été depuis T36) : guérites propres / noircies, balustrades (coulures, section manquante), arbres en
 // feuilles, sol sec, herbes folles, ombres cuites, tags, drapeaux, grue, ciel bleu à cumulus ; vues larges ; budget par vue de jeu.
 // Contrôles (T36–T37) : couronnes d'arbres et leur bascule de niveau à 36 m, plus de ramilles ni de feuilles mortes, ombre cuite
-// de l'obélisque lisible, ciel bleu au-dessus des nuages, soleil à 30°, rendu des tons.
+// de l'obélisque lisible, ciel bleu au-dessus des nuages, soleil à 30°, rendu des tons ; revue : taches d'ombre allongées des
+// personnes et des voitures sans ombre dynamique (et quand le garde-fou la coupe), lampes éteintes en plein jour.
 // Usage : node test/saison.mjs [suffixe] [chemin de index.html]  → ../qa/sai-*.jpg ; sort en erreur sur erreur de page.
 import { chromium } from 'playwright';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
@@ -56,7 +57,7 @@ check('couronnes détaillées seulement à moins de 36 m : aucune depuis l\'obé
 // Ombre cuite de l'aiguille de l'obélisque : à 20 m de haut, l'ombre tombe à 20 × 1,7 m dans l'axe (0,92 ; 0,39) ; témoin à 5 m de côté
 const sol = (x, y) => p.evaluate(([x, y, f]) => { window.__game.shot(x, 9, -y, x, 0, -y - 0.3, 30); return new Function('return (' + f + ')()')(); }, [x, y, centre.toString()]);
 const L = 20 * 1.7, o = await sol(0.92 * L, 0.39 * L), t = await sol(0.92 * L - 0.39 * 5, 0.39 * L + 0.92 * 5), lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
-check('ombre cuite de l\'obélisque nette sur le sol (au plus 70 % de la luminance du sol éclairé voisin, et bleutée)', lum(o) < 0.7 * lum(t) && o[2] - o[0] > t[2] - t[0], `ombre ${o} témoin ${t}`);
+check('ombre cuite de l\'obélisque nette sur le sol (au plus 70 % de la luminance du sol éclairé voisin, et moins chaude que lui)', lum(o) < 0.7 * lum(t) && o[2] - o[0] > t[2] - t[0], `ombre ${o} témoin ${t}`);
 // Ciel : au nord, à 60° de hauteur (au-dessus des cumulus), bleu franc ; soleil à 30° ; rendu des tons neutre
 const ciel = await p.evaluate(f => { window.__game.shot(40, 2, -40, 40, 2 + 100 * Math.tan(Math.PI / 3), -140, 20); return new Function('return (' + f + ')()')(); }, centre.toString());
 check('ciel bleu saturé au-dessus des nuages', ciel[2] > ciel[0] + 70 && ciel[2] > 150, `rgb ${ciel}`);
@@ -64,6 +65,21 @@ const lum2 = await p.evaluate(() => { const g = window.__game; let s = null; g.s
   const d = s.position.clone().sub(s.target.position).normalize(); return { elev: Math.asin(d.y) * 180 / Math.PI, tm: g.renderer.toneMapping, expo: g.renderer.toneMappingExposure }; });
 check('soleil entre 28 et 33° au-dessus de l\'horizon', lum2.elev > 28 && lum2.elev < 33, lum2.elev.toFixed(1) + '°');
 check('rendu des tons neutre (7), exposition entre 0,9 et 1,25', lum2.tm === 7 && lum2.expo >= 0.9 && lum2.expo <= 1.25, JSON.stringify(lum2));
-console.log(JSON.stringify(out), errs.length ? errs : 'sans erreur', bad ? `${bad} contrôle(s) en échec` : '6 contrôles ok');
+// Taches d'ombre (revue de T36) : qui ne porte pas d'ombre dynamique allonge sa tache à l'opposé du soleil (0,92 ; 0,39).
+// Colonne 0 de la matrice d'instance = grand axe de la tache (repère de rendu : x, y, -y de la simulation).
+const taches = (nom, off) => p.evaluate(([nom, off]) => { const g = window.__game, c = g.cars[0]; g.world.setShadows(!off); g.setWalker({ x: c.x + 5, y: c.y - 4, h: 0, vx: 0, vy: 0 }, 0); g.step(1); g.render();
+  const m = g.scene.getObjectByName(nom), a = m.instanceMatrix.array, out = [];
+  for (let k = 0; k < m.count; k++) { const o = k * 16, lx = Math.hypot(a[o], a[o + 1], a[o + 2]), lz = Math.hypot(a[o + 8], a[o + 9], a[o + 10]); out.push([lx, lz, a[o] / lx, -a[o + 2] / lx]); }
+  g.world.setShadows(true); return out; }, [nom, off]);
+const pOn = await taches('ombres-personnes', false), pOff = await taches('ombres-personnes', true), longue = t => t[0] > 2.5, versOmbre = t => Math.abs(t[2] - 0.92) < 0.02 && Math.abs(t[3] - 0.39) < 0.02;
+check('personnes : une seule tache de contact par personne à ombre dynamique, les autres allongées à l\'opposé du soleil', pOn.filter(t => !longue(t)).length >= 1 && pOn.filter(t => !longue(t)).length <= 6 && pOn.filter(longue).length >= 10 && pOn.filter(longue).every(versOmbre),
+  `${pOn.length} taches, ${pOn.filter(longue).length} allongées`);
+check('personnes : ombre dynamique coupée (garde-fou), toutes les taches debout sont allongées', pOff.length === pOn.length && pOff.filter(t => t[0] < 0.8).length === 0, `${pOff.filter(longue).length} allongées sur ${pOff.length}`);
+const aire = l => l.reduce((s, t) => s + t[0] * t[1], 0), vOn = await taches('ombres-voitures', false), vOff = await taches('ombres-voitures', true);
+check('voitures : la voiture proche allonge sa tache quand l\'ombre dynamique est coupée (au moins 2 m² de plus)', vOn.length >= 1 && vOff.length === vOn.length && aire(vOff) > aire(vOn) + 2, `aires ${aire(vOn).toFixed(1)} → ${aire(vOff).toFixed(1)} m², ${vOn.length} voitures`);
+// Plein jour : plus de lueur de lampe (seuls les projecteurs de la scène du concert en gardent une)
+const lueurs = await p.evaluate(() => { const g = window.__game; let n = 0, pts = 0; g.scene.traverse(o => { if (o.isPoints && o.material.size === 3) { n++; pts += o.geometry.attributes.position.count; } }); return [n, pts]; });
+check('lueurs : un seul nuage de points, moins de 20 lueurs (projecteurs de la scène), aucune sur les candélabres', lueurs[0] === 1 && lueurs[1] > 0 && lueurs[1] < 20, `${lueurs[1]} lueurs`);
+console.log(JSON.stringify(out), errs.length ? errs : 'sans erreur', bad ? `${bad} contrôle(s) en échec` : '10 contrôles ok');
 await b.close();
 if (errs.length || bad) process.exit(1);

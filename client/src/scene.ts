@@ -12,15 +12,13 @@ import { balusterPanels, balusterTexture, cityRing, flags, grimeMaterial, leafCr
 import { stageGeo } from './concert';
 import { obeliskTexture, stoneShader } from './pierre';
 import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
-import { basinGeo, CANDELABRA_GLOWS, candelabra, candelabraFar, CONSOLE_GLOW, consoleLantern, curtainGeo, curtainTexture, fountainMetal, LAMP_A_GLOW, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, ROSTRAL_GLOW, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
+import { OMBRE_CENTRE, OMBRE_RGB, SH } from './soleil';
+import { basinGeo, candelabra, candelabraFar, consoleLantern, curtainGeo, curtainTexture, fountainMetal, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const HAZE = 0xb2d0f0;   // brume bleutée et légère d'un après-midi d'été (T36), raccord avec l'horizon du ciel
-// Direction des ombres au sol (soleil d'ouest-sud-ouest, à 30° au-dessus de l'horizon : ombres longues) et allongement.
-export const SH = { dx: 0.92, dy: 0.39, k: 1.7 };
-// Ombres cuites dans le sol : teinte du ciel bleu qui les éclaire, opacité réglée sur l'ombre dynamique (T36)
-const OMBRE = '28,36,68', OMBRE_A = 0.7;
-/** Centre de l'ombre dynamique (elle suit le joueur) : au-delà de sa portée, les voitures allongent leur tache d'ombre (cars.ts). */
-export const OMBRE_CENTRE = { x: 0, y: 0 };
+export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
+// Ombres cuites dans le sol : opacité réglée sur l'ombre dynamique (T36)
+const OMBRE = OMBRE_RGB, OMBRE_A = 0.7;
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 /** Arbres des alignements hors de la place (positions OSM), du plus proche du bord au plus lointain. Partagés par les maillages
@@ -93,11 +91,6 @@ function groundTextures(maxSize: number): Groundmaps {
       blob(x: number, y: number, r: number, seed: number) { const rr = rng(seed); c.beginPath();
         for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, q = r * (0.65 + rr() * 0.5); k ? c.lineTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)) : c.moveTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)); }
         c.closePath(); },
-      // contour arrondi (flaques) : 14 points, courbes par les milieux
-      sblob(x: number, y: number, r: number, seed: number) { const rr = rng(seed), P: [number, number][] = [];
-        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, q = r * (0.72 + rr() * 0.4); P.push([X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)]); }
-        const m = (i: number) => [(P[i % 14][0] + P[(i + 1) % 14][0]) / 2, (P[i % 14][1] + P[(i + 1) % 14][1]) / 2];
-        c.beginPath(); c.moveTo(m(0)[0], m(0)[1]); for (let k = 1; k <= 14; k++) { const [mx, my] = m(k); c.quadraticCurveTo(P[k % 14][0], P[k % 14][1], mx, my); } c.closePath(); },
     }; };
   const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH), tufts: Groundmaps['tufts'] = [];
   const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
@@ -150,7 +143,7 @@ function groundTextures(maxSize: number): Groundmaps {
 
   // --- Couleurs, usure et ombres ---
   // (T11) peintes sur une toile, puis rangées en deux textures (ycc.ts) : luminance et chrominance jaune–bleu en pleine résolution,
-  // chrominance restante et humidité à demi-résolution ; 2,5 octets par texel au lieu de 4. La toile (23 Mo) est rendue aussitôt.
+  // chrominance restante à demi-résolution ; 2,25 octets par texel au lieu de 4. La toile (23 Mo) est rendue aussitôt.
   const gcv = document.createElement('canvas'); gcv.width = W; gcv.height = H;
   const gctx = gcv.getContext('2d')!;
   (g => {
@@ -364,7 +357,7 @@ function groundTextures(maxSize: number): Groundmaps {
       for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) { const o = (y * W + x) * 4;
         for (let c = 0; c < 3; c++) px[o + c] = light ? px[o + c] + (255 - px[o + c]) * k : px[o + c] * (1 - k); } } }
   const pl = groundPlanes(px, W, H);
-  const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RGFormat, 1);   // basse fréquence : sans filtrage anisotrope
+  const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RedFormat, 1);   // basse fréquence : sans filtrage anisotrope
   return { map, chroma, mask, tufts };
 }
 
@@ -472,8 +465,8 @@ function skyTexture(): THREE.CanvasTexture {
     };
     const r = rng(5), away = (x: number) => { const d = Math.abs(x - su); return Math.min(d, w - d); };
     // lointains d'abord (bas sur le ciel, petits, voilés), puis les grands cumulus proches, hors de la trouée du soleil
-    for (let k = 0; k < 18; k++) { const x = r() * w, p = r(); cloud(x, h * (0.492 - 0.045 * p), 44 + p * 60 + r() * 26, 9 + p * 14, 100 + k, 0.72 + p * 0.22); }
-    for (let k = 0; k < 12; k++) { const x = (k + 0.2 + r() * 0.6) / 12 * w, p = r(); if (away(x) < 120) continue; cloud(x, h * (0.468 - 0.17 * p * p), 130 + p * 120 + r() * 60, 40 + p * 36 + r() * 14, 200 + k, 0.98); }
+    for (let k = 0; k < 12; k++) { const x = r() * w, p = r(); cloud(x, h * (0.492 - 0.045 * p), 44 + p * 60 + r() * 26, 9 + p * 14, 100 + k, 0.72 + p * 0.22); }
+    for (let k = 0; k < 8; k++) { const x = (k + 0.2 + r() * 0.6) / 8 * w, p = r(); if (away(x) < 120) continue; cloud(x, h * (0.468 - 0.17 * p * p), 110 + p * 110 + r() * 50, 36 + p * 34 + r() * 12, 200 + k, 0.98); }
     // Soleil : disque net et halo chaud serré (ciel clair : pas de grand voile)
     for (const dx of [0, w]) {
       const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 150);
@@ -677,8 +670,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(envSrc).texture; pm.dispose(); envSrc.dispose();
   scene.environmentIntensity = 0.6;
 
-  // Lumière d'été (T36) : soleil chaud et fort à 30°, ciel bleu en appoint ; l'ombre ne garde qu'un tiers de la lumière, teintée de bleu
-  scene.add(new THREE.HemisphereLight(0xb4d0ff, 0x9c8a68, 0.5));
+  // Lumière d'été (T36) : soleil chaud et fort à 30°, ciel bleu en appoint ; l'ombre ne garde qu'un tiers de la lumière, à peine refroidie (revue : la pierre à l'ombre virait au bleu ardoise)
+  scene.add(new THREE.HemisphereLight(0xd0dcf2, 0xa8946e, 0.5));
   const sun = new THREE.DirectionalLight(0xffe9c8, 2.7);
   const sunDir = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
@@ -708,9 +701,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask };
     sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
       .replace('#include <map_fragment>', `
-	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta (ycc.ts ; second canal libre depuis T36)
-	vec2 gF = texture2D( map, vMapUv ).rg, gH = texture2D( groundC, vMapUv ).rg;
-	diffuseColor.rgb *= groundLin( gF.r, gF.g, gH.r );
+	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta (ycc.ts)
+	vec2 gF = texture2D( map, vMapUv ).rg;
+	diffuseColor.rgb *= groundLin( gF.r, gF.g, texture2D( groundC, vMapUv ).r );
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
 	vec4 mk = texture2D( matMask, vMapUv );
 	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
@@ -874,16 +867,15 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const postXY = [...EDGE_LAMPS.filter(p => !isB(p)).map(([x, y]) => [x, y, groundAt(x, y)]), ...SCENERY_LAMPS.map(([x, y]) => [x, y, 0])];
   const posts = postXY.map(([x, y, z]) => T(x, z, -y, x * 0.37 + y));
   lodSet(lampA(), lampAFar(), posts, 26);
-  const candXY = EDGE_LAMPS.filter(isB), glowXYZ: [number, number, number][] = [], glowCol: number[] = [], cands: THREE.Matrix4[] = [];
+  const candXY = EDGE_LAMPS.filter(isB), cands: THREE.Matrix4[] = [];
   const ornGeo: THREE.BufferGeometry[] = [];
   for (const [x, y] of candXY) { const z = groundAt(x, y), a = Math.abs(y) < 18 ? Math.PI / 2 : 0;   // bras parallèles à la grille ou à la façade
-    cands.push(T(x, z, -y, a));
-    for (const [dx, h] of CANDELABRA_GLOWS) glowXYZ.push([x + dx * Math.cos(a), z + h, -y - dx * Math.sin(a)]); }
+    cands.push(T(x, z, -y, a)); }
   lodSet(candelabra(), candelabraFar(), cands, 26);
   // Lanternes à console en fer forgé sous les arcades des deux palais nord, une pile sur deux
   { const fz = -OSM_REF.north.facadeY + 0.43, pal = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2;
     for (const sx of [-1, 1]) for (let i = 1; i < 17; i += 2) { const x = sx * pal - 48 + i * (96 / 17);
-      ornGeo.push(consoleLantern().translate(x, 0, fz)); glowXYZ.push([x, CONSOLE_GLOW[1], fz + CONSOLE_GLOW[0]]); } }
+      ornGeo.push(consoleLantern().translate(x, 0, fz)); } }
   // Scène du concert (T24, client/src/concert.ts) : fusionnée ici, aucun appel de dessin en plus ; ses projecteurs rejoignent les lueurs
   const stage = stageGeo(); ornGeo.push(stage.geo);
   add(mergeGeometries(ornGeo)!, vcMetal);
@@ -925,15 +917,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff0dc, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); scene.add(halo);
-  // Iodures 2800 K partout ; quelques vieux sodium 2000 K, plus orangés, côté Champs-Élysées (décor ouest)
-  const v3 = new THREE.Vector3();
-  lamps.forEach(m => { v3.setFromMatrixPosition(m); glowXYZ.push([v3.x, v3.y + ROSTRAL_GLOW, v3.z]); });
-  posts.forEach(m => { v3.setFromMatrixPosition(m); glowXYZ.push([v3.x, v3.y + LAMP_A_GLOW, v3.z]); });
-  for (const [x, , z] of glowXYZ) glowCol.push(x < -WORLD.halfW - 0.5 && Math.round(z) % 3 !== 0 ? 1 : 0);
-  const lg = new THREE.BufferGeometry(), lc = new Float32Array(glowXYZ.length * 3); let lcAll = lc;
-  glowCol.forEach((k, i) => lc.set(k ? [1, 0.68, 0.36] : [1, 1, 1], i * 3));
-  { const n0 = glowXYZ.length; stage.glows.forEach(p => { glowXYZ.push(p); glowCol.push(0); }); const l2 = new Float32Array(glowXYZ.length * 3); l2.set(lc); stage.tints.forEach((t, k) => l2.set(t, (n0 + k) * 3)); lcAll = l2; }
-  lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(glowXYZ.flat()), 3)); lg.setAttribute('color', new THREE.BufferAttribute(lcAll, 3));
+  // Lueurs : en plein jour (T36) les candélabres, lanternes et colonnes rostrales sont éteints ; seuls les projecteurs de la
+  // scène du concert gardent leur halo
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(stage.glows.flat()), 3)); lg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(stage.tints.flat()), 3));
   scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ map: glowTex, color: 0xffcf8a, vertexColors: true, size: 3.0, sizeAttenuation: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
 
   // --- Mobilier urbain fixe (T16 D-3, positions réelles) : un seul maillage fusionné à couleurs de sommets ---
@@ -1120,13 +1107,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const fl = flags([[PAL, 25.55, zF - 6, 8, 3.6], [-PAL - 7, 22.4, zF + 0.9, 3.2, 1.7], [-PAL + 7, 22.4, zF + 0.9, 3.2, 1.7]]);
   fl.mesh.name = 'd5-drapeaux'; scene.add(fl.mesh);
 
-  // --- Lointains (T16 D-5) : grande roue de Noël des Tuileries (14 nov. 2026 – 3 janv. 2027) et grues à tour ---
-  // ROUE_NOEL à false pour la retirer après la saison. Brume du lointain peinte dans l'atlas (le matériau n'a pas de brouillard).
-  const ROUE_NOEL = false;
+  // --- Lointains (T16 D-5) : grues à tour ; brume du lointain peinte dans l'atlas (le matériau n'a pas de brouillard) ---
   const sky: [number, number, number, number, number, boolean][] = [[330, 60, 60, 60, 1, false], [-150, -300, 64, 64, 1, true]];
-  if (ROUE_NOEL) sky.push([250, -120, 74, 74, 0, false]);
   // Horizon de la ville (revue de D-5 : plus de vide gris au bord de la carte) : anneau de 560 m de rayon, sur le bord du disque
-  // du sol lointain ; mêmes atlas et draw call que la roue et les grues. Couleurs déjà voilées, sans brouillard.
+  // du sol lointain ; mêmes atlas et draw call que les grues. Couleurs déjà voilées, sans brouillard.
   const skyline = new THREE.Mesh(mergeGeometries([skylineGeo(sky), cityRing(560, 75)])!, new THREE.MeshBasicMaterial({ map: skylineTexture(HAZE), transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   skyline.renderOrder = -2; skyline.matrixAutoUpdate = false; scene.add(skyline);   // avant les silhouettes des monuments (-1), qui passent devant
 
@@ -1144,7 +1128,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     hater() { for (let j = jobs.shift(); j; j = jobs.shift()) fais(j); fini(); },
     // Ombre dynamique coupée sans toucher à la lumière (T34) : changer `castShadow` ferait recompiler tous les programmes éclairés
     // en plein jeu (+35 mesurés). La carte d'ombre n'est plus redessinée et son effet est mis à zéro : aucun programme ne change.
-    setShadows(on) { renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = on; sun.shadow.intensity = on ? 1 : 0; },
+    setShadows(on) { OMBRE_CENTRE.on = on; renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = on; sun.shadow.intensity = on ? 1 : 0; },
     props,
     // Renverse un potelet ou un feu dans la direction du choc (dx, dy)
     // Une barrière (objet long) bascule par-dessus son pied, de travers au choc : direction ramenée sur sa normale.
@@ -1184,9 +1168,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 
 export interface WalkerVisual { root: THREE.Group; body: THREE.Group; legL: THREE.Object3D; legR: THREE.Object3D; armL: THREE.Object3D; armR: THREE.Object3D }
 
+// Tache d'ombre : ellipse pleine à bord assez franc (T36 : soleil net), de la teinte des ombres peintes
 let _blob: THREE.CanvasTexture | null = null;
 export function blobTex(): THREE.CanvasTexture {
-  return _blob ??= canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(25,15,40,0.8)'); gr.addColorStop(1, 'rgba(25,15,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  return _blob ??= canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 20, 32, 32, 31); gr.addColorStop(0, `rgba(${OMBRE_RGB},1)`); gr.addColorStop(1, `rgba(${OMBRE_RGB},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
 }
 function blobShadow(w: number, d: number, a = 0.5): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: a }));
