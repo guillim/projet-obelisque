@@ -5,7 +5,7 @@ Jeu de rue en monde ouvert pour smartphone, dans le navigateur, sur une seule pe
 ## Ce qu'on y fait
 - Se promener à pied ou conduire : 6 voitures partagées, 12 voitures de circulation sur les voies réelles (on peut aussi prendre l'une d'elles), 36 promeneurs, un mannequin d'entraînement.
 - Gestes entre personnes, mêmes règles pour tout le monde (joueur, autre joueur, promeneur, mannequin) : câlin (la personne câlinée devient un ami qui vous suit et vous défend 2 min), coup de poing, coup de pied, plaquage au sol à deux. Rien de violent : personne n'est blessé, tout le monde se relève.
-- Émoticônes au-dessus des têtes (jamais de texte libre) ; noms de joueurs tirés au sort.
+- Émoticônes au-dessus des têtes (jamais de texte libre) ; pseudo tapé par le joueur dans le parcours SE CONNECTER (2 à 16 lettres, chiffres, espaces, tirets, apostrophes ; un nom tiré au sort est proposé).
 - Ballon cœur à l'hélium qui emporte à 10 m, petit concert avec 150 spectateurs et sa musique, camion à crêpes avec sa file d'attente.
 - Tour chronométré de l'îlot, 14 pièces d'or, jeu du chat en multijoueur.
 - Décor : obélisque, fontaines animées, pavillons et statues sculptés, colonnes rostrales, candélabres, palais, mobilier urbain renversable, marquages, chantiers de l'hiver 2026.

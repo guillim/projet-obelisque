@@ -72,7 +72,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
   stats.msgsIn++;
   switch (msg.t) {
     case 'hello': {
-      p.name = nameOr(msg.name, p.id);   // aucun texte libre : seulement un nom du générateur (shared/names.ts), sinon un nom tiré du numéro
+      p.name = nameOr(msg.name, p.id);   // T35 : pseudo tapé, nettoyé par cleanName (shared/names.ts, même règle que le client) ; refusé → un nom du générateur tiré du numéro
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
       send(p, { t: 'welcome', id: p.id, room: room.id });

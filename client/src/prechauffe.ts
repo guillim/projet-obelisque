@@ -9,33 +9,42 @@ import * as THREE from 'three';
 export interface Chauffe { programmes: number; textures: number; geometries: number; ms: number }
 
 export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): Chauffe {
-  const t0 = performance.now(), etat: [THREE.Object3D, boolean, boolean][] = [], vides: THREE.InstancedMesh[] = [];
+  const t0 = performance.now(), remettre: (() => void)[] = [];
   scene.traverse(o => {
     if ((o as THREE.Light).isLight) return;
-    etat.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false;
-    // Un maillage instancié sans instance (niveau de détail pas encore utilisé, bulles, ombres) n'émet aucun appel de dessin :
-    // le pilote ne prépare alors rien pour lui (sur iPhone, l'état de rendu Metal n'est créé qu'au premier dessin réel). Une
-    // instance le temps de cette image, jamais présentée.
-    const im = o as THREE.InstancedMesh; if (im.isInstancedMesh && im.count === 0) { im.count = 1; vides.push(im); }
+    const v = o.visible, f = o.frustumCulled; o.visible = true; o.frustumCulled = false; remettre.push(() => { o.visible = v; o.frustumCulled = f; });
+    // Un objet « vide » n'émet aucun appel de dessin : le pilote ne prépare alors rien pour lui (sur iPhone, l'état de rendu Metal
+    // n'est créé qu'au premier dessin réel). Toutes les formes de vide sont levées le temps de cette image, jamais présentée :
+    // maillage instancié sans instance (niveaux de détail pas encore utilisés, ombres), géométrie instanciée sans instance (bulles
+    // d'émote), plage de dessin nulle, matériau invisible.
+    const im = o as THREE.InstancedMesh; if (im.isInstancedMesh && im.count === 0) { im.count = 1; remettre.push(() => { im.count = 0; }); }
+    const m = o as THREE.Mesh, g = m.geometry as THREE.BufferGeometry | undefined;
+    if (g?.isBufferGeometry) {
+      const ig = g as THREE.InstancedBufferGeometry;
+      if (ig.isInstancedBufferGeometry && ig.instanceCount === 0) { ig.instanceCount = 1; remettre.push(() => { ig.instanceCount = 0; }); }
+      if (g.drawRange.count === 0) { const d = g.drawRange.start; g.setDrawRange(0, Infinity); remettre.push(() => g.setDrawRange(d, 0)); }
+    }
+    for (const mat of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) if (!mat.visible) { mat.visible = true; remettre.push(() => { mat.visible = false; }); }
   });
   try { renderer.render(scene, camera); }
-  finally { for (const [o, v, f] of etat) { o.visible = v; o.frustumCulled = f; } for (const im of vides) im.count = 0; }
+  finally { for (const f of remettre) f(); }
   const i = renderer.info;
   return { programmes: i.programs?.length ?? 0, textures: i.memory.textures, geometries: i.memory.geometries, ms: performance.now() - t0 };
 }
 
-/** Petit indicateur de chargement (élément à part, au-dessus de l'écran d'accueil) : affiché si l'on touche « jouer » avant la fin du préchauffage. */
+/** Petit indicateur de chargement (élément à part, au-dessus de l'écran d'accueil, même fond jaune que lui) : affiché si l'on touche « jouer » avant la fin du préchauffage. */
 export function indicateur(): { montrer(): void; cacher(): void } {
   let e: HTMLDivElement | null = null;
   return {
     montrer() {
       if (!e) {
         e = document.createElement('div'); e.id = 'charge'; e.setAttribute('role', 'status'); e.setAttribute('aria-live', 'polite');
-        e.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#2a2233;color:#fff;font:700 18px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.5px;touch-action:none';
+        e.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(#f6d7a6,#eab683);color:var(--ink,#2a2233);font:700 18px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.5px;touch-action:none';
         const rond = document.createElement('div');
-        rond.style.cssText = 'width:38px;height:38px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#ffd23f;will-change:transform';
-        // l'animation tourne sur le fil du compositeur : elle ne s'arrête pas pendant que le fil principal compile
-        rond.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 900, iterations: Infinity });
+        // animation CSS d'une transformation (règle @keyframes) : elle est prise en charge par le compositeur, hors du fil principal,
+        // et continue donc de tourner pendant que celui-ci compile (non vérifié sur iPhone)
+        const regle = document.createElement('style'); regle.textContent = '@keyframes charge-tour{to{transform:rotate(360deg)}}'; e.appendChild(regle);
+        rond.style.cssText = 'width:38px;height:38px;border-radius:50%;border:4px solid rgba(42,34,51,.18);border-top-color:currentColor;will-change:transform;animation:charge-tour .9s linear infinite';
         const txt = document.createElement('div'); txt.textContent = 'Chargement de la place…';
         e.append(rond, txt); document.body.appendChild(e);
       }

@@ -1148,13 +1148,17 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent
   const jobs: (() => unknown)[] = [SCULPT.triton, SCULPT.nereid, SCULPT.statue, ...later];
   let fini!: () => void; const ready = new Promise<void>(r => { fini = r; });
-  const run = () => { const j = jobs.shift(); if (j) { j(); setTimeout(run, 16); } else fini(); };
+  // une construction qui échoue est notée et n'arrête pas les suivantes : `ready` est toujours résolue (T34)
+  const fais = (j: () => unknown) => { try { j(); } catch (e) { console.error(e); } };
+  const run = () => { const j = jobs.shift(); if (j) { fais(j); setTimeout(run, 16); } else fini(); };
   setTimeout(run, 0);
 
   return {
     scene, ready,
-    hater() { for (let j = jobs.shift(); j; j = jobs.shift()) j(); fini(); },
-    setShadows(on) { sun.castShadow = on; },
+    hater() { for (let j = jobs.shift(); j; j = jobs.shift()) fais(j); fini(); },
+    // Ombre dynamique coupée sans toucher à la lumière (T34) : changer `castShadow` ferait recompiler tous les programmes éclairés
+    // en plein jeu (+35 mesurés). La carte d'ombre n'est plus redessinée et son effet est mis à zéro : aucun programme ne change.
+    setShadows(on) { renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = on; sun.shadow.intensity = on ? 1 : 0; },
     props,
     // Renverse un potelet ou un feu dans la direction du choc (dx, dy)
     // Une barrière (objet long) bascule par-dessus son pied, de travers au choc : direction ramenée sur sa normale.
