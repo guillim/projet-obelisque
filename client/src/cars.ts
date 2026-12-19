@@ -9,9 +9,10 @@
 // et habitacle, feux (le rouge s'allume au freinage), roues (braquage et rotation par instance) ; plus un modèle lointain d'un seul
 // tenant, une ombre portée et les halos des feux. 14 draw calls pour les 18 voitures (41 avant).
 import * as THREE from 'three';
-import { blobTex, OMBRE_CENTRE, SH } from './scene';
+import { blobTex } from './scene';
+import { OMBRE_CENTRE, SH } from './soleil';
 
-const OMBRE_DYN = 23;   // m du joueur : en deçà, l'ombre dynamique de la voiture fait le travail (boîte de ±24 m autour de lui)
+const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { groundSmooth } from '@shared/world';
 
 type V3 = [number, number, number];
@@ -143,7 +144,7 @@ class Buf {
 // Couleurs (sRGB). PAINT est le marqueur « peinture » du modèle lointain : la seule couleur à 1,1,1.
 // T38 : les vitres proches sont un miroir teinté (leur couleur est la réflectance de face) ; au loin, où le vitrage est opaque
 // dans le maillage peint, une teinte de ciel cuite tient lieu de reflet.
-const GLASS = 0x66707c, GLASS_ROOF = 0x4a525c, GLASS_FAR = 0x41586e;
+const GLASS = 0x66707c, GLASS_ROOF = 0x4a525c, GLASS_FAR = 0x364b60;
 const PAINT = 0xffffff, BLACK = 0x111214, TYRE = 0x161617, LENS = 0x3a4048, DRL = 0xf4f7ff, TAIL = 0x6a0808, AMBER = 0xff8a1c, PLATE = 0xe6e6e0, EU = 0x1f3fa0;
 
 interface Out { paint: Buf; glass: Buf; trim: Buf; lamps: Buf }
@@ -511,6 +512,25 @@ function maskedTint<M extends THREE.Material>(m: M, mask: string): M {
   m.customProgramCacheKey = () => mask; return m;
 }
 
+// Vernis bon marché (T38, après revue : le `clearcoat` de MeshPhysicalMaterial coûtait 5 à 7 % capot plein cadre et délavait la
+// teinte). On ajoute à un matériau standard, sans aucune lecture de texture de plus : le reflet d'environnement déjà lu pour la
+// couche de base, repris avec le Fresnel d'un vernis (4 % de face, presque tout en incidence rasante : capot et pavillon renvoient
+// le ciel), et un éclat net du soleil (lobe à la puissance 64 par carrés successifs, première lumière directionnelle, sans ombre
+// portée). `mask` : expression GLSL du sommet qui dit où le vernis s'applique (niveaux lointains, tout peints dans un seul
+// maillage) ; null : partout.
+function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null): M {
+  const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
+    if (mask) { sh.vertexShader = 'varying float vVernis;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>\n vVernis = ${mask};`); sh.fragmentShader = 'varying float vVernis;\n' + sh.fragmentShader; }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0
+ { float vf = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), vf2 = vf * vf; vf = 0.04 + 0.96 * vf2 * vf2 * vf;
+   float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs;
+   reflectedLight.indirectSpecular += ( radiance * ( vf * ${VERNIS_ENV.toFixed(2)} ) + directionalLights[ 0 ].color * ( vs * ${VERNIS_SOLEIL.toFixed(2)} ) )${mask ? ' * vVernis' : ''}; }
+#endif`); };
+  m.customProgramCacheKey = () => 'vernis|' + cle + '|' + (mask ?? ''); return m;
+}
+
 // ---------- Flotte : toutes les voitures, instanciées ----------
 
 export interface Fleet {
@@ -522,21 +542,16 @@ export const TRAFFIC_COLORS = [0xe8e6e1, 0x23262b, 0x8d9299, 0x2c4a7a, 0x7a1f24,
 // Niveaux de détail : proche (au plus NEAR_MAX voitures), intermédiaire jusqu'à MID_DIST, lointain au-delà. Hystérésis : une
 // voiture garde son niveau tant qu'elle ne s'est pas éloignée de HYST mètres de plus, pour éviter les bascules répétées.
 const NEAR_MAX = 5, NEAR_DIST = 32, MID_DIST = 60, HYST = 5;
-// T38 : intensité de la carte d'environnement sur la peinture (tous niveaux de détail) et sur les vitres des voitures proches
-const PAINT_ENV = 0.7, VERNIS = 2.4, FAR_ENV = 0.9, GLASS_ENV = 1.6;
+// T38 : couche de base de la peinture (tous niveaux), gains du vernis (reflet d'environnement, éclat du soleil), intensité de
+// la carte d'environnement sur les vitres des voitures proches
+const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6;
 
 export function buildFleet(scene: THREE.Scene, models: number[], colors: number[]): Fleet {
   const n = models.length, G = [buildModel(0), buildModel(1)];
-  // T38 — reflets du ciel. La carte d'environnement de la scène est donnée en propre à chaque matériau : sans cela Three.js ignore
-  // `envMapIntensity` et applique l'intensité générale de la scène (0,6), trop faible pour une carrosserie ou une vitre.
-  // Peinture : base métallisée un peu rugueuse sous un vernis lisse (clearcoat) qui renvoie le ciel et l'éclat du soleil ; ce
-  // matériau plus cher ne sert qu'aux voitures proches (5 au plus), les niveaux lointains gardent un matériau standard accordé.
+  // T38 — reflets du ciel. La couche de base de la peinture est celle d'avant T38 (teinte aussi saturée), identique aux trois
+  // niveaux de détail : pas de saut de teinte à la bascule. Le vernis s'ajoute par-dessus (voir `vernis`).
   const env = scene.environment;
-  const paintMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.07, envMap: env, envMapIntensity: PAINT_ENV });
-  // le reflet du vernis seul est renforcé (la couche de base garde l'ambiance de la scène, sinon la teinte se délave)
-  paintMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>',
-    THREE.ShaderChunk.lights_fragment_maps.replace('clearcoatRadiance += getIBLRadiance(', `clearcoatRadiance += ${VERNIS.toFixed(2)} * getIBLRadiance(`)); };
-  paintMat.customProgramCacheKey = () => 'vernis';
+  const paintMat = vernis(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: PAINT_METAL, roughness: PAINT_ROUGH }), null);
   paintMat.name = 't38-peinture';
   // ombre portée pleine : la caisse est une coque ouverte sous le pavillon, ses faces arrière seules laissaient un trou dans l'ombre
   paintMat.shadowSide = THREE.DoubleSide;
@@ -547,7 +562,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 });
   const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 });
   const lampMat = maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'step(color.g * 3.0 + 0.02, color.r)');
-  const farMat = maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.35, envMap: env, envMapIntensity: FAR_ENV }), 'step(0.99, min(color.r, min(color.g, color.b)))');
+  const farMat = vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), 'step(0.99, min(color.r, min(color.g, color.b)))'), 'max( step( 0.99, min( color.r, min( color.g, color.b ) ) ), step( color.r * 1.5, color.b ) * step( 0.03, color.b ) )');
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const cnt = [n, n];
   const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im); return im; };
@@ -558,7 +573,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   }));
   const white = new THREE.Color(1, 1, 1);
   for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
-  const shadow = mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.55 }), n);
+  const shadow = mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.6 }), n); shadow.name = 'ombres-voitures';
   // halos des feux (additifs), 4 par voiture ; les rouges s'intensifient au freinage
   const tex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d')!, gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
@@ -610,9 +625,9 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
         }
       } else { const im = c.lod === 1 ? mm.mid : mm.far, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); }
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
-      // T36 : au-delà de la portée de l'ombre dynamique (centrée sur le joueur), la tache s'allonge
-      // du côté opposé au soleil, de la hauteur de la caisse × l'allongement des ombres : chaque voiture garde une ombre portée.
-      const ext = Math.hypot(c.x - OMBRE_CENTRE.x, c.y - OMBRE_CENTRE.y) > OMBRE_DYN ? 1.35 * SH.k : 0, ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
+      // T36 : une voiture sans ombre dynamique (hors du niveau proche, qui seul la projette ; hors de sa portée ; ombre coupée par
+      // le garde-fou) allonge sa tache du côté opposé au soleil, de la hauteur de la caisse × l'allongement des ombres.
+      const ext = c.lod !== 2 || !OMBRE_CENTRE.on || Math.hypot(c.x - OMBRE_CENTRE.x, c.y - OMBRE_CENTRE.y) > OMBRE_DYN ? 1.35 * SH.k : 0, ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
       p.set(ex / 2, 0, -ey / 2); q.identity(); tmp.compose(p, q, sz.set(L + Math.abs(ex), 1, W + Math.abs(ey))); shadow.setMatrixAt(shadow.count++, tmp.premultiply(base));
     }
     for (const mm of M) for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
@@ -642,11 +657,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           }
           c.prevVf = c.vf; c.prevH = c.h;
         }
-        const L = LAMP[models[i]], cx = Math.cos(c.h), cy = Math.sin(c.h), bk = c.brake ? 1 : 0.32;
+        const L = LAMP[models[i]], cx = Math.cos(c.h), cy = Math.sin(c.h), bk = c.brake ? 1 : 0.05;   // plein jour (T36) : feux arrière éteints hors freinage, feux de jour discrets à l'avant
         for (let k = 0; k < 4; k++) {
           const head = k < 2, f = head ? L.hx : L.tx, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz), o = (i * 4 + k) * 3;
           hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = head ? L.hy : L.ty; hp[o + 2] = -(c.y + cy * f - cx * sd);
-          if (head) { hc[o] = 1; hc[o + 1] = 0.9; hc[o + 2] = 0.72; } else { hc[o] = bk; hc[o + 1] = 0.1 * bk; hc[o + 2] = 0.07 * bk; }
+          if (head) { hc[o] = 0.22; hc[o + 1] = 0.2; hc[o + 2] = 0.17; } else { hc[o] = bk; hc[o + 1] = 0.1 * bk; hc[o + 2] = 0.07 * bk; }
         }
       }
       hg.attributes.position.needsUpdate = true; hg.attributes.color.needsUpdate = true;

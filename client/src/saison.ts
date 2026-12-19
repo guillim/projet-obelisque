@@ -2,7 +2,7 @@
 // arbres en feuilles, tags abstraits, drapeaux tricolores animés, grues en silhouettes sur l'horizon.
 // Artifices de fluidité : la salissure est lue dans une petite texture de motif (256 × 128, période 6 m) placée par la position
 // dans le shader, la quantité par objet passe par un attribut (instancié pour les guérites) ; les arbres ont un bois léger et des
-// couronnes opaques à deux niveaux de détail (aucune carte à alpha) ; roue, grues et horizon de la ville
+// couronnes opaques à deux niveaux de détail (aucune carte à alpha) ; grues et horizon de la ville
 // partagent un atlas et un draw call ; drapeaux et mâts tiennent en un draw call, la houle des drapeaux est dans le vertex shader.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -283,23 +283,14 @@ export function flags(specs: [number, number, number, number, number][]): { mesh
   return { mesh, update(t) { uT.value = t; } };
 }
 
-// ---------- Silhouettes de l'horizon : grande roue des Tuileries (Noël 2026) et grues à tour ----------
+// ---------- Silhouettes de l'horizon : grues à tour ----------
 
-/** Atlas 1024 × 512 : en haut à gauche la grande roue et la grue (512 × 256, couleurs déjà voilées : le matériau n'a pas de
+/** Atlas 1024 × 512 : en haut, dans la deuxième case de 256 px, la grue ( couleurs déjà voilées : le matériau n'a pas de
  *  brouillard), en bas l'horizon de la ville (1024 × 256) : immeubles à combles et cheminées, quelques dômes et clochers,
  *  en deux plans de brume, le pied fondu dans la couleur de la brume. */
 export function skylineTexture(haze: number): THREE.CanvasTexture {
   return canvasTex(1024, 512, (g) => {
     g.clearRect(0, 0, 1024, 512);
-    // Grande roue : jante double, 32 rayons, nacelles, pylônes en A
-    const cx = 128, cy = 112, R = 100;
-    g.strokeStyle = g.fillStyle = 'rgba(104,108,118,0.95)';
-    g.lineWidth = 2.2; for (const rr of [R, R - 5]) { g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.stroke(); }
-    g.lineWidth = 0.9; for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
-    for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2 + 0.1, x = cx + Math.cos(a) * (R + 3), y = cy + Math.sin(a) * (R + 3); g.fillRect(x - 3, y, 6, 6.5); }
-    g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill();
-    g.lineWidth = 3.2; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + s * 56, 254); g.stroke(); }
-    g.fillRect(cx - 70, 248, 140, 8);
     // Grue à tour : mât en treillis, flèche longue, contre-flèche et lest, cabine, câble et crochet
     const ox = 256 + 70, top = 46;
     g.strokeStyle = g.fillStyle = 'rgba(122,136,156,0.95)';
@@ -333,7 +324,7 @@ export function skylineTexture(haze: number): THREE.CanvasTexture {
     g.fillStyle = fd; g.globalCompositeOperation = 'source-atop'; g.fillRect(0, Y0 - 16 * px, 1024, 16 * px); g.globalCompositeOperation = 'source-over';
   });
 }
-/** Quads des silhouettes : [x, z (repère de rendu), largeur, hauteur, case 0 roue / 1 grue, miroir]. Chacun fait face au centre de la place. */
+/** Quads des silhouettes : [x, z (repère de rendu), largeur, hauteur, case de l'atlas (1 : grue), miroir]. Chacun fait face au centre de la place. */
 export function skylineGeo(items: [number, number, number, number, number, boolean][]): THREE.BufferGeometry {
   return mergeGeometries(items.map(([x, z, w, h, cell, flip]) => {
     const p = new THREE.PlaneGeometry(w, h), uv = p.attributes.uv;
@@ -342,7 +333,7 @@ export function skylineGeo(items: [number, number, number, number, number, boole
   }))!;
 }
 /** Anneau de l'horizon de la ville (rayon R, hauteur H ≤ 80 m ; la bande peinte fait 80 m sur 256 px) : 24 pans, la bande de 1024 px
- *  couvre 3 pans, une fois sur deux en miroir. Avec H = 75 m, le haut de l'anneau reste à 15 px sous la roue et la grue : leurs
+ *  couvre 3 pans, une fois sur deux en miroir. Avec H = 75 m, le haut de l'anneau reste à 15 px sous la grue : ses
  *  pieds ne bavent pas en traits flottants dans le ciel par le filtrage des mipmaps. */
 export function cityRing(R: number, H: number): THREE.BufferGeometry {
   const N = 24, pos: number[] = [], uv: number[] = [], idx: number[] = [];
