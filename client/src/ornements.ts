@@ -18,9 +18,9 @@ vcMetal.onBeforeCompile = s => {
     .replace('#include <color_fragment>', '#include <color_fragment>\n float vcA = vColor.a; diffuseColor.a = opacity;')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vcA > 1.5 ? 0.0 : vcA;')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vcA > 1.5 ? 0.5 : mix( 0.84, 0.17, vcA );')
-    // verre éclairé seulement : l'or n'a plus de fond émissif (revue D-4, corrigé en D-5) ; il tient sa couleur des reflets de la carte
+    // verre des lanternes : en plein jour (T36) les lampes sont éteintes, le verre dépoli garde un reste de clarté ; l'or n'a plus de fond émissif (revue D-4, corrigé en D-5) ; il tient sa couleur des reflets de la carte
     // d'environnement contrastée (ciel clair, façades sur l'horizon, sol sombre)
-    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * step( 1.5, vcA ) * 0.85;');
+    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * step( 1.5, vcA ) * 0.1;');
 };
 vcMetal.customProgramCacheKey = () => 'vcMetal';
 
@@ -111,7 +111,6 @@ export function lampA(): THREE.BufferGeometry {
     ...lantern4(1, 4.47),
   ]);
 }
-export const LAMP_A_GLOW = 4.77;
 /** Même réverbère, lointain : ~60 triangles. */
 export function lampAFar(): THREE.BufferGeometry {
   return mparts([
@@ -156,7 +155,6 @@ export function candelabraFar(): THREE.BufferGeometry {
     ...[[0, 4.92], [-0.66, 4.41], [0.66, 4.41]].flatMap(([x, y]): MP[] => [[cyl(0.25, 0.17, 0.62, 4, x, y, 0, true), 0xf2dfb0, MAT.glow], [cone(0.32, 0.4, 4, x, y + 0.5, 0), LAMP, MAT.paint]]),
   ]);
 }
-export const CANDELABRA_GLOWS: [number, number][] = [[0, 4.92], [-0.66, 4.41], [0.66, 4.41]];   // (décalage x, hauteur) des trois lanternes
 
 /** Lanterne à console des arcades (façade vers +z) : potence à volute, lanterne R4 réduite. */
 export function consoleLantern(): THREE.BufferGeometry {
@@ -169,7 +167,6 @@ export function consoleLantern(): THREE.BufferGeometry {
   for (const [g, c, m] of lantern4(0.7, 4.0)) parts.push([g.translate(0, 0, 0.62), c, m]);
   return mparts(parts);
 }
-export const CONSOLE_GLOW: [number, number] = [0.62, 4.21];   // (avancée z, hauteur)
 
 /** Coque de proue (T7) : sections en demi-ellipse sous un pont plat, de la colonne (x = 0,26) vers l'étrave (x = 0,8), quille qui remonte,
  *  flancs renflés ; éperon à la flottaison, étrave enroulée en volute. Vers +x, centrée en y = 0. */
@@ -230,7 +227,6 @@ export function rostralColumn(): THREE.BufferGeometry {
   }
   return mparts(parts);
 }
-export const ROSTRAL_GLOW = 8.05;
 /** Colonne rostrale lointaine (~110 triangles). */
 export function rostralFar(): THREE.BufferGeometry {
   return mparts([
