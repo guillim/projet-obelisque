@@ -16,7 +16,7 @@ Version courte ; les décisions et leurs raisons sont dans `CLAUDE.md` (sections
 
 ## Monde
 - Place aux dimensions réelles (aire de jeu ≈ 213 × 344 m) ; îlot central, fontaines à jets animés, pavillons, balustrades, colonnes rostrales, candélabres, palais du nord, quai et pont. Figures sculptées par fonctions de distance polygonisées (`sculpture.ts`), construites après le chargement, proches seulement ; texture gravée de l'obélisque (`pierre.ts`).
-- Marquages peints dans la texture du sol (aucun draw call), bordures de granit (`marks.ts`) ; mobilier renversable (bornes, feux, barrières Vauban) ; usure, arbres nus de décembre, drapeaux (`saison.ts`) ; chantiers, clôtures Heras, tranchée du tunnel (`temporaire.ts`).
+- Marquages peints dans la texture du sol (aucun draw call), bordures de granit (`marks.ts`) ; mobilier renversable (bornes, feux, barrières Vauban) ; usure, arbres en feuilles (été, T36), drapeaux (`saison.ts`) ; chantiers, clôtures Heras, tranchée du tunnel (`temporaire.ts`).
 - Circulation réelle de la place : 12 voitures sur les voies (`traffic.ts`), deux carrosseries originales sans marque (`cars.ts`) partagées par les joueurs et le trafic ; on peut prendre n'importe quelle voiture.
 - Animations du lieu : concert (scène, chanteuse, 150 spectateurs, musique procédurale ; règle dans `shared/concert.ts`), camion à crêpes avec vendeur et file d'attente (`shared/crepes.ts`), ballons cœur à l'hélium (`shared/balloon.ts`), 14 pièces, tour chronométré.
 
