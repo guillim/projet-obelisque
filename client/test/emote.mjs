@@ -12,17 +12,18 @@ const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
 await p.addStyleTag({ content: ':root{--sl:47px!important;--sr:47px!important;--sb:21px!important}' });
 let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
-// Écran d'accueil (caché en mode test : on l'affiche le temps de la vérification) : un nom du générateur, un autre au toucher du bouton (aucun champ de texte)
+// Écran d'accueil (caché en mode test : on l'affiche le temps de la vérification). T35 : le pseudo se tape dans le parcours SE CONNECTER ;
+// le champ est prérempli par un nom du générateur, et ↻ en propose un autre (le parcours entier est vérifié par test/accueil.mjs)
 await p.evaluate(() => { document.getElementById('start').style.display = 'flex'; });
-const n0 = await p.evaluate(() => document.getElementById('name').textContent);
-const rr = await p.evaluate(() => { const r = document.getElementById('reroll').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-await p.touchscreen.tap(rr.x, rr.y);
-const n1 = await p.evaluate(() => document.getElementById('name').textContent);
-check('accueil : nom tiré au sort, aucun champ de texte', /^\S+ \S+$/.test(n0) && (await p.evaluate(() => document.querySelectorAll('#start input').length)) === 0, n0);
-check('accueil : « Autre » tire un autre nom', n1 !== n0 && /^\S+ \S+$/.test(n1), `${n0} → ${n1}`);
+await p.tap('#connect');
+const n0 = await p.evaluate(() => document.getElementById('pseudo').value);
+await p.tap('#reroll');
+const n1 = await p.evaluate(() => document.getElementById('pseudo').value);
+check('accueil : pseudo prérempli par un nom tiré au sort, un seul champ de texte (16 caractères au plus)', /^\S+ \S+$/.test(n0) && n0.length <= 16 && (await p.evaluate(() => { const l = document.querySelectorAll('#start input'); return l.length === 1 && l[0].maxLength === 16; })), n0);
+check('accueil : ↻ propose un autre nom', n1 !== n0 && /^\S+ \S+$/.test(n1) && n1.length <= 16, `${n0} → ${n1}`);
 await p.screenshot({ path: '../qa/emote-accueil.jpg', type: 'jpeg', quality: 80 });
-await p.evaluate(() => { document.getElementById('start').style.display = 'none'; });
-await p.evaluate(() => { const g = window.__game; g.npcCalm(true); g.begin('Test'); window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); }; window.__tick(10); });
+await p.tap('#retour'); await p.evaluate(() => { document.getElementById('start').style.display = 'none'; });
+await p.evaluate(() => { const g = window.__game; g.npcCalm(true); g.begin(); window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); }; window.__tick(10); });
 const sleep = ms => p.evaluate(n => window.__tick(n), Math.round(ms * 0.06));
 writeFileSync('../qa/emote-atlas.png', Buffer.from((await p.evaluate(() => window.__game.emo.atlas.toDataURL('image/png'))).split(',')[1], 'base64'));
 // Près du mannequin, de trois quarts

@@ -7,17 +7,31 @@ const startServer = () => spawn('node', [process.env.LIGHT ? '../server/dist/ser
 let srv = startServer(); await sleep(700);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [], pages = [];
-for (const [name, color] of [['Alice', 0xd8583f], ['Bob', 0x3f78c9], ['Chloé', 0x5aa469]]) {
+// T35 : chaque téléphone rejoint par l'écran d'accueil (caché en mode test, affiché ici) : SE CONNECTER, pseudo tapé, REJOINDRE.
+// Le pseudo est tapé tel quel (`typed`) ; `name` est ce que tous doivent lire une fois nettoyé (shared/names.ts).
+const sockets = new Map();
+const open = async (name) => {
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e));
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e)); sockets.set(p, 0); p.on('websocket', () => sockets.set(p, sockets.get(p) + 1));
   await p.goto(`http://localhost:${PORT}/#test`); await p.waitForFunction(() => window.__game);
-  await p.evaluate(([n, c]) => { const g = window.__game; g.begin(n, c); g.npcCalm(true); g.balloons.pedCd = 1e9; window.__loop = setInterval(() => g.run(1), 16); }, [name, color]);
-  pages.push(p);
-}
+  await p.evaluate(() => { document.getElementById('start').style.display = 'flex'; });
+  return p;
+};
+const join = async (name, color, typed = name) => {
+  const p = await open(name);
+  await p.evaluate(c => { const g = window.__game; g.setColor(c); g.npcCalm(true); g.balloons.pedCd = 1e9; window.__loop = setInterval(() => g.run(1), 16); }, color);
+  await p.tap('#connect'); await p.fill('#pseudo', typed); await p.tap('#valider');
+  await p.waitForFunction(() => window.__game.net.online && getComputedStyle(document.getElementById('start')).display === 'none', null, { timeout: 8000 });
+  return p;
+};
+for (const [name, color, typed] of [['Alice', 0xd8583f], ['Bob', 0x3f78c9], ['Chloé', 0x5aa469, '  Chloé ']]) pages.push(await join(name, color, typed));
 const [A, B, C] = pages; let fail = 0;
 const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 await sleep(1200);
 check('3 joueurs connectés', await C.evaluate(() => window.__game.net.roster.size) === 3);
+const namesOn = P => P.evaluate(() => [...window.__game.net.roster.values()].map(r => r.name).sort());
+{ const l = await Promise.all(pages.map(namesOn));
+  check('T35 : les pseudos tapés (accent compris) sont lus tels quels sur les trois téléphones', l.every(n => JSON.stringify(n) === JSON.stringify(['Alice', 'Bob', 'Chloé'])), JSON.stringify(l)); }
 // Jeu du chat : un chat est désigné, le même pour tous ; il passe le rôle en touchant un autre joueur
 const its = await Promise.all(pages.map(p => p.evaluate(() => window.__game.net.it)));
 check('un chat est désigné, le même pour tous', its[0] > 0 && its.every(v => v === its[0]), JSON.stringify(its));
@@ -266,10 +280,27 @@ await sleep(1500);
 const race = await Promise.all([A, C].map(P => P.evaluate(() => ({ ph: window.__game.meBody.fly.ph, alt: +window.__game.meBody.fly.alt.toFixed(2), z: +window.__game.meBody.z.toFixed(2) }))));
 check('même ballon demandé par Chloé après Alice : le serveur refuse, Chloé retombe, Alice monte', aNear.ph === 1 && cTry.seen > 0 && cTry.near === 2 && cTry.ph === 1 && race[0].ph !== 0 && race[0].alt > 1 && race[1].ph === 0 && race[1].alt === 0 && race[1].z === 0, JSON.stringify({ aNear, cTry, race }));
 // Arrivée en cours de partie : le serveur donne l'état des poteaux (vides : 2 et 3 ; garnis : 0 et 1)
-const D = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage(); D.on('pageerror', e => errs.push('Denis: ' + e));
-await D.goto(`http://localhost:${PORT}/#test`); await D.waitForFunction(() => window.__game);
-await D.evaluate(() => { const g = window.__game; g.begin('Denis', 0x9a6ad0); g.npcCalm(true); g.balloons.pedCd = 1e9; window.__loop = setInterval(() => g.run(1), 16); });
+// T35 : pseudo refusé sur le téléphone de Denis (message, aucune connexion), puis pseudo avec accents, apostrophe, tiret et espaces en trop
+const D = await open('Denis');
+await D.evaluate(() => { const g = window.__game; g.setColor(0x9a6ad0); g.npcCalm(true); g.balloons.pedCd = 1e9; window.__loop = setInterval(() => g.run(1), 16); });
+await D.tap('#connect'); await D.fill('#pseudo', '<b>Denis</b>'); await D.tap('#valider'); await sleep(700);
+const refus = await D.evaluate(() => ({ msg: document.getElementById('pseudoMsg').textContent, step: document.getElementById('start').dataset.step, on: window.__game.net.online }));
+check('T35 : pseudo non valable refusé avec un message, aucune connexion ouverte', /refusé/.test(refus.msg) && refus.step === 'pseudo' && !refus.on && sockets.get(D) === 0 && (await C.evaluate(() => window.__game.net.roster.size)) === 3, JSON.stringify({ refus, ws: sockets.get(D) }));
+// 16 caractères tapés (le champ n'en accepte pas plus), 13 une fois nettoyé
+await D.fill('#pseudo', " Denis  d'Été-2 "); await D.press('#pseudo', 'Enter');
+await D.waitForFunction(() => window.__game.net.online, null, { timeout: 8000 });
 await sleep(1200);
+{ const l = await Promise.all([A, B, C, D].map(namesOn)), want = ['Alice', 'Bob', 'Chloé', "Denis d'Été-2"];
+  check('T35 : pseudo tapé avec accents, apostrophe et tiret, validé par Entrée, lu nettoyé sur les quatre téléphones', l.every(n => JSON.stringify(n) === JSON.stringify(want)), JSON.stringify(l)); }
+// T35 : le serveur applique la même règle à un client qui ne passerait pas par l'écran d'accueil (balise, texte trop long) : nom du générateur à la place
+{ const got = [];
+  for (const bad of ['<img src=x onerror=1>', 'x'.repeat(40)]) {
+    const w = new WebSocket(`ws://localhost:${PORT}/ws`); let id = -1, nm = null;
+    await new Promise(res => { w.onopen = () => w.send(JSON.stringify({ t: 'hello', name: bad, color: 0, pf: 0 })); w.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') id = m.id; if (m.t === 'roster' && id >= 0) { const r = m.l.find(q => q[0] === id); if (r) { nm = r[1]; res(); } } }; setTimeout(res, 3000); });
+    w.close(); got.push(nm);
+  }
+  check('T35 : le serveur remplace un pseudo non valable par un nom du générateur', got.every((n, k) => typeof n === 'string' && /^[\p{L}]+ [\p{L}]+$/u.test(n) && n.length <= 16), JSON.stringify(got));
+  await sleep(600); }
 const dLeft = await D.evaluate(() => window.__game.balloons.left.map(v => +v.toFixed(1)));
 check('un joueur qui arrive voit les poteaux vides et garnis comme les autres', dLeft[0] === 0 && dLeft[1] === 0 && dLeft[2] > 30 && dLeft[3] > 30, JSON.stringify(dLeft));
 // Un promeneur prend un ballon en ligne (mêmes règles pour tous) : accordé par le serveur, tout le monde le voit s'envoler au poteau 1

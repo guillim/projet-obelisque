@@ -11,7 +11,7 @@ await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitF
 let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 // Encoche / Dynamic Island en paysage : environ 47 px de chaque côté, 21 px en bas (barre d'accueil)
 await p.addStyleTag({ content: ':root{--sl:47px!important;--sr:47px!important;--sb:21px!important}' });
-await p.evaluate(() => { const g = window.__game; g.begin('Test'); window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); }; window.__tick(30); });
+await p.evaluate(() => { const g = window.__game; g.begin(); window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); }; window.__tick(30); });
 // Tous les boutons visibles : le point central et les quatre points à 30 % du bord doivent tomber sur le bouton lui-même
 const hits = () => p.evaluate(() => [...document.querySelectorAll('button')].filter(x => x.getClientRects().length && getComputedStyle(x).display !== 'none' && !x.closest('#panel,.overlay')).map(x => {
   const r = x.getBoundingClientRect(), pts = [[.5, .5], [.2, .5], [.8, .5], [.5, .2], [.5, .8]];

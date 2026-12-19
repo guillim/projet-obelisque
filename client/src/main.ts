@@ -15,7 +15,7 @@ import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
-import { isName, randomName } from '@shared/names';
+import { cleanName, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
 import { OSM_ISLAND } from '@shared/map-data';
 import { BLOCKS, CLOSURE_BOXES, EDGE, GATE, ISLETS, PLAZA, pushFromProps, START_LINE, STATICS, stepClosures, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
@@ -33,7 +33,7 @@ import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, 
 import { initInput, keyAction, keyBalloon, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
 import { ding, honk, thud, slap, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
-import { claim, claimAi, connect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendChoke, sendProp, sendLap, sendRelease, sendState, sendRaw, type Remote } from './net';
+import { claim, claimAi, connect, disconnect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendChoke, sendProp, sendLap, sendRelease, sendState, sendRaw, type Remote } from './net';
 
 performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
 const TEST = location.hash === '#test';
@@ -1491,22 +1491,66 @@ function frame(now: number): void {
   perf(now);
 }
 
-// Nom tiré au sort (revue T23 : aucun texte libre) ; le serveur n'accepte que les noms du générateur de shared/names.ts
-function begin(name: string): void {
-  me.name = isName(name) ? name : randomName(Math.random);
-  try { localStorage.setItem('obelisque.name', me.name); } catch { /* ignoré */ }
-  started = true; el('start').style.display = 'none';
-  connect(() => ({ name: me.name, color: me.color, pf: myProfile }));
+// Début de partie (T35). `name` nul : solo, sans pseudo ni connexion. Sinon le pseudo déjà nettoyé (cleanName), la connexion étant faite par join().
+function begin(name: string | null): void {
+  me.name = name ?? '';
+  started = true; startEl.style.display = 'none';
+}
+const startEl = el('start'), pseudoEl = el('pseudo') as HTMLInputElement, pseudoMsg = el('pseudoMsg'), lienMsg = el('lienMsg');
+const helloMsg = () => ({ name: me.name, color: me.color, pf: myProfile });
+const JOIN_WAIT = 5000;                  // ms : sans réponse d'un serveur au bout de ce délai, on le dit et on propose le solo
+let joinPoll = 0, joinTo = 0;
+function setStep(s: 'accueil' | 'pseudo' | 'lien'): void { startEl.dataset.step = s; startEl.classList.remove('echec'); if (s !== 'pseudo') pseudoEl.blur(); fitStart(); }
+function joinStop(): void { clearInterval(joinPoll); clearTimeout(joinTo); joinPoll = joinTo = 0; }
+// SE CONNECTER, pseudo validé : on attend la réponse du serveur sur l'écran d'accueil ; la partie ne commence qu'une fois accueilli.
+function join(name: string): void {
+  joinStop(); me.name = name;
+  try { localStorage.setItem('obelisque.name', name); } catch { /* ignoré */ }
+  setStep('lien'); lienMsg.textContent = 'Connexion…';
+  const failed = () => {
+    if (!joinPoll) return;
+    joinStop(); disconnect(); startEl.classList.add('echec');
+    lienMsg.textContent = 'Aucun serveur ne répond : le jeu à plusieurs n\'est pas disponible ici pour le moment. Tu peux jouer en solo.';
+  };
+  joinPoll = window.setInterval(() => { if (net.online) { joinStop(); begin(name); } }, 50);
+  joinTo = window.setTimeout(failed, JOIN_WAIT);
+  connect(helloMsg, failed);
+}
+// Clavier d'iOS en paysage : il couvre presque tout l'écran. Le contenu de l'accueil est ramené à la partie visible (visualViewport) et, à l'étape
+// du pseudo, réduit au champ, à ses boutons et au message.
+function fitStart(): void {
+  const vv = window.visualViewport, kb = !!vv && startEl.dataset.step === 'pseudo' && vv.height < window.innerHeight - 60;
+  startEl.classList.toggle('kb', kb);
+  // le fond jaune reste sur tout l'écran ; seul le contenu est ramené dans la partie visible, par les marges intérieures
+  startEl.style.paddingTop = kb ? vv!.offsetTop + 4 + 'px' : ''; startEl.style.paddingBottom = kb ? Math.max(0, window.innerHeight - vv!.offsetTop - vv!.height) + 4 + 'px' : '';
+}
+function submitPseudo(): void {
+  const name = cleanName(pseudoEl.value);
+  if (name === null) {
+    pseudoMsg.textContent = pseudoEl.value.trim().length < PSEUDO_MIN ? `Il faut au moins ${PSEUDO_MIN} caractères.`
+      : `Pseudo refusé : ${PSEUDO_MIN} à ${PSEUDO_MAX} caractères, seulement des lettres, chiffres, espaces, tirets et apostrophes.`;
+    return;
+  }
+  pseudoMsg.textContent = ''; pseudoEl.value = name; unlockAudio(); join(name);
 }
 
 initInput(); initTuning();
-// Écran d'accueil : le nom tiré (gardé d'une partie à l'autre) et un bouton pour en tirer un autre
-const nameEl = el('name');
-let pickedName = ''; try { pickedName = localStorage.getItem('obelisque.name') ?? ''; } catch { /* ignoré */ }
-if (!isName(pickedName)) pickedName = randomName(Math.random);
-nameEl.textContent = pickedName;
-el('reroll').addEventListener('click', () => { pickedName = randomName(Math.random, pickedName); nameEl.textContent = pickedName; });
-el('go').addEventListener('click', () => { unlockAudio(); begin(pickedName); });
+// Écran d'accueil (T35) : JOUER (solo, tout de suite) ou SE CONNECTER (pseudo tapé, prérempli par le dernier pseudo ou une suggestion)
+{
+  let saved: string | null = null; try { saved = cleanName(localStorage.getItem('obelisque.name')); } catch { /* ignoré */ }
+  pseudoEl.value = saved ?? suggestName(Math.random);
+}
+el('go').addEventListener('click', () => { unlockAudio(); begin(null); });
+el('connect').addEventListener('click', () => { pseudoMsg.textContent = ''; setStep('pseudo'); });
+el('retour').addEventListener('click', () => setStep('accueil'));
+el('reroll').addEventListener('pointerdown', e => e.preventDefault());   // le champ garde la main (le clavier reste ouvert)
+el('reroll').addEventListener('click', () => { pseudoEl.value = suggestName(Math.random, pseudoEl.value); pseudoMsg.textContent = ''; });
+el('pseudoForm').addEventListener('submit', e => { e.preventDefault(); submitPseudo(); });
+pseudoEl.addEventListener('focus', () => pseudoEl.select());
+pseudoEl.addEventListener('input', () => { pseudoMsg.textContent = ''; });
+el('solo').addEventListener('click', () => { joinStop(); disconnect(); unlockAudio(); begin(null); });
+el('annuler').addEventListener('click', () => { joinStop(); disconnect(); setStep('pseudo'); });
+window.visualViewport?.addEventListener('resize', fitStart); window.visualViewport?.addEventListener('scroll', fitStart);
 document.addEventListener('visibilitychange', () => { if (document.hidden) muteAudio(); else last = performance.now(); });
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
@@ -1517,7 +1561,9 @@ if (TEST) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
     cars: carStates, walker, lap, net, npcTrace, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
-    begin: (name: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } begin(name); },
+    // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
+    begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
+    setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color); },
     setProfile: (pf: number) => { myProfile = pf; people.look(SLOT_ME, pf, me.color); }, people,
     // Avance le jeu de n pas de simulation, réseau compris.
     run: (n: number) => { for (let i = 0; i < n; i++) { acc = 0; advance(performance.now(), DT); } },

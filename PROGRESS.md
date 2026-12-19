@@ -1393,3 +1393,38 @@ Porté depuis T20 (6544ba0) sur notre `drawMap`, sans recopier leurs nombres : t
 - Mesure : `drawMap` moyenne sur 200 appels, 5 séries, Chrome SwiftShader : avant 0,020 à 0,022 ms (première série 0,031), après 0,009 à 0,013 ms. Poids de la page : 2 390 199 -> 2 391 808 octets (+1,6 ko).
 - `hud.mjs` : couronne sur moi (pixels seulement près du marqueur), retrait, 12 fermetures jaunes lues de `__game.closures`, 0,2 ms max, redimensionnement. Hooks de test ajoutés à `__game` : `drawMap`, `closures`. Feuille avant/après : `qa/t33/minicarte-e.jpg` (gauche avant, droite après, 3x).
 - Corrections de relecture : la carte s'affiche à 70 x 113 px CSS (canvas 164 x 264), donc fermetures en orange-rouge `#e4572e` (distinct des pièces), épaisseur minimale 1,5 px CSS, sans hachures ; les deux lisses de la rue Royale (`GATE`, état baissé) sont dessinées ; les ouvertures sont découpées (`destination-out`) puis repeintes à l'identique de la chaussée ; la couronne est bornée dans le cadre (testée à y = 168) et dessinée en dernier, celle d'un autre joueur comprise. Capture à la taille réelle, 3 pixels par px CSS : `qa/t33/minicarte-e-reel.png`.
+
+## T35 — écran d'accueil à deux boutons, pseudo tapé (19 déc., branche `t35` depuis 1773c18, builder)
+
+Demande du propriétaire : « refais la page d'accueil jaune pour avoir deux boutons : jouer ou se connecter (on tape le pseudo uniquement dans le flow se connecter stp) ».
+
+**Écran (`client/index.html`, `#start`, attribut `data-step`)** : trois étapes dans le même fond jaune.
+- `accueil` : titre, trois cartes de mode d'emploi (à pied, en voiture, le tour), deux boutons de 264 × 72 px, `#go` JOUER et `#connect` SE CONNECTER, ligne de crédit inchangée (OpenStreetMap, Ville de Paris).
+- `pseudo` : libellé, champ `#pseudo` (prérempli), `#reroll` ↻, `#valider` REJOINDRE (formulaire : Entrée valide), message `#pseudoMsg`, `#retour`.
+- `lien` : « Connexion… » avec RETOUR ; en cas d'échec (classe `echec`) le message et JOUER EN SOLO (`#solo`) + RETOUR (`#annuler`).
+Marges intérieures faites des zones sûres (`--st`, `--sr`, `--sb`, `--sl`).
+
+**Parcours (`client/src/main.ts`)**
+- `begin(name | null)` : ne fait plus que démarrer la partie ; `null` = solo. JOUER appelle `begin(null)` : aucune connexion n'est tentée (avant T35, `begin` appelait toujours `connect`).
+- `submitPseudo()` → `cleanName` ; refus : « Il faut au moins 2 caractères. » ou « Pseudo refusé : 2 à 16 caractères, seulement des lettres, chiffres, espaces, tirets et apostrophes. » ; le message s'efface à la frappe.
+- `join(name)` : garde le pseudo (`localStorage`, clé `obelisque.name`, inchangée), passe à l'étape `lien`, appelle `connect` ; la partie ne commence qu'à l'accueil par le serveur (`net.online`, regardé toutes les 50 ms). Échec : rappel de `net.ts` (deux essais refusés) ou délai `JOIN_WAIT` = 5 s ; alors `disconnect()` et message « Aucun serveur ne répond : le jeu à plusieurs n'est pas disponible ici pour le moment. Tu peux jouer en solo. ».
+- `fitStart()` (clavier) : si `visualViewport.height` < `innerHeight` − 60 à l'étape `pseudo`, classe `kb` (titre, libellé, retour, crédit masqués) et marges intérieures haut/bas calées sur la partie visible ; le fond reste plein écran.
+- Champ : `enterkeyhint="go"`, `maxlength="16"`, `autocorrect`, `autocapitalize` à `off`, `spellcheck="false"`, police 19 px (≥ 16 px : pas de zoom d'iOS), `user-select:text` (le corps de page est en `none`), sélection du texte à la prise de main ; ↻ garde la main au champ (`pointerdown` annulé).
+- Crochet de test `__game.begin(nom?, couleur?)` : sans nom = solo ; avec nom = connexion directe ; nouveau `__game.setColor`.
+
+**Réseau (`client/src/net.ts`)** : `connect(hello, failed?)` repart de zéro et appelle `failed` une fois si la première connexion est impossible (constructeur en erreur, page hors http, deux fermetures sans accueil) ; nouveau `disconnect()` (ferme, plus aucun essai) ; rien ne s'ouvre tant que `connect` n'a pas été appelé. La reconnexion après une première connexion réussie est inchangée (contrôles « redémarrage du serveur » de `multi` verts).
+
+**Règle du pseudo (`shared/names.ts`)** : `cleanName(v)` → chaîne nettoyée ou `null`. NFC, apostrophe typographique ramenée à `'`, espaces (tabulations, retours) réduits à un seul, bords retirés ; 2 à 16 caractères comptés en points de code ; `^[\p{L}\p{N}][\p{L}\p{N} '-]*$`. Refusés : balises, ponctuation, émojis, caractères de contrôle, de sens d'écriture ou de largeur nulle, accents empilés (pas de `\p{M}` : limite pour les écritures qui en ont besoin). `suggestName` : nom du générateur de 16 caractères au plus. `nameOr` (serveur, `server/index.ts` inchangé hors commentaire) : `cleanName`, sinon un nom du générateur tiré du numéro. `isName` reste (tests). Affichage des noms : `textContent` et texte de canvas seulement (vérifié par recherche de `innerHTML` dans `main.ts`, `emotes.ts` : aucune occurrence).
+
+**Tests**
+- `client/test/accueil.mjs` (nouvelle étape `accueil` de `check.mjs`), 17 contrôles, 844 × 390, encoches 47 / 47 / 21 px, page servie par un petit serveur HTTP sans serveur de jeu : boutons, crédit, rien hors de l'écran ; JOUER → 0 WebSocket en 2,5 s ; champ et attributs ; ↻ ; quatre pseudos refusés ; clavier émulé (zone visible de 170 px décalée de 12 px, par redéfinition de `visualViewport`) ; serveur absent → message en moins de 6 s ; serveur muet → message à 5 s ± 0,6 s ; RETOUR garde le pseudo ; JOUER EN SOLO → on marche hors ligne, plus aucune tentative ; pseudo proposé à la visite suivante.
+- `multi.mjs` : les quatre téléphones rejoignent par l'écran (SE CONNECTER, pseudo tapé, REJOINDRE ou Entrée) ; +4 contrôles (pseudos lus sur trois téléphones ; pseudo refusé sans connexion ; « Denis d'Été-2 » tapé avec des espaces en trop lu sur quatre téléphones ; le serveur remplace `<img …>` et un texte de 40 caractères par un nom du générateur) : 64.
+- `emote.mjs` : les deux contrôles de nom lisent le champ du pseudo (27, inchangé) ; `hud.mjs` : départ en solo (31, inchangé).
+- `names.test.ts` : +6 tests (règle, longueurs, refus, client et serveur d'accord, suggestion) ; vitest 165.
+- Tests qui peuvent échouer, vérifié par trois mutations dans une même construction : JOUER qui se connecte, délai de 5 s retiré, `fitStart` neutralisé → exactement les trois contrôles correspondants échouent (« JOUER… 0 WebSocket », « serveur muet », « clavier ouvert »). Le premier passage a aussi trouvé deux vrais défauts, corrigés : police du champ à 13,3 px (raccourci `font` non valable) et pseudo coupé par `maxlength` quand on tape des espaces en trop.
+
+**Coût** : `index.html` 2 392 171 → 2 397 289 octets (+5 118, +0,21 %), parent construit depuis 1773c18. Aucun changement de rendu : appels de dessin, triangles et temps d'image non mesurés.
+
+**Images** : `qa/accueil-1-accueil.jpg`, `-2-pseudo.jpg`, `-3-refus.jpg`, `-4-clavier.jpg`, `-5-connexion.jpg`, `-6-echec.jpg` (regardées en planche) ; `qa/emote-accueil.jpg` refaite.
+
+**Non vérifié / limites** : rien sur un vrai iPhone ; le vrai clavier d'iOS (hauteur, défilement de la page à la prise de main, maintien du clavier au toucher de ↻) ne s'émule pas ; sur l'hébergeur de l'artefact, le refus du WebSocket n'a pas été essayé (seuls « demande coupée » et « demande sans réponse » le sont) ; aucun filtre de gros mots sur le pseudo ; `maxlength` compte les espaces en trop et les unités UTF-16 ; `CLAUDE.md` (§2, §5) parle encore de noms générés sans texte libre : à mettre à jour par l'orchestrateur. Étapes non lancées : tout le reste de `npm run check` (shots, cast, anim, punch, kick, takedown, npc, ami, concert, perf, charge…).

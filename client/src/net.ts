@@ -36,6 +36,9 @@ export const net = {
 };
 
 let ws: WebSocket | null = null, everConnected = false, attempts = 0, hello: (() => object) | null = null;
+let stopped = true, onFail: (() => void) | null = null;   // T35 : aucune connexion tant que le joueur n'a pas choisi SE CONNECTER
+// Première connexion impossible (aucun serveur ne répond) : on le dit une seule fois à l'écran d'accueil, qui propose le solo.
+function fail(): void { const f = onFail; onFail = null; f?.(); }
 const buffers = new Map<number, Snap[]>();
 let claimCb: ((ok: boolean, i: number) => void) | null = null;
 const out: Remote[] = [];
@@ -44,15 +47,16 @@ function lerpAngle(a: number, b: number, t: number): number { let d = b - a; d =
 
 function open(): void {
   let sock: WebSocket;
+  if (stopped) return;
   try { sock = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); }
-  catch { return; }
+  catch { fail(); return; }
   ws = sock; attempts++;
   sock.onopen = () => { everConnected = true; attempts = 0; sock.send(JSON.stringify({ t: 'hello', ...hello!() })); };
   sock.onmessage = e => {
     const msg = JSON.parse(e.data as string);
     const at = performance.now();
     switch (msg.t) {
-      case 'welcome': net.id = msg.id; net.online = true; net.onChange(); break;
+      case 'welcome': net.id = msg.id; net.online = true; onFail = null; net.onChange(); break;
       case 'roster': net.roster.clear(); for (const [id, name, color, pf = 0] of msg.l) net.roster.set(id, { name, color, pf }); net.onChange(); break;
       case 'board': net.board = msg.l; net.onChange(); break;
       case 'hug': net.onHug(msg.from, msg.to); break;
@@ -89,15 +93,24 @@ function open(): void {
   sock.onclose = () => {
     const was = net.online; net.online = false; net.aiS = null; net.aiG = null; net.it = -1; buffers.clear(); claimCb?.(false, -1); claimCb = null;
     if (was) net.onChange();
-    // Hors d'un vrai serveur (page d'essai, fichier local) : on reste en solo sans insister.
-    if (everConnected || attempts < 2) setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500);
+    if (stopped || sock !== ws) return;
+    // Hors d'un vrai serveur (page d'essai, fichier local) : deux essais, puis on prévient l'écran d'accueil sans insister.
+    if (everConnected || attempts < 2) setTimeout(open, everConnected ? 1000 + Math.min(4000, attempts * 800) : 1500); else fail();
   };
   sock.onerror = () => { /* suivi par onclose */ };
 }
 
-export function connect(getHello: () => object): void {
-  if (!location.protocol.startsWith('http')) return;
-  hello = getHello; open();
+// Connexion demandée par le joueur (SE CONNECTER). `failed` est appelé une fois, de façon asynchrone, si aucun serveur ne répond.
+export function connect(getHello: () => object, failed?: () => void): void {
+  disconnect(); stopped = false; everConnected = false; attempts = 0; hello = getHello; onFail = failed ?? null;
+  if (!location.protocol.startsWith('http')) { setTimeout(fail, 0); return; }
+  open();
+}
+// Abandon (solo après un échec, retour à l'accueil) : la connexion en cours est fermée et plus aucun essai n'est fait.
+export function disconnect(): void {
+  stopped = true; onFail = null; const s = ws; ws = null;
+  if (s) { try { s.close(); } catch { /* ignoré */ } }
+  if (net.online) { net.online = false; net.aiS = null; net.aiG = null; net.it = -1; buffers.clear(); net.onChange(); }
 }
 
 function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
