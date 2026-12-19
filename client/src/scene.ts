@@ -1184,7 +1184,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   fl.mesh.name = 'd5-drapeaux'; scene.add(fl.mesh);
 
   // --- Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts) ---
-  for (const o of buildLointain(SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY)) scene.add(o);
+  buildLointain(scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY);
 
   const off = new THREE.Vector3();
   // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent

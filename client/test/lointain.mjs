@@ -38,14 +38,35 @@ for (const [n, v] of Object.entries(hautes)) {
 }
 let bad = 0, nb = 0; const check = (nom, ok, detail = '') => { nb++; console.log(`${ok ? 'ok ' : 'ÉCHEC'} ${nom}${detail ? ' — ' + detail : ''}`); if (!ok) bad++; };
 
-// 1. Maillages et budget : six maillages, au plus 26 000 triangles ; coût mesuré sur la vue oblique en les masquant
-const m = await p.evaluate(v => { const g = window.__game, T = window.T, noms = {}; for (const o of T.loin()) noms[o.name] = o.geometry.index.count / 3;
+// 1. Maillages et budget : trois maillages (la ville, dont les indices sont écrits deux fois : voir lointain.ts ; les toits de la
+// rue Royale ; le panorama), au plus 14 000 triangles construits ; coût mesuré sur la vue oblique en les masquant
+const m = await p.evaluate(v => { const g = window.__game, T = window.T, noms = {}; for (const o of T.loin()) noms[o.name] = o.geometry.index.count / (o.name === 'lointain-ville' ? 6 : 3);
   g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1);
   g.shot(...v); const a = { ...g.renderer.info.render }; T.montre(false); g.shot(...v); const s = { ...g.renderer.info.render }; T.montre(true);
   return { noms, dCalls: a.calls - s.calls, dTris: a.triangles - s.triangles }; }, hautes.oblique);
 const tot = Object.values(m.noms).reduce((a, x) => a + x, 0);
-check('six maillages du lointain (nord, est, sud, ouest, toits de la rue Royale, panorama)', ['nord', 'est', 'sud', 'ouest', 'royale', 'panorama'].every(k => m.noms['lointain-' + k] > 100) && Object.keys(m.noms).length === 6, JSON.stringify(m.noms));
-check('budget : au plus 26 000 triangles et 6 appels de dessin', tot > 5000 && tot <= 26000 && m.dCalls >= 1 && m.dCalls <= 6 && m.dTris <= 26000, `${tot} triangles construits ; vue oblique +${m.dCalls} appels, +${m.dTris} triangles`);
+check('trois maillages du lointain (ville, toits de la rue Royale, panorama)', ['ville', 'royale', 'panorama'].every(k => m.noms['lointain-' + k] > 100) && Object.keys(m.noms).length === 3, JSON.stringify(m.noms));
+check('budget : au plus 14 000 triangles construits et 3 appels de dessin', tot > 5000 && tot <= 14000 && m.dCalls >= 1 && m.dCalls <= 3 && m.dTris <= tot, `${tot} triangles construits ; vue oblique +${m.dCalls} appels, +${m.dTris} triangles`);
+
+// 1 bis. Tri par secteur : 192 vues de jeu (12 positions × 16 caps). Le lointain ne dessine que ce qui est devant la caméra
+// (part mesurée en le masquant), et l'image est la même qu'avec la ville dessinée en entier (rien de visible n'est écarté).
+const bal = await p.evaluate(() => { const g = window.__game, T = window.T, gl = g.renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, sc = g.scene;
+  const ville = T.loin().find(o => o.name === 'lointain-ville'), lit = () => { const px = new Uint8Array(4 * W * H); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+  const res = { n: 0, somme: 0, maxPart: 0, maxTotal: 0, base: 0, vue: '', maxCalls: 0, pixels: 0, vuePix: '', min: 1e9 };
+  for (const x of [-90, -6, 78]) for (const y of [-150, -92, -34, 82]) for (let k = 0; k < 16; k++) { const h = k * Math.PI / 8;
+    g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); g.step(1); const a = { ...g.render() }, pa = lit();
+    const tri = sc.onBeforeRender; sc.onBeforeRender = () => {}; ville.geometry.setDrawRange(0, ville.geometry.index.count / 2);
+    g.render(); const pb = lit(); sc.onBeforeRender = tri;
+    let d = 0; for (let i = 0; i < pa.length; i += 4) if (Math.abs(pa[i] - pb[i]) + Math.abs(pa[i + 1] - pb[i + 1]) + Math.abs(pa[i + 2] - pb[i + 2]) > 6) d++;
+    T.montre(false); const s = { ...g.render() }; T.montre(true);
+    const part = a.triangles - s.triangles; res.n++; res.somme += part; res.maxPart = Math.max(res.maxPart, part); res.min = Math.min(res.min, part); res.maxCalls = Math.max(res.maxCalls, a.calls - s.calls);
+    if (a.triangles > res.maxTotal) { res.maxTotal = a.triangles; res.base = s.triangles; res.vue = `${x},${y},${k}`; }
+    if (d > res.pixels) { res.pixels = d; res.vuePix = `${x},${y},${k}`; } }
+  res.total = W * H; return res; });
+check('tri par secteur : en moyenne au plus 7 500 triangles de lointain par vue de jeu, jamais plus de 12 200, 3 appels au plus',
+  bal.somme / bal.n <= 7500 && bal.maxPart <= 12200 && bal.maxCalls <= 3 && bal.min >= 400,
+  `${bal.n} vues ; moyenne ${Math.round(bal.somme / bal.n)}, de ${bal.min} à ${bal.maxPart} ; vue la plus lourde ${bal.vue} : ${bal.maxTotal} triangles dont ${bal.maxTotal - bal.base} de lointain`);
+check('tri par secteur : même image que la ville dessinée en entier (au plus 0,02 % de pixels différents)', bal.pixels <= bal.total * 0.0002, `au pire ${bal.pixels} pixels sur ${bal.total} (vue ${bal.vuePix})`);
 
 // 2. Chaque ouverture donne sur la ville : part des pixels de la bande d'horizon (40 % centraux en largeur, de 50 à 80 % de la
 // hauteur) que le lointain dessine, mesurée en le masquant. Seuils : la moitié environ de la valeur mesurée le 19 déc.
@@ -90,6 +111,16 @@ const mon = await p.evaluate(v => { const g = window.__game, T = window.T, d = (
   g.shot(...v); const t1 = T.moy(T.ecran(-605, -667, 104), 3); T.montre(false, 'lointain-panorama'); g.shot(...v); const t0 = T.moy(T.ecran(-605, -667, 104), 3); T.montre(true);
   return { arc: d(a1, a0), tour: d(t1, t0), a1, t1 }; }, c([0, -20, 1.7, -605, -667, 60, 50]));
 check('arc au bout de l\'avenue (vue de jeu) et tour au sud-ouest (vue de l\'île) visibles', mon.arc > 20 && mon.tour > 20, JSON.stringify(mon));
+
+// 6. Palais de la rive gauche détaché : sa façade regarde le nord (à l'ombre) et reçoit une lumière d'appoint. Mur nord de son
+// aile (x = 46) contre le mur nord, de même pierre et sans appoint, d'un pylône du pont voisin (x = −398), vus du même point
+// au-dessus du fleuve, à 274 et 262 m.
+const pal = await p.evaluate(() => { const g = window.__game, T = window.T; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1);
+  const mur = (x, y, h) => { g.shot(-176, 40, 200, x, h, -y, 6); const a = T.moy(T.ecran(x, y, h), 9); T.montre(false, 'lointain-ville'); g.shot(-176, 40, 200, x, h, -y, 6); const s = T.moy(T.ecran(x, y, h), 9); T.montre(true); return [a, s]; };
+  return { aile: mur(46, -359.94, 8), pylone: mur(-398, -338.74, 9) }; });
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+check('palais de la rive gauche : mur nord au moins 1,25 fois plus clair que celui d\'un pylône de même pierre, sans l\'éclairer plus qu\'une face au soleil',
+  dist(...pal.aile) > 12 && dist(...pal.pylone) > 12 && lum(pal.aile[0]) >= 1.25 * lum(pal.pylone[0]) && lum(pal.aile[0]) < 235, JSON.stringify([pal.aile[0], pal.pylone[0]]));
 
 console.log(JSON.stringify(out), errs.length ? errs : 'sans erreur', bad ? `${bad} contrôle(s) en échec sur ${nb}` : `${nb} contrôles ok`);
 await b.close();
