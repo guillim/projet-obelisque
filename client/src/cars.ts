@@ -142,6 +142,9 @@ class Buf {
 }
 
 // Couleurs (sRGB). PAINT est le marqueur « peinture » du modèle lointain : la seule couleur à 1,1,1.
+// T38 : les vitres proches sont un miroir teinté (leur couleur est la réflectance de face) ; au loin, où le vitrage est opaque
+// dans le maillage peint, une teinte de ciel cuite tient lieu de reflet.
+const GLASS = 0x66707c, GLASS_ROOF = 0x4a525c, GLASS_FAR = 0x364b60;
 const PAINT = 0xffffff, BLACK = 0x111214, TYRE = 0x161617, LENS = 0x3a4048, DRL = 0xf4f7ff, TAIL = 0x6a0808, AMBER = 0xff8a1c, PLATE = 0xe6e6e0, EU = 0x1f3fa0;
 
 interface Out { paint: Buf; glass: Buf; trim: Buf; lamps: Buf }
@@ -284,21 +287,21 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
     if (z === 'top' && x < s.rTop && ((j === sideZ.length && lv > 0) || roof(x) < 0.07)) return { b: 'paint', col: PAINT };   // lunette plus étroite que le hayon, bordée en bas
     const inPillar = s.pillars.some(([a, b]) => x <= a && x >= b);
     if (z === 'top') {
-      if (x > s.aTop || x < s.rTop) return { b: 'glass', col: 0x1a2028 };
-      if (s.glassRoof) return Math.abs(x - s.aTop) < 0.07 || Math.abs(x - s.rTop) < 0.07 ? { b: 'trim', col: BLACK } : { b: 'glass', col: 0x10141a };
+      if (x > s.aTop || x < s.rTop) return { b: 'glass', col: GLASS };
+      if (s.glassRoof) return Math.abs(x - s.aTop) < 0.07 || Math.abs(x - s.rTop) < 0.07 ? { b: 'trim', col: BLACK } : { b: 'glass', col: GLASS_ROOF };
       return { b: 'paint', col: PAINT };
     }
     if (z === 'shoulder') return s.paintA || x < s.aTop ? { b: 'paint', col: PAINT } : { b: 'trim', col: BLACK };
     if (x < s.rearPaint) return { b: 'paint', col: PAINT };
     if (z === 'seal' || z === 'frame') return { b: 'trim', col: BLACK };
     if (x > s.sail || inPillar) return { b: 'trim', col: BLACK };
-    return { b: 'glass', col: 0x1a2028 };
+    return { b: 'glass', col: GLASS };
   };
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < K; j++) {
     const xm = (xs[i] + xs[i + 1]) / 2, z = zoneOf(j), m = pick(xm, z, j);
     const a = R[i][j], b = R[i + 1][j], c = R[i + 1][j + 1], d = R[i][j + 1];
     if (Math.abs(a[1] - d[1]) < 1e-5 && Math.abs(b[1] - c[1]) < 1e-5 && Math.abs(a[2] - d[2]) < 1e-5) continue;
-    const buf = far ?? o[m.b], col = far ? (m.b === 'paint' ? PAINT : m.b === 'glass' ? 0x0d1116 : BLACK) : m.col;
+    const buf = far ?? o[m.b], col = far ? (m.b === 'paint' ? PAINT : m.b === 'glass' ? GLASS_FAR : BLACK) : m.col;
     buf.quad(a, b, c, d, N[i][j], N[i + 1][j], N[i + 1][j + 1], N[i][j + 1], col, true, m.b === 'glass' ? glassA(xm, z) : 1);
   }
   return { roof };
@@ -509,6 +512,25 @@ function maskedTint<M extends THREE.Material>(m: M, mask: string): M {
   m.customProgramCacheKey = () => mask; return m;
 }
 
+// Vernis bon marché (T38, après revue : le `clearcoat` de MeshPhysicalMaterial coûtait 5 à 7 % capot plein cadre et délavait la
+// teinte). On ajoute à un matériau standard, sans aucune lecture de texture de plus : le reflet d'environnement déjà lu pour la
+// couche de base, repris avec le Fresnel d'un vernis (4 % de face, presque tout en incidence rasante : capot et pavillon renvoient
+// le ciel), et un éclat net du soleil (lobe à la puissance 64 par carrés successifs, première lumière directionnelle, sans ombre
+// portée). `mask` : expression GLSL du sommet qui dit où le vernis s'applique (niveaux lointains, tout peints dans un seul
+// maillage) ; null : partout.
+function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null): M {
+  const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
+    if (mask) { sh.vertexShader = 'varying float vVernis;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>\n vVernis = ${mask};`); sh.fragmentShader = 'varying float vVernis;\n' + sh.fragmentShader; }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0
+ { float vf = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), vf2 = vf * vf; vf = 0.04 + 0.96 * vf2 * vf2 * vf;
+   float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs;
+   reflectedLight.indirectSpecular += ( radiance * ( vf * ${VERNIS_ENV.toFixed(2)} ) + directionalLights[ 0 ].color * ( vs * ${VERNIS_SOLEIL.toFixed(2)} ) )${mask ? ' * vVernis' : ''}; }
+#endif`); };
+  m.customProgramCacheKey = () => 'vernis|' + cle + '|' + (mask ?? ''); return m;
+}
+
 // ---------- Flotte : toutes les voitures, instanciées ----------
 
 export interface Fleet {
@@ -520,17 +542,27 @@ export const TRAFFIC_COLORS = [0xe8e6e1, 0x23262b, 0x8d9299, 0x2c4a7a, 0x7a1f24,
 // Niveaux de détail : proche (au plus NEAR_MAX voitures), intermédiaire jusqu'à MID_DIST, lointain au-delà. Hystérésis : une
 // voiture garde son niveau tant qu'elle ne s'est pas éloignée de HYST mètres de plus, pour éviter les bascules répétées.
 const NEAR_MAX = 5, NEAR_DIST = 32, MID_DIST = 60, HYST = 5;
+// T38 : couche de base de la peinture (tous niveaux), gains du vernis (reflet d'environnement, éclat du soleil), intensité de
+// la carte d'environnement sur les vitres des voitures proches
+const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6;
 
 export function buildFleet(scene: THREE.Scene, models: number[], colors: number[]): Fleet {
   const n = models.length, G = [buildModel(0), buildModel(1)];
-  const paintMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.4, roughness: 0.32, envMapIntensity: 0.75 });
+  // T38 — reflets du ciel. La couche de base de la peinture est celle d'avant T38 (teinte aussi saturée), identique aux trois
+  // niveaux de détail : pas de saut de teinte à la bascule. Le vernis s'ajoute par-dessus (voir `vernis`).
+  const env = scene.environment;
+  const paintMat = vernis(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: PAINT_METAL, roughness: PAINT_ROUGH }), null);
+  paintMat.name = 't38-peinture';
   // ombre portée pleine : la caisse est une coque ouverte sous le pavillon, ses faces arrière seules laissaient un trou dans l'ombre
   paintMat.shadowSide = THREE.DoubleSide;
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide });
+  // Vitres : miroir teinté. Métal plein, la couleur de sommet est la réflectance de face (≈ 0,15) et Fresnel monte à 1 en incidence
+  // rasante : le ciel et les nuages se lisent sur le vitrage, l'habitacle reste visible à travers (transparence par sommet).
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false, side: THREE.DoubleSide });
+  glassMat.name = 't38-vitres-voiture';
   const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 });
   const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 });
   const lampMat = maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'step(color.g * 3.0 + 0.02, color.r)');
-  const farMat = maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 }), 'step(0.99, min(color.r, min(color.g, color.b)))');
+  const farMat = vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), 'step(0.99, min(color.r, min(color.g, color.b)))'), 'max( step( 0.99, min( color.r, min( color.g, color.b ) ) ), step( color.r * 1.5, color.b ) * step( 0.03, color.b ) )');
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const cnt = [n, n];
   const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im); return im; };

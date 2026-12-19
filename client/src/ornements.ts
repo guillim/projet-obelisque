@@ -11,6 +11,8 @@ import { allegory, indexed, nereid, triton } from './sculpture';
 export const GOLD = 0xe3a838, BRASS = 0xc39a46, LAMP = 0x252f29, BRONZE = 0x3a4a3c, VERDI = 0x4f7b68, STONE_G = 0x9c9b96, SERP = 0x2c5a45;
 export const MAT = { stone: 0, paint: 0.18, marble: 0.12, bronze: 0.5, gold: 1, glow: 2 };
 
+/** T38 : part du soleil diffusée par l'or (lobe large ajouté à l'or seul, voir `vcMetal`). */
+const OR_SOLEIL = 0.5;
 /** Matériau métallique partagé : métal, rugosité et lueur lus dans l'alpha des couleurs de sommet. */
 export const vcMetal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 1, envMapIntensity: 1.35 });
 vcMetal.onBeforeCompile = s => {
@@ -20,7 +22,13 @@ vcMetal.onBeforeCompile = s => {
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vcA > 1.5 ? 0.5 : mix( 0.84, 0.17, vcA );')
     // verre des lanternes : en plein jour (T36) les lampes sont éteintes, le verre dépoli garde un reste de clarté ; l'or n'a plus de fond émissif (revue D-4, corrigé en D-5) ; il tient sa couleur des reflets de la carte
     // d'environnement contrastée (ciel clair, façades sur l'horizon, sol sombre)
-    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * step( 1.5, vcA ) * 0.1;');
+    // T38 — l'or accroche le soleil : la feuille d'or n'est pas un miroir, elle diffuse un large lobe chaud. Un métal pur ne
+    // renvoie que la carte d'environnement (bleu du ciel × or = olive sombre) et un éclat étroit ; on ajoute donc à l'or seul un lobe
+    // large orienté vers le soleil (première lumière directionnelle), un produit scalaire par pixel, sans carte ni passe.
+    .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * step( 1.5, vcA ) * 0.1;
+#if NUM_DIR_LIGHTS > 0
+ totalEmissiveRadiance += diffuseColor.rgb * ( step( 0.9, vcA ) * step( vcA, 1.5 ) * ${OR_SOLEIL.toFixed(2)} * max( dot( normal, directionalLights[ 0 ].direction ), 0.0 ) );
+#endif`);
 };
 vcMetal.customProgramCacheKey = () => 'vcMetal';
 
