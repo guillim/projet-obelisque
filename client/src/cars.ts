@@ -518,7 +518,10 @@ export const TRAFFIC_COLORS = [0xe8e6e1, 0x23262b, 0x8d9299, 0x2c4a7a, 0x7a1f24,
 // voiture garde son niveau tant qu'elle ne s'est pas éloignée de HYST mètres de plus, pour éviter les bascules répétées.
 const NEAR_MAX = 5, NEAR_DIST = 32, MID_DIST = 60, HYST = 5;
 
-export function buildFleet(scene: THREE.Scene, models: number[], colors: number[]): Fleet {
+// stillFrom (T39) : à partir de cet indice, les voitures sont garées et ne bougent jamais : assise au sol calculée une fois, et
+// niveau intermédiaire jusqu'à STILL_MID seulement (vues de loin, à l'arrêt, le niveau lointain suffit).
+const STILL_MID = 26;
+export function buildFleet(scene: THREE.Scene, models: number[], colors: number[], stillFrom = models.length): Fleet {
   const n = models.length, G = [buildModel(0), buildModel(1)];
   const paintMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.4, roughness: 0.32, envMapIntensity: 0.75 });
   // ombre portée pleine : la caisse est une coque ouverte sous le pavillon, ses faces arrière seules laissaient un trou dans l'ombre
@@ -549,7 +552,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos);
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7 }];
 
-  const st = Array.from({ length: n }, () => ({ lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0 }));
+  const st = Array.from({ length: n }, () => ({ lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
@@ -567,12 +570,14 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     let nearN = 0;
     for (const { i, d } of order) {
       const c = st[i], mm = M[models[i]], sp = mm.spec, isNear = nearN < NEAR_MAX && d < NEAR_DIST + (c.lod === 2 ? HYST : 0);
-      c.lod = isNear ? 2 : d < MID_DIST + (c.lod >= 1 ? HYST : 0) ? 1 : 0;
+      c.lod = isNear ? 2 : d < (i >= stillFrom ? STILL_MID : MID_DIST) + (c.lod >= 1 ? HYST : 0) ? 1 : 0;
       // Sur un dallage (T16 D-2) : hauteur du sol sous chaque roue (lissée), d'où levée, tangage et roulis de la caisse
       // quand elle chevauche une bordure. Rendu seulement : la conduite n'en sait rien.
       const fx = Math.cos(c.h), fy = Math.sin(c.h), rx = fy, ry = -fx, w = sp.wz;
-      const gFR = groundSmooth(c.x + fx * sp.axF + rx * w, c.y + fy * sp.axF + ry * w), gFL = groundSmooth(c.x + fx * sp.axF - rx * w, c.y + fy * sp.axF - ry * w);
-      const gRR = groundSmooth(c.x + fx * sp.axR + rx * w, c.y + fy * sp.axR + ry * w), gRL = groundSmooth(c.x + fx * sp.axR - rx * w, c.y + fy * sp.axR - ry * w);
+      const gc = c.gc ?? [groundSmooth(c.x + fx * sp.axF + rx * w, c.y + fy * sp.axF + ry * w), groundSmooth(c.x + fx * sp.axF - rx * w, c.y + fy * sp.axF - ry * w),
+        groundSmooth(c.x + fx * sp.axR + rx * w, c.y + fy * sp.axR + ry * w), groundSmooth(c.x + fx * sp.axR - rx * w, c.y + fy * sp.axR - ry * w)];
+      if (i >= stillFrom) c.gc = gc;
+      const gFR = gc[0], gFL = gc[1], gRR = gc[2], gRL = gc[3];
       const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR)) / 4 / w;
       p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one);
       p.set(0, 0, 0); q.setFromEuler(e.set(c.roll + gr, 0, c.pitch + gp)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);

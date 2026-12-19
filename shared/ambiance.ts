@@ -1,0 +1,143 @@
+// Foule d'ambiance (T39) : quelques centaines de personnes sur les trottoirs, la demi-place et autour des monuments, ajoutées à la
+// foule du concert (même structure Crowd, mêmes règles : poussées par tous les corps, sorties de la foule le temps d'un geste).
+// Aucune décision par personne : des groupes qui discutent, des gens seuls qui regardent un monument, et des marcheurs qui vont
+// et viennent sur un segment vérifié à la création (jamais sur la chaussée, à travers un objet fixe ou une autre personne).
+// Déterministe : même graine, même foule sur tous les téléphones. Comme le concert, elle reste locale à chaque téléphone.
+import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
+import { COUNTER, TRUCK } from './crepes';
+import { STAGE, type Crowd } from './concert';
+import { BALLOON_SPOTS, CHANTIERS, DUMMY_AT, inWorld, LANES, START_LINE, STATICS, surfaceAt, TRENCH, WORLD } from './world';
+
+export const AMB_N = 600;
+export const A_IDLE = 3, A_TALK = 4, A_WALK = 5;      // boucles de la foule après les trois du concert (client : people.ts)
+export const AMB_V = 1.15, AMB_TURN = 0.9;            // m/s d'un marcheur ; s pour faire demi-tour au bout de son segment
+export const AMB_LANE = 3;                            // m : aucune personne d'ambiance à moins de 3 m de l'axe d'une file
+const STRIDE = 2 * Math.PI / 4.4;                     // m par cycle de marche (même cadence que shared/peds.ts)
+const IDLE_T = [6.5, 5.2];                            // s : durée jouée des boucles d'attente et de discussion
+const CELL = 4;                                       // m : maille de la grille de présence (nearCrowd)
+
+export interface Ambient {
+  n0: number;                                         // premier indice d'ambiance dans la foule (les précédents : concert)
+  kind: Uint8Array;                                   // 0 debout, 1 marcheur
+  ax: Float32Array; ay: Float32Array; ux: Float32Array; uy: Float32Array; len: Float32Array; lat: Float32Array;   // segment du marcheur, écart latéral
+  ct: Float32Array;                                   // horloge propre (s) : arrêtée tant que la personne est sortie de la foule
+  clock: number;
+}
+export type AmbCrowd = Crowd & { amb: Ambient; n0: number };
+
+function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const SHIRTS = [0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a, 0x2f6f8f, 0xd9d4c8, 0x394049, 0xe0b44a];
+
+/** Carte d'exclusion au mètre : bit 1 près d'une file, 2 près d'un objet solide (fixe ou renversable), 4 zone réservée, 8 quelqu'un. */
+function keepOut(props: readonly { x: number; y: number; r: number; l?: number }[], seats: Crowd) {
+  const W = Math.ceil(2 * WORLD.halfW), H = Math.ceil(2 * WORLD.halfH), g = new Uint8Array(W * H);
+  const disc = (x: number, y: number, r: number, bit: number) => {
+    const x0 = Math.max(0, Math.floor(x + WORLD.halfW - r)), x1 = Math.min(W - 1, Math.floor(x + WORLD.halfW + r)), y0 = Math.max(0, Math.floor(y + WORLD.halfH - r)), y1 = Math.min(H - 1, Math.floor(y + WORLD.halfH + r));
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const dx = Math.max(i - (x + WORLD.halfW), 0, x + WORLD.halfW - i - 1), dy = Math.max(j - (y + WORLD.halfH), 0, y + WORLD.halfH - j - 1); if (dx * dx + dy * dy <= r * r) g[j * W + i] |= bit; }
+  };
+  const rect = (x0: number, x1: number, y0: number, y1: number, bit: number) => {
+    for (let j = Math.max(0, Math.floor(y0 + WORLD.halfH)); j <= Math.min(H - 1, Math.floor(y1 + WORLD.halfH)); j++) for (let i = Math.max(0, Math.floor(x0 + WORLD.halfW)); i <= Math.min(W - 1, Math.floor(x1 + WORLD.halfW)); i++) g[j * W + i] |= bit;
+  };
+  for (const l of LANES) for (let i = 0; i < l.n; i++) disc(l.x[i], l.y[i], AMB_LANE + 0.6, 1);
+  for (const s of STATICS) { if (s.kind === 'circle') disc(s.x, s.y, s.r + 0.75, 2); else rect(s.x - s.hw - 0.75, s.x + s.hw + 0.75, s.y - s.hh - 0.75, s.y + s.hh + 0.75, 2); }
+  for (const q of props) disc(q.x, q.y, Math.max(q.r, q.l ?? 0) + 0.7, 2);
+  for (const c of [...CAR_SPAWNS, ...CAR_SLOTS]) disc(c[0], c[1], 4.5, 4);
+  for (let id = 0; id < 18; id++) { const c = spawnPoint(id); disc(c[0], c[1], 2.5, 4); }
+  for (const c of COINS) disc(c[0], c[1], 1.6, 4);
+  for (const c of BALLOON_SPOTS) disc(c[0], c[1], 2.6, 4);
+  disc(DUMMY_AT[0], DUMMY_AT[1], 9, 4);                                        // le mannequin d'entraînement garde son aire dégagée
+  rect(seats.box[0] - 9, seats.box[1] + 9, STAGE.y - STAGE.hh - 4, seats.box[3] + 9, 4);   // concert : scène, foule et ses abords
+  rect(TRUCK.x0 - 9, TRUCK.x1 + 3, Math.min(TRUCK.y0, COUNTER.y) - 4, TRUCK.y1 + 4, 4);   // camion à crêpes et sa file
+  for (const [x0, x1, y0, y1] of CHANTIERS) rect(x0 - 1, x1 + 1, y0 - 1, y1 + 1, 4);
+  if (TRENCH) rect(TRENCH.x0 - 1.5, TRENCH.x1 + 1.5, TRENCH.y0 - 1.5, TRENCH.y1 + 1.5, 4);
+  rect(START_LINE.x0 - 1, START_LINE.x1 + 1, START_LINE.y - 1.6, START_LINE.y + 1.6, 4);
+  return { g, W, H, disc };
+}
+
+/** Ajoute la foule d'ambiance à la foule du concert c (les spectateurs gardent leurs indices). props : mobilier renversable (makeProps). */
+export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: number; l?: number }[], count = AMB_N, seed = 3939): AmbCrowd {
+  const r = rnd(seed), K = keepOut(props, c), { g, W } = K;
+  // nature du sol retenue par maille de 0,5 m (1 hors chaussée, 2 chaussée) : les segments des marcheurs la relisent souvent
+  const SW = Math.ceil(4 * WORLD.halfW) + 1, SH = Math.ceil(4 * WORLD.halfH) + 1, soil = new Uint8Array(SW * SH);
+  const vert = (i: number, j: number) => { const k = j * SW + i; if (!soil[k]) soil[k] = surfaceAt(i / 2 - WORLD.halfW, j / 2 - WORLD.halfH) === 'road' ? 2 : 1; return soil[k] === 1; };
+  // hors chaussée aux quatre coins de la maille (les sommets sont partagés entre mailles voisines : une lecture du sol par maille en moyenne)
+  const dry = (x: number, y: number) => { const i = Math.floor((x + WORLD.halfW) * 2), j = Math.floor((y + WORLD.halfH) * 2); return i >= 0 && j >= 0 && i < SW - 1 && j < SH - 1 && vert(i, j) && vert(i + 1, j) && vert(i, j + 1) && vert(i + 1, j + 1); };
+  const ok = (x: number, y: number, mask = 15) => inWorld(x, y, 1.6) && !(g[Math.floor(y + WORLD.halfH) * W + Math.floor(x + WORLD.halfW)] & mask) && dry(x, y)
+    && dry(x + 0.75, y) && dry(x - 0.75, y) && dry(x, y + 0.75) && dry(x, y - 0.75);
+  const sights = STATICS.filter(s => s.tag === 'obelisk' || s.tag === 'fountain' || s.tag === 'pavilion');
+  interface P { x: number; y: number; h: number; loop: number; kind: number; ax: number; ay: number; ux: number; uy: number; len: number; lat: number }
+  const groups: P[][] = [];
+  const stand = (x: number, y: number, h: number, loop: number): P => ({ x, y, h, loop, kind: 0, ax: x, ay: y, ux: 0, uy: 0, len: 0, lat: 0 });
+  let total = 0;
+  for (let tries = 0; tries < 20000 && total < count; tries++) {
+    // Point d'ancrage : un tiers autour des monuments (obélisque, fontaines, pavillons), le reste partout hors chaussée
+    let x: number, y: number;
+    if (r() < 0.34) { const s = sights[Math.floor(r() * sights.length)], rad = (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 1.6 + r() * 7, a = r() * 2 * Math.PI; x = s.x + Math.cos(a) * rad; y = s.y + Math.sin(a) * rad; }
+    else { x = (r() * 2 - 1) * WORLD.halfW; y = (r() * 2 - 1) * WORLD.halfH; }
+    if (!ok(x, y)) continue;
+    const u = r(), grp: P[] = [];
+    if (u < 0.36) {
+      // Marcheur, seul ou à deux côte à côte : le plus long segment libre parmi six directions (12 à 45 m)
+      let best = 0, ba = 0;
+      for (let k = 0; k < 8; k++) { const a = r() * 2 * Math.PI, ux = Math.cos(a), uy = Math.sin(a); let L = 0; while (L < 45 && ok(x + ux * (L + 1), y + uy * (L + 1)) && ok(x + ux * (L + 0.5), y + uy * (L + 0.5))) L++; if (L > best) { best = L; ba = a; } }
+      if (best < 12) continue;
+      const ux = Math.cos(ba), uy = Math.sin(ba), pair = r() < 0.4, lats = pair ? [-0.33, 0.33] : [0];
+      if (pair) { let free = true; for (let s = 0; s <= best && free; s += 0.5) for (const l of lats) if (!ok(x + ux * s - uy * l * 1.6, y + uy * s + ux * l * 1.6)) { free = false; break; } if (!free) continue; }
+      for (const l of lats) grp.push({ x: x - uy * l, y: y + ux * l, h: ba, loop: A_WALK, kind: 1, ax: x, ay: y, ux, uy, len: best, lat: l });
+      for (let s = 0; s <= best; s += 0.5) K.disc(x + ux * s, y + uy * s, 1.15, 8);
+    } else {
+      const k = u < 0.5 ? 1 : u < 0.78 ? 2 : u < 0.93 ? 3 : 4;
+      if (k === 1) {
+        // Seul : tourné vers le monument le plus proche à moins de 30 m (il le regarde), sinon au hasard
+        let h = r() * 2 * Math.PI, bd = 30; for (const s of sights) { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; h = Math.atan2(s.y - y, s.x - x) + (r() - 0.5) * 0.5; } }
+        grp.push(stand(x, y, h, A_IDLE));
+      } else {
+        const R = 0.36 + 0.13 * k, a0 = r() * 2 * Math.PI; let free = true;
+        for (let m = 0; m < k && free; m++) { const a = a0 + (m + (r() - 0.5) * 0.3) * 2 * Math.PI / k, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R; if (!ok(px, py)) free = false; else grp.push(stand(px, py, a + Math.PI + (r() - 0.5) * 0.5, r() < 0.6 ? A_TALK : A_IDLE)); }
+        if (!free) continue;
+      }
+      for (const q of grp) K.disc(q.x, q.y, 0.95, 8);
+    }
+    groups.push(grp); total += grp.length;
+  }
+  // Ordre au hasard : la foule réduite par le garde-fou (les premiers seulement) reste répartie sur toute la place
+  for (let i = groups.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = groups[i]; groups[i] = groups[j]; groups[j] = t; }
+  const list = groups.flat().slice(0, count), n0 = c.n, n = n0 + list.length;
+  const f32 = (a: Float32Array) => { const o = new Float32Array(n); o.set(a); return o; }, u8 = (a: Uint8Array) => { const o = new Uint8Array(n); o.set(a); return o; };
+  const shirt = new Uint32Array(n); shirt.set(c.shirt);
+  const amb: Ambient = { n0, kind: new Uint8Array(n), ax: new Float32Array(n), ay: new Float32Array(n), ux: new Float32Array(n), uy: new Float32Array(n), len: new Float32Array(n), lat: new Float32Array(n), ct: new Float32Array(n), clock: 0 };
+  const gw = Math.ceil(2 * WORLD.halfW / CELL), gh = Math.ceil(2 * WORLD.halfH / CELL), grid = new Uint8Array(gw * gh);
+  const mark = (x: number, y: number) => { grid[Math.min(gh - 1, Math.max(0, Math.floor((y + WORLD.halfH) / CELL))) * gw + Math.min(gw - 1, Math.max(0, Math.floor((x + WORLD.halfW) / CELL)))] = 1; };
+  const out: AmbCrowd = { ...c, n, hx: f32(c.hx), hy: f32(c.hy), h: f32(c.h), ox: f32(c.ox), oy: f32(c.oy), act: u8(c.act), out: u8(c.out), pf: u8(c.pf), shirt, loop: u8(c.loop), ph: f32(c.ph), amb, n0, grid: { d: grid, w: gw, h: gh, cell: CELL, x0: -WORLD.halfW, y0: -WORLD.halfH } };
+  list.forEach((q, k) => {
+    const i = n0 + k; out.hx[i] = q.x; out.hy[i] = q.y; out.h[i] = q.h; out.loop[i] = q.loop; out.ph[i] = r();
+    out.pf[i] = Math.floor(r() * 4); out.shirt[i] = SHIRTS[Math.floor(r() * SHIRTS.length)];
+    amb.kind[i] = q.kind; amb.ax[i] = q.ax; amb.ay[i] = q.ay; amb.ux[i] = q.ux; amb.uy[i] = q.uy; amb.len[i] = q.len; amb.lat[i] = q.lat;
+    // les deux d'un couple partagent leur horloge (même ancrage) ; les autres partent d'un point quelconque de leur aller-retour
+    amb.ct[i] = q.kind ? (Math.abs(Math.sin(q.ax * 12.9898 + q.ay * 78.233) * 43758.5453) % 1) * 2 * (q.len / AMB_V + AMB_TURN) : r() * 60;
+    if (q.kind) for (let s = 0; s <= q.len; s += 2) mark(q.ax + q.ux * s, q.ay + q.uy * s); else mark(q.x, q.y);
+  });
+  stepAmbient(out, 0);
+  return out;
+}
+
+/** Un pas de la foule d'ambiance : les marcheurs avancent sur leur segment (demi-tour aux deux bouts), les boucles avancent. */
+export function stepAmbient(c: AmbCrowd, dt: number): void {
+  const a = c.amb; a.clock += dt;
+  for (let i = a.n0; i < c.n; i++) {
+    if (!a.kind[i]) { const T = IDLE_T[c.loop[i] === A_TALK ? 1 : 0], u = (a.clock + a.ct[i]) / T; c.ph[i] = u - Math.floor(u); continue; }
+    const T1 = a.len[i] / AMB_V, P = 2 * (T1 + AMB_TURN);
+    if (!c.out[i]) { a.ct[i] += dt; if (a.ct[i] >= P) a.ct[i] -= P; }
+    const u = a.ct[i], h0 = Math.atan2(a.uy[i], a.ux[i]);
+    let s: number, h: number, walk = true;
+    if (u < T1) { s = AMB_V * u; h = h0; }
+    else if (u < T1 + AMB_TURN) { s = a.len[i]; h = h0 + Math.PI * (u - T1) / AMB_TURN; walk = false; }
+    else if (u < 2 * T1 + AMB_TURN) { s = a.len[i] - AMB_V * (u - T1 - AMB_TURN); h = h0 + Math.PI; }
+    else { s = 0; h = h0 + Math.PI + Math.PI * (u - 2 * T1 - AMB_TURN) / AMB_TURN; walk = false; }
+    c.hx[i] = a.ax[i] + a.ux[i] * s - a.uy[i] * a.lat[i]; c.hy[i] = a.ay[i] + a.uy[i] * s + a.ux[i] * a.lat[i]; c.h[i] = h;
+    c.loop[i] = walk ? A_WALK : A_IDLE;
+    const v = walk ? (u < T1 ? s : a.len[i] - s) / STRIDE + a.lat[i] : a.clock / IDLE_T[0]; c.ph[i] = v - Math.floor(v);
+  }
+}
+/** Vitesse d'avance (m/s) de la personne d'ambiance i : celle des marcheurs en marche, 0 sinon. */
+export const ambSpeed = (c: AmbCrowd, i: number) => c.amb.kind[i] && c.loop[i] === A_WALK ? AMB_V : 0;

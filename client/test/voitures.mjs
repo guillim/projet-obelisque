@@ -58,10 +58,10 @@ await frame('au volant');
 await p.keyboard.down('ArrowUp'); await tick(70); await frame('il repart'); await tick(70); await frame('il s\'éloigne'); await p.keyboard.up('ArrowUp');
 const away = await p.evaluate(() => { const g = window.__game, s = g.cars[g.driving()]; return { x: s.x, y: s.y, v: s.vf }; });
 check('il repart au volant', Math.hypot(away.x - cStop.x, away.y - cStop.y) > 10 && away.v > 4, JSON.stringify(away));
-// 4. Une remplaçante revient par la rue Royale ; la circulation compte de nouveau 12 voitures
+// 4. Une remplaçante revient par la rue Royale ; la circulation compte de nouveau 20 voitures (AI_CARS, T39)
 await p.evaluate(() => { const g = window.__game, s = g.cars[g.driving()]; Object.assign(s, { vx: 0, vy: 0, vf: 0 }); });
 let back = null; for (let n = 0; n < 100 && !back; n++) { await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60; i++) g.step(1); }); back = await p.evaluate(k => { const a = window.__game.ai[k]; return a.gone === 0 ? { y: a.st.y, gen: a.gen, n: window.__game.ai.filter(c => c.gone === 0).length } : null; }, k); }
-check('une remplaçante revient par la rue Royale, nouvelle teinte, 12 voitures', !!back && back.y > 150 && back.gen === 1 && back.n === 12, JSON.stringify(back));
+check('une remplaçante revient par la rue Royale, nouvelle teinte, 20 voitures', !!back && back.y > 150 && back.gen === 1 && back.n === 20, JSON.stringify(back));
 const r = await p.evaluate(() => window.__game.render()); check('draw calls ≤ 140', r.calls <= 140, `${r.calls} appels, ${r.triangles} triangles`);
 // 5. Voiture libre poussée lentement contre un potelet par la voiture conduite : elle s'arrête contre lui
 const prop = await p.evaluate(() => {

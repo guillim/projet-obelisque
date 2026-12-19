@@ -36,7 +36,7 @@ export const SEND_HZ = 15;
 export const INTERP_MS = 130;
 export const MIN_LAP_S = 9;
 export const HUG_MS = 5000;
-export const AI_CARS = 12;
+export const AI_CARS = 20;   // T39 : circulation plus dense (12 jusque-là)
 // Pièces d'or à ramasser (défi solo chronométré)
 // Sur l'anneau entre les deux files, dans les ouvertures nord et sud, dans deux anciens fossés, sur le terre-plein, sur la voie extérieure.
 export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-97, 60]];
