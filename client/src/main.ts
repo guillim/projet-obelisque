@@ -49,8 +49,9 @@ const TOUCH_MS = 1500;      // durée pendant laquelle je simule une voiture lib
 const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+// Étalonnage (T37) : choisi à l'œil sur planches (ACES, AgX, Neutre) ; voir PROGRESS.md
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.08;
 const PR_MAX = Math.min(window.devicePixelRatio || 1, 2), PR_MIN = 0.75;
 // Niveaux de finesse, du plus fin au plus grossier (un cran = 0,125). Le calibrage (T34, plus bas) part du niveau retenu à la dernière
 // partie (NIVEAU_0) ; si le garde-fou y était descendu en jeu (« d »), il ne cherche pas plus fin que lui (NIVEAU_FIN) cette fois-ci.

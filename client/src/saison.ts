@@ -1,8 +1,8 @@
-// Usure et saison de la place (T16 D-5) : patine des guérites et des balustrades (croûtes noires, coulures, mousse), arbres nus
-// de décembre, tags abstraits, drapeaux tricolores animés, grue et grande roue en silhouettes sur l'horizon.
+// Usure et saison de la place (T16 D-5 ; été depuis T36) : patine des guérites et des balustrades (croûtes noires, coulures, mousse),
+// arbres en feuilles, tags abstraits, drapeaux tricolores animés, grues en silhouettes sur l'horizon.
 // Artifices de fluidité : la salissure est lue dans une petite texture de motif (256 × 128, période 6 m) placée par la position
-// dans le shader, la quantité par objet passe par un attribut (instancié pour les guérites) ; les arbres ont un bois léger à deux
-// niveaux de détail et leurs ramilles sur une carte tournée vers la caméra, à alpha testé ; roue, grues et horizon de la ville
+// dans le shader, la quantité par objet passe par un attribut (instancié pour les guérites) ; les arbres ont un bois léger et des
+// couronnes opaques à deux niveaux de détail (aucune carte à alpha) ; grues et horizon de la ville
 // partagent un atlas et un draw call ; drapeaux et mâts tiennent en un draw call, la houle des drapeaux est dans le vertex shader.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -128,10 +128,9 @@ export function balusterPanels(len: number, y0: number, y1: number): THREE.Buffe
   return p;
 }
 
-// ---------- Arbres de décembre : quelques charpentières effilées en bois, la masse des ramilles sur une carte ----------
-// Revue de D-5 (coût) : le bois à 136 triangles × 380 arbres coûtait plus que tout le reste de D-5. Le bois ne garde que le tronc
-// et 4 charpentières coudées, fines et effilées (~56 triangles de près, ~24 au loin) ; les branches et les ramilles sont peintes
-// sur une seule carte tournée vers la caméra (un quart de remplissage en moins que deux cartes croisées, et pas de carte vue par la tranche).
+// ---------- Arbres d'été (T36) : tronc et trois charpentières en bois, feuillage en couronne opaque ----------
+// Le bois ne garde que ce qui dépasse sous la couronne (~24 triangles) ; le feuillage est un volume opaque éclairé par le soleil :
+// pas de carte à alpha (leur remplissage coûtait cher en décembre), une texture de feuilles et l'ombre du cœur par sommet.
 
 function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides: number): THREE.BufferGeometry {
   const d = b.clone().sub(a), L = d.length();
@@ -139,107 +138,74 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides:
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z);
   return g;
 }
-/** Platane taillé sans feuilles : tronc et 4 charpentières coudées (2 segments) ; `far` : tronc et 3 charpentières droites.
- *  Couleur par sommet selon la hauteur : pied sombre et verdi, écorce gris-brun, bois plus sombre et plus fin vers le haut. */
-export function bareTreeWood(far = false): THREE.BufferGeometry {
+/** Platane : tronc et 3 charpentières droites qui entrent dans la couronne. Couleur par sommet selon la hauteur : pied sombre
+ *  et verdi, écorce gris-brun, bois plus sombre vers le haut (à l'ombre du feuillage). */
+export function treeWood(): THREE.BufferGeometry {
   const r = rng(77), parts: THREE.BufferGeometry[] = [];
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const top = V(0.08, 3.2, 0);
-  parts.push(limb(V(0, 0, 0), top, 0.3, 0.2, far ? 3 : 4));
-  const n = far ? 3 : 4;
-  for (let i = 0; i < n; i++) {
-    const a = i * Math.PI * 2 / n + 0.4 + r() * 0.5, spread = 1.2 + r() * 0.7;
-    const mid = V(top.x + Math.cos(a) * spread, top.y + 2.1 + r() * 0.8, top.z + Math.sin(a) * spread);
-    const end = V(mid.x + Math.cos(a) * (1.0 + r() * 0.6), mid.y + 1.3 + r() * 0.7, mid.z + Math.sin(a) * (1.0 + r() * 0.6));
-    if (far) parts.push(limb(top, end, 0.14, 0.04, 3));
-    else parts.push(limb(top, mid, 0.14, 0.09, 3), limb(mid, end, 0.09, 0.025, 3));
+  parts.push(limb(V(0, 0, 0), top, 0.3, 0.2, 5));
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3 + 0.4 + r() * 0.5, d = 2.2 + r() * 1.0;
+    parts.push(limb(top, V(top.x + Math.cos(a) * d, top.y + 3.4 + r() * 1.2, top.z + Math.sin(a) * d), 0.15, 0.06, 3));
   }
   return mergeGeometries(parts.map(g => {
     g.deleteAttribute('uv'); const p = g.attributes.position, arr = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 1.2 ? 0.62 + 0.38 * y / 1.2 : Math.max(0.5, 1 - (y - 1.2) * 0.07);
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 1.2 ? 0.62 + 0.38 * y / 1.2 : Math.max(0.4, 1 - (y - 1.2) * 0.1);
       arr[i * 3] = 0.2 * k; arr[i * 3 + 1] = 0.185 * k * (y < 0.8 ? 1.06 : 1); arr[i * 3 + 2] = 0.15 * k; }   // linéaire : écorce gris-brun #7c766b
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
   }))!;
 }
-/** Carte des ramilles : octogone (au lieu d'un rectangle : 17 % de pixels vides de moins) de 9 × 8,6 m, de 4 à 12,6 m de haut.
- *  Elle est tournée vers la caméra dans le vertex shader (voir `twigMaterial`). */
-export function twigCards(): THREE.BufferGeometry {
-  const W = 9, H = 8.6, y0 = 4.0, pts: [number, number][] = [];
-  for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; pts.push([Math.cos(a) / Math.cos(Math.PI / 8) * 0.5, Math.sin(a) / Math.cos(Math.PI / 8) * 0.5]); }
-  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  for (const [u, v] of pts) { const cu = Math.max(-0.5, Math.min(0.5, u)), cv = Math.max(-0.5, Math.min(0.5, v)); pos.push(cu * W, y0 + (cv + 0.5) * H, 0); uv.push(cu + 0.5, cv + 0.5); }
-  for (let k = 1; k < 7; k++) idx.push(0, k, k + 1);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  return g;
-}
-/** Atlas de deux couronnes (512 × 256) : charpentières qui se ramifient depuis le bas de la carte en branches puis en ramilles
- *  fines et denses, gris-brun foncé, couronne en ellipse un peu aplatie ; de rares feuilles rousses encore accrochées. */
-export function twigTexture(): THREE.CanvasTexture {
-  const t = canvasTex(512, 256, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.lineCap = 'round';
-    for (let v = 0; v < 2; v++) {
-      const r = rng(9 + v * 31), ox = v * 256, cw = 256, tips: [number, number][] = [];
-      const br = (x: number, y: number, a: number, len: number, wd: number, d: number) => {
-        const x2 = x + Math.cos(a) * len, y2 = y - Math.sin(a) * len;
-        const c = Math.round(58 + d * 4 + r() * 10);
-        g.strokeStyle = `rgb(${c},${c - 4},${c - 9})`; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y);
-        g.quadraticCurveTo((x + x2) / 2 + (r() - 0.5) * len * 0.35, (y + y2) / 2 + (r() - 0.5) * len * 0.15, x2, y2); g.stroke();
-        const ex = (x2 - ox - cw / 2) / (cw * 0.49), ey = (y2 - h * 0.47) / (h * 0.47);
-        if (d >= 7 || ex * ex + ey * ey > 1) { tips.push([x2, y2]); return; }
-        const nb = d < 3 ? 2 + (r() < 0.5 ? 1 : 0) : 2;
-        for (let k = 0; k < nb; k++) br(x2, y2, a + (k - (nb - 1) / 2) * (0.42 + r() * 0.35) + (r() - 0.5) * 0.35, len * (0.68 + r() * 0.14), Math.max(0.55, wd * 0.62), d + 1);
-      };
-      for (const [x, a] of [[0.44, 2.05], [0.5, 1.6], [0.56, 1.1], [0.47, 1.35], [0.53, 1.8]] as const) br(ox + cw * x, h, a + (r() - 0.5) * 0.25, h * 0.19, 3, 0);
-      for (const [x, y] of tips) if (r() < 0.012) { g.fillStyle = r() < 0.5 ? '#7d5229' : '#8f6d35'; g.fillRect(x - 1.5, y - 1, 3, 2.5); }
+/** Couronne d'été : feuillage opaque. De près, 5 lobes bosselés (icosaèdres subdivisés une fois, 80 triangles chacun) ; `far` : un
+ *  seul ellipsoïde bosselé de 48 triangles, de même encombrement (4,5 à 12,5 m de haut, ~9 m de large). Normales mêlées entre le
+ *  lobe et la couronne entière (le volume se lit d'un bloc sous le soleil) ; couleur par sommet : dessous et cœur sombres, haut clair. */
+export function leafCrown(far = false): THREE.BufferGeometry {
+  const lobes: [number, number, number, number][] = far ? [[0, 8.2, 0, 4.4]] : [[0.2, 9.7, 0, 2.9], [2.2, 7.7, 0.7, 2.8], [-2.0, 8.0, 1.3, 2.7], [-0.7, 7.5, -2.3, 2.8], [1.3, 8.2, -1.7, 2.5]];
+  const h3 = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
+  const c0 = new THREE.Vector3(0, 7.4, 0), v = new THREE.Vector3(), nl = new THREE.Vector3(), nc = new THREE.Vector3();
+  return mergeGeometries(lobes.map(([cx, cy, cz, R], li) => {
+    const g: THREE.BufferGeometry = far ? new THREE.SphereGeometry(1, 8, 4) : new THREE.IcosahedronGeometry(1, 1);
+    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, col = new Float32Array(p.count * 3), tone = 0.92 + 0.16 * h3(li, 1, 2);
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); nl.copy(v).normalize();
+      // bosses : le même déplacement pour les sommets confondus (positions arrondies), sinon le volume s'ouvrirait
+      const k = 1 + (h3(Math.round(v.x * 50) + li * 7, Math.round(v.y * 50), Math.round(v.z * 50)) - 0.5) * (far ? 0.2 : 0.36);
+      v.multiplyScalar(R * k); v.y *= 0.86; if (v.y < -R * 0.5) v.y = -R * 0.5 + (v.y + R * 0.5) * 0.35;   // dessous aplati
+      v.x += cx; v.y += cy; v.z += cz; p.setXYZ(i, v.x, v.y, v.z);
+      nc.copy(v).sub(c0).normalize(); nl.lerp(nc, 0.45).normalize(); n.setXYZ(i, nl.x, nl.y, nl.z);
+      const t = Math.min(1, Math.max(0, (v.y - 4.8) / 6.4)), ao = (0.5 + 0.5 * t * (2 - t)) * tone;
+      col[i * 3] = 0.23 * ao; col[i * 3 + 1] = 0.4 * ao; col[i * 3 + 2] = 0.08 * ao;                       // linéaire : vert de platane en été
+      uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 3);
     }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
+  }))!;
+}
+/** Feuillage (128 px, répété) : amas de feuilles claires et jaunies sur des creux sombres ; multiplié par la couleur du sommet. */
+export function crownTexture(): THREE.CanvasTexture {
+  const t = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#c8d2ba'; g.fillRect(0, 0, w, h);
+    const r = rng(93);
+    for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h, a = r() * 3.14, rx = 3 + r() * 5, ry = rx * (0.45 + r() * 0.25), k = r();
+      g.fillStyle = k < 0.45 ? `rgba(36,54,30,${0.35 + r() * 0.35})` : k < 0.8 ? `rgba(255,255,236,${0.3 + r() * 0.4})` : `rgba(216,230,150,${0.4 + r() * 0.3})`;
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.beginPath(); g.ellipse(x + dx, y + dy, rx, ry, a, 0, 7); g.fill(); } }
   });
-  t.anisotropy = 4; return t;
-}
-/** Matériau des ramilles : carte tournée vers la caméra autour de la verticale (cylindrique), une des deux couronnes de l'atlas
- *  et un miroir selon l'instance ; alpha testé, relevé avec le niveau de mipmap pour que les ramilles ne fondent pas au loin. */
-export function twigMaterial(map: THREE.Texture): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial({ map, alphaTest: 0.32, side: THREE.DoubleSide, color: 0xffffff });
-  m.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-	{ float iv = mod( float( gl_InstanceID ), 4.0 ); vMapUv.x = ( iv >= 2.0 ? 1.0 - vMapUv.x : vMapUv.x ) * 0.5 + 0.5 * mod( iv, 2.0 ); }`)
-      .replace('#include <project_vertex>', `
-	vec4 ip = modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
-	vec2 dc = normalize( cameraPosition.xz - ip.xz + vec2( 1e-4, 0.0 ) );
-	float ks = length( instanceMatrix[ 0 ].xyz ), ky = length( instanceMatrix[ 1 ].xyz );
-	vec4 mvPosition = viewMatrix * vec4( ip.xyz + vec3( dc.y, 0.0, - dc.x ) * transformed.x * ks + vec3( 0.0, transformed.y * ky, 0.0 ), 1.0 );
-	gl_Position = projectionMatrix * mvPosition;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `
-	{ vec2 dx = dFdx( vMapUv * 256.0 ), dy = dFdy( vMapUv * 256.0 );
-	  float lod = 0.5 * log2( max( dot( dx, dx ), dot( dy, dy ) ) );
-	  diffuseColor.a *= 1.0 + max( lod, 0.0 ) * 0.35; }
-	#include <alphatest_fragment>`);
-  };
-  m.customProgramCacheKey = () => 'twigs';
-  return m;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-// ---------- Feuilles mortes ----------
+// ---------- Herbes folles ----------
 
-/** Atlas 128 × 64 : à gauche une feuille de platane simplifiée (lobes pointus, pétiole), brun-roux à beige (la teinte varie par
- *  instance) ; à droite une touffe d'herbe folle (brins vert olive et secs, une rosette de pissenlit). */
-export function leafTexture(): THREE.CanvasTexture {
-  const t = canvasTex(128, 64, (g) => {
-    g.clearRect(0, 0, 128, 64);
-    const gr = g.createLinearGradient(10, 10, 54, 54); gr.addColorStop(0, '#a86f34'); gr.addColorStop(0.6, '#8a5428'); gr.addColorStop(1, '#6e4522');
-    g.fillStyle = gr; g.beginPath();
-    const P: [number, number][] = [[32, 4], [38, 18], [52, 12], [46, 28], [60, 34], [44, 40], [40, 54], [32, 46], [24, 54], [20, 40], [4, 34], [18, 28], [12, 12], [26, 18]];
-    P.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(70,44,22,0.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(32, 62); g.lineTo(32, 10); g.moveTo(32, 36); g.lineTo(48, 18); g.moveTo(32, 36); g.lineTo(16, 18); g.stroke();
-    // touffe : brins effilés depuis le pied (bas de la case), quelques uns secs et couchés
+/** Touffe d'herbe folle (64 px) : brins effilés depuis le pied (bas de l'image), verts et secs, une rosette de pissenlit. */
+export function tuftTexture(): THREE.CanvasTexture {
+  return canvasTex(64, 64, (g) => {
+    g.clearRect(0, 0, 64, 64);
     const r = rng(83); g.lineCap = 'round';
     for (let k = 0; k < 26; k++) {
-      const x = 96 + (r() - 0.5) * 18, lean = (r() - 0.5) * 1.6, h = 22 + r() * 38, dry = r() < 0.3;
+      const x = 32 + (r() - 0.5) * 18, lean = (r() - 0.5) * 1.6, h = 22 + r() * 38, dry = r() < 0.3;
       g.strokeStyle = dry ? ['#9c9058', '#86774a'][k % 2] : ['#4f6a2c', '#5e7a34', '#41592a', '#6d8040'][k % 4]; g.lineWidth = 1.4 + r() * 1.4;
       g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + lean * h * 0.3, 64 - h * 0.6, x + lean * h * 0.6, 64 - h); g.stroke();
     }
-    g.fillStyle = '#3f5a26'; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; g.beginPath(); g.ellipse(96 + Math.cos(a) * 7, 60, 7, 2.2, a, 0, 7); g.fill(); }
+    g.fillStyle = '#3f5a26'; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; g.beginPath(); g.ellipse(32 + Math.cos(a) * 7, 60, 7, 2.2, a, 0, 7); g.fill(); }
   });
-  return t;
 }
 
 // ---------- Tags : gribouillis abstraits, illisibles (aucune lettre, aucun nom) ----------
@@ -317,26 +283,17 @@ export function flags(specs: [number, number, number, number, number][]): { mesh
   return { mesh, update(t) { uT.value = t; } };
 }
 
-// ---------- Silhouettes de l'horizon : grande roue des Tuileries (Noël 2026) et grues à tour ----------
+// ---------- Silhouettes de l'horizon : grues à tour ----------
 
-/** Atlas 1024 × 512 : en haut à gauche la grande roue et la grue (512 × 256, couleurs déjà voilées : le matériau n'a pas de
+/** Atlas 1024 × 512 : en haut, dans la deuxième case de 256 px, la grue ( couleurs déjà voilées : le matériau n'a pas de
  *  brouillard), en bas l'horizon de la ville (1024 × 256) : immeubles à combles et cheminées, quelques dômes et clochers,
  *  en deux plans de brume, le pied fondu dans la couleur de la brume. */
 export function skylineTexture(haze: number): THREE.CanvasTexture {
   return canvasTex(1024, 512, (g) => {
     g.clearRect(0, 0, 1024, 512);
-    // Grande roue : jante double, 32 rayons, nacelles, pylônes en A
-    const cx = 128, cy = 112, R = 100;
-    g.strokeStyle = g.fillStyle = 'rgba(104,108,118,0.95)';
-    g.lineWidth = 2.2; for (const rr of [R, R - 5]) { g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.stroke(); }
-    g.lineWidth = 0.9; for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
-    for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2 + 0.1, x = cx + Math.cos(a) * (R + 3), y = cy + Math.sin(a) * (R + 3); g.fillRect(x - 3, y, 6, 6.5); }
-    g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill();
-    g.lineWidth = 3.2; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + s * 56, 254); g.stroke(); }
-    g.fillRect(cx - 70, 248, 140, 8);
     // Grue à tour : mât en treillis, flèche longue, contre-flèche et lest, cabine, câble et crochet
     const ox = 256 + 70, top = 46;
-    g.strokeStyle = g.fillStyle = 'rgba(108,110,116,0.95)';
+    g.strokeStyle = g.fillStyle = 'rgba(122,136,156,0.95)';
     g.lineWidth = 1.6; g.strokeRect(ox - 5, top, 10, 256 - top);
     g.lineWidth = 0.8; for (let y = top; y < 256; y += 10) { g.beginPath(); g.moveTo(ox - 5, y); g.lineTo(ox + 5, y + 10); g.moveTo(ox + 5, y); g.lineTo(ox - 5, y + 10); g.stroke(); }
     g.lineWidth = 1.4; g.beginPath(); g.moveTo(ox - 48, top); g.lineTo(ox + 170, top); g.moveTo(ox - 48, top + 7); g.lineTo(ox + 170, top + 5); g.stroke();
@@ -347,7 +304,7 @@ export function skylineTexture(haze: number): THREE.CanvasTexture {
     // Horizon de la ville : 256 px pour 80 m de haut (0,31 m par pixel), bas de la bande = sol
     const Y0 = 512, px = 256 / 80, r = rng(404);
     const hz = new THREE.Color(haze), mix = (hex: number, k: number) => { const c = new THREE.Color(hex).lerp(hz, k); return `rgb(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)})`; };
-    for (const [far, base] of [[0.68, 0x8a93a1], [0.5, 0x858c96]] as const) {
+    for (const [far, base] of [[0.6, 0xb9ad98], [0.4, 0xc4b69c]] as const) {
       g.fillStyle = mix(base, far);
       for (let x = 0; x < 1024;) {
         const bw = 14 + r() * 46, hgt = (far > 0.6 ? 26 : 18) + r() * 12;   // immeubles de 6–7 étages, plus hauts au fond
@@ -362,12 +319,12 @@ export function skylineTexture(haze: number): THREE.CanvasTexture {
       }
     }
     // fenêtres à peine marquées sur le premier plan, puis pied fondu dans la brume
-    g.fillStyle = mix(0x5f6672, 0.55); for (let k = 0; k < 900; k++) g.fillRect(r() * 1024, Y0 - (3 + r() * 14) * px, 1.5, 2);
+    g.fillStyle = mix(0x6a6a6e, 0.45); for (let k = 0; k < 900; k++) g.fillRect(r() * 1024, Y0 - (3 + r() * 14) * px, 1.5, 2);
     const fd = g.createLinearGradient(0, Y0 - 16 * px, 0, Y0); fd.addColorStop(0, mix(haze, 1) .replace('rgb', 'rgba').replace(')', ',0)')); fd.addColorStop(1, mix(haze, 1));
     g.fillStyle = fd; g.globalCompositeOperation = 'source-atop'; g.fillRect(0, Y0 - 16 * px, 1024, 16 * px); g.globalCompositeOperation = 'source-over';
   });
 }
-/** Quads des silhouettes : [x, z (repère de rendu), largeur, hauteur, case 0 roue / 1 grue, miroir]. Chacun fait face au centre de la place. */
+/** Quads des silhouettes : [x, z (repère de rendu), largeur, hauteur, case de l'atlas (1 : grue), miroir]. Chacun fait face au centre de la place. */
 export function skylineGeo(items: [number, number, number, number, number, boolean][]): THREE.BufferGeometry {
   return mergeGeometries(items.map(([x, z, w, h, cell, flip]) => {
     const p = new THREE.PlaneGeometry(w, h), uv = p.attributes.uv;
@@ -376,7 +333,7 @@ export function skylineGeo(items: [number, number, number, number, number, boole
   }))!;
 }
 /** Anneau de l'horizon de la ville (rayon R, hauteur H ≤ 80 m ; la bande peinte fait 80 m sur 256 px) : 24 pans, la bande de 1024 px
- *  couvre 3 pans, une fois sur deux en miroir. Avec H = 75 m, le haut de l'anneau reste à 15 px sous la roue et la grue : leurs
+ *  couvre 3 pans, une fois sur deux en miroir. Avec H = 75 m, le haut de l'anneau reste à 15 px sous la grue : ses
  *  pieds ne bavent pas en traits flottants dans le ciel par le filtrage des mipmaps. */
 export function cityRing(R: number, H: number): THREE.BufferGeometry {
   const N = 24, pos: number[] = [], uv: number[] = [], idx: number[] = [];
