@@ -41,6 +41,7 @@ const STEPS = [
   { name: 'ouvertures', cmd: node('ouvertures') },
   { name: 'dorures', cmd: node('dorures') },
   { name: 'saison', cmd: node('saison') },
+  { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
   { name: 'accueil', cmd: node('accueil') },

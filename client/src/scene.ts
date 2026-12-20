@@ -8,7 +8,7 @@ import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECO
 import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
 import { gateArms, tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
-import { balusterPanels, balusterTexture, flags, grimeMaterial, leafCrown, crownTexture, treeWood, tuftTexture, setSoot, tagQuad, tagTexture } from './saison';
+import { balusterPanels, balusterTexture, flags, grimeMaterial, leafCrown, crownTexture, treeWood, tuftTexture, ventFeuillage, VENT, setSoot, tagQuad, tagTexture } from './saison';
 import { stageGeo } from './concert';
 import { buildLointain } from './lointain';
 import { obeliskTexture, stoneShader } from './pierre';
@@ -1140,7 +1140,10 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     const wood = new THREE.InstancedMesh(treeWood(), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), trees.length), bc = new THREE.Color();
     trees.forEach((m, i) => { wood.setMatrixAt(i, m); wood.setColorAt(i, bc.setScalar(TREES[i].bark)); });
     wood.frustumCulled = false; wood.name = 't36-bois'; scene.add(wood);
-    const leafMat = new THREE.MeshLambertMaterial({ map: crownTexture(), vertexColors: true });
+    // T49 — le vent : couronnes (les deux niveaux partagent le matériau, donc le mouvement) et charpentières qui les portent ;
+    // sous 4,6 m le tronc ne bouge pas. Tout est dans le vertex shader, une seule horloge pour la place.
+    ventFeuillage(wood.material as THREE.Material, 't49-bois', 4.6, 8, 0.42, 0);
+    const leafMat = new THREE.MeshLambertMaterial({ map: crownTexture(), vertexColors: true }); ventFeuillage(leafMat, 't49-couronnes', 4.6, 8, 0.42, 0.07, 0.12, 1, 0.04);
     const cn = new THREE.InstancedMesh(leafCrown(), leafMat, trees.length), cf = new THREE.InstancedMesh(leafCrown(true), leafMat, trees.length);
     cn.frustumCulled = cf.frustumCulled = false; cn.name = 't36-couronnes'; cf.name = 't36-couronnes-loin'; scene.add(cn, cf);
     const at = { x: 1e9, y: 1e9 };
@@ -1160,6 +1163,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     const lgeo = mergeGeometries([0, Math.PI / 2].map(ry => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(ry)))!;
     const leafMesh = new THREE.InstancedMesh(lgeo, new THREE.MeshLambertMaterial({ map: tuftTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), lm.length);
     leafMesh.frustumCulled = false; leafMesh.name = 'd5-herbes'; scene.add(leafMesh);
+    ventFeuillage(leafMesh.material as THREE.Material, 't49-herbes', 0, 1, 0.045, 0.012, 0, 2.2);   // T49 : la pointe des brins plie au vent
     const lxy = lm.map(m => [m.elements[12], -m.elements[14]]), at = { x: 1e9, y: 1e9 }, lcol = new THREE.Color();
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0;
       for (let i = 0; i < lm.length; i++) if (Math.abs(lxy[i][0] - px) < 16 && Math.abs(lxy[i][1] - py) < 16) { leafMesh.setMatrixAt(n, lm[i]); leafMesh.setColorAt(n++, lcol.setScalar(lc[i])); }
@@ -1220,7 +1224,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
         const im = meshes[q.kind]; im.setMatrixAt(slot[i], dm); im.instanceMatrix.needsUpdate = true;
         if (a >= 1) falling.splice(k, 1);
       }
-      fl.update(t); waves.offset.set(t * 0.05, t * 0.035); fall.offset.y = (t * 0.9) % 1;
+      fl.update(t); VENT.value = t; waves.offset.set(t * 0.05, t * 0.035); fall.offset.y = (t * 0.9) % 1;
       river.uniforms.uT.value = t % 1000;   // période de 1000 s : les quatre défilements (0,016 ; 0,006 ; 0,023 ; 0,031 par seconde) y font un nombre entier de tours, sans saut
       for (const f of lods) f(px, py);
       // Embruns : gouttes sur des paraboles, recyclées en boucle ; brume qui monte et s'étale au pied de la nappe basse

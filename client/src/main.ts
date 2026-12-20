@@ -13,6 +13,7 @@ import { aloft, BAL_PED_CD, BAL_REACH_Z, driftFlight, endFlight, flying, holding
 import { buildBalloons } from './balloons';
 import { laneLength, LANES } from '@shared/world';
 import { buildEffects } from './effects';
+import { surfaceAt } from '@shared/world';
 import { buildEmotes, initEmoteWheel } from './emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
@@ -1115,8 +1116,6 @@ function step(): void {
       hitAt.set(r.id, nowMs + 900); ps.vx *= 0.94; ps.vy *= 0.94; thud(Math.min(1, speed / 14)); shake = Math.max(shake, 0.6);
       if (r.id === DUMMY) knockKey(K_DUMMY, ps.vx, ps.vy); else { sendHit(r.id, ps.vx, ps.vy); knockKey(RK(r.id), ps.vx, ps.vy); }
     }
-    const slipping = Math.abs(ps.slip) > 3.2;        // dérapage visible : glissement latéral seul (plus de frein à main au tactile)
-    if (slipping) fx.skid(ps.x, ps.y, ps.h, Math.min(1, Math.abs(ps.slip) / 9 + 0.3), nowMs);
     if (c.s.hit > 3) shake = Math.min(1, c.s.hit / 14);
     stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
@@ -1398,6 +1397,30 @@ function renderRemotes(dt: number): void {
   }
 }
 
+// T49 — champ de vision selon la vitesse : nul à l'allure de manœuvre, presque plein vers 90 km/h, plafonné à `fovBoost` ;
+// lissé (0,3 s) pour qu'il s'ouvre à l'accélération et se referme en douceur après un choc ou en descendant de voiture.
+let fovNow = cam.fov;
+function fovCible(): number {
+  if (mode !== 'car') return cam.fov;
+  const k = THREE.MathUtils.clamp((Math.abs(cars[driving].s.vf) / carCfg.maxSpeed - 0.12) / 0.73, 0, 1);
+  return cam.fov + k * k * (3 - 2 * k) * cam.fovBoost;
+}
+function champ(cible: number, dt: number): void {
+  fovNow += (cible - fovNow) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(cible - fovNow) < 0.02) fovNow = cible;
+  if (Math.abs(camera.fov - fovNow) > 0.01) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
+}
+// T49 — secousse des chocs : `shake` (0 à 1, posé par les impacts) décroît en ligne droite et s'éteint en 0,45 s au plus ;
+// l'écart suit deux ondes lentes (5 et 7 Hz) au lieu d'un tirage par image, son amplitude croît plus vite que le choc (puissance 1,5 :
+// un petit coup se sent à peine). Renvoie l'amplitude en mètres ; skX, skY, skR : écarts latéral, vertical et roulis, entre -1 et 1.
+let skX = 0, skY = 0, skR = 0;
+function secousse(dt: number, amp: number): number {
+  shake = Math.max(0, Math.min(1, shake) - dt * 2.2);
+  if (shake <= 0) { skX = skY = skR = 0; return 0; }
+  const t = nowMs / 1000;
+  skX = 0.62 * Math.sin(t * 30) + 0.38 * Math.sin(t * 43 + 1.3); skY = 0.62 * Math.sin(t * 34 + 2.1) + 0.38 * Math.sin(t * 47 + 0.4); skR = Math.sin(t * 27 + 4.0);
+  return shake * Math.sqrt(shake) * amp;
+}
+
 function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
@@ -1409,6 +1432,8 @@ function render(alpha: number, dt: number): void {
   });
   for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
+  // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
+  for (let i = 0; i < allCarStates.length; i++) fx.car(i, allCarStates[i], dt, nowMs);
   fleet.commit(dt); fx.update(nowMs);
   for (let i = 0; i < PED_N; i++) {
     const p = peds[i]; if (!shown(i)) { people.hide(SLOT_PED + i); continue; }
@@ -1432,13 +1457,11 @@ function render(alpha: number, dt: number): void {
     camH = lerpAngle(camH, h - s.slip * 0.012, Math.min(1, dt * cam.stiffness));
     const sp = Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed);
     const dist = cam.dist + sp * 1.6, cx = Math.cos(camH), cy = Math.sin(camH);
-    shake *= Math.max(0, 1 - dt * 6);
-    const sx = (Math.random() - 0.5) * shake * 0.5, sy = (Math.random() - 0.5) * shake * 0.4;
-    camera.position.set(x - cx * dist + sx, cam.height + sy, -(y - cy * dist));
+    const sk = secousse(dt, 0.11);
+    camera.position.set(x - cx * dist + skX * sk * cy, cam.height + skY * sk, -(y - cy * dist) + skX * sk * cx);
     tmp.set(x + Math.cos(h) * cam.lookAhead, 1.1, -(y + Math.sin(h) * cam.lookAhead));
-    camera.lookAt(tmp);
-    const fov = cam.fov + sp * sp * cam.fovBoost;
-    if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
+    champ(fovCible(), dt);
   } else {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;
     const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
@@ -1453,14 +1476,14 @@ function render(alpha: number, dt: number): void {
       if (Math.abs(d) < 2.4) footYaw += d * Math.min(1, dt * foot.autoTurn);
     }
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
-    shake *= Math.max(0, 1 - dt * 8); const sk = shake * 0.22;
+    const sk = secousse(dt, 0.07);
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
     const back = foot.camDist + camLift * 0.5 + camBal * 1.2;
-    camera.position.set(x - cx * back + (Math.random() - 0.5) * sk, foot.camHeight + camLift * 1.05 + camBal * 0.5 + (Math.random() - 0.5) * sk, -(y - cy * back) + (Math.random() - 0.5) * sk);
+    camera.position.set(x - cx * back + skX * sk * cy, foot.camHeight + camLift * 1.05 + camBal * 0.5 + skY * sk, -(y - cy * back) + skX * sk * cx);
     tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
-    camera.lookAt(tmp);
-    if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+    camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
+    champ(cam.fov, dt);
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1);
@@ -1671,7 +1694,7 @@ if (TEST || BOUCLE) {
     step: (n: number) => { for (let i = 0; i < n; i++) step(); },
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
-    render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
+    render: (libre = false) => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (!libre) { if (mode === 'car') camH = cars[driving].s.h; fovNow = fovCible(); } render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody, drawMap, closures: CLOSURE_BOXES,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz);
       concertView.update(concertClock(), camera, specShown, nowMs / 1000);
@@ -1679,6 +1702,8 @@ if (TEST || BOUCLE) {
       // et tri hors champ des personnes refaits pour cette caméra (sinon elles restent triées pour la caméra du jeu)
       camera.updateMatrixWorld(); people.commit(px, pz, camera); renderer.render(scene, camera); return people.drawn(); },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
+    // T49 : état de la caméra (champ, secousse en cours, roulis) et choc posé à la main
+    camEtat: () => ({ fov: camera.fov, shake, x: camera.position.x, y: camera.position.y, z: camera.position.z, roulis: Math.asin(camera.matrixWorld.elements[1]) }), choc: (k: number) => { shake = Math.max(shake, k); }, sol: surfaceAt,
     setWalker: (o: object, yaw?: number) => { Object.assign(walker, o); Object.assign(wPrev, { x: walker.x, y: walker.y, h: walker.h }); if (yaw !== undefined) footYaw = yaw; },
     sync: () => { nowMs = testClock ?? performance.now(); if (!net.online) syncNet(nowMs); }, hugPair, posing, endHug, enter: enterCar, exit: exitCar, send: netSend, hug, onHug, nearPlayer: () => nearPlayer, lulled, hugged,
     punch, acts, pedAct, punchReady: () => meBody.pcd <= 0,
