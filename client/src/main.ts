@@ -1440,12 +1440,12 @@ function perf(now: number): void {
   // continue comme avant, à partir de ce niveau ; debut() remet les compteurs à zéro
   if (!gardeOn || !started) { lowStreak = monte.haut = 0; return; }
   lowStreak = fps < IPS_CIBLE ? lowStreak + 1 : 0;
-  const plus = remonter(monte, fps, now, pixelRatio);
+  const plus = remonter(monte, fps, pixelRatio);
   if (plus !== null) { finesse(plus); noterFinesse(); return; }
   // T52 : les textures photo sont le premier luxe retiré ; sans elles le rendu est celui d'avant, puis le garde-fou continue
   if (lowStreak >= 2 && hdActif()) { hdCouper('garde-fou'); lowStreak = 0; }
   else if (lowStreak >= 2 && pixelRatio > PR_MIN) {
-    descendre(monte, now, pixelRatio);   // juste après une remontée : plafond fixé sous le niveau essayé
+    descendre(monte, pixelRatio);   // depuis un niveau atteint en remontant : un échec de plus pour lui (finesse.ts)
     finesse(Math.max(PR_MIN, pixelRatio - 0.125)); lowStreak = 0; descendu = true; noterFinesse();
   } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }
   else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; specShown = 60; ambShown = Math.round(AMB_N / 3); lowStreak = 0; refreshPedOn(); }   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)   // dernier recours : plus d'ombre dynamique
@@ -1498,7 +1498,7 @@ function chauffer(): void {
       render(1, 0);                                   // une image normale par-dessus : l'image forcée n'est jamais présentée
       renderer.getContext().finish();                 // le travail du GPU pour ces images est fini avant de mesurer (et avant le jeu)
     } catch (e) { console.error(e); }
-    calib = { i: NIVEAU_0, rate: -1, tient: NIVEAUX.length, n: 0, t0: 0, prec: 0, pire: 0, saut: true, dernier: false, depuis: 0, essais: [] };
+    calib = { i: NIVEAU_0, rate: -1, tient: NIVEAUX.length, n: 0, t0: 0, prec: 0, dts: [], saut: true, dernier: false, depuis: 0, essais: [] };
   });
 }
 // Calibrage du garde-fou (relecture T34) : derrière l'écran d'accueil (ou l'indicateur), la vraie vue du départ est rendue et la
@@ -1506,7 +1506,7 @@ function chauffer(): void {
 // d'abord le niveau retenu à la dernière visite (le plus fin à la première) ; s'il ne tient pas, le plus grossier ; s'il tient, le
 // plus fin permis ; puis une recherche par moitiés entre un niveau qui tient et un qui ne tient pas (6 essais au plus, 8 images ou
 // 300 ms chacun, 3 s en tout). Le jeu ne part qu'ensuite : la descente ne se fait plus pendant les premières secondes de jeu.
-interface Calib { i: number; rate: number; tient: number; n: number; t0: number; prec: number; pire: number; saut: boolean; dernier: boolean; depuis: number; essais: [number, number][] }
+interface Calib { i: number; rate: number; tient: number; n: number; t0: number; prec: number; dts: number[]; saut: boolean; dernier: boolean; depuis: number; essais: [number, number][] }
 let calib: Calib | null = null, calibFait: { finesse: number; essais: [number, number][]; ms: number } | null = null;
 const CAL_IMAGES = 8, CAL_MS = 300, CAL_MAX_MS = 3000;
 function calibrer(now: number): void {
@@ -1516,13 +1516,14 @@ function calibrer(now: number): void {
   }, essai = (i: number) => { c.i = i; c.saut = true; if (NIVEAUX[i] !== pixelRatio) finesse(NIVEAUX[i]); };
   if (c.dernier) { c.dernier = false; fin(NIVEAUX.indexOf(pixelRatio)); return; }
   // image d'après un changement de taille (ou d'après le préchauffage, que le GPU finit d'absorber) : non comptée
-  if (c.saut) { c.saut = false; c.n = 0; c.t0 = c.prec = now; c.pire = 0; c.depuis ||= now; return; }
-  c.n++; c.pire = Math.max(c.pire, now - c.prec); c.prec = now;
+  if (c.saut) { c.saut = false; c.n = 0; c.t0 = c.prec = now; c.dts.length = 0; c.depuis ||= now; return; }
+  c.n++; c.dts.push(now - c.prec); c.prec = now;
   const ms = now - c.t0;
   if (c.n < 3 || (c.n < CAL_IMAGES && ms < CAL_MS)) return;
-  // la plus longue image de l'essai n'est pas comptée (flou, 20 déc.) : un seul à-coup (envoi au GPU, ramasse-miettes) faisait
-  // échouer un niveau qui tient, donc choisir une finesse plus basse pour toute la partie
-  const ips = (c.n - 1) * 1000 / (ms - c.pire), ok = ips >= IPS_CIBLE; c.essais.push([NIVEAUX[c.i], Math.round(ips * 10) / 10]);
+  // un à-coup isolé (la plus longue image, quand la deuxième plus longue reste sous 1,5 fois la médiane) n'est pas compté (T55) : un seul
+  // envoi au GPU ou ramasse-miettes faisait échouer un niveau qui tient ; des à-coups répétés comptent tous (le niveau ne tient pas)
+  const tri = [...c.dts].sort((a, b) => a - b), med = tri[tri.length >> 1], seul = tri.length >= 3 && tri[tri.length - 2] <= 1.5 * med;
+  const ips = seul ? (tri.length - 1) * 1000 / (ms - tri[tri.length - 1]) : c.n * 1000 / ms, ok = ips >= IPS_CIBLE; c.essais.push([NIVEAUX[c.i], Math.round(ips * 10) / 10]);
   if (ok) c.tient = c.i; else c.rate = c.i;
   if (now - c.depuis > CAL_MAX_MS) fin(c.tient < N ? c.tient : N - 1);                   // temps écoulé : le plus fin qui a tenu, sinon le plus grossier
   else if (c.tient === N) { if (c.rate < N - 1) essai(N - 1); else fin(N - 1); }         // rien ne tient encore : le plus grossier
