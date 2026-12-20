@@ -1,7 +1,6 @@
 // T52 : lecteur KTX2 du paquet de textures photo. Le fichier d'essai est construit ici, octet par octet, comme
 // tools/tex/pack.py l'écrit (en-tête, index des niveaux, niveaux du plus petit au plus grand).
 import { describe, expect, it } from 'vitest';
-import * as THREE from 'three';
 import { deBase64, lireKtx2 } from '../src/hd';
 
 function ktx2(vk: number, w: number, h: number, tailles: number[], sc = 0): ArrayBuffer {
@@ -16,11 +15,11 @@ function ktx2(vk: number, w: number, h: number, tailles: number[], sc = 0): Arra
 describe('T52 lecteur KTX2', () => {
   it('lit format, taille et niveaux (le niveau 0 est le plus grand, rangé en dernier)', () => {
     const k = lireKtx2(ktx2(165, 12, 12, [64, 16, 16, 16]));
-    expect(k.format).toBe(THREE.RGBA_ASTC_6x6_Format);
+    expect([k.format, k.bloc]).toEqual([0x93B4, 6]);   // COMPRESSED_RGBA_ASTC_6x6_KHR
     expect([k.largeur, k.hauteur, k.niveaux.length]).toEqual([12, 12, 4]);
     expect(k.niveaux.map(n => [n.width, n.height, n.data.length, n.data[0]])).toEqual([[12, 12, 64, 1], [6, 6, 16, 2], [3, 3, 16, 3], [1, 1, 16, 4]]);
-    expect(lireKtx2(ktx2(171, 8, 8, [16])).format).toBe(THREE.RGBA_ASTC_8x8_Format);
-    expect(lireKtx2(ktx2(37, 2, 2, [16, 4])).format).toBe(THREE.RGBAFormat);
+    expect(lireKtx2(ktx2(171, 8, 8, [16])).format).toBe(0x93B7);
+    expect(() => lireKtx2(ktx2(37, 2, 2, [16, 4]))).toThrow('non pris en charge');   // RVBA : plus de chemin de test
   });
   it('refuse ce qui n\'est pas un KTX2 (page d\'erreur) et un fichier tronqué', () => {
     expect(() => lireKtx2(new TextEncoder().encode('<!doctype html>'.padEnd(300, ' ')).buffer as ArrayBuffer)).toThrow('pas un KTX2');

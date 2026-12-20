@@ -19,7 +19,7 @@ import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
 import { CLOSURE_BOXES, pushFromProps, STATICS, stepClosures, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, buildCoins, buildTagMarker, buildScene } from './scene';
-import { hdActif, hdCouper, hdDemarrer, hdEtat, hdTick, hdU } from './hd';
+import { HD_N, hdActif, hdCouper, hdDemarrer, hdEtat, hdTick, hdU } from './hd';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { buildCrepes } from './crepes';
 import { inTruck, makeCrepes, seedCrepes, stepCrepes, truckFloor, VENDOR } from '@shared/crepes';
@@ -1422,7 +1422,7 @@ function perf(now: number): void {
   if (now - fpsT < 1000) return;
   const fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
   const hd = hdEtat();   // T52 : l'état des textures photo se lit sur le téléphone
-  fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/3` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
+  fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/${HD_N}` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
   // T34 : avant le départ, la finesse est réglée d'un coup par le calibrage (plus bas), pas cran par cran ; en jeu, le garde-fou
   // continue comme avant, à partir de ce niveau ; debut() remet les compteurs à zéro
   if (!gardeOn || !started) { lowStreak = 0; return; }

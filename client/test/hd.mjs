@@ -1,5 +1,5 @@
 // T52 : textures photo chargées en arrière-plan. Le rendu logiciel des tests (SwiftShader) expose l'extension ASTC :
-// le vrai paquet est donc lu ici (C0 le vérifie) ; ?hdrgba=1 (le même ASTC décodé hors ligne, tools/tex/out/*.rgba.ktx2)
+// le vrai paquet est donc lu ici (C0 le vérifie). N'utilise que des fichiers commités (dist/tex/, copie de client/public/tex/).
 // reste pour un Chrome de bureau sans ASTC (G3). Ni l'un ni l'autre ne dit ce que fait le GPU d'un iPhone.
 // Le test sert lui-même la page (http, pas file:// : la page demande le paquet par adresse relative).
 //   node test/hd.mjs [--base=<index.html de référence>] [--vues] [--rendu] [--serve] [--ext=.ktx2.txt]     (HD_PORT, défaut 2671)
@@ -12,12 +12,12 @@ import path from 'node:path';
 
 const arg = n => { const a = process.argv.find(x => x.startsWith('--' + n)); return a ? (a.split('=')[1] ?? true) : null; };
 const PORT = +(process.env.HD_PORT || 2671), ROOT = `http://127.0.0.1:${PORT}`;
-const DIST = path.resolve('dist'), RGBA = path.resolve('../tools/tex/out'), QA = path.resolve('../qa/t52');
+const DIST = path.resolve('dist'), QA = path.resolve('../qa/t52');
 const EXT = arg('ext') || '.ktx2.txt';
 const NOMS = ['pierre-c', 'pierre-n', 'calcaire-c', 'dalles-c', 'dalles-n', 'paves-c', 'paves-n'], V = 'v2', NF = NOMS.length;
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, ROOT).pathname, h = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
-  const f = u === '/' || u === '/index.html' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(DIST, 'tex', path.basename(u)) : u.startsWith('/rgba/') ? path.join(RGBA, path.basename(u)) : null;
+  const f = u === '/' || u === '/index.html' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(DIST, 'tex', path.basename(u)) : null;
   if (u.startsWith('/faux/')) { r.writeHead(200, { ...h, 'Content-Type': 'text/html' }); r.end('<!doctype html><title>page d\'erreur</title>'.padEnd(400, ' ')); return; }
   if (!f || !fs.existsSync(f)) { r.writeHead(404, h); r.end('absent'); return; }
   r.writeHead(200, { ...h, 'Content-Type': f.endsWith('.html') ? 'text/html' : f.endsWith('.txt') ? 'text/plain; charset=utf-8' : 'image/ktx2', 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r);
@@ -40,7 +40,7 @@ async function ouvrir(ctx, query, hash, { init, debit } = {}) {
 const contexte = () => b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 /** Départ réel (bouton), garde-fou coupé (SwiftShader est lent : il retirerait les textures photo au bout de 2 s). */
 const partir = async (p, garde = false, sansGarde = true) => { await p.evaluate(([g, s]) => { window.__game.garde(g); window.__game.hd.sansGarde(s); }, [garde, sansGarde]); await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 90000 }); };
-const etat = p => p.evaluate(() => { const e = window.__game.hd.etat(), U = window.__game.hd.U; return { ...e, sol: [U.hdSol.value.x, U.hdSol.value.y], mur: U.hdMur.value, monu: U.hdMonu.value, tex: window.__game.renderer.info.memory.textures }; });
+const etat = p => p.evaluate(() => { const e = window.__game.hd.etat(), U = window.__game.hd.U; return { ...e, prog: window.__game.renderer.info.programs.length, sol: [U.hdSol.value.x, U.hdSol.value.y], mur: U.hdMur.value, monu: U.hdMonu.value, tex: window.__game.renderer.info.memory.textures }; });
 const fini = (p, ms = 90000) => p.waitForFunction(() => { const e = window.__game.hd.etat(); return e.etat === 'ignore' || e.poses.length === 4 || e.raison; }, null, { timeout: ms });
 const RG = '';   // paquet ASTC, adresse relative (tex/)
 const SANS_ASTC = () => { const ge = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_compressed_texture_astc' ? null : ge.call(this, n); }; };
@@ -67,11 +67,22 @@ async function logique() {
   check('A6 variantes posées sur le sol, les façades et les monuments', mats.filter(t => t === 'MeshStandardMaterial').length >= 2 && lam >= 10, `${mats.length} maillages, ${lam} Lambert`);
   check('A7 ancien cache effacé, version courante gardée', (await p.evaluate(() => caches.keys())).join() === 'obelisque-tex-' + V);
   console.log('     fichiers :', e.fichiers.map(f => `${f.nom} ${f.octets} o ${f.ms} ms`).join(' ; '), '| compilation', e.compileMs.join('/'), 'ms | GPU', (e.octetsGpu / 2 ** 20).toFixed(1), 'Mo');
-  check('A8 mémoire graphique = contenu des fichiers (ASTC resté compressé)', e.octetsGpu > 3.3e6 && e.octetsGpu < 3.56e6 && e.tex - av.tex === NF, `${e.octetsGpu} octets, ${e.tex - av.tex} textures de plus`);
+  check('A8 mémoire graphique = contenu des fichiers (ASTC resté compressé)', e.octetsGpu > 3.3e6 && e.octetsGpu < 3.56e6 && e.textures === NF && e.tex === av.tex, `${e.octetsGpu} octets, ${e.textures} textures du paquet, textures de Three ${av.tex} → ${e.tex}`);
+  // ---- A9–A10. Règles de T34 après la pose : les seuls programmes neufs sont ceux des variantes compilées en arrière-plan ;
+  // un tour de la place ensuite (matériaux posés vus de partout) n'en crée aucun, ni texture, ni tampon
+  const variantes = await p.evaluate(() => { const s = new Set(); window.__game.scene.traverse(m => { if (m.isMesh && m.material.defines && m.material.defines.HD) s.add(m.material.uuid + (m.isInstancedMesh ? 'i' : '')); }); return s.size; });
+  const g0 = await p.evaluate(() => { const r = window.__game.renderer.info; return [r.programs.length, r.memory.textures, r.memory.geometries]; });
+  for (let y = -150; y <= 150; y += 50) for (const x of [-80, 0, 80]) { await p.evaluate(([x, y]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h: y > 0 ? 1.57 : -1.57 }, y > 0 ? 1.57 : -1.57), [x, y]); await p.waitForTimeout(350); }
+  const g1 = await p.evaluate(() => { const r = window.__game.renderer.info; return [r.programs.length, r.memory.textures, r.memory.geometries]; });
+  check('A9 programmes neufs à la pose : pas plus que de variantes compilées en arrière-plan', e.prog - av.prog > 0 && e.prog - av.prog <= variantes, `+${e.prog - av.prog} programme(s) pour ${variantes} variante(s) (matériau × instancié ou non)`);
+  check('A10 tour de la place après la pose : aucun programme, texture ni tampon neuf', g1.join() === g0.join(), `${g0.join('/')} → ${g1.join('/')}`);
+  // ---- A11. Envoi au GPU par morceaux : aucune image figée par un fichier (517 ms avant, en émulation)
+  const im = s.map(x => x[0]).filter((t, i, a) => i > 0), dts = im.map((t, i) => i ? t - im[i - 1] : 0).slice(1).sort((x, y) => x - y);
+  check('A11 pire image pendant le chargement sous 3 fois la médiane', e.pireImageMs <= 3 * dts[dts.length >> 1], `pire ${e.pireImageMs} ms (hdTick), médiane des images ${Math.round(dts[dts.length >> 1])} ms`);
   // ---- H. Garde-fou après chargement : retour aux textures actuelles, mémoire rendue
-  const texHd = e.tex; await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(800);
+  await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(800);
   const h = await etat(p), rest = await p.evaluate(() => { let n = 0; window.__game.scene.traverse(m => { if (m.isMesh && m.material.defines && m.material.defines.HD) n++; }); return n; });
-  check('H1 coupé : matériaux de base reposés, 7 textures libérées', h.etat === 'ignore' && h.raison === 'garde-fou' && rest === 0 && texHd - h.tex === NF && h.octetsGpu === 0, `${h.etat} (${h.raison}), ${rest} variante(s), textures ${texHd} → ${h.tex}`);
+  check('H1 coupé : matériaux de base reposés, 7 textures libérées', h.etat === 'ignore' && h.raison === 'garde-fou' && rest === 0 && h.textures === 0 && h.octetsGpu === 0, `${h.etat} (${h.raison}), ${rest} variante(s), textures du paquet ${e.textures} → ${h.textures}`);
   await p.close();
   // ---- B. Seconde visite : tout vient du cache, aucune demande réseau
   const v2 = await ouvrir(ctx, RG, '#boucle'); await partir(v2.p); await fini(v2.p); const e2 = await etat(v2.p);
@@ -97,8 +108,8 @@ const lent = await reste('F1 lien lent (400 kbit/s) : abandon sur le premier fic
 check('F2 abandon rapide (moins de 4 s après le départ)', lent.dt < 4000, `${lent.dt} ms, débit mesuré ${Math.round(lent.e.debit / 1000)} ko/s`);
 await reste('G1 réponse qui n\'est pas un KTX2 (page d\'erreur en 200)', '?hdbase=/faux/', 'réseau : pas un KTX2', 1);
 await reste('G2 fichier absent (404)', '?hdbase=/nulle-part/', 'réseau : HTTP 404', 1);
-{ const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, `?hdrgba=1&hdbase=http://localhost:${PORT}/rgba/`, '#boucle'); await partir(p); await fini(p); const e = await etat(p);
-  check('G3 adresse absolue d\'un autre hôte (?hdbase=, CORS), chemin RVBA de test : paquet posé', e.poses.length === 4 && reqs.length === NF && reqs[0] === V + '-pierre-c.rgba.ktx2' && e.octetsGpu > 30e6, `${e.etat} ${e.poses} ${e.raison}`); await ctx.close(); }
+{ const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, `?hdbase=http://localhost:${PORT}/tex/`, '#boucle'); await partir(p); await fini(p); const e = await etat(p);
+  check('G3 adresse absolue d\'un autre hôte (?hdbase=, CORS) : paquet posé', e.poses.length === 4 && reqs.length === NF && reqs[0] === `${V}-pierre-c${EXT}` && e.octetsGpu > 3.3e6, `${e.etat} ${e.poses} ${e.raison}`); await ctx.close(); }
 // ---- I. Coupé par le garde-fou en plein chargement (1,6 Mbit/s : le premier fichier met ~3 s ; coupé à 2 s)
 await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est demandé', RG, 'garde-fou', 1, { debit: [200e3, 20] }, async p => { await p.waitForTimeout(2000); await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(4000); });
 // ---- I2. Le vrai garde-fou (rendu logiciel lent) retire les textures photo de lui-même, avant de toucher à la finesse
@@ -110,7 +121,7 @@ await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est
 // ---- J. Temps du vrai chargeur sur un lien bridé (paquet ASTC de 3,39 Mo), du départ au dernier matériau posé
 for (const [nom, debit] of [['4G (4 Mbit/s, 20 ms)', [500e3, 20]], ['4G lente (1,6 Mbit/s, 150 ms)', [200e3, 150]]]) {
   const ctx = await contexte(), { p } = await ouvrir(ctx, RG, '#boucle', { debit }); await partir(p); const t0 = Date.now(); await fini(p, 120000); const dt = Date.now() - t0, e = await etat(p);
-  check(`J paquet complet, ${nom}`, e.poses.length === 4 && e.fichiers.reduce((s, f) => s + f.octets, 0) === NOMS.reduce((s, x) => s + fs.statSync(path.join(RGBA, `${V}-${x}.ktx2`)).size, 0) && e.fichiers.reduce((s, f) => s + f.recus, 0) === NOMS.reduce((s, x) => s + fs.statSync(path.join(DIST, 'tex', `${V}-${x}${EXT}`)).size, 0),
+  check(`J paquet complet, ${nom}`, e.poses.length === 4 && e.fichiers.reduce((s, f) => s + f.octets, 0) === NOMS.reduce((s, x) => s + (EXT.endsWith('.txt') ? Buffer.from(fs.readFileSync(path.join(DIST, 'tex', `${V}-${x}${EXT}`), 'latin1'), 'base64').length : fs.statSync(path.join(DIST, 'tex', `${V}-${x}${EXT}`)).size), 0) && e.fichiers.reduce((s, f) => s + f.recus, 0) === NOMS.reduce((s, x) => s + fs.statSync(path.join(DIST, 'tex', `${V}-${x}${EXT}`)).size, 0),
     `${(dt / 1000).toFixed(1)} s après le départ ; bâtiments (3 fichiers) en ${(e.fichiers.slice(0, 3).reduce((s, f) => s + f.ms, 0) / 1000).toFixed(1)} s ; ${e.fichiers.reduce((s, f) => s + f.recus, 0)} octets reçus ; débit mesuré ${Math.round(e.debit / 1000)} ko/s`); await ctx.close();
 }
 

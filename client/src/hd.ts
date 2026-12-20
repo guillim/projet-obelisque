@@ -19,6 +19,8 @@ export const HD_PAS = { dallesU: 6.0, dallesV: 3.0, paves: 3.2, pierreU: 3.6, pi
 type Mat = 'pierre' | 'calcaire' | 'dalles' | 'paves';
 type Genre = 'sol' | 'mur' | 'monu';
 const ORDRE: Mat[] = ['pierre', 'calcaire', 'dalles', 'paves'];   // les bâtiments d'abord (avis du propriétaire), puis le sol
+/** Nombre de matériaux du paquet (pastille des i/s). */
+export const HD_N = ORDRE.length;
 const GENRE: Record<Mat, Genre> = { pierre: 'mur', calcaire: 'monu', dalles: 'sol', paves: 'sol' };
 /** Cartes par matériau : c = couleur, n = normale + rugosité (le calcaire n'en a pas : ses pores sont cuits dans la couleur). */
 const CARTES: Record<Mat, ('c' | 'n')[]> = { pierre: ['c', 'n'], calcaire: ['c'], dalles: ['c', 'n'], paves: ['c', 'n'] };
@@ -152,31 +154,65 @@ export function hdMonu<T extends THREE.Material>(m: T): T {
 
 // ---------------------------------------------------------------- lecteur KTX2 (sans supercompression, formats ci-dessous)
 
-const FORMATS: Record<number, THREE.CompressedPixelFormat | THREE.PixelFormat> = {
-  157: THREE.RGBA_ASTC_4x4_Format, 161: THREE.RGBA_ASTC_5x5_Format, 165: THREE.RGBA_ASTC_6x6_Format, 171: THREE.RGBA_ASTC_8x8_Format,
-  37: THREE.RGBAFormat,   // chemin de test seulement (?hdrgba=1) : le même ASTC, décodé hors ligne
-};
+/** Formats lus (VK_FORMAT_ASTC_nxn_UNORM_BLOCK) → format interne WebGL (COMPRESSED_RGBA_ASTC_nxn_KHR) et taille de bloc. */
+const FORMATS: Record<number, [number, number]> = { 157: [0x93B0, 4], 161: [0x93B2, 5], 165: [0x93B4, 6], 171: [0x93B7, 8] };
 const KTX2_ID = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A];
 /** Lit un KTX2 écrit par tools/tex/pack.py. Lève une erreur sur tout autre contenu (page d'erreur HTML, fichier tronqué). */
-export function lireKtx2(buf: ArrayBuffer): { format: number; largeur: number; hauteur: number; niveaux: { data: Uint8Array; width: number; height: number }[] } {
+export interface Ktx2 { format: number; bloc: number; largeur: number; hauteur: number; niveaux: { data: Uint8Array; width: number; height: number }[] }
+export function lireKtx2(buf: ArrayBuffer): Ktx2 {
   const d = new DataView(buf);
   if (buf.byteLength < 104 || KTX2_ID.some((v, i) => d.getUint8(i) !== v)) throw new Error('pas un KTX2');
   const vk = d.getUint32(12, true), largeur = d.getUint32(20, true), hauteur = d.getUint32(24, true), n = d.getUint32(40, true);
-  const format = FORMATS[vk];
-  if (format === undefined || d.getUint32(44, true) !== 0 || n < 1 || n > 16) throw new Error('KTX2 non pris en charge');
+  const f = FORMATS[vk];
+  if (f === undefined || d.getUint32(44, true) !== 0 || n < 1 || n > 16) throw new Error('KTX2 non pris en charge');
   const niveaux = [];
   for (let i = 0; i < n; i++) {
     const o = d.getUint32(80 + 24 * i, true), l = d.getUint32(88 + 24 * i, true);
     if (d.getUint32(84 + 24 * i, true) !== 0 || o + l > buf.byteLength || l === 0) throw new Error('KTX2 tronqué');
     niveaux.push({ data: new Uint8Array(buf, o, l), width: Math.max(1, largeur >> i), height: Math.max(1, hauteur >> i) });
   }
-  return { format, largeur, hauteur, niveaux };
+  return { format: f[0], bloc: f[1], largeur, hauteur, niveaux };
 }
-function texture(buf: ArrayBuffer): THREE.CompressedTexture {
-  const k = lireKtx2(buf);
-  const t = new THREE.CompressedTexture(k.niveaux as unknown as THREE.CompressedTextureMipmap[], k.largeur, k.hauteur, k.format as THREE.CompressedPixelFormat, THREE.UnsignedByteType);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter;   // un seul niveau lu (pas trilinéaire) : moitié moins de texels ; la photo aplanie ne montre pas de marche entre niveaux
-  t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t;
+// ---------------------------------------------------------------- envoi au GPU par petits morceaux
+// Three enverrait les 11 niveaux d'un fichier d'un coup (jusqu'à 517 ms d'image figée en émulation, où l'ASTC est décodé à
+// l'envoi). Ici la texture est allouée (texStorage2D) puis remplie par bandes de blocs, OCTETS_IMAGE au plus par image, depuis
+// hdTick ; Three la lit comme une ExternalTexture (aucun envoi de sa part). Elle est libérée ici, jamais par Three.
+const OCTETS_IMAGE = 64 * 1024;
+interface Envoi { k: Ktx2; gl: WebGLTexture; niveau: number; ligne: number; fait: () => void; rate: (e: Error) => void }
+const envois: Envoi[] = [];
+const vivantes = new Set<WebGLTexture>();
+function glDe(): WebGL2RenderingContext { return ctx!.renderer.getContext() as WebGL2RenderingContext; }
+function lier(t: WebGLTexture): void { ctx!.renderer.state.bindTexture(glDe().TEXTURE_2D, t); }
+/** Alloue la texture et met ses niveaux dans la file ; la promesse se résout quand tout est envoyé. */
+function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
+  const gl = glDe(), tex = gl.createTexture()!; vivantes.add(tex); lier(tex);
+  gl.texStorage2D(gl.TEXTURE_2D, k.niveaux.length, k.format, k.largeur, k.hauteur);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  // un seul niveau lu (pas trilinéaire) : moitié moins de texels ; la photo aplanie ne montre pas de marche entre niveaux ; sans
+  // filtrage anisotrope (l'anisotropie 2 de l'étude coûtait ~10 % d'image en émulation, vue de jeu)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
+  const fin = new Promise<void>((fait, rate) => envois.push({ k, gl: tex, niveau: k.niveaux.length - 1, ligne: 0, fait, rate }));   // petits niveaux d'abord
+  if (ctx!.instantane) pousser(Infinity);
+  return { t: new THREE.ExternalTexture(tex), fin };
+}
+/** Envoie au plus `budget` octets (au moins une bande de blocs). */
+function pousser(budget: number): void {
+  if (!envois.length) return;
+  const gl = glDe();
+  while (envois.length && budget > 0) {
+    const e = envois[0], n = e.k.niveaux[e.niveau], b = e.k.bloc, bx = Math.ceil(n.width / b), by = Math.ceil(n.height / b), rang = bx * 16;
+    const lignes = Math.min(by - e.ligne, Math.max(1, Math.floor(budget / rang))), y = e.ligne * b;
+    lier(e.gl);
+    gl.compressedTexSubImage2D(gl.TEXTURE_2D, e.niveau, 0, y, n.width, Math.min(lignes * b, n.height - y), e.k.format, n.data.subarray(e.ligne * rang, (e.ligne + lignes) * rang));
+    budget -= lignes * rang; e.ligne += lignes;
+    if (e.ligne >= by) { e.ligne = 0; e.niveau--; if (e.niveau < 0) { envois.shift(); e.fait(); } }
+  }
+}
+function liberer(t: THREE.Texture | null): void {
+  const gl = (t as THREE.ExternalTexture | null)?.sourceTexture as WebGLTexture | undefined;
+  if (gl && vivantes.delete(gl)) glDe().deleteTexture(gl);
+  etat.textures = vivantes.size;
 }
 
 // ---------------------------------------------------------------- chargement
@@ -189,14 +225,16 @@ export interface HdEtat {
   debit: number;            // octets/s mesurés sur le premier fichier venu du réseau (0 : non mesuré)
   poses: Mat[];             // matériaux posés, dans l'ordre
   compileMs: number[];      // attente de la compilation en arrière-plan, par variante
-  octetsGpu: number;        // mémoire graphique des textures posées
+  octetsGpu: number;        // mémoire graphique des textures envoyées
+  textures: number;         // textures du paquet vivantes au GPU
+  pireImageMs: number;      // plus longue image pendant le chargement (horloge réelle, entre deux appels de hdTick)
 }
-const etat: HdEtat = { etat: 'repos', raison: '', fichiers: [], debit: 0, poses: [], compileMs: [], octetsGpu: 0 };
+const etat: HdEtat = { etat: 'repos', raison: '', fichiers: [], debit: 0, poses: [], compileMs: [], octetsGpu: 0, textures: 0, pireImageMs: 0 };
 export const hdEtat = (): HdEtat => etat;
 export const hdActif = (): boolean => etat.etat === 'actif' || etat.etat === 'charge';
 
 interface Ctx { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; instantane: boolean; degrade: () => boolean }
-let ctx: Ctx | null = null, annule: AbortController | null = null;
+let ctx: Ctx | null = null, annule: AbortController | null = null, enCours: THREE.Texture[] = [];
 const cible: Record<Mat, number> = { dalles: 0, paves: 0, pierre: 0, calcaire: 0 };
 
 const params = () => new URLSearchParams(location.search);
@@ -275,41 +313,46 @@ async function poser(genre: Genre): Promise<void> {
 }
 
 async function charger(): Promise<void> {
-  const c = ctx!, q = params(), rgba = q.get('hdrgba') === '1';
+  const c = ctx!, q = params();
   void menage();
+  // page ouverte en fichier (tests du dépôt) : pas de demande, sauf adresse donnée exprès (?hdbase=, mesures)
+  if (location.protocol === 'file:' && !q.get('hdbase')) return ignorer('page locale');
   const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
   if (q.get('hd') === '0') return ignorer('?hd=0');
   if (conn?.saveData) return ignorer('économie de données');
-  if (!rgba && !c.renderer.extensions.has('WEBGL_compressed_texture_astc')) return ignorer('ASTC absent');
+  if (!c.renderer.extensions.has('WEBGL_compressed_texture_astc')) return ignorer('ASTC absent');
   if (c.degrade()) return ignorer('garde-fou');
   etat.etat = 'charge'; annule = new AbortController();
   let premier = true;
   try {
     for (const mat of ORDRE) {
-      const tex: THREE.CompressedTexture[] = [];
+      const tex: THREE.ExternalTexture[] = []; enCours = tex;
       for (const carte of CARTES[mat]) {
-        const nom = `${HD_VERSION}-${mat}-${carte}${rgba ? '.rgba.ktx2' : EXT}`, url = new URL(base() + nom, document.baseURI).href, t0 = performance.now();
+        const nom = `${HD_VERSION}-${mat}-${carte}${EXT}`, url = new URL(base() + nom, document.baseURI).href, t0 = performance.now();
         let buf = await duCache(url), recus = 0; const cache = !!buf;   // le cache garde le fichier déjà décodé
         if (!buf) {
           const garde = window.setTimeout(() => annule?.abort(), DELAI_MS);
           try { buf = await telecharger(url, premier, annule.signal); } finally { clearTimeout(garde); }
           premier = false; recus = buf.byteLength;
-          if (B64 && !rgba) buf = deBase64(buf);
+          if (B64) buf = deBase64(buf);
         }
-        const t = texture(buf);   // sans filtrage anisotrope (l'anisotropie 2 de l'étude coûtait ~10 % d'image en émulation, vue de jeu) ; lève une erreur si ce n'est pas un KTX2 (rien n'est mis en cache)
+        const k = lireKtx2(buf);   // lève une erreur si ce n'est pas un KTX2 (rien n'est mis en cache)
         if (!cache) void auCache(url, buf);
-        if ((etat.etat as string) === 'ignore') { t.dispose(); return; }
-        c.renderer.initTexture(t); tex.push(t);                     // envoi au GPU ici, un fichier à la fois
+        if ((etat.etat as string) === 'ignore') return;
+        const { t, fin } = envoyer(k); tex.push(t); etat.textures = vivantes.size;
+        await fin;                                                   // envoyé par morceaux, image après image
         etat.fichiers.push({ nom, octets: buf.byteLength, recus, ms: Math.round(performance.now() - t0), cache });
-        etat.octetsGpu += t.mipmaps!.reduce((s, m) => s + (m.data as Uint8Array).byteLength, 0);
+        etat.octetsGpu += k.niveaux.reduce((s, m) => s + m.data.byteLength, 0);
       }
-      TEX[mat].forEach((u, i) => { u.value = tex[i]; });
+      TEX[mat].forEach((u, i) => { u.value = tex[i]; }); enCours = [];
       await poser(GENRE[mat]);
       if ((etat.etat as string) === 'ignore') return;
       etat.etat = 'actif'; etat.poses.push(mat); cible[mat] = 1;
       if (c.instantane) hdTick(FONDU_S);
     }
   } catch (e) {
+    for (const t of enCours) liberer(t);   // textures déjà envoyées d'un matériau incomplet
+    enCours = []; envois.length = 0;
     if ((etat.etat as string) === 'ignore') return;   // coupé par le garde-fou pendant le chargement
     const m = e instanceof Error ? e.message : String(e);
     // ce qui est déjà posé reste ; le reste garde les textures actuelles
@@ -329,6 +372,8 @@ export function hdDemarrer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
 let dernierTick = 0;
 export function hdTick(force?: number): void {
   const now = performance.now(), dt = force ?? (dernierTick ? (now - dernierTick) / 1000 : 0); dernierTick = now;
+  if (etat.etat === 'charge' && force === undefined) etat.pireImageMs = Math.max(etat.pireImageMs, Math.round(dt * 1000));
+  pousser(force === undefined ? OCTETS_IMAGE : Infinity);
   const s = hdU.hdSol.value, k = dt / FONDU_S;
   if (s.x < cible.dalles) s.x = Math.min(cible.dalles, s.x + k);
   if (s.y < cible.paves) s.y = Math.min(cible.paves, s.y + k);
@@ -339,8 +384,10 @@ export function hdTick(force?: number): void {
 export function hdCouper(raison: string): void {
   if (!ctx || etat.etat === 'ignore' || etat.etat === 'repos') return;
   annule?.abort(); ignorer(raison);
+  for (const e of envois.splice(0)) e.rate(new Error('coupé'));
   ctx.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const e = inscrits.find(x => x.hd === m.material); if (e) m.material = e.base; });
   for (const e of inscrits) { e.hd?.dispose(); e.hd = null; }
-  for (const m of ORDRE) { for (const u of TEX[m]) { u.value?.dispose(); u.value = null; } cible[m] = 0; }
+  for (const m of ORDRE) { for (const u of TEX[m]) { liberer(u.value); u.value = null; } cible[m] = 0; }
+  for (const t of enCours) liberer(t);
   hdU.hdSol.value.set(0, 0); hdU.hdMur.value = 0; hdU.hdMonu.value = 0; etat.octetsGpu = 0; etat.poses.length = 0;
 }

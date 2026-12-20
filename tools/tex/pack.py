@@ -11,8 +11,7 @@ Par matériau, deux cartes de 1024 px (le calcaire n'a que c, ses pores y sont c
   c : couleur « à plat » = photo linéaire / sa basse fréquence (la teinte d'ensemble et les grandes taches partent : elles
       restent celles de nos couches peintes, et rien de gros ne se répète), rangée 0,5·√rapport (0,5 = neutre) ;
   n : normale X, Y (convention GL) dans R, V ; rugosité recentrée sur 0,5 dans B.
-Sorties : tools/tex/out/<version>-<mat>-<c|n>.ktx2 (ASTC), .rgba.ktx2 (le même ASTC décodé : chemin de test seulement,
-Chrome de bureau n'a pas l'ASTC), et copie des ASTC dans client/public/tex/ (servis à côté de la page).
+Sorties : tools/tex/out/<version>-<mat>-<c|n>.ktx2 (ASTC), et leur copie publiée dans client/public/tex/ (servie à côté de la page).
 
   pip install astc-encoder-py pillow numpy
   python3 tools/tex/pack.py [--mesure]      # --mesure : tableau PSNR/poids par taille de bloc, sans rien écrire
@@ -42,7 +41,6 @@ MATS = {
 }
 SEULE_COULEUR = {'calcaire'}
 VK_ASTC = {4: 157, 5: 161, 6: 165, 8: 171}   # VK_FORMAT_ASTC_nxn_UNORM_BLOCK
-VK_RGBA8 = 37                                # VK_FORMAT_R8G8B8A8_UNORM
 
 
 def charge(rel, mode):
@@ -116,19 +114,15 @@ def psnr(a, b):
 
 def dfd(vk, bloc):
     """Descripteur de format (bloc « basic ») : exigé par la spécification KTX2, ignoré par notre lecteur."""
-    if vk == VK_RGBA8:
-        ech = b''.join(struct.pack('<HBB4BII', 8 * i, 7, (15 | 0x10) if i == 3 else i, 0, 0, 0, 0, 0, 255) for i in range(4))
-        corps = struct.pack('<IHH4B4B8B', 0, 2, 24 + 16 * 4, 1, 1, 1, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0) + ech
-    else:
-        ech = struct.pack('<HBB4BII', 0, 127, 0, 0, 0, 0, 0, 0, 0xFFFFFFFF)
-        corps = struct.pack('<IHH4B4B8B', 0, 2, 24 + 16, 162, 1, 1, 0, bloc - 1, bloc - 1, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0) + ech
+    ech = struct.pack('<HBB4BII', 0, 127, 0, 0, 0, 0, 0, 0, 0xFFFFFFFF)
+    corps = struct.pack('<IHH4B4B8B', 0, 2, 24 + 16, 162, 1, 1, 0, bloc - 1, bloc - 1, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0) + ech
     return struct.pack('<I', 4 + len(corps)) + corps
 
 
 def ktx2(chemin, vk, bloc, w, h, niveaux):
     """Écrit un KTX2 sans supercompression : en-tête, index des niveaux, DFD, puis les niveaux du plus petit au plus grand."""
     d = dfd(vk, bloc)
-    align = 16 if vk != VK_RGBA8 else 4
+    align = 16
     debut = 80 + 24 * len(niveaux)
     pos = debut + len(d)
     index, blocs = [None] * len(niveaux), []
@@ -154,7 +148,7 @@ def publier(txt):
         if f.endswith('.ktx2') or f.endswith('.ktx2.txt'): os.remove(os.path.join(PUB, f))   # anciennes versions, autre variante
     total = 0
     for f in sorted(os.listdir(OUT)):
-        if not f.startswith(VERSION + '-') or not f.endswith('.ktx2') or f.endswith('.rgba.ktx2'): continue
+        if not f.startswith(VERSION + '-') or not f.endswith('.ktx2'): continue
         if txt:
             with open(os.path.join(OUT, f), 'rb') as src, open(os.path.join(PUB, f + '.txt'), 'wb') as dst: dst.write(base64.b64encode(src.read()) + b'\n')
             total += os.path.getsize(os.path.join(PUB, f + '.txt'))
@@ -182,10 +176,8 @@ def main():
     for (m, k), a in cartes.items():
         b = BLOC[m]; ctx = contexte(b); niv = mips(a, k == 'c')
         comp = [encode(ctx, x) for x in niv]
-        dec = [decode(ctx, d, x.shape[1], x.shape[0]).tobytes() for d, x in zip(comp, niv)]
         nom = f'{VERSION}-{m}-{k}'
         t = ktx2(os.path.join(OUT, nom + '.ktx2'), VK_ASTC[b], b, N, N, comp)
-        ktx2(os.path.join(OUT, nom + '.rgba.ktx2'), VK_RGBA8, 1, N, N, dec)
         total += t
         print(f'{nom}.ktx2 : {t} octets, ASTC {b}x{b}, {len(niv)} niveaux, PSNR niveau 0 {psnr(niv[0], decode(ctx, comp[0], N, N)):.1f} dB')
     print(f'total {total} octets ({total / 1048576:.2f} Mo)')
