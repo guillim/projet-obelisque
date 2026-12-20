@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, CAR_OFF, CAR_R, carVsCircle, carVsProps, collideCars, IDLE_INPUT, makeCar, stepCar, type CarState } from '@shared/car';
 import { fmtTime, makeLap, stepLap } from '@shared/lap';
-import { INTERP_MS, AI_CARS, CAR_SLOTS, CAR_SPAWNS, COINS, pickSpare, spareHidden, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
+import { INTERP_MS, AI_CARS, CAR_SLOTS, CAR_SPAWNS, COINS, pickSpare, HUG_MS, HUG_RANGE, PLAYER_COLORS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { collideStatics, makeWalker, sightBlocked, stepWalker, WALKER_R } from '@shared/walker';
 import { aiTakeable, makeTraffic, replaceDelay, restoreAi, retireAi, stepTraffic, type Obstacle } from '@shared/traffic';
 import { BODY_R, turnTo, knockPed, makeBody, makePeds, stepFlightBody, stepKnocked, stepPeds, type Ped, type PedGo } from '@shared/peds';
@@ -16,8 +16,7 @@ import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
-import { OSM_ISLAND } from '@shared/map-data';
-import { BLOCKS, CLOSURE_BOXES, EDGE, GATE, ISLETS, PLAZA, pushFromProps, START_LINE, STATICS, stepClosures, WORLD } from '@shared/world';
+import { CLOSURE_BOXES, pushFromProps, STATICS, stepClosures, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { buildCrepes } from './crepes';
@@ -1213,88 +1212,14 @@ function netSend(): void {
   sendState(st);
 }
 
-// --- Mini-carte ---
-const mapCv = el('map') as HTMLCanvasElement, mc = mapCv.getContext('2d')!;
-// Fond statique (sol, trottoirs du pourtour, esplanade, fossés, refuges, contour réel du terre-plein, fermetures hachurées,
-// fontaines, départ) dessiné une fois dans un canvas hors écran ; refait si la taille du canvas change. À chaque rafraîchissement,
-// seule la couche mobile (pièces, voitures, joueurs) est redessinée.
-let mapBg: HTMLCanvasElement | null = null;
-const mapK = (): number => mapCv.width / (WORLD.halfW * 2);
-function mapPoly(c: CanvasRenderingContext2D, poly: readonly (readonly [number, number])[], X: (x: number) => number, Y: (y: number) => number): void {
-  c.beginPath(); poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath();
-}
-function buildMapBg(): HTMLCanvasElement {
-  const W = mapCv.width, H = mapCv.height, k = mapK(), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const c = cv.getContext('2d')!, X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
-  c.fillStyle = 'rgba(42,34,51,0.8)'; c.beginPath(); c.roundRect(0, 0, W, H, 16); c.fill();
-  c.save(); c.beginPath(); c.roundRect(0, 0, W, H, 16); c.clip();
-  // Trottoirs du pourtour (au-delà des bordures), les quatre ouvertures y sont découpées jusqu'aux fermetures
-  const hw = WORLD.halfW, hh = WORLD.halfH, o = 4 / k;   // o : déborde du cadre pour couvrir les coins arrondis
-  c.fillStyle = 'rgba(236,220,186,0.18)';
-  c.fillRect(X(-hw - o), Y(hh + o), (2 * hw + 2 * o) * k, (hh + o - EDGE.north) * k);
-  c.fillRect(X(-hw - o), Y(EDGE.south), (2 * hw + 2 * o) * k, (EDGE.south + hh + o) * k);
-  c.fillRect(X(EDGE.east), Y(hh + o), (hw + o - EDGE.east) * k, (2 * hh + 2 * o) * k);
-  c.fillRect(X(-hw - o), Y(hh + o), (EDGE.west + hw + o) * k, (2 * hh + 2 * o) * k);
-  c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';   // ouvertures : on retire le trottoir puis on repeint exactement la chaussée
-  c.fillRect(X(-EDGE.royaleHalf), Y(hh + o), 2 * EDGE.royaleHalf * k, (hh + o - EDGE.north) * k);
-  c.fillRect(X(-EDGE.bridgeHalf), Y(EDGE.south), 2 * EDGE.bridgeHalf * k, (EDGE.south + hh + o) * k);
-  c.fillRect(X(EDGE.east), Y(EDGE.gateHalf), (hw + o - EDGE.east) * k, 2 * EDGE.gateHalf * k);
-  c.fillRect(X(-hw - o), Y(EDGE.avenueHalf), (EDGE.west + hw + o) * k, 2 * EDGE.avenueHalf * k);
-  c.globalCompositeOperation = 'source-over';
-  c.fillStyle = 'rgba(42,34,51,0.8)';
-  c.fillRect(X(-EDGE.royaleHalf), Y(hh + o), 2 * EDGE.royaleHalf * k, (hh + o - EDGE.north) * k);
-  c.fillRect(X(-EDGE.bridgeHalf), Y(EDGE.south), 2 * EDGE.bridgeHalf * k, (EDGE.south + hh + o) * k);
-  c.fillRect(X(EDGE.east), Y(EDGE.gateHalf), (hw + o - EDGE.east) * k, 2 * EDGE.gateHalf * k);
-  c.fillRect(X(-hw - o), Y(EDGE.avenueHalf), (EDGE.west + hw + o) * k, 2 * EDGE.avenueHalf * k);
-  c.fillStyle = 'rgba(196,200,206,0.30)'; mapPoly(c, PLAZA, X, Y); c.fill();   // demi-place piétonne
-  c.fillStyle = 'rgba(236,220,186,0.42)'; for (const b of BLOCKS) { mapPoly(c, b, X, Y); c.fill(); }
-  for (const b of ISLETS) { mapPoly(c, b, X, Y); c.fill(); }
-  c.fillStyle = 'rgba(236,220,186,0.85)'; mapPoly(c, OSM_ISLAND, X, Y); c.fill();   // terre-plein : contour réel
-  // Fermetures (T33a) : chaque obstacle plein des ouvertures (CLOSURE_BOXES) et les deux lisses de la rue Royale (GATE, état baissé),
-  // en orange-rouge (distinct des pièces) ; la carte s'affiche à ~70 px CSS, donc épaisseur minimale 1,5 px CSS, sans hachures
-  const minT = 1.5 * W / 70, bar = (x0: number, y0: number, x1: number, y1: number): void => {   // coins en unités du monde
-    const px0 = X(x0), px1 = X(x1), py0 = Y(y1), py1 = Y(y0), cx = (px0 + px1) / 2, cy = (py0 + py1) / 2;
-    const w = Math.max(minT, px1 - px0), h = Math.max(minT, py1 - py0);
-    c.fillStyle = '#e4572e'; c.fillRect(cx - w / 2, cy - h / 2, w, h);
-  };
-  for (const [x, y, bw, bh] of CLOSURE_BOXES) bar(x - bw, y - bh, x + bw, y + bh);
-  for (const sg of [-1, 1]) bar(Math.min(sg * GATE.x0, sg * GATE.x1), GATE.y, Math.max(sg * GATE.x0, sg * GATE.x1), GATE.y);
-  c.fillStyle = '#7fc4dc'; for (const s of STATICS) if (s.kind === 'circle' && s.tag === 'fountain') { c.beginPath(); c.arc(X(s.x), Y(s.y), Math.max(5, s.r * k), 0, 7); c.fill(); }
-  c.fillStyle = '#f0bf4a'; c.fillRect(X(0) - 3.5, Y(0) - 3.5, 7, 7);
-  c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(X(START_LINE.x0), Y(0)); c.lineTo(X(START_LINE.x1), Y(0)); c.stroke(); c.setLineDash([]);
-  c.restore();
-  return cv;
-}
-function mapCrown(x: number, y: number): void {   // couronne du chat au-dessus du marqueur, gardée dans le cadre
-  x = Math.min(mapCv.width - 7, Math.max(7, x)); y = Math.max(15, y);
-  mc.fillStyle = '#ffd23f'; mc.strokeStyle = '#2a2233'; mc.lineWidth = 1;
-  mc.beginPath(); mc.moveTo(x - 5, y - 6); mc.lineTo(x - 5, y - 12); mc.lineTo(x - 2, y - 9); mc.lineTo(x, y - 13); mc.lineTo(x + 2, y - 9); mc.lineTo(x + 5, y - 12); mc.lineTo(x + 5, y - 6); mc.closePath(); mc.fill(); mc.stroke();
-}
-function drawMap(): void {
-  const W = mapCv.width, H = mapCv.height, k = mapK(), X = (x: number) => (x + WORLD.halfW) * k, Y = (y: number) => (WORLD.halfH - y) * k;
-  if (!mapBg || mapBg.width !== W || mapBg.height !== H) mapBg = buildMapBg();
-  mc.clearRect(0, 0, W, H);
-  mc.drawImage(mapBg, 0, 0);
-  mc.fillStyle = '#ffd23f'; COINS.forEach(([x, y], i) => { if (!coinGot[i]) { mc.beginPath(); mc.arc(X(x), Y(y), 3, 0, 7); mc.fill(); } });
-  mc.fillStyle = 'rgba(210,214,222,0.8)'; for (const a of ai) if (a.gone === 0) mc.fillRect(X(a.st.x) - 2, Y(a.st.y) - 2, 4, 4);
-  cars.forEach((c, i) => { if (i === driving || spareHidden(c.s.y)) return; mc.fillStyle = '#' + fleetColors[i].toString(16).padStart(6, '0'); mc.fillRect(X(c.s.x) - 4, Y(c.s.y) - 4, 8, 8); });
-  for (const r of remotes) { mc.fillStyle = r.id === DUMMY ? '#ff9fbd' : '#7be08a'; mc.beginPath(); mc.arc(X(r.x), Y(r.y), 4.5, 0, 7); mc.fill();  }
-  const me2 = mode === 'car' ? cars[driving].s : walker, h = mode === 'car' ? me2.h : footYaw;
-  mc.save(); mc.translate(X(me2.x), Y(me2.y)); mc.rotate(-h); mc.fillStyle = '#fff'; mc.strokeStyle = '#2a2233'; mc.lineWidth = 2;
-  mc.beginPath(); mc.moveTo(10, 0); mc.lineTo(-7, 6.5); mc.lineTo(-3, 0); mc.lineTo(-7, -6.5); mc.closePath(); mc.fill(); mc.stroke(); mc.restore();
-  const crowned = net.it === net.id ? me2 : remotes.find(r => r.id === net.it);   // couronnes en dernier : au-dessus de tous les marqueurs
-  if (net.it !== -1 && crowned) mapCrown(X(crowned.x), Y(crowned.y));
-}
-
 const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
 const lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
-const netBox = el('netbox'), netState = el('netState'), boardEl = el('board');
+const netState = el('netState'), boardEl = el('board');
 let flashUntil = 0, hudTick = 0;
 function hud(now: number): void {
   if (lap.justFinished) { flashUntil = now + 2500; lapBox.classList.add('flash'); }
   if (flashUntil && now > flashUntil) { flashUntil = 0; lapBox.classList.remove('flash'); }
   if (++hudTick % 3) return;
-  if (hudTick % 6 === 0) drawMap();
   coinsEl.classList.toggle('done', !!coinDoneAt);
   coinsEl.textContent = coinDoneAt ? `★ ${fmtTime((coinDoneAt - coinT0) / 1000)}${coinBest !== null ? ' · record ' + fmtTime(coinBest) : ''}` : `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime((now - coinT0) / 1000) : coinBest !== null ? '  record ' + fmtTime(coinBest) : '');
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
@@ -1317,7 +1242,6 @@ function hud(now: number): void {
 }
 
 net.onChange = () => {
-  netBox.classList.toggle('on', net.online);
   const n = net.roster.size;
   netState.textContent = net.online ? (n > 1 ? `${n} joueurs` : 'en ligne, seul pour l\'instant') : 'solo';
   boardEl.replaceChildren(...net.board.map(([name, t], i) => { const d = document.createElement('div'); d.textContent = `${i + 1}. ${name}  ${fmtTime(t)}`; return d; }));
@@ -1554,7 +1478,7 @@ function chauffer(): void {
     if (pret) return;
     try {
       chauffe = prechauffer(renderer, scene, camera); // tâche 2 : tout le reste, forcé visible
-      hudTick = 2; hud(performance.now()); drawMap(); // premier tracé de l'ATH et de la carte
+      hudTick = 2; hud(performance.now()); // premier tracé de l'ATH
       render(1, 0);                                   // une image normale par-dessus : l'image forcée n'est jamais présentée
       renderer.getContext().finish();                 // le travail du GPU pour ces images est fini avant de mesurer (et avant le jeu)
     } catch (e) { console.error(e); }
@@ -1691,8 +1615,8 @@ if (TEST || BOUCLE) {
     step: (n: number) => { for (let i = 0; i < n; i++) step(); },
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
-    render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
-    ai, fx, peds, world, meBody, dummyBody, drawMap, closures: CLOSURE_BOXES,
+    render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); return renderer.info.render; },
+    ai, fx, peds, world, meBody, dummyBody, closures: CLOSURE_BOXES,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz);
       concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
       // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail

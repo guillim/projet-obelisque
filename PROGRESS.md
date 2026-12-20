@@ -1776,3 +1776,9 @@ Base de comparaison : build de `origin/claude/great-faraday-lhth7x` (T38 incluse
 **Contrôles** — `test/lointain.mjs`, 14 contrôles : trois maillages, au plus 14 000 triangles et 3 appels ; tri par secteur sur 192 vues de jeu (moyenne ≤ 7 500, maximum ≤ 12 200 ; mesuré 6 260 et 11 342) ; même image que la ville dessinée en entier (au pire 56 pixels sur 1 316 640) ; palais (≥ 1,25 × le pylône). Échecs provoqués : sans tri (moyenne 12 421) et sans appoint (130 contre 130) : 2 échecs ; avec trois secteurs de moins : 77 581 pixels différents. Lancé : `npm run check -- --fast` (167/167, page 2 428 787 o) et `npm run check -- --only=lointain,saison,reflets,ouvertures,demarrage,shots` : 6 étapes ok (shots : 36 à 120 appels, au plus 325 400 triangles). Check complet non relancé (à la fusion).
 
 **Non vérifié** — rien sur un vrai iPhone ; la machine était chargée pendant les mesures de temps d'image ; l'anneau peint n'a pas été rejugé au sol depuis le coin sud-ouest.
+
+## T53 : ATH allégé (20 déc)
+
+- Supprimés : mini-carte (`buildMapBg`, `drawMap`, canvas `#map`, imports devenus inutiles), pastilles `#fps` et `#netbox`. `#fps`, `#netState` et `#board` (classement des tours) vivent dans `#stats` en tête du panneau de réglages.
+- Disposition à pied (droite = bord sûr + valeur) : POING 14/bas 108, PIED 16/bas 22, PLAQUER 104/bas 22, CÂLIN 102/bas 106, MONTER 186/bas 20, BALLON 194/bas 112. En voiture : SORTIR 18/bas 22, klaxon 24/bas 102. Compteur d'étoiles à côté du bouton émoticônes.
+- `hud.mjs` : tests de carte remplacés par : plus de `#map`/`#netbox`, fps dans le panneau, quatre tailles d'écran (568×320, 667×375, 844×390, 932×430) à pied et en voiture. Mesuré : tout passe. Le test `densite.test.ts` de coût (0,5 ms) a échoué une fois sous charge (0,73 ms), non lié.
