@@ -93,6 +93,7 @@ await park(12);
 for (const [who, k] of [['promeneur', 12], ['autre promeneur', 16]]) for (const [name, doHug, wait] of [['témoin sans câlin', 0, 80], ['câlin puis stick à 1,3 s', 1, 80], ['câlin puis stick à 3 s', 1, 180], ['câlin puis stick à 5,5 s', 1, 330]]) {
   await reset();
   const r = await p.evaluate(([k, doHug, wait]) => { const g = window.__game; window.__put(-2, -40, -50, Math.PI / 2); window.__put(k, -40, -48.8, -Math.PI / 2); if (k >= 0) g.peds[k].wait = 30; g.step(1); g.render(); g.step(1);
+    if (k >= 0) { window.__put(k, -40, -48.8, -Math.PI / 2); g.peds[k].wait = 30; g.render(); }   // sur la chaussée un promeneur libre part vers le trottoir (T51) : on le remet sur l'axe de la poussée
     if (doHug) g.hug(); else if (k >= 0) g.peds[k].lull = 5; window.__run(wait, -2, k); const side0 = Math.sign(window.__st(k).y - g.walker.y);
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' })); let min = 9, crossed = false;
     for (let i = 0; i < 72; i++) { const o = window.__run(1, -2, k)[0]; min = Math.min(min, o[0]); if (Math.sign(window.__st(k).y - g.walker.y) !== side0) crossed = true; }
