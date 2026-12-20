@@ -74,6 +74,37 @@ if (await p.evaluate(() => !!window.__game.carLod)) {
   const tri = await p.evaluate(() => { const g = window.__game, t = {}; g.scene.traverse(o => { if (o.isInstancedMesh && /^(t47-|voiture-)/.test(o.material.name)) (t[o.material.name] ??= []).push(o.geometry.attributes.position.count / 3); });
     return [0, 1].map(k => t['t47-garnitures'][k] - t['voiture-garnitures'][k] + 4 * (t['t47-roues'][k] - t['voiture-roues'][k])); });
   check('surcoût du modèle détaillé ≤ 4 500 triangles par voiture', tri.every(v => v > 1000 && v <= 4500), tri.join(' et '));
+  // 8. revue du 20 déc. : une voiture sortie du champ perd sa place détaillée (pas de bonus d'hystérésis à son retour) : détaillée à
+  // 13 m, caméra tournée à l'opposé, puis revenue sur elle à 18 m : niveau proche (sans la remise à zéro, elle restait détaillée)
+  const hors = await p.evaluate(([X, Y]) => { window.__park([X, Y, 0]); const g = window.__game, a = 0.75, out = [];
+    const at = (d, k) => { const ex = X + Math.cos(a) * d, ez = -Y + Math.sin(a) * d; g.shot(ex, 1.6, ez, ex + k * (X - ex), 0.7, ez + k * (-Y - ez), 20); g.shot(ex, 1.6, ez, ex + k * (X - ex), 0.7, ez + k * (-Y - ez), 20); return g.carLod(0); };
+    out.push(at(13, 1)); at(13, -1); out.push(at(18, 1)); return out; }, [X, Y]);
+  check('voiture sortie du champ puis revue à 18 m : niveau proche (13 m dans le champ, hors champ, 18 m)', hors.join() === '3,2', hors.join());
+  // 7. revue du 20 déc. : à la bascule détaillé ↔ proche (16 m), la roue ne change ni de teinte ni d'éclat. Même pose, caméra à
+  // 17,5 m (détaillée en arrivant de 14 m, proche en arrivant de 22 m), trois angles, deux modèles ; disques des quatre roues
+  // projetés : luminance moyenne à 2/255 près, et moins de 18 % des pixels changés (roues proches d'avant : 3,6 à 3,8 et 20 à 27 %).
+  const pop = await p.evaluate(([X, Y]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), out = [];
+    const grab = () => { const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return { w, h, px }; };
+    const nz = v => { const l = Math.hypot(...v); return v.map(c => c / l); };
+    for (const ci of [0, 1]) {
+      g.setWalker({ x: -70, y: 50, vx: 0, vy: 0 }); g.setCar(ci, { x: X, y: Y, h: 0, vx: 0, vy: 0, vf: 0, steer: 0.25 }); g.setCar(1 - ci, { x: X, y: Y - 40, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setCar(2, { x: X, y: Y - 60, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 });
+      g.step(1); g.setCar(ci, { steer: 0.25 }); g.render(); g.render();
+      const sp = ci === 0 ? { axF: 1.42, axR: -1.47, wr: 0.365, wz: 0.77 } : { axF: 1.21, axR: -1.37, wr: 0.3, wz: 0.7 };
+      for (const [a, fov] of [[0.75, 60], [2.4, 60], [-0.9, 45]]) {
+        const ex = X + Math.cos(a) * 17.5, ez = -Y + Math.sin(a) * 17.5;
+        const at = d => { const x = X + Math.cos(a) * d, z = -Y + Math.sin(a) * d; g.shot(x, 1.6, z, X, 0.7, -Y, fov); g.shot(x, 1.6, z, X, 0.7, -Y, fov); return g.carLod(ci); };
+        at(14); const l3 = at(17.5), A = grab(); at(22); const l2 = at(17.5), B = grab();
+        const F = nz([X - ex, 0.7 - 1.6, -Y - ez]), R = nz([-F[2], 0, F[0]]), U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]], tf = Math.tan(fov * Math.PI / 360), asp = A.w / A.h, W = [];
+        for (const ax of [sp.axF, sp.axR]) for (const sg of [1, -1]) { const P = [X + ax - ex, sp.wr - 1.6, -(Y + sg * sp.wz) - ez], zc = P[0] * F[0] + P[1] * F[1] + P[2] * F[2];
+          W.push({ x: ((P[0] * R[0] + P[1] * R[1] + P[2] * R[2]) / (zc * tf * asp) + 1) / 2 * A.w, y: ((P[0] * U[0] + P[1] * U[1] + P[2] * U[2]) / (zc * tf) + 1) / 2 * A.h, r: 1.25 * sp.wr / (zc * tf) * A.h / 2 }); }
+        let n = 0, ch = 0, la = 0, lb = 0;
+        for (let o = 0; o < A.px.length; o += 4) { const x = (o / 4) % A.w, y = Math.floor(o / 4 / A.w); if (!W.some(q => (x - q.x) ** 2 + (y - q.y) ** 2 < q.r * q.r)) continue;
+          n++; la += A.px[o] + A.px[o + 1] + A.px[o + 2]; lb += B.px[o] + B.px[o + 1] + B.px[o + 2]; if (Math.abs(A.px[o] - B.px[o]) + Math.abs(A.px[o + 1] - B.px[o + 1]) + Math.abs(A.px[o + 2] - B.px[o + 2]) > 6) ch++; }
+        out.push({ m: ci, a, l3, l2, dl: +((la - lb) / n / 3).toFixed(2), f: +(ch / n).toFixed(3) });
+      }
+    }
+    return out; }, [X, Y]);
+  check('bascule détaillé ↔ proche à 16 m : roues de même teinte et même éclat (SUV, citadine, trois angles)', pop.every(r => r.l3 === 3 && r.l2 === 2 && Math.abs(r.dl) <= 2 && r.f <= 0.18), JSON.stringify(pop));
   // 6. feux stop (dont le troisième feu et le bandeau) : éteints en roulant, allumés au freinage, sur la voiture détaillée
   const feux = [];
   for (const frein of [false, true]) feux.push(await p.evaluate(([X, Y, frein]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'); window.__park([X + 20, Y, 0]); let x = X - 14, v = 10;
