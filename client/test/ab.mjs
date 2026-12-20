@@ -35,6 +35,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'f-conduite': c([61.4, -48, 3.7, 75, -48, 1.1, 60]), 'f-roue': c([72.17, -50, 0.52, 71.42, -48.8, 0.36, 30]),
 
   // T45 : là où l'occlusion de contact remplit le plus l'écran : rangée de bornes et pied du palais (caméra de jeu), pied de bassin et de mur plein cadre
+  // T46 : les jardins derrière la grille ouest plein cadre (caméra de jeu face à la grille), la demi-place est près du départ
+  'g-jardin': [-103, 70, 3.0], 'g-place': [30, -60, 0.4],
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v) => p.evaluate(v => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
