@@ -4,7 +4,6 @@ import { STATICS, WORLD } from './world';
 
 export interface WalkerConfig { speed: number; accel: number }
 export const DEFAULT_WALKER: WalkerConfig = { speed: 6.2, accel: 34 };
-export const WALKER_RANGES: Record<keyof WalkerConfig, [number, number, number]> = { speed: [2, 12, 0.2], accel: [8, 80, 2] };
 
 export interface WalkerState { x: number; y: number; h: number; vx: number; vy: number }
 export const WALKER_R = 0.42;
