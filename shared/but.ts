@@ -48,30 +48,47 @@ export const PEDX: Cross[] = (() => {
 /** Lieux regardés : monuments (point de repère et rayon de recul) ; le concert est traité à part. */
 const SIGHTS = STATICS.filter(s => s.tag === 'obelisk' || s.tag === 'fountain' || s.tag === 'pavilion').map(s => ({ x: s.x, y: s.y, r: (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 2.2 }));
 
-export const K_NONE = 0, K_CROSS = 1, K_LOOK = 2;
+export const K_NONE = 0, K_CROSS = 1, K_LOOK = 2, K_RETREAT = 3;
 export const P_WALK = 0, P_WAIT = 1, P_GO = 2;
 export interface Goals {
-  n: number; hold: Float32Array; kind: Uint8Array; ph: Uint8Array; t: Float32Array; cd: Float32Array; stuck: Float32Array; clear: Float32Array;
+  n: number; rt: Uint8Array; hold: Float32Array; kind: Uint8Array; ph: Uint8Array; t: Float32Array; cd: Float32Array; stuck: Float32Array; clear: Float32Array;
   x: Float32Array; y: Float32Array; fx: Float32Array; fy: Float32Array; cr: Int16Array; ex: Float32Array; ey: Float32Array; ez: Int16Array;
   gos: PedGo[]; r: number; crossed: number; looked: number;
 }
 export function makeGoals(n: number, seed = 5151): Goals {
   const f = () => new Float32Array(n);
-  return { n, hold: f(), kind: new Uint8Array(n), ph: new Uint8Array(n), t: f(), cd: new Float32Array(n).map((_, i) => 4 + (i * 7 % 11)), stuck: f(), clear: f(), x: f(), y: f(), fx: f(), fy: f(), cr: new Int16Array(n), ex: f(), ey: f(), ez: new Int16Array(n),
+  return { n, rt: new Uint8Array(n), hold: f(), kind: new Uint8Array(n), ph: new Uint8Array(n), t: f(), cd: new Float32Array(n).map((_, i) => 4 + (i * 7 % 11)), stuck: f(), clear: f(), x: f(), y: f(), fx: f(), fy: f(), cr: new Int16Array(n), ex: f(), ey: f(), ez: new Int16Array(n),
     gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true, keep: true })), r: seed >>> 0 || 1, crossed: 0, looked: 0 };
 }
 const rnd = (g: Goals) => (g.r = (g.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 /** Corps qui compte pour qui traverse : position et vitesse (m/s). */
-export interface Mover { x: number; y: number; v: number }
+export interface Mover { x: number; y: number; v: number; h?: number }
 
 /** Un but peut commencer pour ce promeneur : seul, debout et sans consigne. */
 const calm = (p: Ped, i: number) => i !== VENDOR && p.grp < 0 && p.lead < 0 && p.down <= 0 && p.stag <= 0 && p.tk === 0 && p.lull <= 0 && p.tilt === 0 && p.lg.dur === 0 && p.lock <= 0 && !p.duo && p.fly.ph === FLY_NONE && p.z === 0;
 
+const onRoad = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x, y) === 'road';
+/** Gagne un trottoir : cible = le k-ième point de zone piétonne le plus proche (0 : le plus proche), à 0,5 m du bord de la zone. */
+function kerb(g: Goals, i: number, p: Ped, k: number): void {
+  let used = 0;
+  for (let r = 0; r <= k; r++) {
+    let best = 1e9, bi = -1;
+    for (let z = 0; z < PED_ZONES.length - 1; z++) {                                  // (la dernière zone est celle du vendeur)
+      if (used & (1 << z)) continue; const q = PED_ZONES[z], d = Math.hypot(Math.max(q[0] + 0.5, Math.min(q[1] - 0.5, p.st.x)) - p.st.x, Math.max(q[2] + 0.5, Math.min(q[3] - 0.5, p.st.y)) - p.st.y);
+      if (d < best) { best = d; bi = z; }
+    }
+    used |= 1 << bi;
+    if (r === k) { const q = PED_ZONES[bi]; g.x[i] = Math.max(q[0] + 0.5, Math.min(q[1] - 0.5, p.st.x)); g.y[i] = Math.max(q[2] + 0.5, Math.min(q[3] - 0.5, p.st.y)); }
+  }
+}
+function retreat(g: Goals, i: number, p: Ped): void {
+  g.kind[i] = K_RETREAT; g.rt[i] = 0; g.stuck[i] = 0; g.hold[i] = 0; kerb(g, i, p, 0);
+}
 function drop(g: Goals, i: number, p: Ped, cd: number): void {
-  // Lâché sur la chaussée en traversant : il rejoint le trottoir le plus proche (sa zone y est rattachée)
-  if (g.kind[i] === K_CROSS && g.ph[i] === P_GO) { const e = PEDX[g.cr[i]], da = Math.hypot(p.st.x - e.ax, p.st.y - e.ay), db = Math.hypot(p.st.x - e.bx, p.st.y - e.by); p.zone = da < db ? e.za : e.zb; const q = PED_ZONES[p.zone]; p.tx = Math.max(q[0], Math.min(q[1], da < db ? e.ax : e.bx)); p.ty = Math.max(q[2], Math.min(q[3], da < db ? e.ay : e.by)); }
-  else { p.tx = p.st.x; p.ty = p.st.y; }
-  p.wait = 0.4; g.kind[i] = K_NONE; g.cd[i] = cd;
+  // Lâché sur la chaussée (traversée interrompue, coup, câlin) : il regagne un trottoir, par un chemin libre (retreat)
+  p.wait = 0.4; g.cd[i] = cd;
+  if (onRoad(p.st.x, p.st.y)) { retreat(g, i, p); return; }
+  p.tx = p.st.x; p.ty = p.st.y; g.kind[i] = K_NONE;
 }
 /** La voie est libre pour traverser : aucune voiture sur la ligne du passage, aucune en approche. */
 function voieLibre(e: Cross, movers: Mover[]): boolean {
@@ -112,6 +129,17 @@ function begin(g: Goals, peds: Ped[], i: number): void {
   g.kind[i] = K_LOOK; g.ph[i] = P_WALK; g.x[i] = c.x; g.y[i] = c.y; g.fx[i] = c.fx; g.fy[i] = c.fy; g.t[i] = c.dwell; g.stuck[i] = 0;
 }
 
+/** Retraite vers un trottoir : tout arrêt de plus de 1,5 s (voiture devant, objet) fait viser le trottoir suivant ; jamais d'attente sur la chaussée. */
+function stepRetreat(g: Goals, i: number, p: Ped, go: (PedGo | null)[], movers: Mover[], dt: number): void {
+  const s = p.st, o = g.gos[i];
+  if (!onRoad(s.x, s.y) && zoneAt(s.x, s.y) >= 0) { p.zone = zoneAt(s.x, s.y); p.tx = s.x; p.ty = s.y; p.wait = 0.5; g.kind[i] = K_NONE; g.cd[i] = 8; return; }
+  const dx = g.x[i] - s.x, dy = g.y[i] - s.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  let hold = false;
+  for (let k = 0; k < movers.length && !hold; k++) { const m = movers[k], rx = m.x - s.x, ry = m.y - s.y, ah = rx * ux + ry * uy; if (ah > -1 && Math.hypot(rx, ry) < GAP + (ah > 0 ? 1.2 : 0)) hold = true; }
+  if (hold || Math.hypot(s.vx, s.vy) < 0.25) g.stuck[i] += dt; else g.stuck[i] = Math.max(0, g.stuck[i] - dt);
+  if (g.stuck[i] > 1.5) { g.stuck[i] = 0; g.rt[i] = (g.rt[i] + 1) % 3; kerb(g, i, p, g.rt[i]); }
+  o.dx = ux; o.dy = uy; o.speed = hold ? 0 : V_HURRY; o.keep = false; o.fh = hold ? Math.atan2(uy, ux) : undefined; go[i] = o;
+}
 /** Un pas. À appeler après la pensée des promeneurs (go déjà rempli pour qui agit) et après la file des crêpes (elle a la priorité). busy(i) : pris ailleurs
  *  (ami qui suit, file du camion). movers : voitures (toutes : joueur, autres joueurs, circulation). Les promeneurs masqués (i ≥ shown) n'ont pas de but. */
 export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | null)[], movers: Mover[], dt: number, busy?: (i: number) => boolean): void {
@@ -119,8 +147,11 @@ export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | nul
     const p = peds[i], s = p.st;
     if (g.cd[i] > 0) g.cd[i] = Math.max(0, g.cd[i] - dt);
     const libre = i < shown && !go[i] && !busy?.(i) && calm(p, i);
-    if (g.kind[i] === K_NONE) { if (!libre || g.cd[i] > 0) continue; begin(g, peds, i); if (g.kind[i] === K_NONE) continue; }
-    else if (!libre) { drop(g, i, p, 8 + rnd(g) * 8); continue; }               // interrompu : il agit, tombe, titube, est câliné, pris ailleurs ou masqué
+    if (g.kind[i] === K_NONE) {
+      if (libre && onRoad(s.x, s.y)) retreat(g, i, p);                              // sur la chaussée sans but (lâché, projeté) : il gagne un trottoir
+      else { if (!libre || g.cd[i] > 0) continue; begin(g, peds, i); if (g.kind[i] === K_NONE) continue; }
+    } else if (!libre) { if (g.kind[i] !== K_RETREAT) drop(g, i, p, 8 + rnd(g) * 8); continue; }   // interrompu : il agit, tombe, titube, est câliné, pris ailleurs ou masqué
+    if (g.kind[i] === K_RETREAT) { stepRetreat(g, i, p, go, movers, dt); continue; }               // interrompu : il agit, tombe, titube, est câliné, pris ailleurs ou masqué
     const o = g.gos[i], e = g.kind[i] === K_CROSS ? PEDX[g.cr[i]] : null, ph = g.ph[i];
     const tx = ph === P_GO ? g.ex[i] : g.x[i], ty = ph === P_GO ? g.ey[i] : g.y[i], dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
     let v = ph === P_GO ? V_HURRY : V_STROLL, hold = false;
