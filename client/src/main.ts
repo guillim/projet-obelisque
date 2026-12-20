@@ -1421,13 +1421,13 @@ function perf(now: number): void {
   frames++;
   if (now - fpsT < 1000) return;
   const fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
-  const hd = hdEtat();   // T52 (étude) : l'état des textures photo se lit sur le téléphone
+  const hd = hdEtat();   // T52 : l'état des textures photo se lit sur le téléphone
   fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/3` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
   // T34 : avant le départ, la finesse est réglée d'un coup par le calibrage (plus bas), pas cran par cran ; en jeu, le garde-fou
   // continue comme avant, à partir de ce niveau ; debut() remet les compteurs à zéro
   if (!gardeOn || !started) { lowStreak = 0; return; }
   lowStreak = fps < IPS_CIBLE ? lowStreak + 1 : 0;
-  // T52 (étude) : les textures photo sont le premier luxe retiré ; sans elles le rendu est celui d'avant, puis le garde-fou continue
+  // T52 : les textures photo sont le premier luxe retiré ; sans elles le rendu est celui d'avant, puis le garde-fou continue
   if (lowStreak >= 2 && hdActif()) { hdCouper('garde-fou'); lowStreak = 0; }
   else if (lowStreak >= 2 && pixelRatio > PR_MIN) {
     finesse(Math.max(PR_MIN, pixelRatio - 0.125)); lowStreak = 0; descendu = true; noterFinesse();
@@ -1536,7 +1536,7 @@ function begin(name: string | null): void {
   debut(); departs++;
   me.name = name ?? '';
   started = true; startEl.style.display = 'none';
-  // T52 (étude) : les textures photo ne sont demandées qu'ici, partie lancée ; rien si le garde-fou est déjà descendu
+  // T52 : les textures photo ne sont demandées qu'ici, partie lancée ; rien si le garde-fou est déjà descendu
   void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (descendu || !shadowsOn || crowdShown <= 12 || pixelRatio <= PR_MIN));
 }
 const startEl = el('start'), pseudoEl = el('pseudo') as HTMLInputElement, pseudoMsg = el('pseudoMsg'), lienMsg = el('lienMsg');
@@ -1649,7 +1649,7 @@ if (TEST || BOUCLE) {
 }
 if (TEST) {
   el('start').style.display = 'none'; started = true;
-  // T52 (étude), tests seulement : ?hd=1 charge le paquet tout de suite, sans fondu (pas de boucle d'animation ici)
+  // T52, tests seulement : ?hd=1 charge le paquet tout de suite, sans fondu (pas de boucle d'animation ici)
   if (new URLSearchParams(location.search).get('hd') === '1') void hdDemarrer(renderer, scene, camera, () => false, true);
   render(1, 1 / 60);
 } else {

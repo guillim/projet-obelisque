@@ -1,33 +1,38 @@
-// T52 (ÉTUDE, non intégrée) — textures photo chargées en arrière-plan, après le départ.
-// Trois matériaux (dalles de granit, pavés en éventail, pierre de façade), deux cartes chacun (couleur « à plat » ; normale +
-// rugosité), en ASTC pré-encodé dans des KTX2 avec mipmaps (tools/tex/pack.py) : aucun transcodeur dans la page, le GPU lit le
+// T52 — textures photo chargées en arrière-plan, après le départ (propriétaire, 20 déc. : « oui c'est mieux, surtout sur les bâtiments »).
+// Quatre matériaux, les bâtiments d'abord : pierre de façade (appareil, couleur « à plat » + normale/rugosité), calcaire des
+// monuments (guérites, balustrades, colonnes, corniches, piles : couleur seule, pores cuits dedans), dalles de granit et pavés en
+// éventail (couleur + normale/rugosité), en ASTC pré-encodé dans des KTX2 avec mipmaps (tools/tex/pack.py) : aucun transcodeur dans la page, le GPU lit le
 // fichier tel quel. Le démarrage ne change pas : les matériaux de base sont compilés sans une ligne de plus (#ifdef HD) ; quand
 // un matériau photo est arrivé, une variante du matériau est compilée en arrière-plan, posée, puis fondue en 1 s.
 // On reste sur les textures actuelles si : ?hd=0, Save-Data, ASTC absent, garde-fou de fluidité déjà descendu, débit trop
 // faible sur le premier fichier, erreur réseau. Rien ne dépend du cache : il n'est qu'un raccourci (versions anciennes effacées).
 import * as THREE from 'three';
 
-export const HD_VERSION = 'v1';
+export const HD_VERSION = 'v2';
 const CACHE = 'obelisque-tex-', FONDU_S = 1;
 const DEBIT_MIN = 150e3;        // octets/s sur le premier fichier (1,2 Mbit/s) : en dessous, le paquet mettrait plus de 20 s
 const DEBIT_APRES_MS = 1500;    // le débit est jugé après ce temps de réception (un fichier fini avant est assez rapide)
 const DELAI_MS = 15000;         // un fichier qui n'arrive pas dans ce délai arrête tout
 /** Mètres couverts par une répétition : dalles de 1,2 × 0,6 m (5 × 5 par photo, étirée en longueur), pavés de 10 cm (32 par photo), assises de 0,4 m. */
-export const HD_PAS = { dallesU: 6.0, dallesV: 3.0, paves: 3.2, pierreU: 3.6, pierreV: 2.4 };
+export const HD_PAS = { dallesU: 6.0, dallesV: 3.0, paves: 3.2, pierreU: 3.6, pierreV: 2.4, calcaire: 2.4 };
 
-type Mat = 'dalles' | 'paves' | 'pierre';
-const ORDRE: Mat[] = ['dalles', 'paves', 'pierre'];   // le sol d'abord
-const GENRE: Record<Mat, 'sol' | 'mur'> = { dalles: 'sol', paves: 'sol', pierre: 'mur' };
+type Mat = 'pierre' | 'calcaire' | 'dalles' | 'paves';
+type Genre = 'sol' | 'mur' | 'monu';
+const ORDRE: Mat[] = ['pierre', 'calcaire', 'dalles', 'paves'];   // les bâtiments d'abord (avis du propriétaire), puis le sol
+const GENRE: Record<Mat, Genre> = { pierre: 'mur', calcaire: 'monu', dalles: 'sol', paves: 'sol' };
+/** Cartes par matériau : c = couleur, n = normale + rugosité (le calcaire n'en a pas : ses pores sont cuits dans la couleur). */
+const CARTES: Record<Mat, ('c' | 'n')[]> = { pierre: ['c', 'n'], calcaire: ['c'], dalles: ['c', 'n'], paves: ['c', 'n'] };
 
 /** Uniformes partagés par toutes les variantes (une seule valeur à animer). */
 export const hdU = {
   hdSol: { value: new THREE.Vector2(0, 0) },   // fondu des dalles (x) et des pavés (y)
-  hdMur: { value: 0 },
+  hdMur: { value: 0 }, hdMonu: { value: 0 },
   hdDalC: { value: null as THREE.Texture | null }, hdDalN: { value: null as THREE.Texture | null },
   hdPavC: { value: null as THREE.Texture | null }, hdPavN: { value: null as THREE.Texture | null },
   hdPieC: { value: null as THREE.Texture | null }, hdPieN: { value: null as THREE.Texture | null },
+  hdCalC: { value: null as THREE.Texture | null },
 };
-const TEX: Record<Mat, [{ value: THREE.Texture | null }, { value: THREE.Texture | null }]> = { dalles: [hdU.hdDalC, hdU.hdDalN], paves: [hdU.hdPavC, hdU.hdPavN], pierre: [hdU.hdPieC, hdU.hdPieN] };
+const TEX: Record<Mat, { value: THREE.Texture | null }[]> = { dalles: [hdU.hdDalC, hdU.hdDalN], paves: [hdU.hdPavC, hdU.hdPavN], pierre: [hdU.hdPieC, hdU.hdPieN], calcaire: [hdU.hdCalC] };
 
 // ---------------------------------------------------------------- shaders (insérés par scene.ts, inertes sans #define HD)
 
@@ -85,7 +90,13 @@ export function hdMurShader(sh: { uniforms: Record<string, unknown>; vertexShade
 #endif`);
   const couleur = `
 #ifdef HD
-	vec3 hNR = texture2D( hdPieN, vHdUv ).rgb; float hW = hdMur${standard ? ' * ( 1.0 - metalnessFactor )' : ''};
+	float hW = hdMur${standard ? ' * ( 1.0 - metalnessFactor )' : ''};
+	// relief et rugosité lus de près seulement (fondu de 1 à 2 cm par pixel ; plus loin les joints restent dans la couleur) : lecture dans une branche,
+	// dérivées prises avant elle (textureGrad), comme au sol
+	vec2 hGx = dFdx( vHdUv ), hGy = dFdy( vHdUv ), hM = vec2( ${HD_PAS.pierreU.toFixed(1)}, ${HD_PAS.pierreV.toFixed(1)} );
+	float hF = max( dot( hGx * hM, hGx * hM ), dot( hGy * hM, hGy * hM ) ), hK = 1.0 - smoothstep( 0.0001, 0.0004, hF );
+	vec3 hNR = vec3( 0.5 );
+	if ( hK * hW > 0.0 ) hNR = mix( hNR, textureGrad( hdPieN, vHdUv, hGx, hGy ).rgb, hK );
 	{ vec3 hC = texture2D( hdPieC, vHdUv ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), hC * hC * 4.0, hW ); }
 ${standard ? '	roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.5 + hNR.b, hW ), 0.18, 1.0 );\n' : ''}#endif`;
   const apres = standard ? '#include <metalnessmap_fragment>' : '#include <map_fragment>';
@@ -98,11 +109,46 @@ ${standard ? '	roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.5 + hNR.b,
 #endif`);
 }
 
+/** Pierre des monuments (guérites, balustrades, colonnes, corniches, piles, chevaux) : matériaux Lambert à couleurs de sommet,
+ *  partagés avec d'autres objets. Une lecture de couleur par pixel, sans carte normale ; projection sur le plan le plus face à la
+ *  normale (choisie par pixel : pas de traînée sur les cylindres) ; seuls les sommets couleur pierre (clairs, chauds) la reçoivent
+ *  (ardoise, métal peint, vitres sombres, bronze restent tels quels). Fondu par `hdMonu`. Instancié ou non. */
+export function hdMonuShader(sh: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }): void {
+  Object.assign(sh.uniforms, hdU);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef HD\nvarying vec3 vHdP; varying vec3 vHdN;\n#endif')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef HD
+	{ vec4 hp = vec4( transformed, 1.0 ); vec3 hn = objectNormal;
+	#ifdef USE_INSTANCING
+	  hp = instanceMatrix * hp; hn = mat3( instanceMatrix ) * hn;
+	#endif
+	  vHdP = ( modelMatrix * hp ).xyz; vHdN = mat3( modelMatrix ) * hn; }
+#endif`);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef HD\nuniform float hdMonu; uniform sampler2D hdCalC; varying vec3 vHdP; varying vec3 vHdN;\n#endif')
+    .replace('#include <emissivemap_fragment>', `#ifdef HD
+	{ vec3 hn = abs( vHdN ); vec2 hq = hn.y > max( hn.x, hn.z ) ? vHdP.xz : ( hn.x > hn.z ? vHdP.zy : vHdP.xy );
+	  float hS = smoothstep( 0.22, 0.36, dot( vColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * smoothstep( 0.08, 0.18, vColor.r - vColor.b ) * hdMonu;
+	  // (lecture sans branche : une branche avec textureGrad, qui devait épargner la lecture hors pierre et au loin, coûtait plus
+	  // en émulation qu'elle n'épargnait ; non mesuré sur un GPU d'iPhone)
+	  vec3 hC = texture2D( hdCalC, hq / ${HD_PAS.calcaire.toFixed(1)} ).rgb;
+	  // contraste poussé (× 1,7) : à la caméra de jeu les pores fins ne se lisent plus, seules les variations moyennes restent
+	  diffuseColor.rgb *= max( mix( vec3( 1.0 ), hC * hC * 4.0, hS * 1.7 ), 0.25 ); }
+#endif
+#include <emissivemap_fragment>`);
+}
+
 // ---------------------------------------------------------------- matériaux inscrits et variantes
 
-const inscrits: { base: THREE.Material; genre: 'sol' | 'mur'; hd: THREE.Material | null }[] = [];
+const inscrits: { base: THREE.Material; genre: Genre; hd: THREE.Material | null }[] = [];
 /** scene.ts inscrit les matériaux dont le shader porte les blocs #ifdef HD. */
-export function hdInscrire<T extends THREE.Material>(base: T, genre: 'sol' | 'mur'): T { inscrits.push({ base, genre, hd: null }); return base; }
+export function hdInscrire<T extends THREE.Material>(base: T, genre: Genre): T { inscrits.push({ base, genre, hd: null }); return base; }
+/** Ajoute le calcaire photo (inerte sans #define HD) au shader d'un matériau Lambert à couleurs de sommet, et l'inscrit. La clé de
+ *  programme ne change pas : sans paquet, le programme est le même que celui du matériau d'origine. */
+export function hdMonu<T extends THREE.Material>(m: T): T {
+  const avant = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); hdMonuShader(sh); };
+  return hdInscrire(m, 'monu');
+}
 
 // ---------------------------------------------------------------- lecteur KTX2 (sans supercompression, formats ci-dessous)
 
@@ -126,11 +172,11 @@ export function lireKtx2(buf: ArrayBuffer): { format: number; largeur: number; h
   }
   return { format, largeur, hauteur, niveaux };
 }
-function texture(buf: ArrayBuffer, aniso: number): THREE.CompressedTexture {
+function texture(buf: ArrayBuffer): THREE.CompressedTexture {
   const k = lireKtx2(buf);
   const t = new THREE.CompressedTexture(k.niveaux as unknown as THREE.CompressedTextureMipmap[], k.largeur, k.hauteur, k.format as THREE.CompressedPixelFormat, THREE.UnsignedByteType);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.anisotropy = aniso; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter;   // un seul niveau lu (pas trilinéaire) : moitié moins de texels ; la photo aplanie ne montre pas de marche entre niveaux
+  t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t;
 }
 
 // ---------------------------------------------------------------- chargement
@@ -151,14 +197,14 @@ export const hdActif = (): boolean => etat.etat === 'actif' || etat.etat === 'ch
 
 interface Ctx { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; instantane: boolean; degrade: () => boolean }
 let ctx: Ctx | null = null, annule: AbortController | null = null;
-const cible: Record<Mat, number> = { dalles: 0, paves: 0, pierre: 0 };
+const cible: Record<Mat, number> = { dalles: 0, paves: 0, pierre: 0, calcaire: 0 };
 
 const params = () => new URLSearchParams(location.search);
 const ENV = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
-/** Extension servie, fixée à la construction (VITE_HD_EXT). Par défaut `.ktx2`, le fichier binaire tel quel. Une extension
- *  en `.txt` (variante `.ktx2.txt`, pour un hébergeur qui ne sert que des types connus) : le même KTX2 en base64, texte ASCII,
- *  décodé ici après réception ; le reste du chemin est le même. */
-const EXT = ENV.VITE_HD_EXT ?? '.ktx2', B64 = EXT.endsWith('.txt');
+/** Extension servie, fixée à la construction (VITE_HD_EXT). Par défaut `.ktx2.txt` : le KTX2 en base64, texte ASCII, décodé ici
+ *  après réception (l'hébergeur d'artefacts refuse `.ktx2` ; GitHub Pages compresse le texte en transit) ; le même fichier sert
+ *  aux deux endroits. `VITE_HD_EXT=.ktx2` : le binaire tel quel, pour un hébergement ordinaire (`pack.py --bin`). */
+const EXT = ENV.VITE_HD_EXT ?? '.ktx2.txt', B64 = EXT.endsWith('.txt');
 /** Base64 ASCII → octets. Tout autre contenu (page d'erreur) est refusé comme un fichier qui n'est pas un KTX2. */
 export function deBase64(buf: ArrayBuffer): ArrayBuffer {
   try {
@@ -206,7 +252,7 @@ async function telecharger(url: string, jugeDebit: boolean, signal: AbortSignal)
 }
 
 /** Compile en arrière-plan les variantes HD des matériaux du genre, puis les pose. */
-async function poser(genre: 'sol' | 'mur'): Promise<void> {
+async function poser(genre: Genre): Promise<void> {
   const c = ctx!, aFaire = inscrits.filter(e => e.genre === genre && !e.hd);
   if (!aFaire.length) return;
   for (const e of aFaire) {
@@ -218,7 +264,9 @@ async function poser(genre: 'sol' | 'mur'): Promise<void> {
   c.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return;
     const e = aFaire.find(x => x.base === m.material); if (!e) return;
     cibles.push({ m, hd: e.hd! });
-    const k = new THREE.Mesh(m.geometry, e.hd!); k.receiveShadow = m.receiveShadow; k.castShadow = m.castShadow; k.matrixAutoUpdate = false; k.matrixWorld.copy(m.matrixWorld); k.matrixWorldAutoUpdate = false; tmp.add(k); });
+    // un maillage instancié compile une autre variante du programme : le double doit l'être aussi (même tampon d'instances)
+    const im = m as THREE.InstancedMesh, k = im.isInstancedMesh ? Object.assign(new THREE.InstancedMesh(m.geometry, e.hd!, im.count), { instanceMatrix: im.instanceMatrix, instanceColor: im.instanceColor }) : new THREE.Mesh(m.geometry, e.hd!);
+    k.receiveShadow = m.receiveShadow; k.castShadow = m.castShadow; k.matrixAutoUpdate = false; k.matrixWorld.copy(m.matrixWorld); k.matrixWorldAutoUpdate = false; tmp.add(k); });
   const t0 = performance.now();
   await c.renderer.compileAsync(tmp, c.camera, c.scene);
   etat.compileMs.push(Math.round(performance.now() - t0));
@@ -235,12 +283,11 @@ async function charger(): Promise<void> {
   if (!rgba && !c.renderer.extensions.has('WEBGL_compressed_texture_astc')) return ignorer('ASTC absent');
   if (c.degrade()) return ignorer('garde-fou');
   etat.etat = 'charge'; annule = new AbortController();
-  const aniso = Math.min(2, c.renderer.capabilities.getMaxAnisotropy());
   let premier = true;
   try {
     for (const mat of ORDRE) {
       const tex: THREE.CompressedTexture[] = [];
-      for (const carte of ['c', 'n']) {
+      for (const carte of CARTES[mat]) {
         const nom = `${HD_VERSION}-${mat}-${carte}${rgba ? '.rgba.ktx2' : EXT}`, url = new URL(base() + nom, document.baseURI).href, t0 = performance.now();
         let buf = await duCache(url), recus = 0; const cache = !!buf;   // le cache garde le fichier déjà décodé
         if (!buf) {
@@ -249,14 +296,14 @@ async function charger(): Promise<void> {
           premier = false; recus = buf.byteLength;
           if (B64 && !rgba) buf = deBase64(buf);
         }
-        const t = texture(buf, GENRE[mat] === 'sol' && carte === 'c' ? aniso : 1);   // filtrage anisotrope pour la couleur du sol seulement   // lève une erreur si ce n'est pas un KTX2 (rien n'est mis en cache)
+        const t = texture(buf);   // sans filtrage anisotrope (l'anisotropie 2 de l'étude coûtait ~10 % d'image en émulation, vue de jeu) ; lève une erreur si ce n'est pas un KTX2 (rien n'est mis en cache)
         if (!cache) void auCache(url, buf);
         if ((etat.etat as string) === 'ignore') { t.dispose(); return; }
         c.renderer.initTexture(t); tex.push(t);                     // envoi au GPU ici, un fichier à la fois
         etat.fichiers.push({ nom, octets: buf.byteLength, recus, ms: Math.round(performance.now() - t0), cache });
         etat.octetsGpu += t.mipmaps!.reduce((s, m) => s + (m.data as Uint8Array).byteLength, 0);
       }
-      TEX[mat][0].value = tex[0]; TEX[mat][1].value = tex[1];
+      TEX[mat].forEach((u, i) => { u.value = tex[i]; });
       await poser(GENRE[mat]);
       if ((etat.etat as string) === 'ignore') return;
       etat.etat = 'actif'; etat.poses.push(mat); cible[mat] = 1;
@@ -286,6 +333,7 @@ export function hdTick(force?: number): void {
   if (s.x < cible.dalles) s.x = Math.min(cible.dalles, s.x + k);
   if (s.y < cible.paves) s.y = Math.min(cible.paves, s.y + k);
   if (hdU.hdMur.value < cible.pierre) hdU.hdMur.value = Math.min(cible.pierre, hdU.hdMur.value + k);
+  if (hdU.hdMonu.value < cible.calcaire) hdU.hdMonu.value = Math.min(cible.calcaire, hdU.hdMonu.value + k);
 }
 /** Retour aux textures actuelles (garde-fou de fluidité) : matériaux de base reposés, textures et variantes libérées. */
 export function hdCouper(raison: string): void {
@@ -294,5 +342,5 @@ export function hdCouper(raison: string): void {
   ctx.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const e = inscrits.find(x => x.hd === m.material); if (e) m.material = e.base; });
   for (const e of inscrits) { e.hd?.dispose(); e.hd = null; }
   for (const m of ORDRE) { for (const u of TEX[m]) { u.value?.dispose(); u.value = null; } cible[m] = 0; }
-  hdU.hdSol.value.set(0, 0); hdU.hdMur.value = 0; etat.octetsGpu = 0; etat.poses.length = 0;
+  hdU.hdSol.value.set(0, 0); hdU.hdMur.value = 0; hdU.hdMonu.value = 0; etat.octetsGpu = 0; etat.poses.length = 0;
 }

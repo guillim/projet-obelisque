@@ -1,4 +1,4 @@
-// T52 (étude) : lecteur KTX2 du paquet de textures photo. Le fichier d'essai est construit ici, octet par octet, comme
+// T52 : lecteur KTX2 du paquet de textures photo. Le fichier d'essai est construit ici, octet par octet, comme
 // tools/tex/pack.py l'écrit (en-tête, index des niveaux, niveaux du plus petit au plus grand).
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';

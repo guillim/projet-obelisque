@@ -8,5 +8,4 @@ qa/.logs/
 qa/.sheets/
 tools/tex/raw/
 tools/tex/out/
-client/public/tex/
 qa/t52/.*.png

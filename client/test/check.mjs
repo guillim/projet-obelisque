@@ -46,6 +46,7 @@ const STEPS = [
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
+  { name: 'hd', cmd: node('hd') },   // T52 : paquet de textures photo (sert la page en http : port HD_PORT, défaut 2671)
   { name: 't47', cmd: node('t47'), cap: true },   // voiture détaillée : planches qa/t47/ et 8 contrôles
   { name: 'accueil', cmd: node('accueil') },
   { name: 'hud', cmd: node('hud') },
