@@ -168,8 +168,8 @@ function groundTextures(maxSize: number): Groundmaps {
       for (let i = 0; i < n; i++) { const x = r() * W, y = r() * H, rad = (rmin + r() * (rmax - rmin)) * s, dark = r() < 0.55, gr = g.createRadialGradient(x, y, 0, x, y, rad);
         const col = dark ? (warm ? '60,48,36' : '30,30,34') : (warm ? '255,240,210' : '235,235,240');
         gr.addColorStop(0, `rgba(${col},${a * (0.4 + r() * 0.6)})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } };
-    // Chaussée : pavés de granit gris-beige en éventail
-    g.fillStyle = '#a69d8c'; g.fillRect(0, 0, W, H);
+    // Chaussée : pavés de granit gris en éventail
+    g.fillStyle = '#a3a28e'; g.fillRect(0, 0, W, H);
     mottle(260, 3, 14, 0.10, 21);
     // Zone « pavés en mauvais état » du sud-ouest : plus sombre, plus sale
     g.save(); C.rect(-WORLD.halfW, -21, -WORLD.halfH, -80); g.clip(); mottle(70, 2, 7, 0.16, 22, true); g.restore();
@@ -195,7 +195,7 @@ function groundTextures(maxSize: number): Groundmaps {
     g.lineWidth = 1.1 * s; g.strokeStyle = 'rgba(32,26,20,0.10)'; for (const l of LANES) along(l, 0);
     g.lineWidth = 0.5 * s; g.strokeStyle = 'rgba(30,30,36,0.08)'; for (const l of LANES) { along(l, -0.8); along(l, 0.8); }
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue : dalles de granit
-    g.fillStyle = '#cec6b6'; for (const w of walks) { C.rect(...w); g.fill(); }
+    g.fillStyle = '#cbcbb8'; for (const w of walks) { C.rect(...w); g.fill(); }
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip(); mottle(160, 2, 8, 0.18, 26, true); g.restore();
     // Promenade sud et entrée des Tuileries : gravier compacté beige, taches de terre sèche et grains clairs (été, T36)
     g.fillStyle = '#cbb88e';
@@ -210,7 +210,7 @@ function groundTextures(maxSize: number): Groundmaps {
     // Bordurette de granit à fleur entre gravier et dallage : arête nette (revue D-1)
     g.lineWidth = 0.26 * s; g.strokeStyle = '#7f7a71'; for (const [x0, x1, y0, y1] of grav) g.strokeRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     // Demi-place est piétonne : revêtement lisse gris clair, traces de pneus pâles des véhicules de service, craie
-    g.fillStyle = '#cac3b4'; poly(PLAZA); g.fill();
+    g.fillStyle = '#c7c8b6'; poly(PLAZA); g.fill();
     g.save(); poly(PLAZA); g.clip(); mottle(160, 3, 12, 0.08, 29);
     const rt = rng(30); g.lineCap = 'round';
     for (let i = 0; i < 14; i++) { const x = -10 + rt() * 105, y = -130 + rt() * 260, a = rt() * Math.PI * 2, L = 15 + rt() * 40, bend = (rt() - 0.5) * 0.9;
@@ -232,12 +232,12 @@ function groundTextures(maxSize: number): Groundmaps {
     g.lineWidth = 0.35 * s; g.strokeStyle = '#7f7a73'; poly(PLAZA); g.stroke();
     // Refuges, aires d'angle et terre-plein : dalles de granit (le dessin des dalles vient de la texture de détail)
     const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
-    for (const b of ISLETS) slabs(b, '#d0c8b8', '#958d80', 0.5);
-    for (const b of BLOCKS) slabs(b, '#d3cbba', '#958b78', 0.7);
-    slabs(OSM_ISLAND, '#d6cebd', '#968b77', 0.9);
+    for (const b of ISLETS) slabs(b, '#cdcdba', '#958d80', 0.5);
+    for (const b of BLOCKS) slabs(b, '#d0d0bc', '#958b78', 0.7);
+    slabs(OSM_ISLAND, '#d3d3bf', '#968b77', 0.9);
     // Pavés en rangs droits autour des fontaines : plus clairs, pierres de teintes variées (le dessin vient du détail)
     for (const [x, y, r] of FOUNTAIN_RINGS) { g.save(); g.beginPath(); g.arc(X(x), Y(y), (r + 4.8) * s, 0, 7); g.arc(X(x), Y(y), r * s, 0, 7, true); g.clip();
-      g.fillStyle = '#d8d0c0'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
+      g.fillStyle = '#d5d5c2'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
       for (let i = 0; i < 160; i++) { const an = rr() * 7, d = r + rr() * 4.8; g.fillStyle = `rgba(${rr() < 0.5 ? '90,84,76' : '245,240,228'},${0.08 + rr() * 0.14})`; C.blob(x + Math.cos(an) * d, y + Math.sin(an) * d, 0.3 + rr() * 0.9, 600 + i); g.fill(); }
       g.restore(); }
     // Crasse : bord des dallages plus sombre (poussière poussée contre les bordures), auréoles humides, chewing-gums
@@ -395,9 +395,10 @@ function groundTextures(maxSize: number): Groundmaps {
     const grad = g.createLinearGradient(0, H, W, 0);
     grad.addColorStop(0, 'rgba(255,224,176,0.07)'); grad.addColorStop(1, 'rgba(150,172,210,0.05)');
     g.fillStyle = grad; g.fillRect(0, 0, W, H);
-    // Étalonnage du sol (T37) : l'ensemble tiré d'un cran vers le beige chaud par un aplat multiplié (pierre, pavés et asphalte
-    // lisaient gris clair sous le soleil ; les marquages blancs deviennent à peine crème)
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f6eee0'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    // Étalonnage du sol (T37) : l'ensemble tiré d'un cran vers le chaud par un aplat multiplié (les marquages blancs deviennent à
+    // peine crème). T42 (photos du propriétaire, granit gris bleuté) : aplat moins beige (#f6eee0 → #f8f4ec) et dalles et pavés peints
+    // plus gris (rouge −3, vert +5, bleu +2 : le vert entre rouge et bleu, sans virer au mauve sous le ciel) ; le sol reste un granit gris réchauffé par la lumière, pas une peinture beige.
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f8f4ec'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
   })(gctx);
   paintBreakup(gctx, W, H);   // T39 : plaques, reprises d'enrobé, traces de pneus et taches (client/src/densite.ts)
   const px = gctx.getImageData(0, 0, W, H).data; gcv.width = gcv.height = 0;
@@ -925,10 +926,11 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   };
 
   // --- Fontaines : bassin, vasques en bronze, eau réfléchissante, jets animés ---
-  // T16 D-4 + T7 : figures de bronze brun-vert et dorures (un maillage par fontaine), mur à pilastres et pommes de pin, margelle mouillée,
+  // T16 D-4 + T7 : figures de bronze brun-vert et dorures (un maillage par fontaine), mur à pilastres et urnes (T42), margelle mouillée,
   // eau sombre à double houle, nappes qui tombent des vasques et écume (un maillage pour les deux fontaines), embruns en points.
   const waves = waveNormals(); waves.repeat.set(3, 3);
-  const water = new THREE.MeshStandardMaterial({ color: 0x2c5658, metalness: 0.05, roughness: 0.05, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.18, 0.18), envMap: env, envMapIntensity: 1.5 });
+  const water = new THREE.MeshStandardMaterial({ color: 0x2d5a4a,   // T42 : eau verdâtre des photos (0x2c5658 avant)
+    metalness: 0.05, roughness: 0.05, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.18, 0.18), envMap: env, envMapIntensity: 1.1 });   // T42 : 1,5 → 1,1, le ciel bleu masquait le vert
   // seconde lecture de la carte de houle, tournée et à une autre échelle : la répétition disparaît et l'eau semble bouger dans deux sens
   water.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
     'vec3 mapN = ( texture2D( normalMap, vNormalMapUv ).xyz + texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 1.7 + 0.31 ).xyz ) - 2.0; mapN.z = max( mapN.z, 0.4 );'); };
