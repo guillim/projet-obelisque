@@ -9,6 +9,9 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 // 60 s de simulation d'abord (file du camion à crêpes formée, comme en jeu), figures sculptées différées calculées
 const open = async f => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); const p = await ctx.newPage();
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);
+  // T52 : si la page charge le paquet de textures photo (?hd=1), la mesure attend qu'il soit posé
+  await p.waitForFunction(() => { const h = window.__game.hd, e = h && h.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.poses.length === 4; }, null, { timeout: 90000 }).catch(() => {});
+  console.log('  textures photo :', await p.evaluate(() => { const h = window.__game.hd, e = h && h.etat(); return e ? `${e.etat} ${e.poses.length}/4 ${e.raison}` : 'sans objet'; }));
   await p.evaluate(() => { const g = window.__game; let t = 1e6; g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); for (let i = 0; i < 3600; i++) { t += 1000 / 60; g.clock(t); g.step(1); }
     g.setCar(0, { x: 70, y: -48, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); }); return p; };   // T38 : une voiture garée pour le gros plan `f-voiture`
 const A = await open(fa), B = await open(fb);
@@ -17,7 +20,7 @@ const c = ([x, y, h, tx, ty, th, fov]) => [x, h, -y, tx, th, -ty, fov];
 const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5], 'camion': [42, -33, -0.6],
   'visage': [24.5, -45, -1.2, 'face'], 'oblique': [-40, 24, 75, 5, 0, 0, 50],
   'ouv-nord': [3, 152, 1.5708], 'ouv-sud': [2, -150, -1.5708], 'ouv-est': [88, 2, 0], 'ouv-ouest': [-89, -2, 3.1416],   // les quatre ouvertures fermées (T33a)
-  'f-ile': c([13, -50, 1.65, 0.4, -64.25, 3.0, 55]), 'f-palais': c([22, 140, 1.65, 62, 175, 11, 60]), 'f-guerite': c([56, 104, 1.65, 67.51, 120.8, 6.5, 40]),
+  'f-ile': c([13, -50, 1.65, 0.4, -64.25, 3.0, 55]), 'f-palais': c([22, 140, 1.65, 62, 175, 11, 60]), 'f-guerite': c([56, 104, 1.65, 67.51, 120.8, 6.5, 40]), 'pres-facade': c([46, 150, 1.65, 54, 170, 5, 45]), 'colonnes': c([30, 160, 1.65, 40, 174.8, 8, 50]),
   'f-obelisque': c([22, 16, 1.65, 0, 0, 14, 45]), 'f-statue': c([62.5, 113.5, 3.2, 67.51, 120.8, 7.8, 42]), 'f-bassin': c([-10.5, -61.5, 1.4, -7.2, -64.5, 0.6, 55]), 'f-balustrade': c([-80.5, 52, 1.5, -85, 56, 0.7, 55]),
   'f-fontaine': c([-12.2, -50, 1.65, 0.4, -64.25, 3.0, 55]),
   // T42 : sous la vasque, nappes et godrons plein cadre ; fontaine nord depuis le sud-est (point de vue de la photo du propriétaire)
