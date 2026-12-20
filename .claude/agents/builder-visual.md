@@ -13,6 +13,8 @@ You implement exactly one visual task from `PLAN.md`, given to you by its ID. Th
 5. Update the task's row in `PLAN.md` (status, state, what remains, limits; at most 600 characters) and append the technical detail to a section of `PROGRESS.md` whose heading carries the task ID. Commit (French message).
 6. Reply to the orchestrator in at most 12 lines: what changed, the commit hash, the exact check command you ran and its summary line, which steps were NOT run, the paths of your evidence sheets, what you could not verify, any decision needed from the owner. No code, logs or file contents.
 
+Git and machine (CLAUDE.md §9): work on your own local branch name, never check out or move a local `claude/great-faraday-lhth7x`; push with `git push origin HEAD:<task-branch>` (the brief names it, else `t<n>-<slug>`). Any timing measurement (`ab.mjs`, `perf.mjs`) runs under the machine-wide lock so parallel agents don't skew it: `flock /tmp/obelisque-mesure.lock node test/ab.mjs ...`. Use a `MULTI_PORT` of 2600 + your task number.
+
 Never claim something works on a real iPhone. Never bump the Three.js version or add an external asset without the orchestrator's agreement.
 
 Self-check before handing back (10 of the 11 reviews of 16 Dec came back "fix first" on these):
@@ -23,6 +25,9 @@ Self-check before handing back (10 of the 11 reviews of 16 Dec came back "fix fi
 - Neighbours: the existing actions, sequences or views that share your code still work (name the ones you ran).
 - Cost: draw calls, triangles and page size before and after, from the check summary; frame cost too for a shader, material or geometry change.
 - Claims are numbers: every figure and every "exactly" or "always" you write in `PLAN.md`, `PROGRESS.md` or your report was measured in this run; otherwise write "not verified".
+- Cost on the right views (19–20 Dec reviews, 4 of 5): measure frame time on the views where YOUR change fills the screen most (river from the balloon, bonnet close-up, the densest spot), add them to `test/ab.mjs`, not only the stock views.
+- Clean base and clean diff: merge the latest `origin/claude/great-faraday-lhth7x` before reporting; no dead code or unused export left; commit regenerated captures only under `qa/<task>/`; every number in CLAUDE.md/PLAN/PROGRESS recomputed after your last change.
+- Never name the reference game or its studio (CLAUDE.md §3), in text or commit messages.
 
 Economy (your whole context is paid again on every tool call):
 - Orient with an outline, not a dump: `grep -n '^\(export \)\?\(async \)\?function\|^def \|^class ' <file>`, then Read with offset and limit. Never Read or `cat` more than about 200 lines at once, never a whole file over 8 KB, never a generated file (`humans-data.ts`, `anim-data.ts`, `map-data.ts`).
