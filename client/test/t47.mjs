@@ -14,7 +14,7 @@ const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, dev
 p.setDefaultTimeout(300000);
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
 await p.goto('file://' + html + '#test'); await p.waitForFunction(() => window.__game);
-await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 const shot = async (name, fn, arg) => { const r = await p.evaluate(fn, arg); await p.screenshot({ path: `../qa/t47/${pre}-${name}.jpg`, type: 'jpeg', quality: 88, timeout: 300000 }); console.log(name, JSON.stringify(r)); };
 const X = 70, Y = -48;
 const park = ([X, Y0, steer]) => { const g = window.__game; g.setWalker({ x: -70, y: 50, vx: 0, vy: 0 });
@@ -37,7 +37,7 @@ for (const d of [13, 22]) await shot(`bascule-${d}`, ([X, Y, d]) => { window.__p
   const a = 0.75, ex = X + Math.cos(a) * d, ez = -Y + Math.sin(a) * d, fov = 2 * Math.atan(2.0 / d) * 180 / Math.PI; g.shot(ex, 1.6, ez, X, 0.7, -Y, fov); g.shot(ex, 1.6, ez, X, 0.7, -Y, fov); return { d, lod: g.carLod?.(0) }; }, [X, Y, d]);
 // Caméra de conduite du jeu, derrière la voiture du joueur : à l'arrêt après un freinage (feux stop), puis lancée, pour chaque modèle.
 for (const [k, i] of [['suv', 0], ['citadine', 1]]) {
-  await p.reload(); await p.waitForFunction(() => window.__game); await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+  await p.reload(); await p.waitForFunction(() => window.__game); await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
   await shot(`${k}-conduite`, async i => { const g = window.__game;
     g.setCar(1 - i, { x: 60, y: -80, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setCar(i, { x: 19.5, y: -40, h: Math.PI / 2, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setWalker({ x: 21.9, y: -41, vx: 0, vy: 0 }); g.step(2); g.enter();
     await new Promise(r => setTimeout(r, 50)); g.setCar(i, { x: 38, y: -30, h: Math.PI / 2, vy: 14 }); g.step(30); const r = g.render(); return { calls: r.calls, tris: r.triangles, mode: g.mode(), conduit: g.driving(), lod: g.carLod?.(i) }; }, i);
