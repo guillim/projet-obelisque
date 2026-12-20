@@ -27,7 +27,7 @@ import { buildConcertView } from './concert';
 import { CROWD_LOD } from './crowd-data';
 import { addAmbient, AMB_N, stepAmbient } from '@shared/ambiance';
 import { PARKED } from '@shared/world';
-import { buildStreetLife } from './densite';
+import { buildStreetLife, fleeBonus } from './densite';
 import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_KICK, ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, actDuration, buildPeople, type Pose } from './people';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP, stepStagger } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, KICK_REACH, KICK_STEP, pickKickTarget } from '@shared/kick';
@@ -36,7 +36,7 @@ import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, 
 import { indicateur, prechauffer, type Chauffe } from './prechauffe';
 import { heldKeys, initInput, keyAction, keyBalloon, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
-import { ding, honk, thud, slap, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
+import { ding, flap, honk, thud, slap, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
 import { claim, claimAi, connect, disconnect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendChoke, sendProp, sendLap, sendRelease, sendState, sendRaw, type Remote } from './net';
 
 performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
@@ -129,6 +129,7 @@ function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < P
 const specPos = Array.from({ length: crowd.n }, (_, i) => ({ x: crowd.hx[i], y: crowd.hy[i] }));
 let ambShown = crowd.n - SPEC_N;                                  // personnes d'ambiance affichées (T39 ; garde-fou : un tiers)
 const vie = buildStreetLife(scene);                   // trottinettes, pigeons (T39)
+vie.onTakeoff = d => flap(1 - d / 30);              // bruit d'ailes, éteint à 30 m
 let specShown = SPEC_N;                               // spectateurs affichés (garde-fou de fluidité : 60)
 const honkAt = new Float64Array(AI_N);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
@@ -991,10 +992,13 @@ function specCollide(pt: { x: number; y: number }): void {
   }
   specW.x = pt.x; specW.y = pt.y; pushFromProps(conc ? specProps : world.props, specW, SPEC_R); pt.x = specW.x; pt.y = specW.y;
 }
-// Pigeons (T39) : quelqu'un d'autre que moi se tient-il à moins de r m de (x, y) ? Promeneurs affichés, foule d'ambiance, autres joueurs à pied.
-function someoneNear(x: number, y: number, r: number): boolean {
-  for (let i = 0; i < PED_N; i++) if (shown(i) && Math.abs(pedSt[i].x - x) < r && Math.hypot(pedSt[i].x - x, pedSt[i].y - y) < r) return true;
-  for (const q of remotes) if (q.m !== 1 && Math.hypot(q.x - x, q.y - y) < r) return true;
+// Pigeons (T39) : quelqu'un d'autre que moi se tient-il à moins de r m de (x, y) ? Promeneurs affichés, foule d'ambiance, autres joueurs
+// (à pied ou au volant). Avec vite, le rayon de chacun grandit avec sa vitesse (fleeBonus : qui court fait fuir de plus loin) ; les
+// marcheurs d'ambiance vont au pas, leur rayon ne change pas.
+function someoneNear(x: number, y: number, r: number, vite = false): boolean {
+  const R = vite ? r + 6 : r;
+  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && Math.abs(q.x - x) < R && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx, q.vy)) : r)) return true; }
+  for (const q of remotes) if ((vite || q.m !== 1) && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return true;
   if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && Math.hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
   return false;
 }
@@ -1480,7 +1484,7 @@ function render(alpha: number, dt: number): void {
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1);
-  concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear);
+  concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
   void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderer.render(scene, camera);
 }
@@ -1690,7 +1694,7 @@ if (TEST || BOUCLE) {
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody, drawMap, closures: CLOSURE_BOXES,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz);
-      concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear);
+      concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
       // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail
       // et tri hors champ des personnes refaits pour cette caméra (sinon elles restent triées pour la caméra du jeu)
       camera.updateMatrixWorld(); people.commit(px, pz, camera); renderer.render(scene, camera); return people.drawn(); },

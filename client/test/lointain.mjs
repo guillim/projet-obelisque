@@ -54,7 +54,9 @@ const bal = await p.evaluate(() => { const g = window.__game, T = window.T, gl =
   const ville = T.loin().find(o => o.name === 'lointain-ville'), lit = () => { const px = new Uint8Array(4 * W * H); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
   const res = { n: 0, somme: 0, maxPart: 0, maxTotal: 0, base: 0, vue: '', maxCalls: 0, pixels: 0, vuePix: '', min: 1e9 };
   for (const x of [-90, -6, 78]) for (const y of [-150, -92, -34, 82]) for (let k = 0; k < 16; k++) { const h = k * Math.PI / 8;
-    g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); g.step(1); const a = { ...g.render() }, pa = lit();
+    // (T39 : une image d'abord. Sans elle, l'image qui suit le saut du joueur n'est pas stable d'un rendu au suivant avec la foule
+    //  d'ambiance et les voitures garées : 351 pixels d'écart mesurés, 0 avec ; l'élément exact n'a pas été isolé)
+    g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); g.step(1); g.render(); const a = { ...g.render() }, pa = lit();
     const tri = sc.onBeforeRender; sc.onBeforeRender = () => {}; ville.geometry.setDrawRange(0, ville.geometry.index.count / 2);
     g.render(); const pb = lit(); sc.onBeforeRender = tri;
     let d = 0; for (let i = 0; i < pa.length; i += 4) if (Math.abs(pa[i] - pb[i]) + Math.abs(pa[i + 1] - pb[i + 1]) + Math.abs(pa[i + 2] - pb[i + 2]) > 6) d++;

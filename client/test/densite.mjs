@@ -108,6 +108,20 @@ if (full) {
     put(1, f.ox, f.oy); put(0, f.x + 2, f.y); window.__tick(3, true); const a = g.vie.flocks()[2];
     return { vol: a.flying, d: Math.hypot(a.x - f.ox, a.y - f.oy), ped: Math.hypot(g.pedSt[1].x - f.ox, g.pedSt[1].y - f.oy) }; });
   check('pigeons : l\'autre point d\'appui occupé par un promeneur, la volée part se poser à plus de 4,7 m de lui', pl.vol === true && pl.d >= 4.7 && pl.ped < 0.5, JSON.stringify(pl));
+  // Pigeons : qui court fait fuir de plus loin (propriétaire, 20 déc.). À 8 m du centre de la volée : le joueur au pas ne la dérange
+  // pas, le joueur qui court la fait partir ; de même pour un promeneur. Un seul bruit d'ailes par envol. (La vitesse est posée à
+  // chaque pas : sans manette le marcheur freine, 6,2 m/s donnent 5,6 m/s à l'image, 1,6 donnent 1,0.)
+  const co = await p.evaluate(() => { const g = window.__game; let sons = 0, envols = 0; const son = g.vie.onTakeoff; g.vie.onTakeoff = d => { sons++; son(d); };
+    const was = g.vie.flocks().map(f => f.flying);
+    const tour = (k, v, ped) => { const f = g.vie.flocks()[k]; let vol = false;
+      for (let i = 0; i < 20; i++) { window.__t += 1000 / 60; g.clock(window.__t);
+        g.setWalker(ped ? { x: f.x - 40, y: f.y, h: 0, vx: 0, vy: 0 } : { x: f.x - 8, y: f.y, h: 0, vx: v, vy: 0 }, 0); g.step(1);
+        for (let j = 0; j < 4; j++) { const q = g.pedSt[j]; q.x = f.x + (ped && !j ? 8 : 60 + 3 * j); q.y = f.y + (ped && !j ? 0 : 60); q.vx = ped && !j ? -v : 0; q.vy = 0; }
+        g.render(); g.vie.flocks().forEach((o, n) => { if (o.flying && !was[n]) { envols++; if (n === k) vol = true; } was[n] = o.flying; }); }
+      return vol; };
+    const r = { pas: tour(3, 1.6, false), course: tour(3, 6.2, false), pedPas: tour(4, 1.4, true), pedCourse: tour(4, 5, true), sons, envols };
+    g.vie.onTakeoff = son; return r; });
+  check('pigeons : à 8 m, le joueur au pas ne dérange pas la volée, en courant il la fait partir ; de même un promeneur ; un bruit d\'ailes par envol', co.pas === false && co.course === true && co.pedPas === false && co.pedCourse === true && co.envols >= 2 && co.sons === co.envols, JSON.stringify(co));
   // Pigeons : la volée s'envole à l'approche du joueur et se repose à son autre point
   const fl = await p.evaluate(() => { const g = window.__game, f = g.vie.flocks()[0]; g.setWalker({ x: f.x - 9, y: f.y, h: 0, vx: 0, vy: 0 }, 0); window.__tick(30, true); const calm = g.vie.flocks()[0].flying;
     g.setWalker({ x: f.x - 2.5, y: f.y, h: 0, vx: 0, vy: 0 }, 0); window.__tick(40, true); const a = g.vie.flocks()[0]; return { f, calm, a }; });
@@ -116,6 +130,16 @@ if (full) {
   // (ailleurs : à son autre point d'appui, ou à 7–9 m de là s'il est occupé ; jamais à portée de fuite du joueur)
   const flD = { depuis: Math.hypot(fl2.x - fl.f.x, fl2.y - fl.f.y), joueur: Math.hypot(fl2.x - (fl.f.x - 2.5), fl2.y - fl.f.y) };
   check('pigeons : posés à 9 m, envolés à 2,5 m, reposés ailleurs 5 s plus tard (à plus de 8 m du point quitté et de 6,2 m du joueur)', fl.calm === false && fl.a.flying === true && fl2.flying === false && flD.depuis > 8 && flD.joueur > 6.2, JSON.stringify({ calm: fl.calm, vol: fl.a.flying, pose: fl2, ...flD }));
+  // Pigeons et voiture : au volant, à 15 m du centre d'une volée. À l'arrêt elle reste ; lancée à 12 m/s en passant à 9 m au large
+  // elle reste ; lancée droit sur elle, elle part (la voiture l'atteindrait dans la seconde).
+  await p.evaluate(() => { const g = window.__game, f = g.vie.flocks()[5];
+    g.setWalker({ x: f.x - 15, y: f.y - 2.4, h: 0, vx: 0, vy: 0 }, 0); g.setCar(0, { x: f.x - 15, y: f.y, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); g.enter(); });   // la prise du volant est asynchrone
+  const cv = await p.evaluate(() => { const g = window.__game, f = g.vie.flocks()[5];
+    for (let j = 0; j < 6; j++) { const q = g.pedSt[j]; q.x = f.x + 60 + 3 * j; q.y = f.y + 60; q.vx = q.vy = 0; }
+    const tour = (v, dy) => { let vol = false; for (let i = 0; i < 12; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1);
+      g.setCar(0, { x: f.x - 15, y: f.y + dy, h: 0, vx: v, vy: 0, vf: v, steer: 0 }); g.render(); vol = vol || g.vie.flocks()[5].flying; } return vol; };
+    return { mode: g.mode(), arret: tour(0, 0), large: tour(12, 9), droit: tour(12, 0) }; });
+  check('pigeons : au volant à 15 m, la volée reste si la voiture est arrêtée ou passe à 9 m au large à 12 m/s, et part si elle fonce droit sur elle', cv.mode === 'car' && cv.arret === false && cv.large === false && cv.droit === true, JSON.stringify(cv));
 }
 check('aucune erreur de page', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(`densite : ${n - bad}/${n}`);
