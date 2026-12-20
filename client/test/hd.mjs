@@ -42,7 +42,7 @@ const contexte = () => b.newContext({ viewport: { width: 844, height: 390 }, dev
 /** Départ réel (bouton), garde-fou coupé (SwiftShader est lent : il retirerait les textures photo au bout de 2 s). */
 const partir = async (p, garde = false, sansGarde = true) => { await p.evaluate(([g, s]) => { window.__game.garde(g); window.__game.hd.sansGarde(s); }, [garde, sansGarde]); await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 90000 }); };
 const etat = p => p.evaluate(() => { const e = window.__game.hd.etat(), U = window.__game.hd.U; return { ...e, prog: window.__game.renderer.info.programs.length, mur: U.hdMur.value, monu: U.hdMonu.value, tex: window.__game.renderer.info.memory.textures }; });
-const fini = (p, ms = 90000) => p.waitForFunction(() => { const e = window.__game.hd.etat(); return e.etat === 'ignore' || e.poses.length === NM || e.raison; }, null, { timeout: ms });
+const fini = (p, ms = 90000) => p.waitForFunction(() => { const e = window.__game.hd.etat(); return e.etat === 'ignore' || e.poses.length === 2 || e.raison; }, null, { timeout: ms });
 const RG = '';   // paquet ASTC, adresse relative (tex/)
 const SANS_ASTC = () => { const ge = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_compressed_texture_astc' ? null : ge.call(this, n); }; };
 
@@ -87,7 +87,7 @@ async function logique() {
   await p.close();
   // ---- B. Seconde visite : tout vient du cache, aucune demande réseau
   const v2 = await ouvrir(ctx, RG, '#boucle'); await partir(v2.p); await fini(v2.p); const e2 = await etat(v2.p);
-  check('B1 seconde visite servie par le cache', e2.poses.length === 4 && e2.fichiers.length === NF && e2.fichiers.every(f => f.cache) && v2.reqs.length === 0, `${v2.reqs.length} demande(s), ${e2.fichiers.filter(f => f.cache).length}/${NF} du cache`);
+  check('B1 seconde visite servie par le cache', e2.poses.length === NM && e2.fichiers.length === NF && e2.fichiers.every(f => f.cache) && v2.reqs.length === 0, `${v2.reqs.length} demande(s), ${e2.fichiers.filter(f => f.cache).length}/${NF} du cache`);
   await ctx.close(); }
 
 // ---- C à G. On reste sur les textures actuelles
