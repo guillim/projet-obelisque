@@ -1,9 +1,8 @@
 // Usure et saison de la place (T16 D-5 ; été depuis T36) : patine des guérites et des balustrades (croûtes noires, coulures, mousse),
-// arbres en feuilles, tags abstraits, drapeaux tricolores animés, grues en silhouettes sur l'horizon.
+// arbres en feuilles, tags abstraits, drapeaux tricolores animés (grues et horizon de la ville : lointain.ts, T40).
 // Artifices de fluidité : la salissure est lue dans une petite texture de motif (256 × 128, période 6 m) placée par la position
 // dans le shader, la quantité par objet passe par un attribut (instancié pour les guérites) ; les arbres ont un bois léger et des
-// couronnes opaques à deux niveaux de détail (aucune carte à alpha) ; grues et horizon de la ville
-// partagent un atlas et un draw call ; drapeaux et mâts tiennent en un draw call, la houle des drapeaux est dans le vertex shader.
+// couronnes opaques à deux niveaux de détail (aucune carte à alpha) ; drapeaux et mâts tiennent en un draw call, la houle des drapeaux est dans le vertex shader.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stoneShader } from './pierre';
@@ -283,66 +282,3 @@ export function flags(specs: [number, number, number, number, number][]): { mesh
   return { mesh, update(t) { uT.value = t; } };
 }
 
-// ---------- Silhouettes de l'horizon : grues à tour ----------
-
-/** Atlas 1024 × 512 : en haut, dans la deuxième case de 256 px, la grue ( couleurs déjà voilées : le matériau n'a pas de
- *  brouillard), en bas l'horizon de la ville (1024 × 256) : immeubles à combles et cheminées, quelques dômes et clochers,
- *  en deux plans de brume, le pied fondu dans la couleur de la brume. */
-export function skylineTexture(haze: number): THREE.CanvasTexture {
-  return canvasTex(1024, 512, (g) => {
-    g.clearRect(0, 0, 1024, 512);
-    // Grue à tour : mât en treillis, flèche longue, contre-flèche et lest, cabine, câble et crochet
-    const ox = 256 + 70, top = 46;
-    g.strokeStyle = g.fillStyle = 'rgba(122,136,156,0.95)';
-    g.lineWidth = 1.6; g.strokeRect(ox - 5, top, 10, 256 - top);
-    g.lineWidth = 0.8; for (let y = top; y < 256; y += 10) { g.beginPath(); g.moveTo(ox - 5, y); g.lineTo(ox + 5, y + 10); g.moveTo(ox + 5, y); g.lineTo(ox - 5, y + 10); g.stroke(); }
-    g.lineWidth = 1.4; g.beginPath(); g.moveTo(ox - 48, top); g.lineTo(ox + 170, top); g.moveTo(ox - 48, top + 7); g.lineTo(ox + 170, top + 5); g.stroke();
-    g.lineWidth = 0.7; for (let x = ox - 46; x < ox + 168; x += 8) { g.beginPath(); g.moveTo(x, top); g.lineTo(x + 4, top + 6); g.lineTo(x + 8, top); g.stroke(); }
-    g.lineWidth = 1; g.beginPath(); g.moveTo(ox, top - 22); g.lineTo(ox + 120, top); g.moveTo(ox, top - 22); g.lineTo(ox - 44, top); g.stroke();
-    g.fillRect(ox - 3, top - 22, 6, 22); g.fillRect(ox - 46, top + 6, 18, 12); g.fillRect(ox + 4, top + 6, 9, 9);
-    g.lineWidth = 0.7; g.beginPath(); g.moveTo(ox + 96, top + 6); g.lineTo(ox + 96, top + 90); g.stroke(); g.fillRect(ox + 93, top + 90, 6, 5);
-    // Horizon de la ville : 256 px pour 80 m de haut (0,31 m par pixel), bas de la bande = sol
-    const Y0 = 512, px = 256 / 80, r = rng(404);
-    const hz = new THREE.Color(haze), mix = (hex: number, k: number) => { const c = new THREE.Color(hex).lerp(hz, k); return `rgb(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)})`; };
-    for (const [far, base] of [[0.6, 0xb9ad98], [0.4, 0xc4b69c]] as const) {
-      g.fillStyle = mix(base, far);
-      for (let x = 0; x < 1024;) {
-        const bw = 14 + r() * 46, hgt = (far > 0.6 ? 26 : 18) + r() * 12;   // immeubles de 6–7 étages, plus hauts au fond
-        g.fillRect(x, Y0 - hgt * px, bw + 1, hgt * px);
-        g.beginPath(); g.moveTo(x, Y0 - hgt * px); g.lineTo(x + 3, Y0 - (hgt + 3.5) * px); g.lineTo(x + bw - 3, Y0 - (hgt + 3.5) * px); g.lineTo(x + bw + 1, Y0 - hgt * px); g.fill();   // combles
-        for (let k = 0; k < bw / 9; k++) g.fillRect(x + 3 + r() * (bw - 6), Y0 - (hgt + 3.5 + 1 + r() * 1.2) * px, 2, (1.5 + r()) * px);                            // cheminées
-        const sp = r();
-        if (sp < 0.05) { const dw = 10 + r() * 8, dy = Y0 - (hgt + 12) * px; g.beginPath(); g.ellipse(x + bw / 2, dy, dw * px / 2, dw * px * 0.6, 0, Math.PI, 0); g.fill();
-          g.fillRect(x + bw / 2 - dw * px / 2, dy, dw * px, 9 * px); g.fillRect(x + bw / 2 - 1, dy - dw * px * 0.6 - 5 * px, 2, 5 * px); }                                 // dôme sur tambour
-        else if (sp < 0.09) { const sh = 18 + r() * 22; g.beginPath(); g.moveTo(x + bw / 2 - 2.5 * px, Y0 - hgt * px); g.lineTo(x + bw / 2, Y0 - (hgt + sh) * px); g.lineTo(x + bw / 2 + 2.5 * px, Y0 - hgt * px); g.fill(); }   // clocher
-        x += bw + (far > 0.6 && r() < 0.15 ? 6 + r() * 20 : 0);   // trouées au fond seulement
-      }
-    }
-    // fenêtres à peine marquées sur le premier plan, puis pied fondu dans la brume
-    g.fillStyle = mix(0x6a6a6e, 0.45); for (let k = 0; k < 900; k++) g.fillRect(r() * 1024, Y0 - (3 + r() * 14) * px, 1.5, 2);
-    const fd = g.createLinearGradient(0, Y0 - 16 * px, 0, Y0); fd.addColorStop(0, mix(haze, 1) .replace('rgb', 'rgba').replace(')', ',0)')); fd.addColorStop(1, mix(haze, 1));
-    g.fillStyle = fd; g.globalCompositeOperation = 'source-atop'; g.fillRect(0, Y0 - 16 * px, 1024, 16 * px); g.globalCompositeOperation = 'source-over';
-  });
-}
-/** Quads des silhouettes : [x, z (repère de rendu), largeur, hauteur, case de l'atlas (1 : grue), miroir]. Chacun fait face au centre de la place. */
-export function skylineGeo(items: [number, number, number, number, number, boolean][]): THREE.BufferGeometry {
-  return mergeGeometries(items.map(([x, z, w, h, cell, flip]) => {
-    const p = new THREE.PlaneGeometry(w, h), uv = p.attributes.uv;
-    for (let i = 0; i < uv.count; i++) { const u = flip ? 1 - uv.getX(i) : uv.getX(i); uv.setXY(i, cell * 0.25 + u * 0.25, 0.5 + uv.getY(i) * 0.5); }
-    return p.translate(0, h / 2, 0).rotateY(Math.atan2(-x, -z)).translate(x, 0, z);
-  }))!;
-}
-/** Anneau de l'horizon de la ville (rayon R, hauteur H ≤ 80 m ; la bande peinte fait 80 m sur 256 px) : 24 pans, la bande de 1024 px
- *  couvre 3 pans, une fois sur deux en miroir. Avec H = 75 m, le haut de l'anneau reste à 15 px sous la grue : ses
- *  pieds ne bavent pas en traits flottants dans le ciel par le filtrage des mipmaps. */
-export function cityRing(R: number, H: number): THREE.BufferGeometry {
-  const N = 24, pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  for (let k = 0; k < N; k++) {
-    const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2, rep = Math.floor(k / 3), u0 = (k % 3) / 3, u1 = u0 + 1 / 3, m = rep % 2 === 1;
-    const b = pos.length / 3;
-    for (const [a, u] of [[a0, u0], [a1, u1]] as const) for (const y of [0, H]) { pos.push(Math.cos(a) * R, y, Math.sin(a) * R); uv.push(m ? 1 - u : u, y ? H / 80 * 0.5 : 0); }
-    idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  return g;
-}
