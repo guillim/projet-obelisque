@@ -36,13 +36,17 @@ const STEPS = [
   { name: 'calin', cmd: node('calin') },
   { name: 'crepes', cmd: node('crepes') },
   { name: 'concert', cmd: node('concert') },
+  { name: 'densite', cmd: node('densite') },
   { name: 'sol', cmd: node('sol') },
   { name: 'mobilier', cmd: node('mobilier') },
   { name: 'ouvertures', cmd: node('ouvertures') },
   { name: 'dorures', cmd: node('dorures') },
   { name: 'saison', cmd: node('saison') },
+  { name: 'contact', cmd: node('contact') },
+  { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
+  { name: 't47', cmd: node('t47'), cap: true },   // voiture détaillée : planches qa/t47/ et 8 contrôles
   { name: 'accueil', cmd: node('accueil') },
   { name: 'hud', cmd: node('hud') },
   { name: 'demarrage', cmd: node('demarrage') },   // T34 : rien de neuf au GPU après le départ, indicateur de chargement

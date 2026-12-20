@@ -3,7 +3,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 const p = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 3 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 400)); });
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
-await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 // band : [haut, bas] en fraction de la hauteur, pour ne garder que la bande où se tiennent les personnages
 // Garde : une capture de personnages où personne n'est dessiné fait échouer le script (shot() renvoie le nombre dessiné)
 const empty = []; const need = (name, r) => { if (r === 0) empty.push(name); };
@@ -116,9 +116,12 @@ const farShot = async (name, from) => { const r = await p.evaluate(([from]) => {
   window.__farPx = px; return { n, tris: P.tris().map(Math.round), ecart: ref ? +(ch / (w * h) * 100).toFixed(3) : null }; }, [from]);
   need(name, r.n); lvl.push(r.tris); ecart.push(r.ecart); console.log(name, JSON.stringify(r));
   if (name) await p.screenshot({ path: `../qa/${name}.jpg`, type: 'jpeg', quality: 90, clip: { x: 330, y: 170, width: 440, height: 80 } }); };
+// T39 : la foule d'ambiance (marcheurs, boucles d'attente) bouge d'une prise à l'autre derrière les dix personnes : éteinte le temps de la mesure
+await p.evaluate(() => window.__game.ambShown(0));
 await farShot('p-loin-niveau2', [20]);          // venu de près : reste au niveau lointain (≈ 3 700 triangles) jusqu'à 30 m
 await farShot('p-loin-niveau3', [20, 33]);      // venu de loin : reste au troisième niveau jusqu'à 27 m
 await farShot('', [20, 33, 26]);                // repassé sous 27 m : niveau lointain de nouveau
+await p.evaluate(() => window.__game.ambShown(window.__game.AMB_N));
 // les autres personnes de la scène (piétons rangés au loin, joueur) comptent aussi : on compare donc les écarts entre les trois prises
 const farBad = [], L1 = lvl[0][1] - lvl[1][1], L2 = lvl[1][2] - lvl[0][2];
 if (!(L1 > 10 * 3000 && lvl[0][2] === lvl[2][2])) farBad.push('venu de près : les dix devraient être au niveau lointain, obtenu ' + JSON.stringify(lvl[0]));

@@ -52,9 +52,9 @@ for (let r = 0; r < N; r++) {
   // ancienne ne le marque pas : on attend alors comme avant
   await p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(1500);   // images des personnes (décodage asynchrone) puis quelques images
-  if (TOUR) {   // mémoire d'une vraie partie : départ, émote, câlin au Mannequin, voiture, puis la grille de 30 m sur toute la place
+  if (TOUR) {   // mémoire d'une vraie partie : départ, émote, câlin à un promeneur, voiture, puis la grille de 30 m sur toute la place
     await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 60000 });
-    const g = f => p.evaluate(f), pres = () => g(() => { const G = window.__game, r = G.remotes()[0]; G.setWalker({ x: r.x - 0.9, y: r.y, vx: 0, vy: 0, h: 0 }, 0); });
+    const g = f => p.evaluate(f), pres = () => g(() => { const G = window.__game; G.holdPed(9, 22.5, -30, Math.PI); G.minds[9].calm = true; G.setWalker({ x: 21.6, y: -30, vx: 0, vy: 0, h: 0 }, 0); });
     await p.waitForTimeout(600); await g(() => window.__game.emote(0)); await pres(); await p.waitForTimeout(500); await g(() => window.__game.hug()); await p.waitForTimeout(2500);
     await g(() => { const G = window.__game, c = G.cars[0]; G.setWalker({ x: c.x + 1.6, y: c.y, vx: 0, vy: 0, h: 0 }, 0); }); await p.waitForTimeout(600); await g(() => window.__game.enter()); await p.waitForTimeout(1200); await g(() => window.__game.exit()); await p.waitForTimeout(600);
     let k = 0; for (let y = -165; y <= 165; y += 30) for (let x = -100; x <= 100; x += 33) { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [x, y, (k++ % 4) * 1.57]); await p.waitForTimeout(450); }

@@ -1,5 +1,5 @@
 // Plaquage (mise au sol) : à très courte portée, l'attaquant saisit la cible et l'accompagne au sol ; elle y reste 3 s puis se relève,
-// et reste ensuite 6 s à l'abri des coups de poing et des plaquages. Règles partagées par le client (promeneurs, mannequin) et le serveur (joueurs).
+// et reste ensuite 6 s à l'abri des coups de poing et des plaquages. Règles partagées par le client (promeneurs) et le serveur (joueurs).
 // Non violent : pas de coup, pas de blessure ; la cible se relève toujours (même relevé qu'après un choc de voiture).
 import { pickPunchTarget, punchable, punchStep, type PunchTarget } from './punch';
 export { shielded } from './punch';

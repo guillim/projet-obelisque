@@ -13,7 +13,7 @@ p.setDefaultTimeout(240000);
 const errs = []; p.on('console', m => { if (!m.text().includes('GPU stall') && (m.type() === 'error' || m.type() === 'warning')) errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + file + '#test');
 await p.waitForFunction(() => window.__game);
-await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 await p.evaluate(() => { const g = window.__game; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); g.clock(4000); });
 const snap = n => p.screenshot({ path: `../qa/t38/${n}${suf}.jpg`, type: 'jpeg', quality: 85, timeout: 240000 });
 // Deux voitures garées (SUV et citadine) ; cap donné, joueur posé à côté
@@ -42,7 +42,11 @@ await libre('dorures-obelisque', [14, -16, 1.65, 0, 0, 21.5, 26]);
 const lodVue = (y, d) => [70 - Math.cos(0.5) * d, y - Math.sin(0.5) * d, 1.6, 70, y, 0.7, 2 * Math.atan(3.2 / d) * 180 / Math.PI];
 await p.evaluate(() => window.__game.setWalker({ x: -70, y: 50, vx: 0, vy: 0 }));
 await garer([70, -48, 0, 70, -57, 0]);
+// (T39 : la foule d'ambiance est cachée pour ces vues serrées ; deux personnes en discussion se tenaient entre la caméra et la citadine)
+const foule = on => p.evaluate(on => { const g = window.__game; g.ambShown(on ? g.AMB_N : 0); }, on);
+await foule(false);
 for (const [k, y] of [['suv', -48], ['citadine', -57]]) for (const d of [31, 38]) await libre(`lod-${k}-${d}m`, lodVue(y, d));
+await foule(true);
 console.log('budget', JSON.stringify(budget));
 
 // --- Contrôles (chacun échoue sur le build d'avant T38 ; seuils posés entre les valeurs mesurées avant et après) ---
@@ -83,11 +87,13 @@ check('lunette arrière du SUV : reflet du ciel lisible (bleu au-dessus du rouge
 await p.evaluate(() => window.__game.setWalker({ x: -70, y: 50, vx: 0, vy: 0 }));
 await garer([70, -48, 0, 70, -57, 0]);
 const tris = () => p.evaluate(() => window.__game.renderer.info.render.triangles);
+await foule(false);   // la zone lue doit être le flanc de la voiture, pas une personne d'ambiance devant elle
 for (const [k, y] of [['SUV', -48], ['citadine', -57]]) {
   const a = await lire(lodVue(y, 31), [0.44, 0.47, 0.56, 0.56]), ta = await tris(), b = await lire(lodVue(y, 38), [0.44, 0.47, 0.56, 0.56]), tb = await tris();
   const ecart = Math.max(...a.rgb.map((v, i) => Math.abs(v - b.rgb[i])));
   check(`${k} : teinte du flanc égale à 12 près entre 31 m (proche) et 38 m (intermédiaire), et le niveau a bien changé`, ecart <= 12 && ta - tb > 1000, `31 m ${a.rgb}, 38 m ${b.rgb}, triangles ${ta} → ${tb}`);
 }
+await foule(true);
 // 4c. Nappes des fontaines : elles tombent toujours (leur texture défile avec l'horloge)
 const nappe = ms => p.evaluate(ms => { const g = window.__game; g.clock(ms); g.render(); g.shot(0, 30, 0, 0, 0, -50, 50); let o = null; g.scene.traverse(m => { if (m.material?.map?.name === 'nappe-fontaine') o = m.material.map.offset.y; }); return o; }, ms);
 const n0 = await nappe(4000), n1 = await nappe(4300);

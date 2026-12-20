@@ -1,5 +1,5 @@
 // Câlin à la vraie distance, face à face (T33b, repris de T16/B20 de la branche du 17 déc. et réécrit pour tous les corps).
-// Une seule règle pour tout le monde (joueur, autre joueur, promeneur, ami, Mannequin), qu'il câline ou qu'il soit câliné : au départ du geste,
+// Une seule règle pour tout le monde (joueur, autre joueur, promeneur, ami), qu'il câline ou qu'il soit câliné : au départ du geste,
 // chaque corps que CE téléphone déplace fixe son but (hugGoal) d'après les deux positions, marche vers lui pendant HUG_STEP_S (hugStep) et se
 // tourne vers l'autre en HUG_TURN_S au plus (hugTurn). Les deux se rejoignent à HUG_DIST entre les centres ; celui qui câline fait la plus
 // grande part du chemin. Le but est figé : chaque téléphone voit l'autre avec ~130 ms de retard, un partage recalculé à chaque pas ferait

@@ -85,7 +85,7 @@ export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops:
 	  vec3 c = mix( clean, sooty, s );
 	  c = mix( c, base * ( 1.0 - 0.3 * s ), painted * 0.85 );
 	  diffuseColor.rgb = mix( c, c * vec3( 0.55, 0.66, 0.42 ), feet * ( 0.25 + 0.55 * s ) * gm.r );
-	  diffuseColor.rgb *= ( 0.78 + 0.22 * smoothstep( 0.0, 0.5, y ) ) * ( 1.0 - 0.22 * smoothstep( ${T[0]} - 0.45, ${T[0]} - 0.02, y ) * step( y, ${T[0]} ) ); }`);
+	  diffuseColor.rgb *= ( 0.64 + 0.36 * smoothstep( 0.0, 0.8, y ) ) * ( 1.0 - 0.22 * smoothstep( ${T[0]} - 0.45, ${T[0]} - 0.02, y ) * step( y, ${T[0]} ) ); }`);
     stoneShader(sh, '1.0', 'box', 0, 'vColor.r > 0.2 && min( vColor.r, min( vColor.g, vColor.b ) ) < 0.75');
   };
   m.customProgramCacheKey = () => 'grime-' + key;
@@ -189,6 +189,47 @@ export function crownTexture(): THREE.CanvasTexture {
       for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.beginPath(); g.ellipse(x + dx, y + dy, rx, ry, a, 0, 7); g.fill(); } }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+// ---------- Vent (T49) ----------
+
+/** Horloge du vent (s), partagée par tous les feuillages : la scène l'avance une fois par image, rien n'est calculé par arbre. */
+export const VENT = { value: 0 };
+/** Fait bouger un feuillage dans le vent, tout dans le vertex shader. Le vent souffle vers l'est (+x, comme les drapeaux) : des
+ *  rafales traversent la place d'ouest en est (11 s, ~125 m), chaque arbre s'y balance à son rythme (phase tirée de la position
+ *  de l'instance), les masses de feuilles frémissent et scintillent. Le déplacement est posé en repère du monde après la
+ *  matrice d'instance (même sens pour tous, quelle que soit la rotation de l'arbre) et ne dépend que de la hauteur locale pour
+ *  la houle : les deux niveaux de détail bougent ensemble. `y0`, `dy` : hauteur locale où le mouvement commence et étendue ;
+ *  `houle`, `fremit` : amplitudes en mètres ; `scint` : variation de teinte ; `vite` : cadence (herbe : plus nerveuse) ;
+ *  `uvf` : glissement de la texture de feuilles sur le volume (les feuilles remuent sans que la masse se déforme). */
+export function ventFeuillage(mat: THREE.Material, cle: string, y0: number, dy: number, houle: number, fremit: number, scint = 0, vite = 1, uvf = 0): void {
+  const f = (v: number) => v.toFixed(4);
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uVent = VENT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+	{
+	#ifdef USE_INSTANCING
+	  vec2 wp = instanceMatrix[3].xz;
+	#else
+	  vec2 wp = vec2( 0.0 );
+	#endif
+	  float hk = clamp( ( position.y - ${f(y0)} ) / ${f(dy)}, 0.0, 1.0 ), tv = uVent * ${f(vite)};
+	  float raf = 0.5 + 0.5 * sin( uVent * 0.57 - wp.x * 0.05 + wp.y * 0.021 );
+	  float bal = sin( tv * 1.25 + wp.x * 0.37 + wp.y * 0.53 ), bal2 = sin( tv * 0.83 + wp.x * 0.61 - wp.y * 0.29 );
+	  float fr = sin( tv * 3.1 + position.x * 1.7 + position.z * 2.1 + position.y * 1.3 + wp.x * 1.3 ), fr2 = sin( tv * 2.3 - position.x * 1.1 + position.z * 1.9 + wp.y * 1.7 );
+	  float pl = hk * ( 0.4 + 0.6 * hk ), fm = ${f(fremit)} * ( 0.35 + 0.65 * raf ) * hk;
+	  vec3 dv = vec3( pl * ${f(houle)} * ( 0.25 + raf * ( 0.55 + 0.4 * bal ) ) + fm * fr, fm * 0.7 * fr2, pl * ${f(houle)} * 0.4 * bal2 + fm * fr2 );
+	  mvPosition.xyz += mat3( viewMatrix ) * dv; gl_Position = projectionMatrix * mvPosition;
+	#if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
+	  vColor.rgb *= 1.0 + ${f(scint)} * hk * ( fr + 0.6 * fr2 ) * ( 0.4 + 0.6 * raf );
+	#endif
+	#ifdef USE_MAP
+	  vMapUv += ${f(uvf)} * ( 0.4 + 0.6 * raf ) * vec2( fr, fr2 );
+	#endif
+	}`);
+  };
+  mat.customProgramCacheKey = () => cle;
 }
 
 // ---------- Herbes folles ----------

@@ -5,6 +5,7 @@
 // Astuce de fluidité : un seul matériau `vcMetal` pour tout le métal ; la composante alpha de la couleur de sommet porte la matière
 // (0 = pierre ou peinture mate … 1 = or poli ; 2 = verre éclairé), donc la dorure et le bronze d'un même objet tiennent en un draw call.
 import * as THREE from 'three';
+import { aoSol } from './contact';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { allegory, indexed, nereid, triton } from './sculpture';
 
@@ -31,6 +32,7 @@ vcMetal.onBeforeCompile = s => {
 #endif`);
 };
 vcMetal.customProgramCacheKey = () => 'vcMetal';
+aoSol(vcMetal);   // T45 : pied des fûts et des grilles assombri par le sol
 
 export type MP = [geo: THREE.BufferGeometry, color: number, mat: number];
 /** Fusionne des pièces en une géométrie à couleurs de sommets RGBA (A = matière). */

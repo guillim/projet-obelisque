@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 // Personnages non joueurs (T19), hors ligne : mêmes gestes que le joueur, sur le joueur et entre eux.
 // Séquences : qa/n-seq-riposte.jpg (un promeneur frappé rend le coup au joueur), qa/n-seq-calin-pnj.jpg (câlin spontané entre deux promeneurs),
-// qa/n-seq-plaque-joueur.jpg (un promeneur plaque le joueur), qa/n-seq-mannequin.jpg (le mannequin rend le câlin puis un coup).
+// qa/n-seq-plaque-joueur.jpg (un promeneur plaque le joueur), qa/n-seq-cible.jpg (un promeneur rend le câlin puis un coup).
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -64,17 +64,23 @@ const m3 = await me();
 check('un promeneur me met au sol (prise à deux, T28) : au sol puis relevé, comme un promeneur', m3.duo > 0 || m3.tk === 1 || m3.down > 0 || m3.tilt > 0.3 || (await p.evaluate(() => window.__game.meBody.safe > 0)), JSON.stringify(m3));
 await sleep(3500);
 
-// 4. Le mannequin : je le câline, il me rend le câlin après sa léthargie ; il peut aussi me rendre un coup
-await p.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.dummyMind.calm = false; g.setWalker({ x: d.x - 1.6, y: d.y, vx: 0, vy: 0, h: 0 }, 0.5); });
-await sleep(100); await p.evaluate(() => { window.__game.step(1); window.__game.hug(); });
-check('le mannequin est câliné', await p.evaluate(() => window.__game.hugged.has(-99)));
-await sleep(6000);
-check('le mannequin me rend le câlin', (await me()).lulled);
+// 4. Un promeneur tenu immobile : je le câline, il me rend (souvent) le câlin après sa léthargie (60 % par essai : on recommence jusqu'à 8 fois) ; puis il me rend un coup
+const J = 7, PX = -68.8, PY = 40;
+const meet = gap => p.evaluate(([J, PX, PY, gap]) => { const g = window.__game; g.minds[J].calm = false; g.setWalker({ x: PX - gap, y: PY, vx: 0, vy: 0, h: 0 }, 0.5); }, [J, PX, PY, gap]);
+let back = false, lulled0 = false;
+for (let t = 0; t < 8 && !back; t++) {
+  await put(J, PX, PY, Math.PI); await meet(1.6); await sleep(100);
+  await p.evaluate(() => { window.__game.step(1); window.__game.hug(); });
+  if (t === 0) lulled0 = (await ped(J)).lull > 0;
+  await sleep(6000); back = (await me()).lulled; await sleep(back ? 0 : 1200);
+}
+check('le promeneur est câliné (léthargie)', lulled0);
+check('le promeneur me rend le câlin', back);
 await sleep(5600);
-await p.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x - 2.2, y: d.y, vx: 0, vy: 0, h: 0 }, 0.5); g.npcAct(-1, g.A_PUNCH, -2); });
-sheets.mannequin = await frames('mannequin', [0, 300, 600, 900, 1200, 1600, 2200]);
+await put(J, PX, PY, Math.PI); await meet(2.2); await p.evaluate(J => { const g = window.__game; g.npcAct(J, g.A_PUNCH, -2); }, J);
+sheets.cible = await frames('cible', [0, 300, 600, 900, 1200, 1600, 2200]);
 const m4 = await me();
-check('le mannequin s\'avance et me frappe', m4.stag > 0 || m4.x < (await p.evaluate(() => window.__game.dummyBody.st.x)) - 1.3, JSON.stringify(m4));
+check('le promeneur s\'avance et me frappe', m4.stag > 0 || m4.x < (await ped(J)).x - 1.3, JSON.stringify(m4));
 
 // 5. En promenade normale, rien ne se passe sans raison près du joueur : 60 s, esprits libres, aucune attaque contre moi
 await p.evaluate(() => { const g = window.__game; g.npcCalm(false); g.setWalker({ x: 0, y: 30, vx: 0, vy: 0, h: 0 }, 0); });

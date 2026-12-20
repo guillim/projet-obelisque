@@ -94,7 +94,7 @@ export function zoneAt(x: number, y: number): number {
 }
 let seedCounter = 1;
 // Se tourne sur place vers le cap h (au plus 5 rad/s), sans dépasser
-export function turnTo(s: WalkerState, h: number, dt: number): void {
+function turnTo(s: WalkerState, h: number, dt: number): void {
   if (Math.hypot(s.vx, s.vy) > 0.4) return;                                     // encore en marche : le cap suit la vitesse
   const d = Math.atan2(Math.sin(h - s.h), Math.cos(h - s.h)), m = 5 * dt; s.h += Math.max(-m, Math.min(m, d));
 }

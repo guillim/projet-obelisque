@@ -42,20 +42,20 @@ await shot('v3-choc-pieton', async () => { const g = window.__game; const pd = g
 await shot('v3-pieton-au-sol', async () => { const g = window.__game; g.setCar(0, { vx: 0, vy: 0, vf: 0 }); g.step(150); const pd = g.peds[0]; const r = g.render(); return { z: pd.z, tilt: +pd.tilt.toFixed(2), down: +pd.down.toFixed(1) }; });
 await shot('v3-potelets', async () => { const g = window.__game; const q = g.world.props[3]; g.setCar(0, { x: q.x + 14, y: q.y - 0.3, h: Math.PI, vx: -15, vy: 0, vf: 15 }); for (let i = 0; i < 75; i++) { g.step(1); if (i % 6 === 0) { g.render(); await new Promise(r => setTimeout(r, 30)); } }
   await new Promise(r => setTimeout(r, 400)); g.render(); return { down: g.world.props.filter(p => p.down).length, carX: +g.cars[0].x.toFixed(1), propX: +q.x.toFixed(1) }; });
-await shot('v3-mannequin', async () => { const g = window.__game; g.setCar(0, { x: 22.5, y: -42, h: Math.PI / 2, vx: 0, vy: 14, vf: 14 }); let k = -1; for (let i = 0; i < 80; i++) { g.step(1); g.render(); if (k < 0 && g.dummyBody.down > 0) k = i; if (k >= 0 && i - k > 14) break; }
-  return { hitStep: k, z: +g.dummyBody.z.toFixed(2), y: +g.dummyBody.st.y.toFixed(1) }; });
-await shot('v2-derapage', async () => { const g = window.__game; const c = g.cars[0]; for (let i = 0; i < 50; i++) { g.setCar(0, { slip: 7 }); g.fx.skid(c.x, c.y, c.h + 0.5, 1, performance.now()); g.step(1); await new Promise(r => setTimeout(r, 12)); } const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
-// Câlin en jeu avec le Mannequin : on le remet debout à sa place (un test précédent l'a renversé), le joueur se place face à lui, et le geste
+await shot('v3-pieton-voiture', async () => { const g = window.__game, pd = g.peds[9]; g.holdPed(9, 22.5, -30, 0); g.setCar(0, { x: 22.5, y: -42, h: Math.PI / 2, vx: 0, vy: 14, vf: 14 }); let k = -1; for (let i = 0; i < 80; i++) { g.step(1); g.render(); if (k < 0 && pd.down > 0) k = i; if (k >= 0 && i - k > 14) break; }
+  return { hitStep: k, z: +pd.z.toFixed(2), y: +pd.st.y.toFixed(1) }; });
+await shot('v2-derapage', async () => { const g = window.__game; const c = g.cars[0]; for (let i = 0; i < 50; i++) { g.setCar(0, { slip: 7 }); const h = c.h + 0.5; g.fx.car(0, { x: c.x, y: c.y, h, vx: 10 * Math.cos(h) - 7 * Math.sin(h), vy: 10 * Math.sin(h) + 7 * Math.cos(h) }, 1 / 60, performance.now()); g.step(1); await new Promise(r => setTimeout(r, 12)); } const r = g.render(); return { calls: r.calls, tris: r.triangles }; });
+// Câlin en jeu avec le promeneur 9 : on le remet debout à sa place (un test précédent l'a renversé), le joueur se place face à lui, et le geste
 // (0,9 s d'horloge réelle en jeu) est joué sur l'horloge des tests ; vue de côté puis caméra du jeu.
-const hugScene = async () => { const g = window.__game, d = g.dummyBody, t0 = performance.now(); g.setCar(0, { x: 38, y: -30, vx: 0, vy: 0, vf: 0 }); g.step(2); if (g.mode() === 'car') g.exit();
-  Object.assign(d.st, { x: 22.5, y: -30, h: -0.6, vx: 0, vy: 0 }); d.tilt = 0; d.down = 0; d.z = 0; g.remotes()[0].h = -0.6;
+const hugScene = async () => { const g = window.__game, t0 = performance.now(); g.setCar(0, { x: 38, y: -30, vx: 0, vy: 0, vf: 0 }); g.step(2); if (g.mode() === 'car') g.exit();
+  g.holdPed(9, 22.5, -30, -0.6); g.peds[9].z = 0;
   const h = -0.6 + Math.PI; g.setWalker({ x: 22.5 + 0.72 * Math.cos(-0.6), y: -30 + 0.72 * Math.sin(-0.6), h, vx: 0, vy: 0 }, h); g.clock(t0); g.render(); g.step(2); g.render(); const near = g.nearPlayer(); g.hug();
-  for (let i = 1; i <= 30; i++) { g.clock(t0 + i * 1000 / 60); g.render(); } return { near, hugged: [...g.hugged.keys()] }; };
+  for (let i = 1; i <= 30; i++) { g.clock(t0 + i * 1000 / 60); g.render(); } return { near, lull: g.peds[9].lull > 0 }; };
 await p.evaluate(src => { window.__hug = eval('(' + src + ')'); }, hugScene.toString());
 await shot('v2-calin', async () => { const g = window.__game, o = await window.__hug(), r = g.render(); return { ...o, calls: r.calls, tris: r.triangles }; });
 await shot('v2-calin-profil', () => { const g = window.__game, w = g.walker, mx = (w.x + 22.5) / 2, my = (w.y - 30) / 2, nx = -Math.sin(-0.6), ny = Math.cos(-0.6);
   g.shot(mx + nx * 3.4, 1.35, -(my + ny * 3.4), mx, 1.05, -my, 30); g.clock(null); return null; });
-await shot('v2-lethargie', async () => { const g = window.__game; g.onHug(-99, g.net.id); for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 240)); g.render(); }
+await shot('v2-lethargie', async () => { const g = window.__game; g.onHug(-1009, g.net.id); for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 240)); g.render(); }
   const x0 = g.walker.x; g.walker.vx = 0; g.step(60); g.render(); return { lulled: g.lulled() }; });
 console.log('console', JSON.stringify(errs));
 await b.close();

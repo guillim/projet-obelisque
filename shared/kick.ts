@@ -1,5 +1,5 @@
-// Coup de pied (T20) : coup de pied de face, un peu plus long que le coup de poing. Règles partagées par le client (joueur, promeneurs,
-// mannequin) et le serveur (joueurs) ; comme le coup de poing, il vaut pour tous et sur tous (même cible, mêmes effets).
+// Coup de pied (T20) : coup de pied de face, un peu plus long que le coup de poing. Règles partagées par le client (joueur, promeneurs)
+// et le serveur (joueurs) ; comme le coup de poing, il vaut pour tous et sur tous (même cible, mêmes effets).
 // Non violent : la cible recule en titubant, ou tombe assise sur le dos si elle titubait déjà, puis se relève toujours ; aucune blessure.
 import { countPunch, floorPed, pickPunchTarget, punchStep, staggerPed, staggerTime, PUNCH_STAGGER, type PunchCount, type PunchTarget } from './punch';
 import type { Ped } from './peds';

@@ -1,4 +1,4 @@
-// Un câlin fait un ami (T22) : la personne câlinée (promeneur ou mannequin) suit celui qui l'a câlinée pendant 2 minutes, des cœurs
+// Un câlin fait un ami (T22) : la personne câlinée (un promeneur) suit celui qui l'a câlinée pendant 2 minutes, des cœurs
 // au-dessus de la tête, et le défend : si quelqu'un le frappe (poing, pied) ou le plaque, elle s'en prend à l'agresseur avec les mêmes
 // gestes et les mêmes règles que tout le monde (délais, portée, pas vers la cible ; voir actor.ts, npc.ts). Puis elle retourne à sa vie.
 // Limites : 3 amis au plus par personne (un quatrième câlin remplace celui à qui il reste le moins de temps) ; un seul ami sur un même

@@ -76,7 +76,7 @@ check('personnes : une seule tache de contact par personne à ombre dynamique, l
   `${pOn.length} taches, ${pOn.filter(longue).length} allongées`);
 check('personnes : ombre dynamique coupée (garde-fou), toutes les taches debout sont allongées', pOff.length === pOn.length && pOff.filter(t => t[0] < 0.8).length === 0, `${pOff.filter(longue).length} allongées sur ${pOff.length}`);
 const aire = l => l.reduce((s, t) => s + t[0] * t[1], 0), vOn = await taches('ombres-voitures', false), vOff = await taches('ombres-voitures', true);
-check('voitures : la voiture proche allonge sa tache quand l\'ombre dynamique est coupée (au moins 2 m² de plus)', vOn.length >= 1 && vOff.length === vOn.length && aire(vOff) > aire(vOn) + 2, `aires ${aire(vOn).toFixed(1)} → ${aire(vOff).toFixed(1)} m², ${vOn.length} voitures`);
+check('voitures : la voiture proche allonge sa tache quand l\'ombre dynamique est coupée (au moins 2 m² de plus)', vOn.length >= 1 && vOff.length > vOn.length && aire(vOff) > aire(vOn) + 2, `aires ${aire(vOn).toFixed(1)} → ${aire(vOff).toFixed(1)} m², ${vOn.length} voitures`);
 // Plein jour : plus de lueur de lampe (seuls les projecteurs de la scène du concert en gardent une)
 const lueurs = await p.evaluate(() => { const g = window.__game; let n = 0, pts = 0; g.scene.traverse(o => { if (o.isPoints && o.material.size === 3) { n++; pts += o.geometry.attributes.position.count; } }); return [n, pts]; });
 check('lueurs : un seul nuage de points, moins de 20 lueurs (projecteurs de la scène), aucune sur les candélabres', lueurs[0] === 1 && lueurs[1] > 0 && lueurs[1] < 20, `${lueurs[1]} lueurs`);

@@ -1,6 +1,6 @@
 // Émoticônes (T23) : on communique par émoji au-dessus de la tête, jamais par texte libre (pas de modération à faire).
 // Huit émoji fixes, désignés par leur rang ; le serveur vérifie le rang et limite la cadence. Mêmes règles pour tout le monde :
-// joueurs, mannequin et promeneurs affichent leurs émoji de la même façon ; les personnages non joueurs répondent parfois.
+// joueurs et promeneurs affichent leurs émoji de la même façon ; les personnages non joueurs répondent parfois.
 // Déterministe, sans rendu (client et serveur).
 
 export const EMOTES = ['bonjour', 'cœur', 'rire', 'pouce', 'surprise', 'colère', 'tristesse', 'danse'] as const;
@@ -20,7 +20,7 @@ export function emoteAllowed(s: { last: number }, now: number): boolean {
   s.last = now; return true;
 }
 
-// Réponses des personnages non joueurs (mannequin, promeneurs) : légères, tirées au sort.
+// Réponses des personnages non joueurs (promeneurs) : légères, tirées au sort.
 //  - câliné : un cœur (toujours) ;  frappé : colère (souvent) ;  plaqué : tristesse ou colère ;
 //  - quelqu'un fait un émoji près de lui (moins de EMOTE_NEAR m) : il répond parfois (rire, cœur, pouce, bonjour, ou il imite).
 export const EV_HUGGED = 0, EV_PUNCHED = 1, EV_TAKEN = 2, EV_SAW = 3;

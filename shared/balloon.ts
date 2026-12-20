@@ -2,7 +2,7 @@
 // au joystick à l'allure de la marche, puis on redescend tout seul, lentement, et l'on se pose sur ses pieds ; le ballon
 // s'envole alors et un autre reparaît à son poteau une minute plus tard.
 // La simulation reste plane : la hauteur est un champ à part (Flight.alt), ajouté à la hauteur du corps au rendu et relayée
-// dans les instantanés. Mêmes règles pour tous : joueur, autres joueurs, promeneurs (rarement, par jeu) et mannequin.
+// dans les instantanés. Mêmes règles pour tous : joueur, autres joueurs, et promeneurs (rarement, par jeu).
 // Un coup (poing, pied, voiture) ne porte que près du sol (alt < BAL_REACH_Z) ; il fait lâcher le ballon : la hauteur
 // restante (≤ 1,2 m) devient une petite chute du corps (peds.ts, stepFlightBody), sans dommage.
 // Rien ne se traverse en vol : chaque objet du décor a une hauteur (world.ts, SOLIDS) ; plus bas que son sommet, on s'y

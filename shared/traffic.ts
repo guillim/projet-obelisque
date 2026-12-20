@@ -1,6 +1,6 @@
 // Circulation automatique : voitures sur rails, sur les chaussées réelles de la moitié ouest (voir LANES). Elles ralentissent
 // dans les virages, derrière un obstacle (autre voiture automatique, voiture de joueur, piéton) et repartent ensuite.
-// T21 : elles freinent pour toute personne debout sur leur trajectoire (joueur, promeneur, mannequin : mêmes règles), restent
+// T21 : elles freinent pour toute personne debout sur leur trajectoire (joueur, promeneur : mêmes règles), restent
 // arrêtées tant que quelqu'un se tient contre la carrosserie, et une voiture arrêtée peut être prise : son conducteur s'efface
 // (retireAi) et une remplaçante revient plus tard par la rue Royale, hors de vue (respawn dans stepTraffic).
 import { makeCar, type CarState } from './car';

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { writeFileSync } from 'fs';
 // Émoticônes (T23), hors ligne, iPhone en paysage avec encoche : la roue s'ouvre au toucher, chaque émoji reçoit le toucher, le choix
-// apparaît au-dessus de ma tête, la cadence est limitée, le mannequin répond (cœur après un câlin), un seul appel de dessin pour toutes les bulles.
+// apparaît au-dessus de ma tête, la cadence est limitée, un promeneur répond (cœur après un câlin), un seul appel de dessin pour toutes les bulles.
 // Revue T23 : nom tiré au sort sur l'écran d'accueil (bouton « Autre »), bulle posée sur la tête de son propriétaire, bulles voisines
 // décalées ou pâlies pour rester lisibles (ma bulle ne passe pas sur la personne derrière moi).
 // Images : qa/emote-atlas.png, qa/emote-accueil.jpg, qa/emote-roue.jpg, qa/emote-tetes.jpg, qa/emote-jeu.jpg, qa/emote-derriere.jpg
@@ -26,8 +26,9 @@ await p.tap('#retour'); await p.evaluate(() => { document.getElementById('start'
 await p.evaluate(() => { const g = window.__game; g.npcCalm(true); g.begin(); window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); }; window.__tick(10); });
 const sleep = ms => p.evaluate(n => window.__tick(n), Math.round(ms * 0.06));
 writeFileSync('../qa/emote-atlas.png', Buffer.from((await p.evaluate(() => window.__game.emo.atlas.toDataURL('image/png'))).split(',')[1], 'base64'));
-// Près du mannequin, de trois quarts
-await p.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x - 2, y: d.y - 0.6, vx: 0, vy: 0, h: 0.3 }, 0.5); d.h = Math.PI; });
+// Près du promeneur J, tenu immobile, de trois quarts
+const J = 9, HX = 22.5, HY = -30;
+await p.evaluate(([J, HX, HY]) => { const g = window.__game; g.holdPed(J, HX, HY, Math.PI); g.setWalker({ x: HX - 2, y: HY - 0.6, vx: 0, vy: 0, h: 0.3 }, 0.5); }, [J, HX, HY]);
 await sleep(100);
 // Ouverture de la roue par un vrai toucher
 const c = await p.evaluate(() => { const r = document.getElementById('emote').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
@@ -52,28 +53,28 @@ check('après une seconde, un nouvel émoji passe', await p.evaluate(() => windo
 // Toucher hors de la roue : elle se ferme sans rien envoyer
 await p.touchscreen.tap(c.x, c.y); await p.touchscreen.tap(420, 300);
 check('toucher hors de la roue la ferme', !(await p.evaluate(() => window.__game.emoWheel.isOpen())));
-// Le mannequin répond au câlin par un cœur
+// Un promeneur câliné répond par un cœur
 await p.evaluate(() => { const g = window.__game; g.render(); g.hug(); });
-check('câlin donné au mannequin', await p.evaluate(() => (window.__game.hugged.get(-99) ?? 0) > window.__t));
+check('câlin donné au promeneur', await p.evaluate(J => window.__game.peds[J].lull > 0, J));
 await sleep(1050);
 const live = await p.evaluate(() => window.__game.emo.live(window.__t));
-check('le mannequin répond au câlin par un cœur', live.some(([k, e]) => k === -99 && e === 1), JSON.stringify(live));
+check('le promeneur répond au câlin par un cœur', live.some(([k, e]) => k === -1000 - J && e === 1), JSON.stringify(live));
 await p.evaluate(() => window.__game.emote(0));
 await sleep(250);
 await p.screenshot({ path: '../qa/emote-jeu.jpg', type: 'jpeg', quality: 85 });
 // Plusieurs personnes avec un émoji chacune : un seul appel de dessin pour toutes les bulles (mesuré à caméra et niveaux de détail égaux)
-const r = await p.evaluate(() => {
-  const g = window.__game, d = g.dummyBody.st, t = window.__t;
+const r = await p.evaluate(([J, HX, HY]) => {
+  const g = window.__game, d = { x: HX, y: HY }, t = window.__t;
   for (let i = 0; i < 6; i++) { const q = g.peds[i].st; q.x = d.x + 1.6 + (i % 3) * 1.5; q.y = d.y - 2.2 + Math.floor(i / 3) * 3; q.vx = q.vy = 0; q.h = Math.PI; }
-  g.emo.show(-99, 9, t);                                                   // rang invalide : ignoré
+  g.emo.show(-1000 - 9999, 9, t);                                          // rang invalide : ignoré
   for (let i = 0; i < 6; i++) g.emo.show(-1000 - i, (i + 2) % 8, t - 400);
-  g.emo.show(-99, 7, t - 400);
+  g.emo.show(-1000 - J, 7, t - 400);
   g.render(); const avec = g.render().calls, live = g.emo.live(t).length;
   const keep = g.emo.live(t); g.emo.update(t + 1e5, () => null, g.camera); const sans = g.render().calls;
   for (const [k, e] of keep) g.emo.show(k, e, t - 400);
   g.setWalker({ x: d.x - 4.5, y: d.y - 0.3, vx: 0, vy: 0, h: 0 }, 0); g.render();   // caméra du jeu derrière moi, le groupe devant
   return { avec, sans, live };
-});
+}, [J, HX, HY]);
 check('huit bulles affichées en même temps', r.live >= 8, JSON.stringify(r));
 await p.screenshot({ path: '../qa/emote-tetes.jpg', type: 'jpeg', quality: 85 });
 check('un seul appel de dessin pour toutes les bulles', r.avec - r.sans === 1, `${r.avec} avec, ${r.sans} sans`);

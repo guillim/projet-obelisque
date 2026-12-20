@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
-// Coup de poing en jeu (T13), hors ligne : trois coups sur le Mannequin (titube, titube, tombe puis se relève), un coup sur un promeneur.
-// Séquences d'images capturées avec la caméra du jeu : qa/c-mannequin-*.jpg et qa/c-promeneur-*.jpg, assemblées en planches qa/c-seq-*.jpg.
+// Coup de poing en jeu (T13), hors ligne : trois coups sur un promeneur tenu immobile par le test (titube, titube, tombe puis se relève).
+// Séquences d'images capturées avec la caméra du jeu : qa/c-promeneur-*.jpg, assemblées en planches qa/c-seq-*.jpg.
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -11,29 +11,23 @@ let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉC
 await p.evaluate(() => { const g = window.__game; window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); }; });
 const sleep = ms => p.evaluate(n => window.__tick(n), Math.round(ms * 0.06));
 const frames = async (name, n, every) => { const out = []; for (let i = 0; i < n; i++) { const f = `../qa/c-${name}-${i}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); out.push(f); await sleep(every); } return out; };
-// Face au mannequin, à 1,1 m, caméra de côté (trois quarts)
-const d0 = await p.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x - 1.1, y: d.y, vx: 0, vy: 0, h: 0 }, 0.9); g.dummyBody.st.h = Math.PI; return { x: d.x, y: d.y }; });
+// Face au promeneur 0, tenu immobile, à 1,1 m, caméra de côté (trois quarts)
+const d0 = await p.evaluate(() => { const g = window.__game; g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }, 0.9); g.holdPed(0, -68.9, 40, Math.PI); return { x: -68.9, y: 40 }; });
 await sleep(200);
 const sheets = {};
 for (let k = 0; k < 3; k++) {
   await p.evaluate(() => window.__game.punch());
-  sheets['mannequin-' + (k + 1)] = await frames(`mannequin-${k + 1}`, k < 2 ? 6 : 10, k < 2 ? 110 : 160);
-  const s = await p.evaluate(() => { const g = window.__game, d = g.dummyBody; return { x: d.st.x, y: d.st.y, stag: d.stag, down: d.down, tilt: d.tilt }; });
-  if (k < 2) check(`coup ${k + 1} : le mannequin titube et recule`, s.down === 0 && s.x - d0.x > 0.3 * (k + 1), JSON.stringify(s));
-  else check('coup 3 : le mannequin tombe', s.down > 0 && s.tilt > 1.4, JSON.stringify(s));
+  sheets['promeneur-' + (k + 1)] = await frames(`promeneur-${k + 1}`, k < 2 ? 6 : 10, k < 2 ? 110 : 160);
+  const s = await p.evaluate(() => { const g = window.__game, d = g.peds[0]; return { x: d.st.x, y: d.st.y, stag: d.stag, down: d.down, tilt: d.tilt }; });
+  if (k < 2) check(`coup ${k + 1} : le promeneur titube et recule`, s.down === 0 && s.x - d0.x > 0.3 * (k + 1), JSON.stringify(s));
+  else check('coup 3 : le promeneur tombe', s.down > 0 && s.tilt > 1.4, JSON.stringify(s));
   // Je le rejoins pour le coup suivant
-  await p.evaluate(() => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x - 1.1, y: d.y, vx: 0, vy: 0, h: 0 }, 0.9); }); await sleep(k < 2 ? 120 : 0);
+  await p.evaluate(() => { const g = window.__game, d = g.peds[0].st; g.setWalker({ x: d.x - 1.1, y: d.y, vx: 0, vy: 0, h: 0 }, 0.9); }); await sleep(k < 2 ? 120 : 0);
 }
 check('le délai empêche un coup immédiat', await p.evaluate(() => { const g = window.__game; g.punch(); g.step(1); return !g.punchReady(); }));
 await sleep(3800);
-const up = await p.evaluate(() => { const d = window.__game.dummyBody; return { down: d.down, tilt: d.tilt }; });
-check('le mannequin se relève', up.down === 0 && up.tilt < 0.2, JSON.stringify(up));
-// Promeneur : on en place un devant moi
-const pr = await p.evaluate(() => { const g = window.__game, pd = g.peds[0]; g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }, 0.9); pd.st.x = -68.9; pd.st.y = 40; pd.st.vx = pd.st.vy = 0; pd.wait = 5; pd.st.h = Math.PI; return pd.st.x; });
-await sleep(100); await p.evaluate(() => window.__game.punch());
-sheets.promeneur = await frames('promeneur', 6, 110);
-const pa = await p.evaluate(() => { const pd = window.__game.peds[0]; return { x: pd.st.x, stag: pd.stag }; });
-check('le promeneur titube et recule', pa.x - pr > 0.5, JSON.stringify(pa));
+const up = await p.evaluate(() => { const d = window.__game.peds[0]; return { down: d.down, tilt: d.tilt }; });
+check('le promeneur se relève', up.down === 0 && up.tilt < 0.2, JSON.stringify(up));
 // Planches : les images d'une séquence côte à côte, recadrées sur le centre
 for (const [nm, fs] of Object.entries(sheets)) {
   const imgs = await Promise.all(fs.map(async f => 'data:image/jpeg;base64,' + (await import('node:fs')).readFileSync(f).toString('base64')));

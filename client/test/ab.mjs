@@ -23,10 +23,17 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'f-ile': c([13, -50, 1.65, 0.4, -64.25, 3.0, 55]), 'f-palais': c([22, 140, 1.65, 62, 175, 11, 60]), 'f-guerite': c([56, 104, 1.65, 67.51, 120.8, 6.5, 40]),
   'f-obelisque': c([22, 16, 1.65, 0, 0, 14, 45]), 'f-statue': c([62.5, 113.5, 3.2, 67.51, 120.8, 7.8, 42]), 'f-bassin': c([-10.5, -61.5, 1.4, -7.2, -64.5, 0.6, 55]), 'f-balustrade': c([-80.5, 52, 1.5, -85, 56, 0.7, 55]),
   'f-fontaine': c([-12.2, -50, 1.65, 0.4, -64.25, 3.0, 55]),
+  // T39 : les vues de jeu les plus peuplées de test/densite.mjs (îlot, fontaine nord, cœur de la foule d'ambiance)
+  'd-ile': [3, 30, 1.2], 'd-fontaine': [17, 47, 2.25], 'd-dense': [-6, 36, 1.5708],
   // T38 : gros plan d'une carrosserie vernie (voiture 0 garée), la Seine depuis la promenade sud
   'f-voiture': c([74.6, -51.6, 1.35, 70.1, -48, 0.72, 34]), 'f-seine': c([60, -171, 1.65, 20, -260, -3, 60]),
   // capot plein cadre ; le fleuve sur un quart de l'image depuis la hauteur d'un ballon (10 m) au-dessus du parapet sud (aucun arbre devant)
-  'f-capot': c([73.1, -48, 1.75, 71.4, -48, 0.95, 40]), 'f-seine-haut': c([40, -180, 10, 40, -250, -2.6, 60]) };
+  'f-capot': c([73.1, -48, 1.75, 71.4, -48, 0.95, 40]), 'f-seine-haut': c([40, -180, 10, 40, -250, -2.6, 60]),
+  // T47 : caméra de conduite derrière la voiture 0 (pose par défaut de la caméra de poursuite), roue avant en gros plan
+  'f-conduite': c([61.4, -48, 3.7, 75, -48, 1.1, 60]), 'f-roue': c([72.17, -50, 0.52, 71.42, -48.8, 0.36, 30]),
+
+  // T45 : là où l'occlusion de contact remplit le plus l'écran : rangée de bornes et pied du palais (caméra de jeu), pied de bassin et de mur plein cadre
+  'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v) => p.evaluate(v => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
   let draw;
