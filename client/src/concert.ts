@@ -108,8 +108,8 @@ export interface ConcertView {
 const NEAR_D = 6;
 // Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
 const TIER_D = [9, 16];
-// Foule d'ambiance (T39) : des gens isolés, vus en entier : mêmes seuils ou presque que le concert, et rien au-delà de AMB_FAR (à 55 m, une personne fait 12 pixels de haut sur l'iPhone)
-const AMB_TIER = [7, 12], AMB_FAR = 55;
+// Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b), et rien au-delà de AMB_FAR (à 46 m, une personne fait 14 pixels de haut sur l'iPhone ; 55 m avant la revue du 20 déc., règle 3b)
+const AMB_TIER = [6, 11], AMB_FAR = 46;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
   people.look(slotSinger, SINGER_PF, SINGER_SHIRT);
   const near = new Int16Array(nNear).fill(-1), isNear = new Uint8Array(crowd.n), gh = Float32Array.from({ length: crowd.n }, (_, i) => groundAt(crowd.hx[i], crowd.hy[i]));

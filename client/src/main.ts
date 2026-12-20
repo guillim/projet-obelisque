@@ -92,7 +92,7 @@ const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects
 const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
 // T39 : les voitures garées (shared/world.ts PARKED) sont les dernières de la flotte : mêmes maillages et niveaux de détail, aucun appel de dessin de plus
 const fleetModels = [...cars.map((_, i) => i % 2), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
-const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N);
+const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
 const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 const allCarStates = [...carStates, ...ai.map(c => c.st)];
 const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
@@ -991,8 +991,14 @@ function specCollide(pt: { x: number; y: number }): void {
   }
   specW.x = pt.x; specW.y = pt.y; pushFromProps(conc ? specProps : world.props, specW, SPEC_R); pt.x = specW.x; pt.y = specW.y;
 }
+// Pigeons (T39) : quelqu'un d'autre que moi se tient-il à moins de r m de (x, y) ? Promeneurs affichés, foule d'ambiance, autres joueurs à pied.
+function someoneNear(x: number, y: number, r: number): boolean {
+  for (let i = 0; i < PED_N; i++) if (shown(i) && Math.abs(pedSt[i].x - x) < r && Math.hypot(pedSt[i].x - x, pedSt[i].y - y) < r) return true;
+  for (const q of remotes) if (q.m !== 1 && Math.hypot(q.x - x, q.y - y) < r) return true;
+  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && Math.hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
+  return false;
+}
 function stepConcert(): void {
-  stepAmbient(crowd, DT);
   pushList.length = 0;
   if (mode === 'foot' && meBody.z + meBody.fly.alt < 1) pushAt(walker.x, walker.y, WALKER_R);
   for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].z + peds[i].fly.alt < 1) pushAt(pedSt[i].x, pedSt[i].y, BODY_R);
@@ -1010,6 +1016,7 @@ function stepConcert(): void {
       knockPed(peds[p], ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, sp / 14)); shake = Math.max(shake, Math.min(0.7, sp / 25));
     }
   }
+  stepAmbient(crowd, DT, pushList);   // les marcheurs voient les mêmes corps que ceux qui les poussent
   stepCrowd(crowd, pushList, DT, specCollide);
   for (let i = 0; i < crowd.n; i++) { specPos[i].x = specX(crowd, i); specPos[i].y = specY(crowd, i); }
 }
@@ -1473,7 +1480,7 @@ function render(alpha: number, dt: number): void {
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1);
-  concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai);
+  concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear);
   void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderer.render(scene, camera);
 }
@@ -1683,7 +1690,7 @@ if (TEST || BOUCLE) {
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody, drawMap, closures: CLOSURE_BOXES,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz);
-      concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai);
+      concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear);
       // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail
       // et tri hors champ des personnes refaits pour cette caméra (sinon elles restent triées pour la caméra du jeu)
       camera.updateMatrixWorld(); people.commit(px, pz, camera); renderer.render(scene, camera); return people.drawn(); },
@@ -1699,7 +1706,7 @@ if (TEST || BOUCLE) {
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     crepes,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
-    concertCrowd: crowd, promo, promote, concertView, specShown: (n?: number) => { if (n !== undefined) specShown = n; return specShown; }, ambShown: (n?: number) => { if (n !== undefined) ambShown = n; return ambShown; }, AMB0: SPEC_N, AMB_N, PARKED, vie, specPos, PED_AMB, SLOT_SINGER, SLOT_SPEC,
+    concertCrowd: crowd, pedSt, promo, promote, concertView, specShown: (n?: number) => { if (n !== undefined) specShown = n; return specShown; }, ambShown: (n?: number) => { if (n !== undefined) ambShown = n; return ambShown; }, AMB0: SPEC_N, AMB_N, PARKED, vie, specPos, PED_AMB, SLOT_SINGER, SLOT_SPEC,
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     balloons, grabBalloon, nearBal: () => nearBal, balloonFx, pedFly: pedTakeBalloon,
     emote, emo, emoWheel, camera, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, chokeMine,

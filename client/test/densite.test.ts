@@ -1,11 +1,11 @@
 // T39 — densité : règles de placement des voitures garées, du mobilier ajouté et de la foule d'ambiance (rien sur les files,
 // rien sur un point d'apparition, rien dans un objet), circulation plus dense qui roule toujours.
 import { describe, expect, it } from 'vitest';
-import { addAmbient, AMB_LANE, AMB_N, stepAmbient } from '@shared/ambiance';
+import { A_WALK, addAmbient, AMB_LANE, AMB_N, AMB_V, stepAmbient, type AmbCrowd } from '@shared/ambiance';
 import { makeCrowd, nearCrowd, SPEC_N, SPEC_R, specX, specY, stepCrowd } from '@shared/concert';
 import { AI_CARS, CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
-import { DUMMY_AT, inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
+import { DUMMY_AT, inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, PARKED_SPOTS, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
 
 const ring8 = Array.from({ length: 8 }, (_, k) => [0.4 * Math.cos(k * Math.PI / 4), 0.4 * Math.sin(k * Math.PI / 4)]);
 const lane = (x: number, y: number) => Math.min(...LANES.map(l => laneDist(l, x, y)));
@@ -20,11 +20,13 @@ describe('voitures garées (T39)', () => {
     for (const [x, y] of circles) {
       expect(surfaceAt(x, y), `(${x}, ${y})`).toBe('road');
       expect(lane(x, y), `file à (${x}, ${y})`).toBeGreaterThan(2.6);
-      expect(inWorld(x, y, 12), 'loin des ouvertures de rue').toBe(true);
       for (const c of CAR_SPAWNS) expect(Math.hypot(c[0] - x, c[1] - y)).toBeGreaterThan(4);
       for (const c of spawns) expect(Math.hypot(c[0] - x, c[1] - y)).toBeGreaterThan(2);
       for (const c of COINS) expect(Math.hypot(c[0] - x, c[1] - y)).toBeGreaterThan(2);
     }
+    // loin des ouvertures de rue : à 12 m du bord du monde, ou (chaussée sans file) à 2,5 m avec 24 m de marge dans l'axe de la voiture
+    for (const c of PARKED) { const far = (d: number) => inWorld(c.x + Math.cos(c.h) * d, c.y + Math.sin(c.h) * d);
+      expect([-PARKED_OFF, 0, PARKED_OFF].every(o => inWorld(c.x + Math.cos(c.h) * o, c.y + Math.sin(c.h) * o, 12)) || (far(24) && far(-24) && inWorld(c.x, c.y, 2.5)), `ouverture à (${c.x}, ${c.y})`).toBe(true); }
     // contre une bordure : un trottoir, un refuge, un fossé ou le terre-plein à moins de 2,2 m du flanc
     for (const c of PARKED) expect([1, -1].some(sd => { const sf = surfaceAt(c.x + sd * Math.sin(c.h) * 2.2, c.y - sd * Math.cos(c.h) * 2.2); return sf !== 'road' && sf !== 'plaza'; }), `bordure de (${c.x}, ${c.y})`).toBe(true);
     // solides : trois cercles par voiture dans le décor fixe, sans recouvrir un autre objet
@@ -33,7 +35,7 @@ describe('voitures garées (T39)', () => {
     for (let i = 0; i < PARKED.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(PARKED[i].x - PARKED[j].x, PARKED[i].y - PARKED[j].y)).toBeGreaterThan(5.4);
   });
   it(`la circulation à ${AI_CARS} voitures roule toujours et ne frôle aucune voiture garée`, () => {
-    expect(AI_CARS).toBe(16);
+    expect(AI_CARS).toBe(14);
     const cars = makeTraffic(AI_CARS), s0 = cars.map(c => c.s); let min = 1e9, stopped = 0, samples = 0; const run = new Float64Array(cars.length);
     for (let k = 0; k < 60 * 180; k++) {
       const before = cars.map(c => c.s); stepTraffic(cars, [], 1 / 60);
@@ -47,8 +49,17 @@ describe('voitures garées (T39)', () => {
     // jamais deux voitures automatiques l'une dans l'autre
     for (let i = 0; i < cars.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(cars[i].st.x - cars[j].st.x, cars[i].st.y - cars[j].st.y)).toBeGreaterThan(1.9);
   });
+  it('réparties autour de la place : chaque secteur de 45° qui a des places en a au moins une, la moitié est aussi', () => {
+    const n = new Array(8).fill(0); for (const c of PARKED) n[Math.floor((Math.atan2(c.y, c.x) + Math.PI) / (Math.PI / 4)) % 8]++;
+    expect(PARKED_SPOTS.length).toBe(8); expect(PARKED_SPOTS.filter(q => q > 0).length).toBeGreaterThanOrEqual(5);
+    PARKED_SPOTS.forEach((q, k) => { if (q > 0) expect(n[k], `secteur ${k}`).toBeGreaterThanOrEqual(1); else expect(n[k]).toBe(0); expect(n[k]).toBeLessThanOrEqual(3); });
+    // la moitié est n'a de chaussée qu'au nord (aucune file n'y passe) : deux voitures au moins y sont garées
+    expect(PARKED.filter(c => c.x > 20).length).toBeGreaterThanOrEqual(2);
+  });
   it('trottinettes : hors chaussée, loin des files, solides ; aucun kiosque (T16 D-3)', () => {
-    expect(SCOOTERS.length).toBeGreaterThanOrEqual(6);
+    // deux rangées, près des deux arceaux vélos réels de la place : 3 + 4
+    expect(RACKS.length).toBe(2); expect(SCOOTERS.length).toBe(7);
+    for (const [x, y] of SCOOTERS) expect(Math.min(...RACKS.map(q => Math.hypot(q.x - x, q.y - y)))).toBeLessThan(6);
     for (const [x, y] of SCOOTERS) { expect(surfaceAt(x, y)).not.toBe('road'); expect(lane(x, y)).toBeGreaterThan(2); }
     expect(STATICS.filter(s => s.tag === 'kiosque').length).toBe(0); expect(STATICS.filter(s => s.tag === 'scooter').length).toBe(SCOOTERS.length);
   });
@@ -88,8 +99,8 @@ describe('foule d\'ambiance (T39)', () => {
     expect(walkers).toBeGreaterThan(25); expect(moved).toBe(walkers);
   });
   it('un marcheur sorti de la foule arrête son horloge ; la grille de présence couvre chacun et pas le milieu d\'une chaussée vide', () => {
-    const w = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => c.amb.kind[i])!, t = c.amb.ct[w];
-    c.out[w] = 1; stepAmbient(c, 1); expect(c.amb.ct[w]).toBe(t); c.out[w] = 0; stepAmbient(c, 1); expect(c.amb.ct[w]).not.toBe(t);
+    const w = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => c.amb.kind[i] && c.amb.st[i] === 0 && c.amb.s[i] > 2 && c.amb.s[i] < c.amb.len[i] - 2)!, t = c.amb.s[w];
+    c.out[w] = 1; stepAmbient(c, 1); expect(c.amb.s[w]).toBe(t); c.out[w] = 0; stepAmbient(c, 1); expect(Math.abs(c.amb.s[w] - t)).toBeCloseTo(AMB_V, 3);
     for (let i = c.n0; i < c.n; i++) expect(nearCrowd(c, specX(c, i), specY(c, i), 0.3)).toBe(true);
     let empty = 0; for (const l of LANES) for (let i = 0; i < l.n; i += 5) if (!nearCrowd(c, l.x[i], l.y[i], 0.3)) empty++;
     expect(empty).toBeGreaterThan(10);
@@ -100,7 +111,67 @@ describe('foule d\'ambiance (T39)', () => {
   });
   it('coût d\'un pas de simulation avec la foule d\'ambiance et 60 corps qui poussent : moins de 0,5 ms en moyenne', () => {
     const push = Array.from({ length: 60 }, (_, k) => ({ x: specX(c, c.n0 + k * 7), y: specY(c, c.n0 + k * 7) + 0.4, r: 0.3 })), t = performance.now();
-    for (let k = 0; k < 300; k++) { stepAmbient(c, 1 / 60); stepCrowd(c, push, 1 / 60); }
+    for (let k = 0; k < 300; k++) { stepAmbient(c, 1 / 60, push); stepCrowd(c, push, 1 / 60); }
     const per = (performance.now() - t) / 300; console.log(`pas de foule : ${per.toFixed(3)} ms`); expect(per).toBeLessThan(0.5);
   });
 });
+
+// Revue du 20 déc. : un marcheur butait contre un corps arrêté sur sa ligne, marchait sur place 4 à 5 s puis glissait de côté et
+// rattrapait sa place à 1,9 m/s. Chaque marcheur de la place est essayé, seul, face à un corps posé sur sa ligne.
+describe('marcheurs d\'ambiance : contourner tôt, vitesse du cycle, jamais sur place (T39)', () => {
+  const DT = 1 / 60, R = 0.3;
+  // w repart de l'abscisse s0 vers l'avant ; bodies(t) : corps à l'instant t ; look : les marcheurs voient-ils les corps ?
+  function run(c: AmbCrowd, w: number, s0: number, bodies: (t: number) => { x: number; y: number; r: number }[], T: number, look = true) {
+    const a = c.amb; a.s[w] = s0; a.dir[w] = 1; a.dv[w] = 0; a.st[w] = 0; a.tm[w] = 0; a.stall[w] = 0; c.ox[w] = c.oy[w] = 0; stepAmbient(c, 0);
+    let surPlace = 0, glisse = 0, minD = 9, vmax = 0, arret = 0, px = specX(c, w), py = specY(c, w), ph = c.ph[w], cyc = 0, path = 0;
+    for (let t = 0; t < T; t += DT) {
+      const b = bodies(t); stepAmbient(c, DT, look ? b : []); stepCrowd(c, b, DT);
+      const x = specX(c, w), y = specY(c, w), v = Math.hypot(x - px, y - py) / DT; px = x; py = y; vmax = Math.max(vmax, v);
+      const dp = c.ph[w] - ph; ph = c.ph[w];
+      if (c.loop[w] === A_WALK) { if (v < 0.5 * AMB_V) surPlace += DT; cyc += dp < -0.5 ? dp + 1 : dp > 0.5 ? 0 : dp; path += v * DT; } else { arret += DT; if (v > 0.3) glisse += DT; }
+      for (const q of b) minD = Math.min(minD, Math.hypot(q.x - x, q.y - y) - q.r - SPEC_R);
+    }
+    return { surPlace, glisse, minD, vmax, arret, cyc, path, dv: a.dv[w], s: a.s[w], dir: a.dir[w], st: a.st[w] };
+  }
+  const c = addAmbient(makeCrowd(), makeProps());
+  const walkers = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).filter(i => c.amb.kind[i]);
+  const at = (w: number, s: number, l = 0) => ({ x: c.amb.ax[w] + c.amb.ux[w] * s - c.amb.uy[w] * (c.amb.lat[w] + l), y: c.amb.ay[w] + c.amb.uy[w] * s + c.amb.ux[w] * (c.amb.lat[w] + l), r: R });
+  it('un corps arrêté sur la ligne, à 5 m : contourné sans contact ou arrêt net, jamais de marche sur place ni de rattrapage', () => {
+    let passe = 0;
+    for (const w of walkers) {
+      const b = [at(w, 6)], r = run(c, w, 1, () => b, 9);
+      expect(r.surPlace, `n° ${w} marche sur place`).toBeLessThan(0.25);
+      expect(r.glisse, `n° ${w} glisse à l'arrêt`).toBeLessThan(0.1);
+      expect(r.vmax, `n° ${w} rattrape`).toBeLessThan(AMB_V * 1.02);
+      expect(r.minD, `n° ${w} touche`).toBeGreaterThan(0.05);
+      expect(Math.abs(r.cyc * 2 * Math.PI / 4.4 - r.path), `n° ${w} cycle et distance`).toBeLessThan(0.05);
+      if (r.dir === 1 && r.s > 7.5 && r.arret < 0.1) { passe++; expect(Math.abs(r.dv), `n° ${w} revenu sur sa ligne`).toBeLessThan(0.05); }
+    }
+    expect(walkers.length).toBeGreaterThan(25); expect(passe).toBeGreaterThanOrEqual(Math.ceil(walkers.length * 0.8));
+  });
+  it('témoin : sans regarder devant eux, les mêmes marcheurs butent et marchent sur place', () => {
+    let bute = 0; for (const w of walkers) { const b = [at(w, 6)], r = run(c, w, 1, () => b, 9, false); if (r.minD < 0.01 && r.surPlace + r.arret > 1) bute++; }
+    expect(bute).toBeGreaterThanOrEqual(Math.ceil(walkers.length * 0.8));
+  });
+  it('corps tout près (0,7 m), au bout du segment, et mur sans passage : arrêt puis demi-tour en moins de 11 s, jamais sur place', () => {
+    for (const w of walkers) {
+      const len = c.amb.len[w];
+      const pres = [at(w, 2.7)], r1 = run(c, w, 2, () => pres, 8);
+      expect(r1.surPlace, `n° ${w} tout près`).toBeLessThan(0.45); expect(r1.vmax).toBeLessThan(AMB_V * 1.02);
+      const bout = [at(w, len - 0.3)], r2 = run(c, w, len - 5, () => bout, 10);
+      expect(r2.surPlace, `n° ${w} au bout`).toBeLessThan(0.45); expect(r2.vmax).toBeLessThan(AMB_V * 1.02);
+      const mur = Array.from({ length: 13 }, (_, k) => at(w, 6, (k - 6) * 0.45)), r3 = run(c, w, 1, () => mur, 11);
+      expect(r3.surPlace, `n° ${w} devant un mur`).toBeLessThan(0.45); expect(r3.minD, `n° ${w} dans le mur`).toBeGreaterThan(-0.02);
+      expect(r3.dir, `n° ${w} n'a pas fait demi-tour`).toBe(-1); expect(r3.s).toBeLessThan(4.5);
+    }
+  });
+  it('corps qui vient en face à 1,3 m/s, ou qui surgit à 0,5 m : pas de recouvrement, pas de marche sur place prolongée', () => {
+    for (const w of walkers) {
+      const r = run(c, w, 1, t => [at(w, Math.max(-3, 9 - 1.3 * t))], 9);
+      expect(r.surPlace, `n° ${w} en face`).toBeLessThan(0.6); expect(r.minD).toBeGreaterThan(-0.02);
+      const r2 = run(c, w, 1, t => t < 1 ? [] : [at(w, 1 + AMB_V + 0.5)], 9);
+      expect(r2.surPlace, `n° ${w} surgit`).toBeLessThan(0.6); expect(r2.minD).toBeGreaterThan(-0.02);
+    }
+  });
+});
+

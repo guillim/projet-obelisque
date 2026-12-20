@@ -15,7 +15,10 @@ function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525
 export function paintBreakup(g: G, W: number, H: number): void {
   const s = W / (WORLD.halfW * 2), sy = H / (WORLD.halfH * 2), X = (x: number) => (x + WORLD.halfW) * s, Y = (y: number) => (WORLD.halfH - y) * sy;
   const r = rng(3907), p = { x: 0, y: 0, h: 0 }, q = { x: 0, y: 0, h: 0 };
-  const px = Math.max(1, s * 0.11);                                             // trait le plus fin (un texel environ)
+  const px = Math.max(1, s * 0.11);                                             // un texel environ
+  // trait le plus fin : un texel et demi, peu contrasté. Un trait d'un texel, sombre et en biais, se lisait en escalier de près
+  // (revue du 20 déc.) : agrandi par le filtrage, il n'a plus que des paliers.
+  const fin = px * 1.6;
   // un point de chaussée près d'une file : à l'abscisse s d'une file, décalé de d sur le côté
   const onLane = (d: number) => { const l = LANES[Math.floor(r() * LANES.length)]; lanePoint(l, r() * l.L, p); p.x += Math.sin(p.h) * d; p.y -= Math.cos(p.h) * d; return l; };
   const anyAt = (want: (sf: string) => boolean): boolean => { for (let k = 0; k < 40; k++) { p.x = (r() * 2 - 1) * (WORLD.halfW - 2); p.y = (r() * 2 - 1) * (WORLD.halfH - 2); p.h = Math.floor(r() * 2) * Math.PI / 2 + (r() - 0.5) * 0.1; if (want(surfaceAt(p.x, p.y))) return true; } return false; };
@@ -28,29 +31,29 @@ export function paintBreakup(g: G, W: number, H: number): void {
     gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(0.55, `rgba(${c},${a * 0.55})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(-rad * s, -rad * s, 2 * rad * s, 2 * rad * s); g.restore();
   };
   // 1. Grandes auréoles sur les dallages et la demi-place (ruissellement, passages) : cassent les grands aplats
-  for (let i = 0; i < 420; i++) if (anyAt(sf => sf !== 'road')) blot(p.x, p.y, 1.2 + r() * 3.2, 0.08 + r() * 0.1, r() < 0.4, 1 + r() * 1.6, r() * Math.PI);
+  // (dallages piétons : peu nombreuses, peu étirées et légères, sinon elles se lisent comme des traînées floues ; T42 reprendra le granit)
+  for (let i = 0; i < 260; i++) if (anyAt(sf => sf !== 'road')) blot(p.x, p.y, 1.2 + r() * 2.8, 0.04 + r() * 0.05, r() < 0.4, 1 + r() * 0.5, r() * Math.PI);
   for (let i = 0; i < 120; i++) if (anyAt(sf => sf === 'road')) blot(p.x, p.y, 1.5 + r() * 4, 0.08 + r() * 0.09, r() < 0.5, 1 + r() * 2, r() * Math.PI);
   // 2. Reprises d'enrobé (rectangles plus sombres ou plus clairs, joint de bitume) et tranchées rebouchées en travers des voies
   for (let i = 0; i < 130; i++) { onLane((r() - 0.5) * 9); if (surfaceAt(p.x, p.y) !== 'road') continue; const old = r() < 0.45;
     box(p.x, p.y, p.h + (r() < 0.2 ? Math.PI / 2 : 0), 1.4 + r() * 3.6, 0.9 + r() * 1.9, old ? `rgba(206,198,184,${0.1 + r() * 0.1})` : `rgba(14,14,16,${0.16 + r() * 0.16})`, 'rgba(10,10,10,0.3)'); }
   for (let i = 0; i < 26; i++) { onLane(0); if (surfaceAt(p.x, p.y) !== 'road') continue; box(p.x, p.y, p.h + Math.PI / 2 + (r() - 0.5) * 0.3, 6 + r() * 9, 0.55 + r() * 0.4, `rgba(14,14,16,${0.12 + r() * 0.1})`, 'rgba(8,8,8,0.28)'); }
-  for (let i = 0; i < 110; i++) if (anyAt(sf => sf === 'plaza' || sf === 'walk')) box(p.x, p.y, p.h, 1 + r() * 3.5, 0.8 + r() * 2, r() < 0.5 ? `rgba(214,206,190,${0.1 + r() * 0.08})` : `rgba(20,19,18,${0.1 + r() * 0.1})`, 'rgba(12,12,12,0.2)');
-  // 3. Fissures : lignes brisées d'un texel
+  // dalles remplacées : dans l'axe de la texture exactement (un bord à peine tourné fait un escalier), sans liseré
+  for (let i = 0; i < 110; i++) if (anyAt(sf => sf === 'plaza' || sf === 'walk')) box(p.x, p.y, Math.round(p.h / (Math.PI / 2)) * Math.PI / 2, 1 + r() * 3.5, 0.8 + r() * 2, r() < 0.5 ? `rgba(214,206,190,${0.06 + r() * 0.06})` : `rgba(20,19,18,${0.06 + r() * 0.07})`);
+  // 3. Fissures : lignes brisées fines, plus discrètes sur les dallages piétons que sur l'enrobé
   g.lineCap = 'round'; g.lineJoin = 'round';
-  for (let i = 0; i < 260; i++) { if (!anyAt(() => true)) continue; let x = p.x, y = p.y, a = r() * 2 * Math.PI; g.beginPath(); g.moveTo(X(x), Y(y));
+  for (let i = 0; i < 260; i++) { if (!anyAt(() => true)) continue; const road = surfaceAt(p.x, p.y) === 'road'; let x = p.x, y = p.y, a = r() * 2 * Math.PI; g.beginPath(); g.moveTo(X(x), Y(y));
     for (let k = 0, n = 4 + Math.floor(r() * 9); k < n; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * (0.4 + r() * 0.9); y += Math.sin(a) * (0.4 + r() * 0.9); g.lineTo(X(x), Y(y)); }
-    g.strokeStyle = `rgba(10,10,10,${0.3 + r() * 0.2})`; g.lineWidth = px; g.stroke(); }
-  // 4. Traces de pneus : deux bandes parallèles le long d'une file (freinages), et quelques arcs de dérapage sur la chaussée
+    g.strokeStyle = `rgba(10,10,10,${road ? 0.2 + r() * 0.12 : 0.1 + r() * 0.08})`; g.lineWidth = fin; g.stroke(); }
+  // 4. Traces de pneus : deux bandes parallèles le long d'une file (freinages), sur la chaussée seulement (un point hors chaussée
+  //    coupe le trait). Plus d'arcs de dérapage : contrôlés en cinq points, ils débordaient sur les dallages piétons (revue du 20 déc.).
   for (let i = 0; i < 90; i++) {
     const l = onLane(0), s0 = r() * l.L, len = 5 + r() * 13, a = 0.16 + r() * 0.2, drift = (r() - 0.5) * 0.9, w0 = (r() - 0.5) * 1.2;
     for (const side of [-0.76, 0.76]) { g.beginPath();
-      for (let k = 0; k <= 8; k++) { const u = k / 8; lanePoint(l, (s0 + u * len) % l.L, q); const d = side + w0 + drift * u * u; const x = q.x + Math.sin(q.h) * d, y = q.y - Math.cos(q.h) * d; if (k) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); }
+      for (let k = 0, pen = false; k <= 8; k++) { const u = k / 8; lanePoint(l, (s0 + u * len) % l.L, q); const d = side + w0 + drift * u * u; const x = q.x + Math.sin(q.h) * d, y = q.y - Math.cos(q.h) * d;
+        if (surfaceAt(x, y) !== 'road') { pen = false; continue; } if (pen) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); pen = true; }
       g.strokeStyle = `rgba(12,11,11,${a})`; g.lineWidth = Math.max(px, 0.2 * s); g.stroke(); }
   }
-  for (let i = 0; i < 14; i++) { if (!anyAt(sf => sf === 'road')) continue; const rad = 3.5 + r() * 4, a0 = r() * 2 * Math.PI, da = 1.2 + r() * 2.4;
-    // l'arc entier reste sur la chaussée (sur la toile, y vers le bas : angle a ↔ point (cos a, −sin a) du monde)
-    if (![0, 0.25, 0.5, 0.75, 1].every(u => surfaceAt(p.x + Math.cos(a0 + da * u) * (rad + 1.5), p.y - Math.sin(a0 + da * u) * (rad + 1.5)) === 'road')) continue;
-    for (const dr of [0, 1.5]) { g.beginPath(); g.arc(X(p.x), Y(p.y), (rad + dr) * s, a0, a0 + da); g.strokeStyle = `rgba(12,11,11,${0.14 + r() * 0.1})`; g.lineWidth = Math.max(px, 0.22 * s); g.stroke(); } }
   // 5. Taches d'huile : au milieu des files (entre les roues) et sous les voitures garées
   for (let i = 0; i < 260; i++) { onLane((r() - 0.5) * 0.5); if (surfaceAt(p.x, p.y) === 'road') blot(p.x, p.y, 0.25 + r() * 0.55, 0.2 + r() * 0.25, false, 1 + r() * 1.5, p.h); }
   for (const c of PARKED) { for (let k = 0; k < 3; k++) blot(c.x + Math.cos(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, c.y + Math.sin(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, 0.2 + r() * 0.4, 0.3 + r() * 0.25);
@@ -102,29 +105,37 @@ function pigeonGeo(): THREE.BufferGeometry {
 }
 
 export interface StreetLife {
-  /** t : horloge (s) ; cam : caméra de l'image ; foc : le joueur (à pied ou en voiture) ; cars : voitures automatiques (elles font aussi fuir). */
-  update(t: number, cam: THREE.Camera, foc: { x: number; y: number; vx?: number; vy?: number }, cars: readonly { st: { x: number; y: number } }[]): void;
-  /** Tests : état des volées ([x, y] du point où elles sont posées, en vol ou non) et nombre de pigeons. */
-  flocks(): { x: number; y: number; flying: boolean }[]; birds: number;
+  /** t : horloge (s) ; cam : caméra de l'image ; foc : le joueur (à pied ou en voiture) ; cars : voitures automatiques (elles font aussi fuir) ;
+   *  near(x, y, r) : quelqu'un d'autre que le joueur (promeneur, personne d'ambiance, autre joueur) se tient-il à moins de r m du point ? */
+  update(t: number, cam: THREE.Camera, foc: { x: number; y: number; vx?: number; vy?: number }, cars: readonly { st: { x: number; y: number } }[], near?: (x: number, y: number, r: number) => boolean): void;
+  /** Tests : état des volées ([x, y] du point où elles sont posées ou vont se poser, en vol ou non, [ox, oy] leur autre point d'appui) et nombre de pigeons. */
+  flocks(): { x: number; y: number; flying: boolean; ox: number; oy: number }[]; birds: number;
 }
-const FLOCKS = 6, FLEE_R = 4.2, FLIGHT = 3.2;
+// FLEE_R : la volée fuit le joueur à cette distance de son centre (plus loin s'il court) ; FLEE_P : elle fuit aussi un promeneur, une
+// personne d'ambiance ou un autre joueur (les pigeons sont posés jusqu'à 2,7 m du centre : à 0,8 m du bord de la volée) ; CALME : elle
+// ne se pose jamais à moins de 2 m de quelqu'un (2,7 + 2 m du centre).
+const FLOCKS = 6, FLEE_R = 4.2, FLEE_P = 3.5, CALME = 4.7, FLIGHT = 3.2;
 export function buildStreetLife(scene: THREE.Scene): StreetLife {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
-  const parts: THREE.BufferGeometry[] = [], T = new THREE.Matrix4();
+  const T = new THREE.Matrix4();
   const TINTS = [0x35b89a, 0xe8732c, 0x9fce3a];
-  SCOOTERS.forEach(([x, y, h], i) => parts.push(scooterGeo(TINTS[Math.floor(i / 4) % 3]).applyMatrix4(T.makeRotationY(h).setPosition(x, groundAt(x, y), -y))));
-  if (parts.length) { const m = new THREE.Mesh(mergeGeometries(parts)!, mat); m.castShadow = false;   /* ombre de contact peinte au sol : pas de passe d'ombre de plus */ m.matrixAutoUpdate = false; scene.add(m); }
+  // un maillage par rangée (trottinettes à moins de 6 m les unes des autres) : fusionnées en un seul, les deux rangées, aux deux bouts
+  // de la place, étaient dessinées dans presque toutes les vues (sphère englobante immense)
+  const rows: { x: number; y: number; parts: THREE.BufferGeometry[] }[] = [];
+  SCOOTERS.forEach(([x, y, h], i) => { let row = rows.find(q => Math.hypot(q.x - x, q.y - y) < 6); if (!row) rows.push(row = { x, y, parts: [] });
+    row.parts.push(scooterGeo(TINTS[Math.floor(i / 4) % 3]).applyMatrix4(T.makeRotationY(h).setPosition(x, groundAt(x, y), -y))); });
+  for (const row of rows) { const m = new THREE.Mesh(mergeGeometries(row.parts)!, mat); m.castShadow = false;   /* ombre de contact peinte au sol : pas de passe d'ombre de plus */ m.matrixAutoUpdate = false; scene.add(m); }
 
   // Volées de pigeons : deux points d'appui par volée (hors chaussée, à 5 m des files au moins par construction des dallages
   // retenus, loin de tout objet fixe) ; dérangée, la volée s'envole vers l'autre.
   const r = rng(4107), free = (x: number, y: number) => inWorld(x, y, 6) && [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([dx, dy]) => { const sf = surfaceAt(x + dx, y + dy); return sf === 'plaza' || sf === 'island' || sf === 'block'; })
     && STATICS.every(s => Math.hypot(s.x - x, s.y - y) > (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 3.2);
-  interface Flock { a: [number, number]; b: [number, number]; at: 0 | 1; t0: number; i0: number; n: number; live: boolean; ga: number; gb: number }
+  interface Flock { a: [number, number]; b: [number, number]; at: 0 | 1; t0: number; i0: number; n: number; live: boolean; ga: number; gb: number; vu: boolean }
   const flocks: Flock[] = [], off: number[] = [];
   for (let tries = 0; tries < 4000 && flocks.length < FLOCKS; tries++) {
     const x = (r() * 2 - 1) * WORLD.halfW, y = (r() * 2 - 1) * WORLD.halfH, a = r() * 2 * Math.PI, d = 13 + r() * 10, bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d;
     if (!free(x, y) || !free(bx, by) || flocks.some(f => Math.hypot(f.a[0] - x, f.a[1] - y) < 26 || Math.hypot(f.b[0] - x, f.b[1] - y) < 14 || Math.hypot(f.a[0] - bx, f.a[1] - by) < 14)) continue;
-    const n = 11 + Math.floor(r() * 6); flocks.push({ a: [x, y], b: [bx, by], at: 0, t0: -100, i0: off.length / 4, n, live: true, ga: groundAt(x, y), gb: groundAt(bx, by) });   // dallage plat à 3 m à la ronde : une hauteur par point d'appui
+    const n = 11 + Math.floor(r() * 6); flocks.push({ a: [x, y], b: [bx, by], at: 0, t0: -100, i0: off.length / 4, n, live: true, ga: groundAt(x, y), gb: groundAt(bx, by), vu: false });   // dallage plat à 3 m à la ronde : une hauteur par point d'appui
     for (let k = 0; k < n; k++) { const rr = 0.4 + Math.sqrt(r()) * 2.3, aa = r() * 2 * Math.PI; off.push(Math.cos(aa) * rr, Math.sin(aa) * rr, r() * 2 * Math.PI, r()); }
   }
   const N = off.length / 4, im = new THREE.InstancedMesh(pigeonGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, N));
@@ -151,8 +162,24 @@ export function buildStreetLife(scene: THREE.Scene): StreetLife {
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 9);
   return {
     birds: N,
-    flocks: () => flocks.map(f => { const q = f.at ? f.b : f.a; return { x: q[0], y: q[1], flying: f.live }; }),
-    update(t, cam, foc, cars) {
+    flocks: () => flocks.map(f => { const q = f.at ? f.b : f.a, o = f.at ? f.a : f.b; return { x: q[0], y: q[1], flying: f.live, ox: o[0], oy: o[1] }; }),
+    update(t, cam, foc, cars, near) {
+      // Où se poser : l'autre point d'appui, sinon un point à 7 m autour de lui, sinon à 9 m autour du point quitté ; jamais près de
+      // quelqu'un (CALME), du joueur, d'une autre volée, d'un objet fixe ou d'une chaussée. Aucun : null.
+      const landing = (f: Flock): [number, number] | null => {
+        const cur = f.at ? f.b : f.a, other = f.at ? f.a : f.b;
+        for (let k = 0; k < 17; k++) {
+          const c = k < 9 ? other : cur, d = k === 0 ? 0 : k < 9 ? 7 : 9, a = k * Math.PI / 4 + 0.4, x = c[0] + Math.cos(a) * d, y = c[1] + Math.sin(a) * d;
+          if ((k && !free(x, y)) || (near && near(x, y, CALME)) || Math.hypot(foc.x - x, foc.y - y) < FLEE_R + 2) continue;
+          if (flocks.some(o => o !== f && (Math.hypot(o.a[0] - x, o.a[1] - y) < 10 || Math.hypot(o.b[0] - x, o.b[1] - y) < 10))) continue;
+          return [x, y];
+        }
+        return null;
+      };
+      const moveTo = (f: Flock, d: [number, number], fly: boolean) => {
+        if (fly) { f.at = f.at ? 0 : 1; f.t0 = t; }
+        if (f.at) { f.b = d; f.gb = groundAt(d[0], d[1]); } else { f.a = d; f.ga = groundAt(d[0], d[1]); }
+      };
       const cx = cam.position.x, cy = -cam.position.z, v = Math.hypot(foc.vx ?? 0, foc.vy ?? 0); let used = 0;
       frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       for (const f of flocks) {
@@ -160,14 +187,20 @@ export function buildStreetLife(scene: THREE.Scene): StreetLife {
         if (!flying) {
           let scare = Math.hypot(foc.x - q[0], foc.y - q[1]) < FLEE_R + 0.45 * v;
           if (!scare) for (const c of cars) if (Math.abs(c.st.x - q[0]) < 5.5 && Math.abs(c.st.y - q[1]) < 5.5) { scare = true; break; }
-          if (scare) { f.at = f.at ? 0 : 1; f.t0 = t; }
+          if (!f.vu) {
+            // première image : une volée créée à côté de quelqu'un qui se tient là change de place, sans vol
+            f.vu = true; if (near && near(q[0], q[1], CALME)) { const d = landing(f); if (d) moveTo(f, d, false); }
+          } else if (scare || (near && near(q[0], q[1], FLEE_P))) {
+            // dérangée par le joueur ou une voiture, elle part toujours ; par un passant, seulement si elle a où se poser
+            const d = landing(f); if (d) moveTo(f, d, true); else if (scare) { f.at = f.at ? 0 : 1; f.t0 = t; }
+          }
         }
         f.live = t - f.t0 < FLIGHT * 1.1 + 0.5;
-        // dessinée à moins de 70 m et dans le champ (en vol : sphère autour du trajet) ; au-delà, un pigeon fait moins de deux pixels
+        // dessinée à moins de 50 m et dans le champ (en vol : sphère autour du trajet) ; au-delà, un pigeon fait moins de trois pixels
         const p2 = f.at ? f.b : f.a, p1 = f.at ? f.a : f.b; ball.center.set(f.live ? (p1[0] + p2[0]) / 2 : p2[0], 2, f.live ? -(p1[1] + p2[1]) / 2 : -p2[1]); ball.radius = f.live ? 18 : 5;
-        if (Math.hypot(p2[0] - cx, p2[1] - cy) < 70 && frustum.intersectsSphere(ball)) { place(f, t, used); used += f.n; }
+        if (Math.hypot(p2[0] - cx, p2[1] - cy) < 50 && frustum.intersectsSphere(ball)) { place(f, t, used); used += f.n; }
       }
-      im.count = used; if (used) { im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, used * 16); im.instanceMatrix.needsUpdate = true; }
+      im.count = used; im.visible = used > 0; if (used) { im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, used * 16); im.instanceMatrix.needsUpdate = true; }
     },
   };
 }
