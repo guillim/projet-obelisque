@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CHANTIERS, HERAS_LINES, STONE_BLOCKS, TRENCH } from '@shared/world';
-import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, EDGE, EDGE_LAMPS, groundAt, ISLETS, METRO, MORRIS_COLS, RACKS, SCENERY_LAMPS, SHELTERS, LANES, makeProps, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
+import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECOR, EDGE, EDGE_LAMPS, groundAt, ISLETS, METRO, MORRIS_COLS, RACKS, SCENERY_LAMPS, SHELTERS, LANES, makeProps, PK, PLAZA, START_LINE, STATICS, surfaceAt, WORLD, type Lane, type Prop } from '@shared/world';
 import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
 import { gateArms, tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
@@ -15,6 +15,7 @@ import { buildLointain } from './lointain';
 import { obeliskTexture, stoneShader } from './pierre';
 import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
 import { OMBRE_CENTRE, OMBRE_RGB, SH } from './soleil';
+import { aoSol, TACHE, taches } from './contact';
 import { basinGeo, candelabra, candelabraFar, consoleLantern, curtainGeo, curtainTexture, fountainMetal, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
@@ -22,6 +23,12 @@ const HAZE = 0xb2d0f0;   // brume bleutée et légère d'un après-midi d'été 
 export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
 // Ombres cuites dans le sol : opacité réglée sur l'ombre dynamique (T36)
 const OMBRE = OMBRE_RGB, OMBRE_A = 0.7;
+// Occlusion de contact cuite dans le sol (T45), par étiquette de `STATICS` : [portée du halo (m), part de lumière retirée au
+// contact] ; null : rien (grillages et lisses ajourés, trous, voitures garées qui ont leur contact dynamique, pieds fins traités à part).
+const AO_DEFAUT: [number, number] = [0.6, 0.55];
+const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], fountain: [1.7, 0.62], pavilion: [1.8, 0.62], lamp: [1.2, 0.6], balustrade: [0.8, 0.55], truck: [1.0, 0.66], scene: [1.2, 0.6],
+  enceinte: [0.8, 0.55], 'ouv-autocar': [1.0, 0.66], 'ouv-camionnette': [1.0, 0.66], 'ouv-separateur': [0.5, 0.45], 'ouv-ilot': null, 'ouv-grille': null, 'ouv-lisse': null,
+  heras: null, chantier: null, tranchee: null, garee: null, edgelamp: null, balpost: null, scooter: null };
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 /** Arbres des alignements hors de la place (positions OSM), du plus proche du bord au plus lointain. Partagés par les maillages
@@ -296,6 +303,30 @@ function groundTextures(maxSize: number): Groundmaps {
       g.beginPath(); g.arc(X(tx + SH.dx * 0.5), Y(ty + SH.dy * 0.5), 0.32 * s, 0, 7); g.fill();
     }
     g.lineCap = 'butt';
+    // --- Occlusion ambiante de contact (T45) : le sol s'assombrit au pied de tout ce qui y est posé, soleil ou ombre. Halo en
+    // niveaux de gris autour de chaque emprise (le plus sombre l'emporte : deux halos voisins ne s'additionnent pas), dessiné à
+    // demi-résolution puis multiplié au sol en une fois. L'emprise elle-même est pleine : sombre sous un véhicule ou un abri.
+    { const ao = document.createElement('canvas'); ao.width = W / q; ao.height = H / q;
+      const a = ao.getContext('2d')!; a.fillStyle = '#fff'; a.fillRect(0, 0, ao.width, ao.height); a.scale(1 / q, 1 / q); a.globalCompositeOperation = 'darken'; a.lineJoin = 'round';
+      const gris = (v: number) => { const n = Math.round(255 * v); return `rgb(${n},${n},${n})`; }, PAS = 6;
+      const halo = (trace: () => void, r: number, k: number) => { for (let i = PAS - 1; i >= 0; i--) { const u = 1 - i / PAS; a.strokeStyle = gris(1 - k * u * u); a.lineWidth = 2 * r * (i + 1) / PAS * s; trace(); a.stroke(); } };
+      for (const sh of STATICS) { const p = sh.tag in AO_SOL ? AO_SOL[sh.tag] : AO_DEFAUT; if (!p) continue;
+        const trace = sh.kind === 'box' ? () => { a.beginPath(); a.rect(X(sh.x - sh.hw), Y(sh.y + sh.hh), sh.hw * 2 * s, sh.hh * 2 * s); } : () => { a.beginPath(); a.arc(X(sh.x), Y(sh.y), sh.r * s, 0, 7); };
+        halo(trace, p[0], p[1]); a.fillStyle = gris(1 - p[1]); trace(); a.fill(); }
+      // mur de soutènement des Tuileries, dans le plan du bord est de la texture, de part et d'autre de la grille
+      for (const sg of [-1, 1]) halo(() => { a.beginPath(); a.moveTo(X(WORLD.halfW), Y(sg * (EDGE.gateHalf + 2.4))); a.lineTo(X(WORLD.halfW), Y(sg * WORLD.halfH)); }, 1.5, 0.5);
+      g.globalCompositeOperation = 'multiply';   // si le mode de fusion n'était pas pris en charge, rien n'est posé (sinon le calque blanc recouvrirait le sol)
+      if (g.globalCompositeOperation === 'multiply') g.drawImage(ao, 0, 0, W, H);
+      g.globalCompositeOperation = 'source-over'; ao.width = ao.height = 0;
+      // Pieds fins (fûts, troncs, bornes, potelets, feux, mâts des ballons, scooters) : un disque estompé en pleine résolution.
+      // Celui d'un objet renversable reste après sa chute : la trace de son scellement.
+      const pied = (x: number, y: number, r0: number, r: number, k: number) => { const gr = g.createRadialGradient(X(x), Y(y), r0 * s, X(x), Y(y), (r0 + r) * s);
+        gr.addColorStop(0, `rgba(16,14,18,${k})`); gr.addColorStop(1, 'rgba(16,14,18,0)'); g.fillStyle = gr; g.beginPath(); g.arc(X(x), Y(y), (r0 + r) * s, 0, 7); g.fill(); };
+      for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) pied(x, y, 0.2, 0.75, 0.62);
+      for (const t of TREES) pied(t.x, t.y, 0.28 * t.sc, 1.1, 0.55);
+      for (const p of makeProps()) if (p.kind !== PK.VAUBAN) pied(p.x, p.y, p.r, 0.36, 0.58);
+      for (const sh of STATICS) if (sh.kind === 'circle' && (sh.tag === 'balpost' || sh.tag === 'scooter')) pied(sh.x, sh.y, sh.r * 0.6, 0.5, 0.5);
+    }
     // --- Couches temporaires (T16 D-6) : dans les emprises, pavés déposés en rectangle, sable et terre à nu, ornières ;
     // autour, boue traînée ; ombre légère des grillages (le fil laisse passer la lumière) et des glissières de la tranchée.
     const rc = rng(61);
@@ -520,8 +551,10 @@ function arcadeTexture(): THREE.CanvasTexture {
     g.fillStyle = ins; g.beginPath(); g.moveTo(ax - aw, h); g.lineTo(ax - aw, top + aw * 0.2); g.arc(ax, top + aw * 0.2, aw, Math.PI, 0); g.lineTo(ax + aw, h); g.closePath(); g.fill();
     g.strokeStyle = '#ead9b4'; g.lineWidth = 7; g.stroke();
     g.fillStyle = 'rgba(255,225,160,0.16)'; g.fillRect(ax - aw + 12, h - 150, aw * 2 - 24, 150);       // lueur intérieure
-    const ao = g.createLinearGradient(0, h - 50, 0, h); ao.addColorStop(0, 'rgba(40,25,40,0)'); ao.addColorStop(1, 'rgba(40,25,40,0.35)');
+    const ao = g.createLinearGradient(0, h - 50, 0, h); ao.addColorStop(0, 'rgba(40,25,40,0)'); ao.addColorStop(1, 'rgba(40,25,40,0.45)');
     g.fillStyle = ao; g.fillRect(0, h - 50, w, 50);
+    const co = g.createLinearGradient(0, 0, 0, 30); co.addColorStop(0, 'rgba(40,25,40,0.4)'); co.addColorStop(1, 'rgba(40,25,40,0)');   // T45 : sous le bandeau de l'entresol
+    g.fillStyle = co; g.fillRect(0, 0, w, 30);
   });
   t.wrapS = THREE.RepeatWrapping; return t;
 }
@@ -691,8 +724,8 @@ function texBox(w: number, h: number, d: number): THREE.BoxGeometry {
   for (let i = 0; i < 8; i++) uv.setX(i, uv.getX(i) * d / w);
   return g;
 }
-const vcFlat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-const vcSmooth = new THREE.MeshLambertMaterial({ vertexColors: true });
+const vcFlat = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));   // T45 : pied assombri par le sol
+const vcSmooth = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true }));
 // Pierre de taille (revue T7) : bassins et plate-forme de l'obélisque. Créés ici, avant le matériau du sol : three.js trie les opaques
 // par numéro de matériau d'abord, et un mur dessiné après le sol laisse le coûteux shader du sol tourner sous lui (+15 % mesuré).
 const basinMat = new THREE.MeshLambertMaterial({ vertexColors: true }), vcStone = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -843,7 +876,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // --- Obélisque ---
   // Marches et plateforme de granit pâle, corniche grise, bande claire des appareils d'éclairage au pied du fût (T16 D-4)
   // (revue T7 : pierre de taille, appareil et teinte par bloc, dans le même draw call)
-  vcStone.onBeforeCompile = sh => stoneShader(sh, '1.0'); vcStone.customProgramCacheKey = () => 'vcStone';
+  vcStone.onBeforeCompile = sh => stoneShader(sh, '1.0'); vcStone.customProgramCacheKey = () => 'vcStone'; aoSol(vcStone);
   add(colored([[box(9.2, 0.5, 9.2, 0, 0.25, 0), 0xb4b0a6], [box(8, 0.5, 8, 0, 0.75, 0), 0xc2beb3], [box(4.6, 0.5, 4.6, 0, 5.45, 0), 0x9d9a94], [box(4.3, 0.12, 4.3, 0, 5.14, 0), 0x8a8782], [box(2.62, 0.2, 2.62, 0, 5.8, 0), 0xd8d6cf]]), vcStone);
   // Piédestal de granit gris : schémas de l'érection et inscriptions dorés (or métallique via le masque rugosité/métal)
   const ped = pedestalTextures();
@@ -885,7 +918,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const FS = (fountains[0] as { r: number }).r / 9.9;   // diamètre réel du bassin
   // mur du bassin : pierre de taille en cylindre autour de l'axe (blocs de 1 m d'arc, assises de 50 cm), même draw call (revue T7)
   basinMat.onBeforeCompile = sh => stoneShader(sh, '1.0', 'cyl', Math.round(9.9 * FS * Math.PI * 2));
-  basinMat.customProgramCacheKey = () => 'basin';
+  basinMat.customProgramCacheKey = () => 'basin'; aoSol(basinMat);
   const basin = basinGeo(FS), fMetal = fountainMetal(FS), fWater = waterGeo(FS), mouths: number[][] = [], curtains: THREE.BufferGeometry[] = [];
   for (const f of fountains) {
     add(basin, basinMat, f.x, 0, -f.y); add(fWater, water, f.x, 0, -f.y);
@@ -991,7 +1024,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     [box(0.1, 0.16, 0.08, -0.09, 1.1, 0), 0x8b8f91], [box(0.02, 0.05, 0.05, -0.145, 1.12, 0), 0xd8d4c4]]);
   const bhGeo = colored([[cyl(0.13, 0.15, 0.92, 9, 0, 0.46, 0), 0xe8e6e0], [cyl(0.135, 0.135, 0.12, 9, 0, 0.78, 0), 0xd86a1e], [cyl(0.15, 0.16, 0.06, 9, 0, 0.03, 0), 0x8e897f], [ball(0.13, 0, 0.92, 0, 1, 0.4, 1), 0xdcdad3]]);
   const propGeo = [postGeo, sigGeo, borneGeo, bhGeo, vaubanGeo()], propMat = [vcSmooth, vcFlat, vcSmooth, vcSmooth, vcFlat];
-  const slot = props.map(() => 0), meshes: THREE.InstancedMesh[] = [];
+  const slot = props.map(() => 0), meshes: THREE.InstancedMesh[] = [], SANS_TACHE = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let k = 0; k < propGeo.length; k++) {
     const ids = props.map((q, i) => q.kind === k ? i : -1).filter(i => i >= 0);
     ids.forEach((i, j) => { slot[i] = j; });
@@ -1000,6 +1033,17 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
       if (k === 2 && hash(i) < 0.1) { const a = hash(i + 7) * 6.28, t = 0.04 + hash(i + 3) * 0.06; return new THREE.Matrix4().compose(new THREE.Vector3(q.x, gy[i], -q.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), t), new THREE.Vector3(1, 1, 1)); }
       return T(q.x, gy[i], -q.y, q.h); }));
   }
+  // T45 : tache d'ombre portée des potelets et des bornes. Trop nombreux pour l'ombre dynamique (T36) et renversables, donc pas
+  // cuits dans le sol : une tache par objet debout, dans un seul maillage instancié (un draw call), effacée quand il tombe.
+  const PROP_H: Partial<Record<number, number>> = { [PK.POST]: 0.9, [PK.BORNE]: 0.9, [PK.MUSOIR]: 0.95 };   // hauteurs (m)
+  const nTaches = props.filter(p => PROP_H[p.kind]).length, propTache = props.map(() => -1), ombres = taches(nTaches + 2); ombres.im.name = 'ombres-mobilier'; scene.add(ombres.im);
+  // … et, dans le même maillage, le contact au pied des deux palais du nord (leur façade est hors de la texture du sol) : une bande
+  // estompée centrée sur le plan de façade, dont la moitié extérieure assombrit le trottoir sur 1,5 m.
+  [OSM_REF.north.westPalace, OSM_REF.north.eastPalace].forEach(([x0, x1], j) => { ombres.tuile.array[nTaches + j] = TACHE.BANDE;
+    ombres.im.setMatrixAt(nTaches + j, new THREE.Matrix4().makeScale(x1 - x0 + 2, 1, 3).setPosition((x0 + x1) / 2, 0, -OSM_REF.north.facadeY)); });
+  { const cap = Math.atan2(SH.dy, SH.dx); let k = 0;
+    props.forEach((p, i) => { const hp = PROP_H[p.kind]; if (!hp) return; const L = hp * SH.k, o = L / 2 - p.r;
+      ombres.im.setMatrixAt(propTache[i] = k++, new THREE.Matrix4().makeRotationY(cap).scale(new THREE.Vector3(L + 2 * p.r, 1, p.r * 2.6)).setPosition(p.x + SH.dx * o, gy[i], -p.y - SH.dy * o)); }); }
   // T36 : feux et barrières Vauban portent une ombre dynamique près du joueur (elle suit l'objet renversé, ce qu'une ombre cuite ne
   // ferait pas) ; pas les potelets ni les bornes, nombreux et fins : toutes leurs instances repasseraient dans la carte d'ombre.
   meshes[1].castShadow = meshes[4].castShadow = true;
@@ -1106,7 +1150,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
   for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05);
   // Rue au nord, bordée d'immeubles (toits, temple à colonnes au bout et rues voisines : lointain.ts)
-  for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), glazed(tex.street, orm.street, 44), sx * (RUE + 15), 12, zF - 20 - 140);
+  for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), aoSol(glazed(tex.street, orm.street, 44)), sx * (RUE + 15), 12, zF - 20 - 140);
   add(new THREE.PlaneGeometry(RUE * 2, 300 + WORLD.halfH + zF).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, (zF - 300 - WORLD.halfH) / 2);
 
   // --- Sud : quai, pont, fleuve, palais à colonnade sur l'autre rive ---
@@ -1208,7 +1252,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     // Une barrière (objet long) bascule par-dessus son pied, de travers au choc : direction ramenée sur sa normale.
     knockProp(i, dx, dy, now) { const q = props[i]; if (q.down) return;
       if (q.l > 0) { const nx = -Math.sin(q.h), ny = Math.cos(q.h), sd = dx * nx + dy * ny >= 0 ? 1 : -1; dx = nx * sd; dy = ny * sd; }
-      const d = Math.hypot(dx, dy) || 1; q.down = true; q.dx = dx / d; q.dy = dy / d; q.t0 = now; falling.push(i); },
+      const d = Math.hypot(dx, dy) || 1; q.down = true; q.dx = dx / d; q.dy = dy / d; q.t0 = now; falling.push(i);
+      if (propTache[i] >= 0) { ombres.im.setMatrixAt(propTache[i], SANS_TACHE); ombres.im.instanceMatrix.needsUpdate = true; } },
     update(t, px, py) {
       arms.update();
       // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller
@@ -1245,7 +1290,7 @@ export interface WalkerVisual { root: THREE.Group; body: THREE.Group; legL: THRE
 
 // Tache d'ombre : ellipse pleine à bord assez franc (T36 : soleil net), de la teinte des ombres peintes
 let _blob: THREE.CanvasTexture | null = null;
-export function blobTex(): THREE.CanvasTexture {
+function blobTex(): THREE.CanvasTexture {
   return _blob ??= canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 20, 32, 32, 31); gr.addColorStop(0, `rgba(${OMBRE_RGB},1)`); gr.addColorStop(1, `rgba(${OMBRE_RGB},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
 }
 function blobShadow(w: number, d: number, a = 0.5): THREE.Mesh {

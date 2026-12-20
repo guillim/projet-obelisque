@@ -18,7 +18,7 @@ import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
 import { OSM_ISLAND } from '@shared/map-data';
 import { BLOCKS, CLOSURE_BOXES, EDGE, GATE, ISLETS, PLAZA, pushFromProps, START_LINE, STATICS, stepClosures, WORLD } from '@shared/world';
-import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
+import { buildHeart, buildLabel, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { buildCrepes } from './crepes';
 import { inTruck, makeCrepes, seedCrepes, stepCrepes, truckFloor, VENDOR } from '@shared/crepes';
@@ -101,7 +101,7 @@ const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0
 // d'une action (T24) ; puis moi, les autres joueurs, la chanteuse et les spectateurs tout proches de la caméra (concert.ts)
 const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;
 const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 2, SLOT_SPEC = SLOT_MAX + 1;
-const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, blobTex(), SPEC_N + AMB_N);
+const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N);
 performance.mark('obelisque:personnes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
 const npcTrace: { out: { i: number; x: number; y: number; t: number } | null; in: { i: number; x: number; y: number; t: number } | null } = { out: null, in: null };

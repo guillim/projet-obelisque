@@ -9,7 +9,7 @@
 // et habitacle, feux (le rouge s'allume au freinage), roues (braquage et rotation par instance) ; plus un modèle lointain d'un seul
 // tenant, une ombre portée et les halos des feux. 14 draw calls pour les 18 voitures (41 avant).
 import * as THREE from 'three';
-import { blobTex } from './scene';
+import { CAISSE_MARGE, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, SH } from './soleil';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
@@ -583,7 +583,8 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   }));
   const white = new THREE.Color(1, 1, 1);
   for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
-  const shadow = mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.6 }), n); shadow.name = 'ombres-voitures';
+  // taches au sol : par voiture, un contact doux sous la caisse (T45) et, sans ombre dynamique, la tache d'ombre portée (T36) ; un seul draw call
+  const { im: shadow, tuile } = taches(n * 2); shadow.name = 'ombres-voitures'; shadow.count = 0; scene.add(shadow);
   // halos des feux (additifs), 4 par voiture ; les rouges s'intensifient au freinage
   const tex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d')!, gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
@@ -643,10 +644,13 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       // T36 : une voiture sans ombre dynamique (hors du niveau proche, qui seul la projette ; hors de sa portée ; ombre coupée par
       // le garde-fou) allonge sa tache du côté opposé au soleil, de la hauteur de la caisse × l'allongement des ombres.
       const ext = c.lod !== 2 || !OMBRE_CENTRE.on || Math.hypot(c.x - OMBRE_CENTRE.x, c.y - OMBRE_CENTRE.y) > OMBRE_DYN ? 1.35 * SH.k : 0, ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
-      p.set(ex / 2, 0, -ey / 2); q.identity(); tmp.compose(p, q, sz.set(L + Math.abs(ex), 1, W + Math.abs(ey))); shadow.setMatrixAt(shadow.count++, tmp.premultiply(base));
+      q.identity();
+      if (ext) { p.set(ex / 2, 0, -ey / 2); tmp.compose(p, q, sz.set(L + Math.abs(ex), 1, W + Math.abs(ey))); tuile.array[shadow.count] = TACHE.OMBRE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(base)); }
+      // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher) : la voiture est posée, ombre dynamique ou non
+      p.set((sp.xF + sp.xR) / 2, 0, 0); tmp.compose(p, q, sz.set(L - 0.7 + 2 * CAISSE_MARGE, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(base));
     }
     for (const mm of M) for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
-    shadow.instanceMatrix.needsUpdate = true;
+    shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
   }
   const prev = scene.onBeforeRender;
   scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); };
