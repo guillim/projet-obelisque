@@ -1,0 +1,166 @@
+// T48 : relief des façades proches des deux palais nord. Repère d'un palais : origine au pied de la façade sur son axe,
+// plan des arcades à z = 0, +z vers la place. Le niveau lointain (boîte des arcades, plan de la loggia à fenêtres peintes) ne change
+// pas ; de près (même bascule que les encadrements de T7) :
+//  - les 17 arcades du soubassement sont percées : embrasure de 1,6 m (piédroits et intrados en pierre, assombris vers le fond)
+//    et fond peint (la même texture, lue au même endroit qu'avant : le fond garde sa porte sombre et sa lueur) ;
+//  - les 26 fenêtres de l'étage noble et de la mezzanine sont percées dans le mur de la loggia : vitre en retrait de 30 / 20 cm,
+//    tableaux en pierre, chambranles ;
+//  - pilastres sur le mur de la loggia derrière chaque colonne, balustrade à balustres tournés entre les colonnes.
+// Sans texture nouvelle : la pierre est en couleurs de sommet (calcaire photo T52 par projection en espace monde), les murs percés
+// gardent les UV de la face qu'ils remplacent (pierre T52 en espace monde aussi).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+type V3 = [number, number, number];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** Triangles à plat, normale par face, couleur par sommet ; le sens est choisi pour que la face regarde `n`. */
+class Maille {
+  p: number[] = []; n: number[] = []; c: number[] = []; uv: number[] = [];
+  constructor(private uvDe: ((p: V3) => [number, number]) | null = null) {}
+  tri(a: V3, b: V3, d: V3, n: V3, col: [V3, V3, V3] | null = null): void {
+    const k = cross(sub(b, a), sub(d, a)), s = k[0] * n[0] + k[1] * n[1] + k[2] * n[2];
+    const pts = s >= 0 ? [a, b, d] : [a, d, b], cs = col ? (s >= 0 ? col : [col[0], col[2], col[1]]) : null;
+    const l = Math.hypot(k[0], k[1], k[2]) || 1, nn = (s >= 0 ? k : [-k[0], -k[1], -k[2]]).map(v => v / l);
+    pts.forEach((q, i) => { this.p.push(...q); this.n.push(...nn); if (cs) this.c.push(...cs[i]); if (this.uvDe) this.uv.push(...this.uvDe(q)); });
+  }
+  quad(a: V3, b: V3, d: V3, e: V3, n: V3, ca?: V3, cb?: V3): void {   // a-b-d-e dans l'ordre du pourtour ; ca sur a et e, cb sur b et d
+    const A = ca ?? null, B = cb ?? ca ?? null;
+    this.tri(a, b, d, n, A && B ? [A, B, B] : null); this.tri(a, d, e, n, A && B ? [A, B, A] : null);
+  }
+  geo(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    if (this.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    if (this.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    return g;
+  }
+}
+const rgb = (hex: number): V3 => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+const fonce = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
+
+/** Plan z = cte percé de trous (contours [x, y]), UV donnés par `uvDe`, normale +z. */
+function percee(x0: number, x1: number, y0: number, y1: number, z: number, trous: [number, number][][], uvDe: (p: V3) => [number, number]): THREE.BufferGeometry {
+  const c: [number, number][] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], hs = trous.map(h => [...h].reverse() as [number, number][]), pts = [...c, ...hs.flat()];
+  const tri = THREE.ShapeUtils.triangulateShape(c.map(([x, y]) => new THREE.Vector2(x, y)), hs.map(h => h.map(([x, y]) => new THREE.Vector2(x, y))));
+  const m = new Maille(uvDe);
+  for (const [i, j, k] of tri) m.tri([...pts[i], z] as V3, [...pts[j], z] as V3, [...pts[k], z] as V3, [0, 0, 1]);
+  return m.geo();
+}
+
+// --- Arcades du soubassement (même dessin que la texture `arcadeTexture` : 17 travées sur 96 m, 7 m de haut) ---
+const ARC = { n: 17, w: 96, h: 7, r: 1.544, yc: 4.594, prof: 1.6, seg: 8 };
+const arcX = (i: number) => -ARC.w / 2 + (i + 0.5) * ARC.w / ARC.n;
+function contourArc(x: number): [number, number][] {
+  const pts: [number, number][] = [[x - ARC.r, -0.1], [x + ARC.r, -0.1]];
+  for (let s = 0; s <= ARC.seg; s++) { const a = Math.PI * s / ARC.seg; pts.push([x + ARC.r * Math.cos(a), ARC.yc + ARC.r * Math.sin(a)]); }
+  return pts;
+}
+/** Face avant percée et fonds des arcades (matériau de la texture des arcades, UV de la face avant de `texBox(96, 7, 20)`). */
+export function arcadesMur(): THREE.BufferGeometry {
+  const uvDe = (p: V3): [number, number] => [(p[0] + ARC.w / 2) / ARC.w, p[1] / ARC.h];
+  const fonds = new Maille(uvDe);
+  for (let i = 0; i < ARC.n; i++) {
+    const c = contourArc(arcX(i)), z = -ARC.prof, b0: V3 = [c[0][0], c[0][1], z];
+    for (let k = 1; k + 1 < c.length; k++) fonds.tri(b0, [c[k][0], c[k][1], z], [c[k + 1][0], c[k + 1][1], z], [0, 0, 1]);
+  }
+  return mergeGeometries([percee(-ARC.w / 2, ARC.w / 2, -0.3, ARC.h, 0, Array.from({ length: ARC.n }, (_, i) => contourArc(arcX(i))), uvDe), fonds.geo()])!;
+}
+
+// --- Loggia de l'étage noble (plan 70 × 12,6 m à z = -6, centré à 13,3 m ; 13 travées de la texture `loggiaTexture`) ---
+const LOG = { n: 13, w: 70, h: 12.6, yc: 13.3, z: -6 };
+const logX = (i: number) => -LOG.w / 2 + (i + 0.5) * LOG.w / LOG.n;
+// [demi-largeur, bas, haut, retrait] : grande baie et mezzanine, calées sur les vitres peintes (LOGGIA_GLASS)
+const BAIES: [number, number, number, number][] = [[0.925, 8.28, 13.45, 0.3], [0.82, 15.17, 17.88, 0.2]];
+const logUv = (p: V3): [number, number] => [(p[0] + LOG.w / 2) / LOG.w, (p[1] - LOG.yc + LOG.h / 2) / LOG.h];
+/** Mur de la loggia percé et vitres en retrait (matériau vitré de la loggia, mêmes UV que le plan d'origine). */
+export function loggiaMur(): THREE.BufferGeometry {
+  const trous: [number, number][][] = [], vitres = new Maille(logUv);
+  for (let i = 0; i < LOG.n; i++) for (const [hw, y0, y1, r] of BAIES) {
+    const x = logX(i), z = LOG.z - r;
+    trous.push([[x - hw, y0], [x + hw, y0], [x + hw, y1], [x - hw, y1]]);
+    vitres.quad([x - hw, y0, z], [x + hw, y0, z], [x + hw, y1, z], [x - hw, y1, z], [0, 0, 1]);
+  }
+  return mergeGeometries([percee(-LOG.w / 2, LOG.w / 2, LOG.yc - LOG.h / 2, LOG.yc + LOG.h / 2, LOG.z, trous, logUv), vitres.geo()])!;
+}
+
+/** Profil de balustre tourné (vase à panse basse), 6 pans, 0,7 m. */
+function balustre(): THREE.BufferGeometry {
+  const prof: [number, number][] = [[0.075, 0], [0.12, 0.2], [0.1, 0.36], [0.05, 0.58], [0.085, 0.7]];
+  return new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 6).toNonIndexed();
+}
+
+/** Pierre du relief proche d'un palais (couleurs de sommet, normales par face) : embrasures des arcades, tableaux et chambranles des
+ *  fenêtres de la loggia, pilastres, balustrade entre les colonnes, balcon des pavillons d'about sur consoles. `cols` : abscisses des
+ *  colonnes de la loggia ; `bouts` : bords intérieurs des pavillons d'about ; `about` : axes des pavillons d'about (4 colonnes à 3,6 m). */
+export function reliefPierre(cols: number[], bouts: number, about: number[]): THREE.BufferGeometry {
+  const m = new Maille(), P = rgb(0xd9d0bb), PF = fonce(P, 0.42), CH = rgb(0xe4dcc8), TAB = fonce(P, 0.78);   // pierre crème (B113)
+  // embrasures des arcades : piédroits et intrados, du nu de la façade (couleur pierre) au fond (assombri : l'arcade est une galerie)
+  for (let i = 0; i < ARC.n; i++) {
+    const c = contourArc(arcX(i)), z0 = 0, z1 = -ARC.prof, x = arcX(i);
+    const j = (a: [number, number], b: [number, number]) => {
+      const mid: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], n: V3 = [x - mid[0], (a[1] > ARC.yc - 0.01 ? ARC.yc : mid[1]) - mid[1], 0];
+      m.quad([a[0], a[1], z0], [a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], z0], n, P, PF);
+    };
+    j(c[0], [c[0][0], ARC.yc]); j([c[1][0], ARC.yc], c[1]);   // piédroits (de -0,1 à la naissance)
+    for (let k = 2; k + 1 < c.length; k++) j(c[k], c[k + 1]);
+  }
+  // fenêtres de la loggia : tableaux (4 faces vers l'intérieur de la baie) et chambranle saillant de 8 cm
+  const boite = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, col: V3) => {
+    const f: [V3, V3, V3, V3, V3][] = [
+      [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]],
+      [[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [1, 0, 0]], [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0]],
+      [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]]];
+    for (const [a, b, d, e, n] of f) m.quad(a, b, d, e, n, col);
+  };
+  for (let i = 0; i < LOG.n; i++) for (const [hw, y0, y1, r] of BAIES) {
+    const x = logX(i), z0 = LOG.z, z1 = LOG.z - r;
+    m.quad([x - hw, y0, z0], [x - hw, y0, z1], [x - hw, y1, z1], [x - hw, y1, z0], [1, 0, 0], CH, TAB);
+    m.quad([x + hw, y0, z0], [x + hw, y0, z1], [x + hw, y1, z1], [x + hw, y1, z0], [-1, 0, 0], CH, TAB);
+    m.quad([x - hw, y1, z0], [x - hw, y1, z1], [x + hw, y1, z1], [x + hw, y1, z0], [0, -1, 0], CH, TAB);
+    m.quad([x - hw, y0, z0], [x - hw, y0, z1], [x + hw, y0, z1], [x + hw, y0, z0], [0, 1, 0], CH, TAB);
+    const e = 0.2, zc = LOG.z + 0.08;   // chambranle : montants et linteau (l'appui et la corniche de T7 sont déjà là pour la grande baie)
+    boite(x - hw - e, x - hw, y0, y1, LOG.z, zc, CH); boite(x + hw, x + hw + e, y0, y1, LOG.z, zc, CH);
+    if (r < 0.25) { boite(x - hw - e, x + hw + e, y1, y1 + e, LOG.z, zc, CH); boite(x - hw - e, x + hw + e, y0 - e, y0, LOG.z, zc, CH); }
+  }
+  // pilastres sur le mur de la loggia, face à chaque colonne (fût, base, chapiteau)
+  for (const x of cols) {
+    boite(x - 0.42, x + 0.42, 7.3, 19.4, LOG.z, LOG.z + 0.16, P);
+    boite(x - 0.52, x + 0.52, 7.3, 7.75, LOG.z, LOG.z + 0.24, CH); boite(x - 0.55, x + 0.55, 18.75, 19.4, LOG.z, LOG.z + 0.26, CH);
+  }
+  // balustrades entre les colonnes : socle, balustres, tablette ; celle de la loggia va jusqu'aux pavillons d'about
+  const yS = 7.33, hS = 0.16, hB = 0.7, hT = 0.16, pas = 0.3, b = balustre(), geos: THREE.BufferGeometry[] = [];
+  const balustrade = (xc: number[], zb: number) => {
+    const xs = xc.flatMap(x => [x - 0.875, x + 0.875]).slice(1, -1);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const a = xs[k], c = xs[k + 1], n = Math.max(1, Math.floor((c - a - 0.2) / pas));
+      boite(a, c, yS, yS + hS, zb - 0.24, zb + 0.24, CH); boite(a, c, yS + hS + hB, yS + hS + hB + hT, zb - 0.27, zb + 0.27, CH);
+      for (let q = 0; q < n; q++) geos.push(b.clone().translate(a + (c - a) * (q + 0.5) / n, yS + hS, zb));
+    }
+  };
+  balustrade([-bouts - 0.875, ...cols, bouts + 0.875], -1.0);
+  // pavillons d'about : balcon sur consoles qui porte leurs quatre colonnes engagées (avant : bases en l'air devant les arcades)
+  for (const ex of about) {
+    boite(ex - 6.5, ex + 6.5, 6.98, yS, 0, 1.95, P);
+    for (let k = -1.5; k <= 1.5; k++) { const x = ex + k * 3.6; boite(x - 0.3, x + 0.3, 6.1, 6.98, 0, 1.6, CH); boite(x - 0.24, x + 0.24, 5.5, 6.1, 0, 0.7, CH); }
+    balustrade([-1.5, -0.5, 0.5, 1.5].map(k => ex + k * 3.6), 1.1);
+  }
+  const bal = mergeGeometries(geos)!, nb = bal.attributes.position.count, cb = new Float32Array(nb * 3);
+  for (let i = 0; i < nb; i++) cb.set(CH, i * 3);
+  bal.setAttribute('color', new THREE.BufferAttribute(cb, 3)); bal.deleteAttribute('uv'); bal.computeVertexNormals();
+  return mergeGeometries([m.geo(), bal])!;
+}
+
+/** Corniche moulurée (profil extrudé sur toute la longueur) : filet, quart-de-rond, larmier, doucine. Repère : nu de la frise à z = 0. */
+export function corniche(long: number, y0: number): THREE.BufferGeometry {
+  const prof: [number, number][] = [[0, 0], [0.1, 0.05], [0.1, 0.14], [0.3, 0.32], [0.55, 0.36], [0.55, 0.62], [0.62, 0.66], [0.78, 0.88], [0.78, 0.98], [0, 0.98]];
+  const s = new THREE.Shape(prof.map(([z, y]) => new THREE.Vector2(z, y + y0)));
+  return new THREE.ExtrudeGeometry(s, { depth: long, bevelEnabled: false, curveSegments: 1 }).rotateY(-Math.PI / 2).translate(long / 2, 0, 0);
+}
+
+/** Moulure carrée à 4 pans (tour de 45°) pour les guérites : profil [demi-côté, hauteur], normales par face. */
+export function mouluresCarrees(prof: [number, number][]): THREE.BufferGeometry {
+  const g = new THREE.LatheGeometry(prof.map(([h, y]) => new THREE.Vector2(h * Math.SQRT2, y)), 4, Math.PI / 4).toNonIndexed();
+  g.computeVertexNormals(); return g;
+}

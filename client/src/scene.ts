@@ -17,6 +17,7 @@ import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
 import { OMBRE_CENTRE, OMBRE_RGB, SH } from './soleil';
 import { HD_SOL_NORMALE, HD_SOL_PARS, HD_SOL_RUGOSITE, hdInscrire, hdMonu, hdMurShader, hdSolCouleur, hdU } from './hd';
 import { aoSol, TACHE, taches } from './contact';
+import { arcadesMur, corniche, loggiaMur, mouluresCarrees, reliefPierre } from './facades';
 import { basinGeo, candelabra, candelabraFar, consoleLantern, curtainGeo, curtainTexture, fountainMetal, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
@@ -554,20 +555,20 @@ function envTexture(sky: THREE.CanvasTexture): THREE.CanvasTexture {
   t.mapping = THREE.EquirectangularReflectionMapping; return t;
 }
 
-const STONE = '#dcc9a0';
+const STONE = '#d4cab3';
 function stoneBase(g: G, w: number, h: number, color = STONE, seed = 2): void { g.fillStyle = color; g.fillRect(0, 0, w, h); speckle(g, w, h, w * h / 60, 0.035, seed); }
 
 // Une travée du soubassement : bossages et arcade en plein cintre.
 function arcadeTexture(): THREE.CanvasTexture {
   const t = canvasTex(256, 320, (g, w, h) => {
-    stoneBase(g, w, h, '#d2be94');
+    stoneBase(g, w, h, '#cabfa8');
     g.strokeStyle = 'rgba(90,70,40,0.45)'; g.lineWidth = 3;
     for (let y = 0; y <= h; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     for (let j = 0; j < 8; j++) for (let i = 0; i < 3; i++) { const x = (i + (j % 2) * 0.5) * w / 2.5; g.beginPath(); g.moveTo(x, j * 40); g.lineTo(x, j * 40 + 40); g.stroke(); }
     const ax = w / 2, aw = 70, top = 96;
     const ins = g.createLinearGradient(0, top - aw, 0, h); ins.addColorStop(0, '#17131c'); ins.addColorStop(1, '#3a3038');
     g.fillStyle = ins; g.beginPath(); g.moveTo(ax - aw, h); g.lineTo(ax - aw, top + aw * 0.2); g.arc(ax, top + aw * 0.2, aw, Math.PI, 0); g.lineTo(ax + aw, h); g.closePath(); g.fill();
-    g.strokeStyle = '#ead9b4'; g.lineWidth = 7; g.stroke();
+    g.strokeStyle = '#e3d9c5'; g.lineWidth = 7; g.stroke();
     g.fillStyle = 'rgba(255,225,160,0.16)'; g.fillRect(ax - aw + 12, h - 150, aw * 2 - 24, 150);       // lueur intérieure
     const ao = g.createLinearGradient(0, h - 50, 0, h); ao.addColorStop(0, 'rgba(40,25,40,0)'); ao.addColorStop(1, 'rgba(40,25,40,0.45)');
     g.fillStyle = ao; g.fillRect(0, h - 50, w, 50);
@@ -584,12 +585,12 @@ const VITRE = ['#7f8c99', '#98a6b2', '#6d7884'];
 // Une travée de l'étage noble : mur (sombre s'il est en retrait derrière la colonnade), haute fenêtre et mezzanine.
 function loggiaTexture(dark: boolean): THREE.CanvasTexture {
   const t = canvasTex(256, 512, (g, w, h) => {
-    stoneBase(g, w, h, dark ? '#a8946f' : '#d6c298', 4);
+    stoneBase(g, w, h, dark ? '#a09581' : '#cec3ac', 4);
     const win = (y: number, hh: number, ww: number, arch: boolean) => {
-      g.fillStyle = '#e6d6b0'; g.fillRect(w / 2 - ww / 2 - 9, y - 9, ww + 18, hh + 14);
+      g.fillStyle = '#dfd6c1'; g.fillRect(w / 2 - ww / 2 - 9, y - 9, ww + 18, hh + 14);
       const gl = g.createLinearGradient(0, y, 0, y + hh); gl.addColorStop(0, VITRE[0]); gl.addColorStop(0.6, VITRE[1]); gl.addColorStop(1, VITRE[2]);
       g.fillStyle = gl; g.fillRect(w / 2 - ww / 2, y, ww, hh);
-      if (arch) { g.fillStyle = '#e6d6b0'; g.beginPath(); g.moveTo(w / 2 - ww / 2 - 16, y - 9); g.lineTo(w / 2, y - 34); g.lineTo(w / 2 + ww / 2 + 16, y - 9); g.closePath(); g.fill(); }
+      if (arch) { g.fillStyle = '#dfd6c1'; g.beginPath(); g.moveTo(w / 2 - ww / 2 - 16, y - 9); g.lineTo(w / 2, y - 34); g.lineTo(w / 2 + ww / 2 + 16, y - 9); g.closePath(); g.fill(); }
       g.strokeStyle = 'rgba(235,225,200,0.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2, y + hh);
       for (let k = 1; k < 4; k++) { g.moveTo(w / 2 - ww / 2, y + hh * k / 4); g.lineTo(w / 2 + ww / 2, y + hh * k / 4); } g.stroke();
       g.fillStyle = 'rgba(255,236,190,0.18)'; g.fillRect(w / 2 - ww / 2, y, ww * 0.45, hh);
@@ -605,13 +606,13 @@ function loggiaTexture(dark: boolean): THREE.CanvasTexture {
 // Immeubles de rapport le long de la rue : rangées de fenêtres, balcons filants, combles.
 function streetTexture(): THREE.CanvasTexture {
   const t = canvasTex(256, 512, (g, w, h) => {
-    stoneBase(g, w, h, '#d8c7a2', 9);
+    stoneBase(g, w, h, '#d1c7b3', 9);
     g.fillStyle = '#6a6e80'; g.fillRect(0, 0, w, 70);                                               // comble en zinc
     for (let j = 0; j < 5; j++) for (let i = 0; i < 2; i++) {
       const x = 36 + i * 128, y = 96 + j * 82, hh = j === 4 ? 64 : 58;
       g.fillStyle = j === 4 ? '#2a2630' : VITRE[1]; g.fillRect(x, y, 56, hh);
       g.fillStyle = 'rgba(255,230,170,0.15)'; g.fillRect(x, y, 24, hh);
-      g.strokeStyle = '#efe2c2'; g.lineWidth = 4; g.strokeRect(x - 3, y - 3, 62, hh + 6);
+      g.strokeStyle = '#e9e2d1'; g.lineWidth = 4; g.strokeRect(x - 3, y - 3, 62, hh + 6);
     }
     g.fillStyle = '#2b2730'; for (const y of [176, 422]) g.fillRect(0, y, w, 5);                     // balcons
     g.fillStyle = 'rgba(70,55,35,0.35)'; g.fillRect(0, 70, w, 6);
@@ -768,7 +769,7 @@ function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.B
 // 15 à 30 cm : la vitre peinte se lit en retrait et les faces de côté prennent l'ombrage. Mezzanine laissée peinte
 // (chambranles, consoles et cadres de mezzanine retirés pour le coût d'image ; l'encadrement peint suffit).
 function windowFrames(): Part[] {
-  const P: Part[] = [], F = 0xe8d8b2, Z = 4;
+  const P: Part[] = [], F = 0xe1d8c3, Z = 4;
   const pediment = new THREE.CylinderGeometry(1, 1, 0.3, 3, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2);
   for (let i = 0; i < 13; i++) {
     const x = -35 + (i + 0.5) * 70 / 13;
@@ -779,7 +780,7 @@ function windowFrames(): Part[] {
   // archivoltes des 17 arcades du soubassement (façade à z = +10), clé saillante
   for (let i = 0; i < 17; i++) {
     const x = -48 + (i + 0.5) * 96 / 17;
-    P.push([new THREE.TorusGeometry(1.62, 0.1, 3, 5, Math.PI).scale(1, 1, 0.8).translate(x, 4.59, 10.04), 0xe8d8b2], [box(0.36, 0.5, 0.2, x, 6.3, 10.08), 0xe8d8b2]);
+    P.push([new THREE.TorusGeometry(1.62, 0.1, 3, 5, Math.PI).scale(1, 1, 0.8).translate(x, 4.59, 10.04), 0xe1d8c3], [box(0.36, 0.5, 0.2, x, 6.3, 10.08), 0xe1d8c3]);
   }
   return P;
 }
@@ -824,7 +825,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     mat.customProgramCacheKey = () => 'vitres'; mat.name = 't38-vitres'; return hdInscrire(mat, 'mur'); };
   const rep = (t: THREE.CanvasTexture, n: number) => { const c = t.clone(); c.repeat.x = n; c.needsUpdate = true; return c; };
   const lam = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o });
-  const stone = lam(0xe2d0a8), slate = lam(0x596074);
+  const stone = lam(0xdad0ba), slate = lam(0x596074);
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, ry = 0) => {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); return m;
   };
@@ -968,11 +969,13 @@ ${hdSolCouleur(WORLD.halfW * 2, WORLD.halfH * 2)}
   // T16 D-5 : portes blanches à losanges, petites fenêtres, médaillons ovales à couronne sur les flancs ; patine calculée dans le
   // shader (croûtes noires, coulures sous la corniche, mousse au socle). Lille et Strasbourg (nord-est et est) sont restaurées,
   // claires ; les six autres sont noircies. Un attribut instancié porte la salissure : toujours un seul draw call.
-  const W8 = 0xeeece6, DK = 0x4a4a48, LZ = 0x9a9890, MED = 0xd8c8a2, LAU = 0x8f8a6a;
-  const pavParts: [THREE.BufferGeometry, number][] = [[box(7.4, 0.6, 7.4, 0, 0.3, 0), 0xc9b68e], [box(6.6, 4.6, 6.6, 0, 2.9, 0), 0xe0cea6], [box(5.2, 3.2, 0.1, 0, 2.9, 3.31), 0xc7b48c], [box(5.2, 3.2, 0.1, 0, 2.9, -3.31), 0xc7b48c],
-    [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xc7b48c], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xc7b48c], [box(7.6, 0.5, 7.6, 0, 5.45, 0), 0xd3c198], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xe0cea6],
+  const W8 = 0xeeece6, DK = 0x4a4a48, LZ = 0x9a9890, MED = 0xd1c8b3, LAU = 0x8f8a6a;
+  const pavParts: [THREE.BufferGeometry, number][] = [[mouluresCarrees([[3.7, 0], [3.7, 0.42], [3.55, 0.52], [3.45, 0.6], [3.3, 0.66]]), 0xc1b7a1], [box(6.6, 4.6, 6.6, 0, 2.9, 0), 0xd8ceb8], [box(5.2, 3.2, 0.1, 0, 2.9, 3.31), 0xbfb59f], [box(5.2, 3.2, 0.1, 0, 2.9, -3.31), 0xbfb59f],
+    [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xbfb59f], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xbfb59f], 
+    // T48 : corniche moulurée (filet, quart-de-rond, larmier, doucine) au lieu d'une dalle
+    [mouluresCarrees([[3.3, 5.08], [3.42, 5.14], [3.42, 5.22], [3.6, 5.38], [3.8, 5.42], [3.8, 5.62], [3.86, 5.66], [3.86, 5.72], [2.2, 5.72]]), 0xcbc1ab], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xd8ceb8],
     // porte côté place : chambranle, battants blancs à panneaux losangés, imposte
-    [box(0.08, 2.75, 1.75, 3.37, 1.97, 0), 0xb8a580], [box(0.06, 2.45, 1.4, 3.42, 1.83, 0), W8], [box(0.04, 0.5, 1.3, 3.44, 2.95, 0), DK],
+    [box(0.08, 2.75, 1.75, 3.37, 1.97, 0), 0xb0a691], [box(0.06, 2.45, 1.4, 3.42, 1.83, 0), W8], [box(0.04, 0.5, 1.3, 3.44, 2.95, 0), DK],
     ...[-0.36, 0.36].flatMap(z => [1.2, 2.15].map((y): [THREE.BufferGeometry, number] => [new THREE.BoxGeometry(0.03, 0.42, 0.42).rotateX(Math.PI / 4).translate(3.46, y, z), LZ])),
     [box(0.03, 2.45, 0.04, 3.46, 1.83, 0), LZ],
     // petites fenêtres carrées sur la face arrière, médaillon ovale à couronne de laurier sur les flancs
@@ -1138,16 +1141,23 @@ ${hdSolCouleur(WORLD.halfW * 2, WORLD.halfH * 2)}
 
   // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
   const zF = -OSM_REF.north.facadeY, PAL = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2, RUE = EDGE.royaleHalf;   // plan de façade, axe des palais, demi-largeur de la rue Royale
-  const colGeo = colored([[cyl(0.62, 0.72, 11.2, 14, 0, 6.2, 0), 0xeadbb6], [box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xdccaa2], [box(1.7, 0.7, 1.7, 0, 12.15, 0), 0xe2d2ab], [cyl(0.8, 0.62, 0.4, 14, 0, 11.6, 0), 0xdccaa2]]);
+  const colGeo = colored([[cyl(0.62, 0.72, 11.2, 14, 0, 6.2, 0), 0xe3dbc7], [box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xd4cab4], [box(1.7, 0.7, 1.7, 0, 12.15, 0), 0xdbd2bd], [cyl(0.8, 0.62, 0.4, 14, 0, 11.6, 0), 0xd4cab4]]);
+  const loin: THREE.Mesh[] = [], pres: THREE.Mesh[] = [];   // T48 : faces lointaines et proches des palais, échangées à 45 m du plan de façade
   const cols: THREE.Matrix4[] = [], pedGeo = new THREE.CylinderGeometry(9.2, 9.2, 1.2, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 0.36, 1);
   for (const sx of [-1, 1]) {
     const cx = sx * PAL;
     { const arc = lam(0xffffff, { map: rep(tex.arcade, 17) }); arc.onBeforeCompile = sh => hdMurShader(sh, false); arc.customProgramCacheKey = () => 'arcades';
-      add(texBox(96, 7, 20), hdInscrire(arc, 'mur'), cx, 3.5, zF - 10); }
+      hdInscrire(arc, 'mur'); loin.push(add(texBox(96, 7, 20), arc, cx, 3.5, zF - 10));
+      // T48 : de près, la même boîte sans sa face avant (ni dessous), remplacée par la face percée des arcades et leurs fonds
+      const bx = texBox(96, 7, 20).translate(0, 3.5, -10), ix = bx.index!.array; bx.setIndex([...ix.slice(0, 18), ...ix.slice(30)]);
+      pres.push(add(mergeGeometries([bx.toNonIndexed(), arcadesMur()])!, arc, cx, 0, zF)); }
     // étage noble en retrait : seule la face avant se voit (côtés dans les pavillons d'about, dessus sous le toit) ; un plan au lieu d'une
     // boîte évite de rastériser ses autres faces avec le matériau vitré, plus cher (T7, compense le relief des fenêtres)
-    add(new THREE.PlaneGeometry(70, 12.6), glazed(tex.loggia, orm.loggia, 13), cx, 13.3, zF - 6);
-    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe6d6b0], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd2c098], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xcdb98f], ]), vcFlatP, cx, 0, zF - 10);
+    { const vit = glazed(tex.loggia, orm.loggia, 13);
+      loin.push(add(new THREE.PlaneGeometry(70, 12.6), vit, cx, 13.3, zF - 6));
+      pres.push(add(loggiaMur(), vit, cx, 0, zF)); }   // T48 : fenêtres percées, vitres en retrait
+    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xdfd6c1], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xcac0aa], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xc5baa3],
+      [corniche(97.6, 21.0).translate(0, 0, 10.8), 0xdfd6c1]]), vcFlatP, cx, 0, zF - 10);   // T48 : corniche moulurée sur la frise
     add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
     for (const ex of [-41, 41]) {
       add(new THREE.BoxGeometry(14, 12.6, 20.4), glazed(tex.wall, orm.loggia, 3), cx + ex, 13.3, zF - 10);
@@ -1159,9 +1169,12 @@ ${hdSolCouleur(WORLD.halfW * 2, WORLD.halfH * 2)}
   inst(colGeo, vcSmoothP, cols);
   // Encadrements de fenêtres, frontons et archivoltes (T7) : un maillage pour les deux palais, montré seulement quand le joueur est à
   // moins de 45 m du plan de façade ; au-delà, la façade plate d'avant (le relief ne s'y lit plus). 1 draw call de près, 0 de loin.
-  const frames = add(mergeGeometries([-1, 1].map(sx => colored(windowFrames()).translate(sx * PAL, 0, zF - 10)))!, vcFlatP);
+  // T48 : dans le même maillage, la pierre du relief proche (embrasures, tableaux, chambranles, pilastres, balustrade de la loggia)
+  const logCols = Array.from({ length: 12 }, (_, i) => -30.25 + i * 5.5);
+  const frames = add(mergeGeometries([-1, 1].flatMap(sx => [colored(windowFrames()).translate(sx * PAL, 0, zF - 10), reliefPierre(logCols, 34, [-41, 41]).translate(sx * PAL, 0, zF)]))!, vcFlatP);
   frames.renderOrder = -1;   // dessinés avant la loggia vitrée : le test de profondeur lui épargne les pixels qu'ils couvrent
-  lods.push((_px, py) => { frames.visible = py > OSM_REF.north.facadeY - 45; });
+  frames.name = 't48-relief';
+  lods.push((_px, py) => { const p = py > OSM_REF.north.facadeY - 45; frames.visible = p; for (const m of pres) m.visible = p; for (const m of loin) m.visible = !p; });
   // Relief : piles entre les arcades, modillons sous la corniche, lucarnes et cheminées sur le comble, balustres au faîte
   const piers: THREE.Matrix4[] = [], mods: THREE.Matrix4[] = [], dorm: THREE.Matrix4[] = [], chim: THREE.Matrix4[] = [];
   for (const sx of [-1, 1]) {
@@ -1171,11 +1184,11 @@ ${hdSolCouleur(WORLD.halfW * 2, WORLD.halfH * 2)}
     for (let x = -36; x <= 36; x += 8) dorm.push(T(cx + x, 22.2, zF - 3.6));
     for (let x = -40; x <= 40; x += 16) chim.push(T(cx + x, 25.6, zF - 12));
   }
-  inst(colored([[box(0.9, 6.9, 0.5, 0, 3.45, 0), 0xdccaa2], [box(1.15, 0.35, 0.62, 0, 5.2, 0), 0xe6d6b0], [box(1.1, 0.5, 0.6, 0, 0.25, 0), 0xc4b088]]), vcFlatP, piers);
-  inst(box(0.42, 0.34, 0.6), lam(0xdccaa2), mods);
-  inst(colored([[box(1.9, 2.0, 1.6, 0, 1.0, 0), 0xe0d0aa], [box(1.1, 1.3, 0.1, 0, 1.0, 0.8), 0x2c3848], [box(2.2, 0.3, 1.9, 0, 2.1, 0), 0x596074]]), vcFlatP, dorm);
-  inst(colored([[box(2.6, 3.2, 1.2, 0, 1.6, 0), 0xcdbb96], [box(2.8, 0.25, 1.4, 0, 3.3, 0), 0xb9a680], [cyl(0.22, 0.25, 0.7, 6, -0.8, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0.8, 3.75, 0), 0xa8563e]]), vcFlatP, chim);
-  const balTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e6d6b0'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 10, w, 10);
+  inst(colored([[box(0.9, 6.9, 0.5, 0, 3.45, 0), 0xd4cab4], [box(1.15, 0.35, 0.62, 0, 5.2, 0), 0xdfd6c1], [box(1.1, 0.5, 0.6, 0, 0.25, 0), 0xbcb19b]]), vcFlatP, piers);
+  inst(box(0.42, 0.34, 0.6), lam(0xd4cab4), mods);
+  inst(colored([[box(1.9, 2.0, 1.6, 0, 1.0, 0), 0xd9d0bb], [box(1.1, 1.3, 0.1, 0, 1.0, 0.8), 0x2c3848], [box(2.2, 0.3, 1.9, 0, 2.1, 0), 0x596074]]), vcFlatP, dorm);
+  inst(colored([[box(2.6, 3.2, 1.2, 0, 1.6, 0), 0xc5bca7], [box(2.8, 0.25, 1.4, 0, 3.3, 0), 0xb1a792], [cyl(0.22, 0.25, 0.7, 6, -0.8, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0.8, 3.75, 0), 0xa8563e]]), vcFlatP, chim);
+  const balTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#dfd6c1'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 10, w, 10);
     for (let i = 0; i < 4; i++) { const x = i * 16 + 8; g.beginPath(); g.moveTo(x - 2.5, 9); g.quadraticCurveTo(x - 7, 30, x - 3, 44); g.lineTo(x - 2.5, 54); g.lineTo(x + 2.5, 54); g.lineTo(x + 3, 44); g.quadraticCurveTo(x + 7, 30, x + 2.5, 9); g.fill(); } });
   balTex.wrapS = THREE.RepeatWrapping; balTex.repeat.x = 60;
   const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
