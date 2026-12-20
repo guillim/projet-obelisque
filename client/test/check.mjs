@@ -50,6 +50,7 @@ const STEPS = [
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze
   { name: 'hd', cmd: node('hd') },   // T52 : paquet de textures photo (sert la page en http : port HD_PORT, défaut 2671)
   { name: 't47', cmd: node('t47'), cap: true },   // voiture détaillée : planches qa/t47/ et 8 contrôles
+  { name: 't44', cmd: node('t44'), cap: true },   // coups variés : expressions, planches qa/t44/jeu-*.jpg
   { name: 'accueil', cmd: node('accueil') },
   { name: 'hud', cmd: node('hud') },
   { name: 'demarrage', cmd: node('demarrage') },   // T34 : rien de neuf au GPU après le départ, indicateur de chargement

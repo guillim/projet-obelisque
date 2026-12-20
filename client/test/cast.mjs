@@ -65,6 +65,17 @@ await seq('p-seq-direct-marche', { pf: 0, act: 0, len: 0.644, view: 'profil', sp
 await seq('p-seq-coup-tete', { pf: 5, act: 2, len: 0.573, view: 'profil' });
 await seq('p-seq-coup-buste', { pf: 5, act: 3, len: 0.44, view: 'profil' });
 await seq('p-seq-chute', { pf: 0, n: 8, gap: 1.9, act: 4, len: 0.83, view: 'profil', camY: 1.5 }, [0.28, 0.76]);
+// Coups variés (T44) : crochet du bras avant, uppercut, coup au corps, coups de pied circulaire et bas ; réactions assorties
+await seq('t44/p-seq-t44-crochet', { pf: 0, act: 10, len: 0.722, view: 'face' });
+await seq('t44/p-seq-t44-uppercut', { pf: 3, act: 11, len: 0.69, view: 'profil' });
+await seq('t44/p-seq-t44-corps', { pf: 6, act: 12, len: 0.69, view: 'profil' });
+await seq('t44/p-seq-t44-pied-circulaire', { pf: 0, act: 13, len: 0.825, view: 'face', camY: 1.3 });
+await seq('t44/p-seq-t44-pied-bas', { pf: 3, act: 14, len: 0.788, view: 'profil', camY: 1.3 });
+await seq('t44/p-seq-t44-tete-gauche', { pf: 5, act: 15, len: 0.578, view: 'face' });
+await seq('t44/p-seq-t44-tete-droite', { pf: 2, act: 16, len: 0.578, view: 'face' });
+await seq('t44/p-seq-t44-menton', { pf: 5, act: 17, len: 0.578, view: 'profil' });
+await seq('t44/p-seq-t44-plie', { pf: 4, act: 18, len: 0.778, view: 'profil' });
+await seq('t44/p-seq-t44-jambe', { pf: 6, act: 19, len: 0.778, view: 'profil' });
 // Mouvement dans le temps (T3) : chaque figure rejoue la même trajectoire image par image (1/60 s) jusqu'à son instant t0 + k·dt,
 // puis est ramenée à sa place dans la rangée (seuls les déplacements comptent pour la pose). o.fn(t) → { x, y, h, speed, tilt, lift } en mètres et radians,
 // cap relatif (0 = vue choisie). Virages, départs, arrêts, chute après un choc et relevé.

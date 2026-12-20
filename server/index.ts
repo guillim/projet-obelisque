@@ -13,6 +13,7 @@ import { FRIEND_MAX, FRIEND_PROVOKED } from '../shared/friend';
 import { recordTake, takeAllowed, TAKE_IMMUNE, TAKE_REACH_NET, TAKE_RISE, TAKE_SAFE_NET } from '../shared/takedown';
 import { CHOKE_WAIT_S, DUO_CTRL, DUO_SOL, duoEndAt, duoFreeAt } from '../shared/duo';
 import { countKick, KICK_CD_NET, KICK_REACH_NET, stagNet } from '../shared/kick';
+import { variant } from '../shared/coups';
 import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/balloon';
 
 const PORT = Number(process.env.PORT ?? 2567);
@@ -151,7 +152,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
     case 'punch': {
       // Coup de poing : à pied, debout, délai respecté ; la cible (voir shieldOk, à portée) titube ou tombe au troisième coup en 3 s.
       // Portée et délai un peu plus larges que dans le jeu (1,4 m + un pas de 0,8 m, 0,8 s) pour le retard des positions relayées.
-      const now = Date.now(), c = msg.c === 1 ? 1 : 0, toId = num(msg.to, -1, 1e9, -1) | 0;
+      const now = Date.now(), c = variant(msg.c, false), toId = num(msg.to, -1, 1e9, -1) | 0;   // variante du geste (T44), relayée telle quelle
       if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, now) || now < p.punchCd) return;
       const to = room.players.get(toId);
       p.punchCd = now + PUNCH_CD_NET * 1000;
@@ -164,14 +165,14 @@ function onMessage(room: Room, p: Player, raw: string): void {
     case 'kick': {
       // Coup de pied (T20) : mêmes vérifications que le coup de poing (à pied, debout, délai, cible à pied, debout, ni engourdie ni immunisée,
       // dans le cône, à portée). La cible recule de 1,8 m, ou tombe si elle titubait encore (d'après le dernier coup relayé), ou au troisième coup en 3 s.
-      const now = Date.now(), toId = num(msg.to, -1, 1e9, -1) | 0;
+      const now = Date.now(), c = variant(msg.c, true), toId = num(msg.to, -1, 1e9, -1) | 0;
       if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, now) || now < p.kickCd) return;
       const to = room.players.get(toId);
       p.kickCd = now + KICK_CD_NET * 1000;
-      if (!to || to === p || !shieldOk(p, to, now) || Math.hypot(to.x - p.x, to.y - p.y) > KICK_REACH_NET) { broadcast(room, { t: 'kick', from: p.id, to: -1, k: 0, dx: 0, dy: 0 }); return; }
+      if (!to || to === p || !shieldOk(p, to, now) || Math.hypot(to.x - p.x, to.y - p.y) > KICK_REACH_NET) { broadcast(room, { t: 'kick', from: p.id, to: -1, c, k: 0, dx: 0, dy: 0 }); return; }
       const d = Math.hypot(to.x - p.x, to.y - p.y) || 1, k = countKick(to.pc, now / 1000 < to.stagT, now / 1000);
       to.stagT = k === 1 ? now / 1000 + stagNet(true) : 0; landed(p, to, now);
-      broadcast(room, { t: 'kick', from: p.id, to: to.id, k, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });
+      broadcast(room, { t: 'kick', from: p.id, to: to.id, c, k, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });
       break;
     }
     case 'take': {
@@ -236,7 +237,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       p.npcCd = now + 250;
       if (k === 3) p.immune = now + 2 * HUG_MS; else if (k === 2) p.safe = now / 1000 + TAKE_SAFE_NET;
       else p.stagT = msg.r === 2 ? 0 : now / 1000 + stagNet(k === 4);                  // coup de poing ou de pied d'un promeneur : il titube (ou tombe)
-      const o = { t: 'npc', from: p.id, i, k, c: msg.c === 1 ? 1 : 0, r: msg.r === 2 ? 2 : 1, x: num(msg.x, -WORLD.halfW, WORLD.halfW), y: num(msg.y, -WORLD.halfH, WORLD.halfH), h: num(msg.h, -1e4, 1e4) };
+      const o = { t: 'npc', from: p.id, i, k, c: k === 1 || k === 4 ? variant(msg.c, k === 4) : msg.c === 1 ? 1 : 0, r: msg.r === 2 ? 2 : 1, x: num(msg.x, -WORLD.halfW, WORLD.halfW), y: num(msg.y, -WORLD.halfH, WORLD.halfH), h: num(msg.h, -1e4, 1e4) };
       for (const q of room.players.values()) if (q !== p) send(q, o);
       break;
     }
@@ -254,7 +255,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       const f = p.fr.get(i), hb = p.hitBy.get(to.id);
       if (!f || !hb || hb.prov || now - hb.ms > GUARD_WINDOW || now - f.ms > 2000) return;
       for (const [j, o] of p.fr) if (j !== i && o.on === to.id && now - o.onT < GUARD_GANG) return;
-      const x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH), h = num(msg.h, -1e4, 1e4), c = msg.c === 1 ? 1 : 0;
+      const x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH), h = num(msg.h, -1e4, 1e4), c = k === 1 || k === 4 ? variant(msg.c, k === 4) : 0;
       if (Math.hypot(x - f.x, y - f.y) > GUARD_POSE || Math.hypot(f.x - p.x, f.y - p.y) > 25) return;
       if (k === 1 ? t < f.pcd : k === 4 ? t < f.kcd : !takeAllowed({ x, y, takeCd: f.takeCd, safe: 0 }, to, t, TAKE_REACH_NET)) return;
       const reach = k === 1 ? PUNCH_REACH_NET : k === 4 ? KICK_REACH_NET : TAKE_REACH_NET, d = Math.hypot(to.x - x, to.y - y) || 1;

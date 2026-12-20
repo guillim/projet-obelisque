@@ -64,12 +64,36 @@ const w = await p.evaluate(() => window.__watch);
 const gap = (w.off - w.on) / 1000;
 check('il ne recommence pas avant 10 s (délai mesuré entre son coup de pied et sa prochaine initiative possible)', w.on > 0 && w.off > 0 && gap >= 10 - 1 / 60 && gap <= 16 + 0.1, JSON.stringify({ gap, cd0: w.cd0 }));
 // Planches : fenêtre large décalée vers la droite (la cible y recule)
+// T44 : coups de pied variés, caméra de jeu. Le promeneur tenu donne six coups de pied au joueur (série du joueur remise à zéro : il ne tombe
+// pas ; le sens joueur → promeneur est couvert plus haut et par les séries ci-dessous) : jamais deux fois le même de suite, les trois variantes
+// servent, réaction assortie chez le joueur (de face : plié ; circulaire : recul du buste ; bas : genou qui cède), même recul à chaque fois.
+// Puis le joueur donne un coup de poing suivi vite d'un coup de pied : celui-ci part bas ou circulaire (série).
+const KREACT = { 7: 18, 13: 3, 14: 19 }, kv = [], kshots = [];
+await p.evaluate(I => { const g = window.__game; g.minds[I].calm = true; g.holdPed(I, -60, 46, 0); window.__watch = null; }, I);   // le promeneur du test précédent s'écarte
+for (let k = 0; k < 6; k++) {
+  await face(1.2); await sleep(200);
+  const ok = await p.evaluate(J => { const g = window.__game; g.meBody.pc.n = 0; g.meBody.safe = 0; return g.pedDo(J, 'kick'); }, J); const w0 = await p.evaluate(() => window.__game.walker.x);
+  await sleep(480); const f = `../qa/k-var-${k}.jpg`;   // le contact tombe entre 300 et 400 ms (horloge du test : rendu toutes les 6 images)
+  await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); kshots.push([f, 0]);
+  kv.push(await p.evaluate(([J, ok]) => { const g = window.__game; return { ok, a: g.pedAct[J], r: g.myAct(), stag: g.meBody.stag > 0, down: g.meBody.down }; }, [J, ok]));
+  await sleep(1000); kv[k].dx = +(w0 - await p.evaluate(() => window.__game.walker.x)).toFixed(2);
+}
+const ka = kv.map(v => v.a);
+check('coups de pied variés : jamais deux fois le même de suite, les trois variantes', new Set(ka).size === 3 && !ka.some((a, i) => i > 0 && a === ka[i - 1]), JSON.stringify(ka));
+check('coups de pied variés : réaction assortie, même effet (recule de 1,4 à 2,2 m, debout)', kv.every(v => v.ok && KREACT[v.a] === v.r && v.stag && v.down === 0 && v.dx > 1.4 && v.dx < 2.2), JSON.stringify(kv));
+const ck = [];
+for (let k = 0; k < 3; k++) {
+  await face(1.0); await p.evaluate(J => { const g = window.__game; g.peds[J].pc.n = 0; g.punch(); }, J); await sleep(850);
+  await face(1.2); ck.push(await p.evaluate(J => { const g = window.__game; g.peds[J].pc.n = 0; g.kick(); return g.myAct(); }, J)); await sleep(2600);
+}
+check('un coup de pied juste après un coup de poing part bas ou circulaire', ck.every(a => a === 13 || a === 14), JSON.stringify(ck));
+sheets['t44-pieds'] = kshots;
 const W = 460, OFF = 120;
 for (const [nm, fsl] of Object.entries(sheets)) {
   const imgs = fsl.map(([f]) => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));
   const q = await b.newPage({ viewport: { width: W * imgs.length, height: 440 } });
   await q.setContent(`<body style="margin:0;display:flex;background:#000">${imgs.map((s, i) => `<div style="width:${W}px;height:440px;overflow:hidden;position:relative"><img src="${s}" style="position:absolute;left:${-(844 + OFF - W / 2)}px;top:-210px;width:1688px"><b style="position:absolute;left:6px;top:4px;color:#fff;font:14px sans-serif">${fsl[i][1]} ms</b></div>`).join('')}</body>`);
-  await q.screenshot({ path: `../qa/k-seq-${nm}.jpg`, type: 'jpeg', quality: 82 }); await q.close();
+  await q.screenshot({ path: nm.startsWith('t44') ? `../qa/t44/k-seq-${nm}.jpg` : `../qa/k-seq-${nm}.jpg`, type: 'jpeg', quality: 82, timeout: 120000 }); await q.close();
   for (const [f] of fsl) fs.unlinkSync(f);
 }
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;

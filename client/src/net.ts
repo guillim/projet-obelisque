@@ -24,7 +24,7 @@ export const net = {
   onTakeNo: () => { /* remplacé par le jeu */ },
   /** L'auteur d'une prise au sol enchaîne sur l'étranglement (relayé à tous). */
   onChoke: (_from: number) => { /* remplacé par le jeu */ },
-  onKick: (_from: number, _to: number, _k: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
+  onKick: (_from: number, _to: number, _k: number, _dx: number, _dy: number, _c: number) => { /* remplacé par le jeu */ },
   // Ballons cœur (T25), d'après le serveur : prise accordée (w : joueur, ou -1000 - rang du promeneur, pris en (x, y)), prise refusée
   // (pi : rang du promeneur, -1 pour moi), état des poteaux à l'arrivée (secondes avant réapparition)
   onBalloon: (_i: number, _w: number, _x: number, _y: number) => { /* remplacé par le jeu */ },
@@ -66,7 +66,7 @@ function open(): void {
       case 'take': net.onTake(msg.from, msg.to, { ox: msg.ox ?? 0, oy: msg.oy ?? 0, h: msg.h ?? 0, sx: msg.sx ?? 0, sy: msg.sy ?? 0, dh: msg.dh ?? 0 }); break;
       case 'takeno': net.onTakeNo(); break;
       case 'choke': net.onChoke(msg.from); break;
-      case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0); break;
+      case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'emote': net.onEmote(msg.from, msg.e); break;
       case 'npc': net.onNpc(msg.from, msg.i, msg.k, msg.c ?? 0, msg.r ?? 0, msg.x, msg.y, msg.h); break;
       case 'guard': net.onGuard(msg.from, msg.i, msg.to, msg.k, msg.c ?? 0, msg.r ?? 1, msg.dx, msg.dy, msg.x, msg.y, msg.h); break;
@@ -126,7 +126,7 @@ export const sendPunch = (to: number, c: number) => tx({ t: 'punch', to, c });
 const r2 = (v: number) => Math.round(v * 100) / 100, r3 = (v: number) => Math.round(v * 1000) / 1000;
 export const sendTake = (to: number, a: { ox: number; oy: number; h: number; sx: number; sy: number; dh: number }) => tx({ t: 'take', to, ox: r2(a.ox), oy: r2(a.oy), h: r3(a.h), sx: r2(a.sx), sy: r2(a.sy), dh: r3(a.dh) });
 export const sendChoke = () => tx({ t: 'choke' });
-export const sendKick = (to: number) => tx({ t: 'kick', to });
+export const sendKick = (to: number, c: number) => tx({ t: 'kick', to, c });
 export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 // Un ami (promeneur i, T22) me défend contre le joueur `to` : geste k (1 poing, 2 plaquage, 4 pied) depuis la pose (x, y, h)
 export const sendGuard = (i: number, to: number, k: number, c: number, x: number, y: number, h: number) => tx({ t: 'guard', i, to, k, c, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });

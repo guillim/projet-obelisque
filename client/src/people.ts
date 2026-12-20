@@ -112,6 +112,10 @@ export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, AC
 // Plaquage au sol à deux (T28, venu de T18 sur main) : clips écrits dans tools/anim/prise.py, corps entier, joués autour d'une racine fixe donnée par le jeu
 // (Pose.ax, ay, ah) pour que mains, hanches et appuis des deux corps tombent juste. L'auteur change de racine à la pose de contrôle (clip « prise_a2 »).
 export const ACT_DUO_A = 8, ACT_DUO_B = 9;
+// Coups variés (T44, shared/coups.ts) : crochet du bras avant, uppercut et coup au corps du bras arrière, coup de pied circulaire et bas ;
+// réactions assorties : tête qui part à gauche ou à droite, menton levé, buste plié, genou qui cède (clips écrits dans tools/anim/retarget.py).
+export const ACT_HOOK = 10, ACT_UPPER = 11, ACT_BODY = 12, ACT_KICK_ROUND = 13, ACT_KICK_LOW = 14;
+export const ACT_HIT_LEFT = 15, ACT_HIT_RIGHT = 16, ACT_HIT_CHIN = 17, ACT_HIT_BEND = 18, ACT_HIT_LEG = 19;
 export const PRISE = ANIM.prise;
 const DUO_A = CLIPS.prise_a, DUO_A2 = CLIPS.prise_a2, DUO_B = CLIPS.prise_b, DUO_FREE_S = PRISE.libre / PRISE.fps, DUO_END_S = PRISE.fin / PRISE.fps;
 const ACTS = [
@@ -123,9 +127,22 @@ const ACTS = [
   { clip: CLIPS.plaquage, rate: 1.2, full: true, out: 0.25, in: 0.14, feet: true },
   { clip: UP, rate: 1.4, full: true, out: 0, in: 0.12, rev: true },
   { clip: CLIPS.coup_pied, rate: 1, full: true, out: 0.15, in: 0.06, feet: true },
+  null, null,                                                                  // ACT_DUO_A, ACT_DUO_B : écrits à part (prise au sol)
+  { clip: CLIPS.crochet_large, rate: 1.2, full: false, out: 0.16, in: 0.07 },
+  { clip: CLIPS.uppercut, rate: 1.45, full: false, out: 0.16, in: 0.07 },
+  { clip: CLIPS.coup_corps, rate: 1.45, full: false, out: 0.16, in: 0.07 },
+  { clip: CLIPS.pied_circulaire, rate: 1.05, full: true, out: 0.15, in: 0.06, feet: true },
+  { clip: CLIPS.pied_bas, rate: 1.1, full: true, out: 0.15, in: 0.06, feet: true },
+  { clip: CLIPS.tete_gauche, rate: 0.75, full: false, out: 0.2, in: 0.07 },
+  { clip: CLIPS.tete_droite, rate: 0.75, full: false, out: 0.2, in: 0.07 },
+  { clip: CLIPS.menton, rate: 0.75, full: false, out: 0.2, in: 0.07 },
+  { clip: CLIPS.plie, rate: 0.9, full: false, out: 0.22, in: 0.07 },
+  { clip: CLIPS.jambe, rate: 0.9, full: false, out: 0.22, in: 0.07, legs: 0.75 },   // jambes jouées même en reculant (genou qui cède)
 ];
 /** Durée d'un geste en secondes (à sa vitesse de lecture). */
-export const actDuration = (k: number) => k === ACT_DUO_A ? DUO_END_S : k === ACT_DUO_B ? DUO_FREE_S + 0.3 : ACTS[k].clip.dur / ACTS[k].rate;
+export const actDuration = (k: number) => k === ACT_DUO_A ? DUO_END_S : k === ACT_DUO_B ? DUO_FREE_S + 0.3 : ACTS[k]!.clip.dur / ACTS[k]!.rate;
+/** Repoussé par un coup (petits pas en arrière) : tout geste à partir de ACT_HIT_HEAD, sauf les coups variés de l'attaquant (T44). */
+export const reeling = (k: number) => k >= ACT_HIT_HEAD && (k < ACT_HOOK || k >= ACT_HIT_LEFT);
 const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
 
 function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob.size); }
@@ -450,14 +467,14 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       if (bt > 0.12) { nextBlink[i] += 2 + 4 * rnd(i); if (nextBlink[i] < t) nextBlink[i] = t + 2 + 4 * rnd(i); bt = t - nextBlink[i]; }
       const blink = bt >= 0 && bt <= 0.12 ? Math.sin(Math.PI * (bt < 0.05 ? bt / 0.1 : 0.5 + (bt - 0.05) / 0.14)) : 0;
       // Grimace : reçoit un coup, tombe ou est au sol (vite à l'arrivée, lentement au départ) ; colère : sur le point de riposter
-      const ak = q.act ?? -1, hurt = (ak === ACT_DUO_B && (q.actT ?? 0) >= 0.25 && (q.actT ?? 0) < 0.75) || ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || fallen[i] === 1 || tilt > 0.05 ? 1 : fallen[i] === 2 ? 0.5 * (1 - rise[i]) : 0;
+      const ak = q.act ?? -1, hurt = (ak === ACT_DUO_B && (q.actT ?? 0) >= 0.25 && (q.actT ?? 0) < 0.75) || ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || ak >= ACT_HIT_LEFT || fallen[i] === 1 || tilt > 0.05 ? 1 : fallen[i] === 2 ? 0.5 * (1 - rise[i]) : 0;
       // la grimace tient 0,45 s de plus à plein après la fin du coup : la tête projetée revient de face pendant qu'elle se lit encore (revue T4)
       if (fresh) hurtAt[i] = -1e9;   // nouvelle personne dans cet emplacement (ou téléportée) : pas de reste de grimace
       if (hurt >= 1) hurtAt[i] = t; const hurtH = Math.max(hurt, t - hurtAt[i] < 0.45 ? 1 : 0);
       wince[i] += (hurtH - wince[i]) * (hurtH > wince[i] ? ease(25) : ease(2.2));
       // Colère : quiconque arme un coup de poing, un coup de pied ou un plaquage (joueur, joueur distant, promeneur : même geste, même visage),
       // ou un promeneur qui vient riposter (q.angry) ; vite à l'armé, lentement après
-      const atk = ak === ACT_JAB || ak === ACT_CROSS || ak === ACT_KICK || ak === ACT_TAKE, fr = q.angry || atk ? 1 : 0;
+      const atk = ak === ACT_JAB || ak === ACT_CROSS || ak === ACT_KICK || ak === ACT_TAKE || (ak >= ACT_HOOK && ak < ACT_HIT_LEFT), fr = q.angry || atk ? 1 : 0;   // T44 : coups variés (10–14) ; leurs réactions (15–19) grimacent
       frown[i] += (fr - frown[i]) * ease(fr > frown[i] ? (atk ? 16 : 5) : 3);
       // Regard : vers la personne visible la plus proche à moins de GAZE_R m, dans un cône devant soi (positions de l'image précédente)
       let gd = GAZE_R * GAZE_R, gf = 0, gl = 0; const ch = Math.cos(q.h), sh = Math.sin(q.h);
@@ -525,7 +542,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const at = q.actT ?? 0, len = A.clip.dur / A.rate;
         if (at >= 0 && at < len) {
           aw = Math.min(1, at / A.in) * (A.out ? Math.min(1, (len - at) / A.out) : 1); const u = at * A.rate / A.clip.dur; sample(A.clip, ('rev' in A ? 1 - u : u) * (A.clip.n - 1));
-          const lw = aw * (A.full ? 1 : 1 - move);
+          const lw = aw * (A.full ? 1 : Math.max(1 - move, A.legs ?? 0));
           for (let b = 0; b < NB; b++) { const w = UPPER[b] ? aw : lw; if (w > 0.002) Q[b].slerp(qa.set(ab[b * 4], ab[b * 4 + 1], ab[b * 4 + 2], ab[b * 4 + 3]).normalize(), w); }
           for (let k = o4; k < FS; k++) acc[k] += (ab[k] - acc[k]) * lw;
           if (A.full && !('feet' in A)) fall = aw;                                   // chute : posé au sol par l'os le plus bas ; plaquage : appui sur les pieds, comme le clip
