@@ -30,9 +30,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
 #stats{margin:8px 0;font-size:12px;font-variant-numeric:tabular-nums;opacity:.8}
 #board div{white-space:nowrap}
-#coins{left:calc(116px + var(--sl));top:calc(10px + var(--st));font-size:13px;padding:4px 10px}
+#coins{left:calc(8px + var(--sl));top:calc(80px + var(--st));font-size:13px;padding:4px 10px}
 #coins.done{background:var(--gold);color:var(--ink)}
-#tag{top:calc(74px + var(--st));left:50%;transform:translateX(-50%);font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
+#tag{top:calc(80px + var(--st));right:calc(10px + var(--sr));font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
 #tag.on{display:block}
 #tag.me{background:var(--gold);color:var(--ink)}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
@@ -66,7 +66,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pedal.on{background:rgba(233,181,72,.9);color:var(--ink);transform:scale(.94)}
 #lookzone{position:fixed;right:0;top:0;bottom:0;width:54%}
 #enter{right:calc(186px + var(--sr));bottom:calc(20px + var(--sb));width:84px;height:84px;font-size:14px;display:none;background:rgba(233,181,72,.92);color:var(--ink)}
-#exit{right:calc(18px + var(--sr));bottom:calc(22px + var(--sb));width:64px;height:64px;font-size:11px;display:none}
+#exit{right:calc(20px + var(--sr));bottom:calc(196px + var(--sb));width:64px;height:64px;font-size:11px;display:none}
 body.car #exit.ok{display:flex}
 #horn{right:calc(24px + var(--sr));bottom:calc(102px + var(--sb));width:52px;height:52px;font-size:20px;display:none}
 body.car #horn{display:flex}

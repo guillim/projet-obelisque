@@ -87,6 +87,30 @@ for (const [w, hh] of [[568, 320], [667, 375], [844, 390], [932, 430]]) {
     }
   }
 }
+// Un toucher sur SORTIR ne doit jamais tomber sur un bouton du mode à pied (double toucher : SORTIR puis le même endroit)
+for (const [w, hh] of [[568, 320], [844, 390], [932, 430]]) {
+  await p.setViewportSize({ width: w, height: hh });
+  await p.evaluate(() => { document.body.className = 'foot near canhug cantake canballoon'; });
+  const foot = await hits();
+  await p.evaluate(() => { document.body.className = 'car'; document.getElementById('exit').classList.add('ok'); });
+  const ex = (await hits()).find(x => x.id === 'exit').r;
+  const clash = foot.filter(x => ex[0] < x.r[2] && x.r[0] < ex[2] && ex[1] < x.r[3] && x.r[1] < ex[3]).map(x => x.id);
+  check(`${w}×${hh} : SORTIR ne recouvre aucun bouton du mode à pied`, clash.length === 0, clash.join(','));
+}
+// Zones d'information (chrono, étoiles, chat) avec les textes les plus longs : aucun chevauchement, rien sous l'encoche
+for (const [w, hh] of [[568, 320], [667, 375], [812, 375], [844, 390], [932, 430]]) {
+  await p.setViewportSize({ width: w, height: hh });
+  await p.evaluate(() => {
+    document.body.className = 'foot';
+    document.getElementById('coins').textContent = '★ 12:34.56 · record 12:20.00'; document.getElementById('coins').classList.add('done');
+    document.getElementById('lapBest').textContent = 'Franchis la ligne pour lancer le chrono'; document.getElementById('lapTime').textContent = '12:34.56';
+    const t = document.getElementById('tag'); t.textContent = 'Tu es le chat : touche quelqu\'un !'; t.classList.add('on');
+  });
+  const boxes = await p.evaluate(() => ['lap', 'coins', 'tag', 'gear', 'emote'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, r: [r.left, r.top, r.right, r.bottom] }; }));
+  const ov = overlaps(boxes);
+  check(`${w}×${hh} : chrono, étoiles, chat, ⚙ et émoticônes ne se chevauchent pas (textes longs)`, ov.length === 0 && boxes.every(x => x.r[0] >= 47 - 1 && x.r[2] <= w - 47 + 1), ov.join(' ') + ' ' + boxes.map(x => x.id + ':' + Math.round(x.r[0]) + '-' + Math.round(x.r[2])).join(' '));
+}
+await p.screenshot({ path: `../qa/hud-${tag}-long.jpg`, type: 'jpeg', quality: 80 });
 await p.setViewportSize({ width: 844, height: 390 });
 check('aucune erreur de page', errs.length === 0, errs.join(' | '));
 await b.close();

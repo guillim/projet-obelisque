@@ -16,7 +16,7 @@ import { buildEffects } from './effects';
 import { buildEmotes, initEmoteWheel } from './emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_SAW, EV_TAKEN } from '@shared/emote';
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
-import { CLOSURE_BOXES, pushFromProps, STATICS, stepClosures, WORLD } from '@shared/world';
+import { pushFromProps, STATICS, stepClosures, WORLD } from '@shared/world';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { buildCrepes } from './crepes';
@@ -1616,7 +1616,7 @@ if (TEST || BOUCLE) {
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); return renderer.info.render; },
-    ai, fx, peds, world, meBody, dummyBody, closures: CLOSURE_BOXES,
+    ai, fx, peds, world, meBody, dummyBody,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz);
       concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
       // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail
