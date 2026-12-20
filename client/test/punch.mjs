@@ -28,12 +28,35 @@ check('le délai empêche un coup immédiat', await p.evaluate(() => { const g =
 await sleep(3800);
 const up = await p.evaluate(() => { const d = window.__game.peds[0]; return { down: d.down, tilt: d.tilt }; });
 check('le promeneur se relève', up.down === 0 && up.tilt < 0.2, JSON.stringify(up));
+// T44 : coups variés, caméra de jeu. Le joueur frappe huit fois le promeneur tenu, toutes les 0,9 s (en série) puis toutes les 2 s (hors série) ;
+// sa série est remise à zéro avant chaque coup pour qu'il ne tombe pas. Attendu : jamais deux fois le même geste de suite, au moins 4 gestes
+// différents, la réaction assortie au geste, et le même effet (il titube) à chaque fois. Puis un promeneur frappe le joueur : mêmes variantes.
+const REACT = { 0: 2, 1: 16, 10: 15, 11: 17, 12: 18 };   // geste (ACT_*) → réaction de la cible (people.ts)
+const vary = async (n, gapMs, shots) => { const out = [];
+  for (let k = 0; k < n; k++) {
+    await p.evaluate(() => { const g = window.__game; g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }, 0.9); g.holdPed(0, -68.9, 40, Math.PI); g.peds[0].pc.n = 0; g.punch(); });
+    await sleep(260); if (shots) shots.push(await (async () => { const f = `../qa/c-var-${shots.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); return f; })());
+    out.push(await p.evaluate(() => { const g = window.__game, d = g.peds[0]; return { a: g.myAct(), r: g.pedAct[0], stag: d.stag > 0, down: d.down }; }));
+    await sleep(gapMs - 260);
+  }
+  return out; };
+const vs = [], shotsV = []; vs.push(...await vary(4, 900, shotsV), ...await vary(4, 2000, shotsV));
+const acts = vs.map(v => v.a), distinct = new Set(acts).size, twice = acts.some((a, i) => i > 0 && a === acts[i - 1]);
+check('coups variés : jamais deux fois le même geste de suite, au moins 4 gestes différents sur 8', !twice && distinct >= 4, JSON.stringify(acts));
+check('coups variés : réaction assortie au geste, même effet (titube, debout) à chaque coup', vs.every(v => REACT[v.a] === v.r && v.stag && v.down === 0), JSON.stringify(vs));
+sheets['t44-variees'] = shotsV;
+const pv = []; for (let k = 0; k < 5; k++) {
+  pv.push(await p.evaluate(() => { const g = window.__game; g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }, 0.9); g.holdPed(1, -68.9, 40, Math.PI); g.meBody.pc.n = 0; g.meBody.safe = 0; return g.pedDo(1, 'punch'); }));
+  await sleep(260); pv.push(await p.evaluate(() => [window.__game.pedAct[1], window.__game.myAct()])); await sleep(1700);
+}
+const pa = pv.filter((_, i) => i % 2).map(v => v[0]);
+check('un promeneur qui frappe le joueur varie aussi ses coups, réaction assortie chez le joueur', pv.filter((_, i) => !(i % 2)).every(Boolean) && new Set(pa).size >= 3 && !pa.some((a, i) => i > 0 && a === pa[i - 1]) && pv.filter((_, i) => i % 2).every(v => REACT[v[0]] === v[1]), JSON.stringify(pv));
 // Planches : les images d'une séquence côte à côte, recadrées sur le centre
 for (const [nm, fs] of Object.entries(sheets)) {
   const imgs = await Promise.all(fs.map(async f => 'data:image/jpeg;base64,' + (await import('node:fs')).readFileSync(f).toString('base64')));
   const q = await b.newPage({ viewport: { width: 360 * imgs.length, height: 420 } });
   await q.setContent(`<body style="margin:0;display:flex;background:#000">${imgs.map((s, i) => `<div style="width:360px;height:420px;overflow:hidden;position:relative"><img src="${s}" style="position:absolute;left:-662px;top:-230px;width:1688px"><b style="position:absolute;left:6px;top:4px;color:#fff;font:14px sans-serif">${i}</b></div>`).join('')}</body>`);
-  await q.screenshot({ path: `../qa/c-seq-${nm}.jpg`, type: 'jpeg', quality: 82 }); await q.close();
+  await q.screenshot({ path: nm.startsWith('t44') ? `../qa/t44/c-seq-${nm}.jpg` : `../qa/c-seq-${nm}.jpg`, type: 'jpeg', quality: 82, timeout: 120000 }); await q.close();
   for (const f of fs) (await import('node:fs')).unlinkSync(f);
 }
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
