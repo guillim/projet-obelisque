@@ -12,8 +12,6 @@ const FUMEE = [0.86, 0.86, 0.88], POUSSIERE = [0.82, 0.72, 0.56];   // linéaire
 
 export interface CarKin { x: number; y: number; h: number; vx: number; vy: number }
 export interface Effects {
-  /** Traces et fumée posées à la main (tests, captures) : (x, y, h) = position et cap de la voiture. */
-  skid(x: number, y: number, h: number, strength: number, now: number): void;
   /** Une voiture, quelle qu'elle soit (joueur, automatique, autre joueur), une fois par image : dérapage, freinage appuyé,
    *  démarrage en trombe et poussière hors chaussée sont déduits de son seul mouvement. */
   car(key: number, s: CarKin, dt: number, now: number): void;
@@ -78,7 +76,7 @@ void main() {
   const marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.75, 0.24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x17151a, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), MARKS);
   marks.frustumCulled = false; marks.count = 0; scene.add(marks);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  let pn = 0, mn = 0, lastPuff = 0, lx = 1e9, ly = 1e9, epoch = NaN, fin = -1, sale = false;
+  let pn = 0, mn = 0, epoch = NaN, fin = -1, sale = false;
   const suivis = new Map<number, Suivi>();
   const sec = (now: number) => { if (epoch !== epoch) epoch = now; return (now - epoch) / 1000; };
 
@@ -101,13 +99,6 @@ void main() {
   const melange = (k: number) => [FUMEE[0] + (POUSSIERE[0] - FUMEE[0]) * k, FUMEE[1] + (POUSSIERE[1] - FUMEE[1]) * k, FUMEE[2] + (POUSSIERE[2] - FUMEE[2]) * k];
 
   return {
-    skid(x, y, h, strength, now) {
-      if (Math.hypot(x - lx, y - ly) > 0.55) { lx = x; ly = y; trace(x, y, h); }
-      if (now - lastPuff > 45 && strength > 0.35) {
-        lastPuff = now; const cx = Math.cos(h), cy = Math.sin(h), side = pn % 2 ? 0.8 : -0.8;
-        emit(now, x - cx * 1.4 - cy * side, y - cy * 1.4 + cx * side, 0.3, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, 0.75, 1.2 + Math.random() * 0.7, 0.6 + Math.random() * 0.3 + strength * 0.5, FUMEE, 0.6 + 0.3 * strength);
-      }
-    },
     car(key, s, dt, now) {
       let k = suivis.get(key);
       if (!k) { k = { x: s.x, y: s.y, evx: 0, evy: 0, av: 0, acc: 0, solT: -1e9, terre: false, reste: 0, mx: 1e9, my: 1e9 }; suivis.set(key, k); return; }
@@ -141,7 +132,7 @@ void main() {
         const sec0 = derape > 0 || freine > 0 ? (k.terre ? 0.7 : 0) : k.terre ? 1 : 0.15;
         const jet = demarre > 0 && derape === 0 ? -2.2 * demarre : 0;                                      // projetée vers l'arrière par la roue
         emit(now, x, y, 0.22 + r1 * 0.12, vx * 0.16 + ch * jet + (r1 - 0.5) * 0.9, vy * 0.16 + sh * jet + (r2 - 0.5) * 0.9, 0.45 + r2 * 0.5 + force * 0.25,
-          (roule >= force * 2.4 ? 0.9 : 1.2) + r1 * 0.7, 0.55 + force * 0.55 + r2 * 0.3, melange(sec0), (derape > 0 ? 0.6 + 0.3 * derape : freine > 0 ? 0.62 : k.terre ? 0.64 : 0.42) * (0.8 + 0.2 * r2));
+          (derape === 0 && freine === 0 && demarre === 0 ? 0.9 : 1.2) + r1 * 0.7, 0.55 + force * 0.55 + r2 * 0.3, melange(sec0), (derape > 0 ? 0.6 + 0.3 * derape : freine > 0 ? 0.62 : k.terre ? 0.64 : 0.42) * (0.8 + 0.2 * r2));
       }
       if (k.reste > 2) k.reste = 2;
     },

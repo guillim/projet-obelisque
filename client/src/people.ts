@@ -26,7 +26,7 @@ export interface CrowdMesh {
   begin(): void;
   /** slot : profil de la foule (0..3) ; tier : niveau (0 premiers rangs ~580 triangles, 1 milieu ~280, 2 fond ~100) ;
    *  (x, y) au sol à la hauteur g ; cap h ; boucle et avancement (0..1) ; haut (couleur). Appeler du plus proche au plus loin. */
-  add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, shirt: number): void;
+  add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, shirt: number, blob?: boolean): void;
   /** Fin de l'image : visible = la foule est dans le champ (sinon rien n'est dessiné). */
   end(visible: boolean): void;
   drawn(): number; tris(): number;
@@ -99,6 +99,8 @@ const CLIPS: Record<string, Clip> = (() => {
 // Boucles du concert (T24) : balancement, mains qui frappent, bras levés, chanteuse au micro (une mesure, deux pour la chanteuse)
 export const LOOP_SWAY = 0, LOOP_CLAP = 1, LOOP_ARMS = 2, LOOP_SING = 3;
 const LOOPC = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.chanteur];
+// Boucles de la foule à bas coût : les trois du concert, puis attente, discussion et marche (foule d'ambiance, T39 : A_IDLE, A_TALK, A_WALK)
+const CROWD_LOOPS = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.idle, CLIPS.idle_parle, CLIPS.marche];
 const CROWD_F = 24;   // images précalculées par boucle de la foule (une ligne de la texture des os chacune)
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, UP = CLIPS.releve, FALL = CLIPS.chute, LULL = CLIPS.torpeur, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
 // Gestes : clip, vitesse de lecture, corps entier (sinon haut du corps quand la personne bouge), posé au sol par l'os le plus bas, fondu de sortie
@@ -631,8 +633,8 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
     },
     crowd(cap) {
       // Une texture des os partagée : une ligne par (profil de la foule, boucle, image) ; chaque spectateur lit la sienne (aRow).
-      const PF = CROWD_LOD.profiles, nL = 3, rows = PF.length * nL * CROWD_F, data = new Float32Array(ROW * rows);
-      PF.forEach((pf, s) => { for (let l = 0; l < nL; l++) for (let f = 0; f < CROWD_F; f++) bake(pf, LOOPC[l], f / CROWD_F * LOOPC[l].n, data, ((s * nL + l) * CROWD_F + f) * ROW); });
+      const PF = CROWD_LOD.profiles, nL = CROWD_LOOPS.length, rows = PF.length * nL * CROWD_F, data = new Float32Array(ROW * rows);
+      PF.forEach((pf, s) => { for (let l = 0; l < nL; l++) for (let f = 0; f < CROWD_F; f++) bake(pf, CROWD_LOOPS[l], f / CROWD_F * CROWD_LOOPS[l].n, data, ((s * nL + l) * CROWD_F + f) * ROW); });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const bin = (() => { const t = atob(CROWD_BIN), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; })();
       const part = (r: number[]) => new Uint16Array(bin, r[0], r[1]);
@@ -653,12 +655,12 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       crowdBlob = new Float32Array(cap * 16);
       return {
         begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; },
-        add(slot, tier, x, y, g, h, loop, phase, shirt) {
+        add(slot, tier, x, y, g, h, loop, phase, shirt, blob = tier === 0) {
           const m = ms[tier * PF.length + slot], k = m.k++, f = Math.floor(phase * CROWD_F) % CROWD_F;
           M.makeRotationY(h).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
           m.row.setX(k, (slot * nL + loop) * CROWD_F + f); cb.setHex(shirt); m.shirt.setXYZ(k, cb.r, cb.g, cb.b);
-          // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs seulement (plus loin, le sol entre des gens serrés ne se voit plus)
-          if (tier === 0) { MB.makeRotationY(OMBRE_CAP).scale(SB).setPosition(x + SH.dx * (LB / 2 - 0.12), g, -y - SH.dy * (LB / 2 - 0.12)); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
+          // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs du concert, deux premiers niveaux de la foule d'ambiance (T39) (plus loin, le sol entre des gens serrés ne se voit plus)
+          if (blob) { MB.makeRotationY(OMBRE_CAP).scale(SB).setPosition(x + SH.dx * (LB / 2 - 0.12), g, -y - SH.dy * (LB / 2 - 0.12)); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
         },
         end(visible) {
           for (const m of ms) {

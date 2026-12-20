@@ -116,6 +116,16 @@ export function whoosh(volume = 1): void {
   src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
 }
 
+// Envol d'une volée de pigeons (T39) : une seconde de battements d'ailes serrés (bruit filtré haché à 13 Hz) qui s'éloigne.
+export function flap(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 1.1), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0), ph = Math.random() * 6;
+  for (let i = 0; i < n; i++) { const u = i / n, s = i / ctx.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.max(0, Math.sin(s * 2 * Math.PI * 13 + ph) * 0.6 + Math.sin(s * 2 * Math.PI * 9.5) * 0.4) ** 2 * Math.min(1, u * 12) * (1 - u) ** 1.5; }
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.8; g.gain.value = 0.2 * volume;
+  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+}
+
 // Plaquage : froissement de vêtements à la saisie, puis choc sourd et mat quand la cible touche le sol (delay s plus tard).
 export function tumble(volume = 1, delay = 0.38): void {
   if (!ctx || volume <= 0.02) return;

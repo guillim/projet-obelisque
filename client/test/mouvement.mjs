@@ -91,7 +91,7 @@ await p.evaluate(async () => { const g = window.__game; window.__pose(0, -40, -7
 ok(await p.evaluate(() => window.__game.mode()) === 'car', 'au volant');
 const fov = await p.evaluate(() => {
   const g = window.__game, o = { v: {} };
-  for (const v of [0, 3, 8.5, 17, 26, 34, 60]) { window.__pose(0, -40, -70, Math.PI / 2, v); g.render(); g.render(); o.v[v] = window.__cam().fov; }
+  for (const v of [0, 3, 8.5, 17, 25, 34, 60]) { window.__pose(0, -40, -70, Math.PI / 2, v); g.render(); g.render(); o.v[v] = window.__cam().fov; }
   // lissage : de l'arrêt à la vitesse de pointe d'un coup, 20 images libres
   window.__pose(0, -40, -70, Math.PI / 2, 0); g.render(); g.render(); const f0 = window.__cam().fov; let pas = 0, prev = f0;
   window.__pose(0, -40, -70, Math.PI / 2, 34);
@@ -106,13 +106,13 @@ const fov = await p.evaluate(() => {
 });
 const F = fov.v, base = F[0];
 ok(Math.abs(F[3] - base) < 0.3, 'champ inchangé à l\'allure de manœuvre (3 m/s)', r2(F[3] - base));
-ok(F[17] - base >= 6 && F[17] - base <= 9, 'à 61 km/h le champ s\'ouvre de 6 à 9°', r2(F[17] - base));
-ok(F[8.5] > F[3] && F[17] > F[8.5] + 3 && F[26] > F[17] + 3 && F[34] >= F[26], 'le champ croît avec la vitesse', Object.values(F).map(r2));
+ok(F[25] - base >= 7 && F[25] - base <= 7.8, 'à 90 km/h le champ s\'ouvre comme avant T49 (7 à 7,8° : cadrage inchangé)', r2(F[25] - base));
+ok(F[8.5] > F[3] && F[17] > F[8.5] + 2 && F[25] > F[17] + 3 && F[34] > F[25] + 5, 'le champ croît avec la vitesse', Object.values(F).map(r2));
 ok(F[34] - base <= 14.01 && F[60] === F[34], 'plafonné (+14° par défaut), y compris au-delà de la vitesse de pointe', [r2(F[34] - base), r2(F[60] - base)]);
 ok(fov.pas < 1 && fov.pas2 < 1, 'jamais de saut : moins de 1° par image, à l\'accélération comme à l\'arrêt net', [r2(fov.pas), r2(fov.pas2)]);
 ok(fov.part20 > 0.55 && fov.part20 < 0.8 && fov.retour20 > 0.55 && fov.retour20 < 0.8, 'lissé : 55 à 80 % du chemin en 1/3 s', [r2(fov.part20), r2(fov.retour20)]);
 ok(fov.fin === base, 'revenu exactement au champ de base en 3 s', fov.fin - base);
-for (const [n, v] of [['fov-lent', 5], ['fov-vite', 17]]) { await p.evaluate(v => { window.__pose(0, 22, -40, Math.PI / 2, v); window.__game.render(); }, v); await img(n); }
+for (const [n, v] of [['fov-lent', 5], ['fov-vite', 25]]) { await p.evaluate(v => { window.__pose(0, 22, -40, Math.PI / 2, v); window.__game.render(); }, v); await img(n); }
 
 // ---------- 4. Au volant : démarrage en trombe, freinage appuyé, dérapage, poussière ----------
 await p.evaluate(() => { window.__pose(0, -40, -70, Math.PI / 2); for (let i = 0; i < 5; i++) window.__saut(900); window.__fr(3); });
@@ -137,11 +137,11 @@ ok(fr2.v.vivantes === 0, 'tout est retombé 3,6 s après l\'arrêt', fr2.v);
 // dérapage imposé (glissement latéral de 7 m/s) sur la chaussée, puis sur le dallage de la demi-place
 const der = await p.evaluate(() => { const g = window.__game, o = {}; window.__pose(0, -40, -70, Math.PI / 2, 14, 5); window.__fr(1, false); o.r = window.__glisse(0, 60, 14, 5); o.v = window.__viv(); return o; });
 await img('derapage');
-const der2 = await p.evaluate(() => { const g = window.__game, o = {}; window.__glisse(0, 90, 14, -5); o.long = window.__viv(); window.__pose(0, g.cars[0].x, g.cars[0].y, Math.PI / 2, 0); window.__saut(600); o.mi = window.__viv().vivantes; for (let i = 0; i < 4; i++) window.__saut(700); o.fin = window.__viv().vivantes; o.r = window.__fr(1, false); return o; });
+const der2 = await p.evaluate(() => { const g = window.__game, o = {}; window.__glisse(0, 90, 14, -5); o.long = window.__viv(); window.__pose(0, g.cars[0].x, g.cars[0].y, Math.PI / 2, 0); window.__saut(600); o.mi = window.__viv().vivantes; o.ca = g.render().calls; for (let i = 0; i < 4; i++) window.__saut(700); o.fin = window.__viv().vivantes; o.cb = g.render().calls; return o; });
 ok(der.v.vivantes >= 15 && der.v.poussiere === 0, 'dérapage sur la chaussée : fumée blanche nourrie', der.v);
 ok(der2.long.vivantes <= 80, 'une seule voiture ne remplit jamais le tampon (2,5 s de glissade)', der2.long);
 ok(der2.mi > 0 && der2.mi < der2.long.vivantes && der2.fin === 0, 'la fumée se dissipe peu à peu puis disparaît', [der2.long.vivantes, der2.mi, der2.fin]);
-ok(der2.r.calls - z0.r.calls <= 1, 'fumée éteinte : plus de draw call de particules (restent les traces)', [z0.r.calls, der2.r.calls]);
+ok(der2.ca - der2.cb === 1, 'fumée éteinte : un draw call de moins, même pose et même caméra (restent les traces)', [der2.ca, der2.cb]);
 const dal = await p.evaluate(() => { const g = window.__game, o = {}; o.sol = g.sol ? g.sol(22, -34) : '?';
   window.__pose(0, 22, -50, Math.PI / 2, 14, 0); window.__fr(1, false); window.__glisse(0, 50, 14, 0); o.roule = window.__viv(); return o; });
 await img('poussiere');
@@ -175,12 +175,15 @@ const choc = await p.evaluate(() => {
   o.max = Math.max(...d); o.roulis = Math.max(...P.map(q => Math.abs(q.roulis))); o.a30 = Math.max(...d.slice(29)); o.roulis30 = Math.max(...P.slice(29).map(q => Math.abs(q.roulis)));
   let saut = 0; for (let i = 1; i < 30; i++) saut = Math.max(saut, Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y, P[i].z - P[i - 1].z)); o.saut = saut;
   o.duree = d.findIndex((v, i) => d.slice(i).every(w => w < 1e-9)) / 60;
+  // choc moyen (voiture contre du mobilier : 0,5), posé à la main sur la voiture figée
+  if (g.choc) { g.choc(0.5); let m = 0; for (let i = 0; i < 40; i++) { window.__T += 1000 / 60; g.clock(window.__T); g.render(); const q = window.__cam(); m = Math.max(m, Math.hypot(q.x - R.x, q.y - R.y, q.z - R.z)); } o.mobilier = m; }
   return o;
 });
 ok(choc.hit > 3, 'la voiture heurte l\'obélisque', [r2(choc.hit), r2(choc.y)]);
-ok(choc.max > 0.02 && choc.max < 0.16, 'secousse sensible mais petite (2 à 16 cm à 9 m de la voiture)', r2(choc.max * 100) + ' cm');
+ok(choc.max > 0.08 && choc.max < 0.13, 'choc violent : secousse sensible mais petite (8 à 13 cm à 9 m de la voiture)', r2(choc.max * 100) + ' cm');
 ok(choc.roulis > 0.2 && choc.roulis < 1.5, 'léger roulis (0,2 à 1,5°)', r2(choc.roulis) + '°');
 ok(choc.saut < choc.max * 0.7, 'onde amortie, pas un tirage par image : écart d\'une image à l\'autre sous 70 % de l\'amplitude', [r2(choc.saut * 100), r2(choc.max * 100)]);
+ok(choc.mobilier > 0.06 && choc.mobilier < 0.09, 'voiture contre du mobilier (0,5) : 6 à 9 cm', r2((choc.mobilier ?? 0) * 100) + ' cm');
 ok(choc.a30 < 1e-9 && choc.roulis30 < 1e-9 && choc.duree <= 0.5, 'éteinte en 0,5 s au plus, caméra exactement au repos', { a30: choc.a30, duree: r2(choc.duree) });
 // à pied, choc posé à la main : petit coup à peine sensible, chocs répétés bornés, horloge décalée
 const pied = await p.evaluate(async () => {
@@ -191,8 +194,8 @@ const pied = await p.evaluate(async () => {
   return o;
 });
 ok(pied && pied.repos.m === 0 && pied.repos.ro < 1e-9, 'à pied, sans choc : caméra immobile', pied?.repos);
-ok(pied && pied.fort.m > 0.015 && pied.fort.m < 0.1 && pied.fort.fin <= 0.5 && pied.fort.s === 0, 'à pied, choc fort : 1,5 à 10 cm, fini en 0,5 s', pied?.fort);
-ok(pied && pied.petit.m > 0 && pied.petit.m < pied.fort.m * 0.3 && pied.petit.fin <= 0.2, 'petit coup : moins de 30 % du fort, fini en 0,2 s', pied?.petit);
+ok(pied && pied.fort.m > 0.05 && pied.fort.m < 0.08 && pied.fort.fin <= 0.5 && pied.fort.s === 0, 'à pied, choc fort : 5 à 8 cm, fini en 0,5 s', pied?.fort);
+ok(pied && pied.petit.m > 0.02 && pied.petit.m < 0.035 && pied.petit.fin <= 0.2, 'coup de poing porté (0,3) : 2 à 3,5 cm, fini en 0,2 s', pied?.petit);
 ok(pied && pied.decale.m < 0.1 && pied.decale.fin <= 0.5, 'horloge décalée de 4,3 ms : même borne', pied?.decale);
 ok(pied && pied.repete.m < 0.1 && pied.repete.ro < 1 && pied.repete.fin <= 2.5 && pied.repete.s === 0, 'chocs répétés pendant 2 s : amplitude bornée, fini 0,5 s après le dernier', pied?.repete);
 
