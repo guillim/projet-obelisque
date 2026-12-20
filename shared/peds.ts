@@ -1,4 +1,5 @@
 // Piétons d'ambiance : promeneurs qui flânent sur le terre-plein et les trottoirs, et s'écartent des joueurs.
+import type { CarState } from './car';
 import { collideStatics, makeWalker, stepWalker, type WalkerState } from './walker';
 import { PED_ZONES, pushFromProps, WORLD, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
@@ -31,7 +32,7 @@ export function knockPed(p: Ped, vx: number, vy: number): void {
 // Le terre-plein et la demi-place piétonne sont les plus fréquentés.
 const ZONES = PED_ZONES;
 const WEIGHTS = [0, 13, 1, 14, 2, 9, 3, 15, 0, 4, 10, 16, 5, 6, 17, 11, 0, 7, 8, 18, 12, 1, 3, 14];
-const CFG = { speed: 1, accel: 7 }, NO_CARS: never[] = [];
+const CFG = { speed: 1, accel: 7 }, NO_CARS: CarState[] = [];
 function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 export function makePeds(n: number, seed = 77): Ped[] {
@@ -106,12 +107,12 @@ export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
 // shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
-export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length): void {
-  stepPedsInner(peds, avoid, dt, go, shown);
+export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS): void {
+  stepPedsInner(peds, avoid, dt, go, shown, cars);
   if (props) for (const p of peds) pushFromProps(props, p.st, BODY_R);
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
-function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number): void {
+function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[]): void {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i], s = p.st, z = ZONES[p.zone];
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
@@ -159,7 +160,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     CFG.speed = speed;
     const ox = s.x, oy = s.y;
-    stepWalker(s, dx, dy, CFG, NO_CARS, dt);
+    stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)
     if (g?.sep) {                                                                  // ne traverse personne : repoussé à SOLID m de tout corps
       for (let j = 0; j < shown; j++) { if (j !== i && peds[j].fly.ph === FLY_NONE) solidFrom(s, peds[j].st.x, peds[j].st.y); }
       for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast) solidFrom(s, avoid[k].x, avoid[k].y);

@@ -17,7 +17,7 @@ export interface Cross { ax: number; ay: number; bx: number; by: number; cx: num
 const V_STROLL = 1.15, V_HURRY = 1.9;      // m/s : en promenade vers son but ; en traversant la chaussée
 const CLEAR_T = 1.2;                       // s : la voie doit rester libre aussi longtemps avant de s'engager
 const WAIT_MAX = 45;                       // s : après quoi il renonce à traverser
-const SEE = 14, SEE_V = 1.0, ON_ROAD = 4.5;   // m : une voiture à moins de SEE + SEE_V × sa vitesse du passage arrête ; sur la ligne même (ON_ROAD)
+const SEE = 8, SEE_V = 0.8, ON_ROAD = 3;   // m : une voiture à moins de SEE + SEE_V × sa vitesse du passage arrête ; sur la ligne même (ON_ROAD)
 const GAP = 3.2;                           // m : en traversant, il s'arrête devant une voiture plus proche que cela
 const STUCK_T = 6;                         // s sans avancer : il abandonne
 const MEET = 0.7;                          // m : arrivé
@@ -34,11 +34,11 @@ export const PEDX: Cross[] = (() => {
     }
     const a = du >= dv ? ang : ang + Math.PI / 2, len = Math.max(du, dv), c = Math.cos(ang), s = Math.sin(ang);
     const cx = c * um - s * vm, cy = s * um + c * vm, ux = Math.cos(a), uy = Math.sin(a);
-    const end = (sg: number) => { for (let e = 0.6; e < 5; e += 0.4) { const x = cx + sg * ux * (len / 2 + e), y = cy + sg * uy * (len / 2 + e); if (zoneAt(x, y) >= 0 && surfaceAt(x, y) !== 'road') return [x, y, zoneAt(x, y)]; } return null; };
+    const end = (sg: number) => { for (let e = 0.6; e < 14; e += 0.4) { const x = cx + sg * ux * (len / 2 + e), y = cy + sg * uy * (len / 2 + e); if (zoneAt(x, y) >= 0 && surfaceAt(x, y) !== 'road') return [x, y, zoneAt(x, y)]; } return null; };
     const A = end(-1), B = end(1); if (!A || !B || A[2] === B[2]) continue;
     let free = true;
     for (let t = 0; t <= 1 && free; t += 0.04) { w.x = A[0] + (B[0] - A[0]) * t; w.y = A[1] + (B[1] - A[1]) * t; const x = w.x, y = w.y; collideStatics(w); if (Math.hypot(w.x - x, w.y - y) > 0.02) free = false; }
-    let road = 0; for (let t = 0.1; t < 1; t += 0.2) if (surfaceAt(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t) === 'road') road++;
+    let road = 0; for (let t = 0.1; t < 1; t += 0.2) if (surfaceAt(cx + ux * len * (t - 0.5), cy + uy * len * (t - 0.5)) === 'road') road++;
     if (free && road >= 3) out.push({ ax: A[0], ay: A[1], bx: B[0], by: B[1], cx, cy, len: Math.hypot(B[0] - A[0], B[1] - A[1]), za: A[2], zb: B[2] });
   }
   return out;

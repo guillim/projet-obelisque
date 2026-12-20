@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { K_CROSS, K_LOOK, K_NONE, makeGoals, PEDX, P_GO, P_WAIT, stepGoals, type Goals, type Mover } from '@shared/but';
 import { knockPed, makePeds, stepPeds, zoneAt, type Ped, type PedGo } from '@shared/peds';
 import { PED_ZONES, surfaceAt } from '@shared/world';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, type CarState } from '@shared/car';
+import { WALKER_R } from '@shared/walker';
 
 const DT = 1 / 60, N = 36;
 function sim(seconds: number, movers: (t: number) => Mover[], each?: (g: Goals, peds: Ped[], t: number, go: (PedGo | null)[]) => void, prep?: (peds: Ped[], g: Goals) => void) {
@@ -17,7 +19,7 @@ const NO: Mover[] = [];
 
 describe('passages piétons', () => {
   it('au moins un passage relie deux zones piétonnes', () => {
-    expect(PEDX.length).toBe(2);
+    expect(PEDX.length).toBe(3);
     for (const e of PEDX) { expect(e.za).not.toBe(e.zb); expect(surfaceAt(e.ax, e.ay)).not.toBe('road'); expect(surfaceAt(e.cx, e.cy)).toBe('road'); }
   });
   it('quelqu\'un traverse et arrive dans la zone d\'en face, en pressant le pas', () => {
@@ -85,5 +87,19 @@ describe('passages piétons', () => {
       }
     }
     expect(chat).toBeGreaterThan(200); expect(faced / chat).toBeGreaterThan(0.8);
+  });
+});
+
+describe('voitures et promeneurs', () => {
+  it('un promeneur qui marche droit vers une voiture arrêtée ne la traverse pas', () => {
+    {
+      const peds = makePeds(N), p = peds[3], go: (PedGo | null)[] = new Array(N).fill(null);
+      const car = { x: 0, y: 0, h: 1.2, vx: 0, vy: 0, steer: 0, slip: 0 } as unknown as CarState;
+      // voiture au milieu du chemin : sur le terre-plein, le promeneur marche en ligne droite vers l'est à travers elle
+      p.st.x = 56; p.st.y = 0; p.st.vx = p.st.vy = 0; car.x = 61; car.y = 0; car.h = Math.PI / 2; car.vx = 0; car.vy = 0;
+      go[3] = { dx: 1, dy: 0, speed: 1.5 }; let worst = 1e9;
+      for (let t = 0; t < 8; t += DT) { stepPeds(peds, [], DT, go, undefined, N, [car]); worst = Math.min(worst, Math.min(Math.hypot(p.st.x - car.x, p.st.y - (car.y + CAR_CIRCLE_OFF)), Math.hypot(p.st.x - car.x, p.st.y - car.y), Math.hypot(p.st.x - car.x, p.st.y - (car.y - CAR_CIRCLE_OFF)))); }
+      expect(worst).toBeGreaterThan(CAR_CIRCLE_R + WALKER_R - 0.1);
+    }
   });
 });

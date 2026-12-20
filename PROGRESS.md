@@ -1891,3 +1891,10 @@ Test : `__rec` note l'heure de chaque relevé et le plus grand intervalle entre 
 - Groupes (`peds.ts`) : à sa pause, le meneur patiente 5–19 s (2,5 s au plus à moins de 14 m du comptoir : sinon la file du camion et le groupe se chevauchent, `crepes.test.ts`), les autres se tournent vers lui.
 - T43 (selfies) non repris : demande une pose bras levé et un accessoire téléphone, donc builder-visual.
 - Mesures : vitest 188 tests dont 9 de `but.test.ts` ; la file des crêpes passe avant les buts (sinon `crepes.mjs` ne voyait que 2 personnes dans la file à 100 s) ; npc, ami, densite et concert ont été lancés avant ce changement d'ordre, crepes, demarrage et multi (64 OK) après. Coût (triangles, images) et page non mesurés : aucune géométrie ni matériau ajoutés.
+
+### T51 — suite demandée avant relecture (20 déc.)
+
+- Passages : recherche des bouts jusqu'à 14 m du passage (au lieu de 5) et route contrôlée sur l'emprise du passage seule : 3 passages utilisables (zones 4 → 2 à x = -63, 2 → 0, 21 → 19 rue Royale) au lieu de 2. Les autres passages peints de `PARIS_CROSSINGS` sont sur la demi-place piétonne (surface « plaza », sans voiture) ou à des trottoirs hors de `PED_ZONES` ; en ajouter demanderait de nouvelles zones piétonnes (non fait).
+- Voie libre assouplie (circulation réelle : 45 s ne suffisaient pas à une fenêtre) : voiture à moins de demi-longueur + 3 m du centre, ou en mouvement à moins de demi-longueur + 8 m + 0,8 m par m/s.
+- Voitures : `stepPeds` prend la liste des états de voitures (6 partagées + circulation) et la passe à `stepWalker`, qui repousse déjà de ses trois cercles ; un promeneur qui marche droit sur une voiture ne la traverse plus (vitest `voitures et promeneurs`, échoue sans la modification). Le choc d'une voiture lancée contre un promeneur (seuil CAR_R + 0,38) reste déclenché : le promeneur repoussé se tient à CAR_R + 0,37.
+- Images de la caméra de jeu : `node test/but.mjs` (qa/t51/ : attente au bord, traversée, groupe qui bavarde, regard sur l'obélisque ; 6 contrôles). Les sujets sont petits à cette caméra (le joueur est à 7–10 m).
