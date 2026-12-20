@@ -20,6 +20,7 @@ function pushFromCircle(s: WalkerState, cx: number, cy: number, r: number): void
 }
 
 // (mx, my) : direction voulue dans le repère monde, norme ≤ 1.
+const CAR_FAR = CAR_CIRCLE_OFF + CAR_CIRCLE_R + WALKER_R + 0.2;
 export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConfig, cars: readonly CarState[], dt: number): void {
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   const tx = mx * c.speed, ty = my * c.speed;
@@ -34,8 +35,12 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
   }
   collideStatics(s);
   for (let i = 0; i < cars.length; i++) {
-    const k = cars[i], cx = Math.cos(k.h), cy = Math.sin(k.h);
-    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) pushFromCircle(s, k.x + cx * o, k.y + cy * o, CAR_CIRCLE_R - 0.05);
+    const k = cars[i];
+    if (Math.abs(s.x - k.x) > CAR_FAR || Math.abs(s.y - k.y) > CAR_FAR) continue;      // hors de portée des trois cercles
+    const cx = Math.cos(k.h), cy = Math.sin(k.h);
+    pushFromCircle(s, k.x + cx * CAR_CIRCLE_OFF, k.y + cy * CAR_CIRCLE_OFF, CAR_CIRCLE_R - 0.05);
+    pushFromCircle(s, k.x, k.y, CAR_CIRCLE_R - 0.05);
+    pushFromCircle(s, k.x - cx * CAR_CIRCLE_OFF, k.y - cy * CAR_CIRCLE_OFF, CAR_CIRCLE_R - 0.05);
   }
   const mxw = WORLD.halfW - WALKER_R, myw = WORLD.halfH - WALKER_R;
   if (s.x > mxw) { s.x = mxw; s.vx = Math.min(0, s.vx); } if (s.x < -mxw) { s.x = -mxw; s.vx = Math.max(0, s.vx); }
