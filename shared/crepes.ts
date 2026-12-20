@@ -6,7 +6,7 @@ import type { Ped, PedGo } from './peds';
 
 // Emprise : camion garé le long de y, cabine au sud, passe-plat (comptoir) côté ouest, face au terre-plein. Entre la bande de
 // promenade qui longe le terre-plein (x ≤ 48) et l'ancien fossé (x ≥ 56) ; loin du tour (y = 0), des pièces, des voitures
-// garées, du mannequin et des emprises de chantier (D-6). Laisse libres les grands espaces nord-est et sud-est (concert, T24).
+// garées et des emprises de chantier (D-6). Laisse libres les grands espaces nord-est et sud-est (concert, T24).
 // floor : plancher de la caisse (m au-dessus du sol) ; door0..door1 : porte arrière (fond nord), côté comptoir.
 export const TRUCK = { x: 52.5, y: -40, x0: 51.35, x1: 53.65, y0: -43.0, y1: -37.0, cab: -41.2, wall: 0.4, counter: 0.25, floor: 0.45, door0: 51.6, door1: 52.6 };
 // Boîtes de collision (alignées sur les axes) : cabine pleine, paroi arrière, paroi du comptoir, fond nord percé d'une porte.

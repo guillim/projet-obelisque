@@ -1,4 +1,4 @@
-// Coup de poing : portée, délai, série de trois coups. Règles partagées par le client (promeneurs, mannequin) et le serveur (joueurs).
+// Coup de poing : portée, délai, série de trois coups. Règles partagées par le client (promeneurs) et le serveur (joueurs).
 // Non violent : la cible titube en arrière ou tombe assise sur le dos, puis se relève toujours ; aucune blessure.
 import { BAL_REACH_Z } from './balloon';
 import { stepWalker, type WalkerConfig } from './walker';
@@ -42,7 +42,7 @@ export function countPunch(c: PunchCount, t: number): 1 | 2 {
   return 1;
 }
 
-// --- Règles communes à tous : joueur, autre joueur, promeneur, mannequin sont des corps (Ped) qui frappent et reçoivent de la même façon ---
+// --- Règles communes à tous : joueur, autre joueur, promeneur sont des corps (Ped) qui frappent et reçoivent de la même façon ---
 // Protégé : plaqué (jusqu'au relevé) ou dans les 6 s d'immunité qui suivent (voir takedown.ts). L'engourdissement du câlin protège aussi (tenu par le jeu et le serveur).
 export const shielded = (b: Ped) => b.tk > 0 || b.duo > 0 || b.safe > 0;
 // Peut recevoir un coup : debout (ni au sol ni en train de tomber) et pas protégé.

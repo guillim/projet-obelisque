@@ -5,7 +5,7 @@ import { A_WALK, addAmbient, AMB_LANE, AMB_N, AMB_V, stepAmbient, type AmbCrowd 
 import { makeCrowd, nearCrowd, SPEC_N, SPEC_R, specX, specY, stepCrowd } from '@shared/concert';
 import { AI_CARS, CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
-import { DUMMY_AT, inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, PARKED_SPOTS, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
+import { inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, PARKED_SPOTS, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
 
 const ring8 = Array.from({ length: 8 }, (_, k) => [0.4 * Math.cos(k * Math.PI / 4), 0.4 * Math.sin(k * Math.PI / 4)]);
 const lane = (x: number, y: number) => Math.min(...LANES.map(l => laneDist(l, x, y)));
@@ -89,7 +89,6 @@ describe('foule d\'ambiance (T39)', () => {
         for (const q of props) if (Math.hypot(q.x - x, q.y - y) < q.r + SPEC_R) throw new Error('dans un mobilier renversable : ' + at);
         for (const q of spawns) if (Math.hypot(q[0] - x, q[1] - y) < 1.5) throw new Error('sur un point d\'apparition : ' + at);
         for (const q of CAR_SPAWNS) if (Math.hypot(q[0] - x, q[1] - y) < 3.5) throw new Error('sur une voiture : ' + at);
-        if (Math.hypot(DUMMY_AT[0] - x, DUMMY_AT[1] - y) < 7) throw new Error('sur l\'aire du mannequin : ' + at);
         if (x > box[0] - 6 && x < box[1] + 6 && y > box[2] - 6 && y < box[3] + 6) throw new Error('dans le concert : ' + at);
         if (!inWorld(x, y, 1)) throw new Error('hors de la place : ' + at);
         for (let j = c.n0; j < i; j++) if (Math.abs(specX(c, j) - x) < 0.5 && Math.hypot(specX(c, j) - x, specY(c, j) - y) < 0.5) throw new Error(`n° ${j} dans ` + at);

@@ -10,7 +10,7 @@
 import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
 import { COUNTER, TRUCK } from './crepes';
 import { SPEC_R, STAGE, type Crowd } from './concert';
-import { BALLOON_SPOTS, CHANTIERS, DUMMY_AT, inWorld, LANES, START_LINE, STATICS, surfaceAt, TRENCH, WORLD } from './world';
+import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, STATICS, surfaceAt, TRENCH, WORLD } from './world';
 
 export const AMB_N = 200;
 export const A_IDLE = 3, A_TALK = 4, A_WALK = 5;      // boucles de la foule après les trois du concert (client : people.ts)
@@ -53,7 +53,6 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   for (let id = 0; id < 18; id++) { const c = spawnPoint(id); disc(c[0], c[1], 2.5, 4); }
   for (const c of COINS) disc(c[0], c[1], 1.6, 4);
   for (const c of BALLOON_SPOTS) disc(c[0], c[1], 2.6, 4);
-  disc(DUMMY_AT[0], DUMMY_AT[1], 9, 4);                                        // le mannequin d'entraînement garde son aire dégagée
   rect(seats.box[0] - 9, seats.box[1] + 9, STAGE.y - STAGE.hh - 4, seats.box[3] + 9, 4);   // concert : scène, foule et ses abords
   rect(TRUCK.x0 - 9, TRUCK.x1 + 3, Math.min(TRUCK.y0, COUNTER.y) - 4, TRUCK.y1 + 4, 4);   // camion à crêpes et sa file
   for (const [x0, x1, y0, y1] of CHANTIERS) rect(x0 - 1, x1 + 1, y0 - 1, y1 + 1, 4);

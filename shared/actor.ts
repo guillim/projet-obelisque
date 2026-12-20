@@ -1,5 +1,5 @@
-// Côté attaquant, commun à tous les corps (joueur, promeneur, mannequin) : délais du coup de poing, du coup de pied et du plaquage, blocage après un plaquage ou un coup de pied,
-// pas vers la cible. Le joueur, les promeneurs et le mannequin passent par ces mêmes fonctions (règle « mêmes règles pour tous »).
+// Côté attaquant, commun à tous les corps (joueur, promeneur) : délais du coup de poing, du coup de pied et du plaquage, blocage après un plaquage ou un coup de pied,
+// pas vers la cible. Le joueur et les promeneurs passent par ces mêmes fonctions (règle « mêmes règles pour tous »).
 import { PUNCH_CD, PUNCH_IMPACT, punchStep } from './punch';
 import { KICK_CD, KICK_IMPACT, KICK_LOCK, kickStep } from './kick';
 import { grabPoint, TAKE_CD, TAKE_GRAB, TAKE_LOCK } from './takedown';

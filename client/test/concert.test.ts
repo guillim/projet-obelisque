@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loopPhase, makeCrowd, rejoin, SPEC_N, SPEC_R, specX, specY, STAGE, STAGE_BOXES, STAGE_FRONT, stepCrowd, type Crowd } from '@shared/concert';
 import { TRUCK } from '@shared/crepes';
 import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
-import { BALLOON_SPOTS, DUMMY_AT, LANES, laneDist, makeProps, START_LINE, STATICS, surfaceAt } from '@shared/world';
+import { BALLOON_SPOTS, LANES, laneDist, makeProps, START_LINE, STATICS, surfaceAt } from '@shared/world';
 import { collideStatics, makeWalker } from '@shared/walker';
 
 const DT = 1 / 60;
@@ -25,7 +25,6 @@ describe('concert', () => {
     for (const [x, y] of CAR_SPAWNS) expect(d(x, y)).toBeGreaterThan(8);
     for (const [x, y] of BALLOON_SPOTS) expect(d(x, y)).toBeGreaterThan(8);
     for (let id = 0; id < 18; id++) { const [x, y] = spawnPoint(id); expect(d(x, y)).toBeGreaterThan(8); }
-    expect(d(DUMMY_AT[0], DUMMY_AT[1])).toBeGreaterThan(8);
     expect(d(TRUCK.x, TRUCK.y)).toBeGreaterThan(8);
     expect(y1).toBeLessThan(START_LINE.y - 20);
     for (const l of LANES) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [STAGE.x, y1]]) expect(laneDist(l, x, y)).toBeGreaterThan(4);

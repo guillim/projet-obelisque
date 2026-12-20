@@ -171,7 +171,7 @@ describe('promeneurs', () => {
 import { carVsCircle } from '@shared/car';
 import { knockPed, stepKnocked, makeBody } from '@shared/peds';
 import { groundSmooth, groundAt as gAt } from '@shared/world';
-import { STATICS, makeProps, EDGE_LAMPS, SCENERY_LAMPS, inWorld, METRO, MORRIS_COLS, SHELTERS, BUS_POLE_LIST, BINS, RACKS, CAMERAS, PLAZA, pushFromProps, DUMMY_AT } from '@shared/world';
+import { STATICS, makeProps, EDGE_LAMPS, SCENERY_LAMPS, inWorld, METRO, MORRIS_COLS, SHELTERS, BUS_POLE_LIST, BINS, RACKS, CAMERAS, PLAZA, pushFromProps } from '@shared/world';
 import { PARIS_BORNES } from '@shared/furniture-data';
 import { OSM_LAMPS } from '@shared/map-data';
 describe('chocs', () => {
@@ -258,10 +258,9 @@ describe('carte réelle (OpenStreetMap)', () => {
     expect(post.length).toBeGreaterThan(40);
     for (const p of post) { expect(surfaceAt(p.x, p.y)).toBe('plaza'); expect(nearRoad(p.x, p.y, 1.5)).toBe(true); }
     expect(post.some(p => p.x < -20)).toBe(true); expect(post.some(p => p.y > 130)).toBe(true);
-    // ~200 bornes du plan de voirie : chacune à moins de 5 cm d'un relevé ; aucune sur le mannequin
+    // ~200 bornes du plan de voirie : chacune à moins de 5 cm d'un relevé 
     expect(bor.length).toBeGreaterThan(180);
     for (const p of bor) expect(PARIS_BORNES.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.05)).toBe(true);
-    for (const p of props) expect(Math.hypot(p.x - DUMMY_AT[0], p.y - DUMMY_AT[1])).toBeGreaterThan(1.4);
     expect(PLAZA.length).toBeGreaterThan(10);
     for (const p of sig) {
       for (const [cx, cy] of CAR_SPAWNS) expect(Math.hypot(p.x - cx, p.y - cy)).toBeGreaterThan(4);
@@ -319,7 +318,7 @@ describe('coup de poing', () => {
     }
     expect(floored).toBeGreaterThan(0); expect(floored).toBeLessThan(3);
   });
-  it('mêmes effets quel que soit le corps : joueur, promeneur, mannequin', () => {
+  it('mêmes effets quel que soit le corps : joueur, promeneur', () => {
     const me = makeBody(makeWalker(-40, -140, 0)), ped = makePeds(1)[0]; ped.st.x = -40; ped.st.y = -140; ped.st.h = 0;
     for (const t of [0, 0.8, 1.6]) {
       const a = landPunch(me, 1, 0, t), b = landPunch(ped, 1, 0, t); expect(a).toBe(b);
@@ -429,7 +428,7 @@ describe('couches temporaires (T16 D-6)', () => {
   it('chantiers, clôtures, tranchée et blocs : solides, hors chaussée, loin des files, des zones de promenade et des points de jeu', () => {
     expect(CHANTIERS.length).toBe(5); expect(HERAS_LINES.length).toBe(2); expect(TRENCH).not.toBeNull(); expect(STONE_BLOCKS.length).toBe(4);
     expect(temp.length).toBe(CHANTIERS.length + HERAS_LINES.length + 1 + STONE_BLOCKS.length);
-    const pts: [number, number][] = [...SPAWNS6.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawn6(i).slice(0, 2) as [number, number]), ...COINS6, ...BALLOON_SPOTS, DUMMY_AT];
+    const pts: [number, number][] = [...SPAWNS6.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawn6(i).slice(0, 2) as [number, number]), ...COINS6, ...BALLOON_SPOTS];
     for (const s of temp) {
       expect(s.kind).toBe('box');
       for (let x = s.x - s.hw; x <= s.x + s.hw + 1e-6; x += Math.max(0.25, s.hw / 8)) for (let y = s.y - s.hh; y <= s.y + s.hh + 1e-6; y += Math.max(0.25, s.hh / 8)) {

@@ -616,11 +616,10 @@ const blocked = (x: number, y: number, r: number) => !STATICS.every(s => TEMP_TA
 const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < car)
   || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.hypot(c[0] - x, c[1] - y) < foot);
 const COINS_NEAR = (x: number, y: number) => COINS.some(c => Math.hypot(c[0] - x, c[1] - y) < 1.2);
-export const DUMMY_AT: [number, number] = [22.5, -30];   // mannequin d'entraînement (client/src/main.ts) : rien de solide dessus
 export function makeProps(): Prop[] {
   const out: Prop[] = [];
   const free = (x: number, y: number, r: number, d: number) => !out.some(q => Math.hypot(q.x - x, q.y - y) < d) && !blocked(x, y, r + 0.25)
-    && !nearSpawn(x, y, 3.5, 1.5) && Math.hypot(x - DUMMY_AT[0], y - DUMMY_AT[1]) > 1.5 && !COINS_NEAR(x, y);
+    && !nearSpawn(x, y, 3.5, 1.5) && !COINS_NEAR(x, y);
   // Potelets blancs : 0,6 m en retrait du bord de la demi-place, là où la chaussée est à moins de 1,5 m.
   let s0 = 0; PLAZA.forEach(([x, y], i) => { if (x + y < PLAZA[s0][0] + PLAZA[s0][1]) s0 = i; });
   for (const [x0, y0] of alongPoly(PLAZA, 0.6, POST_STEP, s0)) {

@@ -1,5 +1,5 @@
 // Plaquage au sol à deux (T28, venu de la tâche T18 de main) : amenée au sol façon MMA, contrôle, étranglement facultatif, la personne tenue
-// tape au sol, elle est lâchée, les deux se relèvent. Mêmes règles pour tous (joueur, autres joueurs, promeneurs, mannequin) : ce fichier
+// tape au sol, elle est lâchée, les deux se relèvent. Mêmes règles pour tous (joueur, autres joueurs, promeneurs) : ce fichier
 // donne la place nécessaire, le temps dans les clips et la position des deux corps ; pur et déterministe (client et serveur).
 // Non violent : la prise se termine toujours par l'abandon (trois tapes au sol) et le relâchement ; personne n'est blessé ni ne perd connaissance.
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from './car';

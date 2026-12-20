@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 // Coup de pied en jeu (T20), hors ligne, caméra du jeu presque de profil (revue T20 : la cible reste dans le cadre pendant le recul,
 // la chute et le relevé). Séquences assemblées en planches, temps en ms depuis l'appui :
-//  qa/k-seq-mannequin.jpg : je donne un coup de pied au Mannequin (pied à hauteur de ventre, il recule de ~1,8 m en titubant) ;
+//  qa/k-seq-coup.jpg : je donne un coup de pied à un promeneur tenu immobile par le test (pied à hauteur de ventre, il recule de ~1,8 m en titubant) ;
 //  qa/k-seq-chute.jpg : un coup de poing puis un coup de pied pendant qu'il titube : il tombe, puis se relève ;
 //  qa/k-seq-promeneur.jpg : un promeneur me rend un coup de pied (mêmes fonctions, mêmes effets sur moi).
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -24,17 +24,18 @@ await p.evaluate(() => {
 });
 const sleep = ms => p.evaluate(n => window.__tick(n), Math.round(ms * 0.06));
 const frames = async (name, times, probe) => { const out = []; let t = 0; for (const at of times) { await sleep(at - t); t = at; const f = `../qa/k-${name}-${out.length}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 80 }); out.push([f, at]); if (probe) await probe(); } return out; };
-const dum = () => p.evaluate(() => { const d = window.__game.dummyBody; return { x: d.st.x, y: d.st.y, stag: d.stag, down: d.down, tilt: d.tilt }; });
+const J = 5, HX = -68.8, HY = 40;   // promeneur visé, tenu immobile en (HX, HY)
+const dum = () => p.evaluate(J => { const d = window.__game.peds[J]; return { x: d.st.x, y: d.st.y, stag: d.stag, down: d.down, tilt: d.tilt }; }, J);
 const YAW = 1.3;   // caméra presque de profil : on voit la hauteur du pied et la cible qui recule vers la droite de l'image
-const face = gap => p.evaluate(([gap, YAW]) => { const g = window.__game, d = g.dummyBody.st; g.setWalker({ x: d.x - gap, y: d.y, vx: 0, vy: 0, h: 0 }, YAW); d.h = Math.PI; }, [gap, YAW]);
+const face = gap => p.evaluate(([gap, YAW, J, HX, HY]) => { const g = window.__game; g.holdPed(J, HX, HY, Math.PI); g.setWalker({ x: HX - gap, y: HY, vx: 0, vy: 0, h: 0 }, YAW); }, [gap, YAW, J, HX, HY]);
 const sheets = {};
-// 1. Coup de pied sur le mannequin, depuis 1,5 m (il fait un pas jusqu'à 1,1 m)
+// 1. Coup de pied sur le promeneur, depuis 1,5 m (il fait un pas jusqu'à 1,1 m)
 await face(1.5); await sleep(200);
 const d0 = await dum();
 await p.evaluate(() => window.__game.kick());
-sheets.mannequin = await frames('mannequin', [0, 100, 200, 300, 400, 550, 700, 900, 1150, 1400]);
+sheets.coup = await frames('coup', [0, 100, 200, 300, 400, 550, 700, 900, 1150, 1400]);
 const d1 = await dum();
-check('coup de pied : le mannequin recule d\'environ 1,8 m sans tomber', d1.down === 0 && d1.x - d0.x > 1.4 && d1.x - d0.x < 2.2, JSON.stringify({ dx: d1.x - d0.x, ...d1 }));
+check('coup de pied : le promeneur recule d\'environ 1,8 m sans tomber', d1.down === 0 && d1.x - d0.x > 1.4 && d1.x - d0.x < 2.2, JSON.stringify({ dx: d1.x - d0.x, ...d1 }));
 check('délai : pas de second coup de pied immédiat', await p.evaluate(() => { const g = window.__game; g.kick(); g.step(1); return !g.kickReady(); }));
 await sleep(1500);
 // 2. Coup de poing puis coup de pied pendant qu'il titube : il tombe, puis se relève (dans le cadre jusqu'au bout)
@@ -46,7 +47,7 @@ let fellAt = -1, k2 = 0; const T2 = [0, 200, 400, 600, 900, 1300, 1900, 2700, 36
 sheets.chute = await frames('chute', T2, async () => { const d = await dum(); if (fellAt < 0 && (d.down > 0 || d.tilt > 0.5)) fellAt = T2[k2]; k2++; });
 check('coup de pied sur une cible qui titube : elle tombe', fellAt >= 0 && fellAt <= 900, 'au sol dès ' + fellAt + ' ms');
 await sleep(1000);
-const d3 = await dum(); check('le mannequin se relève (dans le cadre)', d3.down === 0 && d3.tilt < 0.2, JSON.stringify(d3));
+const d3 = await dum(); check('le promeneur se relève (dans le cadre)', d3.down === 0 && d3.tilt < 0.2, JSON.stringify(d3));
 // 3. Un promeneur me donne un coup de pied (comme s'il ripostait) : je recule, comme lui
 const X = -70, Y = 40, I = 3;
 await p.evaluate(([X, Y, I, YAW]) => { const g = window.__game, q = g.peds[I]; g.setWalker({ x: X, y: Y, vx: 0, vy: 0, h: 0 }, YAW); Object.assign(q.st, { x: X + 2.2, y: Y, h: Math.PI, vx: 0, vy: 0 }); Object.assign(q, { wait: 3, tx: X + 2.2, ty: Y }); }, [X, Y, I, YAW]);

@@ -454,7 +454,7 @@ export function buildPeople(scene: THREE.Scene, n: number, blob: THREE.Texture, 
       if (fresh) hurtAt[i] = -1e9;   // nouvelle personne dans cet emplacement (ou téléportée) : pas de reste de grimace
       if (hurt >= 1) hurtAt[i] = t; const hurtH = Math.max(hurt, t - hurtAt[i] < 0.45 ? 1 : 0);
       wince[i] += (hurtH - wince[i]) * (hurtH > wince[i] ? ease(25) : ease(2.2));
-      // Colère : quiconque arme un coup de poing, un coup de pied ou un plaquage (joueur, joueur distant, promeneur, mannequin : même geste, même visage),
+      // Colère : quiconque arme un coup de poing, un coup de pied ou un plaquage (joueur, joueur distant, promeneur : même geste, même visage),
       // ou un promeneur qui vient riposter (q.angry) ; vite à l'armé, lentement après
       const atk = ak === ACT_JAB || ak === ACT_CROSS || ak === ACT_KICK || ak === ACT_TAKE, fr = q.angry || atk ? 1 : 0;
       frown[i] += (fr - frown[i]) * ease(fr > frown[i] ? (atk ? 16 : 5) : 3);

@@ -4,7 +4,7 @@
 //
 // La foule n'a pas d'intelligence : chaque spectateur a une place fixe (tirée d'une graine), regarde la scène et joue l'une de
 // trois boucles de danse sur l'horloge de la musique, avec son propre décalage de phase. Il ne bouge que poussé : quiconque entre
-// dans la foule (joueur, promeneur, mannequin, voiture) écarte ceux qu'il touche, qui poussent leurs voisins, puis chacun revient
+// dans la foule (joueur, promeneur, voiture) écarte ceux qu'il touche, qui poussent leurs voisins, puis chacun revient
 // à sa place quand la voie est libre (la foule s'ouvre, puis se referme). Un spectateur frappé, plaqué ou câliné devient le temps
 // de l'action un promeneur ordinaire (client/src/main.ts), puis reprend sa place (out = 1 pendant ce temps).
 

@@ -1,7 +1,7 @@
 // T34 : fluidité des premières secondes. Vraie boucle d'animation (mode « #boucle »), vrai bouton de démarrage.
 // 1) Toucher après le préchauffage : rien de neuf au GPU après le départ — programmes de nuanceurs (gl.linkProgram), textures
 //    (texStorage2D/3D, texImage2D/3D), tampons de géométrie (bufferData) — par phase : marche et regard, coup de poing, coup de pied,
-//    émote, prise sur le Mannequin, câlin, voiture, concert, camion à crêpes, ballon, effets et mobilier, tour de la place (grille
+//    émote, prise sur un promeneur, câlin, voiture, concert, camion à crêpes, ballon, effets et mobilier, tour de la place (grille
 //    de 30 m). Intervalle entre images sur 0–5 s, 5–10 s et 10–20 s (marche en rond : mêmes vues) ; à-coups = images à plus de 2 × la médiane de 10–20 s.
 // 2) Toucher dès que la page répond (avant la fin du préchauffage) : l'indicateur de chargement s'affiche, le jeu part seul et
 //    une seule fois, l'indicateur disparaît, et rien de neuf au GPU ensuite. Captures : qa/t34-chargement.png, qa/t34-depart.png.
@@ -115,8 +115,8 @@ if (!PARTIE || PARTIE === '1') {
   await phase('coup de poing', async () => { await g(() => window.__game.punch()); const fait = await g(() => !window.__game.punchReady()); await wait(900); return fait; });
   await phase('coup de pied', async () => { await g(() => window.__game.kick()); const fait = await g(() => !window.__game.kickReady()); await wait(1200); return fait; });
   await phase('émote', async () => { await g(() => window.__game.emote(0)); await wait(800); return await g(() => window.__game.emotes().length > 0); });
-  const pres = () => g(() => { const G = window.__game, r = G.remotes()[0]; G.setWalker({ x: r.x - 0.9, y: r.y, vx: 0, vy: 0, h: 0 }, 0); });
-  await phase('Mannequin : poing, pied, prise au sol', async () => { await pres(); await wait(400); await g(() => window.__game.punch()); await wait(1500); await pres(); await g(() => window.__game.kick()); await wait(2500); await pres(); await wait(300); await g(() => window.__game.takedown()); const fait = await g(() => window.__game.duo() !== null); await wait(6000); return fait; });
+  const pres = () => g(() => { const G = window.__game; G.holdPed(9, 22.5, -30, Math.PI); G.minds[9].calm = true; G.setWalker({ x: 21.6, y: -30, vx: 0, vy: 0, h: 0 }, 0); });
+  await phase('Promeneur : poing, pied, prise au sol', async () => { await pres(); await wait(400); await g(() => window.__game.punch()); await wait(1500); await pres(); await g(() => window.__game.kick()); await wait(2500); await pres(); await wait(300); await g(() => window.__game.takedown()); const fait = await g(() => window.__game.duo() !== null); await wait(6000); return fait; });
   await phase('câlin', async () => { await wait(4000); await pres(); await wait(400); await g(() => window.__game.hug()); await wait(600); const fait = await g(() => window.__game.hugPair.size > 0); await wait(2000); return fait; });
   await phase('voiture', async () => { await g(() => { const G = window.__game, c = G.cars[0]; G.setWalker({ x: c.x + 1.6, y: c.y, vx: 0, vy: 0, h: 0 }, 0); }); await wait(600); await g(() => window.__game.enter()); await wait(600); const fait = await g(() => window.__game.mode() === 'car');
     await p.keyboard.down('KeyW'); await wait(2500); await p.keyboard.down('KeyA'); await wait(2500); await p.keyboard.up('KeyA'); await p.keyboard.up('KeyW'); await p.keyboard.down('KeyS'); await wait(2500); await p.keyboard.up('KeyS'); await g(() => { const G = window.__game; Object.assign(G.cars[G.driving()], { vf: 0, vl: 0 }); G.exit(); }); await wait(800); return fait; });
@@ -179,9 +179,9 @@ if (!PARTIE || PARTIE === '3') {
     ctl('attente bornée : sans fin de préchauffage, le jeu part quand même entre 9,9 et 10,5 s après le toucher, une fois, indicateur retiré', pendant.indicateur && !pendant.parti && !a8 && parti && dt >= 9900 && dt <= 10500 && !(await indic(p)) && e.departs === 1 && avis.some(a => /Chargement trop long/.test(a)), `départ ${dt} ms après le toucher ; ${JSON.stringify({ pendant, a8, departs: e.departs, avis: avis.length })}`);
     ctl('aucune erreur de page (3)', errs.length === 0, errs.slice(0, 3).join(' | '));
     await p.context().close(); }
-  { // une construction différée lève une erreur (scene.add saboté une fois, dès que la page répond) : erreur notée, le jeu est prêt et part
+  { // une construction différée lève une erreur (computeBoundingSphere des maillages instanciés saboté une fois, dès que la page répond ; la construction des figures en est un appelant) : erreur notée, le jeu est prêt et part
     const { p, errs, g } = await page();
-    const reste = await g(() => { const G = window.__game, s = G.scene, add = s.add; s.add = function (...a) { s.add = add; window.__panne = true; throw new Error('panne voulue'); }; return G.pret(); });
+    const reste = await g(() => { const G = window.__game, im = G.scene.children.find(c => c.isInstancedMesh), P = Object.getPrototypeOf(im), cbs = P.computeBoundingSphere; P.computeBoundingSphere = function (...a) { P.computeBoundingSphere = cbs; window.__panne = true; throw new Error('panne voulue'); }; return G.pret(); });
     await g(() => { window.__tTouche = performance.now(); document.getElementById('go').click(); });
     let parti = true; try { await p.waitForFunction(() => window.__game.started(), null, { timeout: 30000 }); } catch { parti = false; }
     const e = await g(() => ({ ...window.__game.perfEtat(), panne: window.__panne === true, dt: Math.round((performance.getEntriesByName('obelisque:pret')[0]?.startTime ?? 1e9) - window.__tTouche) }));
