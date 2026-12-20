@@ -5,7 +5,8 @@
 //    et fond peint (la même texture, lue au même endroit qu'avant : le fond garde sa porte sombre et sa lueur) ;
 //  - les 26 fenêtres de l'étage noble et de la mezzanine sont percées dans le mur de la loggia : vitre en retrait de 30 / 20 cm,
 //    tableaux en pierre, chambranles ;
-//  - pilastres sur le mur de la loggia derrière chaque colonne, balustrade à balustres tournés entre les colonnes.
+//  - balustrade à balustres tournés entre les colonnes de la loggia ; balcon sur consoles et balustrade aux pavillons d'about.
+// (Pilastres derrière les colonnes essayés puis retirés : cachés par les colonnes à la caméra du jeu, surdessin payé pour rien.)
 // Sans texture nouvelle : la pierre est en couleurs de sommet (calcaire photo T52 par projection en espace monde), les murs percés
 // gardent les UV de la face qu'ils remplacent (pierre T52 en espace monde aussi).
 import * as THREE from 'three';
@@ -40,12 +41,22 @@ class Maille {
 const rgb = (hex: number): V3 => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const fonce = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 
-/** Plan z = cte percé de trous (contours [x, y]), UV donnés par `uvDe`, normale +z. */
-function percee(x0: number, x1: number, y0: number, y1: number, z: number, trous: [number, number][][], uvDe: (p: V3) => [number, number]): THREE.BufferGeometry {
-  const c: [number, number][] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], hs = trous.map(h => [...h].reverse() as [number, number][]), pts = [...c, ...hs.flat()];
-  const tri = THREE.ShapeUtils.triangulateShape(c.map(([x, y]) => new THREE.Vector2(x, y)), hs.map(h => h.map(([x, y]) => new THREE.Vector2(x, y))));
-  const m = new Maille(uvDe);
-  for (const [i, j, k] of tri) m.tri([...pts[i], z] as V3, [...pts[j], z] as V3, [...pts[k], z] as V3, [0, 0, 1]);
+/** Mur z = cte percé, découpé en bandes verticales (triangles bien formés : une triangulation libre de 17 à 26 trous donnait de
+ *  longs éclats, coûteux en tuiles sur un GPU d'iPhone). Une colonne par trou : [gauche, droite, [[bas, haut], …], plein cintre
+ *  posé sur le haut du dernier]. UV par `uvDe`, normale +z. */
+function percee(x0: number, x1: number, y0: number, y1: number, z: number, trous: [number, number, [number, number][], boolean][], uvDe: (p: V3) => [number, number]): THREE.BufferGeometry {
+  const m = new Maille(uvDe), n: V3 = [0, 0, 1];
+  const q = (xa: number, xb: number, ya: number, yb: number) => { if (xb > xa && yb > ya) m.quad([xa, ya, z], [xb, ya, z], [xb, yb, z], [xa, yb, z], n); };
+  let x = x0;
+  for (const [xg, xd, ys, cintre] of [...trous].sort((a, c) => a[0] - c[0])) {
+    q(x, xg, y0, y1); let y = y0;
+    for (const [bas, haut] of ys) { q(xg, xd, y, bas); y = haut; }
+    if (!cintre) q(xg, xd, y, y1);
+    else { const r = (xd - xg) / 2, xc = xg + r, pt = (s: number) => [xc + r * Math.cos(Math.PI * s / ARC.seg), y + r * Math.sin(Math.PI * s / ARC.seg)];
+      for (let s = 0; s < ARC.seg; s++) { const [ax, ay] = pt(s), [bx, by] = pt(s + 1); m.quad([bx, by, z], [ax, ay, z], [ax, y1, z], [bx, y1, z], n); } }
+    x = xd;
+  }
+  q(x, x1, y0, y1);
   return m.geo();
 }
 
@@ -65,34 +76,36 @@ export function arcadesMur(): THREE.BufferGeometry {
     const c = contourArc(arcX(i)), z = -ARC.prof, b0: V3 = [c[0][0], c[0][1], z];
     for (let k = 1; k + 1 < c.length; k++) fonds.tri(b0, [c[k][0], c[k][1], z], [c[k + 1][0], c[k + 1][1], z], [0, 0, 1]);
   }
-  return mergeGeometries([percee(-ARC.w / 2, ARC.w / 2, -0.3, ARC.h, 0, Array.from({ length: ARC.n }, (_, i) => contourArc(arcX(i))), uvDe), fonds.geo()])!;
+  const trous = Array.from({ length: ARC.n }, (_, i): [number, number, [number, number][], boolean] => [arcX(i) - ARC.r, arcX(i) + ARC.r, [[-0.3, ARC.yc]], true]);
+  return mergeGeometries([percee(-ARC.w / 2, ARC.w / 2, -0.3, ARC.h, 0, trous, uvDe), fonds.geo()])!;
 }
 
 // --- Loggia de l'étage noble (plan 70 × 12,6 m à z = -6, centré à 13,3 m ; 13 travées de la texture `loggiaTexture`) ---
 const LOG = { n: 13, w: 70, h: 12.6, yc: 13.3, z: -6 };
 const logX = (i: number) => -LOG.w / 2 + (i + 0.5) * LOG.w / LOG.n;
-// [demi-largeur, bas, haut, retrait] : grande baie et mezzanine, calées sur les vitres peintes (LOGGIA_GLASS)
-const BAIES: [number, number, number, number][] = [[0.925, 8.28, 13.45, 0.3], [0.82, 15.17, 17.88, 0.2]];
+// [demi-largeur, bas, haut, retrait] : grande baie et mezzanine, calées sur les vitres peintes (LOGGIA_GLASS) ; la mezzanine est percée à la
+// largeur de la grande baie (une bande par travée) : son retrait montre de chaque côté le cadre peint de la texture, comme un tableau
+const BAIES: [number, number, number, number][] = [[0.925, 8.28, 13.45, 0.3], [0.925, 15.17, 17.88, 0.2]];
 const logUv = (p: V3): [number, number] => [(p[0] + LOG.w / 2) / LOG.w, (p[1] - LOG.yc + LOG.h / 2) / LOG.h];
 /** Mur de la loggia percé et vitres en retrait (matériau vitré de la loggia, mêmes UV que le plan d'origine). */
 export function loggiaMur(): THREE.BufferGeometry {
-  const trous: [number, number][][] = [], vitres = new Maille(logUv);
-  for (let i = 0; i < LOG.n; i++) for (const [hw, y0, y1, r] of BAIES) {
-    const x = logX(i), z = LOG.z - r;
-    trous.push([[x - hw, y0], [x + hw, y0], [x + hw, y1], [x - hw, y1]]);
-    vitres.quad([x - hw, y0, z], [x + hw, y0, z], [x + hw, y1, z], [x - hw, y1, z], [0, 0, 1]);
+  const trous: [number, number, [number, number][], boolean][] = [], vitres = new Maille(logUv), hw = BAIES[0][0];
+  for (let i = 0; i < LOG.n; i++) {
+    const x = logX(i); trous.push([x - hw, x + hw, BAIES.map(([, y0, y1]) => [y0, y1] as [number, number]), false]);
+    for (const [, y0, y1, r] of BAIES) { const z = LOG.z - r; vitres.quad([x - hw, y0, z], [x + hw, y0, z], [x + hw, y1, z], [x - hw, y1, z], [0, 0, 1]); }
   }
   return mergeGeometries([percee(-LOG.w / 2, LOG.w / 2, LOG.yc - LOG.h / 2, LOG.yc + LOG.h / 2, LOG.z, trous, logUv), vitres.geo()])!;
 }
 
-/** Profil de balustre tourné (vase à panse basse), 6 pans, 0,7 m. */
+/** Balustre en vase à panse basse, 0,7 m : 4 pans tournés de 45° et 3 étages, 24 triangles (6 pans et 4 étages coûtaient 2,5 % d'image
+ *  de plus en émulation devant les palais pour une différence invisible à la caméra du jeu). */
 function balustre(): THREE.BufferGeometry {
-  const prof: [number, number][] = [[0.075, 0], [0.12, 0.2], [0.1, 0.36], [0.05, 0.58], [0.085, 0.7]];
-  return new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 6).toNonIndexed();
+  const prof: [number, number][] = [[0.08, 0], [0.125, 0.22], [0.05, 0.58], [0.085, 0.7]];
+  return new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * Math.SQRT2, y)), 4, Math.PI / 4).toNonIndexed();
 }
 
 /** Pierre du relief proche d'un palais (couleurs de sommet, normales par face) : embrasures des arcades, tableaux et chambranles des
- *  fenêtres de la loggia, pilastres, balustrade entre les colonnes, balcon des pavillons d'about sur consoles. `cols` : abscisses des
+ *  fenêtres de la loggia, balustrade entre les colonnes, balcon des pavillons d'about sur consoles. `cols` : abscisses des
  *  colonnes de la loggia ; `bouts` : bords intérieurs des pavillons d'about ; `about` : axes des pavillons d'about (4 colonnes à 3,6 m). */
 export function reliefPierre(cols: number[], bouts: number, about: number[]): THREE.BufferGeometry {
   const m = new Maille(), P = rgb(0xd9d0bb), PF = fonce(P, 0.42), CH = rgb(0xe4dcc8), TAB = fonce(P, 0.78);   // pierre crème (B113)
@@ -123,11 +136,6 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): TH
     const e = 0.2, zc = LOG.z + 0.08;   // chambranle : montants et linteau (l'appui et la corniche de T7 sont déjà là pour la grande baie)
     boite(x - hw - e, x - hw, y0, y1, LOG.z, zc, CH); boite(x + hw, x + hw + e, y0, y1, LOG.z, zc, CH);
     if (r < 0.25) { boite(x - hw - e, x + hw + e, y1, y1 + e, LOG.z, zc, CH); boite(x - hw - e, x + hw + e, y0 - e, y0, LOG.z, zc, CH); }
-  }
-  // pilastres sur le mur de la loggia, face à chaque colonne (fût, base, chapiteau)
-  for (const x of cols) {
-    boite(x - 0.42, x + 0.42, 7.3, 19.4, LOG.z, LOG.z + 0.16, P);
-    boite(x - 0.52, x + 0.52, 7.3, 7.75, LOG.z, LOG.z + 0.24, CH); boite(x - 0.55, x + 0.55, 18.75, 19.4, LOG.z, LOG.z + 0.26, CH);
   }
   // balustrades entre les colonnes : socle, balustres, tablette ; celle de la loggia va jusqu'aux pavillons d'about
   const yS = 7.33, hS = 0.16, hB = 0.7, hT = 0.16, pas = 0.3, b = balustre(), geos: THREE.BufferGeometry[] = [];
