@@ -15,6 +15,9 @@ Chrome de bureau n'a pas l'ASTC), et copie des ASTC dans client/public/tex/ (ser
 
   pip install astc-encoder-py pillow numpy
   python3 tools/tex/pack.py [--mesure]      # --mesure : tableau PSNR/poids par taille de bloc, sans rien écrire
+  python3 tools/tex/pack.py --publier-seul [--txt]   # recopie tools/tex/out/ vers client/public/tex/ sans réencoder
+--txt : variante pour un hébergeur qui ne sert que des types connus : chaque KTX2 en base64 (texte ASCII, une ligne) dans
+<nom>.ktx2.txt, à construire avec VITE_HD_EXT=.ktx2.txt ; sans --txt, les .ktx2 binaires (hébergement ordinaire).
 """
 import os, struct, sys, shutil
 import numpy as np
@@ -130,8 +133,26 @@ def ktx2(chemin, vk, bloc, w, h, niveaux):
     return pos
 
 
+def publier(txt):
+    """Copie le paquet de tools/tex/out/ dans client/public/tex/ : .ktx2 binaires, ou leur base64 en .ktx2.txt."""
+    import base64
+    os.makedirs(PUB, exist_ok=True)
+    for f in os.listdir(PUB):
+        if f.endswith('.ktx2') or f.endswith('.ktx2.txt'): os.remove(os.path.join(PUB, f))   # anciennes versions, autre variante
+    total = 0
+    for f in sorted(os.listdir(OUT)):
+        if not f.startswith(VERSION + '-') or not f.endswith('.ktx2') or f.endswith('.rgba.ktx2'): continue
+        if txt:
+            with open(os.path.join(OUT, f), 'rb') as src, open(os.path.join(PUB, f + '.txt'), 'wb') as dst: dst.write(base64.b64encode(src.read()) + b'\n')
+            total += os.path.getsize(os.path.join(PUB, f + '.txt'))
+        else:
+            shutil.copyfile(os.path.join(OUT, f), os.path.join(PUB, f)); total += os.path.getsize(os.path.join(PUB, f))
+    print(f'publié dans client/public/tex/ ({"base64 .ktx2.txt" if txt else ".ktx2"}) : {total} octets')
+
+
 def main():
     mesure = '--mesure' in sys.argv
+    if '--publier-seul' in sys.argv: return publier('--txt' in sys.argv)
     cartes = {}
     for m, (c, n, r) in MATS.items():
         cartes[m, 'c'], cartes[m, 'n'] = carte_couleur(c), carte_normale(n, r)
@@ -142,9 +163,7 @@ def main():
                 src = mips(a, k == 'c')[0]; data = encode(ctx, src)
                 print(f'bloc {b}x{b} {m}-{k} : PSNR {psnr(src, decode(ctx, data, N, N)):.1f} dB, niveau 0 {len(data) / 1024:.0f} Ko')
         return
-    os.makedirs(OUT, exist_ok=True); os.makedirs(PUB, exist_ok=True)
-    for f in os.listdir(PUB):
-        if f.endswith('.ktx2'): os.remove(os.path.join(PUB, f))   # anciennes versions
+    os.makedirs(OUT, exist_ok=True)
     total = 0
     for (m, k), a in cartes.items():
         b = BLOC[m]; ctx = contexte(b); niv = mips(a, k == 'c')
@@ -153,10 +172,10 @@ def main():
         nom = f'{VERSION}-{m}-{k}'
         t = ktx2(os.path.join(OUT, nom + '.ktx2'), VK_ASTC[b], b, N, N, comp)
         ktx2(os.path.join(OUT, nom + '.rgba.ktx2'), VK_RGBA8, 1, N, N, dec)
-        shutil.copyfile(os.path.join(OUT, nom + '.ktx2'), os.path.join(PUB, nom + '.ktx2'))
         total += t
         print(f'{nom}.ktx2 : {t} octets, ASTC {b}x{b}, {len(niv)} niveaux, PSNR niveau 0 {psnr(niv[0], decode(ctx, comp[0], N, N)):.1f} dB')
     print(f'total {total} octets ({total / 1048576:.2f} Mo)')
+    publier('--txt' in sys.argv)
 
 
 if __name__ == '__main__':

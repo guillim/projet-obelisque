@@ -138,8 +138,8 @@ function texture(buf: ArrayBuffer, aniso: number): THREE.CompressedTexture {
 export interface HdEtat {
   /** 'repos' avant le départ, 'charge' pendant, 'actif' dès qu'un matériau est posé, 'ignore' si on reste sur les textures actuelles. */
   etat: 'repos' | 'charge' | 'actif' | 'ignore'; raison: string;
-  /** par fichier : octets, ms, pris dans le cache ? */
-  fichiers: { nom: string; octets: number; ms: number; cache: boolean }[];
+  /** par fichier : octets du KTX2, octets reçus du réseau (base64 : un tiers de plus ; 0 si cache), ms, pris dans le cache ? */
+  fichiers: { nom: string; octets: number; recus: number; ms: number; cache: boolean }[];
   debit: number;            // octets/s mesurés sur le premier fichier venu du réseau (0 : non mesuré)
   poses: Mat[];             // matériaux posés, dans l'ordre
   compileMs: number[];      // attente de la compilation en arrière-plan, par variante
@@ -155,8 +155,19 @@ const cible: Record<Mat, number> = { dalles: 0, paves: 0, pierre: 0 };
 
 const params = () => new URLSearchParams(location.search);
 const ENV = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
-/** Extension servie (VITE_HD_EXT à la construction, si l'hébergeur refuse .ktx2) ; le contenu reste un KTX2. */
-const EXT = ENV.VITE_HD_EXT ?? '.ktx2';
+/** Extension servie, fixée à la construction (VITE_HD_EXT). Par défaut `.ktx2`, le fichier binaire tel quel. Une extension
+ *  en `.txt` (variante `.ktx2.txt`, pour un hébergeur qui ne sert que des types connus) : le même KTX2 en base64, texte ASCII,
+ *  décodé ici après réception ; le reste du chemin est le même. */
+const EXT = ENV.VITE_HD_EXT ?? '.ktx2', B64 = EXT.endsWith('.txt');
+/** Base64 ASCII → octets. Tout autre contenu (page d'erreur) est refusé comme un fichier qui n'est pas un KTX2. */
+export function deBase64(buf: ArrayBuffer): ArrayBuffer {
+  try {
+    const s = new TextDecoder().decode(buf), natif = (Uint8Array as unknown as { fromBase64?: (s: string) => Uint8Array }).fromBase64;
+    if (natif) return natif.call(Uint8Array, s).buffer as ArrayBuffer;
+    const b = atob(s), out = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out.buffer;
+  } catch { throw new Error('pas un KTX2'); }
+}
 function base(): string {
   const b = params().get('hdbase') ?? ENV.VITE_HD_BASE ?? 'tex/';
   return b.endsWith('/') ? b : b + '/';
@@ -230,18 +241,19 @@ async function charger(): Promise<void> {
     for (const mat of ORDRE) {
       const tex: THREE.CompressedTexture[] = [];
       for (const carte of ['c', 'n']) {
-        const nom = `${HD_VERSION}-${mat}-${carte}${rgba ? '.rgba' : ''}${EXT}`, url = new URL(base() + nom, document.baseURI).href, t0 = performance.now();
-        let buf = await duCache(url); const cache = !!buf;
+        const nom = `${HD_VERSION}-${mat}-${carte}${rgba ? '.rgba.ktx2' : EXT}`, url = new URL(base() + nom, document.baseURI).href, t0 = performance.now();
+        let buf = await duCache(url), recus = 0; const cache = !!buf;   // le cache garde le fichier déjà décodé
         if (!buf) {
           const garde = window.setTimeout(() => annule?.abort(), DELAI_MS);
           try { buf = await telecharger(url, premier, annule.signal); } finally { clearTimeout(garde); }
-          premier = false;
+          premier = false; recus = buf.byteLength;
+          if (B64 && !rgba) buf = deBase64(buf);
         }
         const t = texture(buf, GENRE[mat] === 'sol' && carte === 'c' ? aniso : 1);   // filtrage anisotrope pour la couleur du sol seulement   // lève une erreur si ce n'est pas un KTX2 (rien n'est mis en cache)
         if (!cache) void auCache(url, buf);
         if ((etat.etat as string) === 'ignore') { t.dispose(); return; }
         c.renderer.initTexture(t); tex.push(t);                     // envoi au GPU ici, un fichier à la fois
-        etat.fichiers.push({ nom, octets: buf.byteLength, ms: Math.round(performance.now() - t0), cache });
+        etat.fichiers.push({ nom, octets: buf.byteLength, recus, ms: Math.round(performance.now() - t0), cache });
         etat.octetsGpu += t.mipmaps!.reduce((s, m) => s + (m.data as Uint8Array).byteLength, 0);
       }
       TEX[mat][0].value = tex[0]; TEX[mat][1].value = tex[1];

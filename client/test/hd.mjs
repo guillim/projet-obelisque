@@ -2,7 +2,8 @@
 // le vrai paquet est donc lu ici (C0 le vérifie) ; ?hdrgba=1 (le même ASTC décodé hors ligne, tools/tex/out/*.rgba.ktx2)
 // reste pour un Chrome de bureau sans ASTC (G3). Ni l'un ni l'autre ne dit ce que fait le GPU d'un iPhone.
 // Le test sert lui-même la page (http, pas file:// : la page demande le paquet par adresse relative).
-//   node test/hd.mjs [--base=<index.html de référence>] [--vues] [--rendu] [--serve]     (HD_PORT, défaut 2671)
+//   node test/hd.mjs [--base=<index.html de référence>] [--vues] [--rendu] [--serve] [--ext=.ktx2.txt]     (HD_PORT, défaut 2671)
+// --ext : extension du paquet de la page construite (VITE_HD_EXT ; `.ktx2.txt` = variante base64).
 // --vues : captures avant/après dans qa/t52/ ; --serve : ne fait que servir (pour ab.mjs et charge.mjs).
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -12,13 +13,14 @@ import path from 'node:path';
 const arg = n => { const a = process.argv.find(x => x.startsWith('--' + n)); return a ? (a.split('=')[1] ?? true) : null; };
 const PORT = +(process.env.HD_PORT || 2671), ROOT = `http://127.0.0.1:${PORT}`;
 const DIST = path.resolve('dist'), RGBA = path.resolve('../tools/tex/out'), QA = path.resolve('../qa/t52');
+const EXT = arg('ext') || '.ktx2';
 const NOMS = ['dalles-c', 'dalles-n', 'paves-c', 'paves-n', 'pierre-c', 'pierre-n'];
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, ROOT).pathname, h = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
   const f = u === '/' || u === '/index.html' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(DIST, 'tex', path.basename(u)) : u.startsWith('/rgba/') ? path.join(RGBA, path.basename(u)) : null;
   if (u.startsWith('/faux/')) { r.writeHead(200, { ...h, 'Content-Type': 'text/html' }); r.end('<!doctype html><title>page d\'erreur</title>'.padEnd(400, ' ')); return; }
   if (!f || !fs.existsSync(f)) { r.writeHead(404, h); r.end('absent'); return; }
-  r.writeHead(200, { ...h, 'Content-Type': f.endsWith('.html') ? 'text/html' : 'image/ktx2', 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r);
+  r.writeHead(200, { ...h, 'Content-Type': f.endsWith('.html') ? 'text/html' : f.endsWith('.txt') ? 'text/plain; charset=utf-8' : 'image/ktx2', 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r);
 });
 await new Promise(ok => srv.listen(PORT, '127.0.0.1', ok));
 if (arg('serve')) { console.log('sert sur', ROOT, '(pid', process.pid + ')'); await new Promise(() => {}); }
@@ -52,7 +54,7 @@ async function logique() {
   check('A1 aucune demande avant le départ', reqs.length === 0 && av.etat === 'repos', `${reqs.length} demande(s), état ${av.etat}`);
   await p.evaluate(() => { window.__hdS = []; const f = () => { const U = window.__game.hd.U; window.__hdS.push([performance.now(), U.hdSol.value.x, U.hdSol.value.y, U.hdMur.value]); if (window.__hdS.length < 4000) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await partir(p); await fini(p); await p.waitForTimeout(2500);
-  const e = await etat(p), attendu = NOMS.map(n => `v1-${n}.ktx2`);
+  const e = await etat(p), attendu = NOMS.map(n => `v1-${n}${EXT}`);
   check('A2 six fichiers, le sol d\'abord', JSON.stringify(reqs) === JSON.stringify(attendu), reqs.join(' '));
   check('A3 trois matériaux posés', e.etat === 'actif' && e.poses.join() === 'dalles,paves,pierre' && e.raison === '', `${e.etat} ${e.poses} ${e.raison}`);
   check('A4 fondus arrivés à 1', e.sol[0] === 1 && e.sol[1] === 1 && e.mur === 1, `${e.sol} ${e.mur}`);
@@ -107,8 +109,8 @@ await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est
 // ---- J. Temps du vrai chargeur sur un lien bridé (paquet ASTC de 3,06 Mo), du départ au dernier matériau posé
 for (const [nom, debit] of [['4G (4 Mbit/s, 20 ms)', [500e3, 20]], ['4G lente (1,6 Mbit/s, 150 ms)', [200e3, 150]]]) {
   const ctx = await contexte(), { p } = await ouvrir(ctx, RG, '#boucle', { debit }); await partir(p); const t0 = Date.now(); await fini(p, 120000); const dt = Date.now() - t0, e = await etat(p);
-  check(`J paquet complet, ${nom}`, e.poses.length === 3 && e.fichiers.reduce((s, f) => s + f.octets, 0) === NOMS.reduce((s, x) => s + fs.statSync(path.join(DIST, 'tex', `v1-${x}.ktx2`)).size, 0),
-    `${(dt / 1000).toFixed(1)} s après le départ ; sol (4 fichiers) en ${(e.fichiers.slice(0, 4).reduce((s, f) => s + f.ms, 0) / 1000).toFixed(1)} s ; débit mesuré ${Math.round(e.debit / 1000)} ko/s`); await ctx.close();
+  check(`J paquet complet, ${nom}`, e.poses.length === 3 && e.fichiers.reduce((s, f) => s + f.octets, 0) === NOMS.reduce((s, x) => s + fs.statSync(path.join(RGBA, `v1-${x}.ktx2`)).size, 0) && e.fichiers.reduce((s, f) => s + f.recus, 0) === NOMS.reduce((s, x) => s + fs.statSync(path.join(DIST, 'tex', `v1-${x}${EXT}`)).size, 0),
+    `${(dt / 1000).toFixed(1)} s après le départ ; sol (4 fichiers) en ${(e.fichiers.slice(0, 4).reduce((s, f) => s + f.ms, 0) / 1000).toFixed(1)} s ; ${e.fichiers.reduce((s, f) => s + f.recus, 0)} octets reçus ; débit mesuré ${Math.round(e.debit / 1000)} ko/s`); await ctx.close();
 }
 
 }

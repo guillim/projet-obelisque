@@ -2,7 +2,7 @@
 // tools/tex/pack.py l'écrit (en-tête, index des niveaux, niveaux du plus petit au plus grand).
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { lireKtx2 } from '../src/hd';
+import { deBase64, lireKtx2 } from '../src/hd';
 
 function ktx2(vk: number, w: number, h: number, tailles: number[], sc = 0): ArrayBuffer {
   const debut = 80 + 24 * tailles.length, total = debut + tailles.reduce((s, n) => s + n, 0), buf = new ArrayBuffer(total), d = new DataView(buf);
@@ -27,6 +27,13 @@ describe('T52 lecteur KTX2', () => {
     expect(() => lireKtx2(new ArrayBuffer(40))).toThrow('pas un KTX2');
     const bon = ktx2(165, 12, 12, [64, 16]);
     expect(() => lireKtx2(bon.slice(0, bon.byteLength - 8))).toThrow('KTX2 tronqué');
+  });
+  it('variante .txt : base64 ASCII rendu octet pour octet, toute autre réponse refusée', () => {
+    const bon = new Uint8Array(ktx2(165, 12, 12, [64, 16])), txt = btoa(String.fromCharCode(...bon)) + '\n';
+    const k = lireKtx2(deBase64(new TextEncoder().encode(txt).buffer as ArrayBuffer));
+    expect([...new Uint8Array(deBase64(new TextEncoder().encode(txt).buffer as ArrayBuffer))]).toEqual([...bon]);
+    expect(k.niveaux.map(n => n.data.length)).toEqual([64, 16]);
+    expect(() => deBase64(new TextEncoder().encode('<!doctype html><title>erreur</title>').buffer as ArrayBuffer)).toThrow('pas un KTX2');
   });
   it('refuse un format inconnu ou une supercompression', () => {
     expect(() => lireKtx2(ktx2(133, 8, 8, [16]))).toThrow('non pris en charge');       // BC1 : pas dans le paquet
