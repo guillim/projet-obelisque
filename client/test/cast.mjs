@@ -3,7 +3,7 @@ const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args
 const p = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 3 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 400)); });
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
-await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 // band : [haut, bas] en fraction de la hauteur, pour ne garder que la bande où se tiennent les personnages
 // Garde : une capture de personnages où personne n'est dessiné fait échouer le script (shot() renvoie le nombre dessiné)
 const empty = []; const need = (name, r) => { if (r === 0) empty.push(name); };

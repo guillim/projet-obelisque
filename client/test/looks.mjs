@@ -6,7 +6,7 @@ const W = 1500, H = 440;
 const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 400)); });
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
-await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 // o : { pfs, gap, turn (rad, ajouté au cap vers la caméra, alterné si alt), dist, camY, lookY, fov, speed, cyc, pose (champs de pose en plus), settle (poses répétées) }
 // Le maillage détaillé ne sert qu'aux 3 personnes les plus proches de la caméra : dans une rangée de 5, les deux du bord sont au niveau lointain.
 const stage = o => { const g = window.__game, P = g.people, n = o.pfs.length, gap = o.gap ?? 0.5, d = o.dist ?? 3, cz = 45 + d;
