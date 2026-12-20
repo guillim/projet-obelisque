@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """T52 : paquet de textures photo, ASTC pré-encodé dans des fichiers KTX2 avec mipmaps.
 
-Sources CC0, à télécharger dans tools/tex/raw/ (ignoré par git, jamais commité ; adresses dans PROGRESS.md, section T52) :
-  dalles : Poly Haven « Granite Tile 04 »   https://polyhaven.com/a/granite_tile_04   (diff, nor_gl, rough, 1k jpg)
-  paves  : ambientCG « PavingStones051 »    https://ambientcg.com/a/PavingStones051   (1K-JPG)
+Bâtiments seulement depuis v3 (T55, 20 déc. : la photo du sol, lue sans filtrage anisotrope, rendait le sol flou à la caméra de jeu ;
+le sol garde son détail peint). Sources CC0, à télécharger dans tools/tex/raw/ (ignoré par git, jamais commité ; adresses dans PROGRESS.md, section T52) :
   pierre : ambientCG « Tiles143 »           https://ambientcg.com/a/Tiles143          (1K-JPG)
   calcaire : Poly Haven « Beige Wall 002 »  https://polyhaven.com/a/beige_wall_002    (diff, nor_gl, ao, 1k jpg)
 
@@ -27,14 +26,11 @@ import astc_encoder as astc
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RAW, OUT, PUB = os.path.join(ICI, 'raw'), os.path.join(ICI, 'out'), os.path.join(ICI, '..', '..', 'client', 'public', 'tex')
-VERSION = 'v2'
+VERSION = 'v3'
 N = 1024
-# bloc ASTC par matériau (choisi sur mesure, --mesure, voir PROGRESS.md) : le sol garde 6×6 (36 à 37 dB en couleur ; 8×8 tombe
-# à 31–32 dB), la pierre de façade, plus lisse, tient 40 dB en 8×8
-BLOC = {'dalles': 6, 'paves': 6, 'pierre': 8, 'calcaire': 8}
+# bloc ASTC par matériau (choisi sur mesure, --mesure, voir PROGRESS.md) : la pierre de façade, lisse, tient 40 dB en 8×8
+BLOC = {'pierre': 8, 'calcaire': 8}
 MATS = {
-    'dalles': ('granite_tile_04/granite_tile_04_diff_1k.jpg', 'granite_tile_04/granite_tile_04_nor_gl_1k.jpg', 'granite_tile_04/granite_tile_04_rough_1k.jpg'),
-    'paves': ('PavingStones051/PavingStones051_1K-JPG_Color.jpg', 'PavingStones051/PavingStones051_1K-JPG_NormalGL.jpg', 'PavingStones051/PavingStones051_1K-JPG_Roughness.jpg'),
     'pierre': ('Tiles143/Tiles143_1K-JPG_Color.jpg', 'Tiles143/Tiles143_1K-JPG_NormalGL.jpg', 'Tiles143/Tiles143_1K-JPG_Roughness.jpg'),
     # couleur seule : (couleur, normale, occlusion) cuits ensemble
     'calcaire': ('beige_wall_002/beige_wall_002_diff_1k.jpg', 'beige_wall_002/beige_wall_002_nor_gl_1k.jpg', 'beige_wall_002/beige_wall_002_ao_1k.jpg'),
