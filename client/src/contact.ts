@@ -11,9 +11,10 @@ const AO_H = 1.1, AO_K = 0.5;
 /**
  * Ajoute à un matériau du décor l'occlusion du sol : faces non tournées vers le ciel, de 0 à `AO_H` m au-dessus du sol
  * (hauteur en repère du monde : vaut aussi pour les instances et le mobilier renversé). Sous le sol (quai, tranchée) : rien.
+ * `h` : hauteur de l'assombrissement (plus basse pour les bordures, dont la face entière aurait sinon foncé de 40 %).
  * À appeler après les autres retouches `onBeforeCompile` du matériau.
  */
-export function aoSol<T extends THREE.Material>(m: T): T {
+export function aoSol<T extends THREE.Material>(m: T, h = AO_H): T {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAo;')
@@ -25,9 +26,9 @@ export function aoSol<T extends THREE.Material>(m: T): T {
 	vAo = vec2( ( modelMatrix * aoP ).y, 1.0 - max( normal.y, 0.0 ) ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAo;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-	{ float aoU = vAo.x < -0.05 ? 0.0 : 1.0 - clamp( vAo.x / ${AO_H.toFixed(2)}, 0.0, 1.0 ); diffuseColor.rgb *= 1.0 - ${AO_K.toFixed(2)} * vAo.y * aoU * aoU; }`);
+	{ float aoU = vAo.x < -0.05 ? 0.0 : 1.0 - clamp( vAo.x / ${h.toFixed(2)}, 0.0, 1.0 ); diffuseColor.rgb *= 1.0 - ${AO_K.toFixed(2)} * vAo.y * aoU * aoU; }`);
   };
-  m.customProgramCacheKey = () => cle + '|ao';
+  m.customProgramCacheKey = () => cle + '|ao' + h;
   return m;
 }
 

@@ -80,7 +80,12 @@ const ASPHALT_MARINE: [number, number, number, number] = [-20, 60, 141, 149.5];
 const FOUNTAIN_RINGS = OSM_FOUNTAINS.map(([x, y, r]) => [x, y, r + 0.1] as const);
 const BIKE_LANES: [number, number, number, number][] = [[-55, 35, -23.2, -21.6], [-15, 16, 24.2, 25.8], [-90, -55, 18.6, 25.4]];
 
-type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; tufts: [number, number][] };   // touffes d'herbe
+/** Hauteur (m) des objets renversables qui portent une tache d'ombre (T45, maillage `ombres-mobilier`). */
+const PROP_H: Partial<Record<number, number>> = { [PK.POST]: 0.9, [PK.BORNE]: 0.9, [PK.MUSOIR]: 0.95 };
+/** Tronçon [début, fin] (m, le long de l'axe du soleil depuis le centre de l'objet) de la tache portée d'un objet de `PROP_H`
+ *  qui tombe au soleil ; null : entièrement dans l'ombre cuite, pas de tache. */
+type Portee = readonly [number, number] | null;
+type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; tufts: [number, number][]; portees: Portee[] };   // touffes d'herbe ; index de makeProps()
 function groundTextures(maxSize: number): Groundmaps {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
@@ -102,7 +107,7 @@ function groundTextures(maxSize: number): Groundmaps {
         for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, q = r * (0.65 + rr() * 0.5); k ? c.lineTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)) : c.moveTo(X(x + Math.cos(a) * q), Y(y + Math.sin(a) * q)); }
         c.closePath(); },
     }; };
-  const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH), tufts: Groundmaps['tufts'] = [];
+  const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH), tufts: Groundmaps['tufts'] = [], portees: Portee[] = [];
   const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
   const walks: [number, number, number, number][] = [
     [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
@@ -293,6 +298,17 @@ function groundTextures(maxSize: number): Groundmaps {
       else if (sh.kind === 'box' && sh.tag === 'shelter') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.5);
       else if (sh.kind === 'box' && sh.tag === 'truck') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.75);          // camion à crêpes (toit à 2,75 m)
     }
+    // T45 : la tache portée d'un potelet ou d'une borne (hors de cette couche : ils tombent) assombrirait une seconde fois le sol
+    // déjà dans l'ombre cuite. On lit la couche le long de l'axe de chaque tache (pas de 8 cm) et on n'en garde que le plus long
+    // tronçon au soleil ; s'il fait moins de 25 cm, pas de tache. Hors de la texture : au soleil.
+    { const od = c.getImageData(0, 0, sc.width, sc.height).data, sw = sc.width, sh2 = sc.height;
+      const ombre = (x: number, y: number) => { const i = Math.floor(X(x) / q), j = Math.floor(Y(y) / q); return i >= 0 && j >= 0 && i < sw && j < sh2 && od[(j * sw + i) * 4 + 3] >= 128; };
+      for (const p of makeProps()) { const hp = PROP_H[p.kind]; if (!hp) { portees.push(null); continue; }
+        const t0 = -2 * p.r, t1 = hp * SH.k, n = Math.ceil((t1 - t0) / 0.08), dt = (t1 - t0) / n; let ia = -1, bi = -1, bj = -2;
+        for (let i = 0; i <= n + 1; i++) { const soleil = i <= n && !ombre(p.x + SH.dx * (t0 + i * dt), p.y + SH.dy * (t0 + i * dt));
+          if (soleil && ia < 0) ia = i; else if (!soleil && ia >= 0) { if (i - 1 - ia > bj - bi) { bi = ia; bj = i - 1; } ia = -1; } }
+        const ta = bi <= 0 ? t0 : t0 + (bi - 0.5) * dt, tb = bj >= n ? t1 : t0 + (bj + 0.5) * dt;
+        portees.push(bj >= bi && tb - ta >= 0.25 ? [ta, tb] : null); } }
     g.globalAlpha = OMBRE_A; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1; sc.width = sc.height = 0;
     // Ombres des candélabres : un fût de 14 cm donne une ombre fine, tracée ici en pleine résolution (dans la couche à
     // demi-résolution, elle baverait) ; lanterne au bout.
@@ -393,7 +409,7 @@ function groundTextures(maxSize: number): Groundmaps {
         for (let c = 0; c < 3; c++) px[o + c] = light ? px[o + c] + (255 - px[o + c]) * k : px[o + c] * (1 - k); } } }
   const pl = groundPlanes(px, W, H);
   const map = planeTexture(pl.full, W, H, THREE.RGFormat), chroma = planeTexture(pl.half, W / 2, H / 2, THREE.RedFormat, 1);   // basse fréquence : sans filtrage anisotrope
-  return { map, chroma, mask, tufts };
+  return { map, chroma, mask, tufts, portees };
 }
 
 // Texture de détail du sol, 512 px pour DETAIL_TILE mètres, un matériau par canal (niveaux de gris, moyenne ramenée
@@ -859,7 +875,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const holes = trenchHole();
   const ground = new THREE.Mesh(mergeGeometries([...raisedTops(holes), holes.length ? holedRect(WORLD.halfW, WORLD.halfH, holes) : new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  add(kerbGeometry(), vcFlat);   // bordures de granit : un seul maillage pour toute la place
+  // bordures de granit : un seul maillage pour toute la place. T45 : le contact du caniveau ne monte que sur 30 cm (avec celui des
+  // murs, 1,1 m, toute la face de 22 cm fonçait de 40 %) ; un programme de plus, aucun draw call.
+  add(kerbGeometry(), aoSol(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 0.3));
   // Sol lointain : dodécagone de 580 m (l'horizon de la ville, anneau à 560 m, se pose sur son bord). T38 : il couvrait le
   // fleuve ; il est maintenant coupé en deux le long des berges (calotte nord avec la place, calotte sud) et la Seine coule entre.
   const farRing = Array.from({ length: 12 }, (_, k) => new THREE.Vector2(580 * Math.cos(k * Math.PI / 6), 580 * Math.sin(k * Math.PI / 6)));
@@ -1035,15 +1053,18 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   }
   // T45 : tache d'ombre portée des potelets et des bornes. Trop nombreux pour l'ombre dynamique (T36) et renversables, donc pas
   // cuits dans le sol : une tache par objet debout, dans un seul maillage instancié (un draw call), effacée quand il tombe.
-  const PROP_H: Partial<Record<number, number>> = { [PK.POST]: 0.9, [PK.BORNE]: 0.9, [PK.MUSOIR]: 0.95 };   // hauteurs (m)
   const nTaches = props.filter(p => PROP_H[p.kind]).length, propTache = props.map(() => -1), ombres = taches(nTaches + 2); ombres.im.name = 'ombres-mobilier'; scene.add(ombres.im);
   // … et, dans le même maillage, le contact au pied des deux palais du nord (leur façade est hors de la texture du sol) : une bande
   // estompée centrée sur le plan de façade, dont la moitié extérieure assombrit le trottoir sur 1,5 m.
   [OSM_REF.north.westPalace, OSM_REF.north.eastPalace].forEach(([x0, x1], j) => { ombres.tuile.array[nTaches + j] = TACHE.BANDE;
     ombres.im.setMatrixAt(nTaches + j, new THREE.Matrix4().makeScale(x1 - x0 + 2, 1, 3).setPosition((x0 + x1) / 2, 0, -OSM_REF.north.facadeY)); });
-  { const cap = Math.atan2(SH.dy, SH.dx); let k = 0;
-    props.forEach((p, i) => { const hp = PROP_H[p.kind]; if (!hp) return; const L = hp * SH.k, o = L / 2 - p.r;
-      ombres.im.setMatrixAt(propTache[i] = k++, new THREE.Matrix4().makeRotationY(cap).scale(new THREE.Vector3(L + 2 * p.r, 1, p.r * 2.6)).setPosition(p.x + SH.dx * o, gy[i], -p.y - SH.dy * o)); }); }
+  // La tache ne couvre que le tronçon au soleil de son axe (lu dans l'ombre cuite, `groundTextures`) ; aucun : instance vide.
+  { const cap = Math.atan2(SH.dy, SH.dx), zero = new THREE.Matrix4().makeScale(0, 0, 0); let k = 0;
+    props.forEach((p, i) => { if (!PROP_H[p.kind]) return; const tr = gt.portees[i]; propTache[i] = k;
+      if (!tr) { ombres.im.setMatrixAt(k++, zero); return; }
+      const o = (tr[0] + tr[1]) / 2; ombres.im.setMatrixAt(k++, new THREE.Matrix4().makeRotationY(cap).scale(new THREE.Vector3(tr[1] - tr[0], 1, p.r * 2.6)).setPosition(p.x + SH.dx * o, gy[i], -p.y - SH.dy * o)); });
+    ombres.im.userData.tronquees = props.flatMap((p, i) => { const tr = gt.portees[i], t1 = (PROP_H[p.kind] ?? 0) * SH.k;
+      return PROP_H[p.kind] && (!tr || tr[0] > -2 * p.r || tr[1] < t1) ? [[i, tr ? tr[0] : 0, tr ? tr[1] : 0]] : []; }); }   // pour test/contact.mjs
   // T36 : feux et barrières Vauban portent une ombre dynamique près du joueur (elle suit l'objet renversé, ce qu'une ombre cuite ne
   // ferait pas) ; pas les potelets ni les bornes, nombreux et fins : toutes leurs instances repasseraient dans la carte d'ombre.
   meshes[1].castShadow = meshes[4].castShadow = true;
