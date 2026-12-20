@@ -26,6 +26,9 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'f-voiture': c([74.6, -51.6, 1.35, 70.1, -48, 0.72, 34]), 'f-seine': c([60, -171, 1.65, 20, -260, -3, 60]),
   // capot plein cadre ; le fleuve sur un quart de l'image depuis la hauteur d'un ballon (10 m) au-dessus du parapet sud (aucun arbre devant)
   'f-capot': c([73.1, -48, 1.75, 71.4, -48, 0.95, 40]), 'f-seine-haut': c([40, -180, 10, 40, -250, -2.6, 60]),
+  // T47 : caméra de conduite derrière la voiture 0 (pose par défaut de la caméra de poursuite), roue avant en gros plan
+  'f-conduite': c([61.4, -48, 3.7, 75, -48, 1.1, 60]), 'f-roue': c([72.17, -50, 0.52, 71.42, -48.8, 0.36, 30]),
+
   // T45 : là où l'occlusion de contact remplit le plus l'écran : rangée de bornes et pied du palais (caméra de jeu), pied de bassin et de mur plein cadre
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));

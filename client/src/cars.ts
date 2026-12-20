@@ -11,15 +11,16 @@
 import * as THREE from 'three';
 import { CAISSE_MARGE, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, SH } from './soleil';
+import { detailsHD, feuxProches, wheelHD } from './cars-hd';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { groundSmooth } from '@shared/world';
 
-type V3 = [number, number, number];
-type Keys = [number, number][];
+export type V3 = [number, number, number];
+export type Keys = [number, number][];
 
 // Interpolation monotone (Fritsch–Carlson) : courbes de profil sans dépassement entre les points clés.
-function curve(keys: Keys): (x: number) => number {
+export function curve(keys: Keys): (x: number) => number {
   const k = [...keys].sort((a, b) => a[0] - b[0]), n = k.length, d: number[] = [], m: number[] = [];
   for (let i = 0; i < n - 1; i++) d.push((k[i + 1][1] - k[i][1]) / (k[i + 1][0] - k[i][0]));
   for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2);
@@ -31,12 +32,12 @@ function curve(keys: Keys): (x: number) => number {
     return (2 * t3 - 3 * t2 + 1) * k[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * k[i + 1][1] + (t3 - t2) * h * m[i + 1];
   };
 }
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 // ---------- Description des deux modèles ----------
 
-interface Spec {
+export interface Spec {
   xF: number; xR: number;                       // bouts de caisse (avant = +x)
   axF: number; axR: number; wr: number; tw: number; wz: number;   // essieux, rayon et largeur de roue, demi-voie
   top: Keys; bot: Keys; hw: Keys; mid: number; nUp: number; nLo: number; tumble: number;
@@ -59,7 +60,7 @@ const SUV: Spec = {
   gF: 1.18, gR: -2.05, roof: [[1.18, 0.0], [0.94, 0.17], [0.64, 0.33], [0.33, 0.425], [0.05, 0.45], [-0.5, 0.45], [-1.0, 0.42], [-1.4, 0.35], [-1.75, 0.22], [-1.98, 0.07], [-2.05, 0.0]],
   roofW: 0.64, roofH: 0.45, aTop: 0.16, rTop: -1.18, sail: 0.93,
   pillars: [[0.0, -0.09], [-1.0, -1.06]], rearPaint: -1.45,
-  glassRoof: true, paintA: false, seats: 0x2c2d31, interior: 0x232427, clad: 0.13, flare: 0.07,
+  glassRoof: true, paintA: false, seats: 0x8f8676, interior: 0x232427, clad: 0.13, flare: 0.07,
 };
 
 const CITADINE: Spec = {
@@ -77,8 +78,8 @@ export const CAR_MODELS = [SUV, CITADINE];
 
 // ---------- Surface analytique de la caisse ----------
 
-interface Sec { bot: number; top: number; hw: number; yc: number; arch: number }   // arch : bas découpé par le passage de roue (0 hors des roues)
-interface Body { s: Spec; sec(x: number): Sec; lat(x: number, y: number, cut?: boolean): number; inside(p: V3): boolean; F(p: V3): number; Fn(p: V3): number }   // Fn : sans les passages de roue, pour les normales
+export interface Sec { bot: number; top: number; hw: number; yc: number; arch: number }   // arch : bas découpé par le passage de roue (0 hors des roues)
+export interface Body { s: Spec; sec(x: number): Sec; lat(x: number, y: number, cut?: boolean): number; inside(p: V3): boolean; F(p: V3): number; Fn(p: V3): number }   // Fn : sans les passages de roue, pour les normales
 function makeBody(s: Spec): Body {
   const top = curve(s.top), bot0 = curve(s.bot), hw = curve(s.hw), ra = s.wr + 0.075;
   const sec = (x: number): Sec => {
@@ -96,7 +97,7 @@ function makeBody(s: Spec): Body {
   const Fn = (p: V3) => Math.max(Math.abs(p[2]) - lat(p[0], p[1], false), p[0] - s.xF, s.xR - p[0]);
   return { s, sec, lat, F, Fn, inside: p => F(p) <= 0 };
 }
-function gradN(F: (p: V3) => number, p: V3): V3 {
+export function gradN(F: (p: V3) => number, p: V3): V3 {
   const e = 0.004, g: V3 = [0, 0, 0];
   for (let k = 0; k < 3; k++) { const a: V3 = [...p], b: V3 = [...p]; a[k] += e; b[k] -= e; g[k] = F(a) - F(b); }
   const l = Math.hypot(...g) || 1; return [g[0] / l, g[1] / l, g[2] / l];
@@ -104,11 +105,16 @@ function gradN(F: (p: V3) => number, p: V3): V3 {
 
 // ---------- Tampons de géométrie ----------
 
-class Buf {
+export class Buf {
   p: number[] = []; n: number[] = []; c: number[] = [];
+  // T47 — matière par sommet (rugosité, métal, « tourne avec la roue »), en octets ; émise seulement par build(true)
+  m: number[] = []; cur: V3 = [158, 26, 255];
   constructor(public alpha = false) {}
+  mat(rough: number, metal: number, tourne = 1) { this.cur = [Math.round(rough * 255), Math.round(metal * 255), tourne * 255]; return this; }
+  // tampon réunissant celui-ci et un autre (parties communes + parties propres à un niveau)
+  plus(o: Buf): Buf { const b = new Buf(this.alpha); b.p = this.p.concat(o.p); b.n = this.n.concat(o.n); b.c = this.c.concat(o.c); b.m = this.m.concat(o.m); return b; }
   v(p: V3, n: V3, col: number, a = 1) {
-    this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]);
+    this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.m.push(this.cur[0], this.cur[1], this.cur[2]);
     const r = ((col >> 16) & 255) / 255, g = ((col >> 8) & 255) / 255, b = (col & 255) / 255;
     // couleurs données en sRGB : converties en linéaire comme les couleurs de matériau
     this.c.push(Math.pow(r, 2.2), Math.pow(g, 2.2), Math.pow(b, 2.2)); if (this.alpha) this.c.push(a);
@@ -134,8 +140,8 @@ class Buf {
       if (mirror) { const m = (v: V3): V3 => [v[0], v[1], -v[2]]; this.v(m(q(0)), m(nn(0)), col); this.v(m(q(2)), m(nn(2)), col); this.v(m(q(1)), m(nn(1)), col); }
     }
   }
-  build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
+  build(rm = false): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry(); if (rm) g.setAttribute('rm', new THREE.Uint8BufferAttribute(this.m, 3, true));
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, this.alpha ? 4 : 3)); return g;
   }
@@ -144,10 +150,11 @@ class Buf {
 // Couleurs (sRGB). PAINT est le marqueur « peinture » du modèle lointain : la seule couleur à 1,1,1.
 // T38 : les vitres proches sont un miroir teinté (leur couleur est la réflectance de face) ; au loin, où le vitrage est opaque
 // dans le maillage peint, une teinte de ciel cuite tient lieu de reflet.
-const GLASS = 0x66707c, GLASS_ROOF = 0x4a525c, GLASS_FAR = 0x364b60;
-const PAINT = 0xffffff, BLACK = 0x111214, TYRE = 0x161617, LENS = 0x3a4048, DRL = 0xf4f7ff, TAIL = 0x6a0808, AMBER = 0xff8a1c, PLATE = 0xe6e6e0, EU = 0x1f3fa0;
+export const GLASS = 0x66707c, GLASS_ROOF = 0x4a525c, GLASS_FAR = 0x364b60;
+export const PAINT = 0xffffff, BLACK = 0x111214, TYRE = 0x161617, LENS = 0x3a4048, DRL = 0xf4f7ff, TAIL = 0x6a0808, AMBER = 0xff8a1c, PLATE = 0xe6e6e0, EU = 0x1f3fa0;
 
-interface Out { paint: Buf; glass: Buf; trim: Buf; lamps: Buf }
+// simple : habitacle et accessoires en boîtes du niveau proche ordinaire ; hd : leur version détaillée (T47). `trim` : commun aux deux.
+export interface Out { paint: Buf; glass: Buf; trim: Buf; lamps: Buf; simple: Buf; hd: Buf | null }
 
 // ---------- Caisse : loft des sections ----------
 
@@ -162,7 +169,7 @@ function stations(s: Spec, lv: number): number[] {
 }
 const J_CAP = 8;   // anneau : indices > J_CAP = dessus de caisse, retiré au-dessus de l'habitacle (le pavillon s'y pose)
 // ceinture de caisse (bord de l'ouverture d'habitacle) : hauteur et demi-largeur au point J_CAP de l'anneau
-function beltAt(B: Body, x: number): [number, number] {
+export function beltAt(B: Body, x: number): [number, number] {
   const s = B.s, c = B.sec(x), t = Math.PI / 2 * (J_CAP - 6) / 6, fb = Math.pow(Math.sin(t), 2 / s.nUp);
   return [c.yc + (c.top - c.yc) * fb, c.hw * Math.pow(Math.cos(t), 2 / s.nUp) * (1 - s.tumble * Math.pow(fb, 1.5))];
 }
@@ -256,7 +263,7 @@ function ghStations(s: Spec, lv: number): number[] {
   xs.push(s.gR); return xs;
 }
 // hauteur du pavillon au-dessus de la ceinture
-const roofAt = (roof: (x: number) => number, x: number) => Math.max(0, roof(x));
+export const roofAt = (roof: (x: number) => number, x: number) => Math.max(0, roof(x));
 function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
   const s = B.s, roof = curve(s.roof), hi = lv > 0, xs = stations(s, lv).filter(x => x <= s.gF + 1e-4 && x >= s.gR - 1e-4);
   // côté du pavillon : [hauteur relative, zone de la bande qui commence ici], puis 4 points du dessus (arête de toit → milieu)
@@ -309,13 +316,13 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
 
 // ---------- Décalques projetés sur la caisse ----------
 
-type Ray = (u: number, v: number) => [V3, V3];   // point intérieur, direction vers l'extérieur
-const side: Ray = (u, v) => [[u, v, 0], [0, 0, 1]];
-const front = (x0: number): Ray => (u, v) => [[x0, v, u], [1, 0, 0]];
-const back = (x0: number): Ray => (u, v) => [[x0, v, u], [-1, 0, 0]];
-const cylF = (xa: number): Ray => (u, v) => [[xa, v, 0], [Math.cos(u), 0, Math.sin(u)]];
-const cylR = (xa: number): Ray => (u, v) => [[xa, v, 0], [-Math.cos(u), 0, Math.sin(u)]];
-function hit(B: Body, ray: Ray, u: number, v: number): [V3, V3] | null {
+export type Ray = (u: number, v: number) => [V3, V3];   // point intérieur, direction vers l'extérieur
+export const side: Ray = (u, v) => [[u, v, 0], [0, 0, 1]];
+export const front = (x0: number): Ray => (u, v) => [[x0, v, u], [1, 0, 0]];
+export const back = (x0: number): Ray => (u, v) => [[x0, v, u], [-1, 0, 0]];
+export const cylF = (xa: number): Ray => (u, v) => [[xa, v, 0], [Math.cos(u), 0, Math.sin(u)]];
+export const cylR = (xa: number): Ray => (u, v) => [[xa, v, 0], [-Math.cos(u), 0, Math.sin(u)]];
+export function hit(B: Body, ray: Ray, u: number, v: number): [V3, V3] | null {
   const [p, d] = ray(u, v); if (!B.inside(p)) return null;
   let lo = 0, hi = 3;
   for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (B.inside([p[0] + d[0] * m, p[1] + d[1] * m, p[2] + d[2] * m])) lo = m; else hi = m; }
@@ -323,22 +330,22 @@ function hit(B: Body, ray: Ray, u: number, v: number): [V3, V3] | null {
   return [q, gradN(B.Fn, q)];
 }
 // zone [u0,u1] × [lo(u),hi(u)] projetée sur la caisse, décollée de `off`
-function decal(B: Body, buf: Buf, col: number, ray: Ray, u0: number, u1: number, lo: (u: number) => number, hi: (u: number) => number, nu: number, nv: number, mirror = true, off = 0.006) {
+export function decal(B: Body, buf: Buf, col: number, ray: Ray, u0: number, u1: number, lo: (u: number) => number, hi: (u: number) => number, nu: number, nv: number, mirror = true, off = 0.006, al = 1) {
   const G: ([V3, V3] | null)[][] = [];
   for (let i = 0; i <= nu; i++) { const u = lerp(u0, u1, i / nu), row: ([V3, V3] | null)[] = []; for (let j = 0; j <= nv; j++) { const h = hit(B, ray, u, lerp(lo(u), hi(u), j / nv)); row.push(h && [[h[0][0] + h[1][0] * off, h[0][1] + h[1][1] * off, h[0][2] + h[1][2] * off], h[1]]); } G.push(row); }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
     const a = G[i][j], b = G[i + 1][j], c = G[i + 1][j + 1], d = G[i][j + 1]; if (!a || !b || !c || !d) continue;
-    buf.quad(a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], col, mirror);
+    buf.quad(a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], col, mirror, al);
   }
 }
-const K_ = (v: number) => () => v;
+export const K_ = (v: number) => () => v;
 
 // ---------- Détails propres à chaque modèle ----------
 
 // lv = 2 : modèle proche (tous les détails) ; lv = 1 : modèle intermédiaire (un seul tampon, feux en aplats éclairés, ni habitacle
 // ni joints) — les mêmes formes, moins découpées, pour que le passage de l'un à l'autre ne se voie pas.
 function details(B: Body, o: Out, model: number, lv: number) {
-  const s = B.s, L = o.lamps, T = o.trim, near = lv === 2;
+  const s = B.s, L = o.lamps, T = o.trim, S = o.simple, near = lv === 2;
   // au niveau intermédiaire, les feux ne passent pas par le matériau des feux : couleurs éclairées équivalentes
   const cm = (c: number) => near ? c : c === TAIL || c === 0xa01010 ? 0xc81414 : c === DRL ? 0xe8ecf2 : c;
   const D = (buf: Buf, col: number, ray: Ray, u0: number, u1: number, lo: (u: number) => number, hi: (u: number) => number, nu: number, nv: number, mirror = true, off = 0.006) =>
@@ -376,7 +383,7 @@ function details(B: Body, o: Out, model: number, lv: number) {
     const sill = (x: number) => B.sec(x).bot + s.clad + 0.02;
     for (const x of doors) decal(B, T, 0x0b0b0c, side, x - 0.004, x + 0.004, sill, belt, 1, 6, true, 0.0015);
     decal(B, T, 0x0b0b0c, side, doors[0], doors[2], u => belt(u) - 0.004, belt, 8, 1, true, 0.0015);
-    for (const x of [doors[1] - 0.22, doors[2] - 0.2]) decal(B, T, model === 0 ? 0x2a2b2e : 0x2f3034, side, x - 0.07, x + 0.07, u => belt(u) - 0.085, u => belt(u) - 0.055, 3, 1, true, model === 0 ? 0.002 : 0.012);
+    for (const x of [doors[1] - 0.22, doors[2] - 0.2]) decal(B, S, model === 0 ? 0x2a2b2e : 0x2f3034, side, x - 0.07, x + 0.07, u => belt(u) - 0.085, u => belt(u) - 0.055, 3, 1, true, model === 0 ? 0.002 : 0.012);
   }
   const plate = (ray: Ray, y: number) => { D(T, PLATE, ray, -0.26, 0.26, K_(y - 0.055), K_(y + 0.055), 4, 1, false, 0.012); if (near) decal(B, T, EU, ray, -0.26, -0.215, K_(y - 0.05), K_(y + 0.05), 1, 1, false, 0.014); };
   if (model === 0) {
@@ -389,6 +396,7 @@ function details(B: Body, o: Out, model: number, lv: number) {
     // feux arrière enveloppants sous le becquet, bande sombre de hayon, plaque
     D(L, TAIL, cylR(-1.6), 0.5, 1.22, u => 1.0 - (u - 0.5) * 0.03, u => 1.085 - (u - 0.5) * 0.06, 12, 2);
     if (near) D(L, 0xa01010, cylR(-1.6), 0.55, 1.15, u => 1.05 - (u - 0.5) * 0.045, u => 1.06 - (u - 0.5) * 0.05, 10, 1, true, 0.009);
+    D(L, TAIL, back(-2.0), -0.5, 0.5, K_(1.036), K_(1.054), 6, 1, false, 0.008);   // T47 : bandeau lumineux d'un feu à l'autre
     D(T, 0x15161a, back(-2.0), -0.64, 0.64, K_(0.46), K_(0.56), 8, 1, false, 0.005);
     plate(back(-2.0), 0.8); plate(front(2.0), 0.62);
   } else {
@@ -409,7 +417,7 @@ function details(B: Body, o: Out, model: number, lv: number) {
   const mx = s.sail - 0.06, my = beltAt(B, mx)[0] + 0.03, mz = beltAt(B, mx)[1] + 0.12;
   o.paint.geo(new THREE.SphereGeometry(0.1, near ? 16 : 8, near ? 10 : 5).scale(0.75, 0.55, 1.05).translate(mx - 0.02, my + 0.04, mz), PAINT, true);
   T.geo(box(0.08, 0.035, 0.1, mx + 0.0, my, mz - 0.1), BLACK, true);
-  if (near) T.geo(new THREE.CircleGeometry(0.085, 16).scale(1, 0.56, 1).rotateY(-Math.PI / 2).translate(mx - 0.08, my + 0.04, mz + 0.005), 0x3a4652, true);
+  if (near) S.geo(new THREE.CircleGeometry(0.085, 16).scale(1, 0.56, 1).rotateY(-Math.PI / 2).translate(mx - 0.08, my + 0.04, mz + 0.005), 0x3a4652, true);
   // becquet de la citadine : prolonge le bord arrière du toit, posé dessus (incliné comme le toit) et un peu en surplomb de la lunette
   if (model === 1) {
     const roof = curve(s.roof), ry = (x: number) => { const H = roofAt(roof, x); return beltAt(B, x)[0] + H + 0.025 * clamp01(H / s.roofH); };
@@ -417,59 +425,43 @@ function details(B: Body, o: Out, model: number, lv: number) {
     o.paint.geo(new THREE.BoxGeometry(0.17, 0.024, 2 * (wt - 0.1)).rotateZ(slope - 0.1).translate(x0 - 0.06, ry(x0 - 0.06) + 0.002, 0), PAINT);
   }
   if (!near) return;
+  feuxProches(B, o, model); if (o.hd) detailsHD(B, o.hd, model);
   // essuie-glaces
   const cw = s.gF - 0.05, cy = beltAt(B, s.gF)[0] + 0.02;   // au pied du pare-brise
-  for (const z of [-0.35, 0.2]) T.geo(box(0.025, 0.015, 0.62, 0, 0, 0).rotateY(0.25).translate(cw, cy, z), BLACK);
+  for (const z of [-0.35, 0.2]) S.geo(box(0.025, 0.015, 0.62, 0, 0, 0).rotateY(0.25).translate(cw, cy, z), BLACK);
   // habitacle : sièges, planche de bord, volant (conduite à gauche, côté z négatif)
   const fy = model === 0 ? 0.4 : 0.36, sc = s.seats, xs0 = model === 0 ? 0.05 : -0.05, sw = model === 0 ? 0.5 : 0.46, sz = model === 0 ? 0.38 : 0.35;
   for (const z of [-sz, sz]) {
-    T.geo(box(0.5, 0.16, sw, xs0, fy + 0.24, z), sc);
-    T.geo(box(0.12, 0.62, sw - 0.04, 0, 0.31, 0).rotateZ(0.2).translate(xs0 - 0.27, fy + 0.3, z), sc);
-    T.geo(box(0.1, 0.16, 0.26, xs0 - 0.4, fy + 0.95, z), sc);
+    S.geo(box(0.5, 0.16, sw, xs0, fy + 0.24, z), sc);
+    S.geo(box(0.12, 0.62, sw - 0.04, 0, 0.31, 0).rotateZ(0.2).translate(xs0 - 0.27, fy + 0.3, z), sc);
+    S.geo(box(0.1, 0.16, 0.26, xs0 - 0.4, fy + 0.95, z), sc);
   }
   const rx = model === 0 ? -0.82 : -0.85, rw = model === 0 ? 0.72 : 0.64;
-  T.geo(box(0.48, 0.16, rw * 2, rx, fy + 0.22, 0), sc);
-  T.geo(box(0.12, 0.58, rw * 2, 0, 0.29, 0).rotateZ(0.22).translate(rx - 0.25, fy + 0.3, 0), sc);
+  S.geo(box(0.48, 0.16, rw * 2, rx, fy + 0.22, 0), sc);
+  S.geo(box(0.12, 0.58, rw * 2, 0, 0.29, 0).rotateZ(0.22).translate(rx - 0.25, fy + 0.3, 0), sc);
   const dx = s.gF - 0.32, dTop = B.sec(s.gF).top - 0.02;
-  T.geo(box(0.5, 0.26, Math.max(0.8, beltAt(B, dx)[1] * 2 - 0.06), dx + 0.05, dTop - 0.13, 0), s.interior);
-  T.geo(new THREE.TorusGeometry(0.17, 0.022, 6, 18).rotateY(Math.PI / 2).rotateZ(-0.4).translate(dx - 0.28, dTop - 0.05, -sz), 0x151517);
-  if (model === 0) T.geo(box(0.02, 0.2, 0.32, 0, 0, 0).rotateZ(-0.3).translate(dx - 0.2, dTop + 0.06, 0), 0x0d1218);
-  else T.geo(box(0.14, 0.06, 0.34, dx - 0.15, dTop - 0.01, -sz), 0x1a1b1d);
+  S.geo(box(0.5, 0.26, Math.max(0.8, beltAt(B, dx)[1] * 2 - 0.06), dx + 0.05, dTop - 0.13, 0), s.interior);
+  S.geo(new THREE.TorusGeometry(0.17, 0.022, 6, 18).rotateY(Math.PI / 2).rotateZ(-0.4).translate(dx - 0.28, dTop - 0.05, -sz), 0x151517);
+  if (model === 0) S.geo(box(0.02, 0.2, 0.32, 0, 0, 0).rotateZ(-0.3).translate(dx - 0.2, dTop + 0.06, 0), 0x0d1218);
+  else S.geo(box(0.14, 0.06, 0.34, dx - 0.15, dTop - 0.01, -sz), 0x1a1b1d);
 }
 
 // ---------- Roues ----------
 
-// lv 2 : pneu lisse à flanc bombé, jante creuse (fût, fond sombre, rayons) ; lv 1 : pneu et jante pleine ; lv 0 : bande et flanc
-function wheelGeo(s: Spec, model: number, lv: number): THREE.BufferGeometry {
+// roues cuites des niveaux intermédiaire (lv 1 : pneu et jante pleine) et lointain (lv 0 : bande et flanc) ; les roues du niveau
+// proche et du niveau détaillé sont `wheelHD` (cars-hd.ts)
+function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometry {
   const b = new Buf(), R = s.wr, w = s.tw, rim = R * (model === 0 ? 0.74 : 0.66), z0 = w / 2 - 0.02;
-  const scol = model === 0 ? 0x7d828b : 0xb5bac1, lip = model === 0 ? 0x6b7079 : 0xa9aeb5;
   const lathe = (pts: number[][], seg: number) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg).rotateX(Math.PI / 2);
   if (lv === 0) {   // lointain : bande de roulement et flanc extérieur seulement
     b.geo(new THREE.CylinderGeometry(R, R, w, 7, 1, true).rotateX(Math.PI / 2), TYRE);
     b.geo(new THREE.CircleGeometry(R, 7).translate(0, 0, w / 2), TYRE); b.geo(new THREE.CircleGeometry(rim, 7).translate(0, 0, w / 2 + 0.003), model === 0 ? 0x5a5e66 : 0x9ea3aa); return b.build();
   }
-  const seg = lv === 2 ? 24 : 10;
-  // profil du pneu (de l'intérieur vers l'extérieur) : flancs bombés, épaules arrondies
-  const prof = [[rim, -w / 2 + 0.02], [rim + 0.012, -w / 2 + 0.004], [R - 0.04, -w / 2 - 0.006], [R - 0.01, -w / 2 + 0.03], [R, 0], [R - 0.01, w / 2 - 0.03], [R - 0.04, w / 2 + 0.006], [rim + 0.012, w / 2 - 0.004], [rim, w / 2 - 0.02]];
-  b.geo(lathe(lv === 2 ? prof : [prof[0], prof[2], prof[4], prof[6], prof[8]], seg), TYRE);
-  if (lv === 1) {
-    b.geo(new THREE.CircleGeometry(rim, seg).translate(0, 0, z0 - 0.01), model === 0 ? 0x34373c : 0x80858c);
-    b.geo(new THREE.CircleGeometry(rim, seg).rotateY(Math.PI).translate(0, 0, -w / 2 + 0.02), 0x1d1e21);
-    return b.build();
-  }
-  // jante creuse : fond sombre en retrait, fût (visible des deux côtés), lèvre, rayons, moyeu
-  b.geo(new THREE.CircleGeometry(rim, seg).translate(0, 0, z0 - 0.07), 0x1d1e21);
+  // intermédiaire : profil du pneu (de l'intérieur vers l'extérieur), flasque de jante, dos
+  const seg = 10, prof = [[rim, -w / 2 + 0.02], [R - 0.04, -w / 2 - 0.006], [R, 0], [R - 0.04, w / 2 + 0.006], [rim, w / 2 - 0.02]];
+  b.geo(lathe(prof, seg), TYRE);
+  b.geo(new THREE.CircleGeometry(rim, seg).translate(0, 0, z0 - 0.01), model === 0 ? 0x6b6f76 : 0x80858c);
   b.geo(new THREE.CircleGeometry(rim, seg).rotateY(Math.PI).translate(0, 0, -w / 2 + 0.02), 0x1d1e21);
-  b.geo(lathe([[rim * 0.985, z0], [rim * 0.985, z0 - 0.07]], seg), 0x2a2c30);   // fût, faces vers l'axe
-  b.geo(lathe([[rim - 0.022, z0 - 0.004], [rim - 0.006, z0 + 0.01], [rim + 0.004, z0 - 0.004]], seg), lip);
-  const spokes = model === 0 ? 5 : 8;
-  for (let k = 0; k < spokes; k++) {
-    const a = k / spokes * Math.PI * 2;
-    if (model === 0) b.geo(new THREE.BoxGeometry(rim * 0.86, 0.06, 0.025).translate(rim * 0.48, 0, 0).rotateZ(0.12).rotateZ(a).translate(0, 0, z0 - 0.012), scol);
-    else b.geo(new THREE.BoxGeometry(rim * 0.55, 0.035, 0.012).translate(rim * 0.62, 0, 0).rotateZ(a + 0.2).translate(0, 0, z0 - 0.004), 0x3a3d42);
-  }
-  if (model === 1) b.geo(new THREE.CircleGeometry(rim * 0.97, seg).translate(0, 0, z0 - 0.008), scol);
-  b.geo(new THREE.CylinderGeometry(rim * 0.2, rim * 0.24, 0.03, 12).rotateX(Math.PI / 2).translate(0, 0, z0 + 0.002), model === 0 ? 0x2a2c31 : 0x8d9299);
   return b.build();
 }
 
@@ -484,20 +476,20 @@ function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
 
 // ---------- Assemblage d'un modèle ----------
 
-interface ModelGeo { paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
+interface ModelGeo { trimHD: THREE.BufferGeometry; wheelHD: THREE.BufferGeometry; paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
 function buildModel(model: number): ModelGeo {
   const s = CAR_MODELS[model], B = makeBody(s);
-  const o: Out = { paint: new Buf(), glass: new Buf(true), trim: new Buf(), lamps: new Buf() };
+  const o: Out = { paint: new Buf(), glass: new Buf(true), trim: new Buf(), lamps: new Buf(), simple: new Buf(), hd: new Buf() };
   lowerBody(B, o, 2, null); greenhouse(B, o, 2, null); details(B, o, model, 2);
   // modèle intermédiaire : un seul tampon, mêmes formes et mêmes feux, roues fixes
-  const m = new Buf(), mo: Out = { paint: m, glass: m, trim: m, lamps: m };
+  const m = new Buf(), mo: Out = { paint: m, glass: m, trim: m, lamps: m, simple: m, hd: null };
   lowerBody(B, mo, 1, m); greenhouse(B, mo, 1, m); details(B, mo, model, 1); bakeWheels(m, wheelGeo(s, model, 1), s);
   // modèle lointain : un seul tampon, roues fixes, feux en aplats
-  const f = new Buf(), fo: Out = { paint: f, glass: f, trim: f, lamps: f };
+  const f = new Buf(), fo: Out = { paint: f, glass: f, trim: f, lamps: f, simple: f, hd: null };
   lowerBody(B, fo, 0, f); greenhouse(B, fo, 0, f); bakeWheels(f, wheelGeo(s, model, 0), s);
   if (model === 0) { decal(B, f, 0xc81414, cylR(-1.6), 0.5, 1.22, K_(1.0), K_(1.08), 3, 1); decal(B, f, 0xe8ecf2, cylF(1.95), 0.8, 1.47, K_(0.81), K_(0.86), 3, 1); }
   else { decal(B, f, 0xc81414, cylR(-1.5), 0.6, 1.12, K_(0.74), K_(0.97), 3, 1); decal(B, f, 0xe8ecf2, cylF(1.7), 0.72, 1.66, K_(0.62), K_(0.77), 3, 1); }
-  return { paint: o.paint.build(), glass: o.glass.build(), trim: o.trim.build(), lamps: o.lamps.build(), wheel: wheelGeo(s, model, 2), mid: m.build(), far: f.build(), spec: s };
+  return { trimHD: o.trim.plus(o.hd!).build(true), wheelHD: wheelHD(s, model), paint: o.paint.build(), glass: o.glass.build(), trim: o.trim.plus(o.simple).build(), lamps: o.lamps.build(), wheel: wheelHD(s, model, true), mid: m.build(), far: f.build(), spec: s };
 }
 
 // Teinte par instance appliquée seulement à une partie des sommets (masque calculé sur la couleur de sommet) :
@@ -531,17 +523,45 @@ function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null)
   m.customProgramCacheKey = () => 'vernis|' + cle + '|' + (mask ?? ''); return m;
 }
 
+// T47 — matière par sommet du modèle détaillé : l'attribut `rm` porte rugosité et métal (chrome, alu brossé, noir laqué, cuir,
+// gomme… dans un seul matériau, donc un seul appel de dessin), et le reflet d'environnement est renforcé sur le métal seulement
+// (l'ambiance de la scène, à 0,6, laisserait le chrome gris). `tourne` : roues — la rotation de la roue est appliquée dans le
+// vertex shader aux sommets marqués (rm.z = 1) ; les étriers de frein (rm.z = 0) ne tournent pas, et de leurs deux copies
+// (avant et arrière de l'axe) seule celle de l'arrière de la voiture est gardée, selon le côté de la roue (aTour.y).
+function parSommet<M extends THREE.MeshStandardMaterial>(m: M, tourne: boolean): M {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'attribute vec3 rm;\nvarying vec2 vRM;\n' + (tourne ? 'attribute vec2 aTour;\n' : '') + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vRM = rm.xy;');
+    if (tourne) sh.vertexShader = sh.vertexShader
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float tA = aTour.x * rm.z, tC = cos( tA ), tS = sin( tA ); mat2 tM = mat2( tC, tS, - tS, tC ); objectNormal.xy = tM * objectNormal.xy;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xy = tM * transformed.xy; if ( rm.z < 0.5 && position.x * aTour.y > 0.0 ) transformed = vec3( 0.0 );');
+    sh.fragmentShader = 'varying vec2 vRM;\n' + sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vRM.x;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = vRM.y;')
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\n radiance *= 1.0 + vRM.y * ${ENV_METAL.toFixed(2)};\n#endif`);
+  };
+  m.customProgramCacheKey = () => 't47|' + tourne; return m;
+}
+
 // ---------- Flotte : toutes les voitures, instanciées ----------
 
 export interface Fleet {
   // steer : braquage (estimé du lacet si absent) ; roll, pitch : caisse. La vitesse (rotation des roues, feux stop) est déduite des positions.
   set(i: number, x: number, y: number, h: number, steer?: number, roll?: number, pitch?: number): void;
   commit(dt: number): void;
+  /** niveau de détail affiché à la dernière image : 3 détaillé (T47), 2 proche, 1 intermédiaire, 0 lointain */
+  lod(i: number): number;
+  /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
+  suivie(i: number): void;
 }
 export const TRAFFIC_COLORS = [0xe8e6e1, 0x23262b, 0x8d9299, 0x2c4a7a, 0x7a1f24, 0xd8d2c2, 0x3d4a42, 0x9a6b3a, 0x5b6068, 0xc8ccd2];
 // Niveaux de détail : proche (au plus NEAR_MAX voitures), intermédiaire jusqu'à MID_DIST, lointain au-delà. Hystérésis : une
 // voiture garde son niveau tant qu'elle ne s'est pas éloignée de HYST mètres de plus, pour éviter les bascules répétées.
 const NEAR_MAX = 5, NEAR_DIST = 32, MID_DIST = 60, HYST = 5;
+// T47 — modèle détaillé : parmi les voitures proches, les HD_MAX plus près de la caméra à moins de HD_DIST (la voiture qu'on
+// conduit est à ~9 m de la caméra) échangent garnitures et roues contre leur version détaillée ; peinture, vitres et feux sont
+// communs. Le coût en triangles est ainsi borné à deux voitures, où que l'on soit (parking, circulation dense).
+export const HD_MAX = 2, HD_DIST = 16, HD_HYST = 4;
+const ENV_METAL = 1.6;   // gain du reflet d'environnement sur le métal du modèle détaillé
 // T38 : couche de base de la peinture (tous niveaux), gains du vernis (reflet d'environnement, éclat du soleil), intensité de
 // la carte d'environnement sur les vitres des voitures proches
 const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6;
@@ -569,17 +589,22 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // rasante : le ciel et les nuages se lisent sur le vitrage, l'habitacle reste visible à travers (transparence par sommet).
   const glassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false, side: THREE.DoubleSide });
   glassMat.name = 't38-vitres-voiture';
-  const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 });
-  const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 });
+  const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 }); trimMat.name = 'voiture-garnitures';
+  // roues du niveau proche : même matière par sommet et même rotation dans le shader que les roues détaillées (même programme)
+  const wheelMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelMat.name = 'voiture-roues';
+  const trimHDMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false); trimHDMat.name = 't47-garnitures';
+  const wheelHDMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelHDMat.name = 't47-roues';
+  const cnt = [n, n];
+  // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
+  const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
   const lampMat = maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'step(color.g * 3.0 + 0.02, color.r)');
   const farMat = vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), 'step(0.99, min(color.r, min(color.g, color.b)))'), 'max( step( 0.99, min( color.r, min( color.g, color.b ) ) ), step( color.r * 1.5, color.b ) * step( 0.03, color.b ) )');
-  // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
-  const cnt = [n, n];
   const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im); return im; };
   const M = G.map((g, k) => ({
     // les vitres projettent aussi une ombre (pleine) : sans elles, le toit vitré laissait un trou dans l'ombre de la voiture
     paint: mk(g.paint, paintMat, Math.min(cnt[k], NEAR_MAX), true), glass: mk(g.glass, glassMat, Math.min(cnt[k], NEAR_MAX), true), trim: mk(g.trim, trimMat, Math.min(cnt[k], NEAR_MAX)),
     lamps: mk(g.lamps, lampMat, Math.min(cnt[k], NEAR_MAX)), wheel: mk(g.wheel, wheelMat, Math.min(cnt[k], NEAR_MAX) * 4), mid: mk(g.mid, farMat, cnt[k]), far: mk(g.far, farMat, cnt[k]), spec: g.spec,
+    trimHD: mk(g.trimHD, trimHDMat, HD_MAX), wheelHD: mk(g.wheelHD, wheelHDMat, HD_MAX * 4), tour: tour(g.wheelHD, HD_MAX * 4), tourN: tour(g.wheel, Math.min(cnt[k], NEAR_MAX) * 4),
   }));
   const white = new THREE.Color(1, 1, 1);
   for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
@@ -595,28 +620,34 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7 }];
 
-  const st = Array.from({ length: n }, () => ({ lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false }));
+  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
-  const rot = new THREE.Matrix4(), sz = new THREE.Vector3();
+  const sz = new THREE.Vector3();
 
+  let suivie = -1;
   function assign(camera: THREE.Camera) {
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
     order.length = 0;
     const cp = camera.position;
-    for (let i = 0; i < n; i++) { const c = st[i]; sphere.center.set(c.x, 0.8, -c.y); if (!frustum.intersectsSphere(sphere)) continue; const d = sphere.center.distanceTo(cp);
-      if (i >= stillFrom) { const far = d > STILL_FAR + (c.hid ? 0 : HYST); c.hid = far; if (far) continue; }   // hystérésis : pas de clignotement à la limite
+    for (let i = 0; i < n; i++) { const c = st[i]; sphere.center.set(c.x, 0.8, -c.y); if (!frustum.intersectsSphere(sphere)) { c.hd = false; continue; } const d = sphere.center.distanceTo(cp);
+      if (i >= stillFrom) { const far = d > STILL_FAR + (c.hid ? 0 : HYST); c.hid = far; if (far) { c.hd = false; continue; } }   // hystérésis : pas de clignotement à la limite
       order.push({ i, d }); }
-    for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = 0; }
+    for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = mm.trimHD.count = mm.wheelHD.count = 0; }
     shadow.count = 0;
     // les voitures déjà proches passent en premier (dans l'ordre des distances) : une nouvelle venue ne les déloge pas
     order.sort((a, b) => (st[b.i].lod === 2 && b.d < NEAR_DIST + HYST ? 1 : 0) - (st[a.i].lod === 2 && a.d < NEAR_DIST + HYST ? 1 : 0) || a.d - b.d);
+    // T47 : les deux voitures détaillées. Une voiture déjà détaillée garde sa place tant qu'une autre n'est pas plus près de HD_HYST.
+    // Une voiture garée (T39) n'est au niveau proche qu'à moins de STILL_NEAR : au-delà, elle ne prend pas de place détaillée.
+    let h0 = -1, h1 = -1, e0 = Infinity, e1 = Infinity;
+    for (const { i, d } of order) { const was = st[i].hd, eff = i === suivie ? -1 : d - (was ? HD_HYST : 0); if (eff >= HD_DIST || (i >= stillFrom && d >= STILL_NEAR + (st[i].lod === 2 ? HYST : 0))) continue; if (eff < e0) { h1 = h0; e1 = e0; h0 = i; e0 = eff; } else if (eff < e1) { h1 = i; e1 = eff; } }
     let nearN = 0;
     for (const { i, d } of order) {
       // voiture garée : modèle détaillé à moins de STILL_NEAR m seulement (plus loin, immobile, le niveau intermédiaire suffit)
       const c = st[i], mm = M[models[i]], sp = mm.spec, isNear = nearN < NEAR_MAX && d < (i >= stillFrom ? STILL_NEAR : NEAR_DIST) + (c.lod === 2 ? HYST : 0);
       c.lod = isNear ? 2 : d < (i >= stillFrom ? STILL_MID : i >= aiFrom ? MID_AI : MID_DIST) + (c.lod >= 1 ? HYST : 0) ? 1 : 0;
+      const hd = isNear && (i === h0 || i === h1); c.hd = hd;
       // Sur un dallage (T16 D-2) : hauteur du sol sous chaque roue (lissée), d'où levée, tangage et roulis de la caisse
       // quand elle chevauche une bordure. Rendu seulement : la conduite n'en sait rien.
       const fx = Math.cos(c.h), fy = Math.sin(c.h), rx = fy, ry = -fx, w = sp.wz;
@@ -630,14 +661,16 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       col.setHex(colors[i]);
       if (isNear) {
         nearN++; const k = mm.paint.count++;
-        mm.glass.count++; mm.trim.count++; mm.lamps.count++;
-        for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps]) im.setMatrixAt(k, m4);
+        mm.glass.count++; mm.lamps.count++;
+        for (const im of [mm.paint, mm.glass, mm.lamps]) im.setMatrixAt(k, m4);
+        const tr = hd ? mm.trimHD : mm.trim; tr.setMatrixAt(tr.count++, m4);
         mm.paint.setColorAt(k, col); mm.lamps.setColorAt(k, c.brake > 0.5 ? brakeCol : off);
         for (let w = 0; w < 4; w++) {
           const fr = w < 2, right = w % 2 === 0, sgn = right ? 1 : -1;
           p.set(fr ? sp.axF : sp.axR, sp.wr, sgn * sp.wz);
           q.setFromEuler(e.set(0, (fr ? c.steer : 0) + (right ? 0 : Math.PI), 0, 'YXZ')); tmp.compose(p, q, one);
-          tmp.multiply(rot.makeRotationZ(right ? c.spin : -c.spin)); mm.wheel.setMatrixAt(mm.wheel.count++, tmp.premultiply(base));
+          const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;   // rotation de la roue dans le shader (étrier fixe)
+          (hd ? mm.tour : mm.tourN).setXY(kw, right ? c.spin : -c.spin, sgn); im.setMatrixAt(kw, tmp.premultiply(base));
         }
       } else { const im = c.lod === 1 ? mm.mid : mm.far, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); }
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
@@ -649,13 +682,14 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher) : la voiture est posée, ombre dynamique ou non
       p.set((sp.xF + sp.xR) / 2, 0, 0); tmp.compose(p, q, sz.set(L - 0.7 + 2 * CAISSE_MARGE, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(base));
     }
-    for (const mm of M) for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    for (const mm of M) { mm.tour.needsUpdate = mm.tourN.needsUpdate = true; for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far, mm.trimHD, mm.wheelHD]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
     shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
   }
   const prev = scene.onBeforeRender;
   scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); };
 
   return {
+    lod: i => st[i].hd ? 3 : st[i].lod, suivie(i) { suivie = i; },
     set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; },
     commit(dt) {
       for (let i = 0; i < n; i++) {

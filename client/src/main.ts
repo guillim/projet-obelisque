@@ -1321,7 +1321,7 @@ function render(alpha: number, dt: number): void {
   for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
   for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
-  fleet.commit(dt); fx.update(nowMs);
+  fleet.suivie(mode === 'car' ? driving : -1); fleet.commit(dt); fx.update(nowMs);
   for (let i = 0; i < PED_N; i++) {
     const p = peds[i]; if (!shown(i)) { people.hide(SLOT_PED + i); continue; }
     const an = pedAct[i] >= 0 ? actOf(pedAct[i], pedActT[i]) : null; if (!an) pedAct[i] = -1;
@@ -1573,7 +1573,7 @@ let testClock: number | null = null;
 if (TEST || BOUCLE) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
-    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, renderer, scene, started: () => started, perfEtat: () => ({ pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }), pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
+    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, renderer, scene, started: () => started, perfEtat: () => ({ pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }), pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, carLod: (i: number) => fleet.lod(i), near: () => nearCar, driving: () => driving, remotes: () => remotes,
     // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
     begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
     setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color); },
