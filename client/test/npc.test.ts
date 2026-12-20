@@ -76,7 +76,7 @@ describe('personnages non joueurs', () => {
   it('câliné : rend souvent le câlin une fois la léthargie finie', () => {
     let back = 0; for (let i = 0; i < 300; i++) { const m = makeMind(i + 50); onHugged(m, ME); if (m.act === A_HUG) back++; }
     expect(back / 300).toBeGreaterThan(0.45); expect(back / 300).toBeLessThan(0.75);
-    let d = makeMind(1); for (let n = 1; d.act !== A_HUG; n++) { d = makeMind(n); onHugged(d, ME); } expect(d.act).toBe(A_HUG);
+    let d = makeMind(1); for (let n = 1; d.act !== A_HUG; n++) { d = makeMind(n); onHugged(d, ME); }
     const me = body(0, 0), p = body(1.8, 0); d.cd = 0;
     expect(stepMind(d, [d], p, false, { x: 0, y: 0, ok: true }, DT)).toBe(0);           // engourdi : attend
     expect(run(d, [d], p, me)).toBeGreaterThan(0);

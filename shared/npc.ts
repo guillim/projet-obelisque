@@ -27,7 +27,7 @@ export const NPC_FLEE = 3.6;             // m/s en fuite
 export const NPC_FLEE_T = 2.6;           // s de fuite
 export const NPC_LATER_T = 12;           // s au plus d'attente d'une action différée (relevé, fin de léthargie)
 export const HUG_REACH = 1.2;            // m : distance du câlin (le joueur câline jusqu'à 2,3 m, le personnage s'approche davantage)
-// Probabilités (sur un tirage) .
+// Probabilités (sur un tirage).
 // Quand il rend un coup : P_KICK des ripostes sont un coup de pied (sur le second tirage, qui choisit aussi 1 ou 2 coups de poing)
 export const P_HIT_BACK = 0.35, P_FLEE = 0.4, P_TAKE_BACK = 0.4, P_HUG_BACK = 0.6, P_KICK = 0.25;
 export const SPONT_RATE = 1 / 20;        // initiatives spontanées par seconde, pour toute la foule (une toutes les 20 s en moyenne)

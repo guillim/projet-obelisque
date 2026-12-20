@@ -401,13 +401,13 @@ el('balloon').addEventListener('pointerdown', e => { e.preventDefault(); grabBal
 // sont dans shared/punch.ts, shared/kick.ts et shared/takedown.ts et s'appliquent à un corps quelconque (Ped). Ici, un corps local est désigné par une clé :
 // rang du promeneur (≥ 0), K_ME moi. Les autres joueurs se gèrent eux-mêmes : le serveur vérifie et relaie.
 const K_ME = -2;
-const bodyOf = (k: number): Ped => k >= 0 ? peds[k] : meBody;
+const bodyOf = (k: number): Ped => { if (k >= 0) return peds[k]; if (k === K_ME) return meBody; throw new Error('bodyOf : clé sans corps local ' + k); };
 const NOBODY = -9;                                   // attaquant distant ou inconnu (pas de corps local)
 const keyOfHug = (id: number) => id <= -1000 ? -1000 - id : id === net.id ? K_ME : NOBODY;
 const hugOfKey = (k: number) => k >= 0 ? PEDK(k) : net.id;
 // Visage (T4) : un personnage qui va frapper, plaquer ou donner un coup de pied (riposte, vengeance) fronce les sourcils
 const angry = (m: Mind) => (m.act === A_PUNCH || m.act === A_TAKE || m.act === A_KICK) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
-// Gestes en cours (clip joué par-dessus l'allure) : moi par identifiant, promeneurs par rang ; [geste, début en ms]
+// Gestes en cours (clip joué par-dessus l'allure) : moi et autres joueurs par identifiant, promeneurs par rang ; [geste, début en ms]
 const acts = new Map<number, [number, number]>(), pedAct = new Int8Array(PED_N).fill(-1), pedActT = new Float64Array(PED_N);
 function setAct(k: number, act: number, t0 = nowMs): void { if (k >= 0) { pedAct[k] = act; pedActT[k] = t0; } else acts.set(net.id, [act, t0]); }
 const actOf = (k: number, t0: number) => nowMs - t0 < actDuration(k) * 1000 ? { act: k, actT: (nowMs - t0) / 1000 } : null;

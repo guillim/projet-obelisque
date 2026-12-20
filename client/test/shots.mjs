@@ -55,7 +55,7 @@ await p.evaluate(src => { window.__hug = eval('(' + src + ')'); }, hugScene.toSt
 await shot('v2-calin', async () => { const g = window.__game, o = await window.__hug(), r = g.render(); return { ...o, calls: r.calls, tris: r.triangles }; });
 await shot('v2-calin-profil', () => { const g = window.__game, w = g.walker, mx = (w.x + 22.5) / 2, my = (w.y - 30) / 2, nx = -Math.sin(-0.6), ny = Math.cos(-0.6);
   g.shot(mx + nx * 3.4, 1.35, -(my + ny * 3.4), mx, 1.05, -my, 30); g.clock(null); return null; });
-await shot('v2-lethargie', async () => { const g = window.__game; g.onHug(-99, g.net.id); for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 240)); g.render(); }
+await shot('v2-lethargie', async () => { const g = window.__game; g.onHug(-1009, g.net.id); for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 240)); g.render(); }
   const x0 = g.walker.x; g.walker.vx = 0; g.step(60); g.render(); return { lulled: g.lulled() }; });
 console.log('console', JSON.stringify(errs));
 await b.close();
