@@ -14,6 +14,7 @@ import { buildLointain } from './lointain';
 import { obeliskTexture, stoneShader } from './pierre';
 import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
 import { OMBRE_CENTRE, OMBRE_RGB, SH } from './soleil';
+import { HD_SOL_NORMALE, HD_SOL_PARS, HD_SOL_RUGOSITE, hdInscrire, hdMurShader, hdSolCouleur, hdU } from './hd';
 import { basinGeo, candelabra, candelabraFar, consoleLantern, curtainGeo, curtainTexture, fountainMetal, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
@@ -763,8 +764,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
     // de la carte (façades, arbres) au lieu du bleu ; l'astuce ne coûte qu'une addition par pixel de façade.
     mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal = normalize( normal + ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * ( ${VITRE_LEVEE.toFixed(2)} * metalnessFactor ) );`)
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectSpecular *= 1.0 + ${VITRE_REFLET.toFixed(2)} * metalnessFactor;\n#include <aomap_fragment>`); };
-    mat.customProgramCacheKey = () => 'vitres'; mat.name = 't38-vitres'; return mat; };
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectSpecular *= 1.0 + ${VITRE_REFLET.toFixed(2)} * metalnessFactor;\n#include <aomap_fragment>`); hdMurShader(sh, true); };
+    mat.customProgramCacheKey = () => 'vitres'; mat.name = 't38-vitres'; return hdInscrire(mat, 'mur'); };
   const rep = (t: THREE.CanvasTexture, n: number) => { const c = t.clone(); c.repeat.x = n; c.needsUpdate = true; return c; };
   const lam = (color: number, o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ color, ...o });
   const stone = lam(0xe2d0a8), slate = lam(0x596074);
@@ -780,8 +781,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,
   // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask };
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; Object.assign(sh.uniforms, hdU);
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;' + HD_SOL_PARS)
       .replace('#include <map_fragment>', `
 	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta (ycc.ts)
 	vec2 gF = texture2D( map, vMapUv ).rg;
@@ -810,15 +811,17 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 	float pl = smoothstep( 0.3, 0.62, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * ( wm.r + wm.b );
 	float pk = clamp( 0.22 / max( fwidth( pl ), 1e-4 ), 1.0, 5.0 );
 	diffuseColor.rgb += ( clamp( ( pl - 0.5 ) * pk + 0.5, 0.0, 1.0 ) - pl ) * ( wm.r + wm.b ) * vec3( 0.36, 0.35, 0.33 );
+${hdSolCouleur(WORLD.halfW * 2, WORLD.halfH * 2)}
 	diffuseColor.rgb *= dt * 2.0;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );`)
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );${HD_SOL_RUGOSITE}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
 	  float fd = dot( sx, r1 ) * faceDirection;
-	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
+	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }${HD_SOL_NORMALE}`);
   };
+  hdInscrire(groundMat, 'sol');   // T52 (étude) : variante photo posée après le départ
   // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
   // Tranchée du tunnel sud (T16 D-6) : le sol et le disque lointain sont percés au-dessus, la tranchée est dessinée dessous.
   const holes = trenchHole();
@@ -1066,7 +1069,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const cols: THREE.Matrix4[] = [], pedGeo = new THREE.CylinderGeometry(9.2, 9.2, 1.2, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 0.36, 1);
   for (const sx of [-1, 1]) {
     const cx = sx * PAL;
-    add(texBox(96, 7, 20), lam(0xffffff, { map: rep(tex.arcade, 17) }), cx, 3.5, zF - 10);
+    { const arc = lam(0xffffff, { map: rep(tex.arcade, 17) }); arc.onBeforeCompile = sh => hdMurShader(sh, false); arc.customProgramCacheKey = () => 'arcades';
+      add(texBox(96, 7, 20), hdInscrire(arc, 'mur'), cx, 3.5, zF - 10); }
     // étage noble en retrait : seule la face avant se voit (côtés dans les pavillons d'about, dessus sous le toit) ; un plan au lieu d'une
     // boîte évite de rastériser ses autres faces avec le matériau vitré, plus cher (T7, compense le relief des fenêtres)
     add(new THREE.PlaneGeometry(70, 12.6), glazed(tex.loggia, orm.loggia, 13), cx, 13.3, zF - 6);

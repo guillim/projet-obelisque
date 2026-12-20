@@ -1,0 +1,152 @@
+// T52 (étude) : textures photo chargées en arrière-plan. Le rendu logiciel des tests (SwiftShader) expose l'extension ASTC :
+// le vrai paquet est donc lu ici (C0 le vérifie) ; ?hdrgba=1 (le même ASTC décodé hors ligne, tools/tex/out/*.rgba.ktx2)
+// reste pour un Chrome de bureau sans ASTC (G3). Ni l'un ni l'autre ne dit ce que fait le GPU d'un iPhone.
+// Le test sert lui-même la page (http, pas file:// : la page demande le paquet par adresse relative).
+//   node test/hd.mjs [--base=<index.html de référence>] [--vues] [--rendu] [--serve]     (HD_PORT, défaut 2671)
+// --vues : captures avant/après dans qa/t52/ ; --serve : ne fait que servir (pour ab.mjs et charge.mjs).
+import { chromium } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const arg = n => { const a = process.argv.find(x => x.startsWith('--' + n)); return a ? (a.split('=')[1] ?? true) : null; };
+const PORT = +(process.env.HD_PORT || 2671), ROOT = `http://127.0.0.1:${PORT}`;
+const DIST = path.resolve('dist'), RGBA = path.resolve('../tools/tex/out'), QA = path.resolve('../qa/t52');
+const NOMS = ['dalles-c', 'dalles-n', 'paves-c', 'paves-n', 'pierre-c', 'pierre-n'];
+const srv = http.createServer((q, r) => {
+  const u = new URL(q.url, ROOT).pathname, h = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
+  const f = u === '/' || u === '/index.html' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(DIST, 'tex', path.basename(u)) : u.startsWith('/rgba/') ? path.join(RGBA, path.basename(u)) : null;
+  if (u.startsWith('/faux/')) { r.writeHead(200, { ...h, 'Content-Type': 'text/html' }); r.end('<!doctype html><title>page d\'erreur</title>'.padEnd(400, ' ')); return; }
+  if (!f || !fs.existsSync(f)) { r.writeHead(404, h); r.end('absent'); return; }
+  r.writeHead(200, { ...h, 'Content-Type': f.endsWith('.html') ? 'text/html' : 'image/ktx2', 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r);
+});
+await new Promise(ok => srv.listen(PORT, '127.0.0.1', ok));
+if (arg('serve')) { console.log('sert sur', ROOT, '(pid', process.pid + ')'); await new Promise(() => {}); }
+
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let ok = 0, ko = 0; const errs = [];
+const check = (nom, cond, detail = '') => { if (cond) ok++; else ko++; console.log((cond ? 'ok   ' : 'ÉCHEC ') + nom + (detail !== '' ? ' — ' + detail : '')); };
+/** Ouvre la page ; `reqs` : demandes .ktx2 parties sur le réseau, dans l'ordre. */
+async function ouvrir(ctx, query, hash, { init, debit } = {}) {
+  const p = await ctx.newPage(), reqs = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (q.url().includes('.ktx2')) reqs.push(q.url().split('/').pop()); });
+  if (init) await p.addInitScript(init);
+  await p.goto(`${ROOT}/${query}${hash}`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
+  // le bridage ne s'applique qu'au paquet (la page est déjà là) : [octets/s, latence ms]
+  if (debit) { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: debit[1], downloadThroughput: debit[0], uploadThroughput: debit[0] / 4 }); }
+  return { p, reqs };
+}
+const contexte = () => b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+/** Départ réel (bouton), garde-fou coupé (SwiftShader est lent : il retirerait les textures photo au bout de 2 s). */
+const partir = async (p, garde = false, sansGarde = true) => { await p.evaluate(([g, s]) => { window.__game.garde(g); window.__game.hd.sansGarde(s); }, [garde, sansGarde]); await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 90000 }); };
+const etat = p => p.evaluate(() => { const e = window.__game.hd.etat(), U = window.__game.hd.U; return { ...e, sol: [U.hdSol.value.x, U.hdSol.value.y], mur: U.hdMur.value, tex: window.__game.renderer.info.memory.textures }; });
+const fini = (p, ms = 90000) => p.waitForFunction(() => { const e = window.__game.hd.etat(); return e.etat === 'ignore' || e.poses.length === 3 || e.raison; }, null, { timeout: ms });
+const RG = '';   // paquet ASTC, adresse relative (tex/)
+const SANS_ASTC = () => { const ge = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_compressed_texture_astc' ? null : ge.call(this, n); }; };
+
+async function logique() {
+// ---- A. Démarrage inchangé, ordre des fichiers, fondu, variantes posées
+{ const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, RG, '#boucle');
+  await p.evaluate(async () => { await caches.open('obelisque-tex-v0'); });
+  await p.waitForTimeout(2500);
+  const av = await etat(p);
+  check('A1 aucune demande avant le départ', reqs.length === 0 && av.etat === 'repos', `${reqs.length} demande(s), état ${av.etat}`);
+  await p.evaluate(() => { window.__hdS = []; const f = () => { const U = window.__game.hd.U; window.__hdS.push([performance.now(), U.hdSol.value.x, U.hdSol.value.y, U.hdMur.value]); if (window.__hdS.length < 4000) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await partir(p); await fini(p); await p.waitForTimeout(2500);
+  const e = await etat(p), attendu = NOMS.map(n => `v1-${n}.ktx2`);
+  check('A2 six fichiers, le sol d\'abord', JSON.stringify(reqs) === JSON.stringify(attendu), reqs.join(' '));
+  check('A3 trois matériaux posés', e.etat === 'actif' && e.poses.join() === 'dalles,paves,pierre' && e.raison === '', `${e.etat} ${e.poses} ${e.raison}`);
+  check('A4 fondus arrivés à 1', e.sol[0] === 1 && e.sol[1] === 1 && e.mur === 1, `${e.sol} ${e.mur}`);
+  const s = await p.evaluate(() => window.__hdS), duree = k => { const a = s.find(x => x[k] > 0), z = s.find(x => x[k] >= 1), m = s.filter(x => x[k] > 0 && x[k] < 1).length; return a && z ? [z[0] - a[0], m] : [-1, 0]; };
+  const d = [1, 2, 3].map(duree);
+  // le fondu dure 1 s d'horloge réelle, à une image près du rendu logiciel
+  check('A5 fondu progressif d\'environ 1 s par matériau', d.every(([t, m]) => m >= 1 && t > 700 && t < 1800), d.map(([t, m]) => `${Math.round(t)} ms/${m} images`).join(', '));
+  const mats = await p.evaluate(() => { const o = []; window.__game.scene.traverse(m => { if (m.isMesh && m.material.defines && m.material.defines.HD) o.push(m.material.type); }); return o; });
+  check('A6 variantes posées sur le sol et les façades', mats.filter(t => t === 'MeshStandardMaterial').length >= 2 && mats.includes('MeshLambertMaterial'), mats.join(','));
+  check('A7 ancien cache effacé, version courante gardée', (await p.evaluate(() => caches.keys())).join() === 'obelisque-tex-v1');
+  console.log('     fichiers :', e.fichiers.map(f => `${f.nom} ${f.octets} o ${f.ms} ms`).join(' ; '), '| compilation', e.compileMs.join('/'), 'ms | GPU', (e.octetsGpu / 2 ** 20).toFixed(1), 'Mo');
+  check('A8 mémoire graphique = contenu des fichiers (ASTC resté compressé)', e.octetsGpu > 3.0e6 && e.octetsGpu < 3.21e6 && e.tex - av.tex === 6, `${e.octetsGpu} octets, ${e.tex - av.tex} textures de plus`);
+  // ---- H. Garde-fou après chargement : retour aux textures actuelles, mémoire rendue
+  const texHd = e.tex; await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(800);
+  const h = await etat(p), rest = await p.evaluate(() => { let n = 0; window.__game.scene.traverse(m => { if (m.isMesh && m.material.defines && m.material.defines.HD) n++; }); return n; });
+  check('H1 coupé : matériaux de base reposés, 6 textures libérées', h.etat === 'ignore' && h.raison === 'garde-fou' && rest === 0 && texHd - h.tex === 6 && h.octetsGpu === 0, `${h.etat} (${h.raison}), ${rest} variante(s), textures ${texHd} → ${h.tex}`);
+  await p.close();
+  // ---- B. Seconde visite : tout vient du cache, aucune demande réseau
+  const v2 = await ouvrir(ctx, RG, '#boucle'); await partir(v2.p); await fini(v2.p); const e2 = await etat(v2.p);
+  check('B1 seconde visite servie par le cache', e2.poses.length === 3 && e2.fichiers.length === 6 && e2.fichiers.every(f => f.cache) && v2.reqs.length === 0, `${v2.reqs.length} demande(s), ${e2.fichiers.filter(f => f.cache).length}/6 du cache`);
+  await ctx.close(); }
+
+// ---- C à G. On reste sur les textures actuelles
+async function reste(nom, query, raison, nReq, opt = {}, avant = null) {
+  const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, query, '#boucle', opt);
+  await partir(p, false, opt.sansGarde ?? true); const t0 = Date.now(); if (avant) await avant(p);
+  await fini(p).catch(() => {}); const e = await etat(p), dt = Date.now() - t0;
+  const rest = await p.evaluate(() => { let n = 0; window.__game.scene.traverse(m => { if (m.isMesh && m.material.defines && m.material.defines.HD) n++; }); return n; });
+  check(nom, e.etat === 'ignore' && e.raison === raison && reqs.length === nReq && rest === 0 && e.sol[0] === 0, `${e.etat} (${e.raison}), ${reqs.length} demande(s), décidé en ${dt} ms`);
+  await ctx.close(); return { e, dt };
+}
+{ const ctx = await contexte(), { p } = await ouvrir(ctx, '', '#boucle');
+  check('C0 ce rendu de test a l\'ASTC (sinon A ne lit pas le vrai paquet)', await p.evaluate(() => window.__game.renderer.extensions.has('WEBGL_compressed_texture_astc'))); await ctx.close(); }
+await reste('C1 ASTC absent (extension retirée)', '', 'ASTC absent', 0, { init: SANS_ASTC });
+await reste('D1 Save-Data', RG, 'économie de données', 0, { init: () => Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }) });
+await reste('E1 garde-fou déjà descendu (finesse minimale du rendu logiciel ; A est le témoin sans cette règle)', RG, 'garde-fou', 0, { sansGarde: false });
+await reste('E2 ?hd=0', '?hd=0', '?hd=0', 0);
+const lent = await reste('F1 lien lent (400 kbit/s) : abandon sur le premier fichier', RG, 'débit trop faible', 1, { debit: [50e3, 100] });
+check('F2 abandon rapide (moins de 4 s après le départ)', lent.dt < 4000, `${lent.dt} ms, débit mesuré ${Math.round(lent.e.debit / 1000)} ko/s`);
+await reste('G1 réponse qui n\'est pas un KTX2 (page d\'erreur en 200)', '?hdbase=/faux/', 'réseau : pas un KTX2', 1);
+await reste('G2 fichier absent (404)', '?hdbase=/nulle-part/', 'réseau : HTTP 404', 1);
+{ const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, `?hdrgba=1&hdbase=http://localhost:${PORT}/rgba/`, '#boucle'); await partir(p); await fini(p); const e = await etat(p);
+  check('G3 adresse absolue d\'un autre hôte (?hdbase=, CORS), chemin RVBA de test : paquet posé', e.poses.length === 3 && reqs.length === 6 && reqs[0] === 'v1-dalles-c.rgba.ktx2' && e.octetsGpu > 30e6, `${e.etat} ${e.poses} ${e.raison}`); await ctx.close(); }
+// ---- I. Coupé par le garde-fou en plein chargement (1,6 Mbit/s : le premier fichier met ~3 s ; coupé à 2 s)
+await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est demandé', RG, 'garde-fou', 1, { debit: [200e3, 20] }, async p => { await p.waitForTimeout(2000); await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(4000); });
+// ---- I2. Le vrai garde-fou (rendu logiciel lent) retire les textures photo de lui-même, avant de toucher à la finesse
+{ const ctx = await contexte(), { p } = await ouvrir(ctx, RG, '#boucle'); await partir(p, true, true);
+  await p.waitForFunction(() => window.__game.hd.etat().etat === 'ignore', null, { timeout: 60000 }).catch(() => {});
+  const e = await etat(p), pe = await p.evaluate(() => window.__game.perfEtat());
+  check('I2 garde-fou réel : textures photo retirées d\'abord, ombre encore là', e.etat === 'ignore' && e.raison === 'garde-fou' && pe.shadowsOn, `${e.etat} (${e.raison}), ombre ${pe.shadowsOn}, finesse ${pe.pixelRatio}`); await ctx.close(); }
+
+// ---- J. Temps du vrai chargeur sur un lien bridé (paquet ASTC de 3,06 Mo), du départ au dernier matériau posé
+for (const [nom, debit] of [['4G (4 Mbit/s, 20 ms)', [500e3, 20]], ['4G lente (1,6 Mbit/s, 150 ms)', [200e3, 150]]]) {
+  const ctx = await contexte(), { p } = await ouvrir(ctx, RG, '#boucle', { debit }); await partir(p); const t0 = Date.now(); await fini(p, 120000); const dt = Date.now() - t0, e = await etat(p);
+  check(`J paquet complet, ${nom}`, e.poses.length === 3 && e.fichiers.reduce((s, f) => s + f.octets, 0) === NOMS.reduce((s, x) => s + fs.statSync(path.join(DIST, 'tex', `v1-${x}.ktx2`)).size, 0),
+    `${(dt / 1000).toFixed(1)} s après le départ ; sol (4 fichiers) en ${(e.fichiers.slice(0, 4).reduce((s, f) => s + f.ms, 0) / 1000).toFixed(1)} s ; débit mesuré ${Math.round(e.debit / 1000)} ko/s`); await ctx.close();
+}
+
+}
+if (!arg('rendu')) await logique();   // --rendu : seulement les images (K, L)
+
+// ---- K, L. Rendu : page T52 sans HD identique à la référence ; avec HD, mêmes draw calls et triangles ; captures
+const c = ([x, y, h, tx, ty, th, fov]) => [x, h, -y, tx, th, -ty, fov];
+const VUES = { 'jeu-dalles': [-6, -34, 1.2], 'jeu-paves': [-99, 62, -1.5708], 'pres-dalles': c([-14, -30, 1.65, -10, -38, 0, 50]), 'pres-paves': c([-99, 62, 1.2, -99, 54, 0, 50]),
+  'facade': c([22, 140, 1.65, 62, 175, 11, 60]), 'facade-pres': c([46, 150, 1.65, 54, 170, 5, 45]), 'large': [-40, 24, 75, 5, 0, 0, 50], 'ras-paves': c([-99, 62, 0.5, -99, 60.6, 0, 50]) };
+async function rendu(url, hd) {
+  const ctx = await contexte(), p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.goto(url); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
+  if (hd) await p.waitForFunction(() => window.__game.hd.etat().poses.length === 3, null, { timeout: 90000 });
+  await p.waitForTimeout(hd ? 6000 : 12000);   // constructions différées finies dans les deux cas (elles changent le nombre de triangles)
+  await p.evaluate(() => { for (const e of document.body.children) if (e.tagName !== 'CANVAS') e.style.visibility = 'hidden'; });
+  const out = {};
+  for (const [n, v] of Object.entries(VUES)) {
+    const info = await p.evaluate(v => { const g = window.__game; g.clock(1e6); if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); g.shot(...v); } else { g.setWalker({ x: v[0], y: v[1], vx: 0, vy: 0, h: v[2] }, v[2]); g.step(1); g.render(); }
+      const i = g.renderer.info.render; return [i.calls, i.triangles]; }, v);
+    out[n] = { info, png: await p.screenshot({ type: 'png' }) };
+  }
+  // même page, mêmes vues, textures photo coupées : seul témoin sûr pour les draw calls et les triangles (d'un chargement à
+  // l'autre, l'état des voitures et des piétons change le compte de quelques centaines de triangles)
+  if (hd) { await p.evaluate(() => window.__game.hd.couper('test'));
+    for (const [n, v] of Object.entries(VUES)) if (v.length === 7) out[n].coupe = await p.evaluate(v => { const g = window.__game; g.clock(1e6); g.shot(...v); const i = g.renderer.info.render; return [i.calls, i.triangles]; }, v); }
+  await ctx.close(); return out;
+}
+const sans = await rendu(`${ROOT}/#test`, false), avec = await rendu(`${ROOT}/?hd=1#test`, true);
+const base = arg('base');
+if (base) { const u = 'file://' + path.resolve(base) + '#test', ref = await rendu(u, false), ref2 = await rendu(u, false);
+  // vues stables : celles que la référence rend deux fois à l'identique (les vues avec des personnes animées ne le sont pas)
+  const stables = Object.keys(VUES).filter(n => ref[n].png.equals(ref2[n].png)), diff = stables.filter(n => !ref[n].png.equals(sans[n].png));
+  check('K1 sans paquet, image identique à la référence au pixel près sur les vues stables (au moins 5)', stables.length >= 5 && diff.length === 0, `stables : ${stables.join(',')} ; différentes : ${diff.join(',') || 'aucune'}`); } else console.log('     K1 non fait (pas de --base)');
+{ const fixes = Object.keys(VUES).filter(n => VUES[n].length === 7);
+  check('L1 mêmes draw calls et triangles avec et sans textures photo (même page, 6 caméras fixes)', fixes.length === 6 && fixes.every(n => avec[n].info.join() === avec[n].coupe.join()), fixes.map(n => `${n} ${avec[n].info.join('/')} → ${avec[n].coupe.join('/')}`).join(', ')); }
+{ const pareil = Object.keys(VUES).filter(n => sans[n].png.equals(avec[n].png)); check('L2 avec HD : l\'image change sur les 8 vues', pareil.length === 0, pareil.join(',')); }
+if (arg('vues')) { fs.mkdirSync(QA, { recursive: true }); for (const n of Object.keys(VUES)) { fs.writeFileSync(path.join(QA, `.${n}-avant.png`), sans[n].png); fs.writeFileSync(path.join(QA, `.${n}-apres.png`), avec[n].png); } console.log('     captures dans', QA); }
+
+check('aucune erreur de page', errs.length === 0, errs.slice(0, 3).join(' | '));
+console.log(`\nhd : ${ok} vérifications passées, ${ko} en échec`);
+await b.close(); srv.close(); process.exit(ko ? 1 : 0);

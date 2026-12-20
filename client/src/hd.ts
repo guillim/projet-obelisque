@@ -1,0 +1,286 @@
+// T52 (ÉTUDE, non intégrée) — textures photo chargées en arrière-plan, après le départ.
+// Trois matériaux (dalles de granit, pavés en éventail, pierre de façade), deux cartes chacun (couleur « à plat » ; normale +
+// rugosité), en ASTC pré-encodé dans des KTX2 avec mipmaps (tools/tex/pack.py) : aucun transcodeur dans la page, le GPU lit le
+// fichier tel quel. Le démarrage ne change pas : les matériaux de base sont compilés sans une ligne de plus (#ifdef HD) ; quand
+// un matériau photo est arrivé, une variante du matériau est compilée en arrière-plan, posée, puis fondue en 1 s.
+// On reste sur les textures actuelles si : ?hd=0, Save-Data, ASTC absent, garde-fou de fluidité déjà descendu, débit trop
+// faible sur le premier fichier, erreur réseau. Rien ne dépend du cache : il n'est qu'un raccourci (versions anciennes effacées).
+import * as THREE from 'three';
+
+export const HD_VERSION = 'v1';
+const CACHE = 'obelisque-tex-', FONDU_S = 1;
+const DEBIT_MIN = 150e3;        // octets/s sur le premier fichier (1,2 Mbit/s) : en dessous, le paquet mettrait plus de 20 s
+const DEBIT_APRES_MS = 1500;    // le débit est jugé après ce temps de réception (un fichier fini avant est assez rapide)
+const DELAI_MS = 15000;         // un fichier qui n'arrive pas dans ce délai arrête tout
+/** Mètres couverts par une répétition : dalles de 1,2 × 0,6 m (5 × 5 par photo, étirée en longueur), pavés de 10 cm (32 par photo), assises de 0,4 m. */
+export const HD_PAS = { dallesU: 6.0, dallesV: 3.0, paves: 3.2, pierreU: 3.6, pierreV: 2.4 };
+
+type Mat = 'dalles' | 'paves' | 'pierre';
+const ORDRE: Mat[] = ['dalles', 'paves', 'pierre'];   // le sol d'abord
+const GENRE: Record<Mat, 'sol' | 'mur'> = { dalles: 'sol', paves: 'sol', pierre: 'mur' };
+
+/** Uniformes partagés par toutes les variantes (une seule valeur à animer). */
+export const hdU = {
+  hdSol: { value: new THREE.Vector2(0, 0) },   // fondu des dalles (x) et des pavés (y)
+  hdMur: { value: 0 },
+  hdDalC: { value: null as THREE.Texture | null }, hdDalN: { value: null as THREE.Texture | null },
+  hdPavC: { value: null as THREE.Texture | null }, hdPavN: { value: null as THREE.Texture | null },
+  hdPieC: { value: null as THREE.Texture | null }, hdPieN: { value: null as THREE.Texture | null },
+};
+const TEX: Record<Mat, [{ value: THREE.Texture | null }, { value: THREE.Texture | null }]> = { dalles: [hdU.hdDalC, hdU.hdDalN], paves: [hdU.hdPavC, hdU.hdPavN], pierre: [hdU.hdPieC, hdU.hdPieN] };
+
+// ---------------------------------------------------------------- shaders (insérés par scene.ts, inertes sans #define HD)
+
+export const HD_SOL_PARS = `
+#ifdef HD
+uniform vec2 hdSol; uniform sampler2D hdDalC; uniform sampler2D hdDalN; uniform sampler2D hdPavC; uniform sampler2D hdPavN;
+#endif`;
+/** Sol, juste avant « diffuseColor.rgb *= dt * 2.0 » : la photo remplace le détail peint là où le masque dit dalles ou pavés.
+ *  Une seule paire de lectures par pixel (branche sur le matériau dominant, dérivées prises avant la branche). Contre la
+ *  répétition, sans lecture de plus : la photo est aplanie hors ligne (rien de gros ne se répète), nos couches peintes (usure,
+ *  teinte basse fréquence, ombres) restent par-dessus, chaque dalle reçoit sa propre nuance, les pavés une modulation lente. */
+export const hdSolCouleur = (w: number, h: number) => `
+#ifdef HD
+	vec2 hP = vMapUv * vec2( ${w.toFixed(1)}, ${h.toFixed(1)} );
+	vec2 hGx = dFdx( hP ), hGy = dFdy( hP );
+	float hwD = wm.g * ( 1.0 - mk.a ) * hdSol.x, hwP = wm.r * hdSol.y, hW = max( hwD, hwP );
+	vec3 hC = vec3( 0.5 ), hNR = vec3( 0.5 ); float hV = 1.0;
+	// relief et rugosité ne se lisent que de près : au-delà de 2 cm par pixel la carte n'est plus lue (fondu avant la coupure)
+	float hF = max( dot( hGx, hGx ), dot( hGy, hGy ) ), hK = 1.0 - smoothstep( 0.0001, 0.0004, hF );
+	if ( hwP > hwD ) {
+		hC = textureGrad( hdPavC, hP / ${HD_PAS.paves.toFixed(1)}, hGx / ${HD_PAS.paves.toFixed(1)}, hGy / ${HD_PAS.paves.toFixed(1)} ).rgb;
+		if ( hK > 0.0 ) hNR = mix( hNR, textureGrad( hdPavN, hP / ${HD_PAS.paves.toFixed(1)}, hGx / ${HD_PAS.paves.toFixed(1)}, hGy / ${HD_PAS.paves.toFixed(1)} ).rgb, hK );
+		hV = 1.0 + 0.09 * sin( hP.x * 0.37 + 2.0 * sin( hP.y * 0.23 ) ) * sin( hP.y * 0.31 + 2.0 * sin( hP.x * 0.19 ) );
+	} else if ( hwD > 0.0 ) {
+		// dalles de 1,2 × 0,6 m comme sur la place : la photo (5 × 5 dalles carrées) est étirée en longueur et un rang sur deux
+		// est décalé d'une demi-dalle (le décalage tombe sur un joint ; les dérivées sont prises avant, sans couture)
+		vec2 hS = vec2( ${HD_PAS.dallesU.toFixed(1)}, ${HD_PAS.dallesV.toFixed(1)} ), hQ = hP / hS;
+		hQ.x += 0.1 * mod( floor( hQ.y * 5.0 ), 2.0 );
+		hC = textureGrad( hdDalC, hQ, hGx / hS, hGy / hS ).rgb;
+		if ( hK > 0.0 ) hNR = mix( hNR, textureGrad( hdDalN, hQ, hGx / hS, hGy / hS ).rgb, hK );
+		hV = 0.91 + 0.18 * fract( sin( dot( floor( hQ * 5.0 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+	}
+	dt = mix( dt, 0.5, hW );
+	diffuseColor.rgb *= mix( vec3( 1.0 ), hC * hC * ( 4.0 * hV ), hW );
+#endif`;
+export const HD_SOL_RUGOSITE = `
+#ifdef HD
+	roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.5 + hNR.b, hW ), 0.18, 1.0 );
+#endif`;
+export const HD_SOL_NORMALE = `
+#ifdef HD
+	{ vec2 hn = ( hNR.rg * 2.0 - 1.0 ) * hW;
+	  normal = normalize( normal + ( viewMatrix * vec4( hn.x, 0.0, - hn.y, 0.0 ) ).xyz ); }
+#endif`;
+
+/** Façades (palais, hôtels) : coordonnées prises dans le monde (mètres le long du mur, hauteur), pierre seulement (les vitres,
+ *  métal du masque, gardent leur reflet). `standard` : matériau à rugosité et métal ; sinon Lambert (soubassement à arcades). */
+export function hdMurShader(sh: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, standard: boolean): void {
+  Object.assign(sh.uniforms, hdU);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef HD\nvarying vec2 vHdUv;\n#endif')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef HD
+	{ vec3 hp = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz, hn = normalize( mat3( modelMatrix ) * objectNormal );
+	  vHdUv = vec2( hp.x * hn.z - hp.z * hn.x, hp.y ) / vec2( ${HD_PAS.pierreU.toFixed(1)}, ${HD_PAS.pierreV.toFixed(1)} ); }
+#endif`);
+  const couleur = `
+#ifdef HD
+	vec3 hNR = texture2D( hdPieN, vHdUv ).rgb; float hW = hdMur${standard ? ' * ( 1.0 - metalnessFactor )' : ''};
+	{ vec3 hC = texture2D( hdPieC, vHdUv ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), hC * hC * 4.0, hW ); }
+${standard ? '	roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.5 + hNR.b, hW ), 0.18, 1.0 );\n' : ''}#endif`;
+  const apres = standard ? '#include <metalnessmap_fragment>' : '#include <map_fragment>';
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef HD\nuniform float hdMur; uniform sampler2D hdPieC; uniform sampler2D hdPieN; varying vec2 vHdUv;\n#endif')
+    .replace(apres, apres + couleur)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef HD
+	{ vec2 hn = ( hNR.rg * 2.0 - 1.0 ) * hW; vec3 hT = normalize( cross( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, normal ) );
+	  normal = normalize( normal + hn.x * hT + hn.y * cross( normal, hT ) ); }
+#endif`);
+}
+
+// ---------------------------------------------------------------- matériaux inscrits et variantes
+
+const inscrits: { base: THREE.Material; genre: 'sol' | 'mur'; hd: THREE.Material | null }[] = [];
+/** scene.ts inscrit les matériaux dont le shader porte les blocs #ifdef HD. */
+export function hdInscrire<T extends THREE.Material>(base: T, genre: 'sol' | 'mur'): T { inscrits.push({ base, genre, hd: null }); return base; }
+
+// ---------------------------------------------------------------- lecteur KTX2 (sans supercompression, formats ci-dessous)
+
+const FORMATS: Record<number, THREE.CompressedPixelFormat | THREE.PixelFormat> = {
+  157: THREE.RGBA_ASTC_4x4_Format, 161: THREE.RGBA_ASTC_5x5_Format, 165: THREE.RGBA_ASTC_6x6_Format, 171: THREE.RGBA_ASTC_8x8_Format,
+  37: THREE.RGBAFormat,   // chemin de test seulement (?hdrgba=1) : le même ASTC, décodé hors ligne
+};
+const KTX2_ID = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A];
+/** Lit un KTX2 écrit par tools/tex/pack.py. Lève une erreur sur tout autre contenu (page d'erreur HTML, fichier tronqué). */
+export function lireKtx2(buf: ArrayBuffer): { format: number; largeur: number; hauteur: number; niveaux: { data: Uint8Array; width: number; height: number }[] } {
+  const d = new DataView(buf);
+  if (buf.byteLength < 104 || KTX2_ID.some((v, i) => d.getUint8(i) !== v)) throw new Error('pas un KTX2');
+  const vk = d.getUint32(12, true), largeur = d.getUint32(20, true), hauteur = d.getUint32(24, true), n = d.getUint32(40, true);
+  const format = FORMATS[vk];
+  if (format === undefined || d.getUint32(44, true) !== 0 || n < 1 || n > 16) throw new Error('KTX2 non pris en charge');
+  const niveaux = [];
+  for (let i = 0; i < n; i++) {
+    const o = d.getUint32(80 + 24 * i, true), l = d.getUint32(88 + 24 * i, true);
+    if (d.getUint32(84 + 24 * i, true) !== 0 || o + l > buf.byteLength || l === 0) throw new Error('KTX2 tronqué');
+    niveaux.push({ data: new Uint8Array(buf, o, l), width: Math.max(1, largeur >> i), height: Math.max(1, hauteur >> i) });
+  }
+  return { format, largeur, hauteur, niveaux };
+}
+function texture(buf: ArrayBuffer, aniso: number): THREE.CompressedTexture {
+  const k = lireKtx2(buf);
+  const t = new THREE.CompressedTexture(k.niveaux as unknown as THREE.CompressedTextureMipmap[], k.largeur, k.hauteur, k.format as THREE.CompressedPixelFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = aniso; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t;
+}
+
+// ---------------------------------------------------------------- chargement
+
+export interface HdEtat {
+  /** 'repos' avant le départ, 'charge' pendant, 'actif' dès qu'un matériau est posé, 'ignore' si on reste sur les textures actuelles. */
+  etat: 'repos' | 'charge' | 'actif' | 'ignore'; raison: string;
+  /** par fichier : octets, ms, pris dans le cache ? */
+  fichiers: { nom: string; octets: number; ms: number; cache: boolean }[];
+  debit: number;            // octets/s mesurés sur le premier fichier venu du réseau (0 : non mesuré)
+  poses: Mat[];             // matériaux posés, dans l'ordre
+  compileMs: number[];      // attente de la compilation en arrière-plan, par variante
+  octetsGpu: number;        // mémoire graphique des textures posées
+}
+const etat: HdEtat = { etat: 'repos', raison: '', fichiers: [], debit: 0, poses: [], compileMs: [], octetsGpu: 0 };
+export const hdEtat = (): HdEtat => etat;
+export const hdActif = (): boolean => etat.etat === 'actif' || etat.etat === 'charge';
+
+interface Ctx { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; instantane: boolean; degrade: () => boolean }
+let ctx: Ctx | null = null, annule: AbortController | null = null;
+const cible: Record<Mat, number> = { dalles: 0, paves: 0, pierre: 0 };
+
+const params = () => new URLSearchParams(location.search);
+const ENV = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
+/** Extension servie (VITE_HD_EXT à la construction, si l'hébergeur refuse .ktx2) ; le contenu reste un KTX2. */
+const EXT = ENV.VITE_HD_EXT ?? '.ktx2';
+function base(): string {
+  const b = params().get('hdbase') ?? ENV.VITE_HD_BASE ?? 'tex/';
+  return b.endsWith('/') ? b : b + '/';
+}
+async function menage(): Promise<void> {
+  try { for (const k of await caches.keys()) if (k.startsWith(CACHE) && k !== CACHE + HD_VERSION) await caches.delete(k); } catch { /* pas de cache ici (cadre isolé) */ }
+}
+async function duCache(url: string): Promise<ArrayBuffer | null> {
+  try { const r = await (await caches.open(CACHE + HD_VERSION)).match(url); return r ? await r.arrayBuffer() : null; } catch { return null; }
+}
+async function auCache(url: string, buf: ArrayBuffer): Promise<void> {
+  try { await (await caches.open(CACHE + HD_VERSION)).put(url, new Response(buf.slice(0), { headers: { 'Content-Type': 'image/ktx2' } })); } catch { /* quota, cadre isolé */ }
+}
+
+/** Télécharge un fichier ; sur le premier, juge le débit en cours de route et abandonne s'il est trop faible. */
+async function telecharger(url: string, jugeDebit: boolean, signal: AbortSignal): Promise<ArrayBuffer> {
+  const r = await fetch(url, { signal, credentials: 'omit' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!r.body) return r.arrayBuffer();
+  const lecteur = r.body.getReader(), morceaux: Uint8Array[] = []; let n = 0, t0 = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    if (!t0) t0 = performance.now();          // le débit se compte à partir du premier morceau reçu
+    morceaux.push(value); n += value.length;
+    const dt = performance.now() - t0;
+    if (jugeDebit && dt >= DEBIT_APRES_MS) {
+      etat.debit = n / dt * 1000;
+      if (etat.debit < DEBIT_MIN) { void lecteur.cancel(); throw new Error('débit'); }
+      jugeDebit = false;
+    }
+  }
+  if (jugeDebit && t0) etat.debit = n / Math.max(1, performance.now() - t0) * 1000;
+  const out = new Uint8Array(n); let o = 0; for (const m of morceaux) { out.set(m, o); o += m.length; }
+  return out.buffer;
+}
+
+/** Compile en arrière-plan les variantes HD des matériaux du genre, puis les pose. */
+async function poser(genre: 'sol' | 'mur'): Promise<void> {
+  const c = ctx!, aFaire = inscrits.filter(e => e.genre === genre && !e.hd);
+  if (!aFaire.length) return;
+  for (const e of aFaire) {
+    const v = e.base.clone(); v.onBeforeCompile = e.base.onBeforeCompile; const cle = e.base.customProgramCacheKey();
+    v.customProgramCacheKey = () => cle; v.defines = { ...(v.defines ?? {}), HD: 1 }; e.hd = v;
+  }
+  // mêmes maillages, mêmes réglages d'ombre : le programme compilé ici est celui que le rendu demandera
+  const cibles: { m: THREE.Mesh; hd: THREE.Material }[] = [], tmp = new THREE.Group();
+  c.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return;
+    const e = aFaire.find(x => x.base === m.material); if (!e) return;
+    cibles.push({ m, hd: e.hd! });
+    const k = new THREE.Mesh(m.geometry, e.hd!); k.receiveShadow = m.receiveShadow; k.castShadow = m.castShadow; k.matrixAutoUpdate = false; k.matrixWorld.copy(m.matrixWorld); k.matrixWorldAutoUpdate = false; tmp.add(k); });
+  const t0 = performance.now();
+  await c.renderer.compileAsync(tmp, c.camera, c.scene);
+  etat.compileMs.push(Math.round(performance.now() - t0));
+  if (etat.etat === 'ignore') return;   // coupé entre-temps
+  for (const { m, hd } of cibles) m.material = hd;
+}
+
+async function charger(): Promise<void> {
+  const c = ctx!, q = params(), rgba = q.get('hdrgba') === '1';
+  void menage();
+  const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
+  if (q.get('hd') === '0') return ignorer('?hd=0');
+  if (conn?.saveData) return ignorer('économie de données');
+  if (!rgba && !c.renderer.extensions.has('WEBGL_compressed_texture_astc')) return ignorer('ASTC absent');
+  if (c.degrade()) return ignorer('garde-fou');
+  etat.etat = 'charge'; annule = new AbortController();
+  const aniso = Math.min(2, c.renderer.capabilities.getMaxAnisotropy());
+  let premier = true;
+  try {
+    for (const mat of ORDRE) {
+      const tex: THREE.CompressedTexture[] = [];
+      for (const carte of ['c', 'n']) {
+        const nom = `${HD_VERSION}-${mat}-${carte}${rgba ? '.rgba' : ''}${EXT}`, url = new URL(base() + nom, document.baseURI).href, t0 = performance.now();
+        let buf = await duCache(url); const cache = !!buf;
+        if (!buf) {
+          const garde = window.setTimeout(() => annule?.abort(), DELAI_MS);
+          try { buf = await telecharger(url, premier, annule.signal); } finally { clearTimeout(garde); }
+          premier = false;
+        }
+        const t = texture(buf, GENRE[mat] === 'sol' && carte === 'c' ? aniso : 1);   // filtrage anisotrope pour la couleur du sol seulement   // lève une erreur si ce n'est pas un KTX2 (rien n'est mis en cache)
+        if (!cache) void auCache(url, buf);
+        if ((etat.etat as string) === 'ignore') { t.dispose(); return; }
+        c.renderer.initTexture(t); tex.push(t);                     // envoi au GPU ici, un fichier à la fois
+        etat.fichiers.push({ nom, octets: buf.byteLength, ms: Math.round(performance.now() - t0), cache });
+        etat.octetsGpu += t.mipmaps!.reduce((s, m) => s + (m.data as Uint8Array).byteLength, 0);
+      }
+      TEX[mat][0].value = tex[0]; TEX[mat][1].value = tex[1];
+      await poser(GENRE[mat]);
+      if ((etat.etat as string) === 'ignore') return;
+      etat.etat = 'actif'; etat.poses.push(mat); cible[mat] = 1;
+      if (c.instantane) hdTick(FONDU_S);
+    }
+  } catch (e) {
+    if ((etat.etat as string) === 'ignore') return;   // coupé par le garde-fou pendant le chargement
+    const m = e instanceof Error ? e.message : String(e);
+    // ce qui est déjà posé reste ; le reste garde les textures actuelles
+    if (etat.poses.length) etat.raison = 'incomplet : ' + m; else ignorer(m === 'débit' ? 'débit trop faible' : annule?.signal.aborted ? 'délai dépassé' : 'réseau : ' + m);
+  }
+}
+function ignorer(raison: string): void { etat.etat = 'ignore'; etat.raison = raison; }
+
+/** À appeler au départ de la partie (jamais avant : le démarrage ne change pas). `instantane` : sans fondu (tests sans boucle). */
+export function hdDemarrer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, degrade: () => boolean, instantane = false): Promise<void> {
+  if (ctx) return Promise.resolve();
+  ctx = { renderer, scene, camera, degrade, instantane };
+  return charger();
+}
+/** Fondu des matériaux posés ; à appeler à chaque image. Horloge réelle (le pas du jeu est plafonné à 0,1 s : sur un
+ *  téléphone lent le fondu durerait plus d'une seconde) ; `force` : avance de ce nombre de secondes (tests sans boucle). */
+let dernierTick = 0;
+export function hdTick(force?: number): void {
+  const now = performance.now(), dt = force ?? (dernierTick ? (now - dernierTick) / 1000 : 0); dernierTick = now;
+  const s = hdU.hdSol.value, k = dt / FONDU_S;
+  if (s.x < cible.dalles) s.x = Math.min(cible.dalles, s.x + k);
+  if (s.y < cible.paves) s.y = Math.min(cible.paves, s.y + k);
+  if (hdU.hdMur.value < cible.pierre) hdU.hdMur.value = Math.min(cible.pierre, hdU.hdMur.value + k);
+}
+/** Retour aux textures actuelles (garde-fou de fluidité) : matériaux de base reposés, textures et variantes libérées. */
+export function hdCouper(raison: string): void {
+  if (!ctx || etat.etat === 'ignore' || etat.etat === 'repos') return;
+  annule?.abort(); ignorer(raison);
+  ctx.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const e = inscrits.find(x => x.hd === m.material); if (e) m.material = e.base; });
+  for (const e of inscrits) { e.hd?.dispose(); e.hd = null; }
+  for (const m of ORDRE) { for (const u of TEX[m]) { u.value?.dispose(); u.value = null; } cible[m] = 0; }
+  hdU.hdSol.value.set(0, 0); hdU.hdMur.value = 0; etat.octetsGpu = 0; etat.poses.length = 0;
+}

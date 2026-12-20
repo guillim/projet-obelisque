@@ -18,6 +18,7 @@ import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_PUNCHED, EV_
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
 import { OSM_ISLAND } from '@shared/map-data';
 import { BLOCKS, CLOSURE_BOXES, EDGE, GATE, ISLETS, PLAZA, pushFromProps, START_LINE, STATICS, stepClosures, WORLD } from '@shared/world';
+import { hdActif, hdCouper, hdDemarrer, hdEtat, hdTick, hdU } from './hd';
 import { buildHeart, buildLabel, blobTex, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { buildCrepes } from './crepes';
@@ -1475,18 +1476,22 @@ const IPS_CIBLE = 50;
 function finesse(r: number): void { pixelRatio = r; renderer.setPixelRatio(r); resize(); }
 /** La finesse tenue est retenue d'une visite à l'autre (« d » : le garde-fou y est descendu en jeu). */
 function noterFinesse(): void { if (!TEST) try { localStorage.setItem(FINESSE_CLE, pixelRatio + (descendu ? 'd' : '')); } catch { /* ignoré */ } }
+let hdSansGarde = false;   // tests : le rendu logiciel est calibré à la finesse minimale, ce qui écarterait toujours les textures photo
 let gardeOn = true;   // tests (#boucle) : garde-fou coupé pour mesurer le coût d'image à réglages constants
 refreshPedOn();
 function perf(now: number): void {
   frames++;
   if (now - fpsT < 1000) return;
   const fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
-  fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}`;
+  const hd = hdEtat();   // T52 (étude) : l'état des textures photo se lit sur le téléphone
+  fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/3` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
   // T34 : avant le départ, la finesse est réglée d'un coup par le calibrage (plus bas), pas cran par cran ; en jeu, le garde-fou
   // continue comme avant, à partir de ce niveau ; debut() remet les compteurs à zéro
   if (!gardeOn || !started) { lowStreak = 0; return; }
   lowStreak = fps < IPS_CIBLE ? lowStreak + 1 : 0;
-  if (lowStreak >= 2 && pixelRatio > PR_MIN) {
+  // T52 (étude) : les textures photo sont le premier luxe retiré ; sans elles le rendu est celui d'avant, puis le garde-fou continue
+  if (lowStreak >= 2 && hdActif()) { hdCouper('garde-fou'); lowStreak = 0; }
+  else if (lowStreak >= 2 && pixelRatio > PR_MIN) {
     finesse(Math.max(PR_MIN, pixelRatio - 0.125)); lowStreak = 0; descendu = true; noterFinesse();
   } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }
   else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; specShown = 60; lowStreak = 0; refreshPedOn(); }   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)   // dernier recours : plus d'ombre dynamique
@@ -1505,6 +1510,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
   if (calib) calibrer(now);
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000) || 0); last = now;   // jamais négatif (départ donné dans cette image)
+  hdTick();
   if (started) {
     advance(now, dt);
     if (mode === 'car') { const s = cars[driving].s; updateAudio(s.vf, readCarInput().throttle, s.slip); } else updateAudio(0, 0, 0, false);
@@ -1592,6 +1598,8 @@ function begin(name: string | null): void {
   debut(); departs++;
   me.name = name ?? '';
   started = true; startEl.style.display = 'none';
+  // T52 (étude) : les textures photo ne sont demandées qu'ici, partie lancée ; rien si le garde-fou est déjà descendu
+  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (descendu || !shadowsOn || crowdShown <= 12 || pixelRatio <= PR_MIN));
 }
 const startEl = el('start'), pseudoEl = el('pseudo') as HTMLInputElement, pseudoMsg = el('pseudoMsg'), lienMsg = el('lienMsg');
 const helloMsg = () => ({ name: me.name, color: me.color, pf: myProfile });
@@ -1661,7 +1669,7 @@ let testClock: number | null = null;
 if (TEST || BOUCLE) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
-    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, renderer, scene, started: () => started, perfEtat: () => ({ pixelRatio, shadowsOn, crowdShown, specShown, calib: calibFait, departs }), pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
+    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, renderer, scene, started: () => started, perfEtat: () => ({ pixelRatio, shadowsOn, crowdShown, specShown, calib: calibFait, departs }), hd: { etat: hdEtat, couper: hdCouper, U: hdU, tick: hdTick, sansGarde: (on: boolean) => { hdSansGarde = on; } }, pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, near: () => nearCar, driving: () => driving, remotes: () => remotes,
     // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
     begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
     setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color); },
@@ -1701,6 +1709,8 @@ if (TEST || BOUCLE) {
 }
 if (TEST) {
   el('start').style.display = 'none'; started = true;
+  // T52 (étude), tests seulement : ?hd=1 charge le paquet tout de suite, sans fondu (pas de boucle d'animation ici)
+  if (new URLSearchParams(location.search).get('hd') === '1') void hdDemarrer(renderer, scene, camera, () => false, true);
   render(1, 1 / 60);
 } else {
   requestAnimationFrame(frame);

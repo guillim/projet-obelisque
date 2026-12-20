@@ -1,0 +1,35 @@
+// T52 (étude) : lecteur KTX2 du paquet de textures photo. Le fichier d'essai est construit ici, octet par octet, comme
+// tools/tex/pack.py l'écrit (en-tête, index des niveaux, niveaux du plus petit au plus grand).
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { lireKtx2 } from '../src/hd';
+
+function ktx2(vk: number, w: number, h: number, tailles: number[], sc = 0): ArrayBuffer {
+  const debut = 80 + 24 * tailles.length, total = debut + tailles.reduce((s, n) => s + n, 0), buf = new ArrayBuffer(total), d = new DataView(buf);
+  [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A].forEach((v, i) => d.setUint8(i, v));
+  [vk, 1, w, h, 0, 0, 1, tailles.length, sc].forEach((v, i) => d.setUint32(12 + 4 * i, v, true));
+  let pos = debut;
+  for (let i = tailles.length - 1; i >= 0; i--) { d.setUint32(80 + 24 * i, pos, true); d.setUint32(88 + 24 * i, tailles[i], true); new Uint8Array(buf, pos, tailles[i]).fill(i + 1); pos += tailles[i]; }
+  return buf;
+}
+
+describe('T52 lecteur KTX2', () => {
+  it('lit format, taille et niveaux (le niveau 0 est le plus grand, rangé en dernier)', () => {
+    const k = lireKtx2(ktx2(165, 12, 12, [64, 16, 16, 16]));
+    expect(k.format).toBe(THREE.RGBA_ASTC_6x6_Format);
+    expect([k.largeur, k.hauteur, k.niveaux.length]).toEqual([12, 12, 4]);
+    expect(k.niveaux.map(n => [n.width, n.height, n.data.length, n.data[0]])).toEqual([[12, 12, 64, 1], [6, 6, 16, 2], [3, 3, 16, 3], [1, 1, 16, 4]]);
+    expect(lireKtx2(ktx2(171, 8, 8, [16])).format).toBe(THREE.RGBA_ASTC_8x8_Format);
+    expect(lireKtx2(ktx2(37, 2, 2, [16, 4])).format).toBe(THREE.RGBAFormat);
+  });
+  it('refuse ce qui n\'est pas un KTX2 (page d\'erreur) et un fichier tronqué', () => {
+    expect(() => lireKtx2(new TextEncoder().encode('<!doctype html>'.padEnd(300, ' ')).buffer as ArrayBuffer)).toThrow('pas un KTX2');
+    expect(() => lireKtx2(new ArrayBuffer(40))).toThrow('pas un KTX2');
+    const bon = ktx2(165, 12, 12, [64, 16]);
+    expect(() => lireKtx2(bon.slice(0, bon.byteLength - 8))).toThrow('KTX2 tronqué');
+  });
+  it('refuse un format inconnu ou une supercompression', () => {
+    expect(() => lireKtx2(ktx2(133, 8, 8, [16]))).toThrow('non pris en charge');       // BC1 : pas dans le paquet
+    expect(() => lireKtx2(ktx2(165, 12, 12, [64], 2))).toThrow('non pris en charge');  // zstd : pas de décompresseur dans la page
+  });
+});
