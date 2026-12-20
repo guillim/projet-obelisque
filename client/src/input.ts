@@ -48,7 +48,7 @@ export function initInput(): void {
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', releaseAll);
   document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('touchmove', e => { if (!(e.target as HTMLElement).closest('#panel')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
 }
 
 export function releaseAll(): void {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Projet Obélisque</title>
-<meta name="claude:search" content="Prototype de jeu en 3D pour téléphone sur une grande place parisienne stylisée, avec un obélisque, des fontaines et des façades à colonnades. On se promène à pied, on monte en voiture pour chronométrer ses tours de l'obélisque, et on peut faire un câlin à un passant, ce qui fait apparaître des cœurs. Jeu de conduite arcade, monde ouvert, démo mobile.">
+<meta name="claude:search" content="Jeu en 3D pour téléphone sur une grande place parisienne stylisée, avec un obélisque, des fontaines et des façades à colonnades. On se promène à pied, on monte en voiture pour chronométrer ses tours de l'obélisque, et on peut faire un câlin à un passant, ce qui fait apparaître des cœurs. Jeu de conduite arcade, monde ouvert, démo mobile.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f0c998">
@@ -22,24 +22,20 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
 .pill{position:absolute;background:rgba(42,34,51,.62);color:#fff;border-radius:14px;padding:6px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
-#lap{top:calc(8px + var(--st));left:50%;transform:translateX(-50%);text-align:center;min-width:150px}
-#lap b{display:block;font-size:22px;letter-spacing:.5px}
-#lap small{opacity:.8;font-weight:500}
+#lap{left:calc(8px + var(--sl));top:calc(90px + var(--st));font-size:13px;padding:4px 10px;white-space:nowrap}
+#lap b{font-size:13px;font-weight:700;letter-spacing:0}
+#lap small{font-size:13px;opacity:.8;font-weight:500;margin-left:6px}
 #lap.flash{background:var(--gold);color:var(--ink)}
 #speed{bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);font-size:20px}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
-#stats{margin:8px 0;font-size:12px;font-variant-numeric:tabular-nums;opacity:.8}
-#board div{white-space:nowrap}
-#coins{left:calc(8px + var(--sl));top:calc(80px + var(--st));font-size:13px;padding:4px 10px}
+#coins{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:4px 10px}
 #coins.done{background:var(--gold);color:var(--ink)}
 #tag{top:calc(80px + var(--st));right:calc(10px + var(--sr));font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
 #tag.on{display:block}
 #tag.me{background:var(--gold);color:var(--ink)}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
-/* Le ⚙ passe au-dessus de la zone du joystick (qui le recouvrait au pouce, T27) ; 48 px de cible tactile, hors de l'encoche */
-#gear{position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:12px;background:rgba(42,34,51,.45);color:#fff;font-size:22px;z-index:2;touch-action:manipulation}
-/* Émoticônes (T23) : bouton à droite du ⚙, roue de huit émoji au-dessus de tout le reste ; toucher hors de la roue la ferme */
-#emote{position:fixed;top:calc(4px + var(--st));left:calc(60px + var(--sl));width:48px;height:48px;border:0;border-radius:12px;background:rgba(42,34,51,.45);z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center}
+/* Émoticônes (T23) : bouton dans le coin haut gauche (T54 : plus de ⚙), roue de huit émoji au-dessus de tout le reste ; toucher hors de la roue la ferme */
+#emote{position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:12px;background:rgba(42,34,51,.45);z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center}
 #emote i,.emo i{display:block;width:40px;height:40px;background-repeat:no-repeat;pointer-events:none}
 #emote.on{background:rgba(233,181,72,.9)}
 #emowheel{position:fixed;inset:0;z-index:4;display:none;background:rgba(20,12,30,.18);touch-action:none}
@@ -49,12 +45,11 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .emo.shut{width:40px;height:40px;color:#fff;font-family:inherit;font-size:22px;font-weight:600;line-height:1;background:rgba(42,34,51,.7)}
 </style>
 <div id="hud">
-  <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest">Franchis la ligne pour lancer le chrono</small></div>
+  <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest">Franchis la ligne</small></div>
   <div id="speed" class="pill"><span id="kmh">0</span><small>km/h</small></div>
   <div id="coins" class="pill">★ 0/14</div>
   <div id="tag" class="pill"></div>
 </div>
-<button id="gear" aria-label="Réglages">⚙</button>
 <button id="emote" aria-label="Émoticônes"><i></i></button>
 
 <style>
@@ -120,26 +115,12 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 <div id="fade"></div>
 
 <style>
-#panel{position:fixed;top:0;right:0;bottom:0;width:min(360px,80vw);background:rgba(244,231,204,.97);box-shadow:-6px 0 24px rgba(0,0,0,.3);padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(10px + var(--sb)) 14px;overflow-y:auto;touch-action:pan-y;display:none;font-weight:500;font-size:13px;z-index:5}
-#panel.open{display:block}
-#panel h2{margin:0 0 4px;font-size:16px}
-#panel h3{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;opacity:.6}
-#panel .row{display:grid;grid-template-columns:1fr 46px;gap:2px 8px;align-items:center;margin:5px 0}
-#panel .row label{grid-column:1/3;display:flex;justify-content:space-between}
-#panel input[type=range]{grid-column:1/3;width:100%;height:28px;margin:0;touch-action:pan-x}
-#panel .btns{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-#panel button{min-height:44px;padding:0 12px;border-radius:10px;border:0;background:var(--ink);color:#fff;font:600 13px inherit}
-#panel button.alt{background:#cdbb97;color:var(--ink)}
-#panel textarea{width:100%;height:110px;box-sizing:border-box;font:11px/1.3 ui-monospace,Menlo,monospace;display:none;-webkit-user-select:text;user-select:text}
+/* Relevés de test (cadence, réseau, tableau des tours) : cachés, visibles avec ?debug dans l'adresse (T54) */
+#stats{display:none;position:fixed;top:calc(4px + var(--st));right:calc(8px + var(--sr));z-index:3;pointer-events:none;background:rgba(244,231,204,.9);padding:4px 8px;border-radius:8px;font-size:11px;font-variant-numeric:tabular-nums}
+body.debug #stats{display:block}
+#board div{white-space:nowrap}
 </style>
-<div id="panel">
-  <h2>Réglages de conduite</h2>
-  <div>Règle, teste, puis copie les valeurs pour me les envoyer.</div>
-  <div class="btns"><button id="pCopy">Copier les réglages</button><button id="pReset" class="alt">Réinitialiser</button><button id="pClose" class="alt">Fermer</button></div>
-  <textarea id="pOut" readonly></textarea>
-  <div id="stats"><div id="fps">-- i/s</div><div id="netState">solo</div><div id="board"></div></div>
-  <div id="pRows"></div>
-</div>
+<div id="stats"><div id="fps">-- i/s</div><div id="netState">solo</div><div id="board"></div></div>
 
 <style>
 .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px;z-index:10}
@@ -147,13 +128,10 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #start h1{margin:0;font-size:27px;letter-spacing:1.5px}
 #start .step{display:none;flex-direction:column;align-items:center;gap:10px;width:100%}
 #start[data-step=accueil] #sAccueil,#start[data-step=pseudo] #sPseudo,#start[data-step=lien] #sLien{display:flex}
-#start .how{list-style:none;margin:0;padding:0;display:flex;gap:10px;justify-content:center;max-width:740px}
-#start .how li{flex:1 1 0;background:rgba(255,248,234,.6);border-radius:14px;padding:8px 11px;font-size:13px;line-height:1.3;font-weight:500;text-align:left}
-#start .how b{display:block;font-size:12px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}
 #start .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 #start button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#start .big{min-width:264px;min-height:72px;padding:8px 22px;border-radius:20px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-size:22px;font-weight:700;letter-spacing:1px}
-#start .big small{display:block;font-size:12px;font-weight:500;letter-spacing:0;opacity:.8}
+#start .big{min-width:280px;min-height:128px;padding:8px 22px;border-radius:24px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-size:29px;font-weight:700;letter-spacing:1px}
+#start .big small{display:block;font-size:15px;margin-top:4px;font-weight:500;letter-spacing:0;opacity:.8}
 #start .big.alt{background:#fff8ea;color:var(--ink)}
 #start .big:active{transform:scale(.97)}
 #start .lab{font-size:15px}
@@ -178,11 +156,9 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #start{gap:6px;padding-top:calc(6px + var(--st));padding-bottom:calc(5px + var(--sb))}
 #start h1{font-size:20px}
 #start .step{gap:6px}
-#start .how{gap:6px}
-#start .how li{padding:5px 8px;font-size:11.5px;line-height:1.25}
-#start .how b{font-size:11px}
 #start .btns{gap:8px;flex-wrap:nowrap}
-#start .big{min-width:190px;min-height:54px;padding:4px 12px;font-size:19px}
+#start .big{min-width:236px;min-height:92px;padding:4px 12px;font-size:25px}
+#start .big small{font-size:12px}
 #start .row .big{min-width:120px}
 #start #pseudo{width:200px}
 #start .lab{font-size:13px}
@@ -195,11 +171,6 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 <div id="start" class="overlay" data-step="accueil">
   <h1>PROJET OBÉLISQUE</h1>
   <div class="step" id="sAccueil">
-    <ul class="how">
-      <li><b>À pied</b>Pouce gauche pour marcher, pouce droit pour regarder autour. Près d'une voiture, touche MONTER.</li>
-      <li><b>En voiture</b>Pouce gauche seul : vers l'avant pour accélérer, sur les côtés pour tourner, vers l'arrière pour freiner puis reculer.</li>
-      <li><b>Le tour</b>Fais le tour de l'obélisque et franchis la ligne à damier pour chronométrer ton tour.</li>
-    </ul>
     <div class="btns">
       <button class="big" id="go">JOUER<small>seul, tout de suite</small></button>
       <button class="big alt" id="connect">SE CONNECTER<small>avec d'autres joueurs</small></button>
@@ -222,7 +193,7 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
       <button class="big alt" id="annuler">RETOUR</button>
     </div>
   </div>
-  <div class="tag">Prototype — plan de la place : © les contributeurs d'OpenStreetMap ; passages piétons et mobilier : Ville de Paris (Licence Ouverte)</div>
+  <div class="tag">Remerciements : Guillaume Lancrenon · plan de la place : © les contributeurs d'OpenStreetMap ; passages piétons et mobilier : Ville de Paris (Licence Ouverte)</div>
 </div>
 <div id="rotate" class="overlay"><span>⟳</span>Tourne ton téléphone en paysage</div>
 

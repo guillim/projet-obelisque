@@ -13,7 +13,7 @@ let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉC
 await p.addStyleTag({ content: ':root{--sl:47px!important;--sr:47px!important;--sb:21px!important}' });
 await p.evaluate(() => { const g = window.__game; g.begin(); window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); }; window.__tick(30); });
 // Tous les boutons visibles : le point central et les quatre points à 30 % du bord doivent tomber sur le bouton lui-même
-const hits = () => p.evaluate(() => [...document.querySelectorAll('button')].filter(x => x.getClientRects().length && getComputedStyle(x).display !== 'none' && !x.closest('#panel,.overlay')).map(x => {
+const hits = () => p.evaluate(() => [...document.querySelectorAll('button')].filter(x => x.getClientRects().length && getComputedStyle(x).display !== 'none' && !x.closest('.overlay')).map(x => {
   const r = x.getBoundingClientRect(), pts = [[.5, .5], [.2, .5], [.8, .5], [.5, .2], [.5, .8]];
   const bad = pts.filter(([u, v]) => { const e = document.elementFromPoint(r.left + r.width * u, r.top + r.height * v); return !e || !x.contains(e); }).map(([u, v]) => { const e = document.elementFromPoint(r.left + r.width * u, r.top + r.height * v); return e ? e.id || e.tagName : 'rien'; });
   return { id: x.id, bad, r: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] };
@@ -26,12 +26,8 @@ let h = await hits();
 for (const x of h) check(`à pied : « ${x.id} » reçoit le toucher`, x.bad.length === 0, x.bad.join(','));
 check('à pied : aucun bouton ne se chevauche', overlaps(h).length === 0, overlaps(h).join(' '));
 await p.screenshot({ path: `../qa/hud-${tag}-pied.jpg`, type: 'jpeg', quality: 80 });
-// Le ⚙ s'ouvre au toucher (vrai tap tactile), puis se referme
-const g = await p.evaluate(() => { const r = document.getElementById('gear').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-await p.touchscreen.tap(g.x, g.y);
-check('le ⚙ ouvre les réglages', await p.evaluate(() => document.getElementById('panel').classList.contains('open')));
-await p.screenshot({ path: `../qa/hud-${tag}-reglages.jpg`, type: 'jpeg', quality: 80 });
-await p.evaluate(() => document.getElementById('panel').classList.remove('open'));
+// T54 : plus de bouton ⚙ ni de panneau de réglages dans la page
+check('T54 : ni ⚙ ni panneau de réglages', await p.evaluate(() => !document.getElementById('gear') && !document.getElementById('panel') && !document.getElementById('pRows')));
 check('le joystick ne s\'est pas déclenché', await p.evaluate(() => getComputedStyle(document.getElementById('joy')).display === 'none'));
 // Glissement dans la zone du joystick : le personnage marche
 const cdp = await ctx.newCDPSession(p);
@@ -44,7 +40,7 @@ const w1 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game
 check('glisser dans la zone du joystick fait marcher', Math.hypot(w1.x - w0.x, w1.y - w0.y) > 1, JSON.stringify(w1));
 // Glissement qui commence sous le ⚙, près du bord haut-gauche : joystick aussi
 await p.evaluate(() => window.__game.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }));
-await drag(g.x + 20, g.y + 90, 0, -60, 40);
+await drag(97, 118, 0, -60, 40);
 const w2 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 check('glisser depuis sous le ⚙ fait aussi marcher', Math.hypot(w2.x + 70, w2.y - 40) > 0.5, JSON.stringify(w2));
 // En voiture
@@ -69,9 +65,9 @@ check('roue : chaque émoji reçoit le toucher, hors encoche', wheel.length === 
 await p.screenshot({ path: `../qa/hud-${tag}-emotes.jpg`, type: 'jpeg', quality: 80 });
 await p.touchscreen.tap(420, 330);
 check('toucher hors de la roue la ferme', await p.evaluate(() => !document.getElementById('emowheel').classList.contains('open')));
-// T53 : plus de mini-carte ni de pastilles en haut à droite ; la cadence n'est lisible que dans les réglages
+// T53 : plus de mini-carte ni de pastilles en haut à droite ; la cadence est cachée, visible avec ?debug seulement
 check('T53 : ni mini-carte ni pastille de réseau dans la page', await p.evaluate(() => !document.getElementById('map') && !document.getElementById('netbox')));
-check('T53 : le relevé de cadence est dans les réglages seulement', await p.evaluate(() => document.getElementById('panel').contains(document.getElementById('fps')) && !document.querySelector('#hud #fps')));
+check('T53/T54 : le relevé de cadence est caché sans ?debug, visible avec', await p.evaluate(() => { const s = document.getElementById('stats'); const off = getComputedStyle(s).display === 'none'; document.body.classList.add('debug'); const on = getComputedStyle(s).display === 'block' && !!s.querySelector('#fps'); document.body.classList.remove('debug'); return off && on; }));
 // Dispositions de bouton : POING et PIED au bord droit, tout dans la zone sûre, du plus petit au plus grand iPhone en paysage
 for (const [w, hh] of [[568, 320], [667, 375], [844, 390], [932, 430]]) {
   await p.setViewportSize({ width: w, height: hh });
@@ -103,12 +99,14 @@ for (const [w, hh] of [[568, 320], [667, 375], [812, 375], [844, 390], [932, 430
   await p.evaluate(() => {
     document.body.className = 'foot';
     document.getElementById('coins').textContent = '★ 12:34.56 · record 12:20.00'; document.getElementById('coins').classList.add('done');
-    document.getElementById('lapBest').textContent = 'Franchis la ligne pour lancer le chrono'; document.getElementById('lapTime').textContent = '12:34.56';
+    document.getElementById('lapBest').textContent = 'Meilleur tour 12:34.56'; document.getElementById('lapTime').textContent = '12:34.56';
     const t = document.getElementById('tag'); t.textContent = 'Tu es le chat : touche quelqu\'un !'; t.classList.add('on');
   });
-  const boxes = await p.evaluate(() => ['lap', 'coins', 'tag', 'gear', 'emote'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, r: [r.left, r.top, r.right, r.bottom] }; }));
+  const boxes = await p.evaluate(() => ['lap', 'coins', 'tag', 'emote'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, r: [r.left, r.top, r.right, r.bottom] }; }));
   const ov = overlaps(boxes);
-  check(`${w}×${hh} : chrono, étoiles, chat, ⚙ et émoticônes ne se chevauchent pas (textes longs)`, ov.length === 0 && boxes.every(x => x.r[0] >= 47 - 1 && x.r[2] <= w - 47 + 1), ov.join(' ') + ' ' + boxes.map(x => x.id + ':' + Math.round(x.r[0]) + '-' + Math.round(x.r[2])).join(' '));
+  const bx = Object.fromEntries(boxes.map(x => [x.id, x.r]));
+  check(`${w}×${hh} : le chrono est une pastille sous les étoiles, même taille de texte, même bord gauche`, bx.lap[1] >= bx.coins[3] && Math.abs(bx.lap[0] - bx.coins[0]) < 1 && bx.lap[3] - bx.lap[1] < 34 && bx.lap[1] >= bx.emote[3], JSON.stringify(bx));
+  check(`${w}×${hh} : chrono, étoiles, chat et émoticônes ne se chevauchent pas (textes longs)`, ov.length === 0 && boxes.every(x => x.r[0] >= 47 - 1 && x.r[2] <= w - 47 + 1), ov.join(' ') + ' ' + boxes.map(x => x.id + ':' + Math.round(x.r[0]) + '-' + Math.round(x.r[2])).join(' '));
 }
 await p.screenshot({ path: `../qa/hud-${tag}-long.jpg`, type: 'jpeg', quality: 80 });
 await p.setViewportSize({ width: 844, height: 390 });

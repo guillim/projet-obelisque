@@ -36,7 +36,7 @@ import { pickTakeTarget, shielded, takeable, RISE_RATE, TAKE_CD, TAKE_GRAB, TAKE
 import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, duoAim, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
 import { indicateur, prechauffer, type Chauffe } from './prechauffe';
 import { heldKeys, initInput, keyAction, keyBalloon, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
-import { cam, car as carCfg, foot, initTuning } from './tuning';
+import { cam, car as carCfg, foot } from './tuning';
 import { ding, flap, honk, thud, slap, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
 import { claim, claimAi, connect, disconnect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendChoke, sendProp, sendLap, sendRelease, sendState, sendRaw, type Remote } from './net';
 
@@ -160,6 +160,7 @@ let started = false, acc = 0, last = 0, nowMs = 0, sendAcc = 0, spawnedOnline = 
 let camH = 0, camLift = 0, camBal = 0, footYaw = sh0, shake = 0, walkPhase = 0, actionHeld = false, punchHeld = false, takeHeld = false, kickHeld = false;
 
 const body = document.body, el = (id: string) => document.getElementById(id)!;
+if (/[?&]debug\b/.test(location.search)) body.classList.add('debug');   // relevés de test (T54)
 const fade = el('fade'), exitBtn = el('exit');
 
 function setMode(m: 'foot' | 'car'): void { mode = m; body.classList.toggle('foot', m === 'foot'); body.classList.toggle('car', m === 'car'); releaseAll(); }
@@ -1213,8 +1214,8 @@ function hud(now: number): void {
   exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4);
   lapTime.textContent = flashUntil ? fmtTime(lap.last) : lap.running ? fmtTime(lap.time) : '--:--.--';
   if (lap.best !== null) lapBest.textContent = 'Meilleur tour ' + fmtTime(lap.best);
-  else if (lap.running) lapBest.textContent = 'Fais le tour de l\'obélisque';
-  else lapBest.textContent = mode === 'foot' ? 'Monte dans une voiture' : 'Franchis la ligne à damier';
+  else if (lap.running) lapBest.textContent = 'Fais le tour';
+  else lapBest.textContent = mode === 'foot' ? 'Monte en voiture' : 'Franchis la ligne';
   if (mode === 'car') kmh.textContent = String(Math.round(Math.abs(cars[driving].s.vf) * 3.6));
 }
 
@@ -1582,7 +1583,7 @@ function submitPseudo(): void {
   pseudoMsg.textContent = ''; pseudoEl.value = name; unlockAudio(); join(name);
 }
 
-initInput(); initTuning();
+initInput();
 // Écran d'accueil (T35) : JOUER (solo, tout de suite) ou SE CONNECTER (pseudo tapé ; champ vide avec une suggestion en filigrane, ou le dernier
 // pseudo validé)
 {

@@ -35,10 +35,10 @@ const shot = (p, n, clip) => p.screenshot({ path: `../qa/accueil-${n}.jpg`, type
 // 1. Page réelle (sans #test) : l'accueil tel que le joueur le voit
 const P = await page(); await P.waitForSelector('#go', { state: 'visible' }); await sleep(300);
 { const bx = await boxes(P), go = bx.find(e => e.id === 'go'), co = bx.find(e => e.id === 'connect');
-  check('accueil : deux boutons JOUER et SE CONNECTER, grands (≥ 60 px de haut, ≥ 200 px de large), touchables', !!go && !!co && [go, co].every(e => e.hit && e.y1 - e.y0 >= 60 && e.x1 - e.x0 >= 200) && bx.filter(e => e.id === 'go' || e.id === 'connect' || e.id === 'BUTTON' || /^(solo|annuler|retour|reroll|valider)$/.test(e.id)).length === 2, JSON.stringify([go, co]));
+  check('accueil : deux boutons JOUER et SE CONNECTER, très grands (≥ 90 px de haut, ≥ 230 px de large), touchables', !!go && !!co && [go, co].every(e => e.hit && e.y1 - e.y0 >= 90 && e.x1 - e.x0 >= 230) && bx.filter(e => e.id === 'go' || e.id === 'connect' || e.id === 'BUTTON' || /^(solo|annuler|retour|reroll|valider)$/.test(e.id)).length === 2, JSON.stringify([go, co]));
   check('accueil : aucun champ de pseudo à ce stade, tout tient dans l\'écran hors encoches', !bx.some(e => e.id === 'pseudo') && bx.every(e => e.inside), JSON.stringify(bx.filter(e => !e.inside)));
-  const t = await P.evaluate(() => ({ go: document.getElementById('go').textContent, co: document.getElementById('connect').textContent, tag: document.querySelector('#start .tag').textContent, h1: document.querySelector('#start h1').textContent }));
-  check('accueil : titre, libellés, crédit OpenStreetMap et Ville de Paris', t.h1 === 'PROJET OBÉLISQUE' && t.go.startsWith('JOUER') && t.co.startsWith('SE CONNECTER') && t.tag.includes('© les contributeurs d\'OpenStreetMap') && t.tag.includes('Ville de Paris (Licence Ouverte)'), JSON.stringify(t)); }
+  const t = await P.evaluate(() => ({ go: document.getElementById('go').textContent, co: document.getElementById('connect').textContent, tag: document.querySelector('#start .tag').textContent, h1: document.querySelector('#start h1').textContent, how: document.querySelectorAll('#start .how').length }));
+  check('accueil : titre, libellés, crédit OpenStreetMap et Ville de Paris', t.h1 === 'PROJET OBÉLISQUE' && t.go.startsWith('JOUER') && t.co.startsWith('SE CONNECTER') && t.tag.includes('© les contributeurs d\'OpenStreetMap') && t.tag.includes('Guillaume Lancrenon') && !/prototype/i.test(t.tag) && t.how === 0 && t.tag.includes('Ville de Paris (Licence Ouverte)'), JSON.stringify(t)); }
 await shot(P, '1-accueil');
 // 2. JOUER : la partie commence, aucune demande de WebSocket
 // T34 : si la place n'est pas encore chargée (préchauffage), le toucher montre l'indicateur de chargement et la partie commence dès que c'est prêt
@@ -77,7 +77,7 @@ const fld = (p = Q) => p.evaluate(() => { const i = document.getElementById('pse
   for (const bad of ['a', '<b>Zoé</b>', 'Zoé 😀', '\u3164\u3164']) { await Q.fill('#pseudo', bad); await Q.tap('#valider'); await sleep(150); out.push({ bad, msg: await Q.evaluate(() => document.getElementById('pseudoMsg').textContent), step: await step(Q) }); if (bad === '<b>Zoé</b>') await shot(Q, '3-refus'); }
   check('pseudo non valable (trop court, balise, émoji, lettres invisibles) : refusé avec un message, on reste sur l\'étape, aucune connexion', out.every(o => o.step === 'pseudo') && /au moins 2/.test(out[0].msg) && /refusé/.test(out[1].msg) && /refusé/.test(out[2].msg) && /refusé/.test(out[3].msg) && Q.ws === 0 && await shown(Q), JSON.stringify(out));
   await Q.fill('#pseudo', 'Zo');
-  check('pseudo : le message s\'efface dès qu\'on retape, et rien ne s\'affiche en HTML (texte seulement)', await Q.evaluate(() => document.getElementById('pseudoMsg').textContent === '' && document.querySelectorAll('#start b').length === 3 && !document.querySelector('#start .msg *'))); }
+  check('pseudo : le message s\'efface dès qu\'on retape, et rien ne s\'affiche en HTML (texte seulement)', await Q.evaluate(() => document.getElementById('pseudoMsg').textContent === '' && document.querySelectorAll('#start b').length === 0 && !document.querySelector('#start .msg *'))); }
 // 5. Clavier signalé par visualViewport (émulé : zone visible réduite à 170 px de haut, décalée de 12 px) : champ, ↻, REJOINDRE et message restent visibles
 { await Q.evaluate(() => { const vv = window.visualViewport; window.__vv = { h: 170, t: 12 }; Object.defineProperty(vv, 'height', { configurable: true, get: () => window.__vv ? window.__vv.h : window.innerHeight }); Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => window.__vv ? window.__vv.t : 0 }); document.getElementById('pseudo').focus(); vv.dispatchEvent(new Event('resize')); });
   await Q.fill('#pseudo', '!'); await Q.evaluate(() => document.getElementById('pseudoForm').requestSubmit()); await sleep(100);
@@ -126,7 +126,7 @@ check('le dernier pseudo validé est proposé à la visite suivante', await Q.ev
   for (const [w, h, sl, sb] of sizes) {
     await resize(S, w, h, sl, sb); const k = `${w}×${h}/${sl}`;
     const bx = await boxes(S), tag = bx.find(e => e.id === 'DIV'), go = bx.find(e => e.id === 'go'), co = bx.find(e => e.id === 'connect'), h1 = bx.find(e => e.id === 'H1');
-    if (!(bx.every(e => e.inside) && tag && h1 && go && co && go.hit && co.hit && go.y0 === co.y0 && go.y1 - go.y0 >= 50 && co.y1 - co.y0 >= 50 && go.x1 - go.x0 >= 180 && bx.filter(e => e.id === 'LI').length === 3)) bad1.push({ k, out: bx.filter(e => !e.inside), go, co, tag });
+    if (!(bx.every(e => e.inside) && tag && h1 && go && co && go.hit && co.hit && go.y0 === co.y0 && go.y1 - go.y0 >= 90 && co.y1 - co.y0 >= 90 && go.x1 - go.x0 >= 230 && bx.filter(e => e.id === 'LI').length === 0)) bad1.push({ k, out: bx.filter(e => !e.inside), go, co, tag });
     if (w === 568 && sl === 0) await shot(S, '7-568-accueil');
     await S.tap('#connect'); await S.tap('#pseudo'); await S.fill('#pseudo', '<b>'); await S.keyboard.press('Enter'); await sleep(100);
     const px = await boxes(S), need = ['pseudo', 'reroll', 'valider', 'pseudoMsg'].map(id => px.find(e => e.id === id)), foc = (await fld(S)).focus;
@@ -135,7 +135,7 @@ check('le dernier pseudo validé est proposé à la visite suivante', await Q.ev
     if (w === 568 && sl === 0) await shot(S, '8-568-pseudo');
     await S.fill('#pseudo', ''); await S.tap('#retour');
   }
-  check('accueil à 844 × 390, 844 × 340, 932 × 430, 740 × 360, 667 × 375, 667 × 325 et 568 × 320 : titre, trois cartes, deux boutons sur une ligne (≥ 50 px de haut), crédit, tout dans l\'écran', bad1.length === 0, JSON.stringify(bad1));
+  check('accueil à 844 × 390, 844 × 340, 932 × 430, 740 × 360, 667 × 375, 667 × 325 et 568 × 320 : titre, aucune carte de consignes, deux grands boutons sur une ligne (≥ 90 px de haut), crédit, tout dans l\'écran', bad1.length === 0, JSON.stringify(bad1));
   check('étape du pseudo aux mêmes tailles : tout dans l\'écran, crédit visible, boutons ≥ 44 px touchables', bad2.length === 0, JSON.stringify(bad2));
   check('sans visualViewport (cadre de l\'artefact), champ pris en main : champ, ↻, REJOINDRE et message dans la moitié haute de l\'écran à chaque taille', bad3.length === 0, JSON.stringify(bad3));
   // échec de connexion à 568 × 320 : message, JOUER EN SOLO et RETOUR dans l'écran

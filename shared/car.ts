@@ -30,15 +30,6 @@ export const DEFAULT_CAR: CarConfig = {
   handbrakeDrag: 0.55, restitution: 0.25,
 };
 
-// Bornes des curseurs du panneau de réglages : [min, max, pas].
-export const CAR_RANGES: Record<keyof CarConfig, [number, number, number]> = {
-  maxSpeed: [15, 60, 1], accel: [4, 25, 0.5], brake: [8, 45, 1], reverseAccel: [2, 15, 0.5],
-  maxReverse: [3, 20, 1], drag: [0, 0.3, 0.01], rolling: [0, 5, 0.1], wheelbase: [1.8, 3.6, 0.1],
-  steerMax: [0.2, 1.0, 0.02], steerFalloff: [3, 30, 0.5], steerResponse: [2, 20, 0.5],
-  grip: [2, 20, 0.5], gripHandbrake: [0.2, 6, 0.1], slideStart: [1, 15, 0.5], slideGrip: [0.5, 10, 0.1],
-  handbrakeDrag: [0, 2, 0.05], restitution: [0, 0.8, 0.05],
-};
-
 export interface CarState {
   x: number; y: number; h: number;   // position, cap (rad, 0 = est, sens trigo)
   vx: number; vy: number;            // vitesse monde
