@@ -28,14 +28,11 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #lap.flash{background:var(--gold);color:var(--ink)}
 #speed{bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);font-size:20px}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
-#fps{top:calc(8px + var(--st));right:calc(10px + var(--sr));font-size:12px;padding:4px 9px;opacity:.75}
-#netbox{top:calc(38px + var(--st));right:calc(10px + var(--sr));font-size:12px;padding:4px 9px;text-align:right;font-weight:500}
-#netbox.on #netState::before{content:"● ";color:#7be08a}
+#stats{margin:8px 0;font-size:12px;font-variant-numeric:tabular-nums;opacity:.8}
 #board div{white-space:nowrap}
-#map{position:fixed;left:calc(8px + var(--sl));top:calc(56px + var(--st));width:70px;height:113px;border-radius:10px;pointer-events:none;opacity:.92}
-#coins{left:calc(84px + var(--sl));top:calc(56px + var(--st));font-size:13px;padding:4px 10px}
+#coins{left:calc(8px + var(--sl));top:calc(80px + var(--st));font-size:13px;padding:4px 10px}
 #coins.done{background:var(--gold);color:var(--ink)}
-#tag{top:calc(74px + var(--st));left:50%;transform:translateX(-50%);font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
+#tag{top:calc(80px + var(--st));right:calc(10px + var(--sr));font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
 #tag.on{display:block}
 #tag.me{background:var(--gold);color:var(--ink)}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
@@ -56,12 +53,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="speed" class="pill"><span id="kmh">0</span><small>km/h</small></div>
   <div id="coins" class="pill">★ 0/14</div>
   <div id="tag" class="pill"></div>
-  <div id="fps" class="pill">-- i/s</div>
-  <div id="netbox" class="pill"><span id="netState">solo</span><div id="board"></div></div>
 </div>
 <button id="gear" aria-label="Réglages">⚙</button>
 <button id="emote" aria-label="Émoticônes"><i></i></button>
-<canvas id="map" width="164" height="264"></canvas>
 
 <style>
 #joyzone{position:fixed;left:0;top:0;bottom:0;width:46%}
@@ -71,33 +65,33 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pedal{position:fixed;z-index:2;border:0;border-radius:50%;color:#fff;font:700 13px/1 inherit;display:flex;align-items:center;justify-content:center;background:rgba(42,34,51,.5);border:2px solid rgba(255,255,255,.55);touch-action:none}
 .pedal.on{background:rgba(233,181,72,.9);color:var(--ink);transform:scale(.94)}
 #lookzone{position:fixed;right:0;top:0;bottom:0;width:54%}
-#enter{right:calc(22px + var(--sr));bottom:calc(26px + var(--sb));width:96px;height:96px;font-size:14px;display:none;background:rgba(233,181,72,.92);color:var(--ink)}
-#exit{right:calc(140px + var(--sr));bottom:calc(112px + var(--sb));width:60px;height:60px;font-size:11px;display:none}
+#enter{right:calc(186px + var(--sr));bottom:calc(20px + var(--sb));width:84px;height:84px;font-size:14px;display:none;background:rgba(233,181,72,.92);color:var(--ink)}
+#exit{right:calc(20px + var(--sr));bottom:calc(196px + var(--sb));width:64px;height:64px;font-size:11px;display:none}
 body.car #exit.ok{display:flex}
-#horn{right:calc(34px + var(--sr));bottom:calc(208px + var(--sb));width:52px;height:52px;font-size:20px;display:none}
+#horn{right:calc(24px + var(--sr));bottom:calc(102px + var(--sb));width:52px;height:52px;font-size:20px;display:none}
 body.car #horn{display:flex}
 body.foot #speed{display:none}
 body.foot.near #enter{display:flex}
-#hug{right:calc(22px + var(--sr));bottom:calc(150px + var(--sb));width:72px;height:72px;font-size:12px;display:none;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
+#hug{right:calc(102px + var(--sr));bottom:calc(106px + var(--sb));width:72px;height:72px;font-size:12px;display:none;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
 #hug span{font-size:22px;line-height:1}
 body.foot.canhug #hug{display:flex}
-/* T29 (T22 de main) : boutons de rue dans l'ordre du corps, en colonne à droite : POING en haut, PLAQUER au milieu, PIED en bas ; CÂLIN au milieu, plus à droite */
-#punch{right:calc(122px + var(--sr));bottom:calc(200px + var(--sb));width:78px;height:78px;font-size:11px;display:none;background:rgba(214,96,52,.88);border-color:#ffd9c2;flex-direction:column;gap:2px}
+/* T29 (T22 de main) : boutons de rue dans l'ordre du corps, en colonne à droite : T53 : POING (haut) et PIED (bas) collés au bord droit ; PLAQUER (bas) et CÂLIN (haut) dans la colonne suivante ; MONTER et BALLON dans la troisième */
+#punch{right:calc(14px + var(--sr));bottom:calc(108px + var(--sb));width:78px;height:78px;font-size:11px;display:none;background:rgba(214,96,52,.88);border-color:#ffd9c2;flex-direction:column;gap:2px}
 #punch span{font-size:24px;line-height:1}
 #punch.cd{opacity:.55}
 body.foot #punch{display:flex}
-#take{right:calc(124px + var(--sr));bottom:calc(112px + var(--sb));width:74px;height:74px;font-size:10px;display:none;background:rgba(88,82,196,.9);border-color:#d6d2ff;flex-direction:column;gap:2px}
+#take{right:calc(104px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;font-size:10px;display:none;background:rgba(88,82,196,.9);border-color:#d6d2ff;flex-direction:column;gap:2px}
 #take span{font-size:20px;line-height:1}
 #take.cd{opacity:.5}
 #take.choke{background:rgba(196,52,92,.94);border-color:#ffc9d6}   /* T28 : au sol, PLAQUER devient ÉTRANGLER */
 body.foot.cantake #take{display:flex}
-/* Coup de pied (T20) : à gauche du coup de poing, même hauteur ; hors de la zone du joystick (46 % gauche) */
-#kick{right:calc(124px + var(--sr));bottom:calc(24px + var(--sb));width:74px;height:74px;font-size:11px;display:none;background:rgba(40,140,118,.9);border-color:#c8f2e6;flex-direction:column;gap:2px}
+/* Coup de pied (T20) : sous le coup de poing, au bord droit ; hors de la zone du joystick (46 % gauche) */
+#kick{right:calc(16px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;font-size:11px;display:none;background:rgba(40,140,118,.9);border-color:#c8f2e6;flex-direction:column;gap:2px}
 #kick span{font-size:22px;line-height:1}
 #kick.cd{opacity:.55}
 body.foot #kick{display:flex}
-/* Ballon cœur (T25) : affiché près d'un ballon, au-dessus du coup de pied ; en vol, plus de geste (on tient la ficelle) */
-#balloon{right:calc(214px + var(--sr));bottom:calc(116px + var(--sb));width:66px;height:66px;font-size:10px;display:none;background:rgba(214,36,72,.9);border-color:#ffd0da;flex-direction:column;gap:2px}
+/* Ballon cœur (T25) : affiché près d'un ballon, troisième colonne, au-dessus de MONTER ; en vol, plus de geste (on tient la ficelle) */
+#balloon{right:calc(194px + var(--sr));bottom:calc(112px + var(--sb));width:66px;height:66px;font-size:10px;display:none;background:rgba(214,36,72,.9);border-color:#ffd0da;flex-direction:column;gap:2px}
 #balloon span{font-size:22px;line-height:1}
 body.foot.canballoon #balloon{display:flex}
 body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,body.foot.fly #enter{display:none}
@@ -143,6 +137,7 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
   <div>Règle, teste, puis copie les valeurs pour me les envoyer.</div>
   <div class="btns"><button id="pCopy">Copier les réglages</button><button id="pReset" class="alt">Réinitialiser</button><button id="pClose" class="alt">Fermer</button></div>
   <textarea id="pOut" readonly></textarea>
+  <div id="stats"><div id="fps">-- i/s</div><div id="netState">solo</div><div id="board"></div></div>
   <div id="pRows"></div>
 </div>
 

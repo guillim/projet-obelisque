@@ -42,11 +42,11 @@ const w0 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game
 await drag(140, 260, 0, -60, 60);
 const w1 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 check('glisser dans la zone du joystick fait marcher', Math.hypot(w1.x - w0.x, w1.y - w0.y) > 1, JSON.stringify(w1));
-// Glissement qui commence sous le ⚙, près du bord haut-gauche (sur la mini-carte) : joystick aussi
+// Glissement qui commence sous le ⚙, près du bord haut-gauche : joystick aussi
 await p.evaluate(() => window.__game.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }));
 await drag(g.x + 20, g.y + 90, 0, -60, 40);
 const w2 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
-check('glisser depuis la mini-carte fait aussi marcher', Math.hypot(w2.x + 70, w2.y - 40) > 0.5, JSON.stringify(w2));
+check('glisser depuis sous le ⚙ fait aussi marcher', Math.hypot(w2.x + 70, w2.y - 40) > 0.5, JSON.stringify(w2));
 // En voiture
 await p.evaluate(() => { const g = window.__game, c = g.cars[0]; g.setWalker({ x: c.x - 2, y: c.y, vx: 0, vy: 0, h: 0 }); window.__tick(5); g.enter(0); window.__tick(40); });
 check('en voiture', await p.evaluate(() => window.__game.mode() === 'car'));
@@ -69,37 +69,49 @@ check('roue : chaque émoji reçoit le toucher, hors encoche', wheel.length === 
 await p.screenshot({ path: `../qa/hud-${tag}-emotes.jpg`, type: 'jpeg', quality: 80 });
 await p.touchscreen.tap(420, 330);
 check('toucher hors de la roue la ferme', await p.evaluate(() => !document.getElementById('emowheel').classList.contains('open')));
-// Mini-carte (T33e) : fond en cache, fermetures hachurées, couronne du chat sur moi et sur un autre joueur
-const mapPx = () => p.evaluate(() => { const g = window.__game; g.drawMap(); const c = document.getElementById('map'); return Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data); });
-const diff = (a, b, x0 = 0, y0 = 0, x1 = 164, y1 = 264) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * 164 + x) * 4; if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; } return n; };
-const m0 = await mapPx(); await p.evaluate(() => { window.__game.net.id = 1; });
-const mePos = await p.evaluate(() => { const g = window.__game, k = 164 / 213, w = g.mode() === 'car' ? g.cars[g.driving()] : g.walker; return [Math.round((w.x + 106.5) * k), Math.round((172 - w.y) * k)]; });
-await p.evaluate(() => { const g = window.__game; g.net.it = g.net.id; });
-const m1 = await mapPx();
-check('couronne du chat : elle se dessine sur mon marqueur quand je suis le chat', diff(m0, m1, mePos[0] - 8, mePos[1] - 16, mePos[0] + 8, mePos[1] - 4) > 10 && diff(m0, m1, 0, 0, 164, 264) === diff(m0, m1, mePos[0] - 8, mePos[1] - 16, mePos[0] + 8, mePos[1] - 4), 'px ' + diff(m0, m1) + ' près du marqueur ' + diff(m0, m1, mePos[0] - 8, mePos[1] - 16, mePos[0] + 8, mePos[1] - 4));
-await p.evaluate(() => { const g = window.__game; g.net.it = -1; });
-const m2 = await mapPx();
-check('couronne retirée quand plus personne n\'est le chat', diff(m0, m2) === 0);
-// Fermetures : chaque boîte de CLOSURE_BOXES est hachurée (le pixel central diffère d'une carte sans fermeture : la bande hachurée est jaune)
-const clo = await p.evaluate(() => window.__game.closures);
-const px = (m, x, y) => { const i = (y * 164 + x) * 4; return [m[i], m[i + 1], m[i + 2]]; };
-const bad = clo.filter(([x, y, hw, hh]) => { const k = 164 / 213, x0 = Math.max(0, Math.floor((x - hw + 106.5) * k) - 1), x1 = Math.min(163, Math.ceil((x + hw + 106.5) * k) + 1), y0 = Math.max(0, Math.floor((172 - y - hh) * k) - 1), y1 = Math.min(263, Math.ceil((172 - y + hh) * k) + 1);
-  for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const q = px(m0, xx, yy); if (q[0] > 200 && q[1] < 120 && q[2] < 80) return false; } return true; }).map(c => c[4] + '@' + c[0] + ',' + c[1]);
-const gate = [-3.4, 3.4].filter(x => { const k = 164 / 213, cx = Math.round((x + 106.5) * k), cy = Math.round((172 - 170.3) * k); for (let yy = cy - 2; yy <= cy + 2; yy++) for (let xx = cx - 2; xx <= cx + 2; xx++) { const q = px(m0, xx, yy); if (q[0] > 200 && q[1] < 120 && q[2] < 80) return false; } return true; });
-check('lisses de la rue Royale dessinées (2)', gate.length === 0, gate.join(','));
-check('fermetures : ' + clo.length + ' boîtes lues de CLOSURE_BOXES, toutes jaunes sur la carte', clo.length >= 10 && bad.length === 0, bad.join(' '));
-// Couronne près du bord nord : elle reste dans le cadre
-await p.evaluate(() => { const g = window.__game, w = g.mode() === 'car' ? g.cars[g.driving()] : g.walker; w.y = 168; g.net.it = g.net.id; });
-const mn1 = await mapPx(); await p.evaluate(() => { window.__game.net.it = -1; }); const mn0 = await mapPx();
-check('couronne au bord nord : visible dans le cadre', diff(mn0, mn1, 0, 0, 164, 20) > 10, 'px ' + diff(mn0, mn1, 0, 0, 164, 20));
-// Fond en cache : un rafraîchissement ne coûte pas plus de 0,2 ms en moyenne
-const ms = await p.evaluate(() => { const g = window.__game; g.drawMap(); const t = performance.now(); for (let i = 0; i < 300; i++) g.drawMap(); return (performance.now() - t) / 300; });
-check('drawMap : moins de 0,2 ms par rafraîchissement', ms < 0.2, ms.toFixed(3) + ' ms');
-// Le fond se refait si la taille du canvas change
-await p.evaluate(() => { const c = document.getElementById('map'); c.width = 246; c.height = 396; window.__game.drawMap(); });
-const big = await p.evaluate(() => { const c = document.getElementById('map'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) n++; return n / (c.width * c.height); });
-check('redimensionnement : le fond est refait à la nouvelle taille', big > 0.6, 'couverture ' + big.toFixed(2));
-await p.evaluate(() => { const c = document.getElementById('map'); c.width = 164; c.height = 264; });
+// T53 : plus de mini-carte ni de pastilles en haut à droite ; la cadence n'est lisible que dans les réglages
+check('T53 : ni mini-carte ni pastille de réseau dans la page', await p.evaluate(() => !document.getElementById('map') && !document.getElementById('netbox')));
+check('T53 : le relevé de cadence est dans les réglages seulement', await p.evaluate(() => document.getElementById('panel').contains(document.getElementById('fps')) && !document.querySelector('#hud #fps')));
+// Dispositions de bouton : POING et PIED au bord droit, tout dans la zone sûre, du plus petit au plus grand iPhone en paysage
+for (const [w, hh] of [[568, 320], [667, 375], [844, 390], [932, 430]]) {
+  await p.setViewportSize({ width: w, height: hh });
+  for (const mode of ['pied', 'voiture']) {
+    await p.evaluate(m => { document.body.className = m === 'pied' ? 'foot near canhug cantake canballoon' : 'car'; document.getElementById('exit').classList.toggle('ok', m === 'voiture'); }, mode);
+    const lst = await hits(), W = w, H = hh;
+    const out = lst.filter(x => x.r[2] > W - 47 || x.r[0] < 47 || x.r[3] > H - 21 || x.r[1] < 0).map(x => x.id);
+    check(`${w}×${hh} ${mode} : tout reçoit le toucher, rien sous l'encoche, rien ne se chevauche`, lst.every(x => !x.bad.length) && out.length === 0 && overlaps(lst).length === 0, out.join(',') + ' ' + overlaps(lst).join(' '));
+    if (mode === 'pied') {
+      const e = id => lst.find(x => x.id === id).r;
+      check(`${w}×${hh} : POING et PIED à moins de 24 px du bord sûr`, W - 47 - e('punch')[2] <= 24 && W - 47 - e('kick')[2] <= 24 && W - 47 - e('punch')[2] >= 0, `${W - 47 - e('punch')[2]}/${W - 47 - e('kick')[2]}`);
+      check(`${w}×${hh} : POING, PIED, PLAQUER, CÂLIN restent à droite de la zone du joystick (46 %)`, ['punch', 'kick', 'take', 'hug'].every(id => e(id)[0] > W * 0.46), '');
+    }
+  }
+}
+// Un toucher sur SORTIR ne doit jamais tomber sur un bouton du mode à pied (double toucher : SORTIR puis le même endroit)
+for (const [w, hh] of [[568, 320], [844, 390], [932, 430]]) {
+  await p.setViewportSize({ width: w, height: hh });
+  await p.evaluate(() => { document.body.className = 'foot near canhug cantake canballoon'; });
+  const foot = await hits();
+  await p.evaluate(() => { document.body.className = 'car'; document.getElementById('exit').classList.add('ok'); });
+  const ex = (await hits()).find(x => x.id === 'exit').r;
+  const clash = foot.filter(x => ex[0] < x.r[2] && x.r[0] < ex[2] && ex[1] < x.r[3] && x.r[1] < ex[3]).map(x => x.id);
+  check(`${w}×${hh} : SORTIR ne recouvre aucun bouton du mode à pied`, clash.length === 0, clash.join(','));
+}
+// Zones d'information (chrono, étoiles, chat) avec les textes les plus longs : aucun chevauchement, rien sous l'encoche
+for (const [w, hh] of [[568, 320], [667, 375], [812, 375], [844, 390], [932, 430]]) {
+  await p.setViewportSize({ width: w, height: hh });
+  await p.evaluate(() => {
+    document.body.className = 'foot';
+    document.getElementById('coins').textContent = '★ 12:34.56 · record 12:20.00'; document.getElementById('coins').classList.add('done');
+    document.getElementById('lapBest').textContent = 'Franchis la ligne pour lancer le chrono'; document.getElementById('lapTime').textContent = '12:34.56';
+    const t = document.getElementById('tag'); t.textContent = 'Tu es le chat : touche quelqu\'un !'; t.classList.add('on');
+  });
+  const boxes = await p.evaluate(() => ['lap', 'coins', 'tag', 'gear', 'emote'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, r: [r.left, r.top, r.right, r.bottom] }; }));
+  const ov = overlaps(boxes);
+  check(`${w}×${hh} : chrono, étoiles, chat, ⚙ et émoticônes ne se chevauchent pas (textes longs)`, ov.length === 0 && boxes.every(x => x.r[0] >= 47 - 1 && x.r[2] <= w - 47 + 1), ov.join(' ') + ' ' + boxes.map(x => x.id + ':' + Math.round(x.r[0]) + '-' + Math.round(x.r[2])).join(' '));
+}
+await p.screenshot({ path: `../qa/hud-${tag}-long.jpg`, type: 'jpeg', quality: 80 });
+await p.setViewportSize({ width: 844, height: 390 });
 check('aucune erreur de page', errs.length === 0, errs.join(' | '));
 await b.close();
 console.log(fail ? `${fail} échec(s)` : 'tout est bon');

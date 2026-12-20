@@ -19,7 +19,7 @@ export type StaticShape =
   | { kind: 'circle'; x: number; y: number; r: number; tag: string }
   | { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string };
 
-// Terre-plein central (piéton) : forme simplifiée (stade) de l'îlot réel, pour le Tour, les files et la mini-carte.
+// Terre-plein central (piéton) : forme simplifiée (stade) de l'îlot réel, pour le Tour, et les files.
 // Tout ce qui est posé dessus (potelets) ou peint suit le contour réel, OSM_ISLAND.
 const IB = OSM_REF.islandBox, r1 = (v: number) => Math.round(v * 10) / 10, r1x = (v: number) => Math.round(v * 100) / 100;
 export const ISLAND = { hw: r1((IB[1] - IB[0]) / 2), hh: r1((IB[3] - IB[2]) / 2), radius: r1((IB[1] - IB[0]) / 2) };

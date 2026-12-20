@@ -13,7 +13,7 @@ p.setDefaultTimeout(240000);
 const errs = []; p.on('console', m => { if (!m.text().includes('GPU stall') && (m.type() === 'error' || m.type() === 'warning')) errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + file + '#test');
 await p.waitForFunction(() => window.__game);
-await p.addStyleTag({ content: '#hud,#gear,#map,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 await p.evaluate(() => { const g = window.__game; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); g.clock(4000); });
 const snap = n => p.screenshot({ path: `../qa/t38/${n}${suf}.jpg`, type: 'jpeg', quality: 85, timeout: 240000 });
 // Deux voitures garées (SUV et citadine) ; cap donné, joueur posé à côté
