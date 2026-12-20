@@ -42,6 +42,7 @@ const STEPS = [
   { name: 'ouvertures', cmd: node('ouvertures') },
   { name: 'dorures', cmd: node('dorures') },
   { name: 'saison', cmd: node('saison') },
+  { name: 'contact', cmd: node('contact') },
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
   { name: 'accueil', cmd: node('accueil') },
