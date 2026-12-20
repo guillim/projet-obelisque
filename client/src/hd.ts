@@ -46,14 +46,20 @@ uniform vec2 hdSol; uniform sampler2D hdDalC; uniform sampler2D hdDalN; uniform 
  *  Une seule paire de lectures par pixel (branche sur le matériau dominant, dérivées prises avant la branche). Contre la
  *  répétition, sans lecture de plus : la photo est aplanie hors ligne (rien de gros ne se répète), nos couches peintes (usure,
  *  teinte basse fréquence, ombres) restent par-dessus, chaque dalle reçoit sa propre nuance, les pavés une modulation lente. */
+/** Empreinte d'un pixel au sol (m², carré du plus grand axe) où la photo du sol s'efface : pleine sous la première, absente au-delà de la seconde. */
+const HD_SOL_NET = [0.006 ** 2, 0.012 ** 2];
 export const hdSolCouleur = (w: number, h: number) => `
 #ifdef HD
 	vec2 hP = vMapUv * vec2( ${w.toFixed(1)}, ${h.toFixed(1)} );
 	vec2 hGx = dFdx( hP ), hGy = dFdy( hP );
-	float hwD = wm.g * ( 1.0 - mk.a ) * hdSol.x, hwP = wm.r * hdSol.y, hW = max( hwD, hwP );
+	// (flou, 20 déc.) la photo n'est posée que de près, là où elle est au moins aussi nette que le détail peint : lue sans filtrage
+	// anisotrope, elle devenait une bouillie au-delà de quelques mètres (pavés en éventail perdus, netteté du sol −18 à −38 % à la
+	// caméra de jeu) ; plus loin le détail peint (anisotropie 8) reste seul, et la photo n'y est plus lue du tout
+	float hF = max( dot( hGx, hGx ), dot( hGy, hGy ) ), hN = 1.0 - smoothstep( ${HD_SOL_NET[0].toExponential(2)}, ${HD_SOL_NET[1].toExponential(2)}, hF );
+	float hwD = wm.g * ( 1.0 - mk.a ) * hdSol.x * hN, hwP = wm.r * hdSol.y * hN, hW = max( hwD, hwP );
 	vec3 hC = vec3( 0.5 ), hNR = vec3( 0.5 ); float hV = 1.0;
 	// relief et rugosité ne se lisent que de près : au-delà de 2 cm par pixel la carte n'est plus lue (fondu avant la coupure)
-	float hF = max( dot( hGx, hGx ), dot( hGy, hGy ) ), hK = 1.0 - smoothstep( 0.0001, 0.0004, hF );
+	float hK = 1.0 - smoothstep( 0.0001, 0.0004, hF );
 	if ( hwP > hwD ) {
 		hC = textureGrad( hdPavC, hP / ${HD_PAS.paves.toFixed(1)}, hGx / ${HD_PAS.paves.toFixed(1)}, hGy / ${HD_PAS.paves.toFixed(1)} ).rgb;
 		if ( hK > 0.0 ) hNR = mix( hNR, textureGrad( hdPavN, hP / ${HD_PAS.paves.toFixed(1)}, hGx / ${HD_PAS.paves.toFixed(1)}, hGy / ${HD_PAS.paves.toFixed(1)} ).rgb, hK );

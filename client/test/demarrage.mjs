@@ -55,18 +55,19 @@ const hook = opts => {
   const raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window);
   // horloge simulée (calibrage) : jusqu'à ce que le jeu soit prêt, l'instant passé aux rappels avance du coût simulé de l'image précédente
   // (6 + 9 r² ms, r = finesse à laquelle elle a été rendue) ; ensuite, l'horloge réelle
-  const faux = opts?.faux ? r => 6 + 9 * r * r : null; let tf = null, tr = -1, rPrec = 0;
+  // acoup : une image sur quatre coûte 25 ms de plus (envoi au GPU, ramasse-miettes) : deux par essai de 8 images, toujours
+  let nf = 0; const faux = opts?.faux ? r => 6 + 9 * r * r + (opts.acoup && ++nf % 4 === 0 ? 25 : 0) : null; let tf = null, tr = -1, rPrec = 0;
   const img = cb => raf(t => { if (window.__gel) { st(() => img(cb), 30); return; } const t0 = performance.now(); let tt = t;
     if (faux && window.__game && !window.__game.pret()) { if (t !== tr) { tr = t; tf = (tf ?? t) + (rPrec ? faux(rPrec) : 0); } tt = tf; }
     cb(tt); const c = document.getElementById('gl'); if (c) rPrec = c.width / window.innerWidth; window.__f.push([t0, performance.now() - t0]); });
   window.requestAnimationFrame = img;
   window.setTimeout = (cb, ms, ...a) => { const f = () => { if (window.__gel) st(f, 30); else cb(...a); }; return st(f, ms); };
 };
-async function page({ echelle = 1, hash = '#boucle', faux = false, ctx = null, avant = null } = {}) {
+async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false, ctx = null, avant = null } = {}) {
   ctx ??= await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: echelle, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(), errs = [], avis = [];
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); if (m.type() === 'warning') avis.push(m.text()); });
-  await p.addInitScript(hook, { faux }); if (avant) await p.addInitScript(avant);
+  await p.addInitScript(hook, { faux, acoup }); if (avant) await p.addInitScript(avant);
   const t0 = Date.now(); await p.goto('file://' + file + hash); await p.waitForFunction(() => window.__game);
   const snap = () => p.evaluate(() => ({ prog: window.__c.prog, tex: window.__c.tex, buf: window.__c.buf, etats: window.__c.etats, n: window.__c.log.length, live: window.__game.renderer.info.programs.length, mem: window.__game.renderer.info.memory.textures }));
   let prev = null; const phases = [];
@@ -196,8 +197,12 @@ if (!PARTIE || PARTIE === '3') {
     ctl('visite suivante : part du niveau retenu (1,125 tient), essaie le plus fin puis par moitiés (2 · 1,625 · 1,375 · 1,25 ne tiennent pas), reste à 1,125', JSON.stringify(e2.calib?.essais.map(e => e[0])) === '[1.125,2,1.625,1.375,1.25]' && e2.pixelRatio === 1.125 && e2.memo === '1.125', JSON.stringify(e2));
     await P2.p.close();
     const P3 = await page({ echelle: 2, faux: true, ctx: P1.ctx, avant: () => { if (!sessionStorage.getItem('fait')) { sessionStorage.setItem('fait', '1'); localStorage.setItem('obelisque.finesse', '1d'); } } }), e3 = await lire(P3);
-    ctl('niveau atteint en descendant en jeu (« 1d ») : la visite suivante part de ce niveau et ne cherche pas plus fin : un seul essai', JSON.stringify(e3.calib?.essais.map(e => e[0])) === '[1]' && e3.pixelRatio === 1 && e3.memo === '1', JSON.stringify(e3));
-    ctl('aucune erreur de page (calibrage simulé)', P1.errs.length + P2.errs.length + P3.errs.length === 0, [...P1.errs, ...P2.errs, ...P3.errs].slice(0, 3).join(' | '));
+    // (flou, 20 déc.) le cliquet « d » est retiré : un ancien « 1d » n'est qu'un point de départ, la recherche va jusqu'au plus fin
+    ctl('ancien niveau « 1d » (descente en jeu) : point de départ seulement, la visite cherche plus fin et retrouve 1,125', JSON.stringify(e3.calib?.essais.map(e => e[0])) === '[1,2,1.5,1.25,1.125]' && e3.pixelRatio === 1.125 && e3.memo === '1.125', JSON.stringify(e3));
+    const P4 = await page({ echelle: 1, faux: true, acoup: true }), e4 = await lire(P4);
+    ctl('une image sur quatre à +25 ms pendant le calibrage (x1 : 15 ms, 66 i/s ; 47 i/s en moyenne avec les à-coups) : la plus longue image d\'un essai n\'est pas comptée (54 i/s), x1 tient', JSON.stringify(e4.calib?.essais.map(e => e[0])) === '[1]' && e4.pixelRatio === 1, JSON.stringify(e4));
+    await P4.ctx.close();
+    ctl('aucune erreur de page (calibrage simulé)', P1.errs.length + P2.errs.length + P3.errs.length + P4.errs.length === 0, [...P1.errs, ...P2.errs, ...P3.errs, ...P4.errs].slice(0, 3).join(' | '));
     await P1.ctx.close(); }
 }
 await b.close();
