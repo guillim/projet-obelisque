@@ -472,9 +472,9 @@ function stepImpacts(): void {
   }
 }
 // Mon coup : cible = promeneur ou joueur à pied le plus proche devant moi, à portée en comptant le pas vers elle, non protégé
-function punch(): void {
+function punch(force = -1): void {   // force : variante imposée (tests, test/t44.mjs)
   if (mode !== 'foot' || lulled() || !canPunch(meBody)) return;
-  const c = pickPunch(K_ME), R = PUNCH_REACH + PUNCH_STEP;
+  const c = force >= 0 ? force : pickPunch(K_ME), R = PUNCH_REACH + PUNCH_STEP;
   promoteFor(pickPunchTarget(walker.x, walker.y, walker.h, specPos, specSkip, R));
   const pi = pickPunchTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !punchable(peds[i]) || peds[i].lull > 0, R);
   const ri = pickPunchTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id), R);
@@ -495,13 +495,13 @@ punchBtn.addEventListener('pointerdown', e => { e.preventDefault(); punch(); });
 
 // Coup de pied (T20) : même cible que le coup de poing (devant soi, debout, non protégée), portée 1,6 m (+ un pas de 0,5 m), délai 1,2 s ;
 // la cible recule de 1,8 m, ou tombe si elle titubait déjà. Mêmes règles pour tous (shared/kick.ts) ; entre joueurs, le serveur vérifie et relaie.
-function kick(): void {
+function kick(force = -1): void {
   if (!canAct() || !canKick(meBody)) return;
   promoteFor(pickKickTarget(walker.x, walker.y, walker.h, specPos, specSkip));
   const pi = pickKickTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !punchable(peds[i]) || peds[i].lull > 0);
   const ri = pickKickTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id));
   const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
-  whoosh(0.9); const c = pickKick(K_ME);
+  whoosh(0.9); const c = force >= 0 ? force : pickKick(K_ME);
   if (pi < 0 && ri < 0) { beginKick(meBody); setAct(K_ME, hitAct(true, c)); if (net.online) sendKick(-1, c); return; }
   if (dp <= dr) kickBy(K_ME, pi, c);
   else { beginKick(meBody, remotes[ri].x, remotes[ri].y); setAct(K_ME, hitAct(true, c)); sendState(myState()); sendKick(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie et relaie

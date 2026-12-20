@@ -467,14 +467,14 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       if (bt > 0.12) { nextBlink[i] += 2 + 4 * rnd(i); if (nextBlink[i] < t) nextBlink[i] = t + 2 + 4 * rnd(i); bt = t - nextBlink[i]; }
       const blink = bt >= 0 && bt <= 0.12 ? Math.sin(Math.PI * (bt < 0.05 ? bt / 0.1 : 0.5 + (bt - 0.05) / 0.14)) : 0;
       // Grimace : reçoit un coup, tombe ou est au sol (vite à l'arrivée, lentement au départ) ; colère : sur le point de riposter
-      const ak = q.act ?? -1, hurt = (ak === ACT_DUO_B && (q.actT ?? 0) >= 0.25 && (q.actT ?? 0) < 0.75) || ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || fallen[i] === 1 || tilt > 0.05 ? 1 : fallen[i] === 2 ? 0.5 * (1 - rise[i]) : 0;
+      const ak = q.act ?? -1, hurt = (ak === ACT_DUO_B && (q.actT ?? 0) >= 0.25 && (q.actT ?? 0) < 0.75) || ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || ak >= ACT_HIT_LEFT || fallen[i] === 1 || tilt > 0.05 ? 1 : fallen[i] === 2 ? 0.5 * (1 - rise[i]) : 0;
       // la grimace tient 0,45 s de plus à plein après la fin du coup : la tête projetée revient de face pendant qu'elle se lit encore (revue T4)
       if (fresh) hurtAt[i] = -1e9;   // nouvelle personne dans cet emplacement (ou téléportée) : pas de reste de grimace
       if (hurt >= 1) hurtAt[i] = t; const hurtH = Math.max(hurt, t - hurtAt[i] < 0.45 ? 1 : 0);
       wince[i] += (hurtH - wince[i]) * (hurtH > wince[i] ? ease(25) : ease(2.2));
       // Colère : quiconque arme un coup de poing, un coup de pied ou un plaquage (joueur, joueur distant, promeneur : même geste, même visage),
       // ou un promeneur qui vient riposter (q.angry) ; vite à l'armé, lentement après
-      const atk = ak === ACT_JAB || ak === ACT_CROSS || ak === ACT_KICK || ak === ACT_TAKE, fr = q.angry || atk ? 1 : 0;
+      const atk = ak === ACT_JAB || ak === ACT_CROSS || ak === ACT_KICK || ak === ACT_TAKE || (ak >= ACT_HOOK && ak < ACT_HIT_LEFT), fr = q.angry || atk ? 1 : 0;   // T44 : coups variés (10–14) ; leurs réactions (15–19) grimacent
       frown[i] += (fr - frown[i]) * ease(fr > frown[i] ? (atk ? 16 : 5) : 3);
       // Regard : vers la personne visible la plus proche à moins de GAZE_R m, dans un cône devant soi (positions de l'image précédente)
       let gd = GAZE_R * GAZE_R, gf = 0, gl = 0; const ch = Math.cos(q.h), sh = Math.sin(q.h);

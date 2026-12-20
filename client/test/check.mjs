@@ -46,7 +46,8 @@ const STEPS = [
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
-  { name: 't47', cmd: node('t47'), cap: true },   // voiture détaillée : planches qa/t47/ et 8 contrôles
+  { name: 't47', cmd: node('t47'), cap: true },
+  { name: 't44', cmd: node('t44'), cap: true },   // coups variés : expressions, planches qa/t44/jeu-*.jpg (caméra de jeu, toutes les 67 ms)   // voiture détaillée : planches qa/t47/ et 8 contrôles
   { name: 'accueil', cmd: node('accueil') },
   { name: 'hud', cmd: node('hud') },
   { name: 'demarrage', cmd: node('demarrage') },   // T34 : rien de neuf au GPU après le départ, indicateur de chargement
