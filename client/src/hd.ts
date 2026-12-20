@@ -1,90 +1,40 @@
 // T52 — textures photo chargées en arrière-plan, après le départ (propriétaire, 20 déc. : « oui c'est mieux, surtout sur les bâtiments »).
-// Quatre matériaux, les bâtiments d'abord : pierre de façade (appareil, couleur « à plat » + normale/rugosité), calcaire des
-// monuments (guérites, balustrades, colonnes, corniches, piles : couleur seule, pores cuits dedans), dalles de granit et pavés en
-// éventail (couleur + normale/rugosité), en ASTC pré-encodé dans des KTX2 avec mipmaps (tools/tex/pack.py) : aucun transcodeur dans la page, le GPU lit le
+// Deux matériaux, les bâtiments seulement : pierre de façade (appareil, couleur « à plat » + normale/rugosité), calcaire des
+// monuments (guérites, balustrades, colonnes, corniches, piles : couleur seule, pores cuits dedans). Le sol (dalles, pavés) a été
+// retiré du paquet (T55, v3) : lue sans filtrage anisotrope, la photo rendait le sol flou à la caméra de jeu ; il garde son détail
+// peint. En ASTC pré-encodé dans des KTX2 avec mipmaps (tools/tex/pack.py) : aucun transcodeur dans la page, le GPU lit le
 // fichier tel quel. Le démarrage ne change pas : les matériaux de base sont compilés sans une ligne de plus (#ifdef HD) ; quand
 // un matériau photo est arrivé, une variante du matériau est compilée en arrière-plan, posée, puis fondue en 1 s.
 // On reste sur les textures actuelles si : ?hd=0, Save-Data, ASTC absent, garde-fou de fluidité déjà descendu, débit trop
 // faible sur le premier fichier, erreur réseau. Rien ne dépend du cache : il n'est qu'un raccourci (versions anciennes effacées).
 import * as THREE from 'three';
 
-export const HD_VERSION = 'v2';
+export const HD_VERSION = 'v3';
 const CACHE = 'obelisque-tex-', FONDU_S = 1;
 const DEBIT_MIN = 150e3;        // octets/s sur le premier fichier (1,2 Mbit/s) : en dessous, le paquet mettrait plus de 20 s
 const DEBIT_APRES_MS = 1500;    // le débit est jugé après ce temps de réception (un fichier fini avant est assez rapide)
 const DELAI_MS = 15000;         // un fichier qui n'arrive pas dans ce délai arrête tout
-/** Mètres couverts par une répétition : dalles de 1,2 × 0,6 m (5 × 5 par photo, étirée en longueur), pavés de 10 cm (32 par photo), assises de 0,4 m. */
-export const HD_PAS = { dallesU: 6.0, dallesV: 3.0, paves: 3.2, pierreU: 3.6, pierreV: 2.4, calcaire: 2.4 };
+/** Mètres couverts par une répétition : assises de 0,4 m. */
+const HD_PAS = { pierreU: 3.6, pierreV: 2.4, calcaire: 2.4 };
 
-type Mat = 'pierre' | 'calcaire' | 'dalles' | 'paves';
-type Genre = 'sol' | 'mur' | 'monu';
-const ORDRE: Mat[] = ['pierre', 'calcaire', 'dalles', 'paves'];   // les bâtiments d'abord (avis du propriétaire), puis le sol
+type Mat = 'pierre' | 'calcaire';
+type Genre = 'mur' | 'monu';
+const ORDRE: Mat[] = ['pierre', 'calcaire'];
 /** Nombre de matériaux du paquet (pastille des i/s). */
 export const HD_N = ORDRE.length;
-const GENRE: Record<Mat, Genre> = { pierre: 'mur', calcaire: 'monu', dalles: 'sol', paves: 'sol' };
+const GENRE: Record<Mat, Genre> = { pierre: 'mur', calcaire: 'monu' };
 /** Cartes par matériau : c = couleur, n = normale + rugosité (le calcaire n'en a pas : ses pores sont cuits dans la couleur). */
-const CARTES: Record<Mat, ('c' | 'n')[]> = { pierre: ['c', 'n'], calcaire: ['c'], dalles: ['c', 'n'], paves: ['c', 'n'] };
+const CARTES: Record<Mat, ('c' | 'n')[]> = { pierre: ['c', 'n'], calcaire: ['c'] };
 
 /** Uniformes partagés par toutes les variantes (une seule valeur à animer). */
 export const hdU = {
-  hdSol: { value: new THREE.Vector2(0, 0) },   // fondu des dalles (x) et des pavés (y)
   hdMur: { value: 0 }, hdMonu: { value: 0 },
-  hdDalC: { value: null as THREE.Texture | null }, hdDalN: { value: null as THREE.Texture | null },
-  hdPavC: { value: null as THREE.Texture | null }, hdPavN: { value: null as THREE.Texture | null },
   hdPieC: { value: null as THREE.Texture | null }, hdPieN: { value: null as THREE.Texture | null },
   hdCalC: { value: null as THREE.Texture | null },
 };
-const TEX: Record<Mat, { value: THREE.Texture | null }[]> = { dalles: [hdU.hdDalC, hdU.hdDalN], paves: [hdU.hdPavC, hdU.hdPavN], pierre: [hdU.hdPieC, hdU.hdPieN], calcaire: [hdU.hdCalC] };
+const TEX: Record<Mat, { value: THREE.Texture | null }[]> = { pierre: [hdU.hdPieC, hdU.hdPieN], calcaire: [hdU.hdCalC] };
 
 // ---------------------------------------------------------------- shaders (insérés par scene.ts, inertes sans #define HD)
-
-export const HD_SOL_PARS = `
-#ifdef HD
-uniform vec2 hdSol; uniform sampler2D hdDalC; uniform sampler2D hdDalN; uniform sampler2D hdPavC; uniform sampler2D hdPavN;
-#endif`;
-/** Sol, juste avant « diffuseColor.rgb *= dt * 2.0 » : la photo remplace le détail peint là où le masque dit dalles ou pavés.
- *  Une seule paire de lectures par pixel (branche sur le matériau dominant, dérivées prises avant la branche). Contre la
- *  répétition, sans lecture de plus : la photo est aplanie hors ligne (rien de gros ne se répète), nos couches peintes (usure,
- *  teinte basse fréquence, ombres) restent par-dessus, chaque dalle reçoit sa propre nuance, les pavés une modulation lente. */
-/** Empreinte d'un pixel au sol (m², carré du plus grand axe) où la photo du sol s'efface : pleine sous la première, absente au-delà de la seconde. */
-const HD_SOL_NET = [0.006 ** 2, 0.012 ** 2];
-export const hdSolCouleur = (w: number, h: number) => `
-#ifdef HD
-	vec2 hP = vMapUv * vec2( ${w.toFixed(1)}, ${h.toFixed(1)} );
-	vec2 hGx = dFdx( hP ), hGy = dFdy( hP );
-	// (flou, 20 déc.) la photo n'est posée que de près, là où elle est au moins aussi nette que le détail peint : lue sans filtrage
-	// anisotrope, elle devenait une bouillie au-delà de quelques mètres (pavés en éventail perdus, netteté du sol −18 à −38 % à la
-	// caméra de jeu) ; plus loin le détail peint (anisotropie 8) reste seul, et la photo n'y est plus lue du tout
-	float hF = max( dot( hGx, hGx ), dot( hGy, hGy ) ), hN = 1.0 - smoothstep( ${HD_SOL_NET[0].toExponential(2)}, ${HD_SOL_NET[1].toExponential(2)}, hF );
-	float hwD = wm.g * ( 1.0 - mk.a ) * hdSol.x * hN, hwP = wm.r * hdSol.y * hN, hW = max( hwD, hwP );
-	vec3 hC = vec3( 0.5 ), hNR = vec3( 0.5 ); float hV = 1.0;
-	// relief et rugosité ne se lisent que de près : au-delà de 2 cm par pixel la carte n'est plus lue (fondu avant la coupure)
-	float hK = 1.0 - smoothstep( 0.0001, 0.0004, hF );
-	if ( hwP > hwD ) {
-		hC = textureGrad( hdPavC, hP / ${HD_PAS.paves.toFixed(1)}, hGx / ${HD_PAS.paves.toFixed(1)}, hGy / ${HD_PAS.paves.toFixed(1)} ).rgb;
-		if ( hK > 0.0 ) hNR = mix( hNR, textureGrad( hdPavN, hP / ${HD_PAS.paves.toFixed(1)}, hGx / ${HD_PAS.paves.toFixed(1)}, hGy / ${HD_PAS.paves.toFixed(1)} ).rgb, hK );
-		hV = 1.0 + 0.09 * sin( hP.x * 0.37 + 2.0 * sin( hP.y * 0.23 ) ) * sin( hP.y * 0.31 + 2.0 * sin( hP.x * 0.19 ) );
-	} else if ( hwD > 0.0 ) {
-		// dalles de 1,2 × 0,6 m comme sur la place : la photo (5 × 5 dalles carrées) est étirée en longueur et un rang sur deux
-		// est décalé d'une demi-dalle (le décalage tombe sur un joint ; les dérivées sont prises avant, sans couture)
-		vec2 hS = vec2( ${HD_PAS.dallesU.toFixed(1)}, ${HD_PAS.dallesV.toFixed(1)} ), hQ = hP / hS;
-		hQ.x += 0.1 * mod( floor( hQ.y * 5.0 ), 2.0 );
-		hC = textureGrad( hdDalC, hQ, hGx / hS, hGy / hS ).rgb;
-		if ( hK > 0.0 ) hNR = mix( hNR, textureGrad( hdDalN, hQ, hGx / hS, hGy / hS ).rgb, hK );
-		hV = 0.91 + 0.18 * fract( sin( dot( floor( hQ * 5.0 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
-	}
-	dt = mix( dt, 0.5, hW );
-	diffuseColor.rgb *= mix( vec3( 1.0 ), hC * hC * ( 4.0 * hV ), hW );
-#endif`;
-export const HD_SOL_RUGOSITE = `
-#ifdef HD
-	roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.5 + hNR.b, hW ), 0.18, 1.0 );
-#endif`;
-export const HD_SOL_NORMALE = `
-#ifdef HD
-	{ vec2 hn = ( hNR.rg * 2.0 - 1.0 ) * hW;
-	  normal = normalize( normal + ( viewMatrix * vec4( hn.x, 0.0, - hn.y, 0.0 ) ).xyz ); }
-#endif`;
 
 /** Façades (palais, hôtels) : coordonnées prises dans le monde (mètres le long du mur, hauteur), pierre seulement (les vitres,
  *  métal du masque, gardent leur reflet). `standard` : matériau à rugosité et métal ; sinon Lambert (soubassement à arcades). */
@@ -100,7 +50,7 @@ export function hdMurShader(sh: { uniforms: Record<string, unknown>; vertexShade
 #ifdef HD
 	float hW = hdMur${standard ? ' * ( 1.0 - metalnessFactor )' : ''};
 	// relief et rugosité lus de près seulement (fondu de 1 à 2 cm par pixel ; plus loin les joints restent dans la couleur) : lecture dans une branche,
-	// dérivées prises avant elle (textureGrad), comme au sol
+	// dérivées prises avant elle (textureGrad)
 	vec2 hGx = dFdx( vHdUv ), hGy = dFdy( vHdUv ), hM = vec2( ${HD_PAS.pierreU.toFixed(1)}, ${HD_PAS.pierreV.toFixed(1)} );
 	float hF = max( dot( hGx * hM, hGx * hM ), dot( hGy * hM, hGy * hM ) ), hK = 1.0 - smoothstep( 0.0001, 0.0004, hF );
 	vec3 hNR = vec3( 0.5 );
@@ -241,7 +191,7 @@ export const hdActif = (): boolean => etat.etat === 'actif' || etat.etat === 'ch
 
 interface Ctx { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; instantane: boolean; degrade: () => boolean }
 let ctx: Ctx | null = null, annule: AbortController | null = null, enCours: THREE.Texture[] = [];
-const cible: Record<Mat, number> = { dalles: 0, paves: 0, pierre: 0, calcaire: 0 };
+const cible: Record<Mat, number> = { pierre: 0, calcaire: 0 };
 
 const params = () => new URLSearchParams(location.search);
 const ENV = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
@@ -380,9 +330,7 @@ export function hdTick(force?: number): void {
   const now = performance.now(), dt = force ?? (dernierTick ? (now - dernierTick) / 1000 : 0); dernierTick = now;
   if (etat.etat === 'charge' && force === undefined) etat.pireImageMs = Math.max(etat.pireImageMs, Math.round(dt * 1000));
   pousser(force === undefined ? OCTETS_IMAGE : Infinity);
-  const s = hdU.hdSol.value, k = dt / FONDU_S;
-  if (s.x < cible.dalles) s.x = Math.min(cible.dalles, s.x + k);
-  if (s.y < cible.paves) s.y = Math.min(cible.paves, s.y + k);
+  const k = dt / FONDU_S;
   if (hdU.hdMur.value < cible.pierre) hdU.hdMur.value = Math.min(cible.pierre, hdU.hdMur.value + k);
   if (hdU.hdMonu.value < cible.calcaire) hdU.hdMonu.value = Math.min(cible.calcaire, hdU.hdMonu.value + k);
 }
@@ -395,5 +343,5 @@ export function hdCouper(raison: string): void {
   for (const e of inscrits) { e.hd?.dispose(); e.hd = null; }
   for (const m of ORDRE) { for (const u of TEX[m]) { liberer(u.value); u.value = null; } cible[m] = 0; }
   for (const t of enCours) liberer(t);
-  hdU.hdSol.value.set(0, 0); hdU.hdMur.value = 0; hdU.hdMonu.value = 0; etat.octetsGpu = 0; etat.poses.length = 0;
+  hdU.hdMur.value = 0; hdU.hdMonu.value = 0; etat.octetsGpu = 0; etat.poses.length = 0;
 }

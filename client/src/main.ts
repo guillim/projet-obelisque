@@ -1625,7 +1625,7 @@ let testClock: number | null = null;
 if (TEST || BOUCLE) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
-    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, renderer, scene, started: () => started, perfEtat: () => ({ plafond: monte.plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }), hd: { etat: hdEtat, couper: hdCouper, U: hdU, tick: hdTick, sansGarde: (on: boolean) => { hdSansGarde = on; } }, pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, carLod: (i: number) => fleet.lod(i), near: () => nearCar, driving: () => driving, remotes: () => remotes,
+    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, renderer, scene, started: () => started, perfEtat: () => ({ plafond: monte.plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }), hd: { n: HD_N, etat: hdEtat, couper: hdCouper, U: hdU, tick: hdTick, sansGarde: (on: boolean) => { hdSansGarde = on; } }, pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, carLod: (i: number) => fleet.lod(i), near: () => nearCar, driving: () => driving, remotes: () => remotes,
     // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
     begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
     setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color); },
