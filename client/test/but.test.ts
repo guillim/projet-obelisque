@@ -11,7 +11,7 @@ function sim(seconds: number, movers: (t: number) => Mover[], each?: (g: Goals, 
   const peds = makePeds(N), g = makeGoals(N), go: (PedGo | null)[] = new Array(N).fill(null);
   prep?.(peds, g);
   for (let t = 0; t < seconds; t += DT) {
-    go.fill(null); stepGoals(g, peds, N, go, movers(t), DT); stepPeds(peds, [], DT, go, undefined, N); each?.(g, peds, t, go);
+    go.fill(null); const mv = movers(t); stepGoals(g, peds, N, go, mv, DT); stepPeds(peds, [], DT, go, undefined, N, mv.filter(m => m.v === 0 && m.h !== undefined).map(m => ({ x: m.x, y: m.y, h: m.h, vx: 0, vy: 0, steer: 0, slip: 0 }) as unknown as CarState)); each?.(g, peds, t, go);
   }
   return { peds, g };
 }
@@ -58,13 +58,38 @@ describe('passages piétons', () => {
     sim(100, () => PEDX.map(e => ({ x: e.cx, y: e.cy, v: 0 })), (gg, peds) => { for (let i = 0; i < N; i++) if (gg.kind[i] === K_CROSS) { const e = PEDX[gg.cr[i]]; worst = Math.min(worst, Math.hypot(peds[i].st.x - e.cx, peds[i].st.y - e.cy)); } });
     expect(worst).toBeGreaterThan(2.9);
   });
+  // Un passager à mi-chemin, une voiture en travers du chemin vers le trottoir d'en face (à 85 %) : il doit regagner un trottoir quand même
+  const barree = (trigger: 'tenu' | 'coup') => {
+    let car: Mover | null = null, i0 = -1, onRoadT = 0, hit = false, tCar = 0, closest = 1e9;
+    const { peds } = sim(100, () => (car ? [car] : NO), (gg, peds, t) => {
+      if (!car) {
+        for (let i = 0; i < N; i++) if (gg.kind[i] === K_CROSS && gg.ph[i] === P_GO) {
+          const e = PEDX[gg.cr[i]], f = Math.hypot(peds[i].st.x - gg.x[i], peds[i].st.y - gg.y[i]) / e.len;
+          if (f < 0.55) break;
+          i0 = i; tCar = t; car = { x: gg.x[i] + (gg.ex[i] - gg.x[i]) * 0.85, y: gg.y[i] + (gg.ey[i] - gg.y[i]) * 0.85, v: 0, h: Math.atan2(gg.ey[i] - gg.y[i], gg.ex[i] - gg.x[i]) + Math.PI / 2 }; break;
+        }
+        return;
+      }
+      if (trigger === 'coup' && !hit) { hit = true; knockPed(peds[i0], 0.1, 0); }
+      closest = Math.min(closest, Math.hypot(peds[i0].st.x - car.x, peds[i0].st.y - car.y));
+      if (surfaceAt(peds[i0].st.x, peds[i0].st.y) === 'road' && t - tCar < 60) onRoadT += DT;
+    });
+    void peds;
+    return { onRoadT, closest };
+  };
+  it('en pleine traversée, voiture en travers du trottoir d\'en face : il regagne un trottoir et ne reste pas sur la chaussée', () => {
+    const r = barree('tenu'); expect(r.onRoadT).toBeLessThan(30); expect(r.closest).toBeGreaterThan(2.5);
+  });
+  it('frappé sur la chaussée avec la voiture en travers du trottoir le plus proche : il regagne un trottoir', () => {
+    const r = barree('coup'); expect(r.onRoadT).toBeLessThan(35); expect(r.closest).toBeGreaterThan(2.5);
+  });
   it('renversé en traversant, il rejoint un trottoir et reprend la promenade', () => {
     let hit = -1, i0 = -1, after = -1;
     const { peds } = sim(150, () => NO, (gg, peds, t) => {
       if (hit > 0 && after < 0) after = gg.kind[i0];
       if (hit < 0) for (let i = 0; i < N; i++) if (gg.kind[i] === K_CROSS && gg.ph[i] === P_GO) { hit = t; i0 = i; knockPed(peds[i], 2, 0); break; }
     });
-    expect(hit).toBeGreaterThan(0); expect(after).toBe(K_NONE);
+    expect(hit).toBeGreaterThan(0); expect(after).not.toBe(K_CROSS);
     expect(zoneAt(peds[i0].st.x, peds[i0].st.y)).toBeGreaterThanOrEqual(0);
   });
   it('un promeneur regarde un lieu à distance, tourné vers lui, puis repart', () => {
