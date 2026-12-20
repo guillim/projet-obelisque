@@ -14,10 +14,12 @@ await p.evaluate(() => { const g = window.__game; g.npcCalm(true); window.__t = 
 const tick = (n, draw) => p.evaluate(([n, d]) => window.__tick(n, d), [n, draw]);
 const snap = async name => { await p.screenshot({ path: `../qa/k-${name}.jpg`, type: 'jpeg', quality: 82 }); return `../qa/k-${name}.jpg`; };
 // État de la foule : sortis, écartés de leur place, plus petit écart entre deux spectateurs et entre un spectateur et un point
+// T39 : la foule d'ambiance partage la structure de la foule du concert (indices à partir de g.AMB0) : ces contrôles ne
+// regardent que les 150 spectateurs.
 const crowdState = (o = {}) => p.evaluate(({ x, y }) => { const g = window.__game, c = g.concertCrowd, s = g.specPos; let gap = 1e9, me = 1e9, moved = 0, out = 0;
-  for (let i = 0; i < c.n; i++) { if (c.out[i]) { out++; continue; } if (Math.hypot(c.ox[i], c.oy[i]) > 0.05) moved++;
+  for (let i = 0; i < g.AMB0; i++) { if (c.out[i]) { out++; continue; } if (Math.hypot(c.ox[i], c.oy[i]) > 0.05) moved++;
     if (x !== undefined) me = Math.min(me, Math.hypot(s[i].x - x, s[i].y - y));
-    for (let j = i + 1; j < c.n; j++) if (!c.out[j]) gap = Math.min(gap, Math.hypot(s[i].x - s[j].x, s[i].y - s[j].y)); }
+    for (let j = i + 1; j < g.AMB0; j++) if (!c.out[j]) gap = Math.min(gap, Math.hypot(s[i].x - s[j].x, s[i].y - s[j].y)); }
   return { out, moved, gap: +gap.toFixed(3), me: +me.toFixed(3) }; }, o);
 const hud = on => p.evaluate(v => { for (const e of document.body.children) if (e.tagName !== 'CANVAS') e.style.visibility = v ? '' : 'hidden'; }, on);
 const place = (x, y, h) => p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, h, vx: 0, vy: 0 }, h), [x, y, h]);
@@ -59,7 +61,7 @@ check('la foule se referme derrière lui', closed.moved === 0, JSON.stringify(cl
 
 // 4. Coup de poing sur un spectateur à l'arrière de la foule : il sort, titube, puis reprend sa place
 const tgt = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd; let best = -1;
-  for (let i = 0; i < c.n; i++) if (Math.abs(c.hx[i] - 71) < 1.5 && (best < 0 || c.hy[i] > c.hy[best])) best = i;
+  for (let i = 0; i < g.AMB0; i++) if (Math.abs(c.hx[i] - 71) < 1.5 && (best < 0 || c.hy[i] > c.hy[best])) best = i;
   g.setWalker({ x: c.hx[best], y: c.hy[best] + 1.05, h: -Math.PI / 2, vx: 0, vy: 0 }, -Math.PI / 2 + 0.6); return { i: best, x: c.hx[best], y: c.hy[best] }; });
 await tick(20);
 await p.evaluate(() => window.__game.punch());
@@ -74,7 +76,7 @@ check('il reprend sa place dans la foule', back.out === 0 && back.promo < 0 && b
 
 // 5. Coup de pied, plaquage, câlin : chacun fait sortir un spectateur, comme sur un promeneur
 const front = async (dx, settle = 20) => { await p.evaluate(dx => { const g = window.__game, c = g.concertCrowd; let best = -1;
-  for (let i = 0; i < c.n; i++) if (!c.out[i] && Math.abs(c.hx[i] - (71 + dx)) < 1.2 && (best < 0 || c.hy[i] > c.hy[best])) best = i;
+  for (let i = 0; i < g.AMB0; i++) if (!c.out[i] && Math.abs(c.hx[i] - (71 + dx)) < 1.2 && (best < 0 || c.hy[i] > c.hy[best])) best = i;
   window.__tgt = best; g.setWalker({ x: c.hx[best], y: c.hy[best] + 1.0, h: -Math.PI / 2, vx: 0, vy: 0 }, -Math.PI / 2 + 0.6); }, dx); await tick(settle); };
 const outOf = () => p.evaluate(() => { const g = window.__game, c = g.concertCrowd; return { tgt: window.__tgt, out: c.out[window.__tgt], promos: g.promo.filter(i => i >= 0).length }; });
 await front(-3); await p.evaluate(() => window.__game.kick()); await tick(30);
@@ -88,20 +90,20 @@ await front(0, 120); await p.evaluate(() => window.__game.hug()); await tick(40)
 const hg = await outOf(); await snap('calin');
 check('câlin : le spectateur sort et le rend', hg.out === 1, JSON.stringify(hg));
 await place(71, -45, -Math.PI / 2); await tick(60 * 25, false);
-const all = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd; return { promos: g.promo.filter(i => i >= 0).length, out: Array.from(c.out).reduce((a, b) => a + b, 0),
+const all = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd; return { promos: g.promo.filter(i => i >= 0).length, out: Array.from(c.out).slice(0, g.AMB0).reduce((a, b) => a + b, 0),
   left: Array.from(g.promo).map((i, k) => { if (i < 0) return null; const q = g.peds[g.PED_AMB + k], m = g.minds[g.PED_AMB + k]; return { i, d: +Math.hypot(q.st.x - c.hx[i], q.st.y - c.hy[i]).toFixed(2), down: q.down, stag: q.stag, tk: q.tk, lull: q.lull, tilt: q.tilt, lg: q.lg.dur, lock: q.lock, fr: m.fr, mode: m.mode }; }).filter(Boolean) }; });
 // le câliné est devenu un ami (T22, même règle que pour un promeneur) : il suit le joueur et ne rejoindra la foule qu'après
 check('les spectateurs frappé, plaqué et renversé sont revenus ; le câliné est devenu un ami et suit le joueur', all.left.length === 1 && all.left[0].i === hg.tgt && all.left[0].fr > 0 && all.out === 1, JSON.stringify(all));
 await p.evaluate(i => { const g = window.__game, k = Array.from(g.promo).indexOf(i); g.minds[g.PED_AMB + k].fr = 0.05; }, hg.tgt);   // fin de l'amitié
 await tick(60 * 30, false);
-const fin = await p.evaluate(() => { const g = window.__game; return { promos: Array.from(g.promo).filter(i => i >= 0).length, out: Array.from(g.concertCrowd.out).reduce((a, b) => a + b, 0) }; });
+const fin = await p.evaluate(() => { const g = window.__game; return { promos: Array.from(g.promo).filter(i => i >= 0).length, out: Array.from(g.concertCrowd.out).slice(0, g.AMB0).reduce((a, b) => a + b, 0) }; });
 check('l\'amitié finie, il rejoint lui aussi sa place', fin.promos === 0 && fin.out === 0, JSON.stringify(fin));
 
 // 6. Un promeneur qui traverse la foule l'écarte aussi
 const pw = await p.evaluate(() => { const g = window.__game, pd = g.peds[0]; let me = 9;
   for (let k = 0; k < 120; k++) { pd.st.x = 66 + k * 0.08; pd.st.y = -68; pd.st.vx = 1.2; pd.st.vy = 0; pd.wait = 5; g.step(1);
     for (let i = 0; i < 150; i++) if (!g.concertCrowd.out[i]) me = Math.min(me, Math.hypot(g.specPos[i].x - pd.st.x, g.specPos[i].y - pd.st.y)); }
-  const moved = Array.from(g.concertCrowd.ox).filter((v, i) => Math.hypot(v, g.concertCrowd.oy[i]) > 0.05).length; pd.st.x = -60; pd.st.y = 40; return { me: +me.toFixed(3), moved }; });
+  const moved = Array.from(g.concertCrowd.ox).filter((v, i) => i < g.AMB0 && Math.hypot(v, g.concertCrowd.oy[i]) > 0.05).length; pd.st.x = -60; pd.st.y = 40; return { me: +me.toFixed(3), moved }; });
 check('un promeneur écarte la foule sans traverser personne', pw.moved >= 4 && pw.me >= 0.45, JSON.stringify(pw));
 await tick(60 * 12, false);
 

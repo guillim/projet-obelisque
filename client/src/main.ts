@@ -25,6 +25,9 @@ import { inTruck, makeCrepes, seedCrepes, stepCrepes, truckFloor, VENDOR } from 
 import { makeCrowd, STAGE, nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { buildConcertView } from './concert';
 import { CROWD_LOD } from './crowd-data';
+import { addAmbient, AMB_N, stepAmbient } from '@shared/ambiance';
+import { PARKED } from '@shared/world';
+import { buildStreetLife, fleeBonus } from './densite';
 import { ACT_CROSS, ACT_FALL, ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_JAB, ACT_KICK, ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, actDuration, buildPeople, type Pose } from './people';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP, stepStagger } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, KICK_REACH, KICK_STEP, pickKickTarget } from '@shared/kick';
@@ -33,7 +36,7 @@ import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, 
 import { indicateur, prechauffer, type Chauffe } from './prechauffe';
 import { heldKeys, initInput, keyAction, keyBalloon, keyKick, keyPunch, keyTake, look, readCarInput, readStick, releaseAll } from './input';
 import { cam, car as carCfg, foot, initTuning } from './tuning';
-import { ding, honk, thud, slap, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
+import { ding, flap, honk, thud, slap, smack, tumble, whoosh, muteAudio, unlockAudio, updateAmbience, updateAudio, updateConcert } from './audio';
 import { claim, claimAi, connect, disconnect, net, sampleRemotes, sendBalloon, sendEmote, sendHit, sendHug, sendGuard, sendKick, sendNpc, sendPunch, sendTake, sendChoke, sendProp, sendLap, sendRelease, sendState, sendRaw, type Remote } from './net';
 
 performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
@@ -83,12 +86,13 @@ interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: num
 const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0 }));
 const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
-const AI_N = AI_CARS, ai = makeTraffic(AI_N), fx = buildEffects(scene);
+const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene);
 // Rendu de toutes les voitures (joueurs puis circulation) : deux modèles en alternance, instanciés
 // (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
 const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
-const fleetModels = [...cars.map((_, i) => i % 2), ...ai.map((_, i) => aiModel(i))], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0))];
-const fleet = buildFleet(scene, fleetModels, fleetColors);
+// T39 : les voitures garées (shared/world.ts PARKED) sont les dernières de la flotte : mêmes maillages et niveaux de détail, aucun appel de dessin de plus
+const fleetModels = [...cars.map((_, i) => i % 2), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
+const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
 const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 const allCarStates = [...carStates, ...ai.map(c => c.st)];
 const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
@@ -97,7 +101,7 @@ const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0
 // d'une action (T24) ; puis moi, les autres joueurs, la chanteuse et les spectateurs tout proches de la caméra (concert.ts)
 const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;
 const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 2, SLOT_SPEC = SLOT_MAX + 1;
-const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, blobTex(), SPEC_N);
+const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, blobTex(), SPEC_N + AMB_N);
 performance.mark('obelisque:personnes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
 const npcTrace: { out: { i: number; x: number; y: number; t: number } | null; in: { i: number; x: number; y: number; t: number } | null } = { out: null, in: null };
@@ -118,11 +122,14 @@ const crepes = makeCrepes(PED_AMB), crepeView = buildCrepes(scene);   // la file
 seedCrepes(crepes, peds, PED_AMB);
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
 // place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les crowdShown premiers et les places occupées).
-const crowd = makeCrowd(), concertView = buildConcertView(people, crowd, people.crowd(SPEC_N), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
+const crowd = addAmbient(makeCrowd(), world.props), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
 const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PROMO_N), pedOn = new Uint8Array(PED_N);
 const shown = (i: number) => pedOn[i] === 1;
 function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < PED_AMB ? (i < crowdShown ? 1 : 0) : promo[i - PED_AMB] >= 0 ? 1 : 0; }
-const specPos = Array.from({ length: SPEC_N }, (_, i) => ({ x: crowd.hx[i], y: crowd.hy[i] }));
+const specPos = Array.from({ length: crowd.n }, (_, i) => ({ x: crowd.hx[i], y: crowd.hy[i] }));
+let ambShown = crowd.n - SPEC_N;                                  // personnes d'ambiance affichées (T39 ; garde-fou : un tiers)
+const vie = buildStreetLife(scene);                   // trottinettes, pigeons (T39)
+vie.onTakeoff = d => flap(1 - d / 30);              // bruit d'ailes, éteint à 30 m
 let specShown = SPEC_N;                               // spectateurs affichés (garde-fou de fluidité : 60)
 const honkAt = new Float64Array(AI_N);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
@@ -937,9 +944,9 @@ function guardRemote(k: number, to: number, act: number, c: number): void {
 }
 // --- Concert (T24) : la foule est poussée par tous les corps ; un spectateur visé par un geste sort de la foule le temps d'agir ---
 // Même règle pour tous : une fois sorti, c'est un promeneur comme les autres (coups, plaquage, câlin, ami, riposte, voiture).
-const specSkip = (i: number) => i >= specShown || crowd.out[i] === 1;
+const specSkip = (i: number) => (i < SPEC_N ? i >= specShown : i - SPEC_N >= ambShown) || crowd.out[i] === 1;
 function promote(i: number): number {
-  if (i < 0 || i >= SPEC_N) return -1;
+  if (i < 0 || i >= crowd.n) return -1;
   let k = promo.indexOf(i); if (k >= 0) return PED_AMB + k;
   k = promo.indexOf(-1); if (k < 0) return -1;                                   // toutes les places prises : il reste dans la foule
   const p = PED_AMB + k, q = peds[p], st = q.st;
@@ -970,19 +977,30 @@ function promoGo(): void {
     if ((promoCalm[k] > 1.5 && d < 0.3) || promoCalm[k] > 8) release(k);
   }
 }
-const pushPool: Pusher[] = Array.from({ length: 96 }, () => ({ x: 0, y: 0, r: 0 })), pushList: Pusher[] = [];
+const pushPool: Pusher[] = Array.from({ length: 192 }, () => ({ x: 0, y: 0, r: 0 })), pushList: Pusher[] = [];
 const pushAt = (x: number, y: number, r: number) => { if (pushList.length >= pushPool.length || !nearCrowd(crowd, x, y, r)) return; const q = pushPool[pushList.length]; q.x = x; q.y = y; q.r = r; pushList.push(q); };
 const pushCar = (x: number, y: number, h: number) => { if (!nearCrowd(crowd, x, y, CAR_OFF + CAR_R)) return; for (const o of [-CAR_OFF, 0, CAR_OFF]) pushAt(x + Math.cos(h) * o, y + Math.sin(h) * o, CAR_R); };
 // Décor fixe et mobilier autour de la foule (retenus une fois) : un spectateur poussé n'y entre pas
 const CB = crowd.box, nearBox = (x: number, y: number, m: number) => x > CB[0] - m && x < CB[1] + m && y > CB[2] - m && y < CB[3] + m;
 const specStatics = STATICS.filter(q => nearBox(q.x, q.y, 8)), specProps = world.props.filter(q => nearBox(q.x, q.y, 8)), specW = makeWalker(0, 0, 0);
 function specCollide(pt: { x: number; y: number }): void {
-  for (const q of specStatics) {
+  const conc = nearBox(pt.x, pt.y, 2);   // hors du concert (foule d'ambiance, T39) : tout le décor et tout le mobilier
+  for (const q of conc ? specStatics : STATICS) {
     if (q.kind === 'circle') { const dx = pt.x - q.x, dy = pt.y - q.y, d = Math.hypot(dx, dy), r = q.r + SPEC_R; if (d < r && d > 1e-6) { pt.x = q.x + dx / d * r; pt.y = q.y + dy / d * r; } continue; }
     const ex = q.hw + SPEC_R - Math.abs(pt.x - q.x), ey = q.hh + SPEC_R - Math.abs(pt.y - q.y); if (ex <= 0 || ey <= 0) continue;
     if (ex < ey) pt.x += Math.sign(pt.x - q.x || 1) * ex; else pt.y += Math.sign(pt.y - q.y || 1) * ey;
   }
-  specW.x = pt.x; specW.y = pt.y; pushFromProps(specProps, specW, SPEC_R); pt.x = specW.x; pt.y = specW.y;
+  specW.x = pt.x; specW.y = pt.y; pushFromProps(conc ? specProps : world.props, specW, SPEC_R); pt.x = specW.x; pt.y = specW.y;
+}
+// Pigeons (T39) : quelqu'un d'autre que moi se tient-il à moins de r m de (x, y) ? Promeneurs affichés, foule d'ambiance, autres joueurs
+// (à pied ou au volant). Avec vite, le rayon de chacun grandit avec sa vitesse (fleeBonus : qui court fait fuir de plus loin) ; les
+// marcheurs d'ambiance vont au pas, leur rayon ne change pas.
+function someoneNear(x: number, y: number, r: number, vite = false): boolean {
+  const R = vite ? r + 6 : r;
+  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && Math.abs(q.x - x) < R && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx, q.vy)) : r)) return true; }
+  for (const q of remotes) if ((vite || q.m !== 1) && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return true;
+  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && Math.hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
+  return false;
 }
 function stepConcert(): void {
   pushList.length = 0;
@@ -996,14 +1014,15 @@ function stepConcert(): void {
   // les autres sont écartés. Chaque choc la freine un peu.
   if (mode === 'car') {
     const ps = cars[driving].s, sp = Math.hypot(ps.vx, ps.vy);
-    if (sp > 1.6 && nearCrowd(crowd, ps.x, ps.y, CAR_OFF + CAR_R)) for (let i = 0; i < specShown; i++) {
-      if (crowd.out[i] || Math.abs(specPos[i].x - ps.x) > 4 || Math.abs(specPos[i].y - ps.y) > 4 || carVsCircle(ps, carCfg, specPos[i].x, specPos[i].y, SPEC_R, false) < 0) continue;
+    if (sp > 1.6 && nearCrowd(crowd, ps.x, ps.y, CAR_OFF + CAR_R)) for (let i = 0; i < crowd.n; i++) {
+      if (specSkip(i) || Math.abs(specPos[i].x - ps.x) > 4 || Math.abs(specPos[i].y - ps.y) > 4 || carVsCircle(ps, carCfg, specPos[i].x, specPos[i].y, SPEC_R, false) < 0) continue;
       const p = promote(i); if (p < 0) break;
       knockPed(peds[p], ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, sp / 14)); shake = Math.max(shake, Math.min(0.7, sp / 25));
     }
   }
+  stepAmbient(crowd, DT, pushList);   // les marcheurs voient les mêmes corps que ceux qui les poussent
   stepCrowd(crowd, pushList, DT, specCollide);
-  for (let i = 0; i < SPEC_N; i++) { specPos[i].x = specX(crowd, i); specPos[i].y = specY(crowd, i); }
+  for (let i = 0; i < crowd.n; i++) { specPos[i].x = specX(crowd, i); specPos[i].y = specY(crowd, i); }
 }
 // Horloge de la musique et des boucles de danse : l'heure du téléphone (les téléphones voient la même chose au même moment) ;
 // en mode test, l'horloge du jeu
@@ -1154,7 +1173,7 @@ function step(): void {
     for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; nearPlayer = r.id; } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; nearPlayer = PEDK(i); } }   // les promeneurs aussi
     nearSpec = -1;                                                                // et les spectateurs du concert (sortis de la foule au câlin)
-    if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < specShown; i++) { if (crowd.out[i]) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; nearSpec = i; nearPlayer = SPEC_HUG; } }
+    if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; nearSpec = i; nearPlayer = SPEC_HUG; } }
     nearCar = -1; let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
       if (!carFree(i)) continue;
@@ -1407,6 +1426,7 @@ function render(alpha: number, dt: number): void {
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch);
   });
+  for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
   for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   fleet.suivie(mode === 'car' ? driving : -1); fleet.commit(dt); fx.update(nowMs);
@@ -1464,7 +1484,7 @@ function render(alpha: number, dt: number): void {
   }
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1);
-  concertView.update(concertClock(), camera, specShown, nowMs / 1000);
+  concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
   void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderer.render(scene, camera);
 }
@@ -1489,7 +1509,7 @@ function perf(now: number): void {
   if (lowStreak >= 2 && pixelRatio > PR_MIN) {
     finesse(Math.max(PR_MIN, pixelRatio - 0.125)); lowStreak = 0; descendu = true; noterFinesse();
   } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }
-  else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; specShown = 60; lowStreak = 0; refreshPedOn(); }   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)   // dernier recours : plus d'ombre dynamique
+  else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; specShown = 60; ambShown = Math.round(AMB_N / 3); lowStreak = 0; refreshPedOn(); }   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)   // dernier recours : plus d'ombre dynamique
 }
 
 function advance(now: number, dt: number): void {
@@ -1661,7 +1681,7 @@ let testClock: number | null = null;
 if (TEST || BOUCLE) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
   (window as unknown as Record<string, unknown>).__game = {
-    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, renderer, scene, started: () => started, perfEtat: () => ({ pixelRatio, shadowsOn, crowdShown, specShown, calib: calibFait, departs }), pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, carLod: (i: number) => fleet.lod(i), near: () => nearCar, driving: () => driving, remotes: () => remotes,
+    cars: carStates, walker, lap, net, npcTrace, keys: heldKeys, renderer, scene, started: () => started, perfEtat: () => ({ pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }), pret: () => pret, chauffe: () => chauffe, garde: (on: boolean) => { gardeOn = on; }, mode: () => mode, carLod: (i: number) => fleet.lod(i), near: () => nearCar, driving: () => driving, remotes: () => remotes,
     // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
     begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
     setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color); },
@@ -1674,7 +1694,7 @@ if (TEST || BOUCLE) {
     render: () => { nowMs = testClock ?? performance.now(); syncNet(nowMs); if (mode === 'car') camH = cars[driving].s.h; render(1, 1 / 60); hudTick = 2; hud(nowMs); drawMap(); return renderer.info.render; },
     ai, fx, peds, world, meBody, dummyBody, drawMap, closures: CLOSURE_BOXES,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz);
-      concertView.update(concertClock(), camera, specShown, nowMs / 1000);
+      concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
       // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail
       // et tri hors champ des personnes refaits pour cette caméra (sinon elles restent triées pour la caméra du jeu)
       camera.updateMatrixWorld(); people.commit(px, pz, camera); renderer.render(scene, camera); return people.drawn(); },
@@ -1690,7 +1710,7 @@ if (TEST || BOUCLE) {
     npcAct: (i: number, act: number, to: number) => { const m = mindOf(i); Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     crepes,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
-    concertCrowd: crowd, promo, promote, concertView, specShown: (n?: number) => { if (n !== undefined) specShown = n; return specShown; }, specPos, PED_AMB, SLOT_SINGER, SLOT_SPEC,
+    concertCrowd: crowd, pedSt, promo, promote, concertView, specShown: (n?: number) => { if (n !== undefined) specShown = n; return specShown; }, ambShown: (n?: number) => { if (n !== undefined) ambShown = n; return ambShown; }, AMB0: SPEC_N, AMB_N, PARKED, vie, specPos, PED_AMB, SLOT_SINGER, SLOT_SPEC,
     npcCalm: (on: boolean) => { for (const m of allMinds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     balloons, grabBalloon, nearBal: () => nearBal, balloonFx, pedFly: pedTakeBalloon,
     emote, emo, emoWheel, camera, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, chokeMine,

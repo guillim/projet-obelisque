@@ -8,6 +8,7 @@ import { BALUSTRADES, BINS, SLAB_H, BLOCKS, BUS_POLE_LIST, CAMERAS, CAMERAS_DECO
 import { OSM_FOUNTAINS, OSM_HORSES, OSM_ISLAND, OSM_REF, OSM_TREES } from '@shared/map-data';
 import { kerbGeometry, paintMarks, raisedTops } from './marks';
 import { gateArms, tempMeshes, trenchHole, trenchTag, vaubanGeo } from './temporaire';
+import { paintBreakup } from './densite';
 import { balusterPanels, balusterTexture, flags, grimeMaterial, leafCrown, crownTexture, treeWood, tuftTexture, setSoot, tagQuad, tagTexture } from './saison';
 import { stageGeo } from './concert';
 import { buildLointain } from './lointain';
@@ -351,6 +352,7 @@ function groundTextures(maxSize: number): Groundmaps {
     // lisaient gris clair sous le soleil ; les marquages blancs deviennent à peine crème)
     g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f6eee0'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
   })(gctx);
+  paintBreakup(gctx, W, H);   // T39 : plaques, reprises d'enrobé, traces de pneus et taches (client/src/densite.ts)
   const px = gctx.getImageData(0, 0, W, H).data; gcv.width = gcv.height = 0;
   // Grain (T11) : les mêmes 16 000 points clairs ou sombres à 3 % que speckle(), posés directement sur les pixels (un quart de
   // seconde de moins sur la toile) ; arrondis au pixel, et peints après le reste plutôt qu'au milieu : invisible à cette opacité.

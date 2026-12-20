@@ -29,7 +29,8 @@ describe('voiture', () => {
     expect(s.h).toBeGreaterThan(0.5); expect(s.y).toBeGreaterThan(-140);
   });
   it('dérape davantage au frein à main', () => {
-    const run = (handbrake: boolean) => { const s = makeCar(-60, -150, 0); s.vx = 24; let m = 0;
+    // T39 : départ sur la chaussée ouest dégagée (l'ancien, sur le trottoir sud, butait sur une voiture garée le long de la bordure)
+    const run = (handbrake: boolean) => { const s = makeCar(-38, -70, Math.PI / 2); s.vy = 24; let m = 0;
       for (let i = 0; i < 90; i++) { stepCar(s, inp({ steer: 1, handbrake }), DEFAULT_CAR, DT); m = Math.max(m, Math.abs(s.slip)); } return m; };
     expect(run(true)).toBeGreaterThan(run(false) * 1.8);
   });
@@ -240,6 +241,7 @@ describe('carte réelle (OpenStreetMap)', () => {
       else if (pts.some(([px, py]) => surfaceAt(px, py) === 'road')) bad.push(`${tag} sur la chaussée (${x}, ${y})`);
     };
     for (const s of STATICS) {
+      if (s.tag === 'garee') continue;   // voitures garées (T39) : sur la chaussée par construction, contre une bordure et hors des files (densite.test.ts)
       if (isClosure(s.tag)) continue;   // fermetures des ouvertures (T33a) : en travers de la chaussée par construction, vérifiées dans ouvertures.test.ts
       // Candélabre : c'est le pied du fût (10 cm) qui doit être sur le trottoir ; le reste : toute l'emprise.
       if (s.kind === 'circle') check(s.tag, ring(s.x, s.y, s.tag === 'edgelamp' ? 0.1 : s.r), s.x, s.y, s.r, s.r);

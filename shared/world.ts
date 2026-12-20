@@ -421,6 +421,98 @@ export function stepClosures(cars: readonly GateCar[], dt: number): void {
 }
 setGate(0, 0); setGate(1, 0); STATICS.push(...GATE_BOX);
 
+// ---------- Densité (T39) : voitures garées, trottinettes ----------
+// Voitures garées le long des bordures : sur la chaussée, contre un trottoir, un refuge, un ancien fossé ou le terre-plein, hors de
+// portée des files (aucune voiture automatique ne les frôle), loin des points d'apparition, des pièces et du mobilier. Fixes et
+// solides (trois cercles le long de la caisse) : on ne peut pas les prendre (seules les voitures de la circulation le peuvent, T21).
+export interface Parked { x: number; y: number; h: number; model: number; color: number }
+export const PARKED_R = 0.95, PARKED_OFF = 1.35, PARKED_MAX = 10;
+const SPAWN_PTS = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
+const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 4)
+  && !SPAWN_PTS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 1.5) && !COINS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 1.5);
+/** Places de stationnement trouvées par secteur de 45° autour de l'obélisque (ouest d'abord, sens trigonométrique) : tests. */
+export const PARKED_SPOTS: number[] = [];
+export const PARKED: Parked[] = (() => {
+  const out: Parked[] = [], p = { x: 0, y: 0, h: 0 }, a = { x: 0, y: 0, h: 0 }, b = { x: 0, y: 0, h: 0 };
+  // à 12 m au moins du bord du monde : jamais dans une ouverture de rue (fermetures et lisses de T33a)
+  const okAt = (x: number, y: number) => inWorld(x, y, 12) && surfaceAt(x, y) === 'road' && offLanes(x, y, 2.6)
+    && clearOf(x, y, PARKED_R, PARKED_R, 1.0) && awayFrom(x, y, PARKED_R)   // 1 m libre autour : un piéton passe entre la caisse et tout objet fixe
+    // couloir de départ des voitures partagées : rien 25 m devant ni 8 m derrière leur place, sur 3 m de part et d'autre
+    && !CAR_SPAWNS.some(c => { const al = (x - c[0]) * Math.cos(c[2]) + (y - c[1]) * Math.sin(c[2]), ac = -(x - c[0]) * Math.sin(c[2]) + (y - c[1]) * Math.cos(c[2]); return Math.abs(ac) < 3 && al > -8 && al < 25; });
+  LANES.forEach((l, li) => {
+    for (let s = 2, k = 0; s < l.L - 2; s += 5.7, k++) {
+      if ((k * 7 + li * 3) % 5 === 0) continue;                                    // des places restent vides
+      lanePoint(l, s, p); lanePoint(l, (s + 3) % l.L, a); lanePoint(l, (s - 3 + l.L) % l.L, b);
+      if (Math.abs(Math.atan2(Math.sin(a.h - b.h), Math.cos(a.h - b.h))) > 0.12) continue;   // en ligne droite seulement
+      for (const side of [1, -1]) {
+        const nx = side * Math.sin(p.h), ny = -side * Math.cos(p.h);
+        let d = -1;
+        for (let e = 2.9; e < 16; e += 0.25) { const sf = surfaceAt(p.x + nx * (e + 1.45), p.y + ny * (e + 1.45)); if (sf !== 'road') { if (sf !== 'plaza') d = e + 0.15; break; } }
+        if (d < 0) continue;
+        const x = Math.round((p.x + nx * d) * 100) / 100, y = Math.round((p.y + ny * d) * 100) / 100, cx = Math.cos(p.h) * PARKED_OFF, cy = Math.sin(p.h) * PARKED_OFF;
+        if (!okAt(x, y) || !okAt(x + cx, y + cy) || !okAt(x - cx, y - cy) || out.some(q => Math.hypot(q.x - x, q.y - y) < 5.5)) continue;
+        out.push({ x, y, h: p.h, model: (k + li + (side > 0 ? 0 : 1)) % 2, color: (k * 3 + li * 5 + out.length) % 10 });
+      }
+    }
+  });
+  // Chaussées sans file (revue du 20 déc. : la moitié est n'a aucune file, donc aucune voiture garée) : on longe aussi les bordures
+  // droites des chaussées que la circulation n'emprunte pas (à plus de 9 m du rectangle englobant de chaque file : test peu
+  // coûteux, world.ts se charge au démarrage du jeu et du serveur), sur une maille de 2 m. La bordure doit
+  // continuer 8 m de part et d'autre et le bord du monde rester à 24 m dans l'axe de la voiture : jamais dans la bouche d'une rue
+  // (fermetures et lisses de T33a) ; 4 m de chaussée libre de l'autre côté : jamais en travers d'une voie étroite.
+  const kerb = (x: number, y: number) => { if (Math.abs(x) > WORLD.halfW - 0.5 || Math.abs(y) > WORLD.halfH - 0.5) return false; const sf = surfaceAt(x, y); return sf !== 'road' && sf !== 'plaza'; };
+  const boxes = LANES.map(l => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < l.n; i++) { x0 = Math.min(x0, l.x[i]); x1 = Math.max(x1, l.x[i]); y0 = Math.min(y0, l.y[i]); y1 = Math.max(y1, l.y[i]); } return [x0 - 9, x1 + 9, y0 - 9, y1 + 9]; });
+  for (let y = -WORLD.halfH + 3; y < WORLD.halfH - 2; y += 2) for (let x = -WORLD.halfW + 3; x < WORLD.halfW - 2; x += 2) {
+    if (boxes.some(q => x > q[0] && x < q[1] && y > q[2] && y < q[3]) || surfaceAt(x, y) !== 'road') continue;
+    for (let k = 0; k < 4; k++) {
+      const nx = [1, 0, -1, 0][k], ny = [0, 1, 0, -1][k], tx = -ny, ty = nx;
+      let e = 0.25; while (e <= 2 && !kerb(x + nx * e, y + ny * e)) e += 0.25;
+      if (e > 2) continue;
+      const cx = Math.round((x + nx * (e - 1.3)) * 100) / 100, cy = Math.round((y + ny * (e - 1.3)) * 100) / 100, ox = tx * PARKED_OFF, oy = ty * PARKED_OFF;
+      if (![-8, 8].every(t => kerb(cx + nx * 1.55 + tx * t, cy + ny * 1.55 + ty * t) && surfaceAt(cx + tx * t, cy + ty * t) === 'road') || !inWorld(cx + tx * 24, cy + ty * 24) || !inWorld(cx - tx * 24, cy - ty * 24)
+        || surfaceAt(cx - nx * 2.5, cy - ny * 2.5) !== 'road' || surfaceAt(cx - nx * 5, cy - ny * 5) !== 'road') continue;
+      const ok = (u: number, v: number) => inWorld(u, v, 2.5) && surfaceAt(u, v) === 'road' && clearOf(u, v, PARKED_R, PARKED_R, 1.0) && awayFrom(u, v, PARKED_R);
+      if (!ok(cx, cy) || !ok(cx + ox, cy + oy) || !ok(cx - ox, cy - oy) || out.some(q => Math.hypot(q.x - cx, q.y - cy) < 5.5)) continue;
+      out.push({ x: cx, y: cy, h: Math.atan2(ty, tx), model: ((x + y) / 2 + k) & 1, color: Math.abs(Math.round(x * 3 + y * 5 + k)) % 10 });
+    }
+  }
+  // Au plus PARKED_MAX, réparties tout autour de la place (revue du 20 déc. : prises régulièrement dans l'ordre des files, elles
+  // tombaient toutes sur la moitié ouest) : les places trouvées sont rangées par secteur de 45° autour de l'obélisque, et on en
+  // prend une par secteur à tour de rôle, en commençant par le milieu de chaque secteur.
+  const sect: Parked[][] = Array.from({ length: 8 }, () => []);
+  for (const q of out) sect[Math.floor((Math.atan2(q.y, q.x) + Math.PI) / (Math.PI / 4)) % 8].push(q);
+  PARKED_SPOTS.push(...sect.map(q => q.length));
+  const pick: Parked[] = [];
+  for (let round = 0; pick.length < PARKED_MAX && round < out.length; round++) for (const q of sect) {
+    if (round >= q.length || pick.length >= PARKED_MAX) continue;
+    const mid = q.length >> 1, k = round % 2 ? mid - ((round + 1) >> 1) : mid + (round >> 1);   // milieu, puis de part et d'autre
+    pick.push(q[((k % q.length) + q.length) % q.length]);
+  }
+  return pick;
+})();
+for (const c of PARKED) for (const o of [-PARKED_OFF, 0, PARKED_OFF]) STATICS.push({ kind: 'circle', x: c.x + Math.cos(c.h) * o, y: c.y + Math.sin(c.h) * o, r: PARKED_R, tag: 'garee' });
+// Trottinettes en libre-service rangées près des arceaux vélos : solides et scellées (jamais renversées). Chacune n'est gardée que
+// si elle tient hors chaussée, loin des files et du reste (boxOk). Pas de kiosque : aucun n'existe sur la place réelle (T16 D-3).
+export const SCOOTER_R = 0.3;
+const nearOk = (x0: number, y0: number, hw: number, reach: number): [number, number] | null => {
+  for (let r = 0; r <= reach; r += 0.5) for (let k = 0, n = r ? Math.ceil(r * 6) : 1; k < n; k++) {
+    const x = Math.round((x0 + r * Math.cos(k * 2 * Math.PI / n)) * 10) / 10, y = Math.round((y0 + r * Math.sin(k * 2 * Math.PI / n)) * 10) / 10;
+    if (boxOk(x, y, hw, hw) && awayFrom(x, y, hw + 1)) return [x, y];
+  }
+  return null;
+};
+export const SCOOTERS: [number, number, number][] = (() => {
+  const out: [number, number, number][] = [];
+  const rows: [number, number, number][] = RACKS.map((q): [number, number, number] => [q.x, q.y + 1.5, Math.PI / 2]);
+  rows.forEach(([x0, y0, h], ri) => {
+    const q = nearOk(x0, y0, 1.1, 4); if (!q || out.length > 20) return;
+    for (let k = 0; k < 3 + ri % 3; k++) { const x = Math.round((q[0] + (k - 1.5) * 0.62 * Math.sin(h)) * 100) / 100, y = Math.round((q[1] - (k - 1.5) * 0.62 * Math.cos(h)) * 100) / 100;
+      if (boxOk(x, y, SCOOTER_R, SCOOTER_R)) out.push([x, y, h + ((k * 5 + ri) % 3 - 1) * 0.12]); }
+  });
+  return out;
+})();
+for (const [x, y] of SCOOTERS) STATICS.push({ kind: 'circle', x, y, r: SCOOTER_R, tag: 'scooter' });
+
 // ---------- Hauteurs du décor fixe (T25, vol au ballon) ----------
 // Au sol, seul le pied compte (STATICS). En l'air, un corps plus bas que le haut d'un objet s'y heurte ; plus haut, il le
 // survole. Hauteur du pied de chaque famille (m, d'après les maillages de client/src/scene.ts et ornements.ts) :
@@ -432,6 +524,7 @@ export const STATIC_Z: Record<string, number> = {
   balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
   truck: 3.5,         // camion à crêpes (T26) : toit à 2,85 m, enseigne jusqu'à 3,5 m
   scene: 1.35, enceinte: 2.3,   // plateau du concert (T24) et enceintes empilées
+  garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)

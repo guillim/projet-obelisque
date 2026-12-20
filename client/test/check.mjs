@@ -36,6 +36,7 @@ const STEPS = [
   { name: 'calin', cmd: node('calin') },
   { name: 'crepes', cmd: node('crepes') },
   { name: 'concert', cmd: node('concert') },
+  { name: 'densite', cmd: node('densite') },
   { name: 'sol', cmd: node('sol') },
   { name: 'mobilier', cmd: node('mobilier') },
   { name: 'ouvertures', cmd: node('ouvertures') },

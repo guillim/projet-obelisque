@@ -32,7 +32,9 @@ export interface Crowd {
   act: Uint8Array;                                                 // 1 : écarté de sa place (suivi par la simulation)
   out: Uint8Array;                                                 // 1 : sorti de la foule (devenu promeneur le temps d'une action)
   pf: Uint8Array; shirt: Uint32Array; loop: Uint8Array; ph: Float32Array;   // profil (0..3), haut, boucle, décalage de phase (mesures)
-  box: [number, number, number, number];                           // emprise de la foule [x0, x1, y0, y1]
+  box: [number, number, number, number];                           // emprise de la foule du concert [x0, x1, y0, y1]
+  /** Foule d'ambiance (T39, shared/ambiance.ts) : premier indice d'ambiance, et grille de présence (mailles de cell m depuis (x0, y0)). */
+  n0?: number; grid?: { d: Uint8Array; w: number; h: number; cell: number; x0: number; y0: number };
 }
 export interface Pusher { x: number; y: number; r: number }
 
@@ -79,15 +81,46 @@ export const specY = (c: Crowd, i: number) => c.hy[i] + c.oy[i];
 export function loopPhase(c: Crowd, i: number, t: number): number { const u = t / BAR + c.ph[i]; return u - Math.floor(u); }
 /** Un corps à (x, y) de rayon r touche-t-il l'emprise de la foule (marge comprise) ? */
 export function nearCrowd(c: Crowd, x: number, y: number, r: number): boolean {
-  const m = r + SPEC_R + 1.5; return x > c.box[0] - m && x < c.box[1] + m && y > c.box[2] - m && y < c.box[3] + m;
+  const m = r + SPEC_R + 1.5; if (x > c.box[0] - m && x < c.box[1] + m && y > c.box[2] - m && y < c.box[3] + m) return true;
+  const g = c.grid; if (!g) return false;
+  const i0 = Math.max(0, Math.floor((x - m - g.x0) / g.cell)), i1 = Math.min(g.w - 1, Math.floor((x + m - g.x0) / g.cell));
+  const j0 = Math.max(0, Math.floor((y - m - g.y0) / g.cell)), j1 = Math.min(g.h - 1, Math.floor((y + m - g.y0) / g.cell));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (g.d[j * g.w + i]) return true;
+  return false;
 }
 
 const tmp = { x: 0, y: 0 };
 const sel: Pusher[] = [];
+// Foule d'ambiance (T39) : des centaines de personnes éparses. Pour ne pas les parcourir toutes à chaque corps qui pousse, elles sont
+// rangées à chaque pas dans des cases de BC m ; cand() donne les candidats autour d'un point : les spectateurs du concert si le
+// point est près de leur emprise (tous, comme avant), et les personnes d'ambiance des cases voisines.
+const BC = 2;
+let bHead: Int32Array | null = null, bNext = new Int32Array(0), bw = 0, bh = 0, bx0 = 0, by0 = 0, cl = new Int32Array(256);
+function buildBuckets(c: Crowd): void {
+  const g = c.grid; if (!g || c.n0 === undefined) { bHead = null; return; }
+  bw = Math.ceil(g.w * g.cell / BC); bh = Math.ceil(g.h * g.cell / BC); bx0 = g.x0; by0 = g.y0;
+  if (!bHead || bHead.length !== bw * bh) bHead = new Int32Array(bw * bh); bHead.fill(-1);
+  if (bNext.length < c.n) bNext = new Int32Array(c.n);
+  for (let i = c.n0; i < c.n; i++) {
+    if (c.out[i]) continue;
+    const k = Math.min(bh - 1, Math.max(0, Math.floor((specY(c, i) - by0) / BC))) * bw + Math.min(bw - 1, Math.max(0, Math.floor((specX(c, i) - bx0) / BC)));
+    bNext[i] = bHead[k]; bHead[k] = i;
+  }
+}
+function cand(c: Crowd, x: number, y: number, rad: number): number {
+  if (cl.length < c.n) cl = new Int32Array(c.n);
+  let m = 0; const n0 = bHead ? c.n0! : c.n, q = rad + 1.5;
+  if (!bHead || (x > c.box[0] - q && x < c.box[1] + q && y > c.box[2] - q && y < c.box[3] + q)) for (let i = 0; i < n0; i++) cl[m++] = i;
+  if (bHead) {
+    const e = rad + 1, i0 = Math.max(0, Math.floor((x - e - bx0) / BC)), i1 = Math.min(bw - 1, Math.floor((x + e - bx0) / BC)), j0 = Math.max(0, Math.floor((y - e - by0) / BC)), j1 = Math.min(bh - 1, Math.floor((y + e - by0) / BC));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let k = bHead[j * bw + i]; k >= 0; k = bNext[k]) cl[m++] = k;
+  }
+  return m;
+}
 // Un pas de la foule. pushers : corps qui écartent les spectateurs (cercles) ; collide : ramène un point hors du décor fixe et du mobilier.
 // Rien ne traverse : un spectateur touché est posé au bord du corps qui le pousse ; deux voisins qui se recouvrent s'écartent chacun de moitié.
 export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, collide?: (p: { x: number; y: number }) => void): void {
-  sel.length = 0;
+  sel.length = 0; buildBuckets(c);
   for (const p of pushers) if (nearCrowd(c, p.x, p.y, p.r)) sel.push(p);
   const k = Math.min(1, RET * dt), vmax = RET_V * dt;
   for (let i = 0; i < c.n; i++) {
@@ -104,8 +137,8 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < c.n; i++) {
       if (!c.act[i] || c.out[i]) continue;
-      for (let j = 0; j < c.n; j++) {
-        if (j === i || c.out[j] || (c.act[j] && j < i)) continue;
+      for (let k = 0, m = cand(c, specX(c, i), specY(c, i), min); k < m; k++) {
+        const j = cl[k]; if (j === i || c.out[j] || (c.act[j] && j < i)) continue;
         const dx = specX(c, j) - specX(c, i), dy = specY(c, j) - specY(c, i);
         if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
         const d = Math.hypot(dx, dy); if (d >= min) continue;
@@ -124,8 +157,8 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
 function pushOut(c: Crowd): void {
   for (const p of sel) {
     const r = p.r + SPEC_R;
-    for (let i = 0; i < c.n; i++) {
-      if (c.out[i]) continue;
+    for (let k = 0, m = cand(c, p.x, p.y, r); k < m; k++) {
+      const i = cl[k]; if (c.out[i]) continue;
       const dx = specX(c, i) - p.x, dy = specY(c, i) - p.y; if (Math.abs(dx) >= r || Math.abs(dy) >= r) continue;
       const d = Math.hypot(dx, dy); if (d >= r) continue;
       // Pris de face : écarté sur le côté le plus proche de sa place (il s'efface plutôt que d'être poussé devant)

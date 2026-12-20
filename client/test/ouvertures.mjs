@@ -78,6 +78,11 @@ const foot = await p.evaluate(async () => {
   const lane = g.ai.find(c => c.gone === 0 && c.st.x > 0 && c.st.x < 6.5 && c.st.y > GY - 7 && c.st.y < GY)?.st.x ?? 0;
   const wx = lane > 3.2 ? 1.6 : 4.8;   // sur l'autre file que la voiture qui passe
   out.under = push(wx, GY - 0.2, 0, 1, 12);
+  // T39 : avec plus de voitures automatiques (16), il en arrive presque toujours une autre dans la file où se tient le marcheur : elle
+  // s'arrête devant lui (une voiture n'écrase personne) et tient la lisse levée tant qu'il reste là. Le contrôle porte sur la lisse qui
+  // redescend une fois la voiture partie : les voitures qui n'ont pas encore franchi la ligne sont donc retirées de la circulation
+  // (comme une voiture prise par quelqu'un) le temps de la mesure.
+  g.ai.forEach((c, i) => { if (c.gone === 0 && !(Math.abs(c.st.x) < 6.5 && c.st.y > GY)) { c.gone = 90; c.st.x = 0; c.st.y = -9000 - i * 20; c.st.vx = c.st.vy = c.st.vf = 0; } });
   let jump = 0, n = 0; for (; n < 1200 && (g.walker.y > GY - 0.1 - R + 0.02 || n < 30); n++) { const y0 = g.walker.y; g.step(1); jump = Math.max(jump, Math.abs(g.walker.y - y0)); }
   out.back = { steps: n, y: +g.walker.y.toFixed(3), x: +g.walker.x.toFixed(2), wx, jump: +jump.toFixed(3), stop: +(GY - 0.1 - R).toFixed(2) };
   return out;
