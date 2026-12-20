@@ -1012,9 +1012,11 @@ function stepNpcs(): void {
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
   if (stepCrepes(crepes, peds, crowdShown, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0)) ding();   // un ami (T22) suit, il ne fait pas la queue
   // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert
-  movers.length = 0;
-  for (const c of cars) movers.push({ x: c.s.x, y: c.s.y, v: Math.hypot(c.s.vx, c.s.vy) });
-  for (const a of ai) movers.push({ x: a.st.x, y: a.st.y, v: Math.hypot(a.st.vx, a.st.vy) });
+  let nm = 0;
+  const addMover = (x: number, y: number, vx: number, vy: number) => { const m = movers[nm] ?? (movers[nm] = { x: 0, y: 0, v: 0 }); m.x = x; m.y = y; m.v = Math.hypot(vx, vy); nm++; };
+  for (const c of cars) addMover(c.s.x, c.s.y, c.s.vx, c.s.vy);
+  for (const a of ai) addMover(a.st.x, a.st.y, a.st.vx, a.st.vy);
+  movers.length = nm;
   stepGoals(goals, peds, crowdShown, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
 }
 

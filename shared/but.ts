@@ -19,6 +19,7 @@ const CLEAR_T = 1.2;                       // s : la voie doit rester libre auss
 const WAIT_MAX = 45;                       // s : après quoi il renonce à traverser
 const SEE = 8, SEE_V = 0.8, ON_ROAD = 3;   // m : une voiture à moins de SEE + SEE_V × sa vitesse du passage arrête ; sur la ligne même (ON_ROAD)
 const GAP = 3.2;                           // m : en traversant, il s'arrête devant une voiture plus proche que cela
+const HOLD_MAX = 6;                        // s arrêté en pleine traversée devant une voiture : il renonce et regagne le trottoir le plus proche
 const STUCK_T = 6;                         // s sans avancer : il abandonne
 const MEET = 0.7;                          // m : arrivé
 
@@ -50,13 +51,13 @@ const SIGHTS = STATICS.filter(s => s.tag === 'obelisk' || s.tag === 'fountain' |
 export const K_NONE = 0, K_CROSS = 1, K_LOOK = 2;
 export const P_WALK = 0, P_WAIT = 1, P_GO = 2;
 export interface Goals {
-  n: number; kind: Uint8Array; ph: Uint8Array; t: Float32Array; cd: Float32Array; stuck: Float32Array; clear: Float32Array;
+  n: number; hold: Float32Array; kind: Uint8Array; ph: Uint8Array; t: Float32Array; cd: Float32Array; stuck: Float32Array; clear: Float32Array;
   x: Float32Array; y: Float32Array; fx: Float32Array; fy: Float32Array; cr: Int16Array; ex: Float32Array; ey: Float32Array; ez: Int16Array;
   gos: PedGo[]; r: number; crossed: number; looked: number;
 }
 export function makeGoals(n: number, seed = 5151): Goals {
   const f = () => new Float32Array(n);
-  return { n, kind: new Uint8Array(n), ph: new Uint8Array(n), t: f(), cd: new Float32Array(n).map((_, i) => 4 + (i * 7 % 11)), stuck: f(), clear: f(), x: f(), y: f(), fx: f(), fy: f(), cr: new Int16Array(n), ex: f(), ey: f(), ez: new Int16Array(n),
+  return { n, hold: f(), kind: new Uint8Array(n), ph: new Uint8Array(n), t: f(), cd: new Float32Array(n).map((_, i) => 4 + (i * 7 % 11)), stuck: f(), clear: f(), x: f(), y: f(), fx: f(), fy: f(), cr: new Int16Array(n), ex: f(), ey: f(), ez: new Int16Array(n),
     gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true, keep: true })), r: seed >>> 0 || 1, crossed: 0, looked: 0 };
 }
 const rnd = (g: Goals) => (g.r = (g.r * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -128,14 +129,14 @@ export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | nul
       v = 0;
       if (e) {                                                                      // au bord : il attend que la voie soit libre
         g.t[i] += dt; g.clear[i] = voieLibre(e, movers) ? g.clear[i] + dt : 0;
-        if (g.clear[i] >= CLEAR_T && g.t[i] > 1.5) { g.ph[i] = P_GO; g.stuck[i] = 0; }
+        if (g.clear[i] >= CLEAR_T && g.t[i] > 1.5) { g.ph[i] = P_GO; g.stuck[i] = 0; g.hold[i] = 0; }
         else if (g.t[i] > WAIT_MAX) { drop(g, i, p, 15); continue; }
       } else if ((g.t[i] -= dt) <= 0) { g.looked++; drop(g, i, p, 10 + rnd(g) * 20); continue; }   // regarde : la durée de la pause s'écoule
     } else if (ph === P_GO) {
       if (d < MEET) { p.zone = g.ez[i]; p.tx = tx; p.ty = ty; p.wait = 0.5 + rnd(g) * 2; g.kind[i] = K_NONE; g.cd[i] = 10 + rnd(g) * 20; g.crossed++; continue; }
       const ux = dx / d, uy = dy / d;                                               // jamais à travers une voiture : il s'arrête devant elle
       for (let k = 0; k < movers.length && !hold; k++) { const m = movers[k], rx = m.x - s.x, ry = m.y - s.y, ah = rx * ux + ry * uy; if (ah > -1 && Math.hypot(rx, ry) < GAP + (ah > 0 ? 1.2 : 0)) hold = true; }
-      if (hold) v = 0;
+      if (hold) { v = 0; if ((g.hold[i] += dt) > HOLD_MAX) { drop(g, i, p, 12); continue; } } else g.hold[i] = 0;
     }
     if (v > 0) { if (Math.hypot(s.vx, s.vy) < 0.25) g.stuck[i] += dt; else g.stuck[i] = Math.max(0, g.stuck[i] - dt); } else if (!hold) g.stuck[i] = 0;
     if (g.stuck[i] > STUCK_T) { drop(g, i, p, 12); continue; }

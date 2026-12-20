@@ -43,8 +43,17 @@ describe('passages piétons', () => {
     });
     expect(wait).toBeGreaterThan(60); expect(went).toBeGreaterThan(40); expect(went).toBeLessThan(80); expect(blocked).toBe(false);
   });
-  it('il ne traverse jamais une voiture arrêtée en travers du passage', () => {
-    // voiture immobile posée sur l'axe d'un passage, à mi-chemin : il s'arrête devant elle ou n'y va pas
+  it('une voiture garée en travers de son chemin en pleine traversée : il s\'arrête devant, puis renonce et regagne le trottoir', () => {
+    // la voiture arrive après le départ, à 40 % du chemin devant le premier promeneur qui traverse ; elle ne bouge plus
+    let car: Mover | null = null, i0 = -1, tCar = -1, closest = 1e9, gaveUp = -1;
+    sim(120, () => (car ? [car] : NO), (gg, peds, t) => {
+      if (!car) { for (let i = 0; i < N; i++) if (gg.kind[i] === K_CROSS && gg.ph[i] === P_GO && Math.hypot(peds[i].st.vx, peds[i].st.vy) > 1) { const e = PEDX[gg.cr[i]]; i0 = i; tCar = t; car = { x: gg.x[i] + (gg.ex[i] - gg.x[i]) * 0.5, y: gg.y[i] + (gg.ey[i] - gg.y[i]) * 0.5, v: 0 }; void e; break; } return; }
+      closest = Math.min(closest, Math.hypot(peds[i0].st.x - car.x, peds[i0].st.y - car.y));
+      if (gaveUp < 0 && !(gg.kind[i0] === K_CROSS && gg.ph[i0] === P_GO)) gaveUp = t - tCar;
+    });
+    expect(closest).toBeGreaterThan(2.5); expect(gaveUp).toBeGreaterThan(5); expect(gaveUp).toBeLessThan(20);
+  });
+  it('il ne démarre pas tant qu\'une voiture est arrêtée sur le passage', () => {
     let worst = 1e9;
     sim(100, () => PEDX.map(e => ({ x: e.cx, y: e.cy, v: 0 })), (gg, peds) => { for (let i = 0; i < N; i++) if (gg.kind[i] === K_CROSS) { const e = PEDX[gg.cr[i]]; worst = Math.min(worst, Math.hypot(peds[i].st.x - e.cx, peds[i].st.y - e.cy)); } });
     expect(worst).toBeGreaterThan(2.9);
