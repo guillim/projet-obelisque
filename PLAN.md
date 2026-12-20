@@ -80,6 +80,7 @@ The owner's current direction (19 Dec): close the visual gap with the AAA open-w
 
 | ID | Idea |
 |---|---|
+| B116 | Multiplayer: since T54 the online lap board (top 5) and the player count show only with `?debug`; bring back a discreet, player-facing version when a server is deployed (T9). | — |
 | B1 | Sounds for footsteps, crowd, impacts on people |
 | B2 | Battle-royale style mode, the owner's second gameplay option after free roam |
 | B3 | Player customisation: choose profile and shirt colour on the start screen |
