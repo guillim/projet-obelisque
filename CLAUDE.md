@@ -57,7 +57,7 @@ Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good;
 **Engineering**
 
 - Three.js is pinned to `0.187.0`. Do not bump it casually.
-- Keep the game a single self-contained HTML file (`vite-plugin-singlefile`). The artifact host blocks WebSocket, so the published page is solo only.
+- Keep the game a single self-contained HTML file (`vite-plugin-singlefile`) that starts and plays on its own. Since 20 Dec (owner's go on T52) it may be followed by an optional HD texture pack fetched after play starts (same origin, versioned names; the game stays on its built-in textures if the pack is missing, slow or unsupported). The artifact host blocks WebSocket, so the published page is solo only.
 - Simulation code in `shared/` must stay deterministic and free of rendering imports; client and server both use it.
 - Before saying something works, run the checks in section 7 and say plainly what was not verified on a real iPhone.
 
