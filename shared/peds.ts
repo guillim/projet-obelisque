@@ -4,7 +4,7 @@ import { PED_ZONES, pushFromProps, WORLD, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
-import { VENDOR } from './crepes';
+import { COUNTER, VENDOR } from './crepes';
 import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -138,13 +138,13 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     else if (p.lead >= 0) {                                                        // en groupe : marche à sa place, à côté du meneur
       const L = peds[p.lead], lx = L.st.x - Math.sin(L.st.h) * p.slot - Math.cos(L.st.h) * 0.15, ly = L.st.y + Math.cos(L.st.h) * p.slot - Math.sin(L.st.h) * 0.15;
       dx = lx - s.x; dy = ly - s.y; const e = Math.hypot(dx, dy);
-      if (e < 0.25) dx = dy = 0; else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, Math.hypot(L.st.vx, L.st.vy) + e * 0.8)); }   // loin de lui (après une poursuite), à toute distance (aucun seuil) : il le rejoint, au petit trot s'il est loin
+      if (e < 0.25) { dx = dy = 0; if (L.wait > 0 && Math.hypot(L.st.vx, L.st.vy) < 0.3) turnTo(s, Math.atan2(L.st.y - s.y, L.st.x - s.x), dt); } else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, Math.hypot(L.st.vx, L.st.vy) + e * 0.8)); }   // loin de lui (après une poursuite), à toute distance (aucun seuil) : il le rejoint, au petit trot s'il est loin
     }
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
     else if (d < 0.8) {
       // Arrivé : petite pause, puis nouvelle destination dans la même zone
       seedCounter = (seedCounter * 1103515245 + 12345 + i) >>> 0; const a = (seedCounter & 0xffff) / 65536, b = ((seedCounter >>> 16) & 0xffff) / 65536;
-      p.tx = z[0] + a * (z[1] - z[0]); p.ty = z[2] + b * (z[3] - z[2]); p.wait = a * 2.5; dx = dy = 0;
+      p.tx = z[0] + a * (z[1] - z[0]); p.ty = z[2] + b * (z[3] - z[2]); p.wait = p.grp >= 0 && Math.hypot(s.x - COUNTER.x, s.y - COUNTER.y) > 14 ? 5 + b * 14 : a * 2.5; dx = dy = 0;   // un groupe s'arrête bavarder (T51) : les autres le regardent
     } else { dx /= d; dy /= d; }
     // S'écarte des joueurs ; presse le pas devant une voiture
     for (let k = 0; k < avoid.length; k++) {

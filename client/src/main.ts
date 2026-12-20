@@ -21,6 +21,7 @@ import { CLOSURE_BOXES, pushFromProps, STATICS, stepClosures, WORLD } from '@sha
 import { buildHeart, buildLabel, buildCoins, buildTagMarker, buildScene } from './scene';
 import { buildFleet, TRAFFIC_COLORS } from './cars';
 import { buildCrepes } from './crepes';
+import { makeGoals, stepGoals, type Mover } from '@shared/but';
 import { inTruck, makeCrepes, seedCrepes, stepCrepes, truckFloor, VENDOR } from '@shared/crepes';
 import { makeCrowd, STAGE, nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { buildConcertView } from './concert';
@@ -118,6 +119,7 @@ const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977
 for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
 const avoid: { x: number; y: number; fast: boolean }[] = [];
 // Camion à crêpes (T26) : file d'attente (shared/crepes.ts, locale comme les promeneurs) et son rendu
+const goals = makeGoals(PED_AMB), movers: Mover[] = [];   // T51 : traverser au passage, regarder un monument ou le concert
 const crepes = makeCrepes(PED_AMB), crepeView = buildCrepes(scene);   // la file ne prend que les promeneurs d'ambiance (le joueur : rang PED_AMB)
 seedCrepes(crepes, peds, PED_AMB);
 // Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
@@ -1009,6 +1011,11 @@ function stepNpcs(): void {
   spontaneous(spontRng, minds, cands, crowdShown, k => k === K_ME, DT);
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
   if (stepCrepes(crepes, peds, crowdShown, pedGo, mode === 'foot' && meBody.down <= 0 && !flying(meBody.fly) ? walker : null, DT, i => minds[i].fr > 0)) ding();   // un ami (T22) suit, il ne fait pas la queue
+  // Buts des promeneurs seuls (T51, après la file du camion : elle a la priorité et les prend avant) : traversée au passage quand aucune voiture n'approche, regard sur un monument ou le concert
+  movers.length = 0;
+  for (const c of cars) movers.push({ x: c.s.x, y: c.s.y, v: Math.hypot(c.s.vx, c.s.vy) });
+  for (const a of ai) movers.push({ x: a.st.x, y: a.st.y, v: Math.hypot(a.st.vx, a.st.vy) });
+  stepGoals(goals, peds, crowdShown, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
 }
 
 function step(): void {
