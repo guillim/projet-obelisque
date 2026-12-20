@@ -46,6 +46,7 @@ const STEPS = [
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
+  { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze
   { name: 't47', cmd: node('t47'), cap: true },   // voiture détaillée : planches qa/t47/ et 8 contrôles
   { name: 'accueil', cmd: node('accueil') },
   { name: 'hud', cmd: node('hud') },

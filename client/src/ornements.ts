@@ -10,6 +10,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { allegory, indexed, nereid, triton } from './sculpture';
 
 export const GOLD = 0xe3a838, BRASS = 0xc39a46, LAMP = 0x252f29, BRONZE = 0x3a4a3c, VERDI = 0x4f7b68, STONE_G = 0x9c9b96, SERP = 0x2c5a45;
+/** T42 : bronze vert sombre des vasques et des urnes des fontaines (« vert antique » des photos). */
+const BRONZE_V = 0x2f4b3d;
 export const MAT = { stone: 0, paint: 0.18, marble: 0.12, bronze: 0.5, gold: 1, glow: 2 };
 
 /** T38 : part du soleil diffusée par l'or (lobe large ajouté à l'or seul, voir `vcMetal`). */
@@ -35,12 +37,13 @@ vcMetal.customProgramCacheKey = () => 'vcMetal';
 aoSol(vcMetal);   // T45 : pied des fûts et des grilles assombri par le sol
 
 export type MP = [geo: THREE.BufferGeometry, color: number, mat: number];
-/** Fusionne des pièces en une géométrie à couleurs de sommets RGBA (A = matière). */
+/** Fusionne des pièces en une géométrie à couleurs de sommets RGBA (A = matière). Couleur < 0 : la pièce porte déjà ses couleurs RGBA. */
 export function mparts(parts: MP[]): THREE.BufferGeometry {
   const col = new THREE.Color();
   return mergeGeometries(parts.map(([geo, c, m]) => {
     const g = geo.index ? geo.toNonIndexed() : geo;
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && (c >= 0 || k !== 'color')) g.deleteAttribute(k);
+    if (c < 0) return g;
     col.setHex(c); const n = g.attributes.position.count, arr = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { arr[i * 4] = col.r; arr[i * 4 + 1] = col.g; arr[i * 4 + 2] = col.b; arr[i * 4 + 3] = m; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 4)); return g;
@@ -74,6 +77,15 @@ function gadroon(pts: [number, number][], seg: number, lobes: number, amp: numbe
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(x, z), k = THREE.MathUtils.clamp((r - r0) / (r1 - r0), 0, 1);
     p.setY(i, p.getY(i) - amp * Math.abs(Math.sin(a * lobes / 2)) * Math.sin(k * Math.PI)); }
   g.computeVertexNormals(); return g;
+}
+/** T42 — godrons de bronze vert sombre à crête dorée (photo du propriétaire : vasques bronze vert, bords et godrons dorés).
+ *  Couleurs RGBA par sommet, six segments par lobe : or sur la seule crête (un sixième du lobe), bronze ailleurs, à passer à `mparts` avec la couleur -1. */
+function gadroonGilt(pts: [number, number][], lobes: number, amp: number): THREE.BufferGeometry {
+  const g = gadroon(pts, lobes * 6, lobes, amp).toNonIndexed(), p = g.attributes.position, c = new Float32Array(p.count * 4);
+  const b = new THREE.Color(BRONZE_V), o = new THREE.Color(GOLD), t = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const crest = Math.abs(Math.sin(Math.atan2(p.getX(i), p.getZ(i)) * lobes / 2)) > 0.9;
+    t.copy(crest ? o : b); c.set([t.r, t.g, t.b, crest ? MAT.gold : MAT.bronze], i * 4); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 4)); return g;
 }
 
 // ---------- Lanternes ----------
@@ -365,17 +377,24 @@ export function fountainMetal(FS: number): { near: () => THREE.BufferGeometry; f
   const fs = (pts: [number, number][]) => pts.map(([r, y]) => [r * FS, y] as [number, number]);
   const P: MP[] = [
     [lathe(fs([[2.1, 0.5], [1.9, 0.9], [1.2, 1.2], [0.9, 2.6], [1.3, 3.4]]), 20), BRONZE, MAT.bronze],
-    [gadroon(fs([[1.3, 3.4], [2.5, 3.6], [4.1, 3.9]]), 40, 20, 0.07), GOLD, MAT.gold],
-    [lathe(fs([[4.1, 3.9], [4.26, 4.0], [4.2, 4.15], [3.6, 4.2]]), 40), 0x5b8673, MAT.bronze],
+    [gadroonGilt(fs([[1.3, 3.4], [2.5, 3.6], [4.1, 3.9]]), 20, 0.07), -1, 0],
+    [lathe(fs([[4.1, 3.9], [4.26, 4.0], [4.2, 4.15]]), 40), GOLD, MAT.gold],                 // lèvre dorée de la vasque basse
+    [lathe(fs([[4.2, 4.15], [3.6, 4.2]]), 40), 0x5b8673, MAT.bronze],
     [lathe(fs([[3.6, 4.2], [1.0, 4.0]]), 20), 0x2e3a33, MAT.bronze],
     [new THREE.TorusGeometry(4.24 * FS, 0.05, 4, 40).rotateX(Math.PI / 2).translate(0, 4.0, 0), GOLD, MAT.gold],
     [lathe(fs([[1.0, 4.0], [0.7, 4.6], [0.55, 5.9], [1.0, 6.3]]), 16), BRONZE, MAT.bronze],
     [lathe(fs([[0.62, 5.2], [0.68, 5.28], [0.6, 5.36]]), 16), GOLD, MAT.gold],
-    [gadroon(fs([[1.0, 6.3], [1.6, 6.42], [2.1, 6.6]]), 28, 14, 0.05), GOLD, MAT.gold],
-    [lathe(fs([[2.1, 6.6], [2.17, 6.7], [2.15, 6.8], [1.6, 6.85]]), 28), 0x5b8673, MAT.bronze],
+    [gadroonGilt(fs([[1.0, 6.3], [1.6, 6.42], [2.1, 6.6]]), 14, 0.05), -1, 0],
+    [lathe(fs([[2.1, 6.6], [2.17, 6.7], [2.15, 6.8]]), 28), GOLD, MAT.gold],                 // lèvre dorée de la vasque haute
+    [lathe(fs([[2.15, 6.8], [1.6, 6.85]]), 28), 0x5b8673, MAT.bronze],
     [lathe(fs([[1.6, 6.85], [0.5, 6.7]]), 16), 0x2e3a33, MAT.bronze],
     [lathe(fs([[0.5, 6.7], [0.35, 7.3], [0.42, 7.6], [0.5, 7.85], [0, 8.0]]), 12), GOLD, MAT.gold],
   ];
+  // T42 : urnes de bronze vert à ceinture et flamme dorées sur les dés de la margelle (les pommes de pin de T16 lisaient comme des œufs sombres)
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + Math.PI / 12, R = 9.85 * FS;
+    P.push([lathe([[0.07, 1.08], [0.05, 1.13], [0.12, 1.22], [0.14, 1.32], [0.1, 1.42], [0.07, 1.45], [0.1, 1.48]], 8).translate(0, 0, R).rotateY(a), BRONZE_V, MAT.bronze],
+      [lathe([[0.141, 1.27], [0.148, 1.3], [0.141, 1.33]], 8).translate(0, 0, R).rotateY(a), GOLD, MAT.gold],
+      [cone(0.05, 0.14, 6, 0, 1.55, R).rotateY(a), GOLD, MAT.gold]); }
   // coquilles dorées au bord de la vasque basse
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P.push([ball(0.12, 0, 0, 0, 1, 0.7, 0.45, 6, 4).translate(0, 3.92, 4.3 * FS).rotateY(a), GOLD, MAT.gold]); }
   const far: THREE.BufferGeometry[] = [], basinFigs: THREE.BufferGeometry[] = [], basinFar: THREE.BufferGeometry[] = [], nearM: [() => THREE.BufferGeometry, THREE.Matrix4][] = [];
@@ -400,8 +419,8 @@ export function fountainMetal(FS: number): { near: () => THREE.BufferGeometry; f
   return { near: () => mergeGeometries([base, ...basinFigs, ...nearM.map(([g, m]) => g().clone().applyMatrix4(m))])!, far: mergeGeometries([base, ...basinFar, ...far])!, mouths };
 }
 
-/** Mur du bassin (Lambert, couleurs RGB) : calcaire chaud à pierres de teinte inégale, coulures, pilastres surmontés de pommes de pin
- *  bronze-vert, médaillons ronds, margelle et paroi intérieure mouillées (plus sombres), fond sombre. Occlusion ambiante dans les
+/** Mur du bassin (Lambert, couleurs RGB) : calcaire chaud à pierres de teinte inégale, coulures, pilastres surmontés de dés (les urnes
+ *  de bronze sont dans `fountainMetal`), médaillons ronds, margelle et paroi intérieure mouillées (plus sombres), fond sombre. Occlusion ambiante dans les
  *  couleurs de sommet (revue T7) : pied du mur et bande sous la margelle en surplomb (un rang de sommets de plus à 0,66 m la borne). */
 export function basinGeo(FS: number): THREE.BufferGeometry {
   const col = new THREE.Color(), stone = new THREE.Color(0xd9c8a3), wet = new THREE.Color(0x8c8270), floor = new THREE.Color(0x46524b);
@@ -423,7 +442,7 @@ export function basinGeo(FS: number): THREE.BufferGeometry {
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6 + Math.PI / 12, R = 9.76 * FS;
     parts.push([box(0.44, 0.64, 0.14, 0, 0.53, R + 0.05).rotateY(a), 0xe0d0ac], [box(0.54, 0.08, 0.2, 0, 0.82, R + 0.05).rotateY(a), 0xd6c6a0]);
-    parts.push([box(0.3, 0.08, 0.3, 0, 1.04, 9.85 * FS).rotateY(a), 0xcbbb96], [new THREE.SphereGeometry(0.075, 6, 5).scale(1, 1.8, 1).translate(0, 1.2, 9.85 * FS).rotateY(a), 0x3d4b3c]);
+    parts.push([box(0.3, 0.08, 0.3, 0, 1.04, 9.85 * FS).rotateY(a), 0xcbbb96]);   // dé de la margelle ; l'urne est en bronze (`fountainMetal`, T42)
     const b = a + Math.PI / 12;
     parts.push([new THREE.CylinderGeometry(0.18, 0.2, 0.04, 12, 1, true).rotateX(Math.PI / 2).translate(0, 0.52, R + 0.02).rotateY(b), 0xc4b18b]);
     parts.push([new THREE.CircleGeometry(0.18, 12).translate(0, 0.52, R + 0.04).rotateY(b), 0xd2c19b]);
@@ -454,11 +473,12 @@ export function curtainGeo(FS: number): THREE.BufferGeometry {
   ].map(g => { g.deleteAttribute('normal'); return g; }))!;
 }
 
-/** Texture des nappes : filets verticaux clairs, irréguliers, sur fond transparent (répétée et défilante). */
+/** Texture des nappes : filets verticaux clairs, irréguliers, sur fond presque transparent (répétée et défilante).
+ *  T42 : voile de fond 0,32 → 0,12 ; les photos montrent des nappes minces à travers lesquelles on voit le bronze et l'or. */
 export function curtainTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d')!;
   let seed = 5; const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  g.fillStyle = 'rgba(220,236,240,0.32)'; g.fillRect(0, 0, 64, 128);
+  g.fillStyle = 'rgba(220,236,240,0.12)'; g.fillRect(0, 0, 64, 128);
   for (let i = 0; i < 90; i++) { const x = r() * 64, y = r() * 128, l = 10 + r() * 50, a = 0.25 + r() * 0.6;
     const gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(x, y, 1 + r() * 2.5, l); if (y + l > 128) g.fillRect(x, y - 128, 1 + r() * 2.5, l); }
