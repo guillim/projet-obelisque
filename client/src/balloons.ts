@@ -43,6 +43,8 @@ export interface BalloonFx {
   /** Le ballon tenu en (x, y, alt) est lâché : il s'envole seul. */
   release(x: number, y: number, alt: number, t: number): void;
   end(t: number): void;
+  /** Remise à zéro (banc de test chaud, T63) : plus aucun ballon lâché en vol. */
+  vider(): void;
   /** Tests : nombre de ballons dessinés. */
   count(): number;
 }
@@ -86,6 +88,7 @@ export function buildBalloons(scene: THREE.Scene, spots: readonly [number, numbe
     },
     hold(x, y, alt, t) { put(x, y, groundSmooth(x, y) + alt + HAND, t / 1000, x * 0.7, 0.05); },
     release(x, y, alt, t) { floaters.push({ x, y, z: groundSmooth(x, y) + alt + HAND, t0: t, ph: x * 0.7 }); },
+    vider() { floaters.length = 0; },
     end(t) {
       for (let k = floaters.length - 1; k >= 0; k--) {
         const f = floaters[k], a = (t - f.t0) / 1000;

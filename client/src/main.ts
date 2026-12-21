@@ -2,3 +2,5 @@
 // (etat, monde, registre des actions, domaines, actions, pas, rendu et interface, boucle, accueil, crochets ; vérifié par
 // test/jeu-domaines.test.ts), si bien que monde s'évalue en premier et que les objets Three.js naissent dans le même ordre.
 import './jeu/crochets';
+// T63 : window.__game.remise() pour le banc chaud (test/chaud.mjs)
+import './jeu/remise';
