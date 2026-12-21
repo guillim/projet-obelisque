@@ -34,6 +34,7 @@ const STEPS = [
   { name: 'ballon', cmd: node('ballon') },
   { name: 'ami', cmd: node('ami') },
   { name: 'calin', cmd: node('calin') },
+  { name: 't5', cmd: node('t5') },   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)
   { name: 'crepes', cmd: node('crepes') },
   { name: 'but', cmd: node('but') },
   { name: 't43', cmd: node('t43') },
