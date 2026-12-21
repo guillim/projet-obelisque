@@ -194,6 +194,7 @@ The owner's current direction (19 Dec): close the visual gap with the AAA open-w
 | B119 | `t44` step exceeds the 20 min cap of `check.mjs` under load (passes alone in 24 min): raise its cap or make it faster. | todo |
 | B121 | T48: at the 45 m switch the arcade interiors change tone (far: blue-black top, red-brown doors; near: uniform warm brown) — match the far level's tones to the near ones |
 | B122 | `client/test/t48.mjs` waits for 4 HD pack files while pack v3 has fewer, so each run spends 120 s timing out — read the expected count from `hd.ts` |
+| B123 | `demarrage` "ombre remise"/"ombre coupée" phases flaky under full-check load (lot 4: fail, fail on another phase, then 35/35). Make the shadow toggle phases wait for a settled frame instead of timing. | todo |
 
 ## Done
 - T42 (20 déc) : passe ressemblance (granit gris, vasques bronze vert) ; `ressemblance.mjs`. Ligne complète dans `PLAN-archive.md`.
@@ -246,6 +247,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log
 
+- 21 Dec — orchestrator — artifact `3b23d199…` updated with lot 4 (cd4f062: T46, T48). Full check 42/44: `t44` timeout (B119) and `demarrage` flaky under load (B123), both pass alone.
 - 21 Dec — orchestrator — artifact `3b23d199…` updated with lot 3 (60d746b: T44, T50, T55; HD pack v3, 3 files, old v2 files removed). Full check 42/43: only `t44` hit the 20 min step cap under load; rerun alone it passed (24 min). Raise its cap or split it (B119).
 - 20 Dec — builder-visual — T49 on `t49-mouvement` (from a35d855): speed field of view eased, tyre smoke and wheel dust for every car in one instanced mesh (the 36 sprites are gone: 119 → 109 draw calls in a skid), wind in crowns and grass, impact shake as a short damped wave; new check step `mouvement` (45 checks, 34 fail on the parent); frame time within ±2.4 % over two paired runs; not verified on iPhone; backlog B110–B112 (renumbered at the merge of T39). Review fixes the same day: field of view back to the former law (only eased), shake law so small hits are felt, `fx.skid` removed.
 - 19 Dec — builder-visual — T36–T37 review fixes on `t36-soleil`: stretched, darker blob shadows for people and cars without a dynamic shadow (also when the perf guard cuts it), lamps and tail lights off by day, December leftovers removed (wheel, puddle outline, wetness channel: GPU 89.8 → 87.9 MB), shade and baked shadows near neutral, fewer clouds; `saison` 10 checks; `--fast` and 12 touched steps ok; full check left for the merge.
