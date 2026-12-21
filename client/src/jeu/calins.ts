@@ -14,13 +14,14 @@ import { VENDOR } from '@shared/crepes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, DT, el, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, balloons, cars, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import { busy, canAct, knockKey } from './plaquage';
-import { NPC_BLEND, npcReact, promote, remotes } from './pnj';
-import { nearBal, nearPlayer, nearSpec, setNearBal, setNearPlayer } from './pas';
-import { lerpAngle, setShake } from './rendu';
-import { nowMs } from './boucle';
+import { NPC_BLEND } from './pnj';
+import { setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
+import { npcReact } from './emoticones';
+import { remotes } from './reseau';
+import { promote } from './foule';
 
 // --- Autres joueurs ---
 interface RemoteVisual { slot: number; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number }
@@ -153,7 +154,6 @@ export function hug(): void {
   if (nearPlayer === SPEC_HUG) { const p = promote(nearSpec); if (p < 0) return; setNearPlayer(PEDK(p)); }   // spectateur du concert : il sort de la foule
   if (pedOfHug(nearPlayer) >= 0) onHug(net.id, nearPlayer); else sendHug(nearPlayer);   // les promeneurs le rendent eux-mêmes (npc.ts)
 }
-el('hug').addEventListener('click', hug);
 // Ballon cœur (T25) : je l'attrape au poteau ; il me soulève (shared/balloon.ts). Les autres joueurs voient sa disparition.
 export function grabBalloon(): void {
   if (mode !== 'foot' || nearBal < 0 || !canAct() || flying(meBody.fly)) return;
@@ -180,4 +180,3 @@ net.onBalloon = (i, w, x, y) => {
 // Prise refusée (quelqu'un d'autre l'a eue d'abord) : je lâche aussitôt, à peine décollé, et retombe sur mes pieds
 net.onBalloonNo = (_i, pi) => { if (pi < 0 && holding(meBody.fly)) meBody.z = Math.max(meBody.z, endFlight(meBody.fly)); };
 net.onBalloons = l => l.forEach((v, i) => { if (i < balloons.left.length) balloons.left[i] = v; });
-el('balloon').addEventListener('pointerdown', e => { e.preventDefault(); grabBalloon(); });

@@ -4,9 +4,9 @@ import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shar
 import { initInput } from '../input';
 import { muteAudio, unlockAudio } from '../audio';
 import { connect, disconnect, net } from '../net';
-import { canvas, el, me, myProfile } from './monde';
+import { canvas, el, me, myProfile, startEl } from './monde';
 
-export const startEl = el('start'), pseudoEl = el('pseudo') as HTMLInputElement, pseudoMsg = el('pseudoMsg'), lienMsg = el('lienMsg');
+const pseudoEl = el('pseudo') as HTMLInputElement, pseudoMsg = el('pseudoMsg'), lienMsg = el('lienMsg');
 export const helloMsg = () => ({ name: me.name, color: me.color, pf: myProfile });
 const JOIN_WAIT = 5000;                  // ms : sans réponse d'un serveur au bout de ce délai, on le dit et on propose le solo
 let joinPoll = 0, joinTo = 0;

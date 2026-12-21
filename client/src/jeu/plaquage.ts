@@ -1,5 +1,5 @@
 // Plaquage au sol à deux et prise (T28) : ancrage, caméra du duo, décisions.
-import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike, takeBtn } from './coups';
+import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike } from './coups';
 import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
 import { sightBlocked } from '@shared/walker';
@@ -19,12 +19,14 @@ import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, 
 import { releaseAll } from '../input';
 import { thud, slap, smack, tumble, whoosh } from '../audio';
 import { net, sendNpc, sendTake, sendChoke, sendState } from '../net';
-import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world } from './monde';
+import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world, crowdShown } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, hugRelay, lulled, myHits, onHug, PEDK, rescueMe, ridOfKey, RK } from './calins';
-import { NPC_BLEND, npcReact, promote, remotes, specSkip } from './pnj';
-import { footYaw, lerpAngle, setShake, shake } from './rendu';
-import { crowdShown, nowMs } from './boucle';
+import { NPC_BLEND } from './pnj';
+import { nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
+import { npcReact } from './emoticones';
+import { remotes } from './reseau';
+import { specSkip, promote } from './foule';
 
 export const duos: Duo[] = [];
 export const duoOf = (k: number): Duo | undefined => { for (const d of duos) if (d.from === k || d.to === k) return d; return undefined; };
@@ -249,7 +251,6 @@ net.onChoke = from => {
   const d = duoOf(keyOfRemote(from)); if (!d || d.pe >= 0 || from === net.id) return;
   d.pe = Math.max(DUO_SOL, duoEl(d)); safeUntil.set(ridOfKey(d.to), d.t0 + (duoFreeAt(d.pe) + TAKE_RISE + TAKE_IMMUNE) * 1000);
 };
-takeBtn.addEventListener('pointerdown', e => { e.preventDefault(); takedown(); });
 // Un promeneur a agi sur un autre joueur (sur son téléphone, qui fait autorité sur son propre corps) : mon promeneur i rejoint la pose
 // annoncée et joue le même geste ; la réaction du joueur (recul, chute) arrive par ses instantanés.
 net.onNpc = (from, i, k, c, r, x, y, h) => {

@@ -1,5 +1,5 @@
 // Modes à pied / en voiture : entrer, sortir, prendre une voiture de la circulation.
-import { ai, aiColor, aiModel, body, cars, carSrc, el, exitBtn, fade, fleetColors, fleetModels, meBody, minds, PED_N, pedSt, TEST, TOUCH_MS, walker, world, wPrev } from './monde';
+import { ai, aiColor, aiModel, body, cars, carSrc, fade, fleetColors, fleetModels, meBody, minds, PED_N, pedSt, TEST, TOUCH_MS, walker, world, wPrev } from './monde';
 import { makeCar, type CarState } from '@shared/car';
 import { pickSpare } from '@shared/proto';
 import { WALKER_R } from '@shared/walker';
@@ -11,10 +11,8 @@ import { claim, claimAi, net, sendProp, sendRelease, sendState } from '../net';
 import { lulled } from './calins';
 import { K_ME } from './coups';
 import { busy } from './plaquage';
-import { remotes } from './pnj';
-import { nearCar } from './pas';
-import { setCamH, setFootYaw } from './rendu';
-import { nowMs } from './boucle';
+import { nearCar, setCamH, nowMs, setFootYaw } from './etat';
+import { remotes } from './reseau';
 
 export let mode: 'foot' | 'car' = 'foot';
 export let driving = -1;
@@ -92,5 +90,3 @@ export function exitCar(): void {
     leaveCarTo(c.x + spot[0], c.y + spot[1], c.h);
   });
 }
-el('enter').addEventListener('click', enterCar);
-exitBtn.addEventListener('click', exitCar);

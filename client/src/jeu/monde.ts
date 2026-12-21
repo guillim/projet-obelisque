@@ -25,7 +25,7 @@ import { buildPeople } from '../people';
 import { cam } from '../tuning';
 import { flap, honk } from '../audio';
 import { net } from '../net';
-import { crowdShown, nowMs } from './boucle';
+import { nowMs } from './etat';
 
 performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
 export const TEST = location.hash === '#test';
@@ -70,6 +70,7 @@ export function resize(): void {
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
 
 export const el2 = (id: string) => document.getElementById(id)!;
+export const startEl = el2('start');
 // --- État de jeu ---
 interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number }
 export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0 }));
@@ -117,10 +118,15 @@ export const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Ar
 export const shown = (i: number) => pedOn[i] === 1;
 export function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < PED_AMB ? (i < crowdShown ? 1 : 0) : promo[i - PED_AMB] >= 0 ? 1 : 0; }
 export const specPos = Array.from({ length: crowd.n }, (_, i) => ({ x: crowd.hx[i], y: crowd.hy[i] }));
-                                  // personnes d'ambiance affichées (T39 ; garde-fou : un tiers)
+// Promeneurs, spectateurs et personnes d'ambiance affichés (le garde-fou de fluidité les réduit à 12, 60 et un tiers ; boucle.ts)
+export let crowdShown = PED_AMB;
+export function setCrowdShown(v: number): void { crowdShown = v; }
+export let ambShown = crowd.n - SPEC_N;
+export function setAmbShown(v: number): void { ambShown = v; }
 export const vie = buildStreetLife(scene);                   // trottinettes, pigeons (T39)
 vie.onTakeoff = d => flap(1 - d / 30);              // bruit d'ailes, éteint à 30 m
-                               // spectateurs affichés (garde-fou de fluidité : 60)
+export let specShown = SPEC_N;
+export function setSpecShown(v: number): void { specShown = v; }
 export const honkAt = new Float64Array(AI_N);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
 export const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);

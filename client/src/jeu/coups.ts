@@ -17,9 +17,11 @@ import { net, sendKick, sendNpc, sendPunch, sendState } from '../net';
 import { el2, meBody, minds, npcTrace, PED_AMB, PED_N, peds, pedSt, shown, specPos, walker } from './monde';
 import { mode, myState } from './voiture';
 import { canAct, duoOf } from './plaquage';
-import { npcReact, npcReady, promoteFor, remotes, specSkip } from './pnj';
-import { setShake, shake } from './rendu';
-import { nowMs } from './boucle';
+import { npcReady } from './pnj';
+import { nowMs, setShake, shake } from './etat';
+import { npcReact } from './emoticones';
+import { promoteFor, specSkip } from './foule';
+import { remotes } from './reseau';
 
 // --- Gestes entre personnes : coup de poing, coup de pied et plaquage ---
 // Règle : tout le monde frappe et reçoit de la même façon (moi, les autres joueurs, les promeneurs). Les règles et les effets
@@ -115,7 +117,6 @@ net.onPunch = (from, to, k, dx, dy, c) => {
   if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); rescueMe(RK(from)); } }
   else { acts.set(to, [reactAct(false, c, k), nowMs]); if (from === net.id) { smack(0.8); setShake(Math.max(shake, 0.3)); } }
 };
-punchBtn.addEventListener('pointerdown', e => { e.preventDefault(); punch(); });
 
 // Coup de pied (T20) : même cible que le coup de poing (devant soi, debout, non protégée), portée 1,6 m (+ un pas de 0,5 m), délai 1,2 s ;
 // la cible recule de 1,8 m, ou tombe si elle titubait déjà. Mêmes règles pour tous (shared/kick.ts) ; entre joueurs, le serveur vérifie et relaie.
@@ -137,7 +138,6 @@ net.onKick = (from, to, k, dx, dy, c) => {
   if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c, true); rescueMe(RK(from)); } }
   else { acts.set(to, [reactAct(true, c, k), nowMs]); if (from === net.id) { smack(1); setShake(Math.max(shake, 0.5)); } }
 };
-kickBtn.addEventListener('pointerdown', e => { e.preventDefault(); kick(); });
 
 // --- Plaquage au sol à deux (T28, venu de main) : l'auteur saisit la cible, l'amène au sol et la contrôle (clips prise_a/prise_b,
 // tools/anim/prise.py) ; pendant les 2 s au sol, une seconde pression (ÉTRANGLER) lance l'étranglement : la personne tenue tape trois fois au
