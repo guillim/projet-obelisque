@@ -2,4 +2,5 @@
 // son prédécesseur, si bien qu'ils s'évaluent dans l'ordre de l'ancien main.ts : monde, voiture, câlins,
 // coups, plaquage, pnj, pas, hud, rendu, boucle, accueil, crochets.
 import './jeu/crochets';
-import './jeu/remise';   // T63 : window.__game.remise() pour le banc chaud
+// T63 : window.__game.remise() pour le banc chaud (test/chaud.mjs)
+import './jeu/remise';
