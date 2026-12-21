@@ -10,12 +10,12 @@ import { befriend, friendOf, unfriend } from '@shared/friend';
 import { aloft, flying } from '@shared/balloon';
 import { EV_TAKEN } from '@shared/emote';
 import { STATICS, WORLD } from '@shared/world';
-import { inTruck, VENDOR } from '@shared/crepes';
+import { VENDOR } from '@shared/crepes';
 import { ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, type Pose } from '../people';
 import { punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { KICK_IMPACT, KICK_REACH, KICK_STEP } from '@shared/kick';
 import { pickTakeTarget, takeable, TAKE_CD, TAKE_GRAB, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE, TAKE_SAFE_NET } from '@shared/takedown';
-import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, duoAim, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
+import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, takeAnchor, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
 import { releaseAll } from '../input';
 import { thud, slap, smack, tumble, whoosh } from '../audio';
 import { net, sendNpc, sendTake, sendChoke, sendState } from '../net';
@@ -37,8 +37,7 @@ let duoRng = 777;
 const duoRnd = () => { duoRng = (duoRng * 1664525 + 1013904223) >>> 0; return duoRng / 4294967296; };
 // Ancrage de la prise : dans l'axe de l'attaque s'il y a la place d'aller au sol (décor, mobilier debout, voitures, bord de carte), sinon en tournant autour de la cible
 function duoAnchor(sx: number, sy: number, tx: number, ty: number, th: number): DuoAnchor | null {
-  if (inTruck(tx, ty) || inTruck(sx, sy)) return null;                           // dans le camion à crêpes (T26) : pas la place
-  return duoAim(sx, sy, tx, ty, th, allCarStates, propDiscs(world.props, duoDiscs));
+  return takeAnchor(sx, sy, tx, ty, th, allCarStates, propDiscs(world.props, duoDiscs));   // camion à crêpes : refusé (shared/duo.ts)
 }
 // Départ, pour tous les corps : la cible et l'auteur cessent tout geste ; réactions (amis, riposte, groupe, émoji) comme pour un coup
 function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {

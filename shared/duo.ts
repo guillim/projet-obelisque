@@ -4,6 +4,7 @@
 // Non violent : la prise se termine toujours par l'abandon (trois tapes au sol) et le relâchement ; personne n'est blessé ni ne perd connaissance.
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from './car';
 import { STATICS, WORLD } from './world';
+import { inTruck } from './camion';
 
 // Repères de la séquence, en images à DUO_SEQ.fps : ils doivent être ceux de ANIM.prise (tools/anim/prise.py) ; un test vitest les compare.
 // a0 : départ de l'auteur (m devant la cible, sur l'axe de l'attaque) ; ra : racine de l'auteur pendant l'amenée ; a1 : où il finit debout (x, z, cap en degrés) ;
@@ -86,6 +87,11 @@ export function duoAim(sx: number, sy: number, tx: number, ty: number, th: numbe
     if (duoFits(tx, ty, c, s, sx, sy, DUO_DIMS, cars, props)) return { ox: tx, oy: ty, h, c, s, sx, sy, dh: wrap(th - (h + Math.PI)) };
   }
   return null;
+}
+// Ancrage d'une prise lancée en jeu, pour tout corps : refusée dans le camion à crêpes (T26, pas la place d'aller au sol), sinon duoAim.
+export function takeAnchor(sx: number, sy: number, tx: number, ty: number, th: number, cars: readonly CarLike[], props: readonly Disc[]): DuoAnchor | null {
+  if (inTruck(tx, ty) || inTruck(sx, sy)) return null;
+  return duoAim(sx, sy, tx, ty, th, cars, props);
 }
 // Mobilier en disques pour duoFits (une barrière : des disques le long de son segment) ; renversé : ignoré
 export function propDiscs(props: readonly { x: number; y: number; r: number; l: number; h: number; down: boolean }[], out: Disc[]): Disc[] {

@@ -1,7 +1,7 @@
 // Coups de poing et de pied entre personnes, mêmes règles pour tous (T44 : coups variés).
 import { dropFriend, hugged, lulled, myHits, PEDK, rescueMe, RK } from './calins';
 import { type Ped } from '@shared/peds';
-import { beginKick, beginPunch, canKick, canPunch } from '@shared/actor';
+import { beginKick, beginPunch, canKick, canPunch, impactLands } from '@shared/actor';
 import { A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, onPunched, rally, RALLY_RANGE, type Mind } from '@shared/npc';
 import { friendOf } from '@shared/friend';
 import { aloft, BAL_REACH_Z } from '@shared/balloon';
@@ -9,7 +9,7 @@ import { EV_PUNCHED } from '@shared/emote';
 import { ACT_BODY, ACT_CROSS, ACT_FALL, ACT_HIT_BEND, ACT_HIT_CHEST, ACT_HIT_CHIN, ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_LEG, ACT_HIT_RIGHT, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_UPPER, actDuration } from '../people';
 import { makeMoves, nextKick, nextPunch, reactOf, variant, type Moves } from '@shared/coups';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
-import { applyKick, countKick, KICK_IMPACT, KICK_REACH, pickKickTarget } from '@shared/kick';
+import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
 import { type DuoAnchor } from '@shared/duo';
 import { releaseAll } from '../input';
 import { thud, smack, whoosh } from '../audio';
@@ -90,7 +90,7 @@ export function stepImpacts(): void {
   for (let j = impacts.length - 1; j >= 0; j--) {
     const m = impacts[j]; if (nowMs < m.at) continue; impacts.splice(j, 1);
     const a = bodyOf(m.from), b = bodyOf(m.to), d = Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) || 1;
-    if (!punchable(b) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot') || d > (m.kick ? KICK_REACH : PUNCH_REACH) + 0.6) { whoosh(0.8); continue; }
+    if (!impactLands(a, b, m.kick) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot')) { whoosh(0.8); continue; }
     const dx = (b.st.x - a.st.x) / d, dy = (b.st.y - a.st.y) / d;
     receivePunch(m.from, m.to, m.kick ? countKick(b.pc, b.stag > 0, nowMs / 1000) : countPunch(b.pc, nowMs / 1000), dx, dy, m.c, m.kick);
   }
