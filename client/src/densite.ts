@@ -6,7 +6,9 @@
 // Tout est généré ici : aucune marque.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundAt, inWorld, lanePoint, LANES, PARKED, SCOOTERS, STATICS, surfaceAt, WORLD } from '@shared/world';
+import { groundAt, lanePoint, LANES, PARKED, SCOOTERS, surfaceAt, WORLD } from '@shared/world';
+import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks } from '@shared/pigeons';
+export { fleeBonus } from '@shared/pigeons';
 
 type G = CanvasRenderingContext2D;
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -114,20 +116,6 @@ export interface StreetLife {
   /** Tests : état des volées ([x, y] du point où elles sont posées ou vont se poser, en vol ou non, [ox, oy] leur autre point d'appui) et nombre de pigeons. */
   flocks(): { x: number; y: number; flying: boolean; ox: number; oy: number }[]; birds: number;
 }
-// FLEE_R : la volée fuit le joueur à cette distance de son centre (plus loin s'il court) ; FLEE_P : elle fuit aussi un promeneur, une
-// personne d'ambiance ou un autre joueur (les pigeons sont posés jusqu'à 2,7 m du centre : à 0,8 m du bord de la volée) ; CALME : elle
-// ne se pose jamais à moins de 2 m de quelqu'un (2,7 + 2 m du centre).
-// Qui court fait fuir de plus loin (propriétaire, 20 déc.) : fleeBonus. Une voiture fait fuir la volée qu'elle atteindrait dans la
-// seconde (CAR_R du centre, CAR_T s d'avance) : 6 m à l'arrêt, 18 m devant elle à 12 m/s, rien si elle passe au large sur sa file.
-const FLOCKS = 6, FLEE_R = 4.2, FLEE_P = 3.5, CALME = 4.7, FLIGHT = 3.2, CAR_R = 6, CAR_T = 1;
-interface Mover { x: number; y: number; vx?: number; vy?: number }
-/** Marge de fuite (m) devant quelqu'un qui va à v m/s : rien au pas (jusqu'à 1,8 m/s), +1,5 m par m/s au-delà, +6 m au plus (5,8 m/s). */
-export function fleeBonus(v: number): number { return Math.min(6, Math.max(0, (v - 1.8) * 1.5)); }
-/** Distance (m) du point (x, y) au trajet de la voiture c dans les CAR_T secondes qui viennent. */
-function carDist(c: Mover, x: number, y: number): number {
-  const ux = (c.vx ?? 0) * CAR_T, uy = (c.vy ?? 0) * CAR_T, l2 = ux * ux + uy * uy, k = l2 > 1e-6 ? Math.min(1, Math.max(0, ((x - c.x) * ux + (y - c.y) * uy) / l2)) : 0;
-  return Math.hypot(c.x + ux * k - x, c.y + uy * k - y);
-}
 export function buildStreetLife(scene: THREE.Scene): StreetLife {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
   const T = new THREE.Matrix4();
@@ -139,18 +127,8 @@ export function buildStreetLife(scene: THREE.Scene): StreetLife {
     row.parts.push(scooterGeo(TINTS[Math.floor(i / 4) % 3]).applyMatrix4(T.makeRotationY(h).setPosition(x, groundAt(x, y), -y))); });
   for (const row of rows) { const m = new THREE.Mesh(mergeGeometries(row.parts)!, mat); m.castShadow = false;   /* ombre de contact peinte au sol : pas de passe d'ombre de plus */ m.matrixAutoUpdate = false; scene.add(m); }
 
-  // Volées de pigeons : deux points d'appui par volée (hors chaussée, à 5 m des files au moins par construction des dallages
-  // retenus, loin de tout objet fixe) ; dérangée, la volée s'envole vers l'autre.
-  const r = rng(4107), free = (x: number, y: number) => inWorld(x, y, 6) && [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([dx, dy]) => { const sf = surfaceAt(x + dx, y + dy); return sf === 'plaza' || sf === 'island' || sf === 'block'; })
-    && STATICS.every(s => Math.hypot(s.x - x, s.y - y) > (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 3.2);
-  interface Flock { a: [number, number]; b: [number, number]; at: 0 | 1; t0: number; i0: number; n: number; live: boolean; ga: number; gb: number; vu: boolean }
-  const flocks: Flock[] = [], off: number[] = [];
-  for (let tries = 0; tries < 4000 && flocks.length < FLOCKS; tries++) {
-    const x = (r() * 2 - 1) * WORLD.halfW, y = (r() * 2 - 1) * WORLD.halfH, a = r() * 2 * Math.PI, d = 13 + r() * 10, bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d;
-    if (!free(x, y) || !free(bx, by) || flocks.some(f => Math.hypot(f.a[0] - x, f.a[1] - y) < 26 || Math.hypot(f.b[0] - x, f.b[1] - y) < 14 || Math.hypot(f.a[0] - bx, f.a[1] - by) < 14)) continue;
-    const n = 11 + Math.floor(r() * 6); flocks.push({ a: [x, y], b: [bx, by], at: 0, t0: -100, i0: off.length / 4, n, live: true, ga: groundAt(x, y), gb: groundAt(bx, by), vu: false });   // dallage plat à 3 m à la ronde : une hauteur par point d'appui
-    for (let k = 0; k < n; k++) { const rr = 0.4 + Math.sqrt(r()) * 2.3, aa = r() * 2 * Math.PI; off.push(Math.cos(aa) * rr, Math.sin(aa) * rr, r() * 2 * Math.PI, r()); }
-  }
+  // Volées de pigeons (simulation dans shared/pigeons.ts) : un seul maillage instancié
+  const { flocks, off } = makeFlocks();
   const N = off.length / 4, im = new THREE.InstancedMesh(pigeonGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, N));
   im.count = N; im.frustumCulled = false; im.castShadow = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
   const M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YZX'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
@@ -177,39 +155,10 @@ export function buildStreetLife(scene: THREE.Scene): StreetLife {
     birds: N, onTakeoff: null,
     flocks: () => flocks.map(f => { const q = f.at ? f.b : f.a, o = f.at ? f.a : f.b; return { x: q[0], y: q[1], flying: f.live, ox: o[0], oy: o[1] }; }),
     update(t, cam, foc, cars, near, drive = false) {
-      // Où se poser : l'autre point d'appui, sinon un point à 7 m autour de lui, sinon à 9 m autour du point quitté ; jamais près de
-      // quelqu'un (CALME), du joueur, d'une autre volée, d'un objet fixe ou d'une chaussée. Aucun : null.
-      const rMoi = drive ? CAR_R : FLEE_R + fleeBonus(Math.hypot(foc.vx ?? 0, foc.vy ?? 0));   // portée de fuite devant le joueur
-      const landing = (f: Flock): [number, number] | null => {
-        const cur = f.at ? f.b : f.a, other = f.at ? f.a : f.b;
-        for (let k = 0; k < 17; k++) {
-          const c = k < 9 ? other : cur, d = k === 0 ? 0 : k < 9 ? 7 : 9, a = k * Math.PI / 4 + 0.4, x = c[0] + Math.cos(a) * d, y = c[1] + Math.sin(a) * d;
-          if ((k && !free(x, y)) || (near && near(x, y, CALME, true)) || (drive ? carDist(foc, x, y) : Math.hypot(foc.x - x, foc.y - y)) < rMoi + 2) continue;
-          if (flocks.some(o => o !== f && (Math.hypot(o.a[0] - x, o.a[1] - y) < 10 || Math.hypot(o.b[0] - x, o.b[1] - y) < 10))) continue;
-          return [x, y];
-        }
-        return null;
-      };
-      const moveTo = (f: Flock, d: [number, number], fly: boolean) => {
-        if (fly) { const q = f.at ? f.b : f.a; f.at = f.at ? 0 : 1; f.t0 = t; vie.onTakeoff?.(Math.hypot(foc.x - q[0], foc.y - q[1])); }
-        if (f.at) { f.b = d; f.gb = groundAt(d[0], d[1]); } else { f.a = d; f.ga = groundAt(d[0], d[1]); }
-      };
+      stepFlocks(flocks, t, foc, cars, near, drive, vie.onTakeoff);
       const cx = cam.position.x, cy = -cam.position.z; let used = 0;
       frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       for (const f of flocks) {
-        const q = f.at ? f.b : f.a, flying = t - f.t0 < FLIGHT * 1.1 + 0.5;
-        if (!flying) {
-          let scare = (drive ? carDist(foc, q[0], q[1]) : Math.hypot(foc.x - q[0], foc.y - q[1])) < rMoi;
-          if (!scare) for (const c of cars) if (Math.abs(c.st.x - q[0]) < 24 && carDist(c.st, q[0], q[1]) < CAR_R) { scare = true; break; }
-          if (!f.vu) {
-            // première image : une volée créée à côté de quelqu'un qui se tient là change de place, sans vol
-            f.vu = true; if (near && near(q[0], q[1], CALME)) { const d = landing(f); if (d) moveTo(f, d, false); }
-          } else if (scare || (near && near(q[0], q[1], FLEE_P, true))) {
-            // dérangée par le joueur ou une voiture, elle part toujours ; par un passant, seulement si elle a où se poser
-            const d = landing(f); if (d) moveTo(f, d, true); else if (scare) moveTo(f, f.at ? f.a : f.b, true);
-          }
-        }
-        f.live = t - f.t0 < FLIGHT * 1.1 + 0.5;
         // dessinée à moins de 50 m et dans le champ (en vol : sphère autour du trajet) ; au-delà, un pigeon fait moins de trois pixels
         const p2 = f.at ? f.b : f.a, p1 = f.at ? f.a : f.b; ball.center.set(f.live ? (p1[0] + p2[0]) / 2 : p2[0], 2, f.live ? -(p1[1] + p2[1]) / 2 : -p2[1]); ball.radius = f.live ? 18 : 5;
         if (Math.hypot(p2[0] - cx, p2[1] - cy) < 50 && frustum.intersectsSphere(ball)) { place(f, t, used); used += f.n; }
