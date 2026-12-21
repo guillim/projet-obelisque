@@ -17,6 +17,7 @@ import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
 import { OMBRE_CENTRE, OMBRE_RGB, SH } from './soleil';
 import { hdInscrire, hdMonu, hdMurShader } from './hd';
 import { aoSol, TACHE, taches } from './contact';
+import { buildJardins, peindreCaniveaux, peindreSolVie, TROTTOIRS } from './sol-vie';
 import { basinGeo, candelabra, candelabraFar, consoleLantern, curtainGeo, curtainTexture, fountainMetal, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
 
 const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
@@ -110,12 +111,7 @@ function groundTextures(maxSize: number): Groundmaps {
     }; };
   const M = ctx(gm, MW, MH), Pp = ctx(gp, MW, MH), tufts: Groundmaps['tufts'] = [], portees: Portee[] = [];
   const SETT = '#ff0000', SLAB = '#00ff00', ASPH = '#0000ff', GRAVEL = '#000000';
-  const walks: [number, number, number, number][] = [
-    [-WORLD.halfW, -EDGE.royaleHalf, EDGE.north, WORLD.halfH], [EDGE.royaleHalf, WORLD.halfW, EDGE.north, WORLD.halfH],
-    [-WORLD.halfW, -EDGE.bridgeHalf, -WORLD.halfH, EDGE.south], [EDGE.bridgeHalf, WORLD.halfW, -WORLD.halfH, EDGE.south],
-    [EDGE.east, WORLD.halfW, EDGE.gateHalf, WORLD.halfH], [EDGE.east, WORLD.halfW, -WORLD.halfH, -EDGE.gateHalf],
-    [-WORLD.halfW, EDGE.west, EDGE.avenueHalf, WORLD.halfH], [-WORLD.halfW, EDGE.west, -WORLD.halfH, -EDGE.avenueHalf],
-  ];
+  const walks = TROTTOIRS;
   const onRoad = (x: number, y: number) => surfaceAt(x, y) === 'road' && !inPolyXY(ASPHALT_SO, x, y);
   // Rustines (tranchées rebouchées) et pavés affaissés : tirés une fois, partagés par la couleur et le masque
   const r0 = rng(41), patches: [number, number, number, number, number][] = [];
@@ -195,6 +191,7 @@ function groundTextures(maxSize: number): Groundmaps {
     const along = (l: Lane, side: number) => { g.beginPath(); for (let i = 0; i <= l.n; i++) { const k = i % l.n, x = l.x[k] - Math.sin(l.h[k]) * side, y = l.y[k] + Math.cos(l.h[k]) * side; if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); } g.stroke(); };
     g.lineWidth = 1.1 * s; g.strokeStyle = 'rgba(32,26,20,0.10)'; for (const l of LANES) along(l, 0);
     g.lineWidth = 0.5 * s; g.strokeStyle = 'rgba(30,30,36,0.08)'; for (const l of LANES) { along(l, -0.8); along(l, 0.8); }
+    peindreCaniveaux(C);   // T46 : crasse et sable du fil d'eau, recouverts ensuite côté dallage
     // Trottoirs du pourtour, ouverts devant la rue Royale, le pont, la grille des Tuileries et l'avenue : dalles de granit
     g.fillStyle = '#cbcbb8'; for (const w of walks) { C.rect(...w); g.fill(); }
     g.save(); g.beginPath(); for (const [x0, x1, y0, y1] of walks) g.rect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); g.clip(); mottle(160, 2, 8, 0.18, 26, true); g.restore();
@@ -265,6 +262,7 @@ function groundTextures(maxSize: number): Groundmaps {
     g.globalAlpha = 1; g.fillStyle = '#b2aea7';
     for (let i = 0; i < 700; i++) { const x = START_LINE.x0 + rs() * (START_LINE.x1 - START_LINE.x0), y = -1.6 + rs() * 3.2; g.globalAlpha = 0.3 + rs() * 0.5; g.fillRect(X(x), Y(y), (0.1 + rs() * 0.5) * s, (0.05 + rs() * 0.15) * s); }
     g.globalAlpha = 1;
+    peindreSolVie(C);   // T46 : dalles encrassées ou remplacées, taches, gouttes d'huile, reprises de la demi-place, gravier débordant
     // (le grain clair/sombre, 16 000 points, est posé sur les pixels à la fin : voir plus bas)
     // Ombres du décor (T36, soleil d'été) : nettes et longues. Dessinées opaques à demi-résolution (0,22 m par pixel : la pénombre
     // d'une ombre de plusieurs mètres), puis posées d'un coup : deux ombres qui se recouvrent n'assombrissent pas deux fois.
@@ -856,7 +854,7 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 	dd.g = mix( dd.g, 0.5 + rfd * ( 0.12 - 0.32 * smoothstep( 0.36, 0.48, max( rf.x, rf.y ) ) ), ring );
 	float dt = dot( dd, wm );
 	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
-	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.2;
+	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.28;   // T46 : ±14 % (±10 % avant)
 	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
 	float fd = clamp( 1.45 - length( fwidth( dUv ) ) * 4.5, 0.3, 1.0 );
@@ -1268,6 +1266,9 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   const off = new THREE.Vector3();
   // figures sculptées : une par tâche (quelques dizaines de ms chacune), puis les niveaux proches qui les assemblent
   const jobs: (() => unknown)[] = [SCULPT.triton, SCULPT.nereid, SCULPT.statue, ...later];
+  // T46 : pelouses, massifs et allée derrière la grille ouest (deux moitiés, gravier du détail, ombre des arbres), construits avec
+  // les figures, avant le préchauffage qui les dessine (T34)
+  jobs.push(() => { for (const m of buildJardins(detail, TREES, scene)) scene.add(m); });
   let fini!: () => void; const ready = new Promise<void>(r => { fini = r; });
   // une construction qui échoue est notée et n'arrête pas les suivantes : `ready` est toujours résolue (T34)
   const fais = (j: () => unknown) => { try { j(); } catch (e) { console.error(e); } };
