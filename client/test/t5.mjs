@@ -1,0 +1,134 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+// T5 : poses du câlin, de la chute, du sol, du relevé et de la prise au sol, vues de près et à la caméra du jeu.
+// Câlin (moi → promeneur, promeneur → promeneur) : mesures sur les os (aucune main ni avant-bras dans le buste de l'autre,
+// mains derrière son dos, têtes séparées, bras de l'un au-dessus de ceux de l'autre) ; chutes : rien sous le sol, pas de saut d'une image à l'autre.
+// Usage : node test/t5.mjs [page] [--tag=avant|apres] [--vues=calin,chute,prise]   → qa/t5/<tag>-*.jpg
+const arg = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')));
+const page = process.argv.slice(2).find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html', TAG = arg.tag ?? 'apres', VUES = (arg.vues ?? 'calin,chute,prise').split(',');
+fs.mkdirSync('../qa/t5', { recursive: true });
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 })).newPage();
+p.setDefaultTimeout(600000);
+const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto('file://' + page + '#test'); await p.waitForFunction(() => window.__game);
+await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig,.bubble{display:none!important}' });
+let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
+const shots = [];
+const snap = async name => { const f = `../qa/t5/${TAG}-${name}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 82 }); shots.push(f); };
+await p.evaluate(tr => {
+  const g = window.__game; window.__t = 1e6; window.__TR = tr; g.npcCalm(true);
+  window.__st = k => k === -2 ? g.walker : g.peds[k].st;
+  window.__slot = k => k === -2 ? 42 : k;   // SLOT_ME = PED_N (36 + 6)
+  window.__put = (k, x, y, h) => { if (k === -2) g.setWalker({ x, y, vx: 0, vy: 0, h }, h); else { const q = g.peds[k]; Object.assign(q.st, { x, y, h, vx: 0, vy: 0 }); Object.assign(q, { wait: 3, tx: x, ty: y, stag: 0, down: 0, tilt: 0, safe: 0, tk: 0, lull: 0, amp: 0 }); } };
+  window.__run = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.sync(); g.step(1); g.render(); } };   // rendu à chaque image : la pose suit son horloge comme en jeu
+  // Os du corps k en coordonnées du monde (x, hauteur, z = −y), relevés au rendu (sonde : une personne à la fois)
+  window.__bones = k => { const P = g.people, J = P.probe(window.__slot(k)); g.render(); const s = window.__st(k), hr = J.length > 66 ? J[66] : s.h, c = Math.cos(hr), sn = Math.sin(hr), o = [];   // cap rendu (au sol : celui de la chute)
+    for (let b = 0; b < 22; b++) { const x = J[b * 3], y = J[b * 3 + 1], z = J[b * 3 + 2]; o.push([s.x + c * x + sn * z, y, -s.y - sn * x + c * z]); } P.probe(-1); return o; };
+  window.__reset = () => { g.hugged.clear(); g.npcCalm(true); for (const m of g.minds) m.fr = 0; window.__t += 20000; g.clock(window.__t); g.posing.clear(); g.hugPair.clear(); g.meBody.down = g.meBody.stag = 0; g.meBody.tilt = 0; };
+}, !!process.env.TR);
+// Caméras autour d'un point (x, y du jeu), axe du couple a (cap) : face, profil, trois-quarts, et caméra du jeu (derrière le joueur, ou à 5 m, 2 m de haut)
+const cam = (cx, cy, ax, kind, d = 2.4, hy = 1.25) => p.evaluate(([cx, cy, ax, kind, d, hy]) => { const a = ax + (kind === 'face' ? Math.PI / 2 : kind === 'profil' ? 0 : kind === 'tq' ? Math.PI / 4 : kind === 'dos' ? -Math.PI / 2 : 0);
+  window.__game.shot(cx + Math.cos(a) * d, hy + 0.2, -(cy + Math.sin(a) * d), cx, hy, -cy, 38); }, [cx, cy, ax, kind, d, hy]);
+
+// --- Câlin ---
+const B = { pelvis: 0, spine_03: 3, neck: 4, head: 5, upl: 7, lol: 8, hl: 9, upr: 11, lor: 12, hr: 13, foot_l: 16, foot_r: 20 };
+// Repère du corps k : origine sur l'axe bassin → haut du buste (spine_03 ; au-dessus, les épaules portent les bras posés dessus) ; u devant, w côté. Un point est « dans le buste » si (u/0,11)² + (w/0,17)² < 1 entre bassin et cou.
+function inTorso(J, h, pt) { const c = Math.cos(h), s = Math.sin(h), fx = c, fz = -s;   // avant du corps dans le monde (x, z)
+  const lo = J[B.pelvis], hi = J[B.spine_03], out = pt[1] < lo[1] || pt[1] > hi[1];
+  const t = Math.max(0, Math.min(1, (pt[1] - lo[1]) / (hi[1] - lo[1]))), ox = lo[0] + (hi[0] - lo[0]) * t, oz = lo[2] + (hi[2] - lo[2]) * t, dx = pt[0] - ox, dz = pt[2] - oz;
+  const u = dx * fx + dz * fz, w = -dx * fz + dz * fx; return { depth: out ? -1 : 1 - Math.hypot(u / 0.11, w / 0.17), u }; }   // u : devant (+) ou derrière (−) l'axe du buste, mesuré aussi au-dessus du cou
+async function hugMetrics(a, c) {
+  const Ja = await p.evaluate(k => window.__bones(k), a), Jc = await p.evaluate(k => window.__bones(k), c);
+  const ha = await p.evaluate(k => window.__st(k).h, a), hc = await p.evaluate(k => window.__st(k).h, c);
+  let worst = -1, behind = 0, hands = []; const seg = (J, i, j, n = 6) => Array.from({ length: n + 1 }, (_, k) => J[i].map((v, d) => v + (J[j][d] - v) * k / n));
+  for (const [J, K, hk] of [[Ja, Jc, hc], [Jc, Ja, ha]]) {
+    for (const [s, e] of [[B.upl, B.lol], [B.lol, B.hl], [B.upr, B.lor], [B.lor, B.hr]]) for (const pt of seg(J, s, e)) worst = Math.max(worst, inTorso(K, hk, pt).depth);
+    for (const hb of [B.hl, B.hr]) { const m = inTorso(K, hk, J[hb]); hands.push(+m.u.toFixed(3)); if (m.u < 0.17) behind++; }
+  }
+  const heads = Math.hypot(Ja[B.head][0] - Jc[B.head][0], Ja[B.head][1] - Jc[B.head][1], Ja[B.head][2] - Jc[B.head][2]);
+  // les bras qui se croisent : distance minimale entre les avant-bras de l'un et ceux de l'autre
+  let arms = 9; for (const [s, e] of [[B.upl, B.lol], [B.lol, B.hl], [B.upr, B.lor], [B.lor, B.hr]]) for (const [s2, e2] of [[B.upl, B.lol], [B.lol, B.hl], [B.upr, B.lor], [B.lor, B.hr]])
+    for (const p1 of seg(Ja, s, e)) for (const p2 of seg(Jc, s2, e2)) arms = Math.min(arms, Math.hypot(p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]));
+  const feet = Math.min(...[Ja, Jc].flatMap(J => [J[B.foot_l][1], J[B.foot_r][1]]));
+  const wrist = Math.min(...[Ja, Jc].flatMap(J => [[B.upl, B.lol, B.hl], [B.upr, B.lor, B.hr]].map(([u, l, h]) => { const v1 = J[l].map((x, d) => x - J[u][d]), v2 = J[h].map((x, d) => x - J[l][d]); return Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2]) / Math.hypot(...v1) / Math.hypot(...v2)))) * 180 / Math.PI; })));
+  return { torso: +worst.toFixed(3), behind, hands, heads: +heads.toFixed(3), arms: +arms.toFixed(3), feet: +feet.toFixed(3), elbowMin: +(180 - wrist).toFixed(0) };
+}
+if (VUES.includes('calin')) for (const [a, c, lab] of [[-2, 12, 'moi'], [13, 14, 'pp']]) {
+  await p.evaluate(([a, c]) => { const g = window.__game; window.__reset(); if (a !== -2) window.__put(-2, -30, -58, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); g.step(1); g.render(); g.step(1);
+    if (a === -2) g.hug(); else g.npcAct(a, g.A_HUG, c); }, [a, c]);
+  // le promeneur part vers l'autre : on attend le début du geste
+  await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 240 && g.posing.size === 0; i++) window.__run(1); });
+  const seen = [];
+  for (const [n, fr] of [[0, 9], [1, 18], [2, 30], [3, 44]]) {
+    await p.evaluate(m => window.__run(m), fr - (seen.length ? seen[seen.length - 1] : 0)); seen.push(fr);
+    const m = await hugMetrics(a, c); console.log(`câlin ${lab} t=${(fr / 60).toFixed(2)} s`, JSON.stringify(m));
+    if (n === 2 || n === 3) { check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : aucun bras dans le buste de l'autre (pénétration ${m.torso} ≤ 0)`, m.torso <= 0);
+      // mains : sur les côtés du dos ou derrière (au plus 17 cm devant l'axe du buste de l'autre, son devant + l'épaisseur de la main) ; à 0,45 m l'un de l'autre (T33b) elles n'atteignent pas le milieu du dos
+      check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : mains autour de l'autre (${m.behind}/4 à ≤ 17 cm devant l'axe de son buste, ${JSON.stringify(m.hands)}), coudes pliés (${m.elbowMin}° ≤ 135), têtes à ${m.heads} m (≥ 0,2), pieds au sol (${m.feet}) ; bras de l'un aux bras de l'autre ${m.arms} m (mesuré, sans seuil)`, m.behind === 4 && m.elbowMin <= 135 && m.heads >= 0.2 && Math.abs(m.feet) < 0.12); }
+    const pos = await p.evaluate(([a, c]) => { const A = window.__st(a), C = window.__st(c); return [(A.x + C.x) / 2, (A.y + C.y) / 2, Math.atan2(C.y - A.y, C.x - A.x)]; }, [a, c]);
+    if (n === 2) for (const k of ['face', 'profil', 'tq', 'dos']) { await cam(pos[0], pos[1], pos[2], k); await snap(`calin-${lab}-${k}`); }
+    await cam(pos[0], pos[1], pos[2], 'tq', 1.9, 1.3); await snap(`calin-${lab}-seq${n}`);
+    if (n === 2) { if (a === -2) await p.evaluate(() => window.__game.render()); else await cam(pos[0], pos[1], pos[2], 'tq', 5, 1.6); await snap(`calin-${lab}-jeu`); }
+  }
+  await p.evaluate(([a, c]) => { window.__run(120); for (const k of [a, c]) if (k >= 0) window.__put(k, 60, 100 + k * 3, 0); }, [a, c]);
+}
+
+// --- Chutes : voiture (moi), troisième coup de poing (promeneur), coup de pied sur un promeneur qui titube ; au sol, relevé ---
+// Relevé image par image jusqu'à debout : os le plus bas, plus grand saut d'un os par rapport au bassin (pose) et du bassin (corps), images à des instants fixes
+const SHOTS = [[0, 6], [1, 15], [2, 27], [3, 48], [4, 100]];
+if (VUES.includes('chute')) for (const [lab, k] of [['voiture', -2], ['poing', 12], ['pied', 13]]) {
+  await p.evaluate(() => window.__reset());
+  await p.evaluate(([k]) => { const g = window.__game; window.__put(-2, -40, -50, 0); if (k >= 0) window.__put(k, -39.2, -50, Math.PI); for (const o of [12, 13, 14]) if (o !== k) window.__put(o, 50, 90 + o * 3, 0); g.step(1); g.render(); g.step(1);
+    if (k === -2) g.net.onHit(-5, 0); }, [k]);
+  if (k >= 0) await p.evaluate(([k, lab]) => { const g = window.__game, q = g.peds[k];
+    const seq = lab === 'poing' ? ['punch', 'punch', 'punch'] : ['punch', 'kick'];
+    for (const s of seq) { window.__put(-2, q.st.x - 0.9, q.st.y, 0); if (s === 'kick') g.kick(); else g.punch(); if (lab === 'pied' && s === 'punch') { window.__run(27); continue; }
+      for (let i = 0; i < 40 && q.tilt <= 0.05; i++) window.__run(1); if (q.tilt > 0.05) break; window.__run(30); } }, [k, lab]);
+  const tr = await p.evaluate(([k]) => { const g = window.__game, out = []; let prev = null, landed = false, ji = [0, -1, -1], jp = [0, -1, -1], jb = [0, -1], low = 9, t0 = -1, tUp = -1; const body = () => k === -2 ? g.meBody : g.peds[k];
+    for (let i = 0; i < 60 * 10; i++) { window.__run(1); const J = window.__bones(k); const lo = Math.min(...J.map(v => v[1])); low = Math.min(low, lo);
+      if (prev) { const pv = [0, 1, 2].map(d => J[0][d] - prev[0][d]); const dp = Math.hypot(...pv); if (dp > jb[0]) jb = [dp, i];
+        for (let bb = 1; bb < 22; bb++) { const d = Math.hypot(...[0, 1, 2].map(e => J[bb][e] - prev[bb][e] - pv[e])); if (landed && d > jp[0]) jp = [d, i, bb]; if (!landed && d > ji[0]) ji = [d, i, bb]; } }
+      if (J[0][1] < 0.3) landed = true;
+      prev = J; const b = body(); if (t0 < 0 && b.tilt > 0.05) t0 = i; if (t0 >= 0 && tUp < 0 && b.tilt <= 0 && b.down <= 0) tUp = i;
+      out.push([i, +b.tilt.toFixed(2), +J[5][1].toFixed(2), +lo.toFixed(3), +J[0][1].toFixed(2), ...(window.__TR ? [16, 17, 20].map(bb => [0, 1, 2].map(d => +(J[bb][d] - J[0][d]).toFixed(2)).join('/')) : [])]); if (tUp > 0 && i > tUp + 30) break; }
+    return { out, ji: ji.map(v => +v.toFixed(3)), jp: jp.map(v => +v.toFixed(3)), jb: jb.map(v => +v.toFixed(3)), low: +low.toFixed(3), t0, tUp }; }, [k]);
+  console.log(`chute ${lab} : début ${tr.t0}, debout ${tr.tUp}, os le plus bas ${tr.low} m, plus grand saut de pose en tombant ${JSON.stringify(tr.ji)}, au sol et en se relevant ${JSON.stringify(tr.jp)} (m, image, os), du bassin ${JSON.stringify(tr.jb)}`);
+  if (process.env.TR) console.log('  ' + tr.out.filter((r, i) => i % 6 === 0 || Math.abs(i - tr.jp[1]) < 3).map(r => r.join(':')).join(' '));
+  check(`chute ${lab} : a eu lieu et se relève (${tr.t0} → ${tr.tUp})`, tr.t0 >= 0 && tr.tUp > tr.t0);
+  check(`chute ${lab} : aucun os sous le sol (${tr.low} ≥ −0,03)`, tr.low >= -0.03);
+  check(`chute ${lab} : au sol et en se relevant, pas de saut de pose d'une image à l'autre (${tr.jp[0]} ≤ 0,18 m ; deux rendus par pas, comme un écran à 120 Hz ; le relevé lui-même, calé sur la simulation, déplace une main de 0,13 à 0,16 m par image selon le profil)`, tr.jp[0] <= 0.18);
+  check(`chute ${lab} : en tombant, pas de saut de pose au-delà de 0,25 m par image (${tr.ji[0]})`, tr.ji[0] <= 0.25);
+}
+// Planches : on rejoue chaque chute, caméra de côté qui suit le bassin, images à 0,1 / 0,25 / 0,45 / 0,8 / 1,7 s après le choc, puis à mi-relevé
+if (VUES.includes('chute')) for (const [lab, k] of [['voiture', -2], ['poing', 12]]) {
+  await p.evaluate(() => window.__reset());
+  await p.evaluate(([k]) => { const g = window.__game; window.__put(-2, -40, -50, 0); if (k >= 0) window.__put(k, -39.2, -50, Math.PI); g.step(1); g.render(); g.step(1); if (k === -2) g.net.onHit(-5, 0); }, [k]);
+  if (k >= 0) await p.evaluate(() => { const g = window.__game, q = g.peds[12]; for (let s = 0; s < 3 && q.tilt <= 0.05; s++) { window.__put(-2, q.st.x - 0.9, q.st.y, 0); g.punch(); for (let i = 0; i < 40 && q.tilt <= 0.05; i++) window.__run(1); if (q.tilt <= 0.05) window.__run(30); } });
+  let last = 0;
+  const frame = async name => { const pl = await p.evaluate(k => window.__bones(k)[0], k); await p.evaluate(pl => window.__game.shot(pl[0] - 0.6, 0.9, pl[2] - 2.9, pl[0], 0.45, pl[2], 40), pl); await snap(name); return pl; };
+  for (const [n, f] of SHOTS) { await p.evaluate(m => window.__run(m), f - last); last = f; const pl = await frame(`chute-${lab}-${n}`);
+    if (n === 4) { if (k === -2) await p.evaluate(() => window.__game.render()); else await p.evaluate(pl => window.__game.shot(pl[0] - 4.5, 2.1, pl[2] + 1.5, pl[0], 0.6, pl[2], 50), pl); await snap(`chute-${lab}-jeu`);
+      await p.evaluate(pl => window.__game.shot(pl[0] + 1.6, 1.3, pl[2] + 1.6, pl[0], 0.3, pl[2], 40), pl); await snap(`chute-${lab}-sol-tq`); } }
+  await p.evaluate(k => { const g = window.__game, b = k === -2 ? g.meBody : g.peds[k]; for (let i = 0; i < 600 && !(b.tilt > 0 && b.tilt < 0.9); i++) window.__run(1); }, k); await frame(`chute-${lab}-5`);
+  await p.evaluate(() => window.__run(20)); await frame(`chute-${lab}-6`);
+}
+
+// --- Prise au sol à deux (T28) : moi sur un promeneur ---
+if (VUES.includes('prise')) {
+  await p.evaluate(() => window.__reset());
+  await p.evaluate(() => { const g = window.__game; window.__put(-2, -40, -50, 0); window.__put(12, -39.0, -50, Math.PI); g.step(1); g.render(); g.step(1); g.takedown(); });
+  let last = 0;
+  for (const [n, f] of [[0, 12], [1, 30], [2, 60], [3, 120], [4, 200]]) {
+    await p.evaluate(m => window.__run(m), f - last); last = f;
+    const J = await p.evaluate(() => [window.__bones(-2), window.__bones(12)]); const lo = Math.min(...J.flat().map(v => v[1]));
+    console.log(`prise t=${(f / 60).toFixed(2)} s : os le plus bas ${lo.toFixed(3)} m`);
+    const pos = await p.evaluate(() => { const a = window.__game.walker, c = window.__game.peds[12].st; return [(a.x + c.x) / 2, (a.y + c.y) / 2]; });
+    await cam(pos[0], pos[1], -Math.PI / 2 - 0.6, 'profil', 2.8, 0.6); await snap(`prise-${n}`);
+    if (n === 2) { await p.evaluate(() => window.__game.render()); await snap('prise-jeu'); }
+  }
+  await p.evaluate(() => window.__run(400));
+}
+check('aucune erreur de page', errs.length === 0, errs.join('|'));
+console.log(shots.length + ' images dans qa/t5/');
+await b.close(); process.exit(fail ? 1 : 0);
