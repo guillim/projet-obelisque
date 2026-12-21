@@ -38,7 +38,7 @@ function release(k: number): void {
   const i = promo[k], p = PED_AMB + k, s = peds[p].st;
   rejoin(crowd, i, s.x, s.y); promo[k] = -1; s.x = PARK[0]; s.y = PARK[1]; s.vx = s.vy = 0; pedAct[p] = -1; refreshPedOn();
 }
-export const promoGos: PedGo[] = Array.from({ length: PROMO_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
+const promoGos: PedGo[] = Array.from({ length: PROMO_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
 export function promoGo(): void {
   for (let k = 0; k < PROMO_N; k++) {
     const i = promo[k], p = PED_AMB + k; if (i < 0) continue;

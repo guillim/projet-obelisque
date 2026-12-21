@@ -25,9 +25,9 @@ let sendAcc = 0;
 export let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true, descendu = false;
 const IPS_CIBLE = 50;
 // Crochets de test : garde-fou de fluidité éteint (__game.garde) ; le garde-fou ne coupe pas le paquet HD (__game.hd.sansGarde, T52)
-export let gardeOn = true;
+let gardeOn = true;
 export function setGardeOn(v: boolean): void { gardeOn = v; }
-export let hdSansGarde = false;
+let hdSansGarde = false;
 export function setHdSansGarde(v: boolean): void { hdSansGarde = v; }
 export const monte = remontee(PR_MAX);   // finesse.ts : remontée jusqu'à la finesse maximale (le calibrage ne mesure que 8 images du départ)
 function finesse(r: number): void { setPixelRatio(r); renderer.setPixelRatio(r); resize(); }
