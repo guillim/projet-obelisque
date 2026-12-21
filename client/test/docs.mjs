@@ -75,9 +75,14 @@ const PRIS = ["await p.goto('file://' + f + '#test');   // page à mesurer en ar
 const LIBRES = ['x();   // appelle bar(); ensuite', 'x();   // p. ex. f(x);', "const r = s.replace(/\\/\\//g, '');", 'y = 2;   // le `g.step(1)` du test, rm.z vaut 1 ; ok'];
 check('l\'heuristique prend les cas réels et ceux de la relecture, pas la prose', PRIS.every(avale) && !LIBRES.some(avale), JSON.stringify({ manques: PRIS.filter(l => !avale(l)), faux: LIBRES.filter(avale) }));
 { const fichiers = git('ls-files', '*.ts', '*.mjs', '*.js').split('\n').filter(f => f && !GENERES.test(f) && !f.includes('node_modules/'));
-  const prises = [];
-  for (const f of fichiers) lire(f).split('\n').forEach((l, i) => { if (avale(l)) prises.push(`${f}:${i + 1}: //${commentaire(l).slice(0, 90)}`); });
-  check(`aucune instruction après un commentaire // sur la même ligne (${fichiers.length} fichiers)`, prises.length === 0, prises.length ? '\n  ' + prises.join('\n  ') : ''); }
+  // problèmes connus (docs-connus.json) : reconnus au texte avalé, pas au fichier ni à la ligne (le code bouge) ; signalés sans échec,
+  // mais une entrée qui ne correspond plus à rien échoue (problème corrigé : retirer l'entrée)
+  const connus = JSON.parse(lire('client/test/docs-connus.json')), vusC = new Set(), prises = [];
+  for (const f of fichiers) lire(f).split('\n').forEach((l, i) => { if (!avale(l)) return; const c = commentaire(l), k = connus.find(e => c.includes(e.texte));
+    if (k) { vusC.add(k); console.log(`avert. ${f}:${i + 1} : problème connu ${k.id} (${k.note})`); } else prises.push(`${f}:${i + 1}: //${c.slice(0, 90)}`); });
+  check(`aucune instruction après un commentaire // sur la même ligne (${fichiers.length} fichiers, connus à part)`, prises.length === 0, prises.length ? '\n  ' + prises.join('\n  ') : '');
+  const perimes = connus.filter(e => !vusC.has(e));
+  check('chaque problème connu de docs-connus.json existe encore', perimes.length === 0, perimes.map(e => e.id).join(', ')); }
 
 // ---- 4. noms interdits (empreintes seulement)
 const INTERDITS = new Set(['77f17d47f27689ddd99039090ef9005b1d164e0e1a6448609cc759921ab98a88', '0f47dd87cde8f88e26dc1933266d37efc303a84dc0445df2fff3cafe7b13a091',

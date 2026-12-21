@@ -192,6 +192,7 @@ The owner's current direction (19 Dec): close the visual gap with the AAA open-w
 | B123 | `demarrage` "ombre remise"/"ombre coupée" phases flaky under full-check load (lot 4: fail, fail on another phase, then 35/35). Make the shadow toggle phases wait for a settled frame instead of timing. | todo |
 | B124 | A knocked-down pedestrian's AI turns and starts walking while still lying (heading −π → −4.5 rad in 6 frames at tilt 1.44, `shared/peds.ts`); T5 hides it in the render (fall heading held), the sim should not steer before the get-up ends |
 | B125 | Group leader in a chat pause can stand on the roadway 8 s or more (`shared/peds.ts`: chat-pause branch runs before "go back to your zone"); seen at (101.5, −3.4) in a car-free sim, older than T43. |
+| B126 | people.ts (T36–T37, c8627df): a comment swallowed `gy[i] = g0; lf[i] = …; prio[i] = …; crowd[i] = …` — shadow height, lift, near-level priority and crowd flag never set since 19 Dec; restore them in a measured task (cast, concert, crowd, takedown, npc, regression with people, ab.mjs on the crowd views), remove the docs-connus entry. |
 
 ## Done
 - T12 (18 déc.) : Refresh `README.md` and `docs/design.md` to match the code (they still mention early choic… Ligne complète dans `PLAN-archive.md`.
