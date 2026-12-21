@@ -1,8 +1,17 @@
 // Vérification complète (CLAUDE.md §7) en une commande : `npm run check` (depuis client/).
-// Chaque étape écrit sa sortie intégrale dans qa/.logs/<étape>.log ; seul un résumé compact est affiché.
-// Options : --fast (tsc, vitest, build) · --only=a,b · --skip=a,b · --seq=nom[,nom] (anim) · --keep=glob[,glob] · --par (captures en parallèle)
+// Chaque étape écrit sa sortie intégrale dans qa/.logs/<étape>.log ; seul un résumé compact est affiché, avec le temps de chaque étape.
+// T57 : tsc, vitest, build et server d'abord, l'un après l'autre ; puis les étapes qui ne chronomètrent pas d'images tournent en parallèle
+// (réserve de --jobs=N processus, défaut selon les cœurs et la mémoire), les plus longues d'abord ; enfin les étapes `timed` (temps d'image,
+// temps de chargement) une à une, seules, chacune sous le verrou de mesure de la machine (/tmp/obelisque-mesure.lock), tenu seulement
+// pendant elle. État de la dernière passe : qa/.logs/etat.json (--resume relance seulement les étapes en échec ou pas lancées).
+// Options : --fast (tsc, vitest, build) · --only=a,b · --skip=a,b · --seq=nom[,nom] (anim) · --keep=glob[,glob] · --jobs=N (1 = à la suite)
+//           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
+// Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non.
+// Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,12 +27,12 @@ const STEPS = [
   { name: 'vitest', cmd: ['npx', ['vitest', 'run']], fast: true },
   { name: 'build', cmd: ['npx', ['vite', 'build']], fast: true },
   { name: 'server', cmd: ['npm', ['run', 'build', '--prefix', '../server']] },
-  { name: 'shots', cmd: node('shots'), cap: true },
-  { name: 'cast', cmd: node('cast'), cap: true },
-  { name: 'looks', cmd: node('looks'), cap: true },
-  { name: 'env', cmd: node('env'), cap: true },
-  { name: 'cars', cmd: node('cars'), cap: true },
-  { name: 'anim', cmd: node('anim'), env: opt.seq ? { SEQ: String(opt.seq) } : {} },
+  { name: 'shots', cmd: node('shots') },
+  { name: 'cast', cmd: node('cast') },
+  { name: 'looks', cmd: node('looks') },
+  { name: 'env', cmd: node('env'), cap: true, timed: true },
+  { name: 'cars', cmd: node('cars') },
+  { name: 'anim', cmd: node('anim'), env: opt.seq ? { SEQ: String(opt.seq) } : {}, timed: true },   // coût de pose chronométré
   { name: 'visages', cmd: node('visages') },
   { name: 'punch', cmd: node('punch') },
   { name: 'kick', cmd: node('kick') },
@@ -34,7 +43,7 @@ const STEPS = [
   { name: 'ballon', cmd: node('ballon') },
   { name: 'ami', cmd: node('ami') },
   { name: 'calin', cmd: node('calin') },
-  { name: 't5', cmd: node('t5') },   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)
+  { name: 't5', cmd: node('t5'), cap: 40 },   // cap : délai propre en minutes (défaut 20) ; t5 rend chaque image (pose suivie à son horloge), 20-25 min sous charge   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)
   { name: 'crepes', cmd: node('crepes') },
   { name: 'but', cmd: node('but') },
   { name: 't43', cmd: node('t43') },
@@ -51,14 +60,14 @@ const STEPS = [
   { name: 'reflets', cmd: node('reflets') },
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze
   { name: 't48', cmd: node('t48') },   // T48 : relief des façades proches (bascule à 45 m, budgets des vues, pierre crème)
-  { name: 'hd', cmd: node('hd') },   // T52 : paquet de textures photo (sert la page en http : port HD_PORT, défaut 2671)
-  { name: 't47', cmd: node('t47'), cap: true },   // voiture détaillée : planches qa/t47/ et 8 contrôles
-  { name: 't44', cmd: node('t44'), cap: true },   // coups variés : expressions, planches qa/t44/jeu-*.jpg
+  { name: 'hd', cmd: node('hd'), timed: true },   // T52 : paquet de textures photo (sert la page en http : port HD_PORT, défaut 2671)
+  { name: 't47', cmd: node('t47') },   // voiture détaillée : planches qa/t47/ et 8 contrôles
+  { name: 't44', cmd: node('t44') },   // coups variés : expressions, planches qa/t44/jeu-*.jpg
   { name: 'accueil', cmd: node('accueil') },
   { name: 'hud', cmd: node('hud') },
-  { name: 'demarrage', cmd: node('demarrage') },   // T34 : rien de neuf au GPU après le départ, indicateur de chargement
-  { name: 'perf', cmd: node('perf') },
-  { name: 'charge', cmd: node('charge') },
+  { name: 'demarrage', cmd: node('demarrage'), timed: true },   // T34 : rien de neuf au GPU après le départ, indicateur de chargement
+  { name: 'perf', cmd: node('perf'), timed: true },
+  { name: 'charge', cmd: node('charge'), timed: true },
   { name: 'multi', cmd: node('multi') },
   { name: 'regression', cmd: node('regression') },   // T58 : vues fixes contre la référence (planche qa/regression/planche.jpg)
   { name: 'docs', cmd: node('docs'), fast: true },   // T58 : PLAN « Next », carte du §5, commentaires avaleurs, noms interdits
@@ -70,12 +79,49 @@ if (opt.skip) steps = steps.filter(s => !list(opt.skip).includes(s.name));
 const unknown = [...list(opt.only), ...list(opt.skip)].filter(n => !STEPS.some(s => s.name === n));
 if (unknown.length) { console.error('étape inconnue :', unknown.join(', '), '— étapes :', STEPS.map(s => s.name).join(', ')); process.exit(2); }
 
+// État de la passe (--resume) : code vérifié (commit + empreinte du diff), étapes choisies, résultat et durée de chaque étape
+const statePath = path.join(logDir, 'etat.json');
+const readState = () => { try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { return null; } };
+const git = a => { try { return execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }); } catch { return ''; } };
+// empreinte : HEAD + diff des fichiers suivis + fichiers non suivis (non ignorés) et leur contenu (un fichier neuf change l'empreinte)
+const code = (() => { const h = crypto.createHash('sha1'), where = ['--', '.', '../shared', '../server'];
+  h.update(git(['diff', 'HEAD', ...where]));
+  for (const f of git(['ls-files', '-o', '--exclude-standard', ...where]).split('\n').filter(Boolean).sort()) { h.update(f + '\0'); try { h.update(fs.readFileSync(path.join(root, f))); } catch { /* disparu entre-temps */ } }
+  return git(['rev-parse', 'HEAD']).trim() + ':' + h.digest('hex').slice(0, 12); })();
+const prev = readState();
+let state = { code, steps: steps.map(s => s.name), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
+let reused = [];
+if (opt.resume) {
+  if (!prev) { console.error('--resume : aucune passe précédente (qa/.logs/etat.json)'); process.exit(2); }
+  if (prev.code !== code && !opt.force) { console.error(`--resume : le code a changé depuis la passe précédente (${prev.code} → ${code}) ; relancer sans --resume (ou --force)`); process.exit(2); }
+  state = { ...prev, ms: prev.ms ?? {} };
+  steps = STEPS.filter(s => prev.steps.includes(s.name));
+  reused = steps.filter(s => prev.res[s.name]?.ok);
+  steps = steps.filter(s => !prev.res[s.name]?.ok);
+}
+const saveState = () => fs.writeFileSync(statePath, JSON.stringify(state, null, 1));
+saveState();
+
+const CAP = 20 * 60e3, LOCK = '/tmp/obelisque-mesure.lock', LOCK_WAIT = +(opt.lockWait ?? 45);   // --lockWait=<min> : attente maximale du verrou
+const multiPort = process.env.MULTI_PORT, portEnv = multiPort && !process.env.HD_PORT ? { HD_PORT: String(+multiPort + 100) } : {};
+// Chaque étape tourne dans son propre groupe de processus : au délai (ou si check est interrompu), tout le groupe est tué
+// (flock, sh, node, Chrome), sinon le test continuait orphelin en gardant le verrou de mesure.
+const groups = new Set(), killGroup = pid => { try { process.kill(-pid, 'SIGKILL'); } catch { /* déjà fini */ } };
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const g of groups) killGroup(g); process.exit(130); });
 const run = step => new Promise(resolve => {
   const logPath = path.join(logDir, step.name + '.log'), out = fs.createWriteStream(logPath), t0 = Date.now();
-  const child = spawn(step.cmd[0], step.cmd[1], { cwd: root, env: { ...process.env, ...step.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
+  // étape chronométrée : le verrou de mesure n'est tenu que pendant elle, attendu au plus LOCK_WAIT min (sinon échec « verrou non obtenu ») ;
+  // l'attente ne compte ni dans son temps ni dans son délai
+  const [cmd, args] = step.timed ? ['flock', ['-w', String(LOCK_WAIT * 60), LOCK, 'sh', '-c', 'echo "[check] verrou de mesure pris"; exec "$@"', 'sh', ...step.cmd.flat()]] : step.cmd;
+  const child = spawn(cmd, args, { cwd: root, detached: true, env: { ...process.env, ...portEnv, ...step.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
+  groups.add(child.pid);
+  let t1 = step.timed ? 0 : t0, kill = null;
+  const arm = () => { t1 = Date.now(); kill = setTimeout(() => { out.write(`\n[check] délai dépassé (${step.cap ?? CAP / 60e3} min), arrêt du groupe\n`); killGroup(child.pid); }, (step.cap ?? CAP / 60e3) * 60e3); };
+  if (!step.timed) arm(); else child.stdout.once('data', arm);
   child.stdout.pipe(out, { end: false }); child.stderr.pipe(out, { end: false });
-  const kill = setTimeout(() => { out.write('\n[check] délai dépassé (20 min), arrêt\n'); child.kill('SIGKILL'); }, 20 * 60e3);
-  const done = code => { clearTimeout(kill); out.end(() => resolve({ step, code, ms: Date.now() - t0, logPath })); };
+  const done = code => { clearTimeout(kill); killGroup(child.pid); groups.delete(child.pid);   // restes éventuels du groupe (serveur, Chrome)
+    if (step.timed && !t1) out.write(`\n[check] verrou de mesure non obtenu en ${LOCK_WAIT} min\n`);
+    out.end(() => resolve({ step, code: step.timed && !t1 ? 124 : code, ms: Date.now() - (t1 || t0), wait: t1 ? t1 - t0 : Date.now() - t0, nolock: step.timed && !t1, logPath })); };
   child.on('error', e => { out.write(String(e)); done(127); });
   child.on('close', done);
 });
@@ -119,21 +165,33 @@ function tail(logPath) {
 }
 
 const T0 = Date.now(), results = [];
-const group = opt.par ? steps.filter(s => s.cap) : [];
-for (let i = 0; i < steps.length; i++) {
-  const s = steps[i];
-  if (opt.par && s.cap) {
-    if (s !== group[0]) continue;   // le groupe part d'un seul coup avec sa première étape
-    results.push(...await Promise.all(group.map(run)));
-  } else results.push(await run(s));
-  const last = results[results.length - 1];
-  if (!opt.keepGoing && s.fast && last.code !== 0 && s.name !== 'vitest') { /* une compilation cassée rend la suite inutile */ if (s.name === 'tsc' || s.name === 'build') { for (const t of steps.slice(i + 1)) results.push({ step: t, skipped: true }); break; } }
+const record = r => { const a = analyse(r); r.a = a; state.res[r.step.name] = { ok: a.ok, ms: r.ms, info: a.info }; if (a.ok) state.ms[r.step.name] = r.ms; saveState(); results.push(r); return r; };
+// 1) compilation, tests unitaires, constructions : à la suite ; tsc ou build cassé rend le reste inutile
+const first = steps.filter(s => s.fast || s.name === 'server');
+let broken = false;
+for (const s of first) { const r = record(await run(s)); if (r.code !== 0 && (s.name === 'tsc' || s.name === 'build') && !opt.keepGoing) { broken = true; break; } }
+const rest = steps.filter(s => !first.includes(s));
+if (broken) for (const s of rest.concat(first.filter(f => !results.some(r => r.step === f)))) results.push({ step: s, skipped: true });
+else {
+  // 2) étapes sans chronomètre en parallèle, les plus longues d'abord (durées de la dernière passe réussie) ;
+  //    réserve par défaut : un processus par 1,5 cœur et par 3 Go de mémoire, entre 1 et 4
+  const jobs = Math.max(1, +opt.jobs || Math.min(4, Math.floor(os.cpus().length / 1.5), Math.floor(os.totalmem() / 3e9)) || 1);
+  const pool = rest.filter(s => !s.timed).sort((a, b) => (state.ms[b.name] ?? 6e4) - (state.ms[a.name] ?? 6e4));
+  let k = 0;
+  await Promise.all(Array.from({ length: Math.min(jobs, pool.length) }, async () => { while (k < pool.length) record(await run(pool[k++])); }));
+  // 3) étapes chronométrées : une à une, rien d'autre de cette passe ne tourne, chacune sous le verrou de mesure
+  for (const s of rest.filter(s => s.timed)) record(await run(s));
+  console.log(`réserve : ${jobs} processus en parallèle`);
 }
 let failed = 0; const out = [];
+const order = s => STEPS.findIndex(t => t.name === s.step.name);
+for (const s of reused) results.push({ step: s, reused: state.res[s.name] });
+results.sort((x, y) => order(x) - order(y));
 for (const r of results) {
   if (r.skipped) { out.push(`SKIP  ${r.step.name.padEnd(7)} (étape précédente en échec)`); continue; }
-  const a = analyse(r); if (!a.ok) failed++;
-  out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}`);
+  if (r.reused) { out.push(`ok    ${r.step.name.padEnd(7)} ${fmt(r.reused.ms).padStart(6)}  ${r.reused.info} (passe précédente)`); continue; }
+  const a = r.a; if (!a.ok) failed++;
+  out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}${r.nolock ? ` (verrou de mesure non obtenu en ${fmt(r.wait)})` : r.wait > 1000 ? ` (verrou attendu ${fmt(r.wait)})` : ''}`);
   if (!a.ok) { out.push(...tail(r.logPath)); out.push(`    journal : ${path.relative(process.cwd(), r.logPath)}`); }
 }
 // --keep : ne garder des captures suivies par git que celles qui correspondent aux motifs

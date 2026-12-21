@@ -27,6 +27,19 @@ const join = async (name, color, typed = name) => {
 for (const [name, color, typed] of [['Alice', 0xd8583f], ['Bob', 0x3f78c9], ['Chloé', 0x5aa469, '  Chloé ']]) pages.push(await join(name, color, typed));
 const [A, B, C] = pages; let fail = 0;
 const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
+// B105 / T33b : attendre un état posé plutôt qu'un délai fixe (sous charge, les minuteries s'espacent et les instantanés arrivent tard).
+// pos(P, id) : position de id vue par le téléphone P (le sien ou un distant interpolé)
+const pos = (P, id) => P.evaluate(id => { const g = window.__game, u = id === g.net.id ? g.walker : g.remotes().find(r => r.id === id); return u ? { x: u.x, y: u.y } : null; }, id);
+// vuPartout : chaque téléphone voit chaque joueur posé à sa place (5 cm) ; borné à 10 s
+const vuPartout = async (want) => { for (let t0 = Date.now(); Date.now() - t0 < 10000; await sleep(50)) {
+  const ok = (await Promise.all(pages.flatMap(P => want.map(async ([id, x, y]) => { const q = await pos(P, id); return !!q && Math.hypot(q.x - x, q.y - y) < 0.05; })))).every(Boolean);
+  if (ok) return true; } return false; };
+// ecartPose : distance entre a et b vue par P une fois le rapprochement commencé (écart à d0, l'écart de départ, de plus de 5 cm) puis
+// stable (deux lectures à 150 ms près à 5 mm) ; null si le couple ne bouge pas ou ne se pose pas en 4 s (sinon l'écart de départ, immobile
+// avant que le câlin ne déplace personne, passait pour « posé »)
+const ecartPose = async (P, a, b, d0) => { let prev = null, parti = false; for (let t0 = Date.now(); Date.now() - t0 < 4000; await sleep(150)) {
+  const [u, v] = await Promise.all([pos(P, a), pos(P, b)]); if (!u || !v) continue; const d = Math.hypot(u.x - v.x, u.y - v.y);
+  parti ||= Math.abs(d - d0) > 0.05; if (parti && prev && Math.abs(d - prev.d) < 0.005) return { d, x: [u.x, v.x] }; prev = parti ? { d } : null; } return null; };
 await sleep(1200);
 check('3 joueurs connectés', await C.evaluate(() => window.__game.net.roster.size) === 3);
 const namesOn = P => P.evaluate(() => [...window.__game.net.roster.values()].map(r => r.name).sort());
@@ -74,15 +87,16 @@ await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()];
 check('voiture libérée', await C.evaluate(i => window.__game.net.carOwner[i] === -1, carA.i));
 // Câlin : Chloé rejoint Bob et le câline ; Bob est en léthargie 5 s, Alice voit les cœurs.
 const bobPos = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, id: window.__game.net.id }));
-await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy: 0 }), [bobPos.x, bobPos.y]); await sleep(700);
-await C.evaluate(() => window.__game.hug()); await sleep(500);
-check('Bob est en léthargie', await B.evaluate(() => window.__game.lulled()));
-check('Alice voit le câlin', await A.evaluate(id => window.__game.hugged.has(id), bobPos.id));
+const chloeId0 = await C.evaluate(() => window.__game.net.id);
+await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy: 0 }), [bobPos.x, bobPos.y]);
+check('Chloé posée près de Bob, vue ainsi par les trois téléphones', await vuPartout([[chloeId0, bobPos.x + 1.2, bobPos.y], [bobPos.id, bobPos.x, bobPos.y]]));
+await C.evaluate(() => window.__game.hug());
+check('Bob est en léthargie', await B.waitForFunction(() => window.__game.lulled(), null, { timeout: 3000 }).then(() => true, () => false));
+check('Alice voit le câlin', await A.waitForFunction(id => window.__game.hugged.has(id), bobPos.id, { timeout: 3000 }).then(() => true, () => false));
 // T33b : le couple s'est rejoint à 0,45 m sur les trois téléphones (celle qui câline a fait la plus grande part), et fait face à l'autre
 {
   const chloeId = await C.evaluate(() => window.__game.net.id);
-  const seen = async (P, idA, idB) => P.evaluate(([a, b]) => { const g = window.__game, pos = id => id === g.net.id ? g.walker : g.remotes().find(r => r.id === id); const u = pos(a), v = pos(b); return u && v ? { d: Math.hypot(u.x - v.x, u.y - v.y), x: [u.x, v.x] } : null; }, [idA, idB]);
-  const sC = await seen(C, chloeId, bobPos.id), sB = await seen(B, chloeId, bobPos.id), sA = await seen(A, chloeId, bobPos.id);
+  const [sC, sB, sA] = await Promise.all([C, B, A].map(P => ecartPose(P, chloeId, bobPos.id, 1.2)));   // écart une fois le couple posé, sur chaque téléphone
   check('câlin : écart final 0,45 ± 0,07 m sur les trois téléphones (Chloé, Bob, Alice)', [sC, sB, sA].every(q => q && Math.abs(q.d - 0.45) <= 0.07), JSON.stringify([sC?.d, sB?.d, sA?.d]));
   const bobMoved = Math.abs(sC.x[1] - bobPos.x), chloeMoved = Math.abs(sC.x[0] - (bobPos.x + 1.2));
   check('câlin : celle qui câline fait la plus grande part du chemin (Chloé ' + chloeMoved.toFixed(2) + ' m, Bob ' + bobMoved.toFixed(2) + ' m)', chloeMoved > bobMoved + 0.1 && bobMoved > 0.05);
@@ -266,7 +280,7 @@ const gF = await gc();
 check('Alice a frappé Bob la première : la défense de son ami est refusée', aHit && hit2 && gF === gF0, JSON.stringify({ aHit, hit2, gF0, gF }));
 // Ballon cœur (T25), après les combats (Bob en l'air ne peut être ni frappé ni défendu) : Bob attrape le ballon du terre-plein ; Alice le voit monter et le ballon disparaître du poteau
 await B.evaluate(() => { const g = window.__game; g.setWalker({ x: -8.5, y: 27, vx: 0, vy: 0, h: 0 }); }); await sleep(1500);   // Bob remis de ses coups plus haut (titubement)
-const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
+const tPris3 = Date.now(); const bGrab = await B.evaluate(() => { const g = window.__game; g.grabBalloon(); return { ph: g.meBody.fly.ph, near: g.nearBal() }; });
 await sleep(4000);
 const bAlt = await B.evaluate(() => window.__game.meBody.fly.alt);
 const seenBal = await A.evaluate(id => { const g = window.__game, r = g.remotes().find(q => q.id === id); return { fy: r?.fy ?? -1, bh: r?.bh ?? -1, left: g.balloons.left[3] }; }, bobPos.id);
@@ -277,7 +291,7 @@ for (const P of [A, C]) await P.evaluate(() => { clearInterval(window.__d); cons
 await sleep(800);
 await A.evaluate(() => window.__game.setWalker({ x: 71, y: 4, vx: 0, vy: 0, h: 0 })); await C.evaluate(() => { const g = window.__game; g.setWalker({ x: 73.1, y: 4.3, vx: 0, vy: 0, h: Math.PI }); });
 await sleep(500);
-const aNear = await A.evaluate(() => { const g = window.__game; g.grabBalloon(); return { near: g.nearBal(), ph: g.meBody.fly.ph, mode: g.mode() }; });
+const tPris2 = Date.now(); const aNear = await A.evaluate(() => { const g = window.__game; g.grabBalloon(); return { near: g.nearBal(), ph: g.meBody.fly.ph, mode: g.mode() }; });
 await sleep(300);
 const cTry = await C.evaluate(() => { const g = window.__game, seen = g.balloons.left[2]; g.balloons.left[2] = 0; g.run(1); const near = g.nearBal(); g.grabBalloon(); return { seen, near, ph: g.meBody.fly.ph }; });
 await sleep(1500);
@@ -305,8 +319,10 @@ await sleep(1200);
   }
   check('T35 : le serveur remplace un pseudo non valable par un nom du générateur', got.every((n, k) => typeof n === 'string' && /^[\p{L}]+ [\p{L}]+$/u.test(n) && n.length <= 16), JSON.stringify(got));
   await sleep(600); }
-const dLeft = await D.evaluate(() => window.__game.balloons.left.map(v => +v.toFixed(1)));
-check('un joueur qui arrive voit les poteaux vides et garnis comme les autres', dLeft[0] === 0 && dLeft[1] === 0 && dLeft[2] > 30 && dLeft[3] > 30, JSON.stringify(dLeft));
+// T57 : le reste attendu se compte depuis l'instant de chaque prise (60 s − temps écoulé, 1,5 s de marge pour le message), pas « plus de 30 s »
+// (sous charge, plus de 30 s passaient entre la prise et l'arrivée de Denis) ; l'horloge de Denis ne peut que retarder, d'où ≤ 60
+const dLeft = await D.evaluate(() => window.__game.balloons.left.map(v => +v.toFixed(1))), reste = t => 60 - (Date.now() - t) / 1000;
+check('un joueur qui arrive voit les poteaux vides et garnis comme les autres', dLeft[0] === 0 && dLeft[1] === 0 && dLeft[2] >= reste(tPris2) - 1.5 && dLeft[3] >= reste(tPris3) - 1.5 && dLeft[2] > 0 && dLeft[3] > 0 && dLeft[2] <= 60 && dLeft[3] <= 60, JSON.stringify({ dLeft, attendu: [reste(tPris2), reste(tPris3)].map(v => +v.toFixed(1)) }));
 // Un promeneur prend un ballon en ligne (mêmes règles pour tous) : accordé par le serveur, tout le monde le voit s'envoler au poteau 1
 await A.evaluate(() => { const g = window.__game, q = g.peds[5].st; q.x = 35.9; q.y = -64.2; q.vx = q.vy = 0; g.pedFly(5, 1); });
 await sleep(2500);
@@ -326,21 +342,19 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
   const key = (P, down, code) => P.evaluate(([down, code]) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code === 'ShiftLeft' ? 'Shift' : 'w' })), [down, code]);
   const endOf = r => { let i = r.length - 1; while (i > 0 && !r[i].p) i--; return i; };           // dernier relevé du geste
   const ok = (v, lo, hi) => v !== null && v >= lo && v <= hi;
-  // B105 : l'écart de fin de geste est jugé sur la géométrie. Un relevé tardif (téléphone chargé : minuteries espacées) laisse le coureur
-  // avancer de vitesse de rapprochement × retard (relevés espacés, ou images espacées : l'autre téléphone est vu plus en retard que les 130 ms prévues) ; on ajoute cette marge MESURÉE (jamais plus de 0,35 m), pas une tolérance fixe.
-  // Un câlin qui s'arrête vraiment trop loin (relevés réguliers) ou des corps qui se traversent (écart sous la borne basse) échouent toujours.
-  const marge = r => { const e = endOf(r); let i0 = r.findIndex(q => q.p); if (i0 < 1) i0 = 1; const v = Math.max(0, ((r[i0 - 1].d ?? 0) - (r[i0].d ?? 0)) / Math.max(1, r[i0].t - r[i0 - 1].t) * 1000);
-    let lag = Math.max(0, (r[r.length - 1].fr ?? 0) - 25); for (let i = Math.max(1, i0); i <= e; i++) lag = Math.max(lag, r[i].t - r[i - 1].t - 55); return Math.min(0.35, v * Math.max(0, lag) / 1000); };
+  // B105 : écart de fin de geste = dernier relevé du geste où le couple est posé (deux relevés de suite à 1 cm près), pas le dernier relevé
+  // tout court : un relevé tardif (téléphone chargé) tombait en plein mouvement. Jamais posé pendant le geste : null, donc échec.
+  const posé = r => { for (let i = endOf(r); i > 0; i--) if (r[i].p && r[i - 1].p && r[i].d !== null && r[i - 1].d !== null && Math.abs(r[i].d - r[i - 1].d) < 0.01) return r[i].d; return null; };
   const fire = (P, id) => P.evaluate(id => new Promise(res => { const g = window.__game, t0 = performance.now(), t = setInterval(() => { if (g.nearPlayer() === id) { g.hug(); clearInterval(t); res(true); } else if (performance.now() - t0 > 4000) { clearInterval(t); res(false); } }, 8); }), id);
   const roles = [[0, 2, 1], [2, 0, 1], [1, 2, 0]];           // [qui câline, qui est câliné, témoin] : tous les ordres d'arrivée jouent chaque rôle
   for (const [xi, yi, zi] of roles.slice(0, 2)) {
     const [X, Y, Z] = [pages[xi], pages[yi], pages[zi]], xid = ids3[xi], yid = ids3[yi], tag = `${['Alice', 'Bob', 'Chloé'][xi]}→${['Alice', 'Bob', 'Chloé'][yi]}`;
     // (a) coureur : X sprinte vers Y immobile et câline dès qu'il est à portée
-    await place(Y, -30, -60, Math.PI); await place(X, -40, -60, 0); await place(Z, -35, -50, -1.57); await sleep(900);
+    await place(Y, -30, -60, Math.PI); await place(X, -40, -60, 0); await place(Z, -35, -50, -1.57); await vuPartout([[yid, -30, -60], [xid, -40, -60], [ids3[zi], -35, -50]]);
     const rs = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 70), [xid, yid]));
     await key(X, true, 'ShiftLeft'); await key(X, true, 'KeyW'); const f = await fire(X, yid); await sleep(1200); await key(X, false, 'KeyW'); await key(X, false, 'ShiftLeft');
-    const [rX, rY, rZ] = await Promise.all([rs[xi], rs[yi], rs[zi]]), gap = r => r[endOf(r)].d, mn = r => Math.min(...r.slice(0, endOf(r) + 1).map(q => q.d ?? 9));
-    check(`câlin d'un joueur qui court (${tag}) : écart en fin de geste 0,45 ± 0,07 m sur les trois téléphones (${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)}), jamais sous 0,36 m chez les deux (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)})`, f && ok(gap(rX), 0.38, 0.52 + marge(rX)) && ok(gap(rY), 0.38, 0.52 + marge(rY)) && ok(gap(rZ), 0.35, 0.55 + marge(rZ)) && mn(rX) >= 0.36 && mn(rY) >= 0.36);
+    const [rX, rY, rZ] = await Promise.all([rs[xi], rs[yi], rs[zi]]), gap = posé, mn = r => Math.min(...r.slice(0, endOf(r) + 1).map(q => q.d ?? 9));
+    check(`câlin d'un joueur qui court (${tag}) : écart en fin de geste 0,45 ± 0,07 m sur les trois téléphones (${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)}), jamais sous 0,36 m chez les deux (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)})`, f && ok(gap(rX), 0.38, 0.52) && ok(gap(rY), 0.38, 0.52) && ok(gap(rZ), 0.35, 0.55) && mn(rX) >= 0.36 && mn(rY) >= 0.36);
     // (b) puis X pousse le stick vers Y juste après le geste : on ne le traverse pas, sur les trois téléphones
     await sleep(1000); await X.evaluate(id => { const g = window.__game, y = g.remotes().find(r => r.id === id); g.setWalker({ vx: 0, vy: 0, h: Math.atan2(y.y - g.walker.y, y.x - g.walker.x) }, Math.atan2(y.y - g.walker.y, y.x - g.walker.x)); }, yid);
     const rt = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 28), [xid, yid])); await key(X, true, 'KeyW'); await sleep(1300); await key(X, false, 'KeyW');
@@ -351,11 +365,11 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
   // (c) deux joueurs courent l'un vers l'autre, l'un câline à portée : ils ne se croisent pas et finissent près de 0,45 m
   for (const [xi, yi, zi] of roles.slice(0, 2)) {
     const [X, Y, Z] = [pages[xi], pages[yi], pages[zi]], xid = ids3[xi], yid = ids3[yi], tag = `${['Alice', 'Bob', 'Chloé'][xi]}↔${['Alice', 'Bob', 'Chloé'][yi]}`;
-    await place(Y, -30, -60, Math.PI); await place(X, -40, -60, 0); await place(Z, -35, -50, -1.57); await sleep(900);
+    await place(Y, -30, -60, Math.PI); await place(X, -40, -60, 0); await place(Z, -35, -50, -1.57); await vuPartout([[yid, -30, -60], [xid, -40, -60], [ids3[zi], -35, -50]]);
     const rs = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 80), [xid, yid])); await key(X, true, 'KeyW'); await key(Y, true, 'KeyW');
     const f = await fire(X, yid); await sleep(1500); await key(X, false, 'KeyW'); await key(Y, false, 'KeyW');
-    const [rX, rY, rZ] = await Promise.all([rs[xi], rs[yi], rs[zi]]), gap = r => r[endOf(r)].d, mn = r => Math.min(...r.slice(0, endOf(r) + 1).map(q => q.d ?? 9)), sw = r => r.slice(0, endOf(r) + 1).some(q => q.s > 0);
-    check(`deux joueurs courent l'un vers l'autre (${tag}) : jamais sous 0,30 m (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)}), pas de côtés échangés, fin de geste ${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)} m dans 0,38–0,58`, f && mn(rX) >= 0.30 && mn(rY) >= 0.30 && !sw(rX) && !sw(rY) && [rX, rY, rZ].every(r => ok(gap(r), 0.38, 0.58 + marge(r))));
+    const [rX, rY, rZ] = await Promise.all([rs[xi], rs[yi], rs[zi]]), gap = posé, mn = r => Math.min(...r.slice(0, endOf(r) + 1).map(q => q.d ?? 9)), sw = r => r.slice(0, endOf(r) + 1).some(q => q.s > 0);
+    check(`deux joueurs courent l'un vers l'autre (${tag}) : jamais sous 0,30 m (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)}), pas de côtés échangés, fin de geste ${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)} m dans 0,38–0,58`, f && mn(rX) >= 0.30 && mn(rY) >= 0.30 && !sw(rX) && !sw(rY) && [rX, rY, rZ].every(r => ok(gap(r), 0.38, 0.58)));
     await sleep(10000);
   }
   // (d) un promeneur câline un joueur (sur le téléphone du joueur) : les deux autres téléphones voient le geste et le couple à 0,45 m, que le promeneur y soit déjà (< 6 m) ou ailleurs (> 6 m)
