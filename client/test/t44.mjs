@@ -20,17 +20,19 @@ check('chaque coup, ancien ou varié, fronce les sourcils de celui qui frappe', 
 check('chaque réaction, ancienne ou variée, fait grimacer la cible', HURT.every(a => ex[a][2] > 0.5), JSON.stringify(HURT.map(a => [a, ex[a]])));
 
 // 2. Planches à la caméra de jeu
-await p.evaluate(() => { const g = window.__game; window.__t = 1e6; window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.render(); g.step(1); } g.render(); }; });
-const tick = n => p.evaluate(n => window.__tick(n), n);
+await p.evaluate(() => { const g = window.__game; window.__t = 1e6; window.__tick = (n, draw = true) => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); if (draw) g.render(); g.step(1); } g.render(); }; });
+// B119 : les attentes (mise en place 90 images, retour au calme 60) avancent la simulation sans dessiner chaque image ;
+// seules les 6 images avant le geste et les images des planches sont dessinées (3,4 fois moins de rendus SwiftShader).
+const tick = (n, draw = true) => p.evaluate(([n, draw]) => window.__tick(n, draw), [n, draw]);
 const I = 1, HX = -68.9, HY = 40, YAW = 0.9, N = 11, CLIP = { x: 322, y: 145, width: 180, height: 160 };
 const place = () => p.evaluate(([I, HX, HY, YAW]) => { const g = window.__game; g.setWalker({ x: HX - 1.1, y: HY, vx: 0, vy: 0, h: 0 }, YAW); g.holdPed(I, HX, HY, Math.PI);
   g.meBody.pc.n = 0; g.meBody.safe = 0; g.meBody.stag = 0; g.peds[I].pc.n = 0; }, [I, HX, HY, YAW]);
 const row = async (kind, c, byMe) => {
-  await place(); await tick(90); await place(); await tick(6);
+  await place(); await tick(90, false); await place(); await tick(6);
   const ok = await p.evaluate(([I, kind, c, byMe]) => { const g = window.__game; if (byMe) { g[kind](c); return g.myAct(); } return g.pedDo(I, kind, c) ? g.pedAct[I] : -1; }, [I, kind, c, byMe]);
   const imgs = [];
   for (let f = 0; f < N; f++) { imgs.push((await p.screenshot({ type: 'jpeg', quality: 85, clip: CLIP })).toString('base64')); await tick(4); }
-  await tick(60); return { ok, imgs }; };
+  await tick(60, false); return { ok, imgs }; };
 const NAMES = { punch: ['direct', 'bras-arriere', 'crochet', 'uppercut', 'corps'], kick: ['pied-face', 'pied-circulaire', 'pied-bas'] };
 const acts = [];
 for (const kind of ['punch', 'kick']) for (let c = 0; c < NAMES[kind].length; c++) {

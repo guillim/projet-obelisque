@@ -78,6 +78,9 @@ async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false
 }
 // marche en rond : un tour de regard complet toutes les 5 s (mêmes vues dans chaque fenêtre de 5 s : les fenêtres se comparent)
 const marche = async (p, ms) => { await p.keyboard.down('KeyW'); for (let i = 0; i < Math.round(ms / 500); i++) { await p.waitForTimeout(500); await p.evaluate(() => window.__game.setWalker({}, (window.__yaw = (window.__yaw ?? 2.3) + Math.PI / 5))); } await p.keyboard.up('KeyW'); };
+// B123 : attendre que n images entières aient été dessinées depuis maintenant (état posé), au lieu d'un délai fixe qui, sous charge,
+// pouvait ne voir passer aucune image ; borné à 30 s
+const images = (p, n) => p.evaluate(n => window.__f.length, n).then(n0 => p.waitForFunction(m => window.__f.length >= m, n0 + n, { timeout: 30000 }));
 const indic = p => p.evaluate(() => { const e = document.getElementById('charge'); return !!e && getComputedStyle(e).display !== 'none'; });
 
 // --- 1) toucher après le préchauffage ---
@@ -130,14 +133,14 @@ if (!PARTIE || PARTIE === '1') {
   await phase(`tour de la place (${grille.length} points)`, async () => { for (const [x, y, h] of grille) { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [x, y, h]); await wait(450); } });
   // Garde-fou laissé agir (en émulation la cible n'est jamais tenue : il coupe l'ombre dynamique au bout de 3 s) : aucun programme, aucun
   // état de rendu neuf, aucune image longue ; appels de dessin et triangles en moins ; ombre remise : rien de lié non plus
-  await g(() => window.__game.setWalker({ x: 0, y: -30, vx: 0, vy: 0, h: 1.57 }, 1.57)); await wait(1500);
+  await g(() => window.__game.setWalker({ x: 0, y: -30, vx: 0, vy: 0, h: 1.57 }, 1.57)); await wait(1500); await images(p, 3);
   const ombre = { avec: await g(() => { const r = window.__game.renderer.info.render; return { dc: r.calls, tri: r.triangles }; }) };
   const tO = await g(() => performance.now());
   await phase('ombre coupée par le garde-fou', async () => { await g(() => window.__game.garde(true)); try { await p.waitForFunction(() => !window.__game.perfEtat().shadowsOn, null, { timeout: 30000 }); } catch { return false; }
-    await g(() => window.__game.garde(false)); await wait(1500); ombre.sans = await g(() => { const r = window.__game.renderer.info.render; return { dc: r.calls, tri: r.triangles }; }); return true; });
+    await g(() => window.__game.garde(false)); await images(p, 3); ombre.sans = await g(() => { const r = window.__game.renderer.info.render; return { dc: r.calls, tri: r.triangles }; }); return true; });
   { const iv = await p.evaluate(tO => { const f = window.__f.filter(e => e[0] >= tO), d = f.slice(1).map((e, i) => e[0] - f[i][0]).sort((x, y) => x - y); return { med: d[d.length >> 1], max: d[d.length - 1] }; }, tO);
     ctl('ombre coupée : moins d\'appels de dessin et de triangles, aucune image longue (≤ 3 × la médiane)', ombre.sans && ombre.sans.dc < ombre.avec.dc && ombre.sans.tri < ombre.avec.tri && iv.max <= 3 * iv.med, `${ombre.avec.dc} → ${ombre.sans?.dc} appels, ${ombre.avec.tri} → ${ombre.sans?.tri} triangles ; image la plus longue ${Math.round(iv.max)} ms, médiane ${Math.round(iv.med)} ms`); }
-  await phase('ombre remise', async () => { await g(() => window.__game.world.setShadows(true)); await wait(1500); const r = await g(() => { const r = window.__game.renderer.info.render; return { dc: r.calls, tri: r.triangles }; }); ombre.remise = r; return r.dc > ombre.sans.dc && r.tri - ombre.sans.tri >= 0.8 * (ombre.avec.tri - ombre.sans.tri); });
+  await phase('ombre remise', async () => { await g(() => window.__game.world.setShadows(true)); await images(p, 3); const r = await g(() => { const r = window.__game.renderer.info.render; return { dc: r.calls, tri: r.triangles }; }); ombre.remise = r; return r.dc > ombre.sans.dc && r.tri - ombre.sans.tri >= 0.8 * (ombre.avec.tri - ombre.sans.tri); });
   console.log(`  ombre remise : ${ombre.remise?.dc} appels, ${ombre.remise?.tri} triangles`);
   const fin = await snap();
   console.log(`  fin de partie : ${fin.prog} programmes liés (${fin.live} vivants), ${fin.tex} textures allouées (${fin.mem} vivantes), ${fin.buf} tampons ; préchauffage : ${JSON.stringify(await g(() => window.__game.chauffe?.() ?? null))} ; garde-fou : ${JSON.stringify(await g(() => window.__game.perfEtat()))}`);
