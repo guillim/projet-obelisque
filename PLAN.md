@@ -189,6 +189,8 @@ The owner's current direction (19 Dec): close the visual gap with the AAA open-w
 | B110 | T45 follow-ups: per-vertex occlusion from the SDF for sculpted figures and fountain statues; occlusion under the upper cornices and in window recesses (with T48); a foot contact for people beyond the near level; replace the hard-edged stretched ellipse of far cars by a softer cast shape. |
 | B110 | T47: at the 16 m detailed→near switch the trim still changes (chrome window surround, roof rails, grille and bumper inserts of the detailed level vs plain black near trim; `qa/t47/revue-bascule-roues.jpg`). Wheels fixed in the 20 Dec review; a light chrome surround on the near level would hide the rest. |
 
+| B119 | `t44` step exceeds the 20 min cap of `check.mjs` under load (passes alone in 24 min): raise its cap or make it faster. | todo |
+
 ## Done
 - T42 (20 déc) : passe ressemblance (granit gris, vasques bronze vert) ; `ressemblance.mjs`. Ligne complète dans `PLAN-archive.md`.
 - T51 (20 déc) : piétons avec un but (traversées, attentes, discussions). Ligne complète dans `PLAN-archive.md`.
@@ -238,6 +240,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log
 
+- 21 Dec — orchestrator — artifact `3b23d199…` updated with lot 3 (60d746b: T44, T50, T55; HD pack v3, 3 files, old v2 files removed). Full check 42/43: only `t44` hit the 20 min step cap under load; rerun alone it passed (24 min). Raise its cap or split it (B119).
 - 20 Dec — builder-visual — T49 on `t49-mouvement` (from a35d855): speed field of view eased, tyre smoke and wheel dust for every car in one instanced mesh (the 36 sprites are gone: 119 → 109 draw calls in a skid), wind in crowns and grass, impact shake as a short damped wave; new check step `mouvement` (45 checks, 34 fail on the parent); frame time within ±2.4 % over two paired runs; not verified on iPhone; backlog B110–B112 (renumbered at the merge of T39). Review fixes the same day: field of view back to the former law (only eased), shake law so small hits are felt, `fx.skid` removed.
 - 19 Dec — builder-visual — T36–T37 review fixes on `t36-soleil`: stretched, darker blob shadows for people and cars without a dynamic shadow (also when the perf guard cuts it), lamps and tail lights off by day, December leftovers removed (wheel, puddle outline, wetness channel: GPU 89.8 → 87.9 MB), shade and baked shadows near neutral, fewer clouds; `saison` 10 checks; `--fast` and 12 touched steps ok; full check left for the merge.
 - 19 Dec — builder-visual — T36–T37 on `t36-soleil` (from 4beeba0): summer afternoon (sky, sun at 30°, sharp baked shadows, leafy trees, dry ground) and warm grade (Neutral tone mapping, no extra pass); `saison` step now has 6 checks that all fail on the parent build; frame +1.6 to +4.1 % (`ab.mjs`), page −253 bytes; full `npm run check` 33/33 ok in 46m29s (vitest 167/167, build 2402743 o, multi 64/64, draw calls up to 122, triangles up to 323,970); real iPhone not verified.
