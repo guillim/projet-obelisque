@@ -1,0 +1,227 @@
+// Palais nord (T7, T38, T48) : textures des façades, arcades et loggia, relief proche par paliers avec hystérésis, rue Royale, drapeaux.
+import * as THREE from 'three';
+import { EDGE, WORLD } from '@shared/world';
+import { box, canvasTex, colored, cyl, G, lam, Part, speckle, T, texBox, vcFlatP, vcSmoothP } from './outils';
+import { OSM_REF } from '@shared/map-data';
+import { aoSol } from '../contact';
+import { arcadesMur, corniche, loggiaMur, reliefPierre } from '../facades';
+import { flags } from '../saison';
+import { hdInscrire, hdMurShader } from '../hd';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Decor } from './contexte';
+
+const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
+const STONE = '#d1cab9';
+function stoneBase(g: G, w: number, h: number, color = STONE, seed = 2): void { g.fillStyle = color; g.fillRect(0, 0, w, h); speckle(g, w, h, w * h / 60, 0.035, seed); }
+
+// Une travée du soubassement : bossages et arcade en plein cintre.
+function arcadeTexture(): THREE.CanvasTexture {
+  const t = canvasTex(256, 320, (g, w, h) => {
+    stoneBase(g, w, h, '#c7bfae');
+    g.strokeStyle = 'rgba(90,70,40,0.45)'; g.lineWidth = 3;
+    for (let y = 0; y <= h; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 3; i++) { const x = (i + (j % 2) * 0.5) * w / 2.5; g.beginPath(); g.moveTo(x, j * 40); g.lineTo(x, j * 40 + 40); g.stroke(); }
+    const ax = w / 2, aw = 70, top = 96;
+    const ins = g.createLinearGradient(0, top - aw, 0, h); ins.addColorStop(0, '#17131c'); ins.addColorStop(1, '#3a3038');
+    g.fillStyle = ins; g.beginPath(); g.moveTo(ax - aw, h); g.lineTo(ax - aw, top + aw * 0.2); g.arc(ax, top + aw * 0.2, aw, Math.PI, 0); g.lineTo(ax + aw, h); g.closePath(); g.fill();
+    g.strokeStyle = '#e1d9cb'; g.lineWidth = 7; g.stroke();
+    g.fillStyle = 'rgba(255,225,160,0.16)'; g.fillRect(ax - aw + 12, h - 150, aw * 2 - 24, 150);       // lueur intérieure
+    const ao = g.createLinearGradient(0, h - 50, 0, h); ao.addColorStop(0, 'rgba(40,25,40,0)'); ao.addColorStop(1, 'rgba(40,25,40,0.45)');
+    g.fillStyle = ao; g.fillRect(0, h - 50, w, 50);
+    const co = g.createLinearGradient(0, 0, 0, 30); co.addColorStop(0, 'rgba(40,25,40,0.4)'); co.addColorStop(1, 'rgba(40,25,40,0)');   // T45 : sous le bandeau de l'entresol
+    g.fillStyle = co; g.fillRect(0, 0, w, 30);
+  });
+  t.wrapS = THREE.RepeatWrapping; return t;
+}
+
+// T38 : teinte des vitres peintes. Le masque ORM en fait un métal lisse : cette teinte est donc leur réflectance, claire et à
+// peine bleutée pour renvoyer le ciel (avant : bleu nuit, qui éteignait le reflet).
+const VITRE = ['#7f8c99', '#98a6b2', '#6d7884'];
+
+// Une travée de l'étage noble : mur (sombre s'il est en retrait derrière la colonnade), haute fenêtre et mezzanine.
+function loggiaTexture(dark: boolean): THREE.CanvasTexture {
+  const t = canvasTex(256, 512, (g, w, h) => {
+    stoneBase(g, w, h, dark ? '#9d9587' : '#cbc3b2', 4);
+    const win = (y: number, hh: number, ww: number, arch: boolean) => {
+      g.fillStyle = '#ddd6c7'; g.fillRect(w / 2 - ww / 2 - 9, y - 9, ww + 18, hh + 14);
+      const gl = g.createLinearGradient(0, y, 0, y + hh); gl.addColorStop(0, VITRE[0]); gl.addColorStop(0.6, VITRE[1]); gl.addColorStop(1, VITRE[2]);
+      g.fillStyle = gl; g.fillRect(w / 2 - ww / 2, y, ww, hh);
+      if (arch) { g.fillStyle = '#ddd6c7'; g.beginPath(); g.moveTo(w / 2 - ww / 2 - 16, y - 9); g.lineTo(w / 2, y - 34); g.lineTo(w / 2 + ww / 2 + 16, y - 9); g.closePath(); g.fill(); }
+      g.strokeStyle = 'rgba(235,225,200,0.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, y); g.lineTo(w / 2, y + hh);
+      for (let k = 1; k < 4; k++) { g.moveTo(w / 2 - ww / 2, y + hh * k / 4); g.lineTo(w / 2 + ww / 2, y + hh * k / 4); } g.stroke();
+      g.fillStyle = 'rgba(255,236,190,0.18)'; g.fillRect(w / 2 - ww / 2, y, ww * 0.45, hh);
+    };
+    win(70, 110, 78, false); win(250, 210, 88, true);
+    g.fillStyle = 'rgba(60,45,30,0.35)'; g.fillRect(0, 468, w, 6); g.fillRect(0, 0, w, 10);
+    const sh = g.createLinearGradient(0, 0, 0, 120); sh.addColorStop(0, 'rgba(30,20,40,0.45)'); sh.addColorStop(1, 'rgba(30,20,40,0)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, 120);
+  });
+  t.wrapS = THREE.RepeatWrapping; return t;
+}
+
+// Immeubles de rapport le long de la rue : rangées de fenêtres, balcons filants, combles.
+function streetTexture(): THREE.CanvasTexture {
+  const t = canvasTex(256, 512, (g, w, h) => {
+    stoneBase(g, w, h, '#cfc7b9', 9);
+    g.fillStyle = '#6a6e80'; g.fillRect(0, 0, w, 70);                                               // comble en zinc
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 2; i++) {
+      const x = 36 + i * 128, y = 96 + j * 82, hh = j === 4 ? 64 : 58;
+      g.fillStyle = j === 4 ? '#2a2630' : VITRE[1]; g.fillRect(x, y, 56, hh);
+      g.fillStyle = 'rgba(255,230,170,0.15)'; g.fillRect(x, y, 24, hh);
+      g.strokeStyle = '#e7e2d6'; g.lineWidth = 4; g.strokeRect(x - 3, y - 3, 62, hh + 6);
+    }
+    g.fillStyle = '#2b2730'; for (const y of [176, 422]) g.fillRect(0, y, w, 5);                     // balcons
+    g.fillStyle = 'rgba(70,55,35,0.35)'; g.fillRect(0, 70, w, 6);
+  });
+  t.wrapS = THREE.RepeatWrapping; return t;
+}
+
+// Carte ORM (vert = rugosité, bleu = métal) : la pierre est mate, les vitres sont lisses et réfléchissantes.
+function glassMask(w: number, h: number, rects: [number, number, number, number][]): THREE.CanvasTexture {
+  const t = canvasTex(w, h, g => { g.fillStyle = 'rgb(0,235,0)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgb(0,26,235)'; for (const [x, y, ww, hh] of rects) g.fillRect(x, y, ww, hh); }, false);
+  t.wrapS = THREE.RepeatWrapping; return t;
+}
+const LOGGIA_GLASS: [number, number, number, number][] = [[89, 70, 78, 110], [84, 250, 88, 210]];
+const STREET_GLASS: [number, number, number, number][] = [0, 1, 2, 3, 4].flatMap(j => [0, 1].map(i => [36 + i * 128, 96 + j * 82, 56, j === 4 ? 64 : 58] as [number, number, number, number]));
+
+// Encadrements en relief des fenêtres de l'étage noble (T7), calés sur les travées peintes de la loggia (13 travées sur 70 m, mur à z = +4
+// dans le repère du palais) : appuis, corniches et frontons triangulaires des grandes baies. Ils avancent de
+// 15 à 30 cm : la vitre peinte se lit en retrait et les faces de côté prennent l'ombrage. Mezzanine laissée peinte
+// (chambranles, consoles et cadres de mezzanine retirés pour le coût d'image ; l'encadrement peint suffit).
+function windowFrames(): Part[] {
+  const P: Part[] = [], F = 0xdfd8c9, Z = 4;
+  const pediment = new THREE.CylinderGeometry(1, 1, 0.3, 3, 1).rotateZ(Math.PI / 2).rotateY(Math.PI / 2);
+  for (let i = 0; i < 13; i++) {
+    const x = -35 + (i + 0.5) * 70 / 13;
+    const y0 = 8.28, y1 = 13.45, w = 1.85;   // grande baie peinte (la mezzanine reste peinte)
+    P.push([box(w + 0.6, 0.14, 0.3, x, y0 - 0.08, Z + 0.15), F], [box(w + 0.5, 0.16, 0.24, x, y1 + 0.16, Z + 0.12), F],
+      [pediment.clone().scale(w / 2 + 0.35, 0.42, 1).translate(x, y1 + 0.45, Z + 0.14), F]);
+  }
+  // archivoltes des 17 arcades du soubassement (façade à z = +10), clé saillante
+  for (let i = 0; i < 17; i++) {
+    const x = -48 + (i + 0.5) * 96 / 17;
+    P.push([new THREE.TorusGeometry(1.62, 0.1, 3, 5, Math.PI).scale(1, 1, 0.8).translate(x, 4.59, 10.04), 0xdfd8c9], [box(0.36, 0.5, 0.2, x, 6.3, 10.08), 0xdfd8c9]);
+  }
+  return P;
+}
+
+
+  const glazed = (map: THREE.CanvasTexture, mask: THREE.CanvasTexture, n: number) => { const m = mask.clone(); m.repeat.x = n; m.needsUpdate = true;
+    const t = map.clone(); t.repeat.x = n; t.needsUpdate = true; const mat = new THREE.MeshStandardMaterial({ map: t, roughnessMap: m, metalnessMap: m, roughness: 1, metalness: 1 });
+    // T38 : le reflet du ciel n'est renforcé que sur les vitres (métal du masque) ; la pierre garde l'éclairage d'ambiance de la scène
+    // et la normale des vitres est relevée vers le ciel : vues de loin, à l'horizontale, elles renverraient sinon la bande d'horizon
+    // de la carte (façades, arbres) au lieu du bleu ; l'astuce ne coûte qu'une addition par pixel de façade.
+    mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal = normalize( normal + ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * ( ${VITRE_LEVEE.toFixed(2)} * metalnessFactor ) );`)
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectSpecular *= 1.0 + ${VITRE_REFLET.toFixed(2)} * metalnessFactor;\n#include <aomap_fragment>`); hdMurShader(sh, true); };
+    mat.customProgramCacheKey = () => 'vitres'; mat.name = 't38-vitres'; return hdInscrire(mat, 'mur'); };
+  const rep = (t: THREE.CanvasTexture, n: number) => { const c = t.clone(); c.repeat.x = n; c.needsUpdate = true; return c; };
+
+/** Plan de façade et axe des palais nord (repère du rendu). */
+const zF = -OSM_REF.north.facadeY, PAL = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2;
+
+export type PalaisMat = { tex: Record<'arcade' | 'loggia' | 'wall' | 'street', THREE.CanvasTexture>; orm: Record<'loggia' | 'street', THREE.CanvasTexture>; stone: THREE.MeshLambertMaterial; slate: THREE.MeshLambertMaterial };
+
+/** Textures et matériaux des palais créés tôt, à leur rang d'avant T59d (le tri du rendu suit `material.id`). */
+export function materiauxPalais(d: Decor): void {
+  const tex = { arcade: arcadeTexture(), loggia: loggiaTexture(true), wall: loggiaTexture(false), street: streetTexture() };
+  const orm = { loggia: glassMask(256, 512, LOGGIA_GLASS), street: glassMask(256, 512, STREET_GLASS) };
+  const stone = lam(0xd7d0c0), slate = lam(0x596074);
+  d.pal = { tex, orm, stone, slate };
+}
+
+/** Palais nord : soubassement à arcades, colonnade, relief proche par paliers (T48), rue Royale. */
+export function palais(d: Decor): void {
+  const { add, inst, lods } = d;
+  const { tex, orm, stone, slate } = d.pal;
+  // --- Palais nord : soubassement à arcades, colonnade, pavillons à fronton, balustrade, comble ---
+  const RUE = EDGE.royaleHalf;   // demi-largeur de la rue Royale
+  const colGeo = colored([[cyl(0.62, 0.72, 11.2, 14, 0, 6.2, 0), 0xe1dbcc], [box(1.75, 0.6, 1.75, 0, 0.3, 0), 0xd1caba], [box(1.7, 0.7, 1.7, 0, 12.15, 0), 0xd9d2c3], [cyl(0.8, 0.62, 0.4, 14, 0, 11.6, 0), 0xd1caba]]);
+  // T48 : faces lointaines (une par palais) et proches (les deux palais dans un seul draw call par matériau) des arcades et de la loggia
+  const arcM = hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 17) }), 'mur'); arcM.onBeforeCompile = sh => hdMurShader(sh, false); arcM.customProgramCacheKey = () => 'arcades';
+  const vitM = glazed(tex.loggia, orm.loggia, 13), arcLoin: THREE.Mesh[] = [], logLoin: THREE.Mesh[] = [];
+  const cols: THREE.Matrix4[] = [], pedGeo = new THREE.CylinderGeometry(9.2, 9.2, 1.2, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 0.36, 1);
+  for (const sx of [-1, 1]) {
+    const cx = sx * PAL;
+    arcLoin.push(add(texBox(96, 7, 20), arcM, cx, 3.5, zF - 10));
+    // étage noble en retrait : seule la face avant se voit (côtés dans les pavillons d'about, dessus sous le toit) ; un plan au lieu d'une
+    // boîte évite de rastériser ses autres faces avec le matériau vitré, plus cher (T7, compense le relief des fenêtres)
+    logLoin.push(add(new THREE.PlaneGeometry(70, 12.6), vitM, cx, 13.3, zF - 6));
+    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xddd6c7], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xc7c0b0], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xc2baa9],
+      [corniche(97.6, 21.0).translate(0, 0, 10.8), 0xddd6c7]]), vcFlatP, cx, 0, zF - 10);   // T48 : corniche moulurée sur la frise
+    add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
+    for (const ex of [-41, 41]) {
+      add(new THREE.BoxGeometry(14, 12.6, 20.4), glazed(tex.wall, orm.loggia, 3), cx + ex, 13.3, zF - 10);
+      add(pedGeo, stone, cx + ex, 23.2, zF + 0.1);
+      for (let k = -1.5; k <= 1.5; k++) cols.push(T(cx + ex + k * 3.6, 7.2, zF + 1.1));
+    }
+    for (let x = -30.25; x <= 30.25; x += 5.5) cols.push(T(cx + x, 7.2, zF - 1.0));
+  }
+  inst(colGeo, vcSmoothP, cols);
+  // Encadrements de fenêtres, frontons et archivoltes (T7) : un maillage pour les deux palais, montré seulement quand le joueur est à
+  // moins de 45 m du plan de façade ; au-delà, la façade plate d'avant (le relief ne s'y lit plus). 1 draw call de près, 0 de loin.
+  // T48 : de près, la boîte des arcades sans sa face avant (ni dessous), remplacée par la face percée et les fonds des arcades ;
+  // le mur de la loggia percé et ses vitres en retrait. Un maillage pour les deux palais chacun.
+  const bx = texBox(96, 7, 20).translate(0, 3.5, -10), ix = bx.index!.array; bx.setIndex([...ix.slice(0, 18), ...ix.slice(30)]);
+  const arcGeo = mergeGeometries([bx.toNonIndexed(), arcadesMur()])!, ps = [-1, 1].map(sx => sx * PAL);
+  const arcPres = add(mergeGeometries(ps.map(cx => arcGeo.clone().translate(cx, 0, zF)))!, arcM);
+  const logPres = add(mergeGeometries(ps.map(cx => loggiaMur().translate(cx, 0, zF)))!, vitM); logPres.name = 't48-loggia';
+  // T48 : pierre du relief proche dans le même maillage, rangée par distance de bascule décroissante et coupée par `drawRange` (sans
+  // draw call de plus) : encadrements T7, embrasures et fonds des arcades, balcons des pavillons (45 m) | tableaux et chambranles des
+  // fenêtres percées (30 m, avec le mur percé de la loggia). Hystérésis de 2,5 m sur chaque bascule : un pas d'avant en arrière ne fait
+  // rien clignoter.
+  const logCols = Array.from({ length: 12 }, (_, i) => -30.25 + i * 5.5), rel = ps.map(cx => { const r = reliefPierre(logCols, 34, [-41, 41]);
+    for (const g of [r.arcades, r.fenetres, r.balustres]) g.translate(cx, 0, zF); return r; });
+  const parts = [[...ps.map(cx => colored(windowFrames()).translate(cx, 0, zF - 10)), ...rel.map(r => r.arcades)], rel.map(r => r.fenetres)];
+  const nA = parts[0].reduce((n, g) => n + g.attributes.position.count, 0), HYST = 2.5; let in45 = false, in30 = false;
+  const frames = add(mergeGeometries(parts.flat())!, vcFlatP);
+  frames.renderOrder = -1;   // dessinés avant la loggia vitrée : le test de profondeur lui épargne les pixels qu'ils couvrent
+  frames.name = 't48-relief';
+  // Balustrades à part : elles montent du sol de la loggia en 3 m de marche (de 25 à 22 m du plan de façade : hauteur × montée dans le
+  // vertex shader) au lieu de surgir d'un coup ; à 30 m elles coûtaient 6,6 % d'image sur la vue marine-biais. +1 draw call de près.
+  const montee = { value: 0 }, balM = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  balM.onBeforeCompile = sh => { sh.uniforms.uMontee = montee; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uMontee;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed.y = 7.33 + ( transformed.y - 7.33 ) * uMontee;'); };
+  balM.customProgramCacheKey = () => 't48-montee';
+  // (sans le calcaire photo T52 : sur des balustres de 12 cm il ne se lit pas à la caméra du jeu et coûtait une lecture par pixel)
+  const balMesh = add(mergeGeometries(rel.map(r => r.balustres))!, aoSol(balM));
+  balMesh.name = 't48-balustres'; balMesh.renderOrder = -1; balMesh.userData.montee = montee;
+  lods.push((_px, py) => { const d = OSM_REF.north.facadeY - py;
+    in45 = d < 45 + (in45 ? HYST : 0); in30 = d < 30 + (in30 ? HYST : 0);
+    frames.visible = arcPres.visible = in45; for (const m of arcLoin) m.visible = !in45;
+    logPres.visible = in30; for (const m of logLoin) m.visible = !in30;
+    frames.geometry.setDrawRange(0, in30 ? Infinity : nA);
+    montee.value = Math.min(1, Math.max(0, (25 - d) / 3)); balMesh.visible = montee.value > 0; });
+  // Relief : piles entre les arcades, modillons sous la corniche, lucarnes et cheminées sur le comble, balustres au faîte
+  const piers: THREE.Matrix4[] = [], mods: THREE.Matrix4[] = [], dorm: THREE.Matrix4[] = [], chim: THREE.Matrix4[] = [];
+  for (const sx of [-1, 1]) {
+    const cx = sx * PAL;
+    for (let i = 0; i <= 17; i++) piers.push(T(cx - 48 + i * (96 / 17), 0, zF + 0.18));
+    for (let x = -48; x <= 48; x += 1.2) mods.push(T(cx + x, 19.35, zF + 0.95));
+    for (let x = -36; x <= 36; x += 8) dorm.push(T(cx + x, 22.2, zF - 3.6));
+    for (let x = -40; x <= 40; x += 16) chim.push(T(cx + x, 25.6, zF - 12));
+  }
+  inst(colored([[box(0.9, 6.9, 0.5, 0, 3.45, 0), 0xd1caba], [box(1.15, 0.35, 0.62, 0, 5.2, 0), 0xddd6c7], [box(1.1, 0.5, 0.6, 0, 0.25, 0), 0xb9b1a1]]), vcFlatP, piers);
+  inst(box(0.42, 0.34, 0.6), lam(0xd1caba), mods);
+  inst(colored([[box(1.9, 2.0, 1.6, 0, 1.0, 0), 0xd7d0c1], [box(1.1, 1.3, 0.1, 0, 1.0, 0.8), 0x2c3848], [box(2.2, 0.3, 1.9, 0, 2.1, 0), 0x596074]]), vcFlatP, dorm);
+  inst(colored([[box(2.6, 3.2, 1.2, 0, 1.6, 0), 0xc3bcad], [box(2.8, 0.25, 1.4, 0, 3.3, 0), 0xaea798], [cyl(0.22, 0.25, 0.7, 6, -0.8, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0, 3.75, 0), 0xa8563e], [cyl(0.22, 0.25, 0.7, 6, 0.8, 3.75, 0), 0xa8563e]]), vcFlatP, chim);
+  const balTex = canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#ddd6c7'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 10, w, 10);
+    for (let i = 0; i < 4; i++) { const x = i * 16 + 8; g.beginPath(); g.moveTo(x - 2.5, 9); g.quadraticCurveTo(x - 7, 30, x - 3, 44); g.lineTo(x - 2.5, 54); g.lineTo(x + 2.5, 54); g.lineTo(x + 3, 44); g.quadraticCurveTo(x + 7, 30, x + 2.5, 9); g.fill(); } });
+  balTex.wrapS = THREE.RepeatWrapping; balTex.repeat.x = 60;
+  const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05);
+  // Rue au nord, bordée d'immeubles (toits, temple à colonnes au bout et rues voisines : lointain.ts)
+  for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), aoSol(glazed(tex.street, orm.street, 44)), sx * (RUE + 15), 12, zF - 20 - 140);
+  add(new THREE.PlaneGeometry(RUE * 2, 300 + WORLD.halfH + zF).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, (zF - 300 - WORLD.halfH) / 2);
+}
+
+/** Drapeaux tricolores sur les palais (T16 D-5). */
+export function drapeaux(d: Decor): void {
+  const { scene } = d;
+  // --- Drapeaux tricolores (T16 D-5) : grand drapeau sur mât au toit de l'Hôtel de la Marine (palais est), deux petits sur le
+  // Crillon (palais ouest). Un maillage, mâts compris ; houle dans le vertex shader.
+  const fl = flags([[PAL, 25.55, zF - 6, 8, 3.6], [-PAL - 7, 22.4, zF + 0.9, 3.2, 1.7], [-PAL + 7, 22.4, zF + 0.9, 3.2, 1.7]]);
+  fl.mesh.name = 'd5-drapeaux'; scene.add(fl.mesh);
+  d.maj.push(t => fl.update(t));
+}
+
