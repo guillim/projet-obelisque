@@ -1,0 +1,153 @@
+// État du monde et des entités : rendu, caméra, voitures, personnes, promeneurs, foule, pièces, ballons, moi.
+import * as THREE from 'three';
+import { makeCar, type CarState } from '@shared/car';
+import { makeLap } from '@shared/lap';
+import { AI_CARS, CAR_SLOTS, COINS, PLAYER_COLORS, spawnPoint } from '@shared/proto';
+import { makeWalker } from '@shared/walker';
+import { makeTraffic, type Obstacle } from '@shared/traffic';
+import { makeBody, makePeds, type PedGo } from '@shared/peds';
+import { makeMinds, type Cand } from '@shared/npc';
+import { makeBalloons, BALLOON_SPOTS } from '@shared/balloon';
+import { buildBalloons } from '../balloons';
+import { buildEffects } from '../effects';
+import { WORLD } from '@shared/world';
+import { buildCoins, buildTagMarker, buildScene } from '../scene';
+import { buildFleet, TRAFFIC_COLORS } from '../cars';
+import { buildCrepes } from '../crepes';
+import { makeGoals, type Mover } from '@shared/but';
+import { makeCrepes, seedCrepes } from '@shared/crepes';
+import { makeCrowd, SPEC_N } from '@shared/concert';
+import { buildConcertView } from '../concert';
+import { addAmbient, AMB_N } from '@shared/ambiance';
+import { PARKED } from '@shared/world';
+import { buildStreetLife } from '../densite';
+import { buildPeople } from '../people';
+import { cam } from '../tuning';
+import { flap, honk } from '../audio';
+import { net } from '../net';
+import { crowdShown, nowMs } from './boucle';
+
+performance.mark('obelisque:debut');   // T11 : jalons du chargement (test/charge.mjs)
+export const TEST = location.hash === '#test';
+// T34 : « #boucle » = les crochets de test (window.__game) avec la vraie boucle d'animation et le vrai démarrage (test/demarrage.mjs)
+export const BOUCLE = location.hash.startsWith('#boucle'), FIGE = location.hash === '#boucle-fige';   // « -fige » (test) : les constructions différées ne finissent jamais
+export const DT = 1 / 60;
+export const TOUCH_MS = 1500;      // durée pendant laquelle je simule une voiture libre que je viens de pousser
+
+export const canvas = document.getElementById('gl') as HTMLCanvasElement;
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+// Étalonnage (T37) : choisi à l'œil sur planches (ACES, AgX, Neutre) ; voir PROGRESS.md
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.08;
+export const PR_MAX = Math.min(window.devicePixelRatio || 1, 2), PR_MIN = 0.75;
+// Niveaux de finesse, du plus fin au plus grossier (un cran = 0,125). Le calibrage (T34, plus bas) part du niveau retenu à la dernière
+// partie (NIVEAU_0) et cherche toujours jusqu'au plus fin : le cliquet de T34 (« d » : jamais plus fin que le niveau où le garde-fou
+// était descendu en jeu) est retiré (flou, 20 déc.) ; un mauvais moment passager ne fixe plus la finesse, et le jeu remonte (perf).
+export const NIVEAUX: number[] = []; for (let r = PR_MAX; r > PR_MIN + 1e-6; r -= 0.125) NIVEAUX.push(r); NIVEAUX.push(PR_MIN);
+export const FINESSE_CLE = 'obelisque.finesse';
+export const NIVEAU_0 = ((): number => {
+  if (TEST) return 0;
+  try {
+    const m = localStorage.getItem(FINESSE_CLE), r = m ? parseFloat(m) : NaN;   // un ancien « d » final est ignoré
+    return r >= PR_MIN ? NIVEAUX.findIndex(v => v <= r + 1e-6) : 0;
+  } catch { return 0; }
+})();
+export let pixelRatio = NIVEAUX[NIVEAU_0];
+export function setPixelRatio(v: number): void { pixelRatio = v; }
+renderer.setPixelRatio(pixelRatio);
+renderer.shadowMap.enabled = true;
+
+export const world = buildScene(renderer), scene = world.scene;
+performance.mark('obelisque:scene');
+export const camera = new THREE.PerspectiveCamera(cam.fov, 1, 0.5, 1200);
+
+export function resize(): void {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
+
+export const el2 = (id: string) => document.getElementById(id)!;
+// --- État de jeu ---
+interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number }
+export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0 }));
+export const carStates = cars.map(c => c.s);
+// Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
+export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene);
+// Rendu de toutes les voitures (joueurs puis circulation) : deux modèles en alternance, instanciés
+// (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
+export const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
+// T39 : les voitures garées (shared/world.ts PARKED) sont les dernières de la flotte : mêmes maillages et niveaux de détail, aucun appel de dessin de plus
+export const fleetModels = [...cars.map((_, i) => i % 2), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
+export const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
+export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
+export const allCarStates = [...carStates, ...ai.map(c => c.st)];
+export const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
+// Tous les humains passent par le même rendu instancié
+// Promeneurs : PED_AMB d'ambiance, puis PROMO_N places de réserve pour les spectateurs du concert qui sortent de la foule le temps
+// d'une action (T24) ; puis moi, les autres joueurs, la chanteuse et les spectateurs tout proches de la caméra (concert.ts)
+export const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;
+export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 2, SLOT_SPEC = SLOT_MAX + 1;
+export const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N);
+performance.mark('obelisque:personnes');
+// Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
+export const npcTrace: { out: { i: number; x: number; y: number; t: number } | null; in: { i: number; x: number; y: number; t: number } | null } = { out: null, in: null };
+// Promeneurs d'ambiance (locaux à chaque téléphone)
+export const peds = makePeds(PED_N), SHIRTS = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a];
+export const pedSt = peds.map(p => p.st);
+// Places de réserve du concert : ni groupe ni zone, rangées hors de la place tant qu'aucun spectateur ne les occupe
+export const PARK = [-WORLD.halfW + 2, -WORLD.halfH + 2];
+for (let i = PED_AMB; i < PED_N; i++) Object.assign(peds[i], { lead: -1, grp: -1, slot: 0, zone: 3 }), Object.assign(peds[i].st, { x: PARK[0], y: PARK[1], vx: 0, vy: 0 });
+// Leurs décisions (shared/npc.ts) : réagir aux gestes reçus, rarement en prendre l'initiative
+export const minds = makeMinds(PED_N);
+minds.forEach((m, i) => { m.g = peds[i].grp; });                                  // petits groupes (peds.ts) : ils ripostent ensemble
+export const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977, me: 0 }, cands: Cand[] = [];
+for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
+export const avoid: { x: number; y: number; fast: boolean }[] = [];
+// Camion à crêpes (T26) : file d'attente (shared/crepes.ts, locale comme les promeneurs) et son rendu
+export const goals = makeGoals(PED_AMB), movers: Mover[] = [], pedCars: CarState[] = [];   // T51 : traverser au passage, regarder un monument ou le concert
+export const crepes = makeCrepes(PED_AMB), crepeView = buildCrepes(scene);   // la file ne prend que les promeneurs d'ambiance (le joueur : rang PED_AMB)
+seedCrepes(crepes, peds, PED_AMB);
+// Concert (T24, shared/concert.ts) : 150 spectateurs déterministes, dessinés à part (concert.ts) ; promo[k] : spectateur porté par la
+// place de réserve PED_AMB + k (-1 libre). pedOn[i] : le promeneur i est affiché et simulé (les crowdShown premiers et les places occupées).
+export const crowd = addAmbient(makeCrowd(), world.props), concertView = buildConcertView(people, crowd, people.crowd(crowd.n), SLOT_SINGER, SLOT_SPEC, NEAR_SPEC);
+export const promo = new Int16Array(PROMO_N).fill(-1), promoCalm = new Float32Array(PROMO_N), pedOn = new Uint8Array(PED_N);
+export const shown = (i: number) => pedOn[i] === 1;
+export function refreshPedOn(): void { for (let i = 0; i < PED_N; i++) pedOn[i] = i < PED_AMB ? (i < crowdShown ? 1 : 0) : promo[i - PED_AMB] >= 0 ? 1 : 0; }
+export const specPos = Array.from({ length: crowd.n }, (_, i) => ({ x: crowd.hx[i], y: crowd.hy[i] }));
+                                  // personnes d'ambiance affichées (T39 ; garde-fou : un tiers)
+export const vie = buildStreetLife(scene);                   // trottinettes, pigeons (T39)
+vie.onTakeoff = d => flap(1 - d / 30);              // bruit d'ailes, éteint à 30 m
+                               // spectateurs affichés (garde-fou de fluidité : 60)
+export const honkAt = new Float64Array(AI_N);
+// Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
+export const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);
+// Ballons cœur (T25) : poteaux, réapparition, vols (règles dans shared/balloon.ts) ; un seul appel de dessin pour tous
+export const balloons = makeBalloons(), balloonFx = buildBalloons(scene, BALLOON_SPOTS, BALLOON_SPOTS.length + 20);
+
+export const pedFlyIn = new Map<number, number>();   // promeneur → secondes avant son envol (il rejoint d'abord le poteau, voir net.onBalloon)
+
+
+export const tagMarker = buildTagMarker(); scene.add(tagMarker);
+net.onProp = (i, dx, dy) => world.knockProp(i, dx, dy, nowMs);
+el2('horn').addEventListener('pointerdown', () => honk(1, 0.92));
+export const me = { name: '', color: PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] };
+export const [sx0, sy0, sh0] = spawnPoint(0);
+export const walker = makeWalker(sx0, sy0, sh0);
+export const wPrev = { x: walker.x, y: walker.y, h: walker.h };
+export let myProfile = Math.floor(Math.random() * 10);
+export function setMyProfile(v: number): void { myProfile = v; }
+people.look(SLOT_ME, myProfile, me.color);
+export const lap = makeLap();
+// Corps « renversables » : moi et les promeneurs (les autres joueurs se projettent eux-mêmes et diffusent leur pose)
+export const meBody = makeBody(walker);
+
+
+
+
+
+export const body = document.body, el = (id: string) => document.getElementById(id)!;
+if (/[?&]debug\b/.test(location.search)) body.classList.add('debug');   // relevés de test (T54)
+export const fade = el('fade'), exitBtn = el('exit');
