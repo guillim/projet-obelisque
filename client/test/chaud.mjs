@@ -34,6 +34,7 @@ const demarrage = async P => {
   // garde-fou coupé (réglages constants) et basse résolution : les signatures d'état de rendu ne dépendent pas de la taille du canevas
   await g(() => { window.__game.garde(false); window.__game.renderer.setPixelRatio(0.4); });
   await images(P, 2);
+  check('ombre dynamique en place avant les gestes', await g(() => window.__game.perfEtat().shadowsOn));
   const { phase } = compteurGPU(P, check);
   await phase('marche et regard, 10 s (deux tours de regard)', () => marche(P, 10000));
   await phasesJeu({ p: P, g, wait, phase });
@@ -51,7 +52,10 @@ const demarrage = async P => {
   fin();
 };
 let fin = chrono('accueil');
-const Q = await accueil({ ctx, check, vues: VUES, init: { f: hook, arg: {} }, suite: async P => { fin(); await demarrage(P); fin = chrono('accueil'); }, garder: true });
+// crochet du GPU, et garde-fou coupé dès le départ (comme demarrage.mjs) : sinon, sur machine chargée, il coupe l'ombre pendant que
+// l'accueil finit ses contrôles, et les gestes se joueraient sans l'ombre dynamique
+const init = { f: `(${hook})({}); const iv = setInterval(() => { const g = window.__game; if (g?.started?.()) { g.garde(false); clearInterval(iv); } }, 20);` };
+const Q = await accueil({ ctx, check, vues: VUES, init, suite: async P => { fin(); await demarrage(P); fin = chrono('accueil'); }, garder: true });
 fin();
 
 // --- page B, gardée ouverte par accueil : interface tactile, puis budgets des vues ---
