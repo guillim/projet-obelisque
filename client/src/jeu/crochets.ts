@@ -30,7 +30,7 @@ import { concertClock, someoneNear, promote } from './foule';
 let testClock: number | null = null;
 if (TEST || BOUCLE) {
   // Mode test : pas de boucle ; les tests pilotent la simulation et demandent des images.
-  (window as unknown as Record<string, unknown>).__game = {
+  const jeu: Record<string, unknown> = {
     cars: carStates,
     walker,
     lap,
@@ -115,8 +115,13 @@ if (TEST || BOUCLE) {
     SLOT_SPEC,
     npcCalm: (on: boolean) => { for (const m of minds) { m.calm = on; if (on) Object.assign(m, { mode: 0, act: 0, cd: 0 }); } },
     camera,
-    ...crochetsActions(),
   };
+  // crochets des actions (jeu/actions/) : un nom déjà pris ici fait échouer le chargement
+  for (const [n, v] of Object.entries(crochetsActions())) {
+    if (n in jeu) throw new Error(`__game : crochet « ${n} » déclaré deux fois`);
+    jeu[n] = v;
+  }
+  (window as unknown as Record<string, unknown>).__game = jeu;
 }
 if (TEST) {
   el('start').style.display = 'none'; setStarted(true);

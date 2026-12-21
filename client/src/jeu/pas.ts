@@ -26,7 +26,7 @@ import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
 import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
-import { touchesActions } from './actions';
+import { touchesActions, pasActions } from './actions';
 
 export let coinCount = 0;
 export let coinT0 = 0;
@@ -182,7 +182,8 @@ export function step(): void {
     for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
       coinGot[i] = true; coins.show(i, false); if (!coinCount++) coinT0 = nowMs;
       if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
-  touchesActions();                                                               // touches des actions (jeu/actions/)
+  // pas propre à chaque action, puis ses touches (jeu/actions/)
+  pasActions(); touchesActions();
   stepImpacts(); stepDuos(); duoCamStep();
   camLift += ((mode === 'foot' ? meBody.fly.alt : 0) - camLift) * 3 * DT;          // la caméra suit ma hauteur au ballon, lissée (T25)
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)

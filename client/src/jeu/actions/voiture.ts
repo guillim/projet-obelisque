@@ -4,12 +4,11 @@ import { driving, enterCar, exitCar, mode } from '../voiture';
 import { lulled } from '../calins';
 import { nearCar } from '../etat';
 import { action } from '../actions';
-import { keyAction } from '../../input';
 import { flying } from '@shared/balloon';
 
 action({
   boutons: [{ id: 'enter', evt: 'click', fait: enterCar }, { id: 'exit', evt: 'click', fait: exitCar }],
-  touche: keyAction,
+  touches: ['KeyE', 'Enter'],
   fait: () => { if (mode === 'foot') enterCar(); else exitCar(); },
   hud: () => {
     body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled() && !flying(meBody.fly));

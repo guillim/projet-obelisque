@@ -4,12 +4,11 @@ import { meBody } from '../monde';
 import { lulled } from '../calins';
 import { acts, punch, punchBtn } from '../coups';
 import { action } from '../actions';
-import { keyPunch } from '../../input';
 import { canPunch } from '@shared/actor';
 
 action({
   boutons: [{ id: 'punch', evt: 'pointerdown', fait: () => punch() }],
-  touche: keyPunch,
+  touches: ['KeyF'],
   fait: () => punch(),
   hud: () => {
     punchBtn.classList.toggle('cd', !canPunch(meBody) || lulled());

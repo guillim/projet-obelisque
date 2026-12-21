@@ -17,9 +17,10 @@ const modules = () => Object.keys(SRC).map(nom);
 // Imports relatifs restés dans jeu/, rapportés à jeu/ (« ../monde » depuis actions/poing → « monde »)
 function imports(m: string): string[] {
   const src = SRC[`../src/jeu/${m}.ts`];
-  return [...src.matchAll(/^import [^;]*?from '(\.{1,2}\/[^']+)';|^import '(\.{1,2}\/[^']+)';/gm)].map(x => {
+  // import … from, export … from, import nu, import() dynamique ; guillemets simples ou doubles
+  return [...src.matchAll(/(?:^(?:import|export)\b[^;]*?\bfrom\s*|^import\s*|\bimport\(\s*)(['"])(\.{1,2}\/[^'"]+)\1/gm)].map(x => {
     const p = m.split('/').slice(0, -1);
-    for (const s of (x[1] ?? x[2]).split('/')) { if (s === '..') p.length ? p.pop() : p.push('^'); else if (s !== '.') p.push(s); }
+    for (const s of x[2].split('/')) { if (s === '..') p.length ? p.pop() : p.push('^'); else if (s !== '.') p.push(s); }
     return p.join('/');
   }).filter(r => !r.startsWith('^'));
 }

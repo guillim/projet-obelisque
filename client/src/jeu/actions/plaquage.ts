@@ -5,12 +5,11 @@ import { lulled } from '../calins';
 import { K_ME, safeUntil, takeBtn } from '../coups';
 import { busy, chokeMine, duoCamK, duoEl, duoOf, duos, findTake, holdPed, npcDuo, pedDo, takedown, upright } from '../plaquage';
 import { action } from '../actions';
-import { keyTake } from '../../input';
 
 let chokeShown = false;
 action({
   boutons: [{ id: 'take', evt: 'pointerdown', fait: takedown }],
-  touche: keyTake,
+  touches: ['KeyG'],
   fait: takedown,
   hud: () => {
     const choke = chokeMine(), canTake = choke || (upright() && findTake() !== null); body.classList.toggle('cantake', canTake); takeBtn.classList.toggle('cd', !choke && canTake && (meBody.tcd > 0 || lulled()));
