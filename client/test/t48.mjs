@@ -37,6 +37,10 @@ if (suf === 'apres') {
   const vis = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('t48-relief'); if (!m) return null; const out = [];
     for (const y of [150, 131, 128]) { g.setWalker({ x: 40, y, vx: 0, vy: 0, h: 1.57 }, 1.57); g.step(1); g.render(); out.push(m.visible); } return { out, tri: m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3 }; });
   check('maillage de relief montré à 25 m, caché à 47 m', !!vis && vis.out[0] && vis.out[1] && !vis.out[2], JSON.stringify(vis));
+  // paliers : balustrades à moins de 22 m du plan de façade, fenêtres percées (mur et tableaux) à moins de 30 m, le reste à 45 m
+  const pal = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('t48-relief'), l = g.scene.getObjectByName('t48-loggia'); if (!m || !l) return null;
+    return [164, 150, 140].map(y => { g.setWalker({ x: 40, y, vx: 0, vy: 0, h: 1.57 }, 1.57); g.step(1); g.render(); return [Math.min(m.geometry.drawRange.count, m.geometry.attributes.position.count), l.visible]; }); });
+  check('paliers : balustres à 11 m seulement, fenêtres percées à 25 m, ni l\'un ni l\'autre à 35 m', !!pal && pal[0][0] > pal[1][0] && pal[1][0] > pal[2][0] && pal[2][0] > 0 && pal[0][1] && pal[1][1] && !pal[2][1], JSON.stringify(pal));
   // teinte de la pierre au soleil : crème (rouge − bleu modéré), pas ocre ; fût d'une colonne de la loggia, vue fixe, joueur hors champ
   const zone = (v, z) => p.evaluate(([[x, y, h, tx, ty, th, fov], [fx0, fx1, fy0, fy1]]) => { const g = window.__game; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1);
     g.shot(x, h, -y, tx, th, -ty, fov); const gl = document.querySelector('canvas').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;

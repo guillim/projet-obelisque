@@ -1,8 +1,8 @@
 // T48 : relief des façades proches des deux palais nord. Repère d'un palais : origine au pied de la façade sur son axe,
 // plan des arcades à z = 0, +z vers la place. Le niveau lointain (boîte des arcades, plan de la loggia à fenêtres peintes) ne change
-// pas ; de près (même bascule que les encadrements de T7) :
+// pas ; de près (paliers à 45, 30 et 22 m du plan de façade, voir `scene.ts`) :
 //  - les 17 arcades du soubassement sont percées : embrasure de 1,6 m (piédroits et intrados en pierre, assombris vers le fond)
-//    et fond peint (la même texture, lue au même endroit qu'avant : le fond garde sa porte sombre et sa lueur) ;
+//    et fond en couleurs de sommet (le dégradé de la peinture d'origine : sombre en haut, lueur chaude en bas) ;
 //  - les 26 fenêtres de l'étage noble et de la mezzanine sont percées dans le mur de la loggia : vitre en retrait de 30 / 20 cm,
 //    tableaux en pierre, chambranles ;
 //  - balustrade à balustres tournés entre les colonnes de la loggia ; balcon sur consoles et balustrade aux pavillons d'about.
@@ -68,16 +68,11 @@ function contourArc(x: number): [number, number][] {
   for (let s = 0; s <= ARC.seg; s++) { const a = Math.PI * s / ARC.seg; pts.push([x + ARC.r * Math.cos(a), ARC.yc + ARC.r * Math.sin(a)]); }
   return pts;
 }
-/** Face avant percée et fonds des arcades (matériau de la texture des arcades, UV de la face avant de `texBox(96, 7, 20)`). */
+/** Face avant percée des arcades (matériau de la texture des arcades, UV de la face avant de `texBox(96, 7, 20)`). */
 export function arcadesMur(): THREE.BufferGeometry {
   const uvDe = (p: V3): [number, number] => [(p[0] + ARC.w / 2) / ARC.w, p[1] / ARC.h];
-  const fonds = new Maille(uvDe);
-  for (let i = 0; i < ARC.n; i++) {
-    const c = contourArc(arcX(i)), z = -ARC.prof, b0: V3 = [c[0][0], c[0][1], z];
-    for (let k = 1; k + 1 < c.length; k++) fonds.tri(b0, [c[k][0], c[k][1], z], [c[k + 1][0], c[k + 1][1], z], [0, 0, 1]);
-  }
   const trous = Array.from({ length: ARC.n }, (_, i): [number, number, [number, number][], boolean] => [arcX(i) - ARC.r, arcX(i) + ARC.r, [[-0.3, ARC.yc]], true]);
-  return mergeGeometries([percee(-ARC.w / 2, ARC.w / 2, -0.3, ARC.h, 0, trous, uvDe), fonds.geo()])!;
+  return percee(-ARC.w / 2, ARC.w / 2, -0.3, ARC.h, 0, trous, uvDe);
 }
 
 // --- Loggia de l'étage noble (plan 70 × 12,6 m à z = -6, centré à 13,3 m ; 13 travées de la texture `loggiaTexture`) ---
@@ -106,9 +101,11 @@ function balustre(): THREE.BufferGeometry {
 
 /** Pierre du relief proche d'un palais (couleurs de sommet, normales par face) : embrasures des arcades, tableaux et chambranles des
  *  fenêtres de la loggia, balustrade entre les colonnes, balcon des pavillons d'about sur consoles. `cols` : abscisses des
- *  colonnes de la loggia ; `bouts` : bords intérieurs des pavillons d'about ; `about` : axes des pavillons d'about (4 colonnes à 3,6 m). */
-export function reliefPierre(cols: number[], bouts: number, about: number[]): THREE.BufferGeometry {
-  const m = new Maille(), P = rgb(0xd9d0bb), PF = fonce(P, 0.42), CH = rgb(0xe4dcc8), TAB = fonce(P, 0.78);   // pierre crème (B113)
+ *  colonnes de la loggia ; `bouts` : bords intérieurs des pavillons d'about ; `about` : axes des pavillons d'about (4 colonnes à 3,6 m).
+ *  Trois morceaux, un par palier : embrasures, fonds et balcons ; fenêtres de la loggia ; balustrades. */
+export function reliefPierre(cols: number[], bouts: number, about: number[]): { arcades: THREE.BufferGeometry; fenetres: THREE.BufferGeometry; balustres: THREE.BufferGeometry } {
+  let m = new Maille();
+  const P = rgb(0xd7d0c1), PF = fonce(P, 0.42), CH = rgb(0xe2dccd), TAB = fonce(P, 0.78);   // pierre crème (B113)
   // embrasures des arcades : piédroits et intrados, du nu de la façade (couleur pierre) au fond (assombri : l'arcade est une galerie)
   for (let i = 0; i < ARC.n; i++) {
     const c = contourArc(arcX(i)), z0 = 0, z1 = -ARC.prof, x = arcX(i);
@@ -119,6 +116,14 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): TH
     j(c[0], [c[0][0], ARC.yc]); j([c[1][0], ARC.yc], c[1]);   // piédroits (de -0,1 à la naissance)
     for (let k = 2; k + 1 < c.length; k++) j(c[k], c[k + 1]);
   }
+  // fonds des arcades en couleurs de sommet (avant : la texture des arcades et sa lecture de pierre T52, plus chères au pixel) : même dégradé
+  // que la peinture d'origine, porte sombre en haut, lueur chaude en bas
+  for (let i = 0; i < ARC.n; i++) {
+    const c = contourArc(arcX(i)), z = -ARC.prof, col = (y: number): V3 => { const t = Math.min(1, Math.max(0, y / (ARC.yc + ARC.r)));
+      return rgb(0x5a4c48).map((v, k) => v + (rgb(0x17131c)[k] - v) * t) as V3; }, b0: V3 = [c[0][0], c[0][1], z];
+    for (let k = 1; k + 1 < c.length; k++) { const p1: V3 = [c[k][0], c[k][1], z], p2: V3 = [c[k + 1][0], c[k + 1][1], z]; m.tri(b0, p1, p2, [0, 0, 1], [col(b0[1]), col(p1[1]), col(p2[1])]); }
+  }
+  const arcades = m.geo(); m = new Maille();
   // fenêtres de la loggia : tableaux (4 faces vers l'intérieur de la baie) et chambranle saillant de 8 cm
   const boite = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, col: V3) => {
     const f: [V3, V3, V3, V3, V3][] = [
@@ -137,6 +142,7 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): TH
     boite(x - hw - e, x - hw, y0, y1, LOG.z, zc, CH); boite(x + hw, x + hw + e, y0, y1, LOG.z, zc, CH);
     if (r < 0.25) { boite(x - hw - e, x + hw + e, y1, y1 + e, LOG.z, zc, CH); boite(x - hw - e, x + hw + e, y0 - e, y0, LOG.z, zc, CH); }
   }
+  const fenetres = m.geo(); m = new Maille();
   // balustrades entre les colonnes : socle, balustres, tablette ; celle de la loggia va jusqu'aux pavillons d'about
   const yS = 7.33, hS = 0.16, hB = 0.7, hT = 0.16, pas = 0.3, b = balustre(), geos: THREE.BufferGeometry[] = [];
   const balustrade = (xc: number[], zb: number) => {
@@ -149,15 +155,16 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): TH
   };
   balustrade([-bouts - 0.875, ...cols, bouts + 0.875], -1.0);
   // pavillons d'about : balcon sur consoles qui porte leurs quatre colonnes engagées (avant : bases en l'air devant les arcades)
-  for (const ex of about) {
+  for (const ex of about) balustrade([-1.5, -0.5, 0.5, 1.5].map(k => ex + k * 3.6), 1.1);
+  const tablettes = m.geo(); m = new Maille();
+  for (const ex of about) {   // le balcon et ses consoles vont avec les embrasures (niveau à 45 m) : sans eux, les bases des colonnes flottent
     boite(ex - 6.5, ex + 6.5, 6.98, yS, 0, 1.95, P);
     for (let k = -1.5; k <= 1.5; k++) { const x = ex + k * 3.6; boite(x - 0.3, x + 0.3, 6.1, 6.98, 0, 1.6, CH); boite(x - 0.24, x + 0.24, 5.5, 6.1, 0, 0.7, CH); }
-    balustrade([-1.5, -0.5, 0.5, 1.5].map(k => ex + k * 3.6), 1.1);
   }
   const bal = mergeGeometries(geos)!, nb = bal.attributes.position.count, cb = new Float32Array(nb * 3);
   for (let i = 0; i < nb; i++) cb.set(CH, i * 3);
   bal.setAttribute('color', new THREE.BufferAttribute(cb, 3)); bal.deleteAttribute('uv'); bal.computeVertexNormals();
-  return mergeGeometries([m.geo(), bal])!;
+  return { arcades: mergeGeometries([arcades, m.geo()])!, fenetres, balustres: mergeGeometries([tablettes, bal])! };
 }
 
 /** Corniche moulurée (profil extrudé sur toute la longueur) : filet, quart-de-rond, larmier, doucine. Repère : nu de la frise à z = 0. */
