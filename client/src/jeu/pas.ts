@@ -15,7 +15,7 @@ import { ACT_TAKE } from '../people';
 import { stepStagger } from '@shared/punch';
 import { RISE_RATE } from '@shared/takedown';
 import { keyAction, keyBalloon, keyKick, keyPunch, keyTake, readCarInput, readStick } from '../input';
-import { car as carCfg, foot } from '../tuning';
+import { car as carCfg, carOf, foot } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
 import { ai, AI_N, aiTmp, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev } from './monde';
@@ -90,7 +90,7 @@ export function step(): void {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
-    stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carCfg, DT);
+    stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carOf(i), DT);
     if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
   }

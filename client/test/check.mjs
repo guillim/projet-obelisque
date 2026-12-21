@@ -57,6 +57,7 @@ const STEPS = [
   { name: 'contact', cmd: node('contact') },
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'explosion', cmd: node('explosion') },   // une voiture en heurte une autre
+  { name: 'f1', cmd: node('f1') },   // la monoplace : planches et performances
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze

@@ -1,6 +1,7 @@
-// Voitures : deux modèles originaux générés par code (aucun fichier externe), partagés par les voitures des joueurs et la circulation.
+// Voitures : trois modèles originaux générés par code (aucun fichier externe), partagés par les voitures des joueurs et la circulation.
 //  - modèle 0 : SUV compact électrique (classe et proportions d'un crossover électrique de 4,7 m), sans calandre, toit vitré ;
 //  - modèle 1 : citadine française des années 2000 (classe et proportions d'une 5 portes de 4 m), toit peint, grands phares étirés.
+//  - modèle 2 : monoplace de course (cars-f1.ts), un seul exemplaire.
 // Aucun logo, aucun nom, aucune reprise exacte d'une carrosserie réelle.
 // Construction : la caisse est un « loft » de sections super-elliptiques le long de l'axe avant-arrière (passages de roue découpés
 // dans le bas des sections), le pavillon un second loft posé sur la ceinture de caisse ; vitres, montants et toit sont choisis par
@@ -11,6 +12,7 @@
 import * as THREE from 'three';
 import { CAISSE_MARGE, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, SH } from './soleil';
+import { buildF1 } from './cars-f1';
 import { detailsHD, feuxProches, wheelHD } from './cars-hd';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
@@ -450,7 +452,7 @@ function details(B: Body, o: Out, model: number, lv: number) {
 
 // roues cuites des niveaux intermédiaire (lv 1 : pneu et jante pleine) et lointain (lv 0 : bande et flanc) ; les roues du niveau
 // proche et du niveau détaillé sont `wheelHD` (cars-hd.ts)
-function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometry {
+export function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometry {
   const b = new Buf(), R = s.wr, w = s.tw, rim = R * (model === 0 ? 0.74 : 0.66), z0 = w / 2 - 0.02;
   const lathe = (pts: number[][], seg: number) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg).rotateX(Math.PI / 2);
   if (lv === 0) {   // lointain : bande de roulement et flanc extérieur seulement
@@ -466,7 +468,7 @@ function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometry {
 }
 
 // roues fixes cuites dans un modèle d'un seul tenant (intermédiaire, lointain), avec leur copie miroir côté gauche
-function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
+export function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
   const P = wl.attributes.position, N = wl.attributes.normal, C = wl.attributes.color, srgb = (k: number) => new THREE.Color(C.getX(k), C.getY(k), C.getZ(k)).getHex();   // getHex convertit déjà du linéaire en sRGB
   for (const ax of [s.axF, s.axR]) for (let k = 0; k < P.count; k += 3) {
     for (const q of [0, 1, 2]) f.v([P.getX(k + q) + ax, P.getY(k + q) + s.wr, P.getZ(k + q) + s.wz], [N.getX(k + q), N.getY(k + q), N.getZ(k + q)], srgb(k + q));
@@ -476,7 +478,7 @@ function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
 
 // ---------- Assemblage d'un modèle ----------
 
-interface ModelGeo { trimHD: THREE.BufferGeometry; wheelHD: THREE.BufferGeometry; paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
+export interface ModelGeo { trimHD: THREE.BufferGeometry; wheelHD: THREE.BufferGeometry; paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
 function buildModel(model: number): ModelGeo {
   const s = CAR_MODELS[model], B = makeBody(s);
   const o: Out = { paint: new Buf(), glass: new Buf(true), trim: new Buf(), lamps: new Buf(), simple: new Buf(), hd: new Buf() };
@@ -579,7 +581,7 @@ const STILL_MID = 26, STILL_NEAR = 9, STILL_FAR = 75;
 // à 45 m une voiture fait une cinquantaine de pixels de long sur l'iPhone, et le niveau lointain (~850 triangles) y suffit.
 const MID_AI = 45;
 export function buildFleet(scene: THREE.Scene, models: number[], colors: number[], stillFrom = models.length, aiFrom = stillFrom): Fleet {
-  const n = models.length, G = [buildModel(0), buildModel(1)];
+  const n = models.length, G = [buildModel(0), buildModel(1), buildF1()];
   // T38 — reflets du ciel. La couche de base de la peinture est celle d'avant T38 (teinte aussi saturée), identique aux trois
   // niveaux de détail : pas de saut de teinte à la bascule. Le vernis s'ajoute par-dessus (voir `vernis`).
   const env = scene.environment;
@@ -596,7 +598,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const wheelMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelMat.name = 'voiture-roues';
   const trimHDMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false); trimHDMat.name = 't47-garnitures';
   const wheelHDMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelHDMat.name = 't47-roues';
-  const cnt = [n, n];
+  const cnt = [n, n, models.filter(m => m === 2).length];   // la monoplace ne change jamais de place
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
   const lampMat = maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'step(color.g * 3.0 + 0.02, color.r)');
@@ -620,7 +622,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3));
   const halos = new THREE.Points(hg, new THREE.PointsMaterial({ map: tex, size: 0.9, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
-  const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7 }];
+  const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace)
 
   const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rz: 0, suie: 0 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
@@ -718,7 +720,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
         for (let k = 0; k < 4; k++) {
           const head = k < 2, f = head ? L.hx : L.tx, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz), o = (i * 4 + k) * 3;
           hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = (head ? L.hy : L.ty) + c.z; hp[o + 2] = -(c.y + cy * f - cx * sd);
-          if (head) { hc[o] = 0.22; hc[o + 1] = 0.2; hc[o + 2] = 0.17; } else { hc[o] = bk; hc[o + 1] = 0.1 * bk; hc[o + 2] = 0.07 * bk; }
+          if (head) { hc[o] = 0.22 * L.av; hc[o + 1] = 0.2 * L.av; hc[o + 2] = 0.17 * L.av; } else { hc[o] = bk; hc[o + 1] = 0.1 * bk; hc[o + 2] = 0.07 * bk; }
         }
       }
       hg.attributes.position.needsUpdate = true; hg.attributes.color.needsUpdate = true;

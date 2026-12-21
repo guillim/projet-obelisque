@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeCar, type CarState } from '@shared/car';
 import { makeLap } from '@shared/lap';
-import { AI_CARS, CAR_SLOTS, COINS, PLAYER_COLORS, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
 import { makeWalker } from '@shared/walker';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
 import { makeBody, makePeds, type PedGo } from '@shared/peds';
@@ -81,7 +81,7 @@ export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = build
 // (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
 export const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
 // T39 : les voitures garées (shared/world.ts PARKED) sont les dernières de la flotte : mêmes maillages et niveaux de détail, aucun appel de dessin de plus
-export const fleetModels = [...cars.map((_, i) => i % 2), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
+export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
 export const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
 export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 export const allCarStates = [...carStates, ...ai.map(c => c.st)];

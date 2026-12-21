@@ -192,6 +192,8 @@ The owner's current direction (19 Dec): close the visual gap with the AAA open-w
 | B127 | `buildWalker`, `buildCrowd` and their helpers (`walkerGeo`, `blobShadow`, `LEGER`) in `client/src/scene.ts` are exported but used nowhere (found in T59d); remove them or move them to the people domain. (`LEGER` is now in `client/src/decor/outils.ts`.) |
 
 ## Done
+- T64 (21 Dec): a car that hits another one explodes. Detail in `PROGRESS.md`.
+- T65 (21 Dec): faster car, an original single-seater. Detail in `PROGRESS.md`.
 - T57 (21 déc.) : Faster, steadier full check… Ligne complète dans `PLAN-archive.md`.
 - T59a (21 déc.) : Split `main.ts` into `client/src/jeu/`… Ligne complète dans `PLAN-archive.md`.
 - T59c (21 déc.) : Pedestrian behaviours as modules in `shared/comportements/`… Ligne complète dans `PLAN-archive.md`.
@@ -255,6 +257,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log
 
+- 21 Dec — builder — T64 (cars explode when they hit each other) and T65 (fast single-seater) on `claude/explosion-voitures`; new steps `explosion` and `f1` in the check. Never tested on an iPhone.
 - 21 Dec — checker-merger — lot 6 merged (T58, T57, T59c, T59d, T59b, T59a), full check 48/48 steps green with no resume (71 min), regression 0.00 on all views against d21d393 (`--sans-hd`), docs ok, page +3,242 bytes; B126 kept once (T58 and T59b, now in `personnages/rendu.ts`), T59d's renumbered B127.
 - 21 Dec — orchestrator — owner made the < 10 min check a priority: T61 (tiers, impact selection), T62 (rules tested headless), T63 (one warm browser) opened, to run right after T57 and T59, before T56 (climbing) and T60 (iPhone report).
 - 21 Dec — orchestrator — owner asked to organise the code into domains that can evolve in parallel; principle written in CLAUDE.md §4, T59a–d opened (main.ts, people.ts, pedestrian behaviours, scene.ts), run in parallel with T57/T58 (tests only); T56 waits for T59.

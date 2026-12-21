@@ -45,7 +45,7 @@ export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55],
 export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]
-// Garées le long du terre-plein (quatre) et le long des anciens fossés (deux), à l'écart des files.
+// Garées le long du terre-plein (quatre, et la monoplace) et le long des anciens fossés (deux), à l'écart des files.
 export const CAR_SPAWNS: [number, number, number, number][] = [
   [19.5, -40, Math.PI / 2, 0xd8583f],
   [-19.5, 34, -Math.PI / 2, 0x3f78c9],
@@ -53,10 +53,12 @@ export const CAR_SPAWNS: [number, number, number, number][] = [
   [-19.5, -46, -Math.PI / 2, 0x5aa469],
   [51.2, 58, Math.PI / 2, 0x8e6fc9],
   [-51.2, -34, -Math.PI / 2, 0x3fb3a6],
+  [19.5, -30.5, Math.PI / 2, 0x14204a],
 ];
+export const F1_SLOT = 6;   // la monoplace, plus rapide (F1_CAR, shared/car.ts) : devant la voiture à côté de laquelle on commence
 
 // T21 : places de réserve pour les voitures prises à la circulation ; une fois prise, une voiture automatique devient une voiture
-// partagée comme les autres. Cachées hors du monde tant qu'elles ne servent pas. Plafond du parc : 6 + 4 + 12 = 22 voitures.
+// partagée comme les autres. Cachées hors du monde tant qu'elles ne servent pas. Plafond du parc : 7 + 4 + 14 = 25 voitures.
 export const SPARE_CARS = 4;
 const SPARE_Y = -9500;
 export const CAR_SLOTS: [number, number, number, number][] = [...CAR_SPAWNS, ...Array.from({ length: SPARE_CARS }, (_, j): [number, number, number, number] => [0, SPARE_Y - j * 20, 0, 0x888888])];

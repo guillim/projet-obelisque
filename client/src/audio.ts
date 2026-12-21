@@ -31,16 +31,16 @@ export function unlockAudio(): void {
 
 const GEARS = [0, 9, 17, 26, 40];
 
-export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true): void {
+export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true, course = false): void {
   if (!ctx) return;
   if (!engineOn) { engGain.gain.setTargetAtTime(0, ctx.currentTime, 0.1); skidGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
-  const v = Math.abs(speed);
+  const v = Math.abs(speed) / (course ? 1.6 : 1);   // monoplace : rapports plus longs, régime bien plus aigu
   let gi = 0; while (gi < GEARS.length - 2 && v > GEARS[gi + 1]) gi++;
   const frac = Math.min(1, (v - GEARS[gi]) / (GEARS[gi + 1] - GEARS[gi]));
-  const f = 48 + frac * 78 + gi * 9;
+  const f = (48 + frac * 78 + gi * 9) * (course ? 3 : 1);
   const t = ctx.currentTime;
   o1.frequency.setTargetAtTime(f, t, 0.05); o2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
-  lp.frequency.setTargetAtTime(320 + frac * 700 + throttle * 500, t, 0.08);
+  lp.frequency.setTargetAtTime((320 + frac * 700 + throttle * 500) * (course ? 1.8 : 1), t, 0.08);
   engGain.gain.setTargetAtTime(0.035 + throttle * 0.045, t, 0.08);
   const s = Math.max(0, Math.min(1, (Math.abs(slip) - 2.5) / 6));
   skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
