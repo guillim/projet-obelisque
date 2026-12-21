@@ -346,7 +346,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
   const cyc = new Float32Array(n), spd = new Float32Array(n), lastT = new Float64Array(n).fill(-1e9), lx = new Float32Array(n), ly = new Float32Array(n), prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n), hugA = new Float32Array(n), lullA = new Float32Array(n), smileA = new Float32Array(n), snap = new Uint8Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons), temps depuis le début d'une chute
-  const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n), fallT = new Float32Array(n), fallH = new Float32Array(n), upT = new Float32Array(n), viaUp = new Uint8Array(n);
+  const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n), fallT = new Float32Array(n), fallH = new Float32Array(n), upT = new Float32Array(n), viaUp = new Uint8Array(n), hugR = new Uint8Array(n).fill(2), hugW = new Float32Array(n);
   // Temps passé immobile : les attentes à gestes (bras croisés, parler) ne viennent qu'après quelques secondes debout, en fondu lent
   const still = new Float32Array(n);
   const handTmp = new THREE.Vector3();
@@ -375,9 +375,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     return { l: arm(B.upperarm_l, B.lowerarm_l, B.hand_l), r: arm(B.upperarm_r, B.lowerarm_r, B.hand_r) };
   });
   // Poignet visé par rapport à l'épaule (devant, haut, vers l'axe du corps, m, pour un bras de HUG_REACH m, à l'échelle du bras) et direction du coude (haut, dehors) : celui qui câline passe
-  // les bras par-dessus les épaules de l'autre, l'autre sous les siens, autour du dos ; mêmes valeurs pour tous les profils.
-  const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_HI = [0.37, -0.03, 0.11, 0.35], HUG_LO = [0.33, -0.23, 0.1, -0.6], HUG_REACH = 0.53, HUG_LEAN = 0.13, HUG_HEAD = [0.26, 0.4], HUG_SIDE = 0.07;
-  const hT = new THREE.Vector3(), hE = new THREE.Vector3(), hP = new THREE.Vector3(), hU = new THREE.Vector3(), hF = new THREE.Vector3(), hN = new THREE.Vector3(), hM = new THREE.Matrix4(), hQ = new THREE.Quaternion(), hS = new THREE.Quaternion();
+  // les bras par-dessus les épaules de l'autre, l'autre sous les siens, autour du dos ; mêmes valeurs pour tous les profils. Poids du geste : hugA adouci
+  // (smoothstep) et limité à HUG_RATE par seconde, pour qu'aucun coude ni poignet ne saute à l'entrée ou à la sortie (revue T5).
+  const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_HI = [0.37, -0.03, 0.11, 0.35], HUG_LO = [0.33, -0.23, 0.1, -0.6], HUG_REACH = 0.53, HUG_RATE = 3, HUG_LEAN = 0.13, HUG_HEAD = [0.26, 0.4], HUG_SIDE = 0.07;
+  const hI = new THREE.Quaternion(), hT = new THREE.Vector3(), hE = new THREE.Vector3(), hP = new THREE.Vector3(), hU = new THREE.Vector3(), hF = new THREE.Vector3(), hN = new THREE.Vector3(), hM = new THREE.Matrix4(), hQ = new THREE.Quaternion(), hS = new THREE.Quaternion();
   // Pendu au ballon (T25, calculé) : bras tendus au-dessus de la tête, les mains se rejoignent sur la ficelle (légèrement devant)
   const qUp = rest.map(R => {
     const arc = (a: number, b: number, x: number, y: number, z: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(x, y, z).normalize());
@@ -522,7 +523,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const sp0 = spd[i]; spd[i] += (q.speed - spd[i]) * ease(9);
       // Virage et élan : vitesse de rotation du cap et accélération, lissées (lues plus bas pour pencher le corps)
       let dh = q.h - lh[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); lh[i] = q.h;
-      yawR[i] += ((dt > 0 ? Math.max(-6, Math.min(6, dh / dt)) : 0) - yawR[i]) * (fresh ? 1 : ease(7)); acl[i] += ((dt > 0 ? (spd[i] - sp0) / dt : 0) - acl[i]) * (fresh ? 1 : ease(6)); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4); smileA[i] += ((q.smile ? 0.7 : 0) - smileA[i]) * ease(3); hangA[i] += ((q.hang ?? 0) - hangA[i]) * ease(5); holdA[i] += ((q.hold ? 1 : 0) - holdA[i]) * ease(6);
+      yawR[i] += ((dt > 0 ? Math.max(-6, Math.min(6, dh / dt)) : 0) - yawR[i]) * (fresh ? 1 : ease(7)); acl[i] += ((dt > 0 ? (spd[i] - sp0) / dt : 0) - acl[i]) * (fresh ? 1 : ease(6)); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); hugW[i] += Math.max(-HUG_RATE * dt, Math.min(HUG_RATE * dt, sstep(0, 1, hugA[i]) - hugW[i])); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4); smileA[i] += ((q.smile ? 0.7 : 0) - smileA[i]) * ease(3); hangA[i] += ((q.hang ?? 0) - hangA[i]) * ease(5); holdA[i] += ((q.hold ? 1 : 0) - holdA[i]) * ease(6);
       const sp = spd[i];
       // Visage : clignement toutes les 2 à 6 s (tirage propre à chacun), 120 ms (50 pour fermer, 70 pour rouvrir)
       if (!(Math.abs(t - nextBlink[i]) < 30)) nextBlink[i] = t + 0.3 + 5 * rnd(i);
@@ -621,15 +622,20 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (let b = 0; b < NB; b++) Q[b].multiply(C[b]);
       P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH, R[B.pelvis].y + acc[o4 + 1] * hipH, R[B.pelvis].z + acc[o4 + 2] * hipH);
       // Câlin (T5) : les deux se penchent l'un vers l'autre, la tête passée chacun de son côté gauche ; bras autour du dos de l'autre (cinématique inverse)
-      if (hugA[i] > 0.01) {
-        const H = hugK[pf], w = hugA[i], tg = q.hugLo ? HUG_LO : HUG_HI, hl = H.l.sz;
+      if (hugW[i] > 0.005) {
+        if (hugR[i] === 2) hugR[i] = q.hugLo ? 1 : 0;   // rôle (bras hauts ou bas) gardé du début du geste jusqu'à ce que les bras soient retombés
+        const H = hugK[pf], w = hugW[i], tg = hugR[i] ? HUG_LO : HUG_HI, hl = H.l.sz, sw = Math.min(1, w * 4);
         for (const k of HUG_UP) Q[k].slerp(C[k], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
         qb.setFromAxisAngle(AZ, -HUG_LEAN * w); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); for (const k of SUB[B.spine_02]) Q[k].premultiply(qb); qa.copy(qb);   // repère du buste : celui du corps, penché
         eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * w, 0); for (const k of SUB[B.neck_01]) Q[k].premultiply(qb);
         for (const A of [H.l, H.r]) {
           const L = A === H.l, up = L ? B.upperarm_l : B.upperarm_r, lo = L ? B.lowerarm_l : B.lowerarm_r, ha = L ? B.hand_l : B.hand_r;
-          hT.set(tg[0], tg[1], -A.sz * tg[2]).multiplyScalar((A.Lu + A.Lf) / HUG_REACH); const d = Math.max(Math.abs(A.Lu - A.Lf) + 0.01, Math.min((A.Lu + A.Lf) * 0.995, hT.length())); hT.normalize();
-          hP.set(0, tg[3], A.sz).addScaledVector(hT, -(tg[3] * hT.y + A.sz * hT.z)).normalize();
+          // Le poignet va en ligne droite de sa place dans le clip à sa place dans le câlin (et le coude de sa direction du clip à la sienne) :
+          // au début et à la fin du geste, aucun os ne prend le long chemin d'une rotation (revue T5)
+          hE.copy(R[lo]).sub(R[up]).applyQuaternion(Q[up]); hT.copy(R[ha]).sub(R[lo]).applyQuaternion(Q[lo]).add(hE); hI.copy(qa).invert(); hE.applyQuaternion(hI).normalize(); hT.applyQuaternion(hI);
+          hP.set(tg[0], tg[1], -A.sz * tg[2]).multiplyScalar((A.Lu + A.Lf) / HUG_REACH); hT.lerp(hP, w); const d = Math.max(Math.abs(A.Lu - A.Lf) + 0.01, Math.min((A.Lu + A.Lf) * 0.995, hT.length())); hT.normalize();
+          hN.set(0, tg[3], A.sz).normalize().multiplyScalar(w).addScaledVector(hE, 1 - w); hP.copy(hN).addScaledVector(hT, -hN.dot(hT));
+          if (hP.lengthSq() < 1e-8) hP.set(0, tg[3], A.sz).addScaledVector(hT, -(tg[3] * hT.y + A.sz * hT.z)); hP.normalize();
           const ca = (A.Lu * A.Lu - A.Lf * A.Lf + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, A.Lu * A.Lu - ca * ca));
           hE.copy(hT).multiplyScalar(ca).addScaledVector(hP, hh); hU.copy(hE).divideScalar(A.Lu); hF.copy(hT).multiplyScalar(d).sub(hE).divideScalar(A.Lf);
           hN.copy(hF).addScaledVector(hU, -hF.dot(hU)).normalize(); hE.crossVectors(hU, hN);
@@ -637,11 +643,11 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           hP.copy(A.f0).applyQuaternion(hQ); hS.setFromUnitVectors(hP, hF).multiply(hQ);                         // avant-bras : charnière du coude
           hP.copy(A.p0).applyQuaternion(hS); hE.set(-1, 0, 0).addScaledVector(hF, hF.x).normalize();              // paume tournée vers le dos de l'autre (vers soi)
           const tw = Math.atan2(hT.crossVectors(hP, hE).dot(hF), hP.dot(hE));
-          Q[up].slerp(qb.copy(qa).multiply(hQ), w);
-          Q[lo].slerp(qb.copy(qa).multiply(qc.setFromAxisAngle(hF, tw * 0.5)).multiply(hS), w);
-          Q[ha].slerp(qb.copy(qa).multiply(qc.setFromAxisAngle(hF, tw)).multiply(hS), w);
+          Q[up].slerp(qb.copy(qa).multiply(hQ), sw);                                                         // positions : celles du calcul ; seule la torsion des os se fond
+          Q[lo].slerp(qb.copy(qa).multiply(qc.setFromAxisAngle(hF, tw * 0.5 * w)).multiply(hS), sw);
+          Q[ha].slerp(qb.copy(qa).multiply(qc.setFromAxisAngle(hF, tw * w)).multiply(hS), sw);
         }
-      }
+      } else hugR[i] = 2;
       // Crêpe à la main (T26) : bras droit le long du corps, coude plié, avant-bras vers l'avant, le cornet tenu droit dans le poing
       // (calculé, en fondu sur le clip : le bras ne balance plus en marchant) ; un câlin ou le ballon passent par-dessus
       if (holdA[i] > 0.01) {

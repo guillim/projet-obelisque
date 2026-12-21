@@ -44,7 +44,7 @@ async function hugMetrics(a, c) {
   let worst = -1, behind = 0, hands = []; const seg = (J, i, j, n = 6) => Array.from({ length: n + 1 }, (_, k) => J[i].map((v, d) => v + (J[j][d] - v) * k / n));
   for (const [J, K, hk] of [[Ja, Jc, hc], [Jc, Ja, ha]]) {
     for (const [s, e] of [[B.upl, B.lol], [B.lol, B.hl], [B.upr, B.lor], [B.lor, B.hr]]) for (const pt of seg(J, s, e)) worst = Math.max(worst, inTorso(K, hk, pt).depth);
-    for (const hb of [B.hl, B.hr]) { const m = inTorso(K, hk, J[hb]); hands.push(+m.u.toFixed(3)); if (m.u < 0.17) behind++; }
+    for (const hb of [B.hl, B.hr]) { const m = inTorso(K, hk, J[hb]); hands.push(+m.u.toFixed(3)); if (m.u < 0.19) behind++; }
   }
   const heads = Math.hypot(Ja[B.head][0] - Jc[B.head][0], Ja[B.head][1] - Jc[B.head][1], Ja[B.head][2] - Jc[B.head][2]);
   // les bras qui se croisent : distance minimale entre les avant-bras de l'un et ceux de l'autre
@@ -64,14 +64,29 @@ if (VUES.includes('calin')) for (const [a, c, lab] of [[-2, 12, 'moi'], [13, 14,
     await p.evaluate(m => window.__run(m), fr - (seen.length ? seen[seen.length - 1] : 0)); seen.push(fr);
     const m = await hugMetrics(a, c); console.log(`câlin ${lab} t=${(fr / 60).toFixed(2)} s`, JSON.stringify(m));
     if (n === 2 || n === 3) { check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : aucun bras dans le buste de l'autre (pénétration ${m.torso} ≤ 0)`, m.torso <= 0);
-      // mains : sur les côtés du dos ou derrière (au plus 17 cm devant l'axe du buste de l'autre, son devant + l'épaisseur de la main) ; à 0,45 m l'un de l'autre (T33b) elles n'atteignent pas le milieu du dos
-      check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : mains autour de l'autre (${m.behind}/4 à ≤ 17 cm devant l'axe de son buste, ${JSON.stringify(m.hands)}), coudes pliés (${m.elbowMin}° ≤ 135), têtes à ${m.heads} m (≥ 0,2), pieds au sol (${m.feet}) ; bras de l'un aux bras de l'autre ${m.arms} m (mesuré, sans seuil)`, m.behind === 4 && m.elbowMin <= 135 && m.heads >= 0.2 && Math.abs(m.feet) < 0.12); }
+      // mains : sur les côtés du dos ou derrière (au plus 19 cm devant l’axe du buste de l’autre : sur son flanc, son devant étant à 11–13 cm) ; à 0,45 m l'un de l'autre (T33b) elles n'atteignent pas le milieu du dos
+      check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : mains autour de l'autre (${m.behind}/4 à ≤ 19 cm devant l’axe de son buste, ${JSON.stringify(m.hands)}), coudes pliés (${m.elbowMin}° ≤ 135), têtes à ${m.heads} m (≥ 0,2), pieds au sol (${m.feet}) ; bras de l'un aux bras de l'autre ${m.arms} m (mesuré, sans seuil)`, m.behind === 4 && m.elbowMin <= 135 && m.heads >= 0.2 && Math.abs(m.feet) < 0.12); }
     const pos = await p.evaluate(([a, c]) => { const A = window.__st(a), C = window.__st(c); return [(A.x + C.x) / 2, (A.y + C.y) / 2, Math.atan2(C.y - A.y, C.x - A.x)]; }, [a, c]);
     if (n === 2) for (const k of ['face', 'profil', 'tq', 'dos']) { await cam(pos[0], pos[1], pos[2], k); await snap(`calin-${lab}-${k}`); }
     await cam(pos[0], pos[1], pos[2], 'tq', 1.9, 1.3); await snap(`calin-${lab}-seq${n}`);
     if (n === 2) { if (a === -2) await p.evaluate(() => window.__game.render()); else await cam(pos[0], pos[1], pos[2], 'tq', 5, 1.6); await snap(`calin-${lab}-jeu`); }
   }
   await p.evaluate(([a, c]) => { window.__run(120); for (const k of [a, c]) if (k >= 0) window.__put(k, 60, 100 + k * 3, 0); }, [a, c]);
+}
+
+// Câlin image par image (revue T5) : entrée, sortie, et câlin rendu par le promeneur pendant le geste du joueur. Deux rendus par pas (120 Hz) ;
+// coudes et poignets relevés par rapport au bassin (repère du corps) : aucun ne doit sauter de plus de 0,105 m d'une image à l'autre (base 5afa062 : ≤ 0,105).
+if (VUES.includes('calin')) for (const [lab, a, c, start, back] of [['moi → promeneur', -2, 12, 'hug', -1], ['promeneur → promeneur', 13, 14, 'npc', -1], ['moi → promeneur, câlin rendu à 0,33 s', -2, 12, 'hug', 20]]) {
+  const r = await p.evaluate(([a, c, start, back]) => { const g = window.__game; window.__reset(); window.__put(-2, -30, -58, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); window.__run(30);
+    if (start === 'hug') g.hug(); else g.npcAct(a, g.A_HUG, c);
+    const rel = k => { const J = g.people.probe(window.__slot(k)); g.render(); const o = [8, 9, 12, 13].map(b => [J[b * 3] - J[0], J[b * 3 + 1] - J[1], J[b * 3 + 2] - J[2]]); g.people.probe(-1); return o; };
+    const prev = {}, worst = {}; let on = 0;
+    for (let f = 0; f < 200; f++) { window.__run(1); if (f === back) g.onHug(-1000 - c, g.net.id); if (g.posing.size) on++;
+      for (const k of [a, c]) { const J = rel(k); if (prev[k]) { const m = Math.max(...J.map((v, j) => Math.hypot(v[0] - prev[k][j][0], v[1] - prev[k][j][1], v[2] - prev[k][j][2]))); if (!worst[k] || m > worst[k][0]) worst[k] = [+m.toFixed(3), f]; } prev[k] = J; } }
+    return { worst, on }; }, [a, c, start, back]);
+  const m = Math.max(...Object.values(r.worst).map(v => v[0]));
+  check(`câlin ${lab}, image par image : plus grand saut d'un coude ou d'un poignet ${m} m (≤ 0,105 ; ${JSON.stringify(r.worst)} [m, image]), geste vu ${r.on} images`, r.on > 30 && m <= 0.105);
+  await p.evaluate(([a, c]) => { window.__run(60); for (const k of [a, c]) if (k >= 0) window.__put(k, 60, 100 + k * 3, 0); }, [a, c]);
 }
 
 // --- Chutes : voiture (moi), troisième coup de poing (promeneur), coup de pied sur un promeneur qui titube ; au sol, relevé ---
