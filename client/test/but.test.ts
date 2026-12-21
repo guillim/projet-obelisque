@@ -146,9 +146,12 @@ describe('voitures et promeneurs', () => {
   });
   it('selfies (T43) pris sur la seule part des regards : à chaque tirage, la traversée est choisie exactement comme sans selfie', () => {
     let cross = 0, selfie = 0;
+    // T61 : positions variées simulées une fois par durée (k % 20), puis copiées pour chaque tirage (même départ avec et sans selfie)
+    const depart = new Map<number, ReturnType<typeof makePeds>>();
+    const varie = (k: number) => { let v = depart.get(k % 20); if (!v) { v = makePeds(N); const go: (PedGo | null)[] = new Array(N).fill(null);
+      for (let t = 0; t < (k % 20) * 3; t += DT) { go.fill(null); stepPeds(v, [], DT, go, undefined, N); } depart.set(k % 20, v); } return structuredClone(v); };
     for (let k = 0; k < 240; k++) {
-      const out = [true, false].map(on => { const peds = makePeds(N), g = makeGoals(N, 7 + k * 13), go: (PedGo | null)[] = new Array(N).fill(null), i = [3, 6, 7, 12, 15, 16, 21, 24, 25, 30, 33, 34][k % 12];
-        for (let t = 0; t < (k % 20) * 3; t += DT) { go.fill(null); stepPeds(peds, [], DT, go, undefined, N); }   // positions variées
+      const out = [true, false].map(on => { const peds = varie(k), g = makeGoals(N, 7 + k * 13), go: (PedGo | null)[] = new Array(N).fill(null), i = [3, 6, 7, 12, 15, 16, 21, 24, 25, 30, 33, 34][k % 12];
         g.selfie = on; g.cd.fill(1e9); g.cd[i] = 0; stepGoals(g, peds, N, go, NO, DT); return g.kind[i]; });
       expect(out[0] === K_CROSS).toBe(out[1] === K_CROSS); if (out[0] === K_SELFIE) expect([K_LOOK, K_NONE]).toContain(out[1]);   // sans selfie : un regard (ou son point jugé encombré)
       if (out[0] === K_CROSS) cross++; if (out[0] === K_SELFIE) selfie++;
