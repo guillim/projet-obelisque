@@ -86,7 +86,7 @@ if (opt.impact && !opt.profond && !opt.only) {
   const ref = typeof opt.impact === 'string' ? opt.impact : 'origin/claude/great-faraday-lhth7x', gi = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
   // fichiers modifiés depuis le point de départ (merge-base), plus le travail non commité et les fichiers non suivis
   const files = [...new Set([...gi(['diff', '--name-only', `${ref}...HEAD`]).split('\n'), ...gi(['diff', '--name-only', 'HEAD']).split('\n'), ...gi(['ls-files', '-o', '--exclude-standard', '--full-name', '..']).split('\n')].filter(Boolean))];
-  const { etapes, raisons } = impact(files), tout = etapes.has(PROFOND);
+  const { etapes, raisons } = impact(files, STEPS.map(s => s.name)), tout = etapes.has(PROFOND);
   steps = STEPS.filter(s => s.rapide || tout || etapes.has(s.name));
   const parRendu = raisons.filter(r => r[1].includes(PROFOND)).map(r => r[0]);
   console.log(`impact (${ref}) : ${files.length} fichier(s) ; ${tout ? `passe profonde entière (rendu ou sans règle : ${parRendu.slice(0, 4).join(', ')}${parRendu.length > 4 ? '…' : ''})` : `étapes profondes : ${STEPS.filter(s => !s.rapide && etapes.has(s.name)).map(s => s.name).join(', ') || 'aucune'}`}`);

@@ -70,7 +70,7 @@ function renderHearts(): void {
 }
 
 // Ballons : aux poteaux, tenus par qui vole (moi, promeneurs, autres joueurs), et ceux qui s'envolent une fois lâchés
-const balTrack = new Map<number, { held: boolean; x: number; y: number; z: number }>();
+export const balTrack = new Map<number, { held: boolean; x: number; y: number; z: number }>();
 function trackBalloon(id: number, held: boolean, x: number, y: number, z: number): void {
   const t = balTrack.get(id);
   if (t && t.held && !held) balloonFx.release(t.x, t.y, t.z, nowMs);               // lâché ou posé : il part tout seul

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error module JavaScript des outils de test, sans déclaration de types
 import { impact, PROFOND } from './impact.mjs';
 
-const de = (...f: string[]) => [...(impact(f) as { etapes: Set<string> }).etapes].sort();
+const CONNUES = ['punch', 'kick', 'takedown', 't47', 'demarrage', 'multi', 'concert', 'densite'];
+const de = (...f: string[]) => [...(impact(f, CONNUES) as { etapes: Set<string> }).etapes].sort();
 describe('impact des fichiers modifiés (check --impact)', () => {
   it('documents, captures et tests unitaires : aucune étape profonde', () => {
     expect(de('PLAN.md', 'PROGRESS.md', 'qa/t5/x.jpg', 'client/test/sim.test.ts', '.claude/agents/builder.md')).toEqual([]);
@@ -17,8 +18,17 @@ describe('impact des fichiers modifiés (check --impact)', () => {
     expect(de('shared/kick.ts')).toEqual(expect.arrayContaining(['kick', 'punch', 'takedown', 'multi']));
     expect(de('server/index.ts')).toEqual(['multi']);
     expect(de('client/src/hd.ts')).toEqual(expect.arrayContaining(['hd', 'charge']));
-    expect(de('client/src/jeu/coups.ts')).toEqual(expect.arrayContaining(['punch', 'kick', 'demarrage', 'multi']));
     expect(de('client/test/t47.mjs')).toEqual(['t47']);
+    expect(de('client/src/jeu/actions/selfie.ts')).toEqual(expect.arrayContaining(['punch', 'npc', 'concert', 'densite', 'crepes', 'ballon', 'demarrage', 'multi']));
     expect(de('client/test/gl-compte.mjs')).toEqual(['demarrage']);
+  });
+  it('revue du 21 déc. : dans le doute, toute la passe profonde', () => {
+    for (const f of ['client/src/jeu/monde.ts', 'client/src/jeu/boucle.ts', 'client/src/jeu/crochets.ts', 'client/src/jeu/hud.ts', 'client/src/jeu/pas.ts', 'client/src/jeu/coups.ts']) expect(de(f)).toEqual([PROFOND]);
+    expect(de('shared/proto.ts')).toEqual([PROFOND]);
+    expect(de('client/test/vue.mjs')).toEqual([PROFOND]);
+  });
+  it('revue du 21 déc. : gestes et voitures tirent aussi les foules et les buts', () => {
+    expect(de('shared/punch.ts')).toEqual(expect.arrayContaining(['concert', 'densite', 'crepes', 'ballon']));
+    expect(de('shared/traffic.ts')).toEqual(expect.arrayContaining(['densite', 'but', 't43', 'concert']));
   });
 });
