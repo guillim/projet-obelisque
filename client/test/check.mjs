@@ -43,7 +43,7 @@ const STEPS = [
   { name: 'ballon', cmd: node('ballon') },
   { name: 'ami', cmd: node('ami') },
   { name: 'calin', cmd: node('calin') },
-  { name: 't5', cmd: node('t5') },   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)
+  { name: 't5', cmd: node('t5'), cap: 40 },   // cap : délai propre en minutes (défaut 20) ; t5 rend chaque image (pose suivie à son horloge), 20-25 min sous charge   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)
   { name: 'crepes', cmd: node('crepes') },
   { name: 'but', cmd: node('but') },
   { name: 't43', cmd: node('t43') },
@@ -104,7 +104,7 @@ const run = step => new Promise(resolve => {
   const [cmd, args] = step.timed ? ['flock', [LOCK, 'sh', '-c', 'echo "[check] verrou de mesure pris"; exec "$@"', 'sh', ...step.cmd.flat()]] : step.cmd;
   const child = spawn(cmd, args, { cwd: root, env: { ...process.env, ...portEnv, ...step.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
   let t1 = step.timed ? 0 : t0, kill = null;
-  const arm = () => { t1 = Date.now(); kill = setTimeout(() => { out.write(`\n[check] délai dépassé (${CAP / 60e3} min), arrêt\n`); child.kill('SIGKILL'); }, CAP); };
+  const arm = () => { t1 = Date.now(); kill = setTimeout(() => { out.write(`\n[check] délai dépassé (${step.cap ?? CAP / 60e3} min), arrêt\n`); child.kill('SIGKILL'); }, (step.cap ?? CAP / 60e3) * 60e3); };
   if (!step.timed) arm(); else child.stdout.once('data', arm);
   child.stdout.pipe(out, { end: false }); child.stderr.pipe(out, { end: false });
   const done = code => { clearTimeout(kill); out.end(() => resolve({ step, code, ms: Date.now() - (t1 || t0), wait: t1 ? t1 - t0 : 0, logPath })); };
