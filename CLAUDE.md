@@ -133,7 +133,7 @@ Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good;
 - `tools/anim/` — `retarget.py` (CC0 clips → `client/src/anim-data.ts`), `prise.py` (two-person takedown clips by code), `glb.py`, `mesure.py`, `preview.py`; raw pack in a git-ignored folder.
 - `tools/tex/` — `pack.py` (T52: CC0 photos → flattened, ASTC KTX2 pack in `client/public/tex/`); raw downloads in a git-ignored folder.
 - `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`), `marks.py` (→ `marks-data.ts`), `furniture.py` (→ `furniture-data.ts`), `data-details/` (derived positions, OSM + Paris open data); raw downloads git-ignored. `tools/blob.py` packs the compact data blocks.
-- `PLAN.md` (open tasks, backlog, short log), `PLAN-archive.md` (finished tasks, old log, ID map of the 18 Dec merge of `main`), `PROGRESS.md` (technical log), `.claude/agents/` (builder, builder-visual, builder-gameplay, checker-merger, fresh-context reviewer), `deploy/`, `docs/design.md`, `docs/details-concorde.md` (inventory of the real square's details, D-1…D-6 of T16), `README.md`.
+- `PLAN.md` (open tasks, backlog, short log), `PLAN-archive.md` (finished tasks, old log, ID map of the 18 Dec merge of `main`), `PROGRESS.md` (technical log), `.claude/agents/` (builder, builder-visual, builder-gameplay, checker-merger, fresh-context reviewer), `deploy/`, `docs/design.md`, `docs/details-concorde.md` (inventory of the real square's details, D-1…D-6 of T16), `README.md`, `CONTRIBUTING.md` (what a contributor or their agent runs before a PR).
 
 ## 6. Commands
 
