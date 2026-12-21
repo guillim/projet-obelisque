@@ -1,0 +1,148 @@
+// Coups de poing et de pied entre personnes, mêmes règles pour tous (T44 : coups variés).
+import { dropFriend, hugged, lulled, myHits, PEDK, rescueMe, RK } from './calins';
+import { type Ped } from '@shared/peds';
+import { beginKick, beginPunch, canKick, canPunch } from '@shared/actor';
+import { A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, onPunched, rally, RALLY_RANGE, type Mind } from '@shared/npc';
+import { friendOf } from '@shared/friend';
+import { aloft, BAL_REACH_Z } from '@shared/balloon';
+import { EV_PUNCHED } from '@shared/emote';
+import { ACT_BODY, ACT_CROSS, ACT_FALL, ACT_HIT_BEND, ACT_HIT_CHEST, ACT_HIT_CHIN, ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_LEG, ACT_HIT_RIGHT, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_UPPER, actDuration } from '../people';
+import { makeMoves, nextKick, nextPunch, reactOf, variant, type Moves } from '@shared/coups';
+import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
+import { applyKick, countKick, KICK_IMPACT, KICK_REACH, pickKickTarget } from '@shared/kick';
+import { type DuoAnchor } from '@shared/duo';
+import { releaseAll } from '../input';
+import { thud, smack, whoosh } from '../audio';
+import { net, sendKick, sendNpc, sendPunch, sendState } from '../net';
+import { el2, meBody, minds, npcTrace, PED_AMB, PED_N, peds, pedSt, shown, specPos, walker } from './monde';
+import { mode, myState } from './voiture';
+import { canAct, duoOf } from './plaquage';
+import { npcReact, npcReady, promoteFor, remotes, specSkip } from './pnj';
+import { setShake, shake } from './rendu';
+import { nowMs } from './boucle';
+
+// --- Gestes entre personnes : coup de poing, coup de pied et plaquage ---
+// Règle : tout le monde frappe et reçoit de la même façon (moi, les autres joueurs, les promeneurs). Les règles et les effets
+// sont dans shared/punch.ts, shared/kick.ts et shared/takedown.ts et s'appliquent à un corps quelconque (Ped). Ici, un corps local est désigné par une clé :
+// rang du promeneur (≥ 0), K_ME moi. Les autres joueurs se gèrent eux-mêmes : le serveur vérifie et relaie.
+export const K_ME = -2;
+export const bodyOf = (k: number): Ped => { if (k >= 0) return peds[k]; if (k === K_ME) return meBody; throw new Error('bodyOf : clé sans corps local ' + k); };
+export const NOBODY = -9;                                   // attaquant distant ou inconnu (pas de corps local)
+export const keyOfHug = (id: number) => id <= -1000 ? -1000 - id : id === net.id ? K_ME : NOBODY;
+export const hugOfKey = (k: number) => k >= 0 ? PEDK(k) : net.id;
+// Visage (T4) : un personnage qui va frapper, plaquer ou donner un coup de pied (riposte, vengeance) fronce les sourcils
+export const angry = (m: Mind) => (m.act === A_PUNCH || m.act === A_TAKE || m.act === A_KICK) && (m.mode === M_CHASE || m.mode === M_LATER || m.mode === M_HOLD);
+// Gestes en cours (clip joué par-dessus l'allure) : moi et autres joueurs par identifiant, promeneurs par rang ; [geste, début en ms]
+export const acts = new Map<number, [number, number]>(), pedAct = new Int8Array(PED_N).fill(-1), pedActT = new Float64Array(PED_N);
+export function setAct(k: number, act: number, t0 = nowMs): void { if (k >= 0) { pedAct[k] = act; pedActT[k] = t0; } else acts.set(net.id, [act, t0]); }
+export const actOf = (k: number, t0: number) => nowMs - t0 < actDuration(k) * 1000 ? { act: k, actT: (nowMs - t0) / 1000 } : null;
+// Protégé : plaqué ou immunisé (shared), ou engourdi par un câlin ; pour les autres joueurs, d'après les relais du serveur
+export const safeUntil = new Map<number, number>();         // autres joueurs : fin de leur immunité, d'après les plaquages relayés par le serveur
+export const hugLulled = (k: number) => k >= 0 ? peds[k].lull > 0 : (hugged.get(net.id) ?? 0) > nowMs;
+export const remoteShielded = (id: number) => (hugged.get(id) ?? 0) > nowMs || (safeUntil.get(id) ?? 0) > nowMs || !!duoOf(RK(id));
+
+export const hitFx = el2('hitfx'), punchBtn = el2('punch'), takeBtn = el2('take'), kickBtn = el2('kick');
+export function flashHit(): void { hitFx.classList.add('on'); requestAnimationFrame(() => hitFx.classList.remove('on')); }
+
+// Un promeneur en groupe est frappé ou plaqué par quelqu'un d'extérieur au groupe : ses compagnons proches peuvent venir riposter (3 au plus)
+export function provoked(to: number, from: number): void {
+  if (to < 0 || peds[to].grp < 0 || (from >= 0 && peds[from].grp === peds[to].grp)) return;
+  const v = peds[to].st; rally(minds, to, from, j => shown(j) && npcReady(j) && Math.hypot(pedSt[j].x - v.x, pedSt[j].y - v.y) < RALLY_RANGE);
+}
+// Coup (de poing, ou de pied si kick) qui porte sur un corps local (venu d'un attaquant local ou relayé par le serveur) : mêmes effets pour tous.
+// Le coup de pied pousse plus loin (shared/kick.ts) ; la cible réagit selon la variante du coup (shared/coups.ts), ou tombe.
+export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy: number, c: number, kick = false): void {
+  const byMe = from === K_ME;
+  if (byMe) myHits.set(to, nowMs / 1000);
+  if (to >= 0 && from !== NOBODY && friendOf(minds[to], from)) dropFriend(to);               // frappé par celui qu'il suit : il le quitte
+  if (from >= 0 && friendOf(minds[from], to)) dropFriend(from);                                                // il frappe celui qu'il suivait : plus ami
+  if (to === K_ME) rescueMe(from);                                                                             // mes amis me défendent (T22)
+  if (kick) applyKick(bodyOf(to), k, dx, dy); else applyPunch(bodyOf(to), k, dx, dy);
+  setAct(to, reactAct(kick, c, k));
+  // il réagit (rend le coup, fuit…, émoji), son groupe aussi ; pas pour un attaquant sans corps ici (NOBODY : c'est le téléphone de l'attaquant qui décide)
+  if (to >= 0 && from !== NOBODY) { onPunched(minds[to], minds, from, dx, dy, k === 2); provoked(to, from); npcReact(hugOfKey(to), EV_PUNCHED); }
+  if (to === K_ME && from >= 0 && from < PED_AMB && net.online) { const q = peds[from].st; sendNpc(from, kick ? A_KICK : A_PUNCH, c, k, q.x, q.y, q.h); npcTrace.out = { i: from, x: q.x, y: q.y, t: nowMs }; }
+  if (to === K_ME) { releaseAll(); smack(1); if (kick) thud(0.5); setShake(Math.max(shake, k === 2 || kick ? 1 : 0.6)); flashHit(); }
+  else { smack(byMe ? (k === 2 || kick ? 1 : 0.8) : 0.5); if (byMe) setShake(Math.max(shake, k === 2 || kick ? 0.5 : 0.3)); }
+}
+// Coups lancés par un corps local sur un corps local : appliqués quand le poing (ou le pied) arrive, PUNCH_IMPACT (KICK_IMPACT) s après le geste
+export const impacts: { at: number; from: number; to: number; c: number; kick: boolean }[] = [];
+// Coups variés (T44, shared/coups.ts) : chaque corps local (clé) garde la mémoire de ses derniers coups ; c = variante (0 direct, 1 bras arrière,
+// 2 crochet, 3 uppercut, 4 au corps ; pied : 0 de face, 1 circulaire, 2 bas). Le geste et la réaction de la cible en découlent, rien d'autre.
+const PUNCH_ACTS = [ACT_JAB, ACT_CROSS, ACT_HOOK, ACT_UPPER, ACT_BODY], KICK_ACTS = [ACT_KICK, ACT_KICK_ROUND, ACT_KICK_LOW];
+const REACT_ACTS = [ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_RIGHT, ACT_HIT_CHIN, ACT_HIT_BEND, ACT_HIT_LEG, ACT_HIT_CHEST];   // ordre de R_* (shared/coups.ts)
+export const hitAct = (kick: boolean, c: number) => (kick ? KICK_ACTS : PUNCH_ACTS)[variant(c, kick)];
+export const reactAct = (kick: boolean, c: number, k: number) => k === 2 ? ACT_FALL : REACT_ACTS[reactOf(kick, c)];
+const moves = new Map<number, Moves>();
+const movesOf = (key: number) => { let m = moves.get(key); if (!m) moves.set(key, m = makeMoves(key + 1000)); return m; };
+export const pickPunch = (key: number) => nextPunch(movesOf(key), nowMs / 1000), pickKick = (key: number) => nextKick(movesOf(key), nowMs / 1000);
+// Un corps local frappe un autre corps local : délai, il se tourne vers lui et s'avance si besoin (shared/actor.ts), puis lance le geste (c < 0 : variante tirée)
+export function strike(from: number, to: number, c = -1): void {
+  const a = bodyOf(from), b = bodyOf(to); beginPunch(a, b.st.x, b.st.y); if (c < 0) c = pickPunch(from);
+  setAct(from, hitAct(false, c)); impacts.push({ at: nowMs + PUNCH_IMPACT * 1000, from, to, c, kick: false });
+}
+// Même chose avec un coup de pied : appui sur une jambe, pas vers la cible si elle est un peu loin (shared/actor.ts)
+export function kickBy(from: number, to: number, c = -1): void {
+  const a = bodyOf(from), b = bodyOf(to); beginKick(a, b.st.x, b.st.y); if (c < 0) c = pickKick(from);
+  setAct(from, hitAct(true, c)); impacts.push({ at: nowMs + KICK_IMPACT * 1000, from, to, c, kick: true });
+}
+export function stepImpacts(): void {
+  for (let j = impacts.length - 1; j >= 0; j--) {
+    const m = impacts[j]; if (nowMs < m.at) continue; impacts.splice(j, 1);
+    const a = bodyOf(m.from), b = bodyOf(m.to), d = Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) || 1;
+    if (!punchable(b) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot') || d > (m.kick ? KICK_REACH : PUNCH_REACH) + 0.6) { whoosh(0.8); continue; }
+    const dx = (b.st.x - a.st.x) / d, dy = (b.st.y - a.st.y) / d;
+    receivePunch(m.from, m.to, m.kick ? countKick(b.pc, b.stag > 0, nowMs / 1000) : countPunch(b.pc, nowMs / 1000), dx, dy, m.c, m.kick);
+  }
+}
+// Mon coup : cible = promeneur ou joueur à pied le plus proche devant moi, à portée en comptant le pas vers elle, non protégé
+export function punch(force = -1): void {   // force : variante imposée (tests, test/t44.mjs)
+  if (mode !== 'foot' || lulled() || !canPunch(meBody)) return;
+  const c = force >= 0 ? force : pickPunch(K_ME), R = PUNCH_REACH + PUNCH_STEP;
+  promoteFor(pickPunchTarget(walker.x, walker.y, walker.h, specPos, specSkip, R));
+  const pi = pickPunchTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !punchable(peds[i]) || peds[i].lull > 0, R);
+  const ri = pickPunchTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id), R);
+  const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
+  const tx = dp <= dr ? (pi >= 0 ? pedSt[pi] : null) : remotes[ri];
+  if (!tx) { beginPunch(meBody); setAct(K_ME, hitAct(false, c)); whoosh(0.8); if (net.online) sendPunch(-1, c); return; }
+  if (dp <= dr) strike(K_ME, pi, c);
+  else { beginPunch(meBody, tx.x, tx.y); setAct(K_ME, hitAct(false, c)); sendState(myState()); sendPunch(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie le cône et relaie
+}
+net.onPunch = (from, to, k, dx, dy, c) => {
+  if (from !== net.id) acts.set(from, [hitAct(false, c), nowMs]);
+  if (to < 0 || k === 0) return;
+  if (from === net.id) myHits.set(RK(to), nowMs / 1000);
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); rescueMe(RK(from)); } }
+  else { acts.set(to, [reactAct(false, c, k), nowMs]); if (from === net.id) { smack(0.8); setShake(Math.max(shake, 0.3)); } }
+};
+punchBtn.addEventListener('pointerdown', e => { e.preventDefault(); punch(); });
+
+// Coup de pied (T20) : même cible que le coup de poing (devant soi, debout, non protégée), portée 1,6 m (+ un pas de 0,5 m), délai 1,2 s ;
+// la cible recule de 1,8 m, ou tombe si elle titubait déjà. Mêmes règles pour tous (shared/kick.ts) ; entre joueurs, le serveur vérifie et relaie.
+export function kick(force = -1): void {
+  if (!canAct() || !canKick(meBody)) return;
+  promoteFor(pickKickTarget(walker.x, walker.y, walker.h, specPos, specSkip));
+  const pi = pickKickTarget(walker.x, walker.y, walker.h, pedSt, i => !shown(i) || !punchable(peds[i]) || peds[i].lull > 0);
+  const ri = pickKickTarget(walker.x, walker.y, walker.h, remotes, i => remotes[i].m !== 0 || remotes[i].tilt > 0.3 || remotes[i].fy > BAL_REACH_Z || remoteShielded(remotes[i].id));
+  const dp = pi >= 0 ? Math.hypot(pedSt[pi].x - walker.x, pedSt[pi].y - walker.y) : 1e9, dr = ri >= 0 ? Math.hypot(remotes[ri].x - walker.x, remotes[ri].y - walker.y) : 1e9;
+  whoosh(0.9); const c = force >= 0 ? force : pickKick(K_ME);
+  if (pi < 0 && ri < 0) { beginKick(meBody); setAct(K_ME, hitAct(true, c)); if (net.online) sendKick(-1, c); return; }
+  if (dp <= dr) kickBy(K_ME, pi, c);
+  else { beginKick(meBody, remotes[ri].x, remotes[ri].y); setAct(K_ME, hitAct(true, c)); sendState(myState()); sendKick(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie et relaie
+}
+net.onKick = (from, to, k, dx, dy, c) => {
+  if (from !== net.id) acts.set(from, [hitAct(true, c), nowMs]);
+  if (to < 0 || k === 0) return;
+  if (from === net.id) myHits.set(RK(to), nowMs / 1000);
+  if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c, true); rescueMe(RK(from)); } }
+  else { acts.set(to, [reactAct(true, c, k), nowMs]); if (from === net.id) { smack(1); setShake(Math.max(shake, 0.5)); } }
+};
+kickBtn.addEventListener('pointerdown', e => { e.preventDefault(); kick(); });
+
+// --- Plaquage au sol à deux (T28, venu de main) : l'auteur saisit la cible, l'amène au sol et la contrôle (clips prise_a/prise_b,
+// tools/anim/prise.py) ; pendant les 2 s au sol, une seconde pression (ÉTRANGLER) lance l'étranglement : la personne tenue tape trois fois au
+// sol et elle est lâchée. Puis chacun se relève ; la cible est ensuite TAKE_IMMUNE s à l'abri. Non violent : personne n'est blessé.
+// Mêmes règles pour tous : n'importe quel corps (moi, un promeneur, un autre joueur) peut la faire et la subir. La séquence
+// est écrite dans shared/duo.ts (ancrage, place libre, temps, positions) ; ici, chaque téléphone conduit les corps qu'il simule et pose les autres.
+// Clés des personnes : celles des gestes (K_ME, rang de promeneur), RK(id) pour un autre joueur.
+export interface Duo extends DuoAnchor { from: number; to: number; t0: number; pe: number; npcPe: number; thud: boolean; taps: number; freed: boolean; camOff: boolean }

@@ -1,0 +1,96 @@
+// Modes à pied / en voiture : entrer, sortir, prendre une voiture de la circulation.
+import { ai, aiColor, aiModel, body, cars, carSrc, el, exitBtn, fade, fleetColors, fleetModels, meBody, minds, PED_N, pedSt, TEST, TOUCH_MS, walker, world, wPrev } from './monde';
+import { makeCar, type CarState } from '@shared/car';
+import { pickSpare } from '@shared/proto';
+import { WALKER_R } from '@shared/walker';
+import { aiTakeable, replaceDelay, retireAi } from '@shared/traffic';
+import { flying, holding } from '@shared/balloon';
+import { STATICS, WORLD } from '@shared/world';
+import { releaseAll } from '../input';
+import { claim, claimAi, net, sendProp, sendRelease, sendState } from '../net';
+import { lulled } from './calins';
+import { K_ME } from './coups';
+import { busy } from './plaquage';
+import { remotes } from './pnj';
+import { nearCar } from './pas';
+import { setCamH, setFootYaw } from './rendu';
+import { nowMs } from './boucle';
+
+export let mode: 'foot' | 'car' = 'foot';
+export let driving = -1;
+let entering = false;
+function setMode(m: 'foot' | 'car'): void { mode = m; body.classList.toggle('foot', m === 'foot'); body.classList.toggle('car', m === 'car'); releaseAll(); }
+function withFade(fn: () => void): void {
+  if (TEST) { fn(); return; }
+  fade.classList.add('on'); setTimeout(() => { fn(); fade.classList.remove('on'); }, 130);
+}
+function blocked(x: number, y: number): boolean {
+  if (Math.abs(x) > WORLD.halfW - 1 || Math.abs(y) > WORLD.halfH - 1) return true;
+  for (const sh of STATICS) {
+    if (sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(x - sh.x) < sh.hw + WALKER_R && Math.abs(y - sh.y) < sh.hh + WALKER_R) return true;
+  }
+  return cars.some((c, i) => i !== driving && Math.hypot(x - c.s.x, y - c.s.y) < 2.6);
+}
+export const carFree = (i: number) => !net.online || net.carOwner[i] === -1;
+export const myState = () => mode === 'car'
+  ? { m: 1, x: cars[driving].s.x, y: cars[driving].s.y, h: cars[driving].s.h, steer: cars[driving].s.steer }
+  : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0, tl: +meBody.tilt.toFixed(2), z: +meBody.z.toFixed(2), fy: +meBody.fly.alt.toFixed(2), bh: holding(meBody.fly) ? 1 : 0, ...friendPos() };
+// Mes amis (T22) et leur position, envoyés avec mes états : le serveur vérifie d'après elle les coups de leur défense (guard)
+function friendPos(): { fp?: number[][] } {
+  const l: number[][] = [];
+  for (let i = 0; i < PED_N && l.length < 3; i++) if (minds[i].fr > 0 && minds[i].fl === K_ME) l.push([i, +pedSt[i].x.toFixed(2), +pedSt[i].y.toFixed(2)]);
+  return l.length ? { fp: l } : {};
+}
+
+export function enterCar(): void {
+  if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy() || flying(meBody.fly)) return;   // pas de voiture en vol (T25)
+  if (nearCar >= cars.length) { takeAi(nearCar - cars.length); return; }
+  const i = nearCar; entering = true;
+  sendState(myState());
+  void claim(i).then(ok => {
+    entering = false;
+    if (!ok || mode !== 'foot') return;
+    withFade(() => { driving = i; setCamH(cars[i].s.h); cars[i].remote = false; setMode('car'); });
+  });
+}
+// T21 : prendre une voiture de la circulation arrêtée. Pas de scène de « vol » : le conducteur s'efface, la voiture devient une
+// voiture partagée sur une place de réserve, à la même pose et de même teinte ; une remplaçante reviendra plus tard par la rue Royale.
+function adoptAi(j: number, k: number): void {
+  const a = ai[k].st, c = cars[j];
+  Object.assign(c.s, makeCar(a.x, a.y, a.h)); c.px = a.x; c.py = a.y; c.ph = a.h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0;
+  carSrc[j] = k * 1000 + ai[k].gen; fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, ai[k].gen);
+}
+function takeAi(k: number): void {
+  if (!aiTakeable(ai[k], walker.x, walker.y)) return;
+  const drive = (j: number) => withFade(() => { driving = j; setCamH(cars[j].s.h); cars[j].remote = false; setMode('car'); });
+  if (!net.online) {
+    const j = pickSpare(cars.map((c, i) => ({ x: c.s.x, y: c.s.y, owner: i === driving ? 0 : -1 })), [walker, ...remotes]);
+    if (j < 0) return;
+    adoptAi(j, k); retireAi(ai, k, replaceDelay(k, ai[k].gen)); drive(j); return;
+  }
+  entering = true; sendState(myState());
+  void claimAi(k).then(j => {
+    entering = false;
+    if (j < 0 || mode !== 'foot') return;
+    if (ai[k].gone === 0) { adoptAi(j, k); retireAi(ai, k, Infinity); }   // en ligne, la remplaçante viendra du serveur
+    drive(j);
+  });
+}
+export function knockPropBy(s: CarState, i: number, v: number): void { world.knockProp(i, s.vx, s.vy, nowMs); sendProp(i, s.vx / v, s.vy / v); }
+export function leaveCarTo(x: number, y: number, h: number): void {
+  walker.x = wPrev.x = x; walker.y = wPrev.y = y; walker.h = wPrev.h = h; walker.vx = walker.vy = 0;
+  setFootYaw(h); driving = -1; setMode('foot');
+}
+export function exitCar(): void {
+  if (mode !== 'car' || Math.abs(cars[driving].s.vf) > 4) return;
+  const c = cars[driving].s, i = driving;
+  // Côté conducteur (gauche), sinon à droite, sinon derrière.
+  const spots: [number, number][] = [[-Math.sin(c.h) * 1.9, Math.cos(c.h) * 1.9], [Math.sin(c.h) * 1.9, -Math.cos(c.h) * 1.9], [-Math.cos(c.h) * 3.6, -Math.sin(c.h) * 3.6]];
+  const spot = spots.find(([dx, dy]) => !blocked(c.x + dx, c.y + dy)) ?? spots[0];
+  withFade(() => {
+    sendRelease(i, c.x, c.y, c.h); cars[i].touched = nowMs + TOUCH_MS;
+    leaveCarTo(c.x + spot[0], c.y + spot[1], c.h);
+  });
+}
+el('enter').addEventListener('click', enterCar);
+exitBtn.addEventListener('click', exitCar);
