@@ -17,7 +17,7 @@ const open = async f => { const ctx = await b.newContext({ viewport: { width: 84
 const A = await open(fa), B = await open(fb);
 const c = ([x, y, h, tx, ty, th, fov]) => [x, h, -y, tx, th, -ty, fov];
 // [x, y, cap] : vue de jeu ; [x, y, cap, 'face'] : visage du joueur à 0,9 m ; tableau de 7 nombres : caméra fixe (rendu)
-const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5], 'camion': [42, -33, -0.6],
+const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ouest': [-66, -4, 3.08], 'depart': [24.5, -45, 2.3], 'nord': [5, 86, 1.5], 'marine': [62, 150, 1.75], 'marine-biais': [92, 148, 2.6], 'camion': [42, -33, -0.6],
   'visage': [24.5, -45, -1.2, 'face'], 'oblique': [-40, 24, 75, 5, 0, 0, 50],
   'ouv-nord': [3, 152, 1.5708], 'ouv-sud': [2, -150, -1.5708], 'ouv-est': [88, 2, 0], 'ouv-ouest': [-89, -2, 3.1416],   // les quatre ouvertures fermées (T33a)
   'f-ile': c([13, -50, 1.65, 0.4, -64.25, 3.0, 55]), 'f-palais': c([22, 140, 1.65, 62, 175, 11, 60]), 'f-guerite': c([56, 104, 1.65, 67.51, 120.8, 6.5, 40]), 'pres-facade': c([46, 150, 1.65, 54, 170, 5, 45]), 'colonnes': c([30, 160, 1.65, 40, 174.8, 8, 50]),
@@ -35,6 +35,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'f-conduite': c([61.4, -48, 3.7, 75, -48, 1.1, 60]), 'f-roue': c([72.17, -50, 0.52, 71.42, -48.8, 0.36, 30]),
 
   // T45 : là où l'occlusion de contact remplit le plus l'écran : rangée de bornes et pied du palais (caméra de jeu), pied de bassin et de mur plein cadre
+  // T46 : les jardins derrière la grille ouest plein cadre (caméra de jeu face à la grille), la demi-place est près du départ
+  'g-jardin': [-103, 70, 3.0], 'g-place': [30, -60, 0.4],
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v) => p.evaluate(v => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
