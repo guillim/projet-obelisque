@@ -5,9 +5,9 @@ import { CAR_SPAWNS } from '@shared/proto';
 import { makeWalker, WALKER_R } from '@shared/walker';
 import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free } from '@shared/actor';
-import { A_HUG, A_KICK, A_PUNCH, A_TAKE, M_IDLE, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepMind, type Mind } from '@shared/npc';
+import { A_KICK, A_PUNCH, A_TAKE, M_IDLE, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepMind, type Mind } from '@shared/npc';
 import { F_GO, F_STAND, FOLLOW, stepFriend } from '@shared/friend';
-import { aloft, flying } from '@shared/balloon';
+import { flying } from '@shared/balloon';
 import { buildEmotes, initEmoteWheel } from '../emotes';
 import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_SAW } from '@shared/emote';
 import { pushFromProps, STATICS } from '@shared/world';
@@ -18,7 +18,7 @@ import { CROWD_LOD } from '../crowd-data';
 import { stepAmbient } from '@shared/ambiance';
 import { fleeBonus } from '../densite';
 import { ACT_TAKE } from '../people';
-import { shielded } from '@shared/takedown';
+import { npcAim, reachable } from '@shared/cibles';
 import { car as carCfg } from '../tuning';
 import { ding, thud, whoosh } from '../audio';
 import { net, sampleRemotes, sendEmote, sendGuard, sendState, type Remote } from '../net';
@@ -102,7 +102,7 @@ export const npcReady = (k: number) => free(bodyOf(k)) && !hugLulled(k);
 // Même règle pour moi et un promeneur ; un autre joueur : d'après sa hauteur relayée (et le serveur, low()).
 // Pour agir, la règle est free() pour tous (personne n'agit en tenant un ballon, voir hug() et npcReady).
 export function huggable(k: number): boolean {
-  const b = bodyOf(k); return b.duo === 0 && b.down <= 0 && b.stag <= 0 && b.tilt <= 0.3 && b.lock <= 0 && !aloft(b.fly) && !hugLulled(k);
+  return reachable(bodyOf(k), hugLulled(k));                                    // shared/cibles.ts
 }
 // La cible d'un personnage : son corps local si elle est là (moi seulement à pied ; un promeneur affiché)
 function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
@@ -112,8 +112,7 @@ function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
     return { x: r.x, y: r.y, ok: r.tilt <= 0.3 && !remoteShielded(r.id) };
   }
   if ((k === K_ME && mode !== 'foot') || (k >= 0 && !shown(k)) || k < K_ME) return null;
-  const b = bodyOf(k);
-  return { x: b.st.x, y: b.st.y, ok: huggable(k) && (m.act === A_HUG || !shielded(b)) };
+  return npcAim(bodyOf(k), m.act, hugLulled(k));                                // shared/cibles.ts
 }
 export const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0 }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
 function thinkNpc(k: number, m: Mind): PedGo | null {

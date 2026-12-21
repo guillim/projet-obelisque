@@ -39,6 +39,8 @@ export const TAKE_HOLD_NET = DUO_END_MS / 1000;
 export function recordTake(a: TakeActor, b: TakeActor, t: number): void { a.takeCd = t + TAKE_HOLD_NET + TAKE_CD_NET; b.safe = t + TAKE_SAFE_NET; }
 // Fin de la prise pour l'auteur, quel que soit le corps : il reprend la main, et TAKE_CD compte à partir de là (B131 : avant, le délai partait
 // de la saisie et finissait avant la prise, 5,27 s sans étranglement ; il ne se sentait jamais).
+// Une voiture a cassé la prise avant sa fin (le jeu le dit au serveur) : le délai de l'auteur compte depuis là, jamais plus tard qu'avant.
+export function recordHoldEnd(a: TakeActor, t: number): void { a.takeCd = Math.min(a.takeCd, t + TAKE_CD_NET); }
 export function endTake(a: Ped): void { a.duo = 0; a.lock = 0; a.tcd = TAKE_CD; }
 
 // Position de l'attaquant au moment de la saisie : il s'avance jusqu'à TAKE_HOLD de la cible s'il en est plus loin.

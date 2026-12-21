@@ -8,13 +8,13 @@ import { makeWalker } from '@shared/walker';
 import { beginKick, beginPunch, canKick, canPunch, canTake, free, impactLands, stopActing } from '@shared/actor';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
-import { endTake, pickTakeTarget, shielded, TAKE_CD, takeable } from '@shared/takedown';
+import { endTake, pickTakeTarget, TAKE_CD, takeable } from '@shared/takedown';
 import { makeMoves, nextKick, nextPunch, reactOf, type Moves } from '@shared/coups';
-import { A_HUG, A_KICK, A_PUNCH, A_TAKE, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, stepMind, type Mind } from '@shared/npc';
+import { A_KICK, A_PUNCH, A_TAKE, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, stepMind, type Mind } from '@shared/npc';
 import { befriend, F_GO, F_STAND, FOLLOW, friendOf, provokedBy, rescue, stepFriend, unfriend, type Lead } from '@shared/friend';
-import { chokeOpen, DUO_MAX_MS, DUO_SEQ, duoAtkPos, duoEndAt, duoFreeAt, duoTgtPos, duoTime, PK, propDiscs, takeAnchor, type Disc, type DuoAnchor } from '@shared/duo';
-import { HUG_GESTURE_S, hugTurn } from '@shared/hug';
-import { HUG_MS } from '@shared/proto';
+import { chokeOpen, DUO_MAX_MS, DUO_SEQ, duoAtkPos, duoEndAt, duoFreeAt, duoTgtPos, duoTime, npcChoke, PK, propDiscs, takeAnchor, type Disc, type DuoAnchor } from '@shared/duo';
+import { HUG_GESTURE_S, hugTurn, lullBody } from '@shared/hug';
+import { npcAim, npcCanTake } from '@shared/cibles';
 import { makeProps, type Prop } from '@shared/world';
 
 export const DT = 1 / 60;
@@ -33,7 +33,9 @@ export class Arene {
   /** Fins de prise : instant où l'auteur reprend la main. */
   ended: { from: number; t: number }[] = [];
   props: Prop[]; discs: Disc[] = [];
-  private go: (PedGo | null)[] = []; private hitAt = new Map<string, number>();
+  private go: (PedGo | null)[] = [];
+  /** Tirage de l'étranglement des promeneurs (jeu/plaquage.ts : un par téléphone, graine 777). */
+  chokeRng = { r: 777 }; private hitAt = new Map<string, number>();
   constructor(withProps = true) { this.props = withProps ? makeProps() : []; }
 
   /** Un corps debout en (x, y), cap h ; ai : il a un esprit de promeneur (réactions, ripostes, ami). Renvoie sa clé. */
@@ -77,11 +79,12 @@ export class Arene {
     const to = pickTakeTarget(a.st.x, a.st.y, a.st.h, this.peds.map(p => p.st), i => i === from || !takeable(this.peds[i]) || this.peds[i].lull > 0);
     return to < 0 ? null : this.takeOn(from, to, choke);
   }
-  takeOn(from: number, to: number, choke = -1): ArDuo | null {
+  /** choke : instant d'étranglement imposé, -1 aucun, -2 tiré comme un promeneur (shared/duo.ts npcChoke) ; refuse : délai d'un refus faute de place. */
+  takeOn(from: number, to: number, choke = -1, refuse = 0.4): ArDuo | null {
     const a = this.peds[from], b = this.peds[to];
     const an = takeAnchor(a.st.x, a.st.y, b.st.x, b.st.y, b.st.h, [], propDiscs(this.props, this.discs));
-    if (!an) { a.tcd = 0.4; return null; }
-    const d: ArDuo = { ...an, from, to, t0: this.t, pe: -1, npcPe: choke, taps: [], freed: false };
+    if (!an) { a.tcd = refuse; return null; }
+    const d: ArDuo = { ...an, from, to, t0: this.t, pe: -1, npcPe: choke === -2 ? npcChoke(this.chokeRng) : choke, taps: [], freed: false };
     this.duos.push(d);
     for (const k of [from, to]) {
       const p = this.peds[k]; p.duo = k === from ? 1 : 2; stopActing(p); p.stag = 0; p.st.vx = p.st.vy = 0; p.wait = Math.max(p.wait, 1);
@@ -99,7 +102,7 @@ export class Arene {
   choke(from: number): boolean { const d = this.duoOf(from); if (!d || d.from !== from || d.pe >= 0 || !chokeOpen(this.t - d.t0)) return false; d.pe = this.t - d.t0; return true; }
   /** Câlin de `from` sur `to` (calins.ts onHug) : 5 s de léthargie, les deux se tournent l'un vers l'autre ; câliné par un corps sans esprit (le joueur) : il devient son ami. */
   hug(from: number, to: number): void {
-    const b = this.peds[to]; b.lull = HUG_MS / 1000; b.st.vx = b.st.vy = 0; this.hugs.push({ from, to, t: this.t });
+    const b = this.peds[to]; lullBody(b); this.hugs.push({ from, to, t: this.t });
     if (this.ai[to]) onHugged(this.minds[to], from);
     if (!this.ai[from] && this.ai[to]) befriend(this.minds[to], this.minds, from);
   }
@@ -114,9 +117,7 @@ export class Arene {
     this.stepImpacts(); this.stepDuos();
   }
   private target(m: Mind): { x: number; y: number; ok: boolean } | null {
-    const b = this.peds[m.to]; if (!b) return null;
-    const up = b.down <= 0 && b.duo === 0 && b.tilt <= 0.3 && b.fly.ph === 0;
-    return { x: b.st.x, y: b.st.y, ok: up && (m.act === A_HUG || !shielded(b)) };
+    const b = this.peds[m.to]; return b ? npcAim(b, m.act, b.lull > 0) : null;     // jeu/pnj.ts npcTarget
   }
   private lead(k: number): Lead { const p = this.peds[k]; return { x: p.st.x, y: p.st.y, h: p.st.h, v: Math.hypot(p.st.vx, p.st.vy), car: false }; }
   /** pnj.ts thinkNpc : esprit, puis ami ; un geste décidé part avec les mêmes délais que le joueur. */
@@ -136,7 +137,7 @@ export class Arene {
     mindFired(m); this.fired.push({ t: this.t, k, act, to });
     if (act === A_PUNCH) this.strike(k, to);
     else if (act === A_KICK) this.kickBy(k, to);
-    else if (act === A_TAKE) this.takeOn(k, to, -1);
+    else if (act === A_TAKE) { const b = this.peds[to]; if (npcCanTake(self, b, b.lull > 0)) this.takeOn(k, to, -2, 1); }   // jeu/plaquage.ts npcDuo
     else this.hug(k, to);
     return STILL;
   }

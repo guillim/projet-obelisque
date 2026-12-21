@@ -93,6 +93,12 @@ export function takeAnchor(sx: number, sy: number, tx: number, ty: number, th: n
   if (inTruck(tx, ty) || inTruck(sx, sy)) return null;
   return duoAim(sx, sy, tx, ty, th, cars, props);
 }
+// Un promeneur auteur d'une prise étrangle une fois sur deux, à un instant tiré dans la fenêtre au sol ; -1 : il n'étrangle pas.
+// rng : état du tirage, propre au téléphone (local, comme les esprits).
+export function npcChoke(rng: { r: number }): number {
+  const rnd = () => { rng.r = (rng.r * 1664525 + 1013904223) >>> 0; return rng.r / 4294967296; };
+  return rnd() < 0.5 ? DUO_SOL + 0.3 + rnd() * 1.2 : -1;
+}
 // Mobilier en disques pour duoFits (une barrière : des disques le long de son segment) ; renversé : ignoré
 export function propDiscs(props: readonly { x: number; y: number; r: number; l: number; h: number; down: boolean }[], out: Disc[]): Disc[] {
   out.length = 0;

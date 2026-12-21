@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Arene, DT } from './arene';
 import { canKick, canPunch, free } from '@shared/actor';
 import { KICK_LOCK } from '@shared/kick';
-import { takeable, TAKE_CD, TAKE_IMMUNE, TAKE_RISE } from '@shared/takedown';
+import { takeable, TAKE_CD } from '@shared/takedown';
 import { chokeOpen, DUO_SEQ, DUO_SOL, duoEndAt, duoFreeAt } from '@shared/duo';
 import { K_LOW, K_ROUND, reactOf } from '@shared/coups';
 import { A_HUG, A_KICK, A_PUNCH, A_TAKE, chase, M_CHASE } from '@shared/npc';
@@ -110,10 +110,10 @@ describe('prise au sol à deux (takedown.mjs)', () => {
     expect(Math.abs(freed - duoFreeAt(-1))).toBeLessThanOrEqual(DT + 1e-9);
     expect(slid).toBeCloseTo(DUO_SEQ.b, 2);
     const rise = until(A, () => A.peds[p].down === 0, 6);
-    expect(rise).toBeGreaterThan(0); expect(A.peds[p].safe).toBeGreaterThan(TAKE_RISE + TAKE_IMMUNE - 2 * DT);
+    expect(rise).toBeGreaterThan(0); expect(A.peds[p].safe).toBeGreaterThan(2 - 2 * DT);   // relevé 1 s puis 1 s d'immunité (propriétaire, 17 déc.)
     expect(takeable(A.peds[p])).toBe(false);
     const ok = until(A, () => takeable(A.peds[p]), 4);
-    expect(Math.abs(ok - (TAKE_RISE + TAKE_IMMUNE))).toBeLessThanOrEqual(2 * DT);
+    expect(Math.abs(ok - 2)).toBeLessThanOrEqual(2 * DT);
     const end = until(A, () => A.peds[me].duo === 0, 8);
     expect(end).toBeGreaterThanOrEqual(0);
     expect(A.t - d!.t0).toBeGreaterThanOrEqual(duoEndAt(-1) - DT);
@@ -159,6 +159,25 @@ describe('prise au sol à deux (takedown.mjs)', () => {
 });
 
 describe('promeneurs (npc.mjs)', () => {
+  it('un promeneur qui met quelqu\'un au sol étrangle environ une fois sur deux (contrôle : le joueur, seulement s\'il appuie)', () => {
+    let chokes = 0, n = 0;
+    for (let seed = 0; seed < 16; seed++) {
+      const { A, me, p } = pair(2.0, true); A.chokeRng.r = 777 + 7919 * seed; chase(A.minds[p], A_TAKE, me);
+      until(A, () => A.duos.length > 0, 4); const d = A.duos[0]; expect(d).toBeDefined(); n++;
+      until(A, () => A.peds[me].duo === 0, 12); if (d.pe >= 0) { chokes++; expect(d.taps.length).toBe(3); }
+    }
+    expect(n).toBe(16); expect(chokes).toBeGreaterThanOrEqual(4); expect(chokes).toBeLessThanOrEqual(12);
+    const { A, me } = pair(1.0); const d = A.take(me)!; until(A, () => A.peds[me].duo === 0, 12); expect(d.pe).toBe(-1);
+  });
+  it('pas de coup ni de prise sur une cible engourdie ou qui titube : il attend qu\'elle soit libre', () => {
+    for (const state of ['engourdie', 'titube'] as const) {
+      const { A, me, p } = pair(1.2, true);
+      if (state === 'engourdie') A.peds[me].lull = 2; else { A.peds[me].stag = 1.5; A.peds[me].wait = 1; }
+      chase(A.minds[p], A_PUNCH, me); A.run(state === 'engourdie' ? 1.8 : 1.3);
+      expect(A.fired.length).toBe(0);
+      A.run(1.5); expect(A.fired.length).toBe(1);
+    }
+  });
   it('frappé, un promeneur qui rend le coup s\'avance et frappe le joueur ; il ne recommence pas avant 10 s', () => {
     let seed = 0, A!: Arene, me = 0, p = 0;
     do { A = new Arene(); me = A.add(X, Y, 0, false); p = A.add(X + 1.1, Y, Math.PI, true, seed++); A.punch(me); A.run(0.25); } while (A.minds[p].act !== A_PUNCH && seed < 200);

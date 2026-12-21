@@ -10,7 +10,7 @@ import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
 import { FRIEND_MAX, FRIEND_PROVOKED } from '../shared/friend';
-import { recordTake, takeAllowed, TAKE_IMMUNE, TAKE_REACH_NET, TAKE_RISE, TAKE_SAFE_NET } from '../shared/takedown';
+import { recordHoldEnd, recordTake, takeAllowed, TAKE_IMMUNE, TAKE_REACH_NET, TAKE_RISE, TAKE_SAFE_NET } from '../shared/takedown';
 import { CHOKE_WAIT_S, DUO_CTRL, DUO_SOL, duoEndAt, duoFreeAt } from '../shared/duo';
 import { countKick, KICK_CD_NET, KICK_REACH_NET, stagNet } from '../shared/kick';
 import { variant } from '../shared/coups';
@@ -188,6 +188,17 @@ function onMessage(room: Room, p: Player, raw: string): void {
       p.duoTo = to.id; p.duoT0 = t; p.duoPe = -1;
       p.duoUntil = (t + duoEndAt(-1)) * 1000; to.duoUntil = (t + duoFreeAt(-1)) * 1000; to.safe = t + duoFreeAt(-1) + TAKE_RISE + TAKE_IMMUNE;
       broadcast(room, { t: 'take', from: p.id, to: to.id, ox: r2(ox), oy: r2(oy), h: num(msg.h, -1e4, 1e4), sx: r2(sx), sy: r2(sy), dh: num(msg.dh, -4, 4) });
+      break;
+    }
+    case 'duoend': {
+      // B131 : une voiture de la circulation a cassé une prise entre joueurs (chaque téléphone l'arrête de son côté) ; l'auteur ou la cible le dit.
+      // La prise finit maintenant : le délai de l'auteur compte depuis là (jamais plus tard qu'avant), la cible n'est plus tenue ni immunisée
+      // (renversée par la voiture, comme dans le jeu). Pas vérifié contre la circulation : client de confiance, comme le reste du relais.
+      const now = Date.now(), a = p.duoTo >= 0 && now < p.duoUntil ? p : [...room.players.values()].find(q => q.duoTo === p.id && now < q.duoUntil);
+      if (!a) return;
+      const to = room.players.get(a.duoTo);
+      recordHoldEnd(a, now / 1000); a.duoUntil = now; a.duoTo = -1;
+      if (to) { to.duoUntil = Math.min(to.duoUntil, now); to.safe = Math.min(to.safe, now / 1000); }
       break;
     }
     case 'choke': {
