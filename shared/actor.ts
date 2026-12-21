@@ -1,7 +1,7 @@
 // Côté attaquant, commun à tous les corps (joueur, promeneur) : délais du coup de poing, du coup de pied et du plaquage, blocage après un plaquage ou un coup de pied,
 // pas vers la cible. Le joueur et les promeneurs passent par ces mêmes fonctions (règle « mêmes règles pour tous »).
-import { PUNCH_CD, PUNCH_IMPACT, punchStep } from './punch';
-import { KICK_CD, KICK_IMPACT, KICK_LOCK, kickStep } from './kick';
+import { PUNCH_CD, PUNCH_IMPACT, PUNCH_REACH, punchable, punchStep } from './punch';
+import { KICK_CD, KICK_IMPACT, KICK_LOCK, KICK_REACH, kickStep } from './kick';
 import { grabPoint, TAKE_CD, TAKE_GRAB, TAKE_LOCK } from './takedown';
 import type { Ped } from './peds';
 
@@ -66,3 +66,7 @@ export function stepLunge(a: Ped, dt: number): boolean {
   if (a.lock > 0) { a.st.vx = a.st.vy = 0; a.amp = 0; return true; }
   return false;
 }
+// Le coup parti porte-t-il à l'arrivée du poing (ou du pied), PUNCH_IMPACT (KICK_IMPACT) s après le geste ? La cible doit être encore debout,
+// non protégée et restée à portée, avec IMPACT_SLACK m de marge (elle a pu bouger pendant le geste). Sinon : coup dans le vide.
+export const IMPACT_SLACK = 0.6;
+export const impactLands = (a: Ped, b: Ped, kick: boolean) => punchable(b) && Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= (kick ? KICK_REACH : PUNCH_REACH) + IMPACT_SLACK;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { INTERP_MS, HUG_MS } from '@shared/proto';
 import { BODY_R } from '@shared/peds';
 import { lunging } from '@shared/actor';
-import { HUG_GESTURE_S, HUG_TURN_S, hugGoal, hugStep, hugTurn, type HugGoal } from '@shared/hug';
+import { HUG_GESTURE_S, HUG_TURN_S, hugGoal, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
 import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, startFlight, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
@@ -52,7 +52,7 @@ export function onHug(from: number, to: number): void {
     lullFrom = pedOfHug(from) >= 0 ? 'un passant' : net.roster.get(from)?.name ?? 'un joueur'; releaseAll();
     const pi = pedOfHug(from); if (pi >= 0 && pi < PED_AMB && net.online) { const q = peds[pi].st, g = hugGoal(q, walker.x, walker.y, true); sendNpc(pi, A_HUG, 0, 0, g.x, g.y, Math.atan2(walker.y - g.y, walker.x - g.x)); }   // les autres voient le câlin du promeneur, là où il s'arrête (T33b)
   }
-  if (tk >= 0) { peds[tk].lull = HUG_MS / 1000; peds[tk].st.vx = peds[tk].st.vy = 0; }
+  if (tk >= 0) lullBody(peds[tk]);                                                 // shared/hug.ts
   if (tk >= 0 && fk !== NOBODY) npcReact(to, EV_HUGGED);   // émoji : seulement si celui qui câline a un corps ici (comme les coups)
   if (tk >= 0) onHugged(minds[tk], fk);                                               // il rendra peut-être le câlin
   if (fk === K_ME && tk >= 0) makeFriend(tk, K_ME);                                          // T22 : il devient mon ami et me suit
