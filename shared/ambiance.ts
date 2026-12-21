@@ -8,7 +8,7 @@
 // Les marcheurs regardent devant eux (T39, revue du 20 déc.) : ils contournent tôt un corps arrêté sur leur ligne, avancent
 // toujours à la vitesse de leur cycle de marche, et s'arrêtent (boucle d'attente) plutôt que de marcher sur place.
 import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
-import { COUNTER, TRUCK } from './crepes';
+import { COUNTER, TRUCK } from './camion';
 import { SPEC_R, STAGE, type Crowd } from './concert';
 import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, STATICS, surfaceAt, TRENCH, WORLD } from './world';
 
