@@ -60,6 +60,8 @@ const STEPS = [
   { name: 'perf', cmd: node('perf') },
   { name: 'charge', cmd: node('charge') },
   { name: 'multi', cmd: node('multi') },
+  { name: 'regression', cmd: node('regression') },   // T58 : vues fixes contre la référence (planche qa/regression/planche.jpg)
+  { name: 'docs', cmd: node('docs'), fast: true },   // T58 : PLAN « Next », carte du §5, commentaires avaleurs, noms interdits
 ];
 let steps = STEPS;
 if (opt.fast) steps = steps.filter(s => s.fast);

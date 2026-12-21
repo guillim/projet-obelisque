@@ -1,0 +1,3 @@
+[
+ { "texte": "gy[i] = g0; lf[i] = q.lift ?? 0; prio[i] = q.near", "id": "B126", "note": "people.ts : quatre affectations dans un commentaire depuis c8627df ; à remettre dans une tâche mesurée" }
+]
