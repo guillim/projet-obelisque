@@ -14,7 +14,7 @@ const anneaux = (l: Sect[]) => l.map(([x, y, a, b, c, z = 0]) => ring8([x, y, z]
 function caisse(o: Out, lv: number): void {
   const T = o.trim, P = o.paint, boite = (b: Buf, x0: number, x1: number, y0: number, y1: number, z: number, w: number, col: number, mirror = false) =>
     skin(b, [ring4([x0, (y0 + y1) / 2, z], Z, Y, w, (y1 - y0) / 2), ring4([x1, (y0 + y1) / 2, z], Z, Y, w, (y1 - y0) / 2)], col, { cap0: true, cap1: true, mirror });
-  T.mat(0.5, 0.1, 0);
+  T.mat(0.16, 0.35, 0);   // laque et carbone verni
   // nez (pointe jaune) et coque ; le dessus est ouvert au poste de pilotage (bande 2 : face supérieure)
   skin(T, anneaux([[2.4, 0.24, 0.07, 0.035, 0.02], [2.3, 0.255, 0.105, 0.055, 0.03], [1.95, 0.315, 0.135, 0.085, 0.04]]), JAUNE, { cap0: true });
   skin(P, anneaux([[1.95, 0.315, 0.135, 0.085, 0.04], [1.5, 0.39, 0.175, 0.125, 0.05], [1.0, 0.445, 0.225, 0.165, 0.06], [0.55, 0.455, 0.28, 0.2, 0.06], [-0.4, 0.46, 0.33, 0.22, 0.06], [-0.6, 0.46, 0.33, 0.22, 0.06]]), (i, j) => (i === 3 && j === 2 ? -1 : PAINT), { cap1: true });

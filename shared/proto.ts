@@ -54,7 +54,7 @@ export const CAR_SPAWNS: [number, number, number, number][] = [
   [-19.5, -46, -Math.PI / 2, 0x5aa469],
   [51.2, 58, Math.PI / 2, 0x8e6fc9],
   [-51.2, -34, -Math.PI / 2, 0x3fb3a6],
-  [19.5, -30.5, Math.PI / 2, 0x14204a],
+  [19.5, -30.5, Math.PI / 2, 0x1230a8],
 ];
 export const F1_SLOT = 6;   // la monoplace, plus rapide (F1_CAR, shared/car.ts) : devant la voiture à côté de laquelle on commence
 

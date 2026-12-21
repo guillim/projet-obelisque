@@ -1,6 +1,6 @@
 // Explosion quand une voiture en heurte une autre (règles : shared/explosion.ts, rendu : ../explosion.ts).
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
-import { ai, AI_N, boomFx, cars, carSrc, fleet, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
+import { ai, AI_N, boomFx, cars, carSrc, fleet, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
 import { aloft } from '@shared/balloon';
 import { abime, BOOM_CAR_V, BOOM_HOLD, BOOM_V, blastAt, boomPair, type Degats, estHS, HOP_S, HS_S, hopAt, IMPACTS_HS, SOOT_FADE, SOOT_S, sootAt, suitDegats } from '@shared/explosion';
 import { CAR_OFF, CAR_R, type CarState, makeCar } from '@shared/car';
@@ -18,7 +18,7 @@ import { nowMs } from './boucle';
 
 const until = new Map<number, number>();                      // fin du délai de chaque voiture (s)
 const touchees = new Map<number, { t0: number; fume: number; sens: number }>();   // voitures qui sautent, noircies : instant (ms), prochaine bouffée, côté du roulis
-const pos = (i: number): { x: number; y: number } | undefined => i < cars.length ? cars[i]?.s : i < cars.length + AI_N ? ai[i - cars.length]?.st : parked[i - cars.length - AI_N];
+const pos = (i: number): { x: number; y: number; h: number } | undefined => i < cars.length ? cars[i]?.s : i < cars.length + AI_N ? ai[i - cars.length]?.st : parked[i - cars.length - AI_N];
 
 /** Choc entre les voitures a et b à la vitesse de rapprochement v (m/s) : explosion au-delà de BOOM_V, annoncée aux autres joueurs. */
 export function crash(a: number, b: number, v: number): void {
@@ -32,11 +32,12 @@ net.onBoom = (a, b, x, y) => { if (pos(a) && pos(b) && boomPair(until, a, b, now
 // Dégâts et épaves : trois chocs, ou un seul à très haute vitesse. Hors ligne je compte moi-même ; en ligne, le serveur fait foi.
 const degats: Degats = new Map();
 const fumeHS = new Map<number, number>();                     // prochaine bouffée d'une voiture très abîmée (ms)
+const feux = new Map<number, { t: number; n: number }>();     // voitures qui brûlent : prochaine flamme (ms), rang de la flamme
 export const horsService = (i: number) => estHS(degats, i);
 export const prendDegats = (de: number, vers: number) => suitDegats(degats, de, vers);
 function neuve(i: number): void {
   if (estHS(degats, i)) { const p = pos(i); if (p) for (let n = 0; n < 6; n++) boomFx.smoke(p.x, p.y, nowMs); }
-  degats.delete(i); fumeHS.delete(i); touchees.delete(i); fleet.boum(i, 0, 0, 0);
+  degats.delete(i); fumeHS.delete(i); feux.delete(i); touchees.delete(i); fleet.boum(i, 0, 0, 0);
 }
 net.onDegats = (l, tout) => {
   if (tout) for (const i of [...degats.keys()]) neuve(i);
@@ -92,19 +93,28 @@ export function parkedHit(s: CarState): number {
   return -1;
 }
 
+/** Flammes au moteur : sous le capot, ou derrière le pilote pour la monoplace ; une toutes les `pas` ms. */
+function bruler(i: number, p: { x: number; y: number; h: number }, pas: number): void {
+  let f = feux.get(i); if (!f) feux.set(i, f = { t: 0, n: 0 });
+  if (nowMs < f.t) return;
+  const d = fleetModels[i] === 2 ? -1.1 : 1.35; f.t = nowMs + pas;
+  boomFx.flamme(p.x + Math.cos(p.h) * d, p.y + Math.sin(p.h) * d, nowMs, f.n++ % 4 === 0);
+}
 /** À chaque image, après fleet.set : saut, suie et fumée des voitures touchées. */
 export function renderExplosions(): void {
   for (const [i, e] of touchees) {
     const t = (nowMs - e.t0) / 1000, p = pos(i);
     if (t < 0 || t >= SOOT_S + SOOT_FADE || !p) { fleet.boum(i, 0, 0, horsService(i) ? 2 : 0); touchees.delete(i); continue; }
     fleet.boum(i, hopAt(t), t < HOP_S ? Math.sin(t / HOP_S * Math.PI) * 0.4 * e.sens : 0, horsService(i) ? 2 : sootAt(t));
-    if (t < 5 && nowMs >= e.fume) { e.fume = nowMs + 260; boomFx.smoke(p.x, p.y, nowMs); }
+    if (t < 6 && nowMs >= e.fume) { e.fume = nowMs + 200; boomFx.smoke(p.x, p.y, nowMs, t < 3); }
+    if (t > 0.6 && t < 3.5) bruler(i, p, 90);                  // elle flambe un moment
   }
-  // Épave : noire, fumée continue ; à un choc de l'épave, un filet de fumée prévient
+  // Épave : noire, en feu, colonne de fumée jusqu'à son remplacement ; à un choc de l'épave, un filet de fumée prévient
   for (const [i, e] of degats) {
     const hs = e.n >= IMPACTS_HS, p = pos(i); if (!p || e.n < IMPACTS_HS - 1) continue;
     if (hs && !touchees.has(i)) fleet.boum(i, 0, 0, 2);
-    if (nowMs >= (fumeHS.get(i) ?? 0)) { fumeHS.set(i, nowMs + (hs ? 220 : 900)); boomFx.smoke(p.x, p.y, nowMs, hs); }
+    if (nowMs >= (fumeHS.get(i) ?? 0)) { fumeHS.set(i, nowMs + (hs ? 170 : 450)); boomFx.smoke(p.x, p.y, nowMs, hs); }
+    if (hs) bruler(i, p, 80);
   }
   boomFx.update(nowMs);
 }

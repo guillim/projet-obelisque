@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { VENT_XZ } from './effects';
 
-const MAX = 224, PAS = 12;              // flottants par particule : départ (3), vitesse (3), naissance / durée / taille / graine (4), genre, force (2)
+const MAX = 512, PAS = 12;              // flottants par particule : départ (3), vitesse (3), naissance / durée / taille / graine (4), genre, force (2)
 const FEU = 0, FUMEE = 1, ETINCELLE = 2, LUEUR = 3;
 
 export interface Explosions {
@@ -12,6 +12,8 @@ export interface Explosions {
   boom(x: number, y: number, now: number): void;
   /** Bouffée noire d'une voiture qui fume encore. */
   smoke(x: number, y: number, now: number, epaisse?: boolean): void;
+  /** Une langue de feu d'une voiture qui brûle ; lueur : avec un reflet au sol. */
+  flamme(x: number, y: number, now: number, lueur: boolean): void;
   update(now: number): void;
   /** Pour les tests : particules en vie, maillage dessiné ou non. */
   stats(now: number): { vivantes: number; dessine: boolean };
@@ -99,15 +101,20 @@ void main() {
   const R = Math.random;
   return {
     boom(x, y, now) {
-      emit(now, LUEUR, x, y, 0.06, 0, 0, 0, 0.7, 15);
-      // la fumée d'abord : dessinée dans l'ordre du tampon, elle reste derrière les flammes
-      for (let i = 0; i < 12; i++) { const a = R() * 6.283, v = 1.5 + R() * 3.5; emit(now, FUMEE, x + Math.cos(a) * 0.7, y + Math.sin(a) * 0.7, 0.9 + R(), Math.cos(a) * v, Math.sin(a) * v, 1.5 + R() * 5, 1.8 + R() * 1.4, 2 + R() * 1.4, 0.8, 0.1 + R() * 0.25); }
-      for (let i = 0; i < 16; i++) { const a = R() * 6.283, v = 2 + R() * 6; emit(now, FEU, x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, 0.7 + R() * 0.8, Math.cos(a) * v, Math.sin(a) * v, 1 + R() * 8, 0.55 + R() * 0.5, 2.6 + R() * 1.8, 1, i < 10 ? 0 : R() * 0.15); }
-      for (let i = 0; i < 22; i++) { const a = R() * 6.283, v = 4 + R() * 9; emit(now, ETINCELLE, x, y, 0.8, Math.cos(a) * v, Math.sin(a) * v, 3 + R() * 8, 0.6 + R() * 0.7, 0.06 + R() * 0.05); }
+      emit(now, LUEUR, x, y, 0.06, 0, 0, 0, 1, 22);
+      // la fumée d'abord : dessinée dans l'ordre du tampon, elle reste derrière les flammes ; puis une colonne qui traîne
+      for (let i = 0; i < 18; i++) { const a = R() * 6.283, v = 1.5 + R() * 5; emit(now, FUMEE, x + Math.cos(a) * 0.8, y + Math.sin(a) * 0.8, 0.9 + R(), Math.cos(a) * v, Math.sin(a) * v, 2 + R() * 7, 2.4 + R() * 2, 2.8 + R() * 2, 0.95, 0.1 + R() * 0.3); }
+      for (let i = 0; i < 10; i++) emit(now, FUMEE, x + (R() - 0.5) * 1.6, y + (R() - 0.5) * 1.6, 1, 0, 0, 3 + R() * 3, 3 + R() * 1.5, 2.6 + R() * 1.6, 0.9, 0.5 + i * 0.12);
+      for (let i = 0; i < 28; i++) { const a = R() * 6.283, v = 2 + R() * 8; emit(now, FEU, x + Math.cos(a) * 0.6, y + Math.sin(a) * 0.6, 0.8 + R(), Math.cos(a) * v, Math.sin(a) * v, 2 + R() * 11, 0.7 + R() * 0.6, 3.4 + R() * 2.6, 1, i < 14 ? 0 : R() * 0.35); }
+      for (let i = 0; i < 40; i++) { const a = R() * 6.283, v = 5 + R() * 12; emit(now, ETINCELLE, x, y, 0.8, Math.cos(a) * v, Math.sin(a) * v, 3 + R() * 11, 0.7 + R() * 0.9, 0.06 + R() * 0.06); }
     },
     smoke(x, y, now, epaisse = false) {
-      if (epaisse) { emit(now, FUMEE, x + (R() - 0.5) * 0.9, y + (R() - 0.5) * 0.9, 1.1, 0, 0, 1.6 + R(), 2.4 + R(), 1.5 + R() * 0.8, 1); return; }
-      emit(now, FUMEE, x + (R() - 0.5) * 0.6, y + (R() - 0.5) * 0.6, 1, 0, 0, 1.2 + R(), 1.5 + R() * 0.6, 0.8 + R() * 0.4, 0.5);
+      if (epaisse) { emit(now, FUMEE, x + (R() - 0.5) * 0.9, y + (R() - 0.5) * 0.9, 1.3, 0, 0, 2 + R() * 1.5, 3 + R() * 1.4, 2 + R() * 1.2, 1); return; }
+      emit(now, FUMEE, x + (R() - 0.5) * 0.6, y + (R() - 0.5) * 0.6, 1, 0, 0, 1.4 + R(), 2 + R() * 0.8, 1.2 + R() * 0.6, 0.75);
+    },
+    flamme(x, y, now, lueur) {
+      emit(now, FEU, x + (R() - 0.5) * 1.1, y + (R() - 0.5) * 1.1, 0.75 + R() * 0.3, (R() - 0.5) * 0.8, (R() - 0.5) * 0.8, 1.6 + R() * 2.2, 0.5 + R() * 0.4, 1.3 + R() * 1.1);
+      if (lueur) emit(now, LUEUR, x, y, 0.06, 0, 0, 0, 0.7, 6 + R() * 2);
     },
     update(now) {
       const t = sec(now);
