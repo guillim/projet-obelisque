@@ -96,6 +96,13 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #lull.on{display:flex}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
+/* T64a : écran noir et titre du passage secret ; boutons de gestes cachés pendant la séquence */
+#passage{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;font-family:inherit}
+#passage.on{opacity:1}
+#passage b{font-size:clamp(26px,6.5vw,54px);letter-spacing:.16em;font-weight:800;opacity:0;transform:scale(.96);transition:opacity .9s .5s,transform 2.6s .5s;background:linear-gradient(90deg,#ff4d4d,#ffb23d,#ffe94d,#5ee36a,#4da3ff,#b46bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#passage span{font-size:clamp(12px,2.6vw,18px);letter-spacing:.42em;opacity:0;transition:opacity .9s 1.3s}
+#passage.on b{opacity:1;transform:scale(1)}#passage.on span{opacity:.85}
+body.passage .pedal,body.passage #emote{display:none!important}
 </style>
 <div id="lookzone"></div>
 <div id="joyzone"></div>
@@ -113,6 +120,7 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 <div id="hitfx"></div>
 <div id="lull"></div>
 <div id="fade"></div>
+<div id="passage" aria-hidden="true"><b></b><span></span></div>
 
 <style>
 /* Relevés de test (cadence, réseau, tableau des tours) : cachés, visibles avec ?debug dans l'adresse (T54) */

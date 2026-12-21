@@ -246,6 +246,7 @@ export function groundTextures(maxSize: number): Groundmaps {
       else if (sh.tag === 'morris') { quad(sh.x, sh.y, 0.68, 3.5, 0.3); blob(sh.x, sh.y, 0.95); }
       else if (sh.kind === 'box' && sh.tag === 'shelter') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.5);
       else if (sh.kind === 'box' && sh.tag === 'truck') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.75);          // camion à crêpes (toit à 2,75 m)
+      else if (sh.tag === 'cabine') { quad(sh.x, sh.y, 0.62, 2.4, 0.6); blob(sh.x, sh.y, 1.0); }      // toilettes de chantier (T64a)
     }
     // T45 : la tache portée d'un potelet ou d'une borne (hors de cette couche : ils tombent) assombrirait une seconde fois le sol
     // déjà dans l'ombre cuite. On lit la couche le long de l'axe de chaque tache (pas de 8 cm) et on n'en garde que le plus long

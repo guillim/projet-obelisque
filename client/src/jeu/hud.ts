@@ -10,10 +10,13 @@ import { driving, leaveCarTo, mode } from './voiture';
 import { hugCd, hugged, lulled, lullFrom } from './calins';
 import { kickBtn, punchBtn, takeBtn } from './coups';
 import { chokeMine, findTake, upright } from './plaquage';
+import { libelle, presDeLaPorte } from './passage';
 
 let spawnedOnline = false;
 let needReclaim = false;
 let chokeShown = false;
+let enterTxt = 'MONTER';
+const enterBtn = el('enter');
 export const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
 const lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netState = el('netState'), boardEl = el('board');
@@ -27,7 +30,10 @@ export function hud(now: number): void {
   coinsEl.textContent = coinDoneAt ? `★ ${fmtTime((coinDoneAt - coinT0) / 1000)}${coinBest !== null ? ' · record ' + fmtTime(coinBest) : ''}` : `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime((now - coinT0) / 1000) : coinBest !== null ? '  record ' + fmtTime(coinBest) : '');
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
-  body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled() && !flying(meBody.fly));
+  const porte = presDeLaPorte();   // T64a : près de la porte du passage, MONTER devient ENTRER (RETOUR À PARIS de nuit)
+  body.classList.toggle('near', mode === 'foot' && (nearCar >= 0 || porte) && !lulled() && !flying(meBody.fly));
+  const txt = porte ? libelle() : 'MONTER';
+  if (txt !== enterTxt) { enterTxt = txt; enterBtn.textContent = txt; enterBtn.setAttribute('aria-label', porte ? (txt === 'ENTRER' ? 'Entrer' : 'Retour à Paris') : 'Monter en voiture'); enterBtn.classList.toggle('porte', porte); }
   body.classList.toggle('canballoon', mode === 'foot' && nearBal >= 0); body.classList.toggle('fly', mode === 'foot' && flying(meBody.fly));
   body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
   punchBtn.classList.toggle('cd', !canPunch(meBody) || lulled());

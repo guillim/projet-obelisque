@@ -25,6 +25,7 @@ import { acts, kick, punch, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos, takedown } from './plaquage';
 import { footYaw, setShake, shake } from './rendu';
 import { crowdShown, nowMs } from './boucle';
+import { enPassage, stepPassage } from './passage';
 
 export let nearBal = -1;
 export function setNearBal(v: number): void { nearBal = v; }
@@ -146,7 +147,9 @@ export function step(): void {
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
-    if (meBody.duo) { /* prise au sol (T28) : stepDuos conduit mon corps */ }
+    const conduit = stepPassage();
+    if (conduit) { /* passage secret (T64a) : la séquence conduit mon corps */ }
+    else if (meBody.duo) { /* prise au sol (T28) : stepDuos conduit mon corps */ }
     else if (stepFlightBody(meBody, DT)) {                                                 // au ballon (T25) : dérive au joystick, puis redescente seule
       const k = holding(meBody.fly) ? 1 : 0;
       driftFlight(meBody.fly, walker, (fx * st.y + fy * st.x) * k, (fy * st.y - fx * st.x) * k, DT);
@@ -192,10 +195,11 @@ export function step(): void {
       coinGot[i] = true; coins.show(i, false); if (!coinCount++) coinT0 = nowMs;
       if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
   const a = keyAction(); if (a && !actionHeld) { if (mode === 'foot') enterCar(); else exitCar(); } actionHeld = a;
-  const pk = keyPunch(); if (pk && !punchHeld) punch(); punchHeld = pk;
-  const tk = keyTake(); if (tk && !takeHeld) takedown(); takeHeld = tk;
-  const kk = keyKick(); if (kk && !kickHeld) kick(); kickHeld = kk;
-  const kb = keyBalloon(); if (kb && !balHeld) grabBalloon(); balHeld = kb;
+  const libre = !enPassage();   // T64a : pas de geste pendant le passage secret
+  const pk = keyPunch(); if (pk && !punchHeld && libre) punch(); punchHeld = pk;
+  const tk = keyTake(); if (tk && !takeHeld && libre) takedown(); takeHeld = tk;
+  const kk = keyKick(); if (kk && !kickHeld && libre) kick(); kickHeld = kk;
+  const kb = keyBalloon(); if (kb && !balHeld && libre) grabBalloon(); balHeld = kb;
   stepImpacts(); stepDuos(); duoCamStep();
   camLift += ((mode === 'foot' ? meBody.fly.alt : 0) - camLift) * 3 * DT;          // la caméra suit ma hauteur au ballon, lissée (T25)
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)

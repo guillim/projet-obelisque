@@ -104,11 +104,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
   return out;
 }
 
-// Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
+// Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation.
+// Réenregistrées à dessein en T64a : les cinq toilettes de chantier sont de nouveaux solides au pied du pavillon de Lyon.
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['e5ce31b1', '0a7086fc', '0becdaa9', 'a437843b', '0599b1dd', '4e261e80', 'd77727ec'],
-  1: ['c1881477', '5459dfbd', '38951a92', '2569e1f6', '3c2bbe2b', 'd6b24109', '95d4f669'],
-  2: ['526c453a', 'f2111bb1', 'a9a26092', '63c96f84', '8e6b69b4', '9421113b', '40359f79'],
+  0: ['e5ce31b1', '0a7086fc', '0becdaa9', 'f5f095d4', '0599b1dd', '2e93ce6c', '038bc34e'],
+  1: ['c1881477', 'cc786c29', '582c3038', '74b21dad', '3c2bbe2b', 'd6b24109', '95d4f669'],
+  2: ['526c453a', 'f2111bb1', 'a9a26092', 'b71a3f12', 'c924a291', '9421113b', '40359f79'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

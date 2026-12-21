@@ -22,6 +22,8 @@ import { busy, chokeMine, duoCamK, duoEl, duoOf, duos, findTake, holdPed, npcDuo
 import { concertClock, emo, emote, emoWheel, promote, remotes, someoneNear, syncNet } from './pnj';
 import { nearBal, nearCar, nearPlayer, netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
+import { etatPassage } from './passage';
+import { CABINES, devantPorte, SECRETE } from '@shared/passage';
 import { fovCible, render, setCamH, setFootYaw, setFovNow, setShake, shake } from './rendu';
 import { advance, ambShown, begin, calibFait, chauffe, chauffer, crowdShown, departs, frame, monte, nowMs, pret, setAcc, setAmbShown, setNowMs, setSpecShown, setStarted, shadowsOn, specShown, started } from './boucle';
 
@@ -68,6 +70,8 @@ if (TEST || BOUCLE) {
     emote, emo, emoWheel, camera, emotes: () => emo.live(nowMs), takedown, findTake, takeReady: () => meBody.tcd <= 0, busy, chokeMine,
     duo: () => { const d = duoOf(K_ME); if (!d) return null; const el = duoEl(d); return { from: d.from === K_ME, to: d.to, t: +duoTime(el, d.pe).toFixed(3), el: +el.toFixed(3), choke: d.pe >= 0, taps: d.taps, freed: d.freed }; },
     duoAll: () => duos.map(d => ({ from: d.from, to: d.to, ox: d.ox, oy: d.oy, h: d.h, el: +duoEl(d).toFixed(3), t: +duoTime(duoEl(d), d.pe).toFixed(3), choke: d.pe >= 0, taps: d.taps, freed: d.freed })),
+    // T64a : passage secret (état, cabines, point d'arrêt devant une porte)
+    passage: etatPassage, cabines: CABINES, secrete: SECRETE, devantPorte,
     duoCam: () => +duoCamK().toFixed(4), pedDuo: (i: number) => peds[i].duo, meDuo: () => meBody.duo, npcDuo, canTake: () => body.classList.contains('cantake'), safeUntil, pedDo, holdPed,
   };
 }

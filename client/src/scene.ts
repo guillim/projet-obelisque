@@ -20,6 +20,7 @@ import { sud } from './decor/sud';
 import { bords } from './decor/bords';
 import { arbres, herbes } from './decor/arbres';
 import { tags } from './decor/tags';
+import { cabines } from './decor/cabines';
 import { ball, canvasTex, colored, cyl, LEGER, roundRect, vcSmooth } from './decor/outils';
 
 export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
@@ -32,6 +33,8 @@ const PIECES: Piece[] = [
   palais, sud, bords, arbres, herbes, tags, drapeaux,
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
   d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY),
+  // Passage secret (T64a) : toilettes de chantier au pied du pavillon de Lyon ; ajoutées en dernier, rien n'est déplacé pour elles
+  cabines,
 ];
 
 export interface World { scene: THREE.Scene; props: Prop[]; knockProp(i: number, dx: number, dy: number, now: number): void; update(t: number, px: number, py: number): void; setShadows(on: boolean): void;

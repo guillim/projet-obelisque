@@ -180,3 +180,22 @@ export function updateConcert(dist: number, t: number): void {
   for (let j = Math.max(musNext, Math.ceil(t / STEP16)); j <= end; j++) musStep(j, ctx.currentTime + (j * STEP16 - t));
   musNext = end + 1;
 }
+
+// Passage secret (T64a) : grondement électronique lointain qui monte derrière la porte fermée, puis s'éteint. Basse tenue qui
+// ondule, battement sourd étouffé (comme une fête entendue à travers une paroi), sur `duree` s.
+export function grondement(duree = 6): void {
+  if (!ctx) return;
+  const c = ctx, t = c.currentTime, out = c.createGain(), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(140, t); lp.frequency.linearRampToValueAtTime(420, t + duree * 0.55); lp.frequency.linearRampToValueAtTime(160, t + duree);
+  out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.32, t + duree * 0.45); out.gain.setValueAtTime(0.32, t + duree * 0.7); out.gain.exponentialRampToValueAtTime(0.0008, t + duree);
+  lp.connect(out).connect(c.destination);
+  const b = c.createOscillator(), b2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
+  b.type = 'sawtooth'; b.frequency.value = 41; b2.type = 'square'; b2.frequency.value = 55.2; lfo.frequency.value = 0.7; lg.gain.value = 6;
+  lfo.connect(lg).connect(b.frequency); const bg = c.createGain(); bg.gain.value = 0.35; b.connect(lp); b2.connect(bg).connect(lp);
+  for (const o of [b, b2, lfo]) { o.start(t); o.stop(t + duree + 0.05); }
+  // battement à 124 temps par minute : grosse caisse étouffée
+  for (let at = t + 0.4; at < t + duree - 0.2; at += 60 / 124) {
+    const k = c.createOscillator(), kg = c.createGain(); k.type = 'sine'; k.frequency.setValueAtTime(110, at); k.frequency.exponentialRampToValueAtTime(38, at + 0.12);
+    kg.gain.setValueAtTime(0.9, at); kg.gain.exponentialRampToValueAtTime(0.001, at + 0.2); k.connect(kg).connect(lp); k.start(at); k.stop(at + 0.22);
+  }
+}
