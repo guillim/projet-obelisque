@@ -11,6 +11,7 @@
 //   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup de poing, 2 plaquage, 3 câlin, 4 coup de pied ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
 //                                      k 5 (T22) : le promeneur i devient mon ami (c 0), ou cesse de l'être (c 1) ; il me suit, des cœurs au-dessus de la tête
 //   { t:'guard', i, to, k, c, x, y, h }   T22 : mon ami (promeneur i) me défend contre le joueur `to` (k 1 coup de poing, 2 plaquage, 4 coup de pied), depuis la pose (x, y, h)
+//   { t:'boom', a, b, x, y }   ma voiture (ou une libre que je pousse) vient d'en heurter une autre : explosion (a, b : rangs dans la flotte, partagées puis automatiques puis garées)
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -26,6 +27,7 @@
 //   { t:'punch', from, to, c, k, dx, dy }   coup validé : k 1 la cible titube, 2 elle tombe (troisième coup en 3 s), 0 coup dans le vide ;
 //                                           (dx, dy) direction de la poussée ; la cible s'applique elle-même le recul
 //   { t:'kick', from, to, c, k, dx, dy }   coup de pied validé : k 1 la cible recule de 1,8 m en titubant, 2 elle tombe (elle titubait déjà, ou troisième coup en 3 s), 0 dans le vide
+//   { t:'boom', a, b, x, y }   relais aux autres joueurs : explosion en (x, y) ; chacun s'applique le souffle s'il est à pied tout près
 //   { t:'emote', from, e }   émoticône d'un autre joueur, à afficher au-dessus de sa tête EMOTE_MS
 //   { t:'npc', from, i, k, c, r, x, y, h }   relais aux autres joueurs : leur promeneur i rejoint la pose et joue le geste sur `from`
 //   { t:'guard', from, i, to, k, c, r, dx, dy, x, y, h }   T22, validé et envoyé à tous : le promeneur i (ami de `from`) frappe ou plaque `to` ;

@@ -72,6 +72,18 @@ export function thud(volume = 1): void {
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
 }
 
+// Explosion : claquement, grondement (bruit dont le filtre se ferme) et coup grave ; volume de 0 à 1.
+export function boom(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 1.5), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2.5;
+  const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(160, t + 0.7); g.gain.value = 0.7 * volume;
+  src.connect(lp).connect(g).connect(ctx.destination); src.start(t);
+  const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.5);
+  og.gain.setValueAtTime(0.7 * volume, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.7); o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.75);
+}
+
 // Klaxon deux tons ; volume de 0 à 1.
 export function honk(volume = 1, pitch = 1): void {
   if (!ctx || volume <= 0.02) return;

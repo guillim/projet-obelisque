@@ -56,6 +56,7 @@ const STEPS = [
   { name: 'saison', cmd: node('saison') },
   { name: 'contact', cmd: node('contact') },
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
+  { name: 'explosion', cmd: node('explosion') },   // une voiture en heurte une autre
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze

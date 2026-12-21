@@ -23,6 +23,7 @@ import { carFree, driving, enterCar, exitCar, knockPropBy, mode, myState } from 
 import { grabBalloon, hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, kick, punch, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos, takedown } from './plaquage';
+import { crash, parkedHit } from './explosions';
 import { footYaw, setShake, shake } from './rendu';
 import { crowdShown, nowMs } from './boucle';
 
@@ -90,13 +91,16 @@ export function step(): void {
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
     stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carCfg, DT);
+    if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
   }
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
     const a = cars[i], b = cars[j], si = simulated(i), sj = simulated(j);
     if (!si && !sj) continue;
     const ax = a.s.x, ay = a.s.y, bx = b.s.x, by = b.s.y;
+    const ha = a.s.hit, hb = b.s.hit; a.s.hit = b.s.hit = 0;
     collideCars(a.s, b.s, carCfg);
+    const v = a.s.hit; a.s.hit = Math.max(ha, v); b.s.hit = Math.max(hb, v); if (v > 0) crash(i, j, v);
     // Une voiture libre que je pousse passe sous mon autorité pendant un court instant.
     if (net.online) {
       if (si && !sj && !b.remote && (b.s.x !== bx || b.s.y !== by)) b.touched = nowMs + TOUCH_MS;
@@ -113,11 +117,11 @@ export function step(): void {
   if (mode === 'car') {
     const c = cars[driving], ps = c.s;
     // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
-    for (const a of ai) {
-      if (Math.abs(a.st.x - ps.x) > 6 || Math.abs(a.st.y - ps.y) > 6) continue;
+    for (let k = 0; k < AI_N; k++) {
+      const a = ai[k]; if (Math.abs(a.st.x - ps.x) > 6 || Math.abs(a.st.y - ps.y) > 6) continue;
       aiTmp.x = a.st.x; aiTmp.y = a.st.y; aiTmp.h = a.st.h; aiTmp.vx = a.st.vx; aiTmp.vy = a.st.vy; aiTmp.hit = 0;
       collideCars(ps, aiTmp, carCfg);
-      if (aiTmp.hit > 0) { ps.x -= (aiTmp.x - a.st.x); ps.y -= (aiTmp.y - a.st.y); a.v *= 0.6; }
+      if (aiTmp.hit > 0) { ps.x -= (aiTmp.x - a.st.x); ps.y -= (aiTmp.y - a.st.y); a.v *= 0.6; crash(driving, cars.length + k, aiTmp.hit); }
     }
     const speed = Math.hypot(ps.vx, ps.vy);
     // Promeneurs : projetés si la voiture roule, simplement repoussés à très faible allure
