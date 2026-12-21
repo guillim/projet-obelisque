@@ -13,6 +13,8 @@ You implement exactly one gameplay or tooling task from `PLAN.md`, given to you 
 5. Update the task's row in `PLAN.md` (status `review` when you hand back, never `done`: only the merger archives a task once merged, and `node test/docs.mjs` refuses a `done` row in "Next"; state, what remains, limits; at most 600 characters) and append the technical detail to a section of `PROGRESS.md` whose heading carries the task ID. Commit (French message).
 6. Reply to the orchestrator in at most 12 lines: what changed, the commit hash, the exact check command you ran and its summary line, which steps were NOT run, the paths of your evidence sheets, what you could not verify, any decision needed from the owner. No code, logs or file contents.
 
+Setup of a fresh worktree: `npm ci` in `client/` and in `server/` (since T62b `npx vitest run` builds the server and starts it for `test/relais.test.mjs`).
+
 Git and machine (CLAUDE.md §9): work on your own local branch name, never check out or move a local `claude/great-faraday-lhth7x`; push with `git push origin HEAD:<task-branch>` (the brief names it, else `t<n>-<slug>`). Any timing measurement (`ab.mjs`, `perf.mjs`) runs under the machine-wide lock so parallel agents don't skew it: `flock /tmp/obelisque-mesure.lock node test/ab.mjs ...`. Use a `MULTI_PORT` of 2600 + your task number.
 
 Never claim something works on a real iPhone. Never bump the Three.js version or add an external asset without the orchestrator's agreement.

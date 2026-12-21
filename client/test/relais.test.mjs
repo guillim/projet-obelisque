@@ -1,0 +1,335 @@
+// T62b : le relais multijoueur sans navigateur — des clients Node (WebSocket de Node, règles de shared/) contre le vrai serveur
+// construit depuis server/ (esbuild, comme `npm run build`). Port libre, serveur lancé et arrêté par son PID ; son horloge est
+// avancée par test/horloge-serveur.mjs (SIGUSR2) au lieu d'attendre les délais réels (léthargie 5 s, fenêtre de défense 8 s…).
+// Remplace la part serveur de test/multi.mjs (liste dans PROGRESS.md, T62b) ; ce qui se voit à l'image y reste.
+// En JavaScript (.mjs) : le client compile ses tests sans les types de Node (tsconfig), ce fichier a besoin de node:child_process et fs.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { cleanName, nameOr } from '@shared/names';
+import { AI_CARS, CAR_SPAWNS } from '@shared/proto';
+import { BALLOON_SPOTS } from '@shared/balloon';
+import { duoFreeAt } from '@shared/duo';
+import { TAKE_IMMUNE, TAKE_RISE } from '@shared/takedown';
+import { AI_TAKE_R, makeTraffic } from '@shared/traffic';
+import { lanePoint, LANES } from '@shared/world';
+const SERVER = path.resolve(import.meta.dirname, '../../server'), sleep = (ms) => new Promise(r => setTimeout(r, ms));
+let port = 0, srv = null, saut = '';
+const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
+async function start() {
+    srv = spawn('node', ['--import', path.resolve(import.meta.dirname, 'horloge-serveur.mjs'), 'dist/server.mjs'], { cwd: SERVER, env: { ...process.env, PORT: String(port), HORLOGE_SAUT: saut }, stdio: ['ignore', 'pipe', 'inherit'] });
+    await new Promise((res, rej) => { srv.stdout.on('data', d => { if (String(d).includes('localhost'))
+        res(); }); srv.on('exit', c => rej(new Error('serveur arrêté ' + c))); });
+}
+function stop() { const s = srv; srv = null; if (!s || s.exitCode !== null)
+    return Promise.resolve(); return new Promise(r => { s.removeAllListeners('exit'); s.on('exit', () => r()); s.kill(); }); }
+/** Avance l'horloge du serveur de ms millisecondes. */
+async function jump(ms) {
+    fs.rmSync(saut + '.ok', { force: true });
+    fs.writeFileSync(saut, String(ms));
+    process.kill(srv.pid, 'SIGUSR2');
+    for (let k = 0; k < 200 && !fs.existsSync(saut + '.ok'); k++)
+        await sleep(5);
+}
+class Phone {
+    typed;
+    ws;
+    id = -1;
+    log = [];
+    x = 0;
+    y = 0;
+    h = 0;
+    m = 0;
+    constructor(typed) {
+        this.typed = typed;
+    }
+    async open() {
+        this.log = [];
+        this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+        this.ws.onmessage = e => { const o = JSON.parse(String(e.data)); this.log.push(o); if (o.t === 'welcome')
+            this.id = o.id; };
+        await new Promise((res, rej) => { this.ws.onopen = res; this.ws.onerror = rej; });
+        this.send({ t: 'hello', name: this.typed, color: 0x3f78c9, pf: 1 });
+        await this.wait(o => o.t === 'welcome');
+        return this;
+    }
+    send(o) { this.ws.send(JSON.stringify(o)); }
+    /** Position relayée (message st), envoyée 5 fois : le serveur n'accepte un saut (déplacement d'un test) que s'il persiste. */
+    at(x, y, o = {}, n = 5) { this.x = x; this.y = y; for (let k = 0; k < n; k++)
+        this.send({ t: 'st', m: this.m, x, y, h: this.h, steer: 0, tl: 0, z: 0, fy: 0, bh: 0, ...o }); }
+    face(q) { this.h = Math.atan2(q.y - this.y, q.x - this.x); this.at(this.x, this.y); }
+    mark() { return this.log.length; }
+    async wait(f, ms = 2500, from = 0) {
+        for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(10)) {
+            const o = this.log.slice(from).find(f);
+            if (o)
+                return o;
+        }
+        throw new Error(`attente vaine (${this.typed})`);
+    }
+    /** Rien de tel reçu pendant ms. */
+    async none(f, ms = 300, from = this.log.length) { await sleep(ms); return !this.log.slice(from).some(f); }
+    /** Dernier instantané du serveur : la ligne du joueur id. */
+    async seen(id, from = this.log.length) { const s = await this.wait(o => o.t === 's' && o.p.some((r) => r[0] === id), 1500, from); return s.p.find((r) => r[0] === id); }
+}
+const A = new Phone('Alice'), B = new Phone('Bob'), C = new Phone('  Chloé ');
+const all = [A, B, C];
+beforeAll(async () => {
+    const b = spawnSync('npm', ['run', 'build'], { cwd: SERVER, encoding: 'utf8' });
+    if (b.status !== 0)
+        throw new Error('construction du serveur : ' + b.stderr);
+    port = await freePort();
+    saut = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 't62b-')), 'saut');
+    await start();
+    for (const p of all)
+        await p.open();
+    // tous à pied, au calme près de l'obélisque (loin des files)
+    A.at(-6, 20);
+    B.at(-3, 20);
+    C.at(0, 20);
+    await B.seen(C.id);
+}, 30000);
+afterAll(async () => { for (const p of all)
+    p.ws?.close(); await stop(); if (saut)
+    fs.rmSync(path.dirname(saut), { recursive: true, force: true }); });
+describe('relais multijoueur (serveur réel, clients Node)', () => {
+    it('3 joueurs connectés ; les pseudos tapés (accent compris) sont lus nettoyés sur les trois téléphones', async () => {
+        for (const p of all) {
+            const r = await p.wait(o => o.t === 'roster' && o.l.length === 3);
+            expect(r.l.map((e) => e[1]).sort()).toEqual(['Alice', 'Bob', cleanName('  Chloé ')].sort());
+        }
+        expect(cleanName('  Chloé ')).toBe('Chloé');
+    });
+    it('un pseudo non valable est remplacé par un nom du générateur', async () => {
+        const D = await new Phone('<b>').open(), r = await D.wait(o => o.t === 'roster' && o.l.some((e) => e[0] === D.id));
+        const nom = r.l.find((e) => e[0] === D.id)[1];
+        expect(nom).toBe(nameOr('<b>', D.id));
+        expect(nom).not.toContain('<');
+        D.ws.close();
+        await A.wait(o => o.t === 'roster' && o.l.length === 3, 2500, A.mark() - 1);
+    });
+    it('un chat est désigné, le même pour tous, et le rôle passe au joueur touché', async () => {
+        const tags = await Promise.all(all.map(p => p.wait(o => o.t === 'tag' && o.it > 0)));
+        expect(new Set(tags.map(o => o.it)).size).toBe(1);
+        const it0 = all.find(p => p.id === tags[0].it), o = all.find(p => p !== it0), m = o.mark();
+        await jump(3200);
+        o.at(it0.x + 1, it0.y);
+        await sleep(50);
+        it0.at(it0.x, it0.y);
+        expect((await o.wait(q => q.t === 'tag' && q.it > 0, 2500, m)).it).toBe(o.id);
+        await jump(6500);
+    });
+    it('position relayée telle quelle ; un saut isolé (téléportation) est ignoré', async () => {
+        B.at(-3, 21);
+        expect((await C.seen(B.id)).slice(2, 4)).toEqual([-3, 21]);
+        B.at(60, 100, {}, 1);
+        await sleep(100);
+        expect((await C.seen(B.id)).slice(2, 4)).toEqual([-3, 21]);
+        B.at(-3, 20);
+        await C.seen(B.id);
+    });
+    it('voiture : Alice monte, Chloé la voit au volant ; Bob ne peut pas la prendre ; libérée ; reprise après une coupure du serveur', async () => {
+        const [cx, cy] = CAR_SPAWNS[0];
+        A.at(cx + 2, cy);
+        await sleep(80);
+        A.send({ t: 'claim', i: 0 });
+        expect((await A.wait(o => o.t === 'claimed')).ok).toBe(true);
+        A.m = 1;
+        A.at(cx + 5, cy + 1);
+        const s = await C.wait(o => o.t === 's' && o.c[0][3] === A.id && o.p.some((r) => r[0] === A.id && r[1] === 1), 1500, C.mark());
+        expect(s.c[0].slice(0, 2)).toEqual([cx + 5, cy + 1]);
+        B.at(cx + 4, cy);
+        await sleep(80);
+        const mb = B.mark();
+        B.send({ t: 'claim', i: 0 });
+        expect((await B.wait(o => o.t === 'claimed', 2500, mb)).ok).toBe(false);
+        A.send({ t: 'release', x: cx + 5, y: cy + 1, h: 0 });
+        A.m = 0;
+        await C.wait(o => o.t === 's' && o.c[0][3] === -1, 1500, C.mark());
+        // coupure : le serveur redémarre, Alice revient et reprend sa voiture là où elle la conduisait (re), loin de sa place d'origine
+        A.send({ t: 'claim', i: 0 });
+        await A.wait(o => o.t === 'claimed' && o.ok, 2500, A.mark() - 1);
+        await stop();
+        for (const p of all)
+            p.ws.close();
+        await start();
+        for (const p of all)
+            await p.open();
+        A.m = 0;
+        A.at(cx + 30, cy + 20);
+        B.at(-3, 20);
+        C.at(0, 20);
+        await sleep(80);
+        const ma = A.mark();
+        A.send({ t: 'claim', i: 0, re: true });
+        expect((await A.wait(o => o.t === 'claimed', 2500, ma)).ok).toBe(true);
+        A.m = 1;
+        A.at(cx + 30, cy + 20);
+        expect((await B.wait(o => o.t === 's' && o.c[0][3] === A.id, 1500, B.mark())).c[0].slice(0, 2)).toEqual([cx + 30, cy + 20]);
+        A.send({ t: 'release', x: cx + 30, y: cy + 20, h: 0 });
+        A.m = 0;
+        A.at(-6, 20);
+        await sleep(80);
+    }, 15000);
+    it('câlin relayé à tous ; Bob engourdi : le serveur refuse coup et plaquage sur lui, pas de second câlin, léthargie finie après 5 s', async () => {
+        C.at(-2.5, 20);
+        B.at(-3, 20);
+        A.at(-4.5, 20);
+        await sleep(80);
+        const m = all.map(p => p.mark());
+        C.send({ t: 'hug', to: B.id });
+        for (const [k, p] of all.entries())
+            expect(await p.wait(o => o.t === 'hug', 2500, m[k])).toMatchObject({ from: C.id, to: B.id });
+        A.face(B);
+        await sleep(80);
+        let ma = A.mark();
+        A.send({ t: 'punch', to: B.id, c: 0 });
+        expect((await A.wait(o => o.t === 'punch', 2500, ma)).to).toBe(-1);
+        ma = A.mark();
+        A.send({ t: 'take', to: B.id, ox: B.x, oy: B.y, sx: A.x, sy: A.y, h: A.h, dh: 0 });
+        await A.wait(o => o.t === 'takeno', 2500, ma);
+        const mc = C.mark();
+        await jump(1000);
+        C.send({ t: 'hug', to: B.id });
+        expect(await C.none(o => o.t === 'hug', 300, mc)).toBe(true);
+        await jump(4200);
+        ma = A.mark();
+        A.send({ t: 'punch', to: B.id, c: 0 });
+        expect((await A.wait(o => o.t === 'punch', 2500, ma)).to).toBe(B.id);
+        await jump(6000);
+    });
+    it('coup varié relayé tel quel à tous ; au troisième coup en 3 s, Bob tombe', async () => {
+        C.at(-2, 20);
+        B.at(-3, 20);
+        await sleep(50);
+        C.face(B);
+        await sleep(80);
+        const ks = [];
+        for (let n = 0; n < 3; n++) {
+            const m = all.map(p => p.mark());
+            C.send({ t: 'punch', to: B.id, c: 3 });
+            const vus = await Promise.all(all.map((p, k) => p.wait(o => o.t === 'punch' && o.from === C.id, 2500, m[k])));
+            expect(vus.every(o => o.c === 3 && o.to === B.id)).toBe(true);
+            ks.push(vus[0].k);
+            await jump(800);
+        }
+        expect(ks).toEqual([1, 1, 2]);
+        await jump(4000);
+    });
+    it('coup de pied relayé avec sa variante ; un second pendant que Bob titube encore le fait tomber', async () => {
+        const m = A.mark();
+        C.send({ t: 'kick', to: B.id, c: 2 });
+        expect(await A.wait(o => o.t === 'kick', 2500, m)).toMatchObject({ from: C.id, to: B.id, c: 2, k: 1 });
+        await jump(1150);
+        const m2 = A.mark();
+        C.send({ t: 'kick', to: B.id, c: 1 });
+        expect((await A.wait(o => o.t === 'kick', 2500, m2)).k).toBe(2);
+        await jump(4000);
+    });
+    it('plaquage au sol relayé à tous (même ancrage) ; juste relevé, Bob est immunisé : plaquage refusé', async () => {
+        const m = all.map(p => p.mark()), take = { t: 'take', to: B.id, ox: -2.6, oy: 20, sx: -2, sy: 20, h: Math.PI, dh: 0 };
+        C.send(take);
+        const vus = await Promise.all(all.map((p, k) => p.wait(o => o.t === 'take', 2500, m[k])));
+        for (const o of vus)
+            expect(o).toMatchObject({ from: C.id, to: B.id, ox: -2.6, oy: 20 });
+        await jump((duoFreeAt(-1) + TAKE_RISE + TAKE_IMMUNE / 2) * 1000);
+        let ma = A.mark();
+        A.at(-4, 20);
+        A.face(B);
+        await sleep(80);
+        A.send({ t: 'take', to: B.id, ox: B.x, oy: B.y, sx: A.x, sy: A.y, h: A.h, dh: 0 });
+        await A.wait(o => o.t === 'takeno', 2500, ma);
+        await jump(TAKE_IMMUNE * 1000 + 6000);
+        ma = A.mark();
+        A.send({ t: 'take', to: B.id, ox: B.x, oy: B.y, sx: A.x, sy: A.y, h: A.h, dh: 0 });
+        expect((await A.wait(o => o.t === 'take' || o.t === 'takeno', 2500, ma)).t).toBe('take');
+        await jump(15000);
+    });
+    it('un promeneur agit sur Alice : Bob le voit au même endroit, avec la même variante', async () => {
+        const m = B.mark();
+        A.send({ t: 'npc', i: 9, k: 1, c: 4, r: 1, x: -5.5, y: 19.5, h: 0.3 });
+        expect(await B.wait(o => o.t === 'npc', 2500, m)).toMatchObject({ from: A.id, i: 9, k: 1, c: 4, x: -5.5, y: 19.5 });
+        await jump(3000);
+    });
+    it('ami (T22) : défense valide acceptée ; forgée (pas son ami, dos tourné), trop tard (8 s) ou après provocation : refusée', async () => {
+        A.at(-6, 20);
+        B.at(-5, 20);
+        await sleep(50);
+        B.face(A);
+        A.send({ t: 'npc', i: 7, k: 5, c: 0, x: -5, y: 21, h: 0 });
+        await sleep(80);
+        const coup = async () => { const m = B.mark(); B.send({ t: 'punch', to: A.id, c: 0 }); expect((await B.wait(o => o.t === 'punch', 2500, m)).to).toBe(A.id); };
+        const guard = async (o) => { const m = A.mark(); A.send({ t: 'guard', to: B.id, k: 1, c: 0, ...o }); await sleep(250); return A.log.slice(m).some(q => q.t === 'guard'); };
+        const face = Math.atan2(20 - 21, -5 - -5);
+        A.send({ t: 'st', m: 0, x: -6, y: 20, h: 0, steer: 0, tl: 0, z: 0, fy: 0, bh: 0, fp: [[7, -5, 21]] });
+        await coup();
+        expect(await guard({ i: 8, x: -5, y: 21, h: face })).toBe(false);
+        await jump(500);
+        expect(await guard({ i: 7, x: -5, y: 21, h: face + Math.PI })).toBe(false);
+        await jump(500);
+        expect(await guard({ i: 7, x: -5, y: 21, h: face })).toBe(true);
+        await jump(GUARD_LATE);
+        A.send({ t: 'st', m: 0, x: -6, y: 20, h: 0, steer: 0, tl: 0, z: 0, fy: 0, bh: 0, fp: [[7, -5, 21]] });
+        await sleep(50);
+        expect(await guard({ i: 7, x: -5, y: 21, h: face })).toBe(false);
+        // Alice frappe Bob la première, Bob répond : son ami ne la défend pas
+        await jump(9000);
+        A.face(B);
+        await sleep(50);
+        let m = A.mark();
+        A.send({ t: 'punch', to: B.id, c: 0 });
+        expect((await A.wait(o => o.t === 'punch', 2500, m)).to).toBe(B.id);
+        await jump(1500);
+        await coup();
+        A.send({ t: 'st', m: 0, x: -6, y: 20, h: A.h, steer: 0, tl: 0, z: 0, fy: 0, bh: 0, fp: [[7, -5, 21]] });
+        await sleep(50);
+        expect(await guard({ i: 7, x: -5, y: 21, h: face })).toBe(false);
+        await jump(10000);
+    }, 10000);
+    it('ballon : accordé à Bob près du poteau et vu par tous ; le même demandé par Chloé ensuite est refusé ; qui arrive voit le poteau vide', async () => {
+        const [bx, by] = BALLOON_SPOTS[0];
+        B.at(bx + 1, by);
+        C.at(bx - 1, by);
+        await sleep(80);
+        const m = all.map(p => p.mark());
+        B.send({ t: 'bal', i: 0, x: bx, y: by });
+        for (const [k, p] of all.entries())
+            expect(await p.wait(o => o.t === 'bal', 2500, m[k])).toMatchObject({ i: 0, w: B.id });
+        const mc = C.mark();
+        C.send({ t: 'bal', i: 0, x: bx, y: by });
+        expect(await C.wait(o => o.t === 'balno' || o.t === 'bal', 2500, mc)).toMatchObject({ t: 'balno', i: 0 });
+        const D = await new Phone('Denis').open(), st = await D.wait(o => o.t === 'bals');
+        expect(st.l[0]).toBeGreaterThan(50);
+        expect(st.l.slice(1).every((v) => v === 0)).toBe(true);
+        D.ws.close();
+    });
+    it('voiture de la circulation : Chloé l\'arrête en se plaçant devant, la prend (place de réserve), tous la voient sortie de la circulation', async () => {
+        const ai = makeTraffic(AI_CARS), pt = { x: 0, y: 0, h: 0 };
+        A.at(-6, 20);
+        B.at(-3, 20);
+        let k = -1, got = null;
+        for (const t0 = Date.now(); Date.now() - t0 < 12000 && !got; await sleep(120)) {
+            const s = C.log.filter(o => o.t === 's').at(-1);
+            if (k < 0)
+                k = s.a.findIndex((v) => v >= 0);
+            lanePoint(LANES[ai[k].lane], s.a[k] + 4, pt);
+            C.at(pt.x, pt.y);
+            lanePoint(LANES[ai[k].lane], s.a[k], pt);
+            if (Math.hypot(pt.x - C.x, pt.y - C.y) < AI_TAKE_R + 1.8) {
+                const m = C.mark();
+                C.send({ t: 'claimAi', k });
+                const r = await C.wait(o => o.t === 'claimed', 2500, m);
+                if (r.ok)
+                    got = r;
+            }
+        }
+        expect(got).toMatchObject({ ok: true, k });
+        expect(got.i).toBeGreaterThanOrEqual(CAR_SPAWNS.length);
+        const s = await A.wait(o => o.t === 's' && o.a[k] === -1 && o.c[got.i][3] === C.id, 1500, A.mark());
+        expect(Math.floor(s.c[got.i][4] / 1000)).toBe(k);
+    }, 15000);
+});
+const GUARD_LATE = 8500;
