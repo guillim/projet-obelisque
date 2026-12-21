@@ -251,6 +251,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log
 
+- 21 Dec — orchestrator — artifact `3b23d199…` updated with lot 5 (caab705: T43 selfies, T5 hug and fall poses). All steps passed (t44 alone, B119). Every task of the plan is now done except T9/T10 (server, owner) and T33c/f/g (paused by the owner).
 - 21 Dec — orchestrator — artifact `3b23d199…` updated with lot 4 (cd4f062: T46, T48). Full check 42/44: `t44` timeout (B119) and `demarrage` flaky under load (B123), both pass alone.
 - 21 Dec — orchestrator — artifact `3b23d199…` updated with lot 3 (60d746b: T44, T50, T55; HD pack v3, 3 files, old v2 files removed). Full check 42/43: only `t44` hit the 20 min step cap under load; rerun alone it passed (24 min). Raise its cap or split it (B119).
 - 20 Dec — builder-visual — T49 on `t49-mouvement` (from a35d855): speed field of view eased, tyre smoke and wheel dust for every car in one instanced mesh (the 36 sprites are gone: 119 → 109 draw calls in a skid), wind in crowns and grass, impact shake as a short damped wave; new check step `mouvement` (45 checks, 34 fail on the parent); frame time within ±2.4 % over two paired runs; not verified on iPhone; backlog B110–B112 (renumbered at the merge of T39). Review fixes the same day: field of view back to the former law (only eased), shake law so small hits are felt, `fx.skid` removed.
