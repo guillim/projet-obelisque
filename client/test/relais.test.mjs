@@ -93,7 +93,8 @@ beforeAll(async () => {
     await B.seen(C.id);
 }, 30000);
 afterAll(async () => { for (const p of all)
-    p.ws?.close(); await stop(); });
+    p.ws?.close(); await stop(); if (saut)
+    fs.rmSync(path.dirname(saut), { recursive: true, force: true }); });
 describe('relais multijoueur (serveur réel, clients Node)', () => {
     it('3 joueurs connectés ; les pseudos tapés (accent compris) sont lus nettoyés sur les trois téléphones', async () => {
         for (const p of all) {

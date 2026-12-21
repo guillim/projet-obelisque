@@ -10,6 +10,7 @@ You are given a task ID, a commit and the builder's evidence sheets. Use only wh
 
 1. Read `CLAUDE.md`, the task's row (`grep -n '^| T<n> ' PLAN.md`) and the task's section of `PROGRESS.md` (`grep -n '^## ' PROGRESS.md`, then that line range). Never read `PLAN-archive.md` or `PROGRESS.md` whole.
 2. Read the diff of the task's commits, skipping generated files. Outline large files with `grep -n` and read by line range.
+Setup of a fresh worktree: `npm ci` in `client/` and in `server/` (since T62b `npx vitest run` builds the server and starts it for `test/relais.test.mjs`).
 3. Do not re-run what the builder already ran green on the same commit, and never the full `npm run check` (it runs once, at merge). Run `npm run check -- --fast`, then spend your effort on probes the builder did not run: try to break the work through `window.__game` in `#test` mode.
 4. Go through the builder's self-check list (in `.claude/agents/builder-gameplay.md`) and verify each item was really done: game camera, edge cases, collisions, tests that can fail, neighbours, cost, claims backed by numbers.
 5. Start from the builder's evidence sheets; regenerate a capture only to settle a doubt.

@@ -66,13 +66,18 @@ const M = [
 const CONNUS = new Set([]);
 const only = process.argv[2];
 let survived = 0;
+const base = new Map();
 for (const [label, file, from, to, test, pat] of M) {
   if (only && !label.includes(only) && !test.includes(only)) continue;
   const f = path.join(R, file), src = fs.readFileSync(f, 'utf8'), n = src.split(from).length - 1;
   if (n !== 1) { console.log(`INTROUVABLE (${n})`, label, '—', file); survived++; continue; }
+  // le même filtre doit passer sur le code intact, sinon la « mise à mort » ne prouve rien (relais : fichier entier, ses tests s'enchaînent)
+  const args = test === 'relais' ? ['vitest', 'run', `test/${test}`] : ['vitest', 'run', `test/${test}`, '-t', pat], key = args.join(' ');
+  if (!base.has(key)) { const b = spawnSync('npx', args, { cwd: path.join(R, 'client'), encoding: 'utf8', timeout: 180000 }); base.set(key, b.status === 0 && /Tests\s+\d+ passed/.test((b.stdout ?? '') + (b.stderr ?? ''))); }
+  if (!base.get(key)) { console.log('BASE ROUGE', label, '—', key); survived++; continue; }
   fs.writeFileSync(f, src.replace(from, to));
   let r;
-  try { r = spawnSync('npx', ['vitest', 'run', `test/${test}`, '-t', pat], { cwd: path.join(R, 'client'), encoding: 'utf8', timeout: 180000 }); }
+  try { r = spawnSync('npx', args, { cwd: path.join(R, 'client'), encoding: 'utf8', timeout: 180000 }); }
   finally { fs.writeFileSync(f, src); }
   const out = (r.stdout ?? '') + (r.stderr ?? ''), failed = /Tests\s+\d+ failed/.test(out), ran = /Tests\s+.*\d+ (passed|failed)/.test(out);
   const ok = r.status !== 0 && failed;
