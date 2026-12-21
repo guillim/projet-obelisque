@@ -10,7 +10,7 @@ import type { People } from './people';
 import { mparts, MAT, vcMetal, type MP } from './ornements';
 
 const T = TRUCK, NAVY = 0x1f3557, CREAM = 0xeee6d4, RED = 0xb8322c, INOX = 0xb9bcbf, TYRE = 0x1b1b1d, GLASS = 0x23313b, WARM = 0xffd49a;
-const MAX_CREPES = 12, N_STEAM = 6;
+const MAX_CREPES = 12, N_STEAM = 6, MAX_PHONES = 12;
 
 // Boîte en coordonnées de la simulation : x0..x1, y0..y1 au sol, z0..z1 en hauteur (rendu en (x, z, -y)).
 const bx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
@@ -130,13 +130,14 @@ function atlas(): THREE.CanvasTexture {
 const UV = { sign: [0, 0, 512, 128], menu: [0, 128, 256, 384], shadow: [264, 136, 376, 248], steam: [392, 136, 504, 248], crepe: [262, 262, 378, 378], paper: [390, 262, 506, 378], glass: [386, 386, 510, 510], paint: [0, 386, 384, 510] } as const;
 const u = (px: number) => px / 512, v = (py: number) => 1 - py / 512;
 
-export interface CrepeView { update(t: number, cam: THREE.Camera, q: Crepes, people: People, shown: number, slotPed: number, slotMe: number): void }
+/** phones (T43) : étape du selfie de chaque promeneur (0 : pas de téléphone en main) ; les téléphones passent par le même maillage que les crêpes (aucun appel de dessin de plus). */
+export interface CrepeView { update(t: number, cam: THREE.Camera, q: Crepes, people: People, shown: number, slotPed: number, slotMe: number, phones?: ArrayLike<number>): void }
 
 export function buildCrepes(scene: THREE.Scene): CrepeView {
   const g0 = groundAt(T.x, T.y), body = new THREE.Mesh(truckGeo(), vcMetal);
   body.position.y = g0; body.matrixAutoUpdate = false; body.updateMatrix(); scene.add(body);
   // Maillage transparent : quads fixes d'abord, puis crêpes et vapeur réécrites à chaque image
-  const nStatic = 8, nCrepeTri = 24, maxV = nStatic * 6 + MAX_CREPES * nCrepeTri * 3 + N_STEAM * 6;
+  const nStatic = 8, nCrepeTri = 24, maxV = nStatic * 6 + MAX_CREPES * nCrepeTri * 3 + N_STEAM * 6 + MAX_PHONES * 36;
   const pos = new Float32Array(maxV * 3), uv = new Float32Array(maxV * 2), col = new Float32Array(maxV * 4);
   let nv = 0;
   const vert = (x: number, y: number, z: number, uu: number, vv: number, r = 1, gg = 1, b = 1, a = 1) => {
@@ -184,9 +185,25 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
       vert(h.x + lean, top - 0.01, h.z, cu(0.5), cv(0.5), 0.8, 0.8, 0.8); vert(C1.x, C1.y, C1.z, cu(1), cv(0), 0.8, 0.8, 0.8); vert(C0.x, C0.y, C0.z, cu(0), cv(0), 0.8, 0.8, 0.8);
     }
   };
+  // Téléphone (T43) : boîtier de 7,4 × 15,5 × 0,9 cm dans la main, l'écran tourné vers les yeux, en mode portrait ; coque sombre teintée selon
+  // la personne, écran bleu-gris un peu clair ; texel blanc du papier, couleur par sommet, faces ombrées d'après leur orientation (haut plus clair)
+  const EYE = new THREE.Vector3(), N = new THREE.Vector3(), PU = new THREE.Vector3(), PR = new THREE.Vector3(), CC = new THREE.Vector3();
+  const CASES = [[0.03, 0.03, 0.035], [0.05, 0.07, 0.13], [0.42, 0.24, 0.26], [0.6, 0.6, 0.58], [0.1, 0.16, 0.12]], WU = u(450), WV = v(276);
+  const box = (h: THREE.Vector3, eye: THREE.Vector3, k: number) => {
+    N.copy(eye).sub(h).normalize(); PU.set(0, 1, 0).addScaledVector(N, -N.y).normalize(); PR.crossVectors(PU, N);
+    CC.copy(h).addScaledVector(PU, 0.035).addScaledVector(N, 0.012);
+    const c = CASES[k % CASES.length], ax = [PR, PU, N], hs = [0.037, 0.0775, 0.0045];
+    for (let a = 0; a < 3; a++) for (const sg of [1, -1]) {
+      const n = ax[a], e1 = ax[(a + 1) % 3], e2 = ax[(a + 2) % 3], s1 = hs[(a + 1) % 3], s2 = hs[(a + 2) % 3];
+      const scr = a === 2 && sg > 0, sh = 0.7 + 0.3 * n.y * sg, r = scr ? 0.3 : c[0] * sh, gg = scr ? 0.38 : c[1] * sh, b = scr ? 0.48 : c[2] * sh;
+      const P = (p: number, q: number) => C0.copy(CC).addScaledVector(n, sg * hs[a]).addScaledVector(e1, p * s1 * sg).addScaledVector(e2, q * s2);
+      for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { P(p, q); vert(C0.x, C0.y, C0.z, WU, WV, r, gg, b); }
+    }
+  };
   return {
-    update(t, cam, q, people, shown, slotPed, slotMe) {
+    update(t, cam, q, people, shown, slotPed, slotMe, phones) {
       nv = fixed;
+      for (let i = 0, k = 0; phones && i < shown && k < MAX_PHONES; i++) if (phones[i] && people.hand(slotPed + i, H, EYE)) { box(H, EYE, i); k++; }
       let n = 0;
       for (let i = 0; i < shown && n < MAX_CREPES; i++) if (q.hold[i] > 0 && people.hand(slotPed + i, H)) { crepe(H, i); n++; }
       if (slotMe >= 0 && q.hold[q.n] > 0 && n < MAX_CREPES && people.hand(slotMe, H)) { crepe(H, 99); n++; }

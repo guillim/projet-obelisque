@@ -2,12 +2,14 @@
 // puis presser le pas), ou aller regarder un monument ou le concert et y rester un moment, face à lui. Les décisions sont
 // peu coûteuses et déterministes (graine, horloge de la simulation) ; elles passent par les consignes PedGo des promeneurs, comme
 // la file du camion à crêpes (crepes.ts) : qui agit, tombe, titube, est câliné ou masqué abandonne son but sur-le-champ.
-// Seuls les promeneurs seuls y prennent part (les groupes marchent ensemble et bavardent à leurs pauses, peds.ts).
+// Seuls les promeneurs seuls y prennent part (les groupes marchent ensemble et bavardent à leurs pauses, peds.ts), sauf le selfie (T43) :
+// seul ou en petit groupe, on va devant un monument, on lui tourne le dos, téléphone levé à bout de bras (les autres se serrent contre
+// qui le tient), une pose de quelques secondes, parfois une seconde photo, puis on repart. Bousculé, frappé, câliné ou à terre : la pose cesse.
 import { PARIS_CROSSINGS } from './marks-data';
 import { STAGE, STAGE_FRONT } from './concert';
 import { VENDOR } from './crepes';
 import { collideStatics, makeWalker } from './walker';
-import { PED_ZONES, STATICS, surfaceAt } from './world';
+import { PED_ZONES, ROSTRAL, STATICS, surfaceAt } from './world';
 import { FLY_NONE } from './balloon';
 import { type Ped, type PedGo, zoneAt } from './peds';
 
@@ -48,24 +50,32 @@ export const PEDX: Cross[] = (() => {
 /** Lieux regardés : monuments (point de repère et rayon de recul) ; le concert est traité à part. */
 const SIGHTS = STATICS.filter(s => s.tag === 'obelisk' || s.tag === 'fountain' || s.tag === 'pavilion').map(s => ({ x: s.x, y: s.y, r: (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 2.2 }));
 
-export const K_NONE = 0, K_CROSS = 1, K_LOOK = 2, K_RETREAT = 3;
+export const K_NONE = 0, K_CROSS = 1, K_LOOK = 2, K_RETREAT = 3, K_SELFIE = 4;
 export const P_WALK = 0, P_WAIT = 1, P_GO = 2;
 export interface Goals {
   n: number; rt: Uint8Array; hold: Float32Array; kind: Uint8Array; ph: Uint8Array; t: Float32Array; cd: Float32Array; stuck: Float32Array; clear: Float32Array;
   x: Float32Array; y: Float32Array; fx: Float32Array; fy: Float32Array; cr: Int16Array; ex: Float32Array; ey: Float32Array; ez: Int16Array;
   gos: PedGo[]; r: number; crossed: number; looked: number;
+  /** Selfie (T43) : étape lue par le rendu (0 rien, 1 téléphone en main, 2 bras levé) ; hd : serré contre qui le tient (1 il est à sa droite, -1 à sa gauche) ;
+   *  sn : photos prévues (1 ou 2), sa : durée d'une pose (s) ; selfies : selfies menés jusqu'au bout. */
+  sf: Uint8Array; hd: Int8Array; sn: Uint8Array; sa: Float32Array; selfies: number;
+  /** false : pas de selfie (tests qui isolent les autres buts). */
+  selfie: boolean;
 }
 export function makeGoals(n: number, seed = 5151): Goals {
   const f = () => new Float32Array(n);
   return { n, rt: new Uint8Array(n), hold: f(), kind: new Uint8Array(n), ph: new Uint8Array(n), t: f(), cd: new Float32Array(n).map((_, i) => 4 + (i * 7 % 11)), stuck: f(), clear: f(), x: f(), y: f(), fx: f(), fy: f(), cr: new Int16Array(n), ex: f(), ey: f(), ez: new Int16Array(n),
-    gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true, keep: true })), r: seed >>> 0 || 1, crossed: 0, looked: 0 };
+    gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true, keep: true })), r: seed >>> 0 || 1, crossed: 0, looked: 0,
+    sf: new Uint8Array(n), hd: new Int8Array(n), sn: new Uint8Array(n), sa: f(), selfies: 0, selfie: true };
 }
 const rnd = (g: Goals) => (g.r = (g.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 /** Corps qui compte pour qui traverse : position et vitesse (m/s). */
 export interface Mover { x: number; y: number; v: number; h?: number }
 
-/** Un but peut commencer pour ce promeneur : seul, debout et sans consigne. */
-const calm = (p: Ped, i: number) => i !== VENDOR && p.grp < 0 && p.lead < 0 && p.down <= 0 && p.stag <= 0 && p.tk === 0 && p.lull <= 0 && p.tilt === 0 && p.lg.dur === 0 && p.lock <= 0 && !p.duo && p.fly.ph === FLY_NONE && p.z === 0;
+/** Un but peut commencer pour ce promeneur : debout et sans consigne (calm : et seul ; un meneur de groupe ne prend que le selfie). */
+const leader = (p: Ped, i: number) => p.grp === i && p.lead < 0;
+const calm = (p: Ped, i: number) => p.grp < 0 && p.lead < 0 && steady(p, i);
+const steady = (p: Ped, i: number) => i !== VENDOR && p.down <= 0 && p.stag <= 0 && p.tk === 0 && p.lull <= 0 && p.tilt === 0 && p.lg.dur === 0 && p.lock <= 0 && !p.duo && p.fly.ph === FLY_NONE && p.z === 0;
 
 const onRoad = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x, y) === 'road';
 /** Gagne un trottoir : cible = le k-ième point de zone piétonne le plus proche (0 : le plus proche), à 0,5 m du bord de la zone. */
@@ -99,8 +109,45 @@ function voieLibre(e: Cross, movers: Mover[]): boolean {
   return true;
 }
 
+/** Lieux d'un selfie : les monuments regardés, les colonnes rostrales, la scène du concert et le camion à crêpes (centre, rayon de recul). */
+const SELFIE_AT = [...SIGHTS, ...ROSTRAL.map(([x, y]) => ({ x, y, r: 2.2 })), { x: STAGE.x, y: STAGE_FRONT, r: 6 },
+  ...STATICS.filter(s => s.tag === 'truck').slice(0, 1).map(s => ({ x: s.x, y: s.y, r: 4.5 }))];
+const SEL_UP = 0.9, SEL_DOWN = 0.8, SEL_END = 1.3;   // s : sortir le téléphone en se tournant ; le baisser entre deux photos ; regarder la photo avant de repartir
+const HUDDLE = 0.62, PUSHED = 0.4;                  // m : écart latéral d'un voisin serré (épaule contre épaule : deux corps ne s'approchent pas plus) ; bousculé de plus que cela, la pose cesse
+const clear = (x: number, y: number) => { const w = makeWalker(x, y, 0); collideStatics(w); return Math.hypot(w.x - x, w.y - y) < 0.02; };
+/** Place d'un voisin serré contre qui tient le téléphone (dos au monument, cap fh) : à côté, un peu en retrait. */
+const huddleAt = (x: number, y: number, fh: number, side: number) => [x - Math.sin(fh) * HUDDLE * side - Math.cos(fh) * 0.08, y + Math.cos(fh) * HUDDLE * side - Math.sin(fh) * 0.08];
+/** Étape du selfie à l'instant t de la pose (s) : 1 téléphone en main, 2 bras levé ; 0 fini. */
+function selfieStage(g: Goals, i: number, t: number): number {
+  const a = g.sa[i]; if (t < SEL_UP) return 1; t -= SEL_UP;
+  if (t < a) return 2; t -= a;
+  if (g.sn[i] > 1) { if (t < SEL_DOWN) return 1; t -= SEL_DOWN; if (t < a * 0.8) return 2; t -= a * 0.8; }
+  return t < SEL_END ? 1 : 0;
+}
+/** Selfie : un point devant un lieu proche (moins de 40 m), dans la zone du promeneur, libre pour lui et pour les voisins de son groupe. */
+function beginSelfie(g: Goals, peds: Ped[], i: number): boolean {
+  if (!g.selfie) return false;
+  const p = peds[i], s = p.st, z = PED_ZONES[p.zone], pts: number[][] = [], mates = leader(p, i) ? peds.filter(q => q.lead === i).length : 0;
+  for (const m of SELFIE_AT) {
+    const dx = s.x - m.x, dy = s.y - m.y, d = Math.hypot(dx, dy) || 1; if (d > 40) continue;
+    const a = 0.7 * (rnd(g) - 0.5), ca = Math.cos(a), sa = Math.sin(a), q = m.r + 1.2 + rnd(g) * 3.5;
+    const x = m.x + (dx * ca - dy * sa) / d * q, y = m.y + (dx * sa + dy * ca) / d * q, fh = Math.atan2(y - m.y, x - m.x);
+    if (x < z[0] || x > z[1] || y < z[2] || y > z[3] || !clear(x, y)) continue;
+    if (mates && ![1, -1].every(sd => { const [hx, hy] = huddleAt(x, y, fh, sd); return clear(hx, hy) && zoneAt(hx, hy) === p.zone; })) continue;
+    pts.push([x, y, fh]);
+  }
+  if (!pts.length) return false;
+  const c = pts[Math.floor(rnd(g) * pts.length)];
+  g.kind[i] = K_SELFIE; g.ph[i] = P_WALK; g.x[i] = c[0]; g.y[i] = c[1]; g.fx[i] = c[2]; g.t[i] = 0; g.stuck[i] = 0;
+  g.sn[i] = rnd(g) < 0.4 ? 2 : 1; g.sa[i] = 2.6 + rnd(g) * 1.6;
+  return true;
+}
+
 function begin(g: Goals, peds: Ped[], i: number): void {
-  const p = peds[i], s = p.st, u = rnd(g);
+  const p = peds[i], s = p.st;
+  if (leader(p, i) && p.wait > 0) { g.cd[i] = p.wait; return; }                   // un groupe : jamais de selfie en pleine causette
+  const u = rnd(g);
+  if (leader(p, i)) { if (rnd(g) > 0.35 || !beginSelfie(g, peds, i)) g.cd[i] = 10 + rnd(g) * 15; return; }   // un groupe : selfie de temps en temps
   if (u < 0.4) {
     let b = -1, bd = 1e9;
     for (let k = 0; k < PEDX.length; k++) { const e = PEDX[k]; if (e.za !== p.zone && e.zb !== p.zone) continue; const d = Math.hypot((e.za === p.zone ? e.ax : e.bx) - s.x, (e.za === p.zone ? e.ay : e.by) - s.y) + rnd(g) * 25; if (d < bd) { bd = d; b = k; } }
@@ -111,6 +158,7 @@ function begin(g: Goals, peds: Ped[], i: number): void {
       return;
     }
   }
+  if (u < 0.6 && beginSelfie(g, peds, i)) return;                                // selfie (T43), pris sur la part des regards
   // Regarder : le concert (depuis la zone qui le borde) ou un monument à moins de 40 m, en gardant ses distances
   const z = PED_ZONES[p.zone], pts: { x: number; y: number; fx: number; fy: number; dwell: number }[] = [];
   if (u < 0.7) {
@@ -143,10 +191,11 @@ function stepRetreat(g: Goals, i: number, p: Ped, go: (PedGo | null)[], movers: 
 /** Un pas. À appeler après la pensée des promeneurs (go déjà rempli pour qui agit) et après la file des crêpes (elle a la priorité). busy(i) : pris ailleurs
  *  (ami qui suit, file du camion). movers : voitures (toutes : joueur, autres joueurs, circulation). Les promeneurs masqués (i ≥ shown) n'ont pas de but. */
 export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | null)[], movers: Mover[], dt: number, busy?: (i: number) => boolean): void {
+  g.sf.fill(0); g.hd.fill(0);
   for (let i = 0; i < g.n; i++) {
     const p = peds[i], s = p.st;
     if (g.cd[i] > 0) g.cd[i] = Math.max(0, g.cd[i] - dt);
-    const libre = i < shown && !go[i] && !busy?.(i) && calm(p, i);
+    const libre = i < shown && !go[i] && !busy?.(i) && (calm(p, i) || g.selfie && leader(p, i) && steady(p, i));
     if (g.kind[i] === K_NONE) {
       if (libre && onRoad(s.x, s.y)) retreat(g, i, p);                              // sur la chaussée sans but (lâché, projeté) : il gagne un trottoir
       else { if (!libre || g.cd[i] > 0) continue; begin(g, peds, i); if (g.kind[i] === K_NONE) continue; }
@@ -155,13 +204,18 @@ export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | nul
     const o = g.gos[i], e = g.kind[i] === K_CROSS ? PEDX[g.cr[i]] : null, ph = g.ph[i];
     const tx = ph === P_GO ? g.ex[i] : g.x[i], ty = ph === P_GO ? g.ey[i] : g.y[i], dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
     let v = ph === P_GO ? V_HURRY : V_STROLL, hold = false;
-    if (ph === P_WALK && d < MEET) { g.ph[i] = P_WAIT; g.stuck[i] = 0; if (e) g.t[i] = 0; }
+    if (ph === P_WALK && d < MEET) { g.ph[i] = P_WAIT; g.stuck[i] = 0; if (e) g.t[i] = 0; if (g.kind[i] === K_SELFIE) { g.x[i] = s.x; g.y[i] = s.y; } }   // selfie : il pose là où il s'arrête
     if (g.ph[i] === P_WAIT) {
       v = 0;
       if (e) {                                                                      // au bord : il attend que la voie soit libre
         g.t[i] += dt; g.clear[i] = voieLibre(e, movers) ? g.clear[i] + dt : 0;
         if (g.clear[i] >= CLEAR_T && g.t[i] > 1.5) { g.ph[i] = P_GO; g.stuck[i] = 0; g.hold[i] = 0; }
         else if (g.t[i] > WAIT_MAX) { drop(g, i, p, 15); continue; }
+      } else if (g.kind[i] === K_SELFIE) {                                         // selfie : dos au lieu, téléphone sorti, levé, une ou deux photos
+        const st = selfieStage(g, i, g.t[i] += dt);
+        if (Math.hypot(s.x - g.x[i], s.y - g.y[i]) > PUSHED) { drop(g, i, p, 8 + rnd(g) * 8); continue; }   // bousculé : la pose cesse
+        if (!st) { g.selfies++; drop(g, i, p, 15 + rnd(g) * 25); continue; }
+        g.sf[i] = st; huddle(g, peds, i, shown, go, busy);
       } else if ((g.t[i] -= dt) <= 0) { g.looked++; drop(g, i, p, 10 + rnd(g) * 20); continue; }   // regarde : la durée de la pause s'écoule
     } else if (ph === P_GO) {
       if (d < MEET) { p.zone = g.ez[i]; p.tx = tx; p.ty = ty; p.wait = 0.5 + rnd(g) * 2; g.kind[i] = K_NONE; g.cd[i] = 10 + rnd(g) * 20; g.crossed++; continue; }
@@ -172,8 +226,19 @@ export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | nul
     if (v > 0) { if (Math.hypot(s.vx, s.vy) < 0.25) g.stuck[i] += dt; else g.stuck[i] = Math.max(0, g.stuck[i] - dt); } else if (!hold) g.stuck[i] = 0;
     if (g.stuck[i] > STUCK_T) { drop(g, i, p, 12); continue; }
     o.dx = d > 0.01 ? dx / d : 0; o.dy = d > 0.01 ? dy / d : 0; o.speed = v; o.keep = !(e && g.ph[i] === P_GO);
-    o.fh = v > 0 ? undefined : e ? Math.atan2(g.ey[i] - s.y, g.ex[i] - s.x) : Math.atan2(g.fy[i] - s.y, g.fx[i] - s.x);
+    o.fh = v > 0 ? undefined : e ? Math.atan2(g.ey[i] - s.y, g.ex[i] - s.x) : g.kind[i] === K_SELFIE ? g.fx[i] : Math.atan2(g.fy[i] - s.y, g.fx[i] - s.x);
+    o.sep = g.kind[i] !== K_SELFIE || g.ph[i] !== P_WAIT;                       // en pose : les voisins qui se serrent ne le repoussent pas (sinon il se croirait bousculé)
     go[i] = o;
     if (hold) p.wait = 0;
+  }
+}
+/** Selfie de groupe : chaque voisin du meneur i, debout, libre et à moins de 4 m, vient se serrer à côté de lui, tourné comme lui. */
+function huddle(g: Goals, peds: Ped[], i: number, shown: number, go: (PedGo | null)[], busy?: (i: number) => boolean): void {
+  for (let j = 0; j < shown; j++) {
+    const q = peds[j]; if (q.lead !== i || go[j] || busy?.(j) || !steady(q, j)) continue;
+    const sd = q.slot > 0 ? 1 : -1, [hx, hy] = huddleAt(g.x[i], g.y[i], g.fx[i], sd), dx = hx - q.st.x, dy = hy - q.st.y, d = Math.hypot(dx, dy);
+    if (Math.hypot(q.st.x - peds[i].st.x, q.st.y - peds[i].st.y) > 4) continue;
+    const o = g.gos[j]; o.dx = d > 0.01 ? dx / d : 0; o.dy = d > 0.01 ? dy / d : 0; o.speed = d > 0.12 ? Math.min(1.2, 0.3 + d * 1.5) : 0; o.fh = g.fx[i]; o.keep = true; o.sep = false; go[j] = o;
+    if (d < 0.3) g.hd[j] = -sd;                                                    // serré : il penche vers le meneur (de l'autre côté de sa place)
   }
 }

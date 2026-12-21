@@ -1,6 +1,6 @@
 // Promeneurs avec un but (T51) : traverser au passage quand la voie est libre, regarder un monument ou le concert.
 import { describe, expect, it } from 'vitest';
-import { K_CROSS, K_LOOK, K_NONE, makeGoals, PEDX, P_GO, P_WAIT, stepGoals, type Goals, type Mover } from '@shared/but';
+import { K_CROSS, K_LOOK, K_NONE, K_SELFIE, makeGoals, PEDX, P_GO, P_WAIT, stepGoals, type Goals, type Mover } from '@shared/but';
 import { knockPed, makePeds, stepPeds, zoneAt, type Ped, type PedGo } from '@shared/peds';
 import { PED_ZONES, surfaceAt } from '@shared/world';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, type CarState } from '@shared/car';
@@ -40,7 +40,7 @@ describe('passages piétons', () => {
     sim(100, t => (t < 40 ? PEDX.map(e => ({ x: e.cx, y: e.cy, v: 6 })) : NO), (gg, _p, t) => {
       for (let i = 0; i < N; i++) { if (gg.kind[i] === K_CROSS && gg.ph[i] === P_WAIT && t < 40) wait++; if (gg.kind[i] === K_CROSS && gg.ph[i] === P_GO && went < 0) went = t; }
       if (t > 40) blocked = false;
-    });
+    }, (_p, gg) => { gg.selfie = false; });   // le tirage des traversées seul (sans les selfies T43)
     expect(wait).toBeGreaterThan(60); expect(went).toBeGreaterThan(40); expect(went).toBeLessThan(80); expect(blocked).toBe(false);
   });
   it('une voiture garée en travers de son chemin en pleine traversée : il s\'arrête devant, puis renonce et regagne le trottoir', () => {
@@ -104,8 +104,10 @@ describe('passages piétons', () => {
     expect(g.looked).toBeGreaterThan(2); expect(faced).toBeGreaterThan(200); expect(worst).toBeGreaterThan(2);
   });
   it('les promeneurs en groupe, le vendeur et ceux qui agissent n\'ont pas de but', () => {
-    const { g, peds } = sim(100, () => NO, (gg, peds2, _t, go) => { for (let i = 0; i < N; i++) if (gg.kind[i] !== K_NONE) { expect(peds2[i].grp).toBe(-1); expect(i).not.toBe(8); } });
-    expect(peds.length).toBe(N); expect(g.n).toBe(N);
+    // T43 : un meneur de groupe ne prend que le selfie ; ses voisins viennent s'y serrer, sans but à eux
+    let hud = 0, posed = 0;
+    const { g, peds } = sim(300, () => NO, (gg, peds2) => { for (let i = 0; i < N; i++) { if (gg.hd[i]) { hud++; expect(peds2[i].lead).toBeGreaterThanOrEqual(0); } if (gg.sf[i] === 2) { posed++; const s = peds2[i].st; expect(Math.hypot(s.vx, s.vy)).toBeLessThan(0.05); } if (gg.kind[i] !== K_NONE) { expect(peds2[i].lead).toBe(-1); if (peds2[i].grp >= 0) expect(gg.kind[i]).toBe(K_SELFIE); expect(i).not.toBe(8); } } });
+    expect(peds.length).toBe(N); expect(g.n).toBe(N); expect(g.selfies).toBeGreaterThan(2); expect(hud).toBeGreaterThan(0); expect(posed).toBeGreaterThan(0);
     const p2 = makePeds(N), g2 = makeGoals(N), go2: (PedGo | null)[] = new Array(N).fill(null);
     for (let t = 0; t < 120; t += DT) { go2.fill(null); for (let i = 0; i < N; i++) go2[i] = { dx: 0, dy: 0, speed: 0 }; stepGoals(g2, p2, N, go2, NO, DT); }
     expect(g2.kind.every(k => k === K_NONE)).toBe(true);

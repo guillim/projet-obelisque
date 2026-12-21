@@ -19,6 +19,8 @@ import { planeTexture, YCC_GLSL } from './ycc';
 // angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
 // loop : boucle du concert jouée à l'arrêt à la place de l'attente (LOOP_*, T24), loopT : avancement dans la boucle (0..1)
 export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; hold?: boolean; loop?: number; loopT?: number;
+  /** Selfie (T43) : 1 téléphone en main devant soi, 2 bras levé à bout de bras ; huddle : serré contre qui le tient, à sa droite (1) ou à sa gauche (-1). */
+  selfie?: number; huddle?: number;
   /** Plaquage au sol à deux (ACT_DUO_*, T28) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip ; aw : poids du geste (élan manqué), absent : 1. */
   ax?: number; ay?: number; ah?: number; aw?: number }
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
@@ -45,8 +47,8 @@ export interface People {
   probe(i: number): Float32Array;
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
   drawn(): number;
-  /** Creux de la main droite de la personne i à sa dernière pose, en coordonnées du monde (objet tenu, T26) ; false si cachée. */
-  hand(i: number, out: THREE.Vector3): boolean;
+  /** Creux de la main droite de la personne i à sa dernière pose, en coordonnées du monde (objet tenu, T26) ; false si cachée. head : y reçoit ses yeux (selfie, T43). */
+  hand(i: number, out: THREE.Vector3, head?: THREE.Vector3): boolean;
   /** Tests : triangles des personnes au dernier commit, [maillages détaillés, simplifiés] (sans l'ombre portée). */
   tris(): number[];
   /** Tests : prochain clignement de la personne i à l'instant t (s) ; expr() : ses poids d'expression à la dernière pose (clignement, sourire, grimace, colère). */
@@ -72,6 +74,8 @@ const GAZE_R = 4, GAZE_U = 0.0449, GAZE_MAX = 0.32;   // au-delà, le bord de la
 // Prioritaires, toujours détaillés dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
 // bercé ou dans une action à deux (coup, plaquage : Pose.act) ; ils passent avant les plus proches.
 const NEAR_MAX = 6, NEAR_KEEP = 2.5;
+/** Selfie (T43) : directions du bras et de l'avant-bras levés, dans le repère du corps (avant, haut, côté du bras). */
+const SEL_U = [0.72, 0.6, 0.25], SEL_F = [0.8, 0.55, 0.1];
 // Pose.crowd : personnes immobiles serrées au même endroit (file du camion à crêpes, T26) ; parmi elles, seules les CROWD_NEAR plus
 // proches de la caméra sont détaillées, les autres gardent le niveau simplifié (sans cela, la file ajoutait 3 à 5 corps détaillés).
 const CROWD_NEAR = 1;
@@ -351,7 +355,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const still = new Float32Array(n);
   const handTmp = new THREE.Vector3();
   // T25 : part de la pose « pendu au ballon » (lissée) et hauteur au-dessus du sol (ombre plus petite, tri hors champ)
-  const hangA = new Float32Array(n), lf = new Float32Array(n), holdA = new Float32Array(n), crowd = new Uint8Array(n), crowdD = new Float32Array(n);
+  const hangA = new Float32Array(n), lf = new Float32Array(n), holdA = new Float32Array(n), selA = new Float32Array(n), hudA = new Float32Array(n), crowd = new Uint8Array(n), crowdD = new Float32Array(n);
   let probed = -1; const probeOut = new Float32Array(NB * 3);
   // Visage (T4) : prochain clignement (s, horloge des poses), tirage propre à chacun, grimace et colère lissées, poids envoyés au nuanceur
   const nextBlink = new Float64Array(n).fill(-1e9), seed = Uint32Array.from({ length: n }, (_, i) => (i * 2654435761 + 12345) >>> 0 || 1), wince = new Float32Array(n), frown = new Float32Array(n), exw = new Float32Array(n * 4);
@@ -371,6 +375,12 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     const arc = (a: number, b: number, x: number, y: number, z: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(x, y, z).normalize());
     const sl = Math.sign(R[B.upperarm_l].z) || 1, sr = Math.sign(R[B.upperarm_r].z) || -1;
     return { uL: arc(B.upperarm_l, B.lowerarm_l, 0.06, 1, -sl * 0.26), fL: arc(B.lowerarm_l, B.hand_l, 0.08, 1, -sl * 0.08), uR: arc(B.upperarm_r, B.lowerarm_r, 0.06, 1, -sr * 0.26), fR: arc(B.lowerarm_r, B.hand_r, 0.08, 1, -sr * 0.12) };
+  });
+  // Selfie (T43, calculé) : bras droit levé devant, en haut et sur le côté, avant-bras presque tendu ; le téléphone revient vers le visage
+  const qSel = rest.map(R => {
+    const arc = (a: number, b: number, x: number, y: number, z: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(x, y, z).normalize());
+    const sr = Math.sign(R[B.upperarm_r].z) || -1;
+    return { u: arc(B.upperarm_r, B.lowerarm_r, SEL_U[0], SEL_U[1], sr * SEL_U[2]), f: arc(B.lowerarm_r, B.hand_r, SEL_F[0], SEL_F[1], sr * SEL_F[2]), sr };
   });
   // Rayon approximatif du corps autour de chaque os, pour poser au sol une personne allongée
   const RAD = META.bones.map(nm => /pelvis|spine/.test(nm) ? 0.09 : /head/.test(nm) ? 0.1 : /neck|clav|thigh/.test(nm) ? 0.07 : 0.045);
@@ -485,12 +495,13 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
     look(i, profile, shirt) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; wasFar[i] = 0; },
-    hand(i, out) {
+    hand(i, out, head) {
       if (!vis[i]) return false;
       const R = rest[prof[i]], o = i * NB * 12;
       const at = (b: number, v: THREE.Vector3) => { const k = o + b * 12, r = R[b];
         return v.set(mats[k] * r.x + mats[k + 1] * r.y + mats[k + 2] * r.z + mats[k + 3], mats[k + 4] * r.x + mats[k + 5] * r.y + mats[k + 6] * r.z + mats[k + 7], mats[k + 8] * r.x + mats[k + 9] * r.y + mats[k + 10] * r.z + mats[k + 11]); };
       at(B.hand_r, out); at(B.lowerarm_r, handTmp);
+      if (head) { at(B.head, head); head.y += 0.09; }                       // la tête : au niveau des yeux
       return !!out.addScaledVector(handTmp.sub(out).normalize(), -0.085);   // poignet + 8,5 cm dans le prolongement de l'avant-bras
     },
     probe(i) { probed = i; return probeOut; },
@@ -510,7 +521,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const sp0 = spd[i]; spd[i] += (q.speed - spd[i]) * ease(9);
       // Virage et élan : vitesse de rotation du cap et accélération, lissées (lues plus bas pour pencher le corps)
       let dh = q.h - lh[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); lh[i] = q.h;
-      yawR[i] += ((dt > 0 ? Math.max(-6, Math.min(6, dh / dt)) : 0) - yawR[i]) * (fresh ? 1 : ease(7)); acl[i] += ((dt > 0 ? (spd[i] - sp0) / dt : 0) - acl[i]) * (fresh ? 1 : ease(6)); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4); smileA[i] += ((q.smile ? 0.7 : 0) - smileA[i]) * ease(3); hangA[i] += ((q.hang ?? 0) - hangA[i]) * ease(5); holdA[i] += ((q.hold ? 1 : 0) - holdA[i]) * ease(6);
+      yawR[i] += ((dt > 0 ? Math.max(-6, Math.min(6, dh / dt)) : 0) - yawR[i]) * (fresh ? 1 : ease(7)); acl[i] += ((dt > 0 ? (spd[i] - sp0) / dt : 0) - acl[i]) * (fresh ? 1 : ease(6)); hugA[i] += ((q.hug ? 1 : 0) - hugA[i]) * ease(9); lullA[i] += ((q.lull ? 1 : 0) - lullA[i]) * ease(4); smileA[i] += ((q.smile ? 0.7 : 0) - smileA[i]) * ease(3); hangA[i] += ((q.hang ?? 0) - hangA[i]) * ease(5); holdA[i] += ((q.hold || q.selfie ? 1 : 0) - holdA[i]) * ease(6); selA[i] += ((q.selfie === 2 ? 1 : 0) - selA[i]) * ease(8); hudA[i] += ((q.huddle ?? 0) - hudA[i]) * ease(4);
       const sp = spd[i];
       // Visage : clignement toutes les 2 à 6 s (tirage propre à chacun), 120 ms (50 pour fermer, 70 pour rouvrir)
       if (!(Math.abs(t - nextBlink[i]) < 30)) nextBlink[i] = t + 0.3 + 5 * rnd(i);
@@ -616,6 +627,18 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const z0 = q0[pf], w = holdA[i] * (1 - hugA[i]); qa.copy(Q[B.spine_03]);
         eul(qb, 0.1, 0, 0.3); qc.copy(qa).multiply(qb); Q[B.upperarm_r].slerp(qb.copy(qc).multiply(z0.uR), w);
         eul(qb, 0, 0.5, 1.3); qc.multiply(qb).multiply(z0.fR); Q[B.lowerarm_r].slerp(qc, w); Q[B.hand_r].slerp(qc, w);
+      }
+      // Selfie (T43) : bras tendu vers le haut et le côté, tête un peu levée et tournée vers l'écran ; serré dans un selfie de groupe :
+      // le haut du corps et la tête penchent vers qui tient le téléphone
+      if (selA[i] > 0.01) {
+        const z = qSel[pf], w = selA[i] * (1 - hugA[i]);
+        Q[B.upperarm_r].slerp(z.u, w); Q[B.lowerarm_r].slerp(z.f, w); Q[B.hand_r].slerp(z.f, w);
+        eul(qb, 0, -z.sr * 0.32 * w, 0.14 * w); Q[B.head].premultiply(qb);
+      }
+      if (Math.abs(hudA[i]) > 0.01) {
+        const sr = qSel[pf].sr, a = hudA[i] * sr * (1 - hugA[i]);
+        qb.setFromAxisAngle(AX, a * 0.12); for (const k of SUB[B.spine_02]) Q[k].premultiply(qb);
+        qb.setFromAxisAngle(AX, a * 0.2); for (const k of SUB[B.neck_01]) Q[k].premultiply(qb);
       }
       if (hangA[i] > 0.01) {
         const z0 = qUp[pf], w = hangA[i];

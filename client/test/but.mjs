@@ -39,7 +39,7 @@ check('voie libre : il traverse en pressant le pas', mid.ph === 2 && mid.v > 1.5
 await p.evaluate(() => window.__tick(1300)); const end = await st(); 
 check('il arrive de l\'autre côté : sa zone est celle d\'en face et une traversée est comptée', end.zone === S.e.zb && end.crossed >= 1, JSON.stringify(end));
 // 2. Groupe qui bavarde (trio 0, 1, 2 près de l'obélisque côté est, le joueur à 6 m)
-const G2 = await p.evaluate(() => { const g = window.__game, L = g.peds[0]; L.st.x = 14; L.st.y = -30; L.st.vx = L.st.vy = 0; L.st.h = 1; L.wait = 40; L.tx = 14; L.ty = -30; L.zone = 0;
+const G2 = await p.evaluate(() => { const g = window.__game, L = g.peds[0]; g.goals.kind[0] = 0; g.goals.cd[0] = 600;   // pas de selfie (T43) en cours L.st.x = 14; L.st.y = -30; L.st.vx = L.st.vy = 0; L.st.h = 1; L.wait = 40; L.tx = 14; L.ty = -30; L.zone = 0;
   for (const j of [1, 2]) { g.peds[j].st.x = 14 + (j === 1 ? 0.8 : -0.8); g.peds[j].st.y = -30.5; g.peds[j].zone = 0; }
   g.setWalker({ x: 22, y: -34, vx: 0, vy: 0, h: Math.atan2(4, -8) }, Math.atan2(4, -8)); return true; });
 await p.evaluate(() => window.__tick(240)); await shot('4-groupe-bavarde');
