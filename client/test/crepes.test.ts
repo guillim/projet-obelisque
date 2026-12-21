@@ -1,6 +1,6 @@
 // Camion à crêpes (T26) : emprise solide, vendeur au comptoir, file de 3 à 6 personnes, attente 20 à 60 s, départ avec la crêpe.
 import { describe, expect, it } from 'vitest';
-import { COUNTER, HOLD_T, inTruck, makeCrepes, PAT_MAX, seedCrepes, Q_MAX, Q_MIN, Q_WALK, slot, stepCrepes, STAY_MAX, STAY_MIN, TRUCK, truckFloor, VENDOR, V_LOST, type Crepes } from '@shared/crepes';
+import { COUNTER, HOLD_T, inTruck, makeCrepes, PAT_MAX, seedCrepes, Q_MAX, Q_MIN, slot, stepCrepes, STAY_MAX, STAY_MIN, TRUCK, truckFloor, VENDOR, V_LOST, type Crepes } from '@shared/crepes';
 import { knockPed, makePeds, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { COINS, CAR_SPAWNS, spawnPoint } from '@shared/proto';
 import { makeProps, STATICS, START_LINE, surfaceAt } from '@shared/world';
@@ -46,7 +46,7 @@ describe('camion à crêpes', () => {
       for (const [i, t0] of servedAt) { const d = Math.hypot(peds[i].st.x - COUNTER.x, peds[i].st.y - COUNTER.y);
         if (d > 4) { servedAt.delete(i); checked++; gone++; } else if (t - t0 >= 20) { servedAt.delete(i); checked++; } }
     });
-    expect(maxLen).toBeLessThanOrEqual(Q_MAX); expect(maxWalk).toBeLessThanOrEqual(Q_WALK);
+    expect(maxLen).toBeLessThanOrEqual(4); expect(maxWalk).toBeLessThanOrEqual(4);   // 4 et 4 mesurés, pas les constantes (T62b)
     expect(q.served).toBeGreaterThan(8);
     expect(filled / samples).toBeGreaterThan(0.6);
     for (let i = 0; i < N; i++) if (q.stay[i] >= 0) { expect(q.stay[i]).toBeGreaterThanOrEqual(STAY_MIN - 0.01); expect(q.stay[i]).toBeLessThanOrEqual(STAY_MAX + 1); }
@@ -66,10 +66,11 @@ describe('camion à crêpes', () => {
     expect(q.line).not.toContain(b);
     const f = q.line[0]; let t = 0;
     while (q.line.includes(f) && t < 70) { go.fill(null); stepCrepes(q, peds, N, go, null, DT); stepPeds(peds, [], DT, go); t += DT; }
-    expect(q.hold[f]).toBeGreaterThan(HOLD_T - 1);
+    expect(q.hold[f]).toBeGreaterThan(89);                                   // crêpe en main pour 90 s (mesuré, T62b)
     const d0 = Math.hypot(peds[f].st.x - COUNTER.x, peds[f].st.y - COUNTER.y);
     for (let n = 0; n < 60 * 15; n++) { go.fill(null); stepCrepes(q, peds, N, go, null, DT); stepPeds(peds, [], DT, go); }
     expect(Math.hypot(peds[f].st.x - COUNTER.x, peds[f].st.y - COUNTER.y)).toBeGreaterThan(d0 + 3);
+    expect(q.hold[f]).toBeGreaterThan(70);                                   // il la tient encore en repartant
   });
 
   it('le joueur fait la queue comme tout le monde, est servi, et quitte la file en s\'éloignant', () => {

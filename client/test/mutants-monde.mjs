@@ -16,7 +16,7 @@ const M = [
   ['densite : au volant à 15 m', 'shared/pigeons.ts', 'CAR_T = 1;', 'CAR_T = 0;', 'densite-vie', 'au volant'],
   ['densite : marcheur 2,3 m en 2 s', 'shared/ambiance.ts', 'export const AMB_V = 1.15,', 'export const AMB_V = 1.0,', 'densite-vie', 'un marcheur avance'],
   ['densite : voiture garée solide à pied', 'shared/world.ts', "for (const c of PARKED) for (const o of [-PARKED_OFF, 0, PARKED_OFF]) STATICS.push(", "for (const c of PARKED.slice(0, 0)) for (const o of [-PARKED_OFF, 0, PARKED_OFF]) STATICS.push(", 'densite-vie', 'voiture garée'],
-  ['densite : marcheur contourne le joueur', 'shared/ambiance.ts', 'const vf = gene && near < 0 ? 0 :', 'const vf = gene ? 0 :', 'densite.test', 'contourné sans contact'],
+  ['densite : marcheur contourne le joueur', 'shared/ambiance.ts', 'if (ah < -R - 0.6 || ah > LOOK + b.r ||', 'if (true || ah > LOOK + b.r ||', 'densite.test', 'contourné sans contact'],
   // t43.mjs → selfie.test.ts
   ['t43 : seul, immobile, dos au lieu', 'shared/comportements/selfie.ts', 'cap: (g, i) => g.fx[i],', 'cap: (g, i) => g.fx[i] + Math.PI,', 'selfie', 'seul'],
   ['t43 : deux photos puis repart', 'shared/comportements/selfie.ts', 'if (g.sn[i] > 1) {', 'if (g.sn[i] > 9) {', 'selfie', 'deux photos'],
@@ -24,8 +24,8 @@ const M = [
   ['t43 : bousculé, la pose cesse', 'shared/comportements/selfie.ts', 'PUSHED = 0.4;', 'PUSHED = 0.9;', 'selfie', 'bousculé'],
   // but.mjs → but.test.ts (déjà là, T51)
   ['but : le groupe bavarde, tourné vers le meneur', 'shared/comportements/groupe.ts', 'SUIT.fh = Math.atan2(L.st.y - s.y, L.st.x - s.x);', 'SUIT.fh = NaN;', 'but.test', 'un groupe s'],
-  ['but : il attend au bord', 'shared/comportements/traverser.ts', 'const SEE = 8, SEE_V = 0.8, ON_ROAD = 3;', 'const SEE = 0, SEE_V = 0, ON_ROAD = 0;', 'but.test', 'il attend au bord'],
-  ['but : voie libre, il traverse en pressant le pas', 'shared/comportements/etat.ts', 'V_HURRY = 1.9;', 'V_HURRY = 1.15;', 'but.test', 'il part dès'],
+  ['but : il attend au bord', 'shared/comportements/traverser.ts', 'SEE_V * m.v)) return false;', 'SEE_V * m.v)) continue;', 'but.test', 'il attend au bord'],
+  ['but : voie libre, il traverse en pressant le pas', 'shared/comportements/etat.ts', 'V_HURRY = 1.9;', 'V_HURRY = 1.15;', 'but.test', 'en pressant le pas'],
   ['but : il regarde un lieu puis repart', 'shared/comportements/regarder.ts', 'kind: K_LOOK, quand: () => true,', 'kind: K_LOOK, quand: () => false,', 'but.test', 'regarde un lieu'],
   // crepes.mjs → crepes.test.ts (déjà là, T26)
   ['crepes : la file se forme, au plus 4', 'shared/comportements/file-crepes.ts', 'export const Q_MAX = 4,', 'export const Q_MAX = 6,', 'crepes.test', 'au plus 4'],
@@ -62,9 +62,8 @@ const M = [
   ['multi : ballon tenu par le serveur', 'server/index.ts', 'const ok = now >= room.bal[i] && (', 'const ok = (', 'relais', 'ballon'],
   ['multi : voiture de la circulation prise', 'server/index.ts', 'a.v < AI_TAKE_V + 0.6', 'a.v < -1', 'relais', 'circulation'],
 ];
-// Survivants connus (21 déc.) : le test vitest existant compare à la constante même qu'on change, ou ne mesure pas ce point ;
-// l'ancien contrôle du navigateur reste donc la seule preuve (PROGRESS.md, T62b). Affichés, sans faire échouer le script.
-const CONNUS = new Set(['densite : marcheur contourne le joueur', 'but : il attend au bord', 'but : voie libre, il traverse en pressant le pas', 'crepes : la file se forme, au plus 4', 'crepes : un promeneur repart crêpe en main', 'ballon : à 10 m, montée lisible', 'ballon : dérive au joystick', 'ballon : redescend seul à 1 m/s, posé', 'ballon : poteau vide puis ballon revenu', 'concert : la foule s\'écarte sans traverser, se referme']);
+// Survivants connus : aucun depuis la reprise des tests tautologiques (T62b, 21 déc.) ; un nouveau survivant fait échouer le script.
+const CONNUS = new Set([]);
 const only = process.argv[2];
 let survived = 0;
 for (const [label, file, from, to, test, pat] of M) {

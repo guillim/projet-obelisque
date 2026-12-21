@@ -2274,3 +2274,13 @@ Anciens contrôles remplacés (prouvés par une mutation) — les scripts resten
 Restent au navigateur (pixels) : budgets, appels de dessin, triangles, planches et vues (densite, concert, voitures, ballon, ouvertures, t43 bras levé à hauteur des yeux et penché du squelette), boutons (BALLON, Monter, geste en vol), pseudo refusé sur l'écran d'accueil, « aucune erreur de page ». Restent au navigateur faute de logique dans `shared/` (colle de `client/src/jeu/`, en réorganisation par T59e) : actions sur les spectateurs et leur retour, voiture qui renverse des spectateurs, garde-fou 200 → 67 → 0 et foule à 60, monter au volant et repartir, pas de voiture en vol, coup puis ballon, prise refusée qui fait lâcher, actions qui font cesser un selfie, joueur qui marche sur un poseur, spectateur promu sans sourire, interpolation à 130 ms et reconnexion automatique de net.ts, écart du câlin à 0,45 m, marcher sur son partenaire, course l'un vers l'autre, promeneur vu loin.
 
 Vérifié : `npm run check -- --fast` (voir rapport). Non lancé : scripts Playwright (densite.mjs pour les pigeons déplacés : même code, non vérifié à l'image), regression.mjs (aucun changement de rendu).
+
+T62b, reprise (21 déc., demande du coordinateur) : les 10 survivants sont tués, `mutants-monde.mjs` donne 45/45 (liste `CONNUS` vide ; un survivant fait de nouveau échouer le script).
+- balloon.test : 10 m mesurés (et ≤ 10 m à chaque pas), montée lisible 1–8 m à 3 s, descente 1,0 m/s, dérive qui atteint plus de 1,45 m/s, ballon revenu à 59–60,1 s (valeurs écrites, plus les constantes).
+- crepes.test : au plus 4 au comptoir et 4 en chemin (valeurs), crêpe en main > 89 s au service et encore > 70 s en repartant.
+- but.test : la mutation « attend au bord » ignore désormais toute voiture (`voieLibre`), celle du pas pressé vise le test qui mesure la vitesse (> 1,7 m/s).
+- concert.test : centres mesurés, ≥ 0,48 m du joueur et ≥ 0,40 m entre spectateurs (les anciens seuils de concert.mjs), au lieu de rayons pris dans `SPEC_R`.
+- densite.test : mutation du regard devant soi (le marcheur ne voit plus les corps) au lieu d'une branche sans effet.
+Ainsi `ballon.mjs`, `crepes.mjs`, `but.mjs` et `concert.mjs` n'ont plus de contrôle de comportement sans remplaçant prouvé ; restent les contrôles d'image et de colle client listés plus haut.
+- `node test/densite.mjs` sur la page de cette branche : 23/23 (dont les 6 contrôles pigeons, après le déplacement dans `shared/pigeons.ts`).
+- `node test/regression.mjs --base-ref=origin/claude/great-faraday-lhth7x --sans-hd` : aucun écart (netteté, couleur, luminance 0,0 sur les vues), aucune erreur de page. Page : 2 546 136 octets contre 2 545 916 pour la base (+220 octets, le module `pigeons.ts` séparé).
