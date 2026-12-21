@@ -2171,3 +2171,5 @@ Constat à la caméra de jeu (îlot, départ, Marine, bordure, trottoir ouest) :
 **Docs remis à jour** : CLAUDE.md §2 (21 déc., 2 542 674 octets, T43 selfies faits, poses T5, T46, T48), §5 (`hug.ts`, `coups.ts`, `finesse.ts`, `prechauffe.ts`), §7 (les deux étapes) ; PLAN « Next » : T42, T44, T46, T48, T50, T51 (×2), T52, T54 retirées (déjà archivées), T12, T33a, T33b, T33d, T33e déplacées dans PLAN-archive avec une ligne dans « Done » ; `checker-merger.md` : `regression --base-ref=<ancienne pointe>` et la planche dans le rapport. `check.mjs` : deux entrées (`regression`, `docs` en rapide).
 
 Vérifié : `npm run check -- --fast` (tsc, vitest 210/210, build 2 542 674 o, docs) et `--only=regression,docs` verts. Non lancé : les autres étapes (aucun code du jeu touché).
+
+Statut de la ligne T58 : `review` (et non `done`) tant que la branche n'est pas fusionnée, puisque `docs.mjs` refuse une ligne finie dans « Next » ; à la fusion, la ligne part dans PLAN-archive.
