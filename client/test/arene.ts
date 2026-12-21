@@ -8,7 +8,7 @@ import { makeWalker } from '@shared/walker';
 import { beginKick, beginPunch, canKick, canPunch, canTake, free, impactLands, stopActing } from '@shared/actor';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
-import { pickTakeTarget, shielded, TAKE_CD, takeable } from '@shared/takedown';
+import { endTake, pickTakeTarget, shielded, TAKE_CD, takeable } from '@shared/takedown';
 import { makeMoves, nextKick, nextPunch, reactOf, type Moves } from '@shared/coups';
 import { A_HUG, A_KICK, A_PUNCH, A_TAKE, makeMind, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, onHugged, onPunched, onTaken, stepMind, type Mind } from '@shared/npc';
 import { befriend, F_GO, F_STAND, FOLLOW, friendOf, provokedBy, rescue, stepFriend, unfriend, type Lead } from '@shared/friend';
@@ -30,6 +30,8 @@ export class Arene {
   impacts: { at: number; from: number; to: number; c: number; kick: boolean }[] = [];
   duos: ArDuo[] = []; hits: Hit[] = []; fired: { t: number; k: number; act: number; to: number }[] = [];
   hugs: { from: number; to: number; t: number }[] = [];
+  /** Fins de prise : instant où l'auteur reprend la main. */
+  ended: { from: number; t: number }[] = [];
   props: Prop[]; discs: Disc[] = [];
   private go: (PedGo | null)[] = []; private hitAt = new Map<string, number>();
   constructor(withProps = true) { this.props = withProps ? makeProps() : []; }
@@ -182,6 +184,6 @@ export class Arene {
   private duoStop(d: ArDuo): void {
     this.duos.splice(this.duos.indexOf(d), 1);
     if (!d.freed) this.duoFree(d);
-    const a = this.peds[d.from]; a.duo = 0; a.lock = 0;
+    endTake(this.peds[d.from]); this.ended.push({ from: d.from, t: this.t });
   }
 }

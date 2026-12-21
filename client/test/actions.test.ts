@@ -116,9 +116,12 @@ describe('prise au sol à deux (takedown.mjs)', () => {
     expect(Math.abs(ok - (TAKE_RISE + TAKE_IMMUNE))).toBeLessThanOrEqual(2 * DT);
     const end = until(A, () => A.peds[me].duo === 0, 8);
     expect(end).toBeGreaterThanOrEqual(0);
-    expect(A.t - d!.t0).toBeGreaterThanOrEqual(duoEndAt(-1) - DT); A.run(TAKE_CD); expect(free(A.peds[me])).toBe(true);
-    Object.assign(A.st(me), { x: X, y: Y, h: 0 }); Object.assign(A.st(p), { x: X + 1, y: Y });
-    expect(A.take(me)).not.toBeNull();
+    expect(A.t - d!.t0).toBeGreaterThanOrEqual(duoEndAt(-1) - DT);
+    // B131 : délai de 5 s compté depuis la fin de la prise ; la cible est de nouveau prenable, l'auteur libre, mais refusé jusque-là
+    A.run(1); Object.assign(A.st(me), { x: X, y: Y, h: 0 }); Object.assign(A.st(p), { x: X + 1, y: Y });
+    expect(free(A.peds[me])).toBe(true); expect(takeable(A.peds[p])).toBe(true); expect(A.take(me)).toBeNull();
+    const again = until(A, () => A.take(me) !== null, TAKE_CD);
+    expect(again).toBeGreaterThan(0); expect(Math.abs(A.t - A.ended[0].t - TAKE_CD)).toBeLessThanOrEqual(DT + 1e-9);
   });
   it('étranglement : refusé avant d\'être au sol, accepté au sol ; trois tapes au sol, puis lâché', () => {
     const { A, me, p } = pair(1.0); const d = A.take(me)!;

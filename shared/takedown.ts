@@ -4,6 +4,7 @@
 import { pickPunchTarget, punchable, punchStep, type PunchTarget } from './punch';
 export { shielded } from './punch';
 import type { Ped } from './peds';
+import { DUO_END_MS } from './duo';
 
 export const TAKE_REACH = 1.3;           // m, d'un centre à l'autre, devant soi (même cône que le coup de poing)
 export const TAKE_CD = 5;                // s entre deux plaquages du même joueur
@@ -32,7 +33,13 @@ export function takeAllowed(a: TakeActor, b: TakeActor, t: number, reach = TAKE_
   return t >= a.takeCd && t >= b.safe && Math.hypot(b.x - a.x, b.y - a.y) <= reach;
 }
 // Le serveur enregistre le plaquage : délai pour l'attaquant, immunité (comptée dès la saisie) pour la cible.
-export function recordTake(a: TakeActor, b: TakeActor, t: number): void { a.takeCd = t + TAKE_CD_NET; b.safe = t + TAKE_SAFE_NET; }
+// Le délai de l'attaquant compte depuis la fin de la prise (B131) : le serveur ne voit que la saisie, il ajoute la prise la plus courte
+// (sans étranglement, TAKE_HOLD_NET) ; avec étranglement la prise dure plus, le serveur reste alors plus large que le jeu.
+export const TAKE_HOLD_NET = DUO_END_MS / 1000;
+export function recordTake(a: TakeActor, b: TakeActor, t: number): void { a.takeCd = t + TAKE_HOLD_NET + TAKE_CD_NET; b.safe = t + TAKE_SAFE_NET; }
+// Fin de la prise pour l'auteur, quel que soit le corps : il reprend la main, et TAKE_CD compte à partir de là (B131 : avant, le délai partait
+// de la saisie et finissait avant la prise, 5,27 s sans étranglement ; il ne se sentait jamais).
+export function endTake(a: Ped): void { a.duo = 0; a.lock = 0; a.tcd = TAKE_CD; }
 
 // Position de l'attaquant au moment de la saisie : il s'avance jusqu'à TAKE_HOLD de la cible s'il en est plus loin.
 export const grabPoint = (ax: number, ay: number, tx: number, ty: number) => punchStep(ax, ay, tx, ty, TAKE_HOLD);

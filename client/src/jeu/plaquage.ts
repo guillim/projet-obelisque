@@ -14,7 +14,7 @@ import { VENDOR } from '@shared/crepes';
 import { ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, type Pose } from '../people';
 import { punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { KICK_IMPACT, KICK_REACH, KICK_STEP } from '@shared/kick';
-import { pickTakeTarget, takeable, TAKE_CD, TAKE_GRAB, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE, TAKE_SAFE_NET } from '@shared/takedown';
+import { endTake, pickTakeTarget, takeable, TAKE_CD, TAKE_GRAB, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE, TAKE_SAFE_NET } from '@shared/takedown';
 import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, takeAnchor, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
 import { releaseAll } from '../input';
 import { thud, slap, smack, tumble, whoosh } from '../audio';
@@ -68,7 +68,7 @@ function duoFreeTarget(d: Duo): void {
 function duoStop(d: Duo): void {
   const k = duos.indexOf(d); if (k >= 0) duos.splice(k, 1);
   if (!d.freed) duoFreeTarget(d);
-  if (isLocalKey(d.from)) { const b = bodyOf(d.from); b.duo = 0; b.lock = 0; }
+  if (isLocalKey(d.from)) endTake(bodyOf(d.from));   // délai compté depuis la fin de la prise (B131)
 }
 // Une voiture de la circulation lancée qui touche l'un des deux corps : la prise s'arrête, les corps simulés ici sont projetés (même code que tout choc).
 // Positions tirées de l'ancrage (identiques sur tous les téléphones, la circulation suit le serveur) : chaque téléphone arrête la prise de son côté.
