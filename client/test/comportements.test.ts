@@ -1,0 +1,122 @@
+// T59c : test « doré » des comportements des promeneurs. Toute la simulation des piétons (buts, promeneurs, esprits et ripostes,
+// amis qui suivent et défendent, riposte des groupes, initiatives spontanées, file du camion à crêpes, circulation) tourne pour plusieurs graines ; une
+// empreinte de l'état est relevée à intervalles réguliers. Les empreintes ont été enregistrées sur la base, AVANT le déplacement du
+// code dans shared/comportements/ : un déplacement pur les laisse identiques au bit près (mêmes tirages, dans le même ordre).
+import { describe, expect, it, vi } from 'vitest';
+import type { Mover } from '@shared/but';
+import type { PedGo } from '@shared/peds';
+import type { Cand } from '@shared/npc';
+import type { Lead } from '@shared/friend';
+
+const DT = 1 / 60, N = 42, AMB = 36, ME = -2;
+
+/** Empreinte FNV-1a 32 bits des bits exacts des nombres. */
+function hasher() {
+  let h = 0x811c9dc5 >>> 0; const f = new Float64Array(1), u = new Uint32Array(f.buffer);
+  const word = (w: number) => { for (let k = 0; k < 4; k++) { h ^= (w >>> (k * 8)) & 255; h = Math.imul(h, 0x01000193) >>> 0; } };
+  return { num(x: number) { f[0] = x; word(u[0]); word(u[1]); }, arr(a: ArrayLike<number>) { for (let k = 0; k < a.length; k++) { f[0] = a[k]; word(u[0]); word(u[1]); } }, get: () => h.toString(16).padStart(8, '0') };
+}
+
+export const ACT = { fire: 0, follow: 0, rally: 0, defend: 0, spont: 0, crossed: 0, looked: 0, selfies: 0, served: 0 };
+/** Modules rechargés pour chaque graine : l'état propre à un module (compteur de la flânerie) repart de zéro, l'empreinte d'une graine ne
+ *  dépend pas des graines tournées avant (vitest -t « graine 1 » donne la même chose que le fichier entier). */
+async function load() {
+  vi.resetModules();
+  return { ...(await import('@shared/but')), ...(await import('@shared/peds')), ...(await import('@shared/npc')), ...(await import('@shared/friend')),
+    ...(await import('@shared/crepes')), ...(await import('@shared/traffic')), ...(await import('@shared/world')) };
+}
+async function run(seed: number, seconds: number): Promise<string[]> {
+  const { makeGoals, stepGoals, knockPed, makePeds, stepPeds, A_HUG, A_KICK, A_PUNCH, A_TAKE, makeMinds, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER,
+    onHugged, onPunched, onTaken, rally, spontaneous, stepMind, befriend, rescue, F_GO, F_STAND, FOLLOW, stepFriend, makeCrepes, seedCrepes, stepCrepes, makeTraffic, stepTraffic, makeProps } = await load();
+  const peds = makePeds(N, 77 + seed), minds = makeMinds(N, 31 + seed), goals = makeGoals(AMB, 5151 + seed), crepes = makeCrepes(AMB, 1337 + seed);
+  const props = makeProps(), ai = makeTraffic(14);
+  minds.forEach((m, i) => { m.g = peds[i].grp; });                                // petits groupes : ils ripostent ensemble (main.ts)
+  seedCrepes(crepes, peds, AMB);
+  const go: (PedGo | null)[] = new Array(N).fill(null), spont = { r: 977 + seed, me: 0 }, cands: Cand[] = [], movers: Mover[] = [];
+  // Le joueur : il marche en rond autour de l'obélisque ; il frappe, plaque et câline des promeneurs à heures fixes
+  const me = { x: 0, y: 12, vx: 0, vy: 0 }, out: string[] = [];
+  const body = (k: number) => (k === ME ? { x: me.x, y: me.y } : peds[k].st);
+  let rs = (seed * 2654435761) >>> 0 || 1; const r = () => (rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const steps = Math.round(seconds / DT);
+  for (let n = 0; n < steps; n++) {
+    const t = n * DT, a = t * 0.05;
+    me.x = 12 * Math.cos(a); me.y = 12 + 12 * Math.sin(a); me.vx = -0.6 * Math.sin(a); me.vy = 0.6 * Math.cos(a);
+    // Circulation (les promeneurs freinent les voitures, comme dans le jeu hors ligne)
+    const folk = [me, ...peds.slice(0, AMB).map(p => p.st)];
+    stepTraffic(ai, [], DT, folk, true);
+    // Actes scriptés : toutes les 3 s le joueur frappe (un membre de groupe une fois sur deux : riposte du groupe), toutes les 11 s il plaque,
+    // toutes les 5 s il câline (un ami de plus) ; toutes les 2 s un promeneur frappe le joueur (ses amis le défendent)
+    if (n % 120 === 60) {
+      // l'agresseur : le promeneur le plus proche du joueur qui n'est pas son ami
+      let k = -1, kd = 1e9; for (let j = 0; j < AMB; j++) { const dd = Math.hypot(peds[j].st.x - me.x, peds[j].st.y - me.y); if (minds[j].fr <= 0 && dd < kd) { kd = dd; k = j; } }
+      if (k >= 0) ACT.defend += rescue(minds, ME, k, j => j !== k && Math.hypot(peds[j].st.x - me.x, peds[j].st.y - me.y) < 14);
+    }
+    if (n % 180 === 90 || n % 660 === 500 || n % 300 === 200) {
+      const grp = peds.filter((q, j) => j < AMB && q.grp >= 0), k0 = Math.floor(r() * AMB), k = n % 360 === 90 && grp.length ? peds.indexOf(grp[k0 % grp.length]) : k0;
+      const p = peds[k], dx = p.st.x - me.x, dy = p.st.y - me.y;
+      if (n % 180 === 90) { onPunched(minds[k], minds, ME, dx, dy, r() < 0.3); p.stag = 0.6; ACT.rally += rally(minds, k, ME, j => Math.hypot(peds[j].st.x - p.st.x, peds[j].st.y - p.st.y) < 10); }
+      else if (n % 660 === 500) { onTaken(minds[k], minds, ME, dx, dy); knockPed(p, dx * 0.5, dy * 0.5); }
+      else { onHugged(minds[k], ME); befriend(minds[k], minds, ME); p.lull = 1.5; }
+    }
+    // Esprits : riposte, poursuite, ami qui suit (comme thinkNpc de main.ts)
+    const lead: Lead = { x: me.x, y: me.y, h: Math.atan2(me.vy, me.vx), v: Math.hypot(me.vx, me.vy), car: false };
+    for (let i = 0; i < N; i++) {
+      const m = minds[i], self = peds[i], ready = self.down <= 0 && self.stag <= 0 && self.lull <= 0;
+      const tgt = m.mode ? { ...body(m.to), ok: true } : null;
+      const res = stepMind(m, minds, self, ready, tgt, DT);
+      const f = m.fr > 0 ? stepFriend(m, self.st, m.fl === ME ? lead : null, res === NPC_NOTHING && m.mode === 0 && ready, DT) : 0;
+      let g: PedGo | null = null;
+      if (res === NPC_NOTHING) { if (f === F_GO) ACT.follow++, g = { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed, sep: true, keep: FOLLOW.keep }; else if (f === F_STAND) g = { dx: 0, dy: 0, speed: 0, fh: FOLLOW.fh }; }
+      else if (res === NPC_STEER) g = { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0 };
+      else if (res === NPC_STAND) g = { dx: 0, dy: 0, speed: 0 };
+      else if (res === NPC_FIRE) {
+        ACT.fire++; mindFired(m); g = { dx: 0, dy: 0, speed: 0 };
+        const to = m.to; if (to >= 0) {
+          const q = peds[to], dx = q.st.x - self.st.x, dy = q.st.y - self.st.y;
+          if (m.act === A_PUNCH || m.act === A_KICK) { onPunched(minds[to], minds, i, dx, dy, false); q.stag = 0.5; }
+          else if (m.act === A_TAKE) { onTaken(minds[to], minds, i, dx, dy); knockPed(q, dx * 0.4, dy * 0.4); }
+          else if (m.act === A_HUG) { onHugged(minds[to], i); q.lull = 1; }
+        }
+      }
+      go[i] = g;
+    }
+    cands.length = 0;
+    for (let i = 0; i < AMB; i++) cands.push({ key: i, x: peds[i].st.x, y: peds[i].st.y, ok: peds[i].down <= 0 && peds[i].stag <= 0 });
+    cands.push({ key: ME, x: me.x, y: me.y, ok: true });
+    if (spontaneous(spont, minds, cands, AMB, k => k === ME, 0.5) >= 0) ACT.spont++;   // tirage à 0,5 s par pas : bien plus d'initiatives qu'en jeu
+    stepCrepes(crepes, peds, AMB, go, n % 1200 < 600 ? me : null, DT, i => minds[i].fr > 0);
+    movers.length = 0; for (const c of ai) movers.push({ x: c.st.x, y: c.st.y, v: Math.hypot(c.st.vx, c.st.vy) });
+    stepGoals(goals, peds, AMB, go, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
+    stepPeds(peds, [{ x: me.x, y: me.y, fast: false }], DT, go, props, AMB, ai.map(c => c.st));
+    // Effets qui s'écoulent (dans le jeu : actor.ts et main.ts)
+    for (const p of peds) { if (p.stag > 0) p.stag = Math.max(0, p.stag - DT); if (p.lull > 0) p.lull = Math.max(0, p.lull - DT); }
+    if ((n + 1) % 600 === 0) {
+      const h = hasher();
+      for (const p of peds) { h.num(p.st.x); h.num(p.st.y); h.num(p.st.vx); h.num(p.st.vy); h.num(p.st.h); h.num(p.down); h.num(p.wait); h.num(p.zone); }
+      for (const m of minds) { h.num(m.mode); h.num(m.act); h.num(m.to); h.num(m.t); h.num(m.cd); h.num(m.r); h.num(m.fr); h.num(m.fl); }
+      h.arr(goals.kind); h.arr(goals.ph); h.arr(goals.cd); h.arr(goals.x); h.arr(goals.sf); h.num(goals.r); h.num(goals.crossed); h.num(goals.looked); h.num(goals.selfies);
+      h.arr(crepes.line); h.arr(crepes.arr); h.num(crepes.r); h.num(crepes.served); h.num(crepes.quit); h.num(spont.r);
+      for (const c of ai) { h.num(c.s); h.num(c.v); }
+      out.push(h.get());
+    }
+  }
+  ACT.crossed += goals.crossed; ACT.looked += goals.looked; ACT.selfies += goals.selfies; ACT.served += crepes.served;
+  return out;
+}
+
+// Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
+const S = 70, GOLD: Record<number, string[]> = {
+  0: ['e5ce31b1', '0a7086fc', '0becdaa9', 'a437843b', '0599b1dd', '4e261e80', 'd77727ec'],
+  1: ['c1881477', '5459dfbd', '38951a92', '2569e1f6', '3c2bbe2b', 'd6b24109', '95d4f669'],
+  2: ['526c453a', 'f2111bb1', 'a9a26092', '63c96f84', '8e6b69b4', '9421113b', '40359f79'],
+};
+
+describe('comportements des promeneurs : simulation inchangée (T59c)', () => {
+  for (const seed of [0, 1, 2]) it(`graine ${seed}, ${S} s`, async () => {
+    const got = await run(seed, S);
+    expect(got).toEqual(GOLD[seed]);
+  }, 60_000);
+  it('la simulation exerce chaque comportement', () => {
+    for (const k of Object.keys(ACT) as (keyof typeof ACT)[]) expect(ACT[k], k).toBeGreaterThan(0);
+  });
+});
