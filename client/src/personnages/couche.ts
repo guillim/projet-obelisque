@@ -1,0 +1,59 @@
+// Couches de pose (T59b) : chaque comportement du corps (allure, appui des pieds, chute, gestes, plaquage, câlin, selfie, ballon,
+// visage) est un fichier de ce dossier qui fabrique une Couche : son état par personne et ses étapes. Le cœur (rendu.ts) range
+// toutes les étapes par ORDRE une fois pour toutes, puis pose() les joue l'une après l'autre pour chaque personne.
+// Ajouter une pose : un fichier qui exporte une FabriqueCouche, et une ligne dans registre.ts (voir CLAUDE.md §4, Personnages).
+import type * as THREE from 'three';
+import type { Melange } from './squelette';
+
+// act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
+// angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
+// loop : boucle du concert jouée à l'arrêt à la place de l'attente (LOOP_*, T24), loopT : avancement dans la boucle (0..1)
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; hugLo?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; hold?: boolean; loop?: number; loopT?: number;
+  /** Selfie (T43) : 1 téléphone en main devant soi, 2 bras levé à bout de bras ; huddle : serré contre qui le tient, à sa droite (1) ou à sa gauche (-1). */
+  selfie?: number; huddle?: number;
+  /** Plaquage au sol à deux (ACT_DUO_*, T28) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip ; aw : poids du geste (élan manqué), absent : 1. */
+  ax?: number; ay?: number; ah?: number; aw?: number }
+
+/** Ce que le cœur partage avec les couches : pose de repos et correction par profil, os de la pose en cours (Q rotations, P positions,
+ *  repère du modèle), mélange de clips, et l'état de rendu lu par le regard et écrit pour le nuanceur (expressions, regard). */
+export interface Noyau {
+  n: number; rest: THREE.Vector3[][]; corr: THREE.Quaternion[][];
+  Q: THREE.Quaternion[]; P: THREE.Vector3[]; mix: Melange;
+  /** image précédente : visible, position au sol (x, z du monde), détaillée */
+  vis: Uint8Array; px: Float32Array; pz: Float32Array; wasNear: Uint8Array;
+  /** visage : poids d'expression (4 par personne), écart du regard (rad), prochain clignement (s) */
+  exw: Float32Array; gaze: Float32Array; nextBlink: Float64Array;
+}
+
+/** Contexte d'une pose : entrées (personne, pose voulue, instant, pas de temps), puis valeurs publiées par les étapes pour les suivantes. */
+export interface Ctx {
+  i: number; q: Pose; t: number; dt: number; fresh: boolean; pf: number; R: THREE.Vector3[]; C: THREE.Quaternion[]; hipH: number; tilt: number;
+  /** lissage exponentiel de taux k sur ce pas (1 pour une personne nouvelle) */
+  ease(k: number): number;
+  /** allure (LISSAGE, ALLURE) : vitesse lissée, part du mouvement (0 arrêt, 1 en marche) */
+  sp: number; move: number;
+  /** câlin (LISSAGE) : part du câlin, part « bercé » brute et poids de la boucle bercée */
+  calin: number; berceA: number; berce: number;
+  /** ballon (LISSAGE) : part « pendu » */
+  pendu: number;
+  /** chute : état (0 debout, 1 tombe, 2 se relève ; image précédente jusqu'à CHUTE), avancement du relevé, part « au sol » (CHUTE) */
+  tombe: number; releve: number; sol: number;
+  /** plaquage (PRISE) et gestes (GESTE) : prise au sol en cours, son poids, part « posé par l'os le plus bas », poids des jambes du geste */
+  duo: boolean; dw: number; fall: number; legA: number;
+  /** virage (VIRAGE) : inclinaison latérale, tangage, part de course */
+  lean: number; pitch: number; rk: number;
+  /** appui (APPUI) : part « posé au sol » ; cap de la racine (CAP) */
+  gs: number; rh: number;
+}
+export interface Etape { ordre: number; run(c: Ctx): void }
+export interface Couche { etapes: Etape[]; /** tests : fixe le cycle de pas et, si donné, l'avancement du relevé */ debug?(i: number, cycle: number, up?: number): void }
+export type FabriqueCouche = (k: Noyau) => Couche;
+
+/** Ordre des étapes dans pose() (le cœur prend les siennes entre elles : REMISE, NORMALISE, REPOS, APPUI, SONDE, RACINE). */
+export const ORDRE = {
+  LISSAGE: 10, LECTURE: 15, VISAGE: 20, ALLURE: 30, CHUTE: 40,
+  REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59,
+  PRISE: 70, GESTE: 72, REPOS: 80,
+  CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100,
+  APPUI: 110, PIEDS: 112, SONDE: 114, CAP: 116, RACINE: 120,
+} as const;
