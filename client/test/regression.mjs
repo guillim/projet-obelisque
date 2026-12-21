@@ -28,25 +28,37 @@ const sha256 = f => crypto.createHash('sha256').update(fs.readFileSync(f)).diges
 // Seuils (bruit mesuré d'une page contre elle-même : PROGRESS T58)
 const PERTE_NETTETE = 0.08, ECART_CANAL = 1.5, ECART_LUMA = 1.0;
 
-// ---- page de référence
+// ---- page de référence. Cache : un dossier par commit ($REGRESSION_CACHE/<sha>/dist), les 5 plus récents gardés ; construction dans
+// un worktree et un dossier temporaires propres à ce processus, puis renommage atomique (deux exécutions en parallèle ne se gênent pas)
+function nettoyer(cache) {
+  const vieux = Date.now() - 30 * 60e3;   // restes d'une construction tuée (une construction dure ~25 s)
+  for (const d of fs.readdirSync(cache)) { const f = path.join(cache, d);
+    if (/^(wt-|.*\.part-)/.test(d) && fs.statSync(f).mtimeMs < vieux) fs.rmSync(f, { recursive: true, force: true }); }
+  try { git('worktree', 'prune'); } catch { /* rien à élaguer */ }
+  const shas = fs.readdirSync(cache).filter(d => /^[0-9a-f]{40}$/.test(d)).map(d => [d, fs.statSync(path.join(cache, d)).mtimeMs]).sort((u, v) => v[1] - u[1]);
+  for (const [d] of shas.slice(5)) fs.rmSync(path.join(cache, d), { recursive: true, force: true });
+}
 function reference() {
   if (typeof opt.base === 'string') return { html: path.resolve(opt.base), nom: path.basename(path.dirname(path.resolve(opt.base))) + '/' + path.basename(opt.base) };
   const ref = typeof opt['base-ref'] === 'string' ? opt['base-ref'] : git('merge-base', 'HEAD', 'origin/claude/great-faraday-lhth7x');
   const sha = git('rev-parse', ref + '^{commit}'), cache = process.env.REGRESSION_CACHE || path.join(os.tmpdir(), 'obelisque-regression');
-  const dist = path.join(cache, sha, 'dist');
+  fs.mkdirSync(cache, { recursive: true }); nettoyer(cache);
+  const dir = path.join(cache, sha), dist = path.join(dir, 'dist');
   if (!fs.existsSync(path.join(dist, 'index.html'))) {
     console.log(`construction de la référence ${sha.slice(0, 7)} (${ref}) dans ${cache}`);
-    fs.mkdirSync(cache, { recursive: true });
-    const wt = fs.mkdtempSync(path.join(cache, 'wt-'));
+    const wt = fs.mkdtempSync(path.join(cache, 'wt-')), tmp = `${dir}.part-${process.pid}`;
     try {
       git('worktree', 'add', '--detach', wt, sha);
       fs.symlinkSync(fs.realpathSync(path.join(CLIENT, 'node_modules')), path.join(wt, 'client', 'node_modules'));
       execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], { cwd: path.join(wt, 'client'), stdio: 'inherit' });
-      const tmp = path.join(cache, sha + '.part'); fs.rmSync(tmp, { recursive: true, force: true });
       fs.cpSync(path.join(wt, 'client', 'dist'), path.join(tmp, 'dist'), { recursive: true });
-      fs.rmSync(path.join(cache, sha), { recursive: true, force: true }); fs.renameSync(tmp, path.join(cache, sha));
-    } finally { try { git('worktree', 'remove', '--force', wt); } catch { fs.rmSync(wt, { recursive: true, force: true }); git('worktree', 'prune'); } }
+      try { fs.renameSync(tmp, dir); } catch { if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error('référence non posée : ' + dir); }   // une autre exécution l'a posée
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+      try { git('worktree', 'remove', '--force', wt); } catch { fs.rmSync(wt, { recursive: true, force: true }); git('worktree', 'prune'); }
+    }
   }
+  const t = new Date(); fs.utimesSync(dir, t, t);   // le plus récent utilisé reste dans le cache
   return { html: path.join(dist, 'index.html'), nom: `${ref} (${sha.slice(0, 7)})` };
 }
 const base = reference(), cur = { html: path.resolve(typeof opt.cur === 'string' ? opt.cur : path.join(CLIENT, 'dist', 'index.html')), nom: 'page courante' };
@@ -60,18 +72,21 @@ const srv = http.createServer((q, r) => {
   if (!f || !f.startsWith(racines[k]) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; }
   r.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r);
 });
-const PORT = +(process.env.REG_PORT || 2658);
-await new Promise((ok, ko) => { srv.once('error', ko); srv.listen(PORT, '127.0.0.1', ok); });
+await new Promise((ok, ko) => { srv.once('error', ko); srv.listen(+(process.env.REG_PORT || 0), '127.0.0.1', ok); });   // port libre par défaut
+const PORT = srv.address().port;
 
-// ---- vues : [x, y, cap] caméra du jeu derrière le marcheur ; 7 nombres : caméra fixe (x, y, h, cible x, y, h, champ) ;
-// bandes de sol [x0, x1, y0, y1] en fractions de l'image (origine en haut à gauche), choisies là où il n'y a que du sol
+// ---- vues : [x, y, cap] caméra du jeu derrière le marcheur ; 7 nombres : caméra fixe (x, y, h, cible x, y, h, champ).
+// Zones de sol mesurées : pixels dont le rayon touche le sol (y = 0) à une distance horizontale de la caméra dans `d` (m), entre
+// les fractions de largeur `x` ; `c` + `r` : en plus, à une distance du point c (coordonnées de la simulation) dans r (couronne)
+const Z = (d0, d1) => ({ d: [d0, d1], x: [0.1, 0.9] }), LOIN = [Z(10, 17), Z(17, 25)];
+const COURONNE = { d: [2, 30], x: [0, 1], c: [0.32, 63.26], r: [8.2, 12.2] };   // pavés autour de la fontaine nord (bassin r 7,72, couronne +4,8)
 const VUES = {
-  depart: { v: [24.5, -45, 2.3], sol: [[0.05, 0.95, 0.80, 0.97], [0.15, 0.85, 0.66, 0.78]] },
-  'ile-oeil': { v: [-6, -34, 1.2], sol: [[0.05, 0.95, 0.80, 0.97], [0.15, 0.85, 0.66, 0.78]] },
-  marine: { v: [92, 148, 2.6], sol: [[0.05, 0.95, 0.80, 0.97], [0.15, 0.85, 0.66, 0.78]] },
-  'fontaine-paves': { v: [5, 56.5, 2.2], sol: [[0.05, 0.95, 0.80, 0.97], [0.15, 0.85, 0.66, 0.78]] },
-  oblique: { v: [-40, 24, 75, 5, 0, 0, 50], sol: [[0.05, 0.95, 0.75, 0.97], [0.2, 0.8, 0.5, 0.7]] },
-  jardins: { v: [-103, 70, 3.0], sol: [[0.05, 0.95, 0.80, 0.97], [0.15, 0.85, 0.66, 0.78]] },
+  depart: { v: [24.5, -45, 2.3], sol: [Z(10, 25), Z(25, 45)] },   // vue témoin : le paquet du 20 déc. ne changeait pas ce sol (écart nul)
+  'ile-oeil': { v: [-6, -34, 1.2], sol: LOIN },
+  marine: { v: [92, 148, 2.6], sol: LOIN },
+  'fontaine-paves': { v: [5, 56.5, 2.2], sol: [COURONNE, Z(10, 25)] },
+  oblique: { v: [-30, 10, 10, -10, 22, 0, 55], sol: LOIN },   // hauteur d'un ballon (10 m), en biais vers l'obélisque
+  jardins: { v: [-103, 70, 3.0], sol: LOIN },
 };
 const T = 1e6, PAS = 40, SEED = 12345;
 
@@ -81,8 +96,8 @@ async function rendre(k) {
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   await ctx.addInitScript(s => { let a = s >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, SEED);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(`${k}: ${e.message}`));
-  await p.goto(`http://127.0.0.1:${PORT}/${k}/${pages[k]}${opt['sans-hd'] ? '' : '?hd=1'}#test`);
-  await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
+  await p.goto(`http://127.0.0.1:${PORT}/${k}/${pages[k]}${opt['sans-hd'] ? '' : '?hd=1'}#test`, { timeout: 240000 });
+  await p.waitForFunction(() => window.__game, null, { timeout: 240000 });
   await p.evaluate(() => Promise.all([window.__game.world?.ready, window.__game.people?.ready]));
   const hd = await p.waitForFunction(() => { const h = window.__game.hd, e = h && h.etat(); return !e ? 'sans objet' : e.etat === 'ignore' || e.raison ? `${e.etat} ${e.raison}` : e.poses.length === (h.n ?? 2) ? 'posé' : false; }, null, { timeout: 90000 }).then(h => h.jsonValue(), () => 'délai');
   await p.waitForTimeout(1500);
@@ -106,16 +121,26 @@ async function rendre(k) {
     // mesures : luminance (ligne 0 en haut), couleur moyenne, variance du laplacien par bande
     const { W, H, px } = m, L = new Float32Array(W * H), moy = [0, 0, 0];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = ((H - 1 - y) * W + x) * 4; L[y * W + x] = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; moy[0] += px[i]; moy[1] += px[i + 1]; moy[2] += px[i + 2]; }
-    const nettete = sol.map(([x0, x1, y0, y1]) => { let s = 0, s2 = 0, n = 0;
-      for (let y = Math.max(1, Math.round(y0 * H)); y < Math.min(H - 1, Math.round(y1 * H)); y++) for (let x = Math.max(1, Math.round(x0 * W)); x < Math.min(W - 1, Math.round(x1 * W)); x++) {
-        const k = y * W + x, l = 4 * L[k] - L[k - 1] - L[k + 1] - L[k - W] - L[k + W]; s += l; s2 += l * l; n++; }
-      return s2 / n - (s / n) ** 2; });
+    // masque des zones : rayon de chaque pixel par interpolation des coins du plan lointain (linéaire en perspective)
+    const V3 = c.position.constructor, coin = (x, y) => new V3(x, y, 1).unproject(c), c00 = coin(-1, 1), c10 = coin(1, 1), c01 = coin(-1, -1);
+    const zones = sol.map(z => { const M = new Uint8Array(W * H);
+      for (let y = 1; y < H - 1; y++) for (let x = Math.max(1, Math.round(z.x[0] * W)); x < Math.min(W - 1, Math.round(z.x[1] * W)); x++) {
+        const u = (x + 0.5) / W, v = (y + 0.5) / H, dy = c00.y + (c10.y - c00.y) * u + (c01.y - c00.y) * v - pos[1]; if (dy >= 0) continue;
+        const t = -pos[1] / dy, gx = pos[0] + (c00.x + (c10.x - c00.x) * u + (c01.x - c00.x) * v - pos[0]) * t, gz = pos[2] + (c00.z + (c10.z - c00.z) * u + (c01.z - c00.z) * v - pos[2]) * t;
+        const d = Math.hypot(gx - pos[0], gz - pos[2]); if (d < z.d[0] || d > z.d[1]) continue;
+        if (z.c) { const r = Math.hypot(gx - z.c[0], -gz - z.c[1]); if (r < z.r[0] || r > z.r[1]) continue; }
+        M[y * W + x] = 1; }
+      return M; });
+    const nettete = zones.map(M => { let s = 0, s2 = 0, n = 0;
+      for (let k = 0; k < M.length; k++) if (M[k]) { const l = 4 * L[k] - L[k - 1] - L[k + 1] - L[k - W] - L[k + W]; s += l; s2 += l * l; n++; }
+      return n > 2000 ? s2 / n - (s / n) ** 2 : NaN; });   // moins de 2 000 pixels : zone absente de l'image (NaN = échec)
     let luma = 0; for (const l of L) luma += l;
     const img = (q, cadre) => { const cv = document.createElement('canvas'); cv.width = q.W; cv.height = q.H; const cx = cv.getContext('2d'), d = cx.createImageData(q.W, q.H);
       for (let y = 0; y < q.H; y++) d.data.set(q.px.subarray((q.H - 1 - y) * q.W * 4, (q.H - y) * q.W * 4), y * q.W * 4);
-      cx.putImageData(d, 0, 0); if (cadre) { cx.strokeStyle = '#0f0'; cx.lineWidth = 3; for (const [x0, x1, y0, y1] of cadre) cx.strokeRect(x0 * q.W, y0 * q.H, (x1 - x0) * q.W, (y1 - y0) * q.H); }
+      if (cadre) for (const [z, M] of cadre.entries()) for (let k = 0; k < M.length; k++) if (M[k]) { const i = k * 4; d.data[i + (z ? 2 : 1)] = Math.min(255, d.data[i + (z ? 2 : 1)] + 90); }   // zone 1 en vert, zone 2 en bleu
+      cx.putImageData(d, 0, 0);
       return cv.toDataURL('image/png'); };
-    return { nettete, moy: moy.map(c => c / (W * H)), luma: luma / (W * H), vue: img(vue), mesure: img(m, sol) };
+    return { nettete, moy: moy.map(c => c / (W * H)), luma: luma / (W * H), vue: img(vue), mesure: img(m, zones) };
   }, [v, sol, T, PAS]);
   await ctx.close(); return { hd, out };
 }
@@ -129,7 +154,7 @@ for (const n of Object.keys(VUES)) {
   const net = a.nettete.map((x, i) => bb.nettete[i] / x - 1), dc = bb.moy.map((c, i) => c - a.moy[i]), dl = bb.luma - a.luma;
   const l = `${n.padEnd(15)} netteté ${net.map(x => (x * 100).toFixed(1).padStart(6) + ' %').join(' ')}  couleur ${dc.map(x => x.toFixed(2).padStart(6)).join(' ')}  luminance ${dl.toFixed(2).padStart(6)}  (réf. ${a.nettete.map(x => x.toFixed(0)).join('/')}, luma ${a.luma.toFixed(1)})`;
   lignes.push(l); console.log(l);
-  net.forEach((x, i) => { if (x < -PERTE_NETTETE) ecarts.push(`${n} bande ${i + 1} netteté ${(x * 100).toFixed(1)} %`); });
+  net.forEach((x, i) => { if (!(x >= -PERTE_NETTETE)) ecarts.push(`${n} bande ${i + 1} netteté ${(x * 100).toFixed(1)} %`); });
   dc.forEach((x, i) => { if (Math.abs(x) > ECART_CANAL) ecarts.push(`${n} ${'RVB'[i]} ${x.toFixed(2)}`); });
   if (Math.abs(dl) > ECART_LUMA) ecarts.push(`${n} luminance ${dl.toFixed(2)}`);
 }
@@ -153,7 +178,7 @@ await pg.evaluate(async ([rangs, lignes, titre]) => {
     const lab = document.createElement('div'); lab.style.cssText = 'padding:2px 4px;font:12px monospace;white-space:pre'; lab.textContent = lignes[k];
     g.appendChild(lab); g.appendChild(row);
   }
-}, [rangs, lignes, `avant : ${base.nom} | après : ${cur.nom} | écart ×8 | image de mesure (référence, bandes de sol en vert)`]);
+}, [rangs, lignes, `avant : ${base.nom} | après : ${cur.nom} | écart ×8 | image de mesure (référence ; zones de sol : 1 en vert, 2 en bleu)`]);
 const sz = await pg.evaluate(() => { const r = document.getElementById('g').getBoundingClientRect(); return [Math.ceil(r.width), Math.ceil(r.height)]; });
 await pg.setViewportSize({ width: sz[0], height: sz[1] });
 const planche = path.join(OUT, 'planche.jpg');

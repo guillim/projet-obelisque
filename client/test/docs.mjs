@@ -23,10 +23,13 @@ const GENERES = /(^|\/)(humans|anim|crowd|far|map|marks|furniture)-data\.ts$/;
 
 // ---- 1. PLAN.md « Next »
 { const plan = lire('PLAN.md').split('\n'), s = plan.findIndex(l => /^## Next\b/.test(l)), e = plan.findIndex((l, i) => i > s && /^## /.test(l));
-  const archives = new Set([...lire('PLAN-archive.md').matchAll(/^\| (T\w+) \|/gm)].map(m => m[1])), mauvais = [];
-  for (const l of plan.slice(s, e)) { const m = l.match(/^\| (T\w+) \|/); if (!m) continue;
-    const statut = l.split('|')[3].trim().toLowerCase();
-    if (/^(done|merged|dropped)/.test(statut)) mauvais.push(`${m[1]} (${statut.slice(0, 20)})`); else if (archives.has(m[1])) mauvais.push(`${m[1]} (déjà archivée)`); }
+  const archives = new Set([...lire('PLAN-archive.md').matchAll(/^\|\s*\**(T\w+?)\**\s*\|/gm)].map(m => m[1].toUpperCase())), mauvais = [];
+  const norme = t => t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[*_`~]/g, '').trim().toLowerCase();
+  for (const l of plan.slice(s, e)) {
+    const cel = l.split(/(?<!\\)\|/).slice(1, -1).map(c => c.trim()), id = norme(cel[0] ?? '');   // `\|` dans une cellule n'est pas un séparateur
+    if (!/^t\w+$/.test(id)) continue;
+    const ID = id.toUpperCase(), statut = norme(cel[2] ?? '');
+    if (/^(done|merged|dropped|termine|fini|fusionne|abandonne)/.test(statut)) mauvais.push(`${ID} (${statut.slice(0, 20)})`); else if (archives.has(ID)) mauvais.push(`${ID} (déjà archivée)`); }
   check('PLAN.md « Next » sans tâche finie ni archivée', s >= 0 && mauvais.length === 0, mauvais.join(', ')); }
 
 // ---- 2. CLAUDE.md §5 ↔ fichiers .ts
@@ -40,31 +43,37 @@ const GENERES = /(^|\/)(humans|anim|crowd|far|map|marks|furniture)-data\.ts$/;
 
 // ---- 3. instructions avalées par un commentaire `//`
 // Seuls les commentaires de fin de ligne (du code avant `//`) comptent : c'est ainsi qu'une instruction ajoutée en bout de ligne
-// disparaît. Le commentaire commence au premier `//` hors chaîne ('…', "…", `…`) et hors adresse (`://`). Il « avale du code » s'il contient
-// une instruction JavaScript reconnaissable : mot-clé de déclaration ou de contrôle suivi de code, appel suivi de `;`, accès
-// `window.`/`document.`/`await`, ou `p.`, `g.` suivi d'un appel. Zéro faux positif sur le dépôt (vérifié à l'écriture de T58).
+// disparaît. Le commentaire commence au premier `//` hors chaîne ('…', "…", `…`), hors expression régulière (/…/) et hors
+// adresse (`://`). Les passages entre accents graves y sont ignorés (références au code dans la prose). Il « avale du code » s'il
+// contient un appel de membre collé (`g.step(10)`), une affectation à un membre ou à un indice (`g.goals.cd[0] = 600`), `await x`,
+// une déclaration (`const`, `let`, `var`, `return`, `throw`) en tête ou après `;`, ou un appel sur `window`/`document`/`process`.
 const CODE = [
-  /(^|;\s*)(await|const|let|var|return|throw)\s+[\w$[{(.]/,
-  /(^|;\s*)(if|for|while)\s*\(.*\)\s*[{\w]/,
-  /\b(window|document|process)\.\w+(\.\w+)*\s*\(/,
-  /[\w$\]]\(.*\);/,
-  /\bawait\s+[\w$.]+\(/,
-  /\b[\w$]+(\.[\w$]+)+\s*=\s*[^=>\s][^;]*\S;/,
+  /\b[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+\(/,
+  /\b[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*|\[[^\]\s]*\])+\s*=(?![=>])\s*[\w$'"`([{-]/,
+  /\bawait\s+[A-Za-z_$]/,
+  /(^|;\s*)(const|let|var|return|throw)\s+[A-Za-z_$[{]/,
+  /\b(window|document|process)\.\w+/,
 ];
 function commentaire(l) {
-  let q = null;
+  let q = null, prec = '';
   for (let i = 0; i < l.length; i++) { const c = l[i];
-    if (q) { if (c === '\\') i++; else if (c === q) q = null; continue; }
+    if (q) { if (c === '\\') i++; else if (c === q) { q = null; prec = c; } continue; }
     if (c === "'" || c === '"' || c === '`') { q = c; continue; }
     if (c === '/' && l[i + 1] === '/' && l[i - 1] !== ':') return l.slice(0, i).trim() ? l.slice(i + 2) : null;   // commentaire de fin de ligne seulement
-    if (c === '/' && l[i + 1] === '*') { const f = l.indexOf('*/', i + 2); if (f < 0) return null; i = f + 1; } }
+    if (c === '/' && l[i + 1] === '*') { const f = l.indexOf('*/', i + 2); if (f < 0) return null; i = f + 1; continue; }
+    if (c === '/' && (prec === '' || '(,=:[!&|?{};+-*%<>~^'.includes(prec))) {   // expression régulière : jusqu'au / fermant
+      let cl = false; for (i++; i < l.length; i++) { const d = l[i]; if (d === '\\') i++; else if (d === '[') cl = true; else if (d === ']') cl = false; else if (d === '/' && !cl) break; }
+      prec = '/'; continue; }
+    if (!/\s/.test(c)) prec = c; }
   return null;
 }
-const avale = l => { const c = commentaire(l); return c !== null && CODE.some(r => r.test(c.trim())); };
-// les deux cas réels de décembre (anim.mjs, a834d60 ; but.mjs, 56d0178) doivent être pris, sinon l'heuristique est trop lâche
-const CAS = ["await p.goto('file://' + f + '#test');   // page à mesurer en argument (avant/après) await p.waitForFunction(() => window.__game);",
-  'const G2 = await p.evaluate(() => { const g = window.__game; g.goals.cd[0] = 600;   // pas de selfie (T43) en cours L.st.x = 14; L.st.y = -30; L.wait = 40;'];
-check('l\'heuristique prend les deux cas réels de décembre', CAS.every(avale));
+const avale = l => { const c = commentaire(l); if (c === null) return false; const t = c.replace(/`[^`]*`/g, ' ').trim(); return CODE.some(r => r.test(t)); };
+// cas réels de décembre (anim.mjs, a834d60 ; but.mjs, 56d0178) et cas de la relecture : pris ; prose et expressions régulières : non
+const PRIS = ["await p.goto('file://' + f + '#test');   // page à mesurer en argument (avant/après) await p.waitForFunction(() => window.__game);",
+  'const G2 = await p.evaluate(() => { const g = window.__game; g.goals.cd[0] = 600;   // pas de selfie (T43) en cours L.st.x = 14; L.st.y = -30; L.wait = 40;',
+  'x();   // voir g.step(10)', 'a = 1;   // g.goals.cd[0] = 600'];
+const LIBRES = ['x();   // appelle bar(); ensuite', 'x();   // p. ex. f(x);', "const r = s.replace(/\\/\\//g, '');", 'y = 2;   // le `g.step(1)` du test, rm.z vaut 1 ; ok'];
+check('l\'heuristique prend les cas réels et ceux de la relecture, pas la prose', PRIS.every(avale) && !LIBRES.some(avale), JSON.stringify({ manques: PRIS.filter(l => !avale(l)), faux: LIBRES.filter(avale) }));
 { const fichiers = git('ls-files', '*.ts', '*.mjs', '*.js').split('\n').filter(f => f && !GENERES.test(f) && !f.includes('node_modules/'));
   const prises = [];
   for (const f of fichiers) lire(f).split('\n').forEach((l, i) => { if (avale(l)) prises.push(`${f}:${i + 1}: //${commentaire(l).slice(0, 90)}`); });
@@ -82,7 +91,7 @@ function interdit(texte) {
 { const touches = [];
   for (const f of git('ls-files').split('\n').filter(Boolean)) {
     if (interdit(f)) { touches.push(f + ' (nom)'); continue; }
-    if (GENERES.test(f) || f.endsWith('.ktx2.txt')) continue;   // données encodées (base64) : des mots de 3 lettres y tombent au hasard
+    if (GENERES.test(f) || f.endsWith('.ktx2.txt')) continue;   // données encodées (base64)
     let buf; try { buf = fs.readFileSync(path.join(TOP, f)); } catch { continue; }
     if (buf.length > 4e6 || buf.subarray(0, 8000).includes(0)) continue;   // binaires et grosses données encodées
     if (interdit(buf.toString('utf8'))) touches.push(f);
