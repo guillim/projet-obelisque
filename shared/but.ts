@@ -56,9 +56,9 @@ export interface Goals {
   n: number; rt: Uint8Array; hold: Float32Array; kind: Uint8Array; ph: Uint8Array; t: Float32Array; cd: Float32Array; stuck: Float32Array; clear: Float32Array;
   x: Float32Array; y: Float32Array; fx: Float32Array; fy: Float32Array; cr: Int16Array; ex: Float32Array; ey: Float32Array; ez: Int16Array;
   gos: PedGo[]; r: number; crossed: number; looked: number;
-  /** Selfie (T43) : étape lue par le rendu (0 rien, 1 téléphone en main, 2 bras levé) ; hd : serré contre qui le tient (1 il est à sa droite, -1 à sa gauche) ;
+  /** Selfie (T43) : étape lue par le rendu (0 rien, 1 téléphone en main, 2 bras levé) ; hd : serré contre qui le tient (1 il est à sa droite, -1 à sa gauche) ; hs : côté choisi par un voisin (1 à gauche du meneur) ;
    *  sn : photos prévues (1 ou 2), sa : durée d'une pose (s) ; selfies : selfies menés jusqu'au bout. */
-  sf: Uint8Array; hd: Int8Array; sn: Uint8Array; sa: Float32Array; selfies: number;
+  sf: Uint8Array; hd: Int8Array; hs: Int8Array; sn: Uint8Array; sa: Float32Array; selfies: number;
   /** false : pas de selfie (tests qui isolent les autres buts). */
   selfie: boolean;
 }
@@ -66,7 +66,7 @@ export function makeGoals(n: number, seed = 5151): Goals {
   const f = () => new Float32Array(n);
   return { n, rt: new Uint8Array(n), hold: f(), kind: new Uint8Array(n), ph: new Uint8Array(n), t: f(), cd: new Float32Array(n).map((_, i) => 4 + (i * 7 % 11)), stuck: f(), clear: f(), x: f(), y: f(), fx: f(), fy: f(), cr: new Int16Array(n), ex: f(), ey: f(), ez: new Int16Array(n),
     gos: Array.from({ length: n }, () => ({ dx: 0, dy: 0, speed: 0, sep: true, keep: true })), r: seed >>> 0 || 1, crossed: 0, looked: 0,
-    sf: new Uint8Array(n), hd: new Int8Array(n), sn: new Uint8Array(n), sa: f(), selfies: 0, selfie: true };
+    sf: new Uint8Array(n), hd: new Int8Array(n), hs: new Int8Array(n), sn: new Uint8Array(n), sa: f(), selfies: 0, selfie: true };
 }
 const rnd = (g: Goals) => (g.r = (g.r * 1664525 + 1013904223) >>> 0) / 4294967296;
 /** Corps qui compte pour qui traverse : position et vitesse (m/s). */
@@ -138,6 +138,7 @@ function beginSelfie(g: Goals, peds: Ped[], i: number): boolean {
   }
   if (!pts.length) return false;
   const c = pts[Math.floor(rnd(g) * pts.length)];
+  for (let j = 0; j < peds.length; j++) if (peds[j].lead === i) g.hs[j] = 0;           // les voisins choisiront leur côté à l'arrivée
   g.kind[i] = K_SELFIE; g.ph[i] = P_WALK; g.x[i] = c[0]; g.y[i] = c[1]; g.fx[i] = c[2]; g.t[i] = 0; g.stuck[i] = 0;
   g.sn[i] = rnd(g) < 0.4 ? 2 : 1; g.sa[i] = 2.6 + rnd(g) * 1.6;
   return true;
@@ -158,7 +159,6 @@ function begin(g: Goals, peds: Ped[], i: number): void {
       return;
     }
   }
-  if (u < 0.6 && beginSelfie(g, peds, i)) return;                                // selfie (T43), pris sur la part des regards
   // Regarder : le concert (depuis la zone qui le borde) ou un monument à moins de 40 m, en gardant ses distances
   const z = PED_ZONES[p.zone], pts: { x: number; y: number; fx: number; fy: number; dwell: number }[] = [];
   if (u < 0.7) {
@@ -172,6 +172,8 @@ function begin(g: Goals, peds: Ped[], i: number): void {
     if (x >= z[0] && x <= z[1] && y >= z[2] && y <= z[3]) pts.push({ x, y, fx: m.x, fy: m.y, dwell: 8 + rnd(g) * 17 });
   }
   if (!pts.length) { g.cd[i] = 5 + rnd(g) * 10; return; }
+  if (u < 0.6 && beginSelfie(g, peds, i)) return;                                // selfie (T43) : seulement à la place d'un regard possible (sinon il
+                                                                                  // remplacerait l'échec suivi d'un nouveau tirage, qui mène souvent à une traversée)
   const c = pts[Math.floor(rnd(g) * pts.length)], w = makeWalker(c.x, c.y, 0); collideStatics(w);
   if (Math.hypot(w.x - c.x, w.y - c.y) > 0.02) { g.cd[i] = 3; return; }
   g.kind[i] = K_LOOK; g.ph[i] = P_WALK; g.x[i] = c.x; g.y[i] = c.y; g.fx[i] = c.fx; g.fy[i] = c.fy; g.t[i] = c.dwell; g.stuck[i] = 0;
@@ -197,7 +199,7 @@ export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | nul
     if (g.cd[i] > 0) g.cd[i] = Math.max(0, g.cd[i] - dt);
     const libre = i < shown && !go[i] && !busy?.(i) && (calm(p, i) || g.selfie && leader(p, i) && steady(p, i));
     if (g.kind[i] === K_NONE) {
-      if (libre && onRoad(s.x, s.y)) retreat(g, i, p);                              // sur la chaussée sans but (lâché, projeté) : il gagne un trottoir
+      if (libre && calm(p, i) && onRoad(s.x, s.y)) retreat(g, i, p);                            // seul, sur la chaussée sans but (lâché, projeté) : il gagne un trottoir (un groupe suit son meneur)
       else { if (!libre || g.cd[i] > 0) continue; begin(g, peds, i); if (g.kind[i] === K_NONE) continue; }
     } else if (!libre) { if (g.kind[i] !== K_RETREAT) drop(g, i, p, 8 + rnd(g) * 8); continue; }   // interrompu : il agit, tombe, titube, est câliné, pris ailleurs ou masqué
     if (g.kind[i] === K_RETREAT) { stepRetreat(g, i, p, go, movers, dt); continue; }               // interrompu : il agit, tombe, titube, est câliné, pris ailleurs ou masqué
@@ -234,11 +236,15 @@ export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | nul
 }
 /** Selfie de groupe : chaque voisin du meneur i, debout, libre et à moins de 4 m, vient se serrer à côté de lui, tourné comme lui. */
 function huddle(g: Goals, peds: Ped[], i: number, shown: number, go: (PedGo | null)[], busy?: (i: number) => boolean): void {
+  let taken = 0;
   for (let j = 0; j < shown; j++) {
     const q = peds[j]; if (q.lead !== i || go[j] || busy?.(j) || !steady(q, j)) continue;
-    const sd = q.slot > 0 ? 1 : -1, [hx, hy] = huddleAt(g.x[i], g.y[i], g.fx[i], sd), dx = hx - q.st.x, dy = hy - q.st.y, d = Math.hypot(dx, dy);
     if (Math.hypot(q.st.x - peds[i].st.x, q.st.y - peds[i].st.y) > 4) continue;
-    const o = g.gos[j]; o.dx = d > 0.01 ? dx / d : 0; o.dy = d > 0.01 ? dy / d : 0; o.speed = d > 0.12 ? Math.min(1.2, 0.3 + d * 1.5) : 0; o.fh = g.fx[i]; o.keep = true; o.sep = false; go[j] = o;
-    if (d < 0.3) g.hd[j] = -sd;                                                    // serré : il penche vers le meneur (de l'autre côté de sa place)
+    // Côté (1 : à gauche du meneur tourné vers fh) : choisi une fois, celui où le voisin se trouve déjà ; l'autre voisin prend l'autre côté
+    if (!g.hs[j]) { const lat = (q.st.y - g.y[i]) * Math.cos(g.fx[i]) - (q.st.x - g.x[i]) * Math.sin(g.fx[i]); g.hs[j] = taken === 0 ? (lat >= 0 ? 1 : -1) : -taken; }
+    const sd = g.hs[j]; taken = sd;
+    const [hx, hy] = huddleAt(g.x[i], g.y[i], g.fx[i], sd), dx = hx - q.st.x, dy = hy - q.st.y, d = Math.hypot(dx, dy);
+    const o = g.gos[j]; o.dx = d > 0.01 ? dx / d : 0; o.dy = d > 0.01 ? dy / d : 0; o.speed = d > 0.12 ? Math.min(1.2, 0.3 + d * 1.5) : 0; o.fh = g.fx[i]; o.keep = true; o.sep = true; go[j] = o;   // sep : il contourne le meneur et ne le traverse pas
+    if (d < 0.3) g.hd[j] = sd;                                                     // serré : il penche vers le meneur (à sa droite s'il est à gauche du meneur)
   }
 }

@@ -40,7 +40,7 @@ describe('passages piétons', () => {
     sim(100, t => (t < 40 ? PEDX.map(e => ({ x: e.cx, y: e.cy, v: 6 })) : NO), (gg, _p, t) => {
       for (let i = 0; i < N; i++) { if (gg.kind[i] === K_CROSS && gg.ph[i] === P_WAIT && t < 40) wait++; if (gg.kind[i] === K_CROSS && gg.ph[i] === P_GO && went < 0) went = t; }
       if (t > 40) blocked = false;
-    }, (_p, gg) => { gg.selfie = false; });   // le tirage des traversées seul (sans les selfies T43)
+    });
     expect(wait).toBeGreaterThan(60); expect(went).toBeGreaterThan(40); expect(went).toBeLessThan(80); expect(blocked).toBe(false);
   });
   it('une voiture garée en travers de son chemin en pleine traversée : il s\'arrête devant, puis renonce et regagne le trottoir', () => {
@@ -137,5 +137,22 @@ describe('voitures et promeneurs', () => {
       for (let t = 0; t < 8; t += DT) { stepPeds(peds, [], DT, go, undefined, N, [car]); worst = Math.min(worst, Math.min(Math.hypot(p.st.x - car.x, p.st.y - (car.y + CAR_CIRCLE_OFF)), Math.hypot(p.st.x - car.x, p.st.y - car.y), Math.hypot(p.st.x - car.x, p.st.y - (car.y - CAR_CIRCLE_OFF)))); }
       expect(worst).toBeGreaterThan(CAR_CIRCLE_R + WALKER_R - 0.1);
     }
+  });
+  it('selfie de groupe (T43) : un voisin ne passe jamais à moins de 0,45 m du meneur, en approche comme en pose, sur 900 s', () => {
+    let closest = 9, posed = 0;
+    sim(900, () => NO, (gg, peds) => { for (let j = 0; j < N; j++) { const q = peds[j], L = q.lead >= 0 ? peds[q.lead] : null; if (!L || gg.kind[q.lead] !== K_SELFIE || gg.ph[q.lead] !== P_WAIT) continue;
+      posed++; closest = Math.min(closest, Math.hypot(q.st.x - L.st.x, q.st.y - L.st.y)); } });
+    expect(posed).toBeGreaterThan(600); expect(closest).toBeGreaterThan(0.45);
+  });
+  it('selfies (T43) pris sur la seule part des regards : à chaque tirage, la traversée est choisie exactement comme sans selfie', () => {
+    let cross = 0, selfie = 0;
+    for (let k = 0; k < 240; k++) {
+      const out = [true, false].map(on => { const peds = makePeds(N), g = makeGoals(N, 7 + k * 13), go: (PedGo | null)[] = new Array(N).fill(null), i = [3, 6, 7, 12, 15, 16, 21, 24, 25, 30, 33, 34][k % 12];
+        for (let t = 0; t < (k % 20) * 3; t += DT) { go.fill(null); stepPeds(peds, [], DT, go, undefined, N); }   // positions variées
+        g.selfie = on; g.cd.fill(1e9); g.cd[i] = 0; stepGoals(g, peds, N, go, NO, DT); return g.kind[i]; });
+      expect(out[0] === K_CROSS).toBe(out[1] === K_CROSS); if (out[0] === K_SELFIE) expect([K_LOOK, K_NONE]).toContain(out[1]);   // sans selfie : un regard (ou son point jugé encombré)
+      if (out[0] === K_CROSS) cross++; if (out[0] === K_SELFIE) selfie++;
+    }
+    expect(cross).toBeGreaterThan(10); expect(selfie).toBeGreaterThan(10);
   });
 });

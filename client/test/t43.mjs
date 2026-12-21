@@ -52,6 +52,8 @@ await p.evaluate(([S, U]) => window.__cam(S.x, S.y, U.x, U.y, 4.5, -1.6), [GS, G
 let g0 = await st(0); for (let k = 0; k < 40 && g0.sf !== 2; k++) { await tick(15); g0 = await st(0); }
 await tick(90); await shot('3-groupe-jeu');
 const m = await p.evaluate(() => [1, 2].map(j => window.__st(j))); g0 = await st(0);
+const lean = await p.evaluate(() => { const g = window.__game, L = g.peds[0].st; return [1, 2].map(j => { const q = g.peds[j].st, lat = (L.y - q.y) * Math.cos(q.h) - (L.x - q.x) * Math.sin(q.h); return g.goals.hd[j] === (lat < 0 ? 1 : -1); }); });
+check('groupe : chaque voisin penche du côté où se trouve le meneur', lean.every(Boolean), JSON.stringify(lean));
 check('groupe : les deux voisins serrés à moins de 0,7 m du meneur, tournés comme lui et penchés vers lui', m.every(q => Math.hypot(q.x - g0.x, q.y - g0.y) < 0.7 && ang(q.h - g0.h) < 0.35 && q.hd !== 0) && g0.sf === 2, JSON.stringify(m.map(q => [Math.hypot(q.x - g0.x, q.y - g0.y).toFixed(2), ang(q.h - g0.h).toFixed(2), q.hd])));
 await close('4-groupe-pres', g0.x, g0.y, GU.x, GU.y, -0.6);
 // 3. Bousculé : le joueur marche sur le meneur ; la pose cesse
@@ -66,6 +68,20 @@ for (const [nm, L, act] of [['coup', 15, q => { q.stag = 0.8; }], ['câlin', 16,
   await p.evaluate(([L, f]) => { (0, eval)(f)(window.__game.peds[L]); }, [L, act.toString()]); await tick(2); const z = await st(L);
   check(`${nm} pendant la pose : elle cesse`, a.sf === 2 && z.kind !== 4 && z.sf === 0, JSON.stringify([a.sf, z.kind, z.sf]));
 }
+// 5. Le joueur, au clavier, marche sur un promeneur qui pose : la pose cesse, sans le traverser ; puis un câlin du joueur sur un autre
+const pose = async (L, P, dir) => { await p.evaluate(([L, P]) => { window.__place(L, P.x, P.y); window.__selfie(L, P.x, P.y, 0, 0, 1, 30); }, [L, P]); await tick(150); return st(L); };
+{ const L = 30, P = { x: S.x - 2.4, y: S.y + 1.8 }, a = await pose(L, P);
+  const h = a.h; await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [a.x + Math.cos(h) * 2.5, a.y + Math.sin(h) * 2.5, h + Math.PI]);
+  await p.keyboard.down('KeyW'); let near = 9, z = a; for (let k = 0; k < 24; k++) { await tick(5); z = await st(L); const w = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); near = Math.min(near, Math.hypot(w.x - z.x, w.y - z.y)); }
+  await p.keyboard.up('KeyW');
+  check('le joueur marche sur un promeneur qui pose : la pose cesse et il ne le traverse pas', a.sf === 2 && z.kind !== 4 && z.sf === 0 && near > 0.5, JSON.stringify({ avant: a.sf, apres: [z.kind, z.sf], ecart: +near.toFixed(2) })); }
+{ const L = 25, P = { x: S.x + 2.4, y: S.y - 1.8 }, a = await pose(L, P);
+  await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [a.x + Math.cos(a.h) * 0.9, a.y + Math.sin(a.h) * 0.9, a.h + Math.PI]);
+  const hug = await p.evaluate(L => { const g = window.__game; g.step(1); const n = g.nearPlayer(); g.hug(); for (let k = 0; k < 30; k++) window.__tick(1); return { n, lull: g.peds[L].lull }; }, L); const z = await st(L);
+  check('le joueur câline un promeneur qui pose : la pose cesse', a.sf === 2 && hug.lull > 0 && z.kind !== 4 && z.sf === 0, JSON.stringify({ avant: a.sf, ...hug, apres: [z.kind, z.sf] })); }
+// 6. Spectateur du concert promu en promeneur (rang ≥ PED_AMB, hors des buts) : pas de sourire de selfie
+const sm = await p.evaluate(() => { const g = window.__game, j = g.promote(3); for (let k = 0; k < 60; k++) window.__tick(1); return { j, smile: g.people.expr(j)[1] }; });
+check('un spectateur promu ne sourit pas sans raison (buts limités aux promeneurs d\'ambiance)', sm.j >= 36 && sm.smile < 0.05, JSON.stringify(sm));
 check('aucune erreur de page', errs.length === 0, errs.join('|'));
 await b.close();
 fs.mkdirSync('../qa/t43', { recursive: true });
