@@ -1165,27 +1165,38 @@ ${hdSolCouleur(WORLD.halfW * 2, WORLD.halfH * 2)}
   inst(colGeo, vcSmoothP, cols);
   // Encadrements de fenêtres, frontons et archivoltes (T7) : un maillage pour les deux palais, montré seulement quand le joueur est à
   // moins de 45 m du plan de façade ; au-delà, la façade plate d'avant (le relief ne s'y lit plus). 1 draw call de près, 0 de loin.
-  // T48 : dans le même maillage, la pierre du relief proche (embrasures, tableaux, chambranles, pilastres, balustrade de la loggia)
   // T48 : de près, la boîte des arcades sans sa face avant (ni dessous), remplacée par la face percée et les fonds des arcades ;
   // le mur de la loggia percé et ses vitres en retrait. Un maillage pour les deux palais chacun.
   const bx = texBox(96, 7, 20).translate(0, 3.5, -10), ix = bx.index!.array; bx.setIndex([...ix.slice(0, 18), ...ix.slice(30)]);
   const arcGeo = mergeGeometries([bx.toNonIndexed(), arcadesMur()])!, ps = [-1, 1].map(sx => sx * PAL);
   const arcPres = add(mergeGeometries(ps.map(cx => arcGeo.clone().translate(cx, 0, zF)))!, arcM);
   const logPres = add(mergeGeometries(ps.map(cx => loggiaMur().translate(cx, 0, zF)))!, vitM); logPres.name = 't48-loggia';
-  // Pierre du relief proche dans le même maillage, rangée par distance de bascule décroissante et coupée par `drawRange` (sans
-  // draw call de plus) : encadrements T7, embrasures des arcades, balcons des pavillons (45 m) | tableaux et chambranles des fenêtres
-  // percées (30 m, avec le mur percé de la loggia) | balustrades (22 m : à la caméra du jeu, la balustrade ne se lit que de près).
+  // T48 : pierre du relief proche dans le même maillage, rangée par distance de bascule décroissante et coupée par `drawRange` (sans
+  // draw call de plus) : encadrements T7, embrasures et fonds des arcades, balcons des pavillons (45 m) | tableaux et chambranles des
+  // fenêtres percées (30 m, avec le mur percé de la loggia). Hystérésis de 2,5 m sur chaque bascule : un pas d'avant en arrière ne fait
+  // rien clignoter.
   const logCols = Array.from({ length: 12 }, (_, i) => -30.25 + i * 5.5), rel = ps.map(cx => { const r = reliefPierre(logCols, 34, [-41, 41]);
     for (const g of [r.arcades, r.fenetres, r.balustres]) g.translate(cx, 0, zF); return r; });
-  const parts = [[...ps.map(cx => colored(windowFrames()).translate(cx, 0, zF - 10)), ...rel.map(r => r.arcades)], rel.map(r => r.fenetres), rel.map(r => r.balustres)];
-  const nA = parts[0].reduce((n, g) => n + g.attributes.position.count, 0), nB = nA + parts[1].reduce((n, g) => n + g.attributes.position.count, 0);
+  const parts = [[...ps.map(cx => colored(windowFrames()).translate(cx, 0, zF - 10)), ...rel.map(r => r.arcades)], rel.map(r => r.fenetres)];
+  const nA = parts[0].reduce((n, g) => n + g.attributes.position.count, 0), HYST = 2.5; let in45 = false, in30 = false;
   const frames = add(mergeGeometries(parts.flat())!, vcFlatP);
   frames.renderOrder = -1;   // dessinés avant la loggia vitrée : le test de profondeur lui épargne les pixels qu'ils couvrent
   frames.name = 't48-relief';
-  lods.push((_px, py) => { const d = OSM_REF.north.facadeY - py, p45 = d < 45, p30 = d < 30;
-    frames.visible = arcPres.visible = p45; for (const m of arcLoin) m.visible = !p45;
-    logPres.visible = p30; for (const m of logLoin) m.visible = !p30;
-    frames.geometry.setDrawRange(0, d < 22 ? Infinity : p30 ? nB : nA); });
+  // Balustrades à part : elles montent du sol de la loggia en 3 m de marche (de 25 à 22 m du plan de façade : hauteur × montée dans le
+  // vertex shader) au lieu de surgir d'un coup ; à 30 m elles coûtaient 6,6 % d'image sur la vue marine-biais. +1 draw call de près.
+  const montee = { value: 0 }, balM = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  balM.onBeforeCompile = sh => { sh.uniforms.uMontee = montee; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uMontee;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed.y = 7.33 + ( transformed.y - 7.33 ) * uMontee;'); };
+  balM.customProgramCacheKey = () => 't48-montee';
+  // (sans le calcaire photo T52 : sur des balustres de 12 cm il ne se lit pas à la caméra du jeu et coûtait une lecture par pixel)
+  const balMesh = add(mergeGeometries(rel.map(r => r.balustres))!, aoSol(balM));
+  balMesh.name = 't48-balustres'; balMesh.renderOrder = -1; balMesh.userData.montee = montee;
+  lods.push((_px, py) => { const d = OSM_REF.north.facadeY - py;
+    in45 = d < 45 + (in45 ? HYST : 0); in30 = d < 30 + (in30 ? HYST : 0);
+    frames.visible = arcPres.visible = in45; for (const m of arcLoin) m.visible = !in45;
+    logPres.visible = in30; for (const m of logLoin) m.visible = !in30;
+    frames.geometry.setDrawRange(0, in30 ? Infinity : nA);
+    montee.value = Math.min(1, Math.max(0, (25 - d) / 3)); balMesh.visible = montee.value > 0; });
   // Relief : piles entre les arcades, modillons sous la corniche, lucarnes et cheminées sur le comble, balustres au faîte
   const piers: THREE.Matrix4[] = [], mods: THREE.Matrix4[] = [], dorm: THREE.Matrix4[] = [], chim: THREE.Matrix4[] = [];
   for (const sx of [-1, 1]) {

@@ -1,6 +1,6 @@
 // T48 : relief des façades proches des deux palais nord. Repère d'un palais : origine au pied de la façade sur son axe,
 // plan des arcades à z = 0, +z vers la place. Le niveau lointain (boîte des arcades, plan de la loggia à fenêtres peintes) ne change
-// pas ; de près (paliers à 45, 30 et 22 m du plan de façade, voir `scene.ts`) :
+// pas ; de près (paliers à 45 et 30 m du plan de façade, voir `scene.ts`) :
 //  - les 17 arcades du soubassement sont percées : embrasure de 1,6 m (piédroits et intrados en pierre, assombris vers le fond)
 //    et fond en couleurs de sommet (le dégradé de la peinture d'origine : sombre en haut, lueur chaude en bas) ;
 //  - les 26 fenêtres de l'étage noble et de la mezzanine sont percées dans le mur de la loggia : vitre en retrait de 30 / 20 cm,
@@ -102,7 +102,7 @@ function balustre(): THREE.BufferGeometry {
 /** Pierre du relief proche d'un palais (couleurs de sommet, normales par face) : embrasures des arcades, tableaux et chambranles des
  *  fenêtres de la loggia, balustrade entre les colonnes, balcon des pavillons d'about sur consoles. `cols` : abscisses des
  *  colonnes de la loggia ; `bouts` : bords intérieurs des pavillons d'about ; `about` : axes des pavillons d'about (4 colonnes à 3,6 m).
- *  Trois morceaux, un par palier : embrasures, fonds et balcons ; fenêtres de la loggia ; balustrades. */
+ *  Trois morceaux : embrasures, fonds et balcons ; fenêtres de la loggia ; balustrades (paliers de bascule : `scene.ts`). */
 export function reliefPierre(cols: number[], bouts: number, about: number[]): { arcades: THREE.BufferGeometry; fenetres: THREE.BufferGeometry; balustres: THREE.BufferGeometry } {
   let m = new Maille();
   const P = rgb(0xd7d0c1), PF = fonce(P, 0.42), CH = rgb(0xe2dccd), TAB = fonce(P, 0.78);   // pierre crème (B113)
@@ -144,7 +144,7 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): { 
   }
   const fenetres = m.geo(); m = new Maille();
   // balustrades entre les colonnes : socle, balustres, tablette ; celle de la loggia va jusqu'aux pavillons d'about
-  const yS = 7.33, hS = 0.16, hB = 0.7, hT = 0.16, pas = 0.3, b = balustre(), geos: THREE.BufferGeometry[] = [];
+  const yS = 7.33, hS = 0.16, hB = 0.7, hT = 0.16, pas = 0.34, b = balustre(), geos: THREE.BufferGeometry[] = [];
   const balustrade = (xc: number[], zb: number) => {
     const xs = xc.flatMap(x => [x - 0.875, x + 0.875]).slice(1, -1);
     for (let k = 0; k + 1 < xs.length; k += 2) {

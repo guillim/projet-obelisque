@@ -1,9 +1,10 @@
 // T48 : relief des façades proches (palais nord, pavillons d'about, guérites). Vues de la caméra du jeu puis gros plans
-// → ../qa/t48/<vue>-<suffixe>.jpg, appels et triangles de chaque vue ; avec le suffixe `apres` (défaut), contrôles :
-// le maillage de relief existe, il est montré de près et caché au-delà de 45 m du plan de façade, budgets des vues, teinte crème
-// (ni ocre ni jaune) mesurée sur la pierre au soleil, ombre lue dans l'embrasure d'une fenêtre (la vitre est en retrait).
-// Usage : node test/t48.mjs [chemin de index.html] [suffixe = apres]   HDBASE=http://127.0.0.1:<port>/ : avec le paquet T52
-//         (servi par `node test/hd.mjs --serve`), ONLY=j-marine,s-loggia : seulement ces vues.
+// → ../qa/t48/<vue>-<suffixe>.jpg, appels et triangles de chaque vue ; avec le suffixe `apres` (défaut), contrôles : budgets des vues
+// de jeu, maillage de relief montré à 25 et 44 m du plan de façade et caché à 51 m, paliers (relief complet et loggia percée à 11 et
+// 25 m, seulement le palier des 45 m à 35 m), hystérésis (±0,2 m autour des bascules de 45 et 30 m : rien ne change ; au-delà de
+// 2,5 m : rendu), balustrades qui montent de 25 à 22 m, pierre crème mesurée au soleil sur le fût d'une colonne (rouge − bleu ≤ 35).
+// Usage : node test/t48.mjs [chemin de index.html] [suffixe = apres]   HDBASE=http://127.0.0.1:<port>/tex/ (avec `/tex/` à la fin) :
+//         avec le paquet T52 servi par `HD_PORT=<port> node test/hd.mjs --serve` ; ONLY=j-marine,s-loggia : seulement ces vues.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 const file = process.argv[2] ?? process.cwd() + '/dist/index.html', suf = process.argv[3] ?? 'apres', HD = process.env.HDBASE;
@@ -35,12 +36,21 @@ if (suf === 'apres') {
   for (const n of jeu.map(j => j[0]).filter(n => vues[n])) check(`budget ${n}`, vues[n][0] <= 140 && vues[n][1] <= 350000, JSON.stringify(vues[n]));
   // le relief : un maillage nommé, montré à moins de 45 m du plan de façade, caché au-delà
   const vis = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('t48-relief'); if (!m) return null; const out = [];
-    for (const y of [150, 131, 128]) { g.setWalker({ x: 40, y, vx: 0, vy: 0, h: 1.57 }, 1.57); g.step(1); g.render(); out.push(m.visible); } return { out, tri: m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3 }; });
-  check('maillage de relief montré à 25 m, caché à 47 m', !!vis && vis.out[0] && vis.out[1] && !vis.out[2], JSON.stringify(vis));
-  // paliers : balustrades à moins de 22 m du plan de façade, fenêtres percées (mur et tableaux) à moins de 30 m, le reste à 45 m
-  const pal = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('t48-relief'), l = g.scene.getObjectByName('t48-loggia'); if (!m || !l) return null;
-    return [164, 150, 140].map(y => { g.setWalker({ x: 40, y, vx: 0, vy: 0, h: 1.57 }, 1.57); g.step(1); g.render(); return [Math.min(m.geometry.drawRange.count, m.geometry.attributes.position.count), l.visible]; }); });
-  check('paliers : balustres à 11 m seulement, fenêtres percées à 25 m, ni l\'un ni l\'autre à 35 m', !!pal && pal[0][0] > pal[1][0] && pal[1][0] > pal[2][0] && pal[2][0] > 0 && pal[0][1] && pal[1][1] && !pal[2][1], JSON.stringify(pal));
+    for (const y of [150, 131, 124]) { g.setWalker({ x: 40, y, vx: 0, vy: 0, h: 1.57 }, 1.57); g.step(1); g.render(); out.push(m.visible); } return { out, tri: m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3 }; });
+  check('maillage de relief montré à 25 et 44 m, caché à 51 m (hystérésis de 2,5 m)', !!vis && vis.out[0] && vis.out[1] && !vis.out[2], JSON.stringify(vis));
+  // paliers (balustrades et fenêtres percées à 30 m, le reste à 45 m) et hystérésis de 2,5 m : [portée de dessin, loggia percée, relief]
+  const etats = ds => p.evaluate(ds => { const g = window.__game, m = g.scene.getObjectByName('t48-relief'), l = g.scene.getObjectByName('t48-loggia'); if (!m || !l) return null;
+    return ds.map(d => { const y = 174.84 - d; g.setWalker({ x: 40, y, vx: 0, vy: 0, h: 1.57 }, 1.57); g.step(1); g.render();
+      return [Math.min(m.geometry.drawRange.count, m.geometry.attributes.position.count), l.visible, m.visible]; }); }, ds);
+  const pal = await etats([60, 11, 25, 35]);
+  check('paliers : tout à 11 et 25 m, seulement le palier des 45 m à 35 m', !!pal && pal[1][0] === pal[2][0] && pal[2][0] > pal[3][0] && pal[3][0] > 0 && pal[1][1] && pal[2][1] && !pal[3][1] && pal[3][2], JSON.stringify(pal));
+  const mo = await p.evaluate(() => { const g = window.__game, b = g.scene.getObjectByName('t48-balustres'); if (!b) return null;
+    return [26, 24, 21].map(d => { g.setWalker({ x: 40, y: 174.84 - d, vx: 0, vy: 0, h: 1.57 }, 1.57); g.step(1); g.render(); return [b.visible, +b.userData.montee.value.toFixed(2)]; }); });
+  check('balustrades : cachées à 26 m, à mi-montée à 24 m, entières à 21 m', !!mo && !mo[0][0] && mo[1][0] && mo[1][1] > 0.2 && mo[1][1] < 0.5 && mo[2][0] && mo[2][1] === 1, JSON.stringify(mo));
+  for (const T of [45, 30]) {   // en venant de loin : entré à T − 0,2, il reste tel quel à T + 0,2 et T − 0,2 ; il ressort au-delà de T + 2,5
+    const e = await etats([60, T - 0.2, T + 0.2, T - 0.2, T + 0.2, T + 2.7]), k = JSON.stringify;
+    check(`hystérésis à ${T} m (±0,2 m ne change rien, ressort à ${T + 2.7} m)`, !!e && k(e[1]) !== k(e[0]) && [2, 3, 4].every(i => k(e[i]) === k(e[1])) && k(e[5]) !== k(e[1]), k(e));
+  }
   // teinte de la pierre au soleil : crème (rouge − bleu modéré), pas ocre ; fût d'une colonne de la loggia, vue fixe, joueur hors champ
   const zone = (v, z) => p.evaluate(([[x, y, h, tx, ty, th, fov], [fx0, fx1, fy0, fy1]]) => { const g = window.__game; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1);
     g.shot(x, h, -y, tx, th, -ty, fov); const gl = document.querySelector('canvas').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;

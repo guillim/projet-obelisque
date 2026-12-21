@@ -2038,3 +2038,11 @@ Coût : 0 draw call ; triangles +2 560 sur deux vues fixes (fontaine nord, les d
 - Pierre encore moins jaune : seconde réduction de la chrominance (× 0,73, soit × 0,40 depuis l'ocre d'origine ; ex. 0xe6d6b0 → 0xdcd6c7). Fût de colonne au soleil (157, 148, 136), rouge − bleu 21 (ocre : 45).
 - `ab.mjs`, 16 paires sous verrou, paquet T52 : marine +1,3 %, marine-biais +4,0, f-palais +2,9, pres-facade +2,9, colonnes +4,1 (étape précédente : +2,8 / +4,9 / +1,8 / +5,5 / +8,7 sans les fonds en couleurs de sommet). Triangles j-marine 177 864 → 182 754 (+4 900).
 - `t48` : nouveau contrôle des paliers (portée de dessin à 11 / 25 / 35 m strictement décroissante, mur percé visible à 25 m et non à 35 m).
+
+### T48 — corrections de revue (21 déc.)
+- Hystérésis de 2,5 m sur les bascules de 45 et 30 m (`in45`, `in30` dans `scene.ts`) : un pas d'avant en arrière autour d'un seuil ne change plus rien.
+- Balustrades : à 22 m sans hystérésis, une bande blanche sur toute la largeur surgissait et clignotait. Placées à 30 m (même bascule que les fenêtres percées), elles coûtaient 6,6 % sur marine-biais (`ab.mjs` 16 paires). Elles sont maintenant un maillage à part (`t48-balustres`, +1 draw call de près) qui monte du sol de la loggia entre 25 et 22 m (hauteur × uniforme `uMontee` dans le vertex shader), sans calcaire photo T52 (illisible sur 12 cm, une lecture par pixel), balustres espacés de 0,34 m au lieu de 0,30.
+- `ab.mjs`, 24 paires sous verrou, paquet T52 : marine +2,5 %, marine-biais +3,8, pres-facade +4,0, colonnes +3,8 (16 paires, même page : +4,0 / +5,5 / +5,3 / +4,5 ; bruit de ±2 % entre passes).
+- Triangles dans le palier le plus proche (tout le relief dessiné, balustrades comprises) : j-marine (24,8 m du plan de façade) 177 864 → 195 114 (+17 250), 67 appels (68 avant T48). Hors des 45 m : corniches et guérites seulement (+650 sur j-loin à la première mesure).
+- `t48` : 12 contrôles (paliers à 11 / 25 / 35 m, montée des balustrades à 26 / 24 / 21 m, hystérésis ±0,2 m à 45 et 30 m qui échoue sans elle, maillage caché à 51 m) ; en-tête corrigé (plus de contrôle d'embrasure promis), `HDBASE` doit finir par `/tex/`. CLAUDE.md §4, §5, §7 à jour.
+- Contrôles : `npm run check -- --only=tsc,vitest,build,t48,env,hd` vert (vitest 197/197).
