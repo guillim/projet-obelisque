@@ -35,7 +35,7 @@ Dix profils cuits hors ligne (`tools/humans/`) à partir du maillage MakeHuman /
 - Contenu non violent : personne n'est blessé, tout le monde se relève.
 
 ## Voitures
-Modèle « bicyclette » arcade écrit à la main, réglable dans le jeu (panneau enregistré en localStorage), conduite au joystick seul. Collision commune de 4,5 × 2 m.
+Modèle « bicyclette » arcade écrit à la main, réglages figés par défaut depuis T54 (pas de panneau, lectures seulement avec `?debug`), conduite au joystick seul. Collision commune de 4,5 × 2 m.
 
 ## Tests
 `cd client && npm run check` lance toute la liste de `CLAUDE.md` §7 : tsc, vitest (simulation, gestes, amis, concert, crêpes, émoji, noms, décodeur), captures Playwright en mode `#test` (Chrome, rendu logiciel SwiftShader, pilotage par `window.__game`), mesure du temps d'image (`perf.mjs`) et multijoueur à plusieurs téléphones émulés (`multi.mjs`, indépendant de l'ordre de connexion). `server/bots.mjs` pour la charge.

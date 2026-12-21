@@ -15,7 +15,7 @@ import { buildLointain } from './lointain';
 import { obeliskTexture, stoneShader } from './pierre';
 import { GROUND_GLSL, groundPlanes, planeTexture, YCC_GLSL } from './ycc';
 import { OMBRE_CENTRE, OMBRE_RGB, SH } from './soleil';
-import { HD_SOL_NORMALE, HD_SOL_PARS, HD_SOL_RUGOSITE, hdInscrire, hdMonu, hdMurShader, hdSolCouleur, hdU } from './hd';
+import { hdInscrire, hdMonu, hdMurShader } from './hd';
 import { aoSol, TACHE, taches } from './contact';
 import { arcadesMur, corniche, loggiaMur, mouluresCarrees, reliefPierre } from './facades';
 import { basinGeo, candelabra, candelabraFar, consoleLantern, curtainGeo, curtainTexture, fountainMetal, lampA, lampAFar, obeliskMetal, pavilionStatue, pedestalBox, SCULPT, pedestalTextures, rostralColumn, rostralFar, vcMetal, waterGeo } from './ornements';
@@ -838,8 +838,8 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
   // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,
   // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; Object.assign(sh.uniforms, hdU);
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;' + HD_SOL_PARS)
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask };
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
       .replace('#include <map_fragment>', `
 	// (T11) carte : luminance et chrominance jaune–bleu ; groundC (demi-résolution) : chrominance vert–magenta (ycc.ts)
 	vec2 gF = texture2D( map, vMapUv ).rg;
@@ -868,17 +868,15 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 	float pl = smoothstep( 0.3, 0.62, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * ( wm.r + wm.b );
 	float pk = clamp( 0.22 / max( fwidth( pl ), 1e-4 ), 1.0, 5.0 );
 	diffuseColor.rgb += ( clamp( ( pl - 0.5 ) * pk + 0.5, 0.0, 1.0 ) - pl ) * ( wm.r + wm.b ) * vec3( 0.36, 0.35, 0.33 );
-${hdSolCouleur(WORLD.halfW * 2, WORLD.halfH * 2)}
 	diffuseColor.rgb *= dt * 2.0;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );${HD_SOL_RUGOSITE}`)
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 ), 0.18, 1.0 );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
 	  float fd = dot( sx, r1 ) * faceDirection;
-	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }${HD_SOL_NORMALE}`);
+	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
   };
-  hdInscrire(groundMat, 'sol');   // T52 : variante photo posée après le départ
   // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
   // Tranchée du tunnel sud (T16 D-6) : le sol et le disque lointain sont percés au-dessus, la tranchée est dessinée dessous.
   const holes = trenchHole();

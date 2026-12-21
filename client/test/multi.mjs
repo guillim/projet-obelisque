@@ -106,6 +106,10 @@ await B.evaluate(() => clearInterval(window.__w)); await sleep(300);
 const punchBob = async () => { const bp = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }), [bp.x, bp.y]); await sleep(450);   // du côté où elle était pour le câlin : elle ne traverse pas Bob
   const b0 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); await C.evaluate(() => window.__game.punch()); await sleep(350); return b0; };   // b0 : Bob une fois Chloé arrivée (elle a pu le bousculer en passant)
 const bp1 = await punchBob();
+// T44 : la variante du coup est relayée : Alice voit le même geste que Chloé joue chez elle, et la même réaction que Bob chez lui
+const vC = await C.evaluate(() => [window.__game.net.id, window.__game.myAct()]), vB = await B.evaluate(() => window.__game.myAct());
+const vA = await A.evaluate(([c, bo]) => [window.__game.acts.get(c)?.[0], window.__game.acts.get(bo)?.[0]], [vC[0], bobPos.id]);
+check('coup varié relayé : Alice voit le geste de Chloé et la réaction de Bob tels qu\'ils les jouent', vA[0] === vC[1] && vA[1] === vB && vB >= 0, JSON.stringify({ chloe: vC[1], bob: vB, alice: vA }));
 const b1 = await B.evaluate(() => ({ x: window.__game.walker.x, stag: window.__game.meBody.stag, down: window.__game.meBody.down }));
 check('Bob titube et recule sous le coup de Chloé', b1.stag > 0 && b1.down === 0 && b1.x < bp1.x - 0.2, JSON.stringify({ bp1, b1 }));
 await sleep(800); const b1e = await B.evaluate(() => window.__game.walker.x);
@@ -140,11 +144,11 @@ await sleep(2500);
 const nearBob = async gap => { const p0 = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); await C.evaluate(([x, y, gap]) => window.__game.setWalker({ x: x + gap, y, vx: 0, vy: 0, h: Math.PI }), [p0.x, p0.y, gap]); await sleep(450); return B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })); };
 await A.evaluate(() => { const g = window.__game; g.setWalker({ x: g.walker.x, y: g.walker.y + 9, vx: 0, vy: 0 }); }); await sleep(300);   // T33b : Alice (posée derrière Bob plus haut) l'arrêterait à 0,8 m : on ne traverse plus personne, même projeté
 const kb0 = await nearBob(1.4);
-await C.evaluate(() => window.__game.kick()); await sleep(400);
+const ownK = await C.evaluate(() => { window.__game.kick(); return window.__game.myAct(); }); await sleep(400);
 const seenK = await A.evaluate(c => window.__game.acts.get(c)?.[0], cId); await sleep(1100);
 const kb1 = await B.evaluate(() => ({ x: window.__game.walker.x, down: window.__game.meBody.down }));
 check('Chloé donne un coup de pied à Bob : il recule d\'environ 1,8 m sans tomber', kb1.down === 0 && kb0.x - kb1.x > 1.3 && kb0.x - kb1.x < 2.3, JSON.stringify({ kb0, kb1 }));
-check('Alice voit le coup de pied de Chloé', seenK === 7, String(seenK));
+check('Alice voit le coup de pied de Chloé (la même variante que chez elle, T44)', [7, 13, 14].includes(ownK) && seenK === ownK, JSON.stringify({ ownK, seenK }));
 await sleep(3200);
 await nearBob(1.1);
 await C.evaluate(() => window.__game.punch()); await sleep(380);

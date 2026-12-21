@@ -11,7 +11,7 @@ p.setDefaultTimeout(600000);
 const errs = []; p.on('console', m => { if (!m.text().includes('GPU stall') && (m.type() === 'error' || m.type() === 'warning')) errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + file + '#test');
 await p.waitForFunction(() => window.__game);
-await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
+await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 let bad = 0;
 const ok = (c, nom, d = '') => { console.log((c ? 'ok   ' : 'ÉCHEC') + ' ' + nom + (d !== '' ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)) : '')); if (!c) bad++; };
 const img = async n => { await p.evaluate(() => { const g = window.__game; g.renderer.setPixelRatio(2); g.render(); }); await p.screenshot({ path: `../qa/mv-${n}${suf}.jpg`, type: 'jpeg', quality: 86, timeout: 300000 }); await p.evaluate(() => window.__game.renderer.setPixelRatio(0.5)); };

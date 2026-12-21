@@ -54,7 +54,21 @@ CLIPS = [
     # Coup de pied (T20) : le pack n'a pas de coup de pied. Le haut du corps vient de Punch_Enter (mise en garde, poings levés) ;
     # la jambe droite, le bassin et le buste sont écrits ici (kickleg) : genou levé, jambe qui se détend devant à hauteur de ventre, semelle en avant,
     # genou ramené, pied reposé à sa place ; garde descendue sous le menton (guard).
-    ('coup_pied', 1, 'Punch_Enter', 30, False, 'jambes:0.5 pied:r,1 garde:30'),
+    ('coup_pied', 1, 'Punch_Enter', 30, False, 'jambes:0.5 pied:r,1.08 garde:30'),
+    # Coups variés (T44) : crochet large, uppercut et coup au corps écrits ici sur la base du direct du bras arrière (le Melee_Hook du pack 2
+    # frappe vers le sol, rejeté) ; le crochet part du bras avant (sur Punch_Jab), uppercut et coup au corps du bras arrière (Punch_Cross) (poing : trajet de la main par cinématique inverse, calé sur l'instant où le poing du clip est le plus loin) ; coup de pied
+    # circulaire et coup de pied bas (kickleg, styles c et b). Réactions : tête qui part à gauche ou à droite, menton levé, buste plié, genou
+    # qui cède (tourne, plie, jambe : courbes ajoutées sur les réactions du pack).
+    ('crochet_large', 1, 'Punch_Jab', 30, False, 'jambes:0.6 garde:18 poing:l,crochet'),
+    ('uppercut', 1, 'Punch_Cross', 30, False, 'jambes:0.6 garde:18 poing:r,upper'),
+    ('coup_corps', 1, 'Punch_Cross', 30, False, 'jambes:0.6 garde:18 poing:r,corps'),
+    ('pied_circulaire', 1, 'Punch_Enter', 30, False, 'jambes:0.5 pied:r,1.4,c garde:30'),
+    ('pied_bas', 1, 'Punch_Enter', 30, False, 'jambes:0.5 pied:r,0.6,b garde:30'),
+    ('tete_gauche', 1, 'Hit_Head', 30, False, 'ampli:1.1 tourne:62,24,0'),
+    ('tete_droite', 1, 'Hit_Head', 30, False, 'ampli:1.1 tourne:-62,-24,0'),
+    ('menton', 1, 'Hit_Head', 30, False, 'ampli:1.4 tourne:0,0,52'),
+    ('plie', 1, 'Hit_Chest:0.0-0.3333|Idle_Loop:0.0-0.4', 30, False, 'ampli:1.2 plie:50'),
+    ('jambe', 1, 'Hit_Chest:0.0-0.3333|Idle_Loop:0.0-0.4', 30, False, 'ampli:1.2 jambe:r,62'),
     # Concert (T24) : le pack n'a pas de boucle de public ni de chanteur au micro (Dance_Loop est une danse de scène). Base : l'attente
     # Idle_Loop (respiration), ramenée à une mesure de 4 temps à 120 battements par minute (BAR s) ; le geste est écrit ici (voir foule) :
     # balancement des hanches et rebond des genoux, mains qui frappent sur chaque temps, bras levés qui ondulent, et le chanteur aux deux
@@ -277,7 +291,7 @@ def settle(q, pel, sk):
 # Contact jambe tendue vers 0,36 du clip (0,31 s à vitesse 1 : KICK_IMPACT = 0,3 s dans shared/kick.ts), à KICK_HOLD = 1,1 m de la cible.
 KICK = np.array([[0.00, 0, 0, 0, 0], [0.20, 96, 112, 6, 0.03], [0.36, 102, 6, 18, 0.11], [0.48, 98, 14, 16, 0.10], [0.64, 72, 104, 8, 0.04],
                  [0.86, 4, 10, 1, 0.0], [1.00, 0, 0, 0, 0]])
-def kickleg(q, pel, side, k=1.0, hip_h=1.0):
+def kickleg(q, pel, side, k=1.0, hip_h=1.0, style=''):
     """Écrit le coup de pied de face : la jambe qui frappe tourne autour de l'axe latéral du corps (z du jeu : le clip regarde +x), cuisse
     puis jambe (flexion du genou) ; le pied suit la jambe, semelle vers l'avant quand elle est tendue. Ce qui est écrit remplace la jambe du
     clip, fondu au début et à la fin. Le buste part en arrière pour l'équilibre (tête droite) et le bassin avance ; la jambe d'appui s'incline
@@ -288,6 +302,13 @@ def kickleg(q, pel, side, k=1.0, hip_h=1.0):
     L = ['thigh_' + side, 'calf_' + side, 'foot_' + side, 'ball_' + side]
     for nm, a in zip(L, (hip, hip - knee, hip - knee, hip - knee)):
         i = BONES.index(nm); q[:, i] = nlerp(q[:, i], axq(Z, a), w)
+    if style:
+        # T44 : circulaire (c) : la jambe s'ouvre sur le côté (rotation autour de l'axe avant), le bassin tourne vers l'intérieur et le buste
+        # s'écarte de la jambe ; bas (b) : même jambe plus basse, tibia qui vient de biais vers l'intérieur, à hauteur de cuisse.
+        sg = 1 if side == 'r' else -1; X = np.tile([1.0, 0, 0], (n, 1)); Y = np.tile([0, 1.0, 0], (n, 1)); e = (w * sst(0.1, 0.36, u)[:, None])
+        ab, yaw, side_lean = (56, 42, 22) if style == 'c' else (22, 26, 6)
+        pre(q, L, axq(X, sg * ab * e)); pre(q, ['pelvis', 'thigh_l', 'thigh_r'], axq(Y, sg * yaw * e))
+        pre(q, ['spine_02'], axq(X, -sg * side_lean * e)); pre(q, ['neck_01'], axq(X, sg * side_lean * 0.8 * e))
     st = 'l' if side == 'r' else 'r'; tilt = -np.degrees(np.arcsin(np.clip(fwd / 0.86, -1, 1)))
     pre(q, ['thigh_' + st, 'calf_' + st], axq(Z, tilt)); pel[:, 0] += fwd[:, 0] / hip_h
     lat = qrot(q[:, 0], Z); lat[:, 1] = 0; lat = unit(lat)
@@ -309,6 +330,64 @@ def upper(q, axis, deg):
     a = np.broadcast_to(np.asarray(deg, float).reshape(-1, 1), (len(q), 1))
     pre(q, ['spine_01'], axq(axis, a / 3)); pre(q, ['spine_02'], axq(axis, a * 2 / 3))
     pre(q, ['spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r'] + ARM('l') + ARM('r'), axq(axis, a))
+
+def bump(T, n, t_pk, t_hold, t_end):
+    """Courbe 0 → 1 → 0 en secondes sur un clip de durée T : monte jusqu'à t_pk, tient jusqu'à t_hold, retombe à t_end."""
+    t = np.arange(n) / max(1, n - 1) * T; return sst(0, t_pk, t) * (1 - sst(t_hold, t_end, t))
+def tourne(q, T, yaw, roll, pitch):
+    """Réaction à un coup à la tête (T44) : la tête et le cou partent d'un côté (yaw, roll, degrés) ou en arrière (pitch > 0), vite, puis reviennent."""
+    n = len(q); b = bump(T, n, 0.09, 0.16, T * 0.95)[:, None]; Y = np.tile([0, 1.0, 0], (n, 1)); X = np.tile([1.0, 0, 0], (n, 1)); Z = np.tile([0, 0, 1.0], (n, 1))
+    r = qmul(axq(Y, yaw * b), qmul(axq(X, roll * b), axq(Z, pitch * b)))
+    if pitch: upper(q, np.tile([0, 0, -1.0], (n, 1)), -0.35 * pitch * b[:, 0])   # menton : le buste se cambre aussi
+    for nm, f in (('spine_02', 0.15), ('spine_03', 0.25), ('neck_01', 0.4), ('head', 0.3)):
+        rr = qmul(axq(Y, yaw * b * f), qmul(axq(X, roll * b * f), axq(Z, pitch * b * f))); pre(q, [nm] + (['clavicle_l', 'clavicle_r'] + ARM('l') + ARM('r') if nm == 'spine_03' else []) + (['head'] if nm == 'neck_01' else []), rr)
+def plie(q, T, deg):
+    """Coup au ventre (T44) : le buste se plie en avant (deg), tête un peu relevée, puis se redresse."""
+    n = len(q); b = bump(T, n, 0.12, 0.38, T * 0.98); upper(q, np.tile([0, 0, -1.0], (n, 1)), deg * b)
+    pre(q, ['head'], axq(np.tile([0, 0, 1.0], (n, 1)), deg * 0.45 * b[:, None]))
+def jambe(q, pel, T, side, deg):
+    """Coup de pied bas reçu (T44) : le genou de la jambe touchée cède (deg), cuisse un peu en avant, bassin qui descend d'autant, buste
+    qui se penche vers elle ; puis tout revient. L'autre jambe plie un peu pour garder les deux pieds au sol."""
+    n = len(q); b = bump(T, n, 0.1, 0.34, T * 0.98)[:, None]; Z = np.tile([0, 0, 1.0], (n, 1)); X = np.tile([1.0, 0, 0], (n, 1)); sg = 1 if side == 'r' else -1
+    o = 'l' if side == 'r' else 'r'
+    pre(q, ['thigh_' + side], axq(Z, deg * 0.45 * b)); pre(q, ['calf_' + side, 'foot_' + side, 'ball_' + side], axq(Z, -deg * b))
+    pre(q, ['foot_' + side, 'ball_' + side], axq(Z, deg * 0.55 * b))
+    pre(q, ['thigh_' + o], axq(Z, deg * 0.18 * b)); pre(q, ['calf_' + o, 'foot_' + o, 'ball_' + o], axq(Z, -deg * 0.36 * b)); pre(q, ['foot_' + o, 'ball_' + o], axq(Z, deg * 0.18 * b))
+    pel[:, 1] -= 0.075 * b[:, 0] * deg / 48; upper(q, X, sg * 16 * b[:, 0]); upper(q, np.tile([0, 0, -1.0], (n, 1)), 14 * b[:, 0])
+def crouch(q, pel, deg):
+    """Les deux genoux fléchissent de deg (un angle par image, négatif : jambes tendues) ; le bassin descend d'autant, pieds à plat et sur place."""
+    n = len(q); a = np.asarray(deg, float).reshape(-1, 1); Z = np.tile([0, 0, 1.0], (n, 1))
+    for sd in 'lr':
+        pre(q, ['thigh_' + sd], axq(Z, a)); pre(q, ['calf_' + sd, 'foot_' + sd, 'ball_' + sd], axq(Z, -2 * a)); pre(q, ['foot_' + sd, 'ball_' + sd], axq(Z, a))
+    pel[:, 1] -= 0.95 * (1 - np.cos(np.radians(a[:, 0])))
+def poing(q, pel, sk, dirs, s, style):
+    """Coups variés (T44), écrits sur le direct du bras arrière (Punch_Cross) : la main suit un trajet donné dans le repère du corps (le clip
+    regarde +x), calé sur l'instant où le poing du clip est le plus loin de l'épaule (pk), puis revient en garde ; au début et à la fin, elle suit le clip (fondu).
+    crochet : la main s'écarte sur le côté puis balaie vers l'axe à hauteur de tête, coude levé, buste qui tourne ; uppercut : la main descend à hauteur de ceinture puis monte devant, coude bas, jusqu'au menton de la cible ; corps : le buste se penche
+    en avant et sur le côté, le poing part à hauteur de ventre, coude écarté."""
+    from scipy.interpolate import PchipInterpolator
+    i = BONES.index; n = len(q); u = np.arange(n) / (n - 1)
+    P, _ = fkN(q, pel, sk); ext = np.linalg.norm(P[:, i('hand_' + s)] - P[:, i('upperarm_' + s)], axis=-1); pk = u[int(np.argmax(ext))]
+    mid = -np.sign(P[0, i('upperarm_' + s), 2])                       # vers l'axe du corps, en z
+    w = sst(0.0, 0.45 * pk, u) * (1 - sst(0.88, 1.0, u))
+    if style == 'corps':
+        lean = 16 * sst(0.2 * pk, pk, u) * (1 - sst(pk + 0.05, pk + 0.55 * (1 - pk), u))
+        upper(q, np.tile([0, 0, -1.0], (n, 1)), lean); upper(q, np.tile([1.0, 0, 0], (n, 1)), -mid * 8 * lean / 16)
+        keys = [(0.35 * pk, 0.16, -0.22, 0.04), (pk, 0.50, -0.36, 0.14)]; pole = np.array([0.0, -0.55, -mid])
+    elif style == 'crochet':
+        tw = PchipInterpolator([0, 0.4 * pk, pk, pk + 0.55 * (1 - pk), 1], [0, -16, 40, 0, 0])(u); upper(q, np.tile([0, 1.0, 0], (n, 1)), -mid * tw)
+        keys = [(0.3 * pk, 0.04, 0.04, -0.34), (0.7 * pk, 0.28, 0.10, -0.32), (pk, 0.42, 0.08, 0.30)]; pole = np.array([0.0, 0.85, -mid])
+    else:   # uppercut : le buste plonge un peu avec la main puis se redresse en arrière quand le poing monte
+        lean = PchipInterpolator([0, 0.42 * pk, pk, pk + 0.5 * (1 - pk), 1], [0, 14, -14, 0, 0])(u); upper(q, np.tile([0, 0, -1.0], (n, 1)), lean)
+        tw = PchipInterpolator([0, 0.42 * pk, pk, pk + 0.5 * (1 - pk), 1], [0, -8, 20, 0, 0])(u); upper(q, np.tile([0, 1.0, 0], (n, 1)), -mid * tw)
+        knee = PchipInterpolator([0, 0.42 * pk, pk, pk + 0.5 * (1 - pk), 1], [0, 26, -2, 0, 0])(u); crouch(q, pel, knee)
+        keys = [(0.42 * pk, 0.08, -0.44, 0.02), (pk, 0.30, 0.04, 0.12)]; pole = np.array([0.35, -1.0, -mid * 0.35])
+    P, _ = fkN(q, pel, sk); S = P[:, i('upperarm_' + s)]; H = P[:, i('hand_' + s)]
+    # après le coup, la main revient en garde par le chemin le plus court (le direct du clip, lui, resterait tendu devant)
+    ku = np.array([k[0] for k in keys] + [0.9]); off = np.array([[k[1], k[2], mid * k[3]] for k in keys] + [H[-1] - S[-1]])
+    tgt = S + np.stack([PchipInterpolator(ku, off[:, j], extrapolate=False)(np.clip(u, ku[0], ku[-1])) for j in range(3)], -1)
+    pre_w = sst(0, ku[0], u)[:, None]; tgt = np.where(u[:, None] < ku[0], H + (S + off[0] - H) * pre_w, tgt)
+    reach(q, pel, sk, dirs, s, H + (tgt - H) * w[:, None], pole)
 
 def reach(q, pel, sk, dirs, s, target, pole):
     """Bras posé par cinématique inverse (deux os, squelette du profil 0) : la main (poignet) va en target (repère du jeu, une position par
@@ -427,9 +506,14 @@ def build():
             if opt == 'vol': vol(q)
             if opt.startswith('bras:'): arms(q, dirs, *map(float, opt[5:].split(',')))
             if opt.startswith('balancier:'): swing(q, dirs, *map(float, opt[10:].split(',')))
-            if opt.startswith('pied:'): sd, kk = opt[5:].split(','); kickleg(q, pel, sd, float(kk), R[0, 1])
+            if opt.startswith('pied:'): sd, kk, *st = opt[5:].split(','); kickleg(q, pel, sd, float(kk), R[0, 1], st[0] if st else '')
+            if opt.startswith('tourne:'): tourne(q, T, *map(float, opt[7:].split(',')))
+            if opt.startswith('plie:'): plie(q, T, float(opt[5:]))
+            if opt.startswith('jambe:'): sd, kk = opt[6:].split(','); jambe(q, pel, T, sd, float(kk))
             if opt.startswith('garde:'): guard(q, pel, sk, float(opt[6:]))
             if opt.startswith('foule:'): foule(q, pel, sk, dirs, opt[6:])
+        for opt in kind.split():
+            if opt.startswith('poing:'): sd, st = opt[6:].split(','); poing(q, pel, sk, dirs, sd, st)
         for opt in kind.split():
             if opt.startswith('pas:'):
                 kl, ks, kb, rise, zmin = map(float, opt[4:].split(',')); pel, clear, v = steps(q, pel, clear / hip, sk, T / n, kl, ks, kb, rise, zmin, 'sym' in kind.split()); clear = clear * hip; speed = v / R[0, 1]

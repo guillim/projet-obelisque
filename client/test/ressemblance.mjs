@@ -9,7 +9,7 @@ const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, dev
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + file + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
 await p.waitForTimeout(5000);
-await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig,#start,#accueil{display:none!important}' });
+await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig,#start,#accueil{display:none!important}' });
 const only = process.env.ONLY?.split(',');
 // jeu : [nom, x, y, yaw]  (caméra du jeu derrière le marcheur) ; shot : [nom, x, y, h, tx, ty, th, fov]
 const jeu = [['j-fontaine', 9, 52, 2.3], ['j-fontaine2', 5, 56.5, 2.2], ['j-marine', 92, 148, 2.6], ['j-marine2', 62, 150, 1.75], ['j-ilots', -30, 30, 2.0]];
