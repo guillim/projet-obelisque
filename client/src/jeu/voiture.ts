@@ -12,6 +12,7 @@ import { lulled } from './calins';
 import { K_ME } from './coups';
 import { busy } from './plaquage';
 import { remotes } from './pnj';
+import { horsService, prendDegats } from './explosions';
 import { nearCar } from './pas';
 import { setCamH, setFootYaw } from './rendu';
 import { nowMs } from './boucle';
@@ -44,6 +45,7 @@ function friendPos(): { fp?: number[][] } {
 
 export function enterCar(): void {
   if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy() || flying(meBody.fly)) return;   // pas de voiture en vol (T25)
+  if (horsService(nearCar)) return;
   if (nearCar >= cars.length) { takeAi(nearCar - cars.length); return; }
   const i = nearCar; entering = true;
   sendState(myState());
@@ -59,6 +61,7 @@ function adoptAi(j: number, k: number): void {
   const a = ai[k].st, c = cars[j];
   Object.assign(c.s, makeCar(a.x, a.y, a.h)); c.px = a.x; c.py = a.y; c.ph = a.h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0;
   carSrc[j] = k * 1000 + ai[k].gen; fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, ai[k].gen);
+  if (!net.online) prendDegats(cars.length + k, j);           // en ligne, le serveur le dit
 }
 function takeAi(k: number): void {
   if (!aiTakeable(ai[k], walker.x, walker.y)) return;
@@ -84,13 +87,17 @@ export function leaveCarTo(x: number, y: number, h: number): void {
 export function exitCar(): void {
   if (mode !== 'car' || Math.abs(cars[driving].s.vf) > 4) return;
   const c = cars[driving].s, i = driving;
+  withFade(() => {
+    sendRelease(i, c.x, c.y, c.h); cars[i].touched = nowMs + TOUCH_MS;
+    poserACote(c);
+  });
+}
+/** À pied à côté de la voiture que je conduis ; rend le décalage choisi. */
+export function poserACote(c: CarState): [number, number] {
   // Côté conducteur (gauche), sinon à droite, sinon derrière.
   const spots: [number, number][] = [[-Math.sin(c.h) * 1.9, Math.cos(c.h) * 1.9], [Math.sin(c.h) * 1.9, -Math.cos(c.h) * 1.9], [-Math.cos(c.h) * 3.6, -Math.sin(c.h) * 3.6]];
   const spot = spots.find(([dx, dy]) => !blocked(c.x + dx, c.y + dy)) ?? spots[0];
-  withFade(() => {
-    sendRelease(i, c.x, c.y, c.h); cars[i].touched = nowMs + TOUCH_MS;
-    leaveCarTo(c.x + spot[0], c.y + spot[1], c.h);
-  });
+  leaveCarTo(c.x + spot[0], c.y + spot[1], c.h); return spot;
 }
 el('enter').addEventListener('click', enterCar);
 exitBtn.addEventListener('click', exitCar);

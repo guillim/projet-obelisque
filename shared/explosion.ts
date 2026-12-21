@@ -1,7 +1,8 @@
 // Explosion quand une voiture en heurte une autre : règles communes au client et au serveur, sans rendu.
 // Même règle pour toutes les voitures (la mienne, une libre poussée, une automatique, une garée, celle d'un autre joueur).
-// Spectaculaire mais sans conséquence : les voitures sautent, noircissent un moment puis redeviennent propres ; les personnes
-// proches sont renversées et se relèvent, comme après tout choc.
+// Les voitures sautent, noircissent un moment puis redeviennent propres ; au bout de IMPACTS_HS chocs, ou d'un seul à très haute
+// vitesse, la voiture est une épave : inutilisable, remplacée HS_S secondes plus tard. Les personnes proches (et le conducteur
+// éjecté) sont renversées et se relèvent, comme après tout choc.
 
 export const BOOM_V = 3;          // m/s : vitesse de rapprochement à partir de laquelle un choc fait exploser (≈ 11 km/h ; en dessous, simple contact)
 export const BOOM_CD = 2.5;       // s : une paire de voitures qui viennent toutes deux d'exploser ne recommence pas avant (elles restent en contact)
@@ -28,4 +29,21 @@ export function blastAt(x: number, y: number, px: number, py: number): [number, 
 export function boomPair(until: Map<number, number>, a: number, b: number, t: number): boolean {
   if (t < (until.get(a) ?? -Infinity) && t < (until.get(b) ?? -Infinity)) return false;
   until.set(a, t + BOOM_CD); until.set(b, t + BOOM_CD); return true;
+}
+
+// --- Dégâts : chocs reçus par chaque voiture (rang dans la flotte), puis épave ---
+export const IMPACTS_HS = 3;      // explosions encaissées avant l'épave
+export const BOOM_HS_V = 28;      // m/s (≈ 100 km/h) : vitesse de rapprochement qui fait une épave d'un seul coup
+export const HS_S = 20;           // s : durée de l'épave avant qu'une voiture neuve la remplace
+export type Degats = Map<number, { n: number; fin: number }>;   // n : chocs reçus ; fin (s) : remplacement de l'épave (Infinity avant)
+export const estHS = (d: Degats, i: number) => (d.get(i)?.n ?? 0) >= IMPACTS_HS;
+/** La voiture i encaisse une explosion à la vitesse v (m/s), à l'instant t (s). Vrai si elle devient une épave. */
+export function abime(d: Degats, i: number, v: number, t: number): boolean {
+  if (estHS(d, i)) return false;
+  const n = v >= BOOM_HS_V ? IMPACTS_HS : (d.get(i)?.n ?? 0) + 1, hs = n >= IMPACTS_HS;
+  d.set(i, { n, fin: hs ? t + HS_S : Infinity }); return hs;
+}
+/** Voiture prise à la circulation : ses dégâts la suivent sur sa place de réserve (et ceux de l'ancienne occupante disparaissent). */
+export function suitDegats(d: Degats, de: number, vers: number): void {
+  const e = d.get(de); d.delete(de); if (e) d.set(vers, e); else d.delete(vers);
 }

@@ -11,7 +11,7 @@ await p.evaluate(async () => {
   const g = window.__game; g.npcCalm(true); window.__T = 1e6; g.clock(window.__T); g.renderer.setPixelRatio(0.5);
   window.__fr = n => { let r; for (let i = 0; i < n; i++) { window.__T += 1000 / 60; g.clock(window.__T); g.sync(); g.step(1); r = g.render(true); } return r.calls; };
   window.__pose = (i, x, y, h, v = 0) => g.setCar(i, { x, y, h, vx: v * Math.cos(h), vy: v * Math.sin(h), vf: v, slip: 0, steer: 0, hit: 0 });
-  window.__calme = () => { for (let i = 0; i < 6; i++) { window.__T += 3000; g.clock(window.__T); g.sync(); g.render(true); } };   // tout retombe, délais écoulés
+  window.__calme = () => { g.boomRaz(); for (let i = 0; i < 6; i++) { window.__T += 3000; g.clock(window.__T); g.sync(); g.render(true); } };   // tout retombe, délais écoulés
   window.__loin = () => g.ai.forEach((a, i) => { a.gone = 1e9; a.v = 0; a.st.x = 5000 + i * 40; a.st.y = 5000; a.st.vx = a.st.vy = 0; });
   window.__pose(0, -40, -70, Math.PI / 2); g.setWalker({ x: -37.6, y: -71, vx: 0, vy: 0 }); g.step(2); g.enter(); await new Promise(r => setTimeout(r, 300)); window.__loin(); window.__fr(2);
 });
@@ -53,5 +53,23 @@ const moi = await p.evaluate(async () => { const g = window.__game; window.__cal
 await p.evaluate(() => window.__fr(8)); await img('6-a-pied');
 const moi2 = await p.evaluate(() => { window.__fr(480); return window.__game.meBody.down; });
 ok('à pied tout près : renversé, puis debout', moi.mode === 'foot' && moi.e.join() === '1,2' && moi.down > 0 && moi2 <= 0, { ...moi, moi2 });
+// 5. Épaves : deux chocs encaissés, le troisième met la voiture hors service ; conducteur éjecté, puis voiture neuve à sa place de départ
+const hs = await p.evaluate(async () => { const g = window.__game; window.__calme(); window.__fr(2);
+  window.__pose(0, -40, -70, Math.PI / 2); window.__pose(2, 60, 60, 0); g.setWalker({ x: -37.6, y: -71, vx: 0, vy: 0 }); window.__fr(2); g.enter(); await new Promise(r => setTimeout(r, 300));
+  const out = [];
+  for (let k = 0; k < 3; k++) { window.__T += 3000; window.__pose(0, -40, -62, Math.PI / 2, 10); window.__pose(1 + k, -40, -55, Math.PI / 2); const n0 = JSON.stringify(g.boom().degats);
+    for (let i = 0; i < 60 && JSON.stringify(g.boom().degats) === n0; i++) window.__fr(1); window.__fr(3); out.push({ mode: g.mode(), d: g.boom().degats.find(e => e[0] === 0)?.[1] }); window.__pose(1 + k, 60 + k * 8, 60, 0); }
+  return { out, down: g.meBody.down, autres: g.boom().degats.length }; });
+ok('deux chocs : je conduis encore ; au troisième, épave et conducteur éjecté', hs.out.map(o => o.mode + o.d).join() === 'car1,car2,foot3' && hs.down > 0, hs);
+await p.evaluate(() => window.__fr(200)); await img('7-epave');
+const refus = await p.evaluate(async () => { const g = window.__game; window.__fr(300); const c = g.cars[0]; g.setWalker({ x: c.x + 2.6, y: c.y, vx: 0, vy: 0 }); window.__fr(2); g.enter(); await new Promise(r => setTimeout(r, 300)); return { debout: g.meBody.down <= 0, mode: g.mode() }; });
+ok('je me relève ; l\'épave ne se conduit plus', refus.debout && refus.mode === 'foot', refus);
+const neuf = await p.evaluate(async () => { const g = window.__game; g.setWalker({ x: -30, y: -70, vx: 0, vy: 0 }); window.__T += 13000; window.__fr(2); const c = g.cars[0]; const pose = [c.x, c.y], d = g.boom().degats.some(e => e[0] === 0);
+  g.setWalker({ x: c.x + 2.6, y: c.y, vx: 0, vy: 0 }); window.__fr(2); g.enter(); await new Promise(r => setTimeout(r, 300)); return { pose, d, mode: g.mode() }; });
+ok('20 s après, une voiture neuve attend à la place de départ et se conduit', !neuf.d && Math.hypot(neuf.pose[0] - 19.5, neuf.pose[1] + 40) < 0.1 && neuf.mode === 'car', neuf);
+const vite = await p.evaluate(() => { const g = window.__game; window.__calme(); const a = g.ai[1]; a.gone = 0; a.v = 0; a.hold = 60; window.__fr(1); let m = 0; a.hold = 0; while (!(Math.abs(a.st.x + 101) < 4 && Math.abs(a.st.y) < 50) && m < 4000) { g.step(1); m++; }
+  const s = a.st, h = s.h, gen = a.gen; window.__pose(0, s.x - Math.cos(h) * 5.5, s.y - Math.sin(h) * 5.5, h, 50); for (let i = 0; i < 60 && !g.boom().degats.length; i++) window.__fr(1); window.__fr(4);
+  const e = { m, mode: g.mode(), d: g.boom().degats }; window.__fr(400); e.v = a.v; window.__T += 14000; window.__fr(2); e.partie = a.gone > 0; return e; });
+ok('très haute vitesse : épaves d\'un seul coup ; l\'automatique ne repart pas, puis quitte la place', vite.mode === 'foot' && vite.d.every(e => e[1] === 3) && vite.d.length === 2 && vite.v < 0.1 && vite.partie, vite);
 ok('aucune erreur de page', errs.length === 0, errs);
 await b.close(); process.exit(bad ? 1 : 0);

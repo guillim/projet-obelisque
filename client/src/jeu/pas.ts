@@ -23,7 +23,7 @@ import { carFree, driving, enterCar, exitCar, knockPropBy, mode, myState } from 
 import { grabBalloon, hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, kick, punch, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos, takedown } from './plaquage';
-import { crash, parkedHit } from './explosions';
+import { crash, horsService, parkedHit, stepEpaves } from './explosions';
 import { footYaw, setShake, shake } from './rendu';
 import { crowdShown, nowMs } from './boucle';
 
@@ -66,6 +66,7 @@ export function step(): void {
     ai[i].s += Math.abs(d) > 30 ? d : d * 0.06;
   }
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
+  stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;
   for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
     honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - Math.hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
@@ -180,12 +181,12 @@ export function step(): void {
     if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; nearSpec = i; nearPlayer = SPEC_HUG; } }
     nearCar = -1; let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
-      if (!carFree(i)) continue;
+      if (!carFree(i) || horsService(i)) continue;
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
     nearBal = canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1;
-    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; nearCar = cars.length + k; } }
+    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; nearCar = cars.length + k; } }
   }
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();

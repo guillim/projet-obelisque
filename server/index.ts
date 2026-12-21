@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { PARKED, WORLD } from '../shared/world';
-import { BOOM_CD_NET, BOOM_HOLD } from '../shared/explosion';
+import { abime, BOOM_CD_NET, BOOM_HOLD, boomPair, estHS, suitDegats, type Degats } from '../shared/explosion';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ } from '../shared/proto';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
@@ -29,7 +29,7 @@ interface HitMark { ms: number; prov: boolean }
 interface Car { x: number; y: number; h: number; owner: number; src: number }   // src : voiture automatique d'origine d'une place de réserve (k * 1000 + teinte), -1 sinon
 // Ballons cœur (T25), tenus par le serveur : bal[i] = instant (ms) où le poteau i aura de nouveau un ballon (0 : présent) ;
 // balBy[i] = qui tient le dernier ballon pris (id de joueur, -1000 - rang d'un promeneur, 0 personne) ; pedBal : prochaine prise permise à un promeneur
-interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]>; bal: number[]; balBy: number[]; pedBal: number }
+interface Room { id: number; players: Map<number, Player>; cars: Car[]; ai: AiCar[]; it: number; tagCd: number; prevIt: number; noBack: number; down: Map<number, [number, number]>; bal: number[]; balBy: number[]; pedBal: number; deg: Degats; boomFin: Map<number, number> }   // deg, boomFin : dégâts des voitures et délai entre deux explosions (rangs de la flotte)
 
 const rooms: Room[] = [];
 let nextId = 1, nextRoom = 1;
@@ -42,7 +42,7 @@ const noBalloons = () => ({ bal: BALLOON_SPOTS.map(() => 0), balBy: BALLOON_SPOT
 const balState = (room: Room, now: number) => ({ t: 'bals', l: room.bal.map(t => Math.max(0, Math.round((t - now) / 100) / 10)) });
 function pickRoom(): Room {
   let room = rooms.find(r => r.players.size < MAX_PLAYERS);
-  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SLOTS.map(([x, y, h]) => ({ x, y, h, owner: -1, src: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map(), ...noBalloons() }; rooms.push(room); }
+  if (!room) { room = { id: nextRoom++, players: new Map(), cars: CAR_SLOTS.map(([x, y, h]) => ({ x, y, h, owner: -1, src: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map(), deg: new Map(), boomFin: new Map(), ...noBalloons() }; rooms.push(room); }
   return room;
 }
 function send(p: Player, o: unknown): void { if (p.ws.readyState === 1) { const s = JSON.stringify(o); stats.bytesOut += s.length; p.ws.send(s); } }
@@ -80,6 +80,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       send(p, { t: 'welcome', id: p.id, room: room.id });
       broadcast(room, roster(room)); send(p, board(room)); send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
+      send(p, { t: 'deg', l: [...room.deg].map(([i, e]) => [i, e.n]), tout: 1 });   // voitures abîmées et épaves
       send(p, balState(room, Date.now()));                                         // poteaux vides ou garnis, pour qui arrive en cours de partie
       break;
     }
@@ -115,7 +116,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
     case 'claim': {
       const i = num(msg.i, 0, room.cars.length - 1, -1) | 0, c = room.cars[i];
       // re : reprise après une coupure — la voiture est replacée là où le joueur la conduisait.
-      const ok = !!c && p.ready && p.car === -1 && c.owner === -1 && (msg.re === true || Math.hypot(c.x - p.x, c.y - p.y) < 9);
+      const ok = !!c && !estHS(room.deg, i) && p.ready && p.car === -1 && c.owner === -1 && (msg.re === true || Math.hypot(c.x - p.x, c.y - p.y) < 9);
       if (ok) { c.owner = p.id; p.car = i; if (msg.re === true) { c.x = p.x; c.y = p.y; c.h = p.h; } }
       send(p, { t: 'claimed', i, ok });
       break;
@@ -125,10 +126,11 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // arrêtée ; elle devient une voiture partagée sur une place de réserve, et une remplaçante reviendra par la rue Royale.
       const k = num(msg.k, 0, room.ai.length - 1, -1) | 0, a = room.ai[k];
       let i = -1;
-      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
+      if (a && p.ready && p.car === -1 && p.m === 0 && p.tl <= 0.3 && a.gone === 0 && !estHS(room.deg, room.cars.length + k) && a.v < AI_TAKE_V + 0.6 && Math.hypot(a.st.x - p.x, a.st.y - p.y) < AI_TAKE_R + 1.8) {
         i = pickSpare(room.cars, [...room.players.values()].filter(q => q.ready && q.lastMs));
         if (i >= 0) {
           Object.assign(room.cars[i], { x: a.st.x, y: a.st.y, h: a.st.h, owner: p.id, src: k * 1000 + a.gen });
+          suitDegats(room.deg, room.cars.length + k, i); broadcast(room, { t: 'deg', l: [room.cars.length + k, i].map(j => [j, room.deg.get(j)?.n ?? 0]) });
           p.car = i; retireAi(room.ai, k, replaceDelay(k, a.gen));
         }
       }
@@ -297,8 +299,14 @@ function onMessage(room: Room, p: Player, raw: string): void {
       const a = num(msg.a, 0, max, -1) | 0, b = num(msg.b, 0, max, -1) | 0, x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
       if (!p.ready || p.m !== 1 || a < 0 || b < 0 || a === b || now < p.boomCd || Math.hypot(x - p.x, y - p.y) > 14) return;
       p.boomCd = now + BOOM_CD_NET * 1000;
-      for (const i of [a, b]) { const c = room.ai[i - nc]; if (c && c.gone === 0 && Math.hypot(c.st.x - x, c.st.y - y) < 14) { c.v = 0; c.hold = BOOM_HOLD; } }
+      if (!boomPair(room.boomFin, a, b, now / 1000 + 0.3)) return;                  // choc frontal annoncé par les deux conducteurs : compté une fois
+      for (const i of [a, b]) { const c = room.ai[i - nc]; if (c && c.gone === 0 && Math.hypot(c.st.x - x, c.st.y - y) < 14) { c.v = 0; c.hold = Math.max(c.hold, BOOM_HOLD); } }
       for (const q of room.players.values()) if (q !== p) send(q, { t: 'boom', a, b, x, y });
+      const v = num(msg.v, 0, 120);
+      for (const i of [a, b]) if (abime(room.deg, i, v, now / 1000) && i < nc && room.cars[i].owner !== -1) {   // épave : plus personne au volant
+        const q = room.players.get(room.cars[i].owner); room.cars[i].owner = -1; if (q) { q.car = -1; q.m = 0; }
+      }
+      broadcast(room, { t: 'deg', l: [a, b].map(i => [i, room.deg.get(i)!.n]) });
       break;
     }
     case 'lap': {
@@ -327,6 +335,7 @@ function tick(): void {
     for (let k = 0; k < room.bal.length; k++) if (room.balBy[k] && now >= room.bal[k]) room.balBy[k] = 0;   // poteau regarni : le vol de l'ancien ballon est fini depuis longtemps
     const ps: number[][] = [];
     for (const p of room.players.values()) if (p.ready && p.lastMs) ps.push([p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]);
+    stepEpaves(room, now);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
     const foot: { x: number; y: number }[] = []; for (const p of room.players.values()) if (p.ready && p.lastMs && p.m === 0 && low(p)) foot.push(p);
@@ -372,12 +381,29 @@ wss.on('connection', ws => {
     room.players.delete(p.id);
     for (const q of room.players.values()) { q.hitBy.delete(p.id); q.hits.delete(p.id); }
     for (let k = 0; k < room.balBy.length; k++) if (room.balBy[k] === p.id) room.balBy[k] = 0;
-    if (!room.players.size) { room.down.clear(); room.it = -1; Object.assign(room, noBalloons()); }
+    if (!room.players.size) { room.down.clear(); room.deg.clear(); room.boomFin.clear(); room.it = -1; Object.assign(room, noBalloons()); }
     broadcast(room, roster(room));
     if (!room.players.size && rooms.length > 1) rooms.splice(rooms.indexOf(room), 1);
   });
   ws.on('error', () => ws.close());
 });
+
+// Épaves : une voiture automatique reste arrêtée ; au bout du délai, chacune est remplacée par une neuve (la partagée à sa place
+// de départ dès que celle-ci est libre, la place de réserve rendue, l'automatique revient par la rue Royale).
+function stepEpaves(room: Room, now: number): void {
+  const nc = room.cars.length;
+  for (const [i, e] of room.deg) {
+    if (!estHS(room.deg, i)) continue;
+    const c = room.ai[i - nc]; if (c && c.gone === 0) c.hold = Math.max(c.hold, 1);
+    if (now / 1000 < e.fin) continue;
+    if (i < nc) {
+      const [x, y, h] = CAR_SLOTS[i];
+      if (room.cars.some((o, j) => j !== i && Math.hypot(o.x - x, o.y - y) < 5) || [...room.players.values()].some(q => Math.hypot(q.x - x, q.y - y) < 4)) continue;
+      Object.assign(room.cars[i], { x, y, h, src: -1 });
+    } else if (c && c.gone === 0) retireAi(room.ai, i - nc, replaceDelay(i - nc, c.gen));
+    room.deg.delete(i); broadcast(room, { t: 'deg', l: [[i, 0]] });
+  }
+}
 
 setInterval(tick, 1000 / SEND_HZ);
 server.listen(PORT, () => console.log(`Projet Obélisque : http://localhost:${PORT}`));

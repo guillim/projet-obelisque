@@ -194,6 +194,7 @@ The owner's current direction (19 Dec): close the visual gap with the AAA open-w
 ## Done
 - T64 (21 Dec): a car that hits another one explodes. Detail in `PROGRESS.md`.
 - T65 (21 Dec): faster car, an original single-seater. Detail in `PROGRESS.md`.
+- T66 (21 Dec): exploded cars become wrecks (third hit, or one very fast). Detail in `PROGRESS.md`.
 - T57 (21 déc.) : Faster, steadier full check… Ligne complète dans `PLAN-archive.md`.
 - T59a (21 déc.) : Split `main.ts` into `client/src/jeu/`… Ligne complète dans `PLAN-archive.md`.
 - T59c (21 déc.) : Pedestrian behaviours as modules in `shared/comportements/`… Ligne complète dans `PLAN-archive.md`.

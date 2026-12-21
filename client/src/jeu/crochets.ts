@@ -22,7 +22,7 @@ import { busy, chokeMine, duoCamK, duoEl, duoOf, duos, findTake, holdPed, npcDuo
 import { concertClock, emo, emote, emoWheel, promote, remotes, someoneNear, syncNet } from './pnj';
 import { nearBal, nearCar, nearPlayer, netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
-import { boomEtat } from './explosions';
+import { boomEtat, boomRaz } from './explosions';
 import { fovCible, render, setCamH, setFootYaw, setFovNow, setShake, shake } from './rendu';
 import { advance, ambShown, begin, calibFait, chauffe, chauffer, crowdShown, departs, frame, monte, nowMs, pret, setAcc, setAmbShown, setNowMs, setSpecShown, setStarted, shadowsOn, specShown, started } from './boucle';
 
@@ -43,7 +43,7 @@ if (TEST || BOUCLE) {
     // Horloge des tests : une fois fixée (ms), les états pilotés par le temps réel (geste du câlin, relevé, léthargie) se capturent de façon reproductible ; null rend l'horloge réelle.
     clock: (ms: number | null) => { testClock = ms; },
     render: (libre = false) => { setNowMs(testClock ?? performance.now()); syncNet(nowMs); if (!libre) { if (mode === 'car') setCamH(cars[driving].s.h); setFovNow(fovCible()); } render(1, 1 / 60); setHudTick(2); hud(nowMs); return renderer.info.render; },
-    ai, fx, boom: boomEtat, peds, world, meBody, closures: CLOSURE_BOXES,
+    ai, fx, boom: boomEtat, boomRaz, peds, world, meBody, closures: CLOSURE_BOXES,
     shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz);
       concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
       // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail

@@ -511,7 +511,7 @@ function maskedTint<M extends THREE.Material>(m: M, mask: string): M {
 // couche de base, repris avec le Fresnel d'un vernis (4 % de face, presque tout en incidence rasante : capot et pavillon renvoient
 // le ciel), et un éclat net du soleil (lobe à la puissance 64 par carrés successifs, première lumière directionnelle, sans ombre
 // portée). `mask` : expression GLSL du sommet qui dit où le vernis s'applique (niveaux lointains, tout peints dans un seul
-// maillage) ; null : partout.
+// maillage) ; null : partout. Épave (T66) : sa teinte d'instance a le rouge négatif ; la peinture calcinée ne reflète presque plus rien.
 function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
@@ -521,7 +521,8 @@ function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null)
  { float vf = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), vf2 = vf * vf; vf = 0.04 + 0.96 * vf2 * vf2 * vf;
    float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs;
    reflectedLight.indirectSpecular += ( radiance * ( vf * ${VERNIS_ENV.toFixed(2)} ) + directionalLights[ 0 ].color * ( vs * ${VERNIS_SOLEIL.toFixed(2)} ) )${mask ? ' * vVernis' : ''}; }
-#endif`); };
+#endif
+ if ( vColor.r < 0.0 ) { reflectedLight.indirectSpecular *= 0.12; reflectedLight.directSpecular *= 0.12; }`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = abs( diffuseColor.rgb );'); };
   m.customProgramCacheKey = () => 'vernis|' + cle + '|' + (mask ?? ''); return m;
 }
 
@@ -550,7 +551,7 @@ export interface Fleet {
   // steer : braquage (estimé du lacet si absent) ; roll, pitch : caisse. La vitesse (rotation des roues, feux stop) est déduite des positions.
   set(i: number, x: number, y: number, h: number, steer?: number, roll?: number, pitch?: number): void;
   commit(dt: number): void;
-  /** voiture prise dans une explosion : hauteur du saut (m), roulis de toute la voiture (rad), suie (0 propre à 1 noire) */
+  /** voiture prise dans une explosion : hauteur du saut (m), roulis de toute la voiture (rad), suie (0 propre à 1 noire ; 2 : épave, calcinée et mate, feux éteints) */
   boum(i: number, z: number, roulis: number, suie: number): void;
   /** niveau de détail affiché à la dernière image : 3 détaillé (T47), 2 proche, 1 intermédiaire, 0 lointain */
   lod(i: number): number;
@@ -663,7 +664,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one); solM.copy(base);   // solM : au sol, pour les ombres
       if (c.z > 0) { p.set(0, c.z, 0); q.setFromEuler(e.set(c.rz, 0, 0)); base.multiply(tmp.compose(p, q, one)); }   // explosion : la voiture entière saute, roues comprises
       p.set(0, 0, 0); q.setFromEuler(e.set(c.roll + gr, 0, c.pitch + gp)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
-      col.setHex(colors[i]); if (c.suie > 0) col.multiplyScalar(1 - 0.95 * c.suie);
+      col.setHex(colors[i]); if (c.suie > 1) col.setRGB(-0.02, 0.017, 0.015); else if (c.suie > 0) col.multiplyScalar(1 - 0.95 * c.suie);   // rouge négatif : épave (voir `vernis`)
       if (isNear) {
         nearN++; const k = mm.paint.count++;
         mm.glass.count++; mm.lamps.count++;
@@ -708,7 +709,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           // feux stop : décélération franche, ou arrêt juste après un freinage
           const acc = (c.vf - c.prevVf) / dt, braking = (c.vf > 0.3 && acc < -2.2) || (c.vf < -0.3 && acc > 2.2);
           if (braking) c.hold = 0.35; else if (Math.abs(c.vf) < 0.3 && c.hold > 0) c.hold = 0.35; else c.hold -= dt;
-          c.brake = c.hold > 0 ? 1 : 0;
+          c.brake = c.hold > 0 && c.suie <= 1 ? 1 : 0;
           if (c.est) { // braquage estimé du lacet pour la circulation
             const yaw = Number.isNaN(c.prevH) ? 0 : Math.atan2(Math.sin(c.h - c.prevH), Math.cos(c.h - c.prevH)) / dt;
             const target = Math.abs(c.vf) > 0.5 ? Math.max(-0.5, Math.min(0.5, Math.atan((sp.axF - sp.axR) * yaw / c.vf))) : c.steerEst;
@@ -717,10 +718,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           c.prevVf = c.vf; c.prevH = c.h;
         }
         const L = LAMP[models[i]], cx = Math.cos(c.h), cy = Math.sin(c.h), bk = c.brake ? 1 : 0.05;   // plein jour (T36) : feux arrière éteints hors freinage, feux de jour discrets à l'avant
+        const av = c.suie > 1 ? 0 : L.av;
         for (let k = 0; k < 4; k++) {
           const head = k < 2, f = head ? L.hx : L.tx, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz), o = (i * 4 + k) * 3;
           hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = (head ? L.hy : L.ty) + c.z; hp[o + 2] = -(c.y + cy * f - cx * sd);
-          if (head) { hc[o] = 0.22 * L.av; hc[o + 1] = 0.2 * L.av; hc[o + 2] = 0.17 * L.av; } else { hc[o] = bk; hc[o + 1] = 0.1 * bk; hc[o + 2] = 0.07 * bk; }
+          if (head) { hc[o] = 0.22 * av; hc[o + 1] = 0.2 * av; hc[o + 2] = 0.17 * av; } else { hc[o] = bk; hc[o + 1] = 0.1 * bk; hc[o + 2] = 0.07 * bk; }
         }
       }
       hg.attributes.position.needsUpdate = true; hg.attributes.color.needsUpdate = true;

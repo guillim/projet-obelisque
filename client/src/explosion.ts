@@ -11,7 +11,7 @@ export interface Explosions {
   /** Explosion en (x, y) du jeu. */
   boom(x: number, y: number, now: number): void;
   /** Bouffée noire d'une voiture qui fume encore. */
-  smoke(x: number, y: number, now: number): void;
+  smoke(x: number, y: number, now: number, epaisse?: boolean): void;
   update(now: number): void;
   /** Pour les tests : particules en vie, maillage dessiné ou non. */
   stats(now: number): { vivantes: number; dessine: boolean };
@@ -105,7 +105,10 @@ void main() {
       for (let i = 0; i < 16; i++) { const a = R() * 6.283, v = 2 + R() * 6; emit(now, FEU, x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, 0.7 + R() * 0.8, Math.cos(a) * v, Math.sin(a) * v, 1 + R() * 8, 0.55 + R() * 0.5, 2.6 + R() * 1.8, 1, i < 10 ? 0 : R() * 0.15); }
       for (let i = 0; i < 22; i++) { const a = R() * 6.283, v = 4 + R() * 9; emit(now, ETINCELLE, x, y, 0.8, Math.cos(a) * v, Math.sin(a) * v, 3 + R() * 8, 0.6 + R() * 0.7, 0.06 + R() * 0.05); }
     },
-    smoke(x, y, now) { emit(now, FUMEE, x + (R() - 0.5) * 0.6, y + (R() - 0.5) * 0.6, 1, 0, 0, 1.2 + R(), 1.5 + R() * 0.6, 0.8 + R() * 0.4, 0.5); },
+    smoke(x, y, now, epaisse = false) {
+      if (epaisse) { emit(now, FUMEE, x + (R() - 0.5) * 0.9, y + (R() - 0.5) * 0.9, 1.1, 0, 0, 1.6 + R(), 2.4 + R(), 1.5 + R() * 0.8, 1); return; }
+      emit(now, FUMEE, x + (R() - 0.5) * 0.6, y + (R() - 0.5) * 0.6, 1, 0, 0, 1.2 + R(), 1.5 + R() * 0.6, 0.8 + R() * 0.4, 0.5);
+    },
     update(now) {
       const t = sec(now);
       if (t < uT.value - 0.5) { for (let o = 7; o < data.length; o += PAS) data[o] = 0; fin = -1; sale = true; }   // horloge revenue en arrière (tests) : tout s'éteint

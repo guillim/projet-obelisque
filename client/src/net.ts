@@ -32,6 +32,8 @@ export const net = {
   onBalloons: (_l: number[]) => { /* remplacé par le jeu */ },
   /** Explosion annoncée par un autre joueur : voitures a et b (indices de la flotte), en (x, y). */
   onBoom: (_a: number, _b: number, _x: number, _y: number) => { /* remplacé par le jeu */ },
+  /** Dégâts des voitures d'après le serveur : [rang, chocs encaissés] ; tout : état complet. */
+  onDegats: (_l: [number, number][], _tout: boolean) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
   onGuard: (_from: number, _i: number, _to: number, _k: number, _c: number, _r: number, _dx: number, _dy: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
@@ -70,6 +72,7 @@ function open(): void {
       case 'choke': net.onChoke(msg.from); break;
       case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'boom': net.onBoom(msg.a, msg.b, msg.x, msg.y); break;
+      case 'deg': net.onDegats(msg.l, !!msg.tout); break;
       case 'emote': net.onEmote(msg.from, msg.e); break;
       case 'npc': net.onNpc(msg.from, msg.i, msg.k, msg.c ?? 0, msg.r ?? 0, msg.x, msg.y, msg.h); break;
       case 'guard': net.onGuard(msg.from, msg.i, msg.to, msg.k, msg.c ?? 0, msg.r ?? 1, msg.dx, msg.dy, msg.x, msg.y, msg.h); break;
@@ -135,7 +138,7 @@ export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y
 export const sendGuard = (i: number, to: number, k: number, c: number, x: number, y: number, h: number) => tx({ t: 'guard', i, to, k, c, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 // Demande de prise du ballon i : par moi, ou par le promeneur pi vu en (x, y)
 export const sendBalloon = (i: number, pi?: number, x?: number, y?: number) => tx(pi === undefined ? { t: 'bal', i } : { t: 'bal', i, pi, x: +x!.toFixed(2), y: +y!.toFixed(2) });
-export const sendBoom = (a: number, b: number, x: number, y: number) => tx({ t: 'boom', a, b, x: +x.toFixed(2), y: +y.toFixed(2) });
+export const sendBoom = (a: number, b: number, x: number, y: number, v: number) => tx({ t: 'boom', a, b, x: +x.toFixed(2), y: +y.toFixed(2), v: +v.toFixed(1) });
 export const sendEmote = (e: number) => tx({ t: 'emote', e });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
