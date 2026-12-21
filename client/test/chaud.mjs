@@ -73,9 +73,11 @@ if (veut('budgets')) {
   // du monde ne bouge pas entre les deux mesures : horloge des tests fixe, aucun pas), dessinés, puis remise() : mêmes appels et triangles,
   // à pied, debout, sans vol, sans prise ni geste. Vue : à la verticale du joueur, 4 m au-dessus, champ de 25°
   const gros = () => Q.evaluate(() => { const g = window.__game; g.remise(); const { x, y } = g.walker; g.render(); g.shot(x, 4, -y - 0.01, x, 0, -y, 25); g.shot(x, 4, -y - 0.01, x, 0, -y, 25);
+    // objets visibles (nom ou type, nombre d'instances, plage dessinée) : sur échec, le détail dit ce que remise() a laissé
+    const vis = []; g.scene.traverse(o => { if (o.visible && (o.isMesh || o.isPoints || o.isSprite) && (o.count ?? 1) > 0) vis.push(`${o.name || o.type}#${o.id}:${o.count ?? ''}:${o.geometry?.drawRange?.count ?? ''}`); }); window.__vis = vis;
     const r = g.renderer.info.render; return { calls: r.calls, tris: r.triangles, mode: g.mode(), alt: g.meBody.fly.alt, ph: g.meBody.fly.ph, duo: g.duo(), duos: g.duoAll().length, down: g.meBody.down, lock: g.meBody.lock, ped9: g.peds[9].duo }; });
   await Q.evaluate(() => window.__game.clock(2e6));
-  const avant = await gros();
+  const avant = await gros(), visAvant = await Q.evaluate(() => window.__vis);
   // prise au sol de moi par le promeneur 9 (posé à côté de moi, sa place d'avant gardée et rendue ensuite : remise() ne déplace pas les
   // promeneurs), dessinée ; puis vol en ballon posé (ballon 0 pris), dessiné
   const prise = await Q.evaluate(() => { const g = window.__game, { x, y } = g.walker; window.__p9 = { ...g.peds[9].st }; g.holdPed(9, x + 0.9, y, Math.PI); const ok = g.npcDuo(9, g.K_ME);
@@ -83,7 +85,8 @@ if (veut('budgets')) {
   const vol = await Q.evaluate(() => { const g = window.__game, { x, y } = g.walker; g.remise(); Object.assign(g.meBody.fly, { ph: 1, alt: 3.6, t: 2 }); g.balloons.left[0] = 30;
     g.render(); g.shot(x, 4, -y - 0.01, x, 0, -y, 25); Object.assign(g.peds[9].st, window.__p9); return g.meBody.fly.alt; });
   const apres = await gros();
-  check('remise() : même gros plan avant et après un vol en ballon et un plaquage interrompus (appels, triangles), tout remis', vol > 1 && !!prise && JSON.stringify(avant) === JSON.stringify(apres) && apres.mode === 'foot' && apres.alt === 0 && apres.duo === null && apres.duos === 0 && apres.down === 0 && apres.lock === 0 && apres.ped9 === 0, JSON.stringify({ vol, prise, avant, apres }));
+  const visApres = await Q.evaluate(() => window.__vis), ecart = [...visAvant.filter(v => !visApres.includes(v)).map(v => '-' + v), ...visApres.filter(v => !visAvant.includes(v)).map(v => '+' + v)];
+  check('remise() : même gros plan avant et après un vol en ballon et un plaquage interrompus (appels, triangles), tout remis', vol > 1 && !!prise && JSON.stringify(avant) === JSON.stringify(apres) && apres.mode === 'foot' && apres.alt === 0 && apres.duo === null && apres.duos === 0 && apres.down === 0 && apres.lock === 0 && apres.ped9 === 0, JSON.stringify({ vol, prise, avant, apres, ecart: ecart.slice(0, 8) }));
   const VUES_JEU = { depart: [24.5, -45, 2.3], nord: [5, 86, 1.5], ouest: [-66, -4, 3.08], est: [62, -5, 0.06], fontaine: [17, 47, 2.25], sud: [6, -104, -1.52], trottoir: [70, 134, 0.3], ile: [3, 30, 1.2],
     'j-marine': [62, 150, 1.75], 'j-marine-biais': [92, 148, 2.6], 'j-crillon': [-40, 156, 1.45], 'j-about': [100, 160, 2.0], 'j-guerite': [58, 108, 1.0], 'j-loin': [30, 128, 1.6] };
   const stats = {};
