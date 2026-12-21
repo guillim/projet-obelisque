@@ -2172,3 +2172,5 @@ Preuves. Script hors dépôt (scratchpad) : page en `#test`, `Math.random` à gr
 Page : 2 544 104 octets contre 2 542 674 (+1 430 : noms de propriétés du contexte et de `ORDRE`, objets d'étapes ; non minifiés).
 
 Trouvé, non corrigé (B126) : depuis c8627df une ligne de `pose()` est derrière un commentaire `//` (`gy`, `lf`, `prio`, `crowd` jamais écrits). Recopiée telle quelle pour garder les mêmes pixels.
+
+T59b, mesures après la fusion de 737d2b2 : `regression.mjs` (pris de `origin/t58-regression`, non commité) `--base=` build de f96703c : 0,0 % de netteté, 0,00 de couleur et de luminance sur les 6 vues (sans paquet photo des deux côtés). `ab.mjs` base contre après, 16 paires sous verrou : 41 vues entre −1,2 % et +1,9 % (bruit annoncé ±1 à 3 %), `d-dense` −0,1 %, `visage` −1,0 %. Étapes passées : `--fast` (un test de durée de `densite.test.ts`, 344 ms pour 250, sous charge ; repassé seul : 13/13), cast, anim, visages, punch 8/8, kick 10/10, takedown 16/16, t5 24/24, t43, calin, ballon, demarrage. La ligne avalée par le commentaire (B126) est dans `personnages/rendu.ts`, étape RACINE, recopiée telle quelle.
