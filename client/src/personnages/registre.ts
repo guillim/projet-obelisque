@@ -1,0 +1,25 @@
+// Registre des couches de pose (T59b). Ajouter une pose (escalade, T56…) : un fichier dans ce dossier qui exporte une
+// FabriqueCouche (couche.ts), et une ligne ici. L'ordre d'exécution vient de ORDRE (couche.ts), pas de cette liste ; à ordre égal,
+// les étapes jouent dans l'ordre de cette liste.
+import type { FabriqueCouche } from './couche';
+import { locomotion } from './locomotion';
+import { pieds } from './pieds';
+import { chute } from './chute';
+import { gestes } from './gestes';
+import { plaquage } from './plaquage';
+import { calin } from './calin';
+import { selfie } from './selfie';
+import { ballon } from './ballon';
+import { visage } from './visage';
+
+export const COUCHES: FabriqueCouche[] = [
+  locomotion,
+  pieds,
+  chute,
+  gestes,
+  plaquage,
+  calin,
+  selfie,
+  ballon,
+  visage,
+];

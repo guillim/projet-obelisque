@@ -1,0 +1,68 @@
+// Squelette et clips des personnages (T59b, tiré de people.ts) : 22 os de MakeHuman, clips CC0 recalés hors ligne (tools/anim)
+// et décodés ici, mélange pondéré de clips, petites fonctions partagées par les couches de pose.
+import * as THREE from 'three';
+import { META } from '../humans-data';
+import { ANIM, ANIM_BIN } from '../anim-data';
+import { unpackBlob } from '../blob';
+
+export const NB = META.bones.length, B = Object.fromEntries(META.bones.map((n, i) => [n, i])) as Record<string, number>;
+// Clips : par image, 22 quaternions puis bassin (x, y, z, en hauteurs de hanche) et garde au sol du pied le plus bas
+export interface Clip { n: number; dur: number; loop: boolean; speed: number; data: Float32Array }
+export const FS = NB * 4 + 4;
+export const CLIPS: Record<string, Clip> = (() => {
+  const i16 = new Int16Array(unpackBlob(ANIM_BIN, ANIM.blob.segs, ANIM.blob.size)), out: Record<string, Clip> = {};
+  for (const m of ANIM.clips) {
+    const data = new Float32Array(m.n * FS);
+    for (let f = 0; f < m.n; f++) {
+      const a = m.off + f * ANIM.stride, o = f * FS;
+      for (let b = 0; b < NB; b++) { const x = i16[a + b * 3] / 32767, y = i16[a + b * 3 + 1] / 32767, z = i16[a + b * 3 + 2] / 32767; data[o + b * 4] = x; data[o + b * 4 + 1] = y; data[o + b * 4 + 2] = z; data[o + b * 4 + 3] = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)); }
+      for (let k = 0; k < 4; k++) data[o + NB * 4 + k] = i16[a + NB * 3 + k] / 20000;
+    }
+    out[m.name] = { n: m.n, dur: m.dur, loop: m.loop, speed: m.speed, data };
+  }
+  return out;
+})();
+// Boucles du concert (T24) : balancement, mains qui frappent, bras levés, chanteuse au micro (une mesure, deux pour la chanteuse)
+export const LOOP_SWAY = 0, LOOP_CLAP = 1, LOOP_ARMS = 2, LOOP_SING = 3;
+export const LOOPC = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.chanteur];
+
+// Os du haut du corps : ceux qui jouent le geste même quand les jambes marchent
+export const UPPER = META.bones.map(nm => /spine|neck|head|clav|arm|hand/.test(nm) ? 1 : 0);
+// Os et ses descendants (pour courber la colonne autour d'une vertèbre, pencher le buste ou la tête)
+export const SUB = META.bones.map((_, b) => META.bones.map((_, k) => k).filter(k => { for (let a = k; a >= 0; a = a ? META.parent[a] : -1) if (a === b) return true; return false; }));
+export const AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
+const e = new THREE.Euler();
+export const eul = (out: THREE.Quaternion, rx: number, ry: number, rz: number) => out.setFromEuler(e.set(rx, ry, rz, 'YXZ'));
+export const sstep = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+
+/** Mélange de clips : somme pondérée des rotations (même hémisphère), du bassin et de la garde au sol, dans acc ; sample() : une image d'un clip non bouclé (geste), interpolée, dans ab. */
+export interface Melange { acc: Float32Array; ab: Float32Array; wsum: number; add(cl: Clip, f: number, w: number): void; sample(cl: Clip, f: number): void }
+export function creerMelange(): Melange {
+  const acc = new Float32Array(FS), ab = new Float32Array(FS);
+  const m: Melange = { acc, ab, wsum: 0,
+    add(cl, f, w) {
+      if (w < 0.002) return;
+      let i0 = Math.floor(f), fr = f - i0, i1 = i0 + 1;
+      if (cl.loop) { i0 = ((i0 % cl.n) + cl.n) % cl.n; i1 = (i0 + 1) % cl.n; } else if (i0 >= cl.n - 1) { i0 = i1 = cl.n - 1; fr = 0; } else if (i0 < 0) { i0 = i1 = 0; fr = 0; }
+      const d = cl.data, o0 = i0 * FS, o1 = i1 * FS;
+      for (let k = 0; k < NB * 4; k += 4) {
+        const x0 = d[o0 + k], y0 = d[o0 + k + 1], z0 = d[o0 + k + 2], w0 = d[o0 + k + 3]; let x1 = d[o1 + k], y1 = d[o1 + k + 1], z1 = d[o1 + k + 2], w1 = d[o1 + k + 3];
+        if (x0 * x1 + y0 * y1 + z0 * z1 + w0 * w1 < 0) { x1 = -x1; y1 = -y1; z1 = -z1; w1 = -w1; }
+        const x = x0 + (x1 - x0) * fr, y = y0 + (y1 - y0) * fr, z = z0 + (z1 - z0) * fr, ww = w0 + (w1 - w0) * fr;
+        const s = m.wsum > 0 && x * acc[k] + y * acc[k + 1] + z * acc[k + 2] + ww * acc[k + 3] < 0 ? -w : w;
+        acc[k] += x * s; acc[k + 1] += y * s; acc[k + 2] += z * s; acc[k + 3] += ww * s;
+      }
+      for (let k = NB * 4; k < FS; k++) acc[k] += (d[o0 + k] + (d[o1 + k] - d[o0 + k]) * fr) * w;
+      m.wsum += w;
+    },
+    sample(cl, f) {
+      const i0 = Math.max(0, Math.min(cl.n - 1, Math.floor(f))), i1 = Math.min(cl.n - 1, i0 + 1), fr = Math.max(0, Math.min(1, f - i0)), d = cl.data, o0 = i0 * FS, o1 = i1 * FS;
+      for (let k = 0; k < NB * 4; k += 4) {
+        const sg = d[o0 + k] * d[o1 + k] + d[o0 + k + 1] * d[o1 + k + 1] + d[o0 + k + 2] * d[o1 + k + 2] + d[o0 + k + 3] * d[o1 + k + 3] < 0 ? -1 : 1;
+        for (let c = 0; c < 4; c++) ab[k + c] = d[o0 + k + c] + (d[o1 + k + c] * sg - d[o0 + k + c]) * fr;
+      }
+      for (let k = NB * 4; k < FS; k++) ab[k] = d[o0 + k] + (d[o1 + k] - d[o0 + k]) * fr;
+    },
+  };
+  return m;
+}
