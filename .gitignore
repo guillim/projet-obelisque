@@ -9,3 +9,4 @@ qa/.sheets/
 tools/tex/raw/
 tools/tex/out/
 qa/t52/.*.png
+qa/regression/*.jpg
