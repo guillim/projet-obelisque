@@ -5,7 +5,7 @@
 // temps de chargement) une à une, seules, chacune sous le verrou de mesure de la machine (/tmp/obelisque-mesure.lock), tenu seulement
 // pendant elle. État de la dernière passe : qa/.logs/etat.json (--resume relance seulement les étapes en échec ou pas lancées).
 // Options : --fast (tsc, vitest, build) · --only=a,b · --skip=a,b · --seq=nom[,nom] (anim) · --keep=glob[,glob] · --jobs=N (1 = à la suite)
-//           --resume (même code exigé : commit et diff identiques) · --keepGoing
+//           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non.
 // Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
 import { spawn, execFileSync } from 'node:child_process';
@@ -81,7 +81,11 @@ if (unknown.length) { console.error('étape inconnue :', unknown.join(', '), '�
 const statePath = path.join(logDir, 'etat.json');
 const readState = () => { try { return JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch { return null; } };
 const git = a => { try { return execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }); } catch { return ''; } };
-const code = git(['rev-parse', 'HEAD']).trim() + ':' + crypto.createHash('sha1').update(git(['diff', 'HEAD', '--', '.', '../shared', '../server'])).digest('hex').slice(0, 12);
+// empreinte : HEAD + diff des fichiers suivis + fichiers non suivis (non ignorés) et leur contenu (un fichier neuf change l'empreinte)
+const code = (() => { const h = crypto.createHash('sha1'), where = ['--', '.', '../shared', '../server'];
+  h.update(git(['diff', 'HEAD', ...where]));
+  for (const f of git(['ls-files', '-o', '--exclude-standard', ...where]).split('\n').filter(Boolean).sort()) { h.update(f + '\0'); try { h.update(fs.readFileSync(path.join(root, f))); } catch { /* disparu entre-temps */ } }
+  return git(['rev-parse', 'HEAD']).trim() + ':' + h.digest('hex').slice(0, 12); })();
 const prev = readState();
 let state = { code, steps: steps.map(s => s.name), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
 let reused = [];
@@ -96,18 +100,26 @@ if (opt.resume) {
 const saveState = () => fs.writeFileSync(statePath, JSON.stringify(state, null, 1));
 saveState();
 
-const CAP = 20 * 60e3, LOCK = '/tmp/obelisque-mesure.lock';
+const CAP = 20 * 60e3, LOCK = '/tmp/obelisque-mesure.lock', LOCK_WAIT = +(opt.lockWait ?? 45);   // --lockWait=<min> : attente maximale du verrou
 const multiPort = process.env.MULTI_PORT, portEnv = multiPort && !process.env.HD_PORT ? { HD_PORT: String(+multiPort + 100) } : {};
+// Chaque étape tourne dans son propre groupe de processus : au délai (ou si check est interrompu), tout le groupe est tué
+// (flock, sh, node, Chrome), sinon le test continuait orphelin en gardant le verrou de mesure.
+const groups = new Set(), killGroup = pid => { try { process.kill(-pid, 'SIGKILL'); } catch { /* déjà fini */ } };
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const g of groups) killGroup(g); process.exit(130); });
 const run = step => new Promise(resolve => {
   const logPath = path.join(logDir, step.name + '.log'), out = fs.createWriteStream(logPath), t0 = Date.now();
-  // étape chronométrée : le verrou de mesure n'est tenu que pendant elle ; l'attente du verrou ne compte ni dans son temps ni dans le délai
-  const [cmd, args] = step.timed ? ['flock', [LOCK, 'sh', '-c', 'echo "[check] verrou de mesure pris"; exec "$@"', 'sh', ...step.cmd.flat()]] : step.cmd;
-  const child = spawn(cmd, args, { cwd: root, env: { ...process.env, ...portEnv, ...step.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
+  // étape chronométrée : le verrou de mesure n'est tenu que pendant elle, attendu au plus LOCK_WAIT min (sinon échec « verrou non obtenu ») ;
+  // l'attente ne compte ni dans son temps ni dans son délai
+  const [cmd, args] = step.timed ? ['flock', ['-w', String(LOCK_WAIT * 60), LOCK, 'sh', '-c', 'echo "[check] verrou de mesure pris"; exec "$@"', 'sh', ...step.cmd.flat()]] : step.cmd;
+  const child = spawn(cmd, args, { cwd: root, detached: true, env: { ...process.env, ...portEnv, ...step.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
+  groups.add(child.pid);
   let t1 = step.timed ? 0 : t0, kill = null;
-  const arm = () => { t1 = Date.now(); kill = setTimeout(() => { out.write(`\n[check] délai dépassé (${step.cap ?? CAP / 60e3} min), arrêt\n`); child.kill('SIGKILL'); }, (step.cap ?? CAP / 60e3) * 60e3); };
+  const arm = () => { t1 = Date.now(); kill = setTimeout(() => { out.write(`\n[check] délai dépassé (${step.cap ?? CAP / 60e3} min), arrêt du groupe\n`); killGroup(child.pid); }, (step.cap ?? CAP / 60e3) * 60e3); };
   if (!step.timed) arm(); else child.stdout.once('data', arm);
   child.stdout.pipe(out, { end: false }); child.stderr.pipe(out, { end: false });
-  const done = code => { clearTimeout(kill); out.end(() => resolve({ step, code, ms: Date.now() - (t1 || t0), wait: t1 ? t1 - t0 : 0, logPath })); };
+  const done = code => { clearTimeout(kill); killGroup(child.pid); groups.delete(child.pid);   // restes éventuels du groupe (serveur, Chrome)
+    if (step.timed && !t1) out.write(`\n[check] verrou de mesure non obtenu en ${LOCK_WAIT} min\n`);
+    out.end(() => resolve({ step, code: step.timed && !t1 ? 124 : code, ms: Date.now() - (t1 || t0), wait: t1 ? t1 - t0 : Date.now() - t0, nolock: step.timed && !t1, logPath })); };
   child.on('error', e => { out.write(String(e)); done(127); });
   child.on('close', done);
 });
@@ -177,7 +189,7 @@ for (const r of results) {
   if (r.skipped) { out.push(`SKIP  ${r.step.name.padEnd(7)} (étape précédente en échec)`); continue; }
   if (r.reused) { out.push(`ok    ${r.step.name.padEnd(7)} ${fmt(r.reused.ms).padStart(6)}  ${r.reused.info} (passe précédente)`); continue; }
   const a = r.a; if (!a.ok) failed++;
-  out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}${r.wait > 1000 ? ` (verrou attendu ${fmt(r.wait)})` : ''}`);
+  out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}${r.nolock ? ` (verrou de mesure non obtenu en ${fmt(r.wait)})` : r.wait > 1000 ? ` (verrou attendu ${fmt(r.wait)})` : ''}`);
   if (!a.ok) { out.push(...tail(r.logPath)); out.push(`    journal : ${path.relative(process.cwd(), r.logPath)}`); }
 }
 // --keep : ne garder des captures suivies par git que celles qui correspondent aux motifs

@@ -34,10 +34,12 @@ const pos = (P, id) => P.evaluate(id => { const g = window.__game, u = id === g.
 const vuPartout = async (want) => { for (let t0 = Date.now(); Date.now() - t0 < 10000; await sleep(50)) {
   const ok = (await Promise.all(pages.flatMap(P => want.map(async ([id, x, y]) => { const q = await pos(P, id); return !!q && Math.hypot(q.x - x, q.y - y) < 0.05; })))).every(Boolean);
   if (ok) return true; } return false; };
-// ecartPose : distance entre a et b vue par P, une fois stable (deux lectures à 150 ms près à 5 mm) ; null si jamais stable en 4 s
-const ecartPose = async (P, a, b) => { let prev = null; for (let t0 = Date.now(); Date.now() - t0 < 4000; await sleep(150)) {
+// ecartPose : distance entre a et b vue par P une fois le rapprochement commencé (écart à d0, l'écart de départ, de plus de 5 cm) puis
+// stable (deux lectures à 150 ms près à 5 mm) ; null si le couple ne bouge pas ou ne se pose pas en 4 s (sinon l'écart de départ, immobile
+// avant que le câlin ne déplace personne, passait pour « posé »)
+const ecartPose = async (P, a, b, d0) => { let prev = null, parti = false; for (let t0 = Date.now(); Date.now() - t0 < 4000; await sleep(150)) {
   const [u, v] = await Promise.all([pos(P, a), pos(P, b)]); if (!u || !v) continue; const d = Math.hypot(u.x - v.x, u.y - v.y);
-  if (prev && Math.abs(d - prev.d) < 0.005) return { d, x: [u.x, v.x] }; prev = { d }; } return null; };
+  parti ||= Math.abs(d - d0) > 0.05; if (parti && prev && Math.abs(d - prev.d) < 0.005) return { d, x: [u.x, v.x] }; prev = parti ? { d } : null; } return null; };
 await sleep(1200);
 check('3 joueurs connectés', await C.evaluate(() => window.__game.net.roster.size) === 3);
 const namesOn = P => P.evaluate(() => [...window.__game.net.roster.values()].map(r => r.name).sort());
@@ -94,7 +96,7 @@ check('Alice voit le câlin', await A.waitForFunction(id => window.__game.hugged
 // T33b : le couple s'est rejoint à 0,45 m sur les trois téléphones (celle qui câline a fait la plus grande part), et fait face à l'autre
 {
   const chloeId = await C.evaluate(() => window.__game.net.id);
-  const [sC, sB, sA] = await Promise.all([C, B, A].map(P => ecartPose(P, chloeId, bobPos.id)));   // écart une fois le couple posé, sur chaque téléphone
+  const [sC, sB, sA] = await Promise.all([C, B, A].map(P => ecartPose(P, chloeId, bobPos.id, 1.2)));   // écart une fois le couple posé, sur chaque téléphone
   check('câlin : écart final 0,45 ± 0,07 m sur les trois téléphones (Chloé, Bob, Alice)', [sC, sB, sA].every(q => q && Math.abs(q.d - 0.45) <= 0.07), JSON.stringify([sC?.d, sB?.d, sA?.d]));
   const bobMoved = Math.abs(sC.x[1] - bobPos.x), chloeMoved = Math.abs(sC.x[0] - (bobPos.x + 1.2));
   check('câlin : celle qui câline fait la plus grande part du chemin (Chloé ' + chloeMoved.toFixed(2) + ' m, Bob ' + bobMoved.toFixed(2) + ' m)', chloeMoved > bobMoved + 0.1 && bobMoved > 0.05);
