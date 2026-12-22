@@ -77,6 +77,16 @@ function skyTexture(): THREE.CanvasTexture {
 function envTexture(sky: THREE.CanvasTexture): THREE.CanvasTexture {
   const t = canvasTex(512, 256, (g, w, h) => {
     g.drawImage(sky.image as HTMLCanvasElement, 0, 0, w, h / 2);   // la toile du ciel ne couvre que l'hémisphère du haut
+    // T80 : le ciel repeint est plus pâle et plus chaud que celui de T36. Pour que l'appoint que cette carte donne au sol, aux
+    // façades et aux gens reste celui d'avant (ni plus clair, ni plus chaud, ni plus bleu à l'ombre), sa moitié ciel est ramenée,
+    // canal par canal, à la moyenne du ciel de T36 (linéaire, pondérée pour une surface horizontale, mesurée sur origin/main
+    // à cette résolution). Les reflets gardent les formes du nouveau ciel, un peu plus bleues que lui.
+    const im = g.getImageData(0, 0, w, h / 2), q = im.data, moy = [0, 0, 0]; let poids = 0;
+    for (let y = 0; y < h / 2; y++) { const e = (1 - (y + 0.5) / (h / 2)) * Math.PI / 2, pe = Math.sin(e) * Math.cos(e); poids += pe * w;
+      for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) moy[c] += pe * Math.pow(q[(y * w + x) * 4 + c] / 255, 2.2); }
+    const gain = [0.0943, 0.2283, 0.6299].map((v, c) => Math.pow(v * poids / moy[c], 1 / 2.2));
+    for (let i = 0; i < q.length; i += 4) for (let c = 0; c < 3; c++) q[i + c] = Math.min(255, q[i + c] * gain[c]);
+    g.putImageData(im, 0, 0);
     const br = g.createLinearGradient(0, h * 0.18, 0, h * 0.42); br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.7, 'rgba(250,250,248,0.2)'); br.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = br; g.fillRect(0, h * 0.18, w, h * 0.24);
     const r = rng(71), hz = h * 0.5;
