@@ -161,11 +161,11 @@ net.onDegats = (l, tout) => {
   // voiture prise à la circulation : ses dégâts changent de rang dans le même message, ce qui a déjà été montré les suit
   let suivi = 0;
   for (const [i, n, m] of l) {
-    if (n <= 0) { if (l.length === 2) suivi = montre.get(i) ?? 0; neuve(i); continue; }
+    if (n <= 0) { if (l.length === 2 && i >= cars.length) suivi = montre.get(i) ?? 0; neuve(i); continue; }
     const hs = n >= IMPACTS_HS && !estHS(degats, i), p = pos(i);
     degats.set(i, { n, m: m | 0, fin: n >= IMPACTS_HS ? nowMs / 1000 + HS_S : Infinity });
     if (hs && !tout && p && nowMs - (eclatees.get(i) ?? -1e9) > 1500) { eclatees.set(i, nowMs); explosion(p.x, p.y); }   // épave que je n'avais pas prévue
-    if (tout) montre.set(i, m | 0); else { if (suivi) montre.set(i, suivi); montreCasse(i, true); }
+    if (tout) montre.set(i, m | 0); else { if (suivi && i < cars.length) montre.set(i, suivi); montreCasse(i, true); }
   }
 };
 /** À chaque pas : le conducteur d'une épave est éjecté (il tombe, puis se relève) ; hors ligne, l'épave est remplacée après son délai. */
