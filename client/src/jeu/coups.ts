@@ -18,7 +18,7 @@ import { el2, meBody, minds, npcTrace, PED_AMB, PED_N, peds, pedSt, shown, specP
 import { mode, myState } from './voiture';
 import { canAct, duoOf } from './plaquage';
 import { npcReady } from './pnj';
-import { nowMs, setShake, shake } from './etat';
+import { abri, nowMs, setShake, shake } from './etat';
 import { npcReact } from './emoticones';
 import { promoteFor, specSkip } from './foule';
 import { remotes } from './reseau';
@@ -40,7 +40,7 @@ export function setAct(k: number, act: number, t0 = nowMs): void { if (k >= 0) {
 export const actOf = (k: number, t0: number) => nowMs - t0 < actDuration(k) * 1000 ? { act: k, actT: (nowMs - t0) / 1000 } : null;
 // Protégé : plaqué ou immunisé (shared), ou engourdi par un câlin ; pour les autres joueurs, d'après les relais du serveur
 export const safeUntil = new Map<number, number>();         // autres joueurs : fin de leur immunité, d'après les plaquages relayés par le serveur
-export const hugLulled = (k: number) => k >= 0 ? peds[k].lull > 0 : (hugged.get(net.id) ?? 0) > nowMs;
+export const hugLulled = (k: number) => k >= 0 ? peds[k].lull > 0 : abri || (hugged.get(net.id) ?? 0) > nowMs;
 export const remoteShielded = (id: number) => (hugged.get(id) ?? 0) > nowMs || (safeUntil.get(id) ?? 0) > nowMs || !!duoOf(RK(id));
 
 export const hitFx = el2('hitfx'), punchBtn = el2('punch'), takeBtn = el2('take'), kickBtn = el2('kick');
@@ -54,6 +54,7 @@ export function provoked(to: number, from: number): void {
 // Coup (de poing, ou de pied si kick) qui porte sur un corps local (venu d'un attaquant local ou relayé par le serveur) : mêmes effets pour tous.
 // Le coup de pied pousse plus loin (shared/kick.ts) ; la cible réagit selon la variante du coup (shared/coups.ts), ou tombe.
 export function receivePunch(from: number, to: number, k: 1 | 2, dx: number, dy: number, c: number, kick = false): void {
+  if (to === K_ME && abri) return;
   const byMe = from === K_ME;
   if (byMe) myHits.set(to, nowMs / 1000);
   if (to >= 0 && from !== NOBODY && friendOf(minds[to], from)) dropFriend(to);               // frappé par celui qu'il suit : il le quitte

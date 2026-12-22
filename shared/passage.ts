@@ -1,0 +1,54 @@
+// Passage secret (T64a) : toilettes de chantier au pied du pavillon de la statue de Lyon (OSM w54191271, (86,4 ; −87,1)),
+// dans la pointe sud-ouest de l'ancien fossé est, derrière la scène du concert. Une seule cabine mène à la place de nuit et
+// en revient. Ici : la disposition (pure, la même sur tous les téléphones), la porte et sa portée, et les temps de la séquence.
+// Aucun import du monde : world.ts lit CABINES pour les rendre solides.
+
+/** Rayon solide d'une cabine (corps de 1,12 m de côté, coins arrondis). */
+export const CABINE_R = 0.72;
+/** Demi-côté du corps de la cabine (m) et hauteur du toit. */
+export const CABINE_DEMI = 0.56, CABINE_H = 2.32;
+export interface Cabine { x: number; y: number; h: number }   // h : cap vers lequel la porte regarde (0 = est, sens trigonométrique)
+
+// Bord sud-ouest du fossé, de (84,2 ; −101,4) vers (52,7 ; −84,8) : les cabines sont alignées à 2 m à l'intérieur, portes
+// tournées vers la demi-place, de travers (écart et cap tirés une fois pour toutes), le premier candélabre du bord laissé libre.
+const A = { x: 84.2, y: -101.4 }, B = { x: 52.7, y: -84.8 };
+const L = Math.hypot(B.x - A.x, B.y - A.y), D = { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, N = { x: D.y, y: -D.x };   // N : vers l'intérieur du fossé
+const CAP = Math.atan2(-N.y, -N.x);
+// [position le long du bord (m), retrait vers l'intérieur (m), écart de cap (rad)]
+const RANG: [number, number, number][] = [[5.0, 2.1, 0.09], [6.55, 1.9, -0.05], [8.1, 2.2, 0.13], [9.6, 2.0, -0.11], [11.2, 2.25, 0.04]];
+export const CABINES: Cabine[] = RANG.map(([t, r, dh]) => ({ x: +(A.x + D.x * t + N.x * r).toFixed(2), y: +(A.y + D.y * t + N.y * r).toFixed(2), h: +(CAP + dh).toFixed(3) }));
+/** La cabine du passage : celle du milieu. */
+export const SECRETE = 2;
+
+/** Point devant la porte d'une cabine, à d m de la façade (0 : sur le seuil). */
+export function devantPorte(c: Cabine, d: number): { x: number; y: number } {
+  const k = CABINE_DEMI + d; return { x: c.x + Math.cos(c.h) * k, y: c.y + Math.sin(c.h) * k };
+}
+/** Distance à partir de laquelle on peut entrer : centre de la marche à moins de PORTEE m du point d'arrêt devant la porte. */
+export const PORTEE = 1.15, ARRET = 0.66;
+export function presPorte(x: number, y: number): boolean {
+  const p = devantPorte(CABINES[SECRETE], ARRET); return Math.hypot(x - p.x, y - p.y) < PORTEE;
+}
+
+/** Étapes de la séquence et leur durée (s). Dans l'ordre ; `inverse` vaut pour l'aller comme pour le retour. */
+export const ETAPES = [
+  ['approche', 0.45],   // se place devant la porte, face à elle
+  ['ouvre', 0.55],      // la porte pivote sur ses gonds
+  ['entre', 0.95],      // on entre
+  ['ferme', 0.45],      // la porte claque derrière soi (choc sourd)
+  ['noir', 1.9],        // l'écran s'éteint, le grondement monte, la lumière colorée paraît sous la porte
+  ['titre', 3.2],       // écran noir et titre ; le monde change au milieu
+  ['revele', 1.1],      // l'image revient, porte fermée, lumière sous la porte
+  ['rouvre', 0.55],     // la porte s'ouvre
+  ['sort', 0.95],       // on ressort
+  ['referme', 0.45],    // la porte se referme ; la main revient
+] as const;
+export type Etape = typeof ETAPES[number][0];
+export const DUREE_PASSAGE = ETAPES.reduce((s, e) => s + e[1], 0);
+/** Avant cette étape, un coup ou une chute annule le passage ; ensuite on est dans la cabine. */
+export const ENGAGE: Etape = 'entre';
+/** Étape et avancement (0..1) au temps t (s) depuis le début ; null une fois fini. */
+export function etapeA(t: number): { e: Etape; k: number } | null {
+  for (const [e, d] of ETAPES) { if (t < d) return { e, k: t / d }; t -= d; }
+  return null;
+}
