@@ -5,7 +5,8 @@ const PORT = Number(process.env.MULTI_PORT ?? 2599),   // MULTI_PORT : plusieurs
   sleep = ms => new Promise(r => setTimeout(r, ms));
 const startServer = () => spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' });
 let srv = startServer(); await sleep(700);
-const b = await lancer();
+// rendu logiciel par défaut : sur la puce graphique, la prise à deux et le coup de pied échouent (T71, B154)
+const b = await lancer({ logiciel: true });
 const errs = [], pages = [];
 // T35 : chaque téléphone rejoint par l'écran d'accueil (caché en mode test, affiché ici) : SE CONNECTER, pseudo tapé, REJOINDRE.
 // Le pseudo est tapé tel quel (`typed`) ; `name` est ce que tous doivent lire une fois nettoyé (shared/names.ts).
