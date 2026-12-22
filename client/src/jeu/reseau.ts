@@ -1,0 +1,31 @@
+// Synchro réseau du pas : autres joueurs échantillonnés, voitures tenues par d'autres, ce que je simule moi-même.
+import { CAR_SPAWNS } from '@shared/proto';
+import { net, sampleRemotes, type Remote } from '../net';
+import { cars, carSrc } from './monde';
+import { driving } from './voiture';
+import { nowMs } from './etat';
+
+export let remotes: Remote[] = [];
+
+export function syncNet(now: number): void {
+  remotes = net.online ? sampleRemotes(now) : [];
+  for (let i = 0; i < cars.length; i++) cars[i].remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving;
+  for (const r of remotes) {
+    if (r.m === 1 && r.car >= 0 && r.car < cars.length && r.car !== driving) {
+      const c = cars[r.car], s = c.s; c.remote = true;
+      s.x = c.px = r.x; s.y = c.py = r.y; s.h = c.ph = r.h; s.steer = r.steer; s.vx = s.vy = s.vf = s.slip = 0;
+    }
+  }
+  if (!net.online) return;
+  for (let i = CAR_SPAWNS.length; i < cars.length; i++) carSrc[i] = net.carSrc[i];   // places de réserve : teinte d'origine (T21)
+  // Voitures libres que je ne suis pas en train de pousser : elles suivent la position du serveur.
+  for (let i = 0; i < cars.length; i++) {
+    const c = cars[i], p = net.carPos[i];
+    if (!p || i === driving || c.remote || net.carOwner[i] !== -1 || c.touched > now) continue;
+    const s = c.s, d = Math.hypot(p[0] - s.x, p[1] - s.y), k = d > 15 ? 1 : 0.25;
+    s.x += (p[0] - s.x) * k; s.y += (p[1] - s.y) * k; s.h += Math.atan2(Math.sin(p[2] - s.h), Math.cos(p[2] - s.h)) * k;
+    s.vx = s.vy = s.vf = s.slip = 0; c.px = s.x; c.py = s.y; c.ph = s.h;
+  }
+}
+
+export const simulated = (i: number) => i === driving || !net.online || (!cars[i].remote && net.carOwner[i] === -1 && cars[i].touched > nowMs);

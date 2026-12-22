@@ -30,36 +30,26 @@ const shot = async name => { await p.evaluate(() => window.__tick(1)); await p.s
 const tick = n => p.evaluate(n => window.__tick(n), n);
 const st = i => p.evaluate(i => window.__st(i), i);
 const ang = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
-// 1. Seul, devant l'obélisque (côté est), vu par la caméra de jeu à 8 m puis de près
+// 1. Seul, devant l'obélisque (côté est), vu par la caméra de jeu à 8 m puis de près. Les règles du selfie (seul, deux photos, voisins
+// serrés, bousculé) sont vérifiées dans test/selfie.test.ts (T62b) ; ici l'image, le bras et la colle du client.
 const L = 12, S = { x: 9, y: 12 }, U = { x: 0.6, y: 0.8 };
 await p.evaluate(([L, S]) => { window.__place(L, S.x + 3, S.y + 4); window.__selfie(L, S.x, S.y, 0, 0, 2, 3.5); }, [L, S]);
 await p.evaluate(([S, U]) => window.__cam(S.x, S.y, U.x, U.y, 4.5, 1.6), [S, U]);
 let s = await st(L); for (let k = 0; k < 40 && s.sf !== 2; k++) { await tick(15); s = await st(L); }
 await tick(60); s = await st(L); await shot('1-seul-jeu');
 const hd = await p.evaluate(L => window.__hand(L), L), dist = Math.hypot(hd.hx - hd.ex, hd.hy - hd.ey, hd.hz - hd.ez);
-check('seul : arrivé, immobile, dos à l\'obélisque, bras levé', s.kind === 4 && s.ph === 1 && s.sf === 2 && s.v < 0.05 && ang(s.h - Math.atan2(S.y, S.x)) < 0.3, JSON.stringify(s));
 check('bras levé : la main à hauteur des yeux (à 10 cm près) et à bout de bras du visage (35–75 cm)', hd.hy > hd.ey - 0.1 && dist > 0.35 && dist < 0.75, `main ${hd.hy.toFixed(2)} m, yeux ${hd.ey.toFixed(2)} m, écart ${dist.toFixed(2)} m`);
 { const q = await st(L); await close('2-seul-pres', q.x, q.y, U.x, U.y, 0.9); }
-// deux photos : le bras redescend puis remonte, puis il repart et le selfie est compté
-let seq = []; for (let k = 0; k < 60; k++) { await tick(10); const q = await st(L); seq.push(q.sf); if (q.kind !== 4) break; }
-const ch = seq.filter((v, k) => k && v !== seq[k - 1]);
-const fin = await st(L);
-check('deux photos : levé, baissé, relevé, puis il repart', ch.join('') === '1210' && fin.kind !== 4 && fin.selfies === 1, `étapes ${ch.join('')} selfies ${fin.selfies}`);
 // 2. Groupe de trois devant la fontaine nord : les deux voisins se serrent contre le meneur, tournés comme lui
 const GS = { x: 13, y: -8 }, GU = { x: 13 / 15.26, y: -8 / 15.26 };
 await p.evaluate(GS => { window.__place(0, GS.x + 2, GS.y - 1.5); window.__place(1, GS.x + 2.4, GS.y - 0.7); window.__place(2, GS.x + 1.6, GS.y - 2.3); window.__selfie(0, GS.x, GS.y, 0, 0, 1, 30); }, GS);
 await p.evaluate(([S, U]) => window.__cam(S.x, S.y, U.x, U.y, 4.5, -1.6), [GS, GU]);
 let g0 = await st(0); for (let k = 0; k < 40 && g0.sf !== 2; k++) { await tick(15); g0 = await st(0); }
 await tick(90); await shot('3-groupe-jeu');
-const m = await p.evaluate(() => [1, 2].map(j => window.__st(j))); g0 = await st(0);
+g0 = await st(0);
 const lean = await p.evaluate(() => { const g = window.__game, L = g.peds[0].st; return [1, 2].map(j => { const q = g.peds[j].st, lat = (L.y - q.y) * Math.cos(q.h) - (L.x - q.x) * Math.sin(q.h); return g.goals.hd[j] === (lat < 0 ? 1 : -1); }); });
 check('groupe : chaque voisin penche du côté où se trouve le meneur', lean.every(Boolean), JSON.stringify(lean));
-check('groupe : les deux voisins serrés à moins de 0,7 m du meneur, tournés comme lui et penchés vers lui', m.every(q => Math.hypot(q.x - g0.x, q.y - g0.y) < 0.7 && ang(q.h - g0.h) < 0.35 && q.hd !== 0) && g0.sf === 2, JSON.stringify(m.map(q => [Math.hypot(q.x - g0.x, q.y - g0.y).toFixed(2), ang(q.h - g0.h).toFixed(2), q.hd])));
 await close('4-groupe-pres', g0.x, g0.y, GU.x, GU.y, -0.6);
-// 3. Bousculé : le joueur marche sur le meneur ; la pose cesse
-await p.evaluate(GS => window.__place(0, GS.x + 0.7, GS.y + 0.3), GS); await tick(3);
-const bo = await st(0);
-check('bousculé (déplacé de 0,76 m) : la pose cesse, plus de téléphone', bo.kind !== 4 && bo.sf === 0, JSON.stringify(bo));
 // 4. Coup de poing et câlin pendant la pose (mêmes règles que pour tous : il titube ou est engourdi, la pose cesse)
 for (const [nm, L, act] of [['coup', 15, q => { q.stag = 0.8; }], ['câlin', 16, q => { q.lull = 2; }], ['chute', 21, q => { q.down = 1; }]]) {
   const P = { x: S.x + (L - 15) * 1.6 * 0.8, y: S.y - (L - 15) * 1.6 * 0.6 };

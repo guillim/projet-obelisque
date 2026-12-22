@@ -57,11 +57,8 @@ export function releaseAll(): void {
 
 export const heldKeys = () => [...keys];   // crochet de test
 const k = (...c: string[]) => c.some(x => keys.has(x));
-export const keyAction = () => k('KeyE', 'Enter');
-export const keyPunch = () => k('KeyF');
-export const keyTake = () => k('KeyG');
-export const keyKick = () => k('KeyV');
-export const keyBalloon = () => k('KeyB');
+// Une des touches tenue (codes KeyboardEvent.code) : touches des actions (jeu/actions.ts)
+export const touchesTenues = (c: string[]) => c.some(x => keys.has(x));
 
 export function readStick(): typeof stick {
   const kx = (k('ArrowRight', 'KeyD') ? 1 : 0) - (k('ArrowLeft', 'KeyA', 'KeyQ') ? 1 : 0);

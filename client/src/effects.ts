@@ -17,6 +17,8 @@ export interface Effects {
   car(key: number, s: CarKin, dt: number, now: number): void;
   puff(x: number, y: number, now: number): void;
   update(now: number): void;
+  /** Remise à zéro (banc de test chaud, T63) : toutes les particules éteintes, mouvements des voitures oubliés. */
+  vider(): void;
   /** Pour les tests : particules en vie, dont poussière ; maillage dessiné ou non. */
   stats(now: number): { vivantes: number; poussiere: number; dessine: boolean; max: number; traces: number };
 }
@@ -144,6 +146,7 @@ void main() {
       uT.value = t; parts.visible = t < fin;
       if (sale) { sale = false; buf.needsUpdate = true; }
     },
+    vider() { for (let o = 7; o < data.length; o += PAS) data[o] = 0; fin = -1; sale = true; parts.visible = false; suivis.clear(); },
     stats(now) {
       const t = sec(now); let n = 0, d = 0;
       for (let o = 0; o < data.length; o += PAS) if (t >= data[o + 6] && t < data[o + 6] + data[o + 7]) { n++; if (data[o + 12] < 0.7) d++; }

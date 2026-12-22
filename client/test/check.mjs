@@ -4,7 +4,12 @@
 // (réserve de --jobs=N processus, défaut selon les cœurs et la mémoire), les plus longues d'abord ; enfin les étapes `timed` (temps d'image,
 // temps de chargement) une à une, seules, chacune sous le verrou de mesure de la machine (/tmp/obelisque-mesure.lock), tenu seulement
 // pendant elle. État de la dernière passe : qa/.logs/etat.json (--resume relance seulement les étapes en échec ou pas lancées).
-// Options : --fast (tsc, vitest, build) · --only=a,b · --skip=a,b · --seq=nom[,nom] (anim) · --keep=glob[,glob] · --jobs=N (1 = à la suite)
+// T61 : deux passes. Par défaut, la passe rapide (`rapide: true` : tsc, vitest, build, server, chaud, regression, docs ; < 10 min visé).
+// --profond : passe rapide + passe profonde (toutes les étapes : temps d'image, planches, multijoueur à vrais navigateurs, longues étapes
+// visuelles). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
+// origin/claude/great-faraday-lhth7x ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
+// --vues : captures du banc chaud (qa/chaud/).
+// Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --keep=glob[,glob] · --jobs=N (1 = à la suite)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non.
 // Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
@@ -14,6 +19,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { impact, PROFOND } from './impact.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');   // client/
 process.chdir(root);
@@ -26,7 +32,8 @@ const STEPS = [
   { name: 'tsc', cmd: ['npx', ['tsc', '--noEmit']], fast: true },
   { name: 'vitest', cmd: ['npx', ['vitest', 'run']], fast: true },
   { name: 'build', cmd: ['npx', ['vite', 'build']], fast: true },
-  { name: 'server', cmd: ['npm', ['run', 'build', '--prefix', '../server']] },
+  { name: 'server', cmd: ['npm', ['run', 'build', '--prefix', '../server']], rapide: true },
+  { name: 'chaud', cmd: ['node', ['test/chaud.mjs', ...(opt.vues ? ['--vues'] : [])]], rapide: true },   // T63 : banc chaud (accueil, préchauffage, hud, budgets)
   { name: 'shots', cmd: node('shots') },
   { name: 'cast', cmd: node('cast') },
   { name: 'looks', cmd: node('looks') },
@@ -72,11 +79,22 @@ const STEPS = [
   { name: 'perf', cmd: node('perf'), timed: true },
   { name: 'charge', cmd: node('charge'), timed: true },
   { name: 'multi', cmd: node('multi') },
-  { name: 'regression', cmd: node('regression') },   // T58 : vues fixes contre la référence (planche qa/regression/planche.jpg)
-  { name: 'docs', cmd: node('docs'), fast: true },   // T58 : PLAN « Next », carte du §5, commentaires avaleurs, noms interdits
+  { name: 'regression', cmd: node('regression'), rapide: true },   // T58 : vues fixes contre la référence (planche qa/regression/planche.jpg)
+  { name: 'docs', cmd: node('docs'), fast: true, rapide: true },   // T58 : PLAN « Next », carte du §5, commentaires avaleurs, noms interdits
 ];
-let steps = STEPS;
-if (opt.fast) steps = steps.filter(s => s.fast);
+for (const s of STEPS) if (s.fast) s.rapide = true;
+let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
+if (opt.profond || opt.only) steps = STEPS;
+if (opt.impact && !opt.profond && !opt.only) {
+  const ref = typeof opt.impact === 'string' ? opt.impact : 'origin/claude/great-faraday-lhth7x', gi = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
+  // fichiers modifiés depuis le point de départ (merge-base), plus le travail non commité et les fichiers non suivis
+  const files = [...new Set([...gi(['diff', '--name-only', `${ref}...HEAD`]).split('\n'), ...gi(['diff', '--name-only', 'HEAD']).split('\n'), ...gi(['ls-files', '-o', '--exclude-standard', '--full-name', '..']).split('\n')].filter(Boolean))];
+  const { etapes, raisons } = impact(files, STEPS.map(s => s.name)), tout = etapes.has(PROFOND);
+  steps = STEPS.filter(s => s.rapide || tout || etapes.has(s.name));
+  const parRendu = raisons.filter(r => r[1].includes(PROFOND)).map(r => r[0]);
+  console.log(`impact (${ref}) : ${files.length} fichier(s) ; ${tout ? `passe profonde entière (rendu ou sans règle : ${parRendu.slice(0, 4).join(', ')}${parRendu.length > 4 ? '…' : ''})` : `étapes profondes : ${STEPS.filter(s => !s.rapide && etapes.has(s.name)).map(s => s.name).join(', ') || 'aucune'}`}`);
+}
+if (opt.fast) steps = STEPS.filter(s => s.fast);
 if (opt.only) steps = steps.filter(s => list(opt.only).includes(s.name));
 if (opt.skip) steps = steps.filter(s => !list(opt.skip).includes(s.name));
 const unknown = [...list(opt.only), ...list(opt.skip)].filter(n => !STEPS.some(s => s.name === n));

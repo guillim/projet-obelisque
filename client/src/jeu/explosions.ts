@@ -12,9 +12,8 @@ import { net, sendBoom } from '../net';
 import { K_ME } from './coups';
 import { knockKey } from './plaquage';
 import { driving, mode, poserACote } from './voiture';
-import { simulated } from './pnj';
-import { setShake, shake } from './rendu';
-import { nowMs } from './boucle';
+import { simulated } from './reseau';
+import { nowMs, setShake, shake } from './etat';
 
 const until = new Map<number, number>();                      // fin du délai de chaque voiture (s)
 const touchees = new Map<number, { t0: number; fume: number; sens: number }>();   // voitures qui sautent, noircies : instant (ms), prochaine bouffée, côté du roulis
@@ -121,4 +120,4 @@ export function renderExplosions(): void {
 /** Pour les tests : voitures sautées ou noircies, avec leur âge (s). */
 export const boomEtat = () => ({ ...boomFx.stats(nowMs), voitures: [...touchees].map(([i, e]) => ({ i, t: (nowMs - e.t0) / 1000 })), degats: [...degats].map(([i, e]) => [i, e.n]) });
 /** Pour les tests : toutes les voitures redeviennent neuves, sur place. */
-export const boomRaz = () => { for (const i of [...degats.keys()]) neuve(i); };
+export const boomRaz = () => { for (const i of [...degats.keys(), ...touchees.keys()]) neuve(i); until.clear(); };

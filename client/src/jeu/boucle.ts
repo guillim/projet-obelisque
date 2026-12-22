@@ -2,36 +2,33 @@
 import { render } from './rendu';
 import { F1_SLOT, SEND_HZ } from '@shared/proto';
 import { HD_N, hdActif, hdCouper, hdDemarrer, hdEtat, hdTick } from '../hd';
-import { STAGE, SPEC_N } from '@shared/concert';
+import { STAGE } from '@shared/concert';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
 import { descendre, remontee, remonter } from '../finesse';
 import { readCarInput } from '../input';
 import { updateAmbience, updateAudio, updateConcert } from '../audio';
-import { camera, cars, crowd, DT, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, PED_AMB, pixelRatio, PR_MAX, PR_MIN, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world } from './monde';
+import { camera, cars, DT, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl } from './monde';
 import { driving, mode } from './voiture';
-import { concertClock, syncNet } from './pnj';
 import { netSend, step } from './pas';
 import { fpsEl, hud, setHudTick } from './hud';
-import { startEl } from './accueil';
-import { gardeOn, hdSansGarde } from './crochets';
+import { started, setNowMs, nowMs, setStarted } from './etat';
+import { syncNet } from './reseau';
+import { concertClock } from './foule';
 
-export let ambShown = crowd.n - SPEC_N;
-export function setAmbShown(v: number): void { ambShown = v; }
-export let specShown = SPEC_N;
-export function setSpecShown(v: number): void { specShown = v; }
-export let started = false;
-export function setStarted(v: boolean): void { started = v; }
 let acc = 0;
 export function setAcc(v: number): void { acc = v; }
 let last = 0;
 export function setLast(v: number): void { last = v; }
-export let nowMs = 0;
-export function setNowMs(v: number): void { nowMs = v; }
 let sendAcc = 0;
 // --- Résolution dynamique : on baisse la finesse plutôt que de perdre en fluidité ---
-export let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true, crowdShown = PED_AMB, descendu = false;
+export let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true, descendu = false;
 const IPS_CIBLE = 50;
+// Crochets de test : garde-fou de fluidité éteint (__game.garde) ; le garde-fou ne coupe pas le paquet HD (__game.hd.sansGarde, T52)
+let gardeOn = true;
+export function setGardeOn(v: boolean): void { gardeOn = v; }
+let hdSansGarde = false;
+export function setHdSansGarde(v: boolean): void { hdSansGarde = v; }
 export const monte = remontee(PR_MAX);   // finesse.ts : remontée jusqu'à la finesse maximale (le calibrage ne mesure que 8 images du départ)
 function finesse(r: number): void { setPixelRatio(r); renderer.setPixelRatio(r); resize(); }
 /** La finesse tenue est retenue d'une visite à l'autre : point de départ du prochain calibrage, pas une limite. */
@@ -57,11 +54,11 @@ function perf(now: number): void {
     descendre(monte, pixelRatio);   // depuis un niveau atteint en remontant : un échec de plus pour lui (finesse.ts)
     finesse(Math.max(PR_MIN, pixelRatio - 0.125)); lowStreak = 0; descendu = true; noterFinesse();
   } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }
-  else if (lowStreak >= 3 && crowdShown > 12) { crowdShown = 12; specShown = 60; ambShown = Math.round(AMB_N / 3); lowStreak = 0; refreshPedOn(); }   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)   // dernier recours : plus d'ombre dynamique
+  else if (lowStreak >= 3 && crowdShown > 12) { setCrowdShown(12); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); lowStreak = 0; refreshPedOn(); }   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)   // dernier recours : plus d'ombre dynamique
 }
 
 export function advance(now: number, dt: number): void {
-  nowMs = now;
+  setNowMs(now);
   syncNet(now);
   acc += dt; let n = 0;
   while (acc >= DT && n++ < 5) { step(); acc -= DT; }
@@ -96,7 +93,7 @@ const charge = indicateur(), ATTENTE_MAX = 10000;   // ms : au-delà, le jeu par
 export function chauffer(): void {
   if (pret) return;                                 // départ déjà donné (attente bornée)
   try {
-    nowMs = performance.now(); syncNet(nowMs);
+    setNowMs(performance.now()); syncNet(nowMs);
     render(1, 0);                                   // tâche 1 : la vue du départ (niveaux de détail, poses à jour avant l'image forcée)
   } catch (e) { console.error(e); }                 // quoi qu'il arrive, le jeu part
   requestAnimationFrame(() => {
@@ -163,7 +160,7 @@ export function begin(name: string | null): void {
   if (!quandPret(() => begin(name))) return;   // T34 : tout départ passe par ici, une seule fois
   debut(); departs++;
   me.name = name ?? '';
-  started = true; startEl.style.display = 'none';
+  setStarted(true); startEl.style.display = 'none';
   // T52 : les textures photo ne sont demandées qu'ici, partie lancée ; rien si le garde-fou est déjà descendu
   void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (descendu || !shadowsOn || crowdShown <= 12 || pixelRatio <= PR_MIN));
 }

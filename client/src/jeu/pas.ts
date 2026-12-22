@@ -1,5 +1,5 @@
 // Pas de simulation (1/60 s) et envoi réseau.
-import { huggable, remotes, simulated, specSkip, stepConcert, stepNpcs } from './pnj';
+import { huggable, stepNpcs } from './pnj';
 import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
 import { COINS, HUG_RANGE } from '@shared/proto';
@@ -14,36 +14,27 @@ import { nearCrowd } from '@shared/concert';
 import { ACT_TAKE } from '../people';
 import { stepStagger } from '@shared/punch';
 import { RISE_RATE } from '@shared/takedown';
-import { keyAction, keyBalloon, keyKick, keyPunch, keyTake, readCarInput, readStick } from '../input';
+import { readCarInput, readStick } from '../input';
 import { car as carCfg, carOf, foot } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
-import { ai, AI_N, aiTmp, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev } from './monde';
-import { carFree, driving, enterCar, exitCar, knockPropBy, mode, myState } from './voiture';
-import { grabBalloon, hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
-import { acts, kick, punch, stepImpacts } from './coups';
-import { canAct, duoCamStep, knockKey, stepDuos, takedown } from './plaquage';
+import { ai, AI_N, aiTmp, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
+import { carFree, driving, knockPropBy, mode, myState } from './voiture';
+import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
+import { acts, stepImpacts } from './coups';
+import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
 import { crash, horsService, parkedHit, stepEpaves } from './explosions';
-import { footYaw, setShake, shake } from './rendu';
-import { crowdShown, nowMs } from './boucle';
+import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
+import { remotes, simulated } from './reseau';
+import { specSkip, stepConcert } from './foule';
+import { touchesActions, pasActions } from './actions';
 
-export let nearBal = -1;
-export function setNearBal(v: number): void { nearBal = v; }
-let balHeld = false;
 export let coinCount = 0;
 export let coinT0 = 0;
 export let coinDoneAt = 0;
 export let coinBest: number | null = null;
-export let nearCar = -1;
 export let camLift = 0;
 export let camBal = 0;
-let actionHeld = false;
-let punchHeld = false;
-let takeHeld = false;
-let kickHeld = false;
-export let nearPlayer = -1;
-export function setNearPlayer(v: number): void { nearPlayer = v; }
-export let nearSpec = -1;
 try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) coinBest = b; } catch { /* ignoré */ }
 export function step(): void {
   obstacles.length = 0; folk.length = 0;
@@ -174,19 +165,19 @@ export function step(): void {
       for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); setShake(1); break; } }
     }
     pushFromProps(world.props, walker, 0.42);                                     // le mobilier m'arrête dans tous les états (marche, titube, tombe, se fend)
-    nearPlayer = -1; let bestP = HUG_RANGE;
-    for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; nearPlayer = r.id; } }   // en l'air au ballon : pas de câlin
-    for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; nearPlayer = PEDK(i); } }   // les promeneurs aussi
-    nearSpec = -1;                                                                // et les spectateurs du concert (sortis de la foule au câlin)
-    if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; nearSpec = i; nearPlayer = SPEC_HUG; } }
-    nearCar = -1; let best = 3.8;
+    setNearPlayer(-1); let bestP = HUG_RANGE;
+    for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
+    for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
+    setNearSpec(-1);                                                                // et les spectateurs du concert (sortis de la foule au câlin)
+    if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
+    setNearCar(-1); let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
       if (!carFree(i) || horsService(i)) continue;
-      const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; nearCar = i; }
+      const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; setNearCar(i); }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
-    nearBal = canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1;
-    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; nearCar = cars.length + k; } }
+    setNearBal(canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1);
+    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; setNearCar(cars.length + k); } }
   }
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();
@@ -196,11 +187,8 @@ export function step(): void {
     for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
       coinGot[i] = true; coins.show(i, false); if (!coinCount++) coinT0 = nowMs;
       if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
-  const a = keyAction(); if (a && !actionHeld) { if (mode === 'foot') enterCar(); else exitCar(); } actionHeld = a;
-  const pk = keyPunch(); if (pk && !punchHeld) punch(); punchHeld = pk;
-  const tk = keyTake(); if (tk && !takeHeld) takedown(); takeHeld = tk;
-  const kk = keyKick(); if (kk && !kickHeld) kick(); kickHeld = kk;
-  const kb = keyBalloon(); if (kb && !balHeld) grabBalloon(); balHeld = kb;
+  // pas propre à chaque action, puis ses touches (jeu/actions/)
+  pasActions(); touchesActions();
   stepImpacts(); stepDuos(); duoCamStep();
   camLift += ((mode === 'foot' ? meBody.fly.alt : 0) - camLift) * 3 * DT;          // la caméra suit ma hauteur au ballon, lissée (T25)
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)

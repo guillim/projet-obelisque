@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { INTERP_MS, HUG_MS } from '@shared/proto';
 import { BODY_R } from '@shared/peds';
 import { lunging } from '@shared/actor';
-import { HUG_GESTURE_S, HUG_TURN_S, hugGoal, hugStep, hugTurn, type HugGoal } from '@shared/hug';
+import { HUG_GESTURE_S, HUG_TURN_S, hugGoal, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
 import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, startFlight, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
@@ -14,13 +14,14 @@ import { VENDOR } from '@shared/crepes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, DT, el, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, balloons, cars, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import { busy, canAct, knockKey } from './plaquage';
-import { NPC_BLEND, npcReact, promote, remotes } from './pnj';
-import { nearBal, nearPlayer, nearSpec, setNearBal, setNearPlayer } from './pas';
-import { lerpAngle, setShake } from './rendu';
-import { nowMs } from './boucle';
+import { NPC_BLEND } from './pnj';
+import { setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
+import { npcReact } from './emoticones';
+import { remotes } from './reseau';
+import { promote } from './foule';
 
 // --- Autres joueurs ---
 interface RemoteVisual { slot: number; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number }
@@ -51,7 +52,7 @@ export function onHug(from: number, to: number): void {
     lullFrom = pedOfHug(from) >= 0 ? 'un passant' : net.roster.get(from)?.name ?? 'un joueur'; releaseAll();
     const pi = pedOfHug(from); if (pi >= 0 && pi < PED_AMB && net.online) { const q = peds[pi].st, g = hugGoal(q, walker.x, walker.y, true); sendNpc(pi, A_HUG, 0, 0, g.x, g.y, Math.atan2(walker.y - g.y, walker.x - g.x)); }   // les autres voient le câlin du promeneur, là où il s'arrête (T33b)
   }
-  if (tk >= 0) { peds[tk].lull = HUG_MS / 1000; peds[tk].st.vx = peds[tk].st.vy = 0; }
+  if (tk >= 0) lullBody(peds[tk]);                                                 // shared/hug.ts
   if (tk >= 0 && fk !== NOBODY) npcReact(to, EV_HUGGED);   // émoji : seulement si celui qui câline a un corps ici (comme les coups)
   if (tk >= 0) onHugged(minds[tk], fk);                                               // il rendra peut-être le câlin
   if (fk === K_ME && tk >= 0) makeFriend(tk, K_ME);                                          // T22 : il devient mon ami et me suit
@@ -153,7 +154,6 @@ export function hug(): void {
   if (nearPlayer === SPEC_HUG) { const p = promote(nearSpec); if (p < 0) return; setNearPlayer(PEDK(p)); }   // spectateur du concert : il sort de la foule
   if (pedOfHug(nearPlayer) >= 0) onHug(net.id, nearPlayer); else sendHug(nearPlayer);   // les promeneurs le rendent eux-mêmes (npc.ts)
 }
-el('hug').addEventListener('click', hug);
 // Ballon cœur (T25) : je l'attrape au poteau ; il me soulève (shared/balloon.ts). Les autres joueurs voient sa disparition.
 export function grabBalloon(): void {
   if (mode !== 'foot' || nearBal < 0 || !canAct() || flying(meBody.fly)) return;
@@ -180,4 +180,3 @@ net.onBalloon = (i, w, x, y) => {
 // Prise refusée (quelqu'un d'autre l'a eue d'abord) : je lâche aussitôt, à peine décollé, et retombe sur mes pieds
 net.onBalloonNo = (_i, pi) => { if (pi < 0 && holding(meBody.fly)) meBody.z = Math.max(meBody.z, endFlight(meBody.fly)); };
 net.onBalloons = l => l.forEach((v, i) => { if (i < balloons.left.length) balloons.left[i] = v; });
-el('balloon').addEventListener('pointerdown', e => { e.preventDefault(); grabBalloon(); });
