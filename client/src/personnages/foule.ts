@@ -17,8 +17,8 @@ export interface Tenues { t: Float32Array; /** haut (0xrrggbb) du profil de repl
 // Boucles de maintien de la foule d'ambiance (B161), rangs dans CROWD_LOOPS (rendu.ts) : attente simple (3), puis appui sur une
 // jambe et son miroir, main sur la hanche, main à la poche, mains dans le dos, mains sur les hanches ; parts sur vingt
 const MAINTIENS = [3, 3, 3, 3, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 9, 9, 10, 10, 11, 3];
-// Sans le grain du tissu, un haut sable ou crème se lit comme un torse nu à distance : ces deux places de HAUTS deviennent bleu clair et blanc
-const PAS_PEAU: Record<number, number> = { 4: 1, 10: 0 };
+// Sans le grain du tissu, un haut sable ou crème se lit comme un torse nu à distance : ces deux places de HAUTS deviennent lilas et gris anthracite
+const PAS_PEAU: Record<number, number> = { 4: 15, 10: 16 };
 const HALE = 0.9;
 /** Rang du maintien de maintiens.ts (`Pose.maintien`) qui joue le même clip que la boucle l de la foule d'ambiance (3 : attente, 4 : parle, 6 à 11). */
 export const maintienDe = (l: number): number => [10, 10, 10, 10, 11, 10, 0, 1, 2, 5, 6, 7][l] ?? 10;   // une personne sur deux un peu plus hâlée (même gain que porte la variante d'un modèle du paquet)
@@ -55,15 +55,20 @@ function ecrire(t: Float32Array, o: number, s: number, v: number, haut: number, 
   t[o + 9] = gain * (v >= va.length ? HALE : 1);
 }
 /** Tenue de chacun (pf : modèle de la foule, 0..3 ; (hx, hy) : sa place ; marcheur : il garde l'attente simple). Tirage stable par
- *  rang ; parmi trente-deux tirages on garde celui que portent le moins de voisins du même modèle à moins de 3 m (le même haut
- *  compte cent fois les mêmes cheveux, et un voisin proche plus qu'un lointain) : pas de jumeaux côte à côte aux premiers rangs. Un haut vif pour une personne sur trente-six environ. */
+ *  rang ; parmi soixante-quatre tirages on garde celui que portent le moins de voisins du même modèle à moins de 3 m (le même haut
+ *  compte cent fois les mêmes cheveux, et un voisin proche plus qu'un lointain) : pas de jumeaux côte à côte aux premiers rangs ;
+ *  le même haut chez un voisin d'un autre modèle à moins de 1,8 m compte aussi. Un haut vif n'est proposé qu'au premier tirage
+ *  (sinon la règle, qui cherche les hauts rares, en mettrait partout) et les trois hauts vifs comptent pour le même. */
 export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<number>, hy: ArrayLike<number>, marcheur: (i: number) => boolean): Tenues {
   const t = new Float32Array(n * TENUE), haut = new Uint32Array(n), choix = new Int16Array(n * 2), NB = BAS.length / 3;
   for (let i = 0; i < n; i++) {
     const nv = FOULE[pf[i]].variantes.length * 2; let mh = 0, mv = 0, mb = 0, pire = 1e9;
-    for (let k = 0; k < 32 && pire > 0; k++) {
-      const h1 = hache(i, k * 4) % NB_HAUTS, h0 = PAS_PEAU[h1] ?? h1, h = h0 === VIF ? (hache(i, k * 4 + 3) % 3 ? 3 : NB_HAUTS + hache(i, k * 4 + 3) % 3) : h0, v = hache(i, k * 4 + 1) % nv;
-      let memes = 0; for (let j = 0; j < i; j++) { const d = Math.hypot(hx[j] - hx[i], hy[j] - hy[i]), m = pf[j] === pf[i]; if (d < 3) memes += ((choix[j * 2] === h ? (m ? 100 : 30) : 0) + (m && choix[j * 2 + 1] === v ? 1 : 0)) * (3 - d) * (3 - d); }
+    for (let k = 0; k < 64 && pire > 0; k++) {
+      const h1 = hache(i, k * 4) % NB_HAUTS, vif = h1 === VIF && !k && hache(i, 3) % 5 < 2, h2 = h1 === VIF ? (VIF + 1 + hache(i, k * 4 + 3) % (NB_HAUTS - 1)) % NB_HAUTS : h1;
+      const h = vif ? NB_HAUTS + Math.floor(hache(i, 3) / 5) % 3 : PAS_PEAU[h2] ?? h2, v = hache(i, k * 4 + 1) % nv;
+      let memes = 0; for (let j = 0; j < i; j++) { const d = Math.hypot(hx[j] - hx[i], hy[j] - hy[i]), hj = choix[j * 2], meme = hj === h || (hj >= NB_HAUTS && h >= NB_HAUTS);
+        if (pf[j] === pf[i]) { if (d < 3) memes += ((meme ? 100 : 0) + (choix[j * 2 + 1] === v ? 1 : 0)) * (3 - d) * (3 - d); }
+        else if (meme && d < 1.8) memes += 30 * (1.8 - d) * (1.8 - d); }
       if (memes < pire) { pire = memes; mh = h; mv = v; mb = hache(i, k * 4 + 2) % NB; }
     }
     choix[i * 2] = mh; choix[i * 2 + 1] = mv; ecrire(t, i * TENUE, pf[i], mv, mh, mb);

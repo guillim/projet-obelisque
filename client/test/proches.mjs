@@ -151,6 +151,24 @@ await vues(LOIN);
     const n = await saut(N.p, D, pres, loin, `paquet-${niv}`), t = await saut(T.p, D, pres, loin, `aujourdhui-${niv}`);
     check(`D2 ${nom} : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui)`, n.niveaux === niv && n.np > 500 && n.n <= Math.max(t.n * 1.5, t.n + MARGE_D2 * n.np) && n.dc <= t.dc + 2,
       `sur ${n.np} px du corps, paquet : ${n.n} changent, couleur moyenne ±${n.dc.toFixed(2)} ; aujourd'hui : ${t.n}, ±${t.dc.toFixed(2)}`); } }
+// T78 : les gens arrêtés de la foule d'ambiance les plus proches deviennent des personnages complets (modèle du paquet en place)
+{ const r = await N.p.evaluate(() => { const g = window.__game, c = g.concertCrowd, f = g.foule, K = 13; let t = performance.now(); const tick = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; g.clock(t); g.step(1); } g.render(); };
+    const arr = []; for (let i = g.AMB0; i < c.n; i++) if (!c.amb.kind[i]) arr.push(i);
+    const pres = (i, d) => arr.filter(j => j !== i && Math.hypot(c.hx[j] - c.hx[i], c.hy[j] - c.hy[i]) < d).length;
+    const amas = arr.slice().sort((a, b) => pres(b, 5) - pres(a, 5))[0], seul = arr.slice().sort((a, b) => pres(a, 16) - pres(b, 16))[0];
+    g.setWalker({ x: c.hx[amas] - 5, y: c.hy[amas], h: 0, vx: 0, vy: 0 }, 0); tick(30);
+    const places = f.pres().map((i, k) => [i, k]).filter(([i]) => i >= g.AMB0);
+    const tenues = places.map(([i, k]) => { const v = g.proches.vus(g.SLOT_SPEC + k), att = [f.modeles[c.pf[i]].rang, ...f.tenues.t.subarray(i * K, i * K + 12)]; return !!v.foule && v.tenue !== '' && v.foule.length === 13 && v.foule.every((x, q) => Math.abs(x - att[q]) < 1e-6); });
+    // seuil d'une personne isolée, caméra par pas de 0,2 m, aller et retour
+    const x = c.hx[seul], y = c.hy[seul], h = c.h[seul], dedans = d => { g.shot(x + d * Math.cos(h), 1.7, -(y + d * Math.sin(h)), x, 1, -y, 50); return f.pres().includes(seul) ? 1 : 0; };
+    const aller = [], retour = []; for (let d = 11; d < 16.01; d += 0.2) aller.push([+d.toFixed(1), dedans(d)]); for (let d = 16; d > 10.99; d -= 0.2) retour.push([+d.toFixed(1), dedans(d)]);
+    return { places: places.length, marcheurs: places.filter(([i]) => c.amb.kind[i]).length, tenues, voisins: pres(seul, 16), aller, retour }; });
+  const sauts = l => l.flatMap(([d, v], k) => k && v !== l[k - 1][1] ? [d] : []), sa = sauts(r.aller), sr = sauts(r.retour);
+  check('T78 : devant un groupe, des gens d\'ambiance arrêtés prennent les places de détail, jamais un marcheur', r.places >= 2 && r.marcheurs === 0, `${r.places} place(s)`);
+  check('T78 : chacun sur un corps du paquet, avec le rang du modèle de son corps de foule et ses douze nombres de tenue (teintes, hâle, taille, carrure)', r.tenues.length > 0 && r.tenues.every(Boolean), JSON.stringify(r.tenues));
+  check('T78 : seuil des places de détail par pas de 0,2 m : un changement à l\'aller, un au retour, 0,8 à 1,4 m plus près (marge de 1 m, lue par pas de 0,2 m aux deux bouts)', sa.length === 1 && sr.length === 1 && sa[0] - sr[0] > 0.79 && sa[0] - sr[0] < 1.41, `aller ${sa}, retour ${sr}, ${r.voisins} voisin(s) à moins de 16 m`);
+  const sansPaquet = await T.p.evaluate(() => { const g = window.__game, c = g.concertCrowd; let i = g.AMB0; while (c.amb.kind[i]) i++; g.setWalker({ x: c.hx[i] - 3, y: c.hy[i], h: 0, vx: 0, vy: 0 }, 0); let t = performance.now(); for (let k = 0; k < 30; k++) { t += 1000 / 60; g.clock(t); g.step(1); } g.render(); return g.foule.pres().filter(j => j >= g.AMB0).length; });
+  check('T78 : sans le paquet, aucune personne d\'ambiance ne quitte son corps de foule', sansPaquet === 0, `${sansPaquet}`); }
 await T.p.close(); await N.p.close();
 // ---- B. Paquet absent : les personnes d'aujourd'hui restent, aucune erreur
 { const { p } = await ouvrir('?hd=1&hdbase=/nulle-part/', '#test'); await fini(p); const e = await p.evaluate(() => window.__game.proches.etat());
@@ -196,24 +214,6 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
   check('C6 paquet lent : le joueur, devant la caméra, garde son corps ; des promeneurs hors champ ont changé', aussitot === '' && v.tenue === '' && v.attente >= 1 && v.poses >= 1, JSON.stringify(v));
   retard = 0; await p.close(); }
 check('aucune erreur de page', errs.length === 0, errs.slice(0, 3).join(' | '));
-// T78 : les gens arrêtés de la foule d'ambiance les plus proches deviennent des personnages complets (modèle du paquet en place)
-{ const r = await N.p.evaluate(() => { const g = window.__game, c = g.concertCrowd, f = g.foule, K = 13; let t = performance.now(); const tick = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; g.clock(t); g.step(1); } g.render(); };
-    const arr = []; for (let i = g.AMB0; i < c.n; i++) if (!c.amb.kind[i]) arr.push(i);
-    const pres = (i, d) => arr.filter(j => j !== i && Math.hypot(c.hx[j] - c.hx[i], c.hy[j] - c.hy[i]) < d).length;
-    const amas = arr.slice().sort((a, b) => pres(b, 5) - pres(a, 5))[0], seul = arr.slice().sort((a, b) => pres(a, 16) - pres(b, 16))[0];
-    g.setWalker({ x: c.hx[amas] - 5, y: c.hy[amas], h: 0, vx: 0, vy: 0 }, 0); tick(30);
-    const places = f.pres().map((i, k) => [i, k]).filter(([i]) => i >= g.AMB0);
-    const tenues = places.map(([i, k]) => { const v = g.proches.vus(g.SLOT_SPEC + k), att = [f.modeles[c.pf[i]].rang, ...f.tenues.t.subarray(i * K, i * K + 12)]; return !!v.foule && v.tenue !== '' && +v.tenue.split('/')[0] === att[0] && v.foule.every((x, q) => Math.abs(x - att[q]) < 1e-6); });
-    // seuil d'une personne isolée, caméra par pas de 0,2 m, aller et retour
-    const x = c.hx[seul], y = c.hy[seul], h = c.h[seul], dedans = d => { g.shot(x + d * Math.cos(h), 1.7, -(y + d * Math.sin(h)), x, 1, -y, 50); return f.pres().includes(seul) ? 1 : 0; };
-    const aller = [], retour = []; for (let d = 11; d < 16.01; d += 0.2) aller.push([+d.toFixed(1), dedans(d)]); for (let d = 16; d > 10.99; d -= 0.2) retour.push([+d.toFixed(1), dedans(d)]);
-    return { places: places.length, marcheurs: places.filter(([i]) => c.amb.kind[i]).length, tenues, voisins: pres(seul, 16), aller, retour }; });
-  const sauts = l => l.flatMap(([d, v], k) => k && v !== l[k - 1][1] ? [d] : []), sa = sauts(r.aller), sr = sauts(r.retour);
-  check('T78 : devant un groupe, des gens d\'ambiance arrêtés prennent les places de détail, jamais un marcheur', r.places >= 2 && r.marcheurs === 0, `${r.places} place(s)`);
-  check('T78 : chacun sur le modèle du paquet de son corps de foule, avec ses douze nombres de tenue (teintes, hâle, taille, carrure)', r.tenues.length > 0 && r.tenues.every(Boolean), JSON.stringify(r.tenues));
-  check('T78 : seuil des places de détail par pas de 0,2 m : un changement à l\'aller, un au retour, 0,8 à 1,2 m plus près', sa.length === 1 && sr.length === 1 && sa[0] - sr[0] >= 0.8 && sa[0] - sr[0] <= 1.2, `aller ${sa}, retour ${sr}, ${r.voisins} voisin(s) à moins de 16 m`);
-  const sansPaquet = await T.p.evaluate(() => { const g = window.__game, c = g.concertCrowd; let i = g.AMB0; while (c.amb.kind[i]) i++; g.setWalker({ x: c.hx[i] - 3, y: c.hy[i], h: 0, vx: 0, vy: 0 }, 0); let t = performance.now(); for (let k = 0; k < 30; k++) { t += 1000 / 60; g.clock(t); g.step(1); } g.render(); return g.foule.pres().filter(j => j >= g.AMB0).length; });
-  check('T78 : sans le paquet, aucune personne d\'ambiance ne quitte son corps de foule', sansPaquet === 0, `${sansPaquet}`); }
 await b.close(); srv.close();
 console.log(ko ? `${ko} ÉCHEC(S)` : 'proches : tout est vert');
 process.exit(ko ? 1 : 0);

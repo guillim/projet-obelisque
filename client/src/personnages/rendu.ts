@@ -50,7 +50,7 @@ export interface People {
   modele(m: Proche, cartes: CartesProche, rang: number, total: number, joueurs: number[], variantes: [number | null, number][], tout: boolean): void;
   /** Nombre de personnes visibles dessinées avec un modèle du paquet, et de celles qui attendent d'être hors champ pour en changer ;
    *  `tenue` de la personne i : modèle/haut/bas/variante (rangs, -1 : vêtement d'origine). */
-  proches(i?: number): { poses: number; attente: number; profil: number; foule: number[] | null; pret: (rang: number) => boolean; tenue: string };
+  proches(i?: number): { poses: number; attente: number; profil: number; foule: number[] | null; tenue: string };
   /** Le modèle de ce rang du paquet des personnes proches est en place (une personne de la foule peut en prendre le corps). */
   modelePret(rang: number): boolean;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
@@ -448,7 +448,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     modelePret(rang) { return parRang[rang] !== undefined; },
     proches(i = -1) { let poses = 0, att = 0; for (let j = 0; j < n; j++) if (vis[j]) { if (eff[j] >= PROFILE_COUNT) poses++; if (eff[j] !== cible(j)) att++; }
       const pr = i >= 0 && genre[i] === GENRE_PROMENEUR, nul = (t: Float32Array, j: number) => t[j] < 0 ? -1 : j / 3;
-      return { poses, attente: att, profil: i < 0 ? -1 : prof[i], foule: i >= 0 && tenRang[i] >= 0 ? [tenRang[i], ...ten.subarray(i * 12, i * 12 + 12)] : null, pret: (rang: number) => parRang[rang] !== undefined, tenue: i < 0 || eff[i] < PROFILE_COUNT ? '' : `${eff[i] - PROFILE_COUNT}/${pr ? nul(HAUTS, haut(i)) : 'j'}/${pr ? nul(BAS, bas(i)) : -1}/${pr ? variante(i, meshes[eff[i]][0].vari!) : -1}` }; },
+      return { poses, attente: att, profil: i < 0 ? -1 : prof[i], foule: i >= 0 && tenRang[i] >= 0 ? [tenRang[i], ...ten.subarray(i * 12, i * 12 + 12)] : null, tenue: i < 0 || eff[i] < PROFILE_COUNT ? '' : `${eff[i] - PROFILE_COUNT}/${pr ? nul(HAUTS, haut(i)) : 'j'}/${pr ? nul(BAS, bas(i)) : -1}/${pr ? variante(i, meshes[eff[i]][0].vari!) : -1}` }; },
     modele(mod, cartes, rang, total, joueurs, variantes, tout) {
       const vari = new Float32Array(variantes.length * 4), cv = new THREE.Color();
       variantes.forEach(([hex, peau], j) => { if (hex === null) vari[j * 4] = -1; else { cv.setHex(hex); vari.set([cv.r, cv.g, cv.b], j * 4); } vari[j * 4 + 3] = peau; });

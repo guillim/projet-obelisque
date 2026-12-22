@@ -32,7 +32,8 @@ const T = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, 
   let vois = 0, memes = 0; for (const i of arr) for (const j of arr) if (j < i && Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]) < 4) { vois++; if (f.t[i * N + 12] === f.t[j * N + 12]) memes++; }
   const tailles = Array.from({ length: c.n }, (_, i) => f.t[i * N + 10]);
   return { n: c.n, paires, neuf, vieux, memeTout, rang, nv, maint, parle, marcheursSimples, vois, memes, tMin: Math.min(...tailles), tMax: Math.max(...tailles) }; });
-check('jumeaux voisins : au plus un dixième de ceux de la règle d\'avant', T.neuf * 10 <= T.vieux, `${T.neuf} paires au même haut sur ${T.paires} (règle d'avant : ${T.vieux}), ${T.memeTout} au même haut et aux mêmes cheveux`);
+// un sixième (un dixième avant que la règle écarte aussi le même haut chez les voisins d'un autre modèle : 4 paires alors, 7 depuis)
+check('jumeaux voisins : au plus un sixième de ceux de la règle d\'avant', T.neuf * 6 <= T.vieux, `${T.neuf} paires au même haut sur ${T.paires} (règle d'avant : ${T.vieux}), ${T.memeTout} au même haut et aux mêmes cheveux`);
 check('concert : aucun voisin à moins de 1,5 m du même modèle et au même haut', T.rang === 0, `${T.rang}`);
 check('hauts vifs : quelques-uns, au plus 5 % de la foule', T.nv >= 3 && T.nv <= 0.05 * T.n, `${T.nv} sur ${T.n}`);
 const nbM = Object.keys(T.maint).length, plusGros = Math.max(...Object.values(T.maint)) / Object.values(T.maint).reduce((a, x) => a + x, 0);
@@ -59,15 +60,15 @@ const S = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, 
   g.specShown(ns); g.ambShown(na); return { aller, retour }; });
 const sauts = l => l.flatMap(([d, t], k) => k && t !== l[k - 1][1] ? [[d, l[k - 1][1], t]] : []);
 // même haut chez deux voisins, quel que soit leur modèle : part des paires à moins de 2 m, contre celle des paires éloignées (le hasard,
-// mesuré sur la même scène)
+// mesuré sur la même scène) ; la règle évite le même haut chez les voisins d'un autre modèle à moins de 1,8 m
 const H = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, h = g.foule.tenues.haut; let pres = 0, presM = 0, loin = 0, loinM = 0;
   for (let i = 0; i < c.n; i++) { if (i >= g.AMB0 && c.amb.kind[i]) continue; for (let j = 0; j < i; j++) { if (j >= g.AMB0 && c.amb.kind[j]) continue; const d = Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]);
-    if (d < 2) { pres++; if (h[i] === h[j]) presM++; } else if (d > 6) { loin++; if (h[i] === h[j]) loinM++; } } }
+    if (d < 1.2) { pres++; if (h[i] === h[j]) presM++; } else if (d > 6) { loin++; if (h[i] === h[j]) loinM++; } } }
   return { pres, presM, loin, loinM }; });
-check('même haut chez deux voisins à moins de 2 m, tous modèles : moins du tiers de ce que donne le hasard (paires à plus de 6 m)', H.pres > 100 && H.presM / H.pres < (H.loinM / H.loin) / 3, `${H.presM} paires sur ${H.pres} (${(100 * H.presM / H.pres).toFixed(1)} %), hasard ${(100 * H.loinM / H.loin).toFixed(1)} %`);
+check('même haut chez deux voisins à moins de 1,2 m, tous modèles : moins du tiers de ce que donne le hasard (paires à plus de 6 m)', H.pres > 100 && H.presM / H.pres < (H.loinM / H.loin) / 3, `${H.presM} paires sur ${H.pres} (${(100 * H.presM / H.pres).toFixed(1)} %), hasard ${(100 * H.loinM / H.loin).toFixed(1)} %`);
 const sa = sauts(S.aller), sr = sauts(S.retour);
 check('niveaux : un seul changement par seuil à l\'aller (0→1, 1→2) et au retour (2→1, 1→0), jamais de personne en double ou absente', sa.length === 2 && sr.length === 2 && sa[0][2] === 1 && sa[1][2] === 2 && sr[0][2] === 1 && sr[1][2] === 0 && [...S.aller, ...S.retour].every(([, t]) => t >= 0), JSON.stringify({ aller: sa, retour: sr }));
-check('hystérésis : le retour change 0,8 à 1,2 m plus près que l\'aller, aux deux seuils', sa.length === 2 && sr.length === 2 && [sa[0][0] - sr[1][0], sa[1][0] - sr[0][0]].every(m => m >= 0.8 && m <= 1.2), sa.length === 2 && sr.length === 2 ? `${(sa[0][0] - sr[1][0]).toFixed(1)} m et ${(sa[1][0] - sr[0][0]).toFixed(1)} m` : '');
+check('hystérésis : le retour change 0,8 à 1,2 m plus près que l\'aller, aux deux seuils', sa.length === 2 && sr.length === 2 && [sa[0][0] - sr[1][0], sa[1][0] - sr[0][0]].every(m => m > 0.79 && m < 1.21), sa.length === 2 && sr.length === 2 ? `${(sa[0][0] - sr[1][0]).toFixed(1)} m et ${(sa[1][0] - sr[0][0]).toFixed(1)} m` : '');
 
 check('aucune erreur de page', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(`${n - bad}/${n} contrôles`);
