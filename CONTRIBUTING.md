@@ -2,6 +2,14 @@
 
 Merci de lire `CLAUDE.md` (surtout §3, les règles strictes, et §7, les vérifications) avant toute modification, puis, en entier, le ou les fichiers de `docs/domaines/` que le tableau en tête de `CLAUDE.md` indique pour les chemins que tu touches : les règles propres à chaque partie du jeu ne sont que là. Une nouvelle décision, un nouveau fichier ou un nouveau test s'écrit dans le fichier de son domaine, dans le même commit que le code.
 
+## Récupérer le dépôt
+
+```
+git clone --filter=blob:none https://github.com/guillim/projet-obelisque.git
+```
+
+Ce clone léger garde tout l'historique des commits et ne télécharge les anciennes versions des fichiers qu'au besoin (il faut donc du réseau pour les consulter). Un clone complet pèse environ 2 Go, à cause des anciennes captures d'écran. N'utilise pas `--depth 1` : la comparaison visuelle des tests a besoin de retrouver le commit commun avec `main`.
+
 ## Avant d'ouvrir une pull request
 
 Chaque PR doit avoir passé la batterie de tests complète (niveau rapide et niveau profond) sur le commit proposé, et le dire dans sa description.
