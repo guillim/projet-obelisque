@@ -2533,3 +2533,48 @@ Coût : page 2 549 813 → 2 559 183 octets (+9 370). Appels et triangles inchan
 Vérifié : `npm run check` (7 étapes, 3 min 44) et `--only=anim,postures,t5,calin,punch,kick,takedown,t44,t43,crepes,ballon,npc,cast,concert` (14 étapes, 25 min 24), tout vert. Corps Rocketbox (banc local, copie jetable, rien de ce code dans la branche) : bras croisés et main sur la hanche vus à 3 m, de face et de dos, et la marche.
 
 Non vérifié : sur un iPhone ; les paumes des bras qui pendent sur les corps Rocketbox (les deux personnes du banc étaient dans un maintien à bras) ; la position de la main sur la hanche profil par profil ; `--profond`.
+
+## T77 — marche et course : une démarche humaine, un pas par personne, gestes coupés sans saut (22 déc., builder-visual, branche `t77-marche` depuis e722919)
+
+Constat (bandes sur une foulée, page e722919) : la marche était penchée, à grands pas genoux fléchis, le bassin tournait à contresens du pas (corrélation +0,98 avec le pied avant) et les épaules avec lui (9,4°), coude, avant-bras et main bougeaient d'un bloc ; dix personnes parties ensemble marchaient au pas ; un geste coupé faisait sauter les mains de 0,89 m et le pied d'un coup de pied de 1,29 m en une image.
+
+Ce qui change :
+- `tools/anim/retarget.py`, `demarche()` et table `ALLURES` (remplace `swing`) : tronc, tête et bras réécrits sur la foulée du clip. Marche : bassin en lacet ±5° avec le pas, bascule ±4,5°, déport 2,6 cm vers la jambe d'appui (appliqué dans `steps()` sans déplacer les chevilles visées), buste à l'opposé (±6°), tête qui garde 12 % du lacet, bras en pendule (−21° à +17°, coude 9° à 30°, écart 10° plus 3,5° au passage de la hanche), retards 0,03 / 0,07 / 0,07 foulée (épaule, coude, poignet). Jambes : pas à la longueur du clip (1,0 au lieu de 1,08), rebond 0,6, levée 0,7, pointe relevée de 14° à la pose du talon ; `dos:0.25`. Petite foulée et sprint : bassin et jambes du clip (réécrits, le glissement mesuré par `anim.mjs` passait de 0,032 à 0,102 m/s à 4,5 m/s), buste ±8° et ±11°, mêmes retards, coudes écartés de 13° et 14°.
+- `client/src/personnages/locomotion.ts` : six tirages par personne (`dem`), étape `DEMARCHE` (ordre 67) ; phase de départ tirée ; allure qui ne change pas en moins de 0,12 s en accélérant. Un essai écarté : le même délai en ralentissant et un fondu du départ (0,14 s) supprimaient le saut des pieds à l'arrêt du sprint (0,19 → 0,06 m) mais faisaient échouer `anim.mjs` (glissement à l'arrêt 0,045 → 0,091 m/s, plafond 0,07) : B160.
+- `client/src/personnages/raccord.ts` (ordre 105) : fondu par inertie à chaque changement de geste ou de boucle (B154).
+- `client/test/marche.mjs` et `marche-seuils.json` (37 seuils), étape `marche` de `check.mjs`. `docs/domaines/personnages.md` : `t50` n'est pas une étape de contrôle, c'est un outil de planches avant/après ; le glissement est mesuré par `anim`.
+
+Mesures (`node test/marche.mjs`, même scénario sur la page e722919 puis sur celle-ci ; la page d'avant échoue sur 22 seuils) :
+
+| | avant | après |
+|---|---|---|
+| marche : corrélation lacet du bassin / pied avant | +0,975 | −0,998 |
+| marche : lacet du bassin, des épaules (°, demi-amplitude) | 2,0 / 9,4 | 5,0 / 4,6 |
+| marche : corrélation bassin / épaules | +0,99 | −0,98 |
+| marche : retard du coude sur l'épaule (foulée) | 0,00 | 0,07 |
+| marche : déplacement latéral de la tête (m) | 0,030 | 0,013 |
+| sprint, petite foulée : lacet des épaules (°) | 30,7 / 31,1 | 10,6 / 7,2 |
+| sprint : genou le plus haut (hauteurs de hanche), buste penché (°) | 0,82 / 12,3 | 0,80 / 12,4 |
+| 10 personnes : voisins au même pas | 1,00 | 0,33 |
+| 10 personnes : écart des balanciers (°), des cadences (images à 120 Hz par foulée) | 0,01 / 1 | 9,4 / 9 |
+| glissement du pied d'appui, 10 personnes, marche / sprint (m/s) | 0,0147 / 0,0985 | 0,0118 / 0,1141 |
+| main contre la hanche, pire des 10 profils, marche / course (m ; négatif : la main entre) | −0,026 / −0,040 | +0,003 / +0,002 |
+| geste coupé, mains / pieds (m par image à 120 Hz) | 0,893 / 1,294 | 0,086 / 0,108 |
+| geste remplacé par une réaction, mains / pieds | 0,942 / 1,293 | 0,098 / 0,102 |
+| geste coupé en repartant, mains / pieds | 0,915 / 1,291 | 0,085 / 0,130 |
+| boucle du concert coupée, mains | 1,035 | 0,116 |
+| départ au sprint, mains / pieds | 0,107 / 0,192 | 0,079 / 0,132 |
+| arrêt du sprint, mains / pieds | 0,093 / 0,187 | 0,088 / 0,200 |
+| départ en marche, mains / pieds | 0,032 / 0,037 | 0,031 / 0,042 |
+| arrêt en marche, mains / pieds (B155) | 0,037 / 0,074 | 0,034 / 0,064 |
+| demi-tour en marchant, mains / pieds (B159, sans plafond) | 0,228 / 0,277 | 0,194 / 0,221 |
+
+Les chiffres « main contre la hanche » de la colonne « avant » ont été mesurés avec la marche seule à 1,4 et la course à 6,2 m/s ; la mesure finale ajoute 3,5 m/s. Demi-largeur à la hanche des 10 profils : 0,176 à 0,199 m.
+
+Glissement de `anim.mjs` (profil 0 ; moyenne en m/s, avant → après, build final) : droit 1,4 : 0,030 → 0,030 (95e centile 0,032 → 0,146) ; droit 3, 4,5 et 6,2 : inchangés (0,038, 0,032, 0,070) ; départ marche 0,014 → 0,005 ; arrêt marche 0,100 → 0,125 (plafond 0,16) ; départ sprint 0,016 → 0,044 (plafond 0,07) ; arrêt sprint 0,045 → 0,052 ; virage marche 0,028 → 0,032 ; virage sprint 0,096 → 0,096. L'arrêt en marche et le départ au sprint glissent donc un peu plus qu'avant, sous leurs plafonds ; les 12 cas passent.
+
+Coût : page 2 598 221 → 2 600 255 octets (+2 034). Aucun maillage, matériau ni texture nouveaux. COUT_POSE
+
+Vu : bandes avant / après sur une foulée (profils 3 et 6, marche, petite foulée, sprint, départs et arrêts), deux films, moments de jeu réel à graine fixe (joueur de dos en marche et en course, piétons qui traversent), et la marche et le sprint nouveaux sur deux corps Rocketbox (copie jetable de `t74-personnes` fusionnée avec cette branche à l'avant-dernier réglage, rien de T74 ici). De dos à la caméra de jeu le gain est modeste ; il est net de côté et sur les piétons croisés (pas plus courts, buste droit).
+
+Non vérifié : sur un iPhone ; `--profond` ; le demi-tour (B159) et l'arrêt du sprint (B160) restent comme avant ; la marge des mains est une mesure de silhouette (section du corps supposée elliptique, 13 cm de demi-profondeur), pas un test de maillage ; le film du sprint date du réglage précédent des coudes (2° plus serrés).

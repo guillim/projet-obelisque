@@ -51,6 +51,7 @@ const r = await p.evaluate(() => {
   let pareils = 0; for (let i = 0; i + 1 < G.length; i++) { let d = Math.abs(G[i].fin - G[i + 1].fin) % 0.5; d = Math.min(d, 0.5 - d); if (d < 0.06) pareils++; }
   out.groupe = { auMemePas: +(pareils / (G.length - 1)).toFixed(3), brasMin: +Math.min(...G.map(x => x.bras)).toFixed(2), brasMax: +Math.max(...G.map(x => x.bras)).toFixed(2),
     cadenceMin: Math.min(...G.map(x => x.n)), cadenceMax: Math.max(...G.map(x => x.n)) };
+  out.groupe.brasEcart = +(out.groupe.brasMax - out.groupe.brasMin).toFixed(2); out.groupe.cadenceEcart = out.groupe.cadenceMax - out.groupe.cadenceMin;
   // 3. Pieds tenus : vitesse horizontale du point d'appui (cheville ou avant du pied à moins de 1,2 cm de sa hauteur de repos), 10 personnes, marche puis sprint (m/s, moyenne)
   const glisse = v => { let sum = 0, nb = 0;
     for (let i = 0; i < 10; i++) { P.hide(i); P.look(i, (i * 3) % 10, 0x808080); P.probe(i); P.pose(i, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, 1400); const FB = [FOOT[0], BALL[0], FOOT[1], BALL[1]], lo = FB.map(q => J[q * 3 + 1]); let prev = null; P.hide(i);
@@ -114,7 +115,7 @@ for (let pf = 0; pf < 10; pf++) {
     const demi = h => larg[Math.max(0, Math.min(H - 1, Math.round(H / 2 - (h - 0.9) / MPP)))];
     const g = window.__game, P = g.people, J = P.probe(0), marge = { marche: Infinity, course: Infinity }; let hanche = 0;
     // le corps à cette hauteur : une ellipse, demi-largeur de la silhouette, 13 cm de demi-profondeur autour des hanches
-    for (const [nom, v] of [['marche', 1.4], ['course', 6.2]]) for (let i = 0; i < 8; i++) { P.hide(i); P.look(i, pf, 0x808080); P.probe(i);
+    for (const [nom, v] of [['marche', 1.4], ['course', 3.5], ['course', 6.2]]) for (let i = 0; i < 8; i++) { P.hide(i); P.look(i, pf, 0x808080); P.probe(i);
       for (let k = 0; k < 300; k++) { P.pose(i, { x: i * 3 + v * k / 60, y: 0, h: 0, phase: 0, speed: v }, 800 + k / 60); if (k < 180) continue;
         hanche = Math.max(hanche, demi(J[14 * 3 + 1])); const cx = (J[14 * 3] + J[18 * 3]) / 2;
         for (const [e, w] of [[8, 9], [12, 13]]) { const d = [0, 1, 2].map(q => J[w * 3 + q] - J[e * 3 + q]), n = Math.hypot(...d);
@@ -173,7 +174,7 @@ if (avant) {
     await ctx.addInitScript(() => { let a = 20261222; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
     const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(String(e))); await pg.goto('file://' + f + '#test'); await pg.waitForFunction(() => window.__game);
     await pg.addStyleTag({ content: '#hud,#gear,#joyhint,#joy,.pedal,#vig,#accueil{display:none!important}' }); return pg; };
-  const JOUEUR = { x: 337, y: 150, width: 170, height: 200 }, BANDE = { x: 0, y: 70, width: 844, height: 270 }, vues = [], place = {};
+  const JOUEUR = { x: 337, y: 150, width: 170, height: 200 }, BANDE = { x: 222, y: 90, width: 400, height: 230 }, vues = [], place = {};
   for (const f of [avant, page]) { const pg = await ouvreJeu(f), o = { walk: [], run: [], peds: [] }; vues.push(o);
     const pas = n => pg.evaluate(n => { const g = window.__game; for (let k = 0; k < n; k++) { window.__ms = (window.__ms ?? 300000) + 1000 / 60; g.clock(window.__ms); g.step(1); g.render(); } }, n);
     const vue = async clip => (await pg.screenshot({ type: 'jpeg', quality: 90, clip, timeout: 120000 })).toString('base64');
@@ -187,9 +188,9 @@ if (avant) {
     await pg.keyboard.up('ArrowUp'); await pas(60);
     if (!place.h) Object.assign(place, await pg.evaluate(() => { const g = window.__game; let best = 0, bv = 0;
       for (let i = 0; i < 36; i++) { const s = g.peds[i].st, v = Math.hypot(s.vx, s.vy); if (v > bv && v < 2) { bv = v; best = i; } }
-      const s = g.peds[best].st, h = Math.atan2(s.vy, s.vx), c = Math.cos(h), n = Math.sin(h); return { x: s.x + c * 2.5 + n * 6, y: s.y + n * 2.5 - c * 6, h: h + Math.PI / 2, v: bv }; }));
+      const s = g.peds[best].st, h = Math.atan2(s.vy, s.vx), c = Math.cos(h), n = Math.sin(h); return { x: s.x + c * 2 + n * 4, y: s.y + n * 2 - c * 4, h: h + Math.PI / 2, v: bv }; }));
     await pg.evaluate(o => window.__game.setWalker({ x: o.x, y: o.y, vx: 0, vy: 0, h: o.h }, o.h), place);
-    await pas(25); for (let k = 0; k < 2; k++) { o.peds.push(await vue(BANDE)); await pas(40); }
+    await pas(20); for (let k = 0; k < 4; k++) { o.peds.push(await vue(BANDE)); await pas(14); }
     await pg.context().close(); }
   const planche = (nom, rows, CW, CH, titre) => p.evaluate(async ([rows, CW, CH, titre]) => {
     const load = s => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = 'data:image/jpeg;base64,' + s; });
@@ -199,7 +200,7 @@ if (avant) {
       for (let i = 0; i < n; i++) x.drawImage(await load(rows[r].imgs[i]), i * CW, y + 30, CW, CH); }
     return cv.toDataURL('image/jpeg', 0.88); }, [rows, CW, CH, titre]).then(url => { fs.writeFileSync(`../qa/marche/${nom}.jpg`, Buffer.from(url.split(',')[1], 'base64')); console.log('planche', `qa/marche/${nom}.jpg`); });
   await planche('play-player', [{ label: 'TODAY · player walking', imgs: vues[0].walk }, { label: 'NEW · player walking', imgs: vues[1].walk }, { label: 'TODAY · player running', imgs: vues[0].run }, { label: 'NEW · player running', imgs: vues[1].run }], 340, 400, 'Real play, game camera, same seed: the player from behind (phone pixels)');
-  await planche('play-pedestrians', [0, 1].flatMap(k => [{ label: 'TODAY · pedestrian crossing the view', imgs: [vues[0].peds[k]] }, { label: 'NEW · pedestrian crossing the view', imgs: [vues[1].peds[k]] }]), 1360, 435, 'Real play, game camera, same seed: the player stands, pedestrians pass');
+  await planche('play-pedestrians', [0, 2].flatMap(k => [{ label: 'TODAY · pedestrian crossing the view', imgs: vues[0].peds.slice(k, k + 2) }, { label: 'NEW · pedestrian crossing the view', imgs: vues[1].peds.slice(k, k + 2) }]), 680, 391, 'Real play, game camera, same seed: the player stands, pedestrians pass');
 }
 if (avant && args.includes('--film')) {
   // Film : avant | après, de dos à la caméra de jeu et de côté à 3 m, 30 images par seconde. Images dans qa/marche/film/ ; montage par ffmpeg (commande affichée).

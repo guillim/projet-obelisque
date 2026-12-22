@@ -205,9 +205,9 @@ def frameq(a0, b0, a1, b1):
 # opposée, le coude sur l'épaule, le poignet sur le coude (la main traîne, de ± poignet degrés).
 # lacet=None : le bassin et son déport restent ceux du clip (petite foulée et sprint : réécrits, le pied rasait le sol avant de se poser).
 ALLURES = {
-    'marche': dict(lacet=4.5, bascule=3.5, deport=0.022, buste=5.0, hoche=0.8, bras=(-21, 17, 9, 30, 9, 7, 3.5), retard=(0.03, 0.07, 0.07), poignet=9),
-    'trot':   dict(lacet=None, buste=8.0, hoche=1.2, bras=(-44, 12, 80, 102, 8, 20, 4.5), retard=(0.02, 0.05, 0.05), poignet=7),
-    'course': dict(lacet=None, buste=11.0, hoche=1.5, bras=(-56, 18, 74, 112, 9, 20, 4.5), retard=(0.02, 0.05, 0.05), poignet=6),
+    'marche': dict(lacet=5.0, bascule=4.5, deport=0.026, buste=6.0, hoche=0.8, bras=(-21, 17, 9, 30, 10, 7, 3.5), retard=(0.03, 0.07, 0.07), poignet=9),
+    'trot':   dict(lacet=None, buste=8.0, hoche=1.2, bras=(-44, 12, 80, 102, 13, 20, 0), retard=(0.02, 0.05, 0.05), poignet=7),
+    'course': dict(lacet=None, buste=11.0, hoche=1.5, bras=(-56, 18, 74, 112, 14, 20, 0), retard=(0.02, 0.05, 0.05), poignet=6),
 }
 def demarche(q, dirs, style):
     """Haut du corps d'une allure, réécrit sur la foulée du clip (phase 0 : pied gauche le plus en avant). Le mannequin d'origine tourne les épaules
