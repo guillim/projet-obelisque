@@ -1,6 +1,6 @@
 // Mosaïque de pixels, premier indice du passage secret (T64e ; disposition et image : shared/mosaique.ts). Un mur de carreaux
 // en relief : un carreau = un carré à 1,2 cm devant la dalle grise (les joints sont la dalle vue entre deux carreaux), la dalle
-// en bandes pleines par rangée de la silhouette (les deux yeux restent ouverts sur le ciel), deux pieds d'acier sur des socles
+// en bandes pleines par rangée de la silhouette (une arche à gradins), deux pieds d'acier sur des socles
 // de pierre. Un seul maillage à couleurs de sommets, matériau commun du mobilier (aucun programme nouveau). Plus une couche de
 // carreaux lumineux, additive, pour la séquence qui pointe vers les cabines : invisible au repos (aucun draw call).
 import * as THREE from 'three';
@@ -31,8 +31,8 @@ export function mosaique(d: Decor): void {
   // dalle : une bande par suite de gros pixels pleins d'une même rangée
   const G = COLS / PAS;
   for (let gr = 0; gr < LIGNES / PAS; gr++) for (let gc = 0; gc < G;) {
-    if (gros(gc, gr) !== true) { gc++; continue; }
-    let f = gc; while (f < G && gros(f, gr) === true) f++;
+    if (!gros(gc, gr)) { gc++; continue; }
+    let f = gc; while (f < G && gros(f, gr)) f++;
     const c0 = gc * PAS, c1 = f * PAS, h = PAS * CARREAU;
     p.push([box(EPAIS, h, (c1 - c0) * CARREAU, 0, PIED_H + (LIGNES - (gr + 1) * PAS) * CARREAU + h / 2, (zCol(c0) + zCol(c1 - 1)) / 2), JOINT]);
     gc = f;

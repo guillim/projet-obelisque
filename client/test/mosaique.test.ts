@@ -1,4 +1,4 @@
-// T64e : mosaïque de pixels, premier indice du passage secret. Silhouette (symétrique, yeux ouverts), image (couleurs et
+// T64e : mosaïque de pixels, premier indice du passage secret. Silhouette (arche à gradins, symétrique, sans ouverture), image (couleurs et
 // éléments présents), emplacement (dans le fossé, près des cabines, hors de tout le reste), solide, portée du bouton,
 // séquence lumineuse qui court vers les cabines.
 import { describe, expect, it } from 'vitest';
@@ -15,11 +15,20 @@ const ecart = (x: number, y: number, s: typeof STATICS[number]) => s.kind === 'c
 const devant = (f: number, u = 0) => ({ x: MOSAIQUE.x + F.x * f + DROITE.x * u, y: MOSAIQUE.y + F.y * f + DROITE.y * u });
 
 describe('mosaïque : silhouette et image', () => {
-  it('silhouette symétrique, deux yeux ouverts, de 5 à 6 m', () => {
-    const G = COLS / PAS;
-    for (let gr = 0; gr < LIGNES / PAS; gr++) for (let gc = 0; gc < G; gc++) expect(gros(gc, gr)).toBe(gros(G - 1 - gc, gr));
-    let yeux = 0; for (let gr = 0; gr < LIGNES / PAS; gr++) for (let gc = 0; gc < G; gc++) if (gros(gc, gr) === null) yeux++;
-    expect(yeux).toBe(8);   // deux yeux de 2 × 2 gros pixels
+  it('silhouette : une arche à gradins, symétrique, sans ouverture, pleine jusqu\'en bas, de 5 à 6 m', () => {
+    const G = COLS / PAS, R = LIGNES / PAS, larg: number[] = [];
+    for (let gr = 0; gr < R; gr++) {
+      for (let gc = 0; gc < G; gc++) expect(gros(gc, gr)).toBe(gros(G - 1 - gc, gr));
+      // une seule suite de gros pixels pleins par rangée : ni œil, ni trou, ni jambes écartées
+      const l = Array.from({ length: G }, (_, gc) => gros(gc, gr)), a = l.indexOf(true), b = l.lastIndexOf(true);
+      expect(a).toBeGreaterThanOrEqual(0); expect(l.slice(a, b + 1).every(Boolean)).toBe(true);
+      larg.push(b - a + 1);
+    }
+    // le haut s'arrondit (ni corne ni antenne : la rangée du haut est la plus étroite, centrée, les coins du haut sont vides),
+    // puis la largeur ne décroît plus jamais jusqu'au sol (pas de pieds en gradins)
+    for (let gr = 1; gr < R; gr++) expect(larg[gr]).toBeGreaterThanOrEqual(larg[gr - 1]);
+    expect(larg[0]).toBeLessThan(G / 2); expect(gros(0, 0)).toBe(false); expect(gros(G - 1, 0)).toBe(false);
+    expect(larg[R - 1]).toBe(G); expect(larg.filter(n => n === G).length).toBeGreaterThanOrEqual(R - 4);
     expect(LARGEUR).toBeGreaterThan(5); expect(LARGEUR).toBeLessThan(6);
   });
   it('seulement la palette, et chaque élément du tableau est là', () => {

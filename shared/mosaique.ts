@@ -1,38 +1,36 @@
 // Mosaïque de pixels, premier indice du passage secret (T64e). Un grand mur de petits carreaux carrés, debout sur deux pieds
 // posés sur des socles de pierre, dans l'ancien fossé au pied du pavillon de Lyon, à quelques mètres des toilettes de chantier
-// (shared/passage.ts), tourné comme leurs portes. Sa silhouette est une créature de pixels qui nous est propre (cornes aux deux
-// coins du haut, corps carré, deux pieds en escalier) ; l'image est un coucher de soleil sur le désert : soleil jaune et rayons
-// noirs et orange, ciel du rouge au violet, collines violettes, un temple à étages au centre, une effigie de bois crème bras levés
-// debout dessus, une grande roue à gauche, un dromadaire et un dôme géodésique à droite, deux yeux carrés ouverts sur le ciel.
+// (shared/passage.ts), tourné comme leurs portes. Sa silhouette est une arche à gradins, pleine, sans ouverture : une porte
+// vers ailleurs, qui ne reprend la forme d'aucun personnage de jeu ou de mosaïque de rue ; l'image est un coucher de soleil sur
+// le désert : soleil jaune et rayons noirs et orange, ciel du rouge au violet, collines violettes, un temple à étages au centre,
+// une effigie de bois crème bras levés debout dessus, une grande roue à gauche, un dromadaire et un dôme géodésique à droite.
 // Ici : la disposition et l'image (pures, les mêmes sur tous les téléphones), la portée du bouton et la séquence lumineuse.
 
 /** Côté d'un carreau (m) et nombre de carreaux par « gros pixel » de la silhouette. */
 export const CARREAU = 0.14, PAS = 3;
-/** Silhouette de la créature, en gros pixels (X : plein, o : œil ouvert sur le ciel, . : vide). Symétrique. */
+/** Silhouette du mur, en gros pixels (X : plein, . : vide) : une arche à gradins, symétrique, pleine jusqu'en bas. */
 const SILHOUETTE = [
-  'X...........X',
-  'XX.........XX',
+  '.....XXX.....',
+  '...XXXXXXX...',
   '.XXXXXXXXXXX.',
-  'XXXooXXXooXXX',
-  'XXXooXXXooXXX',
   'XXXXXXXXXXXXX',
   'XXXXXXXXXXXXX',
   'XXXXXXXXXXXXX',
-  '.XXXXXXXXXXX.',
-  '.XXX.....XXX.',
-  'XXX.......XXX',
+  'XXXXXXXXXXXXX',
+  'XXXXXXXXXXXXX',
+  'XXXXXXXXXXXXX',
+  'XXXXXXXXXXXXX',
+  'XXXXXXXXXXXXX',
 ];
 export const COLS = SILHOUETTE[0].length * PAS, LIGNES = SILHOUETTE.length * PAS;   // 39 × 33 carreaux
 /** Hauteur du bas des carreaux au-dessus du sol (les deux pieds), épaisseur du mur. */
 export const PIED_H = 0.9, EPAIS = 0.12;
 export const LARGEUR = COLS * CARREAU, HAUTEUR = PIED_H + LIGNES * CARREAU;   // 5,46 m × 5,52 m
 
-/** Gros pixel plein (true), œil (null) ou vide (false). */
-export function gros(gc: number, gr: number): boolean | null {
-  const ch = SILHOUETTE[gr]?.[gc]; return ch === 'X' ? true : ch === 'o' ? null : false;
-}
+/** Le gros pixel (gc, gr) est plein. */
+export const gros = (gc: number, gr: number): boolean => SILHOUETTE[gr]?.[gc] === 'X';
 /** Le carreau (c, r) existe (r = 0 en haut). */
-export const plein = (c: number, r: number) => gros(Math.floor(c / PAS), Math.floor(r / PAS)) === true;
+export const plein = (c: number, r: number) => gros(Math.floor(c / PAS), Math.floor(r / PAS));
 
 // Palette : noir, rouge, orange, jaune, violet (deux tons), et le crème de l'effigie
 export const TEINTES = { noir: 0x17141a, rouge: 0xc4262c, orange: 0xee7a1c, jaune: 0xf4c41a, violet: 0x6a2c8c, nuit: 0x3a1c5a, creme: 0xeadcbc } as const;
@@ -96,7 +94,7 @@ export const DROITE = { x: -F.y, y: F.x };
 export function colonneXY(c: number): { x: number; y: number } {
   const u = (c + 0.5 - COLS / 2) * CARREAU; return { x: MOSAIQUE.x + DROITE.x * u, y: MOSAIQUE.y + DROITE.y * u };
 }
-/** Pieds : colonnes (en carreaux) du milieu de chaque pied, sous les deux pieds en escalier de la créature. */
+/** Pieds : colonnes (en carreaux) du milieu de chacun des deux poteaux qui portent le mur. */
 export const PIEDS = [4.5, COLS - 5.5];
 /** Solides : une rangée de cercles le long du mur (il est tourné, une boîte alignée sur les axes ne le suivrait pas). */
 export const MUR_R = 0.32;

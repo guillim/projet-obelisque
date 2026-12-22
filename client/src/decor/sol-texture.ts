@@ -250,9 +250,9 @@ export function groundTextures(maxSize: number): Groundmaps {
       else if (sh.tag === 'cabine') { quad(sh.x, sh.y, 0.62, 2.4, 0.6); blob(sh.x, sh.y, 1.0); }      // toilettes de chantier (T64a)
     }
     // Mosaïque de pixels (T64e) : le mur est mince et levé sur deux pieds ; chaque gros pixel plein porte un parallélogramme
-    // (son bas et son haut décalés le long du soleil), les yeux restent clairs ; les pieds et leurs socles à part.
+    // (son bas et son haut décalés le long du soleil), le vide des coins reste clair ; les pieds et leurs socles à part.
     { const ox = SH.dx * SH.k, oy = SH.dy * SH.k, G = MOS.COLS / MOS.PAS, h = MOS.PAS * MOS.CARREAU;
-      for (let gr = 0; gr < MOS.LIGNES / MOS.PAS; gr++) for (let gc = 0; gc < G; gc++) if (MOS.gros(gc, gr) === true) {
+      for (let gr = 0; gr < MOS.LIGNES / MOS.PAS; gr++) for (let gc = 0; gc < G; gc++) if (MOS.gros(gc, gr)) {
         const a = MOS.colonneXY(gc * MOS.PAS - 0.5), b = MOS.colonneXY((gc + 1) * MOS.PAS - 0.5), z0 = MOS.PIED_H + (MOS.LIGNES - (gr + 1) * MOS.PAS) * MOS.CARREAU, z1 = z0 + h;
         pg([[a.x + ox * z0, a.y + oy * z0], [b.x + ox * z0, b.y + oy * z0], [b.x + ox * z1, b.y + oy * z1], [a.x + ox * z1, a.y + oy * z1]]);
       }
