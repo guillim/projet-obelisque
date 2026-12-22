@@ -132,6 +132,7 @@ export const sendPunch = (to: number, c: number) => tx({ t: 'punch', to, c });
 const r2 = (v: number) => Math.round(v * 100) / 100, r3 = (v: number) => Math.round(v * 1000) / 1000;
 export const sendTake = (to: number, a: { ox: number; oy: number; h: number; sx: number; sy: number; dh: number }) => tx({ t: 'take', to, ox: r2(a.ox), oy: r2(a.oy), h: r3(a.h), sx: r2(a.sx), sy: r2(a.sy), dh: r3(a.dh) });
 export const sendChoke = () => tx({ t: 'choke' });
+export const sendDuoEnd = () => tx({ t: 'duoend' });   // une voiture a cassé ma prise (B131 : le serveur recompte le délai depuis là)
 export const sendKick = (to: number, c: number) => tx({ t: 'kick', to, c });
 export const sendNpc = (i: number, k: number, c: number, r: number, x: number, y: number, h: number) => tx({ t: 'npc', i, k, c, r, x: +x.toFixed(2), y: +y.toFixed(2), h: +h.toFixed(2) });
 // Un ami (promeneur i, T22) me défend contre le joueur `to` : geste k (1 poing, 2 plaquage, 4 pied) depuis la pose (x, y, h)

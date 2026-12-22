@@ -1,7 +1,7 @@
 // Coups de poing et de pied entre personnes, mêmes règles pour tous (T44 : coups variés).
 import { dropFriend, hugged, lulled, myHits, PEDK, rescueMe, RK } from './calins';
 import { type Ped } from '@shared/peds';
-import { beginKick, beginPunch, canKick, canPunch } from '@shared/actor';
+import { beginKick, beginPunch, canKick, canPunch, impactLands } from '@shared/actor';
 import { A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, onPunched, rally, RALLY_RANGE, type Mind } from '@shared/npc';
 import { friendOf } from '@shared/friend';
 import { aloft, BAL_REACH_Z } from '@shared/balloon';
@@ -9,7 +9,7 @@ import { EV_PUNCHED } from '@shared/emote';
 import { ACT_BODY, ACT_CROSS, ACT_FALL, ACT_HIT_BEND, ACT_HIT_CHEST, ACT_HIT_CHIN, ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_LEG, ACT_HIT_RIGHT, ACT_HOOK, ACT_JAB, ACT_KICK, ACT_KICK_LOW, ACT_KICK_ROUND, ACT_UPPER, actDuration } from '../people';
 import { makeMoves, nextKick, nextPunch, reactOf, variant, type Moves } from '@shared/coups';
 import { applyPunch, countPunch, pickPunchTarget, punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
-import { applyKick, countKick, KICK_IMPACT, KICK_REACH, pickKickTarget } from '@shared/kick';
+import { applyKick, countKick, KICK_IMPACT, pickKickTarget } from '@shared/kick';
 import { type DuoAnchor } from '@shared/duo';
 import { releaseAll } from '../input';
 import { thud, smack, whoosh } from '../audio';
@@ -17,9 +17,11 @@ import { net, sendKick, sendNpc, sendPunch, sendState } from '../net';
 import { el2, meBody, minds, npcTrace, PED_AMB, PED_N, peds, pedSt, shown, specPos, walker } from './monde';
 import { mode, myState } from './voiture';
 import { canAct, duoOf } from './plaquage';
-import { npcReact, npcReady, promoteFor, remotes, specSkip } from './pnj';
-import { setShake, shake } from './rendu';
-import { nowMs } from './boucle';
+import { npcReady } from './pnj';
+import { nowMs, setShake, shake } from './etat';
+import { npcReact } from './emoticones';
+import { promoteFor, specSkip } from './foule';
+import { remotes } from './reseau';
 
 // --- Gestes entre personnes : coup de poing, coup de pied et plaquage ---
 // Règle : tout le monde frappe et reçoit de la même façon (moi, les autres joueurs, les promeneurs). Les règles et les effets
@@ -90,7 +92,7 @@ export function stepImpacts(): void {
   for (let j = impacts.length - 1; j >= 0; j--) {
     const m = impacts[j]; if (nowMs < m.at) continue; impacts.splice(j, 1);
     const a = bodyOf(m.from), b = bodyOf(m.to), d = Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) || 1;
-    if (!punchable(b) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot') || d > (m.kick ? KICK_REACH : PUNCH_REACH) + 0.6) { whoosh(0.8); continue; }
+    if (!impactLands(a, b, m.kick) || hugLulled(m.to) || (m.to === K_ME && mode !== 'foot')) { whoosh(0.8); continue; }
     const dx = (b.st.x - a.st.x) / d, dy = (b.st.y - a.st.y) / d;
     receivePunch(m.from, m.to, m.kick ? countKick(b.pc, b.stag > 0, nowMs / 1000) : countPunch(b.pc, nowMs / 1000), dx, dy, m.c, m.kick);
   }
@@ -115,7 +117,6 @@ net.onPunch = (from, to, k, dx, dy, c) => {
   if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c); rescueMe(RK(from)); } }
   else { acts.set(to, [reactAct(false, c, k), nowMs]); if (from === net.id) { smack(0.8); setShake(Math.max(shake, 0.3)); } }
 };
-punchBtn.addEventListener('pointerdown', e => { e.preventDefault(); punch(); });
 
 // Coup de pied (T20) : même cible que le coup de poing (devant soi, debout, non protégée), portée 1,6 m (+ un pas de 0,5 m), délai 1,2 s ;
 // la cible recule de 1,8 m, ou tombe si elle titubait déjà. Mêmes règles pour tous (shared/kick.ts) ; entre joueurs, le serveur vérifie et relaie.
@@ -137,7 +138,6 @@ net.onKick = (from, to, k, dx, dy, c) => {
   if (to === net.id) { if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { receivePunch(NOBODY, K_ME, k === 2 ? 2 : 1, dx, dy, c, true); rescueMe(RK(from)); } }
   else { acts.set(to, [reactAct(true, c, k), nowMs]); if (from === net.id) { smack(1); setShake(Math.max(shake, 0.5)); } }
 };
-kickBtn.addEventListener('pointerdown', e => { e.preventDefault(); kick(); });
 
 // --- Plaquage au sol à deux (T28, venu de main) : l'auteur saisit la cible, l'amène au sol et la contrôle (clips prise_a/prise_b,
 // tools/anim/prise.py) ; pendant les 2 s au sol, une seconde pression (ÉTRANGLER) lance l'étranglement : la personne tenue tape trois fois au

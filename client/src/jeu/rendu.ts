@@ -10,27 +10,21 @@ import { reeling } from '../people';
 import { look } from '../input';
 import { cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
-import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, sh0, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev } from './monde';
+import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, crowdShown, specShown, ambShown } from './monde';
 import { driving, mode } from './voiture';
 import { faceHug, freeSlots, hugged, hugLead, lulled, PEDK, posing, remoteVisuals } from './calins';
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
-import { concertClock, remotes, renderEmotes, someoneNear } from './pnj';
 import { camBal, camLift } from './pas';
 import { renderExplosions } from './explosions';
-import { ambShown, crowdShown, nowMs, specShown } from './boucle';
+import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
+import { remotes } from './reseau';
+import { concertClock, someoneNear } from './foule';
+import { renderEmotes } from './emoticones';
+import { poseActions } from './actions';
 
-let camH = 0;
-export function setCamH(v: number): void { camH = v; }
-export let footYaw = sh0;
-export function setFootYaw(v: number): void { footYaw = v; }
-export let shake = 0;
-export function setShake(v: number): void { shake = v; }
 let walkPhase = 0;
 const tmp = new THREE.Vector3();
-export function lerpAngle(a: number, b: number, t: number): number {
-  let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t;
-}
 // Cœurs : petite réserve de sprites recyclés.
 // low : cœur d'ami (T22), juste au-dessus de la tête (de 1,95 à 2,35 m, plus petit) ; sinon cœur de câlin, qui monte plus haut
 const hearts = Array.from({ length: 28 }, () => { const sp = buildHeart(); scene.add(sp); return { sp, t0: -1e9, x: 0, z: 0, ph: 0, low: false }; });
@@ -71,7 +65,7 @@ function renderHearts(): void {
 }
 
 // Ballons : aux poteaux, tenus par qui vole (moi, promeneurs, autres joueurs), et ceux qui s'envolent une fois lâchés
-const balTrack = new Map<number, { held: boolean; x: number; y: number; z: number }>();
+export const balTrack = new Map<number, { held: boolean; x: number; y: number; z: number }>();
 function trackBalloon(id: number, held: boolean, x: number, y: number, z: number): void {
   const t = balTrack.get(id);
   if (t && t.held && !held) balloonFx.release(t.x, t.y, t.z, nowMs);               // lâché ou posé : il part tout seul
@@ -129,9 +123,9 @@ function champ(cible: number, dt: number): void {
 // garde une part sensible du grand). Renvoie l'amplitude en mètres ; skX, skY, skR : écarts latéral, vertical et roulis.
 let skX = 0, skY = 0, skR = 0, skT0 = 0, skPrev = 0;
 function secousse(dt: number, amp: number, loi: number): number {
-  shake = Math.min(1, shake);
+  setShake(Math.min(1, shake));
   if (shake > skPrev + 0.05) skT0 = nowMs;
-  shake = Math.max(0, shake - dt * 2.2); skPrev = shake;
+  setShake(Math.max(0, shake - dt * 2.2)); skPrev = shake;
   if (shake <= 0) { skX = skY = skR = 0; return 0; }
   const t = (nowMs - skT0) / 1000;
   skX = 0.62 * Math.cos(t * 25) + 0.38 * Math.cos(t * 37 + 1.3); skY = 0.62 * Math.cos(t * 28 + 1.0) + 0.38 * Math.cos(t * 40 + 0.4); skR = Math.cos(t * 23 + 0.8);
@@ -174,7 +168,7 @@ export function render(alpha: number, dt: number): void {
     const c = cars[driving], s = c.s;
     const x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha, h = lerpAngle(c.ph, s.h, alpha);
     // Caméra de poursuite : suit le cap avec un léger retard, regarde devant la voiture
-    camH = lerpAngle(camH, h - s.slip * 0.012, Math.min(1, dt * cam.stiffness));
+    setCamH(lerpAngle(camH, h - s.slip * 0.012, Math.min(1, dt * cam.stiffness)));
     const sp = Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed);
     const dist = cam.dist + sp * 1.6, cx = Math.cos(camH), cy = Math.sin(camH);
     const sk = secousse(dt, 0.11, 0.5);
@@ -187,13 +181,13 @@ export function render(alpha: number, dt: number): void {
     const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
-    people.pose(SLOT_ME, duoPose(K_ME, { near: true, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt, floor: truckFloor(x, y), hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, hugLo: !hugLead.has(net.id), lull: lulled(), act: an?.act, actT: an?.actT, hold: crepes.hold[crepes.n] > 0 }), nowMs / 1000);
+    people.pose(SLOT_ME, poseActions(duoPose(K_ME, { near: true, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt, floor: truckFloor(x, y), hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, hugLo: !hugLead.has(net.id), lull: lulled(), act: an?.act, actT: an?.actT, hold: crepes.hold[crepes.n] > 0 })), nowMs / 1000);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
-    footYaw -= look.dx * foot.lookSens; look.dx = 0;
+    setFootYaw(footYaw - look.dx * foot.lookSens); look.dx = 0;
     const drift = flying(meBody.fly) ? Math.hypot(walker.vx, walker.vy) : 0;
     if (!look.active && (speed > 1.5 || drift > 0.6)) {
       let d = walker.h - footYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      if (Math.abs(d) < 2.4) footYaw += d * Math.min(1, dt * foot.autoTurn);
+      if (Math.abs(d) < 2.4) setFootYaw(footYaw + d * Math.min(1, dt * foot.autoTurn));
     }
     const cx = Math.cos(footYaw), cy = Math.sin(footYaw);
     const sk = secousse(dt, 0.07, 0.7);

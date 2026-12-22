@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { flightFloor } from '@shared/balloon';
 import { TRENCH, TRENCH_J } from '@shared/world';
-import { aloft, BAL_DESC, BAL_HOLD, BAL_REACH, BAL_RESPAWN, BAL_TOP, BALLOON_SPOTS, driftFlight, FLY_DOWN, FLY_HOLD, FLY_NONE, FLY_RISE, holding, makeBalloons, makeFlight, nearBalloon, pedWantsBalloon, startFlight, stepAlt, stepBalloons, takeBalloon } from '@shared/balloon';
+import { aloft, BAL_HOLD, BAL_REACH, BAL_TOP, BALLOON_SPOTS, driftFlight, FLY_DOWN, FLY_HOLD, FLY_NONE, FLY_RISE, holding, makeBalloons, makeFlight, nearBalloon, pedWantsBalloon, startFlight, stepAlt, stepBalloons, takeBalloon } from '@shared/balloon';
 import { knockPed, makeBody, makePeds, stepFlightBody, stepPeds } from '@shared/peds';
 import { free } from '@shared/actor';
 import { punchable, staggerPed, stepStagger } from '@shared/punch';
@@ -18,20 +18,22 @@ describe('ballon cœur', () => {
     const f = makeFlight(); startFlight(f);
     expect(f.ph).toBe(FLY_RISE);
     let prev = 0, maxV = 0;
-    for (let k = 0; k < 60 * 12; k++) { stepAlt(f, DT); maxV = Math.max(maxV, (f.alt - prev) / DT); prev = f.alt; expect(f.alt).toBeLessThanOrEqual(BAL_TOP + 1e-9); }
+    for (let k = 0; k < 60 * 12; k++) { stepAlt(f, DT); maxV = Math.max(maxV, (f.alt - prev) / DT); prev = f.alt; expect(f.alt).toBeLessThanOrEqual(10 + 1e-9); }
     expect(maxV).toBeLessThan(2);                     // montée douce
-    expect(f.alt).toBe(BAL_TOP);
+    expect(f.alt).toBe(10);                          // 10 m mesurés, pas la constante (T62b)
     expect([FLY_HOLD, FLY_DOWN]).toContain(f.ph);
     // la montée prend quelques secondes (ni un bond, ni une éternité)
     const g = makeFlight(); startFlight(g); let t = 0; while (g.ph === FLY_RISE && t < 30) { stepAlt(g, DT); t += DT; }
     expect(t).toBeGreaterThan(4); expect(t).toBeLessThan(10);
+    // montée lisible : entre 1 et 8 m au bout de 3 s (ancien contrôle de ballon.mjs)
+    const h = makeFlight(); startFlight(h); flyFor(h, 3); expect(h.alt).toBeGreaterThan(1); expect(h.alt).toBeLessThan(8);
   });
   it('reste en l\'air BAL_HOLD s, puis redescend à 1 m/s et se pose sur ses pieds', () => {
     const f = makeFlight(); startFlight(f);
     while (f.ph === FLY_RISE) stepAlt(f, DT);
-    flyFor(f, BAL_HOLD - 0.1); expect(f.ph).toBe(FLY_HOLD); expect(f.alt).toBe(BAL_TOP);
+    flyFor(f, BAL_HOLD - 0.1); expect(f.ph).toBe(FLY_HOLD); expect(f.alt).toBe(10);
     flyFor(f, 0.2); expect(f.ph).toBe(FLY_DOWN);
-    const a0 = f.alt; flyFor(f, 2); expect((a0 - f.alt) / 2).toBeCloseTo(BAL_DESC, 2);
+    const a0 = f.alt; flyFor(f, 2); expect((a0 - f.alt) / 2).toBeCloseTo(1.0, 2);   // 1 m/s mesuré
     const landed = flyFor(f, 20);
     expect(landed).toBe(true); expect(f.ph).toBe(FLY_NONE); expect(f.alt).toBe(0);
   });
@@ -57,7 +59,7 @@ describe('ballon cœur', () => {
     while (p.fly.ph === FLY_RISE) stepFlightBody(p, DT);
     let vmax = 0;
     for (let k = 0; k < 60 * 60; k++) { p.fly.ph = FLY_HOLD; p.fly.t = 0; driftFlight(p.fly, p.st, 1, 0, DT); vmax = Math.max(vmax, Math.hypot(p.st.vx, p.st.vy)); }
-    expect(vmax).toBeLessThanOrEqual(1.5 + 1e-6);
+    expect(vmax).toBeLessThanOrEqual(1.5 + 1e-6); expect(vmax).toBeGreaterThan(1.45);   // l'allure de la marche, atteinte
     expect(p.st.x).toBeLessThan(WORLD.halfW - 2);
     expect(p.st.x).toBeLessThan(WORLD.halfW - 4);                        // bord doux : freiné avant le bord
     const o = makeBody(makeWalker(-12, 0, 0)); o.fly.ph = FLY_HOLD; o.fly.alt = BAL_TOP;
@@ -67,7 +69,7 @@ describe('ballon cœur', () => {
     const b = makeBalloons(); const [x, y] = BALLOON_SPOTS[0];
     expect(nearBalloon(b, x + 1, y)).toBe(0); expect(nearBalloon(b, x + BAL_REACH + 0.1, y)).toBe(-1);
     takeBalloon(b, 0); expect(nearBalloon(b, x, y)).toBe(-1);
-    for (let k = 0; k < Math.round((BAL_RESPAWN - 1) / DT); k++) stepBalloons(b, DT);
+    for (let k = 0; k < Math.round(59 / DT); k++) stepBalloons(b, DT);
     expect(nearBalloon(b, x, y)).toBe(-1);
     for (let k = 0; k < Math.round(1.1 / DT); k++) stepBalloons(b, DT);
     expect(nearBalloon(b, x, y)).toBe(0);

@@ -1,0 +1,103 @@
+// Foule du concert et personnes d'ambiance (T24, T39) : poussées par tous les corps, spectateurs promus le temps d'une action.
+import { CAR_OFF, CAR_R, carVsCircle } from '@shared/car';
+import { makeWalker, WALKER_R } from '@shared/walker';
+import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
+import { M_IDLE, makeMind } from '@shared/npc';
+import { flying } from '@shared/balloon';
+import { pushFromProps, STATICS } from '@shared/world';
+import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
+import { CROWD_LOD } from '../crowd-data';
+import { stepAmbient } from '@shared/ambiance';
+import { fleeBonus } from '../densite';
+import { car as carCfg } from '../tuning';
+import { thud } from '../audio';
+import { ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, pedSt, people, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world, specShown, ambShown } from './monde';
+import { driving, mode } from './voiture';
+import { pedAct } from './coups';
+import { nowMs, setShake, shake } from './etat';
+import { remotes } from './reseau';
+
+// --- Concert (T24) : la foule est poussée par tous les corps ; un spectateur visé par un geste sort de la foule le temps d'agir ---
+// Même règle pour tous : une fois sorti, c'est un promeneur comme les autres (coups, plaquage, câlin, ami, riposte, voiture).
+export const specSkip = (i: number) => (i < SPEC_N ? i >= specShown : i - SPEC_N >= ambShown) || crowd.out[i] === 1;
+export function promote(i: number): number {
+  if (i < 0 || i >= crowd.n) return -1;
+  let k = promo.indexOf(i); if (k >= 0) return PED_AMB + k;
+  k = promo.indexOf(-1); if (k < 0) return -1;                                   // toutes les places prises : il reste dans la foule
+  const p = PED_AMB + k, q = peds[p], st = q.st;
+  Object.assign(q, makeBody(st), { zone: 3, speed: 1.1 });
+  st.x = specX(crowd, i); st.y = specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
+  Object.assign(minds[p], makeMind(9001 + i * 31)); pedAct[p] = -1;
+  promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
+  people.look(SLOT_PED + p, CROWD_LOD.profiles[crowd.pf[i]], crowd.shirt[i]);
+  refreshPedOn(); return p;
+}
+export function promoteFor(si: number): void { if (si >= 0) promote(si); }
+// Rendu à la foule : à sa place, debout et calme depuis 1,5 s (ou bloqué en chemin depuis 8 s : il reprend sa place de là où il est)
+function release(k: number): void {
+  const i = promo[k], p = PED_AMB + k, s = peds[p].st;
+  rejoin(crowd, i, s.x, s.y); promo[k] = -1; s.x = PARK[0]; s.y = PARK[1]; s.vx = s.vy = 0; pedAct[p] = -1; refreshPedOn();
+}
+const promoGos: PedGo[] = Array.from({ length: PROMO_N }, () => ({ dx: 0, dy: 0, speed: 0 }));
+export function promoGo(): void {
+  for (let k = 0; k < PROMO_N; k++) {
+    const i = promo[k], p = PED_AMB + k; if (i < 0) continue;
+    const q = peds[p], m = minds[p], s = q.st, hx = crowd.hx[i], hy = crowd.hy[i], d = Math.hypot(hx - s.x, hy - s.y);
+    const calm = pedGo[p] === null && q.down <= 0 && q.stag <= 0 && q.tk === 0 && q.lull <= 0 && q.tilt === 0 && q.lg.dur === 0 && q.lock <= 0 && m.fr <= 0 && m.mode === M_IDLE && !flying(q.fly);
+    promoCalm[k] = calm ? promoCalm[k] + DT : 0;
+    if (pedGo[p]) continue;
+    const g = promoGos[k];
+    if (d > 0.2) { g.dx = (hx - s.x) / d; g.dy = (hy - s.y) / d; g.speed = Math.min(1.1, 0.4 + d); g.fh = undefined; } else { g.dx = g.dy = g.speed = 0; g.fh = crowd.h[i]; }
+    pedGo[p] = g;
+    if ((promoCalm[k] > 1.5 && d < 0.3) || promoCalm[k] > 8) release(k);
+  }
+}
+const pushPool: Pusher[] = Array.from({ length: 192 }, () => ({ x: 0, y: 0, r: 0 })), pushList: Pusher[] = [];
+const pushAt = (x: number, y: number, r: number) => { if (pushList.length >= pushPool.length || !nearCrowd(crowd, x, y, r)) return; const q = pushPool[pushList.length]; q.x = x; q.y = y; q.r = r; pushList.push(q); };
+const pushCar = (x: number, y: number, h: number) => { if (!nearCrowd(crowd, x, y, CAR_OFF + CAR_R)) return; for (const o of [-CAR_OFF, 0, CAR_OFF]) pushAt(x + Math.cos(h) * o, y + Math.sin(h) * o, CAR_R); };
+// Décor fixe et mobilier autour de la foule (retenus une fois) : un spectateur poussé n'y entre pas
+const CB = crowd.box, nearBox = (x: number, y: number, m: number) => x > CB[0] - m && x < CB[1] + m && y > CB[2] - m && y < CB[3] + m;
+const specStatics = STATICS.filter(q => nearBox(q.x, q.y, 8)), specProps = world.props.filter(q => nearBox(q.x, q.y, 8)), specW = makeWalker(0, 0, 0);
+function specCollide(pt: { x: number; y: number }): void {
+  const conc = nearBox(pt.x, pt.y, 2);   // hors du concert (foule d'ambiance, T39) : tout le décor et tout le mobilier
+  for (const q of conc ? specStatics : STATICS) {
+    if (q.kind === 'circle') { const dx = pt.x - q.x, dy = pt.y - q.y, d = Math.hypot(dx, dy), r = q.r + SPEC_R; if (d < r && d > 1e-6) { pt.x = q.x + dx / d * r; pt.y = q.y + dy / d * r; } continue; }
+    const ex = q.hw + SPEC_R - Math.abs(pt.x - q.x), ey = q.hh + SPEC_R - Math.abs(pt.y - q.y); if (ex <= 0 || ey <= 0) continue;
+    if (ex < ey) pt.x += Math.sign(pt.x - q.x || 1) * ex; else pt.y += Math.sign(pt.y - q.y || 1) * ey;
+  }
+  specW.x = pt.x; specW.y = pt.y; pushFromProps(conc ? specProps : world.props, specW, SPEC_R); pt.x = specW.x; pt.y = specW.y;
+}
+// Pigeons (T39) : quelqu'un d'autre que moi se tient-il à moins de r m de (x, y) ? Promeneurs affichés, foule d'ambiance, autres joueurs
+// (à pied ou au volant). Avec vite, le rayon de chacun grandit avec sa vitesse (fleeBonus : qui court fait fuir de plus loin) ; les
+// marcheurs d'ambiance vont au pas, leur rayon ne change pas.
+export function someoneNear(x: number, y: number, r: number, vite = false): boolean {
+  const R = vite ? r + 6 : r;
+  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && Math.abs(q.x - x) < R && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx, q.vy)) : r)) return true; }
+  for (const q of remotes) if ((vite || q.m !== 1) && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return true;
+  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && Math.hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
+  return false;
+}
+export function stepConcert(): void {
+  pushList.length = 0;
+  if (mode === 'foot' && meBody.z + meBody.fly.alt < 1) pushAt(walker.x, walker.y, WALKER_R);
+  for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].z + peds[i].fly.alt < 1) pushAt(pedSt[i].x, pedSt[i].y, BODY_R);
+  for (const r of remotes) { if (r.m === 1) pushCar(r.x, r.y, r.h); else if (r.fy + r.z < 1) pushAt(r.x, r.y, WALKER_R); }
+  for (const c of cars) pushCar(c.s.x, c.s.y, c.s.h);
+  for (const a of ai) pushCar(a.st.x, a.st.y, a.st.h);
+  // Ma voiture lancée renverse qui elle touche (comme un promeneur : il sort de la foule et tombe), au plus autant que de places de réserve ;
+  // les autres sont écartés. Chaque choc la freine un peu.
+  if (mode === 'car') {
+    const ps = cars[driving].s, sp = Math.hypot(ps.vx, ps.vy);
+    if (sp > 1.6 && nearCrowd(crowd, ps.x, ps.y, CAR_OFF + CAR_R)) for (let i = 0; i < crowd.n; i++) {
+      if (specSkip(i) || Math.abs(specPos[i].x - ps.x) > 4 || Math.abs(specPos[i].y - ps.y) > 4 || carVsCircle(ps, carCfg, specPos[i].x, specPos[i].y, SPEC_R, false) < 0) continue;
+      const p = promote(i); if (p < 0) break;
+      knockPed(peds[p], ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, sp / 14)); setShake(Math.max(shake, Math.min(0.7, sp / 25)));
+    }
+  }
+  stepAmbient(crowd, DT, pushList);   // les marcheurs voient les mêmes corps que ceux qui les poussent
+  stepCrowd(crowd, pushList, DT, specCollide);
+  for (let i = 0; i < crowd.n; i++) { specPos[i].x = specX(crowd, i); specPos[i].y = specY(crowd, i); }
+}
+// Horloge de la musique et des boucles de danse : l'heure du téléphone (les téléphones voient la même chose au même moment) ;
+// en mode test, l'horloge du jeu
+export const concertClock = () => (TEST ? nowMs : Date.now()) / 1000;

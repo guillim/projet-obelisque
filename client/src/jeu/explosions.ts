@@ -14,9 +14,8 @@ import { net, sendBoom } from '../net';
 import { K_ME } from './coups';
 import { knockKey } from './plaquage';
 import { driving, mode, poserACote } from './voiture';
-import { simulated } from './pnj';
-import { setShake, shake } from './rendu';
-import { nowMs } from './boucle';
+import { simulated } from './reseau';
+import { nowMs, setShake, shake } from './etat';
 
 interface Touchee { t0: number; v: number; lx: number; ly: number; genre: number; alea: number; pose: Secousse; de: Secousse | null }   // de : pose quittée, si elle bougeait encore
 const REPRISE = 0.25;                                         // s : fondu de la pose quittée quand un nouveau choc arrive en plein mouvement
@@ -165,4 +164,4 @@ export const boomEtat = () => ({ ...boomFx.stats(nowMs), voitures: [...touchees]
 /** Pour les tests et la mesure du temps d'image : les effets d'un choc en (x, y), sans voiture. */
 export const chocFx = (x: number, y: number, v: number, niveau: number) => { boomFx.contact(x, y, nowMs, Math.min(2, niveau), 1, 0); debris.jet(x, y, 1, 0, 0, 0, v, niveau, [fleetColors[0], fleetColors[1]], nowMs); if (niveau === 3) boomFx.boom(x, y, nowMs); };
 /** Pour les tests : toutes les voitures redeviennent neuves, sur place. */
-export const boomRaz = () => { for (const i of [...degats.keys()]) neuve(i); };
+export const boomRaz = () => { for (const i of [...degats.keys(), ...touchees.keys()]) neuve(i); until.clear(); };

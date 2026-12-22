@@ -1,5 +1,5 @@
 // Plaquage au sol à deux et prise (T28) : ancrage, caméra du duo, décisions.
-import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike, takeBtn } from './coups';
+import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike } from './coups';
 import * as THREE from 'three';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
 import { sightBlocked } from '@shared/walker';
@@ -10,21 +10,24 @@ import { befriend, friendOf, unfriend } from '@shared/friend';
 import { aloft, flying } from '@shared/balloon';
 import { EV_TAKEN } from '@shared/emote';
 import { STATICS, WORLD } from '@shared/world';
-import { inTruck, VENDOR } from '@shared/crepes';
+import { VENDOR } from '@shared/crepes';
+import { npcCanTake } from '@shared/cibles';
 import { ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, type Pose } from '../people';
 import { punchable, PUNCH_IMPACT, PUNCH_REACH, PUNCH_STEP } from '@shared/punch';
 import { KICK_IMPACT, KICK_REACH, KICK_STEP } from '@shared/kick';
-import { pickTakeTarget, takeable, TAKE_CD, TAKE_GRAB, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE, TAKE_SAFE_NET } from '@shared/takedown';
-import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, duoAim, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
+import { endTake, pickTakeTarget, takeable, TAKE_CD, TAKE_GRAB, TAKE_IMMUNE, TAKE_RISE, TAKE_SAFE_NET } from '@shared/takedown';
+import { chokeOpen, DUO_CTRL, DUO_FREE, DUO_MAX_MS, DUO_SEQ, DUO_SOL, DUO_TURN, takeAnchor, duoAtkPos, duoAtkRoot, duoEndAt, duoFreeAt, duoTapAt, duoTgtPos, duoTgtRoot, duoTime, npcChoke, PK, propDiscs, type Disc, type DuoAnchor } from '@shared/duo';
 import { releaseAll } from '../input';
 import { thud, slap, smack, tumble, whoosh } from '../audio';
-import { net, sendNpc, sendTake, sendChoke, sendState } from '../net';
-import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world } from './monde';
+import { net, sendNpc, sendTake, sendChoke, sendDuoEnd, sendState } from '../net';
+import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, shown, specPos, walker, world, crowdShown } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, hugRelay, lulled, myHits, onHug, PEDK, rescueMe, ridOfKey, RK } from './calins';
-import { NPC_BLEND, npcReact, promote, remotes, specSkip } from './pnj';
-import { footYaw, lerpAngle, setShake, shake } from './rendu';
-import { crowdShown, nowMs } from './boucle';
+import { NPC_BLEND } from './pnj';
+import { nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
+import { npcReact } from './emoticones';
+import { remotes } from './reseau';
+import { specSkip, promote } from './foule';
 
 export const duos: Duo[] = [];
 export const duoOf = (k: number): Duo | undefined => { for (const d of duos) if (d.from === k || d.to === k) return d; return undefined; };
@@ -33,12 +36,10 @@ const isLocalKey = (k: number) => k > -100;
 export const keyOfRemote = (id: number) => id === net.id ? K_ME : RK(id);
 export const busy = () => meBody.lock > 0 || meBody.duo > 0;   // bloqué pendant un geste ou une prise au sol (délais et blocage : shared/actor.ts, communs à tous)
 const duoDiscs: Disc[] = [];
-let duoRng = 777;
-const duoRnd = () => { duoRng = (duoRng * 1664525 + 1013904223) >>> 0; return duoRng / 4294967296; };
+const duoRng = { r: 777 };
 // Ancrage de la prise : dans l'axe de l'attaque s'il y a la place d'aller au sol (décor, mobilier debout, voitures, bord de carte), sinon en tournant autour de la cible
 function duoAnchor(sx: number, sy: number, tx: number, ty: number, th: number): DuoAnchor | null {
-  if (inTruck(tx, ty) || inTruck(sx, sy)) return null;                           // dans le camion à crêpes (T26) : pas la place
-  return duoAim(sx, sy, tx, ty, th, allCarStates, propDiscs(world.props, duoDiscs));
+  return takeAnchor(sx, sy, tx, ty, th, allCarStates, propDiscs(world.props, duoDiscs));   // camion à crêpes : refusé (shared/duo.ts)
 }
 // Départ, pour tous les corps : la cible et l'auteur cessent tout geste ; réactions (amis, riposte, groupe, émoji) comme pour un coup
 function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {
@@ -52,7 +53,7 @@ function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {
     for (let j = impacts.length - 1; j >= 0; j--) if (impacts[j].from === k || impacts[j].to === k) impacts.splice(j, 1);   // coups partis : annulés
   }
   if (isLocalKey(from)) bodyOf(from).tcd = TAKE_CD;
-  if (from >= 0) { if (duoRnd() < 0.5) d.npcPe = DUO_SOL + 0.3 + duoRnd() * 1.2; }   // un personnage étrangle une fois sur deux
+  if (from >= 0) d.npcPe = npcChoke(duoRng);   // un personnage étrangle une fois sur deux
   if (from === K_ME) myHits.set(to, nowMs / 1000);
   if (to >= 0 && isLocalKey(from) && friendOf(minds[to], from)) dropFriend(to);
   if (from >= 0 && friendOf(minds[from], to)) dropFriend(from);
@@ -69,12 +70,13 @@ function duoFreeTarget(d: Duo): void {
 function duoStop(d: Duo): void {
   const k = duos.indexOf(d); if (k >= 0) duos.splice(k, 1);
   if (!d.freed) duoFreeTarget(d);
-  if (isLocalKey(d.from)) { const b = bodyOf(d.from); b.duo = 0; b.lock = 0; }
+  if (isLocalKey(d.from)) endTake(bodyOf(d.from));   // délai compté depuis la fin de la prise (B131)
 }
 // Une voiture de la circulation lancée qui touche l'un des deux corps : la prise s'arrête, les corps simulés ici sont projetés (même code que tout choc).
 // Positions tirées de l'ancrage (identiques sur tous les téléphones, la circulation suit le serveur) : chaque téléphone arrête la prise de son côté.
 function duoBreak(d: Duo, vx: number, vy: number): void {
   d.freed = true; duoStop(d);
+  if (net.online && (d.from === K_ME || d.to === K_ME)) sendDuoEnd();            // B131 : le serveur recompte le délai de l'auteur depuis la casse
   for (const k of [d.from, d.to]) if (isLocalKey(k)) { const b = bodyOf(k); b.tk = 0; b.down = 0; knockPed(b, vx, vy); if (k === K_ME) { thud(1); setShake(1); } else thud(0.6); }
 }
 // Tout choc de voiture sur un corps : s'il est dans une prise, elle s'arrête et les deux sont projetés ; sinon le choc normal
@@ -203,7 +205,7 @@ export const chokeMine = () => { const d = duoOf(K_ME); return !!d && d.from ===
 // Un promeneur plaque au sol un corps local : mêmes conditions que pour moi ; false s'il n'y a pas la place (geste annulé)
 export function npcDuo(k: number, to: number): boolean {
   const a = bodyOf(k), b = bodyOf(to);
-  if (!canTake(a) || !takeable(b) || b.duo || flying(b.fly) || hugLulled(to) || (to === K_ME && mode !== 'foot') || Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) > TAKE_REACH + 0.4) return false;
+  if (!npcCanTake(a, b, hugLulled(to)) || (to === K_ME && mode !== 'foot')) return false;   // shared/cibles.ts
   const an = duoAnchor(a.st.x, a.st.y, b.st.x, b.st.y, b.st.h); if (!an) { a.tcd = 1; return false; }
   duoBegin(k, to, an); whoosh(0.5); return true;
 }
@@ -249,7 +251,6 @@ net.onChoke = from => {
   const d = duoOf(keyOfRemote(from)); if (!d || d.pe >= 0 || from === net.id) return;
   d.pe = Math.max(DUO_SOL, duoEl(d)); safeUntil.set(ridOfKey(d.to), d.t0 + (duoFreeAt(d.pe) + TAKE_RISE + TAKE_IMMUNE) * 1000);
 };
-takeBtn.addEventListener('pointerdown', e => { e.preventDefault(); takedown(); });
 // Un promeneur a agi sur un autre joueur (sur son téléphone, qui fait autorité sur son propre corps) : mon promeneur i rejoint la pose
 // annoncée et joue le même geste ; la réaction du joueur (recul, chute) arrive par ses instantanés.
 net.onNpc = (from, i, k, c, r, x, y, h) => {

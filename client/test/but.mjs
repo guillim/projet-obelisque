@@ -20,9 +20,6 @@ const G2 = await p.evaluate(() => { const g = window.__game, L = g.peds[0]; g.go
   for (const j of [1, 2]) { g.peds[j].st.x = 14 + (j === 1 ? 0.8 : -0.8); g.peds[j].st.y = -30.5; g.peds[j].zone = 0; }
   g.setWalker({ x: 22, y: -34, vx: 0, vy: 0, h: Math.atan2(4, -8) }, Math.atan2(4, -8)); return true; });
 await p.evaluate(() => window.__tick(240)); await shot('4-groupe-bavarde');
-const ch = await p.evaluate(() => { const g = window.__game, L = g.peds[0]; return [1, 2].map(j => { const f = g.peds[j]; let e = f.st.h - Math.atan2(L.st.y - f.st.y, L.st.x - f.st.x); return Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); }); });
-const gi = await p.evaluate(() => { const g = window.__game; return [0, 1, 2].map(j => [g.goals.kind[j], g.goals.sf[j], +g.peds[j].st.x.toFixed(2), +g.peds[j].st.y.toFixed(2), +g.peds[j].wait.toFixed(1), g.minds[j].mode, g.minds[j].fr, g.peds[j].lead, g.peds[j].grp, g.crepes.arr[j], g.peds[j].zone]); });
-check('le groupe bavarde : les deux autres sont tournés vers le meneur', ch.every(e => e < 0.4), JSON.stringify({ ch, gi }));
 // 1. Passage 4 -> 2 : un promeneur au bord, une voiture sur le passage, puis la voie se libère
 const S = await p.evaluate(() => {
   const g = window.__game, k = g.pedx.findIndex(e => e.za === 4), e = g.pedx[k], i = g.peds.findIndex((q, j) => q.grp < 0 && j !== 8 && j < 36);
@@ -37,13 +34,11 @@ const car = (x, y) => p.evaluate(([x, y]) => window.__game.setCar(0, { x, y, vx:
 const st = () => p.evaluate(i => { const q = window.__game.peds[i], G = window.__game.goals; return { zone: q.zone, crossed: G.crossed, x: q.st.x, y: q.st.y, kind: G.kind[i], ph: G.ph[i], v: Math.hypot(q.st.vx, q.st.vy) }; }, S.i);
 const cx = S.e.cx, cy = S.e.cy;
 for (let k = 0; k < 6; k++) { await car(cx, cy); await p.evaluate(() => window.__tick(60)); }
-await shot('1-attend-au-bord'); const w = await st();
-check('il attend au bord tant qu\'une voiture est sur le passage', w.ph === 1 && w.v < 0.1 && Math.hypot(w.x - S.e.ax, w.y - S.e.ay) < 1.2, JSON.stringify(w));
+await shot('1-attend-au-bord');   // attente au bord, pas pressé, groupe tourné vers le meneur, regard : vérifiés dans test/but.test.ts (T62b)
 await car(cx + 300, cy);
 let mid = await st(); for (let k = 0; k < 120 && mid.ph !== 2; k++) { await p.evaluate(() => window.__tick(60)); mid = await st(); }   // la circulation passe : il part quand une voie libre dure assez
 for (let k = 0; k < 40 && mid.v < 1.5; k++) { await p.evaluate(() => window.__tick(15)); mid = await st(); }
 await shot('2-traverse');
-check('voie libre : il traverse en pressant le pas', mid.ph === 2 && mid.v > 1.5, JSON.stringify(mid));
 await p.evaluate(() => window.__tick(1300)); const end = await st(); 
 check('il arrive de l\'autre côté : sa zone est celle d\'en face et une traversée est comptée', end.zone === S.e.zb && end.crossed >= 1, JSON.stringify(end));
 // 3. Regarder l'obélisque
@@ -51,8 +46,6 @@ const V = await p.evaluate(() => { const g = window.__game, i = 12, q = g.peds[i
   G.kind[i] = 2; G.ph[i] = 0; G.x[i] = 9; G.y[i] = 12; G.fx[i] = 0; G.fy[i] = 0; G.t[i] = 20; G.stuck[i] = 0;
   g.setWalker({ x: 16, y: 20, vx: 0, vy: 0, h: Math.atan2(-8, -7) }, Math.atan2(-8, -7)); return i; });
 await p.evaluate(() => window.__tick(1000)); await shot('5-regarde-obelisque');
-const lk = await p.evaluate(i => { const q = window.__game.peds[i], G = window.__game.goals; let e = q.st.h - Math.atan2(-q.st.y, -q.st.x); return { kind: G.kind[i], ph: G.ph[i], v: Math.hypot(q.st.vx, q.st.vy), e: Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) }; }, V);
-check('il regarde l\'obélisque, immobile et tourné vers lui', lk.kind === 2 && lk.ph === 1 && lk.v < 0.1 && lk.e < 0.35, JSON.stringify(lk));
 check('aucune erreur de page', errs.length === 0, errs.join('|'));
 await b.close();
 execFileSync('node', ['test/sheet.mjs', ...['1-attend-au-bord', '2-traverse', '4-groupe-bavarde', '5-regarde-obelisque'].map(n => `${tmp}/${n}.png`), '--width', '1400', '--cols', '2'], { stdio: 'inherit' });

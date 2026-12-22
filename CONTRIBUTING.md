@@ -1,0 +1,44 @@
+# Contribuer à Projet Obélisque
+
+Merci de lire `CLAUDE.md` (surtout §3, les règles strictes, et §7, les vérifications) avant toute modification.
+
+## Avant d'ouvrir une pull request
+
+Chaque PR doit avoir passé la batterie de tests complète (niveau rapide et niveau profond) sur le commit proposé, et le dire dans sa description.
+
+> Les options `--profond` et `--resume` arrivent avec la fusion du lot 7 (T57, T61–T63). Tant qu'elles ne sont pas sur `main`, `npm run check` seul lance déjà la batterie complète.
+
+### Si tu travailles avec un agent
+
+Colle-lui ce prompt tel quel :
+
+```
+Tu travailles sur le dépôt guillim/projet-obelisque. Avant d'ouvrir (ou de mettre à jour) ma PR, fais tourner la batterie de tests complète du projet et rends-moi un compte rendu honnête.
+
+1. Lis CLAUDE.md (surtout §3 et §7) avant de commencer.
+2. Mets la branche à jour : git fetch origin && git merge origin/main (résous les conflits s'il y en a, sans perdre mon travail).
+3. Installe : cd client && npm ci, puis cd ../server && npm ci. Il faut Chrome ou Chromium installé (Playwright).
+4. Lance depuis client/ : MULTI_PORT=<un port libre> npm run check -- --profond
+   Compte environ 1 h 15. Les journaux sont dans qa/.logs/.
+5. Si une étape échoue, lis son journal et corrige la cause dans le code. Ne modifie jamais un test, un seuil ou un temps limite pour le faire passer, sauf si c'est le test qui est faux, et dis alors pourquoi. Puis relance seulement ce qui a échoué : npm run check -- --resume. Si une étape échoue puis passe sans aucun changement, signale-la comme instable.
+6. Regarde les images produites dans qa/, en particulier qa/regression/planche.jpg : si l'écran a changé alors que ma PR ne devait pas changer le rendu, c'est un défaut.
+7. Respecte les règles de CLAUDE.md §3 (aucune marque, aucun nom de jeu existant dans le code, les commits ou la PR).
+8. Ajoute à la description de la PR :
+   - la dernière ligne du résumé (elle doit commencer par « OK : … étape(s) ») ;
+   - le commit testé (git rev-parse --short HEAD) ;
+   - les étapes relancées et pourquoi ;
+   - la planche de régression si le rendu change.
+9. Rends-moi en 10 lignes maximum : ce qui passe, ce qui a échoué et comment tu l'as corrigé, ce qui n'a pas pu être vérifié.
+```
+
+### Si tu le fais à la main
+
+```
+cd client && npm ci && cd ../server && npm ci && cd ../client
+MULTI_PORT=2700 npm run check -- --profond     # environ 1 h 15
+npm run check -- --resume                      # après correction, relance seulement ce qui a échoué
+```
+
+Puis colle dans la description de la PR la dernière ligne du résumé (« OK : … étape(s) »), le commit testé (`git rev-parse --short HEAD`) et, si le rendu change, `qa/regression/planche.jpg`.
+
+Les mesures de fluidité dépendent de la machine : seuls les écarts avant/après comptent, pas les chiffres bruts.
