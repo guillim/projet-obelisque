@@ -1,4 +1,6 @@
 import { chromium } from 'playwright';
+import fs from 'node:fs';
+fs.mkdirSync('../qa', { recursive: true });
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 3 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 400)); });
@@ -18,13 +20,13 @@ await shot('p-casting', ([ps, sp]) => { eval('(' + window.__line + ')')(ps, sp);
 await shot('p-visages-1', () => window.__game.shot(66.5, 1.68, 45 + 2.6, 66.5, 1.62, 45, 32));
 await shot('p-visages-2', () => window.__game.shot(73.5, 1.68, 45 + 2.6, 73.5, 1.62, 45, 32));
 // Gros plans : visage de face à 0,9 m, coiffure de trois quarts arrière, manches et ourlets à 1,5 m, assemblés en planches
-const H = JSON.parse((await import('fs')).readFileSync('../tools/humans/profiles.json', 'utf8')).map(q => (q.male > 0.5 ? 1.77 : 1.64) + 0.06 * q.height);
+const H = JSON.parse(fs.readFileSync('../tools/humans/profiles.json', 'utf8')).map(q => (q.male > 0.5 ? 1.77 : 1.64) + 0.06 * q.height);
 const board = async (name, cols, cells) => { const imgs = [];
   for (const [fn, arg] of cells) { need(name, await p.evaluate(fn, arg)); imgs.push((await p.screenshot({ type: 'jpeg', quality: 90, clip: { x: 370, y: 40, width: 360, height: 440 } })).toString('base64')); }
   const url = await p.evaluate(async ([imgs, cols]) => { const ims = await Promise.all(imgs.map(b => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = 'data:image/jpeg;base64,' + b; })));
     const w = ims[0].width, h = ims[0].height, cv = document.createElement('canvas'); cv.width = w * cols; cv.height = h * Math.ceil(ims.length / cols); const c = cv.getContext('2d');
     ims.forEach((im, i) => c.drawImage(im, (i % cols) * w, Math.floor(i / cols) * h)); return cv.toDataURL('image/jpeg', 0.86); }, [imgs, cols]);
-  (await import('fs')).writeFileSync(`../qa/${name}.jpg`, Buffer.from(url.split(',')[1], 'base64')); console.log(name); };
+  fs.writeFileSync(`../qa/${name}.jpg`, Buffer.from(url.split(',')[1], 'base64')); console.log(name); };
 const X = i => 70 - 6.3 + i * 1.4;
 await board('p-portraits', 5, H.map((h, i) => [([x, y]) => window.__game.shot(x, y, 45 + 0.9, x, y - 0.02, 45, 30), [X(i), h - 0.1]]));
 await board('p-coiffures', 5, H.map((h, i) => [([x, y]) => window.__game.shot(x + 0.62, y + 0.12, 45 - 0.62, x, y - 0.04, 45, 30), [X(i), h - 0.1]]));

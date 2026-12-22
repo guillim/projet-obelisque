@@ -9,7 +9,7 @@
 // visuelles). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
 // origin/claude/great-faraday-lhth7x ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
 // --vues : captures du banc chaud (qa/chaud/).
-// Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --keep=glob[,glob] · --jobs=N (1 = à la suite)
+// Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non.
 // Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
@@ -80,7 +80,7 @@ const STEPS = [
   { name: 'charge', cmd: node('charge'), timed: true },
   { name: 'multi', cmd: node('multi') },
   { name: 'regression', cmd: node('regression'), rapide: true },   // T58 : vues fixes contre la référence (planche qa/regression/planche.jpg)
-  { name: 'docs', cmd: node('docs'), fast: true, rapide: true },   // T58 : PLAN « Next », carte du §5, commentaires avaleurs, noms interdits
+  { name: 'docs', cmd: node('docs'), fast: true, rapide: true },   // T58 : PLAN « Next », carte des domaines, commentaires avaleurs, noms interdits
 ];
 for (const s of STEPS) if (s.fast) s.rapide = true;
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
@@ -214,14 +214,6 @@ for (const r of results) {
   const a = r.a; if (!a.ok) failed++;
   out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}${r.nolock ? ` (verrou de mesure non obtenu en ${fmt(r.wait)})` : r.wait > 1000 ? ` (verrou attendu ${fmt(r.wait)})` : ''}`);
   if (!a.ok) { out.push(...tail(r.logPath)); out.push(`    journal : ${path.relative(process.cwd(), r.logPath)}`); }
-}
-// --keep : ne garder des captures suivies par git que celles qui correspondent aux motifs
-if (opt.keep) {
-  const pats = list(opt.keep).map(g => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$'));
-  const tracked = execFileSync('git', ['ls-files', '../qa'], { cwd: root, encoding: 'utf8' }).split('\n').filter(f => /\.jpg$/.test(f));
-  const drop = tracked.filter(f => !pats.some(p => p.test(path.basename(f)) || p.test(f)));
-  if (drop.length) execFileSync('git', ['checkout', '--', ...drop], { cwd: root });
-  out.push(`keep : ${tracked.length - drop.length} capture(s) gardée(s), ${drop.length} restaurée(s)`);
 }
 out.push(`${failed ? 'ÉCHEC' : 'OK'} : ${results.length} étape(s), ${fmt(Date.now() - T0)}${failed ? `, ${failed} en échec` : ''}`);
 console.log(out.join('\n'));

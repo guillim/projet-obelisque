@@ -13,6 +13,9 @@ Jeu de rue en monde ouvert pour smartphone, dans le navigateur, sur une seule pe
 
 ## Lancer
 ```
+# récupérer le dépôt : clone léger (tout l'historique, mais les anciens fichiers ne sont téléchargés qu'au besoin ; un clone complet pèse environ 2 Go)
+git clone --filter=blob:none https://github.com/guillim/projet-obelisque.git
+
 # client (Three.js 0.187.0, Vite, TypeScript strict)
 cd client && npm ci
 npm run dev                      # développement
@@ -24,7 +27,7 @@ cd server && npm ci && npm run build && npm start     # port 2567
 ```
 Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les états 15 fois par seconde, vérifie le bon sens des déplacements et des gestes, et possède l'état partagé. `deploy/setup.sh` installe le serveur sur une petite machine Ubuntu avec HTTPS automatique (pas encore déployé).
 
-Organisation du dépôt et décisions : `CLAUDE.md` ; conception technique : `docs/design.md` ; tâches : `PLAN.md` ; historique : `PROGRESS.md`.
+Règles communes et organisation du dépôt : `CLAUDE.md` ; décisions, carte des fichiers et vérifications de chaque partie du jeu : `docs/domaines/` ; conception technique : `docs/design.md` ; tâches ouvertes : `PLAN.md` ; tâches finies et journal : `PLAN-archive.md` ; historique : `PROGRESS.md`.
 
 ## Crédits
 **Plan de la place** — dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, balustrades, colonnes rostrales, candélabres, feux, arbres, façades, quai et pont) : © les contributeurs d'OpenStreetMap, données sous licence ODbL (https://www.openstreetmap.org/copyright). Extraction : `tools/map/extract.py` ; le fichier dérivé `shared/map-data.ts` et `tools/map/concorde.json` restent sous ODbL. Le téléchargement brut n'est ni versionné ni embarqué.

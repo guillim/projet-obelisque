@@ -1,10 +1,16 @@
 // Contrôle des documents et du code (T58), sans navigateur. Échoue si :
 //  1. une ligne du tableau « Next » de PLAN.md est finie (statut done, merged ou dropped) ou son ID est déjà dans PLAN-archive.md ;
-//  2. un fichier .ts de client/src ou de shared/ (hors tests) manque à la carte du dépôt (CLAUDE.md §5), ou §5 nomme un .ts disparu ;
+//  2. un fichier .ts de client/src ou de shared/ (hors tests) manque à la carte du dépôt (section « Files » des fichiers de docs/domaines/), ou la carte nomme un .ts disparu ;
 //  3. un commentaire `//` avale des instructions écrites après lui sur la même ligne (trois tests désactivés ainsi en déc.) ;
 //  4. un nom interdit (CLAUDE.md §3) paraît dans un fichier suivi, un nom de branche ou un message de commit depuis --depuis
 //     (défaut : merge-base avec origin/claude/great-faraday-lhth7x). Les noms ne sont pas écrits ici : seules les empreintes
 //     SHA-256 de leur forme normalisée (minuscules, sans accents) le sont ; on compare celles des mots et des paires de mots.
+//  5. (T68) le tableau de CLAUDE.md « chemins → fichier de domaine » est incomplet : fichier de docs/domaines/ non nommé, fichier nommé
+//     disparu, chemin nommé disparu, ou fichier suivi du dépôt sous aucun chemin du tableau ;
+//  6. (T68) CLAUDE.md dépasse 30 000 octets ou PLAN.md 50 000, ou PLAN.md a de nouveau un titre « Done », « Log » ou « Journal »,
+//     ou une ligne de journal datée (« - 20 Dec — … ») ;
+//  8. (T70) Git suit un fichier sous qa/ (sauf qa/regression/accepte.json), ou une image de plus de 200 Ko ailleurs, hors liste IMAGES ;
+//  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine.
 // Usage : node test/docs.mjs [--depuis=<rév. git>]
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -32,14 +38,53 @@ const GENERES = /(^|\/)(humans|anim|crowd|far|map|marks|furniture)-data\.ts$/;
     if (/^(done|merged|dropped|termine|fini|fusionne|abandonne)/.test(statut)) mauvais.push(`${ID} (${statut.slice(0, 20)})`); else if (archives.has(ID)) mauvais.push(`${ID} (déjà archivée)`); }
   check('PLAN.md « Next » sans tâche finie ni archivée', s >= 0 && mauvais.length === 0, mauvais.join(', ')); }
 
-// ---- 2. CLAUDE.md §5 ↔ fichiers .ts
-{ const claude = lire('CLAUDE.md'), s5 = claude.slice(claude.indexOf('\n## 5.'), claude.indexOf('\n## 6.'));
-  const nommes = new Set([...s5.matchAll(/`([\w.-]+\.ts)`/g)].map(m => m[1]));
+// ---- 2. carte (docs/domaines/*.md, « Files ») ↔ fichiers .ts
+const DOMAINES = git('ls-files', '-co', '--exclude-standard', 'docs/domaines').split('\n').filter(f => f.endsWith('.md') && fs.existsSync(path.join(TOP, f)));
+const carteDe = f => (lire(f).match(/\n## Files\n([\s\S]*?)(?=\n## |$)/) ?? ['', ''])[1];
+{ const carte = DOMAINES.map(carteDe).join('\n');
+  const nommes = new Set([...carte.matchAll(/`([\w.-]+\.ts)`/g)].map(m => m[1]));
   const reels = [...git('ls-files', 'client/src', 'shared').split('\n')].filter(f => /^(client\/src|shared)\/[^/]+\.ts$/.test(f) && !/\.(test|d)\.ts$/.test(f)).map(f => path.basename(f));
   const tous = new Set(git('ls-files', '*.ts').split('\n').map(f => path.basename(f)));
   const manquants = reels.filter(f => !nommes.has(f)), disparus = [...nommes].filter(f => !tous.has(f));
-  check('CLAUDE.md §5 nomme chaque fichier .ts de client/src et shared/', manquants.length === 0, manquants.join(', '));
-  check('CLAUDE.md §5 ne nomme aucun fichier .ts disparu', disparus.length === 0, disparus.join(', ')); }
+  check('la carte des domaines nomme chaque fichier .ts de client/src et shared/', manquants.length === 0, manquants.join(', '));
+  check('la carte des domaines ne nomme aucun fichier .ts disparu', disparus.length === 0, disparus.join(', ')); }
+
+// ---- 7. fichiers des dossiers de domaine ↔ carte de leur domaine
+for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/personnages', 'personnages'], ['client/src/jeu', 'jeu'], ['shared/comportements', 'comportements']]) {
+  const f = `docs/domaines/${dom}.md`, carte = DOMAINES.includes(f) ? carteDe(f) : '', cites = new Set([...carte.matchAll(/`(?:[\w-]+\/)*([\w.-]+\.ts)`/g)].map(m => m[1]));
+  const sans = git('ls-files', dossier).split('\n').filter(x => x.endsWith('.ts') && path.posix.dirname(x) === dossier && !cites.has(path.basename(x)));
+  check(`${f} (« Files ») nomme chaque fichier de ${dossier}/`, sans.length === 0, sans.join(', ')); }
+
+// ---- 5. tableau de CLAUDE.md : chemins → fichier de domaine
+{ const table = lire('CLAUDE.md').split('\n').filter(l => /^\|.*\| `docs\/domaines\/[\w-]+\.md` \|$/.test(l)).map(l => l.split('|').slice(1, -1));
+  const cibles = new Set(table.map(c => c[1].trim().replace(/`/g, ''))), chemins = table.flatMap(c => [...c[0].matchAll(/`([^`]+)`/g)].map(m => m[1])).filter(p => p.includes('/'));
+  const suivis = git('ls-files').split('\n').filter(f => fs.existsSync(path.join(TOP, f)));
+  const sans = DOMAINES.filter(f => !cibles.has(f)), absents = [...cibles].filter(f => !DOMAINES.includes(f));
+  const couvre = (p, f) => p.endsWith('/') ? f.startsWith(p) : f === p;
+  // qa/ est hors de Git (T70) : absent d'un dépôt neuf
+  const morts = chemins.filter(p => p !== 'qa/' && !suivis.some(f => couvre(p, f)));
+  // les fichiers à la racine sont des documents et des réglages communs
+  const orphelins = suivis.filter(f => f.includes('/') && !chemins.some(p => couvre(p, f)));
+  check('chaque fichier de docs/domaines/ est nommé dans le tableau de CLAUDE.md', table.length > 0 && sans.length === 0, sans.join(', '));
+  check('chaque fichier de domaine nommé par le tableau existe', absents.length === 0, absents.join(', '));
+  check('chaque chemin du tableau existe', morts.length === 0, morts.join(', '));
+  check('chaque fichier suivi est sous un chemin du tableau', orphelins.length === 0, orphelins.slice(0, 12).join(', ')); }
+
+// ---- 6. documents lus par tous les agents : ils ne regrossissent pas
+{ for (const [f, max, ou] of [['CLAUDE.md', 30000, 'docs/domaines/'], ['PLAN.md', 50000, 'PLAN-archive.md']]) { const n = Buffer.byteLength(lire(f)); check(`${f} fait au plus ${max} octets`, n <= max, `${n} (le surplus va dans ${ou})`); }
+  const revenues = lire('PLAN.md').split('\n').filter(l => /^\s*#{1,6}\s+(Done|Log|Journal)\b/i.test(l) || /^\s*[-*]\s+\**\d{1,2}(er)?\s+[a-zéû]{3,9}\.?\**\s+[—–-]\s/i.test(l)).map(l => l.slice(0, 60));
+  check('PLAN.md sans « Done », « Log », « Journal » ni ligne de journal (PLAN-archive.md)', revenues.length === 0, revenues.join(', ')); }
+
+// ---- 8. captures et images : une image suivie reste pour toujours dans l'historique (T70 : qa/ y pesait 1,86 Go sur 1,95)
+// Une fusion ramène les captures d'une vieille branche malgré .gitignore : le message donne la commande qui les retire.
+const IMAGES = [/^client\/public\/tex\/v\d+-(calcaire-c|pierre-c|pierre-n)\.ktx2\.txt$/];   // paquet photo T52, livré avec la page
+{ const suivis = [...new Set(git('ls-files', '-z').split('\0').filter(Boolean))], taille = f => { try { return fs.statSync(path.join(TOP, f)).size; } catch { return 0; } };
+  const dansQa = suivis.filter(f => f.startsWith('qa/') && f !== 'qa/regression/accepte.json');
+  check('Git ne suit aucune capture sous qa/', dansQa.length === 0, dansQa.length ? `${dansQa.length} fichier(s), dont ${dansQa.slice(0, 3).join(', ')}
+  à retirer de Git, sans les effacer du disque : git rm -r -q --cached -- ':/qa' ':(top,exclude)qa/regression/accepte.json' && git commit (commit pas encore poussé : git commit --amend, sinon l'image reste dans l'historique)` : '');
+  const lourdes = suivis.filter(f => !f.startsWith('qa/') && /\.(jpe?g|png|webp|gif|avif|heic|bmp|tiff?|svg|ktx2?(\.txt)?|psd|pdf|mp4|webm|mov)$/i.test(f) && !IMAGES.some(r => r.test(f)) && taille(f) > 200e3);
+  check('aucune image suivie de plus de 200 Ko hors de la liste IMAGES', lourdes.length === 0, lourdes.length ? `${lourdes.map(f => `${f} (${Math.round(taille(f) / 1e3)} Ko)`).join(', ')}
+  à retirer de Git : git rm --cached -- ${lourdes.map(f => `':/${f}'`).join(' ')} (ou à réduire ; image livrée avec le jeu : l'ajouter à IMAGES dans docs.mjs)` : ''); }
 
 // ---- 3. instructions avalées par un commentaire `//`
 // Seuls les commentaires de fin de ligne (du code avant `//`) comptent : c'est ainsi qu'une instruction ajoutée en bout de ligne
