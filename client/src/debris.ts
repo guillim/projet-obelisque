@@ -116,23 +116,22 @@ void main() {
     g.setAttribute('aForme', new THREE.Float32BufferAttribute(forme, 1)); g.setAttribute('aPeint', new THREE.Float32BufferAttribute(peint, 1)); g.setAttribute('aTeinte', new THREE.Float32BufferAttribute(teinte, 3));
     g.setAttribute('aPos', new THREE.InterleavedBufferAttribute(buf, 3, 0)); g.setAttribute('aVel', new THREE.InterleavedBufferAttribute(buf, 3, 3));
     g.setAttribute('aVie', new THREE.InterleavedBufferAttribute(buf, 4, 6)); g.setAttribute('aGenre', new THREE.InterleavedBufferAttribute(buf, 4, 10)); g.setAttribute('aCoul', new THREE.InterleavedBufferAttribute(buf, 3, 14));
-    g.instanceCount = n;
+    g.instanceCount = 0;   // puis le nombre de places déjà servies : le vertex shader ne parcourt pas une réserve vide
     return { data, buf, g };
   };
   const pieces: number[][] = [];
   // enjoliveur : disque dans le plan XY, rayons clairs et sombres pour que sa rotation se lise
-  for (let k = 0; k < 10; k++) {
-    const a0 = k / 10 * 6.2832, a1 = (k + 1) / 10 * 6.2832, x0 = Math.cos(a0) * R_ROUE, y0 = Math.sin(a0) * R_ROUE, x1 = Math.cos(a1) * R_ROUE, y1 = Math.sin(a1) * R_ROUE, e = 0.015;
-    pieces.push([0, 0, e * 1.6, x0, y0, e, x1, y1, e, ENJOLIVEUR, k % 2 ? 0.52 : 0.16, 0], [0, 0, -e, x1, y1, -e, x0, y0, -e, ENJOLIVEUR, 0.05, 0]);
+  for (let k = 0; k < 8; k++) {
+    const a0 = k / 8 * 6.2832, a1 = (k + 1) / 8 * 6.2832, x0 = Math.cos(a0) * R_ROUE, y0 = Math.sin(a0) * R_ROUE, x1 = Math.cos(a1) * R_ROUE, y1 = Math.sin(a1) * R_ROUE, e = 0.015;
+    pieces.push([0, 0, e * 1.6, x0, y0, e, x1, y1, e, ENJOLIVEUR, k % 2 ? 0.52 : 0.16, 0]);   // une seule face, vue des deux côtés
     pieces.push([x0, y0, e, x0, y0, -e, x1, y1, e, ENJOLIVEUR, 0.3, 0], [x1, y1, e, x0, y0, -e, x1, y1, -e, ENJOLIVEUR, 0.3, 0]);
   }
-  // baguette de pare-chocs : deux tronçons en léger angle ; le dessous est en plastique nu
+  // baguette de pare-chocs : deux tronçons en léger angle, dessus et flancs seulement (posée, on n'en voit jamais le dessous)
   const boite = (x0: number, x1: number, z0: number, z1: number, hy: number, hz: number) => {
     const P = (x: number, z: number, sy: number, sz: number) => [x, sy * hy, z + sz * hz];
     const q = (a: number[], b: number[], c: number[], d: number[], peint: number) => pieces.push([...a, ...b, ...c, BAGUETTE, 0.04, peint], [...a, ...c, ...d, BAGUETTE, 0.04, peint]);
-    q(P(x0, z0, 1, -1), P(x1, z1, 1, -1), P(x1, z1, 1, 1), P(x0, z0, 1, 1), 1); q(P(x0, z0, -1, -1), P(x1, z1, -1, -1), P(x1, z1, -1, 1), P(x0, z0, -1, 1), 0);
+    q(P(x0, z0, 1, -1), P(x1, z1, 1, -1), P(x1, z1, 1, 1), P(x0, z0, 1, 1), 1);
     q(P(x0, z0, -1, -1), P(x1, z1, -1, -1), P(x1, z1, 1, -1), P(x0, z0, 1, -1), 1); q(P(x0, z0, -1, 1), P(x1, z1, -1, 1), P(x1, z1, 1, 1), P(x0, z0, 1, 1), 1);
-    q(P(x0, z0, -1, -1), P(x0, z0, -1, 1), P(x0, z0, 1, 1), P(x0, z0, 1, -1), 0); q(P(x1, z1, -1, -1), P(x1, z1, -1, 1), P(x1, z1, 1, 1), P(x1, z1, 1, -1), 0);
   };
   boite(-0.55, 0, 0.05, -0.03, 0.045, 0.07); boite(0, 0.5, -0.03, 0.1, 0.045, 0.07);
   // panneau de tôle plié en deux pans ; lambeau irrégulier
@@ -176,7 +175,7 @@ void main() {
       if (reposLibre(rp.x, rp.y)) break;
       vx *= 0.5; vy *= 0.5;
     }
-    const i = lot.pn++ % lot.n, o = i * PAS, d = lot.data;
+    const i = lot.pn++ % lot.n, o = i * PAS, d = lot.data; lot.g.instanceCount = Math.min(lot.n, lot.pn);
     d[o] = x; d[o + 1] = z0; d[o + 2] = -y; d[o + 3] = vx; d[o + 4] = vz; d[o + 5] = -vy;
     d[o + 6] = t; d[o + 7] = vie; d[o + 8] = taille; d[o + 9] = gr; d[o + 10] = forme; d[o + 11] = mode; d[o + 12] = sol + levee; d[o + 13] = mode === BONDS ? brillant : rp.T;
     d[o + 14] = r; d[o + 15] = g; d[o + 16] = b; lot.repos[i * 2] = rp.x; lot.repos[i * 2 + 1] = rp.y;
