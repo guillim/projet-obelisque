@@ -26,7 +26,7 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
            'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r']}
 # Clips embarqués : nom, pack, clip source (ou montage 'Clip:t0-t1,t2-t3|Autre:t0-t1', en secondes), images par seconde, boucle, type ('loco' = cycle de pas recalé en phase)
 # Options : 'loco' = cycle de pas recalé en phase ; 'sol' = part de la pose allongée ; buste:redressement,tête ; dos:fraction d'inclinaison gardée ; jambes:fraction gardée ;
-# bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; balancier:arrière,avant,coude arrière,coude avant,écart,rentrée (bras réécrits, degrés) ;
+# bras:adduction,balancier,coude (retouche du clip) ; paume:pronation ajoutée ; allure:marche|trot|course (tronc, tête et bras réécrits par demarche(), table ALLURES) ;
 # sym : jambe droite = jambe gauche en miroir, une demi-foulée plus tard ;
 # pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers) ;
 # pied:côté,ampleur (coup de pied de face écrit ici, voir kickleg : le pack n'en a pas) ; garde:degrés (poings en garde descendus sous le menton, voir guard)

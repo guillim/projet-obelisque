@@ -4,6 +4,7 @@ import fs from 'node:fs';
 // pieds tenus, et passages image par image (départs, arrêts, demi-tour, tout geste coupé en plein élan).
 //   node test/marche.mjs [page]                  mesure une page (dist/index.html par défaut ; la page d'avant T77 doit échouer)
 //   node test/marche.mjs --vues=<avant.html>     en plus : bandes avant / après sur une foulée, caméra de jeu de dos et de côté à 3 m (qa/marche/)
+//       --jeu : seulement les moments de jeu réel (graine fixe) ; --film : en plus, images d'un film avant | après (qa/marche/film/)
 const args = process.argv.slice(2), page = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html', avant = args.find(a => a.startsWith('--vues='))?.slice(7);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [];
