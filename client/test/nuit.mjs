@@ -4,6 +4,7 @@ import fs from 'node:fs';
 // programme nouveau ; de nuit : voûte étoilée (sombre, des étoiles), lasers vifs qui bougent, flaques chaudes au pied des
 // réverbères, halo du soleil caché ; budgets (appels de dessin, triangles) et temps d'image jour contre nuit sur les vues
 // témoins ; retour de jour à l'identique (lumières, brume, exposition, image).
+// Construction répartie sur les pas où l'écran s'éteint (aucun gel au premier passage).
 // Images : qa/t64b/planche.jpg (jour et nuit côte à côte), qa/t64b/<vue>-jour.jpg, qa/t64b/<vue>-nuit.jpg.
 const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f => fs.existsSync(f));
 const b = await chromium.launch({ executablePath: CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -30,9 +31,14 @@ const etat = () => p.evaluate(() => { const g = window.__game, s = g.scene, sun 
     programmes: g.renderer.info.programs.length, cles: g.renderer.info.programs.map(q => q.name + ':' + q.cacheKey.slice(0, 60)), textures: g.renderer.info.memory.textures, objetsNuit: s.children.filter(o => o.name.startsWith('nuit-')).map(o => o.name + (o.visible ? '+' : '-')).join(','),
     voute: s.getObjectByName('ciel').visible, halo: s.getObjectByName('halo-soleil').visible }; });
 const court = o => { const { cles, ...r } = o; return r; };   // sans la liste des programmes, pour les messages
+// Passe la porte ; renvoie le plus long pas de simulation (ms, sans le rendu) et si la nuit était prête avant le changement de monde
 const passer = async () => {
-  await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); window.__tick(4); g.enter(); });
-  for (let i = 0; i < 400; i++) { const e = await p.evaluate(() => { window.__tick(6); return window.__game.passage().e; }); if (!e) break; }
+  await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); window.__tick(4); g.enter(); window.__pasMax = 0; window.__pretAvant = null; });
+  for (let i = 0; i < 400; i++) { const e = await p.evaluate(() => { const g = window.__game;
+    for (let k = 0; k < 6; k++) { const avant = g.passage().monde; window.__t += 1000 / 60; g.clock(window.__t); const t0 = performance.now(); g.step(1); window.__pasMax = Math.max(window.__pasMax, performance.now() - t0);
+      if (avant === 'jour' && g.passage().monde === 'nuit') window.__pretAvant = g.nuit().construite; }
+    g.render(); return g.passage().e; }); if (!e) break; }
+  return p.evaluate(() => ({ pasMax: +window.__pasMax.toFixed(1), pretAvant: window.__pretAvant }));
 };
 // Vues : les trois vues témoins du temps d'image (CLAUDE.md, règle 3b : à hauteur d'œil, oblique, île) et la vue des cabines
 const VUES = { depart: [24.5, -45, 2.3], 'oeil-ile': [-6, -34, 1.2], oblique: [24.5, -45, 2.3, [-40, 24, 75, 5, 0, 0, 50]], cabines: 'cabines', nord: [5, 86, 1.5],
@@ -57,7 +63,10 @@ for (const [n, v] of Object.entries(VUES)) { await vue(v); await p.screenshot({ 
 
 // --- Le passage : construit derrière l'écran noir, aucun programme nouveau ---
 const avant = await etat(), prog0 = avant.programmes;
-await passer();
+const pas0 = await p.evaluate(() => { const g = window.__game; let m = 0; for (let i = 0; i < 120; i++) { window.__t += 1000 / 60; g.clock(window.__t); const t0 = performance.now(); g.step(1); m = Math.max(m, performance.now() - t0); } return +m.toFixed(1); });
+const premier = await passer();
+check('nuit construite pendant que l\'écran s\'éteint, prête avant le changement de monde', premier.pretAvant === true, JSON.stringify(premier));
+check('pas de gel au premier passage : plus long pas de simulation < plus long pas ordinaire + 12 ms', premier.pasMax < pas0 + 12, `ordinaire ${pas0} ms, premier passage ${premier.pasMax} ms`);
 s = await etat();
 check('arrivée de nuit', s.monde === 'nuit' && s.nuit && s.construite, JSON.stringify(court(s)));
 check('aucun programme nouveau au passage (mêmes réglages que des matières préchauffées)', s.programmes === prog0, `${prog0} → ${s.programmes} ${JSON.stringify(s.cles.filter(k => !avant.cles.includes(k)))}`);

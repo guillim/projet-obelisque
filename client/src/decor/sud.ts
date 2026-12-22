@@ -32,16 +32,25 @@ function riverNormals(): THREE.CanvasTexture {
 // ciel (même projection que la sphère : u = atan(z, −x) / 2π, v = hauteur / 90°), relevée de 4,5° au-dessus du voile pâle de
 // l'horizon ; sous 1 à 5° de hauteur, la teinte de la ville voilée de l'autre rive.
 export function skyDome(sky: THREE.Texture, city: [number, number, number]): THREE.CanvasTexture {
-  const src = sky.image as HTMLCanvasElement, sw = src.width, sh = src.height, S = src.getContext('2d')!.getImageData(0, 0, sw, sh).data, N = 256;
-  const t = canvasTex(N, N, (g, w, h) => { const img = g.createImageData(w, h);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+  const it = domeParLignes(sky, city); let r = it.next(); while (!r.done) r = it.next(); return r.value;
+}
+/** Le même dôme, calculé par paquets de lignes (un `yield` toutes les 32) : la nuit du passage (T64b) le construit en jeu. */
+export function* domeParLignes(sky: THREE.Texture, city: [number, number, number]): Generator<void, THREE.CanvasTexture> {
+  const src = sky.image as HTMLCanvasElement, sw = src.width, sh = src.height, S = src.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, sw, sh).data, N = 256;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d')!, w = N, h = N, img = g.createImageData(w, h);
+  for (let j = 0; j < h; j++) {
+    if (j % 32 === 31) yield;
+    for (let i = 0; i < w; i++) {
       const px = (i + 0.5) / w * 2 - 1, pz = 1 - (j + 0.5) / h * 2, r2 = Math.min(1, px * px + pz * pz), ry = (1 - r2) / (1 + r2), k = (1 + ry) / Math.max(1, Math.hypot(px, pz));
       const u = Math.atan2(pz * k, -px * k) / 6.283185, v = Math.min(0.999, Math.asin(ry) / 1.570796 + 0.05);
       const o = (Math.min(sh - 1, Math.floor((1 - v) * sh)) * sw + Math.floor((u - Math.floor(u)) * sw) % sw) * 4, d = (j * w + i) * 4;
       const c = Math.min(1, Math.max(0, (ry - 0.02) / 0.065));   // 0 : ville voilée, 1 : ciel
       for (let q = 0; q < 3; q++) img.data[d + q] = city[q] + (S[o + q] - city[q]) * c;
       img.data[d + 3] = 255; }
-    g.putImageData(img, 0, 0); });
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;   // comme canvasTex
   t.anisotropy = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
 }
 function riverMaterial(sky: THREE.Texture, sun: THREE.Vector3, bank: number, far: number): THREE.ShaderMaterial {

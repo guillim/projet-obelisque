@@ -23,7 +23,7 @@ import { concertClock, emo, emote, emoWheel, promote, remotes, someoneNear, sync
 import { nearBal, nearCar, nearPlayer, netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
 import { etatPassage } from './passage';
-import { basculerNuit, etatNuit, NUIT } from '../decor/nuit';
+import { basculerNuit, etatNuit, NUIT, preparerNuit } from '../decor/nuit';
 import { prechauffer } from '../prechauffe';
 import { LASERS, rayon } from '@shared/nuit';
 import { CABINES, devantPorte, SECRETE } from '@shared/passage';
@@ -76,7 +76,7 @@ if (TEST || BOUCLE) {
     // T64a : passage secret (état, cabines, point d'arrêt devant une porte)
     passage: etatPassage, cabines: CABINES, secrete: SECRETE, devantPorte,
     // T64b : nuit du passage (ce qui est construit, réglages, lasers)
-    nuit: etatNuit, reglagesNuit: NUIT, lasers: LASERS, rayon, basculerNuit: (n: boolean) => basculerNuit(scene, renderer, n),
+    nuit: etatNuit, reglagesNuit: NUIT, lasers: LASERS, rayon, basculerNuit: (n: boolean) => basculerNuit(scene, renderer, n), preparerNuit: (budget = 12) => preparerNuit(budget),
     // le préchauffage du jeu (T34), que le mode test saute : pour compter ce qu'un passage ajoute vraiment en jeu
     prechauffer: () => prechauffer(renderer, scene, camera),
     duoCam: () => +duoCamK().toFixed(4), pedDuo: (i: number) => peds[i].duo, meDuo: () => meBody.duo, npcDuo, canTake: () => body.classList.contains('cantake'), safeUntil, pedDo, holdPed,
