@@ -117,12 +117,12 @@ function ouvrir(): void {
 // Cinq touchers rapides : un pouce qui marche glisse ou reste posé, il ne tape pas cinq fois. Écouté au document : le compteur est
 // sous la zone du joystick et ne prend pas les touchers (aucune mise en page changée).
 function touchers(cibles: HTMLElement[]): void {
-  let instants: number[] = [], x = 0, y = 0;
+  let instants: number[] = [], x = 0, y = 0, t0 = 0;
   const dedans = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
-  document.addEventListener('pointerdown', ev => { x = ev.clientX; y = ev.clientY; }, true);
+  document.addEventListener('pointerdown', ev => { x = ev.clientX; y = ev.clientY; t0 = ev.timeStamp; }, true);
   document.addEventListener('pointerup', ev => {
-    // un glissé n'est pas un toucher
-    if (Math.hypot(ev.clientX - x, ev.clientY - y) > 12 || !cibles.some(dedans)) { instants = []; return; }
+    // un glissé ou un appui qui dure n'est pas un toucher
+    if (ev.timeStamp - t0 > 400 || Math.hypot(ev.clientX - x, ev.clientY - y) > 12 || !cibles.some(dedans)) { instants = []; return; }
     const t = performance.now(); instants = [...instants.filter(i => t - i < TOUCHERS_MS), t];
     if (instants.length >= TOUCHERS) { instants = []; ouvrir(); }
   }, true);

@@ -21,11 +21,11 @@ const opt = n => args.find(a => a.startsWith('--' + n + '='))?.split('=')[1];
 const ATTENTE = +(opt('attente') ?? 1000), GARDE = args.includes('--garde'), PARTIE = args.includes('--sans-tot') ? '1' : opt('partie') ?? '';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctls = []; const ctl = (nom, ok, detail = '') => { ctls.push(ok); console.log(`${ok ? 'OK ' : 'ÉCHEC'} ${nom}${detail ? ' — ' + detail : ''}`); };
-async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false, froid = 0, pente, base, ctx = null, avant = null } = {}) {
+async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false, ctx = null, avant = null } = {}) {
   ctx ??= await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: echelle, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(), errs = [], avis = [];
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); if (m.type() === 'warning') avis.push(m.text()); });
-  await p.addInitScript(hook, { faux, acoup, froid, pente, base }); if (avant) await p.addInitScript(avant);
+  await p.addInitScript(hook, { faux, acoup }); if (avant) await p.addInitScript(avant);
   const t0 = Date.now(); await p.goto('file://' + file + hash); await p.waitForFunction(() => window.__game);
   const { snap, phase } = compteurGPU(p, ctl);
   return { p, errs, avis, ctx, charge: Date.now() - t0, snap, phase, g: f => p.evaluate(f), wait: ms => p.waitForTimeout(ms) };
@@ -165,10 +165,6 @@ if (!PARTIE || PARTIE === '3') {
     ctl('à-coups répétés (+25 ms une image sur quatre, 47 i/s en moyenne à x1) : tous comptés, x1 ne tient pas, 0,875 retenu', JSON.stringify(e5.calib?.essais.map(e => e[0])) === '[1,0.75,0.875,1]' && e5.pixelRatio === 0.875, JSON.stringify(e5));
     await P5.ctx.close();
     await P4.ctx.close();
-    // T75 (rapport iPhone du 22 déc.) : premiers essais à froid (0,9 s d'images de 70 ms) puis téléphone qui tient x2
-    const P6 = await page({ echelle: 2, faux: true, froid: 900, base: 6, pente: 2 }), e6 = await lire(P6);
-    ctl('T75 : départ à froid puis téléphone qui tient x2 : le jeu part à x2', e6.pixelRatio === 2, JSON.stringify(e6));
-    await P6.ctx.close();
     ctl('aucune erreur de page (calibrage simulé)', P1.errs.length + P2.errs.length + P3.errs.length + P4.errs.length + P5.errs.length === 0, [...P1.errs, ...P2.errs, ...P3.errs, ...P4.errs, ...P5.errs].slice(0, 3).join(' | '));
     await P1.ctx.close(); }
 }

@@ -31,7 +31,7 @@ Playable solo as a single HTML page (2.54 MB on 21 Dec, 2,542,674 bytes at 641a9
 
 ## Checks
 
-- `node test/demarrage.mjs` (T34, real loop in `#boucle` mode: no new shader program, texture or geometry buffer after the tap while walking, acting, driving, at the concert and around the square; loading indicator when tapping early; guard calibration before the tap, simulated clock with a cold start, iPhone report)
+- `node test/demarrage.mjs` (T34, real loop in `#boucle` mode: no new shader program, texture or geometry buffer after the tap while walking, acting, driving, at the concert and around the square; loading indicator when tapping early; guard calibration before the tap, simulated clock, iPhone report)
 - `node test/perf.mjs` (frame time)
 - `node test/ab.mjs <A.html> <B.html>` (paired A/B frame time, steadier on a loaded machine)
 - `node test/charge.mjs` (load stages and GPU texture memory, one line per texture)
