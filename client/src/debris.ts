@@ -12,17 +12,17 @@ import * as THREE from 'three';
 import { groundSmooth, inWorld, STATICS } from '@shared/world';
 import { SH } from './soleil';
 
-const N_ECLATS = 648, N_GROS = 30, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
+const N_ECLATS = 848, N_GROS = 36, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
 const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
 const K_AIR = 1.6, V_CHUTE = 2.6;                       // feuille morte : freinage de l'air (1/s), vitesse de chute (m/s)
 const K_ROULE = 0.55, V_BASCULE = 0.45, R_ROUE = 0.2;   // enjoliveur : ralentissement (1/s), vitesse où il se couche (m/s), rayon (m)
 const BONDS = 0, FEUILLE = 1, ROULE = 2;
 const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3;
 const FONDU = 1.5;                                      // s : disparition en fin de vie
-// Places gardées libres pour le prochain choc (le plus gros jet : 200 éclats, 6 pièces). Une place en vie n'est jamais réécrite,
+// Places gardées libres pour les deux prochains chocs (le plus gros jet : 200 éclats, 6 pièces). Une place en vie n'est jamais réécrite,
 // ce qui ferait disparaître d'un coup un débris posé : après chaque jet, les plus anciens débris qui occupent les places
 // suivantes sont congédiés en fondu (1,5 à 2,4 s) ; un débris qui ne trouve pas de place libre n'est pas lancé.
-const GARDE_E = 200, GARDE_G = 6;
+const GARDE_E = 400, GARDE_G = 12;
 
 export interface Debris {
   /** Débris d'un choc en (x, y), de normale (nx, ny), à la vitesse de rapprochement v ; (ux, uy) : vitesse moyenne des deux

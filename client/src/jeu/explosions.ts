@@ -160,7 +160,10 @@ export function renderExplosions(): void {
 /** Pour les tests : particules, voitures heurtées (âge en s, genre, pose courante), dégâts, lacets en cours, débris. */
 export const boomEtat = () => ({ ...boomFx.stats(nowMs), voitures: [...touchees].map(([i, e]) => ({ i, t: (nowMs - e.t0) / 1000, genre: e.genre, v: e.v, ...e.pose })), degats: [...degats].map(([i, e]) => [i, e.n]),
   vrilles: [...vrilles].map(([i, e]) => [i, e.w]), explosions: nBoum, debris: debris.stats(nowMs) });
-/** Pour les tests et la mesure du temps d'image : les effets d'un choc en (x, y), sans voiture. */
-export const chocFx = (x: number, y: number, v: number, niveau: number) => { boomFx.contact(x, y, nowMs, Math.min(2, niveau), 1, 0); debris.jet(x, y, 1, 0, 0, 0, v, niveau, [fleetColors[0], fleetColors[1]], nowMs); if (niveau === 3) boomFx.boom(x, y, nowMs); };
+/** Pour les tests et la mesure du temps d'image : les effets d'un choc en (x, y), sans voiture ; niveau 4 : une épave qui y brûle
+ *  depuis 6 s (foyers, braises, fumée), sans rien d'autre. */
+export const chocFx = (x: number, y: number, v: number, niveau: number) => {
+  if (niveau === 4) { for (let t = nowMs - 6000; t <= nowMs; t += 1000 / 60) boomFx.epave(-1, x, y, 0, 0, true, 0, t); boomFx.oublie(-1); return; }
+  boomFx.contact(x, y, nowMs, Math.min(2, niveau), 1, 0); debris.jet(x, y, 1, 0, 0, 0, v, niveau, [fleetColors[0], fleetColors[1]], nowMs); if (niveau === 3) boomFx.boom(x, y, nowMs); };
 /** Pour les tests : toutes les voitures redeviennent neuves, sur place. */
 export const boomRaz = () => { for (const i of [...degats.keys(), ...touchees.keys()]) neuve(i); until.clear(); };

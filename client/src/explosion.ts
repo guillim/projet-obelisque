@@ -49,8 +49,8 @@ export interface Explosions {
   sobre(oui: boolean): void;
   update(now: number): void;
   /** Pour les tests : particules en vie, dont flammes (langues et boule de feu), boule de feu seule, fumées et étincelles ;
-   *  maillage dessiné ou non, sommets dessinés. */
-  stats(now: number): { vivantes: number; feu: number; boule: number; fumee: number; etincelles: number; dessine: boolean; sommets: number };
+   *  maillage dessiné ou non, sommets dessinés, temps de calcul de l'atlas au chargement (ms). */
+  stats(now: number): { vivantes: number; feu: number; boule: number; fumee: number; etincelles: number; dessine: boolean; sommets: number; atlasMs: number };
 }
 
 /** Atlas des formes : 4 × 4 tuiles. Bouffées : rouge et vert = normale du relief, bleu = densité ; feu et point : bleu = chaleur. */
@@ -117,9 +117,9 @@ export function buildExplosions(scene: THREE.Scene): Explosions {
   geo.setAttribute('aPar', new THREE.InterleavedBufferAttribute(buf, 4, 13)); geo.setAttribute('aCol', new THREE.InterleavedBufferAttribute(buf, 3, 17));
   geo.setDrawRange(0, 0);
   const el = Math.hypot(SH.dx, SH.dy), soleil = [-SH.dx / el * 0.866, 0.5, SH.dy / el * 0.866];
-  const uT = { value: 0 };
+  const uT = { value: 0 }, t0 = performance.now(), formes = atlas(), atlasMs = performance.now() - t0;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: atlas() } },
+    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: formes } },
     // couleur prémultipliée : le feu s'ajoute en grande partie à l'image, la fumée la couvre, dans le même appel de dessin
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: `uniform float uT; uniform vec2 uVent;
@@ -286,7 +286,7 @@ void main() {
       emit(now, ECLAIR, x, y, 0.9, 0, 0, 0, 0.1, 4.5, 1, 0, 0, T_POINT, 0, 1, 1, 1);
       lueur(now, x, y, 0.9, 9, 0.6, 0.7);
       // le feu jaillit du point de contact ; l'essentiel de la boule de feu sort de l'épave elle-même (epave), pour qu'elle la suive
-      for (let i = 0; i < 9; i++) { const a = R() * 6.283, v = 1.5 + R() * 5; boule(now, x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, 0.6 + R() * 0.7, Math.cos(a) * v, Math.sin(a) * v, 1.5 + R() * 5, 0); }
+      for (let i = 0; i < 12; i++) { const a = R() * 6.283, v = 1.5 + R() * 5; boule(now, x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, 0.6 + R() * 0.7, Math.cos(a) * v, Math.sin(a) * v, 1.5 + R() * 5, 0); }
       for (let i = 0; i < 46; i++) { const a = R() * 6.283, v = 4 + R() * 12; etincelle(now, x, y, 0.8, Math.cos(a) * v, Math.sin(a) * v, 2 + R() * 9, 0.35 + R() * 0.7, 0.04 + R() * 0.03); }
       for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = 1 + R() * 5; braise(now, x, y, 1 + R(), Math.cos(a) * v, Math.sin(a) * v, 3 + R() * 6, 1.4 + R() * 1.4); }
     },
@@ -335,7 +335,7 @@ void main() {
       if (sale1 >= sale0) { buf.addUpdateRange(sale0 * 4 * PAS, (sale1 - sale0 + 1) * 4 * PAS); buf.needsUpdate = true; sale0 = N; sale1 = -1; }
     },
     stats(now) {
-      const t = sec(now), o = { vivantes: 0, feu: 0, boule: 0, fumee: 0, etincelles: 0, dessine: parts.visible, sommets: geo.drawRange.count / 6 * 4 };
+      const t = sec(now), o = { vivantes: 0, feu: 0, boule: 0, fumee: 0, etincelles: 0, dessine: parts.visible, sommets: geo.drawRange.count / 6 * 4, atlasMs };
       for (let s = 0; s < N; s++) if (mort[s] > t && t >= data[s * 4 * PAS + 6] - 1e-3) { o.vivantes++; const g = genres[s]; if (g === BOULE) o.boule++; if (g === LANGUE || g === BOULE) o.feu++; else if (g < LANGUE) o.fumee++; else if (g === ETINCELLE) o.etincelles++; }
       return o;
     },

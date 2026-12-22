@@ -24,6 +24,7 @@ await p.evaluate(() => {
   // en part de l'image ; et la largeur à l'écran de la voiture i (ses flancs projetés).
   window.__trace = (i, j) => {
     const gl = g.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, m = g.scene.getObjectByName('explosions'), lire = () => { const a = new Uint8Array(w * h * 4); g.render(true); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+    for (let k = 0; k < 40; k++) g.render(true);   // horloge figée : la caméra de poursuite finit de se poser, sinon elle bouge entre les deux lectures
     const avec = lire(); m.layers.set(5); const sans = lire(); m.layers.set(0); g.render(true);
     let n = 0, x0 = w, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; if (Math.abs(avec[o] - sans[o]) + Math.abs(avec[o + 1] - sans[o + 1]) + Math.abs(avec[o + 2] - sans[o + 2]) > 36) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; } }
@@ -41,7 +42,7 @@ const vue = async (n, cam) => { await p.evaluate(c => { const g = window.__game;
 if (veut('leger')) {
   await conduire(-40, -70);
   await p.evaluate(() => { window.__pose(1, -40, -54, Math.PI / 2); window.__pose(0, -40, -62, Math.PI / 2, 5.5); window.__choc(); });
-  const l0 = await p.evaluate(() => ({ e: window.__game.boom(), ...window.__trace(0) }));
+  const l0 = await p.evaluate(() => ({ e: window.__game.boom() }));
   await suite('leger', [1, 2, 2, 3]);
   const l1 = await p.evaluate(() => ({ e: window.__game.boom(), ...window.__trace(0, 1) }));   // 0,15 s après le contact
   await suite('leger', [4, 6, 10]);
@@ -105,6 +106,8 @@ if (veut('debris')) {
   ok('réserve pleine : chaque épave lance tous ses éclats (200), aucun refusé, les anciens congédiés en fondu', d.n.every(n => n >= 200) && d.refus5 === 0 && d.conge >= 300, { n: d.n, refus: d.refus5, conge: d.conge, reste: d.fin, total: d.total });
   ok('réserve pleine, pas à pas sur 30 s : aucun débris posé ne disparaît d\'un coup, même pour deux chocs coup sur coup', d.saut === 0, { saut: d.saut, refusRafale: d.refus7 - d.refus5 });
 }
+const at = await p.evaluate(() => window.__game.boom().atlasMs);
+ok('atlas des formes calculé au chargement en moins de 150 ms', at > 0 && at < 150, at);
 ok('aucune erreur de page', errs.length === 0, errs.slice(0, 3));
 await b.close();
 if (bad) { console.error(`${bad} contrôle(s) en échec`); process.exit(1); }
