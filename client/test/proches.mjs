@@ -65,7 +65,10 @@ check('A3 octets reçus = ceux du manifeste', eN.recus === attendu, `${eN.recus}
   const hauts = new Set(t.map(x => x.split('/')[1])), origine = t.filter(x => x.split('/')[1] === '-1').length;
   check('A6 promeneurs : tous sur un modèle du paquet, pas deux tenues pareilles, pas deux fois le même haut sur le même modèle', t.length >= 36 && t.every(x => x !== '') && doubles.length === 0 && memeHaut.length === 0 && hauts.size >= 12,
     `${t.length} promeneurs, ${new Set(t).size} tenues, ${hauts.size} hauts dont ${origine} d'origine, doubles ${doubles.join(' ')} ${memeHaut.join(' ')}`);
-  // relecture T74 : jamais deux fois le même modèle dans un groupe (peds.ts), parts égales, chaque haut vif (rangs 12 et plus) une seule fois
+  const moi = await N.p.evaluate(() => { const g = window.__game; return g.proches.vus(42).tenue.split('/')[0]; });
+  const sosies = t.filter(x => x.split('/')[0] === moi && x.split('/')[3] === '0').length;
+  check('A9 aucun promeneur sur le modèle du joueur avec ses cheveux d\'origine', moi !== '' && t.some(x => x.split('/')[0] === moi) && sosies === 0, `modèle ${moi}, sosies ${sosies}`); }
+{ // relecture T74 : jamais deux fois le même modèle dans un groupe (peds.ts), parts égales, chaque haut vif (rangs 12 et plus) une seule fois
   const r = await N.p.evaluate(() => { const g = window.__game; return { amb: g.PED_AMB, grp: g.peds.map(p => p.grp) }; });
   const mod = t.map(x => +x.split('/')[0]), amb = mod.slice(0, r.amb), parts = Array.from({ length: NM }, (_, m) => amb.filter(x => x === m).length);
   const jumeaux = []; for (let i = 0; i < r.amb; i++) for (let j = i + 1; j < r.amb; j++) if (r.grp[i] >= 0 && r.grp[i] === r.grp[j] && mod[i] === mod[j]) jumeaux.push(i + '-' + j);

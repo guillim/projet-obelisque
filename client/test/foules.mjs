@@ -32,14 +32,29 @@ const T = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, 
   let vois = 0, memes = 0; for (const i of arr) for (const j of arr) if (j < i && Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]) < 4) { vois++; if (f.t[i * N + 12] === f.t[j * N + 12]) memes++; }
   const tailles = Array.from({ length: c.n }, (_, i) => f.t[i * N + 10]);
   return { n: c.n, paires, neuf, vieux, memeTout, rang, nv, maint, parle, marcheursSimples, vois, memes, tMin: Math.min(...tailles), tMax: Math.max(...tailles) }; });
-// un sixième (un dixième avant que la règle écarte aussi le même haut chez les voisins d'un autre modèle : 4 paires alors, 7 depuis)
-check('jumeaux voisins : au plus un sixième de ceux de la règle d\'avant', T.neuf * 6 <= T.vieux, `${T.neuf} paires au même haut sur ${T.paires} (règle d'avant : ${T.vieux}), ${T.memeTout} au même haut et aux mêmes cheveux`);
+// un tiers (un sixième avant que les cheveux passent devant le haut, relecture du 22 déc. : 11 contre 40)
+check('jumeaux voisins : au plus un tiers de ceux de la règle d\'avant', T.neuf * 3 <= T.vieux, `${T.neuf} paires au même haut sur ${T.paires} (règle d'avant : ${T.vieux}), ${T.memeTout} au même haut et aux mêmes cheveux`);
 check('concert : aucun voisin à moins de 1,5 m du même modèle et au même haut', T.rang === 0, `${T.rang}`);
 check('hauts vifs : quelques-uns, au plus 5 % de la foule', T.nv >= 3 && T.nv <= 0.05 * T.n, `${T.nv} sur ${T.n}`);
 const nbM = Object.keys(T.maint).length, plusGros = Math.max(...Object.values(T.maint)) / Object.values(T.maint).reduce((a, x) => a + x, 0);
 check('foule d\'ambiance à l\'arrêt : au moins 6 maintiens, aucun pour plus de 35 % des gens, des gens qui parlent, marcheurs en attente simple', nbM >= 6 && plusGros <= 0.35 && T.parle > 0 && T.marcheursSimples, JSON.stringify(T.maint) + ` parlent ${T.parle}`);
 check('voisins à moins de 4 m dans le même maintien : moins de 35 %', T.memes < 0.35 * T.vois, `${T.memes} sur ${T.vois}`);
 check('tailles : de 0,97 à 1,03', T.tMin >= 0.97 && T.tMax <= 1.03 && T.tMax - T.tMin > 0.05, `${T.tMin.toFixed(3)} à ${T.tMax.toFixed(3)}`);
+
+// sosies : même modèle, mêmes cheveux (marcheurs à part), à moins de 3 m ; avec en plus un haut que l'œil confond (écart CIELAB < 25)
+const J = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, f = g.foule, t = f.tenues.t, h = f.tenues.haut, N = 13;
+  const lab = x => { const [r, v, b] = [x >> 16, x >> 8 & 255, x & 255].map(y => { const u = y / 255; return u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; }); const q = u => u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116, Y = q(0.2126 * r + 0.7152 * v + 0.0722 * b); return [116 * Y - 16, 500 * (q((0.4124 * r + 0.3576 * v + 0.1805 * b) / 0.9505) - Y), 200 * (Y - q((0.0193 * r + 0.1192 * v + 0.9505 * b) / 1.089))]; };
+  const chev = i => t[i * N + 6] < 0 ? 'o' : [6, 7, 8].map(k => t[i * N + k].toFixed(3)).join(), proche = (i, j) => Math.hypot(...lab(h[i]).map((x, k) => x - lab(h[j])[k])) < 25;
+  const joueurs = f.modeles.map(m => m.nom === 'h1' || m.nom === 'f1');
+  let paires = 0, memeChev = 0, sosies = 0, commeJoueur = 0; const d_ = { p1: 0, c1: 0, p2: 0, c2: 0, loin: 0, cLoin: 0 };
+  for (let i = 0; i < c.n; i++) { if (i >= g.AMB0 && c.amb.kind[i]) continue; if (joueurs[c.pf[i]] && t[i * N + 6] < 0) commeJoueur++;
+    for (let j = 0; j < i; j++) { if (j >= g.AMB0 && c.amb.kind[j]) continue; const d = Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]), m = c.pf[i] === c.pf[j] && chev(i) === chev(j);
+      if (d < 1.2) { d_.p1++; if (m) d_.c1++; } if (d < 2) { d_.p2++; if (m) d_.c2++; } if (d > 6) { d_.loin++; if (m) d_.cLoin++; } if (d >= 3) continue; paires++;
+      if (c.pf[i] === c.pf[j] && chev(i) === chev(j)) { memeChev++; if (proche(i, j)) sosies++; } } }
+  return { ...d_, paires, memeChev, sosies, commeJoueur, modeles: [0, 1, 2, 3].map(s => Array.from(c.pf).filter(x => x === s).length) }; });
+console.log(`sosies par distance : <1,2 m ${J.c1}/${J.p1} ; <2 m ${J.c2}/${J.p2} ; <3 m ${J.memeChev}/${J.paires} (${J.sosies} au haut proche) ; au hasard (>6 m) ${(100 * J.cLoin / J.loin).toFixed(1)} %`);
+check('sosies : aucun voisin à moins de 1,2 m du même modèle aux mêmes cheveux, et à moins de 2 m moins du tiers de ce que donne le hasard (quatre modèles, 17 voisins à moins de 3 m)', J.c1 === 0 && J.c2 / J.p2 < J.cLoin / J.loin / 3, `${J.c2} sur ${J.p2}, hasard ${(100 * J.cLoin / J.loin).toFixed(1)} % ; modèles ${J.modeles.join(' ')}`);
+check('aucune personne de la foule avec les cheveux d\'origine d\'un modèle que porte le joueur', J.commeJoueur === 0, `${J.commeJoueur}`);
 
 // 3. Une personne tirée de la foule (coup de poing) garde son modèle et sa tenue ; sans le paquet, le profil de repli et son haut
 const cible = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd; let best = -1;
