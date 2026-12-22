@@ -81,6 +81,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 22 Dec — orchestrator — artifact "Projet Obélisque" `29a89042-f601-49ed-b6ce-9f9ad6c6f4c4` (https://claude.ai/artifact/69MxxqDvinjyocnnN6oqCf) received build 61fb0d5 (T67 + network fixes + T69, `tex/` pack v3) with `mode: replace`, before the fresh review; `3b23d199` and `672c47ec` answer "not found" from this session.
 - 22 Dec — owner — branch `claude/exciting-johnson-rqv11r` (a613e6f) to be deleted without a copy, and what T33 had not taken is dropped (T33c hug arms: mostly redone by T5; T33f phone when stopped; T33g short-hair volume). Merged branches to be deleted too. Branch deletion is refused to this session by the GitHub proxy: the owner runs the command.
 - 22 Dec, T70 fusionnée: les captures de `qa/` sortent de Git (history kept).
 - 22 Dec — builder — T68 on `t68-contexte`: Done, Log and the 17–18 Dec night decisions moved here from PLAN.md, backlog triaged (19 rows closed, 16 shortened, reasons in "Backlog clos"), CLAUDE.md split into `docs/domaines/`.
