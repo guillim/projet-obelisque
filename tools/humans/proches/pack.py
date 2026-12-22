@@ -12,7 +12,7 @@ et p<V>-manifeste.txt (JSON : modèles, profils d'aujourd'hui remplacés, octets
 Les fichiers d'origine ne sont jamais commités : les télécharger du dépôt public microsoft/Microsoft-Rocketbox
 (Assets/Avatars/Adults/<source>/Export/<source>.fbx et Textures/*.tga) dans <sources>/<source>/.
 
-Usage (depuis la racine du dépôt ; pip install astc-encoder-py pillow numpy ; un Python avec le module bpy pour l'extraction) :
+Usage (depuis la racine du dépôt ; pip install astc-encoder-py pillow numpy scipy ; un Python avec le module bpy pour l'extraction) :
   python3 tools/humans/proches/pack.py <sources> [--sortie client/public/tex] [--blender <python avec bpy>] [--couleur 1024]
       [--controle <dossier>] [--seuls h1,f1]
 Changer VERSION ici et PROCHES_VERSION dans client/src/personnages/paquet.ts ensemble.
@@ -20,6 +20,7 @@ Changer VERSION ici et PROCHES_VERSION dans client/src/personnages/paquet.ts ens
 import sys, os, json, base64, gzip, subprocess, tempfile, argparse
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
+from scipy import ndimage
 ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..'))
 sys.path.insert(0, os.path.join(RACINE, 'tools', 'tex'))
 import pack as texpack   # écriture KTX2 (tools/tex/pack.py)
@@ -41,12 +42,13 @@ def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 
 def lin(a): return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
 
 def image(dossier, pre, nom, retouches):
-    """Texture source ; règle « ni marque ni imprimé » : dans les zones (x0, y0, x1, y1, dy) de la source de 2048 px, le grain du
-    même tissu pris dy pixels plus bas est recopié à bords fondus, en gardant l'éclairage (basses fréquences) d'origine."""
+    """Texture source ; règle « ni marque ni imprimé » : dans les zones (x0, y0, x1, y1, dy[, dx]) de la source de 2048 px, le grain
+    du même tissu pris dy pixels plus bas (et dx plus à droite) est recopié à bords fondus, en gardant l'éclairage (basses
+    fréquences) d'origine."""
     im = Image.open(os.path.join(dossier, f'{pre}_{nom}.tga'))
-    for x0, y0, x1, y1, dy in retouches.get(nom.split('_')[0], []) if nom.endswith('_color') else []:
-        im = im.convert('RGB'); M = 24
-        d = np.asarray(im.crop((x0 - M, y0 - M, x1 + M, y1 + M)), dtype=np.float32) / 255; s_ = np.asarray(im.crop((x0 - M, y0 - M + dy, x1 + M, y1 + M + dy)), dtype=np.float32) / 255
+    for x0, y0, x1, y1, dy, *reste in retouches.get(nom.split('_')[0], []) if nom.endswith('_color') else []:
+        im = im.convert('RGB'); M = 24; dx = reste[0] if reste else 0
+        d = np.asarray(im.crop((x0 - M, y0 - M, x1 + M, y1 + M)), dtype=np.float32) / 255; s_ = np.asarray(im.crop((x0 - M + dx, y0 - M + dy, x1 + M + dx, y1 + M + dy)), dtype=np.float32) / 255
         bas = lambda a: np.dstack([flou(a[..., c], 14) for c in range(3)])
         m = np.zeros(d.shape[:2], dtype=np.float32); m[M:-M, M:-M] = 1; m = flou(m, 4)[..., None]
         b = d * (1 - m) + np.clip(s_ - bas(s_) + bas(d), 0, 1) * m
@@ -115,7 +117,16 @@ def cartes(dossier, pre, retouches, D, n):
     masques, lums = [], []
     # jambes nues sous une jupe, là où la règle de couleur manque la peau (genoux) : n'est du bas que ce qui ressemble plus au tissu qu'à la peau
     etoffe = np.linalg.norm(a - cb, axis=-1) < np.linalg.norm(a - ref, axis=-1)
-    for zone in (haut | bassin, ((bas | ((cls == 4) & tissu & ~bassin)) & etoffe) | ourlet):
+    zh, zb = haut | bassin, ((bas | ((cls == 4) & tissu & ~bassin)) & etoffe) | ourlet
+    # une petite plage d'un masque perdue au milieu de l'autre vêtement (braguette prise pour un pan de veste, ceinture) lui revient
+    def rendre(z, autre):
+        lab, k = ndimage.label(z)
+        if not k: return z, autre
+        aire = np.bincount(lab.ravel(), minlength=k + 1)[1:]; autour = ndimage.mean(ndimage.uniform_filter(autre.astype(np.float32), int(31 * n / 2048) | 1), lab, np.arange(1, k + 1))
+        perdu = np.concatenate([[False], (aire < 0.003 * n * n) & (autour > 0.25)])[lab]
+        return z & ~perdu, autre | perdu
+    zh, zb = rendre(zh, zb); zb, zh = rendre(zb, zh)
+    for zone in (zh, zb):
         m = Image.fromarray((zone * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
         m = flou(np.asarray(m, dtype=np.float32) / 255, 1.2 * n / 1024) * (1 - peau)
         masques.append(m); lums.append(float((lin(a) @ np.array([0.2126, 0.7152, 0.0722]) * m).sum() / m.sum()))
@@ -125,11 +136,16 @@ def cartes(dossier, pre, retouches, D, n):
 def cheveux(dossier, pre, n):
     """Cartes de cheveux (alpha) à n px ; la couleur déborde sous la découpe (pas de liseré sombre au filtrage)."""
     im = Image.open(os.path.join(dossier, f'{pre}_opacity_color.tga')).convert('RGBA').resize((n, n), Image.LANCZOS)
-    a = np.asarray(im, dtype=np.float32); al = a[..., 3:] / 255; c = a[..., :3] * al; w = al.copy()
+    a = np.asarray(im, dtype=np.float32); al = a[..., 3:] / 255
+    # un alpha faible (sous la découpe) porte dans la source des couleurs sans rapport (aplats rouges) : compté comme vide
+    al = np.where(al < 0.12, 0, al); c = a[..., :3] * al; w = al.copy()
     for r in (2, 6, 16):
         cb = np.dstack([flou(c[..., k] / 255, r) for k in range(3)]) * 255; wb = flou(w[..., 0], r)[..., None]
         m = (w < 0.02) & (wb > 0.004); c = np.where(m, cb, c); w = np.where(m, wb, w)
-    rgb = np.where(w > 0.004, c / np.maximum(w, 1e-4), a[..., :3])
+    # loin de toute mèche, la source garde des couleurs sans rapport sous un alpha nul : la couleur moyenne des cheveux les remplace
+    # (les niveaux de réduction moyennent aussi ces pixels)
+    moy = (a[..., :3] * al).sum((0, 1)) / max(float(al.sum()), 1.0)
+    rgb = np.where(w > 0.004, c / np.maximum(w, 1e-4), moy)
     return np.clip(rgb, 0, 255) / 255, a[..., 3] / 255
 
 def atlas(corps, tete, chev, fond):
@@ -189,6 +205,8 @@ def main():
         if o.controle:
             os.makedirs(o.controle, exist_ok=True)
             Image.fromarray((reduit(coul, 512)[..., :3] * 255).astype(np.uint8)).save(os.path.join(o.controle, m['nom'] + '-c.jpg'), quality=85)
+            # l'atlas de couleur tel qu'il est livré, en taille réelle : à ouvrir pour la règle « ni marque ni texte »
+            Image.fromarray((reduit(coul, o.couleur)[..., :3] * 255).astype(np.uint8)).save(os.path.join(o.controle, m['nom'] + '-c-plein.jpg'), quality=92)
             Image.fromarray((reduit(orm, 512)[..., :3] * 255).astype(np.uint8)).save(os.path.join(o.controle, m['nom'] + '-r.png'))
             # couleur avec le haut en rouge, le bas en bleu, la peau en vert : ce que la teinte touche et ne touche pas
             c5, r5 = reduit(coul, 512)[..., :3], reduit(orm, 512)

@@ -11,6 +11,9 @@ const open = async f => { const ctx = await b.newContext({ viewport: { width: 84
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);
   // T52 : si la page charge le paquet de textures photo (?hd=1), la mesure attend qu'il soit posé
   await p.waitForFunction(() => { const h = window.__game.hd, e = h && h.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.poses.length === (h.n ?? 4); }, null, { timeout: 90000 }).catch(() => {});
+  // T74 : de même pour le paquet des personnes proches (?hd=1&hdbase=… : ses cinq modèles posés, ou ignoré)
+  await p.waitForFunction(() => { const e = window.__game.proches?.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.raison !== '' || e.modeles.length === 5; }, null, { timeout: 90000 }).catch(() => {});
+  console.log('  personnes proches :', await p.evaluate(() => { const e = window.__game.proches?.etat(); return e ? `${e.etat} ${e.modeles.length} modèle(s) ${e.raison}` : 'sans objet'; }));
   console.log('  textures photo :', await p.evaluate(() => { const h = window.__game.hd, e = h && h.etat(); return e ? `${e.etat} ${e.poses.length}/${h.n ?? 4} ${e.raison}` : 'sans objet'; }));
   await p.evaluate(() => { const g = window.__game; let t = 1e6; g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); for (let i = 0; i < 3600; i++) { t += 1000 / 60; g.clock(t); g.step(1); }
     g.setCar(0, { x: 70, y: -48, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); }); return p; };   // T38 : une voiture garée pour le gros plan `f-voiture`
@@ -44,6 +47,9 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T69 : deux épaves qui brûlent depuis 6 s (foyers, braises, fumée) à 7 m devant la caméra de jeu, sans débris ; contre une vue nue
   // si la page n'a pas ce niveau de chocFx
   'x-brasier': [-40, -62, 1.5708, 'debris', 0, 2, 4],
+  // T74 : là où les personnes remplissent le plus l'écran : 6 puis 36 promeneurs tournés vers la caméra de jeu, de 3 à 11 m devant le
+  // joueur au départ (6 au niveau proche, les autres au niveau lointain) ; une seule personne de près : `visage`
+  'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v) => p.evaluate(v => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
@@ -51,11 +57,14 @@ const meas = (p, v) => p.evaluate(v => { const g = window.__game, gl = document.
   if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
   else { const [x, y, yaw, cam, apres, nb, niv = 3] = v; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1);
     if (cam === 'debris') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.render(); if (g.chocFx) for (let k = 0; k < nb; k++) g.chocFx(x + Math.cos(yaw) * 7 - Math.sin(yaw) * (k - (nb - 1) / 2) * 2, y + Math.sin(yaw) * 7 + Math.cos(yaw) * (k - (nb - 1) / 2) * 2, 20, niv); g.clock(t + apres * 1000); fin = t + 120000; }
+    if (cam === 'gens') { window.__abG = g.peds.slice(0, apres).map(q => [q.st.x, q.st.y, q.st.h]);
+      g.peds.slice(0, apres).forEach((q, k) => { const d = 3 + Math.floor(k / 6) * 1.6, l = (k % 6 - 2.5) * 1.1; q.st.x = x + Math.cos(yaw) * d - Math.sin(yaw) * l; q.st.y = y + Math.sin(yaw) * d + Math.cos(yaw) * l; q.st.h = yaw + Math.PI; }); }
     g.render();
     const fc = cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc ? () => g.shot(...fc) : () => g.render(); }
   draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 6;
-  if (fin) { window.__abT = fin; g.clock(fin); g.render(); } return ms; }, v);
+  if (fin) { window.__abT = fin; g.clock(fin); g.render(); }
+  if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = g.peds[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = null; } return ms; }, v);
 const r = {};
 for (let k = 0; k < +nPairs; k++) for (const n of names) {
   let a, bb; if (k % 2) { bb = await meas(B, views[n]); a = await meas(A, views[n]); } else { a = await meas(A, views[n]); bb = await meas(B, views[n]); }

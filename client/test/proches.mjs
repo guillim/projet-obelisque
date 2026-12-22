@@ -39,7 +39,7 @@ const ligne = sens => { const g = window.__game; g.clock(60000); g.setWalker({ x
   g.render(); };
 // Les promeneurs 10 à 41, avec leurs vrais profils et tenues, en groupe lâche devant la caméra de jeu
 const groupe = () => { const g = window.__game;
-  for (let i = 0; i < g.peds.length; i++) { const pd = g.peds[i], k = i - 10; if (k < 0) { pd.st.x = -70; pd.st.y = 112; continue; }
+  for (let i = 0; i < g.peds.length; i++) { const pd = g.peds[i], k = i - 10; if (k < 0) { pd.st.x = -70 + i * 3; pd.st.y = 112; continue; }
     pd.st.x = 70 - 6.3 + (k % 8) * 1.8 + ((k * 37) % 10) * 0.07; pd.st.y = -45 + Math.floor(k / 8) * 2.1 + ((k * 53) % 10) * 0.06; pd.st.h = -Math.PI / 2 + (((k * 29) % 9) - 4) * 0.12; pd.phase = k * 0.7; pd.amp = 0; pd.tilt = 0; pd.z = 0; }
   g.render(); };
 const lancer = (p, f, a) => p.evaluate(([src, a]) => { eval('(' + src + ')')(a); }, [f.toString(), a]);
@@ -63,10 +63,14 @@ check('A3 octets reçus = ceux du manifeste', eN.recus === attendu, `${eN.recus}
   const hauts = new Set(t.map(x => x.split('/')[1])), origine = t.filter(x => x.split('/')[1] === '-1').length;
   check('A6 promeneurs : tous sur un modèle du paquet, pas deux tenues pareilles, pas deux fois le même haut sur le même modèle', t.length >= 36 && t.every(x => x !== '') && doubles.length === 0 && memeHaut.length === 0 && hauts.size >= 12,
     `${t.length} promeneurs, ${new Set(t).size} tenues, ${hauts.size} hauts dont ${origine} d'origine, doubles ${doubles.join(' ')} ${memeHaut.join(' ')}`); }
-for (const { p } of [T, N]) { await cacher(p); await lancer(p, ligne, 1); }
+for (const { p } of [T, N]) await cacher(p);
+if (VUES) fs.mkdirSync(QA, { recursive: true });
+// avant la ligne (qui entasse les autres promeneurs au loin, où ils se bousculent) : le groupe, dans son état de départ
+if (VUES) { for (const { p } of [T, N]) await lancer(p, groupe); for (const [nom, cam] of [['groupe', [76.3, 2.6, 45 + 9, 76.3, 1.0, 43, 50]], ['groupe-pres', [76.3, 1.7, 45 + 4, 76.3, 1.2, 43, 50]]]) { await mesure(T.p, cam); await mesure(N.p, cam);
+  await T.p.screenshot({ path: path.join(QA, `${nom}-aujourdhui.jpg`), type: 'jpeg', quality: 88 }); await N.p.screenshot({ path: path.join(QA, `${nom}-paquet.jpg`), type: 'jpeg', quality: 88 }); } }
+for (const { p } of [T, N]) await lancer(p, ligne, 1);
 const vN = await N.p.evaluate(() => window.__game.proches.vus()), vT = await T.p.evaluate(() => window.__game.proches.vus());
 check('A4 les dix promeneurs alignés portent un modèle du paquet, personne n\'attend', vN.poses >= 10 && vN.attente === 0 && vT.poses === 0, `paquet ${JSON.stringify(vN)}, aujourd'hui ${JSON.stringify(vT)}`);
-if (VUES) fs.mkdirSync(QA, { recursive: true });
 const vues = async cams => { for (const [nom, cam] of Object.entries(cams)) {
   const mT = await mesure(T.p, cam), mN = await mesure(N.p, cam);
   // budget tiré de la même scène sans le paquet : pas plus de 12 appels de dessin de plus (cheveux découpés à part), triangles sous 400 000
@@ -99,20 +103,21 @@ await vues(LOIN);
     for (let k = 0; k < 6; k++) s.push(await voir(N.p, seuil + (k % 2 ? -1 : 1) * (seuil > depart ? 0.2 : -0.2))); suites.push(s.join('')); }
   const changements = suites.map(s => [...s].filter((c, i) => i && c !== s[i - 1]).length);
   check('D1 seuils de niveau à ±0,2 m : un seul changement par seuil, aucun va-et-vient', changements.every(c => c === 1) && suites.join(' ') === '1000000 0111111 1222222 2111111', suites.join(' '));
-  // D2 : même caméra dans la bande d'hystérésis, les deux niveaux l'un après l'autre : pixels qui changent (un saut de taille en
-  // change tout le contour) et écart moyen de couleur sur ces pixels (un saut de couleur les pousse tous du même côté) ; seuils
-  // tirés de la même mesure sur les personnes d'aujourd'hui, qui changent de niveau aux mêmes distances
-  const saut = async (p, D, pres, loin) => { await voir(p, pres); const a = await voir(p, D, true); await voir(p, loin); const b = await voir(p, D, true);
-    const m = await p.evaluate(() => { const [a, b] = window.__img.splice(0); let n = 0; const c = [0, 0, 0];
-      for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) { n++; for (let k = 0; k < 3; k++) c[k] += b[i + k] - a[i + k]; }
-      return { n, dc: Math.max(...c.map(v => Math.abs(v) / Math.max(n, 1))) }; });
+  // D2 : même caméra dans la bande d'hystérésis, les deux niveaux l'un après l'autre, mesurés sur le corps seul (des genoux à la
+  // tête : au sol, l'ombre portée laisse place à la tache d'ombre, pour tout le monde) : pixels qui changent (un saut de taille
+  // change tout le contour) et écart de la couleur moyenne ; seuils tirés de la même mesure sur les personnes d'aujourd'hui
+  const saut = async (p, D, pres, loin, nom) => { const photo = k => VUES ? p.screenshot({ path: path.join(QA, `niveau-${nom}-${k}.jpg`), type: 'jpeg', quality: 92 }) : null;
+    await voir(p, pres); const a = await voir(p, D, true); await photo('a'); await voir(p, loin); const b = await voir(p, D, true); await photo('b');
+    const m = await p.evaluate(D => { const [a, b] = window.__img.splice(0), gl = window.__game.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, s = h / (2 * D * Math.tan(25 * Math.PI / 180));
+      let n = 0, np = 0; const c = [0, 0, 0];
+      for (let y = Math.round(h / 2 - 0.5 * s); y < h / 2 + 0.78 * s; y++) for (let x = Math.round(w / 2 - 0.35 * s); x < w / 2 + 0.35 * s; x++) { const i = (y * w + x) * 4; np++;
+        if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; for (let k = 0; k < 3; k++) c[k] += b[i + k] - a[i + k]; }
+      return { n, np, dc: Math.max(...c.map(v => Math.abs(v) / np)) }; }, D);
     return { ...m, niveaux: `${a}${b}` }; };
   for (const [nom, D, pres, loin, niv] of [['proche ↔ lointain à 14,2 m', 14.2, 12, 20, '01'], ['lointain ↔ très lointain à 28,5 m', 28.5, 20, 34, '12']]) {
-    const n = await saut(N.p, D, pres, loin), t = await saut(T.p, D, pres, loin);
-    check(`D2 ${nom} : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui)`, n.niveaux === niv && t.n > 0 && n.n <= Math.max(t.n * 1.5, t.n + 30) && n.dc <= t.dc + 6,
-      `paquet : ${n.n} px changent, couleur moyenne ±${n.dc.toFixed(1)} ; aujourd'hui : ${t.n} px, ±${t.dc.toFixed(1)}`); } }
-if (VUES) { for (const { p } of [T, N]) await lancer(p, groupe); for (const [nom, cam] of [['groupe', [76.3, 2.6, 45 + 9, 76.3, 1.0, 43, 50]], ['groupe-pres', [76.3, 1.7, 45 + 4, 76.3, 1.2, 43, 50]]]) { await mesure(T.p, cam); await mesure(N.p, cam);
-  await T.p.screenshot({ path: path.join(QA, `${nom}-aujourdhui.jpg`), type: 'jpeg', quality: 88 }); await N.p.screenshot({ path: path.join(QA, `${nom}-paquet.jpg`), type: 'jpeg', quality: 88 }); } }
+    const n = await saut(N.p, D, pres, loin, `paquet-${niv}`), t = await saut(T.p, D, pres, loin, `aujourdhui-${niv}`);
+    check(`D2 ${nom} : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui)`, n.niveaux === niv && n.np > 500 && n.n <= Math.max(t.n * 1.5, t.n + 0.02 * n.np) && n.dc <= t.dc + 2,
+      `sur ${n.np} px du corps, paquet : ${n.n} changent, couleur moyenne ±${n.dc.toFixed(2)} ; aujourd'hui : ${t.n}, ±${t.dc.toFixed(2)}`); } }
 await T.p.close(); await N.p.close();
 // ---- B. Paquet absent : les personnes d'aujourd'hui restent, aucune erreur
 { const { p } = await ouvrir('?hd=1&hdbase=/nulle-part/', '#test'); await fini(p); const e = await p.evaluate(() => window.__game.proches.etat());

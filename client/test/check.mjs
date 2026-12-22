@@ -11,7 +11,8 @@
 // --vues : captures du banc chaud (qa/chaud/).
 // Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
-// Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non.
+// Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non ; de même
+// PROCHES_PORT (proches) vaut MULTI_PORT + 200.
 // Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -72,6 +73,7 @@ const STEPS = [
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze
   { name: 't48', cmd: node('t48') },   // T48 : relief des façades proches (bascule à 45 m, budgets des vues, pierre crème)
   { name: 'hd', cmd: node('hd'), timed: true },   // T52 : paquet de textures photo (sert la page en http : port HD_PORT, défaut 2671)
+  { name: 'proches', cmd: node('proches') },   // T74 : paquet des personnes proches (sert la page en http : port PROCHES_PORT, défaut 2675)
   { name: 't47', cmd: node('t47') },   // voiture détaillée : planches qa/t47/ et 8 contrôles
   { name: 't44', cmd: node('t44') },   // coups variés : expressions, planches qa/t44/jeu-*.jpg
   { name: 'accueil', cmd: node('accueil') },
@@ -126,6 +128,7 @@ saveState();
 
 const CAP = 20 * 60e3, LOCK = '/tmp/obelisque-mesure.lock', LOCK_WAIT = +(opt.lockWait ?? 45);   // --lockWait=<min> : attente maximale du verrou
 const multiPort = process.env.MULTI_PORT, portEnv = multiPort && !process.env.HD_PORT ? { HD_PORT: String(+multiPort + 100) } : {};
+if (multiPort && !process.env.PROCHES_PORT) portEnv.PROCHES_PORT = String(+multiPort + 200);
 // Chaque étape tourne dans son propre groupe de processus : au délai (ou si check est interrompu), tout le groupe est tué
 // (flock, sh, node, Chrome), sinon le test continuait orphelin en gardant le verrou de mesure.
 const groups = new Set(), killGroup = pid => { try { process.kill(-pid, 'SIGKILL'); } catch { /* déjà fini */ } };

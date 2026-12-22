@@ -1,10 +1,7 @@
 [
-  { "nom": "h1", "source": "Male_Adult_11", "pre": "m001", "profils": [0], "joueurs": [0, 1, 4, 5, 8],
-    "retouches": { "body": [[100, 113, 240, 233, 160], [1797, 117, 1928, 229, 160]] } },
-  { "nom": "f1", "source": "Female_Adult_17", "pre": "f006", "profils": [2, 6, 9], "joueurs": [2, 3, 6, 7, 9],
-    "retouches": { "body": [[1064, 1146, 1138, 1178, 60]] } },
-  { "nom": "h2", "source": "Male_Adult_14", "pre": "m012", "profils": [4, 8], "joueurs": [] },
-  { "nom": "h3", "source": "Male_Adult_04", "pre": "m006", "profils": [1, 5], "joueurs": [],
-    "retouches": { "unis": { "body": [[930, 1000, 1120, 1180]] } } },
-  { "nom": "f2", "source": "Female_Adult_02", "pre": "f002", "profils": [3, 7], "joueurs": [] }
+  {"nom": "h1", "source": "Male_Adult_11", "pre": "m001", "profils": [0], "joueurs": [0, 1, 4, 5, 8], "retouches": {"body": [[100, 113, 240, 233, 160], [1797, 117, 1928, 229, 160]]}},
+  {"nom": "f1", "source": "Female_Adult_17", "pre": "f006", "profils": [2, 6, 9], "joueurs": [2, 3, 6, 7, 9], "retouches": {"body": [[1064, 1146, 1138, 1178, 60], [1176, 1574, 1262, 1626, -70]]}},
+  {"nom": "h2", "source": "Male_Adult_14", "pre": "m012", "profils": [4, 8], "joueurs": [], "retouches": {"body": [[150, 26, 210, 56, 0, 100]]}},
+  {"nom": "h3", "source": "Male_Adult_04", "pre": "m006", "profils": [1, 5], "joueurs": [], "retouches": {"unis": {"body": [[930, 1000, 1120, 1180]]}}},
+  {"nom": "f2", "source": "Female_Adult_02", "pre": "f002", "profils": [3, 7], "joueurs": [], "retouches": {"body": [[186, 1150, 266, 1212, 150]]}}
 ]

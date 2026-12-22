@@ -64,6 +64,9 @@ const CARTE = `float roughnessFactor = roughness;
 	// peau : un peu moins saturée et moins rouge (le soleil chaud du jeu la rougit déjà)
 	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * gPeau ); diffuseColor.r *= 1.0 - 0.05 * gPeau;`;
 const FORCE_BORD = 0.5;
+// Relief des normales effacé de 8,5 à 12,5 m de la caméra : au passage au niveau lointain (13 m, sans carte de normales) rien ne saute
+const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ) );');
+if (!RELIEF.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : morceau de nuanceur introuvable (normales)');
 
 /** Cartes d'attente de 1 px : les gabarits compilés avant le départ (rendu.ts) portent les mêmes variantes que les vrais matériaux. */
 export function cartesAttente(): CartesProche {
@@ -87,10 +90,10 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
     sh.uniforms.uCielBord = { value: ciel }; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uPeau = { value: peau }; ombreRecue(sh);
     sh.vertexShader = 'attribute vec4 aBas; varying vec4 vBas;\n' + sh.vertexShader.replace('vShirt = aShirt;', 'vShirt = aShirt; vBas = aBas;');
     sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec3 uPeau; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas;\nfloat gPeau = 0.0;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
-      .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
 	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );`);
-    if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vBas = aBas;')) throw new Error('proches : nuanceur');
+    if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vBas = aBas;') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : nuanceur');
   });
   mat.customProgramCacheKey = () => 'proche';
   return mat;

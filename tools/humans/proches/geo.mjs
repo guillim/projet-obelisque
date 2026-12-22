@@ -1,6 +1,6 @@
 // Géométrie d'un modèle proche (T74), appelé par pack.py depuis client/ (meshoptimizer y est installé) :
 //   node ../tools/humans/proches/geo.mjs <entrée.json> <sortie.txt>
-// Deux listes de triangles simplifiées (lointain ~40 %, très lointain ~13 %, comme les personnes d'aujourd'hui ; bords gardés, cheveux entiers) sur les mêmes sommets,
+// Deux listes de triangles simplifiées (lointain ~40 %, très lointain ~20 % : à 13 % la silhouette changeait plus que celle des personnes d'aujourd'hui au seuil de 30 m ; bords gardés, cheveux entiers) sur les mêmes sommets,
 // puis le fichier livré : en-tête JSON, sommets quantifiés (position 16 bits dans la boîte du modèle, UV 16 bits, normale et poids
 // 8 bits), listes d'indices 16 bits ; deflate brut, base64. Lu par client/src/personnages/proches.ts (lireGeo).
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ const de = (s, T) => { const b = Buffer.from(s, 'base64'); return new T(b.buffer
 const pos = de(E.pos, Float32Array), nrm = de(E.nrm, Float32Array), uv = de(E.uv, Float32Array), bi = de(E.bi, Uint8Array), bw = de(E.bw, Float32Array), nV = pos.length / 3;
 if (nV > 65535) throw new Error(`${entree} : ${nV} sommets, plus de 65 535`);
 const listes = E.listes.map(l => { const idx = de(l.idx, Uint32Array);
-  const niv = [idx, ...[0.40, 0.13].map(k => l.coupe ? idx : MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, uv, 2, [0.5, 0.5], null, Math.floor(idx.length * k / 3) * 3, 0.08, ['LockBorder'])[0])];
+  const niv = [idx, ...[0.40, 0.20].map(k => l.coupe ? idx : MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, uv, 2, [0.5, 0.5], null, Math.floor(idx.length * k / 3) * 3, 0.08, ['LockBorder'])[0])];
   return { coupe: l.coupe, niv: niv.map(a => Uint16Array.from(a)) }; });
 const p0 = [0, 1, 2].map(c => { let m = Infinity; for (let i = c; i < pos.length; i += 3) m = Math.min(m, pos[i]); return m; });
 const ps = [0, 1, 2].map(c => { let m = -Infinity; for (let i = c; i < pos.length; i += 3) m = Math.max(m, pos[i]); return (m - p0[c]) / 65535; });

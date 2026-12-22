@@ -30,8 +30,8 @@ export const REGLES = [
   [/^client\/src\/jeu\/(accueil|remise)\.ts$/, ['demarrage', 'multi']],
   [/^client\/src\/finesse\.ts$/, ['demarrage', 'perf']],
   [/^client\/src\/audio\.ts$/, ['demarrage']],
-  // paquet photo T52
-  [/^client\/src\/hd\.ts$|^tools\/tex\/|^client\/public\/tex\//, ['hd', 'charge', 't48', 'perf', 'demarrage', 'regression']],
+  // paquet photo T52 et paquet des personnes proches T74 (même dossier, même file d'envoi)
+  [/^client\/src\/hd\.ts$|^tools\/tex\/|^client\/public\/tex\//, ['hd', 'proches', 'charge', 't48', 'perf', 'demarrage', 'regression']],
 ];
 // files : chemins depuis la racine du dépôt ; connues : noms des étapes de check.mjs → { etapes: Set (contient PROFOND pour toute la passe profonde), raisons: [chemin, étapes] }
 export function impact(files, connues = []) {
