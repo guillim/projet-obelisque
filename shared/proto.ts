@@ -36,6 +36,9 @@
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;
+// ms : au-delà, le dernier état d'un joueur est trop vieux pour que le serveur relaie encore la vitesse de sa voiture (plus de 6 envois
+// manqués de suite à SEND_HZ : au-dessus des à-coups ordinaires d'un réseau mobile, 100 à 300 ms ; un onglet gelé se tait des secondes)
+export const ST_FRAIS_MS = 450;
 export const INTERP_MS = 130;
 export const MIN_LAP_S = 9;
 export const HUG_MS = 5000;

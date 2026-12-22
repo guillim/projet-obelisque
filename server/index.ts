@@ -5,7 +5,7 @@ import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { PARKED, WORLD } from '../shared/world';
 import { abime, BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
-import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ } from '../shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ, ST_FRAIS_MS } from '../shared/proto';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
@@ -360,7 +360,7 @@ function tick(): void {
     }
     for (let k = 0; k < room.bal.length; k++) if (room.balBy[k] && now >= room.bal[k]) room.balBy[k] = 0;   // poteau regarni : le vol de l'ancien ballon est fini depuis longtemps
     const ps: number[][] = [];
-    for (const p of room.players.values()) if (p.ready && p.lastMs) { const r = [p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]; if (p.m === 1) r.push(p.vx, p.vy); ps.push(r); }
+    for (const p of room.players.values()) if (p.ready && p.lastMs) { const r = [p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]; if (p.m === 1 && now - p.lastMs <= ST_FRAIS_MS) r.push(p.vx, p.vy); ps.push(r); }
     stepEpaves(room, now);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)
