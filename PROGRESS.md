@@ -2559,3 +2559,5 @@ Feu vert du propriétaire (H6, 22 déc.) : « squashed into one PR only […] ru
 - Test corrigé : `passage.test.ts` poussait le marcheur vers le nord et non vers la cabine ; il vérifie maintenant la distance minimale, avec un témoin sans les solides.
 - REGARDER cède à MONTER quand une voiture est à portée.
 - Vu en passant, non traité : si la réponse du serveur à une demande de voiture arrive après 1,5 s, le client l'ignore et le serveur garde la voiture au nom du joueur (déjà sur main).
+- Mesures (machine chargée, charge 16 à 29) : page +714 o (2 615 344 contre 2 614 630) ; A/B cabine pleine contre creuse, 12 paires, vues `t64-cabines` +4,0 % de jour, +2,2 % de nuit. `check` : seuls les 3 hachages (B150) et le chevauchement HUD à 568 × 320. `passage`, `mosaique`, `voitures` verts ; `multi` 84 OK et 1 échec (ami qui suit, vu par Bob) ; `nuit` : seul échec, le temps d'image nuit / jour (1,43, 1,07 puis 1,29 pour 1,05 au plus), non tranché sur cette machine.
+- Les nouveaux contrôles échouent sur l'ancien code (9 dans `passage.mjs`, 2 dans `mosaique.mjs`) ; celui de `multi.mjs` n'a pas été rejoué sur l'ancien code.
