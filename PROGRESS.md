@@ -2603,7 +2603,7 @@ Mesures (`node test/postures.mjs`, même scénario sur l'ancienne page b41d9df p
 | geste coupé en plein élan, mains | 0,626 | 0,605 |
 | cheville déplacée debout pendant 20 s | 0,0008 | 0,0017 |
 
-Le coup de pied part plus vite des mains (0,114 contre 0,078) : la garde monte en 0,06 s depuis un maintien à bras, plus loin que depuis l'attente. Le geste coupé (B154) et le pied à l'arrêt (B155) existaient avant.
+Le coup de pied part plus vite des mains (0,114 contre 0,078) : la garde monte en 0,06 s depuis un maintien à bras, plus loin que depuis l'attente. Le geste coupé (B168) et le pied à l'arrêt (B169) existaient avant.
 
 Une piste écartée : le saut des mains au départ a d'abord été attribué au choix d'hémisphère du mélange de clips ; le correctif n'a changé aucune mesure et a été retiré. La cause était la vitesse du fondu (les bras suivaient `move`), d'où l'étape `BRAS`.
 
@@ -2620,7 +2620,7 @@ Constat (bandes sur une foulée, page e722919) : la marche était penchée, à g
 Ce qui change :
 - `tools/anim/retarget.py`, `demarche()` et table `ALLURES` (remplace `swing`) : tronc, tête et bras réécrits sur la foulée du clip. Marche : bassin en lacet ±5° avec le pas, bascule ±4,5°, déport 2,6 cm vers la jambe d'appui (appliqué dans `steps()` sans déplacer les chevilles visées), buste à l'opposé (±6°), tête qui garde 12 % du lacet, bras en pendule (−21° à +17°, coude 9° à 30°, écart 10° plus 3,5° au passage de la hanche), retards 0,03 / 0,07 / 0,07 foulée (épaule, coude, poignet). Jambes : pas à la longueur du clip (1,0 au lieu de 1,08), rebond 0,6, levée 0,7, pointe relevée de 14° à la pose du talon ; `dos:0.25`. Petite foulée et sprint : bassin et jambes du clip (réécrits, le glissement mesuré par `anim.mjs` passait de 0,032 à 0,102 m/s à 4,5 m/s), buste ±8° et ±11°, mêmes retards, coudes écartés de 13° et 14°.
 - `client/src/personnages/locomotion.ts` : six tirages par personne (`dem`), étape `DEMARCHE` (ordre 67) ; phase de départ tirée ; allure qui ne change pas en moins de 0,12 s en accélérant. Un essai écarté : le même délai en ralentissant et un fondu du départ (0,14 s) supprimaient le saut des pieds à l'arrêt du sprint (0,19 → 0,06 m) mais faisaient échouer `anim.mjs` (glissement à l'arrêt 0,045 → 0,091 m/s, plafond 0,07) : B160.
-- `client/src/personnages/raccord.ts` (ordre 105) : fondu par inertie à chaque changement de geste ou de boucle (B154).
+- `client/src/personnages/raccord.ts` (ordre 105) : fondu par inertie à chaque changement de geste ou de boucle (B168).
 - `client/test/marche.mjs` et `marche-seuils.json` (37 seuils), étape `marche` de `check.mjs`. `docs/domaines/personnages.md` : `t50` n'est pas une étape de contrôle, c'est un outil de planches avant/après ; le glissement est mesuré par `anim`.
 
 Mesures (`node test/marche.mjs`, même scénario sur la page e722919 puis sur celle-ci ; la page d'avant échoue sur 22 seuils) :
@@ -2645,7 +2645,7 @@ Mesures (`node test/marche.mjs`, même scénario sur la page e722919 puis sur ce
 | départ au sprint, mains / pieds | 0,107 / 0,192 | 0,079 / 0,132 |
 | arrêt du sprint, mains / pieds | 0,093 / 0,187 | 0,088 / 0,200 |
 | départ en marche, mains / pieds | 0,032 / 0,037 | 0,031 / 0,042 |
-| arrêt en marche, mains / pieds (B155) | 0,037 / 0,074 | 0,034 / 0,064 |
+| arrêt en marche, mains / pieds (B169) | 0,037 / 0,074 | 0,034 / 0,064 |
 | demi-tour en marchant, mains / pieds (B159, sans plafond) | 0,228 / 0,277 | 0,194 / 0,221 |
 
 Les chiffres « main contre la hanche » de la colonne « avant » ont été mesurés avec la marche seule à 1,4 et la course à 6,2 m/s ; la mesure finale ajoute 3,5 m/s. Demi-largeur à la hanche des 10 profils : 0,176 à 0,199 m.

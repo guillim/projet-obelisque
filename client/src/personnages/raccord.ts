@@ -1,4 +1,4 @@
-// Raccord (T77, B154) : un geste retiré ou remplacé avant sa fin (coup coupé par un choc, une voiture, un départ) faisait sauter le corps
+// Raccord (T77, B168) : un geste retiré ou remplacé avant sa fin (coup coupé par un choc, une voiture, un départ) faisait sauter le corps
 // en une image : mains à 0,9 m, pied d'un coup de pied à 1,3 m. À chaque changement de geste, l'écart entre la pose affichée à l'image
 // précédente et la nouvelle pose est gardé, puis résorbé en DUREE s (fondu par inertie). Vaut pour tout geste (`act`) et toute boucle (`loop`),
 // présents ou à venir ; un changement sans saut donne un écart nul. Rien n'est calculé hors de ces instants, sauf la copie de la pose.
