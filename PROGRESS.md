@@ -2495,3 +2495,22 @@ B110 portait trois idées, pas deux : la troisième prend B133, réservé à T68
 **Scripts sans dossier `qa/`.** `cast`, `visages`, `emote` et `t44` écrivent avec `writeFileSync` : ils créent maintenant leur dossier (`emote` et `cast` passaient déjà grâce à une capture Playwright faite avant). Lancés un par un, `qa/` effacé avant chacun, tous en code 0 : `docs`, `emote`, `visages`, `cast`, `t44`, `but`, `t43`, `t47`, `contact`, `ressemblance`, `regression`. Les autres scripts n'ont pas été lancés ainsi ; à la lecture, ils n'écrivent que par `path:` de Playwright ou créent déjà leur dossier.
 
 **`check.mjs`, `impact.mjs`.** `--keep` (restaurer les captures suivies) retiré. L'empreinte de `--resume` ne regarde que `client/`, `shared/` et `server/` : une capture neuve ne la change pas, un fichier neuf dans `shared/` la change encore (les deux essayés). `.gitignore` et `.gitattributes` ne tirent plus la passe profonde.
+
+## T71 — essai des tests navigateur sur la puce graphique du Mac (22 déc., builder-gameplay, branche `claude/t71-tests-gpu` depuis 68e2c47)
+
+- `client/test/navigateur.mjs` (`lancer()`) : chemin de Chrome par système (`CHROME_PATH`), puce graphique (ANGLE Metal, sans fenêtre) sur Mac, SwiftShader ailleurs, `GPU=0/1` pour forcer ; moteur lu depuis une page et affiché, échec s'il ne correspond pas. `explosion`, `multi`, `regression` passent par lui. `check.mjs` : sans la commande `flock`, même verrou flock(2) par perl (vérifié avec un verrou d'essai : tenu pendant la commande, second preneur refusé après 1 s, `fcntl.flock` de Python le voit). Aucun fichier du jeu, aucun seuil modifié.
+- Moteurs lus : `ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)` et `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)`.
+- Machine partagée (Apple M5, 10 cœurs), jamais au calme : passes chronométrées sous `/tmp/obelisque-mesure.lock` (attente non comptée), modes alternés. Durée, charge à 1 min au début et à la fin :
+
+| Script | Puce graphique | Logiciel | Contrôles |
+|---|---|---|---|
+| `explosion` | 22 s (11,6→10,1), 11 s (6,6→6,2) | 619 s (10,0→11,4), une seule passe | 23/23 dans les deux modes |
+| `regression` (`--base-ref=origin/main`, référence déjà construite) | 11 s (5,0→5,2), 10 s (9,7→9,4) | 77 s (5,2→6,9), 76 s (9,4→9,4) | verdict « aucun écart » dans les deux modes |
+| `multi` | 295 s (6,2→5,0), 297 s (34,5→15,0) | 349 s (7,0→11,5), 352 s (15,0→3,6) | 72/76 sur la puce, 76/76 en logiciel |
+
+- `regression` : écarts de couleur et de luminance égaux à 0,01 près entre les deux modes, netteté du départ +5,9 / 5,6 % (puce) contre +6,1 / 5,6 % (logiciel) ; la netteté absolue diffère (île : 232/311 contre 214/280), seuls les rapports sont comparés. Page contre elle-même sur la puce : 0,0 partout. Aucune image de référence ni seuil à part pour le Mac. Sensibilité (flou du 20 déc.) non rejouée sur la puce.
+- `multi` sur la puce, deux fois les mêmes échecs : « Chloé met Bob au sol : prise à deux… », « Alice voit la prise… », « l'étranglement de Chloé est relayé… », « Chloé donne un coup de pied à Bob : il recule d'environ 1,8 m sans tomber ». Cause non cherchée (B154) ; T69 avait vu la prise et le coup de pied échouer une fois sous une charge de 20. `multi` demande donc le logiciel par défaut ; le gain sur la puce serait d'environ 15 %.
+- Une passe `multi` écartée : une autre session écoutait sur le port 2671 et le script a rejoint son serveur (B155) ; reprise sur 2771.
+- `explosion` : planche puce contre logiciel regardée (6 instants) : mêmes cadrages et effets ; seules différences vues, les vêtements de personnages (le script ne fixe pas `Math.random`).
+- Recommandation : étendre aux scripts qui dessinent beaucoup et comparent des états (le gain est là), un par un en comparant le nombre de contrôles. Garder en logiciel `perf`, `ab`, `charge` et toute mesure de temps (le budget de `CLAUDE.md` §7 3b est un chiffre SwiftShader, la puce du Mac masque le coût de remplissage) et `multi` tant que B154 n'est pas élucidé. Linux : mode par défaut inchangé, `GPU=1` non essayé.
+- Limites : les 48 autres scripts gardent le chemin Linux de Chrome (B142), `npm run check` complet ne tourne donc pas sur ce Mac sans cale.
