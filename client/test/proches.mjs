@@ -217,8 +217,8 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
 { bloque = true; const { p } = await boucle(); await partir(p); await p.waitForTimeout(500);
   const suivi = p.evaluate(i => new Promise(res => { const g = window.__game, r = { t0: performance.now(), vus: [], change: -1, apres: 0 };
     const pas = () => { const t = performance.now() - r.t0, f = g.proches.fondu(), v = g.proches.vus(i).tenue;
-      if (f && f.i === i) r.vus.push([+f.k.toFixed(3), g.proches.corps()]);
-      if (v !== '' && !(f && f.i === i)) { if (r.change < 0) r.change = t; if (++r.apres === 30) return res({ ...r, corpsFin: g.proches.corps() }); }
+      if (f && f.i === i) r.vus.push([+f.k.toFixed(3), g.proches.corps(i)]);
+      if (v !== '' && !(f && f.i === i)) { if (r.change < 0) r.change = t; if (++r.apres === 30) return res({ ...r, corpsFin: g.proches.corps(i) }); }
       if (t > 30000) return res(r); requestAnimationFrame(pas); };
     requestAnimationFrame(pas); }), MOI);
   const t0 = Date.now(); lacher(); await p.waitForFunction(() => window.__game.proches.etat().modeles.length > 0, null, { timeout: 60000 }); const tPose = Date.now() - t0;
