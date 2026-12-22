@@ -8,7 +8,9 @@
 export const CHOC_V = 3;          // m/s : vitesse de rapprochement d'un choc léger (≈ 11 km/h ; en dessous, simple contact)
 export const CHOC_FORT_V = 8;     // m/s : choc moyen (≈ 29 km/h)
 export const BOOM_CD = 2.5;       // s : une paire de voitures qui viennent de se heurter ne recommence pas avant (elles restent en contact)
-export const BOOM_CD_NET = 0.25;  // s : délai minimal entre deux chocs annoncés par un joueur (serveur)
+export const BOOM_CD_NET = 0.25;  // s : cadence des chocs annoncés par un joueur (serveur), passé la rafale
+export const BOOM_RAFALE = 4;     // chocs qu'un joueur peut annoncer d'un coup (un carambolage : la voiture poussée en heurte d'autres)
+export const BOOM_VOLANT = 3;     // s : après avoir quitté le volant (éjecté de son épave), un joueur annonce encore les chocs de la voiture qu'il a poussée
 export const BOOM_R = 6.5;        // m : portée du souffle de l'explosion sur les personnes
 export const BOOM_CAR_V = 3.5;    // m/s : élan donné à l'épave, en s'écartant de l'explosion
 export const BOOM_HOLD = 2.5;     // s : une voiture automatique heurtée (choc moyen) reste arrêtée
@@ -24,8 +26,10 @@ export function blastAt(x: number, y: number, px: number, py: number): [number, 
   return d > 1e-3 ? [dx / d * v, dy / d * v] : [v, 0];
 }
 /** Fin du délai de chaque voiture (s). Vrai si le choc de la paire (a, b) compte à l'instant t : au moins l'une des deux n'en sortait pas. */
+/** Vrai si la paire (a, b) peut se heurter à l'instant t : l'une des deux au moins est sortie de son délai. */
+export const boomLibre = (until: Map<number, number>, a: number, b: number, t: number) => !(t < (until.get(a) ?? -Infinity) && t < (until.get(b) ?? -Infinity));
 export function boomPair(until: Map<number, number>, a: number, b: number, t: number): boolean {
-  if (t < (until.get(a) ?? -Infinity) && t < (until.get(b) ?? -Infinity)) return false;
+  if (!boomLibre(until, a, b, t)) return false;
   until.set(a, t + BOOM_CD); until.set(b, t + BOOM_CD); return true;
 }
 
@@ -35,8 +39,6 @@ export const BOOM_HS_V = 28;      // m/s (≈ 100 km/h) : vitesse de rapprocheme
 export const HS_S = 20;           // s : durée de l'épave avant qu'une voiture neuve la remplace
 export type Degats = Map<number, { n: number; fin: number }>;   // n : chocs reçus ; fin (s) : remplacement de l'épave (Infinity avant)
 export const estHS = (d: Degats, i: number) => (d.get(i)?.n ?? 0) >= IMPACTS_HS;
-/** Vrai si un choc à la vitesse v ferait de la voiture i une épave (sans rien compter). */
-export const seraHS = (d: Degats, i: number, v: number) => !estHS(d, i) && (v >= BOOM_HS_V || (d.get(i)?.n ?? 0) + 1 >= IMPACTS_HS);
 /** La voiture i encaisse un choc à la vitesse v (m/s), à l'instant t (s). Vrai si elle devient une épave. */
 export function abime(d: Degats, i: number, v: number, t: number): boolean {
   if (estHS(d, i)) return false;

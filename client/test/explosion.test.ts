@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abime, blastAt, BOOM_CD, BOOM_HS_V, BOOM_R, boomPair, CHOC, CHOC_FORT_V, CHOC_V, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, lacet, LACET_HS, LACET_MAX, SECOUSSE_S, type Secousse, secousse, seraHS, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
+import { abime, blastAt, BOOM_CD, BOOM_HS_V, BOOM_R, boomPair, CHOC, CHOC_FORT_V, CHOC_V, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, lacet, LACET_HS, LACET_MAX, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 
 const pose = (): Secousse => ({ z: 0, rx: 0, rz: 0, cx: 0, cz: 0, tonneau: false });
 describe('chocs entre voitures', () => {
@@ -18,9 +18,9 @@ describe('chocs entre voitures', () => {
     expect(p[0]).toBeGreaterThan(q[1]); expect(q[1]).toBeGreaterThan(0); expect(blastAt(0, 0, BOOM_R, 0)).toBeNull();
     expect(blastAt(3, 3, 3, 3)!.every(Number.isFinite)).toBe(true);
   });
-  it('épave au troisième choc, ou d\'un seul coup à très haute vitesse ; seraHS prévoit abime', () => {
+  it('épave au troisième choc, ou d\'un seul coup à très haute vitesse', () => {
     const d: Degats = new Map();
-    for (const [i, v, t] of [[0, 5, 0], [0, BOOM_HS_V - 1, 10], [0, 5, 20], [0, 50, 30], [1, BOOM_HS_V, 0], [2, 4, 0]] as const) { const prevu = seraHS(d, i, v); expect(abime(d, i, v, t)).toBe(prevu); }
+    for (const [i, v, t] of [[0, 5, 0], [0, BOOM_HS_V - 1, 10], [0, 5, 20], [0, 50, 30], [1, BOOM_HS_V, 0], [2, 4, 0]] as const) abime(d, i, v, t);
     expect([estHS(d, 0), estHS(d, 1), estHS(d, 2), d.get(0)!.n]).toEqual([true, true, false, 3]);
     expect(d.get(0)!.fin).toBe(20 + HS_S);   // le choc de t = 30 sur l'épave ne l'a pas prolongée
   });

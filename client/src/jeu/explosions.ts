@@ -4,7 +4,7 @@
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
 import { aloft } from '@shared/balloon';
-import { abime, BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, seraHS, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
+import { abime, BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 import { CAR_OFF, CAR_R, type CarState, makeCar } from '@shared/car';
 import { CAR_SLOTS } from '@shared/proto';
 import { replaceDelay, retireAi } from '@shared/traffic';
@@ -33,14 +33,28 @@ const ct: Contact = { x: 0, y: 0, nx: 1, ny: 0 }, cc: Cote = { lx: 1, ly: 0, bra
 
 /** Choc entre les voitures a et b à la vitesse de rapprochement v (m/s) : dosé à partir de CHOC_V, annoncé aux autres joueurs. */
 export function crash(a: number, b: number, v: number): void {
-  const t = nowMs / 1000;
-  if (!gravite(v) || !boomPair(until, a, b, t)) return;
+  // au dixième, comme dans l'annonce : la même vitesse dose le choc sur ce téléphone, sur le serveur et sur les autres
+  v = Math.round(v * 10) / 10;
+  if (!gravite(v) || !boomLibre(until, a, b, nowMs / 1000)) return;
+  // Deux joueurs dans le même choc : un seul l'annonce (le conducteur de la voiture de plus petit rang), pour qu'une seule vitesse
+  // le dose partout ; l'autre attend son annonce et, sans nouvelles (son téléphone n'a pas vu le contact), finit par annoncer lui-même.
+  const o = !net.online ? -1 : autrui(a) ? a : autrui(b) ? b : -1;
+  if (o >= 0 && !(mode === 'car' && (a === driving || b === driving) && driving < o)) { if (!attente.has(a * 64 + b)) attente.set(a * 64 + b, { a, b, v, t: nowMs }); return; }
+  annonce(a, b, v);
+}
+const ATTENTE_MS = 500;                                       // patience de celui qui n'annonce pas (relais du serveur, retard d'interpolation)
+const attente = new Map<number, { a: number; b: number; v: number; t: number }>();
+const autrui = (i: number) => i < cars.length && cars[i].remote;
+function annonce(a: number, b: number, v: number): void {
+  const t = nowMs / 1000; if (!boomPair(until, a, b, t)) return;
   const c = contact(pos(a)!, offs(a), pos(b)!, offs(b), ct);
-  // Épaves (bit 0 : a, bit 1 : b) : hors ligne je compte moi-même ; en ligne le serveur fait foi (net.onDegats), je prévois son verdict
-  const e = [a, b].reduce((m, i, k) => m | ((net.online ? seraHS(degats, i, v) : abime(degats, i, v, t)) ? 1 << k : 0), 0);
+  // Épaves (bit 0 : a, bit 1 : b) : je compte le choc comme hors ligne, tout de suite (un second choc avant la réponse du serveur
+  // ne refait pas une épave) ; en ligne le serveur fait foi : il confirme ou corrige ce compte (net.onDegats), même s'il refuse l'annonce
+  const e = [a, b].reduce((m, i, k) => m | (abime(degats, i, v, t) ? 1 << k : 0), 0);
   sendBoom(a, b, c.x, c.y, v); choc(a, b, c.x, c.y, c.nx, c.ny, v, e);
 }
 net.onBoom = (a, b, x, y, v, e) => {
+  attente.delete(a * 64 + b); attente.delete(b * 64 + a);
   const p = pos(a), q = pos(b); if (!p || !q || !gravite(v) || !boomPair(until, a, b, nowMs / 1000)) return;
   const c = contact(p, offs(a), q, offs(b), ct); choc(a, b, x, y, c.nx, c.ny, v, e);
 };
@@ -67,6 +81,7 @@ net.onDegats = (l, tout) => {
 };
 /** À chaque pas : le conducteur d'une épave est éjecté (il tombe, puis se relève) ; hors ligne, l'épave est remplacée après son délai. */
 export function stepEpaves(): void {
+  for (const [k, w] of attente) if (nowMs - w.t > ATTENTE_MS) { attente.delete(k); annonce(w.a, w.b, w.v); }
   if (mode === 'car' && horsService(driving)) {
     const i = driving, c = cars[i], [dx, dy] = poserACote(c.s), d = Math.hypot(dx, dy) || 1;
     c.touched = nowMs + TOUCH_MS; knockKey(K_ME, dx / d * 5, dy / d * 5);
@@ -166,4 +181,4 @@ export const chocFx = (x: number, y: number, v: number, niveau: number) => {
   if (niveau === 4) { for (let t = nowMs - 6000; t <= nowMs; t += 1000 / 60) boomFx.epave(-1, x, y, 0, 0, true, 0, t); boomFx.oublie(-1); return; }
   boomFx.contact(x, y, nowMs, Math.min(2, niveau), 1, 0); debris.jet(x, y, 1, 0, 0, 0, v, niveau, [fleetColors[0], fleetColors[1]], nowMs); if (niveau === 3) boomFx.boom(x, y, nowMs); };
 /** Pour les tests : toutes les voitures redeviennent neuves, sur place. */
-export const boomRaz = () => { for (const i of [...degats.keys(), ...touchees.keys()]) neuve(i); until.clear(); };
+export const boomRaz = () => { for (const i of [...degats.keys(), ...touchees.keys()]) neuve(i); until.clear(); attente.clear(); };
