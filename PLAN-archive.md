@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T70 (22 Dec): captures de test hors de Git, `qa/` non suivi.
 - T68 (22 déc.) : Contexte partagé plus léger (CLAUDE.md découpé dans `docs/domaines/`, plan archivé, arriéré trié). Ligne complète dans `PLAN-archive.md`.
 - T59e (21 déc.) : Real domains in `client/src/jeu/`… Ligne complète dans `PLAN-archive.md`.
 - T61 (21 déc.) : Check under 10 minutes: two tiers and impact selection… Ligne complète dans `PLAN-archive.md`.
@@ -79,6 +80,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 22 Dec, T70 fusionnée: les captures de `qa/` sortent de Git (history kept).
 - 22 Dec — builder — T68 on `t68-contexte`: Done, Log and the 17–18 Dec night decisions moved here from PLAN.md, backlog triaged (19 rows closed, 16 shortened, reasons in "Backlog clos"), CLAUDE.md split into `docs/domaines/`.
 
 - 22 Dec — checker-merger — lot 7 merged (T59e, T62a, T62b, T61, T63): T62a's `jeu/` edits re-applied on T59e's layout, `remise.ts` on T59e's layers, T62b's faster `but.test` kept; browser rule checks replaced by T62a/T62b removed from 13 scripts; `--profond` 49/49 (multi green on resume: the first run used a `server.mjs` left mutated by a concurrent `mutants-monde.mjs`), fast tier 3m33s, regression 0.00 against a1891db (`--sans-hd`), mutants-monde 45/45 killed.
@@ -160,6 +162,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T70 | **Test captures out of Git** (owner, 22 Dec: "notre repository se remplit d'images et est très lourd"): `qa/` no longer tracked, history kept. | review | builder | Done on `t70-captures`: tracked files 172.8 → 6.9 MB, `docs.mjs` refuses captures and heavy images and prints the fix, scripts create `qa/` themselves, agent files and CONTRIBUTING follow. Limits: history keeps its weight (light clone advised); branches `claude/t67-chocs`, `claude/explosion-voitures`, `t64e-mosaique`, `t64a-passage` (and the old `claude/exciting-johnson-rqv11r`) still hold captures: squash-merge them (checker-merger step 1). |
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
