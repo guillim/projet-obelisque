@@ -23,7 +23,7 @@ import { carFree, driving, enterCar, exitCar, knockPropBy, mode, myState } from 
 import { grabBalloon, hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, kick, punch, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos, takedown } from './plaquage';
-import { crash, horsService, parkedHit, stepEpaves } from './explosions';
+import { crash, enVrille, horsService, parkedHit, stepEpaves, vrille } from './explosions';
 import { footYaw, setShake, shake } from './rendu';
 import { crowdShown, nowMs } from './boucle';
 
@@ -91,6 +91,7 @@ export function step(): void {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
+    vrille(i, s);   // lacet d'un choc (T67) ; stepCar la sort ensuite de tout obstacle fixe
     stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carOf(i), DT);
     if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
@@ -111,7 +112,7 @@ export function step(): void {
   // Voitures libres (poussées par une autre, ou qui glissent encore) : le mobilier les arrête ou se couche, comme pour la voiture
   // conduite (plus loin) ; rien ne traverse une borne (T21, relecture de D-3)
   for (let i = 0; i < cars.length; i++) if (i !== driving && simulated(i)) {
-    const s = cars[i].s; if (s.vx * s.vx + s.vy * s.vy < 0.01) continue;
+    const s = cars[i].s; if (s.vx * s.vx + s.vy * s.vy < 0.01 && !enVrille(i)) continue;
     carVsProps(s, carCfg, world.props, (k, v) => { knockPropBy(s, k, v); thud(0.5); });
   }
 

@@ -22,6 +22,7 @@ import { addAmbient, AMB_N } from '@shared/ambiance';
 import { PARKED } from '@shared/world';
 import { buildStreetLife } from '../densite';
 import { buildExplosions } from '../explosion';
+import { buildDebris } from '../debris';
 import { buildPeople } from '../people';
 import { cam } from '../tuning';
 import { flap, honk } from '../audio';
@@ -76,7 +77,7 @@ interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: num
 export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0 }));
 export const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
-export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene), boomFx = buildExplosions(scene);
+export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene), boomFx = buildExplosions(scene), debris = buildDebris(scene);
 // Rendu de toutes les voitures (joueurs puis circulation) : deux modèles en alternance, instanciés
 // (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
 export const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];

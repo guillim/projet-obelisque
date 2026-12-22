@@ -1,0 +1,218 @@
+// Débris des chocs entre voitures (T67) : éclats de verre et de plastique, lambeaux de tôle, baguette de pare-chocs, enjoliveur qui
+// roule, panneau qui s'envole. Deux maillages instanciés à réserve fixe (éclats : un triangle ; pièces : quatre formes dans une
+// géométrie, chaque instance n'en garde qu'une), un seul programme, deux appels de dessin au plus et aucun au repos. Comme
+// explosion.ts, tout le mouvement (bonds amortis, roulement, chute en feuille morte, repos au sol) est calculé dans le vertex
+// shader à partir de l'état de naissance : le processeur n'écrit qu'à la naissance. Opaque, sans ombre ni lumière ajoutée.
+// Local à chaque téléphone ; aucune collision avec les voitures ni les personnes ; un débris ne se pose jamais dans un obstacle
+// fixe ni hors de la place (son élan est réduit à la naissance).
+// Aucune roue entière ne part : la voiture garde ses quatre roues à tous ses niveaux de détail, on ne lance que ce qu'elle peut
+// perdre sans que cela se voie sur elle.
+import * as THREE from 'three';
+import { groundSmooth, inWorld, STATICS } from '@shared/world';
+import { SH } from './soleil';
+
+const N_ECLATS = 448, N_GROS = 24, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
+const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
+const K_AIR = 1.6, V_CHUTE = 2.6;                       // feuille morte : freinage de l'air (1/s), vitesse de chute (m/s)
+const K_ROULE = 0.55, V_BASCULE = 0.45, R_ROUE = 0.2;   // enjoliveur : ralentissement (1/s), vitesse où il se couche (m/s), rayon (m)
+const BONDS = 0, FEUILLE = 1, ROULE = 2;
+const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3;
+const FONDU = 1.5;                                      // s : disparition en fin de vie
+
+export interface Debris {
+  /** Débris d'un choc en (x, y), de normale (nx, ny), à la vitesse de rapprochement v ; (ux, uy) : vitesse moyenne des deux
+   *  voitures, qui emporte les débris ; niveau : 1 léger, 2 moyen, 3 épave ; teintes : couleurs des deux voitures. */
+  jet(x: number, y: number, nx: number, ny: number, ux: number, uy: number, v: number, niveau: number, teintes: readonly number[], now: number): void;
+  update(now: number): void;
+  /** Pour les tests : débris en vie, maillages dessinés, points de repos [x, y] des débris en vie. */
+  stats(now: number): { eclats: number; gros: number; dessine: number; repos: [number, number][] };
+}
+
+/** Vrai si un débris peut reposer en (x, y) : dans la place, hors de tout obstacle fixe. */
+export function reposLibre(x: number, y: number): boolean {
+  if (!inWorld(x, y, 0.3)) return false;
+  for (const s of STATICS) if (s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r : Math.abs(x - s.x) < s.hw && Math.abs(y - s.y) < s.hh) return false;
+  return true;
+}
+
+export function buildDebris(scene: THREE.Scene): Debris {
+  const el = Math.hypot(SH.dx, SH.dy), soleil = [-SH.dx / el * 0.866, 0.5, SH.dy / el * 0.866];
+  const uT = { value: 0 };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uT }, side: THREE.DoubleSide,
+    vertexShader: `uniform float uT;
+attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec4 aGenre; attribute vec3 aCoul;
+attribute float aForme; attribute float aPeint; attribute vec3 aTeinte;
+varying vec3 vCol; varying float vFond;
+const float G = ${G.toFixed(1)}, REB = ${REB}, FROT = ${FROT}, GLISSE = ${GLISSE.toFixed(1)}, K_AIR = ${K_AIR}, V_CHUTE = ${V_CHUTE}, K_ROULE = ${K_ROULE};
+const vec3 SOLEIL = vec3( ${soleil.map(v => v.toFixed(4)).join(', ')} );
+mat3 rotX( float a ) { float c = cos( a ), s = sin( a ); return mat3( 1.0, 0.0, 0.0, 0.0, c, s, 0.0, - s, c ); }
+mat3 rotY( float a ) { float c = cos( a ), s = sin( a ); return mat3( c, 0.0, - s, 0.0, 1.0, 0.0, s, 0.0, c ); }
+mat3 rotZ( float a ) { float c = cos( a ), s = sin( a ); return mat3( c, s, 0.0, - s, c, 0.0, 0.0, 0.0, 1.0 ); }
+void main() {
+	float t = uT - aVie.x;
+	if ( t < 0.0 || t >= aVie.y || abs( aForme - aGenre.x ) > 0.5 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
+	float gr = aVie.w, h0 = max( aPos.y - aGenre.z, 0.0 ), brillant = 0.25;
+	vec3 c = vec3( aPos.x, 0.0, aPos.z ); mat3 M;
+	if ( aGenre.y < 0.5 ) {                                                       // bonds amortis, puis glissement et repos à plat
+		float vl = sqrt( aVel.y * aVel.y + 2.0 * G * h0 ), d = ( aVel.y + vl ) / G, tt = t, ph; vec2 vh = aVel.xz;
+		if ( tt < d ) { c.xz += vh * tt; c.y = h0 + aVel.y * tt - 0.5 * G * tt * tt; ph = tt / d; }
+		else {
+			c.xz += vh * d; tt -= d; vl *= REB; vh *= FROT; d = 2.0 * vl / G;
+			if ( tt < d ) { c.xz += vh * tt; c.y = vl * tt - 0.5 * G * tt * tt; ph = 1.0 + tt / d; }
+			else {
+				c.xz += vh * d; tt -= d; vl *= REB; vh *= FROT; d = 2.0 * vl / G;
+				if ( tt < d ) { c.xz += vh * tt; c.y = vl * tt - 0.5 * G * tt * tt; ph = 2.0 + tt / d; }
+				else { c.xz += vh * d + vh * FROT * ( 1.0 - exp( - GLISSE * ( tt - d ) ) ) / GLISSE; ph = 3.0; }
+			}
+		}
+		// un nombre entier de demi-tours par vol : à chaque contact, et au repos, la pièce est à plat
+		float an = 3.14159 * ( floor( 1.5 + gr * 2.5 ) * min( ph, 1.0 ) + clamp( ph - 1.0, 0.0, 1.0 ) + clamp( ph - 2.0, 0.0, 1.0 ) );
+		M = rotY( gr * 40.0 + 2.0 * ph ) * rotX( an ); brillant = aGenre.w;
+	} else if ( aGenre.y < 1.5 ) {                                                // tôle qui s'envole, puis descend en feuille morte
+		float T = aGenre.w, tt = min( t, T ), e = ( 1.0 - exp( - K_AIR * tt ) ) / K_AIR, om = 3.2 + gr * 1.6;
+		float w = smoothstep( 0.3, 1.2, tt ) * ( 1.0 - smoothstep( T - 0.5, T, tt ) );
+		vec2 dir = normalize( aVel.xz + vec2( 1e-4 ) );
+		c.xz += aVel.xz * e + vec2( - dir.y, dir.x ) * 0.55 * sin( om * tt ) * w;
+		c.y = max( h0 + ( aVel.y + V_CHUTE ) * e - V_CHUTE * tt, 0.0 );
+		M = rotY( gr * 40.0 + 1.5 * e ) * rotX( 6.28318 * floor( 1.5 + gr ) * smoothstep( 0.0, 0.5 * T, tt ) + 0.9 * cos( om * tt ) * w );
+	} else {                                                                      // enjoliveur : roule sur un arc, ralentit, puis se couche
+		float T = aGenre.w, s = length( aVel.xz ) * ( 1.0 - exp( - K_ROULE * t ) ) / K_ROULE, cb = ( gr - 0.5 ) * 0.16;
+		cb = abs( cb ) < 0.01 ? 0.01 : cb;
+		float a0 = atan( aVel.z, aVel.x ), r = ${R_ROUE} * aVie.z, b = clamp( ( t - T ) / 0.7, 0.0, 1.0 ); b *= b * 1.5708;
+		c.xz += mat2( cos( a0 ), sin( a0 ), - sin( a0 ), cos( a0 ) ) * ( vec2( sin( cb * s ), 1.0 - cos( cb * s ) ) / cb );
+		c.y = r * cos( b ) + 0.3 * exp( - 3.0 * t ) * abs( sin( 7.0 * t ) );
+		M = rotY( - a0 - cb * s ) * rotX( - b ) * rotZ( - s / r );
+	}
+	vec3 P = c + vec3( 0.0, aGenre.z, 0.0 ) + M * ( position * aVie.z ), n = normalize( M * normal );
+	vec3 vue = normalize( cameraPosition - P ), ns = normalize( n + vec3( fract( gr * 13.7 ) - 0.5, 0.0, fract( gr * 71.3 ) - 0.5 ) * 0.8 );
+	ns *= sign( dot( ns, vue ) );
+	float eclat = pow( max( dot( reflect( - SOLEIL, ns ), vue ), 0.0 ), 24.0 ) * brillant;
+	vCol = mix( aTeinte, aCoul, aPeint ) * ( 0.34 + 0.86 * abs( dot( n, SOLEIL ) ) ) + vec3( 1.4, 1.35, 1.2 ) * eclat;
+	vFond = ( aVie.y - t ) / ${FONDU.toFixed(1)};
+	gl_Position = projectionMatrix * viewMatrix * vec4( P, 1.0 );
+}`,
+    fragmentShader: `varying vec3 vCol; varying float vFond;
+void main() {
+	if ( vFond < 1.0 && fract( dot( floor( gl_FragCoord.xy ), vec2( 0.7548777, 0.5698403 ) ) ) >= vFond ) discard;   // fin de vie : fondu tramé
+	gl_FragColor = vec4( vCol, 1.0 );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+}`,
+  });
+
+  // Géométries, facettes plates. Pièces : l'attribut aForme dit à quelle forme appartient chaque sommet.
+  const geometrie = (tris: number[][], n: number) => {
+    // tris : par triangle, 9 coordonnées, forme, teinte (gris), peint (1 : prend la couleur de la voiture)
+    const pos: number[] = [], nor: number[] = [], forme: number[] = [], peint: number[] = [], teinte: number[] = [];
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const t of tris) {
+      a.set(t[0], t[1], t[2]); b.set(t[3], t[4], t[5]); c.set(t[6], t[7], t[8]); b.sub(a); c.sub(a); b.cross(c).normalize();
+      for (let k = 0; k < 3; k++) { pos.push(t[k * 3], t[k * 3 + 1], t[k * 3 + 2]); nor.push(b.x, b.y, b.z); forme.push(t[9]); teinte.push(t[10], t[10], t[10] * 1.04); peint.push(t[11]); }
+    }
+    const data = new Float32Array(n * PAS).fill(-1e6), buf = new THREE.InstancedInterleavedBuffer(data, PAS); buf.setUsage(THREE.DynamicDrawUsage);
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('aForme', new THREE.Float32BufferAttribute(forme, 1)); g.setAttribute('aPeint', new THREE.Float32BufferAttribute(peint, 1)); g.setAttribute('aTeinte', new THREE.Float32BufferAttribute(teinte, 3));
+    g.setAttribute('aPos', new THREE.InterleavedBufferAttribute(buf, 3, 0)); g.setAttribute('aVel', new THREE.InterleavedBufferAttribute(buf, 3, 3));
+    g.setAttribute('aVie', new THREE.InterleavedBufferAttribute(buf, 4, 6)); g.setAttribute('aGenre', new THREE.InterleavedBufferAttribute(buf, 4, 10)); g.setAttribute('aCoul', new THREE.InterleavedBufferAttribute(buf, 3, 14));
+    g.instanceCount = n;
+    return { data, buf, g };
+  };
+  const pieces: number[][] = [];
+  // enjoliveur : disque dans le plan XY, rayons clairs et sombres pour que sa rotation se lise
+  for (let k = 0; k < 10; k++) {
+    const a0 = k / 10 * 6.2832, a1 = (k + 1) / 10 * 6.2832, x0 = Math.cos(a0) * R_ROUE, y0 = Math.sin(a0) * R_ROUE, x1 = Math.cos(a1) * R_ROUE, y1 = Math.sin(a1) * R_ROUE, e = 0.015;
+    pieces.push([0, 0, e * 1.6, x0, y0, e, x1, y1, e, ENJOLIVEUR, k % 2 ? 0.52 : 0.16, 0], [0, 0, -e, x1, y1, -e, x0, y0, -e, ENJOLIVEUR, 0.05, 0]);
+    pieces.push([x0, y0, e, x0, y0, -e, x1, y1, e, ENJOLIVEUR, 0.3, 0], [x1, y1, e, x0, y0, -e, x1, y1, -e, ENJOLIVEUR, 0.3, 0]);
+  }
+  // baguette de pare-chocs : deux tronçons en léger angle ; le dessous est en plastique nu
+  const boite = (x0: number, x1: number, z0: number, z1: number, hy: number, hz: number) => {
+    const P = (x: number, z: number, sy: number, sz: number) => [x, sy * hy, z + sz * hz];
+    const q = (a: number[], b: number[], c: number[], d: number[], peint: number) => pieces.push([...a, ...b, ...c, BAGUETTE, 0.04, peint], [...a, ...c, ...d, BAGUETTE, 0.04, peint]);
+    q(P(x0, z0, 1, -1), P(x1, z1, 1, -1), P(x1, z1, 1, 1), P(x0, z0, 1, 1), 1); q(P(x0, z0, -1, -1), P(x1, z1, -1, -1), P(x1, z1, -1, 1), P(x0, z0, -1, 1), 0);
+    q(P(x0, z0, -1, -1), P(x1, z1, -1, -1), P(x1, z1, 1, -1), P(x0, z0, 1, -1), 1); q(P(x0, z0, -1, 1), P(x1, z1, -1, 1), P(x1, z1, 1, 1), P(x0, z0, 1, 1), 1);
+    q(P(x0, z0, -1, -1), P(x0, z0, -1, 1), P(x0, z0, 1, 1), P(x0, z0, 1, -1), 0); q(P(x1, z1, -1, -1), P(x1, z1, -1, 1), P(x1, z1, 1, 1), P(x1, z1, 1, -1), 0);
+  };
+  boite(-0.55, 0, 0.05, -0.03, 0.045, 0.07); boite(0, 0.5, -0.03, 0.1, 0.045, 0.07);
+  // panneau de tôle plié en deux pans ; lambeau irrégulier
+  pieces.push([-0.36, 0, -0.26, 0.02, 0, -0.24, 0, 0, 0.25, PANNEAU, 0.3, 1], [-0.36, 0, -0.26, 0, 0, 0.25, -0.33, 0, 0.22, PANNEAU, 0.3, 1],
+    [0.02, 0, -0.24, 0.36, 0.07, -0.2, 0.34, 0.08, 0.24, PANNEAU, 0.3, 1], [0.02, 0, -0.24, 0.34, 0.08, 0.24, 0, 0, 0.25, PANNEAU, 0.3, 1]);
+  pieces.push([-0.16, 0, -0.1, 0.14, 0, -0.12, 0.18, 0.03, 0.06, LAMBEAU, 0.3, 1], [-0.16, 0, -0.1, 0.18, 0.03, 0.06, -0.05, 0.02, 0.11, LAMBEAU, 0.3, 1], [-0.16, 0, -0.1, -0.05, 0.02, 0.11, -0.2, 0, 0.02, LAMBEAU, 0.3, 1]);
+  const E = geometrie([[-0.5, 0, -0.35, 0.55, 0, -0.2, 0.05, 0, 0.5, 0, 1, 1]], N_ECLATS), Gr = geometrie(pieces, N_GROS);
+  const mE = new THREE.Mesh(E.g, mat), mG = new THREE.Mesh(Gr.g, mat);
+  mE.name = 'debris-eclats'; mG.name = 'debris-pieces';
+  for (const m of [mE, mG]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
+
+  const lots = [{ ...E, n: N_ECLATS, pn: 0, fin: -1, sale: false, mesh: mE, repos: new Float32Array(N_ECLATS * 2) }, { ...Gr, n: N_GROS, pn: 0, fin: -1, sale: false, mesh: mG, repos: new Float32Array(N_GROS * 2) }];
+  let epoch = NaN;
+  const sec = (now: number) => { if (epoch !== epoch) epoch = now; return (now - epoch) / 1000; };
+  const R = Math.random, col = new THREE.Color();
+  /** Point de repos [x, y] d'un débris lancé de (x, y, z) à la vitesse (vx, vy, vz), le sol étant à la hauteur `sol` ; T : temps propre au mouvement. */
+  const repos = (mode: number, gr: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, sol: number, o: { x: number; y: number; T: number }) => {
+    const h0 = Math.max(z - sol, 0); o.T = 0;
+    if (mode === BONDS) {
+      const vl = Math.sqrt(vz * vz + 2 * G * h0), f = (vz + vl) / G + FROT * 2 * vl * REB / G + FROT * FROT * 2 * vl * REB * REB / G + FROT ** 3 / GLISSE;
+      o.x = x + vx * f; o.y = y + vy * f;
+    } else if (mode === FEUILLE) {
+      const h = (t: number) => h0 + (vz + V_CHUTE) * (1 - Math.exp(-K_AIR * t)) / K_AIR - V_CHUTE * t;
+      let a = 0, b = 0.5; while (h(b) > 0 && b < 60) b *= 2;
+      for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (h(m) > 0) a = m; else b = m; }
+      const e = (1 - Math.exp(-K_AIR * b)) / K_AIR; o.T = b; o.x = x + vx * e; o.y = y + vy * e;
+    } else {
+      const v0 = Math.hypot(vx, vy), s = v0 / K_ROULE, c0 = (gr - 0.5) * 0.16, cb = Math.abs(c0) < 0.01 ? 0.01 : c0, a0 = Math.atan2(-vy, vx), lx = Math.sin(cb * s) / cb, lz = (1 - Math.cos(cb * s)) / cb;
+      o.T = Math.log(Math.max(v0, V_BASCULE * 1.01) / V_BASCULE) / K_ROULE; o.x = x + Math.cos(a0) * lx - Math.sin(a0) * lz; o.y = y - (Math.sin(a0) * lx + Math.cos(a0) * lz);
+    }
+    return o;
+  };
+  const rp = { x: 0, y: 0, T: 0 };
+  /** Naissance d'un débris. levee : hauteur de repos au-dessus du sol ; brillant : reflet du soleil (bonds seulement). */
+  const emet = (lot: typeof lots[number], now: number, forme: number, mode: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, taille: number, r: number, g: number, b: number, levee: number, brillant: number) => {
+    const gr = R(), t = sec(now), vie = 22 + R() * 8, z0 = groundSmooth(x, y) + z;
+    // jamais de repos dans un obstacle fixe ni hors de la place : l'élan est réduit jusqu'à tomber en terrain libre
+    let sol = groundSmooth(x, y);
+    for (let k = 0; k < 5; k++) {
+      repos(mode, gr, x, y, z0, vx, vy, vz, sol, rp); sol = groundSmooth(rp.x, rp.y); repos(mode, gr, x, y, z0, vx, vy, vz, sol, rp);
+      if (reposLibre(rp.x, rp.y)) break;
+      vx *= 0.5; vy *= 0.5;
+    }
+    const i = lot.pn++ % lot.n, o = i * PAS, d = lot.data;
+    d[o] = x; d[o + 1] = z0; d[o + 2] = -y; d[o + 3] = vx; d[o + 4] = vz; d[o + 5] = -vy;
+    d[o + 6] = t; d[o + 7] = vie; d[o + 8] = taille; d[o + 9] = gr; d[o + 10] = forme; d[o + 11] = mode; d[o + 12] = sol + levee; d[o + 13] = mode === BONDS ? brillant : rp.T;
+    d[o + 14] = r; d[o + 15] = g; d[o + 16] = b; lot.repos[i * 2] = rp.x; lot.repos[i * 2 + 1] = rp.y;
+    if (t + vie > lot.fin) lot.fin = t + vie; lot.sale = true;
+  };
+  return {
+    jet(x, y, nx, ny, ux, uy, v, niveau, teintes, now) {
+      const a = Math.max(0, Math.min(1, (v - 3) / 25)), tx = -ny, ty = nx, [le, lg] = lots;
+      // éventail de part et d'autre du choc, le long de la tangente ; (ux, uy) emporte le tout
+      const dir = (ouv: number, vit: number, o: { vx: number; vy: number }) => { const c = (R() < 0.5 ? -1 : 1) * Math.cos(ouv), s = Math.sin(ouv); o.vx = (tx * c + nx * s) * vit + ux * 0.5; o.vy = (ty * c + ny * s) * vit + uy * 0.5; return o; };
+      const w = { vx: 0, vy: 0 }, peint = () => col.setHex(teintes[R() < 0.5 ? 0 : 1]).multiplyScalar(0.6);   // tôle froissée, salie : plus sombre que la caisse
+      const nE = niveau === 1 ? 12 : niveau === 2 ? Math.round(40 + 70 * a) : 200;
+      for (let i = 0; i < nE; i++) {
+        dir((R() - 0.5) * 1.9, Math.min(7, v * (0.06 + 0.4 * R() * R())) + 0.4, w);
+        const k = R(), j = (R() - 0.5) * 0.7, z = 0.25 + R() * 0.7, vz = 1.2 + R() * Math.min(6, 1.5 + 0.22 * v);
+        if (k < 0.45) emet(le, now, 0, BONDS, x + tx * j, y + ty * j, z, w.vx, w.vy, vz, 0.04 + R() * 0.05, 0.72, 0.8, 0.78, 0.012, 1);        // verre
+        else if (k < 0.85) emet(le, now, 0, BONDS, x + tx * j, y + ty * j, z, w.vx, w.vy, vz, 0.05 + R() * 0.08, 0.025, 0.025, 0.03, 0.012, 0.12);   // plastique sombre
+        else { peint(); emet(le, now, 0, BONDS, x + tx * j, y + ty * j, z, w.vx, w.vy, vz, 0.04 + R() * 0.05, col.r, col.g, col.b, 0.012, 0.3); }      // écaille de peinture
+      }
+      if (niveau < 2) return;
+      const nL = niveau === 3 ? 3 : a > 0.35 ? 2 : 1;
+      for (let i = 0; i < nL; i++) { dir((R() - 0.5) * 1.6, 2 + R() * 3 + 0.1 * v, w); peint(); emet(lg, now, LAMBEAU, BONDS, x, y, 0.5 + R() * 0.4, w.vx, w.vy, 2.5 + R() * 3, 0.8 + R() * 0.6, col.r, col.g, col.b, 0.02, 0.3); }
+      if (niveau === 3 || a > 0.15) { dir((R() - 0.5) * 1.2, 2 + R() * 2.5, w); peint(); emet(lg, now, BAGUETTE, BONDS, x, y, 0.45, w.vx, w.vy, 2 + R() * 2, 0.9 + R() * 0.3, col.r, col.g, col.b, 0.05, 0.2); }
+      if (niveau === 3 || a > 0.25) { dir((R() - 0.5) * 1.0, Math.min(9, 3 + R() * 3 + 0.15 * v), w); emet(lg, now, ENJOLIVEUR, ROULE, x, y, 0, w.vx, w.vy, 0, 1, 0, 0, 0, 0.02, 0); }
+      if (niveau === 3 || a > 0.6) { dir((R() - 0.5) * 1.4, 1.5 + R() * 2.5, w); peint(); emet(lg, now, PANNEAU, FEUILLE, x, y, 0.9, w.vx, w.vy, niveau === 3 ? 9 + R() * 2.5 : 6 + R() * 1.5, 0.7 + R() * 0.3, col.r, col.g, col.b, 0.02, 0); }
+    },
+    update(now) {
+      const t = sec(now);
+      if (t < uT.value - 0.5) for (const l of lots) { for (let o = 7; o < l.data.length; o += PAS) l.data[o] = 0; l.fin = -1; l.sale = true; }   // horloge revenue en arrière (tests) : tout disparaît
+      uT.value = t;
+      for (const l of lots) { l.mesh.visible = t < l.fin; if (l.sale) { l.sale = false; l.buf.needsUpdate = true; } }
+    },
+    stats(now) {
+      const t = sec(now), n = [0, 0], out: [number, number][] = [];
+      lots.forEach((l, k) => { for (let i = 0; i < l.n; i++) { const o = i * PAS; if (t >= l.data[o + 6] - 1e-3 && t < l.data[o + 6] + l.data[o + 7]) { n[k]++; out.push([l.repos[i * 2], l.repos[i * 2 + 1]]); } } });
+      return { eclats: n[0], gros: n[1], dessine: lots.filter(l => l.mesh.visible).length, repos: out };
+    },
+  };
+}

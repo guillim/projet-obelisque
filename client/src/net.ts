@@ -31,7 +31,7 @@ export const net = {
   onBalloonNo: (_i: number, _pi: number) => { /* remplacé par le jeu */ },
   onBalloons: (_l: number[]) => { /* remplacé par le jeu */ },
   /** Explosion annoncée par un autre joueur : voitures a et b (indices de la flotte), en (x, y). */
-  onBoom: (_a: number, _b: number, _x: number, _y: number) => { /* remplacé par le jeu */ },
+  onBoom: (_a: number, _b: number, _x: number, _y: number, _v: number, _e: number) => { /* remplacé par le jeu */ },
   /** Dégâts des voitures d'après le serveur : [rang, chocs encaissés] ; tout : état complet. */
   onDegats: (_l: [number, number][], _tout: boolean) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
@@ -71,7 +71,7 @@ function open(): void {
       case 'takeno': net.onTakeNo(); break;
       case 'choke': net.onChoke(msg.from); break;
       case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
-      case 'boom': net.onBoom(msg.a, msg.b, msg.x, msg.y); break;
+      case 'boom': net.onBoom(msg.a, msg.b, msg.x, msg.y, +msg.v || 0, msg.e | 0); break;
       case 'deg': net.onDegats(msg.l, !!msg.tout); break;
       case 'emote': net.onEmote(msg.from, msg.e); break;
       case 'npc': net.onNpc(msg.from, msg.i, msg.k, msg.c ?? 0, msg.r ?? 0, msg.x, msg.y, msg.h); break;

@@ -72,6 +72,16 @@ export function thud(volume = 1): void {
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
 }
 
+// Tôle froissée d'un choc entre voitures : bruit bref et mat dont le filtre descend ; volume de 0 à 1.
+export function tole(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.3), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(260, t + 0.22); g.gain.value = 0.8 * volume;
+  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+}
+
 // Explosion : claquement, grondement (bruit dont le filtre se ferme) et coup grave ; volume de 0 à 1.
 export function boom(volume = 1): void {
   if (!ctx || volume <= 0.02) return;

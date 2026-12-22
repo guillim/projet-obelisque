@@ -1,13 +1,15 @@
-// Explosion quand une voiture en heurte une autre (règles : shared/explosion.ts, rendu : ../explosion.ts).
+// Chocs entre voitures (règles : shared/explosion.ts ; particules : ../explosion.ts ; débris : ../debris.ts).
+// Un choc est dosé par sa vitesse de rapprochement (léger, moyen) ; la boule de feu, le souffle, la suie et le grand bruit
+// n'arrivent que lorsqu'une voiture devient une épave (T67).
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
-import { ai, AI_N, boomFx, cars, carSrc, fleet, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
+import { ai, AI_N, boomFx, cars, carSrc, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
 import { aloft } from '@shared/balloon';
-import { abime, BOOM_CAR_V, BOOM_HOLD, BOOM_V, blastAt, boomPair, type Degats, estHS, HOP_S, HS_S, hopAt, IMPACTS_HS, SOOT_FADE, SOOT_S, sootAt, suitDegats } from '@shared/explosion';
+import { abime, BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, seraHS, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 import { CAR_OFF, CAR_R, type CarState, makeCar } from '@shared/car';
 import { CAR_SLOTS } from '@shared/proto';
 import { replaceDelay, retireAi } from '@shared/traffic';
 import { PARKED_OFF, PARKED_R } from '@shared/world';
-import { boom as sonBoom } from '../audio';
+import { boom as sonBoom, thud, tole } from '../audio';
 import { net, sendBoom } from '../net';
 import { K_ME } from './coups';
 import { knockKey } from './plaquage';
@@ -16,18 +18,35 @@ import { simulated } from './pnj';
 import { setShake, shake } from './rendu';
 import { nowMs } from './boucle';
 
+interface Touchee { t0: number; v: number; lx: number; ly: number; genre: number; alea: number; pose: Secousse; de: Secousse | null }   // de : pose quittée, si elle bougeait encore
+const REPRISE = 0.25;                                         // s : fondu de la pose quittée quand un nouveau choc arrive en plein mouvement
 const until = new Map<number, number>();                      // fin du délai de chaque voiture (s)
-const touchees = new Map<number, { t0: number; fume: number; sens: number }>();   // voitures qui sautent, noircies : instant (ms), prochaine bouffée, côté du roulis
+const touchees = new Map<number, Touchee>();                  // voitures heurtées, encore en mouvement : instant (ms), vitesse, côté touché
+const vrilles = new Map<number, { w: number }>();             // lacet en cours des voitures que ce téléphone simule (rad/s)
+const eclatees = new Map<number, number>();                   // épaves dont l'explosion a été montrée : instant (ms)
+let nBoum = 0;                                                // explosions montrées (tests)
 const pos = (i: number): { x: number; y: number; h: number } | undefined => i < cars.length ? cars[i]?.s : i < cars.length + AI_N ? ai[i - cars.length]?.st : parked[i - cars.length - AI_N];
+const OFF_CAR = [CAR_OFF, -CAR_OFF], OFF_GAREE = [PARKED_OFF, 0, -PARKED_OFF];
+const offs = (i: number) => (i < cars.length + AI_N ? OFF_CAR : OFF_GAREE);
+const vit = (i: number) => (i < cars.length ? cars[i].s : i < cars.length + AI_N ? ai[i - cars.length].st : null);
+const ct: Contact = { x: 0, y: 0, nx: 1, ny: 0 }, cc: Cote = { lx: 1, ly: 0, bras: 0 };
 
-/** Choc entre les voitures a et b à la vitesse de rapprochement v (m/s) : explosion au-delà de BOOM_V, annoncée aux autres joueurs. */
+/** Choc entre les voitures a et b à la vitesse de rapprochement v (m/s) : dosé à partir de CHOC_V, annoncé aux autres joueurs. */
 export function crash(a: number, b: number, v: number): void {
-  if (v < BOOM_V || !boomPair(until, a, b, nowMs / 1000)) return;
-  const p = pos(a)!, q = pos(b)!, x = (p.x + q.x) / 2, y = (p.y + q.y) / 2;
-  sendBoom(a, b, x, y, v); explode(a, b, x, y);
-  if (!net.online) for (const i of [a, b]) abime(degats, i, v, nowMs / 1000);   // en ligne, le serveur compte (net.onDegats)
+  const t = nowMs / 1000;
+  if (!gravite(v) || !boomPair(until, a, b, t)) return;
+  const c = contact(pos(a)!, offs(a), pos(b)!, offs(b), ct);
+  // Épaves (bit 0 : a, bit 1 : b) : hors ligne je compte moi-même ; en ligne le serveur fait foi (net.onDegats), je prévois son verdict
+  const e = [a, b].reduce((m, i, k) => m | ((net.online ? seraHS(degats, i, v) : abime(degats, i, v, t)) ? 1 << k : 0), 0);
+  sendBoom(a, b, c.x, c.y, v); choc(a, b, c.x, c.y, c.nx, c.ny, v, e);
 }
-net.onBoom = (a, b, x, y) => { if (pos(a) && pos(b) && boomPair(until, a, b, nowMs / 1000)) explode(a, b, x, y); };
+net.onBoom = (a, b, x, y, v, e) => {
+  const p = pos(a), q = pos(b); if (!p || !q || !gravite(v) || !boomPair(until, a, b, nowMs / 1000)) return;
+  const c = contact(p, offs(a), q, offs(b), ct); choc(a, b, x, y, c.nx, c.ny, v, e);
+};
+/** À chaque pas d'une voiture que je simule, avant stepCar : le lacet que lui a donné un choc. */
+export function vrille(i: number, s: CarState): void { const w = vrilles.get(i); if (w && !stepVrille(w, s, DT)) vrilles.delete(i); }
+export const enVrille = (i: number) => vrilles.has(i);
 
 // Dégâts et épaves : trois chocs, ou un seul à très haute vitesse. Hors ligne je compte moi-même ; en ligne, le serveur fait foi.
 const degats: Degats = new Map();
@@ -37,11 +56,16 @@ export const horsService = (i: number) => estHS(degats, i);
 export const prendDegats = (de: number, vers: number) => suitDegats(degats, de, vers);
 function neuve(i: number): void {
   if (estHS(degats, i)) { const p = pos(i); if (p) for (let n = 0; n < 6; n++) boomFx.smoke(p.x, p.y, nowMs); }
-  degats.delete(i); fumeHS.delete(i); feux.delete(i); touchees.delete(i); fleet.boum(i, 0, 0, 0);
+  degats.delete(i); fumeHS.delete(i); feux.delete(i); touchees.delete(i); vrilles.delete(i); eclatees.delete(i); fleet.boum(i, null, 0);
 }
 net.onDegats = (l, tout) => {
   if (tout) for (const i of [...degats.keys()]) neuve(i);
-  for (const [i, n] of l) if (n > 0) degats.set(i, { n, fin: n >= IMPACTS_HS ? nowMs / 1000 + HS_S : Infinity }); else neuve(i);
+  for (const [i, n] of l) {
+    if (n <= 0) { neuve(i); continue; }
+    const hs = n >= IMPACTS_HS && !estHS(degats, i), p = pos(i);
+    degats.set(i, { n, fin: n >= IMPACTS_HS ? nowMs / 1000 + HS_S : Infinity });
+    if (hs && !tout && p && nowMs - (eclatees.get(i) ?? -1e9) > 1500) { eclatees.set(i, nowMs); explosion(p.x, p.y); }   // épave que je n'avais pas prévue
+  }
 };
 /** À chaque pas : le conducteur d'une épave est éjecté (il tombe, puis se relève) ; hors ligne, l'épave est remplacée après son délai. */
 export function stepEpaves(): void {
@@ -62,18 +86,35 @@ export function stepEpaves(): void {
   }
 }
 
-function explode(a: number, b: number, x: number, y: number): void {
-  const me = mode === 'car' ? cars[driving].s : walker, d = Math.hypot(x - me.x, y - me.y);
-  boomFx.boom(x, y, nowMs); sonBoom(1 / (1 + (d / 25) ** 2)); setShake(Math.max(shake, 1 - d / 40));
-  for (const i of [a, b]) {
-    touchees.set(i, { t0: nowMs, fume: nowMs + 500, sens: i === a ? 1 : -1 });
-    const k = i - cars.length;
-    if (k >= 0) { if (k < AI_N && ai[k].gone === 0) { ai[k].v = 0; ai[k].hold = Math.max(ai[k].hold, BOOM_HOLD); } continue; }   // garée : fixe
-    if (!simulated(i)) continue;                              // conduite ou poussée par un autre : c'est son téléphone qui l'écarte
-    const s = cars[i].s, dx = s.x - x, dy = s.y - y, n = Math.hypot(dx, dy) || 1;
-    s.vx += dx / n * BOOM_CAR_V; s.vy += dy / n * BOOM_CAR_V;
+/** Le choc, montré de la même façon par tous les téléphones : effets selon la gravité, mouvement des deux voitures, lacet de
+ *  celles que je simule ; e : voitures qui deviennent des épaves (bit 0 : a, bit 1 : b), d'où une seule explosion. */
+function choc(a: number, b: number, x: number, y: number, nx: number, ny: number, v: number, e: number): void {
+  const me = mode === 'car' ? cars[driving].s : walker, d = Math.hypot(x - me.x, y - me.y), fort = gravite(v) === 2, att = 1 / (1 + (d / 25) ** 2);
+  const va = vit(a), vb = vit(b), k = va && vb ? 0.5 : 0;     // une voiture fixe renvoie l'autre : rien n'emporte les débris
+  boomFx.contact(x, y, nowMs, fort ? 2 : 1, nx, ny);
+  debris.jet(x, y, nx, ny, k * ((va?.vx ?? 0) + (vb?.vx ?? 0)), k * ((va?.vy ?? 0) + (vb?.vy ?? 0)), v, e ? 3 : fort ? 2 : 1, [fleetColors[a], fleetColors[b]], nowMs);
+  thud(att * (fort ? 1 : 0.5)); tole(att * (fort ? 1 : 0.45));
+  setShake(Math.max(shake, (fort ? 0.3 + Math.min(0.3, v / 80) : 0.2) * Math.max(0, 1 - d / 30)));
+  [a, b].forEach((i, n) => {
+    const hs = (e >> n & 1) === 1, sg = n ? -1 : 1, c = cote(pos(i)!, x, y, nx * sg, ny * sg, cc), q = i - cars.length;
+    // seule une voiture partagée se déplace vraiment sous le choc : elle seule peut partir en tonneau, heurtée de côté à très haute vitesse
+    const genre = !hs ? CHOC : q < 0 && v >= BOOM_HS_V && Math.abs(c.ly) >= 0.5 ? TONNEAU : EPAVE;
+    // un tonneau en cours va à son terme ; sinon le nouveau mouvement part de la pose où le choc trouve la voiture
+    const av = touchees.get(i);
+    if (!(av && av.pose.tonneau)) touchees.set(i, { t0: nowMs, v, lx: c.lx, ly: c.ly, genre, alea: Math.random(), pose: { z: 0, rx: 0, rz: 0, cx: 0, cz: 0, tonneau: false }, de: av ? { ...av.pose } : null });
+    if (hs) eclatees.set(i, nowMs);
+    if (q >= 0) { if (q < AI_N && ai[q].gone === 0) { if (fort) ai[q].v = 0; ai[q].hold = Math.max(ai[q].hold, fort ? BOOM_HOLD : CHOC_HOLD); } return; }   // garée : fixe
+    if (!simulated(i)) return;                                // conduite ou poussée par un autre : c'est son téléphone qui la fait pivoter
+    vrilles.set(i, { w: lacet(v, c.bras, hs) });
+    if (hs) { const s = cars[i].s, dx = s.x - x, dy = s.y - y, l = Math.hypot(dx, dy) || 1; s.vx += dx / l * BOOM_CAR_V; s.vy += dy / l * BOOM_CAR_V; }
     if (net.online && i !== driving) cars[i].touched = nowMs + TOUCH_MS;
-  }
+  });
+  if (e) explosion(x, y);
+}
+/** Explosion d'une épave : boule de feu, grand bruit, secousse, souffle sur les personnes à pied. */
+function explosion(x: number, y: number): void {
+  const me = mode === 'car' ? cars[driving].s : walker, d = Math.hypot(x - me.x, y - me.y);
+  nBoum++; boomFx.boom(x, y, nowMs); sonBoom(1 / (1 + (d / 25) ** 2)); setShake(Math.max(shake, 1 - d / 40));
   // Souffle : même règle pour tous à pied (moi, promeneurs ; un autre joueur se l'applique sur son téléphone)
   if (mode === 'foot' && meBody.down <= 0 && !aloft(meBody.fly)) { const v = blastAt(x, y, walker.x, walker.y); if (v) knockKey(K_ME, v[0], v[1]); }
   for (let i = 0; i < PED_N; i++) {
@@ -100,25 +141,28 @@ function bruler(i: number, p: { x: number; y: number; h: number }, pas: number):
   const d = fleetModels[i] === 2 ? -1.1 : 1.35; f.t = nowMs + pas;
   boomFx.flamme(p.x + Math.cos(p.h) * d, p.y + Math.sin(p.h) * d, nowMs, f.n++ % 4 === 0);
 }
-/** À chaque image, après fleet.set : saut, suie et fumée des voitures touchées. */
+/** À chaque image, après fleet.set : mouvement des voitures heurtées, épaves qui fument et brûlent, débris. */
 export function renderExplosions(): void {
   for (const [i, e] of touchees) {
-    const t = (nowMs - e.t0) / 1000, p = pos(i);
-    if (t < 0 || t >= SOOT_S + SOOT_FADE || !p) { fleet.boum(i, 0, 0, horsService(i) ? 2 : 0); touchees.delete(i); continue; }
-    fleet.boum(i, hopAt(t), t < HOP_S ? Math.sin(t / HOP_S * Math.PI) * 0.4 * e.sens : 0, horsService(i) ? 2 : sootAt(t));
-    if (t < 6 && nowMs >= e.fume) { e.fume = nowMs + 200; boomFx.smoke(p.x, p.y, nowMs, t < 3); }
-    if (t > 0.6 && t < 3.5) bruler(i, p, 90);                  // elle flambe un moment
+    const t = (nowMs - e.t0) / 1000;
+    if (t < 0 || t >= SECOUSSE_S || !pos(i)) { fleet.boum(i, null, horsService(i) ? 2 : 0); touchees.delete(i); continue; }
+    const p = secousse(t, e.v, e.lx, e.ly, e.genre, e.alea, e.pose), d = e.de;
+    if (d && t < REPRISE) { const k = 1 - t / REPRISE, f = k * k * (3 - 2 * k); p.z += d.z * f; p.rx += d.rx * f; p.rz += d.rz * f; p.cx += d.cx * f; p.cz += d.cz * f; }
+    fleet.boum(i, p, horsService(i) ? 2 : 0);
   }
   // Épave : noire, en feu, colonne de fumée jusqu'à son remplacement ; à un choc de l'épave, un filet de fumée prévient
   for (const [i, e] of degats) {
     const hs = e.n >= IMPACTS_HS, p = pos(i); if (!p || e.n < IMPACTS_HS - 1) continue;
-    if (hs && !touchees.has(i)) fleet.boum(i, 0, 0, 2);
+    if (hs && !touchees.has(i)) fleet.boum(i, null, 2);
     if (nowMs >= (fumeHS.get(i) ?? 0)) { fumeHS.set(i, nowMs + (hs ? 170 : 450)); boomFx.smoke(p.x, p.y, nowMs, hs); }
     if (hs) bruler(i, p, 80);
   }
-  boomFx.update(nowMs);
+  boomFx.update(nowMs); debris.update(nowMs);
 }
-/** Pour les tests : voitures sautées ou noircies, avec leur âge (s). */
-export const boomEtat = () => ({ ...boomFx.stats(nowMs), voitures: [...touchees].map(([i, e]) => ({ i, t: (nowMs - e.t0) / 1000 })), degats: [...degats].map(([i, e]) => [i, e.n]) });
+/** Pour les tests : particules, voitures heurtées (âge en s, genre, pose courante), dégâts, lacets en cours, débris. */
+export const boomEtat = () => ({ ...boomFx.stats(nowMs), voitures: [...touchees].map(([i, e]) => ({ i, t: (nowMs - e.t0) / 1000, genre: e.genre, v: e.v, ...e.pose })), degats: [...degats].map(([i, e]) => [i, e.n]),
+  vrilles: [...vrilles].map(([i, e]) => [i, e.w]), explosions: nBoum, debris: debris.stats(nowMs) });
+/** Pour les tests et la mesure du temps d'image : les effets d'un choc en (x, y), sans voiture. */
+export const chocFx = (x: number, y: number, v: number, niveau: number) => { boomFx.contact(x, y, nowMs, Math.min(2, niveau), 1, 0); debris.jet(x, y, 1, 0, 0, 0, v, niveau, [fleetColors[0], fleetColors[1]], nowMs); if (niveau === 3) boomFx.boom(x, y, nowMs); };
 /** Pour les tests : toutes les voitures redeviennent neuves, sur place. */
 export const boomRaz = () => { for (const i of [...degats.keys()]) neuve(i); };

@@ -17,6 +17,7 @@ import { detailsHD, feuxProches, wheelHD } from './cars-hd';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { groundSmooth } from '@shared/world';
+import type { Secousse } from '@shared/explosion';
 
 export type V3 = [number, number, number];
 export type Keys = [number, number][];
@@ -551,8 +552,8 @@ export interface Fleet {
   // steer : braquage (estimé du lacet si absent) ; roll, pitch : caisse. La vitesse (rotation des roues, feux stop) est déduite des positions.
   set(i: number, x: number, y: number, h: number, steer?: number, roll?: number, pitch?: number): void;
   commit(dt: number): void;
-  /** voiture prise dans une explosion : hauteur du saut (m), roulis de toute la voiture (rad), suie (0 propre à 1 noire ; 2 : épave, calcinée et mate, feux éteints) */
-  boum(i: number, z: number, roulis: number, suie: number): void;
+  /** voiture heurtée (T67) : mouvement de toute la voiture et de sa caisse (`secousse`, null au repos) ; suie : 0 propre, 2 épave (calcinée et mate, feux éteints) */
+  boum(i: number, s: Secousse | null, suie: number): void;
   /** niveau de détail affiché à la dernière image : 3 détaillé (T47), 2 proche, 1 intermédiaire, 0 lointain */
   lod(i: number): number;
   /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
@@ -634,7 +635,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace)
 
-  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rz: 0, suie: 0 }));
+  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
@@ -671,9 +672,14 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       const gFR = gc[0], gFL = gc[1], gRR = gc[2], gRL = gc[3];
       const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR)) / 4 / w;
       p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one); solM.copy(base);   // solM : au sol, pour les ombres
-      if (c.z > 0) { p.set(0, c.z, 0); q.setFromEuler(e.set(c.rz, 0, 0)); base.multiply(tmp.compose(p, q, one)); }   // explosion : la voiture entière saute, roues comprises
-      p.set(0, 0, 0); q.setFromEuler(e.set(c.roll + gr, 0, c.pitch + gp)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
-      col.setHex(colors[i]); if (c.suie > 1) col.setRGB(-0.02, 0.017, 0.015); else if (c.suie > 0) col.multiplyScalar(1 - 0.95 * c.suie);   // rouge négatif : épave (voir `vernis`)
+      if (c.z > 0 || c.rx !== 0 || c.rz !== 0) {
+        // choc (T67) : la voiture entière, roues comprises, se lève en pivotant sur la ligne des roues restées au sol (l'essieu
+        // avant quand l'arrière se lève, les roues du côté opposé au choc), ou autour du centre de la caisse pendant un tonneau
+        q.setFromEuler(e.set(c.rx, 0, c.rz)); sz.set(c.ton ? 0 : c.rz < 0 ? sp.axF : sp.axR, c.ton ? 0.62 : 0, c.ton ? 0 : c.rx > 0 ? sp.wz : -sp.wz);
+        p.copy(sz).applyQuaternion(q).negate().add(sz); p.y += c.z; base.multiply(tmp.compose(p, q, one));
+      }
+      p.set(0, 0, 0); q.setFromEuler(e.set(c.roll + gr + c.cx, 0, c.pitch + gp + c.cz)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
+      col.setHex(colors[i]); if (c.suie > 1) col.setRGB(-0.02, 0.017, 0.015);   // rouge négatif : épave (voir `vernis`)
       if (isNear) {
         nearN++; const k = mm.paint.count++;
         mm.glass.count++; mm.lamps.count++;
@@ -706,7 +712,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   return {
     lod: i => st[i].hd ? 3 : st[i].lod, suivie(i) { suivie = i; },
     set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; },
-    boum(i, z, roulis, suie) { const c = st[i]; c.z = z; c.rz = roulis; c.suie = suie; },
+    boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; },
     commit(dt) {
       for (let i = 0; i < n; i++) {
         const c = st[i], sp = M[models[i]].spec;

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { PARKED, WORLD } from '../shared/world';
-import { abime, BOOM_CD_NET, BOOM_HOLD, boomPair, estHS, suitDegats, type Degats } from '../shared/explosion';
+import { abime, BOOM_CD_NET, BOOM_HOLD, boomPair, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ } from '../shared/proto';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
@@ -293,19 +293,22 @@ function onMessage(room: Room, p: Player, raw: string): void {
       break;
     }
     case 'boom': {
-      // Une voiture en a heurté une autre (détecté par le téléphone du conducteur) : relayé aux autres, près de lui seulement et à cadence bornée.
-      // Une voiture automatique touchée s'arrête aussi ici, la circulation des téléphones suivant celle du serveur.
+      // Une voiture en a heurté une autre (détecté par le téléphone du conducteur) : relayé aux autres, près de lui seulement et à cadence bornée,
+      // avec la vitesse de rapprochement v (bornée ici : elle dose le choc sur tous les téléphones) et e, les voitures devenues des épaves
+      // (bit 0 : a, bit 1 : b), que seul le serveur décide. Une voiture automatique touchée s'arrête aussi ici, la circulation des téléphones suivant celle du serveur.
       const now = Date.now(), nc = room.cars.length, na = room.ai.length, max = nc + na + PARKED.length - 1;
-      const a = num(msg.a, 0, max, -1) | 0, b = num(msg.b, 0, max, -1) | 0, x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
-      if (!p.ready || p.m !== 1 || a < 0 || b < 0 || a === b || now < p.boomCd || Math.hypot(x - p.x, y - p.y) > 14) return;
+      const a = num(msg.a, 0, max, -1) | 0, b = num(msg.b, 0, max, -1) | 0, x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH), v = num(msg.v, 0, 120);
+      if (!gravite(v) || !p.ready || p.m !== 1 || a < 0 || b < 0 || a === b || now < p.boomCd || Math.hypot(x - p.x, y - p.y) > 14) return;
       p.boomCd = now + BOOM_CD_NET * 1000;
       if (!boomPair(room.boomFin, a, b, now / 1000 + 0.3)) return;                  // choc frontal annoncé par les deux conducteurs : compté une fois
-      for (const i of [a, b]) { const c = room.ai[i - nc]; if (c && c.gone === 0 && Math.hypot(c.st.x - x, c.st.y - y) < 14) { c.v = 0; c.hold = Math.max(c.hold, BOOM_HOLD); } }
-      for (const q of room.players.values()) if (q !== p) send(q, { t: 'boom', a, b, x, y });
-      const v = num(msg.v, 0, 120);
-      for (const i of [a, b]) if (abime(room.deg, i, v, now / 1000) && i < nc && room.cars[i].owner !== -1) {   // épave : plus personne au volant
-        const q = room.players.get(room.cars[i].owner); room.cars[i].owner = -1; if (q) { q.car = -1; q.m = 0; }
-      }
+      for (const i of [a, b]) { const c = room.ai[i - nc]; if (c && c.gone === 0 && Math.hypot(c.st.x - x, c.st.y - y) < 14) { const fort = v >= CHOC_FORT_V; if (fort) c.v = 0; c.hold = Math.max(c.hold, fort ? BOOM_HOLD : CHOC_HOLD); } }
+      let e = 0;
+      [a, b].forEach((i, k) => {
+        if (!abime(room.deg, i, v, now / 1000)) return;
+        e |= 1 << k;
+        if (i < nc && room.cars[i].owner !== -1) { const q = room.players.get(room.cars[i].owner); room.cars[i].owner = -1; if (q) { q.car = -1; q.m = 0; } }   // épave : plus personne au volant
+      });
+      for (const q of room.players.values()) if (q !== p) send(q, { t: 'boom', a, b, x, y, v, e });
       broadcast(room, { t: 'deg', l: [a, b].map(i => [i, room.deg.get(i)!.n]) });
       break;
     }
