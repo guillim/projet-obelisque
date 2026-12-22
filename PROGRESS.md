@@ -1891,11 +1891,11 @@ L'hébergeur d'artefacts refuse `.ktx2` et toute extension hors de sa liste (ess
 
 **Fusion de l'intégration (618d479, T39 densité) dans la branche** — conflits dans `cars.ts` (choix du niveau) et `main.ts` (crochets de test), résolus en gardant les deux : une voiture garée ne prend une place détaillée qu'au niveau proche (moins de 9 m, `STILL_NEAR`). Sur l'arbre fusionné, machine chargée par d'autres agents : `npm run check -- --fast` OK (vitest 180/180, page 2 471 929 octets), puis les étapes `cars`, `voitures`, `t47` (8/8 ; caméra de conduite : 111 appels, 237 231 triangles), `reflets` et `densite` (23 contrôles) passent. La suite complète n'a pas été relancée après cette fusion ; le temps d'image n'a pas été remesuré sur l'arbre fusionné.
 
-**Limites, non vérifié** — rien sur un vrai iPhone (ni le coût du matériau à attribut, ni le rendu des chromes). À la caméra de conduite la voiture fait environ 70 px de large : le gain s'y réduit aux sièges vus par le toit et la lunette, à l'essuie-glace, aux joints, joncs, catadioptres, échappement (B106). La forme de la caisse, la peinture et les vitres ne changent pas ; l'habitacle reste peu lisible par la vitre latérale à hauteur d'œil (vitrage miroir de T38). Plaques sans texte, pas de sculptures de pneu en relief (bandes de couleur).
+**Limites, non vérifié** — rien sur un vrai iPhone (ni le coût du matériau à attribut, ni le rendu des chromes). À la caméra de conduite la voiture fait environ 70 px de large : le gain s'y réduit aux sièges vus par le toit et la lunette, à l'essuie-glace, aux joints, joncs, catadioptres, échappement (B135, ex-B106). La forme de la caisse, la peinture et les vitres ne changent pas ; l'habitacle reste peu lisible par la vitre latérale à hauteur d'œil (vitrage miroir de T38). Plaques sans texte, pas de sculptures de pneu en relief (bandes de couleur).
 
 **Revue du 20 déc. — corrections** (branche `t47-voiture`, fusion de l'intégration 73c3692 d'abord)
 
-1. *Saut des jantes à la bascule détaillé → proche (16 m).* Les roues détaillées (chrome, reflet renforcé, étrier rouge du SUV) et les roues proches (matériau uni, rugosité 0,5, métal 0,35, pas d'étrier) ne se ressemblaient pas : mesuré à 17,5 m, même pose, disques des quatre roues projetés, luminance moyenne détaillé/proche 61,7/58,1 et 57,6/53,8 (SUV), 65,6/62,6 et 62,0/59,1 (citadine), 20 à 27 % des pixels des roues changés. Correction : la roue du niveau proche est désormais une version légère de la roue détaillée (`wheelHD(s, model, true)` dans `cars-hd.ts` : mêmes formes, teintes et matière par sommet ; 14 segments au lieu de 24, rayons en un tronçon, ni écrous ni pavés de pneu), rendue par le même matériau `parSommet(…, true)` (même programme que la roue détaillée, aucun appel de dessin ni programme en plus) avec la rotation dans le vertex shader et l'étrier fixe (attribut d'instance `aTour` sur la roue proche aussi). `wheelGeo` ne fait plus que les roues cuites des niveaux intermédiaire et lointain (géométrie inchangée). Après : écart de luminance ≤ 1,13/255, 8 à 16,7 % des pixels des roues changés (ce qui reste : écrous, segments, garnitures voisines dans le disque de mesure). Triangles par roue proche : 684 → 556 (SUV), 744 → 538 (citadine). Planches : `qa/t47/revue-bascule-roues.jpg` (à 17,5 m, avant/après, SUV et citadine), `qa/t47/revue-bascule-roues-tele.jpg` (même distance au téléobjectif). Reste visible à la bascule : les garnitures (entourage de vitres chromé, barres de toit, joncs de calandre et de bouclier), B110.
+1. *Saut des jantes à la bascule détaillé → proche (16 m).* Les roues détaillées (chrome, reflet renforcé, étrier rouge du SUV) et les roues proches (matériau uni, rugosité 0,5, métal 0,35, pas d'étrier) ne se ressemblaient pas : mesuré à 17,5 m, même pose, disques des quatre roues projetés, luminance moyenne détaillé/proche 61,7/58,1 et 57,6/53,8 (SUV), 65,6/62,6 et 62,0/59,1 (citadine), 20 à 27 % des pixels des roues changés. Correction : la roue du niveau proche est désormais une version légère de la roue détaillée (`wheelHD(s, model, true)` dans `cars-hd.ts` : mêmes formes, teintes et matière par sommet ; 14 segments au lieu de 24, rayons en un tronçon, ni écrous ni pavés de pneu), rendue par le même matériau `parSommet(…, true)` (même programme que la roue détaillée, aucun appel de dessin ni programme en plus) avec la rotation dans le vertex shader et l'étrier fixe (attribut d'instance `aTour` sur la roue proche aussi). `wheelGeo` ne fait plus que les roues cuites des niveaux intermédiaire et lointain (géométrie inchangée). Après : écart de luminance ≤ 1,13/255, 8 à 16,7 % des pixels des roues changés (ce qui reste : écrous, segments, garnitures voisines dans le disque de mesure). Triangles par roue proche : 684 → 556 (SUV), 744 → 538 (citadine). Planches : `qa/t47/revue-bascule-roues.jpg` (à 17,5 m, avant/après, SUV et citadine), `qa/t47/revue-bascule-roues-tele.jpg` (même distance au téléobjectif). Reste visible à la bascule : les garnitures (entourage de vitres chromé, barres de toit, joncs de calandre et de bouclier), B133 (ex-B110).
 2. *Borne en triangles.* « +6 800 au plus » était faux : `feuxProches` et le vitrage ajoutent à toute voiture proche +70 (SUV : vitrage +48, feux +22) / +110 (citadine : +96, +14) triangles. Recompté sur la géométrie des builds de a35d855 (avant T47) et de cette branche : par voiture proche ordinaire −442 (SUV) / −714 (citadine) grâce aux roues allégées ; par voiture détaillée +3 494 / +3 414 (garnitures +1 264 / +1 576 et roues +668 / +638 chacune par rapport au proche ordinaire, plus le proche). Borne : +6 988 triangles (deux SUV détaillés et aucune autre voiture proche) ; avec trois voitures proches de plus, +5 662 au plus. Le surcoût détaillé contre proche ordinaire, contrôlé par `t47.mjs`, passe à 3 936 / 4 128 (≤ 4 500). CLAUDE.md corrigé.
 3. *Place détaillée d'une voiture hors champ.* `assign()` ne mettait `c.hd` à jour que pour les voitures dans le champ : une voiture sortie du champ gardait `hd` et le bonus d'hystérésis à son retour. Remis à faux pour une voiture hors champ ou garée au-delà de `STILL_FAR`.
 
@@ -2348,13 +2348,13 @@ T62b, relecture (21 déc.) :
 
 ## T68 — contexte partagé plus léger (22 déc., builder, branche `t68-contexte` depuis a77775a)
 
-**Tailles (octets).** `CLAUDE.md` 73 838 → 23145 ; `PLAN.md` 71 535 → 35141 ; `PLAN-archive.md` 239 757 → 283222. `docs/domaines/` : `comportements.md` 8527, `decor.md` 10234, `jeu.md` 9898, `livraison.md` 2563, `lumiere.md` 5847, `performance.md` 5454, `personnages.md` 5442, `reseau.md` 1811, `tests.md` 8498, `textures-hd.md` 3960, `voitures.md` 4269.
+**Tailles (octets).** `CLAUDE.md` 73 838 → 23466 ; `PLAN.md` 71 535 → 35835 ; `PLAN-archive.md` 239 757 → 282674. `docs/domaines/` : `comportements.md` 9786, `decor.md` 11207, `jeu.md` 12320, `livraison.md` 2591, `lumiere.md` 6191, `performance.md` 5723, `personnages.md` 6041, `reseau.md` 2044, `tests.md` 8773, `textures-hd.md` 4161, `voitures.md` 5543.
 
 **Où va quoi maintenant.** `CLAUDE.md` : buts, règles strictes, façon de travailler, tableau « chemins → fichier de domaine ». `docs/domaines/<domaine>.md` : ce qui est en jeu, décisions, limites, carte (« Files », lue par `docs.mjs`), vérifications. `PLAN.md` : tâches ouvertes et arriéré. `PLAN-archive.md` : « Done » (une ligne par tâche fusionnée), « Log », décisions de la nuit du 17–18 déc., « Backlog clos » avec la rangée d'origine et la raison.
 
-**Contenu perdu ?** Script jetable : chaque suite de 6 mots des anciens `CLAUDE.md`, `PLAN.md` et `PLAN-archive.md` est cherchée dans les nouveaux fichiers. Reste non retrouvé : 77 mots sur 11 760 (`CLAUDE.md`), 54 sur 11 573 (`PLAN.md`, sans compter la rangée T68, réécrite), 0 sur 38 790 (archive). Ce sont des titres, des numéros de rangée (colonne changée), des mots de liaison là où une phrase a été coupée, et les corrections voulues : renvois vers les nouveaux fichiers, chemins déplacés par T59, chrominance du sol en R8 (vérifié dans `decor/sol-texture.ts`, plus de canal d'humidité). Les règles de la nuit du 17–18 déc. encore vraies (coup de poing, plaquage, riposte seulement si provoqué, câlins spontanés rares ; constantes relues dans `shared/`) sont aussi copiées dans `jeu.md` et `comportements.md`. Limite du script : il retrouve les mots, il ne juge pas si un résumé de `CLAUDE.md` §2, §4, §5 ou §7 est bien tourné ; le texte complet est dans le domaine.
+**Contenu perdu ?** Script jetable : chaque suite de 6 mots des anciens `CLAUDE.md`, `PLAN.md` et `PLAN-archive.md` est cherchée dans les nouveaux fichiers. Reste non retrouvé : 77 mots sur 11 760 (`CLAUDE.md` ; 107 après les renvois corrigés de la revue), 54 sur 11 573 au premier commit, 9835229 (`PLAN.md`, sans compter la rangée T68, réécrite), 0 sur 38 790 (archive). Ce sont des titres, des numéros de rangée (colonne changée), des mots de liaison là où une phrase a été coupée, et les corrections voulues : renvois vers les nouveaux fichiers, chemins déplacés par T59, chrominance du sol en R8 (vérifié dans `decor/sol-texture.ts`, plus de canal d'humidité). Les règles de la nuit du 17–18 déc. encore vraies (coup de poing, plaquage, riposte seulement si provoqué, câlins spontanés rares ; constantes relues dans `shared/`) sont aussi copiées dans `jeu.md` et `comportements.md`. Limite du script : il retrouve les mots, il ne juge pas si un résumé de `CLAUDE.md` §2, §4, §5 ou §7 est bien tourné ; le texte complet est dans le domaine.
 
-**Arriéré : 121 rangées → 100.** Closes (21) :
+**Arriéré : 121 rangées → 102.** Closes (19) :
 - B5 : built by T23
 - B8 : built by T13 and T14; its own text plans nothing more
 - B9 : T33a: the four openings are closed by solid visible obstacles
@@ -2371,11 +2371,9 @@ T62b, relecture (21 déc.) :
 - B78 : the check no longer exists in `multi.mjs`
 - B79 : the check no longer exists in `multi.mjs`
 - B80 : duplicate of B23
-- B94 : T57: the pair waits on settled states instead of timing
 - B99 : the half-resolution chroma is R8 (`RedFormat` in `decor/sol-texture.ts`)
 - B113 : T48: cream stone, measured in the sun by `t48.mjs`; the photo ground was removed by T55
-- B119 : T57: `t44` made faster (11m42s on a loaded machine, cap 20 min)
-- B123 : T57: the shadow phases wait for settled frames; what still fails under load is in B130
+- B119 : repose sur la mesure de T57 (`t44` en 11m42s sur machine chargée, 24 min avant), pas refaite ici
 
 Raccourcies (16), l'idée restante garde son numéro :
 - B4 : groups stop to talk since T51, the real square has no bench (T16 D-3)
@@ -2393,9 +2391,9 @@ Raccourcies (16), l'idée restante garde son numéro :
 - B98 : the wheel and `ROUE_NOEL` are gone from the code
 - B101 : the far bank was built by T40
 - B105 : merged on 20 Dec (9cf8636): `multi.mjs` judges the end of the gesture with a measured margin
-- B106 : the tuning panel was removed by T54
+- B135 (B106 avant la renumérotation) : the tuning panel was removed by T54
 
-Chemins corrigés : B13, B26, B54, B56, B65, B70, B103 ; précision ajoutée à B60, B69 et B70. B119 et B123 s'appuient sur le compte rendu de T57, pas sur une nouvelle mesure. Non fait : B106, B107, B108, B110 et B117 portent chacun deux idées différentes (à renuméroter par l'orchestrateur) ; T33c est peut-être en partie couvert par T5 (bras du câlin par IK), laissé tel quel car en pause par le propriétaire.
+Chemins corrigés : B13, B26, B54, B56, B65, B70, B103 ; précision ajoutée à B60, B69 et B70. Non fait : T33c est peut-être en partie couvert par T5 (bras du câlin par IK), laissé tel quel car en pause par le propriétaire.
 
 **`docs.mjs`.** La carte est lue dans les sections « Files ». Contrôles ajoutés, chacun vu rouge une fois : fichier de domaine non nommé, fichier nommé absent, chemin du tableau disparu, fichier suivi hors tableau (`server/` retiré), `CLAUDE.md` à 30 145 octets, `PLAN.md` à 50 265, section « Log » revenue ; et sur la nouvelle carte, `net.ts` retiré puis `disparu.ts` ajouté. `impact.mjs` : `CONTRIBUTING.md` n'avait pas de règle et tirait toute la passe profonde ; il ne tire plus rien, comme les autres documents.
 
@@ -2408,3 +2406,19 @@ Chemins corrigés : B13, B26, B54, B56, B65, B70, B103 ; précision ajoutée à 
 - `PLAN.md` fusionne par union : après la fusion, vérifier qu'aucune ligne « Done » ou « Log » n'y est revenue ; les lignes de journal vont en tête de « Log » dans `PLAN-archive.md`.
 
 **Vérifié.** `node test/docs.mjs`, `npx tsc --noEmit`, `npx vitest run test/impact.test.ts` (5 tests). Aucun contrôle de rendu : seul un commentaire change dans le code du jeu (`personnages/couche.ts`).
+
+**Corrections de revue (22 déc.).** Aiguillage : `personnages/` mène aussi à `comportements.md` (rendu des foules), `sol-texture.ts` et `sol-vie.ts` à `lumiere.md`, `tuning.ts` à `voitures.md` ; renvois morts (§4, §5, §7, §9, journal) corrigés ; nombres de contrôles d'avant le lot 7 signalés un par un ; chaque étape de `check.mjs` nommée dans les domaines qu'elle couvre. Décisions qui ne vivaient plus que dans l'archive, remises dans leur domaine avec les valeurs du code : demi-place est ouverte aux voitures du joueur, circulation sur les vraies chaussées (T15), conduite au joystick seul (T17), prendre toute voiture (T21), coup de pied (T20), règle des 10 s (T19), ami (T22), émojis sans texte libre (T23), ballon (T25), place des boutons (T27, T29, T53), deux sessions à la fois (`CLAUDE.md` §9). B94 et B123 rouvertes, « tint of the far-side windows » rendu à B77.
+
+**Numéros en double.** Le plus ancien (première apparition dans l'historique de `PLAN.md`) garde le numéro :
+
+| Ancien | Garde le numéro | Nouveau numéro |
+|---|---|---|
+| B106 | T39, file bloquée sous une barrière levée | **B135** : T47, caméra de conduite trop loin pour le détail |
+| B107 | T39, bandes sombres au départ | **B136** : clignotants avant dans le masque des feux stop |
+| B108 | T39, voitures garées au-delà de 75 m | **B137** : T47, habitacle peu lisible par la vitre |
+| B110 | T49, fumée sans fondu | **B138** : T45, suites des ombres de contact ; **B133** : T47, garnitures à la bascule de 16 m |
+| B117 | T46, débris et fissures nets de près | **B139** : T48, lanterne d'horloge, fenêtres des pavillons d'about |
+
+B110 portait trois idées, pas deux : la troisième prend B133, réservé à T68. Renvois mis à jour : `PLAN-archive.md` (T47, T48, rangée close) et PROGRESS (T47, deux fois) ; aucun dans le code. Les autres mentions désignent l'idée la plus ancienne, sans ambiguïté. Les branches ouvertes portent encore les anciennes rangées : à la fusion (union), retirer celles qui reviendraient.
+
+**`docs.mjs`, suite.** Rouge aussi pour « Done », « Log » ou « Journal » à tout niveau de titre, pour une ligne de journal datée sans titre dans `PLAN.md`, et pour un fichier de `decor/`, `personnages/`, `jeu/` ou `comportements/` absent de la carte de son domaine (chaque cas vu rouge une fois).

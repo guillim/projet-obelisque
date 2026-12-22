@@ -77,7 +77,7 @@ const STEPS = [
   { name: 'charge', cmd: node('charge'), timed: true },
   { name: 'multi', cmd: node('multi') },
   { name: 'regression', cmd: node('regression'), rapide: true },   // T58 : vues fixes contre la référence (planche qa/regression/planche.jpg)
-  { name: 'docs', cmd: node('docs'), fast: true, rapide: true },   // T58 : PLAN « Next », carte du §5, commentaires avaleurs, noms interdits
+  { name: 'docs', cmd: node('docs'), fast: true, rapide: true },   // T58 : PLAN « Next », carte des domaines, commentaires avaleurs, noms interdits
 ];
 for (const s of STEPS) if (s.fast) s.rapide = true;
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide

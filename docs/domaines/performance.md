@@ -28,3 +28,4 @@ Playable solo as a single HTML page (2.54 MB on 21 Dec, 2,542,674 bytes at 641a9
 - `node test/perf.mjs` (frame time)
 - `node test/ab.mjs <A.html> <B.html>` (paired A/B frame time, steadier on a loaded machine)
 - `node test/charge.mjs` (load stages and GPU texture memory, one line per texture)
+- Steps listed elsewhere that also cover this domain (`npm run check -- --only=…`; what a change pulls at a merge is in `client/test/impact.mjs`): `chaud` (fast tier: warm-up, budgets), `shots`, `env`, `densite` and `t48` (view budgets), `hd` (guard drops the pack).

@@ -1,6 +1,6 @@
 # Domain: characters, rendering and animation
 
-Read in full before editing the paths that the table of `CLAUDE.md` sends here. How pedestrians decide is in `comportements.md`, gestures and their rules in `jeu.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
+Read in full before editing the paths that the table of `CLAUDE.md` sends here. How pedestrians decide, and also how the concert and ambient crowds are drawn (levels, bone-texture rows, full-character slots, in `rendu.ts` and `materiaux.ts`), is in `comportements.md`: read it too before touching those files; gestures and their rules in `jeu.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
 
 ## What is in the game
 
@@ -38,3 +38,4 @@ The bake commands are in `CLAUDE.md` §6. `loin.mjs` always runs after `pack.py`
 - `node test/cast.mjs` (exits non-zero if a character close-up draws nobody)
 - `node test/anim.mjs` (frame sequences of walk, run, idle, get-up, punch)
 - Also: `looks`, `visages` (expressions), `t5` and `calin` (hug and fall poses), `t50` (feet), `blob.test.ts` (generated data in step).
+- Steps listed elsewhere that also cover this domain (`npm run check -- --only=…`; what a change pulls at a merge is in `client/test/impact.mjs`): `punch`, `kick`, `takedown`, `t44` (strikes and reactions), `ballon` (hanging pose), `crepes` and `t43` (crêpe, phone, selfie arm), `concert` and `densite` (crowd levels), `npc`, `ami`, `emote` (bubbles on heads), `demarrage`, `perf`, `charge`, `shots`, `regression`.

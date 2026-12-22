@@ -14,3 +14,4 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 ## Checks
 
 - `node test/hd.mjs` (T52 HD pack, serves the page over http on `HD_PORT`: startup unchanged, buildings first, fade, variants, cache and clean-up, GPU memory, guard cut before/while/after loading, no ASTC, Save-Data, degraded guard, `?hd=0`, slow link, bad file, 404, other host, throttled link, same draw calls and triangles; `--vues` writes `qa/t52/` captures; `--base=<reference index.html>` adds the pixel-identity check without the pack; 27 checks)
+- Steps listed elsewhere that also cover this domain (`npm run check -- --only=…`; what a change pulls at a merge is in `client/test/impact.mjs`): `charge`, `t48`, `perf`, `demarrage`, `regression`.

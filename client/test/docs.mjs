@@ -7,7 +7,9 @@
 //     SHA-256 de leur forme normalisée (minuscules, sans accents) le sont ; on compare celles des mots et des paires de mots.
 //  5. (T68) le tableau de CLAUDE.md « chemins → fichier de domaine » est incomplet : fichier de docs/domaines/ non nommé, fichier nommé
 //     disparu, chemin nommé disparu, ou fichier suivi du dépôt sous aucun chemin du tableau ;
-//  6. (T68) CLAUDE.md dépasse 30 000 octets ou PLAN.md 50 000, ou PLAN.md a de nouveau une section « Done » ou « Log ».
+//  6. (T68) CLAUDE.md dépasse 30 000 octets ou PLAN.md 50 000, ou PLAN.md a de nouveau un titre « Done », « Log » ou « Journal »,
+//     ou une ligne de journal datée (« - 20 Dec — … ») ;
+//  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine.
 // Usage : node test/docs.mjs [--depuis=<rév. git>]
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -37,13 +39,20 @@ const GENERES = /(^|\/)(humans|anim|crowd|far|map|marks|furniture)-data\.ts$/;
 
 // ---- 2. carte (docs/domaines/*.md, « Files ») ↔ fichiers .ts
 const DOMAINES = git('ls-files', '-co', '--exclude-standard', 'docs/domaines').split('\n').filter(f => f.endsWith('.md') && fs.existsSync(path.join(TOP, f)));
-{ const carte = DOMAINES.map(f => (lire(f).match(/\n## Files\n([\s\S]*?)(?=\n## |$)/) ?? ['', ''])[1]).join('\n');
+const carteDe = f => (lire(f).match(/\n## Files\n([\s\S]*?)(?=\n## |$)/) ?? ['', ''])[1];
+{ const carte = DOMAINES.map(carteDe).join('\n');
   const nommes = new Set([...carte.matchAll(/`([\w.-]+\.ts)`/g)].map(m => m[1]));
   const reels = [...git('ls-files', 'client/src', 'shared').split('\n')].filter(f => /^(client\/src|shared)\/[^/]+\.ts$/.test(f) && !/\.(test|d)\.ts$/.test(f)).map(f => path.basename(f));
   const tous = new Set(git('ls-files', '*.ts').split('\n').map(f => path.basename(f)));
   const manquants = reels.filter(f => !nommes.has(f)), disparus = [...nommes].filter(f => !tous.has(f));
   check('la carte des domaines nomme chaque fichier .ts de client/src et shared/', manquants.length === 0, manquants.join(', '));
   check('la carte des domaines ne nomme aucun fichier .ts disparu', disparus.length === 0, disparus.join(', ')); }
+
+// ---- 7. fichiers des dossiers de domaine ↔ carte de leur domaine
+for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/personnages', 'personnages'], ['client/src/jeu', 'jeu'], ['shared/comportements', 'comportements']]) {
+  const f = `docs/domaines/${dom}.md`, carte = DOMAINES.includes(f) ? carteDe(f) : '', cites = new Set([...carte.matchAll(/`(?:[\w-]+\/)*([\w.-]+\.ts)`/g)].map(m => m[1]));
+  const sans = git('ls-files', dossier).split('\n').filter(x => x.endsWith('.ts') && path.posix.dirname(x) === dossier && !cites.has(path.basename(x)));
+  check(`${f} (« Files ») nomme chaque fichier de ${dossier}/`, sans.length === 0, sans.join(', ')); }
 
 // ---- 5. tableau de CLAUDE.md : chemins → fichier de domaine
 { const table = lire('CLAUDE.md').split('\n').filter(l => /^\|.*\| `docs\/domaines\/[\w-]+\.md` \|$/.test(l)).map(l => l.split('|').slice(1, -1));
@@ -61,8 +70,8 @@ const DOMAINES = git('ls-files', '-co', '--exclude-standard', 'docs/domaines').s
 
 // ---- 6. documents lus par tous les agents : ils ne regrossissent pas
 { for (const [f, max, ou] of [['CLAUDE.md', 30000, 'docs/domaines/'], ['PLAN.md', 50000, 'PLAN-archive.md']]) { const n = Buffer.byteLength(lire(f)); check(`${f} fait au plus ${max} octets`, n <= max, `${n} (le surplus va dans ${ou})`); }
-  const revenues = lire('PLAN.md').split('\n').filter(l => /^## (Done|Log)\b/.test(l));
-  check('PLAN.md sans section « Done » ni « Log » (PLAN-archive.md)', revenues.length === 0, revenues.join(', ')); }
+  const revenues = lire('PLAN.md').split('\n').filter(l => /^\s*#{1,6}\s+(Done|Log|Journal)\b/i.test(l) || /^\s*[-*]\s+\**\d{1,2}(er)?\s+[a-zéû]{3,9}\.?\**\s+[—–-]\s/i.test(l)).map(l => l.slice(0, 60));
+  check('PLAN.md sans « Done », « Log », « Journal » ni ligne de journal (PLAN-archive.md)', revenues.length === 0, revenues.join(', ')); }
 
 // ---- 3. instructions avalées par un commentaire `//`
 // Seuls les commentaires de fin de ligne (du code avant `//`) comptent : c'est ainsi qu'une instruction ajoutée en bout de ligne
