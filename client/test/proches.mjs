@@ -193,7 +193,8 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
   retard = 0; await p.close(); }
 // toucher pendant le départ retenu (T82) : les fichiers de modèle bloqués, la retenue dure ses 1,2 s et le toucher tombe dedans à coup sûr ;
 // l'indicateur est là dans la tâche même du toucher
-{ bloque = true; const o = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1), { p } = o;
+{ bloque = true; const { p } = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1);
+  await p.evaluate(() => { window.__game.garde(false); window.__game.hd.sansGarde(true); });
   const t = await (await p.waitForFunction(() => { const n = x => performance.getEntriesByName(x).length; if (!n('obelisque:proches-envoi') || !window.__game) return false;
     const avant = !n('obelisque:pret'); document.getElementById('go').click(); const e = document.getElementById('charge');
     return { avant, parti: window.__game.started(), indicateur: !!e && getComputedStyle(e).display !== 'none' }; }, null, { polling: 5, timeout: 120000 })).jsonValue();
