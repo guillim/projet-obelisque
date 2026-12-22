@@ -1,7 +1,7 @@
 // Coût d'image en émulation (SwiftShader) : temps moyen de rendu de 12 images (pixel ratio 1) sur quelques vues fixes, deux passes.
 // Vues à hauteur d'œil (caméra du jeu), plus une vue oblique en hauteur sur la place et un gros plan du visage du joueur (caméra libre, g.shot).
 // Usage : node test/perf.mjs [chemin de index.html]  — à comparer seulement entre builds mesurés sur la même machine.
-// rendu logiciel par défaut : ce script chronomètre (T77)
+// rendu logiciel par défaut : ce script chronomètre (T79)
 import { lancer } from './navigateur.mjs';
 const file = process.argv[2] ?? process.cwd() + '/dist/index.html';
 const b = await lancer({ logiciel: true });

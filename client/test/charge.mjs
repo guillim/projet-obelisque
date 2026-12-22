@@ -6,7 +6,7 @@
 //    première image (premier rappel d'animation : compilation des nuanceurs et envoi des textures compris) ;
 //  - --profil : profil processeur (CDP) de l'évaluation du module, temps cumulé par fonction de génération de texture
 //    (à lancer sur une construction non minifiée : npx vite build --minify false --outDir <dossier>).
-// rendu logiciel par défaut : ce script chronomètre (T77)
+// rendu logiciel par défaut : ce script chronomètre (T79)
 import { lancer } from './navigateur.mjs';
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html';
 const PROFIL = args.includes('--profil'), TOUR = args.includes('--tour'), N = +(args.find(a => a.startsWith('--n='))?.slice(4) ?? 3);

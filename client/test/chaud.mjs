@@ -17,8 +17,8 @@ import { compteurGPU, hook, images, marche, phasesJeu } from './gl-compte.mjs';
 const VUES = process.argv.includes('--vues'), SC = process.argv.find(a => a.startsWith('--scenes='))?.slice(9).split(',');
 const veut = n => !SC || SC.includes(n);
 const OUT = process.cwd() + '/../qa/chaud'; if (VUES) fs.mkdirSync(OUT, { recursive: true });
-// rendu logiciel par défaut (T77) : la phase « ombre coupée par le garde-fou » attend que le garde-fou agisse, ce qu'il ne fait que
-// quand la cible d'images n'est pas tenue ; sur la puce du Mac elle est tenue et le geste n'a pas lieu (2 contrôles en échec, B158)
+// rendu logiciel par défaut (T79) : la phase « ombre coupée par le garde-fou » attend que le garde-fou agisse, ce qu'il ne fait que
+// quand la cible d'images n'est pas tenue ; sur la puce du Mac elle est tenue et le geste n'a pas lieu (2 contrôles en échec, B164)
 const T0 = Date.now(), b = await lancer({ logiciel: true });
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 let scene = '', n = 0, bad = 0;

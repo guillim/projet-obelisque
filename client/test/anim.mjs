@@ -1,4 +1,4 @@
-// rendu logiciel par défaut : ce script chronomètre (T77)
+// rendu logiciel par défaut : ce script chronomètre (T79)
 import { lancer } from './navigateur.mjs';
 // Contrôle de l'animation en temps réel : fait tourner le jeu ~3 s image par image, cadre le promeneur le plus rapide (qa/p-direct-promeneur.jpg) et mesure le coût de 50 poses.
 const b = await lancer({ logiciel: true });

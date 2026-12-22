@@ -5,7 +5,7 @@
 //   node test/hd.mjs [--base=<index.html de référence>] [--vues] [--rendu] [--serve] [--ext=.ktx2.txt]     (HD_PORT, défaut 2671)
 // --ext : extension du paquet de la page construite (VITE_HD_EXT ; `.ktx2.txt` = variante base64).
 // --vues : captures avant/après dans qa/t52/ ; --serve : ne fait que servir (pour ab.mjs et charge.mjs).
-// rendu logiciel par défaut : ce script chronomètre (T77)
+// rendu logiciel par défaut : ce script chronomètre (T79)
 import { lancer } from './navigateur.mjs';
 import http from 'node:http';
 import fs from 'node:fs';

@@ -1,7 +1,7 @@
 // Réalisme de l'environnement (T7) : gros plans des figures sculptées, des proues rostrales, du fût de l'obélisque, du piédestal,
 // des guérites et des façades nord, plus le coût d'image (SwiftShader) sur des vues caméra fixes, dont l'oblique et l'île.
 // Usage : node test/env.mjs [suffixe] [chemin de index.html] [perf]  → ../qa/env-*.jpg ; « perf » ne fait que mesurer (deux passes).
-// rendu logiciel par défaut : ce script chronomètre (T77)
+// rendu logiciel par défaut : ce script chronomètre (T79)
 import { lancer } from './navigateur.mjs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
 const file = process.argv[3] ?? process.cwd() + '/dist/index.html';

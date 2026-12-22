@@ -3,7 +3,7 @@
 // Vues de jeu (joueur posé, caméra du jeu), gros plan du visage, caméras fixes (`f-…`, décor de T7).
 // Usage : node test/ab.mjs <A index.html absolu> <B index.html absolu> [paires = 20] [vues séparées par des virgules]
 // Bruit A/A sur une machine partagée : ±5 à 8 % à 8 paires, ±1 à 3 % à 16–24 paires.
-// rendu logiciel par défaut : ce script chronomètre (T77)
+// rendu logiciel par défaut : ce script chronomètre (T79)
 import { lancer } from './navigateur.mjs';
 const [fa, fb, nPairs = '20', onlyV] = process.argv.slice(2);
 const b = await lancer({ logiciel: true });

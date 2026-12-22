@@ -14,7 +14,7 @@
 // Usage : node test/demarrage.mjs [index.html] [--attente=ms sur l'écran d'accueil une fois le jeu prêt (ou 25 s au plus), défaut 1000] [--garde] [--sans-tot] [--partie=1|2|3]
 //  --garde : garde-fou de fluidité laissé actif après le départ (sinon coupé : coût d'image à réglages constants)
 // Sort en erreur si un contrôle échoue. Temps : SwiftShader, à comparer seulement entre constructions mesurées sur la même machine.
-// rendu logiciel par défaut : ce script chronomètre (T77)
+// rendu logiciel par défaut : ce script chronomètre (T79)
 import { lancer } from './navigateur.mjs';
 import { compteurGPU, hook, images, marche, phasesJeu } from './gl-compte.mjs';
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html';
