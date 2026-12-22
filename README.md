@@ -12,6 +12,9 @@ Jeu de rue en monde ouvert pour smartphone, dans le navigateur, sur une seule pe
 
 ## Lancer
 ```
+# récupérer le dépôt : clone léger (tout l'historique, mais les anciens fichiers ne sont téléchargés qu'au besoin ; un clone complet pèse environ 2 Go)
+git clone --filter=blob:none https://github.com/guillim/projet-obelisque.git
+
 # client (Three.js 0.187.0, Vite, TypeScript strict)
 cd client && npm ci
 npm run dev                      # développement
