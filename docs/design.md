@@ -1,6 +1,6 @@
 # Projet Obélisque — conception technique
 
-Version courte ; les décisions et leurs raisons sont dans `CLAUDE.md` (sections 3 et 4), l'état et les tâches dans `PLAN.md`, l'historique dans `PROGRESS.md`.
+Version courte ; les règles communes sont dans `CLAUDE.md`, les décisions et leurs raisons dans `docs/domaines/` (un fichier par domaine), l'état et les tâches dans `PLAN.md`, l'historique dans `PROGRESS.md`.
 
 ## Principes
 1. Fluidité sur iPhone d'abord : tout gain visuel se paie par une astuce qui garde la cadence.
@@ -38,4 +38,4 @@ Dix profils cuits hors ligne (`tools/humans/`) à partir du maillage MakeHuman /
 Modèle « bicyclette » arcade écrit à la main, réglages figés par défaut depuis T54 (pas de panneau, lectures seulement avec `?debug`), conduite au joystick seul. Collision commune de 4,5 × 2 m.
 
 ## Tests
-`cd client && npm run check` lance toute la liste de `CLAUDE.md` §7 : tsc, vitest (simulation, gestes, amis, concert, crêpes, émoji, noms, décodeur), captures Playwright en mode `#test` (Chrome, rendu logiciel SwiftShader, pilotage par `window.__game`), mesure du temps d'image (`perf.mjs`) et multijoueur à plusieurs téléphones émulés (`multi.mjs`, indépendant de l'ordre de connexion). `server/bots.mjs` pour la charge.
+`cd client && npm run check` lance la passe rapide, `-- --profond` toute la liste (`CLAUDE.md` §7, `docs/domaines/tests.md`) : tsc, vitest (simulation, gestes, amis, concert, crêpes, émoji, noms, décodeur), captures Playwright en mode `#test` (Chrome, rendu logiciel SwiftShader, pilotage par `window.__game`), mesure du temps d'image (`perf.mjs`) et multijoueur à plusieurs téléphones émulés (`multi.mjs`, indépendant de l'ordre de connexion). `server/bots.mjs` pour la charge.

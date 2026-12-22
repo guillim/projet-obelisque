@@ -2345,3 +2345,66 @@ T62b, relecture (21 déc.) :
 - **Non fait** : les étapes portées par T62 restent dans la passe profonde (le fusionneur les retire) ; `regression` tourne comme étape rapide à part, pas dans le banc (deux pages, référence servie en http avec le paquet photo) ; la passe profonde « une fois par jour » est une règle écrite, pas un déclenchement automatique ; `--impact` vérifié par `impact.test.ts` et à la main, pas par une passe complète.
 
 **T61/T63, corrections de revue (21 déc.)** — (1) `impact.mjs` : liste blanche de chemins étroits ; tout le reste tire la passe profonde entière, dont `jeu/monde.ts`, `boucle.ts`, `crochets.ts`, `hud.ts`, `pas.ts`, `coups.ts` et `shared/proto.ts` ; `jeu/actions/*` (T59e) → tous les gestes et les foules ; les gestes partagés tirent aussi concert, densite, crepes, ballon ; voitures et circulation aussi densite, but, t43, concert ; `client/test/<x>.mjs` sans étape x → tout (check.mjs passe la liste des étapes à `impact`). `impact.test.ts` : 5 tests. (2) `remise()` remet aussi : prises au sol (toutes arrêtées), gestes et délais de chaque corps (moi et promeneurs debout, vol fini), esprits au calme, ballons aux poteaux, ballons lâchés en vol (`BalloonFx.vider`, suivi `balTrack` de `jeu/rendu.ts` exporté), fumée et poussière (`Effects.vider`, même extinction que le retour d'horloge), caméra (secousse, cadrage de prise). Contrôle du banc : la même vue (à la verticale du joueur, 4 m, 25°) avant, puis après une prise au sol et un vol posés sans avancer la simulation (horloge des tests fixe) : mêmes appels et triangles. Vu rouge deux fois avant correction : +926 triangles (ballon lâché encore en vol) puis +1 appel et +288 triangles (`t49-particules` laissées par la voiture de hud) ; le détail de l'échec liste désormais les objets visibles qui diffèrent. (3) `densite.test.ts` : les deux seuils de temps (addAmbient 250 ms, pas de foule 0,5 ms) sont multipliés par la charge mesurée dans la même exécution (calcul fixe, meilleur de n, rapport à 2,2 ms mesurés à charge 1,5, jamais moins que 1) : inchangés sur machine calme. (4) Passe rapide relancée : 5m06s, OK 7 étapes, vitest 219/219, chaud vert (charge 2,5 → 3,0) ; une passe intermédiaire à 5m03s avait l'échec (2).
+
+## T68 — contexte partagé plus léger (22 déc., builder, branche `t68-contexte` depuis a77775a)
+
+**Tailles (octets).** `CLAUDE.md` 73 838 → 23145 ; `PLAN.md` 71 535 → 35141 ; `PLAN-archive.md` 239 757 → 283222. `docs/domaines/` : `comportements.md` 8527, `decor.md` 10234, `jeu.md` 9898, `livraison.md` 2563, `lumiere.md` 5847, `performance.md` 5454, `personnages.md` 5442, `reseau.md` 1811, `tests.md` 8498, `textures-hd.md` 3960, `voitures.md` 4269.
+
+**Où va quoi maintenant.** `CLAUDE.md` : buts, règles strictes, façon de travailler, tableau « chemins → fichier de domaine ». `docs/domaines/<domaine>.md` : ce qui est en jeu, décisions, limites, carte (« Files », lue par `docs.mjs`), vérifications. `PLAN.md` : tâches ouvertes et arriéré. `PLAN-archive.md` : « Done » (une ligne par tâche fusionnée), « Log », décisions de la nuit du 17–18 déc., « Backlog clos » avec la rangée d'origine et la raison.
+
+**Contenu perdu ?** Script jetable : chaque suite de 6 mots des anciens `CLAUDE.md`, `PLAN.md` et `PLAN-archive.md` est cherchée dans les nouveaux fichiers. Reste non retrouvé : 77 mots sur 11 760 (`CLAUDE.md`), 54 sur 11 573 (`PLAN.md`, sans compter la rangée T68, réécrite), 0 sur 38 790 (archive). Ce sont des titres, des numéros de rangée (colonne changée), des mots de liaison là où une phrase a été coupée, et les corrections voulues : renvois vers les nouveaux fichiers, chemins déplacés par T59, chrominance du sol en R8 (vérifié dans `decor/sol-texture.ts`, plus de canal d'humidité). Les règles de la nuit du 17–18 déc. encore vraies (coup de poing, plaquage, riposte seulement si provoqué, câlins spontanés rares ; constantes relues dans `shared/`) sont aussi copiées dans `jeu.md` et `comportements.md`. Limite du script : il retrouve les mots, il ne juge pas si un résumé de `CLAUDE.md` §2, §4, §5 ou §7 est bien tourné ; le texte complet est dans le domaine.
+
+**Arriéré : 121 rangées → 100.** Closes (21) :
+- B5 : built by T23
+- B8 : built by T13 and T14; its own text plans nothing more
+- B9 : T33a: the four openings are closed by solid visible obstacles
+- B11 : T38: the Seine is visible and reflects, the far ground is split along the banks
+- B15 : done in T3
+- B22 : expressions built by T4; hair motion stays in B21 and B66 (c)
+- B27 : done in the T3 review fixes
+- B44 : done on 18 Dec (T24); its side note is B86
+- B45 : duplicate of B38
+- B64 : the text names the three detail levels and `looks.mjs` (now `docs/domaines/personnages.md` and `tests.md`)
+- B67 : the levers it lists are gone (`TREE_CARDS` and `weather()` no longer exist in `client/src`, `loggiaTexture` has no size parameter: T36, T48); the real-device readout is T60
+- B73 : T5: `visage.ts` reads the fall state (`c.tombe`, from `fallen` in `chute.ts`); `fTilt` and `shockT` no longer exist
+- B76 : duplicate of B19 (visible driver), details merged there
+- B78 : the check no longer exists in `multi.mjs`
+- B79 : the check no longer exists in `multi.mjs`
+- B80 : duplicate of B23
+- B94 : T57: the pair waits on settled states instead of timing
+- B99 : the half-resolution chroma is R8 (`RedFormat` in `decor/sol-texture.ts`)
+- B113 : T48: cream stone, measured in the sun by `t48.mjs`; the photo ground was removed by T55
+- B119 : T57: `t44` made faster (11m42s on a loaded machine, cap 20 min)
+- B123 : T57: the shadow phases wait for settled frames; what still fails under load is in B130
+
+Raccourcies (16), l'idée restante garde son numéro :
+- B4 : groups stop to talk since T51, the real square has no bench (T16 D-3)
+- B12 : the mini-map was removed by T53
+- B14 : `Melee_Hook` rejected by T44, punch and push clips used by T13 and T14
+- B18 : closed by the owner on 17 Dec, free roam kept
+- B19 : taller crossover and mid level done in T8; B76 merged in
+- B32 : pigeons built by T39, puddles and Christmas wheel removed by T36
+- B35 : the settings panel was removed by T54
+- B38 : the mini-map was removed by T53; duplicate B45 merged in
+- B43 : the mini-map was removed by T53; since T51 pedestrians go and watch the concert
+- B62 : hair cards built (`card_atlas`, `surf_cards` in `bake.py`)
+- B72 : foot locking built by T50 (`pieds.ts`)
+- B77 : T47 built the seats, dashboard, wipers, lamp internals and spoked wheels
+- B98 : the wheel and `ROUE_NOEL` are gone from the code
+- B101 : the far bank was built by T40
+- B105 : merged on 20 Dec (9cf8636): `multi.mjs` judges the end of the gesture with a measured margin
+- B106 : the tuning panel was removed by T54
+
+Chemins corrigés : B13, B26, B54, B56, B65, B70, B103 ; précision ajoutée à B60, B69 et B70. B119 et B123 s'appuient sur le compte rendu de T57, pas sur une nouvelle mesure. Non fait : B106, B107, B108, B110 et B117 portent chacun deux idées différentes (à renuméroter par l'orchestrateur) ; T33c est peut-être en partie couvert par T5 (bras du câlin par IK), laissé tel quel car en pause par le propriétaire.
+
+**`docs.mjs`.** La carte est lue dans les sections « Files ». Contrôles ajoutés, chacun vu rouge une fois : fichier de domaine non nommé, fichier nommé absent, chemin du tableau disparu, fichier suivi hors tableau (`server/` retiré), `CLAUDE.md` à 30 145 octets, `PLAN.md` à 50 265, section « Log » revenue ; et sur la nouvelle carte, `net.ts` retiré puis `disparu.ts` ajouté. `impact.mjs` : `CONTRIBUTING.md` n'avait pas de règle et tirait toute la passe profonde ; il ne tire plus rien, comme les autres documents.
+
+**Branches ouvertes : où mettre un texte ajouté aux anciennes sections de `CLAUDE.md`.** En cas de conflit, garder le nouveau `CLAUDE.md` court et déplacer l'ajout :
+- §2 « In the game » → « What is in the game » du domaine ; « Known limits » → « Known limits » ; « Never verified on a real device » reste dans `CLAUDE.md` §2.
+- §4 → « Decisions » du domaine ; §5 → « Files » du domaine ; §7 → « Checks » du domaine (options de `check.mjs`, liste `client/test/` : `tests.md`).
+- Tout nouveau fichier hors d'un dossier déjà nommé demande son chemin dans le tableau de `CLAUDE.md`, sinon `docs.mjs` échoue.
+- `t64a-passage` et `t64e-mosaique` : `shared/passage.ts`, `shared/mosaique.ts`, `jeu/passage.ts`, `jeu/mosaique.ts` → `jeu.md` ; `decor/cabines.ts`, `decor/nuit.ts`, `decor/mosaique.ts` → `decor.md` ; tableau : ajouter les deux fichiers de `shared/`. `t64-passage-secret` ne touche que `PLAN.md` (rien à déplacer).
+- `claude/explosion-voitures` et `claude/t67-chocs` : rangée « Moving » (7 voitures, monoplace), `cars-f1.ts`, `explosion.ts`, `debris.ts`, `shared/explosion.ts` → `voitures.md` et sa rangée du tableau ; `jeu/explosions.ts` → `jeu.md` ; leur ajout au paragraphe « Code by domains » → `jeu.md`.
+- `PLAN.md` fusionne par union : après la fusion, vérifier qu'aucune ligne « Done » ou « Log » n'y est revenue ; les lignes de journal vont en tête de « Log » dans `PLAN-archive.md`.
+
+**Vérifié.** `node test/docs.mjs`, `npx tsc --noEmit`, `npx vitest run test/impact.test.ts` (5 tests). Aucun contrôle de rendu : seul un commentaire change dans le code du jeu (`personnages/couche.ts`).

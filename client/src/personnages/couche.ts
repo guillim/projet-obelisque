@@ -1,7 +1,7 @@
 // Couches de pose (T59b) : chaque comportement du corps (allure, appui des pieds, chute, gestes, plaquage, câlin, selfie, ballon,
 // visage) est un fichier de ce dossier qui fabrique une Couche : son état par personne et ses étapes. Le cœur (rendu.ts) range
 // toutes les étapes par ORDRE une fois pour toutes, puis pose() les joue l'une après l'autre pour chaque personne.
-// Ajouter une pose : un fichier qui exporte une FabriqueCouche, et une ligne dans registre.ts (voir CLAUDE.md §4, Personnages).
+// Ajouter une pose : un fichier qui exporte une FabriqueCouche, et une ligne dans registre.ts (voir docs/domaines/personnages.md, « Pose layers »).
 import type * as THREE from 'three';
 import type { Melange } from './squelette';
 

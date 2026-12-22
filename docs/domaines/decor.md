@@ -1,0 +1,51 @@
+# Domain: the square's scenery
+
+Read in full before editing the paths that the table of `CLAUDE.md` sends here. Light, shadows, reflections and colours: `lumiere.md`. Fluidity tricks and warm-up common to all: `performance.md`. New decisions, limits, files and checks of this domain are written here, in the same commit as the code.
+
+## What is in the game
+
+- **The square** at real size and layout (OpenStreetMap + Ville de Paris open data; playable area about 213 × 344 m): obelisk with carved signs, fountains with jets and sculpted figures, pavilions and statues, rostral columns, lamps, palaces, quay and bridge; around it the city in the distance (T40: low-poly Haussmann blocks with zinc roofs and chimneys, garden tree masses, the far bank with its colonnaded palace, the avenue lined up to the arch, a painted far skyline with the landmarks at their real bearings, all fading into the haze); real road markings and kerbs; knockable street furniture; a clear summer afternoon since T36 (blue sky with cumulus, warm sun at 30°, sharp long shadows, leafy trees, dry ground with weeds and dust), patina on the stone, flags; near the north palaces, pierced arcades, recessed loggia windows, balustrades and balconies in real relief (T48, 21 Dec); the ground lived in (T46, 21 Dec: slab tints, gutters, stains, west gardens); the 2026 work sites and the south tunnel trench.
+- Subtle wear painted into the ground texture (patches, cracks, tyre marks on the roadway only, stains, manholes; T46: dirty, replaced and stained whole slabs, kerb gutter grime and sand, drip stains, oil drops, repair panels and tar-sealed cracks on the east half, gravel spill), gardens behind the west railing (T46: flower border, striped lawns with tree shade, gravel walks, flower beds), 7 parked scooters in two rows by the two real bike racks.
+
+## Decisions
+
+- **Everything procedural.** Textures are painted on canvas, geometry is built and merged in code, shadows on the ground are baked into the ground texture. Reasons: clean licensing, a tiny download, and no dependency on asset hosts the sandbox cannot reach.
+- The far distance (T40, `lointain.ts`): the whole city beyond the square is about 12,600 triangles in 3 draw calls. One mesh for the city (`lointain-ville`): its objects are filed into 32 bearing sectors around the square and the index buffer is written twice, so any arc of sectors is one contiguous range; before each render (`scene.onBeforeRender`) only the arc whose objects touch the camera frustum is drawn (the mesh's own bounding sphere contains the whole square, so Three.js culling alone removes nothing). Measured over 480 game views: 6,400 triangles on average, 11,300 at most. Simple volumes, unlit, the T36 sun baked into vertex colours, one small tiled texture (façade, mansard, zinc, foliage), a haze stronger than the scene fog for atmospheric perspective; tree masses are one low-poly crown per tree or clump (coarser with distance); the far-bank palace has a baked fill light on its north faces (orchestrator's choice). The rue Royale roofs are a second mesh. A third holds two painted roof rings (640 and 860 m) and the far landmarks as cards, pre-hazed in one atlas, no fog, no tone mapping. Anything beyond 900 m is brought back to 900 m at the same bearing and apparent size (camera far plane: 1200 m).
+- Near façade relief by distance steps (T48, `client/src/facades.ts`): the north palaces' far level (flat arcade box, painted loggia plane) is unchanged; near the façade the arcades are pierced 1.6 m deep and the loggia windows pierced with glass set back. All the added stone is in the T7 frames mesh (`t48-relief`, `vcFlatP`), ordered by decreasing switch distance and cut with `drawRange` instead of extra meshes: embrasures, arcade backs and pavilion balconies at 45 m from the façade plane; window reveals and surrounds at 30 m (with the pierced loggia wall `t48-loggia`); 2.5 m hysteresis on each switch. The balustrades are their own mesh (`t48-balustres`, +1 draw call, no photo limestone) and rise out of the loggia floor between 25 and 22 m (height × a uniform in the vertex shader) instead of popping. The pierced walls of both palaces are one draw call per material; the arcade backs are vertex colours, not the textured wall (the largest saving). Stone colours are cream (B113: chroma × 0.40 from the old ochre). Balusters are 4-sided, 24 triangles, 0.34 m apart.
+- Summer trees (T36): one instanced trunk mesh and opaque leaf crowns in two detail levels (5 lobes, 400 triangles within 36 m; 48 beyond), no alpha cards.
+- Motion (T49), no full-screen pass and no per-object CPU work. Wind: `ventFeuillage` (`saison.ts`) moves crowns (both levels share the material, so the sway), the branches that carry them and the grass tufts in the vertex shader, from one clock uniform (`VENT`) and a phase read from the instance position; gusts cross the square west to east.
+- Ground wear is painted into the existing ground texture (`paintBreakup`, no extra texel; T46 `sol-vie.ts` adds slab tints, gutters and stains the same way, in batched paths, never on the fountains' cobble rings, about 110 ms of load). The west gardens (T46) are two vertex-coloured meshes (2 × 2,318 triangles, each frustum-culled, drawn before the far ground) built in the deferred jobs, with grain from the ground detail texture read without anisotropy and a 256 × 1024 R8 tree-shadow texture. Scooters are one merged mesh per rack row (frustum-culled; no shadow cast, contact shadow painted), pigeons one instanced mesh of 24-triangle birds where only flocks within 50 m and in view are drawn (at most 3 draw calls in all). No kiosk: none exists on the real square (T16 D-3 stands).
+- Ground colour (T11): luminance and the yellow–blue chroma axis at full resolution (RG8), the remaining chroma at half resolution (R8; the wetness channel is gone). Plain half-resolution chroma was tried and rejected: it washed out the thin yellow markings, which only colour draws.
+
+## Known limits
+
+- The four street openings are closed by solid obstacles (T33a), but under a rue Royale barrier raised for an AI car a player can still nose in up to the invisible limit 1.7 m behind it, and is pushed back when it lowers.
+- The Seine is shown (T38) but from the square it is only a thin band beyond the quay parapet.
+- Kerbs are visual only.
+
+## Files
+
+- world and movement: `world.ts` (map, statics, lanes, props, work sites, balloon posts), `map-data.ts`, `marks-data.ts`, `furniture-data.ts` (generated, do not edit), `walker.ts`, `car.ts`, `traffic.ts`, `peds.ts`, `but.ts` (T51 goals),  `lap.ts`, `proto.ts` (constants, spawns, coins);
+- `scene.ts` (entry point of the square: `buildScene` calls the scenery pieces of `decor/` in the order of its `PIECES` list, which is the order meshes and materials are created; also the coins, labels and old walker helpers)
+- `decor/` (T59d, one file per scenery domain: `contexte.ts` (the `Decor` context passed to each piece: scene, `add`/`inst`/`lodSet`, per-frame and LOD lists, results left for later pieces), `outils.ts` (canvas, vertex-coloured geometry, shared materials), `ciel.ts` (fog, sky, environment map, sun), `sol-texture.ts` (the painted ground texture and the detail texture), `sol.ts` (ground mesh and shader, kerbs, far ground), `palais.ts` (north palaces, T48 relief switches, rue Royale, flags), `monuments.ts` (obelisk, fountains, guérites, balustrades), `reverberes.ts` (rostral columns, lamps, concert stage merge, glows), `mobilier.ts` (knockable props and their shadows, fixed street furniture, work sites, lawns), `sud.ts` (quay, bridge, Seine), `bords.ts` (horses, avenue, garden railings, Tuileries wall), `arbres.ts` (trees, grass tufts, west gardens), `tags.ts`; a new piece of scenery is one file there plus one line in `PIECES`)
+- `ornements.ts` (lamps, rostral columns, gilding, fountains, statues; the shared `vcMetal` material)
+- `sculpture.ts` (SDF figures by surface nets, built after load)
+- `pierre.ts` (obelisk carved stone)
+- `marks.ts` (markings, kerbs)
+- `saison.ts` (wear, summer trees, flags, horizon)
+- `lointain.ts` (the city beyond the square: blocks, gardens, far bank, far landmarks, painted skyline)
+- `temporaire.ts` (work sites, Heras, trench, Vauban)
+- `densite.ts` (T39: ground wear painting, scooters, pigeons)
+- `sol-vie.ts` (T46: slab tints, gutters, stains and cracks painted into the ground bake; west gardens and their tree shadows)
+- `facades.ts` (T48: pierced arcades and loggia windows, reveals, balustrades, balconies, mouldings of the north palaces and guérites)
+- `tools/map/` — `extract.py` (OpenStreetMap → `shared/map-data.ts`), `marks.py` (→ `marks-data.ts`), `furniture.py` (→ `furniture-data.ts`), `data-details/` (derived positions, OSM + Paris open data); raw downloads git-ignored. `tools/blob.py` packs the compact data blocks.
+
+## Checks
+
+- `node test/env.mjs` (T7 close-ups of figures, obelisk, palaces and pavilions, plus frame time on 5 cameras; `perf` as 4th argument)
+- `node test/sol.mjs` (ground close-ups)
+- `node test/mobilier.mjs`
+- `node test/ouvertures.mjs` (T33a: the four street openings closed by solid visible obstacles; a car at 16 m/s and a walker stop on each, the barrier lowered and raised by AI cars, a walker pushed back when it lowers; 20 checks; contact sheets `qa/ouv-*.jpg`)
+- `node test/lointain.mjs` (the far distance, T40: game-camera views of the five openings and high views `qa/loin-*.jpg`; three meshes within 14,000 triangles and 3 draw calls, sector culling over 192 game views (mean and max triangles drawn, same image as the whole city drawn), each opening looks into the city, atmospheric perspective measured on three roof rows, baked sun on the side of the scene's sun, arch and tower visible from the square, far-bank palace fill light, 14 checks)
+- `node test/t48.mjs` (T48 near façade relief: game-camera and close-up captures `qa/t48/`, view budgets, the 45 / 30 m steps and their hysteresis, the balustrade rise, cream stone measured in the sun; `HDBASE=http://127.0.0.1:<port>/tex/` with `hd.mjs --serve` for the photo pack; 12 checks)
+- Also: `saison` (summer season), `dorures` (gilding), `solvie.test.ts` and `ouvertures.test.ts` in vitest.

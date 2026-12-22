@@ -3,7 +3,7 @@
 Jeu de rue en monde ouvert pour smartphone, dans le navigateur, sur une seule petite carte très soignée : la place de la Concorde à Paris, aux dimensions réelles. Une adresse, rien à installer, en paysage avec des commandes tactiles. Jeu original : aucun nom, logo, personnage ni ressource d'un jeu existant ; voitures sans marque.
 
 ## Ce qu'on y fait
-- Se promener à pied ou conduire : 6 voitures partagées, 12 voitures de circulation sur les voies réelles (on peut aussi prendre l'une d'elles), 36 promeneurs.
+- Se promener à pied ou conduire : 6 voitures partagées, 14 voitures de circulation sur les voies réelles (on peut aussi prendre l'une d'elles), 36 promeneurs.
 - Gestes entre personnes, mêmes règles pour tout le monde (joueur, autre joueur, promeneur) : câlin (la personne câlinée devient un ami qui vous suit et vous défend 2 min), coup de poing, coup de pied, plaquage au sol à deux. Rien de violent : personne n'est blessé, tout le monde se relève.
 - Émoticônes au-dessus des têtes (jamais de texte libre) ; pseudo tapé par le joueur dans le parcours SE CONNECTER (2 à 16 lettres, chiffres, espaces, tirets, apostrophes ; un nom tiré au sort est proposé).
 - Ballon cœur à l'hélium qui emporte à 10 m, petit concert avec 150 spectateurs et sa musique, camion à crêpes avec sa file d'attente.
@@ -23,7 +23,7 @@ cd server && npm ci && npm run build && npm start     # port 2567
 ```
 Chaque téléphone fait autorité sur son propre joueur ; le serveur relaie les états 15 fois par seconde, vérifie le bon sens des déplacements et des gestes, et possède l'état partagé. `deploy/setup.sh` installe le serveur sur une petite machine Ubuntu avec HTTPS automatique (pas encore déployé).
 
-Organisation du dépôt et décisions : `CLAUDE.md` ; conception technique : `docs/design.md` ; tâches : `PLAN.md` ; historique : `PROGRESS.md`.
+Règles communes et organisation du dépôt : `CLAUDE.md` ; décisions, carte des fichiers et vérifications de chaque partie du jeu : `docs/domaines/` ; conception technique : `docs/design.md` ; tâches ouvertes : `PLAN.md` ; tâches finies et journal : `PLAN-archive.md` ; historique : `PROGRESS.md`.
 
 ## Crédits
 **Plan de la place** — dimensions et positions (terre-plein, anciens fossés, fontaines, pavillons, balustrades, colonnes rostrales, candélabres, feux, arbres, façades, quai et pont) : © les contributeurs d'OpenStreetMap, données sous licence ODbL (https://www.openstreetmap.org/copyright). Extraction : `tools/map/extract.py` ; le fichier dérivé `shared/map-data.ts` et `tools/map/concorde.json` restent sous ODbL. Le téléchargement brut n'est ni versionné ni embarqué.
