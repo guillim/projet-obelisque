@@ -31,9 +31,15 @@ SRC = {1: ['DEF-hips', 'DEF-spine.001', 'DEF-spine.002', 'DEF-spine.003', 'DEF-n
 # pas:levée,foulée,rebond,hauteur,écart (jambes reposées par cinématique inverse : fractions gardées du clip, mètres pour les deux derniers) ;
 # pied:côté,ampleur (coup de pied de face écrit ici, voir kickleg : le pack n'en a pas) ; garde:degrés (poings en garde descendus sous le menton, voir guard)
 CLIPS = [
-    ('idle', 1, 'Idle_Loop', 12, True, 'bras:7,0,-12 buste:4,3 jambes:0.35 paume:-80'),
-    ('idle_bras', 2, 'Idle_FoldArms_Loop', 12, True, 'bras:0,-15,-12 buste:4,3 jambes:0.35'),
-    ('idle_parle', 1, 'Idle_Talking_Loop', 12, True, 'buste:4,3 jambes:0.35'),
+    # Attentes (T73) : chaque ligne est un maintien écrit par posture() sur la respiration du clip source ; poignet : cassure permise (degrés)
+    ('idle', 1, 'Idle_Loop', 12, True, 'buste:4,3 jambes:0.35 posture:neutre'),
+    ('idle_bras', 2, 'Idle_FoldArms_Loop', 12, True, 'bras:0,-15,-12 buste:4,3 jambes:0.35 posture:croise'),
+    ('idle_parle', 1, 'Idle_Talking_Loop', 12, True, 'buste:4,3 jambes:0.35 posture:parle'),
+    ('pose_appui', 1, 'Idle_Loop', 6, True, 'buste:4,3 jambes:0.35 posture:appui'),
+    ('pose_hanche', 1, 'Idle_Loop', 6, True, 'buste:4,3 jambes:0.35 posture:hanche poignet:80'),
+    ('pose_hanches', 1, 'Idle_Loop', 6, True, 'buste:4,3 jambes:0.35 posture:hanches poignet:80'),
+    ('pose_poche', 1, 'Idle_Loop', 6, True, 'buste:4,3 jambes:0.35 posture:poche poignet:80'),
+    ('pose_dos', 1, 'Idle_Loop', 6, True, 'buste:4,3 jambes:0.35 posture:dos poignet:80'),
     ('marche', 1, 'Walk_Loop', 24, True, 'loco dos:0.35 balancier:-24,20,12,36,7,8 pas:0.5,1.08,1,0.03,0.085'),
     ('trot', 1, 'Sprint_Loop', 36, True, 'loco sym dos:0.2 balancier:-46,10,84,104,8,22 pas:0.5,0.54,0.5,0.09,0.1'),
     ('course', 1, 'Sprint_Loop', 36, True, 'loco sym dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
@@ -442,6 +448,74 @@ def foule(q, pel, sk, dirs, style):
             T2 = S + f * 0.32 + lat * sg * 0.28 - up * 0.12
             reach(q, pel, sk, dirs, s, T * (1 - open_) + T2 * open_, -up * 0.5 + lat * sg * 0.9)
 
+# Maintiens à l'arrêt (T73). Les attentes du pack tiennent tout le monde dans la même garde : pieds écartés, bras décollés du corps.
+# Chaque maintien est écrit ici sur la respiration d'une attente du pack :
+# appui : jambe qui porte ; dep : déport du bassin vers elle (m) ; bascule : hanche libre abaissée (°) ; epaules : épaules penchées à l'opposé (°) ;
+# lacet : hanche libre avancée (°) ;
+# bras : (gauche, droit) parmi pend (le long du corps, coude souple, paume vers la cuisse), pend2 (un peu plus plié, main devant la cuisse),
+# hanche (main sur la hanche, coude sorti), poche (main dans la poche), dos (mains dans le dos), clip (bras du clip source, gardés).
+POSTURES = {
+    'neutre':  dict(appui='l', dep=0.012, bascule=1.0, epaules=1.0, lacet=0.0, bras=('pend', 'pend')),
+    'appui':   dict(appui='l', dep=0.05, bascule=5.5, epaules=4.5, lacet=5.0, bras=('pend', 'pend2')),
+    'hanche':  dict(appui='l', dep=0.055, bascule=6.0, epaules=5.0, lacet=4.0, bras=('hanche', 'pend')),
+    'hanches': dict(appui='r', dep=0.035, bascule=4.0, epaules=3.0, lacet=2.0, bras=('hanche', 'hanche')),
+    'poche':   dict(appui='l', dep=0.045, bascule=5.0, epaules=4.0, lacet=4.0, bras=('pend', 'poche')),
+    'dos':     dict(appui='r', dep=0.022, bascule=2.5, epaules=2.0, lacet=0.0, bras=('dos', 'dos')),
+    'croise':  dict(appui='r', dep=0.045, bascule=5.0, epaules=3.5, lacet=3.0, bras=('clip', 'clip')),
+    'parle':   dict(appui='l', dep=0.03, bascule=3.5, epaules=2.5, lacet=3.0, bras=('clip', 'clip')),
+}
+# Bras qui pend : bras vers l'avant, écart, flexion du coude, avant-bras rentré (degrés, par rapport à la verticale)
+# Pieds : les mêmes dans tous les maintiens et dans leur miroir (demi-écart des chevilles en m, ouverture en degrés), pour que passer de l'un
+# à l'autre ne déplace aucun pied : seuls le bassin, les genoux et le haut du corps bougent.
+ECART = 0.105; OUVERT = 9.0
+PEND = {'pend': (-3.0, 6.5, 14.0, 3.0), 'pend2': (1.0, 6.0, 21.0, 7.0)}
+def posture(q, pel, sk, dirs, style):
+    """Maintien debout : le poids passe sur une jambe (bassin déporté et basculé, épaules à l'opposé, tête droite), la jambe libre plie,
+    les deux pieds restent à plat à leur place (jambes par cinématique inverse, squelette du profil 0), les bras sont posés selon POSTURES."""
+    B, par, R, C = sk; i = B.index; hip = R[0, 1]; o = POSTURES[style]; sg = -1 if o['appui'] == 'l' else 1
+    X, Y, Z = np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])
+    LEG = [b + s for s in 'lr' for b in ('thigh_', 'calf_', 'foot_', 'ball_')]; HAUT = [b for b in BONES if b not in LEG]
+    P, _ = fkN(q, pel, sk); cx = (P[:, i('foot_l'), 0] + P[:, i('foot_r'), 0]).mean() / 2; A = {}
+    for s, ss in (('l', -1), ('r', 1)):   # chevilles : immobiles, resserrées ; pieds à plat, un peu ouverts
+        a = P[:, i('foot_' + s)].copy(); a[:, 0] = cx; a[:, 1] = R[i('foot_' + s), 1]; a[:, 2] = ss * ECART; A[s] = a
+        q[:, i('foot_' + s)] = axq(Y, -ss * OUVERT); q[:, i('ball_' + s)] = axq(Y, -ss * OUVERT)
+    pel[:, 2] += sg * o['dep'] / hip
+    pre(q, HAUT, qmul(axq(Y, -sg * o['lacet']), axq(X, -sg * o['bascule'])))
+    n = len(q); upper(q, np.tile(X, (n, 1)), np.full(n, sg * (o['bascule'] + o['epaules']))); upper(q, np.tile(Y, (n, 1)), np.full(n, sg * o['lacet'] * 0.8))
+    pre(q, ['neck_01', 'head'], axq(X, -sg * o['epaules'] * 0.6))
+    # hauteur du bassin : la jambe d'appui presque tendue
+    L1 = np.linalg.norm(R[i('calf_l')] - R[i('thigh_l')]); L2 = np.linalg.norm(R[i('foot_l')] - R[i('calf_l')]); LM = 0.9985 * (L1 + L2)
+    P, _ = fkN(q, pel, sk); sa = 'l' if sg < 0 else 'r'; H = P[:, i('thigh_' + sa)]; hz = np.hypot(A[sa][:, 0] - H[:, 0], A[sa][:, 2] - H[:, 2])
+    pel[:, 1] += (A[sa][:, 1] + np.sqrt(LM ** 2 - hz ** 2) - H[:, 1]).mean() / hip
+    P, Q = fkN(q, pel, sk)
+    for s, ss in (('l', -1), ('r', 1)):
+        it, ic, ia = (i(b + s) for b in ('thigh_', 'calf_', 'foot_')); H = P[:, it]
+        vv = A[s] - H; d = np.linalg.norm(vv, axis=-1, keepdims=True); nrm = vv / d; d = np.clip(d, abs(L1 - L2) + 0.01, 0.9995 * (L1 + L2))
+        a = (L1 ** 2 - L2 ** 2 + d ** 2) / (2 * d); h = np.sqrt(np.maximum(L1 ** 2 - a ** 2, 0)); pole = np.array([1.0, 0, ss * (0.05 if ss == sg else 0.22)])
+        K = H + nrm * a + unit(pole - (nrm @ pole)[:, None] * nrm) * h
+        Qt = qmul(arcN(P[:, ic] - P[:, it], K - H), Q[:, it]); Qc = qmul(arcN(P[:, ia] - P[:, ic], H + nrm * d - K), Q[:, ic])
+        q[:, it] = qmul(Qt, qinv(C[it])); q[:, ic] = qmul(Qc, qinv(C[ic]))
+    # bras : dans un repère vertical (un bras qui pend ne suit pas l'inclinaison du buste), tourné comme le buste
+    P, _ = fkN(q, pel, sk); f = qrot(q[:, i('spine_03')], X) * [1, 0, 1]; f = unit(f); up = np.tile(Y, (len(q), 1)); lat = np.cross(f, up)
+    fb = unit(qrot(q[:, 0], X) * [1, 0, 1]); lb = np.cross(fb, up)
+    for (s, ss), kind in zip((('l', -1), ('r', 1)), o['bras']):
+        iu, il, ih = (i(b + s) for b in ('upperarm_', 'lowerarm_', 'hand_')); Hs = P[:, i('thigh_' + s)]; dh = th = None
+        if kind in PEND:
+            a0, al, fl, be = np.radians(PEND[kind])
+            du = f * np.sin(a0) * np.cos(al) - up * np.cos(a0) * np.cos(al) + lat * ss * np.sin(al)
+            df = f * np.sin(a0 + fl) * np.cos(be) - up * np.cos(a0 + fl) * np.cos(be) - lat * ss * np.sin(be)
+            q[:, iu] = frameq(np.array(dirs['upperarm_' + s]), X, du, df); q[:, il] = frameq(np.array(dirs['lowerarm_' + s]), X, df, -du); q[:, ih] = q[:, il]
+        elif kind == 'hanche':
+            reach(q, pel, sk, dirs, s, Hs + up * 0.105 + lb * ss * 0.085 + fb * 0.005, lb * ss - fb * 0.9 - up * 0.2)
+            dh = fb * 0.7 - up * 0.6 - lb * ss * 0.25; th = -fb * 0.6 + up * 0.3 - lb * ss * 0.5
+        elif kind == 'poche':
+            reach(q, pel, sk, dirs, s, Hs + fb * 0.04 + lb * ss * 0.075 - up * 0.035, lb * ss * 0.8 - fb)
+            dh = -up * 0.95 + fb * 0.05 - lb * ss * 0.3; th = fb + up * 0.1
+        elif kind == 'dos':
+            reach(q, pel, sk, dirs, s, P[:, 0] - fb * 0.135 + up * 0.03 + lb * ss * 0.025, lb * ss - fb * 0.6 - up * 0.3)
+            dh = -lb * ss * 0.8 - up * 0.5 - fb * 0.1; th = -fb * 0.2 + up - lb * ss * 0.3
+        if dh is not None: q[:, ih] = frameq(np.array(dirs['lowerarm_' + s]), X, dh, th)
+
 def montage(g, segs, fps, blend=4):
     """Clip monté à partir de morceaux d'autres clips (même pack) : 'Clip:t0-t1,t2-t3|Autre:t0-t1'. Chaque raccord est fondu
     sur quelques images depuis la dernière image du morceau précédent, pour qu'aucune pose ne saute."""
@@ -512,12 +586,13 @@ def build():
             if opt.startswith('jambe:'): sd, kk = opt[6:].split(','); jambe(q, pel, T, sd, float(kk))
             if opt.startswith('garde:'): guard(q, pel, sk, float(opt[6:]))
             if opt.startswith('foule:'): foule(q, pel, sk, dirs, opt[6:])
+            if opt.startswith('posture:'): posture(q, pel, sk, dirs, opt[8:]); clear = np.zeros_like(clear)
         for opt in kind.split():
             if opt.startswith('poing:'): sd, st = opt[6:].split(','); poing(q, pel, sk, dirs, sd, st)
         for opt in kind.split():
             if opt.startswith('pas:'):
                 kl, ks, kb, rise, zmin = map(float, opt[4:].split(',')); pel, clear, v = steps(q, pel, clear / hip, sk, T / n, kl, ks, kb, rise, zmin, 'sym' in kind.split()); clear = clear * hip; speed = v / R[0, 1]
-        wrists(q, dirs); hands(q, next((float(o[6:]) for o in kind.split() if o.startswith('paume:')), 0.0))
+        wrists(q, dirs, limit=next((float(o[8:]) for o in kind.split() if o.startswith('poignet:')), 22.0)); hands(q, next((float(o[6:]) for o in kind.split() if o.startswith('paume:')), 0.0))
         q = np.where(q[..., 3:4] < 0, -q, q)
         out.append(dict(name=name, src=src, pack=pk, n=len(q), dur=round(T, 4), loop=loop, kind=kind, speed=round(speed, 4), q=q, pel=pel, clear=clear / hip))
         print(f'{name:11s} {src:22s} {len(q):3d} images  {T:.2f} s  vitesse {speed * (R[0, 1] if 'pas:' in kind else hip):.2f} m/s  garde max {clear.max():.3f}  bassin y {pel[:, 1].min():+.2f}..{pel[:, 1].max():+.2f}')

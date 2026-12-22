@@ -2495,3 +2495,41 @@ B110 portait trois idées, pas deux : la troisième prend B133, réservé à T68
 **Scripts sans dossier `qa/`.** `cast`, `visages`, `emote` et `t44` écrivent avec `writeFileSync` : ils créent maintenant leur dossier (`emote` et `cast` passaient déjà grâce à une capture Playwright faite avant). Lancés un par un, `qa/` effacé avant chacun, tous en code 0 : `docs`, `emote`, `visages`, `cast`, `t44`, `but`, `t43`, `t47`, `contact`, `ressemblance`, `regression`. Les autres scripts n'ont pas été lancés ainsi ; à la lecture, ils n'écrivent que par `path:` de Playwright ou créent déjà leur dossier.
 
 **`check.mjs`, `impact.mjs`.** `--keep` (restaurer les captures suivies) retiré. L'empreinte de `--resume` ne regarde que `client/`, `shared/` et `server/` : une capture neuve ne la change pas, un fichier neuf dans `shared/` la change encore (les deux essayés). `.gitignore` et `.gitattributes` ne tirent plus la passe profonde.
+
+## T73 — maintiens à l'arrêt : les gens se tiennent comme des gens (22 déc., builder-visual, branche `t73-postures` depuis b41d9df)
+
+Constat (planches de T72 et capture de départ) : tout le monde tenait la garde du pack, pieds écartés de 31 cm, bras décollés (poignet à 8,8 cm hors de l'aplomb de l'épaule), et seuls 3 clips d'attente existaient.
+
+Ce qui change :
+- `tools/anim/retarget.py`, `posture()` et table `POSTURES` : 8 maintiens écrits sur la respiration des attentes du pack, squelette du profil 0. Bassin déporté de 1,2 à 5,5 cm vers la jambe d'appui et basculé de 1 à 6°, épaules à l'opposé, tête redressée, jambe d'appui presque tendue (bassin remonté), jambes par cinématique inverse. Bras : `pend` (écart 6,5°, coude 14°, repère vertical), `hanche`, `poche`, `dos` par `reach`, ou ceux du clip (bras croisés, parle). Option `poignet:` : cassure du poignet permise (80° pour les mains posées, 22° ailleurs). Pieds identiques partout (`ECART` 10,5 cm, `OUVERT` 9°) : une première version avançait le pied libre de 4 à 6 cm et les chevilles se déplaçaient de 5,9 cm pendant les bascules.
+- Clips : `idle`, `idle_bras`, `idle_parle` réécrits ; nouveaux `pose_appui`, `pose_hanche`, `pose_hanches`, `pose_poche`, `pose_dos` (15 images chacun, 6 images par seconde). `anim-data.ts` : 84 270 → 91 147 octets. Les clips de `prise.py` partent de la nouvelle attente (régénérés).
+- `squelette.ts`, `miroir()` : copie gauche-droite d'un clip faite au chargement. `locomotion.ts` : appui tiré par personne, qui change de jambe par créneaux de 9 à 16 s ; maintien à bras par créneaux de 17 à 27 s après `IDLE_WAIT` ; `Pose.parle` (fondu 0,7 s) et `Pose.maintien` (rang imposé). Étape `BRAS` (ordre 65) : au premier pas les bras lâchent leur maintien en 0,55 s.
+- `pieds.ts` : debout, chaque cheville est ramenée à sa hauteur de repos (les maintiens du profil 0 laissaient le pied libre des autres profils en l'air, donc non tenu).
+- `jeu/rendu.ts` : dans un groupe arrêté qui bavarde, chacun parle à son tour (4,2 s).
+
+Mesures (`node test/postures.mjs`, même scénario sur l'ancienne page b41d9df puis sur celle-ci ; sauts en m par image à 120 Hz, mains ou pieds par rapport au bassin) :
+
+| | avant | après |
+|---|---|---|
+| voisins dans le même maintien (36 personnes, 5 instants) | 0,097 | 0,017 |
+| maintiens distincts | 5 | 11 |
+| poignet hors de l'aplomb de l'épaule, pire profil | 0,088 | 0,026 |
+| départ, mains | 0,475 | 0,022 |
+| départ interrompu à 0,15 s, mains | 0,474 | 0,016 |
+| arrêt, mains / pieds | 0,053 / 0,069 | 0,040 / 0,074 |
+| départ, pieds | 0,036 | 0,033 |
+| direct, mains | 0,122 | 0,122 |
+| coup de pied, mains / pieds | 0,078 / 0,089 | 0,114 / 0,089 |
+| câlin, selfie, objet tenu (mains) | 0,035 / 0,106 / 0,031 | 0,033 / 0,097 / 0,025 |
+| geste coupé en plein élan, mains | 0,626 | 0,605 |
+| cheville déplacée debout pendant 20 s | 0,0008 | 0,0017 |
+
+Le coup de pied part plus vite des mains (0,114 contre 0,078) : la garde monte en 0,06 s depuis un maintien à bras, plus loin que depuis l'attente. Le geste coupé (B154) et le pied à l'arrêt (B155) existaient avant.
+
+Une piste écartée : le saut des mains au départ a d'abord été attribué au choix d'hémisphère du mélange de clips ; le correctif n'a changé aucune mesure et a été retiré. La cause était la vitesse du fondu (les bras suivaient `move`), d'où l'étape `BRAS`.
+
+Coût : page 2 549 813 → 2 559 183 octets (+9 370). Appels et triangles inchangés par construction (aucun maillage, matériau ni texture nouveaux) ; `chaud` : appels 42-115, triangles 156 557-256 793. 50 poses (`anim.mjs`, sous verrou, deux passes) : avant 0,449 et 0,406 ms, après 0,405 et 0,388 ms. Temps d'image apparié (`ab.mjs`, 16 paires, avant → après) : île −1,0 %, départ +0,7 %, nord −1,4 %, camion (file de gens debout) +0,6 %, dans le bruit annoncé de l'outil.
+
+Vérifié : `npm run check` (7 étapes, 3 min 44) et `--only=anim,postures,t5,calin,punch,kick,takedown,t44,t43,crepes,ballon,npc,cast,concert` (14 étapes, 25 min 24), tout vert. Corps Rocketbox (banc local, copie jetable, rien de ce code dans la branche) : bras croisés et main sur la hanche vus à 3 m, de face et de dos, et la marche.
+
+Non vérifié : sur un iPhone ; les paumes des bras qui pendent sur les corps Rocketbox (les deux personnes du banc étaient dans un maintien à bras) ; la position de la main sur la hanche profil par profil ; `--profond`.
