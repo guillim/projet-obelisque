@@ -16,7 +16,7 @@ const r = await p.evaluate(async () => { const g = window.__game, P = g.people;
   const t0 = performance.now(); for (let k = 0; k < 200; k++) for (let i = 0; i < 50; i++) P.pose(i, { x: i, y: 0, h: 0, phase: 0, speed: (i % 3) * 3, tilt: 0 }, 100 + k / 60); const ms = (performance.now() - t0) / 200;
   return { best, amp: pd.amp, msPer50: +ms.toFixed(3) }; });
 // Glissement des pieds (T50) : une personne suit une trajectoire image par image (1/60 s) : ligne droite, départ, arrêt, demi-tour et pivot
-// sur place, virages. Tant qu'un pied porte (cheville ou avant du pied à moins de 1,2 cm de sa hauteur de repos), l'un de ces points ne
+// sur place, virages. Tant qu'un pied porte (cheville ou avant du pied à moins de 1,2 cm de sa hauteur d'appui), l'un de ces points ne
 // devrait pas bouger dans le monde : on mesure sa vitesse horizontale (m/s : moyenne, 95e centile, images au sol).
 const slide = await p.evaluate(() => { const g = window.__game, P = g.people, J = P.probe(0), FB = [16, 17, 20, 21]; P.look(0, 0, 0xffffff);
   P.debug(0, 0); P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, 400); const lo = FB.map(b => J[b * 3 + 1]);   // hauteurs de repos : debout, pieds à plat
@@ -26,7 +26,11 @@ const slide = await p.evaluate(() => { const g = window.__game, P = g.people, J 
       if (k >= skip) tr.push(FB.flatMap(b => [s.x + J[b * 3] * c + J[b * 3 + 2] * sn, -s.y - J[b * 3] * sn + J[b * 3 + 2] * c, J[b * 3 + 1]])); });
     const sp = [];
     // un pied qui pivote sur le talon ou sur l'avant ne glisse pas : on garde le point au sol (aux deux images) qui bouge le moins
-    for (const o of [0, 1]) for (let k = 1; k < tr.length; k++) { const a = tr[k - 1], b = tr[k], h0 = (r, i) => r[i + 2] - lo[i / 3]; let m = Infinity;
+    // hauteur d'appui de chaque point : la plus basse atteinte pendant la séquence, ou celle du repos si elle est plus basse. Sur les corps
+    // du paquet l'avant du pied en appui est 1,2 à 1,5 cm sous sa hauteur de repos (0,4 cm sur ceux d'aujourd'hui) : mesurée depuis le
+    // repos, la bande de 1,2 cm prenait l'image où l'avant du pied descend encore, et comptait sa course comme un glissement (T78)
+    const bas = FB.map((_, q) => tr.reduce((m, r) => Math.min(m, r[q * 3 + 2]), lo[q]));
+    for (const o of [0, 1]) for (let k = 1; k < tr.length; k++) { const a = tr[k - 1], b = tr[k], h0 = (r, i) => r[i + 2] - bas[i / 3]; let m = Infinity;
       for (const c of [o * 6, o * 6 + 3]) if (h0(a, c) < 0.012 && h0(b, c) < 0.012) m = Math.min(m, Math.hypot(b[c] - a[c], b[c + 1] - a[c + 1]) * 60);
       if (m < Infinity) sp.push(m); }
     sp.sort((a, b) => a - b); return sp.length ? [+(sp.reduce((a, b) => a + b, 0) / sp.length).toFixed(3), +sp[Math.floor(sp.length * 0.95)].toFixed(3), sp.length] : null; };

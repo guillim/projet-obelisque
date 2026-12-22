@@ -45,7 +45,9 @@ export async function accueil({ ctx, check, vues = true, init = null, suite = nu
   await shot(P, '1-accueil');
   // 2. JOUER : la partie commence, aucune demande de WebSocket
   // T34 : si la place n'est pas encore chargée (préchauffage), le toucher montre l'indicateur de chargement et la partie commence dès que c'est prêt
-  await P.tap('#go'); const tot = { parti: !(await shown(P)), indicateur: await P.evaluate(() => { const e = document.getElementById('charge'); return !!e && getComputedStyle(e).display !== 'none'; }) };
+  // les deux états sont lus dans le même appel : lus l'un après l'autre, un départ donné entre les deux lectures (fin du départ retenu de T74)
+  // montrait l'accueil encore ouvert puis l'indicateur déjà caché, et le contrôle échouait alors que la partie commençait (T78)
+  await P.tap('#go'); const tot = await P.evaluate(() => { const e = document.getElementById('charge'); return { parti: getComputedStyle(document.getElementById('start')).display === 'none', indicateur: !!e && getComputedStyle(e).display !== 'none' }; });
   await P.waitForFunction(() => getComputedStyle(document.getElementById('start')).display === 'none', null, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   check('JOUER : la partie commence tout de suite, ou derrière l\'indicateur de chargement si la place n\'est pas prête ; aucune tentative de connexion (0 WebSocket)', (tot.parti || tot.indicateur) && !(await shown(P)) && P.ws === 0 && upgrades === 0, `au toucher ${JSON.stringify(tot)}, ws ${P.ws}, demandes reçues ${upgrades}`);
   if (suite) await suite(P); await P.close();

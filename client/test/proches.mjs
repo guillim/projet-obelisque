@@ -134,11 +134,7 @@ await vues(LOIN);
   check('D1 seuils de niveau à ±0,2 m : un seul changement par seuil, aucun va-et-vient', changements.every(c => c === 1) && suites.join(' ') === '1000000 0111111 1222222 2111111', suites.join(' '));
   // D2 : même caméra dans la bande d'hystérésis, les deux niveaux l'un après l'autre, mesurés sur le corps seul (des genoux à la
   // tête : au sol, l'ombre portée laisse place à la tache d'ombre, pour tout le monde) : pixels qui changent (un saut de taille
-  // change tout le contour) et écart de la couleur moyenne ; seuils tirés de la même mesure sur les personnes d'aujourd'hui.
-  // Marge : 3,5 % des pixels du corps (2 % avant T78). À 28,5 m la mesure du paquet varie de 36 à 42 pixels sur 798 d'une passe à
-  // l'autre du même code, et celle d'aujourd'hui est passée de 23 à 17 avec les maintiens de T73 et T77 (bras le long du corps) :
-  // `t74-personnes` seule passait (37 pour 23), réunie à `t77-marche` elle échouait sans que le paquet ait changé.
-  const MARGE_D2 = 0.035;
+  // change tout le contour) et écart de la couleur moyenne ; seuils tirés de la même mesure sur les personnes d'aujourd'hui
   const saut = async (p, D, pres, loin, nom) => { const photo = k => VUES ? p.screenshot({ path: path.join(QA, `niveau-${nom}-${k}.jpg`), type: 'jpeg', quality: 92 }) : null;
     await voir(p, pres); const a = await voir(p, D, true); await photo('a'); await voir(p, loin); const b = await voir(p, D, true); await photo('b');
     const m = await p.evaluate(D => { const [a, b] = window.__img.splice(0), gl = window.__game.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, s = h / (2 * D * Math.tan(25 * Math.PI / 180));
@@ -149,7 +145,7 @@ await vues(LOIN);
     return { ...m, niveaux: `${a}${b}` }; };
   for (const [nom, D, pres, loin, niv] of [['proche ↔ lointain à 14,2 m', 14.2, 12, 20, '01'], ['lointain ↔ très lointain à 28,5 m', 28.5, 20, 34, '12']]) {
     const n = await saut(N.p, D, pres, loin, `paquet-${niv}`), t = await saut(T.p, D, pres, loin, `aujourdhui-${niv}`);
-    check(`D2 ${nom} : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui)`, n.niveaux === niv && n.np > 500 && n.n <= Math.max(t.n * 1.5, t.n + MARGE_D2 * n.np) && n.dc <= t.dc + 2,
+    check(`D2 ${nom} : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui)`, n.niveaux === niv && n.np > 500 && n.n <= Math.max(t.n * 1.5, t.n + 0.02 * n.np) && n.dc <= t.dc + 2,
       `sur ${n.np} px du corps, paquet : ${n.n} changent, couleur moyenne ±${n.dc.toFixed(2)} ; aujourd'hui : ${t.n}, ±${t.dc.toFixed(2)}`); } }
 // T78 : les gens arrêtés de la foule d'ambiance les plus proches deviennent des personnages complets (modèle du paquet en place)
 { const r = await N.p.evaluate(() => { const g = window.__game, c = g.concertCrowd, f = g.foule, K = 13; let t = performance.now(); const tick = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; g.clock(t); g.step(1); } g.render(); };
