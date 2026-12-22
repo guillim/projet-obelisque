@@ -38,12 +38,15 @@ function finesse(r: number, raison: string): void {
 }
 /** La finesse tenue est retenue d'une visite à l'autre : point de départ du prochain calibrage, pas une limite. */
 function noterFinesse(): void { if (!TEST) try { localStorage.setItem(FINESSE_CLE, String(pixelRatio)); } catch { /* ignoré */ } }
-// T52 : les textures photo ne sont demandées que partie lancée ; au plus grossier elles attendent que la finesse remonte
+// T52 : les textures photo et les personnes proches ne sont demandées que partie lancée ; au plus grossier elles attendent que la
+// finesse en soit sortie quelques secondes de suite (hd.ts, attendreFinesse : jamais de refus définitif pour un départ au minimum)
 function hdAppeler(): void {
-  if (hdDemande || (!hdSansGarde && pixelRatio <= PR_MIN)) return;
+  if (hdDemande) return;
   hdDemande = true;
-  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (gardien.descendu || !shadowsOn || crowdShown <= 12));
+  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && pixelRatio <= PR_MIN);
 }
+/** Tests : fixe la finesse (garde-fou éteint), comme le ferait le garde-fou. */
+export function forcerFinesse(r: number): void { finesse(r, 'test'); }
 refreshPedOn();
 brancherRapport(() => ({ calib: calibFait, chauffe, ombre: shadowsOn }));
 function perf(now: number): void {
@@ -51,7 +54,7 @@ function perf(now: number): void {
   if (now - fpsT < 1000) return;
   const fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
   const hd = hdEtat();   // T52 : l'état des textures photo se lit sur le téléphone
-  fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/${HD_N}` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
+  fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/${HD_N}` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'attente' ? ' · HD en attente' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
   // T34 : avant le départ, la finesse est réglée d'un coup par le calibrage (plus bas) ; en jeu, le garde-fou continue à partir de
   // ce niveau ; debut() remet les compteurs à zéro
   if (!started) return;

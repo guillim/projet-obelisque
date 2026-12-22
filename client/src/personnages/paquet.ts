@@ -7,7 +7,7 @@
 // n'entre dans la scène qu'une fois complet, et, la partie lancée, chaque personne ne change de corps que hors du champ de la
 // caméra ou au loin (rendu.ts). Fichier absent, lent ou illisible : les personnes d'aujourd'hui restent.
 import { inflateRaw } from '../blob';
-import { deBase64, hdAvance, hdEnvoyer, hdLiberer, hdSuite, lireKtx2 } from '../hd';
+import { deBase64, hdAvance, hdEnvoyer, hdEtat, hdLiberer, hdSuite, lireKtx2 } from '../hd';
 import type * as THREE from 'three';
 import { lireGeo } from './proches';
 import type { People } from './rendu';
@@ -23,7 +23,7 @@ const SUFFIXES = ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
 interface Fichier { octets: number; taille?: number }
 interface Modele { nom: string; joueurs: number[]; cheveux: [string | null, number][]; fichiers: { geo: Fichier; c: Fichier; n: Fichier; r: Fichier } }
 interface Manifeste { version: string; modeles: Modele[] }
-export interface EtatProches { etat: 'repos' | 'charge' | 'actif' | 'ignore'; raison: string; modeles: string[]; recus: number; octetsGpu: number; ms: number }
+export interface EtatProches { etat: 'repos' | 'attente' | 'charge' | 'actif' | 'ignore'; raison: string; modeles: string[]; recus: number; octetsGpu: number; ms: number }
 const etat: EtatProches = { etat: 'repos', raison: '', modeles: [], recus: 0, octetsGpu: 0, ms: 0 };
 export const prochesEtat = (): EtatProches => etat;
 // les fichiers demandés d'avance d'un paquet écarté ne restent pas en mémoire
@@ -101,12 +101,16 @@ export function prochesInscrire(people: People, joueur: () => number): void {
   // dès l'ouverture de la page, le réseau seul : le manifeste et les fichiers du modèle du joueur attendent, non décodés, la fin du calibrage
   if (!refus()) lireManifeste(true, true).then(man => { const m = man.modeles.find(x => x.joueurs.includes(joueur()));
     if (m && !parti) for (const s of SUFFIXES) void demander(`${PROCHES_VERSION}-${m.nom}-${s}`, true, true); }).catch(() => undefined);
-  hdSuite(async ({ degrade, instantane }) => {
+  hdSuite(async ({ stable, instantane }) => {
     parti = true; sansBoucle = instantane; armer();
     const r = refus(); if (r) return ignorer(r);
     // le modèle du joueur encore en route au toucher n'est pas redemandé : on l'attend
     await avance;
-    if (degrade()) { if (etat.modeles.length) etat.raison = 'incomplet : garde-fou'; else ignorer('garde-fou'); return; }
+    // finesse au minimum : rien n'est chargé tant qu'elle n'en est pas sortie pour de bon (hd.ts, attendreFinesse) ; ensuite le
+    // modèle du joueur d'abord, et chacun change de corps hors champ ; paquet coupé pendant l'attente : la partie reste telle quelle
+    if (hdEtat().etat === 'attente') { if (!etat.modeles.length) etat.etat = 'attente'; etat.raison = 'finesse au minimum'; }
+    if (!await stable) { if (etat.modeles.length) etat.raison = 'incomplet : garde-fou'; else ignorer('garde-fou'); return; }
+    etat.raison = '';
     const t0 = performance.now(); if (!etat.modeles.length) etat.etat = 'charge';
     try {
       const pj = joueur(), man = await lireManifeste(false), ordre = [...man.modeles].sort((a, b) => Number(b.joueurs.includes(pj)) - Number(a.joueurs.includes(pj)));
