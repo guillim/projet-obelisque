@@ -119,6 +119,19 @@ await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est
   const e = await etat(p), pe = await p.evaluate(() => window.__game.perfEtat());
   check('I2 garde-fou réel : textures photo retirées d\'abord, ombre encore là', e.etat === 'ignore' && e.raison === 'garde-fou' && pe.shadowsOn, `${e.etat} (${e.raison}), ombre ${pe.shadowsOn}, finesse ${pe.pixelRatio}`); await ctx.close(); }
 
+// ---- I3. Le paquet photo échoue pendant que le paquet des personnes (T74) envoie un modèle : le paquet des personnes finit
+{ const ctx = await contexte(), p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+  const man = JSON.parse(fs.readFileSync(path.join(DIST, 'tex', 'p1-manifeste.txt'), 'utf8')), nm = man.modeles.length;
+  // le premier fichier photo est retenu jusqu'à ce qu'un modèle entier soit reçu (donc en file d'envoi), puis rendu illisible
+  await p.route('**/v3-pierre-c*', async r => {
+    await p.waitForFunction(() => window.__game.proches.etat().recus > 0, null, { timeout: 60000, polling: 20 });
+    await p.waitForFunction(n => window.__game.proches.etat().recus >= n, Math.min(...man.modeles.map(m => Object.values(m.fichiers).reduce((s, f) => s + f.octets, 0))), { timeout: 60000, polling: 20 });
+    await r.fulfill({ status: 200, contentType: 'text/plain', body: 'absent' }); });
+  await p.goto(`${ROOT}/#boucle`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await partir(p);
+  await p.waitForFunction(n => window.__game.proches.etat().modeles.length === n, nm, { timeout: 120000 }).catch(() => {});
+  const e = await etat(p), pr = await p.evaluate(() => window.__game.proches.etat());
+  check('I3 paquet photo illisible pendant un envoi des personnes : les personnes arrivent quand même', e.etat === 'ignore' && pr.modeles.length === nm && pr.raison === '', `photo ${e.etat} (${e.raison}), personnes ${pr.etat} ${pr.modeles.length}/${nm} ${pr.raison}`); await ctx.close(); }
+
 // ---- J. Temps du vrai chargeur sur un lien bridé (paquet ASTC de 3,39 Mo), du départ au dernier matériau posé
 for (const [nom, debit] of [['4G (4 Mbit/s, 20 ms)', [500e3, 20]], ['4G lente (1,6 Mbit/s, 150 ms)', [200e3, 150]]]) {
   const ctx = await contexte(), { p } = await ouvrir(ctx, RG, '#boucle', { debit }); await partir(p); const t0 = Date.now(); await fini(p, 120000); const dt = Date.now() - t0, e = await etat(p);
@@ -151,7 +164,7 @@ async function rendu(url, hd) {
     for (const [n, v] of Object.entries(VUES)) if (v.length === 7) out[n].coupe = await p.evaluate(v => { const g = window.__game; g.clock(1e6); g.shot(...v); const i = g.renderer.info.render; return [i.calls, i.triangles]; }, v); }
   await ctx.close(); return out;
 }
-const sans = await rendu(`${ROOT}/#test`, false), avec = await rendu(`${ROOT}/?hd=1#test`, true);
+const sans = await rendu(`${ROOT}/?proches=0#test`, false), avec = await rendu(`${ROOT}/?hd=1&proches=0#test`, true);
 const base = arg('base');
 if (base) { const u = 'file://' + path.resolve(base) + '#test', ref = await rendu(u, false), ref2 = await rendu(u, false);
   // vues stables : celles que la référence rend deux fois à l'identique (les vues avec des personnes animées ne le sont pas)

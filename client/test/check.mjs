@@ -9,7 +9,7 @@
 // visuelles). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
 // origin/claude/great-faraday-lhth7x ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
 // --vues : captures du banc chaud (qa/chaud/).
-// Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite)
+// Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non ; de même
 // PROCHES_PORT (proches) vaut MULTI_PORT + 200.
@@ -20,7 +20,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { impact, PROFOND } from './impact.mjs';
+import { AVEC_PAQUET, FICHIERS_PAQUET, impact, PROFOND } from './impact.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');   // client/
 process.chdir(root);
@@ -88,11 +88,13 @@ const STEPS = [
 for (const s of STEPS) if (s.fast) s.rapide = true;
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
 if (opt.profond || opt.only) steps = STEPS;
+let paquetImpact = false;
 if (opt.impact && !opt.profond && !opt.only) {
   const ref = typeof opt.impact === 'string' ? opt.impact : 'origin/claude/great-faraday-lhth7x', gi = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
   // fichiers modifiés depuis le point de départ (merge-base), plus le travail non commité et les fichiers non suivis
   const files = [...new Set([...gi(['diff', '--name-only', `${ref}...HEAD`]).split('\n'), ...gi(['diff', '--name-only', 'HEAD']).split('\n'), ...gi(['ls-files', '-o', '--exclude-standard', '--full-name', '..']).split('\n')].filter(Boolean))];
   const { etapes, raisons } = impact(files, STEPS.map(s => s.name)), tout = etapes.has(PROFOND);
+  paquetImpact = files.some(f => FICHIERS_PAQUET.test(f));
   steps = STEPS.filter(s => s.rapide || tout || etapes.has(s.name));
   const parRendu = raisons.filter(r => r[1].includes(PROFOND)).map(r => r[0]);
   console.log(`impact (${ref}) : ${files.length} fichier(s) ; ${tout ? `passe profonde entière (rendu ou sans règle : ${parRendu.slice(0, 4).join(', ')}${parRendu.length > 4 ? '…' : ''})` : `étapes profondes : ${STEPS.filter(s => !s.rapide && etapes.has(s.name)).map(s => s.name).join(', ') || 'aucune'}`}`);
@@ -100,6 +102,11 @@ if (opt.impact && !opt.profond && !opt.only) {
 if (opt.fast) steps = STEPS.filter(s => s.fast);
 if (opt.only) steps = steps.filter(s => list(opt.only).includes(s.name));
 if (opt.skip) steps = steps.filter(s => !list(opt.skip).includes(s.name));
+// --paquet : les étapes d'actions jouent avec les personnes du paquet (T74, avec-paquet.mjs) ; --impact le prend de lui-même
+// quand le paquet ou le rendu des personnes change (--paquet=0 pour s'en passer)
+const paquet = opt.paquet === '0' ? false : !!opt.paquet || paquetImpact;
+if (paquet) steps = steps.map(s => AVEC_PAQUET.includes(s.name) ? { ...s, cmd: ['node', ['--import', './test/avec-paquet.mjs', ...s.cmd[1]]] } : s);
+if (paquet) console.log(`personnes du paquet : ${steps.filter(s => AVEC_PAQUET.includes(s.name)).map(s => s.name).join(', ') || 'aucune étape d\'actions dans cette passe'}`);
 const unknown = [...list(opt.only), ...list(opt.skip)].filter(n => !STEPS.some(s => s.name === n));
 if (unknown.length) { console.error('étape inconnue :', unknown.join(', '), '— étapes :', STEPS.map(s => s.name).join(', ')); process.exit(2); }
 
