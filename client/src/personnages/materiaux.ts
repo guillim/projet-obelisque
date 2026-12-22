@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { NB } from './squelette';
 import { planeTexture, YCC_GLSL } from '../ycc';
+import { WORLD } from '@shared/world';
+import { OMBRE_U } from '../decor/sol-texture';
+import { SH } from '../soleil';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
 // (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).
@@ -46,12 +49,22 @@ const GAZE_VERT = `
 #endif`;
 // Peau (revue T4) : éclairage diffus « enveloppant » (la lumière passe un peu le terminateur, ombre plus douce) et teinte chaude
 // de diffusion sous la surface dans cette zone ; fort sur le visage (gSkin = poids du visage hors lèvres), léger ailleurs (vêtements, mains)
-export const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
+export const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil;').replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
 	float nlR = dot( geometryNormal, directLight.direction ), wr = mix( 0.12, 0.5, gSkin ), wNL = saturate( ( nlR + wr ) / ( 1.0 + wr ) );
 	vec3 sss = mix( vec3( 1.0 ), vec3( 1.0, 0.6, 0.48 ), saturate( ( wNL - dotNL ) * 2.2 ) * gSkin );
-	reflectedLight.directDiffuse += wNL * sss * directLight.color * diffuseBRDF * ( 1.0 - F );`);
-if (SKIN_LIGHT === THREE.ShaderChunk.lights_physical_pars_fragment) throw new Error('people : morceau de nuanceur introuvable');
-export function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => void, morph?: { tex: THREE.DataTexture; s: number }): void {
+	reflectedLight.directDiffuse += wNL * sss * directLight.color * vSoleil * diffuseBRDF * ( 1.0 - F );`);
+if (!SKIN_LIGHT.includes('directLight.color * vSoleil;') || !SKIN_LIGHT.includes('sss * directLight.color * vSoleil')) throw new Error('people : morceau de nuanceur introuvable');
+/** Ombre cuite de la place reçue par une personne (T74) : par sommet, on lit la couche des ombres du sol au point que le même
+ *  rayon de soleil atteint (le sommet est en coordonnées du monde après le squelette) ; vSoleil (0 à l'ombre, 1 au soleil) coupe la
+ *  lumière directe dans le nuanceur de fragments, qui déclare `varying float vSoleil`. Une lecture de texture par sommet. */
+export function ombreRecue(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }): void {
+  sh.uniforms.uOmbre = OMBRE_U; sh.uniforms.uOmbreK = { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) };
+  sh.vertexShader = 'uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying float vSoleil;\n' + sh.vertexShader.replace('#include <project_vertex>', `{ vec2 gs = vec2( transformed.x, -transformed.z ) + uOmbreK.zw * max( transformed.y, 0.0 );
+	vSoleil = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r; }
+#include <project_vertex>`);
+  if (!sh.vertexShader.includes('vSoleil = 1.0')) throw new Error('people : ombre reçue');
+}
+export function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) => void, morph?: { tex: THREE.DataTexture; s: number }): void {
   m.onBeforeCompile = sh => {
     sh.uniforms.uBones = { value: bones };
     if (morph) { sh.uniforms.uMorph = { value: morph.tex }; sh.uniforms.uMs = { value: morph.s }; }

@@ -15,6 +15,7 @@ import { PARKED } from '@shared/world';
 import { heldKeys } from '../input';
 import { foot } from '../tuning';
 import { connect, net, sendRaw } from '../net';
+import { GENRE_JOUEUR, prochesEtat } from '../people';
 import { ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, FIGE, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown } from './monde';
 import { driving, mode } from './voiture';
 import { RK } from './calins';
@@ -41,6 +42,7 @@ if (TEST || BOUCLE) {
     scene,
     started: () => started,
     perfEtat: () => ({ plafond: monte.plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }),
+    proches: { etat: prochesEtat, vus: () => people.proches() },
     hd: { n: HD_N, etat: hdEtat, couper: hdCouper, U: hdU, tick: hdTick, sansGarde: (on: boolean) => { setHdSansGarde(on); } },
     pret: () => pret,
     chauffe: () => chauffe,
@@ -51,9 +53,9 @@ if (TEST || BOUCLE) {
     driving: () => driving,
     remotes: () => remotes,
     // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
-    begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
-    setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color); },
-    setProfile: (pf: number) => { setMyProfile(pf); people.look(SLOT_ME, pf, me.color); },
+    begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color, GENRE_JOUEUR); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
+    setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color, GENRE_JOUEUR); },
+    setProfile: (pf: number) => { setMyProfile(pf); people.look(SLOT_ME, pf, me.color, GENRE_JOUEUR); },
     people,
     // Avance le jeu de n pas de simulation, réseau compris.
     run: (n: number) => { for (let i = 0; i < n; i++) { setAcc(0); advance(performance.now(), DT); } },

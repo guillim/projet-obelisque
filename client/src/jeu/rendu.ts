@@ -6,7 +6,7 @@ import { lunging } from '@shared/actor';
 import { flying, holding, BALLOON_SPOTS } from '@shared/balloon';
 import { buildHeart, buildLabel } from '../scene';
 import { truckFloor, VENDOR } from '@shared/crepes';
-import { reeling } from '../people';
+import { GENRE_JOUEUR, reeling } from '../people';
 import { look } from '../input';
 import { cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
@@ -88,7 +88,7 @@ function renderRemotes(dt: number): void {
     if (!rv) {
       const info = net.roster.get(r.id); if (!info || !freeSlots.length) continue;
       rv = { slot: freeSlots.pop()!, label: buildLabel(info.name), x: r.x, y: r.y, phase: 0, name: info.name, color: info.color };
-      people.look(rv.slot, info.pf, info.color); scene.add(rv.label); remoteVisuals.set(r.id, rv);
+      people.look(rv.slot, info.pf, info.color, GENRE_JOUEUR); scene.add(rv.label); remoteVisuals.set(r.id, rv);
     }
     const onFoot = r.m === 0;
     if (onFoot) {

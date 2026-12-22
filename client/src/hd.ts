@@ -171,6 +171,17 @@ function liberer(t: THREE.Texture | null): void {
   etat.textures = vivantes.size;
 }
 
+/** Paquet des personnes proches (T74) : la même file d'envoi par bandes pour ses KTX2. `srgb` : format ASTC sRGB, le GPU décode
+ *  la couleur. Null sans ASTC ou avant hdDemarrer ; la texture rendue se libère avec hdLiberer. */
+export function hdEnvoyer(k: Ktx2, srgb: boolean): { t: THREE.ExternalTexture; fin: Promise<void> } | null {
+  if (!ctx || !ctx.renderer.extensions.has('WEBGL_compressed_texture_astc')) return null;
+  return envoyer(srgb ? { ...k, format: k.format + 0x20 } : k);
+}
+export function hdLiberer(t: THREE.Texture): void { liberer(t); }
+/** Ce qui part avec le paquet photo, au départ de la partie et quel que soit son sort (paquet.ts) : inscrit avant hdDemarrer. */
+const suites: ((c: { degrade: () => boolean; instantane: boolean }) => Promise<void>)[] = [];
+export function hdSuite(f: (c: { degrade: () => boolean; instantane: boolean }) => Promise<void>): void { suites.push(f); }
+
 // ---------------------------------------------------------------- chargement
 
 export interface HdEtat {
@@ -321,7 +332,7 @@ function ignorer(raison: string): void { etat.etat = 'ignore'; etat.raison = rai
 export function hdDemarrer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, degrade: () => boolean, instantane = false): Promise<void> {
   if (ctx) return Promise.resolve();
   ctx = { renderer, scene, camera, degrade, instantane };
-  return charger();
+  return Promise.all([charger(), ...suites.map(f => f({ degrade, instantane }))]).then(() => undefined);
 }
 /** Fondu des matériaux posés ; à appeler à chaque image. Horloge réelle (le pas du jeu est plafonné à 0,1 s : sur un
  *  téléphone lent le fondu durerait plus d'une seconde) ; `force` : avance de ce nombre de secondes (tests sans boucle). */

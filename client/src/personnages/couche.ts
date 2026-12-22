@@ -57,3 +57,10 @@ export const ORDRE = {
   CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100,
   APPUI: 110, PIEDS: 112, SONDE: 114, CAP: 116, RACINE: 120,
 } as const;
+
+/** Table par profil remplie à la première lecture : un profil ajouté après la création des couches (modèle du paquet des
+ *  personnes proches, T74, rendu.ts `modele`) y entre comme les autres. */
+export function parProfil<T>(rest: THREE.Vector3[][], f: (R: THREE.Vector3[]) => T): (pf: number) => T {
+  const t: T[] = [];
+  return pf => t[pf] ??= f(rest[pf]);
+}

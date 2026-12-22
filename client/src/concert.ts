@@ -10,7 +10,7 @@ import { groundAt } from '@shared/world';
 import { META } from './humans-data';
 import { CROWD_LOD } from './crowd-data';
 import { mparts, MAT, type MP } from './ornements';
-import { LOOP_SING, type CrowdMesh, type People } from './people';
+import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
 
 export const SINGER_PF = 9;                                // profil de la chanteuse (cheveux courts roux), haut rouge sombre
 export const SINGER_SHIRT = 0x7a1f2b;
@@ -111,7 +111,7 @@ const TIER_D = [9, 16];
 // Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b), et rien au-delà de AMB_FAR (à 46 m, une personne fait 14 pixels de haut sur l'iPhone ; 55 m avant la revue du 20 déc., règle 3b)
 const AMB_TIER = [6, 11], AMB_FAR = 46;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
-  people.look(slotSinger, SINGER_PF, SINGER_SHIRT);
+  people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE);
   const near = new Int16Array(nNear).fill(-1), isNear = new Uint8Array(crowd.n), gh = Float32Array.from({ length: crowd.n }, (_, i) => groundAt(crowd.hx[i], crowd.hy[i]));
   const cx = (crowd.box[0] + crowd.box[1]) / 2, cy = (crowd.box[2] + crowd.box[3]) / 2;
   const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
@@ -140,7 +140,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const d = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (d < bd) { bd = d; best = i; }
         }
         if (best < 0) break;
-        near[k] = best; isNear[best] = 1; people.look(slotNear + k, CROWD_LOD.profiles[crowd.pf[best]], crowd.shirt[best]);
+        near[k] = best; isNear[best] = 1; people.look(slotNear + k, CROWD_LOD.profiles[crowd.pf[best]], crowd.shirt[best], GENRE_FOULE);
       }
       for (let k = 0; k < nNear; k++) {
         const i = near[k];

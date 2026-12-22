@@ -77,7 +77,7 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
 
 // ---- 8. captures et images : une image suivie reste pour toujours dans l'historique (T70 : qa/ y pesait 1,86 Go sur 1,95)
 // Une fusion ramène les captures d'une vieille branche malgré .gitignore : le message donne la commande qui les retire.
-const IMAGES = [/^client\/public\/tex\/v\d+-(calcaire-c|pierre-c|pierre-n)\.ktx2\.txt$/];   // paquet photo T52, livré avec la page
+const IMAGES = [/^client\/public\/tex\/v\d+-(calcaire-c|pierre-c|pierre-n)\.ktx2\.txt$/, /^client\/public\/tex\/p\d+-[a-z0-9]+-[cnr]\.ktx2\.txt$/];   // paquet photo T52, livré avec la page
 { const suivis = [...new Set(git('ls-files', '-z').split('\0').filter(Boolean))], taille = f => { try { return fs.statSync(path.join(TOP, f)).size; } catch { return 0; } };
   const dansQa = suivis.filter(f => f.startsWith('qa/') && f !== 'qa/regression/accepte.json');
   check('Git ne suit aucune capture sous qa/', dansQa.length === 0, dansQa.length ? `${dansQa.length} fichier(s), dont ${dansQa.slice(0, 3).join(', ')}

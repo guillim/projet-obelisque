@@ -21,7 +21,7 @@ import { buildConcertView } from '../concert';
 import { addAmbient, AMB_N } from '@shared/ambiance';
 import { PARKED } from '@shared/world';
 import { buildStreetLife } from '../densite';
-import { buildPeople } from '../people';
+import { buildPeople, GENRE_JOUEUR, prochesInscrire } from '../people';
 import { cam } from '../tuning';
 import { flap, honk } from '../audio';
 import { net } from '../net';
@@ -145,7 +145,8 @@ export const walker = makeWalker(sx0, sy0, sh0);
 export const wPrev = { x: walker.x, y: walker.y, h: walker.h };
 export let myProfile = Math.floor(Math.random() * 10);
 export function setMyProfile(v: number): void { myProfile = v; }
-people.look(SLOT_ME, myProfile, me.color);
+people.look(SLOT_ME, myProfile, me.color, GENRE_JOUEUR);
+prochesInscrire(people, () => myProfile);
 export const lap = makeLap();
 // Corps « renversables » : moi et les promeneurs (les autres joueurs se projettent eux-mêmes et diffusent leur pose)
 export const meBody = makeBody(walker);

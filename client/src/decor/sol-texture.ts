@@ -38,6 +38,17 @@ export const PROP_H: Partial<Record<number, number>> = { [PK.POST]: 0.9, [PK.BOR
  *  qui tombe au soleil ; null : entièrement dans l'ombre cuite, pas de tache. */
 type Portee = readonly [number, number] | null;
 export type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; tufts: [number, number][]; portees: Portee[] };   // touffes d'herbe ; index de makeProps()
+/** Ombre cuite reçue par les personnes (T74) : la couche des ombres de la place gardée en petite texture d'un canal (255 = ombre,
+ *  un quart de la résolution du sol), lue par sommet dans leurs matériaux (personnages/materiaux.ts). Noire avant la peinture du sol. */
+export const OMBRE_U: { value: THREE.DataTexture } = { value: new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat) };
+OMBRE_U.value.needsUpdate = true;
+function ombreTexture(sc: HTMLCanvasElement): THREE.DataTexture {
+  const w = sc.width >> 1, h = sc.height >> 1, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, d = new Uint8Array(w * h); for (let i = 0; i < d.length; i++) d[i] = px[i * 4 + 3];
+  const t = new THREE.DataTexture(d, w, h, THREE.RedFormat); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; c.width = c.height = 0;
+  return t;
+}
 export function groundTextures(maxSize: number): Groundmaps {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
@@ -258,6 +269,7 @@ export function groundTextures(maxSize: number): Groundmaps {
           if (soleil && ia < 0) ia = i; else if (!soleil && ia >= 0) { if (i - 1 - ia > bj - bi) { bi = ia; bj = i - 1; } ia = -1; } }
         const ta = bi <= 0 ? t0 : t0 + (bi - 0.5) * dt, tb = bj >= n ? t1 : t0 + (bj + 0.5) * dt;
         portees.push(bj >= bi && tb - ta >= 0.25 ? [ta, tb] : null); } }
+    OMBRE_U.value.dispose(); OMBRE_U.value = ombreTexture(sc);
     g.globalAlpha = OMBRE_A; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1; sc.width = sc.height = 0;
     // Ombres des candélabres : un fût de 14 cm donne une ombre fine, tracée ici en pleine résolution (dans la couche à
     // demi-résolution, elle baverait) ; lanterne au bout.

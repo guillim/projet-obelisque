@@ -11,6 +11,7 @@ import { stepAmbient } from '@shared/ambiance';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
 import { thud } from '../audio';
+import { GENRE_FOULE } from '../people';
 import { ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, pedSt, people, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world, specShown, ambShown } from './monde';
 import { driving, mode } from './voiture';
 import { pedAct } from './coups';
@@ -29,7 +30,7 @@ export function promote(i: number): number {
   st.x = specX(crowd, i); st.y = specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
   Object.assign(minds[p], makeMind(9001 + i * 31)); pedAct[p] = -1;
   promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
-  people.look(SLOT_PED + p, CROWD_LOD.profiles[crowd.pf[i]], crowd.shirt[i]);
+  people.look(SLOT_PED + p, CROWD_LOD.profiles[crowd.pf[i]], crowd.shirt[i], GENRE_FOULE);
   refreshPedOn(); return p;
 }
 export function promoteFor(si: number): void { if (si >= 0) promote(si); }

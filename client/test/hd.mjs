@@ -33,7 +33,7 @@ const check = (nom, cond, detail = '') => { if (cond) ok++; else ko++; console.l
 async function ouvrir(ctx, query, hash, { init, debit } = {}) {
   const p = await ctx.newPage(), reqs = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (q.url().includes('.ktx2')) reqs.push(q.url().split('/').pop()); });
   if (init) await p.addInitScript(init);
-  await p.goto(`${ROOT}/${query}${hash}`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
+  await p.goto(`${ROOT}/${query ? query + '&' : '?'}proches=0${hash}`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
   // le bridage ne s'applique qu'au paquet (la page est déjà là) : [octets/s, latence ms]
   if (debit) { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: debit[1], downloadThroughput: debit[0], uploadThroughput: debit[0] / 4 }); }
   return { p, reqs };
