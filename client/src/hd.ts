@@ -324,7 +324,9 @@ async function charger(): Promise<void> {
     }
   } catch (e) {
     for (const t of enCours) liberer(t);   // textures déjà envoyées d'un matériau incomplet
-    enCours = []; envois.length = 0;
+    // seules les textures photo quittent la file : celles du paquet des personnes (T74) y restent et finissent d'être envoyées
+    for (let i = envois.length - 1; i >= 0; i--) if (!vivantes.has(envois[i].gl)) envois.splice(i, 1);
+    enCours = [];
     if ((etat.etat as string) === 'ignore') return;   // coupé par le garde-fou pendant le chargement
     const m = e instanceof Error ? e.message : String(e);
     // ce qui est déjà posé reste ; le reste garde les textures actuelles

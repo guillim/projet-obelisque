@@ -4,12 +4,17 @@
 // effet sur l'image, ont une liste d'étapes ; tout le reste (rendu, boucle de jeu, monde partagé, fichier sans règle) tire
 // `PROFOND`, toute la passe profonde. Un test modifié relance son étape ; un script de test qui n'est pas une étape tire tout.
 export const PROFOND = '*';
+// T74 : étapes d'actions qui savent jouer avec les personnes du paquet (`check --paquet`, avec-paquet.mjs), et fichiers dont le
+// changement le demande à un --impact
+export const AVEC_PAQUET = ['calin', 'ballon', 't43', 'punch', 'kick', 'takedown', 'npc', 't44', 'multi'];
+export const FICHIERS_PAQUET = /^client\/src\/personnages\/|^tools\/humans\/proches\/|^client\/public\/tex\/p\d|^client\/test\/avec-paquet\.mjs$/;
 const FOULES = ['concert', 'densite', 'crepes', 'ballon'];
 const COMBAT = ['punch', 'kick', 'takedown', 't44', 't5', 'calin', 'npc', 'ami', 'multi', ...FOULES];
 const PIETONS = ['npc', 'ami', 'but', 't43', 'crepes', 'densite', 'concert', 'calin', 'ballon', 'multi'];
 const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement', 'ouvertures', 'demarrage'])];
 export const REGLES = [
   [/^(PLAN|PROGRESS|PLAN-archive|CLAUDE|README|CONTRIBUTING)\.md$|^docs\/|^qa\/|^\.claude\/|^deploy\/|^reports\/|^\.git(ignore|attributes)$/, []],
+  [/^client\/test\/avec-paquet\.mjs$/, AVEC_PAQUET],
   [/^client\/test\/(check|impact|docs|sheet|regression|chaud|accueil|hud)\.mjs$|^client\/test\/[^/]+\.test\.ts$|^client\/test\/docs-connus\.json$/, []],
   // gestes partagés par demarrage.mjs (profond) et chaud.mjs (rapide)
   [/^client\/test\/gl-compte\.mjs$/, ['demarrage']],

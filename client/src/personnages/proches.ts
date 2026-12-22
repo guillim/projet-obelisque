@@ -33,7 +33,7 @@ export function lireGeo(buf: ArrayBuffer): Proche {
     uv[i * 2] = qu[i * 2] / 65535; uv[i * 2 + 1] = qu[i * 2 + 1] / 65535;
     for (let c = 0; c < 4; c++) { if (qb[i * 4 + c] >= NB) throw new Error('proches : os inconnu'); bi[i * 4 + c] = qb[i * 4 + c]; bw[i * 4 + c] = qw[i * 4 + c] / 255; }
   }
-  const listes = t.listes.map(l => ({ coupe: l.coupe, idx: l.n.map(n => prendre(Uint16Array, n, 2)) }));
+  const listes = t.listes.map(l => ({ coupe: l.coupe, idx: l.n.map(n => prendre(Uint16Array, n, 2).slice()) }));
   if (o > buf.byteLength || listes.length < 1 || listes.some(l => l.idx.length !== 3)) throw new Error('proches : géométrie tronquée');
   return { joints: t.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), hauteur: t.hauteur, lum: t.lum, lumBas: t.lumBas, lumChev: t.lumChev, peau: t.peau, pos, nrm, uv, bi, bw, listes };
 }
