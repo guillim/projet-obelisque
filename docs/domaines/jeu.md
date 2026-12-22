@@ -43,6 +43,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `jeu/hud.ts` (in-game readouts)
 - `jeu/rendu.ts` (frame render, camera, hearts, remote players, field of view, shake decay)
 - `jeu/boucle.ts` (perf guard, frame loop, warm-up, calibration, `begin`)
+- `jeu/rapport.ts` (T60: iPhone report opened by a 1 s press on the coin counter or the start title; rules in `performance.md`)
 - `jeu/accueil.ts` (start screen)
 - `jeu/remise.ts` (T63: `__game.remise()`, reset between the scenes of the warm-browser check)
 - `jeu/crochets.ts` (`window.__game` test hooks, one key per line, plus each action's hooks, and start-up)

@@ -2495,3 +2495,13 @@ B110 portait trois idées, pas deux : la troisième prend B133, réservé à T68
 **Scripts sans dossier `qa/`.** `cast`, `visages`, `emote` et `t44` écrivent avec `writeFileSync` : ils créent maintenant leur dossier (`emote` et `cast` passaient déjà grâce à une capture Playwright faite avant). Lancés un par un, `qa/` effacé avant chacun, tous en code 0 : `docs`, `emote`, `visages`, `cast`, `t44`, `but`, `t43`, `t47`, `contact`, `ressemblance`, `regression`. Les autres scripts n'ont pas été lancés ainsi ; à la lecture, ils n'écrivent que par `path:` de Playwright ou créent déjà leur dossier.
 
 **`check.mjs`, `impact.mjs`.** `--keep` (restaurer les captures suivies) retiré. L'empreinte de `--resume` ne regarde que `client/`, `shared/` et `server/` : une capture neuve ne la change pas, un fichier neuf dans `shared/` la change encore (les deux essayés). `.gitignore` et `.gitattributes` ne tirent plus la passe profonde.
+
+## T75 et T60 (22 décembre) : netteté dès le départ, rapport iPhone à copier
+
+Cause probable du x0,75 vu sur l'iPhone, reproduite à horloge simulée sur l'ancienne page : quand aucun niveau ne tient 50 i/s (bridage à 30 i/s, ou départ à froid à 70 ms par image), l'ancien calibrage finissait au plus grossier alors que baisser ne gagnait rien. `demarrage.mjs --partie=3` sur la page d'`origin/main` (b41d9df) : x0,75 dans les deux cas. La cause réelle sur le téléphone n'est pas connue : le prochain rapport (T60) porte les essais du calibrage. `finish()` dans chaque image mesurée est retiré (suspect, non prouvé).
+
+Décisions (détail : `docs/domaines/performance.md`) : on ne baisse la finesse que si cela gagne au moins 12 % ; le plus fin est réessayé avant de s'arrêter plus bas ; garde-fou en fonctions pures (`finesse.ts`), testé sur des téléphones simulés (`finesse.test.ts`) ; photos, ombre, foule seulement après 10, 12, 15 s de lenteur d'affilée. Coûts simulés : au plus 4 secondes sous 50 i/s en 60 s pour un téléphone lent (remontées essayées puis annulées) ; au plus 8 s de baisse si le mode économie d'énergie s'active en jeu. Point 3 : les photos pouvaient être retirées pour toute la partie après 2 s lentes, et n'étaient jamais chargées si le calibrage finissait à x0,75 ; corrigé sans toucher à `hd.ts`.
+
+Rapport : appui d'une seconde sur le compteur de pièces ou sur le titre ; `client/src/jeu/rapport.ts` ; version = commit à la construction (`vite.config.ts`). Banc guidé `?bench` non fait.
+
+Limites : rien n'est vérifié sur un iPhone ; sans `finish()`, on compte sur le navigateur pour freiner la file du GPU (non vérifié sur Safari) ; un téléphone limité par le processeur à 30 i/s est pris pour une page bridée.
