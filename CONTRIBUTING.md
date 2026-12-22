@@ -24,7 +24,7 @@ Colle-lui ce prompt tel quel :
 Tu travailles sur le dépôt guillim/projet-obelisque. Avant d'ouvrir (ou de mettre à jour) ma PR, fais tourner la batterie de tests complète du projet et rends-moi un compte rendu honnête.
 
 1. Lis CLAUDE.md (surtout §3 et §7) avant de commencer. Cherche ensuite les chemins modifiés par ma branche (git diff --name-only origin/main...HEAD) dans le tableau en tête de CLAUDE.md, et lis en entier chaque fichier docs/domaines/*.md qu'il indique : les règles du domaine ne sont que là. Vérifie que ma PR les respecte et que ce qu'elle ajoute (décision, fichier, test, limite) est écrit dans le fichier de son domaine, pas dans CLAUDE.md.
-2. Mets la branche à jour : git fetch origin && git merge origin/main (résous les conflits s'il y en a, sans perdre mon travail).
+2. Mets la branche à jour : git fetch origin && git merge origin/main (résous les conflits s'il y en a, sans perdre mon travail). Puis lance node client/test/docs.mjs : s'il signale des captures dans qa/ (branche commencée avant le 22 décembre), retire-les avec la commande qu'il affiche et commite, avant de lancer la batterie : un commit fait après obligerait à tout relancer.
 3. Installe : cd client && npm ci, puis cd ../server && npm ci. Il faut Chrome ou Chromium installé (Playwright).
 4. Lance depuis client/ : MULTI_PORT=<un port libre> npm run check -- --profond
    Compte environ 1 h 15. Les journaux sont dans qa/.logs/.

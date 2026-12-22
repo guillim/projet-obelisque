@@ -81,7 +81,7 @@ const IMAGES = [/^client\/public\/tex\/v\d+-(calcaire-c|pierre-c|pierre-n)\.ktx2
 { const suivis = [...new Set(git('ls-files', '-z').split('\0').filter(Boolean))], taille = f => { try { return fs.statSync(path.join(TOP, f)).size; } catch { return 0; } };
   const dansQa = suivis.filter(f => f.startsWith('qa/') && f !== 'qa/regression/accepte.json');
   check('Git ne suit aucune capture sous qa/', dansQa.length === 0, dansQa.length ? `${dansQa.length} fichier(s), dont ${dansQa.slice(0, 3).join(', ')}
-  à retirer de Git, sans les effacer du disque : git rm -r -q --cached -- ':/qa' ':(top,exclude)qa/regression/accepte.json' && git commit` : '');
+  à retirer de Git, sans les effacer du disque : git rm -r -q --cached -- ':/qa' ':(top,exclude)qa/regression/accepte.json' && git commit (commit pas encore poussé : git commit --amend, sinon l'image reste dans l'historique)` : '');
   const lourdes = suivis.filter(f => !f.startsWith('qa/') && /\.(jpe?g|png|webp|gif|avif|heic|bmp|tiff?|svg|ktx2?(\.txt)?|psd|pdf|mp4|webm|mov)$/i.test(f) && !IMAGES.some(r => r.test(f)) && taille(f) > 200e3);
   check('aucune image suivie de plus de 200 Ko hors de la liste IMAGES', lourdes.length === 0, lourdes.length ? `${lourdes.map(f => `${f} (${Math.round(taille(f) / 1e3)} Ko)`).join(', ')}
   à retirer de Git : git rm --cached -- ${lourdes.map(f => `':/${f}'`).join(' ')} (ou à réduire ; image livrée avec le jeu : l'ajouter à IMAGES dans docs.mjs)` : ''); }
