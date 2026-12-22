@@ -1,12 +1,13 @@
 // Réalisme de l'environnement (T7) : gros plans des figures sculptées, des proues rostrales, du fût de l'obélisque, du piédestal,
 // des guérites et des façades nord, plus le coût d'image (SwiftShader) sur des vues caméra fixes, dont l'oblique et l'île.
 // Usage : node test/env.mjs [suffixe] [chemin de index.html] [perf]  → ../qa/env-*.jpg ; « perf » ne fait que mesurer (deux passes).
-import { chromium } from 'playwright';
+// rendu logiciel par défaut : ce script chronomètre (T77)
+import { lancer } from './navigateur.mjs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
 const file = process.argv[3] ?? process.cwd() + '/dist/index.html';
 const perfOnly = process.argv[4] === 'perf';
 // La caméra choisit les niveaux de détail autour d'elle (`__game.shot`) : ce que verrait un joueur placé là.
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer({ logiciel: true });
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: perfOnly ? 1 : 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 const errs = []; p.on('console', m => { if (!m.text().includes('GPU stall') && (m.type() === 'error' || m.type() === 'warning')) errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));

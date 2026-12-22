@@ -5,7 +5,8 @@
 //   node test/hd.mjs [--base=<index.html de référence>] [--vues] [--rendu] [--serve] [--ext=.ktx2.txt]     (HD_PORT, défaut 2671)
 // --ext : extension du paquet de la page construite (VITE_HD_EXT ; `.ktx2.txt` = variante base64).
 // --vues : captures avant/après dans qa/t52/ ; --serve : ne fait que servir (pour ab.mjs et charge.mjs).
-import { chromium } from 'playwright';
+// rendu logiciel par défaut : ce script chronomètre (T77)
+import { lancer } from './navigateur.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +27,7 @@ const srv = http.createServer((q, r) => {
 await new Promise(ok => srv.listen(PORT, '127.0.0.1', ok));
 if (arg('serve')) { console.log('sert sur', ROOT, '(pid', process.pid + ')'); await new Promise(() => {}); }
 
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer({ logiciel: true });
 let ok = 0, ko = 0; const errs = [];
 const check = (nom, cond, detail = '') => { if (cond) ok++; else ko++; console.log((cond ? 'ok   ' : 'ÉCHEC ') + nom + (detail !== '' ? ' — ' + detail : '')); };
 /** Ouvre la page ; `reqs` : demandes .ktx2 parties sur le réseau, dans l'ordre. */

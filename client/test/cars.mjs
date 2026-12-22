@@ -1,7 +1,7 @@
 // Voitures (T8) : gros plans des deux modèles (3/4 avant, 3/4 arrière, profil, vue plongeante sur l'habitacle), roues braquées,
 // feux stop au freinage, et vues en jeu (rue avec circulation, caméra de conduite). Captures dans qa/c-*.jpg.
-import { chromium } from 'playwright';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+import { lancer } from './navigateur.mjs';
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 1000, height: 560 }, deviceScaleFactor: 2 })).newPage();
 p.setDefaultTimeout(300000);   // rendu logiciel lent quand la machine est chargée : captures sans délai court (T19 revue)
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });

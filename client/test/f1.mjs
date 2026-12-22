@@ -1,7 +1,7 @@
 // Monoplace : gros plans, niveaux de détail, vue de conduite ; plus rapide que les autres voitures, freine et tourne.
 // Usage : node test/f1.mjs  → ../qa/f1-*.jpg ; sort en erreur si un contrôle échoue.
-import { chromium } from 'playwright';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+import { lancer } from './navigateur.mjs';
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(600000);
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });

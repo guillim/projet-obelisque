@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Plaquage au sol à deux (T28, venu de main ; règles T14 : délai 5 s, relevé 1 s, immunité 1 s), hors ligne : sur un promeneur tenu immobile par le test, sans puis avec
 // étranglement, et un promeneur qui met le joueur au sol (mêmes règles pour tous). Séquences d'images avec la caméra du jeu :
 // qa/t-seq-promeneur.jpg, qa/t-seq-etranglement.jpg, qa/t-seq-joueur-plaque.jpg ; boutons : qa/t-ui-plaquer.jpg, qa/t-ui-etrangler.jpg.
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);

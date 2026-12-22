@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Un câlin fait un ami (T22), hors ligne : le promeneur câliné me suit 2 min avec des cœurs, me défend si on me frappe, attend 20 s si je
 // prends une voiture, 3 amis au plus. Séquences (caméra de côté) : qa/a-seq-suit.jpg (câlin, puis il me suit), qa/a-seq-defend.jpg
 // (un autre promeneur me frappe, mon ami fonce sur lui et le frappe).
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(900000);
 const errs = []; p.on('pageerror', e => errs.push(String(e)));

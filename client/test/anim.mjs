@@ -1,6 +1,7 @@
-import { chromium } from 'playwright';
+// rendu logiciel par défaut : ce script chronomètre (T77)
+import { lancer } from './navigateur.mjs';
 // Contrôle de l'animation en temps réel : fait tourner le jeu ~3 s image par image, cadre le promeneur le plus rapide (qa/p-direct-promeneur.jpg) et mesure le coût de 50 poses.
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer({ logiciel: true });
 const p = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 1 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + (process.argv[2] ?? process.cwd() + '/dist/index.html') + '#test'); await p.waitForFunction(() => window.__game);   // page à mesurer en argument (avant/après)

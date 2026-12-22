@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 // Interface tactile (T27) : iPhone en paysage, encoches simulées. Chaque bouton visible doit recevoir le toucher qui commence dessus
 // (la zone du joystick ne doit rien recouvrir), le ⚙ ouvre les réglages, et un glissement dans la zone du joystick fait toujours marcher.
 // Usage : node test/hud.mjs [suffixe]  → qa/hud-<suffixe>-pied.jpg, qa/hud-<suffixe>-voiture.jpg
@@ -108,7 +108,7 @@ export async function hud({ p, check, vues = true, tag = 'apres' }) {
   await p.setViewportSize({ width: 844, height: 390 });
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await lancer();
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));

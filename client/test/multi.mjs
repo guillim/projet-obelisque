@@ -1,9 +1,11 @@
 // Test multijoueur : 3 téléphones émulés sur le serveur local, puis redémarrage du serveur (reconnexion).
 import { lancer } from './navigateur.mjs';
 import { spawn } from 'node:child_process';
+import { portLibre, surveiller } from './port.mjs';
 const PORT = Number(process.env.MULTI_PORT ?? 2599),   // MULTI_PORT : plusieurs worktrees en parallèle
   sleep = ms => new Promise(r => setTimeout(r, ms));
-const startServer = () => spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' });
+const startServer = () => surveiller(spawn('node', [process.env.LIGHT ? '../server/dist/server-all.cjs' : '../server/dist/server.mjs'], { env: { ...process.env, PORT: String(PORT), CLIENT_DIST: process.cwd() + (process.env.LIGHT ? '/dist-cdn' : '/dist'), THREE_DIR: process.cwd() + '/node_modules/three' }, stdio: 'inherit' }));
+await portLibre(PORT);
 let srv = startServer(); await sleep(700);
 // rendu logiciel par défaut : sur la puce graphique, la prise à deux et le coup de pied échouent (T71, B154)
 const b = await lancer({ logiciel: true });

@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 // Concert (T24), hors ligne : la scène et la chanteuse, la foule de loin et de près (caméra du jeu), la foule qui s'ouvre devant le
 // joueur puis se referme, un coup de poing, un coup de pied, un plaquage et un câlin sur des spectateurs (ils sortent de la foule
 // le temps de l'action puis y retournent), un promeneur et une voiture qui poussent, la foule réduite par le garde-fou.
 // Images : qa/k-*.jpg (la séquence de la traversée et celle du coup de poing sont assemblées en planches qa/k-seq-*.jpg).
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(900000);
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });

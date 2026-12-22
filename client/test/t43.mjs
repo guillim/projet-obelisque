@@ -1,14 +1,14 @@
 // T43 : promeneurs qui prennent des selfies devant les monuments, vus par la caméra de jeu (et de près) : seul, en groupe serré,
 // pose interrompue par une bousculade, un coup de poing, un câlin ; téléphones dans le maillage des crêpes (aucun appel de dessin de plus).
 // Images : qa/t43/jeu.jpg (caméra de jeu), qa/t43/pres.jpg (de près) ; contrôles chiffrés en sortie.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const page = process.argv[2] ?? 'dist/index.html';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't43-'));
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(900000);
 const errs = []; p.on('pageerror', e => errs.push(String(e)));

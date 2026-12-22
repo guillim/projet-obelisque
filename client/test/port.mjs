@@ -1,0 +1,19 @@
+// Port d'un serveur de test (B155) : refuser de tourner si quelqu'un écoute déjà dessus, au lieu de rejoindre le serveur d'un autre.
+import net from 'node:net';
+
+const repond = (port, host) => new Promise(ok => {
+  const s = net.connect({ port, host }), fin = v => { s.destroy(); ok(v); };
+  s.once('connect', () => fin(true)); s.once('error', () => fin(false)); s.setTimeout(1000, () => fin(true));
+});
+
+export async function portLibre(port) {
+  if (await repond(port, '127.0.0.1') || await repond(port, '::1')) {
+    throw new Error(`port ${port} déjà pris : un autre serveur écoute, rien n'est lancé (choisir un autre port)`);
+  }
+}
+
+// serveur lancé par le test : s'il s'arrête sans avoir été tué par le test, le test s'arrête aussi
+export function surveiller(srv) {
+  srv.once('exit', code => { if (!srv.killed) { console.log(`ÉCHEC le serveur du test s'est arrêté seul (code ${code})`); process.exit(1); } });
+  return srv;
+}
