@@ -61,7 +61,7 @@ function annonce(a: number, b: number, v: number): void {
   // ne refait pas une épave) ; en ligne le serveur fait foi : il confirme ou corrige ce compte (net.onDegats), même s'il refuse l'annonce
   const { x, y, nx, ny } = c, cotes: number[] = []; v = Math.round(v * 10) / 10;   // arrondis d'envoi : le serveur refait exactement ce calcul
   const e = [a, b].reduce((m, i, k) => { const q = cote(pos(i)!, x, y, k ? -nx : nx, k ? -ny : ny, cc), lx = Math.round(q.lx * 100) / 100, ly = Math.round(q.ly * 100) / 100; cotes.push(lx, ly); return m | (heurte(degats, i, lx, ly, v, VOITURE, t) ? 1 << k : 0); }, 0);
-  sendBoom(a, b, x, y, v, cotes); choc(a, b, x, y, nx, ny, v, e); montreCasse(a, false); montreCasse(b, false);
+  sendBoom(a, b, x, y, v, cotes); choc(a, b, x, y, nx, ny, v, e); montreCasse(a, false, gravite(v) === 1); montreCasse(b, false, gravite(v) === 1);
 }
 net.onBoom = (a, b, x, y, v, e) => {
   attente.delete(a * 64 + b); attente.delete(b * 64 + a);
@@ -85,8 +85,9 @@ const montre = new Map<number, number>();
 /** Vitesse d'une voiture dans le monde, celle d'un autre joueur comprise. */
 const elan = (i: number, o: { x: number; y: number }) => { const c = cars[i], a = ai[i - cars.length]; o.x = c ? (c.remote ? c.rvx : c.s.vx) : a ? a.st.vx : 0; o.y = c ? (c.remote ? c.rvy : c.s.vy) : a ? a.st.vy : 0; return o; };
 const el = { x: 0, y: 0 };
-/** bruit : jouer aussi le choc sur la tôle (dégâts venus d'un autre téléphone, dont rien d'autre n'a montré le coup). */
-function montreCasse(i: number, bruit: boolean): void {
+/** bruit : jouer aussi le choc sur la tôle (dégâts venus d'un autre téléphone, dont rien d'autre n'a montré le coup) ; leger : petit choc entre
+ *  voitures, dont le jet de débris suffit : pas d'écailles de peinture en plus. */
+function montreCasse(i: number, bruit: boolean, leger = false): void {
   const e = degats.get(i), p = pos(i); if (!e || !p) return;
   const vu = montre.get(i) ?? 0, neufs = casseDe(vu, e.m); if (!neufs.length) return;
   montre.set(i, union(vu, e.m));
@@ -97,7 +98,7 @@ function montreCasse(i: number, bruit: boolean): void {
     if (n.quoi === 'vitre') { if (f1) continue; debris.verre(x, y, n.z, nx, ny, n.l, v.x, v.y, n.fort ? 100 : 16, nowMs); boomFx.gerbe(x, y, n.z, nx, ny, 0, n.fort ? 2 : 1, nowMs); glace = Math.max(glace, n.fort ? 1 : 0.45); }
     else if (n.quoi === 'retro') { debris.retro(x, y, n.z, nx, ny, v.x, v.y, fleetColors[i], nowMs); debris.verre(x, y, n.z, nx, ny, 0.15, v.x, v.y, 10, nowMs); coup = 1; glace = Math.max(glace, 0.4); }
     else if (n.quoi === 'pneu') { debris.pneu(x, y, nx, ny, v.x, v.y, nowMs); boomFx.creve(x, y, nowMs); eclate(att); }
-    else { debris.ecailles(x, y, n.z, nx, ny, v.x, v.y, fleetColors[i], n.fort ? 14 : 8, nowMs); if (bruit) boomFx.gerbe(x, y, n.z, nx, ny, 10, 2, nowMs); coup = 1; }
+    else { if (!leger) debris.ecailles(x, y, n.z, nx, ny, v.x, v.y, fleetColors[i], n.fort ? 14 : 8, nowMs); if (bruit) boomFx.gerbe(x, y, n.z, nx, ny, 10, 2, nowMs); coup = 1; }
   }
   if (glace) verre(att * glace);
   if (coup && bruit) cogne(att);
