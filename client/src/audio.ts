@@ -31,16 +31,16 @@ export function unlockAudio(): void {
 
 const GEARS = [0, 9, 17, 26, 40];
 
-export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true): void {
+export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true, course = false): void {
   if (!ctx) return;
   if (!engineOn) { engGain.gain.setTargetAtTime(0, ctx.currentTime, 0.1); skidGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
-  const v = Math.abs(speed);
+  const v = Math.abs(speed) / (course ? 1.6 : 1);   // monoplace : rapports plus longs, régime bien plus aigu
   let gi = 0; while (gi < GEARS.length - 2 && v > GEARS[gi + 1]) gi++;
   const frac = Math.min(1, (v - GEARS[gi]) / (GEARS[gi + 1] - GEARS[gi]));
-  const f = 48 + frac * 78 + gi * 9;
+  const f = (48 + frac * 78 + gi * 9) * (course ? 3 : 1);
   const t = ctx.currentTime;
   o1.frequency.setTargetAtTime(f, t, 0.05); o2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
-  lp.frequency.setTargetAtTime(320 + frac * 700 + throttle * 500, t, 0.08);
+  lp.frequency.setTargetAtTime((320 + frac * 700 + throttle * 500) * (course ? 1.8 : 1), t, 0.08);
   engGain.gain.setTargetAtTime(0.035 + throttle * 0.045, t, 0.08);
   const s = Math.max(0, Math.min(1, (Math.abs(slip) - 2.5) / 6));
   skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
@@ -70,6 +70,28 @@ export function thud(volume = 1): void {
   o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
   g.gain.setValueAtTime(0.5 * volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
+}
+
+// Tôle froissée d'un choc entre voitures : bruit bref et mat dont le filtre descend ; volume de 0 à 1.
+export function tole(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.3), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(260, t + 0.22); g.gain.value = 0.8 * volume;
+  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+}
+
+// Explosion : claquement, grondement (bruit dont le filtre se ferme) et coup grave ; volume de 0 à 1.
+export function boom(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 1.5), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2.5;
+  const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(160, t + 0.7); g.gain.value = 0.7 * volume;
+  src.connect(lp).connect(g).connect(ctx.destination); src.start(t);
+  const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.5);
+  og.gain.setValueAtTime(0.7 * volume, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.7); o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.75);
 }
 
 // Klaxon deux tons ; volume de 0 à 1.
