@@ -26,6 +26,7 @@ import { canAct, duoCamStep, knockKey, stepDuos, takedown } from './plaquage';
 import { footYaw, setShake, shake } from './rendu';
 import { crowdShown, nowMs } from './boucle';
 import { enPassage, stepPassage } from './passage';
+import { stepMosaique } from './mosaique';
 
 export let nearBal = -1;
 export function setNearBal(v: number): void { nearBal = v; }
@@ -148,6 +149,7 @@ export function step(): void {
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
     const conduit = stepPassage();
+    stepMosaique();   // T64e : REGARDER devant la mosaïque, séquence lumineuse
     if (conduit) { /* passage secret (T64a) : la séquence conduit mon corps */ }
     else if (meBody.duo) { /* prise au sol (T28) : stepDuos conduit mon corps */ }
     else if (stepFlightBody(meBody, DT)) {                                                 // au ballon (T25) : dérive au joystick, puis redescente seule

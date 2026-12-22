@@ -11,6 +11,7 @@ import { hugCd, hugged, lulled, lullFrom } from './calins';
 import { kickBtn, punchBtn, takeBtn } from './coups';
 import { chokeMine, findTake, upright } from './plaquage';
 import { libelle, presDeLaPorte } from './passage';
+import { presDeLaMosaique } from './mosaique';
 
 let spawnedOnline = false;
 let needReclaim = false;
@@ -31,9 +32,10 @@ export function hud(now: number): void {
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
   const porte = presDeLaPorte();   // T64a : près de la porte du passage, MONTER devient ENTRER (RETOUR À PARIS de nuit)
-  body.classList.toggle('near', mode === 'foot' && (nearCar >= 0 || porte) && !lulled() && !flying(meBody.fly));
-  const txt = porte ? libelle() : 'MONTER';
-  if (txt !== enterTxt) { enterTxt = txt; enterBtn.textContent = txt; enterBtn.setAttribute('aria-label', porte ? (txt === 'ENTRER' ? 'Entrer' : 'Retour à Paris') : 'Monter en voiture'); enterBtn.classList.toggle('porte', porte); }
+  const regard = !porte && presDeLaMosaique();   // T64e : devant la mosaïque, MONTER devient REGARDER
+  body.classList.toggle('near', mode === 'foot' && (nearCar >= 0 || porte || regard) && !lulled() && !flying(meBody.fly));
+  const txt = porte ? libelle() : regard ? 'REGARDER' : 'MONTER';
+  if (txt !== enterTxt) { enterTxt = txt; enterBtn.textContent = txt; enterBtn.setAttribute('aria-label', porte ? (txt === 'ENTRER' ? 'Entrer' : 'Retour à Paris') : regard ? 'Regarder la mosaïque' : 'Monter en voiture'); enterBtn.classList.toggle('porte', porte || regard); }
   body.classList.toggle('canballoon', mode === 'foot' && nearBal >= 0); body.classList.toggle('fly', mode === 'foot' && flying(meBody.fly));
   body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
   punchBtn.classList.toggle('cd', !canPunch(meBody) || lulled());

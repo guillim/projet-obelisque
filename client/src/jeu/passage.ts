@@ -6,7 +6,7 @@
 import { flying } from '@shared/balloon';
 import { ARRET, CABINE_DEMI, CABINES, devantPorte, ENGAGE, ETAPES, etapeA, presPorte, SECRETE, type Etape } from '@shared/passage';
 import { body, DT, el, meBody, renderer, scene, walker, wPrev } from './monde';
-import { mode, setAvantMonter } from './voiture';
+import { mode, ajouterAvantMonter } from './voiture';
 import { lulled } from './calins';
 import { busy } from './plaquage';
 import { vuePassage } from '../decor/cabines';
@@ -46,7 +46,7 @@ function finir(): void {
 }
 basculerNuit(scene, renderer, false);   // retient l'exposition, le ciel et la brume du jour avant tout fondu
 // MONTER mène d'abord ici : près de la porte, il fait entrer ; pendant le passage, il ne fait rien
-setAvantMonter(() => { if (t >= 0) return true; if (!pret) return false; commencer(); return true; });
+ajouterAvantMonter(() => { if (t >= 0) return true; if (!pret) return false; commencer(); return true; });
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const doux = (k: number) => k * k * (3 - 2 * k);

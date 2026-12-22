@@ -43,10 +43,11 @@ function friendPos(): { fp?: number[][] } {
 }
 
 // T64a : MONTER sert aussi à entrer dans la cabine du passage secret (jeu/passage.ts) ; ce crochet passe en premier.
-let avantMonter: () => boolean = () => false;
-export function setAvantMonter(f: () => boolean): void { avantMonter = f; }
+// T64a, T64e : ce qui passe avant la voiture (porte du passage, mosaïque), dans l'ordre d'ajout ; le premier qui répond vrai prend l'appui
+const avantMonter: (() => boolean)[] = [];
+export function ajouterAvantMonter(f: () => boolean): void { avantMonter.push(f); }
 export function enterCar(): void {
-  if (avantMonter()) return;
+  if (avantMonter.some(f => f())) return;
   if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy() || flying(meBody.fly)) return;   // pas de voiture en vol (T25)
   if (nearCar >= cars.length) { takeAi(nearCar - cars.length); return; }
   const i = nearCar; entering = true;

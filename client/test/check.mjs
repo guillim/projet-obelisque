@@ -42,6 +42,7 @@ const STEPS = [
   { name: 'voitures', cmd: node('voitures') },
   { name: 'ballon', cmd: node('ballon') },
   { name: 'passage', cmd: node('passage') },   // T64a : toilettes du passage secret, ENTRER, séquence, nuit et retour
+  { name: 'mosaique', cmd: node('mosaique') },   // T64e : mosaïque de pixels, REGARDER, ligne discrète, chevrons lumineux
   { name: 'ami', cmd: node('ami') },
   { name: 'calin', cmd: node('calin') },
   { name: 't5', cmd: node('t5'), cap: 40 },   // cap : délai propre en minutes (défaut 20) ; t5 rend chaque image (pose suivie à son horloge), 20-25 min sous charge   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)

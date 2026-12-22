@@ -72,6 +72,15 @@ export function thud(volume = 1): void {
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
 }
 
+// T64e : note brève de jeu en pixels, une par chevron de la mosaïque (gamme pentatonique montante, carré adouci).
+export function pixel(i: number): void {
+  if (!ctx) return;
+  const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+  o.type = 'square'; o.frequency.value = [523, 587, 659, 784, 880][i % 5]; f.type = 'lowpass'; f.frequency.value = 1800;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  o.connect(f).connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.18);
+}
+
 // Klaxon deux tons ; volume de 0 à 1.
 export function honk(volume = 1, pitch = 1): void {
   if (!ctx || volume <= 0.02) return;
