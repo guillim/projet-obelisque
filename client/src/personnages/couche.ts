@@ -54,8 +54,8 @@ export type FabriqueCouche = (k: Noyau) => Couche;
 /** Ordre des étapes dans pose() (le cœur prend les siennes entre elles : REMISE, NORMALISE, REPOS, APPUI, SONDE, RACINE). */
 export const ORDRE = {
   LISSAGE: 10, LECTURE: 15, VISAGE: 20, ALLURE: 30, CHUTE: 40,
-  REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65,
+  REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
   PRISE: 70, GESTE: 72, REPOS: 80,
-  CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100,
+  CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,
   APPUI: 110, PIEDS: 112, SONDE: 114, CAP: 116, RACINE: 120,
 } as const;
