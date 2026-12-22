@@ -1,9 +1,9 @@
 // T39 — densité : vues de la caméra de jeu (budgets), foule d'ambiance (mêmes règles que les spectateurs du concert), voitures
 // garées solides, garde-fou qui éclaircit, pigeons. node test/densite.mjs [page.html] [préfixe]
 //   préfixe « apres » (défaut) : captures qa/t39/apres-*.jpg et contrôles ; autre préfixe (« avant ») : captures seules, sur la page donnée.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const html = process.argv[2] ?? process.cwd() + '/dist/index.html', pre = process.argv[3] ?? 'apres', full = pre === 'apres';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 const errs = []; p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));

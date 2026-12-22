@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // T5 : poses du câlin, de la chute, du sol, du relevé et de la prise au sol, vues de près et à la caméra du jeu.
 // Câlin (moi → promeneur, promeneur → promeneur) : mesures sur les os (aucune main ni avant-bras dans le buste de l'autre,
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 const arg = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')));
 const page = process.argv.slice(2).find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html', TAG = arg.tag ?? 'apres', VUES = (arg.vues ?? 'calin,chute,prise').split(',');
 fs.mkdirSync('../qa/t5', { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 })).newPage();
 p.setDefaultTimeout(600000);
 const errs = []; p.on('pageerror', e => errs.push(String(e)));

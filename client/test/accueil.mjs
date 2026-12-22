@@ -5,7 +5,7 @@
 // Revue T35 : vraies touches (espace, flèches), champ vide avec suggestion en filigrane, frappe jamais bloquée en silence, petites tailles
 // d'écran (jusqu'à 568 × 320), étape du pseudo en haut de l'écran sans l'aide de visualViewport, connexion vraiment fermée après l'échec.
 // Images : qa/accueil-1-accueil.jpg, -2-pseudo.jpg, -3-refus.jpg, -4-clavier.jpg, -5-connexion.jpg, -6-echec.jpg, -7-568-accueil.jpg, -8-568-pseudo.jpg, -9-568-echec.jpg
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -153,7 +153,7 @@ check('aucune erreur de page (accueil)', errs.length === 0, JSON.stringify(errs)
   return Q;
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await lancer();
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
   await accueil({ ctx, check });

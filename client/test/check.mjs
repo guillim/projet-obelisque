@@ -14,7 +14,7 @@
 // Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non ; de même
 // PROCHES_PORT (proches) vaut MULTI_PORT + 200.
 // Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -141,13 +141,15 @@ const multiPort = process.env.MULTI_PORT, portEnv = multiPort && !process.env.HD
 if (multiPort && !process.env.PROCHES_PORT) portEnv.PROCHES_PORT = String(+multiPort + 200);
 // Chaque étape tourne dans son propre groupe de processus : au délai (ou si check est interrompu), tout le groupe est tué
 // (flock, sh, node, Chrome), sinon le test continuait orphelin en gardant le verrou de mesure.
+// Sans la commande flock (macOS), même verrou flock(2) pris par perl (B142), puis hérité par la commande ($^F).
+const FLOCK = spawnSync('flock', ['--version']).error ? ['perl', ['-e', '$^F = 255; my ($w, $f) = splice(@ARGV, 0, 2); open(my $h, ">>", $f) or die; my $fin = time + $w; until (flock($h, 6)) { exit 1 if time > $fin; sleep 1 } exec @ARGV or die;', '--']] : ['flock', ['-w']];
 const groups = new Set(), killGroup = pid => { try { process.kill(-pid, 'SIGKILL'); } catch { /* déjà fini */ } };
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const g of groups) killGroup(g); process.exit(130); });
 const run = step => new Promise(resolve => {
   const logPath = path.join(logDir, step.name + '.log'), out = fs.createWriteStream(logPath), t0 = Date.now();
   // étape chronométrée : le verrou de mesure n'est tenu que pendant elle, attendu au plus LOCK_WAIT min (sinon échec « verrou non obtenu ») ;
   // l'attente ne compte ni dans son temps ni dans son délai
-  const [cmd, args] = step.timed ? ['flock', ['-w', String(LOCK_WAIT * 60), LOCK, 'sh', '-c', 'echo "[check] verrou de mesure pris"; exec "$@"', 'sh', ...step.cmd.flat()]] : step.cmd;
+  const [cmd, args] = step.timed ? [FLOCK[0], [...FLOCK[1], String(LOCK_WAIT * 60), LOCK, 'sh', '-c', 'echo "[check] verrou de mesure pris"; exec "$@"', 'sh', ...step.cmd.flat()]] : step.cmd;
   const child = spawn(cmd, args, { cwd: root, detached: true, env: { ...process.env, ...portEnv, ...step.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
   groups.add(child.pid);
   let t1 = step.timed ? 0 : t0, kill = null;

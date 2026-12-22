@@ -14,12 +14,13 @@
 // Usage : node test/demarrage.mjs [index.html] [--attente=ms sur l'écran d'accueil une fois le jeu prêt (ou 25 s au plus), défaut 1000] [--garde] [--sans-tot] [--partie=1|2|3]
 //  --garde : garde-fou de fluidité laissé actif après le départ (sinon coupé : coût d'image à réglages constants)
 // Sort en erreur si un contrôle échoue. Temps : SwiftShader, à comparer seulement entre constructions mesurées sur la même machine.
-import { chromium } from 'playwright';
+// rendu logiciel par défaut : ce script chronomètre (T79)
+import { lancer } from './navigateur.mjs';
 import { compteurGPU, hook, images, marche, phasesJeu } from './gl-compte.mjs';
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html';
 const opt = n => args.find(a => a.startsWith('--' + n + '='))?.split('=')[1];
 const ATTENTE = +(opt('attente') ?? 1000), GARDE = args.includes('--garde'), PARTIE = args.includes('--sans-tot') ? '1' : opt('partie') ?? '';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer({ logiciel: true });
 const ctls = []; const ctl = (nom, ok, detail = '') => { ctls.push(ok); console.log(`${ok ? 'OK ' : 'ÉCHEC'} ${nom}${detail ? ' — ' + detail : ''}`); };
 async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false, ctx = null, avant = null } = {}) {
   ctx ??= await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: echelle, hasTouch: true, isMobile: true });
