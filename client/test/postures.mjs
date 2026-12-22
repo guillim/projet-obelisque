@@ -115,6 +115,9 @@ ok(r.voisinsPareils <= 0.06, `voisins dans le même maintien : ${r.voisinsPareil
 ok(r.sortes >= 8, `maintiens distincts parmi 36 personnes : ${r.sortes} < 8`);
 ok(r.poignetHorsEpaule <= 0.05, `poignet à ${r.poignetHorsEpaule} m hors de l'aplomb de l'épaule > 0,05`);
 // « apres poing coupe » (un geste retiré en plein élan tombe en une image, 0,60 m ; 0,63 avant T73) n'a pas de plafond : B154.
+// Après la revue (mesures du 22 déc. sur le premier commit de T73, e722919, et sur cette page) : arrêt, mains 0,040 → 0,048 depuis que le maintien à bras
+// vient dès l'arrêt (plafond 0,05) ; changement de maintien imposé 0,543 → 0,019 m par image ; jeu libre 400 s 0,04 → 0,99 (1 = surface du corps) ;
+// maintien à bras 2,5 s après l'arrêt 0 → 14 personnes sur 36 ; joueur qui apparaît déjà dans un maintien à bras 23 → 0 (témoins 25).
 // « arret pieds » : le pied qui finit son pas, 0,074 m (0,069 avant T73) : B155.
 const GESTE = /^(poing|pied|calin|selfie|objet|apres selfie)/, plafond = k => k.startsWith('apres poing coupe') ? Infinity
   : k.endsWith('mains') ? (GESTE.test(k) ? 0.135 : k.startsWith('depart') ? 0.04 : 0.05) : (GESTE.test(k) ? 0.1 : k === 'arret pieds' ? 0.08 : 0.04);
