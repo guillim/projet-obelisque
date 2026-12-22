@@ -32,7 +32,7 @@ function blocked(x: number, y: number): boolean {
 }
 export const carFree = (i: number) => !net.online || net.carOwner[i] === -1;
 export const myState = () => mode === 'car'
-  ? { m: 1, x: cars[driving].s.x, y: cars[driving].s.y, h: cars[driving].s.h, steer: cars[driving].s.steer }
+  ? { m: 1, x: cars[driving].s.x, y: cars[driving].s.y, h: cars[driving].s.h, steer: cars[driving].s.steer, vx: +cars[driving].s.vx.toFixed(1), vy: +cars[driving].s.vy.toFixed(1) }
   : { m: 0, x: walker.x, y: walker.y, h: walker.h, steer: 0, tl: +meBody.tilt.toFixed(2), z: +meBody.z.toFixed(2), fy: +meBody.fly.alt.toFixed(2), bh: holding(meBody.fly) ? 1 : 0, ...friendPos() };
 // Mes amis (T22) et leur position, envoyés avec mes états : le serveur vérifie d'après elle les coups de leur défense (guard)
 function friendPos(): { fp?: number[][] } {

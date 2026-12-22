@@ -11,17 +11,17 @@ import { HD_N, hdCouper, hdDemarrer, hdEtat, hdTick, hdU } from '../hd';
 import { PEDX } from '@shared/but';
 import { SPEC_N } from '@shared/concert';
 import { AMB_N } from '@shared/ambiance';
-import { PARKED } from '@shared/world';
+import { PARKED, STATICS } from '@shared/world';
 import { heldKeys } from '../input';
 import { foot } from '../tuning';
 import { connect, net, sendRaw } from '../net';
-import { ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, FIGE, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown } from './monde';
+import { ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, FIGE, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown, setCrowdShown } from './monde';
 import { driving, mode } from './voiture';
 import { RK } from './calins';
 import { acts, K_ME, pedAct } from './coups';
 import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
-import { boomEtat, boomRaz } from './explosions';
+import { boomEtat, boomRaz, chocFx } from './explosions';
 import { fovCible, render, setFovNow } from './rendu';
 import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
@@ -66,6 +66,8 @@ if (TEST || BOUCLE) {
     fx,
     boom: boomEtat,
     boomRaz,
+    chocFx,
+    statics: STATICS,
     peds,
     world,
     meBody,
@@ -84,7 +86,7 @@ if (TEST || BOUCLE) {
     acts,
     pedAct,
     minds,
-    crowd: () => crowdShown,
+    crowd: (n?: number) => { if (n !== undefined) setCrowdShown(n); return crowdShown; },
     A_PUNCH,
     A_TAKE,
     A_HUG,

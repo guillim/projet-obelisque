@@ -12,6 +12,8 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T67 (22 Dec): chocs gradués (3 / 8 / 28 m/s), lacet, soulèvement, rebonds et tonneau en rendu, débris ; en ligne, un seul annonceur par choc, dégâts confirmés par le serveur. « looks smooth » (propriétaire, iPhone 61fb0d5). Limites B141, B144.
+- T69 (22 Dec): étincelles, poussière, fumée et feu des chocs, près de la référence ; 1–2 appels de dessin, épaves qui brûlent −12 % (émulation). « looks smooth » ; boule de feu inchangée. Limite B143.
 - T33 (22 déc.) : session parallèle du 17 déc. close ; T33a, b, d, e repris, T33c, f, g abandonnées par le propriétaire.
 - T70 (22 Dec): captures de test hors de Git, `qa/` non suivi.
 - T68 (22 déc.) : Contexte partagé plus léger (CLAUDE.md découpé dans `docs/domaines/`, plan archivé, arriéré trié). Ligne complète dans `PLAN-archive.md`.
@@ -81,6 +83,8 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 22 Dec — merger — `claude/t67-chocs` (T67 + T69, fix 5ac4f7c du serveur) fusionné avec main b41d9df (PLAN seul) ; T72 doublon retiré (version la plus récente gardée). Contrôles : voir PROGRESS T67/T69.
+- 22 Dec — orchestrator — artifact "Projet Obélisque" `29a89042-f601-49ed-b6ce-9f9ad6c6f4c4` (https://claude.ai/artifact/69MxxqDvinjyocnnN6oqCf) received build 61fb0d5 (T67 + network fixes + T69, `tex/` pack v3) with `mode: replace`, before the fresh review; `3b23d199` and `672c47ec` answer "not found" from this session.
 - 22 Dec — owner — branch `claude/exciting-johnson-rqv11r` (a613e6f) to be deleted without a copy, and what T33 had not taken is dropped (T33c hug arms: mostly redone by T5; T33f phone when stopped; T33g short-hair volume). Merged branches to be deleted too. Branch deletion is refused to this session by the GitHub proxy: the owner runs the command.
 - 22 Dec, T70 fusionnée: les captures de `qa/` sortent de Git (history kept).
 - 22 Dec — builder — T68 on `t68-contexte`: Done, Log and the 17–18 Dec night decisions moved here from PLAN.md, backlog triaged (19 rows closed, 16 shortened, reasons in "Backlog clos"), CLAUDE.md split into `docs/domaines/`.

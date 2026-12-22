@@ -1,6 +1,6 @@
 // Pas de simulation (1/60 s) et envoi réseau.
 import { huggable, stepNpcs } from './pnj';
-import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, stepCar } from '@shared/car';
+import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { stepWalker } from '@shared/walker';
@@ -23,7 +23,7 @@ import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
-import { crash, horsService, parkedHit, stepEpaves } from './explosions';
+import { crash, enVrille, horsService, parkedHit, stepEpaves, vrille } from './explosions';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
 import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
@@ -82,6 +82,7 @@ export function step(): void {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
+    vrille(i, s);   // lacet d'un choc (T67) ; stepCar la sort ensuite de tout obstacle fixe
     stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carOf(i), DT);
     if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
@@ -91,18 +92,23 @@ export function step(): void {
     if (!si && !sj) continue;
     const ax = a.s.x, ay = a.s.y, bx = b.s.x, by = b.s.y;
     const ha = a.s.hit, hb = b.s.hit; a.s.hit = b.s.hit = 0;
+    // Voiture tenue par un autre joueur : immobile pour ma simulation, mais le choc se dose avec sa vraie vitesse (portée par ses
+    // instantanés), mesurée sur des copies, avant que collideCars n'écarte les deux voitures.
+    const lui = a.remote || b.remote, vr = lui ? rapproche(a, b) : 0;
     collideCars(a.s, b.s, carCfg);
-    const v = a.s.hit; a.s.hit = Math.max(ha, v); b.s.hit = Math.max(hb, v); if (v > 0) crash(i, j, v);
+    const v = a.s.hit; a.s.hit = Math.max(ha, v); b.s.hit = Math.max(hb, v);
     // Une voiture libre que je pousse passe sous mon autorité pendant un court instant.
     if (net.online) {
       if (si && !sj && !b.remote && (b.s.x !== bx || b.s.y !== by)) b.touched = nowMs + TOUCH_MS;
       if (sj && !si && !a.remote && (a.s.x !== ax || a.s.y !== ay)) a.touched = nowMs + TOUCH_MS;
     }
+    // le choc après la prise d'autorité : la voiture libre que je viens de heurter reçoit de moi son lacet et sa poussée d'épave
+    if (lui ? vr > 0 : v > 0) crash(i, j, lui ? vr : v, lui ? v : -1);
   }
   // Voitures libres (poussées par une autre, ou qui glissent encore) : le mobilier les arrête ou se couche, comme pour la voiture
   // conduite (plus loin) ; rien ne traverse une borne (T21, relecture de D-3)
   for (let i = 0; i < cars.length; i++) if (i !== driving && simulated(i)) {
-    const s = cars[i].s; if (s.vx * s.vx + s.vy * s.vy < 0.01) continue;
+    const s = cars[i].s; if (s.vx * s.vx + s.vy * s.vy < 0.01 && !enVrille(i)) continue;
     carVsProps(s, carCfg, world.props, (k, v) => { knockPropBy(s, k, v); thud(0.5); });
   }
 
@@ -194,6 +200,15 @@ export function step(): void {
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)
 }
 
+const ta = makeCar(0, 0, 0), tb = makeCar(0, 0, 0);
+type Voit = (typeof cars)[number];
+/** Vitesse de rapprochement (m/s) de deux voitures en contact dont l'une est tenue par un autre joueur, sa vraie vitesse comprise ; 0 sans contact. */
+function rapproche(a: Voit, b: Voit): number {
+  Object.assign(ta, a.s); Object.assign(tb, b.s); ta.hit = tb.hit = 0;
+  if (a.remote) { ta.vx = a.rvx; ta.vy = a.rvy; }
+  if (b.remote) { tb.vx = b.rvx; tb.vy = b.rvy; }
+  collideCars(ta, tb, carCfg); return ta.hit;
+}
 export function netSend(): void {
   if (!net.online) return;
   const st: Record<string, unknown> = myState();
