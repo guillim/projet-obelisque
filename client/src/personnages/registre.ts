@@ -9,6 +9,7 @@ import { gestes } from './gestes';
 import { plaquage } from './plaquage';
 import { calin } from './calin';
 import { selfie } from './selfie';
+import { sol } from './sol';
 import { batte } from './batte';
 import { ballon } from './ballon';
 import { visage } from './visage';
@@ -22,6 +23,7 @@ export const COUCHES: FabriqueCouche[] = [
   calin,
   selfie,
   batte,
+  sol,
   ballon,
   visage,
 ];

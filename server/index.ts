@@ -15,7 +15,7 @@ import { FRIEND_MAX, FRIEND_PROVOKED } from '../shared/friend';
 import { recordHoldEnd, recordTake, takeAllowed, TAKE_IMMUNE, TAKE_REACH_NET, TAKE_RISE, TAKE_SAFE_NET } from '../shared/takedown';
 import { CHOKE_WAIT_S, DUO_CTRL, DUO_SOL, duoEndAt, duoFreeAt } from '../shared/duo';
 import { countKick, KICK_CD_NET, KICK_REACH_NET, stagNet } from '../shared/kick';
-import { variant } from '../shared/coups';
+import { variant, versSol } from '../shared/coups';
 import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/balloon';
 
 const PORT = Number(process.env.PORT ?? 2567);
@@ -60,6 +60,8 @@ const lulled = (q: Player, now: number) => now < q.immune - HUG_MS;
 const low = (q: Player) => q.fy <= BAL_REACH_Z;
 const shieldAt = (x: number, y: number, h: number, to: Player, now: number) => to.m === 0 && now >= to.duoUntil && to.tl <= 0.3 && low(to) && !lulled(to, now) && now / 1000 >= to.safe && inCone(x, y, h, to.x, to.y, CONE_NET);
 const shieldOk = (p: Player, to: Player, now: number) => shieldAt(p.x, p.y, p.h, to, now);
+// Cible au sol d'un coup vers le bas : allongée, à pied, hors prise et hors immunité, devant et à portée ; il ne compte dans aucune série (k 3)
+const solOk = (p: Player, to: Player, now: number) => to.m === 0 && now >= to.duoUntil && to.tl > 0.9 && low(to) && now / 1000 >= to.safe && inCone(p.x, p.y, p.h, to.x, to.y, CONE_NET) && Math.hypot(to.x - p.x, to.y - p.y) <= KICK_REACH_NET;
 // Un coup de joueur a porté : la cible s'en souvient (son ami pourra la défendre, guard) ; l'attaquant aussi (il a provoqué : pas de défense pour lui)
 function landed(p: Player, to: Player, now: number): void {
   p.hits.set(to.id, now);
@@ -168,7 +170,8 @@ function onMessage(room: Room, p: Player, raw: string): void {
       if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, now) || now < p.punchCd) return;
       const to = room.players.get(toId);
       p.punchCd = now + PUNCH_CD_NET * 1000;
-      if (!to || to === p || !shieldOk(p, to, now) || Math.hypot(to.x - p.x, to.y - p.y) > PUNCH_REACH_NET) { broadcast(room, { t: 'punch', from: p.id, to: -1, c, k: 0, dx: 0, dy: 0 }); return; }
+      if (to && to !== p && versSol(false, c) && solOk(p, to, now)) { const l = Math.hypot(to.x - p.x, to.y - p.y) || 1; broadcast(room, { t: 'punch', from: p.id, to: to.id, c, k: 3, dx: r2((to.x - p.x) / l), dy: r2((to.y - p.y) / l) }); return; }
+      if (!to || to === p || versSol(false, c) || !shieldOk(p, to, now) || Math.hypot(to.x - p.x, to.y - p.y) > PUNCH_REACH_NET) { broadcast(room, { t: 'punch', from: p.id, to: -1, c, k: 0, dx: 0, dy: 0 }); return; }
       const d = Math.hypot(to.x - p.x, to.y - p.y) || 1, k = countPunch(to.pc, now / 1000);
       to.stagT = k === 1 ? now / 1000 + stagNet(false) : 0; landed(p, to, now);
       broadcast(room, { t: 'punch', from: p.id, to: to.id, c, k, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });
@@ -181,7 +184,8 @@ function onMessage(room: Room, p: Player, raw: string): void {
       if (!p.ready || p.m !== 0 || p.tl > 0.3 || lulled(p, now) || now < p.kickCd) return;
       const to = room.players.get(toId);
       p.kickCd = now + KICK_CD_NET * 1000;
-      if (!to || to === p || !shieldOk(p, to, now) || Math.hypot(to.x - p.x, to.y - p.y) > KICK_REACH_NET) { broadcast(room, { t: 'kick', from: p.id, to: -1, c, k: 0, dx: 0, dy: 0 }); return; }
+      if (to && to !== p && versSol(true, c) && solOk(p, to, now)) { const l = Math.hypot(to.x - p.x, to.y - p.y) || 1; broadcast(room, { t: 'kick', from: p.id, to: to.id, c, k: 3, dx: r2((to.x - p.x) / l), dy: r2((to.y - p.y) / l) }); return; }
+      if (!to || to === p || versSol(true, c) || !shieldOk(p, to, now) || Math.hypot(to.x - p.x, to.y - p.y) > KICK_REACH_NET) { broadcast(room, { t: 'kick', from: p.id, to: -1, c, k: 0, dx: 0, dy: 0 }); return; }
       const d = Math.hypot(to.x - p.x, to.y - p.y) || 1, k = countKick(to.pc, now / 1000 < to.stagT, now / 1000);
       to.stagT = k === 1 ? now / 1000 + stagNet(true) : 0; landed(p, to, now);
       broadcast(room, { t: 'kick', from: p.id, to: to.id, c, k, dx: r2((to.x - p.x) / d), dy: r2((to.y - p.y) / d) });

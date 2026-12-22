@@ -4,7 +4,7 @@
 //   { t:'hello', name, color }
 //   { t:'st', m, x, y, h, steer, vx?, vy?, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; vx, vy : vitesse de ma voiture (m/s), qui dose les chocs chez les autres ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
-//   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps)
+//   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps, 5 vers une personne au sol)
 //   { t:'kick', to, c }   coup de pied (to : joueur visé, -1 dans le vide ; c : variante, 0 de face, 1 circulaire, 2 bas)
 //   { t:'bal', i }   je viens d'attraper le ballon cœur du poteau i (T25) ; dans 'st' : fy hauteur au ballon, bh 1 s'il le tient
 //   { t:'emote', e }   émoticône (T23) : e rang de l'émoji (shared/emote.ts), au plus un par seconde ; jamais de texte libre
@@ -27,7 +27,7 @@
 //   { t:'prop', i, dx, dy }   mobilier renversé (aussi envoyé par le client qui le renverse)
 //   { t:'hit', vx, vy }   je viens d'être percuté par une voiture
 //   { t:'hug', from, to }   câlin validé : `to` est en léthargie pendant HUG_MS
-//   { t:'punch', from, to, c, k, dx, dy }   coup validé : k 1 la cible titube, 2 elle tombe (troisième coup en 3 s), 0 coup dans le vide ;
+//   { t:'punch', from, to, c, k, dx, dy }   coup validé : k 1 la cible titube, 2 elle tombe (troisième coup en 3 s), 3 coup vers le bas sur une personne au sol, 0 coup dans le vide ;
 //                                           (dx, dy) direction de la poussée ; la cible s'applique elle-même le recul
 //   { t:'kick', from, to, c, k, dx, dy }   coup de pied validé : k 1 la cible recule de 1,8 m en titubant, 2 elle tombe (elle titubait déjà, ou troisième coup en 3 s), 0 dans le vide
 //   { t:'batte', id, i, h }   relais : le joueur id donne un coup de batte à la voiture i (h : de haut en bas) ; les dégâts suivent (deg)

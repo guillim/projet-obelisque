@@ -64,6 +64,7 @@ const STEPS = [
   { name: 'contact', cmd: node('contact') },
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'explosion', cmd: node('explosion') },   // une voiture en heurte une autre ; épaves
+  { name: 'sol', cmd: node('sol') },   // coups vers le bas sur une personne au sol, en jeu et au serveur
   { name: 'casse', cmd: node('casse') },   // obstacles, voiture abîmée, batte
   { name: 'casse-serveur', cmd: node('casse-serveur') },   // obstacles et batte tenus par le serveur
   { name: 't69', cmd: node('t69') },   // T69 : étincelles, poussière, fumée et feu des chocs ; réserve de débris pleine
