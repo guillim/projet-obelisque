@@ -2623,3 +2623,21 @@ Rapport : cinq touchers sur le compteur de pièces ou le titre (`jeu/rapport.ts`
 - Jeu : rien à corriger. Contre une voiture, en ligne comme en solo, la prise est refusée (son bref) et la personne frappée ne recule pas à travers elle : la règle « rien ne se traverse ».
 - Test : Bob est posé en (34 ; -13) avant le câlin (rectangle x 24 à 38, y -16 à -1 calculé libre de décor, mobilier, places de départ et voies), avec un contrôle « aucune voiture à moins de 9 m » (+1 contrôle, 84). Aucun contrôle assoupli.
 - Résultats : puce graphique 84/84 trois fois de suite (345 s chacune) ; logiciel 84/84 une fois, avec le délai de chargement porté à 240 s le temps de la passe (à 30 s elle échoue avant tout contrôle, B165, charge 14).
+
+## T74 — fin des contrôles : mémoire, départ, actions avec le paquet (22 déc., builder-visual, branche `t74-personnes`, origin/main T75 et T79 fusionnés)
+
+`hd` « Page crashed » (passe précédente) : non reproduit. Deux passes seul sur la branche et une sur origin/main sans plantage (pic mesuré : rendu 560 Mo, processus GPU 451 Mo, plus de 8 Go libres), puis deux dans des passes `check`, la dernière à 31/31. E1 échoue dans certaines passes, sur origin/main comme sur la branche (dépend de la vitesse de la machine). Cause du plantage non établie.
+
+Trouvé et corrigé : (1) `hd.ts` : une panne du paquet photo vidait toute la file d'envoi, donc aussi les modèles des personnes en route, qui n'arrivaient jamais (`hd` I3 : 0/5 sans la correction, 5/5 avec) ; (2) `paquet.ts` gardait le base64 de chaque fichier demandé toute la partie (46,5 Mo de tampons après ramasse-miettes contre 40,8) ; (3) géométrie : les listes de triangles retenaient tout le tampon décompressé.
+
+Mémoire de la vraie page (boucle réelle, deux paquets, 667×297 à x2, script hors dépôt, origin/main def4918 en regard) : tampons JS gardés 40,8 contre 37,5 Mo ; tas JS 20,8 contre 20,0 Mo ; textures GL 97,5 contre 92,5 Mo, tampons GL 25,4 contre 23,4 ; pics transitoires au chargement du même ordre (tampons JS 103 à 146 Mo des deux côtés, selon le ramasse-miettes) ; processus GPU de SwiftShader +70 Mo (ASTC décodé en RGBA par le logiciel, pas sur un GPU Apple : non vérifié).
+
+Départ (boucle réelle, rendu logiciel, finesse 0,75) : « prêt » 11,3–11,9 s contre 10,2–10,7 sur main. Sans les quatre gabarits vides : 11,0–11,2 contre 10,9–11,0 le même quart d'heure, soit la seule retenue (0,19 s). Retenue pour le modèle du joueur : 0,2 s en lien normal, 1,2 s en lien lent ou muet, 0 si le paquet manque. Envoi du modèle après le calibrage (`proches` C1) ; en jeu, par modèle, au plus 14 ms de décodage et 13 ms de pose sur le fil principal.
+
+Actions avec les modèles du paquet, joueur compris (`check --paquet`, `test/avec-paquet.mjs`) : calin, ballon, t43, punch, kick, takedown, npc, t44, multi (83/83) verts. Vu sur image : jupe de f2 au plaquage (B162). `--impact` l'active seul quand le paquet ou les personnes changent ; la passe rapide ne s'allonge pas.
+
+Temps d'image apparié (`ab.mjs`, 12 paires, sous verrou, machine calme, origin/main def4918, paquet photo des deux côtés), passes 1 / 2 : oeil-ile −1,7 / +2,6 %, depart −1,8 / −3,3, visage −9,1 / −5,5, oblique +1,9 / +3,2, d-dense −3,4 / −2,6, p-6 −9,1 / −7,2, p-36 −10,8 / −11,3. Mesuré avant la fusion de T75 (garde-fou seulement).
+
+Transitions (caméra reculée par pas de 0,2 m autour de 13 et 30 m) : le plus grand changement d'un pas vaut au plus 1,04 fois la médiane, avec et sans paquet. Entrer et sortir d'une voiture : une coupe de caméra d'une image, comme aujourd'hui. À 23 m, l'échange en vue change la tenue et parfois le sexe d'un passant d'une trentaine de pixels de haut (seulement pendant l'arrivée du paquet). `proches` C7 n'avait personne en attente dans les deux dernières passes : il n'y prouve rien.
+
+`regression --base-ref=origin/main` : 0,0 partout (pages en fichier, sans le paquet). Non fait : rien sur un iPhone.
