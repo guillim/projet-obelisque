@@ -81,11 +81,16 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 22 Dec — orchestrator — artifact "Projet Obélisque" `29a89042-f601-49ed-b6ce-9f9ad6c6f4c4` (https://claude.ai/artifact/69MxxqDvinjyocnnN6oqCf) received build 61fb0d5 (T67 + network fixes + T69, `tex/` pack v3) with `mode: replace`, before the fresh review; `3b23d199` and `672c47ec` answer "not found" from this session.
 - 22 Dec — owner — branch `claude/exciting-johnson-rqv11r` (a613e6f) to be deleted without a copy, and what T33 had not taken is dropped (T33c hug arms: mostly redone by T5; T33f phone when stopped; T33g short-hair volume). Merged branches to be deleted too. Branch deletion is refused to this session by the GitHub proxy: the owner runs the command.
 - 22 Dec, T70 fusionnée: les captures de `qa/` sortent de Git (history kept).
 - 22 Dec — builder — T68 on `t68-contexte`: Done, Log and the 17–18 Dec night decisions moved here from PLAN.md, backlog triaged (19 rows closed, 16 shortened, reasons in "Backlog clos"), CLAUDE.md split into `docs/domaines/`.
 
 - 22 Dec — checker-merger — lot 7 merged (T59e, T62a, T62b, T61, T63): T62a's `jeu/` edits re-applied on T59e's layout, `remise.ts` on T59e's layers, T62b's faster `but.test` kept; browser rule checks replaced by T62a/T62b removed from 13 scripts; `--profond` 49/49 (multi green on resume: the first run used a `server.mjs` left mutated by a concurrent `mutants-monde.mjs`), fast tier 3m33s, regression 0.00 against a1891db (`--sans-hd`), mutants-monde 45/45 killed.
+- 21 Dec — builder — T64 (cars explode when they hit each other) and T65 (fast single-seater) on `claude/explosion-voitures`; new steps `explosion` and `f1` in the check. Never tested on an iPhone.
+- T64 (21 Dec): a car that hits another one explodes. Detail in `PROGRESS.md`.
+- T65 (21 Dec): faster car, an original single-seater. Detail in `PROGRESS.md`.
+- T66 (21 Dec): exploded cars become wrecks (third hit, or one very fast). Detail in `PROGRESS.md`.
 - 21 Dec — builder-gameplay — T62a review fixes: a hold cut by a car now tells the server (`duoend`), which counts the cooldown from there; arena decisions moved to `shared/cibles.ts`, `npcChoke`, `lullBody`.
 - 21 Dec — builder-gameplay — B131 done on `t62a-actions-vitest` (orchestrator's call, delegated by the owner): the takedown cooldown (5 s) now counts from the end of the hold, for every body (`endTake` in `shared/takedown.ts`); the server adds the shortest hold (`TAKE_HOLD_NET`, 5.27 s) before its 4.6 s; page +141 bytes against 4cd8e81.
 - 21 Dec — checker-merger — lot 6 merged (T58, T57, T59c, T59d, T59b, T59a), full check 48/48 steps green with no resume (71 min), regression 0.00 on all views against d21d393 (`--sans-hd`), docs ok, page +3,242 bytes; B126 kept once (T58 and T59b, now in `personnages/rendu.ts`), T59d's renumbered B127.

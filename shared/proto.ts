@@ -2,7 +2,7 @@
 //
 // Client → serveur
 //   { t:'hello', name, color }
-//   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
+//   { t:'st', m, x, y, h, steer, vx?, vy?, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; vx, vy : vitesse de ma voiture (m/s), qui dose les chocs chez les autres ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps)
 //   { t:'kick', to, c }   coup de pied (to : joueur visé, -1 dans le vide ; c : variante, 0 de face, 1 circulaire, 2 bas)
@@ -11,11 +11,12 @@
 //   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup de poing, 2 plaquage, 3 câlin, 4 coup de pied ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
 //                                      k 5 (T22) : le promeneur i devient mon ami (c 0), ou cesse de l'être (c 1) ; il me suit, des cœurs au-dessus de la tête
 //   { t:'guard', i, to, k, c, x, y, h }   T22 : mon ami (promeneur i) me défend contre le joueur `to` (k 1 coup de poing, 2 plaquage, 4 coup de pied), depuis la pose (x, y, h)
+//   { t:'boom', a, b, x, y, v }   ma voiture (ou une libre que je pousse) vient d'en heurter une autre : explosion (a, b : rangs dans la flotte, partagées puis automatiques puis garées ; v : vitesse du choc)
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
 //   { t:'bal', from, i }   relais : le ballon du poteau i a été pris
-//   { t:'s', p:[[id,m,x,y,h,car,steer,tl,z,fy,bh]...], c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
+//   { t:'s', p:[[id,m,x,y,h,car,steer,tl,z,fy,bh,vx?,vy?]...] (vx, vy : au volant seulement), c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
 //   { t:'claimed', i, ok, k? }   k : réponse à claimAi, i est alors la place de réserve attribuée
 //   (dans 's' : c[j][4] = k * 1000 + gen pour une place de réserve, la voiture automatique d'origine et sa teinte ; a[k] = -1 si partie ; g : teintes)
 //   { t:'board', l:[[name,time]...] }
@@ -26,6 +27,8 @@
 //   { t:'punch', from, to, c, k, dx, dy }   coup validé : k 1 la cible titube, 2 elle tombe (troisième coup en 3 s), 0 coup dans le vide ;
 //                                           (dx, dy) direction de la poussée ; la cible s'applique elle-même le recul
 //   { t:'kick', from, to, c, k, dx, dy }   coup de pied validé : k 1 la cible recule de 1,8 m en titubant, 2 elle tombe (elle titubait déjà, ou troisième coup en 3 s), 0 dans le vide
+//   { t:'boom', a, b, x, y, v, e }   relais aux autres joueurs : choc en (x, y) à la vitesse v, qui le dose ; e : voitures devenues des épaves (bit 0 : a, bit 1 : b), d'où l'explosion ; chacun s'applique le souffle s'il est à pied tout près
+//   { t:'deg', l:[[i,n]...], tout? }   dégâts des voitures, tenus par le serveur : n chocs encaissés par la voiture i (IMPACTS_HS : épave, conducteur éjecté ; 0 : neuve) ; tout : état complet, à l'arrivée
 //   { t:'emote', from, e }   émoticône d'un autre joueur, à afficher au-dessus de sa tête EMOTE_MS
 //   { t:'npc', from, i, k, c, r, x, y, h }   relais aux autres joueurs : leur promeneur i rejoint la pose et joue le geste sur `from`
 //   { t:'guard', from, i, to, k, c, r, dx, dy, x, y, h }   T22, validé et envoyé à tous : le promeneur i (ami de `from`) frappe ou plaque `to` ;
@@ -43,7 +46,7 @@ export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55],
 export const HUG_RANGE = 2.3;
 
 // [x, y, cap, couleur]
-// Garées le long du terre-plein (quatre) et le long des anciens fossés (deux), à l'écart des files.
+// Garées le long du terre-plein (quatre, et la monoplace) et le long des anciens fossés (deux), à l'écart des files.
 export const CAR_SPAWNS: [number, number, number, number][] = [
   [19.5, -40, Math.PI / 2, 0xd8583f],
   [-19.5, 34, -Math.PI / 2, 0x3f78c9],
@@ -51,10 +54,12 @@ export const CAR_SPAWNS: [number, number, number, number][] = [
   [-19.5, -46, -Math.PI / 2, 0x5aa469],
   [51.2, 58, Math.PI / 2, 0x8e6fc9],
   [-51.2, -34, -Math.PI / 2, 0x3fb3a6],
+  [19.5, -30.5, Math.PI / 2, 0x1230a8],
 ];
+export const F1_SLOT = 6;   // la monoplace, plus rapide (F1_CAR, shared/car.ts) : devant la voiture à côté de laquelle on commence
 
 // T21 : places de réserve pour les voitures prises à la circulation ; une fois prise, une voiture automatique devient une voiture
-// partagée comme les autres. Cachées hors du monde tant qu'elles ne servent pas. Plafond du parc : 6 + 4 + 12 = 22 voitures.
+// partagée comme les autres. Cachées hors du monde tant qu'elles ne servent pas. Plafond du parc : 7 + 4 + 14 = 25 voitures.
 export const SPARE_CARS = 4;
 const SPARE_Y = -9500;
 export const CAR_SLOTS: [number, number, number, number][] = [...CAR_SPAWNS, ...Array.from({ length: SPARE_CARS }, (_, j): [number, number, number, number] => [0, SPARE_Y - j * 20, 0, 0x888888])];

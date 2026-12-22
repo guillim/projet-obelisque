@@ -30,6 +30,12 @@ export const DEFAULT_CAR: CarConfig = {
   handbrakeDrag: 0.55, restitution: 0.25,
 };
 
+// Monoplace : 200 km/h au lieu de 122, reprises et freins presque deux fois plus forts, plus d'adhérence (appui).
+export const F1_CAR: CarConfig = {
+  ...DEFAULT_CAR, maxSpeed: 56, accel: 20, brake: 40, drag: 0.04, wheelbase: 2.95,
+  steerFalloff: 15, steerResponse: 12, grip: 13, slideStart: 8, slideGrip: 4.5,
+};
+
 export interface CarState {
   x: number; y: number; h: number;   // position, cap (rad, 0 = est, sens trigo)
   vx: number; vy: number;            // vitesse monde

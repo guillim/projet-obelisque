@@ -10,7 +10,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { cleanName, nameOr } from '@shared/names';
-import { AI_CARS, CAR_SPAWNS } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS } from '@shared/proto';
+import { BOOM_CD_NET, BOOM_DOUBLON, BOOM_RAFALE, BOOM_VOLANT } from '@shared/explosion';
 import { BALLOON_SPOTS } from '@shared/balloon';
 import { duoFreeAt } from '@shared/duo';
 import { TAKE_IMMUNE, TAKE_RISE } from '@shared/takedown';
@@ -330,6 +331,42 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         expect(got.i).toBeGreaterThanOrEqual(CAR_SPAWNS.length);
         const s = await A.wait(o => o.t === 's' && o.a[k] === -1 && o.c[got.i][3] === C.id, 1500, A.mark());
         expect(Math.floor(s.c[got.i][4] / 1000)).toBe(k);
+    }, 15000);
+    // T67 : les chocs de voitures. Le serveur compte les dégâts et relaie chaque choc aux autres ; l'annonceur a déjà compté le sien
+    // sur son téléphone, donc tout refus lui rend les dégâts tenus ici.
+    it('chocs de voitures : carambolage relayé en entier, même paire 1,1 s plus tard, annonce juste après l\'éjection, refus qui rend les dégâts, cadence bornée, vitesse portée par les instantanés', async () => {
+        const prend = async (i) => { const [x, y] = CAR_SPAWNS[i]; B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(x + 2, y); await sleep(80);
+            const m = B.mark(); B.send({ t: 'claim', i }); expect((await B.wait(o => o.t === 'claimed', 2500, m)).ok).toBe(true); B.m = 1; B.at(x + 3, y); await sleep(80); };
+        const boom = (a, b, v = 9) => B.send({ t: 'boom', a, b, x: B.x, y: B.y, v });
+        const relais = (from) => A.log.slice(from).filter(o => o.t === 'boom').map(o => `${o.a}-${o.b}:${o.e}`);
+        const degs = (P, from) => { const d = {}; for (const o of P.log.slice(from)) if (o.t === 'deg') for (const [i, n] of o.l) d[i] = n; return d; };
+        await prend(1);
+        // carambolage : la 1 heurte la 5, que le choc envoie dans la 6, dans la même trame
+        let m = A.mark(); boom(1, 5); boom(5, 6); await sleep(150);
+        expect(relais(m)).toEqual(['1-5:0', '5-6:0']);
+        expect(degs(A, m)).toEqual({ 1: 1, 5: 2, 6: 1 });
+        // la même paire avant la fin de son délai : ni relais ni dégât, mais l'annonceur reçoit le compte du serveur
+        m = A.mark(); let mb = B.mark(); boom(1, 5); await sleep(120);
+        expect(relais(m)).toEqual([]); expect(degs(A, m)).toEqual({}); expect(degs(B, mb)).toEqual({ 1: 1, 5: 2 });
+        // 1,1 s plus tard, ce n'est plus le même choc vu par deux téléphones : accepté (le délai de paire de 2,5 s est tenu par le
+        // téléphone, dont les messages n'arrivent pas à cadence fixe ; le serveur ne refuse plus pour 0,3 s d'écart), la 5 devient une épave
+        await jump(BOOM_DOUBLON * 1000 + 100); m = A.mark(); boom(1, 5); await sleep(120);
+        expect(relais(m)).toEqual(['1-5:2']); expect(degs(A, m)).toEqual({ 1: 2, 5: 3 });
+        // troisième choc de la 1 : épave, son conducteur est éjecté ; la 6 qu'il vient de pousser heurte la 4, il l'annonce encore
+        await jump(2300); B.at(B.x, B.y); await sleep(60); m = A.mark(); boom(1, 6); boom(6, 4); B.m = 0; await sleep(150);
+        expect(relais(m)).toEqual(['1-6:1', '6-4:1']); expect(degs(A, m)).toEqual({ 1: 3, 6: 3, 4: 1 });
+        // bien après avoir quitté le volant : refusé, et le compte du serveur revient à l'annonceur
+        await jump(BOOM_VOLANT * 1000 + 300); m = A.mark(); mb = B.mark(); boom(4, 2); await sleep(120);
+        expect(relais(m)).toEqual([]); expect(degs(B, mb)).toEqual({ 4: 1, 2: 0 });
+        // cadence : une rafale de BOOM_RAFALE annonces, pas plus, puis une par BOOM_CD_NET ; une annonce refusée compte aussi
+        await jump(BOOM_RAFALE * BOOM_CD_NET * 1000); await prend(2); const g0 = CAR_SLOTS.length + AI_CARS; m = A.mark();
+        for (let k = 0; k < BOOM_RAFALE + 4; k++) boom(2, g0 + k % 10, 4);
+        await jump(BOOM_CD_NET * 1000 + 20); boom(2, g0 + 8, 4); boom(2, g0 + 9, 4); await sleep(150);
+        expect(relais(m)).toEqual([...Array.from({ length: BOOM_RAFALE }, (_, k) => `2-${g0 + k}:${k === 2 ? 1 : 0}`), `2-${g0 + 8}:0`]);
+        // la vitesse de la voiture d'un joueur au volant voyage avec ses instantanés (elle dose les chocs chez les autres), bornée ; rien à pied
+        await prend(3); B.at(B.x, B.y, { vx: 12.3, vy: -500 }); let r = await A.seen(B.id);
+        expect(r.slice(11)).toEqual([12.3, -90]);
+        B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(B.x, B.y, { vx: 9, vy: 9 }); r = await A.seen(B.id); expect(r.length).toBe(11);
     }, 15000);
 });
 const GUARD_LATE = 8500;
