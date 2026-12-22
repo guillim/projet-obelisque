@@ -88,6 +88,12 @@ check('Alice a repris sa voiture', await A.evaluate(() => window.__game.mode() =
 // Alice sort : la voiture redevient libre pour tous
 await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); }); await sleep(500);
 check('voiture libérée', await C.evaluate(i => window.__game.net.carOwner[i] === -1, carA.i));
+// B154 : la voiture qu'Alice vient de lâcher s'arrête à un endroit qui dépend du rythme de la machine (elle roule, heurte la suivante), parfois
+// contre Bob : pas la place d'aller au sol, ni de reculer. Le câlin et les coups se jouent donc à un endroit libre et fixe : dans x 24 à 38,
+// y -16 à -1, ni décor ni mobilier à moins de 1,5 m, aucune voie de circulation à moins de 3 m ; les voitures, elles, se vérifient ici.
+await B.evaluate(() => window.__game.setWalker({ x: 34, y: -13, vx: 0, vy: 0 })); await sleep(700);
+const autour = await B.evaluate(() => { const g = window.__game, w = g.walker; return Math.min(...[...g.cars, ...g.ai.map(c => c.st)].map(c => Math.hypot(c.x - w.x, c.y - w.y))); });
+check('Bob posé à un endroit libre : aucune voiture à moins de 9 m', autour > 9, autour.toFixed(1) + ' m');
 // Câlin : Chloé rejoint Bob et le câline ; Bob est en léthargie 5 s, Alice voit les cœurs.
 const bobPos = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, id: window.__game.net.id }));
 const chloeId0 = await C.evaluate(() => window.__game.net.id);

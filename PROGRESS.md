@@ -2615,3 +2615,11 @@ Première version relue (« corriger d'abord ») : elle déduisait d'une cadence
 Preuve : `finesse.test.ts` compare image par image, sur 232 téléphones simulés pendant 10 min, au garde-fou d'avant : aucun n'a plus de 5 s de plus sous 50 i/s ; un téléphone qui tient x2, parti à x0,75, y est en 5 s. Mutants qui verrouillent une conclusion : détectés.
 
 Rapport : cinq touchers sur le compteur de pièces ou le titre (`jeu/rapport.ts`) ; en solo la partie attend derrière. Page : 2 588 862 → 2 595 372 octets (+6 510). Banc guidé `?bench` non fait. Rien n'est vérifié sur un iPhone.
+
+## B154 — prise et coup de pied entre joueurs dans `multi` (22 déc., builder-gameplay, branche `claude/b154-prises`)
+
+- Même test d'origine, seul le lancement changé, sur la puce : `b8f5a79` (avant T67/T69) 66/66 deux fois ; `a1684e8` 79/83 puis 78/83 (les 4 mêmes, plus une fois « câlin d'un joueur qui court » : 0,57 m au lieu de 0,45 ± 0,07, non étudié).
+- Cause : la voiture d'Alice, lâchée en roulant par `test/multi.mjs` (section « Bob marche vers le nord »), heurte la voiture suivante. Avec les chocs de T67 elle s'arrête en (19,61 ; -12,56), à 1,24 m de l'axe de Bob (20,85 ; -13,15) ; avant, elle finissait en (19,54 ; 15,22). La place libre (`takeAnchor`, `shared/duo.ts`, appelée par `client/src/jeu/plaquage.ts:42`) refuse alors la prise à tous les angles, et le coup de pied ne peut pas pousser Bob dans la voiture. Aucun promeneur, décor ni mobilier en cause.
+- Jeu : rien à corriger. Contre une voiture, en ligne comme en solo, la prise est refusée (son bref) et la personne frappée ne recule pas à travers elle : la règle « rien ne se traverse ».
+- Test : Bob est posé en (34 ; -13) avant le câlin (rectangle x 24 à 38, y -16 à -1 calculé libre de décor, mobilier, places de départ et voies), avec un contrôle « aucune voiture à moins de 9 m » (+1 contrôle, 84). Aucun contrôle assoupli.
+- Résultats : puce graphique 84/84 trois fois de suite (345 s chacune) ; logiciel 84/84 une fois, avec le délai de chargement porté à 240 s le temps de la passe (à 30 s elle échoue avant tout contrôle, B165, charge 14).
