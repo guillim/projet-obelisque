@@ -2,27 +2,36 @@
 // distance parcourue, arrêt sur un pas complet, boucle du concert à l'arrêt ; virage et élan (le corps penche).
 import * as THREE from 'three';
 import { B, CLIPS, LOOPC, SUB, AX, eul, sstep } from './squelette';
+import { alea, creerMaintiens } from './maintiens';
 import { ORDRE, type FabriqueCouche } from './couche';
 
 // Phases du cycle de pas où les deux pieds sont côte à côte (mesurées sur « marche ») : un arrêt finit là, un départ en part
 const STEP_REST = [0.25, 0.75];
-const IDLE_WAIT = 3.5, IDLE_FADE = 2.5;
-const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course, IDLES = [CLIPS.idle, CLIPS.idle_bras, CLIPS.idle_parle];
-const IDLE_OF = [0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0];   // variété d'attente selon le rang de la personne (surtout l'attente simple)
+const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course;
+// En accélérant, on ne change pas d'allure en moins de ALLURE_T s (T77)
+const ALLURE_T = 0.12;
+// Démarche propre à chacun (T77) : tirages stables par personne, pour qu'un groupe ne marche jamais au pas. Longueur du pas (± 5 %, donc la
+// cadence), ampleur du balancier des bras, torsion des épaules, roulis du buste, buste plus ou moins penché, bras plus ou moins écartés
+// (vers l'extérieur seulement : la main ne doit pas entrer dans la hanche).
+const PAS = 0.05, BALANCIER = 0.33, TORSION = 0.05, ROULIS = 0.03, PENCHE = 0.045, ECARTE = 0.045;
+const ARMS = [[B.upperarm_l, B.lowerarm_l, B.hand_l], [B.upperarm_r, B.lowerarm_r, B.hand_r]];
 // Virage en course : part de l'inclinaison prise par chaque vertèbre, bras intérieur rentré
 const BEND: [number, number][] = [[B.spine_01, 0.25], [B.spine_02, 0.25], [B.spine_03, 0.2]], TUCK = 1.1;
 
 export const locomotion: FabriqueCouche = k => {
   const { n, Q, mix } = k;
+  // dem : par personne, 6 tirages dans [−1, 1] (pas, balancier, torsion, roulis, penché, écart des bras) ; libre : la foulée part d'une phase tirée, sauf si un test l'a fixée
+  const dem = Float32Array.from({ length: n * 6 }, (_, j) => alea(j / 6 | 0, 31 + j % 6) * 2 - 1), libre = new Uint8Array(n).fill(1);
+  const a1 = new Float32Array(n), a2 = new Float32Array(n);
   const cyc = new Float32Array(n), spd = new Float32Array(n), lx = new Float32Array(n), ly = new Float32Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons)
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n);
-  // Temps passé immobile : les attentes à gestes (bras croisés, parler) ne viennent qu'après quelques secondes debout, en fondu lent
-  const still = new Float32Array(n);
-  const qb = new THREE.Quaternion();
+  const qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ID = new THREE.Quaternion();
   let dist = 0, wW = 0, wJ = 0, wR = 0;
+  // Maintiens à l'arrêt (T73) : qui se tient comment et le passage d'un maintien à l'autre, dans maintiens.ts
+  const maintiens = creerMaintiens(n, mix, Q);
   return {
-    debug(i, cycle) { cyc[i] = cycle; },
+    debug(i, cycle) { cyc[i] = cycle; libre[i] = 0; },
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
         const { i, q, dt, fresh } = c;
@@ -30,6 +39,7 @@ export const locomotion: FabriqueCouche = k => {
         dist = Math.hypot(q.x - lx[i], q.y - ly[i]); if (fresh || dist > 1.5) dist = 0;
         if ((q.x - lx[i]) * Math.cos(q.h) + (q.y - ly[i]) * Math.sin(q.h) < -0.5 * dist) dist = -dist;   // repoussé en arrière : le cycle de pas se joue à l'envers
         lx[i] = q.x; ly[i] = q.y;
+        if (fresh) { if (libre[i]) cyc[i] = alea(i, 3); libre[i] = 1; }
         const sp0 = spd[i]; spd[i] += (q.speed - spd[i]) * c.ease(9);
         // Virage et élan : vitesse de rotation du cap et accélération, lissées (lues plus bas pour pencher le corps)
         let dh = q.h - lh[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); lh[i] = q.h;
@@ -40,25 +50,34 @@ export const locomotion: FabriqueCouche = k => {
         const { i, q, dt, hipH, sp } = c;
         // Marche et course : le cycle avance avec la distance parcourue (une foulée du clip = sa longueur réelle à l'échelle du profil), les pieds ne glissent donc pas
         // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
-        const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, u1 = sstep(1.55 * vW, 0.74 * vJ, sp), u2 = sstep(1.3 * vJ, 0.86 * vR, sp);
+        const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, lim = c.fresh ? 9 : dt / ALLURE_T;
+        // en accélérant, on ne change pas d'allure en moins de ALLURE_T s : un départ au sprint passait des bras de la marche à ceux de la course en trois images
+        const u1 = a1[i] = Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim), u2 = a2[i] = Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim);
         wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; const stride = vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR;
-        cyc[i] = ((cyc[i] + dist / stride) % 1 + 1) % 1;
+        cyc[i] = ((cyc[i] + dist / (stride * (1 + PAS * dem[i * 6] * wW))) % 1 + 1) % 1;
         const move = c.move = sstep(0.08, 0.5 * vW, sp);
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,
         // et le départ suivant part de là, d'un vrai premier pas. Seulement en ralentissant ou à l'arrêt, sous l'allure de marche.
         if (move < 1 && q.speed < sp - 0.02 || q.speed < 0.05) { const cc = cyc[i], tg = cc <= STEP_REST[0] ? STEP_REST[0] : cc <= STEP_REST[1] ? STEP_REST[1] : STEP_REST[0] + 1; cyc[i] = (cc + Math.min(tg - cc, dt * 1.7)) % 1; }
       } },
       { ordre: ORDRE.BASE, run(c) {
-        const { i, q, t, fresh, dt, sol, move } = c;
-        const live = (1 - sol) * (1 - c.berce), idle = IDLES[IDLE_OF[i % IDLE_OF.length]], lp = q.loop !== undefined && q.loop >= 0 ? LOOPC[q.loop] : null;
-        // Une personne qui apparaît est censée attendre depuis longtemps ; sinon le geste attend IDLE_WAIT s d'arrêt complet et se fond en IDLE_FADE s
-        still[i] = fresh ? (q.speed < 0.05 ? IDLE_WAIT + IDLE_FADE : 0) : move > 0.02 || sol > 0 ? 0 : still[i] + dt;
-        const vw = idle === IDLES[0] ? 0 : sstep(IDLE_WAIT, IDLE_WAIT + IDLE_FADE, still[i]), it = t * (0.85 + (i % 5) * 0.06) + i * 1.37;
-        if (lp) mix.add(lp, (q.loopT ?? 0) * lp.n, live * (1 - move));   // concert (T24) : la boucle remplace l'attente
-        else { mix.add(IDLES[0], it / IDLES[0].dur * IDLES[0].n, live * (1 - move) * (1 - vw)); mix.add(idle, it / idle.dur * idle.n, live * (1 - move) * vw); }
+        const { i, q, sol, move } = c;
+        const live = (1 - sol) * (1 - c.berce), lp = q.loop !== undefined && q.loop >= 0 ? LOOPC[q.loop] : null, w0 = live * (1 - move);
+        if (lp) mix.add(lp, (q.loopT ?? 0) * lp.n, w0);   // concert (T24) : la boucle remplace l'attente
+        maintiens.base(c, w0, !!lp);
         mix.add(WALK, cyc[i] * WALK.n, live * move * wW);
         mix.add(JOG, cyc[i] * JOG.n, live * move * wJ);
         mix.add(RUN, cyc[i] * RUN.n, live * move * wR);
+      } },
+      { ordre: ORDRE.BRAS, run(c) { maintiens.bras(c); } },
+      { ordre: ORDRE.DEMARCHE, run(c) {
+        // Démarche de la personne, par-dessus le clip commun : en marche surtout (w), presque rien au sprint. Avant les gestes, qui passent par-dessus.
+        const { i } = c, w = c.move * (1 - c.sol) * (1 - c.berce) * (wW + 0.5 * wJ + 0.25 * wR); if (w < 0.01) return;
+        const d = i * 6, ph = 2 * Math.PI * cyc[i], co = Math.cos(ph - 0.2);
+        eul(qb, ROULIS * dem[d + 3] * w * Math.sin(ph + 0.3), TORSION * dem[d + 2] * w * co, -PENCHE * dem[d + 4] * w);
+        for (const kk of SUB[B.spine_01]) Q[kk].premultiply(qb);
+        Q[B.head].premultiply(qc.copy(qb).invert()); Q[B.neck_01].premultiply(qc.slerp(ID, 0.5));
+        for (let s = 0; s < 2; s++) { const sg = s ? 1 : -1; eul(qb, -sg * ECARTE * (0.5 + 0.5 * dem[d + 5]) * w, 0, sg * BALANCIER * 0.3 * dem[d + 1] * w * co); for (const kk of ARMS[s]) Q[kk].premultiply(qb); }
       } },
       { ordre: ORDRE.VIRAGE, run(c) {
         const { i, sp, move, sol, dw } = c;

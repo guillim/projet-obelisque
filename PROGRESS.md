@@ -2575,3 +2575,98 @@ Paquet p1 reconstruit (noms gardés, non publié) : 13 fichiers changés (`c` de
 Contrôles, refaits sur l'état final fusionné avec 74bc4af : `MULTI_PORT=2674 npm run check -- --fast` : OK, 4 étapes, 58,0 s, vitest 279/279 ; `PROCHES_PORT=2774 node test/proches.mjs --vues` sur l'état final : 30 contrôles verts.
 
 Pas fait : point 5 (triangle gris à la tempe de f1, afro de h3 en éclats : B163) ; point 7 (séquences image par image à 13 m, 30 m et à l'entrée ou la sortie d'une voiture) ; temps d'image apparié du nuanceur changé (règle 3b) ; `regression --base-ref=origin/main` ; planches avant/après en jeu ordinaire à la même graine (les planches livrées viennent des vues du test) ; passe rapide complète (`chaud`, `regression`) et étapes d'actions, laissées à l'autre builder ; rien sur un iPhone.
+## T73 — maintiens à l'arrêt : les gens se tiennent comme des gens (22 déc., builder-visual, branche `t73-postures` depuis b41d9df)
+
+Constat (planches de T72 et capture de départ) : tout le monde tenait la garde du pack, pieds écartés de 31 cm, bras décollés (poignet à 8,8 cm hors de l'aplomb de l'épaule), et seuls 3 clips d'attente existaient.
+
+Ce qui change :
+- `tools/anim/retarget.py`, `posture()` et table `POSTURES` : 8 maintiens écrits sur la respiration des attentes du pack, squelette du profil 0. Bassin déporté de 1,2 à 5,5 cm vers la jambe d'appui et basculé de 1 à 6°, épaules à l'opposé, tête redressée, jambe d'appui presque tendue (bassin remonté), jambes par cinématique inverse. Bras : `pend` (écart 6,5°, coude 14°, repère vertical), `hanche`, `poche`, `dos` par `reach`, ou ceux du clip (bras croisés, parle). Option `poignet:` : cassure du poignet permise (80° pour les mains posées, 22° ailleurs). Pieds identiques partout (`ECART` 10,5 cm, `OUVERT` 9°) : une première version avançait le pied libre de 4 à 6 cm et les chevilles se déplaçaient de 5,9 cm pendant les bascules.
+- Clips : `idle`, `idle_bras`, `idle_parle` réécrits ; nouveaux `pose_appui`, `pose_hanche`, `pose_hanches`, `pose_poche`, `pose_dos` (15 images chacun, 6 images par seconde). `anim-data.ts` : 84 270 → 91 147 octets. Les clips de `prise.py` partent de la nouvelle attente (régénérés).
+- `squelette.ts`, `miroir()` : copie gauche-droite d'un clip faite au chargement. `locomotion.ts` : appui tiré par personne, qui change de jambe par créneaux de 9 à 16 s ; maintien à bras par créneaux de 17 à 27 s après `IDLE_WAIT` ; `Pose.parle` (fondu 0,7 s) et `Pose.maintien` (rang imposé). Étape `BRAS` (ordre 65) : au premier pas les bras lâchent leur maintien en 0,55 s.
+- `pieds.ts` : debout, chaque cheville est ramenée à sa hauteur de repos (les maintiens du profil 0 laissaient le pied libre des autres profils en l'air, donc non tenu).
+- `jeu/rendu.ts` : dans un groupe arrêté qui bavarde, chacun parle à son tour (4,2 s).
+
+Mesures (`node test/postures.mjs`, même scénario sur l'ancienne page b41d9df puis sur celle-ci ; sauts en m par image à 120 Hz, mains ou pieds par rapport au bassin) :
+
+| | avant | après |
+|---|---|---|
+| voisins dans le même maintien (36 personnes, 5 instants) | 0,097 | 0,017 |
+| maintiens distincts | 5 | 11 |
+| poignet hors de l'aplomb de l'épaule, pire profil | 0,088 | 0,026 |
+| départ, mains | 0,475 | 0,022 |
+| départ interrompu à 0,15 s, mains | 0,474 | 0,016 |
+| arrêt, mains / pieds | 0,053 / 0,069 | 0,040 / 0,074 |
+| départ, pieds | 0,036 | 0,033 |
+| direct, mains | 0,122 | 0,122 |
+| coup de pied, mains / pieds | 0,078 / 0,089 | 0,114 / 0,089 |
+| câlin, selfie, objet tenu (mains) | 0,035 / 0,106 / 0,031 | 0,033 / 0,097 / 0,025 |
+| geste coupé en plein élan, mains | 0,626 | 0,605 |
+| cheville déplacée debout pendant 20 s | 0,0008 | 0,0017 |
+
+Le coup de pied part plus vite des mains (0,114 contre 0,078) : la garde monte en 0,06 s depuis un maintien à bras, plus loin que depuis l'attente. Le geste coupé (B154) et le pied à l'arrêt (B155) existaient avant.
+
+Une piste écartée : le saut des mains au départ a d'abord été attribué au choix d'hémisphère du mélange de clips ; le correctif n'a changé aucune mesure et a été retiré. La cause était la vitesse du fondu (les bras suivaient `move`), d'où l'étape `BRAS`.
+
+Coût : page 2 549 813 → 2 559 183 octets (+9 370). Appels et triangles inchangés par construction (aucun maillage, matériau ni texture nouveaux) ; `chaud` : appels 42-115, triangles 156 557-256 793. 50 poses (`anim.mjs`, sous verrou, deux passes) : avant 0,449 et 0,406 ms, après 0,405 et 0,388 ms. Temps d'image apparié (`ab.mjs`, 16 paires, avant → après) : île −1,0 %, départ +0,7 %, nord −1,4 %, camion (file de gens debout) +0,6 %, dans le bruit annoncé de l'outil.
+
+Vérifié : `npm run check` (7 étapes, 3 min 44) et `--only=anim,postures,t5,calin,punch,kick,takedown,t44,t43,crepes,ballon,npc,cast,concert` (14 étapes, 25 min 24), tout vert. Corps Rocketbox (banc local, copie jetable, rien de ce code dans la branche) : bras croisés et main sur la hanche vus à 3 m, de face et de dos, et la marche.
+
+Non vérifié : sur un iPhone ; les paumes des bras qui pendent sur les corps Rocketbox (les deux personnes du banc étaient dans un maintien à bras) ; la position de la main sur la hanche profil par profil ; `--profond`.
+
+## T77 — marche et course : une démarche humaine, un pas par personne, gestes coupés sans saut (22 déc., builder-visual, branche `t77-marche` depuis e722919)
+
+Constat (bandes sur une foulée, page e722919) : la marche était penchée, à grands pas genoux fléchis, le bassin tournait à contresens du pas (corrélation +0,98 avec le pied avant) et les épaules avec lui (9,4°), coude, avant-bras et main bougeaient d'un bloc ; dix personnes parties ensemble marchaient au pas ; un geste coupé faisait sauter les mains de 0,89 m et le pied d'un coup de pied de 1,29 m en une image.
+
+Ce qui change :
+- `tools/anim/retarget.py`, `demarche()` et table `ALLURES` (remplace `swing`) : tronc, tête et bras réécrits sur la foulée du clip. Marche : bassin en lacet ±5° avec le pas, bascule ±4,5°, déport 2,6 cm vers la jambe d'appui (appliqué dans `steps()` sans déplacer les chevilles visées), buste à l'opposé (±6°), tête qui garde 12 % du lacet, bras en pendule (−21° à +17°, coude 9° à 30°, écart 10° plus 3,5° au passage de la hanche), retards 0,03 / 0,07 / 0,07 foulée (épaule, coude, poignet). Jambes : pas à la longueur du clip (1,0 au lieu de 1,08), rebond 0,6, levée 0,7, pointe relevée de 14° à la pose du talon ; `dos:0.25`. Petite foulée et sprint : bassin et jambes du clip (réécrits, le glissement mesuré par `anim.mjs` passait de 0,032 à 0,102 m/s à 4,5 m/s), buste ±8° et ±11°, mêmes retards, coudes écartés de 13° et 14°.
+- `client/src/personnages/locomotion.ts` : six tirages par personne (`dem`), étape `DEMARCHE` (ordre 67) ; phase de départ tirée ; allure qui ne change pas en moins de 0,12 s en accélérant. Un essai écarté : le même délai en ralentissant et un fondu du départ (0,14 s) supprimaient le saut des pieds à l'arrêt du sprint (0,19 → 0,06 m) mais faisaient échouer `anim.mjs` (glissement à l'arrêt 0,045 → 0,091 m/s, plafond 0,07) : B160.
+- `client/src/personnages/raccord.ts` (ordre 105) : fondu par inertie à chaque changement de geste ou de boucle (B154).
+- `client/test/marche.mjs` et `marche-seuils.json` (37 seuils), étape `marche` de `check.mjs`. `docs/domaines/personnages.md` : `t50` n'est pas une étape de contrôle, c'est un outil de planches avant/après ; le glissement est mesuré par `anim`.
+
+Mesures (`node test/marche.mjs`, même scénario sur la page e722919 puis sur celle-ci ; la page d'avant échoue sur 22 seuils) :
+
+| | avant | après |
+|---|---|---|
+| marche : corrélation lacet du bassin / pied avant | +0,975 | −0,998 |
+| marche : lacet du bassin, des épaules (°, demi-amplitude) | 2,0 / 9,4 | 5,0 / 4,6 |
+| marche : corrélation bassin / épaules | +0,99 | −0,98 |
+| marche : retard du coude sur l'épaule (foulée) | 0,00 | 0,07 |
+| marche : déplacement latéral de la tête (m) | 0,030 | 0,013 |
+| sprint, petite foulée : lacet des épaules (°) | 30,7 / 31,1 | 10,6 / 7,2 |
+| sprint : genou le plus haut (hauteurs de hanche), buste penché (°) | 0,82 / 12,3 | 0,80 / 12,4 |
+| 10 personnes : voisins au même pas | 1,00 | 0,33 |
+| 10 personnes : écart des balanciers (°), des cadences (images à 120 Hz par foulée) | 0,01 / 1 | 9,4 / 9 |
+| glissement du pied d'appui, 10 personnes, marche / sprint (m/s) | 0,0147 / 0,0985 | 0,0118 / 0,1141 |
+| main contre la hanche, pire des 10 profils, marche / course (m ; négatif : la main entre) | −0,026 / −0,040 | +0,003 / +0,002 |
+| geste coupé, mains / pieds (m par image à 120 Hz) | 0,893 / 1,294 | 0,086 / 0,108 |
+| geste remplacé par une réaction, mains / pieds | 0,942 / 1,293 | 0,098 / 0,102 |
+| geste coupé en repartant, mains / pieds | 0,915 / 1,291 | 0,085 / 0,130 |
+| boucle du concert coupée, mains | 1,035 | 0,116 |
+| départ au sprint, mains / pieds | 0,107 / 0,192 | 0,079 / 0,132 |
+| arrêt du sprint, mains / pieds | 0,093 / 0,187 | 0,088 / 0,200 |
+| départ en marche, mains / pieds | 0,032 / 0,037 | 0,031 / 0,042 |
+| arrêt en marche, mains / pieds (B155) | 0,037 / 0,074 | 0,034 / 0,064 |
+| demi-tour en marchant, mains / pieds (B159, sans plafond) | 0,228 / 0,277 | 0,194 / 0,221 |
+
+Les chiffres « main contre la hanche » de la colonne « avant » ont été mesurés avec la marche seule à 1,4 et la course à 6,2 m/s ; la mesure finale ajoute 3,5 m/s. Demi-largeur à la hanche des 10 profils : 0,176 à 0,199 m.
+
+Glissement de `anim.mjs` (profil 0 ; moyenne en m/s, avant → après, build final) : droit 1,4 : 0,030 → 0,030 (95e centile 0,032 → 0,146) ; droit 3, 4,5 et 6,2 : inchangés (0,038, 0,032, 0,070) ; départ marche 0,014 → 0,005 ; arrêt marche 0,100 → 0,125 (plafond 0,16) ; départ sprint 0,016 → 0,044 (plafond 0,07) ; arrêt sprint 0,045 → 0,052 ; virage marche 0,028 → 0,032 ; virage sprint 0,096 → 0,096. L'arrêt en marche et le départ au sprint glissent donc un peu plus qu'avant, sous leurs plafonds ; les 12 cas passent.
+
+Coût : page 2 598 221 → 2 600 255 octets (+2 034). Aucun maillage, matériau ni texture nouveaux. 50 poses (un tiers debout, un tiers en marche, un tiers au sprint, qui avancent ; deux pages dans le même navigateur, mesures alternées, médiane de 12, sous verrou, deux passes) : 0,469 → 0,464 ms et 0,479 → 0,547 ms, soit au plus +0,07 ms par image pour 50 personnes. Temps d'image apparié (`ab.mjs`, 16 paires, 44 vues, avant → après) : de −6,1 % (visage) à +3,8 % (départ), sans tendance ; vues les plus peuplées : dense −0,6 %, camion −0,1 %, île +0,9 %, nord +2,0 %, place des jardins +3,0 % (bruit annoncé de l'outil à 16 paires : ±1 à 3 %). `chaud` : appels 42-123, triangles 159 689-262 657.
+
+Vu : bandes avant / après sur une foulée (profils 3 et 6, marche, petite foulée, sprint, départs et arrêts), deux films, moments de jeu réel à graine fixe (joueur de dos en marche et en course, piétons qui traversent), et la marche et le sprint nouveaux sur deux corps Rocketbox (copie jetable de `t74-personnes` fusionnée avec cette branche à l'avant-dernier réglage, rien de T74 ici). De dos à la caméra de jeu le gain est modeste ; il est net de côté et sur les piétons croisés (pas plus courts, buste droit).
+
+Vérifié : avant la fusion des corrections de T73 (bdd52ab), `npm run check` (7 étapes, 4 min 24) et `--only=marche,anim,postures,punch,kick,takedown,t44,calin,npc,concert,cast,ballon,t43` (13 étapes, 24 min 55), tout vert ; après cette fusion (maintiens dans `maintiens.ts`, démarche réappliquée sur `locomotion.ts`, clips régénérés, page 2 601 580 octets), `npm run check` (7 étapes, 4 min 20) et `--only=anim,marche,postures` (3 étapes), tout vert. Les mesures du tableau, le coût et les planches datent d'avant cette fusion. Non lancés : `t5`, `visages`, `looks`, `crepes`, `ami`, `emote`, `demarrage`, `perf`, `charge`, `multi`.
+
+Non vérifié : sur un iPhone ; `--profond` ; le demi-tour (B159) et l'arrêt du sprint (B160) restent comme avant ; la marge des mains est une mesure de silhouette (section du corps supposée elliptique, 13 cm de demi-profondeur), pas un test de maillage ; le film du sprint date du réglage précédent des coudes (2° plus serrés).
+### Après la revue (22 déc., même branche)
+
+1. **Mains à travers le corps.** Mesure de la revue reprise dans `postures.mjs` (ellipse autour du bassin, 1 = surface) : sur le premier commit (e722919), debout 400 s en jeu libre, une main descend à 0,04 ; les maintiens tenus valent au pire 0,99 (profil le plus large, 4) et 0,95 (le plus étroit, 9). Cause : fondu direct des rotations. Correctif (`personnages/maintiens.ts`) : un passage par personne (de, vers, avancement). Mains dans le dos : par `pose_passe` (bras écartés de 32°, coude plié de 10° vers l'intérieur, poids (1−s)³ et s³ aux extrémités). Une première pose de passage, coude plié vers l'avant, laissait encore 0,28 à 0,67 de creux sur les paires du dos ; pliée vers l'intérieur elle les règle mais fait traverser le ventre aux bras croisés (jusqu'à 0,87) : les mains devant la poitrine (bras croisés, parle) ne se prennent et ne se quittent donc que par l'appui simple (deux passages). Résultat sur les 156 paires ordonnées × 2 profils : creux maximal 0,003 sous le plus bas des maintiens tenus ; jeu libre 400 s : 0,99.
+2. **En jeu.** Le maintien à bras vient dès l'arrêt pour 70 % des arrêts (`TOT`). Test : 2,5 s après l'arrêt, 14 personnes sur 36 ont une main hors de l'appui simple (0 sur e722919). Deux moments de jeu réels, même graine, mêmes positions (hachages égaux) sur `origin/main` et sur la branche : 8 puis 10 promeneurs sur 36 sont debout depuis 1,5 s ; une main hors de l'aplomb de l'épaule : 4 puis 4 avant, 6 puis 8 après (compte approché, script de brouillon). La plupart des promeneurs marchent à tout instant : le gros du gain en jeu passera par T77.
+3. **Joueurs.** `Pose.sobre` : appui simple à l'apparition (36 sur 36 dans le test ; sans « sobre », 25 sont déjà dans un maintien à bras), puis 2 s d'attente. `Pose.cle` et `Pose.heure` : identifiant réseau et horloge murale (`concertClock`), en ligne seulement. Non vérifié entre deux vrais téléphones ; `multi` (83/83) ne compare pas les maintiens.
+4. **Groupes.** Taille et rang comptés sur les promeneurs à chaque image (`gTaille`, `gRang` dans `jeu/rendu.ts`), plus de `p.grp % 9`.
+5. **Chiffres refaits après la fusion de `origin/main` (def4918).** Page : 2 588 862 (build d'`origin/main` def4918) → 2 599 581 octets, +10 719 ; `anim-data.ts` 91 783 octets. `chaud` : appels 42-123, triangles 161 053-264 021. Temps d'image apparié, deuxième passe (`ab.mjs`, 16 paires, origin/main → branche) : oblique +0,5 %, île −1,0 %, départ −0,4 %, camion −3,7 %. Coût de 50 poses, pages mesurées tour à tour dans un même navigateur (médiane de 21 tours, 4 passes, machine chargée par d'autres agents : 0,32 à 0,59 ms pour une même page d'une passe à l'autre) : mélange d'`anim.mjs`, origin/main 0,332 / 0,367 / 0,461 / 0,547 ms, branche 0,329 / 0,346 / 0,431 / 0,552 ; 50 personnes debout, origin/main 0,319 / 0,374 / 0,454 / 0,586, branche 0,323 / 0,484 / 0,461 / 0,540 : pas d'écart établi au-delà du bruit (une passe à +29 %, trois entre −8 % et +2 %). Un frein essayé (retirer le maintien cinq fois par seconde seulement) n'a rien changé de mesurable et n'a pas été gardé.
+
+Sauts par image après la revue (m, 120 Hz) : départ mains 0,022, arrêt mains 0,048 (plafond 0,05 ; 0,040 avant le maintien dès l'arrêt), changement de maintien imposé 0,019 par image à 60 Hz (0,543 sur e722919, une coupe).
+
+Vérifié après la fusion : `npm run check` (7 étapes) ; `--only=anim,postures,calin,t5,punch,kick,takedown,t43,crepes,npc,multi` (11 étapes, 27 min 23, `multi` 83/83).

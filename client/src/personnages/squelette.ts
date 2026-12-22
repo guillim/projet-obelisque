@@ -22,6 +22,16 @@ export const CLIPS: Record<string, Clip> = (() => {
   }
   return out;
 })();
+/** Clip vu dans un miroir (gauche ↔ droite, T73) : un maintien de plus sans un octet de page. Plan sagittal : (x, y, z, w) → (−x, −y, z, w), os gauches et droits échangés. */
+export function miroir(cl: Clip): Clip {
+  const data = new Float32Array(cl.data.length), opp = META.bones.map(nm => B[nm.replace(/_([lr])$/, (_, s) => (s === 'l' ? '_r' : '_l'))]), o4 = NB * 4;
+  for (let f = 0; f < cl.n; f++) {
+    const o = f * FS;
+    for (let b = 0; b < NB; b++) { const s = o + opp[b] * 4, d = o + b * 4; data[d] = -cl.data[s]; data[d + 1] = -cl.data[s + 1]; data[d + 2] = cl.data[s + 2]; data[d + 3] = cl.data[s + 3]; }
+    data[o + o4] = cl.data[o + o4]; data[o + o4 + 1] = cl.data[o + o4 + 1]; data[o + o4 + 2] = -cl.data[o + o4 + 2]; data[o + o4 + 3] = cl.data[o + o4 + 3];
+  }
+  return { ...cl, data };
+}
 // Boucles du concert (T24) : balancement, mains qui frappent, bras levés, chanteuse au micro (une mesure, deux pour la chanteuse)
 export const LOOP_SWAY = 0, LOOP_CLAP = 1, LOOP_ARMS = 2, LOOP_SING = 3;
 export const LOOPC = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.chanteur];

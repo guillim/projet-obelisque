@@ -11,6 +11,7 @@ import { calin } from './calin';
 import { selfie } from './selfie';
 import { ballon } from './ballon';
 import { visage } from './visage';
+import { raccord } from './raccord';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -22,4 +23,5 @@ export const COUCHES: FabriqueCouche[] = [
   selfie,
   ballon,
   visage,
+  raccord,
 ];

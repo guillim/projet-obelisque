@@ -41,6 +41,8 @@ const STEPS = [
   { name: 'env', cmd: node('env'), cap: true, timed: true },
   { name: 'cars', cmd: node('cars') },
   { name: 'anim', cmd: node('anim'), env: opt.seq ? { SEQ: String(opt.seq) } : {}, timed: true },   // coût de pose chronométré
+  { name: 'marche', cmd: node('marche') },   // T77 : démarche (hanches, épaules, bras, différences par personne), mains hors des hanches, gestes coupés sans saut
+  { name: 'postures', cmd: node('postures') },   // T73 : maintiens à l'arrêt (variété, bras, passages image par image)
   { name: 'visages', cmd: node('visages') },
   { name: 'punch', cmd: node('punch') },
   { name: 'kick', cmd: node('kick') },
