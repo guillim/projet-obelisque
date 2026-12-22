@@ -10,7 +10,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { cleanName, nameOr } from '@shared/names';
-import { AI_CARS, CAR_SLOTS, CAR_SPAWNS } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, ST_FRAIS_MS } from '@shared/proto';
 import { BOOM_CD_NET, BOOM_DOUBLON, BOOM_RAFALE, BOOM_VOLANT } from '@shared/explosion';
 import { BALLOON_SPOTS } from '@shared/balloon';
 import { duoFreeAt } from '@shared/duo';
@@ -366,6 +366,11 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         // la vitesse de la voiture d'un joueur au volant voyage avec ses instantanés (elle dose les chocs chez les autres), bornée ; rien à pied
         await prend(3); B.at(B.x, B.y, { vx: 12.3, vy: -500 }); let r = await A.seen(B.id);
         expect(r.slice(11)).toEqual([12.3, -90]);
+        // son téléphone se tait (onglet en arrière-plan, réseau coupé) : 0,2 s de silence, la vitesse est encore relayée ; passé ST_FRAIS_MS
+        // elle ne l'est plus (sa voiture figée ne dose plus les chocs avec une vitesse qu'elle n'a plus) ; elle revient dès qu'il renvoie son état
+        await jump(200); r = await A.seen(B.id); expect(r.slice(11)).toEqual([12.3, -90]);
+        await jump(ST_FRAIS_MS); r = await A.seen(B.id); expect([r[1], r.length]).toEqual([1, 11]);
+        B.at(B.x, B.y, { vx: 7, vy: 0 }); r = await A.seen(B.id); expect(r.slice(11)).toEqual([7, 0]);
         B.send({ t: 'release', x: B.x, y: B.y, h: 0 }); B.m = 0; B.at(B.x, B.y, { vx: 9, vy: 9 }); r = await A.seen(B.id); expect(r.length).toBe(11);
     }, 15000);
 });
