@@ -9,7 +9,7 @@ The single place where every agent working on this project reads what is done, w
 3. **One task, one owner.** If you need a piece of someone else's task, add a note under it instead of editing their work.
 4. **Finish** by setting `Status` to `done` or `blocked`, with `Result` in at most 600 characters (state, what remains, limits), and add a line to the log. Never paste long results in a row: the detail goes to the task's section of `PROGRESS.md`.
 5. When a task is merged, the orchestrator moves its row to `PLAN-archive.md` and leaves one line in "Done".
-6. **New ideas** go in the backlog with the next free ID (one line, at most 200 characters). Do not start them unless the owner or the orchestrator ordered them into "Next".
+6. **New ideas** go in the backlog (one line, at most 200 characters) under an ID reserved for you in your brief; never pick one yourself (the orchestrator gives them out, `CLAUDE.md` §9). No reserved ID left: put the line in your report instead. Do not start them unless the owner or the orchestrator ordered them into "Next".
 7. **Never mark `done` on trust.** `done` means the checks in `CLAUDE.md` section 7 ran and passed. If something was only checked in emulation, say so.
 
 Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
