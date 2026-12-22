@@ -15,5 +15,7 @@ export async function portLibre(port) {
 // serveur lancé par le test : s'il s'arrête sans avoir été tué par le test, le test s'arrête aussi
 export function surveiller(srv) {
   srv.once('exit', code => { if (!srv.killed) { console.log(`ÉCHEC le serveur du test s'est arrêté seul (code ${code})`); process.exit(1); } });
+  // un test qui plante ne laisse pas son serveur derrière lui (il tiendrait le port)
+  process.once('exit', () => srv.kill());
   return srv;
 }

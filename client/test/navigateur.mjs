@@ -1,7 +1,7 @@
 // Lancement commun de Chrome pour les scripts Playwright (T71, B142) : chemin de Chrome selon le système et choix du rendu.
 // CHROME_PATH : autre Chrome. GPU=1 : puce graphique de la machine ; GPU=0 : rendu logiciel (SwiftShader).
 // Sans GPU : puce graphique (ANGLE Metal, sans fenêtre) sur Mac, rendu logiciel ailleurs (Linux inchangé). Un script qui ne passe pas
-// encore sur la puce graphique demande `lancer({ logiciel: true })` (multi, B154) ; GPU=1 la force quand même.
+// encore sur la puce graphique, ou qui chronomètre, demande `lancer({ logiciel: true })` (T77 : liste dans docs/domaines/tests.md) ; GPU=1 la force quand même.
 // Le moteur de rendu est lu depuis une page et affiché ; le lancement échoue s'il ne correspond pas au mode demandé (pas de repli muet).
 import { chromium } from 'playwright';
 
