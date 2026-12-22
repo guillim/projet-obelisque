@@ -88,6 +88,15 @@ check('Alice a repris sa voiture', await A.evaluate(() => window.__game.mode() =
 // Alice sort : la voiture redevient libre pour tous
 await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); }); await sleep(500);
 check('voiture libérée', await C.evaluate(i => window.__game.net.carOwner[i] === -1, carA.i));
+// T64 : la prise d'une voiture en ligne est en attente (le serveur n'a pas répondu) quand Alice gagne la porte du passage : ENTRER
+// ne part pas, elle finit au volant et peut en sortir
+await A.evaluate(i => { const g = window.__game, c = g.cars[i]; g.setWalker({ x: c.x + 1.6, y: c.y + 0.4, vx: 0, vy: 0 }); }, carA.i); await sleep(400);
+const demande = await A.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.step(2); g.enter(); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); g.step(1); g.enter(); return g.passage().e; });
+await sleep(1500);
+const pris = await A.evaluate(() => ({ mode: window.__game.mode(), e: window.__game.passage().e, cls: document.body.className }));
+check('T64 : demande de voiture en attente, ENTRER ne part pas ; au volant, sans passage', demande === null && pris.mode === 'car' && pris.e === null && !pris.cls.includes('passage'), JSON.stringify([demande, pris]));
+await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); }); await sleep(500);
+check('T64 : puis la voiture se libère chez les autres', await C.evaluate(i => window.__game.net.carOwner[i] === -1, carA.i));
 // B154 : la voiture qu'Alice vient de lâcher s'arrête à un endroit qui dépend du rythme de la machine (elle roule, heurte la suivante), parfois
 // contre Bob : pas la place d'aller au sol, ni de reculer. Le câlin et les coups se jouent donc à un endroit libre et fixe : dans x 24 à 38,
 // y -16 à -1, ni décor ni mobilier à moins de 1,5 m, aucune voie de circulation à moins de 3 m ; les voitures, elles, se vérifient ici.

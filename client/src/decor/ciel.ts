@@ -113,7 +113,8 @@ export function ciel(d: Decor): void {
   const { scene, renderer } = d;
   scene.fog = new THREE.Fog(HAZE, 120, 1100);
   const skyTex = skyTexture(); skyTex.repeat.set(1, 2); skyTex.offset.set(0, -1);   // hémisphère du haut seulement ; dessous : dernière ligne (horizon) répétée
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })));
+  const voute = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  voute.name = 'ciel'; scene.add(voute);   // nommé pour la nuit du passage secret (T64a, decor/nuit.ts)
   // Reflets : le ciel sert de carte d'environnement aux carrosseries, aux vitres et à l'eau
   const envSrc = envTexture(skyTex);
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envSrc).texture; scene.environment = env; pm.dispose(); envSrc.dispose();

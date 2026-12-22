@@ -139,6 +139,16 @@ export function texFeuilles(): THREE.DataTexture {
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
+/** Lumières du feuillage (linéaire, déjà divisées par π) : soleil, appoint du ciel, appoint du sol. Valeurs du jour : le soleil
+ *  #ffe9c8 × 2,7 et l'hémisphère de `ciel.ts`, l'appoint compté double (le feuillage se renvoie la lumière d'une feuille à l'autre). */
+const JOUR_LUM = { soleil: [0.8594, 0.6996, 0.4968], ciel: [0.27, 0.30, 0.31], sol: [0.21, 0.19, 0.095] } as const;
+const LUM = { soleil: { value: new THREE.Vector3(...JOUR_LUM.soleil) }, ciel: { value: new THREE.Vector3(...JOUR_LUM.ciel) }, sol: { value: new THREE.Vector3(...JOUR_LUM.sol) } };
+/** Le feuillage n'est pas éclairé par les lumières de la scène (éclairage par sommet, matériau sans éclairage) : quand elles
+ *  changent (nuit du passage), on lui donne le rapport de chacune à sa valeur du jour, canal par canal ; (1, 1, 1) : le jour. */
+export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: THREE.Color): void {
+  ([['soleil', soleil], ['ciel', ciel], ['sol', sol]] as const).forEach(([k, c]) => LUM[k].value.set(JOUR_LUM[k][0] * c.r, JOUR_LUM[k][1] * c.g, JOUR_LUM[k][2] * c.b));
+}
+
 /** Matériaux du feuillage : l'opaque (cœur et touffes) et celui des cartes de feuilles, tous deux éclairés par sommet (le soleil
  *  ne bouge pas : soleil et ciel de `ciel.ts` recalculés dans le vertex shader, puis un fragment réduit à texture × couleur).
  *  `hf` : 0 près du joueur, 1 au-delà de `FONDU`, par arbre. Opaque : le cœur détaillé rejoint le cœur lointain et les touffes
@@ -153,7 +163,8 @@ export function matFeuillage(): { opaque: THREE.MeshBasicMaterial; carte: THREE.
   // une feuille laisse passer la lumière : la face tournée à l'opposé du soleil en reçoit une part, jaunie (sinon le contre-jour est noir)
   // et le feuillage se renvoie la lumière d'une feuille à l'autre : l'appoint du ciel et du sol y compte double (à contre-jour
   // les arbres étaient des masses presque noires)
-  const lum = (nm: string) => `( vec3( 0.8594, 0.6996, 0.4968 ) * max( dot( ${nm}, ${sol} ), 0.0 ) + vec3( 0.50, 0.47, 0.15 ) * max( -dot( ${nm}, ${sol} ), 0.0 ) + mix( vec3( 0.21, 0.19, 0.095 ), vec3( 0.27, 0.30, 0.31 ), 0.5 + 0.5 * ${nm}.y ) )`;
+  // Les trois lumières sont des uniformes (`LUM`) : la nuit du passage y met la lune et la lumière du festival (`eclairerFeuillage`)
+  const lum = (nm: string) => `( uLS * max( dot( ${nm}, ${sol} ), 0.0 ) + uLS * vec3( 0.582, 0.672, 0.302 ) * max( -dot( ${nm}, ${sol} ), 0.0 ) + mix( uLG, uLC, 0.5 + 0.5 * ${nm}.y ) )`;
   const tete = `
 	vec2 hj = vec2( 0.0 ); float hs = 1.0; mat4 hm = modelMatrix;
 	#ifdef USE_INSTANCING
@@ -163,13 +174,13 @@ export function matFeuillage(): { opaque: THREE.MeshBasicMaterial; carte: THREE.
 	vec3 hn = normalize( mat3( hm ) * normal );`;
   const pose = (m: THREE.MeshBasicMaterial, cle: string, corps: string) => {
     m.onBeforeCompile = sh => {
-      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; attribute vec4 aB;')
+      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; attribute vec4 aB;')
         .replace('#include <project_vertex>', tete + corps + `
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(BAS + 0.1, 7, 0.42, 0.07, 0.12, 1, 0.02));
     };
-    m.customProgramCacheKey = () => cle; return m;
+    m.customProgramCacheKey = () => cle; m.userData.eclaire = true; return m;
   };
   const opaque = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true }), 't80-opaque', `
 	vec3 hw = ( hm * vec4( aB.w < 0.0 ? vec3( 0.0, position.y, 0.0 ) : mix( position, aB.xyz, hf ), 1.0 ) ).xyz, hv = normalize( cameraPosition - hw );
@@ -180,7 +191,7 @@ export function matFeuillage(): { opaque: THREE.MeshBasicMaterial; carte: THREE.
 	  hn = normalize( hr * normal.x + vec3( 0.0, normal.y * 0.7, 0.0 ) + hv * 0.9 );
 	  float hb = max( 0.0, dot( -hv, ${sol} ) ); ht = clamp( aB.z, 0.0, 1.0 ) * ( 0.04 + 0.34 * hb * hb );
 	} else vColor.rgb *= mix( aB.w, 1.0, hf );
-	vColor.rgb *= ${lum('hn')} + ht * vec3( 1.15, 1.05, 0.5 );`);
+	vColor.rgb *= ${lum('hn')} + ht * uLS * vec3( 1.34, 1.50, 1.01 );`);
   const carte = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true }), 't80-cartes', `
 	vec3 hw = ( hm * vec4( position, 1.0 ) ).xyz, hv = normalize( cameraPosition - hw );
 	vec3 hr = normalize( vec3( hv.z, 0.0, -hv.x ) ), hu = cross( hv, hr );
@@ -188,6 +199,6 @@ export function matFeuillage(): { opaque: THREE.MeshBasicMaterial; carte: THREE.
 	vec3 hd = hr * aB.x + hu * aB.y;
 	hw += hd * ( ( 1.0 - hf ) * smoothstep( -0.4, -0.1, hq ) * ( 1.0 - smoothstep( 0.35, 0.85, hq ) ) * hs );
 	hn = normalize( hn + hd * 0.18 );
-	vColor.rgb *= ${lum('hn')} + smoothstep( 0.2, 1.0, 1.0 - hq ) * smoothstep( -0.3, 0.6, hn.y ) * ( 0.04 + 0.34 * hb * hb ) * vec3( 1.15, 1.05, 0.5 );`);
+	vColor.rgb *= ${lum('hn')} + smoothstep( 0.2, 1.0, 1.0 - hq ) * smoothstep( -0.3, 0.6, hn.y ) * ( 0.04 + 0.34 * hb * hb ) * uLS * vec3( 1.34, 1.50, 1.01 );`);
   return { opaque, carte };
 }

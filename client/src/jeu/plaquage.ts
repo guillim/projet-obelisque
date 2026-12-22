@@ -24,7 +24,7 @@ import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, sh
 import { mode, myState } from './voiture';
 import { dropFriend, hugRelay, lulled, myHits, onHug, PEDK, rescueMe, ridOfKey, RK } from './calins';
 import { NPC_BLEND } from './pnj';
-import { nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
+import { abri, nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
 import { npcReact } from './emoticones';
 import { remotes } from './reseau';
 import { specSkip, promote } from './foule';
@@ -80,7 +80,7 @@ function duoBreak(d: Duo, vx: number, vy: number): void {
   for (const k of [d.from, d.to]) if (isLocalKey(k)) { const b = bodyOf(k); b.tk = 0; b.down = 0; knockPed(b, vx, vy); if (k === K_ME) { thud(1); setShake(1); } else thud(0.6); }
 }
 // Tout choc de voiture sur un corps : s'il est dans une prise, elle s'arrête et les deux sont projetés ; sinon le choc normal
-export function knockKey(k: number, vx: number, vy: number): void { const d = duoOf(k); if (d) duoBreak(d, vx, vy); else if (isLocalKey(k)) knockPed(bodyOf(k), vx, vy); }
+export function knockKey(k: number, vx: number, vy: number): void { if (k === K_ME && abri) return; const d = duoOf(k); if (d) duoBreak(d, vx, vy); else if (isLocalKey(k)) knockPed(bodyOf(k), vx, vy); }
 const duoPts: [number, number][] = [[0, 0], [0, 0], [0, 0], [0, 0]];
 function duoCarHit(d: Duo, el: number): boolean {
   const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el);
@@ -243,7 +243,7 @@ net.onTake = (from, to, a) => {
   const an: DuoAnchor = { ...a, c: Math.cos(a.h), s: Math.sin(a.h) };
   safeUntil.set(to, nowMs + (duoFreeAt(-1) + TAKE_RISE + TAKE_IMMUNE) * 1000);
   if (duoOf(kf) || duoOf(kt)) return;
-  if (to === net.id && (mode !== 'foot' || meBody.down > 0 || aloft(meBody.fly) || meBody.duo)) return;   // déjà au sol ou en voiture ici : rien à jouer
+  if (to === net.id && (abri || mode !== 'foot' || meBody.down > 0 || aloft(meBody.fly) || meBody.duo)) return;   // à l'abri, déjà au sol ou en voiture ici : rien à jouer
   duoBegin(kf, kt, an);
 };
 net.onTakeNo = () => { const d = duoOf(K_ME); if (d && d.from === K_ME && !isLocalKey(d.to)) { d.freed = true; duoStop(d); meBody.tcd = 0.7; } };
