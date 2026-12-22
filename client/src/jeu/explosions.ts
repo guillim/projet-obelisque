@@ -2,7 +2,7 @@
 // Un choc est dosé par sa vitesse de rapprochement (léger, moyen) ; la boule de feu, le souffle, la suie et le grand bruit
 // n'arrivent que lorsqu'une voiture devient une épave (T67).
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
-import { ai, AI_N, boomFx, cars, carSrc, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
+import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
 import { aloft } from '@shared/balloon';
 import { abime, BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, seraHS, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 import { CAR_OFF, CAR_R, type CarState, makeCar } from '@shared/car';
@@ -17,7 +17,8 @@ import { driving, mode, poserACote } from './voiture';
 import { simulated } from './reseau';
 import { nowMs, setShake, shake } from './etat';
 
-interface Touchee { t0: number; v: number; lx: number; ly: number; genre: number; alea: number; pose: Secousse; de: Secousse | null }   // de : pose quittée, si elle bougeait encore
+interface Touchee { t0: number; v: number; lx: number; ly: number; genre: number; alea: number; pose: Secousse; de: Secousse | null; fum: number }   // de : pose quittée, si elle bougeait encore ; fum : prochaine bouffée du moteur (ms)
+const FUME_DE = 0.3, FUME_A = 1.3, FUME_PAS = 85;                // s, s, ms : après un choc moyen, le moteur fume de 0,3 à 1,3 s, une bouffée toutes les 85 ms
 const REPRISE = 0.25;                                         // s : fondu de la pose quittée quand un nouveau choc arrive en plein mouvement
 const until = new Map<number, number>();                      // fin du délai de chaque voiture (s)
 const touchees = new Map<number, Touchee>();                  // voitures heurtées, encore en mouvement : instant (ms), vitesse, côté touché
@@ -49,13 +50,11 @@ export const enVrille = (i: number) => vrilles.has(i);
 
 // Dégâts et épaves : trois chocs, ou un seul à très haute vitesse. Hors ligne je compte moi-même ; en ligne, le serveur fait foi.
 const degats: Degats = new Map();
-const fumeHS = new Map<number, number>();                     // prochaine bouffée d'une voiture très abîmée (ms)
-const feux = new Map<number, { t: number; n: number }>();     // voitures qui brûlent : prochaine flamme (ms), rang de la flamme
 export const horsService = (i: number) => estHS(degats, i);
 export const prendDegats = (de: number, vers: number) => suitDegats(degats, de, vers);
 function neuve(i: number): void {
   if (estHS(degats, i)) { const p = pos(i); if (p) for (let n = 0; n < 6; n++) boomFx.smoke(p.x, p.y, nowMs); }
-  degats.delete(i); fumeHS.delete(i); feux.delete(i); touchees.delete(i); vrilles.delete(i); eclatees.delete(i); fleet.boum(i, null, 0);
+  degats.delete(i); boomFx.oublie(i); touchees.delete(i); vrilles.delete(i); eclatees.delete(i); fleet.boum(i, null, 0);
 }
 net.onDegats = (l, tout) => {
   if (tout) for (const i of [...degats.keys()]) neuve(i);
@@ -100,7 +99,7 @@ function choc(a: number, b: number, x: number, y: number, nx: number, ny: number
     const genre = !hs ? CHOC : q < 0 && v >= BOOM_HS_V && Math.abs(c.ly) >= 0.5 ? TONNEAU : EPAVE;
     // un tonneau en cours va à son terme ; sinon le nouveau mouvement part de la pose où le choc trouve la voiture
     const av = touchees.get(i);
-    if (!(av && av.pose.tonneau)) touchees.set(i, { t0: nowMs, v, lx: c.lx, ly: c.ly, genre, alea: Math.random(), pose: { z: 0, rx: 0, rz: 0, cx: 0, cz: 0, tonneau: false }, de: av ? { ...av.pose } : null });
+    if (!(av && av.pose.tonneau)) touchees.set(i, { t0: nowMs, v, lx: c.lx, ly: c.ly, genre, alea: Math.random(), pose: { z: 0, rx: 0, rz: 0, cx: 0, cz: 0, tonneau: false }, de: av ? { ...av.pose } : null, fum: nowMs + FUME_DE * 1000 });
     if (hs) eclatees.set(i, nowMs);
     if (q >= 0) { if (q < AI_N && ai[q].gone === 0) { if (fort) ai[q].v = 0; ai[q].hold = Math.max(ai[q].hold, fort ? BOOM_HOLD : CHOC_HOLD); } return; }   // garée : fixe
     if (!simulated(i)) return;                                // conduite ou poussée par un autre : c'est son téléphone qui la fait pivoter
@@ -133,13 +132,6 @@ export function parkedHit(s: CarState): number {
   return -1;
 }
 
-/** Flammes au moteur : sous le capot, ou derrière le pilote pour la monoplace ; une toutes les `pas` ms. */
-function bruler(i: number, p: { x: number; y: number; h: number }, pas: number): void {
-  let f = feux.get(i); if (!f) feux.set(i, f = { t: 0, n: 0 });
-  if (nowMs < f.t) return;
-  const d = fleetModels[i] === 2 ? -1.1 : 1.35; f.t = nowMs + pas;
-  boomFx.flamme(p.x + Math.cos(p.h) * d, p.y + Math.sin(p.h) * d, nowMs, f.n++ % 4 === 0);
-}
 /** À chaque image, après fleet.set : mouvement des voitures heurtées, épaves qui fument et brûlent, débris. */
 export function renderExplosions(): void {
   for (const [i, e] of touchees) {
@@ -148,13 +140,20 @@ export function renderExplosions(): void {
     const p = secousse(t, e.v, e.lx, e.ly, e.genre, e.alea, e.pose), d = e.de;
     if (d && t < REPRISE) { const k = 1 - t / REPRISE, f = k * k * (3 - 2 * k); p.z += d.z * f; p.rx += d.rx * f; p.rz += d.rz * f; p.cx += d.cx * f; p.cz += d.cz * f; }
     fleet.boum(i, p, horsService(i) ? 2 : 0);
+    // choc moyen : le moteur fume un instant du côté touché ; la voiture qui glisse laisse la fumée derrière elle
+    if (e.genre === CHOC && gravite(e.v) === 2 && t >= FUME_DE && t < FUME_A && nowMs >= e.fum) {
+      const q = pos(i)!, c = Math.cos(q.h), s = Math.sin(q.h), ax = e.lx * 1.5, ay = e.ly * 0.75;
+      e.fum = nowMs + FUME_PAS; boomFx.moteur(q.x + c * ax - s * ay, q.y + s * ax + c * ay, nowMs);
+    }
   }
-  // Épave : noire, en feu, colonne de fumée jusqu'à son remplacement ; à un choc de l'épave, un filet de fumée prévient
+  // Épave : noire, en feu (moteur, habitacle, bas de caisse), fumée jusqu'à son remplacement ; à un choc de l'épave, un filet de
+  // fumée prévient. La garde de fluidité, à son dernier cran, réduit de moitié les particules des épaves.
+  const me = mode === 'car' ? cars[driving].s : walker;
+  boomFx.sobre(crowdShown <= 12);
   for (const [i, e] of degats) {
     const hs = e.n >= IMPACTS_HS, p = pos(i); if (!p || e.n < IMPACTS_HS - 1) continue;
     if (hs && !touchees.has(i)) fleet.boum(i, null, 2);
-    if (nowMs >= (fumeHS.get(i) ?? 0)) { fumeHS.set(i, nowMs + (hs ? 170 : 450)); boomFx.smoke(p.x, p.y, nowMs, hs); }
-    if (hs) bruler(i, p, 80);
+    boomFx.epave(i, p.x, p.y, p.h, fleetModels[i], hs, Math.hypot(p.x - me.x, p.y - me.y), nowMs);
   }
   boomFx.update(nowMs); debris.update(nowMs);
 }

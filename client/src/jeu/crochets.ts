@@ -15,7 +15,7 @@ import { PARKED, STATICS } from '@shared/world';
 import { heldKeys } from '../input';
 import { foot } from '../tuning';
 import { connect, net, sendRaw } from '../net';
-import { ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, FIGE, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown } from './monde';
+import { ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, FIGE, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown, setCrowdShown } from './monde';
 import { driving, mode } from './voiture';
 import { RK } from './calins';
 import { acts, K_ME, pedAct } from './coups';
@@ -86,7 +86,7 @@ if (TEST || BOUCLE) {
     acts,
     pedAct,
     minds,
-    crowd: () => crowdShown,
+    crowd: (n?: number) => { if (n !== undefined) setCrowdShown(n); return crowdShown; },
     A_PUNCH,
     A_TAKE,
     A_HUG,

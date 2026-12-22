@@ -1,6 +1,7 @@
 // Débris des chocs entre voitures (T67) : éclats de verre et de plastique, lambeaux de tôle, baguette de pare-chocs, enjoliveur qui
-// roule, panneau qui s'envole. Deux maillages instanciés à réserve fixe (éclats : un triangle ; pièces : quatre formes dans une
-// géométrie, chaque instance n'en garde qu'une), un seul programme, deux appels de dessin au plus et aucun au repos. Comme
+// roule, panneau qui s'envole. Deux maillages à réserve fixe (éclats : un triangle chacun, sans instances, car le rendu logiciel
+// des tests facture chaque instance : l'état de naissance est écrit pour ses trois sommets ; pièces : instanciées, quatre formes
+// dans une géométrie, chaque instance n'en garde qu'une), un seul programme, deux appels de dessin au plus et aucun au repos. Comme
 // explosion.ts, tout le mouvement (bonds amortis, roulement, chute en feuille morte, repos au sol) est calculé dans le vertex
 // shader à partir de l'état de naissance : le processeur n'écrit qu'à la naissance. Opaque, sans ombre ni lumière ajoutée.
 // Local à chaque téléphone ; aucune collision avec les voitures ni les personnes ; un débris ne se pose jamais dans un obstacle
@@ -11,21 +12,26 @@ import * as THREE from 'three';
 import { groundSmooth, inWorld, STATICS } from '@shared/world';
 import { SH } from './soleil';
 
-const N_ECLATS = 448, N_GROS = 24, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
+const N_ECLATS = 648, N_GROS = 30, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
 const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
 const K_AIR = 1.6, V_CHUTE = 2.6;                       // feuille morte : freinage de l'air (1/s), vitesse de chute (m/s)
 const K_ROULE = 0.55, V_BASCULE = 0.45, R_ROUE = 0.2;   // enjoliveur : ralentissement (1/s), vitesse où il se couche (m/s), rayon (m)
 const BONDS = 0, FEUILLE = 1, ROULE = 2;
 const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3;
 const FONDU = 1.5;                                      // s : disparition en fin de vie
+// Places gardées libres pour le prochain choc (le plus gros jet : 200 éclats, 6 pièces). Une place en vie n'est jamais réécrite,
+// ce qui ferait disparaître d'un coup un débris posé : après chaque jet, les plus anciens débris qui occupent les places
+// suivantes sont congédiés en fondu (1,5 à 2,4 s) ; un débris qui ne trouve pas de place libre n'est pas lancé.
+const GARDE_E = 200, GARDE_G = 6;
 
 export interface Debris {
   /** Débris d'un choc en (x, y), de normale (nx, ny), à la vitesse de rapprochement v ; (ux, uy) : vitesse moyenne des deux
    *  voitures, qui emporte les débris ; niveau : 1 léger, 2 moyen, 3 épave ; teintes : couleurs des deux voitures. */
   jet(x: number, y: number, nx: number, ny: number, ux: number, uy: number, v: number, niveau: number, teintes: readonly number[], now: number): void;
   update(now: number): void;
-  /** Pour les tests : débris en vie, maillages dessinés, points de repos [x, y] des débris en vie. */
-  stats(now: number): { eclats: number; gros: number; dessine: number; repos: [number, number][] };
+  /** Pour les tests : débris en vie, maillages dessinés, points de repos des débris en vie [x, y, secondes qu'il leur reste] ;
+   *  débris non lancés faute de place libre, débris congédiés avant leur terme pour faire de la place ; durée du fondu (s). */
+  stats(now: number): { eclats: number; gros: number; dessine: number; repos: [number, number, number][]; refuses: number; congedies: number; fondu: number };
 }
 
 /** Vrai si un débris peut reposer en (x, y) : dans la place, hors de tout obstacle fixe. */
@@ -102,7 +108,7 @@ void main() {
   });
 
   // Géométries, facettes plates. Pièces : l'attribut aForme dit à quelle forme appartient chaque sommet.
-  const geometrie = (tris: number[][], n: number) => {
+  const geometrie = (tris: number[][], n: number, instances: boolean) => {
     // tris : par triangle, 9 coordonnées, forme, teinte (gris), peint (1 : prend la couleur de la voiture)
     const pos: number[] = [], nor: number[] = [], forme: number[] = [], peint: number[] = [], teinte: number[] = [];
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -110,14 +116,18 @@ void main() {
       a.set(t[0], t[1], t[2]); b.set(t[3], t[4], t[5]); c.set(t[6], t[7], t[8]); b.sub(a); c.sub(a); b.cross(c).normalize();
       for (let k = 0; k < 3; k++) { pos.push(t[k * 3], t[k * 3 + 1], t[k * 3 + 2]); nor.push(b.x, b.y, b.z); forme.push(t[9]); teinte.push(t[10], t[10], t[10] * 1.04); peint.push(t[11]); }
     }
-    const data = new Float32Array(n * PAS).fill(-1e6), buf = new THREE.InstancedInterleavedBuffer(data, PAS); buf.setUsage(THREE.DynamicDrawUsage);
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setAttribute('aForme', new THREE.Float32BufferAttribute(forme, 1)); g.setAttribute('aPeint', new THREE.Float32BufferAttribute(peint, 1)); g.setAttribute('aTeinte', new THREE.Float32BufferAttribute(teinte, 3));
+    // sans instances : la forme est répétée pour chaque débris, et l'état de chacun écrit une fois par sommet
+    const copies = instances ? 1 : pos.length / 3, fois = (a: number[]) => { const o = new Float32Array(a.length * (instances ? 1 : n)); for (let i = 0; i < o.length; i += a.length) o.set(a, i); return o; };
+    const data = new Float32Array(n * copies * PAS).fill(-1e6), buf = instances ? new THREE.InstancedInterleavedBuffer(data, PAS) : new THREE.InterleavedBuffer(data, PAS); buf.setUsage(THREE.DynamicDrawUsage);
+    const g = instances ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(fois(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(fois(nor), 3));
+    g.setAttribute('aForme', new THREE.BufferAttribute(fois(forme), 1)); g.setAttribute('aPeint', new THREE.BufferAttribute(fois(peint), 1)); g.setAttribute('aTeinte', new THREE.BufferAttribute(fois(teinte), 3));
     g.setAttribute('aPos', new THREE.InterleavedBufferAttribute(buf, 3, 0)); g.setAttribute('aVel', new THREE.InterleavedBufferAttribute(buf, 3, 3));
     g.setAttribute('aVie', new THREE.InterleavedBufferAttribute(buf, 4, 6)); g.setAttribute('aGenre', new THREE.InterleavedBufferAttribute(buf, 4, 10)); g.setAttribute('aCoul', new THREE.InterleavedBufferAttribute(buf, 3, 14));
-    g.instanceCount = 0;   // puis le nombre de places déjà servies : le vertex shader ne parcourt pas une réserve vide
-    return { data, buf, g };
+    // seules les places déjà servies sont dessinées : le vertex shader ne parcourt pas une réserve vide
+    const servies = (k: number) => { if (g instanceof THREE.InstancedBufferGeometry) g.instanceCount = k; else g.setDrawRange(0, k * copies); };
+    servies(0);
+    return { data, buf, g, copies, servies };
   };
   const pieces: number[][] = [];
   // enjoliveur : disque dans le plan XY, rayons clairs et sombres pour que sa rotation se lise
@@ -138,13 +148,13 @@ void main() {
   pieces.push([-0.36, 0, -0.26, 0.02, 0, -0.24, 0, 0, 0.25, PANNEAU, 0.3, 1], [-0.36, 0, -0.26, 0, 0, 0.25, -0.33, 0, 0.22, PANNEAU, 0.3, 1],
     [0.02, 0, -0.24, 0.36, 0.07, -0.2, 0.34, 0.08, 0.24, PANNEAU, 0.3, 1], [0.02, 0, -0.24, 0.34, 0.08, 0.24, 0, 0, 0.25, PANNEAU, 0.3, 1]);
   pieces.push([-0.16, 0, -0.1, 0.14, 0, -0.12, 0.18, 0.03, 0.06, LAMBEAU, 0.3, 1], [-0.16, 0, -0.1, 0.18, 0.03, 0.06, -0.05, 0.02, 0.11, LAMBEAU, 0.3, 1], [-0.16, 0, -0.1, -0.05, 0.02, 0.11, -0.2, 0, 0.02, LAMBEAU, 0.3, 1]);
-  const E = geometrie([[-0.5, 0, -0.35, 0.55, 0, -0.2, 0.05, 0, 0.5, 0, 1, 1]], N_ECLATS), Gr = geometrie(pieces, N_GROS);
+  const E = geometrie([[-0.5, 0, -0.35, 0.55, 0, -0.2, 0.05, 0, 0.5, 0, 1, 1]], N_ECLATS, false), Gr = geometrie(pieces, N_GROS, true);
   const mE = new THREE.Mesh(E.g, mat), mG = new THREE.Mesh(Gr.g, mat);
   mE.name = 'debris-eclats'; mG.name = 'debris-pieces';
   for (const m of [mE, mG]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
 
-  const lots = [{ ...E, n: N_ECLATS, pn: 0, fin: -1, sale: false, mesh: mE, repos: new Float32Array(N_ECLATS * 2) }, { ...Gr, n: N_GROS, pn: 0, fin: -1, sale: false, mesh: mG, repos: new Float32Array(N_GROS * 2) }];
-  let epoch = NaN;
+  const lots = [{ ...E, n: N_ECLATS, garde: GARDE_E, pn: 0, fin: -1, sale: false, mesh: mE, repos: new Float32Array(N_ECLATS * 2) }, { ...Gr, n: N_GROS, garde: GARDE_G, pn: 0, fin: -1, sale: false, mesh: mG, repos: new Float32Array(N_GROS * 2) }];
+  let epoch = NaN, refuses = 0, congedies = 0;
   const sec = (now: number) => { if (epoch !== epoch) epoch = now; return (now - epoch) / 1000; };
   const R = Math.random, col = new THREE.Color();
   /** Point de repos [x, y] d'un débris lancé de (x, y, z) à la vitesse (vx, vy, vz), le sol étant à la hauteur `sol` ; T : temps propre au mouvement. */
@@ -175,11 +185,26 @@ void main() {
       if (reposLibre(rp.x, rp.y)) break;
       vx *= 0.5; vy *= 0.5;
     }
-    const i = lot.pn++ % lot.n, o = i * PAS, d = lot.data; lot.g.instanceCount = Math.min(lot.n, lot.pn);
+    const i = lot.pn % lot.n, d = lot.data, o0 = i * lot.copies * PAS;
+    if (t < d[o0 + 6] + d[o0 + 7]) { refuses++; return; }   // place encore en vie : jamais réécrite
+    lot.pn++; lot.servies(Math.min(lot.n, lot.pn));
+    for (let k = 0, o = i * lot.copies * PAS; k < lot.copies; k++, o += PAS) {
     d[o] = x; d[o + 1] = z0; d[o + 2] = -y; d[o + 3] = vx; d[o + 4] = vz; d[o + 5] = -vy;
     d[o + 6] = t; d[o + 7] = vie; d[o + 8] = taille; d[o + 9] = gr; d[o + 10] = forme; d[o + 11] = mode; d[o + 12] = sol + levee; d[o + 13] = mode === BONDS ? brillant : rp.T;
-    d[o + 14] = r; d[o + 15] = g; d[o + 16] = b; lot.repos[i * 2] = rp.x; lot.repos[i * 2 + 1] = rp.y;
+    d[o + 14] = r; d[o + 15] = g; d[o + 16] = b;
+    }
+    lot.repos[i * 2] = rp.x; lot.repos[i * 2 + 1] = rp.y;
     if (t + vie > lot.fin) lot.fin = t + vie; lot.sale = true;
+  };
+  /** Après un jet : les débris encore en vie dans les places que prendra le prochain choc sont congédiés en fondu. */
+  const place = (lot: typeof lots[number], now: number) => {
+    const t = sec(now), d = lot.data;
+    for (let k = 0; k < lot.garde; k++) {
+      const o0 = ((lot.pn + k) % lot.n) * lot.copies * PAS, fin = t + FONDU * (1 + 0.6 * d[o0 + 9]);
+      if (d[o0 + 6] + d[o0 + 7] <= fin) continue;
+      for (let c = 0, o = o0; c < lot.copies; c++, o += PAS) d[o + 7] = fin - d[o + 6];
+      congedies++; lot.sale = true;
+    }
   };
   return {
     jet(x, y, nx, ny, ux, uy, v, niveau, teintes, now) {
@@ -195,23 +220,24 @@ void main() {
         else if (k < 0.85) emet(le, now, 0, BONDS, x + tx * j, y + ty * j, z, w.vx, w.vy, vz, 0.05 + R() * 0.08, 0.025, 0.025, 0.03, 0.012, 0.12);   // plastique sombre
         else { peint(); emet(le, now, 0, BONDS, x + tx * j, y + ty * j, z, w.vx, w.vy, vz, 0.04 + R() * 0.05, col.r, col.g, col.b, 0.012, 0.3); }      // écaille de peinture
       }
-      if (niveau < 2) return;
+      if (niveau < 2) { place(le, now); return; }
       const nL = niveau === 3 ? 3 : a > 0.35 ? 2 : 1;
       for (let i = 0; i < nL; i++) { dir((R() - 0.5) * 1.6, 2 + R() * 3 + 0.1 * v, w); peint(); emet(lg, now, LAMBEAU, BONDS, x, y, 0.5 + R() * 0.4, w.vx, w.vy, 2.5 + R() * 3, 0.8 + R() * 0.6, col.r, col.g, col.b, 0.02, 0.3); }
       if (niveau === 3 || a > 0.15) { dir((R() - 0.5) * 1.2, 2 + R() * 2.5, w); peint(); emet(lg, now, BAGUETTE, BONDS, x, y, 0.45, w.vx, w.vy, 2 + R() * 2, 0.9 + R() * 0.3, col.r, col.g, col.b, 0.05, 0.2); }
       if (niveau === 3 || a > 0.25) { dir((R() - 0.5) * 1.0, Math.min(9, 3 + R() * 3 + 0.15 * v), w); emet(lg, now, ENJOLIVEUR, ROULE, x, y, 0, w.vx, w.vy, 0, 1, 0, 0, 0, 0.02, 0); }
       if (niveau === 3 || a > 0.6) { dir((R() - 0.5) * 1.4, 1.5 + R() * 2.5, w); peint(); emet(lg, now, PANNEAU, FEUILLE, x, y, 0.9, w.vx, w.vy, niveau === 3 ? 9 + R() * 2.5 : 6 + R() * 1.5, 0.7 + R() * 0.3, col.r, col.g, col.b, 0.02, 0); }
+      place(le, now); place(lg, now);
     },
     update(now) {
       const t = sec(now);
-      if (t < uT.value - 0.5) for (const l of lots) { for (let o = 7; o < l.data.length; o += PAS) l.data[o] = 0; l.fin = -1; l.sale = true; }   // horloge revenue en arrière (tests) : tout disparaît
+      if (t < uT.value - 0.5) for (const l of lots) { for (let o = 7; o < l.data.length; o += PAS) { l.data[o] = 0; l.data[o - 1] = -1e6; } l.fin = -1; l.sale = true; }   // horloge revenue en arrière (tests) : tout disparaît
       uT.value = t;
       for (const l of lots) { l.mesh.visible = t < l.fin; if (l.sale) { l.sale = false; l.buf.needsUpdate = true; } }
     },
     stats(now) {
-      const t = sec(now), n = [0, 0], out: [number, number][] = [];
-      lots.forEach((l, k) => { for (let i = 0; i < l.n; i++) { const o = i * PAS; if (t >= l.data[o + 6] - 1e-3 && t < l.data[o + 6] + l.data[o + 7]) { n[k]++; out.push([l.repos[i * 2], l.repos[i * 2 + 1]]); } } });
-      return { eclats: n[0], gros: n[1], dessine: lots.filter(l => l.mesh.visible).length, repos: out };
+      const t = sec(now), n = [0, 0], out: [number, number, number][] = [];
+      lots.forEach((l, k) => { for (let i = 0; i < l.n; i++) { const o = i * l.copies * PAS; if (t >= l.data[o + 6] - 1e-3 && t < l.data[o + 6] + l.data[o + 7]) { n[k]++; out.push([l.repos[i * 2], l.repos[i * 2 + 1], l.data[o + 6] + l.data[o + 7] - t]); } } });
+      return { eclats: n[0], gros: n[1], dessine: lots.filter(l => l.mesh.visible).length, repos: out, refuses, congedies, fondu: FONDU };
     },
   };
 }
