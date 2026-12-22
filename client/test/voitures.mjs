@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Prendre une voiture de la circulation (T21), hors ligne : le joueur se plante devant une voiture automatique, elle freine et
 // s'arrête devant lui ; il va à la portière, monte (bouton « Monter »), et repart au volant. Une remplaçante revient ensuite.
 // Puis : une voiture libre poussée contre un potelet ne le traverse pas. Séquence : qa/v-seq-prise.jpg (caméra du jeu).
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 p.setDefaultTimeout(900000);

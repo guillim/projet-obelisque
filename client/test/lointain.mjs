@@ -2,10 +2,10 @@
 // maillages et budget, ce que chaque ouverture donne à voir, perspective atmosphérique mesurée sur trois plans de toits,
 // lumière cuite du bon côté du soleil de la scène, arc et tour visibles depuis la place.
 // Usage : node test/lointain.mjs [suffixe] [chemin de index.html]  → ../qa/loin-*.jpg ; sort en erreur sur échec ou erreur de page.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
 const file = process.argv[3] ?? process.cwd() + '/dist/index.html';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 p.setDefaultTimeout(240000);

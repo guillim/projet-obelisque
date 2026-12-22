@@ -1,10 +1,10 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Ballon cœur (T25), hors ligne, caméra du jeu : j'attrape le ballon au poteau, je monte à 10 m, je dérive au joystick (touche Z/W),
 // je redescends seul et me pose sur mes pieds ; le ballon s'envole, un autre reparaît au poteau 60 s plus tard.
 // Images : qa/b-seq-ballon.jpg (planche : attraper, monter, en haut, dériver, descendre, posé), qa/b-cote.jpg (vu de côté, ombre au sol), qa/b-promeneur.jpg (un promeneur au ballon),
 // qa/b-poteaux.jpg (ballons aux poteaux), qa/b-pres.jpg (pose « pendu à la ficelle », de près), qa/b-pavillon.jpg et qa/b-obelisque.jpg (descente au-dessus du décor haut).
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test', { timeout: 180000 }); await p.waitForFunction(() => window.__game, null, { timeout: 180000 });

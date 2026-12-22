@@ -5,7 +5,8 @@
 //   node test/hd.mjs [--base=<index.html de référence>] [--vues] [--rendu] [--serve] [--ext=.ktx2.txt]     (HD_PORT, défaut 2671)
 // --ext : extension du paquet de la page construite (VITE_HD_EXT ; `.ktx2.txt` = variante base64).
 // --vues : captures avant/après dans qa/t52/ ; --serve : ne fait que servir (pour ab.mjs et charge.mjs).
-import { chromium } from 'playwright';
+// rendu logiciel par défaut : ce script chronomètre (T79)
+import { lancer } from './navigateur.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +27,7 @@ const srv = http.createServer((q, r) => {
 await new Promise(ok => srv.listen(PORT, '127.0.0.1', ok));
 if (arg('serve')) { console.log('sert sur', ROOT, '(pid', process.pid + ')'); await new Promise(() => {}); }
 
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer({ logiciel: true });
 let ok = 0, ko = 0; const errs = [];
 const check = (nom, cond, detail = '') => { if (cond) ok++; else ko++; console.log((cond ? 'ok   ' : 'ÉCHEC ') + nom + (detail !== '' ? ' — ' + detail : '')); };
 /** Ouvre la page ; `reqs` : demandes .ktx2 parties sur le réseau, dans l'ordre. */
@@ -103,7 +104,10 @@ async function reste(nom, query, raison, nReq, opt = {}, avant = null) {
   check('C0 ce rendu de test a l\'ASTC (sinon A ne lit pas le vrai paquet)', await p.evaluate(() => window.__game.renderer.extensions.has('WEBGL_compressed_texture_astc'))); await ctx.close(); }
 await reste('C1 ASTC absent (extension retirée)', '', 'ASTC absent', 0, { init: SANS_ASTC });
 await reste('D1 Save-Data', RG, 'économie de données', 0, { init: () => Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }) });
-await reste('E1 garde-fou déjà descendu (finesse minimale du rendu logiciel ; A est le témoin sans cette règle)', RG, 'garde-fou', 0, { sansGarde: false });
+// E1 (T75) : au plus grossier, les textures photo ne sont pas demandées (elles attendent que la finesse remonte ; A est le témoin)
+{ const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, RG, '#boucle'); await partir(p, false, false); await p.waitForTimeout(3000);
+  const e = await etat(p), pe = await p.evaluate(() => window.__game.perfEtat());
+  check('E1 finesse minimale (rendu logiciel) : rien n\'est demandé, les photos restent en attente', pe.pixelRatio === 0.75 && e.etat === 'repos' && reqs.length === 0, `finesse ${pe.pixelRatio}, ${e.etat} (${e.raison}), ${reqs.length} demande(s)`); await ctx.close(); }
 await reste('E2 ?hd=0', '?hd=0', '?hd=0', 0);
 const lent = await reste('F1 lien lent (400 kbit/s) : abandon sur le premier fichier', RG, 'débit trop faible', 1, { debit: [50e3, 100] });
 check('F2 abandon rapide (moins de 4 s après le départ)', lent.dt < 4000, `${lent.dt} ms, débit mesuré ${Math.round(lent.e.debit / 1000)} ko/s`);
@@ -113,11 +117,11 @@ await reste('G2 fichier absent (404)', '?hdbase=/nulle-part/', 'réseau : HTTP 4
   check('G3 adresse absolue d\'un autre hôte (?hdbase=, CORS) : paquet posé', e.poses.length === NM && reqs.length === NF && reqs[0] === `${V}-pierre-c${EXT}` && e.octetsGpu > 1.0e6, `${e.etat} ${e.poses} ${e.raison}`); await ctx.close(); }
 // ---- I. Coupé par le garde-fou en plein chargement (1,6 Mbit/s : le premier fichier met ~3 s ; coupé à 2 s)
 await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est demandé', RG, 'garde-fou', 1, { debit: [200e3, 20] }, async p => { await p.waitForTimeout(2000); await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(4000); });
-// ---- I2. Le vrai garde-fou (rendu logiciel lent) retire les textures photo de lui-même, avant de toucher à la finesse
+// ---- I2. Le vrai garde-fou (rendu logiciel lent) retire les textures photo de lui-même après 10 s de lenteur au plus grossier, avant l'ombre
 { const ctx = await contexte(), { p } = await ouvrir(ctx, RG, '#boucle'); await partir(p, true, true);
   await p.waitForFunction(() => window.__game.hd.etat().etat === 'ignore', null, { timeout: 60000 }).catch(() => {});
   const e = await etat(p), pe = await p.evaluate(() => window.__game.perfEtat());
-  check('I2 garde-fou réel : textures photo retirées d\'abord, ombre encore là', e.etat === 'ignore' && e.raison === 'garde-fou' && pe.shadowsOn, `${e.etat} (${e.raison}), ombre ${pe.shadowsOn}, finesse ${pe.pixelRatio}`); await ctx.close(); }
+  check('I2 garde-fou réel : textures photo retirées avant l\'ombre', e.etat === 'ignore' && e.raison === 'garde-fou' && pe.shadowsOn, `${e.etat} (${e.raison}), ombre ${pe.shadowsOn}, finesse ${pe.pixelRatio}`); await ctx.close(); }
 
 // ---- J. Temps du vrai chargeur sur un lien bridé (paquet ASTC de 3,39 Mo), du départ au dernier matériau posé
 for (const [nom, debit] of [['4G (4 Mbit/s, 20 ms)', [500e3, 20]], ['4G lente (1,6 Mbit/s, 150 ms)', [200e3, 150]]]) {

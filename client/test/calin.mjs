@@ -1,8 +1,8 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 // Câlin à la vraie distance, face à face (T33b), hors ligne : pour chaque paire (qui câline → qui reçoit : moi, promeneur), l'écart
 // final entre les centres (attendu 0,45 ± 0,05 m), le temps de demi-tour (≤ 0,25 s), puis les cas limites : pas de place (poteau entre les deux),
 // interrompu par un coup ou un renversement, contrôle rendu en temps borné. Planches : qa/t33b-calin-{jeu,pres}.jpg (caméra du jeu, plan serré).
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(900000);
 const errs = []; p.on('pageerror', e => errs.push(String(e)));

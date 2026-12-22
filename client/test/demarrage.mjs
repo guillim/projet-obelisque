@@ -14,12 +14,13 @@
 // Usage : node test/demarrage.mjs [index.html] [--attente=ms sur l'écran d'accueil une fois le jeu prêt (ou 25 s au plus), défaut 1000] [--garde] [--sans-tot] [--partie=1|2|3]
 //  --garde : garde-fou de fluidité laissé actif après le départ (sinon coupé : coût d'image à réglages constants)
 // Sort en erreur si un contrôle échoue. Temps : SwiftShader, à comparer seulement entre constructions mesurées sur la même machine.
-import { chromium } from 'playwright';
+// rendu logiciel par défaut : ce script chronomètre (T79)
+import { lancer } from './navigateur.mjs';
 import { compteurGPU, hook, images, marche, phasesJeu } from './gl-compte.mjs';
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html';
 const opt = n => args.find(a => a.startsWith('--' + n + '='))?.split('=')[1];
 const ATTENTE = +(opt('attente') ?? 1000), GARDE = args.includes('--garde'), PARTIE = args.includes('--sans-tot') ? '1' : opt('partie') ?? '';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer({ logiciel: true });
 const ctls = []; const ctl = (nom, ok, detail = '') => { ctls.push(ok); console.log(`${ok ? 'OK ' : 'ÉCHEC'} ${nom}${detail ? ' — ' + detail : ''}`); };
 async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false, ctx = null, avant = null } = {}) {
   ctx ??= await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: echelle, hasTouch: true, isMobile: true });
@@ -46,9 +47,9 @@ if (!PARTIE || PARTIE === '1') {
   console.log(`construction ${file.split('/').slice(-2).join('/')} ; page prête aux tests en ${charge} ms ; préchauffage fini ${delai === null ? '?' : delai + ' ms'} après la fin du script ; avant le toucher (${ATTENTE} ms d'écran d'accueil une fois prêt) : ${avant.prog} programmes liés, ${avant.tex} textures allouées, ${avant.buf} tampons`);
   ctl('toucher après le préchauffage : le jeu part tout de suite, sans indicateur', pretAvant === true && auToucher.parti && !auToucher.indicateur, JSON.stringify({ pret: pretAvant, ...auToucher }));
   // finesse calibrée avant le toucher : le niveau du toucher est celui du calibrage, qui a tenu la cible à son dernier essai à ce niveau
-  // ou est le plus grossier ; 6 essais et 3,5 s au plus ; ni l'ombre ni la foule ne sont touchées avant le départ
+  // ou est le plus grossier ; 7 essais et 4,5 s au plus ; ni l'ombre ni la foule ne sont touchées avant le départ
   { const c = auToucher.perf.calib, tenu = c?.essais.filter(e => e[0] === c.finesse).pop();
-    ctl('finesse calibrée avant le départ : niveau posé d\'un coup, ombre et foule intactes, un seul départ', !!c && auToucher.perf.pixelRatio === c.finesse && c.essais.length >= 1 && c.essais.length <= 6 && c.ms <= 3500 && (c.finesse === 0.75 || (!!tenu && tenu[1] >= 50)) && c.essais.filter(e => e[0] > c.finesse).every(e => e[1] < 50) && auToucher.perf.shadowsOn && auToucher.perf.crowdShown === 36 && auToucher.perf.departs === 1, JSON.stringify(auToucher.perf)); }
+    ctl('finesse calibrée avant le départ : niveau posé d\'un coup, ombre et foule intactes, un seul départ', !!c && auToucher.perf.pixelRatio === c.finesse && c.essais.length >= 1 && c.essais.length <= 7 && c.ms <= 4500 && (c.finesse === 0.75 || (!!tenu && tenu[1] >= 50)) && c.essais.filter(e => e[0] > c.finesse).every(e => e[1] < 50) && auToucher.perf.shadowsOn && auToucher.perf.crowdShown === 36 && auToucher.perf.departs === 1, JSON.stringify(auToucher.perf)); }
   await phase('marche et regard, 0-10 s', () => marche(p, 10000));
   await phase('marche et regard, 10-20 s', () => marche(p, 10000));
   const tFin = await g(() => performance.now());
@@ -79,6 +80,28 @@ if (!PARTIE || PARTIE === '1') {
   console.log(`  ombre remise : ${ombre.remise?.dc} appels, ${ombre.remise?.tri} triangles`);
   const fin = await snap();
   console.log(`  fin de partie : ${fin.prog} programmes liés (${fin.live} vivants), ${fin.tex} textures allouées (${fin.mem} vivantes), ${fin.buf} tampons ; préchauffage : ${JSON.stringify(await g(() => window.__game.chauffe?.() ?? null))} ; garde-fou : ${JSON.stringify(await g(() => window.__game.perfEtat()))}`);
+  // T60 : rapport à copier ; un toucher bref sur le compteur de pièces n'ouvre rien, un appui d'une seconde ouvre le texte
+  { const panneau = () => g(() => { const e = document.getElementById('rapport'); return !!e && getComputedStyle(e).display !== 'none'; });
+    const c = await p.locator('#coins').boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2; await p.mouse.move(x, y);
+    const toucher = async n => { for (let i = 0; i < n; i++) { await p.mouse.down(); await p.mouse.up(); } };
+    // un appui long, puis quatre touchers : rien ; le cinquième ouvre
+    await p.mouse.down(); await wait(1500); await p.mouse.up(); await toucher(4); const bref = await panneau();
+    await toucher(1); const long = await panneau();
+    const texte = long ? await g(() => document.querySelector('#rapport textarea').value) : '';
+    await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+    if (long) await p.getByRole('button', { name: 'COPIER LE RAPPORT' }).click();
+    const bouton = long ? await g(() => document.querySelector('#rapport button').textContent) : '';
+    const manque = ['version ', 'dpr ', 'calibrage : x', 'essais (finesse:i/s)', 'changements :', 'cadence : ', 'dessins ', 'triangles ', 'photos HD', 'prêt ', 'erreurs : '].filter(m => !texte.includes(m));
+    ctl('rapport iPhone : rien après un appui long et quatre touchers, texte complet au cinquième, copié, moins de 6 ko', !bref && long && !manque.length && texte.length < 6000 && bouton === 'COPIÉ', `bref ${bref}, long ${long}, manque ${manque}, ${texte.length} caractères, bouton « ${bouton} »`);
+    console.log(texte);
+    // en solo la partie attend derrière le rapport
+    const temps = () => g(() => window.__game.cars.length && JSON.stringify([window.__game.ai?.[0]?.st, window.__game.peds?.[0]?.st]));
+    const avantP = await temps(); await wait(1500); const apresP = await temps();
+    ctl('rapport iPhone : en solo la partie attend (voiture et promeneur immobiles)', long && avantP === apresP && avantP.length > 10, `${avantP}`.slice(0, 120));
+    if (long) await p.getByRole('button', { name: 'FERMER' }).click();
+    await wait(1500); ctl('rapport iPhone : fermé, la partie reprend', (await temps()) !== apresP);
+    ctl('rapport iPhone : FERMER le retire', !(await panneau()));
+  }
   ctl('aucune erreur de page (1)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await p.context().close();
 }
@@ -102,7 +125,7 @@ if (!PARTIE || PARTIE === '2') {
     // (machine très chargée : au-delà de 10 s d'attente, le départ est forcé sans calibrage, c'est le comportement voulu)
     ctl('toucher tôt : finesse calibrée derrière l\'indicateur avant le départ, un seul départ malgré deux touchers', (dt >= 9500 || (!!e.calib && e.pixelRatio === e.calib.finesse)) && e.departs === 1, `${dt} ms d'attente ; ${JSON.stringify(e)}`); }
   // garde-fou laissé actif : en émulation il coupe l'ombre au bout de 3 s, sans rien lier
-  await phase('toucher tôt, garde-fou actif, marche et regard 8 s', async () => { await marche(p, 8000); return await g(() => !window.__game.perfEtat().shadowsOn); });
+  await phase('toucher tôt, garde-fou actif, marche et regard 16 s', async () => { await marche(p, 16000); return await g(() => !window.__game.perfEtat().shadowsOn); });
   ctl('aucune erreur de page (2)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await p.context().close();   // sinon cette partie continue de tourner et ralentit les pages suivantes
 }
@@ -129,18 +152,18 @@ if (!PARTIE || PARTIE === '3') {
   { // calibrage à horloge simulée, facteur d'échelle 2 : coût 6 + 9 r² ms, donc 1,125 tient (57 i/s) et 1,25 non (49,8 i/s)
     const lire = async P => { await P.p.waitForFunction(() => window.__game.pret(), null, { timeout: 120000 }); return P.g(() => ({ ...window.__game.perfEtat(), memo: localStorage.getItem('obelisque.finesse') })); };
     const P1 = await page({ echelle: 2, faux: true }), e1 = await lire(P1);
-    ctl('calibrage simulé (première visite, départ à x2) : essais 2 · 0,75 · 1,375 · 1,125 · 1,25, finesse 1,125 retenue', JSON.stringify(e1.calib?.essais.map(e => e[0])) === '[2,0.75,1.375,1.125,1.25]' && e1.pixelRatio === 1.125 && e1.memo === '1.125', JSON.stringify(e1));
+    ctl('calibrage simulé (première visite, départ à x2) : essais 2 · 0,75 · 1,375 · 1,125 · 1,25 puis 2 à nouveau, finesse 1,125 retenue', JSON.stringify(e1.calib?.essais.map(e => e[0])) === '[2,0.75,1.375,1.125,1.25,2]' && e1.pixelRatio === 1.125 && e1.memo === '1.125', JSON.stringify(e1));
     await P1.p.close();
     const P2 = await page({ echelle: 2, faux: true, ctx: P1.ctx }), e2 = await lire(P2);
-    ctl('visite suivante : part du niveau retenu (1,125 tient), essaie le plus fin puis par moitiés (2 · 1,625 · 1,375 · 1,25 ne tiennent pas), reste à 1,125', JSON.stringify(e2.calib?.essais.map(e => e[0])) === '[1.125,2,1.625,1.375,1.25]' && e2.pixelRatio === 1.125 && e2.memo === '1.125', JSON.stringify(e2));
+    ctl('visite suivante : part du niveau retenu (1,125 tient), essaie le plus fin puis par moitiés (2 · 1,625 · 1,375 · 1,25 ne tiennent pas), reste à 1,125', JSON.stringify(e2.calib?.essais.map(e => e[0])) === '[1.125,2,1.625,1.375,1.25,2]' && e2.pixelRatio === 1.125 && e2.memo === '1.125', JSON.stringify(e2));
     await P2.p.close();
     const P3 = await page({ echelle: 2, faux: true, ctx: P1.ctx, avant: () => { if (!sessionStorage.getItem('fait')) { sessionStorage.setItem('fait', '1'); localStorage.setItem('obelisque.finesse', '1d'); } } }), e3 = await lire(P3);
     // (flou, 20 déc.) le cliquet « d » est retiré : un ancien « 1d » n'est qu'un point de départ, la recherche va jusqu'au plus fin
-    ctl('ancien niveau « 1d » (descente en jeu) : point de départ seulement, la visite cherche plus fin et retrouve 1,125', JSON.stringify(e3.calib?.essais.map(e => e[0])) === '[1,2,1.5,1.25,1.125]' && e3.pixelRatio === 1.125 && e3.memo === '1.125', JSON.stringify(e3));
+    ctl('ancien niveau « 1d » (descente en jeu) : point de départ seulement, la visite cherche plus fin et retrouve 1,125', JSON.stringify(e3.calib?.essais.map(e => e[0])) === '[1,2,1.5,1.25,1.125,2]' && e3.pixelRatio === 1.125 && e3.memo === '1.125', JSON.stringify(e3));
     const P4 = await page({ echelle: 1, faux: true, acoup: [9, 40] }), e4 = await lire(P4);
     ctl('un à-coup isolé (+40 ms, une image sur neuf, au plus un par essai) pendant le calibrage (x1 : 15 ms, 66 i/s) : non compté, x1 tient', JSON.stringify(e4.calib?.essais.map(e => e[0])) === '[1]' && e4.pixelRatio === 1, JSON.stringify(e4));
     const P5 = await page({ echelle: 1, faux: true, acoup: [4, 25] }), e5 = await lire(P5);
-    ctl('à-coups répétés (+25 ms une image sur quatre, 47 i/s en moyenne à x1) : tous comptés, x1 ne tient pas, 0,875 retenu', JSON.stringify(e5.calib?.essais.map(e => e[0])) === '[1,0.75,0.875]' && e5.pixelRatio === 0.875, JSON.stringify(e5));
+    ctl('à-coups répétés (+25 ms une image sur quatre, 47 i/s en moyenne à x1) : tous comptés, x1 ne tient pas, 0,875 retenu', JSON.stringify(e5.calib?.essais.map(e => e[0])) === '[1,0.75,0.875,1]' && e5.pixelRatio === 0.875, JSON.stringify(e5));
     await P5.ctx.close();
     await P4.ctx.close();
     ctl('aucune erreur de page (calibrage simulé)', P1.errs.length + P2.errs.length + P3.errs.length + P4.errs.length + P5.errs.length === 0, [...P1.errs, ...P2.errs, ...P3.errs, ...P4.errs, ...P5.errs].slice(0, 3).join(' | '));

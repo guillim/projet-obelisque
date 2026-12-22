@@ -2,10 +2,10 @@
 // (people.ts : atk, hurt), anciens gestes comme nouveaux. 2) Planches à la caméra de jeu, une par variante (qa/t44/jeu-*.jpg), une image
 // toutes les 67 ms (4 pas de 1/60 s) : en haut le joueur frappe un promeneur tenu (vu de derrière le joueur), en bas le promeneur frappe
 // le joueur avec la même variante (réaction vue de derrière le joueur).
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 fs.mkdirSync('../qa/t44', { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);

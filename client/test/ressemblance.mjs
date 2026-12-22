@@ -2,9 +2,9 @@
 // nord-ouest ; chaussée devant l'Hôtel de la Marine), caméra du jeu puis gros plans → ../qa/t42/<vue>-<suffixe>.jpg, et trois mesures
 // de couleur lues dans l'image : dallage et pavés au soleil d'un gris de granit (ni beige ni mauve), dessous de vasque en bronze vert.
 // Usage : node test/ressemblance.mjs [chemin de index.html] [suffixe = apres]   (ONLY=j-marine,s-sol : seulement ces vues)
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const file = process.argv[2] ?? process.cwd() + '/dist/index.html', suf = process.argv[3] ?? 'apres';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + file + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });

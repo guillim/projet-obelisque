@@ -3,7 +3,7 @@
 //   node test/sheet.mjs qa/a.jpg --crop x,y,w,h [--zoom 2]              zone en pixels de la source, agrandie
 //   node test/sheet.mjs --diff <rév> qa/a.jpg [qa/b.jpg ...]            avant (git show <rév>) | après (copie de travail) ; captures suivies jusqu'au 22 déc. seulement (T70)
 // --crop s'applique aussi à --diff. Sortie : qa/.sheets/*.jpg (ignoré par git), JPEG qualité 80 ; chemin et taille sont affichés.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,7 +38,7 @@ const html = `<body style="margin:0;background:#1b1b1b;font:13px/1.2 sans-serif;
 <div id="g" style="display:grid;grid-template-columns:repeat(${cols},max-content);gap:${gap}px;padding:${gap}px;width:max-content">
 ${cells.map(c => `<figure style="margin:0;min-width:120px"><div style="padding:2px 4px;background:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.label.replace(/</g, '&lt;')}</div>${c.src ? `<div class="v" style="overflow:hidden;position:relative"><img src="${c.src}"></div>` : '<div style="padding:30px;background:#522">absent à cette révision</div>'}</figure>`).join('')}
 </div></body>`;
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const b = await lancer();
 const p = await b.newPage({ viewport: { width: W, height: 400 }, deviceScaleFactor: 1 });
 await p.setContent(html);
 await p.evaluate(async ([cellW, crop, zoom]) => {

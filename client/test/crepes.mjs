@@ -1,8 +1,8 @@
 // Camion à crêpes (T26) : vue à hauteur d'œil, vue d'ensemble, crêpe à la main, le joueur dans la file puis servi.
 // Usage : node test/crepes.mjs [suffixe]  → ../qa/crepes-*.jpg ; sort en erreur si la file ne se forme pas ou si personne n'est servi.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(900000);
 const errs = []; p.on('pageerror', e => errs.push(String(e)));

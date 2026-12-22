@@ -1,7 +1,7 @@
 // Gros plans des personnages (T1) : portraits des dix profils (face / trois quarts / dos), ourlets des manches, du haut et des jambes.
 // Sortie : qa/p-portraits-*.jpg, qa/p-nuques-*.jpg, qa/p-ourlets-*.jpg. Lancer après `vite build`.
-import { chromium } from 'playwright';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+import { lancer } from './navigateur.mjs';
+const b = await lancer();
 const W = 1500, H = 440;
 const p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 400)); });

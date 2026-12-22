@@ -1,8 +1,8 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 // Coup de poing en jeu (T13), hors ligne : trois coups sur un promeneur tenu immobile par le test (titube, titube, tombe puis se relève).
 // Images seulement depuis T62a : les règles (recul, chute, délai, relevé, variantes) sont vérifiées dans test/actions.test.ts.
 // Séquences d'images capturées avec la caméra du jeu : qa/c-promeneur-*.jpg, assemblées en planches qa/c-seq-*.jpg.
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
