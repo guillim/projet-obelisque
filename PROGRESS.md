@@ -2532,3 +2532,27 @@ Temps d'image apparié contre origin/main def4918 (`ab.mjs`, 12 paires, sous ver
 Pas fait : coups, plaquage, câlin, selfie, crêpe, ballon, conduite et chutes avec les modèles du paquet (les étapes profondes ouvrent la page en fichier, donc avec les personnes d'aujourd'hui : elles ne valident que le code partagé) ; clips de T73 sur ces modèles ; séquences image par image ; `regression --base-ref=origin/main` n'a été regardée que par son résultat (0 erreur, étape de la passe rapide, sans le paquet) ; tout sur un iPhone. `CLAUDE.md` §3 ne cite pas encore Rocketbox parmi les données tierces, et le jeu n'affiche pas la notice MIT à l'écran (elle voyage dans `tex/`) : à décider.
 
 Sorties des contrôles de ce passage :
+- Passe rapide (`MULTI_PORT=2674 npm run check`, avant les trois dernières retouches du paquet et le troisième niveau à 20 %) : OK, 7 étapes, 3 min 54 ; vitest 279/279 ; chaud : appels 42-123, triangles 157 673-260 641 ; regression 0 erreur.
+- Étapes profondes (`npm run check -- --only=calin,ballon,t43,punch,kick,takedown,npc,t44,hd,multi,proches,demarrage`) : PAS menées au bout. Lancées, sans résumé après plus de 45 min (étapes chronométrées en attente du verrou de mesure, probablement), arrêtées par le builder pour pouvoir commiter. État des journaux à l'arrêt :
+    calin : 0 ok, 0 échec, dernière ligne : {"moi → promeneur 1":0.233,"moi → promeneur 2":0.233,"promeneur → moi 1":0
+    ballon : 0 ok, 0 échec, dernière ligne : tout est bon
+    t43 : 0 ok, 0 échec, dernière ligne : ../qa/.sheets/sheet-2-seul-pres+4-groupe-pres.jpg  1400x351 px  84 Ko
+    punch : 0 ok, 0 échec, dernière ligne : erreurs page : []
+    kick : 0 ok, 0 échec, dernière ligne : erreurs page : []
+    takedown : 0 ok, 0 échec, dernière ligne : erreurs page : []
+    npc : 0 ok, 0 échec, dernière ligne : erreurs page : []
+    t44 : 0 ok, 0 échec, dernière ligne : erreurs page : []
+    hd : 27 ok, 0 échec, dernière ligne : Node.js v22.23.5
+    multi : 0 ok, 0 échec, dernière ligne : erreurs page : []
+    proches : 24 ok, 2 échec, dernière ligne : 1 ÉCHEC(S)
+    demarrage : 0 ok, 0 échec, dernière ligne : [check] verrou de mesure pris
+- Paquet final : paquet p1 : 21 fichiers, 6031928 octets, 3499489 compressés en transit, 3932400 octets de textures sur le GPU
+- `node test/proches.mjs --vues` sur le paquet final, 25 contrôles, code de sortie 0 :
+    ok   A6 promeneurs : tous sur un modèle du paquet, pas deux tenues pareilles, pas deux fois le même haut sur le même modèle — 42 promeneurs, 42 tenues, 14 hauts dont 3 d'origine, doubles  
+    ok   A5 jeu : appels et triangles — aujourd'hui 117 appels 384433 triangles, paquet 119 appels 350422 triangles
+    ok   E1 clignement : poids envoyé, deux yeux fermés et rien d'autre ne change — poids 0 → 1.00, 262 px changés dans 5.0 % × 1.5 % de l'image
+    ok   D1 seuils de niveau à ±0,2 m : un seul changement par seuil, aucun va-et-vient — 1000000 0111111 1222222 2111111
+    ok   D2 proche ↔ lointain à 14,2 m : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui) — sur 3150 px du corps, paquet : 34 changent, couleur moyenne ±0.34 ; aujourd'hui : 93, ±0.19
+    ok   D2 lointain ↔ très lointain à 28,5 m : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui) — sur 798 px du corps, paquet : 26 changent, couleur moyenne ±1.36 ; aujourd'hui : 23, ±0.28
+    ok   C1 avant le départ : le manifeste et les 4 fichiers du seul modèle du joueur, demandés après la fin du calibrage — p1-manifeste.txt p1-h1-geo.txt p1-h1-c.ktx2.txt p1-h1-n.ktx2.txt p1-h1-r.ktx2.txt ; prêt à 11740 ms, première demande à 11745 ms
+    proches : tout est vert
