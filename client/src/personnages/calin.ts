@@ -20,7 +20,7 @@ const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicl
 const AVANCE = [0.5, 0.07];
 const HUG_HEAD = [0.3, 0.4], HUG_SIDE = 0.1, ROLE_D = 0.07, PRES = [0.6, 1], EPAIS = 0.022, SERRE = 0.02, BALANCE = 0.025, POIGNET = 0.1;
 // LAT : place de la paume sur le dos, en part de la demi-largeur (vers la colonne, puis vers le flanc quand le bras est trop court) ; PORTEE : part du bras tendu
-const LAT_HAUT = [0.38, 0.8], LAT_BAS = [0.4, 0.85], PORTEE = 0.96;
+const LAT_HAUT = [0.38, 0.8], LAT_BAS = [0.4, 0.85], PORTEE = 0.9;
 const TORSE = new Set([B.pelvis, B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.clavicle_l, B.clavicle_r]), OS_T = [B.spine_01, B.spine_02, B.spine_03, B.head];
 // Témoin d'une personne qui câline : 4 os (position puis rotation, repère du corps), puis racine (x, sol, z du monde, cap, carrure, taille)
 const REC = 34, RAC = 28;
