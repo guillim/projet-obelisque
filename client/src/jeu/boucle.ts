@@ -5,8 +5,9 @@ import { HD_N, hdActif, hdCouper, hdDemarrer, hdEtat, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
-import { calibImage, calibrage, garde, seconde, type Calib, type Fin, type Remontee } from '../finesse';
-import { brancherRapport, noterFinesseChange, noterImage } from './rapport';
+import { calibImage, calibrage, garde, seconde, type Calib, type Remontee } from '../finesse';
+import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
+import { net } from '../net';
 import { readCarInput } from '../input';
 import { updateAmbience, updateAudio, updateConcert } from '../audio';
 import { camera, cars, DT, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl } from './monde';
@@ -40,7 +41,7 @@ function noterFinesse(): void { if (!TEST) try { localStorage.setItem(FINESSE_CL
 function hdAppeler(): void {
   if (hdDemande || (!hdSansGarde && pixelRatio <= PR_MIN)) return;
   hdDemande = true;
-  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (!shadowsOn || crowdShown <= 12));
+  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (gardien.descendu || !shadowsOn || crowdShown <= 12));
 }
 refreshPedOn();
 brancherRapport(() => ({ calib: calibFait, chauffe, ombre: shadowsOn }));
@@ -80,7 +81,8 @@ export function frame(now: number): void {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000) || 0); last = now;   // jamais négatif (départ donné dans cette image)
   hdTick();
   if (started) {
-    advance(now, dt);
+    // le rapport iPhone couvre tout l'écran : en solo la partie attend derrière lui
+    if (!rapportOuvert() || net.online) advance(now, dt); else setNowMs(now);
     if (mode === 'car') { const s = cars[driving].s; updateAudio(s.vf, readCarInput().throttle, s.slip, true, driving === F1_SLOT); } else updateAudio(0, 0, 0, false);
     const fs = mode === 'car' ? cars[driving].s : walker; updateAmbience(Math.min(Math.hypot(fs.x, fs.y - 52), Math.hypot(fs.x, fs.y + 52)));
     updateConcert(Math.hypot(fs.x - STAGE.x, fs.y - STAGE.y), concertClock());
@@ -118,13 +120,13 @@ export function chauffer(): void {
 // Calibrage du garde-fou (finesse.ts) : derrière l'écran d'accueil (ou l'indicateur), la vraie vue du départ est rendue et la finesse
 // posée d'un coup au niveau le plus fin qui tient (4 s au plus). Le jeu ne part qu'ensuite.
 export let calib: Calib | null = null;
-export let calibFait: (Omit<Fin, 'fin'> & { finesse: number; essais: [number, number][]; ms: number }) | null = null;
+export let calibFait: { finesse: number; essais: [number, number][]; ms: number; force: boolean } | null = null;
+const noterCalib = (c: Calib, now: number, force: boolean) => { calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(c.depuis ? now - c.depuis : 0), force }; };
 function calibrer(now: number): void {
   const c = calib!, v = calibImage(c, now);
   if (!v) return;
   if ('poser' in v) { finesse(NIVEAUX[v.poser], 'calibrage'); return; }
-  calib = null; calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(now - c.depuis), bride: v.bride, inutile: v.inutile };
-  gardien = garde(PR_MAX, v); noterFinesse(); partir();
+  noterCalib(c, now, false); calib = null; noterFinesse(); partir();
 }
 /** Le jeu peut partir : départ retenu donné tout de suite. */
 function partir(): void {
@@ -138,7 +140,7 @@ function quandPret(f: () => void): boolean {
   attente = f; charge.montrer();
   // laisse l'indicateur se peindre (deux images), puis finit les constructions différées sans attendre leur rythme de fond
   requestAnimationFrame(() => requestAnimationFrame(() => world.hater()));
-  if (!borne) borne = window.setTimeout(() => { if (!pret) { console.warn('Chargement trop long : départ sans attendre la fin du préchauffage.'); calib = null; partir(); } }, ATTENTE_MAX);
+  if (!borne) borne = window.setTimeout(() => { if (!pret) { console.warn('Chargement trop long : départ sans attendre la fin du préchauffage.'); if (calib) noterCalib(calib, performance.now(), true); calib = null; partir(); } }, ATTENTE_MAX);
   return false;
 }
 /** Remise à zéro des mesures au départ : la première seconde jugée par le garde-fou est une seconde de jeu. */

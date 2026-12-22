@@ -1,14 +1,14 @@
-// Rapport à copier-coller (T60) : ce que l'iPhone a mesuré, en quelques ko de texte. Appui long (1 s) sur le compteur de pièces en
-// jeu, ou sur le titre de l'écran d'accueil. Rien n'est envoyé nulle part : le texte s'affiche et se copie.
+// Rapport à copier-coller (T60) : ce que l'iPhone a mesuré, en quelques ko de texte. Cinq touchers rapides sur le compteur de pièces
+// en jeu, ou sur le titre de l'écran d'accueil. Rien n'est envoyé nulle part : le texte s'affiche et se copie.
 import type * as THREE from 'three';
 import { hdEtat } from '../hd';
 import type { Chauffe } from '../prechauffe';
 import { ambShown, crowdShown, pixelRatio, PR_MAX, renderer, scene, specShown, el } from './monde';
 
 declare const __BUILD__: string;
-const GARDE_S = 30, APPUI_MS = 1000;
+const GARDE_S = 30, TOUCHERS = 5, TOUCHERS_MS = 2500;
 // l'état du départ et du garde-fou, donné par la boucle (couche au-dessus)
-export interface Depart { calib: { finesse: number; ms: number; bride: number | null; inutile: boolean; essais: [number, number][] } | null; chauffe: Chauffe | null; ombre: boolean }
+export interface Depart { calib: { finesse: number; ms: number; force: boolean; essais: [number, number][] } | null; chauffe: Chauffe | null; ombre: boolean }
 let depart: () => Depart = () => ({ calib: null, chauffe: null, ombre: true });
 export function brancherRapport(f: () => Depart): void { depart = f; }
 const s1 = (ms: number) => (ms / 1000).toFixed(1) + ' s';
@@ -17,6 +17,8 @@ const s1 = (ms: number) => (ms / 1000).toFixed(1) + ' s';
 const images: [number, number][] = [];
 let prec = 0;
 export function noterImage(now: number, enJeu: boolean): void {
+  // rapport ouvert : ses images ne sont pas celles du jeu
+  if (rapportOuvert()) { prec = 0; return; }
   if (enJeu && prec && !document.hidden) images.push([now, now - prec]);
   prec = now;
   while (images.length && now - images[0][0] > GARDE_S * 1000) images.shift();
@@ -32,8 +34,10 @@ function noterHd(): void {
   if (h.etat !== 'repos' && t !== dernierHd) { dernierHd = t; changements.push(`${s1(performance.now())} photos ${t}`); }
 }
 window.setInterval(noterHd, 1000);
+// le temps passé onglet caché n'est pas une image
+document.addEventListener('visibilitychange', () => { prec = 0; });
 const erreurs: string[] = [];
-const noterErreur = (m: string) => { if (erreurs.length < 8) erreurs.push(m.slice(0, 160)); };
+const noterErreur = (m: string) => { if (erreurs.length < 8) erreurs.push(m.replace(/\b(?:https?|wss?|file|blob|data):\S+/g, '[adresse]').slice(0, 160)); };
 window.addEventListener('error', e => noterErreur(String(e.message)));
 window.addEventListener('unhandledrejection', e => noterErreur(String(e.reason)));
 
@@ -71,7 +75,7 @@ export function rapport(): string {
     navigator.userAgent,
     `écran ${screen.width}x${screen.height}, fenêtre ${innerWidth}x${innerHeight}, dpr ${devicePixelRatio}, finesse max ${PR_MAX}, ASTC ${renderer.extensions.has('WEBGL_compressed_texture_astc') ? 'oui' : 'non'}`,
     `finesse maintenant x${pixelRatio.toFixed(3)} (${renderer.domElement.width}x${renderer.domElement.height})`,
-    c ? `calibrage : x${c.finesse} en ${c.ms} ms${c.bride ? `, page bridée à ${Math.round(c.bride)} i/s` : ''}${c.inutile ? ', baisser ne gagne rien' : ''} ; essais (finesse:i/s) ${c.essais.map(e => e.join(':')).join(' ')}` : 'calibrage : aucun (départ sans attendre)',
+    c ? `calibrage : x${c.finesse} en ${c.ms} ms${c.force ? ' (départ forcé après 10 s)' : ''} ; essais (finesse:i/s) ${c.essais.map(e => e.join(':')).join(' ')}` : 'calibrage : aucun (départ sans attendre)',
     `changements :\n  ${changements.join('\n  ') || 'aucun'}`,
     `cadence : ${cadence()}`,
     `dessins ${i.render.calls}, triangles ${i.render.triangles}, textures ${i.memory.textures}, géométries ${i.memory.geometries}, programmes ${i.programs?.length ?? '?'}`,
@@ -84,6 +88,7 @@ export function rapport(): string {
 }
 
 let panneau: HTMLDivElement | null = null, texte: HTMLTextAreaElement;
+export function rapportOuvert(): boolean { return !!panneau && panneau.style.display !== 'none'; }
 function copier(bouton: HTMLButtonElement): void {
   const fait = (ok: boolean) => { bouton.textContent = ok ? 'COPIÉ' : 'SÉLECTIONNE LE TEXTE ET COPIE'; };
   // repli (presse-papiers refusé dans un cadre isolé) : la zone est sélectionnée puis copiée à l'ancienne
@@ -109,14 +114,18 @@ function ouvrir(): void {
   texte.value = rapport(); panneau.style.display = 'flex';
   (panneau.querySelector('button') as HTMLButtonElement).textContent = 'COPIER LE RAPPORT';
 }
-// Écouté au document : le compteur est sous la zone du joystick et ne prend pas les touchers (aucune mise en page changée)
-function appuiLong(cibles: HTMLElement[]): void {
-  let t = 0, x = 0, y = 0;
-  const lacher = () => clearTimeout(t);
+// Cinq touchers rapides : un pouce qui marche glisse ou reste posé, il ne tape pas cinq fois. Écouté au document : le compteur est
+// sous la zone du joystick et ne prend pas les touchers (aucune mise en page changée).
+function touchers(cibles: HTMLElement[]): void {
+  let instants: number[] = [], x = 0, y = 0;
   const dedans = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
-  document.addEventListener('pointerdown', ev => { lacher(); x = ev.clientX; y = ev.clientY; if (cibles.some(dedans)) t = window.setTimeout(ouvrir, APPUI_MS); }, true);
-  document.addEventListener('pointermove', ev => { if (Math.hypot(ev.clientX - x, ev.clientY - y) > 12) lacher(); }, true);
-  for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, lacher, true);
+  document.addEventListener('pointerdown', ev => { x = ev.clientX; y = ev.clientY; }, true);
+  document.addEventListener('pointerup', ev => {
+    // un glissé n'est pas un toucher
+    if (Math.hypot(ev.clientX - x, ev.clientY - y) > 12 || !cibles.some(dedans)) { instants = []; return; }
+    const t = performance.now(); instants = [...instants.filter(i => t - i < TOUCHERS_MS), t];
+    if (instants.length >= TOUCHERS) { instants = []; ouvrir(); }
+  }, true);
 }
 // le titre de l'écran d'accueil (avant la partie), le compteur de pièces (en jeu : l'écran d'accueil caché n'a plus de boîte)
-appuiLong([el('coins'), document.querySelector('#start h1') as HTMLElement]);
+touchers([el('coins'), document.querySelector('#start h1') as HTMLElement]);

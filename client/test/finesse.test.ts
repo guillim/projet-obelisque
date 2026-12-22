@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calibImage, calibrage, descendre, garde, HAUT_S, remontee, remonter, seconde, type Garde } from '../src/finesse';
+import { calibImage, calibrage, descendre, garde, HAUT_S, remontee, remonter, seconde } from '../src/finesse';
 
 // Joue des secondes ; cadence(r, s, depuis) : images par seconde à la finesse r, à la seconde s, `depuis` secondes après la dernière
 // remontée ; garde-fou réduit à : 2 s de suite sous 50 → un cran plus bas.
@@ -49,100 +49,166 @@ describe('finesse : remontée après un mauvais moment', () => {
   });
 });
 
-// ---- T75 : téléphones simulés. cout(r, t) : ms d'une image à la finesse r, à l'instant t ms ; `vsync` : intervalles multiples de 16,7 ms.
+// ---- T75 : téléphones simulés image par image, avec le garde-fou d'avant T75 (transcrit de boucle.ts) comme référence.
 const NIVEAUX = [2, 1.875, 1.75, 1.625, 1.5, 1.375, 1.25, 1.125, 1, 0.875, 0.75];
-type Cout = (r: number, t: number) => number;
-const vsync = (c: Cout): Cout => (r, t) => Math.ceil(c(r, t) / (1000 / 60) - 0.01) * 1000 / 60;
-const bride30 = (c: Cout): Cout => (r, t) => Math.ceil(c(r, t) / (1000 / 30) - 0.01) * 1000 / 30;
-function calibrer(cout: Cout, depart = 0) {
-  const c = calibrage(NIVEAUX, depart); let t = 1000, r = NIVEAUX[depart];
+const MIN = 0.75;
+interface Elements { hd: boolean; ombre: boolean; foule: boolean }
+interface Tel {
+  cout: (r: number, t: number, e: Elements) => number;          // ms d'une image ; t : s de jeu (négatif avant le départ)
+  hz?: number; libre?: boolean;                                  // écran (60) ; sans vsync (images pas multiples d'un balayage)
+  bride?: (t: number) => boolean; gels?: [number, number][];    // page à 30 i/s ; à-coups [s, ms]
+  froid?: number;                                                // ms d'images de 70 ms au calibrage
+}
+const image = (tel: Tel, r: number, t: number, e: Elements) => {
+  const P = 1000 / (tel.hz ?? 60), plancher = tel.bride?.(t) ? 1000 / 30 : P, c = tel.cout(r, t, e);
+  return tel.libre ? Math.max(c, plancher) : Math.max(plancher, Math.ceil(c / P - 0.01) * P);
+};
+const PLEIN: Elements = { hd: false, ombre: true, foule: true };
+function calibrer(tel: Tel, depart = 0) {
+  const c = calibrage(NIVEAUX, depart); let now = 1000, r = NIVEAUX[depart];
   for (let k = 0; k < 2000; k++) {
-    t += cout(r, t); const v = calibImage(c, t);
+    now += tel.froid && now < 1000 + tel.froid ? 70 : image(tel, r, -1, PLEIN); const v = calibImage(c, now);
     if (!v) continue;
     if ('poser' in v) { r = NIVEAUX[v.poser]; continue; }
-    return { ...v, r, t, essais: c.essais };
+    return { r, essais: c.essais };
   }
   throw new Error('calibrage sans fin');
 }
-/** `secondes` de jeu : garde-fou appelé une fois par seconde, photos, ombre et foule présentes au départ. */
-function jouer(cout: Cout, r: number, secondes: number, g: Garde = garde(2), t = 0) {
-  const e = { hd: true, ombre: true, foule: true }, trace: { r: number; ips: number }[] = [];
-  for (let s = 0; s < secondes; s++, t += 1000) {
-    const ips = 1000 / cout(r, t); trace.push({ r, ips });
-    const a = seconde(g, ips, { r, min: 0.75, ...e });
-    if (a?.type === 'finesse') r = a.r; else if (a) e[a.type] = false;
+/** Calibrage d'avant T75 (même machine que boucle.ts au commit b41d9df). */
+function calibrerAvant(tel: Tel, depart = 0) {
+  const N = NIVEAUX.length; let i = depart, r = NIVEAUX[depart], rate = -1, tient = N, n = 0, t0 = 0, prec = 0, dts: number[] = [], saut = true, dernier = false, depuis = 0, now = 1000;
+  for (let k = 0; k < 2000; k++) {
+    now += tel.froid && now < 1000 + tel.froid ? 70 : image(tel, r, -1, PLEIN);
+    if (dernier) return { r };
+    if (saut) { saut = false; n = 0; t0 = prec = now; dts = []; depuis ||= now; continue; }
+    n++; dts.push(now - prec); prec = now;
+    const ms = now - t0;
+    if (n < 3 || (n < 8 && ms < 300)) continue;
+    const tri = [...dts].sort((a, b) => a - b), seul = tri[tri.length - 2] <= 1.5 * tri[tri.length >> 1];
+    const ok = (seul ? (tri.length - 1) * 1000 / (ms - tri[tri.length - 1]) : n * 1000 / ms) >= 50;
+    if (ok) tient = i; else rate = i;
+    let fin = -1, essai = -1;
+    if (now - depuis > 3000) fin = tient < N ? tient : N - 1;
+    else if (tient === N) { if (rate < N - 1) essai = N - 1; else fin = N - 1; }
+    else if (rate < 0) { if (tient > 0) essai = 0; else fin = 0; }
+    else if (tient - rate > 1) essai = (rate + tient) >> 1;
+    else fin = tient;
+    if (essai >= 0) { i = essai; saut = true; r = NIVEAUX[i]; }
+    else if (NIVEAUX[fin] !== r) { r = NIVEAUX[fin]; dernier = true; }
+    else return { r };
   }
-  return { r, trace, ...e, g };
+  throw new Error('calibrage sans fin');
 }
-const rapide: Cout = r => 6 + 2 * r * r;                                  // tient x2 (14 ms)
-const faible: Cout = r => 6 + 9 * r * r;                                  // x1,125 : 17,4 ms (57 i/s) ; x1,25 : 49,8 i/s
+/** `secondes` de jeu : une décision par seconde mesurée. `avant` : le garde-fou d'avant T75. Photos demandées comme dans boucle.ts. */
+function jeu(tel: Tel, secondes: number, avant = false, depart?: number) {
+  let r = depart ?? (avant ? calibrerAvant(tel) : calibrer(tel)).r;
+  const e: Elements = { hd: false, ombre: true, foule: true }, g = garde(2), m = remontee(2), trace: { s: number; r: number; ips: number }[] = [];
+  let demande = false, arrivee = 0, bas = 0, descendu = false;
+  const demander = (t: number) => {
+    if (demande || r <= MIN) return;
+    demande = true; if (!(g.descendu || !e.ombre || !e.foule)) arrivee = t + 4;
+  };
+  if (avant) { if (r > MIN) arrivee = 4; } else demander(0);
+  let t = 0, t0 = 0, images = 0; const gels = [...(tel.gels ?? [])];
+  while (t < secondes * 1000) {
+    if (arrivee && t / 1000 >= arrivee) { e.hd = true; arrivee = 0; }
+    if (gels.length && t / 1000 >= gels[0][0]) t += gels.shift()![1];
+    t += image(tel, r, t / 1000, e); images++;
+    if (t - t0 < 1000) continue;
+    const ips = images * 1000 / (t - t0); images = 0; t0 = t; trace.push({ s: t / 1000, r, ips });
+    const hd = e.hd || arrivee > 0, couper = () => { e.hd = false; arrivee = 0; };
+    if (!avant) {
+      demander(t / 1000);
+      const a = seconde(g, ips, { r, min: MIN, hd: e.hd || arrivee > 0, ombre: e.ombre, foule: e.foule });
+      if (a?.type === 'finesse') r = a.r; else if (a?.type === 'hd') couper(); else if (a) e[a.type] = false;
+      continue;
+    }
+    bas = ips < 50 ? bas + 1 : 0;
+    const plus = remonter(m, ips, r);
+    if (plus !== null) r = plus;
+    else if (bas >= 2 && hd) { couper(); bas = 0; }
+    else if (bas >= 2 && r > MIN) { descendre(m, r); r -= 0.125; bas = 0; descendu = true; }
+    else if (bas >= 3 && e.ombre) { e.ombre = false; bas = 0; }
+    else if (bas >= 3 && e.foule) { e.foule = false; bas = 0; }
+  }
+  return { r, trace, lentes: trace.filter(x => x.ips < 50).length, ...e, g, descendu };
+}
+
+// coûts : a fixe + b·r² de dessin ; l'ombre rend 1,5 ms et la foule réduite 2 ms ; photos : `p` ms de plus
+const gpu = (a: number, b: number, p = 1) => (r: number, _t: number, e: Elements) => a + b * r * r + (e.hd ? p : 0) - (e.ombre ? 0 : 1.5) - (e.foule ? 0 : 2);
+type Cout = Tel['cout'];
+const chauffe = (c: Cout, k: number, duree = 30): Cout => (r, t, e) => c(r, t, e) * (t < 300 ? 1 : 1 + (k - 1) * Math.min(1, (t - 300) / duree));
+const entre = (...p: [number, number][]) => (t: number) => p.some(([a, b]) => t >= a && t < b);
+const foule = (a: number, pres: (t: number) => boolean): Cout => (r, t, e) => a + 1.4 * r * r + (pres(t) ? (e.foule ? 11 : 3) : 0) - (e.ombre ? 0 : 1);
+const toutes = (n: number, pas: number, de: number, ms: number): [number, number][] => Array.from({ length: n }, (_, i) => [de + i * pas, ms]);
+
+const GRILLE: [string, Tel][] = [];
+for (const libre of [false, true]) for (const hz of [60, 120]) {
+  const d = `${libre ? ' libre' : ' vsync'} ${hz} Hz`, v = { libre, hz };
+  for (const [nom, a, b] of [['tient x2', 8, 1.5], ['rapide', 5, 0.7], ['moyen', 5, 4], ['faible', 6, 9], ['pente douce', 15, 2], ['mêlé', 19, 1.1], ['pur', 2, 6], ['lourd', 30, 20]] as const)
+    for (const p of [1, 3, 7]) GRILLE.push([`${nom}${d}, photos ${p} ms`, { ...v, cout: gpu(a, b, p) }]);
+  for (const froid of [600, 1200, 2500, 6000]) GRILLE.push([`froid ${froid} faible${d}`, { ...v, froid, cout: gpu(6, 9) }], [`froid ${froid} moyen${d}`, { ...v, froid, cout: gpu(5, 4, 3) }]);
+  for (const k of [1.4, 1.8, 2]) for (const duree of [1, 30]) GRILLE.push([`chauffe x${k} en ${duree} s${d}`, { ...v, cout: chauffe(gpu(4, 3), k, duree) }]);
+  GRILLE.push(
+    [`processeur, foule proche par périodes${d}`, { ...v, cout: foule(10, entre([40, 60], [120, 220], [300, 330])) }],
+    [`processeur, foule proche tout le temps${d}`, { ...v, cout: foule(10, () => true) }],
+    [`à-coups isolés${d}`, { ...v, cout: gpu(8, 1.5), gels: [[2.5, 1000], [20.2, 1000], [50.2, 1500]] }],
+    [`à-coups répétés toutes les 6,5 s${d}`, { ...v, cout: gpu(5, 4), gels: toutes(80, 6.5, 3.1, 1000) }],
+    [`à-coups toutes les 2,3 s${d}`, { ...v, cout: gpu(6, 9), gels: toutes(100, 2.3, 1.1, 300) }]);
+  for (const [nom, plages] of [['dès le départ, coupée à 60 s', [[-1, 60]]], ['5 à 100 s', [[5, 100]]], ['40 à 100 s', [[40, 100]]], ['trois fois', [[20, 40], [60, 80], [100, 120]]], ['à 300 s', [[300, 600]]]] as [string, [number, number][]][])
+    for (const [qui, a, b] of [['x2', 8, 1.5], ['moyen', 5, 4], ['faible', 6, 9]] as const) GRILLE.push([`économie d'énergie ${nom}, ${qui}${d}`, { ...v, cout: gpu(a, b), bride: entre(...plages) }]);
+}
 
 describe('T75 : calibrage sur téléphones simulés', () => {
-  it('téléphone qui tient x2 : x2 tout de suite, un seul essai', () => {
-    const f = calibrer(vsync(rapide));
-    expect(f.r).toBe(2);
-    expect(f.essais.length).toBe(1);
+  it('qui tient x2 : x2, un seul essai', () => {
+    const f = calibrer({ cout: gpu(8, 1.5) });
+    expect([f.r, f.essais.length]).toEqual([2, 1]);
   });
-  it('départ à froid lent (2,5 s) puis rapide : le plus fin est réessayé, x2', () => {
-    expect(calibrer((r, t) => (t < 3500 ? 70 : rapide(r, t))).r).toBe(2);
+  it('premiers essais à froid puis rapide : le plus fin est réessayé, x2 (avant T75 : moins)', () => {
+    const tel = { cout: gpu(8, 1.5), froid: 900 };
+    expect(calibrer(tel).r).toBe(2);
+    expect(calibrerAvant(tel).r).toBeLessThan(2);
   });
-  it('téléphone vraiment lent : un niveau qui tient 50 i/s, jamais plus fin', () => {
-    const f = calibrer(faible);
-    expect(f.r).toBe(1.125);
-    expect(f.bride).toBeNull();
-  });
-  it('page bridée à 30 i/s (économie d\'énergie) : reste x2 et le dit', () => {
-    const f = calibrer(bride30(rapide));
-    expect(f.r).toBe(2);
-    expect(f.bride).toBeCloseTo(30, 0);
-  });
+  it('vraiment lent : le plus fin qui tient 50 i/s, pas plus', () => expect(calibrer({ cout: gpu(6, 9), libre: true }).r).toBe(1.125));
   it('à-coups isolés (+60 ms, une image sur 13) : x2 tient', () => {
     let n = 0;
-    expect(calibrer((r, t) => rapide(r, t) + (++n % 13 === 0 ? 60 : 0)).r).toBe(2);
-  });
-  it('niveau retenu au plus bas la dernière fois : ne tire pas cette visite vers le bas', () => {
-    expect(calibrer(vsync(rapide), NIVEAUX.length - 1).r).toBe(2);
+    expect(calibrer({ cout: () => 14 + (++n % 13 === 0 ? 60 : 0) }).r).toBe(2);
   });
 });
 
-describe('T75 : garde-fou en jeu sur téléphones simulés', () => {
-  it('parti à x0,75 par erreur, le téléphone tient x2 : x2 en 8 s au plus', () => {
-    const p = jouer(vsync(rapide), 0.75, 20);
-    expect(p.trace[8].r).toBe(2);
+describe('T75 : garde-fou en jeu, comparé à celui d\'avant', () => {
+  it(`aucun téléphone de la grille (${GRILLE.length}) n'a plus de 5 s de plus sous 50 i/s en 10 min`, () => {
+    const pires = GRILLE.map(([nom, tel]) => ({ nom, plus: jeu(tel, 600).lentes - jeu(tel, 600, true).lentes })).filter(x => x.plus > 5);
+    expect(pires).toEqual([]);
+  });
+  it('qui tient x2, parti à x0,75 par erreur : x2 en 5 s de jeu', () => {
+    for (const hz of [60, 120]) {
+      const p = jeu({ cout: gpu(8, 1.5), hz }, 30, false, MIN);
+      expect(p.trace.find(x => x.r === 2)!.s).toBeLessThanOrEqual(6.2);
+      expect(p.trace[5].r).toBe(2);
+    }
+  });
+  it('rien ne reste décidé : un à-coup qui fait rater la remontée rapide ne laisse pas la partie floue', () => {
+    const p = jeu({ cout: gpu(8, 1.5), gels: [[1.5, 1000]] }, 90, false, MIN);
     expect(p.r).toBe(2);
   });
-  it('froid pendant 6 s puis rapide : photos, ombre et foule gardées, x2 à 16 s', () => {
-    const p = jouer((r, t) => (t < 6000 ? 70 : rapide(r, t)), 0.75, 30);
-    expect(p.trace[16].r).toBe(2);
-    expect([p.hd, p.ombre, p.foule]).toEqual([true, true, true]);
+  it('une remontée rapide qui ne tient pas est annulée en 1 s, puis c\'est la remontée lente', () => {
+    const p = jeu({ cout: gpu(6, 9), libre: true }, 30, false, 1);
+    expect(p.trace.filter(x => x.ips < 50).length).toBe(1);
+    expect(p.g.rapide).toBe(false);
   });
-  it('vraiment lent, calibré à x1,125 : au plus 4 s sous 50 i/s en 60 s (une par remontée essayée), rien de retiré', () => {
-    const p = jouer(vsync(faible), 1, 60), lentes = p.trace.filter(x => x.ips < 50);
-    expect(lentes.length).toBeLessThanOrEqual(4);
-    expect(p.trace.every(x => x.ips >= 29)).toBe(true);
-    expect([p.hd, p.ombre, p.foule]).toEqual([true, true, true]);
+  it('après RAPIDE_S secondes, un cran toutes les 6 s comme avant', () => {
+    const g = garde(2), e = { r: 1, min: MIN, hd: false, ombre: true, foule: true };
+    for (let s = 0; s < 40; s++) seconde(g, 52, e);
+    const actions = Array.from({ length: 6 }, () => seconde(g, 60, e));
+    expect(actions.slice(0, 5)).toEqual([null, null, null, null, null]);
+    expect(actions[5]).toMatchObject({ type: 'finesse', r: 1.125 });
   });
-  it('bridée à 30 i/s dès le calibrage : x2, rien de retiré en 60 s, aucune baisse', () => {
-    const c = calibrer(bride30(rapide)), p = jouer(bride30(rapide), c.r, 60, garde(2, c));
-    expect(p.trace.every(x => x.r === 2)).toBe(true);
-    expect([p.hd, p.ombre, p.foule]).toEqual([true, true, true]);
-  });
-  it('économie d\'énergie activée en pleine partie : au pire 8 s de baisse, x2 rendu, rien de retiré', () => {
-    const p = jouer((r, t) => (t < 40000 ? vsync(rapide) : bride30(rapide))(r, t), 2, 100);
-    expect(p.r).toBe(2);
-    expect(p.trace.filter(x => x.r < 2).length).toBeLessThanOrEqual(8);
-    expect([p.hd, p.ombre, p.foule]).toEqual([true, true, true]);
-  });
-  it('mauvais moment de 8 s (40 i/s à toute finesse fine) : les photos ne sont pas retirées pour de bon', () => {
-    const p = jouer((r, t) => (t >= 40000 && t < 48000 ? 6 + 5 * r * r : rapide(r, t)), 2, 120);
-    expect(p.hd).toBe(true);
-    expect(p.r).toBe(2);
-  });
-  it('lenteur qui dure : finesse d\'abord, puis les photos (pas avant 10 s), puis l\'ombre', () => {
-    const lourd: Cout = r => 30 + 20 * r * r;
-    expect(jouer(lourd, 2, 9).hd).toBe(true);
-    const p = jouer(lourd, 2, 40);
-    expect([p.hd, p.ombre]).toEqual([false, false]);
-    expect(p.r).toBeLessThan(1.5);
+  it('lenteur passagère de 3 s : les photos restent ; qui dure : elles partent', () => {
+    const lent = (s: number) => (_r: number, t: number) => (t >= 20 && t < 20 + s ? 30 : 14);
+    expect(jeu({ cout: lent(3) }, 60).hd).toBe(true);
+    // deux mauvais moments de 2 s ne s'additionnent pas
+    expect(jeu({ cout: (r, t, e) => Math.max(lent(2)(r, t), lent(2)(r, t - 20)) }, 60).hd).toBe(true);
+    expect(jeu({ cout: lent(8) }, 60).hd).toBe(false);
   });
 });

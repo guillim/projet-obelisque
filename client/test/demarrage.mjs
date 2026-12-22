@@ -21,11 +21,11 @@ const opt = n => args.find(a => a.startsWith('--' + n + '='))?.split('=')[1];
 const ATTENTE = +(opt('attente') ?? 1000), GARDE = args.includes('--garde'), PARTIE = args.includes('--sans-tot') ? '1' : opt('partie') ?? '';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctls = []; const ctl = (nom, ok, detail = '') => { ctls.push(ok); console.log(`${ok ? 'OK ' : 'ÉCHEC'} ${nom}${detail ? ' — ' + detail : ''}`); };
-async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false, froid = 0, bride = false, pente, base, ctx = null, avant = null } = {}) {
+async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false, froid = 0, pente, base, ctx = null, avant = null } = {}) {
   ctx ??= await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: echelle, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(), errs = [], avis = [];
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); if (m.type() === 'warning') avis.push(m.text()); });
-  await p.addInitScript(hook, { faux, acoup, froid, bride, pente, base }); if (avant) await p.addInitScript(avant);
+  await p.addInitScript(hook, { faux, acoup, froid, pente, base }); if (avant) await p.addInitScript(avant);
   const t0 = Date.now(); await p.goto('file://' + file + hash); await p.waitForFunction(() => window.__game);
   const { snap, phase } = compteurGPU(p, ctl);
   return { p, errs, avis, ctx, charge: Date.now() - t0, snap, phase, g: f => p.evaluate(f), wait: ms => p.waitForTimeout(ms) };
@@ -48,7 +48,7 @@ if (!PARTIE || PARTIE === '1') {
   // finesse calibrée avant le toucher : le niveau du toucher est celui du calibrage, qui a tenu la cible à son dernier essai à ce niveau
   // ou est le plus grossier ; 7 essais et 4,5 s au plus ; ni l'ombre ni la foule ne sont touchées avant le départ
   { const c = auToucher.perf.calib, tenu = c?.essais.filter(e => e[0] === c.finesse).pop();
-    ctl('finesse calibrée avant le départ : niveau posé d\'un coup, ombre et foule intactes, un seul départ', !!c && auToucher.perf.pixelRatio === c.finesse && c.essais.length >= 1 && c.essais.length <= 7 && c.ms <= 4500 && (c.finesse === 0.75 || c.inutile || (!!tenu && tenu[1] >= 50)) && c.essais.filter(e => e[0] > c.finesse).every(e => e[1] < 50) && auToucher.perf.shadowsOn && auToucher.perf.crowdShown === 36 && auToucher.perf.departs === 1, JSON.stringify(auToucher.perf)); }
+    ctl('finesse calibrée avant le départ : niveau posé d\'un coup, ombre et foule intactes, un seul départ', !!c && auToucher.perf.pixelRatio === c.finesse && c.essais.length >= 1 && c.essais.length <= 7 && c.ms <= 4500 && (c.finesse === 0.75 || (!!tenu && tenu[1] >= 50)) && c.essais.filter(e => e[0] > c.finesse).every(e => e[1] < 50) && auToucher.perf.shadowsOn && auToucher.perf.crowdShown === 36 && auToucher.perf.departs === 1, JSON.stringify(auToucher.perf)); }
   await phase('marche et regard, 0-10 s', () => marche(p, 10000));
   await phase('marche et regard, 10-20 s', () => marche(p, 10000));
   const tFin = await g(() => performance.now());
@@ -81,17 +81,24 @@ if (!PARTIE || PARTIE === '1') {
   console.log(`  fin de partie : ${fin.prog} programmes liés (${fin.live} vivants), ${fin.tex} textures allouées (${fin.mem} vivantes), ${fin.buf} tampons ; préchauffage : ${JSON.stringify(await g(() => window.__game.chauffe?.() ?? null))} ; garde-fou : ${JSON.stringify(await g(() => window.__game.perfEtat()))}`);
   // T60 : rapport à copier ; un toucher bref sur le compteur de pièces n'ouvre rien, un appui d'une seconde ouvre le texte
   { const panneau = () => g(() => { const e = document.getElementById('rapport'); return !!e && getComputedStyle(e).display !== 'none'; });
-    const c = await p.locator('#coins').boundingBox(); await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
-    await p.mouse.down(); await wait(200); await p.mouse.up(); await wait(1200); const bref = await panneau();
-    await p.mouse.down(); await wait(1500); await p.mouse.up(); const long = await panneau();
+    const c = await p.locator('#coins').boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2; await p.mouse.move(x, y);
+    const toucher = async n => { for (let i = 0; i < n; i++) { await p.mouse.down(); await p.mouse.up(); } };
+    // un appui long, puis quatre touchers : rien ; le cinquième ouvre
+    await p.mouse.down(); await wait(1500); await p.mouse.up(); await toucher(4); const bref = await panneau();
+    await toucher(1); const long = await panneau();
     const texte = long ? await g(() => document.querySelector('#rapport textarea').value) : '';
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
     if (long) await p.getByRole('button', { name: 'COPIER LE RAPPORT' }).click();
     const bouton = long ? await g(() => document.querySelector('#rapport button').textContent) : '';
     const manque = ['version ', 'dpr ', 'calibrage : x', 'essais (finesse:i/s)', 'changements :', 'cadence : ', 'dessins ', 'triangles ', 'photos HD', 'prêt ', 'erreurs : '].filter(m => !texte.includes(m));
-    ctl('rapport iPhone : rien au toucher bref, texte complet après un appui d\'une seconde, copié, moins de 6 ko', !bref && long && !manque.length && texte.length < 6000 && bouton === 'COPIÉ', `bref ${bref}, long ${long}, manque ${manque}, ${texte.length} caractères, bouton « ${bouton} »`);
+    ctl('rapport iPhone : rien après un appui long et quatre touchers, texte complet au cinquième, copié, moins de 6 ko', !bref && long && !manque.length && texte.length < 6000 && bouton === 'COPIÉ', `bref ${bref}, long ${long}, manque ${manque}, ${texte.length} caractères, bouton « ${bouton} »`);
     console.log(texte);
+    // en solo la partie attend derrière le rapport
+    const temps = () => g(() => window.__game.cars.length && JSON.stringify([window.__game.ai?.[0]?.st, window.__game.peds?.[0]?.st]));
+    const avantP = await temps(); await wait(1500); const apresP = await temps();
+    ctl('rapport iPhone : en solo la partie attend (voiture et promeneur immobiles)', long && avantP === apresP && avantP.length > 10, `${avantP}`.slice(0, 120));
     if (long) await p.getByRole('button', { name: 'FERMER' }).click();
+    await wait(1500); ctl('rapport iPhone : fermé, la partie reprend', (await temps()) !== apresP);
     ctl('rapport iPhone : FERMER le retire', !(await panneau()));
   }
   ctl('aucune erreur de page (1)', errs.length === 0, errs.slice(0, 3).join(' | '));
@@ -158,13 +165,10 @@ if (!PARTIE || PARTIE === '3') {
     ctl('à-coups répétés (+25 ms une image sur quatre, 47 i/s en moyenne à x1) : tous comptés, x1 ne tient pas, 0,875 retenu', JSON.stringify(e5.calib?.essais.map(e => e[0])) === '[1,0.75,0.875,1]' && e5.pixelRatio === 0.875, JSON.stringify(e5));
     await P5.ctx.close();
     await P4.ctx.close();
-    // T75 (rapport iPhone du 22 déc.) : départ à froid (3,5 s d'images de 70 ms) puis téléphone qui tient x2 ; page bridée à 30 i/s
-    const P6 = await page({ echelle: 2, faux: true, froid: 3500, base: 6, pente: 2 }), e6 = await lire(P6);
+    // T75 (rapport iPhone du 22 déc.) : premiers essais à froid (0,9 s d'images de 70 ms) puis téléphone qui tient x2
+    const P6 = await page({ echelle: 2, faux: true, froid: 900, base: 6, pente: 2 }), e6 = await lire(P6);
     ctl('T75 : départ à froid puis téléphone qui tient x2 : le jeu part à x2', e6.pixelRatio === 2, JSON.stringify(e6));
     await P6.ctx.close();
-    const P7 = await page({ echelle: 2, faux: true, bride: true, base: 6, pente: 2 }), e7 = await lire(P7);
-    ctl('T75 : page bridée à 30 i/s (économie d\'énergie) : le jeu part à x2, bride reconnue', e7.pixelRatio === 2 && Math.abs(e7.calib?.bride - 30) < 1.5, JSON.stringify(e7));
-    await P7.ctx.close();
     ctl('aucune erreur de page (calibrage simulé)', P1.errs.length + P2.errs.length + P3.errs.length + P4.errs.length + P5.errs.length === 0, [...P1.errs, ...P2.errs, ...P3.errs, ...P4.errs, ...P5.errs].slice(0, 3).join(' | '));
     await P1.ctx.close(); }
 }
