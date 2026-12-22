@@ -127,9 +127,7 @@ export function balusterPanels(len: number, y0: number, y1: number): THREE.Buffe
   return p;
 }
 
-// ---------- Arbres d'été (T36) : tronc et trois charpentières en bois, feuillage en couronne opaque ----------
-// Le bois ne garde que ce qui dépasse sous la couronne (~24 triangles) ; le feuillage est un volume opaque éclairé par le soleil :
-// pas de carte à alpha (leur remplissage coûtait cher en décembre), une texture de feuilles et l'ombre du cœur par sommet.
+// ---------- Arbres d'été (T36) : le bois (tronc et charpentières). Le feuillage (T80) est dans `decor/feuillage.ts`. ----------
 
 function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides: number): THREE.BufferGeometry {
   const d = b.clone().sub(a), L = d.length();
@@ -137,58 +135,30 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides:
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z);
   return g;
 }
-/** Platane : tronc et 3 charpentières droites qui entrent dans la couronne. Couleur par sommet selon la hauteur : pied sombre
- *  et verdi, écorce gris-brun, bois plus sombre vers le haut (à l'ombre du feuillage). */
-export function treeWood(): THREE.BufferGeometry {
+/** Platane, bois. Loin (`pres` faux) : tronc à 4 pans et 3 charpentières droites qui entrent dans la couronne (26 triangles).
+ *  Près (T80) : tronc à 7 pans évasé au pied, 4 charpentières coudées et 4 branches qui montent dans les lobes (114 triangles).
+ *  Couleur par sommet selon la hauteur : pied sombre et verdi, écorce gris-brun, bois plus sombre vers le haut (à l'ombre du feuillage). */
+export function treeWood(pres = false): THREE.BufferGeometry {
   const r = rng(77), parts: THREE.BufferGeometry[] = [];
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const top = V(0.08, 3.2, 0);
-  parts.push(limb(V(0, 0, 0), top, 0.3, 0.2, 5));
+  if (pres) { parts.push(limb(V(0, 0, 0), V(0.02, 0.55, 0), 0.43, 0.3, 7), limb(V(0.02, 0.55, 0), top, 0.3, 0.21, 7)); }
+  else parts.push(limb(V(0, 0, 0), top, 0.3, 0.2, 4));
   for (let i = 0; i < 3; i++) {
-    const a = i * Math.PI * 2 / 3 + 0.4 + r() * 0.5, d = 2.2 + r() * 1.0;
-    parts.push(limb(top, V(top.x + Math.cos(a) * d, top.y + 3.4 + r() * 1.2, top.z + Math.sin(a) * d), 0.15, 0.06, 3));
+    const a = i * Math.PI * 2 / 3 + 0.4 + r() * 0.5, d = 2.2 + r() * 1.0, fin = V(top.x + Math.cos(a) * d, top.y + 3.4 + r() * 1.2, top.z + Math.sin(a) * d);
+    if (!pres) { parts.push(limb(top, fin, 0.15, 0.06, 3)); continue; }
+    // coude : la charpentière part presque à l'horizontale puis se redresse ; une branche la quitte au coude
+    const mi = V(top.x + Math.cos(a) * d * 0.62, top.y + 1.25 + r() * 0.3, top.z + Math.sin(a) * d * 0.62), b = a + (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.4);
+    parts.push(limb(top, mi, 0.17, 0.11, 4), limb(mi, fin, 0.11, 0.045, 4), limb(mi, V(mi.x + Math.cos(b) * 1.9, mi.y + 2.1 + r() * 0.8, mi.z + Math.sin(b) * 1.9), 0.07, 0.03, 3));
   }
+  if (pres) { const m = V(0.05, 2.5, 0);
+    parts.push(limb(m, V(0.5, 4.6, -0.4), 0.16, 0.1, 4), limb(V(0.5, 4.6, -0.4), V(0.3, 8.6, 0.2), 0.1, 0.04, 4), limb(V(0.5, 4.6, -0.4), V(-1.6, 6.6, -1.5), 0.06, 0.03, 3)); }
   return mergeGeometries(parts.map(g => {
     g.deleteAttribute('uv'); const p = g.attributes.position, arr = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 1.2 ? 0.62 + 0.38 * y / 1.2 : Math.max(0.4, 1 - (y - 1.2) * 0.1);
       arr[i * 3] = 0.2 * k; arr[i * 3 + 1] = 0.185 * k * (y < 0.8 ? 1.06 : 1); arr[i * 3 + 2] = 0.15 * k; }   // linéaire : écorce gris-brun #7c766b
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
   }))!;
-}
-/** Couronne d'été : feuillage opaque. De près, 5 lobes bosselés (icosaèdres subdivisés une fois, 80 triangles chacun) ; `far` : un
- *  seul ellipsoïde bosselé de 48 triangles, de même encombrement (4,5 à 12,5 m de haut, ~9 m de large). Normales mêlées entre le
- *  lobe et la couronne entière (le volume se lit d'un bloc sous le soleil) ; couleur par sommet : dessous et cœur sombres, haut clair. */
-export function leafCrown(far = false): THREE.BufferGeometry {
-  const lobes: [number, number, number, number][] = far ? [[0, 8.2, 0, 4.4]] : [[0.2, 9.7, 0, 2.9], [2.2, 7.7, 0.7, 2.8], [-2.0, 8.0, 1.3, 2.7], [-0.7, 7.5, -2.3, 2.8], [1.3, 8.2, -1.7, 2.5]];
-  const h3 = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
-  const c0 = new THREE.Vector3(0, 7.4, 0), v = new THREE.Vector3(), nl = new THREE.Vector3(), nc = new THREE.Vector3();
-  return mergeGeometries(lobes.map(([cx, cy, cz, R], li) => {
-    const g: THREE.BufferGeometry = far ? new THREE.SphereGeometry(1, 8, 4) : new THREE.IcosahedronGeometry(1, 1);
-    const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, col = new Float32Array(p.count * 3), tone = 0.92 + 0.16 * h3(li, 1, 2);
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i); nl.copy(v).normalize();
-      // bosses : le même déplacement pour les sommets confondus (positions arrondies), sinon le volume s'ouvrirait
-      const k = 1 + (h3(Math.round(v.x * 50) + li * 7, Math.round(v.y * 50), Math.round(v.z * 50)) - 0.5) * (far ? 0.2 : 0.36);
-      v.multiplyScalar(R * k); v.y *= 0.86; if (v.y < -R * 0.5) v.y = -R * 0.5 + (v.y + R * 0.5) * 0.35;   // dessous aplati
-      v.x += cx; v.y += cy; v.z += cz; p.setXYZ(i, v.x, v.y, v.z);
-      nc.copy(v).sub(c0).normalize(); nl.lerp(nc, 0.45).normalize(); n.setXYZ(i, nl.x, nl.y, nl.z);
-      const t = Math.min(1, Math.max(0, (v.y - 4.8) / 6.4)), ao = (0.5 + 0.5 * t * (2 - t)) * tone;
-      col[i * 3] = 0.23 * ao; col[i * 3 + 1] = 0.4 * ao; col[i * 3 + 2] = 0.08 * ao;                       // linéaire : vert de platane en été
-      uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
-  }))!;
-}
-/** Feuillage (128 px, répété) : amas de feuilles claires et jaunies sur des creux sombres ; multiplié par la couleur du sommet. */
-export function crownTexture(): THREE.CanvasTexture {
-  const t = canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = '#c8d2ba'; g.fillRect(0, 0, w, h);
-    const r = rng(93);
-    for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h, a = r() * 3.14, rx = 3 + r() * 5, ry = rx * (0.45 + r() * 0.25), k = r();
-      g.fillStyle = k < 0.45 ? `rgba(36,54,30,${0.35 + r() * 0.35})` : k < 0.8 ? `rgba(255,255,236,${0.3 + r() * 0.4})` : `rgba(216,230,150,${0.4 + r() * 0.3})`;
-      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.beginPath(); g.ellipse(x + dx, y + dy, rx, ry, a, 0, 7); g.fill(); } }
-  });
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
 // ---------- Vent (T49) ----------
@@ -202,22 +172,20 @@ export const VENT = { value: 0 };
  *  la houle : les deux niveaux de détail bougent ensemble. `y0`, `dy` : hauteur locale où le mouvement commence et étendue ;
  *  `houle`, `fremit` : amplitudes en mètres ; `scint` : variation de teinte ; `vite` : cadence (herbe : plus nerveuse) ;
  *  `uvf` : glissement de la texture de feuilles sur le volume (les feuilles remuent sans que la masse se déforme). */
-export function ventFeuillage(mat: THREE.Material, cle: string, y0: number, dy: number, houle: number, fremit: number, scint = 0, vite = 1, uvf = 0): void {
+/** Le bloc GLSL du vent, à poser après le calcul de `mvPosition` ; `P` : nom de la position locale lue (T80 : les halos de
+ *  feuilles, dont les sommets partagent le centre de leur lobe, y passent leur position reconstituée). */
+export function ventBloc(y0: number, dy: number, houle: number, fremit: number, scint = 0, vite = 1, uvf = 0, P = 'position'): string {
   const f = (v: number) => v.toFixed(4);
-  mat.onBeforeCompile = sh => {
-    sh.uniforms.uVent = VENT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent;')
-      .replace('#include <project_vertex>', `#include <project_vertex>
-	{
+  return `	{
 	#ifdef USE_INSTANCING
 	  vec2 wp = instanceMatrix[3].xz;
 	#else
 	  vec2 wp = vec2( 0.0 );
 	#endif
-	  float hk = clamp( ( position.y - ${f(y0)} ) / ${f(dy)}, 0.0, 1.0 ), tv = uVent * ${f(vite)};
+	  float hk = clamp( ( ${P}.y - ${f(y0)} ) / ${f(dy)}, 0.0, 1.0 ), tv = uVent * ${f(vite)};
 	  float raf = 0.5 + 0.5 * sin( uVent * 0.57 - wp.x * 0.05 + wp.y * 0.021 );
 	  float bal = sin( tv * 1.25 + wp.x * 0.37 + wp.y * 0.53 ), bal2 = sin( tv * 0.83 + wp.x * 0.61 - wp.y * 0.29 );
-	  float fr = sin( tv * 3.1 + position.x * 1.7 + position.z * 2.1 + position.y * 1.3 + wp.x * 1.3 ), fr2 = sin( tv * 2.3 - position.x * 1.1 + position.z * 1.9 + wp.y * 1.7 );
+	  float fr = sin( tv * 3.1 + ${P}.x * 1.7 + ${P}.z * 2.1 + ${P}.y * 1.3 + wp.x * 1.3 ), fr2 = sin( tv * 2.3 - ${P}.x * 1.1 + ${P}.z * 1.9 + wp.y * 1.7 );
 	  float pl = hk * ( 0.4 + 0.6 * hk ), fm = ${f(fremit)} * ( 0.35 + 0.65 * raf ) * hk;
 	  vec3 dv = vec3( pl * ${f(houle)} * ( 0.25 + raf * ( 0.55 + 0.4 * bal ) ) + fm * fr, fm * 0.7 * fr2, pl * ${f(houle)} * 0.4 * bal2 + fm * fr2 );
 	  mvPosition.xyz += mat3( viewMatrix ) * dv; gl_Position = projectionMatrix * mvPosition;
@@ -227,7 +195,13 @@ export function ventFeuillage(mat: THREE.Material, cle: string, y0: number, dy: 
 	#ifdef USE_MAP
 	  vMapUv += ${f(uvf)} * ( 0.4 + 0.6 * raf ) * vec2( fr, fr2 );
 	#endif
-	}`);
+	}`;
+}
+export function ventFeuillage(mat: THREE.Material, cle: string, y0: number, dy: number, houle: number, fremit: number, scint = 0, vite = 1, uvf = 0): void {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uVent = VENT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n' + ventBloc(y0, dy, houle, fremit, scint, vite, uvf));
   };
   mat.customProgramCacheKey = () => cle;
 }

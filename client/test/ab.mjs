@@ -38,6 +38,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T45 : là où l'occlusion de contact remplit le plus l'écran : rangée de bornes et pied du palais (caméra de jeu), pied de bassin et de mur plein cadre
   // T46 : les jardins derrière la grille ouest plein cadre (caméra de jeu face à la grille), la demi-place est près du départ
   'g-jardin': [-103, 70, 3.0], 'g-place': [30, -60, 0.4],
+  // T80 : le bord des jardins de la preuve (test/t80.mjs), 25 arbres détaillés dont les halos de feuilles couvrent le haut de l'image
+  't80-jardin': [-90, 62, 2.9],
   // T67 : débris de trois épaves (448 éclats et 18 pièces) au repos à 7 m devant la caméra de jeu, particules éteintes ;
   // une seule épave 0,5 s après le choc, boule de feu comprise. Sur une page d'avant T67 (sans `chocFx`), la vue est nue.
   // Après la mesure l'horloge avance de 2 min : plus aucun débris en vie pour les vues suivantes.
