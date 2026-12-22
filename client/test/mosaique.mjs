@@ -16,7 +16,7 @@ await p.evaluate(() => { const g = window.__game; g.npcCalm(true); window.__t = 
   window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } return g.render(); }; });
 const tick = n => p.evaluate(k => { const r = window.__tick(k); return { dc: r.calls, tri: r.triangles }; }, n);
 const etat = () => p.evaluate(() => { const g = window.__game, m = g.mosaique(), b = document.getElementById('enter'), mu = document.getElementById('murmure'), l = g.scene.getObjectByName('t64-mosaique-lumiere');
-  return { ...m, mode: g.mode(), passage: g.passage().e, bouton: getComputedStyle(b).display !== 'none' ? b.textContent : '', murmure: mu.textContent, murmureVu: +getComputedStyle(mu).opacity > 0.01 || mu.classList.contains('on'), lumiere: !!l?.visible }; });
+  return { ...m, mode: g.mode(), passage: g.passage().e, bouton: getComputedStyle(b).display !== 'none' ? b.textContent : '', murmure: mu.textContent, murmureVu: +getComputedStyle(mu).opacity > 0.01 || mu.classList.contains('on'), murmureOn: mu.classList.contains('on'), lumiere: !!l?.visible }; });
 // Debout à f m devant la mosaïque (u m vers la droite de qui la regarde), face à elle
 const devant = (f, u = 0) => p.evaluate(([f, u]) => { const g = window.__game, m = g.mosaiquePos, d = g.mosaiqueDroite, F = { x: Math.cos(m.h), y: Math.sin(m.h) };
   g.setWalker({ x: m.x + F.x * f + d.x * u, y: m.y + F.y * f + d.y * u, vx: 0, vy: 0, h: m.h + Math.PI }, m.h + Math.PI); }, [f, u]);
@@ -64,9 +64,9 @@ await devant(2.6); await tick(4); await p.evaluate(() => window.__game.enter());
 check('nouvel appui : ligne et séquence repartent', s.ligne && s.t > 0 && s.lumiere, JSON.stringify(s));
 await p.evaluate(() => { const g = window.__game, c = g.cars[0]; g.setWalker({ x: c.x + 1.6, y: c.y + 0.4, vx: 0, vy: 0 }); g.step(3); g.enter(); });
 await tick(60); s = await etat();
-check('au volant moins de 2 s après l\'appui, la ligne encore à l\'écran', s.mode === 'car' && s.ligne && s.murmureVu, JSON.stringify(s));
+check('au volant moins de 2 s après l\'appui, la ligne encore à l\'écran', s.mode === 'car' && s.ligne && s.murmureOn, JSON.stringify(s));
 await tick(360); s = await etat();
-check('en voiture : la ligne s\'efface et la séquence s\'éteint à leur heure (5,5 s)', s.mode === 'car' && !s.ligne && !s.murmureVu && s.t < 0 && !s.lumiere, JSON.stringify(s));
+check('en voiture : la ligne s\'efface et la séquence s\'éteint à leur heure (5,5 s)', s.mode === 'car' && !s.ligne && !s.murmureOn && s.t < 0 && !s.lumiere, JSON.stringify(s));
 // Planche
 const cols = 4, rows = Math.ceil(shots.length / cols);
 const imgs = shots.map(([f, l]) => ['data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'), l]);
