@@ -53,15 +53,15 @@ function ecrire(t: Float32Array, o: number, s: number, v: number, haut: number, 
   t[o + 9] = gain * (v >= va.length ? HALE : 1);
 }
 /** Tenue de chacun (pf : modèle de la foule, 0..3 ; (hx, hy) : sa place ; marcheur : il garde l'attente simple). Tirage stable par
- *  rang ; parmi trente-deux tirages on garde le premier que ne porte aucun voisin du même modèle à moins de 3 m (ni le même haut, ni les
- *  mêmes cheveux) : pas de jumeaux côte à côte aux premiers rangs. Un haut vif pour une personne sur trente-six environ. */
+ *  rang ; parmi trente-deux tirages on garde celui que portent le moins de voisins du même modèle à moins de 3 m (le même haut
+ *  compte cent fois les mêmes cheveux, et un voisin proche plus qu'un lointain) : pas de jumeaux côte à côte aux premiers rangs. Un haut vif pour une personne sur trente-six environ. */
 export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<number>, hy: ArrayLike<number>, marcheur: (i: number) => boolean): Tenues {
   const t = new Float32Array(n * TENUE), haut = new Uint32Array(n), choix = new Int16Array(n * 2), NB = BAS.length / 3;
   for (let i = 0; i < n; i++) {
     const nv = FOULE[pf[i]].variantes.length * 2; let mh = 0, mv = 0, mb = 0, pire = 1e9;
     for (let k = 0; k < 32 && pire > 0; k++) {
       const h1 = hache(i, k * 4) % NB_HAUTS, h0 = PAS_PEAU[h1] ?? h1, h = h0 === VIF ? (hache(i, k * 4 + 3) % 3 ? 3 : NB_HAUTS + hache(i, k * 4 + 3) % 3) : h0, v = hache(i, k * 4 + 1) % nv;
-      let memes = 0; for (let j = 0; j < i; j++) if (pf[j] === pf[i] && Math.hypot(hx[j] - hx[i], hy[j] - hy[i]) < 3) memes += (choix[j * 2] === h ? 100 : 0) + (choix[j * 2 + 1] === v ? 1 : 0);
+      let memes = 0; for (let j = 0; j < i; j++) { if (pf[j] !== pf[i]) continue; const d = Math.hypot(hx[j] - hx[i], hy[j] - hy[i]); if (d < 3) memes += ((choix[j * 2] === h ? 100 : 0) + (choix[j * 2 + 1] === v ? 1 : 0)) * (3 - d) * (3 - d); }
       if (memes < pire) { pire = memes; mh = h; mv = v; mb = hache(i, k * 4 + 2) % NB; }
     }
     choix[i * 2] = mh; choix[i * 2 + 1] = mv; ecrire(t, i * TENUE, pf[i], mv, mh, mb);

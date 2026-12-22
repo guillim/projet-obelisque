@@ -30,6 +30,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'f-vasque': c([4, 58.5, 1.7, 0, 64, 3.2, 45]), 'j-fontaine-nord': [5, 56.5, 2.2],
   // T39 : les vues de jeu les plus peuplées de test/densite.mjs (îlot, fontaine nord, cœur de la foule d'ambiance)
   'd-ile': [3, 30, 1.2], 'd-fontaine': [17, 47, 2.25], 'd-dense': [-6, 36, 1.5708],
+  // T78 : là où les foules remplissent le plus l'image (premier rang du concert de côté, concert de dos, amas de la foule d'ambiance à 5 m)
+  'concert-rang': [61, -70.5, -0.25], 'concert-dos': [71, -55, -1.5708], 'amas': [40.4, 22.7, 0],
   // T38 : gros plan d'une carrosserie vernie (voiture 0 garée), la Seine depuis la promenade sud
   'f-voiture': c([74.6, -51.6, 1.35, 70.1, -48, 0.72, 34]), 'f-seine': c([60, -171, 1.65, 20, -260, -3, 60]),
   // capot plein cadre ; le fleuve sur un quart de l'image depuis la hauteur d'un ballon (10 m) au-dessus du parapet sud (aucun arbre devant)

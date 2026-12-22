@@ -59,6 +59,7 @@ const STEPS = [
   { name: 't43', cmd: node('t43') },
   { name: 'concert', cmd: node('concert') },
   { name: 'densite', cmd: node('densite') },
+  { name: 'foules', cmd: node('foules') },   // T78 : corps des foules (budgets, tenues sans jumeaux voisins, maintiens, tenue gardée en sortant de la foule, seuils)
   { name: 'sol', cmd: node('sol') },
   { name: 'mobilier', cmd: node('mobilier') },
   { name: 'ouvertures', cmd: node('ouvertures') },

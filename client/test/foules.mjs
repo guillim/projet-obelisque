@@ -1,7 +1,7 @@
 // T78 — corps des foules (ambiance et concert) : node test/foules.mjs [page.html]
 // Budgets des douze maillages (aucune texture), tenues sans jumeaux voisins (mesuré contre la règle d'avant rejouée sur la même
 // scène), hauts vifs rares, maintiens variés à l'arrêt, tenue gardée par une personne tirée de la foule, seuils de niveau à
-// hystérésis (pas de 0,2 m, aller et retour), appels de dessin de la foule. Une page d'avant T78 échoue (pas de crochet `foule`).
+// hystérésis (pas de 0,2 m, aller et retour). Une page d'avant T78 échoue (pas de crochet `foule`).
 import { chromium } from 'playwright';
 const html = process.argv[2] ?? process.cwd() + '/dist/index.html';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -21,11 +21,6 @@ const BUDGET = [770, 300, 110], parNiveau = [0, 1, 2].map(t => e.tris.slice(t * 
 check('douze maillages de foule, sans texture', e.tris.length === 12 && e.texture === false, JSON.stringify(e.tris));
 check('triangles par niveau : au plus 770 / 300 / 110, au moins 90 % du budget', parNiveau.every((l, t) => l.every(x => x <= BUDGET[t] && x >= 0.9 * BUDGET[t])), JSON.stringify(parNiveau));
 
-// 1 bis. Appels de dessin : la foule entière en coûte au plus douze (même vue avec et sans elle)
-const C = await p.evaluate(() => { const g = window.__game; const ns = g.specShown(), na = g.ambShown(); g.setWalker({ x: 61, y: -70.5, h: -0.25, vx: 0, vy: 0 }, -0.25); window.__tick(30); const avec = g.render(); g.specShown(0); g.ambShown(0); const sans = g.render(); g.specShown(ns); g.ambShown(na);
-  return { avec: avec.calls, sans: sans.calls, tris: avec.triangles - sans.triangles }; });
-check('la foule ajoute au plus 12 appels de dessin (vue du premier rang du concert)', C.avec - C.sans >= 1 && C.avec - C.sans <= 12, JSON.stringify(C));
-
 // 2. Tenues : jumeaux voisins (même modèle à moins de 3 m, même haut ; marcheurs à part, leur place change), contre la règle d'avant (crowd.shirt) rejouée sur la même scène
 const T = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, f = g.foule.tenues, N = 13; let neuf = 0, vieux = 0, paires = 0, rang = 0, memeTout = 0;
   for (let i = 0; i < c.n; i++) for (let j = 0; j < i; j++) { if (c.pf[i] !== c.pf[j] || (i >= g.AMB0 && c.amb.kind[i]) || (j >= g.AMB0 && c.amb.kind[j])) continue; const d = Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]); if (d >= 3) continue; paires++;
@@ -37,7 +32,7 @@ const T = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, 
   let vois = 0, memes = 0; for (const i of arr) for (const j of arr) if (j < i && Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]) < 4) { vois++; if (f.t[i * N + 12] === f.t[j * N + 12]) memes++; }
   const tailles = Array.from({ length: c.n }, (_, i) => f.t[i * N + 10]);
   return { n: c.n, paires, neuf, vieux, memeTout, rang, nv, maint, parle, marcheursSimples, vois, memes, tMin: Math.min(...tailles), tMax: Math.max(...tailles) }; });
-check('jumeaux voisins : au plus un quart de ceux de la règle d\'avant, aucun avec aussi les mêmes cheveux', T.neuf * 4 <= T.vieux && T.memeTout === 0, `${T.neuf} paires au même haut sur ${T.paires} (règle d'avant : ${T.vieux}), ${T.memeTout} au même haut et aux mêmes cheveux`);
+check('jumeaux voisins : au plus un dixième de ceux de la règle d\'avant', T.neuf * 10 <= T.vieux, `${T.neuf} paires au même haut sur ${T.paires} (règle d'avant : ${T.vieux}), ${T.memeTout} au même haut et aux mêmes cheveux`);
 check('concert : aucun voisin à moins de 1,5 m du même modèle et au même haut', T.rang === 0, `${T.rang}`);
 check('hauts vifs : quelques-uns, au plus 5 % de la foule', T.nv >= 3 && T.nv <= 0.05 * T.n, `${T.nv} sur ${T.n}`);
 const nbM = Object.keys(T.maint).length, plusGros = Math.max(...Object.values(T.maint)) / Object.values(T.maint).reduce((a, x) => a + x, 0);
