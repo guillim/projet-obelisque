@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
 import { CABINE_DEMI as W, CABINE_H, CABINES, SECRETE } from '@shared/passage';
-import { box, colored, cyl, rng, vcSmooth, type Part } from './outils';
+import { box, colored, cyl, rng, vcFlat, type Part } from './outils';
 import type { Decor } from './contexte';
 
 const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c];   // une teinte par cabine ; la cabine du passage : turquoise
@@ -65,12 +65,14 @@ export function cabines(d: Decor): void {
     g.applyMatrix4(new THREE.Matrix4().makeRotationY(c.h)).translate(c.x, groundAt(c.x, c.y), -c.y);
     parts.push(g);
   });
-  d.add(mergeGeometries(parts)!, vcSmooth).name = 't64-cabines';
+  // vcFlat : la variante non instanciée de ce matériau existe déjà (mobilier fixe) ; vcSmooth n'est dessiné qu'en instances, et un
+  // maillage simple lui faisait lier un programme de plus au préchauffage. Des boîtes : le rendu à facettes est le même.
+  d.add(mergeGeometries(parts)!, vcFlat).name = 't64-cabines';
 
   // Porte de la cabine du passage : objet à part, pivoté autour de son gond
   const s = CABINES[SECRETE], z0 = groundAt(s.x, s.y);
   const cab = new THREE.Group(); cab.position.set(s.x, z0, -s.y); cab.rotation.y = s.h; d.scene.add(cab);
-  const gond = new THREE.Mesh(colored(porte(COQUES[SECRETE], true)), vcSmooth); gond.name = 't64-porte';
+  const gond = new THREE.Mesh(colored(porte(COQUES[SECRETE], true)), vcFlat); gond.name = 't64-porte';
   gond.position.set(W + 0.02, 0, PORTE_L / 2); cab.add(gond);
   // Lueur : fine bande sous la porte et halo au sol devant elle, couleurs de l'arc-en-ciel, additives, hors tonalité
   const lg: THREE.BufferGeometry[] = [];

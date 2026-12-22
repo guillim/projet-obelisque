@@ -1,13 +1,13 @@
 // Mosaïque de pixels, premier indice du passage secret (T64e ; disposition et image : shared/mosaique.ts). Un mur de carreaux
 // en relief : un carreau = un carré à 1,2 cm devant la dalle grise (les joints sont la dalle vue entre deux carreaux), la dalle
 // en bandes pleines par rangée de la silhouette (une arche à gradins), deux pieds d'acier sur des socles
-// de pierre. Un seul maillage à couleurs de sommets, matériau commun du mobilier (aucun programme nouveau). Plus une couche de
+// de pierre. Un seul maillage à couleurs de sommets, matériau commun du mobilier fixe (vcFlat : aucun programme nouveau). Plus une couche de
 // carreaux lumineux, additive, pour la séquence qui pointe vers les cabines : invisible au repos (aucun draw call).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt } from '@shared/world';
 import { ALLUMES, CARREAU, COLS, EPAIS, eclat, gros, LIGNES, MOSAIQUE, PAS, PIED_H, PIEDS, plein, teinte, TEINTES } from '@shared/mosaique';
-import { box, colored, vcSmooth, type Part } from './outils';
+import { box, colored, vcFlat, type Part } from './outils';
 import type { Decor } from './contexte';
 
 const JOINT = 0x5b5852, ACIER = 0x34373b, SOCLE = 0xc9c0ae;
@@ -47,12 +47,14 @@ export function mosaique(d: Decor): void {
   }
   const g = colored(p);
   g.applyMatrix4(new THREE.Matrix4().makeRotationY(MOSAIQUE.h)).translate(MOSAIQUE.x, groundAt(MOSAIQUE.x, MOSAIQUE.y), -MOSAIQUE.y);
-  d.add(g, vcSmooth).name = 't64-mosaique';
+  // vcFlat, comme les cabines : sa variante non instanciée existe déjà, aucun programme de plus (boîtes et carreaux plans)
+  d.add(g, vcFlat).name = 't64-mosaique';
 
   // Carreaux lumineux de la séquence : un chevron = un groupe de sommets dont l'alpha suit eclat()
+  // (les normales restent : avec elles, la couche partage le programme de la lueur des cabines au lieu d'en lier un autre)
   const geos: THREE.BufferGeometry[] = [], groupe: number[] = [];
   ALLUMES.forEach((tuiles, i) => tuiles.forEach(([c, r]) => {
-    const q = carre(c, r, EPAIS / 2 + 0.02, COTE + 0.01).toNonIndexed(); q.deleteAttribute('uv'); q.deleteAttribute('normal');
+    const q = carre(c, r, EPAIS / 2 + 0.02, COTE + 0.01).toNonIndexed(); q.deleteAttribute('uv');
     geos.push(q); for (let k = 0; k < q.attributes.position.count; k++) groupe.push(i);
   }));
   const lg = mergeGeometries(geos)!, n = lg.attributes.position.count, col = new Float32Array(n * 4);
