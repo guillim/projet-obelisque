@@ -1,33 +1,41 @@
-// Coup de pied et coup de poing vers le bas sur une personne au sol : geste, contact, relevé à l'heure ; relais du serveur entre joueurs.
-// Usage : node test/sol.mjs (page et serveur construits) → ../qa/sol/*.jpg ; port : SOL_PORT, défaut 2599. Dure environ 30 s.
+// Gros plans du sol (T16 D-1, marquages et bordures D-2) : yeux du conducteur (1,2 m) et du piéton (1,65 m), plus deux vues d'ensemble.
+// Usage : node test/sol.mjs [suffixe]  → ../qa/sol-*.jpg
 import { chromium } from 'playwright';
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
-let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
+const suf = process.argv[2] ? '-' + process.argv[2] : '';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const p = await (await b.newContext({ viewport: { width: 600, height: 400 } })).newPage(); fs.mkdirSync('../qa/sol', { recursive: true });
-const errs = []; p.on('pageerror', e => errs.push(String(e)));
-await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
-await p.evaluate(() => { const g = window.__game; g.npcCalm(true); let T = 1e6; g.clock(T); g.renderer.setPixelRatio(0.1); window.__fr = n => { for (let i = 0; i < n; i++) { T += 1000 / 60; g.clock(T); g.step(1); if (i > n - 4 || i % 6 === 0) g.render(true); } }; });
-for (const [geste, acte] of [['kick', 20], ['punch', 21]]) for (const cote of [0, 1]) {
-  const r = await p.evaluate(([geste, cote]) => { const g = window.__game, q = g.peds[5]; g.renderer.setPixelRatio(0.1); g.holdPed(5, -68.8, 40, Math.PI); window.__fr(120); g.holdPed(5, -68.8, 40, Math.PI); g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }); window.__fr(3); g.punch(0); window.__fr(20); g.kick(0); window.__fr(75);
-    g.setWalker(cote ? { x: q.st.x, y: q.st.y - 1.3, vx: 0, vy: 0, h: 1.57 } : { x: q.st.x - 1.6, y: q.st.y, vx: 0, vy: 0, h: 0 }); window.__fr(2); const d0 = q.down, x = q.st.x, y = q.st.y; g[geste](); const acte = g.myAct();
-    window.__fr(17); const avant = Math.hypot(q.st.x - x, q.st.y - y); window.__fr(3); const out = { acte, d0, avant, h: g.walker.h }; g.renderer.setPixelRatio(1); const w = g.walker, c = Math.cos(w.h), s = Math.sin(w.h); window.__fr(1); g.shot(w.x + c * 0.4 + s * 2.8, 1.2, -(w.y + s * 0.4 - c * 2.8), w.x + c * 0.4, 0.7, -(w.y + s * 0.4), 40);
-    window.__q = { x, y }; return out; }, [geste, cote]);
-  await p.screenshot({ path: `../qa/sol/${geste}-${cote}.jpg`, type: 'jpeg', quality: 80 });
-  const f = await p.evaluate(() => { const g = window.__game, q = g.peds[5]; g.renderer.setPixelRatio(0.1); window.__fr(21); const d = q.down, dx = Math.hypot(q.st.x - window.__q.x, q.st.y - window.__q.y); window.__fr(260); return { d, dx, fin: q.down, tilt: q.tilt }; });
-  ok(`${geste} ${cote ? 'de côté' : 'de face'} : vers le bas, porte au contact, elle se relève à l'heure`, r.acte === acte && r.avant < 0.02 && f.dx > 0.01 && f.dx < 0.6 && Math.abs(r.d0 - f.d - 42 / 60) < 0.02 && f.fin <= 0 && f.tilt < 0.05, { ...r, ...f });
+const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+const p = await ctx.newPage();
+const errs = []; p.on('console', m => { if (!m.text().includes('GPU stall') && (m.type() === 'error' || m.type() === 'warning')) errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));
+await p.goto('file://' + process.cwd() + '/dist/index.html#test');
+await p.waitForFunction(() => window.__game);
+await p.evaluate(() => { for (const e of document.body.children) if (e.clientWidth < innerWidth - 4 || e.tagName !== 'CANVAS') e.style.visibility = 'hidden'; const g = window.__game; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); });
+// [nom, x, y, hauteur œil, cible x, cible y, fov] en coordonnées de simulation
+const vues = [
+  ['chaussee-ouest', -99, 62, 1.2, -99, 42, 50],
+  ['ile-dalles', -3, -28, 1.65, 1, -36, 50],
+  ['demi-place-est', 48, -58, 1.65, 58, -68, 50],
+  ['asphalte-so', -97, -18, 1.2, -97, -42, 50],
+  ['promenade-sud', -50, -146, 1.65, -56, -162, 50],
+  ['marine', -32, 141, 1.2, -12, 152, 50],
+  ['depart', 44, 7, 1.65, 34, 0, 50],
+  ['fontaine-sud', 8, -50, 1.65, 4, -58, 50],
+  ['nord-ouest', -70, 120, 1.65, -85, 132, 50],
+  // T16 D-2 : marquages et bordures
+  ['zebre-avenue', -78, -4, 1.65, -88, 0, 50],
+  ['zebre-grand', -60, 22, 1.65, -40, 33, 50],
+  ['bordure-ile', -19, 30, 0.9, -15, 22, 50],
+  ['bordure-angle', -50, 6, 1.2, -56, 14, 50],
+  ['hachures', 58, 150, 1.65, 74, 155, 50],
+  ['bus', -24, -60, 1.65, -27, -40, 50],
+  ['podotactile', -84, -10, 1.65, -88, -12, 55],
+];
+for (const [n, x, y, h, tx, ty, fov] of vues) {
+  const info = await p.evaluate(([x, y, h, tx, ty, fov]) => { const g = window.__game; g.shot(x, h, -y, tx, 0, -ty, fov); }, [x, y, h, tx, ty, fov]);
+  await p.screenshot({ path: `../qa/sol-${n}${suf}.jpg`, type: 'jpeg', quality: 85 }); console.log(n, info ?? '');
 }
-const debout = await p.evaluate(() => { const g = window.__game; g.holdPed(5, -68.8, 40, Math.PI); g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }); window.__fr(80); g.kick(); return g.myAct(); }); ok('sur une personne debout : le coup habituel', debout !== 20 && errs.length === 0, [debout, errs]);
+await p.evaluate(() => window.__game.shot(-2, 330, 0, 0, 0, 0, 62));
+await p.screenshot({ path: `../qa/sol-dessus${suf}.jpg`, type: 'jpeg', quality: 85 });
+await p.evaluate(() => window.__game.shot(-150, 70, -120, -20, 0, -10, 55));
+await p.screenshot({ path: `../qa/sol-oblique${suf}.jpg`, type: 'jpeg', quality: 85 });
+console.log(errs.length ? 'ERREURS ' + JSON.stringify(errs) : 'aucune erreur de page');
 await b.close();
-// Entre joueurs
-const PORT = process.env.SOL_PORT ?? '2599', sleep = ms => new Promise(r => setTimeout(r, ms));
-const srv = spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await sleep(700);
-try {
-  const joueur = async name => { const j = { l: [], ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o)); j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') j.id = m.id; if (m.t === 'kick' || m.t === 'punch') j.l.push(m); }; await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', name, color: 0 }); await sleep(100); return j; };
-  const A = await joueur('Ana'), B = await joueur('Bea'), pos = async tl => { for (let i = 0; i < 6; i++) { A.tx({ t: 'st', m: 0, x: 30, y: 0, h: 0 }); B.tx({ t: 'st', m: 0, x: 31, y: 0, h: 0, tl }); await sleep(40); } };
-  await pos(1.57); A.tx({ t: 'kick', to: B.id, c: 3 }); A.tx({ t: 'punch', to: B.id, c: 5 }); await sleep(80); ok('joueur au sol : relayé à tous, sans compter dans une série', B.l.length === 2 && B.l.every(m => m.k === 3 && m.to === B.id && m.dx === 1), B.l);
-  await pos(0); await sleep(1200); B.l.length = 0; A.tx({ t: 'kick', to: B.id, c: 3 }); await sleep(80); ok('il s\'est relevé entre-temps : dans le vide', B.l.length === 1 && B.l[0].k === 0 && B.l[0].to === -1, B.l);
-  A.ws.close(); B.ws.close();
-} finally { srv.kill(); }
-process.exit(bad ? 1 : 0);

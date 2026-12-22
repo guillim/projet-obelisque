@@ -30,7 +30,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `cars-hd.ts` (detailed trim, interior and wheels of the two nearest cars, T47)
 - `cars-f1.ts` (the race car, T65)
 - `explosion.ts` (T69: every particle effect of a crash, one mesh: sparks, dust, engine smoke, fireball, wreck fire and smoke), `debris.ts` (T67: shards and pieces thrown by a crash), `jeu/explosions.ts` (T64, T66, T67: car-to-car crash, grading, blast, damage, wrecks, relay), `shared/explosion.ts` (thresholds and grading, per-pair delay, announcement rate and duplicate window, blast, damage and wrecks, contact point and struck side, yaw impulse, the hit pose `secousse`)
-- `shared/dommages.ts` (what breaks on a car, obstacles, damaged driving, bat rules), `battes.ts` (the bat mesh, one instanced draw call while a bat is held, none otherwise), `jeu/batte.ts` (bat swing, target, relay), `jeu/actions/batte.ts` (button and key)
+- `dommages.ts` (in `shared/`: what breaks on a car, obstacles, damaged driving, bat rules), `battes.ts` (the bat mesh, one instanced draw call while a bat is held, none otherwise), `jeu/batte.ts` (bat swing, target, relay), `jeu/actions/batte.ts` (button and key)
 - `effects.ts` (tyre smoke and wheel dust in one instanced mesh, skid marks)
 - `shared/car.ts` (the car model), `shared/traffic.ts` (AI cars on the lanes), `jeu/voiture.ts` (entering and leaving); parked cars and lanes are in `shared/world.ts`.
 
