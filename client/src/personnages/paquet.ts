@@ -26,7 +26,8 @@ interface Manifeste { version: string; modeles: Modele[] }
 export interface EtatProches { etat: 'repos' | 'charge' | 'actif' | 'ignore'; raison: string; modeles: string[]; recus: number; octetsGpu: number; ms: number }
 const etat: EtatProches = { etat: 'repos', raison: '', modeles: [], recus: 0, octetsGpu: 0, ms: 0 };
 export const prochesEtat = (): EtatProches => etat;
-const ignorer = (r: string) => { etat.etat = 'ignore'; etat.raison = r; };
+// les fichiers demandés d'avance d'un paquet écarté ne restent pas en mémoire
+const ignorer = (r: string) => { etat.etat = 'ignore'; etat.raison = r; demandes.clear(); };
 
 let gens: People | null = null, profilJoueur = (): number => 0;
 // parti : la partie est lancée. L'écran d'accueil est retiré d'un coup au toucher (boucle.ts, begin : aucun fondu) : un modèle
@@ -52,7 +53,8 @@ async function telecharger(nom: string, basse: boolean, differe: boolean): Promi
     return await r.arrayBuffer();
   } finally { clearTimeout(garde); differes.delete(a); }
 }
-/** Un fichier n'est jamais demandé deux fois : la demande faite à l'ouverture de la page sert à la pose. */
+/** Un fichier n'est jamais demandé deux fois : la demande faite à l'ouverture de la page sert à la pose, qui le retire d'ici
+ *  (sinon son texte base64 resterait en mémoire toute la partie). */
 const demandes = new Map<string, Promise<ArrayBuffer>>();
 function demander(nom: string, basse: boolean, differe = false): Promise<ArrayBuffer> {
   let d = demandes.get(nom);
@@ -64,7 +66,7 @@ const lireManifeste = (basse: boolean, differe = false): Promise<Manifeste> => m
 
 /** Demande, envoie au GPU et pose un modèle. Faux sans ASTC. */
 async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean> {
-  const lire = async (s: string) => { const buf = await demander(`${PROCHES_VERSION}-${m.nom}-${s}`, basse); etat.recus += buf.byteLength; return deBase64(buf); };
+  const lire = async (s: string) => { const nom = `${PROCHES_VERSION}-${m.nom}-${s}`, d = demander(nom, basse), buf = await d; demandes.delete(nom); etat.recus += buf.byteLength; return deBase64(buf); };
   const [g, c, n, r] = await Promise.all(SUFFIXES.map(lire));
   const geo = lireGeo(inflateRaw(new Uint8Array(g), m.fichiers.geo.taille ?? 0).buffer as ArrayBuffer), ks = [lireKtx2(c), lireKtx2(n), lireKtx2(r)];
   const envois = ks.map((k, i) => hdEnvoyer(k, i === 0));
