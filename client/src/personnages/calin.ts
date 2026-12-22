@@ -1,29 +1,114 @@
-// Câlin et bercement (T5, T22 ; T59b, tiré de people.ts) : les deux se penchent l'un vers l'autre, bras autour du dos de l'autre posés
-// par cinématique inverse ; bercé (après le câlin), la personne somnole (boucle « torpeur »).
+// Câlin et bercement (T5, T22 ; T59b, tiré de people.ts ; T76 : l'étreinte connaît l'autre). Chacun se penche vers l'autre jusqu'à ce
+// que les poitrines se touchent presque, la tête passée de son côté gauche, et pose les mains à plat sur le dos de l'autre : bras gauche
+// par-dessus son épaule et bras droit sous son bras quand les deux ont la même taille, les deux bras par-dessus les épaules du plus petit
+// pour le plus grand, les deux autour de la taille du plus grand pour le plus petit. Le dos visé est celui du modèle affiché (sections
+// mesurées sur son maillage), dans la pose qu'il a à l'image même : chaque personne qui câline note ses os du buste (« témoin »), l'autre les lit.
+// Bercé (après le câlin), la personne somnole (boucle « torpeur »).
 import * as THREE from 'three';
+import { groundSmooth } from '@shared/world';
 import { B, CLIPS, SUB, AX, AZ, eul, sstep } from './squelette';
-import { parProfil, ORDRE, type FabriqueCouche } from './couche';
+import { ORDRE, type FabriqueCouche } from './couche';
 
 const LULL = CLIPS.torpeur;
+// Poids du geste : hugA adouci (smoothstep) et limité à HUG_RATE par seconde, pour qu'aucun coude ni poignet ne saute à l'entrée ou à la sortie (revue T5).
+// HUG_UP : os redressés face à l'autre ; HUG_PENCHE : penché sans partenaire connu, PENCHE_MAX : au plus (rad) ; JEU : espace laissé entre les poitrines (m) ;
+// HUG_HEAD : tête inclinée et tournée de côté (rad), HUG_SIDE : buste incliné du même côté ; ROLE_D : écart de hauteur d'épaules (m) au-delà duquel
+// le plus grand passe les deux bras par-dessus ; PRES : distance entre les centres (m) où les bras se ferment (en deçà) et restent ouverts (au-delà) ;
+// EPAIS : du centre de la paume à la surface du dos (m) ; SERRE, BALANCE : petite pression et balancement pendant l'étreinte (rad).
+const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_RATE = 3, HUG_PENCHE = 0.13, PENCHE_MAX = 0.3, JEU = 0.015;
+// AVANCE : part de l'écart des poitrines que chacun comble en avançant le bassin, pieds en place (le reste en se penchant), et son plafond (m)
+const AVANCE = [0.5, 0.07];
+const HUG_HEAD = [0.3, 0.4], HUG_SIDE = 0.1, ROLE_D = 0.07, PRES = [0.6, 1], EPAIS = 0.022, SERRE = 0.02, BALANCE = 0.025, POIGNET = 0.1;
+// LAT : place de la paume sur le dos, en part de la demi-largeur (vers la colonne, puis vers le flanc quand le bras est trop court) ; PORTEE : part du bras tendu
+const LAT_HAUT = [0.38, 0.8], LAT_BAS = [0.4, 0.85], PORTEE = 0.96;
+const TORSE = new Set([B.pelvis, B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.clavicle_l, B.clavicle_r]), OS_T = [B.spine_01, B.spine_02, B.spine_03, B.head];
+// Témoin d'une personne qui câline : 4 os (position puis rotation, repère du corps), puis racine (x, sol, z du monde, cap, carrure, taille)
+const REC = 34, RAC = 28;
+
+interface Bras { Lu: number; Lf: number; Lh: number; sz: number; f0: THREE.Vector3; iF: THREE.Matrix4; iH: THREE.Matrix4 }
+/** Gabarit d'un modèle au repos : bras, épaules (hauteur de l'articulation, demi-écart, dessus du trapèze), devant de la
+ *  poitrine, tête (centre, rayon), et deux sections du tronc (taille puis omoplates : hauteur, centre, demi-profondeur, demi-largeur). */
+interface Gabarit { l: Bras; r: Bras; yS: number; zS: number; yT: number; xf: number; tete: THREE.Vector3; rT: number; s0: number[]; s1: number[] }
 
 export const calin: FabriqueCouche = k => {
-  const { n, rest, Q, mix } = k;
-  const hugA = new Float32Array(n), lullA = new Float32Array(n), hugR = new Uint8Array(n).fill(2), hugW = new Float32Array(n);
-  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
-  // Câlin (T5) : bras posés par cinématique inverse à deux os dans le repère du buste (épaule → poignet visé, coude vers l'extérieur).
-  // Par os : axe et creux du coude au repos (devant), paume (vers le corps) ; iF ramène ce repère de repos à l'identité.
-  const hugK = parProfil(rest, R => {
-    const arm = (u: number, l: number, h: number) => { const a0 = R[l].clone().sub(R[u]), f0 = R[h].clone().sub(R[l]), Lu = a0.length(), Lf = f0.length(), sz = Math.sign(R[u].z) || 1; a0.normalize(); f0.normalize();
-      const n0 = new THREE.Vector3(1, 0, 0).addScaledVector(a0, -a0.x).normalize();
-      return { Lu, Lf, sz, f0, p0: new THREE.Vector3(0, 0, -sz), iF: new THREE.Matrix4().makeBasis(a0, n0, a0.clone().cross(n0)).transpose() }; };
-    return { l: arm(B.upperarm_l, B.lowerarm_l, B.hand_l), r: arm(B.upperarm_r, B.lowerarm_r, B.hand_r) };
-  });
-  // Poignet visé par rapport à l'épaule (devant, haut, vers l'axe du corps, m, pour un bras de HUG_REACH m, à l'échelle du bras) et direction du coude (haut, dehors) : celui qui câline passe
-  // les bras par-dessus les épaules de l'autre, l'autre sous les siens, autour du dos ; mêmes valeurs pour tous les profils. Poids du geste : hugA adouci
-  // (smoothstep) et limité à HUG_RATE par seconde, pour qu'aucun coude ni poignet ne saute à l'entrée ou à la sortie (revue T5).
-  const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_HI = [0.37, -0.03, 0.11, 0.35], HUG_LO = [0.33, -0.23, 0.1, -0.6], HUG_REACH = 0.53, HUG_RATE = 3, HUG_LEAN = 0.13, HUG_HEAD = [0.26, 0.4], HUG_SIDE = 0.07;
-  const hI = new THREE.Quaternion(), hT = new THREE.Vector3(), hE = new THREE.Vector3(), hP = new THREE.Vector3(), hU = new THREE.Vector3(), hF = new THREE.Vector3(), hN = new THREE.Vector3(), hM = new THREE.Matrix4(), hQ = new THREE.Quaternion(), hS = new THREE.Quaternion();
+  const { n, rest, corr, Q, P, mix, geo } = k;
+  const hugA = new Float32Array(n), lullA = new Float32Array(n), hugW = new Float32Array(n), brasW = new Float32Array(n), age = new Float32Array(n), pres = new Float32Array(n);
+  // rôle des bras, gardé du début du geste jusqu'à ce qu'ils soient retombés : 0 les deux dessous, 1 gauche dessus et droit dessous, 2 les deux dessus, 3 pas encore choisi
+  const role = new Uint8Array(n).fill(3);
+  const rec = new Float32Array(n * REC), recT = new Float64Array(n).fill(-1e9), recPf = new Int16Array(n);
+  // cible de chaque bras, dans le repère du corps : poignet par rapport à l'épaule, direction du coude, direction de la main, normale du dos ; figée quand le câlin cesse
+  const gel = new Float32Array(n * 24), connu = new Uint8Array(n), mem = new Float32Array(n * 5);
+  // penché appliqué à l'image précédente, et ce que la pose ajoute à l'écart des poitrines prévu d'après les corps au repos (bassin en retrait, buste redressé)
+  const penP = new Float32Array(n), avP = new Float32Array(n), dec = new Float32Array(n);
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), qj = new THREE.Quaternion();
+  const hT = new THREE.Vector3(), hE = new THREE.Vector3(), hP = new THREE.Vector3(), hU = new THREE.Vector3(), hF = new THREE.Vector3(), hN = new THREE.Vector3(), hD = new THREE.Vector3(), hM = new THREE.Matrix4(), hQ = new THREE.Quaternion(), hS = new THREE.Quaternion();
+  const vP = new THREE.Vector3(), vN = new THREE.Vector3(), vD = new THREE.Vector3();
+
+  const mesurer = (pf: number): Gabarit => {
+    const R = rest[pf], C = corr[pf], C0 = corr[0], { pos, bi, bw } = geo(pf), nv = pos.length / 3;
+    const yS = (R[B.upperarm_l].y + R[B.upperarm_r].y) / 2, zS = Math.abs(R[B.upperarm_l].z - R[B.upperarm_r].z) / 2, u = yS / 1.42;
+    // os dominant de chaque sommet
+    const dom = new Uint8Array(nv);
+    for (let i = 0; i < nv; i++) { let m = 0; for (let j = 0; j < 4; j++) if (bw[i * 4 + j] > m) { m = bw[i * 4 + j]; dom[i] = bi[i * 4 + j]; } }
+    // Par os : axe, creux du coude (devant) et paume (vers le corps) au repos. Ces deux directions sont celles du profil 0 ramenées par la
+    // correction de pose de repos : un modèle du paquet, dont le repos n'est pas le nôtre, plie le coude et tourne la paume comme les clips.
+    const bras = (up: number, lo: number, ha: number): Bras => {
+      const a0 = R[lo].clone().sub(R[up]), f0 = R[ha].clone().sub(R[lo]), Lu = a0.length(), Lf = f0.length(), sz = Math.sign(R[up].z) || 1; a0.normalize(); f0.normalize();
+      const vers = (b: number, x: number, z: number, axe: THREE.Vector3) => { const v = new THREE.Vector3(x, 0, z).applyQuaternion(C0[b]).applyQuaternion(C[b].clone().invert()); return v.addScaledVector(axe, -v.dot(axe)).normalize(); };
+      const n0 = vers(up, 1, 0, a0), p0 = vers(ha, 0, -sz, f0);
+      let s = 0, c = 0; for (let i = 0; i < nv; i++) if (dom[i] === ha) { s += (pos[i * 3] - R[ha].x) * f0.x + (pos[i * 3 + 1] - R[ha].y) * f0.y + (pos[i * 3 + 2] - R[ha].z) * f0.z; c++; }
+      return { Lu, Lf, Lh: s / c, sz, f0, iF: new THREE.Matrix4().makeBasis(a0, n0, a0.clone().cross(n0)).transpose(), iH: new THREE.Matrix4().makeBasis(f0, p0, f0.clone().cross(p0)).transpose() };
+    };
+    const h0 = R[B.pelvis].y + 0.1 * u, h1 = yS - 0.08 * u, bande = 0.035 * u, sec = [[h0, 1e9, -1e9, 0], [h1, 1e9, -1e9, 0]];
+    let yT = yS, xf = -1e9, tx = 0, ty = 0, tz = 0, t2 = 0, tn = 0;
+    for (let i = 0; i < nv; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = Math.abs(pos[i * 3 + 2]);
+      if (dom[i] === B.head && y > R[B.head].y) { tx += x; ty += y; tz += pos[i * 3 + 2]; t2 += x * x + z * z; tn++; }
+      if (!TORSE.has(dom[i])) continue;
+      for (const s of sec) if (Math.abs(y - s[0]) < bande) { if (z < 0.5 * zS) { s[1] = Math.min(s[1], x); s[2] = Math.max(s[2], x); } s[3] = Math.max(s[3], z); }
+      if (z > 0.35 * zS && z < 0.65 * zS) yT = Math.max(yT, y);
+      if (z < 0.6 * zS && y > yS - 0.2 * u && y < yS - 0.05 * u) xf = Math.max(xf, x);
+    }
+    const section = (s: number[]) => [s[0], (s[1] + s[2]) / 2, (s[2] - s[1]) / 2, s[3]];
+    tn = Math.max(tn, 1); tx /= tn; ty /= tn; tz /= tn;
+    return { l: bras(B.upperarm_l, B.lowerarm_l, B.hand_l), r: bras(B.upperarm_r, B.lowerarm_r, B.hand_r), yS, zS, yT, xf,
+      tete: new THREE.Vector3(tx, ty, tz).sub(R[B.head]), rT: Math.sqrt(1.5 * Math.max(1e-4, t2 / tn - tx * tx - tz * tz)), s0: section(sec[0]), s1: section(sec[1]) };
+  };
+  const table: Gabarit[] = [], gab = (pf: number) => table[pf] ??= mesurer(pf);
+
+  // Ce que l'étape CALIN publie pour l'étape ETREINTE de la même personne : l'autre est connu, son témoin, le passage de son repère au mien
+  let suivi = false, actif = false, oJ = 0, cF = 1, sF = 0, tX = 0, tY = 0, tZ = 0, exJ = 1, eyJ = 1, exI = 1, eyI = 1, dH = 0;
+  const versMoi = (v: THREE.Vector3, point: boolean) => {
+    const X = v.x * (point ? exJ : 1), Z = v.z * (point ? exJ : 1), x = X * cF + Z * sF, z = -X * sF + Z * cF;
+    if (point) v.set((x + tX) / exI, (v.y * eyJ + tY) / eyI, (z + tZ) / exI); else v.set(x, v.y, z);
+  };
+  // Point du dos de l'autre à la hauteur h et à l'écart latéral zl de son repos, porté par sa pose : vP le point, vN la normale du dos,
+  // vD la direction de la main (à plat sur le dos, vers la colonne, et vers le haut pour `haut` > 0), dans mon repère
+  const dos = (G: Gabarit, R: THREE.Vector3[], h: number, zl: number, haut: number) => {
+    const t = Math.max(0, Math.min(1.2, (h - G.s0[0]) / (G.s1[0] - G.s0[0]))), xc = G.s0[1] + (G.s1[1] - G.s0[1]) * t, a = G.s0[2] + (G.s1[2] - G.s0[2]) * t, wd = G.s0[3] + (G.s1[3] - G.s0[3]) * t;
+    const r = Math.max(-0.95, Math.min(0.95, zl / wd)), x = xc - a * Math.sqrt(1 - r * r);
+    vN.set((x - xc) / (a * a), 0, r / wd).normalize();
+    vD.set(vN.z, 0, -vN.x); if (vD.z * zl > 0) vD.negate(); vD.y = haut; vD.normalize();
+    const o = h >= R[B.spine_03].y ? 2 : h >= R[B.spine_02].y ? 1 : 0, b = OS_T[o], e = oJ + o * 7;
+    qj.set(rec[e + 3], rec[e + 4], rec[e + 5], rec[e + 6]);
+    vP.set(x - R[b].x, h - R[b].y, r * wd - R[b].z).applyQuaternion(qj); vP.x += rec[e]; vP.y += rec[e + 1]; vP.z += rec[e + 2];
+    vN.applyQuaternion(qj); vD.applyQuaternion(qj); versMoi(vP, true); versMoi(vN, false); versMoi(vD, false);
+  };
+
+  // Devant de la poitrine d'une personne d'après son témoin `o`, dans son repère (vP)
+  const poitrine = (o: number, G: Gabarit, R: THREE.Vector3[]) => {
+    const e = o + 14; qj.set(rec[e + 3], rec[e + 4], rec[e + 5], rec[e + 6]);
+    vP.set(G.xf - R[B.spine_03].x, G.yS - 0.12 - R[B.spine_03].y, -R[B.spine_03].z).applyQuaternion(qj); vP.x += rec[e]; vP.y += rec[e + 1]; vP.z += rec[e + 2];
+  };
+  // Poignet visé (par rapport à l'épaule `up`, dans vP) pour une paume posée à la part r de la demi-largeur du dos ; retourne sa distance à l'épaule
+  let Gj = table[0], Rj = rest[0], hBas = 0, hHaut = 0, face = 1;
+  const viser = (A: Bras, up: number, dessus: boolean, r: number) => {
+    if (dessus) dos(Gj, Rj, hHaut, face * A.sz * r * Gj.zS, -1.3); else dos(Gj, Rj, hBas, face * A.sz * r * Gj.s0[3], 0.4);
+    return vP.addScaledVector(vN, EPAIS).addScaledVector(vD, -A.Lh).sub(P[up]).length();
+  };
+
   return {
+    gabarit(pf) { const G = gab(pf); return [...G.s0, ...G.s1, G.yT, G.xf, G.rT, G.tete.x, G.tete.y, G.tete.z, G.l.Lh, G.r.Lh]; },
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
         const { i, q, dt } = c;
@@ -32,34 +117,104 @@ export const calin: FabriqueCouche = k => {
       } },
       { ordre: ORDRE.BASE_BERCE, run(c) { mix.add(LULL, (c.t + c.i) / LULL.dur * LULL.n, (1 - c.sol) * c.berce); } },
       { ordre: ORDRE.CALIN, run(c) {
-        const { i, q, pf, R, C } = c;
-        // Câlin (T5) : les deux se penchent l'un vers l'autre, la tête passée chacun de son côté gauche ; bras autour du dos de l'autre (cinématique inverse)
-        if (hugW[i] > 0.005) {
-          if (hugR[i] === 2) hugR[i] = q.hugLo ? 1 : 0;   // rôle (bras hauts ou bas) gardé du début du geste jusqu'à ce que les bras soient retombés
-          const H = hugK(pf), w = hugW[i], tg = hugR[i] ? HUG_LO : HUG_HI, hl = H.l.sz, sw = Math.min(1, w * 4);
-          for (const k of HUG_UP) Q[k].slerp(C[k], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
-          qb.setFromAxisAngle(AZ, -HUG_LEAN * w); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); for (const k of SUB[B.spine_02]) Q[k].premultiply(qb); qa.copy(qb);   // repère du buste : celui du corps, penché
-          eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * w, 0); for (const k of SUB[B.neck_01]) Q[k].premultiply(qb);
-          for (const A of [H.l, H.r]) {
-            const L = A === H.l, up = L ? B.upperarm_l : B.upperarm_r, lo = L ? B.lowerarm_l : B.lowerarm_r, ha = L ? B.hand_l : B.hand_r;
-            // Le poignet va en ligne droite de sa place dans le clip à sa place dans le câlin (et le coude de sa direction du clip à la sienne) :
-            // au début et à la fin du geste, aucun os ne prend le long chemin d'une rotation (revue T5)
-            hE.copy(R[lo]).sub(R[up]).applyQuaternion(Q[up]); hT.copy(R[ha]).sub(R[lo]).applyQuaternion(Q[lo]).add(hE); hI.copy(qa).invert(); hE.applyQuaternion(hI).normalize(); hT.applyQuaternion(hI);
-            hP.set(tg[0], tg[1], -A.sz * tg[2]).multiplyScalar((A.Lu + A.Lf) / HUG_REACH); hT.lerp(hP, w); const d = Math.max(Math.abs(A.Lu - A.Lf) + 0.01, Math.min((A.Lu + A.Lf) * 0.995, hT.length())); hT.normalize();
-            hN.set(0, tg[3], A.sz).normalize().multiplyScalar(w).addScaledVector(hE, 1 - w); hP.copy(hN).addScaledVector(hT, -hN.dot(hT));
-            if (hP.lengthSq() < 1e-8) hP.set(0, tg[3], A.sz).addScaledVector(hT, -(tg[3] * hT.y + A.sz * hT.z)); hP.normalize();
-            const ca = (A.Lu * A.Lu - A.Lf * A.Lf + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, A.Lu * A.Lu - ca * ca));
-            hE.copy(hT).multiplyScalar(ca).addScaledVector(hP, hh); hU.copy(hE).divideScalar(A.Lu); hF.copy(hT).multiplyScalar(d).sub(hE).divideScalar(A.Lf);
-            hN.copy(hF).addScaledVector(hU, -hF.dot(hU)).normalize(); hE.crossVectors(hU, hN);
-            hQ.setFromRotationMatrix(hM.makeBasis(hU, hN, hE).multiply(A.iF));                                   // bras : axe et creux du coude
-            hP.copy(A.f0).applyQuaternion(hQ); hS.setFromUnitVectors(hP, hF).multiply(hQ);                         // avant-bras : charnière du coude
-            hP.copy(A.p0).applyQuaternion(hS); hE.set(-1, 0, 0).addScaledVector(hF, hF.x).normalize();              // paume tournée vers le dos de l'autre (vers soi)
-            const tw = Math.atan2(hT.crossVectors(hP, hE).dot(hF), hP.dot(hE));
-            Q[up].slerp(qb.copy(qa).multiply(hQ), sw);                                                         // positions : celles du calcul ; seule la torsion des os se fond
-            Q[lo].slerp(qb.copy(qa).multiply(qc.setFromAxisAngle(hF, tw * 0.5 * w)).multiply(hS), sw);
-            Q[ha].slerp(qb.copy(qa).multiply(qc.setFromAxisAngle(hF, tw * w)).multiply(hS), sw);
+        const { i, q, pf, C } = c, w = hugW[i], j = q.avec ?? -1;
+        actif = w > 0.005; suivi = false;
+        if (!actif) { role[i] = 3; brasW[i] = age[i] = connu[i] = penP[i] = avP[i] = dec[i] = 0; return; }
+        const G = gab(pf), hl = G.l.sz;
+        let th = HUG_PENCHE, tour = 1, baisse = 0, sens = 1, av = 0;
+        if (q.hug) age[i] += c.dt;
+        if (q.hug && j >= 0 && j !== i && c.t - recT[j] < 0.25) {
+          // L'autre, d'après son témoin (de cette image s'il est posé avant moi, de la précédente sinon)
+          suivi = true; oJ = j * REC; sens = i < j ? 1 : -1;
+          const Gj = gab(recPf[j]), o = oJ + RAC, dx = rec[o] - q.x, dz = rec[o + 2] + q.y, ci = Math.cos(q.h), si = Math.sin(q.h), f = rec[o + 3] - q.h;
+          cF = Math.cos(f); sF = Math.sin(f); tX = dx * ci - dz * si; tZ = dx * si + dz * ci; exJ = rec[o + 4]; eyJ = rec[o + 5]; exI = c.ex; eyI = c.ey;
+          tY = rec[o + 1] - groundSmooth(q.x, q.y) - (q.floor ?? 0) - (q.lift ?? 0);
+          const d = Math.hypot(dx, dz), sI = G.yS * eyI, sJ = Gj.yS * eyJ + tY, RI = rest[pf], RJ = rest[recPf[j]];
+          // avancée, à la hauteur y, des deux bustes par radian de penché (réparti sur spine_01 et spine_02)
+          const bras = (y: number) => Math.max(0.1, 0.55 * (2 * y - RI[B.spine_01].y * eyI - RJ[B.spine_01].y * eyJ - tY) + 0.45 * (2 * y - RI[B.spine_02].y * eyI - RJ[B.spine_02].y * eyJ - tY));
+          dH = sI - sJ; if (role[i] === 3) role[i] = dH > ROLE_D ? 2 : dH < -ROLE_D ? 0 : 1;
+          // Penché : autant que les poitrines le permettent, et pas plus que la tête du plus petit devant le buste de l'autre
+          const yc = Math.min(sI, sJ) - 0.1; let dp = d;
+          if (!c.fresh && c.t - recT[i] < 0.25) {
+            // écart des poitrines à l'image d'avant, ramené à deux bustes droits : il corrige la distance prévue d'après les corps au repos
+            poitrine(oJ, Gj, RJ); versMoi(vP, true); const xj = vP.x; poitrine(i * REC, G, RI);
+            dec[i] += (xj - vP.x + penP[i] * bras(yc) + 2 * avP[i] - (d - G.xf * exI - Gj.xf * exJ) - dec[i]) * c.ease(8); dp += dec[i];
           }
-        } else hugR[i] = 2;
+          // ce qu'il reste à combler à hauteur de poitrine, puis là où la tête de l'un arrive devant le buste de l'autre
+          const kc = dp - G.xf * exI - Gj.xf * exJ - JEU;
+          const hI = (RI[B.head].y + G.tete.y) * eyI, hJ = (RJ[B.head].y + Gj.tete.y) * eyJ + tY;
+          const sousJ = Gj.yT * eyJ + tY - (hI - G.rT * eyI), sousI = G.yT * eyI - (hJ - Gj.rT * eyJ);
+          const kI = sousJ > 0 ? kc + (G.xf - RI[B.head].x - G.tete.x - 0.6 * G.rT) * exI : 9, kJ = sousI > 0 ? kc + (Gj.xf - RJ[B.head].x - Gj.tete.x - 0.6 * Gj.rT) * exJ : 9;
+          // le bassin n'avance pas plus que les ventres ne le permettent (devant de la section de la taille)
+          av = Math.max(0, Math.min(AVANCE[1], AVANCE[0] * Math.min(kc, kI, kJ), (d - (G.s0[1] + G.s0[2]) * exI - (Gj.s0[1] + Gj.s0[2]) * exJ - JEU) / 2));
+          th = Math.max(0.04, Math.min(PENCHE_MAX, (kc - 2 * av) / bras(yc), (kI - 2 * av) / bras(hI), (kJ - 2 * av) / bras(hJ)));
+          // la tête qui arrive contre le buste de l'autre se tourne davantage ; celle du plus grand se baisse un peu
+          tour = 1 + 1.2 * sstep(0.02, 0.14, sousJ); baisse = 0.18 * sstep(0.02, 0.14, sousI);
+          pres[i] = 1 - sstep(PRES[0], PRES[1], d);
+          mem[i * 5] = th; mem[i * 5 + 1] = tour; mem[i * 5 + 2] = baisse; mem[i * 5 + 3] = sens; mem[i * 5 + 4] = av;
+        } else if (connu[i]) { th = mem[i * 5]; tour = mem[i * 5 + 1]; baisse = mem[i * 5 + 2]; sens = mem[i * 5 + 3]; av = mem[i * 5 + 4]; }   // câlin fini : le buste garde son penché le temps que les bras retombent
+        const a = Math.min(1, Math.max(0, (age[i] - 0.3) / 0.6)), serre = Math.sin(Math.PI * a) ** 2, pr = suivi || connu[i] ? pres[i] : 1;
+        for (const b of HUG_UP) Q[b].slerp(C[b], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
+        P[B.pelvis].x += avP[i] = av * pr * w;   // le bassin avance, les pieds restent (pieds.ts)
+        const pen = penP[i] = (th * pr + SERRE * serre) * w, bal = sens * BALANCE * Math.sin(age[i] * 6.9) * w * pr;
+        qb.setFromAxisAngle(AZ, -0.55 * pen); qc.setFromAxisAngle(AX, bal); qb.multiply(qc); for (const b of SUB[B.spine_01]) Q[b].premultiply(qb);
+        qb.setFromAxisAngle(AZ, -0.45 * pen); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); for (const b of SUB[B.spine_02]) Q[b].premultiply(qb);
+        eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * tour * w, -baisse * w); for (const b of SUB[B.neck_01]) Q[b].premultiply(qb);
+      } },
+      { ordre: ORDRE.ETREINTE, run(c) {
+        const { i, q, pf, R } = c;
+        if (q.hug) {
+          const o = i * REC; OS_T.forEach((b, e) => { P[b].toArray(rec, o + e * 7); Q[b].toArray(rec, o + e * 7 + 3); });
+          rec[o + RAC] = q.x; rec[o + RAC + 1] = groundSmooth(q.x, q.y) + (q.floor ?? 0) + (q.lift ?? 0); rec[o + RAC + 2] = -q.y; rec[o + RAC + 3] = q.h; rec[o + RAC + 4] = c.ex; rec[o + RAC + 5] = c.ey;
+          recT[i] = c.t; recPf[i] = pf;
+        }
+        if (!actif) return;
+        const G = gab(pf), g0 = i * 24;
+        if (suivi) {
+          const pj = recPf[q.avec!]; Gj = gab(pj); Rj = rest[pj]; face = cF < 0 ? -1 : 1;
+          // dessous : à hauteur de ma poitrine, entre la taille et le dessous des bras de l'autre (hauteurs de son repos)
+          hBas = Math.max(Gj.s0[0], Math.min(Gj.yS - 0.22, (G.yS * eyI - 0.15 - tY) / eyJ)); hHaut = Gj.yT - 0.06;
+          [G.l, G.r].forEach((A, e) => {
+            const dessus = role[i] === 2 || (role[i] === 1 && e === 0), o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l;
+            // la paume près de la colonne si le bras y arrive, sinon d'autant plus près du flanc qu'il lui manque de longueur
+            const LAT = dessus ? LAT_HAUT : LAT_BAS, L = PORTEE * (A.Lu + A.Lf), d1 = viser(A, up, dessus, LAT[1]), d0 = viser(A, up, dessus, LAT[0]);
+            if (d0 > L && d0 > d1) viser(A, up, dessus, LAT[0] + (LAT[1] - LAT[0]) * Math.min(1, (d0 - L) / (d0 - d1)));
+            vP.toArray(gel, o);
+            // coude : dehors, et vers le haut pour passer par-dessus l'épaule de l'autre (moins quand elle est plus basse), un peu vers le bas sinon
+            gel[o + 3] = dessus ? 0 : -0.25; gel[o + 4] = dessus ? Math.max(0.12, Math.min(0.45, 0.45 - 3 * dH)) : -0.35; gel[o + 5] = A.sz * (dessus ? 0.9 : 1);
+            vD.toArray(gel, o + 6); vN.toArray(gel, o + 9);
+          });
+          connu[i] = 1;
+        }
+        // Bras : poids du geste, tant qu'une cible est connue ; ouverts tant que l'autre est loin
+        const but = connu[i] ? hugW[i] * pres[i] : 0, wb = brasW[i] = c.fresh ? but : brasW[i] + Math.max(-HUG_RATE * c.dt, Math.min(HUG_RATE * c.dt, but - brasW[i]));
+        if (wb <= 0) return;
+        const sw = Math.min(1, wb * 4);
+        [G.l, G.r].forEach((A, e) => {
+          const o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l, lo = e ? B.lowerarm_r : B.lowerarm_l, ha = e ? B.hand_r : B.hand_l;
+          // Le poignet va en ligne droite de sa place dans le clip à sa place dans le câlin (et le coude de sa direction du clip à la sienne) :
+          // au début et à la fin du geste, aucun os ne prend le long chemin d'une rotation (revue T5)
+          hE.copy(P[lo]).sub(P[up]).normalize(); hT.copy(P[ha]).sub(P[up]); hP.fromArray(gel, o); hT.lerp(hP, wb);
+          const d = Math.max(Math.abs(A.Lu - A.Lf) + 0.01, Math.min((A.Lu + A.Lf) * 0.995, hT.length())); hT.normalize();
+          hN.fromArray(gel, o + 3).normalize().multiplyScalar(wb).addScaledVector(hE, 1 - wb); hP.copy(hN).addScaledVector(hT, -hN.dot(hT));
+          if (hP.lengthSq() < 1e-8) hP.set(0, 1, A.sz).addScaledVector(hT, -(hT.y + A.sz * hT.z)); hP.normalize();
+          const ca = (A.Lu * A.Lu - A.Lf * A.Lf + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, A.Lu * A.Lu - ca * ca));
+          hE.copy(hT).multiplyScalar(ca).addScaledVector(hP, hh); hU.copy(hE).divideScalar(A.Lu); hF.copy(hT).multiplyScalar(d).sub(hE).divideScalar(A.Lf);
+          hN.copy(hF).addScaledVector(hU, -hF.dot(hU)).normalize(); hE.crossVectors(hU, hN);
+          hQ.setFromRotationMatrix(hM.makeBasis(hU, hN, hE).multiply(A.iF));                                   // bras : axe et creux du coude
+          hP.copy(A.f0).applyQuaternion(hQ); hS.setFromUnitVectors(hP, hF).multiply(hQ);                         // avant-bras : charnière du coude
+          // main : à plat sur le dos (paume contre lui), le poignet plié au plus de POIGNET (cosinus) ; l'avant-bras prend la moitié de la torsion
+          hD.fromArray(gel, o + 6); const cs = hD.dot(hF); if (cs < POIGNET) hD.addScaledVector(hF, (POIGNET - cs) * 1.3).normalize();
+          hD.multiplyScalar(wb).addScaledVector(hF, 1 - wb).normalize();
+          hN.fromArray(gel, o + 9).negate(); hN.addScaledVector(hD, -hN.dot(hD)).normalize(); hE.crossVectors(hD, hN);
+          qa.setFromRotationMatrix(hM.makeBasis(hD, hN, hE).multiply(A.iH));
+          hP.set(A.iH.elements[1], A.iH.elements[5], A.iH.elements[9]).applyQuaternion(hS); hN.addScaledVector(hF, -hN.dot(hF)).normalize();
+          const tw = Math.atan2(hT.crossVectors(hP, hN).dot(hF), hP.dot(hN));
+          Q[up].slerp(hQ, sw);                                                                               // positions : celles du calcul ; seule la torsion des os se fond
+          Q[lo].slerp(qb.setFromAxisAngle(hF, tw * 0.5 * wb).multiply(hS), sw);
+          Q[ha].slerp(qa, sw);
+          P[lo].copy(hT.copy(R[lo]).sub(R[up]).applyQuaternion(Q[up])).add(P[up]); P[ha].copy(hT.copy(R[ha]).sub(R[lo]).applyQuaternion(Q[lo])).add(P[lo]);
+        });
       } },
     ],
   };

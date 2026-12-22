@@ -1,0 +1,7 @@
+{
+  "main": 0.045, "mainMin": -0.01, "poignet": 0.08,
+  "dedans": -0.035, "teteBras": -0.02,
+  "tetes": -0.04, "teteTronc": 0,
+  "poitrines": 0.09, "poitrinesMin": -0.035,
+  "saut": 1.15
+}

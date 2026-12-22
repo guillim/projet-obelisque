@@ -57,6 +57,8 @@ export interface People {
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
+  /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
+  gabarit(i: number): { g: number[]; R: number[]; ech: number[]; pf: number } | null;
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
   drawn(): number;
   /** Creux de la main droite de la personne i à sa dernière pose, en coordonnées du monde (objet tenu, T26) ; false si cachée. head : y reçoit ses yeux (selfie, T43). */
@@ -255,7 +257,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const handTmp = new THREE.Vector3();
   // T25 : hauteur au-dessus du sol (ombre plus petite, tri hors champ)
   const lf = new Float32Array(n), crowd = new Uint8Array(n), crowdD = new Float32Array(n);
-  let probed = -1; const probeOut = new Float32Array(NB * 3 + 1);   // positions des os (repère du corps), puis cap rendu
+  let probed = -1; const probeOut = new Float32Array(NB * 7 + 1);   // positions des os (repère du corps), cap rendu, puis rotations des os
   // Visage (T4) : prochain clignement (s, horloge des poses), poids envoyés au nuanceur, regard lissé (écart en radians) ; écrits par visage.ts
   const nextBlink = new Float64Array(n).fill(-1e9), exw = new Float32Array(n * 4), gaze = new Float32Array(n);
   // Correction de pose de repos, par profil : amène chaque os de notre pose en A sur la pose en T des clips (les rotations des clips sont relatives à celle-ci)
@@ -269,9 +271,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const mix = creerMelange(), acc = mix.acc, o4 = NB * 4;
 
   // Couches de pose (registre.ts) et étapes du cœur, rangées une fois par ORDRE
-  const noyau: Noyau = { n, rest, corr, Q, P, mix, vis, px, pz, wasNear, exw, gaze, nextBlink };
+  const geo = (pf: number) => { const g = meshes[pf][0].im.geometry; return { pos: g.getAttribute('position').array, bi: g.getAttribute('aBi').array, bw: g.getAttribute('aBw').array }; };
+  const noyau: Noyau = { n, rest, corr, Q, P, mix, geo, vis, px, pz, wasNear, exw, gaze, nextBlink };
   const couches = COUCHES.map(f => f(noyau));
-  const ctx: Ctx = { i: 0, q: { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, t: 0, dt: 0, fresh: true, pf: 0, R: rest[0], C: corr[0], hipH: 0, tilt: 0,
+  const ctx: Ctx = { i: 0, q: { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, t: 0, dt: 0, fresh: true, pf: 0, R: rest[0], C: corr[0], hipH: 0, tilt: 0, ex: 1, ey: 1,
     ease(k) { return this.fresh ? 1 : 1 - Math.exp(-this.dt * k); },
     sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, duo: false, dw: 0, fall: 0, legA: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
   const coeur: Etape[] = [
@@ -295,7 +298,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const dy = (feet - acc[o4 + 3] * hipH) * (1 - gs) + (gs > 0 ? low * gs : 0);
       for (let b = 0; b < NB; b++) P[b].y -= dy;
     } },
-    { ordre: ORDRE.SONDE, run(cx) { if (cx.i === probed) for (let b = 0; b < NB; b++) P[b].toArray(probeOut, b * 3); } },
+    { ordre: ORDRE.SONDE, run(cx) { if (cx.i === probed) for (let b = 0; b < NB; b++) { P[b].toArray(probeOut, b * 3); Q[b].toArray(probeOut, NB * 3 + 1 + b * 4); } } },
     { ordre: ORDRE.RACINE, run(cx) {
       const { i, q, R, dw, lean, pitch, rk } = cx;
       // Racine : position et cap (la pose allongée vient du clip, plus de bascule du corps entier)
@@ -372,6 +375,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       return !!out.addScaledVector(handTmp.sub(out).normalize(), -0.085);   // poignet + 8,5 cm dans le prolongement de l'avant-bras
     },
     probe(i) { probed = i; return probeOut; },
+    gabarit(i) { const pf = eff[i], tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; for (const k of couches) { const g = k.gabarit?.(pf); if (g) return { g, R: rest[pf].flatMap(v => [v.x, v.y, v.z]), ech: [tenue ? ten[i * 12 + 11] : 1, tenue ? ten[i * 12 + 10] : 1], pf }; } return null; },
     blinkAt(i, t) { nextBlink[i] = t; },
     expr(i) { return Array.from(exw.subarray(i * 4, i * 4 + 4)); },
     tris() { const o = [0, 0, 0]; for (const pm of meshes) pm.forEach((m, l) => { for (const im of [m.im, ...(m.plus ?? [])]) o[l] += m.im.count * (im.geometry.index?.count ?? 0) / 3; }); return o; },
@@ -380,6 +384,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     pose(i, q, t) {
       const x = ctx, pf = eff[i];
       x.i = i; x.q = q; x.t = t; x.pf = pf; x.R = rest[pf]; x.C = corr[pf]; x.hipH = x.R[B.pelvis].y; x.tilt = q.tilt ?? 0;
+      const tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; x.ex = tenue ? ten[i * 12 + 11] : 1; x.ey = tenue ? ten[i * 12 + 10] : 1;
       // Temps écoulé depuis la dernière image de cette personne
       let dt = t - lastT[i]; const fresh = !(dt >= 0 && dt < 0.5) || snap[i] === 1; lastT[i] = t; snap[i] = 0; dt = fresh ? 0 : Math.min(dt, 0.1);
       x.dt = dt; x.fresh = fresh; x.dw = 0; x.fall = 0; x.legA = 0;

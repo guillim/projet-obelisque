@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { lancer } from './navigateur.mjs';
+import { etreinte } from './etreinte.mjs';
 // Câlin à la vraie distance, face à face (T33b), hors ligne : pour chaque paire (qui câline → qui reçoit : moi, promeneur), l'écart
 // final entre les centres (attendu 0,45 ± 0,05 m), le temps de demi-tour (≤ 0,25 s), puis les cas limites : pas de place (poteau entre les deux),
 // interrompu par un coup ou un renversement, contrôle rendu en temps borné. Planches : qa/t33b-calin-{jeu,pres}.jpg (caméra du jeu, plan serré).
@@ -120,6 +122,8 @@ for (const [n, k] of at.map((k, n) => [n, k])) {
   const f2 = `../qa/t33b-calin-pres-${n}.jpg`; await p.screenshot({ path: f2, type: 'jpeg', quality: 80 }); shots.pres.push(f2);
 }
 console.log(JSON.stringify(shots));
+// 7. Étreinte image par image (T76) : mains sur le dos de l'autre, rien dedans, têtes côte à côte, aucun saut ; toutes les paires de modèles
+await etreinte(p, check, JSON.parse(fs.readFileSync(new URL('./etreinte-seuils.json', import.meta.url), 'utf8')));
 check('aucune erreur de page', errs.length === 0, errs.join('|'));
 console.log(JSON.stringify(Object.fromEntries(Object.entries(results).map(([k, v]) => [k, +(v.turn / 60).toFixed(3)]))));
 await b.close(); process.exit(fail ? 1 : 0);

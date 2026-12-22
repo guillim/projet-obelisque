@@ -14,7 +14,7 @@ import { VENDOR } from '@shared/crepes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, balloons, cars, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import { busy, canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
@@ -121,6 +121,11 @@ function hugPartnerPos(id: number, ahead = false): { x: number; y: number } | nu
   const pk = keyOfHug(q); if (pk !== NOBODY) { if (pk >= 0 && !shown(pk)) return null; return bodyOf(pk).st; }
   const r = remotes.find(o => o.id === q); if (!(r && r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z)) return null;
   return ahead && r.vx !== undefined ? { x: r.x + r.vx * INTERP_MS / 1000, y: r.y + (r.vy ?? 0) * INTERP_MS / 1000 } : r;
+}
+// Rang, dans le rendu, de la personne que `id` câline (−1 : personne, ou pas affichée) : l'étreinte se pose sur son dos (T76)
+export function hugSlot(id: number): number {
+  const q = hugPair.get(id); if (q === undefined) return -1;
+  const pi = pedOfHug(q); return q === net.id ? SLOT_ME : pi >= 0 ? SLOT_PED + pi : remoteVisuals.get(q)?.slot ?? -1;
 }
 // Cap de rendu d'un joueur distant pendant le câlin : il se tourne vers son partenaire en HUG_TURN_S (son propre téléphone le fait aussi, mais 130 ms plus tard)
 export function faceHug(id: number, h: number, x: number, y: number): number {

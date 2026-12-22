@@ -8,8 +8,9 @@ import type { Melange } from './squelette';
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
 // angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
 // loin : toujours au niveau lointain, quelle que soit la distance (gens de la foule d'ambiance dessinés en personnages complets, T78)
+// avec : rang (dans le rendu) de la personne que l'on câline : l'étreinte se pose sur son dos (T76, calin.ts)
 // loop : boucle du concert jouée à l'arrêt à la place de l'attente (LOOP_*, T24), loopT : avancement dans la boucle (0..1)
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; hugLo?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; loin?: boolean; hold?: boolean; loop?: number; loopT?: number;
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; avec?: number; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; loin?: boolean; hold?: boolean; loop?: number; loopT?: number;
   /** Selfie (T43) : 1 téléphone en main devant soi, 2 bras levé à bout de bras ; huddle : serré contre qui le tient, à sa droite (1) ou à sa gauche (-1). */
   selfie?: number; huddle?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
@@ -24,6 +25,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
 export interface Noyau {
   n: number; rest: THREE.Vector3[][]; corr: THREE.Quaternion[][];
   Q: THREE.Quaternion[]; P: THREE.Vector3[]; mix: Melange;
+  /** maillage de repos d'un profil (positions, 4 os et 4 poids par sommet) : mesures du corps affiché (T76) */
+  geo(pf: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number> };
   /** image précédente : visible, position au sol (x, z du monde), détaillée */
   vis: Uint8Array; px: Float32Array; pz: Float32Array; wasNear: Uint8Array;
   /** visage : poids d'expression (4 par personne), écart du regard (rad), prochain clignement (s) */
@@ -33,6 +36,8 @@ export interface Noyau {
 /** Contexte d'une pose : entrées (personne, pose voulue, instant, pas de temps), puis valeurs publiées par les étapes pour les suivantes. */
 export interface Ctx {
   i: number; q: Pose; t: number; dt: number; fresh: boolean; pf: number; R: THREE.Vector3[]; C: THREE.Quaternion[]; hipH: number; tilt: number;
+  /** carrure et taille de la personne par rapport à son modèle (1 sauf tenue de foule sur un corps du paquet, T78) */
+  ex: number; ey: number;
   /** lissage exponentiel de taux k sur ce pas (1 pour une personne nouvelle) */
   ease(k: number): number;
   /** allure (LISSAGE, ALLURE) : vitesse lissée, part du mouvement (0 arrêt, 1 en marche) */
@@ -51,16 +56,17 @@ export interface Ctx {
   gs: number; rh: number;
 }
 export interface Etape { ordre: number; run(c: Ctx): void }
-export interface Couche { etapes: Etape[]; /** tests : fixe le cycle de pas et, si donné, l'avancement du relevé */ debug?(i: number, cycle: number, up?: number): void }
+export interface Couche { etapes: Etape[]; /** tests : mesures du corps d'un profil (calin.ts) */ gabarit?(pf: number): number[]; /** tests : fixe le cycle de pas et, si donné, l'avancement du relevé */ debug?(i: number, cycle: number, up?: number): void }
 export type FabriqueCouche = (k: Noyau) => Couche;
 
-/** Ordre des étapes dans pose() (le cœur prend les siennes entre elles : REMISE, NORMALISE, REPOS, APPUI, SONDE, RACINE). */
+/** Ordre des étapes dans pose() (le cœur prend les siennes entre elles : REMISE, NORMALISE, REPOS, APPUI, SONDE, RACINE ;
+ *  ETREINTE vient après APPUI, PIEDS et CAP : les bras du câlin visent un point du monde depuis l'épaule telle qu'elle sera affichée). */
 export const ORDRE = {
   LISSAGE: 10, LECTURE: 15, VISAGE: 20, ALLURE: 30, CHUTE: 40,
   REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
   PRISE: 70, GESTE: 72, REPOS: 80,
   CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,
-  APPUI: 110, PIEDS: 112, SONDE: 114, CAP: 116, RACINE: 120,
+  APPUI: 110, PIEDS: 112, CAP: 116, ETREINTE: 117, SONDE: 119, RACINE: 120,
 } as const;
 
 /** Table par profil remplie à la première lecture : un profil ajouté après la création des couches (modèle du paquet des
