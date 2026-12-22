@@ -3,7 +3,7 @@
 //   node test/proches.mjs [--vues]      (PROCHES_PORT, défaut 2675 ; --vues : captures dans qa/t74/)
 // PROCHES_PAQUET : autre dossier des fichiers p1-* (essai d'un paquet avant de le commiter ; défaut : dist/tex/, copie de client/public/tex/).
 // Ne dit rien du GPU d'un iPhone (SwiftShader expose l'ASTC et le décode à l'envoi).
-import { chromium } from 'playwright';
+import { lancer as lancerChrome } from './navigateur.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => {
   if (bloque && path.basename(f).startsWith(V + '-') && !f.includes('manifeste')) retenus.push(envoi); else if (retard && path.basename(f).startsWith(V + '-')) setTimeout(envoi, retard); else envoi();
 });
 await new Promise(ok => srv.listen(PORT, '127.0.0.1', ok));
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancerChrome({ logiciel: true });
 let ko = 0; const errs = [];
 const check = (nom, cond, detail = '') => { if (!cond) ko++; console.log((cond ? 'ok   ' : 'ÉCHEC ') + nom + (detail !== '' ? ' — ' + detail : '')); };
 async function ouvrir(query, hash, vp = { width: 844, height: 390 }, dsf = 2) {

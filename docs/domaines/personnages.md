@@ -38,6 +38,9 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - Stances (T73): hands are not shaped per stance (no finger bones), so the hand at the pocket rests on the thigh rather than in it, and hands behind the back overlap; hand positions come from profile 0 rotations and are not corrected per body, so a hand on the hip can float or sink by about a centimetre on other profiles (not measured). The ambient crowd has six of the stances since T78, one per person and fixed (`comportements.md`); the concert crowd keeps its dance loops. Pedestrians are simulated on each phone, so two players see them in different stances as they see them in different places; two phones whose clocks differ by more than a few seconds can show a player in different stances for a moment. The body used by the penetration test is an ellipse from the skeleton (hip spacing), not the mesh: a hand can still touch cloth on a heavy profile. No phone-in-hand stance. Walk and run clips unchanged. Not checked on the Rocketbox bodies of T74.
 - The foot finishing its step at a stop moves 6 cm in one 120 Hz frame (7 before T77; B169).
 
+- Near people pack, memory and start (T74, 22 Dec, emulation: SwiftShader, `ASTC` decoded by the software renderer): retained after garbage collection +3.3 MB of ArrayBuffers (the decoded geometry, kept like today's profiles since poses read it), GPU textures +5.0 MB and buffers +2.0 MB against `origin/main`, JS heap equal; base64 and decoded bytes are freed. Start: ready about 1 s later than `origin/main` in software rendering (0.2 s hold for the player's model, about 0.7 s for the four empty template meshes' programs, measured by removing them); not measured on a phone.
+- The long skirt (model `f2`) is skinned to the thighs: in a ground takedown it spreads into a rigid shell and shows its inside (B162).
+
 ## Files
 
 - `people.ts` (entry point of the characters, re-exports `personnages/`)

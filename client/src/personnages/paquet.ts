@@ -84,7 +84,9 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
  *  décodé, envoyé au GPU et posé derrière l'écran d'accueil. Rend la promesse que le départ attend (pose faite, ou RETENUE_MS
  *  écoulées), ou null s'il n'y a rien à attendre. `degrade` : la finesse calibrée est déjà la plus basse (pas de paquet). */
 export function prochesAvance(renderer: THREE.WebGLRenderer, degrade: () => boolean): Promise<void> | null {
-  if (avance || parti || !gens || refus() || degrade() || !hdAvance(renderer)) return null;
+  if (avance || parti || !gens || refus()) return null;
+  // appareil lent ou sans ASTC : les fichiers demandés d'avance ne restent pas en mémoire
+  if (degrade() || !hdAvance(renderer)) { demandes.clear(); return null; }
   etat.etat = 'charge'; performance.mark('obelisque:proches-envoi'); armer();
   avance = (async () => {
     const pj = profilJoueur(), man = await lireManifeste(true), m = man.modeles.find(x => x.joueurs.includes(pj));
