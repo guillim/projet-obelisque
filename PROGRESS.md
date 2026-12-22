@@ -2577,6 +2577,8 @@ Coût : page 2 598 221 → 2 600 255 octets (+2 034). Aucun maillage, matériau 
 
 Vu : bandes avant / après sur une foulée (profils 3 et 6, marche, petite foulée, sprint, départs et arrêts), deux films, moments de jeu réel à graine fixe (joueur de dos en marche et en course, piétons qui traversent), et la marche et le sprint nouveaux sur deux corps Rocketbox (copie jetable de `t74-personnes` fusionnée avec cette branche à l'avant-dernier réglage, rien de T74 ici). De dos à la caméra de jeu le gain est modeste ; il est net de côté et sur les piétons croisés (pas plus courts, buste droit).
 
+Vérifié : avant la fusion des corrections de T73 (bdd52ab), `npm run check` (7 étapes, 4 min 24) et `--only=marche,anim,postures,punch,kick,takedown,t44,calin,npc,concert,cast,ballon,t43` (13 étapes, 24 min 55), tout vert ; après cette fusion (maintiens dans `maintiens.ts`, démarche réappliquée sur `locomotion.ts`, clips régénérés, page 2 601 580 octets), `npm run check` (7 étapes, 4 min 20) et `--only=anim,marche,postures` (3 étapes), tout vert. Les mesures du tableau, le coût et les planches datent d'avant cette fusion. Non lancés : `t5`, `visages`, `looks`, `crepes`, `ami`, `emote`, `demarrage`, `perf`, `charge`, `multi`.
+
 Non vérifié : sur un iPhone ; `--profond` ; le demi-tour (B159) et l'arrêt du sprint (B160) restent comme avant ; la marge des mains est une mesure de silhouette (section du corps supposée elliptique, 13 cm de demi-profondeur), pas un test de maillage ; le film du sprint date du réglage précédent des coudes (2° plus serrés).
 ### Après la revue (22 déc., même branche)
 
