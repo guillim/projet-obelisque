@@ -6,8 +6,8 @@
 import { flying } from '@shared/balloon';
 import { ARRET, CABINE_DEMI, CABINES, devantPorte, ENGAGE, ETAPES, etapeA, presPorte, SECRETE, type Etape } from '@shared/passage';
 import { body, DT, el, meBody, renderer, scene, walker, wPrev } from './monde';
-import { mode, ajouterUsageMonter } from './voiture';
-import { setVerrou } from './etat';
+import { mode, ajouterUsageMonter, enEntree } from './voiture';
+import { setAbri, setVerrou } from './etat';
 import { lulled } from './calins';
 import { busy } from './plaquage';
 import { vuePassage } from '../decor/cabines';
@@ -41,14 +41,14 @@ function commencer(): void {
   if (!ecran.firstElementChild!.textContent) { ecran.firstElementChild!.textContent = 'CONCORDE PLAYA'; ecran.lastElementChild!.textContent = 'WELCOME TO THE PLAYA'; }
 }
 function finir(): void {
-  t = -1; vuePassage?.ouvrir(0); vuePassage?.lueur(0, 0); renderer.toneMappingExposure = expoBase();
+  t = -1; setAbri(false); vuePassage?.ouvrir(0); vuePassage?.lueur(0, 0); renderer.toneMappingExposure = expoBase();
   ecran.classList.remove('on'); body.classList.remove('passage'); setVerrou(false);
 }
 basculerNuit(scene, renderer, false);   // retient l'exposition, le ciel et la brume du jour avant tout fondu
 // MONTER mène d'abord ici : près de la porte, il fait entrer ; pendant le passage, il ne fait rien
 ajouterUsageMonter({
   pret: () => pret,
-  prend: () => { if (t >= 0) return true; if (!pret) return false; commencer(); return true; },
+  prend: () => { if (t >= 0) return true; if (!pret || enEntree()) return false; commencer(); return true; },
   libelle: () => monde === 'jour' ? 'ENTRER' : 'RETOUR À PARIS',
   aria: () => monde === 'jour' ? 'Entrer' : 'Retour à Paris',
 });
@@ -61,17 +61,18 @@ function place(x: number, y: number, h: number): void {
   walker.x = x; walker.y = y; walker.h = h;
 }
 
-/** Un pas de simulation (à pied). Vrai si le passage conduit le joueur : la marche, les gestes et les commandes attendent. */
+/** Un pas de simulation (tous modes : hors du mode à pied, aucun passage ne reste actif). Vrai si le passage conduit le joueur : la marche, les gestes et les commandes attendent. */
 export function stepPassage(): boolean {
+  if (t >= 0 && mode !== 'foot') finir();
   if (t < 0) {
-    pret = mode === 'foot' && presPorte(walker.x, walker.y) && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
+    pret = mode === 'foot' && !enEntree() && presPorte(walker.x, walker.y) && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
     return false;
   }
   t += DT;
   const s = etapeA(t);
   if (!s) { finir(); walker.vx = walker.vy = 0; return false; }
   if (rang(s.e) < rang(ENGAGE) && (meBody.down > 0 || meBody.stag > 0 || meBody.duo > 0 || flying(meBody.fly))) { finir(); return false; }   // dérangé avant le seuil
-  if (rang(s.e) >= rang(ENGAGE)) meBody.safe = Math.max(meBody.safe, 0.25);   // dans la cabine, plus rien ne l'atteint
+  setAbri(rang(s.e) >= rang(ENGAGE));   // le seuil franchi, plus rien ne m'atteint (etat.ts)
   const k = doux(s.k), out = cab.h;
   let porte = 0, lueur = 0, expo = 1;
   switch (s.e) {

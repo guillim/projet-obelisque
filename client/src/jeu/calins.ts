@@ -18,7 +18,7 @@ import { allCarStates, balloons, cars, DT, meBody, minds, PED_AMB, PED_N, pedFly
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
 import { busy, canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
-import { setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
+import { abri, setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
 import { npcReact } from './emoticones';
 import { remotes } from './reseau';
 import { promote } from './foule';
@@ -31,7 +31,7 @@ export const remoteVisuals = new Map<number, RemoteVisual>();
 
 // --- Câlins : 5 s de léthargie pour la personne câlinée, avec des cœurs au-dessus de sa tête ---
 export const hitAt = new Map<number, number>();
-net.onHit = (vx, vy) => { if (mode === 'foot' && !aloft(meBody.fly)) { knockKey(K_ME, vx, vy); thud(1); setShake(1); } };
+net.onHit = (vx, vy) => { if (!abri && mode === 'foot' && !aloft(meBody.fly)) { knockKey(K_ME, vx, vy); thud(1); setShake(1); } };
 export const hugged = new Map<number, number>();            // identifiant → fin de la léthargie
 export const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
 // Câlin face à face (T33b, shared/hug.ts) : partenaire du couple en cours (les deux sens), qui a pris l'initiative, but figé de chaque corps que ce
@@ -43,6 +43,7 @@ export const SPEC_HUG = -7777;                              // nearPlayer : le p
 export const PEDK = (i: number) => -1000 - i, pedOfHug = (id: number) => id <= -1000 ? -1000 - id : -1;
 export const lulled = () => (hugged.get(net.id) ?? 0) > nowMs;
 export function onHug(from: number, to: number): void {
+  if (to === net.id && abri) return;
   { const k = keyOfHug(to); if (k !== NOBODY && aloft(bodyOf(k).fly)) return; }           // en l'air au ballon : personne ne vous câline (T25)
   if (from === net.id) hugWith.set(to, nowMs); else if (to === net.id) hugWith.set(from, nowMs);
   hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + HUG_GESTURE_S * 1000); posing.set(to, nowMs + HUG_GESTURE_S * 1000);

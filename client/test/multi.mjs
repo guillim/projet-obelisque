@@ -85,6 +85,15 @@ check('Alice a repris sa voiture', await A.evaluate(() => window.__game.mode() =
 // Alice sort : la voiture redevient libre pour tous
 await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()]; c.vx = c.vy = c.vf = 0; g.exit(); }); await sleep(500);
 check('voiture libérée', await C.evaluate(i => window.__game.net.carOwner[i] === -1, carA.i));
+// T64 : la prise d'une voiture en ligne est en attente (le serveur n'a pas répondu) quand Alice gagne la porte du passage : ENTRER
+// ne part pas, elle finit au volant et peut en sortir
+await A.evaluate(i => { const g = window.__game, c = g.cars[i]; g.setWalker({ x: c.s.x + 1.6, y: c.s.y + 0.4, vx: 0, vy: 0 }); }, carA.i); await sleep(400);
+const demande = await A.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.step(2); g.enter(); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); g.step(1); g.enter(); return g.passage().e; });
+await sleep(1500);
+const pris = await A.evaluate(() => ({ mode: window.__game.mode(), e: window.__game.passage().e, cls: document.body.className }));
+check('T64 : demande de voiture en attente, ENTRER ne part pas ; au volant, sans passage', demande === null && pris.mode === 'car' && pris.e === null && !pris.cls.includes('passage'), JSON.stringify([demande, pris]));
+await A.evaluate(() => { const g = window.__game; const c = g.cars[g.driving()]; c.s.vx = c.s.vy = c.s.vf = 0; g.exit(); }); await sleep(500);
+check('T64 : puis la voiture se libère chez les autres', await C.evaluate(i => window.__game.net.carOwner[i] === -1, carA.i));
 // Câlin : Chloé rejoint Bob et le câline ; Bob est en léthargie 5 s, Alice voit les cœurs.
 const bobPos = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, id: window.__game.net.id }));
 const chloeId0 = await C.evaluate(() => window.__game.net.id);

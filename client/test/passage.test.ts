@@ -31,10 +31,14 @@ describe('passage secret : cabines', () => {
   it('les cabines sont solides', () => {
     const solides = STATICS.filter(s => s.tag === 'cabine');
     expect(solides.length).toBe(CABINES.length);
-    // on marche droit sur la cabine du passage depuis le seuil : on s'arrête contre elle
-    const c = CABINES[SECRETE], p = devantPorte(c, 1.5), w = makeWalker(p.x, p.y, c.h + Math.PI);
-    for (let i = 0; i < 180; i++) stepWalker(w, 0, 1, foot, [], DT);
-    expect(Math.hypot(w.x - c.x, w.y - c.y)).toBeGreaterThan(CABINE_R + WALKER_R - 0.05);
+    // on marche droit sur la cabine du passage (poussée en repère du monde, vers elle) : à aucun pas on ne s'en approche plus qu'à son contact
+    const c = CABINES[SECRETE], p = devantPorte(c, 1.5);
+    const auPlusPres = () => { const w = makeWalker(p.x, p.y, c.h + Math.PI); let d = Infinity; for (let i = 0; i < 180; i++) { stepWalker(w, -Math.cos(c.h), -Math.sin(c.h), foot, [], DT); d = Math.min(d, Math.hypot(w.x - c.x, w.y - c.y)); } return d; };
+    expect(auPlusPres()).toBeGreaterThan(CABINE_R + WALKER_R - 0.05);
+    // témoin : sans les solides des cabines, la même marche passe à travers
+    const retires = STATICS.filter(s => s.tag === 'cabine');
+    for (const s of retires) STATICS.splice(STATICS.indexOf(s), 1);
+    try { expect(auPlusPres()).toBeLessThan(0.2); } finally { STATICS.push(...retires); }
   });
   it('la porte du passage est atteignable et l\'invite ne paraît que devant elle', () => {
     const c = CABINES[SECRETE], p = devantPorte(c, ARRET);

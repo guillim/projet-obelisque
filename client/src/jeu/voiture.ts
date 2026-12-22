@@ -17,7 +17,9 @@ import { remotes } from './reseau';
 
 export let mode: 'foot' | 'car' = 'foot';
 export let driving = -1;
-let entering = false;
+let entering = false;   // vrai de l'appui jusqu'au volant : demande au serveur et fondu compris
+/** Une voiture est en train d'être prise : aucune séquence (passage secret) ne peut commencer. */
+export const enEntree = () => entering;
 function setMode(m: 'foot' | 'car'): void { mode = m; body.classList.toggle('foot', m === 'foot'); body.classList.toggle('car', m === 'car'); releaseAll(); }
 function withFade(fn: () => void): void {
   if (TEST) { fn(); return; }
@@ -48,6 +50,8 @@ export interface UsageMonter { pret: () => boolean; prend: () => boolean; libell
 const usagesMonter: UsageMonter[] = [];
 export function ajouterUsageMonter(u: UsageMonter): void { usagesMonter.push(u); }
 export function usageMonter(): UsageMonter | null { for (const u of usagesMonter) if (u.pret()) return u; return null; }
+/** Au volant de la voiture i (après la demande et le fondu ; les tests s'en servent aussi pour forcer le mode voiture). */
+export function auVolant(i: number): void { entering = false; driving = i; setCamH(cars[i].s.h); cars[i].remote = false; setMode('car'); }
 export function enterCar(): void {
   if (usagesMonter.some(u => u.prend())) return;
   if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy() || flying(meBody.fly)) return;   // pas de voiture en vol (T25)
@@ -56,9 +60,8 @@ export function enterCar(): void {
   const i = nearCar; entering = true;
   sendState(myState());
   void claim(i).then(ok => {
-    entering = false;
-    if (!ok || mode !== 'foot') return;
-    withFade(() => { driving = i; setCamH(cars[i].s.h); cars[i].remote = false; setMode('car'); });
+    if (!ok || mode !== 'foot') { entering = false; return; }
+    withFade(() => auVolant(i));
   });
 }
 // T21 : prendre une voiture de la circulation arrêtée. Pas de scène de « vol » : le conducteur s'efface, la voiture devient une
@@ -71,7 +74,7 @@ function adoptAi(j: number, k: number): void {
 }
 function takeAi(k: number): void {
   if (!aiTakeable(ai[k], walker.x, walker.y)) return;
-  const drive = (j: number) => withFade(() => { driving = j; setCamH(cars[j].s.h); cars[j].remote = false; setMode('car'); });
+  const drive = (j: number) => { entering = true; withFade(() => auVolant(j)); };
   if (!net.online) {
     const j = pickSpare(cars.map((c, i) => ({ x: c.s.x, y: c.s.y, owner: i === driving ? 0 : -1 })), [walker, ...remotes]);
     if (j < 0) return;
@@ -79,8 +82,7 @@ function takeAi(k: number): void {
   }
   entering = true; sendState(myState());
   void claimAi(k).then(j => {
-    entering = false;
-    if (j < 0 || mode !== 'foot') return;
+    if (j < 0 || mode !== 'foot') { entering = false; return; }
     if (ai[k].gone === 0) { adoptAi(j, k); retireAi(ai, k, Infinity); }   // en ligne, la remplaçante viendra du serveur
     drive(j);
   });

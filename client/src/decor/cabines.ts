@@ -16,13 +16,41 @@ const PORTE_L = 0.86, PORTE_H = 1.98, SEUIL = 0.14;
 
 const melange = (a: number, b: number, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex();
 
-/** Corps d'une cabine, porte face à +x (repère local, sol à 0) ; sans sa porte si `sansPorte`. */
-function coque(teinte: number, r: () => number, sansPorte: boolean): THREE.BufferGeometry {
-  const sale = melange(teinte, POUSSIERE, 0.28 + r() * 0.12), toit = 0xf1f1ec, socle = 0x3a3e44;
+const MUR = 0.05, NOIR = 0x101216;   // épaisseur des parois et teinte de l'intérieur de la cabine du passage
+
+/** Cabine du passage : une vraie embrasure de porte et un intérieur sombre (sol, parois, fond), au lieu d'un bloc plein. */
+function creuse(sale: number, teinte: number, socle: number): Part[] {
+  const bas = 0.46, haut = CABINE_H - 0.1, dedans = W - MUR, cote = W - PORTE_L / 2, linteau = SEUIL + PORTE_H;
   const p: Part[] = [
+    [box(2 * W, 0.02, 2 * W, 0, 0.01, 0), NOIR],                                        // plancher, au ras du sol
+    [box(0.01, haut, 2 * dedans, -dedans + 0.005, haut / 2, 0), NOIR],                  // doublure du fond
+    [box(2 * dedans, 0.01, 2 * dedans, 0, haut - 0.005, 0), NOIR],                      // plafond
+    [box(MUR, 0.12, 2 * W + 0.06, -W + MUR / 2 - 0.03, 0.06, 0), socle],
+    [box(MUR, CABINE_H - 0.1 - linteau, PORTE_L, W - MUR / 2, (CABINE_H - 0.1 + linteau) / 2, 0), teinte],   // linteau
+  ];
+  // parois : bas poudré de poussière, puis la teinte
+  for (const [y0, y1, c] of [[0, bas, sale], [bas, haut, teinte]]) {
+    const h = y1 - y0, y = y0 + h / 2;
+    p.push([box(MUR, h, 2 * W, -W + MUR / 2, y, 0), c]);
+    for (const s of [-1, 1]) p.push([box(2 * W, h, MUR, 0, y, s * (W - MUR / 2)), c], [box(MUR, h, cote, W - MUR / 2, y, s * (W - cote / 2)), c]);
+  }
+  for (const s of [-1, 1]) p.push(
+    [box(2 * dedans, haut, 0.01, 0, haut / 2, s * (dedans - 0.005)), NOIR],             // doublures des flancs
+    [box(2 * W + 0.06, 0.12, MUR, 0, 0.06, s * (W + 0.005)), socle],
+    [box(MUR, 0.12, cote + 0.03, W - MUR / 2 + 0.03, 0.06, s * (PORTE_L / 2 + (cote + 0.03) / 2)), socle]);
+  return p;
+}
+
+/** Corps d'une cabine, porte face à +x (repère local, sol à 0) ; la cabine du passage (`passage`) est creuse et sans sa porte. */
+function coque(teinte: number, r: () => number, passage: boolean): THREE.BufferGeometry {
+  const sale = melange(teinte, POUSSIERE, 0.28 + r() * 0.12), toit = 0xf1f1ec, socle = 0x3a3e44;
+  const corps: Part[] = passage ? creuse(sale, teinte, socle) : [
     [box(2 * W + 0.06, 0.12, 2 * W + 0.06, 0, 0.06, 0), socle],                         // socle moulé
     [box(2 * W, 0.34, 2 * W, 0, 0.12 + 0.17, 0), sale],                                 // bas des parois poudré de poussière
     [box(2 * W, CABINE_H - 0.12 - 0.34 - 0.1, 2 * W, 0, 0.46 + (CABINE_H - 0.56) / 2, 0), teinte],
+  ];
+  const p: Part[] = [
+    ...corps,
     [box(2 * W + 0.1, 0.07, 2 * W + 0.1, 0, CABINE_H - 0.07, 0), toit],                 // toit translucide blanc
     [box(1.4 * W, 0.08, 1.4 * W, 0, CABINE_H + 0.01, 0), toit],
     [cyl(0.05, 0.05, 0.5, 6, -W * 0.6, CABINE_H + 0.2, W * 0.55), 0x2d3035],            // évent
@@ -33,7 +61,7 @@ function coque(teinte: number, r: () => number, sansPorte: boolean): THREE.Buffe
   // cadre de porte
   p.push([box(0.04, CABINE_H - 0.3, 0.06, W + 0.015, 0.12 + (CABINE_H - 0.3) / 2, PORTE_L / 2 + 0.05), melange(teinte, 0x000000, 0.2)]);
   p.push([box(0.04, CABINE_H - 0.3, 0.06, W + 0.015, 0.12 + (CABINE_H - 0.3) / 2, -PORTE_L / 2 - 0.05), melange(teinte, 0x000000, 0.2)]);
-  if (!sansPorte) for (const g of porte(teinte, false)) p.push([g[0].translate(W + 0.02, 0, PORTE_L / 2), g[1]]);
+  if (!passage) for (const g of porte(teinte, false)) p.push([g[0].translate(W + 0.02, 0, PORTE_L / 2), g[1]]);
   return colored(p);
 }
 
@@ -45,6 +73,8 @@ function porte(teinte: number, arc: boolean): Part[] {
     [box(0.05, 0.14, 0.04, 0.035, SEUIL + 1.0, -PORTE_L + 0.1), 0x2b2d31],               // poignée
     [box(0.025, 0.05, 0.16, 0.03, SEUIL + 1.18, -PORTE_L + 0.14), 0xb3262a],             // voyant « occupé » (rouge, sans texte)
   ];
+  // le bas de la porte du passage descend jusqu'au plancher : fermée, elle ne laisse pas voir l'intérieur
+  if (arc) p.push([box(0.04, SEUIL - 0.02, PORTE_L, 0, (SEUIL + 0.02) / 2, -PORTE_L / 2), 0x3a3e44]);
   if (arc) ARC.forEach((c, i) => p.push([box(0.012, 0.05, 0.26, 0.026, SEUIL + 1.55 - i * 0.05, -0.22), c]));   // petit autocollant arc-en-ciel
   return p;
 }

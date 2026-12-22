@@ -6,7 +6,7 @@
 // Aucun programme nouveau : la voûte de nuit a les réglages de celle du jour, les lasers et les flaques ceux de la lueur de la
 // porte (decor/cabines.ts), les halos des lanternes ceux des projecteurs de la scène (decor/reverberes.ts) ; ces programmes-là
 // sont préchauffés au chargement (T34). Le reste n'est que valeurs d'uniformes (lumières, brume, exposition, teintes).
-// De nuit : +2 appels de dessin (lasers, flaques, lanternes ; le halo du soleil est caché), aucune passe plein écran.
+// De nuit : +3 appels de dessin mesurés (lasers, flaques, lanternes), aucune passe plein écran.
 import * as THREE from 'three';
 import { groundAt } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';

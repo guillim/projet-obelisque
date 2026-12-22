@@ -114,6 +114,7 @@ export function step(): void {
   }
 
   if (mode === 'car') {
+    stepPassage();   // le passage ne survit pas hors du mode à pied
     const c = cars[driving], ps = c.s;
     // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
     for (let k = 0; k < AI_N; k++) {

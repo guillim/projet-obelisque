@@ -79,6 +79,7 @@ export function pixel(i: number): void {
   o.type = 'square'; o.frequency.value = [523, 587, 659, 784, 880][i % 5]; f.type = 'lowpass'; f.frequency.value = 1800;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
   o.connect(f).connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.18);
+}
 
 // Tôle froissée d'un choc entre voitures : bruit bref et mat dont le filtre descend ; volume de 0 à 1.
 export function tole(volume = 1): void {

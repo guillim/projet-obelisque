@@ -5,6 +5,7 @@
 import { flying } from '@shared/balloon';
 import { DUREE_LUMIERE, PAS_LUMIERE, ALLUMES, presMosaique } from '@shared/mosaique';
 import { DT, el, meBody, walker } from './monde';
+import { nearCar } from './etat';
 import { mode, ajouterUsageMonter } from './voiture';
 import { lulled } from './calins';
 import { busy } from './plaquage';
@@ -30,7 +31,8 @@ ajouterUsageMonter({ pret: () => pret, prend: () => { if (!pret) return false; r
 
 /** Un pas de simulation, quel que soit le mode (actions/mosaique.ts) : la portée du bouton ne vaut qu'à pied, la séquence et la ligne suivent leur horloge. */
 export function stepMosaique(): void {
-  pret = mode === 'foot' && !enPassage() && presMosaique(walker.x, walker.y) && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
+  // une voiture à portée l'emporte : MONTER, pas REGARDER
+  pret = mode === 'foot' && nearCar < 0 && !enPassage() && presMosaique(walker.x, walker.y) && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
   if (t >= 0) {
     t += DT;
     if (t >= DUREE_LUMIERE) t = -1;
