@@ -40,6 +40,7 @@ CLIPS = [
     ('pose_hanches', 1, 'Idle_Loop', 6, True, 'buste:4,3 jambes:0.35 posture:hanches poignet:80'),
     ('pose_poche', 1, 'Idle_Loop', 6, True, 'buste:4,3 jambes:0.35 posture:poche poignet:80'),
     ('pose_dos', 1, 'Idle_Loop', 6, True, 'buste:4,3 jambes:0.35 posture:dos poignet:80'),
+    ('pose_passe', 1, 'Idle_Loop', 2, True, 'buste:4,3 jambes:0.35 posture:passe'),
     ('marche', 1, 'Walk_Loop', 24, True, 'loco dos:0.35 balancier:-24,20,12,36,7,8 pas:0.5,1.08,1,0.03,0.085'),
     ('trot', 1, 'Sprint_Loop', 36, True, 'loco sym dos:0.2 balancier:-46,10,84,104,8,22 pas:0.5,0.54,0.5,0.09,0.1'),
     ('course', 1, 'Sprint_Loop', 36, True, 'loco sym dos:0.3 balancier:-58,16,80,112,9,20 pas:0.85,0.82,0.6,0.09,0.105'),
@@ -462,13 +463,15 @@ POSTURES = {
     'poche':   dict(appui='l', dep=0.045, bascule=5.0, epaules=4.0, lacet=4.0, bras=('pend', 'poche')),
     'dos':     dict(appui='r', dep=0.022, bascule=2.5, epaules=2.0, lacet=0.0, bras=('dos', 'dos')),
     'croise':  dict(appui='r', dep=0.045, bascule=5.0, epaules=3.5, lacet=3.0, bras=('clip', 'clip')),
+    # passage : bras écartés du corps, par où passent les changements de maintien pour que les mains contournent les hanches et le buste
+    'passe':   dict(appui='l', dep=0.0, bascule=0.0, epaules=0.0, lacet=0.0, bras=('passe', 'passe')),
     'parle':   dict(appui='l', dep=0.03, bascule=3.5, epaules=2.5, lacet=3.0, bras=('clip', 'clip')),
 }
 # Bras qui pend : bras vers l'avant, écart, flexion du coude, avant-bras rentré (degrés, par rapport à la verticale)
 # Pieds : les mêmes dans tous les maintiens et dans leur miroir (demi-écart des chevilles en m, ouverture en degrés), pour que passer de l'un
 # à l'autre ne déplace aucun pied : seuls le bassin, les genoux et le haut du corps bougent.
 ECART = 0.105; OUVERT = 9.0
-PEND = {'pend': (-3.0, 6.5, 14.0, 3.0), 'pend2': (1.0, 6.0, 21.0, 7.0)}
+PEND = {'pend': (-3.0, 6.5, 14.0, 3.0), 'pend2': (1.0, 6.0, 21.0, 7.0), 'passe': (-10.0, 32.0, 10.0, 0.0)}
 def posture(q, pel, sk, dirs, style):
     """Maintien debout : le poids passe sur une jambe (bassin déporté et basculé, épaules à l'opposé, tête droite), la jambe libre plie,
     les deux pieds restent à plat à leur place (jambes par cinématique inverse, squelette du profil 0), les bras sont posés selon POSTURES."""
@@ -504,6 +507,8 @@ def posture(q, pel, sk, dirs, style):
             a0, al, fl, be = np.radians(PEND[kind])
             du = f * np.sin(a0) * np.cos(al) - up * np.cos(a0) * np.cos(al) + lat * ss * np.sin(al)
             df = f * np.sin(a0 + fl) * np.cos(be) - up * np.cos(a0 + fl) * np.cos(be) - lat * ss * np.sin(be)
+            if kind == 'passe':   # bras presque tendu, le coude plié vers l'intérieur : à mi-chemin entre une main devant (hanche, bras croisés) et une main dans le dos
+                df = unit(du * np.cos(fl) + unit(-lat * ss - du * (du * (-lat * ss)).sum(-1, keepdims=True)) * np.sin(fl))
             q[:, iu] = frameq(np.array(dirs['upperarm_' + s]), X, du, df); q[:, il] = frameq(np.array(dirs['lowerarm_' + s]), X, df, -du); q[:, ih] = q[:, il]
         elif kind == 'hanche':
             reach(q, pel, sk, dirs, s, Hs + up * 0.105 + lb * ss * 0.085 + fb * 0.005, lb * ss - fb * 0.9 - up * 0.2)

@@ -63,6 +63,43 @@ const r = await p.evaluate(() => {
     pas('objet', 160, { hold: true }); pas('apres objet', 200, {}); pas('attente', 400, {});
     pas('parle', 300, { parle: true }); pas('apres parle', 300, {});
   }
+  // 4. Mains et coudes hors du corps pendant un changement de maintien. Corps (modèle de la revue de T73) : ellipse autour du bassin, du haut
+  // des cuisses à la poitrine (demi-profondeur 0,10 m, demi-largeur : demi-écart des hanches + 0,07 m) ; m < 1 : dedans. tenu : le plus petit m
+  // des 13 maintiens tenus, par profil. Toutes les paires ordonnées, sur le profil le plus large et le plus étroit (écart des hanches) :
+  // pendant le passage, m ne descend pas sous tenu. Et le plus grand saut par image (60 Hz) des mains : un changement imposé est un passage.
+  const dedans = () => { const hw = Math.abs(J[14 * 3 + 2] - J[18 * 3 + 2]) / 2; let m = 9;
+    for (const [k, bas] of [[9, -0.12], [13, -0.12], [8, -0.05], [12, -0.05]]) { const x = J[k * 3] - J[0], y = J[k * 3 + 1] - J[1], z = J[k * 3 + 2] - J[2]; if (y > bas && y < 0.42) m = Math.min(m, Math.hypot(x / 0.10, z / (hw + 0.07))); }
+    return m; };
+  const larg = []; for (let pf = 0; pf < 10; pf++) { P.hide(0); P.look(0, pf, 0x808080); pose(0, { maintien: 10 }, 2500); larg.push(Math.abs(J[14 * 3 + 2] - J[18 * 3 + 2])); }
+  const PFS = [larg.indexOf(Math.max(...larg)), larg.indexOf(Math.min(...larg))], NM = 13, pires = [], tenus = []; let pire = -9, sautPaire = 0;
+  for (const pf of PFS) { P.look(0, pf, 0x808080); let tenu = 9;
+    for (let a = 0; a < NM; a++) { P.hide(0); for (let k = 0; k < 90; k++) { pose(0, { maintien: a }, 5900 + a * 9 + k / 60); if (k >= 30) tenu = Math.min(tenu, dedans()); } }
+    tenus.push(+tenu.toFixed(2));
+    for (let a = 0; a < NM; a++) for (let c = 0; c < NM; c++) { if (a === c) continue; P.hide(0); let t = 6000 + a * 50 + c, mt = 9, prev = null;
+      for (let k = 0; k < 30; k++) pose(0, { maintien: a }, t += 1 / 60);
+      prev = HAND.map(q => [J[q * 3], J[q * 3 + 1], J[q * 3 + 2]]);
+      for (let k = 0; k < 270; k++) { pose(0, { maintien: c }, t += 1 / 60); mt = Math.min(mt, dedans());
+        const cur = HAND.map(q => [J[q * 3], J[q * 3 + 1], J[q * 3 + 2]]); if (prev) cur.forEach((v, q) => { sautPaire = Math.max(sautPaire, Math.hypot(v[0] - prev[q][0], v[1] - prev[q][1], v[2] - prev[q][2])); }); prev = cur; }
+      const creux = tenu - mt; if (creux > pire) pire = creux; if (creux > 0.05) pires.push(`${pf}:${a}>${c}:${creux.toFixed(2)}`); } }
+  out.profils = PFS; out.tenus = tenus; out.creux = +pire.toFixed(3); out.creuxPaires = pires; out.sautPaire = +sautPaire.toFixed(3);
+  // 5. Les mêmes mains en jeu libre : 12 personnes du profil le plus large, debout 400 s (maintiens tirés, changements par créneaux)
+  let libre = 9;
+  for (let i = 0; i < 12; i++) { P.hide(i); P.look(i, PFS[0], 0x808080); for (let k = 0; k < 12000; k++) { pose(i, {}, 5000 + k / 30); libre = Math.min(libre, dedans()); } }
+  out.libreMin = +libre.toFixed(2);
+  // 6. Dès l'arrêt : 36 personnes marchent 3 s, s'arrêtent, et 2,5 s après l'arrêt complet on compte celles dont une main n'est plus le long
+  // du corps (poignet remonté au-dessus du bassin − 5 cm, ou passé derrière). Avant la revue de T73 : aucune avant 3,5 s.
+  // 7. Un joueur qui apparaît (sobre : sortie de voiture) est en appui simple ; témoin : les mêmes sans « sobre », 100 s plus tard (une personne
+  // est nouvelle quand sa pose précédente date de plus de 0,5 s).
+  // « à bras » : une main à plus de 8 cm de sa place dans les deux appuis simples (rangs 0 et 1) de la même personne, par rapport au bassin
+  const mains = () => HAND.map(k => [J[k * 3] - J[0], J[k * 3 + 1] - J[1], J[k * 3 + 2] - J[2]]);
+  const refs = i => [0, 1].map(r => { P.hide(i); pose(i, { maintien: r }, 7000); return mains(); });
+  const tenu = R => mains().some((h, k) => Math.min(...R.map(r => Math.hypot(h[0] - r[k][0], h[1] - r[k][1], h[2] - r[k][2]))) > 0.08);
+  let tot = 0, sobres = 0, temoins = 0;
+  for (let i = 0; i < N; i++) { P.look(i, (i * 7 + 3) % 10, 0x808080); const R = refs(i); P.hide(i); let x = i * 2, v = 1.4, t = 8000 + i * 3.1;
+    for (let k = 0; k < 180 + 21 + 150; k++) { if (k >= 180) v = Math.max(0, v - 4 / 60); x += v / 60; P.probe(i); P.pose(i, { x, y: 0, h: 0, phase: 0, speed: v }, t += 1 / 60); }
+    if (tenu(R)) tot++;
+    pose(i, { sobre: true }, 9000); if (tenu(R)) sobres++; pose(i, {}, 9100); if (tenu(R)) temoins++; }
+  out.tot = tot; out.sobres = sobres; out.temoins = temoins;
   for (const k in sauts) sauts[k] = +sauts[k].toFixed(4);
   out.sauts = sauts; out.ou = ou; out.glisseDebout = +glisse.toFixed(4);
   for (let i = 0; i < N; i++) P.hide(i); P.probe(-1);
@@ -82,6 +119,11 @@ ok(r.poignetHorsEpaule <= 0.05, `poignet à ${r.poignetHorsEpaule} m hors de l'a
 const GESTE = /^(poing|pied|calin|selfie|objet|apres selfie)/, plafond = k => k.startsWith('apres poing coupe') ? Infinity
   : k.endsWith('mains') ? (GESTE.test(k) ? 0.135 : k.startsWith('depart') ? 0.04 : 0.05) : (GESTE.test(k) ? 0.1 : k === 'arret pieds' ? 0.08 : 0.04);
 for (const [k, v] of Object.entries(r.sauts)) ok(v <= plafond(k), `saut par image « ${k} » : ${v} m > ${plafond(k)} (personne@image ${r.ou[k]})`);
+ok(r.creux <= 0.05, `changement de maintien : une main ou un coude entre dans le corps, ${r.creux} sous le plus bas des maintiens tenus (profil:de>vers:creux ${r.creuxPaires.join(' ')})`);
+ok(r.sautPaire <= 0.05, `changement de maintien imposé : saut des mains de ${r.sautPaire} m en une image à 60 Hz > 0,05`);
+ok(r.libreMin >= r.tenus[0] - 0.05, `debout 400 s : une main ou un coude à ${r.libreMin} dans le corps, sous le plus bas des maintiens tenus (${r.tenus[0]}) − 0,05`);
+ok(r.tot >= 8, `maintien à bras 2,5 s après l'arrêt : ${r.tot} personnes sur 36 < 8`);
+ok(r.sobres === 0 && r.temoins >= 8, `joueur qui apparaît : ${r.sobres} sur 36 déjà dans un maintien à bras (attendu 0 ; témoins sans « sobre » : ${r.temoins}, attendu ≥ 8)`);
 ok(r.glisseDebout <= 0.01, `cheville déplacée de ${r.glisseDebout} m debout > 0,01`);
 ok(!errs.length, 'erreurs de page : ' + errs.join(' | '));
 
