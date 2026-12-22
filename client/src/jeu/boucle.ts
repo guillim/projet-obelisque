@@ -1,6 +1,6 @@
 // Garde-fou de performance, boucle d'images, préchauffage, étalonnage, départ.
 import { render } from './rendu';
-import { SEND_HZ } from '@shared/proto';
+import { F1_SLOT, SEND_HZ } from '@shared/proto';
 import { HD_N, hdActif, hdCouper, hdDemarrer, hdEtat, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
 import { AMB_N } from '@shared/ambiance';
@@ -81,7 +81,7 @@ export function frame(now: number): void {
   hdTick();
   if (started) {
     advance(now, dt);
-    if (mode === 'car') { const s = cars[driving].s; updateAudio(s.vf, readCarInput().throttle, s.slip); } else updateAudio(0, 0, 0, false);
+    if (mode === 'car') { const s = cars[driving].s; updateAudio(s.vf, readCarInput().throttle, s.slip, true, driving === F1_SLOT); } else updateAudio(0, 0, 0, false);
     const fs = mode === 'car' ? cars[driving].s : walker; updateAmbience(Math.min(Math.hypot(fs.x, fs.y - 52), Math.hypot(fs.x, fs.y + 52)));
     updateConcert(Math.hypot(fs.x - STAGE.x, fs.y - STAGE.y), concertClock());
     hud(now);

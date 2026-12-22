@@ -38,6 +38,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `jeu/emoticones.ts` (emote bubbles, pedestrian reactions, relay)
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)
 - `jeu/foule.ts` (concert and ambient crowd pushing, spectator promotion)
+- `jeu/explosions.ts` (car-to-car crashes, see `voitures.md`)
 - `jeu/pas.ts` (simulation step, coins, network send)
 - `jeu/hud.ts` (in-game readouts)
 - `jeu/rendu.ts` (frame render, camera, hearts, remote players, field of view, shake decay)
