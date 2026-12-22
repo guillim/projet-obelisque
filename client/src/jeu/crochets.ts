@@ -1,4 +1,5 @@
 // Crochets de test (window.__game) et lancement.
+import { FOULE } from '../personnages/foule';
 import { helloMsg } from './accueil';
 import './actions/index';
 import { crochetsActions } from './actions';
@@ -106,6 +107,7 @@ if (TEST || BOUCLE) {
     pedx: PEDX,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,
+    foule: { tenues: concertView.tenues, etat: () => concertView.etat(), modeles: FOULE.map(m => ({ rang: m.rang, repli: m.repli, haut: m.haut })) },
     pedSt,
     promo,
     promote,

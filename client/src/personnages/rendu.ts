@@ -7,12 +7,13 @@ import * as THREE from 'three';
 import { groundSmooth } from '@shared/world';
 import { META, BIN, BODY, FACE, MASK } from '../humans-data';
 import { ANIM } from '../anim-data';
-import { CROWD_LOD, CROWD_BIN } from '../crowd-data';
 import { FAR_LOD, FAR_BIN } from '../far-data';
 import { unpackBlob } from '../blob';
 import { OMBRE_CENTRE, SH } from '../soleil';
 import { TACHE, taches } from '../contact';
-import { B, CLIPS, NB, FS, creerMelange, sstep, type Clip } from './squelette';
+import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
+import { FOULE, geometriesFoule, type Tenue } from './foule';
+import { HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
 import { splitPlanes, patch, crowdMat, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { cartesAttente, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
 import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
@@ -23,15 +24,18 @@ import { YCC_GLSL } from '../ycc';
 export interface CrowdMesh {
   /** Commence une image ; puis add() pour chaque spectateur dessiné, et end(). */
   begin(): void;
-  /** slot : profil de la foule (0..3) ; tier : niveau (0 premiers rangs ~580 triangles, 1 milieu ~280, 2 fond ~100) ;
-   *  (x, y) au sol à la hauteur g ; cap h ; boucle et avancement (0..1) ; haut (couleur). Appeler du plus proche au plus loin. */
-  add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, shirt: number, blob?: boolean): void;
+  /** slot : modèle de la foule (0..3) ; tier : niveau (0 premiers rangs ~750 triangles, 1 milieu ~300, 2 fond ~110) ;
+   *  (x, y) au sol à la hauteur g ; cap h ; boucle et avancement (0..1) ; tenue : TENUE nombres lus dans ten à partir de o
+   *  (foule.ts). Appeler du plus proche au plus loin. */
+  add(slot: number, tier: number, x: number, y: number, g: number, h: number, loop: number, phase: number, ten: Float32Array, o: number, blob?: boolean): void;
   /** Fin de l'image : visible = la foule est dans le champ (sinon rien n'est dessiné). */
   end(visible: boolean): void;
   drawn(): number; tris(): number;
+  /** Tests : par maillage (niveau × modèle), triangles du corps et personnes dessinées ; texture : un matériau en lit une. */
+  etat(): { tris: number[]; n: number[]; texture: boolean };
 }
 export interface People {
-  ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number, genre?: number): void; pose(i: number, p: Pose, t: number): void;
+  ready: Promise<void>; limit(count: number): void; look(i: number, profile: number, shirt: number, genre?: number, tenue?: Tenue): void; pose(i: number, p: Pose, t: number): void;
   hide(i: number): void;
   /** Prépare l'image : niveau de détail selon la distance à (cx, cz) ; avec cam, les personnes simplifiées hors du champ ne sont pas dessinées. */
   commit(cx?: number, cz?: number, cam?: THREE.Camera): void; profileOf(i: number): number;
@@ -46,7 +50,7 @@ export interface People {
   modele(m: Proche, cartes: CartesProche, rang: number, total: number, joueurs: number[], variantes: [number | null, number][], tout: boolean): void;
   /** Nombre de personnes visibles dessinées avec un modèle du paquet, et de celles qui attendent d'être hors champ pour en changer ;
    *  `tenue` de la personne i : modèle/haut/bas/variante (rangs, -1 : vêtement d'origine). */
-  proches(i?: number): { poses: number; attente: number; tenue: string };
+  proches(i?: number): { poses: number; attente: number; profil: number; foule: number[] | null; tenue: string };
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -59,21 +63,16 @@ export interface People {
   tris(): number[];
   /** Tests : prochain clignement de la personne i à l'instant t (s) ; expr() : ses poids d'expression à la dernière pose (clignement, sourire, grimace, colère). */
   blinkAt(i: number, t: number): void; expr(i: number): number[];
-  /** Foule du concert (T24) : un maillage instancié par profil de CROWD_LOD, au plus cap spectateurs (ombres au sol comprises). */
+  /** Foules (T24, T78) : un maillage instancié par modèle de la foule et par niveau, au plus cap personnes (ombres au sol comprises). */
   crowd(cap: number): CrowdMesh;
 }
 export const PROFILE_COUNT = META.profiles.length;
 /** Genre d'une personne pour le paquet des personnes proches (look) : promeneur, joueur (le sien ou un autre), tirée de la foule. */
 export const GENRE_PROMENEUR = 0, GENRE_JOUEUR = 1, GENRE_FOULE = 2;
-// Tenues d'été des promeneurs du paquet (T74) : teintes du haut et du bas (null : vêtement d'origine du modèle, les quelques
-// tenues sombres du mélange). Une rue d'été crédible (relecture T74) : onze hauts courants, clairs ou passés, et trois hauts vifs
-// (VIFS : rouge, jaune, turquoise) portés chacun par un seul des 36 promeneurs d'ambiance, donc jamais deux fois dans la même vue.
-// La place i d'un promeneur choisit tout : modèle i mod 5 et haut i mod 12, donc aucun des 42 promeneurs n'a le même modèle et
-// le même haut qu'un autre (test/proches.mjs le vérifie sur les vrais promeneurs) ; la place 7 de HAUTS est celle des hauts vifs.
-const teintes = (hex: (number | null)[]) => { const c = new THREE.Color(), t = new Float32Array(hex.length * 3); hex.forEach((h, j) => { if (h === null) t[j * 3] = -1; else { c.setHex(h); t.set([c.r, c.g, c.b], j * 3); } }); return t; };
-const HAUTS = teintes([0xe9e6de, 0x9dbfdc, 0x2c3b68, null, 0xd8c9a8, 0x8fa98a, 0xa6dfc0, null, 0xdba0aa, 0x5b7fa8, 0xeedfba, 0xe08a72, 0xd6483e, 0xe0ae3c, 0x38b4ac]);
-const NB_HAUTS = 12, VIF = 7, AMBIANCE = 36;
-const BAS = teintes([0xd6cbb2, null, 0x8eb0d6, 0xe4e2da, 0xa6986a, null, 0xb6babf, 0x2f3b5c, null]);
+// Tenues d'été des promeneurs du paquet (T74, listes dans tenues.ts). La place i d'un promeneur choisit tout : modèle i mod 5 et
+// haut i mod 12, donc aucun des 42 promeneurs n'a le même modèle et le même haut qu'un autre (test/proches.mjs le vérifie sur les
+// vrais promeneurs) ; la place VIF de HAUTS est celle des hauts vifs, portés chacun par un seul des 36 promeneurs d'ambiance.
+const AMBIANCE = 36;
 const haut = (i: number) => (i % NB_HAUTS === VIF && i < AMBIANCE ? NB_HAUTS + Math.floor(i / NB_HAUTS) : i % NB_HAUTS) * 3, bas = (i: number) => i % (BAS.length / 3) * 3;
 // Une personne qui attend son nouveau corps et reste en vue le prend quand même au-delà de SWAP_DIST de la caméra (les deux corps
 // y sont à leur niveau lointain, hauts d'une vingtaine de pixels), la plus lointaine d'abord, une seule toutes les SWAP_MS (en
@@ -101,8 +100,11 @@ const CROWD_NEAR = 1;
 // Chute après un choc : la hauteur du vol balistique de la simulation n'est montrée qu'en partie (les pieds quittent à peine le sol, le corps est poussé en arrière)
 const FALL_LIFT = 0.4;
 // Boucles de la foule à bas coût : les trois du concert, puis attente, discussion et marche (foule d'ambiance, T39 : A_IDLE, A_TALK, A_WALK)
-const CROWD_LOOPS = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.idle, CLIPS.idle_parle, CLIPS.marche];
-const CROWD_F = 24;   // images précalculées par boucle de la foule (une ligne de la texture des os chacune)
+// puis les maintiens de T73 que prennent les gens arrêtés de la foule d'ambiance (T78, B161 ; rangs 6 à 11, tirés dans foule.ts)
+const CROWD_LOOPS = [CLIPS.foule_balance, CLIPS.foule_tape, CLIPS.foule_bras, CLIPS.idle, CLIPS.idle_parle, CLIPS.marche,
+  CLIPS.pose_appui, miroir(CLIPS.pose_appui), CLIPS.pose_hanche, miroir(CLIPS.pose_poche), CLIPS.pose_dos, CLIPS.pose_hanches];
+// images précalculées par boucle (une ligne de la texture des os chacune) : 24, et 12 pour un maintien, qui ne fait que respirer
+const CROWD_F = CROWD_LOOPS.map((_, l) => l < 6 ? 24 : 12);
 
 function bytes(): ArrayBuffer { return unpackBlob(BIN, META.blob.segs, META.blob.size); }
 const OMBRE_CAP = Math.atan2(SH.dy, SH.dx);   // rotation (autour de la verticale) qui couche une tache d'ombre dans l'axe du soleil
@@ -149,7 +151,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // bas : pour un modèle du paquet, teinte du bas du vêtement et clignement de chaque personne
   interface Mesh { im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; vari?: Float32Array }
   const meshes: Mesh[][] = [], rest: THREE.Vector3[][] = [];
-  const matOf: ((bones: THREE.DataTexture, lod: number) => THREE.MeshStandardMaterial)[] = [], crowdMatOf: ((bones: THREE.DataTexture) => THREE.MeshBasicMaterial)[] = [];
+  const matOf: ((bones: THREE.DataTexture, lod: number) => THREE.MeshStandardMaterial)[] = [];
   META.profiles.forEach((pm, pi) => {
     const nV = nC + pm.nE, AMI = new Float32Array(nV).fill(-1); AMI.set(MI); AMI.fill(-2, nC, nC + pm.nEye);   // -2 : sommets des globes (regard)
     const pq = view(Int16Array, pm.pos), nq = view(Int8Array, pm.nrm), euv = view(Uint16Array, pm.euv), eidx = [view(Uint16Array, pm.eidx), view(Uint16Array, pm.eidxLo), farView(FAR_LOD.extra[pi])];
@@ -195,7 +197,6 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       }, lod === 0 ? { tex: morphTex, s: pm.s } : undefined);
       return mat;
     };
-    crowdMatOf[pi] = bones => crowdMat(body, face, grayY, mask, bones, new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0), scene);
     const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
     // les trois niveaux ne diffèrent que par leur liste de triangles : les sommets sont créés une fois par profil et partagés
     // (un seul jeu de tampons sur le GPU au lieu d'un par niveau)
@@ -241,7 +242,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   let attente = false, toutEchanger = false, nbModeles = 0, echange = -1e9;
   // variante (cheveux, peau) du promeneur i parmi celles de son modèle : la k-ième personne d'un modèle prend la k-ième
   const variante = (i: number, v: Float32Array): number => Math.floor(i / Math.max(nbModeles, 1)) % (v.length / 4);
-  const cible = (i: number): number => { const r = genre[i] === GENRE_FOULE ? -1 : genre[i] === GENRE_JOUEUR ? remplJ[prof[i]] : nbModeles ? parRang[i % nbModeles] ?? -1 : -1; return r < 0 ? prof[i] : r; };
+  // tenue d'une personne tirée de la foule (T78) : rang de son modèle dans le paquet (−1 : aucune) et ses dix nombres (foule.ts)
+  const tenRang = new Int8Array(n).fill(-1), ten = new Float32Array(n * 10);
+  const cible = (i: number): number => { const r = genre[i] === GENRE_FOULE ? (tenRang[i] >= 0 ? parRang[tenRang[i]] ?? -1 : -1) : genre[i] === GENRE_JOUEUR ? remplJ[prof[i]] : nbModeles ? parRang[i % nbModeles] ?? -1 : -1; return r < 0 ? prof[i] : r; };
   const prof = new Int8Array(n), vis = new Uint8Array(n), px = new Float32Array(n), pz = new Float32Array(n), ph_ = new Float32Array(n), col = new Float32Array(n * 3), mats = new Float32Array(n * NB * 12);
   const prio = new Uint8Array(n), gy = new Float32Array(n), couche = new Float32Array(n), wasNear = new Uint8Array(n), wasFar = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
@@ -316,8 +319,23 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
   // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
   let crowdBlob = new Float32Array(0), crowdBlobs = 0;
-  const bake = (pf: number, cl: Clip, f: number, out: Float32Array, off: number) => {
-    const R = rest[pf], C = corr[pf], hipH = R[B.pelvis].y;
+  // Avant-bras et main : la correction au plus court laisse libre la torsion autour de l'os, et la pose de repos du modèle
+  // n'est pas la nôtre (paumes tournées vers l'avant). On aligne donc aussi la paume : celle du modèle, une fois l'avant-bras
+  // amené sur la pose en T des clips, prend l'orientation de la nôtre (profil 0). Des deux sens possibles de la normale, le plus proche.
+  const aligner = (C0: THREE.Quaternion[], J: THREE.Vector3[], paumeDe: (ha: number, cote: number) => THREE.Vector3) => {
+    const g0 = meshes[0][0].im.geometry, lot0 = [{ pos: g0.getAttribute('position').array, bi: g0.getAttribute('aBi').array, bw: g0.getAttribute('aBw').array }];
+  const base = (u: THREE.Vector3, w: THREE.Vector3) => new THREE.Matrix4().makeBasis(u, w, u.clone().cross(w));
+  [[B.lowerarm_l, B.hand_l], [B.lowerarm_r, B.hand_r]].forEach(([la, ha], cote) => {
+    const d = ANIM.dirs[la]!, T3 = new THREE.Vector3(d[0], d[1], d[2]).normalize();
+    const nRef = paume(lot0, ha, rest[0][ha]).applyQuaternion(corr[0][la]); nRef.addScaledVector(T3, -nRef.dot(T3)).normalize();
+    const dc = J[ha].clone().sub(J[la]).normalize(), nc = paumeDe(ha, cote); nc.addScaledVector(dc, -nc.dot(dc)).normalize();
+    const q = (nn: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(base(T3, nRef).multiply(base(dc, nn).transpose()));
+    let Cq = q(nc); if (Math.abs(Cq.dot(C0[la])) < Math.SQRT1_2) Cq = q(nc.negate());
+    C0[la].copy(Cq); C0[ha].copy(Cq);
+    });
+  };
+  const bake = (R: THREE.Vector3[], C: THREE.Quaternion[], cl: Clip, f: number, out: Float32Array, off: number) => {
+    const hipH = R[B.pelvis].y;
     acc.fill(0); mix.wsum = 0; mix.add(cl, f, 1);
     for (let b = 0; b < NB; b++) { const k = b * 4; Q[b].set(acc[k], acc[k + 1], acc[k + 2], acc[k + 3]).normalize().multiply(C[b]); }
     P[B.pelvis].set(R[B.pelvis].x + acc[o4] * hipH, R[B.pelvis].y + acc[o4 + 1] * hipH, R[B.pelvis].z + acc[o4 + 2] * hipH);
@@ -336,7 +354,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     profileOf: i => prof[i],
     height: i => eff[i] < PROFILE_COUNT ? META.profiles[eff[i]].height : hautProche[eff[i] - PROFILE_COUNT],
     limit() { /* le nombre d'instances est recalculé à chaque image */ },
-    look(i, profile, shirt, g = GENRE_PROMENEUR) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; genre[i] = g; eff[i] = cible(i); c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
+    look(i, profile, shirt, g = GENRE_PROMENEUR, tenue) { prof[i] = ((profile % PROFILE_COUNT) + PROFILE_COUNT) % PROFILE_COUNT; genre[i] = g;
+      tenRang[i] = tenue ? tenue.rang : -1; if (tenue) ten.set(tenue.t.subarray(tenue.o, tenue.o + 10), i * 10);
+      eff[i] = cible(i); c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; wasFar[i] = 0; },
     hand(i, out, head) {
       if (!vis[i]) return false;
@@ -405,6 +425,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         m.data.set(mats.subarray(i * NB * 12, (i + 1) * NB * 12), k * ROW);
         if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = haut(i), b = bas(i), v = m.vari!, q = variante(i, v) * 4;
           m.shirt.setXYZ(k, HAUTS[h], HAUTS[h + 1], HAUTS[h + 2]); m.bas.setXYZ(k, BAS[b], BAS[b + 1], BAS[b + 2]); m.chev!.setXYZW(k, v[q], v[q + 1], v[q + 2], v[q + 3]); }
+        else if (m.bas && tenRang[i] >= 0) { const o = i * 10; m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
         else { m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); m.bas?.setXYZ(k, -1, 0, 0); m.chev?.setXYZW(k, -1, 0, 0, 1); }
         // paupières des modèles du paquet (niveau proche) : le clignement de visage.ts, effacé avant la distance de coupure
         if (m.bas) m.bas.setW(k, lvl > 0 ? 0 : exw[i * 4] * (cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz))));
@@ -420,24 +441,12 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     },
     proches(i = -1) { let poses = 0, att = 0; for (let j = 0; j < n; j++) if (vis[j]) { if (eff[j] >= PROFILE_COUNT) poses++; if (eff[j] !== cible(j)) att++; }
       const pr = i >= 0 && genre[i] === GENRE_PROMENEUR, nul = (t: Float32Array, j: number) => t[j] < 0 ? -1 : j / 3;
-      return { poses, attente: att, tenue: i < 0 || eff[i] < PROFILE_COUNT ? '' : `${eff[i] - PROFILE_COUNT}/${pr ? nul(HAUTS, haut(i)) : 'j'}/${pr ? nul(BAS, bas(i)) : -1}/${pr ? variante(i, meshes[eff[i]][0].vari!) : -1}` }; },
+      return { poses, attente: att, profil: i < 0 ? -1 : prof[i], foule: i >= 0 && tenRang[i] >= 0 ? [tenRang[i], ...ten.subarray(i * 10, i * 10 + 10)] : null, tenue: i < 0 || eff[i] < PROFILE_COUNT ? '' : `${eff[i] - PROFILE_COUNT}/${pr ? nul(HAUTS, haut(i)) : 'j'}/${pr ? nul(BAS, bas(i)) : -1}/${pr ? variante(i, meshes[eff[i]][0].vari!) : -1}` }; },
     modele(mod, cartes, rang, total, joueurs, variantes, tout) {
       const vari = new Float32Array(variantes.length * 4), cv = new THREE.Color();
       variantes.forEach(([hex, peau], j) => { if (hex === null) vari[j * 4] = -1; else { cv.setHex(hex); vari.set([cv.r, cv.g, cv.b], j * 4); } vari[j * 4 + 3] = peau; });
       const C0 = corriger(mod.joints), pf = meshes.length; rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
-      // Avant-bras et main : la correction au plus court laisse libre la torsion autour de l'os, et la pose de repos du modèle
-      // n'est pas la nôtre (paumes tournées vers l'avant). On aligne donc aussi la paume : celle du modèle, une fois l'avant-bras
-      // amené sur la pose en T des clips, prend l'orientation de la nôtre (profil 0). Des deux sens possibles de la normale, le plus proche.
-      const g0 = meshes[0][0].im.geometry, lot0 = [{ pos: g0.getAttribute('position').array, bi: g0.getAttribute('aBi').array, bw: g0.getAttribute('aBw').array }];
-      const base = (u: THREE.Vector3, w: THREE.Vector3) => new THREE.Matrix4().makeBasis(u, w, u.clone().cross(w));
-      for (const [la, ha] of [[B.lowerarm_l, B.hand_l], [B.lowerarm_r, B.hand_r]]) {
-        const d = ANIM.dirs[la]!, T3 = new THREE.Vector3(d[0], d[1], d[2]).normalize();
-        const nRef = paume(lot0, ha, rest[0][ha]).applyQuaternion(corr[0][la]); nRef.addScaledVector(T3, -nRef.dot(T3)).normalize();
-        const dc = mod.joints[ha].clone().sub(mod.joints[la]).normalize(), nc = paume([mod], ha, mod.joints[ha]); nc.addScaledVector(dc, -nc.dot(dc)).normalize();
-        const q = (nn: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(base(T3, nRef).multiply(base(dc, nn).transpose()));
-        let Cq = q(nc); if (Math.abs(Cq.dot(C0[la])) < Math.SQRT1_2) Cq = q(nc.negate());
-        C0[la].copy(Cq); C0[ha].copy(Cq);
-      }
+      aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha]));
       const a = (arr: Float32Array, s: number) => new THREE.BufferAttribute(arr, s);
       // un seul jeu de sommets pour les maillages et les trois niveaux du modèle, qui ne diffèrent que par leur liste de triangles
       const verts: [string, THREE.BufferAttribute][] = [['position', a(mod.pos, 3)], ['normal', a(mod.nrm, 3)], ['uv', a(mod.uv, 2)], ['aBi', a(mod.bi, 4)], ['aBw', a(mod.bw, 4)]];
@@ -464,33 +473,34 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       attente = true; toutEchanger = tout;
     },
     crowd(cap) {
-      // Une texture des os partagée : une ligne par (profil de la foule, boucle, image) ; chaque spectateur lit la sienne (aRow).
-      const PF = CROWD_LOD.profiles, nL = CROWD_LOOPS.length, rows = PF.length * nL * CROWD_F, data = new Float32Array(ROW * rows);
-      PF.forEach((pf, s) => { for (let l = 0; l < nL; l++) for (let f = 0; f < CROWD_F; f++) bake(pf, CROWD_LOOPS[l], f / CROWD_F * CROWD_LOOPS[l].n, data, ((s * nL + l) * CROWD_F + f) * ROW); });
+      // Une texture des os partagée : une ligne par (modèle de la foule, boucle, image) ; chaque personne lit la sienne (aRow).
+      const base: number[] = []; let par = 0; for (const f of CROWD_F) { base.push(par); par += f; }
+      const rows = FOULE.length * par, data = new Float32Array(ROW * rows);
+      FOULE.forEach((mo, s) => {
+        const R = mo.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), C = corriger(R); aligner(C, R, (_, cote) => new THREE.Vector3().fromArray(mo.paumes[cote]));
+        CROWD_LOOPS.forEach((cl, l) => { for (let f = 0; f < CROWD_F[l]; f++) bake(R, C, cl, f / CROWD_F[l] * cl.n, data, (s * par + base[l] + f) * ROW); });
+      });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
-      const bin = (() => { const t = atob(CROWD_BIN), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; })();
-      const part = (r: number[]) => new Uint16Array(bin, r[0], r[1]);
-      // Un maillage par niveau (premiers rangs, milieu, fond) et par profil : attributs du niveau lointain partagés, indices propres.
+      // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
       // Ordre de rendu : premiers rangs d'abord (les rangs cachés derrière sont écartés par le test de profondeur avant d'être peints).
-      const mats = PF.map(pf => crowdMatOf[pf](bones));
-      const ms = CROWD_LOD.tiers.flatMap((tier, t) => PF.map((pf, s) => {
-        const src = meshes[pf][1].im.geometry, g = new THREE.BufferGeometry(), body = part(tier.body), ex = part(tier.extra[s]);
-        for (const k of ['position', 'normal', 'uv', 'aUv2', 'aFw', 'aSm', 'aBi', 'aBw']) g.setAttribute(k, src.getAttribute(k));
-        const ix = new Uint16Array(body.length + ex.length); ix.set(body); ix.set(ex, body.length); g.setIndex(new THREE.BufferAttribute(ix, 1));
-        const shirt = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3), row = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
-        shirt.setUsage(THREE.DynamicDrawUsage); row.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aShirt', shirt); g.setAttribute('aRow', row);
+      const geos = geometriesFoule(), mats = FOULE.map(mo => crowdMat(bones, mo.lum, scene));
+      const ms = [0, 1, 2].flatMap(t => FOULE.map((_, s) => {
+        const g = geos[s][t], dyn = (k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
+        const shirt = dyn(3), bas = dyn(3), chev = dyn(4), row = dyn(1);
+        g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aRow', row);
         const im = new THREE.InstancedMesh(g, mats[s], cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.renderOrder = t - 3;
-        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
-        return { im, shirt, row, k: 0 };
+        im.name = `foule-${s}-${t}`; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
+        return { im, shirt, bas, chev, row, k: 0 };
       }));
-      const cb = new THREE.Color(), MB = new THREE.Matrix4(), LB = 1.6 * SH.k, SB = new THREE.Vector3(LB * 1.2, 1, 0.62);
+      const MB = new THREE.Matrix4(), LB = 1.6 * SH.k, SB = new THREE.Vector3(LB * 1.2, 1, 0.62);
       crowdBlob = new Float32Array(cap * 16);
       return {
         begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; },
-        add(slot, tier, x, y, g, h, loop, phase, shirt, blob = tier === 0) {
-          const m = ms[tier * PF.length + slot], k = m.k++, f = Math.floor(phase * CROWD_F) % CROWD_F;
-          M.makeRotationY(h).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
-          m.row.setX(k, (slot * nL + loop) * CROWD_F + f); cb.setHex(shirt); m.shirt.setXYZ(k, cb.r, cb.g, cb.b);
+        add(slot, tier, x, y, g, h, loop, phase, ten, o, blob = tier === 0) {
+          // à l'arrêt (boucle 3), le maintien de la personne ; taille et carrure par personne
+          const m = ms[tier * FOULE.length + slot], k = m.k++, l = loop === 3 ? ten[o + 12] : loop, F = CROWD_F[l], f = Math.floor(phase * F) % F;
+          M.makeRotationY(h).scale(V3.set(ten[o + 11], ten[o + 10], ten[o + 11])).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
+          m.row.setX(k, slot * par + base[l] + f); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]);
           // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs du concert, deux premiers niveaux de la foule d'ambiance (T39) (plus loin, le sol entre des gens serrés ne se voit plus)
           if (blob) { MB.makeRotationY(OMBRE_CAP).scale(SB).setPosition(x + SH.dx * (LB / 2 - 0.12), g, -y - SH.dy * (LB / 2 - 0.12)); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
         },
@@ -501,12 +511,13 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
             const n = m.im.count, im = m.im.instanceMatrix;
             im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true;
             m.row.clearUpdateRanges(); m.row.addUpdateRange(0, n); m.row.needsUpdate = true;
-            m.shirt.clearUpdateRanges(); m.shirt.addUpdateRange(0, n * 3); m.shirt.needsUpdate = true;
+            for (const [a, q] of [[m.shirt, 3], [m.bas, 3], [m.chev, 4]] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * q); a.needsUpdate = true; }
           }
           if (!visible) crowdBlobs = 0;
         },
         drawn() { return ms.reduce((a, m) => a + m.im.count, 0); },
         tris() { return ms.reduce((a, m) => a + m.im.count * (m.im.geometry.index?.count ?? 0) / 3, 0); },
+        etat() { return { tris: ms.map(m => (m.im.geometry.index?.count ?? 0) / 3), n: ms.map(m => m.im.count), texture: mats.some(m => m.map !== null) }; },
       };
     },
   };

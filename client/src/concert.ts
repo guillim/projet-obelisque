@@ -2,13 +2,13 @@
 // Coût : la scène est fusionnée avec les ornements de la place (matériau partagé vcMetal : aucun appel de dessin en plus), ses
 // projecteurs s'ajoutent au nuage de points des lanternes ; la chanteuse et les quelques spectateurs tout proches de la caméra
 // passent par le rendu des personnages (people.ts) ; les autres spectateurs, un maillage instancié par profil de la foule
-// (4 appels de dessin), au niveau de détail « foule » (≈ 550 à 720 triangles), posés par une ligne de texture partagée par image de boucle.
+// et par niveau (12 appels de dessin au plus), aux corps de la foule (T78 : ≈ 750, 300 et 110 triangles), posés par une ligne de texture partagée par image de boucle.
 // Scène originale : aucune marque, aucun logo, aucun nom d'artiste.
 import * as THREE from 'three';
 import { BAR, MIC, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
 import { groundAt } from '@shared/world';
 import { META } from './humans-data';
-import { CROWD_LOD } from './crowd-data';
+import { FOULE, TENUE, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { mparts, MAT, type MP } from './ornements';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
 
@@ -102,6 +102,10 @@ export interface ConcertView {
   update(t: number, cam: THREE.Camera, shown: number, poseT: number, ambShown?: number): void;
   /** Tests : spectateur porté par chaque place de détail (-1 aucune). */
   near: Int16Array;
+  /** Donne à la place `slot` de people l'apparence de la personne i de la foule (son modèle, sa tenue ; profil de repli sans le paquet). */
+  look(slot: number, i: number): void;
+  /** Tests : les tenues de la foule (foule.ts) et l'état de ses maillages. */
+  tenues: Tenues; etat(): ReturnType<CrowdMesh['etat']>;
 }
 // Les NEAR spectateurs les plus proches de la caméra, à moins de NEAR_D m, sont dessinés en personnages complets (proches ou lointains
 // selon le plafond de people.ts) ; hystérésis de 1 m pour ne pas échanger les places à chaque image.
@@ -111,14 +115,17 @@ const TIER_D = [9, 16];
 // Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b), et rien au-delà de AMB_FAR (à 46 m, une personne fait 14 pixels de haut sur l'iPhone ; 55 m avant la revue du 20 déc., règle 3b)
 const AMB_TIER = [6, 11], AMB_FAR = 46;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
-  people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE);
+  // la chanteuse : avec le paquet, la jeune femme du modèle f1, cheveux roux, haut rouge sombre ; sans lui, le profil d'aujourd'hui
+  people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE, tenueFixe('f1', SINGER_SHIRT, 3).tenue);
+  const tn = tenuesFoule(crowd.n, crowd.pf, crowd.hx, crowd.hy, i => i >= (crowd.n0 ?? crowd.n) && crowd.loop[i] === 5);
+  const look = (slot: number, i: number) => { const mo = FOULE[crowd.pf[i]]; people.look(slot, mo.repli, tn.haut[i], GENRE_FOULE, { rang: mo.rang, t: tn.t, o: i * TENUE }); };
   const near = new Int16Array(nNear).fill(-1), isNear = new Uint8Array(crowd.n), gh = Float32Array.from({ length: crowd.n }, (_, i) => groundAt(crowd.hx[i], crowd.hy[i]));
   const cx = (crowd.box[0] + crowd.box[1]) / 2, cy = (crowd.box[2] + crowd.box[3]) / 2;
   const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
   const order = Uint16Array.from({ length: crowd.n }, (_, i) => i), dist = new Float32Array(crowd.n), tier = new Uint8Array(crowd.n);
   const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4();
   return {
-    near,
+    near, look, tenues: tn, etat: () => mesh.etat(),
     update(t, cam, shown, poseT, ambShown = crowd.n) {
       const n0 = crowd.n0 ?? crowd.n, on = (i: number) => i < n0 ? i < shown : i - n0 < ambShown;
       people.pose(slotSinger, { x: SINGER.x, y: SINGER.y, h: SINGER.h, phase: 0, speed: 0, lift: STAGE.z, loop: LOOP_SING, loopT: (t / (2 * BAR)) % 1 }, poseT);
@@ -140,7 +147,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const d = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (d < bd) { bd = d; best = i; }
         }
         if (best < 0) break;
-        near[k] = best; isNear[best] = 1; people.look(slotNear + k, CROWD_LOD.profiles[crowd.pf[best]], crowd.shirt[best], GENRE_FOULE);
+        near[k] = best; isNear[best] = 1; look(slotNear + k, best);
       }
       for (let k = 0; k < nNear; k++) {
         const i = near[k];
@@ -163,8 +170,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           if (!frustum.intersectsSphere(one)) continue;
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
-          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i], crowd.ph[i], crowd.shirt[i], tier[i] < 2);
-          else mesh.add(crowd.pf[i], tier[i], x, y, gh[i], crowd.h[i], crowd.loop[i], loopPhase(crowd, i, t), crowd.shirt[i]);
+          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i], crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
+          else mesh.add(crowd.pf[i], tier[i], x, y, gh[i], crowd.h[i], crowd.loop[i], loopPhase(crowd, i, t), tn.t, i * TENUE);
         }
       }
       mesh.end(visible || n0 < crowd.n);

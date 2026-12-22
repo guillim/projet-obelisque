@@ -6,13 +6,11 @@ import { M_IDLE, makeMind } from '@shared/npc';
 import { flying } from '@shared/balloon';
 import { pushFromProps, STATICS } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
-import { CROWD_LOD } from '../crowd-data';
 import { stepAmbient } from '@shared/ambiance';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
 import { thud } from '../audio';
-import { GENRE_FOULE } from '../people';
-import { ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, pedSt, people, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world, specShown, ambShown } from './monde';
+import { ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, pedSt, concertView, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world, specShown, ambShown } from './monde';
 import { driving, mode } from './voiture';
 import { pedAct } from './coups';
 import { nowMs, setShake, shake } from './etat';
@@ -30,7 +28,7 @@ export function promote(i: number): number {
   st.x = specX(crowd, i); st.y = specY(crowd, i); st.h = crowd.h[i]; st.vx = st.vy = 0;
   Object.assign(minds[p], makeMind(9001 + i * 31)); pedAct[p] = -1;
   promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
-  people.look(SLOT_PED + p, CROWD_LOD.profiles[crowd.pf[i]], crowd.shirt[i], GENRE_FOULE);
+  concertView.look(SLOT_PED + p, i);
   refreshPedOn(); return p;
 }
 export function promoteFor(si: number): void { if (si >= 0) promote(si); }

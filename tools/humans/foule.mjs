@@ -1,98 +1,138 @@
-// Niveau de détail « foule » (T24) : les 150 spectateurs du concert sont dessinés avec un maillage bien plus léger que le niveau
-// lointain des promeneurs. On repart du niveau lointain de humans-data.ts (mêmes sommets, mêmes poids, mêmes textures) et on ne
-// fait que simplifier ses triangles avec meshoptimizer : le corps une fois pour les profils de la foule (positions moyennes, même
-// topologie pour tous), puis les pièces propres à chaque profil (cheveux, globes des yeux retirés). Écrit client/src/crowd-data.ts.
-// Usage : node foule.mjs [niveau 0 : triangles du corps hors tête, pieds et mains, 300] [part gardée des cheveux, 0.12] [corps du milieu, 300] [corps du fond, 110]
-// (après npm ci dans ce dossier)
-import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
-import fs from 'fs';
-import zlib from 'zlib';
+// Corps des foules (T78), appelé par foule.py depuis client/ (meshoptimizer y est installé) : node ../tools/humans/foule.mjs <entrée.json>
+// Par modèle du paquet des personnes proches retenu pour la foule : sommets soudés par position, trois niveaux simplifiés
+// (premiers rangs par régions : tête, pieds, mains, reste, coutures bloquées, comme depuis T39 ; milieu et fond d'un seul bloc),
+// puis une classe par triangle (reste, haut, bas, cheveux, peau) et une couleur par sommet, relevées sur les triangles d'origine
+// les plus proches : aucune texture, la teinte par personne se fait dans le nuanceur de sommets. Un sommet à la frontière de deux
+// classes est dédoublé (bord de manche, ourlet et encolure nets). Écrit client/src/crowd-data.ts (bloc compact de tools/blob.py).
+// Budgets (triangles) en variables d'environnement : RESTE 300, TETE 210, PIEDS 150, MAINS 96, MECHES "14,6,0", MILIEU 300, FOND 110.
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+const { MeshoptSimplifier, MeshoptEncoder } = await import(pathToFileURL(createRequire(process.cwd() + '/').resolve('meshoptimizer')).href);
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
-const PROFILES = [0, 3, 5, 8], BODY = +(process.argv[2] ?? 300), EXTRA = +(process.argv[3] ?? 0.12), MID = +(process.argv[4] ?? 300), BACK = +(process.argv[5] ?? 110);
-const src = fs.readFileSync(new URL('../../client/src/humans-data.ts', import.meta.url), 'utf8');
-const META = JSON.parse(src.match(/export const META = (\{.*?\});\n/s)[1]);
-// bloc compact (T11, tools/blob.py) : deflate brut puis, par segment, zigzag, delta et référence (même décodage que client/src/blob.ts)
-function unpackBlob(b64, segs, size) {
-  const raw = new Uint8Array(zlib.inflateRawSync(Buffer.from(b64, 'base64'))), out = raw.slice();
-  if (raw.length !== size) throw new Error('bloc : taille inattendue');
-  for (const [o, n, b, k, delta, ref] of segs) {
-    const m = n / k, mask = b === 16 ? 0xffff : 0xff, hi = b === 16 ? n : 0;
-    const dst = b === 16 ? new Uint16Array(out.buffer, o, n) : out.subarray(o, o + n), rf = ref < 0 ? null : b === 16 ? new Uint16Array(out.buffer, ref, n) : out.subarray(ref, ref + n);
-    for (let c = 0; c < k; c++) { let acc = 0;
-      for (let i = 0, j = o + c * m, at = c; i < m; i++, j++, at += k) {
-        const zz = hi ? raw[j] | raw[j + hi] << 8 : raw[j], d = (zz >>> 1) ^ -(zz & 1), v = delta ? (acc = (acc + d) & mask) : d & mask;
-        dst[at] = rf ? (v + rf[at]) & mask : v; } }
+const E = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), env = (k, d) => +(process.env[k] ?? d);
+const BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r'];
+const src = fs.readFileSync(new URL('../../client/src/humans-data.ts', import.meta.url), 'utf8'), META_BONES = JSON.parse(src.match(/export const META = (\{.*?\});\n/s)[1]).bones;
+if (META_BONES.join() !== BONES.join()) throw new Error('foule : os inattendus ' + META_BONES.join());
+const HEAD = BONES.indexOf('head'), FEET = ['foot_l', 'ball_l', 'foot_r', 'ball_r'].map(n => BONES.indexOf(n)), HANDS = ['hand_l', 'hand_r'].map(n => BONES.indexOf(n));
+const BUDGET = [env('RESTE', 300), env('TETE', 210), env('PIEDS', 150), env('MAINS', 96)], MECHES = (process.env.MECHES ?? '14,6,0').split(',').map(Number), BLOC = [0, env('MILIEU', 300), env('FOND', 110)];
+const de = (s, T) => { const b = Buffer.from(s, 'base64'); return new T(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+const srgb = x => Math.round(255 * Math.min(1, Math.max(0, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)));
+
+// point le plus proche d'un triangle (Ericson), distance au carré
+function d2tri(p, a, b, c) {
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], fin = (u, v) => { const q = [a[0] + ab[0] * u + ac[0] * v - p[0], a[1] + ab[1] * u + ac[1] * v - p[1], a[2] + ab[2] * u + ac[2] * v - p[2]]; return dot(q, q); };
+  const d1 = dot(ab, ap), d2 = dot(ac, ap); if (d1 <= 0 && d2 <= 0) return fin(0, 0);
+  const bp = [p[0] - b[0], p[1] - b[1], p[2] - b[2]], d3 = dot(ab, bp), d4 = dot(ac, bp); if (d3 >= 0 && d4 <= d3) return fin(1, 0);
+  const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) return fin(d1 / (d1 - d3), 0);
+  const cp = [p[0] - c[0], p[1] - c[1], p[2] - c[2]], d5 = dot(ab, cp), d6 = dot(ac, cp); if (d6 >= 0 && d5 <= d6) return fin(0, 1);
+  const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return fin(0, d2 / (d2 - d6));
+  const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / (d4 - d3 + d5 - d6); return fin(1 - w, w); }
+  const dn = 1 / (va + vb + vc); return fin(vb * dn, vc * dn);
+}
+// normale du plan de la paume, même calcul que client/src/personnages/rendu.ts (paume) sur les sommets du paquet
+function paume(pos, bi, bw, os, c) {
+  let k = 0, mx = 0, my = 0, mz = 0; const pts = [];
+  for (let i = 0; i < pos.length / 3; i++) {
+    let w = 0; for (let j = 0; j < 4; j++) if (bi[i * 4 + j] === os) w += bw[i * 4 + j];
+    if (w > 0.5 && Math.hypot(pos[i * 3] - c[0], pos[i * 3 + 1] - c[1], pos[i * 3 + 2] - c[2]) < 0.075) { pts.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); mx += pos[i * 3]; my += pos[i * 3 + 1]; mz += pos[i * 3 + 2]; k++; }
   }
-  return Buffer.from(out.buffer);
+  if (k < 8) throw new Error('foule : main introuvable');
+  mx /= k; my /= k; mz /= k; let xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0;
+  for (let i = 0; i < pts.length; i += 3) { const x = pts[i] - mx, y = pts[i + 1] - my, z = pts[i + 2] - mz; xx += x * x; yy += y * y; zz += z * z; xy += x * y; xz += x * z; yz += y * z; }
+  const tr = xx + yy + zz; let v = [0.61, 0.53, 0.59];
+  for (let it = 0; it < 200; it++) { const n = [(tr - xx) * v[0] - xy * v[1] - xz * v[2], -xy * v[0] + (tr - yy) * v[1] - yz * v[2], -xz * v[0] - yz * v[1] + (tr - zz) * v[2]], l = Math.hypot(...n); v = n.map(x => x / l); }
+  return v.map(x => +x.toFixed(5));
 }
-const BIN = unpackBlob(src.match(/export const BIN = '([^']*)'/)[1], META.blob.segs, META.blob.size);
-const view = (C, [o, l]) => new C(BIN.buffer.slice(BIN.byteOffset + o, BIN.byteOffset + o + l * C.BYTES_PER_ELEMENT));
-const { nC, nS } = META, ds = view(Uint16Array, META.ds);
-function positions(pf) {
-  const pm = META.profiles[pf], nV = nC + pm.nE, pq = view(Int16Array, pm.pos), pos = new Float32Array(nV * 3);
-  for (let i = 0; i < nV; i++) {
-    if (i >= nS && i < nC) continue;
-    const si = i < nS ? i : i - (nC - nS);
-    for (let k = 0; k < 3; k++) pos[i * 3 + k] = pq[si * 3 + k] / 32767 * 1.25 + (k === 1 ? 1 : 0);
+
+const P16 = [], I16 = [], B8 = [], W8 = [], C8 = [], K8 = [], modeles = [];
+for (const m of E) {
+  const pos = de(m.pos, Float32Array), bi = de(m.bi, Uint8Array), bw = de(m.bw, Float32Array), tri0 = de(m.tri, Uint32Array), cls0 = de(m.cls, Int8Array), carte0 = de(m.carte, Uint8Array), rgb0 = de(m.rgb, Float32Array);
+  // soudure par position (le paquet dédouble les sommets aux coutures de texture)
+  const cle = new Map(), wid = new Uint32Array(pos.length / 3), wp = [], prem = [];
+  for (let i = 0; i < wid.length; i++) { const q = `${Math.round(pos[i * 3] * 1e3)},${Math.round(pos[i * 3 + 1] * 1e3)},${Math.round(pos[i * 3 + 2] * 1e3)}`; let w = cle.get(q); if (w === undefined) { w = prem.length; cle.set(q, w); prem.push(i); wp.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); } wid[i] = w; }
+  const nW = prem.length, wpos = Float32Array.from(wp), at = (v, o = wpos) => [o[v * 3], o[v * 3 + 1], o[v * 3 + 2]];
+  // deux os par sommet (le matériau de la foule n'en lit que deux), poids du premier sur 8 bits
+  const os = new Uint8Array(nW * 2), poids = new Uint8Array(nW), dom = new Uint8Array(nW);
+  for (let w = 0; w < nW; w++) { const i = prem[w], o = [0, 1, 2, 3].sort((a, b) => bw[i * 4 + b] - bw[i * 4 + a]), a = bw[i * 4 + o[0]], b = bw[i * 4 + o[1]];
+    os[w * 2] = bi[i * 4 + o[0]]; os[w * 2 + 1] = b > 0 ? bi[i * 4 + o[1]] : bi[i * 4 + o[0]]; poids[w] = Math.round(255 * a / (a + b)); dom[w] = os[w * 2]; }
+  // triangles d'origine : centre, aire, classe, couleur ; mèches découpées à part
+  const T = [], cartes = []; let centreTete = [0, 0, 0], nT = 0;
+  for (let j = 0; j < tri0.length / 3; j++) {
+    if (cls0[j] < 0) continue;
+    const v = [wid[tri0[j * 3]], wid[tri0[j * 3 + 1]], wid[tri0[j * 3 + 2]]]; if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue;
+    const a = at(v[0]), b = at(v[1]), c = at(v[2]), n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+    const t = { v, g: [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], aire: Math.hypot(...n) / 2, n, k: cls0[j], rgb: [rgb0[j * 3], rgb0[j * 3 + 1], rgb0[j * 3 + 2]] };
+    (carte0[j] ? cartes : T).push(t);
+    if (!carte0[j] && v.every(x => dom[x] === HEAD)) { for (let k = 0; k < 3; k++) centreTete[k] += t.g[k]; nT++; }
   }
-  for (let i = nS; i < nC; i++) pos.copyWithin(i * 3, ds[i - nS] * 3, ds[i - nS] * 3 + 3);
-  return pos;
-}
-const P = PROFILES.map(positions), lo = Uint32Array.from(view(Uint16Array, META.lo));
-// Corps : positions moyennes des profils de la foule (topologie commune), simplifié une fois
-const mean = new Float32Array(nC * 3); for (const p of P) for (let k = 0; k < nC * 3; k++) mean[k] += p[k] / P.length;
-// attributs pris en compte : coordonnées de texture (corps et visage) ; sans elles, la simplification étire la peinture (fentes sombres)
-const uv = view(Uint16Array, META.uv), uv2 = view(Uint16Array, META.uv2), att = new Float32Array(nC * 4), UVW = +(process.env.UVW ?? 1);
-for (let i = 0; i < nC; i++) { att[i * 4] = uv[i * 2] / 65535; att[i * 4 + 1] = uv[i * 2 + 1] / 65535; att[i * 4 + 2] = uv2[i * 2] / 65535; att[i * 4 + 3] = uv2[i * 2 + 1] / 65535; }
-// Trois niveaux, choisis par personne selon sa distance à la caméra (client/src/concert.ts) :
-// 0 premiers rangs et gens proches de la foule d'ambiance (T39, vus isolés et en entier) : le corps est simplifié par régions (tête,
-//   pieds, mains, reste), chacune avec son budget, les sommets des coutures entre régions étant bloqués. Simplifié d'un seul bloc à
-//   bords bloqués, le budget partait dans le torse : pieds et doigts finissaient en pointes, le visage en facettes, et les chaussures
-//   « apparaissaient » en passant au niveau 1. Tête, pieds et mains gardent leurs bords de texture (sinon les têtes se trouent).
-// 1 rangs du milieu (~300) et 2 rangs du fond (~110, un corps avec ses bras ; 96 essayé le 20 déc. : une jambe s'effondrait en lame, sans gain mesurable) : d'un seul bloc, simplification autorisée à traverser
-//   les coutures de texture (« Permissive » ; sans elle, elle bute vers 500 triangles ; le regroupement sur grille déchirait têtes et pieds).
-const bi = view(Uint8Array, [META.bi[0], nC * 4]), bw = view(Uint8Array, [META.bw[0], nC * 4]), BN = META.bones;
-const HEAD = BN.indexOf('head'), FEET = ['foot_l', 'ball_l', 'foot_r', 'ball_r'].map(n => BN.indexOf(n)), HANDS = ['hand_l', 'hand_r'].map(n => BN.indexOf(n));
-const reg = Uint8Array.from({ length: nC }, (_, i) => { let k = 0; for (let j = 1; j < 4; j++) if (bw[i * 4 + j] > bw[i * 4 + k]) k = j; const b = bi[i * 4 + k]; return b === HEAD ? 1 : FEET.includes(b) ? 2 : HANDS.includes(b) ? 3 : 0; });
-const tris = [[], [], [], []], at = v => `${mean[v * 3]},${mean[v * 3 + 1]},${mean[v * 3 + 2]}`, seen = new Map();
-for (let j = 0; j < lo.length; j += 3) {
-  const r = [reg[lo[j]], reg[lo[j + 1]], reg[lo[j + 2]]], t = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : 0;
-  tris[t].push(lo[j], lo[j + 1], lo[j + 2]);
-  for (let k = 0; k < 3; k++) { const q = at(lo[j + k]); seen.set(q, (seen.get(q) ?? 0) | 1 << t); }
-}
-const lock = Uint8Array.from({ length: nC }, (_, i) => { const m = seen.get(at(i)) ?? 0; return m & (m - 1) ? 1 : 0; });
-// budgets (triangles) du niveau 0 : [reste, tête, pieds, mains]
-const BUDGET = [BODY, +(process.env.TETE ?? 210), +(process.env.PIEDS ?? 150), +(process.env.MAINS ?? 96)], W = [UVW, UVW, UVW * 0.5, UVW * 0.5];
-const regs = [0, 1, 2, 3].map(r => MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(tris[r]), mean, 3, att, 4, W, lock, BUDGET[r] * 3, 0.2, r ? ['LockBorder'] : ['Permissive'])[0]);
-const fine = n => MeshoptSimplifier.simplifyWithAttributes(lo, mean, 3, att, 4, W, null, n * 3, 1, ['Permissive', 'Prune']);
-const bodies = [Uint32Array.from(regs.flatMap(p => Array.from(p))), fine(MID)[0], fine(BACK)[0]];
-console.log('régions du niveau lointain [reste, tête, pieds, mains]', tris.map(x => x.length / 3), 'sommets bloqués', lock.reduce((a, b) => a + b, 0), '→ niveau 0', regs.map(p => p.length / 3));
-const RATIO = [EXTRA, 0, 0];   // cartes de cheveux : au milieu et au fond, aucune (la peinture du crâne suffit, et sans transparence elles feraient des taches)
-console.log('corps', lo.length / 3, '→', bodies.map(b => b.length / 3));
-// parts[t * 5] : corps du niveau t ; parts[t * 5 + 1 + k] : pièces du profil k (cheveux ; globes des yeux retirés : la peinture du visage suffit)
-const parts = [];
-for (let t = 0; t < 3; t++) {
-  parts.push(Uint16Array.from(bodies[t]));
-  PROFILES.forEach((pf, k) => {
-    const pm = META.profiles[pf], e = view(Uint16Array, pm.eidxLo);
-    const keep = []; for (let j = 0; j < e.length; j += 3) if (![e[j], e[j + 1], e[j + 2]].some(v => v >= nC && v < nC + pm.nEye)) keep.push(e[j], e[j + 1], e[j + 2]);
-    parts.push(keep.length && RATIO[t] ? Uint16Array.from(MeshoptSimplifier.simplifySloppy(Uint32Array.from(keep), P[k], 3, null, Math.floor(keep.length * RATIO[t] / 3) * 3, t ? 0.1 : 0.05)[0]) : new Uint16Array(0));
+  centreTete = centreTete.map(x => x / nT);
+  // attributs de la simplification : part de chaque classe autour du sommet (les arêtes qui longent une frontière sont gardées)
+  const att = new Float32Array(nW * 5);
+  for (const t of T) for (const v of t.v) att[v * 5 + t.k] += t.aire;
+  for (let w = 0; w < nW; w++) { let s = 0; for (let k = 0; k < 5; k++) s += att[w * 5 + k]; if (s > 0) for (let k = 0; k < 5; k++) att[w * 5 + k] /= s; }
+  const AW = Array(5).fill(env('CLASSE', 0.35)), corps = Uint32Array.from(T.flatMap(t => t.v)), mech = Uint32Array.from(cartes.flatMap(t => t.v));
+  const region = w => dom[w] === HEAD ? 1 : FEET.includes(dom[w]) ? 2 : HANDS.includes(dom[w]) ? 3 : 0;
+  const parReg = [[], [], [], []], vus = new Uint8Array(nW);
+  for (const t of T) { const r = t.v.map(region), q = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : 0; parReg[q].push(...t.v); for (const v of t.v) vus[v] |= 1 << q; }
+  const bloque = Uint8Array.from(vus, x => x & (x - 1) ? 1 : 0);
+  const simple = (ix, n, verrou, err, drap) => MeshoptSimplifier.simplifyWithAttributes(ix, wpos, 3, att, 5, AW, verrou, n * 3, err, drap)[0];
+  const niveaux = [0, 1, 2].map(t => {
+    const nm = cartes.length ? MECHES[t] : 0;
+    const body = t === 0 ? Uint32Array.from([0, 1, 2, 3].flatMap(r => Array.from(simple(Uint32Array.from(parReg[r]), BUDGET[r] - (r === 1 ? nm : 0), bloque, 0.2, r ? ['LockBorder'] : []))))
+      : simple(corps, BLOC[t] - nm, null, 1, ['Prune']);
+    // mèches : simplification grossière, puis chaque triangle tourné vers l'extérieur de la tête (le matériau ne dessine qu'une face)
+    const hair = nm ? Array.from(MeshoptSimplifier.simplifySloppy(mech, wpos, 3, null, nm * 3, 0.2)[0]) : [];
+    for (let j = 0; j < hair.length; j += 3) { const a = at(hair[j]), b = at(hair[j + 1]), c = at(hair[j + 2]), n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+      if (n[0] * (a[0] - centreTete[0]) + n[1] * (a[1] - centreTete[1]) + n[2] * (a[2] - centreTete[2]) < 0) { const x = hair[j + 1]; hair[j + 1] = hair[j + 2]; hair[j + 2] = x; } }
+    // classe et couleur de chaque triangle simplifié : celles des triangles d'origine dont il est le plus proche
+    const nb = body.length / 3, acc = Array.from({ length: nb }, () => new Float64Array(5 * 4)), tp = Array.from({ length: nb }, (_, j) => [at(body[j * 3]), at(body[j * 3 + 1]), at(body[j * 3 + 2])]);
+    const tg = tp.map(q => [(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3, (q[0][2] + q[1][2] + q[2][2]) / 3]), tr = tp.map((q, j) => Math.max(...q.map(p => Math.hypot(p[0] - tg[j][0], p[1] - tg[j][1], p[2] - tg[j][2]))));
+    for (const o of T) { let best = -1, bd = 1e9;
+      for (let j = 0; j < nb; j++) { const dg = Math.hypot(o.g[0] - tg[j][0], o.g[1] - tg[j][1], o.g[2] - tg[j][2]) - tr[j]; if (dg > 0 && dg * dg >= bd) continue; const d = d2tri(o.g, ...tp[j]); if (d < bd) { bd = d; best = j; } }
+      const a = acc[best], k = o.k * 4; a[k] += o.aire; a[k + 1] += o.aire * o.rgb[0]; a[k + 2] += o.aire * o.rgb[1]; a[k + 3] += o.aire * o.rgb[2]; }
+    const tris = [];
+    for (let j = 0; j < nb; j++) { const a = acc[j]; let k = 0; for (let q = 1; q < 5; q++) if (a[q * 4] > a[k * 4]) k = q;
+      if (!(a[k * 4] > 0)) { let bd = 1e9; for (const o of T) { const d = Math.hypot(o.g[0] - tg[j][0], o.g[1] - tg[j][1], o.g[2] - tg[j][2]); if (d < bd) { bd = d; k = o.k; a[k * 4] = 1; a.set(o.rgb, k * 4 + 1); } } }
+      tris.push({ v: [body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], k, rgb: [a[k * 4 + 1] / a[k * 4], a[k * 4 + 2] / a[k * 4], a[k * 4 + 3] / a[k * 4]], aire: 1 }); }
+    if (hair.length) { let s = 0; const c = [0, 0, 0]; for (const o of cartes) { s += o.aire; for (let q = 0; q < 3; q++) c[q] += o.aire * o.rgb[q]; }
+      for (let j = 0; j < hair.length; j += 3) tris.push({ v: [hair[j], hair[j + 1], hair[j + 2]], k: 3, rgb: c.map(x => x / s), aire: 1 }); }
+    // sommets émis : un par (sommet soudé, classe) ; couleur moyenne des triangles de cette classe autour de lui
+    const num = new Map(), sv = [], sk = [], sc = [], ix = [];
+    const maj = new Map(); if (t > 0) { for (const x of tris) for (const v of x.v) { const a = maj.get(v) ?? [0, 0, 0, 0, 0]; a[x.k]++; maj.set(v, a); } }
+    for (const x of tris) for (const v of x.v) { const kv = t > 0 ? maj.get(v).indexOf(Math.max(...maj.get(v))) : x.k, q = v * 8 + kv; let n = num.get(q); if (n === undefined) { n = sv.length; num.set(q, n); sv.push(v); sk.push(kv); sc.push([0, 0, 0, 0]); } ix.push(n); if (x.k !== kv) continue; const c = sc[n]; c[0] += x.rgb[0]; c[1] += x.rgb[1]; c[2] += x.rgb[2]; c[3]++; }
+    // ordre des triangles et des sommets pour le cache du GPU (et des indices qui se suivent, mieux compressés)
+    const I = Uint32Array.from(ix), [remap] = MeshoptEncoder.reorderMesh(I, true, false), nv = sv.length, ord = new Uint32Array(nv);
+    remap.forEach((n, o) => { if (n !== 0xffffffff) ord[n] = o; });
+    const p = new Int16Array(nv * 3), b = new Uint8Array(nv * 2), w = new Uint8Array(nv), c = new Uint8Array(nv * 3), k = new Uint8Array(nv);
+    for (let n = 0; n < nv; n++) { const o = ord[n], v = sv[o];
+      for (let q = 0; q < 3; q++) { p[n * 3 + q] = Math.round(wpos[v * 3 + q] * 1e3); c[n * 3 + q] = Math.min(252, Math.round(srgb(sc[o][q] / sc[o][3]) / 4) * 4); }
+      b[n * 2] = os[v * 2]; b[n * 2 + 1] = os[v * 2 + 1]; w[n] = Math.round(poids[v] / 17) * 17; k[n] = sk[o]; }
+    P16.push(p); I16.push(Uint16Array.from(I)); B8.push(b); W8.push(w); C8.push(c); K8.push(k);
+    return { nv, ni: I.length, parClasse: [0, 1, 2, 3, 4].map(q => tris.filter(t => t.k === q).length) };
   });
+  // couleur moyenne du haut d'origine (sRGB) : haut de la personne tirée de la foule quand le paquet manque
+  const h = [0, 0, 0, 0]; for (const t of T) if (t.k === 1) { h[3] += t.aire; for (let q = 0; q < 3; q++) h[q] += t.aire * t.rgb[q]; }
+  const J = m.joints, hex = s => s === null ? -1 : parseInt(s, 16);
+  modeles.push({ nom: m.nom, rang: m.rang, repli: m.repli, joints: J.map(j => j.map(x => +x.toFixed(5))), paumes: [BONES.indexOf('hand_l'), BONES.indexOf('hand_r')].map(b => paume(pos, bi, bw, b, J[b])),
+    lum: m.lum.map(x => +x.toFixed(5)), haut: srgb(h[0] / h[3]) << 16 | srgb(h[1] / h[3]) << 8 | srgb(h[2] / h[3]), variantes: m.variantes.map(([c, g]) => [hex(c), g]), niveaux: niveaux.map(({ nv, ni }) => ({ nv, ni })) });
+  console.log(m.nom, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som [${n.parClasse}]`).join(' ; '));
 }
-// Ordre des triangles optimisé pour le cache des sommets (reorderMesh renumérote les sommets : on revient à la numérotation
-// d'origine, les sommets étant partagés avec le niveau lointain des promeneurs)
-for (let k = 0; k < parts.length; k++) {
-  if (!parts[k].length) continue;
-  const ix = Uint32Array.from(parts[k]), [remap] = MeshoptEncoder.reorderMesh(ix, true, false), inv = new Map();
-  remap.forEach((n, o) => { if (n !== 0xffffffff) inv.set(n, o); });
-  parts[k] = Uint16Array.from(ix, n => inv.get(n));
-}
-let off = 0; const idx = parts.map(p => { const r = [off, p.length]; off += p.byteLength; return r; });
-const bin = Buffer.concat(parts.map(p => Buffer.from(p.buffer, p.byteOffset, p.byteLength)));
-const tiers = [0, 1, 2].map(t => ({ body: idx[t * 5], extra: idx.slice(t * 5 + 1, t * 5 + 5) }));
+// Bloc compact (tools/blob.py, décodé par client/src/blob.ts) : segments [début, nombre, bits, composantes, delta, référence]
+const segs = [], donnees = []; let taille = 0;
+const pose = (a, bits, k, delta) => { if (bits === 16 && taille % 2) taille++; const o = taille; segs.push([o, a.length, bits, k, delta, -1]); donnees.push(a); taille += a.byteLength; return o; };
+modeles.forEach((m, s) => m.niveaux.forEach((n, t) => { const q = s * 3 + t; n.p = pose(P16[q], 16, 3, 1); n.i = pose(I16[q], 16, 1, 1); }));
+modeles.forEach((m, s) => m.niveaux.forEach((n, t) => { const q = s * 3 + t; n.b = pose(B8[q], 8, 2, 0); n.w = pose(W8[q], 8, 1, 0); n.c = pose(C8[q], 8, 3, 1); n.k = pose(K8[q], 8, 1, 0); }));
+const brut = new Uint8Array(taille);
+segs.forEach(([o, n, bits, k, delta], q) => { const a = donnees[q], m = n / k, mask = bits === 16 ? 0xffff : 0xff, moitie = bits === 16 ? 0x8000 : 0x80;
+  for (let c = 0; c < k; c++) { let prec = 0; for (let i = 0; i < m; i++) { const v = a[c + i * k] & mask; let d = delta ? (v - prec) & mask : v; prec = v; if (d >= moitie) d -= mask + 1;
+    const zz = ((d << 1) ^ (d >> 31)) & mask, j = o + c * m + i; brut[j] = zz & 255; if (bits === 16) brut[j + n] = zz >> 8; } } });
+const b64 = zlib.deflateRawSync(Buffer.from(brut), { level: 9 }).toString('base64');
 fs.writeFileSync(new URL('../../client/src/crowd-data.ts', import.meta.url), [
-  '// Fichier généré par tools/humans/foule.mjs — ne pas modifier à la main.',
-  '// Niveaux de détail « foule » du concert (T24) : triangles simplifiés du niveau lointain de humans-data.ts (mêmes sommets).',
-  `export const CROWD_LOD = ${JSON.stringify({ profiles: PROFILES, tiers })};`,
-  `export const CROWD_BIN = '${bin.toString('base64')}';`, ''].join('\n'));
-console.log('triangles par profil et par niveau', [0, 1, 2].map(t => PROFILES.map((pf, k) => (parts[t * 5].length + parts[t * 5 + 1 + k].length) / 3)), 'octets', bin.length);
+  '// Fichier généré par tools/humans/foule.py et foule.mjs — ne pas modifier à la main.',
+  '// Corps des foules (T78) : silhouettes des modèles du paquet des personnes proches (Microsoft Rocketbox, licence MIT), trois niveaux, couleur et classe par sommet.',
+  `export const CROWD_LOD = ${JSON.stringify({ modeles, segs, taille })};`,
+  `export const CROWD_BIN = '${b64}';`, ''].join('\n'));
+console.log('octets bruts', taille, 'base64', b64.length, 'fichier', fs.statSync(new URL('../../client/src/crowd-data.ts', import.meta.url)).size);
