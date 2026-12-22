@@ -2423,3 +2423,13 @@ Chemins corrigés : B13, B26, B54, B56, B65, B70, B103 ; précision ajoutée à 
 B110 portait trois idées, pas deux : la troisième prend B133, réservé à T68. Renvois mis à jour : `PLAN-archive.md` (T47, T48, rangée close) et PROGRESS (T47, deux fois) ; aucun dans le code. Les autres mentions désignent l'idée la plus ancienne, sans ambiguïté. Les branches ouvertes portent encore les anciennes rangées : à la fusion (union), retirer celles qui reviendraient.
 
 **`docs.mjs`, suite.** Rouge aussi pour « Done », « Log » ou « Journal » à tout niveau de titre, pour une ligne de journal datée sans titre dans `PLAN.md`, et pour un fichier de `decor/`, `personnages/`, `jeu/` ou `comportements/` absent de la carte de son domaine (chaque cas vu rouge une fois).
+
+## T70 — captures de test hors de Git (22 déc., builder, branche `t70-captures` depuis c19290d)
+
+**Fait.** `git rm --cached` sur les 720 fichiers de `qa/` (718 images, 2 `.gitignore`), sans réécrire l'historique. Fichiers suivis : 1 004 fichiers et 172 817 839 octets avant, 284 fichiers et 6,9 Mo après. Clone `--filter=blob:none --single-branch` : 326 Mo pour `main` avant T70, 12 Mo pour cette branche (fichiers et `.git` compris). `.gitignore` racine : tout `qa/` sauf `qa/regression/accepte.json` ; les règles par dossier et les deux `.gitignore` de `qa/` disparaissent.
+
+**`docs.mjs`.** Rouge si Git suit quoi que ce soit sous `qa/` hors `accepte.json`, ou une image de plus de 200 Ko ailleurs hors de la liste `IMAGES` (les trois fichiers du paquet photo ; `tools/map/preview.png` fait 126 Ko). Vu rouge avec un ajout forcé (`qa/t42/essai.jpg`, `docs/é.JPG` de 1,8 Mo) et avec une fusion d'essai de `origin/claude/t67-chocs` (63 captures revenues ; la commande imprimée les retire pendant la fusion, conflits de `CLAUDE.md` et `README.md` encore ouverts). `qa/`, nommé par le tableau de `CLAUDE.md`, peut manquer sur le disque.
+
+**Scripts sans dossier `qa/`.** `cast`, `visages`, `emote` et `t44` écrivent avec `writeFileSync` : ils créent maintenant leur dossier (`emote` et `cast` passaient déjà grâce à une capture Playwright faite avant). Lancés un par un, `qa/` effacé avant chacun, tous en code 0 : `docs`, `emote`, `visages`, `cast`, `t44`, `but`, `t43`, `t47`, `contact`, `ressemblance`, `regression`. Les autres scripts n'ont pas été lancés ainsi ; à la lecture, ils n'écrivent que par `path:` de Playwright ou créent déjà leur dossier.
+
+**`check.mjs`, `impact.mjs`.** `--keep` (restaurer les captures suivies) retiré. L'empreinte de `--resume` ne regarde que `client/`, `shared/` et `server/` : une capture neuve ne la change pas, un fichier neuf dans `shared/` la change encore (les deux essayés). `.gitignore` et `.gitattributes` ne tirent plus la passe profonde.
