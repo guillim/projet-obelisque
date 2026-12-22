@@ -1,10 +1,11 @@
 import { chromium } from 'playwright';
-import { writeFileSync } from 'fs';
+import { mkdirSync, writeFileSync } from 'fs';
 // Émoticônes (T23), hors ligne, iPhone en paysage avec encoche : la roue s'ouvre au toucher, chaque émoji reçoit le toucher, le choix
 // apparaît au-dessus de ma tête, la cadence est limitée, un promeneur répond (cœur après un câlin), un seul appel de dessin pour toutes les bulles.
 // Revue T23 : nom tiré au sort sur l'écran d'accueil (bouton « Autre »), bulle posée sur la tête de son propriétaire, bulles voisines
 // décalées ou pâlies pour rester lisibles (ma bulle ne passe pas sur la personne derrière moi).
 // Images : qa/emote-atlas.png, qa/emote-accueil.jpg, qa/emote-roue.jpg, qa/emote-tetes.jpg, qa/emote-jeu.jpg, qa/emote-derriere.jpg
+mkdirSync('../qa', { recursive: true });
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();

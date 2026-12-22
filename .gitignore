@@ -4,9 +4,10 @@ tools/map/data/
 tools/anim/data/
 __pycache__/
 .claude/worktrees/
-qa/.logs/
-qa/.sheets/
+# captures et journaux des tests : jamais dans Git (T70), sauf les écarts acceptés de regression.mjs
+qa/*
+!qa/regression/
+qa/regression/*
+!qa/regression/accepte.json
 tools/tex/raw/
 tools/tex/out/
-qa/t52/.*.png
-qa/regression/*.jpg

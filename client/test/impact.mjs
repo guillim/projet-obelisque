@@ -9,7 +9,7 @@ const COMBAT = ['punch', 'kick', 'takedown', 't44', 't5', 'calin', 'npc', 'ami',
 const PIETONS = ['npc', 'ami', 'but', 't43', 'crepes', 'densite', 'concert', 'calin', 'ballon', 'multi'];
 const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement', 'ouvertures', 'demarrage'])];
 export const REGLES = [
-  [/^(PLAN|PROGRESS|PLAN-archive|CLAUDE|README)\.md$|^docs\/|^qa\/|^\.claude\/|^deploy\/|^reports\//, []],
+  [/^(PLAN|PROGRESS|PLAN-archive|CLAUDE|README|CONTRIBUTING)\.md$|^docs\/|^qa\/|^\.claude\/|^deploy\/|^reports\/|^\.git(ignore|attributes)$/, []],
   [/^client\/test\/(check|impact|docs|sheet|regression|chaud|accueil|hud)\.mjs$|^client\/test\/[^/]+\.test\.ts$|^client\/test\/docs-connus\.json$/, []],
   // gestes partagés par demarrage.mjs (profond) et chaud.mjs (rapide)
   [/^client\/test\/gl-compte\.mjs$/, ['demarrage']],

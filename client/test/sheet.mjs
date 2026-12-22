@@ -1,7 +1,7 @@
 // Planche-contact et recadrage : un agent ouvre UNE petite image au lieu de plusieurs grandes.
 //   node test/sheet.mjs qa/a.jpg qa/b.jpg [--width 1400] [--cols 2]     planche étiquetée (largeur totale plafonnée)
 //   node test/sheet.mjs qa/a.jpg --crop x,y,w,h [--zoom 2]              zone en pixels de la source, agrandie
-//   node test/sheet.mjs --diff <rév> qa/a.jpg [qa/b.jpg ...]            avant (git show <rév>) | après (copie de travail)
+//   node test/sheet.mjs --diff <rév> qa/a.jpg [qa/b.jpg ...]            avant (git show <rév>) | après (copie de travail) ; captures suivies jusqu'au 22 déc. seulement (T70)
 // --crop s'applique aussi à --diff. Sortie : qa/.sheets/*.jpg (ignoré par git), JPEG qualité 80 ; chemin et taille sont affichés.
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
@@ -27,6 +27,7 @@ if (o.diff) {
   for (const f of files) {
     let before;
     try { before = execFileSync('git', ['show', `${o.diff}:./${f}`], { maxBuffer: 1 << 28 }); } catch { before = null; }
+    if (!before) console.error(`${f} : absente de ${o.diff} (captures hors de Git depuis T70) ; pour comparer, donner les deux fichiers : sheet.mjs avant.jpg après.jpg`);
     cells.push({ label: `avant ${o.diff} — ${f}`, src: before && uri(before) }, { label: `après — ${f}`, src: uri(read(f)) });
   }
 } else for (const f of files) cells.push({ label: f, src: uri(read(f)) });
