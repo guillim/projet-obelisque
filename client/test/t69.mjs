@@ -76,13 +76,16 @@ if (veut('epave')) {
   await suite('epave', [8]);
   const e1 = await p.evaluate(() => window.__game.boom());   // 1,03 s
   await suite('epave', [30, 60]);
-  ok('épave : boule de feu au choc, éteinte en moins d\'une seconde, la fumée et les foyers prennent le relais', e0.explosions === 1 && e0.boule >= 12 && e1.boule === 0 && e1.feu >= 8 && e1.fumee >= 12, { boule0: e0.boule, boule1: e1.boule, feu1: e1.feu, fumee1: e1.fumee });
+  ok('épave : boule de feu au choc, éteinte en moins d\'une seconde, la fumée et les foyers prennent le relais', e0.explosions === 1 && e0.boule >= 8 && e1.boule === 0 && e1.feu >= 8 && e1.fumee >= 12, { boule0: e0.boule, boule1: e1.boule, feu1: e1.feu, fumee1: e1.fumee });
   // 4. L'épave qui brûle, caméra de jeu à pied à 9 m, puis de près
   const c = await p.evaluate(() => { const g = window.__game; window.__fr(120); const i = g.boom().degats.filter(d => d[1] >= 3).map(d => d[0]).sort((a, b) => a - b).pop(), c = g.cars[i];
-    g.setWalker({ x: c.x - 6.5, y: c.y - 6.5, h: Math.PI / 4, vx: 0, vy: 0 }, Math.PI / 4); window.__fr(60); const c0 = window.__fr(1), m = g.scene.getObjectByName('explosions'); m.layers.set(5); const c1 = window.__fr(1); m.layers.set(0); return { i, x: c.x, y: c.y, h: c.h, c0, c1, e: g.boom() }; });
+    // à pied à 8 m du capot, de trois quarts avant, tourné vers l'épave
+    const ch = Math.cos(c.h), sh = Math.sin(c.h), wx = c.x + ch * 6 + sh * 5.5, wy = c.y + sh * 6 - ch * 5.5, yaw = Math.atan2(c.y - wy, c.x - wx);
+    g.setWalker({ x: wx, y: wy, h: yaw, vx: 0, vy: 0 }, yaw); window.__fr(60); const c0 = window.__fr(1), m = g.scene.getObjectByName('explosions'); m.layers.set(5); const c1 = window.__fr(1); m.layers.set(0); return { i, x: c.x, y: c.y, h: c.h, c0, c1, e: g.boom() }; });
+  const ch = Math.cos(c.h), sh = Math.sin(c.h);
   await suite('brasier', [1, 6, 6, 6, 60, 120]);
-  for (let k = 0; k < 3; k++) { await p.evaluate(() => window.__fr(6)); await vue(`pres-${k}`, [c.x - 3.6, 1.5, -(c.y - 3.6), c.x + 0.3, 1.25, -(c.y + 0.3), 50]); }
-  await vue('colonne', [c.x - 9, 1.7, -(c.y - 13), c.x, 4.2, -c.y, 60]);
+  for (let k = 0; k < 3; k++) { await p.evaluate(() => window.__fr(6)); await vue(`pres-${k}`, [c.x + ch * 3.6 + sh * 3.4, 1.5, -(c.y + sh * 3.6 - ch * 3.4), c.x + ch * 0.9, 1.15, -(c.y + sh * 0.9), 50]); }
+  await vue('colonne', [c.x + ch * 5 + sh * 13, 1.7, -(c.y + sh * 5 - ch * 13), c.x, 4.2, -c.y, 60]);
   const e2 = await p.evaluate(() => window.__game.boom()), n = e2.degats.filter(d => d[1] >= 3).length;
   ok('épaves en feu : par épave 8 à 40 flammes et 12 à 40 fumées, un seul appel de dessin', n >= 1 && e2.feu >= 8 * n && e2.feu <= 40 * n && e2.fumee >= 12 * n && e2.fumee <= 40 * n && c.c0 - c.c1 === 1, { epaves: n, feu: e2.feu, fumee: e2.fumee, vivantes: e2.vivantes, sommets: e2.sommets, appels: c.c0 - c.c1 });
   // garde de fluidité à son dernier cran : moitié moins de particules ; puis épave remplacée : plus rien

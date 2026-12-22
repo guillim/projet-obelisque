@@ -17,7 +17,7 @@ const N_FUMEE = 192, N_FEU = 448, N = N_FUMEE + N_FEU, PAS = 20;
 const FUMEE = 0, POUSSIERE = 1, LANGUE = 2, BOULE = 3, ETINCELLE = 4, BRAISE = 5, LUEUR = 6, ECLAIR = 7;
 const T_POINT = 7, T_LANGUE = 8;                   // tuiles : 0 à 6 bouffées, 7 point doux, 8 à 15 langues de feu
 const PRES = 1.2, TAILLE_VUE = 0.7;                // m : en deçà, une fumée n'est plus dessinée ; taille au plus = 0,7 × distance
-const BOULE_S = 0.3;                                // s : durée pendant laquelle la boule de feu sort d'une épave neuve
+const BOULE_S = 0.2;                                // s : durée pendant laquelle la boule de feu sort d'une épave neuve
 const LOIN_0 = 35, LOIN_1 = 50;                    // m : de 35 à 50 m du joueur, une épave passe peu à peu à moitié moins de particules, sans braises
 
 // Foyers d'une épave, dans le repère de la voiture (x vers l'avant) : moteur [x, z], habitacle [x, demi-largeur, z], bas de caisse [demi-longueur, demi-largeur]
@@ -85,13 +85,13 @@ function atlas(): THREE.DataTexture {
       const lg: number[][] = [];
       for (let i = 0; i < 3; i++) lg.push([0.5 + (rnd() - 0.5) * (i ? 0.36 : 0.1), i ? 0.42 + rnd() * 0.3 : 0.82 + rnd() * 0.13, i ? 0.12 + rnd() * 0.06 : 0.2 + rnd() * 0.06, (rnd() - 0.5) * 0.16, 3 + rnd() * 4, rnd() * 6.283]);
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-        const u0 = (x + 0.5) / T, v = (y + 0.5) / T, u = u0 + (fbm(u0 * 5 + dec, v * 3.2 + dec) - 0.5) * 0.34 * (0.2 + v);
+        const u0 = (x + 0.5) / T, v = (y + 0.5) / T, u = u0 + (fbm(u0 * 5 + dec, v * 3.2 + dec) - 0.5) * 0.5 * (0.2 + v);
         let c = 0;
         for (const [x0, ht, w0, sw, f, ph] of lg) if (v < ht) {
           const k = v / ht, w = w0 * Math.sqrt(1 - k) * (0.45 + 0.55 * Math.min(1, k * 5)) + 0.004, q = 1 - ((u - x0 - sw * Math.sin(v * f + ph) * v * 2) / w) ** 2;
           if (q > 0) c = Math.max(c, q * (1 - 0.6 * k));
         }
-        H[y * T + x] = 0; D[y * T + x] = Math.min(1, c ** 1.25 * (0.5 + 1.0 * fbm(u * 6.5 + dec, v * 3 - dec)) * Math.min(1, v * 22) * Math.min(1, u0 * 12, (1 - u0) * 12));
+        H[y * T + x] = 0; D[y * T + x] = Math.min(1, c ** 1.1 * Math.max(0, 1.9 * fbm(u * 7.5 + dec, v * 3.2 - dec) - 0.12) * Math.min(1, v * 22) * Math.min(1, u0 * 12, (1 - u0) * 12));
       }
     }
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
@@ -144,9 +144,10 @@ void main() {
 		mv = viewMatrix * vec4( c, 1.0 );
 		float pres = - mv.z; taille = min( taille, pres * ${TAILLE_VUE} );
 		vec2 o = mat2( ca, sa, - sa, ca ) * ( coin * vec2( taille, taille * ( abs( g - 1.0 ) < 0.5 ? 0.42 : 1.0 ) ) );
+		if ( g > 2.5 ) o.y *= 1.0 + aPar.w;
 		mv.xy += o;
 		alpha *= clamp( ( pres - ${PRES} ) / 2.0, 0.0, 1.0 );
-		if ( g > 2.5 ) { seuil = 0.12 + 0.75 * pow( age, 1.1 ); doux = 0.18; couvre = 0.9; gain = 1.0; }
+		if ( g > 2.5 ) { seuil = 0.08 + 0.8 * pow( age, 1.2 ); doux = 0.16; couvre = 0.9; gain = 1.15 + aPar.w - 0.5 * age; col *= 1.0 - 0.5 * age * age; }
 		else {
 			vec3 lv = ( viewMatrix * vec4( SOLEIL, 0.0 ) ).xyz;
 			L = vec3( ( ca * lv.x + sa * lv.y ) * miroir, - sa * lv.x + ca * lv.y, lv.z );
@@ -156,7 +157,7 @@ void main() {
 			chaud = 0.0; haut = c.y + o.y - aGenre.z;
 			alpha *= smoothstep( 0.0, 0.1, age ) * ( 1.0 - smoothstep( 0.72, 1.0, age ) );
 			// née du feu : brun orangé un court instant, éclairée par-dessous, puis charbon ; en vieillissant elle se délave
-			col = mix( col, vec3( 0.2, 0.09, 0.03 ), aPar.w * ( 1.0 - smoothstep( 0.0, 0.14, age ) ) );
+			col = mix( col, vec3( 0.1, 0.055, 0.03 ), aPar.w * ( 1.0 - smoothstep( 0.0, 0.14, age ) ) );
 			col += ( vec3( 0.16, 0.16, 0.17 ) - col ) * 0.45 * age * age;
 		}
 		if ( alpha <= 0.0 ) return;
@@ -204,8 +205,9 @@ void main() {
 	vec2 n = s.rg * 2.0 - 1.0;
 	float w = clamp( ( dot( n, vL.xy ) + vL.z * ( 1.0 - 0.5 * dot( n, n ) ) ) * 0.6 + 0.4, 0.0, 1.0 );
 	vec3 c = vCol * ( vec3( 0.4, 0.45, 0.55 ) + vec3( 2.3, 2.05, 1.7 ) * w * w );
-	// feu : bord rouge orangé mince, corps orange, cœur jaune clair
-	vec3 f = mix( mix( vec3( 0.85, 0.1, 0.01 ), vec3( 1.35, 0.42, 0.03 ), clamp( x * 3.5, 0.0, 1.0 ) ), vec3( 1.8, 1.25, 0.35 ), clamp( x * 2.2 - 0.75, 0.0, 1.0 ) ) * vCol;
+	// feu : bord rouge orangé mince, corps orange, cœur jaune puis presque blanc
+	vec3 f = mix( mix( vec3( 0.85, 0.1, 0.01 ), vec3( 1.35, 0.42, 0.03 ), clamp( x * 3.5, 0.0, 1.0 ) ), vec3( 1.8, 1.25, 0.35 ), clamp( x * 2.6 - 0.6, 0.0, 1.0 ) );
+	f = mix( f, vec3( 2.9, 2.6, 1.7 ), clamp( x * 3.0 - 1.9, 0.0, 1.0 ) ) * vCol;
 	gl_FragColor = vec4( mix( c, f, vF.x ), 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
@@ -228,7 +230,7 @@ void main() {
     while (i < l.n && mort[l.d + i] > t) i++;
     if (i >= l.n) { l.libre = l.n; return; }
     l.libre = i + 1; if (i >= l.haut) l.haut = i + 1;
-    const s = l.d + i, sol = groundSmooth(x, y), gr = R(); mort[s] = t + delai + vie; genres[s] = genre;
+    const s = l.d + i, sol = groundSmooth(x, y), gr = R(); mort[s] = t + delai + vie; genres[s] = genre === BOULE && p3 > 0 ? LANGUE : genre;
     for (let k = 0, o = s * 4 * PAS; k < 4; k++, o += PAS) {
       data[o] = x; data[o + 1] = sol + z; data[o + 2] = -y; data[o + 3] = vx; data[o + 4] = vz; data[o + 5] = -vy;
       data[o + 6] = t + delai; data[o + 7] = vie; data[o + 8] = taille; data[o + 9] = gr; data[o + 10] = genre; data[o + 11] = force; data[o + 12] = sol;
@@ -248,9 +250,12 @@ void main() {
     emit(now, BRAISE, x, y, z, vx, vy, vz, vie, 0.03 + R() * 0.025, 1, 0.9 + R() * 0.9, 0, T_POINT, 0, 1, 1, 1);
   // boule de feu : une bouffée de feu, et la fumée noire qui naît au même endroit et lui survit
   const boule = (now: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, delai: number) => {
-    emit(now, BOULE, x, y, z, vx, vy, vz, 0.4 + R() * 0.25, 2.2 + R() * 1.4, 1, 1.4, 0.35, bouffee(), 0, 1, 1, 1, delai);
-    if (R() < 0.6) fumee(now, x, y, z + 0.3, vx * 0.8, vy * 0.8, vz * 0.9, 2.6 + R() * 1.6, 3.2 + R() * 1.4, 0.92, 1.4 + R() * 0.7, 0.4, 1, 0.04, delai + 0.1 + R() * 0.2);
+    emit(now, BOULE, x, y, z, vx, vy, vz, 0.5 + R() * 0.25, 3.8 + R() * 1.6, 1, 1.4, 0.5, bouffee(), 0, 1, 1, 1, delai);
+    fumee(now, x, y, z + 0.3, vx * 0.8, vy * 0.8, vz * 0.9, 2.6 + R() * 1.6, 3.6 + R() * 1.4, 0.92, 1.4 + R() * 0.7, 0.45, 1, 0.04, delai + 0.1 + R() * 0.2);
   };
+  // masse d'un foyer : bouffée de feu étirée vers le haut, qui grossit peu et monte lentement
+  const masse = (now: number, x: number, y: number, z: number, ux: number, uy: number, taille: number) =>
+    emit(now, BOULE, x, y, z, ux * 0.5 + (R() - 0.5) * 0.5, uy * 0.5 + (R() - 0.5) * 0.5, 1.2 + R() * 1.2, 0.3 + R() * 0.16, taille, 1, 1.0, 0.7, bouffee(), 0.35, 1, 1, 1);
   const lueur = (now: number, x: number, y: number, vie: number, rayon: number, force: number, gain: number) =>
     emit(now, LUEUR, x, y, 0.06, 0, 0, 0, vie, rayon * 2, force, 0, 0, T_POINT, gain, 1, 1, 1);
 
@@ -286,13 +291,13 @@ void main() {
       emit(now, ECLAIR, x, y, 0.9, 0, 0, 0, 0.1, 4.5, 1, 0, 0, T_POINT, 0, 1, 1, 1);
       lueur(now, x, y, 0.9, 9, 0.6, 0.7);
       // le feu jaillit du point de contact ; l'essentiel de la boule de feu sort de l'épave elle-même (epave), pour qu'elle la suive
-      for (let i = 0; i < 12; i++) { const a = R() * 6.283, v = 1.5 + R() * 5; boule(now, x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, 0.6 + R() * 0.7, Math.cos(a) * v, Math.sin(a) * v, 1.5 + R() * 5, 0); }
+      for (let i = 0; i < 6; i++) { const a = R() * 6.283, v = 1 + R() * 4; boule(now, x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, 0.7 + R() * 0.7, Math.cos(a) * v, Math.sin(a) * v, 1.5 + R() * 4, 0); }
       for (let i = 0; i < 46; i++) { const a = R() * 6.283, v = 4 + R() * 12; etincelle(now, x, y, 0.8, Math.cos(a) * v, Math.sin(a) * v, 2 + R() * 9, 0.35 + R() * 0.7, 0.04 + R() * 0.03); }
       for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = 1 + R() * 5; braise(now, x, y, 1 + R(), Math.cos(a) * v, Math.sin(a) * v, 3 + R() * 6, 1.4 + R() * 1.4); }
     },
     smoke(x, y, now) { fumee(now, x + (R() - 0.5) * 1.2, y + (R() - 0.5) * 1.2, 0.9 + R() * 0.5, 0, 0, 1 + R(), 1.8 + R() * 0.8, 2 + R(), 0.6, 1.2, 0.35, 0, 0.14); },
     epave(cle, x, y, h, modele, hs, d, now) {
-      let f = feux.get(cle); if (!f) feux.set(cle, f = { t: now, t0: -1, x, y, r: [0, 0, 0, 0, 0, 0, 0, 0] });
+      let f = feux.get(cle); if (!f) feux.set(cle, f = { t: now, t0: -1, x, y, r: [0, 0, 0, 0, 0, 0, 0, 0, 0] });
       const dt = Math.min(0.1, Math.max(0, (now - f.t) / 1000)), loin = Math.max(0, Math.min(1, (d - LOIN_0) / (LOIN_1 - LOIN_0))), q = (1 - 0.5 * loin) * (econome ? 0.5 : 1), F = FOYERS[modele] ?? FOYERS[0], r = f.r;
       // vitesse de la voiture, lue entre deux images : ce qui naît d'une épave qui glisse part avec elle
       const ux = dt > 0 ? (x - f.x) / dt : 0, uy = dt > 0 ? (y - f.y) / dt : 0; f.t = now; f.x = x; f.y = y;
@@ -300,21 +305,23 @@ void main() {
       if (!hs) { for (let n = du(r, 0, 3.2 * q, dt); n > 0; n--) fumee(now, mx + (R() - 0.5) * 0.4, my + (R() - 0.5) * 0.4, zm + 0.1, 0, 0, 0.8 + R() * 0.5, 1.8 + R() * 0.8, 1.3 + R() * 0.5, 0.6, 1.1, 0.35, 0, 0.1); return; }
       if (f.t0 < 0) f.t0 = now;
       // les premiers instants : la boule de feu sort de la caisse, d'un bout à l'autre
-      if (now - f.t0 < BOULE_S * 1000) for (let n = du(r, 7, 40 * q, dt); n > 0; n--) {
+      if (now - f.t0 < BOULE_S * 1000) for (let n = du(r, 7, 24 * q, dt); n > 0; n--) {
         const a = (R() * 2 - 1) * 1.6 * F.l, an = R() * 6.283, v = R() * 3.5;
         boule(now, x + ch * a + (R() - 0.5), y + sh * a + (R() - 0.5), 0.6 + R() * 0.8, ux * 0.7 + Math.cos(an) * v, uy * 0.7 + Math.sin(an) * v, 1.5 + R() * 5.5, 0);
       }
-      // foyer principal : le moteur. Langues larges qui se relaient au même endroit, braises, fumée qui part de leurs pointes
-      for (let n = du(r, 0, 15 * q, dt); n > 0; n--) flamme(now, mx + (R() - 0.5) * 0.8 * F.l, my + (R() - 0.5) * 0.8 * F.l, zm - 0.25 + R() * 0.2, (0.85 + R() * 0.5) * F.l, 1.25 + R() * 0.45, 0.36 + R() * 0.2, 1.1);
-      // habitacle : le feu sort par les vitres, d'un côté puis de l'autre, parfois par la lunette
-      for (let n = du(r, 1, 9 * q, dt); n > 0; n--) {
-        const c = R() < 0.5 ? -1 : 1, a = R() < 0.22 ? -1.3 * F.l : F.cabine[0] + (R() - 0.5) * 1.1 * F.l, lat = a < -1 ? (R() - 0.5) * 0.8 : c * F.cabine[1];
-        flamme(now, x + ch * a - sh * lat, y + sh * a + ch * lat, F.cabine[2] - 0.1 + R() * 0.15, (0.6 + R() * 0.35) * F.l, 1.2 + R() * 0.5, 0.3 + R() * 0.18, 1);
+      // foyer principal : le moteur. Une masse dense et déchirée (bouffées de feu qui se relaient au même endroit, cœur presque
+      // blanc), et de petites langues qui s'en détachent par le haut
+      for (let n = du(r, 0, 15 * q, dt); n > 0; n--) masse(now, mx + (R() - 0.5) * 0.7 * F.l, my + (R() - 0.5) * 0.7 * F.l, zm + 0.15 + R() * 0.25, ux, uy, (1.15 + R() * 0.5) * F.l);
+      for (let n = du(r, 8, 7 * q, dt); n > 0; n--) flamme(now, mx + (R() - 0.5) * 0.9 * F.l, my + (R() - 0.5) * 0.9 * F.l, zm + 0.4 + R() * 0.35, (0.4 + R() * 0.3) * F.l, 1.2 + R() * 0.4, 0.24 + R() * 0.16, 1.1);
+      // habitacle : le feu sort par les vitres avant, d'un côté puis de l'autre, contre le foyer du moteur
+      for (let n = du(r, 1, 8 * q, dt); n > 0; n--) {
+        const c = R() < 0.5 ? -1 : 1, a = F.cabine[0] + (0.3 + (R() - 0.5) * 0.5) * F.l, px = x + ch * a - sh * c * F.cabine[1], py = y + sh * a + ch * c * F.cabine[1];
+        if (R() < 0.7) masse(now, px, py, F.cabine[2] + 0.1 + R() * 0.15, ux, uy, (0.75 + R() * 0.3) * F.l); else flamme(now, px, py, F.cabine[2] + 0.3 + R() * 0.2, (0.35 + R() * 0.2) * F.l, 1.4 + R() * 0.5, 0.24 + R() * 0.14, 1);
       }
-      // sous la caisse : petites flammes au sol, le long des bas de caisse
-      for (let n = du(r, 2, 6 * q, dt); n > 0; n--) {
-        const a = (R() * 2 - 1) * F.bas[0], c = R() < 0.5 ? -1 : 1;
-        flamme(now, x + ch * a - sh * c * F.bas[1], y + sh * a + ch * c * F.bas[1], 0.02, 0.32 + R() * 0.25, 1.1 + R() * 0.5, 0.28 + R() * 0.2, 0.95);
+      // sous le moteur : une flamme basse et large qui lèche le sol, d'un côté puis de l'autre
+      for (let n = du(r, 2, 5 * q, dt); n > 0; n--) {
+        const a = F.moteur[0] + (R() - 0.5) * 0.9 * F.l, c = R() < 0.5 ? -1 : 1;
+        flamme(now, x + ch * a - sh * c * F.bas[1], y + sh * a + ch * c * F.bas[1], 0.02, 1.0 + R() * 0.5, 0.35 + R() * 0.15, 0.3 + R() * 0.2, 0.95);
       }
       for (let n = du(r, 3, 16 * q * (1 - loin), dt); n > 0; n--) braise(now, mx + (R() - 0.5) * 0.8, my + (R() - 0.5) * 0.8, zm + 0.4 + R() * 1.0, (R() - 0.5) * 1.6, (R() - 0.5) * 1.6, 1.5 + R() * 2.5, 1.2 + R() * 1.3);
       // fumée : brune et mince à la pointe des flammes, puis charbon qui s'élargit en montant ; une seconde, plus claire, de l'habitacle
