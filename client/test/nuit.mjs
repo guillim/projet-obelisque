@@ -72,7 +72,7 @@ check('arrivée de nuit', s.monde === 'nuit' && s.nuit && s.construite, JSON.str
 check('aucun programme nouveau au passage (mêmes réglages que des matières préchauffées)', s.programmes === prog0, `${prog0} → ${s.programmes} ${JSON.stringify(s.cles.filter(k => !avant.cles.includes(k)))}`);
 check('nouvelles textures : le ciel de nuit et son reflet dans la Seine, rien d\'autre', s.textures - avant.textures <= 2, `${avant.textures} → ${s.textures}`);
 check('ciel, lasers, flaques et lanternes allumés ; ciel du jour et halo du soleil cachés', ['nuit-ciel+', 'nuit-lasers+', 'nuit-flaques+', 'nuit-lanternes+'].every(n => s.objetsNuit.includes(n)) && !s.voute && !s.halo, s.objetsNuit);
-check('lumières de nuit : la lune faible, brume violette', s.soleil < 1 && s.brume !== jour0.brume && s.expoR < 0.5, JSON.stringify(court(s)));
+check('lumières de nuit : la lune plus faible que le soleil, brume violette, exposition basse', s.soleil < jour0.soleil && s.brume !== jour0.brume && s.expoR < 0.5, JSON.stringify(court(s)));
 
 // --- De nuit : budgets et images ---
 // Images de nuit ; budgets : la même image (même instant, mêmes passants) rendue de jour puis de nuit
@@ -82,18 +82,29 @@ for (const [n, v] of Object.entries(VUES)) {
     g.basculerNuit(false); draw(); const j = { calls: r.calls, tri: r.triangles }; g.basculerNuit(true); draw(); return [j, { calls: r.calls, tri: r.triangles }]; }, v);
   check(`vue ${n} : appels de dessin et triangles de nuit dans le budget (≤ +3, ≤ +15 000, ≤ 140 appels)`, nu.calls - j.calls <= 3 && nu.tri - j.tri <= 15000 && nu.calls <= 140, `même image : jour ${j.calls} / ${j.tri}, nuit ${nu.calls} / ${nu.tri}`);
 }
-// Lisibilité (revue T64) : à la caméra du jeu, le bas de l'image (sol et joueur) est plus clair qu'avec les premiers réglages
-// de la lune, de la lumière du ciel et des matières sans éclairage (même image, réglages remis le temps d'une mesure), et reste
-// une nuit (moins de 30 % de la luminance du jour de la même image)
-// Mesuré le 22 déc. sur ces quatre vues : 1,19 à 1,25 × les premiers réglages (les flaques, cuites à la construction, restent
-// celles d'aujourd'hui dans les deux mesures), 18 à 22 % du jour ; un build aux premiers réglages donne 1,00 et échoue
+// Lisibilité (T64b, 22 déc.) : à la caméra du jeu, sur la même image de jour puis de nuit. Ces contrôles remplacent le plafond
+// « lune < 1 » du premier test, qui interdisait d'éclairer les gens : ce qu'il protégeait (la nuit reste une nuit) est mesuré ici.
+//  - le bas de l'image (sol et joueur, 45 % de la hauteur) : au moins 1,7 × ce que donnent les premiers réglages de la lune, de
+//    la lumière du ciel et des matières sans éclairage (remis le temps d'une mesure ; les flaques, cuites à la construction,
+//    restent celles d'aujourd'hui), et au plus 0,42 × le jour : toujours la nuit ;
+//  - le joueur (rectangle au centre, des pieds à la tête) : au moins 0,27 × sa luminance de jour (sa tenue est tirée au sort à
+//    chaque chargement : 0,30 à 0,45 sur quatre chargements, 0,17 à 0,25 avec les réglages d'avant).
+// Mesuré sur ces quatre vues : 1,89 à 2,22 × les premiers, 0,32 à 0,37 × le jour ; les réglages d'avant (lune 0,95, ciel × 2,4) donnent 1,19 à 1,25 × les
+// premiers, un bas d'image à 18–22 % du jour : les deux contrôles échouent.
+const PREMIERS = { lune: { c: 0x9fb6ff, i: 0.7 }, hemi: { ciel: 0x1e2a50, sol: 0x5a2c4e, i: 1.1 }, plat: 0.2 };
 for (const n of Object.keys(VUES).filter(n => !VUES[n][3])) {
-  const l = await p.evaluate(v => { const g = window.__game, R = g.reglagesNuit, c = document.querySelector('canvas');
-    const lum = () => { g.render(true); const a = window.__lire(0, 0, c.width, Math.floor(c.height * 0.45)); let s = 0; for (let i = 0; i < a.length; i += 4) s += 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]; return s / (a.length / 4); };
+  const l = await p.evaluate(([v, P]) => { const g = window.__game, R = g.reglagesNuit, c = document.querySelector('canvas');
+    const moy = (x0, y0, x1, y1) => { const x = Math.floor(c.width * x0), y = Math.floor(c.height * y0), a = window.__lire(x, y, Math.floor(c.width * x1) - x, Math.floor(c.height * y1) - y);
+      let s = 0; for (let i = 0; i < a.length; i += 4) s += 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]; return s / (a.length / 4); };
+    const lum = () => { g.render(true); return { bas: moy(0, 0, 1, 0.45), joueur: moy(0.46, 0.25, 0.54, 0.5) }; };
     window.__vue(v); g.basculerNuit(false); const jour = lum(); g.basculerNuit(true); const nuit = lum();
-    const garde = [R.lune.i, R.hemi.i, R.plat]; R.lune.i = 0.7; R.hemi.i = 1.1; R.plat = 0.2; g.basculerNuit(true); const premiers = lum();
-    [R.lune.i, R.hemi.i, R.plat] = garde; g.basculerNuit(true); return { jour: +jour.toFixed(1), nuit: +nuit.toFixed(1), premiers: +premiers.toFixed(1) }; }, VUES[n]);
-  check(`vue ${n} : sol et joueur lisibles de nuit (≥ 1,1 × les premiers réglages) et toujours la nuit (≤ 0,30 × le jour)`, l.nuit >= 1.1 * l.premiers && l.nuit <= 0.3 * l.jour, JSON.stringify(l));
+    const garde = { lune: { ...R.lune }, hemi: { ...R.hemi }, plat: R.plat };
+    Object.assign(R.lune, P.lune); Object.assign(R.hemi, P.hemi); R.plat = P.plat; g.basculerNuit(true); const premiers = lum();
+    Object.assign(R.lune, garde.lune); Object.assign(R.hemi, garde.hemi); R.plat = garde.plat; g.basculerNuit(true);
+    const r = (a, b) => +(a / b).toFixed(3);
+    return { jour: +jour.bas.toFixed(1), nuit: +nuit.bas.toFixed(1), premiers: +premiers.bas.toFixed(1), surPremiers: r(nuit.bas, premiers.bas), surJour: r(nuit.bas, jour.bas), joueur: r(nuit.joueur, jour.joueur) }; }, [VUES[n], PREMIERS]);
+  check(`vue ${n} : sol et joueur lisibles de nuit (≥ 1,7 × les premiers réglages) et toujours la nuit (≤ 0,42 × le jour)`, l.surPremiers >= 1.7 && l.surJour <= 0.42, JSON.stringify(l));
+  check(`vue ${n} : le joueur se lit (≥ 0,27 × sa luminance de jour)`, l.joueur >= 0.27, JSON.stringify(l));
 }
 // Ciel : sombre, constellé (vue vers le haut, loin de la lune)
 const ciel = await p.evaluate(() => { const g = window.__game; g.shot(0, 1.7, 0, 200, 400, 300, 60); const c = document.querySelector('canvas'), a = window.__lire(0, Math.floor(c.height * 0.3), c.width, Math.floor(c.height * 0.7));

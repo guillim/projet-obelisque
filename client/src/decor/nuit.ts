@@ -20,13 +20,17 @@ import type { Decor } from './contexte';
 export const NUIT = {
   expo: 0.42,                                            // × exposition du jour (1,08 → 0,45)
   brume: 0x1f1830, pres: 40, loin: 620,                  // brume violette, raccord avec le bas du ciel de nuit ; la ville se perd plus tôt
-  lune: { c: 0x9fb6ff, i: 0.95 },                        // le soleil devient la lune : froide, faible (0,7 d'abord : sol et passants se lisaient mal)
-  hemi: { ciel: 0x1e2a50, sol: 0x5a2c4e, i: 2.4 },       // ciel bleu nuit ; par en dessous, la lumière chaude et rose du festival (1,1 d'abord)
+  // Lisibilité (T64b, 22 déc.) : la lumière va sur les gens et le sol, pas dans l'exposition (ciel, brume, lanternes, lasers et
+  // feux des voitures ne bougent pas). La lune éclaire le sol ; la lumière du festival, par en dessous, ne touche que les faces
+  // verticales : passants, voitures, bordures et façades se détachent du sol bleu. D'abord 0x9fb6ff × 0,7 et 0x1e2a50 / 0x5a2c4e × 1,1
+  // (sol et joueur à 14–17 % de la luminance du jour), puis × 0,95 et × 2,4 (18–22 %) : les passants restaient des silhouettes.
+  lune: { c: 0xb4c6ff, i: 1.7 },                         // le soleil devient la lune : froide, plus faible que lui (2,7)
+  hemi: { ciel: 0x2c3a70, sol: 0xd88068, i: 5.2 },       // ciel bleu nuit ; par en dessous, la lumière chaude du festival
   env: 0.16,                                             // × reflets du ciel (la carte d'environnement reste celle du jour)
-  plat: 0.34,                                            // × matières sans éclairage (lumière du jour cuite dans leurs couleurs ; 0,2 d'abord)
+  plat: 0.5,                                             // × matières sans éclairage (lumière du jour cuite dans leurs couleurs ; 0,2 puis 0,34)
   pano: 0x120f1c,                                        // toits peints de l'horizon (lointain.ts) : silhouettes
   seine: { profond: 0x04101a, clair: 0x0a2430, quai: 0x1e1a26, ville: [26, 20, 38] as [number, number, number] },
-  flaque: { c: 0xffad5c, a: 0.45 },                      // flaque de lumière des réverbères (sodium chaud ; 0,3 d'abord)
+  flaque: { c: 0xffad5c, a: 0.6 },                       // flaque de lumière des réverbères (sodium chaud ; 0,3 puis 0,45 : le sol est plus clair)
   lanterne: { c: 0xffc27a, taille: 2.4 },
 };
 
