@@ -384,5 +384,64 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
     await park(Y); await Promise.all(pages.map(P => park(P))); await sleep(10000);
   }
 }
+// --- T67 : chocs de voitures entre téléphones. Pour un même choc, les trois téléphones montrent la même dose (genre de mouvement et
+// vitesse des deux voitures), une seule boule de feu par choc qui fait une épave, et les mêmes dégâts que hors ligne ; sans retard,
+// puis avec 120 ms de retard sur les messages reçus par le conducteur. Couloirs dégagés (statiques, mobilier, voies, places de départ),
+// cherchés une fois dans shared/world : (x, y, cap) de la voiture cible.
+{
+  const aPied = P => P.evaluate(() => { const g = window.__game; if (g.mode() === 'car') { g.setCar(g.driving(), { vx: 0, vy: 0, vf: 0 }); g.exit(); } });
+  const auVolant = (P, i) => P.evaluate(async i => { const g = window.__game, c = g.cars[i]; for (let k = 0; k < 10; k++) { g.setWalker({ x: c.x + 2.2, y: c.y, vx: 0, vy: 0 }); await new Promise(r => setTimeout(r, 120)); }
+    g.enter(); await new Promise(r => setTimeout(r, 500)); return g.mode() === 'car' && g.driving() === i; }, i);
+  const pose = (P, x, y, h) => P.evaluate(async ([x, y, h]) => { const g = window.__game; for (let k = 0; k < 14; k++) { g.setCar(g.driving(), { x, y, h, vx: 0, vy: 0, vf: 0, slip: 0, steer: 0, hit: 0 }); await new Promise(r => setTimeout(r, 100)); } }, [x, y, h]);
+  // devant la voiture i, dans son axe, à d mètres de centre à centre (vue du téléphone P)
+  const devant = (P, i, d) => P.evaluate(([i, d]) => { const c = window.__game.cars[i]; return [c.x + Math.cos(c.h) * d, c.y + Math.sin(c.h) * d, c.h]; }, [i, d]);
+  const etat = (P, l) => P.evaluate(l => { const e = window.__game.boom(); return { ex: e.explosions, deg: l.map(i => i + ':' + (e.degats.find(d => d[0] === i)?.[1] ?? 0)).join(' '),
+    voit: l.map(i => { const v = e.voitures.find(v => v.i === i); return v ? `${i}:g${v.genre}:v${v.v.toFixed(1)}` : `${i}:-`; }).join(' ') }; }, l);
+  const etats = l => Promise.all(pages.map(P => etat(P, l)));
+  const pareil = (es, k) => es.every(e => e[k] === es[0][k]);
+  // Alice se place 6,5 m derrière la voiture cible, décalée de lat, et fonce à v ; pendant ms : explosions montrées, lacet de la cible
+  const coup = (cible, v, lat, ms) => A.evaluate(async ([cible, v, lat, ms]) => { const g = window.__game, c = g.cars[cible], i = g.driving(), h = c.h, x = c.x - Math.cos(h) * 6.5 - Math.sin(h) * lat, y = c.y - Math.sin(h) * 6.5 + Math.cos(h) * lat;
+    for (let k = 0; k < 5; k++) { g.setCar(i, { x, y, h, vx: 0, vy: 0, vf: 0, slip: 0, steer: 0, hit: 0 }); await new Promise(r => setTimeout(r, 100)); }
+    g.setCar(i, { x, y, h, vx: v * Math.cos(h), vy: v * Math.sin(h), vf: v });
+    const t0 = performance.now(), ex0 = g.boom().explosions; let w = 0;
+    while (performance.now() - t0 < ms) { await new Promise(r => setTimeout(r, 4)); for (const [j, wj] of g.boom().vrilles) if (j === cible) w = Math.max(w, Math.abs(wj)); }
+    return { ex: g.boom().explosions - ex0, w }; }, [cible, v, lat, ms]);
+  for (const [LAT, ia, ib, ic, x0, y0, h0] of [[0, 0, 3, 6, 32.5, 55, Math.PI / 2], [120, 1, 4, 5, 37.5, -37.5, Math.PI / 2]]) {
+    const l = [ia, ib, ic], tag = `chocs, retard ${LAT} ms`;
+    for (const P of pages) await aPied(P);
+    // Bob amène la voiture cible dans le couloir et la laisse ; puis chacun sa voiture
+    const v1 = await auVolant(B, ic); await pose(B, x0, y0, h0); await aPied(B); await sleep(600);
+    const v2 = await auVolant(A, ia), v3 = await auVolant(B, ib), e0 = await etats(l);
+    check(`${tag} : voitures neuves, Alice et Bob au volant`, v1 && v2 && v3 && e0.every(e => e.deg === l.map(i => i + ':0').join(' ')), JSON.stringify([v1, v2, v3, e0[0].deg]));
+    if (LAT) await A.evaluate(L => { const n = window.__game.net, d = n.onDegats, o = n.onBoom; n.onDegats = (...a) => setTimeout(() => d(...a), L); n.onBoom = (...a) => setTimeout(() => o(...a), L); }, LAT);
+    if (!LAT) {
+      // deux conducteurs dans le même choc : Bob arrêté 20 m plus loin dans le couloir, Alice le heurte ; une seule annonce, une seule vitesse
+      await pose(B, x0 + Math.cos(h0) * 20, y0 + Math.sin(h0) * 20, h0); await sleep(1300);
+      await coup(ib, 10, 0, 1200); const e1 = await etats(l);
+      check(`${tag} : deux conducteurs, la même dose et les mêmes dégâts sur les trois téléphones`, pareil(e1, 'voit') && !e1[0].voit.split(' ').slice(0, 2).some(v => v.endsWith(':-')) && e1.every(e => e.deg === `${ia}:1 ${ib}:1 ${ic}:0`), JSON.stringify(e1.map(e => e.voit + ' | ' + e.deg)));
+      // voiture libre heurtée hors de son axe : le téléphone du conducteur la fait pivoter
+      await pose(B, x0 + Math.cos(h0) * 20 - Math.sin(h0) * 9, y0 + Math.sin(h0) * 20 + Math.cos(h0) * 9, h0); await sleep(1500);
+      const r2 = await coup(ic, 10, 0.9, 1200), e2 = await etats(l);
+      check(`${tag} : voiture libre heurtée de biais, lacet donné par le téléphone du conducteur (${r2.w.toFixed(3)} rad/s)`, r2.w > 0);
+      check(`${tag} : voiture libre, la même dose et les mêmes dégâts sur les trois téléphones`, pareil(e2, 'voit') && e2.every(e => e.deg === `${ia}:2 ${ib}:1 ${ic}:1`), JSON.stringify(e2.map(e => e.voit + ' | ' + e.deg)));
+      await sleep(1500);
+    } else {
+      for (const n of [1, 2]) { await coup(ic, 9, 0, 1200); if (n === 1) await sleep(1700); }
+      const e2 = await etats(l);
+      check(`${tag} : deux chocs, les mêmes dégâts sur les trois téléphones`, e2.every(e => e.deg === `${ia}:2 ${ib}:0 ${ic}:2`), JSON.stringify(e2.map(e => e.deg)));
+      await sleep(1500);
+    }
+    // carambolage : Bob garé 0,3 m devant la cible, Alice la heurte à 14 m/s ; sa voiture devient une épave, la cible part dans celle de Bob
+    await pose(B, ...await devant(B, ic, 4.8)); await sleep(1300);
+    const eA = await etats(l), r3 = await coup(ic, 14, 0, 2200); await sleep(300); const eB = await etats(l), feux = eB.map((e, k) => e.ex - eA[k].ex);
+    // sans retard la cible en est à son deuxième choc : épave au suivant, dans la voiture de Bob (deux chocs, deux épaves, deux boules de feu) ;
+    // avec retard elle en est au troisième comme celle d'Alice : un seul choc fait les deux épaves, une seule boule de feu
+    const veut = LAT ? { feux: 1, deg: `${ia}:3 ${ib}:1 ${ic}:3` } : { feux: 2, deg: `${ia}:3 ${ib}:2 ${ic}:3` };
+    check(`${tag} : carambolage, ${veut.feux} boule(s) de feu sur chaque téléphone (${feux.join(' / ')}), dont celui du conducteur pendant le choc (${r3.ex})`, feux.every(n => n === veut.feux) && r3.ex === veut.feux);
+    check(`${tag} : carambolage, les mêmes dégâts qu'hors ligne sur les trois téléphones (${veut.deg})`, eB.every(e => e.deg === veut.deg), JSON.stringify(eB.map(e => e.deg)));
+    await sleep(5000);
+  }
+  for (const P of pages) await aPied(P);
+}
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
 await b.close(); srv.kill(); process.exit(fail ? 1 : 0);

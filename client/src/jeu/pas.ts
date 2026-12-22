@@ -93,12 +93,14 @@ export function step(): void {
     const ax = a.s.x, ay = a.s.y, bx = b.s.x, by = b.s.y;
     const ha = a.s.hit, hb = b.s.hit; a.s.hit = b.s.hit = 0;
     collideCars(a.s, b.s, carCfg);
-    const v = a.s.hit; a.s.hit = Math.max(ha, v); b.s.hit = Math.max(hb, v); if (v > 0) crash(i, j, v);
+    const v = a.s.hit; a.s.hit = Math.max(ha, v); b.s.hit = Math.max(hb, v);
     // Une voiture libre que je pousse passe sous mon autorité pendant un court instant.
     if (net.online) {
       if (si && !sj && !b.remote && (b.s.x !== bx || b.s.y !== by)) b.touched = nowMs + TOUCH_MS;
       if (sj && !si && !a.remote && (a.s.x !== ax || a.s.y !== ay)) a.touched = nowMs + TOUCH_MS;
     }
+    // le choc après la prise d'autorité : la voiture libre que je viens de heurter reçoit de moi son lacet et sa poussée d'épave
+    if (v > 0) crash(i, j, v);
   }
   // Voitures libres (poussées par une autre, ou qui glissent encore) : le mobilier les arrête ou se couche, comme pour la voiture
   // conduite (plus loin) ; rien ne traverse une borne (T21, relecture de D-3)
