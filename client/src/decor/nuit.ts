@@ -225,7 +225,7 @@ function* construction(): Generator<void, void> {
     for (const m of Array.isArray(mats) ? mats : [mats]) {
       if (vus.has(m)) continue; vus.add(m);
       const s = m as THREE.MeshStandardMaterial; if (s.isMeshStandardMaterial && s.envMap) reflets.push([s, s.envMapIntensity]);
-      const b = m as THREE.MeshBasicMaterial; if (b.isMeshBasicMaterial && !b.transparent && b.toneMapped && m !== panoM) plats.push([b, b.color.clone()]);
+      const b = m as THREE.MeshBasicMaterial; if (b.isMeshBasicMaterial && !b.transparent && b.toneMapped && m !== panoM && !b.userData.eclaire) plats.push([b, b.color.clone()]);
     }
   }
   yield;

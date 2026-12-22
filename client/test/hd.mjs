@@ -66,8 +66,9 @@ async function attente() {
   const t0 = Date.now(); let t1 = 0; p.on('request', q => { if (!t1 && q.url().includes('.ktx2')) t1 = Date.now(); });
   await p.evaluate(() => window.__game.finesse(1));
   await p.waitForFunction(() => { const g = window.__game; return g.hd.etat().poses.length === 2 && g.proches.etat().modeles.length === 5; }, null, { timeout: 120000 }).catch(() => {});
+  await p.waitForFunction(() => window.__game.proches.vus(42).tenue !== '', null, { timeout: 5000 }).catch(() => {});
   const d = await lire(), apres = reqs.slice(n0), pers = apres.filter(n => n.startsWith('p1-')), moi = await p.evaluate(() => window.__game.proches.vus(42));
-  check('E1c remontée tenue : les deux paquets arrivent, pas avant 4 s, le modèle du joueur d\'abord, le joueur en vue garde son corps', d.hd === 'actif' && d.poses === 2 && d.pp === 'actif' && d.modeles === 5 && t1 - t0 >= 3900 && apres.filter(n => n.startsWith('v3-')).length === NF && pers.length === 15 && pers[0].split('-')[1] === joueur && moi.tenue === '' && moi.poses >= 1,
+  check('E1c remontée tenue : les deux paquets arrivent, pas avant 4 s, le modèle du joueur d\'abord, le joueur en vue prend son nouveau corps', d.hd === 'actif' && d.poses === 2 && d.pp === 'actif' && d.modeles === 5 && t1 - t0 >= 3900 && apres.filter(n => n.startsWith('v3-')).length === NF && pers.length === 15 && pers[0].split('-')[1] === joueur && moi.tenue !== '' && moi.poses >= 1,
     `photos ${d.hd} ${d.poses}/2, personnes ${d.pp} ${d.modeles}/5, première demande ${t1 - t0} ms après la remontée, ${apres.length} fichiers, modèle du joueur ${joueur}, premier demandé ${pers[0]}, joueur ${JSON.stringify(moi)}`);
   await ctx.close();
 }
