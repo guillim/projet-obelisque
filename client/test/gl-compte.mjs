@@ -38,9 +38,14 @@ export const hook = opts => {
   // horloge simulée (calibrage) : jusqu'à ce que le jeu soit prêt, l'instant passé aux rappels avance du coût simulé de l'image précédente
   // (6 + 9 r² ms, r = finesse à laquelle elle a été rendue) ; ensuite, l'horloge réelle
   // acoup [n, ms] : une image sur n coûte ms de plus (envoi au GPU, ramasse-miettes)
-  let nf = 0; const faux = opts?.faux ? r => 6 + 9 * r * r + (opts.acoup && ++nf % opts.acoup[0] === 0 ? opts.acoup[1] : 0) : null; let tf = null, tr = -1, rPrec = 0;
+  // froid ms : images de 70 ms pendant ce temps (instant simulé) ; bride : la page est bridée à 30 i/s (économie d'énergie d'iOS)
+  let nf = 0; const faux = opts?.faux ? (r, t) => {
+    if (opts.froid && t - t00 < opts.froid) return 70;
+    const c = (opts.base ?? 6) + (opts.pente ?? 9) * r * r + (opts.acoup && ++nf % opts.acoup[0] === 0 ? opts.acoup[1] : 0);
+    return opts.bride ? Math.max(1000 / 30, c) : c;
+  } : null; let tf = null, t00 = null, tr = -1, rPrec = 0;
   const img = cb => raf(t => { if (window.__gel) { st(() => img(cb), 30); return; } const t0 = performance.now(); let tt = t;
-    if (faux && window.__game && !window.__game.pret()) { if (t !== tr) { tr = t; tf = (tf ?? t) + (rPrec ? faux(rPrec) : 0); } tt = tf; }
+    if (faux && window.__game && !window.__game.pret()) { if (t !== tr) { tr = t; t00 ??= t; tf = (tf ?? t) + (rPrec ? faux(rPrec, tf ?? t) : 0); } tt = tf; }
     cb(tt); const c = document.getElementById('gl'); if (c) rPrec = c.width / window.innerWidth; window.__f.push([t0, performance.now() - t0]); });
   window.requestAnimationFrame = img;
   window.setTimeout = (cb, ms, ...a) => { const f = () => { if (window.__gel) st(f, 30); else cb(...a); }; return st(f, ms); };

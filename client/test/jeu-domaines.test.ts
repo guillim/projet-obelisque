@@ -10,7 +10,7 @@ const nom = (p: string) => p.slice('../src/jeu/'.length, -3);
 const COUCHES: string[][] = [
   ['etat'], ['monde'], ['actions'],
   ['voiture', 'calins', 'coups', 'plaquage', 'pnj', 'emoticones', 'reseau', 'foule'],
-  ['actions/*'], ['pas'], ['rendu', 'hud'], ['boucle'], ['accueil'], ['crochets', 'remise'],
+  ['actions/*'], ['pas'], ['rendu', 'hud', 'rapport'], ['boucle'], ['accueil'], ['crochets', 'remise'],
 ];
 const couche = (m: string) => COUCHES.findIndex(c => c.includes(m) || (m.startsWith('actions/') && c.includes('actions/*')));
 const modules = () => Object.keys(SRC).map(nom);

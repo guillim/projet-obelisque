@@ -40,7 +40,7 @@ if (TEST || BOUCLE) {
     renderer,
     scene,
     started: () => started,
-    perfEtat: () => ({ plafond: monte.plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }),
+    perfEtat: () => ({ plafond: monte().plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }),
     hd: { n: HD_N, etat: hdEtat, couper: hdCouper, U: hdU, tick: hdTick, sansGarde: (on: boolean) => { setHdSansGarde(on); } },
     pret: () => pret,
     chauffe: () => chauffe,

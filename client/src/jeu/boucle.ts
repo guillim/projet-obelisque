@@ -5,7 +5,8 @@ import { HD_N, hdActif, hdCouper, hdDemarrer, hdEtat, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
-import { descendre, remontee, remonter } from '../finesse';
+import { calibImage, calibrage, garde, seconde, type Calib, type Fin, type Remontee } from '../finesse';
+import { brancherRapport, noterFinesseChange, noterImage } from './rapport';
 import { readCarInput } from '../input';
 import { updateAmbience, updateAudio, updateConcert } from '../audio';
 import { camera, cars, DT, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, pixelRatio, PR_MAX, PR_MIN, refreshPedOn, renderer, resize, scene, setPixelRatio, TEST, walker, world, crowdShown, setCrowdShown, setSpecShown, setAmbShown, startEl } from './monde';
@@ -21,40 +22,46 @@ export function setAcc(v: number): void { acc = v; }
 let last = 0;
 export function setLast(v: number): void { last = v; }
 let sendAcc = 0;
-// --- Résolution dynamique : on baisse la finesse plutôt que de perdre en fluidité ---
-export let frames = 0, fpsT = 0, lowStreak = 0, shadowsOn = true, descendu = false;
-const IPS_CIBLE = 50;
+// --- Résolution dynamique : on baisse la finesse plutôt que de perdre en fluidité (décisions dans finesse.ts) ---
+export let frames = 0, fpsT = 0, shadowsOn = true;
 // Crochets de test : garde-fou de fluidité éteint (__game.garde) ; le garde-fou ne coupe pas le paquet HD (__game.hd.sansGarde, T52)
 let gardeOn = true;
 export function setGardeOn(v: boolean): void { gardeOn = v; }
-let hdSansGarde = false;
+let hdSansGarde = false, hdDemande = false;
 export function setHdSansGarde(v: boolean): void { hdSansGarde = v; }
-export const monte = remontee(PR_MAX);   // finesse.ts : remontée jusqu'à la finesse maximale (le calibrage ne mesure que 8 images du départ)
-function finesse(r: number): void { setPixelRatio(r); renderer.setPixelRatio(r); resize(); }
+let gardien = garde(PR_MAX);
+export const monte = (): Remontee => gardien.monte;
+function finesse(r: number, raison: string): void {
+  setPixelRatio(r); renderer.setPixelRatio(r); resize(); noterFinesseChange(performance.now(), r, raison);
+}
 /** La finesse tenue est retenue d'une visite à l'autre : point de départ du prochain calibrage, pas une limite. */
 function noterFinesse(): void { if (!TEST) try { localStorage.setItem(FINESSE_CLE, String(pixelRatio)); } catch { /* ignoré */ } }
-   // tests : le rendu logiciel est calibré à la finesse minimale, ce qui écarterait toujours les textures photo
-   // tests (#boucle) : garde-fou coupé pour mesurer le coût d'image à réglages constants
+// T52 : les textures photo ne sont demandées que partie lancée ; au plus grossier elles attendent que la finesse remonte
+function hdAppeler(): void {
+  if (hdDemande || (!hdSansGarde && pixelRatio <= PR_MIN)) return;
+  hdDemande = true;
+  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (!shadowsOn || crowdShown <= 12));
+}
 refreshPedOn();
+brancherRapport(() => ({ calib: calibFait, chauffe, ombre: shadowsOn }));
 function perf(now: number): void {
   frames++;
   if (now - fpsT < 1000) return;
   const fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
   const hd = hdEtat();   // T52 : l'état des textures photo se lit sur le téléphone
   fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/${HD_N}` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
-  // T34 : avant le départ, la finesse est réglée d'un coup par le calibrage (plus bas), pas cran par cran ; en jeu, le garde-fou
-  // continue comme avant, à partir de ce niveau ; debut() remet les compteurs à zéro
-  if (!gardeOn || !started) { lowStreak = monte.haut = 0; return; }
-  lowStreak = fps < IPS_CIBLE ? lowStreak + 1 : 0;
-  const plus = remonter(monte, fps, pixelRatio);
-  if (plus !== null) { finesse(plus); noterFinesse(); return; }
-  // T52 : les textures photo sont le premier luxe retiré ; sans elles le rendu est celui d'avant, puis le garde-fou continue
-  if (lowStreak >= 2 && hdActif()) { hdCouper('garde-fou'); lowStreak = 0; }
-  else if (lowStreak >= 2 && pixelRatio > PR_MIN) {
-    descendre(monte, pixelRatio);   // depuis un niveau atteint en remontant : un échec de plus pour lui (finesse.ts)
-    finesse(Math.max(PR_MIN, pixelRatio - 0.125)); lowStreak = 0; descendu = true; noterFinesse();
-  } else if (lowStreak >= 3 && shadowsOn) { shadowsOn = false; world.setShadows(false); lowStreak = 0; }
-  else if (lowStreak >= 3 && crowdShown > 12) { setCrowdShown(12); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); lowStreak = 0; refreshPedOn(); }   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)   // dernier recours : plus d'ombre dynamique
+  // T34 : avant le départ, la finesse est réglée d'un coup par le calibrage (plus bas) ; en jeu, le garde-fou continue à partir de
+  // ce niveau ; debut() remet les compteurs à zéro
+  if (!started) return;
+  hdAppeler();
+  if (!gardeOn) { gardien.bas = gardien.lent = gardien.monte.haut = 0; return; }
+  const a = seconde(gardien, fps, { r: pixelRatio, min: PR_MIN, hd: hdActif(), ombre: shadowsOn, foule: crowdShown > 12 });
+  if (!a) return;
+  if (a.type === 'finesse') { finesse(a.r, a.raison); noterFinesse(); }
+  else if (a.type === 'hd') hdCouper('garde-fou');
+  else if (a.type === 'ombre') { shadowsOn = false; world.setShadows(false); noterFinesseChange(now, pixelRatio, 'ombre dynamique coupée'); }
+  // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)
+  else { setCrowdShown(12); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); refreshPedOn(); noterFinesseChange(now, pixelRatio, 'foule réduite'); }
 }
 
 export function advance(now: number, dt: number): void {
@@ -69,6 +76,7 @@ export function advance(now: number, dt: number): void {
 export function frame(now: number): void {
   requestAnimationFrame(frame);
   if (calib) calibrer(now);
+  noterImage(now, started);
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000) || 0); last = now;   // jamais négatif (départ donné dans cette image)
   hdTick();
   if (started) {
@@ -81,7 +89,7 @@ export function frame(now: number): void {
   // T34 : rien n'est dessiné avant la fin du préchauffage (l'écran d'accueil couvre tout) : les constructions différées ne
   // partagent pas le fil avec des images que personne ne voit, et la toute première image est celle du préchauffage
   if (pret || calib) render(started ? acc / DT : 1, dt);
-  if (calib) renderer.getContext().finish();   // calibrage : le coût du GPU est payé dans l'image mesurée, même derrière l'écran d'accueil
+  if (calib && calib.saut > 0) renderer.getContext().finish();   // calibrage : la file du GPU est vidée avant les images comptées
   perf(now);
 }
 
@@ -104,38 +112,19 @@ export function chauffer(): void {
       render(1, 0);                                   // une image normale par-dessus : l'image forcée n'est jamais présentée
       renderer.getContext().finish();                 // le travail du GPU pour ces images est fini avant de mesurer (et avant le jeu)
     } catch (e) { console.error(e); }
-    calib = { i: NIVEAU_0, rate: -1, tient: NIVEAUX.length, n: 0, t0: 0, prec: 0, dts: [], saut: true, dernier: false, depuis: 0, essais: [] };
+    calib = calibrage(NIVEAUX, NIVEAU_0);
   });
 }
-// Calibrage du garde-fou (relecture T34) : derrière l'écran d'accueil (ou l'indicateur), la vraie vue du départ est rendue et la
-// cadence mesurée comme en jeu (images par seconde, même cible), puis la finesse est posée d'un coup au niveau le plus fin qui tient :
-// d'abord le niveau retenu à la dernière visite (le plus fin à la première) ; s'il ne tient pas, le plus grossier ; s'il tient, le
-// plus fin permis ; puis une recherche par moitiés entre un niveau qui tient et un qui ne tient pas (6 essais au plus, 8 images ou
-// 300 ms chacun, 3 s en tout). Le jeu ne part qu'ensuite : la descente ne se fait plus pendant les premières secondes de jeu.
-interface Calib { i: number; rate: number; tient: number; n: number; t0: number; prec: number; dts: number[]; saut: boolean; dernier: boolean; depuis: number; essais: [number, number][] }
-export let calib: Calib | null = null, calibFait: { finesse: number; essais: [number, number][]; ms: number } | null = null;
-const CAL_IMAGES = 8, CAL_MS = 300, CAL_MAX_MS = 3000;
+// Calibrage du garde-fou (finesse.ts) : derrière l'écran d'accueil (ou l'indicateur), la vraie vue du départ est rendue et la finesse
+// posée d'un coup au niveau le plus fin qui tient (4 s au plus). Le jeu ne part qu'ensuite.
+export let calib: Calib | null = null;
+export let calibFait: (Omit<Fin, 'fin'> & { finesse: number; essais: [number, number][]; ms: number }) | null = null;
 function calibrer(now: number): void {
-  const c = calib!, N = NIVEAUX.length, fin = (i: number) => {
-    if (NIVEAUX[i] !== pixelRatio) { finesse(NIVEAUX[i]); c.dernier = true; return; }   // l'image suivante paie le changement de taille, pas le jeu
-    calib = null; calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(now - c.depuis) }; noterFinesse(); partir();
-  }, essai = (i: number) => { c.i = i; c.saut = true; if (NIVEAUX[i] !== pixelRatio) finesse(NIVEAUX[i]); };
-  if (c.dernier) { c.dernier = false; fin(NIVEAUX.indexOf(pixelRatio)); return; }
-  // image d'après un changement de taille (ou d'après le préchauffage, que le GPU finit d'absorber) : non comptée
-  if (c.saut) { c.saut = false; c.n = 0; c.t0 = c.prec = now; c.dts.length = 0; c.depuis ||= now; return; }
-  c.n++; c.dts.push(now - c.prec); c.prec = now;
-  const ms = now - c.t0;
-  if (c.n < 3 || (c.n < CAL_IMAGES && ms < CAL_MS)) return;
-  // un à-coup isolé (la plus longue image, quand la deuxième plus longue reste sous 1,5 fois la médiane) n'est pas compté (T55) : un seul
-  // envoi au GPU ou ramasse-miettes faisait échouer un niveau qui tient ; des à-coups répétés comptent tous (le niveau ne tient pas)
-  const tri = [...c.dts].sort((a, b) => a - b), med = tri[tri.length >> 1], seul = tri.length >= 3 && tri[tri.length - 2] <= 1.5 * med;
-  const ips = seul ? (tri.length - 1) * 1000 / (ms - tri[tri.length - 1]) : c.n * 1000 / ms, ok = ips >= IPS_CIBLE; c.essais.push([NIVEAUX[c.i], Math.round(ips * 10) / 10]);
-  if (ok) c.tient = c.i; else c.rate = c.i;
-  if (now - c.depuis > CAL_MAX_MS) fin(c.tient < N ? c.tient : N - 1);                   // temps écoulé : le plus fin qui a tenu, sinon le plus grossier
-  else if (c.tient === N) { if (c.rate < N - 1) essai(N - 1); else fin(N - 1); }         // rien ne tient encore : le plus grossier
-  else if (c.rate < 0) { if (c.tient > 0) essai(0); else fin(0); }   // rien n'a échoué : le plus fin
-  else if (c.tient - c.rate > 1) essai((c.rate + c.tient) >> 1);
-  else fin(c.tient);
+  const c = calib!, v = calibImage(c, now);
+  if (!v) return;
+  if ('poser' in v) { finesse(NIVEAUX[v.poser], 'calibrage'); return; }
+  calib = null; calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(now - c.depuis), bride: v.bride, inutile: v.inutile };
+  gardien = garde(PR_MAX, v); noterFinesse(); partir();
 }
 /** Le jeu peut partir : départ retenu donné tout de suite. */
 function partir(): void {
@@ -153,7 +142,7 @@ function quandPret(f: () => void): boolean {
   return false;
 }
 /** Remise à zéro des mesures au départ : la première seconde jugée par le garde-fou est une seconde de jeu. */
-function debut(): void { frames = 0; fpsT = last = performance.now(); lowStreak = 0; acc = 0; }
+function debut(): void { frames = 0; fpsT = last = performance.now(); gardien.bas = gardien.lent = 0; acc = 0; }
 
 // Début de partie (T35). `name` nul : solo, sans pseudo ni connexion. Sinon le pseudo déjà nettoyé (cleanName), la connexion étant faite par join().
 export function begin(name: string | null): void {
@@ -161,6 +150,5 @@ export function begin(name: string | null): void {
   debut(); departs++;
   me.name = name ?? '';
   setStarted(true); startEl.style.display = 'none';
-  // T52 : les textures photo ne sont demandées qu'ici, partie lancée ; rien si le garde-fou est déjà descendu
-  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (descendu || !shadowsOn || crowdShown <= 12 || pixelRatio <= PR_MIN));
+  hdAppeler();
 }
