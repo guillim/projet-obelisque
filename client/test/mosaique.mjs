@@ -68,7 +68,7 @@ check('au volant moins de 2 s après l\'appui, la ligne encore à l\'écran', s.
 await tick(360); s = await etat();
 check('en voiture : la ligne s\'efface et la séquence s\'éteint à leur heure (5,5 s)', s.mode === 'car' && !s.ligne && !s.murmureOn && s.t < 0 && !s.lumiere, JSON.stringify(s));
 // Voiture garée devant la mosaïque : à portée, MONTER l'emporte sur REGARDER, au libellé comme à l'appui
-await p.evaluate(() => { const g = window.__game; g.cars[0].s.vf = 0; g.exit(); window.__tick(3); });
+await p.evaluate(() => { const g = window.__game; g.cars[0].vf = 0; g.exit(); window.__tick(3); });
 await p.evaluate(() => { const g = window.__game, m = g.mosaiquePos; g.setCar(0, { x: m.x + Math.cos(m.h) * 2.6, y: m.y + Math.sin(m.h) * 2.6, h: m.h + Math.PI / 2, vx: 0, vy: 0, vf: 0 }); });
 await devant(2.6, 2.9); await tick(4); s = await etat();
 check('voiture devant la mosaïque : MONTER, pas REGARDER', s.bouton === 'MONTER' && !s.pret, JSON.stringify(s));
