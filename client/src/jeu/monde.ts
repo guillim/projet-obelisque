@@ -74,8 +74,8 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 export const el2 = (id: string) => document.getElementById(id)!;
 export const startEl = el2('start');
 // --- État de jeu ---
-interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number }
-export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0 }));
+interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number; rvx: number; rvy: number }   // rvx, rvy : vitesse d'une voiture tenue par un autre joueur (m/s), pour doser les chocs seulement
+export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0, rvx: 0, rvy: 0 }));
 export const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
 export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene), boomFx = buildExplosions(scene), debris = buildDebris(scene);

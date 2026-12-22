@@ -2,7 +2,7 @@
 //
 // Client → serveur
 //   { t:'hello', name, color }
-//   { t:'st', m, x, y, h, steer, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; cs : voitures libres que je viens de pousser
+//   { t:'st', m, x, y, h, steer, vx?, vy?, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; vx, vy : vitesse de ma voiture (m/s), qui dose les chocs chez les autres ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps)
 //   { t:'kick', to, c }   coup de pied (to : joueur visé, -1 dans le vide ; c : variante, 0 de face, 1 circulaire, 2 bas)
@@ -16,7 +16,7 @@
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
 //   { t:'bal', from, i }   relais : le ballon du poteau i a été pris
-//   { t:'s', p:[[id,m,x,y,h,car,steer,tl,z,fy,bh]...], c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
+//   { t:'s', p:[[id,m,x,y,h,car,steer,tl,z,fy,bh,vx?,vy?]...] (vx, vy : au volant seulement), c:[[x,y,h,owner]...], a:[s...] }   instantané (a : abscisse de chaque voiture automatique sur sa voie), SEND_HZ fois par seconde
 //   { t:'claimed', i, ok, k? }   k : réponse à claimAi, i est alors la place de réserve attribuée
 //   (dans 's' : c[j][4] = k * 1000 + gen pour une place de réserve, la voiture automatique d'origine et sa teinte ; a[k] = -1 si partie ; g : teintes)
 //   { t:'board', l:[[name,time]...] }
@@ -27,7 +27,7 @@
 //   { t:'punch', from, to, c, k, dx, dy }   coup validé : k 1 la cible titube, 2 elle tombe (troisième coup en 3 s), 0 coup dans le vide ;
 //                                           (dx, dy) direction de la poussée ; la cible s'applique elle-même le recul
 //   { t:'kick', from, to, c, k, dx, dy }   coup de pied validé : k 1 la cible recule de 1,8 m en titubant, 2 elle tombe (elle titubait déjà, ou troisième coup en 3 s), 0 dans le vide
-//   { t:'boom', a, b, x, y }   relais aux autres joueurs : explosion en (x, y) ; chacun s'applique le souffle s'il est à pied tout près
+//   { t:'boom', a, b, x, y, v, e }   relais aux autres joueurs : choc en (x, y) à la vitesse v, qui le dose ; e : voitures devenues des épaves (bit 0 : a, bit 1 : b), d'où l'explosion ; chacun s'applique le souffle s'il est à pied tout près
 //   { t:'deg', l:[[i,n]...], tout? }   dégâts des voitures, tenus par le serveur : n chocs encaissés par la voiture i (IMPACTS_HS : épave, conducteur éjecté ; 0 : neuve) ; tout : état complet, à l'arrivée
 //   { t:'emote', from, e }   émoticône d'un autre joueur, à afficher au-dessus de sa tête EMOTE_MS
 //   { t:'npc', from, i, k, c, r, x, y, h }   relais aux autres joueurs : leur promeneur i rejoint la pose et joue le geste sur `from`

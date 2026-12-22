@@ -441,6 +441,56 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
     check(`${tag} : carambolage, les mêmes dégâts qu'hors ligne sur les trois téléphones (${veut.deg})`, eB.every(e => e.deg === veut.deg), JSON.stringify(eB.map(e => e.deg)));
     await sleep(5000);
   }
+  // --- Revue du 22 déc. : trois défauts en ligne, chacun avec son contrôle. Couloir du second tour (37,5 ; -37,5 ; cap au nord).
+  {
+    const x0 = 37.5, y0 = -37.5, h0 = Math.PI / 2, tous = [0, 1, 2, 3, 4, 5, 6];
+    for (const P of pages) await aPied(P);
+    // les épaves des tours précédents sont remplacées (20 s) : la voie est libre et les comptes connus (2 : neuve, 4 : un choc, 3 : deux)
+    let e0; for (const t0 = Date.now(); Date.now() - t0 < 40000; await sleep(500)) { e0 = await etats(tous); if (e0.every(e => e.deg === '0:0 1:0 2:0 3:2 4:1 5:0 6:0')) break; }
+    const vA = await auVolant(A, 2), vB = await auVolant(B, 4);
+    check('chocs, revue : épaves remplacées, Alice dans la voiture 2 et Bob dans la 4', vA && vB && e0.every(e => e.deg === '0:0 1:0 2:0 3:2 4:1 5:0 6:0'), JSON.stringify([vA, vB, e0[0].deg]));
+    const doses = l => Promise.all(pages.map(P => P.evaluate(l => l.map(i => window.__game.boom().voitures.find(v => v.i === i)?.v ?? 0), l)));
+    // (2) Le conducteur heurté est à l'arrêt et sa voiture a le plus petit rang : celui qui fonce annonce, ses effets partent au contact
+    await pose(A, x0, y0 + 20, h0); await sleep(1300);
+    const r2 = await B.evaluate(async ([cible, v, ms]) => { const g = window.__game, c = g.cars[cible], i = g.driving(), h = c.h, x = c.x - Math.cos(h) * 6.5, y = c.y - Math.sin(h) * 6.5;
+      for (let k = 0; k < 5; k++) { g.setCar(i, { x, y, h, vx: 0, vy: 0, vf: 0, slip: 0, steer: 0, hit: 0 }); await new Promise(r => setTimeout(r, 100)); }
+      g.setCar(i, { x, y, h, vx: v * Math.cos(h), vy: v * Math.sin(h), vf: v });
+      const t0 = performance.now(); let tc = null, tf = null;
+      while (performance.now() - t0 < ms) { await new Promise(r => setTimeout(r, 4)); const s = g.cars[i], t = performance.now() - t0;
+        if (tc === null && Math.hypot(s.vx, s.vy) < 0.8 * v) tc = t;
+        if (tf === null && g.boom().voitures.some(q => q.i === cible && q.t < 1)) tf = t; }
+      return { tc, tf }; }, [2, 10, 1800]);
+    const d2 = await doses([2, 4]), e2 = await etats([2, 4]), retard = r2.tc !== null && r2.tf !== null ? Math.round(r2.tf - r2.tc) : null;
+    check(`chocs, revue : conducteur heurté à l'arrêt et de plus petit rang, effets au contact chez celui qui fonce (retard ${retard} ms ≤ 150)`, retard !== null && retard <= 150);
+    check('chocs, revue : ce choc, la même dose (choc moyen) et les mêmes dégâts sur les trois téléphones', d2.every(d => d[0] >= 8 && d[0] === d2[0][0] && d[1] === d2[0][0]) && e2.every(e => e.deg === '2:1 4:2'), JSON.stringify([d2, e2.map(e => e.deg)]));
+    // (3) Choc frontal de deux joueurs à 20 m/s chacun : la vitesse de rapprochement compte les deux voitures (28 m/s et plus : deux épaves d'un coup)
+    await pose(A, x0, y0 - 5, h0); await pose(B, x0, y0 + 27, h0 + Math.PI); await sleep(1500);
+    const eA = await etats([2, 4]), lance = P => P.evaluate(v => { const g = window.__game, i = g.driving(), c = g.cars[i]; g.setCar(i, { vx: v * Math.cos(c.h), vy: v * Math.sin(c.h), vf: v }); }, 20);
+    await Promise.all([lance(A), lance(B)]); await sleep(2800);
+    const d3 = await doses([2, 4]), e3 = await etats([2, 4]), f3 = e3.map((e, k) => e.ex - eA[k].ex);
+    check(`chocs, revue : choc frontal à 20 + 20 m/s, dosé à 28 m/s ou plus partout (${d3.map(d => d[0]).join(' / ')})`, d3.every(d => d[0] >= 28 && d[0] === d3[0][0] && d[1] === d3[0][0]));
+    check(`chocs, revue : choc frontal, deux épaves d'un seul choc et une seule boule de feu sur chaque téléphone (${f3.join(' / ')})`, e3.every(e => e.deg === '2:3 4:3') && f3.every(n => n === 1), JSON.stringify(e3.map(e => e.deg)));
+    // (1) Annonce refusée par le serveur (cadence épuisée par une rafale d'annonces) alors que mon téléphone a compté l'épave de ma
+    // voiture et m'en a éjecté : je ne reste pas son conducteur fantôme, je peux reprendre une voiture. Bob amène la cible, Alice prend la 3.
+    // (tous à pied d'abord : ce contrôle ne dépend pas de l'issue du précédent)
+    await sleep(5000); for (const P of pages) await aPied(P); await sleep(600);
+    const v0 = await auVolant(B, 0); await pose(B, 32.5, 72, h0); await aPied(B); await sleep(600);
+    const v3 = await auVolant(A, 3);
+    const r1 = await A.evaluate(async ([cible, v]) => { const g = window.__game, c = g.cars[cible], i = g.driving(), h = c.h, x = c.x - Math.cos(h) * 6.5, y = c.y - Math.sin(h) * 6.5, att = ms => new Promise(r => setTimeout(r, ms));
+      for (let k = 0; k < 5; k++) { g.setCar(i, { x, y, h, vx: 0, vy: 0, vf: 0, slip: 0, steer: 0, hit: 0 }); await att(100); }
+      // rafale : juste avant l'annonce du choc, sur la même connexion, 12 annonces d'une même paire de voitures garées (comptée une
+      // seule fois : un choc léger chacune, sans suite)
+      const g0 = g.cars.length + g.ai.length, envoi = WebSocket.prototype.send, faux = JSON.stringify({ t: 'boom', a: g0, b: g0 + 1, x: +x.toFixed(2), y: +y.toFixed(2), v: 4 });
+      WebSocket.prototype.send = function (d) { if (typeof d === 'string' && d.includes('"t":"boom"')) for (let k = 0; k < 12; k++) envoi.call(this, faux); return envoi.call(this, d); };
+      await att(400);
+      g.setCar(i, { x, y, h, vx: v * Math.cos(h), vy: v * Math.sin(h), vf: v });
+      for (const t0 = performance.now(); performance.now() - t0 < 2500 && g.mode() === 'car';) await att(10);
+      await att(400); WebSocket.prototype.send = envoi; return g.mode(); }, [0, 10]);
+    await sleep(600); const e1 = await etats([0, 3]);
+    check(`chocs, revue : annonce refusée, Alice éjectée de l'épave que son téléphone a comptée (${r1}), le serveur garde ses comptes partout`, v0 && v3 && r1 === 'foot' && e1.every(e => e.deg === '0:0 3:2'), JSON.stringify([v0, v3, e1.map(e => e.deg)]));
+    await sleep(3500); const repris = await auVolant(A, 3);
+    check('chocs, revue : après ce refus, Alice reprend sa voiture (elle n\'en est plus la conductrice fantôme pour le serveur)', repris);
+  }
   for (const P of pages) await aPied(P);
 }
 console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;

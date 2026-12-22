@@ -1,4 +1,4 @@
-// Effets des chocs (T69) : éclair, étincelles et poussière du contact, fumée du moteur, boule de feu d'une épave, épave qui brûle.
+// Effets des chocs (T69) : étincelles et poussière du contact, fumée du moteur, boule de feu d'une épave, épave qui brûle.
 // Usage : node test/t69.mjs [page = dist/index.html] [préfixe = apres] [scènes séparées par des virgules]
 //   → ../qa/t69/<préfixe>-<scène>-NN.jpg (caméra de jeu, puis de près). Avec le préfixe « avant » (page d'avant T69) : images seules.
 // Sort en erreur si un contrôle échoue.

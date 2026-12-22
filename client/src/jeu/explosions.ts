@@ -4,13 +4,13 @@
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
 import { aloft } from '@shared/balloon';
-import { abime, BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
+import { abime, BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, BOOM_CD, boomDoublon, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 import { CAR_OFF, CAR_R, type CarState, makeCar } from '@shared/car';
 import { CAR_SLOTS } from '@shared/proto';
 import { replaceDelay, retireAi } from '@shared/traffic';
 import { PARKED_OFF, PARKED_R } from '@shared/world';
 import { boom as sonBoom, thud, tole } from '../audio';
-import { net, sendBoom } from '../net';
+import { net, sendBoom, sendRelease } from '../net';
 import { K_ME } from './coups';
 import { knockKey } from './plaquage';
 import { driving, mode, poserACote } from './voiture';
@@ -31,17 +31,24 @@ const offs = (i: number) => (i < cars.length + AI_N ? OFF_CAR : OFF_GAREE);
 const vit = (i: number) => (i < cars.length ? cars[i].s : i < cars.length + AI_N ? ai[i - cars.length].st : null);
 const ct: Contact = { x: 0, y: 0, nx: 1, ny: 0 }, cc: Cote = { lx: 1, ly: 0, bras: 0 };
 
-/** Choc entre les voitures a et b à la vitesse de rapprochement v (m/s) : dosé à partir de CHOC_V, annoncé aux autres joueurs. */
-export function crash(a: number, b: number, v: number): void {
+/** Choc entre les voitures a et b à la vitesse de rapprochement v (m/s) : dosé à partir de CHOC_V, annoncé aux autres joueurs.
+ *  part : ce que ma voiture apporte à cette vitesse quand l'autre est tenue par un joueur (-1 sinon). */
+export function crash(a: number, b: number, v: number, part = -1): void {
   // au dixième, comme dans l'annonce : la même vitesse dose le choc sur ce téléphone, sur le serveur et sur les autres
   v = Math.round(v * 10) / 10;
   if (!gravite(v) || !boomLibre(until, a, b, nowMs / 1000)) return;
-  // Deux joueurs dans le même choc : un seul l'annonce (le conducteur de la voiture de plus petit rang), pour qu'une seule vitesse
-  // le dose partout ; l'autre attend son annonce et, sans nouvelles (son téléphone n'a pas vu le contact), finit par annoncer lui-même.
+  // Deux joueurs dans le même choc : un seul l'annonce, pour qu'une seule vitesse le dose partout. C'est celui qui fonce sur l'autre
+  // (il voit le contact le premier : chez lui les effets partent sans retard) ; à parts voisines (choc frontal), le conducteur de la
+  // voiture de plus petit rang. L'autre attend son annonce et, sans nouvelles, finit par annoncer lui-même.
   const o = !net.online ? -1 : autrui(a) ? a : autrui(b) ? b : -1;
-  if (o >= 0 && !(mode === 'car' && (a === driving || b === driving) && driving < o)) { if (!attente.has(a * 64 + b)) attente.set(a * 64 + b, { a, b, v, t: nowMs }); return; }
+  if (o >= 0) {
+    const moi = Math.max(0, part), autre = Math.max(0, v - moi);
+    const jAnnonce = mode === 'car' && (a === driving || b === driving) && (moi > autre * PART_K || (moi * PART_K >= autre && driving < o));
+    if (!jAnnonce) { if (!attente.has(a * 64 + b)) attente.set(a * 64 + b, { a, b, v, t: nowMs }); return; }
+  }
   annonce(a, b, v);
 }
+const PART_K = 1.15;                                          // parts « voisines » : à 15 % près (les deux téléphones ne mesurent pas tout à fait pareil)
 const ATTENTE_MS = 500;                                       // patience de celui qui n'annonce pas (relais du serveur, retard d'interpolation)
 const attente = new Map<number, { a: number; b: number; v: number; t: number }>();
 const autrui = (i: number) => i < cars.length && cars[i].remote;
@@ -55,7 +62,9 @@ function annonce(a: number, b: number, v: number): void {
 }
 net.onBoom = (a, b, x, y, v, e) => {
   attente.delete(a * 64 + b); attente.delete(b * 64 + a);
-  const p = pos(a), q = pos(b); if (!p || !q || !gravite(v) || !boomPair(until, a, b, nowMs / 1000)) return;
+  // Relais du serveur : toujours montré, sauf si je viens de montrer ce même choc (je l'ai annoncé de mon côté, l'autre a gagné)
+  const p = pos(a), q = pos(b), t = nowMs / 1000; if (!p || !q || !gravite(v) || boomDoublon(until, a, b, t)) return;
+  until.set(a, t + BOOM_CD); until.set(b, t + BOOM_CD);
   const c = contact(p, offs(a), q, offs(b), ct); choc(a, b, x, y, c.nx, c.ny, v, e);
 };
 /** À chaque pas d'une voiture que je simule, avant stepCar : le lacet que lui a donné un choc. */
@@ -84,6 +93,9 @@ export function stepEpaves(): void {
   for (const [k, w] of attente) if (nowMs - w.t > ATTENTE_MS) { attente.delete(k); annonce(w.a, w.b, w.v); }
   if (mode === 'car' && horsService(driving)) {
     const i = driving, c = cars[i], [dx, dy] = poserACote(c.s), d = Math.hypot(dx, dy) || 1;
+    // je rends la voiture au serveur, comme en sortant : s'il a compté l'épave il l'a déjà reprise (message ignoré), et s'il a refusé
+    // mon annonce je ne reste pas son conducteur fantôme, incapable de reprendre une voiture
+    if (net.online) sendRelease(i, c.s.x, c.s.y, c.s.h);
     c.touched = nowMs + TOUCH_MS; knockKey(K_ME, dx / d * 5, dy / d * 5);
   }
   for (const [i, e] of degats) {
@@ -161,7 +173,7 @@ export function renderExplosions(): void {
       e.fum = nowMs + FUME_PAS; boomFx.moteur(q.x + c * ax - s * ay, q.y + s * ax + c * ay, nowMs);
     }
   }
-  // Épave : noire, en feu (moteur, habitacle, bas de caisse), fumée jusqu'à son remplacement ; à un choc de l'épave, un filet de
+  // Épave : noire, en feu (moteur et, plus petit, vitres avant : les foyers de son modèle), fumée jusqu'à son remplacement ; à un choc de l'épave, un filet de
   // fumée prévient. La garde de fluidité, à son dernier cran, réduit de moitié les particules des épaves.
   const me = mode === 'car' ? cars[driving].s : walker;
   boomFx.sobre(crowdShown <= 12);

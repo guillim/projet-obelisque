@@ -35,7 +35,7 @@ export interface Debris {
 }
 
 /** Vrai si un débris peut reposer en (x, y) : dans la place, hors de tout obstacle fixe. */
-export function reposLibre(x: number, y: number): boolean {
+function reposLibre(x: number, y: number): boolean {
   if (!inWorld(x, y, 0.3)) return false;
   for (const s of STATICS) if (s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r : Math.abs(x - s.x) < s.hw && Math.abs(y - s.y) < s.hh) return false;
   return true;

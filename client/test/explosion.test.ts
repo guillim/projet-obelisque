@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abime, blastAt, BOOM_CD, BOOM_HS_V, BOOM_R, boomPair, CHOC, CHOC_FORT_V, CHOC_V, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, lacet, LACET_HS, LACET_MAX, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
+import { abime, blastAt, BOOM_CD, BOOM_DOUBLON, BOOM_HS_V, BOOM_R, boomDoublon, boomPair, CHOC, CHOC_FORT_V, CHOC_V, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, lacet, LACET_HS, LACET_MAX, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 
 const pose = (): Secousse => ({ z: 0, rx: 0, rz: 0, cx: 0, cz: 0, tonneau: false });
 describe('chocs entre voitures', () => {
@@ -9,6 +9,8 @@ describe('chocs entre voitures', () => {
   it('une paire en contact ne compte qu\'une fois par délai, mais une troisième voiture relance', () => {
     const u = new Map<number, number>();
     expect(boomPair(u, 0, 1, 10)).toBe(true);
+    // la même paire annoncée par un autre téléphone : le même choc pendant BOOM_DOUBLON, un nouveau ensuite (relais du serveur)
+    expect(boomDoublon(u, 0, 1, 10 + BOOM_DOUBLON - 0.1)).toBe(true); expect(boomDoublon(u, 0, 1, 10 + BOOM_DOUBLON + 0.1)).toBe(false); expect(boomDoublon(u, 1, 7, 10.1)).toBe(false);
     expect(boomPair(u, 0, 1, 10 + BOOM_CD - 0.1)).toBe(false);
     expect(boomPair(u, 0, 7, 11)).toBe(true);
     expect(boomPair(u, 0, 1, 11 + BOOM_CD + 0.1)).toBe(true);

@@ -1,6 +1,6 @@
 // Pas de simulation (1/60 s) et envoi réseau.
 import { huggable, stepNpcs } from './pnj';
-import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, stepCar } from '@shared/car';
+import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { stepWalker } from '@shared/walker';
@@ -92,6 +92,9 @@ export function step(): void {
     if (!si && !sj) continue;
     const ax = a.s.x, ay = a.s.y, bx = b.s.x, by = b.s.y;
     const ha = a.s.hit, hb = b.s.hit; a.s.hit = b.s.hit = 0;
+    // Voiture tenue par un autre joueur : immobile pour ma simulation, mais le choc se dose avec sa vraie vitesse (portée par ses
+    // instantanés), mesurée sur des copies, avant que collideCars n'écarte les deux voitures.
+    const lui = a.remote || b.remote, vr = lui ? rapproche(a, b) : 0;
     collideCars(a.s, b.s, carCfg);
     const v = a.s.hit; a.s.hit = Math.max(ha, v); b.s.hit = Math.max(hb, v);
     // Une voiture libre que je pousse passe sous mon autorité pendant un court instant.
@@ -100,7 +103,7 @@ export function step(): void {
       if (sj && !si && !a.remote && (a.s.x !== ax || a.s.y !== ay)) a.touched = nowMs + TOUCH_MS;
     }
     // le choc après la prise d'autorité : la voiture libre que je viens de heurter reçoit de moi son lacet et sa poussée d'épave
-    if (v > 0) crash(i, j, v);
+    if (lui ? vr > 0 : v > 0) crash(i, j, lui ? vr : v, lui ? v : -1);
   }
   // Voitures libres (poussées par une autre, ou qui glissent encore) : le mobilier les arrête ou se couche, comme pour la voiture
   // conduite (plus loin) ; rien ne traverse une borne (T21, relecture de D-3)
@@ -197,6 +200,15 @@ export function step(): void {
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)
 }
 
+const ta = makeCar(0, 0, 0), tb = makeCar(0, 0, 0);
+type Voit = (typeof cars)[number];
+/** Vitesse de rapprochement (m/s) de deux voitures en contact dont l'une est tenue par un autre joueur, sa vraie vitesse comprise ; 0 sans contact. */
+function rapproche(a: Voit, b: Voit): number {
+  Object.assign(ta, a.s); Object.assign(tb, b.s); ta.hit = tb.hit = 0;
+  if (a.remote) { ta.vx = a.rvx; ta.vy = a.rvy; }
+  if (b.remote) { tb.vx = b.rvx; tb.vy = b.rvy; }
+  collideCars(ta, tb, carCfg); return ta.hit;
+}
 export function netSend(): void {
   if (!net.online) return;
   const st: Record<string, unknown> = myState();

@@ -2,8 +2,8 @@
 import { INTERP_MS, CAR_SLOTS } from '@shared/proto';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
-export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number }   // vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu
-interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number }
+export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number }   // vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
+interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; cvx: number; cvy: number }
 
 export const net = {
   online: false, id: -1,
@@ -84,11 +84,11 @@ function open(): void {
       case 'claimed': claimCb?.(msg.ok, msg.i); claimCb = null; break;
       case 's': {
         const seen = new Set<number>();
-        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0] of msg.p as number[][]) {
+        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0, cvx = 0, cvy = 0] of msg.p as number[][]) {
           if (id === net.id) continue;
           seen.add(id);
           let b = buffers.get(id); if (!b) { b = []; buffers.set(id, b); }
-          b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh }); if (b.length > 12) b.shift();
+          b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh, cvx, cvy }); if (b.length > 12) b.shift();
         }
         for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
         net.aiS = msg.a ?? null; net.aiG = msg.g ?? null;
@@ -170,7 +170,7 @@ export function sampleRemotes(nowMs: number): Remote[] {
     const a = b[i], c = b[Math.min(i + 1, b.length - 1)];
     const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0;
     const jump = Math.hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
-    out.push({ id, m: c.m, car: c.car, steer: c.steer, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, vx: !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0, vy: !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
+    out.push({ id, m: c.m, car: c.car, steer: c.steer, cvx: c.cvx, cvy: c.cvy, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, vx: !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0, vy: !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
   }
   return out;
 }
