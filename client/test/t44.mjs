@@ -4,6 +4,7 @@
 // le joueur avec la même variante (réaction vue de derrière le joueur).
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+fs.mkdirSync('../qa/t44', { recursive: true });
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
