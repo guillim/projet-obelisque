@@ -37,18 +37,24 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T45 : là où l'occlusion de contact remplit le plus l'écran : rangée de bornes et pied du palais (caméra de jeu), pied de bassin et de mur plein cadre
   // T46 : les jardins derrière la grille ouest plein cadre (caméra de jeu face à la grille), la demi-place est près du départ
   'g-jardin': [-103, 70, 3.0], 'g-place': [30, -60, 0.4],
+  // T64 : les cabines du passage secret et la mosaïque plein cadre (caméra du jeu, à 7 et 8 m) ; « n-… » : la même vue de nuit
+  // sur le build qui sait passer de nuit (crochet basculerNuit), de jour sur l'autre : la nuit de B contre le jour de A
+  't64-cabines': [75.43, -102.77, 1.216], 't64-mosaique': [64.25, -97.22, 1.086], 'n-t64-cabines': [75.43, -102.77, 1.216], 'n-t64-mosaique': [64.25, -97.22, 1.086],
+  'n-depart': [24.5, -45, 2.3], 'n-oeil-ile': [-6, -34, 1.2], 'n-oblique': [-40, 24, 75, 5, 0, 0, 50],
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
-const meas = (p, v) => p.evaluate(v => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
+const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
+  const nuit = n.startsWith('n-') && !!g.basculerNuit; if (nuit) g.basculerNuit(true);
   let draw;
   if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
   else { const [x, y, yaw, cam] = v; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1); g.render();
     const fc = cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc ? () => g.shot(...fc) : () => g.render(); }
   draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / 6; }, v);
+  const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 6;
+  if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
 const r = {};
 for (let k = 0; k < +nPairs; k++) for (const n of names) {
-  let a, bb; if (k % 2) { bb = await meas(B, views[n]); a = await meas(A, views[n]); } else { a = await meas(A, views[n]); bb = await meas(B, views[n]); }
+  let a, bb; if (k % 2) { bb = await meas(B, views[n], n); a = await meas(A, views[n], n); } else { a = await meas(A, views[n], n); bb = await meas(B, views[n], n); }
   (r[n] ??= []).push([a, bb]);
 }
 const med = x => { const s = [...x].sort((u, v) => u - v); return s[s.length >> 1]; };
