@@ -1,0 +1,45 @@
+// T61 : carte « chemin modifié → étapes profondes de check.mjs » pour `npm run check -- --impact[=<réf>]`.
+// La passe rapide tourne toujours ; s'y ajoutent les étapes profondes que les fichiers modifiés demandent. Règles lues dans l'ordre,
+// la première qui correspond gagne. Principe (revue du 21 déc.) : dans le doute, tirer plus ; seuls des chemins étroits, prouvés sans
+// effet sur l'image, ont une liste d'étapes ; tout le reste (rendu, boucle de jeu, monde partagé, fichier sans règle) tire
+// `PROFOND`, toute la passe profonde. Un test modifié relance son étape ; un script de test qui n'est pas une étape tire tout.
+export const PROFOND = '*';
+const FOULES = ['concert', 'densite', 'crepes', 'ballon'];
+const COMBAT = ['punch', 'kick', 'takedown', 't44', 't5', 'calin', 'npc', 'ami', 'multi', ...FOULES];
+const PIETONS = ['npc', 'ami', 'but', 't43', 'crepes', 'densite', 'concert', 'calin', 'ballon', 'multi'];
+const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement', 'ouvertures', 'demarrage'])];
+export const REGLES = [
+  [/^(PLAN|PROGRESS|PLAN-archive|CLAUDE|README)\.md$|^docs\/|^qa\/|^\.claude\/|^deploy\/|^reports\//, []],
+  [/^client\/test\/(check|impact|docs|sheet|regression|chaud|accueil|hud)\.mjs$|^client\/test\/[^/]+\.test\.ts$|^client\/test\/docs-connus\.json$/, []],
+  // gestes partagés par demarrage.mjs (profond) et chaud.mjs (rapide)
+  [/^client\/test\/gl-compte\.mjs$/, ['demarrage']],
+  // client/test/<x>.mjs : l'étape x si elle existe (impact(files, connues)), sinon toute la passe profonde
+  [/^client\/test\/([a-z0-9]+)\.mjs$/, (m, connues) => connues.includes(m[1]) ? [m[1]] : PROFOND],
+  // serveur seul (relais, contrôles) ; shared/proto.ts (départs, voitures, pièces, portée du câlin) tire tout
+  [/^server\//, ['multi']],
+  [/^client\/src\/net\.ts$/, ['multi', 'demarrage']],
+  // comportements des piétons (T59c), gestes partagés, voitures
+  [/^shared\/comportements\/|^shared\/(but|npc|friend|peds|crepes|camion)\.ts$/, PIETONS],
+  [/^shared\/(punch|kick|takedown|duo|actor|coups)\.ts$/, COMBAT],
+  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'multi', 'demarrage', 'densite', 'but', 't43', 'concert']],
+  [/^shared\/balloon\.ts$/, ['ballon', 'multi', 'demarrage']],
+  [/^shared\/(emote|names)\.ts$/, ['emote', 'multi']],
+  // actions de jeu (T59e : client/src/jeu/actions/) : tous les gestes et ce sur quoi ils agissent
+  [/^client\/src\/jeu\/actions\//, JEU],
+  // écran d'accueil et connexion (DOM seul) ; crochet de remise des tests
+  [/^client\/src\/jeu\/(accueil|remise)\.ts$/, ['demarrage', 'multi']],
+  [/^client\/src\/finesse\.ts$/, ['demarrage', 'perf']],
+  [/^client\/src\/audio\.ts$/, ['demarrage']],
+  // paquet photo T52
+  [/^client\/src\/hd\.ts$|^tools\/tex\/|^client\/public\/tex\//, ['hd', 'charge', 't48', 'perf', 'demarrage', 'regression']],
+];
+// files : chemins depuis la racine du dépôt ; connues : noms des étapes de check.mjs → { etapes: Set (contient PROFOND pour toute la passe profonde), raisons: [chemin, étapes] }
+export function impact(files, connues = []) {
+  const etapes = new Set(), raisons = [];
+  for (const f of files) {
+    let res = PROFOND;
+    for (const [re, v] of REGLES) { const m = f.match(re); if (m) { res = typeof v === 'function' ? v(m, connues) : v; break; } }
+    const l = res === PROFOND ? [PROFOND] : res; for (const e of l) etapes.add(e); raisons.push([f, l]);
+  }
+  return { etapes, raisons };
+}

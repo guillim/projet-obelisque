@@ -5,6 +5,7 @@
 // grande part du chemin. Le but est figé : chaque téléphone voit l'autre avec ~130 ms de retard, un partage recalculé à chaque pas ferait
 // avancer les deux de trop. Un obstacle (décor, voiture, bord de la carte) arrête le corps : il ne traverse rien, le couple reste plus loin.
 import type { CarState } from './car';
+import { HUG_MS } from './proto';
 import { stepWalker, type WalkerConfig, type WalkerState } from './walker';
 
 export const HUG_DIST = 0.45;          // m : distance entre les centres à la fin du rapprochement
@@ -15,6 +16,8 @@ export const HUG_STEP_V = 5;           // m/s : vitesse plafonnée (petite foul�
 export const HUG_GESTURE_S = 0.9;      // s : durée du geste (bras, stick du joueur gelé)
 const HUG_CFG: WalkerConfig = { speed: 5, accel: 1e4 };   // la vitesse est posée d'un coup, stepWalker garde décor, voitures et bords
 
+// Câliné, quel que soit le corps : engourdi HUG_MS sur place.
+export function lullBody(b: { lull: number; st: { vx: number; vy: number } }): void { b.lull = HUG_MS / 1000; b.st.vx = b.st.vy = 0; }
 export interface HugGoal { x: number; y: number }
 
 export function hugGoal(s: { x: number; y: number }, tx: number, ty: number, lead: boolean): HugGoal {

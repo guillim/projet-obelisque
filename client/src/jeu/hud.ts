@@ -1,19 +1,15 @@
 // Interface en jeu : chrono, vitesse, pièces, poursuite, état réseau.
-import { coinBest, coinCount, coinDoneAt, coinT0, nearBal, nearCar, nearPlayer } from './pas';
+import { coinBest, coinCount, coinDoneAt, coinT0 } from './pas';
 import { fmtTime } from '@shared/lap';
 import { COINS, spawnPoint } from '@shared/proto';
-import { canKick, canPunch } from '@shared/actor';
-import { flying } from '@shared/balloon';
 import { claim, net, sendState } from '../net';
-import { body, cars, el, exitBtn, lap, meBody, sx0, sy0, walker } from './monde';
+import { cars, el, lap, sx0, sy0, walker } from './monde';
 import { driving, leaveCarTo, mode } from './voiture';
-import { hugCd, hugged, lulled, lullFrom } from './calins';
-import { kickBtn, punchBtn, takeBtn } from './coups';
-import { chokeMine, findTake, upright } from './plaquage';
+import { hugged, lulled, lullFrom } from './calins';
+import { hudActions } from './actions';
 
 let spawnedOnline = false;
 let needReclaim = false;
-let chokeShown = false;
 export const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
 const lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
 const netState = el('netState'), boardEl = el('board');
@@ -27,16 +23,9 @@ export function hud(now: number): void {
   coinsEl.textContent = coinDoneAt ? `★ ${fmtTime((coinDoneAt - coinT0) / 1000)}${coinBest !== null ? ' · record ' + fmtTime(coinBest) : ''}` : `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime((now - coinT0) / 1000) : coinBest !== null ? '  record ' + fmtTime(coinBest) : '');
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
-  body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled() && !flying(meBody.fly));
-  body.classList.toggle('canballoon', mode === 'foot' && nearBal >= 0); body.classList.toggle('fly', mode === 'foot' && flying(meBody.fly));
-  body.classList.toggle('canhug', mode === 'foot' && nearPlayer !== -1 && !lulled() && now >= hugCd && (hugged.get(nearPlayer) ?? 0) < now);
-  punchBtn.classList.toggle('cd', !canPunch(meBody) || lulled());
-  kickBtn.classList.toggle('cd', !canKick(meBody) || lulled());
-  const choke = chokeMine(), canTake = choke || (upright() && findTake() !== null); body.classList.toggle('cantake', canTake); takeBtn.classList.toggle('cd', !choke && canTake && (meBody.tcd > 0 || lulled()));
-  if (choke !== chokeShown) { chokeShown = choke; takeBtn.lastChild!.textContent = choke ? 'ÉTRANGLER' : 'PLAQUER'; takeBtn.classList.toggle('choke', choke); }   // T28 : au sol, la seconde pression étrangle
+  hudActions(now);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
   if (lu) lullEl.textContent = `♥ Câlin de ${lullFrom}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
-  exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4);
   lapTime.textContent = flashUntil ? fmtTime(lap.last) : lap.running ? fmtTime(lap.time) : '--:--.--';
   if (lap.best !== null) lapBest.textContent = 'Meilleur tour ' + fmtTime(lap.best);
   else if (lap.running) lapBest.textContent = 'Fais le tour';

@@ -65,15 +65,21 @@ describe('voitures garées (T39)', () => {
   });
 });
 
+// Charge de la machine mesurée dans la même exécution (revue T61) : un calcul fixe, meilleur de n essais, en ms. Les seuils de temps
+// ci-dessous valent sur machine calme (REF_CALME : 2,2 ms mesurés le 21 déc. à charge 1,5) et grandissent avec le rapport mesuré / calme, jamais
+// en dessous : une machine chargée par d'autres agents ne fait plus échouer, une régression du code sur machine calme si.
+let puits = 0;
+const ref = (n = 5) => { let best = Infinity; for (let e = 0; e < n; e++) { const t = performance.now(); let s = 0; for (let i = 0; i < 2e5; i++) s += Math.sqrt(i * 1.0001) % 3; puits += s; best = Math.min(best, performance.now() - t); } return best; };
+const REF_CALME = 2.2, charge = (r: number) => Math.max(1, r / REF_CALME);
 describe('foule d\'ambiance (T39)', () => {
-  const props = makeProps(), t0 = performance.now(), c = addAmbient(makeCrowd(), props), ms = performance.now() - t0;
+  const r0 = ref(), props = makeProps(), t0 = performance.now(), c = addAmbient(makeCrowd(), props), ms = performance.now() - t0, k0 = charge(Math.min(r0, ref()));
   it(`${AMB_N} personnes ajoutées après les ${SPEC_N} spectateurs, identiques d'un appel à l'autre, créées vite`, () => {
     expect(c.n0).toBe(SPEC_N); expect(c.n - c.n0).toBe(AMB_N);
     const d = addAmbient(makeCrowd(), props);
     expect(Array.from(d.hx)).toEqual(Array.from(c.hx)); expect(Array.from(d.amb.len)).toEqual(Array.from(c.amb.len));
     const first = makeCrowd(); for (let i = 0; i < SPEC_N; i++) { expect(c.hx[i]).toBe(first.hx[i]); expect(c.loop[i]).toBe(first.loop[i]); }
-    console.log(`addAmbient : ${ms.toFixed(0)} ms, marcheurs ${Array.from(c.amb.kind).filter(k => k).length}`);
-    expect(ms).toBeLessThan(250);
+    console.log(`addAmbient : ${ms.toFixed(0)} ms, marcheurs ${Array.from(c.amb.kind).filter(k => k).length}, charge × ${k0.toFixed(2)} (référence ${r0.toFixed(2)} ms)`);
+    expect(ms).toBeLessThan(250 * k0);
   });
   it('pendant 3 minutes : personne sur la chaussée, près d\'une file, dans un objet, sur un point d\'apparition, ni l\'un dans l\'autre', () => {
     const box = makeCrowd().box; let walkers = 0, moved = 0; const x0 = Array.from(c.hx);
@@ -111,9 +117,10 @@ describe('foule d\'ambiance (T39)', () => {
   it('coût d\'un pas de simulation avec la foule d\'ambiance et 60 corps qui poussent : moins de 0,5 ms (meilleur de 15 lots)', () => {
     const push = Array.from({ length: 60 }, (_, k) => ({ x: specX(c, c.n0 + k * 7), y: specY(c, c.n0 + k * 7) + 0.4, r: 0.3 }));
     // Minimum sur 15 lots de 20 pas : une machine chargée gonfle la moyenne, pas le meilleur lot (B115).
-    let per = Infinity;
-    for (let b = 0; b < 15; b++) { const t = performance.now(); for (let k = 0; k < 20; k++) { stepAmbient(c, 1 / 60, push); stepCrowd(c, push, 1 / 60); } per = Math.min(per, (performance.now() - t) / 20); }
-    console.log(`pas de foule : ${per.toFixed(3)} ms (meilleur lot)`); expect(per).toBeLessThan(0.5);
+    // Référence de charge mesurée entre les lots (mêmes conditions), meilleure aussi.
+    let per = Infinity, r = Infinity;
+    for (let b = 0; b < 15; b++) { r = Math.min(r, ref(1)); const t = performance.now(); for (let k = 0; k < 20; k++) { stepAmbient(c, 1 / 60, push); stepCrowd(c, push, 1 / 60); } per = Math.min(per, (performance.now() - t) / 20); }
+    console.log(`pas de foule : ${per.toFixed(3)} ms (meilleur lot), référence ${r.toFixed(3)} ms, charge × ${charge(r).toFixed(2)}`); expect(per).toBeLessThan(0.5 * charge(r));
   });
 });
 

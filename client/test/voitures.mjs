@@ -27,11 +27,8 @@ await p.evaluate(([x, y]) => window.__game.setWalker({ x, y, h: Math.PI / 2, vx:
 const me0 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
 await tick(1); await frame('elle arrive');
 await tick(100); await frame('elle freine');
-const cBrake = await car(k);
 await tick(300); await frame('arrêtée devant moi');
-const cStop = await car(k), dStop = Math.hypot(cStop.x - me0.x, cStop.y - me0.y);
-const down = await p.evaluate(() => window.__game.meBody.down);
-check('elle freine puis s\'arrête devant le joueur, pare-chocs à ~2,5 m, sans le toucher', cBrake.v < c0.v && cStop.v < 0.1 && dStop > 4.2 && dStop < 5.6 && down === 0, JSON.stringify({ v0: +c0.v.toFixed(1), vFrein: +cBrake.v.toFixed(1), vArret: +cStop.v.toFixed(2), d: +dStop.toFixed(1), down }));
+const cStop = await car(k);   // freinage et arrêt devant un marcheur, remplaçante, potelet : test/voitures.test.ts (T62b)
 // 2. Il va à la portière (côté gauche de la voiture) : bouton « Monter » proposé, la voiture ne repart pas
 // Il y va à pied depuis l'endroit où il s'est arrêté (aucune téléportation) : il oriente la vue vers la portière et avance (flèche haut).
 const door = { x: cStop.x - Math.sin(cStop.h) * 2.0 + Math.cos(cStop.h) * 0.3, y: cStop.y + Math.cos(cStop.h) * 2.0 + Math.sin(cStop.h) * 0.3 };
@@ -58,20 +55,7 @@ await frame('au volant');
 await p.keyboard.down('ArrowUp'); await tick(70); await frame('il repart'); await tick(70); await frame('il s\'éloigne'); await p.keyboard.up('ArrowUp');
 const away = await p.evaluate(() => { const g = window.__game, s = g.cars[g.driving()]; return { x: s.x, y: s.y, v: s.vf }; });
 check('il repart au volant', Math.hypot(away.x - cStop.x, away.y - cStop.y) > 10 && away.v > 4, JSON.stringify(away));
-// 4. Une remplaçante revient par la rue Royale ; la circulation compte de nouveau 14 voitures (AI_CARS, T39)
-await p.evaluate(() => { const g = window.__game, s = g.cars[g.driving()]; Object.assign(s, { vx: 0, vy: 0, vf: 0 }); });
-let back = null; for (let n = 0; n < 100 && !back; n++) { await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60; i++) g.step(1); }); back = await p.evaluate(k => { const a = window.__game.ai[k]; return a.gone === 0 ? { y: a.st.y, gen: a.gen, n: window.__game.ai.filter(c => c.gone === 0).length } : null; }, k); }
-check('une remplaçante revient par la rue Royale, nouvelle teinte, 14 voitures', !!back && back.y > 150 && back.gen === 1 && back.n === 14, JSON.stringify(back));
 const r = await p.evaluate(() => window.__game.render()); check('draw calls ≤ 140', r.calls <= 140, `${r.calls} appels, ${r.triangles} triangles`);
-// 5. Voiture libre poussée lentement contre un potelet par la voiture conduite : elle s'arrête contre lui
-const prop = await p.evaluate(() => {
-  const g = window.__game, i = g.world.props.findIndex(q => q.kind === 0 && !q.down), q = g.world.props[i], j = g.driving();
-  g.setCar(0, { x: q.x - 3.4, y: q.y, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setCar(j, { x: q.x - 8.3, y: q.y, h: 0, vx: 3, vy: 0, vf: 3, steer: 0 });
-  let minGap = 1e9;
-  for (let n = 0; n < 200; n++) { g.setCar(j, { vx: 3, vy: 0, vf: 3, h: 0 }); g.step(1); const c = g.cars[0]; for (const o of [1.25, 0, -1.25]) minGap = Math.min(minGap, Math.hypot(c.x + Math.cos(c.h) * o - q.x, c.y + Math.sin(c.h) * o - q.y) - 1 - q.r); }
-  return { down: q.down, minGap: +minGap.toFixed(2), x: +g.cars[0].x.toFixed(2), qx: +q.x.toFixed(2) };
-});
-check('voiture libre poussée contre un potelet : elle bute ou glisse autour, ne le traverse jamais', !prop.down && prop.minGap > -0.15, JSON.stringify(prop));
 
 // Planche : huit images réduites, légendées
 const imgs = shots.map(([f]) => 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'));

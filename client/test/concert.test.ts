@@ -58,10 +58,10 @@ describe('concert', () => {
     for (let n = 0; n < 60 * 12; n++) {
       me.y += n < 60 * 6 ? -1.2 * DT : 1.2 * DT;
       stepCrowd(c, [me], DT, coll);
-      for (let i = 0; i < c.n; i++) worst = Math.min(worst, Math.hypot(specX(c, i) - me.x, specY(c, i) - me.y) - me.r - SPEC_R);
-      if (n === 60 * 6) { expect(c.act.reduce((a, b) => a + b, 0)).toBeGreaterThan(5); expect(minGap(c)).toBeGreaterThan(2 * SPEC_R - 0.12); }
+      for (let i = 0; i < c.n; i++) worst = Math.min(worst, Math.hypot(specX(c, i) - me.x, specY(c, i) - me.y));   // centres, en mètres mesurés (T62b)
+      if (n === 60 * 6) { expect(c.act.reduce((a, b) => a + b, 0)).toBeGreaterThan(5); expect(minGap(c)).toBeGreaterThanOrEqual(0.40); }
     }
-    expect(worst).toBeGreaterThan(-0.06);
+    expect(worst).toBeGreaterThanOrEqual(0.48);
     for (let n = 0; n < 60 * 20; n++) stepCrowd(c, [], DT, coll);
     for (let i = 0; i < c.n; i++) expect(Math.hypot(c.ox[i], c.oy[i])).toBeLessThan(0.05);
   });

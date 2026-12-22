@@ -49,16 +49,44 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
 // Repousse un corps hors du décor fixe (monuments, bancs, kiosques…) et annule sa vitesse vers l'obstacle.
 // Utilisé aussi par les corps renversés ou plaqués qui glissent au sol : rien ne traverse le décor.
 export function collideStatics(s: WalkerState): void {
-  for (let i = 0; i < STATICS.length; i++) {
-    const sh = STATICS[i];
-    if (sh.kind === 'circle') pushFromCircle(s, sh.x, sh.y, sh.r);
+  // T62b (tests plus rapides) : seuls les objets de la case du corps sont essayés, dans le même ordre ; résultat identique au
+  // parcours complet tant que le corps reste à moins de GRID_M de son point de départ, sinon on refait le parcours complet.
+  if (gridN !== STATICS.length) buildGrid();
+  const gx = Math.floor((s.x + GRID_OX) / GRID_C), gy = Math.floor((s.y + GRID_OY) / GRID_C);
+  const list = gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
+  if (!list) { pushStatics(s, null); return; }
+  const x0 = s.x, y0 = s.y, vx0 = s.vx, vy0 = s.vy;
+  pushStatics(s, list);
+  if (Math.abs(s.x - x0) > GRID_M || Math.abs(s.y - y0) > GRID_M) { s.x = x0; s.y = y0; s.vx = vx0; s.vy = vy0; pushStatics(s, null); }
+}
+function pushStatics(s: WalkerState, list: readonly number[] | null): void {
+  const n = list ? list.length : STATICS.length;
+  for (let k = 0; k < n; k++) {
+    const sh = STATICS[list ? list[k] : k];
+    // rejet rapide, sans effet sur le résultat : au-delà de cette marge, la poussée ci-dessous ne ferait rien
+    if (sh.kind === 'circle') { const rr = sh.r + WALKER_R + 1e-6; if (Math.abs(s.x - sh.x) > rr || Math.abs(s.y - sh.y) > rr) continue; pushFromCircle(s, sh.x, sh.y, sh.r); }
     else {
+      if (Math.abs(s.x - sh.x) > sh.hw + WALKER_R + 1e-6 || Math.abs(s.y - sh.y) > sh.hh + WALKER_R + 1e-6) continue;
       const cx = Math.max(sh.x - sh.hw, Math.min(s.x, sh.x + sh.hw)), cy = Math.max(sh.y - sh.hh, Math.min(s.y, sh.y + sh.hh));
       if (cx === s.x && cy === s.y) {       // à l'intérieur : sortir par le côté le plus proche
         const ex = sh.hw - Math.abs(s.x - sh.x), ey = sh.hh - Math.abs(s.y - sh.y);
         if (ex < ey) s.x = sh.x + (Math.sign(s.x - sh.x) || 1) * (sh.hw + WALKER_R); else s.y = sh.y + (Math.sign(s.y - sh.y) || 1) * (sh.hh + WALKER_R);
       } else pushFromCircle(s, cx, cy, 0);
     }
+  }
+}
+// Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de WALKER_R + GRID_M.
+// Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
+const GRID_C = 4, GRID_M = 2, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W = Math.ceil(2 * GRID_OX / GRID_C), GRID_H = Math.ceil(2 * GRID_OY / GRID_C);
+let grid: number[][] = [], gridN = -1;
+function buildGrid(): void {
+  grid = Array.from({ length: GRID_W * GRID_H }, () => []); gridN = STATICS.length;
+  for (let i = 0; i < STATICS.length; i++) {
+    const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = WALKER_R + GRID_M + 1e-3;
+    const hw = sh.kind === 'circle' ? sh.r : sh.hw, hh = sh.kind === 'circle' ? sh.r : sh.hh;
+    const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + GRID_OX) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + GRID_OX) / GRID_C));
+    const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + GRID_OY) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + GRID_OY) / GRID_C));
+    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) grid[y * GRID_W + x].push(i);
   }
 }
 

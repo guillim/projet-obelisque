@@ -13,14 +13,6 @@ await p.evaluate(() => { const g = window.__game; g.npcCalm(true); window.__t = 
   window.__tick = (n, draw = true) => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); if (draw && i % 6 === 5) g.render(); } return g.render(); }; });
 const tick = (n, draw) => p.evaluate(([n, d]) => window.__tick(n, d), [n, draw]);
 const snap = async name => { await p.screenshot({ path: `../qa/k-${name}.jpg`, type: 'jpeg', quality: 82 }); return `../qa/k-${name}.jpg`; };
-// État de la foule : sortis, écartés de leur place, plus petit écart entre deux spectateurs et entre un spectateur et un point
-// T39 : la foule d'ambiance partage la structure de la foule du concert (indices à partir de g.AMB0) : ces contrôles ne
-// regardent que les 150 spectateurs.
-const crowdState = (o = {}) => p.evaluate(({ x, y }) => { const g = window.__game, c = g.concertCrowd, s = g.specPos; let gap = 1e9, me = 1e9, moved = 0, out = 0;
-  for (let i = 0; i < g.AMB0; i++) { if (c.out[i]) { out++; continue; } if (Math.hypot(c.ox[i], c.oy[i]) > 0.05) moved++;
-    if (x !== undefined) me = Math.min(me, Math.hypot(s[i].x - x, s[i].y - y));
-    for (let j = i + 1; j < g.AMB0; j++) if (!c.out[j]) gap = Math.min(gap, Math.hypot(s[i].x - s[j].x, s[i].y - s[j].y)); }
-  return { out, moved, gap: +gap.toFixed(3), me: +me.toFixed(3) }; }, o);
 const hud = on => p.evaluate(v => { for (const e of document.body.children) if (e.tagName !== 'CANVAS') e.style.visibility = v ? '' : 'hidden'; }, on);
 const place = (x, y, h) => p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, h, vx: 0, vy: 0 }, h), [x, y, h]);
 
@@ -41,23 +33,16 @@ for (const [n, [x, y, h]] of Object.entries(views)) {
 }
 await hud(true);
 
-// 3. Traversée : le joueur entre dans la foule par l'arrière jusqu'à 3 m de la scène, puis ressort ; personne ne le traverse
+// 3. Traversée : le joueur entre dans la foule par l'arrière jusqu'à 3 m de la scène, puis ressort (images ; foule qui s'ouvre, se referme
+// et ne traverse personne : test/concert.test.ts, T62b)
 const seq = [];
 await place(71, -61, -Math.PI / 2); await tick(10);
-let worst = { me: 9, gap: 9 }, opened = 0;
 for (let k = 0; k < 40; k++) {
   await p.evaluate(k => { const g = window.__game, y = -61 - k * 0.2; g.setWalker({ x: 71, y, h: -Math.PI / 2, vx: 0, vy: -1.2 }, -Math.PI / 2); }, k);
   await tick(10, false);
-  const s = await crowdState(await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })));
-  worst.me = Math.min(worst.me, s.me); worst.gap = Math.min(worst.gap, s.gap); opened = Math.max(opened, s.moved);
   if (k % 8 === 7) seq.push(await snap(`traverse-${seq.length}`));
 }
-check('la foule s\'ouvre devant le joueur', opened >= 6, `écartés ${opened}`);
-check('personne ne traverse le joueur (centres à ≥ 0,48 m)', worst.me >= 0.48, `plus près ${worst.me}`);
-check('les spectateurs ne se traversent pas (centres à ≥ 0,40 m)', worst.gap >= 0.40, `plus petit écart ${worst.gap}`);
 await place(71, -50, -Math.PI / 2); await tick(60 * 12, false);
-const closed = await crowdState();
-check('la foule se referme derrière lui', closed.moved === 0, JSON.stringify(closed));
 
 // 4. Coup de poing sur un spectateur à l'arrière de la foule : il sort, titube, puis reprend sa place
 const tgt = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd; let best = -1;

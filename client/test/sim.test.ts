@@ -351,7 +351,7 @@ describe('coup de poing', () => {
   });
 });
 
-import { grabPoint, pickTakeTarget, recordTake, shielded, takeable, takeAllowed, takeDownPed, TAKE_CD, TAKE_DOWN, TAKE_HOLD, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE } from '@shared/takedown';
+import { grabPoint, pickTakeTarget, recordTake, TAKE_HOLD_NET, shielded, takeable, takeAllowed, takeDownPed, TAKE_CD, TAKE_DOWN, TAKE_HOLD, TAKE_IMMUNE, TAKE_REACH, TAKE_RISE } from '@shared/takedown';
 describe('plaquage', () => {
   it('portée de 1,3 m devant soi, la plus proche ; l\'attaquant s\'avance jusqu\'à la distance de saisie', () => {
     const list = [{ x: 1.35, y: 0 }, { x: 1.2, y: 0.2 }, { x: -1, y: 0 }];
@@ -367,7 +367,8 @@ describe('plaquage', () => {
     expect(takeAllowed(a, b, 100)).toBe(true); recordTake(a, b, 100);
     expect(TAKE_CD).toBe(5);
     expect(takeAllowed(a, c, 103)).toBe(false);                             // délai de l'attaquant
-    expect(takeAllowed(a, c, 104.7)).toBe(true);                            // marge réseau : 4,6 s côté serveur
+    expect(takeAllowed(a, c, 100 + TAKE_HOLD_NET + 4.5)).toBe(false);       // B131 : délai compté depuis la fin de la prise
+    expect(takeAllowed(a, c, 100 + TAKE_HOLD_NET + 4.7)).toBe(true);        // marge réseau : 4,6 s côté serveur
     expect(takeAllowed(c, b, 104.5)).toBe(false);                           // b vient d'être plaqué : immunisé (au sol 3 s, relevé 1 s, immunité 1 s)
     expect(takeAllowed(c, b, 100 + TAKE_DOWN + TAKE_RISE + TAKE_IMMUNE + 0.1)).toBe(true);
     expect(takeAllowed(c, { x: 3, y: 1.2, takeCd: 0, safe: 0 }, 200)).toBe(false);   // trop loin, même avec la marge réseau
