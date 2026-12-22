@@ -2684,3 +2684,12 @@ Essayé et écarté : les mèches d'afro de h3 simplifiées telles quelles (300 
 **Contrôle.** `test/foules.mjs`, 13 contrôles ; la page d'`origin/main` échoue (pas de crochet `foule`). Un contrôle « la foule ajoute au plus 12 appels de dessin » a été retiré : le compteur d'appels rendu par `render()` ne bougeait pas quand la foule était masquée (44 et 44, alors que 9 maillages avaient des instances) ; cause non cherchée.
 
 **Non vérifié.** iPhone ; temps d'image avec le paquet chargé ; l'ombre cuite sur les gens de la foule (aucun contrôle, pas de capture dédiée) ; l'instant où une personne sort de la foule, image par image ; la hauteur du micro de la chanteuse sur le modèle du paquet. La comparaison avant / après des planches a été faite sur des captures de 844 × 390 à l'échelle 2, pas sur un téléphone.
+## T75 et T60 (22 décembre) : netteté dès le départ, rapport iPhone à copier
+
+Le x0,75 vu sur l'iPhone n'a pas de cause prouvée. Suspects traités : `finish()` dans les images mesurées (retiré), départ à froid (le plus fin est réessayé), remontée de 6 s par cran (deux crans par bonne seconde pendant 30 s, annulée au bout d'une seconde si elle ne tient pas). Le prochain rapport (T60) porte les essais du calibrage.
+
+Première version relue (« corriger d'abord ») : elle déduisait d'une cadence qu'une page était bridée ou que baisser ne gagnait rien, et ces conclusions restaient : des téléphones lents passaient toute la partie sous 50 i/s. Retirées. Le garde-fou d'avant reste le filet ; seules changent la remontée du départ et la patience avant de retirer les photos (4 s lentes au lieu de 2). Le mode économie d'énergie d'iOS n'est plus traité (B152).
+
+Preuve : `finesse.test.ts` compare image par image, sur 232 téléphones simulés pendant 10 min, au garde-fou d'avant : aucun n'a plus de 5 s de plus sous 50 i/s ; un téléphone qui tient x2, parti à x0,75, y est en 5 s. Mutants qui verrouillent une conclusion : détectés.
+
+Rapport : cinq touchers sur le compteur de pièces ou le titre (`jeu/rapport.ts`) ; en solo la partie attend derrière. Page : 2 588 862 → 2 595 372 octets (+6 510). Banc guidé `?bench` non fait. Rien n'est vérifié sur un iPhone.

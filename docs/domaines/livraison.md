@@ -9,4 +9,4 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Files
 
-- `deploy/setup.sh` (small Ubuntu droplet with Caddy, on hold), `client/vite.config.ts` (single-file build), `client/build-cdn.mjs`.
+- `deploy/setup.sh` (small Ubuntu droplet with Caddy, on hold), `client/vite.config.ts` (single-file build; writes the commit from `git rev-parse --short HEAD` into the page for the iPhone report, `?` without Git), `client/build-cdn.mjs`.

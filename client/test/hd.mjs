@@ -103,7 +103,10 @@ async function reste(nom, query, raison, nReq, opt = {}, avant = null) {
   check('C0 ce rendu de test a l\'ASTC (sinon A ne lit pas le vrai paquet)', await p.evaluate(() => window.__game.renderer.extensions.has('WEBGL_compressed_texture_astc'))); await ctx.close(); }
 await reste('C1 ASTC absent (extension retirée)', '', 'ASTC absent', 0, { init: SANS_ASTC });
 await reste('D1 Save-Data', RG, 'économie de données', 0, { init: () => Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }) });
-await reste('E1 garde-fou déjà descendu (finesse minimale du rendu logiciel ; A est le témoin sans cette règle)', RG, 'garde-fou', 0, { sansGarde: false });
+// E1 (T75) : au plus grossier, les textures photo ne sont pas demandées (elles attendent que la finesse remonte ; A est le témoin)
+{ const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, RG, '#boucle'); await partir(p, false, false); await p.waitForTimeout(3000);
+  const e = await etat(p), pe = await p.evaluate(() => window.__game.perfEtat());
+  check('E1 finesse minimale (rendu logiciel) : rien n\'est demandé, les photos restent en attente', pe.pixelRatio === 0.75 && e.etat === 'repos' && reqs.length === 0, `finesse ${pe.pixelRatio}, ${e.etat} (${e.raison}), ${reqs.length} demande(s)`); await ctx.close(); }
 await reste('E2 ?hd=0', '?hd=0', '?hd=0', 0);
 const lent = await reste('F1 lien lent (400 kbit/s) : abandon sur le premier fichier', RG, 'débit trop faible', 1, { debit: [50e3, 100] });
 check('F2 abandon rapide (moins de 4 s après le départ)', lent.dt < 4000, `${lent.dt} ms, débit mesuré ${Math.round(lent.e.debit / 1000)} ko/s`);
@@ -113,11 +116,11 @@ await reste('G2 fichier absent (404)', '?hdbase=/nulle-part/', 'réseau : HTTP 4
   check('G3 adresse absolue d\'un autre hôte (?hdbase=, CORS) : paquet posé', e.poses.length === NM && reqs.length === NF && reqs[0] === `${V}-pierre-c${EXT}` && e.octetsGpu > 1.0e6, `${e.etat} ${e.poses} ${e.raison}`); await ctx.close(); }
 // ---- I. Coupé par le garde-fou en plein chargement (1,6 Mbit/s : le premier fichier met ~3 s ; coupé à 2 s)
 await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est demandé', RG, 'garde-fou', 1, { debit: [200e3, 20] }, async p => { await p.waitForTimeout(2000); await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(4000); });
-// ---- I2. Le vrai garde-fou (rendu logiciel lent) retire les textures photo de lui-même, avant de toucher à la finesse
+// ---- I2. Le vrai garde-fou (rendu logiciel lent) retire les textures photo de lui-même après 10 s de lenteur au plus grossier, avant l'ombre
 { const ctx = await contexte(), { p } = await ouvrir(ctx, RG, '#boucle'); await partir(p, true, true);
   await p.waitForFunction(() => window.__game.hd.etat().etat === 'ignore', null, { timeout: 60000 }).catch(() => {});
   const e = await etat(p), pe = await p.evaluate(() => window.__game.perfEtat());
-  check('I2 garde-fou réel : textures photo retirées d\'abord, ombre encore là', e.etat === 'ignore' && e.raison === 'garde-fou' && pe.shadowsOn, `${e.etat} (${e.raison}), ombre ${pe.shadowsOn}, finesse ${pe.pixelRatio}`); await ctx.close(); }
+  check('I2 garde-fou réel : textures photo retirées avant l\'ombre', e.etat === 'ignore' && e.raison === 'garde-fou' && pe.shadowsOn, `${e.etat} (${e.raison}), ombre ${pe.shadowsOn}, finesse ${pe.pixelRatio}`); await ctx.close(); }
 
 // ---- I3. Le paquet photo échoue pendant que le paquet des personnes (T74) envoie un modèle : le paquet des personnes finit
 { const ctx = await contexte(), p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
