@@ -20,13 +20,13 @@ import type { Decor } from './contexte';
 export const NUIT = {
   expo: 0.42,                                            // × exposition du jour (1,08 → 0,45)
   brume: 0x1f1830, pres: 40, loin: 620,                  // brume violette, raccord avec le bas du ciel de nuit ; la ville se perd plus tôt
-  lune: { c: 0x9fb6ff, i: 0.7 },                         // le soleil devient la lune : froide, faible
-  hemi: { ciel: 0x1e2a50, sol: 0x5a2c4e, i: 1.1 },       // ciel bleu nuit ; par en dessous, la lumière chaude et rose du festival
+  lune: { c: 0x9fb6ff, i: 0.95 },                        // le soleil devient la lune : froide, faible (0,7 d'abord : sol et passants se lisaient mal)
+  hemi: { ciel: 0x1e2a50, sol: 0x5a2c4e, i: 2.4 },       // ciel bleu nuit ; par en dessous, la lumière chaude et rose du festival (1,1 d'abord)
   env: 0.16,                                             // × reflets du ciel (la carte d'environnement reste celle du jour)
-  plat: 0.2,                                             // × matières sans éclairage (lumière du jour cuite dans leurs couleurs)
+  plat: 0.34,                                            // × matières sans éclairage (lumière du jour cuite dans leurs couleurs ; 0,2 d'abord)
   pano: 0x120f1c,                                        // toits peints de l'horizon (lointain.ts) : silhouettes
   seine: { profond: 0x04101a, clair: 0x0a2430, quai: 0x1e1a26, ville: [26, 20, 38] as [number, number, number] },
-  flaque: { c: 0xffad5c, a: 0.3 },                       // flaque de lumière des réverbères (sodium chaud)
+  flaque: { c: 0xffad5c, a: 0.45 },                      // flaque de lumière des réverbères (sodium chaud ; 0,3 d'abord)
   lanterne: { c: 0xffc27a, taille: 2.4 },
 };
 
