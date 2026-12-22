@@ -35,7 +35,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `jeu/actions/` (one file per player action: `voiture`, `poing`, `plaquage`, `pied`, `ballon`, `calin`, `emote`, and the test hooks of `passage` and `mosaique`; `index.ts` lists them in key-reading order)
 - `jeu/voiture.ts` (foot/car modes, entering and leaving cars, other uses of the MONTER button)
 - `jeu/passage.ts` (T64a: the secret passage's state machine, door sequence, switch to the night world and back)
-- `jeu/mosaique.ts` (T64e: REGARDER in front of the mosaic, the discreet line, the light sequence)
+- `jeu/mosaique.ts` (T64e: REGARDER in front of the mosaic, the discreet line, the light sequence; stepped by its action's `pas` in every mode, so both end on time when the player takes a car)
 - `shared/passage.ts` (T64a: the cabins' layout, the secret cabin, door reach, sequence steps; read by `world.ts` to make the cabins solid) and `shared/mosaique.ts` (T64e: the mosaic's outline, picture, place, collision circles, button reach, light sequence)
 - `jeu/calins.ts` (other players, hugs, friends, balloon grab)
 - `jeu/coups.ts` (punches, kicks, impacts)
@@ -67,7 +67,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `node test/ballon.mjs` (heart balloon: grab, rise to 10 m, drift, descent, landing, respawn, a pedestrian flying, no crossing of the pavilion or obelisk in descent, server-owned posts, grab after a stepped punch, 20 checks before lot 7 (21 Dec), fewer since: rules moved to vitest)
 - `node test/hud.mjs` (iPhone landscape touch: every button reachable, 50 checks)
 - `node test/passage.mjs` (T64a, game camera: the cabins at the foot of the Lyon pavilion, ENTRER only at the secret door, MONTER unchanged near a car, the whole sequence, arrival at night with RETOUR À PARIS, return to day, controls frozen, cancelled by a hit; sheet `qa/t64a/planche.jpg`) and `passage.test.ts` in vitest
-- `node test/mosaique.mjs` (T64e, game camera: the wall, REGARDER only in front of it, the line and the light sequence, a second press does not restart it, collisions; sheet `qa/t64e/planche.jpg`) and `mosaique.test.ts` in vitest
+- `node test/mosaique.mjs` (T64e, game camera: the wall, REGARDER only in front of it, the line and the light sequence, a second press does not restart it, the line and the light end on time when the player takes a car, collisions; sheet `qa/t64e/planche.jpg`) and `mosaique.test.ts` in vitest
 - `node test/accueil.mjs` (T35 start screen: JOUER solo without WebSocket, SE CONNECTER with typed pseudo, refusals, no-server message and solo fallback, layout from 568 × 320 to 932 × 430, 26 checks)
 - Also: `t44` (varied strikes), `calin`, and in vitest `actions.test.ts` on `arene.ts`, `jeu-domaines.test.ts`, `coups`, `hug`, `kick`, `emote`, `names`, `balloon`.
 - Steps listed elsewhere that also cover this domain (`npm run check -- --only=…`; what a change pulls at a merge is in `client/test/impact.mjs`): `npc`, `ami`, `concert`, `densite`, `crepes` (gestures on pedestrians and spectators), `t5` (hug and fall poses), `voitures` (MONTER), `mouvement` (speed field of view, impact shake), `ouvertures`, `demarrage` (every way to start), `multi`.

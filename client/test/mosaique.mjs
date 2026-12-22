@@ -59,6 +59,14 @@ check('la ligne s\'efface ensuite', !s.ligne, JSON.stringify(s));
 const pos = () => p.evaluate(() => [window.__game.walker.x, window.__game.walker.y]);
 const p0 = await pos(); await p.keyboard.down('KeyS'); await tick(40); await p.keyboard.up('KeyS'); const p1 = await pos();
 check('les commandes ne sont pas gelées', Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.5, JSON.stringify([p0, p1]));
+// Monter en voiture pendant la séquence (revue T64) : la ligne s'efface et la lumière s'éteint quand même, à leur heure
+await devant(2.6); await tick(4); await p.evaluate(() => window.__game.enter()); await tick(30); s = await etat();
+check('nouvel appui : ligne et séquence repartent', s.ligne && s.t > 0 && s.lumiere, JSON.stringify(s));
+await p.evaluate(() => { const g = window.__game, c = g.cars[0]; g.setWalker({ x: c.x + 1.6, y: c.y + 0.4, vx: 0, vy: 0 }); g.step(3); g.enter(); });
+await tick(60); s = await etat();
+check('au volant moins de 2 s après l\'appui, la ligne encore à l\'écran', s.mode === 'car' && s.ligne && s.murmureVu, JSON.stringify(s));
+await tick(360); s = await etat();
+check('en voiture : la ligne s\'efface et la séquence s\'éteint à leur heure (5,5 s)', s.mode === 'car' && !s.ligne && !s.murmureVu && s.t < 0 && !s.lumiere, JSON.stringify(s));
 // Planche
 const cols = 4, rows = Math.ceil(shots.length / cols);
 const imgs = shots.map(([f, l]) => ['data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'), l]);

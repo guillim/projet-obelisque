@@ -28,7 +28,7 @@ function regarder(): void {
 // après le passage (ENTRER), avant la voiture : devant la mosaïque, l'appui sert à regarder
 ajouterUsageMonter({ pret: () => pret, prend: () => { if (!pret) return false; regarder(); return true; }, libelle: () => 'REGARDER', aria: () => 'Regarder la mosaïque' });
 
-/** Un pas de simulation. */
+/** Un pas de simulation, quel que soit le mode (actions/mosaique.ts) : la portée du bouton ne vaut qu'à pied, la séquence et la ligne suivent leur horloge. */
 export function stepMosaique(): void {
   pret = mode === 'foot' && !enPassage() && presMosaique(walker.x, walker.y) && !lulled() && !busy() && meBody.down <= 0 && meBody.stag <= 0 && !flying(meBody.fly);
   if (t >= 0) {
