@@ -3,6 +3,7 @@ import './voiture';
 import './poing';
 import './plaquage';
 import './pied';
+import './batte';
 import './ballon';
 import './calin';
 import './emote';

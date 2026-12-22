@@ -11,6 +11,8 @@ import type { Melange } from './squelette';
 export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; hugLo?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; hold?: boolean; loop?: number; loopT?: number;
   /** Selfie (T43) : 1 téléphone en main devant soi, 2 bras levé à bout de bras ; huddle : serré contre qui le tient, à sa droite (1) ou à sa gauche (-1). */
   selfie?: number; huddle?: number;
+  /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
+  batte?: boolean; batteT?: number; batteV?: number;
   /** Plaquage au sol à deux (ACT_DUO_*, T28) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip ; aw : poids du geste (élan manqué), absent : 1. */
   ax?: number; ay?: number; ah?: number; aw?: number }
 

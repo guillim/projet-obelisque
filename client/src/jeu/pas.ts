@@ -1,6 +1,6 @@
 // Pas de simulation (1/60 s) et envoi réseau.
 import { huggable, stepNpcs } from './pnj';
-import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
+import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { stepWalker } from '@shared/walker';
@@ -23,7 +23,9 @@ import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
-import { crash, enVrille, horsService, parkedHit, stepEpaves, vrille } from './explosions';
+import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, vrille } from './explosions';
+import { FIXE, MOBILIER } from '@shared/dommages';
+import { propNearest } from '@shared/world';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
 import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
@@ -83,8 +85,9 @@ export function step(): void {
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
     vrille(i, s);   // lacet d'un choc (T67) ; stepCar la sort ensuite de tout obstacle fixe
-    stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carOf(i), DT);
-    if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); }   // voiture garée (fixe) : le choc vient du décor
+    if (i === driving) { const c0 = reglages(i); Object.assign(volant, readCarInput()); volant.steer = Math.max(-1, Math.min(1, volant.steer + derive(i, s.vf))); stepCar(s, volant, c0, DT); }   // voiture abîmée : elle tire d'un côté, va moins vite
+    else stepCar(s, IDLE_INPUT, carOf(i), DT);
+    if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); else obstacle(i, heurt.x, heurt.y, heurt.nx, heurt.ny, s.hit, FIXE); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
   }
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
@@ -109,7 +112,7 @@ export function step(): void {
   // conduite (plus loin) ; rien ne traverse une borne (T21, relecture de D-3)
   for (let i = 0; i < cars.length; i++) if (i !== driving && simulated(i)) {
     const s = cars[i].s; if (s.vx * s.vx + s.vy * s.vy < 0.01 && !enVrille(i)) continue;
-    carVsProps(s, carCfg, world.props, (k, v) => { knockPropBy(s, k, v); thud(0.5); });
+    carVsProps(s, carCfg, world.props, (k, v) => { knockPropBy(s, k, v); thud(0.5); couche(i, k, v); });
   }
 
   if (mode === 'car') {
@@ -130,7 +133,7 @@ export function step(): void {
       else { const dx = pd.st.x - ps.x, dy = pd.st.y - ps.y, d = Math.hypot(dx, dy) || 1; pd.st.x += dx / d * 0.08; pd.st.y += dy / d * 0.08; }
     }
     // Mobilier : potelets et feux se couchent sous un vrai choc, sinon ils arrêtent la voiture
-    if (carVsProps(ps, carCfg, world.props, (i, v) => { knockPropBy(ps, i, v); thud(0.8); setShake(Math.max(shake, 0.5)); }) > 0 && ps.hit > 1) thud(0.4);
+    if (carVsProps(ps, carCfg, world.props, (i, v) => { knockPropBy(ps, i, v); thud(0.8); setShake(Math.max(shake, 0.5)); couche(driving, i, v); }) > 0 && ps.hit > 1) thud(0.4);
     // Joueurs à pied : le choc leur est transmis, ils sont projetés
     for (const r of remotes) {
       if (r.m !== 0 || r.tilt > 0.3 || r.fy > BAL_REACH_Z || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
@@ -208,6 +211,13 @@ function rapproche(a: Voit, b: Voit): number {
   if (a.remote) { ta.vx = a.rvx; ta.vy = a.rvy; }
   if (b.remote) { tb.vx = b.rvx; tb.vy = b.rvy; }
   collideCars(ta, tb, carCfg); return ta.hit;
+}
+// Voiture i qui vient de coucher l'objet k du mobilier : il l'abîme aussi, moins qu'un mur
+const pq = { x: 0, y: 0 }, volant = { ...IDLE_INPUT };
+function couche(i: number, k: number, v: number): void {
+  const s = cars[i].s; propNearest(world.props[k], s.x, s.y, pq); const dx = s.x - pq.x, dy = s.y - pq.y, d = Math.hypot(dx, dy) || 1;
+  // au contact de la carrosserie, côté objet
+  obstacle(i, s.x - dx / d * Math.min(d, 2.2), s.y - dy / d * Math.min(d, 2.2), dx / d, dy / d, v, MOBILIER);
 }
 export function netSend(): void {
   if (!net.online) return;

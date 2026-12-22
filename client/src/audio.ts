@@ -82,6 +82,40 @@ export function tole(volume = 1): void {
   src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
 }
 
+// Vitre qui éclate : claquement clair, puis tintement de grains de verre qui tombent en pluie ; volume de 0 à 1.
+export function verre(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, sr = ctx.sampleRate, n = Math.floor(sr * 0.75), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  for (let i = 0; i < n * 0.12; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / (n * 0.12)) ** 2;
+  for (let k = 0; k < 34; k++) {
+    const s = Math.floor(n * (0.03 + 0.9 * Math.random() ** 1.6)), hz = 3200 + Math.random() * 5200, a = 0.3 * Math.random() * (1 - s / n), l = Math.min(n - s, Math.floor(sr * 0.05));
+    for (let i = 0; i < l; i++) d[s + i] += a * Math.sin(6.2832 * hz * i / sr) * Math.exp(-i / (sr * 0.011));
+  }
+  const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  hp.type = 'highpass'; hp.frequency.value = 1500; g.gain.value = 0.55 * volume; src.connect(hp).connect(g).connect(ctx.destination); src.start(t);
+}
+
+// Coup de batte sur la tôle : partiels d'une plaque qui sonne puis s'étouffe, sur un choc sourd ; volume de 0 à 1.
+export function cogne(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, k = 0.9 + Math.random() * 0.25, g = ctx.createGain(); g.gain.value = volume; g.connect(ctx.destination);
+  for (const [hz, a, s] of [[187, 0.3, 0.26], [312, 0.2, 0.2], [523, 0.13, 0.15], [881, 0.07, 0.1]]) {
+    const o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(hz * k * 1.06, t); o.frequency.exponentialRampToValueAtTime(hz * k, t + 0.05);
+    e.gain.setValueAtTime(a, t); e.gain.exponentialRampToValueAtTime(0.001, t + s); o.connect(e).connect(g); o.start(t); o.stop(t + s + 0.02);
+  }
+  tole(0.7 * volume); thud(0.6 * volume);
+}
+
+// Pneu qui éclate : détonation sèche, puis l'air qui s'échappe ; volume de 0 à 1.
+export function eclate(volume = 1): void {
+  if (!ctx || volume <= 0.02) return;
+  const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.8), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { const u = i / n; d[i] = (Math.random() * 2 - 1) * ((u < 0.06 ? 1 - u / 0.06 : 0) + 0.16 * (1 - u) ** 2); }
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
+  bp.type = 'bandpass'; bp.Q.value = 0.5; bp.frequency.setValueAtTime(700, t); bp.frequency.linearRampToValueAtTime(3400, t + 0.12); g.gain.value = 0.9 * volume;
+  src.connect(bp).connect(g).connect(ctx.destination); src.start(t); thud(volume);
+}
+
 // Explosion : claquement, grondement (bruit dont le filtre se ferme) et coup grave ; volume de 0 à 1.
 export function boom(volume = 1): void {
   if (!ctx || volume <= 0.02) return;

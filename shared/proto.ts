@@ -11,7 +11,10 @@
 //   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup de poing, 2 plaquage, 3 câlin, 4 coup de pied ; r 1 titube, 2 tombe), depuis la pose (x, y, h)
 //                                      k 5 (T22) : le promeneur i devient mon ami (c 0), ou cesse de l'être (c 1) ; il me suit, des cœurs au-dessus de la tête
 //   { t:'guard', i, to, k, c, x, y, h }   T22 : mon ami (promeneur i) me défend contre le joueur `to` (k 1 coup de poing, 2 plaquage, 4 coup de pied), depuis la pose (x, y, h)
-//   { t:'boom', a, b, x, y, v }   ma voiture (ou une libre que je pousse) vient d'en heurter une autre : explosion (a, b : rangs dans la flotte, partagées puis automatiques puis garées ; v : vitesse du choc)
+//   { t:'obst', i, g, lx, ly, v }   ma voiture i a heurté un obstacle : g 1 fixe, 2 mobilier couché ; (lx, ly) côté touché dans son repère (avant, gauche) ; v vitesse (shared/dommages.ts)
+//   { t:'batte', i, h }   je lève la batte sur la voiture i (h : de haut en bas) : le geste seul
+//   { t:'coup', i, x, y }   la batte porte, BATTE_IMPACT plus tard, au point (x, y) de la carrosserie de i (son repère)
+//   { t:'boom', a, b, x, y, v, c }   ma voiture (ou une libre que je pousse) vient d'en heurter une autre : explosion (a, b : rangs dans la flotte, partagées puis automatiques puis garées ; v : vitesse du choc ; c : [lx, ly] côté touché de a puis de b)
 // Serveur → client
 //   { t:'welcome', id, room }
 //   { t:'roster', l:[[id,name,color]...] }
@@ -27,8 +30,9 @@
 //   { t:'punch', from, to, c, k, dx, dy }   coup validé : k 1 la cible titube, 2 elle tombe (troisième coup en 3 s), 0 coup dans le vide ;
 //                                           (dx, dy) direction de la poussée ; la cible s'applique elle-même le recul
 //   { t:'kick', from, to, c, k, dx, dy }   coup de pied validé : k 1 la cible recule de 1,8 m en titubant, 2 elle tombe (elle titubait déjà, ou troisième coup en 3 s), 0 dans le vide
+//   { t:'batte', id, i, h }   relais : le joueur id donne un coup de batte à la voiture i (h : de haut en bas) ; les dégâts suivent (deg)
 //   { t:'boom', a, b, x, y, v, e }   relais aux autres joueurs : choc en (x, y) à la vitesse v, qui le dose ; e : voitures devenues des épaves (bit 0 : a, bit 1 : b), d'où l'explosion ; chacun s'applique le souffle s'il est à pied tout près
-//   { t:'deg', l:[[i,n]...], tout? }   dégâts des voitures, tenus par le serveur : n chocs encaissés par la voiture i (IMPACTS_HS : épave, conducteur éjecté ; 0 : neuve) ; tout : état complet, à l'arrivée
+//   { t:'deg', l:[[i,n,m]...], tout? }   dégâts des voitures, tenus par le serveur : n chocs encaissés par la voiture i (IMPACTS_HS : épave, conducteur éjecté ; 0 : neuve), m ce qui est cassé (shared/dommages.ts) ; tout : état complet, à l'arrivée
 //   { t:'emote', from, e }   émoticône d'un autre joueur, à afficher au-dessus de sa tête EMOTE_MS
 //   { t:'npc', from, i, k, c, r, x, y, h }   relais aux autres joueurs : leur promeneur i rejoint la pose et joue le geste sur `from`
 //   { t:'guard', from, i, to, k, c, r, dx, dy, x, y, h }   T22, validé et envoyé à tous : le promeneur i (ami de `from`) frappe ou plaque `to` ;
