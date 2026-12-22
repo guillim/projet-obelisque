@@ -36,7 +36,7 @@ async function vues(p, nom) {
 const P = await ouvrir(path.join(process.cwd(), 'dist', 'index.html')), apres = await vues(P, 'apres');
 
 // Couches de feuilles par pixel, vue du bord des jardins. Tout le reste de la scène n'écrit que la profondeur ; les halos sont
-// additionnés (16/255 par couche) sans écrire la profondeur. « tramées » : tous les fragments de halo qui passent le test de
+// additionnés (16/255 par couche : couleur saturée à 1, multipliée par la constante du mélange) sans écrire la profondeur. « tramées » : tous les fragments de halo qui passent le test de
 // profondeur contre l'opaque (ce qu'une puce à rendu différé par tuiles doit exécuter, alpha rejeté ou non) ; « feuilles » : ceux
 // que l'alpha garde.
 const couches = await P.evaluate(v => {
@@ -45,9 +45,9 @@ const couches = await P.evaluate(v => {
   sc.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m !== hal) mats.add(m); });
   const avant = [...mats].map(m => m.colorWrite); for (const m of mats) m.colorWrite = false;
   const garde = { map: hal.map, alphaTest: hal.alphaTest };
-  // CustomBlending (5) avec ONE (201) + ONE ; 0,00518 linéaire = 16/255 en sRGB
-  Object.assign(hal, { blending: 5, blendSrc: 201, blendDst: 201, depthWrite: false, toneMapped: false, fog: false, alphaToCoverage: false });
-  hal.color.setRGB(0, 0, 0); hal.emissive.setRGB(0.00518, 0.00518, 0.00518);
+  // CustomBlending (5) : source × couleur constante (211) + destination × 1 (201)
+  Object.assign(hal, { blending: 5, blendSrc: 211, blendDst: 201, depthWrite: false, toneMapped: false, fog: false, alphaToCoverage: false });
+  hal.color.setRGB(1e6, 1e6, 1e6); hal.blendColor.setRGB(16 / 255, 16 / 255, 16 / 255);
   const gl = document.querySelector('canvas').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4), out = {};
   for (const [nom, map, alphaTest] of [['tramees', null, 0], ['feuilles', garde.map, 0.5]]) {
     hal.map = map; hal.alphaTest = alphaTest; hal.needsUpdate = true; g.render(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -55,7 +55,7 @@ const couches = await P.evaluate(v => {
     out[nom] = { ecran: s / (W * H), touches: n / (W * H), surTouches: s / Math.max(1, n), max };
   }
   Object.assign(hal, { blending: 1, depthWrite: true, toneMapped: true, fog: true, alphaToCoverage: true, map: garde.map, alphaTest: garde.alphaTest });
-  hal.color.setRGB(1, 1, 1); hal.emissive.setRGB(0, 0, 0); hal.needsUpdate = true; [...mats].forEach((m, i) => { m.colorWrite = avant[i]; }); g.render();
+  hal.color.setRGB(1, 1, 1); hal.needsUpdate = true; [...mats].forEach((m, i) => { m.colorWrite = avant[i]; }); g.render();
   return out;
 }, VUES.garden);
 const pc = v => (v * 100).toFixed(0) + ' %', c2 = v => v.toFixed(2);

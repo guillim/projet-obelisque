@@ -136,7 +136,7 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides:
   return g;
 }
 /** Platane, bois. Loin (`pres` faux) : tronc à 4 pans et 3 charpentières droites qui entrent dans la couronne (26 triangles).
- *  Près (T80) : tronc à 7 pans évasé au pied, 4 charpentières coudées et 4 branches qui montent dans les lobes (114 triangles).
+ *  Près (T80) : tronc à 7 pans évasé au pied, 4 charpentières coudées et 4 branches qui montent dans les lobes (116 triangles).
  *  Couleur par sommet selon la hauteur : pied sombre et verdi, écorce gris-brun, bois plus sombre vers le haut (à l'ombre du feuillage). */
 export function treeWood(pres = false): THREE.BufferGeometry {
   const r = rng(77), parts: THREE.BufferGeometry[] = [];

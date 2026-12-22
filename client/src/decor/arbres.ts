@@ -25,8 +25,8 @@ const CROWN_NEAR = 36;
 export function arbres(d: Decor): void {
   const { scene, lods } = d;
   // --- Arbres en alignements, en feuilles (T36, été ; feuillage T80, `feuillage.ts`). Deux niveaux de détail, trois maillages
-  // instanciés chacun : bois, cœurs opaques des lobes, halos de feuilles à alpha testé. Près (≤ 36 m) : 114 + 160 + 128 triangles ;
-  // loin : 26 + 20 + 24. Réaffectés quand le joueur s'est déplacé de plus de 4 m, avec 2 m de marge de part et d'autre du seuil
+  // instanciés chacun : bois, cœurs opaques des lobes, halos de feuilles à alpha testé. Près (≤ 36 m) : 116 + 160 + 128 triangles ;
+  // loin : 26 + 20 + 18. Réaffectés quand le joueur s'est déplacé de plus de 4 m, avec 2 m de marge de part et d'autre du seuil
   // (un arbre ne change pas de niveau à chaque pas). Les halos sont dessinés après tout l'opaque (`renderOrder`) : ce que les
   // cœurs, les façades ou les gens cachent est rejeté par le test de profondeur avant le shader. Six draw calls (trois avant).
   { const trees = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, 0, -t.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot), new THREE.Vector3(t.sx, t.sc, t.sz)));

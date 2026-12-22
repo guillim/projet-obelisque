@@ -4,16 +4,17 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SH } from '../soleil';
-import { VENT, ventBloc, ventFeuillage } from '../saison';
+import { VENT, ventBloc } from '../saison';
 import { rng } from './outils';
 
 type Lobe = [x: number, y: number, z: number, R: number];
 /** Près (≤ 36 m) : 8 lobes, chacun son cœur (20 triangles) et son halo en anneau (16). Même encombrement qu'avant (4,5 à 12,5 m). */
 const PRES: Lobe[] = [[0.2, 10.0, 0, 2.5], [2.4, 7.9, 0.8, 2.5], [-2.2, 8.2, 1.4, 2.4], [-0.8, 7.6, -2.5, 2.5], [1.5, 8.5, -1.9, 2.2], [-2.7, 6.5, -0.7, 1.8], [2.3, 6.3, -1.3, 1.8], [0.3, 6.5, 2.5, 1.9]];
-/** Loin : un seul cœur (20 triangles) et 4 halos pleins (6 triangles chacun) aux places des grands lobes de près. */
-const LOIN: Lobe[] = [[0.2, 9.5, 0, 2.9], [2.3, 7.5, 0.8, 2.9], [-2.3, 7.7, 1.3, 2.8], [-0.6, 7.2, -2.4, 2.9]];
+/** Loin : un seul cœur (20 triangles) et 3 halos pleins (6 triangles chacun) : le sommet et deux flancs opposés (4 halos coûtaient
+ *  un quart de remplissage en plus pour un contour à peine plus bosselé). */
+const LOIN: Lobe[] = [[0.1, 9.6, 0, 3.0], [2.1, 7.3, 1.3, 3.1], [-2.3, 7.5, -0.9, 3.1]];
 const COEUR_LOIN: Lobe[] = [[0, 8.0, 0, 3.9]];
-const CENTRE = 7.4, HALO = 1.38, TROU = 0.56;   // hauteur du centre de la couronne ; rayons extérieur et intérieur du halo, en rayons de lobe
+const CENTRE = 7.4, HALO = 1.3, TROU = 0.64;   // hauteur du centre de la couronne ; rayons extérieur et intérieur du halo, en rayons de lobe
 const h3 = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
 /** Teinte d'un point du feuillage (linéaire) : dessous de la couronne et dessous de chaque lobe sombres, sommets clairs. */
 function teinte(y: number, dyLobe: number, ton: number): [number, number, number] {
@@ -90,23 +91,40 @@ export function texFeuilles(): THREE.DataTexture {
   for (let i = 0; i < S * S * 4; i += 4) { px[i] = C[i]; px[i + 1] = C[i + 1]; px[i + 2] = C[i + 2]; px[i + 3] = M[i]; }
   c.canvas.width = c.canvas.height = m.canvas.width = m.canvas.height = 0;
   const t = new THREE.DataTexture(px, S, S, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-/** Matériaux du feuillage : celui des cœurs (opaque, vent de T49) et celui des halos. Le vertex shader des halos pose chaque
- *  sommet dans le plan qui passe par le centre de son lobe face à la caméra (repère tiré de la direction lobe → caméra : tourner
- *  la caméra sur place ne bouge rien), lui donne la normale d'une boule vue de face (le halo s'éclaire comme le cœur qu'il
- *  prolonge), puis applique le même vent. `vTr` : lumière qui traverse les feuilles du pourtour de la couronne
- *  (pas celui de chaque lobe : des anneaux clairs se dessinaient), forte à contre-jour.
- *  Alpha testé avec « alpha to coverage » : le bord est lissé par le MSAA du contexte, sans tri ni mélange. */
-export function matFeuillage(): { coeur: THREE.MeshLambertMaterial; halo: THREE.MeshLambertMaterial } {
+/** Matériaux du feuillage : celui des cœurs (opaque) et celui des halos, tous deux éclairés par sommet (le soleil ne bouge pas :
+ *  soleil et ciel de `ciel.ts` recalculés dans le vertex shader, comme le ferait un matériau Lambert, puis un fragment réduit à
+ *  texture × couleur ; c'est ce qui paie le remplissage des halos). Le vertex shader des halos pose chaque sommet dans le plan qui
+ *  passe par le centre de son lobe face à la caméra (repère tiré de la direction lobe → caméra : tourner la caméra sur place ne
+ *  bouge rien), lui donne la normale de la boule du lobe vue de face (le halo s'éclaire comme le cœur qu'il prolonge), puis applique le
+ *  vent de T49. `ht` : lumière qui traverse les feuilles du pourtour de la couronne (pas celui de chaque lobe : des anneaux
+ *  clairs se dessinaient), forte à contre-jour. Alpha testé avec « alpha to coverage » : le bord est lissé par le MSAA du
+ *  contexte, sans tri ni mélange. */
+export function matFeuillage(): { coeur: THREE.MeshBasicMaterial; halo: THREE.MeshBasicMaterial } {
   const map = texFeuilles(), f = (v: number) => v.toFixed(4);
-  const coeur = new THREE.MeshLambertMaterial({ map, vertexColors: true }); ventFeuillage(coeur, 't49-couronnes', 4.6, 8, 0.42, 0.07, 0.12, 1, 0.02);
-  const halo = new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true });
   const n = Math.hypot(SH.dx * SH.k, 1, SH.dy * SH.k), sol = `vec3( ${f(-SH.dx * SH.k / n)}, ${f(1 / n)}, ${f(SH.dy * SH.k / n)} )`;
+  // soleil #ffe9c8 × 2,7 et hémisphère #d0dcf2 / #a8946e × 0,5 (linéaire), divisés par π : les valeurs de `ciel.ts`
+  // une feuille laisse passer la lumière : la face tournée à l'opposé du soleil en reçoit un tiers, jaunie (sinon le contre-jour est noir)
+  const lum = (nm: string) => `( vec3( 0.8594, 0.6996, 0.4968 ) * max( dot( ${nm}, ${sol} ), 0.0 ) + vec3( 0.30, 0.26, 0.10 ) * max( -dot( ${nm}, ${sol} ), 0.0 ) + mix( vec3( 0.0624, 0.0471, 0.0248 ), vec3( 0.1004, 0.1140, 0.1413 ), 0.5 + 0.5 * ${nm}.y ) )`;
+  const coeur = new THREE.MeshBasicMaterial({ map, vertexColors: true });
+  coeur.onBeforeCompile = sh => {
+    sh.uniforms.uVent = VENT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+	vec3 hn = normal;
+	#ifdef USE_INSTANCING
+	  hn = mat3( instanceMatrix ) * hn;
+	#endif
+	hn = normalize( hn ); vColor.rgb *= ${lum('hn')};
+` + ventBloc(4.6, 8, 0.42, 0.07, 0.12, 1, 0.02));
+  };
+  coeur.customProgramCacheKey = () => 't80-coeurs';
+  const halo = new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true });
   halo.onBeforeCompile = sh => {
     sh.uniforms.uVent = VENT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent;\nvarying float vTr;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent;')
       .replace('#include <project_vertex>', `
 	vec4 hc = vec4( position, 1.0 ); vec3 hk3 = position - vec3( 0.0, ${f(CENTRE)}, 0.0 ); float hs = 1.0, ha = 0.0;
 	#ifdef USE_INSTANCING
@@ -120,14 +138,12 @@ export function matFeuillage(): { coeur: THREE.MeshLambertMaterial; halo: THREE.
 	float hq = length( ho ) / normal.z;
 	vec3 hp = position + vec3( ho.x, ho.y, 0.0 );
 	vec4 mvPosition = viewMatrix * vec4( hw + hd * normal.z * hs + hv * ( fract( position.y * 7.31 ) - 0.5 ) * 0.3, 1.0 );
-	vNormal = normalize( mat3( viewMatrix ) * normalize( mix( normalize( hd + hv * 0.55 ), normalize( hk3 ), 0.4 ) ) );
+	vec3 hn = normalize( mix( normalize( hd / max( hq, 1.0 ) + hv * sqrt( max( 0.0, 1.0 - hq * hq ) ) ), normalize( hk3 ), 0.4 ) ), hx = hk3 - hv * dot( hk3, hv );
 	float hb = max( 0.0, dot( -hv, ${sol} ) );
-	vec3 hx = hk3 - hv * dot( hk3, hv );
-	vTr = smoothstep( 0.85, 1.3, hq ) * smoothstep( 0.0, 0.8, dot( normalize( hd ), normalize( hx + hd * 0.6 ) ) ) * ( 0.15 + 0.6 * hb * hb );
+	float ht = smoothstep( 0.85, 1.3, hq ) * smoothstep( 0.0, 0.8, dot( normalize( hd ), normalize( hx + hd * 0.6 ) ) ) * ( 0.15 + 0.6 * hb * hb );
+	vColor.rgb *= ${lum('hn')} + ht * vec3( 1.15, 1.05, 0.5 );
 	gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(4.6, 8, 0.42, 0.07, 0.12, 1, 0, 'hp'));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTr;')
-      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vTr * vec3( 1.15, 1.05, 0.5 );\n#include <opaque_fragment>');
   };
   halo.customProgramCacheKey = () => 't80-halos';
   return { coeur, halo };
