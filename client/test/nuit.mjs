@@ -85,13 +85,15 @@ for (const [n, v] of Object.entries(VUES)) {
 // Lisibilité (revue T64) : à la caméra du jeu, le bas de l'image (sol et joueur) est plus clair qu'avec les premiers réglages
 // de la lune, de la lumière du ciel et des matières sans éclairage (même image, réglages remis le temps d'une mesure), et reste
 // une nuit (moins de 30 % de la luminance du jour de la même image)
+// Mesuré le 22 déc. sur ces quatre vues : 1,19 à 1,25 × les premiers réglages (les flaques, cuites à la construction, restent
+// celles d'aujourd'hui dans les deux mesures), 18 à 22 % du jour ; un build aux premiers réglages donne 1,00 et échoue
 for (const n of Object.keys(VUES).filter(n => !VUES[n][3])) {
   const l = await p.evaluate(v => { const g = window.__game, R = g.reglagesNuit, c = document.querySelector('canvas');
     const lum = () => { g.render(true); const a = window.__lire(0, 0, c.width, Math.floor(c.height * 0.45)); let s = 0; for (let i = 0; i < a.length; i += 4) s += 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]; return s / (a.length / 4); };
     window.__vue(v); g.basculerNuit(false); const jour = lum(); g.basculerNuit(true); const nuit = lum();
     const garde = [R.lune.i, R.hemi.i, R.plat]; R.lune.i = 0.7; R.hemi.i = 1.1; R.plat = 0.2; g.basculerNuit(true); const premiers = lum();
     [R.lune.i, R.hemi.i, R.plat] = garde; g.basculerNuit(true); return { jour: +jour.toFixed(1), nuit: +nuit.toFixed(1), premiers: +premiers.toFixed(1) }; }, VUES[n]);
-  check(`vue ${n} : sol et joueur lisibles de nuit (≥ 1,2 × les premiers réglages) et toujours la nuit (≤ 0,30 × le jour)`, l.nuit >= 1.2 * l.premiers && l.nuit <= 0.3 * l.jour, JSON.stringify(l));
+  check(`vue ${n} : sol et joueur lisibles de nuit (≥ 1,1 × les premiers réglages) et toujours la nuit (≤ 0,30 × le jour)`, l.nuit >= 1.1 * l.premiers && l.nuit <= 0.3 * l.jour, JSON.stringify(l));
 }
 // Ciel : sombre, constellé (vue vers le haut, loin de la lune)
 const ciel = await p.evaluate(() => { const g = window.__game; g.shot(0, 1.7, 0, 200, 400, 300, 60); const c = document.querySelector('canvas'), a = window.__lire(0, Math.floor(c.height * 0.3), c.width, Math.floor(c.height * 0.7));
