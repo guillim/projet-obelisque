@@ -27,7 +27,7 @@ for (let i = 0; i < nV; i++) {
   let s = 0, g = 0; for (let c = 0; c < 4; c++) { qw[i * 4 + c] = Math.round(bw[i * 4 + c] * 255); s += qw[i * 4 + c]; if (bw[i * 4 + c] > bw[i * 4 + g]) g = c; }
   qw[i * 4 + g] += 255 - s;
 }
-const tete = { sommets: nV, joints: E.joints, hauteur: E.hauteur, lum: E.lum, lumBas: E.lumBas, peau: E.peau, p0, ps, listes: listes.map(l => ({ coupe: l.coupe, n: l.niv.map(a => a.length) })) };
+const tete = { sommets: nV, joints: E.joints, hauteur: E.hauteur, lum: E.lum, lumBas: E.lumBas, lumChev: E.lumChev, peau: E.peau, p0, ps, listes: listes.map(l => ({ coupe: l.coupe, n: l.niv.map(a => a.length) })) };
 const morceaux = [], pousse = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); morceaux.push(b); if (b.length % 4) morceaux.push(Buffer.alloc(4 - b.length % 4)); };
 const js = Buffer.from(JSON.stringify(tete)), n4 = Buffer.alloc(4); n4.writeUInt32LE(js.length); morceaux.push(n4); pousse(js);
 pousse(qp); pousse(qu); pousse(qn); pousse(bi); pousse(qw); for (const l of listes) for (const a of l.niv) pousse(a);

@@ -13,13 +13,15 @@ const VUES = process.argv.includes('--vues'), V = 'p1';
 const PAQUET = process.env.PROCHES_PAQUET ? path.resolve(process.env.PROCHES_PAQUET) : path.join(DIST, 'tex');
 if (!fs.existsSync(path.join(PAQUET, `${V}-manifeste.txt`))) { console.log(`ÉCHEC paquet ${V} absent de ${PAQUET} : le faire avec tools/humans/proches/pack.py`); process.exit(1); }
 const MAN = JSON.parse(fs.readFileSync(path.join(PAQUET, `${V}-manifeste.txt`), 'utf8')), NM = MAN.modeles.length;
-let retard = 0;
+let retard = 0, bloque = false; const retenus = [];
+// bloque : les fichiers de modèle attendent `lacher()` (lien lent : le manifeste passe, le modèle du joueur n'arrive pas avant le départ)
+const lacher = () => { bloque = false; for (const f of retenus.splice(0)) f(); };
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, ROOT).pathname, h = { 'Cache-Control': 'no-store' };
   const f = u === '/' || u === '/index.html' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(path.basename(u).startsWith(V + '-') ? PAQUET : path.join(DIST, 'tex'), path.basename(u)) : null;
   if (!f || !fs.existsSync(f)) { r.writeHead(404, h); r.end('absent'); return; }
   const envoi = () => { r.writeHead(200, { ...h, 'Content-Type': f.endsWith('.html') ? 'text/html' : 'text/plain; charset=utf-8', 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r); };
-  if (retard && path.basename(f).startsWith(V + '-')) setTimeout(envoi, retard); else envoi();
+  if (bloque && path.basename(f).startsWith(V + '-') && !f.includes('manifeste')) retenus.push(envoi); else if (retard && path.basename(f).startsWith(V + '-')) setTimeout(envoi, retard); else envoi();
 });
 await new Promise(ok => srv.listen(PORT, '127.0.0.1', ok));
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -62,7 +64,34 @@ check('A3 octets reçus = ceux du manifeste', eN.recus === attendu, `${eN.recus}
   const mh = t.map(x => x.split('/').slice(0, 2).join('/')), doubles = t.filter((x, i) => t.indexOf(x) !== i), memeHaut = mh.filter((x, i) => mh.indexOf(x) !== i);
   const hauts = new Set(t.map(x => x.split('/')[1])), origine = t.filter(x => x.split('/')[1] === '-1').length;
   check('A6 promeneurs : tous sur un modèle du paquet, pas deux tenues pareilles, pas deux fois le même haut sur le même modèle', t.length >= 36 && t.every(x => x !== '') && doubles.length === 0 && memeHaut.length === 0 && hauts.size >= 12,
-    `${t.length} promeneurs, ${new Set(t).size} tenues, ${hauts.size} hauts dont ${origine} d'origine, doubles ${doubles.join(' ')} ${memeHaut.join(' ')}`); }
+    `${t.length} promeneurs, ${new Set(t).size} tenues, ${hauts.size} hauts dont ${origine} d'origine, doubles ${doubles.join(' ')} ${memeHaut.join(' ')}`);
+  // relecture T74 : jamais deux fois le même modèle dans un groupe (peds.ts), parts égales, chaque haut vif (rangs 12 et plus) une seule fois
+  const r = await N.p.evaluate(() => { const g = window.__game; return { amb: g.PED_AMB, grp: g.peds.map(p => p.grp) }; });
+  const mod = t.map(x => +x.split('/')[0]), amb = mod.slice(0, r.amb), parts = Array.from({ length: NM }, (_, m) => amb.filter(x => x === m).length);
+  const jumeaux = []; for (let i = 0; i < r.amb; i++) for (let j = i + 1; j < r.amb; j++) if (r.grp[i] >= 0 && r.grp[i] === r.grp[j] && mod[i] === mod[j]) jumeaux.push(i + '-' + j);
+  const groupes = new Set(r.grp.slice(0, r.amb).filter(x => x >= 0)).size, vifs = t.slice(0, r.amb).map(x => +x.split('/')[1]).filter(x => x >= 12);
+  check('A7 groupes : jamais deux fois le même modèle, modèles en parts égales, chaque haut vif une seule fois en ambiance', groupes >= 4 && jumeaux.length === 0 && Math.max(...parts) - Math.min(...parts) <= 1 && vifs.length >= 2 && new Set(vifs).size === vifs.length,
+    `${groupes} groupes, même modèle dans un groupe : ${jumeaux.join(' ') || 'aucun'} ; parts ${parts.join(' ')} ; hauts vifs ${vifs.join(' ')}`); }
+// A8. Jumeaux (relecture T74) : 5 min de simulation, promeneurs d'ambiance à moins de 2 m l'un de l'autre, une mesure par seconde.
+// Seuils tirés de la scène : une paire « permanente » est celle d'un groupe (durée médiane des paires de groupe) ; la règle
+// d'avant (modèle tiré du profil (i·7+3) mod 10) est rejouée sur les mêmes mesures et doit échouer.
+{ const S = await ouvrir('?hd=1', '#test'); await fini(S.p);
+  const r = await S.p.evaluate(() => { const g = window.__game; g.begin(); g.render(); const N = g.PED_AMB, ten = []; for (let i = 0; i < N; i++) ten.push(g.proches.vus(i).tenue.split('/'));
+    const dur = new Map(); let t = 60000;
+    for (let s = 0; s < 300; s++) { for (let k = 0; k < 60; k++) { t += 1000 / 60; g.clock(t); g.sync(); g.step(1); }
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { const a = g.peds[i].st, c = g.peds[j].st; if (Math.hypot(a.x - c.x, a.y - c.y) < 2) dur.set(i * 100 + j, (dur.get(i * 100 + j) || 0) + 1); } }
+    return { ten, grp: g.peds.slice(0, N).map(p => p.grp), dur: [...dur.entries()] }; });
+  const AVANT = [0, 3, 1, 4, 2, 3, 1, 4, 2, 1], avant = i => AVANT[(i * 7 + 3) % 10];
+  const bilan = (meme, memeTout) => { let paires = 0, pareils = 0, long = 0, qui = ''; const grp = [];
+    for (const [k, n] of r.dur) { const i = Math.floor(k / 100), j = k % 100; paires += n; if (r.grp[i] >= 0 && r.grp[i] === r.grp[j]) grp.push(n);
+      if (memeTout(i, j)) pareils += n; if (meme(i, j) && n > long) { long = n; qui = i + '-' + j; } }
+    grp.sort((a, c) => a - c); return { paires, part: pareils / Math.max(paires, 1), long, qui, groupe: grp[grp.length >> 1] || 0 }; };
+  const m = i => r.ten[i][0], mc = i => r.ten[i][0] + '/' + r.ten[i][3];
+  const B = bilan((i, j) => m(i) === m(j), (i, j) => mc(i) === mc(j)), A = bilan((i, j) => avant(i) === avant(j), (i, j) => avant(i) === avant(j));
+  check('A8 jumeaux : aucune paire permanente du même modèle, moins de 5 % des paires proches ont même modèle et mêmes cheveux', B.paires > 500 && B.groupe > 100 && B.long < 0.25 * B.groupe && B.part < 0.05,
+    `${B.paires} paires proches en 300 s ; même modèle et cheveux ${(B.part * 100).toFixed(1)} % ; plus longue paire du même modèle ${B.qui} ${B.long} s (paire de groupe médiane ${B.groupe} s)`);
+  check('A8 la règle d\'avant échoue aux mêmes seuils', A.long >= 0.25 * A.groupe && A.part >= 0.05, `même modèle ${(A.part * 100).toFixed(1)} % ; plus longue paire ${A.qui} ${A.long} s`);
+  await S.p.close(); }
 for (const { p } of [T, N]) await cacher(p);
 if (VUES) fs.mkdirSync(QA, { recursive: true });
 // avant la ligne (qui entasse les autres promeneurs au loin, où ils se bousculent) : le groupe, dans son état de départ
@@ -123,26 +152,41 @@ await T.p.close(); await N.p.close();
 { const { p } = await ouvrir('?hd=1&hdbase=/nulle-part/', '#test'); await fini(p); const e = await p.evaluate(() => window.__game.proches.etat());
   await lancer(p, ligne, 1); const v = await p.evaluate(() => window.__game.proches.vus());
   check('B1 paquet absent (404) : ignoré, personnes d\'aujourd\'hui', e.etat === 'ignore' && /404/.test(e.raison) && v.poses === 0, `${e.etat} ${e.raison} ${JSON.stringify(v)}`); await p.close(); }
-// ---- C. Vraie boucle. Le modèle du joueur est demandé derrière l'écran d'accueil, calibrage fini ; le reste au départ.
+// ---- C. Vraie boucle. Le modèle du joueur est demandé dès l'ouverture de la page, envoyé au GPU derrière l'écran d'accueil une fois
+// le calibrage fini, et le départ attend sa pose (borné) ; le reste au départ.
 const MOI = 42, progs = p => p.evaluate(() => window.__game.renderer.info.programs.length);
-const boucle = async () => { const o = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1);
+const boucle = async (impatient = false) => { const o = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1);
   await o.p.evaluate(() => { window.__game.garde(false); window.__game.hd.sansGarde(true); });
+  // toucher impatient : JOUER avant que le jeu soit prêt
+  if (impatient) { o.tot = await o.p.evaluate(() => { document.getElementById('go').click(); return performance.getEntriesByName('obelisque:pret').length === 0 && !window.__game.started(); }); return o; }
   await o.p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: 120000 }); return o; };
 const partir = async p => { await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 30000 }); };
 { const { p, reqs } = await boucle(), prog0 = await progs(p);
   await p.waitForFunction(i => window.__game.proches.vus(i).tenue !== '', MOI, { timeout: 60000 }); await p.waitForTimeout(300);
-  const t = await p.evaluate(() => ({ pret: performance.getEntriesByName('obelisque:pret')[0].startTime, demandes: performance.getEntriesByType('resource').filter(r => /\/p1-/.test(r.name)).map(r => r.startTime), parti: window.__game.started() }));
-  check('C1 avant le départ : le manifeste et les 4 fichiers du seul modèle du joueur, demandés après la fin du calibrage', !t.parti && reqs.length === 5 && new Set(reqs.map(n => n.split('-')[1])).size === 2 && Math.min(...t.demandes) >= t.pret, `${reqs.join(' ')} ; prêt à ${Math.round(t.pret)} ms, première demande à ${Math.round(Math.min(...t.demandes))} ms`);
+  const t = await p.evaluate(() => ({ pret: performance.getEntriesByName('obelisque:pret')[0].startTime, envoi: performance.getEntriesByName('obelisque:proches-envoi')[0]?.startTime ?? -1, demandes: performance.getEntriesByType('resource').filter(r => /\/p1-/.test(r.name)).map(r => r.startTime), parti: window.__game.started() }));
+  check('C1 avant le départ : le manifeste et les 4 fichiers du seul modèle du joueur, demandés dès l\'ouverture, envoyés au GPU après le calibrage, départ retenu moins de 1,2 s', !t.parti && reqs.length === 5 && new Set(reqs.map(n => n.split('-')[1])).size === 2 && Math.max(...t.demandes) < t.envoi && t.envoi <= t.pret && t.pret - t.envoi < 1200,
+    `${reqs.join(' ')} ; demandes de ${Math.round(Math.min(...t.demandes))} à ${Math.round(Math.max(...t.demandes))} ms, envoi à ${Math.round(t.envoi)} ms, prêt à ${Math.round(t.pret)} ms (retenue ${Math.round(t.pret - t.envoi)} ms)`);
   const moi = await p.evaluate(i => window.__game.proches.vus(i), MOI);
-  check('C2 le joueur a son nouveau corps avant le départ', /^\d\/j\/-1$/.test(moi.tenue), JSON.stringify(moi));
+  check('C2 le joueur a son nouveau corps avant le départ', /^\d\/j\/-1\/-1$/.test(moi.tenue), JSON.stringify(moi));
   await partir(p); const aussitot = await p.evaluate(i => window.__game.proches.vus(i).tenue, MOI); await fini(p); await p.waitForTimeout(1500);
   const e = await p.evaluate(() => window.__game.proches.etat()), prog1 = await progs(p);
   check('C3 après le départ : le reste du paquet, aucun fichier demandé deux fois, le joueur garde son nouveau corps', aussitot === moi.tenue && e.etat === 'actif' && e.modeles.length === NM && reqs.length === NM * 4 + 1 && new Set(reqs).size === reqs.length, `${e.etat} ${e.modeles} ${reqs.length} demandes ${e.raison}`);
   check('C4 aucun programme de nuanceur nouveau depuis la fin du calibrage', prog1 === prog0, `${prog0} → ${prog1}`);
+  // relecture T74 : joueur immobile, 15 s après le paquet complet, ne gardent leur ancien corps que des promeneurs en vue à moins de 22 m
+  const etatAttente = () => p.evaluate(() => { const g = window.__game, c = g.camEtat(), d = []; for (let i = 0; i < g.PED_AMB; i++) if (g.proches.vus(i).tenue === '') d.push(Math.hypot(g.peds[i].st.x - c.x, -g.peds[i].st.y - c.z)); return { attente: g.proches.vus().attente, d }; });
+  const a0 = await etatAttente(); await p.waitForTimeout(15000); const a1 = await etatAttente();
+  check('C7 immobile, 15 s après le paquet complet : plus aucun ancien corps au-delà de 22 m', a1.d.every(x => x < 22.5) && a1.attente <= a0.attente, `en attente ${a0.attente} → ${a1.attente} ; distances des anciens corps : ${a1.d.map(x => x.toFixed(0)).join(' ') || 'aucun'} m (au début : ${a0.d.map(x => x.toFixed(0)).join(' ')})`);
   await p.close(); }
-// paquet lent (1,5 s par fichier), départ donné avant l'arrivée du modèle du joueur : il n'est pas redemandé, et le joueur, devant la caméra, attend
-{ retard = 1500; const { p, reqs } = await boucle(), prog0 = await progs(p); await partir(p);
-  const aussitot = await p.evaluate(i => window.__game.proches.vus(i).tenue, MOI); await fini(p); await p.waitForTimeout(1500);
+// toucher impatient (relecture T74) : JOUER touché avant que le jeu soit prêt ; le joueur a son nouveau corps à la première image de jeu
+{ const o = await boucle(true), { p, reqs } = o;
+  await p.waitForFunction(() => window.__game.started(), null, { timeout: 120000 });
+  const moi = await p.evaluate(i => ({ tenue: window.__game.proches.vus(i).tenue, t: performance.now() - performance.getEntriesByName('obelisque:pret')[0].startTime, retenue: performance.getEntriesByName('obelisque:pret')[0].startTime - performance.getEntriesByName('obelisque:proches-envoi')[0].startTime }), MOI);
+  await fini(p);
+  check('C8 toucher impatient : parti avec le nouveau corps du joueur, départ retenu moins de 1,2 s, aucun fichier demandé deux fois', o.tot && /^\d\/j\/-1\/-1$/.test(moi.tenue) && moi.retenue < 1200 && new Set(reqs).size === reqs.length, `touché avant prêt : ${o.tot} ; tenue ${moi.tenue} lue ${Math.round(moi.t)} ms après prêt ; retenue ${Math.round(moi.retenue)} ms ; ${reqs.length} demandes`);
+  await p.close(); }
+// paquet lent (les fichiers de modèle n'arrivent qu'après le départ) : le départ n'est retenu que 1,2 s, le modèle du joueur n'est pas redemandé, et le joueur, devant la caméra, attend
+{ bloque = true; retard = 300; const { p, reqs } = await boucle(), prog0 = await progs(p); await partir(p);
+  const aussitot = await p.evaluate(i => window.__game.proches.vus(i).tenue, MOI); lacher(); await fini(p); await p.waitForTimeout(1500);
   const e = await p.evaluate(() => window.__game.proches.etat()), v = await p.evaluate(i => window.__game.proches.vus(i), MOI), prog1 = await progs(p);
   check('C5 paquet lent : posé en jeu, aucun fichier demandé deux fois, aucun programme nouveau', e.etat === 'actif' && e.modeles.length === NM && reqs.length === NM * 4 + 1 && new Set(reqs).size === reqs.length && prog1 === prog0, `${e.etat} ${e.modeles} ${e.raison} ${reqs.length} demandes, programmes ${prog0} → ${prog1}`);
   check('C6 paquet lent : le joueur, devant la caméra, garde son corps ; des promeneurs hors champ ont changé', aussitot === '' && v.tenue === '' && v.attente >= 1 && v.poses >= 1, JSON.stringify(v));

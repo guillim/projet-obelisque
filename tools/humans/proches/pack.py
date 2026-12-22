@@ -6,8 +6,9 @@ Par modèle de modeles.json :
   p<V>-<nom>-geo.txt       géométrie sur nos 22 os, trois niveaux de détail (geo.mjs : quantifiée, deflate, base64)
   p<V>-<nom>-c.ktx2.txt    couleur, un seul atlas : corps en haut, tête en bas à gauche, cheveux (alpha) en bas à droite
   p<V>-<nom>-n.ktx2.txt    normales, même disposition
-  p<V>-<nom>-r.ktx2.txt    R = haut du vêtement, G = rugosité, B = peau, A = bas du vêtement (haut et bas teintés par personne)
-et p<V>-manifeste.txt (JSON : modèles, profils d'aujourd'hui remplacés, octets). ASTC 8×8, niveaux de réduction jusqu'à 4 px.
+  p<V>-<nom>-r.ktx2.txt    R = haut du vêtement (corps) ou cheveux (tête et mèches), G = rugosité, B = peau, A = bas du vêtement
+                           (haut, bas et cheveux teintés par personne)
+et p<V>-manifeste.txt (JSON : modèles, profils de joueur remplacés, variantes de cheveux et de peau, octets). ASTC 8×8, niveaux de réduction jusqu'à 4 px.
 
 Les fichiers d'origine ne sont jamais commités : les télécharger du dépôt public microsoft/Microsoft-Rocketbox
 (Assets/Avatars/Adults/<source>/Export/<source>.fbx et Textures/*.tga) dans <sources>/<source>/.
@@ -53,12 +54,13 @@ def image(dossier, pre, nom, retouches):
         m = np.zeros(d.shape[:2], dtype=np.float32); m[M:-M, M:-M] = 1; m = flou(m, 4)[..., None]
         b = d * (1 - m) + np.clip(s_ - bas(s_) + bas(d), 0, 1) * m
         im = im.copy(); im.paste(Image.fromarray((b * 255 + 0.5).astype(np.uint8)), (x0 - M, y0 - M))
-    # imprimé en aplat (« unis ») : dans la boîte, ce qui est plus rouge que vert prend la couleur médiane du reste du même tissu
-    # (plus vert que rouge), modulée par le relief d'origine
+    # imprimé en aplat (« unis ») sur un tissu plus vert que rouge : dans la boîte, tout ce qui n'est pas neutre (le motif, plus
+    # rouge que vert, son cartouche plus clair et le tissu lui-même ; pas la veste ni la fermeture, grises et sombres) prend la couleur médiane
+    # du tissu, modulée par son seul grain fin
     for x0, y0, x1, y1 in retouches.get('unis', {}).get(nom.split('_')[0], []) if nom.endswith('_color') else []:
-        im = im.convert('RGB'); d = np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.float32) / 255; rg = d[..., 0] - d[..., 1]
+        im = im.convert('RGB'); d = np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.float32) / 255; rg = d[..., 0] - d[..., 1]; froid = np.maximum(d[..., 1], d[..., 2]) - d[..., 0]
         fond = np.median(d[rg < -0.1], axis=0); lum = d @ np.array([0.3, 0.59, 0.11], dtype=np.float32)
-        m = flou(sstep(0.08, 0.16, rg), 1.5)[..., None]; relief = np.clip(flou(lum, 1.5) / np.maximum(flou(lum, 12), 0.02), 0.8, 1.2)[..., None]
+        m = flou(np.maximum(np.maximum(sstep(0.08, 0.16, rg), sstep(0.04, 0.09, froid)), sstep(0.42, 0.5, lum)), 1.5)[..., None]; relief = np.clip(flou(lum, 1) / np.maximum(flou(lum, 4), 0.02), 0.94, 1.06)[..., None]
         im = im.copy(); im.paste(Image.fromarray((np.clip(d * (1 - m) + fond * relief * m, 0, 1) * 255 + 0.5).astype(np.uint8)), (x0, y0))
     return im
 
@@ -89,35 +91,63 @@ def cartes(dossier, pre, retouches, D, n):
             peau *= (1 - oeil) * (1 - bouche)
             # cheveux pris pour de la peau : on ne garde que la plage reliée au milieu du visage (érosion, remplissage depuis le nez, dilatation)
             e = max(3, int(7 * k)) | 1
-            m = Image.fromarray(((peau > 0.5) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(e)).filter(ImageFilter.MinFilter(e))
+            # (un collier coupait la plage au cou : le décolleté n'était plus de la peau ; on referme d'abord les traits fins)
+            m = Image.fromarray(((peau > 0.5) * 255).astype(np.uint8))
+            for f in [ImageFilter.MaxFilter(e)] * 3 + [ImageFilter.MinFilter(e)] * 5: m = m.filter(f)
             ImageDraw.floodfill(m, (n // 2, int(0.3 * n)), 128, thresh=0)
             m = Image.fromarray(((np.asarray(m) == 128) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(e)).filter(ImageFilter.MaxFilter(e)).filter(ImageFilter.MaxFilter(e))
-            peau *= flou(np.asarray(m, dtype=np.float32) / 255, 2 * k)
+            visage = flou(np.asarray(m, dtype=np.float32) / 255, 2 * k); peau *= visage
             rug = peau * (0.68 - 2.0 * spec) + (1 - peau) * (0.80 - 1.0 * spec); rug = rug * (1 - oeil) + 0.08 * oeil
+            # cheveux peints sur le crâne (teintés par personne) : ce qui n'est ni la plage de peau du visage et du cou, ni l'œil, ni
+            # la bouche, hors de l'ovale des yeux au menton (sourcils, cils, lèvres et barbe gardent leur couleur)
+            # ni le fond noir de la carte, hors des UV (au bord du décolleté, le filtrage l'aurait mêlé à la peau)
+            ch_ = (1 - visage) * (1 - oeil) * (1 - bouche) * sstep(0.9, 1.1, np.hypot((xx - 0.5) / 0.16, (yy - 0.40) / 0.17)) * sstep(0.015, 0.03, flou(lum, 1.5 * k))
+            # ni les points isolés (barbe naissante, grains du cou)
+            lab, nb = ndimage.label(ch_ > 0.5); gros = np.concatenate([[False], np.bincount(lab.ravel(), minlength=nb + 1)[1:] > 0.003 * n * n])[lab]
+            out['chev'] = ch_ * flou(gros.astype(np.float32), 2 * k)
         else:
-            rug = peau * (0.68 - 2.0 * spec) + (1 - peau) * (0.90 - 2.0 * spec)
-        out[partie] = (a, np.asarray(nrm, dtype=np.float32) / 255, np.clip(rug, 0.06, 1), peau)
+            rug = None; spec_corps = spec
+        out[partie] = [a, np.asarray(nrm, dtype=np.float32) / 255, rug, peau]
     # Haut du vêtement : chaque triangle du corps est peint dans l'espace des UV avec la classe de ses os ; le bassin (ourlet de la
     # chemise ou taille du pantalon) va au tissu dont la couleur moyenne est la plus proche.
     a, _, _, peau = out['body']; pos_uv, bi, bw, idx = D['corps_uv'], D['corps_bi'], D['corps_bw'], D['corps_idx'].reshape(-1, 3)
     poids = np.zeros((len(pos_uv), 5), dtype=np.float32)
     for c in range(4): np.add.at(poids, (np.arange(len(pos_uv)), np.array(CLASSE)[bi[:, c]]), bw[:, c])
     poids[:, 0] *= 1.0001   # à égalité, les mains l'emportent
-    cls = Image.new('L', (n, n), 0); dr = ImageDraw.Draw(cls)
+    cls = Image.new('L', (n, n), 0); dr = ImageDraw.Draw(cls); occ = Image.new('L', (n, n), 0); do = ImageDraw.Draw(occ)
     for t in idx:
-        c = int(np.argmax(poids[t].sum(0)))
-        dr.polygon([(float(pos_uv[v, 0] % 1.0) * n, float(pos_uv[v, 1] % 1.0) * n) for v in t], fill=c, outline=c)
-    cls = np.asarray(cls); tissu = peau < 0.5
+        c = int(np.argmax(poids[t].sum(0))); pts = [(float(pos_uv[v, 0] % 1.0) * n, float(pos_uv[v, 1] % 1.0) * n) for v in t]
+        dr.polygon(pts, fill=c, outline=c); do.polygon(pts, fill=255, outline=255)
+    cls = np.asarray(cls)
+    # Îlots d'UV (relecture T74) : un îlot de jambes presque sans peau est un pantalon ou une jupe, tout entier du bas (plus de
+    # stries là où un tissu beige passait pour de la peau, la taille du pantalon n'est plus prise pour le haut) ; un îlot du buste
+    # sans jambes donne son bassin (ourlet) au haut ; seul un îlot mêlé garde la règle de couleur.
+    iles, ni = ndimage.label(np.asarray(occ) > 0)
+    cnt = lambda z: np.bincount(iles.ravel(), weights=z.ravel().astype(np.float64), minlength=ni + 1)
+    tot = np.maximum(cnt(iles > 0), 1); tot[0] = 1e18; n1, n2 = cnt(cls == 1), cnt(cls == 2)
+    part_peau = cnt(peau >= 0.5) / tot
+    pantalon = ((n2 > 0.3 * tot) & (n1 < 0.05 * tot) & (part_peau < 0.3))[iles]; buste = ((n1 > 0.3 * tot) & (n2 < 0.05 * tot))[iles]
+    # îlot tout petit (boucle, bijou) ou en partie de peau (bras : bracelet) : ce qui n'y a pas la couleur du tissu est un accessoire
+    nu = (part_peau > 0.6)[iles]; menu = (tot < 0.015 * n * n)[iles]; peau_ile = (part_peau > 0.3)[iles]
+    peau = np.where(pantalon, 0, peau).astype(np.float32); out['body'][3] = peau
+    out['body'][2] = np.clip(peau * (0.68 - 2.0 * spec_corps) + (1 - peau) * (0.90 - 2.0 * spec_corps), 0.06, 1); out['head'][2] = np.clip(out['head'][2], 0.06, 1)
+    tissu = peau < 0.5
     haut = (cls == 1) & tissu; bas = (cls == 2) & tissu
     if haut.sum() < 100 or bas.sum() < 100: raise SystemExit(f'{pre} : haut ou bas introuvable ({haut.sum()}, {bas.sum()} px)')
     ch, cb = a[haut].mean(0), a[bas].mean(0)
-    bassin = (cls == 4) & tissu & (np.linalg.norm(a - ch, axis=-1) < np.linalg.norm(a - cb, axis=-1))
-    # le bas : jambes et reste du bassin ; l'ourlet qui suit l'os du pied y entre s'il a la couleur du bas (les chaussures jamais)
-    ourlet = (cls == 3) & tissu & (np.linalg.norm(a - cb, axis=-1) < 0.09)
+    bassin = (cls == 4) & tissu & ~pantalon & (buste | (np.linalg.norm(a - ch, axis=-1) < np.linalg.norm(a - cb, axis=-1)))
+    # ceinture, étiquette de cuir, boucle : au bassin, ce qui n'a ni la couleur ni la teinte d'aucun des deux tissus garde la sienne
+    lum_a = np.maximum(a @ np.array([0.3, 0.59, 0.11], dtype=np.float32), 0.05)[..., None]
+    loin_de = lambda c, s=0.15: (np.linalg.norm(a - c, axis=-1) > 0.22) & (np.linalg.norm(a / lum_a - c / max(float(c @ np.array([0.3, 0.59, 0.11])), 0.05), axis=-1) > s)
+    # (sur un îlot de peau, seulement une teinte franchement autre : un bracelet, pas le bord plus sombre d'une encolure)
+    accessoire = (((cls == 4) | ((cls == 1) & menu)) & loin_de(ch) & loin_de(cb)) | ((cls == 1) & peau_ile & loin_de(ch, 0.45))
+    # le bas : jambes et reste du bassin ; l'ourlet qui suit l'os du pied y entre s'il est sur l'îlot du pantalon et de sa couleur
+    # (jamais les chaussures, qui ont leurs îlots)
+    ourlet = (cls == 3) & tissu & pantalon & (np.linalg.norm(a - cb, axis=-1) < 0.09)
     masques, lums = [], []
     # jambes nues sous une jupe, là où la règle de couleur manque la peau (genoux) : n'est du bas que ce qui ressemble plus au tissu qu'à la peau
     etoffe = np.linalg.norm(a - cb, axis=-1) < np.linalg.norm(a - ref, axis=-1)
-    zh, zb = haut | bassin, ((bas | ((cls == 4) & tissu & ~bassin)) & etoffe) | ourlet
+    zh, zb = (haut | bassin) & ~pantalon & ~accessoire, (((bas | ((cls == 4) & tissu & ~bassin)) & (etoffe | pantalon) & ~nu) | ourlet | (pantalon & (cls == 1))) & ~accessoire
     # une petite plage d'un masque perdue au milieu de l'autre vêtement (braguette prise pour un pan de veste, ceinture) lui revient
     def rendre(z, autre):
         lab, k = ndimage.label(z)
@@ -147,6 +177,12 @@ def cheveux(dossier, pre, n):
     moy = (a[..., :3] * al).sum((0, 1)) / max(float(al.sum()), 1.0)
     rgb = np.where(w > 0.004, c / np.maximum(w, 1e-4), moy)
     return np.clip(rgb, 0, 255) / 255, a[..., 3] / 255
+
+def lum_cheveux(tete, masque, ch):
+    """Luminance moyenne (linéaire) des cheveux : ceux peints sur le crâne (masque) et les mèches (alpha)."""
+    L = lambda x: lin(x) @ np.array([0.2126, 0.7152, 0.0722]); s, w = float((L(tete) * masque).sum()), float(masque.sum())
+    if ch is not None: s += float((L(ch[0]) * ch[1]).sum()); w += float(ch[1].sum())
+    return s / max(w, 1.0)
 
 def atlas(corps, tete, chev, fond):
     """corps n × n en haut ; tête n/2 × n/2 en bas à gauche ; cheveux en bas à droite. Entrées (h, w, canaux) en 0–1 à la taille du corps."""
@@ -199,7 +235,11 @@ def main():
         un = lambda x: x[..., None]
         coul = atlas(np.dstack([C['body'][0], np.ones((N, N))]), np.dstack([C['head'][0], np.ones((N, N))]), np.dstack([ch[0], un(ch[1])]) if ch else None, (0.3, 0.3, 0.3, 1))
         norm = atlas(np.dstack([C['body'][1], np.ones((N, N))]), np.dstack([C['head'][1], np.ones((N, N))]), None, (0.5, 0.5, 1, 1))
-        orm = atlas(np.dstack([un(masque), un(C['body'][2]), un(C['body'][3]), un(masque_bas)]), np.dstack([np.zeros((N, N)), un(C['head'][2]), un(C['head'][3]), np.zeros((N, N))]), None, (0, 0.5, 0, 0))
+        orm = atlas(np.dstack([un(masque), un(C['body'][2]), un(C['body'][3]), un(masque_bas)]), np.dstack([un(C['chev']), un(C['head'][2]), un(C['head'][3]), np.zeros((N, N))]),
+                    np.dstack([np.ones((N, N)), np.full((N, N), 0.5), np.zeros((N, N)), np.zeros((N, N))]) if ch else None, (0, 0.5, 0, 0))
+        lum_chev = lum_cheveux(C['head'][0], C['chev'], ch)
+        # une seule variante, celle d'origine : pas de masque de cheveux (h3 : la règle de peau manque son visage, le masque serait faux)
+        if all(v[0] is None for v in m['cheveux']): orm[N:, :, 0] = 0
         base = os.path.join(o.sortie, f'{VERSION}-{m["nom"]}')
         fichiers = {'c': ktx(base + '-c.ktx2', reduit(coul, o.couleur), True), 'n': ktx(base + '-n.ktx2', reduit(norm, o.normales), False), 'r': ktx(base + '-r.ktx2', reduit(orm, o.normales), False)}
         if o.controle:
@@ -226,7 +266,7 @@ def main():
             else: listes.append({'coupe': False, 'idx': idx})
         b64 = lambda a, t: base64.b64encode(np.ascontiguousarray(a, dtype=t).tobytes()).decode()
         pos = np.concatenate(P['pos'])
-        entree = {'joints': D['joints'].astype(float).round(5).tolist(), 'hauteur': round(float(pos[:, 1].max()), 4), 'lum': round(lum, 4), 'lumBas': round(lum_bas, 4),
+        entree = {'joints': D['joints'].astype(float).round(5).tolist(), 'hauteur': round(float(pos[:, 1].max()), 4), 'lum': round(lum, 4), 'lumBas': round(lum_bas, 4), 'lumChev': round(lum_chev, 4),
                   'peau': [round(float(x), 3) for x in ref], 'pos': b64(pos, np.float32), 'nrm': b64(np.concatenate(P['nrm']), np.float32),
                   'uv': b64(np.concatenate(P['uv']), np.float32), 'bi': b64(np.concatenate(P['bi']), np.uint8), 'bw': b64(np.concatenate(P['bw']), np.float32),
                   'listes': [{'coupe': l['coupe'], 'idx': b64(l['idx'], np.uint32)} for l in listes]}
@@ -234,9 +274,9 @@ def main():
         r = subprocess.run(['node', os.path.join(ICI, 'geo.mjs'), je, base + '-geo.txt'], cwd=os.path.join(RACINE, 'client'), check=True, capture_output=True, text=True)
         geo = json.loads(r.stdout.strip().splitlines()[-1]); txt = open(base + '-geo.txt', 'rb').read()
         fichiers['geo'] = {'octets': len(txt), 'gzip': len(gzip.compress(txt, 6)), 'taille': geo['taille']}
-        manifeste['modeles'].append({'nom': m['nom'], 'profils': m['profils'], 'joueurs': m['joueurs'], 'triangles': geo['triangles'], 'sommets': geo['sommets'], 'fichiers': fichiers})
+        manifeste['modeles'].append({'nom': m['nom'], 'joueurs': m['joueurs'], 'cheveux': m['cheveux'], 'triangles': geo['triangles'], 'sommets': geo['sommets'], 'fichiers': fichiers})
         tot = sum(f['octets'] for f in fichiers.values()); totz = sum(f['gzip'] for f in fichiers.values())
-        print(f'{m["nom"]} ({m["source"]}) : {geo["sommets"]} sommets, triangles {geo["triangles"]}, {tot} octets ({totz} compressés en transit), GPU {sum(f.get("gpu", 0) for f in fichiers.values())}, luminance du haut {lum:.3f}, du bas {lum_bas:.3f}')
+        print(f'{m["nom"]} ({m["source"]}) : {geo["sommets"]} sommets, triangles {geo["triangles"]}, {tot} octets ({totz} compressés en transit), GPU {sum(f.get("gpu", 0) for f in fichiers.values())}, luminance du haut {lum:.3f}, du bas {lum_bas:.3f}, des cheveux {lum_chev:.3f}')
     if not o.seuls:
         open(os.path.join(o.sortie, f'{VERSION}-manifeste.txt'), 'w').write(json.dumps(manifeste, separators=(',', ':')))
         F = [f for m in manifeste['modeles'] for f in m['fichiers'].values()]

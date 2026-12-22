@@ -141,10 +141,12 @@ function calibrer(now: number): void {
 /** Le jeu peut partir : départ retenu donné tout de suite. */
 function partir(): void {
   if (pret) return;
+  // T74 : calibrage fini, le modèle du joueur est posé derrière l'écran d'accueil et le départ l'attend (borné, paquet.ts)
+  if (!retenu) { retenu = true; const pose = prochesAvance(renderer, () => !hdSansGarde && pixelRatio <= PR_MIN); if (pose) { void pose.then(partir); return; } }
   pret = true; performance.mark('obelisque:pret'); clearTimeout(borne);
   if (attente) { const f = attente; attente = null; charge.cacher(); f(); }
-  prochesAvance(renderer, () => !hdSansGarde && pixelRatio <= PR_MIN);   // T74 : calibrage fini, le modèle du joueur est demandé derrière l'écran d'accueil
 }
+let retenu = false;
 /** Vrai si le jeu peut partir ; sinon retient le départ (le dernier demandé) et montre l'indicateur. L'attente est bornée. */
 function quandPret(f: () => void): boolean {
   if (pret) return true;
