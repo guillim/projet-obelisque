@@ -135,7 +135,7 @@ function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, sides:
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z);
   return g;
 }
-/** Platane, bois. Loin (`pres` faux) : tronc à 4 pans et 3 charpentières droites qui entrent dans la couronne (26 triangles).
+/** Platane, bois. Loin (`pres` faux) : tronc à 4 pans et 2 charpentières droites qui entrent dans la couronne (20 triangles).
  *  Près (T80) : tronc à 7 pans évasé au pied, 4 charpentières coudées et 4 branches qui montent dans les lobes (116 triangles).
  *  Couleur par sommet selon la hauteur : pied sombre et verdi, écorce gris-brun, bois plus sombre vers le haut (à l'ombre du feuillage). */
 export function treeWood(pres = false): THREE.BufferGeometry {
@@ -144,7 +144,7 @@ export function treeWood(pres = false): THREE.BufferGeometry {
   const top = V(0.08, 3.2, 0);
   if (pres) { parts.push(limb(V(0, 0, 0), V(0.02, 0.55, 0), 0.43, 0.3, 7), limb(V(0.02, 0.55, 0), top, 0.3, 0.21, 7)); }
   else parts.push(limb(V(0, 0, 0), top, 0.3, 0.2, 4));
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (pres ? 3 : 2); i++) {
     const a = i * Math.PI * 2 / 3 + 0.4 + r() * 0.5, d = 2.2 + r() * 1.0, fin = V(top.x + Math.cos(a) * d, top.y + 3.4 + r() * 1.2, top.z + Math.sin(a) * d);
     if (!pres) { parts.push(limb(top, fin, 0.15, 0.06, 3)); continue; }
     // coude : la charpentière part presque à l'horizontale puis se redresse ; une branche la quitte au coude
@@ -172,9 +172,8 @@ export const VENT = { value: 0 };
  *  la houle : les deux niveaux de détail bougent ensemble. `y0`, `dy` : hauteur locale où le mouvement commence et étendue ;
  *  `houle`, `fremit` : amplitudes en mètres ; `scint` : variation de teinte ; `vite` : cadence (herbe : plus nerveuse) ;
  *  `uvf` : glissement de la texture de feuilles sur le volume (les feuilles remuent sans que la masse se déforme). */
-/** Le bloc GLSL du vent, à poser après le calcul de `mvPosition` ; `P` : nom de la position locale lue (T80 : les halos de
- *  feuilles, dont les sommets partagent le centre de leur lobe, y passent leur position reconstituée). */
-export function ventBloc(y0: number, dy: number, houle: number, fremit: number, scint = 0, vite = 1, uvf = 0, P = 'position'): string {
+/** Le bloc GLSL du vent, à poser après le calcul de `mvPosition` (T80 : le feuillage, qui calcule lui-même sa position, le reprend). */
+export function ventBloc(y0: number, dy: number, houle: number, fremit: number, scint = 0, vite = 1, uvf = 0): string {
   const f = (v: number) => v.toFixed(4);
   return `	{
 	#ifdef USE_INSTANCING
@@ -182,10 +181,10 @@ export function ventBloc(y0: number, dy: number, houle: number, fremit: number, 
 	#else
 	  vec2 wp = vec2( 0.0 );
 	#endif
-	  float hk = clamp( ( ${P}.y - ${f(y0)} ) / ${f(dy)}, 0.0, 1.0 ), tv = uVent * ${f(vite)};
+	  float hk = clamp( ( position.y - ${f(y0)} ) / ${f(dy)}, 0.0, 1.0 ), tv = uVent * ${f(vite)};
 	  float raf = 0.5 + 0.5 * sin( uVent * 0.57 - wp.x * 0.05 + wp.y * 0.021 );
 	  float bal = sin( tv * 1.25 + wp.x * 0.37 + wp.y * 0.53 ), bal2 = sin( tv * 0.83 + wp.x * 0.61 - wp.y * 0.29 );
-	  float fr = sin( tv * 3.1 + ${P}.x * 1.7 + ${P}.z * 2.1 + ${P}.y * 1.3 + wp.x * 1.3 ), fr2 = sin( tv * 2.3 - ${P}.x * 1.1 + ${P}.z * 1.9 + wp.y * 1.7 );
+	  float fr = sin( tv * 3.1 + position.x * 1.7 + position.z * 2.1 + position.y * 1.3 + wp.x * 1.3 ), fr2 = sin( tv * 2.3 - position.x * 1.1 + position.z * 1.9 + wp.y * 1.7 );
 	  float pl = hk * ( 0.4 + 0.6 * hk ), fm = ${f(fremit)} * ( 0.35 + 0.65 * raf ) * hk;
 	  vec3 dv = vec3( pl * ${f(houle)} * ( 0.25 + raf * ( 0.55 + 0.4 * bal ) ) + fm * fr, fm * 0.7 * fr2, pl * ${f(houle)} * 0.4 * bal2 + fm * fr2 );
 	  mvPosition.xyz += mat3( viewMatrix ) * dv; gl_Position = projectionMatrix * mvPosition;

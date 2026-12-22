@@ -5,9 +5,9 @@ import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
 import type { Decor } from './contexte';
 
-// Brume claire et à peine bleutée d'un après-midi d'été (T80 : plus pâle et plus chaude que le #b2d0f0 de T36) ; c'est aussi la
+// Brume claire et à peine chaude d'un après-midi d'été (T80 : plus pâle et plus chaude que le #b2d0f0 de T36) ; c'est aussi la
 // dernière ligne du ciel, pour que le lointain s'y fonde.
-export const HAZE = 0xd2dbe0;
+export const HAZE = 0xd9dcd6;
 
 /** Bruit fractal répétable (S × S, 5 octaves de bruit de valeur sur un réseau périodique), lu en bilinéaire avec des coordonnées
  *  en tuiles : la matière des nuages, calculée une fois puis lue une dizaine de fois par pixel du ciel. */
@@ -27,66 +27,40 @@ function fbmTuile(S: number, seed: number): (x: number, y: number) => number {
 }
 
 function skyTexture(): THREE.CanvasTexture {
-  // Ciel d'un après-midi d'été (T80, refait : les cumulus de T36 étaient des disques empilés sur un bleu trop saturé).
-  // Fond : bleu calme au zénith qui pâlit et se réchauffe vers l'horizon (dernière ligne = HAZE), plus chaud du côté du soleil.
-  // Nuages : une couche de cumulus vue en perspective. Chaque pixel du ciel vise un point d'une nappe à hauteur H au-dessus d'une
-  // terre courbe (la nappe reste à distance finie sur l'horizon : rangs serrés et aplatis au loin, grands nuages au-dessus de la
-  // tête) ; il y a un nuage là où un bruit fractal dépasse un seuil : c'est sa base, plate, gris-bleu, à bord clair. Son dôme
-  // monte d'autant plus haut que le bruit dépasse le seuil ; vu d'en bas il apparaît au-dessus de sa base, dans les trouées de
-  // la nappe plus proche. Chaque colonne est donc parcourue de l'horizon vers le zénith en retenant la hauteur angulaire
-  // atteinte par les dômes déjà vus : contour continu, bourgeonnant, sans rien empiler (trois à cinq lectures du bruit par pixel).
-  // Calculé à 1024 × 256 puis agrandi : la toile (2048 × 512) ne couvre que l'hémisphère du haut ; sous l'horizon, la sphère
-  // répète la dernière ligne.
+  // Ciel d'un après-midi d'été presque dégagé (T80 étape 2 : les cumulus peints, lus comme du papier déchiré, sont retirés).
+  // Fond : bleu profond à peine sarcelle au zénith, large bande pâle et chaude au-dessus de l'horizon (dernière ligne = HAZE),
+  // plus chaude du côté du soleil. Par-dessus, peu de chose : quelques voiles hauts, fins et étirés (un bruit fractal lu très
+  // allongé dans le sens du vent, sur une nappe vue en perspective au-dessus d'une terre courbe : filaments serrés et aplatis
+  // au loin), et un banc bas et flou posé sur l'horizon lointain. Calculé à 1024 × 256 puis agrandi : la toile (2048 × 512)
+  // ne couvre que l'hémisphère du haut ; sous l'horizon, la sphère répète la dernière ligne.
   return canvasTex(2048, 512, (g, W, H) => {
     const w = W / 2, h = H / 2, pt = document.createElement('canvas'); pt.width = w; pt.height = h;
     const gp = pt.getContext('2d')!, F = fbmTuile(512, 5), img = gp.createImageData(w, h), px = img.data;
-    const dens = (x: number, y: number) => 0.72 * F(x * 0.25, y * 0.25) + 0.28 * F((x * 0.8 - y * 0.6) * 0.41 + 0.37, (x * 0.6 + y * 0.8) * 0.41 + 0.71);
-    const azS = 0.064 * 2 * Math.PI, eS = Math.atan(1 / SH.k), sx = Math.cos(azS) * 0.3, sy = Math.sin(azS) * 0.3;
+    const azS = 0.064 * 2 * Math.PI, eS = Math.atan(1 / SH.k);
     // [hauteur (0 = horizon, 1 = zénith), r, v, b] : la première ligne est HAZE
-    const fond = [[0, 0xd2, 0xdb, 0xe0], [0.035, 200, 215, 227], [0.1, 166, 195, 223], [0.25, 122, 163, 209], [0.5, 86, 133, 193], [1, 58, 104, 172]];
+    const fond = [[0, 0xd9, 0xdc, 0xd6], [0.035, 216, 222, 220], [0.09, 190, 210, 224], [0.18, 142, 182, 216], [0.32, 98, 152, 202], [0.55, 66, 124, 184], [1, 44, 100, 164]];
     const lisse = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-    // par ligne : couleur du fond, distance au sol du point visé, angle par unité de hauteur de dôme, voiles
-    const L = new Float32Array(h * 9);
     for (let y = 0; y < h; y++) {
-      const ef = 1 - (y + 0.5) / h, e = ef * Math.PI / 2, se = Math.sin(e), ce = Math.cos(e), d = (Math.sqrt(1600 * se * se + 81) - 40 * se) * ce;
+      const ef = 1 - (y + 0.5) / h, e = ef * Math.PI / 2, se = Math.sin(e), d = (Math.sqrt(1600 * se * se + 81) - 40 * se) * Math.cos(e);
       let k = 0; while (fond[k + 1][0] < ef) k++;
-      const c0 = fond[k], c1 = fond[k + 1], t = (ef - c0[0]) / (c1[0] - c0[0]);
-      // les nuages se fondent dans la brume avec la distance et s'effacent sur l'horizon
-      L.set([c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t, c0[3] + (c1[3] - c0[3]) * t, d, ce * ce / d, lisse(0.8, 5, ef * 90), 1 - Math.exp(-d / 7), Math.exp(-ef * 5) * (1 - Math.exp(-ef * 60)), e], y * 9);
-    }
-    for (let x = 0; x < w; x++) {
-      const az = (x + 0.5) / w * 2 * Math.PI, ca = Math.cos(az), sa = Math.sin(az); let da = Math.abs(az - azS); if (da > Math.PI) da = 2 * Math.PI - da;
-      const chaudX = Math.exp(-da * da / 1.1);
-      // dôme en cours : hauteur angulaire atteinte, hauteur angulaire de son pied, éclairement
-      let haut = -1, pied = 0, lum = 0.5;
-      for (let y = h - 1; y >= 0; y--) {
-        const o = y * 9, i = (y * w + x) * 4, d = L[o + 3], e = L[o + 8], chaud = chaudX * L[o + 7];
-        let R = L[o] + 26 * chaud, G = L[o + 1] + 13 * chaud, B = L[o + 2] - 8 * chaud;
-        // trouée autour du soleil : il reste net
-        const trou = L[o + 5] * lisse(0.1, 0.34, Math.hypot(da * Math.sqrt(L[o + 4] * d), e - eS));
-        if (trou > 0) {
-          const X = ca * d, Y = sa * d, dd = dens(X, Y) - 0.585, brume = L[o + 6];
-          let cr = 0, cg = 0, cb = 0, a = 0;
-          if (dd > 0) {
-            const l = Math.min(1, Math.max(0, 0.5 + (dd + 0.585 - dens(X + sx, Y + sy)) * 14)), top = e + 0.34 * lisse(0, 0.1, dd) * L[o + 4];
-            if (top > haut) { haut = top; pied = e; lum = l; }
-            // base : ventre gris-bleu là où le nuage est épais, bord mince resté clair
-            const v = lisse(0.01, 0.07, dd) * (1 - 0.3 * l); cr = 250 - 78 * v; cg = 250 - 68 * v; cb = 249 - 50 * v; a = lisse(0, 0.025, dd);
-          }
-          if (a < 1 && haut > e) {
-            // flanc et sommet d'un dôme plus lointain, vus dans une trouée : blanc au soleil, à peine ombré vers le pied
-            // bourgeons : un bruit en coordonnées d'écran (20 et 46 tuiles par tour, raccord en azimut) bosselle le contour et ombre les creux
-            const bos = F(az * 3.1831 + 0.2, e * 3.2) - 0.5 + 0.5 * (F(az * 7.3211, e * 7.3 + 0.4) - 0.5), f = (haut - e) / Math.max(1e-4, haut - pied) + bos * 1.1;
-            const om = Math.min(1, (1 - lisse(0.1, 1, f)) * (0.95 - 0.6 * lum) + Math.max(0, -bos) * 1.2), ad = lisse(0, 0.3, f) * lisse(0, 0.006, haut - e) * (1 - a);
-            cr = (cr * a + (255 - 62 * om) * ad) / (a + ad); cg = (cg * a + (254 - 52 * om) * ad) / (a + ad); cb = (cb * a + (250 - 34 * om) * ad) / (a + ad); a += ad;
-          }
-          if (a > 0) { a *= trou; cr += (0xd8 - cr) * brume; cg += (0xdd - cg) * brume; cb += (0xe0 - cb) * brume; R += (cr - R) * a; G += (cg - G) * a; B += (cb - B) * a; }
-        }
-        px[i] = R; px[i + 1] = G; px[i + 2] = B; px[i + 3] = 255;
+      const c0 = fond[k], c1 = fond[k + 1], t = (ef - c0[0]) / (c1[0] - c0[0]), chaudY = Math.exp(-ef * 5) * (1 - Math.exp(-ef * 60));
+      // voiles : aucun sur l'horizon, fondus dans la brume avec la distance ; banc : entre 1° et 6° de hauteur
+      const voileY = lisse(0.07, 0.2, ef) * (1 - 0.6 * lisse(0.65, 1, ef)) * 0.5, bancY = lisse(0.008, 0.028, ef);
+      for (let x = 0; x < w; x++) {
+        const az = (x + 0.5) / w * 2 * Math.PI, i = (y * w + x) * 4, X = Math.cos(az) * d, Y = Math.sin(az) * d; let da = Math.abs(az - azS); if (da > Math.PI) da = 2 * Math.PI - da;
+        const chaud = Math.exp(-da * da / 1.1) * chaudY;
+        let R = c0[1] + (c1[1] - c0[1]) * t + 26 * chaud, G = c0[2] + (c1[2] - c0[2]) * t + 13 * chaud, B = c0[3] + (c1[3] - c0[3]) * t - 8 * chaud;
+        // voiles le long du vent (0,5 rad), ondulés par un bruit lent, en paquets clairsemés ; le tour du soleil reste net
+        const pli = F(X * 0.17 + 0.11, Y * 0.17 + 0.47) - 0.5, u = X * 0.878 + Y * 0.479 + pli * 1.1, v = Y * 0.878 - X * 0.479, paquet = lisse(0.5, 0.66, F(X * 0.09 + 0.31, Y * 0.09 + 0.63));
+        const a = paquet > 0 ? paquet * voileY * lisse(0.46, 0.8, F(u * 0.85, v * 0.2)) * (1 - Math.exp(-(da * da + (e - eS) * (e - eS)) / 0.06)) : 0;
+        R += (250 - R) * a; G += (250 - G) * a; B += (248 - B) * a;
+        // banc lointain : bosses douces le long de l'horizon (bruit périodique en azimut), dessus flou
+        const bosse = F(az * 0.4775, 0.3), haut = 0.04 + 0.05 * bosse + 0.012 * F(az * 1.7507, 0.7), a2 = bancY * (1 - lisse(haut * 0.45, haut, ef)) * lisse(0.4, 0.62, bosse) * 0.6;
+        px[i] = R + (246 - R) * a2; px[i + 1] = G + (243 - G) * a2; px[i + 2] = B + (236 - B) * a2; px[i + 3] = 255;
       }
     }
     gp.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(pt, 0, 0, W, H); pt.width = pt.height = 0;
-    g.fillStyle = '#d2dbe0'; g.fillRect(0, H - 1, W, 1);
+    g.fillStyle = '#d9dcd6'; g.fillRect(0, H - 1, W, 1);
     // Soleil : disque net et halo chaud serré, là où sont les ombres (mesures en demi-pixels de la toile)
     const su = 0.064 * w, sv = h * (1 - eS / (Math.PI / 2)); g.scale(2, 2);
     for (const dx of [0, w]) {

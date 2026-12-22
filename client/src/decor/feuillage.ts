@@ -1,67 +1,112 @@
-// Feuillage des arbres d'alignement (T80). Une couronne est un amas de lobes ; chaque lobe a un cœur opaque (qui masque ce qui est
-// derrière lui, sans rien coûter au remplissage) et un « halo » : une couronne de feuilles tournée vers la caméra, à alpha testé,
-// dont seul le pourtour dépasse du cœur. Le contour est donc déchiqueté et troué de ciel, l'intérieur reste opaque.
+// Feuillage des arbres d'alignement (T80). Les marronniers taillés des jardins forment une voûte continue à dessous droit : la
+// couronne est un coussin (dessous plat à 4,5 m, flancs presque droits, dessus bombé) dont les voisines se recouvrent. Trois
+// matières : un cœur opaque bosselé (il masque ce qui est derrière lui sans rien coûter au remplissage), des touffes opaques en
+// bosses tournées vers la caméra, qui cassent le contour des arbres lointains sans alpha, et, de près seulement, des cartes de
+// feuilles à alpha testé posées sur la surface (contour troué de ciel, feuilles qui mordent sur le cœur).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SH } from '../soleil';
 import { VENT, ventBloc } from '../saison';
 import { rng } from './outils';
 
-type Lobe = [x: number, y: number, z: number, R: number];
-/** Près (≤ 36 m) : 8 lobes, chacun son cœur (20 triangles) et son halo en anneau (16). Même encombrement qu'avant (4,5 à 12,5 m). */
-const PRES: Lobe[] = [[0.2, 10.0, 0, 2.5], [2.4, 7.9, 0.8, 2.5], [-2.2, 8.2, 1.4, 2.4], [-0.8, 7.6, -2.5, 2.5], [1.5, 8.5, -1.9, 2.2], [-2.7, 6.5, -0.7, 1.8], [2.3, 6.3, -1.3, 1.8], [0.3, 6.5, 2.5, 1.9]];
-/** Loin : un seul cœur (20 triangles) et 3 halos pleins (6 triangles chacun) : le sommet et deux flancs opposés (4 halos coûtaient
- *  un quart de remplissage en plus pour un contour à peine plus bosselé). */
-const LOIN: Lobe[] = [[0.1, 9.6, 0, 3.0], [2.1, 7.3, 1.3, 3.1], [-2.3, 7.5, -0.9, 3.1]];
-const COEUR_LOIN: Lobe[] = [[0, 8.0, 0, 3.9]];
-const CENTRE = 7.4, HALO = 1.3, TROU = 0.64;   // hauteur du centre de la couronne ; rayons extérieur et intérieur du halo, en rayons de lobe
+type V3 = [number, number, number];
+/** Position du joueur dans le monde (x, z), posée à chaque image : le fondu des cartes de feuilles se règle sur la distance
+ *  joueur → arbre, celle qui décide aussi du niveau de détail (`arbres.ts`). */
+export const JOUEUR = { value: new THREE.Vector2(1e6, 1e6) };
+/** m : distances joueur → arbre entre lesquelles les cartes de feuilles rétrécissent et les touffes opaques poussent ; au-delà,
+ *  le niveau détaillé et le niveau lointain dessinent exactement la même chose (le changement de niveau ne se voit pas). */
+export const FONDU = [26, 34] as const;
+/** Hauteur du dessous de la couronne dans le repère de l'arbre ; sommet ; profil (hauteur, rayon) du coussin. */
+export const BAS = 4.5;
+/** Hauteur du monde où est posé le repère du feuillage d'un arbre d'échelle `sc` : le dessous des couronnes adultes est à la même
+ *  hauteur (4,5 m) quelle que soit leur taille, comme une voûte taillée ; les jeunes arbres (échelle < 0,8) restent plus bas.
+ *  Partagé avec les ombres cuites (`sol-texture.ts`, `sol-vie.ts`), qui placent la couronne à `piedFeuillage(sc) + 8 sc`. */
+export const piedFeuillage = (sc: number): number => sc < 0.8 ? BAS * 0.25 * sc : BAS * (1 - sc);
+const HAUT = 11.5, ANN: [number, number][] = [[BAS, 3.3], [6.2, 4.3], [9.8, 3.2], [HAUT, 0]];
 const h3 = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
-/** Teinte d'un point du feuillage (linéaire) : dessous de la couronne et dessous de chaque lobe sombres, sommets clairs. */
-function teinte(y: number, dyLobe: number, ton: number): [number, number, number] {
-  const t = Math.min(1, Math.max(0, (y - 4.8) / 6.4)), l = Math.min(1, Math.max(0, (dyLobe + 0.7) / 1.3));
-  const k = (0.6 + 0.4 * t * (2 - t)) * (0.6 + 0.4 * l * l * (3 - 2 * l)) * ton;
-  return [0.2 * k, 0.31 * k, 0.07 * k];
+function rayon(y: number): number {
+  let k = 0; while (k < 2 && ANN[k + 1][0] < y) k++;
+  const [y0, r0] = ANN[k], [y1, r1] = ANN[k + 1]; return r0 + (r1 - r0) * Math.min(1, Math.max(0, (y - y0) / (y1 - y0)));
 }
-const ton = (li: number) => 0.86 + 0.26 * h3(li, 1, 2);
-
-/** Cœurs opaques : un icosaèdre bosselé par lobe (20 triangles), normales mêlées entre le lobe et la couronne entière. */
-export function coeurs(loin = false): THREE.BufferGeometry {
-  const c0 = new THREE.Vector3(0, CENTRE, 0), v = new THREE.Vector3(), nl = new THREE.Vector3(), nc = new THREE.Vector3();
-  return mergeGeometries((loin ? COEUR_LOIN : PRES).map(([cx, cy, cz, R], li) => {
-    const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i); nl.copy(v).normalize();
-      // bosses : le même déplacement pour les sommets confondus (positions arrondies), sinon le volume s'ouvrirait
-      const k = 0.9 * (1 - 0.12 * h3(Math.round(v.x * 50) + li * 7, Math.round(v.y * 50), Math.round(v.z * 50)));
-      const dy = v.y * k; v.multiplyScalar(R * k); if (loin) v.y *= 0.92;
-      v.x += cx; v.y += cy; v.z += cz; p.setXYZ(i, v.x, v.y, v.z);
-      nc.copy(v).sub(c0).normalize(); nl.lerp(nc, 0.4).normalize(); n.setXYZ(i, nl.x, nl.y, nl.z);
-      col.set(teinte(v.y, loin ? (v.y - 8) / 3.4 : dy, loin ? 1 : ton(li)), i * 3);
-      uv.setXY(i, uv.getX(i) * R * 0.9, uv.getY(i) * R * 0.5);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
-  }))!;
+/** Normale de la couronne entière (ellipsoïde) en un point : un seul côté au soleil et un seul à l'ombre par arbre. */
+function nrm(x: number, y: number, z: number): V3 { const a = x / 18.5, b = (y - 7.2) / 13, c = z / 18.5, l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l]; }
+/** Teinte d'un point du feuillage (linéaire) : dessous de la couronne sombre, dessus clair. */
+function teinte(y: number, ton: number): V3 {
+  const t = Math.min(1, Math.max(0, (y - 4.6) / 6.6)), k = (0.62 + 0.38 * t * (2 - t)) * ton;
+  return [0.235 * k, 0.35 * k, 0.085 * k];
 }
+/** Touffes opaques : des bosses à cinq sommets (base enfouie dans le cœur, dessus irrégulier) posées sur le contour de la
+ *  couronne telle que la caméra la voit : le vertex shader les place dans le plan vertical qui passe par l'axe de l'arbre, face
+ *  à la caméra. Neuf bosses qui se recouvrent font tout le contour, d'où qu'on regarde, sans alpha. `position` : (écart à
+ *  l'axe, hauteur, 0) ; `normal` : (vers l'extérieur, vers le haut, 0) ; tailles ci-dessous, du flanc droit au flanc gauche. */
+const TOUFFES = [1.5, 1.8, 1.4, 1.9, 1.6, 1.8, 1.5, 1.9, 1.3];
+const BOSSE = [[-0.9, -0.4], [0.9, -0.4], [1.05, 0.4], [0.2, 0.95], [-0.72, 0.68]];
+const NC = 20, RENTRE = 0.84;
 
-/** Halos : par lobe, un octogone tourné vers la caméra par le vertex shader (anneau de 16 triangles près, le cœur du lobe en
- *  bouche le trou ; plein de 6 triangles loin). `position` : le centre du lobe pour tous ses sommets ; `normal` détourné :
- *  (écart à droite, écart en haut, rayon du lobe), en mètres. */
-export function halos(loin = false): THREE.BufferGeometry {
-  const N = 8, pos: number[] = [], off: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
-  (loin ? LOIN : PRES).forEach(([cx, cy, cz, R], li) => {
-    const b = pos.length / 3, rot = h3(li, 5, loin ? 3 : 0) * 6.283, tr = h3(li, 9, 4) * 6.283, mir = h3(li, 2, 8) < 0.5 ? -1 : 1;
-    for (const rad of loin ? [HALO] : [TROU, HALO]) for (let i = 0; i < N; i++) {
-      const a = i / N * Math.PI * 2, ox = Math.cos(a + rot) * rad * R, oy = Math.sin(a + rot) * rad * R;
-      pos.push(cx, cy, cz); off.push(ox, oy, R); col.push(...teinte(cy + oy, oy / R, ton(li)));
-      uv.push(0.5 + 0.5 * rad / HALO * Math.cos(a + tr) * mir, 0.5 + 0.5 * rad / HALO * Math.sin(a + tr));
-    }
-    if (loin) for (let i = 1; i < N - 1; i++) idx.push(b, b + i, b + i + 1);
-    else for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(b + i, b + N + i, b + N + j, b + i, b + N + j, b + j); }
-  });
+/** Cœur opaque et touffes d'une couronne. Loin : 28 triangles (trois anneaux de 5 sommets et un sommet) et 9 touffes de 3 triangles
+ *  (27). Près : chaque triangle du cœur coupé en quatre (112), les milieux d'arête poussés en bosses ; `aB.xyz` garde leur place
+ *  sur le cœur lointain et le vertex shader y ramène le sommet avec la distance. `aB` : cœur → (place lointaine, ton des
+ *  bosses) ; touffe → (écart à droite, écart en haut, hauteur dans la bosse, −1). */
+export function couronne(pres: boolean): THREE.BufferGeometry {
+  const P: V3[] = [], T: number[][] = [[0, 1, 2], [0, 2, 3], [0, 3, 4]];
+  ANN.slice(0, 3).forEach(([y, r], k) => { for (let i = 0; i < 5; i++) { const a = (i + (k === 1 ? 0.5 : 0)) / 5 * 6.2832 + 0.3, q = 1 + (k ? 0.2 : 0.08) * (h3(k, i, 3) - 0.5);
+    P.push([Math.cos(a) * r * q, y + (k ? 0.7 * (h3(i, k, 7) - 0.5) : 0), Math.sin(a) * r * q]); } });
+  P.push([0.25, HAUT, -0.15]);
+  for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; T.push([i, j, 5 + i], [j, 5 + j, 5 + i], [5 + i, 5 + j, 10 + j], [5 + i, 10 + j, 10 + i], [10 + i, 10 + j, 15]); }
+  const far = P.map(p => [...p] as V3), ton = P.map(() => 1), col = P.map((p, i) => teinte(p[1], 0.88 + 0.24 * h3(i, 2, 5)));
+  let tris = T;
+  if (pres) {
+    // de près le cœur est rentré de 16 % vers l'axe (dessous à la même hauteur) : ce sont les cartes de feuilles qui font le contour
+    P.forEach(p => { p[0] *= RENTRE; p[2] *= RENTRE; p[1] = BAS + (p[1] - BAS) * 0.93; });
+    const mid = new Map<number, number>(); tris = [];
+    const m = (a: number, b: number) => { const key = Math.min(a, b) * 64 + Math.max(a, b); let i = mid.get(key);
+      if (i === undefined) { const A = far[a], B = far[b], f: V3 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2], n = nrm(...f), bas = a < 5 && b < 5, u = h3(key, 4, 1), e = bas ? 0 : 0.7 * u - 0.2;
+        i = P.length; P.push([f[0] * RENTRE + n[0] * e, BAS + (f[1] - BAS) * 0.93 + n[1] * e * 0.6, f[2] * RENTRE + n[2] * e]); far.push(f); ton.push(bas ? 1 : 0.86 + 0.28 * u);
+        col.push([0, 1, 2].map(c => (col[a][c] + col[b][c]) / 2) as V3); mid.set(key, i); }
+      return i; };
+    for (const [a, b, c] of T) { const ab = m(a, b), bc = m(b, c), ca = m(c, a); tris.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]); }
+  }
+  const pos: number[] = [], nor: number[] = [], cl: number[] = [], uv: number[] = [], aB: number[] = [], idx: number[] = [];
+  // Sommets non partagés : chaque face lit la tuile de feuilles (6 m) à plat sur son axe dominant, sans étirement ni couture
+  // (les normales, elles, sont celles de la couronne : l'éclairage reste lisse). Faces tournées vers l'extérieur : le volume
+  // est presque convexe, le sens se lit sur le centre. Les quatre morceaux d'une face du cœur lointain gardent son plan.
+  for (const [a, b, c] of tris) { const A = far[a], B = far[b], C = far[c], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, dehors = nx * (A[0] + B[0] + C[0]) + ny * (A[1] + B[1] + C[1] - 22.5) + nz * (A[2] + B[2] + C[2]) > 0;
+    const axe = Math.abs(ny) >= Math.abs(nx) && Math.abs(ny) >= Math.abs(nz) ? 1 : Math.abs(nx) >= Math.abs(nz) ? 0 : 2;
+    for (const i of dehors ? [a, b, c] : [a, c, b]) { const f = far[i]; idx.push(pos.length / 3); pos.push(...P[i]); nor.push(...nrm(...P[i])); cl.push(...col[i]); aB.push(...f, ton[i]);
+      uv.push((axe === 0 ? f[2] : f[0]) / 6, (axe === 1 ? f[2] : f[1]) / 6); } }
+  // le long du profil (flanc droit, dôme, flanc gauche), à pas presque égaux, 0,35 m sous le contour
+  const cote = ANN.slice(1).map(([y, r], k) => Math.hypot(y - ANN[k][0], r - ANN[k][1])), demi = cote[0] + cote[1] + cote[2];
+  TOUFFES.forEach((s, i) => { let d = (i + 0.5 + 0.5 * (h3(i, 3, 9) - 0.5)) / TOUFFES.length * 2 * demi; const g = d > demi ? -1 : 1; if (g < 0) d = 2 * demi - d;
+    let k = 0; while (k < 2 && d > cote[k]) d -= cote[k++];
+    const t = d / cote[k], [y0, r0] = ANN[k], [y1, r1] = ANN[k + 1], nl = (y1 - y0) / cote[k], ny = (r0 - r1) / cote[k], y = y0 + (y1 - y0) * t - ny * 0.35, l = g * Math.max(0, r0 + (r1 - r0) * t - nl * 0.35);
+    const c: V3 = [l, y, 0], n: V3 = [g * nl, ny, 0], tn = 0.85 + 0.3 * h3(i, 6, 2), u0 = l / 6, v0 = y / 6;
+    const b = pos.length / 3, mir = i % 2 ? -1 : 1; idx.push(b, b + 1, b + 2, b, b + 2, b + 3, b, b + 3, b + 4);
+    // une touffe sur deux en miroir (ordre des sommets inversé, pour garder la face du bon côté)
+    for (const [ex, ey] of mir < 0 ? [...BOSSE].reverse() : BOSSE) { pos.push(...c); nor.push(...n); cl.push(...teinte(y, tn * (ey > 0 ? 1.12 : 0.92)));
+      uv.push(u0 + ex * mir * s / 6, v0 + ey * s / 6); aB.push((ex * mir * ny + ey * g * nl) * s, (ey * ny - ex * mir * g * nl) * s, ey, -1); } });
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(off, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx); return g;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aB', new THREE.Float32BufferAttribute(aB, 4)); g.setIndex(idx); return g;
+}
+
+/** Cartes de feuilles (près seulement) : des hexagones (4 triangles) tournés vers la caméra par le vertex shader, centrés un peu
+ *  sous la surface de la couronne, en spirale du sommet vers le dessous. Vue de face, une carte reste donc cachée derrière le
+ *  cœur ; de biais elle mord sur lui ; sur le contour elle dépasse. `position` : le centre de la carte pour ses six sommets ;
+ *  `normal` : la normale de la couronne là ; `aB.xy` : écart à droite et en haut, en mètres. */
+export function cartes(): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], cl: number[] = [], uv: number[] = [], aB: number[] = [], idx: number[] = [];
+  for (let i = 0; i < NC; i++) {
+    const y = 11.0 - 6.0 * Math.pow((i + 0.5) / NC, 0.85), a = i * 2.39996, r = Math.max(0.3, rayon(y) * RENTRE - 0.15), c: V3 = [Math.cos(a) * r, BAS + (y - BAS) * 0.93, Math.sin(a) * r], n = nrm(...c);
+    const R = 1.85 + 0.45 * h3(i, 5, 1), rot = h3(i, 5, 3) * 6.283, tr = h3(i, 9, 4) * 6.283, b = pos.length / 3, tn = 0.8 + 0.42 * h3(i, 1, 2);
+    for (let k = 0; k < 6; k++) { const t = k / 6 * 6.2832, ox = Math.cos(t + rot) * R, oy = Math.sin(t + rot) * R;
+      pos.push(...c); nor.push(...n); cl.push(...teinte(y, tn * (0.98 + 0.2 * oy / R))); uv.push(0.5 + 0.5 * Math.cos(t + tr), 0.5 + 0.5 * Math.sin(t + tr)); aB.push(ox, oy, 0, 0); }
+    for (let k = 1; k < 5; k++) idx.push(b, b + k, b + k + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aB', new THREE.Float32BufferAttribute(aB, 4)); g.setIndex(idx); return g;
 }
 
 /** Texture du feuillage (512 px, RGBA). Couleur, répétable : petites feuilles claires, moyennes et sombres sur des creux d'ombre
@@ -72,13 +117,13 @@ export function texFeuilles(): THREE.DataTexture {
   const S = 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c.getContext('2d', { willReadFrequently: true })!; };
   const feuille = (g: CanvasRenderingContext2D, x: number, y: number, a: number, L: number) => {
     g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(0, -L * 0.62, L, 0); g.quadraticCurveTo(0, L * 0.62, -L, 0); g.fill(); g.restore(); };
-  const c = mk(), r = rng(93); c.fillStyle = '#5a644c'; c.fillRect(0, 0, S, S);
+  const c = mk(), r = rng(93); c.fillStyle = '#4c573d'; c.fillRect(0, 0, S, S);
   for (let i = 0; i < 2600; i++) { const x = r() * S, y = r() * S, a = r() * 6.283, L = 5 + r() * 4, k = r(), m = 0.5 + 0.5 * Math.sin(x * 0.0245 + 1.3) * Math.sin(y * 0.0368 + 0.4);
     // masses : des plages de ~1 m où les feuilles claires dominent, d'autres où l'ombre gagne
-    c.fillStyle = k < 0.12 + 0.22 * m ? '#e4e9c6' : k < 0.72 ? '#b6c29c' : '#77845f';
+    c.fillStyle = k < 0.04 + 0.2 * m ? '#d2dab0' : k < 0.55 + 0.2 * m ? '#aab890' : '#6f7c58';
     for (const dx of x < 12 ? [0, S] : x > S - 12 ? [0, -S] : [0]) for (const dy of y < 12 ? [0, S] : y > S - 12 ? [0, -S] : [0]) feuille(c, x + dx, y + dy, a, L); }
   const m = mk(), q = rng(41), ph = [q() * 6.3, q() * 6.3, q() * 6.3];
-  const bord = (a: number) => S / 2 * (0.66 + 0.07 * Math.sin(a * 2 + ph[0]) + 0.06 * Math.sin(a * 3 + ph[1]) + 0.04 * Math.sin(a * 5 + ph[2])) / HALO * 1.38;
+  const bord = (a: number) => S / 2 * (0.66 + 0.07 * Math.sin(a * 2 + ph[0]) + 0.06 * Math.sin(a * 3 + ph[1]) + 0.04 * Math.sin(a * 5 + ph[2])) * 1.0615;
   m.fillStyle = '#000'; m.fillRect(0, 0, S, S); m.fillStyle = '#fff';
   m.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * 6.283, b = bord(a) * 0.93; m.lineTo(S / 2 + Math.cos(a) * b, S / 2 + Math.sin(a) * b); } m.fill();
   // feuilles du bord : serrées sur le contour, quelques rameaux qui s'en échappent
@@ -94,57 +139,55 @@ export function texFeuilles(): THREE.DataTexture {
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-/** Matériaux du feuillage : celui des cœurs (opaque) et celui des halos, tous deux éclairés par sommet (le soleil ne bouge pas :
- *  soleil et ciel de `ciel.ts` recalculés dans le vertex shader, comme le ferait un matériau Lambert, puis un fragment réduit à
- *  texture × couleur ; c'est ce qui paie le remplissage des halos). Le vertex shader des halos pose chaque sommet dans le plan qui
- *  passe par le centre de son lobe face à la caméra (repère tiré de la direction lobe → caméra : tourner la caméra sur place ne
- *  bouge rien), lui donne la normale de la boule du lobe vue de face (le halo s'éclaire comme le cœur qu'il prolonge), puis applique le
- *  vent de T49. `ht` : lumière qui traverse les feuilles du pourtour de la couronne (pas celui de chaque lobe : des anneaux
- *  clairs se dessinaient), forte à contre-jour. Alpha testé avec « alpha to coverage » : le bord est lissé par le MSAA du
- *  contexte, sans tri ni mélange. */
-export function matFeuillage(): { coeur: THREE.MeshBasicMaterial; halo: THREE.MeshBasicMaterial } {
+/** Matériaux du feuillage : l'opaque (cœur et touffes) et celui des cartes de feuilles, tous deux éclairés par sommet (le soleil
+ *  ne bouge pas : soleil et ciel de `ciel.ts` recalculés dans le vertex shader, puis un fragment réduit à texture × couleur).
+ *  `hf` : 0 près du joueur, 1 au-delà de `FONDU`, par arbre. Opaque : le cœur détaillé rejoint le cœur lointain et les touffes
+ *  poussent avec `hf`, sur le contour vu de la caméra. Cartes : même plan, rétrécies avec `hf`, repliées quand leur côté de la couronne
+ *  tourne le dos à la caméra ou lui fait face (seuls le contour et les biais paient des fragments tramés ; de face, un
+ *  petit disque de feuilles se lisait sur le cœur). Alpha testé avec « alpha to coverage » : le bord est lissé par
+ *  le MSAA du contexte, sans tri ni mélange. */
+export function matFeuillage(): { opaque: THREE.MeshBasicMaterial; carte: THREE.MeshBasicMaterial } {
   const map = texFeuilles(), f = (v: number) => v.toFixed(4);
   const n = Math.hypot(SH.dx * SH.k, 1, SH.dy * SH.k), sol = `vec3( ${f(-SH.dx * SH.k / n)}, ${f(1 / n)}, ${f(SH.dy * SH.k / n)} )`;
   // soleil #ffe9c8 × 2,7 et hémisphère #d0dcf2 / #a8946e × 0,5 (linéaire), divisés par π : les valeurs de `ciel.ts`
-  // une feuille laisse passer la lumière : la face tournée à l'opposé du soleil en reçoit un tiers, jaunie (sinon le contre-jour est noir)
-  const lum = (nm: string) => `( vec3( 0.8594, 0.6996, 0.4968 ) * max( dot( ${nm}, ${sol} ), 0.0 ) + vec3( 0.30, 0.26, 0.10 ) * max( -dot( ${nm}, ${sol} ), 0.0 ) + mix( vec3( 0.0624, 0.0471, 0.0248 ), vec3( 0.1004, 0.1140, 0.1413 ), 0.5 + 0.5 * ${nm}.y ) )`;
-  const coeur = new THREE.MeshBasicMaterial({ map, vertexColors: true });
-  coeur.onBeforeCompile = sh => {
-    sh.uniforms.uVent = VENT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent;')
-      .replace('#include <project_vertex>', `#include <project_vertex>
-	vec3 hn = normal;
+  // une feuille laisse passer la lumière : la face tournée à l'opposé du soleil en reçoit une part, jaunie (sinon le contre-jour est noir)
+  // et le feuillage se renvoie la lumière d'une feuille à l'autre : l'appoint du ciel et du sol y compte double (à contre-jour
+  // les arbres étaient des masses presque noires)
+  const lum = (nm: string) => `( vec3( 0.8594, 0.6996, 0.4968 ) * max( dot( ${nm}, ${sol} ), 0.0 ) + vec3( 0.50, 0.47, 0.15 ) * max( -dot( ${nm}, ${sol} ), 0.0 ) + mix( vec3( 0.21, 0.19, 0.095 ), vec3( 0.27, 0.30, 0.31 ), 0.5 + 0.5 * ${nm}.y ) )`;
+  const tete = `
+	vec2 hj = vec2( 0.0 ); float hs = 1.0; mat4 hm = modelMatrix;
 	#ifdef USE_INSTANCING
-	  hn = mat3( instanceMatrix ) * hn;
+	  hm = modelMatrix * instanceMatrix; hs = length( instanceMatrix[1].xyz ); hj = instanceMatrix[3].xz;
 	#endif
-	hn = normalize( hn ); vColor.rgb *= ${lum('hn')};
-` + ventBloc(4.6, 8, 0.42, 0.07, 0.12, 1, 0.02));
+	float hf = smoothstep( ${f(FONDU[0])}, ${f(FONDU[1])}, distance( hj, uJoueur ) );
+	vec3 hn = normalize( mat3( hm ) * normal );`;
+  const pose = (m: THREE.MeshBasicMaterial, cle: string, corps: string) => {
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; attribute vec4 aB;')
+        .replace('#include <project_vertex>', tete + corps + `
+	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
+` + ventBloc(BAS + 0.1, 7, 0.42, 0.07, 0.12, 1, 0.02));
+    };
+    m.customProgramCacheKey = () => cle; return m;
   };
-  coeur.customProgramCacheKey = () => 't80-coeurs';
-  const halo = new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true });
-  halo.onBeforeCompile = sh => {
-    sh.uniforms.uVent = VENT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent;')
-      .replace('#include <project_vertex>', `
-	vec4 hc = vec4( position, 1.0 ); vec3 hk3 = position - vec3( 0.0, ${f(CENTRE)}, 0.0 ); float hs = 1.0, ha = 0.0;
-	#ifdef USE_INSTANCING
-	  hc = instanceMatrix * hc; hk3 = mat3( instanceMatrix ) * hk3; hs = length( instanceMatrix[1].xyz );
-	  ha = fract( sin( dot( instanceMatrix[3].xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) * 6.2832;
-	#endif
-	vec3 hw = ( modelMatrix * hc ).xyz, hv = normalize( cameraPosition - hw );
+  const opaque = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true }), 't80-opaque', `
+	vec3 hw = ( hm * vec4( aB.w < 0.0 ? vec3( 0.0, position.y, 0.0 ) : mix( position, aB.xyz, hf ), 1.0 ) ).xyz, hv = normalize( cameraPosition - hw );
+	float ht = 0.0;
+	if ( aB.w < 0.0 ) {
+	  vec3 hr = normalize( vec3( hv.z, 0.0, -hv.x ) ), hu = cross( hv, hr );
+	  hw += hr * ( ( position.x + aB.x * hf ) * hs ) + hu * ( aB.y * hf * hs );
+	  hn = normalize( hr * normal.x + vec3( 0.0, normal.y * 0.7, 0.0 ) + hv * 0.9 );
+	  float hb = max( 0.0, dot( -hv, ${sol} ) ); ht = clamp( aB.z, 0.0, 1.0 ) * ( 0.04 + 0.34 * hb * hb );
+	} else vColor.rgb *= mix( aB.w, 1.0, hf );
+	vColor.rgb *= ${lum('hn')} + ht * vec3( 1.15, 1.05, 0.5 );`);
+  const carte = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true }), 't80-cartes', `
+	vec3 hw = ( hm * vec4( position, 1.0 ) ).xyz, hv = normalize( cameraPosition - hw );
 	vec3 hr = normalize( vec3( hv.z, 0.0, -hv.x ) ), hu = cross( hv, hr );
-	vec2 ho = vec2( cos( ha ) * normal.x - sin( ha ) * normal.y, sin( ha ) * normal.x + cos( ha ) * normal.y );
-	vec3 hd = ( hr * ho.x + hu * ho.y ) / normal.z;
-	float hq = length( ho ) / normal.z;
-	vec3 hp = position + vec3( ho.x, ho.y, 0.0 );
-	vec4 mvPosition = viewMatrix * vec4( hw + hd * normal.z * hs + hv * ( fract( position.y * 7.31 ) - 0.5 ) * 0.3, 1.0 );
-	vec3 hn = normalize( mix( normalize( hd / max( hq, 1.0 ) + hv * sqrt( max( 0.0, 1.0 - hq * hq ) ) ), normalize( hk3 ), 0.4 ) ), hx = hk3 - hv * dot( hk3, hv );
-	float hb = max( 0.0, dot( -hv, ${sol} ) );
-	float ht = smoothstep( 0.85, 1.3, hq ) * smoothstep( 0.0, 0.8, dot( normalize( hd ), normalize( hx + hd * 0.6 ) ) ) * ( 0.15 + 0.6 * hb * hb );
-	vColor.rgb *= ${lum('hn')} + ht * vec3( 1.15, 1.05, 0.5 );
-	gl_Position = projectionMatrix * mvPosition;
-` + ventBloc(4.6, 8, 0.42, 0.07, 0.12, 1, 0, 'hp'));
-  };
-  halo.customProgramCacheKey = () => 't80-halos';
-  return { coeur, halo };
+	float hq = dot( hn, hv ), hb = max( 0.0, dot( -hv, ${sol} ) );
+	vec3 hd = hr * aB.x + hu * aB.y;
+	hw += hd * ( ( 1.0 - hf ) * smoothstep( -0.4, -0.1, hq ) * ( 1.0 - smoothstep( 0.35, 0.85, hq ) ) * hs );
+	hn = normalize( hn + hd * 0.18 );
+	vColor.rgb *= ${lum('hn')} + smoothstep( 0.2, 1.0, 1.0 - hq ) * smoothstep( -0.3, 0.6, hn.y ) * ( 0.04 + 0.34 * hb * hb ) * vec3( 1.15, 1.05, 0.5 );`);
+  return { opaque, carte };
 }

@@ -1,14 +1,20 @@
-// T80 (preuve) : arbres feuillus et ciel. Trois vues de jeu au format du téléphone du propriétaire (667 × 297, dpr 2) : départ,
-// bord des jardins, rue avec la ligne d'arbres au loin. Budgets des arbres (triangles, draw calls) contre une page de référence,
-// couches de feuilles par pixel (le remplissage que SwiftShader ne chronomètre pas comme un iPhone), marge du changement de niveau.
-// Usage : node test/t80.mjs [--base=<index.html absolu de référence>]      (captures et planche avant/après dans qa/t80/)
+// T80 : arbres feuillus et ciel. Cinq vues de jeu au format du téléphone du propriétaire (667 × 297, dpr 2) : départ, bord des
+// jardins, rue avec la ligne d'arbres au loin, contre-jour vers l'ouest, vers la Seine. Même joueur des deux côtés (profil 0, même couleur).
+// Budgets des arbres (triangles, draw calls) contre une page de référence ; couches de feuilles à alpha testé par pixel (le
+// remplissage que SwiftShader ne chronomètre pas comme un iPhone) : aucune sur les arbres lointains ; changement de niveau
+// image par image, à l'aller et au retour ; côtés à l'ombre pas plus bleus que la référence.
+// Usage : node test/t80.mjs [--base=<index.html absolu de référence>] [--ciel=<photo de ciel 2048 × 512, hémisphère du haut>]
+//   (captures dans qa/t80/ ; avec --base : planche avant/après ; avec --ciel : la même vue avec ce ciel, pour comparer)
+// Contrôles : 6 sans --base, 18 avec.
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const base = process.argv.find(a => a.startsWith('--base='))?.slice(7);
-const VUES = { start: [24.5, -45, 2.3], garden: [-90, 62, 2.9], street: [-34, 30, 2.4] };
-const TITRES = { start: 'Start', garden: 'Garden edge', street: 'Street, tree line far away' };
+const arg = n => process.argv.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3);
+const base = arg('base'), photo = arg('ciel');
+const VUES = { start: [24.5, -45, 2.3], garden: [-90, 62, 2.9], street: [-34, 30, 2.4], west: [-66, -4, 3.08], south: [2, -120, -1.5708] };
+const TITRES = { start: 'Start', garden: 'Garden edge', street: 'Street, tree line far away', west: 'Looking west, into the sun', south: 'Towards the river' };
+const GRILLE = [-103, 70, 3.0];
 const dir = path.join(process.cwd(), '..', 'qa', 't80'); fs.mkdirSync(dir, { recursive: true });
 const b = await lancer(), erreurs = [];
 let rate = 0;
@@ -19,28 +25,37 @@ async function ouvrir(f) {
   p.on('pageerror', e => erreurs.push(String(e)));
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(4000);
   await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
-  await p.evaluate(() => { window.__t = 1e6;
-    window.__vue = ([x, y, h]) => { const g = window.__game; g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); let r;
-      for (let i = 0; i < 40; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } g.render(); r = g.render();
+  await p.evaluate(() => { window.__t = 1e6; window.__game.setProfile(0); window.__game.setColor(0x4477aa);
+    window.__pose = ([x, y, h], pas = 40) => { const g = window.__game; g.setWalker({ x, y, h, vx: 0, vy: 0 }, h);
+      for (let i = 0; i < pas; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } g.render(); return g.render(); };
+    window.__vue = v => { const g = window.__game, r = window.__pose(v);
       let arbres = 0; g.scene.traverse(o => { if (/^t(36|80)-/.test(o.name) && o.isInstancedMesh) arbres += o.count * (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
-      return { appels: r.calls, triangles: r.triangles, arbres }; }; });
+      return { appels: r.calls, triangles: r.triangles, arbres }; };
+    // moyenne (r, v, b) d'un rectangle de l'image, en fractions de l'écran
+    window.__zone = (x0, y0, x1, y1) => { const gl = document.querySelector('canvas').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+      const x = Math.round(x0 * W), y = Math.round((1 - y1) * H), w = Math.round((x1 - x0) * W), h = Math.round((y1 - y0) * H), px = new Uint8Array(w * h * 4);
+      window.__game.render(); gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const s = [0, 0, 0]; for (let i = 0; i < px.length; i += 4) { s[0] += px[i]; s[1] += px[i + 1]; s[2] += px[i + 2]; } return s.map(v => v / (w * h)); }; });
   return p;
 }
+// Côtés à l'ombre, à contre-jour (vue « west ») : le dos du joueur et la face est du socle de la statue de gauche
+const OMBRES = { joueur: ['west', [0.485, 0.54, 0.515, 0.62]], socle: ['west', [0.37, 0.30, 0.40, 0.37]] };
 async function vues(p, nom) {
-  const r = {};
+  const r = { ombre: {} };
   for (const [n, v] of Object.entries(VUES)) { r[n] = await p.evaluate(v => window.__vue(v), v); await p.screenshot({ path: path.join(dir, `${nom}-${n}.jpg`), type: 'jpeg', quality: 90 });
+    for (const [o, [vue, z]] of Object.entries(OMBRES)) if (vue === n) r.ombre[o] = await p.evaluate(z => window.__zone(...z), z);
     console.log(`  ${nom} ${n} : ${r[n].appels} draw calls, ${r[n].triangles} triangles, dont arbres ${r[n].arbres}`); }
   return r;
 }
 
 const P = await ouvrir(path.join(process.cwd(), 'dist', 'index.html')), apres = await vues(P, 'apres');
 
-// Couches de feuilles par pixel, vue du bord des jardins. Tout le reste de la scène n'écrit que la profondeur ; les halos sont
-// additionnés (16/255 par couche : couleur saturée à 1, multipliée par la constante du mélange) sans écrire la profondeur. « tramées » : tous les fragments de halo qui passent le test de
-// profondeur contre l'opaque (ce qu'une puce à rendu différé par tuiles doit exécuter, alpha rejeté ou non) ; « feuilles » : ceux
-// que l'alpha garde.
-const couches = await P.evaluate(v => {
-  const g = window.__game, sc = g.scene, hal = sc.getObjectByName('t80-halos').material, mats = new Set();
+// Couches de feuilles par pixel. Tout le reste de la scène n'écrit que la profondeur ; les cartes de feuilles sont additionnées
+// (16/255 par couche : couleur saturée à 1, multipliée par la constante du mélange) sans écrire la profondeur. « tramées » : tous
+// les fragments de carte qui passent le test de profondeur contre l'opaque (ce qu'une puce à rendu différé par tuiles doit
+// exécuter, alpha rejeté ou non) ; « feuilles » : ceux que l'alpha garde.
+const couches = v => P.evaluate(v => {
+  const g = window.__game, sc = g.scene, hal = sc.getObjectByName('t80-cartes').material, mats = new Set();
   window.__vue(v);
   sc.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m !== hal) mats.add(m); });
   const avant = [...mats].map(m => m.colorWrite); for (const m of mats) m.colorWrite = false;
@@ -57,19 +72,50 @@ const couches = await P.evaluate(v => {
   Object.assign(hal, { blending: 1, depthWrite: true, toneMapped: true, fog: true, alphaToCoverage: true, map: garde.map, alphaTest: garde.alphaTest });
   hal.color.setRGB(1, 1, 1); hal.needsUpdate = true; [...mats].forEach((m, i) => { m.colorWrite = avant[i]; }); g.render();
   return out;
-}, VUES.garden);
-const pc = v => (v * 100).toFixed(0) + ' %', c2 = v => v.toFixed(2);
-for (const [n, c] of Object.entries(couches)) console.log(`  couches ${n} (jardin) : ${c2(c.ecran)} par pixel d'écran ; ${pc(c.touches)} de l'écran touché, ${c2(c.surTouches)} en moyenne là, ${c.max.toFixed(1)} au plus`);
-ok(couches.tramees.ecran > 0.05 && couches.feuilles.ecran > 0.02 && couches.feuilles.ecran < couches.tramees.ecran, 'la mesure des couches voit des halos, et moins de feuilles que de fragments tramés');
+}, v);
+const pc = v => (v * 100).toFixed(0) + ' %', c2 = v => v.toFixed(2), C = {};
+for (const [lieu, v] of [['départ', VUES.start], ['jardin', VUES.garden], ['grille', GRILLE]]) { C[lieu] = await couches(v);
+  for (const [n, c] of Object.entries(C[lieu])) console.log(`  couches ${n} (${lieu}) : ${c2(c.ecran)} par pixel d'écran ; ${pc(c.touches)} de l'écran touché, ${c2(c.surTouches)} en moyenne là, ${c.max.toFixed(1)} au plus`); }
+ok(C.jardin.tramees.ecran > 0.05 && C.jardin.feuilles.ecran > 0.02 && C.jardin.feuilles.ecran < C.jardin.tramees.ecran, 'la mesure des couches voit des cartes de feuilles au bord des jardins, et moins de feuilles que de fragments tramés');
+ok(C['départ'].tramees.max === 0, `au départ, où tous les arbres sont lointains, aucun fragment à alpha testé n'est dessiné (${C['départ'].tramees.max.toFixed(1)} couche au plus)`);
 
-// Marge du changement de niveau : dix allers-retours de 0,2 m autour du seuil d'un arbre ne changent pas le nombre d'arbres détaillés.
-const marge = await P.evaluate(() => { const g = window.__game, n = () => g.scene.getObjectByName('t80-halos').count, pose = x => { g.setWalker({ x, y: 62, h: 3, vx: 0, vy: 0 }, 3); g.step(1); g.render(); return n(); };
-  const loin = pose(-40), pres = pose(-90); let seuil = null, prec = loin;
-  for (let x = -40; x >= -90 && seuil === null; x -= 4.2) { const c = pose(x); if (c !== prec) seuil = x; prec = c; }
-  const vus = new Set(); for (let i = 0; i < 10; i++) { vus.add(pose(seuil - 0.2)); vus.add(pose(seuil + 0.2)); }
-  return { loin, pres, seuil, vus: [...vus] }; });
-ok(marge.pres > marge.loin && marge.seuil !== null, `des arbres passent au niveau détaillé en approchant des jardins (${marge.loin} → ${marge.pres}, premier changement vers x = ${marge.seuil})`);
-ok(marge.vus.length === 1, `± 0,2 m autour de ce point : le nombre d'arbres détaillés ne bouge pas (${marge.vus.join(', ')})`);
+// Changement de niveau, à l'aller vers les jardins puis au retour. Les arbres sont réaffectés quand le joueur s'est déplacé de
+// 4 m : la même image (même place, même horloge du vent) est rendue juste avant et juste après une réaffectation. Ce que le changement de niveau
+// modifie à l'écran (vert, 42 % hauts de l'image : les arbres) est comparé à ce qui bouge de toute façon entre deux rendus de
+// la même pose pris au même intervalle (vent, passants) : seuil tiré de la scène, pas d'un nombre posé.
+const SEUIL = 4;
+async function marche(p, nom) {
+  await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 667; c.height = 297; const k = c.getContext('2d', { willReadFrequently: true });
+    window.__img = x => { const g = window.__game; window.__pose([x, 62, 3.1], 30); g.clock(2e6); g.render(); g.render(); k.drawImage(document.querySelector('canvas'), 0, 0, 667, 297);
+      return { d: k.getImageData(0, 0, 667, 125).data, n: g.scene.getObjectByName('t36-couronnes').count }; };
+    window.__ecart = (a, b) => { let s = 0; for (let i = 1; i < a.length; i += 4) s += Math.abs(a[i] - b[i]); return s / (a.length / 4); };
+    // `sens` −1 : vers les jardins. Réaffectation en x ; image A à 3,5 m (encore l'ancien niveau) ; réaffectation à 4,6 m ;
+    // retour à 3,5 m sans réaffectation : image B, même place que A, nouveau niveau ; puis T (autre pose) et B2 (la même que B).
+    window.__bascule = (x, sens) => { window.__img(x); const A = window.__img(x + 3.5 * sens); window.__img(x + 4.6 * sens); const B = window.__img(x + 3.5 * sens); window.__img(x + 4.6 * sens); const B2 = window.__img(x + 3.5 * sens);
+      return { change: B.n - A.n, niveau: window.__ecart(A.d, B.d), bruit: window.__ecart(B.d, B2.d) }; }; });
+  const R = []; let garde = false;
+  for (const sens of [-1, 1]) for (let k = 0; k < 14; k++) { const x = (sens < 0 ? -32 : -95) + sens * 4.5 * k + (k % 2 ? sens * 9 : 0), r = await p.evaluate(([x, s]) => window.__bascule(x, s), [x, sens]); R.push(r);
+    // garde la paire d'images d'un changement de niveau fourni, pour la regarder
+    if (!garde && r.change >= 5) { garde = true; await p.evaluate(([x, s]) => { window.__img(x - 9 * s); window.__img(x); window.__img(x + 3.5 * s); }, [x, sens]); await p.screenshot({ path: path.join(dir, `${nom}-bascule-a.jpg`), type: 'jpeg', quality: 90 });
+      await p.evaluate(([x, s]) => { window.__img(x + 4.6 * s); window.__img(x + 3.5 * s); }, [x, sens]); await p.screenshot({ path: path.join(dir, `${nom}-bascule-b.jpg`), type: 'jpeg', quality: 90 }); } }
+  const B = R.filter(r => r.change !== 0), bruit = Math.max(...R.map(r => r.bruit));
+  return { aller: B.filter(r => r.change > 0).length, retour: B.filter(r => r.change < 0).length, pire: Math.max(0, ...B.map(r => r.niveau)), bruit, calme: Math.max(...R.filter(r => r.change === 0).map(r => r.niveau)), suite: R.map(r => r.change).join(' ') };
+}
+const M = await marche(P, 'apres');
+console.log(`  marche vers les jardins et retour : arbres gagnés ou perdus à chaque réaffectation mesurée : ${M.suite} ; écart d'image dû à un changement de niveau ${c2(M.pire)} au plus ; même pose sans changement de niveau : ${c2(M.calme)} au plus avant/après réaffectation, ${c2(M.bruit)} au plus entre deux rendus`);
+ok(M.aller >= 2 && M.retour >= 2, `des arbres changent de niveau à l'aller et au retour (${M.aller} et ${M.retour} réaffectations mesurées)`);
+ok(M.pire <= SEUIL * M.bruit, `un changement de niveau ne modifie pas l'image plus que ${SEUIL} fois ce qui bouge de toute façon dans la même pose (${c2(M.pire)} ≤ ${SEUIL} × ${c2(M.bruit)})`);
+
+if (photo) {
+  // Comparaison seulement : la photo remplace la toile du ciel (pas la carte d'environnement), mêmes vues
+  await P.evaluate(async src => { const g = window.__game, img = new Image(); img.src = src; await img.decode();
+    let ciel = null; g.scene.traverse(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.material.map && o.material.side === 1) ciel = o; });
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 512; c.getContext('2d').drawImage(img, 0, 0, 2048, 512);
+    const vieux = ciel.material.map, t = new vieux.constructor(c); t.colorSpace = vieux.colorSpace; t.repeat.copy(vieux.repeat); t.offset.copy(vieux.offset); t.wrapS = vieux.wrapS; t.wrapT = vieux.wrapT;
+    ciel.material.map = t; ciel.material.needsUpdate = true; }, 'data:image/jpeg;base64,' + fs.readFileSync(photo).toString('base64'));
+  for (const n of ['start', 'west']) { await P.evaluate(v => window.__vue(v), VUES[n]); await P.screenshot({ path: path.join(dir, `photo-${n}.jpg`), type: 'jpeg', quality: 90 }); }
+  console.log('  ciel photo : qa/t80/photo-start.jpg, photo-west.jpg');
+}
 
 if (base) {
   const Q = await ouvrir(base), avant = await vues(Q, 'avant');
@@ -78,12 +124,17 @@ if (base) {
     ok(apres[n].arbres <= avant[n].arbres, `${n} : triangles des arbres ${apres[n].arbres} ≤ ${avant[n].arbres} (référence)`);
     ok(apres[n].appels <= avant[n].appels + 4, `${n} : draw calls ${apres[n].appels} ≤ ${avant[n].appels} + 4`);
   }
+  for (const o of Object.keys(OMBRES)) { const a = avant.ombre[o], d = apres.ombre[o], f = c => c.map(v => v.toFixed(0)).join(', ');
+    ok(d[2] - d[0] <= a[2] - a[0] + 3, `${o} à l'ombre : pas plus bleu que la référence (bleu − rouge ${(d[2] - d[0]).toFixed(1)} contre ${(a[2] - a[0]).toFixed(1)} ; couleur ${f(d)} contre ${f(a)})`); }
+  const N = await marche(Q, 'avant');
+  console.log(`  référence, même marche : écart dû à un changement de niveau ${c2(N.pire)} au plus, bruit ${c2(N.bruit)} : ${N.pire > SEUIL * N.bruit ? 'la référence échoue à ce contrôle' : 'la référence passe aussi'}`);
   // Planche avant / après, étiquettes lisibles sur un téléphone
   const img = f => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(dir, f)).toString('base64');
   const S = await (await b.newContext({ viewport: { width: 1640, height: 800 }, deviceScaleFactor: 1 })).newPage();
-  await S.setContent(`<body style="margin:0;background:#111418;font:bold 34px Arial;color:#fff"><div style="padding:18px 20px;color:#ffd35c;font-size:40px">T80 proof: trees and sky, game camera, phone size (667 x 297 @2x)</div>`
-    + Object.keys(VUES).map(n => `<div style="display:flex;gap:16px;padding:0 20px 8px">` + [['avant', 'BEFORE'], ['apres', 'AFTER']].map(([k, t]) =>
-      `<div><img src="${img(`${k}-${n}.jpg`)}" style="width:792px;display:block"><div style="padding:8px 0 18px">${t} · ${TITRES[n]}</div></div>`).join('') + `</div>`).join('') + `</body>`);
+  const rang = (cases) => `<div style="display:flex;gap:16px;padding:0 20px 8px">` + cases.map(([f, t]) => `<div><img src="${img(f)}" style="width:792px;display:block"><div style="padding:8px 0 18px">${t}</div></div>`).join('') + `</div>`;
+  await S.setContent(`<body style="margin:0;background:#111418;font:bold 34px Arial;color:#fff"><div style="padding:18px 20px;color:#ffd35c;font-size:40px">T80 stage 2: trees and sky, game camera, phone size (667 x 297 @2x)</div>`
+    + Object.keys(VUES).map(n => rang([[`avant-${n}.jpg`, `BEFORE · ${TITRES[n]}`], [`apres-${n}.jpg`, `AFTER · ${TITRES[n]}`]])).join('')
+    + (photo ? `<div style="padding:10px 20px;color:#ffd35c;font-size:40px">Sky: built-in (left) against a CC0 photo (right)</div>` + ['start', 'west'].map(n => rang([[`apres-${n}.jpg`, `BUILT-IN SKY · ${TITRES[n]}`], [`photo-${n}.jpg`, `PHOTO SKY · ${TITRES[n]}`]])).join('') : '') + `</body>`);
   await S.waitForTimeout(500); await S.screenshot({ path: path.join(dir, 'planche.jpg'), type: 'jpeg', quality: 86, fullPage: true });
   console.log('planche : ' + path.join(dir, 'planche.jpg'));
 }

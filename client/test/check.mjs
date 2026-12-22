@@ -71,6 +71,7 @@ const STEPS = [
   { name: 'reflets', cmd: node('reflets') },
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze
   { name: 't48', cmd: node('t48') },   // T48 : relief des façades proches (bascule à 45 m, budgets des vues, pierre crème)
+  { name: 't80', cmd: node('t80') },   // T80 : arbres et ciel (aucun alpha sur les arbres lointains, couches de feuilles, changement de niveau invisible)
   { name: 'hd', cmd: node('hd'), timed: true },   // T52 : paquet de textures photo (sert la page en http : port HD_PORT, défaut 2671)
   { name: 't47', cmd: node('t47') },   // voiture détaillée : planches qa/t47/ et 8 contrôles
   { name: 't44', cmd: node('t44') },   // coups variés : expressions, planches qa/t44/jeu-*.jpg

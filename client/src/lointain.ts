@@ -31,9 +31,10 @@ function villeTexture(): THREE.CanvasTexture {
   const t = canvasTex(256, 1024, (g) => {
     const r = rng(40);
     g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 1024);
-    // feuillage (y 128 à 256) : touffes claires et creux sombres, raccord en largeur
-    g.save(); g.beginPath(); g.rect(0, 128, 256, 128); g.clip(); g.fillStyle = '#4c7f30'; g.fillRect(0, 128, 256, 128);
-    for (let k = 0; k < 330; k++) { const x = r() * 256, y = 128 + r() * 128, rad = 4 + r() * 11; g.fillStyle = ['rgba(120,176,74,0.5)', 'rgba(96,154,58,0.55)', 'rgba(34,64,26,0.6)', 'rgba(140,190,84,0.4)', 'rgba(24,48,22,0.6)'][Math.floor(r() * 5)];
+    // feuillage (y 128 à 256) : touffes claires et creux sombres, raccord en largeur ; T80 : les verts des arbres de la place
+    // (olive sombre, plus de vert vif), et une teinte `FEUILLE` qui ramène le flanc à l'ombre au niveau des leurs
+    g.save(); g.beginPath(); g.rect(0, 128, 256, 128); g.clip(); g.fillStyle = '#4a6327'; g.fillRect(0, 128, 256, 128);
+    for (let k = 0; k < 330; k++) { const x = r() * 256, y = 128 + r() * 128, rad = 4 + r() * 11; g.fillStyle = ['rgba(112,138,62,0.5)', 'rgba(92,120,50,0.55)', 'rgba(34,52,22,0.6)', 'rgba(128,150,70,0.4)', 'rgba(26,42,20,0.6)'][Math.floor(r() * 5)];
       for (const ox of [-256, 0, 256]) { g.beginPath(); g.ellipse(x + ox, y, rad, rad * (0.6 + r() * 0.3), 0, 0, 7); g.fill(); } }
     g.restore();
     g.translate(0, 256); g.scale(1, 768 / 470); g.translate(0, -42);   // le reste est dessiné sur 470 lignes (42 à 512), étirées sur 768
@@ -134,7 +135,7 @@ const coins = (hw: number, hd: number): [number, number][] => [[-hw, -hd], [hw, 
 
 // teintes (linéaires, multipliées par la lumière cuite)
 const CLAIR: V3 = [0.78, 0.68, 0.5], MUR_OMBRE: V3 = [0.42, 0.38, 0.3], PIGNON: V3 = [0.66, 0.6, 0.5], SOUCHE: V3 = [0.62, 0.52, 0.4], POT: V3 = [0.6, 0.24, 0.12];
-const TOIT_GRIS: V3 = [0.36, 0.42, 0.44], ARDOISE: V3 = [0.56, 0.6, 0.7], VERRE: V3 = [0.42, 0.56, 0.6], OR: V3 = [1.5, 1.0, 0.28], FEUILLE: V3 = [1.15, 1.2, 1];
+const TOIT_GRIS: V3 = [0.36, 0.42, 0.44], ARDOISE: V3 = [0.56, 0.6, 0.7], VERRE: V3 = [0.42, 0.56, 0.6], OR: V3 = [1.5, 1.0, 0.28], FEUILLE: V3 = [0.62, 0.62, 0.56];
 const PIERRES: V3[] = [[1, 1, 1], [0.95, 0.94, 0.92], [1.04, 1, 0.93], [0.9, 0.9, 0.92], [1, 0.97, 0.9]];
 
 function boite(m: Maille, cx: number, cy: number, w: number, d: number, rot: number, h0: number, h1: number, t: V3, dessus: V3 = t, kb = 1): void {
