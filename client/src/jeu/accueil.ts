@@ -65,7 +65,7 @@ pseudoEl.addEventListener('input', () => { pseudoMsg.textContent = nameFault(pse
 el('solo').addEventListener('click', () => { joinStop(); disconnect(); unlockAudio(); begin(null); });
 el('annuler').addEventListener('click', () => { joinStop(); disconnect(); setStep('pseudo'); });
 window.visualViewport?.addEventListener('resize', fitStart); window.visualViewport?.addEventListener('scroll', fitStart);
-document.addEventListener('visibilitychange', () => { if (document.hidden) muteAudio(); else { setLast(performance.now()); if (calib) { calib.saut = true; calib.depuis = 0; } } });   // calibrage : l'essai en cours est repris
+document.addEventListener('visibilitychange', () => { if (document.hidden) muteAudio(); else { setLast(performance.now()); if (calib) { calib.saut = 2; calib.depuis = 0; } } });   // calibrage : l'essai en cours est repris
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 

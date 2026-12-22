@@ -13,6 +13,7 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - T79 (ex-T77, tests dessinant sur la puce graphique du Mac) : le rendu GPU par défaut sur Mac, logiciel pour les scripts qui chronomètrent ; T71 (essai sur trois tests) remplacé. Passe rapide et étapes de dessin sur la puce vertes sauf hud (568×320, connu) ; multi et t69 en logiciel (voir PROGRESS.md).
+- T75 (22 Dec, branch `t75-nettete`, reviewed ok): sharp from the first second. Calibration without `finish()` in counted frames, finest level probed again, fast climb in the first 30 s, photos removed after 4 slow seconds (`finesse.ts`). Grid of 232 simulated phones checked; limits in `docs/domaines/performance.md`. Backlog B152, B153. T60 report merged in the same merge (guided bench still open).
 - T67 (22 Dec): chocs gradués (3 / 8 / 28 m/s), lacet, soulèvement, rebonds et tonneau en rendu, débris ; en ligne, un seul annonceur par choc, dégâts confirmés par le serveur. « looks smooth » (propriétaire, iPhone 61fb0d5). Limites B141, B144.
 - T69 (22 Dec): étincelles, poussière, fumée et feu des chocs, près de la référence ; 1–2 appels de dessin, épaves qui brûlent −12 % (émulation). « looks smooth » ; boule de feu inchangée. Limite B143.
 - T33 (22 déc.) : session parallèle du 17 déc. close ; T33a, b, d, e repris, T33c, f, g abandonnées par le propriétaire.

@@ -2527,3 +2527,12 @@ B110 portait trois idées, pas deux : la troisième prend B133, réservé à T68
 - Durées par étape, puce / logiciel (logiciel sous charge 10 à 38, donc majorant) : `t5` 8 s / 1121 s, `t44` 10 / 360, `t47` 7 / 330, `mouvement` 5 / 297, `npc` 17 / 279, `densite` 5 / 275, `lointain` 8 / 182, `shots` 15 / 184, `cars` 3 / 113, `cast` 6 / 125, `contact` 7 / 83 ; `explosion` 12 / 619 et `regression` 10 / 77 (T71). Les 40 étapes sur la puce, `chaud` compris : 3 min 41 s à 2 processus.
 - Passe rapide après la bascule (`npm run check`, charge 6 à 4 au départ et à la fin, 20 au milieu) : 3 min 43 s ; `chaud` (logiciel) 3 min 29 s, `regression` 11 s ; échecs connus seuls (3 empreintes `comportements`, HUD 568 × 320). La passe est bornée par `chaud` (B164).
 - Identifiant : ce lot s'appelait T77 sur sa branche ; renuméroté T79 à la fusion, `main` garde T77 (marche et course).
+## T75 et T60 (22 décembre) : netteté dès le départ, rapport iPhone à copier
+
+Le x0,75 vu sur l'iPhone n'a pas de cause prouvée. Suspects traités : `finish()` dans les images mesurées (retiré), départ à froid (le plus fin est réessayé), remontée de 6 s par cran (deux crans par bonne seconde pendant 30 s, annulée au bout d'une seconde si elle ne tient pas). Le prochain rapport (T60) porte les essais du calibrage.
+
+Première version relue (« corriger d'abord ») : elle déduisait d'une cadence qu'une page était bridée ou que baisser ne gagnait rien, et ces conclusions restaient : des téléphones lents passaient toute la partie sous 50 i/s. Retirées. Le garde-fou d'avant reste le filet ; seules changent la remontée du départ et la patience avant de retirer les photos (4 s lentes au lieu de 2). Le mode économie d'énergie d'iOS n'est plus traité (B152).
+
+Preuve : `finesse.test.ts` compare image par image, sur 232 téléphones simulés pendant 10 min, au garde-fou d'avant : aucun n'a plus de 5 s de plus sous 50 i/s ; un téléphone qui tient x2, parti à x0,75, y est en 5 s. Mutants qui verrouillent une conclusion : détectés.
+
+Rapport : cinq touchers sur le compteur de pièces ou le titre (`jeu/rapport.ts`) ; en solo la partie attend derrière. Page : 2 588 862 → 2 595 372 octets (+6 510). Banc guidé `?bench` non fait. Rien n'est vérifié sur un iPhone.
