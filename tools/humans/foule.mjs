@@ -69,6 +69,13 @@ for (const m of E) {
     if (!carte0[j] && v.every(x => dom[x] === HEAD)) { for (let k = 0; k < 3; k++) centreTete[k] += t.g[k]; nT++; }
   }
   centreTete = centreTete.map(x => x / nT);
+  // Haut du tronc (B166) : une pièce du modèle qui n'est dans aucun masque (triangle sombre sur la poitrine de f2, t-shirt sous la
+  // veste de h3) ou la peau d'un décolleté carré se lisaient, sans texture, comme une tache ou un torse nu : tout triangle dont les
+  // trois sommets tiennent au haut du tronc ou aux clavicules prend la classe du haut et sa couleur moyenne (le cou reste de la peau)
+  { const TRONC = ['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r'].map(n => BONES.indexOf(n)), m = [0, 0, 0, 0]; let nb = 0;
+    for (const t of T) if (t.k === 1) { m[3] += t.aire; for (let q = 0; q < 3; q++) m[q] += t.aire * t.rgb[q]; }
+    for (const t of T) if ((t.k === 0 || t.k === 4) && t.v.every(v => TRONC.includes(dom[v]))) { t.k = 1; t.rgb = [m[0] / m[3], m[1] / m[3], m[2] / m[3]]; nb++; }
+    console.log('  haut du tronc :', nb, 'triangles reclassés'); }
   // attributs de la simplification : part de chaque classe autour du sommet (les arêtes qui longent une frontière sont gardées)
   const att = new Float32Array(nW * 5);
   for (const t of T) for (const v of t.v) att[v * 5 + t.k] += t.aire;
@@ -78,7 +85,13 @@ for (const m of E) {
   const parReg = [[], [], [], []], vus = new Uint8Array(nW);
   for (const t of T) { const r = t.v.map(region), q = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : 0; parReg[q].push(...t.v); for (const v of t.v) vus[v] |= 1 << q; }
   const bloque = Uint8Array.from(vus, x => x & (x - 1) ? 1 : 0);
-  const simple = (ix, n, verrou, err, drap) => MeshoptSimplifier.simplifyWithAttributes(ix, wpos, 3, att, 5, AW, verrou, n * 3, err, drap)[0];
+  // La simplification travaille dans un espace étiré sous le genou (× ETIRE au pied et à la cheville, retour à 1 au-dessus du genou) :
+  // l'erreur y compte davantage, donc mollets, chevilles et chaussures gardent plus de triangles, pris au tronc (sans cela, au
+  // niveau du milieu, les jambes finissaient en cônes pointus). Les sommets gardés restent ceux d'origine.
+  const ETIRE = env('ETIRE', 2.6), gy = y => y < 0.12 ? ETIRE : y < 0.5 ? ETIRE - (y - 0.12) / 0.38 * (ETIRE - 1.6) : y < 0.66 ? 1.6 - (y - 0.5) / 0.16 * 0.6 : 1;
+  const Y = y => { let s = 0; const n = 64; for (let q = 0; q < n; q++) s += gy(y * (q + 0.5) / n); return s * y / n; };
+  const spos = Float32Array.from(wpos, (x, q) => q % 3 === 1 ? Y(x) : x * gy(wpos[q - q % 3 + 1]));
+  const simple = (ix, n, verrou, err, drap) => MeshoptSimplifier.simplifyWithAttributes(ix, spos, 3, att, 5, AW, verrou, n * 3, err, drap)[0];
   const niveaux = [0, 1, 2].map(t => {
     const nm = cartes.length ? MECHES[t] : 0;
     const body = t === 0 ? Uint32Array.from([0, 1, 2, 3].flatMap(r => Array.from(simple(Uint32Array.from(parReg[r]), BUDGET[r] - (r === 1 ? nm : 0), bloque, 0.2, r ? ['LockBorder'] : []))))
@@ -100,25 +113,44 @@ for (const m of E) {
     if (hair.length) { let s = 0; const c = [0, 0, 0]; for (const o of cartes) { s += o.aire; for (let q = 0; q < 3; q++) c[q] += o.aire * o.rgb[q]; }
       for (let j = 0; j < hair.length; j += 3) tris.push({ v: [hair[j], hair[j + 1], hair[j + 2]], k: 3, rgb: c.map(x => x / s), aire: 1 }); }
     // sommets émis : un par (sommet soudé, classe) ; couleur moyenne des triangles de cette classe autour de lui
-    const num = new Map(), sv = [], sk = [], sc = [], ix = [];
-    const maj = new Map(); if (t > 0) { for (const x of tris) for (const v of x.v) { const a = maj.get(v) ?? [0, 0, 0, 0, 0]; a[x.k]++; maj.set(v, a); } }
-    for (const x of tris) for (const v of x.v) { const kv = t > 0 ? maj.get(v).indexOf(Math.max(...maj.get(v))) : x.k, q = v * 8 + kv; let n = num.get(q); if (n === undefined) { n = sv.length; num.set(q, n); sv.push(v); sk.push(kv); sc.push([0, 0, 0, 0]); } ix.push(n); if (x.k !== kv) continue; const c = sc[n]; c[0] += x.rgb[0]; c[1] += x.rgb[1]; c[2] += x.rgb[2]; c[3]++; }
-    // ordre des triangles et des sommets pour le cache du GPU (et des indices qui se suivent, mieux compressés)
+    // Sommets émis : un par position, d'une seule classe. Le nuanceur lit la couleur d'un triangle mixte sur son dernier sommet
+    // (variable « flat » de WebGL2) : chaque triangle doit donc avoir un sommet de sa classe, posé en dernier. Les classes rares
+    // choisissent d'abord ; un sommet n'est dédoublé que si les trois sont déjà pris par d'autres classes. Frontières nettes
+    // (bord de manche, ourlet, chaussure) à tous les niveaux, presque sans sommet en plus.
+    const inc = new Map(); for (const x of tris) for (const v of x.v) { const a = inc.get(v) ?? [0, 0, 0, 0, 0]; a[x.k]++; inc.set(v, a); }
+    const pop = [0, 1, 2, 3, 4].map(k => tris.filter(x => x.k === k).length), ordre = tris.map((_, j) => j).sort((a, b) => pop[tris[a].k] - pop[tris[b].k]);
+    const classe = new Map(), prov = new Array(tris.length); let doubles = 0;
+    for (const j of ordre) { const x = tris[j], plus = (a, b) => inc.get(b)[x.k] - inc.get(a)[x.k];
+      let s = x.v.find(v => classe.get(v) === x.k);
+      if (s === undefined) { const libres = x.v.filter(v => !classe.has(v)).sort(plus); if (libres.length) { s = libres[0]; classe.set(s, x.k); } }
+      prov[j] = s ?? x.v.slice().sort(plus)[0]; }
+    for (const [v, a] of inc) if (!classe.has(v)) classe.set(v, a.indexOf(Math.max(...a)));
+    const num = new Map(), sv = [], sk = [], sc = [], ix = [], triK = [];
+    const emet = (v, k) => { const q = v * 8 + k; let n = num.get(q); if (n === undefined) { n = sv.length; num.set(q, n); sv.push(v); sk.push(k); sc.push([0, 0, 0, 0]); if (classe.get(v) !== k) doubles++; } return n; };
+    tris.forEach((x, j) => { const r = x.v.indexOf(prov[j]), o = [x.v[(r + 1) % 3], x.v[(r + 2) % 3]];
+      ix.push(emet(o[0], classe.get(o[0])), emet(o[1], classe.get(o[1])), emet(prov[j], x.k)); triK.push(x.k); });
+    for (const x of tris) for (const v of x.v) { const n = num.get(v * 8 + x.k); if (n === undefined) continue; const c = sc[n]; c[0] += x.rgb[0]; c[1] += x.rgb[1]; c[2] += x.rgb[2]; c[3]++; }
+    if (sc.some(c => !c[3]) || ix.some((n, q) => q % 3 === 2 && sk[n] !== triK[(q - 2) / 3])) throw new Error('foule : sommet sans couleur ou triangle sans sommet de sa classe');
     const I = Uint32Array.from(ix), [remap] = MeshoptEncoder.reorderMesh(I, true, false), nv = sv.length, ord = new Uint32Array(nv);
     remap.forEach((n, o) => { if (n !== 0xffffffff) ord[n] = o; });
     const p = new Int16Array(nv * 3), b = new Uint8Array(nv * 2), w = new Uint8Array(nv), c = new Uint8Array(nv * 3), k = new Uint8Array(nv);
+    // reorderMesh change l'ordre des triangles : on retrouve la classe de chacun par ses trois sommets, et on remet en dernier un sommet de cette classe
+    const parTri = new Map(); for (let q = 0; q < ix.length; q += 3) parTri.set([remap[ix[q]], remap[ix[q + 1]], remap[ix[q + 2]]].sort((x, y) => x - y).join(), triK[q / 3]);
+    for (let q = 0; q < I.length; q += 3) { const kt = parTri.get([I[q], I[q + 1], I[q + 2]].sort((x, y) => x - y).join()); if (kt === undefined) throw new Error('foule : triangle perdu');
+      for (let r = 0; r < 3 && sk[ord[I[q + 2]]] !== kt; r++) { const x = I[q]; I[q] = I[q + 1]; I[q + 1] = I[q + 2]; I[q + 2] = x; }
+      if (sk[ord[I[q + 2]]] !== kt) throw new Error('foule : dernier sommet'); }
     for (let n = 0; n < nv; n++) { const o = ord[n], v = sv[o];
       for (let q = 0; q < 3; q++) { p[n * 3 + q] = Math.round(wpos[v * 3 + q] * 1e3); c[n * 3 + q] = Math.min(252, Math.round(srgb(sc[o][q] / sc[o][3]) / 4) * 4); }
       b[n * 2] = os[v * 2]; b[n * 2 + 1] = os[v * 2 + 1]; w[n] = Math.round(poids[v] / 17) * 17; k[n] = sk[o]; }
     P16.push(p); I16.push(Uint16Array.from(I)); B8.push(b); W8.push(w); C8.push(c); K8.push(k);
-    return { nv, ni: I.length, parClasse: [0, 1, 2, 3, 4].map(q => tris.filter(t => t.k === q).length) };
+    return { nv, ni: I.length, doubles, parClasse: [0, 1, 2, 3, 4].map(q => tris.filter(t => t.k === q).length) };
   });
   // couleur moyenne du haut d'origine (sRGB) : haut de la personne tirée de la foule quand le paquet manque
   const h = [0, 0, 0, 0]; for (const t of T) if (t.k === 1) { h[3] += t.aire; for (let q = 0; q < 3; q++) h[q] += t.aire * t.rgb[q]; }
   const J = m.joints, hex = s => s === null ? -1 : parseInt(s, 16);
   modeles.push({ nom: m.nom, rang: m.rang, repli: m.repli, joints: J.map(j => j.map(x => +x.toFixed(5))), paumes: [BONES.indexOf('hand_l'), BONES.indexOf('hand_r')].map(b => paume(pos, bi, bw, b, J[b])),
     lum: m.lum.map(x => +x.toFixed(5)), haut: srgb(h[0] / h[3]) << 16 | srgb(h[1] / h[3]) << 8 | srgb(h[2] / h[3]), variantes: m.variantes.map(([c, g]) => [hex(c), g]), niveaux: niveaux.map(({ nv, ni }) => ({ nv, ni })) });
-  console.log(m.nom, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som [${n.parClasse}]`).join(' ; '));
+  console.log(m.nom, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés) [${n.parClasse}]`).join(' ; '));
 }
 // Bloc compact (tools/blob.py, décodé par client/src/blob.ts) : segments [début, nombre, bits, composantes, delta, référence]
 const segs = [], donnees = []; let taille = 0;

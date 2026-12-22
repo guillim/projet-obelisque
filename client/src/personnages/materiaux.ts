@@ -81,7 +81,7 @@ export function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: 
 // d'instance aRow (une image de boucle partagée par tous) ; deux os par sommet ; tout se calcule par sommet : la couleur (celle du
 // sommet, ou la teinte de la personne multipliée par la luminance du tissu rapportée à sa moyenne, même règle que proches.ts, selon
 // la classe du sommet : reste, haut, bas, cheveux, peau), l'éclairage (ciel, sol, soleil de la scène, sans reflet) et l'ombre cuite
-// de la place (une lecture de texture par sommet, B156). Aucune ombre portée, aucune transparence, aucune lecture par pixel.
+// de la place (une lecture de texture par sommet, B156). Aucune ombre portée, aucune transparence, aucune lecture de texture par pixel.
 // lum : luminances moyennes du haut, du bas et des cheveux du modèle.
 export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.Scene): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial();
@@ -95,8 +95,13 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     Object.assign(sh.uniforms, { uBones: { value: bones }, uSky: { value: sky }, uGround: { value: ground }, uSun: { value: sun }, uSunDir: { value: sunDir }, uOmbre: OMBRE_U,
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
       uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) } });
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `attribute float aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
-uniform highp sampler2D uBones; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit;
+    // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
+    // n'échantillonne pas : une lumière d'ambiance et un reflet bleutés constants, ajustés à la main sur la même personne vue en
+    // corps de foule puis en personnage complet au moment de l'échange (T78 : quatre points de mesure, haut, jean et pantalon de
+    // deux personnes ; valeur approchée, à reprendre si le ciel de la scène change).
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 );
+attribute float aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
+uniform highp sampler2D uBones; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3, r = int( aRow + 0.5 );
 	vec4 a = texelFetch( uBones, ivec2( x, r ), 0 ), b = texelFetch( uBones, ivec2( x + 1, r ), 0 ), c = texelFetch( uBones, ivec2( x + 2, r ), 0 );
 	return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
@@ -113,9 +118,12 @@ void main() {
 	else if ( aClasse > 2.5 ) { if ( aChev.r >= 0.0 ) alb = min( pow( lumT * uChev.x, uChev.y ) * aChev.rgb, vec3( 0.94 ) ); }
 	else if ( aClasse > 1.5 ) { if ( aBas.r >= 0.0 ) alb = min( pow( lumT * uTissu.z, uTissu.w ) * aBas, vec3( 0.94 ) ); }
 	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * aShirt, vec3( 0.94 ) ); }
-	vLit = alb * ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI;`);
-    sh.fragmentShader = 'varying vec3 vLit;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= vLit;');
-    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI') || !sh.fragmentShader.includes('diffuseColor.rgb *= vLit;')) throw new Error('people : nuanceur de la foule');
+	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse;
+	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB;`);
+    // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
+    // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
+    sh.fragmentShader = 'const vec3 ENV_REFLET = vec3( 0.0055, 0.011, 0.0185 );\nvarying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb = diffuseColor.rgb * ( abs( vK - vKF ) < 0.01 ? vAlb : vAlbF ) * vLit + ENV_REFLET;');
+    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI + ENV_AMB') || !sh.fragmentShader.includes('? vAlb : vAlbF ) * vLit + ENV_REFLET;')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => 'foule';
   return m;

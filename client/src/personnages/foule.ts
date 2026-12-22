@@ -9,9 +9,9 @@ import { HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
 
 export const FOULE = CROWD_LOD.modeles;
 /** Nombres par personne dans `Tenues.t` : haut (r, v, b ; −1 : d'origine), bas, cheveux, gain de la peau, taille, carrure, maintien
- *  (rang de la boucle jouée à l'arrêt). Les dix premiers sont ceux qu'attend un modèle du paquet (people.look). */
+ *  (rang de la boucle jouée à l'arrêt). Les douze premiers sont ceux qu'attend un modèle du paquet (people.look). */
 export const TENUE = 13;
-/** Tenue donnée à people.look pour une personne tirée de la foule : rang du modèle dans le paquet, et où lire ses dix nombres. */
+/** Tenue donnée à people.look pour une personne tirée de la foule : rang du modèle dans le paquet, et où lire ses douze nombres. */
 export interface Tenue { rang: number; t: Float32Array; o: number }
 export interface Tenues { t: Float32Array; /** haut (0xrrggbb) du profil de repli, quand le paquet manque */ haut: Uint32Array }
 // Boucles de maintien de la foule d'ambiance (B161), rangs dans CROWD_LOOPS (rendu.ts) : attente simple (3), puis appui sur une
@@ -19,7 +19,9 @@ export interface Tenues { t: Float32Array; /** haut (0xrrggbb) du profil de repl
 const MAINTIENS = [3, 3, 3, 3, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 9, 9, 10, 10, 11, 3];
 // Sans le grain du tissu, un haut sable ou crème se lit comme un torse nu à distance : ces deux places de HAUTS deviennent bleu clair et blanc
 const PAS_PEAU: Record<number, number> = { 4: 1, 10: 0 };
-const HALE = 0.9;   // une personne sur deux un peu plus hâlée (même gain que porte la variante d'un modèle du paquet)
+const HALE = 0.9;
+/** Rang du maintien de maintiens.ts (`Pose.maintien`) qui joue le même clip que la boucle l de la foule d'ambiance (3 : attente, 4 : parle, 6 à 11). */
+export const maintienDe = (l: number): number => [10, 10, 10, 10, 11, 10, 0, 1, 2, 5, 6, 7][l] ?? 10;   // une personne sur deux un peu plus hâlée (même gain que porte la variante d'un modèle du paquet)
 
 /** Géométries [modèle][niveau] : position, normale (calculée ici, lissée à travers les sommets dédoublés aux frontières de
  *  classe), deux os et le poids du premier, couleur (sRGB) et classe par sommet. */
@@ -61,7 +63,7 @@ export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<numb
     const nv = FOULE[pf[i]].variantes.length * 2; let mh = 0, mv = 0, mb = 0, pire = 1e9;
     for (let k = 0; k < 32 && pire > 0; k++) {
       const h1 = hache(i, k * 4) % NB_HAUTS, h0 = PAS_PEAU[h1] ?? h1, h = h0 === VIF ? (hache(i, k * 4 + 3) % 3 ? 3 : NB_HAUTS + hache(i, k * 4 + 3) % 3) : h0, v = hache(i, k * 4 + 1) % nv;
-      let memes = 0; for (let j = 0; j < i; j++) { if (pf[j] !== pf[i]) continue; const d = Math.hypot(hx[j] - hx[i], hy[j] - hy[i]); if (d < 3) memes += ((choix[j * 2] === h ? 100 : 0) + (choix[j * 2 + 1] === v ? 1 : 0)) * (3 - d) * (3 - d); }
+      let memes = 0; for (let j = 0; j < i; j++) { const d = Math.hypot(hx[j] - hx[i], hy[j] - hy[i]), m = pf[j] === pf[i]; if (d < 3) memes += ((choix[j * 2] === h ? (m ? 100 : 30) : 0) + (m && choix[j * 2 + 1] === v ? 1 : 0)) * (3 - d) * (3 - d); }
       if (memes < pire) { pire = memes; mh = h; mv = v; mb = hache(i, k * 4 + 2) % NB; }
     }
     choix[i * 2] = mh; choix[i * 2 + 1] = mv; ecrire(t, i * TENUE, pf[i], mv, mh, mb);
@@ -70,9 +72,10 @@ export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<numb
   }
   return { t, haut };
 }
-/** Tenue fixe (la chanteuse) : modèle de la foule par son nom, haut donné (0xrrggbb), bas d'origine, variante de cheveux. */
-export function tenueFixe(nom: string, haut: number, variante: number): { repli: number; tenue: Tenue } {
+/** Tenue fixe (la chanteuse) : modèle de la foule par son nom, haut donné (0xrrggbb), bas d'origine, variante de cheveux ; hTete :
+ *  hauteur voulue de l'os de la tête (m), le corps du paquet est mis à cette taille (sa bouche reste devant le micro). */
+export function tenueFixe(nom: string, haut: number, variante: number, hTete: number): { repli: number; tenue: Tenue } {
   const s = FOULE.findIndex(m => m.nom === nom), t = new Float32Array(TENUE); if (s < 0) throw new Error('foule : modèle ' + nom);
-  ecrire(t, 0, s, variante, 0, 1); HEX.setHex(haut); t.set([HEX.r, HEX.g, HEX.b], 0);
+  ecrire(t, 0, s, variante, 0, 1); HEX.setHex(haut); t.set([HEX.r, HEX.g, HEX.b], 0); t[10] = t[11] = hTete / FOULE[s].joints[5][1]; t[12] = 3;
   return { repli: FOULE[s].repli, tenue: { rang: FOULE[s].rang, t, o: 0 } };
 }

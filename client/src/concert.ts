@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { BAR, MIC, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
 import { groundAt } from '@shared/world';
 import { META } from './humans-data';
-import { FOULE, TENUE, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
+import { FOULE, TENUE, maintienDe, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { mparts, MAT, type MP } from './ornements';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
 
@@ -110,20 +110,31 @@ export interface ConcertView {
 // Les NEAR spectateurs les plus proches de la caméra, à moins de NEAR_D m, sont dessinés en personnages complets (proches ou lointains
 // selon le plafond de people.ts) ; hystérésis de 1 m pour ne pas échanger les places à chaque image.
 const NEAR_D = 6;
+// La chanteuse en modèle du paquet : son os de tête est mis TETE_MICRO m plus haut que celui du profil d'aujourd'hui, pour lequel
+// le micro est construit (sa bouche est plus bas sous cet os : sans cela la boule du micro lui arrive au nez).
+const TETE_MICRO = 0.05;
+// Foule d'ambiance (T78) : les gens arrêtés les plus proches de la caméra, à moins de AMB_NEAR_D m (environ 7 m devant le joueur, la caméra étant 6 m derrière lui) et dans le champ, prennent aussi
+// une place de détail, mais seulement quand leur modèle du paquet est en place (même modèle, même tenue, même taille, même
+// maintien : sans le paquet, le corps de repli serait une autre personne). Le concert garde au plus NEAR_CONCERT places.
+// Ces personnes restent au niveau lointain du paquet (Pose.loin : 40 % des triangles, atlas de couleur, ni relief ni ombre
+// portée), NEAR_AMB au plus : le coût mesuré de chaque variante est dans comportements.md (T78).
+const AMB_NEAR_D = 13, NEAR_CONCERT = 2, NEAR_AMB = 2;
 // Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
 const TIER_D = [9, 16];
 // Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b), et rien au-delà de AMB_FAR (à 46 m, une personne fait 14 pixels de haut sur l'iPhone ; 55 m avant la revue du 20 déc., règle 3b)
-const AMB_TIER = [6, 11], AMB_FAR = 46;
+const AMB_TIER = [9, 16], AMB_FAR = 46;
 export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, slotSinger: number, slotNear: number, nNear: number): ConcertView {
   // la chanteuse : avec le paquet, la jeune femme du modèle f1, cheveux roux, haut rouge sombre ; sans lui, le profil d'aujourd'hui
-  people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE, tenueFixe('f1', SINGER_SHIRT, 3).tenue);
+  people.look(slotSinger, SINGER_PF, SINGER_SHIRT, GENRE_FOULE, tenueFixe('f1', SINGER_SHIRT, 3, META.profiles[SINGER_PF].joints[META.bones.indexOf('head')][1] + TETE_MICRO).tenue);
   const tn = tenuesFoule(crowd.n, crowd.pf, crowd.hx, crowd.hy, i => i >= (crowd.n0 ?? crowd.n) && crowd.loop[i] === 5);
   const look = (slot: number, i: number) => { const mo = FOULE[crowd.pf[i]]; people.look(slot, mo.repli, tn.haut[i], GENRE_FOULE, { rang: mo.rang, t: tn.t, o: i * TENUE }); };
   const near = new Int16Array(nNear).fill(-1), isNear = new Uint8Array(crowd.n), gh = Float32Array.from({ length: crowd.n }, (_, i) => groundAt(crowd.hx[i], crowd.hy[i]));
   const cx = (crowd.box[0] + crowd.box[1]) / 2, cy = (crowd.box[2] + crowd.box[3]) / 2;
   const sphere = new THREE.Sphere(new THREE.Vector3(cx, 1, -cy), Math.hypot(crowd.box[1] - crowd.box[0], crowd.box[3] - crowd.box[2]) / 2 + 1.5);
   const order = Uint16Array.from({ length: crowd.n }, (_, i) => i), dist = new Float32Array(crowd.n), tier = new Uint8Array(crowd.n);
-  const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4();
+  const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), V1 = new THREE.Vector3();
+  // marcheurs de la foule d'ambiance (1) : ils gardent leur corps de foule
+  const kind = (crowd as { amb?: { kind: Uint8Array } }).amb?.kind;
   return {
     near, look, tenues: tn, etat: () => mesh.etat(),
     update(t, cam, shown, poseT, ambShown = crowd.n) {
@@ -131,28 +142,36 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       people.pose(slotSinger, { x: SINGER.x, y: SINGER.y, h: SINGER.h, phase: 0, speed: 0, lift: STAGE.z, loop: LOOP_SING, loopT: (t / (2 * BAR)) % 1 }, poseT);
       cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       const px = cam.position.x, py = -cam.position.z, visible = frustum.intersectsSphere(sphere);
+      const vu = (i: number) => frustum.intersectsSphere(one.set(V1.set(specX(crowd, i), gh[i] + 0.9, -specY(crowd, i)), 1));
       // Places de détail : on garde ceux qui y sont encore, puis on complète par les plus proches
       for (let k = 0; k < nNear; k++) {
         const i = near[k]; if (i < 0) continue;
-        if (!on(i) || crowd.out[i] || Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py) > NEAR_D + 1) { isNear[i] = 0; near[k] = -1; }
+        if (!on(i) || crowd.out[i] || Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py) > (i < n0 ? NEAR_D : AMB_NEAR_D) + 1 || (i >= n0 && !vu(i))) { isNear[i] = 0; near[k] = -1; }
       }
+      let nConc = 0, nAmb = 0; for (let k = 0; k < nNear; k++) if (near[k] >= 0) { if (near[k] < n0) nConc++; else nAmb++; }
       for (let k = 0; k < nNear; k++) {
         if (near[k] >= 0) continue;
-        let best = -1, bd = NEAR_D;
+        let best = -1, bd = 1e9;
         const conc = Math.abs(cx - px) < 20 && Math.abs(cy - py) < 20;
-        // Places de détail : spectateurs du concert seulement. Deux personnages complets presque toujours actifs pour la foule
-        // d'ambiance coûtaient 9 à 14 % du temps d'image (T39, ab.mjs) : elle reste au niveau « premiers rangs » de près.
-        if (conc) for (let i = 0; i < n0; i++) {
+        // Places de détail : au plus NEAR_CONCERT spectateurs du concert, puis les gens arrêtés de la foule d'ambiance (coût mesuré : voir comportements.md, T78 ;
+        // en T39, avec les corps d'alors, deux personnages complets pour la foule d'ambiance coûtaient 9 à 14 % du temps d'image).
+        if (conc && nConc < NEAR_CONCERT) for (let i = 0; i < n0; i++) {
           if (isNear[i] || crowd.out[i] || !on(i)) continue;
-          const d = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (d < bd) { bd = d; best = i; }
+          const d = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (d < NEAR_D && d < bd) { bd = d; best = i; }
+        }
+        if (kind && nAmb < NEAR_AMB) for (let i = n0; i < crowd.n; i++) {
+          if (isNear[i] || crowd.out[i] || !on(i) || kind[i] || !people.modelePret(FOULE[crowd.pf[i]].rang)) continue;
+          const d = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (d < AMB_NEAR_D && d < bd && vu(i)) { bd = d; best = i; }
         }
         if (best < 0) break;
+        if (best < n0) nConc++; else nAmb++;
         near[k] = best; isNear[best] = 1; look(slotNear + k, best);
       }
       for (let k = 0; k < nNear; k++) {
         const i = near[k];
         if (i < 0) { people.hide(slotNear + k); continue; }
-        people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: 0, loop: crowd.loop[i], loopT: loopPhase(crowd, i, t) }, poseT);
+        if (i >= n0) people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: 0, loin: true, maintien: maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]) }, poseT);
+        else people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: 0, loop: crowd.loop[i], loopT: loopPhase(crowd, i, t) }, poseT);
       }
       mesh.begin();
       // Distance à la caméra de chacun, puis ordre du plus proche au plus loin (tri par insertion : d'une image à l'autre, l'ordre

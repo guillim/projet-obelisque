@@ -1,5 +1,7 @@
 // Crochets de test (window.__game) et lancement.
 import { FOULE } from '../personnages/foule';
+import { OMBRE_U } from '../decor/sol-texture';
+import { WORLD } from '@shared/world';
 import { helloMsg } from './accueil';
 import './actions/index';
 import { crochetsActions } from './actions';
@@ -107,7 +109,9 @@ if (TEST || BOUCLE) {
     pedx: PEDX,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,
-    foule: { tenues: concertView.tenues, etat: () => concertView.etat(), modeles: FOULE.map(m => ({ rang: m.rang, repli: m.repli, haut: m.haut })) },
+    foule: { tenues: concertView.tenues, etat: () => concertView.etat(), pres: () => Array.from(concertView.near),
+      // ombre cuite de la place au point (x, y) du sol, 0 soleil à 1 ombre : la lecture que fait le nuanceur de la foule
+      ombre: (x: number, y: number) => { const im = OMBRE_U.value.image as { data: Uint8Array; width: number; height: number }, u = Math.min(im.width - 1, Math.max(0, Math.floor((0.5 + x * 0.5 / WORLD.halfW) * im.width))), v = Math.min(im.height - 1, Math.max(0, Math.floor((0.5 - y * 0.5 / WORLD.halfH) * im.height))); return im.data[v * im.width + u] / 255; }, modeles: FOULE.map(m => ({ rang: m.rang, repli: m.repli, haut: m.haut })) },
     pedSt,
     promo,
     promote,

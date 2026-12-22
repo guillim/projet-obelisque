@@ -2,9 +2,9 @@
 // Budgets des douze maillages (aucune texture), tenues sans jumeaux voisins (mesuré contre la règle d'avant rejouée sur la même
 // scène), hauts vifs rares, maintiens variés à l'arrêt, tenue gardée par une personne tirée de la foule, seuils de niveau à
 // hystérésis (pas de 0,2 m, aller et retour). Une page d'avant T78 échoue (pas de crochet `foule`).
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const html = process.argv[2] ?? process.cwd() + '/dist/index.html';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 const errs = []; p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));
@@ -46,18 +46,25 @@ const cible = await p.evaluate(() => { const g = window.__game, c = g.concertCro
     for (const q of g.peds) if (Math.hypot(q.st.x - c.hx[i], q.st.y - c.hy[i]) < 6) seul = false; if (seul) best = i; }
   g.setWalker({ x: c.hx[best] - 1.0, y: c.hy[best], h: 0, vx: 0, vy: 0 }, 0.6); window.__tick(20); g.punch(); window.__tick(30);
   let vu = null; for (let s = 0; s < 120 && !vu; s++) { let q = null; try { q = g.proches.vus(s); } catch { break; } if (q && q.foule && s > 2) { vu = { s, ...q }; } }
-  const N = 13, f = g.foule, attendu = [f.modeles[c.pf[best]].rang, ...f.tenues.t.subarray(best * N, best * N + 10)];
+  const N = 13, f = g.foule, attendu = [f.modeles[c.pf[best]].rang, ...f.tenues.t.subarray(best * N, best * N + 12)];
   return { i: best, sorti: c.out[best], vu, attendu, repli: f.modeles[c.pf[best]].repli }; });
-const memeTenue = !!cible.vu && cible.vu.foule.length === 11 && cible.vu.foule.every((x, k) => Math.abs(x - cible.attendu[k]) < 1e-6);
-check('personne d\'ambiance frappée : sortie de la foule avec son modèle, son haut, son bas, ses cheveux et son hâle', cible.sorti === 1 && memeTenue, JSON.stringify({ sorti: cible.sorti, place: cible.vu?.s, tenue: cible.vu?.foule?.map(x => +x.toFixed(3)) }));
+const memeTenue = !!cible.vu && cible.vu.foule.length === 13 && cible.vu.foule.every((x, k) => Math.abs(x - cible.attendu[k]) < 1e-6);
+check('personne d\'ambiance frappée : sortie de la foule avec son modèle, son haut, son bas, ses cheveux, son hâle, sa taille et sa carrure', cible.sorti === 1 && memeTenue, JSON.stringify({ sorti: cible.sorti, place: cible.vu?.s, tenue: cible.vu?.foule?.map(x => +x.toFixed(3)) }));
 check('sans le paquet : profil de repli du modèle', !!cible.vu && cible.vu.profil === cible.repli, `${cible.vu?.profil} attendu ${cible.repli}`);
 
-// 4. Seuils de niveau (ambiance : 6 et 11 m, hystérésis de 0,5 m de part et d'autre) : une seule personne montrée, caméra par pas de 0,2 m
+// 4. Seuils de niveau (ambiance : 9 et 16 m, hystérésis de 0,5 m de part et d'autre) : une seule personne montrée, caméra par pas de 0,2 m
 const S = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, i = g.AMB0, ns = g.specShown(), na = g.ambShown(); g.specShown(0); g.ambShown(1);
   const x = c.hx[i], y = c.hy[i], niv = d => { g.shot(x - d, 1.6, -y, x, 1, -y, 55); const n = g.foule.etat().n; let t = -1, tot = 0; n.forEach((k, q) => { tot += k; if (k) t = Math.floor(q / 4); }); return tot === 1 ? t : -9; };
-  const aller = [], retour = []; for (let d = 4.6; d < 12.61; d += 0.2) aller.push([+d.toFixed(1), niv(d)]); for (let d = 12.6; d > 4.59; d -= 0.2) retour.push([+d.toFixed(1), niv(d)]);
+  const aller = [], retour = []; for (let d = 7.6; d < 17.61; d += 0.2) aller.push([+d.toFixed(1), niv(d)]); for (let d = 17.6; d > 7.59; d -= 0.2) retour.push([+d.toFixed(1), niv(d)]);
   g.specShown(ns); g.ambShown(na); return { aller, retour }; });
 const sauts = l => l.flatMap(([d, t], k) => k && t !== l[k - 1][1] ? [[d, l[k - 1][1], t]] : []);
+// même haut chez deux voisins, quel que soit leur modèle : part des paires à moins de 2 m, contre celle des paires éloignées (le hasard,
+// mesuré sur la même scène)
+const H = await p.evaluate(() => { const g = window.__game, c = g.concertCrowd, h = g.foule.tenues.haut; let pres = 0, presM = 0, loin = 0, loinM = 0;
+  for (let i = 0; i < c.n; i++) { if (i >= g.AMB0 && c.amb.kind[i]) continue; for (let j = 0; j < i; j++) { if (j >= g.AMB0 && c.amb.kind[j]) continue; const d = Math.hypot(c.hx[i] - c.hx[j], c.hy[i] - c.hy[j]);
+    if (d < 2) { pres++; if (h[i] === h[j]) presM++; } else if (d > 6) { loin++; if (h[i] === h[j]) loinM++; } } }
+  return { pres, presM, loin, loinM }; });
+check('même haut chez deux voisins à moins de 2 m, tous modèles : moins du tiers de ce que donne le hasard (paires à plus de 6 m)', H.pres > 100 && H.presM / H.pres < (H.loinM / H.loin) / 3, `${H.presM} paires sur ${H.pres} (${(100 * H.presM / H.pres).toFixed(1)} %), hasard ${(100 * H.loinM / H.loin).toFixed(1)} %`);
 const sa = sauts(S.aller), sr = sauts(S.retour);
 check('niveaux : un seul changement par seuil à l\'aller (0→1, 1→2) et au retour (2→1, 1→0), jamais de personne en double ou absente', sa.length === 2 && sr.length === 2 && sa[0][2] === 1 && sa[1][2] === 2 && sr[0][2] === 1 && sr[1][2] === 0 && [...S.aller, ...S.retour].every(([, t]) => t >= 0), JSON.stringify({ aller: sa, retour: sr }));
 check('hystérésis : le retour change 0,8 à 1,2 m plus près que l\'aller, aux deux seuils', sa.length === 2 && sr.length === 2 && [sa[0][0] - sr[1][0], sa[1][0] - sr[0][0]].every(m => m >= 0.8 && m <= 1.2), sa.length === 2 && sr.length === 2 ? `${(sa[0][0] - sr[1][0]).toFixed(1)} m et ${(sa[1][0] - sr[0][0]).toFixed(1)} m` : '');
