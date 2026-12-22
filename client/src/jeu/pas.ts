@@ -27,6 +27,8 @@ import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, sh
 import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
 import { touchesActions, pasActions } from './actions';
+import { stepPassage } from './passage';
+import { stepMosaique } from './mosaique';
 
 export let coinCount = 0;
 export let coinT0 = 0;
@@ -137,7 +139,11 @@ export function step(): void {
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
-    if (meBody.duo) { /* prise au sol (T28) : stepDuos conduit mon corps */ }
+    const conduit = stepPassage();
+    // T64e : REGARDER devant la mosaïque, séquence lumineuse
+    stepMosaique();
+    if (conduit) { /* passage secret (T64a) : la séquence conduit mon corps */ }
+    else if (meBody.duo) { /* prise au sol (T28) : stepDuos conduit mon corps */ }
     else if (stepFlightBody(meBody, DT)) {                                                 // au ballon (T25) : dérive au joystick, puis redescente seule
       const k = holding(meBody.fly) ? 1 : 0;
       driftFlight(meBody.fly, walker, (fx * st.y + fy * st.x) * k, (fy * st.y - fx * st.x) * k, DT);

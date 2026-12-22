@@ -27,3 +27,7 @@ export let nearPlayer = -1;
 export function setNearPlayer(v: number): void { nearPlayer = v; }
 export let nearSpec = -1;
 export function setNearSpec(v: number): void { nearSpec = v; }
+// Verrou des gestes (T64a) : une séquence qui conduit mon corps (le passage secret) le pose ; tant qu'il tient, le registre
+// des actions (actions.ts) ne déclenche plus rien, ni par les boutons ni par les touches
+export let verrou = false;
+export function setVerrou(v: boolean): void { verrou = v; }

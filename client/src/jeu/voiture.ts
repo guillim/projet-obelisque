@@ -40,7 +40,15 @@ function friendPos(): { fp?: number[][] } {
   return l.length ? { fp: l } : {};
 }
 
+// T64a, T64e : le bouton MONTER (et sa touche) a d'autres usages que la voiture : entrer dans la cabine du passage secret
+// (jeu/passage.ts), regarder la mosaïque (jeu/mosaique.ts). Chacun s'inscrit ici ; le premier, dans l'ordre d'inscription, dont
+// « prend » répond vrai consomme l'appui, et le premier « pret » donne son libellé au bouton (actions/voiture.ts).
+export interface UsageMonter { pret: () => boolean; prend: () => boolean; libelle: () => string; aria: () => string }
+const usagesMonter: UsageMonter[] = [];
+export function ajouterUsageMonter(u: UsageMonter): void { usagesMonter.push(u); }
+export function usageMonter(): UsageMonter | null { for (const u of usagesMonter) if (u.pret()) return u; return null; }
 export function enterCar(): void {
+  if (usagesMonter.some(u => u.prend())) return;
   if (mode !== 'foot' || nearCar < 0 || entering || lulled() || meBody.down > 0 || meBody.stag > 0 || busy() || flying(meBody.fly)) return;   // pas de voiture en vol (T25)
   if (nearCar >= cars.length) { takeAi(nearCar - cars.length); return; }
   const i = nearCar; entering = true;

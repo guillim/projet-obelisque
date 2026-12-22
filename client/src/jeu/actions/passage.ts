@@ -1,0 +1,27 @@
+// Passage secret (T64a) et sa nuit (T64b) : entrer dans la cabine marquée d'arc-en-ciel (bouton MONTER devenu ENTRER, puis
+// RETOUR À PARIS ; l'usage du bouton s'inscrit dans jeu/passage.ts, la séquence conduit mon corps depuis pas.ts).
+import { camera, renderer, scene } from '../monde';
+import { etatPassage } from '../passage';
+import { action } from '../actions';
+import { basculerNuit, etatNuit, NUIT, preparerNuit } from '../../decor/nuit';
+import { prechauffer } from '../../prechauffe';
+import { LASERS, rayon } from '@shared/nuit';
+import { CABINES, devantPorte, SECRETE } from '@shared/passage';
+
+action({
+  crochets: {
+    passage: etatPassage,
+    cabines: CABINES,
+    secrete: SECRETE,
+    devantPorte,
+    // nuit du passage : ce qui est construit, réglages, lasers
+    nuit: etatNuit,
+    reglagesNuit: NUIT,
+    lasers: LASERS,
+    rayon,
+    basculerNuit: (n: boolean) => basculerNuit(scene, renderer, n),
+    preparerNuit: (budget = 12) => preparerNuit(budget),
+    // le préchauffage du jeu (T34), que le mode test saute : pour compter ce qu'un passage ajoute vraiment en jeu
+    prechauffer: () => prechauffer(renderer, scene, camera),
+  },
+});

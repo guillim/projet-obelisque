@@ -21,6 +21,7 @@ import { remotes } from './reseau';
 import { concertClock, someoneNear } from './foule';
 import { renderEmotes } from './emoticones';
 import { poseActions } from './actions';
+import { dedans, passageCam } from './passage';
 
 let walkPhase = 0;
 const tmp = new THREE.Vector3();
@@ -180,8 +181,12 @@ export function render(alpha: number, dt: number): void {
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
     people.pose(SLOT_ME, poseActions(duoPose(K_ME, { near: true, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt, floor: truckFloor(x, y), hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, hugLo: !hugLead.has(net.id), lull: lulled(), act: an?.act, actT: an?.actT, hold: crepes.hold[crepes.n] > 0 })), nowMs / 1000);
+    // T64a : dans la cabine du passage, porte fermée, on ne me dessine pas
+    if (dedans()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
     setFootYaw(footYaw - look.dx * foot.lookSens); look.dx = 0;
+    // T64a : pendant le passage, la caméra regarde la porte
+    const pc = passageCam(); if (pc !== null) setFootYaw(lerpAngle(footYaw, pc, Math.min(1, dt * 3)));
     const drift = flying(meBody.fly) ? Math.hypot(walker.vx, walker.vy) : 0;
     if (!look.active && (speed > 1.5 || drift > 0.6)) {
       let d = walker.h - footYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
