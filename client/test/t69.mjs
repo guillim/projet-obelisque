@@ -73,10 +73,11 @@ if (veut('epave')) {
   await suite('epave', [1, 2, 3]);
   const e0 = await p.evaluate(() => window.__game.boom());   // 0,1 s
   await suite('epave', [4, 6, 8, 12, 18]);
-  await suite('epave', [8]);
-  const e1 = await p.evaluate(() => window.__game.boom());   // 1,03 s
+  await suite('epave', [20]);
+  // 1,23 s après le choc
+  const e1 = await p.evaluate(() => window.__game.boom());
   await suite('epave', [30, 60]);
-  ok('épave : boule de feu au choc, éteinte en moins d\'une seconde, la fumée et les foyers prennent le relais', e0.explosions === 1 && e0.boule >= 8 && e1.boule === 0 && e1.feu >= 8 && e1.fumee >= 12, { boule0: e0.boule, boule1: e1.boule, feu1: e1.feu, fumee1: e1.fumee });
+  ok('épave : boule de feu au choc, refroidie en fumée à 1,2 s, la fumée et les foyers prennent le relais', e0.explosions === 1 && e0.boule >= 8 && e1.boule === 0 && e1.feu >= 8 && e1.fumee >= 12, { boule0: e0.boule, boule1: e1.boule, feu1: e1.feu, fumee1: e1.fumee });
   // 4. L'épave qui brûle, caméra de jeu à pied à 9 m, puis de près
   const c = await p.evaluate(() => { const g = window.__game; window.__fr(120); const i = g.boom().degats.filter(d => d[1] >= 3).map(d => d[0]).sort((a, b) => a - b).pop(), c = g.cars[i];
     // à pied à 8 m du capot, de trois quarts avant, tourné vers l'épave

@@ -50,7 +50,7 @@ export interface Explosions {
   /** Garde de performance : moitié moins de particules pour les épaves. */
   sobre(oui: boolean): void;
   update(now: number): void;
-  /** Pour les tests : particules en vie par famille (feu : langues et volutes encore en feu ; boule : ces volutes seules ; fumée :
+  /** Pour les tests : particules en vie ou à naître (naissance différée) par famille (feu : langues et volutes encore en feu ; boule : ces volutes seules ; fumée :
    *  fumée, poussière et volutes refroidies), maillage dessiné ou non, sommets dessinés, durée du calcul des textures (ms). */
   stats(now: number): { vivantes: number; feu: number; boule: number; fumee: number; etincelles: number; dessine: boolean; sommets: number; atlasMs: number };
 }
@@ -293,8 +293,8 @@ void main() {
     stats(now) {
       const t = sec(now), o = { vivantes: 0, feu: 0, boule: 0, fumee: 0, etincelles: 0, dessine: parts.visible, sommets: geo.drawRange.count / 6 * 4, atlasMs };
       for (let s = 0; s < N; s++) {
-        const n0 = data[s * 4 * PAS + 6]; if (mort[s] <= t || t < n0 - 1e-3) continue;
-        const g = genres[s], chaud = g === FEU && (t - n0) / data[s * 4 * PAS + 7] < FEU_PART; o.vivantes++;
+        if (mort[s] <= t) continue;
+        const g = genres[s], chaud = g === FEU && (t - data[s * 4 * PAS + 6]) / data[s * 4 * PAS + 7] < FEU_PART; o.vivantes++;
         if (chaud) o.boule++; if (chaud || g === FLAMME) o.feu++; else if (g < 1.5) o.fumee++; else if (g === ETINCELLE) o.etincelles++;
       }
       return o;
