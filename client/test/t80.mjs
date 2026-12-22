@@ -5,7 +5,7 @@
 // image par image, à l'aller et au retour ; côtés à l'ombre pas plus bleus que la référence.
 // Usage : node test/t80.mjs [--base=<index.html absolu de référence>] [--ciel=<photo de ciel 2048 × 512, hémisphère du haut>]
 //   (captures dans qa/t80/ ; avec --base : planche avant/après ; avec --ciel : la même vue avec ce ciel, pour comparer)
-// Contrôles : 6 sans --base, 18 avec.
+// Contrôles : 5 sans --base, 17 avec.
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 import path from 'node:path';

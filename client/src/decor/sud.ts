@@ -4,6 +4,7 @@ import { EDGE, WORLD } from '@shared/world';
 import { OSM_REF } from '@shared/map-data';
 import { box, canvasTex, colored, rng, vcFlatP } from './outils';
 import type { Decor } from './contexte';
+import { TEINTE_T36 } from './ciel';
 
 
 // La Seine (T38) : eau turquoise qui reflète le ciel, sans passe de rendu supplémentaire. Un seul fragment shader non éclairé,
@@ -29,17 +30,17 @@ function riverNormals(): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 1; t.minFilter = THREE.LinearMipmapNearestFilter; return t;
 }
 // Ciel « en dôme » pour le reflet : direction R (R.y ≥ 0) ↔ point R.xz / (1 + R.y) du disque unité. Chaque texel relit la toile du
-// ciel (même projection que la sphère : u = atan(z, −x) / 2π, v = hauteur / 90°), relevée de 4,5° au-dessus du voile pâle de
-// l'horizon ; sous 1 à 5° de hauteur, la teinte de la ville voilée de l'autre rive.
+// ciel (même projection que la sphère : u = atan(z, −x) / 2π, v = hauteur / 90°), relevée de 10° au-dessus du voile pâle de
+// l'horizon (4,5° avant T80, dont la bande pâle est plus large) et ramenée à la teinte du ciel de T36 (`TEINTE_T36`) ; sous 1 à 5° de hauteur, la teinte de la ville voilée de l'autre rive.
 function skyDome(sky: THREE.Texture, city: [number, number, number]): THREE.CanvasTexture {
   const src = sky.image as HTMLCanvasElement, sw = src.width, sh = src.height, S = src.getContext('2d')!.getImageData(0, 0, sw, sh).data, N = 256;
   const t = canvasTex(N, N, (g, w, h) => { const img = g.createImageData(w, h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const px = (i + 0.5) / w * 2 - 1, pz = 1 - (j + 0.5) / h * 2, r2 = Math.min(1, px * px + pz * pz), ry = (1 - r2) / (1 + r2), k = (1 + ry) / Math.max(1, Math.hypot(px, pz));
-      const u = Math.atan2(pz * k, -px * k) / 6.283185, v = Math.min(0.999, Math.asin(ry) / 1.570796 + 0.05);
+      const u = Math.atan2(pz * k, -px * k) / 6.283185, v = Math.min(0.999, Math.asin(ry) / 1.570796 + 0.11);
       const o = (Math.min(sh - 1, Math.floor((1 - v) * sh)) * sw + Math.floor((u - Math.floor(u)) * sw) % sw) * 4, d = (j * w + i) * 4;
       const c = Math.min(1, Math.max(0, (ry - 0.02) / 0.065));   // 0 : ville voilée, 1 : ciel
-      for (let q = 0; q < 3; q++) img.data[d + q] = city[q] + (S[o + q] - city[q]) * c;
+      for (let q = 0; q < 3; q++) img.data[d + q] = city[q] + (Math.min(255, S[o + q] * TEINTE_T36[q]) - city[q]) * c;
       img.data[d + 3] = 255; }
     g.putImageData(img, 0, 0); });
   t.anisotropy = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;

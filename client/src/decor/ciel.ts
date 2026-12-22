@@ -5,9 +5,13 @@ import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
 import type { Decor } from './contexte';
 
-// Brume claire et à peine chaude d'un après-midi d'été (T80 : plus pâle et plus chaude que le #b2d0f0 de T36) ; c'est aussi la
+// Brume claire, presque neutre, à peine bleutée, d'un après-midi d'été (T80 : plus pâle et plus chaude que le #b2d0f0 de T36 ;
+// restée du côté bleu du gris pour que les rangs lointains bleuissent encore avec la distance, `test/lointain.mjs`) ; c'est aussi la
 // dernière ligne du ciel, pour que le lointain s'y fonde.
-export const HAZE = 0xd9dcd6;
+export const HAZE = 0xd6dbdc;
+/** Teinte (par canal, valeurs codées) qui ramène le ciel repeint de T80 à la moyenne de celui de T36 : posée par la carte
+ *  d'environnement, relue par le reflet de la Seine (`sud.ts`), pour que l'appoint de lumière et l'eau gardent leur couleur. */
+export const TEINTE_T36: [number, number, number] = [1, 1, 1];
 
 /** Bruit fractal répétable (S × S, 5 octaves de bruit de valeur sur un réseau périodique), lu en bilinéaire avec des coordonnées
  *  en tuiles : la matière des nuages, calculée une fois puis lue une dizaine de fois par pixel du ciel. */
@@ -38,7 +42,7 @@ function skyTexture(): THREE.CanvasTexture {
     const gp = pt.getContext('2d')!, F = fbmTuile(512, 5), img = gp.createImageData(w, h), px = img.data;
     const azS = 0.064 * 2 * Math.PI, eS = Math.atan(1 / SH.k);
     // [hauteur (0 = horizon, 1 = zénith), r, v, b] : la première ligne est HAZE
-    const fond = [[0, 0xd9, 0xdc, 0xd6], [0.035, 216, 222, 220], [0.09, 190, 210, 224], [0.18, 142, 182, 216], [0.32, 98, 152, 202], [0.55, 66, 124, 184], [1, 44, 100, 164]];
+    const fond = [[0, 0xd6, 0xdb, 0xdc], [0.03, 221, 223, 216], [0.09, 190, 210, 224], [0.18, 142, 182, 216], [0.32, 98, 152, 202], [0.55, 66, 124, 184], [1, 44, 100, 164]];
     const lisse = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     for (let y = 0; y < h; y++) {
       const ef = 1 - (y + 0.5) / h, e = ef * Math.PI / 2, se = Math.sin(e), d = (Math.sqrt(1600 * se * se + 81) - 40 * se) * Math.cos(e);
@@ -60,7 +64,7 @@ function skyTexture(): THREE.CanvasTexture {
       }
     }
     gp.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(pt, 0, 0, W, H); pt.width = pt.height = 0;
-    g.fillStyle = '#d9dcd6'; g.fillRect(0, H - 1, W, 1);
+    g.fillStyle = '#d6dbdc'; g.fillRect(0, H - 1, W, 1);
     // Soleil : disque net et halo chaud serré, là où sont les ombres (mesures en demi-pixels de la toile)
     const su = 0.064 * w, sv = h * (1 - eS / (Math.PI / 2)); g.scale(2, 2);
     for (const dx of [0, w]) {
@@ -85,6 +89,7 @@ function envTexture(sky: THREE.CanvasTexture): THREE.CanvasTexture {
     for (let y = 0; y < h / 2; y++) { const e = (1 - (y + 0.5) / (h / 2)) * Math.PI / 2, pe = Math.sin(e) * Math.cos(e); poids += pe * w;
       for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) moy[c] += pe * Math.pow(q[(y * w + x) * 4 + c] / 255, 2.2); }
     const gain = [0.0943, 0.2283, 0.6299].map((v, c) => Math.pow(v * poids / moy[c], 1 / 2.2));
+    gain.forEach((v, c) => { TEINTE_T36[c] = v; });
     for (let i = 0; i < q.length; i += 4) for (let c = 0; c < 3; c++) q[i + c] = Math.min(255, q[i + c] * gain[c]);
     g.putImageData(im, 0, 0);
     const br = g.createLinearGradient(0, h * 0.18, 0, h * 0.42); br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.7, 'rgba(250,250,248,0.2)'); br.addColorStop(1, 'rgba(255,255,255,0)');
