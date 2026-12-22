@@ -7,7 +7,7 @@ const CONNUES = ['punch', 'kick', 'takedown', 't47', 'demarrage', 'multi', 'conc
 const de = (...f: string[]) => [...(impact(f, CONNUES) as { etapes: Set<string> }).etapes].sort();
 describe('impact des fichiers modifiés (check --impact)', () => {
   it('documents, captures et tests unitaires : aucune étape profonde', () => {
-    expect(de('PLAN.md', 'PROGRESS.md', 'qa/t5/x.jpg', 'client/test/sim.test.ts', '.claude/agents/builder.md', 'CLAUDE.md', 'PLAN-archive.md', 'CONTRIBUTING.md', 'docs/domaines/decor.md')).toEqual([]);
+    expect(de('PLAN.md', 'PROGRESS.md', 'qa/t5/x.jpg', 'client/test/sim.test.ts', '.claude/agents/builder.md', 'CLAUDE.md', 'PLAN-archive.md', 'CONTRIBUTING.md', 'docs/domaines/decor.md', '.gitignore', 'qa/regression/accepte.json')).toEqual([]);
   });
   it('rendu (décor, personnages, voitures, nuanceurs, caméra) et fichier sans règle : toute la passe profonde', () => {
     for (const f of ['client/src/decor/sol.ts', 'client/src/personnages/calin.ts', 'client/src/cars.ts', 'client/src/jeu/rendu.ts', 'shared/world.ts', 'tools/humans/bake.py', 'client/src/inconnu.ts']) expect(de(f)).toEqual([PROFOND]);

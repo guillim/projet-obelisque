@@ -9,6 +9,7 @@
 //     disparu, chemin nommé disparu, ou fichier suivi du dépôt sous aucun chemin du tableau ;
 //  6. (T68) CLAUDE.md dépasse 30 000 octets ou PLAN.md 50 000, ou PLAN.md a de nouveau un titre « Done », « Log » ou « Journal »,
 //     ou une ligne de journal datée (« - 20 Dec — … ») ;
+//  8. (T70) Git suit un fichier sous qa/ (sauf qa/regression/accepte.json), ou une image de plus de 200 Ko ailleurs, hors liste IMAGES ;
 //  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine.
 // Usage : node test/docs.mjs [--depuis=<rév. git>]
 import { execFileSync } from 'node:child_process';
@@ -60,7 +61,8 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
   const suivis = git('ls-files').split('\n').filter(f => fs.existsSync(path.join(TOP, f)));
   const sans = DOMAINES.filter(f => !cibles.has(f)), absents = [...cibles].filter(f => !DOMAINES.includes(f));
   const couvre = (p, f) => p.endsWith('/') ? f.startsWith(p) : f === p;
-  const morts = chemins.filter(p => !suivis.some(f => couvre(p, f)));
+  // qa/ est hors de Git (T70) : absent d'un dépôt neuf
+  const morts = chemins.filter(p => p !== 'qa/' && !suivis.some(f => couvre(p, f)));
   // les fichiers à la racine sont des documents et des réglages communs
   const orphelins = suivis.filter(f => f.includes('/') && !chemins.some(p => couvre(p, f)));
   check('chaque fichier de docs/domaines/ est nommé dans le tableau de CLAUDE.md', table.length > 0 && sans.length === 0, sans.join(', '));
@@ -72,6 +74,17 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
 { for (const [f, max, ou] of [['CLAUDE.md', 30000, 'docs/domaines/'], ['PLAN.md', 50000, 'PLAN-archive.md']]) { const n = Buffer.byteLength(lire(f)); check(`${f} fait au plus ${max} octets`, n <= max, `${n} (le surplus va dans ${ou})`); }
   const revenues = lire('PLAN.md').split('\n').filter(l => /^\s*#{1,6}\s+(Done|Log|Journal)\b/i.test(l) || /^\s*[-*]\s+\**\d{1,2}(er)?\s+[a-zéû]{3,9}\.?\**\s+[—–-]\s/i.test(l)).map(l => l.slice(0, 60));
   check('PLAN.md sans « Done », « Log », « Journal » ni ligne de journal (PLAN-archive.md)', revenues.length === 0, revenues.join(', ')); }
+
+// ---- 8. captures et images : une image suivie reste pour toujours dans l'historique (T70 : qa/ y pesait 1,86 Go sur 1,95)
+// Une fusion ramène les captures d'une vieille branche malgré .gitignore : le message donne la commande qui les retire.
+const IMAGES = [/^client\/public\/tex\/v\d+-(calcaire-c|pierre-c|pierre-n)\.ktx2\.txt$/];   // paquet photo T52, livré avec la page
+{ const suivis = [...new Set(git('ls-files', '-z').split('\0').filter(Boolean))], taille = f => { try { return fs.statSync(path.join(TOP, f)).size; } catch { return 0; } };
+  const dansQa = suivis.filter(f => f.startsWith('qa/') && f !== 'qa/regression/accepte.json');
+  check('Git ne suit aucune capture sous qa/', dansQa.length === 0, dansQa.length ? `${dansQa.length} fichier(s), dont ${dansQa.slice(0, 3).join(', ')}
+  à retirer de Git, sans les effacer du disque : git rm -r -q --cached -- ':/qa' ':(top,exclude)qa/regression/accepte.json' && git commit` : '');
+  const lourdes = suivis.filter(f => !f.startsWith('qa/') && /\.(jpe?g|png|webp|gif|avif|heic|bmp|tiff?|svg|ktx2?(\.txt)?|psd|pdf|mp4|webm|mov)$/i.test(f) && !IMAGES.some(r => r.test(f)) && taille(f) > 200e3);
+  check('aucune image suivie de plus de 200 Ko hors de la liste IMAGES', lourdes.length === 0, lourdes.length ? `${lourdes.map(f => `${f} (${Math.round(taille(f) / 1e3)} Ko)`).join(', ')}
+  à retirer de Git : git rm --cached -- ${lourdes.map(f => `':/${f}'`).join(' ')} (ou à réduire ; image livrée avec le jeu : l'ajouter à IMAGES dans docs.mjs)` : ''); }
 
 // ---- 3. instructions avalées par un commentaire `//`
 // Seuls les commentaires de fin de ligne (du code avant `//`) comptent : c'est ainsi qu'une instruction ajoutée en bout de ligne

@@ -1,6 +1,7 @@
 > Ne jamais lire ce fichier en entier : lister les sections avec `grep -n '^## ' PROGRESS.md`, puis lire seulement la section de sa tâche par plage de lignes.
 > Ajouter les nouvelles sections à la fin, avec l'identifiant de la tâche (T…) dans le titre.
 > Les détails courts de chaque tâche sont dans `PLAN.md` (ligne de la tâche) ; les tâches terminées sont dans `PLAN-archive.md`.
+> Les captures `qa/…` citées avant le 22 déc. 2026 sont dans l'historique de Git (dernier commit qui les contient : 0a56d97, par exemple `git show 0a56d97:qa/t42/<nom>.jpg`) ; les suivantes ne sont pas suivies (T70) et se refont avec le test nommé.
 
 # Avancement
 
