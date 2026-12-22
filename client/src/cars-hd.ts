@@ -18,16 +18,16 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const unit = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const at = (o: V3, U: V3, V: V3, u: number, v: number): V3 => [o[0] + U[0] * u + V[0] * v, o[1] + U[1] * u + V[1] * v, o[2] + U[2] * u + V[2] * v];
 // anneaux : rectangle à coins coupés (8 points ; la bande 2 est la face +V, la bande 6 la face −V), rectangle, cercle
-const ring8 = (o: V3, U: V3, V: V3, a: number, b: number, c: number): V3[] =>
+export const ring8 = (o: V3, U: V3, V: V3, a: number, b: number, c: number): V3[] =>
   [[a, -(b - c)], [a, b - c], [a - c, b], [-(a - c), b], [-a, b - c], [-a, -(b - c)], [-(a - c), -b], [a - c, -b]].map(([u, v]) => at(o, U, V, u, v));
-const ring4 = (o: V3, U: V3, V: V3, a: number, b: number): V3[] => [[a, -b], [a, b], [-a, b], [-a, -b]].map(([u, v]) => at(o, U, V, u, v));
+export const ring4 = (o: V3, U: V3, V: V3, a: number, b: number): V3[] => [[a, -b], [a, b], [-a, b], [-a, -b]].map(([u, v]) => at(o, U, V, u, v));
 const ringC = (o: V3, U: V3, V: V3, r: number, n: number): V3[] => Array.from({ length: n }, (_, k) => at(o, U, V, r * Math.cos(k / n * Math.PI * 2), r * Math.sin(k / n * Math.PI * 2)));
 const X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1];
 
 interface SkinOpt { open?: boolean; cap0?: boolean; cap1?: boolean; mirror?: boolean; out?: V3 }
 type Col = number | ((i: number, j: number) => number);   // par bande (i : entre anneaux, j : autour ; j = −1 : bouchon) ; négatif : face non construite
 // Peau tendue sur une suite d'anneaux : normales lisses par différences finies, tournées vers l'extérieur de l'anneau (ou vers `out`).
-function skin(buf: Buf, R: V3[][], col: Col, o: SkinOpt = {}) {
+export function skin(buf: Buf, R: V3[][], col: Col, o: SkinOpt = {}) {
   const n = R.length, m = R[0].length, closed = !o.open, cf = typeof col === 'number' ? () => col : col;
   const ctr = R.map(r => r.reduce((c, p) => add(c, p, 1 / m), [0, 0, 0] as V3));
   const N = R.map((r, i) => r.map((p, j) => {
@@ -44,13 +44,13 @@ function skin(buf: Buf, R: V3[][], col: Col, o: SkinOpt = {}) {
   }
 }
 // barre droite de section rectangulaire entre deux points (hw : demi-largeur, hh : demi-épaisseur vers `up`)
-function barre(buf: Buf, a: V3, b: V3, hw: number, hh: number, col: number, up: V3 = Y, mirror = false, caps = true) {
+export function barre(buf: Buf, a: V3, b: V3, hw: number, hh: number, col: number, up: V3 = Y, mirror = false, caps = true) {
   const d = unit(sub(b, a)), U = unit(cross(d, up)), V = cross(U, d);
   skin(buf, [ring4(a, U, V, hw, hh), ring4(b, U, V, hw, hh)], col, { cap0: caps, cap1: caps, mirror });
 }
 // Bandes de révolution autour de l'axe z. prof : [rayon, z, couleur de la bande qui part de ce point (négatif : pas de bande)].
 // Normales lisses du profil, tournées vers `vers(r, z)`. alt : couleur par bande et par secteur (pavés de la bande de roulement).
-function tour(buf: Buf, prof: [number, number, number][], seg: number, vers: (r: number, z: number) => [number, number], alt?: (k: number, i: number, col: number) => number) {
+export function tour(buf: Buf, prof: [number, number, number][], seg: number, vers: (r: number, z: number) => [number, number], alt?: (k: number, i: number, col: number) => number) {
   const n = prof.length, N = prof.map((p, k) => {
     const a = prof[Math.max(0, k - 1)], b = prof[Math.min(n - 1, k + 1)], v = vers(p[0], p[1]); let nr = b[1] - a[1], nz = -(b[0] - a[0]);
     if (nr * v[0] + nz * v[1] < 0) { nr = -nr; nz = -nz; } const l = Math.hypot(nr, nz) || 1; return [nr / l, nz / l];

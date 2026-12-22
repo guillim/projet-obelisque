@@ -66,6 +66,10 @@ const STEPS = [
   { name: 'saison', cmd: node('saison') },
   { name: 'contact', cmd: node('contact') },
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
+  { name: 'explosion', cmd: node('explosion') },   // une voiture en heurte une autre ; épaves
+  { name: 't69', cmd: node('t69') },   // T69 : étincelles, poussière, fumée et feu des chocs ; réserve de débris pleine
+  { name: 'epave-serveur', cmd: node('epave-serveur') },   // T66 : dégâts tenus par le serveur
+  { name: 'f1', cmd: node('f1') },   // la monoplace : planches et performances
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze

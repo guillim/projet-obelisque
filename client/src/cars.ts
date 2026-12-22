@@ -1,6 +1,7 @@
-// Voitures : deux modèles originaux générés par code (aucun fichier externe), partagés par les voitures des joueurs et la circulation.
+// Voitures : trois modèles originaux générés par code (aucun fichier externe), partagés par les voitures des joueurs et la circulation.
 //  - modèle 0 : SUV compact électrique (classe et proportions d'un crossover électrique de 4,7 m), sans calandre, toit vitré ;
 //  - modèle 1 : citadine française des années 2000 (classe et proportions d'une 5 portes de 4 m), toit peint, grands phares étirés.
+//  - modèle 2 : monoplace de course (cars-f1.ts), un seul exemplaire.
 // Aucun logo, aucun nom, aucune reprise exacte d'une carrosserie réelle.
 // Construction : la caisse est un « loft » de sections super-elliptiques le long de l'axe avant-arrière (passages de roue découpés
 // dans le bas des sections), le pavillon un second loft posé sur la ceinture de caisse ; vitres, montants et toit sont choisis par
@@ -11,10 +12,12 @@
 import * as THREE from 'three';
 import { CAISSE_MARGE, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, SH } from './soleil';
+import { buildF1 } from './cars-f1';
 import { detailsHD, feuxProches, wheelHD } from './cars-hd';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { groundSmooth } from '@shared/world';
+import type { Secousse } from '@shared/explosion';
 
 export type V3 = [number, number, number];
 export type Keys = [number, number][];
@@ -450,7 +453,7 @@ function details(B: Body, o: Out, model: number, lv: number) {
 
 // roues cuites des niveaux intermédiaire (lv 1 : pneu et jante pleine) et lointain (lv 0 : bande et flanc) ; les roues du niveau
 // proche et du niveau détaillé sont `wheelHD` (cars-hd.ts)
-function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometry {
+export function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometry {
   const b = new Buf(), R = s.wr, w = s.tw, rim = R * (model === 0 ? 0.74 : 0.66), z0 = w / 2 - 0.02;
   const lathe = (pts: number[][], seg: number) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg).rotateX(Math.PI / 2);
   if (lv === 0) {   // lointain : bande de roulement et flanc extérieur seulement
@@ -466,7 +469,7 @@ function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometry {
 }
 
 // roues fixes cuites dans un modèle d'un seul tenant (intermédiaire, lointain), avec leur copie miroir côté gauche
-function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
+export function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
   const P = wl.attributes.position, N = wl.attributes.normal, C = wl.attributes.color, srgb = (k: number) => new THREE.Color(C.getX(k), C.getY(k), C.getZ(k)).getHex();   // getHex convertit déjà du linéaire en sRGB
   for (const ax of [s.axF, s.axR]) for (let k = 0; k < P.count; k += 3) {
     for (const q of [0, 1, 2]) f.v([P.getX(k + q) + ax, P.getY(k + q) + s.wr, P.getZ(k + q) + s.wz], [N.getX(k + q), N.getY(k + q), N.getZ(k + q)], srgb(k + q));
@@ -476,7 +479,7 @@ function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
 
 // ---------- Assemblage d'un modèle ----------
 
-interface ModelGeo { trimHD: THREE.BufferGeometry; wheelHD: THREE.BufferGeometry; paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
+export interface ModelGeo { trimHD: THREE.BufferGeometry; wheelHD: THREE.BufferGeometry; paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
 function buildModel(model: number): ModelGeo {
   const s = CAR_MODELS[model], B = makeBody(s);
   const o: Out = { paint: new Buf(), glass: new Buf(true), trim: new Buf(), lamps: new Buf(), simple: new Buf(), hd: new Buf() };
@@ -509,7 +512,7 @@ function maskedTint<M extends THREE.Material>(m: M, mask: string): M {
 // couche de base, repris avec le Fresnel d'un vernis (4 % de face, presque tout en incidence rasante : capot et pavillon renvoient
 // le ciel), et un éclat net du soleil (lobe à la puissance 64 par carrés successifs, première lumière directionnelle, sans ombre
 // portée). `mask` : expression GLSL du sommet qui dit où le vernis s'applique (niveaux lointains, tout peints dans un seul
-// maillage) ; null : partout.
+// maillage) ; null : partout. Épave (T66) : sa teinte d'instance a le rouge négatif ; la peinture calcinée ne reflète presque plus rien.
 function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
@@ -519,7 +522,8 @@ function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null)
  { float vf = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), vf2 = vf * vf; vf = 0.04 + 0.96 * vf2 * vf2 * vf;
    float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs;
    reflectedLight.indirectSpecular += ( radiance * ( vf * ${VERNIS_ENV.toFixed(2)} ) + directionalLights[ 0 ].color * ( vs * ${VERNIS_SOLEIL.toFixed(2)} ) )${mask ? ' * vVernis' : ''}; }
-#endif`); };
+#endif
+ if ( vColor.r < 0.0 ) { reflectedLight.indirectSpecular *= 0.12; reflectedLight.directSpecular *= 0.12; }`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = abs( diffuseColor.rgb );'); };
   m.customProgramCacheKey = () => 'vernis|' + cle + '|' + (mask ?? ''); return m;
 }
 
@@ -548,6 +552,8 @@ export interface Fleet {
   // steer : braquage (estimé du lacet si absent) ; roll, pitch : caisse. La vitesse (rotation des roues, feux stop) est déduite des positions.
   set(i: number, x: number, y: number, h: number, steer?: number, roll?: number, pitch?: number): void;
   commit(dt: number): void;
+  /** voiture heurtée (T67) : mouvement de toute la voiture et de sa caisse (`secousse`, null au repos) ; suie : 0 propre, 2 épave (calcinée et mate, feux éteints) */
+  boum(i: number, s: Secousse | null, suie: number): void;
   /** niveau de détail affiché à la dernière image : 3 détaillé (T47), 2 proche, 1 intermédiaire, 0 lointain */
   lod(i: number): number;
   /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
@@ -564,7 +570,8 @@ export const HD_MAX = 2, HD_DIST = 16, HD_HYST = 4;
 const ENV_METAL = 1.6;   // gain du reflet d'environnement sur le métal du modèle détaillé
 // T38 : couche de base de la peinture (tous niveaux), gains du vernis (reflet d'environnement, éclat du soleil), intensité de
 // la carte d'environnement sur les vitres des voitures proches
-const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6;
+const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6, F1_ENV = 1.3;
+const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VERNIS_LOIN = 'max( step( 0.99, min( color.r, min( color.g, color.b ) ) ), step( color.r * 1.5, color.b ) * step( 0.03, color.b ) )';
 
 // stillFrom (T39) : à partir de cet indice, les voitures sont garées et ne bougent jamais : assise au sol calculée une fois, et
 // niveau intermédiaire jusqu'à STILL_MID seulement (vues de loin, à l'arrêt, le niveau lointain suffit). Modèle détaillé à moins de
@@ -577,7 +584,7 @@ const STILL_MID = 26, STILL_NEAR = 9, STILL_FAR = 75;
 // à 45 m une voiture fait une cinquantaine de pixels de long sur l'iPhone, et le niveau lointain (~850 triangles) y suffit.
 const MID_AI = 45;
 export function buildFleet(scene: THREE.Scene, models: number[], colors: number[], stillFrom = models.length, aiFrom = stillFrom): Fleet {
-  const n = models.length, G = [buildModel(0), buildModel(1)];
+  const n = models.length, G = [buildModel(0), buildModel(1), buildF1()];
   // T38 — reflets du ciel. La couche de base de la peinture est celle d'avant T38 (teinte aussi saturée), identique aux trois
   // niveaux de détail : pas de saut de teinte à la bascule. Le vernis s'ajoute par-dessus (voir `vernis`).
   const env = scene.environment;
@@ -594,11 +601,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const wheelMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelMat.name = 'voiture-roues';
   const trimHDMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false); trimHDMat.name = 't47-garnitures';
   const wheelHDMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelHDMat.name = 't47-roues';
-  const cnt = [n, n];
+  const cnt = [n, n, models.filter(m => m === 2).length];   // la monoplace ne change jamais de place
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
   const lampMat = maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'step(color.g * 3.0 + 0.02, color.r)');
-  const farMat = vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), 'step(0.99, min(color.r, min(color.g, color.b)))'), 'max( step( 0.99, min( color.r, min( color.g, color.b ) ) ), step( color.r * 1.5, color.b ) * step( 0.03, color.b ) )');
+  const farMat = vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), VERNIS_LOIN);
   const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im); return im; };
   const M = G.map((g, k) => ({
     // les vitres projettent aussi une ombre (pleine) : sans elles, le toit vitré laissait un trou dans l'ombre de la voiture
@@ -606,6 +613,14 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     lamps: mk(g.lamps, lampMat, Math.min(cnt[k], NEAR_MAX)), wheel: mk(g.wheel, wheelMat, Math.min(cnt[k], NEAR_MAX) * 4), mid: mk(g.mid, farMat, cnt[k]), far: mk(g.far, farMat, cnt[k]), spec: g.spec,
     trimHD: mk(g.trimHD, trimHDMat, HD_MAX), wheelHD: mk(g.wheelHD, wheelHDMat, HD_MAX * 4), tour: tour(g.wheelHD, HD_MAX * 4), tourN: tour(g.wheel, Math.min(cnt[k], NEAR_MAX) * 4),
   }));
+  // Monoplace : laque de course, presque miroir, sur la carrosserie comme sur les rouges, les jaunes et le carbone. Mêmes programmes
+  // que les autres voitures (seuls des uniformes changent) ; les mêmes maillages, donc aucun appel de dessin de plus.
+  const laque = <T extends THREE.MeshStandardMaterial>(m: T, rough: number, metal: number, gain: number): T => { m.roughness = rough; m.metalness = metal; m.envMap = env; m.envMapIntensity = gain; return m; };
+  const f1 = M[2];
+  f1.paint.material = laque(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff }), null), 0.07, 0.85, F1_ENV * 0.65); f1.paint.material.name = 'f1-laque'; f1.paint.material.shadowSide = THREE.DoubleSide;
+  f1.trim.material = laque(new THREE.MeshStandardMaterial({ vertexColors: true }), 0.2, 0.3, F1_ENV); f1.trim.material.name = 'f1-garnitures';
+  const farF1 = laque(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true }), MASQUE_LOIN), VERNIS_LOIN), 0.12, 0.8, F1_ENV * 0.65); farF1.name = 'f1-loin';
+  f1.mid.material = f1.far.material = farF1;
   const white = new THREE.Color(1, 1, 1);
   for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
   // taches au sol : par voiture, un contact doux sous la caisse (T45) et, sans ombre dynamique, la tache d'ombre portée (T36) ; un seul draw call
@@ -618,11 +633,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3));
   const halos = new THREE.Points(hg, new THREE.PointsMaterial({ map: tex, size: 0.9, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
-  const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7 }];
+  const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace)
 
-  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false }));
+  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
-  const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
   const sz = new THREE.Vector3();
 
@@ -656,9 +671,15 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       if (i >= stillFrom) c.gc = gc;
       const gFR = gc[0], gFL = gc[1], gRR = gc[2], gRL = gc[3];
       const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR)) / 4 / w;
-      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one);
-      p.set(0, 0, 0); q.setFromEuler(e.set(c.roll + gr, 0, c.pitch + gp)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
-      col.setHex(colors[i]);
+      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one); solM.copy(base);   // solM : au sol, pour les ombres
+      if (c.z > 0 || c.rx !== 0 || c.rz !== 0) {
+        // choc (T67) : la voiture entière, roues comprises, se lève en pivotant sur la ligne des roues restées au sol (l'essieu
+        // avant quand l'arrière se lève, les roues du côté opposé au choc), ou autour du centre de la caisse pendant un tonneau
+        q.setFromEuler(e.set(c.rx, 0, c.rz)); sz.set(c.ton ? 0 : c.rz < 0 ? sp.axF : sp.axR, c.ton ? 0.62 : 0, c.ton ? 0 : c.rx > 0 ? sp.wz : -sp.wz);
+        p.copy(sz).applyQuaternion(q).negate().add(sz); p.y += c.z; base.multiply(tmp.compose(p, q, one));
+      }
+      p.set(0, 0, 0); q.setFromEuler(e.set(c.roll + gr + c.cx, 0, c.pitch + gp + c.cz)); tmp.compose(p, q, one); m4.multiplyMatrices(base, tmp);
+      col.setHex(colors[i]); if (c.suie > 1) col.setRGB(-0.02, 0.017, 0.015);   // rouge négatif : épave (voir `vernis`)
       if (isNear) {
         nearN++; const k = mm.paint.count++;
         mm.glass.count++; mm.lamps.count++;
@@ -678,9 +699,9 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       // le garde-fou) allonge sa tache du côté opposé au soleil, de la hauteur de la caisse × l'allongement des ombres.
       const ext = c.lod !== 2 || !OMBRE_CENTRE.on || Math.hypot(c.x - OMBRE_CENTRE.x, c.y - OMBRE_CENTRE.y) > OMBRE_DYN ? 1.35 * SH.k : 0, ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
       q.identity();
-      if (ext) { p.set(ex / 2, 0, -ey / 2); tmp.compose(p, q, sz.set(L + Math.abs(ex), 1, W + Math.abs(ey))); tuile.array[shadow.count] = TACHE.OMBRE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(base)); }
+      if (ext) { p.set(ex / 2, 0, -ey / 2); tmp.compose(p, q, sz.set(L + Math.abs(ex), 1, W + Math.abs(ey))); tuile.array[shadow.count] = TACHE.OMBRE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
       // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher) : la voiture est posée, ombre dynamique ou non
-      p.set((sp.xF + sp.xR) / 2, 0, 0); tmp.compose(p, q, sz.set(L - 0.7 + 2 * CAISSE_MARGE, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(base));
+      p.set((sp.xF + sp.xR) / 2, 0, 0); tmp.compose(p, q, sz.set(L - 0.7 + 2 * CAISSE_MARGE, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM));
     }
     for (const mm of M) { mm.tour.needsUpdate = mm.tourN.needsUpdate = true; for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far, mm.trimHD, mm.wheelHD]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
     shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
@@ -691,6 +712,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   return {
     lod: i => st[i].hd ? 3 : st[i].lod, suivie(i) { suivie = i; },
     set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; },
+    boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; },
     commit(dt) {
       for (let i = 0; i < n; i++) {
         const c = st[i], sp = M[models[i]].spec;
@@ -702,7 +724,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           // feux stop : décélération franche, ou arrêt juste après un freinage
           const acc = (c.vf - c.prevVf) / dt, braking = (c.vf > 0.3 && acc < -2.2) || (c.vf < -0.3 && acc > 2.2);
           if (braking) c.hold = 0.35; else if (Math.abs(c.vf) < 0.3 && c.hold > 0) c.hold = 0.35; else c.hold -= dt;
-          c.brake = c.hold > 0 ? 1 : 0;
+          c.brake = c.hold > 0 && c.suie <= 1 ? 1 : 0;
           if (c.est) { // braquage estimé du lacet pour la circulation
             const yaw = Number.isNaN(c.prevH) ? 0 : Math.atan2(Math.sin(c.h - c.prevH), Math.cos(c.h - c.prevH)) / dt;
             const target = Math.abs(c.vf) > 0.5 ? Math.max(-0.5, Math.min(0.5, Math.atan((sp.axF - sp.axR) * yaw / c.vf))) : c.steerEst;
@@ -711,10 +733,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           c.prevVf = c.vf; c.prevH = c.h;
         }
         const L = LAMP[models[i]], cx = Math.cos(c.h), cy = Math.sin(c.h), bk = c.brake ? 1 : 0.05;   // plein jour (T36) : feux arrière éteints hors freinage, feux de jour discrets à l'avant
+        const av = c.suie > 1 ? 0 : L.av;
         for (let k = 0; k < 4; k++) {
           const head = k < 2, f = head ? L.hx : L.tx, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz), o = (i * 4 + k) * 3;
-          hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = head ? L.hy : L.ty; hp[o + 2] = -(c.y + cy * f - cx * sd);
-          if (head) { hc[o] = 0.22; hc[o + 1] = 0.2; hc[o + 2] = 0.17; } else { hc[o] = bk; hc[o + 1] = 0.1 * bk; hc[o + 2] = 0.07 * bk; }
+          hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = (head ? L.hy : L.ty) + c.z; hp[o + 2] = -(c.y + cy * f - cx * sd);
+          if (head) { hc[o] = 0.22 * av; hc[o + 1] = 0.2 * av; hc[o + 2] = 0.17 * av; } else { hc[o] = bk; hc[o + 1] = 0.1 * bk; hc[o + 2] = 0.07 * bk; }
         }
       }
       hg.attributes.position.needsUpdate = true; hg.attributes.color.needsUpdate = true;

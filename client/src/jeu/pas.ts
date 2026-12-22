@@ -1,6 +1,6 @@
 // Pas de simulation (1/60 s) et envoi réseau.
 import { huggable, stepNpcs } from './pnj';
-import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, stepCar } from '@shared/car';
+import { carVsCircle, carVsProps, collideCars, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { stepWalker } from '@shared/walker';
@@ -15,7 +15,7 @@ import { ACT_TAKE } from '../people';
 import { stepStagger } from '@shared/punch';
 import { RISE_RATE } from '@shared/takedown';
 import { readCarInput, readStick } from '../input';
-import { car as carCfg, foot } from '../tuning';
+import { car as carCfg, carOf, foot } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
 import { ai, AI_N, aiTmp, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
@@ -23,6 +23,7 @@ import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
+import { crash, enVrille, horsService, parkedHit, stepEpaves, vrille } from './explosions';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
 import { remotes, simulated } from './reseau';
 import { specSkip, stepConcert } from './foule';
@@ -57,6 +58,7 @@ export function step(): void {
     ai[i].s += Math.abs(d) > 30 ? d : d * 0.06;
   }
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
+  stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;
   for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
     honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - Math.hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
@@ -81,35 +83,44 @@ export function step(): void {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
-    stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carCfg, DT);
+    vrille(i, s);   // lacet d'un choc (T67) ; stepCar la sort ensuite de tout obstacle fixe
+    stepCar(s, i === driving ? readCarInput() : IDLE_INPUT, carOf(i), DT);
+    if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
   }
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
     const a = cars[i], b = cars[j], si = simulated(i), sj = simulated(j);
     if (!si && !sj) continue;
     const ax = a.s.x, ay = a.s.y, bx = b.s.x, by = b.s.y;
+    const ha = a.s.hit, hb = b.s.hit; a.s.hit = b.s.hit = 0;
+    // Voiture tenue par un autre joueur : immobile pour ma simulation, mais le choc se dose avec sa vraie vitesse (portée par ses
+    // instantanés), mesurée sur des copies, avant que collideCars n'écarte les deux voitures.
+    const lui = a.remote || b.remote, vr = lui ? rapproche(a, b) : 0;
     collideCars(a.s, b.s, carCfg);
+    const v = a.s.hit; a.s.hit = Math.max(ha, v); b.s.hit = Math.max(hb, v);
     // Une voiture libre que je pousse passe sous mon autorité pendant un court instant.
     if (net.online) {
       if (si && !sj && !b.remote && (b.s.x !== bx || b.s.y !== by)) b.touched = nowMs + TOUCH_MS;
       if (sj && !si && !a.remote && (a.s.x !== ax || a.s.y !== ay)) a.touched = nowMs + TOUCH_MS;
     }
+    // le choc après la prise d'autorité : la voiture libre que je viens de heurter reçoit de moi son lacet et sa poussée d'épave
+    if (lui ? vr > 0 : v > 0) crash(i, j, lui ? vr : v, lui ? v : -1);
   }
   // Voitures libres (poussées par une autre, ou qui glissent encore) : le mobilier les arrête ou se couche, comme pour la voiture
   // conduite (plus loin) ; rien ne traverse une borne (T21, relecture de D-3)
   for (let i = 0; i < cars.length; i++) if (i !== driving && simulated(i)) {
-    const s = cars[i].s; if (s.vx * s.vx + s.vy * s.vy < 0.01) continue;
+    const s = cars[i].s; if (s.vx * s.vx + s.vy * s.vy < 0.01 && !enVrille(i)) continue;
     carVsProps(s, carCfg, world.props, (k, v) => { knockPropBy(s, k, v); thud(0.5); });
   }
 
   if (mode === 'car') {
     const c = cars[driving], ps = c.s;
     // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
-    for (const a of ai) {
-      if (Math.abs(a.st.x - ps.x) > 6 || Math.abs(a.st.y - ps.y) > 6) continue;
+    for (let k = 0; k < AI_N; k++) {
+      const a = ai[k]; if (Math.abs(a.st.x - ps.x) > 6 || Math.abs(a.st.y - ps.y) > 6) continue;
       aiTmp.x = a.st.x; aiTmp.y = a.st.y; aiTmp.h = a.st.h; aiTmp.vx = a.st.vx; aiTmp.vy = a.st.vy; aiTmp.hit = 0;
       collideCars(ps, aiTmp, carCfg);
-      if (aiTmp.hit > 0) { ps.x -= (aiTmp.x - a.st.x); ps.y -= (aiTmp.y - a.st.y); a.v *= 0.6; }
+      if (aiTmp.hit > 0) { ps.x -= (aiTmp.x - a.st.x); ps.y -= (aiTmp.y - a.st.y); a.v *= 0.6; crash(driving, cars.length + k, aiTmp.hit); }
     }
     const speed = Math.hypot(ps.vx, ps.vy);
     // Promeneurs : projetés si la voiture roule, simplement repoussés à très faible allure
@@ -170,12 +181,12 @@ export function step(): void {
     if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
     setNearCar(-1); let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
-      if (!carFree(i)) continue;
+      if (!carFree(i) || horsService(i)) continue;
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; setNearCar(i); }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
     setNearBal(canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1);
-    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; setNearCar(cars.length + k); } }
+    for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; setNearCar(cars.length + k); } }
   }
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();
@@ -192,6 +203,15 @@ export function step(): void {
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)
 }
 
+const ta = makeCar(0, 0, 0), tb = makeCar(0, 0, 0);
+type Voit = (typeof cars)[number];
+/** Vitesse de rapprochement (m/s) de deux voitures en contact dont l'une est tenue par un autre joueur, sa vraie vitesse comprise ; 0 sans contact. */
+function rapproche(a: Voit, b: Voit): number {
+  Object.assign(ta, a.s); Object.assign(tb, b.s); ta.hit = tb.hit = 0;
+  if (a.remote) { ta.vx = a.rvx; ta.vy = a.rvy; }
+  if (b.remote) { tb.vx = b.rvx; tb.vy = b.rvy; }
+  collideCars(ta, tb, carCfg); return ta.hit;
+}
 export function netSend(): void {
   if (!net.online) return;
   const st: Record<string, unknown> = myState();
