@@ -10,7 +10,7 @@
 //   La référence d'une révision est construite une fois dans un worktree temporaire hors du dépôt et gardée par commit dans
 //   $REGRESSION_CACHE (défaut : <tmp>/obelisque-regression). --accept : changement voulu, noté dans qa/regression/accepte.json
 //   (référence, page, raison, écarts) ; une exécution suivante avec la même référence et la même page passe.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -90,7 +90,7 @@ const VUES = {
 };
 const T = 1e6, PAS = 40, SEED = 12345;
 
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const errs = [];
 async function rendre(k) {
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
