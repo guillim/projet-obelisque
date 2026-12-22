@@ -2570,8 +2570,8 @@ Imprimés (point 4) : cartouche de h3 effacé (écart-type de la luminance du ti
 
 Échange au loin (point 6) : une personne en vue qui attend son corps le prend au-delà de 22 m de la caméra, la plus lointaine d'abord, une toutes les 0,3 s (d'abord compté en images : à la cadence de l'émulation il en restait une au bout de 15 s). C7 : 5 à 8 en attente à 32–120 m au départ, 0 après 15 s.
 
-Paquet p1 reconstruit (noms gardés, non publié) : 13 fichiers changés (`c` de h3 et f2, `r` et `geo` des cinq, manifeste), 6 031 996 octets servis, 3 932 400 sur le GPU. Page 2606576 octets (2 604 364 avant). Ligne de dix à la caméra de jeu : 122 appels et 342 200 triangles (119 et 350 422 avant ; 117 et 384 433 sans le paquet).
+Paquet p1 reconstruit (noms gardés, non publié) : 13 fichiers changés (`c` de h3 et f2, `r` et `geo` des cinq, manifeste), 6 031 996 octets servis, 3 932 400 sur le GPU. Page 2 606 636 octets une fois 74bc4af fusionné (2 606 576 juste avant la fusion ; 2 604 364 avant la correction). Ligne de dix à la caméra de jeu : 122 appels et 342 200 triangles (119 et 350 422 avant ; 117 et 384 433 sans le paquet).
 
-Contrôles : `MULTI_PORT=2674 npm run check -- --fast` : OK, 4 étapes, 37,6 s, vitest 279/279 (avant les quatre derniers petits changements de `rendu.ts` et `pack.py` ; `tsc` et la construction refaits après chacun) ; `PROCHES_PORT=2774 node test/proches.mjs --vues` sur l'état final : 30 contrôles verts.
+Contrôles, refaits sur l'état final fusionné avec 74bc4af : `MULTI_PORT=2674 npm run check -- --fast` : OK, 4 étapes, 58,0 s, vitest 279/279 ; `PROCHES_PORT=2774 node test/proches.mjs --vues` sur l'état final : 30 contrôles verts.
 
 Pas fait : point 5 (triangle gris à la tempe de f1, afro de h3 en éclats : B163) ; point 7 (séquences image par image à 13 m, 30 m et à l'entrée ou la sortie d'une voiture) ; temps d'image apparié du nuanceur changé (règle 3b) ; `regression --base-ref=origin/main` ; planches avant/après en jeu ordinaire à la même graine (les planches livrées viennent des vues du test) ; passe rapide complète (`chaud`, `regression`) et étapes d'actions, laissées à l'autre builder ; rien sur un iPhone.
