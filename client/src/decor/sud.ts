@@ -31,7 +31,7 @@ function riverNormals(): THREE.CanvasTexture {
 // Ciel « en dôme » pour le reflet : direction R (R.y ≥ 0) ↔ point R.xz / (1 + R.y) du disque unité. Chaque texel relit la toile du
 // ciel (même projection que la sphère : u = atan(z, −x) / 2π, v = hauteur / 90°), relevée de 4,5° au-dessus du voile pâle de
 // l'horizon ; sous 1 à 5° de hauteur, la teinte de la ville voilée de l'autre rive.
-function skyDome(sky: THREE.Texture, city: [number, number, number]): THREE.CanvasTexture {
+export function skyDome(sky: THREE.Texture, city: [number, number, number]): THREE.CanvasTexture {
   const src = sky.image as HTMLCanvasElement, sw = src.width, sh = src.height, S = src.getContext('2d')!.getImageData(0, 0, sw, sh).data, N = 256;
   const t = canvasTex(N, N, (g, w, h) => { const img = g.createImageData(w, h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {

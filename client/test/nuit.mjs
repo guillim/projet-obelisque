@@ -1,0 +1,128 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+// Nuit du festival (T64b), hors ligne, caméra du jeu. Rien n'est construit avant le premier passage ; au passage, aucun
+// programme nouveau ; de nuit : voûte étoilée (sombre, des étoiles), lasers vifs qui bougent, flaques chaudes au pied des
+// réverbères, halo du soleil caché ; budgets (appels de dessin, triangles) et temps d'image jour contre nuit sur les vues
+// témoins ; retour de jour à l'identique (lumières, brume, exposition, image).
+// Images : qa/t64b/planche.jpg (jour et nuit côte à côte), qa/t64b/<vue>-jour.jpg, qa/t64b/<vue>-nuit.jpg.
+const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f => fs.existsSync(f));
+const b = await chromium.launch({ executablePath: CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
+const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto('file://' + process.cwd() + '/dist/index.html#test', { timeout: 600000, waitUntil: 'commit' }); await p.waitForFunction(() => window.__game, null, { timeout: 600000, polling: 1000 });
+let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
+fs.mkdirSync('../qa/t64b', { recursive: true });
+// le mode test saute le préchauffage du jeu (T34) : on le fait ici, pour que les comptes de programmes et de textures soient ceux du jeu
+console.log('préchauffage :', JSON.stringify(await p.evaluate(() => { window.__game.render(); return window.__game.prechauffer(); })));
+await p.evaluate(() => { const g = window.__game; g.npcCalm(true); window.__t = 1e6;
+  window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } return g.render(); };
+  // Rend une vue : [x, y, cap] caméra du jeu derrière le joueur, ou [x, y, cap, [caméra libre]] ; renvoie appels et triangles
+  window.__vue = (v, pas = 3) => { const g = window.__game; g.setWalker({ x: v[0], y: v[1], h: v[2], vx: 0, vy: 0 }, v[2]); window.__tick(pas); if (v[3]) g.shot(...v[3]);
+    const r = g.renderer.info.render; return { calls: r.calls, tri: r.triangles }; };
+  // Moyenne d'un canal sur un rectangle du tampon (origine en bas à gauche), en pixels du tampon
+  window.__lire = (x, y, w, h) => { const gl = document.querySelector('canvas').getContext('webgl2'), a = new Uint8Array(4 * w * h); gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+});
+const tick = n => p.evaluate(k => window.__tick(k), n);
+const vue = (v, pas) => p.evaluate(([v, pas]) => window.__vue(v, pas), [v, pas]);
+const etat = () => p.evaluate(() => { const g = window.__game, s = g.scene, sun = s.children.find(o => o.isDirectionalLight), hemi = s.children.find(o => o.isHemisphereLight);
+  return { ...g.nuit(), monde: g.passage().monde, e: g.passage().e, expoR: +g.renderer.toneMappingExposure.toFixed(3), brume: s.fog.color.getHexString(), pres: s.fog.near, loin: s.fog.far,
+    soleil: +sun.intensity.toFixed(3), soleilC: sun.color.getHexString(), hemi: hemi.color.getHexString() + '/' + hemi.groundColor.getHexString() + '/' + hemi.intensity, env: s.environmentIntensity,
+    programmes: g.renderer.info.programs.length, cles: g.renderer.info.programs.map(q => q.name + ':' + q.cacheKey.slice(0, 60)), textures: g.renderer.info.memory.textures, objetsNuit: s.children.filter(o => o.name.startsWith('nuit-')).map(o => o.name + (o.visible ? '+' : '-')).join(','),
+    voute: s.getObjectByName('ciel').visible, halo: s.getObjectByName('halo-soleil').visible }; });
+const court = o => { const { cles, ...r } = o; return r; };   // sans la liste des programmes, pour les messages
+const passer = async () => {
+  await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); window.__tick(4); g.enter(); });
+  for (let i = 0; i < 400; i++) { const e = await p.evaluate(() => { window.__tick(6); return window.__game.passage().e; }); if (!e) break; }
+};
+// Vues : les trois vues témoins du temps d'image (CLAUDE.md, règle 3b : à hauteur d'œil, oblique, île) et la vue des cabines
+const VUES = { depart: [24.5, -45, 2.3], 'oeil-ile': [-6, -34, 1.2], oblique: [24.5, -45, 2.3, [-40, 24, 75, 5, 0, 0, 50]], cabines: 'cabines', nord: [5, 86, 1.5],
+  ciel: [0, 0, 0, [0, 1.7, 0, -300, 260, 120, 70]] };
+const cabinesV = await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 7); return [q.x, q.y, c.h + Math.PI]; });
+VUES.cabines = cabinesV;
+const TEMPS = ['depart', 'oeil-ile', 'oblique', 'cabines'];
+// Temps d'image : médiane de 15 rendus de la même vue (lecture d'un pixel pour attendre la fin du rendu)
+const temps = (v) => p.evaluate(v => { const g = window.__game; window.__vue(v, 1); const gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
+  const draw = v[3] ? () => g.shot(...v[3]) : () => g.render(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const ms = []; for (let i = 0; i < 15; i++) { const t0 = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - t0); }
+  ms.sort((a, b) => a - b); return ms[7]; }, v);
+// Vue fixe pour comparer le jour avant et après la nuit : façades nord et ciel, moitié haute de l'image (pas de passants)
+const FIXE = [0, 12, -20, 0, 16, -170, 45];
+const fixe = () => p.evaluate(F => { const g = window.__game; g.shot(...F); const c = document.querySelector('canvas'); return Array.from(window.__lire(0, Math.floor(c.height * 0.55), c.width, Math.floor(c.height * 0.45))); }, FIXE);
+
+// --- Avant le passage : rien de la nuit n'existe ---
+let s = await etat();
+check('avant le passage : rien de construit', !s.construite && s.objetsNuit === '' && s.monde === 'jour', JSON.stringify(court(s)));
+const jour0 = s, fixeAvant = await fixe();
+for (const [n, v] of Object.entries(VUES)) { await vue(v); await p.screenshot({ path: `../qa/t64b/${n}-jour.jpg`, type: 'jpeg', quality: 80, timeout: 180000 }); }
+
+// --- Le passage : construit derrière l'écran noir, aucun programme nouveau ---
+const avant = await etat(), prog0 = avant.programmes;
+await passer();
+s = await etat();
+check('arrivée de nuit', s.monde === 'nuit' && s.nuit && s.construite, JSON.stringify(court(s)));
+check('aucun programme nouveau au passage (mêmes réglages que des matières préchauffées)', s.programmes === prog0, `${prog0} → ${s.programmes} ${JSON.stringify(s.cles.filter(k => !avant.cles.includes(k)))}`);
+check('nouvelles textures : le ciel de nuit et son reflet dans la Seine, rien d\'autre', s.textures - avant.textures <= 2, `${avant.textures} → ${s.textures}`);
+check('ciel, lasers, flaques et lanternes allumés ; ciel du jour et halo du soleil cachés', ['nuit-ciel+', 'nuit-lasers+', 'nuit-flaques+', 'nuit-lanternes+'].every(n => s.objetsNuit.includes(n)) && !s.voute && !s.halo, s.objetsNuit);
+check('lumières de nuit : la lune faible, brume violette', s.soleil < 1 && s.brume !== jour0.brume && s.expoR < 0.5, JSON.stringify(court(s)));
+
+// --- De nuit : budgets et images ---
+// Images de nuit ; budgets : la même image (même instant, mêmes passants) rendue de jour puis de nuit
+for (const [n, v] of Object.entries(VUES)) {
+  await vue(v); await p.screenshot({ path: `../qa/t64b/${n}-nuit.jpg`, type: 'jpeg', quality: 80, timeout: 180000 });
+  const [j, nu] = await p.evaluate(v => { const g = window.__game, r = g.renderer.info.render, draw = v[3] ? () => g.shot(...v[3]) : () => g.render(true);
+    g.basculerNuit(false); draw(); const j = { calls: r.calls, tri: r.triangles }; g.basculerNuit(true); draw(); return [j, { calls: r.calls, tri: r.triangles }]; }, v);
+  check(`vue ${n} : appels de dessin et triangles de nuit dans le budget (≤ +3, ≤ +15 000, ≤ 140 appels)`, nu.calls - j.calls <= 3 && nu.tri - j.tri <= 15000 && nu.calls <= 140, `même image : jour ${j.calls} / ${j.tri}, nuit ${nu.calls} / ${nu.tri}`);
+}
+// Ciel : sombre, constellé (vue vers le haut, loin de la lune)
+const ciel = await p.evaluate(() => { const g = window.__game; g.shot(0, 1.7, 0, 200, 400, 300, 60); const c = document.querySelector('canvas'), a = window.__lire(0, Math.floor(c.height * 0.3), c.width, Math.floor(c.height * 0.7));
+  let lum = 0, vives = 0; const n = a.length / 4; for (let i = 0; i < a.length; i += 4) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; lum += l; if (l > 140) vives++; } return { lum: +(lum / n).toFixed(1), vives: +(vives / n * 100).toFixed(2) }; });
+check('ciel de nuit sombre et étoilé', ciel.lum < 35 && ciel.vives > 0.05 && ciel.vives < 6, JSON.stringify(ciel));
+// Lasers : vifs et colorés au-dessus de l'horizon, et ils bougent
+const laser = await p.evaluate(() => { const g = window.__game, l = g.lasers[0], cam = [0, 2, 0];
+  g.shot(...cam, l.x * 0.6, 220, -l.y * 0.6, 70); const c = document.querySelector('canvas'), a = window.__lire(0, 0, c.width, c.height);
+  let vifs = 0; for (let i = 0; i < a.length; i += 4) { const mx = Math.max(a[i], a[i + 1], a[i + 2]), mn = Math.min(a[i], a[i + 1], a[i + 2]); if (mx > 170 && mx - mn > 90) vifs++; }
+  const pos = () => Array.from(g.scene.getObjectByName('nuit-lasers').geometry.attributes.position.array.slice(6, 12));
+  const p0 = pos(); window.__tick(120); g.shot(...cam, l.x * 0.6, 220, -l.y * 0.6, 70); const p1 = pos();
+  return { vifs, bouge: +Math.hypot(...p0.map((v, i) => v - p1[i])).toFixed(1) }; });
+check('lasers vifs et colorés dans le ciel', laser.vifs > 300, JSON.stringify(laser));
+check('les lasers balaient le ciel (2 s plus tard, le haut du faisceau a bougé de plus de 20 m)', laser.bouge > 20, JSON.stringify(laser));
+// Flaques : vu d'en haut, le sol au pied d'une lanterne est plus chaud qu'entre deux lanternes
+const flaque = await p.evaluate(() => { const g = window.__game, f = g.scene.getObjectByName('nuit-flaques').geometry.attributes.position.array, x = f[0], y = f[1], z = f[2];
+  g.shot(x + 0.01, y + 16, z, x, y, z, 60); const c = document.querySelector('canvas'), W = c.width, H = c.height;
+  const chaud = (a) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i] - a[i + 2]; return s / (a.length / 4); };
+  const centre = chaud(window.__lire(W / 2 - 20, H / 2 + 30, 40, 40)), bord = chaud(window.__lire(10, 10, 40, 40));
+  const lv = g.scene.getObjectByName('nuit-flaques'); lv.visible = false; g.shot(x + 0.01, y + 16, z, x, y, z, 60); const sans = chaud(window.__lire(W / 2 - 20, H / 2 + 30, 40, 40)); lv.visible = true;
+  return { centre: +centre.toFixed(1), bord: +bord.toFixed(1), sans: +sans.toFixed(1) }; });
+check('flaque de lumière chaude au pied d\'un réverbère', flaque.centre > flaque.sans + 15 && flaque.centre > flaque.bord + 10, JSON.stringify(flaque));
+
+// --- Temps d'image, jour contre nuit, en alternance (deux tours) ---
+const ms = { jour: Object.fromEntries(TEMPS.map(n => [n, []])), nuit: Object.fromEntries(TEMPS.map(n => [n, []])) };
+for (let tour = 0; tour < 2; tour++) for (const m of ['jour', 'nuit']) {
+  await p.evaluate(n => window.__game.basculerNuit(n), m === 'nuit');
+  for (const n of TEMPS) ms[m][n].push(+(await temps(VUES[n])).toFixed(1));
+}
+await p.evaluate(() => window.__game.basculerNuit(true));
+const somme = m => TEMPS.reduce((a, n) => a + Math.min(...ms[m][n]), 0), rapport = somme('nuit') / somme('jour');
+console.log('temps d\'image (ms, meilleur de 2 médianes de 15) :', JSON.stringify(ms));
+check('temps d\'image de nuit dans le budget du jour (+5 % au plus sur les vues témoins)', rapport <= 1.05, `nuit / jour = ${rapport.toFixed(3)}`);
+
+// --- Retour de jour, à l'identique ---
+await passer();
+s = await etat();
+check('retour de jour', s.monde === 'jour' && !s.nuit, JSON.stringify(court(s)));
+const pareil = ['expoR', 'brume', 'pres', 'loin', 'soleil', 'soleilC', 'hemi', 'env'].filter(k => s[k] !== jour0[k]);
+check('lumières, brume et exposition du jour rendues', pareil.length === 0, pareil.map(k => `${k}: ${jour0[k]} → ${s[k]}`).join(' ; '));
+check('ciel du jour et halo du soleil de retour, objets de nuit cachés', s.voute && s.halo && !s.objetsNuit.includes('+'), s.objetsNuit);
+const fixeApres = await fixe(); let ecart = 0; for (let i = 0; i < fixeAvant.length; i++) if (i % 4 !== 3) ecart += Math.abs(fixeAvant[i] - fixeApres[i]);
+ecart /= fixeAvant.length * 0.75;
+check('même image du jour avant et après la nuit (façades et ciel)', ecart < 0.5, `écart moyen ${ecart.toFixed(3)} (0–255)`);
+check('aucun programme nouveau au retour', s.programmes === prog0, `${prog0} → ${s.programmes}`);
+
+// --- Planche : jour à gauche, nuit à droite ---
+const noms = Object.keys(VUES), W = 560, H = 259;
+const img = f => 'data:image/jpeg;base64,' + fs.readFileSync(`../qa/t64b/${f}.jpg`).toString('base64');
+const q = await b.newPage({ viewport: { width: 2 * W, height: noms.length * H } });
+await q.setContent(`<body style="margin:0;display:flex;flex-wrap:wrap;background:#000">${noms.flatMap(n => ['jour', 'nuit'].map(m => `<div style="width:${W}px;height:${H}px;position:relative"><img src="${img(`${n}-${m}`)}" style="width:${W}px;height:${H}px"><b style="position:absolute;left:6px;top:4px;color:#fff;font:600 14px sans-serif;text-shadow:0 0 3px #000">${n} — ${m}</b></div>`)).join('')}</body>`);
+await q.screenshot({ path: '../qa/t64b/planche.jpg', type: 'jpeg', quality: 82 }); await q.close();
+console.log('erreurs page :', JSON.stringify(errs)); if (errs.length) fail++;
+await b.close(); console.log(fail ? `${fail} échec(s)` : 'tout est bon'); process.exit(fail ? 1 : 0);
