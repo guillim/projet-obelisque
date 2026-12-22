@@ -42,7 +42,7 @@ if (TEST || BOUCLE) {
     scene,
     started: () => started,
     perfEtat: () => ({ plafond: monte.plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }),
-    proches: { etat: prochesEtat, vus: () => people.proches() },
+    proches: { etat: prochesEtat, vus: (i?: number) => people.proches(i) },
     hd: { n: HD_N, etat: hdEtat, couper: hdCouper, U: hdU, tick: hdTick, sansGarde: (on: boolean) => { setHdSansGarde(on); } },
     pret: () => pret,
     chauffe: () => chauffe,

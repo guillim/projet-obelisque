@@ -137,8 +137,11 @@ const OCTETS_IMAGE = 64 * 1024;
 interface Envoi { k: Ktx2; gl: WebGLTexture; niveau: number; ligne: number; fait: () => void; rate: (e: Error) => void }
 const envois: Envoi[] = [];
 const vivantes = new Set<WebGLTexture>();
-function glDe(): WebGL2RenderingContext { return ctx!.renderer.getContext() as WebGL2RenderingContext; }
-function lier(t: WebGLTexture): void { ctx!.renderer.state.bindTexture(glDe().TEXTURE_2D, t); }
+// rendu0 : le rendu donné avant le départ (hdAvance), pour l'envoi du modèle du joueur derrière l'écran d'accueil (paquet.ts)
+let rendu0: THREE.WebGLRenderer | null = null;
+const rendu = (): THREE.WebGLRenderer => ctx?.renderer ?? rendu0!;
+function glDe(): WebGL2RenderingContext { return rendu().getContext() as WebGL2RenderingContext; }
+function lier(t: WebGLTexture): void { rendu().state.bindTexture(glDe().TEXTURE_2D, t); }
 /** Alloue la texture et met ses niveaux dans la file ; la promesse se résout quand tout est envoyé. */
 function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
   const gl = glDe(), tex = gl.createTexture()!; vivantes.add(tex); lier(tex);
@@ -149,7 +152,7 @@ function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
   // filtrage anisotrope (l'anisotropie 2 de l'étude coûtait ~10 % d'image en émulation, vue de jeu)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
   const fin = new Promise<void>((fait, rate) => envois.push({ k, gl: tex, niveau: k.niveaux.length - 1, ligne: 0, fait, rate }));   // petits niveaux d'abord
-  if (ctx!.instantane) pousser(Infinity);
+  if (ctx?.instantane) pousser(Infinity);
   return { t: new THREE.ExternalTexture(tex), fin };
 }
 /** Envoie au plus `budget` octets (au moins une bande de blocs). */
@@ -172,12 +175,14 @@ function liberer(t: THREE.Texture | null): void {
 }
 
 /** Paquet des personnes proches (T74) : la même file d'envoi par bandes pour ses KTX2. `srgb` : format ASTC sRGB, le GPU décode
- *  la couleur. Null sans ASTC ou avant hdDemarrer ; la texture rendue se libère avec hdLiberer. */
+ *  la couleur. Null sans ASTC, ou avant hdDemarrer et hdAvance ; la texture rendue se libère avec hdLiberer. */
 export function hdEnvoyer(k: Ktx2, srgb: boolean): { t: THREE.ExternalTexture; fin: Promise<void> } | null {
-  if (!ctx || !ctx.renderer.extensions.has('WEBGL_compressed_texture_astc')) return null;
+  if (!(ctx || rendu0) || !rendu().extensions.has('WEBGL_compressed_texture_astc')) return null;
   return envoyer(srgb ? { ...k, format: k.format + 0x20 } : k);
 }
 export function hdLiberer(t: THREE.Texture): void { liberer(t); }
+/** Avant le départ : ouvre la file d'envoi (hdEnvoyer, vidée par hdTick à chaque image) sans rien demander. Faux sans ASTC. */
+export function hdAvance(renderer: THREE.WebGLRenderer): boolean { rendu0 = renderer; return renderer.extensions.has('WEBGL_compressed_texture_astc'); }
 /** Ce qui part avec le paquet photo, au départ de la partie et quel que soit son sort (paquet.ts) : inscrit avant hdDemarrer. */
 const suites: ((c: { degrade: () => boolean; instantane: boolean }) => Promise<void>)[] = [];
 export function hdSuite(f: (c: { degrade: () => boolean; instantane: boolean }) => Promise<void>): void { suites.push(f); }

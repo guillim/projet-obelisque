@@ -3,6 +3,7 @@ import { render } from './rendu';
 import { SEND_HZ } from '@shared/proto';
 import { HD_N, hdActif, hdCouper, hdDemarrer, hdEtat, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
+import { prochesAvance } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
 import { descendre, remontee, remonter } from '../finesse';
@@ -142,6 +143,7 @@ function partir(): void {
   if (pret) return;
   pret = true; performance.mark('obelisque:pret'); clearTimeout(borne);
   if (attente) { const f = attente; attente = null; charge.cacher(); f(); }
+  prochesAvance(renderer, () => !hdSansGarde && pixelRatio <= PR_MIN);   // T74 : calibrage fini, le modèle du joueur est demandé derrière l'écran d'accueil
 }
 /** Vrai si le jeu peut partir ; sinon retient le départ (le dernier demandé) et montre l'indicateur. L'attente est bornée. */
 function quandPret(f: () => void): boolean {

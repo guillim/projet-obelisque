@@ -1,7 +1,7 @@
 // T74 : paquet facultatif des personnes proches (modèles Rocketbox, MIT). Sert la page en http (elle demande le paquet par
 // adresse relative, tex/) et compare, même caméra et même lumière, les personnes d'aujourd'hui (?proches=0) et celles du paquet.
-//   PROCHES_PAQUET=<dossier du paquet> node test/proches.mjs [--vues]      (PROCHES_PORT, défaut 2675 ; --vues : captures dans qa/t74/)
-// PROCHES_PAQUET : dossier des fichiers p1-* tant que le paquet n'est pas commité dans client/public/tex/ (défaut : dist/tex/).
+//   node test/proches.mjs [--vues]      (PROCHES_PORT, défaut 2675 ; --vues : captures dans qa/t74/)
+// PROCHES_PAQUET : autre dossier des fichiers p1-* (essai d'un paquet avant de le commiter ; défaut : dist/tex/, copie de client/public/tex/).
 // Ne dit rien du GPU d'un iPhone (SwiftShader expose l'ASTC et le décode à l'envoi).
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -32,12 +32,22 @@ async function ouvrir(query, hash, vp = { width: 844, height: 390 }, dsf = 2) {
   return { p, reqs };
 }
 const fini = p => p.waitForFunction(n => { const e = window.__game.proches.etat(); return e.etat === 'ignore' || e.raison !== '' || e.modeles.length === n; }, NM, { timeout: 120000 });
-// Les dix profils d'aujourd'hui en ligne, de face, au soleil sur le terre-plein (comme cast.mjs) ; les mêmes couleurs de haut
-const ligne = () => { const g = window.__game; g.setWalker({ x: -70, y: 50 }); g.step(1);
-  for (let i = 0; i < 36; i++) { const pd = g.peds[i]; if (i < 10) { g.people.look(i, i, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a][i]); pd.st.x = 70 - 6.3 + i * 1.4; pd.st.y = -45; pd.st.h = -Math.PI / 2; pd.phase = i * 0.7; pd.amp = 0; pd.tilt = 0; pd.z = 0; } else { pd.st.x = -70; pd.st.y = 112; } }
+// Les dix profils d'aujourd'hui en ligne, au soleil sur le terre-plein (comme cast.mjs), tournés vers +z (sens 1) ou −z (−1 : la
+// scène du concert est à 31 m du côté +z, les vues lointaines se prennent donc de l'autre côté)
+const ligne = sens => { const g = window.__game; g.clock(60000); g.setWalker({ x: -70, y: 50 }); g.step(1);
+  for (let i = 0; i < g.peds.length; i++) { const pd = g.peds[i]; if (i < 10) { g.people.look(i, i, [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a][i]); pd.st.x = 70 - 6.3 + i * 1.4; pd.st.y = -45; pd.st.h = -sens * Math.PI / 2; pd.phase = i * 0.7; pd.amp = 0; pd.tilt = 0; pd.z = 0; } else { pd.st.x = -70; pd.st.y = 112; } }
   g.render(); };
-const CAMS = { jeu: [70, 2.6, 45 + 8.5, 70, 1.0, 45, 50], m3: [70.7, 1.55, 45 + 3, 70.7, 1.2, 45, 50], pres: [69.3, 1.6, 45 + 1.25, 69.3, 1.5, 45, 40], dos: [70, 2.6, 45 - 8.5, 70, 1.0, 45, 50], loin: [70, 2.6, 45 + 33, 70, 1.0, 45, 50] };
+// Les promeneurs 10 à 41, avec leurs vrais profils et tenues, en groupe lâche devant la caméra de jeu
+const groupe = () => { const g = window.__game;
+  for (let i = 0; i < g.peds.length; i++) { const pd = g.peds[i], k = i - 10; if (k < 0) { pd.st.x = -70; pd.st.y = 112; continue; }
+    pd.st.x = 70 - 6.3 + (k % 8) * 1.8 + ((k * 37) % 10) * 0.07; pd.st.y = -45 + Math.floor(k / 8) * 2.1 + ((k * 53) % 10) * 0.06; pd.st.h = -Math.PI / 2 + (((k * 29) % 9) - 4) * 0.12; pd.phase = k * 0.7; pd.amp = 0; pd.tilt = 0; pd.z = 0; }
+  g.render(); };
+const lancer = (p, f, a) => p.evaluate(([src, a]) => { eval('(' + src + ')')(a); }, [f.toString(), a]);
+const FACE = { jeu: [70, 2.6, 45 + 8.5, 70, 1.0, 45, 50], m3: [70.7, 1.55, 45 + 3, 70.7, 1.2, 45, 50], pres: [69.3, 1.6, 45 + 1.25, 69.3, 1.5, 45, 40], dos: [70, 2.6, 45 - 8.5, 70, 1.0, 45, 50] };
+// de l'autre côté, ligne retournée : niveau lointain (20 m) et très lointain (36 m), au champ du jeu puis au téléobjectif
+const LOIN = { loin20: [70, 2.6, 45 - 20, 70, 1.0, 45, 50], loin36: [70, 2.6, 45 - 36, 70, 1.0, 45, 50], loin20z: [70, 2.6, 45 - 20, 70, 1.0, 45, 16], loin36z: [70, 2.6, 45 - 36, 70, 1.0, 45, 9] };
 const mesure = (p, cam) => p.evaluate(c => { const g = window.__game; g.shot(...c); const i = g.renderer.info.render; return { appels: i.calls, triangles: i.triangles }; }, cam);
+const cacher = p => p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });
 
 // ---- A. Sans boucle : paquet posé d'un coup, vues côte à côte, budgets
 const T = await ouvrir('?hd=1&proches=0', '#test'), N = await ouvrir('?hd=1', '#test');
@@ -47,30 +57,90 @@ check('A1 ?proches=0 : rien demandé, personnes d\'aujourd\'hui', T.reqs.length 
 check(`A2 paquet posé : ${NM} modèles, ${NM * 4 + 1} fichiers`, eN.etat === 'actif' && eN.modeles.length === NM && N.reqs.length === NM * 4 + 1 && eN.raison === '', `${eN.etat} ${eN.modeles} ${N.reqs.length} demandes ${eN.raison}`);
 const attendu = MAN.modeles.reduce((s, m) => s + Object.values(m.fichiers).reduce((t, f) => t + f.octets, 0), 0);
 check('A3 octets reçus = ceux du manifeste', eN.recus === attendu, `${eN.recus} reçus, ${attendu} attendus, ${eN.octetsGpu} octets de textures sur le GPU`);
-for (const { p } of [T, N]) { await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig{display:none!important}' }); await p.evaluate(src => { eval('(' + src + ')')(); }, ligne.toString()); }
+// tenues des vrais promeneurs (profils de monde.ts), avant que la ligne ne change les dix premiers
+{ const t = await N.p.evaluate(() => { const g = window.__game; g.render(); return g.peds.map((_, i) => g.proches.vus(i).tenue); });
+  const mh = t.map(x => x.split('/').slice(0, 2).join('/')), doubles = t.filter((x, i) => t.indexOf(x) !== i), memeHaut = mh.filter((x, i) => mh.indexOf(x) !== i);
+  const hauts = new Set(t.map(x => x.split('/')[1])), origine = t.filter(x => x.split('/')[1] === '-1').length;
+  check('A6 promeneurs : tous sur un modèle du paquet, pas deux tenues pareilles, pas deux fois le même haut sur le même modèle', t.length >= 36 && t.every(x => x !== '') && doubles.length === 0 && memeHaut.length === 0 && hauts.size >= 12,
+    `${t.length} promeneurs, ${new Set(t).size} tenues, ${hauts.size} hauts dont ${origine} d'origine, doubles ${doubles.join(' ')} ${memeHaut.join(' ')}`); }
+for (const { p } of [T, N]) { await cacher(p); await lancer(p, ligne, 1); }
 const vN = await N.p.evaluate(() => window.__game.proches.vus()), vT = await T.p.evaluate(() => window.__game.proches.vus());
 check('A4 les dix promeneurs alignés portent un modèle du paquet, personne n\'attend', vN.poses >= 10 && vN.attente === 0 && vT.poses === 0, `paquet ${JSON.stringify(vN)}, aujourd'hui ${JSON.stringify(vT)}`);
 if (VUES) fs.mkdirSync(QA, { recursive: true });
-for (const [nom, cam] of Object.entries(CAMS)) {
+const vues = async cams => { for (const [nom, cam] of Object.entries(cams)) {
   const mT = await mesure(T.p, cam), mN = await mesure(N.p, cam);
   // budget tiré de la même scène sans le paquet : pas plus de 12 appels de dessin de plus (cheveux découpés à part), triangles sous 400 000
   check(`A5 ${nom} : appels et triangles`, mN.appels <= mT.appels + 12 && mN.triangles < 400000, `aujourd'hui ${mT.appels} appels ${mT.triangles} triangles, paquet ${mN.appels} appels ${mN.triangles} triangles`);
   if (VUES) { await T.p.screenshot({ path: path.join(QA, `${nom}-aujourdhui.jpg`), type: 'jpeg', quality: 88 }); await N.p.screenshot({ path: path.join(QA, `${nom}-paquet.jpg`), type: 'jpeg', quality: 88 }); }
-}
+} };
+await vues(FACE);
+// ---- E. Clignement : au sommet du clignement du promeneur 4, seuls ses yeux changent dans le gros plan
+{ const img = (clin) => N.p.evaluate(([c, clin]) => { const g = window.__game; g.people.blinkAt(4, clin ? 59.95 : 70); g.render(); g.shot(...c);
+    const gl = g.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    window.__img ??= []; window.__img.push(px); return { w, h, poids: g.people.expr(4)[0] }; }, [FACE.pres, clin]);
+  const o = await img(false), f = await img(true); if (VUES) await N.p.screenshot({ path: path.join(QA, 'pres-paquet-clin.jpg'), type: 'jpeg', quality: 88 });
+  const d = await N.p.evaluate(() => { const [a, b] = window.__img.splice(0), gl = window.__game.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; let n = 0, y0 = h, y1 = 0, x0 = w, x1 = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 45) { n++; y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+    return { n, haut: (y1 - y0 + 1) / h, large: (x1 - x0 + 1) / w }; });
+  check('E1 clignement : poids envoyé, deux yeux fermés et rien d\'autre ne change', o.poids === 0 && f.poids > 0.95 && d.n > 40 && d.haut < 0.06 && d.large < 0.12, `poids ${o.poids} → ${f.poids.toFixed(2)}, ${d.n} px changés dans ${(d.large * 100).toFixed(1)} % × ${(d.haut * 100).toFixed(1)} % de l'image`); }
+for (const { p } of [T, N]) await lancer(p, ligne, -1);
+await vues(LOIN);
+// ---- D. Niveaux de détail du promeneur 4, seul, vu de face à D m (caméra de jeu, champ de 50°)
+{ const seul = () => { const g = window.__game; for (let i = 0; i < 10; i++) if (i !== 4) { g.peds[i].st.x = -70; g.peds[i].st.y = 112; } g.render(); };
+  for (const { p } of [T, N]) await lancer(p, seul);
+  // niveau dessiné (0 proche, 1 lointain, 2 très lointain) : les autres personnes sont à plus de 100 m, toujours au niveau 2
+  const voir = (p, D, lire = false, sans = false) => p.evaluate(([D, lire, sans]) => { const g = window.__game, pd = g.peds[4], x = pd.st.x; if (sans) { pd.st.x = -70; g.render(); }
+    g.shot(x, 1.5, 45 - D, x, 1.0, 45, 50); if (sans) { pd.st.x = x; g.render(); } const c = [0, 0, 0]; g.scene.traverse(o => { const m = /^proche-\d+-(\d)$/.exec(o.name); if (m) c[+m[1]] += o.count; });
+    if (lire) { const gl = g.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); window.__img ??= []; window.__img.push(px); }
+    return c[0] ? 0 : c[1] ? 1 : 2; }, [D, lire, sans]);
+  // D1 : va-et-vient de ±0,2 m autour de chaque seuil (13 m, 13 + 2,5 m au retour, 30 m, 30 − 3 m au retour) : un seul changement
+  await voir(N.p, 20); const suites = [];
+  for (const [seuil, depart] of [[13, 13.6], [15.5, 14.9], [30, 29.4], [27, 27.6]]) { await voir(N.p, depart); const s = [await voir(N.p, depart)];
+    for (let k = 0; k < 6; k++) s.push(await voir(N.p, seuil + (k % 2 ? -1 : 1) * (seuil > depart ? 0.2 : -0.2))); suites.push(s.join('')); }
+  const changements = suites.map(s => [...s].filter((c, i) => i && c !== s[i - 1]).length);
+  check('D1 seuils de niveau à ±0,2 m : un seul changement par seuil, aucun va-et-vient', changements.every(c => c === 1) && suites.join(' ') === '1000000 0111111 1222222 2111111', suites.join(' '));
+  // D2 : même caméra dans la bande d'hystérésis, les deux niveaux l'un après l'autre : pixels qui changent (un saut de taille en
+  // change tout le contour) et écart moyen de couleur sur ces pixels (un saut de couleur les pousse tous du même côté) ; seuils
+  // tirés de la même mesure sur les personnes d'aujourd'hui, qui changent de niveau aux mêmes distances
+  const saut = async (p, D, pres, loin) => { await voir(p, pres); const a = await voir(p, D, true); await voir(p, loin); const b = await voir(p, D, true);
+    const m = await p.evaluate(() => { const [a, b] = window.__img.splice(0); let n = 0; const c = [0, 0, 0];
+      for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) { n++; for (let k = 0; k < 3; k++) c[k] += b[i + k] - a[i + k]; }
+      return { n, dc: Math.max(...c.map(v => Math.abs(v) / Math.max(n, 1))) }; });
+    return { ...m, niveaux: `${a}${b}` }; };
+  for (const [nom, D, pres, loin, niv] of [['proche ↔ lointain à 14,2 m', 14.2, 12, 20, '01'], ['lointain ↔ très lointain à 28,5 m', 28.5, 20, 34, '12']]) {
+    const n = await saut(N.p, D, pres, loin), t = await saut(T.p, D, pres, loin);
+    check(`D2 ${nom} : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui)`, n.niveaux === niv && t.n > 0 && n.n <= Math.max(t.n * 1.5, t.n + 30) && n.dc <= t.dc + 6,
+      `paquet : ${n.n} px changent, couleur moyenne ±${n.dc.toFixed(1)} ; aujourd'hui : ${t.n} px, ±${t.dc.toFixed(1)}`); } }
+if (VUES) { for (const { p } of [T, N]) await lancer(p, groupe); for (const [nom, cam] of [['groupe', [76.3, 2.6, 45 + 9, 76.3, 1.0, 43, 50]], ['groupe-pres', [76.3, 1.7, 45 + 4, 76.3, 1.2, 43, 50]]]) { await mesure(T.p, cam); await mesure(N.p, cam);
+  await T.p.screenshot({ path: path.join(QA, `${nom}-aujourdhui.jpg`), type: 'jpeg', quality: 88 }); await N.p.screenshot({ path: path.join(QA, `${nom}-paquet.jpg`), type: 'jpeg', quality: 88 }); } }
+await T.p.close(); await N.p.close();
 // ---- B. Paquet absent : les personnes d'aujourd'hui restent, aucune erreur
 { const { p } = await ouvrir('?hd=1&hdbase=/nulle-part/', '#test'); await fini(p); const e = await p.evaluate(() => window.__game.proches.etat());
-  await p.evaluate(src => { eval('(' + src + ')')(); }, ligne.toString()); const v = await p.evaluate(() => window.__game.proches.vus());
+  await lancer(p, ligne, 1); const v = await p.evaluate(() => window.__game.proches.vus());
   check('B1 paquet absent (404) : ignoré, personnes d\'aujourd\'hui', e.etat === 'ignore' && /404/.test(e.raison) && v.poses === 0, `${e.etat} ${e.raison} ${JSON.stringify(v)}`); await p.close(); }
-// ---- C. Vraie boucle, paquet lent (1,5 s par fichier) : rien avant le départ, aucun programme nouveau, le joueur visible attend
-{ retard = 1500; const { p, reqs } = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1); await p.waitForTimeout(2500);
-  check('C1 aucune demande avant le départ', reqs.length === 0, `${reqs.length}`);
-  await p.evaluate(() => { window.__game.garde(false); window.__game.hd.sansGarde(true); document.getElementById('go').click(); }); await p.waitForFunction(() => window.__game.started(), null, { timeout: 90000 });
-  await p.waitForTimeout(500); const noms = () => p.evaluate(() => window.__game.renderer.info.programs.map(q => q.name + ' ' + q.cacheKey.length + ' ' + q.cacheKey.slice(-60))), progA = await noms(), prog0 = progA.length;
-  await fini(p); await p.waitForTimeout(1500);
-  const e = await p.evaluate(() => window.__game.proches.etat()), v = await p.evaluate(() => window.__game.proches.vus()), progB = await noms(), prog1 = progB.length;
-  check('C2 paquet posé en jeu', e.etat === 'actif' && e.modeles.length === NM, `${e.etat} ${e.modeles} ${e.raison} en ${e.ms} ms`);
-  check('C3 aucun programme de nuanceur nouveau après le départ', prog1 === prog0, `${prog0} → ${prog1} ${progB.filter(x => !progA.includes(x)).join(' | ')}${prog1 === prog0 ? '' : ' ; avant : ' + progA.filter(x => x.includes('proche')).join(' | ')}`);
-  check('C4 le joueur, devant la caméra, garde son corps ; des promeneurs hors champ ont changé', v.attente >= 1 && v.poses >= 1, JSON.stringify(v));
+// ---- C. Vraie boucle. Le modèle du joueur est demandé derrière l'écran d'accueil, calibrage fini ; le reste au départ.
+const MOI = 42, progs = p => p.evaluate(() => window.__game.renderer.info.programs.length);
+const boucle = async () => { const o = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1);
+  await o.p.evaluate(() => { window.__game.garde(false); window.__game.hd.sansGarde(true); });
+  await o.p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: 120000 }); return o; };
+const partir = async p => { await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 30000 }); };
+{ const { p, reqs } = await boucle(), prog0 = await progs(p);
+  await p.waitForFunction(i => window.__game.proches.vus(i).tenue !== '', MOI, { timeout: 60000 }); await p.waitForTimeout(300);
+  const t = await p.evaluate(() => ({ pret: performance.getEntriesByName('obelisque:pret')[0].startTime, demandes: performance.getEntriesByType('resource').filter(r => /\/p1-/.test(r.name)).map(r => r.startTime), parti: window.__game.started() }));
+  check('C1 avant le départ : le manifeste et les 4 fichiers du seul modèle du joueur, demandés après la fin du calibrage', !t.parti && reqs.length === 5 && new Set(reqs.map(n => n.split('-')[1])).size === 2 && Math.min(...t.demandes) >= t.pret, `${reqs.join(' ')} ; prêt à ${Math.round(t.pret)} ms, première demande à ${Math.round(Math.min(...t.demandes))} ms`);
+  const moi = await p.evaluate(i => window.__game.proches.vus(i), MOI);
+  check('C2 le joueur a son nouveau corps avant le départ', /^\d\/j\/-1$/.test(moi.tenue), JSON.stringify(moi));
+  await partir(p); const aussitot = await p.evaluate(i => window.__game.proches.vus(i).tenue, MOI); await fini(p); await p.waitForTimeout(1500);
+  const e = await p.evaluate(() => window.__game.proches.etat()), prog1 = await progs(p);
+  check('C3 après le départ : le reste du paquet, aucun fichier demandé deux fois, le joueur garde son nouveau corps', aussitot === moi.tenue && e.etat === 'actif' && e.modeles.length === NM && reqs.length === NM * 4 + 1 && new Set(reqs).size === reqs.length, `${e.etat} ${e.modeles} ${reqs.length} demandes ${e.raison}`);
+  check('C4 aucun programme de nuanceur nouveau depuis la fin du calibrage', prog1 === prog0, `${prog0} → ${prog1}`);
+  await p.close(); }
+// paquet lent (1,5 s par fichier), départ donné avant l'arrivée du modèle du joueur : il n'est pas redemandé, et le joueur, devant la caméra, attend
+{ retard = 1500; const { p, reqs } = await boucle(), prog0 = await progs(p); await partir(p);
+  const aussitot = await p.evaluate(i => window.__game.proches.vus(i).tenue, MOI); await fini(p); await p.waitForTimeout(1500);
+  const e = await p.evaluate(() => window.__game.proches.etat()), v = await p.evaluate(i => window.__game.proches.vus(i), MOI), prog1 = await progs(p);
+  check('C5 paquet lent : posé en jeu, aucun fichier demandé deux fois, aucun programme nouveau', e.etat === 'actif' && e.modeles.length === NM && reqs.length === NM * 4 + 1 && new Set(reqs).size === reqs.length && prog1 === prog0, `${e.etat} ${e.modeles} ${e.raison} ${reqs.length} demandes, programmes ${prog0} → ${prog1}`);
+  check('C6 paquet lent : le joueur, devant la caméra, garde son corps ; des promeneurs hors champ ont changé', aussitot === '' && v.tenue === '' && v.attente >= 1 && v.poses >= 1, JSON.stringify(v));
   retard = 0; await p.close(); }
 check('aucune erreur de page', errs.length === 0, errs.slice(0, 3).join(' | '));
 await b.close(); srv.close();
