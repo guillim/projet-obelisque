@@ -75,8 +75,8 @@ export function calibImage(c: Calib, now: number): { poser: number } | Fin | nul
 // RAPIDE_S premières secondes, un calibrage trop prudent est rattrapé par deux crans à chaque bonne seconde ; la première remontée
 // rapide qui ne tient pas est annulée au bout d'une seconde, et la remontée lente (6 s par cran) reprend.
 export const RAPIDE_S = 30, ATTENTE_HD = 4;
-export interface Garde { monte: Remontee; bas: number; lent: number; age: number; rapide: boolean; saut: number | null; descendu: boolean }
-export const garde = (max: number): Garde => ({ monte: remontee(max), bas: 0, lent: 0, age: 0, rapide: true, saut: null, descendu: false });
+export interface Garde { monte: Remontee; bas: number; lent: number; age: number; rapide: boolean; saut: number | null }
+export const garde = (max: number): Garde => ({ monte: remontee(max), bas: 0, lent: 0, age: 0, rapide: true, saut: null });
 export interface Etat { r: number; min: number; hd: boolean; ombre: boolean; foule: boolean }
 export type Action = { type: 'finesse'; r: number; raison: string } | { type: 'hd' } | { type: 'ombre' } | { type: 'foule' } | null;
 export function seconde(g: Garde, ips: number, e: Etat): Action {
@@ -93,7 +93,7 @@ export function seconde(g: Garde, ips: number, e: Etat): Action {
   if (g.bas < 2) return null;
   if (e.hd && g.lent >= ATTENTE_HD) { g.bas = 0; return { type: 'hd' }; }
   if (e.r > e.min + 1e-6) {
-    g.bas = 0; g.descendu = true; descendre(g.monte, e.r);
+    g.bas = 0; descendre(g.monte, e.r);
     return { type: 'finesse', r: Math.max(e.min, e.r - CRAN), raison: 'lenteur' };
   }
   if (e.hd || g.bas < 3) return null;

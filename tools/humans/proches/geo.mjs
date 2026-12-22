@@ -14,7 +14,7 @@ const de = (s, T) => { const b = Buffer.from(s, 'base64'); return new T(b.buffer
 const pos = de(E.pos, Float32Array), nrm = de(E.nrm, Float32Array), uv = de(E.uv, Float32Array), bi = de(E.bi, Uint8Array), bw = de(E.bw, Float32Array), nV = pos.length / 3;
 if (nV > 65535) throw new Error(`${entree} : ${nV} sommets, plus de 65 535`);
 const listes = E.listes.map(l => { const idx = de(l.idx, Uint32Array);
-  const niv = [idx, ...[0.40, 0.20].map(k => l.coupe ? idx : MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, uv, 2, [0.5, 0.5], null, Math.floor(idx.length * k / 3) * 3, 0.08, ['LockBorder'])[0])];
+  const niv = [idx, ...(E.niveaux ?? [0.40, 0.20]).map(k => l.coupe ? idx : MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, uv, 2, [0.5, 0.5], null, Math.floor(idx.length * k / 3) * 3, 0.08, ['LockBorder'])[0])];
   return { coupe: l.coupe, niv: niv.map(a => Uint16Array.from(a)) }; });
 const p0 = [0, 1, 2].map(c => { let m = Infinity; for (let i = c; i < pos.length; i += 3) m = Math.min(m, pos[i]); return m; });
 const ps = [0, 1, 2].map(c => { let m = -Infinity; for (let i = c; i < pos.length; i += 3) m = Math.max(m, pos[i]); return (m - p0[c]) / 65535; });

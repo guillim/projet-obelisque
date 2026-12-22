@@ -103,10 +103,13 @@ function calibrerAvant(tel: Tel, depart = 0) {
 function jeu(tel: Tel, secondes: number, avant = false, depart?: number) {
   let r = depart ?? (avant ? calibrerAvant(tel) : calibrer(tel)).r;
   const e: Elements = { hd: false, ombre: true, foule: true }, g = garde(2), m = remontee(2), trace: { s: number; r: number; ips: number }[] = [];
-  let demande = false, arrivee = 0, bas = 0, descendu = false;
+  let demande = false, attente = false, stable = 0, arrivee = 0, bas = 0, descendu = false;
+  // comme hd.ts (attendreFinesse) : au minimum les photos attendent ; elles partent quand la finesse s'est tenue au-dessus 4 s de suite
   const demander = (t: number) => {
-    if (demande || r <= MIN) return;
-    demande = true; if (!(g.descendu || !e.ombre || !e.foule)) arrivee = t + 4;
+    if (demande) return;
+    if (r <= MIN) { attente = true; stable = 0; return; }
+    if (attente && ++stable < 4) return;
+    demande = true; arrivee = t + 4;
   };
   if (avant) { if (r > MIN) arrivee = 4; } else demander(0);
   let t = 0, t0 = 0, images = 0; const gels = [...(tel.gels ?? [])];

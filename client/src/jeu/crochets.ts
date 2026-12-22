@@ -24,7 +24,7 @@ import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
 import { boomEtat, boomRaz, chocFx } from './explosions';
 import { fovCible, render, setFovNow } from './rendu';
-import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn } from './boucle';
+import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
 import { remotes, syncNet } from './reseau';
 import { concertClock, someoneNear, promote } from './foule';
@@ -48,6 +48,7 @@ if (TEST || BOUCLE) {
     pret: () => pret,
     chauffe: () => chauffe,
     garde: (on: boolean) => { setGardeOn(on); },
+    finesse: (r: number) => { forcerFinesse(r); },
     mode: () => mode,
     carLod: (i: number) => fleet.lod(i),
     near: () => nearCar,

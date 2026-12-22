@@ -103,6 +103,8 @@ def cartes(dossier, pre, retouches, D, n):
             # ni le fond noir de la carte, hors des UV (au bord du décolleté, le filtrage l'aurait mêlé à la peau)
             ch_ = (1 - visage) * (1 - oeil) * (1 - bouche) * sstep(0.9, 1.1, np.hypot((xx - 0.5) / 0.16, (yy - 0.40) / 0.17)) * sstep(0.015, 0.03, flou(lum, 1.5 * k))
             # ni les points isolés (barbe naissante, grains du cou)
+            # ni ce que le modèle porte au cou dans la carte de tête (« sans_cheveux » de modeles.json, en fractions de la carte)
+            for x0, y0, x1, y1 in retouches.get('sans_cheveux', []): ch_[int(y0 * n):int(y1 * n), int(x0 * n):int(x1 * n)] = 0
             lab, nb = ndimage.label(ch_ > 0.5); gros = np.concatenate([[False], np.bincount(lab.ravel(), minlength=nb + 1)[1:] > 0.003 * n * n])[lab]
             out['chev'] = ch_ * flou(gros.astype(np.float32), 2 * k)
         else:
@@ -114,10 +116,12 @@ def cartes(dossier, pre, retouches, D, n):
     poids = np.zeros((len(pos_uv), 5), dtype=np.float32)
     for c in range(4): np.add.at(poids, (np.arange(len(pos_uv)), np.array(CLASSE)[bi[:, c]]), bw[:, c])
     poids[:, 0] *= 1.0001   # à égalité, les mains l'emportent
-    cls = Image.new('L', (n, n), 0); dr = ImageDraw.Draw(cls); occ = Image.new('L', (n, n), 0); do = ImageDraw.Draw(occ)
+    cls = Image.new('L', (n, n), 0); dr = ImageDraw.Draw(cls); occ = Image.new('L', (n, n), 0); do = ImageDraw.Draw(occ); cui = Image.new('L', (n, n), 0); dc = ImageDraw.Draw(cui)
+    p_cuisse = (bw * np.isin(bi, [OS.index('thigh_l'), OS.index('thigh_r')])).sum(1)
     for t in idx:
         c = int(np.argmax(poids[t].sum(0))); pts = [(float(pos_uv[v, 0] % 1.0) * n, float(pos_uv[v, 1] % 1.0) * n) for v in t]
         dr.polygon(pts, fill=c, outline=c); do.polygon(pts, fill=255, outline=255)
+        if p_cuisse[t].sum() > 0.75: dc.polygon(pts, fill=255, outline=255)
     cls = np.asarray(cls)
     # Îlots d'UV (relecture T74) : un îlot de jambes presque sans peau est un pantalon ou une jupe, tout entier du bas (plus de
     # stries là où un tissu beige passait pour de la peau, la taille du pantalon n'est plus prise pour le haut) ; un îlot du buste
@@ -126,7 +130,9 @@ def cartes(dossier, pre, retouches, D, n):
     cnt = lambda z: np.bincount(iles.ravel(), weights=z.ravel().astype(np.float64), minlength=ni + 1)
     tot = np.maximum(cnt(iles > 0), 1); tot[0] = 1e18; n1, n2 = cnt(cls == 1), cnt(cls == 2)
     part_peau = cnt(peau >= 0.5) / tot
-    pantalon = ((n2 > 0.3 * tot) & (n1 < 0.05 * tot) & (part_peau < 0.3))[iles]; buste = ((n1 > 0.3 * tot) & (n2 < 0.05 * tot))[iles]
+    # îlot de jambes sans cuisse (tige d'une botte, chaussette) : ce n'est pas le bas du vêtement, il garde sa couleur
+    botte = ((n2 > 0.3 * tot) & (cnt(np.asarray(cui) > 0) < 0.05 * tot))[iles]
+    pantalon = ((n2 > 0.3 * tot) & (n1 < 0.05 * tot) & (part_peau < 0.3))[iles] & ~botte; buste = ((n1 > 0.3 * tot) & (n2 < 0.05 * tot))[iles]
     # îlot tout petit (boucle, bijou) ou en partie de peau (bras : bracelet) : ce qui n'y a pas la couleur du tissu est un accessoire
     nu = (part_peau > 0.6)[iles]; menu = (tot < 0.015 * n * n)[iles]; peau_ile = (part_peau > 0.3)[iles]
     peau = np.where(pantalon, 0, peau).astype(np.float32); out['body'][3] = peau
@@ -147,7 +153,7 @@ def cartes(dossier, pre, retouches, D, n):
     masques, lums = [], []
     # jambes nues sous une jupe, là où la règle de couleur manque la peau (genoux) : n'est du bas que ce qui ressemble plus au tissu qu'à la peau
     etoffe = np.linalg.norm(a - cb, axis=-1) < np.linalg.norm(a - ref, axis=-1)
-    zh, zb = (haut | bassin) & ~pantalon & ~accessoire, (((bas | ((cls == 4) & tissu & ~bassin)) & (etoffe | pantalon) & ~nu) | ourlet | (pantalon & (cls == 1))) & ~accessoire
+    zh, zb = (haut | bassin) & ~pantalon & ~accessoire, (((bas | ((cls == 4) & tissu & ~bassin)) & (etoffe | pantalon) & ~nu) | ourlet | (pantalon & (cls == 1))) & ~accessoire & ~botte
     # une petite plage d'un masque perdue au milieu de l'autre vêtement (braguette prise pour un pan de veste, ceinture) lui revient
     def rendre(z, autre):
         lab, k = ndimage.label(z)
@@ -229,6 +235,12 @@ def main():
         d = os.path.join(o.sources, m['source']); npz = os.path.join(d, 'extrait.npz'); pre = m['pre']; ret = m.get('retouches', {})
         if not os.path.exists(npz): subprocess.run([o.blender, '-I', os.path.join(ICI, 'extrait.py'), '--', os.path.join(d, m['source'] + '.fbx'), npz], check=True, stdout=subprocess.DEVNULL)
         D = np.load(npz); N = 2048 if o.couleur >= 1024 else 1024
+        # Ni jupe ni robe (B162 : au sol, une jupe s'ouvre en coque et montre son envers) : refus d'un modèle dont le vêtement relie
+        # les deux jambes sous le tiers haut de la cuisse (sommets pesés sur les deux jambes ; 67 pour l'ancienne jupe, 0 à 4 pour un pantalon)
+        jambe = np.array([1 if x in ('thigh_l', 'calf_l') else 2 if x in ('thigh_r', 'calf_r') else 0 for x in OS])[D['corps_bi']]
+        hy, ky = D['joints'][OS.index('thigh_l')][1], D['joints'][OS.index('calf_l')][1]
+        pont = int((((D['corps_bw'] * (jambe == 1)).sum(1) > 0.15) & ((D['corps_bw'] * (jambe == 2)).sum(1) > 0.15) & (D['corps_pos'][:, 1] < hy - 0.35 * (hy - ky))).sum())
+        if pont > 20: raise SystemExit(f'{m["nom"]} ({m["source"]}) : jupe ou robe ({pont} sommets relient les deux jambes), modèle refusé')
         C, (masque, masque_bas), (lum, lum_bas), ref = cartes(d, pre, ret, D, N)
         a_chev = 'cheveux_pos' in D and os.path.exists(os.path.join(d, f'{pre}_opacity_color.tga'))
         ch = cheveux(d, pre, N) if a_chev else None
@@ -266,7 +278,7 @@ def main():
             else: listes.append({'coupe': False, 'idx': idx})
         b64 = lambda a, t: base64.b64encode(np.ascontiguousarray(a, dtype=t).tobytes()).decode()
         pos = np.concatenate(P['pos'])
-        entree = {'joints': D['joints'].astype(float).round(5).tolist(), 'hauteur': round(float(pos[:, 1].max()), 4), 'lum': round(lum, 4), 'lumBas': round(lum_bas, 4), 'lumChev': round(lum_chev, 4),
+        entree = {'joints': D['joints'].astype(float).round(5).tolist(), 'hauteur': round(float(pos[:, 1].max()), 4), 'niveaux': m.get('niveaux', [0.40, 0.20]), 'lum': round(lum, 4), 'lumBas': round(lum_bas, 4), 'lumChev': round(lum_chev, 4),
                   'peau': [round(float(x), 3) for x in ref], 'pos': b64(pos, np.float32), 'nrm': b64(np.concatenate(P['nrm']), np.float32),
                   'uv': b64(np.concatenate(P['uv']), np.float32), 'bi': b64(np.concatenate(P['bi']), np.uint8), 'bw': b64(np.concatenate(P['bw']), np.float32),
                   'listes': [{'coupe': l['coupe'], 'idx': b64(l['idx'], np.uint32)} for l in listes]}
