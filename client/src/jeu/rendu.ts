@@ -16,6 +16,7 @@ import { faceHug, freeSlots, hugged, hugLead, lulled, PEDK, posing, remoteVisual
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
+import { renderExplosions } from './explosions';
 import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
 import { remotes } from './reseau';
 import { concertClock, someoneNear } from './foule';
@@ -145,6 +146,7 @@ export function render(alpha: number, dt: number): void {
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
   for (let i = 0; i < allCarStates.length; i++) fx.car(i, allCarStates[i], dt, nowMs);
+  renderExplosions();
   fleet.suivie(mode === 'car' ? driving : -1); fleet.commit(dt); fx.update(nowMs);
   for (let i = 0; i < PED_N; i++) {
     const p = peds[i]; if (!shown(i)) { people.hide(SLOT_PED + i); continue; }
