@@ -3,9 +3,10 @@
 // Vues de jeu (joueur posé, caméra du jeu), gros plan du visage, caméras fixes (`f-…`, décor de T7).
 // Usage : node test/ab.mjs <A index.html absolu> <B index.html absolu> [paires = 20] [vues séparées par des virgules]
 // Bruit A/A sur une machine partagée : ±5 à 8 % à 8 paires, ±1 à 3 % à 16–24 paires.
-import { chromium } from 'playwright';
+// rendu logiciel par défaut : ce script chronomètre (T79)
+import { lancer } from './navigateur.mjs';
 const [fa, fb, nPairs = '20', onlyV] = process.argv.slice(2);
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer({ logiciel: true });
 // 60 s de simulation d'abord (file du camion à crêpes formée, comme en jeu), figures sculptées différées calculées
 const open = async f => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); const p = await ctx.newPage();
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);

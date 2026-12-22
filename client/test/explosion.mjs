@@ -1,9 +1,9 @@
 // Chocs entre voitures (T64, T66, T67) : dosés par la vitesse (simple contact, léger, moyen), poids (lacet, levée du côté touché,
 // rebonds), débris qui restent au sol, explosion seulement quand une voiture devient une épave, tonneau à très haute vitesse.
 // Usage : node test/explosion.mjs  → ../qa/t67/*.jpg (planches image par image, caméra de jeu) ; sort en erreur si un contrôle échoue.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(600000); fs.mkdirSync('../qa/t67', { recursive: true });
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });

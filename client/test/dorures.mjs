@@ -1,9 +1,9 @@
 // Éclairage et dorures (T16 D-4) : gros plans réverbère, candélabre, colonne rostrale, obélisque, fontaines, plus deux vues larges.
 // Usage : node test/dorures.mjs [suffixe] [chemin de index.html]  → ../qa/dor-*.jpg ; affiche draw calls et triangles par vue, sort en erreur sur erreur de page.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
 const file = process.argv[3] ?? process.cwd() + '/dist/index.html';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 const errs = []; p.on('console', m => { if (!m.text().includes('GPU stall') && (m.type() === 'error' || m.type() === 'warning')) errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));

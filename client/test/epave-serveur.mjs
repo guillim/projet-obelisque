@@ -1,8 +1,10 @@
 // Dégâts des voitures tenus par le serveur (T66) : comptés une fois par choc, conducteur éjecté, épave refusée, voiture neuve ensuite.
 // Usage : node test/epave-serveur.mjs (serveur construit) ; port : EPAVE_PORT, défaut 2597. Dure environ 25 s.
 import { spawn } from 'node:child_process';
+import { portLibre, surveiller } from './port.mjs';
 const PORT = process.env.EPAVE_PORT ?? '2597', sleep = ms => new Promise(r => setTimeout(r, ms));
-const srv = spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await sleep(700);
+await portLibre(+PORT);
+const srv = surveiller(spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' })); await sleep(700);
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 const joueur = async name => { const j = { deg: new Map(), s: null, claimed: [], boom: 0, tout: 0, ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o));
   j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 's') j.s = m; if (m.t === 'claimed') j.claimed.push(m.ok); if (m.t === 'boom') { j.boom++; j.dernier = m; } if (m.t === 'deg') { if (m.tout) { j.tout++; j.deg.clear(); } for (const [i, n] of m.l) j.deg.set(i, n); } if (m.t === 'welcome') j.id = m.id; };

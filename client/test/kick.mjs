@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Coup de pied en jeu (T20), hors ligne, caméra du jeu presque de profil (revue T20 : la cible reste dans le cadre pendant le recul,
 // la chute et le relevé). Séquences assemblées en planches, temps en ms depuis l'appui :
@@ -6,7 +6,7 @@ import fs from 'node:fs';
 //  qa/k-seq-chute.jpg : un coup de poing puis un coup de pied pendant qu'il titube : il tombe, puis se relève ;
 //  qa/k-seq-promeneur.jpg : un promeneur me rend un coup de pied (mêmes fonctions, mêmes effets sur moi).
 // Depuis T62a, recul, délais, chute, relevé, règle des 10 s et coup de pied après un coup de poing sont vérifiés dans test/actions.test.ts.
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);

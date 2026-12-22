@@ -5,11 +5,11 @@
 // modèle détaillé (13 et 22 m). Contrôles (sautés sur un build d'avant T47) : bascule et hystérésis, deux voitures détaillées au
 // plus, la voiture conduite toujours détaillée même avec deux voitures plus près de la caméra, étrier de frein fixe et à l'arrière
 // de l'axe des deux côtés pendant que la roue tourne, surcoût en triangles borné.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 const [html = process.cwd() + '/dist/index.html', pre = 'apres'] = process.argv.slice(2);
 fs.mkdirSync('../qa/t47', { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 })).newPage();
 p.setDefaultTimeout(300000);
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });

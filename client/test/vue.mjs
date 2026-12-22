@@ -1,7 +1,7 @@
 // Outil de mise au point : node test/vue.mjs sortie.jpg profil x y z cx cy cz [fov] [couleur du haut] — un profil seul posé sur le terre-plein (repère : pieds en 70,0,45, face vers +z)
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const [out, pf, ...v] = process.argv.slice(2); const n = v.map(Number);
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 2 })).newPage();
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
 await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig{display:none!important}' });

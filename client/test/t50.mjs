@@ -2,11 +2,11 @@
 // (1/60 s, comme test/anim.mjs), vue à la caméra de jeu à pied (6 m derrière, 2,9 m de haut, regard 2 m devant à 1,5 m, champ 60°)
 // et de côté au ras du sol. Planches qa/t50/<cas>.jpg : par profil, rangées caméra de jeu avant / après puis côté avant / après.
 //   node test/t50.mjs <avant.html> [après.html]     (après : dist/index.html par défaut)
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 const AV = process.argv[2], AP = process.argv[3] ?? process.cwd() + '/dist/index.html';
 if (!AV) { console.log('usage : node test/t50.mjs <avant.html> [après.html]'); process.exit(2); }
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const errs = [];
 const open = async f => { const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 })).newPage(); p.on('pageerror', e => errs.push(String(e)));
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game); await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig,#accueil{display:none!important}' }); return p; };

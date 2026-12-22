@@ -1,10 +1,10 @@
 // T4 : gros plans des visages (yeux, clignement, sourire pendant un câlin, grimace sous un coup, colère, coup armé, regard, coupure du niveau de détail), en planches.
 // Usage : node test/visages.mjs [préfixe] → qa/<préfixe>-*.jpg (préfixe par défaut : v)
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'fs';
 const pre = process.argv[2] ?? 'v';
 fs.mkdirSync('../qa', { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 1100, height: 520 }, deviceScaleFactor: 3 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 400)); });
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);

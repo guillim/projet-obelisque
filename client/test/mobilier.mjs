@@ -2,9 +2,9 @@
 // Couches temporaires (T16 D-6) : vues mob-d6-* des chantiers, de la tranchée, des clôtures, des blocs et des barrières Vauban,
 // et une barrière renversée par une voiture rapide (elle bascule de travers, par-dessus son pied).
 // Usage : node test/mobilier.mjs [suffixe]  → ../qa/mob-*.jpg ; sort en erreur si une collision attendue n'a pas lieu.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 const errs = []; p.on('console', m => { if (!m.text().includes('GPU stall') && (m.type() === 'error' || m.type() === 'warning')) errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));

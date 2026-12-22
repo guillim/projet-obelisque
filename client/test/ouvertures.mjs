@@ -2,9 +2,9 @@
 // à pied puis au volant, et le nombre de maillages ajoutés. Les essais de collision (marcheur et voiture à 16 m/s sur chaque obstacle,
 // barrière levante de la rue Royale) sont vérifiés dans test/ouvertures.test.ts (T62b). Sort en erreur si une vérification échoue.
 // Usage : node test/ouvertures.mjs [suffixe]  → ../qa/ouv-*.jpg   (PAGE=<fichier.html> pour une autre page ; VUES=1 : vues seules)
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '', page = process.env.PAGE || process.cwd() + '/dist/index.html';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 const errs = []; p.on('console', m => { if (!m.text().includes('GPU stall') && (m.type() === 'error' || m.type() === 'warning')) errs.push(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.push(String(e)));

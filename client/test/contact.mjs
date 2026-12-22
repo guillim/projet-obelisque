@@ -1,12 +1,12 @@
 // Ombres de contact et occlusion ambiante cuite (T45) : pied des murs, des bassins, des bornes, des candélabres, sous les voitures
 // et les personnes. Vues à la caméra de jeu (`jeu-…`) puis de près (`pres-…`), et contrôles qui échouent sans l'occlusion.
 // Usage : node test/contact.mjs [suffixe] [chemin de index.html]  → ../qa/t45/*.jpg ; sort en erreur sur erreur de page ou contrôle.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
 const file = process.argv[3] ?? process.cwd() + '/dist/index.html';
 fs.mkdirSync('../qa/t45', { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 p.setDefaultTimeout(240000);

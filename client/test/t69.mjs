@@ -2,12 +2,12 @@
 // Usage : node test/t69.mjs [page = dist/index.html] [préfixe = apres] [scènes séparées par des virgules]
 //   → ../qa/t69/<préfixe>-<scène>-NN.jpg (caméra de jeu, puis de près). Avec le préfixe « avant » (page d'avant T69) : images seules.
 // Sort en erreur si un contrôle échoue.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 const page = path.resolve(process.argv[2] ?? 'dist/index.html'), pre = process.argv[3] ?? 'apres', seules = process.argv[4]?.split(',');
 const veut = s => !seules || seules.includes(s), controle = pre !== 'avant';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(600000); fs.mkdirSync('../qa/t69', { recursive: true });
 const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
