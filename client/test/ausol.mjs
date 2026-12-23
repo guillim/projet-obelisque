@@ -1,8 +1,11 @@
 // Coup de pied et coup de poing vers le bas sur une personne au sol : geste, contact, relevé à l'heure ; relais du serveur entre joueurs.
-// Usage : node test/ausol.mjs (page et serveur construits) → ../qa/ausol/*.jpg ; port : AUSOL_PORT, défaut 2599. Dure environ 30 s.
+// Usage : node test/ausol.mjs (page et serveur construits) → ../qa/ausol/*.jpg ; port : AUSOL_PORT, défaut 2596. Dure environ 30 s.
 import { lancer } from './navigateur.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { portLibre, surveiller } from './port.mjs';
+const PORT = process.env.AUSOL_PORT ?? '2596';
+await portLibre(+PORT);
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 600, height: 400 } })).newPage(); fs.mkdirSync('../qa/ausol', { recursive: true });
@@ -21,8 +24,8 @@ for (const [geste, acte] of [['kick', 20], ['punch', 21]]) for (const cote of [0
 const debout = await p.evaluate(() => { const g = window.__game; g.holdPed(5, -68.8, 40, Math.PI); g.setWalker({ x: -70, y: 40, vx: 0, vy: 0, h: 0 }); window.__fr(80); g.kick(); return g.myAct(); }); ok('sur une personne debout : le coup habituel', debout !== 20 && errs.length === 0, [debout, errs]);
 await b.close();
 // Entre joueurs
-const PORT = process.env.AUSOL_PORT ?? '2599', sleep = ms => new Promise(r => setTimeout(r, ms));
-const srv = spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await sleep(700);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const srv = surveiller(spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' })); await sleep(700);
 try {
   const joueur = async name => { const j = { l: [], ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o)); j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') j.id = m.id; if (m.t === 'kick' || m.t === 'punch') j.l.push(m); }; await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', name, color: 0 }); await sleep(100); return j; };
   const A = await joueur('Ana'), B = await joueur('Bea'), pos = async tl => { for (let i = 0; i < 6; i++) { A.tx({ t: 'st', m: 0, x: 30, y: 0, h: 0 }); B.tx({ t: 'st', m: 0, x: 31, y: 0, h: 0, tl }); await sleep(40); } };
