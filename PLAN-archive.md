@@ -13,6 +13,8 @@ Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la 
 
 ## Done (one line per merged task, newest first)
 - T91, T92, T93, T95 (23 déc.) : soleil plus contrasté (contraste tiré de la luminance avec un pied pour les visages à l'ombre, sol en granit un peu plus chaud, accepté par le propriétaire), affiche dessinée au fond de la scène du concert (lumineuse la nuit), boutons en verre sombre à icônes blanches (accord du propriétaire), pierre claire et vitres sombres des palais. Ombres de nuages essayées puis retirées. Relues ; vérifications rapides et une partie jouée ; ni temps d'image, ni tests de rendu, ni iPhone.
+- T92 (23 déc.) : fond de scène du concert, affiche dessinée par le code (soleil, obélisque, toits, vagues) dans la scène, 0 appel de dessin, éclairée la nuit. Non vérifiés : suites de rendu, temps d'image, iPhone. B227 et B228 restent ouverts.
+- T99 (23 déc.) : demi-tours, arrêts de course et derniers pas sans saccade, main de la batte adoucie au câlin reçu. Pose seule, simulation inchangée. Relue deux fois ; vérifications rapides seulement ; `marche` et `anim` recommandés, non lancés ; non vérifié sur iPhone. Restes : B259, B260, B263.
 - T60 (23 déc.) : banc guidé `?bench` (cinq vues, 36 à 77 s), relu deux fois, contrôles rapides seulement ; non vérifié sur iPhone ni `?bench` dans l'artefact.
 - T96 (23 déc.) : les corps de foule (150 spectateurs, 200 passants) lisent les textures de leur modèle du paquet des personnes proches, mêmes appels de dessin et mêmes triangles ; bande sombre et plaque claire sur la nuque corrigées, fondu d'arrivée de 0,6 s. Numérotée T90 pendant l'essai, puis T91. Non mesuré : temps d'image sur la cuisson finale, iPhone. Restent B237 (cheveux) et B238 (couleurs à l'échange de corps).
 - T64c (23 déc.) : PR #12 (OrqueStoique21), pièces du festival de nuit (pieuvre, scène-son, voiture au masque, arches, fleurs, vélos lumineux, manège, dragon de drones), fusionnée à la demande du propriétaire. Relue ; vérifications rapides seulement ; temps d'image de nuit non démontré (B231), reste B232 à B234.
@@ -283,6 +285,10 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B159 (fait dans T99, 23 déc.) : Half-turn while walking: the heading eases at 14/s, so the whole body, feet included, turns 42° in the first simulation step; hands and feet move 0.19–0.28 m in one 120 Hz image relative to the pelvis (`test/marche.mjs`, « demi-tour », no ceiling). Smooth the rendered heading or step around, without slowing the controls (found in T77)
+- B160 (fait dans T99, 23 déc.) : Sprint stop: the legs go from full stride to standing in a few images, feet move 0.20 m in one 120 Hz image (`test/marche.mjs`, « arret sprint pieds », ceiling 0.22). A slew on the way down removed it (0.06) but doubled the slide measured by `anim.mjs` (0.045 to 0.091 m/s, ceiling 0.07): needs a braking step rather than a blend (found in T77)
+- B169 (fait dans T99, 23 déc.) : At a stop the foot finishing its step moves 6.4 cm in one 120 Hz image (7.4 before T77; `test/marche.mjs`, « arret marche pieds », ceiling 8 cm): smooth the catch-up of the step cycle in `locomotion.ts` (`dt * 1.7`) (found in T73)
+- B207 (fait dans T99, 23 déc.) : On a received hug the bat hand snaps 39 cm on the first frame (30 to 58 cm mid-swing, 12 cm without the bat): `w = tient * (1 - c.calin)` in `client/src/personnages/batte.ts` (review figures, measured before the T76 hug of main).
 - B164 (T86, 23 Dec): `chaud` runs on the Mac GPU; its shadow-guard phase slows its own frames.
 - B218 (`t5-coudes`, 23 Dec): the 0.124 m elbow jump was the test's, not the game's (the player was parked on the road and knocked down by a car); parking moved, "never knocked down" check added; `t5` not rerun since.
 - B219 (`t5-coudes`, 23 Dec): `#test` pages seed `Math.random` (`client/src/graine.ts`, `?graine=N`), so the player is the same at every load; `graine.test.ts`.
@@ -732,3 +738,15 @@ T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for in
 | B155 | Closed by T79: `test/port.mjs`, a test refuses to start its server on a taken port and stops if its server dies. |
 | B168 | Done in T77 (branch `t77-marche`, in review): a gesture cut or replaced midway is blended out by `client/src/personnages/raccord.ts`; hands 0.89 m then 0.09 m in one 120 Hz image, feet 1.29 then 0.11 (`test/marche.mjs`, « geste coupe ») |
 | B226 | After T91: sunlit palace stone under the 0.82–0.90 target (0.78) and Tuileries wall orange (169 / 136 / 92): cream by their colours, not by the light. | closed by T95 (23 Dec) | — | — |
+
+## Tâches archivées : T97 abandonnée (23 déc.)
+
+| ID | Tâche | Statut | Qui | Branche |
+|---|---|---|---|---|
+| T97 | **Cheveux de la foule qui ne sont plus un casque** (fermait B237) | abandonnée par le propriétaire (23 déc.) : gain net sur un modèle sur quatre, avant et après à peine distinguables à la caméra du jeu | orchestrateur | code conservé sur `origin/t97-cheveux-foule` (562efb25), non fusionné ; B237 reste ouvert avec ce renvoi |
+## Tâches archivées : banc guidé et arrêts du corps (T60, T99, 23 déc.)
+
+| ID | Task | Status | Owner | Notes |
+|---|---|---|---|---|
+| T60 | **iPhone report to copy-paste** (owner, 21 Dec: "le debug mode qui permet de copier de la data depuis un test iPhone et la coller directement"). Done: five quick taps on the coin counter or the start title, COPIER LE RAPPORT; guided bench (`?bench` or LANCER LE BANC: five views, about 31 s, figures per view). Left: a run on the owner's iPhone. Limits: nothing verified on iOS (clipboard, taps, `?bench` in the artifact); packs never loaded during a bench in emulation | review | builder-gameplay | branch `t60-banc`, 23 Dec |
+| T99 | **Bodies that stop and turn without a jerk** (B159, B160, B169, B207). Pose only, simulation untouched. Vitest bench, largest move per 120 Hz image: player's sprint half-turn hands 14.1→8.1 cm, feet 18.4→6.3, ended 0.40 s after the stick as before; sprint stop feet 18.7→5.7 (braking step); walking stop feet 6.6→3.5; hug with bat 10.2→3.3. Review fixes: bat drawn with the body, gestures join the heading in a few images. Page +1,996 bytes, no draw call. Not run: any browser step, iPhone. Left: B259, B260 | review | builder-visual | branch `t99-arrets`; `test/arrets.test.ts` |
