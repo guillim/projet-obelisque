@@ -490,7 +490,7 @@ function poserDrones(geo: THREE.BufferGeometry, debut: number, t: number, etat: 
     pa.needsUpdate = true; etat.allume = true;
   }
   // B234 : pas de plage de mise à jour (Three.js en recrée l'objet et son tableau à chaque image) ; le nuage entier part au
-  // processeur graphique, soit les lanternes en plus des drones (quelques centaines de points sur 2 400)
+  // processeur graphique, soit les lanternes en plus des 2 400 drones
   ca.needsUpdate = true;
 }
 const tmpPos = new Float32Array(DRONES * 3), tmpCol = new Float32Array(DRONES * 3), COMP = [1, 1, 1];
