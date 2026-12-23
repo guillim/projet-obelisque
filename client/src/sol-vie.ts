@@ -6,6 +6,7 @@ import { EDGE, ISLETS, BLOCKS, LANES, PLAZA, WORLD, surfaceAt } from '../../shar
 import { OSM_FOUNTAINS, OSM_ISLAND } from '../../shared/map-data';
 import * as THREE from 'three';
 import { SH } from './soleil';
+import { piedFeuillage } from './decor/feuillage';
 
 type G = CanvasRenderingContext2D;
 /** Repère de la toile du sol (scene.ts) : échelles en pixels par mètre, passage du repère de la simulation aux pixels. */
@@ -102,7 +103,6 @@ export function tirerTaches(): Tache[] {
 /** Peint la vie du sol sur la toile, après les matériaux et les marquages, avant les ombres cuites et l'occlusion de contact. */
 export function peindreSolVie(T: Toile): void {
   const { c: g, s, X, Y } = T, r = rng(4601), L = lots(T);
-  const sy = (Y(0) - Y(1));                                                          // pixels par mètre en y (l'échelle x est s)
   for (const [x0, y0, rgb, a] of tirerDalles()) L.rect(teinte(rgb, a), x0, y0, 1.2, 0.6);
   L.vider();
   // --- Taches sur les dallages et la demi-place : boissons, graisse, auréoles ; coulures, jamais un rond régulier
@@ -118,18 +118,15 @@ export function peindreSolVie(T: Toile): void {
     L.blob(teinte('34,30,32', 0.12 + r() * 0.16), x, y, 0.12 + r() * 0.3, 30000 + k);
   }
   L.vider();
-  // --- Demi-place est : grands panneaux de reprise du revêtement, à peine plus clairs ou plus sombres, bord net d'un côté
+  // --- Demi-place est (T81 : grandes dalles dessinées par le shader du sol, chacune sa teinte) : plus de panneaux de reprise ni
+  // de fissures colmatées au bitume, qui étaient ceux d'un enrobé ; quelques fissures fines de dalles
   g.save(); T.poly(PLAZA); g.clip();
-  for (let i = 0; i < 60; i++) { const x = -10 + r() * 110, y = -140 + r() * 280, w = 3 + r() * 9, h = 3 + r() * 14, v = r() < 0.4;
-    g.fillStyle = v ? `rgba(80,78,74,${0.04 + r() * 0.05})` : `rgba(250,250,244,${0.07 + r() * 0.08})`; g.fillRect(X(x), Y(y + h), w * s, h * sy);
-    g.strokeStyle = 'rgba(60,58,56,0.24)'; g.lineWidth = Math.max(1, 0.04 * s); g.strokeRect(X(x), Y(y + h), w * s, h * sy); }
-  // fissures colmatées au bitume : lignes sombres sinueuses de quelques mètres (un texel de large, à demi opaques)
-  g.strokeStyle = 'rgba(34,32,34,0.42)'; g.lineWidth = Math.max(0.8, 0.06 * s); g.lineJoin = 'round';
-  for (let i = 0; i < 46; i++) { let x = -10 + r() * 110, y = -140 + r() * 280, a = r() * 7; g.beginPath(); g.moveTo(X(x), Y(y));
-    for (let k = 0, n = 6 + r() * 16; k < n; k++) { a += (r() - 0.5) * 0.9; const l = 0.5 + r() * 0.9; x += Math.cos(a) * l; y += Math.sin(a) * l; g.lineTo(X(x), Y(y)); } g.stroke(); }
-  // zones d'encrassement (là où l'on s'assoit, où l'eau stagne) et passages plus propres, 2 à 7 m, bord doux
+  g.strokeStyle = 'rgba(34,32,34,0.26)'; g.lineWidth = Math.max(0.8, 0.06 * s); g.lineJoin = 'round';
+  for (let i = 0; i < 14; i++) { let x = -10 + r() * 110, y = -140 + r() * 280, a = r() * 7; g.beginPath(); g.moveTo(X(x), Y(y));
+    for (let k = 0, n = 3 + r() * 5; k < n; k++) { a += (r() - 0.5) * 0.9; const l = 0.4 + r() * 0.7; x += Math.cos(a) * l; y += Math.sin(a) * l; g.lineTo(X(x), Y(y)); } g.stroke(); }
+  // zones d'encrassement et passages plus propres, 2 à 7 m, bord doux ; à peine visibles depuis T81 (taches de camouflage)
   for (let i = 0; i < 70; i++) { const x = X(-10 + r() * 110), y = Y(-140 + r() * 280), rad = (2 + r() * 5) * s, d = r() < 0.6, gr = g.createRadialGradient(x, y, 0, x, y, rad);
-    const col = d ? '70,64,58' : '252,250,244', a = d ? 0.1 + r() * 0.1 : 0.08 + r() * 0.08;
+    const col = d ? '70,64,58' : '252,250,244', a = d ? 0.03 + r() * 0.03 : 0.03 + r() * 0.03;
     gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.6, `rgba(${col},${a * 0.6})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
   g.restore();
   // --- Transitions douces : le gravier de la promenade sud déborde sur le dallage voisin (grains et poussière beige sur 1,5 m)
@@ -232,7 +229,7 @@ function ombreJardins(arbres: readonly Arbre[]): THREE.DataTexture {
   const tous: Arbre[] = arbres.filter(t => t.x < -100 && t.x > JX0 - 20);
   for (const s of [-1, 1]) for (const [y0, y1] of [[17, 84], [96, 160]]) for (let x = -248; x < -168; x += 7) for (let y = y0 + 3; y < y1; y += 7) tous.push({ x: x + (r() - 0.5) * 3, y: s * (y + (r() - 0.5) * 3), sc: 1.1 + r() * 0.4 });
   const pres: [number, number, number][] = [];
-  for (const t of tous) { const Lc = 8 * t.sc * SH.k, cx = t.x + SH.dx * Lc, cy = t.y + SH.dy * Lc, px = -SH.dy, py = SH.dx, L = 6 * t.sc * SH.k, h = 0.28 * t.sc; pres.push([cx, cy, t.sc]);
+  for (const t of tous) { const Lc = (piedFeuillage(t.sc) + 8 * t.sc) * SH.k, cx = t.x + SH.dx * Lc, cy = t.y + SH.dy * Lc, px = -SH.dy, py = SH.dx, L = 6 * t.sc * SH.k, h = 0.28 * t.sc; pres.push([cx, cy, t.sc]);
     c.beginPath(); ([[h, 0], [-h, 0], [-h * 0.7, L], [h * 0.7, L]] as const).forEach(([u, v], i) => { const x = t.x + px * u + SH.dx * v, y = t.y + py * u + SH.dy * v; if (i) c.lineTo(X(x), Y(y)); else c.moveTo(X(x), Y(y)); });
     c.closePath(); c.fill();                                                          // tronc
     for (let i = 0; i < 5; i++) { const a = r() * 7, d = i ? 2.0 * t.sc : 0; ell(...at(cx, cy, Math.cos(a) * d, Math.sin(a) * d), (i ? 2.5 + r() * 0.6 : 3.0) * t.sc); } }

@@ -3,6 +3,7 @@ import { body } from '../monde';
 import { mode } from '../voiture';
 import { endHug, hug, hugged, hugPair, lulled, onHug, posing, hugCd } from '../calins';
 import { nearPlayer } from '../etat';
+import { HUG_DIST, HUG_GESTURE_S, HUG_NEAR, HUG_SIDE, hugApart, hugNear } from '@shared/hug';
 import { action } from '../actions';
 
 action({
@@ -19,5 +20,6 @@ action({
     nearPlayer: () => nearPlayer,
     lulled,
     hugged,
+    hugRegle: { HUG_DIST, HUG_GESTURE_S, HUG_NEAR, HUG_SIDE, hugApart, hugNear },
   },
 });

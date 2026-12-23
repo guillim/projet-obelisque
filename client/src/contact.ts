@@ -3,7 +3,8 @@
 //  - `tachesMat` : atlas des taches d'ombre portée (T36) et de contact ; chaque instance choisit sa tuile (`tuiles`).
 // L'occlusion du sol lui-même (pied des murs, des bassins, des fûts) est peinte dans la texture du sol : voir scene.ts.
 import * as THREE from 'three';
-import { OMBRE_RGB } from './soleil';
+import { OMBRE_CUITE, OMBRE_SOL } from './soleil';
+import { WORLD } from '@shared/world';
 
 /** Hauteur (m) sur laquelle le sol assombrit ce qui y est posé, et part de lumière retirée tout en bas. */
 const AO_H = 1.1, AO_K = 0.5;
@@ -38,30 +39,45 @@ export const TACHE = { OMBRE: 0, PIEDS: 1, CAISSE: 2, BANDE: 3 } as const;
 /** La tuile `CAISSE` déborde de la caisse de cette marge (m) sur chaque côté : le quad d'une voiture mesure (L + 2 marges) × (l + 2 marges). */
 export const CAISSE_MARGE = 0.5;
 const TUILES = 4, PX = 64;
+// Exposant qui ramène la teinte d'ombre (linéaire) à l'espace de l'écran, où la tache multiplie l'image
+const ECRAN = '0.64';
 
 let _mat: THREE.MeshBasicMaterial | null = null;
 /** Matériau partagé des taches (voitures, personnes, mobilier) : la géométrie instanciée porte `aTuile` (voir `tuiles`). */
 export function tachesMat(): THREE.MeshBasicMaterial {
   if (_mat) return _mat;
   const cv = document.createElement('canvas'); cv.width = PX * TUILES; cv.height = PX;
-  const g = cv.getContext('2d')!, im = g.createImageData(cv.width, PX), [cr, cg, cb] = OMBRE_RGB.split(',').map(Number);
+  const g = cv.getContext('2d')!, im = g.createImageData(cv.width, PX);
   const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const HL = 2.2, HW = 0.92, R = 0.45;   // demi-caisse type et rayon de ses coins (m) : la tuile s'étire un peu d'un modèle à l'autre
   for (let k = 0; k < TUILES; k++) for (let j = 0; j < PX; j++) for (let i = 0; i < PX; i++) {
     const u = (i + 0.5) / PX * 2 - 1, v = (j + 0.5) / PX * 2 - 1, d = Math.hypot(u, v);
     let a: number;
-    if (k === TACHE.OMBRE) a = 0.8 * (1 - ss(0.625, 0.97, d));          // 0,8 × l'opacité du matériau = 0,6 : la tache de T36
-    else if (k === TACHE.PIEDS) a = 1 - ss(0.1, 0.96, d);
-    else if (k === TACHE.BANDE) a = 0.8 * (1 - ss(0, 1, Math.abs(v))) * (1 - ss(0.96, 1, Math.abs(u)));
+    if (k === TACHE.OMBRE) a = 1 - ss(0.5, 0.97, d);                    // 1 au centre : l'ombre unique (T81)
+    else if (k === TACHE.PIEDS) a = 0.72 * (1 - ss(0.1, 0.96, d));
+    else if (k === TACHE.BANDE) a = 0.72 * (1 - ss(0, 1, Math.abs(v))) * (1 - ss(0.96, 1, Math.abs(u)));
     else { const qx = Math.abs(u) * (HL + CAISSE_MARGE) - HL + R, qy = Math.abs(v) * (HW + CAISSE_MARGE) - HW + R;
-      a = 1 - ss(-0.4, CAISSE_MARGE - 0.05, Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R); }
-    im.data.set([cr, cg, cb, Math.round(255 * a)], ((k * PX + i) + j * cv.width) * 4);
+      a = 0.77 * (1 - ss(-0.4, CAISSE_MARGE - 0.05, Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R)); }
+    im.data.set([0, 0, 0, Math.round(255 * a)], ((k * PX + i) + j * cv.width) * 4);
   }
   g.putImageData(im, 0, 0);
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
-  const m = _mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.75 });
-  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;')
-    .replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv.x = ( MAP_UV.x + aTuile ) / ${TUILES.toFixed(1)};`); };
+  // T81 : la tache multiplie le sol (au lieu de le recouvrir d'une teinte) par la couleur de l'ombre unique, ramenée à l'espace
+  // de l'écran ; une tache d'ombre portée (tuile 0) s'efface là où le sol est déjà dans l'ombre cuite, lue par pixel.
+  const m = _mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  m.onBeforeCompile = sh => { sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solCuit = OMBRE_CUITE;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;\nvarying vec3 vSol;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv.x = ( MAP_UV.x + aTuile ) / ${TUILES.toFixed(1)};`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+	{ vec4 wp = vec4( transformed, 1.0 );
+	#ifdef USE_INSTANCING
+	wp = instanceMatrix * wp;
+	#endif
+	wp = modelMatrix * wp; vSol = vec3( ( wp.x + ${WORLD.halfW.toFixed(2)} ) / ${(2 * WORLD.halfW).toFixed(2)}, ( ${WORLD.halfH.toFixed(2)} - wp.z ) / ${(2 * WORLD.halfH).toFixed(2)}, aTuile ); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;\nuniform vec3 solOmbre;\nuniform sampler2D solCuit;')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+	{ float a = gl_FragColor.a * ( vSol.z < 0.5 ? 1.0 - texture2D( solCuit, vSol.xy ).g : 1.0 );
+	  gl_FragColor = vec4( mix( vec3( 1.0 ), pow( solOmbre, vec3( ${ECRAN} ) ), a ), 1.0 ); }`); };
   m.customProgramCacheKey = () => 'taches';
   return m;
 }

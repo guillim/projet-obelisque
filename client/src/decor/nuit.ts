@@ -10,10 +10,11 @@
 import * as THREE from 'three';
 import { groundAt } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
-import { SH } from '../soleil';
+import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, SH } from '../soleil';
 import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
+import { eclairerFeuillage } from './feuillage';
 import type { Decor } from './contexte';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
@@ -102,6 +103,7 @@ function* dessinerCiel(g: CanvasRenderingContext2D, K: number): Generator<void, 
         g.fillStyle = `rgba(${c},${a})`; g.beginPath(); g.ellipse(cx, y, sx, t, 0, 0, Math.PI * 2); g.fill();
         if (m > 0.8) { const rad = t * 4, lg = g.createRadialGradient(cx, y, 0, cx, y, rad); lg.addColorStop(0, `rgba(${c},${0.22 * a})`); lg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = lg; g.fillRect(cx - rad, y - rad, rad * 2, rad * 2); } });
     }
+    yield;
     // Lune : là où le soleil est de jour (ombres cuites raccord), disque pâle, mers grisées, halo froid
     const el = Math.atan(1 / SH.k), lu = 0.064 * w, lv = haut(el);
     tous(lu, cx => {
@@ -202,6 +204,7 @@ function* construction(): Generator<void, void> {
   // toile tenue côté processeur : chaque trait est peint tout de suite, dans son morceau (une toile accélérée garde les traits en
   // attente et les peint tous d'un bloc à la première lecture : on retrouvait le gel d'une seconde)
   yield* dessinerCiel(cv.getContext('2d', { willReadFrequently: true })!, 2);
+  yield;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;   // comme canvasTex
   tex.repeat.set(1, 2); tex.offset.set(0, -1);   // comme le ciel du jour : hémisphère du haut seulement
   const ciel = new THREE.Mesh(voute ? voute.geometry : new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
@@ -215,6 +218,7 @@ function* construction(): Generator<void, void> {
   const seineM = (scene.getObjectByName('t38-seine') as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
   const panoM = (scene.getObjectByName('lointain-panorama') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
   // Matières qui ne suivent pas les lumières : reflets du ciel du jour (carte propre) et matières sans éclairage, opaques, tonalisées
+  // (sauf le feuillage, `userData.eclaire` : il a ses propres uniformes de lumière, posés par basculerNuit)
   const reflets: [THREE.MeshStandardMaterial, number][] = [], plats: [THREE.MeshBasicMaterial, THREE.Color][] = [], vus = new Set<THREE.Material>();
   // parcours de la scène à la main (même ordre que traverse) pour rendre la main toutes les 150 objets
   const pile: THREE.Object3D[] = [scene];
@@ -265,8 +269,13 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   renderer.toneMappingExposure = base;
   if (fog) { fog.color.set(n ? NUIT.brume : jour.brume); fog.near = n ? NUIT.pres : jour.pres; fog.far = n ? NUIT.loin : jour.loin; }
   sun.color.set(n ? NUIT.lune.c : jour.sunC); sun.intensity = n ? NUIT.lune.i : jour.sunI;
+  // T81 : l'ombre unique du sol suit la lumière (la lune pèse moins que le soleil devant la lumière du ciel)
+  OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR;
   if (hemi) { hemi.color.set(n ? NUIT.hemi.ciel : jour.hemiC); hemi.groundColor.set(n ? NUIT.hemi.sol : jour.hemiS); hemi.intensity = n ? NUIT.hemi.i : jour.hemiI; }
   scene.environmentIntensity = n ? jour.envI * NUIT.env : jour.envI;
+  // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
+  const rap = (c: THREE.Color, i: number, c0: THREE.Color, i0: number) => new THREE.Color(c.r * i / (c0.r * i0), c.g * i / (c0.g * i0), c.b * i / (c0.b * i0));
+  if (hemi) eclairerFeuillage(rap(sun.color, sun.intensity, jour.sunC, jour.sunI), rap(hemi.color, hemi.intensity, jour.hemiC, jour.hemiI), rap(hemi.groundColor, hemi.intensity, jour.hemiS, jour.hemiI));
   if (!vue) return;
   const v = vue;
   v.ciel.visible = n; if (v.voute) v.voute.visible = !n; if (v.halo) v.halo.visible = !n;

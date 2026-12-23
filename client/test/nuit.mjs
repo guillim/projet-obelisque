@@ -9,8 +9,7 @@ import fs from 'node:fs';
 // Deux navigateurs (T86) : tout ce qui se lit dans l'image ou l'état passe sur la puce graphique du Mac ; ce qui se chronomètre
 // (gel au premier passage, temps d'image) reste en rendu logiciel. check.mjs tient le verrou de mesure pendant tout le script.
 const errs = [];
-const ouvrir = async (options) => {
-  const b = await lancer(options);
+const nouvellePage = async b => {
   const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
   p.on('pageerror', e => errs.push(String(e)));
   await p.goto('file://' + process.cwd() + '/dist/index.html#test', { timeout: 600000, waitUntil: 'commit' }); await p.waitForFunction(() => window.__game, null, { timeout: 600000, polling: 1000 });
@@ -24,11 +23,11 @@ const ouvrir = async (options) => {
     // Moyenne d'un canal sur un rectangle du tampon (origine en bas à gauche), en pixels du tampon
     window.__lire = (x, y, w, h) => { const gl = document.querySelector('canvas').getContext('webgl2'), a = new Uint8Array(4 * w * h); gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
   });
-  return { b, p };
+  return p;
 };
 let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 fs.mkdirSync('../qa/t64b', { recursive: true });
-const { b, p } = await ouvrir();
+const b = await lancer(), p = await nouvellePage(b);
 const tick = n => p.evaluate(k => window.__tick(k), n);
 const vue = (v, pas) => p.evaluate(([v, pas]) => window.__vue(v, pas), [v, pas]);
 const etat = () => p.evaluate(() => { const g = window.__game, s = g.scene, sun = s.children.find(o => o.isDirectionalLight), hemi = s.children.find(o => o.isHemisphereLight);
@@ -133,20 +132,29 @@ const flaque = await p.evaluate(() => { const g = window.__game, f = g.scene.get
 check('flaque de lumière chaude au pied d\'un réverbère', flaque.centre > flaque.sans + 15 && flaque.centre > flaque.bord + 10, JSON.stringify(flaque));
 
 // --- Rendu logiciel : gel au premier passage, puis temps d'image jour contre nuit, en alternance (deux tours) ---
-const L = await ouvrir({ logiciel: true });
-const pas0 = await L.p.evaluate(() => { const g = window.__game; let m = 0; for (let i = 0; i < 120; i++) { window.__t += 1000 / 60; g.clock(window.__t); const t0 = performance.now(); g.step(1); m = Math.max(m, performance.now() - t0); } return +m.toFixed(1); });
-// finesse basse le temps du passage : le pas de simulation se chronomètre, pas l'image
-const finesse = await L.p.evaluate(() => { const r = window.__game.renderer, f = r.getPixelRatio(); r.setPixelRatio(0.4); return f; });
-const gel = await passer(L.p);
-await L.p.evaluate(f => window.__game.renderer.setPixelRatio(f), finesse);
-check('pas de gel au premier passage : plus long pas de simulation < plus long pas ordinaire + 12 ms', gel.pretAvant === true && gel.pasMax < pas0 + 12, `ordinaire ${pas0} ms, premier passage ${gel.pasMax} ms`);
+const lb = await lancer({ logiciel: true }), L = await nouvellePage(lb);
+// Gel au premier passage. Le plus long pas d'une seule mesure juge surtout le bruit de la machine (ramasse-miettes, voisins) :
+// on prend la médiane sur trois pages neuves. Plafond de 30 ms : mesuré 9 à 19 ms en rendu logiciel par passage découpé (pas
+// ordinaire compris, 2 à 11 ms), contre 49 à 81 ms mesurés en la faisant d'un bloc (preparerNuit(Infinity)).
+// Finesse basse le temps du passage (T86) : c'est le pas de simulation qui se chronomètre, pas l'image.
+const geler = async q => {
+  const finesse = await q.evaluate(() => { const r = window.__game.renderer, f = r.getPixelRatio(); r.setPixelRatio(0.4); return f; });
+  const x = await passer(q);
+  await q.evaluate(f => window.__game.renderer.setPixelRatio(f), finesse);
+  return x;
+};
+const premiers = [await geler(L)];
+for (let i = 0; i < 2; i++) { const q = await nouvellePage(lb); premiers.push(await geler(q)); await q.context().close(); }
+const pas = premiers.map(x => x.pasMax), mediane = [...pas].sort((a, b) => a - b)[1];
+check('nuit construite avant le changement de monde sur trois pages neuves', premiers.every(x => x.pretAvant === true), JSON.stringify(premiers));
+check('pas de gel au premier passage : plus long pas de simulation < 30 ms (médiane de trois pages neuves)', mediane < 30, `médiane ${mediane} ms (${pas.join(', ')})`);
 const ms = { jour: Object.fromEntries(TEMPS.map(n => [n, []])), nuit: Object.fromEntries(TEMPS.map(n => [n, []])) };
 // jour et nuit d'une même vue mesurés coup sur coup : une dérive de charge de la machine les touche pareil (T86)
 for (let tour = 0; tour < 3; tour++) for (const n of TEMPS) for (const m of ['jour', 'nuit']) {
-  await L.p.evaluate(x => window.__game.basculerNuit(x), m === 'nuit');
-  ms[m][n].push(+(await temps(L.p, VUES[n])).toFixed(1));
+  await L.evaluate(x => window.__game.basculerNuit(x), m === 'nuit');
+  ms[m][n].push(+(await temps(L, VUES[n])).toFixed(1));
 }
-await L.b.close();
+await lb.close();
 const somme = m => TEMPS.reduce((a, n) => a + Math.min(...ms[m][n]), 0), rapport = somme('nuit') / somme('jour');
 console.log('temps d\'image (ms, meilleur de 3 médianes de 11) :', JSON.stringify(ms));
 check('temps d\'image de nuit dans le budget du jour (+5 % au plus sur les vues témoins)', rapport <= 1.05, `nuit / jour = ${rapport.toFixed(3)}`);
