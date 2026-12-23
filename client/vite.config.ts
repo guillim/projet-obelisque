@@ -1,12 +1,25 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 // version écrite dans le rapport copié depuis l'iPhone (jeu/rapport.ts)
 const build = (() => { try { return execSync('git rev-parse --short HEAD', { cwd: __dirname }).toString().trim(); } catch { return '?'; } })();
+// T94 : Vite pose le script du jeu dans <head>, et il y est mis en ligne (2,8 Mo sur 2,82) : le navigateur ne lisait <body> qu'une fois
+// toute la page arrivée et ne peignait rien avant. Le script va à la fin de <body> : l'écran de chargement (index.html) est peint
+// dès les premiers octets. Un script de module s'exécute de toute façon après la lecture de la page : l'ordre d'exécution ne change pas.
+export function scriptEnFin(html: string): string {
+  const a = html.indexOf('<script type="module"'), b = html.indexOf('</script>', a) + 9, fin = html.lastIndexOf('</body>');
+  if (a < 0 || b < 9 || fin < b) throw new Error('T94 : script du jeu ou </body> introuvable, l\'écran de chargement ne serait pas peint avant lui');
+  return html.slice(0, a) + html.slice(b, fin) + html.slice(a, b) + '\n' + html.slice(fin);
+}
+// après viteSingleFile (même ordre « post », rang suivant) : la page porte alors son script en ligne
+const scriptApresLaPage = (): Plugin => ({
+  name: 'obelisque-script-en-fin', enforce: 'post',
+  generateBundle: { order: 'post', handler(_o, lot) { for (const f of Object.values(lot)) if (f.type === 'asset' && f.fileName.endsWith('.html')) f.source = scriptEnFin(String(f.source)); } },
+});
 export default defineConfig({
   define: { __BUILD__: JSON.stringify(build) },
-  plugins: [viteSingleFile()],
+  plugins: [viteSingleFile(), scriptApresLaPage()],
   resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } },
   server: { fs: { allow: ['..'] }, host: true },
   build: { target: 'es2020', chunkSizeWarningLimit: 2000 },

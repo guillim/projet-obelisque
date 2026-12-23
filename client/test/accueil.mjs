@@ -36,7 +36,9 @@ export async function accueil({ ctx, check, vues = true, init = null, suite = nu
   const shot = (p, n, clip) => !vues ? null : p.screenshot({ path: `../qa/accueil-${n}.jpg`, type: 'jpeg', quality: 82, ...(clip ? { clip } : {}) });
 
   // 1. Page réelle (sans #test) : l'accueil tel que le joueur le voit
-  const P = await page(init ? '#boucle' : ''); await P.waitForSelector('#go', { state: 'visible' }); await sleep(300);
+  const P = await page(init ? '#boucle' : ''); await P.waitForSelector('#go', { state: 'visible' });
+  // T94 : l'écran de chargement s'efface en 0,35 s sur l'accueil, puis est retiré : les mesures et la capture attendent ce retrait
+  await P.waitForFunction(() => getComputedStyle(document.getElementById('charge')).display === 'none'); await sleep(300);
   { const bx = await boxes(P), go = bx.find(e => e.id === 'go'), co = bx.find(e => e.id === 'connect');
     check('accueil : deux boutons JOUER et SE CONNECTER, très grands (≥ 90 px de haut, ≥ 230 px de large), touchables', !!go && !!co && [go, co].every(e => e.hit && e.y1 - e.y0 >= 90 && e.x1 - e.x0 >= 230) && bx.filter(e => e.id === 'go' || e.id === 'connect' || e.id === 'BUTTON' || /^(solo|annuler|retour|reroll|valider)$/.test(e.id)).length === 2, JSON.stringify([go, co]));
     check('accueil : aucun champ de pseudo à ce stade, tout tient dans l\'écran hors encoches', !bx.some(e => e.id === 'pseudo') && bx.every(e => e.inside), JSON.stringify(bx.filter(e => !e.inside)));

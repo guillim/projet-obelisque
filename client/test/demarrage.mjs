@@ -117,9 +117,9 @@ if (!PARTIE || PARTIE === '1') {
 // --- 2) toucher avant la fin du préchauffage ---
 if (!PARTIE || PARTIE === '2') {
   const { p, errs, phase, g } = await page();
-  const t = await g(() => { const G = window.__game, pret = G.pret?.() ?? null; window.__gel = true; document.getElementById('go').click(); const e = document.getElementById('charge'), a = e?.firstElementChild?.nextElementSibling?.getAnimations?.()[0] ?? e?.querySelector('div')?.getAnimations?.()[0];
+  const t = await g(() => { const G = window.__game, pret = G.pret?.() ?? null; window.__gel = true; document.getElementById('go').click(); const e = document.getElementById('charge'), a = e?.querySelector('.barre i')?.getAnimations?.()[0];
     return { pret, parti: G.started(), indicateur: !!e && getComputedStyle(e).display !== 'none', texte: e?.textContent ?? '', t: performance.now(), anneau: a ? a.constructor.name + ' ' + a.animationName + ' ' + a.playState : 'aucune animation' }; });
-  ctl('anneau de l\'indicateur : animation CSS (@keyframes) en cours', t.anneau === 'CSSAnimation charge-tour running', t.anneau);
+  ctl('barre de l\'écran de chargement (T94) : animation CSS (@keyframes) en cours', t.anneau === 'CSSAnimation charge-va running', t.anneau);
   await p.screenshot({ path: process.cwd() + '/../qa/t34-chargement.png' });
   const fige = { indicateur: await indic(p), parti: await g(() => window.__game.started()) };
   await g(() => { window.__gel = false; window.__tDegel = performance.now(); });
