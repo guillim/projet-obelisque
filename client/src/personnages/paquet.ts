@@ -58,7 +58,7 @@ async function telecharger(nom: string, basse: boolean, differe: boolean): Promi
 const demandes = new Map<string, Promise<ArrayBuffer>>();
 function demander(nom: string, basse: boolean, differe = false): Promise<ArrayBuffer> {
   let d = demandes.get(nom);
-  if (!d) { d = telecharger(nom, basse, differe); d.catch(() => undefined); demandes.set(nom, d); }
+  if (!d) { d = telecharger(nom, basse, differe); d.catch(() => demandes.delete(nom)); demandes.set(nom, d); }
   return d;
 }
 const lireManifeste = (basse: boolean, differe = false): Promise<Manifeste> => manifeste ??= demander(`${PROCHES_VERSION}-manifeste.txt`, basse, differe).then(b => {
@@ -85,8 +85,10 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
  *  écoulées), ou null s'il n'y a rien à attendre. `degrade` : la finesse calibrée est déjà la plus basse (pas de paquet). */
 export function prochesAvance(renderer: THREE.WebGLRenderer, degrade: () => boolean): Promise<void> | null {
   if (avance || parti || !gens || refus()) return null;
-  // appareil lent ou sans ASTC : les fichiers demandés d'avance ne restent pas en mémoire
-  if (degrade() || !hdAvance(renderer)) { demandes.clear(); return null; }
+  // finesse au minimum : une attente, pas un refus ; les fichiers demandés d'avance sont gardés pour la pose (jamais demandés deux
+  // fois), leur délai compte. Sans ASTC : ils ne restent pas en mémoire
+  if (degrade()) { armer(); return null; }
+  if (!hdAvance(renderer)) { demandes.clear(); return null; }
   etat.etat = 'charge'; performance.mark('obelisque:proches-envoi'); armer();
   avance = (async () => {
     const pj = profilJoueur(), man = await lireManifeste(true), m = man.modeles.find(x => x.joueurs.includes(pj));

@@ -96,6 +96,16 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #lull.on{display:flex}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
+/* T64a : écran noir et titre du passage secret ; boutons de gestes cachés pendant la séquence */
+#passage{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;font-family:inherit}
+#passage.on{opacity:1}
+#passage b{font-size:clamp(26px,6.5vw,54px);letter-spacing:.16em;font-weight:800;opacity:0;transform:scale(.96);transition:opacity .9s .5s,transform 2.6s .5s;background:linear-gradient(90deg,#ff4d4d,#ffb23d,#ffe94d,#5ee36a,#4da3ff,#b46bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#passage span{font-size:clamp(12px,2.6vw,18px);letter-spacing:.42em;opacity:0;transition:opacity .9s 1.3s}
+#passage.on b{opacity:1;transform:scale(1)}#passage.on span{opacity:.85}
+body.passage .pedal,body.passage #emote{display:none!important}
+/* T64e : ligne discrète de la mosaïque */
+#murmure{position:fixed;left:50%;bottom:calc(122px + var(--sb));transform:translateX(-50%);max-width:min(78vw,520px);text-align:center;font-size:13px;font-style:italic;letter-spacing:.02em;color:rgba(255,255,255,.9);text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .8s;pointer-events:none;z-index:4}
+#murmure.on{opacity:1}
 </style>
 <div id="lookzone"></div>
 <div id="joyzone"></div>
@@ -113,6 +123,8 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 <div id="hitfx"></div>
 <div id="lull"></div>
 <div id="fade"></div>
+<div id="passage" aria-hidden="true"><b></b><span></span></div>
+<div id="murmure" aria-live="polite"></div>
 
 <style>
 /* Relevés de test (cadence, réseau, tableau des tours) : cachés, visibles avec ?debug dans l'adresse (T54) */
@@ -129,6 +141,11 @@ body.debug #stats{display:block}
 #start .step{display:none;flex-direction:column;align-items:center;gap:10px;width:100%}
 #start[data-step=accueil] #sAccueil,#start[data-step=pseudo] #sPseudo,#start[data-step=lien] #sLien{display:flex}
 #start .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+#credits summary{position:relative;z-index:2;list-style:none;min-height:36px;line-height:36px;padding:0 18px;font-size:14px;text-decoration:underline;cursor:pointer;touch-action:manipulation}
+#credits summary::-webkit-details-marker{display:none}
+#credits>div{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:calc(6px + var(--st)) calc(20px + var(--sr)) calc(44px + var(--sb)) calc(20px + var(--sl));background:#f6dfb8;font-size:11px;line-height:1.25;text-align:left;overflow:auto}
+#credits p{margin:0}
+#credits[open] summary{position:absolute;z-index:2;bottom:calc(6px + var(--sb));left:50%;transform:translateX(-50%)}
 #start button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #start .big{min-width:280px;min-height:128px;padding:8px 22px;border-radius:24px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-size:29px;font-weight:700;letter-spacing:1px}
 #start .big small{display:block;font-size:15px;margin-top:4px;font-weight:500;letter-spacing:0;opacity:.8}
@@ -175,6 +192,14 @@ body.debug #stats{display:block}
       <button class="big" id="go">JOUER<small>seul, tout de suite</small></button>
       <button class="big alt" id="connect">SE CONNECTER<small>avec d'autres joueurs</small></button>
     </div>
+    <details id="credits"><summary>Crédits</summary><div lang="en">
+      <p lang="fr">Silhouettes des promeneurs et des foules tirées des modèles Microsoft Rocketbox :</p>
+      <p>MIT License</p>
+      <p>Copyright (c) 2020 Microsoft</p>
+      <p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+      <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+      <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+    </div></details>
   </div>
   <div class="step" id="sPseudo">
     <label class="lab" for="pseudo">Tape ton pseudo (ou garde celui proposé) : les autres joueurs le verront</label>

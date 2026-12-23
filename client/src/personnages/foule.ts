@@ -13,7 +13,7 @@ export const FOULE = CROWD_LOD.modeles;
 export const TENUE = 13;
 /** Tenue donnée à people.look pour une personne tirée de la foule : rang du modèle dans le paquet, et où lire ses douze nombres. */
 export interface Tenue { rang: number; t: Float32Array; o: number }
-export interface Tenues { t: Float32Array; /** haut (0xrrggbb) du profil de repli, quand le paquet manque */ haut: Uint32Array }
+export interface Tenues { t: Float32Array; modele: Uint8Array; /** haut (0xrrggbb) du profil de repli, quand le paquet manque */ haut: Uint32Array }
 // Boucles de maintien de la foule d'ambiance (B161), rangs dans CROWD_LOOPS (rendu.ts) : attente simple (3), puis appui sur une
 // jambe et son miroir, main sur la hanche, main à la poche, mains dans le dos, mains sur les hanches ; parts sur vingt
 const MAINTIENS = [3, 3, 3, 3, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 9, 9, 10, 10, 11, 3];
@@ -54,28 +54,60 @@ function ecrire(t: Float32Array, o: number, s: number, v: number, haut: number, 
   if (hex < 0) t.set([-1, 0, 0], o + 6); else { HEX.setHex(hex); t.set([HEX.r, HEX.g, HEX.b], o + 6); }
   t[o + 9] = gain * (v >= va.length ? HALE : 1);
 }
-/** Tenue de chacun (pf : modèle de la foule, 0..3 ; (hx, hy) : sa place ; marcheur : il garde l'attente simple). Tirage stable par
- *  rang ; parmi soixante-quatre tirages on garde celui que portent le moins de voisins du même modèle à moins de 3 m (le même haut
- *  compte cent fois les mêmes cheveux, et un voisin proche plus qu'un lointain) : pas de jumeaux côte à côte aux premiers rangs ;
- *  le même haut chez un voisin d'un autre modèle à moins de 1,8 m compte aussi. Un haut vif n'est proposé qu'au premier tirage
- *  (sinon la règle, qui cherche les hauts rares, en mettrait partout) et les trois hauts vifs comptent pour le même. */
+/** Modèles que porte aussi un joueur (manifeste du paquet, `joueurs`) : la foule n'en prend jamais les cheveux d'origine, pour
+ *  qu'aucun voisin du joueur ne soit son sosie. */
+const DES_JOUEURS = ['h1', 'f1'];
+/** Deux hauts que l'œil confond à la caméra du jeu : écart CIELAB (couleurs sRGB 0xrrggbb) sous ECART_HAUT. */
+const ECART_HAUT = 25;
+export const lab = (hex: number): [number, number, number] => {
+  const [r, g, b] = [hex >> 16, hex >> 8 & 255, hex & 255].map(c => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const f = (t: number) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  return [116 * y - 16, 500 * (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505) - y), 200 * (y - f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089))];
+};
+/** Modèle et tenue de chacun (pf : modèle de la foule tiré par la simulation, 0..3 ; (hx, hy) : sa place ; marcheur : il garde
+ *  l'attente simple). Tirage stable par rang ; parmi soixante-quatre tirages (le premier garde le modèle de la simulation) on
+ *  garde le moins ressemblant aux voisins à moins de 3 m : d'abord un modèle que personne n'y porte, à défaut ni les mêmes
+ *  cheveux ni un haut proche, un voisin proche comptant plus qu'un lointain ; un haut proche chez un voisin d'un autre modèle à
+ *  moins de 1,8 m compte aussi. Un haut vif n'est proposé qu'au premier tirage (sinon la règle, qui cherche les hauts rares, en
+ *  mettrait partout) et les trois hauts vifs comptent pour le même. */
 export function tenuesFoule(n: number, pf: ArrayLike<number>, hx: ArrayLike<number>, hy: ArrayLike<number>, marcheur: (i: number) => boolean): Tenues {
-  const t = new Float32Array(n * TENUE), haut = new Uint32Array(n), choix = new Int16Array(n * 2), NB = BAS.length / 3;
+  const t = new Float32Array(n * TENUE), haut = new Uint32Array(n), modele = new Uint8Array(n), NB = BAS.length / 3;
+  const cheveux = new Int32Array(n), hauts = new Int16Array(n), teinte: [number, number, number][] = [], vifs = new Uint8Array(n);
+  const HEXH = Array.from({ length: HAUTS.length / 3 }, (_, h) => HAUTS[h * 3] < 0 ? -1 : HEX.setRGB(HAUTS[h * 3], HAUTS[h * 3 + 1], HAUTS[h * 3 + 2]).getHex());
+  const LAB_H = HEXH.map(h => h < 0 ? null : lab(h)), LAB_M = FOULE.map(m => lab(m.haut));
   for (let i = 0; i < n; i++) {
-    const nv = FOULE[pf[i]].variantes.length * 2; let mh = 0, mv = 0, mb = 0, pire = 1e9;
-    for (let k = 0; k < 64 && pire > 0; k++) {
-      const h1 = hache(i, k * 4) % NB_HAUTS, vif = h1 === VIF && !k && hache(i, 3) % 5 < 2, h2 = h1 === VIF ? (VIF + 1 + hache(i, k * 4 + 3) % (NB_HAUTS - 1)) % NB_HAUTS : h1;
-      const h = vif ? NB_HAUTS + Math.floor(hache(i, 3) / 5) % 3 : PAS_PEAU[h2] ?? h2, v = hache(i, k * 4 + 1) % nv;
-      let memes = 0; for (let j = 0; j < i; j++) { const d = Math.hypot(hx[j] - hx[i], hy[j] - hy[i]), hj = choix[j * 2], meme = hj === h || (hj >= NB_HAUTS && h >= NB_HAUTS);
-        if (pf[j] === pf[i]) { if (d < 3) memes += ((meme ? 100 : 0) + (choix[j * 2 + 1] === v ? 1 : 0)) * (3 - d) * (3 - d); }
-        else if (meme && d < 1.8) memes += 30 * (1.8 - d) * (1.8 - d); }
-      if (memes < pire) { pire = memes; mh = h; mv = v; mb = hache(i, k * 4 + 2) % NB; }
+    // voisins déjà habillés à moins de 3 m : place, poids
+    const vois: [number, number][] = [];
+    for (let j = 0; j < i; j++) { const d = Math.hypot(hx[j] - hx[i], hy[j] - hy[i]); if (d < 3) vois.push([j, d]); }
+    // un haut vif à une personne sur dix au premier rang venu (sinon la règle, qui cherche les hauts rares, en mettrait partout)
+    const vif = hache(i, 3) % (5 * NB_HAUTS) < 2, hVif = NB_HAUTS + Math.floor(hache(i, 3) / 5) % 3;
+    let ms = 0, mh = 0, mv = 0, pire = Infinity;
+    // tous les modèles, cheveux et hauts : le moins ressemblant aux voisins ; à égalité, le modèle de la simulation puis le hasard
+    for (let s = 0; s < FOULE.length; s++) {
+      const va = FOULE[s].variantes, joueur = DES_JOUEURS.includes(FOULE[s].nom);
+      for (let v = 0; v < va.length * 2; v++) {
+        const c = va[v % va.length][0]; if (joueur && va.length > 1 && c < 0) continue;
+        for (let h1 = 0; h1 < NB_HAUTS; h1++) {
+          if (h1 === VIF && !vif) continue;
+          const h = h1 === VIF ? hVif : PAS_PEAU[h1] ?? h1, L = LAB_H[h] ?? LAB_M[s];
+          let memes = (s === pf[i] ? 0 : 0.5) + hache(i, 200 + s * 256 + v * 16 + h1) / 2 ** 33 - (h1 === VIF ? 1 : 0);
+          for (const [j, d] of vois) {
+            const o = teinte[j], proche = Math.hypot(o[0] - L[0], o[1] - L[1], o[2] - L[2]) < ECART_HAUT || (!!vifs[j] && h1 === VIF);
+            const p = (3.2 - d) * (3.2 - d) * (d < 1.5 ? 4 : 1);
+            if (modele[j] === s) memes += (10 + (cheveux[j] === c ? 100 : 0) + (proche ? 100 : 0) + (hauts[j] === h ? 800 : 0)) * p;
+            else if (proche && d < 1.8) memes += 100 * p;
+          }
+          if (memes < pire) { pire = memes; ms = s; mh = h; mv = v; }
+        }
+      }
     }
-    choix[i * 2] = mh; choix[i * 2 + 1] = mv; ecrire(t, i * TENUE, pf[i], mv, mh, mb);
+    const mb = hache(i, 2) % NB;
+    hauts[i] = mh; modele[i] = ms; cheveux[i] = FOULE[ms].variantes[mv % FOULE[ms].variantes.length][0]; teinte[i] = LAB_H[mh] ?? LAB_M[ms]; vifs[i] = mh >= NB_HAUTS && mh < NB_HAUTS + 3 ? 1 : 0;
+    ecrire(t, i * TENUE, ms, mv, mh, mb);
     const o = i * TENUE; t[o + 10] = 0.97 + 0.06 * (hache(i, 97) % 1000) / 999; t[o + 11] = 0.96 + 0.08 * (hache(i, 98) % 1000) / 999; t[o + 12] = marcheur(i) ? 3 : MAINTIENS[hache(i, 99) % MAINTIENS.length];
-    haut[i] = t[o] < 0 ? FOULE[pf[i]].haut : HEX.setRGB(t[o], t[o + 1], t[o + 2]).getHex();
+    haut[i] = t[o] < 0 ? FOULE[ms].haut : HEXH[mh];
   }
-  return { t, haut };
+  return { t, haut, modele };
 }
 /** Tenue fixe (la chanteuse) : modèle de la foule par son nom, haut donné (0xrrggbb), bas d'origine, variante de cheveux ; hTete :
  *  hauteur voulue de l'os de la tête (m), le corps du paquet est mis à cette taille (sa bouche reste devant le micro). */

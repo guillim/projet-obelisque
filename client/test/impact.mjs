@@ -11,7 +11,7 @@ export const FICHIERS_PAQUET = /^client\/src\/personnages\/|^tools\/humans\/proc
 const FOULES = ['concert', 'densite', 'foules', 'crepes', 'ballon'];
 const COMBAT = ['punch', 'kick', 'takedown', 't44', 't5', 'calin', 'npc', 'ami', 'multi', ...FOULES];
 const PIETONS = ['npc', 'ami', 'but', 't43', 'crepes', 'densite', 'concert', 'calin', 'ballon', 'multi'];
-const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement', 'ouvertures', 'demarrage'])];
+const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement', 'ouvertures', 'demarrage', 'passage', 'mosaique'])];
 export const REGLES = [
   [/^(PLAN|PROGRESS|PLAN-archive|CLAUDE|README|CONTRIBUTING)\.md$|^docs\/|^qa\/|^\.claude\/|^deploy\/|^reports\/|^\.git(ignore|attributes)$/, []],
   [/^client\/test\/avec-paquet\.mjs$/, AVEC_PAQUET],

@@ -8,6 +8,24 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stageGeo } from '../concert';
 import type { Decor } from './contexte';
 
+// Candélabres à trois lanternes (famille B) : aux angles de la grille des Tuileries et devant l'hôtel de la Marine ; les autres
+// réverbères du pourtour sont de la famille A
+const isB = ([x, y]: [number, number]) => (x > 100 && Math.abs(y) < 18) || (y > 167 && x > 15 && x < 70);
+/** Texture des halos (soleil, projecteurs ; lanternes de la nuit du passage, T64b) : créée par `halos`. */
+export let glowTex: THREE.CanvasTexture;
+/** Lanternes allumées la nuit du passage secret (T64b) : position du globe (repère du rendu) et rayon de la flaque de lumière
+ *  au sol. Mêmes listes et mêmes hauteurs que les lampes posées ci-dessous (globe au milieu de la lanterne). */
+export function lanternes(): { x: number; y: number; z: number; r: number }[] {
+  const out: { x: number; y: number; z: number; r: number }[] = [];
+  for (const l of STATICS) if (l.tag === 'lamp') out.push({ x: l.x, y: groundAt(l.x, l.y) + 8.05, z: -l.y, r: 11 });
+  for (const [x, y] of EDGE_LAMPS.filter(p => !isB(p))) out.push({ x, y: groundAt(x, y) + 4.85, z: -y, r: 7.5 });
+  for (const [x, y] of SCENERY_LAMPS) out.push({ x, y: 4.85, z: -y, r: 7.5 });
+  for (const [x, y] of EDGE_LAMPS.filter(isB)) { const z = groundAt(x, y), a = Math.abs(y) < 18 ? Math.PI / 2 : 0;
+    out.push({ x, y: z + 5, z: -y, r: 9 });
+    for (const s of [-1, 1]) out.push({ x: x + s * 0.62 * Math.sin(a), y: z + 4.4, z: -y + s * 0.62 * Math.cos(a), r: 0 }); }
+  return out;
+}
+
 /** Colonnes rostrales, réverbères, candélabres, lanternes à console et scène du concert (fusionnés). */
 export function reverberes(d: Decor): void {
   const { add, lodSet } = d;
@@ -19,7 +37,6 @@ export function reverberes(d: Decor): void {
   // Famille A : fût cannelé vert-brun très sombre, bagues laiton, lanterne carrée R4 ; deux niveaux de détail (proche ≤ 26 m depuis la revue T7, ~450 triangles ; lointain ~50),
   // réaffectés quand le joueur s'est déplacé de plus de 4 m. Famille B (candélabre à trois lanternes) aux angles de la grille des Tuileries et devant
   // l'hôtel de la Marine, fusionnée avec les lanternes à console des arcades nord. Ceux du jardin, derrière la grille ouest, sont du décor sans collision.
-  const isB = ([x, y]: [number, number]) => (x > 100 && Math.abs(y) < 18) || (y > 167 && x > 15 && x < 70);
   const postXY = [...EDGE_LAMPS.filter(p => !isB(p)).map(([x, y]) => [x, y, groundAt(x, y)]), ...SCENERY_LAMPS.map(([x, y]) => [x, y, 0])];
   const posts = postXY.map(([x, y, z]) => T(x, z, -y, x * 0.37 + y));
   lodSet(lampA(), lampAFar(), posts, 26);
@@ -43,9 +60,9 @@ export function halos(d: Decor): void {
   const { scene, sunDir } = d;
   const { stage } = d;
   // --- Halos : soleil (sprite additif) et lanternes (un seul nuage de points) ---
-  const glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  glowTex = canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff0dc, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); scene.add(halo);
+  halo.position.copy(sunDir).multiplyScalar(820); halo.scale.set(330, 330, 1); halo.name = 'halo-soleil'; scene.add(halo);
   // Lueurs : en plein jour (T36) les candélabres, lanternes et colonnes rostrales sont éteints ; seuls les projecteurs de la
   // scène du concert gardent leur halo
   const lg = new THREE.BufferGeometry();

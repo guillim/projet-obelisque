@@ -77,6 +77,36 @@ export function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: 
   m.customProgramCacheKey = () => 'people' + m.type + (extra ? 'c' : 'd') + (morph ? 'm' : '');
 }
 
+// Lumière de la scène suivie par les matériaux qui la calculent eux-mêmes (foules, liseré des modèles du paquet) : valeurs
+// partagées, relues à chaque image (le passage secret change les lumières sans recompiler). env : lumière d'ambiance du ciel
+// rapportée à celle du jour (scene.environmentIntensity, premier relevé au chargement, de jour).
+export const LUM = { uSky: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uEnv: { value: 1 }, uCielBord: { value: new THREE.Vector4(0.5, 0.6, 0.8, 0.5) } };
+let lampes: { h?: THREE.HemisphereLight; d?: THREE.DirectionalLight; env: number } | null = null;
+export function suivreLumiere(scene: THREE.Scene): void {
+  if (!lampes?.h || !lampes.d) { lampes = { env: scene.environmentIntensity || 1 }; scene.traverse(o => { if (o instanceof THREE.HemisphereLight) lampes!.h = o; else if (o instanceof THREE.DirectionalLight) lampes!.d = o; }); }
+  const { h, d, env } = lampes;
+  if (h) { LUM.uSky.value.copy(h.color).multiplyScalar(h.intensity); LUM.uGround.value.copy(h.groundColor).multiplyScalar(h.intensity); const s = LUM.uSky.value; LUM.uCielBord.value.set(s.r, s.g, s.b, LUM.uCielBord.value.w); }
+  if (d) { LUM.uSun.value.copy(d.color).multiplyScalar(d.intensity); LUM.uSunDir.value.subVectors(d.position, d.target.position).normalize(); }
+  LUM.uEnv.value = scene.environmentIntensity / env;
+}
+
+/** Copie d'un matériau de personne qui s'efface en trame (changement de corps en vue, rendu.ts) : l'attribut d'instance aFondu vaut
+ *  0 (dessiné en entier), k (le corps qui part) ou −k (celui qui arrive), k de 0 à 1 ; les deux trames se complètent pixel pour
+ *  pixel, sans transparence. Le matériau d'origine, sans rejet de pixels, sert tout le reste du temps. */
+export function matFondu<T extends THREE.Material>(mat: T): T {
+  const f = mat.clone() as T;
+  f.onBeforeCompile = (sh, r) => {
+    mat.onBeforeCompile(sh, r);
+    sh.vertexShader = 'attribute float aFondu; varying float vFondu;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vFondu = aFondu;\n#include <begin_vertex>');
+    sh.fragmentShader = 'varying float vFondu;\n' + sh.fragmentShader.replace('void main() {', `void main() {
+	if ( vFondu != 0.0 ) { float trame = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+		if ( vFondu > 0.0 ? trame < vFondu : trame >= - vFondu ) discard; }`);
+  };
+  f.customProgramCacheKey = () => mat.customProgramCacheKey() + 'f';
+  f.onBeforeRender = (...a) => { mat.onBeforeRender(...a); const src = mat as unknown as { map?: THREE.Texture }, dst = f as unknown as { map?: THREE.Texture }; if (src.map) dst.map = src.map; };
+  return f;
+}
+
 // Foules (T24, T78) : matériau sans éclairage par pixel et sans texture. La ligne de la texture des os vient de l'attribut
 // d'instance aRow (une image de boucle partagée par tous) ; deux os par sommet ; tout se calcule par sommet : la couleur (celle du
 // sommet, ou la teinte de la personne multipliée par la luminance du tissu rapportée à sa moyenne, même règle que proches.ts, selon
@@ -85,14 +115,12 @@ export function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: 
 // lum : luminances moyennes du haut, du bas et des cheveux du modèle.
 export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.Scene): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial();
-  const sky = new THREE.Color(), ground = new THREE.Color(), sun = new THREE.Color(), sunDir = new THREE.Vector3(0, 1, 0);
+  // éclairé par le nuanceur lui-même : la nuit du passage ne l'assombrit pas une seconde fois (decor/nuit.ts)
+  m.userData.eclaire = true;
   const pli = (l: number) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(l, 0.03, 0.2);
   m.onBeforeCompile = sh => {
-    scene.traverse(o => {
-      if (o instanceof THREE.HemisphereLight) { sky.copy(o.color).multiplyScalar(o.intensity); ground.copy(o.groundColor).multiplyScalar(o.intensity); }
-      else if (o instanceof THREE.DirectionalLight) { sun.copy(o.color).multiplyScalar(o.intensity); sunDir.subVectors(o.position, o.target.position).normalize(); }
-    });
-    Object.assign(sh.uniforms, { uBones: { value: bones }, uSky: { value: sky }, uGround: { value: ground }, uSun: { value: sun }, uSunDir: { value: sunDir }, uOmbre: OMBRE_U,
+    suivreLumiere(scene);
+    Object.assign(sh.uniforms, { uBones: { value: bones }, uSky: LUM.uSky, uGround: LUM.uGround, uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U,
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
       uTissu: { value: new THREE.Vector4(1 / Math.max(lum[0], 0.02), pli(lum[0]), 1 / Math.max(lum[1], 0.02), pli(lum[1])) }, uChev: { value: new THREE.Vector2(1 / Math.max(lum[2], 0.01), pli(lum[2])) } });
     // Les personnages complets reçoivent aussi le ciel de la scène (scene.environment : éclairage diffus et reflet), que ce matériau
@@ -101,7 +129,7 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     // deux personnes ; valeur approchée, à reprendre si le ciel de la scène change).
     sh.vertexShader = sh.vertexShader.replace('void main() {', `const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 );
 attribute float aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
-uniform highp sampler2D uBones; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
+uniform highp sampler2D uBones; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3, r = int( aRow + 0.5 );
 	vec4 a = texelFetch( uBones, ivec2( x, r ), 0 ), b = texelFetch( uBones, ivec2( x + 1, r ), 0 ), c = texelFetch( uBones, ivec2( x + 2, r ), 0 );
 	return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
@@ -119,11 +147,11 @@ void main() {
 	else if ( aClasse > 1.5 ) { if ( aBas.r >= 0.0 ) alb = min( pow( lumT * uTissu.z, uTissu.w ) * aBas, vec3( 0.94 ) ); }
 	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * aShirt, vec3( 0.94 ) ); }
 	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse;
-	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB;`);
+	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv;`);
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
-    sh.fragmentShader = 'const vec3 ENV_REFLET = vec3( 0.0055, 0.011, 0.0185 );\nvarying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb = diffuseColor.rgb * ( abs( vK - vKF ) < 0.01 ? vAlb : vAlbF ) * vLit + ENV_REFLET;');
-    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI + ENV_AMB') || !sh.fragmentShader.includes('? vAlb : vAlbF ) * vLit + ENV_REFLET;')) throw new Error('people : nuanceur de la foule');
+    sh.fragmentShader = 'uniform float uEnv; const vec3 ENV_REFLET = vec3( 0.0055, 0.011, 0.0185 );\nvarying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb = diffuseColor.rgb * ( abs( vK - vKF ) < 0.01 ? vAlb : vAlbF ) * vLit + ENV_REFLET * uEnv;');
+    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv') || !sh.fragmentShader.includes('? vAlb : vAlbF ) * vLit + ENV_REFLET * uEnv;')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => 'foule';
   return m;

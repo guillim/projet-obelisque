@@ -1,0 +1,288 @@
+// Nuit du passage secret (T64a, T64b) : la même place, une nuit de festival. Ciel noir étoilé avec la lune (elle prend la place du
+// soleil : même direction, donc les ombres cuites restent justes), lueur du festival sur l'horizon, lasers qui montent de
+// derrière les toits, réverbères allumés avec leur flaque de lumière au sol.
+// Coût : rien au chargement pour qui ne trouve jamais la porte ; tout est construit au premier passage, par petits morceaux
+// répartis sur la séquence de la porte (preparerNuit), avant le changement de monde.
+// Aucun programme nouveau : la voûte de nuit a les réglages de celle du jour, les lasers et les flaques ceux de la lueur de la
+// porte (decor/cabines.ts), les halos des lanternes ceux des projecteurs de la scène (decor/reverberes.ts) ; ces programmes-là
+// sont préchauffés au chargement (T34). Le reste n'est que valeurs d'uniformes (lumières, brume, exposition, teintes).
+// De nuit : +3 appels de dessin mesurés (lasers, flaques, lanternes), aucune passe plein écran.
+import * as THREE from 'three';
+import { groundAt } from '@shared/world';
+import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
+import { SH } from '../soleil';
+import { rng } from './outils';
+import { glowTex, lanternes } from './reverberes';
+import { domeParLignes } from './sud';
+import type { Decor } from './contexte';
+
+/** Réglages de la nuit (couleurs en hexadécimal sRGB). */
+export const NUIT = {
+  expo: 0.42,                                            // × exposition du jour (1,08 → 0,45)
+  brume: 0x1f1830, pres: 40, loin: 620,                  // brume violette, raccord avec le bas du ciel de nuit ; la ville se perd plus tôt
+  // Lisibilité (T64b, 22 déc.) : la lumière va sur les gens et le sol, pas dans l'exposition (ciel, brume, lanternes, lasers et
+  // feux des voitures ne bougent pas). La lune éclaire le sol ; la lumière du festival, par en dessous, ne touche que les faces
+  // verticales : passants, voitures, bordures et façades se détachent du sol bleu. D'abord 0x9fb6ff × 0,7 et 0x1e2a50 / 0x5a2c4e × 1,1
+  // (sol et joueur à 14–17 % de la luminance du jour), puis × 0,95 et × 2,4 (18–22 %) : les passants restaient des silhouettes.
+  lune: { c: 0xb4c6ff, i: 1.7 },                         // le soleil devient la lune : froide, plus faible que lui (2,7)
+  hemi: { ciel: 0x2c3a70, sol: 0xd88068, i: 5.2 },       // ciel bleu nuit ; par en dessous, la lumière chaude du festival
+  env: 0.16,                                             // × reflets du ciel (la carte d'environnement reste celle du jour)
+  plat: 0.5,                                             // × matières sans éclairage (lumière du jour cuite dans leurs couleurs ; 0,2 puis 0,34)
+  pano: 0x120f1c,                                        // toits peints de l'horizon (lointain.ts) : silhouettes
+  seine: { profond: 0x04101a, clair: 0x0a2430, quai: 0x1e1a26, ville: [26, 20, 38] as [number, number, number] },
+  flaque: { c: 0xffad5c, a: 0.6 },                       // flaque de lumière des réverbères (sodium chaud ; 0,3 puis 0,45 : le sol est plus clair)
+  lanterne: { c: 0xffc27a, taille: 2.4 },
+};
+
+interface Etat { scene: THREE.Scene; renderer: THREE.WebGLRenderer; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight | null }
+let etat: Etat | null = null;
+let horloge = 0;
+let base = 1;
+let nuitActive = false;
+
+// Le jour, retenu au premier appel (avant tout fondu)
+let jour: { expo: number; brume: THREE.Color; pres: number; loin: number; sunC: THREE.Color; sunI: number; hemiC: THREE.Color; hemiS: THREE.Color; hemiI: number; envI: number } | null = null;
+// La nuit, construite au premier passage
+let vue: {
+  voute: THREE.Mesh | null; ciel: THREE.Mesh; lasers: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points;
+  halo: THREE.Object3D | null; pano: THREE.MeshBasicMaterial | null; seine: THREE.ShaderMaterial | null; domeJour: THREE.Texture | null; domeNuit: THREE.Texture | null;
+  reflets: [THREE.MeshStandardMaterial, number][]; plats: [THREE.MeshBasicMaterial, THREE.Color][]; seineJour: THREE.Color[];
+} | null = null;
+
+/** Exposition du monde courant (jour ou nuit), avant les fondus du passage. */
+export const expoBase = () => base;
+
+/** Pièce du décor : ne construit rien ; retient les lumières et l'horloge, et pose les lasers avant chaque rendu de nuit. */
+export function nuit(d: Decor): void {
+  const hemi = (d.scene.children.find(o => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight | undefined) ?? null;
+  etat = { scene: d.scene, renderer: d.renderer, sun: d.sun, hemi };
+  d.maj.push(t => { horloge = t; });
+  const prev = d.scene.onBeforeRender;
+  d.scene.onBeforeRender = (rd, sc, camera, ...rest) => { prev.call(d.scene, rd, sc, camera, ...rest); if (nuitActive && vue) poserLasers(camera.position, horloge); };
+}
+
+// --- Ciel de nuit : hémisphère du haut, 2048 × 512 comme celui du jour (ligne 0 au zénith, dernière ligne sur l'horizon) ---
+// Dessiné par petits morceaux (un `yield` toutes les quelques dizaines de traits) : la construction se répartit sur les images
+// du passage au lieu de geler l'écran (0,7 s d'un bloc sur un Mac, plus sur un téléphone).
+function* dessinerCiel(g: CanvasRenderingContext2D, K: number): Generator<void, void> {
+    const w = 1024, h = 256; g.scale(K, K);   // dessin en unités 1024 × 256, toile de 1024 K × 256 K
+    const r = rng(64);
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#020309'); gr.addColorStop(0.5, '#050918'); gr.addColorStop(0.8, '#0c0f2a'); gr.addColorStop(0.93, '#181433'); gr.addColorStop(1, '#1f1830');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const tous = (x: number, f: (x: number) => void) => { for (const dx of [-w, 0, w]) f(x + dx); };
+    // Lueur du festival sur l'horizon : de larges nappes roses, orangées et violettes, plus vives par endroits
+    const lueurs = ['255,70,150', '255,140,60', '140,80,255', '255,60,90'];
+    for (let k = 0; k < 16; k++) {
+      if (k % 4 === 0) yield;
+      const x = r() * w, rx = 70 + r() * 170, ry = 18 + r() * 34, a = 0.08 + r() * 0.13, c = lueurs[k % lueurs.length];
+      tous(x, cx => { g.save(); g.translate(cx, h); g.scale(1, ry / rx); const lg = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+        lg.addColorStop(0, `rgba(${c},${a})`); lg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = lg; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); });
+    }
+    // Voie lactée : un grand cercle incliné de 62°, en nuées pâles et bandes sombres, seulement au-dessus de l'horizon
+    const incl = Math.tan(62 * Math.PI / 180), phi = 1.1, haut = (e: number) => h * (1 - e / (Math.PI / 2));
+    const gauss = () => (r() + r() + r() - 1.5) * 0.8;
+    for (let k = 0; k < 900; k++) {
+      if (k % 40 === 0) yield;
+      const u = r(), e = Math.atan(incl * Math.sin(u * Math.PI * 2 - phi)) + gauss() * 0.13; if (e < 0.06) continue;
+      const rad = (3 + r() * 9) * (k % 7 === 0 ? 1.6 : 1), sx = 1 / Math.max(0.2, Math.cos(e)), sombre = r() < 0.18;
+      const c = sombre ? '0,0,4' : r() < 0.5 ? '170,180,255' : '220,200,255', a = sombre ? 0.05 : 0.022 + r() * 0.025;
+      tous(u * w, cx => { g.save(); g.translate(cx, haut(e)); g.scale(sx, 1); const lg = g.createRadialGradient(0, 0, 0, 0, 0, rad);
+        lg.addColorStop(0, `rgba(${c},${a})`); lg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = lg; g.fillRect(-rad, -rad, rad * 2, rad * 2); g.restore(); });
+    }
+    // Étoiles : réparties également sur la voûte (sinus de l'élévation uniforme), étirées en largeur près du zénith pour rester
+    // rondes une fois la toile enroulée ; éteintes près de l'horizon par la brume ; quelques-unes bleutées ou orangées
+    const teintes = ['255,255,255', '255,255,255', '200,215,255', '255,225,190', '255,245,230'];
+    for (let k = 0; k < 3000; k++) {
+      if (k % 150 === 0) yield;
+      const e = Math.asin(r()), x = r() * w, y = haut(e), m = Math.pow(r(), 3.2), ext = Math.min(1, Math.max(0, (e - 0.03) / 0.16));
+      const t = 0.28 + m * 0.5, sx = t / Math.max(0.12, Math.cos(e)), a = (0.35 + 0.65 * m) * ext, c = teintes[k % teintes.length];
+      if (a < 0.04) continue;
+      tous(x, cx => { if (cx < -8 || cx > w + 8) return;
+        g.fillStyle = `rgba(${c},${a})`; g.beginPath(); g.ellipse(cx, y, sx, t, 0, 0, Math.PI * 2); g.fill();
+        if (m > 0.8) { const rad = t * 4, lg = g.createRadialGradient(cx, y, 0, cx, y, rad); lg.addColorStop(0, `rgba(${c},${0.22 * a})`); lg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = lg; g.fillRect(cx - rad, y - rad, rad * 2, rad * 2); } });
+    }
+    // Lune : là où le soleil est de jour (ombres cuites raccord), disque pâle, mers grisées, halo froid
+    const el = Math.atan(1 / SH.k), lu = 0.064 * w, lv = haut(el);
+    tous(lu, cx => {
+      const hl = g.createRadialGradient(cx, lv, 0, cx, lv, 70); hl.addColorStop(0, 'rgba(180,200,255,0.32)'); hl.addColorStop(0.12, 'rgba(160,185,255,0.12)'); hl.addColorStop(1, 'rgba(150,170,255,0)');
+      g.fillStyle = hl; g.fillRect(cx - 70, lv - 70, 140, 140);
+      g.save(); g.translate(cx, lv); g.scale(1 / Math.cos(el), 1);
+      g.fillStyle = '#eef1f8'; g.beginPath(); g.arc(0, 0, 5.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(150,158,178,0.55)';
+      for (const [mx, my, mr] of [[-1.6, -1.2, 1.7], [1.4, -0.4, 1.3], [0.2, 1.8, 1.4], [-2.2, 1.4, 0.8], [2.4, 1.9, 0.7]]) { g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+    });
+}
+
+// Une normale par sommet (inutilisée par la matière sans éclairage) : la géométrie de la lueur de la porte en a une, et sa
+// présence entre dans la clé du programme (vertexNormals) ; sans elle, lasers et flaques compileraient un programme à eux
+function normalesPlates(geo: THREE.BufferGeometry): void {
+  const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a[i * 3 + 1] = 1;
+  geo.setAttribute('normal', new THREE.BufferAttribute(a, 3));
+}
+
+// --- Lasers : deux rubans par faisceau (cœur fin et lueur large), toujours tournés vers la caméra, posés avant chaque rendu ---
+const RUBANS: [number, number, number][] = [[0.45, 3.2, 1], [2.6, 20, 0.16]];   // [largeur au pied, largeur en haut (m), intensité]
+const SOMMETS = 4 * RUBANS.length;
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpD = new THREE.Vector3(), tmpS = new THREE.Vector3();
+function lasersMesh(): THREE.Mesh {
+  const n = LASERS.length, pos = new Float32Array(n * SOMMETS * 3), col = new Float32Array(n * SOMMETS * 4), idx: number[] = [];
+  for (let i = 0; i < n; i++) for (let q = 0; q < RUBANS.length; q++) { const o = (i * RUBANS.length + q) * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  geo.setIndex(idx); normalesPlates(geo);
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });   // face avant : les rubans sont tournés vers la caméra
+  const m = new THREE.Mesh(geo, mat); m.name = 'nuit-lasers'; m.frustumCulled = false; m.renderOrder = 1; m.visible = false;
+  return m;
+}
+const couleur = new THREE.Color();
+function poserLasers(cam: THREE.Vector3, t: number): void {
+  const geo = vue!.lasers.geometry, pos = geo.attributes.position.array as Float32Array, col = geo.attributes.color.array as Float32Array;
+  LASERS.forEach((l, i) => {
+    const r = rayon(l, t), k = eclat(i, t);
+    tmpD.set(r.dx, r.dz, -r.dy); tmpA.set(l.x, 0, -l.y); tmpB.copy(tmpD).multiplyScalar(LASER_L).add(tmpA);
+    couleur.setHex(l.c);
+    RUBANS.forEach(([w0, w1, a], q) => {
+      const o = (i * RUBANS.length + q) * 4;
+      for (let s = 0; s < 4; s++) {
+        const bout = s >= 2, P = bout ? tmpB : tmpA, w = (bout ? w1 : w0) / 2 * (s % 2 ? 1 : -1);
+        tmpS.subVectors(P, cam).cross(tmpD).normalize().multiplyScalar(w).add(P);
+        pos.set([tmpS.x, tmpS.y, tmpS.z], (o + s) * 3);
+        col.set([couleur.r, couleur.g, couleur.b, bout ? 0 : a * k], (o + s) * 4);
+      }
+    });
+  });
+  geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+}
+
+// --- Flaques de lumière au pied des réverbères : un disque par lampe, centre vif, bord éteint, posé sur le sol ---
+function* flaquesMesh(ls: ReturnType<typeof lanternes>): Generator<void, THREE.Mesh> {
+  const SEG = 16, pos: number[] = [], col: number[] = [], idx: number[] = [];
+  couleur.setHex(NUIT.flaque.c);
+  const sol = (px: number, py: number) => groundAt(px, py) + 0.05;
+  for (const [n, l] of ls.entries()) {
+    if (n % 30 === 29) yield;
+    if (l.r <= 0) continue;
+    const x = l.x, y = -l.z, o = pos.length / 3;
+    pos.push(x, sol(x, y), -y); col.push(couleur.r, couleur.g, couleur.b, NUIT.flaque.a);
+    for (const [kr, ka] of [[0.45, 0.42], [1, 0]]) for (let s = 0; s < SEG; s++) {
+      const a = s / SEG * Math.PI * 2, px = x + Math.cos(a) * l.r * kr, py = y + Math.sin(a) * l.r * kr;
+      pos.push(px, sol(px, py), -py); col.push(couleur.r, couleur.g, couleur.b, NUIT.flaque.a * ka);
+    }
+    for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
+      idx.push(o, a, b, a, c, d, a, d, b); }   // sens direct vu d'en haut (face avant)
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); normalesPlates(geo);
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.visible = false;
+  return m;
+}
+
+function lanternesPoints(ls: ReturnType<typeof lanternes>): THREE.Points {
+  const pos = new Float32Array(ls.flatMap(l => [l.x, l.y, l.z])), col = new Float32Array(ls.length * 3).fill(1);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // mêmes réglages que les lueurs des projecteurs (même programme) ; la couleur dépasse 1 pour compenser l'exposition basse
+  const mat = new THREE.PointsMaterial({ map: glowTex, color: NUIT.lanterne.c, vertexColors: true, size: NUIT.lanterne.taille, sizeAttenuation: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+  mat.color.multiplyScalar(1.6);
+  const p = new THREE.Points(geo, mat); p.name = 'nuit-lanternes'; p.visible = false;
+  return p;
+}
+
+const origine = new THREE.Vector3(0, 2, 0);
+let chantier: Generator<void, void> | null = null;
+/** Construction de la nuit, en étapes courtes (chaque `yield` rend la main) ; pose `vue` à la fin. */
+function* construction(): Generator<void, void> {
+  const { scene } = etat!;
+  const voute = (scene.getObjectByName('ciel') as THREE.Mesh | undefined) ?? null;
+  const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 512;
+  // toile tenue côté processeur : chaque trait est peint tout de suite, dans son morceau (une toile accélérée garde les traits en
+  // attente et les peint tous d'un bloc à la première lecture : on retrouvait le gel d'une seconde)
+  yield* dessinerCiel(cv.getContext('2d', { willReadFrequently: true })!, 2);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;   // comme canvasTex
+  tex.repeat.set(1, 2); tex.offset.set(0, -1);   // comme le ciel du jour : hémisphère du haut seulement
+  const ciel = new THREE.Mesh(voute ? voute.geometry : new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  ciel.name = 'nuit-ciel'; ciel.visible = false;
+  yield;
+  const ls = lanternes();
+  const lasers = lasersMesh(); yield;
+  const flaques = yield* flaquesMesh(ls); yield;
+  const lant = lanternesPoints(ls); yield;
+  yield;
+  const seineM = (scene.getObjectByName('t38-seine') as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
+  const panoM = (scene.getObjectByName('lointain-panorama') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
+  // Matières qui ne suivent pas les lumières : reflets du ciel du jour (carte propre) et matières sans éclairage, opaques, tonalisées
+  const reflets: [THREE.MeshStandardMaterial, number][] = [], plats: [THREE.MeshBasicMaterial, THREE.Color][] = [], vus = new Set<THREE.Material>();
+  // parcours de la scène à la main (même ordre que traverse) pour rendre la main toutes les 150 objets
+  const pile: THREE.Object3D[] = [scene];
+  for (let n = 1; pile.length; n++) {
+    if (n % 150 === 0) yield;
+    const o = pile.pop()!; for (let i = o.children.length - 1; i >= 0; i--) pile.push(o.children[i]);
+    const mats = (o as THREE.Mesh).material; if (!mats || o === ciel || o === voute || o.name.startsWith('nuit-')) continue;
+    for (const m of Array.isArray(mats) ? mats : [mats]) {
+      if (vus.has(m)) continue; vus.add(m);
+      const s = m as THREE.MeshStandardMaterial; if (s.isMeshStandardMaterial && s.envMap) reflets.push([s, s.envMapIntensity]);
+      const b = m as THREE.MeshBasicMaterial; if (b.isMeshBasicMaterial && !b.transparent && b.toneMapped && m !== panoM && !b.userData.eclaire) plats.push([b, b.color.clone()]);
+    }
+  }
+  yield;
+  const domeJour = seineM ? seineM.uniforms.tDome.value as THREE.Texture : null;
+  // reflet dans la Seine : calculé sur une copie réduite du ciel (512 × 128 suffit pour un dôme de 256 × 256, et la relecture des
+  // pixels de la toile entière coûtait cher)
+  let domeNuit: THREE.Texture | null = null;
+  if (seineM) { const petit = document.createElement('canvas'); petit.width = 512; petit.height = 128;
+    // le même ciel redessiné en petit (même tirage) : relire la grande toile pour la réduire coûtait 14 à 16 ms d'un bloc
+    yield* dessinerCiel(petit.getContext('2d', { willReadFrequently: true })!, 0.5);
+    domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
+  const seineJour = seineM ? [seineM.uniforms.uDeep.value.clone(), seineM.uniforms.uShallow.value.clone(), seineM.uniforms.uQuay.value.clone()] : [];
+  scene.add(ciel, flaques, lant, lasers);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
+  vue = { voute, ciel, lasers, flaques, lanternes: lant, halo: scene.getObjectByName('halo-soleil') ?? null, pano: panoM ?? null, seine: seineM ?? null, domeJour, domeNuit, reflets, plats, seineJour };
+}
+
+/** Avance la construction de la nuit pendant au plus `budget` ms (un morceau commencé est fini). Vrai quand elle est prête.
+ *  Appelé à chaque pas du passage (jeu/passage.ts) pendant que l'écran s'éteint. */
+export function preparerNuit(budget: number): boolean {
+  if (vue) return true;
+  if (!etat) return false;
+  chantier ??= construction();
+  const t0 = performance.now();
+  do { if (chantier.next().done) return true; } while (performance.now() - t0 < budget);
+  return false;
+}
+
+/** Passe la place de jour (false) ou de nuit (true). Le premier passage de nuit construit le ciel, les lasers et les lumières. */
+export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
+  etat ??= { scene, renderer, sun: scene.children.find(o => (o as THREE.DirectionalLight).isDirectionalLight) as THREE.DirectionalLight, hemi: null };
+  const { sun, hemi } = etat, fog = scene.fog as THREE.Fog | null;
+  jour ??= { expo: renderer.toneMappingExposure, brume: fog ? fog.color.clone() : new THREE.Color(), pres: fog?.near ?? 0, loin: fog?.far ?? 0,
+    sunC: sun.color.clone(), sunI: sun.intensity, hemiC: hemi ? hemi.color.clone() : new THREE.Color(), hemiS: hemi ? hemi.groundColor.clone() : new THREE.Color(), hemiI: hemi?.intensity ?? 0, envI: scene.environmentIntensity };
+  if (n && !vue) preparerNuit(Infinity);   // filet : normalement déjà prête, construite pendant le passage
+  nuitActive = n;
+  base = n ? jour.expo * NUIT.expo : jour.expo;
+  renderer.toneMappingExposure = base;
+  if (fog) { fog.color.set(n ? NUIT.brume : jour.brume); fog.near = n ? NUIT.pres : jour.pres; fog.far = n ? NUIT.loin : jour.loin; }
+  sun.color.set(n ? NUIT.lune.c : jour.sunC); sun.intensity = n ? NUIT.lune.i : jour.sunI;
+  if (hemi) { hemi.color.set(n ? NUIT.hemi.ciel : jour.hemiC); hemi.groundColor.set(n ? NUIT.hemi.sol : jour.hemiS); hemi.intensity = n ? NUIT.hemi.i : jour.hemiI; }
+  scene.environmentIntensity = n ? jour.envI * NUIT.env : jour.envI;
+  if (!vue) return;
+  const v = vue;
+  v.ciel.visible = n; if (v.voute) v.voute.visible = !n; if (v.halo) v.halo.visible = !n;
+  (v.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / base);   // la voûte de nuit compense l'exposition : étoiles nettes
+  v.lasers.visible = v.flaques.visible = v.lanternes.visible = n;
+  for (const [m, i] of v.reflets) m.envMapIntensity = n ? i * NUIT.env : i;
+  for (const [m, c] of v.plats) m.color.copy(c).multiplyScalar(n ? NUIT.plat : 1);
+  if (v.pano) v.pano.color.set(n ? NUIT.pano : 0xffffff);
+  if (v.seine) { const u = v.seine.uniforms; u.tDome.value = n ? v.domeNuit : v.domeJour;
+    if (n) { u.uDeep.value.set(NUIT.seine.profond); u.uShallow.value.set(NUIT.seine.clair); u.uQuay.value.set(NUIT.seine.quai); }
+    else { u.uDeep.value.copy(v.seineJour[0]); u.uShallow.value.copy(v.seineJour[1]); u.uQuay.value.copy(v.seineJour[2]); } }
+  if (n) poserLasers(origine, horloge);   // une première pose ; ensuite avant chaque rendu
+}
+
+/** Pour les tests : ce qui est construit et allumé. */
+export function etatNuit(): { construite: boolean; nuit: boolean; lasers: number; lanternes: number; flaques: number; expo: number } {
+  return { construite: !!vue, nuit: nuitActive, lasers: vue ? LASERS.length : 0, lanternes: vue ? vue.lanternes.geometry.attributes.position.count : 0,
+    flaques: vue ? vue.flaques.geometry.index!.count / 3 : 0, expo: +base.toFixed(3) };
+}

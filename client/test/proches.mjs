@@ -65,6 +65,9 @@ check('A3 octets reçus = ceux du manifeste', eN.recus === attendu, `${eN.recus}
   const hauts = new Set(t.map(x => x.split('/')[1])), origine = t.filter(x => x.split('/')[1] === '-1').length;
   check('A6 promeneurs : tous sur un modèle du paquet, pas deux tenues pareilles, pas deux fois le même haut sur le même modèle', t.length >= 36 && t.every(x => x !== '') && doubles.length === 0 && memeHaut.length === 0 && hauts.size >= 12,
     `${t.length} promeneurs, ${new Set(t).size} tenues, ${hauts.size} hauts dont ${origine} d'origine, doubles ${doubles.join(' ')} ${memeHaut.join(' ')}`);
+  const moi = await N.p.evaluate(() => { const g = window.__game; return g.proches.vus(42).tenue.split('/')[0]; });
+  const sosies = t.filter(x => x.split('/')[0] === moi && x.split('/')[3] === '0').length;
+  check('A9 aucun promeneur sur le modèle du joueur avec ses cheveux d\'origine', moi !== '' && t.some(x => x.split('/')[0] === moi) && sosies === 0, `modèle ${moi}, sosies ${sosies}`);
   // relecture T74 : jamais deux fois le même modèle dans un groupe (peds.ts), parts égales, chaque haut vif (rangs 12 et plus) une seule fois
   const r = await N.p.evaluate(() => { const g = window.__game; return { amb: g.PED_AMB, grp: g.peds.map(p => p.grp) }; });
   const mod = t.map(x => +x.split('/')[0]), amb = mod.slice(0, r.amb), parts = Array.from({ length: NM }, (_, m) => amb.filter(x => x === m).length);
@@ -207,8 +210,22 @@ const partir = async p => { await p.evaluate(() => document.getElementById('go')
   const aussitot = await p.evaluate(i => window.__game.proches.vus(i).tenue, MOI); lacher(); await fini(p); await p.waitForTimeout(1500);
   const e = await p.evaluate(() => window.__game.proches.etat()), v = await p.evaluate(i => window.__game.proches.vus(i), MOI), prog1 = await progs(p);
   check('C5 paquet lent : posé en jeu, aucun fichier demandé deux fois, aucun programme nouveau', e.etat === 'actif' && e.modeles.length === NM && reqs.length === NM * 4 + 1 && new Set(reqs).size === reqs.length && prog1 === prog0, `${e.etat} ${e.modeles} ${e.raison} ${reqs.length} demandes, programmes ${prog0} → ${prog1}`);
-  check('C6 paquet lent : le joueur, devant la caméra, garde son corps ; des promeneurs hors champ ont changé', aussitot === '' && v.tenue === '' && v.attente >= 1 && v.poses >= 1, JSON.stringify(v));
+  check('C6 paquet lent : au départ le joueur a encore son ancien corps (devant la caméra)', aussitot === '', aussitot);
   retard = 0; await p.close(); }
+// relecture du 22 déc. : un modèle arrivé en cours de partie est pris en 5 s par le joueur, pourtant toujours à l'écran, en un
+// fondu tramé : les deux corps le temps du fondu (un appel de dessin de plus au moins), puis un seul, avec le pantalon gardé
+{ bloque = true; const { p } = await boucle(); await partir(p); await p.waitForTimeout(500);
+  const suivi = p.evaluate(i => new Promise(res => { const g = window.__game, r = { t0: performance.now(), vus: [], change: -1, apres: 0 };
+    const pas = () => { const t = performance.now() - r.t0, f = g.proches.fondu(), v = g.proches.vus(i).tenue;
+      if (f && f.i === i) r.vus.push([+f.k.toFixed(3), g.proches.corps(i)]);
+      if (v !== '' && !(f && f.i === i)) { if (r.change < 0) r.change = t; if (++r.apres === 30) return res({ ...r, corpsFin: g.proches.corps(i) }); }
+      if (t > 30000) return res(r); requestAnimationFrame(pas); };
+    requestAnimationFrame(pas); }), MOI);
+  const t0 = Date.now(); lacher(); await p.waitForFunction(() => window.__game.proches.etat().modeles.length > 0, null, { timeout: 60000 }); const tPose = Date.now() - t0;
+  const r = await suivi, ks = r.vus.map(x => x[0]);
+  check('C10 modèle arrivé en jeu : le joueur, à l\'écran, a son nouveau corps en moins de 5 s après lui', r.change >= 0 && r.change - tPose < 5000, `modèle posé à ${tPose} ms, corps changé à ${Math.round(r.change)} ms`);
+  check('C11 fondu : les deux corps du joueur dessinés ensemble, avancement croissant de 0 à 1, puis un seul', ks.length >= 2 && ks.every((k, j) => !j || k >= ks[j - 1]) && ks[0] < 0.5 && r.vus.every(x => x[1] === 2) && r.corpsFin === 1, `avancement ${ks.join(' ')} ; corps ${r.vus.map(x => x[1]).join('')} puis ${r.corpsFin}`);
+  await p.close(); }
 // toucher pendant le départ retenu (T82) : les fichiers de modèle bloqués, la retenue dure ses 1,2 s et le toucher tombe dedans à coup sûr ;
 // l'indicateur est là dans la tâche même du toucher
 { bloque = true; const { p } = await ouvrir('?hd=0', '#boucle', { width: 844, height: 390 }, 1);

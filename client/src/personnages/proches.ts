@@ -4,7 +4,7 @@
 // rouge et moins brillante, haut et bas du vêtement teintés par personne, clignement, liseré de ciel, ombre cuite de la place reçue.
 import * as THREE from 'three';
 import { NB } from './squelette';
-import { ombreRecue, patch } from './materiaux';
+import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
 
 /** Les trois cartes d'un modèle, en un seul atlas chacune : couleur (alpha : découpe des cheveux), normales, et R = haut du
  *  vêtement (tiers haut de l'atlas, le corps) ou cheveux (tiers bas : tête et mèches), G = rugosité, B = peau, A = bas du vêtement. */
@@ -68,7 +68,6 @@ const CARTE = `float roughnessFactor = roughness;
 	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * gPeau ); diffuseColor.r *= 1.0 - 0.05 * gPeau;
 	// hâle de la variante (vChev.a : gain de la peau)
 	diffuseColor.rgb *= mix( 1.0, vChev.a, gPeau );`;
-const FORCE_BORD = 0.5;
 // Relief des normales effacé de 8,5 à 12,5 m de la caméra : au passage au niveau lointain (13 m, sans carte de normales) rien ne saute
 const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ) );');
 if (!RELIEF.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : morceau de nuanceur introuvable (normales)');
@@ -90,10 +89,8 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
   // convention glTF des cartes, tangentes calculées dans le nuanceur à partir d'UV dont v descend
   mat.normalScale.set(1, -1);
   if (coupe) { mat.alphaTest = 0.5; mat.alphaToCoverage = true; mat.side = THREE.DoubleSide; }
-  const ciel = new THREE.Vector4(0.5, 0.6, 0.8, FORCE_BORD);
   patch(mat, bones, sh => {
-    scene.traverse(o => { if (o instanceof THREE.HemisphereLight) ciel.set(o.color.r * o.intensity, o.color.g * o.intensity, o.color.b * o.intensity, FORCE_BORD); });
-    sh.uniforms.uCielBord = { value: ciel }; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; ombreRecue(sh);
+    suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; ombreRecue(sh);
     sh.vertexShader = 'attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev;\n' + sh.vertexShader.replace('vShirt = aShirt;', 'vShirt = aShirt; vBas = aBas; vChev = aChev;');
     sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev;\nfloat gPeau = 0.0;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
       .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>

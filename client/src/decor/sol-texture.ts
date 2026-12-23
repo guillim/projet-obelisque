@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, type Lane, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
 import { OMBRE_RGB, SH } from '../soleil';
+import * as MOS from '@shared/mosaique';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { TREES } from './arbres';
 import { peindreCaniveaux, peindreSolVie, TROTTOIRS } from '../sol-vie';
@@ -257,7 +258,16 @@ export function groundTextures(maxSize: number): Groundmaps {
       else if (sh.tag === 'morris') { quad(sh.x, sh.y, 0.68, 3.5, 0.3); blob(sh.x, sh.y, 0.95); }
       else if (sh.kind === 'box' && sh.tag === 'shelter') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.5);
       else if (sh.kind === 'box' && sh.tag === 'truck') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.75);          // camion à crêpes (toit à 2,75 m)
+      else if (sh.tag === 'cabine') { quad(sh.x, sh.y, 0.62, 2.4, 0.6); blob(sh.x, sh.y, 1.0); }      // toilettes de chantier (T64a)
     }
+    // Mosaïque de pixels (T64e) : le mur est mince et levé sur deux pieds ; chaque gros pixel plein porte un parallélogramme
+    // (son bas et son haut décalés le long du soleil), le vide des coins reste clair ; les pieds et leurs socles à part.
+    { const ox = SH.dx * SH.k, oy = SH.dy * SH.k, G = MOS.COLS / MOS.PAS, h = MOS.PAS * MOS.CARREAU;
+      for (let gr = 0; gr < MOS.LIGNES / MOS.PAS; gr++) for (let gc = 0; gc < G; gc++) if (MOS.gros(gc, gr)) {
+        const a = MOS.colonneXY(gc * MOS.PAS - 0.5), b = MOS.colonneXY((gc + 1) * MOS.PAS - 0.5), z0 = MOS.PIED_H + (MOS.LIGNES - (gr + 1) * MOS.PAS) * MOS.CARREAU, z1 = z0 + h;
+        pg([[a.x + ox * z0, a.y + oy * z0], [b.x + ox * z0, b.y + oy * z0], [b.x + ox * z1, b.y + oy * z1], [a.x + ox * z1, a.y + oy * z1]]);
+      }
+      for (const c of MOS.PIEDS) { const p = MOS.colonneXY(c); quad(p.x, p.y, 0.1, MOS.PIED_H + 0.1, 0.08); blob(p.x, p.y, 0.4); } }
     // T45 : la tache portée d'un potelet ou d'une borne (hors de cette couche : ils tombent) assombrirait une seconde fois le sol
     // déjà dans l'ombre cuite. On lit la couche le long de l'axe de chaque tache (pas de 8 cm) et on n'en garde que le plus long
     // tronçon au soleil ; s'il fait moins de 25 cm, pas de tache. Hors de la texture : au soleil.
