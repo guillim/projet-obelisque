@@ -167,11 +167,15 @@ void main() {
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse > 0.5 && aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse; vUvF = aUv; vShirtF = aShirt; vBasF = aBas; vChevF = aChev;
 	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv;`);
+    // T97 : avec les textures, un triangle de classe cheveux (texturé ou non) prend GAIN_CHEV puis CHEV_K et CHEV_S, de jour : la même
+    // tête en corps de foule puis en personnage complet, de dos à 5 et 12 m (douze personnes, bande du haut de la silhouette), était trop
+    // claire quand les cheveux sont clairs et trop sombre et bleue quand ils sont foncés (le personnage complet reçoit un reflet
+    // chaud du soleil sur les cheveux, le corps de foule le reflet bleuté constant du ciel). Mesures : comportements.md.
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
     // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
     // sans UV (vUvF.x < 0) garde la couleur par sommet par le mélange final
-    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; const vec3 ENV_REFLET = vec3( 0.0055, 0.011, 0.0185 ); ${GAINS}
+    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; const vec3 ENV_REFLET = vec3( 0.0055, 0.011, 0.0185 ); const float CHEV_K = 0.78; const vec3 CHEV_S = vec3( 0.012, 0.004, 0.0 ); ${GAINS}
 varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 albF = abs( vK - vKF ) < 0.01 ? vAlb : vAlbF;
 	if ( uTex > 0.0 ) {
@@ -181,8 +185,10 @@ varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK;
 		tx = mix( tx, min( pow( lumT * uChev.x, uChev.y ) * vChevF.rgb, vec3( 0.94 ) ), mc * step( 0.0, vChevF.r ) );
 		tx = mix( tx, min( pow( lumT * uTissu.z, uTissu.w ) * vBasF, vec3( 0.94 ) ), mq.a * step( 0.0, vBasF.r ) );
 		tx = mix( tx, vec3( dot( tx, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * mq.b ); tx.r *= 1.0 - 0.05 * mq.b; tx *= mix( 1.0, vChevF.a, mq.b );
-		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * mc + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
+		float chev = step( 2.5, vKF ) * step( vKF, 3.5 );
+		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * chev + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
 		albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );
+		albF = mix( albF, albF * CHEV_K + CHEV_S, chev * min( uEnv, 1.0 ) * uTex );
 	}
 	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;`);
     if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;')) throw new Error('people : nuanceur de la foule');

@@ -89,6 +89,28 @@ for (const m of E) {
     if (!carte0[j] && v.every(x => dom[x] === HEAD)) { for (let k = 0; k < 3; k++) centreTete[k] += t.g[k]; nT++; }
   }
   centreTete = centreTete.map(x => x / nT);
+  // T97, cheveux : ils lisent l'atlas comme le reste, mais jamais le cuir chevelu peint sous les mèches du personnage complet (la
+  // plaque claire de T96). Modèle à coque (h3, f2) : la coque et tout triangle de classe cheveux lisent le rectangle de cheveux
+  // purs choisi par foule.py, enroulé autour de la tête : le tour (0 et 1 devant, 0,5 derrière) sur l'axe de l'atlas qui traverse
+  // les mèches, la hauteur sur l'autre ; un sommet par position, sauf à la couture de devant ; au sommet du crâne, l'angle est
+  // celui des deux autres coins. Modèle sans coque (h1, f1) : les cheveux peints sur le crâne sont ceux que montre le personnage
+  // complet, un triangle fait de sommets du paquet garde ses UV ; un triangle à cheval sur une couture (arrière du crâne) reste
+  // en couleur par sommet (texture resserrée, il lisait le bord de l'atlas et la nuque : mèche claire vue de dos au premier
+  // essai ; enroulé sur une zone de mèches, il faisait une tache sombre sur le chignon de f1) ; les mèches découpées prennent les
+  // UV de leurs sommets, tous dans le quart des mèches de l'atlas, où le paquet a rempli les vides de la couleur moyenne des cheveux.
+  const q12 = x => Math.min(4095, Math.max(0, Math.round(x * 4095)));
+  const CH = m.cheveux, uvMeche = new Map(); for (const t of cartes) t.v.forEach((w, q) => { if (!uvMeche.has(w)) uvMeche.set(w, [q12(uv0[t.o[q] * 2]), q12(uv0[t.o[q] * 2 + 1])]); });
+  // (la simplification grossière peut rendre un sommet soudé qui n'est à aucune mèche : UV du sommet de mèche le plus proche)
+  const uvDeMeche = w => { let u = uvMeche.get(w), bd = 1e9; if (u) return u; const p = at(w); for (const [x, ux] of uvMeche) { const q = at(x), d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (d < bd) { bd = d; u = ux; } } return u; };
+  let yHaut = -1e9, yBas = 1e9, enroules = 0; for (const t of T) if (t.k === 3) for (const w of t.v) { yHaut = Math.max(yHaut, wpos[w * 3 + 1]); yBas = Math.min(yBas, wpos[w * 3 + 1]); }
+  const enroule = vs => { const P = vs.map(w => at(w)), dx = P.map(p => p[0] - centreTete[0]), dz = P.map(p => p[2] - centreTete[2]), pole = dx.map((x, q) => Math.hypot(x, dz[q]) < 0.03);
+    let a = dx.map((x, q) => Math.atan2(dz[q], -x) / (2 * Math.PI) + 0.5);
+    // l'axe passe dans le triangle (dessus du crâne) : pas de couture à défaire ; sinon un triangle à cheval sur la couture de devant reste d'un côté
+    const s = [0, 1, 2].map(q => dx[q] * dz[(q + 1) % 3] - dx[(q + 1) % 3] * dz[q]), dessus = s.every(x => x >= 0) || s.every(x => x <= 0);
+    if (!dessus && Math.max(...a) - Math.min(...a) > 0.5) { const haut = a.filter(x => x >= 0.5).length >= 2; a = a.map(x => haut ? (x < 0.5 ? 1 : x) : (x >= 0.5 ? 0 : x)); }
+    const libres = a.filter((_, q) => !pole[q]); if (libres.length && libres.length < 3) a = a.map((x, q) => pole[q] ? libres.reduce((u, v) => u + v, 0) / libres.length : x);
+    enroules++;
+    return P.map((p, q) => { const t = Math.min(1, Math.max(0, (yHaut - p[1]) / (yHaut - yBas))), c = CH.axe ? [t, a[q]] : [a[q], t]; return [q12(CH.rect[0] + c[0] * CH.rect[2]), q12(CH.rect[1] + c[1] * CH.rect[3])]; }); };
   // T96, coordonnées de texture : le paquet dédouble ses sommets aux coutures, donc une « île » de l'atlas est un ensemble de
   // triangles reliés par leurs sommets d'origine. Chaque triangle simplifié est rangé dans une île (celle que partagent ses trois
   // sommets, à défaut celle des triangles d'origine qu'il remplace) et y prend ses UV ; un sommet qui n'est pas dans cette île (le
@@ -96,7 +118,7 @@ for (const m of E) {
   // traverser l'atlas. Mèches découpées et coque de cheveux : sans texture (UV 65535), couleur du sommet comme avant.
   const parent = Uint32Array.from({ length: pos.length / 3 }, (_, i) => i), racine = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
   for (const t of T) if (t.tex) { const a = racine(t.o[0]); parent[racine(t.o[1])] = a; parent[racine(t.o[2])] = a; }
-  const cand = new Map(), iles = new Map(), SANS = [65535, 65535], q12 = x => Math.min(4095, Math.max(0, Math.round(x * 4095))); let etires = 0;
+  const cand = new Map(), iles = new Map(), SANS = [65535, 65535]; let etires = 0;
   for (const t of T) if (t.tex) { t.isl = racine(t.o[0]); let l = iles.get(t.isl); if (!l) iles.set(t.isl, l = []); l.push(t);
     t.v.forEach((w, q) => { let c = cand.get(w); if (!c) cand.set(w, c = new Map()); c.set(t.isl, t.o[q]); }); }
   // T96 : densité de texture du modèle (longueur en UV par mètre, 95e centile des arêtes d'origine ; v compte 1,5 fois, l'atlas
@@ -122,11 +144,12 @@ for (const m of E) {
   const couvert = (uv, isl) => { let n = 0, k = 0;
     for (let i = 0; i < 6; i++) for (let j = 0; j < 6 - i; j++) { const a = (i + 1 / 3) / 6, b = (j + 1 / 3) / 6, c = 1 - a - b; k++; if (dansIle((a * uv[0][0] + b * uv[1][0] + c * uv[2][0]) / 4095, (a * uv[0][1] + b * uv[1][1] + c * uv[2][1]) / 4095, isl)) n++; }
     return n / k; };
-  // Les triangles de classe cheveux restent en couleur par sommet, comme avant T96 : le paquet peint le cuir chevelu en peau sous les
-  // mèches du personnage complet, et ses cheveux peints sont plus clairs que les mèches. Texturés, ils faisaient une plaque claire
-  // sur la nuque (revue du 23 déc. ; même réduite aux triangles sortant du masque des cheveux, la tête restait tachée à 5 m).
-  let chauves = 0;
-  const uvDe = (vs, ar, g, k) => { if (k === 3) { chauves++; return undefined; } const r = uvBrut(vs, ar, g); if (!r) return undefined; if (couvert(r.uv, r.isl) < 0.85) { trous++; return undefined; } if (r.exact) return r.uv;
+  // T96 avait laissé tout triangle de classe cheveux en couleur par sommet : sur f2 le paquet peint le cuir chevelu en peau sous
+  // les mèches du personnage complet, et ses cheveux peints n'ont pas la couleur des mèches ; texturés par leurs propres UV, ils
+  // faisaient une plaque claire sur la nuque (revue du 23 déc.). T97 : sur un modèle à coque ils lisent la zone de cheveux purs.
+    let chauves = 0;
+  const uvDe = (vs, ar, g, k) => { if (k === 3 && CH) return enroule(vs); const r = uvBrut(vs, ar, g); if (k === 3 && !(r && r.exact && couvert(r.uv, r.isl) >= 0.85)) { chauves++; return undefined; }
+    if (!r) return undefined; if (couvert(r.uv, r.isl) < 0.85) { trous++; return undefined; } if (r.exact) return r.uv;
     for (let q = 0; q < 3; q++) { const a = at(vs[q]), b = at(vs[(q + 1) % 3]); if (uvLong(r.uv[q], r.uv[(q + 1) % 3]) > 2.5 * densHaut * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) + 0.005) { ecartes++; return undefined; } }
     return r.uv; };
   const uvBrut = (vs, ar, g) => {
@@ -183,7 +206,7 @@ for (const m of E) {
       if (!(a[k * 4] > 0)) { let bd = 1e9; for (const o of T) { const d = Math.hypot(o.g[0] - tg[j][0], o.g[1] - tg[j][1], o.g[2] - tg[j][2]); if (d < bd) { bd = d; k = o.k; a[k * 4] = 1; a.set(o.rgb, k * 4 + 1); } } }
       tris.push({ v: [body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], k, uv: uvDe([body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], ile[j], tg[j], k), rgb: [a[k * 4 + 1] / a[k * 4], a[k * 4 + 2] / a[k * 4], a[k * 4 + 3] / a[k * 4]], aire: 1 }); }
     if (hair.length) { let s = 0; const c = [0, 0, 0]; for (const o of cartes) { s += o.aire; for (let q = 0; q < 3; q++) c[q] += o.aire * o.rgb[q]; }
-      for (let j = 0; j < hair.length; j += 3) tris.push({ v: [hair[j], hair[j + 1], hair[j + 2]], k: 3, rgb: c.map(x => x / s), aire: 1 }); }
+      for (let j = 0; j < hair.length; j += 3) { const v = [hair[j], hair[j + 1], hair[j + 2]]; tris.push({ v, k: 3, uv: CH ? enroule(v) : v.map(uvDeMeche), rgb: c.map(x => x / s), aire: 1 }); } }
     // sommets émis : un par (sommet soudé, classe) ; couleur moyenne des triangles de cette classe autour de lui
     // Sommets émis : un par position, d'une seule classe. Le nuanceur lit la couleur d'un triangle mixte sur son dernier sommet
     // (variable « flat » de WebGL2) : chaque triangle doit donc avoir un sommet de sa classe, posé en dernier. Les classes rares
@@ -222,8 +245,8 @@ for (const m of E) {
   const h = [0, 0, 0, 0]; for (const t of T) if (t.k === 1) { h[3] += t.aire; for (let q = 0; q < 3; q++) h[q] += t.aire * t.rgb[q]; }
   const J = m.joints, hex = s => s === null ? -1 : parseInt(s, 16);
   modeles.push({ nom: m.nom, rang: m.rang, repli: m.repli, joints: J.map(j => j.map(x => +x.toFixed(5))), paumes: [BONES.indexOf('hand_l'), BONES.indexOf('hand_r')].map(b => paume(pos, bi, bw, b, J[b])),
-    lum: m.lum.map(x => +x.toFixed(5)), haut: srgb(h[0] / h[3]) << 16 | srgb(h[1] / h[3]) << 8 | srgb(h[2] / h[3]), variantes: m.variantes.map(([c, g]) => [hex(c), g]), niveaux: niveaux.map(({ nv, ni }) => ({ nv, ni })) });
-  console.log(m.nom, 'coins ramenés au bord d’une île', etires, 'triangles écartés (arête trop longue dans l’atlas)', ecartes, 'au-dessus d’une échancrure', trous, 'de classe cheveux (couleur par sommet)', chauves, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés, ${n.coutures} de couture) [${n.parClasse}]`).join(' ; '));
+    lum: m.lum.map(x => +x.toFixed(5)), haut: srgb(h[0] / h[3]) << 16 | srgb(h[1] / h[3]) << 8 | srgb(h[2] / h[3]), variantes: m.variantes.map(([c, g]) => [hex(c), g]), cheveux: CH ? [CH.rect[0], CH.rect[1], CH.rect[0] + CH.rect[2], CH.rect[1] + CH.rect[3]].map(q12) : null, niveaux: niveaux.map(({ nv, ni }) => ({ nv, ni })) });
+  console.log(m.nom, 'coins ramenés au bord d’une île', etires, 'triangles écartés (arête trop longue dans l’atlas)', ecartes, 'au-dessus d’une échancrure', trous, 'triangles de cheveux enroulés sur la zone de cheveux purs', enroules, 'de cheveux à cheval sur une couture (couleur par sommet)', chauves, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés, ${n.coutures} de couture) [${n.parClasse}]`).join(' ; '));
 }
 // Bloc compact (tools/blob.py, décodé par client/src/blob.ts) : segments [début, nombre, bits, composantes, delta, référence]
 const segs = [], donnees = []; let taille = 0;

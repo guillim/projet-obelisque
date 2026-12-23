@@ -4,6 +4,7 @@
 //    l'île sont ramenés au bord de l'île (foule.mjs), la texture y est un peu resserrée mais ne traverse jamais l'atlas. Le test
 //    borne la part des triangles exacts, la longueur des arêtes en UV rapportée à leur longueur en 3D, et vérifie qu'aucun
 //    triangle texturé ne passe, dans l'atlas, au-dessus d'une échancrure de son île (emmanchure : la bande sombre du premier essai).
+//    T97 : les triangles de classe cheveux qui ne sont pas exacts lisent une zone de cheveux purs et sont jugés par le deuxième test.
 // 2. Matériau et géométries : le matériau de foule lit l'atlas et les masques du modèle une fois le paquet posé, et s'y fond.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
@@ -50,12 +51,12 @@ describe('corps de foule texturés (T96)', () => {
   it('UV des corps de foule : triangles exacts en majorité, aucune arête qui traverse l’atlas, aucun triangle au-dessus d’une échancrure', () => {
     const bin = unpackBlob(CROWD_BIN, CROWD_LOD.segs, CROWD_LOD.taille), bilan: { nom: string; niveau: number; exacts: number; longues: number; trous: number }[] = [];
     for (const mo of CROWD_LOD.modeles) { const { iles, couvert } = ilesDuPaquet(mo.nom);
-      mo.niveaux.forEach((n, niveau) => { const p = new Int16Array(bin, n.p, n.nv * 3), ix = new Uint16Array(bin, n.i, n.ni), uq = new Uint16Array(bin, n.u, n.nv * 2); let exacts = 0, trous = 0;
+      mo.niveaux.forEach((n, niveau) => { const p = new Int16Array(bin, n.p, n.nv * 3), ix = new Uint16Array(bin, n.i, n.ni), uq = new Uint16Array(bin, n.u, n.nv * 2), kl = new Uint8Array(bin, n.k, n.nv); let exacts = 0, trous = 0;
         const arete = (a: number, b: number) => [Math.hypot((uq[a * 2] - uq[b * 2]) / 4095, (uq[a * 2 + 1] - uq[b * 2 + 1]) / 4095 * 1.5), Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]) / 1000];
         const dens: number[] = [], autres: number[][] = [];
         for (let j = 0; j < n.ni; j += 3) { const s = [ix[j], ix[j + 1], ix[j + 2]]; if (s.every(i => uq[i * 2] === 65535)) continue;
           const [a, b, c] = s.map(i => iles.get([p[i * 3], p[i * 3 + 1], p[i * 3 + 2], uq[i * 2], uq[i * 2 + 1]].join()) ?? []), exact = a.some(q => b.includes(q) && c.includes(q));
-          if (exact) exacts++;
+          if (exact) exacts++; else if (kl[s[2]] === 3) continue;
           // le triangle, droit dans l'atlas, reste sur une île : sinon il lit le fond de l'atlas par-dessus une échancrure (bande sombre)
           if (couvert(s.map(i => [uq[i * 2], uq[i * 2 + 1]])) < 0.8) trous++;
           for (let k = 0; k < 3; k++) { const e = arete(s[k], s[(k + 1) % 3]); if (exact) dens.push(e[0] / e[1]); else autres.push(e); } }
@@ -64,18 +65,34 @@ describe('corps de foule texturés (T96)', () => {
         bilan.push({ nom: mo.nom, niveau, exacts: Math.round(100 * exacts / (n.ni / 3)), longues: autres.filter(e => e[0] > 3 * haut * e[1] + 0.01).length, trous }); }); }
     expect(bilan.length).toBe(12);
     expect(bilan.filter(x => x.longues > 0 || x.trous > 0)).toEqual([]);
-    // planchers 5 points sous la plus petite part de triangles exacts mesurée par niveau (69, 52 et 25 %)
-    expect(bilan.filter(x => x.exacts < [64, 47, 20][x.niveau])).toEqual([]);
+    // planchers 5 points sous la plus petite part de triangles exacts mesurée par niveau (68, 49 et 20 % depuis la coque de f2, T97)
+    expect(bilan.filter(x => x.exacts < [63, 44, 15][x.niveau])).toEqual([]);
   });
 
-  it('aucun triangle de classe cheveux ne lit l’atlas (cuir chevelu peint en peau sous les mèches : plaque claire sur la nuque)', () => {
-    const bin = unpackBlob(CROWD_BIN, CROWD_LOD.segs, CROWD_LOD.taille), bilan: { nom: string; niveau: number; cheveux: number; textures: number; autres: number }[] = [];
-    for (const mo of CROWD_LOD.modeles) mo.niveaux.forEach((n, niveau) => { const ix = new Uint16Array(bin, n.i, n.ni), uq = new Uint16Array(bin, n.u, n.nv * 2), kl = new Uint8Array(bin, n.k, n.nv); let cheveux = 0, textures = 0, autres = 0;
-      // la classe d'un triangle est celle de son dernier sommet (variable plate du matériau) ; il lit l'atlas dès qu'un coin porte des UV
-      for (let j = 0; j < n.ni; j += 3) { const tex = [ix[j], ix[j + 1], ix[j + 2]].some(i => uq[i * 2] !== 65535); if (kl[ix[j + 2]] !== 3) { if (tex) autres++; continue; } cheveux++; if (tex) textures++; }
-      bilan.push({ nom: mo.nom, niveau, cheveux, textures, autres }); });
+  it('les cheveux lisent l’atlas, jamais le cuir chevelu peint sous les mèches du personnage complet (plaque claire sur la nuque de T96)', () => {
+    const bin = unpackBlob(CROWD_BIN, CROWD_LOD.segs, CROWD_LOD.taille), bilan: { nom: string; niveau: number; cheveux: number; zone: number; meches: number; exacts: number; ailleurs: number; nus: number; autres: number }[] = [];
+    for (const mo of CROWD_LOD.modeles) { const { iles } = ilesDuPaquet(mo.nom), [u0, v0, u1, v1] = mo.cheveux ?? [-9, -9, -9, -9];
+      // modèles à coque : la zone de cheveux purs est dans le tiers de la tête ; celle de f2, dont les mèches couvrent un crâne peint, dans le quart des mèches
+      expect(mo.cheveux !== null).toBe(mo.nom === 'h3' || mo.nom === 'f2');
+      if (mo.cheveux) expect(u1 - u0 > 20 && v1 - v0 > 20 && v0 >= 2731 && (mo.nom !== 'f2' || u0 >= 2048)).toBe(true);
+      mo.niveaux.forEach((n, niveau) => { const p = new Int16Array(bin, n.p, n.nv * 3), ix = new Uint16Array(bin, n.i, n.ni), uq = new Uint16Array(bin, n.u, n.nv * 2), kl = new Uint8Array(bin, n.k, n.nv), b = { nom: mo.nom, niveau, cheveux: 0, zone: 0, meches: 0, exacts: 0, ailleurs: 0, nus: 0, autres: 0 };
+        // la classe d'un triangle est celle de son dernier sommet (variable plate du matériau)
+        for (let j = 0; j < n.ni; j += 3) { const s = [ix[j], ix[j + 1], ix[j + 2]], uv = s.map(i => [uq[i * 2], uq[i * 2 + 1]]);
+          if (kl[s[2]] !== 3) { if (uv.some(q => q[0] !== 65535)) b.autres++; continue; }
+          b.cheveux++;
+          const [a, c, d] = s.map(i => iles.get([p[i * 3], p[i * 3 + 1], p[i * 3 + 2], uq[i * 2], uq[i * 2 + 1]].join()) ?? []);
+          if (uv.some(q => q[0] === 65535)) b.nus++;
+          else if (uv.every(q => q[0] >= u0 - 1 && q[0] <= u1 + 1 && q[1] >= v0 - 1 && q[1] <= v1 + 1)) b.zone++;
+          else if (!mo.cheveux && uv.every(q => q[0] >= 2048 && q[1] >= 2731)) b.meches++;
+          else if (!mo.cheveux && a.some(q => c.includes(q) && d.includes(q))) b.exacts++;
+          else b.ailleurs++; }
+        bilan.push(b); }); }
     expect(bilan.length).toBe(12);
-    expect(bilan.filter(x => x.textures > 0)).toEqual([]);
+    // un triangle de cheveux lit la zone de cheveux purs, ou, sur un modèle sans coque, le quart des mèches ou ses propres UV du paquet
+    expect(bilan.filter(x => x.ailleurs > 0)).toEqual([]);
+    // plus de casque de couleur plate (la cuisson d'avant T97 ne texturait aucun triangle de cheveux) : tout est texturé sur un modèle à
+    // coque ; sans coque, seuls les triangles à cheval sur une couture restent en couleur par sommet (premier niveau : 6 sur 48 pour h1, 13 sur 48 pour f1 ; borne à 40 %)
+    expect(bilan.filter(x => x.nus > (CROWD_LOD.modeles.find(m => m.nom === x.nom)!.cheveux ? 0 : x.niveau ? x.cheveux : 0.4 * x.cheveux))).toEqual([]);
     // la classe et les UV sont bien lus : chaque maillage a des triangles de cheveux, et plus de la moitié de ses triangles lisent l'atlas
     expect(bilan.filter(x => x.cheveux < 4 || x.autres < 55)).toEqual([]);
   });
@@ -96,6 +113,8 @@ describe('corps de foule texturés (T96)', () => {
     const f = sh.fragmentShader.replace(/\s+/g, ' ');
     expect(f).toContain('vec3 tx = texture2D( uCarte, vUvF ).rgb; vec4 mq = texture2D( uMasque, vUvF );');
     expect(f).toContain('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );');
+    // T97 : le ton des cheveux texturés est réglé sur le personnage complet, de jour seulement
+    expect(f).toContain('albF = mix( albF, albF * CHEV_K + CHEV_S, chev * min( uEnv, 1.0 ) * uTex );');
     expect(f).toContain('diffuseColor.rgb = diffuseColor.rgb * albF * vLit');
     expect(sh.vertexShader).toContain('vUvF = aUv;');
   });
