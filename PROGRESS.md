@@ -3476,3 +3476,13 @@ Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toi
 ### Troisième relecture (23 déc.)
 
 Sous un vrai volant, une poussée lente gardait la personne au sol (le corps restait au pare-chocs, fauché à l'instant du relevé). Désormais une voiture qui a touché le corps depuis moins d'1 s (`pousse`) ne le fauche pas : elle freine au frein de la voiture (26 m/s²) pendant qu'elle touche, au sol comme au relevé et après. La mémoire d'1 s couvre le temps (0,8 s au plus) qu'il faut à une voiture arrêtée contre un corps qui se ramasse pour revenir à plus de 1,6 m/s. Aucun nouveau seuil de vitesse. Balayage (128 essais, accélérateur 0,1 à 1, 3 à 25 m, volant réel et visée parfaite, promeneur et moi) : debout 6,0 s au plus après le premier contact, poussé 12,6 m au plus, aucun choc par une voiture restée au contact, pas d'arrêt net (perte maximale 0,82 m/s par pas hors corps adossé au décor) ; 6 chocs par une voiture revenue de loin. Il échoue sur 6b9849ea (fauché au contact vers 3,5 s). Bornes de l'essai lent rétablies (5 s, 0,35 m). La voiture en roue libre à 8 m/s s'arrête désormais sur le corps au lieu de continuer.
+
+## T122 — performance lot: B87, B54, B93 (23 Dec)
+
+Figures and decisions: `docs/domaines/performance.md`. Proof by counts in Chrome on an Apple M5 (Metal), 844 × 390 at ratio 2, page without packs, against the build of 23391dae. Probe scripts and before/after sheet were handed to the orchestrator, not committed. Page +675 bytes (2,876,153 before; see the final build). Draw calls unchanged on the five views (83 / 88 / 103 / 89 / 102). Checked by short probe: tap before ready starts the game once ready; a lost then restored context reloads the page and it gets ready again, no page error.
+
+- B51 left open: see the measurements in `performance.md`.
+- B110: a depth fade needs the scene depth as a texture, so an extra pass or an offscreen target on an MSAA canvas: not free.
+- B100: 1024 × 512 source costs memory and a longer PMREM; still needs an iPhone.
+- B186: rebuilding the environment map when the photo sky arrives is one PMREM during play and changes sharp reflections: not free, not done.
+- Not run: any rendering test (`demarrage`, `perf`, `ab`, `regression`); frame time not measured.
