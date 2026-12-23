@@ -3265,3 +3265,39 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Test : `foule-textures.test.ts`, « aucun triangle de classe cheveux ne lit l'atlas » ; échoue sur la cuisson de e2b782a5 (1 à 54 triangles de cheveux texturés sur chacun des douze maillages). Planchers d'exacts recalés à 64, 47 et 20 %. `proches.mjs` : une ligne A2b qui exige `foule.etat().texture` avec le paquet (suite non lancée).
 - Échange de corps à 14 m, explication corrigée (revue) : la cause n'est pas l'atlas, que les deux corps lisent, mais les termes de ciel constants du matériau de foule (`ENV_AMB`, `ENV_REFLET` dans `materiaux.ts`), qui posent un plancher bleuté sous les tissus sombres. Pas une régression (mesure de la revue, non refaite ici : pantalons 9,4 sur `main`, 10,2 ici ; hauts 26,0 → 17,5). Non corrigé : B238.
 - Non vérifié : temps d'image sur la cuisson finale (mesuré sur celle de l'essai seulement), tout sur iPhone, `proches.mjs`, `foules.mjs` et toute étape de rendu ; les vignettes à 12 m de la planche sont agrandies cinq fois. Planche : `/tmp/obelisque-t90/nuque-f2.jpg` (hors dépôt).
+
+## T99 — arrêts et demi-tours sans à-coup (23 déc., builder-visual, branche `t99-arrets` depuis `main` 37f775bd)
+
+Pose seulement, rien dans la simulation ni dans `jeu/`. Quatre parties (B159, B160, B169, B207), détail des règles dans `docs/domaines/personnages.md`.
+
+- **Mesure sans navigateur.** `client/test/banc-pose.ts` construit `buildPeople` hors de toute page (image et canevas factices, rien n'est dessiné) ; `client/test/arrets.test.ts` y rejoue les passages de `marche.mjs` (§ 4) et le glissement d'`anim.mjs`, à 120 et 60 Hz, horloge décalée de ±2 ms. Sur `main` 37f775bd le banc retrouve les chiffres connus : arrêt marche pieds 6,6 cm (6,4 dans le plan), glissement arrêt sprint 0,045 m/s sur le profil 0 à l'instant d'`anim.mjs` (0,050 réuni sur 3 profils et 8 instants), demi-tour 23 à 27 cm (19 à 28). 11 des 14 tests échouent sur `main`.
+- **B159, `cap.ts`.** Cap rendu à vitesse bornée (10 rad/s, atteinte en 0,06 s, retard rattrapé à 30/s, avance de ce dont la simulation tourne : pas de retard en virage). `pieds.ts` et `chute.ts` partent de `c.rh`. Un simple filtre du premier ordre laissait un retard en virage et faisait monter le glissement (virage sprint 0,216 → 0,231 sur le premier banc) : écarté.
+- **B160.** Allures qui ne tombent pas en moins de 0,22 s, et pas de freinage dans `pieds.ts` (le pied en l'air va se poser en arc en 0,3 s, à plat ; seuils 2,2 m/s lissé, 0,5 m/s simulé, reprise à 0,7).
+- **B169.** Rattrapage du cycle à 0,8 foulée/s tant que la marche domine, part de marche qui ne tombe pas en moins de 0,45 s. Essais (rattrapage, durée) : 1,7/0,3 → 5,3 cm ; 0,8/0,3 → 3,7 ; 0,8/0,45 → 3,5 (gardé) ; 0,4/0,45 → 3,8.
+- **B207.** Lâcher de la batte en 0,3 s à vitesse nulle aux deux bouts, visé sur « batte en main et pas de câlin ». Garder le facteur du câlin, même adouci, laissait 6,9 cm.
+
+Plus grand déplacement par image d'une main ou d'un pied par rapport au bassin (m), avant (`main` 37f775bd) → après, 120 Hz puis 60 Hz, 6 personnes :
+
+| Passage | mains 120 | pieds 120 | mains 60 | pieds 60 |
+|---|---|---|---|---|
+| marche établie | 0,013 → 0,013 | 0,032 → 0,032 | 0,027 → 0,027 | 0,065 → 0,065 |
+| sprint établi | 0,032 → 0,032 | 0,064 → 0,064 | 0,064 → 0,064 | 0,121 → 0,119 |
+| demi-tour en marchant | 0,231 → 0,043 | 0,268 → 0,071 | 0,231 → 0,079 | 0,266 → 0,131 |
+| arrêt sprint | 0,080 → 0,027 | 0,187 → 0,057 | 0,141 → 0,054 | 0,181 → 0,087 |
+| arrêt sprint, on repart | 0,075 → 0,043 | 0,177 → 0,076 | 0,122 → 0,082 | 0,166 → 0,137 |
+| arrêt sprint, on hésite | 0,084 → 0,027 | 0,183 → 0,051 | 0,100 → 0,052 | 0,183 → 0,086 |
+| sprint vers marche | 0,079 → 0,027 | 0,194 → 0,045 | 0,088 → 0,056 | 0,173 → 0,092 |
+| arrêt marche | 0,034 → 0,016 | 0,066 → 0,035 | 0,060 → 0,027 | 0,108 → 0,069 |
+| départ sprint | 0,064 → 0,090 | 0,132 → 0,107 | 0,115 → 0,168 | 0,249 → 0,194 |
+
+Câlin reçu, mains (m par image, 120 puis 60 Hz) : sans batte 0,034 et 0,057 (inchangé) ; batte sur l'épaule 0,102 → 0,033 et 0,176 → 0,056 ; en plein coup à plat 0,125 → 0,052 et 0,231 → 0,086 ; coup de haut en bas 0,088 → 0,023 et 0,162 → 0,038. Les 39 cm du plan dataient d'avant le câlin de T76.
+
+Glissement des pieds (m/s, moyenne puis 95e centile, 3 profils, 8 instants de la foulée pour les arrêts, départs et demi-tours) : arrêt sprint 0,050 / 0,004 → 0,023 / 0,056 ; arrêt marche 0,038 / 0,004 → 0,024 / 0,005 ; demi-tour en marchant 0,079 / 0,156 → 0,034 / 0,081 ; tout droit, départs, demi-tour sur place et virages inchangés au millième.
+
+**Départ sprint, mains (seule hausse).** Avec les maintiens tirés des promeneurs, 6,4 → 9,0 cm à 120 Hz sur ce banc (départ 3 s après un arrêt : l'arrêt se pose 0,3 s plus tard, le maintien en main à cet instant n'est plus le même) ; en appui simple (`sobre`, le cas du joueur) 7,9 → 5,2 cm. Pas cherché plus loin ; plafond de `marche.mjs` 9,5 cm, non rejoué (B260).
+
+**Page** 2 851 895 → 2 853 562 octets (+1 667), aucun maillage, matériau ni appel de dessin. **Coût par image** non mesuré : par personne, quelques opérations de plus dans `cap.ts`, et une remise à plat du pied seulement pendant un freinage ; aucune allocation par image (lu, pas mesuré).
+
+**Vu** (un passage de `test/t50.mjs`, 15 s, puce du Mac) : à l'arrêt du sprint les jambes restent ouvertes, le pied arrière revient se poser, puis debout ; le demi-tour sur place tourne en 0,4 s au lieu de sauter à 90° à la première image. À la caméra de jeu, en images fixes, la différence est faible : c'est un à-coup en mouvement.
+
+**Non fait, non vérifié :** aucune étape navigateur (`marche`, `anim`, `postures`, `calin`, `t5`, `batte`, `punch`, `kick`) ; `anim.mjs` modifié d'une ligne (monde au cap rendu, `J[66]`) sans être rejoué ; les corps du paquet (le banc pose les dix profils) ; un iPhone ; le demi-tour du jeu réel, où la vitesse passe par zéro (le banc garde 1,4 m/s, comme `marche.mjs`).
