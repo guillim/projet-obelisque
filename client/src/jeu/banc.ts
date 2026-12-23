@@ -3,11 +3,12 @@
 // puis remis où il était et le rapport s'ouvre. Rien ne tourne tant qu'il n'est pas lancé. Solo seulement.
 import { flying } from '@shared/balloon';
 import { basculerNuit, preparerNuit } from '../decor/nuit';
-import { HD_N, hdEtat } from '../hd';
+import { unlockAudio } from '../audio';
+import { HD_N, hdEtat, hdFini } from '../hd';
 import { net } from '../net';
 import { prochesEtat } from '../people';
 import { foot } from '../tuning';
-import { camera, meBody, pixelRatio, renderer, scene, walker, wPrev } from './monde';
+import { camera, crowdShown, meBody, PR_MAX, PR_MIN, pixelRatio, renderer, scene, walker, wPrev } from './monde';
 import { mode } from './voiture';
 import { footYaw, setAbri, setFootYaw, setVerrou, started } from './etat';
 import { lulled } from './calins';
@@ -15,14 +16,17 @@ import { busy } from './plaquage';
 import { enPassage, monde } from './passage';
 import { imposerVue } from './rendu';
 import { brancherBanc, ouvrirRapport } from './rapport';
-import { begin, setGardeOn } from './boucle';
-import { type Camera, DUREE, mediane, mesure, POSE, type Vue, VUES } from './banc-parcours';
+import { begin, setGardeOn, shadowsOn } from './boucle';
+import { type Camera, DUREE, mediane, mesure, POSE, POSE_IMAGES, type Vue, VUES } from './banc-parcours';
 
-const ATTENTE_PAQUETS = 20, CALME = 3, ATTENTE_NUIT = 10;   // s
+// Attente avant la mesure (s) : le garde-fou remonte d'un cran après 6 s fluides et descend après 2 s lentes ; sous la finesse
+// la plus fine il faut donc plus de 6 s sans changement pour dire qu'il s'est posé
+const CALME = 8, CALME_AU_PLUS_FIN = 4, ATTENTE_MAX = 45, ATTENTE_NUIT = 10;
 
 interface Course {
-  phase: 'paquets' | 'nuit' | 'pose' | 'mesure';
-  vue: number; t: number; depuis: number; signature: string;
+  phase: 'attente' | 'nuit' | 'pose' | 'mesure';
+  // t : s dans la phase (en attente : s sans changement) ; images : images d'installation passées ; recu : paquets au début de la mesure
+  vue: number; t: number; images: number; depuis: number; signature: string; recu: string;
   ms: number[]; dessins: number[]; triangles: number[]; finesses: number[];
   lignes: string[]; caches: number; nuit: boolean;
   retour: { x: number; y: number; h: number; cap: number; nuit: boolean };
@@ -55,7 +59,7 @@ function afficher(texte: string): void {
 }
 
 const nouvelle = (): Course => ({
-  phase: 'paquets', vue: -1, t: 0, depuis: 0, signature: '', ms: [], dessins: [], triangles: [], finesses: [], lignes: [], caches: 0, nuit: false,
+  phase: 'attente', vue: -1, t: 0, images: 0, depuis: 0, signature: '', recu: '', ms: [], dessins: [], triangles: [], finesses: [], lignes: [], caches: 0, nuit: false,
   retour: { x: 0, y: 0, h: 0, cap: 0, nuit: false },
 });
 
@@ -63,7 +67,8 @@ const nouvelle = (): Course => ({
 export function lancerBanc(): string | null {
   if (course) return null;
   const non = empechement(); if (non) return non;
-  if (!started) begin(null);
+  // depuis l'écran d'accueil : même chemin que JOUER, son compris (le toucher est le seul moment où iOS l'autorise)
+  if (!started) { unlockAudio(); begin(null); }
   course = nouvelle();
   prec = 0;
   return null;
@@ -75,13 +80,16 @@ function prendre(c: Course): void {
   c.nuit = c.retour.nuit; setVerrou(true); setAbri(true);
 }
 
-function paquets(): { signature: string; charge: boolean } {
+/** Ce qui est arrivé des paquets (photos, ciel, personnes) : change à chaque arrivée. */
+function paquets(): string {
   const h = hdEtat(), p = prochesEtat();
-  return { signature: `${h.etat}${h.poses.length} ${p.etat}${p.modeles.length}`, charge: [h.etat, p.etat].some(e => e === 'repos' || e === 'charge') };
+  return `${h.etat} ${h.poses.length} ${h.ciel} ${p.etat} ${p.modeles.length} ${hdFini()}`;
 }
+/** Plus rien n'arrivera pendant la mesure : tout est fini, ou les paquets attendent que la finesse quitte le minimum. */
+const complets = () => hdFini() || (hdEtat().etat === 'attente' && pixelRatio <= PR_MIN);
 const etatPaquets = () => {
   const h = hdEtat(), p = prochesEtat();
-  return `photos ${h.etat} ${h.poses.length}/${HD_N}, personnes ${p.etat} ${p.modeles.length} modèles`;
+  return `photos ${h.etat} ${h.poses.length}/${HD_N}, ciel photo ${h.ciel ? 'oui' : 'non'}, personnes ${p.etat} ${p.modeles.length} modèles`;
 };
 
 function poser(vue: Vue, t: number): void {
@@ -96,7 +104,7 @@ function poser(vue: Vue, t: number): void {
 }
 
 function vueSuivante(c: Course): void {
-  c.vue++; c.t = 0; c.ms = []; c.dessins = []; c.triangles = []; c.finesses = [];
+  c.vue++; c.t = 0; c.images = 0; c.ms = []; c.dessins = []; c.triangles = []; c.finesses = [];
   const vue = VUES[c.vue];
   if (!vue) return finir();
   afficher(`${vue.nom} (${c.vue + 1}/${VUES.length})`);
@@ -107,8 +115,9 @@ function vueSuivante(c: Course): void {
 function noter(c: Course): void {
   const vue = VUES[c.vue], m = mesure(c.ms);
   if (!m) { c.lignes.push(`${vue.nom} : aucune image mesurée`); return; }
-  const fps = (ms: number) => Math.round(1000 / ms), r = [...new Set(c.finesses.map(v => 'x' + v.toFixed(3)))];
-  c.lignes.push(`${vue.nom} : médiane ${m.mediane.toFixed(1)} ms (${fps(m.mediane)} i/s), 1 % lent ${m.lent.toFixed(1)} ms (${fps(m.lent)} i/s), ${Math.round(mediane(c.dessins))} dessins, ${Math.round(mediane(c.triangles))} triangles, ${m.n} images\n  finesse ${r.join(' puis ')}, ${etatPaquets()}`);
+  const arrive = c.recu !== paquets() ? ', un paquet est arrivé pendant la vue' : complets() ? '' : ', paquets encore en route';
+  const r = [...new Set(c.finesses.map(v => 'x' + v.toFixed(3)))];
+  c.lignes.push(`${vue.nom} : ${Math.round(m.moyenne)} i/s en moyenne (${m.n} images en ${m.s.toFixed(1)} s), médiane ${Math.round(m.mediane)} ms, 1 % lent ${Math.round(m.lent)} ms, ${Math.round(mediane(c.dessins))} dessins, ${Math.round(mediane(c.triangles))} triangles\n  finesse ${r.join(' puis ')}, ${etatPaquets()}${arrive}`);
 }
 
 // Appelé à chaque image de la boucle (rapport.ts), avant la simulation et le dessin : l'intervalle et les compteurs sont ceux de l'image précédente
@@ -121,16 +130,19 @@ function image(now: number): void {
   const ms = prec ? now - prec : 0; prec = now;
   if (!ms) {
     // retour d'arrière-plan : la vue en cours est reprise depuis le début
-    if (c.phase === 'mesure' || c.phase === 'pose') { c.caches++; c.phase = 'pose'; c.t = 0; c.ms = []; c.dessins = []; c.triangles = []; c.finesses = []; }
-    else if (c.phase === 'paquets' && !c.depuis) { prendre(c); c.depuis = now; afficher('chargement des textures…'); }
+    if (c.phase === 'mesure' || c.phase === 'pose') { c.caches++; c.phase = 'pose'; c.t = 0; c.images = 0; c.ms = []; c.dessins = []; c.triangles = []; c.finesses = []; }
+    else if (c.phase === 'attente' && !c.depuis) { prendre(c); c.depuis = now; afficher('réglage de la finesse et chargement…'); }
     return;
   }
   const s = ms / 1000;
-  if (c.phase === 'paquets') {
+  if (c.phase === 'attente') {
     // le garde-fou règle encore la finesse pendant l'attente ; elle est figée à la sortie
-    const p = paquets(), total = (now - c.depuis) / 1000;
-    c.t = p.signature === c.signature && !p.charge ? c.t + s : 0; c.signature = p.signature;
-    if (c.t >= CALME || total >= ATTENTE_PAQUETS) { setGardeOn(false); vueSuivante(c); }
+    const signature = `${pixelRatio} ${shadowsOn} ${crowdShown} ${paquets()}`, total = (now - c.depuis) / 1000;
+    c.t = signature === c.signature ? c.t + s : 0; c.signature = signature;
+    const pose = complets() && c.t >= (pixelRatio >= PR_MAX ? CALME_AU_PLUS_FIN : CALME);
+    if (!pose && total < ATTENTE_MAX) return;
+    if (!pose) c.lignes.push(`attente maximale atteinte (${ATTENTE_MAX} s) : finesse ou paquets pas encore posés, figures à lire avec prudence`);
+    setGardeOn(false); vueSuivante(c);
     return;
   }
   const vue = VUES[c.vue];
@@ -138,7 +150,7 @@ function image(now: number): void {
     // la nuit se construit par petits morceaux avant sa vue (decor/nuit.ts) ; la construction n'est pas mesurée
     poser(VUES[c.vue - 1], DUREE);
     c.t += s;
-    if (preparerNuit(4)) { basculerNuit(scene, renderer, true); c.nuit = true; c.phase = 'pose'; c.t = 0; }
+    if (preparerNuit(4)) { basculerNuit(scene, renderer, true); c.nuit = true; c.phase = 'pose'; c.t = 0; c.images = 0; }
     else if (c.t > ATTENTE_NUIT) { c.lignes.push(`${vue.nom} : non mesurée (construction trop longue)`); vueSuivante(c); }
     return;
   }
@@ -146,7 +158,7 @@ function image(now: number): void {
     c.ms.push(ms); c.dessins.push(renderer.info.render.calls); c.triangles.push(renderer.info.render.triangles); c.finesses.push(pixelRatio);
   }
   c.t += s;
-  if (c.phase === 'pose' && c.t >= POSE) { c.phase = 'mesure'; c.t = 0; }
+  if (c.phase === 'pose' && ++c.images >= POSE_IMAGES && c.t >= POSE) { c.phase = 'mesure'; c.t = 0; c.recu = paquets(); }
   else if (c.phase === 'mesure' && c.t >= DUREE) { noter(c); vueSuivante(c); if (!course) return; }
   poser(VUES[c.vue], c.phase === 'mesure' ? c.t : 0);
 }

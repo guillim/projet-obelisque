@@ -383,8 +383,11 @@ export function hdDemarrer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   if (ctx) return Promise.resolve();
   ctx = { renderer, scene, camera, degrade, instantane };
   const stable = attendreFinesse(ctx);
-  return Promise.all([charger(stable), ...suites.map(f => f({ stable, instantane }))]).then(() => undefined);
+  return Promise.all([charger(stable), ...suites.map(f => f({ stable, instantane }))]).then(() => { fini = true; });
 }
+let fini = false;
+/** Tout ce qui devait arriver (photos, ciel, paquet des personnes) est posé ou abandonné (banc de mesure, jeu/banc.ts). */
+export const hdFini = (): boolean => fini;
 /** Fondu des matériaux posés ; à appeler à chaque image. Horloge réelle (le pas du jeu est plafonné à 0,1 s : sur un
  *  téléphone lent le fondu durerait plus d'une seconde) ; `force` : avance de ce nombre de secondes (tests sans boucle). */
 let dernierTick = 0;

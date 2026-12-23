@@ -1,5 +1,5 @@
 // T60 : le parcours du banc de mesure et ses statistiques.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { COINS } from '@shared/proto';
 import { makeWalker, stepWalker, DEFAULT_WALKER } from '@shared/walker';
 import { surfaceAt } from '@shared/world';
@@ -14,11 +14,83 @@ describe('banc de mesure (T60)', () => {
     expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(35);
     expect(VUES.map(v => v.nuit)).toEqual([false, false, false, false, true]);
   });
-  it('donne la même pose et la même caméra au même instant', () => {
-    for (const v of VUES) for (const t of instants) {
-      expect(v.pose(t)).toEqual(v.pose(t));
-      expect(v.camera?.(t)).toEqual(v.camera?.(t));
-    }
+  it('suit un parcours écrit : départ et arrivée de chaque vue, sans tirage au sort', () => {
+    const hasard = vi.spyOn(Math, 'random');
+    const bouts = VUES.map(v => [0, DUREE].map(t => { const p = v.pose(t), c = v.camera?.(t);
+      return [p.x, p.y, p.h, ...(c ? [c.px, c.py, c.pz] : [])].map(x => +x.toFixed(1)); }));
+    for (const v of VUES) for (const t of instants) { v.pose(t); v.camera?.(t); }
+    expect(hasard).not.toHaveBeenCalled();
+    hasard.mockRestore();
+    expect(bouts).toMatchInlineSnapshot(`
+      [
+        [
+          [
+            24.5,
+            -45,
+            2.3,
+          ],
+          [
+            20.5,
+            -40.5,
+            2.3,
+          ],
+        ],
+        [
+          [
+            0,
+            -20,
+            1.6,
+            -39.9,
+            24,
+            75,
+          ],
+          [
+            0,
+            -20,
+            1.6,
+            0.9,
+            24,
+            85,
+          ],
+        ],
+        [
+          [
+            -6,
+            -34,
+            1.2,
+          ],
+          [
+            -3.8,
+            -28.4,
+            1.2,
+          ],
+        ],
+        [
+          [
+            71,
+            -64,
+            -1.9,
+          ],
+          [
+            71,
+            -64,
+            -1.2,
+          ],
+        ],
+        [
+          [
+            18,
+            -30,
+            -0.3,
+          ],
+          [
+            18,
+            -30,
+            1.2,
+          ],
+        ],
+      ]
+    `);
   });
   it('pose le joueur hors des obstacles, de la chaussée et des pièces', () => {
     for (const v of VUES) for (const t of instants) {
@@ -35,7 +107,11 @@ describe('banc de mesure (T60)', () => {
     expect(mediane([3, 1, 2])).toBe(2);
     expect(mediane([4, 1, 2, 3])).toBe(2.5);
     const ms = [...Array<number>(198).fill(16), 50, 30];
-    expect(mesure(ms)).toEqual({ mediane: 16, lent: 40, n: 200 });
-    expect(mesure([20, 10, 40])).toEqual({ mediane: 20, lent: 40, n: 3 });
+    expect(mesure(ms)).toMatchObject({ mediane: 16, lent: 40, n: 200 });
+    expect(mesure([20, 10, 40])).toMatchObject({ mediane: 20, lent: 40, n: 3 });
+    // deux images sur cinq bloquées 45 ms : la médiane reste à 16 ms, la moyenne le dit
+    const bloque = mesure(Array.from({ length: 100 }, (_, i) => i % 5 < 2 ? 45 : 16))!;
+    expect(bloque.mediane).toBe(16);
+    expect(Math.round(bloque.moyenne)).toBe(36);
   });
 });
