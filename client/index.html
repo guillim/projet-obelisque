@@ -56,14 +56,17 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background
 <noscript><style>#charge .msg,#charge .barre{display:none}</style>Ce jeu a besoin de JavaScript.</noscript>
 </div>
 <script>
-// T94 : l'écran de chargement ne tourne jamais sans issue. Une erreur du script du jeu avant qu'il soit monté (pas de WebGL2,
-// navigateur trop ancien), ou une page finie de charger sans lui (réponse tronquée), montre le message d'échec et RECHARGER.
+// T94 : l'écran de chargement ne tourne jamais sans issue, et ne crie jamais à tort. L'échec ne se décide qu'à la fin du chargement
+// de la page (« load ») : le script du jeu, s'il a pu tourner, a alors posé data-ok. Sans jeu à ce moment (pas de WebGL2, navigateur
+// trop ancien, réponse tronquée), le message d'échec et RECHARGER s'affichent : tout de suite si une erreur a été vue, 3 s plus tard
+// sinon. Une erreur seule ne décide rien : elle peut venir d'un autre script que le jeu (page hôte), impossible à distinguer du nôtre.
 // Au bout de 45 s sans jeu (réseau coupé en route : la page reste « en chargement » sans aucun événement), RECHARGER est proposé
-// sous la barre, qui continue : la page ne sait pas distinguer un réseau lent d'un réseau mort. Le jeu monté pose data-ok.
+// sous la barre, qui continue : la page ne sait pas distinguer un réseau lent d'un réseau mort.
 (function (c) {
+  var erreur = false;
   function si(classe) { return function () { if (!c.dataset.ok && c.className != 'panne') c.className = classe; }; }
-  addEventListener('error', si('panne'));
-  addEventListener('load', function () { setTimeout(si('panne'), 3000); });
+  addEventListener('error', function () { erreur = true; });
+  addEventListener('load', function () { setTimeout(si('panne'), erreur ? 0 : 3000); });
   setTimeout(si('lent'), 45000);
 })(document.getElementById('charge'));
 </script>

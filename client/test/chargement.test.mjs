@@ -31,14 +31,20 @@ describe('T94 : écran de chargement dans la page', () => {
     expect(entre(style, '#charge{', '}').match(fond)[1]).toBe(entre(page, '#start{', '}').match(fond)[1]);
     expect(style).toContain('@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}');
   });
-  it('jamais sans issue : erreur avant le montage, page finie sans le jeu, attente de 45 s ; plus rien une fois le jeu monté', () => {
+  it('jamais sans issue, jamais à tort : l\'échec se décide à la fin du chargement de la page, pas sur une erreur seule', () => {
     const essai = () => { const c = { dataset: {}, className: '' }, ecoute = {}, minuteries = [];
       new Function('document', 'addEventListener', 'setTimeout', garde.slice('<script>'.length, -'</script>'.length))({ getElementById: id => id === 'charge' ? c : null }, (n, f) => { ecoute[n] = f; }, (f, ms) => { minuteries.push({ f, ms }); });
       return { c, ecoute, minuteries }; };
-    let e = essai(); e.ecoute.error(); expect(e.c.className).toBe('panne');
-    e = essai(); expect(e.minuteries.map(m => m.ms)).toEqual([45000]); e.minuteries[0].f(); expect(e.c.className).toBe('lent');
-    e.ecoute.error(); expect(e.c.className).toBe('panne'); e.minuteries[0].f(); expect(e.c.className).toBe('panne');
+    // erreur d'un autre script pendant le chargement : rien ne change, et le jeu monté ensuite, la fin du chargement ne montre rien
+    let e = essai(); e.ecoute.error(); expect(e.c.className).toBe(''); expect(e.minuteries.map(m => m.ms)).toEqual([45000]);
+    e.c.dataset.ok = '1'; e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
+    // erreur du jeu (pas de WebGL2) : page finie sans lui, message sans délai
+    e = essai(); e.ecoute.error(); e.ecoute.load(); expect(e.minuteries.map(m => m.ms)).toEqual([45000, 0]); e.minuteries[1].f(); expect(e.c.className).toBe('panne');
+    // page finie sans le jeu et sans erreur (réponse tronquée) : message 3 s plus tard
     e = essai(); e.ecoute.load(); expect(e.minuteries.map(m => m.ms)).toEqual([45000, 3000]); expect(e.c.className).toBe(''); e.minuteries[1].f(); expect(e.c.className).toBe('panne');
+    // 45 s sans jeu : RECHARGER sous la barre ; un échec constaté ensuite le remplace, pas l'inverse
+    e = essai(); e.minuteries[0].f(); expect(e.c.className).toBe('lent'); e.ecoute.load(); e.minuteries[1].f(); expect(e.c.className).toBe('panne'); e.minuteries[0].f(); expect(e.c.className).toBe('panne');
+    // jeu monté : plus rien
     e = essai(); e.c.dataset.ok = '1'; e.ecoute.error(); e.ecoute.load(); for (const m of e.minuteries) m.f(); expect(e.c.className).toBe('');
     for (const classe of ['panne', 'lent']) expect(style).toContain(`#charge.${classe} button`);
   });

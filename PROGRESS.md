@@ -3259,3 +3259,9 @@ Demande (propriétaire, iPhone, paysage) : un écran sombre avant l'accueil, « 
 - `npm run check -- --fast` : tsc, vitest 385/385 (8 nouveaux, `test/chargement.test.mjs`), build, docs.
 
 **Limites.** Rien n'est vérifié sur iPhone ni sur aucun WebKit : la peinture pendant que le script arrive (WebKit attend un contenu « visuellement non vide » ; l'accueil et le dessin sont dans les 23 premiers kilo-octets), la barre qui continue pendant la construction, le fondu. Si l'hôte de l'artefact livre la page d'un bloc, l'écran n'apparaît qu'à la fin du téléchargement et ne couvre que la construction. Ce que l'hôte montre avant notre premier octet ne se change pas d'ici. Non lancés : `chaud`, `accueil`, `demarrage`, `hud`, `regression`, `proches`, `hd`, `multi`.
+
+## T94 — corrections de la revue (23 déc., même branche)
+
+- Le script de garde de `client/index.html` affichait l'échec à la première erreur non rattrapée de la fenêtre, donc aussi pour l'erreur d'un script étranger au jeu (page hôte), jusqu'au montage. L'échec ne se décide plus qu'à `load` : sans `data-ok` à ce moment, message tout de suite si une erreur a été vue, 3 s plus tard sinon. Une erreur seule ne change rien. Les scripts en ligne partagent l'adresse de la page : l'origine d'une erreur ne se lit pas de façon sûre.
+- `jeu/crochets.ts` : le commentaire dit « dernière instruction de ce module » (`main.ts` importe ensuite `jeu/remise`).
+- `test/chargement.test.mjs` : cas de l'erreur étrangère (rouge sur l'ancien script de garde).

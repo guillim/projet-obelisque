@@ -152,6 +152,6 @@ if (TEST) {
   // une construction différée ou une texture en échec n'empêche pas le départ (erreur notée, préchauffage fait avec ce qui existe)
   void (FIGE ? new Promise<void>(() => {}) : Promise.all([world.ready, people.ready]).catch(e => console.error(e))).then(chauffer);
 }
-// T94 : tout est branché, l'écran de chargement s'efface sur l'accueil (dernière instruction du montage : une erreur avant elle laisse
-// le message d'échec de la page s'afficher)
+// T94 : tout est branché, l'écran de chargement s'efface sur l'accueil. Dernière instruction de ce module : une erreur avant elle
+// laisse le message d'échec de la page s'afficher (main.ts n'importe ensuite que jeu/remise, crochet du banc de test)
 monteFini();
