@@ -246,7 +246,7 @@ function longue(graine: number, escalade: boolean) {
 // puis avec T117 : l'emprise des pavillons est tournée comme leur maillage (avec l'emprise droite, les anciennes reviennent)
 // et avec T114 (B125 : meneur et suiveur quittent la chaussée). T132 : relevées une fois les lots de la nuit réunis ; fusion par
 // fusion, seuls T123, T129, T114 et T117 les déplacent.
-const TRACES = ['6af4133b', '2c82d7ff', '6da0b957'];
+const TRACES = ['6af4133b', '1b65f121', '81c0d30b'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);
