@@ -1,8 +1,9 @@
 // Soleil de la scène (T36) : ce que le décor, les voitures, les personnes et les chantiers partagent, sans dépendre de scene.ts.
 
-/** Lumière du jour (T91) : soleil plus fort et plus chaud, appoint du ciel plus faible et plus froid qu'en T36 (`T36` : les valeurs
- *  auxquelles le feuillage, la foule et la nuit avaient été réglés ; le feuillage et la nuit s'y rapportent encore). */
-export const JOUR = { soleil: 0xffe6be, soleilI: 3.5, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.42, env: 0.5 };
+/** Lumière du jour (T91) : soleil plus fort, de la même teinte qu'en T36 (plus chaud, #ffe6be, il orangeait les peaux et les
+ *  chemises blanches au soleil : revue du 23 déc.), appoint du ciel plus faible et plus froid (`T36` : les valeurs auxquelles le
+ *  feuillage, la foule et la nuit avaient été réglés ; ils s'y rapportent encore). */
+export const JOUR = { soleil: 0xffe9c8, soleilI: 3.5, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.42, env: 0.5 };
 export const T36 = { soleil: 0xffe9c8, soleilI: 2.7, ciel: 0xd0dcf2, sol: 0xa8946e, hemiI: 0.5, env: 0.6 };
 /** Couleur sRGB (0xrrggbb) en linéaire. */
 export const lineaire = (hex: number): [number, number, number] => [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(v => { const c = v / 255;
@@ -12,12 +13,17 @@ export const rapportT36 = (k: 'soleil' | 'ciel' | 'sol'): [number, number, numbe
   const i = k === 'soleil' ? JOUR.soleilI / T36.soleilI : JOUR.hemiI / T36.hemiI; return a.map((v, c) => v * i / b[c]) as [number, number, number]; };
 
 /** Étalonnage (T37, T91), sans passe plein écran : dans la fonction de tons de chaque matériau, la courbe Neutre de Three.js,
- *  puis du contraste (la couleur × sa racine, dosée par `contraste` : 1 = exposant 1,5, les ombres foncent, les hautes lumières
- *  gardent leur modelé, rien n'écrête puisque 1 reste 1) et une teinte froide dans les ombres, chaude dans les lumières.
- *  `expo` compense : le gris moyen retrouve son niveau, le soleil monte. La nuit du passage a son propre dosage
- *  (`contrasteNuit`, sans teinte) : le shader la reconnaît à l'exposition, seul uniforme commun à tous les matériaux
- *  (nuit : `expoNuit`, sous 0,5 ; la courbe passe du dosage de nuit à celui du jour entre 0,5 et 1). */
-export const TONS = { expo: 1.6, expoNuit: 0.4536, contraste: 1, contrasteNuit: 0.1, froid: [0.9, 0.98, 1.1], chaud: [1, 0.972, 0.925], plein: 0.4 };
+ *  puis du contraste et une teinte froide dans les ombres, à peine chaude dans les lumières.
+ *  Contraste : la couleur × un facteur tiré de sa luminance (un seul nombre pour les trois canaux : la teinte ne bouge pas ;
+ *  canal par canal, l'exposant 1,5 orangeait les peaux et les chemises au soleil). Le facteur est la racine de la luminance
+ *  au-dessus de `genou` (exposant 1,5 : le soleil monte, les hautes lumières gardent leur modelé, 1 reste 1 : rien n'écrête) ;
+ *  en dessous il a un pied : il ne descend pas sous la racine de `pied` (0,45), les ombres sont comprimées, jamais écrasées
+ *  (sans pied, un visage à peau foncée à contre-jour tombait de 26 à 9 sur 255 : revue du 23 déc.).
+ *  `expo` compense : le gris moyen retrouve son niveau. La nuit du passage a son propre dosage (`contrasteNuit`, sans
+ *  teinte) : le shader la reconnaît à l'exposition, seul uniforme commun à tous les matériaux (nuit : `expoNuit`, sous 0,5 ;
+ *  la courbe passe du dosage de nuit à celui du jour entre 0,5 et 1). */
+export const TONS = { expo: 1.6, expoNuit: 0.4536, contraste: 1, contrasteNuit: 0.1, pied: 0.2, genou: 0.3, froid: [0.9, 0.98, 1.1], chaud: [1, 0.99, 0.97], plein: 0.4 };
+const LUMA = [0.3, 0.59, 0.11];
 const NEUTRE = (c: number[], expo: number): number[] => {
   let v = c.map(x => x * expo); const x = Math.min(...v), d = 1 - 0.76;
   v = v.map(q => q - (x < 0.08 ? x - 6.25 * x * x : 0.04)); const pic = Math.max(...v); if (pic < 0.76) return v;
@@ -27,8 +33,9 @@ const NEUTRE = (c: number[], expo: number): number[] => {
  *  les couleurs posées sans passer par elle (horizon peint, taches d'ombre) et pour les tests. */
 export function tons(c: number[], expo = TONS.expo): number[] {
   const n = NEUTRE(c, expo).map(v => Math.max(v, 0)), j = Math.min(1, Math.max(0, expo * 2 - 1)), k = TONS.contrasteNuit + (TONS.contraste - TONS.contrasteNuit) * j;
-  const o = n.map(v => v * (1 - k + k * Math.sqrt(v))), l = 0.3 * o[0] + 0.59 * o[1] + 0.11 * o[2], t = Math.min(1, Math.max(0, l / TONS.plein));
-  return o.map((v, i) => v * (1 - j + j * (TONS.froid[i] + (TONS.chaud[i] - TONS.froid[i]) * t)));
+  const l = n[0] * LUMA[0] + n[1] * LUMA[1] + n[2] * LUMA[2], q = Math.max(1 - l / TONS.genou, 0), f = 1 - k + k * Math.sqrt(l + TONS.pied * q * q);
+  const t = Math.min(1, Math.max(0, l * f / TONS.plein));
+  return n.map((v, i) => v * f * (1 - j + j * (TONS.froid[i] + (TONS.chaud[i] - TONS.froid[i]) * t)));
 }
 /** Linéaire de l'écran → valeur sRGB (0 à 1). */
 export const srgb = (v: number): number => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.min(v, 1) ** (1 / 2.4) - 0.055;
@@ -38,9 +45,10 @@ export function glslTons(): string {
   return `vec3 CustomToneMapping( vec3 color ) {
 	vec3 c = max( NeutralToneMapping( color ), vec3( 0.0 ) );
 	float j = clamp( toneMappingExposure * 2.0 - 1.0, 0.0, 1.0 );
-	c *= mix( vec3( 1.0 ), sqrt( c ), mix( ${f(TONS.contrasteNuit)}, ${f(TONS.contraste)}, j ) );
-	float t = clamp( dot( c, vec3( 0.3, 0.59, 0.11 ) ) * ${f(1 / TONS.plein)}, 0.0, 1.0 );
-	return c * mix( vec3( 1.0 ), mix( ${v3(TONS.froid)}, ${v3(TONS.chaud)}, t ), j );
+	float l = dot( c, ${v3(LUMA)} ), q = max( 1.0 - l * ${f(1 / TONS.genou)}, 0.0 );
+	float f = mix( 1.0, sqrt( l + ${f(TONS.pied)} * q * q ), mix( ${f(TONS.contrasteNuit)}, ${f(TONS.contraste)}, j ) );
+	float t = clamp( l * f * ${f(1 / TONS.plein)}, 0.0, 1.0 );
+	return c * ( f * mix( vec3( 1.0 ), mix( ${v3(TONS.froid)}, ${v3(TONS.chaud)}, t ), j ) );
 }`;
 }
 
@@ -64,9 +72,12 @@ export const OMBRE_SOL = { value: [...OMBRE_JOUR] };
  *  plus sombres, passent de 22 à 6 avec la même teinte. */
 export const GRANIT_ROUGE_MOINS_BLEU = 15;
 export const GRANIT_MESURE = { nu: 37, par01: 25 };
-export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(0, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1);
+export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(-0.15, Math.min(0.15, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1));
   return [1 - t, 1, 1 + t]; };
 export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU), SOL_SOLEIL = { value: [...SOL_SOLEIL_JOUR] };
+/** Part gardée du reflet du soleil sur le sol, de jour (T91 : entier, avec le soleil et l'exposition de T91, il devenait une nappe
+ *  beige de 30 m vers le soleil) ; 1 la nuit, où la lune garde son reflet d'avant. Uniforme partagé, posé par `basculerNuit`. */
+export const REFLET_SOL_JOUR = 0.6, SOL_REFLET = { value: REFLET_SOL_JOUR };
 /** Ombres cuites sur les façades (T84). Un mur qui regarde le sud (palais nord) reçoit l'ombre de ce qui le précède de `d` m
  *  décalée de `est` × d vers l'est et de `bas` × d vers le bas : même soleil que `SH`. */
 export const OMBRE_FACADE = { est: SH.dx / SH.dy, bas: 1 / (SH.k * SH.dy) };
@@ -86,6 +97,7 @@ export const NL_SUD = Math.cos(Math.atan(1 / SH.k)) * SH.dy / Math.hypot(SH.dx, 
 export const ombreUniquePars = (modele: 'Lambert' | 'Physical'): string => `
 uniform vec3 solOmbre;
 uniform vec3 solSoleil;
+uniform float solReflet;
 float solCuit = 1.0, solReste = 1.0;
 #if NUM_DIR_LIGHTS > 0
 void RE_Direct_Sol( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ${modele}Material material, inout ReflectedLight reflectedLight ) {

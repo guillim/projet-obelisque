@@ -5,7 +5,7 @@ import { NB } from './squelette';
 import { planeTexture } from '../ycc';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
-import { SH } from '../soleil';
+import { SH, T36 } from '../soleil';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
 // (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).
@@ -79,11 +79,11 @@ export function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: 
 
 // Lumière de la scène suivie par les matériaux qui la calculent eux-mêmes (foules, liseré des modèles du paquet) : valeurs
 // partagées, relues à chaque image (le passage secret change les lumières sans recompiler). env : lumière d'ambiance du ciel
-// rapportée à celle du jour (scene.environmentIntensity, premier relevé au chargement, de jour).
+// rapportée à celle du jour de T36 (0,6 : `ENV_AMB` et les gains de la foule y ont été réglés ; T91 l'a baissée à 0,5, la foule suit).
 export const LUM = { uSky: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uEnv: { value: 1 }, uCielBord: { value: new THREE.Vector4(0.5, 0.6, 0.8, 0.5) } };
 let lampes: { h?: THREE.HemisphereLight; d?: THREE.DirectionalLight; env: number } | null = null;
 export function suivreLumiere(scene: THREE.Scene): void {
-  if (!lampes?.h || !lampes.d) { lampes = { env: scene.environmentIntensity || 1 }; scene.traverse(o => { if (o instanceof THREE.HemisphereLight) lampes!.h = o; else if (o instanceof THREE.DirectionalLight) lampes!.d = o; }); }
+  if (!lampes?.h || !lampes.d) { lampes = { env: T36.env }; scene.traverse(o => { if (o instanceof THREE.HemisphereLight) lampes!.h = o; else if (o instanceof THREE.DirectionalLight) lampes!.d = o; }); }
   const { h, d, env } = lampes;
   if (h) { LUM.uSky.value.copy(h.color).multiplyScalar(h.intensity); LUM.uGround.value.copy(h.groundColor).multiplyScalar(h.intensity); const s = LUM.uSky.value; LUM.uCielBord.value.set(s.r, s.g, s.b, LUM.uCielBord.value.w); }
   if (d) { LUM.uSun.value.copy(d.color).multiplyScalar(d.intensity); LUM.uSunDir.value.subVectors(d.position, d.target.position).normalize(); }

@@ -5,7 +5,7 @@ import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
-import { OMBRE_CUITE, OMBRE_SOL, ombreUniquePars, SOL_SOLEIL } from '../soleil';
+import { OMBRE_CUITE, OMBRE_SOL, ombreUniquePars, SOL_REFLET, SOL_SOLEIL } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,9 +14,6 @@ import type { Decor } from './contexte';
 
 /** (T81 étape 2, B173) Part de lumière rendue à l'ombre sur un sol sombre (luminance linéaire nulle ; rien à partir de 0,30). */
 const OMBRE_FONCE = 0.4;
-/** T91 : part gardée du reflet du soleil sur le sol. Avec le soleil, l'exposition et le contraste de T91, le reflet entier devenait
- *  une nappe beige de 30 m vers le soleil ; il prend aussi la teinte du granit (`solSoleil`). */
-const REFLET_SOL = 0.6;
 
 // Plan du sol (repère local : x, y de la simulation) percé de trous rectangulaires, avec les UV de PlaneGeometry.
 function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.BufferGeometry {
@@ -40,7 +37,7 @@ export function sols(d: Decor): void {
   groundMat.userData.soleil = SOL_SOLEIL;   // T91 : la teinte du granit au soleil, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET;
     sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
       .replace('#include <map_fragment>', `
 	// (T11, T81) carte : luminance et couverture d'ombre cuite ; groundC (demi-résolution) : les deux chrominances (ycc.ts)
@@ -90,7 +87,7 @@ export function sols(d: Decor): void {
 	// Étape 2 (B173) : sur un sol sombre (pavés, enrobé) le pied de la courbe de tons fonçait et bleuissait l'ombre plus que sur
 	// les dalles claires ; l'ombre y garde un peu plus de lumière (rien ne change au-dessus de 0,30 de luminance).
 	{ vec3 so = mix( solOmbre * ( 1.0 + ${OMBRE_FONCE.toFixed(2)} * clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / 0.30, 0.0, 1.0 ) ), solSoleil, solReste );
-	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solSoleil * ( solReste * ${REFLET_SOL.toFixed(2)} ); }`)
+	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solSoleil * ( solReste * solReflet ); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * 0.22 ), 0.18, 1.0 );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

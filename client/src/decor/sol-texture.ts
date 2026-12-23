@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, type Lane, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
-import { ombreNuages } from './nuages';
 import { SH } from '../soleil';
 import * as MOS from '@shared/mosaique';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
@@ -300,13 +299,6 @@ export function groundTextures(maxSize: number): Groundmaps {
           if (soleil && ia < 0) ia = i; else if (!soleil && ia >= 0) { if (i - 1 - ia > bj - bi) { bi = ia; bj = i - 1; } ia = -1; } }
         const ta = bi <= 0 ? t0 : t0 + (bi - 0.5) * dt, tb = bj >= n ? t1 : t0 + (bj + 0.5) * dt;
         portees.push(bj >= bi && tb - ta >= 0.25 ? [ta, tb] : null); } }
-    // T91 : ombres de nuages (decor/nuages.ts), calculées à 1 m par case puis agrandies (leur bord est doux sur 4 à 6 m). Posées
-    // après le découpage des taches portées (un potelet sous un nuage garde sa tache, que le shader efface en proportion) et
-    // avant la copie des personnes, qui s'assombrissent donc avec le sol.
-    { const nw = Math.ceil(WORLD.halfW * 2), nh = Math.ceil(WORLD.halfH * 2), nc = document.createElement('canvas'); nc.width = nw; nc.height = nh;
-      const ng = nc.getContext('2d')!, id = ng.createImageData(nw, nh);
-      for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) id.data[(j * nw + i) * 4 + 3] = Math.round(255 * ombreNuages(-WORLD.halfW + i + 0.5, WORLD.halfH - j - 0.5));
-      ng.putImageData(id, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(nc, X(-WORLD.halfW), Y(WORLD.halfH), X(WORLD.halfW) - X(-WORLD.halfW), Y(-WORLD.halfH) - Y(WORLD.halfH)); nc.width = nc.height = 0; }
     // (T78) la couche à demi-résolution sert aussi de carte d'ombre aux personnes ; les ombres fines des candélabres (T81) n'y sont pas
     OMBRE_U.value.dispose(); OMBRE_U.value = ombreTexture(sc);
     for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) futs.push([x, y, 5.0, FUT_PETIT]);
