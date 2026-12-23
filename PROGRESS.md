@@ -3476,3 +3476,14 @@ Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toi
 ### Troisième relecture (23 déc.)
 
 Sous un vrai volant, une poussée lente gardait la personne au sol (le corps restait au pare-chocs, fauché à l'instant du relevé). Désormais une voiture qui a touché le corps depuis moins d'1 s (`pousse`) ne le fauche pas : elle freine au frein de la voiture (26 m/s²) pendant qu'elle touche, au sol comme au relevé et après. La mémoire d'1 s couvre le temps (0,8 s au plus) qu'il faut à une voiture arrêtée contre un corps qui se ramasse pour revenir à plus de 1,6 m/s. Aucun nouveau seuil de vitesse. Balayage (128 essais, accélérateur 0,1 à 1, 3 à 25 m, volant réel et visée parfaite, promeneur et moi) : debout 6,0 s au plus après le premier contact, poussé 12,6 m au plus, aucun choc par une voiture restée au contact, pas d'arrêt net (perte maximale 0,82 m/s par pas hors corps adossé au décor) ; 6 chocs par une voiture revenue de loin. Il échoue sur 6b9849ea (fauché au contact vers 3,5 s). Bornes de l'essai lent rétablies (5 s, 0,35 m). La voiture en roue libre à 8 m/s s'arrête désormais sur le corps au lieu de continuer.
+
+## T117 : formes solides et débris (B33, B34, B141), 23 déc.
+
+- Vérifié avant de coder : les trois lignes étaient encore vraies (boîte droite de 3,5 m ; `driftFlight` ne lisait que `SOLIDS` ; repos d'un débris testé, pas son trajet).
+- `StaticShape` : boîte avec `ca`, `sa` facultatifs. `walker.ts` exporte `crosses(sh, x0, y0, x1, y1)` (sans allocation), dont se sert `sightBlocked`.
+- Empreintes de `comportements.test.ts` relevées de nouveau : graine 0 (3 dernières sur 7) et graine 2 (2 dernières). Sans la rotation les 4 tests passent ; sans le vol bas elles changent encore : la cause est la rotation.
+- `balloon.test.ts` : la mesure d'empiètement lit maintenant le repère de la boîte (elle supposait des boîtes droites).
+- Tests nouveaux : `solides.test.ts` (12), `vol-bas.test.ts` (2). En retirant la rotation 4 échouent, le vol bas 3 (plus 1 pour les personnes entre piétons), le contrôle du trajet des débris 3.
+- Page : 2 876 146 octets (origin/main) -> 2 880 078 (+3 932). Appels de dessin et triangles : aucun maillage ajouté, non mesurés.
+- Une sonde navigateur (puce du Mac) : un choc de niveau 3 lance 200 éclats et 6 pièces, aucune erreur de page. Aucun test de rendu. Coût au choc du contrôle des trajets : non mesuré.
+- PR #15 (escalade) : `deStatic` de `shared/escalade.ts` construit les boîtes sans angle ; à la fusion, y passer `ca`, `sa` (sa `forme` a déjà `c`, `s`), et son test de place libre lit `hw`, `hh` droits.

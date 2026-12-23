@@ -1,7 +1,7 @@
 // T117 : boîtes tournées des pavillons (B33), vol bas au ballon contre voitures et personnes (B34), débris (B141).
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BAL_BODY, BAL_PUSH, BAL_REACH_Z, driftFlight, FLY_DOWN, makeFlight } from '@shared/balloon';
+import { BAL_BODY, BAL_PUSH, driftFlight, FLY_DOWN, makeFlight } from '@shared/balloon';
 import { addAmbient } from '@shared/ambiance';
 import { makeCrowd } from '@shared/concert';
 import { COINS, spawnPoint } from '@shared/proto';
@@ -127,9 +127,11 @@ describe('B34 : au ballon, sous 1,2 m, ni voiture ni personne ne se traverse', (
       expect(saut).toBeLessThan(0.12);
     }
   });
-  it('au-dessus d’une personne : il se pose à côté ; témoin : seul, il ne bouge guère', () => {
-    const { p, saut } = vole([], [[X + 0.1, Y]], X, Y);
-    expect(Math.hypot(p.st.x - X - 0.1, p.st.y - Y)).toBeGreaterThan(BAL_BODY - 0.05);
+  it('au-dessus d’une personne : il se pose à côté, sans saut', () => {
+    // témoin : seul, il se pose en ce point ; la personne est mise juste là
+    const seul = vole([], [], X, Y).p.st, x = seul.x + 0.1, y = seul.y;
+    const { p, saut } = vole([], [[x, y]], X, Y);
+    expect(Math.hypot(p.st.x - x, p.st.y - y)).toBeGreaterThan(BAL_BODY - 0.05);
     expect(saut).toBeLessThan(0.12);
   });
 });
