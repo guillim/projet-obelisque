@@ -24,7 +24,7 @@
 // voiture, une prise au sol, un ballon ou un câlin interrompt : le corps sort de tout obstacle et retombe (p.z).
 import * as det from './maths';
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
-import { PARKED, PARKED_R, PK, propNearest, pushFromProps, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type StaticShape } from './world';
+import { PARKED, PARKED_R, PK, propNearest, pushFromProps, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type SolidShape, type StaticShape } from './world';
 import { MIC, SINGER, STAGE } from './concert';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
 import { stepLunge } from './actor';
@@ -55,6 +55,8 @@ export type Classe = 'dessus' | 'fin' | 'non';
 export const CLASSES: Record<string, Classe> = {
   scene: 'dessus', bloc: 'dessus', voiture: 'dessus',
   balustrade: 'fin', heras: 'fin', bin: 'fin', rack: 'fin', scooter: 'fin', mobilier: 'fin',
+  // T64d : le cube de la nuit, dont chaque boîte porte sa hauteur (shared/cube.ts)
+  cube: 'dessus',
 };
 // Hauteurs d'après les maillages, là où elles diffèrent de STATIC_Z (le plancher du vol au ballon)
 const HAUT: Record<string, number> = { scene: STAGE.z, balustrade: 1.08 };
@@ -116,7 +118,7 @@ function formesFixes(): Forme[] {
   fixesN = STATICS.length; fixes = [];
   for (const o of STATICS) {
     if (o.tag === 'garee') continue;
-    fixes.push(deStatic(o, HAUT[o.tag] ?? staticZ(o), CLASSES[o.tag] ?? 'non'));
+    fixes.push(deStatic(o, HAUT[o.tag] ?? (o as Partial<SolidShape>).z ?? staticZ(o), CLASSES[o.tag] ?? 'non'));
   }
   for (const o of STATICS_UP) fixes.push(deStatic(o, o.z, 'non'));
   // Sur le plateau : la chanteuse et son pied de micro
