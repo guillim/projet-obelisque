@@ -8,7 +8,7 @@ const CELL = 128, COLS = 4, ROWS = 3, MAX = 48;
 /** Émoticônes sur l'anneau de la roue : les huit premières gardent leur place, les suivantes (selfie, T129) se rangent à côté. */
 const ANNEAU = 8;
 
-// --- Atlas : 4 × 2 cases de 128 px, chaque émoji dans une bulle blanche ---
+// --- Atlas : 4 × 3 cases de 128 px (neuf émoji depuis T129), chaque émoji dans une bulle blanche ---
 function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }

@@ -110,12 +110,14 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 }
 
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
-// (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit ;
-// les trois relevées exprès le 23 déc. pour T129 : le quai devient un lieu à regarder et à photographier, les tirages du promeneur du trottoir sud décalent la suite commune)
+// (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit)
+// T125 (revue, 23 déc.) : empreintes des graines 0 et 2 refaites exprès, le vendeur de crêpes s'arrête et se tourne vers le client avant de servir.
+// T129 (23 déc.) : les trois graines refaites exprès par-dessus, dès la première empreinte (10 s) : le côté du fleuve devient un lieu à regarder et à
+// photographier (les tirages du promeneur du trottoir sud décalent la suite commune), et le promeneur 24 vit sur la moitié ouest de ce trottoir.
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['45ce0650', '3c646742', 'f368c34d', '11e65ecc', '756c080c', '7049fe29', 'b72ad2c8'],
-  1: ['373d3233', 'ab9d5d40', '7150099b', '05b21d93', 'd5e0e0c5', 'c8a90fa1', '87ee7261'],
-  2: ['3dcae15a', '100bff09', 'c13141b3', '119e0a26', '07ec3dc7', 'a4302672', '3cdd0df7'],
+  0: ['ab8e25fb', '81f143bb', '67a12b92', '9763e432', '24ee538e', 'f3835be7', '0bf1c149'],
+  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '96efe08e', '059d075b', '50fe0eaa', 'baba365e'],
+  2: ['a3b8c30a', 'f496042f', '6ff2be37', 'a0c0a1eb', '77f81778', 'a453931a', '51548843'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

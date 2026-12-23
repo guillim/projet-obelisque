@@ -124,6 +124,26 @@ describe('téléphone en main : la pose (T125, B4)', () => {
   });
 });
 
+// Revue de T125 : un coup de poing donné téléphone sorti arrivait à 1,1 à 4,3 cm de sa place au contact (0,2 s).
+describe('téléphone en main : un coup de poing arrive à sa place', () => {
+  it('au contact (0,2 s), la main qui frappe est à moins de 1 cm de celle du même coup sans téléphone', () => {
+    const J = b.J; let pire = 0;
+    for (const hz of [120, 60]) for (const pf of [0, 4, 7]) {
+      const m = marcheur(b, pf % 8, pf, hz), main = (avant: Partial<Pose>) => {
+        for (let k = 0; k < 3 * hz; k++) m.pas('', 1, 0, 4, { ...avant, maintien: 10 });
+        for (let k = 0; k < Math.round(0.2 * hz); k++) m.pas('', 1, 0, 4, { ...avant, maintien: 10, act: ACT_JAB, actT: (k + 1) / hz });
+        const r = [MG, MD].map(q => [J[q * 3] - J[0], J[q * 3 + 1] - J[1], J[q * 3 + 2] - J[2]]);
+        for (let k = 0; k < 2 * hz; k++) m.pas('', 1, 0, 4, { maintien: 10 });
+        return r;
+      };
+      const sans = main({}), avec = main({ tel: true });
+      // ce qui reste vient du raccord commun à tous les gestes coupés (raccord.ts), pas du téléphone
+      for (let q = 0; q < 2; q++) { const e = Math.hypot(avec[q][0] - sans[q][0], avec[q][1] - sans[q][1], avec[q][2] - sans[q][2]); pire = Math.max(pire, e); expect(e, `${hz} Hz profil ${pf} main ${q}`).toBeLessThan(0.01); }
+    }
+    if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T125_MESURE) console.log('contact pire', pire.toFixed(4));
+  });
+});
+
 // Demandé à la reprise de T125 : la main contre la poitrine sur les profils larges. Sur les dix profils, le poignet droit (os) par
 // rapport à l'avant de la poitrine du gabarit de calin.ts (`xf`, mesuré sur le maillage au repos de chaque modèle), à l'arrêt et en marchant ;
 // le tronc posé recule ou avance avec le maintien, donc poignet et poitrine sont pris par rapport à l'os du haut du dos (spine_03).

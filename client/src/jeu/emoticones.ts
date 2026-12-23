@@ -1,7 +1,7 @@
 // Émoticônes (T23) : bulles au-dessus des têtes, réactions des promeneurs, relais réseau.
 import { free } from '@shared/actor';
 import { buildEmotes, initEmoteWheel } from '../emotes';
-import { emoteAllowed, emoteId, npcEmote, selfieBoitier, selfieEtape, EMOTE_MS, EMOTE_NEAR, EV_HUGGED, EV_SAW, E_SELFIE } from '@shared/emote';
+import { emoteAllowed, emoteId, npcEmote, selfieBoitier, selfieEtape, EMOTE_MS, EMOTE_NEAR, EV_HUGGED, EV_SAW, E_SELFIE, SELFIE_BAISSE, SELFIE_LEVE, SELFIE_RANGE } from '@shared/emote';
 import type { Pose } from '../people';
 import { net, sendEmote } from '../net';
 import { camera, cars, meBody, PED_N, peds, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, walker } from './monde';
@@ -15,15 +15,26 @@ import { remotes } from './reseau';
 export const emo = buildEmotes(scene), myEmo = { last: -1e9 }, npcEmo = new Map<number, number>(), emoRng = { r: 4242 };
 // Geste du corps qui accompagne l'émoticône (T119, B28) : qui montre quoi et depuis quand, pour le joueur, les autres joueurs et les
 // promeneurs pareil ; lu par poseEmote à chaque image, le geste lui-même est une couche de pose (personnages/emote.ts).
-const gesteDe = new Map<number, { e: number; t: number; coupe: boolean }>();
+const gesteDe = new Map<number, { e: number; t: number; coupe: boolean; vu: number; haut: number; hT: number }>();
 // Les gestes finis sont retirés à chaque nouvelle émoticône : la table ne garde jamais plus que les gestes en cours (joueurs partis compris).
 function montre(key: number, e: number): void {
   for (const [k, v] of gesteDe) if (nowMs - v.t >= EMOTE_MS) gesteDe.delete(k);
-  emo.show(key, e, nowMs); const g = gesteDe.get(key); if (g) { g.e = e; g.t = nowMs; g.coupe = false; } else gesteDe.set(key, { e, t: nowMs, coupe: false });
+  emo.show(key, e, nowMs); const g = gesteDe.get(key); if (g) { g.e = e; g.t = g.vu = nowMs; g.coupe = false; } else gesteDe.set(key, { e, t: nowMs, coupe: false, vu: nowMs, haut: 0, hT: nowMs });
 }
 /** Emplacements de rendu dont la main droite tient le téléphone d'un selfie d'émoticône à cette image (T129) : remplie par poseEmote,
  *  lue puis vidée par le rendu, qui la donne à crepes.ts (le boîtier des selfies des promeneurs, même maillage). */
 export const mainsSelfie: number[] = [];
+const SELFIE_ABSENT_MS = 250;
+/** La bulle du selfie monte de BULLE_HAUT m pendant que le bras est levé : posée sur la tête, elle cachait la main et le téléphone. */
+const BULLE_HAUT = 0.4;
+const lisse = (a: number, b: number, x: number) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+/** Hauteur ajoutée à la bulle de `k` (m) : nulle sans selfie, montée et descente avec le bras, sans saut quand le geste est coupé. */
+export function bulleHaut(k: number): number {
+  const g = gesteDe.get(k); if (!g || g.e !== E_SELFIE) return 0;
+  const t = (nowMs - g.t) / 1000, cible = g.coupe ? 0 : lisse(SELFIE_LEVE - 0.1, SELFIE_LEVE + 0.4, t) * (1 - lisse(SELFIE_BAISSE, SELFIE_RANGE + 0.15, t));
+  const dt = Math.max(0, Math.min(0.1, (nowMs - g.hT) / 1000)); g.hT = nowMs; g.haut += (cible - g.haut) * (1 - Math.exp(-dt * 9));
+  return g.haut * BULLE_HAUT;
+}
 /** Le corps est-il pris par autre chose que le selfie ? Alors le geste s'arrête pour de bon (la bulle reste) : coup donné ou reçu,
  *  chute, ballon, câlin, escalade, batte ou crêpe dans la main droite, boucle du concert, course. */
 export function selfiePris(p: Partial<Pose>): boolean {
@@ -35,8 +46,10 @@ export function selfiePris(p: Partial<Pose>): boolean {
 export function poseEmote<T extends Partial<Pose>>(key: number, slot: number, p: T): T {
   const g = gesteDe.get(key); if (!g || nowMs - g.t >= EMOTE_MS) return p;
   const t = (nowMs - g.t) / 1000; p.emo = g.e; p.emoT = t;
+  // corps pas posé depuis plus d'un quart de seconde (monté en voiture, caché, hors champ) : le selfie ne reprend pas à la sortie
+  const absent = nowMs - g.vu > SELFIE_ABSENT_MS; g.vu = nowMs;
   if (g.e === E_SELFIE && !g.coupe && !p.selfie) {
-    if (selfiePris(p)) g.coupe = true;
+    if (absent || selfiePris(p)) g.coupe = true;
     else { p.selfie = selfieEtape(t); if (selfieBoitier(t)) mainsSelfie.push(slot); }
   }
   return p;
@@ -45,12 +58,14 @@ const emoRnd = () => { emoRng.r = (emoRng.r * 1664525 + 1013904223) >>> 0; retur
 const emoLater: { at: number; key: number; e: number }[] = [];
 // Pointe de la bulle : posée sur le haut de la tête de son propriétaire (taille de son profil), plus bas quand la personne est au sol
 const headY = (slot: number, z: number, tilt: number) => { const H = people.height(slot); return H + z - Math.min(1, tilt / 1.5) * (H - 0.45); };
-function emotePos(k: number): [number, number, number] | null {
+function emotePosTete(k: number): [number, number, number] | null {
   if (k === net.id) { if (mode === 'car') { const s = cars[driving].s; return [s.x, s.y, 1.9]; } return [walker.x, walker.y, headY(SLOT_ME, meBody.z + meBody.fly.alt, meBody.tilt)]; }
   const pi = pedOfHug(k); if (pi >= 0) return shown(pi) ? [peds[pi].st.x, peds[pi].st.y, headY(SLOT_PED + pi, peds[pi].z + peds[pi].fly.alt, peds[pi].tilt)] : null;
   const r = remotes.find(q => q.id === k); if (!r) return null;
   return [r.x, r.y, r.m === 1 ? 2.45 : r.fy + (r.tilt > 0.3 ? headY(remoteVisuals.get(k)?.slot ?? SLOT_ME, r.z, r.tilt) : r.z + 2.45)];   // debout : juste au-dessus de son nom
 }
+// la bulle d'un selfie se pose plus haut, au-dessus de la main levée et du téléphone (T129)
+function emotePos(k: number): [number, number, number] | null { const p = emotePosTete(k); if (p) p[2] += bulleHaut(k); return p; }
 // Un personnage non joueur répond après un court délai : toujours à un geste reçu (câlin, coup, plaquage), au plus toutes les 4 s à un émoji vu de près
 function npcSay(key: number, e: number, delay: number, seen = false): void {
   if (e < 0 || (seen && nowMs - (npcEmo.get(key) ?? -1e9) < 4000)) return;

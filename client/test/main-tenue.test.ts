@@ -61,4 +61,24 @@ describe('le point tenu est dans la main dessinée', () => {
     }
     expect(vus.size).toBe(5);
   });
+  it('sur les cinq modèles du paquet : le téléphone reste à plus de 5 cm devant la poitrine, la bouchée amène le poignet sous la bouche', () => {
+    // mêmes mesures que telephone.test.ts et crepe-geste.test.ts, sur les corps du paquet (chargés par le test d'avant)
+    const J = b.J, DOS = B.spine_03, MES = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T125_MESURE;
+    for (let i = 0; i < 5; i++) {
+      const m = marcheur(b, i, i, 60), G = b.P.gabarit(i)!, g = G.g; expect(G.pf).toBeGreaterThanOrEqual(10);
+      const avant = (h: number) => { const t = Math.max(0, Math.min(1.2, (h - g[0]) / (g[4] - g[0]))); return Math.max(g[9], g[1] + (g[5] - g[1]) * t + g[2] + (g[6] - g[2]) * t); };
+      const r: number[] = [];
+      for (const v of [0, 1.4]) {
+        let min = 9; for (let k = 0; k < 240; k++) { m.pas('', 1, v, 4, v ? { tel: true } : { tel: true, maintien: 10 }); if (k >= 150) min = Math.min(min, J[B.hand_r * 3] - J[DOS * 3] + G.R[DOS * 3] - avant(J[B.hand_r * 3 + 1] - J[DOS * 3 + 1] + G.R[DOS * 3 + 1])); }
+        r.push(min); if (!MES) expect(min, `modèle ${G.pf - 10} à ${v} m/s`).toBeGreaterThan(0.05);
+      }
+      for (let k = 0; k < 120; k++) m.pas('', 1, 0, 4, { maintien: 10 });
+      // bouchée : sur 9 s crêpe en main, le poignet au plus près de l'os de la tête, et alors devant et sous lui
+      let d = 9, dx = 0, dy = 0;
+      for (let k = 0; k < 540; k++) { m.pas('', 1, 0, 4, { hold: true, maintien: 10 }); const x = J[B.hand_r * 3] - J[B.head * 3], y = J[B.hand_r * 3 + 1] - J[B.head * 3 + 1], e = Math.hypot(x, y, J[B.hand_r * 3 + 2] - J[B.head * 3 + 2]); if (e < d) { d = e; dx = x; dy = y; } }
+      if (MES) console.log('paquet', G.pf - 10, 'tel arrêt', r[0].toFixed(3), 'marche', r[1].toFixed(3), 'bouchée d', d.toFixed(3), 'avant', dx.toFixed(3), 'sous', dy.toFixed(3));
+      else { expect(dx, `modèle ${G.pf - 10}`).toBeGreaterThan(0.05); expect(dx).toBeLessThan(0.24); expect(dy).toBeLessThan(-0.2); expect(dy).toBeGreaterThan(-0.36); }
+      for (let k = 0; k < 120; k++) m.pas('', 1, 0, 4, { maintien: 10 });
+    }
+  });
 });

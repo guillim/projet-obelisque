@@ -82,6 +82,19 @@ describe('pose du selfie du joueur (T129, B120)', () => {
   it('coupé par une chute : pas plus de saut que la même chute sans selfie', () => cas(c => {
     expect(S['selfie puis chute' + c].mains, c).toBeLessThan(S['chute' + c].mains * 1.15 + 0.002);
   }));
+  it('pose fraîche (revue T129) : cachée 2 s bras levé puis posée sans selfie, la main est en bas dès la première image ; posée une fois par seconde, le bras est levé', () => {
+    const P = b.P, J = b.J, i = 1; P.hide(i); P.look(i, 0, 0x808080);
+    let t = 9000; const pose = (q: Partial<Pose>) => { P.probe(i); P.pose(i, { x: 3, y: 0, h: 0, phase: 0, speed: 0, maintien: 10, ...q }, t); return J[MD * 3 + 1] - J[1]; };
+    let y = 0; for (let k = 0; k < 120; k++) { t += 1 / 60; y = pose({}); } const repos = y;
+    for (let k = 0; k < 120; k++) { t += 1 / 60; y = pose({ selfie: 2 }); } const leve = y;
+    expect(leve - repos).toBeGreaterThan(0.6);
+    // montée en voiture bras levé (people.hide), le selfie est fini quand elle reparaît
+    P.hide(i); t += 2; expect(Math.abs(pose({}) - repos)).toBeLessThan(0.02);
+    for (let k = 0; k < 30; k++) { t += 1 / 60; expect(Math.abs(pose({}) - repos), `image ${k}`).toBeLessThan(0.02); }
+    // une pose par seconde (le pas de plusieurs tests de rendu) : le bras demandé levé l'est dès la première
+    for (let k = 0; k < 3; k++) { t += 1; expect(pose({ selfie: 2 }) - repos, `pose ${k}`).toBeGreaterThan(0.6); }
+    t += 1; expect(Math.abs(pose({}) - repos)).toBeLessThan(0.02);
+  });
   it('en marchant : le bras se lève aussi, les pieds sont ceux de la marche', () => cas((c, hz) => {
     const r = S['marche selfie' + c], m = S['marche' + c], k = Math.round(1.5 * hz);
     expect(r.haut[k] - Math.max(...m.haut), c).toBeGreaterThan(0.45);

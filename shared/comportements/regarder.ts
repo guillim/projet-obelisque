@@ -10,8 +10,9 @@ import { drop } from './trottoir';
 export const K_LOOK = 2;
 /** Lieux regardés : monuments (point de repère et rayon de recul) ; le concert est traité à part. */
 export const SIGHTS = STATICS.filter(s => s.tag === 'obelisk' || s.tag === 'fountain' || s.tag === 'pavilion').map(s => ({ x: s.x, y: s.y, r: (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 2.2 }));
-/** Le quai, face à la Seine (T129, B120) : ici le « monument » est le fleuve. Des centres à QUAI_D m au-delà de la limite sud, de part
- *  et d'autre du pont : depuis le trottoir sud on vient au parapet regarder l'eau, ou s'y prendre en photo dos à elle (selfie.ts). */
+/** Le côté du fleuve (T129, B120) : ici le « monument » est la Seine. Des centres à QUAI_D m au-delà de la limite sud, de part et
+ *  d'autre du pont : depuis le trottoir sud on s'arrête tourné vers l'eau, ou on s'y prend en photo dos à elle (selfie.ts). On reste
+ *  sur le trottoir : le parapet dessiné est 10 m au-delà de la limite jouable, derrière la promenade du quai. */
 export const QUAI_D = 12, QUAI = [-88, -66, -44, 44, 66, 88].map(x => ({ x, y: -(WORLD.halfH + QUAI_D), r: QUAI_D + 0.8 }));
 const VUES = [SIGHTS, QUAI];
 
