@@ -3411,6 +3411,8 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - **`cap.ts`.** `Pose.grimpe` dans `geste`. Geste commencé à 2,5 rad du cap, trois profils : le corps dessiné à plus de 0,3 rad du cap pendant 8 images au lieu de 15 ; mains sur la borne 9 à 10 images au lieu de 10 à 11 ; plus grand déplacement par image 0,119 à 0,125 m contre 0,117 à 0,125.
 - **Traces figées.** Seules les trois empreintes de la longue simulation de `grimpe.test.ts` sont réenregistrées (obélisque, voitures, durée des sauts) ; les empreintes dorées de `comportements.test.ts` n'ont pas bougé.
 - **Regardé** (page instrumentée, 844 × 390, caméra du jeu et de côté, un corps intégré et un du paquet) : borne en courant, au pas, de biais ; toit ; saut du toit ; 0 erreur de page. Le saute-mouton se lit, raide : jambes très écartées, buste couché jusqu'au lâcher. Premières planches fausses : le crochet de la sonde ne faisait pas avancer l'horloge du rendu (corps figé), corrigé dans la sonde.
+- **Page.** 2896878 → 2898598 octets (+1720), même construction sur d54a605 puis 74d20c4 ; 2902309 après la fusion de `main` (T98).
+- **Fusion de `main` (T98, contacts).** `pas.ts` : `annoncerGrimpe()` puis `stepContacts()` ; `contacts.test.ts` remplace `jeu/escalade` par un bouchon (escalade coupée), comme il le fait des autres domaines. Non essayé : un contact de T98 (voiture poussée, corps au sol) sur quelqu'un debout sur une voiture ou en plein geste.
 - **Non lancés :** suites navigateur, `multi`, temps d'image ; rien sur iPhone.
 
 ## T95 — retouches de la revue (23 déc., branche `t95-retouches` depuis `lot-lumiere` 0f8d86d, builder-visual)
