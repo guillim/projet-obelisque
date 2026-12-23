@@ -3,11 +3,11 @@
 // Deux appels de dessin, aucun programme nouveau, aucune texture : le corps (cellules de verre sombre à cadre en biseau, couleurs
 // de sommets sur `vcSmooth`, en maillage instancié à un exemplaire comme les pièces du festival) et la lumière (matière additive
 // de la lueur de la porte) : un liseré dans chaque joint entre cellules avec son halo sur le verre, les douze arêtes du cube en
-// faisceaux, qui referment sa silhouette là où les escaliers l'entament, et la lueur au sol. Seules les couleurs de la lumière
+// faisceaux, qui referment sa silhouette là où l'escalier l'entame (toute la face sud, en gradins), et la lueur au sol. Seules les couleurs de la lumière
 // changent d'une image à l'autre : un tableau réécrit, rien d'alloué.
 import * as THREE from 'three';
 import { groundAt } from '@shared/world';
-import { CUBE, CUBE_DEMI, CUBE_H, cubePose, lumiereCube, NIVEAUX, onde, poserCube, type Onde } from '@shared/cube';
+import { CUBE, CUBE_COTE, CUBE_DEMI, CUBE_H, cubePose, ESC_FOND, ESCALIER, lumiereCube, marcheAllumee, onde, poserCube, type Onde } from '@shared/cube';
 import { vcSmooth } from './outils';
 
 export interface CubeNuit { objets: THREE.Object3D[]; maj(t: number): void }
@@ -37,7 +37,6 @@ const LUEUR = 7, G_LUEUR = 0.24;                       // m : portée de la lueu
 /** Construction par petits morceaux (un `yield` entre deux) ; rien n'est ajouté à la scène. */
 export function* construireCube(): Generator<void, CubeNuit> {
   const n = CUBE.n, c = CUBE.c, D = CUBE_DEMI, g0 = groundAt(CUBE.x, CUBE.y);
-  const niv = (i: number, j: number) => (i < 0 || j < 0 || i >= n || j >= n ? 0 : NIVEAUX[j][i]);
   // repère du cube (u est, v nord, w haut) → scène
   const X = (p: V3) => CUBE.x + p[0], Y = (p: V3) => g0 + p[2], Z = (p: V3) => -(CUBE.y + p[1]);
   // --- corps ---
@@ -49,7 +48,7 @@ export function* construireCube(): Generator<void, CubeNuit> {
     for (const [p, col] of [[a, ca], [b, cb], [d, cd]] as [V3, V3][]) { cp.push(X(p), Y(p), Z(p)); cn.push(nn[0] / l, nn[2] / l, -nn[1] / l); cc.push(col[0], col[1], col[2]); }
   };
   // --- lumière ---
-  const lp: number[] = [], ln: number[] = [], li: number[] = [], ech: number[] = [], src: number[] = [], gain: number[] = [], blanc: number[] = [], vitres: number[] = [], phases: number[] = [0];
+  const lp: number[] = [], ln: number[] = [], li: number[] = [], ech: number[] = [], src: number[] = [], gain: number[] = [], blanc: number[] = [], vitres: number[] = [], phases: number[] = [0], deMarche: number[] = [0];
   const cles = new Map<string, number>();
   const echantillon = (p: V3) => { const k = `${Math.round(p[0] * 20)},${Math.round(p[1] * 20)},${Math.round(p[2] * 20)}`; let s = cles.get(k); if (s === undefined) { s = ech.length / 3; ech.push(p[0], p[1], p[2]); cles.set(k, s); } return s; };
   // `vitre` : n° de la vitre dont ce sommet suit le scintillement (0 : aucun)
@@ -60,36 +59,49 @@ export function* construireCube(): Generator<void, CubeNuit> {
     if (face || deux) li.push(a, b, d, a, d, e);
     if (!face || deux) li.push(a, d, b, a, e, d);
   };
-  // Une face de cellule : coin o, axes a et b dans le plan (longueur 1), normale vers l'extérieur ; (ci, cj, ck, f) : la cellule et sa face
-  // `marche` : le dessus d'une marche d'escalier, plus clair et tirant sur le blanc, pour qu'on lise l'escalier de loin
-  const face = (o: V3, a: V3, b: V3, nn: V3, ci: number, cj: number, ck: number, f: number, marche = false) => {
+  // Un panneau : coin o, axes a et b dans le plan (longueurs la et lb), normale vers l'extérieur ; f : sa face (graine du hasard).
+  // `marche` : n° de la marche (1 en bas) dont ce panneau fait partie, dessus ou contremarche ; ils suivent la lumière qui monte
+  // l'escalier, et les dessus sont plus clairs, tirant sur le blanc : l'escalier se lit de loin
+  const face = (o: V3, a: V3, b: V3, nn: V3, la: number, lb: number, f: number, marche = 0) => {
     const coin = (k: number, r: number, h: number): V3 => {
-      const sa = k === 0 || k === 3 ? r : c - r, sb = k < 2 ? r : c - r;
+      const sa = k === 0 || k === 3 ? r : la - r, sb = k < 2 ? r : lb - r;
       return plus(plus(plus(o, a, sa), b, sb), nn, h);
     };
-    const ton = 0.75 + 0.5 * hasard(ci, cj, ck, f), dessus = nn[2] > 0.5;
+    const ci = Math.round(o[0] * 5), cj = Math.round(o[1] * 5), ck = Math.round(o[2] * 5);
+    const ton = 0.75 + 0.5 * hasard(ci, cj, ck, f), dessus = nn[2] > 0.5, giron = marche > 0 && dessus;
     const vitre = (p: V3): V3 => { if (dessus) return [DESSUS[0] * ton, DESSUS[1] * ton, DESSUS[2] * ton]; const k = p[2] / CUBE_H; return [(VERRE_BAS[0] + (VERRE_HAUT[0] - VERRE_BAS[0]) * k) * ton, (VERRE_BAS[1] + (VERRE_HAUT[1] - VERRE_BAS[1]) * k) * ton, (VERRE_BAS[2] + (VERRE_HAUT[2] - VERRE_BAS[2]) * k) * ton]; };
     const q0 = [0, 1, 2, 3].map(k => coin(k, 0, 0)), q1 = [0, 1, 2, 3].map(k => coin(k, CADRE, -CREUX));
     for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; tri(q0[k], q0[m], q1[m], nn, GRAPHITE, GRAPHITE, vitre(q1[m])); tri(q0[k], q1[m], q1[k], nn, GRAPHITE, vitre(q1[m]), vitre(q1[k])); }
     tri(q1[0], q1[1], q1[2], nn, vitre(q1[0]), vitre(q1[1]), vitre(q1[2])); tri(q1[0], q1[2], q1[3], nn, vitre(q1[0]), vitre(q1[2]), vitre(q1[3]));
-    // lumière : liseré au bord (le joint), halo qui s'éteint vers le milieu de la vitre, et un fond très faible, propre à la cellule
+    // lumière : liseré au bord (le joint), halo qui s'éteint vers le milieu de la vitre, et un fond très faible, propre au panneau
     // le fond de chaque vitre a son niveau (quelques-unes vives, la plupart sombres) et respire à son rythme : une mosaïque, pas un fil de fer
-    const fond = marche ? 0.5 : 0.05 + 0.5 * hasard(cj, ck, ci, f + 7) ** 2, s = q0.map(echantillon), noVitre = phases.push(6.283 * hasard(ck, ci, f, cj + 3)) - 1;
+    const fond = giron ? 0.5 : marche ? 0.3 : 0.05 + 0.5 * hasard(cj, ck, ci, f + 7) ** 2, s = q0.map(echantillon), noVitre = phases.push(6.283 * hasard(ck, ci, f, cj + 3)) - 1;
+    deMarche.push(marche);
     const l0 = [0, 1, 2, 3].map(k => sommet(coin(k, 0, 0.015), nn, s[k], G_LISERE, BLANC_LISERE));
-    const l1 = [0, 1, 2, 3].map(k => sommet(coin(k, LISERE, 0.015), nn, s[k], marche ? 0.6 : G_HALO, marche ? 0.2 : 0.02));
-    const l2 = [0, 1, 2, 3].map(k => sommet(coin(k, HALO, 0.015), nn, s[k], fond, marche ? 0.16 : 0, marche ? 0 : noVitre));
+    const l1 = [0, 1, 2, 3].map(k => sommet(coin(k, LISERE, 0.015), nn, s[k], giron ? 0.6 : G_HALO, giron ? 0.2 : 0.02, giron ? noVitre : 0));
+    const l2 = [0, 1, 2, 3].map(k => sommet(coin(k, HALO, 0.015), nn, s[k], fond, giron ? 0.16 : 0, noVitre));
     for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; quad(l0[k], l0[m], l1[m], l1[k], coin(k, 0, 0), coin(m, 0, 0), coin(k, LISERE, 0), nn); quad(l1[k], l1[m], l2[m], l2[k], coin(k, 0, 0), coin(m, 0, 0), coin(k, LISERE, 0), nn); }
     quad(l2[0], l2[1], l2[2], l2[3], coin(0, 0, 0), coin(1, 0, 0), coin(3, 0, 0), nn);
   };
-  for (let j = 0; j < n; j++) {
+  const M = ESCALIER.marches, GIR = ESCALIER.giron, V0 = -D + ESC_FOND, fonds = Math.round((CUBE_COTE - ESC_FOND) / c);
+  // le sommet : le plat derrière l'escalier
+  for (let i = 0; i < n; i++) for (let j = 0; j < fonds; j++) face([i * c - D, V0 + j * c, CUBE_H], [1, 0, 0], [0, 1, 0], [0, 0, 1], c, c, 0);
+  yield;
+  // l'escalier, sur toute la largeur de la face sud : contremarches d'une cellule, marches d'une demi-cellule de giron
+  for (let k = 1; k <= M + 1; k++) {
     for (let i = 0; i < n; i++) {
-      const h = niv(i, j), u = i * c - D, v = j * c - D;
-      face([u, v, h * c], [1, 0, 0], [0, 1, 0], [0, 0, 1], i, j, h, 0, h < n);
-      for (let k = niv(i + 1, j); k < h; k++) face([u + c, v, k * c], [0, 1, 0], [0, 0, 1], [1, 0, 0], i, j, k, 1);
-      for (let k = niv(i - 1, j); k < h; k++) face([u, v, k * c], [0, 1, 0], [0, 0, 1], [-1, 0, 0], i, j, k, 2);
-      for (let k = niv(i, j + 1); k < h; k++) face([u, v + c, k * c], [1, 0, 0], [0, 0, 1], [0, 1, 0], i, j, k, 3);
-      for (let k = niv(i, j - 1); k < h; k++) face([u, v, k * c], [1, 0, 0], [0, 0, 1], [0, -1, 0], i, j, k, 4);
+      face([i * c - D, -D + (k - 1) * GIR, (k - 1) * c], [1, 0, 0], [0, 0, 1], [0, -1, 0], c, c, 4, k <= M ? k : 0);
+      if (k <= M) face([i * c - D, -D + (k - 1) * GIR, k * c], [1, 0, 0], [0, 1, 0], [0, 0, 1], c, GIR, 0, k);
     }
+    yield;
+  }
+  // le dos, puis les deux flancs : des cellules entières derrière l'escalier, des demi-cellules sous son profil
+  for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) face([i * c - D, D, k * c], [1, 0, 0], [0, 0, 1], [0, 1, 0], c, c, 3);
+  yield;
+  for (const sx of [-1, 1]) {
+    const nn: V3 = [sx, 0, 0], f = sx > 0 ? 1 : 2;
+    for (let k = 0; k < n; k++) for (let j = 0; j < fonds; j++) face([sx * D, V0 + j * c, k * c], [0, 1, 0], [0, 0, 1], nn, c, c, f);
+    for (let m = 1; m <= M; m++) for (let k = 0; k < m; k++) face([sx * D, -D + (m - 1) * GIR, k * c], [0, 1, 0], [0, 0, 1], nn, GIR, c, f);
     yield;
   }
   // Les douze arêtes du cube entier, en faisceaux : deux rubans croisés par tronçon, visibles des deux côtés
@@ -130,11 +142,13 @@ export function* construireCube(): Generator<void, CubeNuit> {
   lumiere.name = 'cube-lumiere'; lumiere.renderOrder = 2;
   yield;
   const E = new Float32Array(ech), S = new Uint16Array(src), G = new Float32Array(gain), B = new Float32Array(blanc), teintes = new Float32Array(E.length), on = {} as Onde;
-  const V = new Uint16Array(vitres), PH = new Float32Array(phases), souffle = new Float32Array(PH.length).fill(1);
+  const V = new Uint16Array(vitres), PH = new Float32Array(phases), MA = new Uint8Array(deMarche), souffle = new Float32Array(PH.length).fill(1), monte = new Float32Array(ESCALIER.marches + 1);
   const maj = (t: number) => {
     onde(Number.isNaN(musique) ? t : musique, on);
     for (let s = 0; s < E.length; s += 3) lumiereCube(E[s], E[s + 1], E[s + 2], on, 1, teintes, s);
-    for (let k = 1; k < PH.length; k++) souffle[k] = 0.62 + 0.38 * Math.sin(0.9 * on.t + PH[k]);
+    // l'invitation : une lumière monte l'escalier, une marche par temps
+    for (let k = 1; k < monte.length; k++) monte[k] = 0.45 + 0.9 * marcheAllumee(on.t, k);
+    for (let k = 1; k < PH.length; k++) souffle[k] = MA[k] ? monte[MA[k]] : 0.62 + 0.38 * Math.sin(0.9 * on.t + PH[k]);
     for (let v = 0; v < nv; v++) {
       const s = S[v] * 3, g = G[v] * souffle[V[v]], b = B[v] * on.eclat, o = v * 4;
       coul[o] = teintes[s] * g + b; coul[o + 1] = teintes[s + 1] * g + b; coul[o + 2] = teintes[s + 2] * g + b;

@@ -1,6 +1,6 @@
 // T64d — le cube arc-en-ciel : place, solides, escalade dans l'ordre du jeu (tickActor, stepEscalade, stepPied), horloge et lumière.
 import { afterEach, describe, expect, it } from 'vitest';
-import { AUCUN, DESCENDRE, GRIMPER, libreAuSol, makeGrimpe, PUSH_VIDE, stepEscalade, stepPied, type Entour, type Grimpe, type Pied } from '../../shared/escalade';
+import { AUCUN, DESCENDRE, GRIMPER, libreAuSol, makeGrimpe, stepEscalade, stepPied, type Entour, type Grimpe, type Pied } from '../../shared/escalade';
 import { makeBody, type Ped } from '../../shared/peds';
 import { tickActor } from '../../shared/actor';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '../../shared/walker';
@@ -15,7 +15,7 @@ import { flightFloor } from '../../shared/balloon';
 import { DEFAULT_CAR, makeCar, stepCar } from '../../shared/car';
 import { VUES } from '../src/jeu/banc-parcours';
 import * as det from '../../shared/maths';
-import { boitesCube, CHUTE, coup, CUBE, CUBE_DEMI, CUBE_H, cubePose, CYCLE, eclat, energie, hauteurCube, horsCube, instant, lumiereCube, MONTEE, NIVEAUX, niveauTechno, onde, PAUSE, PLEIN, PORTEE_CUBE, poserCube, sectionDe, sousLAutre, teinte, type Instant, type Onde } from '../../shared/cube';
+import { boitesCube, cacheParCube, vueCube, ESC_FOND, ESCALIER, marcheAllumee, type Boite, CHUTE, coup, CUBE, CUBE_DEMI, CUBE_H, cubePose, CYCLE, eclat, energie, hauteurCube, horsCube, instant, lumiereCube, MONTEE, niveauTechno, onde, PAUSE, PORTEE_CUBE, poserCube, sectionDe, sousLAutre, teinte, type Instant, type Onde } from '../../shared/cube';
 import { BAR } from '../../shared/concert';
 
 const DT = 1 / 60, C = CUBE.c;
@@ -24,7 +24,7 @@ const jeu: Pied = { conduit: false, gele: false, vol() {}, repousse() {}, percut
 interface Essai { g: Grimpe; p: Ped; e: Entour; gestes: number[]; t: number; dedans: number; gene: boolean }
 const essai = (x: number, y: number, h = 0, e = vide()): Essai => ({ g: makeGrimpe(), p: makeBody(makeWalker(x, y, h)), e, gestes: [], t: 0, dedans: 0, gene: false });
 // Le pas du jeu ; `dedans` retient la plus grande hauteur de cellule au-dessus des pieds d'un corps dont le centre est dans le cube
-function pas(a: Essai, mx: number, my: number, niveaux = NIVEAUX): void {
+function pas(a: Essai, mx: number, my: number, boites?: readonly Boite[]): void {
   const { p } = a, avant = a.g.mv;
   tickActor(p, DT);
   const grimpe = stepEscalade(a.g, p, mx, my, DEFAULT_WALKER, a.e, a.gene, DT);
@@ -32,27 +32,23 @@ function pas(a: Essai, mx: number, my: number, niveaux = NIVEAUX): void {
   a.t += DT;
   if (a.g.mv !== avant && a.g.mv !== AUCUN) a.gestes.push(a.g.mv);
   // pendant un geste le corps franchit l'arête (limite connue de T56c) : on juge debout, en marche ou en chute
-  if (a.g.mv === AUCUN) a.dedans = Math.max(a.dedans, hauteurCube(p.st.x, p.st.y, 0, niveaux) - Math.max(p.fly.alt, p.z));
+  if (a.g.mv === AUCUN) a.dedans = Math.max(a.dedans, hauteurCube(p.st.x, p.st.y, 0, boites) - Math.max(p.fly.alt, p.z));
 }
 const pieds = (a: Essai) => a.p.fly.alt + a.p.z;
 function jusqua(a: Essai, mx: number, my: number, z: number, s = 6): boolean {
   for (let i = 0; i < Math.round(s / DT); i++) { pas(a, mx, my); if (a.g.mv === AUCUN && Math.abs(a.p.fly.alt - z) < 1e-6) return true; }
   return false;
 }
-// Les deux escaliers : départ au sol devant la première marche, puis la poussée du stick à chaque marche
-const ESCALIERS: { nom: string; x: number; y: number; pousses: [number, number][] }[] = [
-  { nom: 'est', x: CUBE.x + CUBE_DEMI - 0.7, y: CUBE.y - CUBE_DEMI - 1.5, pousses: [[0, 1], [0, 1], [0, 1], [0, 1], [0, 1]] },
-  { nom: 'ouest', x: CUBE.x - CUBE_DEMI + 0.7, y: CUBE.y + CUBE_DEMI + 1.5, pousses: [[0, -1], [0, -1], [0, -1], [0, -1], [0, -1]] },
-];
-function monter(k: number, jusque = 5, niveaux = NIVEAUX): Essai {
-  const esc = ESCALIERS[k], a = essai(esc.x, esc.y);
-  for (let m = 0; m < jusque; m++) { const [mx, my] = esc.pousses[m]; if (!jusqua(a, mx, my, (m + 1) * C)) break; }
-  void niveaux;
+// L'escalier : toute la face sud. Départ au sol à 1,5 m devant, à u m du milieu ; on pousse vers le nord, marche après marche
+const SUD = CUBE.y - CUBE_DEMI, M = ESCALIER.marches;
+const depart = (u = 0.6, e = vide()) => essai(CUBE.x + u, SUD - 1.5, Math.PI / 2, e);
+function monter(jusque = M + 1, u = 0.6): Essai {
+  const a = depart(u);
+  for (let m = 1; m <= jusque; m++) if (!jusqua(a, 0, 1, m * C)) break;
   return a;
 }
-afterEach(() => { poserCube(false); for (const b of temoin) { const i = STATICS.indexOf(b); if (i >= 0) STATICS.splice(i, 1); } });
-const temoin = boitesCube(PLEIN);
-
+const temoin = boitesCube(false);
+afterEach(() => { poserCube(false); poserCube(false, temoin); });
 describe('cube : la place', () => {
   const props = makeProps(), foule = addAmbient(makeCrowd(), props);
   const vers = (x: number, y: number, r = 0) => det.hypot(Math.max(0, Math.abs(x - CUBE.x) - CUBE_DEMI), Math.max(0, Math.abs(y - CUBE.y) - CUBE_DEMI)) - r;
@@ -110,14 +106,14 @@ describe('cube : solide de nuit, parti de jour', () => {
       expect(w.x).toBeLessThan(CUBE.x - CUBE_DEMI - WALKER_R + 0.02); expect(w.x).toBeGreaterThan(CUBE.x - CUBE_DEMI - WALKER_R - 0.1);
       expect(flightFloor(CUBE.x, CUBE.y, 10)).toBe(CUBE_H);
       // l'escalade le voit aussi (ses listes se refont quand STATICS change)
-      const a = essai(ESCALIERS[0].x, ESCALIERS[0].y); expect(jusqua(a, 0, 1, C)).toBe(true);
+      const a = depart(); expect(jusqua(a, 0, 1, C)).toBe(true);
       poserCube(false); poserCube(false);
       expect(STATICS.length).toBe(n0); expect(SOLIDS.length).toBe(s0); expect(cubePose()).toBe(false);
       const j = makeWalker(CUBE.x - CUBE_DEMI - 3, CUBE.y + 0.3, 0);
       for (let i = 0; i < 240; i++) stepWalker(j, 1, 0, DEFAULT_WALKER, [], DT);
       expect(j.x).toBeGreaterThan(CUBE.x + CUBE_DEMI);
       expect(flightFloor(CUBE.x, CUBE.y, 10)).toBe(0);
-      const b = essai(ESCALIERS[0].x, ESCALIERS[0].y); expect(jusqua(b, 0, 1, C, 2)).toBe(false); expect(b.gestes.length).toBe(0);
+      const b = depart(); expect(jusqua(b, 0, 1, C, 2)).toBe(false); expect(b.gestes.length).toBe(0);
     }
   });
   it('qui se trouvait là quand le cube apparaît ressort par la face la plus proche, sur une place libre', () => {
@@ -141,41 +137,44 @@ describe('cube : solide de nuit, parti de jour', () => {
   });
 });
 
-describe('cube : on monte au sommet en poussant le stick, par les deux escaliers', () => {
-  for (let k = 0; k < 2; k++) it(`escalier ${ESCALIERS[k].nom} : cinq marches, jamais dans une cellule`, () => {
+describe('cube : on monte au sommet en poussant le stick', () => {
+  it('par la face sud : quatre marches puis le sommet, jamais dans une cellule, 3 m de plat devant soi en arrivant', () => {
     poserCube(true);
-    const a = monter(k);
-    console.log(`cube, escalier ${ESCALIERS[k].nom} : sommet en ${a.t.toFixed(2)} s, gestes ${a.gestes.join(',')}`);
+    const a = monter();
+    console.log(`cube, escalier : sommet en ${a.t.toFixed(2)} s, gestes ${a.gestes.join(',')}, ${(CUBE.y + CUBE_DEMI - a.p.st.y).toFixed(2)} m de plat devant`);
     expect(a.p.fly.alt).toBeCloseTo(CUBE_H, 6);
     expect(a.gestes).toEqual([GRIMPER, GRIMPER, GRIMPER, GRIMPER, GRIMPER]);
     expect(a.t).toBeLessThan(12);
     expect(a.dedans).toBeLessThanOrEqual(0.05);
-    // là-haut : on tient, on marche jusqu'au centre, on y reste
-    for (let i = 0; i < 90; i++) pas(a, 0.7 * Math.sign(CUBE.x - a.p.st.x), 0.7 * Math.sign(CUBE.y - a.p.st.y));
+    expect(CUBE.y + CUBE_DEMI - a.p.st.y).toBeGreaterThanOrEqual(3);
+    // là-haut : on tient, on marche jusqu'au milieu du plat, on y reste
+    for (let i = 0; i < 90; i++) pas(a, 0.7 * Math.sign(CUBE.x - a.p.st.x), 0.7 * Math.sign(CUBE.y + ESC_FOND / 2 - a.p.st.y));
     for (let i = 0; i < 60; i++) pas(a, 0, 0);
     expect(a.p.fly.alt).toBeCloseTo(CUBE_H, 6); expect(hauteurCube(a.p.st.x, a.p.st.y)).toBeCloseTo(CUBE_H, 6);
   });
-  it('témoin : sans les marches, les mêmes poussées ne font monter personne', () => {
-    for (const b of temoin) STATICS.push(b);
-    for (let k = 0; k < 2; k++) {
-      const esc = ESCALIERS[k], a = essai(esc.x, esc.y);
-      for (const [mx, my] of esc.pousses) for (let i = 0; i < 150; i++) pas(a, mx, my, PLEIN);
-      expect(a.p.fly.alt).toBe(0); expect(a.gestes.length).toBe(0); expect(a.dedans).toBeLessThanOrEqual(0);
-    }
+  it('témoin : sans les marches, la même poussée ne fait monter personne', () => {
+    poserCube(true, temoin);
+    const a = depart();
+    for (let i = 0; i < 750; i++) pas(a, 0, 1, temoin);
+    expect(a.p.fly.alt).toBe(0); expect(a.gestes.length).toBe(0); expect(a.dedans).toBeLessThanOrEqual(0);
   });
-  it('la première marche se prend aussi à la marche (stick à 0,7) et par l\'est, pas les autres depuis le sol', () => {
+  it('à la marche aussi (stick à 0,7), et sur toute la largeur de la face ; les trois autres faces ne se montent pas', () => {
     poserCube(true);
-    const a = essai(ESCALIERS[0].x, ESCALIERS[0].y); expect(jusqua(a, 0, 0.7, C)).toBe(true);
-    const c = essai(CUBE.x + CUBE_DEMI + 1.5, CUBE.y - CUBE_DEMI + 0.7); expect(jusqua(c, -1, 0, C)).toBe(true);
-    // puis, sans lâcher le quart de tour : vers le nord jusqu'au sommet
-    for (let m = 2; m <= 5; m++) expect(jusqua(c, 0, 1, m * C)).toBe(true);
-    // la deuxième (3,2 m) et la troisième (4,8 m), abordées du sol par l'est : refusées
-    for (const j of [1, 2]) { const b = essai(CUBE.x + CUBE_DEMI + 1.5, CUBE.y - CUBE_DEMI + (j + 0.5) * C); for (let i = 0; i < 180; i++) pas(b, -1, 0); expect(b.p.fly.alt).toBe(0); expect(b.gestes.length).toBe(0); }
+    for (const u of [-3.5, -2, 0, 2, 3.5]) { const a = depart(u); for (let m = 1; m <= M + 1; m++) expect(jusqua(a, 0, 0.7, m * C), `u ${u}, marche ${m}`).toBe(true); expect(a.dedans).toBeLessThanOrEqual(0.05); }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1]]) {
+      const b = essai(CUBE.x - dx * (CUBE_DEMI + 1.5), CUBE.y + 1.3 - dy * (CUBE_DEMI + 1.5));
+      for (let i = 0; i < 180; i++) pas(b, dx, dy);
+      expect(b.p.fly.alt).toBe(0); expect(b.gestes.length).toBe(0);
+    }
+    // par le flanc : la première marche (1,6 m) se prend, la deuxième (3,2 m depuis le sol) non
+    const c = essai(CUBE.x + CUBE_DEMI + 1.5, SUD + 0.4); expect(jusqua(c, -1, 0, C)).toBe(true);
+    const d = essai(CUBE.x + CUBE_DEMI + 1.5, SUD + 1.2); for (let i = 0; i < 180; i++) pas(d, -1, 0);
+    expect(d.p.fly.alt).toBe(0); expect(d.gestes.length).toBe(0);
   });
 });
 
 describe('cube : jamais dans une cellule', () => {
-  it('abordé de 16 directions, à la marche et en courant, tout autour : le corps reste dehors ou sur une marche', () => {
+  it('abordé de 16 directions, à la marche et en courant, tout autour : le corps reste dehors ou sur un dessus', () => {
     poserCube(true);
     let essais = 0, montes = 0;
     for (const v of [0.7, 1]) for (let k = 0; k < 16; k++) for (const dec of [-3.3, -1.7, -0.2, 0.9, 2.5, 3.9]) {
@@ -190,62 +189,73 @@ describe('cube : jamais dans une cellule', () => {
     console.log(`cube, approches : ${essais} essais, ${montes} finissent sur le cube`);
     expect(montes).toBeGreaterThan(0); expect(montes).toBeLessThan(essais / 2);
   });
-  it('deux corps : le second ne monte pas sur la marche occupée, et monte quand elle se libère', () => {
+  it('deux corps sur la même marche : le second arrive à côté du premier, jamais sur lui', () => {
     poserCube(true);
-    const premier = monter(0, 1), e = vide({ gens: [premier.p.st] });
-    const b = essai(ESCALIERS[0].x + 0.2, ESCALIERS[0].y, 0, e);
-    for (let i = 0; i < 180; i++) pas(b, 0, 1);
-    expect(b.p.fly.alt).toBe(0);
-    expect(jusqua(premier, 0, 1, 2 * C)).toBe(true);
+    const premier = monter(1), b = depart(0.8, vide({ gens: [premier.p.st] }));
     expect(jusqua(b, 0, 1, C)).toBe(true);
-    expect(det.hypot(b.p.st.x - premier.p.st.x, b.p.st.y - premier.p.st.y)).toBeGreaterThan(0.75);
+    expect(premier.p.fly.alt).toBeCloseTo(C, 6);
+    expect(det.hypot(b.p.st.x - premier.p.st.x, b.p.st.y - premier.p.st.y)).toBeGreaterThanOrEqual(0.75);
+    expect(b.dedans).toBeLessThanOrEqual(0.05);
+    // témoin : seul, il serait arrivé droit devant lui, à moins de 0,75 m de la place du premier
+    const seul = depart(0.8); expect(jusqua(seul, 0, 1, C)).toBe(true);
+    expect(det.hypot(seul.p.st.x - premier.p.st.x, seul.p.st.y - premier.p.st.y)).toBeLessThan(0.75);
   });
 });
 
 describe('cube : redescendre', () => {
-  const chute = (a: Essai, mx: number, my: number): { ok: boolean; titube: boolean } => {
-    let titube = false;
-    for (let i = 0; i < 600; i++) { pas(a, i < 200 ? mx : 0, i < 200 ? my : 0); titube ||= a.p.stag > 0; if (pieds(a) === 0 && a.g.mv === AUCUN && !a.g.sortie && i > 220) break; }
-    return { ok: pieds(a) === 0 && libreAuSol(a.p.st.x, a.p.st.y, a.e), titube };
-  };
-  it('de chaque marche vers le vide, et du sommet vers les quatre côtés : on arrive au sol, hors de tout solide', () => {
+  // les grands vides : du sommet par le nord, l'est et l'ouest ; des marches 2 à 4 par le flanc (3,2 m et plus)
+  const VIDES: { nom: string; m: number; u: number; mx: number; my: number }[] = [
+    { nom: 'sommet, nord', m: M + 1, u: 0.6, mx: 0, my: 1 }, { nom: 'sommet, est', m: M + 1, u: 3, mx: 1, my: 0 }, { nom: 'sommet, ouest', m: M + 1, u: -3, mx: -1, my: 0 },
+    { nom: 'marche 2, est', m: 2, u: 3, mx: 1, my: 0 }, { nom: 'marche 3, ouest', m: 3, u: -3, mx: -1, my: 0 }, { nom: 'marche 4, est', m: 4, u: 3, mx: 1, my: 0 },
+  ];
+  it('tenir le stick ne fait jamais tomber d\'un grand vide : 20 s contre chaque bord, du sommet et des marches', () => {
     poserCube(true);
-    for (let k = 0; k < 2; k++) for (let m = 1; m <= 5; m++) {
-      const dehors: [number, number][] = m === 5 ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : m === 1 ? [[k ? -1 : 1, 0], [0, k ? 1 : -1]] : [[k ? -1 : 1, 0]];
-      for (const [mx, my] of dehors) {
-        const a = monter(k, m); expect(a.p.fly.alt).toBeCloseTo(m * C, 6);
-        if (m === 5) for (let i = 0; i < 40; i++) pas(a, 0.7 * Math.sign(CUBE.x - a.p.st.x), 0.7 * Math.sign(CUBE.y - a.p.st.y));
-        const r = chute(a, mx, my);
-        expect(r.ok, `escalier ${k}, marche ${m}, vers ${mx},${my}`).toBe(true);
-        expect(a.dedans).toBeLessThanOrEqual(0.05);
-        // plus de 2,5 m : on titube à l'arrivée (jamais essayé dans le jeu avant le cube)
-        expect(r.titube).toBe(m * C >= 2.5);
-        expect(hauteurCube(a.p.st.x, a.p.st.y, WALKER_R - 0.02)).toBe(0);
-      }
+    for (const v of VIDES) {
+      const a = monter(v.m, v.u);
+      for (let i = 0; i < 1200; i++) { pas(a, v.mx, v.my); expect(a.g.mv, v.nom).toBe(AUCUN); }
+      expect(a.p.fly.alt, v.nom).toBeCloseTo(v.m * C, 6);
+      // il est bien au bord : le vide est à moins de 0,15 m devant lui
+      expect(hauteurCube(a.p.st.x + v.mx * 0.15, a.p.st.y + v.my * 0.15), v.nom).toBe(0);
     }
   });
-  it('au bord du vide il faut insister (1 s) : tenir le stick une seconde de trop en arrivant au sommet ne fait pas tomber', () => {
+  it('une poussée neuve au bord (stick relâché, puis poussé) : on saute, on arrive au sol hors de tout solide, en titubant', () => {
     poserCube(true);
-    const a = monter(0);
-    // arrivé au sommet, le stick reste poussé vers le nord : le bord nord est à un pas
-    for (let i = 0; i < Math.round((PUSH_VIDE + 0.25) / DT) - 2; i++) { pas(a, 0, 1); expect(a.g.mv).toBe(AUCUN); }
-    expect(a.p.fly.alt).toBeCloseTo(CUBE_H, 6); expect(a.p.st.y).toBeGreaterThan(CUBE.y + CUBE_DEMI - 0.3);
-    for (let i = 0; i < 30 && a.g.mv === AUCUN; i++) pas(a, 0, 1);
-    expect(a.g.mv).toBe(DESCENDRE);
-    // témoin : d'une marche à la précédente (1,6 m), la poussée courte suffit
-    const b = monter(0, 2); let n = 0; while (n < 200 && b.g.mv === AUCUN) { pas(b, 0, -1); n++; }
-    expect(b.g.mv).toBe(DESCENDRE); expect(n * DT).toBeLessThan(PUSH_VIDE);
+    for (const v of VIDES) {
+      const a = monter(v.m, v.u);
+      for (let i = 0; i < 300; i++) pas(a, v.mx, v.my);
+      for (let i = 0; i < 6; i++) pas(a, 0, 0);
+      let n = 0; while (n < 60 && a.g.mv === AUCUN) { pas(a, v.mx, v.my); n++; }
+      expect(a.g.mv, v.nom).toBe(DESCENDRE); expect(n * DT).toBeLessThan(0.3);
+      let titube = false;
+      for (let i = 0; i < 500; i++) { pas(a, 0, 0); titube ||= a.p.stag > 0; }
+      expect(pieds(a), v.nom).toBe(0); expect(libreAuSol(a.p.st.x, a.p.st.y, a.e)).toBe(true); expect(titube).toBe(true);
+      expect(a.dedans).toBeLessThanOrEqual(0.05); expect(hauteurCube(a.p.st.x, a.p.st.y, WALKER_R - 0.02)).toBe(0);
+    }
   });
-  it('du sommet vers la dernière marche : on y descend, sans tomber au sol', () => {
+  it('témoins : relâché au milieu du sommet puis poussé jusqu\'au bord, on ne saute pas ; un petit vide (1,6 m) se descend en tenant', () => {
     poserCube(true);
-    const a = monter(0);
-    for (let i = 0; i < 120; i++) { pas(a, 0, -1); if (a.g.mv === AUCUN && Math.abs(a.p.fly.alt - 4 * C) < 1e-6) break; }
-    expect(a.p.fly.alt).toBeCloseTo(4 * C, 6);
+    const a = monter();
+    for (let i = 0; i < 6; i++) pas(a, 0, 0);
+    for (let i = 0; i < 600; i++) { pas(a, 0, 1); expect(a.g.mv).toBe(AUCUN); }
+    expect(a.p.fly.alt).toBeCloseTo(CUBE_H, 6); expect(a.p.st.y).toBeGreaterThan(CUBE.y + CUBE_DEMI - 0.2);
+    // de la première marche par le flanc : 1,6 m, la règle d'avant
+    const b = monter(1, 3); let n = 0; while (n < 300 && b.g.mv === AUCUN) { pas(b, 1, 0); n++; }
+    expect(b.g.mv).toBe(DESCENDRE);
+    for (let i = 0; i < 200; i++) pas(b, 0, 0);
+    expect(pieds(b)).toBe(0); expect(b.p.stag).toBe(0);
+  });
+  it('du sommet, en tenant le stick vers l\'escalier : on le redescend marche par marche jusqu\'au sol', () => {
+    poserCube(true);
+    const a = monter(), t0 = a.t; let bas = CUBE_H;
+    for (let i = 0; i < 900 && !(pieds(a) === 0 && a.g.mv === AUCUN); i++) { pas(a, 0, -1); if (a.g.mv === AUCUN) { expect(bas - a.p.fly.alt).toBeLessThanOrEqual(C + 1e-6); bas = a.p.fly.alt; } }
+    console.log(`cube, descente par l'escalier en tenant le stick : au sol en ${(a.t - t0).toFixed(2)} s, gestes ${a.gestes.slice(M + 1).join(',')}`);
+    expect(pieds(a)).toBe(0); expect(a.gestes.slice(M + 1)).toEqual([DESCENDRE, DESCENDRE, DESCENDRE, DESCENDRE, DESCENDRE]);
+    expect(a.p.stag).toBe(0); expect(a.dedans).toBeLessThanOrEqual(0.05); expect(libreAuSol(a.p.st.x, a.p.st.y, a.e)).toBe(true);
   });
   it('interrompu au sommet (câlin, séquence) : le corps ressort et retombe en un temps borné', () => {
     poserCube(true);
-    const a = monter(0);
-    for (let i = 0; i < 60; i++) pas(a, 0.7 * Math.sign(CUBE.x - a.p.st.x), 0.7 * Math.sign(CUBE.y - a.p.st.y));
+    const a = monter();
+    for (let i = 0; i < 60; i++) pas(a, 0, 0.7);
     a.gene = true; pas(a, 0, 0); a.gene = false;
     let n = 0; while (n < 400 && (pieds(a) > 0 || a.g.sortie)) { pas(a, 0, 0); n++; }
     console.log(`cube, interrompu au sommet : au sol en ${(n * DT).toFixed(2)} s`);
@@ -253,10 +263,42 @@ describe('cube : redescendre', () => {
   });
   it('le cube disparaît sous les pieds (retour au jour) : on retombe au sol, libre', () => {
     poserCube(true);
-    const a = monter(1);
+    const a = monter();
     poserCube(false);
     let n = 0; while (n < 400 && (pieds(a) > 0 || a.g.sortie)) { pas(a, 0, 0); n++; }
     expect(n).toBeLessThan(300); expect(pieds(a)).toBe(0); expect(libreAuSol(a.p.st.x, a.p.st.y, a.e)).toBe(true);
+  });
+});
+
+describe('cube : la caméra', () => {
+  const T = 1.5, cam = (hx: number, hy: number, z: number, cap: number) => [hx - Math.cos(cap) * 6, hy - Math.sin(cap) * 6, 2.9 + z * 1.05] as const;
+  it('dos à une face, sur l\'escalier ou au sommet : elle reste à sa place (dans le cube, on voit à travers ; dehors, rien entre eux)', () => {
+    // dos à la face nord, à l'est, à l'ouest : la caméra voulue est dans le cube
+    for (const [hx, hy, cap] of [[CUBE.x, CUBE.y + CUBE_DEMI + 0.45, Math.PI / 2], [CUBE.x + CUBE_DEMI + 0.45, CUBE.y + 1, 0], [CUBE.x - CUBE_DEMI - 0.45, CUBE.y + 1, Math.PI]]) {
+      const [cx, cy, cz] = cam(hx, hy, 0, cap);
+      expect(hauteurCube(cx, cy)).toBeGreaterThan(cz);
+      expect(vueCube(hx, hy, T, cx, cy, cz)).toBe(1); expect(cacheParCube(hx, hy, T, cx, cy, cz)).toBe(false);
+    }
+    // en montant chaque marche (caméra derrière, au sud, en l'air) et au sommet
+    for (let m = 1; m <= M + 1; m++) {
+      const hy = m > M ? CUBE.y : SUD + (m - 0.6) * ESCALIER.giron, [cx, cy, cz] = cam(CUBE.x, hy, m * C, Math.PI / 2);
+      expect(vueCube(CUBE.x, hy, m * C + T, cx, cy, cz)).toBe(1); expect(cacheParCube(CUBE.x, hy, m * C + T, cx, cy, cz)).toBe(false);
+    }
+  });
+  it('un coin du cube entre elle et lui : elle vient se loger dedans, d\'où on le voit ; témoin : sans le cube, elle ne bouge pas', () => {
+    // le joueur contre la face est, près du coin nord-est ; la caméra voulue tourne autour de lui, à 6 m
+    const hx = CUBE.x + CUBE_DEMI + 0.5, hy = CUBE.y + CUBE_DEMI - 2;
+    let vus = 0;
+    for (let k = 0; k < 64; k++) {
+      const an = k * Math.PI / 32, x = hx - Math.cos(an) * 6, y = hy - Math.sin(an) * 6, z = 2.9;
+      const t = vueCube(hx, hy, T, x, y, z), px = hx + (x - hx) * t, py = hy + (y - hy) * t, pz = T + (z - T) * t;
+      // posée là, plus rien ne le cache
+      expect(cacheParCube(hx, hy, T, px, py, pz), `angle ${k}`).toBe(false);
+      if (cacheParCube(hx, hy, T, x, y, z)) { vus++; expect(t).toBeLessThan(1); expect(hauteurCube(px, py)).toBeGreaterThan(pz); }
+      else expect(t).toBe(1);
+      expect(vueCube(hx, hy, T, x, y, z, [])).toBe(1);
+    }
+    expect(vus).toBeGreaterThan(0);
   });
 });
 
@@ -288,6 +330,22 @@ describe('cube : horloge et lumière', () => {
     expect(pics / T).toBeLessThanOrEqual(2); expect(pics).toBeGreaterThan(T);
     expect(saut).toBeLessThan(0.08); expect(sautE).toBeLessThan(0.06);
     expect(mn).toBeGreaterThan(0.4); expect(mx).toBeLessThan(1.25);
+  });
+  it('l\'invitation : une lumière monte l\'escalier, une marche par temps, chacune une fois par mesure, sans à-coup', () => {
+    const sommets: number[] = [];
+    for (let k = 1; k <= M; k++) {
+      let pics = 0, tPic = 0, saut = 0, max = 0;
+      for (let i = 1; i < Math.round(BAR / DT); i++) {
+        const a = marcheAllumee((i - 1) * DT, k), b = marcheAllumee(i * DT, k), c = marcheAllumee((i + 1) * DT, k);
+        saut = Math.max(saut, Math.abs(b - a)); if (b > max) { max = b; tPic = i * DT; }
+        if (b > a && b >= c && b > 0.5) pics++;
+      }
+      expect(pics).toBe(1); expect(max).toBeGreaterThan(0.95); expect(saut).toBeLessThan(0.11);
+      sommets.push(tPic);
+      // la même à la mesure suivante
+      expect(marcheAllumee(tPic + BAR, k)).toBeCloseTo(max, 6);
+    }
+    for (let k = 1; k < M; k++) expect(sommets[k] - sommets[k - 1]).toBeCloseTo(BAR / 4, 1);
   });
   it('la teinte voyage : un arc-en-ciel entier passe sur le cube, et le même point change de couleur', () => {
     const c = [0, 0, 0]; let r = 0, g = 0, b = 0;

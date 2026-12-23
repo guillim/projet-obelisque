@@ -1,7 +1,7 @@
 // T64d — le cube arc-en-ciel dans le jeu : la musique et la lumière sur l'horloge du concert, le niveau du son selon la place de
-// l'auditeur, qui se trouvait là quand le cube apparaît, et la caméra, qui n'entre jamais dans une cellule.
+// l'auditeur, qui se trouvait là quand le cube apparaît, et la caméra, que le cube ne cache jamais longtemps.
 import type * as THREE from 'three';
-import { boitesCube, CUBE, CUBE_DEMI, cubePose, horsCube, niveauTechno, sousLAutre } from '@shared/cube';
+import { CUBE, CUBE_DEMI, cubePose, hauteurCube, horsCube, niveauTechno, sousLAutre, vueCube } from '@shared/cube';
 import { SONO } from '@shared/festival';
 import { STAGE } from '@shared/concert';
 import { WALKER_R } from '@shared/walker';
@@ -29,29 +29,19 @@ export function imageCube(x: number, y: number): void {
   majTechno(kc > 0 ? kt * sousLAutre(kt, kc) : kt, t);
 }
 
-// --- Caméra : tirée vers le joueur dès que le cube couperait la vue, relâchée doucement ---
-const BOITES = boitesCube(), MARGE = 0.3;
+// --- Caméra : elle entre dans le cube sans rien changer (ses faces ne se dessinent que du dehors : de l'intérieur on voit le joueur
+// à travers) ; elle n'est rapprochée, en douceur dans les deux sens, que si un morceau du cube se tient entre elle et lui ---
+// PRES : sur le cube la caméra reste à 9,2 m du joueur au plus. La caméra à pied recule avec la hauteur (10,5 m au sommet) et son
+// suivi du cap, le même qu'au sol, y déplaçait l'image de 0,41 m par pas à chaque demi-tour.
+const VERS = 18, RETOUR = 8, PRES = 9.2;
 let recul = 1;
-function entree(lo: number, hi: number, p: number, d: number, t: { a: number; b: number }): boolean {
-  if (Math.abs(d) < 1e-9) return p > lo && p < hi;
-  let a = (lo - p) / d, b = (hi - p) / d; if (a > b) { const s = a; a = b; b = s; }
-  if (a > t.a) t.a = a; if (b < t.b) t.b = b;
-  return t.a < t.b;
-}
-const seg = { a: 0, b: 1 };
-/** `pos` : la caméra voulue (repère de la scène) ; (x, y, tete) : la tête du joueur (repère du jeu, hauteur en m).
- *  Rend la plongée (0 = vue libre, 1 = dos à une face) : la visée descend d'autant, sinon le joueur sort du cadre par le bas. */
-export function cameraCube(pos: THREE.Vector3, x: number, y: number, tete: number, dt: number): number {
-  if (!cubePose() || Math.abs(x - CUBE.x) > CUBE_DEMI + 16 || Math.abs(y - CUBE.y) > CUBE_DEMI + 16) { recul = 1; return 0; }
-  const dx = pos.x - x, dy = -pos.z - y, dz = pos.y - tete;
-  let k = 1;
-  for (let i = 0; i < BOITES.length; i++) {
-    const b = BOITES[i]; seg.a = 0; seg.b = 1;
-    if (entree(b.x - b.hw - MARGE, b.x + b.hw + MARGE, x, dx, seg) && entree(b.y - b.hh - MARGE, b.y + b.hh + MARGE, y, dy, seg) && entree(-2, b.z + MARGE, tete, dz, seg) && seg.a > 0 && seg.a < k) k = seg.a;
-  }
-  recul = k < recul ? k : Math.min(k, recul + 1.5 * dt);
-  if (recul >= 1) return 0;
-  // tout contre une face, la caméra monte au-dessus de la tête plutôt que d'y entrer et regarde vers le bas (monter à la verticale d'un point hors des boîtes n'entre dans aucune)
-  pos.set(x + dx * recul, tete + dz * recul + (1 - recul) * 2.4, -(y + dy * recul));
-  return 1 - recul;
+/** `pos` : la caméra voulue (repère de la scène), déplacée s'il le faut ; (x, y) : le joueur, `pieds` : sa vraie hauteur (m). On juge
+ *  sur ses pieds, pas sur le point que la caméra suit (lissé, en retard dans une chute) : dans un saut du sommet ils passent sous
+ *  l'arête 0,2 s avant la tête, et la caméra a ce temps d'avance pour venir se loger dans le cube. */
+export function cameraCube(pos: THREE.Vector3, x: number, y: number, pieds: number, dt: number): void {
+  if (!cubePose() || Math.abs(x - CUBE.x) > CUBE_DEMI + 16 || Math.abs(y - CUBE.y) > CUBE_DEMI + 16) { recul = 1; return; }
+  const z = pieds + 0.05, dx = pos.x - x, dy = -pos.z - y, dz = pos.y - z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(vueCube(x, y, z, pos.x, -pos.z, pos.y), pieds > 0.5 && hauteurCube(x, y) > 0 ? PRES / l : 1);
+  // au plus VERS m/s vers le joueur (0,30 m par pas : pas de coupe), RETOUR m/s pour revenir
+  recul = k < recul ? Math.max(k, recul - VERS * dt / l) : Math.min(k, recul + RETOUR * dt / l);
+  if (recul < 1) pos.set(x + dx * recul, z + dz * recul, -(y + dy * recul));
 }
