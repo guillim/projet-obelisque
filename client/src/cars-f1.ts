@@ -52,7 +52,7 @@ function caisse(o: Out, lv: number): void {
   for (let k = 0; k < H.length - 1; k++) barre(T, H[k], H[k + 1], 0.028, 0.024, CARBONE, Y, true);
   // appuie-tête, volant, rétroviseurs
   boite(T, -0.26, -0.42, 0.55, 0.76, 0, 0.16, 0x2a2c31); boite(T, 0.3, 0.27, 0.56, 0.68, 0, 0.12, 0x24262a);
-  boite(P, 0.5, 0.42, 0.7, 0.78, 0.47, 0.07, PAINT, true); barre(T, [0.46, 0.6, 0.26], [0.46, 0.72, 0.42], 0.01, 0.01, CARBONE, Y, true);
+  P.piece = T.piece = 1; boite(P, 0.5, 0.42, 0.7, 0.78, 0.47, 0.07, PAINT, true); barre(T, [0.46, 0.6, 0.26], [0.46, 0.72, 0.42], 0.01, 0.01, CARBONE, Y, true); P.piece = T.piece = 0;
   // bras de suspension : deux triangles par roue
   for (const [x, zi, yb, yh] of [[1.5, 0.17, 0.3, 0.45], [-1.45, 0.14, 0.24, 0.42]]) for (const d of [-0.22, 0.2]) {
     barre(T, [x + d, yb, zi], [x, yb - 0.03, 0.7], 0.016, 0.008, CARBONE, Y, true); barre(T, [x + d, yh, zi], [x, yh + 0.02, 0.7], 0.014, 0.008, CARBONE, Y, true);

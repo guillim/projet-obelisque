@@ -15,6 +15,8 @@ export const ACT_JAB = 0, ACT_CROSS = 1, ACT_HIT_HEAD = 2, ACT_HIT_CHEST = 3, AC
 // réactions assorties : tête qui part à gauche ou à droite, menton levé, buste plié, genou qui cède (clips écrits dans tools/anim/retarget.py).
 export const ACT_HOOK = 10, ACT_UPPER = 11, ACT_BODY = 12, ACT_KICK_ROUND = 13, ACT_KICK_LOW = 14;
 export const ACT_HIT_LEFT = 15, ACT_HIT_RIGHT = 16, ACT_HIT_CHIN = 17, ACT_HIT_BEND = 18, ACT_HIT_LEG = 19;
+// Coups vers le bas sur une personne au sol, et sursaut de celle-ci : calculés (sol.ts), sans clip
+export const ACT_KICK_SOL = 20, ACT_PUNCH_SOL = 21, ACT_HIT_SOL = 22, SOL_S = [0.75, 0.8, 0.4];
 const ACTS = [
   { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16, in: 0.07 },
   { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16, in: 0.07 },
@@ -37,9 +39,9 @@ const ACTS = [
   { clip: CLIPS.jambe, rate: 0.9, full: false, out: 0.22, in: 0.07, legs: 0.75 },   // jambes jouées même en reculant (genou qui cède)
 ];
 /** Durée d'un geste en secondes (à sa vitesse de lecture). */
-export const actDuration = (k: number) => k === ACT_DUO_A ? DUO_END_S : k === ACT_DUO_B ? DUO_FREE_S + 0.3 : ACTS[k]!.clip.dur / ACTS[k]!.rate;
+export const actDuration = (k: number) => k === ACT_DUO_A ? DUO_END_S : k === ACT_DUO_B ? DUO_FREE_S + 0.3 : k >= ACT_KICK_SOL ? SOL_S[k - ACT_KICK_SOL] : ACTS[k]!.clip.dur / ACTS[k]!.rate;
 /** Repoussé par un coup (petits pas en arrière) : tout geste à partir de ACT_HIT_HEAD, sauf les coups variés de l'attaquant (T44). */
-export const reeling = (k: number) => k >= ACT_HIT_HEAD && (k < ACT_HOOK || k >= ACT_HIT_LEFT);
+export const reeling = (k: number) => k >= ACT_HIT_HEAD && (k < ACT_HOOK || k >= ACT_HIT_LEFT && k < ACT_KICK_SOL);
 
 export const gestes: FabriqueCouche = k => {
   const { Q, mix } = k, { acc, ab } = mix;

@@ -1,6 +1,6 @@
 // Côté attaquant, commun à tous les corps (joueur, promeneur) : délais du coup de poing, du coup de pied et du plaquage, blocage après un plaquage ou un coup de pied,
 // pas vers la cible. Le joueur et les promeneurs passent par ces mêmes fonctions (règle « mêmes règles pour tous »).
-import { PUNCH_CD, PUNCH_IMPACT, PUNCH_REACH, punchable, punchStep } from './punch';
+import { auSol, pointAuSol, SOL_HOLD, SOL_HOLD_POING, SOL_LOCK, PUNCH_CD, PUNCH_IMPACT, PUNCH_REACH, punchable, punchStep } from './punch';
 import { KICK_CD, KICK_IMPACT, KICK_LOCK, KICK_REACH, kickStep } from './kick';
 import { grabPoint, TAKE_CD, TAKE_GRAB, TAKE_LOCK } from './takedown';
 import type { Ped } from './peds';
@@ -47,6 +47,15 @@ export function beginKick(a: Ped, tx?: number, ty?: number): void {
   a.st.h = Math.atan2(ty - a.st.y, tx - a.st.x);
   const g = kickStep(a.st.x, a.st.y, tx, ty); lungeTo(a, g.x, g.y, KICK_IMPACT * LUNGE_LEAD);
 }
+// Coup vers le bas sur une personne au sol (pied, ou poing un genou à terre) : même délai que le coup debout, penché SOL_LOCK s ;
+// s'avance jusqu'à SOL_HOLD du point visé. Le contact vient KICK_IMPACT s après le geste, pour les deux.
+export function beginSol(a: Ped, b: { x: number; y: number; h: number }, kick: boolean): void {
+  if (kick) a.kcd = KICK_CD; else a.pcd = PUNCH_CD;
+  const p = pointAuSol(b, a.st.x, a.st.y); a.lock = SOL_LOCK; a.st.vx = a.st.vy = 0; a.st.h = Math.atan2(p.y - a.st.y, p.x - a.st.x);
+  const g = punchStep(a.st.x, a.st.y, p.x, p.y, kick ? SOL_HOLD : SOL_HOLD_POING); lungeTo(a, g.x, g.y, KICK_IMPACT * LUNGE_LEAD);
+}
+// Le coup vers le bas porte-t-il ? La cible doit être encore au sol, et à portée.
+export const solLands = (a: Ped, b: Ped) => auSol(b) && Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= KICK_REACH + IMPACT_SLACK;
 // Plaquage vers (tx, ty) : délai, blocage TAKE_LOCK, se tourne et se fend jusqu'au point de saisie ; renvoie ce point.
 export function beginTake(a: Ped, tx: number, ty: number): { x: number; y: number } {
   a.tcd = TAKE_CD; a.lock = TAKE_LOCK;
