@@ -34,10 +34,34 @@ describe('mathématiques déterministes de shared/ (B150)', () => {
     const bad: string[] = [];
     for (const [f, src] of Object.entries(files)) {
       if (f.endsWith('/maths.ts')) continue;
-      for (const m of src.matchAll(/\bMath\.(sin|cos|tan|asin|acos|atan2?|sinh|cosh|tanh|exp|expm1|log\w*|pow|cbrt|hypot)\b/g)) bad.push(`${f}: ${m[0]}`);
-      // « ** » : seul un carré (ou un cube) s’écrit pareil partout
-      for (const m of src.matchAll(/[\w)\]] \*\* (?!2\b|3\b)\S+/g)) bad.push(`${f}: ${m[0]}`);
+      bad.push(...pasDeterministe(src).map(m => `${f}: ${m}`));
     }
     expect(bad).toEqual([]);
   });
+  it('le détecteur voit les cas dangereux et laisse passer les sûrs (échantillons rouges)', () => {
+    const rouges = ['x ** 3', 'x **= 2', 'x ** 0.5', 'x ** 2.5', 'x ** y', 'x**3', 'const { sin } = Math;', 'const { sin: s } = Math;',
+      'Math["sin"](x)', "Math['cos'](x)", 'Math[k](x)', 'const M = Math;', 'Math.sin(x)', 'Math . atan2(y, x)', 'f(Math)'];
+    for (const s of rouges) expect(pasDeterministe(s), s).not.toEqual([]);
+    const verts = ['x ** 2', 'x**2', 'Math.min(a, b)', 'Math.sqrt(x) + Math.floor(y)', 'const a = 2 * 3;'];
+    for (const s of verts) expect(pasDeterministe(s), s).toEqual([]);
+  });
 });
+
+// Détecteur : une fonction de Math qui dépend du moteur, un exposant autre que 2 (y compris **=, fractionnaire ou variable),
+// une déstructuration ou un alias de Math, une écriture Math[...]. Math.min, max, sqrt, floor… sont exacts partout.
+function pasDeterministe(brut: string): string[] {
+  // les commentaires ne s’exécutent pas : on les retire (« ** » en gras dans un commentaire)
+  const src = brut.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length));
+  const out: string[] = [];
+  const SURS = 'min|max|floor|ceil|abs|sqrt|round|trunc|sign|fround|imul|clz32|PI|E|LN2|LN10|LOG2E|LOG10E|SQRT2|SQRT1_2';
+  for (const m of src.matchAll(/\bMath\s*\.\s*(\w+)/g)) {
+    if (!new RegExp(`^(${SURS})$`).test(m[1])) out.push(m[0]);
+  }
+  for (const m of src.matchAll(/\bMath\s*\[[^\]]*\]/g)) out.push(m[0]);
+  for (const m of src.matchAll(/\{[^{}]*\}\s*=\s*Math\b/g)) out.push(m[0]);
+  for (const m of src.matchAll(/\bMath\b(?!\s*\.)/g)) out.push(`Math (alias) à ${m.index}`);
+  for (const m of src.matchAll(/\*\*=/g)) out.push(m[0]);
+  // « ** » suivi d’autre chose que l’entier 2 (2.5, 0.5, 3, y, (2)…) : refusé
+  for (const m of src.matchAll(/\*\*(?!\s*2(?![\w.]))/g)) out.push(`** ${src.slice(m.index! + 2, m.index! + 12).split('\n')[0]}`);
+  return out;
+}

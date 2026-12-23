@@ -3,6 +3,9 @@
 // le dernier bit change, et la simulation des promeneurs divergeait d'un Mac à Linux ; la norme laisse aussi chaque moteur (Safari) libre.
 // Ici : portage de fdlibm en JavaScript, dont l'arithmétique est en IEEE 754 strict ; il rend ce que V8 rend sur x86-64.
 // Tout `shared/` passe par ce module (`test/maths.test.ts` le contrôle) ; `Math.sqrt`, `abs`, `min`, `floor` sont exacts partout.
+// Plage : à 1 ulp près de `Math` pour |x| ≤ 1e6 (sin, cos, tan, asin, atan, atan2, exp, hypot) ; au-delà de 1e6 la réduction de
+// `sin`/`cos` passe par `x % 2π` (à quelques ulp près, non contrôlé) et les bits restent identiques d'une machine à l'autre, pas exacts.
+// Les bits de référence du test ont été pris sur des arguments de ±100 : hors de cette plage, rien n'est promis.
 const f = new Float64Array(1), u = new Uint32Array(f.buffer);
 const hi = (x: number) => { f[0] = x; return u[1] | 0; }, lo = (x: number) => { f[0] = x; return u[0]; };
 const set = (h: number, l: number) => { u[1] = h; u[0] = l; return f[0]; };

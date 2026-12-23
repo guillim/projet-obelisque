@@ -16,7 +16,9 @@
 // Sort en erreur si un contrôle échoue. Temps : à comparer seulement entre constructions mesurées sur la même machine et le même rendu.
 // (T85) Sur Mac, puce graphique : en rendu logiciel, sur une machine chargée, des images de 0,5 à 2 s à rappel de 8 ms faisaient échouer
 // les contrôles d'images longues sans que le jeu y soit pour rien ; sur la puce, médiane 16,7 ms, donc une image de plus de 50 ms
-// se voit. Le garde-fou n'agit que sur une cadence manquée : `window.__lent` occupe le processeur le temps de le faire agir.
+// se voit dans les phases sans charge. Le garde-fou n'agit que sur une cadence manquée : `window.__lent` occupe le processeur le temps de le faire agir.
+// Pendant la coupure d'ombre (`__lent` = 25 ms par image), la médiane monte à ~27 ms : le contrôle « image la plus longue ≤ 3 × médiane »
+// ne voit alors qu'un à-coup de plus de ~81 ms (un arrêt de 50 ms passe, T86 : limite conservée, pas de seuil absolu fragile sur machine chargée).
 import { lancer } from './navigateur.mjs';
 import { compteurGPU, hook, images, marche, phasesJeu } from './gl-compte.mjs';
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html';
