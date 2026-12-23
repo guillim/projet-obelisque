@@ -3536,7 +3536,7 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 
 ## T122 — performance lot: B87, B93 (23 Dec)
 
-Figures and decisions: `docs/domaines/performance.md`. Proof by counts in Chrome on an Apple M5 (Metal), 844 × 390 at ratio 2, page without packs, against the build of 23391dae. Probe scripts and before/after sheet were handed to the orchestrator, not committed. Page +341 bytes (2,876,153 to 2,876,494, against the build of 23391dae). Draw calls unchanged on the five views (83 / 88 / 103 / 89 / 102). Checked by short probe: tap before ready starts the game once ready; a lost then restored context reloads the page and it gets ready again, no page error.
+Figures and decisions: `docs/domaines/performance.md`. Proof by counts in Chrome on an Apple M5 (Metal), 844 × 390 at ratio 2, page without packs, against the build of 23391dae. Probe scripts and before/after sheet were handed to the orchestrator, not committed. Page +483 bytes (2,902,310 to 2,902,793, against a build of the parent origin/main 9940a578). Draw calls unchanged on the five views (83 / 88 / 103 / 89 / 102). Checked by short probe: tap before ready starts the game once ready; a lost then restored context reloads the page and it gets ready again, no page error.
 
 - B51 left open: see the measurements in `performance.md`.
 - B110: a depth fade needs the scene depth as a texture, so an extra pass or an offscreen target on an MSAA canvas: not free.
