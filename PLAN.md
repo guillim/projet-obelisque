@@ -33,6 +33,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 | T100 | **Hair and ears of the detailed people** (step of T72, picked 23 Dec by the orchestrator; absorbs the hair and skin part of B163): white or greenish ears, wrong-colour patches in the hair, blocky curls on the full bodies. Must show at the game camera (T97 was dropped by the owner because it barely did), no frame cost, pack at most +1 MB | doing | builder-visual | branch `t100-cheveux-oreilles`; backlog IDs B270, B271 |
 | T101 | **Publish by itself** (owner, 23 Dec: this repository as a GitHub page, deployed after each commit, quick tests in CI, `main` unprotected, blog untouched). `.github/workflows/publication.yml`: tsc, vitest, build on PRs and `main`; `main` publishes to `guillim.github.io/projet-obelisque/`; docs check apart, never holds it. File list checked on PRs too. PR 16, first run on GitHub green. `actionlint` clean. Left: merge, H7. Not verified: publication and the page online. No browser test: a visual defect can go live | review | builder-gameplay | branch `claude/trusting-albattani-2kqu7b` |
 | T110 | **Interface and cleanup lot from the backlog** (owner, 23 Dec: the whole backlog tackled during the night, one PR after the other): B18, B23, B35, B122, B127, B201, B229 | review | builder | branch `t110-interface`: B18, B23, B122, B127, B201, B229 done, B35 already settled. Rendering tests not run (`hud`, `t48`); interface seen on emulated 568×320 and 667×375 only |
+| T116 | **Sounds of bodies** (B1): footsteps, crowd murmur, falls. Done: my steps and those of the 2 nearest walkers in time with the drawn feet (17 ms at worst in vitest), tone by ground, soft thump of anyone falling, murmur by people within 14 m; no new node per sound. Punch/kick sounds unchanged. Never listened to (levels and tones to judge by ear); no rendering test; detail `docs/domaines/jeu.md` | review | builder | branch `t116-sons` |
 | T64d | **Climbable rainbow cube and techno** (T64, after T64c). A huge cube with rainbow lights that the player can climb with the moves of T56, techno music around it. | todo | — | T56 is merged (23 Dec): ready to start. Procedural music like the concert's. |
 
 ## Backlog (not ordered, not started)
@@ -42,6 +43,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | ID | Idea |
 |---|---|
 | B229 | (done in T110: lighter tints, hug message in the dark glass; owner to judge.) `#lull` (pink vignette) and `#hitfx` are the last loud interface elements after T93. |
+| B229 | `#lull` (pink vignette) and `#hitfx` are the last loud interface elements after T93. |
+| B292 | Punch, kick and takedown sounds are not attenuated by distance when neither side is me (`jeu/coups.ts`, `jeu/plaquage.ts`). |
+| B293 | The ambient crowd's walkers have no footsteps (T116): they are drawn as crowd, without a stride phase to read. |
 | B222 | Frame time, draw calls and triangles never measured with the looping (its mesh casts shadows) and the ridden motorbike in view (T90, rule 3b). Rendering test: only after the owner's yes. |
 | B231 | Night festival frame time not proven (T64c): 1.066–1.085 × day, limit 1.05; `nuit.mjs` limit raised by the PR, not confirmed by the owner. The same code read 1.087 then 1.021 depending on load: count GPU work instead of time. Savings listed in PROGRESS T64c. Measure only after his yes |
 | B232 | Ambient crowd ignores the festival pieces: 2 people inside the robot stage on arrival at night (simulation, T64c). |
@@ -54,7 +58,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B280 | Drawn ground against where bodies stand (seen by rays in T56c, 23 Dec, not looked at): the surface reads 0.03 m beside the parked cars and on parts of the plaza, 0.13 m on the pavement at bollard 73, while bodies stand at 0 and 0.1 m: are soles 3 cm in the ground there? |
 | B235 | After T95: quay and bridge (`sud.ts`) take the stone's sun tint but keep sandy vertex colours; the far blocks' tile and skyline stone were paled by constants only (`lointain.ts`), their baked sun is untouched. |
 | B236 | After T95: every loggia bay is one texture, so curtains and bright panes repeat 13 times; vary them per bay (wider texture or a per-bay term in the shader). |
-| B1 | Sounds for footsteps, crowd, impacts on people |
+| B1 | (done in T116) Sounds for footsteps, crowd, impacts on people |
 | B2 | Battle-royale style mode, the owner's second gameplay option after free roam |
 | B4 | More pedestrians behaviours: phone in hand, sitting somewhere (the real square has no benches) |
 | B28 | After T23: body gesture with the emote (wave for "bonjour", a few dance steps for "danse") from the CC0 pack, through `tools/anim/retarget.py` (left out to avoid a conflict with T20's retarget work). Pedestrians' emote answers are decided on each phone and not relayed, so two players can see a pedestrian answer differently |

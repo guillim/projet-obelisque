@@ -15,6 +15,7 @@ import { camera, cars, DT, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, pixelRatio, PR_MA
 import { driving, mode } from './voiture';
 import { netSend, step } from './pas';
 import { fpsEl, hud, setHudTick } from './hud';
+import { sonner } from './sons';
 import { started, setNowMs, nowMs, setStarted } from './etat';
 import { syncNet } from './reseau';
 import { concertClock } from './foule';
@@ -98,6 +99,7 @@ export function frame(now: number): void {
   // T34 : rien n'est dessiné avant la fin du préchauffage (l'écran d'accueil couvre tout) : les constructions différées ne
   // partagent pas le fil avec des images que personne ne voit, et la toute première image est celle du préchauffage
   if (pret || calib) render(started ? acc / DT : 1, dt);
+  if (started) sonner(now);
   if (calib && calib.saut > 0) renderer.getContext().finish();   // calibrage : la file du GPU est vidée avant les images comptées
   perf(now);
 }
