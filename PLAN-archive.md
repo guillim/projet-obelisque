@@ -104,6 +104,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 23 Dec — builder-visual — T123 in review (branch `t123-decor`): clock lantern on the Marine's roof (B139), obelisk cabinet, LED masts and stored barrier stacks (part of B25); B138 and B68 tried on the figures and removed (cause: B307), B102 not reached; no rendering test run.
 - 23 Dec — orchestrator — plan sorted at the owner's request: 47 backlog rows closed and 14 shortened (reasons and original text: "Triage of 23 Dec"), T64 archived, H1 shortened. `PLAN.md` merges as a union: if an older branch brings a closed row back, remove it again.
 - 22 déc. (builder-gameplay, fusion) : lot T79 fusionné dans main après renumérotation (T77→T79, B158→B164, B159→B165), contrôles décrits dans PROGRESS.md.
 - 22 Dec — merger — `claude/t67-chocs` (T67 + T69, fix 5ac4f7c du serveur) fusionné avec main b41d9df (PLAN seul) ; T72 doublon retiré (version la plus récente gardée). Contrôles : voir PROGRESS T67/T69.
