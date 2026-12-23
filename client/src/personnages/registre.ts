@@ -14,6 +14,7 @@ import { batte } from './batte';
 import { ballon } from './ballon';
 import { visage } from './visage';
 import { raccord } from './raccord';
+import { escalade } from './escalade';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -28,4 +29,5 @@ export const COUCHES: FabriqueCouche[] = [
   ballon,
   visage,
   raccord,
+  escalade,
 ];

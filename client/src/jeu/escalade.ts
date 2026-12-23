@@ -1,5 +1,5 @@
 // T56a : mon personnage et les obstacles (règle dans shared/escalade.ts, commune à tous les corps).
-import { makeGrimpe, stepEscalade, type Entour, type VoitureHaute } from '@shared/escalade';
+import { AUCUN, makeGrimpe, stepEscalade, vueGrimpe, type Entour, type VoitureHaute, type VueGrimpe } from '@shared/escalade';
 import { AI_N, ai, allCarStates, cars, DT, fleetModels, meBody, pedSt, shown, world } from './monde';
 import { horsService } from './explosions';
 import { enLAir } from './looping';
@@ -26,3 +26,8 @@ export function escalader(mx: number, my: number, gene: boolean): boolean {
   for (const r of remotes) if (r.m === 0) gens.push(r);
   return stepEscalade(maGrimpe, meBody, mx, my, foot, entour, gene, DT);
 }
+// T56c : ce que la pose de mon personnage lit. alpha : part du pas simulé déjà écoulée à l'image dessinée.
+const vue: VueGrimpe = makeGrimpe();
+export const maVue = (alpha: number): VueGrimpe | undefined => maGrimpe.mv === AUCUN ? undefined : vueGrimpe(vue, maGrimpe, (1 - alpha) * DT);
+/** Debout sur un obstacle, hors geste : sa hauteur est un sol (les pieds s'y posent comme par terre), 0 sinon. */
+export const perche = (): number => maGrimpe.mv === AUCUN && meBody.fly.ph === 0 ? meBody.fly.alt : 0;

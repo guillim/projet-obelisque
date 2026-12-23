@@ -11,6 +11,9 @@
 //  - (ex, ey) : point du bord touché, (dx, dy) : direction unitaire du geste ;
 //  - p.fly.alt : hauteur des pieds (m), pendant le geste comme debout sur un obstacle (mv = AUCUN). C'est la hauteur du
 //    ballon : aloft() (BAL_REACH_Z) et le `fy` du réseau la suivent sans seconde règle.
+//  - T56c, lu par la couche de pose (client/src/personnages/escalade.ts) : z0 et z1 (hauteur des pieds au départ et à l'arrivée :
+//    z1 > z0 on monte dessus, z1 = z0 on passe par-dessus), l (longueur du chemin au sol), et les deux courbes coursGeste et
+//    hauteurGeste. `vueGrimpe` remplit ce que la pose demande (Pose.grimpe) pour n'importe quel corps.
 // Pendant un geste et debout là-haut, p.lock > 0 : ni coup donné, ni câlin ou plaquage reçu. Un coup reçu près du sol, une
 // voiture, une prise au sol, un ballon ou un câlin interrompt : le corps sort de tout obstacle et retombe (p.z).
 import * as det from './maths';
@@ -56,10 +59,10 @@ const deStatic = (o: StaticShape, top: number, cl: Classe): Forme =>
 
 export interface Grimpe {
   mv: number; t: number; dur: number; h: number; ex: number; ey: number; dx: number; dy: number;
-  x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; v0: number;
+  x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; v0: number; l: number;
   pousse: number; voit: number; kx: number; ky: number; lx: number; ly: number;
 }
-export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0 });
+export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0 });
 
 /** Une voiture qui peut se grimper (à l'arrêt), avec son modèle de carrosserie. */
 export interface VoitureHaute { st: CarState; model: number }
@@ -170,8 +173,9 @@ function libre(fs: readonly Forme[], x: number, y: number, z: number, e: Entour)
 function lancer(g: Grimpe, s: WalkerState, z0: number, x1: number, y1: number, z1: number, mv: number, h: number, ex: number, ey: number): void {
   const L = det.hypot(x1 - s.x, y1 - s.y) || 1e-6, v = det.hypot(s.vx, s.vy);
   g.mv = mv; g.t = 0; g.h = h; g.ex = ex; g.ey = ey; g.dx = (x1 - s.x) / L; g.dy = (y1 - s.y) / L; g.v0 = v;
-  g.x0 = s.x; g.y0 = s.y; g.z0 = z0; g.x1 = x1; g.y1 = y1; g.z1 = z1; g.pousse = 0; g.voit = -1;
-  g.dur = mv === ENJAMBER ? Math.max(0.25, Math.min(0.5, L / Math.max(3, v))) : mv === APPUI ? Math.max(0.3, Math.min(0.55, L / Math.max(1, 0.65 * v))) : mv === GRIMPER ? 1 : Math.sqrt(2 * Math.max(0, z0 - z1) / 16) + 0.15;
+  g.x0 = s.x; g.y0 = s.y; g.z0 = z0; g.x1 = x1; g.y1 = y1; g.z1 = z1; g.l = L; g.pousse = 0; g.voit = -1;
+  // monter dessus prend le temps de poser un pied ou les mains (T56c) ; passer par-dessus garde l'élan
+  g.dur = z1 > z0 && mv !== GRIMPER ? 0.45 + 0.4 * h : mv === ENJAMBER ? Math.max(0.25, Math.min(0.5, L / Math.max(3, v))) : mv === APPUI ? Math.max(0.3, Math.min(0.55, L / Math.max(1, 0.65 * v))) : mv === GRIMPER ? 0.75 + 0.25 * h : Math.sqrt(2 * Math.max(0, z0 - z1) / 16) + 0.15;
 }
 const geste = (h: number) => (h <= H_BAS ? ENJAMBER : h <= H_MOYEN ? APPUI : GRIMPER);
 
@@ -260,15 +264,34 @@ export function lacher(g: Grimpe, p: Ped, e: Entour): void {
 }
 
 const lisse = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+/** Ce qu'une pose lit d'un geste (T56c) : le contrat, plus z0, z1 et la longueur du chemin ; t est l'avancement à l'instant dessiné. */
+export type VueGrimpe = Pick<Grimpe, 'mv' | 't' | 'dur' | 'h' | 'ex' | 'ey' | 'dx' | 'dy' | 'z0' | 'z1' | 'l'>;
+/** Remplit `v` pour la pose ; recul : temps (s) entre l'image dessinée et le dernier pas simulé. */
+export function vueGrimpe(v: VueGrimpe, g: Grimpe, recul: number): VueGrimpe {
+  v.mv = g.mv; v.t = Math.max(0, g.t - recul / (g.dur || 1)); v.dur = g.dur; v.h = g.h; v.ex = g.ex; v.ey = g.ey; v.dx = g.dx; v.dy = g.dy; v.z0 = g.z0; v.z1 = g.z1; v.l = g.l;
+  return v;
+}
+/** Part du chemin au sol parcourue à l'avancement t : grimper, c'est d'abord se hisser sur place. */
+export function coursGeste(g: Pick<Grimpe, 'mv' | 'z0' | 'z1'>, t: number): number {
+  return g.mv !== GRIMPER ? t : g.z1 > g.z0 ? lisse((t - 0.45) / 0.55) : lisse((t - 0.35) / 0.4);
+}
+/** Hauteur des pieds (m) à l'avancement t. */
+export function hauteurGeste(g: Pick<Grimpe, 'mv' | 'h' | 'z0' | 'z1' | 'l'>, t: number): number {
+  if (g.mv === DESCENDRE) {
+    // on quitte le bord avant de tomber : la chute tient dans le dernier rayon du chemin, jamais à travers le dessus
+    const ub = Math.max(0, 1 - (WALKER_R + 0.05) / (g.l || 1e-6)), k = Math.max(0, (t - ub) / (1 - ub));
+    return g.z0 + (g.z1 - g.z0) * k * k;
+  }
+  if (g.z1 > g.z0) return g.z0 + (g.z1 - g.z0) * lisse(t / 0.55);
+  // par-dessus, à deux mains : on se hisse devant, on passe, on se laisse tomber derrière
+  if (g.mv === GRIMPER) { const c = Math.max(0, (t - 0.7) / 0.3); return g.z0 + (g.h + 0.1) * lisse(t / 0.42) * (1 - c * c); }
+  // par-dessus : les pieds passent au-dessus de l'obstacle au milieu du geste
+  return g.z0 + (g.h + 0.1) * Math.min(1, det.sin(Math.PI * t) * 1.6);
+}
 function avanceGeste(g: Grimpe, p: Ped, c: WalkerConfig, dt: number): void {
   const s = p.st;
   g.t = Math.min(1, g.t + dt / g.dur);
-  const t = g.t, u = g.mv === GRIMPER ? lisse((t - 0.45) / 0.55) : t;
-  let z: number;
-  if (g.mv === DESCENDRE) z = g.z0 + (g.z1 - g.z0) * t * t;
-  else if (g.z1 > 0) z = g.z0 + (g.z1 - g.z0) * lisse(t / 0.55);
-  // par-dessus : les pieds passent au-dessus de l'obstacle au milieu du geste
-  else z = (g.h + 0.1) * Math.min(1, det.sin(Math.PI * t) * 1.6);
+  const t = g.t, u = coursGeste(g, t), z = hauteurGeste(g, t);
   const x = g.x0 + (g.x1 - g.x0) * u, y = g.y0 + (g.y1 - g.y0) * u;
   s.vx = (x - s.x) / dt; s.vy = (y - s.y) / dt; s.x = x; s.y = y;
   let d = det.atan2(g.dy, g.dx) - s.h; d = det.atan2(det.sin(d), det.cos(d)); s.h += d * Math.min(1, 14 * dt);

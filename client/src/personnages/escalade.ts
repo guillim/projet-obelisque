@@ -1,0 +1,240 @@
+// Escalade (T56c) : les gestes de shared/escalade.ts dessinés sur le corps — enjamber, prendre appui d'une main, grimper à deux
+// mains, sauter en bas, et l'amorti de l'arrivée. Une seule étape, après l'appui des pieds et le cap : tout est posé dans le
+// monde (repère du geste : σ le long du geste depuis le bord touché, λ vers la droite, η au-dessus du départ), puis ramené au
+// repère du modèle. La main posée ne quitte donc pas le bord, et un pied suit soit un pas en équerre (monter, puis avancer),
+// soit la courbe même de la simulation décalée dans le temps : ce que la règle fait passer au-dessus de l'obstacle, le pied le passe.
+// Calculé, sans clip : la hauteur, le bord et la distance changent à chaque obstacle.
+import * as THREE from 'three';
+import { APPUI, AUCUN, coursGeste, DESCENDRE, ENJAMBER, hauteurGeste, type VueGrimpe } from '@shared/escalade';
+import { WALKER_R } from '@shared/walker';
+import { META } from '../humans-data';
+import { B, NB, SUB, eul, sstep } from './squelette';
+import { ORDRE, type Ctx, type FabriqueCouche } from './couche';
+
+// État par personne : âge du geste vu (s), dernier avancement, dernier geste, jambe d'attaque (0 gauche, 1 droite), chevilles au
+// départ (σ, λ, η × 2), puis la fin : temps écoulé (−1 : rien), durée et amorti (m) du retour à la pose normale ; enfin le milieu
+// de l'obstacle franchi (σ) : la règle donne le bord de l'emprise au sol, le dessus dessiné d'une clôture ou d'une barrière est au milieu.
+const NE = 14, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13;
+// Pose voulue : bassin (écart, repère du modèle), tangage et roulis du buste, chevilles, mains, poids des mains, poids des pieds,
+// côté vers lequel plie chaque genou (devant un obstacle, les genoux s'ouvrent au lieu d'y entrer)
+// puis la part du « venir vers la prise » : le corps suit ses mains tant qu'il se hisse, plus quand il les dépasse
+const NS = 23, TANG = 3, ROUL = 4, PIED = 5, MAIN = 11, PM = 17, PP = 19, GENOU = 20, VIENT = 22, OUVERT = 0.25, LACHE = 0.15;
+// ENTREE : un geste vu en cours de route (personne qui apparaît) se pose en ce temps ; SUITE : ce qui reste du geste précédent
+// s'efface en ce temps sous le suivant ; COUPE : retour d'un geste interrompu
+const HAUT_MAIN = 0.045, PRISE = 0.985, VENIR = 0.35, ENTREE = 0.08, SUITE = 0.18, COUPE = 0.45;
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+const borne = (x: number) => Math.max(0, Math.min(1, x));
+
+export const escalade: FabriqueCouche = k => {
+  const { n, Q, P } = k;
+  const et = new Float32Array(n * NE), fin = new Float32Array(n * NS), S = new Float32Array(NS);
+  for (let i = 0; i < n; i++) et[i * NE + QUEUE] = -1;
+  const JAMBES = [[B.thigh_l, B.calf_l, B.foot_l, B.ball_l], [B.thigh_r, B.calf_r, B.foot_r, B.ball_r]];
+  const BRAS = [[B.upperarm_l, B.lowerarm_l, B.hand_l], [B.upperarm_r, B.lowerarm_r, B.hand_r]];
+  const LIBRE = META.bones.map(nm => !/foot|ball/.test(nm));
+  const vT = new THREE.Vector3(), vD = new THREE.Vector3(), vN = new THREE.Vector3(), vM = new THREE.Vector3(), vE = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+  const base = [new THREE.Vector3(), new THREE.Vector3()], pole = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  // Repère du geste ↔ repère du modèle, pour l'image en cours
+  let ch = 1, sh = 0, rx = 0, ry = 0, ex = 0, ey = 0, dx = 1, dy = 0, dz = 0, kx = 1, ky = 1;
+  const versModele = (out: THREE.Vector3, s: number, l: number, e: number) => {
+    const X = ex + s * dx + l * dy - rx, Y = ey + s * dy - l * dx - ry;
+    return out.set((X * ch + Y * sh) / kx, (e - dz) / ky, (X * sh - Y * ch) / kx);
+  };
+  const versGeste = (v: THREE.Vector3, out: Float32Array, o: number) => {
+    const X = (v.x * ch + v.z * sh) * kx + rx - ex, Y = (v.x * sh - v.z * ch) * kx + ry - ey;
+    out[o] = X * dx + Y * dy; out[o + 1] = X * dy - Y * dx; out[o + 2] = v.y * ky + dz;
+  };
+  // chevilles de la pose en cours dans le repère du geste, et ce qui reste du geste précédent quand un autre s'enchaîne (bassin, buste)
+  const ici = new Float32Array(6), reste = new Float32Array(n * 5);
+  const fk = (R: THREE.Vector3[]) => { for (let b = 1; b < NB; b++) { const pa = META.parent[b]; P[b].copy(vT.copy(R[b]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); } };
+  // Membre à deux os vers une cible : le milieu (genou, coude) du côté de `pole` ; la main suit l'avant-bras, le pied garde son assiette
+  const membre = (R: THREE.Vector3[], a: number, b: number, e: number, cible: THREE.Vector3, suit: boolean) => {
+    const A = P[a], la = R[b].distanceTo(R[a]), lb = R[e].distanceTo(R[b]);
+    vD.copy(cible).sub(A); const d0 = vD.length() || 1e-6, d = Math.max(Math.abs(la - lb) + 1e-3, Math.min((la + lb) * 0.999, d0)); vD.multiplyScalar(1 / d0);
+    const ca = (la * la + d * d - lb * lb) / (2 * la * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+    vN.copy(pole).addScaledVector(vD, -pole.dot(vD)); if (vN.lengthSq() < 1e-8) vN.set(0, 0, 1); vN.normalize();
+    vM.copy(A).addScaledVector(vD, la * ca).addScaledVector(vN, la * sa); vE.copy(A).addScaledVector(vD, d);
+    v1.copy(R[b]).sub(R[a]).applyQuaternion(Q[a]).normalize(); qa.setFromUnitVectors(v1, v2.copy(vM).sub(A).normalize()); Q[a].premultiply(qa); Q[b].premultiply(qa);
+    v1.copy(R[e]).sub(R[b]).applyQuaternion(Q[b]).normalize(); qb.setFromUnitVectors(v1, v2.copy(vE).sub(vM).normalize()); Q[b].premultiply(qb);
+    if (suit) Q[e].premultiply(qa).premultiply(qb);
+    P[b].copy(vM); P[e].copy(vE);
+  };
+
+  // La pose voulue à l'avancement t, écrite dans S (poids des pieds à part)
+  const voulue = (c: Ctx, g: VueGrimpe, o: number) => {
+    const R = c.R, t = g.t, h = g.h, att = et[o + ATT], tr = 1 - att, hp = P[B.pelvis].y * ky, bosse = Math.sin(Math.PI * t), mi = et[o + MILIEU];
+    const sg = [Math.sign(R[B.foot_l].z) || -1, Math.sign(R[B.foot_r].z) || 1], ah = [R[B.foot_l].y * ky, R[B.foot_r].y * ky], cote = sg[att];
+    // la racine dans le repère du geste
+    const sr = (rx - ex) * dx + (ry - ey) * dy, lr = (rx - ex) * dy - (ry - ey) * dx;
+    const z = (u: number) => hauteurGeste(g, borne(u)) - g.z0;
+    const A = (j: number, a: number) => et[o + DEP + j * 3 + a];
+    const pied = (j: number, s: number, l: number, e: number) => { versModele(vT, s, l, e).toArray(S, PIED + j * 3); };
+    const main = (a: number, s: number, l: number, e: number, w: number) => { versModele(vT, s, l, e + HAUT_MAIN).toArray(S, MAIN + a * 3); S[PM + a] = w; };
+    // pas en équerre depuis la place du départ : monter d'abord, avancer ensuite, rien ne traverse l'arête
+    const equerre = (j: number, u: number, bs: number, bl: number, be: number) => {
+      const s = borne(u), av = sstep(0.35, 1, s), e0 = lerp(A(j, 2), ah[j], sstep(0, 0.2, t));
+      pied(j, lerp(A(j, 0), bs, av), lerp(A(j, 1), bl, av), lerp(e0, be + ah[j], sstep(0, 0.55, s)) + 0.06 * Math.sin(Math.PI * s));
+    };
+    // pied qui franchit, en avance ou en retard de (u − t) du chemin sur la racine, écarté de `lat`. Sa hauteur vient de sa place
+    // le long du geste, pas du temps : au-dessus du dessus dès que la pointe arrive à l'obstacle et tant que le talon ne l'a pas
+    // quitté ; la montée prend toute l'approche, la descente se finit après le geste (l'arrivée). En courant, le pied part de la
+    // foulée en cours, qui avance avec le corps, et non d'un point resté en arrière.
+    const courbe = (j: number, u: number, lat: number, haut: number, part: number) => {
+      const s = sr + (u - t) * g.l, e = (h + haut) * sstep(Math.min(A(j, 0), -0.5) - 0.05, -0.25, s) * (1 - sstep(2 * mi + 0.12, 2 * mi + 0.72, s));
+      pied(j, lerp(ici[j * 3], s, part), lerp(ici[j * 3 + 1], lr + sg[j] * 0.09 + lat, part), lerp(ici[j * 3 + 2], e + ah[j], part));
+    };
+    versGeste(P[B.foot_l], ici, 0); versGeste(P[B.foot_r], ici, 3);
+    let ps = 0, pl = 0, hv = hp, tang = 0, roul = 0;
+    S[PM] = S[PM + 1] = 0; S[VIENT] = 1; S[GENOU] = sg[0] * OUVERT; S[GENOU + 1] = sg[1] * OUVERT; et[o + DUREE] = 0.25; et[o + AMORTI] = 0;
+    if (g.mv === DESCENDRE) {
+      // au bord : fléchir ; en l'air : jambes un peu repliées, puis tendues vers le sol ; l'amorti vient après
+      const ub = Math.max(0, 1 - (WALKER_R + 0.05) / (g.l || 1e-6)), vol = borne((t - ub) / (1 - ub)), av = sstep(0, Math.max(0.08, ub), t), part = sstep(0, 0.25, t), rep = Math.sin(Math.PI * vol);
+      hv = hp + z(t) - (0.14 * av * (1 - sstep(0, 0.4, vol)) + 0.05 * rep + 0.1 * sstep(0.5, 1, vol));
+      tang = 0.22 * av * (1 - 0.4 * vol);
+      for (let j = 0; j < 2; j++) pied(j, lerp(A(j, 0), sr + (j === att ? 0.07 : -0.07), part), lerp(A(j, 1), lr + sg[j] * 0.1, part), lerp(A(j, 2), z(t) + ah[j] + (j === att ? 0.12 : 0.07) * rep, part));
+      et[o + DUREE] = 0.42; et[o + AMORTI] = Math.min(0.2, 0.07 + 0.09 * h);
+    } else if (g.z1 > g.z0 && h <= 0.75) {
+      // marche haute : le pied d'attaque se pose là-haut, le corps passe dessus, l'autre pied suit
+      equerre(att, (t - 0.02) / 0.46, 0.2, A(att, 1), h);
+      equerre(tr, (t - 0.45) / 0.52, sr + 0.02, lr + sg[tr] * 0.09, h);
+      hv = hp + h * sstep(0.3, 0.95, t) - 0.05 * bosse; tang = 0.3 * bosse * Math.min(1, h / 0.5);
+    } else if (g.z1 > g.z0) {
+      // rétablissement : deux mains sur le bord, on se hisse bras tendus, un pied monte, on se redresse
+      const a = sstep(0.12, 0.45, t), b = sstep(0.5, 0.97, t), bas = hp - 0.1 * sstep(0, 0.12, t), w = sstep(0.02, 0.18, t) * (1 - sstep(0.6, 0.78, t));
+      S[VIENT] = 1 - sstep(0.35, 0.5, t);
+      hv = lerp(lerp(bas, Math.max(bas, h + 0.12), a), h + hp, b);
+      ps = (Math.min(sr, -0.27) - sr) * (1 - sstep(0.4, 0.62, t));
+      equerre(att, (t - 0.25) / 0.42, 0.17, A(att, 1), h);
+      // l'autre jambe pend sous le bassin devant l'obstacle, puis se replie et passe le bord, la hauteur d'abord
+      const pend = sstep(0.12, 0.4, t), s2 = borne((t - 0.5) / 0.47), av = sstep(0.4, 1, s2);
+      pied(tr, lerp(lerp(A(tr, 0), Math.min(sr + ps - 0.12, -0.26), pend), sr + 0.02, av), lerp(A(tr, 1), lr + sg[tr] * 0.09, Math.max(pend, av)),
+        lerp(lerp(lerp(A(tr, 2), ah[tr], sstep(0, 0.2, t)), Math.max(ah[tr], hv - 0.8 * hp), pend), h + ah[tr], sstep(0, 0.5, s2)) + 0.05 * Math.sin(Math.PI * s2));
+      S[GENOU + att] = sg[att] * lerp(OUVERT, 1.1, sstep(0.2, 0.35, t) * (1 - sstep(0.6, 0.75, t)));
+      S[GENOU + tr] = sg[tr] * lerp(OUVERT, 1.1, sstep(0.25, 0.45, t) * (1 - sstep(0.75, 0.95, t)));
+      tang = 0.65 * sstep(0.1, 0.45, t) * (1 - sstep(0.6, 0.98, t));
+      main(0, 0.06, sg[0] * 0.2, h, w); main(1, 0.06, sg[1] * 0.2, h, w);
+    } else if (g.mv === ENJAMBER) {
+      // enjamber : la jambe d'attaque passe en avance, l'autre suit en retard, le bassin monte peu
+      const d = Math.min(0.3, 0.3 / (g.l || 1)), part = sstep(0, 0.2, t);
+      courbe(att, t + d * (0.8 * bosse * sstep(0.15, 0.4, t) + 0.3 * t), 0, 0, part);
+      courbe(tr, t - d * (0.35 * sstep(0, 0.15, t) + 0.65 * bosse), 0, 0, part);
+      hv = hp + 0.4 * z(t); tang = 0.12 * bosse;
+      et[o + AMORTI] = 0.03;
+    } else if (g.mv === APPUI) {
+      // appui d'une main : le buste se couche sur le bras planté, les deux jambes passent groupées de l'autre côté
+      const m = sstep(0, 1, Math.min(1, 1.6 * bosse)), d = Math.min(0.25, 0.22 / (g.l || 1)), part = sstep(0, 0.2, t), pose = h >= 0.7;
+      courbe(att, t + d * 0.6 * bosse * sstep(0.15, 0.4, t), (cote * 0.4 - sg[att] * 0.09) * m, 0.04, part);
+      courbe(tr, t - d * (0.25 * sstep(0, 0.15, t) + 0.5 * bosse), (cote * 0.28 - sg[tr] * 0.09) * m, 0.04, part);
+      hv = lerp(hp, Math.max(hp - 0.04, h + 0.3), m); pl = -cote * 0.06 * m;
+      roul = -cote * (pose ? 0.85 : 0.25) * m; tang = 0.3 * m;
+      S[GENOU] = lerp(S[GENOU], cote, m); S[GENOU + 1] = lerp(S[GENOU + 1], cote, m);
+      if (pose) main(tr, mi, -cote * 0.36, h, sstep(0.08, 0.26, t) * (1 - sstep(0.58, 0.76, t)));
+      S[VIENT] = 1 - sstep(0.3, 0.45, t);
+      et[o + DUREE] = 0.3; et[o + AMORTI] = 0.07;
+    } else {
+      // par-dessus à deux mains (clôture) : venir contre, se hisser, passer les jambes sur le côté, se laisser tomber derrière
+      const a = sstep(0, 0.15, t), c2 = sstep(0.44, 0.74, t), cc = borne((t - 0.68) / 0.32), sp = lerp(sr, Math.max(sr, mi - 0.3), a * (1 - c2));
+      const dessus = sstep(0.44, 0.54, t) * (1 - sstep(0.7, 0.8, t)), w = sstep(0.02, 0.2, t) * (1 - sstep(0.6, 0.84, t));
+      ps = sp - sr; S[VIENT] = 1 - sstep(0.45, 0.55, t);
+      hv = lerp(lerp(hp, h + 0.1, sstep(0.12, 0.5, t)) + 0.2 * sstep(0.45, 0.58, t), hp - 0.16, cc * cc);
+      tang = 0.2 * a + 0.55 * sstep(0.3, 0.55, t) * (1 - sstep(0.68, 0.9, t)); roul = -cote * 0.45 * dessus;
+      main(0, mi, sg[0] * 0.2, h, w); main(1, mi, sg[1] * 0.2, h, w);
+      for (let j = 0; j < 2; j++) {
+        const alt = j === att ? 1 : -1, td = j === att ? t : t - 0.04, w2 = sstep(0.12, 0.26, t), kh = sstep(0.38, 0.5, td), ks = sstep(0.46, 0.56, td), k4 = sstep(0.68, 0.92, td);
+        // contre la clôture, puis par-dessus sur le côté (la hauteur avant l'avancée), puis sous le bassin de l'autre côté
+        let fs = lerp(A(j, 0), mi - 0.25, w2), fl = lerp(A(j, 1), lr + sg[j] * 0.1, w2), fe = lerp(A(j, 2), Math.max(ah[j], hv - 0.62 * hp + alt * 0.07 * Math.sin(t * 14)), w2);
+        fe = lerp(fe, h + 0.14 + ah[j], kh); fl = lerp(fl, lr + cote * (0.36 + alt * 0.05), kh); fs = lerp(fs, sp + alt * 0.1, ks);
+        fe = lerp(fe, Math.max(0, hv - hp + 0.02) + ah[j], k4); fl = lerp(fl, lr + sg[j] * 0.09, k4); fs = lerp(fs, sr + alt * 0.06, k4);
+        pied(j, fs, fl, fe);
+        S[GENOU + j] = sg[j] * lerp(OUVERT, 1.3, w2 * (1 - k4));
+      }
+      et[o + DUREE] = 0.45; et[o + AMORTI] = 0.16;
+    }
+    const X = ps * dx + pl * dy, Y = ps * dy - pl * dx;
+    S[0] = (X * ch + Y * sh) / kx; S[1] = (hv - dz) / ky - P[B.pelvis].y; S[2] = (X * sh - Y * ch) / kx; S[TANG] = tang; S[ROUL] = roul;
+  };
+
+  // Applique S à la pose en cours ; rend dans S ce qui a été réellement posé (corps venu vers la prise, chevilles), pour la fin du geste
+  const applique = (c: Ctx) => {
+    const R = c.R, wp = S[PP];
+    for (let j = 0; j < 2; j++) base[j].copy(P[JAMBES[j][2]]);
+    P[B.pelvis].x += S[0]; P[B.pelvis].y += S[1]; P[B.pelvis].z += S[2];
+    // buste penché : un tiers par tout le corps, le reste à partir de la taille ; la tête se redresse de moitié
+    const tg = S[TANG], ro = S[ROUL];
+    if (tg !== 0 || ro !== 0) {
+      eul(qa, ro * 0.35, 0, -tg * 0.35); for (let b = 0; b < NB; b++) if (LIBRE[b]) Q[b].premultiply(qa);
+      eul(qa, ro * 0.65, 0, -tg * 0.65); for (const b of SUB[B.spine_01]) Q[b].premultiply(qa);
+      eul(qa, -ro * 0.4, 0, tg * 0.5); for (const b of SUB[B.neck_01]) Q[b].premultiply(qa);
+    }
+    fk(R);
+    // main posée hors de portée : tout le corps vient vers la prise (c'est le saut vers le bord), la main ne glisse pas
+    for (let it = 0; it < 2; it++) for (let a = 0; a < 2; a++) {
+      const w = S[PM + a]; if (w <= 0) continue;
+      const [ua, la, ha] = BRAS[a], d = vD.fromArray(S, MAIN + a * 3).sub(P[ua]).length(), e = Math.min(VENIR, d - (R[la].distanceTo(R[ua]) + R[ha].distanceTo(R[la])) * PRISE) * w * S[VIENT];
+      if (e <= 0) continue;
+      vD.multiplyScalar(e / d); for (let b = 0; b < NB; b++) P[b].add(vD);
+      S[0] += vD.x; S[1] += vD.y; S[2] += vD.z;
+    }
+    for (let j = 0; j < 2; j++) {
+      const [th, ca, ft, bl] = JAMBES[j];
+      vT.fromArray(S, PIED + j * 3); base[j].lerp(vT, wp); base[j].toArray(S, PIED + j * 3);
+      // genou ouvert : il plie vers le côté et le haut, plus vers l'avant
+      const ouv = borne((Math.abs(S[GENOU + j]) - OUVERT) / 0.75);
+      pole.set(1 - 0.8 * ouv, 0.1 + ouv, S[GENOU + j]);
+      membre(R, th, ca, ft, base[j], false);
+      P[bl].copy(vT.copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft])).add(P[ft]);
+    }
+    for (let a = 0; a < 2; a++) {
+      if (S[PM + a] <= 0) continue;
+      // hors de portée, la main lâche d'elle-même au lieu de retenir le corps
+      const [ua, la, ha] = BRAS[a], w = S[PM + a] * (1 - sstep(0, LACHE, vM.fromArray(S, MAIN + a * 3).distanceTo(P[ua]) - (R[la].distanceTo(R[ua]) + R[ha].distanceTo(R[la])) * PRISE));
+      vE.copy(P[ha]).lerp(vM, w);
+      pole.set(-0.5, -0.45, (Math.sign(R[ua].z) || 1) * 0.7);
+      membre(R, ua, la, ha, v2.copy(vE), true);
+    }
+    c.lean *= 1 - wp; c.pitch *= 1 - wp;
+  };
+
+  // Fin d'un geste : avance le retour et écrit dans S la pose qui reste ; false quand il est fini
+  const queue = (c: Ctx, o: number, i: number): boolean => {
+    const x = (et[o + QUEUE] += c.dt) / et[o + DUREE];
+    if (x >= 1) return false;
+    const kq = 1 - sstep(0, 1, x), am = et[o + AMORTI] * 2.2 * Math.sin(Math.PI * x) * (1 - x);
+    S.set(fin.subarray(i * NS, i * NS + NS));
+    for (let a = 0; a < 5; a++) S[a] *= kq;
+    for (let j = 0; j < 2; j++) S[GENOU + j] = lerp((Math.sign(c.R[JAMBES[j][2]].z) || 1) * OUVERT, S[GENOU + j], kq);
+    S[1] -= am / c.ey; S[TANG] += 0.9 * am; S[PM] *= kq; S[PM + 1] *= kq; S[VIENT] = 0; S[PP] *= 1 - sstep(0, 0.8, x);
+    return true;
+  };
+
+  return {
+    etapes: [{ ordre: ORDRE.ESCALADE, run(c) {
+      const { i, q } = c, o = i * NE, g = q.grimpe;
+      if (g && g.mv !== AUCUN) {
+        ch = Math.cos(c.rh); sh = Math.sin(c.rh); rx = q.x; ry = q.y; ex = g.ex; ey = g.ey; dx = g.dx; dy = g.dy; dz = (q.lift ?? 0) - g.z0; kx = c.ex; ky = c.ey;
+        if (et[o + MV] !== g.mv || g.t < et[o + VU] - 0.02 || et[o + QUEUE] >= 0 || c.fresh) {
+          // geste nouveau : les pieds partent d'où ils sont (d'où la fin du geste précédent les tenait, s'il s'enchaîne) ; la jambe
+          // d'attaque est celle restée en arrière, la prochaine à avancer
+          const suite = !c.fresh && et[o + QUEUE] >= 0 && queue(c, o, i);
+          for (let a = 0; a < 5; a++) reste[i * 5 + a] = suite ? S[a] : 0;
+          for (let j = 0; j < 2; j++) { vT.copy(P[JAMBES[j][2]]); if (suite) vT.lerp(vM.fromArray(S, PIED + j * 3), S[PP]); versGeste(vT, et, o + DEP + j * 3); }
+          et[o + AGE] = c.fresh ? 1 : 0; et[o + QUEUE] = -1;
+          et[o + ATT] = et[o + DEP + 3] < et[o + DEP] ? 1 : 0;
+          et[o + MILIEU] = g.z1 > g.z0 || g.mv === DESCENDRE ? 0 : Math.max(0, (rx - ex) * dx + (ry - ey) * dy + (1 - coursGeste(g, g.t)) * g.l - WALKER_R - 0.03) / 2;
+        }
+        et[o + AGE] += c.dt; et[o + VU] = g.t; et[o + MV] = g.mv;
+        voulue(c, g, o);
+        const w = sstep(0, ENTREE, et[o + AGE]), r = 1 - sstep(0, SUITE, et[o + AGE]);
+        for (let a = 0; a < 5; a++) S[a] = S[a] * w + reste[i * 5 + a] * r;
+        S[PM] *= w; S[PM + 1] *= w; S[PP] = w;
+        applique(c);
+        fin.set(S, i * NS);
+      } else if (et[o + MV] !== AUCUN) {
+        // geste fini (amorti des genoux) ou interrompu (retour bref) : la dernière pose posée se défait sans saut
+        if (et[o + QUEUE] < 0) { et[o + QUEUE] = 0; if (et[o + VU] < 0.9) { et[o + DUREE] = COUPE; et[o + AMORTI] = 0; } }
+        if (c.fresh || !queue(c, o, i)) { et[o + MV] = AUCUN; et[o + QUEUE] = -1; return; }
+        applique(c);
+      }
+    } }],
+  };
+};
