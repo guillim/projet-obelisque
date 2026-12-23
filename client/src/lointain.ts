@@ -11,6 +11,7 @@
 // distances au-delà de 900 m sont ramenées à 900 m en gardant l'azimut et la taille apparente (plan lointain de la caméra :
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
+import { lineaire, tons } from './soleil';
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -530,6 +531,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);
   const pano = new THREE.Mesh(panoramaGeo(L[0], L[2], haze, bank, far), new THREE.MeshBasicMaterial({ map: panoramaTexture(haze), vertexColors: true, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false }));
+  // T91 : l'horizon peint ne passe pas par la fonction de tons ; sa couleur suit ce qu'elle fait de la brume, dans laquelle il est fondu
+  { const b = lineaire(haze), e = tons(b); (pano.material as THREE.MeshBasicMaterial).color.setRGB(e[0] / b[0], e[1] / b[1], e[2] / b[2]); }
   pano.name = 'lointain-panorama'; pano.renderOrder = -2; pano.matrixAutoUpdate = false; pano.frustumCulled = false; scene.add(pano);
 
   // Visibilité par secteur, pour la caméra du rendu qui commence (jeu ou prise de vue) : l'arc de secteurs à dessiner est le
