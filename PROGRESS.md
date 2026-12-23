@@ -3579,3 +3579,11 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 ### T60 — sans la nuit (23 déc., branche `t60-sans-nuit`)
 
 Décision du propriétaire : « remove it since it's a side quest ». Le banc n'a plus que quatre vues (yeux, oblique, îlot, concert, environ 25 s après l'attente) ; bascule jour et nuit, construction de la nuit et attente retirées ; hors de la place de jour il refuse (« PAS DISPONIBLE ICI »). Attentes de finesse et de paquets inchangées.
+
+## T140 — calibrage à cadence bridée (23 déc., branche `t140-calibrage` depuis `origin/main` be60208)
+
+Rapport iPhone (1f921fd) : essais 2:29.9, 0.75:30.2, 2:29.2, départ à x0,75, x2 seulement à 12,7 s. Correctif dans `finesse.ts` (`bridee`, champs `depart` et `bride` de `Calib`, `ligneCalib` pour le rapport) ; `boucle.ts` ne fait que transmettre `bride`. Garde-fou et places des foules non touchés (`t113-garde`).
+
+Revue : le départ bridé devient un pari (`parier`, `Garde.pari` et `attend`). Paquets retenus jusqu'à la première seconde à 56 i/s ; deux premières secondes lentes, retour à x0,75 et garde-fou remis à neuf. Simulé, téléphone à 30 i/s à x2 (« mêlé vsync 60 Hz ») : secondes sous 50 i/s sur 10 min, 13 avant T140, 15 à la première visite comme à la suivante (processeur : 11 et 13). Le test T75 retrouve sa borne de 5 s sur toute la grille. Témoins : chacun des trois mutants de la revue (`c.tient === N` retiré, branche temps écoulé, minimum au lieu du maximum) fait échouer un test. Le câblage de `boucle.ts` (paquets retenus) n'est pas couvert par vitest.
+
+Mécanisme probable, non prouvé : plafond WebKit de 30 i/s des cadres d'une autre origine jamais touchés (changeset 215070), et mode économie d'énergie. Tests de rendu non lancés (`demarrage.mjs` couvre le calibrage simulé).

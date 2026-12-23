@@ -6,7 +6,7 @@ import { STAGE } from '@shared/concert';
 import { prochesAvance } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
-import { calibImage, calibrage, garde, placesFoule, seconde, type Calib, type Remontee } from '../finesse';
+import { calibImage, calibrage, garde, parier, placesFoule, seconde, type Calib, type Remontee } from '../finesse';
 import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
 import { net } from '../net';
 import { readCarInput } from '../input';
@@ -59,7 +59,8 @@ function perf(now: number): void {
   // T34 : avant le départ, la finesse est réglée d'un coup par le calibrage (plus bas) ; en jeu, le garde-fou continue à partir de
   // ce niveau ; debut() remet les compteurs à zéro
   if (!started) return;
-  hdAppeler();
+  // T140 : après un départ à cadence bridée, les paquets attendent la première bonne seconde
+  if (!gardeOn || !gardien.attend) hdAppeler();
   if (!gardeOn) { gardien.bas = gardien.lent = gardien.monte.haut = 0; return; }
   const a = seconde(gardien, fps, { r: pixelRatio, min: PR_MIN, hd: hdActif(), ombre: shadowsOn, foule: crowdShown > 12 });
   // T89 : les places de personnage complet des foules suivent la finesse (toutes à pleine finesse)
@@ -127,19 +128,22 @@ export function chauffer(): void {
 // Calibrage du garde-fou (finesse.ts) : derrière l'écran d'accueil (ou l'indicateur), la vraie vue du départ est rendue et la finesse
 // posée d'un coup au niveau le plus fin qui tient (4 s au plus). Le jeu ne part qu'ensuite.
 export let calib: Calib | null = null;
-export let calibFait: { finesse: number; essais: [number, number][]; ms: number; force: boolean } | null = null;
-const noterCalib = (c: Calib, now: number, force: boolean) => { calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(c.depuis ? now - c.depuis : 0), force }; };
+export let calibFait: { finesse: number; essais: [number, number][]; ms: number; force: boolean; bride: boolean } | null = null;
+const noterCalib = (c: Calib, now: number, force: boolean) => { calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(c.depuis ? now - c.depuis : 0), force, bride: c.bride }; };
 function calibrer(now: number): void {
   const c = calib!, v = calibImage(c, now);
   if (!v) return;
   if ('poser' in v) { finesse(NIVEAUX[v.poser], 'calibrage'); return; }
-  noterCalib(c, now, false); calib = null; noterFinesse(); partir();
+  noterCalib(c, now, false); calib = null; noterFinesse();
+  if (c.bride && pixelRatio > PR_MIN) parier(gardien);
+  partir();
 }
 /** Le jeu peut partir : départ retenu donné tout de suite. */
 function partir(): void {
   if (pret) return;
   // T74 : calibrage fini, le modèle du joueur est posé derrière l'écran d'accueil et le départ l'attend (borné, paquet.ts)
-  if (!retenu) { retenu = true; const pose = prochesAvance(renderer, () => !hdSansGarde && pixelRatio <= PR_MIN); if (pose) { void pose.then(partir); return; } }
+  if (!retenu) { retenu = true; // T140 : sous un pari, le départ n'attend pas le modèle (pas plus qu'au plus grossier)
+    const pose = prochesAvance(renderer, () => !hdSansGarde && (pixelRatio <= PR_MIN || gardien.attend)); if (pose) { void pose.then(partir); return; } }
   pret = true; performance.mark('obelisque:pret'); clearTimeout(borne);
   if (attente) { const f = attente; attente = null; charge.cacher(); f(); }
 }
