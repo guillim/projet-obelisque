@@ -21,14 +21,14 @@ import { PORTIQUE } from '@shared/concert';
 export const TOILE = { l: PORTIQUE.toile[0], h: PORTIQUE.toile[1], pas: 0.014 };
 /**
  * Mouvement de la toile (T127). `nx` × `ny` : cases de la grille de facettes ; `ampl` : déplacement le plus grand (m), au
- * plus fort d'une rafale ; `calme` : part qui reste entre deux rafales ; `teinte` : part de clarté que l'onde retire au plus (les creux
- * s'assombrissent, rien ne devient plus clair que l'affiche de T92 ; vue de face, le gonflement ne se lit que par elle) ; `dos` : recul du molleton noir, qui bouge avec la
+ * plus fort d'une rafale ; `calme` : part qui reste entre deux rafales ; `teinte` : part de clarté que l'onde ajoute aux crêtes et retire
+ * aux creux (au repos l'affiche garde les couleurs de T92 ; vue de face, le gonflement ne se lit que par elle) ; `dos` : recul du molleton noir, qui bouge avec la
  * toile ; deux ondes qui courent vers l'est, le sens du vent des arbres (`k` en rad/m, `w` en rad/s, `p` leurs parts).
  * `rafale` : cadence et pente des rafales, les mêmes que celles de `ventBloc` (saison.ts), pour que la toile se gonfle quand
  * la rafale fait pencher les arbres voisins (un test compare les deux).
  */
-export const ONDE = { nx: 8, ny: 5, ampl: 0.08, calme: 0.35, teinte: 0.16, dos: 0.07,
-  k1: 0.52, w1: 1.4, p1: 0.6, k2: 0.97, k3: 0.6, w2: 2.15, p2: 0.4, rafale: [0.57, 0.05, 0.021] as const };
+export const ONDE = { nx: 6, ny: 4, ampl: 0.16, calme: 0.35, teinte: 0.15, dos: 0.07,
+  k1: 0.52, w1: 1.4, p1: 0.6, k2: 0.78, k3: 0.6, w2: 2.15, p2: 0.4, rafale: [0.57, 0.05, 0.021] as const };
 /** Repère de la toile pour le shader : x et hauteur de son coin bas gauche (repère du rendu), phase de la rafale à cet endroit. Posé par `toileDeFond`. */
 export const TOILE_REPERE = { value: new THREE.Vector3() };
 /** Force de la rafale à l'instant t (s), entre `ONDE.calme` et 1. */
@@ -63,7 +63,7 @@ export function glslToile(): string {
 	  float to = ( ${gl(O.calme)} + ${gl((1 - O.calme) / 2)} * ( 1.0 + sin( uVent * ${gl(O.rafale[0])} + uToile.z ) ) )
 	    * ( ( 1.0 - tq.x - tq.y ) * ondeToile( ti + 1.0 - tb ) + tq.x * ondeToile( ti + vec2( 1.0, 0.0 ) ) + tq.y * ondeToile( ti + vec2( 0.0, 1.0 ) ) );
 	  transformed.z -= ${gl(O.ampl)} * to;
-	  vColor.rgb *= 1.0 - ${gl(O.teinte / 2)} * ( 1.0 - to );
+	  vColor.rgb *= 1.0 + ${gl(O.teinte)} * to;
 	}`;
 }
 /** Déclarations GLSL du mouvement : l'horloge du vent, le repère de la toile, l'onde à un nœud de la grille. */

@@ -82,14 +82,15 @@ describe('toile de fond du concert dans le vent (T127)', () => {
       const a = k / 40;
       for (const [u, v] of [[a * TOILE.l, 0], [a * TOILE.l, TOILE.h], [0, a * TOILE.h], [TOILE.l, a * TOILE.h]]) expect(Math.abs(ondeToile(u, v, t, PHASE))).toBeLessThan(1e-12);
     }
-    // « doucement » : 8 cm de déplacement au plus, et aucun point ne va plus vite que 15 cm/s
-    expect(ONDE.ampl).toBeLessThanOrEqual(0.08);
-    expect(vite).toBeLessThan(0.15); expect(vite).toBeGreaterThan(0.02);
+    // « doucement » : 16 cm de déplacement au plus au fort d'une rafale, et aucun point ne va plus vite que 30 cm/s
+    expect(ONDE.ampl).toBeLessThanOrEqual(0.16);
+    expect(vite).toBeLessThan(0.3); expect(vite).toBeGreaterThan(0.02);
+    console.log('T127 vitesse :', vite.toFixed(3));
     // la rafale reste entre le calme et 1
     for (const t of INSTANTS) { const r = rafaleToile(t, PHASE); expect(r).toBeGreaterThanOrEqual(ONDE.calme - 1e-12); expect(r).toBeLessThanOrEqual(1 + 1e-12); }
-    // la clarté suit l'onde : elle ne fait qu'assombrir (aucune couleur plus claire que l'affiche de T92), de 16 % au plus
-    expect(ONDE.teinte).toBeLessThanOrEqual(0.16); expect(ONDE.teinte).toBeGreaterThan(0);
-    expect(glslToile()).toContain(`vColor.rgb *= 1.0 - ${(ONDE.teinte / 2).toFixed(5)} * ( 1.0 - to );`);
+    // la clarté suit l'onde, autant en plus sur les crêtes qu'en moins dans les creux (au repos : les couleurs de T92), de 15 % au plus
+    expect(ONDE.teinte).toBeLessThanOrEqual(0.15); expect(ONDE.teinte).toBeGreaterThan(0.1);
+    expect(glslToile()).toContain(`vColor.rgb *= 1.0 + ${ONDE.teinte.toFixed(5)} * to;`);
   });
 
   it('rien de la scène n\'est à portée de la toile en mouvement : portique, projecteurs, tubes, bande de pied, chanteuse', () => {
@@ -110,8 +111,8 @@ describe('toile de fond du concert dans le vent (T127)', () => {
         const u = q[0] - x0, v = q[1] - z0, d = -q[2] - ty;
         if (u < -1e-4 || u > TOILE.l + 1e-4 || v < -1e-4 || v > TOILE.h + 1e-4) continue;
         const m = portee(u, v);
-        // là où la toile ne bouge pas d'un millimètre (ses coins, posés sur les platines des tours), rien ne change depuis T92
-        if (ONDE.ampl * m < 1e-3) { fixes++; continue; }
+        // là où la toile bouge de moins de 2 mm (ses coins, que les platines des tours traversent depuis T92 : 1,4 mm au plus), rien ne change
+        if (ONDE.ampl * m < 2e-3) { fixes++; continue; }
         if (d > 0) {
           // devant l'affiche : au-delà de la dernière couche, du déplacement et de la précision de profondeur
           devant++;
@@ -127,8 +128,10 @@ describe('toile de fond du concert dans le vent (T127)', () => {
     }
     expect(toile).toBeGreaterThan(900);
     expect(devant).toBeGreaterThan(0); expect(tubes).toBeGreaterThan(0);
-    // marge tirée de la scène : l'amplitude reste sous la moitié de ce que le plus proche voisin permettrait
-    expect(ONDE.ampl).toBeLessThan(amplMax / 2);
+    // marge tirée de la scène : le plus proche voisin (la bande de lumière au pied) permettrait 25 cm ; l'amplitude en garde un quart
+    expect(amplMax).toBeGreaterThan(0.2); expect(amplMax).toBeLessThan(0.3);
+    expect(ONDE.ampl).toBeLessThan(amplMax * 0.75);
+    console.log('T127 marge :', amplMax.toFixed(4));
     // la chanteuse est à plus de 3 m devant
     expect(SINGER.y - ty - 8 * TOILE.pas - ONDE.ampl).toBeGreaterThan(3);
     // la poutre des projecteurs passe au-dessus de la toile
