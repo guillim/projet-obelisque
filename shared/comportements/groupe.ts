@@ -3,13 +3,23 @@
 // Appelé par stepPeds (peds.ts) quand le promeneur n'a aucune consigne. Déterministe (compteur pseudo-aléatoire propre à ce module).
 import * as det from '../maths';
 import { COUNTER } from '../camion';
-import type { Ped } from '../peds';
+import { type Ped, zoneAt } from '../peds';
+import { TAKE_RISE } from '../takedown';
+import { PED_ZONES, surfaceAt } from '../world';
+
+const surChaussee = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x, y) === 'road';
+/** Pas de causette sur la chaussée (B125) : un meneur de groupe qui s'y trouve (projeté, poussé, revenu d'une poursuite) n'y reste
+ *  pas plus que le temps d'un relevé (TAKE_RISE), puis il repart vers sa destination, dans sa zone. */
+export function quitteChaussee(p: Ped): void { if (p.grp >= 0 && p.lead < 0 && p.wait > TAKE_RISE && surChaussee(p.st.x, p.st.y)) p.wait = TAKE_RISE; }
 
 /** Consigne d'un suiveur : direction (dx, dy), allure (m/s) ; fh : cap à prendre sur place (NaN : aucun). */
 const SUIT = { dx: 0, dy: 0, speed: 0, fh: NaN };
 /** En groupe : marche à sa place, à côté du meneur (speed : son allure ordinaire). */
 export function suitMeneur(peds: Ped[], p: Ped, speed: number): typeof SUIT {
-  const s = p.st, L = peds[p.lead], lx = L.st.x - det.sin(L.st.h) * p.slot - det.cos(L.st.h) * 0.15, ly = L.st.y + det.cos(L.st.h) * p.slot - det.sin(L.st.h) * 0.15;
+  const s = p.st, L = peds[p.lead];
+  let lx = L.st.x - det.sin(L.st.h) * p.slot - det.cos(L.st.h) * 0.15, ly = L.st.y + det.cos(L.st.h) * p.slot - det.sin(L.st.h) * 0.15;
+  // sa place à côté d'un meneur au bord du trottoir peut être sur la chaussée : de là, il vise le bord de la zone (B125)
+  if (surChaussee(s.x, s.y) && !surChaussee(L.st.x, L.st.y)) { const z = PED_ZONES[L.zone]; lx = Math.max(z[0], Math.min(z[1], lx)); ly = Math.max(z[2], Math.min(z[3], ly)); }
   let dx = lx - s.x, dy = ly - s.y; const e = det.hypot(dx, dy);
   SUIT.fh = NaN;
   if (e < 0.25) { dx = dy = 0; if (L.wait > 0 && det.hypot(L.st.vx, L.st.vy) < 0.3) SUIT.fh = det.atan2(L.st.y - s.y, L.st.x - s.x); } else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, det.hypot(L.st.vx, L.st.vy) + e * 0.8)); }   // loin de lui (après une poursuite), à toute distance (aucun seuil) : il le rejoint, au petit trot s'il est loin

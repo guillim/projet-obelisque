@@ -5,14 +5,15 @@ import { A_WALK, addAmbient, AMB_LANE, AMB_N, AMB_V, stepAmbient, type AmbCrowd 
 import { makeCrowd, nearCrowd, SPEC_N, SPEC_R, specX, specY, stepCrowd } from '@shared/concert';
 import { AI_CARS, CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
-import { inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, PARKED_SPOTS, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
+import { staticGap, inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
+import { ARRETS, MOUCHETIS, tirerMouchetis } from '../src/densite';
 
 const ring8 = Array.from({ length: 8 }, (_, k) => [0.4 * Math.cos(k * Math.PI / 4), 0.4 * Math.sin(k * Math.PI / 4)]);
 const lane = (x: number, y: number) => Math.min(...LANES.map(l => laneDist(l, x, y)));
 const circles = PARKED.flatMap(c => [-PARKED_OFF, 0, PARKED_OFF].map(o => [c.x + Math.cos(c.h) * o, c.y + Math.sin(c.h) * o]));
 const spawns = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
 // distance d'un point au bord d'un objet fixe (négative dedans)
-const toStatic = (s: (typeof STATICS)[number], x: number, y: number) => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) - s.r : Math.max(Math.abs(x - s.x) - s.hw, Math.abs(y - s.y) - s.hh);
+const toStatic = staticGap;
 
 describe('voitures garées (T39)', () => {
   it('dix, sur la chaussée contre une bordure, hors des files, des points d\'apparition et des pièces', () => {
@@ -51,8 +52,7 @@ describe('voitures garées (T39)', () => {
   });
   it('réparties autour de la place : chaque secteur de 45° qui a des places en a au moins une, la moitié est aussi', () => {
     const n = new Array(8).fill(0); for (const c of PARKED) n[Math.floor((Math.atan2(c.y, c.x) + Math.PI) / (Math.PI / 4)) % 8]++;
-    expect(PARKED_SPOTS.length).toBe(8); expect(PARKED_SPOTS.filter(q => q > 0).length).toBeGreaterThanOrEqual(5);
-    PARKED_SPOTS.forEach((q, k) => { if (q > 0) expect(n[k], `secteur ${k}`).toBeGreaterThanOrEqual(1); else expect(n[k]).toBe(0); expect(n[k]).toBeLessThanOrEqual(3); });
+    expect(n.filter(q => q > 0).length).toBeGreaterThanOrEqual(5); for (const q of n) expect(q).toBeLessThanOrEqual(3);
     // la moitié est n'a de chaussée qu'au nord (aucune file n'y passe) : deux voitures au moins y sont garées
     expect(PARKED.filter(c => c.x > 20).length).toBeGreaterThanOrEqual(2);
   });
@@ -183,3 +183,22 @@ describe('marcheurs d\'ambiance : contourner tôt, vitesse du cycle, jamais sur 
   });
 });
 
+
+// B191 (T115) : chewing-gums et petites taches rassemblés là où l'on s'arrête, au lieu d'un mouchetis égal partout.
+describe('mouchetis du sol (B191)', () => {
+  const m = tirerMouchetis(), pres = (q: readonly [number, number, ...unknown[]], d: number) => ARRETS.some(([x, y]) => Math.hypot(q[0] - x, q[1] - y) < d);
+  // les `epars` premiers sont le tirage égal d'avant : la densité qu'ils donnent au pied des arrêts est la référence, sur la même place
+  const epars = m.slice(0, MOUCHETIS.epars), partEpars = epars.filter(q => pres(q, 1.5)).length / epars.length, partTout = m.filter(q => pres(q, 1.5)).length / m.length;
+  it('aucun sur la chaussée ni hors de la place', () => {
+    expect(m.length).toBeGreaterThan(MOUCHETIS.epars + MOUCHETIS.groupes * 0.6);
+    for (const [x, y] of m) { expect(surfaceAt(x, y)).not.toBe('road'); expect(inWorld(x, y, 0)).toBe(true); }
+  });
+  it('au pied des arrêts, plusieurs fois la densité du tirage égal', () => {
+    expect(partEpars).toBeGreaterThan(0); expect(partEpars).toBeLessThan(0.1);
+    expect(partTout / partEpars).toBeGreaterThan(8);
+  });
+  it('plus serré au pied : plus de la moitié des rassemblés à moins de 1 m', () => {
+    const groupes = m.slice(MOUCHETIS.epars); expect(groupes.filter(q => pres(q, 1.0)).length / groupes.length).toBeGreaterThan(0.5);
+  });
+  it('le tirage est le même à chaque chargement', () => { expect(tirerMouchetis()).toEqual(m); });
+});

@@ -1,15 +1,16 @@
 // Éléphants cracheurs de feu et feu d'artifice de la place de nuit (shared/playa.ts) : règles, sans rendu.
 import { describe, expect, it } from 'vitest';
 import { ageFusee, BABAR_E, BABAR_R, BABAR_V, BABARS, CYCLE, feuBabar, FUSEES, FUSEES_MAX, MONTEE, pied, PISTE, PISTE_L, posBabar, SALVE, trompe, VIE } from '@shared/playa';
-import { cerclesFestival, posVelo, surTrace, VELOS } from '@shared/festival';
+import { cerclesFestival, posVelo, surTrace, tracer, VELOS } from '@shared/festival';
 import { BALLOON_SPOTS, LANES, laneDist, STATICS, surfaceAt } from '@shared/world';
 
 const C = cerclesFestival(), GROS = Math.max(...BABARS.map(b => b.taille));
 const ecart = (x: number, y: number, s: typeof STATICS[number]) => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) - s.r : Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hw), Math.max(0, Math.abs(y - s.y) - s.hh));
 
+const TOUR = tracer(PISTE);
 describe('éléphants cracheurs de feu', () => {
   it('la piste est libre pour le plus gros : place pavée, ni mobilier, ni pièce du festival, ni voie, ni ballon', () => {
-    for (let s = 0; s < PISTE_L; s += 0.5) { const p = surTrace(PISTE, s);
+    for (let s = 0; s < PISTE_L; s += 0.5) { const p = surTrace(TOUR, s);
       for (const u of [-BABAR_E, BABAR_E]) { const x = p.x + Math.cos(p.h) * u * GROS, y = p.y + Math.sin(p.h) * u * GROS, r = BABAR_R * GROS;
         expect(surfaceAt(x, y)).toBe('plaza'); for (const q of STATICS) expect(ecart(x, y, q) - r, q.tag).toBeGreaterThan(0.3);
         for (const c of C) expect(Math.hypot(x - c.x, y - c.y) - c.r - r).toBeGreaterThan(0.3);

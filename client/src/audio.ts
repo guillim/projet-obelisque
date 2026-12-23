@@ -1,4 +1,5 @@
 // Son synthétisé (aucun fichier) : moteur lié à la vitesse, crissement en dérapage, musique du concert (T24).
+import { brancherCorps, couperCorps } from './audio-corps';
 let ctx: AudioContext | null = null;
 let cityGain: GainNode, fountainGain: GainNode;
 let o1: OscillatorNode, o2: OscillatorNode, engGain: GainNode, lp: BiquadFilterNode, skidGain: GainNode, noiseBuf: AudioBuffer;
@@ -26,6 +27,8 @@ export function unlockAudio(): void {
     cityGain = ctx.createGain(); cityGain.gain.value = 0.06; noise.connect(city).connect(cityGain).connect(ctx.destination);
     const fo = ctx.createBiquadFilter(); fo.type = 'highpass'; fo.frequency.value = 2200;
     fountainGain = ctx.createGain(); fountainGain.gain.value = 0; noise.connect(fo).connect(fountainGain).connect(ctx.destination);
+    // T116 : voix des pas, des chutes et de la rumeur, créées ici (dans le geste qui ouvre le son sur iOS)
+    brancherCorps(ctx, noiseBuf);
   } catch { ctx = null; }
 }
 
@@ -46,7 +49,7 @@ export function updateAudio(speed: number, throttle: number, slip: number, engin
   skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
 }
 
-export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; } }
+export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; couperCorps(); } }
 
 // dist : distance à la fontaine la plus proche (m).
 export function updateAmbience(dist: number): void {

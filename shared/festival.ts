@@ -69,8 +69,9 @@ export function flammeBouche(t: number): number {
 }
 
 /** Ondulation d'un tentacule `k` (0..7) au point `s` (0 à la base, 1 au bout), instant t : écarts de cap et d'élévation (rad). */
-export function ondule(k: number, s: number, t: number): { cap: number; el: number } {
-  return { cap: 0.32 * s * det.sin(t * 0.8 + k * 0.9 + s * 2.6), el: 0.28 * s * det.sin(t * 1.1 + k * 1.7 - s * 3.1) };
+export function ondule(k: number, s: number, t: number, dans: { cap: number; el: number } = { cap: 0, el: 0 }): { cap: number; el: number } {
+  dans.cap = 0.32 * s * det.sin(t * 0.8 + k * 0.9 + s * 2.6); dans.el = 0.28 * s * det.sin(t * 1.1 + k * 1.7 - s * 3.1);
+  return dans;
 }
 
 // --- Vélos lumineux (T64c) : des cyclistes en costumes de LED tournent sur la demi-place, en petits groupes, sur deux boucles
@@ -78,29 +79,35 @@ export function ondule(k: number, s: number, t: number): { cap: number; el: numb
 /** Boucle : [x0, x1, y0, y1, rayon des coins, sens (+1 trigonométrique, −1 horaire)]. */
 export type Boucle = [number, number, number, number, number, number];
 export const BOUCLES: Boucle[] = [[31.5, 49.5, -60, 56, 7, 1], [37.9, 43.1, -14, 23, 2.6, -1]];   // la petite tient à l'intérieur de la piste des éléphants (shared/playa.ts)
-/** Longueur d'un tracé (m). */
-export function longueurTrace([x0, x1, y0, y1, r]: Boucle): number { return 2 * (x1 - x0 - 2 * r) + 2 * (y1 - y0 - 2 * r) + 2 * Math.PI * r; }
+/** Un tracé et ce qui n'en dépend que de lui. Parcours trigonométrique depuis le bas, côté gauche du bord bas : bas →, coin, droite ↑,
+ *  coin, haut ←, coin, gauche ↓, coin. Tronçons [longueur, x, y, cap, coin (x, y = centre, cap = angle de départ)], calculés une fois
+ *  par tracé (B234 : ils étaient refaits à chaque appel, soit neuf tableaux par cycliste et par image). */
+export interface Trace { B: Boucle; L: number; segs: [number, number, number, number, number][] }
+export function tracer(B: Boucle): Trace {
+  const [x0, x1, y0, y1, r] = B, w = x1 - x0 - 2 * r, hh = y1 - y0 - 2 * r, q = Math.PI / 2 * r;
+  return { B, L: 2 * w + 2 * hh + 2 * Math.PI * r, segs: [[w, x0 + r, y0, 0, 0], [q, x1 - r, y0 + r, -Math.PI / 2, 1], [hh, x1, y0 + r, Math.PI / 2, 0], [q, x1 - r, y1 - r, 0, 1],
+    [w, x1 - r, y1, Math.PI, 0], [q, x0 + r, y1 - r, Math.PI / 2, 1], [hh, x0, y1 - r, -Math.PI / 2, 0], [q, x0 + r, y0 + r, Math.PI, 1]] };
+}
+const TRACES = BOUCLES.map(tracer);
 /** Point de la boucle `b` à l'abscisse curviligne `s` (m) : position et cap (sens de la marche). */
-export const surBoucle = (b: number, s: number) => surTrace(BOUCLES[b], s);
-const longueur = (b: number) => longueurTrace(BOUCLES[b]);
-/** Le même calcul pour n'importe quel tracé. */
-export function surTrace(trace: Boucle, s: number): { x: number; y: number; h: number } {
-  const [x0, x1, y0, y1, r, sens] = trace, L = longueurTrace(trace), w = x1 - x0 - 2 * r, hh = y1 - y0 - 2 * r, q = Math.PI / 2 * r;
+export const surBoucle = (b: number, s: number, dans?: { x: number; y: number; h: number }) => surTrace(TRACES[b], s, dans);
+/** Le même calcul pour n'importe quel tracé. `dans` : objet à remplir (appels faits à chaque image) ; sans lui, un objet neuf. */
+export function surTrace(T: Trace, s: number, dans: { x: number; y: number; h: number } = { x: 0, y: 0, h: 0 }): { x: number; y: number; h: number } {
+  const { B, L, segs } = T, r = B[4], sens = B[5], q = segs[7][0];
   let d = ((s % L) + L) % L; if (sens < 0) d = L - d;
-  // parcours trigonométrique depuis le bas, côté gauche du bord bas : bas →, coin, droite ↑, coin, haut ←, coin, gauche ↓, coin
-  const segs: [number, number, number, number, number][] = [   // [longueur, x, y, cap, coin (centre x, y, angle de départ) codé à part]
-    [w, x0 + r, y0, 0, 0], [q, x1 - r, y0 + r, -Math.PI / 2, 1], [hh, x1, y0 + r, Math.PI / 2, 0], [q, x1 - r, y1 - r, 0, 1],
-    [w, x1 - r, y1, Math.PI, 0], [q, x0 + r, y1 - r, Math.PI / 2, 1], [hh, x0, y1 - r, -Math.PI / 2, 0], [q, x0 + r, y0 + r, Math.PI, 1]];
-  for (const [l, a, c, h, coin] of segs) {
-    if (d <= l || l === segs[7][0] && d <= l + 1e-6) {
-      let x: number, y: number, cap: number;
-      if (coin) { const ang = h + d / r; x = a + det.cos(ang) * r; y = c + det.sin(ang) * r; cap = ang + Math.PI / 2; }
-      else { x = a + det.cos(h) * d; y = c + det.sin(h) * d; cap = h; }
-      return { x, y, h: sens < 0 ? cap + Math.PI : cap };
+  for (let i = 0; i < 8; i++) {
+    const sg = segs[i], l = sg[0], a = sg[1], c = sg[2], h = sg[3];
+    if (d <= l || l === q && d <= l + 1e-6) {
+      let cap: number;
+      if (sg[4]) { const ang = h + d / r; dans.x = a + det.cos(ang) * r; dans.y = c + det.sin(ang) * r; cap = ang + Math.PI / 2; }
+      else { dans.x = a + det.cos(h) * d; dans.y = c + det.sin(h) * d; cap = h; }
+      dans.h = sens < 0 ? cap + Math.PI : cap;
+      return dans;
     }
     d -= l;
   }
-  return { x: x0 + r, y: y0, h: sens < 0 ? Math.PI : 0 };
+  dans.x = B[0] + r; dans.y = B[2]; dans.h = sens < 0 ? Math.PI : 0;
+  return dans;
 }
 /** Un cycliste : boucle, départ (m), vitesse (m/s, la même pour toute la boucle : personne ne rattrape personne), phase de son
  *  léger va-et-vient dans le groupe (±0,5 m), écart latéral (m, à gauche du sens de marche), couleurs (roues, costume). */
@@ -120,8 +127,10 @@ export const VELOS: Velo[] = (() => {
 /** Distance parcourue par un cycliste à l'instant t (m). */
 export const abscisseVelo = (v: Velo, t: number) => v.s0 + v.v * t + 0.5 * det.sin(0.35 * t + v.ph);
 /** Position d'un cycliste à l'instant t : centre de la machine au sol, cap. */
-export function posVelo(v: Velo, t: number): { x: number; y: number; h: number } {
-  const p = surBoucle(v.b, abscisseVelo(v, t));
-  return { x: p.x - det.sin(p.h) * v.dec, y: p.y + det.cos(p.h) * v.dec, h: p.h };
+export function posVelo(v: Velo, t: number, dans: { x: number; y: number; h: number } = { x: 0, y: 0, h: 0 }): { x: number; y: number; h: number } {
+  const p = surBoucle(v.b, abscisseVelo(v, t), dans), dx = det.sin(p.h) * v.dec, dy = det.cos(p.h) * v.dec;
+  p.x -= dx; p.y += dy;
+  return p;
 }
-export const longueurBoucle = longueur;
+/** Longueur de la boucle `b` (m). */
+export const longueurBoucle = (b: number): number => TRACES[b].L;

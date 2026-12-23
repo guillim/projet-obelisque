@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { EMOTE_GAP_MS, EMOTE_N, emoteAllowed, emoteId, npcEmote, EV_HUGGED, EV_PUNCHED, EV_TAKEN, EV_SAW, E_HEART, E_ANGRY, E_SAD, E_HELLO, E_SURPRISE } from '@shared/emote';
 
 describe('émoticônes (T23)', () => {
-  it('seuls les rangs entiers de 0 à 7 sont valables', () => {
-    expect(EMOTE_N).toBe(8);
+  it('seuls les rangs entiers de 0 à 8 sont valables', () => {
+    expect(EMOTE_N).toBe(9);
     for (let i = 0; i < EMOTE_N; i++) expect(emoteId(i)).toBe(i);
-    for (const v of [-1, 8, 1.5, NaN, Infinity, '1', null, undefined, {}, [2], true]) expect(emoteId(v)).toBe(-1);
+    for (const v of [-1, 9, 1.5, NaN, Infinity, '1', null, undefined, {}, [2], true]) expect(emoteId(v)).toBe(-1);
   });
   it('au plus un émoji par seconde', () => {
     const s = { last: -1e9 };

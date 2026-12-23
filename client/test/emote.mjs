@@ -37,7 +37,7 @@ await p.touchscreen.tap(c.x, c.y);
 check('le bouton ouvre la roue', await p.evaluate(() => window.__game.emoWheel.isOpen()));
 const items = await p.evaluate(() => [...document.querySelectorAll('#emowheel button')].map(x => { const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return { id: x.id, ok: !!e && x.contains(e), inside: r.left >= 47 && r.right <= innerWidth - 47 && r.top >= 0 && r.bottom <= innerHeight - 21, r: [r.left, r.top, r.right, r.bottom] }; }));
-check('neuf boutons dans la roue (huit émoji et fermer)', items.length === 9);
+check('dix boutons dans la roue (huit émoji sur l\'anneau, le selfie à côté et fermer)', items.length === 10);
 for (const x of items) check(`« ${x.id} » reçoit le toucher, hors encoche`, x.ok && x.inside, JSON.stringify(x.r));
 let ov = 0; for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) { const a = items[i].r, d = items[j].r; if (a[0] < d[2] && d[0] < a[2] && a[1] < d[3] && d[1] < a[3]) ov++; }
 check('aucun chevauchement dans la roue', ov === 0);

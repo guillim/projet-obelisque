@@ -1,7 +1,7 @@
 // Personnage à pied : cercle 2D, déplacement direct, collisions avec le décor et les voitures.
 import * as det from './maths';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV, type CarState } from './car';
-import { STATICS, WORLD } from './world';
+import { boxU, boxV, halfX, halfY, STATICS, turnX, turnY, WORLD, type BoxShape, type StaticShape } from './world';
 import { avancerGlisse, type Glisse } from './glisse';
 
 export interface WalkerConfig { speed: number; accel: number; glisse?: Glisse | null; freine?: number }   // glisse : patins ou skis aux pieds (glisse.ts) ; freine : force du freinage de ce pas (0 à 1)
@@ -72,6 +72,7 @@ function pushStatics(s: WalkerState, list: readonly number[] | null): void {
     const sh = STATICS[list ? list[k] : k];
     // rejet rapide, sans effet sur le résultat : au-delà de cette marge, la poussée ci-dessous ne ferait rien
     if (sh.kind === 'circle') { const rr = sh.r + WALKER_R + 1e-6; if (Math.abs(s.x - sh.x) > rr || Math.abs(s.y - sh.y) > rr) continue; pushFromCircle(s, sh.x, sh.y, sh.r); }
+    else if (sh.ca !== undefined) pushFromTurned(s, sh);
     else {
       if (Math.abs(s.x - sh.x) > sh.hw + WALKER_R + 1e-6 || Math.abs(s.y - sh.y) > sh.hh + WALKER_R + 1e-6) continue;
       const cx = Math.max(sh.x - sh.hw, Math.min(s.x, sh.x + sh.hw)), cy = Math.max(sh.y - sh.hh, Math.min(s.y, sh.y + sh.hh));
@@ -82,6 +83,16 @@ function pushStatics(s: WalkerState, list: readonly number[] | null): void {
     }
   }
 }
+// La même poussée contre une boîte tournée, faite dans son repère.
+function pushFromTurned(s: WalkerState, sh: BoxShape): void {
+  const u = boxU(sh, s.x, s.y), v = boxV(sh, s.x, s.y);
+  if (Math.abs(u) > sh.hw + WALKER_R + 1e-6 || Math.abs(v) > sh.hh + WALKER_R + 1e-6) return;
+  const cu = Math.max(-sh.hw, Math.min(u, sh.hw)), cv = Math.max(-sh.hh, Math.min(v, sh.hh));
+  if (cu !== u || cv !== v) { pushFromCircle(s, sh.x + turnX(sh, cu, cv), sh.y + turnY(sh, cu, cv), 0); return; }
+  let du = 0, dv = 0;                      // à l'intérieur : sortir par le côté le plus proche
+  if (sh.hw - Math.abs(u) < sh.hh - Math.abs(v)) du = (Math.sign(u) || 1) * (sh.hw + WALKER_R) - u; else dv = (Math.sign(v) || 1) * (sh.hh + WALKER_R) - v;
+  s.x += turnX(sh, du, dv); s.y += turnY(sh, du, dv);
+}
 // Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de WALKER_R + GRID_M.
 // Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
 const GRID_C = 4, GRID_M = 2, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W = Math.ceil(2 * GRID_OX / GRID_C), GRID_H = Math.ceil(2 * GRID_OY / GRID_C);
@@ -90,27 +101,31 @@ function buildGrid(): void {
   grid = Array.from({ length: GRID_W * GRID_H }, () => []); gridN = STATICS.length;
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = WALKER_R + GRID_M + 1e-3;
-    const hw = sh.kind === 'circle' ? sh.r : sh.hw, hh = sh.kind === 'circle' ? sh.r : sh.hh;
+    const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);
     const ax = all ? 0 : Math.max(0, Math.floor((sh.x - hw - e + GRID_OX) / GRID_C)), bx = all ? GRID_W - 1 : Math.min(GRID_W - 1, Math.floor((sh.x + hw + e + GRID_OX) / GRID_C));
     const ay = all ? 0 : Math.max(0, Math.floor((sh.y - hh - e + GRID_OY) / GRID_C)), by = all ? GRID_H - 1 : Math.min(GRID_H - 1, Math.floor((sh.y + hh + e + GRID_OY) / GRID_C));
     for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) grid[y * GRID_W + x].push(i);
   }
 }
 
+// Vrai si l'objet fixe sh coupe le segment (x0, y0) → (x1, y1), ou le contient (rien n'est alloué : débris et coups l'appellent souvent).
+export function crosses(sh: StaticShape, x0: number, y0: number, x1: number, y1: number): boolean {
+  if (sh.kind === 'circle') {
+    const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
+    const t = Math.max(0, Math.min(1, ((sh.x - x0) * dx + (sh.y - y0) * dy) / l2));
+    return det.hypot(x0 + dx * t - sh.x, y0 + dy * t - sh.y) < sh.r;
+  }
+  // rectangle : intersection par tranches, dans son repère s'il est tourné
+  const u0 = boxU(sh, x0, y0), v0 = boxV(sh, x0, y0), du = boxU(sh, x1, y1) - u0, dv = boxV(sh, x1, y1) - v0;
+  let a = 0, b = 1;
+  if (Math.abs(du) < 1e-9) { if (Math.abs(u0) > sh.hw) return false; }
+  else { const t1 = (-sh.hw - u0) / du, t2 = (sh.hw - u0) / du; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); }
+  if (Math.abs(dv) < 1e-9) { if (Math.abs(v0) > sh.hh) return false; }
+  else { const t1 = (-sh.hh - v0) / dv, t2 = (sh.hh - v0) / dv; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); }
+  return a <= b;
+}
 // Vrai si un élément fixe du décor coupe le segment (x0, y0) → (x1, y1) : on ne frappe pas quelqu'un à travers un obstacle.
 export function sightBlocked(x0: number, y0: number, x1: number, y1: number): boolean {
-  const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
-  for (let i = 0; i < STATICS.length; i++) {
-    const sh = STATICS[i];
-    if (sh.kind === 'circle') { const t = Math.max(0, Math.min(1, ((sh.x - x0) * dx + (sh.y - y0) * dy) / l2)); if (det.hypot(x0 + dx * t - sh.x, y0 + dy * t - sh.y) < sh.r) return true; }
-    else {   // rectangle : intersection par tranches
-      let a = 0, b = 1;
-      for (const [p, d, c, hw] of [[x0, dx, sh.x, sh.hw], [y0, dy, sh.y, sh.hh]]) {
-        if (Math.abs(d) < 1e-9) { if (Math.abs(p - c) > hw) { a = 2; break; } continue; }
-        const t1 = (c - hw - p) / d, t2 = (c + hw - p) / d; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2));
-      }
-      if (a <= b) return true;
-    }
-  }
+  for (let i = 0; i < STATICS.length; i++) if (crosses(STATICS[i], x0, y0, x1, y1)) return true;
   return false;
 }

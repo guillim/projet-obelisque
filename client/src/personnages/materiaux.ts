@@ -119,7 +119,7 @@ export function matFondu<T extends THREE.Material>(mat: T): T {
 // cheveux peints sont ceux du personnage complet. Même programme avant et après (uTex : part de la texture, de 0 à 1), deux lectures de texture par pixel après ;
 // sans le paquet, ou sur un triangle sans UV (mèches, coque de cheveux), la couleur par sommet d'avant.
 const VIDE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); VIDE.needsUpdate = true;
-const GAINS = 'const float GAIN_HAUT = 0.22, GAIN_PEAU = 0.22, GAIN_CHEV = 0.15;';
+const GAINS = 'const float GAIN_HAUT = 0.08, GAIN_PEAU = 0.08, GAIN_CHEV = 0.05;';
 /** Donne à un matériau de foule l'atlas de couleur et la carte des masques de son modèle (paquet posé) ; k de 0 à 1 : part de la
  *  texture dans la couleur (fondu d'arrivée quand le modèle se pose en vue, rendu.ts). */
 export function texturerFoule(m: THREE.Material, c: THREE.Texture, r: THREE.Texture, k: number): void {
@@ -145,6 +145,11 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     // la même caméra (dix personnes, par bande : tête, haut, bas) était plus claire en personnage complet : haut × 1,3 (médiane),
     // tête × 1,24, bas × 1,03. D'où GAIN_HAUT, GAIN_PEAU et GAIN_CHEV, ajoutés à la couleur du corps de foule en proportion de la lumière du ciel (uEnv : de nuit
     // les deux corps s'accordaient déjà, le gain entier y rendait les hauts trop clairs) ; le bas reste tel quel.
+    // T120 (B166, B238) : refait après T91 (lumières) et T96 (textures du paquet sur les corps de foule), dix personnes isolées vues
+    // dans leurs deux corps à la caméra de jeu, à 15 m : de jour le corps de foule était plus clair et plus bleu que le personnage
+    // complet (tête −3 / −7 / −11 niveaux sur 255, haut −5 / −9 / −9, bas −3 / −5 / −5 ; un pantalon noir virait au bleu canard).
+    // Le reflet constant passe à 0,3 fois sa valeur et les gains à 0,36 fois la leur ; de nuit les deux corps s'accordaient déjà et
+    // ces termes, comptés avec uEnv, n'y pèsent presque rien.
     sh.vertexShader = sh.vertexShader.replace('void main() {', `const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 ); ${GAINS}
 attribute vec2 aUv; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 attribute float aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
@@ -172,7 +177,7 @@ void main() {
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
     // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
     // sans UV (vUvF.x < 0) garde la couleur par sommet par le mélange final
-    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; const vec3 ENV_REFLET = vec3( 0.0055, 0.011, 0.0185 ); ${GAINS}
+    sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; const vec3 ENV_REFLET = vec3( 0.0017, 0.0033, 0.0055 ); ${GAINS}
 varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 albF = abs( vK - vKF ) < 0.01 ? vAlb : vAlbF;
 	if ( uTex > 0.0 ) {

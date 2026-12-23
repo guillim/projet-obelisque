@@ -11,7 +11,7 @@ import { axeBatte } from '../personnages/batte';
 import { ai, AI_N, battes, cars, meBody, parked, people, SLOT_ME, walker } from './monde';
 import { remoteVisuals, RK } from './calins';
 import { K_ME, vise } from './coups';
-import { coupDeBatte, horsService } from './explosions';
+import { coupDeBatte, horsService, marqueBatte } from './explosions';
 import { canAct } from './plaquage';
 import { mode } from './voiture';
 import { nowMs } from './etat';
@@ -69,7 +69,7 @@ export function stepBatte(): void {
   if (!q || carrosserie(q, walker.x, walker.y, pt) > BATTE_R + 0.8) { whoosh(0.8); return; }
   whoosh(0.4); if (!horsService(i)) sendCoup(i, visee.x, visee.y); coupDeBatte(i, visee.x, visee.y);
 }
-net.onBatte = (id, _i, haut) => { tenues.set(id, { t0: nowMs, v: haut ? 1 : 0 }); };
+net.onBatte = (id, i, haut) => { tenues.set(id, { t0: nowMs, v: haut ? 1 : 0 }); marqueBatte(i); };
 /** Ajoute la batte à la pose définitive de qui en tient une (id : identifiant d'un joueur, −1 : moi) ; à appeler après toutes les autres couches. */
 export function poseBatte(id: number, p: Pose): Pose {
   const pris = prise(p) || vise(id === MOI ? K_ME : RK(id)); if (id === MOI) occupe = pris;

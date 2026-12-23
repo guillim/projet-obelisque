@@ -33,27 +33,31 @@ const FROT = [2.6, 1.7, 2.6, 1.9, 2.6], CHUTE = [5, 9, 4, 8, 2.5], FIL = [0.3, 0
 const c1 = new THREE.Color(), c2 = new THREE.Color();
 const places: (Fusee | null)[] = new Array(FUSEES_MAX).fill(null);
 
+let pos: Float32Array, col: Float32Array, cam: THREE.Vector3, base = 0;   // la fusée en cours : gardés ici, pas dans des fermetures refaites à chaque image (B234)
+/** Trait de l'étincelle k, de (ax…) à (bx…), tourné vers la caméra ; s'éteint vers la queue. */
+function trait(k: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, c: THREE.Color, force: number, alpha: number): void {
+  const dx = ax - bx, dy = ay - by, dz = az - bz, vx = cam.x - ax, vy = cam.y - ay, vz = cam.z - az;
+  let sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx; const l = w / 2 / (Math.sqrt(sx * sx + sy * sy + sz * sz) || 1); sx *= l; sy *= l; sz *= l;
+  const p = (base + k * 4) * 3, q = (base + k * 4) * 4;
+  pos[p] = bx - sx * 0.4; pos[p + 1] = by - sy * 0.4; pos[p + 2] = bz - sz * 0.4; pos[p + 3] = bx + sx * 0.4; pos[p + 4] = by + sy * 0.4; pos[p + 5] = bz + sz * 0.4;
+  pos[p + 6] = ax - sx; pos[p + 7] = ay - sy; pos[p + 8] = az - sz; pos[p + 9] = ax + sx; pos[p + 10] = ay + sy; pos[p + 11] = az + sz;
+  for (let e = 0; e < 4; e++) { col[q + e * 4] = c.r * force; col[q + e * 4 + 1] = c.g * force; col[q + e * 4 + 2] = c.b * force; col[q + e * 4 + 3] = e < 2 ? alpha * 0.18 : alpha; }
+}
+/** Hauteur de la comète, `s` secondes après son départ. */
+const monte = (z: number, s: number) => z * (1 - (1 - Math.max(0, s) / MONTEE) ** 2);
+
 /** Pose les fusées de l'instant t dans `pos` (3 par sommet) et `col` (4), à partir du sommet `o`. Renvoie l'éclat du ciel, 0 à 1. */
-export function poserArtifice(pos: Float32Array, col: Float32Array, o: number, t: number, cam: THREE.Vector3): number {
+export function poserArtifice(p: Float32Array, c: Float32Array, o: number, t: number, oeil: THREE.Vector3): number {
+  pos = p; col = c; cam = oeil;
   let n = 0, eclat = 0;
-  for (const f of FUSEES) if (n < FUSEES_MAX && ageFusee(f, t) >= 0) places[n++] = f;
+  for (let k = 0; k < FUSEES.length && n < FUSEES_MAX; k++) if (ageFusee(FUSEES[k], t) >= 0) places[n++] = FUSEES[k];
   for (let i = 0; i < FUSEES_MAX; i++) {
-    const base = o + i * PAR_FUSEE, f = i < n ? places[i]! : null;
+    base = o + i * PAR_FUSEE; const f = i < n ? places[i]! : null;
     if (!f) { col.fill(0, base * 4, (base + PAR_FUSEE) * 4); continue; }
     const a = ageFusee(f, t), cx = f.x, cz = -f.y, F = f.forme;
-    /** Trait de l'étincelle k, de (ax…) à (bx…), tourné vers la caméra ; s'éteint vers la queue. */
-    const trait = (k: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, c: THREE.Color, force: number, alpha: number) => {
-      const dx = ax - bx, dy = ay - by, dz = az - bz, vx = cam.x - ax, vy = cam.y - ay, vz = cam.z - az;
-      let sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx; const l = w / 2 / (Math.hypot(sx, sy, sz) || 1); sx *= l; sy *= l; sz *= l;
-      const p = (base + k * 4) * 3, q = (base + k * 4) * 4;
-      pos[p] = bx - sx * 0.4; pos[p + 1] = by - sy * 0.4; pos[p + 2] = bz - sz * 0.4; pos[p + 3] = bx + sx * 0.4; pos[p + 4] = by + sy * 0.4; pos[p + 5] = bz + sz * 0.4;
-      pos[p + 6] = ax - sx; pos[p + 7] = ay - sy; pos[p + 8] = az - sz; pos[p + 9] = ax + sx; pos[p + 10] = ay + sy; pos[p + 11] = az + sz;
-      for (let e = 0; e < 4; e++) { col[q + e * 4] = c.r * force; col[q + e * 4 + 1] = c.g * force; col[q + e * 4 + 2] = c.b * force; col[q + e * 4 + 3] = e < 2 ? alpha * 0.18 : alpha; }
-    };
     if (a < MONTEE) {   // la comète qui monte, et sa traîne d'étincelles
       col.fill(0, base * 4, (base + PAR_FUSEE) * 4); c1.setHex(0xffd9a0);
-      const y = (s: number) => f.z * (1 - (1 - Math.max(0, s) / MONTEE) ** 2);
-      for (let k = 0; k < 6; k++) { const s = a - k * 0.045, w = Math.sin(k * 5 + a * 31) * 0.25 * k; trait(k, cx + w, y(s), cz, cx + w * 1.4, y(s - 0.09), cz, 0.75 - 0.08 * k, c1, 1.5, 0.85 * (1 - k / 6)); }
+      for (let k = 0; k < 6; k++) { const s = a - k * 0.045, w = Math.sin(k * 5 + a * 31) * 0.25 * k; trait(k, cx + w, monte(f.z, s), cz, cx + w * 1.4, monte(f.z, s - 0.09), cz, 0.75 - 0.08 * k, c1, 1.5, 0.85 * (1 - k / 6)); }
       continue;
     }
     const T = a - MONTEE, L = VIE[F], u = T / L, kf = FROT[F], tl = Math.max(0, T - FIL[F]);
@@ -69,7 +73,7 @@ export function poserArtifice(pos: Float32Array, col: Float32Array, o: number, t
     }
     // éclat : disque face à la caméra, bref et large, puis une lueur
     const lum = Math.max(0, 1 - T / 0.3) + 0.42 * fin; eclat = Math.max(eclat, Math.max(0, 1 - T / 0.5));
-    const vx = cam.x - cx, vy = cam.y - f.z, vz = cam.z - cz, h = Math.hypot(vx, vz) || 1, d = Math.hypot(h, vy), rx = vz / h, rz = -vx / h, ux = -vx * vy / (h * d), uy = h / d, uz = -vz * vy / (h * d), R = f.r * (0.6 + 0.9 * e1);
+    const vx = cam.x - cx, vy = cam.y - f.z, vz = cam.z - cz, h = Math.sqrt(vx * vx + vz * vz) || 1, d = Math.sqrt(h * h + vy * vy), rx = vz / h, rz = -vx / h, ux = -vx * vy / (h * d), uy = h / d, uz = -vz * vy / (h * d), R = f.r * (0.6 + 0.9 * e1);
     const b = base + ETINC * 4; pos[b * 3] = cx; pos[b * 3 + 1] = f.z; pos[b * 3 + 2] = cz; col[b * 4] = c1.r + 0.4 * chaud; col[b * 4 + 1] = c1.g + 0.4 * chaud; col[b * 4 + 2] = c1.b + 0.4 * chaud; col[b * 4 + 3] = 0.5 * lum;
     for (let k = 0; k < LUEUR - 1; k++) { const w = k / (LUEUR - 1) * 6.2832, x = Math.cos(w) * R, y = Math.sin(w) * R, q = b + 1 + k; pos[q * 3] = cx + rx * x + ux * y; pos[q * 3 + 1] = f.z + uy * y; pos[q * 3 + 2] = cz + rz * x + uz * y; col[q * 4 + 3] = 0; }
   }

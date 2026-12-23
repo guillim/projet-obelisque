@@ -1,7 +1,7 @@
 // T21 : prendre n'importe quelle voiture, y compris de la circulation.
 import { describe, expect, it } from 'vitest';
 import { aiTakeable, makeTraffic, PERSON_CLEAR, PERSON_STOP, replaceDelay, retireAi, stepTraffic } from '@shared/traffic';
-import { laneLength, lanePoint, LANES } from '@shared/world';
+import { laneLength, lanePoint, LANES , LANE_END, WORLD } from '@shared/world';
 import { CAR_SLOTS, CAR_SPAWNS, pickSpare, spareHidden } from '@shared/proto';
 
 const DT = 1 / 60;
@@ -64,7 +64,7 @@ describe('voiture prise et remplaçante (T21)', () => {
     for (let i = 0; i < 60 * (delay - 1); i++) stepTraffic(cars, [], DT);
     expect(cars[k].gone).toBeGreaterThan(0);
     // quelqu'un se tient au fond de la rue Royale : elle attend
-    const watcher = { x: -15, y: 228 };
+    const watcher = { x: -15, y: WORLD.halfH + LANE_END - 20 };
     for (let i = 0; i < 60 * 3; i++) stepTraffic(cars, [], DT, [watcher]);
     expect(cars[k].gone).toBeGreaterThan(0);
     // (elle attend aussi que sa place au fond de la rue soit libre de toute autre voiture)

@@ -19,6 +19,7 @@ import { cartesAttente, matProche, profondeurProche, type CartesProche, type Pro
 import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
 import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
+import { envoyerLignes } from './envoi';
 
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
 export interface CrowdMesh {
@@ -315,7 +316,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const couches = COUCHES.map(f => f(noyau));
   const ctx: Ctx = { i: 0, q: { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, t: 0, dt: 0, fresh: true, pf: 0, R: rest[0], C: corr[0], hipH: 0, tilt: 0, ex: 1, ey: 1,
     ease(k) { return this.fresh ? 1 : 1 - Math.exp(-this.dt * k); },
-    sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, duo: false, dw: 0, fall: 0, legA: 0, large: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
+    sp: 0, move: 0, calin: 0, berceA: 0, berce: 0, pendu: 0, tombe: 0, releve: 0, sol: 0, avant: 0, duo: false, dw: 0, fall: 0, legA: 0, large: 0, lean: 0, pitch: 0, rk: 0, gs: 0, rh: 0 };
   const coeur: Etape[] = [
     { ordre: ORDRE.REMISE, run() { acc.fill(0); mix.wsum = 0; } },
     { ordre: ORDRE.NORMALISE, run() {
@@ -435,7 +436,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     },
     hand(i, out, head) {
       if (!vis[i]) return false;
-      const R = rest[prof[i]], o = i * NB * 12;
+      const R = rest[eff[i]], o = i * NB * 12;
       const at = (b: number, v: THREE.Vector3) => { const k = o + b * 12, r = R[b];
         return v.set(mats[k] * r.x + mats[k + 1] * r.y + mats[k + 2] * r.z + mats[k + 3], mats[k + 4] * r.x + mats[k + 5] * r.y + mats[k + 6] * r.z + mats[k + 7], mats[k + 8] * r.x + mats[k + 9] * r.y + mats[k + 10] * r.z + mats[k + 11]); };
       at(B.hand_r, out); at(B.lowerarm_r, handTmp);
@@ -545,7 +546,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (const pm of meshes) for (const m of pm) { let t = 0; for (let j = 0; j < m.im.count; j++) if (m.fondu.array[j] !== 0) t = 1;
         [m.im, ...(m.plus ?? [])].forEach((im, j) => { if (im.material !== m.paire[j][t]) im.material = m.paire[j][t]; });
         if (m.im.count) m.fondu.needsUpdate = true; }
-      for (const pm of meshes) for (const m of pm) { if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; } if (m.plus) for (const e of m.plus) e.count = m.im.count; }
+      for (const pm of meshes) for (const m of pm) { if (m.im.count) { envoyerLignes(m.bones, m.im.count, ROW); m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; } if (m.plus) for (const e of m.plus) e.count = m.im.count; }
       for (let k = 0; k < crowdBlobs; k++) { shadow.instanceMatrix.array.set(crowdBlob.subarray(k * 16, k * 16 + 16), ns * 16); tuile.array[ns++] = TACHE.CORPS; }   // foule du concert
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
     },

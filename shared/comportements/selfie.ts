@@ -7,13 +7,16 @@ import { collideStatics, makeWalker } from '../walker';
 import { PED_ZONES, ROSTRAL, STATICS } from '../world';
 import { type Ped, type PedGo, zoneAt } from '../peds';
 import { type But, type Goals, leader, type Pas, P_WAIT, P_WALK, rnd, steady } from './etat';
-import { K_LOOK, SIGHTS } from './regarder';
+import { K_LOOK, QUAI, SIGHTS } from './regarder';
 import { drop } from './trottoir';
 
 export const K_SELFIE = 4;
-/** Lieux d'un selfie : les monuments regardés, les colonnes rostrales, la scène du concert et le camion à crêpes (centre, rayon de recul). */
+/** Lieux d'un selfie : les monuments regardés, les colonnes rostrales, la scène du concert, le camion à crêpes (centre, rayon de recul). */
 const SELFIE_AT = [...SIGHTS, ...ROSTRAL.map(([x, y]) => ({ x, y, r: 2.2 })), { x: STAGE.x, y: STAGE_FRONT, r: 6 },
   ...STATICS.filter(s => s.tag === 'truck').slice(0, 1).map(s => ({ x: s.x, y: s.y, r: 4.5 }))];
+/** Avec le côté du fleuve (T129, B120, regarder.ts) : le promeneur pose sur le trottoir sud, dos à la Seine, à 2 à 5,5 m de la limite
+ *  jouable, soit 12 à 15,6 m du parapet dessiné (decor/sud.ts), au-delà de la promenade du quai où l'on ne va pas. */
+const LIEUX = [SELFIE_AT, QUAI];
 const SEL_UP = 0.9, SEL_DOWN = 0.8, SEL_END = 1.3;   // s : sortir le téléphone en se tournant ; le baisser entre deux photos ; regarder la photo avant de repartir
 const HUDDLE = 0.62, PUSHED = 0.4;                  // m : écart latéral d'un voisin serré (épaule contre épaule : deux corps ne s'approchent pas plus) ; bousculé de plus que cela, la pose cesse
 const clear = (x: number, y: number) => { const w = makeWalker(x, y, 0); collideStatics(w); return det.hypot(w.x - x, w.y - y) < 0.02; };
@@ -30,7 +33,7 @@ function selfieStage(g: Goals, i: number, t: number): number {
 function beginSelfie(g: Goals, peds: Ped[], i: number): boolean {
   if (!g.selfie) return false;
   const p = peds[i], s = p.st, z = PED_ZONES[p.zone], pts: number[][] = [], mates = leader(p, i) ? peds.filter(q => q.lead === i).length : 0;
-  for (const m of SELFIE_AT) {
+  for (const L of LIEUX) for (const m of L) {
     const dx = s.x - m.x, dy = s.y - m.y, d = det.hypot(dx, dy) || 1; if (d > 40) continue;
     const a = 0.7 * (rnd(g) - 0.5), ca = det.cos(a), sa = det.sin(a), q = m.r + 1.2 + rnd(g) * 3.5;
     const x = m.x + (dx * ca - dy * sa) / d * q, y = m.y + (dx * sa + dy * ca) / d * q, fh = det.atan2(y - m.y, x - m.x);

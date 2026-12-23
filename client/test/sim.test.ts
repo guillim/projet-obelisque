@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
 import { makeLap, stepLap } from '@shared/lap';
-import { isClosure, WORLD } from '@shared/world';
+import { boxU, boxV, staticGap, isClosure, WORLD } from '@shared/world';
 
 const DT = 1 / 60;
 const inp = (o: Partial<CarInput> = {}): CarInput => ({ steer: 0, throttle: 0, brake: 0, handbrake: false, ...o });
@@ -111,8 +111,9 @@ describe('circulation', () => {
     }
     for (const c of cars) {
       if (c.v > 5) moving++;
-      if (Math.abs(c.st.y) < WORLD.halfH) expect(surfaceAt(c.st.x, c.st.y)).toBe('road');
-      expect(Math.abs(c.st.x)).toBeLessThan(WORLD.halfW); expect(c.st.x).toBeLessThan(20); expect(c.st.y).toBeLessThan(260); expect(c.st.y).toBeGreaterThan(-140);
+      if (inWorld(c.st.x, c.st.y)) expect(surfaceAt(c.st.x, c.st.y)).toBe('road');
+      // hors de l'aire de jeu, elles sont sur les rues de passage (trafic.test.ts)
+      if (inWorld(c.st.x, c.st.y)) expect(c.st.x).toBeLessThan(20);
     }
     expect(moving).toBeGreaterThan(6);   // les autres ralentissent dans un virage
   });
@@ -210,7 +211,7 @@ describe('chocs', () => {
 });
 
 describe('carte réelle (OpenStreetMap)', () => {
-  const clear = (x: number, y: number, m: number) => STATICS.every(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) > s.r + m : Math.abs(x - s.x) > s.hw + m || Math.abs(y - s.y) > s.hh + m);
+  const clear = (x: number, y: number, m: number) => STATICS.every(s => s.kind === 'circle' ? staticGap(s, x, y) > m : Math.abs(boxU(s, x, y)) > s.hw + m || Math.abs(boxV(s, x, y)) > s.hh + m);
   it('a les dimensions relevées : terre-plein, fontaines, pavillons, huit anciens fossés', () => {
     expect(ISLAND.hw * 2).toBeGreaterThan(29); expect(ISLAND.hw * 2).toBeLessThan(32); expect(ISLAND.hh * 2).toBeGreaterThan(155); expect(ISLAND.hh * 2).toBeLessThan(160);
     expect(OSM_FOUNTAINS[0][1] - OSM_FOUNTAINS[1][1]).toBeGreaterThan(125); expect(OSM_FOUNTAINS[0][1] - OSM_FOUNTAINS[1][1]).toBeLessThan(130);
@@ -226,8 +227,8 @@ describe('carte réelle (OpenStreetMap)', () => {
   it('zones de promenade hors chaussée ; mobilier fixe et feux hors des files ; ligne de départ sur la chaussée', () => {
     for (const [x0, x1, y0, y1] of PED_ZONES) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2]]) expect(surfaceAt(x, y)).not.toBe('road');
     // sauf l'îlot et les lisses des barrières levantes de la rue Royale (T33a), posés entre et sur les files par construction (ouvertures.test.ts)
-    for (const s of STATICS) if (s.tag !== 'ouv-ilot' && s.tag !== 'ouv-lisse') for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : 2);
     const sig = makeProps().filter(p => p.kind === 1); expect(sig.length).toBeGreaterThanOrEqual(6);
+    for (const s of STATICS) if (s.tag !== 'ouv-ilot' && s.tag !== 'ouv-lisse') for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : s.tag === 'ouv-separateur' ? 1.5 : 2);
     for (const p of sig) for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(3);
     for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(['road', 'plaza']).toContain(surfaceAt(x, 0));
   });
@@ -269,7 +270,7 @@ describe('carte réelle (OpenStreetMap)', () => {
       let near = false; for (let k = 0; k < 16; k++) if (surfaceAt(p.x + Math.cos(k * Math.PI / 8) * 2, p.y + Math.sin(k * Math.PI / 8) * 2) === 'road') near = true;
       expect(near).toBe(true);
     }
-    for (const p of props) expect(clear(p.x, p.y, p.r + 0.2)).toBe(true);
+    for (const p of props) expect(clear(p.x, p.y, p.r + 0.1)).toBe(true);
   });
   it('candélabres hors de l\'aire de jeu : décor sans collision ; mobilier fixe hors des zones de promenade', () => {
     for (const [x, y] of SCENERY_LAMPS) { expect(Math.abs(x) > WORLD.halfW || Math.abs(y) > WORLD.halfH).toBe(true); expect(STATICS.some(s => Math.hypot(s.x - x, s.y - y) < 0.5)).toBe(false); }

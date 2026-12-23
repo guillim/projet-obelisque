@@ -129,13 +129,17 @@ export function babarsIdx(): { corps: number[]; lum: number[] } {
 
 const M = new THREE.Matrix4(), A = new THREE.Matrix4(), B = new THREE.Matrix4(), TETE = new THREE.Matrix4(), E = new THREE.Matrix4(), v = new THREE.Vector3(), w = new THREE.Vector3(), HAUT = new THREE.Vector3(0, 1, 0), tapis = new THREE.Color(), neon = new THREE.Color();
 const dir = new THREE.Vector3(), s1 = new THREE.Vector3(), s2 = new THREE.Vector3(), sv = new THREE.Vector3(), bout = new THREE.Vector3();
-const garde = (part: number, m: THREE.Matrix4) => { const e = m.elements; parts.set([e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]], part * 12); };
+// rien n'est créé d'une image à l'autre (B234) : place, pied et angles sont réutilisés
+const lieu = { x: 0, y: 0, h: 0 }, pas = { u: 0, z: 0 }, angles: [number, number] = [0, 0];
+const garde = (part: number, m: THREE.Matrix4) => { const e = m.elements, o = part * 12; for (let l = 0; l < 3; l++) for (let c = 0; c < 4; c++) parts[o + l * 4 + c] = e[c * 4 + l]; };
 /** Os de la hanche au pied par le genou, qui plie vers l'avant : angles de la cuisse et de la jambe (rad, 0 : à la verticale). */
 function jambe(du: number, dz: number): [number, number] {
-  const d = Math.min(2 * OS - 0.001, Math.hypot(du, dz)), a = Math.atan2(du, -dz), b = Math.acos(d / (2 * OS)); return [a + b, a - b];
+  const d = Math.min(2 * OS - 0.001, Math.sqrt(du * du + dz * dz)), a = Math.atan2(du, -dz), b = Math.acos(d / (2 * OS)); angles[0] = a + b; angles[1] = a - b; return angles;
 }
+/** Un sommet de la lueur au sol. */
+function sommet(lp: Float32Array, lc: Float32Array, i: number, x: number, y: number, z: number, a: number): void { lp[i * 3] = x; lp[i * 3 + 1] = y; lp[i * 3 + 2] = z; lc[i * 4] = 1; lc[i * 4 + 1] = 0.45; lc[i * 4 + 2] = 0.1; lc[i * 4 + 3] = a; }
 function poserUn(b: Babar, n: number, t: number, inv: THREE.Matrix4, gp: Float32Array, gn: Float32Array, gc: Float32Array, o: number, lp: Float32Array, lc: Float32Array, ol: number): void {
-  const p = posBabar(b, t), T = b.taille, cad = t * BABAR_V / (FOULEE * T) + b.dec, bat = cad * Math.PI * 4, feu = feuBabar(b, t), tr = trompe(b, t), saut = 0.07 * Math.sin(bat), y0 = groundAt(p.x, p.y);
+  const p = posBabar(b, t, lieu), T = b.taille, cad = t * BABAR_V / (FOULEE * T) + b.dec, bat = cad * Math.PI * 4, feu = feuBabar(b, t), tr = trompe(b, t), saut = 0.07 * Math.sin(bat), y0 = groundAt(p.x, p.y);
   E.makeRotationY(p.h).setPosition(p.x, y0, -p.y).multiply(A.makeScale(T, T, T));
   B.copy(inv).multiply(E);
   garde(P.Ombre, M.copy(B).multiply(A.makeTranslation(0.1, 0.05 / T, 0)));
@@ -143,10 +147,10 @@ function poserUn(b: Babar, n: number, t: number, inv: THREE.Matrix4, gp: Float32
   M.copy(B).multiply(A.makeTranslation(0, saut - 0.06, 0)).multiply(A.makeRotationZ(0.03 * Math.sin(bat + 1))).multiply(A.makeRotationX(0.035 * Math.sin(bat / 2))); garde(P.Corps, M);
   TETE.makeTranslation(COU[0], COU[1] + saut * 1.5, 0).multiply(A.makeRotationZ(0.16 * tr + 0.06 * Math.sin(bat + 0.7))).multiply(A.makeRotationY(0.05 * Math.sin(bat / 2)));
   garde(P.Tete, M.copy(B).multiply(TETE));
-  for (const s of [-1, 1]) { const ouv = 0.62 + 0.3 * tr + 0.24 * Math.sin(bat - 0.6); garde(s < 0 ? P.OreilleG : P.OreilleD, M.copy(B).multiply(TETE).multiply(A.makeTranslation(OREILLE[0], OREILLE[1], s * OREILLE[2])).multiply(A.makeRotationY(s * ouv))); }
+  for (let s = -1; s < 2; s += 2) { const ouv = 0.62 + 0.3 * tr + 0.24 * Math.sin(bat - 0.6); garde(s < 0 ? P.OreilleG : P.OreilleD, M.copy(B).multiply(TETE).multiply(A.makeTranslation(OREILLE[0], OREILLE[1], s * OREILLE[2])).multiply(A.makeRotationY(s * ouv))); }
   garde(P.Queue, M.copy(B).multiply(A.makeTranslation(-2.24, 2.45 + saut, 0)).multiply(A.makeRotationZ(-0.5 - 0.15 * Math.sin(bat))).multiply(A.makeRotationX(0.4 * Math.sin(bat / 2))));
   for (let k = 0; k < 4; k++) {
-    const f = pied(b, k, t), H = HANCHES[k], [a1, a2] = jambe(f.u, f.z - H[1]);
+    const f = pied(b, k, t, pas), H = HANCHES[k], an = jambe(f.u, f.z - H[1]), a1 = an[0], a2 = an[1];
     garde(P.Cuisse + k, M.copy(B).multiply(A.makeTranslation(H[0], H[1], H[2])).multiply(A.makeRotationZ(a1)));
     garde(P.Jambe + k, M.copy(B).multiply(A.makeTranslation(H[0] + Math.sin(a1) * OS, H[1] - Math.cos(a1) * OS, H[2])).multiply(A.makeRotationZ(a2)));
   }
@@ -196,13 +200,13 @@ function poserUn(b: Babar, n: number, t: number, inv: THREE.Matrix4, gp: Float32
       }
     }
   }
-  const s = q0 + FLAMME, gx = bout.x + dir.x * LF * 0.45, gz = bout.z + dir.z * LF * 0.45, R = 5.5 * T; lp.set([gx, y0 + 0.08, gz], s * 3); lc.set([1, 0.45, 0.1, 0.5 * feu * vac], s * 4);
-  for (let k = 0; k < SOL; k++) { const an = k / SOL * Math.PI * 2; lp.set([gx + Math.cos(an) * R, y0 + 0.08, gz - Math.sin(an) * R], (s + 1 + k) * 3); lc.set([1, 0.45, 0.1, 0], (s + 1 + k) * 4); }
+  const s = q0 + FLAMME, gx = bout.x + dir.x * LF * 0.45, gz = bout.z + dir.z * LF * 0.45, R = 5.5 * T; sommet(lp, lc, s, gx, y0 + 0.08, gz, 0.5 * feu * vac);
+  for (let k = 0; k < SOL; k++) { const an = k / SOL * Math.PI * 2; sommet(lp, lc, s + 1 + k, gx + Math.cos(an) * R, y0 + 0.08, gz - Math.sin(an) * R, 0); }
 }
 /** Pose les éléphants à l'instant t : corps à partir du sommet `o` de `g` (dans le repère dont `inv` est l'inverse), lumières et feu à partir du sommet `ol` de `l` (repère du monde). */
 export function poserBabars(g: THREE.BufferGeometry, o: number, inv: THREE.Matrix4, l: THREE.BufferGeometry, ol: number, t: number): void {
-  const a = (q: THREE.BufferGeometry, n: string) => q.attributes[n].array as Float32Array;
-  BABARS.forEach((b, n) => poserUn(b, n, t, inv, a(g, 'position'), a(g, 'normal'), a(g, 'color'), o + n * CN, a(l, 'position'), a(l, 'color'), ol + n * LN));
+  const gp = g.attributes.position.array as Float32Array, gn = g.attributes.normal.array as Float32Array, gc = g.attributes.color.array as Float32Array, lp = l.attributes.position.array as Float32Array, lc = l.attributes.color.array as Float32Array;
+  for (let n = 0; n < BABARS.length; n++) poserUn(BABARS[n], n, t, inv, gp, gn, gc, o + n * CN, lp, lc, ol + n * LN);
   g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true;
   l.attributes.position.needsUpdate = l.attributes.color.needsUpdate = true;
 }

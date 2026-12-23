@@ -2,12 +2,13 @@
 // d'artifice tiré tout autour de la place. Animaux fantastiques et dessins originaux. Ici, la partie pure : piste, foulée, salves,
 // calendrier des fusées. Comme le reste du festival, c'est la nuit de chaque téléphone : rien n'est relayé.
 import * as det from './maths';
-import { longueurTrace, surTrace, type Boucle } from './festival';
+import { surTrace, tracer, type Boucle } from './festival';
 
 // --- Éléphants ---
 /** Piste : entre la voiture-son et le robot, à l'intérieur de la grande boucle des vélos et autour de la petite. */
 export const PISTE: Boucle = [35, 46, -22.5, 31, 5, 1];
-export const PISTE_L = longueurTrace(PISTE);
+const TRACE = tracer(PISTE);
+export const PISTE_L = TRACE.L;
 /** Un éléphant : place sur la piste (m), taille (1 : 3,2 m au garrot), décalage de ses salves (s), couleurs du tapis et des lumières. */
 export interface Babar { s0: number; taille: number; dec: number; tapis: number; lum: number }
 export const BABARS: Babar[] = [
@@ -17,17 +18,18 @@ export const BABARS: Babar[] = [
 export const BABAR_V = 6.8;
 /** Emprise au sol, à la taille 1 : deux cercles de ce rayon, à ± cet écart le long du corps (m). */
 export const BABAR_R = 1.25, BABAR_E = 1.25;
-export function posBabar(b: Babar, t: number): { x: number; y: number; h: number } { return surTrace(PISTE, b.s0 + BABAR_V * t); }
+/** `dans` : objet à remplir (appels faits à chaque pas ou image) ; sans lui, un objet neuf. */
+export const posBabar = (b: Babar, t: number, dans?: { x: number; y: number; h: number }) => surTrace(TRACE, b.s0 + BABAR_V * t, dans);
 
 /** Foulée (m) à la taille 1 ; chaque pied est posé la moitié du temps et ne glisse pas. */
 export const FOULEE = 3.3;
 /** Phase d'appui de chaque pied (avant gauche, avant droit, arrière gauche, arrière droit) : l'ordre du pas de l'éléphant, gardé en course. */
 const PHASE = [0.25, 0.75, 0, 0.5];
 /** Pied `k` à l'instant t : avancée par rapport à la hanche et hauteur (m, à la taille 1). */
-export function pied(b: Babar, k: number, t: number): { u: number; z: number } {
+export function pied(b: Babar, k: number, t: number, dans: { u: number; z: number } = { u: 0, z: 0 }): { u: number; z: number } {
   const p = ((t * BABAR_V / (FOULEE * b.taille) + PHASE[k] + b.dec) % 1 + 1) % 1, d = FOULEE / 4;
-  if (p < 0.5) return { u: d - 4 * d * p, z: 0 };                                   // à l'appui : il recule à la vitesse du sol
-  const q = (p - 0.5) * 2; return { u: -d + 2 * d * q * q * (3 - 2 * q), z: 0.55 * det.sin(Math.PI * q) };
+  if (p < 0.5) { dans.u = d - 4 * d * p; dans.z = 0; return dans; }                            // à l'appui : il recule à la vitesse du sol
+  const q = (p - 0.5) * 2; dans.u = -d + 2 * d * q * q * (3 - 2 * q); dans.z = 0.55 * det.sin(Math.PI * q); return dans;
 }
 
 /** Salves : une toutes les `periode` s, `tenue` s de feu ; la trompe se lève juste avant. */
