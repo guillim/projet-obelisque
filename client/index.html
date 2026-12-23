@@ -38,7 +38,7 @@ body.foot #lap{display:none}
 #tag.me{background:var(--gold);color:var(--ink);text-shadow:none}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
 /* Émoticônes (T23) : bouton dans le coin haut gauche (T54 : plus de ⚙), roue de huit émoji au-dessus de tout le reste ; toucher hors de la roue la ferme */
-#emote{position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:50%;background:none;color:#fff;z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center;--d:42px;--c:rgba(233,181,72,.94)}
+#emote{-webkit-tap-highlight-color:transparent;position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:50%;background:none;color:#fff;z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center;--d:42px;--c:rgba(233,181,72,.94)}
 .emo i{display:block;width:40px;height:40px;background-repeat:no-repeat;pointer-events:none}
 #emowheel{position:fixed;inset:0;z-index:4;display:none;background:rgba(20,12,30,.18);touch-action:none}
 #emowheel.open{display:block}

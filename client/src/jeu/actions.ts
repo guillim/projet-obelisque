@@ -59,7 +59,9 @@ export function action(a: Action): void {
 // posé au contact et retiré au relâcher de ce doigt-là, où qu'il ait lieu (bouton caché entre-temps, doigt sorti du bouton)
 document.querySelectorAll<HTMLElement>('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', icone(e.dataset.i)));
 const appuis = new Map<number, Element>();
-const leve = (ev: PointerEvent) => { appuis.get(ev.pointerId)?.classList.remove('appui'); appuis.delete(ev.pointerId); };
+const eteint = (id: number) => { const b = appuis.get(id); appuis.delete(id); if (b && ![...appuis.values()].includes(b)) b.classList.remove('appui'); };   // un autre doigt peut encore tenir le bouton
+const leve = (ev: PointerEvent) => eteint(ev.pointerId);
+addEventListener('blur', () => { for (const id of [...appuis.keys()]) eteint(id); });   // page quittée doigt posé : iOS n'envoie pas toujours « pointercancel »
 addEventListener('pointerdown', ev => {
   const b = ev.target instanceof Element ? ev.target.closest('.pedal,#emote') : null;
   if (b) { leve(ev); b.classList.add('appui'); appuis.set(ev.pointerId, b); }
