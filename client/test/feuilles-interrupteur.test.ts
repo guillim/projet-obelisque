@@ -28,7 +28,8 @@ function caches(search: string): string[] {
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: ctx }) });
   const scene = new THREE.Scene();
   arbres({ scene, lods: [], maj: [], differe: [] } as unknown as Decor);
-  expect(scene.children.length).toBe(6);
+  // T141 : sans l'interrupteur, un septième maillage, les images des arbres lointains (elles aussi à alpha testé)
+  expect(scene.children.map(o => o.name).includes('t141-cartes')).toBe(!/feuilles=0/.test(search)); expect(scene.children.length).toBe(/feuilles=0/.test(search) ? 6 : 7);
   return scene.children.filter(o => !o.visible).map(o => o.name).sort();
 }
 
