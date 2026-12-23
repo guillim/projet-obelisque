@@ -7,6 +7,7 @@
 // si bien que deux joueurs ne voient pas un marcheur au même endroit de son segment au même instant.
 // Les marcheurs regardent devant eux (T39, revue du 20 déc.) : ils contournent tôt un corps arrêté sur leur ligne, avancent
 // toujours à la vitesse de leur cycle de marche, et s'arrêtent (boucle d'attente) plutôt que de marcher sur place.
+import * as det from './maths';
 import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
 import { COUNTER, TRUCK } from './camion';
 import { SPEC_R, STAGE, type Crowd } from './concert';
@@ -82,7 +83,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
     // Point d'ancrage : 20 % autour des monuments (obélisque, fontaines, pavillons), 40 % au cœur de la place (terre-plein, demi-place
     // piétonne et ses abords : là où le joueur passe et où la caméra de jeu les voit à 10–30 m), le reste partout hors chaussée
     let x: number, y: number; const u0 = r();
-    if (u0 < 0.2) { const s = sights[Math.floor(r() * sights.length)], rad = (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 1.6 + r() * 7, a = r() * 2 * Math.PI; x = s.x + Math.cos(a) * rad; y = s.y + Math.sin(a) * rad; }
+    if (u0 < 0.2) { const s = sights[Math.floor(r() * sights.length)], rad = (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 1.6 + r() * 7, a = r() * 2 * Math.PI; x = s.x + det.cos(a) * rad; y = s.y + det.sin(a) * rad; }
     else if (u0 < 0.6) { x = -20 + r() * 80; y = (r() * 2 - 1) * 85; }
     else { x = (r() * 2 - 1) * WORLD.halfW; y = (r() * 2 - 1) * WORLD.halfH; }
     if (!ok(x, y)) continue;
@@ -90,9 +91,9 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
     if (u < 0.36) {
       // Marcheur, seul ou à deux côte à côte : le plus long segment libre parmi six directions (12 à 45 m)
       let best = 0, ba = 0;
-      for (let k = 0; k < 8; k++) { const a = r() * 2 * Math.PI, ux = Math.cos(a), uy = Math.sin(a); let L = 0; while (L < 45 && ok(x + ux * (L + 1), y + uy * (L + 1)) && ok(x + ux * (L + 0.5), y + uy * (L + 0.5))) L++; if (L > best) { best = L; ba = a; } }
+      for (let k = 0; k < 8; k++) { const a = r() * 2 * Math.PI, ux = det.cos(a), uy = det.sin(a); let L = 0; while (L < 45 && ok(x + ux * (L + 1), y + uy * (L + 1)) && ok(x + ux * (L + 0.5), y + uy * (L + 0.5))) L++; if (L > best) { best = L; ba = a; } }
       if (best < 12) continue;
-      const ux = Math.cos(ba), uy = Math.sin(ba), pair = r() < 0.4, lats = pair ? [-0.33, 0.33] : [0];
+      const ux = det.cos(ba), uy = det.sin(ba), pair = r() < 0.4, lats = pair ? [-0.33, 0.33] : [0];
       if (pair) { let free = true; for (let s = 0; s <= best && free; s += 0.5) for (const l of lats) if (!ok(x + ux * s - uy * l * 1.6, y + uy * s + ux * l * 1.6)) { free = false; break; } if (!free) continue; }
       for (const l of lats) grp.push({ x: x - uy * l, y: y + ux * l, h: ba, loop: A_WALK, kind: 1, ax: x, ay: y, ux, uy, len: best, lat: l });
       for (let s = 0; s <= best; s += 0.5) K.disc(x + ux * s, y + uy * s, 1.15, 8);
@@ -100,11 +101,11 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
       const k = u < 0.5 ? 1 : u < 0.78 ? 2 : u < 0.93 ? 3 : 4;
       if (k === 1) {
         // Seul : tourné vers le monument le plus proche à moins de 30 m (il le regarde), sinon au hasard
-        let h = r() * 2 * Math.PI, bd = 30; for (const s of sights) { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; h = Math.atan2(s.y - y, s.x - x) + (r() - 0.5) * 0.5; } }
+        let h = r() * 2 * Math.PI, bd = 30; for (const s of sights) { const d = det.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; h = det.atan2(s.y - y, s.x - x) + (r() - 0.5) * 0.5; } }
         grp.push(stand(x, y, h, A_IDLE));
       } else {
         const R = 0.36 + 0.13 * k, a0 = r() * 2 * Math.PI; let free = true;
-        for (let m = 0; m < k && free; m++) { const a = a0 + (m + (r() - 0.5) * 0.3) * 2 * Math.PI / k, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R; if (!ok(px, py)) free = false; else grp.push(stand(px, py, a + Math.PI + (r() - 0.5) * 0.5, r() < 0.6 ? A_TALK : A_IDLE)); }
+        for (let m = 0; m < k && free; m++) { const a = a0 + (m + (r() - 0.5) * 0.3) * 2 * Math.PI / k, px = x + det.cos(a) * R, py = y + det.sin(a) * R; if (!ok(px, py)) free = false; else grp.push(stand(px, py, a + Math.PI + (r() - 0.5) * 0.5, r() < 0.6 ? A_TALK : A_IDLE)); }
         if (!free) continue;
       }
       for (const q of grp) K.disc(q.x, q.y, 0.95, 8);
@@ -125,7 +126,7 @@ export function addAmbient(c: Crowd, props: readonly { x: number; y: number; r: 
     out.pf[i] = Math.floor(r() * 4); out.shirt[i] = SHIRTS[Math.floor(r() * SHIRTS.length)];
     amb.kind[i] = q.kind; amb.ax[i] = q.ax; amb.ay[i] = q.ay; amb.ux[i] = q.ux; amb.uy[i] = q.uy; amb.len[i] = q.len; amb.lat[i] = q.lat;
     // les deux d'un couple partagent leur horloge (même ancrage) ; les autres partent d'un point quelconque de leur aller-retour
-    const u = Math.abs(Math.sin(q.ax * 12.9898 + q.ay * 78.233) * 43758.5453) % 1;
+    const u = Math.abs(det.sin(q.ax * 12.9898 + q.ay * 78.233) * 43758.5453) % 1;
     amb.ct[i] = r() * 60; if (q.kind) { amb.s[i] = (u < 0.5 ? 2 * u : 2 - 2 * u) * q.len; amb.dir[i] = u < 0.5 ? 1 : -1; }
     if (q.kind) for (let s = 0; s <= q.len; s += 2) mark(q.ax + q.ux * s, q.ay + q.uy * s); else mark(q.x, q.y);
   });
@@ -198,18 +199,18 @@ export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: numbe
           const vf = gene && near < 0 ? 0 : Math.sqrt(Math.max(0, AMB_V * AMB_V - vl * vl));   // contre l'obstacle : il finit son pas de côté d'abord
           let s1 = a.s[i] + d * vf * dt;
           if (s1 >= len || s1 <= 0) { s1 = Math.min(len, Math.max(0, s1)); a.st[i] = 1; a.tm[i] = 0; }
-          const dist = Math.hypot(s1 - a.s[i], vl * dt);
+          const dist = det.hypot(s1 - a.s[i], vl * dt);
           a.s[i] = s1; a.dv[i] = dv + vl * dt;
           const v = c.ph[i] + dist / STRIDE; c.ph[i] = v - Math.floor(v);
           if (a.st[i] === 0 && dist > 1e-5) {
             // cap : celui du déplacement réel, lissé (3 rad/s)
-            const want = Math.atan2(uy * d * vf + ux * vl, ux * d * vf - uy * vl); let e = want - c.h[i]; e -= 2 * Math.PI * Math.round(e / (2 * Math.PI));
+            const want = det.atan2(uy * d * vf + ux * vl, ux * d * vf - uy * vl); let e = want - c.h[i]; e -= 2 * Math.PI * Math.round(e / (2 * Math.PI));
             c.h[i] += Math.max(-3 * dt, Math.min(3 * dt, e));
           }
         }
       }
     }
-    const h0 = Math.atan2(uy * a.dir[i], ux * a.dir[i]);
+    const h0 = det.atan2(uy * a.dir[i], ux * a.dir[i]);
     if (a.st[i] === 1) c.h[i] = h0 + Math.PI * a.tm[i] / AMB_TURN; else if (dt <= 0) c.h[i] = h0;
     c.hx[i] = a.ax[i] + ux * a.s[i] - uy * (lat + a.dv[i]); c.hy[i] = a.ay[i] + uy * a.s[i] + ux * (lat + a.dv[i]);
     c.loop[i] = a.st[i] === 0 ? A_WALK : A_IDLE;

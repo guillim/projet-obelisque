@@ -4,6 +4,7 @@
 // CHOC_FORT_V (fumée grise, débris). Chaque choc compte ; au bout de IMPACTS_HS chocs, ou d'un seul à très haute vitesse, la
 // voiture est une épave : elle seule explose, brûle et noircit, inutilisable, remplacée HS_S secondes plus tard. Les personnes
 // proches de l'explosion (et le conducteur éjecté) sont renversées et se relèvent, comme après tout choc.
+import * as det from './maths';
 
 export const CHOC_V = 3;          // m/s : vitesse de rapprochement d'un choc léger (≈ 11 km/h ; en dessous, simple contact)
 export const CHOC_FORT_V = 8;     // m/s : choc moyen (≈ 29 km/h)
@@ -21,7 +22,7 @@ export const CHOC_HOLD = 0.6;     // s : idem après un choc léger
 export const gravite = (v: number): 0 | 1 | 2 => (v >= CHOC_FORT_V ? 2 : v >= CHOC_V ? 1 : 0);
 /** Vitesse (m/s) donnée par le souffle en (x, y) à une personne en (px, py) ; null hors de portée. */
 export function blastAt(x: number, y: number, px: number, py: number): [number, number] | null {
-  const dx = px - x, dy = py - y, d = Math.hypot(dx, dy);
+  const dx = px - x, dy = py - y, d = det.hypot(dx, dy);
   if (d >= BOOM_R) return null;
   const v = 4 + 5 * (1 - d / BOOM_R);
   return d > 1e-3 ? [dx / d * v, dy / d * v] : [v, 0];
@@ -61,10 +62,10 @@ export interface Contact { x: number; y: number; nx: number; ny: number }
 export function contact(a: Pose, oa: readonly number[], b: Pose, ob: readonly number[], out: Contact): Contact {
   let best = Infinity;
   for (const i of oa) for (const j of ob) {
-    const ax = a.x + Math.cos(a.h) * i, ay = a.y + Math.sin(a.h) * i, bx = b.x + Math.cos(b.h) * j, by = b.y + Math.sin(b.h) * j, d = Math.hypot(ax - bx, ay - by);
+    const ax = a.x + det.cos(a.h) * i, ay = a.y + det.sin(a.h) * i, bx = b.x + det.cos(b.h) * j, by = b.y + det.sin(b.h) * j, d = det.hypot(ax - bx, ay - by);
     if (d >= best) continue;
     best = d; out.x = (ax + bx) / 2; out.y = (ay + by) / 2;
-    if (d > 1e-6) { out.nx = (ax - bx) / d; out.ny = (ay - by) / d; } else { out.nx = Math.cos(b.h); out.ny = Math.sin(b.h); }
+    if (d > 1e-6) { out.nx = (ax - bx) / d; out.ny = (ay - by) / d; } else { out.nx = det.cos(b.h); out.ny = det.sin(b.h); }
   }
   return out;
 }
@@ -73,7 +74,7 @@ const BRAS_M = 1.25;              // m : bras de levier qui donne tout le lacet 
 /** Côté touché, dans le repère de la voiture p : (lx vers l'avant, ly vers la gauche), unitaire ; bras de levier de −1 à 1
  *  (positif : la voiture tourne dans le sens trigonométrique). (nx, ny) : sens de la poussée reçue. */
 export function cote(p: Pose, x: number, y: number, nx: number, ny: number, out: Cote): Cote {
-  const rx = x - p.x, ry = y - p.y, d = Math.hypot(rx, ry), c = Math.cos(p.h), s = Math.sin(p.h);
+  const rx = x - p.x, ry = y - p.y, d = det.hypot(rx, ry), c = det.cos(p.h), s = det.sin(p.h);
   out.lx = d > 1e-6 ? (rx * c + ry * s) / d : 1; out.ly = d > 1e-6 ? (-rx * s + ry * c) / d : 0;
   out.bras = Math.max(-1, Math.min(1, (rx * ny - ry * nx) / BRAS_M)); return out;
 }
@@ -87,7 +88,7 @@ export function lacet(v: number, bras: number, epave: boolean): number {
 }
 /** Un pas de vrille : tourne la voiture et amortit w. Faux quand la vrille est finie. */
 export function stepVrille(e: { w: number }, s: { h: number }, dt: number): boolean {
-  s.h += e.w * dt; e.w *= Math.exp(-dt / LACET_TAU); return Math.abs(e.w) > 0.02;
+  s.h += e.w * dt; e.w *= det.exp(-dt / LACET_TAU); return Math.abs(e.w) > 0.02;
 }
 
 /** Mouvement d'une voiture heurtée (rendu seulement). Toute la voiture, roues comprises : z (m), rx (roulis : positif, le côté
@@ -96,7 +97,7 @@ export function stepVrille(e: { w: number }, s: { h: number }, dt: number): bool
 export interface Secousse { z: number; rx: number; rz: number; cx: number; cz: number; tonneau: boolean }
 export const SECOUSSE_S = 3.4;    // s : ensuite la voiture est au repos
 export const CHOC = 0, EPAVE = 1, TONNEAU = 2;
-const G = 9.81, osc = (t: number, tau: number, hz: number) => (t <= 0 ? 0 : Math.exp(-t / tau) * Math.sin(6.2832 * hz * t));
+const G = 9.81, osc = (t: number, tau: number, hz: number) => (t <= 0 ? 0 : det.exp(-t / tau) * det.sin(6.2832 * hz * t));
 const arc = (u: number) => (u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u));
 /** Pose `t` secondes après un choc à la vitesse v, reçu du côté (lx, ly) (voir `cote`). genre : CHOC, EPAVE (plus lourd) ou
  *  TONNEAU (un tour complet, à très haute vitesse) ; alea (0 à 1) : jamais deux fois le même mouvement.

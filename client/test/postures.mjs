@@ -1,10 +1,11 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Maintiens à l'arrêt (T73) : variété entre voisins, bras près du corps, passages image par image (départ, arrêt, coup, câlin, selfie,
 // objet tenu, départ interrompu, horloge décalée), pieds en place pendant les bascules du poids. Captures : qa/postures/.
 //   node test/postures.mjs [page] [--vues]     la page en argument sert à mesurer l'ancienne version (elle doit échouer)
 const args = process.argv.slice(2), page = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html', vues = args.includes('--vues');
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Rendu logiciel comme les seuils de marche-seuils.json (pas de mesure de temps ici) ; Chrome trouvé par navigateur.mjs
+const b = await lancer({ logiciel: true });
 const p = await (await b.newContext({ viewport: { width: 1334, height: 594 }, deviceScaleFactor: 1 })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + page + '#test'); await p.waitForFunction(() => window.__game);

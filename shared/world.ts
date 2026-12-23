@@ -4,6 +4,7 @@
 // Dimensions et positions réelles : shared/map-data.ts, généré par tools/map/extract.py depuis OpenStreetMap
 // (© les contributeurs d'OpenStreetMap, ODbL). Ce fichier-ci n'ajoute que ce que la donnée ne contient pas : voies de jeu,
 // ligne de départ, zones de promenade. Mobilier urbain : shared/furniture-data.ts (tools/map/furniture.py).
+import * as det from './maths';
 import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM_LAMPS, OSM_PAVILIONS, OSM_PLAZA, OSM_REF, OSM_ROADS, OSM_ROSTRAL, OSM_SIGNALS } from './map-data';
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
@@ -140,19 +141,19 @@ function legPoints(leg: Leg): [number, number][] {
   const raw = 'id' in leg ? OSM_ROADS[leg.id].pts.map(([x, y]) => [x, y] as [number, number]) : leg.pts.map(([x, y]) => [x, y] as [number, number]);
   if ('id' in leg && leg.rev) raw.reverse();
   const keys = typeof leg.off === 'number' ? [leg.off] : leg.off ?? [0]; if (keys.every(k => !k)) return raw;
-  let len = 0; const at = raw.map((c, i) => (len += i ? Math.hypot(c[0] - raw[i - 1][0], c[1] - raw[i - 1][1]) : 0));
+  let len = 0; const at = raw.map((c, i) => (len += i ? det.hypot(c[0] - raw[i - 1][0], c[1] - raw[i - 1][1]) : 0));
   // Décalage à droite du sens de marche : normale moyenne aux sommets (onglet borné)
   return raw.map(([x, y], i) => {
     const u = (len > 0 ? at[i] / len : 0) * (keys.length - 1), k0 = Math.min(keys.length - 1, Math.floor(u)), k1 = Math.min(keys.length - 1, k0 + 1);
     const off = keys[k0] + (keys[k1] - keys[k0]) * (u - k0);
     const a = raw[Math.max(0, i - 1)], b = raw[Math.min(raw.length - 1, i + 1)], c = raw[i];
     const d1 = i > 0 ? norm(c[0] - a[0], c[1] - a[1]) : norm(b[0] - c[0], b[1] - c[1]), d2 = i < raw.length - 1 ? norm(b[0] - c[0], b[1] - c[1]) : d1;
-    let nx = d1[1] + d2[1], ny = -d1[0] - d2[0]; const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m;
+    let nx = d1[1] + d2[1], ny = -d1[0] - d2[0]; const m = det.hypot(nx, ny) || 1; nx /= m; ny /= m;
     const k = Math.min(2, 1 / Math.max(0.5, nx * d1[1] - ny * d1[0]));
     return [x + nx * off * k, y + ny * off * k];
   });
 }
-function norm(x: number, y: number): [number, number] { const m = Math.hypot(x, y) || 1; return [x / m, y / m]; }
+function norm(x: number, y: number): [number, number] { const m = det.hypot(x, y) || 1; return [x / m, y / m]; }
 // Raccorde les tronçons bout à bout. Entre deux axes relevés : si les droites de leurs extrémités se coupent près de la
 // jonction, les deux s'arrêtent au croisement. Vers un tracé dessiné (raquette, virage élargi) : liaison directe, en sautant
 // les premiers points du tronçon suivant qui seraient derrière.
@@ -165,7 +166,7 @@ function joinLegs(legs: { p: [number, number][]; osm: boolean }[]): [number, num
     let skip = 0, cut = false;
     if (legs[k].osm && legs[(k + 1) % legs.length].osm && Math.abs(den) > 1e-6) {
       const t = ((b1[0] - a1[0]) * sy - (b1[1] - a1[1]) * sx) / den, ix = a1[0] + rx * t, iy = a1[1] + ry * t;
-      if (Math.hypot(ix - a2[0], iy - a2[1]) < 12 && Math.hypot(ix - b1[0], iy - b1[1]) < 12) { out[out.length - 1] = [ix, iy]; skip = 1; cut = true; }
+      if (det.hypot(ix - a2[0], iy - a2[1]) < 12 && det.hypot(ix - b1[0], iy - b1[1]) < 12) { out[out.length - 1] = [ix, iy]; skip = 1; cut = true; }
     }
     if (!cut) while (skip < B.length - 1 && (B[skip][0] - a2[0]) * (B[skip + 1][0] - B[skip][0]) + (B[skip][1] - a2[1]) * (B[skip + 1][1] - B[skip][1]) <= 0) skip++;
     if (!last) out.push(...B.slice(skip));
@@ -177,20 +178,20 @@ function makeLane(route: Leg[]): Lane {
   let p = joinLegs(route.map(l => ({ p: legPoints(l), osm: 'id' in l })));
   // Lissage : points tous les 3 m au plus, trois passes de Chaikin (coins arrondis), puis rééchantillonnage tous les mètres
   const dense: [number, number][] = [];
-  p.forEach((a, i) => { const b = p[(i + 1) % p.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = 0; k < n; k++) dense.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+  p.forEach((a, i) => { const b = p[(i + 1) % p.length], n = Math.max(1, Math.ceil(det.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = 0; k < n; k++) dense.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
   p = dense;
   for (let it = 0; it < 3; it++) p = p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]] as [number, number][]; });
-  let L = 0; const cum = p.map((a, i) => { const v = L; L += Math.hypot(p[(i + 1) % p.length][0] - a[0], p[(i + 1) % p.length][1] - a[1]); return v; });
+  let L = 0; const cum = p.map((a, i) => { const v = L; L += det.hypot(p[(i + 1) % p.length][0] - a[0], p[(i + 1) % p.length][1] - a[1]); return v; });
   const n = Math.round(L), x = new Float64Array(n), y = new Float64Array(n), h = new Float64Array(n), vmax = new Float64Array(n);
   for (let i = 0, j = 0; i < n; i++) {
     const s = i * L / n; while (j < p.length - 1 && cum[j + 1] <= s) j++;
     const a = p[j], b = p[(j + 1) % p.length], seg = (j + 1 < p.length ? cum[j + 1] : L) - cum[j], t = seg > 0 ? (s - cum[j]) / seg : 0;
     x[i] = a[0] + (b[0] - a[0]) * t; y[i] = a[1] + (b[1] - a[1]) * t;
   }
-  for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; h[i] = Math.atan2(y[b] - y[a], x[b] - x[a]); }
+  for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; h[i] = det.atan2(y[b] - y[a], x[b] - x[a]); }
   // Vitesse limite : courbure lissée sur ±3 m, puis anticipation du freinage (deux tours pour une boucle fermée)
   const ds = L / n, curv = new Float64Array(n);
-  for (let i = 0; i < n; i++) { let d = h[(i + 1) % n] - h[i]; d = Math.atan2(Math.sin(d), Math.cos(d)); curv[i] = Math.abs(d) / ds; }
+  for (let i = 0; i < n; i++) { let d = h[(i + 1) % n] - h[i]; d = det.atan2(det.sin(d), det.cos(d)); curv[i] = Math.abs(d) / ds; }
   for (let i = 0; i < n; i++) { let k = 0; for (let o = -3; o <= 3; o++) k = Math.max(k, curv[(i + o + n) % n]); vmax[i] = Math.min(30, Math.sqrt(A_LAT / Math.max(k, 1e-4))); }
   for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) vmax[i] = Math.min(vmax[i], Math.sqrt(vmax[(i + 1) % n] ** 2 + 2 * A_BRAKE * ds));
   return { x, y, h, vmax, L, n };
@@ -203,7 +204,7 @@ export function laneDist(l: Lane, x: number, y: number): number {
   for (let i = 0; i < l.n; i++) {
     const j = (i + 1) % l.n, ax = l.x[i], ay = l.y[i], bx = l.x[j] - ax, by = l.y[j] - ay, bb = bx * bx + by * by;
     const t = bb > 0 ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / bb)) : 0;
-    const d = Math.hypot(x - ax - bx * t, y - ay - by * t); if (d < best) best = d;
+    const d = det.hypot(x - ax - bx * t, y - ay - by * t); if (d < best) best = d;
   }
   return best;
 }
@@ -214,7 +215,7 @@ export function lanePoint(l: Lane, s: number, out: { x: number; y: number; h: nu
   s = ((s % l.L) + l.L) % l.L;
   const f = s * l.n / l.L, i = Math.min(l.n - 1, Math.floor(f)), j = (i + 1) % l.n, t = f - i;
   out.x = l.x[i] + (l.x[j] - l.x[i]) * t; out.y = l.y[i] + (l.y[j] - l.y[i]) * t;
-  let dh = l.h[j] - l.h[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); out.h = l.h[i] + dh * t;
+  let dh = l.h[j] - l.h[i]; dh = det.atan2(det.sin(dh), det.cos(dh)); out.h = l.h[i] + dh * t;
   out.v = l.vmax[i] + (l.vmax[j] - l.vmax[i]) * t;
 }
 
@@ -259,7 +260,7 @@ const nudgeOffMetro = ([x, y]: [number, number]): [number, number] => {
   return [x, y];
 };
 export const EDGE_LAMPS: [number, number][] = OSM_LAMPS.filter(([x, y]) => inWorld(x, y, LAMP_R) && offRoad(x, y, 0.1) && offLanes(x, y, 2.6)
-  && !STATICS.some(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r + 1 : Math.abs(x - s.x) < s.hw + 0.6 && Math.abs(y - s.y) < s.hh + 0.6)).map(nudgeOffMetro);
+  && !STATICS.some(s => s.kind === 'circle' ? det.hypot(x - s.x, y - s.y) < s.r + 1 : Math.abs(x - s.x) < s.hw + 0.6 && Math.abs(y - s.y) < s.hh + 0.6)).map(nudgeOffMetro);
 // Candélabres de décor, sans collision : ceux du jardin à l'ouest, hors de l'aire de jeu mais visibles à travers la grille.
 // Ceux qui tomberaient dans le mur des terrasses à l'est (invisibles) ne sont pas repris.
 export const SCENERY_LAMPS: [number, number][] = OSM_LAMPS.filter(([x, y]) => x < -WORLD.halfW - 0.5 && x > -WORLD.halfW - 6 && Math.abs(y) < WORLD.halfH);
@@ -274,7 +275,7 @@ const clearOf = (x: number, y: number, hw: number, hh: number, m: number) => STA
   ? Math.abs(x - s.x) > hw + s.r + m || Math.abs(y - s.y) > hh + s.r + m : Math.abs(x - s.x) > hw + s.hw + m || Math.abs(y - s.y) > hh + s.hh + m);
 const boxOk = (x: number, y: number, hw: number, hh: number) => Math.abs(x) + hw <= WORLD.halfW && Math.abs(y) + hh <= WORLD.halfH
   && [[0, 0], [-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh], [0, hh], [0, -hh], [hw, 0], [-hw, 0]].every(([dx, dy]) => surfaceAt(x + dx, y + dy) !== 'road')
-  && offLanes(x, y, Math.hypot(hw, hh) + 1.6) && clearOf(x, y, hw, hh, 0.5)
+  && offLanes(x, y, det.hypot(hw, hh) + 1.6) && clearOf(x, y, hw, hh, 0.5)
   && !CAR_SPAWNS.some(c => Math.abs(c[0] - x) < hw + 3.5 && Math.abs(c[1] - y) < hh + 3.5)
   && !Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.abs(c[0] - x) < hw + 1.2 && Math.abs(c[1] - y) < hh + 1.2);
 // [x, y, demi-largeur x, demi-hauteur y] et un cap de rendu (0 = face à +x).
@@ -286,7 +287,7 @@ const furn = (tag: string, list: Furn[], circle = false) => {
   for (const f0 of list) {
     let f: Furn | null = null;
     for (let r = 0; r <= 3 && !f; r += 0.25) for (let k = 0, n = r ? Math.ceil(r * 8) : 1; k < n && !f; k++) {
-      const x = r1x(f0.x + r * Math.cos(k * 2 * Math.PI / n)), y = r1x(f0.y + r * Math.sin(k * 2 * Math.PI / n));
+      const x = r1x(f0.x + r * det.cos(k * 2 * Math.PI / n)), y = r1x(f0.y + r * det.sin(k * 2 * Math.PI / n));
       if (boxOk(x, y, f0.hw, f0.hh)) f = { ...f0, x, y };
     }
     if (!f) continue;
@@ -302,7 +303,7 @@ export const METRO: Furn[] = furn('metro', OSM_METRO.map(([x, y]): Furn => x > W
   : { x, y: Math.min(y, WORLD.halfH - 1.45) - 0.9, hw: 3.4, hh: 1.25, h: x < 0 ? Math.PI : 0 }));
 export const MORRIS_COLS: Furn[] = furn('morris', MORRIS.map(([x, y]): Furn => ({ x, y: Math.min(y, WORLD.halfH - 0.75), hw: 0.68, hh: 0.68, h: 0 })), true);
 export const SHELTERS: Furn[] = furn('shelter', BUS_SHELTERS.map(([x, y, d]): Furn => {
-  const along = Math.abs(Math.sin(d * Math.PI / 180)) > 0.5;      // abri allongé le long de y
+  const along = Math.abs(det.sin(d * Math.PI / 180)) > 0.5;      // abri allongé le long de y
   return { x, y, hw: along ? 0.75 : 2.3, hh: along ? 2.3 : 0.75, h: d * Math.PI / 180 };
 }));
 export const BUS_POLE_LIST: Furn[] = furn('buspole', BUS_POLES.map(([x, y]): Furn => ({ x, y, hw: 0.08, hh: 0.08, h: 0 })), true);
@@ -434,8 +435,8 @@ setGate(0, 0); setGate(1, 0); STATICS.push(...GATE_BOX);
 export interface Parked { x: number; y: number; h: number; model: number; color: number }
 export const PARKED_R = 0.95, PARKED_OFF = 1.35, PARKED_MAX = 10;
 const SPAWN_PTS = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
-const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 4)
-  && !SPAWN_PTS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 1.5) && !COINS.some(c => Math.hypot(c[0] - x, c[1] - y) < d + 1.5);
+const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 4)
+  && !SPAWN_PTS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5) && !COINS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5);
 /** Places de stationnement trouvées par secteur de 45° autour de l'obélisque (ouest d'abord, sens trigonométrique) : tests. */
 export const PARKED_SPOTS: number[] = [];
 export const PARKED: Parked[] = (() => {
@@ -444,19 +445,19 @@ export const PARKED: Parked[] = (() => {
   const okAt = (x: number, y: number) => inWorld(x, y, 12) && surfaceAt(x, y) === 'road' && offLanes(x, y, 2.6)
     && clearOf(x, y, PARKED_R, PARKED_R, 1.0) && awayFrom(x, y, PARKED_R)   // 1 m libre autour : un piéton passe entre la caisse et tout objet fixe
     // couloir de départ des voitures partagées : rien 25 m devant ni 8 m derrière leur place, sur 3 m de part et d'autre
-    && !CAR_SPAWNS.some(c => { const al = (x - c[0]) * Math.cos(c[2]) + (y - c[1]) * Math.sin(c[2]), ac = -(x - c[0]) * Math.sin(c[2]) + (y - c[1]) * Math.cos(c[2]); return Math.abs(ac) < 3 && al > -8 && al < 25; });
+    && !CAR_SPAWNS.some(c => { const al = (x - c[0]) * det.cos(c[2]) + (y - c[1]) * det.sin(c[2]), ac = -(x - c[0]) * det.sin(c[2]) + (y - c[1]) * det.cos(c[2]); return Math.abs(ac) < 3 && al > -8 && al < 25; });
   LANES.forEach((l, li) => {
     for (let s = 2, k = 0; s < l.L - 2; s += 5.7, k++) {
       if ((k * 7 + li * 3) % 5 === 0) continue;                                    // des places restent vides
       lanePoint(l, s, p); lanePoint(l, (s + 3) % l.L, a); lanePoint(l, (s - 3 + l.L) % l.L, b);
-      if (Math.abs(Math.atan2(Math.sin(a.h - b.h), Math.cos(a.h - b.h))) > 0.12) continue;   // en ligne droite seulement
+      if (Math.abs(det.atan2(det.sin(a.h - b.h), det.cos(a.h - b.h))) > 0.12) continue;   // en ligne droite seulement
       for (const side of [1, -1]) {
-        const nx = side * Math.sin(p.h), ny = -side * Math.cos(p.h);
+        const nx = side * det.sin(p.h), ny = -side * det.cos(p.h);
         let d = -1;
         for (let e = 2.9; e < 16; e += 0.25) { const sf = surfaceAt(p.x + nx * (e + 1.45), p.y + ny * (e + 1.45)); if (sf !== 'road') { if (sf !== 'plaza') d = e + 0.15; break; } }
         if (d < 0) continue;
-        const x = Math.round((p.x + nx * d) * 100) / 100, y = Math.round((p.y + ny * d) * 100) / 100, cx = Math.cos(p.h) * PARKED_OFF, cy = Math.sin(p.h) * PARKED_OFF;
-        if (!okAt(x, y) || !okAt(x + cx, y + cy) || !okAt(x - cx, y - cy) || out.some(q => Math.hypot(q.x - x, q.y - y) < 5.5)) continue;
+        const x = Math.round((p.x + nx * d) * 100) / 100, y = Math.round((p.y + ny * d) * 100) / 100, cx = det.cos(p.h) * PARKED_OFF, cy = det.sin(p.h) * PARKED_OFF;
+        if (!okAt(x, y) || !okAt(x + cx, y + cy) || !okAt(x - cx, y - cy) || out.some(q => det.hypot(q.x - x, q.y - y) < 5.5)) continue;
         out.push({ x, y, h: p.h, model: (k + li + (side > 0 ? 0 : 1)) % 2, color: (k * 3 + li * 5 + out.length) % 10 });
       }
     }
@@ -478,15 +479,15 @@ export const PARKED: Parked[] = (() => {
       if (![-8, 8].every(t => kerb(cx + nx * 1.55 + tx * t, cy + ny * 1.55 + ty * t) && surfaceAt(cx + tx * t, cy + ty * t) === 'road') || !inWorld(cx + tx * 24, cy + ty * 24) || !inWorld(cx - tx * 24, cy - ty * 24)
         || surfaceAt(cx - nx * 2.5, cy - ny * 2.5) !== 'road' || surfaceAt(cx - nx * 5, cy - ny * 5) !== 'road') continue;
       const ok = (u: number, v: number) => inWorld(u, v, 2.5) && surfaceAt(u, v) === 'road' && clearOf(u, v, PARKED_R, PARKED_R, 1.0) && awayFrom(u, v, PARKED_R);
-      if (!ok(cx, cy) || !ok(cx + ox, cy + oy) || !ok(cx - ox, cy - oy) || out.some(q => Math.hypot(q.x - cx, q.y - cy) < 5.5)) continue;
-      out.push({ x: cx, y: cy, h: Math.atan2(ty, tx), model: ((x + y) / 2 + k) & 1, color: Math.abs(Math.round(x * 3 + y * 5 + k)) % 10 });
+      if (!ok(cx, cy) || !ok(cx + ox, cy + oy) || !ok(cx - ox, cy - oy) || out.some(q => det.hypot(q.x - cx, q.y - cy) < 5.5)) continue;
+      out.push({ x: cx, y: cy, h: det.atan2(ty, tx), model: ((x + y) / 2 + k) & 1, color: Math.abs(Math.round(x * 3 + y * 5 + k)) % 10 });
     }
   }
   // Au plus PARKED_MAX, réparties tout autour de la place (revue du 20 déc. : prises régulièrement dans l'ordre des files, elles
   // tombaient toutes sur la moitié ouest) : les places trouvées sont rangées par secteur de 45° autour de l'obélisque, et on en
   // prend une par secteur à tour de rôle, en commençant par le milieu de chaque secteur.
   const sect: Parked[][] = Array.from({ length: 8 }, () => []);
-  for (const q of out) sect[Math.floor((Math.atan2(q.y, q.x) + Math.PI) / (Math.PI / 4)) % 8].push(q);
+  for (const q of out) sect[Math.floor((det.atan2(q.y, q.x) + Math.PI) / (Math.PI / 4)) % 8].push(q);
   PARKED_SPOTS.push(...sect.map(q => q.length));
   const pick: Parked[] = [];
   for (let round = 0; pick.length < PARKED_MAX && round < out.length; round++) for (const q of sect) {
@@ -496,13 +497,13 @@ export const PARKED: Parked[] = (() => {
   }
   return pick;
 })();
-for (const c of PARKED) for (const o of [-PARKED_OFF, 0, PARKED_OFF]) STATICS.push({ kind: 'circle', x: c.x + Math.cos(c.h) * o, y: c.y + Math.sin(c.h) * o, r: PARKED_R, tag: 'garee' });
+for (const c of PARKED) for (const o of [-PARKED_OFF, 0, PARKED_OFF]) STATICS.push({ kind: 'circle', x: c.x + det.cos(c.h) * o, y: c.y + det.sin(c.h) * o, r: PARKED_R, tag: 'garee' });
 // Trottinettes en libre-service rangées près des arceaux vélos : solides et scellées (jamais renversées). Chacune n'est gardée que
 // si elle tient hors chaussée, loin des files et du reste (boxOk). Pas de kiosque : aucun n'existe sur la place réelle (T16 D-3).
 export const SCOOTER_R = 0.3;
 const nearOk = (x0: number, y0: number, hw: number, reach: number): [number, number] | null => {
   for (let r = 0; r <= reach; r += 0.5) for (let k = 0, n = r ? Math.ceil(r * 6) : 1; k < n; k++) {
-    const x = Math.round((x0 + r * Math.cos(k * 2 * Math.PI / n)) * 10) / 10, y = Math.round((y0 + r * Math.sin(k * 2 * Math.PI / n)) * 10) / 10;
+    const x = Math.round((x0 + r * det.cos(k * 2 * Math.PI / n)) * 10) / 10, y = Math.round((y0 + r * det.sin(k * 2 * Math.PI / n)) * 10) / 10;
     if (boxOk(x, y, hw, hw) && awayFrom(x, y, hw + 1)) return [x, y];
   }
   return null;
@@ -512,7 +513,7 @@ export const SCOOTERS: [number, number, number][] = (() => {
   const rows: [number, number, number][] = RACKS.map((q): [number, number, number] => [q.x, q.y + 1.5, Math.PI / 2]);
   rows.forEach(([x0, y0, h], ri) => {
     const q = nearOk(x0, y0, 1.1, 4); if (!q || out.length > 20) return;
-    for (let k = 0; k < 3 + ri % 3; k++) { const x = Math.round((q[0] + (k - 1.5) * 0.62 * Math.sin(h)) * 100) / 100, y = Math.round((q[1] - (k - 1.5) * 0.62 * Math.cos(h)) * 100) / 100;
+    for (let k = 0; k < 3 + ri % 3; k++) { const x = Math.round((q[0] + (k - 1.5) * 0.62 * det.sin(h)) * 100) / 100, y = Math.round((q[1] - (k - 1.5) * 0.62 * det.cos(h)) * 100) / 100;
       if (boxOk(x, y, SCOOTER_R, SCOOTER_R)) out.push([x, y, h + ((k * 5 + ri) % 3 - 1) * 0.12]); }
   });
   return out;
@@ -582,7 +583,7 @@ export const PROP_DRAG: Record<PropKind, number> = { 0: 0.92, 1: 0.86, 2: 0.88, 
 // Point de l'objet le plus proche de (x, y) : son centre, ou le point le plus proche de son segment (barrière).
 export function propNearest(q: Prop, x: number, y: number, out: { x: number; y: number }): void {
   if (q.l <= 0) { out.x = q.x; out.y = q.y; return; }
-  const ux = Math.cos(q.h), uy = Math.sin(q.h), t = Math.max(-q.l, Math.min(q.l, (x - q.x) * ux + (y - q.y) * uy));
+  const ux = det.cos(q.h), uy = det.sin(q.h), t = Math.max(-q.l, Math.min(q.l, (x - q.x) * ux + (y - q.y) * uy));
   out.x = q.x + ux * t; out.y = q.y + uy * t;
 }
 export const KNOCK_SPEED = 5;
@@ -594,7 +595,7 @@ function alongPoly(poly: readonly [number, number][], inset: number, step: numbe
   let carry = 0;
   for (let k = 0; k < n; k++) {
     const a = poly[((start + dir * k) % n + n) % n], b = poly[((start + dir * (k + 1)) % n + n) % n];
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+    const L = det.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
     for (; carry < L; carry += step) out.push([a[0] + ux * carry - uy * inset, a[1] + uy * carry + ux * inset]);
     carry -= L;
   }
@@ -605,7 +606,7 @@ function alongPoly(poly: readonly [number, number][], inset: number, step: numbe
 function toKerb(x: number, y: number, max: number): [number, number] | null {
   if (offRoad(x, y, 0.4)) return [x, y];
   for (let r = 0.25; r <= max; r += 0.25) for (let k = 0; k < 48; k++) {
-    const a = k * Math.PI / 24, cx = Math.cos(a), cy = Math.sin(a);
+    const a = k * Math.PI / 24, cx = det.cos(a), cy = det.sin(a);
     if (surfaceAt(x + cx * r, y + cy * r) === 'road') continue;
     const qx = x + cx * (r + 0.5), qy = y + cy * (r + 0.5);
     if (offRoad(qx, qy, 0.4)) return [r1x(qx), r1x(qy)];
@@ -618,13 +619,13 @@ function toKerb(x: number, y: number, max: number): [number, number] | null {
 export const POST_STEP = 3;
 const POST_GAPS_N = [25, 50, 75];
 // Les couches temporaires (T16 D-6) ne retirent aucun objet permanent : elles sont placées autour d'eux.
-const blocked = (x: number, y: number, r: number) => !STATICS.every(s => TEMP_TAGS.includes(s.tag) || isClosure(s.tag) || (s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r));
-const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < car)
-  || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.hypot(c[0] - x, c[1] - y) < foot);
-const COINS_NEAR = (x: number, y: number) => COINS.some(c => Math.hypot(c[0] - x, c[1] - y) < 1.2);
+const blocked = (x: number, y: number, r: number) => !STATICS.every(s => TEMP_TAGS.includes(s.tag) || isClosure(s.tag) || (s.kind === 'circle' ? det.hypot(x - s.x, y - s.y) > s.r + r : Math.abs(x - s.x) > s.hw + r || Math.abs(y - s.y) > s.hh + r));
+const nearSpawn = (x: number, y: number, car: number, foot: number) => CAR_SPAWNS.some(c => det.hypot(c[0] - x, c[1] - y) < car)
+  || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => det.hypot(c[0] - x, c[1] - y) < foot);
+const COINS_NEAR = (x: number, y: number) => COINS.some(c => det.hypot(c[0] - x, c[1] - y) < 1.2);
 export function makeProps(): Prop[] {
   const out: Prop[] = [];
-  const free = (x: number, y: number, r: number, d: number) => !out.some(q => Math.hypot(q.x - x, q.y - y) < d) && !blocked(x, y, r + 0.25)
+  const free = (x: number, y: number, r: number, d: number) => !out.some(q => det.hypot(q.x - x, q.y - y) < d) && !blocked(x, y, r + 0.25)
     && !nearSpawn(x, y, 3.5, 1.5) && !COINS_NEAR(x, y);
   // Potelets blancs : 0,6 m en retrait du bord de la demi-place, là où la chaussée est à moins de 1,5 m.
   let s0 = 0; PLAZA.forEach(([x, y], i) => { if (x + y < PLAZA[s0][0] + PLAZA[s0][1]) s0 = i; });
@@ -632,7 +633,7 @@ export function makeProps(): Prop[] {
     const x = r1x(x0), y = r1x(y0);
     const west = x < -10 && Math.abs(y) < 60, north = y > 125 && x > 12 && x < 94 && POST_GAPS_N.every(g => Math.abs(x - g) > 3.5);
     if (!(west || north) || surfaceAt(x, y) !== 'plaza' || !inWorld(x, y, 0.5)) continue;
-    let road = false; for (let k = 0; k < 8; k++) if (surfaceAt(x + Math.cos(k * Math.PI / 4) * 1.5, y + Math.sin(k * Math.PI / 4) * 1.5) === 'road') road = true;
+    let road = false; for (let k = 0; k < 8; k++) if (surfaceAt(x + det.cos(k * Math.PI / 4) * 1.5, y + det.sin(k * Math.PI / 4) * 1.5) === 'road') road = true;
     if (!road || !offLanes(x, y, 1.8) || !free(x, y, 0.11, 2)) continue;
     out.push({ kind: 0, x, y, r: 0.11, l: 0, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
   }
@@ -643,15 +644,15 @@ export function makeProps(): Prop[] {
     // Ceux de la demi-place piétonne (traversées de pistes cyclables) ne sont pas repris : plus de voitures de ce côté.
     const k = inWorld(sx, sy, 1) && surfaceAt(sx, sy) !== 'plaza' ? toKerb(sx, sy, 9) : null; if (!k) continue;
     const [x, y] = k;
-    if (!inWorld(x, y, 1) || !offLanes(x, y, 3.2) || kept.some(q => Math.hypot(q[0] - x, q[1] - y) < 5) || CAR_SPAWNS.some(c => Math.hypot(c[0] - x, c[1] - y) < 4.5)
-      || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => Math.hypot(c[0] - x, c[1] - y) < 2)) continue;
-    if (blocked(x, y, 0.5) || out.some(q => q.kind === 1 && Math.hypot(q.x - x, q.y - y) < 0.8)) continue;
+    if (!inWorld(x, y, 1) || !offLanes(x, y, 3.2) || kept.some(q => det.hypot(q[0] - x, q[1] - y) < 5) || CAR_SPAWNS.some(c => det.hypot(c[0] - x, c[1] - y) < 4.5)
+      || Array.from({ length: 18 }, (_, id) => spawnPoint(id)).some(c => det.hypot(c[0] - x, c[1] - y) < 2)) continue;
+    if (blocked(x, y, 0.5) || out.some(q => q.kind === 1 && det.hypot(q.x - x, q.y - y) < 0.8)) continue;
     kept.push([x, y]);
     const h = Math.abs(x) * 1.6 > Math.abs(y) ? (x > 0 ? Math.PI : 0) : (y > 0 ? -Math.PI / 2 : Math.PI / 2);
     out.push({ kind: 1, x, y, r: 0.14, l: 0, h, down: false, dx: 0, dy: 0, t0: 0 });
   }
   // Un feu réel prime sur un potelet blanc posé au même endroit.
-  for (let j = out.length - 1; j >= 0; j--) if (out[j].kind === 0 && out.some(q => q.kind === 1 && Math.hypot(q.x - out[j].x, q.y - out[j].y) < 1)) out.splice(j, 1);
+  for (let j = out.length - 1; j >= 0; j--) if (out[j].kind === 0 && out.some(q => q.kind === 1 && det.hypot(q.x - out[j].x, q.y - out[j].y) < 1)) out.splice(j, 1);
   // Bornes noires de Paris : positions du plan de voirie, reprises seulement hors chaussée et hors des files.
   for (const [x, y] of PARIS_BORNES) {
     if (!inWorld(x, y, 0.3) || !offRoad(x, y, 0.12) || !offLanes(x, y, 2.4) || !free(x, y, 0.1, 0.6)) continue;
@@ -661,21 +662,21 @@ export function makeProps(): Prop[] {
   // bordure la plus proche (2 m au plus). La plupart des nez relevés tombent sur la chaussée simplifiée du jeu (les refuges
   // de l'avenue et du pont n'y sont pas) : ils sont abandonnés, comme les caissons lumineux des musoirs.
   const noses: [number, number][] = [];
-  for (const p of [...PARIS_MUSOIRS, ...PARIS_BORNES_HAUTES]) if (!noses.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.2)) noses.push(p);
+  for (const p of [...PARIS_MUSOIRS, ...PARIS_BORNES_HAUTES]) if (!noses.some(q => det.hypot(q[0] - p[0], q[1] - p[1]) < 1.2)) noses.push(p);
   for (const [sx, sy] of noses) {
     const k = inWorld(sx, sy, 0.5) ? toKerb(sx, sy, 2) : null; if (!k) continue;
     const [x, y] = k;
     if (!offRoad(x, y, 0.3) || !offLanes(x, y, 2.6) || !free(x, y, 0.3, 1)) continue;
     // face à la circulation qui arrive : vers le côté de la chaussée le plus proche
-    let best = 0, bd = 9; for (let j = 0; j < 16; j++) { const a = j * Math.PI / 8; for (let r = 0.5; r < bd; r += 0.5) if (surfaceAt(x + Math.cos(a) * r, y + Math.sin(a) * r) === 'road') { if (r < bd) { bd = r; best = a; } break; } }
+    let best = 0, bd = 9; for (let j = 0; j < 16; j++) { const a = j * Math.PI / 8; for (let r = 0.5; r < bd; r += 0.5) if (surfaceAt(x + det.cos(a) * r, y + det.sin(a) * r) === 'road') { if (r < bd) { bd = r; best = a; } break; } }
     out.push({ kind: 3, x, y, r: 0.3, l: 0, h: best, down: false, dx: 0, dy: 0, t0: 0 });
   }
   // Barrières Vauban (T16 D-6), en dernier : les index des autres objets ne changent pas. Chacune est reprise seulement si
   // tout son segment est hors chaussée, loin des files, des obstacles fixes (couches temporaires comprises) et des autres.
   for (const [x, y, h] of VAUBAN_AT) {
-    const pts = [-1, -0.5, 0, 0.5, 1].map(t => [x + Math.cos(h) * VAUBAN_HALF * t, y + Math.sin(h) * VAUBAN_HALF * t]);
+    const pts = [-1, -0.5, 0, 0.5, 1].map(t => [x + det.cos(h) * VAUBAN_HALF * t, y + det.sin(h) * VAUBAN_HALF * t]);
     if (!pts.every(([px, py]) => inWorld(px, py, 0.4) && offRoad(px, py, 0.3) && offLanes(px, py, 2.6) && free(px, py, VAUBAN_R, 0.6)
-      && STATICS.every(s => s.kind === 'circle' ? Math.hypot(px - s.x, py - s.y) > s.r + 0.5 : Math.abs(px - s.x) > s.hw + 0.5 || Math.abs(py - s.y) > s.hh + 0.5))) continue;
+      && STATICS.every(s => s.kind === 'circle' ? det.hypot(px - s.x, py - s.y) > s.r + 0.5 : Math.abs(px - s.x) > s.hw + 0.5 || Math.abs(py - s.y) > s.hh + 0.5))) continue;
     out.push({ kind: 4, x, y, r: VAUBAN_R, l: VAUBAN_HALF, h, down: false, dx: 0, dy: 0, t0: 0 });
   }
   return out;
@@ -699,7 +700,7 @@ export function pushFromProps(props: Prop[], s: { x: number; y: number; vx?: num
     for (const i of l) {
       const q = props[i]; if (q.down) continue;
       propNearest(q, s.x, s.y, near);
-      const dx = s.x - near.x, dy = s.y - near.y, rr = rad + q.r, d = Math.hypot(dx, dy);
+      const dx = s.x - near.x, dy = s.y - near.y, rr = rad + q.r, d = det.hypot(dx, dy);
       if (d < rr && d > 0.01) {
         s.x += dx * (rr - d) / d; s.y += dy * (rr - d) / d;
         if (s.vx !== undefined && s.vy !== undefined) { const vn = (s.vx * dx + s.vy * dy) / d; if (vn < 0) { s.vx -= vn * dx / d; s.vy -= vn * dy / d; } }

@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Marche et course (T77) : ce qui fait une démarche humaine, mesuré sur les os (hanches, épaules, bras, tête, différences par personne),
 // pieds tenus, et passages image par image (départs, arrêts, demi-tour, tout geste coupé en plein élan).
@@ -6,7 +6,8 @@ import fs from 'node:fs';
 //   node test/marche.mjs --vues=<avant.html>     en plus : bandes avant / après sur une foulée, caméra de jeu de dos et de côté à 3 m (qa/marche/)
 //       --jeu : seulement les moments de jeu réel (graine fixe) ; --film : en plus, images d'un film avant | après (qa/marche/film/)
 const args = process.argv.slice(2), page = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html', avant = args.find(a => a.startsWith('--vues='))?.slice(7);
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Rendu logiciel comme les seuils de marche-seuils.json (pas de mesure de temps ici) ; Chrome trouvé par navigateur.mjs
+const b = await lancer({ logiciel: true });
 const errs = [];
 const ouvre = async f => { const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 })).newPage(); p.on('pageerror', e => errs.push(String(e)));
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game); await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig,#accueil{display:none!important}' });
