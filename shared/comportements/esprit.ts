@@ -12,6 +12,7 @@
 // sur la même cible (un groupe provoqué : trois au plus) ; il s'approche à portée avant d'agir et abandonne si la cible s'éloigne ou tarde.
 // T59c : l'esprit (modes, poursuite, pas de décision) ; les réactions à un geste sont dans riposte.ts, la riposte du groupe
 // dans riposte-groupe.ts, les initiatives spontanées dans spontane.ts, l'ami dans ami.ts ; npc.ts réunit le tout sous ses noms d'avant.
+import { HUG_GESTURE_S, HUG_PART_S } from '../hug';
 import { PUNCH_CD, PUNCH_REACH, PUNCH_STEP } from '../punch';
 import { TAKE_REACH } from '../takedown';
 import { KICK_REACH, KICK_STEP } from '../kick';
@@ -108,6 +109,6 @@ export function stepMind(m: Mind, minds: readonly Mind[], self: Ped, ready: bool
 export function mindFired(m: Mind): void {
   m.cd = NPC_CD + rand(m) * NPC_CD_RND;
   if (m.act === A_PUNCH && m.n > 1) { m.n--; m.mode = M_HOLD; m.t = PUNCH_CD + 0.1; m.n = -m.n; return; }   // second coup après le délai
-  const hold = m.act === A_TAKE ? 1.9 : m.act === A_HUG ? 1.0 : m.act === A_KICK ? 0.9 : 0.6;
+  const hold = m.act === A_TAKE ? 1.9 : m.act === A_HUG ? HUG_GESTURE_S + HUG_PART_S : m.act === A_KICK ? 0.9 : 0.6;
   rest(m); m.mode = M_HOLD; m.t = hold;
 }

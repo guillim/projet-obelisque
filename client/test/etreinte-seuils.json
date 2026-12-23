@@ -1,0 +1,10 @@
+{
+  "main": 0.045, "mainMin": -0.01, "poignet": 0.08,
+  "dedans": -0.035, "teteBras": -0.02,
+  "tetes": -0.04, "teteTronc": 0,
+  "poitrinesMin": -0.035,
+  "torse": 0.065, "droit": 10.5, "genou": 22, "entrePieds": 0.04,
+  "coude": 0.1, "plie": 135, "plieDessous": 145,
+  "_plie": "coude le plus tendu (180 = droit), aussi lu par t5.mjs. Dessous 145 : sa place sur le flanc de l'autre est à presque une longueur de bras de son épaule (139 à 141° mesurés, décision du 23 déc.) ; dessus 135, inchangé", "visJeu": 0, "visCote": 0,
+  "saut": 1.15
+}
