@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { serviceTendu, SERT_AVANT, SERT_APRES, SERT_ATTENTE, COUNTER, HOLD_T, inTruck, makeCrepes, PAT_MAX, seedCrepes, Q_MAX, Q_MIN, slot, stepCrepes, STAY_MAX, STAY_MIN, TRUCK, truckFloor, VENDOR, V_LOST, type Crepes } from '@shared/crepes';
 import { knockPed, makePeds, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { COINS, CAR_SPAWNS, spawnPoint } from '@shared/proto';
-import { makeProps, STATICS, START_LINE, surfaceAt } from '@shared/world';
+import { staticGap, makeProps, STATICS, START_LINE, surfaceAt } from '@shared/world';
 import { collideStatics, makeWalker } from '@shared/walker';
 
 const DT = 1 / 60, N = 36;
@@ -31,7 +31,7 @@ describe('camion à crêpes', () => {
     for (const p of makeProps()) expect(d(p.x, p.y)).toBeGreaterThan(0.5);
     // personne n'entre : un corps poussé contre le comptoir reste dehors
     const w = makeWalker(TRUCK.x0 - 0.3, -39, 0); for (let i = 0; i < 30; i++) { w.x += 0.05; collideStatics(w); } expect(w.x).toBeLessThan(TRUCK.x0);
-    for (let k = 0; k < Q_MAX + 2; k++) { const s = slot(k, { x: 0, y: 0 }); expect(surfaceAt(s.x, s.y)).not.toBe('road'); expect(STATICS.every(b => b.kind === 'circle' ? Math.hypot(s.x - b.x, s.y - b.y) > b.r + 0.5 : Math.abs(s.x - b.x) > b.hw + 0.4 || Math.abs(s.y - b.y) > b.hh + 0.4)).toBe(true); }
+    for (let k = 0; k < Q_MAX + 2; k++) { const s = slot(k, { x: 0, y: 0 }); expect(surfaceAt(s.x, s.y)).not.toBe('road'); expect(STATICS.every(b => staticGap(b, s.x, s.y) > 0.4)).toBe(true); }
   });
 
   it('au plus 4 qui attendent et 4 en chemin, au moins 3 dans la file 60 % du temps, attente de 20 à 60 s, départ avec la crêpe ; le vendeur reste derrière son comptoir', () => {

@@ -8,9 +8,9 @@ import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { coteChute, TILT_CHUTE } from './chute';
 import { VENDOR } from './camion';
-import { flane, suitMeneur } from './comportements/groupe';
+import { flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
-import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
+import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
 // stag : secondes restantes de titubement après un coup de poing ; pc : coups reçus récemment (voir punch.ts).
@@ -113,12 +113,14 @@ export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
 // shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
-export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
+/** Une personne (ou une voiture) dont les promeneurs s'écartent ; gisant : couchée ou en l'air, un corps en vol bas l'ignore. */
+export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean }
+export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
   stepPedsInner(peds, avoid, dt, go, shown, cars, esc);
   if (props) for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) pushFromProps(props, peds[i].st, BODY_R);
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
-function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs): void {
+function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs): void {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i], s = p.st, z = ZONES[p.zone];
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
@@ -128,7 +130,13 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
     if (p.fly.ph !== FLY_NONE || (p.z > 0 && p.down <= 0 && p.stag <= 0)) {         // au ballon (T25) : dérive vers le milieu de sa zone
       const air = stepFlightBody(p, dt);
-      if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = det.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0; continue; }
+      if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = det.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0;
+        if (!aloft(p.fly)) {                                                        // en vol bas : ni voiture ni personne ne se traverse
+          lowCars(s, cars, dt);
+          for (let j = 0; j < shown; j++) { const o = peds[j]; if (j !== i && o.down === 0 && !aloft(o.fly)) lowBody(s, o.st.x, o.st.y, dt); }
+          for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast && !avoid[k].gisant) lowBody(s, avoid[k].x, avoid[k].y, dt);
+        }
+        continue; }
     }
     if (p.down > 0) {
       if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = TAKE_RISE; }   // immobile le temps du relevé
@@ -140,6 +148,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = det.hypot(dx, dy);
     let speed = p.speed; const g = go?.[i] ?? null;
+    quitteChaussee(p);
     if (p.lull > 0) { dx = dy = 0; p.wait = Math.max(p.wait, 0.3); }               // câliné : reste sur place, engourdi
     else if (p.tilt > 0) { p.wait -= dt; dx = dy = 0; }                            // se relève : ni marche ni demi-tour avant d'être debout (B124)
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt); } } // agit : va vers sa cible, fuit, ou reste sur place

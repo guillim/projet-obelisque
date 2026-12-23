@@ -3,16 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { COINS } from '@shared/proto';
 import { makeWalker, stepWalker, DEFAULT_WALKER } from '@shared/walker';
 import { surfaceAt } from '@shared/world';
-import { cerclesFestival } from '@shared/festival';
 import { DUREE, mediane, mesure, POSE, VUES } from '../src/jeu/banc-parcours';
+import { TREES } from '../src/decor/arbres';
+import { FONDU } from '../src/decor/feuillage';
 
 const instants = Array.from({ length: 101 }, (_, i) => i * DUREE / 100);
 
 describe('banc de mesure (T60)', () => {
-  it('dure environ 30 s et couvre les cinq vues, la nuit en dernier', () => {
+  it('dure environ 31 s et couvre les cinq vues de la place', () => {
     expect(VUES.length * (DUREE + POSE)).toBeGreaterThanOrEqual(28);
-    expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(35);
-    expect(VUES.map(v => v.nuit)).toEqual([false, false, false, false, true]);
+    expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(33);
+    expect(VUES.map(v => v.nom)).toEqual(['Au niveau des yeux', 'Vue oblique', 'Îlot de l’obélisque', 'Foule du concert', 'Bord des jardins']);
   });
   it('suit un parcours écrit : départ et arrivée de chaque vue, sans tirage au sort', () => {
     const hasard = vi.spyOn(Math, 'random');
@@ -79,14 +80,14 @@ describe('banc de mesure (T60)', () => {
         ],
         [
           [
-            18,
-            -30,
-            -0.3,
+            -90,
+            62,
+            1.6,
           ],
           [
-            18,
-            -30,
-            1.2,
+            -90,
+            68,
+            1.6,
           ],
         ],
       ]
@@ -98,7 +99,6 @@ describe('banc de mesure (T60)', () => {
       stepWalker(s, 0, 0, DEFAULT_WALKER, [], 1 / 60);
       expect([v.nom, t, +Math.hypot(s.x - p.x, s.y - p.y).toFixed(3)]).toEqual([v.nom, t, 0]);
       expect([v.nom, t, surfaceAt(p.x, p.y) === 'road']).toEqual([v.nom, t, false]);
-      if (v.nuit) for (const c of cerclesFestival()) expect(Math.hypot(p.x - c.x, p.y - c.y)).toBeGreaterThan(c.r + 0.4);
       for (const [x, y] of COINS) expect(Math.hypot(p.x - x, p.y - y)).toBeGreaterThan(3);
     }
   });
@@ -113,5 +113,15 @@ describe('banc de mesure (T60)', () => {
     const bloque = mesure(Array.from({ length: 100 }, (_, i) => i % 5 < 2 ? 45 : 16))!;
     expect(bloque.mediane).toBe(16);
     expect(Math.round(bloque.moyenne)).toBe(36);
+  });
+});
+
+describe('T113 : les cartes de feuilles sont à portée d\'une vue du banc', () => {
+  it('au bord des jardins, des arbres restent à moins de FONDU (cartes entières) du début à la fin', () => {
+    const v = VUES.find(x => x.nom === 'Bord des jardins')!;
+    for (let t = 0; t <= DUREE; t += 0.5) {
+      const p = v.pose(t);
+      expect(TREES.filter(a => Math.hypot(a.x - p.x, a.y - p.y) < FONDU[0]).length).toBeGreaterThanOrEqual(5);
+    }
   });
 });

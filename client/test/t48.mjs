@@ -14,8 +14,8 @@ const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, dev
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + file + (HD ? `?hd=1&hdbase=${encodeURIComponent(HD)}` : '') + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
 await p.waitForTimeout(5000);
-if (HD) { await p.waitForFunction(() => { const e = window.__game.hd?.etat(); return !e || e.poses.length === 4 || e.etat === 'ignore'; }, null, { timeout: 120000 }).catch(() => {});
-  console.log('paquet T52 :', await p.evaluate(() => { const e = window.__game.hd?.etat(); return e ? `${e.etat} ${e.poses.length}/4 ${e.raison}` : "absent"; })); }
+if (HD) { await p.waitForFunction(() => { const e = window.__game.hd?.etat(); return !e || e.poses.length === window.__game.hd.n || e.etat === 'ignore'; }, null, { timeout: 120000 }).catch(() => {});
+  console.log('paquet T52 :', await p.evaluate(() => { const e = window.__game.hd?.etat(); return e ? `${e.etat} ${e.poses.length}/${window.__game.hd.n} ${e.raison}` : "absent"; })); }
 await p.addStyleTag({ content: '#hud,#gear,#joyhint,#joyzone,.pedal,#vig,#start,#accueil,#stats{display:none!important}' });
 const only = process.env.ONLY?.split(',');
 // jeu : [nom, x, y, cap]  (caméra du jeu derrière le marcheur) ; gros plans : [nom, x, y, h, tx, ty, th, fov]

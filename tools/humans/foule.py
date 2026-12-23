@@ -6,7 +6,7 @@ donc ni Blender ni les fichiers d'origine ne sont nécessaires ici : ce script d
 triangle la couleur et la classe (haut, bas, cheveux, peau, reste), transmet les UV des atlas (T96), puis foule.mjs simplifie et écrit client/src/crowd-data.ts.
 
 Usage (depuis la racine du dépôt ; pip install astc-encoder-py numpy ; npm ci dans client/) :
-  python3 tools/humans/foule.py [--version p1]
+  python3 tools/humans/foule.py [--version p2]
 """
 import sys, os, json, base64, zlib, struct, subprocess, tempfile, argparse
 import numpy as np
@@ -52,7 +52,7 @@ def lire(im, uv):
     return im[np.clip((uv[:, 1] * h).astype(int), 0, h - 1), np.clip((uv[:, 0] * w).astype(int), 0, w - 1)]
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--version', default='p1'); o = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--version', default='p2'); o = ap.parse_args()
     tex = os.path.join(RACINE, 'client', 'public', 'tex'); modeles = json.load(open(os.path.join(ICI, 'proches', 'modeles.json')))
     sortie = []
     for nom, repli in FOULE:

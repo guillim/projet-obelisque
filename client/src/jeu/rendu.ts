@@ -11,14 +11,15 @@ import { GENRE_JOUEUR, reeling } from '../people';
 import { look } from '../input';
 import { cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
-import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, crowdShown, specShown, ambShown } from './monde';
+import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
+import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, crowdShown, specShown, ambShown, me, myProfile } from './monde';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
 import { faceHug, freeSlots, hugged, hugSlot, lulled, PEDK, posing, remoteVisuals } from './calins';
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
-import { renderExplosions } from './explosions';
+import { battue, chocsDe, renderExplosions } from './explosions';
 import { camLooping } from './looping';
 import { poseBatte, renderBattes } from './batte';
 import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
@@ -148,10 +149,13 @@ export function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
+    // T128 : qui se voit au volant (règle entière dans cars-conducteur.ts) : moi dans ma voiture, un autre joueur dans la sienne
+    const qui = conducteurPartagee(i, { mode, driving, moi: { couleur: me.color, pf: myProfile }, distant: c.remote, autre: net.roster.get(net.carOwner[i]), chocs: chocsDe(i) });
+    fleet.conduit(i, qui);
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
     if (i === MOTO_SLOT) {
       // la moto se penche dans le virage (d'après son braquage : vaut aussi pour celle d'un autre joueur) ; sans pilote, sur sa béquille
-      const monte = i === driving || c.remote, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf; fleet.monte(i, monte);
+      const monte = qui > 0, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf;
       c.roll += ((monte ? THREE.MathUtils.clamp(-v * v / 1.45 * Math.tan(s.steer) * 0.022, -0.85, 0.85) : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k;
     } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
@@ -159,7 +163,8 @@ export function render(alpha: number, dt: number): void {
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
   for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
-  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
+    fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
   for (let i = 0; i < allCarStates.length; i++) if (!cars[i]?.pose.p) fx.car(i, allCarStates[i], dt, nowMs);

@@ -2,7 +2,7 @@
 // du chantier et des cabines, sans toucher aucun solide du décor ; le manège passe au-dessus des têtes ; mouvements bornés.
 import { describe, expect, it } from 'vitest';
 import { BOUCLES, cerclesFestival, chaises, FINALE, flamme, flammeBouche, longueurBoucle, MANEGE, ondule, PIECES_FESTIVAL, posVelo, surBoucle, VELOS } from '@shared/festival';
-import { BALLOON_SPOTS, CHANTIERS, LANES, laneDist, START_LINE, STATICS, surfaceAt } from '@shared/world';
+import { staticGap, BALLOON_SPOTS, CHANTIERS, LANES, laneDist, START_LINE, STATICS, surfaceAt } from '@shared/world';
 import { STAGE } from '@shared/concert';
 import { CAR_SPAWNS } from '@shared/proto';
 import { CABINES } from '@shared/passage';
@@ -10,7 +10,7 @@ import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { foot } from '../src/tuning';
 
 const C = cerclesFestival();
-const ecart = (x: number, y: number, s: typeof STATICS[number]) => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) - s.r : Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hw), Math.max(0, Math.abs(y - s.y) - s.hh));
+const ecart = (x: number, y: number, s: typeof STATICS[number]) => staticGap(s, x, y);
 
 describe('festival de nuit : emplacements', () => {
   it('voitures d\'art, tunnel et fleurs, toutes solides', () => {

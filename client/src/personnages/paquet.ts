@@ -12,7 +12,7 @@ import type * as THREE from 'three';
 import { lireGeo } from './proches';
 import type { People } from './rendu';
 
-export const PROCHES_VERSION = 'p1';
+export const PROCHES_VERSION = 'p2';
 // un fichier qui n'arrive pas dans ce délai arrête le paquet (ce qui est déjà posé reste)
 const DELAI_MS = 15000;
 // le départ attend au plus ce temps, après la fin du calibrage, que le modèle du joueur soit posé ; passé ce délai (lien lent) le
