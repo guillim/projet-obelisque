@@ -73,7 +73,7 @@ function travee(g: G, x0: number, w: number, h: number, seed: number, vitres = f
     if (!vitres) { g.fillStyle = '#e7e4dc'; g.fillRect(w / 2 - ww / 2 - 9, y - 9, ww + 18, hh + 14); }
     const gl = g.createLinearGradient(0, y, 0, y + hh); gl.addColorStop(0, VITRE[0]); gl.addColorStop(0.6, VITRE[1]); gl.addColorStop(1, VITRE[2]);
     // en repeignant les vitres par-dessus une ombre cuite, les voilages (mats) gardent cette ombre : ils ne sont pas repeints
-    const rid = arch && seed % 3 !== 0;
+    const rid = arch;
     g.save(); if (vitres && rid) { g.beginPath(); g.rect(w / 2 - ww / 2, y, ww, hh); for (const [rx, ry, rw, rh] of RIDEAUX) g.rect(rx, ry, rw, rh); g.clip('evenodd'); }
     g.fillStyle = gl; g.fillRect(w / 2 - ww / 2, y, ww, hh);
     g.fillStyle = VITRE_CIEL; for (let k = 0; k < 8; k++) if (alea(seed * 31 + y + k * 7) < 0.17) g.fillRect(w / 2 - ww / 2 + (k % 2) * ww / 2, y + (k >> 1) * hh / 4, ww / 2, hh / 4);
@@ -286,6 +286,8 @@ export function palais(d: Decor): void {
     for (let i = 0; i < 4; i++) { const x = i * 16 + 8; g.beginPath(); g.moveTo(x - 2.5, 9); g.quadraticCurveTo(x - 7, 30, x - 3, 44); g.lineTo(x - 2.5, 54); g.lineTo(x + 2.5, 54); g.lineTo(x + 3, 44); g.quadraticCurveTo(x + 7, 30, x + 2.5, 9); g.fill(); } });
   balTex.wrapS = THREE.RepeatWrapping; balTex.repeat.x = 60;
   const balMat = new THREE.MeshLambertMaterial({ map: balTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  // même teinte de soleil que la pierre qu'elle couronne (sans elle : une bande pêche le long du toit)
+  balMat.onBeforeCompile = sh => pierreAuSoleil(sh);
   for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05);
   // Rue au nord, bordée d'immeubles (toits, temple à colonnes au bout et rues voisines : lointain.ts)
   for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), aoSol(glazed(tex.street, orm.street, 44)), sx * (RUE + 15), 12, zF - 20 - 140);

@@ -97,7 +97,7 @@ export function guerites(d: Decor): void {
   // claires ; les six autres sont noircies. Un attribut instancié porte la salissure : toujours un seul draw call.
   const W8 = 0xeeece6, DK = 0x4a4a48, LZ = 0x9a9890, MED = 0xcac7bc, LAU = 0x8f8a6a;
   const pavParts: [THREE.BufferGeometry, number][] = [[mouluresCarrees([[3.7, 0], [3.7, 0.42], [3.55, 0.52], [3.45, 0.6], [3.3, 0.66]]), 0xb9b6ab], [box(6.6, 4.6, 6.6, 0, 2.9, 0), 0xd0cdc2], [box(5.2, 3.2, 0.1, 0, 2.9, 3.31), 0xb7b4a9], [box(5.2, 3.2, 0.1, 0, 2.9, -3.31), 0xb7b4a9],
-    [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xbcb5a5], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xbcb5a5], 
+    [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xb7b4a9], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xb7b4a9], 
     // T48 : corniche moulurée (filet, quart-de-rond, larmier, doucine) au lieu d'une dalle
     [mouluresCarrees([[3.3, 5.08], [3.42, 5.14], [3.42, 5.22], [3.6, 5.38], [3.8, 5.42], [3.8, 5.62], [3.86, 5.66], [3.86, 5.72], [2.2, 5.72]]), 0xc3c0b5], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xd0cdc2],
     // porte côté place : chambranle, battants blancs à panneaux losangés, imposte
