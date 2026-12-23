@@ -1,7 +1,7 @@
 // Nuit du passage secret (T64c) : voitures d'art et sculptures lumineuses du festival, manège de chaises volantes sur l'obélisque.
 // Pièces originales (shared/festival.ts : emplacements, emprises, mouvements). Construites avec la nuit (decor/nuit.ts), au premier
 // passage, par petits morceaux ; jamais dans la scène de jour.
-// Aucun programme nouveau : les corps sont en couleurs de sommets sur `vcSmooth` (comme les cabines), les lumières sur la matière
+// Aucun programme nouveau : les corps sont en couleurs de sommets sur `vcSmooth`, en instances comme le mobilier, les lumières sur la matière
 // additive de la lueur de la porte (decor/cabines.ts), avec une normale par sommet comme elle.
 // Appels de dessin, de nuit : 6 (corps fixes, lumières fixes, tentacules, feu de la pieuvre et vélos, manège : corps et lumières).
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ import { drones, DRONES } from '@shared/drones';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
 // Même matière, même programme ; on ne les voit que de nuit.
-const ECLAT = 3.4;
+const ECLAT = 1;
 const eclaire = (g: THREE.BufferGeometry, k = ECLAT) => { const c = g.attributes.color.array as Float32Array; for (let i = 0; i < c.length; i++) c[i] *= k; return g; };
 /** Une lumière : géométrie, couleur, intensité ; `radial` : s'éteint vers le bord (disque au sol). */
 type Lum = [geo: THREE.BufferGeometry, c: number, a: number, radial?: number];
@@ -52,7 +52,7 @@ const bandeLED = (L: number, W: number, y: number, c: number): Lum[] => [
 // de feu par salves. Dessin original : tête ronde à hublots, ni crâne, ni mâchoire, ni cage.
 // Métal sans programme nouveau : sur la matière de tous les corps, la couleur de chaque sommet suit sa normale (dessous sombre,
 // dessus clair, un liseré brillant à l'horizon), comme un reflet de chrome figé.
-const ACIER = 0xd9a84a, LAITON = 0xf3cf72, FER = 0x5a3a1c, METAL_ECLAT = 14;   // laiton doré, laiton clair, bronze sombre
+const ACIER = 0xc4b04c, LAITON = 0xe6dc80, FER = 0x4e3e20, METAL_ECLAT = 3.1;   // laiton doré, laiton clair, bronze sombre
 // Chrome : base sombre (le métal poli renvoie surtout la nuit), reflets du ciel de nuit (zénith bleu profond, lueur violette
 // au-dessus de l'horizon, bande chaude des façades éclairées), reflet chaud du sol, et deux éclats vers une source fixe (les
 // projecteurs de la place) : un net, un large en halo. Les reflets prennent la teinte du métal (laiton doré).
@@ -156,7 +156,7 @@ const TYPE = Uint8Array.from({ length: ANN }, (_, j) => j === ANN - 1 ? 2 : MT[j
 const RAYON = [0.96, 1.07, 1];
 let teintes: Float32Array, aoBras: Float32Array, usBras: Float32Array;   // couleur propre, occlusion et usure de chaque sommet, avant reflet
 function tentaculesGeo(): THREE.BufferGeometry {
-  const n = TENT * ANN * COTES, idx: number[] = [], c1 = new THREE.Color(ACIER), c2 = new THREE.Color(LAITON), c3 = new THREE.Color(0xb98a3c), cb = new THREE.Color(0x6a5aa8), c = new THREE.Color();
+  const n = TENT * ANN * COTES, idx: number[] = [], c1 = new THREE.Color(ACIER), c2 = new THREE.Color(LAITON), c3 = new THREE.Color(0xa89a44), cb = new THREE.Color(0x6a5aa8), c = new THREE.Color();
   teintes = new Float32Array(n * 3); aoBras = new Float32Array(n); usBras = new Float32Array(n);
   for (let k = 0; k < TENT; k++) for (let j = 0; j < ANN; j++) for (let q = 0; q < COTES; q++) {
     const i = (k * ANN + j) * COTES + q, s = ABS[j], ty = TYPE[j], dessous = Math.sin(q / COTES * Math.PI * 2) < -0.6;
@@ -195,7 +195,7 @@ function poserTentacules(g: THREE.BufferGeometry, t: number, feu: number): void 
         nor[i] = vC.x; nor[i + 1] = vC.y; nor[i + 2] = vC.z;
         pos[i] = centres[j].x + vC.x * rad; pos[i + 1] = centres[j].y + vC.y * rad; pos[i + 2] = centres[j].z + vC.z * rad;
         const v = i / 3, m = chrome(teintes[i], teintes[i + 1], teintes[i + 2], vC.x, vC.y, vC.z, aoBras[v], usBras[v]);
-        col[i] = m[0] * METAL_ECLAT + chaud * 2.2; col[i + 1] = m[1] * METAL_ECLAT + chaud * 1.1; col[i + 2] = m[2] * METAL_ECLAT + chaud * 0.25;
+        col[i] = m[0] * METAL_ECLAT + chaud * 0.5; col[i + 1] = m[1] * METAL_ECLAT + chaud * 0.25; col[i + 2] = m[2] * METAL_ECLAT + chaud * 0.06;   // lueur du feu, à l'échelle du métal
       }
       if (j === ANN - 1) { bouts[k].copy(centres[j]); sens[k].copy(vT); }
     }
@@ -460,6 +460,9 @@ function poserVelos(g: THREE.BufferGeometry, t: number, cam: THREE.Vector3): voi
 }
 const CAM_DEFAUT = new THREE.Vector3(0, 60, 0);
 
+// vcSmooth n'est préchauffé qu'en instances (mobilier) : un maillage simple lui ferait lier un programme de plus au passage.
+// Les corps sont donc des maillages instanciés à un seul exemplaire (matrice identité), qui reprennent ce programme-là.
+const seul = (g: THREE.BufferGeometry) => { const m = new THREE.InstancedMesh(g, vcSmooth, 1); m.setMatrixAt(0, new THREE.Matrix4()); return m; };
 const matLum = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 
 /** Construction par petits morceaux (un `yield` entre deux pièces) ; renvoie le festival complet, rien n'est ajouté à la scène. */
@@ -497,12 +500,12 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
     corps.push(poser(eclaire(geo, f.metal ? METAL_ECLAT : ECLAT), p)); yield;
     lum.push(poser(lumieres(f.lum), p)); yield;
   }
-  const fixes = new THREE.Mesh(mergeGeometries(corps)!, vcSmooth); fixes.name = 'festival-corps'; yield;
+  const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; yield;
   const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
   const tg = tentaculesGeo(); yield;
   poserTentacules(tg, 0, 0); yield;
-  const tentacules = new THREE.Mesh(tg, vcSmooth); tentacules.name = 'festival-tentacules'; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE);
+  const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE);
   // feu de la pieuvre et vélos lumineux : un seul maillage, réécrit à chaque image
   const fg = mergeGeometries([flammesGeo(), velosGeo()])!; (fg.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); (fg.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
   poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT);
@@ -510,7 +513,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   yield;
   // manège : un groupe posé sur l'obélisque, qui tourne
   const m = manege(), g0 = groundAt(0, 0), ride = new THREE.Group(); ride.name = 'festival-manege'; ride.position.set(0, g0, 0); yield;
-  const rc = new THREE.Mesh(eclaire(colored(m.corps), 2.6), vcSmooth); rc.name = 'festival-manege-corps'; yield;
+  const rc = seul(eclaire(colored(m.corps), 0.8)); rc.name = 'festival-manege-corps'; yield;
   const rl = new THREE.Mesh(lumieres(m.lum), matLum()); rl.name = 'festival-manege-lumieres';
   ride.add(rc, rl);
   yield;
