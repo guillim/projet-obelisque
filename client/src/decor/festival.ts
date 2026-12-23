@@ -10,6 +10,9 @@ import { groundAt } from '@shared/world';
 import { ARCHES, chaises, flamme, flammeBouche, FLEUR, FLEURS, MANEGE, ondule, PIEUVRE, abscisseVelo, posVelo, ROBOT, SONO, VELOS, type Piece } from '@shared/festival';
 import { colored, vcSmooth, type Part } from './outils';
 import { drones, DRONES } from '@shared/drones';
+import { teinteFeu } from './feu';
+import { babarsIdx, babarsN, poserBabars } from './babars';
+import { ARTIFICE_N, artificeIdx, poserArtifice } from './artifice';
 
 // Les corps sont éclairés par leurs propres lumières : leurs couleurs de sommets dépassent 1 (la lune seule les laisserait noirs).
 // Même matière, même programme ; on ne les voit que de nuit.
@@ -200,26 +203,13 @@ function poserTentacules(g: THREE.BufferGeometry, t: number, feu: number): void 
       if (j === ANN - 1) { bouts[k].copy(centres[j]); sens[k].copy(vT); }
     }
   }
-  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.color.needsUpdate = true; g.computeBoundingSphere();
+  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.color.needsUpdate = true;
 }
 // Feu : au bout de chaque bras, trois rubans croisés de huit rangs ; chaque rang a trois sommets — bords transparents, cœur lumineux —
 // pour une flamme aux contours doux. Profil en goutte (s'ouvre vite, s'effile en langue), blanc-jaune au pied, orange, rouge,
 // éteint à la pointe ; chaque rang est déporté par une turbulence qui monte le long de la flamme. Veilleuse d'un mètre en
 // permanence, colonne de ~10 m pendant une salve. Et une lueur orange au sol.
 const JETS = TENT + 1, RUB = 3, RANGS = 8, PAR = RUB * RANGS * 3, SOL_SEG = 14;   // huit bras et la bouche
-const feuT: [number, number, number] = [0, 0, 0];
-/** h : 0 au pied, 1 à la pointe ; f : force de la flamme ; c : 0 bord, 1 cœur ; dt : décalage de teinte propre au jet (−1..1).
- * Pied bleu de gaz (surtout en veilleuse), cœur blanc-jaune qui sature en salve, orange, rouge sombre à la pointe. */
-function teinteFeu(h: number, f: number, c: number, dt: number): [number, number, number] {
-  const hh = Math.min(1, Math.max(0, h + 0.06 * dt));
-  let r: number, g: number, b: number;
-  if (hh < 0.25) { r = 1; g = 0.95 - hh * 1.2; b = 0.7 - hh * 2; } else if (hh < 0.6) { r = 1; g = 0.65 - (hh - 0.25) * 0.9; b = 0.2 - (hh - 0.25) * 0.4; } else { r = 1 - (hh - 0.6) * 0.6; g = 0.33 - (hh - 0.6) * 0.65; b = 0.06; }
-  const bleu = Math.max(0, 1 - h / 0.32) ** 0.7 * Math.max(0, 0.95 - 0.75 * f);   // pied bleu, sur les trois premiers rangs (le rang 0 n'a pas de largeur)
-  r += (0.3 - r) * bleu; g += (0.62 - g) * bleu; b += (1.4 - b) * bleu;
-  const k = 1.15 + c * (0.5 + 1.1 * f) * (1 - h) ** 2 * (1 - 0.8 * bleu);   // cœur chauffé à blanc, pas sur le bleu
-  feuT[0] = r * k; feuT[1] = g * k; feuT[2] = b * k;
-  return feuT;
-}
 /** Caractère de chaque jet : longueur, cadence de la turbulence, teinte. */
 const CARAC = Array.from({ length: TENT + 1 }, (_, j) => ({ L: 0.88 + 0.24 * ((j * 0.618) % 1), fr: 0.8 + 0.45 * ((j * 0.414 + 0.3) % 1), dt: ((j * 0.732 + 0.1) % 1) * 2 - 1 }));
 function flammesGeo(): THREE.BufferGeometry {
@@ -410,7 +400,7 @@ const PRES = 140;
 // caméra (comme les lasers), recalculés à chaque image dans un seul maillage. Repère du vélo : u vers l'avant, y vers le haut.
 const SEG_VELO = 39, ROUE = 0.34, PLAT = 0.17;
 /** Les vélos suivent les flammes dans le même maillage (un seul appel de dessin pour tout ce qui bouge en lumière). */
-const NF = JETS * PAR + 1 + SOL_SEG;
+const NF = JETS * PAR + 1 + SOL_SEG; let O_ARTIFICE = 0, O_VELOS = 0;   // flammes, lumières et feu des éléphants, feu d'artifice, vélos
 function velosGeo(): THREE.BufferGeometry {
   const n = VELOS.length * SEG_VELO * 4, idx: number[] = [];
   for (let k = 0; k < VELOS.length * SEG_VELO; k++) { const o = k * 4; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o, o + 2, o + 1, o + 2, o + 3, o + 1); }   // deux faces
@@ -451,13 +441,20 @@ function poserVelos(g: THREE.BufferGeometry, t: number, cam: THREE.Vector3): voi
       const dx = bx - ax, dy = by - ay, dz = bz - az, cx = cam.x - ax, cy = cam.y - ay, cz = cam.z - az;
       let sx = dy * cz - dz * cy, sy = dz * cx - dx * cz, sz = dx * cy - dy * cx; const l = Math.hypot(sx, sy, sz) || 1, w = (k < 20 ? 0.06 : 0.05) / l;
       sx *= w; sy *= w; sz *= w;
-      const o = NF * 3 + (b * SEG_VELO + k) * 12;
+      const o = O_VELOS * 3 + (b * SEG_VELO + k) * 12;
       pos[o] = ax - sx; pos[o + 1] = ay - sy; pos[o + 2] = az - sz; pos[o + 3] = ax + sx; pos[o + 4] = ay + sy; pos[o + 5] = az + sz;
       pos[o + 6] = bx - sx; pos[o + 7] = by - sy; pos[o + 8] = bz - sz; pos[o + 9] = bx + sx; pos[o + 10] = by + sy; pos[o + 11] = bz + sz;
     }
   }
   g.attributes.position.needsUpdate = true;
 }
+/** Géométrie vide de n sommets, écrite à chaque image. */
+function vide(n: number, canaux: number, idx: number[]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), nor = new Float32Array(n * 3); for (let i = 0; i < n; i++) nor[i * 3 + 1] = 1;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * canaux), canaux)); g.setIndex(idx);
+  return g;
+}
+const O_CORPS = TENT * ANN * COTES, REPERE_INV = REPERE.clone().invert();   // les corps des éléphants suivent les bras de la pieuvre dans leur maillage
 const CAM_DEFAUT = new THREE.Vector3(0, 60, 0);
 
 // vcSmooth n'est préchauffé qu'en instances (mobilier) : un maillage simple lui ferait lier un programme de plus au passage.
@@ -503,12 +500,14 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
   const fixes = seul(mergeGeometries(corps)!); fixes.name = 'festival-corps'; yield;
   const lumMat = matLum(), lumieresFixes = new THREE.Mesh(mergeGeometries(lum)!, lumMat); lumieresFixes.name = 'festival-lumieres'; yield;
   // pieuvre : tentacules et flammes, dans le repère de la pieuvre
-  const tg = tentaculesGeo(); yield;
+  const N_BABARS = babarsN(); O_ARTIFICE = NF + N_BABARS.lum; O_VELOS = O_ARTIFICE + ARTIFICE_N; yield;
+  const bi = babarsIdx(); yield;
+  const tg = mergeGeometries([tentaculesGeo(), vide(N_BABARS.corps, 3, bi.corps)])!; for (const a of ['position', 'normal', 'color']) (tg.attributes[a] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); yield;
   poserTentacules(tg, 0, 0); yield;
   const tentacules = seul(tg); tentacules.name = 'festival-tentacules'; tentacules.frustumCulled = false; tentacules.matrixAutoUpdate = false; tentacules.matrix.copy(REPERE);
   // feu de la pieuvre et vélos lumineux : un seul maillage, réécrit à chaque image
-  const fg = mergeGeometries([flammesGeo(), velosGeo()])!; (fg.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); (fg.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
-  poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT);
+  const fg = mergeGeometries([flammesGeo(), vide(N_BABARS.lum, 4, bi.lum), vide(ARTIFICE_N, 4, artificeIdx()), velosGeo()])!; (fg.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); (fg.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+  poserFlammes(fg, 0); poserVelos(fg, 0, CAM_DEFAUT); poserBabars(tg, O_CORPS, REPERE_INV, fg, NF, 0);
   const feux = new THREE.Mesh(fg, matLum()); feux.name = 'festival-feux'; feux.frustumCulled = false;
   yield;
   // manège : un groupe posé sur l'obélisque, qui tourne
@@ -523,7 +522,8 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
     maj(t, cam) {
       lumMat.opacity = 0.82 + 0.18 * Math.sin(t * 3.1);   // les lumières respirent
       ride.rotation.y = t * MANEGE.vitesse;
-      poserVelos(fg, t, cam ?? CAM_DEFAUT);
+      poserVelos(fg, t, cam ?? CAM_DEFAUT); poserBabars(tg, O_CORPS, REPERE_INV, fg, NF, t);
+      poserArtifice(fg.attributes.position.array as Float32Array, fg.attributes.color.array as Float32Array, O_ARTIFICE, t, cam ?? CAM_DEFAUT);
       if (lanternesGeo) poserDrones(lanternesGeo, debutDrones, t, drEtAT);
       if (cam && Math.hypot(cam.x - PIEUVRE.x, cam.z + PIEUVRE.y) > PRES) return;   // de loin, feu et bras restent tels quels
       poserTentacules(tg, t, feu); feu = poserFlammes(fg, t);   // le feu de l'image d'avant éclaire les bras

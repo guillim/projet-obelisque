@@ -58,6 +58,9 @@ let vue: {
 // Emprises solides des pièces du festival (T64c) : ajoutées aux solides du monde de nuit, retirées au retour de jour
 const SOLIDES_FESTIVAL = cerclesFestival().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'festival' }));
 
+/** Horloge de la nuit (s) ; −1 de jour. */
+export const heureNuit = () => nuitActive ? horloge : -1;
+
 /** Exposition du monde courant (jour ou nuit), avant les fondus du passage. */
 export const expoBase = () => base;
 

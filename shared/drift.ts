@@ -41,3 +41,37 @@ export function stepRoule(d: Derapage, s: CarState, c: CarConfig, dt: number): b
   Object.assign(vol, c); vol.grip = vol.slideGrip = vol.drag = vol.rolling = 0;
   stepCar(s, RIEN, vol, dt); return true;
 }
+
+// --- Drift sur place (Paul, 23 déc.) : à l'arrêt, frein à main tenu et gaz ouverts, les roues arrière patinent sans avancer (burn-out) ;
+// volant tourné, l'arrière chasse et la voiture tourne autour de ses roues avant (« donuts »). Sans gaz ou sans frein à main, elle repart
+// comme d'habitude. Lancée, le frein à main reste le dérapage du haut de ce fichier.
+/** Vitesse (m/s) sous laquelle le frein à main et les gaz font patiner sur place. */
+export const PATINE_V = 4;
+/** Lacet (rad/s) volant et gaz à fond : un tour en 1,8 s. */
+export const PATINE_W = 3.5;
+/** on : en train de patiner ; k : force du patinage (0 à 1, pour la fumée, le son et l'image) ; w : lacet (rad/s). */
+export interface Patine { on: boolean; k: number; w: number }
+export const patine = (): Patine => ({ on: false, k: 0, w: 0 });
+
+/** À la place de stepCar tant qu'elle patine (vrai). Faux : elle se conduit normalement ; ce qui reste de lacet s'éteint en douceur. */
+export function stepPatine(p: Patine, s: CarState, inp: CarInput, c: CarConfig, dt: number): boolean {
+  const gaz = inp.handbrake && inp.brake === 0 ? inp.throttle : 0;
+  if (p.on) p.on = gaz > 0.2; else p.on = gaz > 0.35 && det.hypot(s.vx, s.vy) < PATINE_V;
+  if (!p.on) {
+    p.k = Math.max(0, p.k - 4 * dt); if (p.w === 0) return false;
+    s.h += p.w * dt; p.w -= p.w * Math.min(1, 9 * dt); if (Math.abs(p.w) < 0.05) p.w = 0;
+    return false;
+  }
+  // un seul pouce pour les gaz et le volant : en diagonale, ni l'un ni l'autre n'est à fond ; plein effet dès le deux tiers de chacun
+  const force = Math.min(1, gaz * 1.6), volant = Math.max(-1, Math.min(1, inp.steer * 1.6));
+  p.k += (force - p.k) * Math.min(1, 5 * dt);
+  // le point fixe est entre les roues avant, freinées ; sa vitesse se déduit de celle de la voiture (un choc la change) et s'éteint
+  const d = c.wheelbase / 2, f = Math.max(0, 1 - 5 * dt); let co = det.cos(s.h), si = det.sin(s.h);
+  const ax = (s.vx - p.w * d * si) * f, ay = (s.vy + p.w * d * co) * f;
+  p.w += (volant * force * PATINE_W - p.w) * Math.min(1, 3.5 * dt);
+  s.h += p.w * dt; co = det.cos(s.h); si = det.sin(s.h);
+  s.vx = ax + p.w * d * si; s.vy = ay - p.w * d * co;
+  Object.assign(vol, c); vol.grip = vol.slideGrip = vol.drag = vol.rolling = 0;
+  stepCar(s, RIEN, vol, dt); s.steer = inp.steer * c.steerMax * 0.8;
+  return true;
+}

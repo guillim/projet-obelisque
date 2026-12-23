@@ -154,7 +154,7 @@ export function render(alpha: number, dt: number): void {
       const monte = i === driving || c.remote, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf; fleet.monte(i, monte);
       // plus on tourne vite, plus elle se couche, jusqu'à 60° ; le pilote se déhanche avec, se couche en vitesse, se relève au freinage
       const lat = v * v / 1.45 * Math.tan(s.steer), acc = c.remote ? 0 : c.accel, a = c.cabre.a, pil = monPilote;
-      c.roll += ((monte ? -1.05 * Math.tanh(lat * 0.036) : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k; fleet.cabre(i, a);
+      c.roll += ((monte ? -1.05 * Math.tanh(lat * 0.036) - 0.13 * c.patine.w : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k; fleet.cabre(i, a);
       if (monte) {
         const kp = Math.min(1, dt * 7), pen = THREE.MathUtils.clamp(c.roll / 0.8, -1, 1), rel = Math.max(THREE.MathUtils.clamp(-a / 0.35, 0, 1), acc < -9 ? 0.8 : 0) * (1 - Math.abs(pen));
         pil.pen += (pen - pil.pen) * kp; pil.rel += (rel - pil.rel) * kp; pil.cou += (THREE.MathUtils.smoothstep(Math.abs(v), 14, 36) * (1 - rel) * (1 - Math.abs(pen)) - pil.cou) * kp;
@@ -162,14 +162,14 @@ export function render(alpha: number, dt: number): void {
       }
     } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
-    fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch);
+    fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch); fleet.patine(i, c.patine.k * 26);
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
   for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
   for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
-  for (let i = 0; i < allCarStates.length; i++) if (!cars[i]?.pose.p) fx.car(i, allCarStates[i], dt, nowMs);
+  for (let i = 0; i < allCarStates.length; i++) if (!cars[i]?.pose.p) fx.car(i, allCarStates[i], dt, nowMs, cars[i]?.patine.k);
   renderExplosions();
   fleet.suivie(mode === 'car' ? driving : -1); fleet.commit(dt); fx.update(nowMs);
   // T73 : taille de chaque petit groupe (rangée à l'indice de son meneur) et rang de chacun dans le sien, comptés sur les promeneurs eux-mêmes
@@ -198,13 +198,13 @@ export function render(alpha: number, dt: number): void {
     // Caméra de poursuite : suit le cap avec un léger retard, regarde devant la voiture
     // en plein dérapage, elle regarde où va la voiture plutôt que son nez : on la voit en travers
     const g = Math.max(0, Math.min(1, (Math.abs(s.slip) - 4.5) / 3)), biais = Math.max(-1.1, Math.min(1.1, Math.atan2(s.slip, Math.max(4, s.vf)))) * 0.95 * g;
-    setCamH(lerpAngle(camH, h - s.slip * 0.012 * (1 - g) + biais, Math.min(1, dt * cam.stiffness)));
+    setCamH(lerpAngle(camH, h - s.slip * 0.012 * (1 - g) + biais, Math.min(1, dt * cam.stiffness * (1 - 0.88 * c.patine.k))));   // drift sur place : la caméra tourne à peine, on voit la voiture tourner
     const sp = Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed);
     // la moto est petite : caméra plus près et plus basse, qui penche un peu avec elle
     const moto = driving === MOTO_SLOT, dist = (cam.dist + sp * 1.6) * (moto ? 0.6 : 1), cx = Math.cos(camH), cy = Math.sin(camH);
     const sk = secousse(dt, 0.11, 0.5);
     camera.position.set(x - cx * dist + skX * sk * cy, cam.height * (moto ? 0.66 : 1) + skY * sk, -(y - cy * dist) + skX * sk * cx);
-    tmp.set(x + Math.cos(h) * cam.lookAhead, 1.1, -(y + Math.sin(h) * cam.lookAhead));
+    const dev = cam.lookAhead * c.patine.k; tmp.set(x + Math.cos(h) * (cam.lookAhead - dev) + cx * dev, 1.1, -(y + Math.sin(h) * (cam.lookAhead - dev) + cy * dev));
     camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z);
     camRoulis += ((moto && !c.tour ? c.roll * 0.13 : 0) - camRoulis) * Math.min(1, dt * 6);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16 - camRoulis);

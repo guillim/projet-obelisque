@@ -1,7 +1,7 @@
 // Frein à main, dérapage, tonneau (shared/drift.ts) : règles, sans rendu.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, F1_CAR, makeCar, MOTO_CAR, stepCar, type CarConfig } from '@shared/car';
-import { charge, derapage, ROULE_S, stepRoule } from '@shared/drift';
+import { charge, derapage, PATINE_V, patine, ROULE_S, stepPatine, stepRoule } from '@shared/drift';
 import { IMPACTS_HS, SECOUSSE_S, secousse, TONNEAU, type Degats } from '@shared/explosion';
 import { aPlat, faussee, heurte, retro, ROULE, tole, vitre, V_D, V_G, FL_D, FL_G } from '@shared/dommages';
 
@@ -51,5 +51,42 @@ describe('frein à main et tonneau', () => {
     const d: Degats = new Map(); expect(heurte(d, 1, 0, 1, 40, ROULE, 0)).toBe(false); const m = d.get(1)!.m;
     expect(tole(m, FL_D)).toBe(2); expect(tole(m, FL_G)).toBe(1); expect(vitre(m, V_D)).toBe(2); expect(vitre(m, V_G)).toBe(1); expect(retro(m, 1)).toBe(true); expect(faussee(m)).toBe(0); for (let k = 0; k < 4; k++) expect(aPlat(m, k)).toBe(false);
     expect(heurte(d, 1, 0, -1, 30, ROULE, 2)).toBe(false); expect(heurte(d, 1, 0, 1, 12, ROULE, 4)).toBe(true); expect(d.get(1)!.n).toBe(IMPACTS_HS);
+  });
+});
+
+describe('drift sur place : à l\'arrêt, frein à main et gaz', () => {
+  /** Au milieu d'une place vide (60 ; 20 : loin de tout), n pas avec ces commandes. */
+  const jouer = (c: CarConfig, n: number, inp: { steer: number; throttle: number; brake?: number; handbrake?: boolean }, v = 0) => {
+    const s = makeCar(40, 0, 0.4, c === MOTO_CAR), p = patine(), av = c.wheelbase / 2; s.vx = Math.cos(0.4) * v; s.vy = Math.sin(0.4) * v; s.vf = v;
+    const x0 = s.x + Math.cos(s.h) * av, y0 = s.y + Math.sin(s.h) * av; let tours = 0, ecart = 0, k = 0;
+    const pas = (i: { steer: number; throttle: number; brake?: number; handbrake?: boolean }) => { const h = s.h, q = { brake: 0, handbrake: true, ...i }; if (!stepPatine(p, s, q, c, DT)) stepCar(s, q, c, DT); tours += (s.h - h) / (2 * Math.PI); };
+    for (; k < n; k++) { pas(inp); ecart = Math.max(ecart, Math.hypot(s.x + Math.cos(s.h) * av - x0, s.y + Math.sin(s.h) * av - y0)); }
+    return { s, p, tours, ecart, pas };
+  };
+  it('volant tourné : elle tourne autour de ses roues avant, l\'arrière chasse, du côté du volant ; un tour en deux secondes environ', () => {
+    for (const [n, c] of TOUS) for (const st of [1, -1]) {
+      const r = jouer(c, 240, { steer: st, throttle: 1 }); expect(r.tours * st, n).toBeGreaterThan(1.6); expect(r.tours * st, n).toBeLessThan(2.4);
+      expect(r.ecart, n).toBeLessThan(0.6); expect(Math.sign(r.s.slip), n).toBe(-st); expect(r.p.k).toBeGreaterThan(0.95);
+    }
+  });
+  it('volant droit : les roues patinent, elle reste sur place, sans tourner', () => {
+    for (const [n, c] of TOUS) { const r = jouer(c, 180, { steer: 0, throttle: 1 }); expect(r.p.on, n).toBe(true); expect(r.ecart, n).toBeLessThan(0.05); expect(r.tours, n).toBe(0); }
+  });
+  it('se dose au joystick : moins de volant ou de gaz, elle tourne moins vite ; pouce en diagonale (0,62 et 0,66) : plein effet', () => {
+    expect(jouer(DEFAULT_CAR, 240, { steer: 0.62, throttle: 0.66 }).tours).toBeGreaterThan(1.6);
+    const plein = jouer(DEFAULT_CAR, 200, { steer: 1, throttle: 1 }).tours; expect(jouer(DEFAULT_CAR, 200, { steer: 0.3, throttle: 1 }).tours).toBeLessThan(plein * 0.6); expect(jouer(DEFAULT_CAR, 200, { steer: 1, throttle: 0.36 }).tours).toBeLessThan(plein * 0.6);
+  });
+  it('sans gaz, sans frein à main, ou en freinant, rien ne patine ; lancée, c\'est le dérapage ordinaire', () => {
+    for (const inp of [{ steer: 1, throttle: 0 }, { steer: 1, throttle: 1, handbrake: false }, { steer: 1, throttle: 1, brake: 1 }]) expect(jouer(DEFAULT_CAR, 5, inp).p.k).toBe(0);
+    expect(jouer(DEFAULT_CAR, 60, { steer: 1, throttle: 1 }, PATINE_V + 8).p.k).toBe(0);
+  });
+  it('frein à main lâché, gaz tenus : elle cesse de tourner et part devant elle', () => {
+    for (const [n, c] of TOUS) { const r = jouer(c, 150, { steer: 1, throttle: 1 }); for (let k = 0; k < 60; k++) r.pas({ steer: 0, throttle: 1, handbrake: false });
+      const h = r.s.h; r.pas({ steer: 0, throttle: 1, handbrake: false }); expect(r.p.on, n).toBe(false); expect(r.p.k).toBe(0); expect(Math.abs(r.s.h - h), n).toBeLessThan(0.01); expect(r.s.vf, n).toBeGreaterThan(6); expect(Math.abs(r.s.slip), n).toBeLessThan(0.5); }
+  });
+  it('contre un mur, elle ne le traverse pas et ne s\'emballe pas', () => {
+    const s = makeCar(0, -9, Math.PI / 2), p = patine();   // au pied de l'obélisque
+    for (let k = 0; k < 600; k++) { stepPatine(p, s, { steer: 1, throttle: 1, brake: 0, handbrake: true }, DEFAULT_CAR, DT); expect(Math.hypot(s.vx, s.vy)).toBeLessThan(12); }
+    expect(Math.hypot(s.x, s.y)).toBeGreaterThan(4);
   });
 });

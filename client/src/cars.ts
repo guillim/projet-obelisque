@@ -571,6 +571,8 @@ export interface Fleet {
   set(i: number, x: number, y: number, h: number, steer?: number, roll?: number, pitch?: number): void;
   /** voiture dans le looping (shared/looping.ts, PoseTour) : hauteur des roues, cabré, lacet dans le plan de la piste ; 0, 0, 0 au sol */
   tour(i: number, z: number, p: number, l: number): void;
+  /** Vitesse (m/s) des roues arrière qui patinent sur place, en plus de l'allure de la voiture. */
+  patine(i: number, v: number): void;
   /** quelqu'un conduit cette moto : son pilote se voit */
   monte(i: number, oui: boolean): void;
   /** la moto sur une roue (shared/cabre.ts) : angle, positif roue avant en l'air ; elle pivote sur l'axe de la roue posée */
@@ -758,7 +760,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -1.08, ty: 1.115, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
 
-  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, monte: false, cab: 0 }));
+  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, spinAr: 0, pat: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, monte: false, cab: 0 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), eb = new THREE.Euler(0, 0, 0, 'ZYX'), up = new THREE.Vector3(0, 1, 0), axeZ = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
@@ -822,7 +824,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           p.set(fr ? sp.axF : sp.axR, sp.wr - (pl ? PLAT : 0), sgn * sp.wz);
           q.setFromEuler(e.set(tordue ? 0.13 : pl ? -0.05 : 0, (fr ? c.steer : 0) + (right ? 0 : Math.PI) + (tordue ? sgn * -0.2 : 0), 0, 'YXZ')); tmp.compose(p, q, one);
           const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;   // rotation de la roue dans le shader (étrier fixe)
-          (hd ? mm.tour : mm.tourN).setXYZ(kw, right ? c.spin : -c.spin, sgn, c.plat[w] ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
+          (hd ? mm.tour : mm.tourN).setXYZ(kw, (right ? 1 : -1) * (c.spin + (fr ? 0 : c.spinAr)), sgn, c.plat[w] ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
         }
       } else { const im = c.lod === 1 ? mm.mid : mm.far, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
       if (sp.wz === 0 && c.monte) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
@@ -856,6 +858,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       for (let k = 0; k < 4; k++) c.plat[k] = aPlat(m, k ^ 1);   // les roues d'ici : droite puis gauche
       c.fauss = faussee(m);
     },
+    patine(i, v) { st[i].pat = v; },
     commit(dt) {
       for (let i = 0; i < n; i++) {
         const c = st[i], sp = M[models[i]].spec;
@@ -864,6 +867,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           const v = Number.isNaN(c.px) ? 0 : c.op ? Math.hypot(c.x - c.px, c.y - c.py, c.oz - c.oz0) / dt : ((c.x - c.px) * Math.cos(c.h) + (c.y - c.py) * Math.sin(c.h)) / dt;
           c.px = c.x; c.py = c.y; c.oz0 = c.oz; c.vf += (Math.max(-64, Math.min(64, v)) - c.vf) * Math.min(1, dt * 12);
           c.spin = (c.spin - c.vf * dt / sp.wr) % (Math.PI * 2);
+          c.spinAr = (c.spinAr - c.pat * dt / sp.wr) % (Math.PI * 2);   // roues arrière qui patinent (shared/drift.ts)
           // feux stop : décélération franche, ou arrêt juste après un freinage
           const acc = (c.vf - c.prevVf) / dt, braking = (c.vf > 0.3 && acc < -2.2) || (c.vf < -0.3 && acc > 2.2);
           if (braking) c.hold = 0.35; else if (Math.abs(c.vf) < 0.3 && c.hold > 0) c.hold = 0.35; else c.hold -= dt;
