@@ -60,7 +60,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B232 | Ambient crowd ignores the festival pieces: 2 people inside the robot stage on arrival at night (simulation, T64c). |
 | B233 | Before a deployment: the 26 night solids exist on the night player's phone only, others are seen going through them (T64c). |
 | B234 | Per-frame allocations of the festival and the drone dragon (PROGRESS T64c). |
-| B235 | After T95: the far city blocks, the rue Royale buildings and the quay and bridge parapets (`lointain.ts`, `sud.ts`) keep a sandy beige beside the pale palaces. |
+| B235 | After T95: quay and bridge (`sud.ts`) take the stone's sun tint but keep sandy vertex colours; the far blocks' tile and skyline stone were paled by constants only (`lointain.ts`), their baked sun is untouched. |
 | B236 | After T95: every loggia bay is one texture, so curtains and bright panes repeat 13 times; vary them per bay (wider texture or a per-bay term in the shader). |
 | B116 | Multiplayer: since T54 the online lap board (top 5) and the player count show only with `?debug`; bring back a discreet, player-facing version when a server is deployed (T9). | — |
 | B1 | Sounds for footsteps, crowd, impacts on people |

@@ -92,7 +92,7 @@ export function hdMonuShader(sh: { uniforms: Record<string, unknown>; vertexShad
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef HD\nuniform float hdMonu; uniform sampler2D hdCalC; varying vec3 vHdP; varying vec3 vHdN;\n#endif')
     .replace('#include <emissivemap_fragment>', `#ifdef HD
 	{ vec3 hn = abs( vHdN ); vec2 hq = hn.y > max( hn.x, hn.z ) ? vHdP.xz : ( hn.x > hn.z ? vHdP.zy : vHdP.xy );
-	  float hS = smoothstep( 0.22, 0.36, dot( vColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * smoothstep( 0.03, 0.07, vColor.r - vColor.b ) * hdMonu;
+	  float hS = smoothstep( 0.22, 0.36, dot( vColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * smoothstep( 0.03, 0.07, vColor.r - vColor.b ) * step( min( vColor.r, min( vColor.g, vColor.b ) ), 0.76 ) * hdMonu;
 	  // (lecture sans branche : une branche avec textureGrad, qui devait épargner la lecture hors pierre et au loin, coûtait plus
 	  // en émulation qu'elle n'épargnait ; non mesuré sur un GPU d'iPhone)
 	  float hC = dot( texture2D( hdCalC, hq / ${HD_PAS.calcaire.toFixed(1)} ).rgb, vec3( 0.3333 ) );

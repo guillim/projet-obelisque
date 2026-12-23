@@ -3,7 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { ShaderLib } from 'three';
 import { NL_SUD, OMBRE_JOUR, ombreMur, PIERRE_FROID, PIERRE_GAIN, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, pierreAuSoleil, SH } from '../src/soleil';
-import { HD_GRAIN, hdMonuShader, hdMurShader } from '../src/hd';
+import { MeshLambertMaterial } from 'three';
+import { HD_GRAIN, hdMonu, hdMonuShader, hdMurShader } from '../src/hd';
+import { aoSol } from '../src/contact';
 
 const LIGNE = 'reflectedLight.directDiffuse *= pierreSoleil;';
 const compte = (s: string, m: string) => s.split(m).length - 1;
@@ -30,6 +32,13 @@ describe('pierre claire au soleil (T95)', () => {
     expect(meuble.fragmentShader).toBe(a.fragmentShader); expect(b.fragmentShader).toBe(a.fragmentShader);
     expect((meuble.uniforms.pierreSoleil as { value: number[] }).value).toEqual([1, 1, 1]);
     expect(a.uniforms.pierreSoleil).toBe(PIERRE_SOLEIL); expect(b.uniforms.pierreSoleil).toBe(PIERRE_SOLEIL);
+  });
+  it('`aoSol` pose la ligne, neutre, pour tout matériau qu\'il enveloppe ; la pierre enveloppée ensuite garde sa teinte', () => {
+    const compiler = (m: MeshLambertMaterial) => { const sh = neuf('lambert'); m.onBeforeCompile(sh as never, null as never); return sh; };
+    const meuble = compiler(aoSol(new MeshLambertMaterial({ vertexColors: true }))), pierre = compiler(hdMonu(aoSol(new MeshLambertMaterial({ vertexColors: true }))));
+    expect(compte(meuble.fragmentShader, LIGNE)).toBe(1); expect(compte(pierre.fragmentShader, LIGNE)).toBe(1);
+    expect((meuble.uniforms.pierreSoleil as { value: number[] }).value).toEqual([1, 1, 1]);
+    expect(pierre.uniforms.pierreSoleil).toBe(PIERRE_SOLEIL);
   });
   it('deux constantes : plus de soleil sur la pierre, un peu moins de rouge que de bleu, sans excès', () => {
     expect(PIERRE_SOLEIL_JOUR).toEqual([PIERRE_GAIN * (1 - PIERRE_FROID), PIERRE_GAIN * (1 - PIERRE_FROID / 4), PIERRE_GAIN * (1 + PIERRE_FROID)]);
@@ -59,5 +68,7 @@ describe('photo de mur du paquet : le grain seulement (T95)', () => {
     const sh = neuf('lambert'); hdMonuShader(sh);
     expect(sh.fragmentShader).toContain('float hC = dot( texture2D( hdCalC');
     expect(sh.fragmentShader).toContain('smoothstep( 0.03, 0.07, vColor.r - vColor.b )');
+    // la peinture blanche des portes de guérite (0xeeece6, minimum linéaire 0,79) ne prend pas le grain ; le fût des colonnes (0xeae7df, 0,74) le prend
+    expect(sh.fragmentShader).toContain('step( min( vColor.r, min( vColor.g, vColor.b ) ), 0.76 )');
   });
 });

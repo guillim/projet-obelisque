@@ -3357,3 +3357,11 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Test : `foule-textures.test.ts`, « aucun triangle de classe cheveux ne lit l'atlas » ; échoue sur la cuisson de e2b782a5 (1 à 54 triangles de cheveux texturés sur chacun des douze maillages). Planchers d'exacts recalés à 64, 47 et 20 %. `proches.mjs` : une ligne A2b qui exige `foule.etat().texture` avec le paquet (suite non lancée).
 - Échange de corps à 14 m, explication corrigée (revue) : la cause n'est pas l'atlas, que les deux corps lisent, mais les termes de ciel constants du matériau de foule (`ENV_AMB`, `ENV_REFLET` dans `materiaux.ts`), qui posent un plancher bleuté sous les tissus sombres. Pas une régression (mesure de la revue, non refaite ici : pantalons 9,4 sur `main`, 10,2 ici ; hauts 26,0 → 17,5). Non corrigé : B238.
 - Non vérifié : temps d'image sur la cuisson finale (mesuré sur celle de l'essai seulement), tout sur iPhone, `proches.mjs`, `foules.mjs` et toute étape de rendu ; les vignettes à 12 m de la planche sont agrandies cinq fois. Planche : `/tmp/obelisque-t90/nuque-f2.jpg` (hors dépôt).
+
+## T95 — retouches de la revue (23 déc., branche `t95-retouches` depuis `lot-lumiere` 0f8d86d, builder-visual)
+
+- Balustrade du toit des palais (`balMat`) : elle avait la peinture claire sans la teinte du soleil (bande pêche) ; elle appelle `pierreAuSoleil`.
+- `pierre.test.ts` compile maintenant un matériau enveloppé par `aoSol` et un autre par `hdMonu(aoSol(…))` : retirer `pierreAuSoleil(sh, false)` de `aoSol` fait échouer le test (essayé).
+- Portes blanches des guérites (0xeeece6) exclues du grain du calcaire photo (canal le plus faible au-dessus de 0,76 en linéaire ; le fût des colonnes, 0,74, le garde : marge étroite).
+- Voilages peints dans toutes les grandes baies : le masque les disait mats aussi dans la travée du milieu des pavillons, où aucun n'était peint.
+- Panneaux latéraux des guérites 0xbcb5a5 → 0xb7b4a9 ; tuile de façade des îlots lointains et pierre de la ligne de toits peinte éclaircies et moins sableuses (constantes seulement ; `lointain.mjs` lit ces couleurs, non lancé).
