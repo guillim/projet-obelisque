@@ -15,7 +15,7 @@ export const net = {
   aiS: null as number[] | null, aiG: null as number[] | null, it: -1,
   onProp: (_i: number, _dx: number, _dy: number) => { /* remplacé par le jeu */ },
   onChange: () => { /* remplacé par le jeu */ },
-  onHug: (_from: number, _to: number) => { /* remplacé par le jeu */ },
+  onHug: (_from: number, _to: number, _m?: { x: number; y: number; x2: number; y2: number }) => { /* remplacé par le jeu */ },
   onHit: (_vx: number, _vy: number) => { /* remplacé par le jeu */ },
   onPunch: (_from: number, _to: number, _k: number, _dx: number, _dy: number, _c: number) => { /* remplacé par le jeu */ },
   /** Plaquage au sol à deux (T28) : départ relayé par le serveur, avec l'ancrage calculé par l'auteur (même séquence sur tous les téléphones). */
@@ -64,7 +64,7 @@ function open(): void {
       case 'welcome': net.id = msg.id; net.online = true; onFail = null; net.onChange(); break;
       case 'roster': net.roster.clear(); for (const [id, name, color, pf = 0] of msg.l) net.roster.set(id, { name, color, pf }); net.onChange(); break;
       case 'board': net.board = msg.l; net.onChange(); break;
-      case 'hug': net.onHug(msg.from, msg.to); break;
+      case 'hug': net.onHug(msg.from, msg.to, msg); break;
       case 'hit': net.onHit(msg.vx, msg.vy); break;
       case 'punch': net.onPunch(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'take': net.onTake(msg.from, msg.to, { ox: msg.ox ?? 0, oy: msg.oy ?? 0, h: msg.h ?? 0, sx: msg.sx ?? 0, sy: msg.sy ?? 0, dh: msg.dh ?? 0 }); break;

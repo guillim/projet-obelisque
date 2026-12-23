@@ -3,7 +3,7 @@
   "dedans": -0.035, "teteBras": -0.02,
   "tetes": -0.04, "teteTronc": 0,
   "poitrinesMin": -0.035,
-  "torse": 0.065, "droit": 10.5, "genou": 22,
-  "coude": 0.1, "visJeu": 0, "visCote": 0,
+  "torse": 0.065, "droit": 10.5, "genou": 22, "entrePieds": 0.05,
+  "coude": 0.1, "plie": 135, "visJeu": 0, "visCote": 0,
   "saut": 1.15
 }

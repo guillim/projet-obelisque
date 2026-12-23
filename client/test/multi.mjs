@@ -389,7 +389,7 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
     const rs = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 80), [xid, yid])); await key(X, true, 'KeyW'); await key(Y, true, 'KeyW');
     const f = await fire(X, yid); await sleep(1500); await key(X, false, 'KeyW'); await key(Y, false, 'KeyW');
     const [rX, rY, rZ] = await Promise.all([rs[xi], rs[yi], rs[zi]]), gap = posé, mn = r => Math.min(...r.slice(0, endOf(r) + 1).map(q => q.d ?? 9)), sw = r => r.slice(0, endOf(r) + 1).some(q => q.s > 0);
-    check(`deux joueurs courent l'un vers l'autre (${tag}) : jamais sous ${(SERRES - 0.15).toFixed(2)} m (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)}), pas de côtés échangés, fin de geste ${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)} m dans ${(SERRES - 0.07).toFixed(2)}–${(SERRES + 0.13).toFixed(2)}`, f && mn(rX) >= SERRES - 0.15 && mn(rY) >= SERRES - 0.15 && !sw(rX) && !sw(rY) && [rX, rY, rZ].every(r => ok(gap(r), SERRES - 0.07, SERRES + 0.13)));
+    check(`deux joueurs courent l'un vers l'autre (${tag}) : jamais sous ${(SERRES - 0.15).toFixed(2)} m (${mn(rX).toFixed(2)} / ${mn(rY).toFixed(2)}), pas de côtés échangés, fin de geste ${gap(rX)?.toFixed(2)} / ${gap(rY)?.toFixed(2)} / ${gap(rZ)?.toFixed(2)} m dans ${(SERRES - 0.07).toFixed(2)}–${(SERRES + 0.07).toFixed(2)} (T76 : place commune donnée par le serveur)`, f && mn(rX) >= SERRES - 0.15 && mn(rY) >= SERRES - 0.15 && !sw(rX) && !sw(rY) && [rX, rY, rZ].every(r => ok(gap(r), SERRES - 0.07, SERRES + 0.07)));
     await sleep(10000);
   }
   // (d) un promeneur câline un joueur (sur le téléphone du joueur) : les deux autres téléphones voient le geste et le couple à 0,45 m, que le promeneur y soit déjà (< 6 m) ou ailleurs (> 6 m)

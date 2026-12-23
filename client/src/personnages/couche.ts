@@ -50,6 +50,8 @@ export interface Ctx {
   tombe: number; releve: number; sol: number;
   /** plaquage (PRISE) et gestes (GESTE) : prise au sol en cours, son poids, part « posé par l'os le plus bas », poids des jambes du geste */
   duo: boolean; dw: number; fall: number; legA: number;
+  /** T76 : écart minimal (m) de chaque pied à la ligne médiane du corps, demandé par le câlin ; 0 : rien. */
+  large: number;
   /** virage (VIRAGE) : inclinaison latérale, tangage, part de course */
   lean: number; pitch: number; rk: number;
   /** appui (APPUI) : part « posé au sol » ; cap de la racine (CAP) */

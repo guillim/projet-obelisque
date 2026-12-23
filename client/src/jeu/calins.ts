@@ -1,10 +1,10 @@
 // Autres joueurs, câlins face à face, amis (T22), ballons cœur (T25).
 import { driving, mode, myState } from './voiture';
 import * as THREE from 'three';
-import { INTERP_MS, HUG_MS } from '@shared/proto';
+import { HUG_MS } from '@shared/proto';
 import { BODY_R } from '@shared/peds';
 import { lunging } from '@shared/actor';
-import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugPart, hugPlace, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
+import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugGoalNet, hugPart, hugPlace, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
 import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, startFlight, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
@@ -42,12 +42,14 @@ export const SPEC_HUG = -7777;                              // nearPlayer : le p
 // Identifiants de câlin : joueurs (net.id), promeneur i (PEDK(i))
 export const PEDK = (i: number) => -1000 - i, pedOfHug = (id: number) => id <= -1000 ? -1000 - id : -1;
 export const lulled = () => (hugged.get(net.id) ?? 0) > nowMs;
-export function onHug(from: number, to: number): void {
+export function onHug(from: number, to: number, m?: { x: number; y: number; x2: number; y2: number }): void {
   if (to === net.id && abri) return;
   { const k = keyOfHug(to); if (k !== NOBODY && aloft(bodyOf(k).fly)) return; }           // en l'air au ballon : personne ne vous câline (T25)
   if (from === net.id) hugWith.set(to, nowMs); else if (to === net.id) hugWith.set(from, nowMs);
   hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + HUG_GESTURE_S * 1000); posing.set(to, nowMs + HUG_GESTURE_S * 1000);
   hugPair.set(from, to); hugPair.set(to, from); hugLead.add(from); hugLead.delete(to); for (const id of [from, to]) { hugGoals.delete(id); hugT.set(id, 0); }
+  // entre joueurs : le but de mon joueur vient des positions jointes par le serveur, les mêmes pour l'autre téléphone (une place, un axe)
+  if (m && m.x2 !== undefined && (from === net.id || to === net.id)) hugGoals.set(net.id, hugGoalNet(m, from === net.id));
   const fk = keyOfHug(from), tk = keyOfHug(to);
   if (to === net.id) {
     lullFrom = pedOfHug(from) >= 0 ? 'un passant' : net.roster.get(from)?.name ?? 'un joueur'; releaseAll();
@@ -121,12 +123,11 @@ function hugPush(id: number, push: number, d: number): number {
   const p = Math.max(0, Math.min(push, (gesture ? HUG_FLOOR : prev + (meBody.stag > 0 || meBody.down > 0 ? HUG_HIT_V : hugApart(r * DT)) * DT) - d));
   hugGap.set(id, { g: d + p, n: hugN, r }); return p;
 }
-// `ahead` (calcul du but seulement) : un autre joueur est vu INTERP_MS en retard ; on le replace là où il est vraiment, sinon deux joueurs qui courent s'enfoncent
-function hugPartnerPos(id: number, ahead = false): { x: number; y: number } | null {
+function hugPartnerPos(id: number): { x: number; y: number } | null {
   const q = hugPair.get(id); if (q === undefined) return null;
   const pk = keyOfHug(q); if (pk !== NOBODY) { if (pk >= 0 && !shown(pk)) return null; return bodyOf(pk).st; }
   const r = remotes.find(o => o.id === q); if (!(r && r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z)) return null;
-  return ahead && r.vx !== undefined ? { x: r.x + r.vx * INTERP_MS / 1000, y: r.y + (r.vy ?? 0) * INTERP_MS / 1000 } : r;
+  return r;
 }
 // Rang, dans le rendu, de la personne que `id` câline (−1 : personne, ou pas affichée) : l'étreinte se pose sur son dos (T76)
 export function hugSlot(id: number): number {
@@ -154,10 +155,8 @@ export function stepHugs(): void {
     if (!p || (k === K_ME && mode !== 'foot') || b.duo !== 0 || b.down > 0 || b.stag > 0 || b.tilt > 0.3 || aloft(b.fly) || (lunging(b) && !relayed)) { endHug(id); continue; }
     if (relayed) continue;                       // promeneur d'un autre téléphone : il glisse vers la pose annoncée (le but de là-bas), rien d'autre à faire ici
     const t = hugT.get(id) ?? 0; hugT.set(id, t + DT);
-    let g = hugGoals.get(id); if (!g) { const pa = hugPartnerPos(id, true) ?? p; g = hugGoal(st, pa.x, pa.y, hugLead.has(id)); hugGoals.set(id, g); }
+    let g = hugGoals.get(id); if (!g) { g = hugGoal(st, p.x, p.y, hugLead.has(id)); hugGoals.set(id, g); }
     const v = hugStep(st, g, t, DT, allCarStates); pushFromProps(world.props, st, k === K_ME ? 0.42 : BODY_R); hugTurn(st, p.x, p.y, DT, t);
-    // partenaire d'un autre téléphone, vu en retard : jamais plus près que le plancher, la place visée cède (deux joueurs qui courent)
-    if (keyOfHug(q) === NOBODY) { const ex = st.x - p.x, ey = st.y - p.y, e = Math.hypot(ex, ey); if (e < HUG_FLOOR && e > 0.01) { st.x += ex / e * (HUG_FLOOR - e); st.y += ey / e * (HUG_FLOOR - e); } }
     if (k !== K_ME) { b.amp = v; b.phase += v * DT * 4.4; }
   }
   for (const [id, o] of hugOut) {
@@ -171,7 +170,7 @@ export function hug(): void {
   if (nearPlayer === SPEC_HUG && promo.indexOf(-1) < 0) return;
   hugCd = nowMs + 8000;
   if (nearPlayer === SPEC_HUG) { const p = promote(nearSpec); if (p < 0) return; setNearPlayer(PEDK(p)); }   // spectateur du concert : il sort de la foule
-  if (pedOfHug(nearPlayer) >= 0) onHug(net.id, nearPlayer); else sendHug(nearPlayer);   // les promeneurs le rendent eux-mêmes (npc.ts)
+  if (pedOfHug(nearPlayer) >= 0) onHug(net.id, nearPlayer); else { sendState(myState()); sendHug(nearPlayer); }   // les promeneurs le rendent eux-mêmes (npc.ts)
 }
 // Ballon cœur (T25) : je l'attrape au poteau ; il me soulève (shared/balloon.ts). Les autres joueurs voient sa disparition.
 export function grabBalloon(): void {

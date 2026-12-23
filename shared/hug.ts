@@ -50,6 +50,11 @@ export function hugGoal(s: { x: number; y: number }, tx: number, ty: number, lea
   return { x: s.x + dx * k, y: s.y + dy * k, ux: dx / d, uy: dy / d, a: Math.max(0, Math.min(d, HUG_DIST) - HUG_NEAR) * part };
 }
 
+/** Câlin entre deux joueurs : le serveur joint au message la position qu'il connaît des deux (x, y : qui câline ; x2, y2 : l'autre), la même sur
+ *  tous les téléphones. Chacun en tire le but de son joueur : une seule place et un seul axe, quels que soient les retards et la vitesse. */
+export const hugGoalNet = (m: { x: number; y: number; x2: number; y2: number }, lead: boolean): HugGoal =>
+  lead ? hugGoal(m, m.x2, m.y2, true) : hugGoal({ x: m.x2, y: m.y2 }, m.x, m.y, false);
+
 /** Place du corps dans l'étreinte (ce que les autres téléphones montrent d'un promeneur qui câline, là où il s'arrêtera). */
 export const hugPlace = (g: HugGoal): HugGoal => ({ ...g, x: g.x + g.ux * g.a - g.uy * HUG_SIDE / 2, y: g.y + g.uy * g.a + g.ux * HUG_SIDE / 2 });
 

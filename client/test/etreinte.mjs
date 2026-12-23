@@ -54,7 +54,7 @@ export function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
     let T0 = 100;
     for (const [ma, mb] of paires ?? liste.flatMap(a => liste.map(b => [a, b]))) {
       if (paquet) { for (let i = 0; i < 10; i++) P.hide(i); } else { P.look(0, ma, 0x808080); P.look(1, mb, 0x808080); P.hide(0); P.hide(1); }
-      const A = personne(paquet ? ma : 0), Bp = personne(paquet ? 5 + mb : 1), D0 = 1.2, F = HR.HUG_DIST, N = HR.HUG_NEAR, SD = HR.HUG_SIDE, m = { a: ma, b: mb, torse: -9, droit: 0, genou: 180, genouDebout: 180, coude: -9, visJeu: 9, visCote: 9, entrePieds: 9, ecartFin: 0, main: -9, mainMin: 9, poignet: -9, derriere: true, dedans: 9, teteBras: 9, tetes: 9, teteTronc: 9, poitrines: -9, poitrinesMin: 9, pieds: 0, sautMain: 0, sautPied: 0, quand: 0, mains: [9, -9, 9, -9, 9, -9, 9, -9] };
+      const A = personne(paquet ? ma : 0), Bp = personne(paquet ? 5 + mb : 1), D0 = 1.2, F = HR.HUG_DIST, N = HR.HUG_NEAR, SD = HR.HUG_SIDE, m = { a: ma, b: mb, torse: -9, droit: 0, genou: 180, genouDebout: 180, coude: -9, plie: 0, visJeu: 9, visCote: 9, entrePieds: 9, ecartFin: 0, main: -9, mainMin: 9, poignet: -9, derriere: true, dedans: 9, teteBras: 9, tetes: 9, teteTronc: 9, poitrines: -9, poitrinesMin: 9, pieds: 0, sautMain: 0, sautPied: 0, quand: 0, mains: [9, -9, 9, -9, 9, -9, 9, -9] };
       let t = T0; T0 += 10; const dt = 1 / hz, fin = coupe || HR.HUG_GESTURE_S, pose0 = HR.HUG_GESTURE_S - 0.6, pose1 = HR.HUG_GESTURE_S - 0.02, prev = [null, null], sol = [null, null], ph = [0, 0];
       let ouvre = 0, pa = null, pb = null;
       for (let n = -Math.round(1.5 * hz), k = 0; n <= Math.round((HR.HUG_GESTURE_S + 1) * hz); n++, k++) {
@@ -93,6 +93,8 @@ export function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
             // corps droit : du bassin au cou, écart à la verticale (degrés) ; coude : hauteur au-dessus de sa propre épaule (m)
             const v = sub(os(X, 4), os(X, 0)); m.droit = Math.max(m.droit, Math.atan2(Math.hypot(v[0], v[2]), v[1]) * 180 / Math.PI);
             for (const up of [7, 11]) m.coude = Math.max(m.coude, os(X, up + 1)[1] - os(X, up)[1]);
+            // coude plié : angle bras-avant-bras (180 = tendu), le plus tendu des quatre bras
+            for (const up of [7, 11]) { const pl = angle(sub(os(X, up), os(X, up + 1)), sub(os(X, up + 2), os(X, up + 1))); if (pl > m.plie) { m.plie = pl; m.bras = (up === 7 ? 'gauche' : 'droit') + (e ? ' du câliné' : ' de qui câline'); } }
           }
           if (coupe || s < 0.5 || s > pose1) return;
           // étreinte tenue : mains sur le dos de l'autre, rien dedans, têtes côte à côte, pieds au sol
@@ -140,11 +142,11 @@ export async function etreinte(p, check, S) {
       out.every(r => r.poitrinesMin >= S.poitrinesMin && r.pieds <= pt));
     // Étreinte posée (T76, seconde passe) : les 0,6 dernières secondes du geste. Bornes entre la mesure de cette version et celle de la
     // première passe (b35fff4, où ces secondes sont encore le pas d'arrivée, corps penchés à 0,45 m).
-    const h1 = max(out, 'torse'), h2 = max(out, 'droit'), h3 = out.reduce((x, r) => r.genou - r.genouDebout < x.genou - x.genouDebout ? r : x), h4 = max(out, 'coude'), h5 = min(out, 'visJeu'), h6 = min(out, 'entrePieds'), h7 = min(out, 'visCote');
-    check(`${nom}, étreinte posée : poitrines à ${cm(h1.torse)} au plus l'une de l'autre (${qui(h1)}, borne ${cm(S.torse)}), buste à ${h2.droit.toFixed(1)}° de la verticale au plus (${qui(h2)}, borne ${S.droit}°), genoux comme debout (au pire ${(h3.genou - h3.genouDebout).toFixed(1)}°, ${qui(h3)}, borne -${S.genou}°) ; lignes des pieds de l'un à ${cm(h6.entrePieds)} au moins de celles de l'autre (${qui(h6)} ; mesuré, sans seuil : le pas d'arrivée les pose, et des pieds serrés se croisent)`,
-      out.every(r => r.torse <= S.torse && r.droit <= S.droit && r.genou - r.genouDebout >= -S.genou));
-    check(`${nom}, étreinte posée : coude à ${cm(h4.coude)} au plus au-dessus de sa propre épaule (${qui(h4)}, borne ${cm(S.coude)}), aucun avant-bras devant un visage depuis la caméra du jeu (marge ${cm(h5.visJeu)}, ${qui(h5)}, borne ${cm(S.visJeu)}), ni depuis les côtés à 3,2 m (marge ${cm(h7.visCote)}, ${qui(h7)}, borne ${cm(S.visCote)})`,
-      out.every(r => r.coude <= S.coude && r.visJeu >= S.visJeu && r.visCote >= S.visCote));
+    const h1 = max(out, 'torse'), h2 = max(out, 'droit'), h3 = out.reduce((x, r) => r.genou - r.genouDebout < x.genou - x.genouDebout ? r : x), h4 = max(out, 'coude'), h5 = min(out, 'visJeu'), h6 = min(out, 'entrePieds'), h7 = min(out, 'visCote'), h8 = max(out, 'plie');
+    check(`${nom}, étreinte posée : poitrines à ${cm(h1.torse)} au plus l'une de l'autre (${qui(h1)}, borne ${cm(S.torse)}), buste à ${h2.droit.toFixed(1)}° de la verticale au plus (${qui(h2)}, borne ${S.droit}°), genoux comme debout (au pire ${(h3.genou - h3.genouDebout).toFixed(1)}°, ${qui(h3)}, borne -${S.genou}°) ; lignes des pieds de l'un à ${cm(h6.entrePieds)} au moins de celles de l'autre (${qui(h6)}, borne ${cm(S.entrePieds)} : les chaussures ne se chevauchent pas)`,
+      out.every(r => r.torse <= S.torse && r.droit <= S.droit && r.genou - r.genouDebout >= -S.genou && r.entrePieds >= S.entrePieds));
+    check(`${nom}, étreinte posée : coude à ${cm(h4.coude)} au plus au-dessus de sa propre épaule (${qui(h4)}, borne ${cm(S.coude)}) et plié (le plus tendu ${h8.plie.toFixed(0)}°, bras ${h8.bras}, ${qui(h8)}, borne ${S.plie}°), aucun avant-bras devant un visage depuis la caméra du jeu (marge ${cm(h5.visJeu)}, ${qui(h5)}, borne ${cm(S.visJeu)}), ni depuis les côtés à 3,2 m (marge ${cm(h7.visCote)}, ${qui(h7)}, borne ${cm(S.visCote)})`,
+      out.every(r => r.coude <= S.coude && r.plie <= S.plie && r.visJeu >= S.visJeu && r.visCote >= S.visCote));
     for (const [cas, rows, t0] of [['geste entier', out, tem], ['coupé à 0,25 s, l\'autre projeté', (await jouer(p, { hz, coupe: 0.25 })).out, (await jouer(p, { hz, coupe: 0.25, lie: false })).out]]) {
       const lm = max(t0, 'sautMain').sautMain * S.saut, lp = max(t0, 'sautPied').sautPied * S.saut, h = max(rows, 'sautMain'), k = max(rows, 'sautPied');
       check(`${nom}, ${cas} : aucun saut, mains ${cm(h.sautMain)} par image au plus (${qui(h)} à ${h.quand} s ; borne ${cm(lm)}, ${S.saut} fois le même geste sans bras), pieds ${cm(k.sautPied)} (borne ${cm(lp)})`, rows.every(r => r.sautMain <= lm && r.sautPied <= lp));
