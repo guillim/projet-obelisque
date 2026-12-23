@@ -487,11 +487,11 @@ function details(B: Body, o: Out, model: number, lv: number) {
 /** Poste de conduite des deux modèles (T128 ; conduite à gauche, côté z négatif) : où le conducteur s'assoit, où est le volant. Les
  *  pavillons sont bas (0,87 m au-dessus du coussin pour le SUV, 0,77 m pour la citadine) : le conducteur s'enfonce dans le coussin, et
  *  celui de la citadine a le tronc plus court, pour que la tête reste sous le toit ; il se tient un peu en avant du dossier, sinon
- *  le montant central cache sa tête de profil. Le SUV a son volant loin du siège : son conducteur se tient droit, pour que ses bras
- *  l'atteignent. */
+ *  le montant central cache sa tête de profil. Le SUV a son volant loin du siège (28 cm devant le coussin) : son conducteur se tient
+ *  aussi en arrière que ses bras tendus le permettent, il reste un jour d'une dizaine de centimètres entre son dos et le dossier. */
 export function posteDe(B: Body, model: number): Poste {
   const s = B.s, suv = model === 0, fy = suv ? 0.4 : 0.36, xs0 = suv ? 0.05 : -0.05, sz = suv ? 0.38 : 0.35, dx = s.gF - 0.32, dTop = B.sec(s.gF).top - 0.02;
-  return { assise: [xs0 - (suv ? 0.02 : 0.03), fy + (suv ? 0.27 : 0.24), -sz], incl: suv ? 0.06 : 0.16, tronc: suv ? 0.5 : 0.47, volant: [dx - 0.28, dTop - 0.05, -sz], rayon: 0.17, pente: 0.4 };
+  return { assise: [xs0 - (suv ? 0.07 : 0.03), fy + (suv ? 0.27 : 0.24), -sz], incl: suv ? 0.12 : 0.16, tronc: suv ? 0.5 : 0.47, volant: [dx - 0.28, dTop - 0.05, -sz], rayon: 0.17, pente: 0.4 };
 }
 
 // ---------- Roues ----------

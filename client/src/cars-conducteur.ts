@@ -8,6 +8,7 @@
 //    cheveux courts ou longs (une mèche repliée ou non), manches courtes ou longues.
 //  - Personnages d'invention, sans visage : aucune ressemblance avec une personne réelle.
 import { PLAYER_COLORS } from '@shared/proto';
+import { IMPACTS_HS } from '@shared/explosion';
 import type { Buf, V3 } from './cars';
 import { skin } from './cars-hd';
 
@@ -37,13 +38,30 @@ export const allureCirculation = (k: number, gen: number): number => { const h =
 /** Conducteur d'un joueur : le haut à sa couleur ; cheveux et peau tirés de son profil (toujours les mêmes pour le même profil). */
 export const allureJoueur = (couleur: number, pf: number): number => { const h = hache(pf, 4099), i = PLAYER_COLORS.indexOf(couleur); return variee(h, i < 0 ? PLAYER_COLORS.length + h % N_VILLE : i); };
 
-/** Ce qu'on sait d'une voiture de la flotte pour décider qui se voit à son volant. */
-export interface Volant { garee: boolean; epave: boolean; joueur: { couleur: number; pf: number } | null; circulation: { k: number; gen: number } | null }
-/** `qui` de la voiture : 0 pour une voiture garée, une épave, une voiture libre ou une voiture retirée de la circulation. */
+/** Chocs à partir desquels le moteur fume (jeu/explosions.ts : fumée à IMPACTS_HS − 1, flammes ensuite, épave à IMPACTS_HS) : dès
+ *  ce stade plus personne ne se voit au volant, avant toute flamme. */
+export const CHOCS_FUMEE = IMPACTS_HS - 1;
+export interface Joueur { couleur: number; pf: number }
+/** Ce qu'on sait d'une voiture de la flotte pour décider qui se voit à son volant. chocs : son compte de chocs (shared/explosion.ts) ;
+ *  battue : elle a reçu un coup de batte depuis qu'elle est neuve. */
+export interface Volant { garee: boolean; chocs: number; battue: boolean; joueur: Joueur | null; circulation: { k: number; gen: number } | null }
+/** `qui` de la voiture : 0 pour une voiture garée, libre ou retirée de la circulation, pour toute voiture qui fume, brûle ou est en
+ *  épave, et pour une voiture de la circulation dès son premier coup de batte (son conducteur n'est plus là : personne n'est frappé
+ *  ni ne reste assis dans une voiture qu'on casse). */
 export function auVolant(v: Volant): number {
-  if (v.garee || v.epave) return 0;
+  if (v.garee || v.chocs >= CHOCS_FUMEE) return 0;
   if (v.joueur) return allureJoueur(v.joueur.couleur, v.joueur.pf);
-  return v.circulation ? allureCirculation(v.circulation.k, v.circulation.gen) : 0;
+  return v.circulation && !v.battue ? allureCirculation(v.circulation.k, v.circulation.gen) : 0;
+}
+/** Voiture partagée i, telle que le jeu la connaît à cette image : moi si je la conduis (mode voiture et c'est la mienne), sinon le
+ *  joueur qui la tient (`distant` ; `autre` : sa ligne dans la liste du relais, absente s'il vient d'arriver), sinon personne. */
+export function conducteurPartagee(i: number, j: { mode: 'foot' | 'car'; driving: number; moi: Joueur; distant: boolean; autre: { color: number; pf: number } | undefined; chocs: number }): number {
+  const joueur = j.mode === 'car' && i === j.driving ? j.moi : j.distant ? { couleur: j.autre?.color ?? -1, pf: j.autre?.pf ?? i } : null;
+  return auVolant({ garee: false, chocs: j.chocs, battue: false, joueur, circulation: null });
+}
+/** Voiture k de la circulation : son conducteur tant qu'elle roule pour elle-même (`gone` à 0), intacte de tout coup de batte. */
+export function conducteurCirculation(k: number, a: { gone: number; gen: number }, chocs: number, battue: boolean): number {
+  return auVolant({ garee: false, chocs, battue, joueur: null, circulation: a.gone === 0 ? { k, gen: a.gen } : null });
 }
 
 // ---------- Shader ----------
@@ -52,7 +70,8 @@ const table = (nom: string, l: number[]) => `const vec3 ${nom}[ ${l.length} ] = 
 /** Déclarations à placer avant `main` du shader de sommets des garnitures. */
 export const CONDUCTEUR_TABLES = [table('C_HAUTS', HAUTS), table('C_CHEVEUX', TEINTES_CHEVEUX), table('C_PEAUX', PEAUX)].join('\n');
 /** Lignes du shader de sommets, après `begin_vertex` : buste replié sans conducteur ou dans une épave (`epave` : le test GLSL de
- *  l'épave), sinon ses couleurs. Les divisions sont décalées d'un demi : un quotient entier ne doit pas tomber juste sous l'entier. */
+ *  l'épave), sinon ses couleurs. Divisions et restes sont décalés d'un demi : un quotient entier ne doit pas tomber juste sous
+ *  l'entier (le reste vaudrait alors le diviseur, hors de la table). */
 export const conducteurGLSL = (epave: string) => `
  if ( aPiece.x > ${PIECE_CONDUCTEUR - 0.5} ) {
   float cQ = floor( ( aBosse2.w + 0.5 ) / 16.0 );
@@ -60,11 +79,11 @@ export const conducteurGLSL = (epave: string) => `
   else {
    float cV = floor( ( cQ - 0.5 ) / 16.0 ), cH = cQ - 1.0 - cV * 16.0, cP = aPiece.y;
    bool cM = cP > ${MANCHE - 0.5} && cP < ${MANCHE + 0.5};
-   if ( cP < ${PEAU + 0.5} || ( cM && cV > 59.5 ) ) vColor.rgb = C_PEAUX[ int( mod( floor( ( cV + 0.5 ) / 6.0 ), 5.0 ) + 0.5 ) ];
+   if ( cP < ${PEAU + 0.5} || ( cM && cV > 59.5 ) ) vColor.rgb = C_PEAUX[ int( mod( floor( ( cV + 0.5 ) / 6.0 ) + 0.5, 5.0 ) ) ];
    else if ( cP < ${HAUT + 0.5} || cM ) vColor.rgb = C_HAUTS[ int( cH + 0.5 ) ];
    else if ( cP < ${LONGS + 0.5} ) {
-    vColor.rgb = C_CHEVEUX[ int( mod( cV, 6.0 ) + 0.5 ) ];
-    if ( cP > ${LONGS - 0.5} && mod( floor( ( cV + 0.5 ) / 30.0 ), 2.0 ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );
+    vColor.rgb = C_CHEVEUX[ int( mod( cV + 0.5, 6.0 ) ) ];
+    if ( cP > ${LONGS - 0.5} && mod( floor( ( cV + 0.5 ) / 30.0 ) + 0.5, 2.0 ) < 1.0 ) transformed = vec3( 0.0, 0.5, 0.0 );
    }
   }
  }`;
@@ -98,7 +117,7 @@ export interface Poste {
   /** longueur du tronc, des hanches aux épaules (m) */ tronc?: number;
 }
 /** Longueurs du bras : épaule → coude, coude → paume. */
-export const BRAS = 0.3, AVANT_BRAS = 0.31;
+export const BRAS = 0.32, AVANT_BRAS = 0.33;
 /** Centre de la tête (ou du casque), ses demi-dimensions [travers, long, haut], et les épaules : pour les tests et pour placer le buste. */
 export function reperes(p: Poste) {
   const d: V3 = [-Math.sin(p.incl), Math.cos(p.incl), 0], V: V3 = [Math.cos(p.incl), Math.sin(p.incl), 0], L = p.tronc ?? 0.5;
@@ -106,10 +125,11 @@ export function reperes(p: Poste) {
   const tete: V3 = p.casque ? [cou[0] + 0.03, cou[1] + 0.105, cou[2]] : [cou[0] + 0.035, cou[1] + 0.07 + dims[2], cou[2]];
   const up: V3 = [Math.sin(p.pente), Math.cos(p.pente), 0];
   const bras = [-1, 1].map(sg => {
-    const S = add(add(p.assise, d, L - 0.045), Z, sg * 0.2), G = add(add(p.volant, Z, sg * p.rayon * 0.92), up, p.rayon * 0.36);
+    // l'épaule s'avance de 3 cm quand le bras se tend vers le volant
+    const S = add(add(add(p.assise, d, L - 0.045), Z, sg * 0.2), V, 0.03), G = add(add(p.volant, Z, sg * p.rayon * 0.98), up, p.rayon * 0.2);
     // coude : la solution basse et écartée du triangle épaule, coude, main ; bras tendu si le volant est trop loin
     const dir = unit(sub(G, S)), dist = Math.hypot(...sub(G, S)), k = Math.max(1, dist / (BRAS + AVANT_BRAS - 0.004)), l1 = BRAS * k, l2 = AVANT_BRAS * k;
-    const a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), pole: V3 = [0, -1, sg * 0.45];
+    const a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), pole: V3 = [0, -1, sg * 0.2];
     const E = add(add(S, dir, a), unit(add(pole, dir, -dot(pole, dir))), h);
     return { S, E, G, portee: dist };
   });

@@ -11,26 +11,37 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
 import { buildFleet, buildModel, CAR_MODELS, etatEpave, makeBody, posteDe } from '../src/cars';
 import { buildF1, POSTE_F1 } from '../src/cars-f1';
 import { pavillon } from '../src/cars-hd';
-import { allure, allureCirculation, allureJoueur, auVolant, AVANT_BRAS, BRAS, CHEVEUX, FIXE, HAUT, HAUTS, lireAllure, LONGS, MANCHE, PEAU, PEAUX, PIECE_CONDUCTEUR, reperes, sommetConducteur, TEINTES_CHEVEUX, type Volant } from '../src/cars-conducteur';
+import { allure, allureCirculation, allureJoueur, auVolant, AVANT_BRAS, BRAS, CHOCS_FUMEE, conducteurCirculation, conducteurPartagee, CHEVEUX, FIXE, HAUT, HAUTS, lireAllure, LONGS, MANCHE, PEAU, PEAUX, PIECE_CONDUCTEUR, reperes, sommetConducteur, TEINTES_CHEVEUX, type Volant } from '../src/cars-conducteur';
 import { PLAYER_COLORS } from '@shared/proto';
+import { IMPACTS_HS } from '@shared/explosion';
+import { BATTE_POIDS, BRAISE } from '@shared/dommages';
 
 const G = [buildModel(0), buildModel(1)], F1 = buildF1();
 /** Les sommets du buste dans une géométrie : [x, y, z, partie]. */
 const buste = (g: THREE.BufferGeometry) => { const P = g.attributes.position, K = g.attributes.aPiece, o: number[][] = [];
   for (let i = 0; i < P.count; i++) if (K.getX(i) > PIECE_CONDUCTEUR - 0.5) o.push([P.getX(i), P.getY(i), P.getZ(i), K.getY(i)]);
   return o; };
-const libre: Volant = { garee: false, epave: false, joueur: null, circulation: null };
+const libre: Volant = { garee: false, chocs: 0, battue: false, joueur: null, circulation: null };
 
 describe('T128 : conducteur visible', () => {
-  it('règle : personne dans une voiture garée, libre, retirée de la circulation ou en épave ; quelqu\'un sinon', () => {
+  it('règle : personne dans une voiture garée, libre, retirée de la circulation, qui fume ou en épave, ni dans une voiture automatique battue ; quelqu\'un sinon', () => {
     const moi = { couleur: PLAYER_COLORS[2], pf: 3 }, ia = { k: 4, gen: 0 };
     expect(auVolant(libre)).toBe(0);
     expect(auVolant({ ...libre, joueur: moi })).toBeGreaterThan(0);
     expect(auVolant({ ...libre, circulation: ia })).toBeGreaterThan(0);
-    // garée ou épave : personne, même si quelqu'un est annoncé au volant
+    // garée, ou à partir du moteur qui fume (deux chocs ; flammes à 2,5, épave à 3) : personne, même si quelqu'un est annoncé au volant
+    expect(CHOCS_FUMEE).toBe(IMPACTS_HS - 1); expect(CHOCS_FUMEE).toBeLessThan(BRAISE);
     for (const qui of [{ joueur: moi }, { circulation: ia }, { joueur: moi, circulation: ia }]) {
-      expect(auVolant({ ...libre, ...qui, garee: true })).toBe(0); expect(auVolant({ ...libre, ...qui, epave: true })).toBe(0);
+      expect(auVolant({ ...libre, ...qui, garee: true })).toBe(0);
+      for (const chocs of [CHOCS_FUMEE, BRAISE, 2.75, IMPACTS_HS]) expect(auVolant({ ...libre, ...qui, chocs }), 'chocs ' + chocs).toBe(0);
+      // juste avant la fumée (15 coups de batte sur ma voiture, un choc moyen) : toujours quelqu'un
+      if (qui.joueur) for (const chocs of [1, CHOCS_FUMEE - BATTE_POIDS]) expect(auVolant({ ...libre, ...qui, chocs })).toBeGreaterThan(0);
     }
+    // voiture de la circulation : plus personne dès le premier coup de batte ; un choc sans batte (bordure, accrochage) laisse son conducteur
+    expect(auVolant({ ...libre, circulation: ia, chocs: BATTE_POIDS, battue: true })).toBe(0);
+    expect(auVolant({ ...libre, circulation: ia, chocs: BATTE_POIDS, battue: false })).toBeGreaterThan(0); expect(auVolant({ ...libre, circulation: ia, chocs: 1 })).toBeGreaterThan(0);
+    // la batte ne chasse pas un joueur de sa voiture (il conduit toujours) : seul le stade de la fumée efface son buste
+    expect(auVolant({ ...libre, joueur: moi, chocs: BATTE_POIDS, battue: true })).toBeGreaterThan(0);
     // le joueur passe avant la circulation (voiture prise à la circulation) et porte sa couleur ; un autre joueur porte la sienne
     for (let c = 0; c < PLAYER_COLORS.length; c++) for (const pf of [0, 3, 9]) {
       const q = auVolant({ ...libre, joueur: { couleur: PLAYER_COLORS[c], pf }, circulation: ia });
@@ -40,6 +51,26 @@ describe('T128 : conducteur visible', () => {
     }
     // couleur inconnue (joueur absent de la liste du relais) : quelqu'un quand même, en teinte de ville
     expect(lireAllure(auVolant({ ...libre, joueur: { couleur: -1, pf: 1 } })).haut).toBeGreaterThanOrEqual(PLAYER_COLORS.length);
+  });
+
+  it('branchement du jeu : moi dans la voiture que je conduis et nulle part ailleurs, le joueur distant dans la sienne, la circulation tant qu\'elle roule', () => {
+    const moi = { couleur: PLAYER_COLORS[4], pf: 7 }, etat = { mode: 'car' as const, driving: 3, moi, distant: false, autre: undefined, chocs: 0 };
+    // je conduis la voiture 3 : elle seule a mon buste (ni la 0, ni une autre)
+    for (let i = 0; i < 8; i++) expect(conducteurPartagee(i, etat), 'voiture ' + i).toBe(i === 3 ? allureJoueur(moi.couleur, moi.pf) : 0);
+    // à pied, même si le numéro de ma dernière voiture traîne : personne
+    for (let i = 0; i < 8; i++) expect(conducteurPartagee(i, { ...etat, mode: 'foot' })).toBe(0);
+    // voiture tenue par un autre joueur : sa couleur et son profil ; absent de la liste du relais : quelqu'un quand même
+    expect(conducteurPartagee(5, { ...etat, distant: true, autre: { color: PLAYER_COLORS[6], pf: 2 } })).toBe(allureJoueur(PLAYER_COLORS[6], 2));
+    expect(conducteurPartagee(5, { ...etat, distant: true })).toBeGreaterThan(0); expect(conducteurPartagee(5, { ...etat, distant: false, autre: { color: PLAYER_COLORS[6], pf: 2 } })).toBe(0);
+    // ma voiture ou celle d'un autre qui fume : le buste s'efface (le joueur conduit toujours)
+    expect(conducteurPartagee(3, { ...etat, chocs: CHOCS_FUMEE })).toBe(0); expect(conducteurPartagee(5, { ...etat, distant: true, chocs: CHOCS_FUMEE })).toBe(0);
+    expect(conducteurPartagee(3, { ...etat, chocs: CHOCS_FUMEE - BATTE_POIDS })).toBeGreaterThan(0);
+    // circulation : son conducteur tant que `gone` vaut 0 ; retirée (prise par un joueur, ou épave en attente de sa remplaçante) : personne
+    expect(conducteurCirculation(4, { gone: 0, gen: 1 }, 0, false)).toBe(allureCirculation(4, 1));
+    for (const gone of [0.5, 20, 45]) expect(conducteurCirculation(4, { gone, gen: 1 }, 0, false)).toBe(0);
+    // premier coup de batte, puis fumée : personne ; un quart de choc sans batte : toujours là
+    expect(conducteurCirculation(4, { gone: 0, gen: 1 }, BATTE_POIDS, true)).toBe(0); expect(conducteurCirculation(4, { gone: 0, gen: 1 }, CHOCS_FUMEE, false)).toBe(0);
+    expect(conducteurCirculation(4, { gone: 0, gen: 1 }, 0.25, false)).toBe(allureCirculation(4, 1));
   });
 
   it('circulation : le même conducteur pour la même voiture, un autre pour sa remplaçante, et de la variété d\'une voiture à l\'autre', () => {
@@ -95,7 +126,8 @@ describe('T128 : conducteur visible', () => {
         // au-dessus de la ceinture de caisse : le flanc vitré à cette hauteur ; en dessous : la contre-porte
         const u = (y - g.yb) / Math.max(1e-3, g.H); cote = Math.min(cote, (u > 0 ? Pv.cote(x, Math.min(0.9, u))[2] : g.wb) - Math.abs(z));
       }
-      // mesuré : toit à 9,9 cm (SUV) et 5,9 cm (citadine) au-dessus du point le plus proche, flanc à 22,9 cm et 15,5 cm
+      // mesuré : toit à 10,2 cm (SUV) et 5,4 cm (citadine) au-dessus du point le plus proche, flanc à 22,9 cm et 14,2 cm ;
+      // portée des bras 0,641 m (SUV) et 0,462 m (citadine) pour 0,65 m de bras
       expect(marge, 'toit ' + model).toBeGreaterThan(0.05); expect(cote, 'flanc ' + model).toBeGreaterThan(0.12);
       // tête : son sommet est le point le plus haut du buste
       const haut = Math.max(...buste(G[model].trim).map(v => v[1])); expect(haut).toBeCloseTo(r.tete[1] + r.dims[2], 3);
@@ -130,6 +162,8 @@ describe('T128 : conducteur visible', () => {
     const mat = (nom: string) => tous.map(o => o.material as THREE.Material).find(m => m.name === nom)!;
     for (const nom of ['voiture-garnitures', 't47-garnitures', 'f1-garnitures']) { const v = source(mat(nom));
       expect(v, nom).toContain('const vec3 C_HAUTS[ 16 ]'); expect(v).toContain('float cQ = floor( ( aBosse2.w + 0.5 ) / 16.0 );');
+      // restes décalés d'un demi, comme les divisions : jamais d'indice égal à la taille de la table
+      expect(v).toContain('C_PEAUX[ int( mod( floor( ( cV + 0.5 ) / 6.0 ) + 0.5, 5.0 ) ) ]'); expect(v).toContain('C_CHEVEUX[ int( mod( cV + 0.5, 6.0 ) ) ]'); expect(v).not.toMatch(/mod\( cV, |\), [25]\.0 \) [<+]/);
       expect(v).toContain('if ( cQ < 0.5 || mod( aBosse2.w, 2.0 ) > 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );');
       // les tables sont déclarées avant `main`, le pli vient après `begin_vertex`
       expect(v.indexOf('C_HAUTS[ 16 ]')).toBeLessThan(v.indexOf('void main')); expect(v.indexOf('float cQ')).toBeGreaterThan(v.indexOf('void main'));

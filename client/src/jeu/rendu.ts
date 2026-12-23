@@ -11,14 +11,14 @@ import { GENRE_JOUEUR, reeling } from '../people';
 import { look } from '../input';
 import { cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
-import { auVolant } from '../cars-conducteur';
+import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
 import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, crowdShown, specShown, ambShown, me, myProfile } from './monde';
 import { driving, mode } from './voiture';
 import { faceHug, freeSlots, hugged, hugSlot, lulled, PEDK, posing, remoteVisuals } from './calins';
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
-import { horsService, renderExplosions } from './explosions';
+import { battue, chocsDe, renderExplosions } from './explosions';
 import { camLooping } from './looping';
 import { poseBatte, renderBattes } from './batte';
 import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
@@ -147,9 +147,8 @@ export function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
-    // T128 : qui se voit au volant. Moi dans ma voiture, un autre joueur dans la sienne (sa couleur et son profil, donnés par le relais)
-    const autre = c.remote ? net.roster.get(net.carOwner[i]) : undefined;
-    const qui = auVolant({ garee: false, epave: horsService(i), circulation: null, joueur: mode === 'car' && i === driving ? { couleur: me.color, pf: myProfile } : c.remote ? { couleur: autre?.color ?? -1, pf: autre?.pf ?? i } : null });
+    // T128 : qui se voit au volant (règle entière dans cars-conducteur.ts) : moi dans ma voiture, un autre joueur dans la sienne
+    const qui = conducteurPartagee(i, { mode, driving, moi: { couleur: me.color, pf: myProfile }, distant: c.remote, autre: net.roster.get(net.carOwner[i]), chocs: chocsDe(i) });
     fleet.conduit(i, qui);
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
     if (i === MOTO_SLOT) {
@@ -163,8 +162,7 @@ export function render(alpha: number, dt: number): void {
   });
   for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
   for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
-    // une voiture de la circulation a son conducteur tant qu'elle roule pour elle-même (ni prise, ni épave)
-    fleet.conduit(cars.length + i, auVolant({ garee: false, epave: horsService(cars.length + i), joueur: null, circulation: ai[i].gone === 0 ? { k: i, gen: ai[i].gen } : null })); }
+    fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
   for (let i = 0; i < allCarStates.length; i++) if (!cars[i]?.pose.p) fx.car(i, allCarStates[i], dt, nowMs);
