@@ -50,6 +50,10 @@ beforeAll(async () => {
     joue(m, 'salut relance' + c, hz, 3.4, 0, t => salut(t < 1.05 ? t : t - 1.05));                      // même émoticône une seconde plus tard
     joue(m, 'salut crepe' + c, hz, SALUT_S + 0.6, 0, t => ({ ...salut(t), hold: true }));
     joue(m, '', hz, 1.5, 0, rien);
+    joue(m, '', hz, 1.5, 0, () => ({ tel: true }));
+    joue(m, 'salut telephone' + c, hz, SALUT_S + 0.6, 0, t => ({ ...salut(t), tel: true }));
+    joue(m, 'danse telephone' + c, hz, DANSE_S + 0.8, 0, t => ({ ...danse(t), tel: true }));
+    joue(m, '', hz, 1.5, 0, rien);
     joue(m, 'danse' + c, hz, DANSE_S + 0.8, 0, danse);
     joue(m, 'apres danse' + c, hz, 1, 0, rien);
     joue(m, 'depart' + c, hz, 1.5, 1.4, rien); joue(m, 'marche' + c, hz, 2, 1.4, rien);
@@ -74,6 +78,13 @@ describe('geste du corps avec une émoticône (T119, B28)', () => {
   });
   it('bonjour, une crêpe dans la main droite : c\'est la main gauche qui salue', () => {
     cas(c => { expect(S['salut crepe' + c].hautG).toBeGreaterThan(0.03); expect(S['salut crepe' + c].hautD).toBeLessThan(-0.2); });
+  });
+  it('bonjour, le téléphone dans la main droite (T125) : la gauche salue, la droite garde l\'écran devant la poitrine ; ni salut ni danse ne font sauter une main', () => {
+    cas(c => {
+      expect(S['salut telephone' + c].hautG).toBeGreaterThan(0.03); expect(S['salut telephone' + c].hautD).toBeLessThan(-0.1);
+      expect(S['salut telephone' + c].mains).toBeLessThan(S['poing' + c].mains / 2);
+      expect(S['danse telephone' + c].mains).toBeLessThan(S['poing' + c].mains / 2);
+    });
   });
   it('bonjour image par image : la main ne saute pas, ni à l\'entrée, ni à la sortie, ni coupée net, ni relancée, ni sous un coup de poing', () => {
     cas(c => {

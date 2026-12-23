@@ -7,8 +7,8 @@
 // Local à chaque téléphone. Un débris ne se pose jamais dans un obstacle fixe ni hors de la place, et son trajet, vu de dessus, ne
 // traverse ni décor fixe, ni voiture à l'arrêt, ni personne debout au moment du choc : sinon son élan est réduit à la naissance
 // (la hauteur n'est pas comptée : il s'arrête aussi devant un obstacle bas qu'il aurait pu survoler).
-// Aucune roue entière ne part : la voiture garde ses quatre roues à tous ses niveaux de détail, on ne lance que ce qu'elle peut
-// perdre sans que cela se voie sur elle.
+// Une épave perd une roue entière (`roue`, B140), que la flotte cache alors sur elle ; pour le reste, on ne lance que ce qu'une voiture
+// peut perdre sans que cela se voie sur elle.
 import * as THREE from 'three';
 import { groundSmooth, halfX, halfY, inWorld, STATICS, type StaticShape } from '@shared/world';
 import { collideStatics, crosses, makeWalker } from '@shared/walker';
@@ -349,7 +349,8 @@ void main() {
       emet(lg, now, RETRO, BONDS, x, y, z, nx * v - ny * s + ux * 0.8, ny * v + nx * s + uy * 0.8, 1.6 + R(), 1.15, col.r, col.g, col.b, 0.01, 0.4); place(lg, now);
     },
     roue(x, y, nx, ny, ux, uy, r, now) {
-      // l'élan de la voiture compte, mais la roue ne roule jamais plus de ROUE_M mètres (elle traverse ce qu'elle croise)
+      releve(x, y);
+      // l'élan de la voiture compte, mais la roue ne roule jamais plus de ROUE_M mètres, ni à travers ce qui se tient là (comme tout débris)
       const [, lg] = lots, v = 3.2 + R() * 2.2, s = (R() - 0.5) * 1.6, avant = refuses;
       let vx = nx * v - ny * s + ux * 0.8, vy = ny * v + nx * s + uy * 0.8; const k = Math.min(1, ROUE_M * K_ROULE / Math.hypot(vx, vy)); vx *= k; vy *= k;
       emet(lg, now, ROUE, ROULE, x, y, 0, vx, vy, 0, r / R_ROUE, 0, 0, 0, 0, 0); place(lg, now); return refuses === avant;

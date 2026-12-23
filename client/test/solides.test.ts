@@ -7,7 +7,8 @@ import { makeCrowd } from '@shared/concert';
 import { COINS, spawnPoint } from '@shared/proto';
 import { makeCar, type CarState, DEFAULT_CAR, stepCar, rayonV, ecartV } from '@shared/car';
 import { duoClearance } from '@shared/duo';
-import { makeBody, stepPeds } from '@shared/peds';
+import { knockPed, makeBody, stepPeds } from '@shared/peds';
+import { voituresSurCorps } from '@shared/contacts';
 import { AUCUN, libreAuSol, makeGrimpe, stepEscalade as stepGrimpe, type Entour } from '@shared/escalade';
 import { collideStatics, makeWalker, sightBlocked, stepWalker, WALKER_R } from '@shared/walker';
 import { BALLOON_SPOTS, boxU, boxV, makeProps, PARKED, staticGap, STATICS, turnX, turnY, type BoxShape } from '@shared/world';
@@ -139,6 +140,25 @@ describe('B33 : l’emprise des pavillons suit leur maillage tourné', () => {
       }
     }
   });
+  it('un corps projeté vers un coin tourné, ou poussé couché contre lui par une voiture, n’y entre pas ; il se relève dehors', () => {
+    let touches = 0;
+    for (const p of pavs) for (const [a, b] of COINS_M) {
+      const [x, y] = maille(p, a * 4.2, b * 4.2);
+      if (!libreAuSol(x, y, { voitures: [], cars: [], props: [], gens: [] })) continue;
+      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy), corps = makeBody(makeWalker(x, y, 0)); corps.zone = 0;
+      knockPed(corps, dx / d * 14, dy / d * 14);
+      expect(corps.down).toBeGreaterThan(0);
+      const s = makeCar(x - dx / d * 4, y - dy / d * 4, Math.atan2(dy, dx));
+      for (let n = 0; n < 12 * 60; n++) {
+        stepPeds([corps], [], 1 / 60);
+        // une voiture au pas, l'accélérateur tenu, vient sur le corps couché
+        if (n > 60 && n < 200) { s.vx = dx / d * 1.4; s.vy = dy / d * 1.4; s.x += s.vx / 60; s.y += s.vy / 60; voituresSurCorps(corps, [s], undefined, 1 / 60, () => { touches++; }); }
+        expect(jeu(p, corps.st.x, corps.st.y)).toBeGreaterThan(WALKER_R - 0.06);
+      }
+      expect(corps.down).toBe(0);
+    }
+    expect(touches).toBeGreaterThan(0);
+  });
   it('les repères de boîte sont l’inverse l’un de l’autre', () => {
     for (const p of pavs) { const u = boxU(p, p.x + 1, p.y + 2), v = boxV(p, p.x + 1, p.y + 2); expect(turnX(p, u, v)).toBeCloseTo(1, 9); expect(turnY(p, u, v)).toBeCloseTo(2, 9); }
   });
@@ -206,5 +226,21 @@ describe('B141 : les débris ne passent ni les murs minces, ni les voitures, ni 
     const derriere = (r: [number, number, number][]) => r.filter(([x, y]) => Math.hypot(x - X, y - Y) > 2.8 && Math.abs(Math.atan2(y - Y, x - X) - Math.PI / 4) < 0.1).length;
     expect(derriere(jets(X, Y, 1))).toBeGreaterThan(3);
     expect(derriere(jets(X, Y, 1, [X + 1.2, Y + 1.2, 0.7]))).toBe(0);
+  });
+  it('la roue d’une épave (T126) s’arrête devant une personne et devant le mur ; témoins : elle va plus loin', () => {
+    // sans jet avant elle : la roue relève elle-même ce qui l'entoure, elle ne garde pas le décor du choc d'avant
+    const roue = (x: number, y: number, nx: number, corps?: [number, number, number]) => {
+      const hasard = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      const d = buildDebris(new THREE.Scene());
+      if (corps) d.obstacles(ajoute => ajoute(...corps));
+      expect(d.roue(x, y, nx, 0, 0, 0, 0.33, 1000)).toBe(true);
+      hasard.mockRestore();
+      return d.stats(1000).repos[0];
+    };
+    expect(roue(X, Y, 1)[0]).toBeGreaterThan(X + 5);
+    const devant = roue(X, Y, 1, [X + 3, Y, 0.36]);
+    expect(devant[0]).toBeLessThan(X + 3 - 0.36); expect(devant[0]).toBeGreaterThan(X + 1);
+    const pied = roue(mur.x - mur.hw - 2, mur.y, 1);
+    expect(pied[0]).toBeLessThan(mur.x - mur.hw);
   });
 });

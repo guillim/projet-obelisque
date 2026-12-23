@@ -6,7 +6,7 @@ import { OSM_REF } from '@shared/map-data';
 import { LANTERNON, lanternonGeo } from '../src/decor/lanternon';
 import { ARMOIRE, armoireParts, matLedParts, pileEmprise, pileVaubanParts } from '../src/decor/details';
 import { colored } from '../src/decor/outils';
-import { HERAS_HALF, HERAS_LINES, LANES, laneDist, MATS_LED, PED_ZONES, PILE, pileEp, SOLIDS, STATICS, surfaceAt, VAUBAN_PILES, WORLD } from '@shared/world';
+import { HERAS_HALF, HERAS_LINES, LANES, laneDist, MATS_LED, PED_ZONES, PILE, pileEp, SOLIDS, staticGap, STATICS, surfaceAt, VAUBAN_PILES, WORLD } from '@shared/world';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { AUCUN, CLASSES, GRIMPER, makeGrimpe, stepEscalade, type Entour } from '@shared/escalade';
 import { makeBody } from '@shared/peds';
@@ -161,8 +161,7 @@ function pousse(x: number, y: number, mx: number, my: number, s: number, chaque?
   return { x: p.st.x, y: p.st.y, z: p.fly.alt, gestes, enCours: g.mv !== AUCUN };
 }
 // enfoncé de plus de 8 cm dans un solide (la marche seule en laisse jusqu'à 5)
-const enfonce = (x: number, y: number) => STATICS.find(o => (o.kind === 'circle' ? Math.hypot(x - o.x, y - o.y) - o.r
-  : Math.hypot(x - Math.max(o.x - o.hw, Math.min(x, o.x + o.hw)), y - Math.max(o.y - o.hh, Math.min(y, o.y + o.hh)))) < WALKER_R - 0.08)?.tag;
+const enfonce = (x: number, y: number) => STATICS.find(o => staticGap(o, x, y) < WALKER_R - 0.08)?.tag;
 
 describe('paquets de barrières : franchis comme leurs voisines (T123, revue)', () => {
   const ouest = HERAS_LINES[0][0] - HERAS_HALF, est = HERAS_LINES[0][0] + HERAS_HALF;

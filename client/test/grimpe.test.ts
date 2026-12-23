@@ -244,7 +244,9 @@ function longue(graine: number, escalade: boolean) {
 //    des paquets, et ce test échoue ; remis à 1 entre deux lancers, le compteur redonne la même trace (vérifié le 23 déc.).
 // (relevées exprès le 23 déc. pour T129 : le promeneur 24 vit sur la moitié ouest du trottoir sud, et le côté du fleuve est un lieu à regarder)
 // puis avec T117 : l'emprise des pavillons est tournée comme leur maillage (avec l'emprise droite, les anciennes reviennent)
-const TRACES = ['199393ea', 'dbc9c28a', '6c66aec1'];
+// et avec T114 (B125 : meneur et suiveur quittent la chaussée). T131 : relevées une fois les lots de la nuit réunis ; fusion par
+// fusion, seuls T123, T129, T114 et T117 les déplacent.
+const TRACES = ['6af4133b', '2c82d7ff', '6da0b957'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);

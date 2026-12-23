@@ -115,10 +115,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T129 (23 déc.) : les trois graines refaites exprès par-dessus, dès la première empreinte (10 s) : le côté du fleuve devient un lieu à regarder et à
 // photographier (les tirages du promeneur du trottoir sud décalent la suite commune), et le promeneur 24 vit sur la moitié ouest de ce trottoir.
 // (graines 0 et 2 relevées de nouveau, T117 : l'emprise des pavillons est tournée comme leur maillage)
+// T114 : graine 2 (deux dernières), un suiveur sur la chaussée vise le bord de la zone.
+// T131 (lots de la nuit réunis) : relevées une fois après T125, T129, T114 et T117. Fusion par fusion, seuls ces quatre lots les déplacent.
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '6c27cd15', '9a0b63e8', '3b78555c'],
-  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', '38d1dae5'],
-  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', '99bf8c86', 'd24bd080'],
+  0: ['ab8e25fb', '81f143bb', '67a12b92', '470c0c14', 'c5f3943e', '5ba1ce11', '9fec1669'],
+  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '96efe08e', '059d075b', '50fe0eaa', '0ecba4ee'],
+  2: ['a3b8c30a', 'f496042f', '6ff2be37', 'a0c0a1eb', 'a78fb33d', '4d9c35aa', '106cd19d'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {
