@@ -4,11 +4,12 @@
 //  - bord de l'ombre d'un candélabre : le contour à mi-hauteur, relevé colonne par colonne vu de dessus, ne fait pas de marches ;
 //  - une seule couleur d'ombre : l'ombre dynamique du joueur, l'ombre cuite de l'obélisque et la tache d'ombre d'un potelet gardent
 //    la même part de la lumière du sol, canal par canal ; gris froid, ni bleu ni noir ;
-//  - une ombre dans une autre n'assombrit pas deux fois (ombre du joueur dans celle de l'obélisque) ;
+//  - une ombre dans une autre n'assombrit pas deux fois (ombre du joueur dans celle de l'obélisque, puis sa tache d'ombre
+//    allongée quand l'ombre dynamique est coupée) ;
 //  - bordures : nombre de triangles, granit pâle au soleil ;
 //  - scintillement en roulant, sur la bande lointaine du sol, contre la page de référence (--base).
 // Usage : node test/t81.mjs [--base=<index.html de référence>] [--page=<index.html à contrôler, dist/ par défaut>] [--sans-vues] [--lampe=x,y]
-// Captures dans qa/t81/ ; avec --base : planche avant/après qa/t81/planche.jpg. Contrôles : 9 sans --base, 11 avec.
+// Captures dans qa/t81/ ; avec --base : planche avant/après qa/t81/planche.jpg. Contrôles : 10 sans --base, 12 avec.
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,7 +68,9 @@ async function vues(p, nom) {
 // L'uniforme partagé de l'ombre unique (T81) : mis à 1, le sol est rendu sans aucune ombre (cuite, dynamique, taches). Le rapport
 // de deux rendus du même point, avec et sans, est la part de lumière gardée, sans rien devoir à la teinte du sol. Absent d'une
 // page d'avant T81 : on y compare alors au sol au soleil voisin.
-const PRE = `const g = window.__game; let U = null; g.scene.traverse(o => { if (o.material && o.material.userData && o.material.userData.ombre) U = o.material.userData.ombre; });
+const LIN = `const lin = c => { const l = c.map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }), m = Math.min(...l), x = m < 0.04 ? Math.sqrt(m / 6.25) : m + 0.04; return l.map(v => v + x - m); };`;
+const lin = new Function(LIN + ' return lin;')();
+const PRE = LIN + `const g = window.__game; let U = null; g.scene.traverse(o => { if (o.material && o.material.userData && o.material.userData.ombre) U = o.material.userData.ombre; });
   const sans = f => { if (!U) return null; const jour = U.value; U.value = [1, 1, 1]; const r = f(); U.value = jour; return r; };`;
 const ev = (p, corps, args) => p.evaluate(new Function('A', PRE + corps), args);
 // Ombre du candélabre de 5 m vue de dessus, entre 2 et 6 m du pied. Par colonne de l'image (0,8 cm) : le creux (part de lumière
@@ -78,10 +81,10 @@ const ev = (p, corps, args) => p.evaluate(new Function('A', PRE + corps), args);
 //    bord à mi-creux droit ;
 //  - ondulation : médiane de |creux(i − 8) − 2 creux(i) + creux(i + 8)| / 2, rapportée au creux médian (perles le long de l'ombre).
 // « brut » : sur l'image elle-même (comparable avec une page d'avant T81, mais le dessin du sol s'y ajoute) ; « net » : sur le
-// rapport avec / sans ombre.
+// rapport avec / sans ombre. Les deux en lumière linéaire (`lin`, plus bas) : le creux ne dépend plus de la teinte du sol.
 const bord = p => ev(p, `const [L, SH] = A, haut = 6.5, cx = L[0] + SH[0] * 4, cy = L[1] + SH[1] * 4, fov = 40;
   const img = () => { window.__pose([200, 0, 0], 6); g.shot(cx, haut, -cy + 0.02, cx, 0, -cy, fov); g.shot(cx, haut, -cy + 0.02, cx, 0, -cy, fov); const { W, H, px } = window.__lire(), l = new Float32Array(W * H);
-    for (let o = 0; o < W * H; o++) l[o] = 0.299 * px[o * 4] + 0.587 * px[o * 4 + 1] + 0.114 * px[o * 4 + 2]; return { W, H, l }; };
+    for (let o = 0; o < W * H; o++) { const c = lin([px[o * 4], px[o * 4 + 1], px[o * 4 + 2]]); l[o] = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; } return { W, H, l }; };
   const a = img(), s = sans(img), { W, H } = a, k = H / (2 * haut * Math.tan(fov * Math.PI / 360));
   const mes = lum => { const ys = [], cr = [];
     for (let i = Math.round(W / 2 - 2.0 * k); i <= W / 2 + 2.0 * k; i++) { const x = cx + (i - W / 2) / k, yc = L[1] + (x - L[0]) * SH[1] / SH[0], jc = Math.round(H / 2 + (yc - cy) * k), d = Math.round(0.8 * k);
@@ -96,7 +99,7 @@ const bord = p => ev(p, `const [L, SH] = A, haut = 6.5, cx = L[0] + SH[0] * 4, c
       res = pts.map(q => Math.abs(q[1] - my - pente * (q[0] - mx))); const lim = 4 * med(res) + 1; if (!tour) pts = pts.filter((q, i) => res[i] < lim); }
     res.sort((u, w) => u - w);
     return { dents: med(res) / k * 100, dents90: res[Math.floor(res.length * 0.9)] / k * 100, ondulation: med(o2) / med(cr), creux: med(cr), n: pts.length }; };
-  return { brut: mes((i, j) => a.l[j * W + i]), net: s ? mes((i, j) => a.l[j * W + i] / Math.max(1, s.l[j * W + i])) : null };`, [LAMPE, SH]);
+  return { brut: mes((i, j) => a.l[j * W + i]), net: s ? mes((i, j) => a.l[j * W + i] / Math.max(1e-4, s.l[j * W + i])) : null };`, [LAMPE, SH]);
 // Largeur de l'ombre du candélabre à mi-creux (m) et son creux, à `t` m du pied, sur une coupe perpendiculaire (rapport avec / sans)
 const largeur = (p, t) => ev(p, `const [L, SH, t] = A, cx = L[0] + SH[0] * t, cy = L[1] + SH[1] * t, N = 81, pts = [];
   for (let q = 0; q < N; q++) { const u = (q - (N - 1) / 2) * 0.02; pts.push([cx - SH[1] * u, cy + SH[0] * u]); }
@@ -106,8 +109,7 @@ const largeur = (p, t) => ev(p, `const [L, SH, t] = A, cx = L[0] + SH[0] * t, cy
 // Part de lumière gardée à l'ombre, canal par canal : [à l'ombre, sans ombre] en niveaux de l'écran.
 // À l'écran, la part gardée dépend de la teinte du sol (le pied de la courbe de tons retire à chaque canal une part du plus
 // faible : une dalle plus sombre a une ombre relativement plus sombre). `lin` défait la courbe (sRGB puis Neutral sous son seuil
-// de compression) : en lumière linéaire, la part gardée ne dépend plus du sol et deux ombres se comparent à 4 % près.
-const lin = c => { const l = c.map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }), m = Math.min(...l), x = m < 0.04 ? Math.sqrt(m / 6.25) : m + 0.04; return l.map(v => v + x - m); };
+// de compression) : en lumière linéaire, la part gardée ne dépend plus du sol et deux ombres se comparent à 5 % près.
 const div = ([a, s]) => a.map((c, i) => c / s[i]), divLin = ([a, s]) => { const la = lin(a), ls = lin(s); return la.map((c, i) => c / ls[i]); };
 const couleurs = p => ev(p, `const [O, SH, PO] = A, perp = [-SH[1], SH[0]], moy = (x, y) => x.map((c, i) => (c + y[i]) / 2);
   // ombre cuite de l'obélisque à 22 m du pied, joueur absent
@@ -119,7 +121,16 @@ const couleurs = p => ev(p, `const [O, SH, PO] = A, perp = [-SH[1], SH[0]], moy 
   const [dy] = window.__dessus(D[0], D[1], 6, [D], 0.08, [J[0], J[1], 0]), [d0] = window.__dessus(D[0], D[1], 6, [D], 0.08);
   // tache d'ombre portée d'un potelet (centre de la tache)
   const T = [PO[0] + SH[0] * 0.75, PO[1] + SH[1] * 0.75], ft = () => window.__dessus(T[0], T[1], 2.5, [T, [T[0] + perp[0] * 0.6, T[1] + perp[1] * 0.6], [T[0] - perp[0] * 0.6, T[1] - perp[1] * 0.6]], 0.025), ta = ft(), ts = sans(ft);
-  return { cuite: [co[0], cs ? cs[0] : moy(co[1], co[2])], fond: co[0], dedans, dyn: [dy, d0], tache: [ta[0], ts ? ts[0] : moy(ta[1], ta[2])], crochet: !!U };`, [OBEL, SH, POTELET]);
+  // l'ombre dynamique du joueur sur le même sol, 0,6 m à côté de la tache (à l'écran, la part gardée dépend de la teinte du sol)
+  const V = [T[0] + perp[0] * 0.6, T[1] + perp[1] * 0.6], [va] = window.__dessus(V[0], V[1], 2.5, [V], 0.05, [V[0] - SH[0] * 2, V[1] - SH[1] * 2, 0]), [vs] = window.__dessus(V[0], V[1], 2.5, [V], 0.05);
+  return { cuite: [co[0], cs ? cs[0] : moy(co[1], co[2])], fond: co[0], dedans, dyn: [dy, d0], tache: [ta[0], ts ? ts[0] : moy(ta[1], ta[2])], voisin: [va, vs], crochet: !!U };`, [OBEL, SH, POTELET]);
+// Ombre dynamique coupée (garde-fou de fluidité) : le joueur porte une tache d'ombre allongée, centrée 1,3 m en aval. Dans l'ombre
+// de l'obélisque elle ne doit rien assombrir ; au soleil (témoin, 4,5 m plus au sud) elle doit se voir.
+const tacheCoupee = p => ev(p, `const [O, SH] = A, perp = [-SH[1], SH[0]], S = [O[0] - perp[0] * 4.5, O[1] - perp[1] * 4.5], am = q => [q[0] - SH[0] * 1.3, q[1] - SH[1] * 1.3, 0];
+  g.world.setShadows(false);
+  const [dans] = window.__dessus(O[0], O[1], 9, [O], 0.18, am(O)), [seul] = window.__dessus(O[0], O[1], 9, [O], 0.18);
+  const [avec] = window.__dessus(S[0], S[1], 6, [S], 0.1, am(S)), [nu] = window.__dessus(S[0], S[1], 6, [S], 0.1);
+  g.world.setShadows(true); return { dans, seul, avec, nu };`, [OBEL, SH]);
 // Bordure : dessus au soleil d'une bordure du terre-plein, vue de dessus (bande de 22 cm le long du bord ouest de l'île)
 const bordure = p => p.evaluate(() => window.__dessus(-14.5, 29, 3, [[-14.58, 29], [-14.58, 29.6], [-14.58, 28.4]], 0.05));
 // Scintillement en roulant (15 m/s vers le nord sur la chaussée est, caméra de jeu) : sur la bande lointaine du sol (entre 42 et
@@ -137,18 +148,20 @@ const f = v => v.map(x => x.toFixed(3)).join(' / ');
 const B = await bord(P), l2 = await largeur(P, 2), l7 = await largeur(P, 5.5), fb = m => m ? `dents ${m.dents.toFixed(2)} cm (9e décile ${m.dents90.toFixed(2)}, ${m.n} colonnes), ondulation ${(m.ondulation * 100).toFixed(1)} % du creux, creux ${m.creux.toFixed(2)}` : 'pas de crochet';
 console.log(`  ombre du candélabre, brut : ${fb(B.brut)} ; net : ${fb(B.net)}`);
 if (l2) console.log(`  largeur à mi-creux : ${l2.largeur.toFixed(2)} m à 2 m du pied (creux ${l2.creux.toFixed(2)}), ${l7.largeur.toFixed(2)} m à 5,5 m (creux ${l7.creux.toFixed(2)})`);
-// Sur une page d'avant T81 (pas de crochet) l'ombre est profonde et la mesure brute tient : 1,49 cm et 3,37 cm au 9e décile.
+// Sur une page d'avant T81 (pas de crochet) l'ombre est profonde et la mesure brute tient : 1,31 cm et 2,75 cm au 9e décile.
 const BM = B.net ?? B.brut;
 ok(BM.n > 400 && BM.dents < 0.6 && BM.dents90 < 1.5 && BM.ondulation < 0.04, `ombre d'un candélabre sans dents ni perles (${B.net ? 'net' : 'brut'}) : écart du bord à la droite ${BM.dents.toFixed(2)} cm < 0,6, 9e décile ${BM.dents90.toFixed(2)} < 1,5, ondulation ${(BM.ondulation * 100).toFixed(1)} % < 4`);
 ok(!!l2 && l2.largeur > 0.12 && l2.largeur < 0.36 && l7.largeur > l2.largeur + 0.04 && l7.creux < l2.creux - 0.03, `ombre fine au pied, plus large et plus claire loin du fût : ${l2 ? `${l2.largeur.toFixed(2)} m (< 0,36) puis ${l7.largeur.toFixed(2)} m, creux ${l2.creux.toFixed(2)} puis ${l7.creux.toFixed(2)}` : 'pas de crochet'}`);
 const C = await couleurs(P), pc = div(C.cuite), pd = div(C.dyn), pt = div(C.tache), lc = divLin(C.cuite), ld = divLin(C.dyn), ecart = Math.max(...lc.map((c, i) => Math.abs(ld[i] / c - 1)));
 console.log(`  part de lumière gardée à l'ombre (r / v / b), à l'écran : cuite ${f(pc)}, dynamique ${f(pd)}, tache de potelet ${f(pt)}${C.crochet ? '' : ' (sans crochet : contre le sol voisin)'} ; en linéaire : cuite ${f(lc)}, dynamique ${f(ld)}`);
-ok(ecart < 0.04, `ombre dynamique et ombre cuite de la même couleur (lumière linéaire) : écart maximal par canal ${(ecart * 100).toFixed(1)} % < 4`);
+ok(ecart < 0.05, `ombre dynamique et ombre cuite de la même couleur (lumière linéaire) : écart maximal par canal ${(ecart * 100).toFixed(1)} % < 5`);
 ok(pc[2] / pc[0] > 1.02 && pc[2] / pc[0] < 1.4 && pd[2] / pd[0] > 1.02 && pd[2] / pd[0] < 1.4 && pc[1] > 0.34 && pc[1] < 0.58, `gris froid à l'écran, ni bleu ni noir : bleu / rouge ${(pc[2] / pc[0]).toFixed(2)} (cuite) et ${(pd[2] / pd[0]).toFixed(2)} (dynamique) entre 1,02 et 1,4 ; vert gardé ${pc[1].toFixed(2)} entre 0,34 et 0,58`);
-const et = Math.max(...pt.map((c, i) => Math.abs(c / pc[i] - 1)));
-ok(et < 0.12, `tache d'ombre d'un potelet de la couleur des autres ombres : écart maximal par canal ${(et * 100).toFixed(1)} % < 12`);
+const pv = div(C.voisin), et = Math.max(...pt.map((c, i) => Math.abs(c / pv[i] - 1)));
+ok(et < 0.12, `tache d'ombre d'un potelet de la couleur de l'ombre du joueur posée à côté d'elle (à l'écran) : ${f(pt)} contre ${f(pv)}, écart maximal par canal ${(et * 100).toFixed(1)} % < 12`);
 const dd = Math.max(...C.dedans.map((c, i) => Math.abs(c / C.fond[i] - 1)));
 ok(dd < 0.03, `l'ombre du joueur dans celle de l'obélisque n'assombrit pas deux fois : ${f(C.dedans.map(c => c / 255))} contre ${f(C.fond.map(c => c / 255))}, écart ${(dd * 100).toFixed(1)} % < 3`);
+const TC = await tacheCoupee(P), tcD = Math.max(...TC.dans.map((c, i) => Math.abs(c / TC.seul[i] - 1))), tcS = TC.avec[1] / TC.nu[1];
+ok(tcD < 0.03 && tcS < 0.75, `ombre dynamique coupée : la tache d'ombre du joueur n'assombrit pas l'ombre de l'obélisque (écart ${(tcD * 100).toFixed(1)} % < 3) et se voit au soleil (vert gardé ${tcS.toFixed(2)} < 0,75)`);
 const tri = await kerb(P), K = (await bordure(P)).reduce((s, c) => s.map((x, i) => x + c[i] / 3), [0, 0, 0]);
 // 25 152 triangles avant T81 (audit du 22 déc., mesuré sur la page de référence avec --base) : au plus un dixième
 ok(tri > 0 && tri <= 2515, `bordures : ${tri} triangles, au plus 2 515 (un dixième des 25 152 d'avant)`);

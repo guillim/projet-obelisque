@@ -4,7 +4,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Page size and start
 
-Playable solo as a single HTML page (2.54 MB on 21 Dec, 2,542,674 bytes at 641a9cf; plus the optional HD texture pack, 1.4 MB for the buildings and, since T80 (22 Dec), 0.14 MB for the photo sky, about 90 MB of GPU textures (90.1 MB reported by `charge` after T46, 89.8 MB before it) uploaded at load by the T34 warm-up, same session peak as before), published as a Claude artifact. Since T34 (19 Dec) the page warms every shader, texture and buffer and calibrates the pixel ratio behind the start screen before play starts (ready about 7–8 s after opening in emulation). Multiplayer works against a local server and passes emulated tests; no server is deployed (T9, T10 wait on the owner).
+Playable solo as a single HTML page (2.54 MB on 21 Dec, 2,542,674 bytes at 641a9cf; plus the optional HD texture pack, 1.4 MB for the buildings and, since T80 (22 Dec), 0.14 MB for the photo sky, about 90 MB of GPU textures (90.1 MB reported by `charge` after T46, 89.8 MB before it; 93.5 MB and 121 textures on 23 Dec after T81, whose half-resolution ground texture went from 1.86 to 3.72 MB to carry both chroma axes) uploaded at load by the T34 warm-up, same session peak as before), published as a Claude artifact. Since T34 (19 Dec) the page warms every shader, texture and buffer and calibrates the pixel ratio behind the start screen before play starts (ready about 7–8 s after opening in emulation). Multiplayer works against a local server and passes emulated tests; no server is deployed (T9, T10 wait on the owner).
 
 ## Decisions
 

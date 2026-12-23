@@ -57,7 +57,7 @@ export function sols(d: Decor): void {
 	vec2 gw = max( fwidth( gq ), vec2( 1e-5 ) ), ge = 0.5 - abs( fract( gq ) - 0.5 );
 	vec2 gj = clamp( ( vec2( 0.005, 0.01 ) - ge ) / gw + 0.5, 0.0, 1.0 ) * min( vec2( 1.0 ), vec2( 0.012, 0.024 ) / gw );
 	float gt = fract( sin( dot( floor( gq ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
-	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.6 ) * ( 1.0 + gt * 0.17 * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - 0.5 * max( gj.x, gj.y ) ), grand );
+	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * 0.17 * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - 0.5 * max( gj.x, gj.y ) ), grand );
 	float dt = dot( dd, wm );
 	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
 	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.28;   // T46 : ±14 % (±10 % avant)
@@ -92,7 +92,7 @@ void RE_Direct_Sol( const in IncidentLight directLight, const in vec3 geometryPo
 	{ vec3 so = mix( solOmbre, vec3( 1.0 ), solReste );
 	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReste; }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * 0.3 ), 0.18, 1.0 );`)
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * 0.22 ), 0.18, 1.0 );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );

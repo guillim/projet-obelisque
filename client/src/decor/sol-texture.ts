@@ -171,7 +171,8 @@ export function groundTextures(maxSize: number): Groundmaps {
     // Bordurette de granit à fleur entre gravier et dallage : arête nette (revue D-1)
     g.lineWidth = 0.26 * s; g.strokeStyle = '#7f7a71'; for (const [x0, x1, y0, y1] of grav) g.strokeRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     // Demi-place est piétonne : revêtement lisse gris clair, traces de pneus pâles des véhicules de service, craie
-    g.fillStyle = '#c7c8b6'; poly(PLAZA); g.fill();
+    // (T81 : teinte de base 4 % plus sombre, #c7c8b6 → #bfc0af : sans ses taches sombres la demi-place s'éclaircissait d'autant)
+    g.fillStyle = '#bfc0af'; poly(PLAZA); g.fill();
     // T81 : plus de traces de pneus sur la demi-place piétonne (aucune voiture n'y passe d'ordinaire), marbrures à peine visibles
     g.save(); poly(PLAZA); g.clip(); mottle(160, 3, 12, 0.03, 29);
     const rt = rng(30);
@@ -301,7 +302,8 @@ export function groundTextures(maxSize: number): Groundmaps {
         gr.addColorStop(0, `rgba(16,14,18,${k})`); gr.addColorStop(1, 'rgba(16,14,18,0)'); g.fillStyle = gr; g.beginPath(); g.arc(X(x), Y(y), (r0 + r) * s, 0, 7); g.fill(); };
       for (const [x, y] of [...EDGE_LAMPS, ...SCENERY_LAMPS]) pied(x, y, 0.2, 0.75, 0.62);
       for (const t of TREES) pied(t.x, t.y, 0.28 * t.sc, 1.1, 0.55);
-      for (const p of makeProps()) if (p.kind !== PK.VAUBAN) pied(p.x, p.y, p.r, 0.36, 0.58);
+      // (T81 : 0,40 m et 0,78 au lieu de 0,36 et 0,58 : la tache portée, qui multiplie désormais le sol, fonce moins le pied qu'avant)
+      for (const p of makeProps()) if (p.kind !== PK.VAUBAN) pied(p.x, p.y, p.r, 0.4, 0.78);
       for (const sh of STATICS) if (sh.kind === 'circle' && (sh.tag === 'balpost' || sh.tag === 'scooter')) pied(sh.x, sh.y, sh.r * 0.6, 0.5, 0.5);
     }
     // --- Couches temporaires (T16 D-6) : dans les emprises, pavés déposés en rectangle, sable et terre à nu, ornières ;
