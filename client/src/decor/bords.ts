@@ -14,7 +14,8 @@ export function bords(d: Decor): void {
     [ball(1, 0, 0, 0, 0.8, 0.9, 1.9).rotateX(-0.6).translate(0, 7.9, 0), 0xf0e6d2], [cyl(0.34, 0.5, 2, 7).rotateX(0.5).translate(0, 9.4, 1.7), 0xf0e6d2], [box(0.5, 0.6, 1.2).rotateX(0.5).translate(0, 10.4, 2.5), 0xf0e6d2],
     [cyl(0.16, 0.2, 2.2, 5, 0.4, 6.9, -1.2), 0xf0e6d2], [cyl(0.16, 0.2, 2.2, 5, -0.4, 6.9, -1.2), 0xf0e6d2], [cyl(0.16, 0.18, 1.8, 5).rotateX(1.1).translate(0.4, 8.4, 2.2), 0xf0e6d2], [cyl(0.38, 0.45, 2.1, 7, 1.3, 6.9, 0.6), 0xf0e6d2], [ball(0.33, 1.3, 8.2, 0.6), 0xf0e6d2]]);
   inst(horse, vcSmoothP, OSM_HORSES.flatMap(([x, y]) => [T(x - 1.2, 0, -y, Math.PI / 2), T(-x + 1.2, 0, -y, -Math.PI / 2)]));
-  add(new THREE.PlaneGeometry(600, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0.02, 0);
+  // T146 : dans le plan du sol (0), comme la chaussée de la place qu'elle prolonge (2 cm plus haut, les roues du trafic y entraient)
+  add(new THREE.PlaneGeometry(600, EDGE.avenueHalf * 2).rotateX(-Math.PI / 2), lam(0x8d8882), -WORLD.halfW - 300, 0, 0);
 
   // --- Grilles du jardin, à l'est et à l'ouest ---
   const fence = canvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#1f2a26'; for (let i = 0; i < 4; i++) g.fillRect(i * 16 + 6, 10, 3, h); g.fillRect(0, 22, w, 4); g.fillRect(0, h - 12, w, 5); g.fillStyle = '#d2a93f'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(i * 16 + 3, 12); g.lineTo(i * 16 + 7.5, 0); g.lineTo(i * 16 + 12, 12); g.fill(); } });

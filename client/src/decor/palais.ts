@@ -314,7 +314,9 @@ export function palais(d: Decor): void {
   for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(97, 1.25), balMat, sx * PAL, 22.45, zF + 1.05);
   // Rue au nord, bordée d'immeubles (toits, temple à colonnes au bout et rues voisines : lointain.ts)
   for (const sx of [-1, 1]) add(texBox(280, 24, 30).rotateY(Math.PI / 2), aoSol(glazed(tex.street, orm.street, 44)), sx * (RUE + 15), 12, zF - 20 - 140);
-  add(new THREE.PlaneGeometry(RUE * 2, 300 + WORLD.halfH + zF).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0.02, (zF - 300 - WORLD.halfH) / 2);
+  // T146 : la chaussée part du bord de l'aire de jeu, dans le plan du sol (0). Elle commençait au droit des façades, 3 m plus loin, et
+  // 2 cm plus haut : les voitures du trafic (T121) passaient 3 m au-dessus du sol lointain (6 cm plus bas), puis roulaient 2 cm dedans.
+  add(new THREE.PlaneGeometry(RUE * 2, 300).rotateX(-Math.PI / 2), lam(0x8d8882), 0, 0, -WORLD.halfH - 150);
 }
 
 /** Drapeaux tricolores sur les palais (T16 D-5). */
