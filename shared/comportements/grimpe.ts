@@ -110,7 +110,7 @@ export function surveille(G: Grimpeurs, i: number, p: Ped, z: readonly number[],
   else { const mx = Math.min(0.5, (z[1] - z[0]) / 4), my = Math.min(0.5, (z[3] - z[2]) / 4); c[0] = z[0] + mx; c[1] = z[1] - mx; c[2] = z[2] + my; c[3] = z[3] - my; }
   const d = det.hypot(Math.max(0, c[0] - s.x, s.x - c[1]), Math.max(0, c[2] - s.y, s.y - c[3]));
   if (d < G.pres[i] - 0.5 || d < 1) { G.pres[i] = d; G.cale[i] = 0; return; }
-  if ((G.cale[i] += dt) < CALE * 2 ** Math.min(G.echecs[i], 4)) return;
+  if ((G.cale[i] += dt) < CALE * (1 << Math.min(G.echecs[i], 4))) return;
   G.cale[i] = 0; G.pres[i] = Infinity;
   const via = chemin(s.x, s.y, c, G.e.props);
   if (!via.length) { G.echecs[i]++; return; }

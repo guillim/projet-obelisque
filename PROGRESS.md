@@ -4039,4 +4039,4 @@ Propriétaire, sur les planches de l'essai : « i love version A. please impleme
 
 ### T145, retouches après revue (24 déc.)
 
-- Grille de `chemin.ts` recomptée quand `STATICS` change (festival et cube de nuit), seuls les objets ajoutés ou retirés. Cercle du milieu pour tout objet fin, boîtes comprises (blocs de pierre traversés de côté par la moto). Attente et échecs effacés par un but ; temps du chemin à l'allure de calme ; recul après un échec. Cinq tests, chacun vu échouer sans son correctif. Aucune trace ne bouge. Chaussée ignorée par les chemins : B360.
+- Grille de `chemin.ts` recomptée quand `STATICS` change (festival et cube de nuit), seuls les objets ajoutés ou retirés. Cercle du milieu pour tout objet fin, boîtes comprises (blocs de pierre traversés de côté par la moto). Attente et échecs effacés par un but ; temps du chemin à l'allure de calme ; recul après un échec. Cinq tests, chacun vu échouer sans son correctif. Traces de `grimpe.test.ts` réenregistrées (8fdde1c9, e7b52cba, 7c6d6d10 : les chemins partent à d'autres instants). Chaussée ignorée par les chemins : B360.

@@ -248,7 +248,10 @@ function longue(graine: number, escalade: boolean) {
 // fusion, seuls T123, T129, T114 et T117 les déplacent.
 // T145 (B319) : un calme coincé hors de chez lui reçoit un chemin (shared/comportements/chemin.ts), sa course change ensuite ; sans
 // l'appel à `surveille`, les traces d'avant ('6af4133b', '2c82d7ff', '6da0b957') reviennent (vérifié).
-const TRACES = ['fcef6532', 'cd2126aa', '22a4ed07'];
+// Retouches de revue (24 déc.) : un but efface l'attente d'un coincé, le temps d'un chemin se compte à l'allure de calme, un échec
+// espace les recherches ; les chemins partent donc à d'autres instants. Avec `grimpe.ts` et `peds.ts` d'avant, les traces d'avant
+// ('fcef6532', 'cd2126aa', '22a4ed07') reviennent (vérifié).
+const TRACES = ['8fdde1c9', 'e7b52cba', '7c6d6d10'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);
