@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { banc } from './banc-pose';
 import { envoyerLignes } from '../src/personnages/envoi';
 import { inflateRaw } from '../src/blob';
-import manifeste from '../public/tex/p2-manifeste.txt?raw';
-import geo from '../public/tex/p2-h1-geo.txt?raw';
+import { fichierPaquet } from './paquet-commite';
+
+const manifeste = fichierPaquet('manifeste'), geo = fichierPaquet('h1-geo');
 
 test('envoyerLignes : une plage par ligne, les précédentes remplacées, version avancée', () => {
   const t = new THREE.DataTexture(new Float32Array(5 * 8), 2, 5, THREE.RGBAFormat, THREE.FloatType), v = t.version;

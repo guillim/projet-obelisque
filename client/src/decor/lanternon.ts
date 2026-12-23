@@ -1,12 +1,11 @@
 // Lanternon de l'horloge de l'Hôtel de la Marine (T123, B139) : édicule de pierre au faîte du comble du palais est, au pied du mât
 // du grand drapeau. Cadran blanc tourné vers la place, deux ailerons couverts de plomb, corniche, couverture cintrée.
-// Notre dessin d'après la silhouette réelle, pas un relevé. Un maillage à couleurs de sommets sur la pierre des palais (`vcFlatP` :
-// même teinte de soleil, même nuit) : un draw call quand le toit de la Marine est dans le champ. Hors d'atteinte : rien de solide.
+// Notre dessin d'après la silhouette réelle, pas un relevé. Couleurs de sommets, fondu par `palais.ts` dans l'entablement du
+// palais est (même pierre `vcFlatP`, toujours dessiné) : aucun draw call de plus (T132). Hors d'atteinte : rien de solide.
 import * as THREE from 'three';
 import { OSM_REF } from '@shared/map-data';
 import { OMBRE_PALAIS, ombrer } from '../facades';
-import { box, colored, cyl, type Part, vcFlatP } from './outils';
-import type { Decor } from './contexte';
+import { box, colored, cyl, type Part } from './outils';
 
 const EST = OSM_REF.north.eastPalace;
 /** Pied du lanternon (repère du rendu) : axe du palais est, faîte du comble, à l'aplomb du mât du drapeau (`drapeaux`, palais.ts).
@@ -41,9 +40,4 @@ export function lanternonGeo(): THREE.BufferGeometry {
     [box(0.75, 1.25, 1.5, s * 1.62, 0.925, 0), PIERRE], [box(0.4, 0.62, 1.5, s * 1.45, 1.86, 0), PIERRE],
     [box(1.0, 0.1, 1.56).rotateZ(-s * 0.714).translate(s * 1.62, 1.88, 0), PLOMB]);
   return colored(P);
-}
-
-/** Lanternon de l'horloge sur le comble de l'Hôtel de la Marine. */
-export function lanternon(d: Decor): void {
-  d.add(lanternonGeo(), vcFlatP, LANTERNON.x, LANTERNON.y, LANTERNON.z).name = 't123-lanternon';
 }

@@ -9,6 +9,7 @@ import { OMBRE_FACADE, pierreAuSoleil } from '../soleil';
 import { flags } from '../saison';
 import { hdInscrire, hdMurShader } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LANTERNON, lanternonGeo } from './lanternon';
 import type { Decor } from './contexte';
 
 const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
@@ -244,9 +245,11 @@ export function palais(d: Decor): void {
     logLoin.push(add(loggiaPlan(sx < 0 ? DEC_OUEST : 0), vitM, cx, 0, zF));
     // T84 : au-dessus des quatre colonnes de chaque pavillon d'about, l'entablement fait ressaut (2,1 m) et porte le fronton : un
     // portique, dont l'ombre tombe sur le mur du pavillon (`pavillonTexture`) ; les frontons sont dans ce maillage (4 draw calls de moins)
-    add(colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe7e4dc], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd9d5cd], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xd5d1c8],
+    const entab = colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe7e4dc], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd9d5cd], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xd5d1c8],
       [corniche(97.6, 21.0).translate(0, 0, 10.8), 0xe7e4dc],
-      ...[-41, 41].flatMap((ex): Part[] => [[box(14.4, 1.9, 2.1, ex, 20.5, 11.85), 0xe7e4dc], [box(15, 0.5, 2.5, ex, 21.6, 12.35), 0xd9d5cd], [pedGeo.clone().translate(ex, 23.2, 12.3), 0xe3e0d7]])]), vcFlatP, cx, 0, zF - 10);   // T48 : corniche moulurée sur la frise
+      ...[-41, 41].flatMap((ex): Part[] => [[box(14.4, 1.9, 2.1, ex, 20.5, 11.85), 0xe7e4dc], [box(15, 0.5, 2.5, ex, 21.6, 12.35), 0xd9d5cd], [pedGeo.clone().translate(ex, 23.2, 12.3), 0xe3e0d7]])]);
+    // T123 : horloge du comble de la Marine (palais est), dans le même maillage
+    add(sx > 0 ? mergeGeometries([entab, lanternonGeo().translate(LANTERNON.x - cx, LANTERNON.y, LANTERNON.z - zF + 10)])! : entab, vcFlatP, cx, 0, zF - 10);   // T48 : corniche moulurée sur la frise
     add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
     for (const ex of [-41, 41]) {
       add(pavGeo, pavM, cx + ex, 13.3, zF - 10);
