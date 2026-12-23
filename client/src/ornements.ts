@@ -109,6 +109,32 @@ function lantern4(s: number, y: number, body = LAMP): MP[] {
   for (let k = 0; k < 4; k++) out.push([box(0.03 * s, 0.62 * s, 0.03 * s).rotateX(lean).translate(0, y + 0.3 * s, 0.205 * s).rotateY(k * Math.PI / 2), body, MAT.paint]);
   return out;
 }
+/** La même lanterne pour le niveau lointain (T118, B217 : au changement de niveau, à 26 m, la lanterne changeait de forme et de
+ *  ton : pas de montants, un toit plus petit, pas de fleuron). Même verre ; toit tronqué de la taille du vrai ; fleuron en une
+ *  pyramide sans fond ; un montant par arête du verre, en deux rectangles croisés, chacun parallèle à l'une des deux vitres
+ *  voisines (un seul rectangle tourné vers l'arête disparaît vu de côté ; une teinte de verre assombrie à la place des
+ *  montants laissait la lanterne 22 % plus claire que de près). 36 triangles au lieu de 16. */
+function lantern4Loin(s: number, y: number, x = 0, body = LAMP): MP[] {
+  const lean = Math.atan2(0.08, 0.6), out: MP[] = [
+    [cyl(0.24 * s, 0.16 * s, 0.6 * s, 4, x, y + 0.3 * s, 0, true), 0xf2dfb0, MAT.glow],
+    [cyl(0.07 * s, 0.31 * s, 0.33 * s, 4, x, y + 0.765 * s, 0, true), body, MAT.paint],
+    [new THREE.ConeGeometry(0.07 * s, 0.38 * s, 4, 1, true).translate(x, y + 1.12 * s, 0), GOLD, MAT.gold],
+  ];
+  for (let k = 0; k < 4; k++) for (const a of [-1, 1]) out.push([new THREE.PlaneGeometry(0.06 * s, 0.62 * s).rotateY(a * Math.PI / 4).rotateX(lean).translate(0, y + 0.3 * s, 0.222 * s).rotateY(k * Math.PI / 2).translate(x, 0, 0), body, MAT.paint]);
+  return out;
+}
+/** Lanterne des colonnes rostrales, niveau lointain (T118, B217) : anneau doré, toit vert-de-gris et fleuron doré comme de près
+ *  (c'était une pyramide tout en or), montants en un rectangle chacun : 56 triangles au lieu de 24, sur douze colonnes. */
+function lantern6Loin(y: number): MP[] {
+  const lean = Math.atan2(0.11, 0.78), out: MP[] = [
+    [cyl(0.36, 0.25, 0.78, 6, 0, y + 0.39, 0, true), 0xf4e2b4, MAT.glow],
+    [cyl(0.43, 0.38, 0.09, 6, 0, y + 0.82, 0, true), GOLD, MAT.gold],
+    [cone(0.42, 0.34, 6, 0, y + 1.03, 0), VERDI, MAT.bronze],
+    [cone(0.1, 0.55, 4, 0, y + 1.475, 0), GOLD, MAT.gold],
+  ];
+  for (let k = 0; k < 6; k++) out.push([new THREE.PlaneGeometry(0.05, 0.8).rotateX(lean).translate(0, y + 0.39, 0.305 * Math.cos(Math.PI / 6) + 0.02).rotateY(k * Math.PI / 3 + Math.PI / 6), VERDI, MAT.bronze]);
+  return out;
+}
 /** Lanterne Durenne des colonnes rostrales : six pans, couronne et fleuron dorés. Base en y. */
 function lantern6(y: number): MP[] {
   const out: MP[] = [
@@ -143,9 +169,9 @@ export function lampAFar(): THREE.BufferGeometry {
   return mparts([
     [cyl(0.17, 0.19, 0.95, 5, 0, 0.47, 0, true), LAMP, MAT.paint],
     [cyl(0.065, 0.075, 3.1, 5, 0, 2.5, 0, true), LAMP, MAT.paint],
-    [cyl(0.16, 0.07, 0.3, 5, 0, 4.17, 0, true), BRASS, MAT.gold],
-    [cyl(0.24, 0.16, 0.6, 4, 0, 4.77, 0, true), 0xf2dfb0, MAT.glow],
-    [cone(0.31, 0.36, 4, 0, 5.25, 0), LAMP, MAT.paint],
+    // chapiteau : sombre comme de près (il était en laiton : un entonnoir doré sous la lanterne lointaine)
+    [cyl(0.16, 0.07, 0.3, 5, 0, 4.17, 0, true), LAMP, MAT.paint],
+    ...lantern4Loin(1, 4.47),
   ]);
 }
 
@@ -179,7 +205,7 @@ export function candelabra(): THREE.BufferGeometry {
 export function candelabraFar(): THREE.BufferGeometry {
   return mparts([
     [cyl(0.2, 0.3, 1.3, 5, 0, 0.65, 0, true), LAMP, MAT.paint], [cyl(0.09, 0.11, 2.6, 5, 0, 2.6, 0, true), LAMP, MAT.paint], [box(1.32, 0.06, 0.06, 0, 3.95, 0), LAMP, MAT.paint],
-    ...[[0, 4.92], [-0.66, 4.41], [0.66, 4.41]].flatMap(([x, y]): MP[] => [[cyl(0.25, 0.17, 0.62, 4, x, y, 0, true), 0xf2dfb0, MAT.glow], [cone(0.32, 0.4, 4, x, y + 0.5, 0), LAMP, MAT.paint]]),
+    ...lantern4Loin(1.05, 4.6), ...lantern4Loin(0.85, 4.15, -0.66), ...lantern4Loin(0.85, 4.15, 0.66),
   ]);
 }
 
@@ -261,8 +287,7 @@ export function rostralFar(): THREE.BufferGeometry {
     [cyl(0.29, 0.4, 5.1, 8, 0, 4.4, 0, true), 0x56806d, MAT.bronze],
     [cyl(0.44, 0.28, 0.5, 8, 0, 7.2, 0, true), VERDI, MAT.bronze],
     [box(1.2, 0.3, 0.3, 0, 3.8, 0), GOLD, MAT.gold], [box(0.3, 0.3, 1.2, 0, 4.7, 0), GOLD, MAT.gold], [box(1.2, 0.3, 0.3, 0, 5.6, 0), GOLD, MAT.gold],
-    [cyl(0.36, 0.25, 0.78, 6, 0, 8.05, 0, true), 0xf4e2b4, MAT.glow],
-    [cone(0.42, 0.6, 6, 0, 8.75, 0), GOLD, MAT.gold],
+    ...lantern6Loin(7.66),
   ]);
 }
 

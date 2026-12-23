@@ -350,7 +350,7 @@ export function groundTextures(maxSize: number): Groundmaps {
         pg([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); }
     }
     // Plateau du concert (T118) : peint après la carte des personnes, pour que la chanteuse, debout dessus au soleil, n'y lise pas d'ombre
-    boxSh(STAGE.x, STAGE.y, STAGE.hw, STAGE.hh, STAGE.z);
+    c.globalAlpha = 1; boxSh(STAGE.x, STAGE.y, STAGE.hw, STAGE.hh, STAGE.z);
     c.globalAlpha = 0.2;
     for (const [ax, ay, bx, by] of HERAS_LINES) { const L = 2 * SH.k; pg([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); }
     if (TRENCH) { c.globalAlpha = 0.45; const L = 0.8 * SH.k;

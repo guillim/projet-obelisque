@@ -20,9 +20,13 @@ export const SPEAKERS: [number, number, number, number][] = [[STAGE.x - STAGE.hw
 export const STAGE_BOXES: [number, number, number, number][] = [[STAGE.x, STAGE.y, STAGE.hw, STAGE.hh], ...SPEAKERS];
 /** Portique de la scène (m) : deux tours carrées de `tour` de côté, axe à `recul` du fond du plateau, poutre des projecteurs à
  *  `h` au-dessus du plateau ; la toile de fond (T92), `toile` = [largeur, hauteur], est tendue entre les tours. */
-export const PORTIQUE = { tour: 0.3, recul: 0.35, h: 6.2, toile: [9, 5.5] as const };
-/** Hauteur des deux caissons empilés d'une enceinte (m). */
-export const ENCEINTE_H = 2.22;
+export const PORTIQUE = { tour: 0.3, recul: 0.35, h: 6.2, toile: [9, 5.5] as const,
+  // six projecteurs sous la poutre : écart des deux extrêmes aux bords du plateau, avancée devant l'axe des tours, hauteur de leur axe sous la poutre
+  lyres: 6, lyreMarge: 1.2, lyreAvance: 0.25, lyreBas: 0.55 };
+/** Abscisse du projecteur `k` (0 à `PORTIQUE.lyres` − 1). */
+export const lyreX = (k: number) => STAGE.x - STAGE.hw + PORTIQUE.lyreMarge + k * (2 * STAGE.hw - 2 * PORTIQUE.lyreMarge) / (PORTIQUE.lyres - 1);
+/** Enceinte : deux caissons de `caisson` m de haut, le second posé à `pas` m du sol ; `ENCEINTE_H` : hauteur de la pile (m). */
+export const ENCEINTE = { caisson: 1.1, pas: 1.12 }, ENCEINTE_H = ENCEINTE.pas + ENCEINTE.caisson;
 export interface OmbreScene { nom: 'toile' | 'tour' | 'poutre' | 'projecteur' | 'enceinte'; couv: number; pts: [number, number][] }
 /**
  * Ombres portées au sol par ce qui dépasse du plateau (T118 : B98, B228), pour un soleil qui déplace l'ombre d'un point de
@@ -46,7 +50,7 @@ export function ombresScene(dx: number, dy: number, k: number): OmbreScene[] {
   leve('toile', S.x - tl / 2, S.x + tl / 2, ty, S.z, S.z + th + 0.06, 1, 0.1);
   for (const cx of [x0 + 0.3, x1 - 0.3]) mat('tour', cx, ty, S.z, haut, PORTIQUE.tour * (Math.abs(dx) + Math.abs(dy)) / 2, 0.5);
   leve('poutre', x0 + 0.15, x1 - 0.15, ty, haut - 0.3, haut, 0.5, PORTIQUE.tour);
-  for (let i = 0; i < 6; i++) { const x = x0 + 1.2 + i * (2 * S.hw - 2.4) / 5; leve('projecteur', x - 0.13, x + 0.13, ty + 0.25, haut - 0.72, haut - 0.3, 1, 0.3); }
+  for (let i = 0; i < PORTIQUE.lyres; i++) { const x = lyreX(i); leve('projecteur', x - 0.13, x + 0.13, ty + PORTIQUE.lyreAvance, haut - PORTIQUE.lyreBas - 0.17, haut - PORTIQUE.lyreBas + 0.25, 1, 0.3); }
   for (const [sx, sy, hw, hh] of SPEAKERS) boite('enceinte', sx, sy, hw, hh, ENCEINTE_H);
   return out;
 }
