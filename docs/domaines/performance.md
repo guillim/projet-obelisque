@@ -43,6 +43,8 @@ First baseline (owner's report, 23 Dec, build 1f921fd; artifact page in the Clau
 
 Last 29 s of play: 60 fps mean, worst frame 24 ms. Load: ready 4.6 s after the page was read at 2.3 s, warm-up 0.3 s. Calibration before the fix: `x0.75 en 1064 ms ; essais 2:29.9 0.75:30.2 2:29.2`, x2 only reached at 12.7 s and photos at 16.6 s.
 
+Build a0bf49d, same evening (far trees as alpha-tested pictures, T141; night lots; cube): "It is smooth" (owner, on his game, no report pasted). The next report gives the figures, and says whether the sharp start of T140 holds.
+
 ## Files
 
 - `finesse.ts` (pixel-ratio guard: calibration and in-play decisions, pure)
