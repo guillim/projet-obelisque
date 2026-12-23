@@ -1,7 +1,7 @@
 // T100 : cheveux et oreilles des personnes du paquet, sans navigateur, contre le paquet livré.
 // 1. Mèches découpées : leurs normales suivent une boule autour de la tête (pack.py, BOULE). Avant, chaque carte avait la sienne
 //    (h3 : cosinus moyen 0,52 avec la direction qui part du centre de la tête) et la chevelure se lisait en éclats.
-// 2. Nuanceur : l'envers d'une carte ne retourne plus la normale, et le plafond de la teinte des cheveux porte sur le gain,
+// 2. Nuanceur : l'envers d'une carte ne retourne plus la normale, reflet et liseré s'éteignent quand elle tourne le dos, et le plafond de la teinte des cheveux porte sur le gain,
 //    pas sur chaque canal (un reflet garde sa teinte), dans les trois endroits qui teintent des cheveux.
 // 3. Le paquet livré, pack.py et le lecteur portent la même version.
 // Le partage peau / cheveux de la carte de tête (oreilles) est tenu par pack.py lui-même : il refuse d'écrire un modèle dont
@@ -46,6 +46,12 @@ describe('T100 — cheveux et oreilles des personnes du paquet', () => {
     expect(sh.fragmentShader).not.toContain('normal *= faceDirection;');
     expect(sh.fragmentShader).not.toContain('#include <normal_fragment_begin>');
     expect(sh.fragmentShader).toContain('vec3 normal = normalize( vNormal );');
+    // reflet et liseré s'éteignent quand la normale d'une mèche tourne le dos à la caméra (matériau à deux faces seulement : le
+    // corps garde les siens) ; sans cela l'avant du chignon de f1 portait un aplat pâle à contre-jour
+    const f1 = sh.fragmentShader.replace(/\s+/g, ' ');
+    expect(f1).toContain('#ifdef DOUBLE_SIDED gFace = saturate( 1.0 + 4.0 * dot( normal, normalize( vViewPosition ) ) ); material.specularColor *= gFace; material.specularF90 *= gFace; #endif');
+    expect(f1).toContain('#ifdef DOUBLE_SIDED bord *= gFace; #endif');
+    expect(f1.indexOf('gFace = saturate(')).toBeLessThan(f1.indexOf('bord *= gFace;'));
     const plafond = (v: string) => `${v}.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( ${v}.r, ${v}.g ), max( ${v}.b, 0.05 ) ) )`;
     expect(sh.fragmentShader).toContain(plafond('vChev'));
     const f = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
