@@ -2,6 +2,7 @@
 // Un choc est dosé par sa vitesse de rapprochement (léger, moyen) ; la boule de feu, le souffle, la suie et le grand bruit
 // n'arrivent que lorsqu'une voiture devient une épave (T67).
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
+import { FOULE_REDUITE } from '../finesse';
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
 import { aloft } from '@shared/balloon';
 import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, ROULE, union, visible, VOITURE } from '@shared/dommages';
@@ -275,7 +276,7 @@ export function renderExplosions(): void {
   // Épave : noire, en feu (moteur et, plus petit, vitres avant : les foyers de son modèle), fumée jusqu'à son remplacement ; à un choc de l'épave, un filet de
   // fumée prévient. La garde de fluidité, à son dernier cran, réduit de moitié les particules des épaves.
   const me = mode === 'car' ? cars[driving].s : walker;
-  boomFx.sobre(crowdShown <= 12);
+  boomFx.sobre(crowdShown <= FOULE_REDUITE);
   for (const [i, e] of degats) {
     const hs = e.n >= IMPACTS_HS, p = pos(i); if (!p) continue;
     fleet.degats(i, visible(e.m, hs)); if (!hs) roules(i, e.m, p);
