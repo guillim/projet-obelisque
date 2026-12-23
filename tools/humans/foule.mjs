@@ -1,7 +1,7 @@
 // Corps des foules (T78), appelé par foule.py depuis client/ (meshoptimizer y est installé) : node ../tools/humans/foule.mjs <entrée.json>
 // Par modèle du paquet des personnes proches retenu pour la foule : sommets soudés par position, trois niveaux simplifiés
 // (premiers rangs par régions : tête, pieds, mains, reste, coutures bloquées, comme depuis T39 ; milieu et fond d'un seul bloc),
-// puis une classe par triangle (reste, haut, bas, cheveux, peau), une couleur par sommet et, depuis T90, les UV de l'atlas du modèle
+// puis une classe par triangle (reste, haut, bas, cheveux, peau), une couleur par sommet et, depuis T91, les UV de l'atlas du modèle
 // (un sommet de plus par couture de texture), relevés sur les triangles d'origine
 // les plus proches : aucune texture, la teinte par personne se fait dans le nuanceur de sommets. Un sommet à la frontière de deux
 // classes est dédoublé (bord de manche, ourlet et encolure nets). Écrit client/src/crowd-data.ts (bloc compact de tools/blob.py).
@@ -48,7 +48,7 @@ function paume(pos, bi, bw, os, c) {
   return v.map(x => +x.toFixed(5));
 }
 
-// T90 : point d'un triangle le plus proche de p (Ericson) : [distance au carré, poids des trois sommets]
+// T91 : point d'un triangle le plus proche de p (Ericson) : [distance au carré, poids des trois sommets]
 function ptTri(p, a, b, c) {
   const sub = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
   const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), bp = sub(p, b), cp = sub(p, c);
@@ -89,7 +89,7 @@ for (const m of E) {
     if (!carte0[j] && v.every(x => dom[x] === HEAD)) { for (let k = 0; k < 3; k++) centreTete[k] += t.g[k]; nT++; }
   }
   centreTete = centreTete.map(x => x / nT);
-  // T90, coordonnées de texture : le paquet dédouble ses sommets aux coutures, donc une « île » de l'atlas est un ensemble de
+  // T91, coordonnées de texture : le paquet dédouble ses sommets aux coutures, donc une « île » de l'atlas est un ensemble de
   // triangles reliés par leurs sommets d'origine. Chaque triangle simplifié est rangé dans une île (celle que partagent ses trois
   // sommets, à défaut celle des triangles d'origine qu'il remplace) et y prend ses UV ; un sommet qui n'est pas dans cette île (le
   // triangle enjambe une couture) prend les UV du point de l'île le plus proche de lui : la texture s'étire un peu, sans jamais
@@ -99,16 +99,43 @@ for (const m of E) {
   const cand = new Map(), iles = new Map(), SANS = [65535, 65535], q12 = x => Math.min(4095, Math.max(0, Math.round(x * 4095))); let etires = 0;
   for (const t of T) if (t.tex) { t.isl = racine(t.o[0]); let l = iles.get(t.isl); if (!l) iles.set(t.isl, l = []); l.push(t);
     t.v.forEach((w, q) => { let c = cand.get(w); if (!c) cand.set(w, c = new Map()); c.set(t.isl, t.o[q]); }); }
-  const uvDe = (vs, ar, g) => {
+  // T91 : densité de texture du modèle (longueur en UV par mètre, 95e centile des arêtes d'origine ; v compte 1,5 fois, l'atlas
+  // est plus haut que large). Un triangle ramené au bord d'une île dont une arête dépasse 2,5 fois cette densité part trop loin
+  // dans l'atlas (quelques-uns par maillage) : il reste sans texture, en couleur par sommet.
+  const uvLong = (a, b) => Math.hypot((a[0] - b[0]) / 4095, (a[1] - b[1]) / 4095 * 1.5), dens = [];
+  for (const t of T) if (t.tex) for (let q = 0; q < 3; q++) { const i = t.o[q], j = t.o[(q + 1) % 3], l = Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
+    if (l > 1e-4) dens.push(Math.hypot(uv0[i * 2] - uv0[j * 2], (uv0[i * 2 + 1] - uv0[j * 2 + 1]) * 1.5) / l); }
+  dens.sort((a, b) => a - b); const densHaut = dens[Math.floor(dens.length * 0.95)]; let ecartes = 0;
+  // T91 : couverture de l'atlas par île (grille 512 × 768, lue avec un pixel de marge). Les trois coins d'un triangle simplifié
+  // peuvent tenir dans la même île alors que le triangle, droit dans l'atlas, passe au-dessus d'une échancrure de cette île
+  // (emmanchure, entrejambe) : il lirait le fond de l'atlas. C'était la bande sombre vue sur le flanc d'un homme au bras levé
+  // (premier essai). Un triangle dont moins de 85 % des points intérieurs tombent sur son île reste sans texture.
+  const GW = 512, GH = 768, grille = new Int32Array(GW * GH).fill(-1); let trous = 0;
+  for (const t of T) if (t.tex) { const P = t.o.map(i => [uv0[i * 2] * GW, uv0[i * 2 + 1] * GH]), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+    const d = (P[1][1] - P[2][1]) * (P[0][0] - P[2][0]) + (P[2][0] - P[1][0]) * (P[0][1] - P[2][1]); if (Math.abs(d) < 1e-9) continue;
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(GH - 1, Math.ceil(Math.max(...ys))); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(GW - 1, Math.ceil(Math.max(...xs))); x++) {
+      const a = ((P[1][1] - P[2][1]) * (x + 0.5 - P[2][0]) + (P[2][0] - P[1][0]) * (y + 0.5 - P[2][1])) / d, b = ((P[2][1] - P[0][1]) * (x + 0.5 - P[2][0]) + (P[0][0] - P[2][0]) * (y + 0.5 - P[2][1])) / d;
+      if (a >= -0.02 && b >= -0.02 && a + b <= 1.02) grille[y * GW + x] = t.isl; } }
+  const dansIle = (u, v, isl) => { const x = Math.floor(u * GW), y = Math.floor(v * GH);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < GW && yy < GH && grille[yy * GW + xx] === isl) return true; }
+    return false; };
+  const couvert = (uv, isl) => { let n = 0, k = 0;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6 - i; j++) { const a = (i + 1 / 3) / 6, b = (j + 1 / 3) / 6, c = 1 - a - b; k++; if (dansIle((a * uv[0][0] + b * uv[1][0] + c * uv[2][0]) / 4095, (a * uv[0][1] + b * uv[1][1] + c * uv[2][1]) / 4095, isl)) n++; }
+    return n / k; };
+  const uvDe = (vs, ar, g) => { const r = uvBrut(vs, ar, g); if (!r) return undefined; if (couvert(r.uv, r.isl) < 0.85) { trous++; return undefined; } if (r.exact) return r.uv;
+    for (let q = 0; q < 3; q++) { const a = at(vs[q]), b = at(vs[(q + 1) % 3]); if (uvLong(r.uv[q], r.uv[(q + 1) % 3]) > 2.5 * densHaut * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) + 0.005) { ecartes++; return undefined; } }
+    return r.uv; };
+  const uvBrut = (vs, ar, g) => {
     let avec = 0, isl = -1, best = -1; for (const [k, a] of ar) if (k >= 0) avec += a;
     if ((ar.get(-1) ?? 0) > avec) return undefined;
     if (!ar.size) { let bd = 1e9, o1 = null; for (const o of T) { const d = Math.hypot(o.g[0] - g[0], o.g[1] - g[1], o.g[2] - g[2]); if (d < bd) { bd = d; o1 = o; } } if (!o1.tex) return undefined; ar = new Map([[o1.isl, 1]]); }
     for (const k of (cand.get(vs[0]) ?? new Map()).keys()) if (cand.get(vs[1])?.has(k) && cand.get(vs[2])?.has(k)) { const a = ar.get(k) ?? 0; if (a > best) { best = a; isl = k; } }
     if (isl < 0) for (const [k, a] of ar) if (k >= 0 && a > best) { best = a; isl = k; }
-    return vs.map(w => { const i = cand.get(w)?.get(isl); if (i !== undefined) return [q12(uv0[i * 2]), q12(uv0[i * 2 + 1])];
-      let bd = 1e9, o1 = null, q1 = null; const p = at(w); etires++;
+    let exact = true;
+    return { isl, uv: vs.map(w => { const i = cand.get(w)?.get(isl); if (i !== undefined) return [q12(uv0[i * 2]), q12(uv0[i * 2 + 1])];
+      let bd = 1e9, o1 = null, q1 = null; const p = at(w); etires++; exact = false;
       for (const o of iles.get(isl)) { const q = ptTri(p, at(o.v[0]), at(o.v[1]), at(o.v[2])); if (q[0] < bd) { bd = q[0]; o1 = o; q1 = q; } }
-      return [0, 1].map(c => q12(q1[1] * uv0[o1.o[0] * 2 + c] + q1[2] * uv0[o1.o[1] * 2 + c] + q1[3] * uv0[o1.o[2] * 2 + c])); });
+      return [0, 1].map(c => q12(q1[1] * uv0[o1.o[0] * 2 + c] + q1[2] * uv0[o1.o[1] * 2 + c] + q1[3] * uv0[o1.o[2] * 2 + c])); }), get exact() { return exact; } };
   };
   // Haut du tronc (B166) : une pièce du modèle qui n'est dans aucun masque (triangle sombre sur la poitrine de f2, t-shirt sous la
   // veste de h3) ou la peau d'un décolleté carré se lisaient, sans texture, comme une tache ou un torse nu : tout triangle dont les
@@ -192,14 +219,14 @@ for (const m of E) {
   const J = m.joints, hex = s => s === null ? -1 : parseInt(s, 16);
   modeles.push({ nom: m.nom, rang: m.rang, repli: m.repli, joints: J.map(j => j.map(x => +x.toFixed(5))), paumes: [BONES.indexOf('hand_l'), BONES.indexOf('hand_r')].map(b => paume(pos, bi, bw, b, J[b])),
     lum: m.lum.map(x => +x.toFixed(5)), haut: srgb(h[0] / h[3]) << 16 | srgb(h[1] / h[3]) << 8 | srgb(h[2] / h[3]), variantes: m.variantes.map(([c, g]) => [hex(c), g]), niveaux: niveaux.map(({ nv, ni }) => ({ nv, ni })) });
-  console.log(m.nom, 'sommets étirés au bord des îles', etires, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés, ${n.coutures} de couture) [${n.parClasse}]`).join(' ; '));
+  console.log(m.nom, 'coins ramenés au bord d’une île', etires, 'triangles écartés (arête trop longue dans l’atlas)', ecartes, 'au-dessus d’une échancrure', trous, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés, ${n.coutures} de couture) [${n.parClasse}]`).join(' ; '));
 }
 // Bloc compact (tools/blob.py, décodé par client/src/blob.ts) : segments [début, nombre, bits, composantes, delta, référence]
 const segs = [], donnees = []; let taille = 0;
 const pose = (a, bits, k, delta) => { if (bits === 16 && taille % 2) taille++; const o = taille; segs.push([o, a.length, bits, k, delta, -1]); donnees.push(a); taille += a.byteLength; return o; };
 modeles.forEach((m, s) => m.niveaux.forEach((n, t) => { const q = s * 3 + t; n.p = pose(P16[q], 16, 3, 1); n.i = pose(I16[q], 16, 1, 1); }));
 modeles.forEach((m, s) => m.niveaux.forEach((n, t) => { const q = s * 3 + t; n.b = pose(B8[q], 8, 2, 0); n.w = pose(W8[q], 8, 1, 0); n.c = pose(C8[q], 8, 3, 1); n.k = pose(K8[q], 8, 1, 0); }));
-// T90 : UV de l'atlas du modèle sur 12 bits (65535 : triangle sans texture)
+// T91 : UV de l'atlas du modèle sur 12 bits (65535 : triangle sans texture)
 modeles.forEach((m, s) => m.niveaux.forEach((n, t) => { n.u = pose(U16[s * 3 + t], 16, 2, 1); }));
 const brut = new Uint8Array(taille);
 segs.forEach(([o, n, bits, k, delta], q) => { const a = donnees[q], m = n / k, mask = bits === 16 ? 0xffff : 0xff, moitie = bits === 16 ? 0x8000 : 0x80;

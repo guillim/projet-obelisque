@@ -113,15 +113,16 @@ export function matFondu<T extends THREE.Material>(mat: T): T {
 // la classe du sommet : reste, haut, bas, cheveux, peau), l'éclairage (ciel, sol, soleil de la scène, sans reflet) et l'ombre cuite
 // de la place (une lecture de texture par sommet, B156). Aucune ombre portée, aucune transparence, aucune lecture de texture par pixel.
 // lum : luminances moyennes du haut, du bas et des cheveux du modèle.
-// T90 (essai) : une fois le modèle du paquet des personnes proches posé, le corps de foule lit par pixel l'atlas de couleur et la
+// T91 : une fois le modèle du paquet des personnes proches posé, le corps de foule lit par pixel l'atlas de couleur et la
 // carte des masques de ce modèle, déjà sur le GPU (texturerFoule), avec la règle de teinte de proches.ts : tissu, visage, peau et
-// cheveux peints sont ceux du personnage complet. Même programme avant et après (uTex), deux lectures de texture par pixel après ;
+// cheveux peints sont ceux du personnage complet. Même programme avant et après (uTex : part de la texture, de 0 à 1), deux lectures de texture par pixel après ;
 // sans le paquet, ou sur un triangle sans UV (mèches, coque de cheveux), la couleur par sommet d'avant.
 const VIDE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); VIDE.needsUpdate = true;
 const GAINS = 'const float GAIN_HAUT = 0.22, GAIN_PEAU = 0.22, GAIN_CHEV = 0.15;';
-/** Donne à un matériau de foule l'atlas de couleur et la carte des masques de son modèle (paquet posé). */
-export function texturerFoule(m: THREE.Material, c: THREE.Texture, r: THREE.Texture): void {
-  const u = m.userData.cartes as Record<'uCarte' | 'uMasque' | 'uTex', THREE.IUniform>; u.uCarte.value = c; u.uMasque.value = r; u.uTex.value = 1;
+/** Donne à un matériau de foule l'atlas de couleur et la carte des masques de son modèle (paquet posé) ; k de 0 à 1 : part de la
+ *  texture dans la couleur (fondu d'arrivée quand le modèle se pose en vue, rendu.ts). */
+export function texturerFoule(m: THREE.Material, c: THREE.Texture, r: THREE.Texture, k: number): void {
+  const u = m.userData.cartes as Record<'uCarte' | 'uMasque' | 'uTex', THREE.IUniform>; u.uCarte.value = c; u.uMasque.value = r; u.uTex.value = k;
 }
 export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.Scene): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial();
@@ -168,12 +169,12 @@ void main() {
 	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv;`);
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
-    // T90 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
+    // T91 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
     // sans UV (vUvF.x < 0) garde la couleur par sommet par le mélange final
     sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; const vec3 ENV_REFLET = vec3( 0.0055, 0.011, 0.0185 ); ${GAINS}
 varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `vec3 albF = abs( vK - vKF ) < 0.01 ? vAlb : vAlbF;
-	if ( uTex > 0.5 ) {
+	if ( uTex > 0.0 ) {
 		vec3 tx = texture2D( uCarte, vUvF ).rgb; vec4 mq = texture2D( uMasque, vUvF );
 		float lumT = dot( tx, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4, tete = step( 0.66668, vUvF.y ), mh = mq.r * ( 1.0 - tete ), mc = mq.r * tete;
 		tx = mix( tx, min( pow( lumT * uTissu.x, uTissu.y ) * vShirtF, vec3( 0.94 ) ), mh * step( 0.0, vShirtF.r ) );
@@ -181,10 +182,10 @@ varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK;
 		tx = mix( tx, min( pow( lumT * uTissu.z, uTissu.w ) * vBasF, vec3( 0.94 ) ), mq.a * step( 0.0, vBasF.r ) );
 		tx = mix( tx, vec3( dot( tx, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * mq.b ); tx.r *= 1.0 - 0.05 * mq.b; tx *= mix( 1.0, vChevF.a, mq.b );
 		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * mc + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
-		albF = mix( albF, tx, step( 0.0, vUvF.x ) );
+		albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );
 	}
 	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;`);
-    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) );') || !sh.vertexShader.includes('vUvF = aUv;')) throw new Error('people : nuanceur de la foule');
+    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => 'foule';
   return m;

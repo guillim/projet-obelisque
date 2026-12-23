@@ -40,7 +40,7 @@ export function geometriesFoule(): THREE.BufferGeometry[][] {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     g.setAttribute('aOs', new THREE.BufferAttribute(new Uint8Array(bin, n.b, n.nv * 2), 2)); g.setAttribute('aPoids', new THREE.BufferAttribute(new Uint8Array(bin, n.w, n.nv), 1, true));
     g.setAttribute('aCouleur', new THREE.BufferAttribute(new Uint8Array(bin, n.c, n.nv * 3), 3, true)); g.setAttribute('aClasse', new THREE.BufferAttribute(new Uint8Array(bin, n.k, n.nv), 1));
-    // T90 : UV de l'atlas du modèle (12 bits ; 65535 : triangle sans texture, mèches et coque de cheveux, rendu -1)
+    // T91 : UV de l'atlas du modèle (12 bits ; 65535 : triangle sans texture, mèches et coque de cheveux, rendu -1)
     g.setAttribute('aUv', new THREE.BufferAttribute(Float32Array.from(new Uint16Array(bin, n.u, n.nv * 2), x => x === 65535 ? -1 : x / 4095), 2));
     g.setIndex(new THREE.BufferAttribute(ix, 1));
     return g;

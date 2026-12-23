@@ -3,7 +3,7 @@
 les cheveux, la peau et les vêtements des modèles du paquet des personnes proches (Microsoft Rocketbox, licence MIT,
 proches/LICENCE-Rocketbox-MIT.md). On repart des fichiers livrés du paquet (client/public/tex/p<V>-<nom>-geo.txt et ses atlas),
 donc ni Blender ni les fichiers d'origine ne sont nécessaires ici : ce script décode la géométrie et les atlas, relève par
-triangle la couleur et la classe (haut, bas, cheveux, peau, reste), transmet les UV des atlas (T90), puis foule.mjs simplifie et écrit client/src/crowd-data.ts.
+triangle la couleur et la classe (haut, bas, cheveux, peau, reste), transmet les UV des atlas (T91), puis foule.mjs simplifie et écrit client/src/crowd-data.ts.
 
 Usage (depuis la racine du dépôt ; pip install astc-encoder-py numpy ; npm ci dans client/) :
   python3 tools/humans/foule.py [--version p1]
