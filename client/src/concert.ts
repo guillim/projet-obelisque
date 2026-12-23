@@ -122,9 +122,9 @@ const TETE_MICRO = 0.05;
 // les plus proches d'abord, quand son modèle du paquet est en place (même modèle, même tenue, même taille, même maintien, même
 // endroit de la foulée : sans le paquet, le corps de repli serait une autre personne). Il la garde PRES_GARDE m plus loin et tant
 // qu'une sphère de VU_GARDE m autour de son buste touche le champ ; places toutes prises, le plus éloigné cède la sienne à qui est
-// plus près de PRES_ECHANGE m au moins ; les marcheurs passent avant les gens arrêtés, la foule d'ambiance avant le concert. Ces personnes restent au troisième niveau
+// plus près de PRES_ECHANGE m au moins ; le plus proche d'abord, un marcheur comptant comme MARCHEUR_AVANCE m plus près au-delà de PRES_SUR m. Ces personnes restent au troisième niveau
 // du paquet (Pose.loin : ni relief ni ombre portée) ; seuls NEAR_CONCERT spectateurs peuvent prendre le niveau proche.
-const PRES_D = 10.5, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, NEAR_CONCERT = 2;
+const PRES_D = 10.5, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, PRES_SUR = 6, MARCHEUR_AVANCE = 3, NEAR_CONCERT = 2;
 // Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
 const TIER_D = [9, 16];
 // Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b), et rien au-delà de AMB_FAR (à 46 m, une personne fait 14 pixels de haut sur l'iPhone ; 55 m avant la revue du 20 déc., règle 3b)
@@ -145,9 +145,11 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // vitesse d'un marcheur de la foule d'ambiance en marche (0 : arrêté, ou pas un marcheur)
   const marche = (i: number) => kind && kind[i] && crowd.loop[i] === 5 ? AMB_V : 0, frac = (v: number) => v - Math.floor(v);
   const pret = (i: number) => people.modelePret(FOULE[crowd.pf[i]].rang);
-  // ordre des places : les marcheurs de la foule d'ambiance d'abord (ils bougent, l'œil les suit ; jamais moins de marcheurs que de gens
-  // arrêtés tant qu'il en reste à servir), puis ses gens arrêtés, puis le concert ; dans chaque rang, le plus proche d'abord
-  const rg = (i: number) => dist[i] + (i < n0 ? 200 : kind && kind[i] ? 0 : 100);
+  // ordre des places : le plus proche de la caméra d'abord, foule d'ambiance et concert ensemble ; un marcheur (il bouge, l'œil le
+  // suit) compte comme MARCHEUR_AVANCE m plus près qu'il n'est, sans jamais compter plus près que PRES_SUR m : sous PRES_SUR m
+  // seule la vraie distance joue, et personne n'y cède sa place à quelqu'un de plus loin (revue du 23 déc. : avec « les marcheurs
+  // d'abord », une personne arrêtée à 3,7 m reprenait son corps de foule pour un marcheur à 10 m)
+  const rg = (i: number) => dist[i] - (marche(i) ? Math.min(MARCHEUR_AVANCE, Math.max(0, dist[i] - PRES_SUR)) : 0);
   // dph : décalage de la foulée du corps de foule d'un marcheur, repris du personnage complet quand il rend sa place (son pas à lui
   // suit la longueur de pas de son modèle, celui de la simulation une longueur commune)
   const cand = new Int16Array(nNear), plein = new Uint8Array(nNear), dph = new Float32Array(crowd.n);
@@ -184,6 +186,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         if (k < 0) {
           // plus de place : le plus éloigné des occupants la cède à qui est plus près de PRES_ECHANGE m au moins
           let df = rg(i) + PRES_ECHANGE; for (let j = 0; j < nNear; j++) if (rg(near[j]) > df) { df = rg(near[j]); k = j; }
+          // sous PRES_SUR m, on prend aussi la place de qui est plus loin de PRES_ECHANGE m en vraie distance, marcheur ou non
+          if (k < 0 && dist[i] < PRES_SUR) { let dd = dist[i] + PRES_ECHANGE; for (let j = 0; j < nNear; j++) if (dist[near[j]] > dd) { dd = dist[near[j]]; k = j; } }
           if (k < 0) break;
           lacher(k);
         }

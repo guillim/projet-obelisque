@@ -57,24 +57,27 @@ const ROUTE = [[30, -44], [56, -50], [70, -58], [62, -62], [50, -40], [45, -8], 
 await p.evaluate(([R, D, DC]) => { const g = window.__game, T = window.T, c = T.c; let k = 1, yaw = Math.atan2(R[1][1] - R[0][1], R[1][0] - R[0][0]);
   g.foot.speed = 3; g.setWalker({ x: R[0][0], y: R[0][1], h: yaw, vx: 0, vy: 0 }, yaw); T.pas(600);
   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' }));
-  const S = window.__A = { images: 0, amb: 0, ambMax: 0, ambHors: 0, conc10i: 0, conc10max: 0, marcheurs: 0, conc: 0, concMax: 0, horsRegle: 0, places: 0, placesMax: 0, doubles: 0, dist: 0, x0: g.walker.x, y0: g.walker.y };
+  const S = window.__A = { images: 0, amb: 0, ambMax: 0, ambHors: 0, ambMin: 99, amb6: 0, conc10i: 0, conc10max: 0, marcheurs: 0, conc: 0, concMax: 0, horsRegle: 0, places: 0, placesMax: 0, doubles: 0, dist: 0, x0: g.walker.x, y0: g.walker.y };
+  // rang du jeu (concert.ts) : la distance à la caméra, un marcheur comptant 3 m plus près au-delà de 6 m (jamais plus près que 6 m)
+  const rg = j => { const d = T.dc(j); return d - (T.marche(j) ? Math.min(3, Math.max(0, d - 6)) : 0); };
   window.__marche = n => { for (let s = 0; s < n; s++) {
     const w = g.walker, [tx, ty] = R[k]; if (Math.hypot(tx - w.x, ty - w.y) < 2 && k < R.length - 1) k++;
     let e = Math.atan2(R[k][1] - w.y, R[k][0] - w.x) - yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); yaw += Math.max(-0.04, Math.min(0.04, e));
     const ax = w.x, ay = w.y; g.setWalker({}, yaw); T.pas(1); S.dist += Math.hypot(w.x - ax, w.y - ay);
-    const pres = g.foule.pres(), occ = pres.filter(i => i >= 0), loin = Math.max(0, ...occ.filter(i => i < T.n0).map(T.dc)); S.images++; S.places += occ.length; S.placesMax = Math.max(S.placesMax, occ.length);
+    const pres = g.foule.pres(), occ = pres.filter(i => i >= 0), pire = Math.max(-9, ...occ.map(rg)), loinTous = Math.max(0, ...occ.map(T.dc)); S.images++; S.places += occ.length; S.placesMax = Math.max(S.placesMax, occ.length);
     if (new Set(occ).size !== occ.length || occ.some(i => c.out[i])) S.doubles++;
     let a = 0, q = 0, regle = true, horsA = false, n10 = 0;
     for (let i = 0; i < c.n; i++) { if (c.out[i] || occ.includes(i)) continue; const d = T.dc(i); if (d >= D || !T.vu(i)) continue;
       if (i < T.n0) { n10++; if (d >= DC) continue; }
-      if (i >= T.n0) { a++; if (c.amb.kind[i]) S.marcheurs++; const m = c.amb.kind[i] === 1, rivaux = occ.filter(j => (c.amb.kind[j] === 1) === m); if (pres.includes(-1) || occ.some(j => j < T.n0) || (m && rivaux.length < occ.length) || Math.max(0, ...rivaux.map(T.dc)) > d + 1.5 + 1e-3) horsA = true; } else { q++; if (pres.includes(-1) || loin > d + 1.5 + 1e-3) regle = false; } }
+      const hors = pres.includes(-1) || pire > rg(i) + 1.5 + 1e-3 || (d < 5.8 && loinTous > d + 1.5 + 1e-3);
+      if (i >= T.n0) { a++; if (c.amb.kind[i]) S.marcheurs++; S.ambMin = Math.min(S.ambMin, d); if (d < 6) S.amb6++; if (hors) horsA = true; } else { q++; if (hors) regle = false; } }
     if (n10) S.conc10i++; S.conc10max = Math.max(S.conc10max, n10); if (horsA) S.ambHors++; S.amb += a ? 1 : 0; S.ambMax = Math.max(S.ambMax, a); S.conc += q ? 1 : 0; S.concMax = Math.max(S.concMax, q); if (!regle) S.horsRegle++;
   } return S; }; }, [ROUTE, D, DC]);
 let A; for (let s = 0; s < 7; s++) A = await p.evaluate(() => window.__marche(600));
 await p.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' })));
 console.log(`marche : ${A.images} images, ${A.dist.toFixed(0)} m ; places de détail prises ${(A.places / A.images).toFixed(2)} en moyenne, ${A.placesMax} au plus ; concert en corps de foule sous ${D} m : ${A.conc10i} images, ${A.conc10max} au plus ; sous ${DC} m : ${A.conc} images, ${A.concMax} au plus`);
-check(`A1 marche de ${(A.images / 60).toFixed(0)} s : dans le champ à moins de ${D} m de la caméra, quelqu'un de la foule d'ambiance ne garde un corps de foule que si toutes les places sont tenues, pour un marcheur par des marcheurs plus proches, pour une personne arrêtée par des marcheurs ou des gens arrêtés plus proches (à 1,5 m près)`, A.images >= 3600 && A.dist > 150 && A.ambHors === 0, `${A.ambHors} image(s) hors règle ; places toutes prises : ${A.amb} image(s) sur ${A.images} avec un corps de foule d'ambiance, ${A.ambMax} au plus à la fois, dont marcheurs ${A.marcheurs} (cumul)`);
-check(`A2 concert : à moins de ${DC} m de la caméra, un spectateur ne garde son corps de foule que si toutes les places sont prises, par la foule d'ambiance ou par des spectateurs plus proches que lui (à 1,5 m près)`, A.horsRegle === 0 && A.placesMax >= 4, `${A.horsRegle} image(s) hors règle ; ${A.conc} image(s) avec des corps de foule du concert sous ${DC} m, ${A.concMax} au plus ; sous ${D} m : ${A.conc10i} image(s), ${A.conc10max} au plus`);
+check(`A1 marche de ${(A.images / 60).toFixed(0)} s : dans le champ à moins de ${D} m de la caméra, quelqu'un de la foule d'ambiance ne garde un corps de foule que si toutes les places sont tenues par des gens de meilleur rang (distance, un marcheur comptant 3 m plus près au-delà de 6 m ; à 1,5 m près), et sous 5,8 m par des gens réellement plus proches`, A.images >= 3600 && A.dist > 150 && A.ambHors === 0, `${A.ambHors} image(s) hors règle ; places toutes prises : ${A.amb} image(s) sur ${A.images} avec un corps de foule d'ambiance, ${A.ambMax} au plus à la fois, le plus proche à ${A.ambMin.toFixed(1)} m, ${A.amb6} fois sous 6 m, marcheurs ${A.marcheurs} (cumul)`);
+check(`A2 concert : à moins de ${DC} m de la caméra, un spectateur ne garde son corps de foule que si toutes les places sont tenues par des gens plus proches que lui (à 1,5 m près)`, A.horsRegle === 0 && A.placesMax >= 4, `${A.horsRegle} image(s) hors règle ; ${A.conc} image(s) avec des corps de foule du concert sous ${DC} m, ${A.concMax} au plus ; sous ${D} m : ${A.conc10i} image(s), ${A.conc10max} au plus`);
 check('A3 personne deux fois : places toutes différentes, aucune tenue par quelqu\'un sorti de la foule', A.doubles === 0, `${A.doubles} image(s)`); }
 
 // ---- B. Même personne avant et après : modèle, tenue (teintes, hâle, taille, carrure), pour des gens arrêtés et des marcheurs
@@ -195,6 +198,28 @@ if (VUES) { const q = await ouvrir(2);
     g.setWalker({ x: T.x(i) + ux * 6.6 - uy * 1.2, y: T.y(i) + uy * 6.6 + ux * 1.2, h: yaw, vx: 0, vy: 0 }, yaw); T.pas(2); return i; });
   for (let n = 0; n < 12; n++) {
     const s = await q.evaluate(i => { const T = window.T; T.pas(12); return `${T.dc(i).toFixed(1)}m-${T.place(i) >= 0 ? 'complet' : 'foule'}`; }, i); await cap(q, `passage-${String(n).padStart(2, '0')}-${s}`); }
+  await q.close(); }
+// ---- H, I. Scène de la revue du 23 déc. (page neuve) : un groupe arrêté à moins de 5 m de la caméra pendant que des marcheurs passent à 7 – 12 m
+{ const q = await ouvrir();
+  const H = await q.evaluate(() => { const g = window.__game, T = window.T, c = T.c, D6 = 5.8, E = 1.5;
+    g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); T.pas(3600, false); g.setWalker({ x: 24, y: -60, h: 3.927, vx: 0, vy: 0 }, 3.927);
+    let sans = 0, perdu = 0, n6 = 0, avant = new Set(); const ex = [];
+    // ombres au sol : où commence la tache de chaque marcheur proche (personnage complet ou corps de foule), et sa tuile
+    const ombres = [], lireOmbres = img => { const sh = g.scene.getObjectByName('ombres-personnes'), a = sh.instanceMatrix.array, tu = sh.geometry.getAttribute('aTuile').array;
+      for (let i = T.n0; i < c.n; i++) { if (!T.marche(i) || T.dc(i) > 16 || !T.vu(i)) continue; let best = null;
+        for (let k = 0; k < sh.count; k++) { const L = Math.hypot(a[k * 16], a[k * 16 + 2]), ux = a[k * 16] / L, uz = a[k * 16 + 2] / L, x0 = a[k * 16 + 12] - ux * L / 2, z0 = a[k * 16 + 14] - uz * L / 2, e = Math.hypot(x0 - T.x(i), z0 + T.y(i));
+          if (!best || e < best.e) best = { img, i, complet: T.place(i) >= 0, e: +e.toFixed(2), tuile: tu[k], long: +L.toFixed(2) }; }
+        if (best) ombres.push(best); } };
+    for (let k = 0; k < 240; k++) { T.pas(1); const pr = g.foule.pres(), occ = pr.filter(i => i >= 0), pres = new Set(); let n = 0;
+      for (let i = 0; i < c.n; i++) { if (c.out[i] || T.dc(i) >= D6 || !T.vu(i)) continue; n++; const d = T.dc(i);
+        if (occ.includes(i)) { pres.add(i); continue; }
+        if (avant.has(i)) { perdu++; if (ex.length < 3) ex.push(`image ${k} : ${i} à ${d.toFixed(1)} m perd sa place`); }
+        const loin = occ.filter(j => T.dc(j) > d + E + 1e-3);
+        if (pr.includes(-1) || loin.length) { sans++; if (ex.length < 3) ex.push(`image ${k} : ${i} à ${d.toFixed(1)} m en corps de foule, place tenue à ${loin.map(j => T.dc(j).toFixed(1)).join(', ')} m`); } }
+      n6 = Math.max(n6, n); avant = pres; if (k === 60 || k === 239) lireOmbres(k); }
+    return { sans, perdu, n6, ex, ombres }; });
+  check('H scène de la revue (groupe arrêté à moins de 5 m, marcheurs à 7 – 12 m, 240 images) : personne dans le champ à moins de 5,8 m ne garde un corps de foule quand une place est libre ou tenue par quelqu\'un de plus loin de 1,5 m, et personne n\'y perd sa place', H.n6 >= 3 && H.sans === 0 && H.perdu === 0, `${H.n6} personne(s) sous 5,8 m au plus ; ${H.sans} image(s)·personne(s) sans place, ${H.perdu} place(s) perdue(s) ${H.ex.join(' ; ')}`);
+  check('I ombre au sol des marcheurs proches, en personnage complet ou en corps de foule : la silhouette couchée (tuile 4), qui commence à moins de 15 cm des pieds', H.ombres.length >= 2 && H.ombres.some(o => o.complet) && H.ombres.every(o => o.tuile === 4 && o.e <= 0.15), JSON.stringify(H.ombres));
   await q.close(); }
 check('aucune erreur de page', errs.length === 0, errs.join(' | '));
 console.log(ko ? `${ko} contrôle(s) en échec` : 'T83 : tout est bon');

@@ -89,11 +89,11 @@ check('voiture proche : un contact sous la caisse et pas de tache portée tant q
 check('chaque voiture affichée a son contact (une tuile de caisse par voiture, au plus une tache portée)', v1off.filter(o => o.t === 2).length === v1off.filter(o => o.t === 0).length && v1.filter(o => o.t === 2).length === v1off.filter(o => o.t === 2).length && v1.filter(o => o.t === 2).length >= 1, `${v1.filter(o => o.t === 2).length} contact(s), ${v1off.filter(o => o.t === 0).length} tache(s) portée(s) sans ombre dynamique`);
 await pose(-30, 60); const v2 = await taches('ombres-voitures', false);
 check('le contact suit la voiture déplacée (aucun reste à l\'ancienne place)', autour(v2, 2, -30, 60, 0.6) === 1 && autour(v2, 2, 40, -20, 3) === 0);
-// 6. personnes : contact doux sous les pieds du joueur avec l'ombre dynamique, tache portée sans elle
+// 6. personnes : contact doux sous les pieds du joueur avec l'ombre dynamique, tache portée sans elle (tuile 4 depuis T83 : la silhouette couchée, à la place de l'ellipse)
 const moi = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y })), p1 = await taches('ombres-personnes', false), p2 = await taches('ombres-personnes', true);
-const aMoi = l => l.filter(o => Math.hypot(o.x - moi.x, o.y - moi.y) < 0.2 || (o.t === 0 && Math.hypot(o.x - moi.x, o.y - moi.y) < 2.2));
+const aMoi = l => l.filter(o => Math.hypot(o.x - moi.x, o.y - moi.y) < 0.2 || (o.t === 4 && Math.hypot(o.x - moi.x, o.y - moi.y) < 2.2));
 check('joueur : disque de contact doux sous les pieds (0,6 à 0,8 m), tache portée allongée quand l\'ombre dynamique est coupée',
-  aMoi(p1).length === 1 && aMoi(p1)[0].t === 1 && aMoi(p1)[0].l > 0.6 && aMoi(p1)[0].l < 0.8 && aMoi(p2).length === 1 && aMoi(p2)[0].t === 0 && aMoi(p2)[0].l > 2.5, JSON.stringify([aMoi(p1), aMoi(p2)]).slice(0, 160));
+  aMoi(p1).length === 1 && aMoi(p1)[0].t === 1 && aMoi(p1)[0].l > 0.6 && aMoi(p1)[0].l < 0.8 && aMoi(p2).length === 1 && aMoi(p2)[0].t === 4 && aMoi(p2)[0].l > 2.5, JSON.stringify([aMoi(p1), aMoi(p2)]).slice(0, 160));
 console.log(JSON.stringify(budget), errs.length ? errs : 'sans erreur', bad ? `${bad} contrôle(s) en échec` : '11 contrôles ok');
 await b.close();
 if (errs.length || bad) process.exit(1);

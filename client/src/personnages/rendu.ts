@@ -10,7 +10,7 @@ import { ANIM } from '../anim-data';
 import { FAR_LOD, FAR_BIN } from '../far-data';
 import { unpackBlob } from '../blob';
 import { OMBRE_CENTRE, SH } from '../soleil';
-import { TACHE, taches } from '../contact';
+import { CORPS_MARGE, TACHE, taches } from '../contact';
 import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { PANTALONS, HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
@@ -513,8 +513,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         // contact doux sous les pieds (T45 : disque estompé, plus large et plus sombre au centre que l'ancienne ellipse franche) ; les autres une tache allongée à l'opposé du soleil, de leur hauteur × l'allongement des ombres
         // (plus courte couchés, décalée quand ils sont en l'air sous un ballon).
         if (lvl === 0 && OMBRE_CENTRE.on) { const e = 1 / (1 + lf[i] * 0.06); M.makeRotationY(ph_[i]).scale(V3.set(0.74 * e, 1, 0.62 * e)); M.setPosition(px[i], gy[i], pz[i]); tuile.array[ns] = TACHE.PIEDS; }
-        else { const len = 1.7 * SH.k * (1 - 0.72 * couche[i]), o = len / 2 - 0.12 + lf[i] * SH.k;
-          M.makeRotationY(OMBRE_CAP).scale(V3.set(len * 1.2, 1, 0.66 + 0.5 * couche[i])); M.setPosition(px[i] + SH.dx * o, gy[i], pz[i] - SH.dy * o); tuile.array[ns] = TACHE.OMBRE; }
+        // T83 : cette tache est la silhouette couchée (tuile CORPS), qui part des chaussures ; elle raccourcit et s'élargit quand la personne se couche
+        else { const len = 1.7 * SH.k * (1 - 0.72 * couche[i]) + CORPS_MARGE, o = len / 2 - CORPS_MARGE + lf[i] * SH.k;
+          M.makeRotationY(OMBRE_CAP).scale(V3.set(len, 1, 0.62 + 0.5 * couche[i])); M.setPosition(px[i] + SH.dx * o, gy[i], pz[i] - SH.dy * o); tuile.array[ns] = TACHE.CORPS; }
         shadow.setMatrixAt(ns++, M);
         if (cam && far && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4))) continue;
         if (fondu && fondu.i === i && fondu.pret && fondu.t0 >= 0) { const t = Math.min(0.999, Math.max(0.001, (lastT[i] - fondu.t0) / FONDU_S));
@@ -526,7 +527,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         [m.im, ...(m.plus ?? [])].forEach((im, j) => { if (im.material !== m.paire[j][t]) im.material = m.paire[j][t]; });
         if (m.im.count) m.fondu.needsUpdate = true; }
       for (const pm of meshes) for (const m of pm) { if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; } if (m.plus) for (const e of m.plus) e.count = m.im.count; }
-      for (let k = 0; k < crowdBlobs; k++) { shadow.instanceMatrix.array.set(crowdBlob.subarray(k * 16, k * 16 + 16), ns * 16); tuile.array[ns++] = TACHE.OMBRE; }   // foule du concert
+      for (let k = 0; k < crowdBlobs; k++) { shadow.instanceMatrix.array.set(crowdBlob.subarray(k * 16, k * 16 + 16), ns * 16); tuile.array[ns++] = TACHE.CORPS; }   // foule du concert
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
     },
     modelePret(rang) { return parRang[rang] !== undefined; },
@@ -585,7 +586,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         im.name = `foule-${s}-${t}`; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
         return { im, shirt, bas, chev, row, k: 0 };
       }));
-      const MB = new THREE.Matrix4(), LB = 1.6 * SH.k, SB = new THREE.Vector3(LB * 1.2, 1, 0.62);
+      const MB = new THREE.Matrix4(), LB = 1.6 * SH.k + CORPS_MARGE, SB = new THREE.Vector3(LB, 1, 0.62);
       crowdBlob = new Float32Array(cap * 16);
       return {
         begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; },
@@ -595,7 +596,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           M.makeRotationY(h).scale(V3.set(ten[o + 11], ten[o + 10], ten[o + 11])).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
           m.row.setX(k, slot * par + base[l] + f); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]);
           // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs du concert, deux premiers niveaux de la foule d'ambiance (T39) (plus loin, le sol entre des gens serrés ne se voit plus)
-          if (blob) { MB.makeRotationY(OMBRE_CAP).scale(SB).setPosition(x + SH.dx * (LB / 2 - 0.12), g, -y - SH.dy * (LB / 2 - 0.12)); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
+          if (blob) { MB.makeRotationY(OMBRE_CAP).scale(SB).setPosition(x + SH.dx * (LB / 2 - CORPS_MARGE), g, -y - SH.dy * (LB / 2 - CORPS_MARGE)); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
         },
         end(visible) {
           for (const m of ms) {

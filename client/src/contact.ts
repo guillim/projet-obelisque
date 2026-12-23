@@ -34,11 +34,14 @@ export function aoSol<T extends THREE.Material>(m: T, h = AO_H): T {
 }
 
 /** Tuiles de l'atlas : ombre portée (ellipse à bord franc), contact sous les pieds (disque doux), contact sous une caisse de voiture,
- *  bande de contact au pied d'un mur (estompée en travers, le mur sur son axe). */
-export const TACHE = { OMBRE: 0, PIEDS: 1, CAISSE: 2, BANDE: 3 } as const;
+ *  bande de contact au pied d'un mur (estompée en travers, le mur sur son axe), ombre portée d'une personne debout (T83 : silhouette
+ *  couchée, les pieds au bord u = −1 du quad, la tête vers u = 1). */
+export const TACHE = { OMBRE: 0, PIEDS: 1, CAISSE: 2, BANDE: 3, CORPS: 4 } as const;
+/** Quad de la tuile `CORPS` : il commence cette distance (m) derrière les pieds, côté soleil. */
+export const CORPS_MARGE = 0.1;
 /** La tuile `CAISSE` déborde de la caisse de cette marge (m) sur chaque côté : le quad d'une voiture mesure (L + 2 marges) × (l + 2 marges). */
 export const CAISSE_MARGE = 0.5;
-const TUILES = 4, PX = 64;
+const TUILES = 5, PX = 64;
 // Exposant qui ramène la teinte d'ombre (linéaire) à l'espace de l'écran, où la tache multiplie l'image
 const ECRAN = '0.64';
 
@@ -49,12 +52,19 @@ export function tachesMat(): THREE.MeshBasicMaterial {
   const cv = document.createElement('canvas'); cv.width = PX * TUILES; cv.height = PX;
   const g = cv.getContext('2d')!, im = g.createImageData(cv.width, PX);
   const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // Tuile CORPS (T83) : l'ellipse d'avant avait son cœur sombre à 45 cm des pieds et la même largeur partout, elle se lisait comme une
+  // tache posée à côté de la personne. Ici l'ombre part net des chaussures (s = 0) et va jusqu'à la tête (s = 1) : jambes, hanches,
+  // épaules, cou, tête ; demi-largeurs en part de la demi-largeur du quad, bord de plus en plus flou en s'éloignant des pieds.
+  const corps = (u: number, v: number) => { const s = (u + 1) / 2, e = 0.1 + 0.14 * s, tete = 0.36 * Math.sqrt(Math.max(0, 1 - ((s - 0.92) / 0.075) ** 2));
+    const w = s < 0.47 ? 0.4 + 0.2 * s / 0.47 : s < 0.8 ? 0.6 + 0.22 * (s - 0.47) / 0.33 : Math.max(s < 0.9 ? 0.82 - 0.48 * ss(0.8, 0.86, s) : 0, tete);
+    return (1 - ss(w - e, w + e, Math.abs(v))) * ss(0.02, 0.05, s) * (1 - ss(0.985, 1, s)); };
   const HL = 2.2, HW = 0.92, R = 0.45;   // demi-caisse type et rayon de ses coins (m) : la tuile s'étire un peu d'un modèle à l'autre
   for (let k = 0; k < TUILES; k++) for (let j = 0; j < PX; j++) for (let i = 0; i < PX; i++) {
     const u = (i + 0.5) / PX * 2 - 1, v = (j + 0.5) / PX * 2 - 1, d = Math.hypot(u, v);
     let a: number;
     if (k === TACHE.OMBRE) a = 1 - ss(0.5, 0.97, d);                    // 1 au centre : l'ombre unique (T81)
     else if (k === TACHE.PIEDS) a = 0.72 * (1 - ss(0.1, 0.96, d));
+    else if (k === TACHE.CORPS) a = corps(u, v);
     else if (k === TACHE.BANDE) a = 0.72 * (1 - ss(0, 1, Math.abs(v))) * (1 - ss(0.96, 1, Math.abs(u)));
     else { const qx = Math.abs(u) * (HL + CAISSE_MARGE) - HL + R, qy = Math.abs(v) * (HW + CAISSE_MARGE) - HW + R;
       a = 0.77 * (1 - ss(-0.4, CAISSE_MARGE - 0.05, Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R)); }
@@ -63,7 +73,7 @@ export function tachesMat(): THREE.MeshBasicMaterial {
   g.putImageData(im, 0, 0);
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
   // T81 : la tache multiplie le sol (au lieu de le recouvrir d'une teinte) par la couleur de l'ombre unique, ramenée à l'espace
-  // de l'écran ; une tache d'ombre portée (tuile 0) s'efface là où le sol est déjà dans l'ombre cuite, lue par pixel.
+  // de l'écran ; une tache d'ombre portée (tuiles 0 et 4) s'efface là où le sol est déjà dans l'ombre cuite, lue par pixel.
   const m = _mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   m.onBeforeCompile = sh => { sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solCuit = OMBRE_CUITE;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;\nvarying vec3 vSol;')
@@ -76,7 +86,7 @@ export function tachesMat(): THREE.MeshBasicMaterial {
 	wp = modelMatrix * wp; vSol = vec3( ( wp.x + ${WORLD.halfW.toFixed(2)} ) / ${(2 * WORLD.halfW).toFixed(2)}, ( ${WORLD.halfH.toFixed(2)} - wp.z ) / ${(2 * WORLD.halfH).toFixed(2)}, aTuile ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;\nuniform vec3 solOmbre;\nuniform sampler2D solCuit;')
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-	{ float a = gl_FragColor.a * ( vSol.z < 0.5 ? 1.0 - texture2D( solCuit, vSol.xy ).g : 1.0 );
+	{ float a = gl_FragColor.a * ( vSol.z < 0.5 || vSol.z > 3.5 ? 1.0 - texture2D( solCuit, vSol.xy ).g : 1.0 );
 	  gl_FragColor = vec4( mix( vec3( 1.0 ), pow( solOmbre, vec3( ${ECRAN} ) ), a ), 1.0 ); }`); };
   m.customProgramCacheKey = () => 'taches';
   return m;
