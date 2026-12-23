@@ -3026,4 +3026,14 @@ Référence de toutes les mesures : la branche T80 fusionnée avec l'intégratio
 
 ## T76, clôture (23 déc., fusion lot-arbres-calin)
 
-Décision du propriétaire : sur le paquet des personnes (T74), la borne du coude du bras du dessus est 140° (`plieSurPaquet` dans `client/test/etreinte-seuils.json`), au lieu de 135°. Mesure : 138° sur la paire 3→4 ; les anciens corps restent à 135°, le bras du dessous à 145°, aucune autre borne ne bouge. Raison : le coude du paquet ne se plie pas comme celui des anciens corps ; la borne de 135° ferait échouer un geste correct. Restes ouverts : l'avant-bras qui entre dans les vêtements de l'autre (jusqu'à 4,9 cm à la peau sur les corps du paquet), backlog B188 ; la vue `t5` a échoué une fois à 150° pour un bras du dessous, cause inconnue, backlog B189.
+Décision de l'orchestrateur (pas du propriétaire, corrigé le 23 déc.) : sur le paquet des personnes (T74), la borne du coude du bras du dessus est 140° (`plieSurPaquet` dans `client/test/etreinte-seuils.json`), au lieu de 135°. Mesure : 138° sur la paire 3→4 ; les anciens corps restent à 135°, le bras du dessous à 145°, aucune autre borne ne bouge. Raison : le coude du paquet ne se plie pas comme celui des anciens corps ; la borne de 135° ferait échouer un geste correct. Restes ouverts : l'avant-bras qui entre dans les vêtements de l'autre (jusqu'à 4,9 cm à la peau sur les corps du paquet), backlog B188 ; la vue `t5` a échoué une fois à 150° pour un bras du dessous, cause inconnue, backlog B189.
+
+## T81, parties B et C : pas gardées (23 déc., orchestrateur)
+
+Seule la partie A (2e20569) est livrée. **B** (matière dalle par dalle, 624b1bf) : à peine visible sur les planches pour 1 à 2,5 % de temps d'image, les dix mesures positives. **C** (sol en photos, essai) : sol moins net à moins de 10 m (−10 à −11,5 %) et aucun gain au-delà. La branche `t81-sol` (ea23c44) garde le code de B et le détail des mesures. La baisse de netteté du sol lointain relevée par `regression` vient des taches et contours retirés exprès : sur des carreaux sans changement, la netteté est la même (±1 à 2 %).
+
+## Livraison du 23 déc. : arbres, ciel photo, câlin, sol, et les paquets enfin reçus sur iPhone
+
+- **Panne trouvée par le rapport du propriétaire (23 déc.)** : « ignore réseau : HTTP 403 » pour les photos et pour les personnes. Sur l'artefact privé, `tex/` demande le cookie de la page et nos `fetch` l'excluaient (`credentials: 'omit'`). Le build f6a1db7 envoyé le même jour avait la même faute : sur son iPhone, ni les nouvelles personnes ni la pierre en photo n'ont pu s'y charger, et le retour « All smooth » sur la page d'essai de foule ne vaut pas (0 corps du paquet dessiné).
+- **Preuve de la correction** : même serveur à cookie, même parcours ; build f6a1db7 : 2 refus, 0 modèle ; ce lot : 5 modèles, 2 photos, ciel, 0 erreur de page. `proches.mjs` et `hd.mjs` lancés sur la page de ce lot remise à `omit` échouent dès A2.
+- **Pas mesuré** : le coût des paquets chargés sur un vrai iPhone dans le jeu (la page d'essai des personnages les chargeait, avec 1 personne).
