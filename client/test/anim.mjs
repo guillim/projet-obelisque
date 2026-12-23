@@ -22,7 +22,7 @@ const slide = await p.evaluate(() => { const g = window.__game, P = g.people, J 
   P.debug(0, 0); P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, 400); const lo = FB.map(b => J[b * 3 + 1]);   // hauteurs de repos : debout, pieds à plat
   let T = 500;
   const run = (seq, skip) => { P.debug(0, 0); T += 20; const tr = [];
-    seq.forEach((s, k) => { P.pose(0, { x: s.x, y: s.y, h: s.h, phase: 0, speed: s.v }, T + k / 60); const c = Math.cos(s.h), sn = Math.sin(s.h);
+    seq.forEach((s, k) => { P.pose(0, { x: s.x, y: s.y, h: s.h, phase: 0, speed: s.v }, T + k / 60); const c = Math.cos(J[66]), sn = Math.sin(J[66]);
       if (k >= skip) tr.push(FB.flatMap(b => [s.x + J[b * 3] * c + J[b * 3 + 2] * sn, -s.y - J[b * 3] * sn + J[b * 3 + 2] * c, J[b * 3 + 1]])); });
     const sp = [];
     // un pied qui pivote sur le talon ou sur l'avant ne glisse pas : on garde le point au sol (aux deux images) qui bouge le moins

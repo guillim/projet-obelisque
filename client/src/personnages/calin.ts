@@ -142,7 +142,7 @@ export const calin: FabriqueCouche = k => {
         if (q.hug && j >= 0 && j !== i && c.t - recT[j] < 0.25) {
           // L'autre, d'après son témoin (de cette image s'il est posé avant moi, de la précédente sinon)
           suivi = true; oJ = j * REC; sens = i < j ? 1 : -1;
-          const Gj = gab(recPf[j]), o = oJ + RAC, dx = rec[o] - q.x, dz = rec[o + 2] + q.y, ci = Math.cos(q.h), si = Math.sin(q.h), f = rec[o + 3] - q.h;
+          const Gj = gab(recPf[j]), o = oJ + RAC, dx = rec[o] - q.x, dz = rec[o + 2] + q.y, ci = Math.cos(c.rh), si = Math.sin(c.rh), f = rec[o + 3] - c.rh;
           cF = Math.cos(f); sF = Math.sin(f); tX = dx * ci - dz * si; tZ = dx * si + dz * ci; exJ = rec[o + 4]; eyJ = rec[o + 5]; exI = c.ex; eyI = c.ey;
           tY = rec[o + 1] - groundSmooth(q.x, q.y) - (q.floor ?? 0) - (q.lift ?? 0);
           const d = Math.hypot(dx, dz), sI = G.yS * eyI, sJ = Gj.yS * eyJ + tY, RI = rest[pf], RJ = rest[recPf[j]];
@@ -184,7 +184,7 @@ export const calin: FabriqueCouche = k => {
         const { i, q, pf, R } = c;
         if (q.hug) {
           const o = i * REC; OS_T.forEach((b, e) => { P[b].toArray(rec, o + e * 7); Q[b].toArray(rec, o + e * 7 + 3); });
-          rec[o + RAC] = q.x; rec[o + RAC + 1] = groundSmooth(q.x, q.y) + (q.floor ?? 0) + (q.lift ?? 0); rec[o + RAC + 2] = -q.y; rec[o + RAC + 3] = q.h; rec[o + RAC + 4] = c.ex; rec[o + RAC + 5] = c.ey;
+          rec[o + RAC] = q.x; rec[o + RAC + 1] = groundSmooth(q.x, q.y) + (q.floor ?? 0) + (q.lift ?? 0); rec[o + RAC + 2] = -q.y; rec[o + RAC + 3] = c.rh; rec[o + RAC + 4] = c.ex; rec[o + RAC + 5] = c.ey;
           recT[i] = c.t; recPf[i] = pf;
         }
         if (!actif) return;

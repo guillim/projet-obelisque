@@ -3365,6 +3365,53 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Portes blanches des guérites (0xeeece6) exclues du grain du calcaire photo (canal le plus faible au-dessus de 0,76 en linéaire ; le fût des colonnes, 0,74, le garde : marge étroite).
 - Voilages peints dans toutes les grandes baies : le masque les disait mats aussi dans la travée du milieu des pavillons, où aucun n'était peint.
 - Panneaux latéraux des guérites 0xbcb5a5 → 0xb7b4a9 ; tuile de façade des îlots lointains et pierre de la ligne de toits peinte éclaircies et moins sableuses (constantes seulement ; `lointain.mjs` lit ces couleurs, non lancé).
+## T99 — arrêts et demi-tours sans à-coup (23 déc., builder-visual, branche `t99-arrets` depuis `main` 37f775bd)
+
+Pose seulement, rien dans la simulation ni dans `jeu/`. Quatre parties (B159, B160, B169, B207), détail des règles dans `docs/domaines/personnages.md`.
+
+- **Mesure sans navigateur.** `client/test/banc-pose.ts` construit `buildPeople` hors de toute page (image et canevas factices, rien n'est dessiné) ; `client/test/arrets.test.ts` y rejoue les passages de `marche.mjs` (§ 4) et le glissement d'`anim.mjs`, à 120 et 60 Hz, horloge décalée de ±2 ms. Sur `main` 37f775bd le banc retrouve les chiffres connus : arrêt marche pieds 6,6 cm (6,4 dans le plan), glissement arrêt sprint 0,045 m/s sur le profil 0 à l'instant d'`anim.mjs` (0,050 réuni sur 3 profils et 8 instants), demi-tour 23 à 27 cm (19 à 28). 11 des 14 tests échouent sur `main`.
+- **B159, `cap.ts`.** Cap rendu à vitesse bornée (10 rad/s, atteinte en 0,06 s, retard rattrapé à 30/s, avance de ce dont la simulation tourne : pas de retard en virage). `pieds.ts` et `chute.ts` partent de `c.rh`. Un simple filtre du premier ordre laissait un retard en virage et faisait monter le glissement (virage sprint 0,216 → 0,231 sur le premier banc) : écarté.
+- **B160.** Allures qui ne tombent pas en moins de 0,22 s, et pas de freinage dans `pieds.ts` (le pied en l'air va se poser en arc en 0,3 s, à plat ; seuils 2,2 m/s lissé, 0,5 m/s simulé, reprise à 0,7).
+- **B169.** Rattrapage du cycle à 0,8 foulée/s tant que la marche domine, part de marche qui ne tombe pas en moins de 0,45 s. Essais (rattrapage, durée) : 1,7/0,3 → 5,3 cm ; 0,8/0,3 → 3,7 ; 0,8/0,45 → 3,5 (gardé) ; 0,4/0,45 → 3,8.
+- **B207.** Lâcher de la batte en 0,3 s à vitesse nulle aux deux bouts, visé sur « batte en main et pas de câlin ». Garder le facteur du câlin, même adouci, laissait 6,9 cm.
+
+Plus grand déplacement par image d'une main ou d'un pied par rapport au bassin (m), avant (`main` 37f775bd) → après, 120 Hz puis 60 Hz, 6 personnes :
+
+| Passage | mains 120 | pieds 120 | mains 60 | pieds 60 |
+|---|---|---|---|---|
+| marche établie | 0,013 → 0,013 | 0,032 → 0,032 | 0,027 → 0,027 | 0,065 → 0,065 |
+| sprint établi | 0,032 → 0,032 | 0,064 → 0,064 | 0,064 → 0,064 | 0,121 → 0,119 |
+| demi-tour en marchant | 0,231 → 0,043 | 0,268 → 0,071 | 0,231 → 0,079 | 0,266 → 0,131 |
+| arrêt sprint | 0,080 → 0,027 | 0,187 → 0,057 | 0,141 → 0,054 | 0,181 → 0,087 |
+| arrêt sprint, on repart | 0,075 → 0,043 | 0,177 → 0,076 | 0,122 → 0,082 | 0,166 → 0,137 |
+| arrêt sprint, on hésite | 0,084 → 0,027 | 0,183 → 0,051 | 0,100 → 0,052 | 0,183 → 0,086 |
+| sprint vers marche | 0,079 → 0,027 | 0,194 → 0,045 | 0,088 → 0,056 | 0,173 → 0,092 |
+| arrêt marche | 0,034 → 0,016 | 0,066 → 0,035 | 0,060 → 0,027 | 0,108 → 0,069 |
+| départ sprint | 0,064 → 0,090 | 0,132 → 0,107 | 0,115 → 0,168 | 0,249 → 0,194 |
+
+Câlin reçu, mains (m par image, 120 puis 60 Hz) : sans batte 0,034 et 0,057 (inchangé) ; batte sur l'épaule 0,102 → 0,033 et 0,176 → 0,056 ; en plein coup à plat 0,125 → 0,052 et 0,231 → 0,086 ; coup de haut en bas 0,088 → 0,023 et 0,162 → 0,038. Les 39 cm du plan dataient d'avant le câlin de T76.
+
+Glissement des pieds (m/s, moyenne puis 95e centile, 3 profils, 8 instants de la foulée pour les arrêts, départs et demi-tours) : arrêt sprint 0,050 / 0,004 → 0,023 / 0,056 ; arrêt marche 0,038 / 0,004 → 0,024 / 0,005 ; demi-tour en marchant 0,079 / 0,156 → 0,034 / 0,081 ; tout droit, départs, demi-tour sur place et virages inchangés au millième.
+
+**Départ sprint, mains (seule hausse).** Avec les maintiens tirés des promeneurs, 6,4 → 9,0 cm à 120 Hz sur ce banc (départ 3 s après un arrêt : l'arrêt se pose 0,3 s plus tard, le maintien en main à cet instant n'est plus le même) ; en appui simple (`sobre`, le cas du joueur) 7,9 → 5,2 cm. Pas cherché plus loin ; plafond de `marche.mjs` 9,5 cm, non rejoué (B260).
+
+**Page** 2 851 895 → 2 853 562 octets (+1 667), aucun maillage, matériau ni appel de dessin. **Coût par image** non mesuré : par personne, quelques opérations de plus dans `cap.ts`, et une remise à plat du pied seulement pendant un freinage ; aucune allocation par image (lu, pas mesuré).
+
+**Vu** (un passage de `test/t50.mjs`, 15 s, puce du Mac) : à l'arrêt du sprint les jambes restent ouvertes, le pied arrière revient se poser, puis debout ; le demi-tour sur place tourne en 0,4 s au lieu de sauter à 90° à la première image. À la caméra de jeu, en images fixes, la différence est faible : c'est un à-coup en mouvement.
+
+**Non fait, non vérifié :** aucune étape navigateur (`marche`, `anim`, `postures`, `calin`, `t5`, `batte`, `punch`, `kick`) ; `anim.mjs` modifié d'une ligne (monde au cap rendu, `J[66]`) sans être rejoué ; les corps du paquet (le banc pose les dix profils) ; un iPhone ; le demi-tour du jeu réel, où la vitesse passe par zéro (le banc garde 1,4 m/s, comme `marche.mjs`).
+
+### T99, second passage après revue (23 déc., sur 7d6707ca)
+
+Chiffres du banc `joueur` (le joueur mené par le manche, `shared/walker.ts`, cap interpolé comme `jeu/rendu.ts`), `main` 37f775bd → 7d6707ca → ce passage. Tableau complet : sortie de `T99_MESURE=1 npx vitest run test/arrets.test.ts`.
+
+1. **Batte hors des mains.** `jeu/batte.ts` l'orientait au cap de la simulation ; elle prend `people.cap(i)`, le cap du corps dessiné (écart 0). Le coup de batte passe au régime « geste » de `cap.ts` : cap posé de 1 rad, retard au contact 0,000 → 0,003 → 0,000 rad ; de 2,5 rad, 0,000 → 0,233 → 0,000 ; à 0,05 s le corps est encore à 0,17 et 1,65 rad (il tourne à 20 rad/s) et la batte tourne avec lui. Mains, cap posé de 2,5 rad : 0,598 → 0,409 → 0,326 m par image à 60 Hz (0,326 : le coup lui-même).
+2. **Prise de la batte.** Remise comme sur `main` (12/s) : écart au coup batte déjà tenue 0,328 → 0,712 → 0,328 m à 0,10 s, 0,194 → 0,540 → 0,194 à 0,15 s. Lâcher en 0,18 s quand un coup la fait lâcher : croisé juste après un coup de batte, écart au contact 0,065 → 0,166 → 0,010 m.
+3. **Geste lancé pendant le retard.** Régime « geste » : 20 rad/s, atteint en 0,03 s, retard rattrapé à 60/s. Coup de poing 0,25 s après un demi-tour au sprint, mains par image : 60 Hz 0,182 → 0,590 → 0,209 m (même coup à l'arrêt 0,169) ; 120 Hz 0,100 → 0,600 → 0,112 (0,097) ; retard au contact 0,000 rad. `calin.ts` place le partenaire dans le repère du corps dessiné (`c.rh`).
+4. **Retard sur le manche.** Vitesse de rotation libre 14 rad/s au pas, 18 en course (10 partout au premier passage), montée en 0,04 s. Demi-tour fini (corps à moins de 0,1 rad du nouveau cap) : marche 0,267 → 0,400 → 0,300 s ; sprint 0,400 → 0,533 → 0,400 s. Prix, plus grand déplacement par image à 120 Hz : marche mains 0,097 → 0,043 → 0,056, pieds 0,085 → 0,030 → 0,039 ; sprint mains 0,141 → 0,067 → 0,081, pieds 0,184 → 0,058 → 0,063 ; à 60 Hz sprint mains 0,278 → 0,125 → 0,147, pieds 0,238 → 0,115 → 0,128. À 18 rad/s partout la marche finissait à 0,267 s, mais le demi-tour à vitesse constante du banc glissait plus (0,067 m/s contre 0,056 ; `main` 0,079). Manche inversé toutes les 0,25 s : retard moyen 0,75 rad à la marche (0,95 au premier passage), 0,30 au sprint (0,44) ; à la marche le corps n'achève aucun de ces demi-tours.
+5. **Banc.** `marcheur` interpole le cap entre deux pas comme le jeu (`brut` : comme `marche.mjs`). Demi-tour à vitesse constante, 120 Hz, `main` → ce passage : mains 0,118 → 0,055, pieds 0,135 → 0,090 (sans interpolation `main` donnait 0,231 et 0,268, le double de ce que voit le joueur) ; glissement 0,079 → 0,056 m/s. Les autres chiffres du premier tableau ne changent pas.
+
+Page 2 853 891 octets (+1 996 sur `main`). 15 des 19 tests échouent sur `main`, 5 sur 7d6707ca (gestes, revues 1 à 4). **Vu** (une bande de 9 images, sonde du bac à sable, puce du Mac) : dos à la voiture, le joueur se retourne en 0,13 s, arme, et la batte touche le capot à 0,24 s, dans les mains tout du long. **Non vérifié :** aucune étape navigateur (B259) ; autres joueurs et promeneurs tenant une batte ; iPhone.
 ## T60 — banc de mesure guidé (23 déc., builder-gameplay, branche `t60-banc`)
 
 `jeu/banc.ts` (branchement) et `jeu/banc-parcours.ts` (cinq vues et statistiques, sans rendu) ; règles dans `docs/domaines/performance.md`. Branché sans toucher à `boucle.ts`, `crochets.ts`, `monde.ts`, `hud.ts` ni aux actions (branches en parallèle) : le pas à chaque image vient de `noterImage` (`rapport.ts`), la caméra de `imposerVue` (`rendu.ts`), le chargement d'un `import` dans `main.ts`. Finesse tenue fixe pendant la mesure, pour que les vues et les passes se comparent ; la finesse de chaque vue est écrite.
