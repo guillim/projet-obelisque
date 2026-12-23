@@ -4,6 +4,7 @@ import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, 
 import { G, inPolyXY, rng } from './outils';
 import { SH } from '../soleil';
 import * as MOS from '@shared/mosaique';
+import { ombresScene, STAGE } from '@shared/concert';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { TREES } from './arbres';
 import { piedFeuillage } from './feuillage';
@@ -280,6 +281,9 @@ export function groundTextures(maxSize: number): Groundmaps {
       else if (sh.kind === 'box' && sh.tag === 'truck') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.75);          // camion à crêpes (toit à 2,75 m)
       else if (sh.tag === 'cabine') { quad(sh.x, sh.y, 0.62, 2.4, 0.6); blob(sh.x, sh.y, 1.0); }      // toilettes de chantier (T64a)
     }
+    // Scène du concert (T118 : B98, B228) : toile de fond, tours, poutre et projecteurs, enceintes (shared/concert.ts)
+    for (const o of ombresScene(SH.dx, SH.dy, SH.k)) { c.globalAlpha = o.couv; pg(o.pts); }
+    c.globalAlpha = 1;
     // Mosaïque de pixels (T64e) : le mur est mince et levé sur deux pieds ; chaque gros pixel plein porte un parallélogramme
     // (son bas et son haut décalés le long du soleil), le vide des coins reste clair ; les pieds et leurs socles à part.
     { const ox = SH.dx * SH.k, oy = SH.dy * SH.k, G = MOS.COLS / MOS.PAS, h = MOS.PAS * MOS.CARREAU;
@@ -345,6 +349,8 @@ export function groundTextures(maxSize: number): Groundmaps {
       for (const [ax, ay, bx, by] of [[x0, y0, x1, y0], [x1, y0, x1, y1], [x0, y1, x1, y1], [x0, y0, x0, y1]]) { const L = 2 * SH.k;
         pg([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); }
     }
+    // Plateau du concert (T118) : peint après la carte des personnes, pour que la chanteuse, debout dessus au soleil, n'y lise pas d'ombre
+    boxSh(STAGE.x, STAGE.y, STAGE.hw, STAGE.hh, STAGE.z);
     c.globalAlpha = 0.2;
     for (const [ax, ay, bx, by] of HERAS_LINES) { const L = 2 * SH.k; pg([[ax, ay], [bx, by], [bx + SH.dx * L, by + SH.dy * L], [ax + SH.dx * L, ay + SH.dy * L]]); }
     if (TRENCH) { c.globalAlpha = 0.45; const L = 0.8 * SH.k;

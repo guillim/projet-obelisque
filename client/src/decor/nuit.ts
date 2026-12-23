@@ -13,6 +13,7 @@ import { groundAt, STATICS } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
 import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, REFLET_SOL_JOUR, SH, SOL_REFLET, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
+import { FEUILLAGE_LOIN, FEUILLAGE_LOIN_NUIT } from '../lointain';
 import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
@@ -287,6 +288,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = n ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = n ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = n ? [1, 1, 1] : PIERRE_SOLEIL_JOUR;
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = n ? ECRAN_NUIT : ECRAN_JOUR;
+  if (n) FEUILLAGE_LOIN.value.fromArray(FEUILLAGE_LOIN_NUIT); else FEUILLAGE_LOIN.value.setScalar(1);
   if (hemi) { hemi.color.set(n ? NUIT.hemi.ciel : jour.hemiC); hemi.groundColor.set(n ? NUIT.hemi.sol : jour.hemiS); hemi.intensity = n ? NUIT.hemi.i : jour.hemiI; }
   scene.environmentIntensity = n ? T36.env * NUIT.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour

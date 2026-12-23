@@ -5,7 +5,7 @@
 // et par niveau (12 appels de dessin au plus), aux corps de la foule (T78 : ≈ 750, 300 et 110 triangles), posés par une ligne de texture partagée par image de boucle.
 // Scène originale : aucune marque, aucun logo, aucun nom d'artiste.
 import * as THREE from 'three';
-import { BAR, MIC, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
+import { BAR, MIC, PORTIQUE, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
 import { groundAt } from '@shared/world';
 import { AMB_V } from '@shared/ambiance';
 import { META } from './humans-data';
@@ -43,7 +43,7 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
   // Escalier à l'arrière, côté est
   for (let k = 0; k < 4; k++) add(bx(x1 - 1.6, x1 - 0.6, y0 - 0.3 * (k + 1), y0 - 0.3 * k, g0, top - (k + 1) * S.z / 4.5), BLACK, 0.3);
   // Portique alu : deux tours carrées (4 membrures, entretoises) au fond, poutre des projecteurs à 6,2 m au-dessus du plateau
-  const TW = 0.3, ty = y0 + 0.35, H = 6.2;
+  const TW = PORTIQUE.tour, ty = y0 + PORTIQUE.recul, H = PORTIQUE.h;
   const tower = (cx: number) => {
     for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) add(tube(cx + dx * TW / 2, ty + dy * TW / 2, top, cx + dx * TW / 2, ty + dy * TW / 2, top + H, 0.024), ALU, 0.8);
     for (let z = top + 0.5; z < top + H; z += 0.5) for (const [ax, ay, bx2, by] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]])

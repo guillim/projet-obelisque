@@ -26,6 +26,8 @@ const EAU_LOIN: V3 = [0.3, 0.46, 0.55];   // le fleuve à 560 m, déjà voilé (
 
 // ---------- Texture de la ville : 256 × 1024, répétée en largeur (4 travées = 12 m), cinq bandes en hauteur ----------
 const BAIE = 12;
+/** Teinte des massifs d'arbres lointains (B216) : neutre de jour ; la nuit, moins de rouge et de vert, plus de bleu. */
+export const FEUILLAGE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, FEUILLAGE_LOIN_NUIT = [0.2, 0.5, 2.4] as const;
 const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 const BLANC = [0.5, 0.941, 0.5, 0.941];                                                                  // texel blanc : la couleur vient du sommet
 function villeTexture(): THREE.CanvasTexture {
@@ -526,6 +528,10 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // Perspective atmosphérique : au-delà de 110 m, la brume monte plus vite que le brouillard de la scène (19 % à 300 m, 34 % à 500 m)
   mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>',
     'float fogFactor = max(smoothstep(fogNear, fogFar, vFogDepth), 1.0 - exp(-max(0.0, vFogDepth - 110.0) / 950.0));\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);'); };
+  // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
+  // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v : une multiplication par sommet, rien par pixel.
+  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} ) vColor.rgb *= uFeuNuit;`); }; }
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);
   ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe

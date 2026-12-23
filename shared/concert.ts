@@ -18,6 +18,38 @@ export const STAGE_FRONT = STAGE.y + STAGE.hh;           // bord avant du platea
 export const SPEAKERS: [number, number, number, number][] = [[STAGE.x - STAGE.hw - 0.6, STAGE_FRONT - 0.5, 0.45, 0.4], [STAGE.x + STAGE.hw + 0.6, STAGE_FRONT - 0.5, 0.45, 0.4]];
 // Boîtes de collision [x, y, demi-largeur, demi-hauteur] : plateau, puis enceintes
 export const STAGE_BOXES: [number, number, number, number][] = [[STAGE.x, STAGE.y, STAGE.hw, STAGE.hh], ...SPEAKERS];
+/** Portique de la scène (m) : deux tours carrées de `tour` de côté, axe à `recul` du fond du plateau, poutre des projecteurs à
+ *  `h` au-dessus du plateau ; la toile de fond (T92), `toile` = [largeur, hauteur], est tendue entre les tours. */
+export const PORTIQUE = { tour: 0.3, recul: 0.35, h: 6.2, toile: [9, 5.5] as const };
+/** Hauteur des deux caissons empilés d'une enceinte (m). */
+export const ENCEINTE_H = 2.22;
+export interface OmbreScene { nom: 'toile' | 'tour' | 'poutre' | 'projecteur' | 'enceinte'; couv: number; pts: [number, number][] }
+/**
+ * Ombres portées au sol par ce qui dépasse du plateau (T118 : B98, B228), pour un soleil qui déplace l'ombre d'un point de
+ * (dx, dy) × k par mètre de hauteur (`SH` de client/src/soleil.ts) : polygones dans le repère de la simulation, avec leur
+ * couverture (1 : plein ; les treillis d'aluminium laissent passer la moitié du soleil). Le plateau lui-même n'y est pas :
+ * la carte d'ombre des personnes est lue au sol, et son emprise mettrait à l'ombre la chanteuse qui se tient dessus, au soleil.
+ */
+export function ombresScene(dx: number, dy: number, k: number): OmbreScene[] {
+  const S = STAGE, ox = dx * k, oy = dy * k, x0 = S.x - S.hw, x1 = S.x + S.hw, ty = S.y - S.hh + PORTIQUE.recul, haut = S.z + PORTIQUE.h, out: OmbreScene[] = [];
+  // panneau dressé le long de x, épais de `ep` : son bord bas côté soleil et son bord haut côté opposé
+  const leve = (nom: OmbreScene['nom'], xa: number, xb: number, y: number, za: number, zb: number, couv: number, ep: number) =>
+    out.push({ nom, couv, pts: [[xa + ox * za, y - ep / 2 + oy * za], [xb + ox * za, y - ep / 2 + oy * za], [xb + ox * zb, y + ep / 2 + oy * zb], [xa + ox * zb, y + ep / 2 + oy * zb]] });
+  // mât : bande de demi-largeur `demi` en travers du soleil
+  const mat = (nom: OmbreScene['nom'], x: number, y: number, za: number, zb: number, demi: number, couv: number) => { const px = -dy * demi, py = dx * demi;
+    out.push({ nom, couv, pts: [[x + ox * za + px, y + oy * za + py], [x + ox * za - px, y + oy * za - py], [x + ox * zb - px, y + oy * zb - py], [x + ox * zb + px, y + oy * zb + py]] }); };
+  // volume droit posé au sol : l'emprise, son image au sommet et les quatre flancs balayés
+  const boite = (nom: OmbreScene['nom'], x: number, y: number, hw: number, hh: number, h: number) => { const P: [number, number][] = [[x - hw, y - hh], [x + hw, y - hh], [x + hw, y + hh], [x - hw, y + hh]];
+    out.push({ nom, couv: 1, pts: P }, { nom, couv: 1, pts: P.map(([u, v]) => [u + ox * h, v + oy * h]) });
+    for (let i = 0; i < 4; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % 4]; out.push({ nom, couv: 1, pts: [[ax, ay], [bx, by], [bx + ox * h, by + oy * h], [ax + ox * h, ay + oy * h]] }); } };
+  const [tl, th] = PORTIQUE.toile;
+  leve('toile', S.x - tl / 2, S.x + tl / 2, ty, S.z, S.z + th + 0.06, 1, 0.1);
+  for (const cx of [x0 + 0.3, x1 - 0.3]) mat('tour', cx, ty, S.z, haut, PORTIQUE.tour * (Math.abs(dx) + Math.abs(dy)) / 2, 0.5);
+  leve('poutre', x0 + 0.15, x1 - 0.15, ty, haut - 0.3, haut, 0.5, PORTIQUE.tour);
+  for (let i = 0; i < 6; i++) { const x = x0 + 1.2 + i * (2 * S.hw - 2.4) / 5; leve('projecteur', x - 0.13, x + 0.13, ty + 0.25, haut - 0.72, haut - 0.3, 1, 0.3); }
+  for (const [sx, sy, hw, hh] of SPEAKERS) boite('enceinte', sx, sy, hw, hh, ENCEINTE_H);
+  return out;
+}
 // Chanteuse : au pied de micro, à 1,3 m du bord avant, face au public
 export const SINGER = { x: STAGE.x, y: STAGE_FRONT - 1.3, h: Math.PI / 2 };
 export const MIC = { x: SINGER.x, y: SINGER.y + 0.34 };  // pied de micro devant elle

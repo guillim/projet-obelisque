@@ -176,13 +176,14 @@ const vC = new THREE.Vector3(), vT = new THREE.Vector3(), vN = new THREE.Vector3
 const centres = Array.from({ length: ANN }, () => new THREE.Vector3());
 /** Bout et direction de chaque bras (repère de la pieuvre), pour le feu. */
 const bouts = Array.from({ length: TENT + 1 }, () => new THREE.Vector3()), sens = Array.from({ length: TENT + 1 }, () => new THREE.Vector3());
+const ONDE = { cap: 0, el: 0 }, PV = { x: 0, y: 0, h: 0 };   // B234 : résultats réutilisés d'une image à l'autre, aucune allocation par image
 /** `feu` 0..1 : le feu des salves éclaire les bras (orange, plus fort vers le bout). */
 function poserTentacules(g: THREE.BufferGeometry, t: number, feu: number): void {
   const pos = g.attributes.position.array as Float32Array, nor = g.attributes.normal.array as Float32Array, col = g.attributes.color.array as Float32Array;
   for (let k = 0; k < TENT; k++) {
     const a0 = (k + 0.5) / TENT * Math.PI * 2;
     for (let j = 0; j < ANN; j++) {   // le bras sort sous la tête, s'écarte au ras du plateau puis remonte, bout vers le ciel
-      const s = ABS[j], o = ondule(k, s, t), a = a0 + o.cap, r = 2.8 + 4.3 * Math.sin(s * 1.9), y = 3.0 - 1.4 * s + 10.6 * s * s * s + 3 * o.el;
+      const s = ABS[j], o = ondule(k, s, t, ONDE), a = a0 + o.cap, r = 2.8 + 4.3 * Math.sin(s * 1.9), y = 3.0 - 1.4 * s + 10.6 * s * s * s + 3 * o.el;
       centres[j].set(-0.3 + Math.cos(a) * r, y, -Math.sin(a) * r);
     }
     for (let j = 0; j < ANN; j++) {
@@ -200,7 +201,7 @@ function poserTentacules(g: THREE.BufferGeometry, t: number, feu: number): void 
       if (j === ANN - 1) { bouts[k].copy(centres[j]); sens[k].copy(vT); }
     }
   }
-  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.color.needsUpdate = true; g.computeBoundingSphere();
+  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.color.needsUpdate = true;
 }
 // Feu : au bout de chaque bras, trois rubans croisés de huit rangs ; chaque rang a trois sommets — bords transparents, cœur lumineux —
 // pour une flamme aux contours doux. Profil en goutte (s'ouvre vite, s'effile en langue), blanc-jaune au pied, orange, rouge,
@@ -266,8 +267,12 @@ function poserFlammes(g: THREE.BufferGeometry, t: number): number {
     }
   }
   // lueur au sol, sous la pieuvre : suit les salves
-  const feu = Math.min(1, somme / 2.5), c = JETS * PAR; pos.set([0, 0.08, 0], c * 3); col.set([1, 0.45, 0.1, 0.18 + 0.6 * feu], c * 4);
-  for (let s = 0; s < SOL_SEG; s++) { const a = s / SOL_SEG * Math.PI * 2; pos.set([Math.cos(a) * 5, 0.08, Math.sin(a) * 5], (c + 1 + s) * 3); col.set([1, 0.45, 0.1, 0], (c + 1 + s) * 4); }
+  const feu = Math.min(1, somme / 2.5), c = JETS * PAR;
+  for (let s = -1; s < SOL_SEG; s++) {   // centre (s = −1), puis le bord
+    const a = s / SOL_SEG * Math.PI * 2, r = s < 0 ? 0 : 5, i = (c + 1 + s) * 3, k = (c + 1 + s) * 4;
+    pos[i] = Math.cos(a) * r; pos[i + 1] = 0.08; pos[i + 2] = Math.sin(a) * r;
+    col[k] = 1; col[k + 1] = 0.45; col[k + 2] = 0.1; col[k + 3] = s < 0 ? 0.18 + 0.6 * feu : 0;
+  }
   for (let i = 0; i < NF; i++) vP.fromArray(pos, i * 3).applyMatrix4(REPERE).toArray(pos, i * 3);   // repère de la pieuvre → monde
   g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
   return feu;
@@ -425,25 +430,27 @@ function velosGeo(): THREE.BufferGeometry {
 }
 // traits du vélo dans son repère (u, y), dans l'ordre des couleurs : 20 pour les roues, 7 pour le cadre, 12 pour le cycliste
 const traits = new Float32Array(SEG_VELO * 4);
+let nTrait = 0;
+function trait(u0: number, y0: number, u1: number, y1: number): void { const o = nTrait++ * 4; traits[o] = u0; traits[o + 1] = y0; traits[o + 2] = u1; traits[o + 3] = y1; }
 function dessinVelo(a: number): void {
-  let k = 0; const T = (u0: number, y0: number, u1: number, y1: number) => { traits.set([u0, y0, u1, y1], k * 4); k++; };
-  for (const cu of [-0.52, 0.52]) for (let i = 0; i < 10; i++) { const a0 = i / 10 * Math.PI * 2 + a, a1 = a0 + Math.PI / 5; T(cu + Math.cos(a0) * ROUE, ROUE + Math.sin(a0) * ROUE, cu + Math.cos(a1) * ROUE, ROUE + Math.sin(a1) * ROUE); }
-  T(-0.52, ROUE, -0.16, 0.92); T(-0.52, ROUE, 0, 0.36); T(0, 0.36, -0.16, 0.92); T(-0.16, 0.92, 0.4, 0.95); T(0, 0.36, 0.4, 0.95); T(0.4, 0.95, 0.52, ROUE); T(0.4, 0.95, 0.36, 1.1);
+  nTrait = 0;
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 10; i++) { const cu = c ? 0.52 : -0.52; const a0 = i / 10 * Math.PI * 2 + a, a1 = a0 + Math.PI / 5; trait(cu + Math.cos(a0) * ROUE, ROUE + Math.sin(a0) * ROUE, cu + Math.cos(a1) * ROUE, ROUE + Math.sin(a1) * ROUE); }
+  trait(-0.52, ROUE, -0.16, 0.92); trait(-0.52, ROUE, 0, 0.36); trait(0, 0.36, -0.16, 0.92); trait(-0.16, 0.92, 0.4, 0.95); trait(0, 0.36, 0.4, 0.95); trait(0.4, 0.95, 0.52, ROUE); trait(0.4, 0.95, 0.36, 1.1);
   // cycliste : buste, tête, bras, jambes (genou par la règle des deux segments de 0,48 m)
-  T(-0.12, 1.02, 0.14, 1.52);
-  for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI * 2, a1 = a0 + Math.PI / 3; T(0.2 + Math.cos(a0) * 0.12, 1.72 + Math.sin(a0) * 0.12, 0.2 + Math.cos(a1) * 0.12, 1.72 + Math.sin(a1) * 0.12); }
-  T(0.14, 1.52, 0.36, 1.1);
-  for (const ph of [0, Math.PI]) {
-    const pu = Math.cos(-a * 1.6 + ph) * PLAT, py = 0.36 + Math.sin(-a * 1.6 + ph) * PLAT, du = pu + 0.12, dy = py - 1.02, d = Math.hypot(du, dy), m = Math.min(0.48, d / 2);
+  trait(-0.12, 1.02, 0.14, 1.52);
+  for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI * 2, a1 = a0 + Math.PI / 3; trait(0.2 + Math.cos(a0) * 0.12, 1.72 + Math.sin(a0) * 0.12, 0.2 + Math.cos(a1) * 0.12, 1.72 + Math.sin(a1) * 0.12); }
+  trait(0.14, 1.52, 0.36, 1.1);
+  for (let j = 0; j < 2; j++) {
+    const ph = j * Math.PI, pu = Math.cos(-a * 1.6 + ph) * PLAT, py = 0.36 + Math.sin(-a * 1.6 + ph) * PLAT, du = pu + 0.12, dy = py - 1.02, d = Math.hypot(du, dy), m = Math.min(0.48, d / 2);
     const h = Math.sqrt(Math.max(0, 0.48 * 0.48 - m * m)), ku = -0.12 + du / 2 - dy / d * h, ky = 1.02 + dy / 2 + du / d * h;
-    T(-0.12, 1.02, ku, ky); T(ku, ky, pu, py);
+    trait(-0.12, 1.02, ku, ky); trait(ku, ky, pu, py);
   }
 }
 /** Pose tous les vélos à l'instant t, traits tournés vers `cam` (repère du monde rendu). */
 function poserVelos(g: THREE.BufferGeometry, t: number, cam: THREE.Vector3): void {
   const pos = g.attributes.position.array as Float32Array;
   for (let b = 0; b < VELOS.length; b++) {
-    const v = VELOS[b], p = posVelo(v, t), ch = Math.cos(p.h), sh = Math.sin(p.h), y0 = groundAt(p.x, p.y);
+    const v = VELOS[b], p = posVelo(v, t, PV), ch = Math.cos(p.h), sh = Math.sin(p.h), y0 = groundAt(p.x, p.y);
     dessinVelo(abscisseVelo(v, t) / ROUE % (Math.PI * 2));
     for (let k = 0; k < SEG_VELO; k++) {
       const u0 = traits[k * 4], h0 = traits[k * 4 + 1], u1 = traits[k * 4 + 2], h1 = traits[k * 4 + 3];
@@ -480,9 +487,11 @@ function poserDrones(geo: THREE.BufferGeometry, debut: number, t: number, etat: 
       pos[o + i] = x; pos[o + i + 1] = z; pos[o + i + 2] = -y;   // repère du monde rendu
       col[o + i] = tmpCol[i] * COMP[0]; col[o + i + 1] = tmpCol[i + 1] * COMP[1]; col[o + i + 2] = tmpCol[i + 2] * COMP[2];
     }
-    pa.clearUpdateRanges(); pa.addUpdateRange(o, n); pa.needsUpdate = true; etat.allume = true;
+    pa.needsUpdate = true; etat.allume = true;
   }
-  ca.clearUpdateRanges(); ca.addUpdateRange(o, n); ca.needsUpdate = true;
+  // B234 : pas de plage de mise à jour (Three.js en recrée l'objet et son tableau à chaque image) ; le nuage entier part au
+  // processeur graphique, soit les lanternes en plus des drones (quelques centaines de points sur 2 400)
+  ca.needsUpdate = true;
 }
 const tmpPos = new Float32Array(DRONES * 3), tmpCol = new Float32Array(DRONES * 3), COMP = [1, 1, 1];
 
