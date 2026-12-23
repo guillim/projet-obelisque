@@ -276,6 +276,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 ## Backlog clos
 
 - B164 (T86, 23 Dec): `chaud` runs on the Mac GPU; its shadow-guard phase slows its own frames.
+- B218 (`t5-coudes`, 23 Dec): the 0.124 m elbow jump was the test's, not the game's (the player was parked on the road and knocked down by a car); parking moved, "never knocked down" check added; `t5` not rerun since.
+- B219 (`t5-coudes`, 23 Dec): `#test` pages seed `Math.random` (`client/src/graine.ts`, `?graine=N`), so the player is the same at every load; `graine.test.ts`.
 
 ### Triage of 22 Dec (T68): original rows, with what settled them
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calibImage, calibrage, descendre, garde, HAUT_S, placesFoule, remontee, remonter, seconde } from '../src/finesse';
+import { calibImage, calibrage, descendre, garde, HAUT_S, placeARendre, placesFoule, remontee, remonter, seconde } from '../src/finesse';
 
 // Joue des secondes ; cadence(r, s, depuis) : images par seconde à la finesse r, à la seconde s, `depuis` secondes après la dernière
 // remontée ; garde-fou réduit à : 2 s de suite sous 50 → un cran plus bas.
@@ -228,3 +228,32 @@ describe('T89 : places de personnage complet des foules selon la finesse', () =>
     expect([1, 0.875, 0.75].map(r => placesFoule(r, 1, 24, 24))).toEqual([24, 24, 24]);
   });
 });
+
+describe('T89 : place de personnage complet à rendre quand le garde-fou réduit le quota', () => {
+  // rend des places jusqu'au quota, comme concert.ts le fait une à une, et donne l'ordre des places rendues
+  const rendre = (d: number[], vu: number[], quota: number, pres = 3) => {
+    const dd = d.slice(), ordre: number[] = [];
+    while (dd.filter(x => x >= 0).length > quota) { const k = placeARendre(dd, vu, pres); if (k < 0) break; ordre.push(k); dd[k] = -1; }
+    return ordre;
+  };
+  it('hors de l\'image d\'abord, puis le plus loin, à moins de 3 m dans l\'image en dernier recours', () => {
+    //         0    1    2    3    4    5
+    const d = [2.0, 5.0, 9.0, 2.5, 7.0, 4.0], vu = [1, 1, 1, 0, 0, 1];
+    // 4 et 3 sont hors de l'image (le plus loin des deux d'abord), puis 2, 1, 5 du plus loin au plus près, enfin 0 à 2 m
+    expect(rendre(d, vu, 0)).toEqual([4, 3, 2, 1, 5, 0]);
+    expect(placeARendre(d, vu, 3)).toBe(4);
+  });
+  it('caméra dans le public (24 occupants dans l\'image à moins de 6 m) : le quota de 6 est atteint, les 6 plus proches restent', () => {
+    const d = Array.from({ length: 24 }, (_, k) => 0.8 + ((k * 7) % 24) * 0.2), vu = d.map(() => 1);
+    const ordre = rendre(d, vu, 6), restent = d.map((_, k) => k).filter(k => !ordre.includes(k));
+    expect(ordre.length).toBe(18);
+    expect(Math.max(...restent.map(k => d[k]))).toBeLessThan(Math.min(...ordre.map(k => d[k])));
+    // rendues du plus loin au plus près
+    expect(ordre.map(k => d[k])).toEqual(ordre.map(k => d[k]).sort((a, b) => b - a));
+  });
+  it('places libres ignorées ; aucune place tenue : −1', () => {
+    expect(placeARendre([-1, 4, -1], [0, 1, 0], 3)).toBe(1);
+    expect(placeARendre([-1, -1], [0, 0], 3)).toBe(-1);
+  });
+});
+

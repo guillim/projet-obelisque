@@ -109,3 +109,16 @@ export function placesFoule(r: number, max: number, total: number, avant: number
   const crans = Math.round((max - r) / CRAN), pal = [total, total >> 1, total >> 2], k = Math.max(0, pal.indexOf(avant));
   return pal[k === 0 ? (crans >= 6 ? 2 : crans >= 3 ? 1 : 0) : k === 1 ? (crans >= 6 ? 2 : crans <= 1 ? 0 : 1) : crans <= 1 ? 0 : crans <= 4 ? 1 : 2];
 }
+
+/** Place à rendre quand il y en a plus de tenues que le quota (T89). d[k] : distance à la caméra de l'occupant de la place k, négative
+ *  si la place est libre ; vu[k] ≠ 0 s'il est dans l'image. On rend d'abord celle de quelqu'un hors de l'image, puis celle du plus
+ *  éloigné ; quelqu'un dans l'image à moins de `pres` m ne la rend qu'en dernier recours. Renvoie −1 si aucune place n'est tenue. */
+export function placeARendre(d: ArrayLike<number>, vu: ArrayLike<number>, pres: number): number {
+  let k = -1, max = -1;
+  for (let j = 0; j < d.length; j++) {
+    if (d[j] < 0) continue;
+    const rang = (vu[j] ? (d[j] < pres ? 0 : 1000) : 2000) + d[j];
+    if (rang > max) { max = rang; k = j; }
+  }
+  return k;
+}

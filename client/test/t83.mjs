@@ -243,13 +243,14 @@ if (VUES) { const q = await ouvrir(2);
   const K = await q.evaluate(() => { const g = window.__game, T = window.T, c = T.c, B = c.box, cv = g.concertView, cx = (B[0] + B[1]) / 2;
     g.setWalker({ x: cx, y: (B[2] + B[3]) / 2 + 2, h: -Math.PI / 2, vx: 0, vy: 0 }, -Math.PI / 2); T.pas(60);
     const occ = () => g.foule.pres().filter(i => i >= 0), n0 = occ().length, pres6 = occ().filter(i => T.dc(i) < 6 && T.vu(i));
-    cv.quota(12); let avant = occ(), parImage = 0, perdu6 = 0, quand = ''; const suite = [];
-    for (let n = 0; n < 240; n++) { T.pas(1); const o = occ(); { const pl = avant.filter(i => !o.includes(i) && T.vu(i) && T.dc(i) < 15); if (pl.length > parImage) { parImage = pl.length; quand = `image ${n} : ${pl.map(i => i + ' à ' + T.dc(i).toFixed(1) + ' m').join(', ')} ; ${o.length} places` ; } } for (const i of avant) if (!o.includes(i) && T.dc(i) < 6 && T.vu(i)) perdu6++; avant = o; if (n % 40 === 39) suite.push(o.length); }
-    const n12 = occ().length, garde6 = pres6.filter(i => occ().includes(i)).length;
+    cv.quota(6); let avant = occ(), parImage = 0, atteint = -1, quand = ''; const suite = [];
+    for (let n = 0; n < 240; n++) { T.pas(1); const o = occ(); { const pl = avant.filter(i => !o.includes(i) && T.vu(i) && T.dc(i) < 15); if (pl.length > parImage) { parImage = pl.length; quand = `image ${n} : ${pl.map(i => i + ' à ' + T.dc(i).toFixed(1) + ' m').join(', ')} ; ${o.length} places` ; } } if (atteint < 0 && o.length <= 6) atteint = n + 1; avant = o; if (n % 40 === 39) suite.push(o.length); }
+    // au quota, les occupants sont les plus proches dans le champ : aucun n'est plus loin de 1,5 m qu'une personne du champ sans place
+    const n6 = occ().length, loin = Math.max(...occ().map(i => T.dc(i))); let pres = 99; for (let i = 0; i < c.n; i++) if (!c.out[i] && !occ().includes(i) && T.vu(i)) pres = Math.min(pres, T.dc(i));
     cv.quota(24); let images = 0; for (; images < 60 && occ().length < n0; images++) T.pas(1);
     const n24 = occ().length; let bouge = 0; avant = occ(); for (let n = 0; n < 120; n++) { T.pas(1); const o = occ(); bouge += o.filter(i => !avant.includes(i)).length; avant = o; }
-    return { n0, pres6: pres6.length, garde6, n12, suite, parImage, quand, perdu6, n24, images, bouge }; });
-  check('K quota du garde-fou dans le public : de 24 à 12 places, les occupants de trop rendent la leur un par un (avec les 2 échanges permis par image : 3 changements au plus), aucun dans le champ à moins de 6 m ne la perd ; à 24 de nouveau, tout le monde revient en 12 images environ et plus rien ne change (joueur immobile)', K.n0 === 24 && K.n12 <= Math.max(12, K.pres6) && K.n12 < K.n0 && K.parImage >= 1 && K.parImage <= 3 && K.perdu6 === 0 && K.garde6 === K.pres6 && K.n24 === 24 && K.images <= 20 && K.bouge === 0, JSON.stringify(K));
+    return { n0, pres6: pres6.length, n6, atteint, loin: +loin.toFixed(1), pres: +pres.toFixed(1), suite, parImage, quand, n24, images, bouge }; });
+  check('K quota du garde-fou dans le public (caméra dans le public, tout le monde à moins de 6 m) : de 24 à 6 places en 120 images au plus, une place rendue toutes les 6 images (avec les 2 échanges permis par image : 3 changements au plus), les 6 qui restent sont les plus proches à 1,5 m près ; à 24 de nouveau, tout le monde revient en 20 images au plus et plus rien ne change (joueur immobile)', K.n0 === 24 && K.n6 === 6 && K.atteint > 0 && K.atteint <= 120 && K.parImage >= 1 && K.parImage <= 3 && K.loin <= K.pres + 1.5 && K.n24 === 24 && K.images <= 20 && K.bouge === 0, JSON.stringify(K));
   await q.close(); }
 // ---- H, I. Scène de la revue du 23 déc. (page neuve) : un groupe arrêté à moins de 5 m de la caméra pendant que des marcheurs passent à 7 – 12 m
 { const q = await ouvrir();
