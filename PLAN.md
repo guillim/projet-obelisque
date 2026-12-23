@@ -19,6 +19,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | What | Since |
 |---|---|---|
 | H1 | Play the latest build on iPhone and give new percentages for characters and environment (about 40 % each on 16 Dec). What he has not tried yet: `CLAUDE.md` §2 | 16 Dec |
+| H6 | T98: hitting a pedestrian at 45 to 60 km/h now slows the car by about 13 km/h more, one second later, than before (`shared/contacts.ts`, braking on the body). Too heavy, or right? | 23 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
 
 ## Next (ordered)
@@ -70,9 +71,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B54 | Performance lead (found in the T7 review): three.js sorts opaque objects by material id before depth, so every material created after `groundMat` (`client/src/decor/sol.ts`) is drawn after the ground and the ground shader (the costliest) runs under it. Creating the basin material before the ground removed a +15 % on a basin close-up. Audit the big occluders (pavilions, palaces, trees, people, cars): create their materials before `groundMat`. Setting `ground.renderOrder = 1` globally was tried: no clear gain, noisy |
 | B51 | After T11: load time not reduced. Convert the ground canvas to its two textures on the GPU (one render pass from the uploaded canvas) instead of `getImageData` + a JS loop (~150 ms in emulation), and defer textures not seen in the first view (as the T7 figures are) to idle frames |
 | B68 | Statues, Marly horses and fountain figures are smooth forms with no faces, hands or drapery; from far they read as hooded blobs. Sculpt them offline (baked meshes, like the characters) if the owner wants monuments at close range |
-| B75 | (being done in T98) Offline, a target hit by a punch or a kick has no 4 s protection (the server has it online): a chain of kicks on a pedestrian is possible. Source: T19 review |
 | B70 | The head turns a little towards the person looked at: the eyes of the pack people do not move, so nothing shows who they look at (pose layer in `client/src/personnages/`) |
-| B60 | (being done in T98) A car drives over someone lying on the ground without touching them (`client/src/jeu/pas.ts` skips `down > 0`) |
 | B72 | After T3: a real pivot clip; a fall-forward clip and prone get-up for people hit from behind; start/stop clips if a CC0 pack with them is found |
 | B77 | After T8, cars: metallic flake in the paint; tint of the far-side windows; draw the supermini at the collision length or give each model its own collision length in `shared/car.ts` (a sim change, needs the owner's agreement); send a brake flag so other players' brake lights do not rely on an estimate |
 | B85 | After T28: main's kick steps back first when the target is too close (`pied` clip with a back-off); ours does not. Worth trying on the shared kick (`shared/kick.ts`) |
@@ -100,7 +99,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B259 | T99 turns the drawn body to a heading set by a gesture (strike, hit reaction, hug, bat swing) at 20 rad/s instead of in one image; in vitest the body is on target before contact, but no browser step was rerun: check that fists, feet, hug arms and the bat still land (`punch`, `kick`, `t44`, `calin`, `t5`, `casse`, `batte-personnes`), and look at a staggered person turning to face the attacker (found in T99) |
 | B260 | After a browser run of `marche` and `anim` on T99: give « demi-tour » a ceiling in `test/marche-seuils.json`, lower « arret sprint pieds » (0.22) and « arret marche pieds » (0.08) to the new measures, and look at « depart sprint mains » from each standing arm stance (9.0 cm on the vitest bench against a 9.5 ceiling) (found in T99) |
 | B263 | Drawn heading (T99), low: a ground takedown started during a half-turn still snaps, as before (`ax` in the `exact` list of `client/src/personnages/cap.ts`); a teleported person turns for 0.23 s on arrival; docs give 0.209 m as the largest hand move, the review measured up to 0.30 m; PR #15's `q.grimpe` must be added to `exact` at its merge (found in T99) |
-| B124 | (being done in T98) A knocked-down pedestrian's AI turns and starts walking while still lying (heading −π → −4.5 rad in 6 frames at tilt 1.44, `shared/peds.ts`); T5 hides it in the render (fall heading held), the sim should not steer before the get-up ends |
 | B125 | Group leader in a chat pause can stand on the roadway 8 s or more (`shared/peds.ts`: chat-pause branch runs before "go back to your zone"); seen at (101.5, −3.4) in a car-free sim, older than T43. |
 | B127 | `buildWalker`, `buildCrowd` and their helpers (`walkerGeo`, `blobShadow`, `LEGER`) in `client/src/scene.ts` are exported but used nowhere (found in T59d); remove them or move them to the people domain. (`LEGER` is now in `client/src/decor/outils.ts`.) |
 | B157 | People pack: no Cache API copy, unlike the photo pack |
@@ -110,7 +108,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B140 | T67: a wheel that really leaves a wrecked car. Needs the wheel hidden at every car level: the mid and far models have their wheels merged in the body (a per-vertex wheel index and a shader collapse, or a wreck model), and the wreck resting on its hub. Today a hubcap rolls away instead. |
 | B141 | T67: debris ignore the baked ground shadows (lit as in the sun) and pass through cars, people and props in flight; only their resting place is checked against statics, so they can also come to rest beyond a thin wall they flew through (22 Dec review: 543 of 1,442 resting places next to a 0.6 m static were on its far side). A person or car pushing resting debris aside would add weight. |
 | B143 | T69: the cabin fire of a wreck comes out at the window line but is not seen through the glass (car glass is an opaque mirror); break or remove the wreck's glass at every car level, and let the fire tint the wreck's own body and nearby people (no light today, by choice). Smoke and fire particles are not sorted by depth. |
-| B144 | (being done in T98) A free car pushed by a player passes straight through a stopped AI car: `jeu/pas.ts` only collides the driven car with AI cars (older than T67, seen in the 22 Dec review). |
 | B152 | iOS Low Power Mode (30 fps cap) is read as a slow phone: ratio to 0.75, then photos, shadow and crowd removed. A cap must be proven (rAF cadence with nothing drawn, on the start screen and by skipping frames in play), with an expiry, never deduced from the frame rate; calibration and climb must handle it on leaving the mode. To do with a real iPhone report first (T60) |
 | B171 | A switch the owner can flip on his iPhone to time the leaf halos of T80 (for example `?feuilles=0`, read by the T60 report): SwiftShader cannot tell what alpha test costs on an iPhone GPU |
 | B186 | Photo sky (T80): sharp reflections (car glass, windows) still show the painted sky, the environment map is not rebuilt |
@@ -122,7 +119,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B197 | A crowd person who gets a full body near the camera restarts their stance from the beginning (T83) |
 | B198 | Marine and twin palace: windows not centred between the columns (T84) |
 | B199 | East wall: block pattern still repeats, only softened (T84) |
-| B220 | (being done in T98) The player can press CÂLIN while still getting up (`hug()` in `jeu/calins.ts` tests `down`, not `tilt`); above tilt 0.3 `stepHugs` ends the embrace at once, so no gesture is seen and the 8 s cooldown is spent. Pedestrians cannot (`free`, `shared/actor.ts`: tilt ≤ 0.3): same rule should apply to the player |
+| B257 | A body exactly centred between a car under throttle and the obelisk's wall ends 0.45 m inside the wall while getting up (same end state before T98; seen in the second T98 review) |
 | B188 | Hug, people pack: the forearm sinks into the partner's clothes (up to 4.9 cm at the skin on pack bodies, T76; the over-arm bound is 140° there, see `client/test/etreinte-seuils.json`) |
 | B181 | Look-alikes left by the T78 review: the crêpe queue and passing pedestrians are not sorted (only fixed crowd places and pedestrian groups are); a group of four may hold the player's model, with other hair |
 | B201 | In car mode at 568×320 and 667×375, the SORTIR button covers the chat line (found in T85's review: `hud.mjs` tests long texts on foot only) |

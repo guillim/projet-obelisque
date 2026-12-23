@@ -3,7 +3,7 @@ import { driving, mode, myState } from './voiture';
 import * as THREE from 'three';
 import { HUG_MS } from '@shared/proto';
 import { BODY_R } from '@shared/peds';
-import { lunging } from '@shared/actor';
+import { free, lunging } from '@shared/actor';
 import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugGoalNet, hugPart, hugPlace, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
@@ -16,7 +16,7 @@ import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
 import { allCarStates, balloons, cars, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, peds, promo, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
-import { busy, canAct, knockKey } from './plaquage';
+import { canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
 import { abri, setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
 import { npcReact } from './emoticones';
@@ -173,7 +173,7 @@ export function stepHugs(): void {
   }
 }
 export function hug(): void {
-  if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || meBody.down > 0 || busy() || flying(meBody.fly)) return;
+  if (mode !== 'foot' || nearPlayer === -1 || lulled() || nowMs < hugCd || !free(meBody)) return;   // debout et libre, comme un promeneur (B220)
   if (nearPlayer === SPEC_HUG && promo.indexOf(-1) < 0) return;
   hugCd = nowMs + 8000;
   if (nearPlayer === SPEC_HUG) { const p = promote(nearSpec); if (p < 0) return; setNearPlayer(PEDK(p)); }   // spectateur du concert : il sort de la foule
