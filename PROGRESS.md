@@ -3085,3 +3085,16 @@ Demande : palais nord et palais de la rive gauche lus comme des découpes plates
 - **Planches** (dossier de session `planches/T84/`) : `t84-e2-0-apercu.jpg`, `t84-e2-1-jour-palais.jpg`, `t84-e2-2-jour-rive-ballon.jpg`, `t84-e2-3-nuit.jpg`, `t84-e2-4-jour-autres.jpg`.
 - **Contrôles sur le code final** : `MULTI_PORT=2984 npm run check` : tsc, vitest 316/316, build, server, chaud (appels 42-120, triangles 131 648-234 730), docs OK ; `regression` en échec contre la base par défaut (branche d'intégration d'avant le lot arbres/ciel/sol). Contre `origin/lot-arbres-calin` : netteté 0,0 % sur les six vues ; couleur R / V / B et luminance : départ −0,32 / −0,24 / −0,24, −0,25 ; île −0,17 / −0,10 / −0,09, −0,11 ; marine −2,54 / −1,75 / −1,72, −1,91 (l'ombre voulue ; seule vue au-delà des seuils) ; fontaine −0,58 / −0,44 / −0,46, −0,47 ; oblique −0,22 / −0,08 / −0,07, −0,11 ; jardins 0. Non acceptée dans `accepte.json` : au fusionneur. `--only=t84,t48,lointain,nuit,reflets,contact,saison` : 7 étapes sur 7 OK. Non lancés : `hd`, `charge`, `demarrage`, `env`, `perf`, `--profond`.
 - **Limites** : dans `docs/domaines/decor.md` (« Known limits », T84).
+
+## Rapport du téléphone du propriétaire, essai de foule réparé (23 déc.)
+
+Page d'essai = jeu e89d684 (T83, 6 places, plus les réglages 2 / 12 / 24), 667 × 297 à l'échelle 2, finesse 2,00 bloquée, garde-fou coupé, photos et personnes `actif`, 96 programmes du début à la fin. 81 personnes arrêtées placées devant la caméra. Segments de 7 s, les 2 premières écartées.
+
+| Places | Vue | i/s | > 20 ms | pire (ms) | JS (ms) | corps complets | draws | triangles |
+|---|---|---|---|---|---|---|---|---|
+| 2 | groupe / marcheurs / concert | 60,0 / 60,0 / 60,0 | 1 / 0 / 0 % | 32 / 17 / 19 | 3,1 | 2 | 79 / 81 / 67 | 242k / 206k / 200k |
+| 6 | groupe / marcheurs / concert | 59,6 / 59,6 / 60,0 | 2 / 1 / 0 % | 36 / 35 / 18 | 3,1–3,2 | 6 | 83 / 84 / 70 | 253k / 216k / 212k |
+| 12 | groupe / marcheurs / concert | 60,0 / 60,0 / 60,0 | 0 % | 18 / 17 / 21 | 3,1–3,3 | 12 | 83 / 84 / 79 | 262k / 231k / 252k |
+| 24 | groupe / marcheurs | 60,0 / 60,0 | 0 % | 19 / 19 | 3,2 | 24 | 83 / 84 | 278k / 251k |
+
+Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (essai arrêté par un appui). L'écran plafonne à 60 i/s : la marge restante n'est pas connue. Le premier rapport du même jour (0 corps, HTTP 403) ne vaut pas.
