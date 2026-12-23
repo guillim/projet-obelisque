@@ -17,6 +17,7 @@ import { buildF1 } from './cars-f1';
 import { buildMoto, buildPilote } from './cars-moto';
 import { C_ALU, C_CHROME, detailsHD, feuxProches, garnituresCommunes, wheelHD } from './cars-hd';
 import { coque, enCoque, maillageLoin } from './cars-coque';
+import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, type Poste } from './cars-conducteur';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { aPlat, AR_G, AV_G, faussee, retro, tole, vitre } from '@shared/dommages';
@@ -87,7 +88,7 @@ export const CAR_MODELS = [SUV, CITADINE];
 
 export interface Sec { bot: number; top: number; hw: number; yc: number; arch: number }   // arch : bas découpé par le passage de roue (0 hors des roues)
 export interface Body { s: Spec; sec(x: number): Sec; lat(x: number, y: number, cut?: boolean): number; inside(p: V3): boolean; F(p: V3): number; Fn(p: V3): number }   // Fn : sans les passages de roue, pour les normales
-function makeBody(s: Spec): Body {
+export function makeBody(s: Spec): Body {
   const top = curve(s.top), bot0 = curve(s.bot), hw = curve(s.hw), ra = s.wr + 0.075;
   const sec = (x: number): Sec => {
     const b = bot0(x), t = top(x); let a = 0;
@@ -480,6 +481,17 @@ function details(B: Body, o: Out, model: number, lv: number) {
   S.geo(new THREE.TorusGeometry(0.17, 0.022, 6, 18).rotateY(Math.PI / 2).rotateZ(-0.4).translate(dx - 0.28, dTop - 0.05, -sz), 0x151517);
   if (model === 0) S.geo(box(0.02, 0.2, 0.32, 0, 0, 0).rotateZ(-0.3).translate(dx - 0.2, dTop + 0.06, 0), 0x0d1218);
   else S.geo(box(0.14, 0.06, 0.34, dx - 0.15, dTop - 0.01, -sz), 0x1a1b1d);
+  // T128 : le buste du conducteur, dans les garnitures communes aux deux niveaux proches (replié tant que personne ne conduit)
+  conducteur(T, posteDe(B, model));
+}
+/** Poste de conduite des deux modèles (T128 ; conduite à gauche, côté z négatif) : où le conducteur s'assoit, où est le volant. Les
+ *  pavillons sont bas (0,87 m au-dessus du coussin pour le SUV, 0,77 m pour la citadine) : le conducteur s'enfonce dans le coussin, et
+ *  celui de la citadine a le tronc plus court, pour que la tête reste sous le toit ; il se tient un peu en avant du dossier, sinon
+ *  le montant central cache sa tête de profil. Le SUV a son volant loin du siège : son conducteur se tient droit, pour que ses bras
+ *  l'atteignent. */
+export function posteDe(B: Body, model: number): Poste {
+  const s = B.s, suv = model === 0, fy = suv ? 0.4 : 0.36, xs0 = suv ? 0.05 : -0.05, sz = suv ? 0.38 : 0.35, dx = s.gF - 0.32, dTop = B.sec(s.gF).top - 0.02;
+  return { assise: [xs0 - (suv ? 0.02 : 0.03), fy + (suv ? 0.27 : 0.24), -sz], incl: suv ? 0.06 : 0.16, tronc: suv ? 0.5 : 0.47, volant: [dx - 0.28, dTop - 0.05, -sz], rayon: 0.17, pente: 0.4 };
 }
 
 // ---------- Roues ----------
@@ -590,8 +602,9 @@ export interface Fleet {
   set(i: number, x: number, y: number, h: number, steer?: number, roll?: number, pitch?: number): void;
   /** voiture dans le looping (shared/looping.ts, PoseTour) : hauteur des roues, cabré, lacet dans le plan de la piste ; 0, 0, 0 au sol */
   tour(i: number, z: number, p: number, l: number): void;
-  /** quelqu'un conduit cette moto : son pilote se voit */
-  monte(i: number, oui: boolean): void;
+  /** qui se voit au volant (T128, `auVolant` de cars-conducteur.ts) : 0 personne, sinon 1 + l'allure du conducteur ; la moto montre
+   *  son pilote dès que ce nombre n'est pas nul. Jamais montré dans une épave. */
+  conduit(i: number, qui: number): void;
   commit(dt: number): void;
   /** voiture heurtée (T67) : mouvement de toute la voiture et de sa caisse (`secousse`, null au repos) ; suie : 0 propre, 2 épave (calcinée et mate, feux éteints) */
   boum(i: number, s: Secousse | null, suie: number): void;
@@ -638,7 +651,7 @@ const PLAT = 0.075;                                 // m : un pneu à plat s'aff
 // Roue perdue : aux niveaux d'un seul tenant ses sommets sont repliés ; au niveau proche elle est réduite à son moyeu, sur lequel le
 // coin de la caisse repose.
 export const MOYEU = 0.56;                          // rayon du moyeu, en part du rayon de la roue
-export const etatEpave = (suie: number, roue: number) => (suie > 1 ? 1 : 0) + 2 * (roue + 1);
+export const etatEpave = (suie: number, roue: number, qui = 0) => (suie > 1 ? 1 : 0) + 2 * (roue + 1) + 16 * (suie > 1 ? 0 : qui);
 const SUIE = '0.08', LUEUR = 0.3;
 const FEU = { value: 0 };                           // s : horloge du rougeoiement, commune à tous les matériaux
 const EPAVE_GLSL = 'mod( aBosse2.w, 2.0 ) > 0.5';
@@ -664,17 +677,17 @@ type Partie = 'tole' | 'vitre' | 'feu' | 'garniture' | 'loin';
 function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey(), pixel = partie === 'tole' || partie === 'vitre' || partie === 'loin';
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
-    sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
+    sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${partie === 'garniture' ? CONDUCTEUR_TABLES + '\n' : ''}${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>${BOSSE_SOMMET}
  ${pixel ? 'vBosse = vec4( position, bosseF );' : ''}
  ${partie === 'vitre' ? `vBris = vec3( aPiece, ${EPAVE_GLSL} ? 3.0 : ${VITRE_SOMMET} );` : ''}
  ${partie === 'loin' ? `if ( aPiece.x > 1.5 ) { float bv = ${VITRE_SOMMET}; if ( bv > 1.5 ) vColor.rgb *= 0.2; else if ( bv > 0.5 ) vColor.rgb = mix( vColor.rgb, vec3( 0.5 ), 0.5 ); }` : ''}
  ${partie === 'feu' ? `if ( bosseF > 0.7 && abs( position.x ) > 1.4 ) transformed = vec3( 0.0, 0.5, 0.0 );
  if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.06;` : ''}
- ${partie === 'garniture' ? `if ( ${EPAVE_GLSL} ) { vColor.rgb = vColor.rgb * ${SUIE} + 0.006;${sh.vertexShader.includes('vRM') ? ' vRM = vec2( 0.95, 0.0 );' : ''} }` : ''}
+ ${partie === 'garniture' ? `if ( ${EPAVE_GLSL} ) { vColor.rgb = vColor.rgb * ${SUIE} + 0.006;${sh.vertexShader.includes('vRM') ? ' vRM = vec2( 0.95, 0.0 );' : ''} }${conducteurGLSL(EPAVE_GLSL)}` : ''}
  ${partie === 'loin' ? `if ( aPiece.x > ${PIECE_ROUE - 0.5} ) {
   // roue cuite : repliée si l'épave l'a perdue ; jante couverte de suie
-  if ( abs( ( aPiece.x - ${PIECE_ROUE}.0 ) * 2.0 + step( position.z, 0.0 ) + 1.0 - floor( aBosse2.w * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );
+  if ( abs( ( aPiece.x - ${PIECE_ROUE}.0 ) * 2.0 + step( position.z, 0.0 ) + 1.0 - floor( mod( aBosse2.w, 16.0 ) * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );
   if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.3;
  }` : ''}`);
     if (lueur > 0) { sh.uniforms.uFeu = FEU; sh.fragmentShader = 'uniform float uFeu;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -804,7 +817,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -0.98, ty: 1.0, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
 
-  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, monte: false, roue: -1 }));
+  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, qui: 0, roue: -1 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), eb = new THREE.Euler(0, 0, 0, 'ZYX'), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
@@ -872,7 +885,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           (hd ? mm.tour : mm.tourN).setXYZ(kw, partie ? 0 : right ? c.spin : -c.spin, c.suie > 1 ? sgn * 2 : sgn, pl ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
         }
       } else { const im = mm[maillageLoin(c.hid, !!mm.coque, c.lod)] as THREE.InstancedMesh, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
-      if (sp.wz === 0 && c.monte) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
+      if (sp.wz === 0 && c.qui > 0) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
       if (boucle) continue;   // en l'air : pas de tache au sol
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
       // T36 : une voiture sans ombre dynamique (hors du niveau proche, qui seul la projette ; hors de sa portée ; ombre coupée par
@@ -892,11 +905,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   return {
     lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; },
     set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; },
-    tour(i, z, p, l) { const c = st[i]; c.oz = z; c.op = p; c.ol = l; }, monte(i, oui) { st[i].monte = oui; },
-    boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; c.casse[7] = etatEpave(suie, c.roue); },
+    tour(i, z, p, l) { const c = st[i]; c.oz = z; c.op = p; c.ol = l; }, conduit(i, qui) { const c = st[i]; if (c.qui === qui) return; c.qui = qui; c.casse[7] = etatEpave(c.suie, c.roue, qui); },
+    boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; c.casse[7] = etatEpave(suie, c.roue, c.qui); },
     degats(i, m, roue = -1) {
       // les roues d'ici : droite puis gauche
-      const c = st[i], w = roue < 0 || models[i] > 1 ? -1 : roue ^ 1; if (c.m === m && c.roue === w) return; c.m = m; c.roue = w; const a = c.casse; a[7] = etatEpave(c.suie, w);
+      const c = st[i], w = roue < 0 || models[i] > 1 ? -1 : roue ^ 1; if (c.m === m && c.roue === w) return; c.m = m; c.roue = w; const a = c.casse; a[7] = etatEpave(c.suie, w, c.qui);
       for (let p = 0; p < 6; p++) a[p] = CRAN[tole(m, p)];
       a[6] = (retro(m, 0) ? 1 : 0) + (retro(m, 1) ? 2 : 0); for (let v = 0; v < 4; v++) a[8 + v] = vitre(m, v);
       for (let k = 0; k < 4; k++) c.plat[k] = aPlat(m, k ^ 1);   // les roues d'ici : droite puis gauche

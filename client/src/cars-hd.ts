@@ -69,7 +69,7 @@ function lentille(buf: Buf, q: V3, n: V3, r: number, col: number, bague: number,
 }
 
 // surface du pavillon (mêmes formules que `greenhouse`) : flanc (u : 0 ceinture → 0,9 arête de toit) et dessus (pare-brise, toit, lunette)
-function pavillon(B: Body) {
+export function pavillon(B: Body) {
   const s = B.s, roof = curve(s.roof);
   const base = (x: number) => { const [yb, wb] = beltAt(B, x), H = roofAt(roof, x), r = clamp01(H / s.roofH), wt = lerp(wb, s.roofW, r); return { yb, wb, H, r, wt, wEdge: wt - Math.min(0.07, 0.25 * H) }; };
   const cote = (x: number, u: number, off = 0): V3 => { const g = base(x); return [x, g.yb + g.H * u, lerp(g.wb, g.wt, u) + 0.02 * Math.sin(Math.PI * u) * g.r - 0.004 + off]; };
