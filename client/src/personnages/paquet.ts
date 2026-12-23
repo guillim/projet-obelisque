@@ -11,6 +11,7 @@ import { deBase64, hdAvance, hdEnvoyer, hdEtat, hdLiberer, hdSuite, lireKtx2 } f
 import type * as THREE from 'three';
 import { lireGeo } from './proches';
 import type { People } from './rendu';
+import { cacheProches } from './paquet-cache';
 
 export const PROCHES_VERSION = 'p1';
 // un fichier qui n'arrive pas dans ce délai arrête le paquet (ce qui est déjà posé reste)
@@ -19,12 +20,14 @@ const DELAI_MS = 15000;
 // joueur part avec son corps d'aujourd'hui et n'en change que caché (dans une voiture)
 const RETENUE_MS = 1200;
 const SUFFIXES = ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
+const CLES = ['geo', 'c', 'n', 'r'] as const;
 
 interface Fichier { octets: number; taille?: number }
 interface Modele { nom: string; joueurs: number[]; cheveux: [string | null, number][]; fichiers: { geo: Fichier; c: Fichier; n: Fichier; r: Fichier } }
 interface Manifeste { version: string; modeles: Modele[] }
-export interface EtatProches { etat: 'repos' | 'attente' | 'charge' | 'actif' | 'ignore'; raison: string; modeles: string[]; recus: number; octetsGpu: number; ms: number }
-const etat: EtatProches = { etat: 'repos', raison: '', modeles: [], recus: 0, octetsGpu: 0, ms: 0 };
+/** recus : octets venus du réseau ; cache : fichiers pris dans le Cache API (B157), qui ne comptent pas dans recus */
+export interface EtatProches { etat: 'repos' | 'attente' | 'charge' | 'actif' | 'ignore'; raison: string; modeles: string[]; recus: number; cache: number; octetsGpu: number; ms: number }
+const etat: EtatProches = { etat: 'repos', raison: '', modeles: [], recus: 0, cache: 0, octetsGpu: 0, ms: 0 };
 export const prochesEtat = (): EtatProches => etat;
 // les fichiers demandés d'avance d'un paquet écarté ne restent pas en mémoire
 const ignorer = (r: string) => { etat.etat = 'ignore'; etat.raison = r; demandes.clear(); };
@@ -40,13 +43,20 @@ const refus = (): string => { const q = new URLSearchParams(location.search);
 const adresse = (nom: string): string => { const b0 = new URLSearchParams(location.search).get('hdbase') ?? 'tex/'; return new URL(b0.endsWith('/') ? b0 : b0 + '/', document.baseURI).href + nom; };
 // Les demandes faites à l'ouverture de la page n'ont pas de délai tant que le jeu se construit : il court de la fin du calibrage
 const differes = new Set<() => void>();
-const armer = (): void => { for (const a of differes) a(); differes.clear(); };
+let arme = false;
+const armer = (): void => { arme = true; for (const a of differes) a(); differes.clear(); };
 /** `basse` : demande en priorité basse (avant le départ : rien d'autre de la page ne doit attendre derrière elle) ; `differe` :
  *  le délai DELAI_MS ne court que d'`armer`. */
+// Copie locale (B157, paquet-cache.ts) : tailles : octets de chaque fichier d'après le manifeste (lui-même toujours demandé au réseau) ;
+// duCache : fichiers servis par la copie. Un fichier n'y est rangé qu'une fois son modèle posé (donc lu sans erreur).
+const copie = cacheProches(PROCHES_VERSION), tailles = new Map<string, number>(), duCache = new Set<string>();
 async function telecharger(nom: string, basse: boolean, differe: boolean): Promise<ArrayBuffer> {
+  const octets = tailles.get(nom);
+  if (octets !== undefined) { const c = await copie.lire(adresse(nom), octets); if (c) { duCache.add(nom); return c; } }
   const fin = new AbortController(); let garde = 0;
   const a = (): void => { garde = window.setTimeout(() => fin.abort(), DELAI_MS); };
-  if (differe) differes.add(a); else a();
+  // déjà armé (la lecture de la copie locale a pu durer jusqu'au départ) : le délai court tout de suite
+  if (differe && !arme) differes.add(a); else a();
   try {
     // credentials: 'same-origin' (pas 'omit') : sur l'artefact, tex/ répond HTTP 403 sans le cookie de la page
     const r = await fetch(adresse(nom), { signal: fin.signal, credentials: 'same-origin', ...(basse ? { priority: 'low' } : {}) } as RequestInit);
@@ -63,11 +73,16 @@ function demander(nom: string, basse: boolean, differe = false): Promise<ArrayBu
   return d;
 }
 const lireManifeste = (basse: boolean, differe = false): Promise<Manifeste> => manifeste ??= demander(`${PROCHES_VERSION}-manifeste.txt`, basse, differe).then(b => {
-  const m = JSON.parse(new TextDecoder().decode(b)) as Manifeste; if (m.version !== PROCHES_VERSION) throw new Error('version'); return m; });
+  const m = JSON.parse(new TextDecoder().decode(b)) as Manifeste; if (m.version !== PROCHES_VERSION) throw new Error('version');
+  for (const x of m.modeles) SUFFIXES.forEach((sf, k) => tailles.set(`${PROCHES_VERSION}-${x.nom}-${sf}`, x.fichiers[CLES[k]].octets));
+  void copie.menage(); return m; });
 
 /** Demande, envoie au GPU et pose un modèle. Faux sans ASTC. */
 async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean> {
-  const lire = async (s: string) => { const nom = `${PROCHES_VERSION}-${m.nom}-${s}`, d = demander(nom, basse), buf = await d; demandes.delete(nom); etat.recus += buf.byteLength; return deBase64(buf); };
+  const bruts: [string, ArrayBuffer][] = [];
+  const lire = async (s: string) => { const nom = `${PROCHES_VERSION}-${m.nom}-${s}`, d = demander(nom, basse), buf = await d; demandes.delete(nom);
+    if (duCache.has(nom)) etat.cache++; else { etat.recus += buf.byteLength; bruts.push([nom, buf]); }
+    return deBase64(buf); };
   const [g, c, n, r] = await Promise.all(SUFFIXES.map(lire));
   const geo = lireGeo(inflateRaw(new Uint8Array(g), m.fichiers.geo.taille ?? 0).buffer as ArrayBuffer), ks = [lireKtx2(c), lireKtx2(n), lireKtx2(r)];
   const envois = ks.map((k, i) => hdEnvoyer(k, i === 0));
@@ -77,6 +92,8 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
   try { await Promise.all(envois.map(e => e!.fin)); } catch (e) { for (const t of tex) hdLiberer(t); throw e; }
   gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti);
   etat.modeles.push(m.nom); etat.etat = 'actif';
+  // le modèle est posé : ses fichiers venus du réseau sont rangés pour la prochaine visite (sans attendre, sans erreur possible)
+  for (const [nom, buf] of bruts) void copie.ranger(adresse(nom), buf);
   etat.octetsGpu += ks.reduce((s, k) => s + k.niveaux.reduce((t, v) => t + v.data.byteLength, 0), 0);
   return true;
 }
