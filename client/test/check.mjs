@@ -40,7 +40,7 @@ const STEPS = [
   { name: 'shots', cmd: node('shots') },
   { name: 'cast', cmd: node('cast') },
   { name: 'looks', cmd: node('looks') },
-  { name: 'env', cmd: node('env'), cap: true, timed: true },
+  { name: 'env', cmd: node('env'), cap: 3, timed: true },   // cap : 3 min (le délai de 1 min coupait l'étape sous charge, avant ses contrôles)
   { name: 'cars', cmd: node('cars') },
   { name: 'anim', cmd: node('anim'), env: opt.seq ? { SEQ: String(opt.seq) } : {}, timed: true },   // coût de pose chronométré
   { name: 'marche', cmd: node('marche') },   // T77 : démarche (hanches, épaules, bras, différences par personne), mains hors des hanches, gestes coupés sans saut
