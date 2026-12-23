@@ -1,32 +1,34 @@
 // Looping (shared/looping.ts) et moto de course : règles, sans rendu.
 import { describe, expect, it } from 'vitest';
 import { carVsCircle, collideCars, DEFAULT_CAR, F1_CAR, makeCar, MOTO_CAR, stepCar, type CarConfig } from '@shared/car';
-import { entre, G, guide, LOOP, LOOP_PANNEAUX, LOOP_PIEDS, LOOP_V, stepTour, surLooping, voie, type Issue, type PoseTour, type Tour } from '@shared/looping';
+import { centre, entre, G, guide, LOOP, LOOP_DEMI, LOOP_PANNEAUX, LOOP_PIEDS, LOOP_V, stepTour, surAcces, surLooping, voie, type Issue, type PoseTour, type Tour } from '@shared/looping';
 import { addAmbient } from '@shared/ambiance';
 import { makeCrowd } from '@shared/concert';
 import { CAR_SPAWNS, COINS, MOTO_SLOT } from '@shared/proto';
+import { carVsProps } from '@shared/car';
 import { LANES, makeProps, PARKED, PED_ZONES, STATICS, surfaceAt } from '@shared/world';
 
 const DT = 1 / 60;
 /** Une voiture lancée à v (m/s) vers la porte, de 20 m, pied au plancher ou non ; ce qui lui arrive. */
 function essai(cfg: CarConfig, v: number, dir: 1 | -1, dx = 0, dh = 0, gaz = 0, fin = false) {
-  const h = dir * Math.PI / 2 + dh, s = makeCar(voie(dir) + dx, LOOP.y - dir * 20, h, fin); s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v; s.vf = v;
-  let t: Tour | null = null, issue: Issue = 0, zmax = 0, saut = 0, vin = 0, n = 0; const pose: PoseTour = { z: 0, p: 0, l: 0 };
+  const h = dir * Math.PI / 2 + dh, s = makeCar(voie(0) + dx, centre(dir, 0) - dir * 20, h, fin); s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v; s.vf = v;
+  let t: Tour | null = null, issue: Issue = 0, zmax = 0, saut = 0, vin = 0, n = 0, sommets = 0, plat = 0; const pose: PoseTour = { z: 0, p: 0, l: 0 };
   while (!issue && n++ < 3000) {
     const x0 = s.x, y0 = s.y, z0 = pose.z;
     if (t) issue = stepTour(t, s, pose, DT);
     else { const py = s.y; guide(s, DT); stepCar(s, { steer: 0, throttle: gaz, brake: 0, handbrake: false }, cfg, DT); t = entre(s, py); if (t) vin = t.v; }
+    if (z0 < 2 * LOOP.r - 0.5 && pose.z >= 2 * LOOP.r - 0.5) sommets++; if (t && t.plat >= 0) plat++;
     zmax = Math.max(zmax, pose.z); saut = Math.max(saut, Math.hypot(s.x - x0, s.y - y0, pose.z - z0));
   }
-  return { issue, s, zmax, saut, vin, pose, n };
+  return { issue, s, zmax, saut, vin, pose, n, sommets, plat };
 }
 
 describe('looping', () => {
   it('la vitesse minimale est celle de la physique (√5gR), entre 65 et 80 km/h', () => { expect(LOOP_V).toBeCloseTo(Math.sqrt(5 * G * LOOP.r), 6); expect(LOOP_V * 3.6).toBeGreaterThan(65); expect(LOOP_V * 3.6).toBeLessThan(80); });
-  it('au-dessus : le tour complet et la sortie de l\'autre côté, avec son élan, dans les deux sens et pour les trois sortes d\'engins', () => {
+  it('au-dessus : les deux boucles à la suite, le plat entre elles, et la sortie de l\'autre côté, avec son élan, dans les deux sens et pour les trois sortes d\'engins', () => {
     for (const [cfg, fin] of [[DEFAULT_CAR, false], [F1_CAR, false], [MOTO_CAR, true]] as const) for (const dir of [1, -1] as const) {
       const r = essai(cfg, 24, dir, 0, 0, 0, fin); expect(r.vin).toBeGreaterThan(LOOP_V); expect(r.issue).toBe(1); expect(r.zmax).toBeGreaterThan(2 * LOOP.r - 0.1);
-      expect(r.s.x).toBeCloseTo(voie(-dir), 1); expect(r.s.vf).toBeCloseTo(r.vin, 0); expect(Math.sign(r.s.vy)).toBe(dir); expect(r.pose.z).toBe(0);
+      expect(r.s.x).toBeCloseTo(voie(0), 1); expect((r.s.y - centre(dir, 1)) * dir).toBeGreaterThanOrEqual(0); expect(r.sommets).toBe(2); expect(r.plat).toBeGreaterThan(30); expect(r.n * DT).toBeGreaterThan(5); expect(r.s.vf).toBeCloseTo(r.vin, 0); expect(Math.sign(r.s.vy)).toBe(dir); expect(r.pose.z).toBe(0);
     }
   });
   it('en dessous : on n\'en ressort jamais ; très lentement on redescend en arrière sans mal, sinon on tombe et on s\'écrase au pied', () => {
@@ -35,7 +37,7 @@ describe('looping', () => {
       const r = essai(DEFAULT_CAR, v, dir); if (!r.vin) continue; vus.add(r.issue);
       expect(r.issue === 1, `${v} m/s`).toBe(r.vin > LOOP_V + 0.05 || (r.issue === 1 && r.vin > LOOP_V - 0.15));
       if (r.issue === 2) { expect(r.zmax).toBeLessThan(LOOP.r + 0.01); expect(r.vin).toBeLessThan(Math.sqrt(2 * G * LOOP.r) + 0.1); }
-      if (r.issue === 3) { expect(r.pose.z).toBe(0); expect(Math.abs(r.s.y - LOOP.y)).toBeLessThan(2); expect(Math.hypot(r.s.vx, r.s.vy)).toBe(0); }
+      if (r.issue === 3) { expect(r.pose.z).toBe(0); expect(Math.abs(r.s.y - centre(dir, 0))).toBeLessThan(2); expect(Math.hypot(r.s.vx, r.s.vy)).toBe(0); }
     }
     expect([...vus].sort()).toEqual([1, 2, 3]);
   });
@@ -45,21 +47,34 @@ describe('looping', () => {
   it('l\'approche pardonne : 1,5 m à côté ou 6° de travers, on est ramené dans l\'axe ; en biais ou loin de l\'axe, on n\'entre pas', () => {
     for (const dir of [1, -1] as const) for (const dx of [-1.5, 1.5]) expect(essai(DEFAULT_CAR, 24, dir, dx).issue).toBe(1);
     for (const dh of [-0.1, 0.1]) expect(essai(DEFAULT_CAR, 24, 1, 0, dh).issue).toBe(1);
-    const s = makeCar(voie(1), LOOP.y + 0.1, Math.PI / 2 + 0.6); s.vf = 24; expect(entre(s, LOOP.y - 0.3)).toBeNull();
-    const l = makeCar(voie(1) - 2, LOOP.y + 0.1, Math.PI / 2); l.vf = 24; expect(entre(l, LOOP.y - 0.3)).toBeNull();
-    const a = makeCar(voie(1), LOOP.y - 5, Math.PI / 2); a.vf = -8; a.vy = -8; const x = a.x + 1; a.x = x; guide(a, DT); expect(a.x).toBe(x);   // marche arrière : rien
+    const s = makeCar(voie(0), centre(1, 0) + 0.1, Math.PI / 2 + 0.6); s.vf = 24; expect(entre(s, centre(1, 0) - 0.3)).toBeNull();
+    const l = makeCar(voie(0) - 2, centre(1, 0) + 0.1, Math.PI / 2); l.vf = 24; expect(entre(l, centre(1, 0) - 0.3)).toBeNull();
+    const a = makeCar(voie(0), centre(1, 0) - 5, Math.PI / 2); a.vf = -8; a.vy = -8; const x = a.x + 1; a.x = x; guide(a, DT); expect(a.x).toBe(x);   // marche arrière : rien
   });
   it('place libre : au sol piéton, hors des files, du mobilier, des pièces, des voitures, des zones de promenade et de la foule d\'ambiance', () => {
-    for (const d of [1, -1]) for (let y = LOOP.y - 30; y <= LOOP.y + 30; y += 1) for (const x of [voie(d) - 1.4, voie(d) + 1.4]) expect(surfaceAt(x, y)).toBe('plaza');
+    for (const n of [0, 1]) for (let y = LOOP.y - LOOP_DEMI; y <= LOOP.y + LOOP_DEMI; y += 1) for (const x of [voie(n) - 1.4, voie(n) + 1.4]) expect(surfaceAt(x, y)).toBe('plaza');
     for (const [x, y] of LOOP_PIEDS) expect(surfaceAt(x, y)).toBe('plaza');
     for (const l of LANES) for (let i = 0; i < l.n; i++) expect(surLooping(l.x[i], l.y[i], 1.5)).toBe(false);
     for (const q of [...makeProps(), ...PARKED]) expect(surLooping(q.x, q.y, 0.5)).toBe(false);
     for (const c of CAR_SPAWNS) expect(surLooping(c[0], c[1], 2)).toBe(false);
-    for (const [x, y] of COINS) for (const d of [1, -1]) if (Math.abs(y - LOOP.y) < 30 && (y - LOOP.y) * d < 0) expect(Math.abs(x - voie(d))).toBeGreaterThan(2);   // une pièce est à côté de la voie, pas dessus
-    for (const [x0, x1, y0, y1] of PED_ZONES) expect(x1 < LOOP.x - 4.2 || x0 > LOOP.x + 4.2 || y1 < LOOP.y - 30 || y0 > LOOP.y + 30).toBe(true);
+    for (const [x, y] of COINS) { const a = Math.abs(y - LOOP.y); if (a < LOOP_DEMI && a > LOOP.e / 2 - LOOP.r) expect(Math.abs(x - voie(0))).toBeGreaterThan(2); }   // une pièce est à côté de la voie, pas dessus
+    for (const [x0, x1, y0, y1] of PED_ZONES) expect(x1 < LOOP.x - 4.2 || x0 > LOOP.x + 4.2 || y1 < LOOP.y - LOOP_DEMI || y0 > LOOP.y + LOOP_DEMI).toBe(true);
     const c = addAmbient(makeCrowd(), makeProps()); for (let i = c.n0; i < c.n; i++) expect(surLooping(c.hx[i], c.hy[i], 0.3)).toBe(false);
     expect(STATICS.filter(s => surLooping(s.x, s.y, 0) && !['looping', 'bequille', 'panneau'].includes(s.tag))).toEqual([]);
-    expect(STATICS.filter(s => s.tag === 'bequille').length).toBe(4); expect(LOOP_PANNEAUX.length).toBe(2);
+    expect(STATICS.filter(s => s.tag === 'bequille').length).toBe(8); expect(LOOP_PANNEAUX.length).toBe(2);
+  });
+  it('la seconde boucle se prend aussi seule, en y venant par le côté du plat', () => {
+    const s = makeCar(voie(1), centre(1, 1) + 0.1, Math.PI / 2); s.vf = 24; const t = entre(s, centre(1, 1) - 0.3); expect(t?.n).toBe(1);
+  });
+  it('on y arrive, et on s\'y élance de 60 m des deux côtés, sans rien heurter : ni borne, ni barrière, ni obstacle fixe', () => {
+    const props = makeProps();
+    for (const q of props) if (q.kind === 2) expect(surAcces(q.x, q.y)).toBe(false);
+    const roule = (pts: [number, number][]) => { for (let k = 1; k < pts.length; k++) { const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], d = Math.hypot(x1 - x0, y1 - y0), h = Math.atan2(y1 - y0, x1 - x0);
+      for (let u = 0; u <= d; u += 0.4) { const s = makeCar(x0 + (x1 - x0) * u / d, y0 + (y1 - y0) * u / d, h); s.vx = Math.cos(h) * 20; s.vy = Math.sin(h) * 20; s.vf = 20; const n = [s.x, s.y].map(v => v.toFixed(0)).join(' ');
+        carVsProps(s, DEFAULT_CAR, props, i => { throw new Error(`objet ${props[i].kind} en ${n}`); }); const v = { ...s }; stepCar(v, { steer: 0, throttle: 0, brake: 0, handbrake: false }, DEFAULT_CAR, DT); expect(v.hit, n).toBe(0); } } };
+    const X = voie(0);
+    roule([[X, 14], [X, centre(-1, 0) + 1]]); roule([[X, -138], [X, centre(1, 0) - 1]]);             // les deux élans
+    roule([[40, 2], [84, 0], [X, -14]]); roule([[42, -90], [62, -98], [84, -110], [X, -116]]);   // depuis le milieu de la place ; depuis le sud
   });
 });
 

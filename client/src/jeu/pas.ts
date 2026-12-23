@@ -2,6 +2,7 @@
 import { huggable, stepNpcs } from './pnj';
 import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
+import { charge, stepRoule } from '@shared/drift';
 import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
@@ -25,7 +26,7 @@ import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
-import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, vrille } from './explosions';
+import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, tonneau, vrille } from './explosions';
 import { FIXE, MOBILIER } from '@shared/dommages';
 import { propNearest } from '@shared/world';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
@@ -89,7 +90,8 @@ export function step(): void {
     const vf0 = s.vf;
     if (looping(i, DT)) { c.yawRate = 0; c.accel = 0; continue; }   // dans la boucle : la piste conduit
     vrille(i, s);   // lacet d'un choc (T67) ; stepCar la sort ensuite de tout obstacle fixe
-    if (i === driving) { const c0 = reglages(i); Object.assign(volant, readCarInput()); volant.steer = Math.max(-1, Math.min(1, volant.steer + derive(i, s.vf))); guide(s, DT); stepCar(s, volant, c0, DT); entreLooping(i); }   // voiture abîmée : elle tire d'un côté, va moins vite
+    if (stepRoule(c.drift, s, carOf(i), DT)) { /* en tonneau (shared/drift.ts) : personne ne la conduit */ }
+    else if (i === driving) { const c0 = reglages(i); Object.assign(volant, readCarInput()); volant.steer = Math.max(-1, Math.min(1, volant.steer + derive(i, s.vf))); guide(s, DT); stepCar(s, volant, c0, DT); entreLooping(i); if (!c.tour && charge(c.drift, s, volant, c0, DT)) tonneau(i); }   // voiture abîmée : elle tire d'un côté, va moins vite
     else stepCar(s, IDLE_INPUT, carOf(i), DT);
     if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); else obstacle(i, heurt.x, heurt.y, heurt.nx, heurt.ny, s.hit, FIXE); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;

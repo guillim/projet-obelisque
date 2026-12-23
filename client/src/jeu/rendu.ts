@@ -1,6 +1,7 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
 import './hud';
 import * as THREE from 'three';
+import { CHARGE_MAX } from '@shared/drift';
 import { CAR_SPAWNS, MOTO_SLOT } from '@shared/proto';
 import { lunging } from '@shared/actor';
 import { flying, holding, BALLOON_SPOTS } from '@shared/balloon';
@@ -145,7 +146,7 @@ export function render(alpha: number, dt: number): void {
       // la moto se penche dans le virage (d'après son braquage : vaut aussi pour celle d'un autre joueur) ; sans pilote, sur sa béquille
       const monte = i === driving || c.remote, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf; fleet.monte(i, monte);
       c.roll += ((monte ? THREE.MathUtils.clamp(-v * v / 1.45 * Math.tan(s.steer) * 0.022, -0.85, 0.85) : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k;
-    } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) - c.roll) * k;
+    } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch);
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
@@ -181,7 +182,9 @@ export function render(alpha: number, dt: number): void {
     const c = cars[driving], s = c.s;
     const x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha, h = lerpAngle(c.ph, s.h, alpha);
     // Caméra de poursuite : suit le cap avec un léger retard, regarde devant la voiture
-    setCamH(lerpAngle(camH, h - s.slip * 0.012, Math.min(1, dt * cam.stiffness)));
+    // en plein dérapage, elle regarde où va la voiture plutôt que son nez : on la voit en travers
+    const g = Math.max(0, Math.min(1, (Math.abs(s.slip) - 4.5) / 3)), biais = Math.max(-1.1, Math.min(1.1, Math.atan2(s.slip, Math.max(4, s.vf)))) * 0.95 * g;
+    setCamH(lerpAngle(camH, h - s.slip * 0.012 * (1 - g) + biais, Math.min(1, dt * cam.stiffness)));
     const sp = Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed);
     const dist = cam.dist + sp * 1.6, cx = Math.cos(camH), cy = Math.sin(camH);
     const sk = secousse(dt, 0.11, 0.5);

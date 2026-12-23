@@ -1,5 +1,6 @@
 // État du monde et des entités : rendu, caméra, voitures, personnes, promeneurs, foule, pièces, ballons, moi.
 import * as THREE from 'three';
+import { derapage, type Derapage } from '@shared/drift';
 import { makeCar, type CarState } from '@shared/car';
 import { makeLap } from '@shared/lap';
 import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, MOTO_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
@@ -76,8 +77,8 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 export const el2 = (id: string) => document.getElementById(id)!;
 export const startEl = el2('start');
 // --- État de jeu ---
-interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number; rvx: number; rvy: number; tour: Tour | null; pose: PoseTour }   // tour, pose : dans le looping (jeu/looping.ts) ; rvx, rvy : vitesse d'une voiture tenue par un autre joueur (m/s), pour doser les chocs seulement
-export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h], i) => ({ s: makeCar(x, y, h, i === MOTO_SLOT), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0, rvx: 0, rvy: 0, tour: null, pose: { z: 0, p: 0, l: 0 } }));
+interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number; rvx: number; rvy: number; tour: Tour | null; pose: PoseTour; drift: Derapage }   // tour, pose : dans le looping (jeu/looping.ts) ; drift : charge du dérapage et tonneau (shared/drift.ts) ; rvx, rvy : vitesse d'une voiture tenue par un autre joueur (m/s), pour doser les chocs seulement
+export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h], i) => ({ s: makeCar(x, y, h, i === MOTO_SLOT), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0, rvx: 0, rvy: 0, tour: null, pose: { z: 0, p: 0, l: 0 }, drift: derapage() }));
 export const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
 export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene), boomFx = buildExplosions(scene), debris = buildDebris(scene), battes = buildBattes(scene);

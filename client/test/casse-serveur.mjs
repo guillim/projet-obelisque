@@ -4,8 +4,8 @@ import { spawn } from 'node:child_process';
 const PORT = process.env.CASSE_PORT ?? '2598', sleep = ms => new Promise(r => setTimeout(r, ms));
 const srv = spawn('node', ['../server/dist/server.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await sleep(700);
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
-const joueur = async name => { const j = { deg: new Map(), gestes: [], ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o));
-  j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 's') j.s = m; if (m.t === 'welcome') j.id = m.id; if (m.t === 'batte') j.gestes.push(m); if (m.t === 'deg') for (const [i, n, c] of m.l) j.deg.set(i, [n, c]); };
+const joueur = async name => { const j = { deg: new Map(), gestes: [], roule: [], ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o));
+  j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 's') j.s = m; if (m.t === 'welcome') j.id = m.id; if (m.t === 'batte') j.gestes.push(m); if (m.t === 'roule') j.roule.push(m); if (m.t === 'deg') for (const [i, n, c] of m.l) j.deg.set(i, [n, c]); };
   await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', name, color: 0 }); await sleep(100); return j; };
 try {
   const A = await joueur('Ana'), B = await joueur('Bea');
@@ -25,6 +25,8 @@ try {
   A.tx({ t: 'obst', i: 0, g: 1, lx: 0.9, ly: 0.44, v: 12 }); await sleep(80); const o = A.deg.get(0); ok('obstacle fixe à 12 m/s : un choc, un pneu ou la direction', o[0] === 1.125 && (o[1] >> 22) !== 0 && B.deg.get(0)[1] === o[1], o);
   A.tx({ t: 'obst', i: 0, g: 1, lx: 0.9, ly: 0.44, v: 12 }); await sleep(80); ok('toujours contre l\'obstacle : pas compté deux fois', A.deg.get(0)[0] === 1.125);
   const C = await joueur('Cleo'); ok('un nouveau venu reçoit ce qui est cassé', C.deg.get(0)?.[1] === o[1], C.deg.get(0));
+  await sleep(600); A.tx({ t: 'obst', i: 0, g: 3, lx: 0, ly: -1, v: 40 }); await sleep(80);
+  ok('tonneau à 40 m/s : un choc de plus, pas une épave, et le mouvement relayé aux autres seulement', A.deg.get(0)[0] === 2.125 && A.roule.length === 0 && B.roule.length === 1 && B.roule[0].i === 0 && B.roule[0].s === -1, [A.deg.get(0), B.roule]);
   await sleep(600); A.tx({ t: 'obst', i: 0, g: 1, lx: 1, ly: 0, v: 40 }); await sleep(150); ok('mur à pleine vitesse : épave, plus personne au volant', A.deg.get(0)[0] === 3 && A.s.c[0][3] === -1, A.s.c[0]);
   // Looping : hauteur et cabré de la voiture conduite, relayés, bornés, jamais à pied
   const vu = () => { const p = B.s.p.find(q => q[0] === A.id); return p?.slice(13); };

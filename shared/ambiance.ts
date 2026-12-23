@@ -7,7 +7,7 @@
 // si bien que deux joueurs ne voient pas un marcheur au même endroit de son segment au même instant.
 // Les marcheurs regardent devant eux (T39, revue du 20 déc.) : ils contournent tôt un corps arrêté sur leur ligne, avancent
 // toujours à la vitesse de leur cycle de marche, et s'arrêtent (boucle d'attente) plutôt que de marcher sur place.
-import { LOOP } from './looping';
+import { LOOP, LOOP_DEMI } from './looping';
 import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
 import { COUNTER, TRUCK } from './camion';
 import { SPEC_R, STAGE, type Crowd } from './concert';
@@ -58,7 +58,7 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   rect(TRUCK.x0 - 9, TRUCK.x1 + 3, Math.min(TRUCK.y0, COUNTER.y) - 4, TRUCK.y1 + 4, 4);   // camion à crêpes et sa file
   for (const [x0, x1, y0, y1] of CHANTIERS) rect(x0 - 1, x1 + 1, y0 - 1, y1 + 1, 4);
   if (TRENCH) rect(TRENCH.x0 - 1.5, TRENCH.x1 + 1.5, TRENCH.y0 - 1.5, TRENCH.y1 + 1.5, 4);
-  rect(LOOP.x - 4.8, LOOP.x + 4.8, LOOP.y - 34, LOOP.y + 34, 4);   // looping et ses deux approches
+  rect(LOOP.x - 4.8, LOOP.x + 4.8, LOOP.y - LOOP_DEMI - 4, LOOP.y + LOOP_DEMI + 4, 4);   // looping et ses deux approches
   rect(START_LINE.x0 - 1, START_LINE.x1 + 1, START_LINE.y - 1.6, START_LINE.y + 1.6, 4);
   return { g, W, H, disc };
 }

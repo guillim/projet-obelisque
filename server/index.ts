@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { PARKED, WORLD } from '../shared/world';
-import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
+import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, ROULE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ, ST_FRAIS_MS } from '../shared/proto';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
@@ -350,14 +350,15 @@ function onMessage(room: Room, p: Player, raw: string): void {
     case 'obst': {
       // Une voiture a heurté un obstacle (détecté par le téléphone qui la conduit ou la pousse) : mêmes garanties que `boom`, un choc par
       // voiture et par OBST_CD (marge comprise) ; refusé, l'auteur reçoit les dégâts que je tiens
-      const now = Date.now(), t = now / 1000, i = num(msg.i, 0, room.cars.length - 1, -1) | 0, v = num(msg.v, 0, 60), g = num(msg.g, 0, 2, 0) | 0;
-      if (!p.ready || i < 0 || !gravite(v) || (g !== FIXE && g !== MOBILIER)) return;
+      const now = Date.now(), t = now / 1000, i = num(msg.i, 0, room.cars.length - 1, -1) | 0, v = num(msg.v, 0, 60), g = num(msg.g, 0, 3, 0) | 0;
+      if (!p.ready || i < 0 || !gravite(v) || (g !== FIXE && g !== MOBILIER && g !== ROULE)) return;
       const c = room.cars[i], cd = BOOM_CD_NET * 1000, tb = Math.max(p.boomCd, now - (BOOM_RAFALE - 1) * cd);
       const ok = tb <= now && (p.m === 1 || now <= p.vol + BOOM_VOLANT * 1000) && (c.owner === -1 || c.owner === p.id) && Math.hypot(c.x - p.x, c.y - p.y) < 20 && t >= (room.obstFin.get(i) ?? 0) && !estHS(room.deg, i);
       if (tb <= now) p.boomCd = tb + cd;
       if (!ok) { send(p, { t: 'deg', l: [etat(room, i)] }); return; }
       room.obstFin.set(i, t + OBST_CD * 0.7);
       if (heurte(room.deg, i, num(msg.lx, -1, 1, 1), num(msg.ly, -1, 1, 0), v, g, t)) ejecte(room, i);
+      if (g === ROULE) for (const q of room.players.values()) if (q !== p) send(q, { t: 'roule', i, s: num(msg.ly, -1, 1, 1) < 0 ? -1 : 1, v });   // le mouvement, que les dégâts seuls ne disent pas
       broadcast(room, { t: 'deg', l: [etat(room, i)] });
       break;
     }

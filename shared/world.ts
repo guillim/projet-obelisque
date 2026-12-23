@@ -8,7 +8,7 @@ import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
 import { CAR_SPAWNS, COINS, spawnPoint } from './proto';
-import { LOOP_PANNEAUX, LOOP_PIED_R, LOOP_PIEDS, LOOP_RAMPES } from './looping';
+import { LOOP_PANNEAUX, LOOP_PIED_R, LOOP_PIEDS, LOOP_RAMPES, surAcces } from './looping';
 import { TRUCK_BOXES, VENDOR_AREA } from './camion';
 import { STAGE, STAGE_BOXES } from './concert';
 import { CABINE_R, CABINES } from './passage';
@@ -658,9 +658,9 @@ export function makeProps(): Prop[] {
   }
   // Un feu réel prime sur un potelet blanc posé au même endroit.
   for (let j = out.length - 1; j >= 0; j--) if (out[j].kind === 0 && out.some(q => q.kind === 1 && Math.hypot(q.x - out[j].x, q.y - out[j].y) < 1)) out.splice(j, 1);
-  // Bornes noires de Paris : positions du plan de voirie, reprises seulement hors chaussée et hors des files.
+  // Bornes noires de Paris : positions du plan de voirie, reprises seulement hors chaussée, hors des files et hors de l'accès au looping.
   for (const [x, y] of PARIS_BORNES) {
-    if (!inWorld(x, y, 0.3) || !offRoad(x, y, 0.12) || !offLanes(x, y, 2.4) || !free(x, y, 0.1, 0.6)) continue;
+    if (!inWorld(x, y, 0.3) || !offRoad(x, y, 0.12) || !offLanes(x, y, 2.4) || surAcces(x, y) || !free(x, y, 0.1, 0.6)) continue;
     out.push({ kind: 2, x, y, r: 0.1, l: 0, h: 0, down: false, dx: 0, dy: 0, t0: 0 });
   }
   // Bornes hautes en nez d'îlot (une seule là où un musoir et une borne se superposent dans le relevé) ; ramenées sur la

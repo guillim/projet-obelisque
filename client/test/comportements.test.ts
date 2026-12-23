@@ -107,10 +107,11 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 }
 
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
+// (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit)
 const S = 70, GOLD: Record<number, string[]> = {
   0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '091d5ce3', '0089e89d', '09c3fde4'],
-  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', 'a3eff2f1'],
-  2: ['aff8f7c0', '75b384df', '1eb25f88', '4febe972', 'b08475a7', '36daf722', 'b2d8b1be'],
+  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', '38d1dae5'],
+  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', 'adc96d9e', 'cf0482b3'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

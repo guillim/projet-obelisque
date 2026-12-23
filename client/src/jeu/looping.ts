@@ -1,6 +1,6 @@
 // Looping (règles : shared/looping.ts) : la voiture que je conduis entre, tourne, ressort ou s'écrase ; caméra de côté le temps du tour.
 import { FIXE } from '@shared/dommages';
-import { entre, LOOP, stepTour } from '@shared/looping';
+import { centre, entre, LOOP, stepTour } from '@shared/looping';
 import { thud } from '../audio';
 import { setShake, shake } from './etat';
 import { obstacle } from './explosions';
@@ -26,16 +26,18 @@ export function looping(i: number, dt: number): boolean {
   return true;
 }
 
-// Caméra : elle quitte la poursuite pour regarder toute la boucle de côté, puis revient. k : part de cette vue (0 à 1).
-let k = 0;
+// Caméra : elle quitte la poursuite pour regarder la boucle de côté, glisse vers la seconde le long du plat, puis revient.
+// k : part de cette vue (0 à 1) ; cy : milieu regardé.
+let k = 0, cy = LOOP.y;
 export function camLooping(i: number, dt: number, pos: { x: number; y: number; z: number }, vise: { x: number; y: number; z: number }, x: number, y: number, z: number): number {
-  const c = i >= 0 ? cars[i] : null, dedans = !!c?.tour;
+  const c = i >= 0 ? cars[i] : null, tour = c?.tour, dedans = !!tour;
+  if (tour) { const u = tour.plat >= 0 ? tour.plat / LOOP.e : 0, a = centre(tour.dir, tour.n); cy = a + (centre(tour.dir, 1) - a) * u * u * (3 - 2 * u); }
   k = Math.max(0, Math.min(1, k + (dedans ? dt / 0.45 : -dt / 0.6))); if (k <= 0 || !c) return 0;
   const f = k * k * (3 - 2 * k), dir = Math.sin(c.s.h) > 0 ? 1 : -1;
   // derrière l'entrée, décalée vers le milieu de la place : la boucle se lit en trois quarts, la voiture toujours dans le champ
-  const px = LOOP.x - 13, py = LOOP.y - dir * 17;
+  const px = LOOP.x - 13, py = cy - dir * 17;
   pos.x += (px - pos.x) * f; pos.y += (6.2 - pos.y) * f; pos.z += (-py - pos.z) * f;
-  vise.x += (LOOP.x * 0.4 + x * 0.6 - vise.x) * f; vise.y += (3.2 + z * 0.55 - vise.y) * f; vise.z += (-(LOOP.y * 0.4 + y * 0.6) - vise.z) * f;
+  vise.x += (LOOP.x * 0.4 + x * 0.6 - vise.x) * f; vise.y += (3.2 + z * 0.55 - vise.y) * f; vise.z += (-(cy * 0.4 + y * 0.6) - vise.z) * f;
   return f;
 }
 export const razCamLooping = () => { k = 0; };

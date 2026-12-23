@@ -35,6 +35,7 @@ export const net = {
   /** Dégâts des voitures d'après le serveur : [rang, chocs encaissés, ce qui est cassé (shared/dommages.ts)] ; tout : état complet. */
   onDegats: (_l: [number, number, number][], _tout: boolean) => { /* remplacé par le jeu */ },
   /** Un autre joueur donne un coup de batte à une voiture (son geste ; ce qui casse arrive par onDegats). */
+  onRoule: (_i: number, _sg: 1 | -1, _v: number) => { /* remplacé par le jeu */ },
   onBatte: (_from: number, _i: number, _haut: boolean) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
@@ -74,6 +75,7 @@ function open(): void {
       case 'choke': net.onChoke(msg.from); break;
       case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'boom': net.onBoom(msg.a, msg.b, msg.x, msg.y, +msg.v || 0, msg.e | 0); break;
+      case 'roule': net.onRoule(msg.i | 0, msg.s < 0 ? -1 : 1, +msg.v || 0); break;
       case 'batte': net.onBatte(msg.id | 0, msg.i | 0, !!msg.h); break;
       case 'deg': net.onDegats(msg.l, !!msg.tout); break;
       case 'emote': net.onEmote(msg.from, msg.e); break;
@@ -143,7 +145,7 @@ export const sendGuard = (i: number, to: number, k: number, c: number, x: number
 // Demande de prise du ballon i : par moi, ou par le promeneur pi vu en (x, y)
 export const sendBalloon = (i: number, pi?: number, x?: number, y?: number) => tx(pi === undefined ? { t: 'bal', i } : { t: 'bal', i, pi, x: +x!.toFixed(2), y: +y!.toFixed(2) });
 export const sendBoom = (a: number, b: number, x: number, y: number, v: number, c: number[]) => tx({ t: 'boom', a, b, x: +x.toFixed(2), y: +y.toFixed(2), v: +v.toFixed(1), c });
-/** Ma voiture i a heurté un obstacle : genre (FIXE, MOBILIER), côté touché dans son repère, vitesse. */
+/** Ma voiture i a heurté un obstacle : genre (FIXE, MOBILIER, ou ROULE : partie en tonneau), côté touché dans son repère, vitesse. */
 export const sendObstacle = (i: number, g: number, lx: number, ly: number, v: number) => tx({ t: 'obst', i, g, lx, ly, v });
 /** Je lève la batte sur la voiture i (haut : coup de haut en bas) : le geste, que les autres voient. */
 export const sendBatte = (i: number, haut: boolean) => tx({ t: 'batte', i, h: haut ? 1 : 0 });

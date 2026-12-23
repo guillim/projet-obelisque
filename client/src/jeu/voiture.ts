@@ -93,7 +93,7 @@ export function leaveCarTo(x: number, y: number, h: number): void {
   setFootYaw(h); driving = -1; setMode('foot');
 }
 export function exitCar(): void {
-  if (mode !== 'car' || Math.abs(cars[driving].s.vf) > 4 || cars[driving].tour) return;   // on ne descend pas la tête en bas
+  if (mode !== 'car' || Math.abs(cars[driving].s.vf) > 4 || cars[driving].tour || cars[driving].drift.t > 0) return;   // on ne descend pas la tête en bas
   const c = cars[driving].s, i = driving;
   withFade(() => {
     sendRelease(i, c.x, c.y, c.h); cars[i].touched = nowMs + TOUCH_MS;
