@@ -65,7 +65,7 @@ function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {
 // Fin de la prise pour un corps simulé ici : l'auteur reprend la main debout ; la cible, lâchée, est allongée et se relève (TAKE_RISE), puis immunisée (TAKE_IMMUNE)
 function duoFreeTarget(d: Duo): void {
   d.freed = true; if (!isLocalKey(d.to)) return;
-  const b = bodyOf(d.to); b.duo = 0; b.down = 0.001; b.tk = 1; b.tilt = Math.PI / 2; b.spin = d.h + Math.PI; b.st.h = b.spin; b.z = 0; b.vz = 0; b.st.vx = b.st.vy = 0;
+  const b = bodyOf(d.to); b.duo = 0; b.down = 0.001; b.tk = 1; b.tilt = Math.PI / 2; b.av = 0; b.spin = d.h + Math.PI; b.st.h = b.spin; b.z = 0; b.vz = 0; b.st.vx = b.st.vy = 0;
 }
 function duoStop(d: Duo): void {
   const k = duos.indexOf(d); if (k >= 0) duos.splice(k, 1);

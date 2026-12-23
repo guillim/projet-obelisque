@@ -117,10 +117,13 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // (graines 0 et 2 relevées de nouveau, T117 : l'emprise des pavillons est tournée comme leur maillage)
 // T114 : graine 2 (deux dernières), un suiveur sur la chaussée vise le bord de la zone.
 // T132 (lots de la nuit réunis) : relevées une fois après T125, T129, T114 et T117. Fusion par fusion, seuls ces quatre lots les déplacent.
+// T130 (contrainte levée par l'orchestrateur à la revue) : relevées exprès sur le lot réuni, les mêmes sur deux passes. Un promeneur projeté
+// dans son dos garde le dos au choc (cap dans le sens de la projection, shared/chute.ts) au lieu d'être tourné face à lui : il repart d'un
+// autre cap. Positions à terre, durées et `down` sont les mêmes. Graine 0 : 20 s, 60 s et 70 s ; graine 1 : de 40 à 70 s ; graine 2 : 70 s.
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['ab8e25fb', '81f143bb', '67a12b92', '470c0c14', 'c5f3943e', '5ba1ce11', '9fec1669'],
-  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '96efe08e', '059d075b', '50fe0eaa', '0ecba4ee'],
-  2: ['a3b8c30a', 'f496042f', '6ff2be37', 'a0c0a1eb', 'a78fb33d', '4d9c35aa', '106cd19d'],
+  0: ['ab8e25fb', '6e4a7071', '67a12b92', '470c0c14', 'c5f3943e', 'c0618219', '5c96ca1c'],
+  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '4edc1ba4', 'a8dae4bd', '9c775e0e', 'f84258d9'],
+  2: ['a3b8c30a', 'f496042f', '6ff2be37', 'a0c0a1eb', 'a78fb33d', '4d9c35aa', '9d175180'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {
