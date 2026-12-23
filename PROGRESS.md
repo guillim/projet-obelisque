@@ -3840,6 +3840,14 @@ Coup d'œil (émulation, puce graphique du Mac, page servie en http, corps du pa
 - Fusion de main (PR #15, escalade) : les condensats de `comportements.test.ts` de main tiennent sauf la graine 2 (suiveur ci-dessus) ; les trois traces de `grimpe.test.ts` sont réenregistrées, chacun des deux correctifs B125 (meneur, suiveur) les changeant à lui seul, et sans eux celles de main passent.
 - Non lancés : `concert`, `densite`, `foules`, `t83`, `npc`, `regression`, `multi`, `ab`, `perf`.
 
+## T131 — SE CONNECTER grisé sur les pages publiques (23 déc., branche `claude/trusting-albattani-2kqu7b`, builder-gameplay)
+
+- Règle : `serveurPossible(protocole, hôte)` et `HOTES_JEU` (vide) dans `client/src/net.ts`. `index.html` arrive avec le bouton `disabled` ; `jeu/accueil.ts` l'allume là où la règle le permet. `connect()` l'applique aussi (le crochet de test `begin(nom)` passe par lui).
+- Autres chemins vers la connexion, lus dans le code : le formulaire du pseudo n'est affiché qu'après un clic sur le bouton ; `?bench` et les paramètres d'URL ne connectent pas.
+- Vérifié : `npm run check -- --fast` (540/540) ; sans la garde de `connect()`, un test de `serveur.test.ts` échoue. Sonde en rendu logiciel (852 × 393 et 568 × 320, page servie sous l'adresse GitHub Pages par une route Playwright, puis sur 127.0.0.1) : grisé, appui sans effet, 0 WebSocket, JOUER lance la partie ; en local, actif, l'appui ouvre le pseudo ; 0 erreur de page. Même taille de bouton dans les deux états (287 × 128 et 236 × 92).
+- Page : 2 902 303 → 2 903 051 octets (+748).
+- Non vérifié : iPhone réel, lisibilité au soleil, `accueil`, `emote`, `multi` (non lancés).
+
 ### T60 — sans la nuit (23 déc., branche `t60-sans-nuit`)
 
 Décision du propriétaire : « remove it since it's a side quest ». Le banc n'a plus que quatre vues (yeux, oblique, îlot, concert, environ 25 s après l'attente) ; bascule jour et nuit, construction de la nuit et attente retirées ; hors de la place de jour il refuse (« PAS DISPONIBLE ICI »). Attentes de finesse et de paquets inchangées.

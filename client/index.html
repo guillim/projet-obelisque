@@ -168,6 +168,9 @@ body.debug #stats{display:block}
 #start .big small{display:block;font-size:15px;margin-top:4px;font-weight:500;letter-spacing:0;opacity:.8}
 #start .big.alt{background:#fff8ea;color:var(--ink)}
 #start .big:active{transform:scale(.97)}
+/* T131 : sans serveur possible, le bouton est grisé, son texte reste lisible au soleil */
+#start .big:disabled{background:#cdc7bd;border-color:#77716f;color:#3f3947;transform:none}
+#start .big:disabled small{opacity:1;font-weight:700}
 #start .lab{font-size:15px}
 #start .row{display:flex;gap:8px;align-items:stretch;justify-content:center;margin:0}
 #start #pseudo{width:250px;height:52px;box-sizing:border-box;padding:0 14px;border-radius:14px;border:2px solid var(--ink);background:#fff8ea;color:var(--ink);font-family:inherit;font-size:19px;font-weight:600;text-align:center;-webkit-user-select:text;user-select:text;touch-action:manipulation;outline:0;-webkit-appearance:none;appearance:none}
@@ -212,7 +215,7 @@ body.debug #stats{display:block}
   <div class="step" id="sAccueil">
     <div class="btns">
       <button class="big" id="go">JOUER<small>seul, tout de suite</small></button>
-      <button class="big alt" id="connect">SE CONNECTER<small>avec d'autres joueurs</small></button>
+      <button class="big alt" id="connect" disabled>SE CONNECTER<small>bientôt disponible</small></button>
     </div>
     <details id="credits"><summary>Crédits</summary><div lang="en">
       <p lang="fr">Silhouettes des promeneurs et des foules tirées des modèles Microsoft Rocketbox :</p>
