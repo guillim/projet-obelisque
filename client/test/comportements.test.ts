@@ -120,10 +120,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T130 (contrainte levée par l'orchestrateur à la revue) : relevées exprès sur le lot réuni, les mêmes sur deux passes. Un promeneur projeté
 // dans son dos garde le dos au choc (cap dans le sens de la projection, shared/chute.ts) au lieu d'être tourné face à lui : il repart d'un
 // autre cap. Positions à terre, durées et `down` sont les mêmes. Graine 0 : 20 s, 60 s et 70 s ; graine 1 : de 40 à 70 s ; graine 2 : 70 s.
-const S = 70, GOLD: Record<number, string[]> = {
-  0: ['ab8e25fb', '6e4a7071', '67a12b92', '470c0c14', 'c5f3943e', 'c0618219', '5c96ca1c'],
-  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '4edc1ba4', 'a8dae4bd', '9c775e0e', 'f84258d9'],
-  2: ['a3b8c30a', 'f496042f', '6ff2be37', 'a0c0a1eb', 'a78fb33d', '4d9c35aa', '9d175180'],
+// T121 (réuni avec T120) : les trois graines relevées exprès, sur 100 s au lieu de 70, une fois tout le reste vert, les mêmes sur deux passes. Les voitures
+// automatiques suivent d'autres files (rue Royale, pont, Champs-Élysées) : les promeneurs qui traversent ou s'écartent bougent dès la première empreinte.
+const S = 100, GOLD: Record<number, string[]> = {
+  0: ['d82f469c', 'e5a222f1', '02ebf0ed', 'c4b9bd7d', 'b998186c', 'a081e041', 'b810b1ee', '3a9f4bd3', '7cce42c1', 'bef19cec'],
+  1: ['6241603d', 'd769287d', '4c8d7193', 'a90fcd1b', '8270955b', '911086b1', '60ddc4a7', 'd62bfbc7', '4362e81b', 'e8ea63ac'],
+  2: ['67e73dcd', 'c44debd6', '2aa569c5', '7d212b1c', '8fc137db', '0260cab0', '68c875cd', 'da0580cd', '16fd7158', '0b9db709'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

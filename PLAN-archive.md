@@ -312,6 +312,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B227 (23 déc.) : (refused by the owner, 23 Dec: "no need"; PR #33 closed.) T92 banner: no movement (PROGRESS T92)
 - B229 (T110, 23 déc.) : (done in T110: lighter tints, hug message in the dark glass; owner to judge.) `#lull` (pink vignette) and `#hitfx` are the last loud interface elements after T93.
 - B18 (T110, 23 déc.) : (done in T110: comment rewritten (coins no longer tied to lanes).) Comment of `COINS` in `shared/proto.ts` still says "sur l'anneau entre les deux files", from before the T15 traffic scheme: correct it
 - B23 (T110, 23 déc.) : (done in T110: driving hint added.) (numbered B17 on `main`) After T17: the joystick hint (`#joyhint`) shows only ◀ ▶ and disappears after the first touch on foot, so the car's forward/back axis is never hinted on screen; add a ▲ ▼ hint the first time the player drives

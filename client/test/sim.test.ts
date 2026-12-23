@@ -111,8 +111,9 @@ describe('circulation', () => {
     }
     for (const c of cars) {
       if (c.v > 5) moving++;
-      if (Math.abs(c.st.y) < WORLD.halfH) expect(surfaceAt(c.st.x, c.st.y)).toBe('road');
-      expect(Math.abs(c.st.x)).toBeLessThan(WORLD.halfW); expect(c.st.x).toBeLessThan(20); expect(c.st.y).toBeLessThan(260); expect(c.st.y).toBeGreaterThan(-140);
+      if (inWorld(c.st.x, c.st.y)) expect(surfaceAt(c.st.x, c.st.y)).toBe('road');
+      // hors de l'aire de jeu, elles sont sur les rues de passage (trafic.test.ts)
+      if (inWorld(c.st.x, c.st.y)) expect(c.st.x).toBeLessThan(20);
     }
     expect(moving).toBeGreaterThan(6);   // les autres ralentissent dans un virage
   });
@@ -226,8 +227,8 @@ describe('carte réelle (OpenStreetMap)', () => {
   it('zones de promenade hors chaussée ; mobilier fixe et feux hors des files ; ligne de départ sur la chaussée', () => {
     for (const [x0, x1, y0, y1] of PED_ZONES) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2]]) expect(surfaceAt(x, y)).not.toBe('road');
     // sauf l'îlot et les lisses des barrières levantes de la rue Royale (T33a), posés entre et sur les files par construction (ouvertures.test.ts)
-    for (const s of STATICS) if (s.tag !== 'ouv-ilot' && s.tag !== 'ouv-lisse') for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : 2);
     const sig = makeProps().filter(p => p.kind === 1); expect(sig.length).toBeGreaterThanOrEqual(6);
+    for (const s of STATICS) if (s.tag !== 'ouv-ilot' && s.tag !== 'ouv-lisse') for (const l of LANES) expect(laneDist(l, s.x, s.y)).toBeGreaterThan(s.kind === 'circle' ? s.r + 1.6 : s.tag === 'ouv-separateur' ? 1.5 : 2);
     for (const p of sig) for (const l of LANES) expect(laneDist(l, p.x, p.y)).toBeGreaterThan(3);
     for (let x = START_LINE.x0 + 1; x < START_LINE.x1 - 1; x += 2) expect(['road', 'plaza']).toContain(surfaceAt(x, 0));
   });

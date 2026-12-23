@@ -1,5 +1,6 @@
 // Circulation automatique : voitures sur rails, sur les chaussées réelles de la moitié ouest (voir LANES). Elles ralentissent
 // dans les virages, derrière un obstacle (autre voiture automatique, voiture de joueur, piéton) et repartent ensuite.
+// T121 : elles partent au loin par la rue Royale, le pont et les Champs-Élysées et en reviennent (voir LANES).
 // T21 : elles freinent pour toute personne debout sur leur trajectoire (joueur, promeneur : mêmes règles), restent
 // arrêtées tant que quelqu'un se tient contre la carrosserie, et une voiture arrêtée peut être prise : son conducteur s'efface
 // (retireAi) et une remplaçante revient plus tard par la rue Royale, hors de vue (respawn dans stepTraffic).
@@ -29,6 +30,14 @@ export function makeTraffic(n: number): AiCar[] {
   return out;
 }
 
+// Abscisse ramenée dans [0, L[ : une correction du serveur peut la laisser juste sous 0 ou au-delà de L
+export const wrapS = (s: number, L: number) => { const w = ((s % L) + L) % L; return w < L ? w : 0; };
+// En ligne : correction douce vers l'abscisse s du serveur, franche si l'écart est grand
+export function followAi(c: AiCar, s: number): void {
+  const L = laneLength(LANES[c.lane]); let d = (s - c.s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
+  c.s = wrapS(c.s + (Math.abs(d) > 30 ? d : d * 0.06), L);
+}
+
 const tmp = { x: 0, y: 0, h: 0, v: 0 }, look = { x: 0, y: 0, h: 0, v: 0 };
 // Abscisse le long de la voie, devant la voiture (de c.s à c.s + LOOK), où la personne (x, y) est à moins de PERSON_CLEAR m
 // de l'axe ; Infinity si elle n'y est pas. Projection sur les segments déjà échantillonnés (un par mètre) : pas de lanePoint.
@@ -39,6 +48,7 @@ function personAlong(lane: (typeof LANES)[number], s: number, x: number, y: numb
   let best = r2, d = Infinity;
   for (let k = 0; k <= m + 2; k++) {
     const i = (i0 + k) % lane.n, j = (i + 1) % lane.n, ax = lane.x[i], ay = lane.y[i], bx = lane.x[j] - ax, by = lane.y[j] - ay, bb = bx * bx + by * by;
+    if (lane.saut[i]) continue;
     const t = bb > 0 ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / bb)) : 0, ex = x - ax - bx * t, ey = y - ay - by * t, e2 = ex * ex + ey * ey;
     if (e2 < best) { const a = (i0 + k + t) * ds - s; if (a > 0) { best = e2; d = a; } }
     else if (d < Infinity) break;
@@ -68,7 +78,7 @@ export function retireAi(cars: AiCar[], i: number, delay: number): void {
 }
 // Remet la voiture i en circulation à l'abscisse s (par défaut le fond de la rue Royale) ; gen : nouvelle teinte.
 export function restoreAi(cars: AiCar[], i: number, s = SPAWN_S[cars[i].lane], gen = cars[i].gen + 1): void {
-  const c = cars[i]; c.gone = 0; c.gen = gen; c.s = s; c.hold = 0; c.blocked = 0;
+  const c = cars[i]; c.gone = 0; c.gen = gen; c.s = wrapS(s, LANES[c.lane].L); c.hold = 0; c.blocked = 0;
   lanePoint(LANES[c.lane], s, tmp); c.v = Math.min(6, tmp.v); c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;
 }
 
@@ -87,6 +97,7 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
       if (!clear) { c.gone = 0.5; continue; }
       restoreAi(cars, i);
     }
+    c.s = wrapS(c.s, L);
     // Distance libre devant : voiture automatique qui précède sur la même voie…
     let gap = 1e9;
     for (let j = 0; j < cars.length; j++) {
