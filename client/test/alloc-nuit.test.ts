@@ -17,7 +17,7 @@ const { Session } = await import(/* @vite-ignore */ 'node:inspector' as string) 
 const session = new Session(); session.connect();
 /** Objets alloués par appel (hors nombres en boîte), sur `n` appels après échauffement, et les fonctions qui en créent le plus. */
 function objets(f: () => void, n = 100): { parAppel: number; ou: string } {
-  for (let i = 0; i < 100; i++) f();
+  for (let i = 0; i < 1500; i++) f();   // le temps que V8 compile : ses propres objets ne comptent pas
   let profil: Profil | undefined;
   session.post('HeapProfiler.startSampling', { samplingInterval: 1, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
   for (let i = 0; i < n; i++) f();

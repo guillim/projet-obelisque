@@ -26,6 +26,15 @@ const h = await p.evaluate(() => { flou(); const g = window.__game; attendre(() 
   const k = film(120, () => g.meBody.down > 0); film(30, () => { for (const e of g.babars()) pire = Math.min(pire, Math.hypot(g.walker.x - e.x, g.walker.y - e.y)); }); return { k, tombe: g.meBody.down > 0, pire: +pire.toFixed(2) }; });
 await p.evaluate(() => net()); await img('2-bouscule'); ok('à pied devant lui : bousculé, jamais traversé', h.tombe && h.k < 90 && h.pire > 1, h);
 ok('on se relève', await p.evaluate(() => { flou(); const g = window.__game; g.setWalker({ x: 28, y: 4, vx: 0, vy: 0 }); film(420); return g.meBody.down <= 0 && g.meBody.tilt < 0.3; }));
+// un promeneur sur leur route, debout puis couché, et moi pris dans un geste à deux : mêmes règles que pour moi seul (relecture du 23 déc.)
+await p.evaluate(() => { const g = window.__game;
+  window.droit = () => attendre(() => { const e = g.babars()[1]; return Math.abs(Math.abs(e.h % Math.PI) - Math.PI / 2) < 0.01 && Math.abs(e.y) < 6; });
+  // plus grand enfoncement (m) du corps, trois cercles de 0,27 m le long de son axe, dans les deux cercles de chaque bête
+  window.dedans = q => { let m = -9; const k = Math.sin(q.tilt) * (q.av ? -1 : 1); for (const e of g.babars()) for (const s of [-1, 1]) for (const a of [-0.55, 0.05, 0.65]) m = Math.max(m, e.r + 0.27 - Math.hypot(q.st.x + Math.cos(q.st.h) * k * a - e.x - Math.cos(e.h) * e.r * s, q.st.y + Math.sin(q.st.h) * k * a - e.y - Math.sin(e.h) * e.r * s)); return m; }; });
+const pd = await p.evaluate(() => { flou(); const g = window.__game, q = g.peds[3], o = {}; g.setWalker({ x: 20, y: 40, vx: 0, vy: 0 });
+  for (const [nom, couche] of [['debout', false], ['couche', true]]) { droit(); const d = devant(1, couche ? 6 : 3.1); Object.assign(q.st, { x: d.x + 0.3, y: d.y, h: d.h + 1.2, vx: 0, vy: 0 }); Object.assign(q, { down: couche ? 9 : 0, tilt: couche ? Math.PI / 2 : 0, z: 0, vz: 0, stag: 0, roue: false });
+    let tombe = false, pire = -9; film(110, () => { tombe ||= q.down > 0; pire = Math.max(pire, dedans(q)); }); o[nom] = { tombe, pire: +pire.toFixed(2) }; } return o; });
+ok('promeneur debout juste devant : renversé ; couché : poussé, jamais traversé', pd.debout.tombe && pd.debout.pire < 0.12 && pd.couche.pire < 0.12, pd);
 // en voiture, arrêtée en travers de la piste
 const v = await p.evaluate(async () => { const g = window.__game; g.setCar(0, { x: 28, y: 0, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.setWalker({ x: 28, y: 2.3, vx: 0, vy: 0 }); film(2); g.enter(); await new Promise(r => setTimeout(r, 200)); film(2);
   attendre(() => { const e = g.babars()[1]; return Math.abs(Math.abs(e.h % Math.PI) - Math.PI / 2) < 0.01 && Math.abs(e.y) < 6; }); const d = devant(1, 9); g.setCar(0, { x: d.x, y: d.y, h: 0, vx: 0, vy: 0, vf: 0 }); let pire = 9, vit = 0;

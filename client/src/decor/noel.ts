@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { groundAt, STATICS } from '@shared/world';
 import { cerclesNoel, SAPIN, traineau } from '@shared/noel';
-import { NEIGE, nu } from '../neige';
+import { basculerNeige, NEIGE, nu, preparerNeige } from '../neige';
 import { SH } from '../soleil';
 import { colored, rng, vcFlat, vcSmooth } from './outils';
 import { eclairer, expoBase, normalesPlates, relever, type Lumieres } from './nuit';
@@ -50,11 +50,11 @@ function* peindre(g: CanvasRenderingContext2D, K: number): Generator<void, void>
 const C = new THREE.Color();
 /** Toutes les lueurs en un maillage additif (réglages de la lueur de la porte des cabines). */
 function lueursMesh(l: Lueur[]): THREE.Mesh {
-  const pos: number[] = [], col: number[] = [], idx: number[] = [], SEG = 9, sol = (x: number, y: number) => groundAt(x, y) + 0.06;
+  const pos: number[] = [], col: number[] = [], idx: number[] = [], sol = (x: number, y: number) => groundAt(x, y) + 0.06;
   for (const e of l) {
     const o = pos.length / 3;
     if ('q' in e) { C.setHex(e.c); for (const p of e.q) { pos.push(p.x, p.y, p.z); col.push(C.r, C.g, C.b, e.a); } idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); continue; }
-    const [x, y, R, c, a] = e.d; C.setHex(c); pos.push(x, sol(x, y), -y); col.push(C.r, C.g, C.b, a);
+    const [x, y, R, c, a] = e.d, SEG = R < 10 ? 6 : 9; C.setHex(c); pos.push(x, sol(x, y), -y); col.push(C.r, C.g, C.b, a);
     for (const [k, q] of [[0.25, 0.62], [0.55, 0.24], [1, 0]]) for (let s = 0; s < SEG; s++) { const t = s / SEG * 6.28319, X = x + Math.cos(t) * R * k, Y = y + Math.sin(t) * R * k; pos.push(X, sol(X, Y), -Y); col.push(C.r, C.g, C.b, a * q); }
     for (let s = 0; s < SEG; s++) { const n = (s + 1) % SEG; idx.push(o, o + 1 + s, o + 1 + n); for (let k = 0; k < 2; k++) { const A = o + 1 + k * SEG + s, B = o + 1 + k * SEG + n; idx.push(A, A + SEG, B + SEG, A, B + SEG, B); } }
   }
@@ -85,7 +85,7 @@ export function amorcer(scene: THREE.Scene): void {
   const g = colored([[new THREE.PlaneGeometry(0.001, 0.001).translate(0, -50, 0), 0]]), l = new THREE.Mesh(g, vcSmooth), t = new THREE.InstancedMesh(g, nu(vcFlat), 1); t.setColorAt(0, new THREE.Color(0)); t.setMatrixAt(0, new THREE.Matrix4());
   for (const [m, n] of [[l, 'noel-amorce-lisse'], [t, 'noel-amorce-teinte']] as const) { m.name = n; m.visible = false; scene.add(m); }
 }
-function* construction(scene: THREE.Scene): Generator<void, void> {
+function* construction(scene: THREE.Scene, compiler: [THREE.WebGLRenderer, THREE.Camera] | null): Generator<void, void> {
   yield* relever();
   const voute = scene.getObjectByName('ciel') as THREE.Mesh | undefined, cv = document.createElement('canvas'); cv.width = 2048; cv.height = 512;
   yield* peindre(cv.getContext('2d', { willReadFrequently: true })!, 2); yield;
@@ -107,6 +107,7 @@ function* construction(scene: THREE.Scene): Generator<void, void> {
   const objets = [ciel, fm, f, lm, l, lu, lampes, flocons, ...tr.objets]; for (const q of objets) q.visible = false;
   scene.add(...objets, porte); vue = { ciel, objets, lampes, teintes, liste, flocons, graine, tr, caches: { geo: l.geometry, n: nv }, hauts, porte };
   for (let k = 0; k < 5; k++) cacher(k, false);
+  if (compiler) { yield; yield* preparerNeige(scene, ...compiler); }
 }
 /** Couvre (ou découvre) ma cible k d'une plaque blanche : elle est tombée. */
 export function cacher(k: number, on: boolean): void {
@@ -116,14 +117,15 @@ export function cacher(k: number, on: boolean): void {
 /** Porte du parcours à montrer (null : aucune). */
 export function montrerPorte(p: { x: number; y: number } | null, h = 0): void { if (!vue) return; vue.porte.visible = !!p && actif; if (p) { vue.porte.position.set(p.x, groundAt(p.x, p.y), -p.y); vue.porte.rotation.y = h; } }
 
-/** Avance la construction pendant au plus `budget` ms ; vrai quand le monde est prêt. */
-export function preparerNoel(scene: THREE.Scene, budget: number): boolean {
-  if (vue) return true; chantier ??= construction(scene); const t0 = performance.now();
-  do { if (chantier.next().done) return true; } while (performance.now() - t0 < budget); return false;
+let pret = false;
+/** Avance la construction, puis la compilation des matériaux enneigés (`compiler`), pendant au plus `budget` ms ; vrai quand le monde est prêt. */
+export function preparerNoel(scene: THREE.Scene, budget: number, compiler: [THREE.WebGLRenderer, THREE.Camera] | null = null): boolean {
+  if (pret) return true; chantier ??= construction(scene, compiler); const t0 = performance.now();
+  do { if (chantier.next().done) return pret = true; } while (performance.now() - t0 < budget); return false;
 }
 export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, n: boolean): void {
   if (n && !vue) { eclairer(scene, renderer, null); preparerNoel(scene, Infinity); }
-  actif = n; eclairer(scene, renderer, n ? NOEL : null); NEIGE.value[0] = n ? 1 : 0; geler(n);
+  actif = n; eclairer(scene, renderer, n ? NOEL : null); basculerNeige(scene, n); geler(n);
   if (!vue) return;
   for (const o of vue.objets) o.visible = n; vue.porte.visible = false; (vue.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / expoBase());
   for (const c of SOLIDES) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }

@@ -66,6 +66,7 @@ export function ombreRecue(sh: { uniforms: Record<string, THREE.IUniform>; verte
   if (!sh.vertexShader.includes('vSoleil = 1.0')) throw new Error('people : ombre reçue');
 }
 export function patch(m: THREE.Material, bones: THREE.DataTexture, extra?: (sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) => void, morph?: { tex: THREE.DataTexture; s: number }): void {
+  m.userData.nue = true;   // pas de variante enneigée (neige.ts)
   m.onBeforeCompile = sh => { sansNeige(sh);
     sh.uniforms.uBones = { value: bones };
     if (morph) { sh.uniforms.uMorph = { value: morph.tex }; sh.uniforms.uMs = { value: morph.s }; }

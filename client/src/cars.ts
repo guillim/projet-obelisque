@@ -621,6 +621,8 @@ export interface Fleet {
   lod(i: number): number;
   /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
   suivie(i: number): void;
+  /** Monde de Noël : les voitures prises dans la glace passent aux niveaux de détail des voitures garées. */
+  figees(on: boolean): void;
 }
 export const TRAFFIC_COLORS = [0xe8e6e1, 0x23262b, 0x8d9299, 0x2c4a7a, 0x7a1f24, 0xd8d2c2, 0x3d4a42, 0x9a6b3a, 0x5b6068, 0xc8ccd2];
 // Niveaux de détail : proche (au plus NEAR_MAX voitures), intermédiaire jusqu'à MID_DIST, lointain au-delà. Hystérésis : une
@@ -812,7 +814,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // la moto partage ces matériaux de course
   moto.paint.material = f1.paint.material; moto.trim.material = f1.trim.material; moto.mid.material = moto.far.material = farF1;
   const corps = buildPilote(), pilote = mk(corps.geo, trimMat, 1, true); pilote.name = 'moto-pilote';
-  const bequille = mk(buildBequille(), trimMat, 1); bequille.name = 'moto-bequille';   // dessinée quand le pilote ne l'est pas : jamais un appel de plus
+  const bequille = mk(buildBequille(), trimMat, 1); bequille.name = 'moto-bequille';   // dessinée quand le pilote ne l'est pas : un appel de dessin de plus quand la moto garée est à l'écran
   const white = new THREE.Color(1, 1, 1);
   for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far, ...(mm.coque ? [mm.coque] : [])]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
   // taches au sol : par voiture, un contact doux sous la caisse (T45) et, sans ombre dynamique, la tache d'ombre portée (T36) ; un seul draw call
@@ -833,7 +835,9 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
   const sz = new THREE.Vector3();
 
-  let suivie = -1;
+  let suivie = -1, figees = false;
+  /** Voiture garée, ou prise dans la glace du monde de Noël (toutes, sauf le scooter qui tient la place de la moto) : mêmes niveaux de détail. */
+  const arretee = (i: number) => i >= stillFrom || (figees && i !== suivie);
   function assign(camera: THREE.Camera) {
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
     order.length = 0;
@@ -849,12 +853,12 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     // T47 : les deux voitures détaillées. Une voiture déjà détaillée garde sa place tant qu'une autre n'est pas plus près de HD_HYST.
     // Une voiture garée (T39) n'est au niveau proche qu'à moins de STILL_NEAR : au-delà, elle ne prend pas de place détaillée.
     let h0 = -1, h1 = -1, e0 = Infinity, e1 = Infinity;
-    for (const { i, d } of order) { const was = st[i].hd, eff = i === suivie ? -1 : d - (was ? HD_HYST : 0); if (eff >= HD_DIST || (i >= stillFrom && d >= STILL_NEAR + (st[i].lod === 2 ? HYST : 0))) continue; if (eff < e0) { h1 = h0; e1 = e0; h0 = i; e0 = eff; } else if (eff < e1) { h1 = i; e1 = eff; } }
+    for (const { i, d } of order) { const was = st[i].hd, eff = i === suivie ? -1 : d - (was ? HD_HYST : 0); if (eff >= HD_DIST || (arretee(i) && d >= STILL_NEAR + (st[i].lod === 2 ? HYST : 0))) continue; if (eff < e0) { h1 = h0; e1 = e0; h0 = i; e0 = eff; } else if (eff < e1) { h1 = i; e1 = eff; } }
     let nearN = 0;
     for (const { i, d } of order) {
       // voiture garée : modèle détaillé à moins de STILL_NEAR m seulement (plus loin, immobile, le niveau intermédiaire suffit)
-      const c = st[i], mm = M[models[i]], sp = mm.spec, isNear = nearN < NEAR_MAX && d < (i >= stillFrom ? STILL_NEAR : NEAR_DIST) + (c.lod === 2 ? HYST : 0);
-      c.lod = isNear ? 2 : d < (i >= stillFrom ? STILL_MID : i >= aiFrom ? MID_AI : MID_DIST) + (c.lod >= 1 ? HYST : 0) ? 1 : 0;
+      const c = st[i], mm = M[models[i]], sp = mm.spec, isNear = nearN < NEAR_MAX && d < (arretee(i) ? STILL_NEAR : NEAR_DIST) + (c.lod === 2 ? HYST : 0);
+      c.lod = isNear ? 2 : d < (arretee(i) ? STILL_MID : i >= aiFrom ? MID_AI : MID_DIST) + (c.lod >= 1 ? HYST : 0) ? 1 : 0;
       const hd = isNear && (i === h0 || i === h1); c.hd = hd;
       // Sur un dallage (T16 D-2) : hauteur du sol sous chaque roue (lissée), d'où levée, tangage et roulis de la caisse
       // quand elle chevauche une bordure. Rendu seulement : la conduite n'en sait rien.
@@ -917,7 +921,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); };
 
   return {
-    lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; },
+    lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; }, figees(on) { figees = on; },
     set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; },
     tour(i, z, p, l) { const c = st[i]; c.oz = z; c.op = p; c.ol = l; }, conduit(i, qui) { const c = st[i]; if (c.qui === qui) return; c.qui = qui; c.casse[7] = etatEpave(c.suie, c.roue, qui); }, cabre(i, a) { st[i].cab = a; }, pilote: corps.pose,
     boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; c.casse[7] = etatEpave(suie, c.roue, c.qui); },

@@ -273,16 +273,19 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	float hy = clamp( ( position.y - ${f(BAS)} ) / ${f(HAUT - BAS)}, 0.0, 1.0 );`;
   // monde de Noël : le givre blanchit la couronne, plus sur le dessus (la couleur du sommet passe avant la lumière)
   const givre = `
-	if ( uNeige.x > 0.0 ) vColor.rgb = mix( vColor.rgb, vec3( 4.3, 3.3, 8.0 ), uNeige.x * ( 0.35 + 0.5 * smoothstep( -0.2, 0.8, normal.y ) ) );`;
+#ifdef NEIGE
+	if ( uNeige.x > 0.0 ) vColor.rgb = mix( vColor.rgb, vec3( 4.3, 3.3, 8.0 ), uNeige.x * ( 0.35 + 0.5 * smoothstep( -0.2, 0.8, normal.y ) ) );
+#endif
+`;
   const pose = (m: THREE.MeshBasicMaterial, cle: string, corps: string, fin = '') => {
     m.onBeforeCompile = sh => {
       sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uNeige = NEIGE;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform vec4 uNeige; attribute vec4 aB;' + lumFn)
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL;\n#ifdef NEIGE\nuniform vec4 uNeige;\n#endif\nattribute vec4 aB;' + lumFn)
         .replace('#include <project_vertex>', tete + givre + corps + `
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.045, 0.1, VENT_ARBRES.vite, 0.005) + fin);
     };
-    m.customProgramCacheKey = () => cle; m.userData.eclaire = true; return m;
+    m.customProgramCacheKey = () => cle; m.userData.eclaire = m.userData.givre = true; return m;
   };
   const opaque = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true }), 't80-opaque', `
 	vec3 hp = aB.w < 0.0 ? vec3( 0.0, position.y, 0.0 ) : mix( position, aB.xyz, hf );

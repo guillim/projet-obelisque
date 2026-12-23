@@ -80,19 +80,26 @@ export function arrivee(c: Course, x: number, y: number): boolean {
   c.ph = 'fini'; c.total = c.t + penalites(c); return true;
 }
 /** Où aller maintenant. */
+const AU_STAND = { x: STAND.x, y: STAND.y0 };
 export function prochain(c: Course): { x: number; y: number } | null {
   if (c.ph !== 'ski') return null;
-  return c.tour >= TOURS ? PORTES[0] : c.porte < N_PORTES ? PORTES[c.porte] : { x: STAND.x, y: STAND.y0 };
+  return c.tour >= TOURS ? PORTES[0] : c.porte < N_PORTES ? PORTES[c.porte] : AU_STAND;
 }
-/** Point du chemin à suivre, d mètres devant (x, y) : le tracé jusqu'à la prochaine porte et au-delà, rejoint en douceur ; tout droit vers le stand et l'arrivée. */
-export function chemin(c: Course, x: number, y: number, d: number): { x: number; y: number; h: number } | null {
+const Q1 = { x: 0, y: 0, h: 0 }, Q2 = { x: 0, y: 0, h: 0 }, Q3 = { x: 0, y: 0, h: 0 };
+/** Abscisse du tracé la plus proche de (x, y), entre la porte d'avant et la prochaine : à calculer une fois pour tous les points du chemin. */
+export function abscisse(c: Course, x: number, y: number): number {
+  const pas = TOUR_M / N_PORTES, but = c.porte * pas; let s0 = but, m = 1e9;
+  for (let s = but - pas - 4; s <= but; s += 1) { const q = surTrace(s, Q1), e = det.hypot(q.x - x, q.y - y); if (e < m) { m = e; s0 = s; } }
+  return s0;
+}
+/** Point du chemin à suivre, d mètres devant (x, y) : le tracé jusqu'à la prochaine porte et au-delà, rejoint en douceur ; tout droit vers le stand et l'arrivée.
+ *  `s0` : abscisse() du même endroit. `dans` : objet à remplir (douze appels par image en course) ; sans lui, un objet neuf. */
+export function chemin(c: Course, x: number, y: number, d: number, s0 = abscisse(c, x, y), dans: { x: number; y: number; h: number } = { x: 0, y: 0, h: 0 }): { x: number; y: number; h: number } | null {
   const b = prochain(c); if (!b) return null;
   if (c.tour < TOURS && c.porte < N_PORTES) {
-    const pas = TOUR_M / N_PORTES, but = c.porte * pas; let s0 = but, m = 1e9;
-    for (let s = but - pas - 4; s <= but; s += 1) { const q = surTrace(s), e = det.hypot(q.x - x, q.y - y); if (e < m) { m = e; s0 = s; } }
-    const o = surTrace(s0), q = surTrace(s0 + d), k = det.exp(-d / 6), r = surTrace(s0 + d + 0.5), k2 = det.exp(-(d + 0.5) / 6), dx = x - o.x, dy = y - o.y, X = q.x + dx * k, Y = q.y + dy * k;
-    return { x: X, y: Y, h: det.atan2(r.y + dy * k2 - Y, r.x + dx * k2 - X) };
+    const o = surTrace(s0, Q1), q = surTrace(s0 + d, Q2), k = det.exp(-d / 6), r = surTrace(s0 + d + 0.5, Q3), k2 = det.exp(-(d + 0.5) / 6), dx = x - o.x, dy = y - o.y;
+    dans.x = q.x + dx * k; dans.y = q.y + dy * k; dans.h = det.atan2(r.y + dy * k2 - dans.y, r.x + dx * k2 - dans.x); return dans;
   }
   const l = det.hypot(b.x - x, b.y - y); if (d > l) return null;
-  return { x: x + (b.x - x) * d / l, y: y + (b.y - y) * d / l, h: det.atan2(b.y - y, b.x - x) };
+  dans.x = x + (b.x - x) * d / l; dans.y = y + (b.y - y) * d / l; dans.h = det.atan2(b.y - y, b.x - x); return dans;
 }

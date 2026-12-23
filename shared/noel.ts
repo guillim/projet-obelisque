@@ -33,11 +33,19 @@ export const TRACE: { x: number; y: number; h: number; s: number }[] = (() => {
 })();
 export const TOUR_M = (() => { const a = TRACE[TRACE.length - 1], b = TRACE[0]; return a.s + det.hypot(b.x - a.x, b.y - a.y); })();
 /** Point et cap du tracé à l'abscisse s (m). */
-export function surTrace(s: number): { x: number; y: number; h: number } {
+export function surTrace(s: number, dans: { x: number; y: number; h: number } = { x: 0, y: 0, h: 0 }): { x: number; y: number; h: number } {
   s = ((s % TOUR_M) + TOUR_M) % TOUR_M; let i = 0, j = TRACE.length - 1;
   while (i < j) { const m = (i + j + 1) >> 1; if (TRACE[m].s <= s) i = m; else j = m - 1; }
   const a = TRACE[i], b = TRACE[(i + 1) % TRACE.length], fin = i + 1 < TRACE.length ? b.s : TOUR_M, k = (s - a.s) / (fin - a.s || 1);
-  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, h: a.h + cap(b.h - a.h) * k };
+  dans.x = a.x + (b.x - a.x) * k; dans.y = a.y + (b.y - a.y) * k; dans.h = a.h + cap(b.h - a.h) * k; return dans;
+}
+
+/** Quelqu'un debout en (x, y) gênerait ce monde : sur la piste de ski, entre deux drapeaux, dans un chalet, le sapin, un bonhomme ou au stand de tir. */
+export function surParcours(x: number, y: number): boolean {
+  if (Math.abs(x - STAND.x) < 8.5 && y > STAND.y0 - 4 && y < STAND.y1 + 2.5) return true;
+  for (const c of ENCOMBRE) if (Math.abs(c.x - x) < c.r + 0.7 && det.hypot(c.x - x, c.y - y) < c.r + 0.7) return true;
+  for (const p of TRACE) if (Math.abs(p.x - x) < 3 && Math.abs(p.y - y) < 3 && det.hypot(p.x - x, p.y - y) < 3) return true;
+  return false;
 }
 
 /** Portes du parcours : la première est l'arche de départ et d'arrivée. */
@@ -54,36 +62,41 @@ export function cerclesNoel(): { x: number; y: number; r: number }[] {
   for (let k = -5; k <= 5; k++) o.push({ x: STAND.x + k * 1.4, y: STAND.y1 + 1, r: 0.9 });
   return o;
 }
+const ENCOMBRE = cerclesNoel();
 
 // --- Patineurs ---
 /** Consigne d'un patineur : point visé, allure, vitesse de vrille (rad/s) s'il tourne sur place, et s'il s'appuie sur l'élan (corps groupé). */
 export interface Patineur { x: number; y: number; v: number; vrille: number }
 /** Figures : 0 grande ronde de l'obélisque, 1 ronde du sapin, 2 huit, 3 pirouettes, 4 débutant, 5 course, 7 fondeur sur le tracé. */
-export const figure = (i: number) => [0, 0, 0, 1, 2, 2, 5, 3, 7, 1, 1, 4, 0, 2, 7, 3, 1, 0][i % 18];
+const FIGURES = [0, 0, 0, 1, 2, 2, 5, 3, 7, 1, 1, 4, 0, 2, 7, 3, 1, 0];
+export const figure = (i: number) => FIGURES[i % 18];
 export const estFondeur = (i: number) => figure(i) === 7;
 const al = (i: number, k: number) => { const v = det.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
-export function patineur(i: number, t: number, s: { x: number; y: number }): Patineur {
+const VISE = { x: 0, y: 0, h: 0 }, CENTRE = { x: 0, y: 0 }, HUITS = [[-27, -12], [-27, 14], [25, 5]];
+function rend(q: Patineur, x: number, y: number, v: number, vrille: number): Patineur { q.x = x; q.y = y; q.v = v; q.vrille = vrille; return q; }
+/** `dans` : objet à remplir (appels faits à chaque pas) ; sans lui, un objet neuf. */
+export function patineur(i: number, t: number, s: { x: number; y: number }, dans: Patineur = { x: 0, y: 0, v: 0, vrille: 0 }): Patineur {
   const f = figure(i), a = al(i, 1), b = al(i, 2);
   if (f === 0 || f === 5 || f === 1) {                                        // rondes : on vise un peu plus loin sur l'ellipse, depuis où l'on est
-    const C = f === 1 ? SAPIN : { x: 0, y: 0 }, rx = f === 1 ? 6.2 + 2.6 * a : (f === 5 ? 24 : 17) + 5 * a, ry = f === 1 ? 6 + 2.4 * a : (f === 5 ? 29 : 18) + 7 * a;
+    const C = f === 1 ? SAPIN : CENTRE, rx = f === 1 ? 6.2 + 2.6 * a : (f === 5 ? 24 : 17) + 5 * a, ry = f === 1 ? 6 + 2.4 * a : (f === 5 ? 29 : 18) + 7 * a;
     const o = det.atan2((s.y - C.y) / ry, (s.x - C.x) / rx) + (f === 1 ? 0.5 : 0.3);
-    return { x: C.x + det.cos(o) * rx, y: C.y + det.sin(o) * ry, v: f === 5 ? 7.2 + 1.2 * b : f === 1 ? 2.6 + b : 3.4 + 2 * b, vrille: 0 };
+    return rend(dans, C.x + det.cos(o) * rx, C.y + det.sin(o) * ry, f === 5 ? 7.2 + 1.2 * b : f === 1 ? 2.6 + b : 3.4 + 2 * b, 0);
   }
   if (f === 7) {                                                              // fondeur : le point visé fait le tour, et l'attend s'il traîne
-    const p = surTrace(t * 5.4 + i * 37); return { x: p.x, y: p.y, v: det.hypot(p.x - s.x, p.y - s.y) > 9 ? 7.4 : det.hypot(p.x - s.x, p.y - s.y) > 3 ? 5.6 : 4, vrille: 0 };
+    const p = surTrace(t * 5.4 + i * 37, VISE); return rend(dans, p.x, p.y, det.hypot(p.x - s.x, p.y - s.y) > 9 ? 7.4 : det.hypot(p.x - s.x, p.y - s.y) > 3 ? 5.6 : 4, 0);
   }
   if (f === 2) {                                                              // huit : le point visé court devant lui
-    const v = 3.2 + b, o = t * v / 7.5 + a * 6.28, C = [[-27, -12], [-27, 14], [25, 5]][i % 3];
-    return { x: C[0] + 6 * det.sin(o), y: C[1] + 5 * det.sin(2 * o) / 1.2, v: v * 1.25, vrille: 0 };
+    const v = 3.2 + b, o = t * v / 7.5 + a * 6.28, C = HUITS[i % 3];
+    return rend(dans, C[0] + 6 * det.sin(o), C[1] + 5 * det.sin(2 * o) / 1.2, v * 1.25, 0);
   }
   const C = { x: (i & 1 ? -24 : 19) + 5 * (a - 0.5), y: 46 * (b - 0.5) };
   if (f === 3) {                                                              // élan, puis pirouette de 4 s
     const T = 11 + 3 * a, u = (t + b * T) % T, tourne = u > T - 4.2;
     const o = Math.floor((t + b * T) / T) * 2.4 + 1; const k = tourne ? Math.min(1, (u - T + 4.2) / 0.8) * Math.min(1, (T - u) / 0.7) : 0;
-    return tourne ? { x: s.x, y: s.y, v: 0, vrille: 13 * k } : { x: C.x + 5 * det.cos(o + u * 0.55), y: C.y + 5 * det.sin(o + u * 0.55), v: 3.4, vrille: 0 };
+    return tourne ? rend(dans, s.x, s.y, 0, 13 * k) : rend(dans, C.x + 5 * det.cos(o + u * 0.55), C.y + 5 * det.sin(o + u * 0.55), 3.4, 0);
   }
   const u = Math.floor(t / 6 + a * 4), o = al(i, u % 97) * 6.283;             // débutant : petits bouts hésitants, arrêts
-  return { x: C.x + 4 * det.cos(o), y: C.y + 4 * det.sin(o), v: (t / 6 + a * 4) % 1 > 0.72 ? 0 : 1.2, vrille: 0 };
+  return rend(dans, C.x + 4 * det.cos(o), C.y + 4 * det.sin(o), (t / 6 + a * 4) % 1 > 0.72 ? 0 : 1.2, 0);
 }
 
 /** Place de départ d'un patineur, sur sa figure. */

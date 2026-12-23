@@ -44,7 +44,7 @@ function sapin(o: Objets): void {
           if (s > 0) tri(A, B, D, 0x0c3322, k * 0.7); else tri(A, D, B, 0x0c3322, k * 0.7);
         }
       }
-      if (e < ETAGES - 2 && b % 2 === e % 2) { const p = axe(0.86), R = 0.17 + 0.07 * (1 - t); boules.push([new THREE.SphereGeometry(R, 7, 5).translate(x0 + p.x, p.y - R - 0.12, z0 + p.z), teintes[(b + e) % teintes.length]]); }
+      if (e < ETAGES - 2 && b % 2 === e % 2) { const p = axe(0.86), R = 0.17 + 0.07 * (1 - t); boules.push([new THREE.SphereGeometry(R, 6, 3).translate(x0 + p.x, p.y - R - 0.12, z0 + p.z), teintes[(b + e) % teintes.length]]); }
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
@@ -76,17 +76,17 @@ function chalet(o: Objets, i: number): void {
   const pan = Math.hypot(P + 0.55, FA - HM + 0.35), an = Math.atan2(FA - HM + 0.35, P + 0.55);
   for (const s of [-1, 1]) { p.push([box(pan, 0.1, W * 2 + 0.7, pan / 2, 0, 0).rotateZ(-an).rotateY(s > 0 ? 0 : Math.PI).translate(0, FA + 0.08, 0), 0x3a2416]);
     // neige épaisse du toit, bourrelet arrondi au bord
-    l.push([new THREE.CapsuleGeometry(0.13, W * 2 + 0.42, 3, 8).rotateX(Math.PI / 2).translate(s * (P + 0.5), HM - 0.18, 0), BLANC]);
+    l.push([new THREE.CapsuleGeometry(0.13, W * 2 + 0.42, 2, 6).rotateX(Math.PI / 2).translate(s * (P + 0.5), HM - 0.18, 0), BLANC]);
     l.push([box(pan - 0.1, 0.16, W * 2 + 0.62, pan / 2, 0.1, 0).rotateZ(-an).rotateY(s > 0 ? 0 : Math.PI).translate(0, FA + 0.08, 0), BLANC]); }
-  l.push([new THREE.CapsuleGeometry(0.14, W * 2 + 0.36, 3, 8).rotateX(Math.PI / 2).translate(0, FA + 0.2, 0), BLANC]);
+  l.push([new THREE.CapsuleGeometry(0.14, W * 2 + 0.36, 2, 6).rotateX(Math.PI / 2).translate(0, FA + 0.2, 0), BLANC]);
   for (let k = 0; k < 15; k++) { const L = 0.12 + r() * 0.26; l.push([cone(0.032, L, 3).rotateX(Math.PI).translate(P + 0.56, HM - 0.3 - L / 2, -W - 0.1 + k / 14 * (W * 2 + 0.2)), 0xbfe0f2]); }
   p.push([box(0.32, 0.75, 0.32, -0.45, FA + 0.1, W * 0.5), 0x7a4636], [box(0.4, 0.09, 0.4, -0.45, FA + 0.5, W * 0.5), 0x5a3226]);
   // dos : fenêtre à petits bois, couronne de sapin, bûches et congère au pied
   p.push([box(0.08, 0.1, 0.86, -P - 0.08, 1.02, 0), 0x8a5a33], [box(0.08, 0.1, 0.86, -P - 0.08, 1.76, 0), 0x8a5a33]); for (const q of [-0.4, 0, 0.4]) p.push([box(0.07, 0.7, q ? 0.08 : 0.04, -P - 0.08, 1.39, q), 0x8a5a33]); p.push([box(0.07, 0.04, 0.78, -P - 0.08, 1.39, 0), 0x8a5a33]);
   for (const s of [-1, 1]) p.push([box(0.05, 0.72, 0.34, -P - 0.08, 1.39, s * 0.66), store]); l.push([box(0.16, 0.05, 0.9, -P - 0.12, 1.09, 0), BLANC]);
   for (const s of [-1, 1]) { l.push([new THREE.TorusGeometry(0.2, 0.055, 4, 10).translate(0.1, 1.6, s * (W + 0.08)), VERT]); for (let k = 0; k < 5; k++) l.push([boulette(0.035, 0.1 + 0.2 * Math.cos(k * 1.257), 1.6 + 0.2 * Math.sin(k * 1.257), s * (W + 0.14)), k % 2 ? OR : ROUGE]); }
-  for (let k = 0; k < 9; k++) l.push([new THREE.CylinderGeometry(0.085, 0.085, 0.5, 5).rotateZ(Math.PI / 2).translate(-P - 0.33, 0.1 + 0.15 * Math.floor(k / 4), -W + 0.3 + (k % 4) * 0.18 + (k > 3 ? 0.09 : 0)), k % 2 ? 0x8a6238 : 0x74502c]);
-  for (const [a, b, q] of [[-P - 0.1, 0.9, 0.8], [0.1, -W - 0.15, 0.9], [-0.5, W + 0.15, 0.75]]) l.push([new THREE.SphereGeometry(q, 9, 5).scale(1.1, 0.34, 0.8).translate(a, 0, b), BLANC]);
+  for (let k = 0; k < 9; k++) l.push([new THREE.CylinderGeometry(0.085, 0.085, 0.5, 4).rotateZ(Math.PI / 2).translate(-P - 0.33, 0.1 + 0.15 * Math.floor(k / 4), -W + 0.3 + (k % 4) * 0.18 + (k > 3 ? 0.09 : 0)), k % 2 ? 0x8a6238 : 0x74502c]);
+  for (const [a, b, q] of [[-P - 0.1, 0.9, 0.8], [0.1, -W - 0.15, 0.9], [-0.5, W + 0.15, 0.75]]) l.push([new THREE.SphereGeometry(q, 8, 4).scale(1.1, 0.34, 0.8).translate(a, 0, b), BLANC]);
   // auvent rayé
   for (let k = 0; k < 12; k++) { const zz = -W + (k + 0.5) * W * 2 / 12; p.push([box(0.62, 0.025, W * 2 / 12, 0.31, 0, 0).rotateZ(-0.42).translate(P + 0.05, HM - 0.02, zz), k % 2 ? store : BLANC]); p.push([box(0.02, 0.15, W * 2 / 12, P + 0.62, HM - 0.34, zz), k % 2 ? store : BLANC]); }
   // étagère du fond et marchandises
@@ -122,7 +122,7 @@ function bonhomme(o: Objets, [x, y, h]: [number, number, number], i: number): vo
 /** Sucre d'orge : crosse à bandes rouges et blanches. */
 function canne(x: number, y: number, ry: number, H = 2.1): THREE.BufferGeometry {
   const pts: THREE.Vector3[] = []; for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(0, H * k / 6, 0)); for (let k = 1; k <= 7; k++) { const a = k / 7 * 3.5; pts.push(new THREE.Vector3(0.32 - Math.cos(a) * 0.32, H + Math.sin(a) * 0.32, 0)); }
-  const N = 22, S = 8, g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N, 0.085, S).toNonIndexed(), uv = g.attributes.uv, n = uv.count, c = new Float32Array(n * 3), A = new THREE.Color(ROUGE), B = new THREE.Color(BLANC);
+  const N = 14, S = 8, g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N, 0.085, S).toNonIndexed(), uv = g.attributes.uv, n = uv.count, c = new Float32Array(n * 3), A = new THREE.Color(ROUGE), B = new THREE.Color(BLANC);
   for (let f = 0; f < n; f += 6) { const s = Math.floor(f / 6 / S), q = f / 6 % S, C = ((s * 2 + q) % 8 + 8) % 8 < 4 ? A : B; for (let k = 0; k < 6; k++) c.set([C.r, C.g, C.b], (f + k) * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return pose(g, x, groundAt(x, y), -y, ry);
 }
@@ -130,7 +130,7 @@ function canne(x: number, y: number, ry: number, H = 2.1): THREE.BufferGeometry 
 // --- Piste de ski de fond : ruban de neige damée, deux rails creusés, piquets de portes, arche de départ ---
 function piste(o: Objets): void {
   const PR: [number, number, number][] = [[-1.75, 0.005, 0.8], [-1.45, 0.07, 1], [-0.27, 0.07, 0.97], [-0.2, 0.022, 0.6], [-0.12, 0.022, 0.6], [-0.05, 0.07, 0.97], [0.05, 0.07, 0.97], [0.12, 0.022, 0.6], [0.2, 0.022, 0.6], [0.27, 0.07, 0.97], [1.45, 0.07, 1], [1.75, 0.005, 0.8]];
-  const n = Math.round(TOUR_M / 1.25), pos: number[] = [], col: number[] = [], idx: number[] = [], C = new THREE.Color(BLANC);
+  const n = Math.round(TOUR_M / 1.7), pos: number[] = [], col: number[] = [], idx: number[] = [], C = new THREE.Color(BLANC);
   for (let i = 0; i <= n; i++) { const s = i / n * TOUR_M, p = surTrace(s), nx = -Math.sin(p.h), ny = Math.cos(p.h);
     let haut = 0; for (const a of [-1.3, 0, 1.3]) for (const d of [-1.8, -0.9, 0, 0.9, 1.8]) haut = Math.max(haut, groundAt(p.x + nx * d + ny * a, p.y + ny * d - nx * a));   // au-dessus de toute bordure voisine
     PR.forEach(([d, z, k]) => { const w = Math.abs(d) > 1 ? d + 0.13 * Math.sin(s * 0.9 + d) + 0.08 * Math.sin(s * 2.3) : d, x = p.x + nx * w, y = p.y + ny * w; pos.push(x, haut + z * (Math.abs(d) > 1.6 ? 0 : 1) - (Math.abs(d) > 1.6 ? 0.03 : 0), -y); col.push(C.r * k, C.g * k, C.b * (0.4 + 0.6 * k)); }); }

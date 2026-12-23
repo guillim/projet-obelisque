@@ -64,7 +64,7 @@ Measured on his iPhone on 23 Dec (build 1f921fd, `docs/domaines/performance.md`)
 **Content**
 
 - **Same rules for everyone (owner, 17 Dec).** Every action between people (hug, punch, takedown, kick, car hit) works the same whoever does it and whoever receives it: player, other player, pedestrian (PNJ). Pedestrians can do to the player everything the player can do to them, and the player receives exactly the same effects (stagger, fall, get-up, lull). Code actions once, actor-agnostic, in `shared/`.
-- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons. One exception (owner, 23 Dec): a baseball bat, used on cars only and never in hand during an action with a person (`docs/domaines/voitures.md`).
+- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons. One exception (owner, 23 Dec): a baseball bat, used on cars only and never in hand during an action with a person (`docs/domaines/voitures.md`). Second exception, proposed on 23 Dec and valid once the owner merges it: the sport rifle of the Christmas world's biathlon, which never leaves the range and only hits its plates (`docs/domaines/jeu.md`).
 
 **Engineering**
 

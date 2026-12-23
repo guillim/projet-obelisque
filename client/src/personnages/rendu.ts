@@ -70,6 +70,8 @@ export interface People {
   probe(i: number): Float32Array;
   /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
   gabarit(i: number): { g: number[]; R: number[]; ech: number[]; pf: number } | null;
+  /** Nombre de personnes détaillées à la fois (NEAR_MAX par défaut) : moins dans le monde de Noël, dont le décor coûte davantage. */
+  detaillees(max?: number): void;
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
   drawn(): number;
   /** Creux de la main droite de la personne i à sa dernière pose, en coordonnées du monde (objet tenu, T26) ; false si cachée. head : y reçoit ses yeux (selfie, T43). */
@@ -121,6 +123,7 @@ const GAZE_U = 0.0449;
 // Prioritaires, toujours détaillés dans LOD_DIST : le personnage du joueur (Pose.near) et quiconque est dans un câlin,
 // bercé ou dans une action à deux (coup, plaquage : Pose.act) ; ils passent avant les plus proches.
 const NEAR_MAX = 6, NEAR_KEEP = 2.5;
+let nearMax = NEAR_MAX;
 // Pose.crowd : personnes immobiles serrées au même endroit (file du camion à crêpes, T26) ; parmi elles, seules les CROWD_NEAR plus
 // proches de la caméra sont détaillées, les autres gardent le niveau simplifié (sans cela, la file ajoutait 3 à 5 corps détaillés).
 const CROWD_NEAR = 1;
@@ -448,6 +451,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     blinkAt(i, t) { nextBlink[i] = t; },
     expr(i) { return Array.from(exw.subarray(i * 4, i * 4 + 4)); },
     tris() { const o = [0, 0, 0]; for (const pm of meshes) pm.forEach((m, l) => { for (const im of [m.im, ...(m.plus ?? [])]) o[l] += m.im.count * (im.geometry.index?.count ?? 0) / 3; }); return o; },
+    detaillees(max = NEAR_MAX) { nearMax = max; },
     drawn() { let k = 0; for (const pm of meshes) for (const m of pm) k += m.im.count; return k; },
     debug(i, cycle, up) { snap[i] = 1; for (const k of couches) k.debug?.(i, cycle, up); },
     entree(i, cycle) { snap[i] = 1; if (cycle !== undefined) for (const k of couches) k.debug?.(i, cycle); },
@@ -478,7 +482,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       if (ncr > CROWD_NEAR) { const lc = crowdD.subarray(0, ncr).sort()[CROWD_NEAR - 1]; for (let i = 0; i < n; i++) if (vis[i] && crowd[i] && nearD[i] >= 0 && nearD[i] > lc) nearD[i] = 1e9; }
       for (let i = 0; i < n; i++) if (nearD[i] < LOD_DIST) cand[nc++] = nearD[i];
       // seuil = distance de la NEAR_MAX-ième personne la plus proche (petit tableau : tri direct)
-      const lim = nc > NEAR_MAX ? cand.subarray(0, nc).sort()[NEAR_MAX - 1] : LOD_DIST;
+      const lim = nc > nearMax ? cand.subarray(0, nc).sort()[nearMax - 1] : LOD_DIST;
       // Hors champ : une personne simplifiée derrière la caméra n'est pas dessinée (sa tache d'ombre reste) ; les détaillées
       // restent toutes, leur ombre portée peut entrer dans l'image.
       if (cam) { cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }

@@ -1,38 +1,48 @@
 // Éléphants et feu d'artifice de la nuit, côté jeu (Paul, 23 déc. ; règles : shared/playa.ts, dessin : decor/babars.ts, decor/artifice.ts) :
-// la foule s'écarte, qui se trouve devant est bousculé, une voiture est arrêtée et poussée ; le feu ne blesse personne. Sons. Propre à chaque
+// les gens s'écartent, qui se trouve devant est renversé (moi, un promeneur, deux personnes en plein geste), un corps au sol est poussé, une voiture arrêtée et poussée ; le feu ne blesse personne. Sons. Propre à chaque
 // téléphone, comme toute la nuit : en ligne, seule ma voiture les heurte, jamais celles que les autres voient de jour.
 import { BABAR_E, BABAR_R, BABAR_V, BABARS, ageFusee, feuBabar, FUSEES, MONTEE, pied, posBabar, SAULE } from '@shared/playa';
-import { knockPed } from '@shared/peds';
+import { rondSurCorps, sortie } from '@shared/contacts';
 import { carVsCircle } from '@shared/car';
-import { WALKER_R } from '@shared/walker';
+import type { Ped } from '@shared/peds';
 import { MOBILIER } from '@shared/dommages';
 import { aloft } from '@shared/balloon';
 import { heureNuit } from '../decor/nuit';
 import { barrit, petard, souffle, thud } from '../audio';
 import { net } from '../net';
 import { car as carCfg } from '../tuning';
-import { avoid, cars, meBody, walker } from './monde';
+import { avoid, cars, DT, meBody, PED_N, peds, shown, walker, world } from './monde';
+import { knockKey } from './plaquage';
+import { K_ME } from './coups';
 import { driving, mode } from './voiture';
 import { obstacle } from './explosions';
 import { abri, setShake, shake } from './etat';
 
 const C: { x: number; y: number; r: number; vx: number; vy: number }[] = BABARS.flatMap(() => [0, 1].map(() => ({ x: 0, y: 0, r: 0, vx: 0, vy: 0 })));
+const lieu = { x: 0, y: 0, h: 0 }, pas = { u: 0, z: 0 }, FUITE = BABARS.map(() => ({ x: 0, y: 0, fast: true }));   // réutilisés à chaque pas
 let t = -1, avant = -1;
 /** Avant les promeneurs : place les bêtes et leur fait place (les gens s'écartent comme devant une voiture qui roule). */
 export function placerBabars(): void {
   avant = t; t = heureNuit(); if (t < 0) return;
-  BABARS.forEach((b, i) => { const p = posBabar(b, t), c = Math.cos(p.h), s = Math.sin(p.h);
-    for (const k of [0, 1]) { const q = C[i * 2 + k], u = (k ? -1 : 1) * BABAR_E * b.taille; q.x = p.x + c * u; q.y = p.y + s * u; q.r = BABAR_R * b.taille; q.vx = c * BABAR_V; q.vy = s * BABAR_V; }
-    avoid.push({ x: p.x + c * 2, y: p.y + s * 2, fast: true }); });
+  for (let i = 0; i < BABARS.length; i++) { const b = BABARS[i], p = posBabar(b, t, lieu), c = Math.cos(p.h), s = Math.sin(p.h);
+    for (let k = 0; k < 2; k++) { const q = C[i * 2 + k], u = (k ? -1 : 1) * BABAR_E * b.taille; q.x = p.x + c * u; q.y = p.y + s * u; q.r = BABAR_R * b.taille; q.vx = c * BABAR_V; q.vy = s * BABAR_V; }
+    const f = FUITE[i]; f.x = p.x + c * 2; f.y = p.y + s * 2; avoid.push(f); }
+}
+/** Un corps et les quatre bêtes, même règle pour tous : écarté, et renversé s'il était debout sur leur route (à deux, le geste se rompt et les deux tombent). */
+function bousculer(k: number, p: Ped): void {
+  if (aloft(p.fly)) return;
+  for (const q of C) {
+    if (!rondSurCorps(p, q.x, q.y, q.r, q.vx, q.vy, world.props, DT)) continue;
+    if (sortie.x * q.vx + sortie.y * q.vy <= 0.3 * BABAR_V || (p.down > 0 && !(p.duo > 0))) continue;
+    knockKey(k, sortie.x * 5 + q.vx * 0.5, sortie.y * 5 + q.vy * 0.5);   // elle arrivait sur lui : il vole sur le côté
+    const f = k === K_ME ? 1 : 0.6 / (1 + (Math.hypot(q.x - walker.x, q.y - walker.y) / 12) ** 2); thud(f); if (k === K_ME) setShake(1);
+  }
 }
 /** Après le joueur et les voitures : contacts, puis sons. */
 export function stepBabars(): void {
   if (t < 0) return;
-  if (mode === 'foot' && !abri && !aloft(meBody.fly) && !(meBody.duo > 0)) for (const q of C) {
-    const dx = walker.x - q.x, dy = walker.y - q.y, d = Math.hypot(dx, dy), r = q.r + WALKER_R; if (d >= r || d < 1e-6) continue;
-    const nx = dx / d, ny = dy / d; walker.x += nx * (r - d); walker.y += ny * (r - d);
-    if (nx * q.vx + ny * q.vy > 0.3 * BABAR_V && meBody.down <= 0) { knockPed(meBody, nx * 5 + q.vx * 0.5, ny * 5 + q.vy * 0.5); thud(1); setShake(1); }   // elle arrivait sur moi : je vole sur le côté
-  }
+  if (mode === 'foot' && !abri) bousculer(K_ME, meBody);
+  for (let i = 0; i < PED_N; i++) if (shown(i)) bousculer(i, peds[i]);
   for (let i = 0; i < cars.length; i++) {
     if (i !== driving && net.online) continue;
     const s = cars[i].s; if (cars[i].tour) continue;
@@ -49,11 +59,11 @@ export function stepBabars(): void {
 function sons(): void {
   if (avant < 0 || t <= avant || t - avant > 0.5) return;   // l'horloge a sauté : rien à rattraper
   const me = mode === 'car' ? cars[driving].s : walker, loin = (x: number, y: number, r: number) => 1 / (1 + (Math.hypot(x - me.x, y - me.y) / r) ** 2);
-  BABARS.forEach((b, i) => {
-    const q = C[i * 2], f = loin(q.x, q.y, 16);
+  for (let i = 0; i < BABARS.length; i++) {
+    const b = BABARS[i], q = C[i * 2], f = loin(q.x, q.y, 16);
     if (feuBabar(b, avant) === 0 && feuBabar(b, t) > 0) { souffle(f); if ((Math.floor(t / 4.6) + i) % 3 === 0) barrit(0.8 * f, 1.15 - 0.15 * b.taille); }
-    if (f > 0.3) for (let k = 0; k < 4; k++) if (pied(b, k, avant).z > 0 && pied(b, k, t).z === 0) { thud(0.3 * f); setShake(Math.max(shake, 0.1 * f)); }   // le sol tremble
-  });
+    if (f > 0.3) for (let k = 0; k < 4; k++) if (pied(b, k, avant, pas).z > 0 && pied(b, k, t, pas).z === 0) { thud(0.3 * f); setShake(Math.max(shake, 0.1 * f)); }   // le sol tremble
+  }
   for (const u of FUSEES) { const d = Math.hypot(u.x - me.x, u.y - me.y), z = MONTEE + d / 340, a = ageFusee(u, t), p = ageFusee(u, avant); if (p >= 0 && p < z && a >= z) petard(0.35 + 0.15 * u.g, u.forme === SAULE); }   // le son arrive après la lumière
 }
 /** Pour les tests : place, feu et rayon de chaque éléphant. */

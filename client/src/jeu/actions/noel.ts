@@ -28,7 +28,7 @@ action({
   fait: () => { if (enTir()) tirer(); else if (peutTirer()) enJoue(); else if (peutPartir()) partir(); else pousser(); },
   hud: () => {
     const pied = mode === 'foot', k = body.classList; k.toggle('noel', enNoel()); k.toggle('portenoel', enNoel() && [SECRETE, GIVREE].some(i => presPorte(walker.x, walker.y, i))); k.toggle('choixglisse', pied && choixOuvert()); k.toggle('canbiathlon', peutPartir()); k.toggle('canepauler', peutTirer());
-    k.toggle('skieur', pied && peutPousser()); k.toggle('courseski', enNoel() && C.ph !== 'non' && C.ph !== 'fini'); if (T.on || enNoel() || k.contains('vise')) hudBiathlon();
+    k.toggle('skieur', pied && peutPousser()); k.toggle('courseski', enNoel() && C.ph !== 'non' && C.ph !== 'fini'); hudBiathlon();
     for (const [id, e] of [['patins', 1], ['skis', 2]] as const) document.getElementById(id)?.classList.toggle('on', equip === e);
   },
   crochets: { noel: etatNoel, reglagesNoel: NOEL, changerMonde, preparerNoel: (b = 12) => preparerNoel(scene, b), chausser, glisse: etatGlisse, biathlon: etatBiathlon, tirer, enJoue, partirBiathlon: partir, tirBrut: T, pousser, foulee: F, allerCourse, sEntrainer, ecole: E },

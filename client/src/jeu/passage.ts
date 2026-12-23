@@ -5,7 +5,7 @@
 // un coup ou une chute avant d'avoir franchi le seuil l'annule. Le monde de nuit est propre à chaque téléphone.
 import { flying } from '@shared/balloon';
 import { ARRET, CABINE_DEMI, CABINES, devantPorte, ENGAGE, ETAPES, etapeA, GIVREE, presPorte, SECRETE, type Etape } from '@shared/passage';
-import { body, DT, el, meBody, renderer, scene, walker, wPrev } from './monde';
+import { body, camera, DT, el, meBody, renderer, scene, walker, wPrev } from './monde';
 import { mode, ajouterUsageMonter, enEntree } from './voiture';
 import { setAbri, setVerrou } from './etat';
 import { lulled } from './calins';
@@ -99,7 +99,7 @@ export function stepPassage(): boolean {
   // T64b : la nuit se construit par petits morceaux pendant que l'écran s'éteint. 4 ms par pas, plus le dernier morceau entamé
   // (≤ 6 ms en rendu logiciel hors charge) : ~100 ms de travail en tout, pour 3,5 s entre le noir et le changement de monde (sinon le filet de
   // basculerNuit la finit d'un bloc, écran noir)
-  if (!bascule && rang(s.e) >= rang('noir')) { const but = vers(); if (but === 'nuit') preparerNuit(4); else if (but === 'noel') preparerNoel(scene, 4); }
+  if (!bascule && rang(s.e) >= rang('noir')) { const but = vers(); if (but === 'nuit') preparerNuit(4); else if (but === 'noel') preparerNoel(scene, 4, [renderer, camera]); }
   // Événements, une fois chacun : choc de la porte et grondement, écran noir et titre, changement de monde au milieu
   if (s.e === 'noir' && !sonne) { sonne = true; thud(0.9); grondement(ETAPES[rang('noir')][1] + ETAPES[rang('titre')][1] + ETAPES[rang('revele')][1]); }
   if (s.e === 'titre' && !titre) { titre = true; ecran.classList.add('on'); }

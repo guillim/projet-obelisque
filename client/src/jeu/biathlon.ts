@@ -2,7 +2,7 @@
 // debout au stand. En joue, la vue passe dans l'œilleton ; joystick ou pouce droit déplacent la visée, le pouls la fait bouger. L'entraînement
 // au tir se fait sans courir : posture et souffle au choix, les plaques se relèvent toutes seules.
 import * as THREE from 'three';
-import { arrivee, chemin, course, epaule, feu, finTir, flottement, manquees, mire, OEIL, partirCourse, PENALITE, penalites, pouls, presDuDepart, presDuPoste, prochain, RATEE, REPOS, stepCourse, tir, TOURS, viser, type Posture } from '@shared/biathlon';
+import { abscisse, arrivee, chemin, course, epaule, feu, finTir, flottement, manquees, mire, OEIL, partirCourse, PENALITE, penalites, pouls, presDuDepart, presDuPoste, prochain, RATEE, REPOS, stepCourse, tir, TOURS, viser, type Posture } from '@shared/biathlon';
 import { SKIS } from '@shared/glisse';
 import { N_PORTES, PORTE_DEMI, PORTES, STAND } from '@shared/noel';
 import { groundAt } from '@shared/world';
@@ -70,13 +70,15 @@ export function stepBiathlon(): void {
   if (arrivee(C, walker.x, walker.y)) { ding(true); const n = record === null || C.total < record; if (n) { record = C.total; try { localStorage.setItem('obelisque.biathlon', String(record)); } catch { /* ignoré */ } } dire((n ? 'RECORD ! ' : 'ARRIVÉE ') + duree(C.total), 9, `${C.pen ? C.pen + ' plaque' + (C.pen > 1 ? 's' : '') + ' manquée' + (C.pen > 1 ? 's' : '') : 'Dix plaques sur dix'} · ${C.ratees ? C.ratees + ' porte' + (C.ratees > 1 ? 's' : '') + ' manquée' + (C.ratees > 1 ? 's' : '') : 'toutes les portes'}`); }
   const p = prochain(C); montrerPorte(p, p && 'h' in p ? (p as { h: number }).h : 0);
 }
+const DEPART = course(), FLECHE = { x: 0, y: 0, h: 0 };   // réutilisés à chaque image
 // Drapeaux de toutes les portes (rouges et bleus ; en course la prochaine en jaune, les franchies en gris) et flèches qui courent au sol jusqu'au but
 setBalises((m, M) => {
   const crs = C.ph === 'decompte' || C.ph === 'ski', but = C.ph === 'decompte' ? 1 : crs ? C.porte : 0, der = crs && C.tour >= TOURS;
   for (let k = 1; k < N_PORTES; k++) { const p = PORTES[k]; if (Math.hypot(p.x - camera.position.x, -p.y - camera.position.z) > 95) continue; const t = der || k < but ? 0x8f98a4 : k === but ? 0xffc400 : k % 2 ? 0xd8202c : 0x1f56c8;
     for (const c of [-1, 1]) { const x = p.x + Math.sin(p.h) * PORTE_DEMI * c, y = p.y - Math.cos(p.h) * PORTE_DEMI * c; m.poser('drapeau', M.makeRotationY(p.h + (c > 0 ? 0 : Math.PI)).setPosition(x, groundAt(x, y), -y), t); } }
-  if (!crs) return; const c = C.ph === 'decompte' ? { ...C, ph: 'ski' as const, porte: 1 } : C, pas = 2.6, av = (nowMs / 1000 * 3.2) % pas;
-  for (let i = 0; i < 12; i++) { const q = chemin(c, walker.x, walker.y, 2.2 + i * pas + av); if (q) m.poser('chevron', M.makeRotationY(q.h).setPosition(q.x, groundAt(q.x, q.y) + 0.05, -q.y), 0xffc400); }
+  if (!crs) return; let c = C; if (C.ph === 'decompte') { c = Object.assign(DEPART, C); c.ph = 'ski'; c.porte = 1; }
+  const pas = 2.6, av = (nowMs / 1000 * 3.2) % pas, s0 = abscisse(c, walker.x, walker.y);
+  for (let i = 0; i < 12; i++) { const q = chemin(c, walker.x, walker.y, 2.2 + i * pas + av, s0, FLECHE); if (q) m.poser('chevron', M.makeRotationY(q.h).setPosition(q.x, groundAt(q.x, q.y) + 0.05, -q.y), 0xffc400); }
 });
 export const duree = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 
@@ -102,7 +104,7 @@ function majAnneau(): void {
 let hudE: HTMLElement | null = null;
 const el = (c: string) => hudE!.querySelector(c) as HTMLElement;
 export function hudBiathlon(): void {
-  const actif = enNoel(); if (!actif && !hudE) return;
+  const actif = enNoel(); if (!actif && !(hudE?.classList.contains('on') || body.classList.contains('vise'))) return;   // une fois sorti de Noël : un dernier passage, qui efface tout
   if (!hudE) {
     const st = document.createElement('style'); st.textContent = `#biathlon{position:fixed;inset:0;pointer-events:none;z-index:2;display:none;color:#fff;font-weight:800;text-align:center;text-shadow:0 1px 6px rgba(6,16,44,.75)}#biathlon.on{display:block}
 #biathlon .oeil{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 33vmin,rgba(4,8,18,.55) 36vmin,rgba(4,8,18,.94) 43vmin,#04080f 52vmin)}#biathlon.vise .oeil{display:block}

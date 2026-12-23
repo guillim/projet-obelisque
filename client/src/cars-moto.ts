@@ -1,5 +1,4 @@
-// Moto de course (modèle 3) et son pilote, façon grand prix : noire à écusson et ailerons bleus, numéro 20 orange (Paul, 23 déc., d'après la moto de Fabio
-// Quartararo). Formes et livrée dessinées ici par code : aucun logo, aucun nom, aucune reprise exacte d'une moto réelle. Deux roues dans
+// Moto de course (modèle 3) et son pilote, façon grand prix : noire à écusson et ailerons bleus, numéro 20 orange (Paul, 23 déc.). Formes et livrée dessinées ici par code : aucun logo, aucun nom, aucune reprise exacte d'une moto réelle. Deux roues dans
 // l'axe : la flotte (cars.ts) n'en dessine que deux et les penche avec le reste. Le pilote est un maillage à part, montré seulement quand
 // quelqu'un conduit ; il a quatre attitudes (couché, relevé au freinage, déhanché à gauche ou à droite) que `Pilote` mélange.
 import * as THREE from 'three';

@@ -15,12 +15,16 @@ await p.evaluate(() => { const g = window.__game; let t = performance.now(); g.n
   window.touche = (c, bas) => dispatchEvent(new KeyboardEvent(bas ? 'keydown' : 'keyup', { code: c })); window.taper = id => { const e = document.getElementById(id), vu = getComputedStyle(e).display !== 'none'; if (vu) e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); return vu; };
   window.devant = d => { const c = g.cabines[4], q = g.devantPorte(c, d); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); }; film(4); });
 ok('de jour : rien n’est construit', await p.evaluate(() => { const e = window.__game.noel(); return !e.construit && e.solides === 0 && e.neige === 0; }));
+const sources = () => p.evaluate(() => { const R = window.__game.renderer, gl = R.getContext(); return R.info.programs.filter(q => [q.vertexShader, q.fragmentShader].some(s => /uNeige|solNeige|nBr\s*\(|uniform vec4 neige/.test((gl.getShaderSource(s) ?? '').replace(/#ifdef NEIGE[\s\S]*?#endif/g, m => q.cacheKey.includes('NEIGE') ? m : '').replace(/#if defined\( NEIGE \)[\s\S]*/, m => q.cacheKey.includes('NEIGE') ? m : '')))).length; });
+ok('de jour : aucun programme de la carte graphique ne contient la neige', await sources() === 0);
 
 // la cabine au flocon
-const v = await p.evaluate(() => { const g = window.__game, pr = g.renderer.info.programs.length, tx = g.renderer.info.memory.textures; devant(0.66); film(12); const bouton = document.getElementById('enter').textContent; g.enter(); film(330, () => { document.getElementById('hudtick'); return g.passage().monde === 'noel'; });
-  const titre = document.querySelector('#passage b').textContent; film(400, () => g.passage().e === null); film(8); return { bouton, titre, monde: g.passage().monde, fini: g.passage().e === null, noel: g.noel(), progs: g.renderer.info.programs.length - pr, tex: g.renderer.info.memory.textures - tx, choix: g.glisse().choix, vus: ['patins', 'skis'].map(i => getComputedStyle(document.getElementById(i)).display) }; });
+const v = await p.evaluate(() => { const g = window.__game, pr = g.renderer.info.programs.length, tx = g.renderer.info.memory.textures; devant(0.66); film(12); const bouton = document.getElementById('enter').textContent; g.enter(); let prets = 0; film(330, () => { if (g.passage().monde === 'noel') return true; prets = g.renderer.info.programs.length; return false; });
+  const titre = document.querySelector('#passage b').textContent; film(400, () => g.passage().e === null); film(8); return { bouton, titre, monde: g.passage().monde, fini: g.passage().e === null, noel: g.noel(), neufs: prets - pr, progs: g.renderer.info.programs.length - prets, tex: g.renderer.info.memory.textures - tx, choix: g.glisse().choix, vus: ['patins', 'skis'].map(i => getComputedStyle(document.getElementById(i)).display) }; });
 ok('la cabine au flocon mène au monde de Noël', v.bouton.includes('ENTRER') && v.titre === 'CONCORDE ON ICE' && v.monde === 'noel' && v.fini && v.noel.actif && v.noel.solides > 20 && v.noel.neige === 1, v);
-ok('aucun programme graphique nouveau', v.progs === 0, { progs: v.progs, textures: v.tex });
+ok('les matériaux enneigés sont compilés pendant le noir : plus aucun après', v.neufs > 5 && v.progs === 0, { neufs: v.neufs, progs: v.progs, textures: v.tex });
+const fo = await p.evaluate(() => { const g = window.__game, e = g.glisse(); return { absents: e.absents, genants: e.genants }; });
+ok('personne de la foule sur la piste, entre les drapeaux, dans un chalet ni au stand', fo.absents >= 8 && fo.genants === 0, fo);
 ok('en sortant, patins ou skis au choix', v.choix && v.vus.every(x => x === 'flex'), v.vus);
 await img('1-sortie');
 
@@ -72,13 +76,19 @@ await p.evaluate(() => { document.getElementById('abandon').click(); film(4); })
 
 // coût, traîneau
 const cout = await p.evaluate(() => { const g = window.__game, V = { sapin: [8, 5, 34, 34, 6, -4, 55], stand: [71, 3, 64, 71, 1.2, 24, 50], place: [-30, 3, -34, 0, 1, 0, 60] }, o = {}; for (const [n, v] of Object.entries(V)) { g.shot(...v); const r = g.renderer.info.render; o[n] = [r.calls, r.triangles]; } return o; });
-ok('coût : au plus 140 appels et 400 000 triangles, ombres comprises', Object.values(cout).every(([c, t]) => c <= 140 && t <= 400000), cout);
+ok('coût : au plus 140 appels et 350 000 triangles, ombres comprises', Object.values(cout).every(([c, t]) => c <= 140 && t <= 350000), cout);
 await p.evaluate(() => { window.vue = [8, 5, 34, 34, 6, -4, 55]; }); await img('5-place');
 const tr = await p.evaluate(() => { const g = window.__game, m = g.scene.getObjectByName('noel-traineau'); window.vue = null; const l = []; for (let i = 0; i < 5; i++) { pas(400); g.render(true); l.push(m.getWorldPosition(m.position.clone()).toArray().map(x => Math.round(x))); } return l; });
 ok('le traîneau fait le tour de la place, au-dessus des toits', tr.every(q => q.every(Number.isFinite)) && Math.max(...tr.map(q => q[0])) - Math.min(...tr.map(q => q[0])) > 30, tr);
 
-// retour
-const r = await p.evaluate(() => { const g = window.__game; g.chausser(1); devant(0.66); film(12); const bouton = document.getElementById('enter').textContent; g.enter(); film(620, () => g.passage().monde === 'jour' && g.passage().e === null); film(8); const e = g.noel(); return { bouton, monde: g.passage().monde, solides: e.solides, neige: e.neige, equip: g.glisse().equip, restes: g.scene.getObjectByName('noel-lisses').visible, circulation: g.ai.filter(a => Math.abs(a.st.x) < 200).length, outils: Object.values(g.glisse().outils).reduce((a, x) => a + x, 0) }; });
+// retour, en pleine course : parti par la vraie cabine, le chrono et la flèche ne suivent pas sur la place de jour
+const ca = await p.evaluate(() => { const g = window.__game, n = () => g.glisse().outils['noel-carabine']; g.setWalker({ x: 69, y: -58, vx: 0, vy: 0 }, 1.57); g.chausser(2); film(4); const stand = n(); g.setWalker({ x: -30, y: 30, vx: 0, vy: 0 }, 0); film(4); return { stand, ailleurs: n() }; });
+ok('la carabine ne quitte pas le stand de tir', ca.stand === 1 && ca.ailleurs === 0, ca);
+const av = await p.evaluate(() => { const g = window.__game; g.allerCourse(); film(400, () => g.biathlon().course.ph === 'ski'); film(10); return { ph: g.biathlon().course.ph, chrono: getComputedStyle(document.querySelector('#biathlon .chrono')).display }; });
+const r = await p.evaluate(() => { const g = window.__game; devant(0.66); film(12); const bouton = document.getElementById('enter').textContent; g.enter(); film(620, () => g.passage().monde === 'jour' && g.passage().e === null); film(8); const e = g.noel(); return { bouton, monde: g.passage().monde, solides: e.solides, neige: e.neige, equip: g.glisse().equip, restes: g.scene.getObjectByName('noel-lisses').visible, circulation: g.ai.filter(a => Math.abs(a.st.x) < 200).length, outils: Object.values(g.glisse().outils).reduce((a, x) => a + x, 0) }; });
 ok('retour à Paris : plus rien de Noël, la circulation reprend', r.bouton.includes('RETOUR') && r.monde === 'jour' && r.solides === 0 && r.neige === 0 && r.equip === 0 && !r.restes && r.circulation > 5 && r.outils === 0, r);
+const ap = await p.evaluate(() => ({ ph: window.__game.biathlon().course.ph, hud: getComputedStyle(document.getElementById('biathlon')).display, anneau: getComputedStyle(document.getElementById('anneau')).display, corps: [...document.body.classList].filter(c => ['vise', 'courseski', 'skieur', 'noel', 'ecole'].includes(c)), genants: window.__game.glisse().absents }));
+ok('quitter Noël en pleine course arrête la course et efface son affichage', av.ph === 'ski' && av.chrono === 'block' && ap.ph === 'non' && ap.hud === 'none' && ap.anneau === 'none' && !ap.corps.length && ap.genants === 0, { av, ap });
+ok('retour : les matériaux ont repris leur programme de jour', await p.evaluate(() => { let n = 0; window.__game.scene.traverse(o => { for (const m of [o.material].flat()) if (m?.defines?.NEIGE) n++; }); return n === 0; }));
 ok('aucune erreur de page', errs.length === 0, errs);
 await b.close(); process.exit(bad ? 1 : 0);

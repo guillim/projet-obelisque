@@ -87,7 +87,7 @@ function scooter(): THREE.BufferGeometry {
 }
 /** Glace et neige qui tiennent une voiture : bourrelet autour des roues, blocs, stalactites aux bas de caisse. */
 function gangue(): THREE.BufferGeometry {
-  const r = rng(12), l: Part[] = [], G = 0xa9d2ea, W = 0xeaf1f8; for (let k = 0; k < 26; k++) { const a = k / 26 * 6.283, x = 2.05 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.45, z = 0.95 * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.5, R = 0.2 + r() * 0.17; l.push([new THREE.SphereGeometry(R, 6, 4).scale(1.35, 0.8 + r() * 0.7, 1.1).translate(x, 0.02, z), k % 4 ? W : G]); }
+  const r = rng(12), l: Part[] = [], G = 0xa9d2ea, W = 0xeaf1f8; for (let k = 0; k < 26; k++) { const a = k / 26 * 6.283, x = 2.05 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.45, z = 0.95 * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.5, R = 0.2 + r() * 0.17; l.push([new THREE.SphereGeometry(R, 5, 3).scale(1.35, 0.8 + r() * 0.7, 1.1).translate(x, 0.02, z), k % 4 ? W : G]); }
   for (const x of [-1.35, 1.35]) for (const z of [-0.82, 0.82]) for (let k = 0; k < 3; k++) l.push([new THREE.IcosahedronGeometry(0.2 + r() * 0.12, 0).scale(1.2, 1, 0.8).rotateY(r() * 3).translate(x + (r() - 0.5) * 0.55, 0.13 + r() * 0.12, z * 1.05), G]);
   for (const z of [-1, 1]) for (let k = 0; k < 12; k++) { const h = 0.08 + r() * 0.16; l.push([new THREE.ConeGeometry(0.02, h, 5).rotateX(Math.PI).translate(-0.8 + k * 0.145, 0.33 - h / 2, z * 0.9), 0xc5e6f6]); } return colored(l);
 }
@@ -101,12 +101,13 @@ export type Outil = 'drapeau' | 'chevron' | 'echarpe' | 'patin' | 'ski' | 'baton
 export interface Equipement { objets: THREE.InstancedMesh[]; debut(): void; poser(o: Outil, m: THREE.Matrix4, teinte?: number): void; fin(): void; compte(o: Outil): number }
 /** Pièces teintées une à une : facettes, car c'est la seule variante teintée déjà compilée (aucun programme nouveau). */
 const TEINT = new Set<Outil>(['bonnet', 'echarpe', 'drapeau', 'chevron']);
-const PIECES: [Outil, () => THREE.BufferGeometry, number][] = [['patin', patin, 100], ['ski', ski, 24], ['baton', baton, 24], ['carabine', carabine, 12], ['bonnet', bonnet, 50], ['echarpe', echarpe, 50], ['drapeau', drapeau, 30], ['chevron', chevron, 14], ['scooter', scooter, 1], ['gangue', gangue, 14]];
+const PIECES: [Outil, () => THREE.BufferGeometry, number][] = [['patin', patin, 100], ['ski', ski, 24], ['baton', baton, 24], ['carabine', carabine, 1], ['bonnet', bonnet, 50], ['echarpe', echarpe, 50], ['drapeau', drapeau, 30], ['chevron', chevron, 14], ['scooter', scooter, 1], ['gangue', gangue, 14]];
+const geoSphere = (im: THREE.InstancedMesh) => { im.geometry.computeBoundingSphere(); im.boundingSphere = new THREE.Sphere(); };
 /** Construit le matériel, une pièce par morceau. */
 export function* construireEquipement(vernis: THREE.Material): Generator<void, Equipement> {
   const brillant = nu(vernis), tricot = nu(vcFlat), m = {} as Record<Outil, THREE.InstancedMesh>, C = new THREE.Color();
-  for (const [nom, geo, n] of PIECES) { const im = new THREE.InstancedMesh(geo(), nom === 'gangue' ? vcSmooth : TEINT.has(nom) ? tricot : brillant, n); im.name = 'noel-' + nom; im.count = 0; im.frustumCulled = false; im.castShadow = nom === 'scooter'; if (TEINT.has(nom)) im.setColorAt(0, C.set(0xffffff)); m[nom] = im; yield; }
+  for (const [nom, geo, n] of PIECES) { const im = new THREE.InstancedMesh(geo(), nom === 'gangue' ? vcSmooth : TEINT.has(nom) ? tricot : brillant, n); im.name = 'noel-' + nom; im.count = 0; im.frustumCulled = nom === 'scooter' || nom === 'carabine'; if (im.frustumCulled) { geoSphere(im); } im.castShadow = nom === 'scooter'; if (TEINT.has(nom)) im.setColorAt(0, C.set(0xffffff)); m[nom] = im; yield; }
   return { objets: Object.values(m), debut() { for (const o of Object.values(m)) o.count = 0; }, compte: o => m[o].count,
-    poser(o, x, teinte = 0xffffff) { const im = m[o]; if (im.count >= im.instanceMatrix.count) return; if (im.instanceColor) { C.setHex(teinte); if (o === 'chevron') C.multiplyScalar(2.6); im.setColorAt(im.count, C); } im.setMatrixAt(im.count++, x); },
+    poser(o, x, teinte = 0xffffff) { const im = m[o]; if (im.count >= im.instanceMatrix.count) return; if (im.instanceColor) { C.setHex(teinte); if (o === 'chevron') C.multiplyScalar(2.6); im.setColorAt(im.count, C); } im.setMatrixAt(im.count++, x); if (im.frustumCulled) im.boundingSphere!.copy(im.geometry.boundingSphere!).applyMatrix4(x); },   // un seul exemplaire : hors champ, il ne coûte rien
     fin() { for (const o of Object.values(m)) if (o.count) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } } };
 }
