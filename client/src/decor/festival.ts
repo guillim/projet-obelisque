@@ -441,12 +441,12 @@ function dessinVelo(a: number): void {
   for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI * 2, a1 = a0 + Math.PI / 3; trait(0.2 + Math.cos(a0) * 0.12, 1.72 + Math.sin(a0) * 0.12, 0.2 + Math.cos(a1) * 0.12, 1.72 + Math.sin(a1) * 0.12); }
   trait(0.14, 1.52, 0.36, 1.1);
   for (let j = 0; j < 2; j++) {
-    const ph = j * Math.PI, pu = Math.cos(-a * 1.6 + ph) * PLAT, py = 0.36 + Math.sin(-a * 1.6 + ph) * PLAT, du = pu + 0.12, dy = py - 1.02, d = Math.hypot(du, dy), m = Math.min(0.48, d / 2);
+    const ph = j * Math.PI, pu = Math.cos(-a * 1.6 + ph) * PLAT, py = 0.36 + Math.sin(-a * 1.6 + ph) * PLAT, du = pu + 0.12, dy = py - 1.02, d = Math.sqrt(du * du + dy * dy), m = Math.min(0.48, d / 2);
     const h = Math.sqrt(Math.max(0, 0.48 * 0.48 - m * m)), ku = -0.12 + du / 2 - dy / d * h, ky = 1.02 + dy / 2 + du / d * h;
     trait(-0.12, 1.02, ku, ky); trait(ku, ky, pu, py);
   }
 }
-/** Pose tous les vélos à l'instant t, traits tournés vers `cam` (repère du monde rendu). */
+/** Pose tous les vélos à l'instant t (sans `Math.hypot` : le V8 de Node 22 y crée un tableau à chaque appel), traits tournés vers `cam` (repère du monde rendu). */
 function poserVelos(g: THREE.BufferGeometry, t: number, cam: THREE.Vector3): void {
   const pos = g.attributes.position.array as Float32Array;
   for (let b = 0; b < VELOS.length; b++) {
@@ -456,7 +456,7 @@ function poserVelos(g: THREE.BufferGeometry, t: number, cam: THREE.Vector3): voi
       const u0 = traits[k * 4], h0 = traits[k * 4 + 1], u1 = traits[k * 4 + 2], h1 = traits[k * 4 + 3];
       const ax = p.x + ch * u0, ay = y0 + h0, az = -(p.y + sh * u0), bx = p.x + ch * u1, by = y0 + h1, bz = -(p.y + sh * u1);
       const dx = bx - ax, dy = by - ay, dz = bz - az, cx = cam.x - ax, cy = cam.y - ay, cz = cam.z - az;
-      let sx = dy * cz - dz * cy, sy = dz * cx - dx * cz, sz = dx * cy - dy * cx; const l = Math.hypot(sx, sy, sz) || 1, w = (k < 20 ? 0.06 : 0.05) / l;
+      let sx = dy * cz - dz * cy, sy = dz * cx - dx * cz, sz = dx * cy - dy * cx; const l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1, w = (k < 20 ? 0.06 : 0.05) / l;
       sx *= w; sy *= w; sz *= w;
       const o = NF * 3 + (b * SEG_VELO + k) * 12;
       pos[o] = ax - sx; pos[o + 1] = ay - sy; pos[o + 2] = az - sz; pos[o + 3] = ax + sx; pos[o + 4] = ay + sy; pos[o + 5] = az + sz;
@@ -534,7 +534,7 @@ export function* construireFestival(lanternesGeo?: THREE.BufferGeometry, debutDr
       ride.rotation.y = t * MANEGE.vitesse;
       poserVelos(fg, t, cam ?? CAM_DEFAUT);
       if (lanternesGeo) poserDrones(lanternesGeo, debutDrones, t, drEtAT);
-      if (cam && Math.hypot(cam.x - PIEUVRE.x, cam.z + PIEUVRE.y) > PRES) return;   // de loin, feu et bras restent tels quels
+      if (cam && (cam.x - PIEUVRE.x) ** 2 + (cam.z + PIEUVRE.y) ** 2 > PRES * PRES) return;   // de loin, feu et bras restent tels quels
       poserTentacules(tg, t, feu); feu = poserFlammes(fg, t);   // le feu de l'image d'avant éclaire les bras
     },
   };
