@@ -3995,6 +3995,12 @@ Revue : le départ bridé devient un pari (`parier`, `Garde.pari` et `attend`). 
 
 Mécanisme probable, non prouvé : plafond WebKit de 30 i/s des cadres d'une autre origine jamais touchés (changeset 215070), et mode économie d'énergie. Tests de rendu non lancés (`demarrage.mjs` couvre le calibrage simulé).
 
+## T145 : personne coincé, rien de traversé (23 déc.)
+
+- B319, cause : un promeneur marche droit vers sa cible ; rendu au calme hors de sa zone, rien ne lui fait contourner un long obstacle (le cap de retour de T56b ne sert qu'à qui a franchi, et ne cherche qu'à 12 m de côté). Le pavillon tourné n'est qu'un cas : la sonde (graines 0 à 9, 300 s puis calme jusqu'à 420 s) en trouvait contre les balustrades, la tranchée, le camion, les colonnes rostrales. Correctif : `surveille` + `chemin.ts`. Après : aucun sur 30 graines (rang du vendeur, zone 23, exclu).
+- Traces de `grimpe.test.ts` réenregistrées ('fcef6532', 'cd2126aa', '22a4ed07') ; sans l'appel à `surveille`, les 23 tests passent avec les anciennes. Empreintes de `comportements.test.ts` inchangées.
+- B325, reproduit avec ma grille (441 essais, enfoncement > 4 cm sans contact) : 103 traversées contre un mât, 103 contre un poteau de ballon avec l'ancien `car.ts` (93 pour chacun avec une première version du test). Après : 0. Boîtes fines (balustrades) comprises.
+- Non fait : B245 (écart de 0,79 m, poussées contradictoires : autre cause). Aucun test de rendu.
 ## T150 — premier jet marketing : logo, captures, visuels, README (23 déc., builder-visual, branche `t150-marketing` depuis `origin/main` e58c2ff8)
 
 Demande du propriétaire : un peu de marketing (logos, aperçus), un README amélioré, un dossier de fichiers prêts à poster. Rien de touché dans `client/src`, `shared`, `server` ni `client/index.html`.
@@ -4030,3 +4036,7 @@ Propriétaire, sur les planches de l'essai : « i love version A. please impleme
 - **Piège** : `THREE.TextureLoader` appelle `document.createElementNS`, absent des doublures de `feuilles-interrupteur.test.ts` ; l'atlas passe par un élément `img` créé à la main.
 - **Coût** (667 × 297, dpr 2, SwiftShader, `main` / branche) : draw calls 131 / 131 au départ, 71 / 72 jardins ouest, 52 / 53 fleuve, 125 / 125 vers l'obélisque, 75 / 76 ballon ; triangles 249 948 / 238 168, 175 456 / 165 381, 150 992 / 139 377, 237 896 / 226 116, 159 382 / 168 502. Page 2 961 680 → 3 058 868 octets (+97 188).
 - **Non fait** : temps d'image, tests de rendu (`t80`, `demarrage`, `nuit`, `regression`), iPhone.
+
+### T145, retouches après revue (24 déc.)
+
+- Grille de `chemin.ts` recomptée quand `STATICS` change (festival et cube de nuit), seuls les objets ajoutés ou retirés. Cercle du milieu pour tout objet fin, boîtes comprises (blocs de pierre traversés de côté par la moto). Attente et échecs effacés par un but ; temps du chemin à l'allure de calme ; recul après un échec. Cinq tests, chacun vu échouer sans son correctif. Traces de `grimpe.test.ts` réenregistrées (8fdde1c9, e7b52cba, 7c6d6d10 : les chemins partent à d'autres instants). Chaussée ignorée par les chemins : B360.
