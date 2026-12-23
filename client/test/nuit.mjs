@@ -8,15 +8,24 @@ import fs from 'node:fs';
 // Images : qa/t64b/planche.jpg (jour et nuit côte à côte), qa/t64b/<vue>-jour.jpg, qa/t64b/<vue>-nuit.jpg.
 const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f => fs.existsSync(f));
 const b = await chromium.launch({ executablePath: CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
-const errs = []; p.on('pageerror', e => errs.push(String(e)));
-await p.goto('file://' + process.cwd() + '/dist/index.html#test', { timeout: 600000, waitUntil: 'commit' }); await p.waitForFunction(() => window.__game, null, { timeout: 600000, polling: 1000 });
+const errs = [];
+async function nouvellePage() {
+  const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await ctx.newPage();
+  p.on('pageerror', e => errs.push(String(e)));
+  await p.goto('file://' + process.cwd() + '/dist/index.html#test', { timeout: 600000, waitUntil: 'commit' }); await p.waitForFunction(() => window.__game, null, { timeout: 600000, polling: 1000 });
+  return p;
+}
+const p = await nouvellePage();
 let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 fs.mkdirSync('../qa/t64b', { recursive: true });
 // le mode test saute le préchauffage du jeu (T34) : on le fait ici, pour que les comptes de programmes et de textures soient ceux du jeu
-console.log('préchauffage :', JSON.stringify(await p.evaluate(() => { window.__game.render(); return window.__game.prechauffer(); })));
-await p.evaluate(() => { const g = window.__game; g.npcCalm(true); window.__t = 1e6;
-  window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } return g.render(); };
+const preparer = async p => {
+  console.log('préchauffage :', JSON.stringify(await p.evaluate(() => { window.__game.render(); return window.__game.prechauffer(); })));
+  await p.evaluate(() => { const g = window.__game; g.npcCalm(true); window.__t = 1e6;
+    window.__tick = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.step(1); } return g.render(); }; });
+};
+await preparer(p);
+await p.evaluate(() => { const g = window.__game;
   // Rend une vue : [x, y, cap] caméra du jeu derrière le joueur, ou [x, y, cap, [caméra libre]] ; renvoie appels et triangles
   window.__vue = (v, pas = 3) => { const g = window.__game; g.setWalker({ x: v[0], y: v[1], h: v[2], vx: 0, vy: 0 }, v[2]); window.__tick(pas); if (v[3]) g.shot(...v[3]);
     const r = g.renderer.info.render; return { calls: r.calls, tri: r.triangles }; };
@@ -32,7 +41,7 @@ const etat = () => p.evaluate(() => { const g = window.__game, s = g.scene, sun 
     voute: s.getObjectByName('ciel').visible, halo: s.getObjectByName('halo-soleil').visible }; });
 const court = o => { const { cles, ...r } = o; return r; };   // sans la liste des programmes, pour les messages
 // Passe la porte ; renvoie le plus long pas de simulation (ms, sans le rendu) et si la nuit était prête avant le changement de monde
-const passer = async () => {
+const passer = async (p) => {
   await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); window.__tick(4); g.enter(); window.__pasMax = 0; window.__pretAvant = null; });
   for (let i = 0; i < 400; i++) { const e = await p.evaluate(() => { const g = window.__game;
     for (let k = 0; k < 6; k++) { const avant = g.passage().monde; window.__t += 1000 / 60; g.clock(window.__t); const t0 = performance.now(); g.step(1); window.__pasMax = Math.max(window.__pasMax, performance.now() - t0);
@@ -63,10 +72,14 @@ for (const [n, v] of Object.entries(VUES)) { await vue(v); await p.screenshot({ 
 
 // --- Le passage : construit derrière l'écran noir, aucun programme nouveau ---
 const avant = await etat(), prog0 = avant.programmes;
-const pas0 = await p.evaluate(() => { const g = window.__game; let m = 0; for (let i = 0; i < 120; i++) { window.__t += 1000 / 60; g.clock(window.__t); const t0 = performance.now(); g.step(1); m = Math.max(m, performance.now() - t0); } return +m.toFixed(1); });
-const premier = await passer();
-check('nuit construite pendant que l\'écran s\'éteint, prête avant le changement de monde', premier.pretAvant === true, JSON.stringify(premier));
-check('pas de gel au premier passage : plus long pas de simulation < plus long pas ordinaire + 12 ms', premier.pasMax < pas0 + 12, `ordinaire ${pas0} ms, premier passage ${premier.pasMax} ms`);
+// Gel au premier passage. Le plus long pas d'une seule mesure juge surtout le bruit de la machine (ramasse-miettes, voisins) :
+// on prend la médiane sur trois pages neuves. Plafond de 30 ms : mesuré 9 à 19 ms en rendu logiciel par passage découpé (pas
+// ordinaire compris, 2 à 11 ms), contre 49 à 81 ms mesurés en la faisant d'un bloc (preparerNuit(Infinity)).
+const premier = await passer(p), premiers = [premier];
+for (let i = 0; i < 2; i++) { const q = await nouvellePage(); await preparer(q); premiers.push(await passer(q)); await q.context().close(); }
+const pas = premiers.map(x => x.pasMax), mediane = [...pas].sort((a, b) => a - b)[1];
+check('nuit construite pendant que l\'écran s\'éteint, prête avant le changement de monde (trois pages neuves)', premiers.every(x => x.pretAvant === true), JSON.stringify(premiers));
+check('pas de gel au premier passage : plus long pas de simulation < 30 ms (médiane de trois pages neuves)', mediane < 30, `médiane ${mediane} ms (${pas.join(', ')})`);
 s = await etat();
 check('arrivée de nuit', s.monde === 'nuit' && s.nuit && s.construite, JSON.stringify(court(s)));
 check('aucun programme nouveau au passage (mêmes réglages que des matières préchauffées)', s.programmes === prog0, `${prog0} → ${s.programmes} ${JSON.stringify(s.cles.filter(k => !avant.cles.includes(k)))}`);
@@ -140,7 +153,7 @@ console.log('temps d\'image (ms, meilleur de 2 médianes de 15) :', JSON.stringi
 check('temps d\'image de nuit dans le budget du jour (+5 % au plus sur les vues témoins)', rapport <= 1.05, `nuit / jour = ${rapport.toFixed(3)}`);
 
 // --- Retour de jour, à l'identique ---
-await passer();
+await passer(p);
 s = await etat();
 check('retour de jour', s.monde === 'jour' && !s.nuit, JSON.stringify(court(s)));
 const pareil = ['expoR', 'brume', 'pres', 'loin', 'soleil', 'soleilC', 'hemi', 'env'].filter(k => s[k] !== jour0[k]);

@@ -103,6 +103,7 @@ function* dessinerCiel(g: CanvasRenderingContext2D, K: number): Generator<void, 
         g.fillStyle = `rgba(${c},${a})`; g.beginPath(); g.ellipse(cx, y, sx, t, 0, 0, Math.PI * 2); g.fill();
         if (m > 0.8) { const rad = t * 4, lg = g.createRadialGradient(cx, y, 0, cx, y, rad); lg.addColorStop(0, `rgba(${c},${0.22 * a})`); lg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = lg; g.fillRect(cx - rad, y - rad, rad * 2, rad * 2); } });
     }
+    yield;
     // Lune : là où le soleil est de jour (ombres cuites raccord), disque pâle, mers grisées, halo froid
     const el = Math.atan(1 / SH.k), lu = 0.064 * w, lv = haut(el);
     tous(lu, cx => {
@@ -203,6 +204,7 @@ function* construction(): Generator<void, void> {
   // toile tenue côté processeur : chaque trait est peint tout de suite, dans son morceau (une toile accélérée garde les traits en
   // attente et les peint tous d'un bloc à la première lecture : on retrouvait le gel d'une seconde)
   yield* dessinerCiel(cv.getContext('2d', { willReadFrequently: true })!, 2);
+  yield;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;   // comme canvasTex
   tex.repeat.set(1, 2); tex.offset.set(0, -1);   // comme le ciel du jour : hémisphère du haut seulement
   const ciel = new THREE.Mesh(voute ? voute.geometry : new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));

@@ -87,9 +87,10 @@ export function stepPassage(): boolean {
     case 'sort': place(lerp(dedansP.x, seuil.x, k), lerp(dedansP.y, seuil.y, k), out); porte = 1; break;
     case 'referme': place(seuil.x, seuil.y, out); porte = 1 - k; walker.vx = walker.vy = 0; break;
   }
-  // T64b : la nuit se construit par petits morceaux (8 ms par pas au plus) pendant que l'écran s'éteint ; ~25 ms de travail en
-  // tout sur un Mac, prête bien avant le changement de monde (sinon le filet de basculerNuit la finit d'un bloc, écran noir)
-  if (monde === 'jour' && !bascule && rang(s.e) >= rang('noir')) preparerNuit(8);
+  // T64b : la nuit se construit par petits morceaux pendant que l'écran s'éteint. 4 ms par pas, plus le dernier morceau entamé
+  // (≤ 6 ms en rendu logiciel hors charge) : ~100 ms de travail en tout, pour 3,5 s entre le noir et le changement de monde (sinon le filet de
+  // basculerNuit la finit d'un bloc, écran noir)
+  if (monde === 'jour' && !bascule && rang(s.e) >= rang('noir')) preparerNuit(4);
   // Événements, une fois chacun : choc de la porte et grondement, écran noir et titre, changement de monde au milieu
   if (s.e === 'noir' && !sonne) { sonne = true; thud(0.9); grondement(ETAPES[rang('noir')][1] + ETAPES[rang('titre')][1] + ETAPES[rang('revele')][1]); }
   if (s.e === 'titre' && !titre) { titre = true; ecran.classList.add('on'); }

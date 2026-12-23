@@ -42,17 +42,18 @@ let domeJour: THREE.CanvasTexture | null = null;
  *  la nuit du passage, qui garde cette texture pour le retour de jour, n'a rien à savoir. */
 export function* refaireDomeJour(toile: HTMLCanvasElement): Generator<void, void> {
   if (!domeJour) return;
-  const t = yield* domeParLignes({ image: toile } as THREE.Texture, VILLE, TEINTE_T36, 0.11);
+  const t = yield* domeParLignes({ image: toile } as THREE.Texture, VILLE, TEINTE_T36, 0.11, 32);
   domeJour.image = t.image; domeJour.needsUpdate = true;
 }
-/** Le dôme, calculé par paquets de lignes (un `yield` toutes les 32) : la nuit du passage (T64b) le construit en jeu, sans la
+/** Le dôme, calculé par paquets de lignes (un `yield` toutes les `paquet` lignes : 8 pour la nuit du passage, où 32 d'un bloc
+ *  coûtaient 10 ms en rendu logiciel ; 32 pour le ciel photo, un morceau par image) : la nuit du passage (T64b) le construit en jeu, sans la
  *  teinte ni le relevé du jour (son ciel n'a pas de bande pâle : 4,5° suffisent). */
-export function* domeParLignes(sky: THREE.Texture, city: [number, number, number], teinte: readonly number[] = [1, 1, 1], leve = 0.05): Generator<void, THREE.CanvasTexture> {
+export function* domeParLignes(sky: THREE.Texture, city: [number, number, number], teinte: readonly number[] = [1, 1, 1], leve = 0.05, paquet = 8): Generator<void, THREE.CanvasTexture> {
   const src = sky.image as HTMLCanvasElement, sw = src.width, sh = src.height, S = src.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, sw, sh).data, N = 256;
   const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const g = cv.getContext('2d')!, w = N, h = N, img = g.createImageData(w, h);
   for (let j = 0; j < h; j++) {
-    if (j % 32 === 31) yield;
+    if (j % paquet === paquet - 1) yield;
     for (let i = 0; i < w; i++) {
       const px = (i + 0.5) / w * 2 - 1, pz = 1 - (j + 0.5) / h * 2, r2 = Math.min(1, px * px + pz * pz), ry = (1 - r2) / (1 + r2), k = (1 + ry) / Math.max(1, Math.hypot(px, pz));
       const u = Math.atan2(pz * k, -px * k) / 6.283185, v = Math.min(0.999, Math.asin(ry) / 1.570796 + leve);
