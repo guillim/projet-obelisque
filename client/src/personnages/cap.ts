@@ -25,7 +25,7 @@ export const cap: FabriqueCouche = k => {
     etapes: [{ ordre: ORDRE.LISSAGE, run(c) {
       const { i, q, dt } = c;
       const exact = c.fresh || q.ax !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0;
-      const geste = q.act !== undefined || !!q.hug || !!q.selfie || !!q.huddle || (q.batteT ?? FIN_COUP) < FIN_COUP;
+      const geste = q.act !== undefined || !!q.hug || !!q.selfie || !!q.huddle || !!q.grimpe || (q.batteT ?? FIN_COUP) < FIN_COUP;
       if (exact) { rh[i] = q.h; vit[i] = 0; }
       else if (dt > 0) {
         // e : retard d'avant cette image ; d : ce dont la simulation vient de tourner
