@@ -3479,8 +3479,8 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 
 ## T110 — Interface and cleanup lot from the backlog (23 Dec)
 
-- B201: at 568×320 with a 21 px bottom safe area, SORTIR spans 39–103 px and the tag line 80–104. In a car the line is now at 8 px; moving it left instead would have met the lap timer's long text. Measured in the probe at 568×320 and 667×375 (no safe area): tag bottom 34 and 35, SORTIR top 60 and 115.
-- B23: `indiceConduite` (`input.ts`), called by `setMode`. The bench (`?bench`) also drives, so it uses the hint up for that page load (read in the code, not tried).
+- B201: at 568×320 with a 21 px bottom safe area, SORTIR spans 39–103 px and the tag line 80–106. In a car the line is now at 8 px; moving it left instead would have met the lap timer's long text. Measured in the probe at 568×320 and 667×375 (no safe area): tag bottom 34 and 35, SORTIR top 60 and 115.
+- B23: `indiceConduite` (`input.ts`), called by `setMode`. A thumb already on the joystick (or touching it within 2 s) no longer removes it before 2 s; it then shows its arrows without the ring. Read in the code: the bench refuses to start unless on foot (`jeu/banc.ts`), so it does not use the hint up.
 - B229: hit flash .55 to .28, hug vignette .5 to .24 starting at 55 %, message 13 px in the `--verre` pill.
 - B127: `buildWalker`, `buildCrowd`, `walkerGeo`, `blobShadow`, `blobTex`, `WalkerVisual`, `Crowd` (scene.ts) and `LEGER` had no user in `client/`, `shared/`, `server/`, `tools/` (grep, tests included); `ball` keeps its full detail.
 - B35: no `font:` shorthand with `inherit` left in `index.html` (grep).

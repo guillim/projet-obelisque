@@ -57,8 +57,6 @@ export function glslTons(): string {
 /** Direction des ombres au sol (soleil d'ouest-sud-ouest, à 30° au-dessus de l'horizon : ombres longues) et allongement
  *  (longueur d'ombre par mètre de hauteur), en coordonnées de la simulation. */
 export const SH = { dx: 0.92, dy: 0.39, k: 1.7 };
-/** Teinte des disques d'ombre à l'ancienne (pièces, silhouettes de secours) : gris froid, celle de l'ombre unique sur l'asphalte. */
-export const OMBRE_RGB = '52,56,66';
 /** L'ombre unique (T81) : ce qu'une ombre garde de la lumière du sol au soleil, par canal, en linéaire. Un gris froid à peine
  *  relevé par le ciel, le même pour l'ombre cuite, l'ombre dynamique et les taches (uniforme partagé : la nuit le change).
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui
