@@ -4,14 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import { ALLUMES, COLS, DROITE, DUREE_LUMIERE, eclat, gros, LARGEUR, LIGNES, MOSAIQUE, MUR_R, PAS, PAS_LUMIERE, plein, presMosaique, SENS, teinte, TEINTES, type Teinte } from '@shared/mosaique';
 import { CABINES, devantPorte, ARRET, presPorte, SECRETE } from '@shared/passage';
-import { CHANTIERS, STATICS, surfaceAt } from '@shared/world';
+import { staticGap, CHANTIERS, STATICS, surfaceAt } from '@shared/world';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { STAGE } from '@shared/concert';
 import { foot } from '../src/tuning';
 
 const DT = 1 / 60;
 const F = { x: Math.cos(MOSAIQUE.h), y: Math.sin(MOSAIQUE.h) };
-const ecart = (x: number, y: number, s: typeof STATICS[number]) => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) - s.r : Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hw), Math.max(0, Math.abs(y - s.y) - s.hh));
+const ecart = (x: number, y: number, s: typeof STATICS[number]) => staticGap(s, x, y);
 const devant = (f: number, u = 0) => ({ x: MOSAIQUE.x + F.x * f + DROITE.x * u, y: MOSAIQUE.y + F.y * f + DROITE.y * u });
 
 describe('mosaïque : silhouette et image', () => {

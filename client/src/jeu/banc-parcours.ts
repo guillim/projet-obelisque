@@ -31,6 +31,8 @@ export const VUES: Vue[] = [
   },
   { nom: 'Îlot de l’obélisque', pose: marche(-6, -34, 1.2, 1.2) },
   { nom: 'Foule du concert', pose: balaye(71, -64, -1.95, -1.2) },
+  // le long des arbres des jardins : la seule vue où les cartes de feuilles sont à portée (« ?feuilles=0 » s'y mesure)
+  { nom: 'Bord des jardins', pose: marche(-90, 62, 1.5708, 1.2) },
 ];
 
 export interface Mesure { moyenne: number; mediane: number; lent: number; n: number; s: number }

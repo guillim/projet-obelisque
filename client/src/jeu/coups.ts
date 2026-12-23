@@ -1,5 +1,5 @@
 // Coups de poing et de pied entre personnes, mêmes règles pour tous (T44 : coups variés).
-import { dropFriend, hugged, lulled, myHits, PEDK, rescueMe, RK } from './calins';
+import { dropFriend, hugged, lulled, myHits, PEDK, remoteVisuals, rescueMe, RK } from './calins';
 import { type Ped } from '@shared/peds';
 import { beginKick, beginPunch, beginSol, canKick, canPunch, impactLands, solLands } from '@shared/actor';
 import { A_KICK, A_PUNCH, A_TAKE, M_CHASE, M_HOLD, M_LATER, onPunched, rally, RALLY_RANGE, type Mind } from '@shared/npc';
@@ -96,7 +96,7 @@ export function kickBy(from: number, to: number, c = -1): void {
 }
 // Sur une personne au sol, le coup part vers le bas (pied, ou poing un genou à terre) ; elle glisse un peu et se relève à son heure
 function frappeAuSol(from: number, to: number, kick: boolean): void {
-  const c = kick ? K_SOL : P_SOL; beginSol(bodyOf(from), bodyOf(to).st, kick);
+  const c = kick ? K_SOL : P_SOL; const b = bodyOf(to); beginSol(bodyOf(from), { x: b.st.x, y: b.st.y, h: b.st.h, av: b.av }, kick);
   setAct(from, hitAct(kick, c)); impacts.push({ at: nowMs + KICK_IMPACT * 1000, from, to, c, kick });
 }
 /** Coup vers le bas (ou voiture, jeu/contacts.ts) reçu par un corps local : petite poussée, sursaut ; la chute en cours se termine d'abord. */
@@ -122,7 +122,7 @@ export function stepImpacts(): void {
   }
 }
 function solDistant(ri: number, kick: boolean): void {
-  const r = remotes[ri], c = kick ? K_SOL : P_SOL; beginSol(meBody, r, kick); setAct(K_ME, hitAct(kick, c)); enLAir(r.id); sendState(myState()); (kick ? sendKick : sendPunch)(r.id, c);
+  const r = remotes[ri], c = kick ? K_SOL : P_SOL; beginSol(meBody, { x: r.x, y: r.y, h: r.h, av: remoteVisuals.get(r.id)?.chute.av }, kick); setAct(K_ME, hitAct(kick, c)); enLAir(r.id); sendState(myState()); (kick ? sendKick : sendPunch)(r.id, c);
 }
 /** k 3, décidé par le serveur : le coup a porté sur un joueur au sol. Vrai si c'en est un. */
 function solRelaye(from: number, to: number, k: number, dx: number, dy: number): boolean {

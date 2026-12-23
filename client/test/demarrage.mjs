@@ -55,7 +55,7 @@ if (!PARTIE || PARTIE === '1') {
   // finesse calibrée avant le toucher : le niveau du toucher est celui du calibrage, qui a tenu la cible à son dernier essai à ce niveau
   // ou est le plus grossier ; 7 essais et 4,5 s au plus ; ni l'ombre ni la foule ne sont touchées avant le départ
   { const c = auToucher.perf.calib, tenu = c?.essais.filter(e => e[0] === c.finesse).pop();
-    ctl('finesse calibrée avant le départ : niveau posé d\'un coup, ombre et foule intactes, un seul départ', !!c && auToucher.perf.pixelRatio === c.finesse && c.essais.length >= 1 && c.essais.length <= 7 && c.ms <= 4500 && (c.finesse === 0.75 || (!!tenu && tenu[1] >= 50)) && c.essais.filter(e => e[0] > c.finesse).every(e => e[1] < 50) && auToucher.perf.shadowsOn && auToucher.perf.crowdShown === 36 && auToucher.perf.departs === 1, JSON.stringify(auToucher.perf)); }
+    ctl('finesse calibrée avant le départ : niveau posé d\'un coup, ombre et foule intactes, un seul départ', !!c && auToucher.perf.pixelRatio === c.finesse && c.essais.length >= 1 && c.essais.length <= 7 && c.ms <= 4500 && (c.bride || c.finesse === 0.75 || (!!tenu && tenu[1] >= 50)) && c.essais.filter(e => e[0] > c.finesse).every(e => e[1] < 50) && auToucher.perf.shadowsOn && auToucher.perf.crowdShown === 36 && auToucher.perf.departs === 1, JSON.stringify(auToucher.perf)); }
   await phase('marche et regard, 0-10 s', () => marche(p, 10000));
   await phase('marche et regard, 10-20 s', () => marche(p, 10000));
   const tFin = await g(() => performance.now());

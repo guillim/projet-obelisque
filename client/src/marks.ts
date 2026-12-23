@@ -7,7 +7,7 @@
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
 import { OMBRE_SOL, ombreUniquePars, SOL_SOLEIL } from './soleil';
-import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, LANES, PLAZA, SLAB_H, surfaceAt, WORLD } from '@shared/world';
+import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, laneS, LANES, PLAZA, SLAB_H, surfaceAt, WORLD } from '@shared/world';
 import { OSM_ISLAND, OSM_ROADS } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
 
@@ -161,7 +161,7 @@ export function plaquesFonte(): readonly [number, number, number][] {
   // le collecteur le long de la chaussée ouest, quelques regards isolés, puis au hasard le long des files et sur la demi-place
   for (let y = -88; y < -12; y += 17) pose(-73.5, y, 0.44);
   for (const [x, y] of [[-60, 60], [-38, 118], [-66, 138], [-12, 152], [30, 156], [-90, 85], [-20, -130], [-72, -122]]) pose(x, y, 0.42);
-  for (let i = 0; i < 36; i++) { const l = LANES[Math.floor(r() * LANES.length)]; lanePoint(l, r() * l.L, p); const d = (r() - 0.5) * 5; pose(p.x + Math.sin(p.h) * d, p.y - Math.cos(p.h) * d, 0.4); }
+  for (let i = 0; i < 36; i++) { const l = LANES[Math.floor(r() * LANES.length)]; lanePoint(l, laneS(l, r()), p); const d = (r() - 0.5) * 5; pose(p.x + Math.sin(p.h) * d, p.y - Math.cos(p.h) * d, 0.4); }
   for (let i = 0; i < 40; i++) pose((r() * 2 - 1) * (WORLD.halfW - 2), (r() * 2 - 1) * (WORLD.halfH - 2), 0.36);
   return plaquesListe = out;
 }

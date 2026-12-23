@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calibImage, calibrage, descendre, garde, HAUT_S, placeARendre, placesFoule, remontee, remonter, seconde } from '../src/finesse';
+import { calibImage, calibrage, descendre, garde, HAUT_S, ligneCalib, PARI_S, parier, placeARendre, PLACES_S, placesFoule, placesSeconde, remontee, remonter, seconde } from '../src/finesse';
 
 // Joue des secondes ; cadence(r, s, depuis) : images par seconde à la finesse r, à la seconde s, `depuis` secondes après la dernière
 // remontée ; garde-fou réduit à : 2 s de suite sous 50 → un cran plus bas.
@@ -70,7 +70,7 @@ function calibrer(tel: Tel, depart = 0) {
     now += tel.froid && now < 1000 + tel.froid ? 70 : image(tel, r, -1, PLEIN); const v = calibImage(c, now);
     if (!v) continue;
     if ('poser' in v) { r = NIVEAUX[v.poser]; continue; }
-    return { r, essais: c.essais };
+    return { r, essais: c.essais, bride: c.bride, ms: now - c.depuis };
   }
   throw new Error('calibrage sans fin');
 }
@@ -100,17 +100,20 @@ function calibrerAvant(tel: Tel, depart = 0) {
   throw new Error('calibrage sans fin');
 }
 /** `secondes` de jeu : une décision par seconde mesurée. `avant` : le garde-fou d'avant T75. Photos demandées comme dans boucle.ts. */
-function jeu(tel: Tel, secondes: number, avant = false, depart?: number) {
-  let r = depart ?? (avant ? calibrerAvant(tel) : calibrer(tel)).r;
+// `retenu` : indice du niveau retenu à la dernière visite ; `depart` impose la finesse du départ (sans pari)
+function jeu(tel: Tel, secondes: number, avant = false, depart?: number, retenu = 0) {
+  const f = depart === undefined && !avant ? calibrer(tel, retenu) : null;
+  let r = depart ?? (f ?? calibrerAvant(tel, retenu)).r;
   const e: Elements = { hd: false, ombre: true, foule: true }, g = garde(2), m = remontee(2), trace: { s: number; r: number; ips: number }[] = [];
   let demande = false, attente = false, stable = 0, arrivee = 0, bas = 0, descendu = false;
   // comme hd.ts (attendreFinesse) : au minimum les photos attendent ; elles partent quand la finesse s'est tenue au-dessus 4 s de suite
   const demander = (t: number) => {
-    if (demande) return;
+    if (demande || g.attend) return;
     if (r <= MIN) { attente = true; stable = 0; return; }
     if (attente && ++stable < 4) return;
     demande = true; arrivee = t + 4;
   };
+  if (f?.bride && r > MIN) parier(g);
   if (avant) { if (r > MIN) arrivee = 4; } else demander(0);
   let t = 0, t0 = 0, images = 0; const gels = [...(tel.gels ?? [])];
   while (t < secondes * 1000) {
@@ -176,6 +179,113 @@ describe('T75 : calibrage sur téléphones simulés', () => {
   it('à-coups isolés (+60 ms, une image sur 13) : x2 tient', () => {
     let n = 0;
     expect(calibrer({ cout: () => 14 + (++n % 13 === 0 ? 60 : 0) }).r).toBe(2);
+  });
+});
+
+describe('T140 : calibrage à cadence bridée', () => {
+  const bride = () => true;
+  // cadences imposées par essai, à horloge simulée : ips(finesse, numéro de l'essai) ; départ = niveau retenu (0 : aucun)
+  function mesurer(ips: (r: number, k: number) => number, depart = 0) {
+    const c = calibrage(NIVEAUX, depart); let now = 1000, i = depart;
+    for (let n = 0; n < 2000; n++) {
+      now += 1000 / ips(NIVEAUX[i], c.essais.length); const v = calibImage(c, now);
+      if (!v) continue;
+      if ('poser' in v) { i = v.poser; continue; }
+      return { r: NIVEAUX[v.fin], essais: c.essais.map(e => e[0]), bride: c.bride };
+    }
+    throw new Error('calibrage sans fin');
+  }
+  it('rapport du 23 déc. (30 i/s à toutes les finesses, le plus grossier un peu plus haut) : départ au plus fin, pas à 0,75', () => {
+    const f = mesurer((r, k) => (r === 0.75 ? 30.2 : k === 0 ? 29.9 : 29.2));
+    expect([f.r, f.bride, f.essais]).toEqual([2, true, [2, 0.75, 2]]);
+  });
+  it('page bridée, téléphone rapide : plus fin qu\'avant T140, même nombre d\'essais', () => {
+    const tel: Tel = { cout: gpu(4, 1), bride };
+    expect(calibrer(tel).r).toBe(2);
+    expect(calibrerAvant(tel).r).toBe(0.75);
+  });
+  it('bridée avec un niveau retenu : il est repris (1,5), et le plus grossier retenu aussi', () => {
+    expect(mesurer(() => 30, 4)).toEqual({ r: 1.5, essais: [1.5, 0.75, 2], bride: true });
+    expect(mesurer(() => 30, 10)).toEqual({ r: 0.75, essais: [0.75, 2], bride: true });
+  });
+  it('lent à toutes les finesses à cause du processeur (40 i/s) : la finesse n\'y peut rien, départ au plus fin', () => {
+    expect(calibrer({ cout: () => 25, libre: true })).toMatchObject({ r: 2, bride: true });
+  });
+  it('vraiment lent au plus fin, plus rapide au plus grossier : comme avant', () => {
+    for (const tel of [{ cout: gpu(18, 4), libre: true }] as Tel[]) {
+      const f = calibrer(tel);
+      expect(f.bride).toBe(false);
+      expect(f.r).toBe(calibrerAvant(tel).r);
+      expect(f.r).toBe(0.75);
+    }
+    expect(calibrer({ cout: gpu(10, 8), libre: true })).toMatchObject({ r: calibrerAvant({ cout: gpu(10, 8), libre: true }).r, bride: false });
+    // 30 i/s au plus fin, 40 au plus grossier : le gain dépasse GAIN_BRIDE
+    expect(mesurer(r => (r === 0.75 ? 40 : 30))).toMatchObject({ r: 0.75, bride: false });
+  });
+  it('téléphone très faible (10 i/s partout, ou 20) : jamais de départ au plus fin', () => {
+    for (const ips of [10, 20]) expect(mesurer(() => ips)).toMatchObject({ r: 0.75, bride: false });
+    // lent au plus grossier mais pas au plus fin (à froid au milieu du calibrage) : pas un bridage non plus
+    expect(mesurer((r, k) => (r === 0.75 ? 14 : k < 2 ? 14 : 30))).toMatchObject({ r: 0.75, bride: false });
+  });
+  it('téléphone froid (premiers essais lents, derniers rapides) : le plus fin, sans conclure à un bridage', () => {
+    expect(mesurer((_r, k) => (k < 2 ? 14 : 60))).toMatchObject({ r: 2, bride: false });
+    expect(mesurer((_r, k) => (k < 2 ? 30 : 60))).toMatchObject({ r: 2, bride: false });
+  });
+  it('un niveau a tenu : ce n\'est pas un bridage, même si le plus grossier gagne peu (45 i/s au plus fin, 51 ailleurs)', () => {
+    expect(mesurer(r => (r === 2 ? 45 : 51))).toMatchObject({ r: 1.875, bride: false });
+  });
+  it('un essai au plus fin lent (à-coup du chargement) puis normal : le meilleur compte, c\'est un bridage', () => {
+    expect(mesurer((_r, k) => (k === 0 ? 14 : 30))).toMatchObject({ r: 2, bride: true });
+  });
+  it('temps écoulé (page gelée 4,5 s) sans rien qui tienne : bridée, le plus fin ; lente pour de vrai, le plus grossier', () => {
+    const gele = (fin: number, gros: number) => {
+      const c = calibrage(NIVEAUX, 0); let now = 1000, i = 0, gel = false;
+      for (let n = 0; n < 200; n++) {
+        now += c.saut > 0 && i > 0 && !gel ? (gel = true, 4500) : 1000 / (i ? gros : fin);
+        const v = calibImage(c, now);
+        if (!v) continue;
+        if ('poser' in v) { i = v.poser; continue; }
+        return { r: NIVEAUX[v.fin], essais: c.essais.length, bride: c.bride };
+      }
+      throw new Error('calibrage sans fin');
+    };
+    expect(gele(30, 30)).toEqual({ r: 2, essais: 2, bride: true });
+    expect(gele(30, 40)).toEqual({ r: 0.75, essais: 2, bride: false });
+  });
+  it('pari : deux premières secondes lentes, retour au plus grossier d\'un coup, sans plafond posé ni échec compté', () => {
+    const g = garde(2), e = { r: 2, min: MIN, hd: false, ombre: true, foule: true };
+    parier(g);
+    expect(seconde(g, 30, e)).toBeNull();
+    expect(g.attend).toBe(true);
+    expect(seconde(g, 30, e)).toEqual({ type: 'finesse', r: MIN, raison: 'cadence bridée, pari perdu' });
+    expect(g).toEqual(garde(2));
+  });
+  it('pari : une première seconde bonne le gagne ; les paquets partent à 56 i/s, pas à 52', () => {
+    const g = garde(2), e = { r: 2, min: MIN, hd: false, ombre: true, foule: true };
+    parier(g);
+    expect(seconde(g, 52, e)).toBeNull();
+    expect([g.pari, g.attend]).toEqual([0, true]);
+    seconde(g, 57, e);
+    expect(g.attend).toBe(false);
+    // la suite est celle du garde-fou : deux secondes lentes plus tard, un seul cran
+    seconde(g, 30, e);
+    expect(seconde(g, 30, e)).toEqual({ type: 'finesse', r: 1.875, raison: 'lenteur' });
+  });
+  it('pari sur la grille : au plus 2 s de plus sous 50 i/s qu\'avant T140 (départ à 0,75), à la première visite et à la suivante', () => {
+    const pris = GRILLE.filter(([, tel]) => { const f = calibrer(tel); return f.bride && f.r > MIN; });
+    expect(pris.length).toBeGreaterThan(5);
+    const trop: unknown[] = [];
+    for (const [nom, tel] of pris) {
+      const v1 = jeu(tel, 600), a1 = jeu(tel, 600, false, MIN), k = NIVEAUX.indexOf(v1.r), ka = NIVEAUX.indexOf(a1.r);
+      const v2 = jeu(tel, 600, false, undefined, k), a2 = jeu(tel, 600, false, MIN);
+      if (v1.lentes - a1.lentes > PARI_S || v2.lentes - a2.lentes > PARI_S || v1.hd !== a1.hd) trop.push({ nom, v1: v1.lentes, a1: a1.lentes, v2: v2.lentes, a2: a2.lentes, k, ka, hd: [v1.hd, a1.hd] });
+    }
+    expect(trop).toEqual([]);
+  });
+  it('le rapport iPhone dit « cadence bridée », et seulement dans ce cas', () => {
+    const c = { finesse: 2, ms: 1064, force: false, essais: [[2, 29.9]] as [number, number][] };
+    expect(ligneCalib({ ...c, bride: true })).toContain('cadence bridée');
+    expect(ligneCalib({ ...c, bride: false })).toBe('calibrage : x2 en 1064 ms ; essais (finesse:i/s) 2:29.9');
   });
 });
 
@@ -257,3 +367,22 @@ describe('T89 : place de personnage complet à rendre quand le garde-fou réduit
   });
 });
 
+
+describe('T113 : places données par le garde-fou, seconde après seconde', () => {
+  const suite = (rs: number[]) => { const p = { n: 24, vues: [] as number[] }; return rs.map(r => placesSeconde(p, r, 2, 24)); };
+  const tenir = (r: number, s: number) => Array<number>(s).fill(r);
+  it('la baisse est immédiate, la hausse attend PLACES_S secondes de suite', () => {
+    expect(suite([1.625, 1.25])).toEqual([12, 6]);
+    expect(suite([1.625, ...tenir(2, PLACES_S)])).toEqual([12, ...Array<number>(PLACES_S - 1).fill(12), 24]);
+  });
+  it('calibrage trop bas rattrapé de deux crans par seconde : 12 places à la 8e seconde, les 24 à la 10e', () => {
+    expect(suite([1, 1.25, 1.5, 1.75, 2, 2, 2, 2, 2, 2])).toEqual([6, 6, 6, 6, 6, 6, 6, 12, 12, 24]);
+  });
+  it('chaque nombre demande PLACES_S secondes à une finesse qui le permet : une seconde à x2 ne donne pas les 24', () => {
+    expect(suite([0.75, ...tenir(1.625, PLACES_S - 1), 2])).toEqual([6, ...Array<number>(PLACES_S - 1).fill(6), 12]);
+  });
+  it('une finesse qui retombe avant le délai le remet à zéro : rien ne monte', () => {
+    const r = [1.625, ...tenir(1.875, PLACES_S - 1), 1.625, ...tenir(1.875, PLACES_S - 1)];
+    expect(new Set(suite(r))).toEqual(new Set([12]));
+  });
+});

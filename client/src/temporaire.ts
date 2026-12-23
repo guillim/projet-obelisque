@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { SH } from './soleil';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BUS, CHANTIERS, EDGE, GATE, GATE_LIFT, GATE_PIVOT, groundAt, HERAS_LINES, HERAS_PANEL, SEP_END, SEP_W, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAN, VAUBAN_HALF, WORLD } from '@shared/world';
+import { BUS, CHANTIERS, EDGE, GATE, GATE_LIFT, GATES, groundAt, HERAS_LINES, HERAS_PANEL, SEP_END, SEP_W, SLAB_H, STONE_BLOCKS, STONE_HALF, TRENCH, TRENCH_J, TRENCH_JW, VAN, VAUBAN_HALF, WORLD } from '@shared/world';
 
 function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -289,33 +289,43 @@ function noEntry(x: number, y: number, h: number, out: THREE.BufferGeometry[], t
     disc(RED, 0.05, Math.PI / 2), disc(0xa9adaf, 0.04, -Math.PI / 2), paint(box(0.014, 0.125, 0.54, 0.058, top, 0), WHITE)];
   for (const g of parts) out.push(g.applyMatrix4(m));
 }
-// Rue Royale : emprise de chantier de chaque côté (séparateurs, clôture, tas, palette), armoires des barrières, îlot central.
-function closureNorth(out: THREE.BufferGeometry[]): void {
-  const r = rng(71), Y = GATE.y;
+// Barrières d'une ouverture : une armoire à chaque pied de lisse et l'îlot central. Repère local : x en travers, +z côté
+// place ; h : cap qui tourne ce côté vers la place.
+function barriere(x: number, y: number, h: number, pivot: number, out: THREE.BufferGeometry[]): void {
+  const c = Math.cos(h), s = Math.sin(h);
   for (const sx of [-1, 1]) {
-    const lo = sx > 0 ? GATE_PIVOT + 0.4 : -EDGE.royaleHalf + 0.1, hi = sx > 0 ? EDGE.royaleHalf - 0.1 : -GATE_PIVOT - 0.4, mid = (lo + hi) / 2;
-    sepLine(lo, Y - 0.15, hi, Y - 0.15, 5 + sx, out);
-    herasLine(lo - 0.1, Y + 0.6, hi + 0.1, Y + 0.6, 60 + sx, 2, 0.5, out);   // parcourue vers l'est : pictogrammes vers la place
-    heap(mid + sx * 0.9, Y + 1.2, 0.75, 0.8, sx > 0 ? 0xb9a27a : 0x8f8a80, out); pallet(mid - sx * 1.1, Y + 1.15, 0.1, sx > 0 ? 1 : 2, out, r);
-    const m = T(sx * GATE_PIVOT, 0, Y, 0);   // armoire : socle, coffre, capot orange, feu
+    const m = T(x + c * sx * pivot, 0, y + s * sx * pivot, h);   // armoire : socle, coffre, capot orange, feu
     for (const g of [paint(box(0.5, 0.06, 0.6, 0, 0.03, 0), 0x77756f), paint(box(0.36, 1.06, 0.46, 0, 0.59, 0), 0xd9d7cf), paint(box(0.4, 0.05, 0.5, 0, 1.14, 0), 0xe0662a), paint(box(0.1, 0.12, 0.1, 0, 1.22, 0), 0xf0a020)]) out.push(g.applyMatrix4(m));
   }
   // îlot : bordure béton, fourches où reposent les lisses, balise rayée et pictogramme travaux tournés vers la place
-  const m = T(0, 0, Y, 0), parts = [paint(box(0.56, 0.2, 1.06, 0, 0.1, 0), 0xbdbab1), paint(tubeY(1.9, 0.03, 0, 1.15, 0.36), 0x8f9497)];
+  const m = T(x, 0, y, h), parts = [paint(box(0.56, 0.2, 1.06, 0, 0.1, 0), 0xbdbab1), paint(tubeY(1.9, 0.03, 0, 1.15, 0.36), 0x8f9497)];
   for (const sx of [-1, 1]) parts.push(paint(tubeY(0.78, 0.028, sx * 0.17, 0.59, 0), 0x8f9497), paint(box(0.07, 0.1, 0.2, sx * 0.17, 0.95, 0), 0x3a3c3f));
   for (let k = 0; k < 5; k++) parts.push(paint(box(0.16, 0.2, 0.05, 0, 0.3 + k * 0.2, 0.5), k % 2 ? WHITE : RED));
   parts.push(twoSided(inCell(new THREE.PlaneGeometry(0.62, 0.62).translate(0, 1.85, 0.4), 'works', true)));
   for (const g of parts) out.push(g.applyMatrix4(m));
 }
-// Pont : séparateurs sur toute la largeur, clôture derrière, deux sens interdits, chantier (tas, palettes, mini-pelle).
+// Rue Royale : emprise de chantier de chaque côté (séparateurs, clôture, tas, palette), armoires des barrières, îlot central.
+function closureNorth(out: THREE.BufferGeometry[]): void {
+  const r = rng(71), Y = GATE.y;
+  for (const sx of [-1, 1]) {
+    const lo = sx > 0 ? GATES[0].pivot + 0.4 : -EDGE.royaleHalf + 0.1, hi = sx > 0 ? EDGE.royaleHalf - 0.1 : -GATES[0].pivot - 0.4, mid = (lo + hi) / 2;
+    sepLine(lo, Y - 0.15, hi, Y - 0.15, 5 + sx, out);
+    herasLine(lo - 0.1, Y + 0.6, hi + 0.1, Y + 0.6, 60 + sx, 2, 0.5, out);   // parcourue vers l'est : pictogrammes vers la place
+    heap(mid + sx * 0.9, Y + 1.2, 0.75, 0.8, sx > 0 ? 0xb9a27a : 0x8f8a80, out); pallet(mid - sx * 1.1, Y + 1.15, 0.1, sx > 0 ? 1 : 2, out, r);
+  }
+  barriere(0, Y, 0, GATES[0].pivot, out);
+}
+// Pont : séparateurs et clôture de part et d'autre des deux barrières, deux sens interdits, chantier (tas, palettes, mini-pelle).
 function closureSouth(out: THREE.BufferGeometry[]): void {
-  const B = EDGE.bridgeHalf, Y = -168.85, r = rng(83);
-  sepLine(B - 0.1, Y, -B + 0.1, Y, 9, out);
-  herasLine(B - 0.2, Y - 0.75, -B + 0.2, Y - 0.75, 77, 3, 0.3, out);   // parcourue vers l'ouest : pictogrammes vers la place
+  const B = EDGE.bridgeHalf, Y = -168.85, r = rng(83), lo = GATES[1].pivot + 0.3;
+  sepLine(B - 0.1, Y, lo, Y, 9, out); sepLine(-lo, Y, -B + 0.1, Y, 10, out);
+  // parcourue vers l'ouest : pictogrammes vers la place
+  herasLine(B - 0.2, Y - 0.75, lo, Y - 0.75, 77, 3, 0.3, out); herasLine(-lo, Y - 0.75, -B + 0.2, Y - 0.75, 78, 3, 0.3, out);
   for (const x of [-9.5, 9.5]) noEntry(x, Y - 0.4, Math.PI / 2, out);
-  heap(-11, Y - 1.75, 1.1, 0.9, 0x8f8a80, out); heap(4.5, Y - 1.8, 0.9, 0.7, 0xb9a27a, out);
-  pallet(-4, Y - 1.6, 0.2, 1, out, r); pallet(-1.6, Y - 1.7, 1.7, 3, out, r); pallet(14, Y - 1.6, 0.1, 2, out, r);
-  digger(9.5, Y - 1.8, 0.15, out);
+  heap(-11, Y - 1.75, 1.1, 0.9, 0x8f8a80, out); heap(8, Y - 1.8, 0.9, 0.7, 0xb9a27a, out);
+  pallet(-8.5, Y - 1.6, 0.2, 1, out, r); pallet(-15, Y - 1.7, 1.7, 3, out, r); pallet(14, Y - 1.6, 0.1, 2, out, r);
+  digger(10.5, Y - 1.8, 0.15, out);
+  barriere(0, GATES[1].y, Math.PI, GATES[1].pivot, out);
 }
 // Grille des Tuileries, fermée : soubassement de pierre et barreaux à fers de lance dorés de part et d'autre, portail central
 // à deux vantaux plus haut (cintré), montants dorés. Dans le plan du mur de soutènement (x = bord du monde).
@@ -377,30 +387,32 @@ function van(x: number, y: number, h: number, out: THREE.BufferGeometry[]): void
 // Avenue : autocar et camionnette en travers, séparateurs autour, sens interdit dans l'intervalle.
 function closureWest(out: THREE.BufferGeometry[]): void {
   coach(BUS.x, BUS.y, Math.PI / 2, out); van(VAN.x, VAN.y, -Math.PI / 2, out);
-  sepLine(SEP_W, VAN.y + VAN.hh + 0.1, SEP_W, BUS.y - BUS.hh - 0.1, 31, out);
+  barriere(GATES[2].x, GATES[2].y, Math.PI / 2, GATES[2].pivot, out);
   sepLine(SEP_W, BUS.y + BUS.hh + 0.05, SEP_W, SEP_END - 0.05, 32, out);
   sepLine(-WORLD.halfW + 0.05, SEP_END - 0.25, SEP_W - 0.3, SEP_END - 0.25, 34, out);   // bouchon, face à la place
   sepLine(SEP_W, -SEP_END + 0.05, SEP_W, VAN.y - VAN.hh - 0.05, 33, out);
   sepLine(SEP_W - 0.3, -SEP_END + 0.25, -WORLD.halfW + 0.05, -SEP_END + 0.25, 35, out);
-  noEntry(SEP_W - 0.55, (VAN.y + VAN.hh + BUS.y - BUS.hh) / 2, 0, out);
+  noEntry(SEP_W + 0.6, GATES[2].y, 0, out);
 }
 let tempMat: THREE.MeshBasicMaterial | null = null;
 const material = () => tempMat ??= new THREE.MeshBasicMaterial({ map: fenceTexture(), vertexColors: true, alphaTest: 0.5 });
-/** Lisses des deux barrières levantes de la rue Royale : un maillage instancié (un draw call), même matériau que le décor
+/** Lisses des barrières levantes (rue Royale, pont, avenue) : un maillage instancié (un draw call), même matériau que le décor
  *  temporaire. update() relit la levée courante (GATE_LIFT, shared/world.ts) et ne touche aux matrices que si elle a changé. */
 export function gateArms(): { mesh: THREE.InstancedMesh; update(): void } {
-  const L = GATE_PIVOT - 0.22, n = 10, parts: THREE.BufferGeometry[] = [];
+  const L = GATES[0].pivot - 0.22, n = 10, parts: THREE.BufferGeometry[] = [];
   for (let k = 0; k < n; k++) parts.push(paint(box(L / n, 0.13, 0.07, (k + 0.5) * L / n, 0, 0), k % 2 ? WHITE : RED));
   parts.push(paint(box(0.7, 0.2, 0.12, -0.28, 0, 0), 0x3a3c3f));   // contrepoids
   for (const s of [1, -1]) parts.push(paint(new THREE.CircleGeometry(0.22, 12).rotateY(s > 0 ? 0 : Math.PI).translate(L * 0.5, -0.03, s * 0.036), RED),
     paint(new THREE.CircleGeometry(0.1, 10).rotateY(s > 0 ? 0 : Math.PI).translate(L * 0.5, -0.03, s * 0.042), WHITE));
-  const mesh = new THREE.InstancedMesh(bakeLight(mergeGeometries(parts)!), material(), 2); mesh.name = 'ouv-lisses';
-  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, -GATE.y), 9.5);   // lisse baissée ou levée
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), shown = [-1, -1];
+  const mesh = new THREE.InstancedMesh(bakeLight(mergeGeometries(parts)!), material(), GATE_LIFT.length); mesh.name = 'ouv-lisses';
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, 0), 182);   // les six lisses, des deux bouts de la place
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), size = new THREE.Vector3(), shown = GATE_LIFT.map(() => -1);
   const api = { mesh, update() {
-    for (let side = 0; side < 2; side++) { const l = GATE_LIFT[side]; if (l === shown[side]) continue; shown[side] = l;
-      e.set(0, side ? Math.PI : 0, l * l * (3 - 2 * l) * 1.4, 'YXZ'); m.compose(p.set((side ? 1 : -1) * GATE_PIVOT, 0.98, -GATE.y), q.setFromEuler(e), one);
-      mesh.setMatrixAt(side, m); mesh.instanceMatrix.needsUpdate = true; } } };
+    for (let arm = 0; arm < GATE_LIFT.length; arm++) { const l = GATE_LIFT[arm]; if (l === shown[arm]) continue; shown[arm] = l;
+      // la lisse part de son armoire vers l'îlot ; plus courte à l'avenue
+      const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1, rx = g.ny * sg, ry = -g.nx * sg;
+      e.set(0, Math.atan2(-ry, -rx), l * l * (3 - 2 * l) * 1.4, 'YXZ'); m.compose(p.set(g.x + rx * g.pivot, 0.98, -(g.y + ry * g.pivot)), q.setFromEuler(e), size.set((g.pivot - 0.22) / L, 1, 1));
+      mesh.setMatrixAt(arm, m); mesh.instanceMatrix.needsUpdate = true; } } };
   api.update(); return api;
 }
 

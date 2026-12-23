@@ -50,6 +50,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T84 : là où les façades remplissent l'image : palais nord à 10 m (galerie, relief proche), vers le fleuve (palais de la rive
   // gauche), palais nord depuis un ballon (15 m)
   't84-palais': [52, 164.8, 1.25], 't84-fleuve': [8, -150, -1.5708], 'f-t84-ballon': c([10, 70, 15, 58, 176, 9, 50]),
+  // T111 : le dessus du quai plein cadre (appareil calculé à la place d'un aplat), le mur des Tuileries de près à la caméra du jeu
+  'f-t111-quai': c([70, -165, 9, 20, -215, -2, 45]), 't111-mur': [100, 45, 0.6],
   // T88 : la ligne d'arbres du plan moyen plein cadre (franges de feuilles à alpha testé entre 26 et 90 m) : en marchant vers les
   // jardins, vers le quai, dans l'axe de l'avenue ; caméra à 10 m dans les couronnes de l'allée sud ; bord des jardins de nuit
   't88-vers-jardins': [-52, 44, 2.9], 't88-quai': [2, -120, -1.5708], 't88-avenue': [-70, -2, 3.1416], 'f-t88-sud': c([-70, -175.5, 10, -40, -178, 9, 55]), 'n-t80-jardin': [-90, 62, 2.9],
@@ -77,8 +79,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T76 : trois couples de promeneurs en pleine étreinte, de profil, à 3,5 m devant le joueur (caméra du jeu), 0,75 s après le début du geste
   'p-calin': [24.5, -45, 2.3, 'calin', 3],
   // T83 : là où la caméra de jeu voit le plus de gens des foules sous 10,5 m après la mise en place : 4 marcheurs et 4 personnes arrêtées,
-  // 9 arrêtées et 1 marcheur, puis le dos de la foule du concert à 9 m (une trentaine de spectateurs sous 10,5 m)
-  't83-marcheurs': [24, -60, 3.927], 't83-groupe': [46, 26, 5.4978], 't83-concert': [71, -62.5, -1.5708], 't89-public': [71, -67, -1.5708],
+  // un groupe de 9 personnes arrêtées (déplacé par T114, qui a redistribué la foule d'ambiance), puis le dos de la foule du concert à 9 m (une trentaine de spectateurs sous 10,5 m)
+  't83-marcheurs': [24, -60, 3.927], 't83-groupe': [-10, 50, 5.4978], 't83-concert': [71, -62.5, -1.5708], 't89-public': [71, -67, -1.5708],
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);

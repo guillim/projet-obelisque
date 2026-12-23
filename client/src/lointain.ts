@@ -11,7 +11,8 @@
 // distances au-delà de 900 m sont ramenées à 900 m en gardant l'azimut et la taille apparente (plan lointain de la caméra :
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
-import { lineaire, tons } from './soleil';
+import { lineaire, PIERRE_SOLEIL_JOUR, tons } from './soleil';
+import { QUAI } from './pierre';
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -26,6 +27,8 @@ const EAU_LOIN: V3 = [0.3, 0.46, 0.55];   // le fleuve à 560 m, déjà voilé (
 
 // ---------- Texture de la ville : 256 × 1024, répétée en largeur (4 travées = 12 m), cinq bandes en hauteur ----------
 const BAIE = 12;
+/** Teinte des massifs d'arbres lointains (B216) : neutre de jour ; la nuit, moins de rouge et de vert, plus de bleu. */
+export const FEUILLAGE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, FEUILLAGE_LOIN_NUIT = [0.2, 0.5, 2.4] as const;
 const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
 const BLANC = [0.5, 0.941, 0.5, 0.941];                                                                  // texel blanc : la couleur vient du sommet
 function villeTexture(): THREE.CanvasTexture {
@@ -77,18 +80,19 @@ function villeTexture(): THREE.CanvasTexture {
 
 // ---------- Maillage à lumière cuite ----------
 const CASES = 32;   // secteurs d'azimut (11,25°) autour de la place
-class Maille {
+export class Maille {
   p: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
   /** Lumière d'appoint [nx, nz, r, v, b] ajoutée aux faces tournées vers (nx, nz) (repère de rendu), ou rien. */
   appoint: number[] | null = null;
   private parts: [number, number, number][] = [[0, 0, 0]];   // [clé de tri, premier indice, premier sommet] de chaque objet
-  constructor(readonly lum: (nx: number, ny: number, nz: number) => V3) {}
+  constructor(readonly lum: (nx: number, ny: number, nz: number, pierre?: boolean) => V3) {}
   /** Début d'un objet en (x, y). Un objet est l'unité de tri et de visibilité : voir `geo`. `tard` : dessiné après les autres
    *  objets de son secteur (sols). */
   objet(x: number, y: number, tard = false): void { this.parts.push([Math.hypot(x, y) + (tard ? 5000 : 0), this.i.length, this.p.length / 3]); }
-  /** Quad a, b, c, d en sens direct vu de dehors ; uv = [u0, v0, u1, v1] ; t : teinte ; kb, kt : assombrissement en bas, en haut. */
-  quad(a: V3, b: V3, c: V3, d: V3, uv: readonly number[], t: V3, kb = 1, kt = 1): void {
-    const l = this.face(a, b, d), k = this.p.length / 3;
+  /** Quad a, b, c, d en sens direct vu de dehors ; uv = [u0, v0, u1, v1] ; t : teinte ; kb, kt : assombrissement en bas, en haut ;
+   *  `pierre` : pierre de taille claire, dont le soleil direct prend la teinte de T95 (`lum`). */
+  quad(a: V3, b: V3, c: V3, d: V3, uv: readonly number[], t: V3, kb = 1, kt = 1, pierre = false): void {
+    const l = this.face(a, b, d, pierre), k = this.p.length / 3;
     this.p.push(...a, ...b, ...c, ...d); this.u.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]);
     for (const q of [kb, kb, kt, kt]) this.c.push(l[0] * t[0] * q, l[1] * t[1] * q, l[2] * t[2] * q);
     this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
@@ -99,9 +103,9 @@ class Maille {
     this.p.push(...a, ...b, ...c); this.u.push(...uv); for (let q = 0; q < 3; q++) this.c.push(l[0] * t[0], l[1] * t[1], l[2] * t[2]);
     this.i.push(k, k + 1, k + 2);
   }
-  private face(a: V3, b: V3, d: V3): V3 {
+  private face(a: V3, b: V3, d: V3, pierre = false): V3 {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, n = Math.hypot(nx, ny, nz) || 1, l = this.lum(nx / n, ny / n, nz / n), ap = this.appoint;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, n = Math.hypot(nx, ny, nz) || 1, l = this.lum(nx / n, ny / n, nz / n, pierre), ap = this.appoint;
     if (ap) { const f = Math.max(0, (nx * ap[0] + nz * ap[1]) / n); l[0] += ap[2] * f; l[1] += ap[3] * f; l[2] += ap[4] * f; }
     return l;
   }
@@ -174,7 +178,7 @@ function voute(m: Maille, cx: number, cy: number, len: number, rad: number, rot:
 /** Immeuble ou îlot : murs à fenêtres, mansarde de zinc, dessus à plat, souches de cheminées.
  *  `croupe` : mansarde sur les quatre côtés (îlot entier) ; sinon pignons aveugles sur les petits côtés (immeuble entre mitoyens),
  *  réduits à leur partie haute, la seule qui dépasse du voisin, sauf en bout de rang (`bout` : -1 côté x local négatif, 1 positif). */
-function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: number, rot: number, h: number,
+export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: number, rot: number, h: number,
   o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number } = {}): void {
   const P = repere(cx, cy, rot), hw = w / 2, hd = d / 2, ms = 2.2, rise = o.comble ?? 4.5, croupe = o.croupe ?? true, toit = o.toit ?? [1, 1, 1], pierre = o.pierre ?? PIERRES[Math.floor(r() * PIERRES.length)];
   const cn = coins(hw, hd), ci = coins(hw - (croupe ? ms : 0), hd - ms), ht = h + rise, u0 = Math.floor(r() * 4) / 4; m.objet(cx, cy);
@@ -182,10 +186,10 @@ function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: 
     const a = cn[k], b = cn[(k + 1) % 4], ia = ci[k], ib = ci[(k + 1) % 4], n = Math.max(1, Math.round((k % 2 ? d : w) / BAIE));
     if (!croupe && k % 2) {   // pignon aveugle : en bout de rang jusqu'au sol, sinon les 6 m du haut
       const pied = o.bout === (k === 1 ? 1 : -1) ? 0 : h - 6;
-      m.quad(P(a[0], a[1], pied), P(b[0], b[1], pied), P(b[0], b[1], h), P(a[0], a[1], h), BLANC, PIGNON, pied ? 1 : 0.8, 1);
+      m.quad(P(a[0], a[1], pied), P(b[0], b[1], pied), P(b[0], b[1], h), P(a[0], a[1], h), BLANC, PIGNON, pied ? 1 : 0.8, 1, true);
       m.quad(P(a[0], a[1], h), P(b[0], b[1], h), P(ib[0], ib[1], ht), P(ia[0], ia[1], ht), BLANC, PIGNON);
     } else {
-      m.quad(P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], h), P(a[0], a[1], h), [u0, V_FAC[0], u0 + n, V_FAC[1]], pierre, 0.8, 1);
+      m.quad(P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], h), P(a[0], a[1], h), [u0, V_FAC[0], u0 + n, V_FAC[1]], pierre, 0.8, 1, true);
       m.quad(P(a[0], a[1], h), P(b[0], b[1], h), P(ib[0], ib[1], ht), P(ia[0], ia[1], ht), [u0, V_MAN[0], u0 + n, V_MAN[1]], toit);
     }
   }
@@ -395,6 +399,15 @@ function panoramaTexture(haze: number): THREE.CanvasTexture {
     bandeToits(g, 768, 80, 0.46, 404, mix);    // anneau proche (640 m) : 80 m sur 256 px
   });
 }
+/** Lumière cuite d'une face de normale (nx, ny, nz), pour le soleil de `sh` (SH). T111 (B235) : sur la pierre de taille des façades
+ *  (`pierre`), le soleil direct prend la teinte que T95 donne à la pierre claire de la place (`PIERRE_SOLEIL_JOUR` : plus clair, moins
+ *  de rouge, plus de bleu) ; toits, feuillages et sols gardent le soleil de T36. */
+export function lumiereCuite(sh: { dx: number; dy: number; k: number }): (nx: number, ny: number, nz: number, pierre?: boolean) => V3 {
+  const el = Math.atan(1 / sh.k), hl = Math.hypot(sh.dx, sh.dy), L: V3 = [-sh.dx / hl * Math.cos(el), Math.sin(el), sh.dy / hl * Math.cos(el)];
+  const SUN: V3 = [0.86, 0.7, 0.5], SKY: V3 = [0.1, 0.115, 0.142], GND: V3 = [0.5, 0.44, 0.36], SUN_P = SUN.map((v, k) => v * PIERRE_SOLEIL_JOUR[k]);
+  return (nx, ny, nz, pierre = false) => { const d = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), up = 0.5 + 0.5 * ny, S = pierre ? SUN_P : SUN;
+    return [S[0] * d + SKY[0] * up + GND[0] * (1 - up), S[1] * d + SKY[1] * up + GND[1] * (1 - up), S[2] * d + SKY[2] * up + GND[2] * (1 - up)]; };
+}
 /** Anneaux, raccord de sol et cartes du panorama. `Lx`, `Lz` : direction horizontale du soleil (rendu). */
 function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: number): THREE.BufferGeometry {
   const p: number[] = [], u: number[] = [], c: number[] = [], idx: number[] = [], N = 36;
@@ -444,8 +457,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // un toit plat a la luminance du sol éclairé voisin ; le renvoi du sol, forcé, tient lieu de la lumière d'environnement des façades
   // de la place (un mur à l'ombre garde environ 35 % d'un mur au soleil, dans une teinte presque neutre)
   const el = Math.atan(1 / sh.k), hl = Math.hypot(sh.dx, sh.dy), L: V3 = [-sh.dx / hl * Math.cos(el), Math.sin(el), sh.dy / hl * Math.cos(el)];
-  const SUN: V3 = [0.86, 0.7, 0.5], SKY: V3 = [0.1, 0.115, 0.142], GND: V3 = [0.5, 0.44, 0.36];
-  const lum = (nx: number, ny: number, nz: number): V3 => { const d = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), up = 0.5 + 0.5 * ny; return [SUN[0] * d + SKY[0] * up + GND[0] * (1 - up), SUN[1] * d + SKY[1] * up + GND[1] * (1 - up), SUN[2] * d + SKY[2] * up + GND[2] * (1 - up)]; };
+  const lum = lumiereCuite(sh);
   const V = new Maille(lum), royale = new Maille(lum), r = rng(2026);
   const fond = (x0: number, y0: number, x1: number, y1: number, h: number, o: Parameters<typeof bloc>[8] = {}) => bloc(V, r, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0, h + (r() - 0.5) * 4, { souches: 2, ...o });
   // massifs d'au plus 90 m de côté : chacun a son pas (selon sa distance) et son secteur
@@ -487,8 +499,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
 
   // --- Sud : rive gauche. Palais à douze colonnes face au pont, quais, gare à verrière, esplanade, pont à pylônes dorés ---
   const q0 = far - 14;                                                                 // alignement des façades du quai
-  for (const sx of [-1, 1]) boite(V, sx * 730, far - 4.2, 340, 7.6, 0, -3.6, 0.9, lin(0xc9b68e), lin(0xe0cea6));   // mur de quai au-delà de celui de scene.ts (±560 m)
-  boite(V, 0, far - 1, 1120, 1, 0, 0, 0.9, lin(0xe0cea6));                             // parapet
+  for (const sx of [-1, 1]) boite(V, sx * 730, far - 4.2, 340, 7.6, 0, -3.6, 0.9, lin(QUAI.mur), lin(QUAI.parapet));   // mur de quai au-delà de celui de scene.ts (±560 m)
+  boite(V, 0, far - 1, 1120, 1, 0, 0, 0.9, lin(QUAI.parapet));                             // parapet
   sol(V, -900, q0, 900, far - 8, ASPHALTE);
   // le palais est à l'ombre (sa façade regarde le nord) : une lumière d'appoint sur ses faces nord le détache depuis le pont
   // (choix de l'orchestrateur) ; les pans de colonnes tournés vers l'ouest restent les plus clairs et les plus chauds
@@ -526,6 +538,11 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // Perspective atmosphérique : au-delà de 110 m, la brume monte plus vite que le brouillard de la scène (19 % à 300 m, 34 % à 500 m)
   mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>',
     'float fogFactor = max(smoothstep(fogNear, fogFar, vFogDepth), 1.0 - exp(-max(0.0, vFogDepth - 110.0) / 950.0));\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);'); };
+  // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
+  // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
+  // multiplication par sommet, rien par pixel.
+  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit;`); }; }
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);
   ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe

@@ -26,7 +26,7 @@ export function hud(now: number): void {
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? 'Tu es le chat : touche quelqu\'un !' : `${net.roster.get(net.it)?.name ?? '…'} est le chat`;
   hudActions(now);
   const lu = lulled(); lullEl.classList.toggle('on', lu);
-  if (lu) lullEl.textContent = `♥ Câlin ${deNom(lullFrom)}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
+  if (lu) lullEl.firstElementChild!.textContent = `♥ Câlin ${deNom(lullFrom)}… ${Math.ceil(((hugged.get(net.id) ?? 0) - now) / 1000)}`;
   lapTime.textContent = flashUntil ? fmtTime(lap.last) : lap.running ? fmtTime(lap.time) : '--:--.--';
   if (lap.best !== null) lapBest.textContent = 'Meilleur tour ' + fmtTime(lap.best);
   else if (lap.running) lapBest.textContent = 'Fais le tour';

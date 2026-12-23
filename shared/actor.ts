@@ -50,7 +50,7 @@ export function beginKick(a: Ped, tx?: number, ty?: number): void {
 }
 // Coup vers le bas sur une personne au sol (pied, ou poing un genou à terre) : même délai que le coup debout, penché SOL_LOCK s ;
 // s'avance jusqu'à SOL_HOLD du point visé. Le contact vient KICK_IMPACT s après le geste, pour les deux.
-export function beginSol(a: Ped, b: { x: number; y: number; h: number }, kick: boolean): void {
+export function beginSol(a: Ped, b: { x: number; y: number; h: number; av?: number }, kick: boolean): void {
   if (kick) a.kcd = KICK_CD; else a.pcd = PUNCH_CD;
   const p = pointAuSol(b, a.st.x, a.st.y); a.lock = SOL_LOCK; a.st.vx = a.st.vy = 0; a.st.h = det.atan2(p.y - a.st.y, p.x - a.st.x);
   const g = punchStep(a.st.x, a.st.y, p.x, p.y, kick ? SOL_HOLD : SOL_HOLD_POING); lungeTo(a, g.x, g.y, KICK_IMPACT * LUNGE_LEAD);

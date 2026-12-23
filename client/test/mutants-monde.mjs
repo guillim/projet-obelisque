@@ -45,7 +45,7 @@ const M = [
   ['voitures : voiture libre contre un potelet', 'shared/car.ts', 'const q = props[i]; if (q.down ||', 'const q = props[i]; if (true ||', 'voitures.test', 'potelet'],
   // ouvertures.mjs → ouvertures.test.ts (déjà là, T33a)
   ['ouvertures : voiture à 16 m/s et marcheur arrêtés', 'shared/world.ts', 'for (const [x, y, hw, hh, tag] of CLOSURE_BOXES) STATICS.push(', 'for (const [x, y, hw, hh, tag] of CLOSURE_BOXES.slice(0, 0)) STATICS.push(', 'ouvertures.test', '16 m/s'],
-  ['ouvertures : lisse levée pour une voiture automatique, retombe', 'shared/world.ts', 'setGate(side, Math.max(gateTarget(side, cars), GATE_LIFT[side] - dt / GATE.drop));', 'setGate(side, 0);', 'ouvertures.test', 'ne se lève que'],
+  ['ouvertures : lisse levée pour une voiture automatique, retombe', 'shared/world.ts', 'setGate(arm, Math.max(Math.min(gateTarget(arm, cars), GATE_LIFT[arm] + dt / GATE.lever), GATE_LIFT[arm] - dt / GATE.drop));', 'setGate(arm, 0);', 'ouvertures.test', 'ne se lève que'],
   // concert.mjs → concert.test.ts (déjà là, T24)
   ['concert : la foule s\'écarte sans traverser, se referme', 'shared/concert.ts', 'export const SPEC_N = 150, SPEC_R = 0.24;', 'export const SPEC_N = 150, SPEC_R = 0.12;', 'concert.test', 'traverse la foule'],
   // multi.mjs → relais.test.ts (serveur réel)
