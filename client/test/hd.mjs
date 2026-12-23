@@ -20,6 +20,10 @@ const NOMS = ['pierre-c', 'pierre-n', 'calcaire-c'], V = 'v3', NF = NOMS.length,
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, ROOT).pathname, h = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
   const f = u === '/' || u === '/index.html' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(DIST, 'tex', path.basename(u)) : null;
+  // (une requête CORS d'un autre hôte, G3, porte un Origin et n'a pas le cookie : elle passe)
+  // T52 (23 déc.) : comme l'artefact, la page reçoit un cookie HttpOnly et tex/ refuse les requêtes qui n'en portent pas (HTTP 403 sur l'iPhone)
+  if (u === '/' || u === '/index.html') h['Set-Cookie'] = 'sid=1; HttpOnly; Path=/';
+  if (u.startsWith('/tex/') && !q.headers.origin && !String(q.headers.cookie || '').includes('sid=1')) { r.writeHead(403, h); r.end('refusé sans cookie'); return; }
   if (u.startsWith('/faux/')) { r.writeHead(200, { ...h, 'Content-Type': 'text/html' }); r.end('<!doctype html><title>page d\'erreur</title>'.padEnd(400, ' ')); return; }
   if (!f || !fs.existsSync(f)) { r.writeHead(404, h); r.end('absent'); return; }
   r.writeHead(200, { ...h, 'Content-Type': f.endsWith('.html') ? 'text/html' : f.endsWith('.txt') ? 'text/plain; charset=utf-8' : 'image/ktx2', 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r);
@@ -32,12 +36,14 @@ let ok = 0, ko = 0; const errs = [];
 const check = (nom, cond, detail = '') => { if (cond) ok++; else ko++; console.log((cond ? 'ok   ' : 'ÉCHEC ') + nom + (detail !== '' ? ' — ' + detail : '')); };
 /** Ouvre la page ; `reqs` : demandes .ktx2 parties sur le réseau, dans l'ordre. */
 async function ouvrir(ctx, query, hash, { init, debit, proches } = {}) {
-  const p = await ctx.newPage(), reqs = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (q.url().includes('.ktx2')) reqs.push(q.url().split('/').pop()); });
+  const p = await ctx.newPage(), reqs = [], tex = []; p.on('pageerror', e => errs.push(e.message));
+  // `tex` : tout le dossier du paquet, ciel photo compris (T80)
+  p.on('request', q => { const n = q.url().split('/').pop(); if (q.url().includes('.ktx2')) reqs.push(n); if (q.url().includes('/tex/')) tex.push(n); });
   if (init) await p.addInitScript(init);
   await p.goto(`${ROOT}/${query ? query + '&' : '?'}proches=${proches ? 1 : 0}${hash}`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
   // le bridage ne s'applique qu'au paquet (la page est déjà là) : [octets/s, latence ms]
   if (debit) { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: debit[1], downloadThroughput: debit[0], uploadThroughput: debit[0] / 4 }); }
-  return { p, reqs };
+  return { p, reqs, tex };
 }
 const contexte = () => b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 /** Départ réel (bouton), garde-fou coupé (SwiftShader est lent : il retirerait les textures photo au bout de 2 s). */
@@ -58,6 +64,12 @@ async function fondu() {
   await bp.close();
 }
 const decor = (p, vu) => p.evaluate(v => { window.__game.scene.visible = v; }, vu);
+const CIEL = 'v1-ciel.jpg.txt';
+const leCiel = p => p.evaluate(() => { const s = window.__game.scene, c = s.getObjectByName('ciel'), v = s.getObjectByName('ciel-photo'), n = s.getObjectByName('nuit-ciel');
+  return { ...window.__game.ciel.etat(), recu: window.__game.hd.etat().ciel, carte: c.material.map.uuid, photo: !!c.material.map.isExternalTexture, jour: c.visible, voile: v.visible, nuit: !!n && n.visible }; });
+const attendreCiel = (p, etats) => p.waitForFunction(e => e.includes(window.__game.ciel.etat().etat), etats, { timeout: 120000, polling: 100 }).catch(() => {});
+// quelques images de la boucle
+const images = p => p.evaluate(() => new Promise(o => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(o)))));
 const RG = '';   // paquet ASTC, adresse relative (tex/)
 const SANS_ASTC = () => { const ge = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_compressed_texture_astc' ? null : ge.call(this, n); }; };
 
@@ -91,7 +103,7 @@ async function attente() {
 
 async function logique() {
 // ---- A. Démarrage inchangé, ordre des fichiers, fondu, variantes posées
-{ const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, RG, '#boucle');
+{ const ctx = await contexte(), { p, reqs, tex } = await ouvrir(ctx, RG, '#boucle');
   await p.evaluate(async () => { await caches.open('obelisque-tex-v0'); });
   await p.waitForTimeout(2500);
   const av = await etat(p);
@@ -121,6 +133,17 @@ async function logique() {
   // ---- A11. Envoi au GPU par morceaux : aucune image figée par un fichier (517 ms avant, en émulation)
   const im = s.map(x => x[0]).filter((t, i, a) => i > 0), dts = im.map((t, i) => i ? t - im[i - 1] : 0).slice(1).sort((x, y) => x - y);
   check('A11 pire image pendant le chargement sous 3 fois la médiane', e.pireImageMs <= 3 * dts[dts.length >> 1], `pire ${e.pireImageMs} ms (hdTick), médiane des images ${Math.round(dts[dts.length >> 1])} ms`);
+  // ---- M. Ciel photo (T80) en http : demandé en dernier, une fois ; le fondu s'achève, même à travers la nuit du passage
+  await attendreCiel(p, ['fondu', 'photo']); const m0 = await leCiel(p);
+  check('M1 ciel photo demandé en dernier, une seule fois', JSON.stringify(tex) === JSON.stringify([...attendu, CIEL]), tex.join(' '));
+  // un quart du fondu, puis la nuit (le temps du fondu est avancé à la main : 24 s de jeu seraient des minutes ici)
+  await p.evaluate(() => window.__game.ciel.tick(6)); await images(p); const m1 = await leCiel(p);
+  await p.evaluate(() => window.__game.basculerNuit(true)); await images(p); const m2 = await leCiel(p);
+  check('M2 nuit pendant le fondu : ni ciel de jour ni photo, le ciel de nuit seul', m0.recu && m1.etat === 'fondu' && m1.voile && !m2.jour && !m2.voile && m2.nuit, JSON.stringify([m1, m2]));
+  await p.evaluate(() => window.__game.basculerNuit(false)); await images(p); const m3 = await leCiel(p);
+  check('M3 retour de jour : le fondu reprend où il en était', m3.etat === 'fondu' && m3.voile && m3.jour && !m3.nuit && m3.k >= m2.k, JSON.stringify(m3));
+  await p.evaluate(() => window.__game.ciel.tick(30)); await images(p); const m4 = await leCiel(p);
+  check('M4 fondu fini : la photo sur la voûte du jour, la voûte du fondu retirée', m4.etat === 'photo' && m4.photo && m4.jour && !m4.voile && !m4.nuit, JSON.stringify(m4));
   // ---- H. Garde-fou après chargement : retour aux textures actuelles, mémoire rendue
   await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(800);
   const h = await etat(p), rest = await p.evaluate(() => { let n = 0; window.__game.scene.traverse(m => { if (m.isMesh && m.material.defines && m.material.defines.HD) n++; }); return n; });
@@ -128,8 +151,25 @@ async function logique() {
   await p.close();
   // ---- B. Seconde visite : tout vient du cache, aucune demande réseau
   const v2 = await ouvrir(ctx, RG, '#boucle'); await partir(v2.p); await fini(v2.p); const e2 = await etat(v2.p);
+  await attendreCiel(v2.p, ['fondu', 'photo']);
   check('B1 seconde visite servie par le cache', e2.poses.length === NM && e2.fichiers.length === NF && e2.fichiers.every(f => f.cache) && v2.reqs.length === 0, `${v2.reqs.length} demande(s), ${e2.fichiers.filter(f => f.cache).length}/${NF} du cache`);
+  // fondu achevé pendant la nuit : la photo est là au retour
+  await v2.p.evaluate(() => { window.__game.basculerNuit(true); window.__game.ciel.tick(30); }); await images(v2.p); const n1 = await leCiel(v2.p);
+  await v2.p.evaluate(() => window.__game.basculerNuit(false)); await images(v2.p); const n2 = await leCiel(v2.p);
+  check('M5 ciel photo servi par le cache ; fondu fini de nuit, la photo au retour du jour', v2.tex.length === 0 && n1.etat === 'photo' && !n1.jour && !n1.voile && n1.nuit && n2.jour && n2.photo && !n2.nuit, `${v2.tex.length} demande(s) ${JSON.stringify([n1, n2])}`);
   await ctx.close(); }
+
+// ---- M6 à M8. Ciel manquant ou abîmé : le ciel peint reste, les photos des bâtiments aussi, sans erreur de page
+for (const [nom, reponse] of [['M6 ciel photo absent (404)', { status: 404, body: 'absent' }], ['M7 ciel photo : page d\'erreur en 200', { status: 200, body: '<!doctype html><title>erreur</title>' }],
+  ['M8 ciel photo : base64 qui n\'est pas une image', { status: 200, body: Buffer.from('pas une image '.repeat(40)).toString('base64') }]]) {
+  const ctx = await contexte(), { p, tex } = await ouvrir(ctx, RG, '#boucle'), avant = await leCiel(p), n = errs.length;
+  await p.route('**/' + CIEL, r => r.fulfill({ contentType: 'text/plain', ...reponse }));
+  await partir(p); await fini(p); await p.waitForFunction(() => window.__game.hd.etat().raison, null, { timeout: 60000 }).catch(() => {}); await images(p);
+  const e = await etat(p), c = await leCiel(p);
+  check(nom + ' : le ciel peint reste', tex.filter(f => f === CIEL).length === 1 && e.etat === 'actif' && e.poses.length === NM && e.raison.startsWith('incomplet : ') && !c.recu && c.etat === 'integre' && c.carte === avant.carte && c.jour && !c.voile && errs.length === n,
+    `${e.etat} (${e.raison}), ciel ${c.etat}, ${errs.length - n} erreur(s)`);
+  await ctx.close();
+}
 
 // ---- C à G. On reste sur les textures actuelles
 async function reste(nom, query, raison, nReq, opt = {}, avant = null) {

@@ -1,7 +1,8 @@
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
+import { installer } from './tronc.mjs';
 // T5 : poses du câlin, de la chute, du sol, du relevé et de la prise au sol, vues de près et à la caméra du jeu.
-// Câlin (moi → promeneur, promeneur → promeneur) : mesures sur les os (aucune main ni avant-bras dans le buste de l'autre,
+// Câlin (moi → promeneur, promeneur → promeneur) : mesures sur les os (aucune main ni avant-bras dans le tronc de l'autre, tronc.mjs,
 // mains derrière son dos, têtes séparées, bras de l'un au-dessus de ceux de l'autre) ; chutes : rien sous le sol, pas de saut d'une image à l'autre.
 // Usage : node test/t5.mjs [page] [--tag=avant|apres] [--vues=calin,chute,prise]   → qa/t5/<tag>-*.jpg
 const arg = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')));
@@ -15,6 +16,8 @@ await p.goto('file://' + page + '#test'); await p.waitForFunction(() => window._
 await p.addStyleTag({ content: '#hud,#joyhint,#joyzone,.pedal,#vig,.bubble{display:none!important}' });
 let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
 const shots = [];
+const S = JSON.parse(fs.readFileSync(new URL('etreinte-seuils.json', import.meta.url)));
+await p.evaluate(installer);
 const snap = async name => { const f = `../qa/t5/${TAG}-${name}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 82 }); shots.push(f); };
 await p.evaluate(tr => {
   const g = window.__game; window.__t = 1e6; window.__TR = tr; g.npcCalm(true);
@@ -33,26 +36,32 @@ const cam = (cx, cy, ax, kind, d = 2.4, hy = 1.25) => p.evaluate(([cx, cy, ax, k
 
 // --- Câlin ---
 const B = { pelvis: 0, spine_03: 3, neck: 4, head: 5, upl: 7, lol: 8, hl: 9, upr: 11, lor: 12, hr: 13, foot_l: 16, foot_r: 20 };
-// Repère du corps k : origine sur l'axe bassin → haut du buste (spine_03 ; au-dessus, les épaules portent les bras posés dessus) ; u devant, w côté. Un point est « dans le buste » si (u/0,11)² + (w/0,17)² < 1 entre bassin et cou.
-function inTorso(J, h, pt) { const c = Math.cos(h), s = Math.sin(h), fx = c, fz = -s;   // avant du corps dans le monde (x, z)
-  const lo = J[B.pelvis], hi = J[B.spine_03], out = pt[1] < lo[1] || pt[1] > hi[1];
-  const t = Math.max(0, Math.min(1, (pt[1] - lo[1]) / (hi[1] - lo[1]))), ox = lo[0] + (hi[0] - lo[0]) * t, oz = lo[2] + (hi[2] - lo[2]) * t, dx = pt[0] - ox, dz = pt[2] - oz;
-  const u = dx * fx + dz * fz, w = -dx * fz + dz * fx; return { depth: out ? -1 : 1 - Math.hypot(u / 0.11, w / 0.17), u }; }   // u : devant (+) ou derrière (−) l'axe du buste, mesuré aussi au-dessus du cou
+// Distance de l'avant-bras (coude → poignet) de k à la surface du tronc de l'autre (m, négative dedans), et place de ses poignets devant (+)
+// ou derrière (−) l'axe de ce tronc (tronc.mjs, comme etreinte.mjs)
+const contre = (k, o) => p.evaluate(([k, o]) => {
+  const g = window.__game, P = g.people, lire = i => { const slot = window.__slot(i), J = P.probe(slot); g.render(); const G = P.gabarit(slot), s = window.__st(i), h = J[66], pos = J.slice(0, 66); P.probe(-1);
+    return { G: G.g, R: Array.from({ length: 22 }, (_, b) => G.R.slice(b * 3, b * 3 + 3)), pos, x: s.x, y: s.y, h }; };
+  const X = lire(k), Y = lire(o), os = (Z, b) => [Z.pos[b * 3], Z.pos[b * 3 + 1], Z.pos[b * 3 + 2]];
+  const chez = v => { const c = Math.cos(X.h), s = Math.sin(X.h), x = v[0] * c + v[2] * s + X.x, z = -v[0] * s + v[2] * c - X.y, cy = Math.cos(Y.h), sy = Math.sin(Y.h), dx = x - Y.x, dz = z + Y.y; return [dx * cy - dz * sy, v[1], dx * sy + dz * cy]; };
+  let dedans = 9; const mains = [];
+  for (const [lo, ha] of [[8, 9], [12, 13]]) { const a = os(X, lo), b = os(X, ha); let m = null;
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) { m = window.__tronc(Y, chez(a.map((v, d) => v + (b[d] - v) * f))); if (m) dedans = Math.min(dedans, m.d); }
+    mains.push(m ? +m.x.toFixed(3) : 9); }
+  // coude le plus tendu (180 = droit), bras du dessus et du dessous à part
+  const coude = [0, 0];
+  [7, 11].forEach((up, e) => { const u = os(X, up), l = os(X, up + 1), h = os(X, up + 2), a = u.map((v, d) => v - l[d]), b = h.map((v, d) => v - l[d]), deg = Math.acos((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b)) * 180 / Math.PI, j = window.__dessous(e, X, Y) ? 1 : 0; coude[j] = Math.max(coude[j], Math.round(deg)); });
+  return { dedans, mains, coude };
+}, [k, o]);
 async function hugMetrics(a, c) {
   const Ja = await p.evaluate(k => window.__bones(k), a), Jc = await p.evaluate(k => window.__bones(k), c);
-  const ha = await p.evaluate(k => window.__st(k).h, a), hc = await p.evaluate(k => window.__st(k).h, c);
-  let worst = -1, behind = 0, hands = []; const seg = (J, i, j, n = 6) => Array.from({ length: n + 1 }, (_, k) => J[i].map((v, d) => v + (J[j][d] - v) * k / n));
-  for (const [J, K, hk] of [[Ja, Jc, hc], [Jc, Ja, ha]]) {
-    for (const [s, e] of [[B.upl, B.lol], [B.lol, B.hl], [B.upr, B.lor], [B.lor, B.hr]]) for (const pt of seg(J, s, e)) worst = Math.max(worst, inTorso(K, hk, pt).depth);
-    for (const hb of [B.hl, B.hr]) { const m = inTorso(K, hk, J[hb]); hands.push(+m.u.toFixed(3)); if (m.u < 0.19) behind++; }
-  }
+  const ca = await contre(a, c), cc = await contre(c, a), seg = (J, i, j, n = 6) => Array.from({ length: n + 1 }, (_, k) => J[i].map((v, d) => v + (J[j][d] - v) * k / n));
+  const hands = [...ca.mains, ...cc.mains], behind = hands.filter(u => u < 0.19).length;
   const heads = Math.hypot(Ja[B.head][0] - Jc[B.head][0], Ja[B.head][1] - Jc[B.head][1], Ja[B.head][2] - Jc[B.head][2]);
   // les bras qui se croisent : distance minimale entre les avant-bras de l'un et ceux de l'autre
   let arms = 9; for (const [s, e] of [[B.upl, B.lol], [B.lol, B.hl], [B.upr, B.lor], [B.lor, B.hr]]) for (const [s2, e2] of [[B.upl, B.lol], [B.lol, B.hl], [B.upr, B.lor], [B.lor, B.hr]])
     for (const p1 of seg(Ja, s, e)) for (const p2 of seg(Jc, s2, e2)) arms = Math.min(arms, Math.hypot(p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]));
   const feet = Math.min(...[Ja, Jc].flatMap(J => [J[B.foot_l][1], J[B.foot_r][1]]));
-  const wrist = Math.min(...[Ja, Jc].flatMap(J => [[B.upl, B.lol, B.hl], [B.upr, B.lor, B.hr]].map(([u, l, h]) => { const v1 = J[l].map((x, d) => x - J[u][d]), v2 = J[h].map((x, d) => x - J[l][d]); return Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2]) / Math.hypot(...v1) / Math.hypot(...v2)))) * 180 / Math.PI; })));
-  return { torso: +worst.toFixed(3), behind, hands, heads: +heads.toFixed(3), arms: +arms.toFixed(3), feet: +feet.toFixed(3), elbowMin: +(180 - wrist).toFixed(0) };
+  return { dedans: +Math.min(ca.dedans, cc.dedans).toFixed(3), behind, hands, heads: +heads.toFixed(3), arms: +arms.toFixed(3), feet: +feet.toFixed(3), dessus: Math.max(ca.coude[0], cc.coude[0]), dessous: Math.max(ca.coude[1], cc.coude[1]) };
 }
 if (VUES.includes('calin')) for (const [a, c, lab] of [[-2, 12, 'moi'], [13, 14, 'pp']]) {
   await p.evaluate(([a, c]) => { const g = window.__game; window.__reset(); if (a !== -2) window.__put(-2, -30, -58, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); g.step(1); g.render(); g.step(1);
@@ -63,9 +72,9 @@ if (VUES.includes('calin')) for (const [a, c, lab] of [[-2, 12, 'moi'], [13, 14,
   for (const [n, fr] of [[0, 9], [1, 18], [2, 30], [3, 44]]) {
     await p.evaluate(m => window.__run(m), fr - (seen.length ? seen[seen.length - 1] : 0)); seen.push(fr);
     const m = await hugMetrics(a, c); console.log(`câlin ${lab} t=${(fr / 60).toFixed(2)} s`, JSON.stringify(m));
-    if (n === 2 || n === 3) { check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : aucun bras dans le buste de l'autre (pénétration ${m.torso} ≤ 0)`, m.torso <= 0);
-      // mains : sur les côtés du dos ou derrière (au plus 19 cm devant l’axe du buste de l’autre : sur son flanc, son devant étant à 11–13 cm) ; à 0,45 m l'un de l'autre (T33b) elles n'atteignent pas le milieu du dos
-      check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : mains autour de l'autre (${m.behind}/4 à ≤ 19 cm devant l’axe de son buste, ${JSON.stringify(m.hands)}), coudes pliés (${m.elbowMin}° ≤ 135), têtes à ${m.heads} m (≥ 0,2), pieds au sol (${m.feet}) ; bras de l'un aux bras de l'autre ${m.arms} m (mesuré, sans seuil)`, m.behind === 4 && m.elbowMin <= 135 && m.heads >= 0.2 && Math.abs(m.feet) < 0.12); }
+    if (n === 2 || n === 3) { check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : aucun avant-bras dans le tronc de l'autre (au plus près ${m.dedans} m de sa surface, ≥ −0,01)`, m.dedans >= -0.01);
+      // mains : sur les côtés du dos ou derrière (au plus 19 cm devant l’axe du tronc de l’autre)
+      check(`câlin ${lab} à ${(fr / 60).toFixed(2)} s : mains autour de l'autre (${m.behind}/4 à ≤ 19 cm devant l’axe de son tronc, ${JSON.stringify(m.hands)}), coudes pliés (dessus ${m.dessus}° ≤ ${S.plie}, dessous ${m.dessous}° ≤ ${S.plieDessous}), têtes à ${m.heads} m (≥ 0,2), pieds au sol (${m.feet}) ; bras de l'un aux bras de l'autre ${m.arms} m (mesuré, sans seuil)`, m.behind === 4 && m.dessus <= S.plie && m.dessous <= S.plieDessous && m.heads >= 0.2 && Math.abs(m.feet) < 0.12); }
     const pos = await p.evaluate(([a, c]) => { const A = window.__st(a), C = window.__st(c); return [(A.x + C.x) / 2, (A.y + C.y) / 2, Math.atan2(C.y - A.y, C.x - A.x)]; }, [a, c]);
     if (n === 2) for (const k of ['face', 'profil', 'tq', 'dos']) { await cam(pos[0], pos[1], pos[2], k); await snap(`calin-${lab}-${k}`); }
     await cam(pos[0], pos[1], pos[2], 'tq', 1.9, 1.3); await snap(`calin-${lab}-seq${n}`);

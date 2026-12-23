@@ -22,7 +22,7 @@ describe('mathématiques déterministes de shared/ (B150)', () => {
     for (let i = 0; i < ARGS.length; i++) {
       const a = ARGS[i], b = ARGS[(i + 7) % ARGS.length];
       const pairs: [number, number][] = [[det.sin(a), Math.sin(a)], [det.cos(a), Math.cos(a)], [det.atan2(a, b), Math.atan2(a, b)],
-        [det.exp(a / 20), Math.exp(a / 20)], [det.hypot(a, b), Math.hypot(a, b)], [det.tan(a / 100), Math.tan(a / 100)]];
+        [det.exp(a / 20), Math.exp(a / 20)], [det.hypot(a, b), Math.hypot(a, b)], [det.tan(a / 100), Math.tan(a / 100)], [det.asin(a / 100), Math.asin(a / 100)]];
       for (const [got, ref] of pairs) expect(Math.abs(got - ref)).toBeLessThanOrEqual(Math.abs(ref) * 1e-15);
     }
     for (const [y, x] of [[0, 1], [0, -1], [-0, -1], [1, 0], [-1, 0], [0, 0], [1, 1], [-1, -1]]) expect(det.atan2(y, x)).toBe(Math.atan2(y, x));

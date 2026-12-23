@@ -77,3 +77,5 @@ export function hypot(x: number, y: number): number {
 }
 /** Comme `Math.tan`, à l'arrondi près : le quotient suffit (braquage des voitures). */
 export const tan = (x: number) => sin(x) / cos(x);
+/** Comme `Math.asin`, à l'arrondi près (penché du corps pendant le câlin). */
+export const asin = (x: number) => atan2(x, Math.sqrt((1 - x) * (1 + x)));

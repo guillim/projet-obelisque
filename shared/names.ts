@@ -49,6 +49,8 @@ const tidy = (v: string) => v.normalize('NFC').replace(/[\u2018\u2019\u02bc]/g, 
 export function cleanName(v: unknown): string | null {
   return typeof v === 'string' && nameFault(v) === null ? tidy(v) : null;
 }
+// « de » devant un nom, élidé devant une voyelle ou un h : « d'un passant », « d'Alice », « de Bob » (phrases de l'interface)
+export const deNom = (nom: string): string => (/^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(nom.normalize('NFC')) ? 'd\u2019' : 'de ') + nom;
 // Suggestion pour le champ du pseudo : un nom du générateur qui tient dans PSEUDO_MAX caractères ; avec `not`, jamais celui-là.
 export function suggestName(rnd: () => number, not = ''): string {
   for (;;) { const s = randomName(rnd, not); if (s.length <= PSEUDO_MAX) return s; }

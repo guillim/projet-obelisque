@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADJS, cleanName, makeName, nameFault, nameOr, NAME_COUNT, NAME_MAX, NOUNS_F, NOUNS_M, PSEUDO_MAX, PSEUDO_MIN, randomName, suggestName } from '@shared/names';
+import { ADJS, cleanName, deNom, makeName, nameFault, nameOr, NAME_COUNT, NAME_MAX, NOUNS_F, NOUNS_M, PSEUDO_MAX, PSEUDO_MIN, randomName, suggestName } from '@shared/names';
 
 // Noms tirés au sort (revue T23) ; depuis T35 ils servent de suggestion et de nom de repli du serveur.
 // isName : le nom vient-il du générateur ? (aide de test : le jeu et le serveur n'en ont plus besoin)
@@ -75,5 +75,13 @@ describe('pseudo tapé', () => {
     let s = suggestName(rnd); for (let i = 0; i < 500; i++) { const t = suggestName(rnd, s); expect(t).not.toBe(s); expect(isName(t)).toBe(true); expect(cleanName(t)).toBe(t); expect(t.length).toBeLessThanOrEqual(PSEUDO_MAX); s = t; }
     let short = 0; for (let k = 0; k < NAME_COUNT; k++) if (makeName(k).length <= PSEUDO_MAX) short++;
     expect(short).toBeGreaterThan(500);
+  });
+});
+
+describe('« de » devant un nom (T76)', () => {
+  it('s\'élide devant une voyelle ou un h, pas devant une consonne', () => {
+    const cas: [string, string][] = [['un passant', 'd\u2019un passant'], ['un joueur', 'd\u2019un joueur'], ['Alice', 'd\u2019Alice'], ['Émile', 'd\u2019Émile'], ['émile', 'd\u2019émile'], ['E\u0301mile', 'd\u2019E\u0301mile'],
+      ['Hugo', 'd\u2019Hugo'], ['Yann', 'd\u2019Yann'], ['Œdipe', 'd\u2019Œdipe'], ['Bob', 'de Bob'], ['Zoé 2', 'de Zoé 2'], ['42', 'de 42'], ['-x', 'de -x'], ['Chloé', 'de Chloé']];
+    for (const [nom, veut] of cas) expect(deNom(nom)).toBe(veut);
   });
 });

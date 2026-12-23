@@ -50,7 +50,7 @@ let bad = 0; const check = (nom, ok, detail = '') => { console.log(`${ok ? 'ok '
 // pixel du centre de l'image qui vient d'être rendue (lu dans la même tâche que le rendu), en sRGB 0–255
 const centre = () => { const g = window.__game, gl = g.renderer.getContext(), px = new Uint8Array(4); gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [px[0], px[1], px[2]]; };
 const arbres = pos => p.evaluate(([x, y]) => { const g = window.__game; g.setWalker({ x, y, vx: 0, vy: 0 }); g.step(1); g.render();
-  const n = k => g.scene.getObjectByName(k)?.count ?? -1; return { pres: n('t36-couronnes'), loin: n('t36-couronnes-loin'), bois: n('t36-bois'), vieux: ['d5-ramilles', 'd5-feuilles', 'd5-bois', 'd5-boisloin'].filter(k => g.scene.getObjectByName(k)) }; }, pos);
+  const n = k => g.scene.getObjectByName(k)?.count ?? -1; return { pres: n('t36-couronnes'), loin: n('t36-couronnes-loin'), bois: n('t36-bois') + n('t36-bois-loin'), vieux: ['d5-ramilles', 'd5-feuilles', 'd5-bois', 'd5-boisloin'].filter(k => g.scene.getObjectByName(k)) }; }, pos);
 const aC = await arbres([0, 0]), aO = await arbres([-100, -40]);
 check('380 arbres en feuilles, aucun reste de décembre', aC.pres + aC.loin === 380 && aC.bois === 380 && aC.vieux.length === 0, JSON.stringify(aC));
 check('couronnes détaillées seulement à moins de 36 m : aucune depuis l\'obélisque, plusieurs depuis le trottoir ouest', aC.pres === 0 && aO.pres >= 5 && aO.pres + aO.loin === 380, `obélisque ${aC.pres}, ouest ${aO.pres}`);
