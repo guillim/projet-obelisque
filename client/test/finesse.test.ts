@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calibImage, calibrage, descendre, garde, HAUT_S, remontee, remonter, seconde } from '../src/finesse';
+import { calibImage, calibrage, descendre, garde, HAUT_S, placesFoule, remontee, remonter, seconde } from '../src/finesse';
 
 // Joue des secondes ; cadence(r, s, depuis) : images par seconde à la finesse r, à la seconde s, `depuis` secondes après la dernière
 // remontée ; garde-fou réduit à : 2 s de suite sous 50 → un cran plus bas.
@@ -213,5 +213,18 @@ describe('T75 : garde-fou en jeu, comparé à celui d\'avant', () => {
     // deux mauvais moments de 2 s ne s'additionnent pas
     expect(jeu({ cout: (r, t, e) => Math.max(lent(2)(r, t), lent(2)(r, t - 20)) }, 60).hd).toBe(true);
     expect(jeu({ cout: lent(8) }, 60).hd).toBe(false);
+  });
+});
+
+describe('T89 : places de personnage complet des foules selon la finesse', () => {
+  it('24 à pleine finesse, 12 à 3 crans du maximum, 6 à 6 crans ; retour à 4 crans puis à 1 cran, sans va-et-vient entre les deux', () => {
+    const suite = (rs: number[], n = 24) => rs.map(r => (n = placesFoule(r, 2, 24, n)));
+    expect(suite([2, 1.875, 1.75, 1.625, 1.5, 1.375, 1.25, 1.125, 0.75])).toEqual([24, 24, 24, 12, 12, 12, 6, 6, 6]);
+    expect(suite([0.75, 1.25, 1.375, 1.5, 1.625, 1.75, 1.875, 2], 6)).toEqual([6, 6, 6, 12, 12, 12, 24, 24]);
+    // une finesse qui oscille d'un cran autour d'un seuil ne change le nombre qu'une fois
+    expect(suite([1.75, 1.625, 1.75, 1.625, 1.75])).toEqual([24, 12, 12, 12, 12]);
+    expect(suite([1.25, 1.375, 1.25, 1.375], 12)).toEqual([6, 6, 6, 6]);
+    // écran dont le maximum est 1 (deux crans au-dessus du minimum) : jamais réduit
+    expect([1, 0.875, 0.75].map(r => placesFoule(r, 1, 24, 24))).toEqual([24, 24, 24]);
   });
 });
