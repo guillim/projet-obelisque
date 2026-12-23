@@ -102,7 +102,7 @@ export const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(
 // d'une action (T24) ; puis moi, les autres joueurs, la chanteuse et les spectateurs tout proches de la caméra (concert.ts)
 export const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;
 // places de détail de la foule (T83) : NEAR_SPEC personnes des foules proches de la caméra en personnage complet, le plus proche d'abord (concert.ts)
-export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 5, SLOT_SPEC = SLOT_MAX + 1;
+export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 24, SLOT_SPEC = SLOT_MAX + 1;
 export const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N);
 performance.mark('obelisque:personnes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)

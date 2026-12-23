@@ -101,3 +101,11 @@ export function seconde(g: Garde, ips: number, e: Etat): Action {
   if (e.ombre) return { type: 'ombre' };
   return e.foule ? { type: 'foule' } : null;
 }
+
+// Places de personnage complet des foules (T89) selon la finesse : toutes tant qu'elle est à moins de 3 crans du maximum de l'écran,
+// la moitié de 3 à 5 crans, le quart à partir de 6 ; on ne remonte qu'à 4 crans, puis à 1 cran (deux crans d'hystérésis), pour
+// qu'une finesse qui oscille d'un cran ne fasse changer personne de corps.
+export function placesFoule(r: number, max: number, total: number, avant: number): number {
+  const crans = Math.round((max - r) / CRAN), pal = [total, total >> 1, total >> 2], k = Math.max(0, pal.indexOf(avant));
+  return pal[k === 0 ? (crans >= 6 ? 2 : crans >= 3 ? 1 : 0) : k === 1 ? (crans >= 6 ? 2 : crans <= 1 ? 0 : 1) : crans <= 1 ? 0 : crans <= 4 ? 1 : 2];
+}
