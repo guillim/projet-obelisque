@@ -38,8 +38,8 @@ const SH = [0.92, 0.39], lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], med 
 const vise = (e, t) => p.evaluate(([e, t]) => { const g = window.__game, gl = g.renderer.getContext(), px = new Uint8Array(4); g.shot(e[0], e[1], -e[2], t[0], t[1], -t[2], 8);
   gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [px[0], px[1], px[2]]; }, [e, t]).then(lum);
 const sol = (x, y, h = 9) => vise([x, h, y - 0.05], [x, 0, y]);
-// 9 bornes debout, côté Tuileries (une est dans l'ombre cuite d'un arbre : sans tache portée)
-const bornes = await p.evaluate(() => window.__game.world.props.map((q, i) => ({ i, k: q.kind, x: q.x, y: q.y })).filter(q => q.k === 2 && Math.hypot(q.x - 95.5, q.y + 13.3) < 8).slice(0, 9));
+// 9 bornes debout, au nord-est (l'accès du double looping a remplacé celles des Tuileries)
+const bornes = await p.evaluate(() => window.__game.world.props.map((q, i) => ({ i, k: q.kind, x: q.x, y: q.y })).filter(q => q.k === 2 && Math.hypot(q.x - 92, q.y - 125) < 8).slice(0, 9));
 const rapports = async f => { const r = []; for (const q of bornes) { const [a, c] = f(q); r.push(await sol(...a) / await sol(...c)); } return med(r); };
 // 1. sol : pied d'une borne, côté soleil (hors de sa tache d'ombre), contre le sol 1,3 m plus loin du même côté
 const pied = await rapports(q => [[q.x - SH[0] * 0.25, q.y - SH[1] * 0.25], [q.x - SH[0] * 1.3, q.y - SH[1] * 1.3]]);

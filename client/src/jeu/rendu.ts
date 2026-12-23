@@ -111,6 +111,8 @@ function renderRemotes(dt: number): void {
 // T49 — champ de vision selon la vitesse : même loi qu'avant (carré de la vitesse × `fovBoost` : le cadrage ne change pas),
 // mais lissée (0,3 s) pour qu'il s'ouvre à l'accélération et se referme en douceur après un choc ou en descendant de voiture.
 let fovNow = cam.fov;
+const monPilote = { pen: 0, cou: 0, rel: 0 };   // attitude montrée du pilote de la moto
+let camRoulis = 0;
 export function setFovNow(v: number): void { fovNow = v; }
 const gTaille = new Int8Array(PED_N), gRang = new Int8Array(PED_N);
 export function fovCible(): number {
@@ -145,7 +147,14 @@ export function render(alpha: number, dt: number): void {
     if (i === MOTO_SLOT) {
       // la moto se penche dans le virage (d'après son braquage : vaut aussi pour celle d'un autre joueur) ; sans pilote, sur sa béquille
       const monte = i === driving || c.remote, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf; fleet.monte(i, monte);
-      c.roll += ((monte ? THREE.MathUtils.clamp(-v * v / 1.45 * Math.tan(s.steer) * 0.022, -0.85, 0.85) : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k;
+      // plus on tourne vite, plus elle se couche, jusqu'à 60° ; le pilote se déhanche avec, se couche en vitesse, se relève au freinage
+      const lat = v * v / 1.45 * Math.tan(s.steer), acc = c.remote ? 0 : c.accel, a = c.cabre.a, pil = monPilote;
+      c.roll += ((monte ? -1.05 * Math.tanh(lat * 0.036) : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k; fleet.cabre(i, a);
+      if (monte) {
+        const kp = Math.min(1, dt * 7), pen = THREE.MathUtils.clamp(c.roll / 0.8, -1, 1), rel = Math.max(THREE.MathUtils.clamp(-a / 0.35, 0, 1), acc < -9 ? 0.8 : 0) * (1 - Math.abs(pen));
+        pil.pen += (pen - pil.pen) * kp; pil.rel += (rel - pil.rel) * kp; pil.cou += (THREE.MathUtils.smoothstep(Math.abs(v), 14, 36) * (1 - rel) * (1 - Math.abs(pen)) - pil.cou) * kp;
+        fleet.pilote(pil.pen, pil.cou, pil.rel);
+      }
     } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch);
@@ -186,12 +195,14 @@ export function render(alpha: number, dt: number): void {
     const g = Math.max(0, Math.min(1, (Math.abs(s.slip) - 4.5) / 3)), biais = Math.max(-1.1, Math.min(1.1, Math.atan2(s.slip, Math.max(4, s.vf)))) * 0.95 * g;
     setCamH(lerpAngle(camH, h - s.slip * 0.012 * (1 - g) + biais, Math.min(1, dt * cam.stiffness)));
     const sp = Math.min(1, Math.abs(s.vf) / carCfg.maxSpeed);
-    const dist = cam.dist + sp * 1.6, cx = Math.cos(camH), cy = Math.sin(camH);
+    // la moto est petite : caméra plus près et plus basse, qui penche un peu avec elle
+    const moto = driving === MOTO_SLOT, dist = (cam.dist + sp * 1.6) * (moto ? 0.6 : 1), cx = Math.cos(camH), cy = Math.sin(camH);
     const sk = secousse(dt, 0.11, 0.5);
-    camera.position.set(x - cx * dist + skX * sk * cy, cam.height + skY * sk, -(y - cy * dist) + skX * sk * cx);
+    camera.position.set(x - cx * dist + skX * sk * cy, cam.height * (moto ? 0.66 : 1) + skY * sk, -(y - cy * dist) + skX * sk * cx);
     tmp.set(x + Math.cos(h) * cam.lookAhead, 1.1, -(y + Math.sin(h) * cam.lookAhead));
     camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z);
-    camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
+    camRoulis += ((moto && !c.tour ? c.roll * 0.13 : 0) - camRoulis) * Math.min(1, dt * 6);
+    camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16 - camRoulis);
     champ(fovCible(), dt);
   } else {
     const x = wPrev.x + (walker.x - wPrev.x) * alpha, y = wPrev.y + (walker.y - wPrev.y) * alpha;

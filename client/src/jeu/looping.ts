@@ -35,7 +35,8 @@ export function camLooping(i: number, dt: number, pos: { x: number; y: number; z
   k = Math.max(0, Math.min(1, k + (dedans ? dt / 0.45 : -dt / 0.6))); if (k <= 0 || !c) return 0;
   const f = k * k * (3 - 2 * k), dir = Math.sin(c.s.h) > 0 ? 1 : -1;
   // derrière l'entrée, décalée vers le milieu de la place : la boucle se lit en trois quarts, la voiture toujours dans le champ
-  const px = LOOP.x - 13, py = cy - dir * 17;
+  // première boucle vers le nord : plus de côté, sinon le pavillon à statue (x 82 à 90, y −91 à −83) la cache
+  const w = dir > 0 ? Math.max(0, Math.min(1, (LOOP.y + LOOP.e / 2 - cy) / LOOP.e)) : 0, px = LOOP.x - 13 - 4 * w, py = cy - dir * (17 - 9 * w);
   pos.x += (px - pos.x) * f; pos.y += (6.2 - pos.y) * f; pos.z += (-py - pos.z) * f;
   vise.x += (LOOP.x * 0.4 + x * 0.6 - vise.x) * f; vise.y += (3.2 + z * 0.55 - vise.y) * f; vise.z += (-(cy * 0.4 + y * 0.6) - vise.z) * f;
   return f;

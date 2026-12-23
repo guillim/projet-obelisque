@@ -5,12 +5,13 @@ import * as THREE from 'three';
 import { surfaceAt } from '@shared/world';
 
 export const PART_MAX = 144;
+const PAIRE = [0.8, -0.8], SEULE = [0];
 const MARKS = 320, PAS = 14;            // flottants par particule : départ (3), vitesse (3), naissance / durée / taille / graine (4), couleur et opacité (4)
 /** Vent de la place (m/s, repère du rendu) : vers l'est comme les drapeaux ; la fumée dérive avec lui (le feuillage : saison.ts). */
 export const VENT_XZ: [number, number] = [0.9, 0.25];
 const FUMEE = [0.86, 0.86, 0.88], POUSSIERE = [0.82, 0.72, 0.56];   // linéaire : gomme brûlée blanche, poussière claire du dallage
 
-export interface CarKin { x: number; y: number; h: number; vx: number; vy: number }
+export interface CarKin { x: number; y: number; h: number; vx: number; vy: number; fin?: boolean }   // fin : moto, deux roues dans l'axe, donc une seule trace
 export interface Effects {
   /** Une voiture, quelle qu'elle soit (joueur, automatique, autre joueur), une fois par image : dérapage, freinage appuyé,
    *  démarrage en trombe et poussière hors chaussée sont déduits de son seul mouvement. */
@@ -90,10 +91,10 @@ void main() {
     data[o + 10] = c[0]; data[o + 11] = c[1]; data[o + 12] = c[2]; data[o + 13] = a;
     if (t + vie > fin) fin = t + vie; sale = true;
   };
-  const trace = (x: number, y: number, h: number, sens = h) => {   // roues arrière selon le cap ; la gomme s'étire dans le sens du déplacement
+  const trace = (x: number, y: number, h: number, sens = h, roue = 0) => {   // roues arrière selon le cap ; la gomme s'étire dans le sens du déplacement
     const cx = Math.cos(h), cy = Math.sin(h); q.setFromAxisAngle(up, sens);
-    for (const side of [0.8, -0.8]) {
-      p.set(x - cx * 1.3 - cy * side, 0.035, -(y - cy * 1.3 + cx * side)); m4.compose(p, q, one);
+    for (const side of roue ? SEULE : PAIRE) {   // roue : place de la seule roue qui marque, pour une moto
+      const l = roue || -1.3; p.set(x + cx * l - cy * side, 0.035, -(y + cy * l + cx * side)); m4.compose(p, q, one);
       marks.setMatrixAt(mn % MARKS, m4); mn++;
     }
     marks.count = Math.min(mn, MARKS); marks.instanceMatrix.needsUpdate = true;
@@ -124,11 +125,11 @@ void main() {
       const roule = k.terre && av > 6 ? Math.min(1, (av - 6) / 14) : 0;                                    // poussière soulevée hors chaussée
       const force = Math.max(derape, freine * 0.75, demarre * 0.6, roule * 0.6);
       if (force <= 0) { k.reste = 0; return; }
-      if ((derape > 0 || freine > 0.5) && Math.hypot(s.x - k.mx, s.y - k.my) > 0.55) { k.mx = s.x; k.my = s.y; trace(s.x, s.y, s.h, Math.atan2(vy, vx)); }
+      if ((derape > 0 || freine > 0.5) && Math.hypot(s.x - k.mx, s.y - k.my) > 0.55) { k.mx = s.x; k.my = s.y; trace(s.x, s.y, s.h, Math.atan2(vy, vx), s.fin ? (derape > 0 ? -0.73 : 0.72) : 0); }
       k.reste += dt * (9 + 24 * force);
       for (let n = 0; k.reste >= 1 && n < 2; n++) {
         k.reste -= 1;
-        const side = pn % 2 ? 0.8 : -0.8, avant = freine > derape && freine > 0 && pn % 4 < 2 ? 1.3 : -1.4, r1 = Math.random(), r2 = Math.random();
+        const side = s.fin ? 0 : pn % 2 ? 0.8 : -0.8, avant = freine > derape && freine > 0 && (s.fin || pn % 4 < 2) ? (s.fin ? 0.72 : 1.3) : s.fin ? -0.75 : -1.4, r1 = Math.random(), r2 = Math.random();
         const x = s.x + ch * avant - sh * side, y = s.y + sh * avant + ch * side;
         // sur le dallage, tout tire sur le beige ; sur la chaussée, fumée blanche (plus légère pour un simple démarrage)
         const sec0 = derape > 0 || freine > 0 ? (k.terre ? 0.7 : 0) : k.terre ? 1 : 0.15;

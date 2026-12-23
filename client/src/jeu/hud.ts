@@ -31,7 +31,7 @@ export function hud(now: number): void {
   if (lap.best !== null) lapBest.textContent = 'Meilleur tour ' + fmtTime(lap.best);
   else if (lap.running) lapBest.textContent = 'Fais le tour';
   else lapBest.textContent = mode === 'foot' ? 'Monte en voiture' : 'Franchis la ligne';
-  if (mode === 'car') kmh.textContent = String(Math.round(Math.hypot(cars[driving].s.vx, cars[driving].s.vy) * 3.6));
+  if (mode === 'car') kmh.textContent = String(Math.round(Math.abs(cars[driving].tour?.v ?? Math.hypot(cars[driving].s.vx, cars[driving].s.vy)) * 3.6));
 }
 
 net.onChange = () => {
