@@ -1,7 +1,7 @@
 // Modèle de voiture arcade 2D (type « bicyclette »), déterministe, sans dépendance.
 import * as det from './maths';
 import { spareHidden } from './proto';
-import { KNOCK_SPEED, PROP_DRAG, propNearest, STATICS, WORLD, type Prop, type StaticShape } from './world';
+import { boxU, boxV, KNOCK_SPEED, PROP_DRAG, propNearest, STATICS, turnX, turnY, WORLD, type Prop, type StaticShape } from './world';
 
 export interface CarConfig {
   maxSpeed: number;        // m/s
@@ -144,19 +144,19 @@ function collideCircleShape(s: CarState, c: CarConfig, px: number, py: number, s
       pushOut(s, c, dx / d, dy / d, rr - d, px, py);
     }
   } else {
-    const cx = Math.max(sh.x - sh.hw, Math.min(px, sh.x + sh.hw));
-    const cy = Math.max(sh.y - sh.hh, Math.min(py, sh.y + sh.hh));
-    const dx = px - cx, dy = py - cy;
-    const d2 = dx * dx + dy * dy;
+    // dans le repère de la boîte (droite ou tournée), la normale ramenée ensuite au monde
+    const u = boxU(sh, px, py), v = boxV(sh, px, py);
+    const du = u - Math.max(-sh.hw, Math.min(u, sh.hw)), dv = v - Math.max(-sh.hh, Math.min(v, sh.hh));
+    const d2 = du * du + dv * dv;
     if (d2 < R * R) {
       if (d2 > 1e-9) {
-        const d = Math.sqrt(d2);
-        pushOut(s, c, dx / d, dy / d, R - d, px, py);
+        const d = Math.sqrt(d2), nu = du / d, nv = dv / d;
+        pushOut(s, c, turnX(sh, nu, nv), turnY(sh, nu, nv), R - d, px, py);
       } else {
         // Centre à l'intérieur : sortir par l'axe le plus court.
-        const ex = sh.hw - Math.abs(px - sh.x), ey = sh.hh - Math.abs(py - sh.y);
-        if (ex < ey) pushOut(s, c, Math.sign(px - sh.x) || 1, 0, ex + R, px, py);
-        else pushOut(s, c, 0, Math.sign(py - sh.y) || 1, ey + R, px, py);
+        const ex = sh.hw - Math.abs(u), ey = sh.hh - Math.abs(v), su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
+        if (ex < ey) pushOut(s, c, turnX(sh, su, 0), turnY(sh, su, 0), ex + R, px, py);
+        else pushOut(s, c, turnX(sh, 0, sv), turnY(sh, 0, sv), ey + R, px, py);
       }
     }
   }

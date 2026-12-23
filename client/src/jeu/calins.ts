@@ -7,7 +7,7 @@ import { free, lunging } from '@shared/actor';
 import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugGoalNet, hugPart, hugPlace, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
-import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, startFlight, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
+import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, lowBody, lowCars, startFlight, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
 import { EV_HUGGED } from '@shared/emote';
 import { pushFromProps } from '@shared/world';
 import { VENDOR } from '@shared/crepes';
@@ -152,6 +152,12 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
 export function sepFromPeople(): void {
   for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = hugPush(PEDK(i), 0.8 - d, d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
   for (const r of remotes) { if (r.m !== 0) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d, d) / d; walker.x += dx * o; walker.y += dy * o; } }
+}
+// Au ballon à moins de BAL_REACH_Z : ni voiture ni personne ne se traverse (on glisse à côté, voir shared/balloon.ts)
+export function sepVolBas(): void {
+  lowCars(walker, allCarStates, DT);
+  for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (shown(i) && p.down === 0 && !aloft(p.fly)) lowBody(walker, p.st.x, p.st.y, DT); }
+  for (const r of remotes) if (r.m === 0 && r.fy <= BAL_REACH_Z) lowBody(walker, r.x, r.y, DT);
 }
 export function stepHugs(): void {
   sweepHugs(); hugN++;

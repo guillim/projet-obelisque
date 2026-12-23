@@ -20,6 +20,19 @@ import { nowMs, setShake, shake } from './etat';
 import { carOf } from '../tuning';
 
 interface Touchee { t0: number; v: number; lx: number; ly: number; genre: number; alea: number; pose: Secousse; de: Secousse | null; fum: number }   // de : pose quittée, si elle bougeait encore ; fum : prochaine bouffée du moteur (ms)
+// Débris (T117) : ils s'arrêtent aussi devant les voitures à l'arrêt (les garées sont déjà du décor) et les personnes debout.
+const R_PERSONNE = 0.36, V_ARRET = 2;                            // m, m/s
+debris.obstacles(ajoute => {
+  const voiture = (s: CarState) => {
+    if (Math.hypot(s.vx, s.vy) > V_ARRET) return;
+    const c = Math.cos(s.h), n = Math.sin(s.h), r = rayonV(s), e = ecartV(s);
+    ajoute(s.x + c * e, s.y + n * e, r); ajoute(s.x, s.y, r); ajoute(s.x - c * e, s.y - n * e, r);
+  };
+  for (const c of cars) if (!c.remote || Math.hypot(c.rvx, c.rvy) <= V_ARRET) voiture(c.s);
+  for (const a of ai) if (a.gone <= 0) voiture(a.st);
+  for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].down === 0 && !aloft(peds[i].fly)) ajoute(pedSt[i].x, pedSt[i].y, R_PERSONNE);
+  if (mode === 'foot' && meBody.down === 0 && !aloft(meBody.fly)) ajoute(walker.x, walker.y, R_PERSONNE);
+});
 const FUME_DE = 0.3, FUME_A = 1.3, FUME_PAS = 85;                // s, s, ms : après un choc moyen, le moteur fume de 0,3 à 1,3 s, une bouffée toutes les 85 ms
 const REPRISE = 0.25;                                         // s : fondu de la pose quittée quand un nouveau choc arrive en plein mouvement
 const until = new Map<number, number>();                      // fin du délai de chaque voiture (s)

@@ -25,7 +25,7 @@ import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
 import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
-import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
+import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
 import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, tonneau, vrille } from './explosions';
@@ -164,6 +164,7 @@ export function step(): void {
     else if (stepFlightBody(meBody, DT)) {                                                 // au ballon (T25) : dérive au joystick, puis redescente seule
       const k = holding(meBody.fly) ? 1 : 0;
       driftFlight(meBody.fly, walker, (fx * st.y + fy * st.x) * k, (fy * st.y - fx * st.x) * k, DT);
+      if (!aloft(meBody.fly)) sepVolBas();
       // Encore près du sol (départ, arrivée) : une voiture de la circulation peut percuter, on lâche alors le ballon
       if (!aloft(meBody.fly)) for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); setShake(1); break; } }
     }

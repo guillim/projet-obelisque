@@ -5,7 +5,7 @@ import { pickSpare } from '@shared/proto';
 import { WALKER_R } from '@shared/walker';
 import { aiTakeable, replaceDelay, retireAi } from '@shared/traffic';
 import { flying, holding } from '@shared/balloon';
-import { STATICS, WORLD } from '@shared/world';
+import { boxU, boxV, STATICS, WORLD } from '@shared/world';
 import { releaseAll } from '../input';
 import { claim, claimAi, net, sendProp, sendRelease, sendState } from '../net';
 import { lulled } from './calins';
@@ -28,7 +28,7 @@ function withFade(fn: () => void): void {
 function blocked(x: number, y: number): boolean {
   if (Math.abs(x) > WORLD.halfW - 1 || Math.abs(y) > WORLD.halfH - 1) return true;
   for (const sh of STATICS) {
-    if (sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(x - sh.x) < sh.hw + WALKER_R && Math.abs(y - sh.y) < sh.hh + WALKER_R) return true;
+    if (sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(boxU(sh, x, y)) < sh.hw + WALKER_R && Math.abs(boxV(sh, x, y)) < sh.hh + WALKER_R) return true;
   }
   return cars.some((c, i) => i !== driving && Math.hypot(x - c.s.x, y - c.s.y) < 2.6);
 }

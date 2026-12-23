@@ -8,7 +8,7 @@ import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { VENDOR } from './camion';
 import { flane, suitMeneur } from './comportements/groupe';
-import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
+import { aloft, driftFlight, endFlight, lowBody, lowCars, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
 // stag : secondes restantes de titubement après un coup de poing ; pc : coups reçus récemment (voir punch.ts).
@@ -123,7 +123,13 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
     if (p.fly.ph !== FLY_NONE) {                                                    // au ballon (T25) : dérive vers le milieu de sa zone
       const air = stepFlightBody(p, dt);
-      if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = det.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0; continue; }
+      if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = det.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0;
+        if (!aloft(p.fly)) {                                                        // en vol bas : ni voiture ni personne ne se traverse
+          lowCars(s, cars, dt);
+          for (let j = 0; j < shown; j++) { const o = peds[j]; if (j !== i && o.down === 0 && !aloft(o.fly)) lowBody(s, o.st.x, o.st.y, dt); }
+          for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast) lowBody(s, avoid[k].x, avoid[k].y, dt);
+        }
+        continue; }
     }
     if (p.down > 0) {
       if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = TAKE_RISE; }   // immobile le temps du relevé
