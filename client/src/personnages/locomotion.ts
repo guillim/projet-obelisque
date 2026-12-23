@@ -10,6 +10,13 @@ const STEP_REST = [0.25, 0.75];
 const WALK = CLIPS.marche, JOG = CLIPS.trot, RUN = CLIPS.course;
 // En accélérant, on ne change pas d'allure en moins de ALLURE_T s (T77)
 const ALLURE_T = 0.12;
+// En ralentissant, on ne quitte pas une allure en moins de ALLURE_BAS s (T99, B160 : un arrêt net passait des jambes du sprint à celles de
+// l'attente en quelques images ; les pieds, eux, sont posés par le pas de freinage de pieds.ts)
+const ALLURE_BAS = 0.22;
+// Dernier pas d'un arrêt (T99, B169) : la part de marche ne tombe pas en moins de MOVE_BAS s, et le cycle rejoint les pieds côte à côte à
+// RATT foulée/s tant que la marche domine, 1,7 quand elle s'efface (à 1,7 d'emblée, le pied qui finissait son pas allait deux fois plus
+// vite qu'en marchant)
+const RATT = 0.8, MOVE_BAS = 0.45;
 // Démarche propre à chacun (T77) : tirages stables par personne, pour qu'un groupe ne marche jamais au pas. Longueur du pas (± 5 %, donc la
 // cadence), ampleur du balancier des bras, torsion des épaules, roulis du buste, buste plus ou moins penché, bras plus ou moins écartés
 // (vers l'extérieur seulement : la main ne doit pas entrer dans la hanche).
@@ -22,7 +29,7 @@ export const locomotion: FabriqueCouche = k => {
   const { n, Q, mix } = k;
   // dem : par personne, 6 tirages dans [−1, 1] (pas, balancier, torsion, roulis, penché, écart des bras) ; libre : la foulée part d'une phase tirée, sauf si un test l'a fixée
   const dem = Float32Array.from({ length: n * 6 }, (_, j) => alea(j / 6 | 0, 31 + j % 6) * 2 - 1), libre = new Uint8Array(n).fill(1);
-  const a1 = new Float32Array(n), a2 = new Float32Array(n);
+  const a1 = new Float32Array(n), a2 = new Float32Array(n), mv = new Float32Array(n);
   const cyc = new Float32Array(n), spd = new Float32Array(n), lx = new Float32Array(n), ly = new Float32Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons)
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n);
@@ -51,15 +58,15 @@ export const locomotion: FabriqueCouche = k => {
         const { i, q, dt, hipH, sp } = c;
         // Marche et course : le cycle avance avec la distance parcourue (une foulée du clip = sa longueur réelle à l'échelle du profil), les pieds ne glissent donc pas
         // Trois allures : marche, petite foulée, sprint (gardé pour la vitesse de pointe), fondues deux à deux sur des plages de vitesse étroites
-        const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, lim = c.fresh ? 9 : dt / ALLURE_T;
+        const vW = WALK.speed * hipH, vJ = JOG.speed * hipH, vR = RUN.speed * hipH, lim = c.fresh ? 9 : dt / ALLURE_T, bas = c.fresh ? 9 : dt / ALLURE_BAS;
         // en accélérant, on ne change pas d'allure en moins de ALLURE_T s : un départ au sprint passait des bras de la marche à ceux de la course en trois images
-        const u1 = a1[i] = Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim), u2 = a2[i] = Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim);
+        const u1 = a1[i] = Math.max(a1[i] - bas, Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim)), u2 = a2[i] = Math.max(a2[i] - bas, Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim));
         wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; const stride = vW * WALK.dur * wW + vJ * JOG.dur * wJ + vR * RUN.dur * wR;
         cyc[i] = ((cyc[i] + dist / (stride * (1 + PAS * dem[i * 6] * wW))) % 1 + 1) % 1;
-        const move = c.move = sstep(0.08, 0.5 * vW, sp);
+        const move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / MOVE_BAS, sstep(0.08, 0.5 * vW, sp));
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,
         // et le départ suivant part de là, d'un vrai premier pas. Seulement en ralentissant ou à l'arrêt, sous l'allure de marche.
-        if (move < 1 && q.speed < sp - 0.02 || q.speed < 0.05) { const cc = cyc[i], tg = cc <= STEP_REST[0] ? STEP_REST[0] : cc <= STEP_REST[1] ? STEP_REST[1] : STEP_REST[0] + 1; cyc[i] = (cc + Math.min(tg - cc, dt * 1.7)) % 1; }
+        if (move < 1 && q.speed < sp - 0.02 || q.speed < 0.05) { const cc = cyc[i], tg = cc <= STEP_REST[0] ? STEP_REST[0] : cc <= STEP_REST[1] ? STEP_REST[1] : STEP_REST[0] + 1; cyc[i] = (cc + Math.min(tg - cc, dt * (RATT + (1.7 - RATT) * (1 - move)))) % 1; }
       } },
       { ordre: ORDRE.BASE, run(c) {
         const { i, q, sol, move } = c;

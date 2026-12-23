@@ -59,7 +59,7 @@ export interface Ctx {
   large: number;
   /** virage (VIRAGE) : inclinaison latérale, tangage, part de course */
   lean: number; pitch: number; rk: number;
-  /** appui (APPUI) : part « posé au sol » ; cap de la racine (CAP) */
+  /** appui (APPUI) : part « posé au sol » ; cap rendu de la racine (cap.ts dès LISSAGE, T99 ; chute.ts à CAP) */
   gs: number; rh: number;
 }
 export interface Etape { ordre: number; run(c: Ctx): void }

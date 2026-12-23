@@ -2,6 +2,7 @@
 // FabriqueCouche (couche.ts), et une ligne ici. L'ordre d'exécution vient de ORDRE (couche.ts), pas de cette liste ; à ordre égal,
 // les étapes jouent dans l'ordre de cette liste.
 import type { FabriqueCouche } from './couche';
+import { cap } from './cap';
 import { locomotion } from './locomotion';
 import { pieds } from './pieds';
 import { chute } from './chute';
@@ -18,6 +19,7 @@ import { escalade } from './escalade';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
+  cap,
   pieds,
   chute,
   gestes,

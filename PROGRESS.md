@@ -3307,6 +3307,53 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Regardé : deux planches (clôture sur un corps du paquet, scène sur un corps intégré), caméra du jeu et de côté ; les autres planches faites mais pas jugées de près. Erreurs de page : 0.
 - Non fait : hauteurs contre les maillages (B246), échantillonnage image par image dans le navigateur avec le clip de marche (B250), temps d'image, suites navigateur ; rien sur iPhone.
 - Après fusion de T56b : `grimpe.test.ts`, trois empreintes de la longue simulation réenregistrées (durées et courbes changées, les invariants du même test passent) et l'attente de la montée sur la scène portée de 1,2 à 1,6 s. Page à la fin : 2876368 octets.
+## T99 — arrêts et demi-tours sans à-coup (23 déc., builder-visual, branche `t99-arrets` depuis `main` 37f775bd)
+
+Pose seulement, rien dans la simulation ni dans `jeu/`. Quatre parties (B159, B160, B169, B207), détail des règles dans `docs/domaines/personnages.md`.
+
+- **Mesure sans navigateur.** `client/test/banc-pose.ts` construit `buildPeople` hors de toute page (image et canevas factices, rien n'est dessiné) ; `client/test/arrets.test.ts` y rejoue les passages de `marche.mjs` (§ 4) et le glissement d'`anim.mjs`, à 120 et 60 Hz, horloge décalée de ±2 ms. Sur `main` 37f775bd le banc retrouve les chiffres connus : arrêt marche pieds 6,6 cm (6,4 dans le plan), glissement arrêt sprint 0,045 m/s sur le profil 0 à l'instant d'`anim.mjs` (0,050 réuni sur 3 profils et 8 instants), demi-tour 23 à 27 cm (19 à 28). 11 des 14 tests échouent sur `main`.
+- **B159, `cap.ts`.** Cap rendu à vitesse bornée (10 rad/s, atteinte en 0,06 s, retard rattrapé à 30/s, avance de ce dont la simulation tourne : pas de retard en virage). `pieds.ts` et `chute.ts` partent de `c.rh`. Un simple filtre du premier ordre laissait un retard en virage et faisait monter le glissement (virage sprint 0,216 → 0,231 sur le premier banc) : écarté.
+- **B160.** Allures qui ne tombent pas en moins de 0,22 s, et pas de freinage dans `pieds.ts` (le pied en l'air va se poser en arc en 0,3 s, à plat ; seuils 2,2 m/s lissé, 0,5 m/s simulé, reprise à 0,7).
+- **B169.** Rattrapage du cycle à 0,8 foulée/s tant que la marche domine, part de marche qui ne tombe pas en moins de 0,45 s. Essais (rattrapage, durée) : 1,7/0,3 → 5,3 cm ; 0,8/0,3 → 3,7 ; 0,8/0,45 → 3,5 (gardé) ; 0,4/0,45 → 3,8.
+- **B207.** Lâcher de la batte en 0,3 s à vitesse nulle aux deux bouts, visé sur « batte en main et pas de câlin ». Garder le facteur du câlin, même adouci, laissait 6,9 cm.
+
+Plus grand déplacement par image d'une main ou d'un pied par rapport au bassin (m), avant (`main` 37f775bd) → après, 120 Hz puis 60 Hz, 6 personnes :
+
+| Passage | mains 120 | pieds 120 | mains 60 | pieds 60 |
+|---|---|---|---|---|
+| marche établie | 0,013 → 0,013 | 0,032 → 0,032 | 0,027 → 0,027 | 0,065 → 0,065 |
+| sprint établi | 0,032 → 0,032 | 0,064 → 0,064 | 0,064 → 0,064 | 0,121 → 0,119 |
+| demi-tour en marchant | 0,231 → 0,043 | 0,268 → 0,071 | 0,231 → 0,079 | 0,266 → 0,131 |
+| arrêt sprint | 0,080 → 0,027 | 0,187 → 0,057 | 0,141 → 0,054 | 0,181 → 0,087 |
+| arrêt sprint, on repart | 0,075 → 0,043 | 0,177 → 0,076 | 0,122 → 0,082 | 0,166 → 0,137 |
+| arrêt sprint, on hésite | 0,084 → 0,027 | 0,183 → 0,051 | 0,100 → 0,052 | 0,183 → 0,086 |
+| sprint vers marche | 0,079 → 0,027 | 0,194 → 0,045 | 0,088 → 0,056 | 0,173 → 0,092 |
+| arrêt marche | 0,034 → 0,016 | 0,066 → 0,035 | 0,060 → 0,027 | 0,108 → 0,069 |
+| départ sprint | 0,064 → 0,090 | 0,132 → 0,107 | 0,115 → 0,168 | 0,249 → 0,194 |
+
+Câlin reçu, mains (m par image, 120 puis 60 Hz) : sans batte 0,034 et 0,057 (inchangé) ; batte sur l'épaule 0,102 → 0,033 et 0,176 → 0,056 ; en plein coup à plat 0,125 → 0,052 et 0,231 → 0,086 ; coup de haut en bas 0,088 → 0,023 et 0,162 → 0,038. Les 39 cm du plan dataient d'avant le câlin de T76.
+
+Glissement des pieds (m/s, moyenne puis 95e centile, 3 profils, 8 instants de la foulée pour les arrêts, départs et demi-tours) : arrêt sprint 0,050 / 0,004 → 0,023 / 0,056 ; arrêt marche 0,038 / 0,004 → 0,024 / 0,005 ; demi-tour en marchant 0,079 / 0,156 → 0,034 / 0,081 ; tout droit, départs, demi-tour sur place et virages inchangés au millième.
+
+**Départ sprint, mains (seule hausse).** Avec les maintiens tirés des promeneurs, 6,4 → 9,0 cm à 120 Hz sur ce banc (départ 3 s après un arrêt : l'arrêt se pose 0,3 s plus tard, le maintien en main à cet instant n'est plus le même) ; en appui simple (`sobre`, le cas du joueur) 7,9 → 5,2 cm. Pas cherché plus loin ; plafond de `marche.mjs` 9,5 cm, non rejoué (B260).
+
+**Page** 2 851 895 → 2 853 562 octets (+1 667), aucun maillage, matériau ni appel de dessin. **Coût par image** non mesuré : par personne, quelques opérations de plus dans `cap.ts`, et une remise à plat du pied seulement pendant un freinage ; aucune allocation par image (lu, pas mesuré).
+
+**Vu** (un passage de `test/t50.mjs`, 15 s, puce du Mac) : à l'arrêt du sprint les jambes restent ouvertes, le pied arrière revient se poser, puis debout ; le demi-tour sur place tourne en 0,4 s au lieu de sauter à 90° à la première image. À la caméra de jeu, en images fixes, la différence est faible : c'est un à-coup en mouvement.
+
+**Non fait, non vérifié :** aucune étape navigateur (`marche`, `anim`, `postures`, `calin`, `t5`, `batte`, `punch`, `kick`) ; `anim.mjs` modifié d'une ligne (monde au cap rendu, `J[66]`) sans être rejoué ; les corps du paquet (le banc pose les dix profils) ; un iPhone ; le demi-tour du jeu réel, où la vitesse passe par zéro (le banc garde 1,4 m/s, comme `marche.mjs`).
+
+### T99, second passage après revue (23 déc., sur 7d6707ca)
+
+Chiffres du banc `joueur` (le joueur mené par le manche, `shared/walker.ts`, cap interpolé comme `jeu/rendu.ts`), `main` 37f775bd → 7d6707ca → ce passage. Tableau complet : sortie de `T99_MESURE=1 npx vitest run test/arrets.test.ts`.
+
+1. **Batte hors des mains.** `jeu/batte.ts` l'orientait au cap de la simulation ; elle prend `people.cap(i)`, le cap du corps dessiné (écart 0). Le coup de batte passe au régime « geste » de `cap.ts` : cap posé de 1 rad, retard au contact 0,000 → 0,003 → 0,000 rad ; de 2,5 rad, 0,000 → 0,233 → 0,000 ; à 0,05 s le corps est encore à 0,17 et 1,65 rad (il tourne à 20 rad/s) et la batte tourne avec lui. Mains, cap posé de 2,5 rad : 0,598 → 0,409 → 0,326 m par image à 60 Hz (0,326 : le coup lui-même).
+2. **Prise de la batte.** Remise comme sur `main` (12/s) : écart au coup batte déjà tenue 0,328 → 0,712 → 0,328 m à 0,10 s, 0,194 → 0,540 → 0,194 à 0,15 s. Lâcher en 0,18 s quand un coup la fait lâcher : croisé juste après un coup de batte, écart au contact 0,065 → 0,166 → 0,010 m.
+3. **Geste lancé pendant le retard.** Régime « geste » : 20 rad/s, atteint en 0,03 s, retard rattrapé à 60/s. Coup de poing 0,25 s après un demi-tour au sprint, mains par image : 60 Hz 0,182 → 0,590 → 0,209 m (même coup à l'arrêt 0,169) ; 120 Hz 0,100 → 0,600 → 0,112 (0,097) ; retard au contact 0,000 rad. `calin.ts` place le partenaire dans le repère du corps dessiné (`c.rh`).
+4. **Retard sur le manche.** Vitesse de rotation libre 14 rad/s au pas, 18 en course (10 partout au premier passage), montée en 0,04 s. Demi-tour fini (corps à moins de 0,1 rad du nouveau cap) : marche 0,267 → 0,400 → 0,300 s ; sprint 0,400 → 0,533 → 0,400 s. Prix, plus grand déplacement par image à 120 Hz : marche mains 0,097 → 0,043 → 0,056, pieds 0,085 → 0,030 → 0,039 ; sprint mains 0,141 → 0,067 → 0,081, pieds 0,184 → 0,058 → 0,063 ; à 60 Hz sprint mains 0,278 → 0,125 → 0,147, pieds 0,238 → 0,115 → 0,128. À 18 rad/s partout la marche finissait à 0,267 s, mais le demi-tour à vitesse constante du banc glissait plus (0,067 m/s contre 0,056 ; `main` 0,079). Manche inversé toutes les 0,25 s : retard moyen 0,75 rad à la marche (0,95 au premier passage), 0,30 au sprint (0,44) ; à la marche le corps n'achève aucun de ces demi-tours.
+5. **Banc.** `marcheur` interpole le cap entre deux pas comme le jeu (`brut` : comme `marche.mjs`). Demi-tour à vitesse constante, 120 Hz, `main` → ce passage : mains 0,118 → 0,055, pieds 0,135 → 0,090 (sans interpolation `main` donnait 0,231 et 0,268, le double de ce que voit le joueur) ; glissement 0,079 → 0,056 m/s. Les autres chiffres du premier tableau ne changent pas.
+
+Page 2 853 891 octets (+1 996 sur `main`). 15 des 19 tests échouent sur `main`, 5 sur 7d6707ca (gestes, revues 1 à 4). **Vu** (une bande de 9 images, sonde du bac à sable, puce du Mac) : dos à la voiture, le joueur se retourne en 0,13 s, arme, et la batte touche le capot à 0,24 s, dans les mains tout du long. **Non vérifié :** aucune étape navigateur (B259) ; autres joueurs et promeneurs tenant une batte ; iPhone.
 ## T60 — banc de mesure guidé (23 déc., builder-gameplay, branche `t60-banc`)
 
 `jeu/banc.ts` (branchement) et `jeu/banc-parcours.ts` (cinq vues et statistiques, sans rendu) ; règles dans `docs/domaines/performance.md`. Branché sans toucher à `boucle.ts`, `crochets.ts`, `monde.ts`, `hud.ts` ni aux actions (branches en parallèle) : le pas à chaque image vient de `noterImage` (`rapport.ts`), la caméra de `imposerVue` (`rendu.ts`), le chargement d'un `import` dans `main.ts`. Finesse tenue fixe pendant la mesure, pour que les vues et les passes se comparent ; la finesse de chaque vue est écrite.
@@ -3318,3 +3365,34 @@ Non fait : aucune suite de rendu (`demarrage` à recommander : panneau du rappor
 ### T60 — après relecture (23 déc.)
 
 La finesse était figée 3 s après le départ, avant que le garde-fou se soit posé, et une vue sous 60 i/s s'écrivait « 60 i/s » (la médiane). Corrigé : attente sans changement de finesse, d'ombre, de foule ni de paquet (8 s, 4 s à la finesse la plus fine, 45 s au plus) et de la fin réelle des paquets (`hdFini`, nouveau dans `hd.ts`) ; seule la moyenne s'écrit en i/s ; installation en durée et en images ; son déverrouillé depuis l'écran d'accueil ; « Nuit » au lieu du nom de la fête ; `banc-course.test.ts` (chaque règle retirée fait échouer un essai, vérifié). Sonde de revue (puce du Mac, 844 × 390, dpr 2), avant → après : paquets servis, modèles espacés de 4,5 s : 3, 4 puis 5 modèles pendant les vues → 5 modèles et ciel photo avant la première (55,8 s en tout) ; 2 images sur 5 bloquées 45 ms : « 60 i/s », finesse figée à x1,875 → 37 à 38 i/s en moyenne à x0,750 (66,5 s) ; départ à x0,75 : cinq vues à x1,500 → x2,000 (40,6 s). Page : 2 858 065 octets (+6 170 sur la base 37f775bd).
+## T92 — toile de fond du concert (23 déc., branche `t92-fond-de-scene` depuis 1a11be4, `origin/main` 309f345 fusionné, builder-visual)
+
+Constat (second regard sur l'image, vues 9, 10 et 13b) : le fond de la scène était une boîte bleu nuit de 9 × 3,8 m sous un portique de 6,2 m dont le tiers haut encadrait le ciel ; la nuit, un trou noir.
+
+Fait :
+- `client/src/concert-fond.ts` (`toileDeFond`) : une affiche originale en 644 triangles à couleurs de sommets, neuf couches écartées de 8 mm (rayons, halo, disque, toits, obélisque, trois vagues, ourlet). Seize rayons découpés en anneaux (0, 1,2, 2,4, 3,8 m) pour le dégradé de l'ambre au prune ; les angles des quatre coins de la toile coupent le rayon qui les contient (bord droit, couverture exacte). Aucune texture, aucun texte, aucune marque. Composition décentrée (soleil à u = 5,75 m, obélisque à u = 2,35 m) : la chanteuse, au milieu, ne cache ni l'un ni l'autre.
+- `concert.ts` : la toile passe à 9 × 5,5 m (jusque sous les projecteurs), dos en molleton noir, tube alu en tête et en pied ; lentilles des huit projecteurs et bande de pied dans la classe de la toile.
+- `ornements.ts` : classe `MAT.ecran` (alpha 3) de `vcMetal` : mate (rugosité 0,92), émet sa couleur × l'uniforme partagé `ECRAN` (0,3 le jour, 1,3 la nuit). Une comparaison de plus par pixel, même programme. `decor/nuit.ts` : `basculerNuit` pose `ECRAN`.
+- Fusion de `origin/main` (festival de nuit T64c) : rien du festival n'est construit à la scène (pièce la plus proche, la pieuvre, à 35 m à l'ouest) ; un conflit dans la table de `CLAUDE.md`, et la fusion par union de `PLAN.md` avait doublé les lignes T91 à T93 (refait depuis celui de main ; `PLAN.md` est à 9 octets de son plafond de 50 000).
+
+Mesures (captures 667 × 297, rapport 2, SwiftShader, paquets chargés, script à moi dans le dossier de session) :
+- Premier rang, zone de la toile : canal le plus clair 225 / 255 le jour (disque 203, 178, 123), 230 la nuit (disque 224, 162, 96) ; aucun pixel à 250 ou plus. Premier essai à `ECRAN` 1,5 la nuit : 239, ramené à 1,3.
+- Page : +3 531 octets (2 792 667 → 2 796 198, sur 1a11be4). Triangles : +644 pour l'affiche, plus deux tubes et une boîte. Appels de dessin : aucun par construction (géométrie fusionnée) ; non isolé dans les captures, la scène vivante variant d'une prise à l'autre (88 à 91 appels à 60 m).
+- `concert-fond.test.ts` (vitest, 5 tests) ; quatre mutants tués : faces retournées, coins non coupés, niveau de nuit égal au jour, disque blanc.
+
+Non fait, non vérifié :
+- Temps d'image non mesuré et aucune suite de rendu lancée (règle du propriétaire du 23 déc.) : `concert`, `nuit`, `chaud`, `demarrage`, `regression` restent à passer à la fusion (`concert.mjs` a un budget de triangles ; `nuit.mjs` vérifie le retour au jour identique, donc la remise de `ECRAN`).
+- Aucun mouvement (B227) : l'image est de la géométrie fusionnée ; une pulsation de l'éclat avec la musique, la nuit, tiendrait en une écriture d'uniforme par image dans le rappel de nuit, écartée ici faute de pouvoir lancer `nuit.mjs`.
+- L'ombre au sol cuite de la scène n'a pas été refaite pour la toile plus haute (B228 ; `decor/sol-texture.ts` est en chantier dans T91).
+- La toile luit la nuit mais n'éclaire rien : la chanteuse et les premiers rangs restent en silhouette devant elle. Vue de derrière la scène : un molleton noir uni. Aspect : aplats d'affiche nets, sans trame de tissu ni plis.
+- Jamais vu sur un iPhone.
+
+## T92 — corrections de la revue (23 déc., même branche, `origin/main` ad7dd3b fusionné)
+
+1. Piédestal de l'obélisque : la moitié sombre recouvrait la moitié éclairée dans la même couche (deux faces dans le même plan) ; les deux moitiés sont jointives. Le test rastérise chaque couche sur une grille de 1 cm et refuse tout point couvert deux fois (le défaut remis le fait échouer).
+2. Molleton visible à 190 m : sa face avant était à 4 mm de l'affiche. Il recule à 4 cm ; l'écart entre couches passe de 8 à 14 mm (`TOILE.pas`). Calcul : 24 bits de profondeur, plan proche à 0,5 m, deux surfaces se confondent sous d² / (0,5 × 2²⁴), soit 4,3 mm à 190 m (ce que la revue a vu), 11 mm à 305 m, point de la place le plus éloigné de la scène. Le commentaire « jusqu'à 250 m » n'était pas mesuré ; il donne maintenant ce calcul. Regardé en émulation à 190 m et à 253 m (toile agrandie 6 fois sur la planche) : net. La précision du tampon d'un iPhone n'est pas vérifiée.
+3. Composition : seize rayons réguliers autour d'un disque décentré rappelaient un pavillon de guerre. Plus aucun rayon : la lueur du soleil est faite de cinq bandes concentriques (ambre, orange, corail, rose, prune), 64 tranches, les coins de la toile coupant la tranche qui les contient. 902 triangles (644 avant).
+4. Le test lit l'exposition du jour dans `jeu/monde.ts` et `NUIT.expo` dans `decor/nuit.ts` au lieu de 1,08 × 0,42 en dur.
+5. Lumière chaude sur la chanteuse la nuit : non faite. Le rendu des personnages n'a ni lumière ni teinte par personne ; il faudrait toucher à ses matériaux (autre domaine, programme possible en plus).
+
+Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toile 205 / 255 le jour (disque 203, 178, 123), 238 la nuit (disque 225, 160, 93), aucun pixel à 250 ou plus. Page : +3 320 octets (2 821 756 → 2 825 076, même arbre avec les trois fichiers de main). Cinq mutants tués : piédestal recouvert, coins non coupés, couches de 8 mm, exposition de nuit doublée, faces retournées. Toujours non lancés : temps d'image et suites de rendu.
