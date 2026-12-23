@@ -1,8 +1,13 @@
 // T123 : détails de la place réelle (lot du backlog). B139 : lanternon de l'horloge sur le comble de l'Hôtel de la Marine.
+// B25 : armoire de l'enclos de l'obélisque, mâts des projecteurs LED, barrières Vauban rangées (solides, hors des passages).
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { OSM_REF } from '@shared/map-data';
 import { LANTERNON, lanternonGeo } from '../src/decor/lanternon';
+import { ARMOIRE, armoireParts, matLedParts, pileEmprise, pileVaubanParts } from '../src/decor/details';
+import { colored } from '../src/decor/outils';
+import { HERAS_HALF, HERAS_LINES, LANES, laneDist, MATS_LED, PED_ZONES, PILE, pileEp, SOLIDS, STATICS, surfaceAt, VAUBAN_PILES, WORLD } from '@shared/world';
+import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 
 /** Sommets d'une géométrie à couleurs de sommets dont la couleur passe le filtre : [x, y, z][]. */
 function sommets(g: THREE.BufferGeometry, f: (r: number, v: number, b: number) => boolean): number[][] {
@@ -57,5 +62,85 @@ describe('lanternon de l\'horloge de la Marine (T123, B139)', () => {
   it('budget : moins de 500 triangles', () => {
     expect(g.attributes.position.count / 3).toBeLessThanOrEqual(500);
     console.log('lanternon', g.attributes.position.count / 3, 'triangles, hauteur', bb.max.y.toFixed(2));
+  });
+});
+
+const DT = 1 / 60;
+const dansZone = (x: number, y: number, m: number) => PED_ZONES.some(([x0, x1, y0, y1]) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m);
+/** Marche tout droit `n` pas depuis (x, y) dans la direction (mx, my) ; rend la position finale et la plus petite distance au point (cx, cy). */
+function marche(x: number, y: number, mx: number, my: number, n: number, cx: number, cy: number) {
+  const w = makeWalker(x, y, Math.atan2(my, mx)); let dmin = 1e9;
+  for (let i = 0; i < n; i++) { stepWalker(w, mx, my, DEFAULT_WALKER, [], DT); dmin = Math.min(dmin, Math.hypot(w.x - cx, w.y - cy)); }
+  return { x: w.x, y: w.y, dmin };
+}
+
+describe('détails de la place réelle (T123, B25)', () => {
+  it('ajoutés en dernier dans STATICS : cinq mâts puis deux piles, rien d\'autre n\'est décalé', () => {
+    expect(MATS_LED.length).toBe(5); expect(VAUBAN_PILES.length).toBe(2);
+    expect(STATICS.slice(-7).map(s => s.tag)).toEqual(['mat', 'mat', 'mat', 'mat', 'mat', 'pile', 'pile']);
+    expect(STATICS.filter(s => s.tag === 'mat' || s.tag === 'pile').length).toBe(7);
+    expect(SOLIDS.filter(s => s.tag === 'mat').every(s => s.z === 8.2)).toBe(true);
+    expect(SOLIDS.filter(s => s.tag === 'pile').every(s => s.z === 1.15)).toBe(true);
+  });
+  it('mâts : aux trémies du tunnel, hors chaussée, loin des files et des zones de promenade', () => {
+    const voulu = [[-103.6, -118], [-103.6, -127], [-103.6, -136], [-22, -150], [24, -150]];
+    MATS_LED.forEach((f, i) => {
+      expect(Math.hypot(f.x - voulu[i][0], f.y - voulu[i][1])).toBeLessThanOrEqual(0.5);
+      expect(surfaceAt(f.x, f.y)).not.toBe('road');
+      expect(Math.min(...LANES.map(l => laneDist(l, f.x, f.y)))).toBeGreaterThan(3);
+      expect(dansZone(f.x, f.y, 1)).toBe(false);
+      expect(Math.abs(f.x)).toBeLessThan(WORLD.halfW - 0.12); expect(Math.abs(f.y)).toBeLessThan(WORLD.halfH - 0.12);
+    });
+    // aucun dans l'axe de l'obélisque vers le pont (la vue du palais de l'autre rive reste dégagée)
+    for (const f of MATS_LED) expect(Math.abs(f.x)).toBeGreaterThan(15);
+  });
+  it('un marcheur bute sur un mât (témoin 4 m plus loin : il passe)', () => {
+    const f = MATS_LED[0], face = marche(f.x + 3.5, f.y, -1, 0, 120, f.x, f.y), temoin = marche(f.x + 3.5, f.y - 4, -1, 0, 120, f.x, f.y - 4);
+    expect(face.dmin).toBeGreaterThanOrEqual(0.12 + WALKER_R - 0.02);
+    expect(temoin.dmin).toBeLessThan(0.1);
+  });
+  it('piles de barrières : contre la clôture des Tuileries, dans leur boîte de collision, hors des passages', () => {
+    const cloture = HERAS_LINES[0][0] - HERAS_HALF, zone15 = PED_ZONES[15];
+    for (const [x, y, n] of VAUBAN_PILES) {
+      const [dl, de] = pileEmprise(n), ep = pileEp(n);
+      // le maillage tient dans la boîte solide, à 10 cm près (le long de y : longueur ; selon x : épaisseur)
+      expect(dl).toBeLessThanOrEqual(PILE.long); expect(de).toBeLessThanOrEqual(ep);
+      expect(dl).toBeGreaterThan(PILE.long - 0.1); expect(de).toBeGreaterThan(ep - 0.1);
+      // adossée à la clôture sans la traverser : moins de 10 cm de jour, aucun marcheur ne s'y glisse
+      expect(cloture - (x + ep)).toBeGreaterThanOrEqual(0); expect(cloture - (x + ep)).toBeLessThan(0.1);
+      // sur le trottoir est, loin des files ; au moins 3,5 m libres entre la zone de promenade 15 et la pile
+      for (const dy of [-PILE.long, 0, PILE.long]) expect(surfaceAt(x - ep, y + dy)).not.toBe('road');
+      expect(Math.min(...LANES.map(l => laneDist(l, x, y)))).toBeGreaterThan(6);
+      expect(dansZone(x, y, PILE.long + 1)).toBe(false);
+      expect(x - ep - zone15[1]).toBeGreaterThan(3.5);
+      // ne recouvre aucun autre solide (la clôture est tangente)
+      for (const s of STATICS) { if (s.tag === 'pile') continue;
+        const hw = s.kind === 'circle' ? s.r : s.hw, hh = s.kind === 'circle' ? s.r : s.hh;
+        expect(Math.abs(s.x - x) >= hw + ep || Math.abs(s.y - y) >= hh + PILE.long, `${s.tag} (${s.x}, ${s.y})`).toBe(true); }
+    }
+  });
+  it('un marcheur bute sur la face de la pile (témoin sans pile : il va jusqu\'à la clôture)', () => {
+    const [x, y, n] = VAUBAN_PILES[0], cloture = HERAS_LINES[0][0] - HERAS_HALF;
+    const face = marche(x - 5, y, 1, 0, 180, x, y), temoin = marche(x - 5, y + 6, 1, 0, 180, x, y + 6);
+    expect(face.x).toBeCloseTo(x - pileEp(n) - WALKER_R, 1);
+    expect(temoin.x).toBeCloseTo(cloture - WALKER_R, 1);
+    expect(temoin.x - face.x).toBeGreaterThan(0.9);
+  });
+  it('armoire de l\'obélisque : sur la plateforme haute, entre le piédestal et le bord, dans le solide de l\'obélisque', () => {
+    const g = colored(armoireParts()); g.computeBoundingBox(); const b = g.boundingBox!, ob = STATICS[0];
+    expect(ob.tag).toBe('obelisk');
+    // posée sur la plateforme : 1 m au-dessus de la chaussée, soit 0,9 m au-dessus de la dalle du terre-plein (0,1 m) où `pose` la place
+    expect(b.min.y).toBeCloseTo(0.9, 6); expect(b.max.y - b.min.y).toBeGreaterThan(1.2); expect(b.max.y - b.min.y).toBeLessThan(1.4);
+    const dx = b.max.x, dz = b.max.z;
+    // plateforme haute de 8 m de côté, piédestal de 4,1 m (monuments.ts)
+    expect(ARMOIRE[0] + dx).toBeLessThan(4.0); expect(ARMOIRE[1] + dz).toBeLessThan(4.0);
+    expect(ARMOIRE[1] - dz).toBeGreaterThan(2.05 + 0.5);
+    if (ob.kind === 'box') { expect(ARMOIRE[0] + dx).toBeLessThan(ob.hw); expect(ARMOIRE[1] + dz).toBeLessThan(ob.hh); }
+  });
+  it('budget : triangles ajoutés au maillage du mobilier fixe', () => {
+    const tri = (p: ReturnType<typeof armoireParts>) => colored(p).attributes.position.count / 3;
+    const total = tri(armoireParts()) + MATS_LED.length * tri(matLedParts()) + VAUBAN_PILES.reduce((a, [, , n]) => a + tri(pileVaubanParts(n)), 0);
+    console.log('B25 triangles : armoire', tri(armoireParts()), 'mât', tri(matLedParts()), 'piles', VAUBAN_PILES.map(([, , n]) => tri(pileVaubanParts(n))).join(' + '), 'total', total);
+    expect(total).toBeLessThanOrEqual(2200);
   });
 });
