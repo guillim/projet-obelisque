@@ -63,9 +63,12 @@ async function hugMetrics(a, c) {
   const feet = Math.min(...[Ja, Jc].flatMap(J => [J[B.foot_l][1], J[B.foot_r][1]]));
   return { dedans: +Math.min(ca.dedans, cc.dedans).toFixed(3), behind, hands, heads: +heads.toFixed(3), arms: +arms.toFixed(3), feet: +feet.toFixed(3), dessus: Math.max(ca.coude[0], cc.coude[0]), dessous: Math.max(ca.coude[1], cc.coude[1]) };
 }
-if (VUES.includes('calin')) for (const [a, c, lab] of [[-2, 12, 'moi'], [13, 14, 'pp']]) {
-  await p.evaluate(([a, c]) => { const g = window.__game; window.__reset(); if (a !== -2) window.__put(-2, -30, -58, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); g.step(1); g.render(); g.step(1);
-    if (a === -2) g.hug(); else g.npcAct(a, g.A_HUG, c); }, [a, c]);
+// Le corps du joueur est tiré au hasard à chaque chargement (monde.ts) : le test passait ou échouait selon ce tirage (5 profils sur 10 échouaient
+// avant la correction du 23 déc.). Il est donc fixé ici aux pires profils mesurés sur cette page-là : 7 (même taille que le promeneur, bras du
+// dessus à 136°), 8 (plus grand : bras du dessous du promeneur à 150°) et, image par image, 3 (poignet qui sautait de 0,117 m au câlin rendu).
+if (VUES.includes('calin')) for (const [a, c, lab, pf] of [[-2, 12, 'moi', 7], [-2, 12, 'moi-grand', 8], [13, 14, 'pp', 8]]) {
+  await p.evaluate(([a, c, pf]) => { const g = window.__game; g.setProfile(pf); window.__reset(); if (a !== -2) window.__put(-2, -30, -58, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); g.step(1); g.render(); g.step(1);
+    if (a === -2) g.hug(); else g.npcAct(a, g.A_HUG, c); }, [a, c, pf]);
   // le promeneur part vers l'autre : on attend le début du geste
   await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 240 && g.posing.size === 0; i++) window.__run(1); });
   const seen = [];
@@ -85,6 +88,7 @@ if (VUES.includes('calin')) for (const [a, c, lab] of [[-2, 12, 'moi'], [13, 14,
 
 // Câlin image par image (revue T5) : entrée, sortie, et câlin rendu par le promeneur pendant le geste du joueur. Deux rendus par pas (120 Hz) ;
 // coudes et poignets relevés par rapport au bassin (repère du corps) : aucun ne doit sauter de plus de 0,105 m d'une image à l'autre (base 5afa062 : ≤ 0,105).
+if (VUES.includes('calin')) await p.evaluate(() => window.__game.setProfile(3));
 if (VUES.includes('calin')) for (const [lab, a, c, start, back] of [['moi → promeneur', -2, 12, 'hug', -1], ['promeneur → promeneur', 13, 14, 'npc', -1], ['moi → promeneur, câlin rendu à 0,33 s', -2, 12, 'hug', 20]]) {
   const r = await p.evaluate(([a, c, start, back]) => { const g = window.__game; window.__reset(); window.__put(-2, -30, -58, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); window.__run(30);
     if (start === 'hug') g.hug(); else g.npcAct(a, g.A_HUG, c);

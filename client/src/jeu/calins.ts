@@ -36,7 +36,7 @@ export const hugged = new Map<number, number>();            // identifiant → f
 export const posing = new Map<number, number>();            // identifiant → fin du geste de câlin
 // Câlin face à face (T33b, shared/hug.ts) : partenaire du couple en cours (les deux sens), qui a pris l'initiative, but figé de chaque corps que ce
 // téléphone déplace, et secondes de simulation écoulées (le rapprochement ne dépend pas de l'horloge)
-export const hugPair = new Map<number, number>(), hugLead = new Set<number>(), hugGoals = new Map<number, HugGoal>(), hugT = new Map<number, number>(), hugRelay = new Set<number>();   // hugRelay : promeneurs d'un autre téléphone
+export const hugPair = new Map<number, number>(), hugLead = new Set<number>(), hugGoals = new Map<number, HugGoal>(), hugT = new Map<number, number>(), hugDebut = new Map<number, number>(), hugRelay = new Set<number>();   // hugRelay : promeneurs d'un autre téléphone
 export let hugCd = 0, lullFrom = '';
 export const SPEC_HUG = -7777;                              // nearPlayer : le plus proche est un spectateur du concert (nearSpec)
 // Identifiants de câlin : joueurs (net.id), promeneur i (PEDK(i))
@@ -46,10 +46,17 @@ export function onHug(from: number, to: number, m?: { x: number; y: number; x2: 
   if (to === net.id && abri) return;
   { const k = keyOfHug(to); if (k !== NOBODY && aloft(bodyOf(k).fly)) return; }           // en l'air au ballon : personne ne vous câline (T25)
   if (from === net.id) hugWith.set(to, nowMs); else if (to === net.id) hugWith.set(from, nowMs);
+  // Câlin rendu pendant le geste (T5) : les deux s'étreignent déjà. Le geste dure plus longtemps, mais la place, l'axe et l'âge du rapprochement
+  // restent ceux du premier câlin : repartir de zéro reprenait le pas de côté depuis la place déjà décalée et défaisait le cap de l'étreinte
+  // (hugSkew), si bien que les deux corps pivotaient de 16° en deux images et qu'un poignet sautait de 0,117 m au plus (mesuré, t5).
+  const rendu = hugPair.get(from) === to && hugPair.get(to) === from && (posing.get(from) ?? 0) > nowMs && (posing.get(to) ?? 0) > nowMs;
   hugged.set(to, nowMs + HUG_MS); posing.set(from, nowMs + HUG_GESTURE_S * 1000); posing.set(to, nowMs + HUG_GESTURE_S * 1000);
-  hugPair.set(from, to); hugPair.set(to, from); hugLead.add(from); hugLead.delete(to); for (const id of [from, to]) { hugGoals.delete(id); hugT.set(id, 0); }
-  // entre joueurs : le but de mon joueur vient des positions jointes par le serveur, les mêmes pour l'autre téléphone (une place, un axe)
-  if (m && m.x2 !== undefined && (from === net.id || to === net.id)) hugGoals.set(net.id, hugGoalNet(m, from === net.id));
+  hugPair.set(from, to); hugPair.set(to, from); hugLead.add(from); hugLead.delete(to);
+  if (!rendu) {
+    for (const id of [from, to]) { hugGoals.delete(id); hugT.set(id, 0); hugDebut.set(id, nowMs); }
+    // entre joueurs : le but de mon joueur vient des positions jointes par le serveur, les mêmes pour l'autre téléphone (une place, un axe)
+    if (m && m.x2 !== undefined && (from === net.id || to === net.id)) hugGoals.set(net.id, hugGoalNet(m, from === net.id));
+  }
   const fk = keyOfHug(from), tk = keyOfHug(to);
   if (to === net.id) {
     lullFrom = pedOfHug(from) >= 0 ? 'un passant' : net.roster.get(from)?.name ?? 'un joueur'; releaseAll();
@@ -105,10 +112,10 @@ export function leadOf(k: number): Lead | null {
 net.onHug = onHug;
 // --- Câlin face à face (T33b) : rapprochement, cap et fin du geste, pour tout corps que ce téléphone déplace (moi, promeneur, ami) ---
 const hugWith = new Map<number, number>();           // partenaire de mon dernier câlin → début du geste (ms) : la séparation reste douce un moment
-export function endHug(id: number): void { for (const i of [id, hugPair.get(id) ?? id]) { posing.delete(i); hugPair.delete(i); hugLead.delete(i); hugGoals.delete(i); hugT.delete(i); } }
+export function endHug(id: number): void { for (const i of [id, hugPair.get(id) ?? id]) { posing.delete(i); hugPair.delete(i); hugLead.delete(i); hugGoals.delete(i); hugT.delete(i); hugDebut.delete(i); } }
 // Deux promeneurs relâchés (T76) : serrés à moins que ce qu'ils tolèrent entre eux, ils s'écartent en douceur avant de repartir (avec moi, c'est hugPush)
 const hugOut = new Map<number, { q: number; t: number }>();
-function sweepHugs(): void { for (const [id, until] of posing) if (until <= nowMs) { const q = hugPair.get(id); if (q !== undefined && q !== net.id && keyOfHug(id) >= 0 && !hugRelay.has(id)) hugOut.set(id, { q, t: 0 }); posing.delete(id); hugPair.delete(id); hugLead.delete(id); hugGoals.delete(id); hugT.delete(id); hugRelay.delete(id); } for (const [id, t0] of hugWith) if (nowMs - t0 > 6000) hugWith.delete(id); }
+function sweepHugs(): void { for (const [id, until] of posing) if (until <= nowMs) { const q = hugPair.get(id); if (q !== undefined && q !== net.id && keyOfHug(id) >= 0 && !hugRelay.has(id)) hugOut.set(id, { q, t: 0 }); posing.delete(id); hugPair.delete(id); hugLead.delete(id); hugGoals.delete(id); hugT.delete(id); hugDebut.delete(id); hugRelay.delete(id); } for (const [id, t0] of hugWith) if (nowMs - t0 > 6000) hugWith.delete(id); }
 // Séparation joueur / partenaire de câlin (T33b). Pendant le geste : plancher HUG_FLOOR (on peut être serrés, T76, pas dedans). Ensuite et pendant 6 s : l'écart
 // ne diminue jamais et ne grandit qu'à la vitesse de hugApart, qui part de zéro à la fin du geste (sinon le couple « saute » à 0,8 m, ou l'on traverse
 // l'autre en marchant sur lui). `d` : écart actuel (m) ; `r` : pas écoulés depuis la fin du geste. Frappé ou renversé en pleine étreinte (HUG_HIT_V) :
@@ -138,7 +145,7 @@ export function hugSlot(id: number): number {
 export function faceHug(id: number, h: number, x: number, y: number): number {
   const until = posing.get(id) ?? 0; if (until <= nowMs) return h;
   const p = hugPartnerPos(id); if (!p) return h;
-  const age = HUG_GESTURE_S - (until - nowMs) / 1000, k = Math.min(1, age / HUG_TURN_S);
+  const age = (nowMs - (hugDebut.get(id) ?? nowMs)) / 1000, k = Math.min(1, age / HUG_TURN_S);
   return lerpAngle(h, Math.atan2(p.y - y, p.x - x) + hugSkew(Math.hypot(p.x - x, p.y - y), age), k * k * (3 - 2 * k));
 }
 // Rien ne se traverse : promeneurs (ils cèdent) et autres joueurs (c'est moi qui suis repoussé), aussi quand je titube ou que je suis projeté (T33b : un coup en plein câlin ne fait plus traverser le partenaire)

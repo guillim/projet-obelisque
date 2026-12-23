@@ -191,6 +191,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B199 | East wall: block pattern still repeats, only softened (T84) |
 | B208 | Pale dotted outlines along leaf-card edges, by day and clearer at night (T88); suspected: canvas `alpha: true` with alpha to coverage, maybe also B185 and the white specks in curly hair |
 | B209 | A crown pruned around a lamp reads as a narrow cone; 9 lamps stay inside a crown (T88) |
+| B218 | Hug, start of the gesture: the over arm's elbow moves 0.123 then 0.124 m in two consecutive images while the wrist moves 0.06 (`t5`, third frame-by-frame scene, player profile 3: fails the 0.105 limit on every run now that the test fixes the player's body; not reproduced outside the full `t5` sequence, see PROGRESS "T5 — coudes du câlin"); branch `t5-coudes` must not be merged before |
+| B219 | The player's body is drawn at random at each load (`myProfile`, `monde.ts`): `t5` now fixes it with `setProfile`; the other steps that measure the player (`calin` first part, `anim`, `t44`…) were not checked for the same run-to-run variation |
 | B188 | Hug, people pack: the forearm sinks into the partner's clothes (up to 4.9 cm at the skin on pack bodies, T76; the over-arm bound is 140° there, see `client/test/etreinte-seuils.json`) |
 | B189 | Hug view `t5` failed once at 150° for an under arm with the same code (T76), cause unknown |
 | B179 | Un serveur qui répond à une demande de voiture après 1,5 s : la réponse est ignorée par le client, la voiture reste au nom du joueur (déjà sur main). |
