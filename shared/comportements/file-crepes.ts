@@ -110,7 +110,12 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
     q.open = calmPed(v) && !go[VENDOR] && inside;
     q.vout = inside ? 0 : q.vout + dt;
     if (calmPed(v) && !go[VENDOR]) {
-      if (inside && det.hypot(s.vx, s.vy) < 0.3) { let d = Math.PI - s.h; d = det.atan2(det.sin(d), det.cos(d)); s.h += d * Math.min(1, 4 * dt); }
+      // Service (T125, revue) : SERT_PRET s avant de tendre la crêpe et tant qu'il la tend, il ne flâne plus et se tourne vers le client au
+      // comptoir (un service sur quatre le trouvait à plus de 0,6 rad, le bras le long du camion) ; sinon, face au comptoir quand il ne bouge pas.
+      if (inside && etatService(q, SERT_PRET)) {
+        v.tx = s.x; v.ty = s.y; v.wait = Math.max(v.wait, 0.5);
+        let d = det.atan2(COUNTER.y - s.y, COUNTER.x - s.x) - s.h; d = det.atan2(det.sin(d), det.cos(d)); s.h += d * Math.min(1, 8 * dt);
+      } else if (inside && det.hypot(s.vx, s.vy) < 0.3) { let d = Math.PI - s.h; d = det.atan2(det.sin(d), det.cos(d)); s.h += d * Math.min(1, 4 * dt); }
       const atPost = s.x >= A[0] - 0.05 && s.x <= A[1] + 0.05 && s.y >= A[2] - 0.05 && s.y <= A[3] + 0.05;
       if (!inside && q.vout > V_LOST) { s.x = (A[0] + A[1]) / 2; s.y = (A[2] + A[3]) / 2; s.vx = s.vy = 0; v.tx = s.x; v.ty = s.y; q.vout = 0; }   // dernier recours
       else if (!atPost) {                                                          // dehors, ou rentré mais pas encore au comptoir : il y va à pied
@@ -208,10 +213,15 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
  *  rejoindre le comptoir) ; 2, il vient de la donner et garde le bras tendu SERT_APRES s, la main vide ; 0 sinon, et toujours quand
  *  il ne sert pas (renversé, bousculé, sorti du camion). */
 export const SERT_AVANT = 0.7, SERT_APRES = 0.35, SERT_ATTENTE = 4;
-export function serviceTendu(q: Crepes): 0 | 1 | 2 {
-  if (!q.open) return 0;
+/** Avant de tendre la crêpe, le vendeur s'arrête et se tourne vers le client (stepCrepes) : SERT_PRET s plus tôt. */
+export const SERT_PRET = 1.2;
+function etatService(q: Crepes, marge: number): 0 | 1 | 2 {
   if (q.clock - q.lastLeave < SERT_APRES) return 2;
   if (!q.line.length) return 0;
   const k = q.line[0], r = q.leave[k] - q.clock;
-  return q.arr[k] >= 0 && r < SERT_AVANT && r > -SERT_ATTENTE ? 1 : 0;
+  return q.arr[k] >= 0 && r < SERT_AVANT + marge && r > -SERT_ATTENTE ? 1 : 0;
+}
+export function serviceTendu(q: Crepes): 0 | 1 | 2 {
+  if (!q.open) return 0;
+  return etatService(q, 0);
 }
