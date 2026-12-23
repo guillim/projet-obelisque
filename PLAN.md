@@ -146,7 +146,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | ID | What | Status |
 |---|---|---|
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | later |
-| T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo. Needs H4. Script ready in `deploy/setup.sh`. Before deploying, `npm run check -- --only=multi` must pass on the deployed commit; failures accumulated while it was out of merges (T86) are fixed first | later |
+| T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo. Needs H4. Script ready in `deploy/setup.sh`. Before deploying, `npm run check -- --only=multi` must pass on the deployed commit; failures accumulated while it was out of merges (T86) are fixed first. Before building the deployed page, add its host name to `HOTES_JEU` (`client/src/net.ts`, T131), or SE CONNECTER stays greyed; `deploy/setup.sh` does not do it. | later |
 | T10 | Real-phone multiplayer test: hug, hit relay, shared props, tag between two iPhones. Needs T9 | later |
 | B204 | Server, already on main, to fix before any deployment: the 4-byte message `null` kills it (`server/index.ts`: `JSON.parse` succeeds, then `msg.t` throws). | later |
 | B205 | Server trusts too much (PR #11): `obst` (a driver at rest can wreck a distant free car), `coup` does not tie the hit point to the player's side, `batte` relays its gesture with no range check. | later |
