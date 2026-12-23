@@ -32,3 +32,31 @@ describe('B310 : foulée à l\'arrêt', () => {
     for (const r of repos) expect(['0.250000', '0.750000']).toContain(r);
   });
 });
+
+describe('B263 : cap dessiné', () => {
+  for (const hz of [120, 60]) for (const act of [8, 9]) it(`${hz} Hz : une prise au sol (${act === 8 ? 'auteur' : 'personne prise'}) lancée 0,25 s après un demi-tour au sprint ne fait plus pivoter le corps d'un bloc`, () => {
+    const d = 0.25, l = joueur(b, 0, 1, hz, 3.2, t => t < 2 ? { mx: 1 } : t < 2 + d ? { mx: -1 } : { mx: 0, gel: true }, t => t > 2 + d ? { act, actT: t - 2 - d, ax: 26, ay: 40, ah: Math.PI } : {});
+    const k = l.findIndex(x => x.t > 2 + d + 1e-6); let pas = 0; for (let j = k; j < l.length; j++) pas = Math.max(pas, Math.abs(tour(l[j].rh - l[j - 1].rh)));
+    // la scène a bien un retard au début de la prise (1,1 rad), sans quoi le test ne prouverait rien
+    expect(note(`B263 prise ${act} ${hz} retard avant`, retard(l[k - 1]))).toBeGreaterThan(0.8);
+    // 20 rad/s au plus (régime des gestes), sur l'image la plus longue du banc (1/hz + 2 ms) ; avant T124 : tout le retard en une image
+    expect(note(`B263 prise ${act} ${hz} plus grand pas du cap (rad)`, pas)).toBeLessThan(20 * (1 / hz + 0.002) * 1.02);
+    // rejoint quand la racine imposée prend tout le poids (0,12 s), et jusqu'à la fin
+    expect(note(`B263 prise ${act} ${hz} retard a 0,12 s`, Math.max(...l.filter(x => x.t >= 2 + d + 0.12).map(retard)))).toBeLessThan(0.02);
+  });
+  it('prise au sol lancée debout, sans retard : le cap dessiné est celui de la simulation à chaque image', () => {
+    const l = joueur(b, 0, 1, 120, 3.2, t => t < 2 ? { mx: 0 } : { mx: 0, gel: true }, t => t > 2 ? { act: 8, actT: t - 2, ax: 26, ay: 40, ah: 1 } : {});
+    expect(Math.max(...l.filter(x => x.t > 2).map(retard))).toBeLessThan(1e-9);
+  });
+  it('personne téléportée : face à son nouveau cap dès la première image ; déplacée de moins de 1,5 m, elle tourne comme avant', () => {
+    const { P, J } = b, arrive = (D: number) => { P.hide(0); P.look(0, 1, 0x808080); let t = 300, e0 = 0, n = 0;
+      for (let k = 0; k < 240; k++) { t += 1 / 120; const tp = k >= 120; P.probe(0); P.pose(0, { x: tp ? 5 + D : 5, y: 5, h: tp ? 2.5 : 0, phase: 0, speed: 0 }, t);
+        const e = Math.abs(tour(2.5 - J[CAP])); if (k === 120) e0 = e; if (tp && e > 0.01) n++; }
+      P.hide(0); return [e0, n / 120]; };
+    const loin = arrive(55), juste = arrive(1.7), pres = arrive(1.3), sur = arrive(0);
+    note('B263 teleporte 55 m, retard a la premiere image', loin[0]); note('B263 deplace de 1,3 m, duree du tour (s)', pres[1]);
+    expect(loin[0]).toBeLessThan(1e-6); expect(loin[1]).toBe(0); expect(juste[0]).toBeLessThan(1e-6);
+    // de part et d'autre du seuil (1,5 m) : en deçà, le même tour que sur place
+    expect(pres[0]).toBeGreaterThan(2); expect(pres[1]).toBe(sur[1]); expect(sur[1]).toBeGreaterThan(0.15);
+  });
+});
