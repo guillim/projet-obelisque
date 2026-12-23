@@ -49,6 +49,16 @@ export const shielded = (b: Ped) => b.tk > 0 || b.duo > 0 || b.safe > 0;
 // Peut recevoir un coup : debout (ni au sol ni en train de tomber) et pas protégé.
 // Au ballon, au-dessus de BAL_REACH_Z (1,2 m), hors de portée (T25)
 export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b) && b.fly.alt <= BAL_REACH_Z;
+// Au sol et à portée d'un coup vers le bas : allongé, ni en l'air ni dans une prise, ni protégé.
+export const auSol = (b: Ped) => b.down > 0 && b.tilt > 1 && b.z < 0.2 && !shielded(b);
+export const SOL_POUSSE = 0.28;          // m/s : une personne au sol qui reçoit un coup glisse à peine (sous 0,3 m/s, stepKnocked laisse courir le temps au sol) ; elle se relève au même moment, le coup ne compte dans aucune série
+export const SOL_LOCK = 0.7;             // s : l'attaquant est penché sur la cible
+export const SOL_HOLD = 0.68, SOL_HOLD_POING = 0.56;   // m : de l'attaquant au point visé (pied, poing)
+/** Point visé sur une personne allongée (tête vers −cap, pieds vers +cap) : le plus proche de l'attaquant entre le buste et les jambes, jamais la tête. */
+export function pointAuSol(b: { x: number; y: number; h: number }, ax: number, ay: number): { x: number; y: number } {
+  const c = det.cos(b.h), s = det.sin(b.h), k = Math.max(-0.35, Math.min(0.55, (ax - b.x) * c + (ay - b.y) * s)); return { x: b.x + c * k, y: b.y + s * k };
+}
+export function pousseAuSol(b: Ped, dx: number, dy: number): void { if (det.hypot(b.st.vx, b.st.vy) < SOL_POUSSE) { b.st.vx = dx * SOL_POUSSE; b.st.vy = dy * SOL_POUSSE; } }
 // Effet d'un coup reçu, quel que soit le corps : k 1 titube, 2 tombe ; (dx, dy) unitaire, de l'attaquant vers la cible.
 export function applyPunch(b: Ped, k: 1 | 2, dx: number, dy: number): void { if (k === 2) floorPed(b, dx, dy); else staggerPed(b, dx, dy); }
 // Un coup qui porte : compte la série de la cible (t en secondes) puis applique l'effet. Le serveur compte lui-même pour les joueurs et relaie k.

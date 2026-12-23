@@ -1,6 +1,6 @@
 // Débris des chocs entre voitures (T67) : éclats de verre et de plastique, lambeaux de tôle, baguette de pare-chocs, enjoliveur qui
 // roule, panneau qui s'envole. Deux maillages à réserve fixe (éclats : un triangle chacun, sans instances, car le rendu logiciel
-// des tests facture chaque instance : l'état de naissance est écrit pour ses trois sommets ; pièces : instanciées, quatre formes
+// des tests facture chaque instance : l'état de naissance est écrit pour ses trois sommets ; pièces : instanciées, six formes
 // dans une géométrie, chaque instance n'en garde qu'une), un seul programme, deux appels de dessin au plus et aucun au repos. Comme
 // explosion.ts, tout le mouvement (bonds amortis, roulement, chute en feuille morte, repos au sol) est calculé dans le vertex
 // shader à partir de l'état de naissance : le processeur n'écrit qu'à la naissance. Opaque, sans ombre ni lumière ajoutée.
@@ -17,7 +17,7 @@ const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, fr
 const K_AIR = 1.6, V_CHUTE = 2.6;                       // feuille morte : freinage de l'air (1/s), vitesse de chute (m/s)
 const K_ROULE = 0.55, V_BASCULE = 0.45, R_ROUE = 0.2;   // enjoliveur : ralentissement (1/s), vitesse où il se couche (m/s), rayon (m)
 const BONDS = 0, FEUILLE = 1, ROULE = 2;
-const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3;
+const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3, RETRO = 4, GOMME = 5;
 const FONDU = 1.5;                                      // s : disparition en fin de vie
 // Places gardées libres pour les deux prochains chocs (le plus gros jet : 200 éclats, 6 pièces). Une place en vie n'est jamais réécrite,
 // ce qui ferait disparaître d'un coup un débris posé : après chaque jet, les plus anciens débris qui occupent les places
@@ -28,6 +28,15 @@ export interface Debris {
   /** Débris d'un choc en (x, y), de normale (nx, ny), à la vitesse de rapprochement v ; (ux, uy) : vitesse moyenne des deux
    *  voitures, qui emporte les débris ; niveau : 1 léger, 2 moyen, 3 épave ; teintes : couleurs des deux voitures. */
   jet(x: number, y: number, nx: number, ny: number, ux: number, uy: number, v: number, niveau: number, teintes: readonly number[], now: number): void;
+  /** Une vitre qui éclate en (x, y), à la hauteur z au-dessus du sol : gerbe de petits cubes de verre vers (nx, ny), et une pluie qui
+   *  tombe au pied de la voiture ; l : largeur de la vitre (m) ; (ux, uy) : vitesse de la voiture. */
+  verre(x: number, y: number, z: number, nx: number, ny: number, l: number, ux: number, uy: number, n: number, now: number): void;
+  /** Coup sur la tôle : écailles de peinture et bouts de plastique. */
+  ecailles(x: number, y: number, z: number, nx: number, ny: number, ux: number, uy: number, teinte: number, n: number, now: number): void;
+  /** Rétroviseur arraché, qui rebondit au sol. */
+  retro(x: number, y: number, z: number, nx: number, ny: number, ux: number, uy: number, teinte: number, now: number): void;
+  /** Pneu qui éclate : lanières et miettes de gomme. */
+  pneu(x: number, y: number, nx: number, ny: number, ux: number, uy: number, now: number): void;
   update(now: number): void;
   /** Pour les tests : débris en vie, maillages dessinés, points de repos des débris en vie [x, y, secondes qu'il leur reste] ;
    *  débris non lancés faute de place libre, débris congédiés avant leur terme pour faire de la place ; durée du fondu (s). */
@@ -148,6 +157,14 @@ void main() {
   pieces.push([-0.36, 0, -0.26, 0.02, 0, -0.24, 0, 0, 0.25, PANNEAU, 0.3, 1], [-0.36, 0, -0.26, 0, 0, 0.25, -0.33, 0, 0.22, PANNEAU, 0.3, 1],
     [0.02, 0, -0.24, 0.36, 0.07, -0.2, 0.34, 0.08, 0.24, PANNEAU, 0.3, 1], [0.02, 0, -0.24, 0.34, 0.08, 0.24, 0, 0, 0.25, PANNEAU, 0.3, 1]);
   pieces.push([-0.16, 0, -0.1, 0.14, 0, -0.12, 0.18, 0.03, 0.06, LAMBEAU, 0.3, 1], [-0.16, 0, -0.1, 0.18, 0.03, 0.06, -0.05, 0.02, 0.11, LAMBEAU, 0.3, 1], [-0.16, 0, -0.1, -0.05, 0.02, 0.11, -0.2, 0, 0.02, LAMBEAU, 0.3, 1]);
+  // rétroviseur : coque peinte à facettes, glace sombre d'un côté, moignon de pied
+  { const a = [-0.05, 0, -0.1], b = [-0.05, 0, 0.1], c = [-0.045, 0.1, 0.085], d = [-0.045, 0.1, -0.085], f = [0.075, 0.05, 0.05], g = [0.075, 0.05, -0.05];
+    const t = (p: number[], q: number[], r: number[], gris: number, peint: number) => pieces.push([...p, ...q, ...r, RETRO, gris, peint]);
+    t(a, b, c, 0.1, 0); t(a, c, d, 0.1, 0); t(b, f, c, 0.3, 1); t(a, d, g, 0.3, 1); t(d, c, f, 0.3, 1); t(d, f, g, 0.3, 1); t(a, g, b, 0.3, 1); t(b, g, f, 0.3, 1);
+    t([0, 0.02, -0.07], [0.03, 0.05, -0.17], [-0.02, 0.05, -0.16], 0.03, 0); }
+  // lanière de gomme enroulée sur elle-même
+  for (let k = 0; k < 4; k++) { const P = (i: number, z: number) => [-0.2 + 0.1 * i, 0.012 + 0.03 * (i - 2) ** 2 * (i > 2 ? 1 : 0.55), z + 0.012 * i]; const a = P(k, -0.05), b = P(k + 1, -0.045), c = P(k + 1, 0.05), d = P(k, 0.045);
+    pieces.push([...a, ...b, ...c, GOMME, 0.022, 0], [...a, ...c, ...d, GOMME, 0.03, 0]); }
   const E = geometrie([[-0.5, 0, -0.35, 0.55, 0, -0.2, 0.05, 0, 0.5, 0, 1, 1]], N_ECLATS, false), Gr = geometrie(pieces, N_GROS, true);
   const mE = new THREE.Mesh(E.g, mat), mG = new THREE.Mesh(Gr.g, mat);
   mE.name = 'debris-eclats'; mG.name = 'debris-pieces';
@@ -226,6 +243,33 @@ void main() {
       if (niveau === 3 || a > 0.15) { dir((R() - 0.5) * 1.2, 2 + R() * 2.5, w); peint(); emet(lg, now, BAGUETTE, BONDS, x, y, 0.45, w.vx, w.vy, 2 + R() * 2, 0.9 + R() * 0.3, col.r, col.g, col.b, 0.05, 0.2); }
       if (niveau === 3 || a > 0.25) { dir((R() - 0.5) * 1.0, Math.min(9, 3 + R() * 3 + 0.15 * v), w); emet(lg, now, ENJOLIVEUR, ROULE, x, y, 0, w.vx, w.vy, 0, 1, 0, 0, 0, 0.02, 0); }
       if (niveau === 3 || a > 0.6) { dir((R() - 0.5) * 1.4, 1.5 + R() * 2.5, w); peint(); emet(lg, now, PANNEAU, FEUILLE, x, y, 0.9, w.vx, w.vy, niveau === 3 ? 9 + R() * 2.5 : 6 + R() * 1.5, 0.7 + R() * 0.3, col.r, col.g, col.b, 0.02, 0); }
+      place(le, now); place(lg, now);
+    },
+    verre(x, y, z, nx, ny, l, ux, uy, n, now) {
+      const [le] = lots, tx = -ny, ty = nx;
+      for (let i = 0; i < n; i++) {
+        // un tiers jaillit loin, le reste coule le long de la portière ; quelques éclats partent dans l'habitacle
+        const j = (R() - 0.5) * l, loin = i % 3 === 0, v = loin ? 1.5 + R() * 3.5 : 0.2 + R() * 1.1, s = (R() - 0.5) * (loin ? 2.4 : 0.8);
+        emet(le, now, 0, BONDS, x + tx * j, y + ty * j, z + (R() - 0.5) * 0.36, nx * v + tx * s + ux * 0.8, ny * v + ty * s + uy * 0.8, loin ? 0.6 + R() * 2.2 : R() * 0.7, 0.03 + R() * R() * 0.07, 0.7, 0.82, 0.8, 0.012, 1);
+      }
+      place(le, now);
+    },
+    ecailles(x, y, z, nx, ny, ux, uy, teinte, n, now) {
+      const [le] = lots;
+      for (let i = 0; i < n; i++) {
+        const v = 0.8 + R() * 2.6, s = (R() - 0.5) * 3, noir = i % 3 === 0; col.setHex(teinte).multiplyScalar(0.75);
+        emet(le, now, 0, BONDS, x + (R() - 0.5) * 0.2, y + (R() - 0.5) * 0.2, z + (R() - 0.5) * 0.15, nx * v - ny * s + ux * 0.7, ny * v + nx * s + uy * 0.7, 0.8 + R() * 2.4, 0.02 + R() * 0.045, noir ? 0.025 : col.r, noir ? 0.025 : col.g, noir ? 0.03 : col.b, 0.012, 0.3);
+      }
+      place(le, now);
+    },
+    retro(x, y, z, nx, ny, ux, uy, teinte, now) {
+      const [, lg] = lots, v = 2.2 + R() * 1.6, s = (R() - 0.5) * 2; col.setHex(teinte).multiplyScalar(0.85);
+      emet(lg, now, RETRO, BONDS, x, y, z, nx * v - ny * s + ux * 0.8, ny * v + nx * s + uy * 0.8, 1.6 + R(), 1.15, col.r, col.g, col.b, 0.01, 0.4); place(lg, now);
+    },
+    pneu(x, y, nx, ny, ux, uy, now) {
+      const [le, lg] = lots;
+      for (let i = 0; i < 3; i++) { const v = 1.5 + R() * 3, s = (R() - 0.5) * 5; emet(lg, now, GOMME, BONDS, x, y, 0.3, nx * v - ny * s + ux * 0.6, ny * v + nx * s + uy * 0.6, 1.5 + R() * 2.5, 0.8 + R() * 0.7, 0, 0, 0, 0.004, 0.15); }
+      for (let i = 0; i < 16; i++) { const v = 0.8 + R() * 4, s = (R() - 0.5) * 6; emet(le, now, 0, BONDS, x, y, 0.25, nx * v - ny * s + ux * 0.6, ny * v + nx * s + uy * 0.6, 0.8 + R() * 3, 0.03 + R() * 0.07, 0.018, 0.018, 0.02, 0.012, 0.06); }
       place(le, now); place(lg, now);
     },
     update(now) {

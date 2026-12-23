@@ -29,6 +29,8 @@ const list = v => (typeof v === 'string' ? v.split(',').filter(Boolean) : []);
 const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true });
 
 const node = f => ['node', [`test/${f}.mjs`]];
+// deux fois : personnes de base, puis personnes du paquet (T74), dont le squelette est ajouté après la création des poses
+const deuxCorps = f => ['sh', ['-c', `node test/${f}.mjs && node --import ./test/avec-paquet.mjs test/${f}.mjs`]];
 const STEPS = [
   { name: 'tsc', cmd: ['npx', ['tsc', '--noEmit']], fast: true },
   { name: 'vitest', cmd: ['npx', ['vitest', 'run']], fast: true },
@@ -71,6 +73,9 @@ const STEPS = [
   { name: 'contact', cmd: node('contact') },
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'explosion', cmd: node('explosion') },   // une voiture en heurte une autre ; épaves
+  { name: 'ausol', cmd: deuxCorps('ausol') },   // coups vers le bas sur une personne au sol, en jeu et au serveur
+  { name: 'casse', cmd: deuxCorps('casse') },   // obstacles, voiture abîmée, batte
+  { name: 'casse-serveur', cmd: node('casse-serveur') },   // obstacles et batte tenus par le serveur
   { name: 't69', cmd: node('t69') },   // T69 : étincelles, poussière, fumée et feu des chocs ; réserve de débris pleine
   { name: 'epave-serveur', cmd: node('epave-serveur') },   // T66 : dégâts tenus par le serveur
   { name: 'f1', cmd: node('f1') },   // la monoplace : planches et performances

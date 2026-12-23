@@ -44,7 +44,13 @@ export interface Explosions {
   smoke(x: number, y: number, now: number): void;
   /** À chaque image, pour une voiture abîmée (hs faux : filet de fumée au moteur) ou une épave (hs vrai : flammes au moteur et à
    *  l'habitacle, braises, colonne de fumée, lueur). cle : la voiture ; h : son cap ; d : sa distance au joueur. */
-  epave(cle: number, x: number, y: number, h: number, modele: number, hs: boolean, d: number, now: number): void;
+  epave(cle: number, x: number, y: number, h: number, modele: number, hs: boolean, d: number, now: number, braise?: boolean): void;
+  /** Gerbe d'étincelles et bouffée claire en (x, y), à la hauteur z du sol, vers (nx, ny) : coup sur la tôle, verre pilé. n : étincelles ; poudre : bouffées. */
+  gerbe(x: number, y: number, z: number, nx: number, ny: number, n: number, poudre: number, now: number): void;
+  /** Pneu qui éclate en (x, y) : souffle de poussière au ras du sol. */
+  creve(x: number, y: number, now: number): void;
+  /** Jante qui racle le sol, voiture à la vitesse (ux, uy) : une étincelle traînante. */
+  jante(x: number, y: number, ux: number, uy: number, now: number): void;
   /** La voiture cle ne fume plus (remplacée). */
   oublie(cle: number): void;
   /** Garde de performance : moitié moins de particules pour les épaves. */
@@ -258,14 +264,25 @@ void main() {
       for (let i = 0; i < 14; i++) { const a = R() * 6.283, v = 1 + R() * 4; braise(now, x + Math.cos(a) * 0.8, y + Math.sin(a) * 0.8, 1.2 + R() * 1.5, Math.cos(a) * v, Math.sin(a) * v, 2 + R() * 4); }
     },
     smoke(x, y, now) { emit(now, FUMEE + 0.12, x + (R() - 0.5) * 0.6, y + (R() - 0.5) * 0.6, 1.1, 0, 0, 1.4 + R(), 1.8 + R() * 0.8, 1 + R() * 0.5, 0.6); },
-    epave(cle, x, y, h, modele, hs, d, now) {
+    gerbe(x, y, z, nx, ny, n, poudre, now) {
+      for (let i = 0; i < n; i++) { const v = 2 + R() * R() * 8, s = (R() - 0.5) * 7; emit(now, ETINCELLE, x, y, z, nx * v - ny * s, ny * v + nx * s, 0.5 + R() * 3.5, 0.16 + R() * R() * 0.35, 0.018 + R() * 0.02); }
+      for (let i = 0; i < poudre; i++) emit(now, POUSSIERE, x + (R() - 0.5) * 0.3, y + (R() - 0.5) * 0.3, z - 0.1 + R() * 0.2, nx * (0.6 + R() * 1.4), ny * (0.6 + R() * 1.4), 0.2 + R() * 0.5, 0.5 + R() * 0.35, 0.3 + R() * 0.25, 0.45);
+    },
+    creve(x, y, now) {
+      for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + R(), v = 2.5 + R() * 3; emit(now, POUSSIERE, x + Math.cos(a) * 0.2, y + Math.sin(a) * 0.2, 0.25, Math.cos(a) * v, Math.sin(a) * v, 0.3, 0.6 + R() * 0.5, 0.45 + R() * 0.3, 0.6); }
+    },
+    jante(x, y, ux, uy, now) { emit(now, ETINCELLE, x, y, 0.05, ux * 0.35 + (R() - 0.5) * 2.5, uy * 0.35 + (R() - 0.5) * 2.5, 0.8 + R() * 1.8, 0.18 + R() * 0.25, 0.02 + R() * 0.02, 1, 0, RESERVE_TRAIT); },
+    epave(cle, x, y, h, modele, hs, d, now, braise_ = false) {
       let f = feux.get(cle); if (!f) feux.set(cle, f = { t: now, x, y, r: [0, 0, 0, 0, 0] });
       const dt = Math.min(0.1, Math.max(0, (now - f.t) / 1000)), loin = Math.max(0, Math.min(1, (d - LOIN_0) / (LOIN_1 - LOIN_0))), q = (1 - 0.5 * loin) * (econome ? 0.5 : 1), F = FOYERS[modele] ?? FOYERS[0], r = f.r;
       // vitesse de la voiture, lue entre deux images : ce qui naît d'une épave qui glisse part avec elle
       const ux = dt > 0 ? (x - f.x) / dt : 0, uy = dt > 0 ? (y - f.y) / dt : 0; f.t = now; f.x = x; f.y = y;
       const ch = Math.cos(h), sh = Math.sin(h), mx = x + ch * F.moteur[0], my = y + sh * F.moteur[0], zm = F.moteur[1];
       // voiture abîmée : un filet de fumée grise au moteur prévient
-      if (!hs) { for (let n = du(r, 0, 2.2 * q, dt); n > 0; n--) emit(now, FUMEE + 0.12, mx + (R() - 0.5) * 0.5, my + (R() - 0.5) * 0.5, zm + 0.3, 0, 0, 1.4 + R(), 1.8 + R() * 0.8, 1 + R() * 0.5, 0.6, 0, RESERVE_VOL); return; }
+      if (!hs) { for (let n = du(r, 0, 2.2 * q, dt); n > 0; n--) emit(now, FUMEE + 0.12, mx + (R() - 0.5) * 0.5, my + (R() - 0.5) * 0.5, zm + 0.3, 0, 0, 1.4 + R(), 1.8 + R() * 0.8, 1 + R() * 0.5, 0.6, 0, RESERVE_VOL);
+        // un coup de plus et elle explose : de petites flammes lèchent déjà le capot
+        if (braise_) for (let n = du(r, 1, 7 * q, dt); n > 0; n--) emit(now, FLAMME, mx + (R() - 0.5) * 0.7 * F.l, my + (R() - 0.5) * 0.7 * F.l, zm + R() * 0.1, ux * 0.7, uy * 0.7, 0.15, 0.4 + R() * 0.3, (0.55 + R() * 0.4) * F.l);
+        return; }
       // foyer principal, le moteur : des langues qui se relaient au même endroit ; un second, plus petit, aux vitres avant
       for (let n = du(r, 1, 12.5 * q, dt); n > 0; n--) emit(now, FLAMME, mx + (R() - 0.5) * 0.9 * F.l, my + (R() - 0.5) * 0.9 * F.l, zm - 0.08 + R() * 0.12, ux * 0.7, uy * 0.7, 0.15, 0.5 + R() * 0.35, (1 + R() * 0.75) * F.l);
       for (let n = du(r, 2, 5 * q, dt); n > 0; n--) {

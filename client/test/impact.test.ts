@@ -16,7 +16,7 @@ describe('impact des fichiers modifiés (check --impact)', () => {
     expect(de('shared/comportements/selfie.ts')).toEqual(expect.arrayContaining(['npc', 'but', 't43', 'densite']));
     expect(de('shared/comportements/selfie.ts')).not.toContain(PROFOND);
     expect(de('shared/kick.ts')).toEqual(expect.arrayContaining(['kick', 'punch', 'takedown']));
-    expect(de('server/index.ts')).toEqual(['epave-serveur', 'multi']);
+    expect(de('server/index.ts')).toEqual(['casse-serveur', 'epave-serveur', 'multi']);
     for (const e of ['explosion', 't69', 'f1', 'voitures']) expect(de('shared/car.ts')).toContain(e);
     expect(de('client/src/hd.ts')).toEqual(expect.arrayContaining(['hd', 'charge']));
     expect(de('client/test/t47.mjs')).toEqual(['t47']);

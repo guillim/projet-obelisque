@@ -40,13 +40,14 @@ export function boomPair(until: Map<number, number>, a: number, b: number, t: nu
 export const IMPACTS_HS = 3;      // chocs encaissés avant l'épave
 export const BOOM_HS_V = 28;      // m/s (≈ 100 km/h) : vitesse de rapprochement qui fait une épave d'un seul coup
 export const HS_S = 20;           // s : durée de l'épave avant qu'une voiture neuve la remplace
-export type Degats = Map<number, { n: number; fin: number }>;   // n : chocs reçus ; fin (s) : remplacement de l'épave (Infinity avant)
+// n : chocs reçus (par quarts et huitièmes : petits obstacles, coups de batte) ; m : ce qui est cassé, élément par élément (shared/dommages.ts) ; fin (s) : remplacement de l'épave (Infinity avant)
+export type Degats = Map<number, { n: number; m: number; fin: number }>;
 export const estHS = (d: Degats, i: number) => (d.get(i)?.n ?? 0) >= IMPACTS_HS;
-/** La voiture i encaisse un choc à la vitesse v (m/s), à l'instant t (s). Vrai si elle devient une épave. */
-export function abime(d: Degats, i: number, v: number, t: number): boolean {
+/** La voiture i encaisse un choc à la vitesse v (m/s), à l'instant t (s), qui compte pour `poids` chocs. Vrai si elle devient une épave. */
+export function abime(d: Degats, i: number, v: number, t: number, poids = 1): boolean {
   if (estHS(d, i)) return false;
-  const n = v >= BOOM_HS_V ? IMPACTS_HS : (d.get(i)?.n ?? 0) + 1, hs = n >= IMPACTS_HS;
-  d.set(i, { n, fin: hs ? t + HS_S : Infinity }); return hs;
+  const e = d.get(i), n = v >= BOOM_HS_V ? IMPACTS_HS : Math.min(IMPACTS_HS, (e?.n ?? 0) + poids), hs = n >= IMPACTS_HS;
+  d.set(i, { n, m: e?.m ?? 0, fin: hs ? t + HS_S : Infinity }); return hs;
 }
 /** Voiture prise à la circulation : ses dégâts la suivent sur sa place de réserve (et ceux de l'ancienne occupante disparaissent). */
 export function suitDegats(d: Degats, de: number, vers: number): void {
