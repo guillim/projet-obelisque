@@ -1,4 +1,5 @@
 // Personnage à pied : cercle 2D, déplacement direct, collisions avec le décor et les voitures.
+import * as det from './maths';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, type CarState } from './car';
 import { STATICS, WORLD } from './world';
 
@@ -21,22 +22,22 @@ function pushFromCircle(s: WalkerState, cx: number, cy: number, r: number): void
 // (mx, my) : direction voulue dans le repère monde, norme ≤ 1.
 const CAR_FAR = CAR_CIRCLE_OFF + CAR_CIRCLE_R + WALKER_R + 0.2;
 export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConfig, cars: readonly CarState[], dt: number): void {
-  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  const m = det.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   const tx = mx * c.speed, ty = my * c.speed;
-  let ax = tx - s.vx, ay = ty - s.vy; const al = Math.hypot(ax, ay), maxA = c.accel * dt;
+  let ax = tx - s.vx, ay = ty - s.vy; const al = det.hypot(ax, ay), maxA = c.accel * dt;
   if (al > maxA) { ax *= maxA / al; ay *= maxA / al; }
   s.vx += ax; s.vy += ay;
   s.x += s.vx * dt; s.y += s.vy * dt;
-  const sp = Math.hypot(s.vx, s.vy);
+  const sp = det.hypot(s.vx, s.vy);
   if (sp > 0.4) {
-    let d = Math.atan2(s.vy, s.vx) - s.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+    let d = det.atan2(s.vy, s.vx) - s.h; d = det.atan2(det.sin(d), det.cos(d));
     s.h += d * Math.min(1, 14 * dt);
   }
   collideStatics(s);
   for (let i = 0; i < cars.length; i++) {
     const k = cars[i];
     if (Math.abs(s.x - k.x) > CAR_FAR || Math.abs(s.y - k.y) > CAR_FAR) continue;      // hors de portée des trois cercles
-    const cx = Math.cos(k.h), cy = Math.sin(k.h);
+    const cx = det.cos(k.h), cy = det.sin(k.h);
     pushFromCircle(s, k.x + cx * CAR_CIRCLE_OFF, k.y + cy * CAR_CIRCLE_OFF, CAR_CIRCLE_R - 0.05);
     pushFromCircle(s, k.x, k.y, CAR_CIRCLE_R - 0.05);
     pushFromCircle(s, k.x - cx * CAR_CIRCLE_OFF, k.y - cy * CAR_CIRCLE_OFF, CAR_CIRCLE_R - 0.05);
@@ -95,7 +96,7 @@ export function sightBlocked(x0: number, y0: number, x1: number, y1: number): bo
   const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i];
-    if (sh.kind === 'circle') { const t = Math.max(0, Math.min(1, ((sh.x - x0) * dx + (sh.y - y0) * dy) / l2)); if (Math.hypot(x0 + dx * t - sh.x, y0 + dy * t - sh.y) < sh.r) return true; }
+    if (sh.kind === 'circle') { const t = Math.max(0, Math.min(1, ((sh.x - x0) * dx + (sh.y - y0) * dy) / l2)); if (det.hypot(x0 + dx * t - sh.x, y0 + dy * t - sh.y) < sh.r) return true; }
     else {   // rectangle : intersection par tranches
       let a = 0, b = 1;
       for (const [p, d, c, hw] of [[x0, dx, sh.x, sh.hw], [y0, dy, sh.y, sh.hh]]) {

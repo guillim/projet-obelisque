@@ -1,4 +1,5 @@
 // Piétons d'ambiance : promeneurs qui flânent sur le terre-plein et les trottoirs, et s'écartent des joueurs.
+import * as det from './maths';
 import type { CarState } from './car';
 import { collideStatics, makeWalker, stepWalker, type WalkerState } from './walker';
 import { PED_ZONES, pushFromProps, WORLD, type Prop } from './world';
@@ -24,10 +25,10 @@ const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0,
 
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 export function knockPed(p: Ped, vx: number, vy: number): void {
-  const sp = Math.hypot(vx, vy);
+  const sp = det.hypot(vx, vy);
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
   // face au choc : le corps part en arrière (clip « chute » du client) et retombe sur le dos, la tête dans le sens de la projection
-  p.spin = (sp > 0.1 ? Math.atan2(-vy, -vx) : p.st.h); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0;
+  p.spin = (sp > 0.1 ? det.atan2(-vy, -vx) : p.st.h); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0;
 }
 // Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud, demi-place est piétonne).
 // Le terre-plein et la demi-place piétonne sont les plus fréquentés.
@@ -46,7 +47,7 @@ export function makePeds(n: number, seed = 77): Ped[] {
     const k = i % 9, lead = k === 1 || k === 5 ? i - 1 : k === 2 ? i - 2 : -1;
     if (lead >= 0) {
       const L = out[lead]; p.lead = lead; p.grp = L.grp = lead; p.zone = L.zone; p.speed = L.speed; p.slot = k === 2 ? -0.8 : 0.8;
-      p.st.x = L.st.x - Math.sin(L.st.h) * p.slot; p.st.y = L.st.y + Math.cos(L.st.h) * p.slot; p.st.h = L.st.h;
+      p.st.x = L.st.x - det.sin(L.st.h) * p.slot; p.st.y = L.st.y + det.cos(L.st.h) * p.slot; p.st.h = L.st.h;
     }
   }
   // Le vendeur du camion à crêpes (T26) : un promeneur seul, posté derrière le comptoir (dernière zone), qui va et vient doucement
@@ -65,7 +66,7 @@ export function stepKnocked(p: Ped, dt: number): boolean {
   collideStatics(s);                                                              // glisse au sol sans traverser le décor
   s.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, s.x)); s.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, s.y));
   s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + 9 * dt); p.amp = 0;
-  if (p.z === 0 && (p.tk || Math.hypot(s.vx, s.vy) < 0.3)) p.down -= dt;          // plaqué : TAKE_DOWN s comptées dès la chute
+  if (p.z === 0 && (p.tk || det.hypot(s.vx, s.vy) < 0.3)) p.down -= dt;          // plaqué : TAKE_DOWN s comptées dès la chute
   if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; if (p.tk) { p.tk = 0; p.safe = TAKE_RISE + TAKE_IMMUNE; } return false; }
   return true;
 }
@@ -86,7 +87,7 @@ export function stepFlightBody(p: Ped, dt: number): boolean {
 export function makeBody(st: WalkerState): Ped { return { st, tx: 0, ty: 0, zone: 0, speed: 0, wait: 0, phase: 0, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() }; }
 
 function solidFrom(s: WalkerState, x: number, y: number): void {
-  const ax = s.x - x, ay = s.y - y, d = Math.hypot(ax, ay);
+  const ax = s.x - x, ay = s.y - y, d = det.hypot(ax, ay);
   if (d < SOLID && d > 0.01) { s.x = x + ax / d * SOLID; s.y = y + ay / d * SOLID; }
 }
 // Zone piétonne qui contient (x, y) (marge de 0,3 m), -1 sur la chaussée
@@ -96,8 +97,8 @@ export function zoneAt(x: number, y: number): number {
 }
 // Se tourne sur place vers le cap h (au plus 5 rad/s), sans dépasser
 function turnTo(s: WalkerState, h: number, dt: number): void {
-  if (Math.hypot(s.vx, s.vy) > 0.4) return;                                     // encore en marche : le cap suit la vitesse
-  const d = Math.atan2(Math.sin(h - s.h), Math.cos(h - s.h)), m = 5 * dt; s.h += Math.max(-m, Math.min(m, d));
+  if (det.hypot(s.vx, s.vy) > 0.4) return;                                     // encore en marche : le cap suit la vitesse
+  const d = det.atan2(det.sin(h - s.h), det.cos(h - s.h)), m = 5 * dt; s.h += Math.max(-m, Math.min(m, d));
 }
 // Consigne d'un personnage qui agit (voir npc.ts) : direction (dx, dy) et allure, ou rester sur place (speed 0) ; null : promenade normale.
 // fh : sur place, cap vers lequel il se tourne (un ami regarde la personne qu'il suit, T22).
@@ -121,7 +122,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
     if (p.fly.ph !== FLY_NONE) {                                                    // au ballon (T25) : dérive vers le milieu de sa zone
       const air = stepFlightBody(p, dt);
-      if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = Math.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0; continue; }
+      if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = det.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0; continue; }
     }
     if (p.down > 0) {
       if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = TAKE_RISE; }   // immobile le temps du relevé
@@ -131,7 +132,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     if (stepLunge(p, dt)) { collideStatics(s); continue; }                          // son propre geste : pas vers la cible, ou bloqué après un plaquage
     if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - RISE_RATE * dt);                       // se relève
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
-    let dx = p.tx - s.x, dy = p.ty - s.y; const d = Math.hypot(dx, dy);
+    let dx = p.tx - s.x, dy = p.ty - s.y; const d = det.hypot(dx, dy);
     let speed = p.speed; const g = go?.[i] ?? null;
     if (p.lull > 0) { dx = dy = 0; p.wait = Math.max(p.wait, 0.3); }               // câliné : reste sur place, engourdi
     else if (p.tilt > 0 && p.wait > 0) { p.wait -= dt; dx = dy = 0; }              // se relève : immobile le temps du relevé
@@ -142,15 +143,15 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     else { dx /= d; dy /= d; }
     // S'écarte des joueurs ; presse le pas devant une voiture
     for (let k = 0; k < avoid.length; k++) {
-      const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = Math.hypot(ax, ay), reach = avoid[k].fast ? 9 : 2.2;
+      const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = det.hypot(ax, ay), reach = avoid[k].fast ? 9 : 2.2;
       if ((g || p.lull > 0) && !avoid[k].fast) continue;                          // qui agit ne s'écarte pas des personnes ; câliné et engourdi (T33b), il reste contre qui le câline
       if (ad < reach && ad > 0.01) { const w = (1 - ad / reach) * (avoid[k].fast ? 3 : 1.6); dx += ax / ad * w; dy += ay / ad * w; if (avoid[k].fast) speed = 3.6; p.wait = 0; }
     }
     if (g?.sep && (dx || dy)) {                                                    // ami (T22) : s'écarte des autres corps au passage
-      for (let j = 0; j < shown; j++) { if (j !== i) { const o = peds[j].st, ax = s.x - o.x, ay = s.y - o.y, ad = Math.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } } }
-      for (let k = 0; k < avoid.length; k++) { if (avoid[k].fast) continue; const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = Math.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } }
+      for (let j = 0; j < shown; j++) { if (j !== i) { const o = peds[j].st, ax = s.x - o.x, ay = s.y - o.y, ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } } }
+      for (let k = 0; k < avoid.length; k++) { if (avoid[k].fast) continue; const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } }
     }
-    const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    const m = det.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     CFG.speed = speed;
     const ox = s.x, oy = s.y;
     stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)
@@ -161,6 +162,6 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     // Reste dans sa zone (ne descend pas sur la chaussée) ; un ami qui suit : dans la zone où il était
     if (!outside && !g) { if (s.x < z[0]) s.x = z[0]; if (s.x > z[1]) s.x = z[1]; if (s.y < z[2]) s.y = z[2]; if (s.y > z[3]) s.y = z[3]; }
     else if (g?.keep) { const k = zoneAt(ox, oy); if (k >= 0) { const q = ZONES[k]; s.x = Math.max(q[0], Math.min(q[1], s.x)); s.y = Math.max(q[2], Math.min(q[3], s.y)); } }
-    const v = Math.hypot(s.vx, s.vy); p.phase += v * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (v - 2.2) / 3))); p.amp = v;   // amp = vitesse (m/s), lue par l'animation
+    const v = det.hypot(s.vx, s.vy); p.phase += v * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (v - 2.2) / 3))); p.amp = v;   // amp = vitesse (m/s), lue par l'animation
   }
 }

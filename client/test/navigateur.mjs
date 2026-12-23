@@ -8,11 +8,18 @@ import { chromium } from 'playwright';
 const mac = process.platform === 'darwin';
 export const CHROME = process.env.CHROME_PATH || (mac ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome');
 
+// Chargement de page (T85, B165) : en rendu logiciel sur une machine chargée, les 30 s par défaut de Playwright tombaient avant tout contrôle.
+// Posé ici sur tous les contextes ; une page qui ne se charge jamais échoue toujours, au bout de ce délai.
+export const DELAI_PAGE = 180000;
+
 export async function lancer({ logiciel = false } = {}) {
   const gpu = process.env.GPU ? process.env.GPU !== '0' : mac && !logiciel;
   const args = gpu ? [...(mac ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist']
     : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   const b = await chromium.launch({ executablePath: CHROME, args });
+  const contexte = b.newContext.bind(b), page = b.newPage.bind(b);
+  b.newContext = async o => { const c = await contexte(o); c.setDefaultNavigationTimeout(DELAI_PAGE); return c; };
+  b.newPage = async o => { const q = await page(o); q.context().setDefaultNavigationTimeout(DELAI_PAGE); return q; };
   const p = await b.newPage();
   const rendu = await p.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2');
     return gl ? String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)) : 'aucun contexte WebGL2'; });

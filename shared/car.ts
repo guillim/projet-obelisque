@@ -1,4 +1,5 @@
 // Modèle de voiture arcade 2D (type « bicyclette »), déterministe, sans dépendance.
+import * as det from './maths';
 import { spareHidden } from './proto';
 import { KNOCK_SPEED, PROP_DRAG, propNearest, STATICS, WORLD, type Prop, type StaticShape } from './world';
 
@@ -56,7 +57,7 @@ export const CAR_OFF = 1.25;   // décalage avant/arrière des cercles
 
 export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): void {
   if (spareHidden(s.y)) return;   // voiture de réserve cachée hors du monde : sans cela la limite du monde la ramène en (0, -171), derrière le pont
-  let cos = Math.cos(s.h), sin = Math.sin(s.h);
+  let cos = det.cos(s.h), sin = det.sin(s.h);
   let vf = s.vx * cos + s.vy * sin;
   let vl = -s.vx * sin + s.vy * cos;
 
@@ -80,13 +81,13 @@ export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): v
   const speed = Math.abs(vf);
   const target = inp.steer * c.steerMax / (1 + speed / c.steerFalloff);
   s.steer += (target - s.steer) * Math.min(1, c.steerResponse * dt);
-  const yaw = (vf / c.wheelbase) * Math.tan(s.steer);
+  const yaw = (vf / c.wheelbase) * det.tan(s.steer);
 
   // Recompose, tourne, redécompose : la rotation du cap crée la vitesse latérale.
   s.vx = vf * cos - vl * sin;
   s.vy = vf * sin + vl * cos;
   s.h += yaw * dt;
-  cos = Math.cos(s.h); sin = Math.sin(s.h);
+  cos = det.cos(s.h); sin = det.sin(s.h);
   vf = s.vx * cos + s.vy * sin;
   vl = -s.vx * sin + s.vy * cos;
 
@@ -151,11 +152,11 @@ function collide(s: CarState, c: CarConfig): void {
   for (let k = 0; k < 2; k++) {
     const off = k === 0 ? CAR_OFF : -CAR_OFF;
     for (let i = 0; i < STATICS.length; i++) {
-      const px = s.x + Math.cos(s.h) * off, py = s.y + Math.sin(s.h) * off;
+      const px = s.x + det.cos(s.h) * off, py = s.y + det.sin(s.h) * off;
       collideCircleShape(s, c, px, py, STATICS[i]);
     }
     // Limites du monde
-    const px = s.x + Math.cos(s.h) * off, py = s.y + Math.sin(s.h) * off;
+    const px = s.x + det.cos(s.h) * off, py = s.y + det.sin(s.h) * off;
     const mx = WORLD.halfW - CAR_R, my = WORLD.halfH - CAR_R;
     if (px > mx) pushOut(s, c, -1, 0, px - mx);
     if (px < -mx) pushOut(s, c, 1, 0, -mx - px);
@@ -173,8 +174,8 @@ export function collideCars(a: CarState, b: CarState, c: CarConfig): void {
   if (dxc * dxc + dyc * dyc > 25) return;
   for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
     const oa = i ? -CAR_OFF : CAR_OFF, ob = j ? -CAR_OFF : CAR_OFF;
-    const dx = b.x + Math.cos(b.h) * ob - (a.x + Math.cos(a.h) * oa);
-    const dy = b.y + Math.sin(b.h) * ob - (a.y + Math.sin(a.h) * oa);
+    const dx = b.x + det.cos(b.h) * ob - (a.x + det.cos(a.h) * oa);
+    const dy = b.y + det.sin(b.h) * ob - (a.y + det.sin(a.h) * oa);
     const d2 = dx * dx + dy * dy, rr = CAR_R * 2;
     if (d2 >= rr * rr || d2 < 1e-9) continue;
     const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, pen = (rr - d) / 2;
@@ -198,13 +199,13 @@ export function carVsProps(s: CarState, c: CarConfig, props: readonly Prop[], on
     const q = props[i]; if (q.down || Math.abs(q.x - s.x) > 4 + q.l || Math.abs(q.y - s.y) > 4 + q.l) continue;
     // barrière (segment) : contact avec son point le plus proche de chacun des trois cercles de la voiture
     let imp = -1;
-    for (let k = 0; k < 3 && q.l > 0; k++) { const o = k === 0 ? CAR_OFF : k === 1 ? -CAR_OFF : 0; propNearest(q, s.x + Math.cos(s.h) * o, s.y + Math.sin(s.h) * o, pn); imp = Math.max(imp, carVsCircle(s, c, pn.x, pn.y, q.r, false)); }
+    for (let k = 0; k < 3 && q.l > 0; k++) { const o = k === 0 ? CAR_OFF : k === 1 ? -CAR_OFF : 0; propNearest(q, s.x + det.cos(s.h) * o, s.y + det.sin(s.h) * o, pn); imp = Math.max(imp, carVsCircle(s, c, pn.x, pn.y, q.r, false)); }
     if (q.l <= 0) imp = carVsCircle(s, c, q.x, q.y, q.r, false);
     if (imp < 0) continue;
-    const speed = Math.hypot(s.vx, s.vy);
+    const speed = det.hypot(s.vx, s.vy);
     if (speed > KNOCK_SPEED) { onKnock(i, speed); const k = PROP_DRAG[q.kind]; s.vx *= k; s.vy *= k; }
     else {
-      if (q.l > 0) for (let k = 0; k < 3; k++) { const o = k === 0 ? CAR_OFF : k === 1 ? -CAR_OFF : 0; propNearest(q, s.x + Math.cos(s.h) * o, s.y + Math.sin(s.h) * o, pn); carVsCircle(s, c, pn.x, pn.y, q.r, true); }
+      if (q.l > 0) for (let k = 0; k < 3; k++) { const o = k === 0 ? CAR_OFF : k === 1 ? -CAR_OFF : 0; propNearest(q, s.x + det.cos(s.h) * o, s.y + det.sin(s.h) * o, pn); carVsCircle(s, c, pn.x, pn.y, q.r, true); }
       else carVsCircle(s, c, q.x, q.y, q.r, true);
       stopped = Math.max(stopped, imp);
     }
@@ -218,7 +219,7 @@ export function carVsCircle(s: CarState, c: CarConfig, x: number, y: number, r: 
   let impact = -1;
   for (let k = 0; k < 3; k++) {
     const off = k === 0 ? CAR_OFF : k === 1 ? -CAR_OFF : 0;
-    const dx = s.x + Math.cos(s.h) * off - x, dy = s.y + Math.sin(s.h) * off - y, rr = CAR_R + r, d2 = dx * dx + dy * dy;
+    const dx = s.x + det.cos(s.h) * off - x, dy = s.y + det.sin(s.h) * off - y, rr = CAR_R + r, d2 = dx * dx + dy * dy;
     if (d2 >= rr * rr || d2 < 1e-9) continue;
     const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = -(s.vx * nx + s.vy * ny);
     if (vn > impact) impact = Math.max(0, vn);

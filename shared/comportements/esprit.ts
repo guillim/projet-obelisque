@@ -12,6 +12,7 @@
 // sur la même cible (un groupe provoqué : trois au plus) ; il s'approche à portée avant d'agir et abandonne si la cible s'éloigne ou tarde.
 // T59c : l'esprit (modes, poursuite, pas de décision) ; les réactions à un geste sont dans riposte.ts, la riposte du groupe
 // dans riposte-groupe.ts, les initiatives spontanées dans spontane.ts, l'ami dans ami.ts ; npc.ts réunit le tout sous ses noms d'avant.
+import * as det from '../maths';
 import { PUNCH_CD, PUNCH_REACH, PUNCH_STEP } from '../punch';
 import { TAKE_REACH } from '../takedown';
 import { KICK_REACH, KICK_STEP } from '../kick';
@@ -62,7 +63,7 @@ export function attacked(minds: readonly Mind[], to: number, self: Mind | null):
 }
 export function chase(m: Mind, act: number, to: number, n = 1): void { m.mode = M_CHASE; m.act = act; m.to = to; m.t = NPC_CHASE_T; m.n = n; m.speed = act === A_HUG ? NPC_WALK : NPC_RUN; }
 export function later(m: Mind, act: number, to: number): void { m.mode = M_LATER; m.act = act; m.to = to; m.t = NPC_LATER_T; m.n = 1; }
-export function flee(m: Mind, dx: number, dy: number, speed = NPC_FLEE, t = NPC_FLEE_T): void { const d = Math.hypot(dx, dy) || 1; m.mode = M_FLEE; m.act = A_NONE; m.fx = dx / d; m.fy = dy / d; m.t = t; m.speed = speed; }
+export function flee(m: Mind, dx: number, dy: number, speed = NPC_FLEE, t = NPC_FLEE_T): void { const d = det.hypot(dx, dy) || 1; m.mode = M_FLEE; m.act = A_NONE; m.fx = dx / d; m.fy = dy / d; m.t = t; m.speed = speed; }
 export function rest(m: Mind): void { m.mode = M_IDLE; m.act = A_NONE; m.t = 0; m.n = 0; }
 
 // --- Pas de décision ---
@@ -92,7 +93,7 @@ export function stepMind(m: Mind, minds: readonly Mind[], self: Ped, ready: bool
   }
   // M_CHASE
   if (!ready) return NPC_NOTHING;                                                  // titube ou au sol : il reprendra après
-  const dx = tgt ? tgt.x - self.st.x : 0, dy = tgt ? tgt.y - self.st.y : 0, d = Math.hypot(dx, dy);
+  const dx = tgt ? tgt.x - self.st.x : 0, dy = tgt ? tgt.y - self.st.y : 0, d = det.hypot(dx, dy);
   if (!tgt || m.t <= 0 || d > NPC_GIVEUP) { rest(m); m.cd = Math.max(m.cd, NPC_CD * 0.5); return NPC_NOTHING; }
   // Un ami qui défend (T22) frappe dès la portée du joueur, pas vers la cible compris (actor.ts), et ne ralentit pas à l'approche :
   // il se met en mouvement 0,25 s après le coup, comme quelqu’un qui accourt, au lieu de marcher le dernier mètre

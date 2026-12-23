@@ -2,6 +2,7 @@
 // le tirage commun u, phases), plus une ligne dans BUTS ci-dessous. L'ordre compte : un promeneur seul tente les buts dans cet ordre
 // (le premier dont quand(u) est vrai et qui prend la main gagne) ; regarder, qui prend tous les tirages restants, reste le dernier des buts
 // choisis seuls. Changer l'ordre ou un poids change la simulation (test doré client/test/comportements.test.ts).
+import * as det from '../maths';
 import { type Ped, type PedGo } from '../peds';
 import { type But, calm, type Debut, type Goals, K_NONE, leader, MEET, type Mover, onRoad, type Pas, P_GO, P_WAIT, P_WALK, rnd, steady, STUCK_T, V_HURRY, V_STROLL } from './etat';
 import { TRAVERSER } from './traverser';
@@ -50,16 +51,16 @@ export function stepGoals(g: Goals, peds: Ped[], shown: number, go: (PedGo | nul
     const b = PAR_KIND[g.kind[i]];
     if (b.pas) { b.pas(g, i, p, go, movers, dt); continue; }
     const o = g.gos[i], ph = g.ph[i];
-    const tx = ph === P_GO ? g.ex[i] : g.x[i], ty = ph === P_GO ? g.ey[i] : g.y[i], dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
+    const tx = ph === P_GO ? g.ex[i] : g.x[i], ty = ph === P_GO ? g.ey[i] : g.y[i], dx = tx - s.x, dy = ty - s.y, d = det.hypot(dx, dy);
     let v = ph === P_GO ? V_HURRY : V_STROLL, hold = false;
     if (ph === P_WALK && d < MEET) { g.ph[i] = P_WAIT; g.stuck[i] = 0; b.arrive?.(g, i, s); }
     C.g = g; C.peds = peds; C.i = i; C.p = p; C.shown = shown; C.go = go; C.movers = movers; C.dt = dt; C.busy = busy; C.dx = dx; C.dy = dy; C.d = d;
     if (g.ph[i] === P_WAIT) { v = 0; if (!b.attente!(C)) continue; }
     else if (ph === P_GO) { const r = b.aller!(C); if (r < 0) continue; if (r) { hold = true; v = 0; } }
-    if (v > 0) { if (Math.hypot(s.vx, s.vy) < 0.25) g.stuck[i] += dt; else g.stuck[i] = Math.max(0, g.stuck[i] - dt); } else if (!hold) g.stuck[i] = 0;
+    if (v > 0) { if (det.hypot(s.vx, s.vy) < 0.25) g.stuck[i] += dt; else g.stuck[i] = Math.max(0, g.stuck[i] - dt); } else if (!hold) g.stuck[i] = 0;
     if (g.stuck[i] > STUCK_T) { drop(g, i, p, 12); continue; }
     o.dx = d > 0.01 ? dx / d : 0; o.dy = d > 0.01 ? dy / d : 0; o.speed = v; o.keep = b.garde ? b.garde(g, i) : true;
-    o.fh = v > 0 ? undefined : b.cap ? b.cap(g, i, s) : Math.atan2(g.fy[i] - s.y, g.fx[i] - s.x);
+    o.fh = v > 0 ? undefined : b.cap ? b.cap(g, i, s) : det.atan2(g.fy[i] - s.y, g.fx[i] - s.x);
     o.sep = b.ecarte ? b.ecarte(g, i) : true;
     go[i] = o;
     if (hold) p.wait = 0;

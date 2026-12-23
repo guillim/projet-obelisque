@@ -4,6 +4,7 @@
 // tourne vers l'autre en HUG_TURN_S au plus (hugTurn). Les deux se rejoignent à HUG_DIST entre les centres ; celui qui câline fait la plus
 // grande part du chemin. Le but est figé : chaque téléphone voit l'autre avec ~130 ms de retard, un partage recalculé à chaque pas ferait
 // avancer les deux de trop. Un obstacle (décor, voiture, bord de la carte) arrête le corps : il ne traverse rien, le couple reste plus loin.
+import * as det from './maths';
 import type { CarState } from './car';
 import { HUG_MS } from './proto';
 import { stepWalker, type WalkerConfig, type WalkerState } from './walker';
@@ -21,7 +22,7 @@ export function lullBody(b: { lull: number; st: { vx: number; vy: number } }): v
 export interface HugGoal { x: number; y: number }
 
 export function hugGoal(s: { x: number; y: number }, tx: number, ty: number, lead: boolean): HugGoal {
-  const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < 1e-3) return { x: s.x, y: s.y };
+  const dx = tx - s.x, dy = ty - s.y, d = det.hypot(dx, dy); if (d < 1e-3) return { x: s.x, y: s.y };
   const k = Math.max(0, d - HUG_DIST) * (lead ? HUG_LEAD_SHARE : 1 - HUG_LEAD_SHARE) / d;
   return { x: s.x + dx * k, y: s.y + dy * k };
 }
@@ -29,18 +30,18 @@ export function hugGoal(s: { x: number; y: number }, tx: number, ty: number, lea
 // Un pas de simulation : pendant les HUG_STEP_S premières secondes (age : secondes depuis le début du geste), marche vers le but ; ensuite immobile.
 // Retourne la vitesse (m/s), pour l'allure du personnage (les pieds avancent au lieu de glisser).
 export function hugStep(s: WalkerState, g: HugGoal, age: number, dt: number, cars: readonly CarState[]): number {
-  const dx = g.x - s.x, dy = g.y - s.y, d = Math.hypot(dx, dy);
+  const dx = g.x - s.x, dy = g.y - s.y, d = det.hypot(dx, dy);
   let v = 0;
   if (age < HUG_STEP_S && d > 1e-4) v = Math.min(HUG_STEP_V, d / Math.max(dt, HUG_STEP_S - age));
   if (v <= 0) { s.vx = s.vy = 0; return 0; }
   HUG_CFG.speed = v; const h = s.h;
   stepWalker(s, dx / d, dy / d, HUG_CFG, cars, dt); s.h = h;
-  return Math.hypot(s.vx, s.vy);
+  return det.hypot(s.vx, s.vy);
 }
 
 // Tourne le cap vers (tx, ty), au plus un demi-tour en HUG_TURN_S.
 export function hugTurn(s: { x: number; y: number; h: number }, tx: number, ty: number, dt: number): void {
-  if (Math.hypot(tx - s.x, ty - s.y) < 0.05) return;
-  const d = Math.atan2(Math.sin(Math.atan2(ty - s.y, tx - s.x) - s.h), Math.cos(Math.atan2(ty - s.y, tx - s.x) - s.h)), m = Math.PI / HUG_TURN_S * dt;
+  if (det.hypot(tx - s.x, ty - s.y) < 0.05) return;
+  const d = det.atan2(det.sin(det.atan2(ty - s.y, tx - s.x) - s.h), det.cos(det.atan2(ty - s.y, tx - s.x) - s.h)), m = Math.PI / HUG_TURN_S * dt;
   s.h += Math.max(-m, Math.min(m, d));
 }

@@ -1,5 +1,6 @@
 // Coup de poing : portée, délai, série de trois coups. Règles partagées par le client (promeneurs) et le serveur (joueurs).
 // Non violent : la cible titube en arrière ou tombe assise sur le dos, puis se relève toujours ; aucune blessure.
+import * as det from './maths';
 import { BAL_REACH_Z } from './balloon';
 import { stepWalker, type WalkerConfig } from './walker';
 import type { CarState } from './car';
@@ -23,10 +24,10 @@ export interface PunchTarget { x: number; y: number }
 
 // Cible la plus proche devant soi, à portée ; -1 s'il n'y en a pas. skip(i) écarte une cible (déjà au sol, par exemple). reach : portée (le plaquage est plus court).
 export function pickPunchTarget(x: number, y: number, h: number, list: readonly PunchTarget[], skip?: (i: number) => boolean, reach = PUNCH_REACH): number {
-  const fx = Math.cos(h), fy = Math.sin(h); let best = -1, bd = reach;
+  const fx = det.cos(h), fy = det.sin(h); let best = -1, bd = reach;
   for (let i = 0; i < list.length; i++) {
     if (skip?.(i)) continue;
-    const dx = list[i].x - x, dy = list[i].y - y, d = Math.hypot(dx, dy);
+    const dx = list[i].x - x, dy = list[i].y - y, d = det.hypot(dx, dy);
     if (d > bd || d < 1e-3 || (dx * fx + dy * fy) / d < PUNCH_CONE) continue;
     bd = d; best = i;
   }
@@ -61,27 +62,27 @@ export const staggerTime = (push: number) => PUNCH_STAGGER * Math.sqrt(push / PU
 // La cible titube en arrière, dans la direction (dx, dy) (unitaire, de l'attaquant vers elle), tournée vers l'attaquant ; recul total `push`.
 export function staggerPed(p: Ped, dx: number, dy: number, push = PUNCH_PUSH): void {
   const T = staggerTime(push), v = 2 * push / T;
-  p.st.vx = dx * v; p.st.vy = dy * v; p.st.h = Math.atan2(-dy, -dx); p.stag = T; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
+  p.st.vx = dx * v; p.st.vy = dy * v; p.st.h = det.atan2(-dy, -dx); p.stag = T; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
 }
 // Au troisième coup : chute en arrière (même relevé qu'après un choc de voiture), sans vol plané.
 export function floorPed(p: Ped, dx: number, dy: number): void {
-  p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; p.spin = Math.atan2(-dy, -dx); p.st.h = p.spin; p.stag = 0; p.wait = 0; p.lock = 0; p.lg.dur = 0;
+  p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; p.spin = det.atan2(-dy, -dx); p.st.h = p.spin; p.stag = 0; p.wait = 0; p.lock = 0; p.lg.dur = 0;
 }
 // Un pas de titubement : glisse en ralentissant, sans changer de cap, en butant contre le décor. Renvoie false quand c'est fini.
 export function stepStagger(p: Ped, cars: readonly CarState[], dt: number): boolean {
   const h = p.st.h; stepWalker(p.st, 0, 0, STAG_CFG, cars, dt); p.st.h = h;
   if (p.z > 0) { p.vz -= 16 * dt; p.z = Math.max(0, p.z + p.vz * dt); if (p.z === 0) p.vz = 0; }   // lâché du ballon près du sol (T25) : retombe en titubant
-  p.stag = Math.max(0, p.stag - dt); p.amp = Math.hypot(p.st.vx, p.st.vy);
+  p.stag = Math.max(0, p.stag - dt); p.amp = det.hypot(p.st.vx, p.st.vy);
   if (p.stag === 0) { p.st.vx = p.st.vy = 0; return false; }
   return true;
 }
 
 // La cible (tx, ty) est-elle dans le cône devant (x, y, h) ? cos : cosinus du demi-angle (PUNCH_CONE en jeu, CONE_NET côté serveur).
 export function inCone(x: number, y: number, h: number, tx: number, ty: number, cos = PUNCH_CONE): boolean {
-  const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy); return d < 1e-3 || (dx * Math.cos(h) + dy * Math.sin(h)) / d >= cos;
+  const dx = tx - x, dy = ty - y, d = det.hypot(dx, dy); return d < 1e-3 || (dx * det.cos(h) + dy * det.sin(h)) / d >= cos;
 }
 // Pas vers la cible avant le coup : position de l'attaquant au moment où le poing arrive (inchangée si la cible est déjà assez près).
 export function punchStep(ax: number, ay: number, tx: number, ty: number, hold = PUNCH_HOLD): { x: number; y: number } {
-  const d = Math.hypot(tx - ax, ty - ay); if (d <= hold || d < 1e-6) return { x: ax, y: ay };
+  const d = det.hypot(tx - ax, ty - ay); if (d <= hold || d < 1e-6) return { x: ax, y: ay };
   const k = (d - hold) / d; return { x: ax + (tx - ax) * k, y: ay + (ty - ay) * k };
 }
