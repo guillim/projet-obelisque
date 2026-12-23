@@ -139,6 +139,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B201 | In car mode at 568×320 and 667×375, the SORTIR button covers the chat line (found in T85's review: `hud.mjs` tests long texts on foot only) |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). |
 | B238 | Dark cloth changes colour at the 14 m body swap: the crowd shader's constant sky terms (PROGRESS T96). |
+| B261 | Bench (T60), low: waits 45 s for nothing when the photo pack is dropped and the ratio stays at the minimum (`complets()` in `client/src/jeu/banc.ts`); no progress shown during the wait; view lines do not say when the shadow or crowd was cut; no test for ARRÊTER during the wait. | backlog | — | — |
 | B216 | At night the far garden masses of `lointain.ts` stay olive behind the blue crowns (T88, 23 Dec) | backlog | — | — |
 | B217 | The 45 m lamp level turns the lantern from pale to dark (T88, 23 Dec) | backlog | — | — |
 | B224 | Garde qualité et places du public (reste de la revue T89 ; les places qui ne descendaient pas à 6 et les échanges bloqués sont corrigés par 2ef1e9a) : dans les 30 premières secondes, un téléphone lent peut aller 24→12→24→12 (jusqu'à 5 changements). | backlog | — | — |

@@ -26,6 +26,9 @@ describe('graine des pages de test', () => {
     expect(math.random).toBe(mienne);
     expect(poserGraine('#test', '?graine=3', math)).toBe(true);
   });
+  it('pose aussi la suite pour le banc de mesure (?bench)', () => {
+    expect(tirages('', '?bench')).toEqual(tirages('#test'));
+  });
   it('est le premier import du jeu (avant tout tirage au chargement)', () => {
     expect(main.match(/^import .*$/m)?.[0]).toBe("import './graine';");
   });

@@ -138,6 +138,10 @@ function secousse(dt: number, amp: number, loi: number): number {
   return Math.pow(shake, loi) * amp;
 }
 
+// T60 : le banc de mesure impose sa caméra après celle du jeu (null le reste du temps)
+let vueImposee: (() => void) | null = null;
+export function imposerVue(f: (() => void) | null): void { vueImposee = f; }
+
 export function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
@@ -221,6 +225,7 @@ export function render(alpha: number, dt: number): void {
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(cam.fov, dt);
   }
+  vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, goals.sf);
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
