@@ -109,7 +109,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B157 | People pack: no Cache API copy, unlike the photo pack |
 | B163 | People pack (T74 review, point 5, not done): a stray grey triangle at f1's temple and h3's afro cards reading as blocky shards close up; and h3's face is missed by the skin rule (the flood seed on the nose is not skin-coloured for him), so he has no hair variant and patchy skin shading. Also the frame-by-frame look at the level switches (13 m, 30 m), at the swap in view beyond 22 m and at car entry and exit with pack models |
 | B176 | Walk on pack bodies, 3 m/s and above: forefoot lands 1–2 cm behind the pinned heel, one image per step (PROGRESS T78) |
-| B166 | Crowd bodies (T78): trousers a third darker than as a full person; h3's T-shirt stays dark under a tinted jacket |
+| B166 | (done in T120) Crowd bodies (T78): trousers a third darker than as a full person; h3's T-shirt stays dark under a tinted jacket |
 | B140 | T67: a wheel that really leaves a wrecked car. Needs the wheel hidden at every car level: the mid and far models have their wheels merged in the body (a per-vertex wheel index and a shader collapse, or a wreck model), and the wreck resting on its hub. Today a hubcap rolls away instead. |
 | B141 | T67: debris ignore the baked ground shadows (lit as in the sun) and pass through cars, people and props in flight; only their resting place is checked against statics, so they can also come to rest beyond a thin wall they flew through (22 Dec review: 543 of 1,442 resting places next to a 0.6 m static were on its far side). A person or car pushing resting debris aside would add weight. |
 | B143 | T69: the cabin fire of a wreck comes out at the window line but is not seen through the glass (car glass is an opaque mirror); break or remove the wreck's glass at every car level, and let the fire tint the wreck's own body and nearby people (no light today, by choice). Smoke and fire particles are not sorted by depth. |
@@ -130,7 +130,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B181 | Look-alikes left by the T78 review: the crêpe queue and passing pedestrians are not sorted (only fixed crowd places and pedestrian groups are); a group of four may hold the player's model, with other hair |
 | B201 | In car mode at 568×320 and 667×375, the SORTIR button covers the chat line (found in T85's review: `hud.mjs` tests long texts on foot only) |
 | B237 | Crowd hair is still a helmet beside a full person (PROGRESS T96). T97 dropped by the owner (23 Dec); code kept on `origin/t97-cheveux-foule` (562efb25), not merged. |
-| B238 | Dark cloth changes colour at the 14 m body swap: the crowd shader's constant sky terms (PROGRESS T96). |
+| B238 | (done in T120) Dark cloth changes colour at the 14 m body swap: the crowd shader's constant sky terms (PROGRESS T96). |
 | B261 | Bench (T60), low: waits 45 s for nothing when the photo pack is dropped and the ratio stays at the minimum (`complets()` in `client/src/jeu/banc.ts`); no progress shown during the wait; view lines do not say when the shadow or crowd was cut; no test for ARRÊTER during the wait. | backlog | — | — |
 | B216 | At night the far garden masses of `lointain.ts` stay olive behind the blue crowns (T88, 23 Dec) | backlog | — | — |
 | B227 | T92 banner: no movement (PROGRESS T92) | backlog | — | — |
