@@ -6,3 +6,5 @@ import './graine';
 import './jeu/crochets';
 // T63 : window.__game.remise() pour le banc chaud (test/chaud.mjs)
 import './jeu/remise';
+// T60 : banc de mesure guidé (« ?bench »)
+import './jeu/banc';
