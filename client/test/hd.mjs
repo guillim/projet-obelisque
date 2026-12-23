@@ -44,6 +44,9 @@ const contexte = () => b.newContext({ viewport: { width: 844, height: 390 }, dev
 const partir = async (p, garde = false, sansGarde = true) => { await p.evaluate(([g, s]) => { window.__game.garde(g); window.__game.hd.sansGarde(s); }, [garde, sansGarde]); await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 90000 }); };
 const etat = p => p.evaluate(() => { const e = window.__game.hd.etat(), U = window.__game.hd.U; return { ...e, prog: window.__game.renderer.info.programs.length, mur: U.hdMur.value, monu: U.hdMonu.value, tex: window.__game.renderer.info.memory.textures }; });
 const fini = (p, ms = 90000) => p.waitForFunction(() => { const e = window.__game.hd.etat(); return e.etat === 'ignore' || e.poses.length === 2 || e.raison; }, null, { timeout: ms });
+// (T85) Le fondu et la remontée de finesse se comptent en temps d'horloge : en rendu logiciel sur une machine chargée, une image de
+// 0,5 à 2 s les rendait immesurables. Le décor est caché le temps de ces deux mesures : la boucle, le chargement et hdTick tournent.
+const decor = (p, vu) => p.evaluate(v => { window.__game.scene.visible = v; }, vu);
 const RG = '';   // paquet ASTC, adresse relative (tex/)
 const SANS_ASTC = () => { const ge = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_compressed_texture_astc' ? null : ge.call(this, n); }; };
 
@@ -60,7 +63,9 @@ async function attente() {
   check('E1a départ au minimum, 9 s au minimum : rien n\'est demandé, les deux paquets en attente', calib === 0.75 && a.r === 0.75 && a.hd === 'attente' && a.raison === 'finesse au minimum' && a.pp === 'attente' && reqs.length === n0,
     `calibrage x${calib}, finesse x${a.r}, photos ${a.hd} (${a.raison}), personnes ${a.pp}, ${reqs.length - n0} demande(s) depuis le départ`);
   // remontée d'une seconde seulement
+  await decor(p, false); await p.waitForTimeout(500);
   await p.evaluate(() => window.__game.finesse(1)); await p.waitForTimeout(1000); await p.evaluate(() => window.__game.finesse(0.75)); await p.waitForTimeout(6000); const c = await lire();
+  await decor(p, true);
   check('E1b remontée d\'une seconde seulement, puis 6 s au minimum : toujours rien', c.hd === 'attente' && c.pp === 'attente' && reqs.length === n0, `photos ${c.hd}, personnes ${c.pp}, ${reqs.length - n0} demande(s)`);
   // remontée pour de bon
   const t0 = Date.now(); let t1 = 0; p.on('request', q => { if (!t1 && q.url().includes('.ktx2')) t1 = Date.now(); });
@@ -81,7 +86,7 @@ async function logique() {
   const av = await etat(p);
   check('A1 aucune demande avant le départ', reqs.length === 0 && av.etat === 'repos', `${reqs.length} demande(s), état ${av.etat}`);
   await p.evaluate(() => { window.__hdS = []; const f = () => { const U = window.__game.hd.U; window.__hdS.push([performance.now(), U.hdMur.value, U.hdMonu.value]); if (window.__hdS.length < 4000) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-  await partir(p); await fini(p); await p.waitForTimeout(2500);
+  await partir(p); await decor(p, false); await fini(p); await p.waitForTimeout(2500); await decor(p, true);
   const e = await etat(p), attendu = NOMS.map(n => `${V}-${n}${EXT}`);
   check('A2 trois fichiers, les bâtiments seulement (pas de sol)', JSON.stringify(reqs) === JSON.stringify(attendu), reqs.join(' '));
   check('A3 deux matériaux posés', e.etat === 'actif' && e.poses.join() === 'pierre,calcaire' && e.raison === '', `${e.etat} ${e.poses} ${e.raison}`);
