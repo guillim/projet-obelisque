@@ -73,6 +73,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/actions/` (one file per player action: `voiture`, `poing`, `plaquage`, `pied`, `ballon`, `calin`, `emote`, and the test hooks of `passage` and `mosaique`; `index.ts` lists them in key-reading order)
 - `jeu/voiture.ts` (foot/car modes, entering and leaving cars, other uses of the MONTER button)
 - `jeu/passage.ts` (T64a: the secret passage's state machine, door sequence, switch to the night world and back)
+- `jeu/babars.ts` (night elephants and fireworks on the game side: people make room, contacts with me and the cars, sounds)
 - `jeu/mosaique.ts` (T64e: REGARDER in front of the mosaic, the discreet line, the light sequence; stepped by its action's `pas` in every mode, so both end on time when the player takes a car)
 - secret passage, in `shared/` (T64): `passage.ts` (the cabins' layout, the secret cabin, door reach, sequence steps; read by `world.ts` to make the cabins solid) , `mosaique.ts` (the mosaic's outline, picture, place, collision circles, button reach, light sequence), `playa.ts` (elephants and fireworks: track, stride, flames, shell calendar), `festival.ts` (T64c: the night pieces' places and solid circles, added to `STATICS` at night only; flame timing with the grand finale, arm and ride motion, LED bike loops) and `drones.ts` (T64c: the drone dragon every 90 s — schedule, shape, position and colour of each drone)
 - `jeu/calins.ts` (other players, hugs, friends, balloon grab)
