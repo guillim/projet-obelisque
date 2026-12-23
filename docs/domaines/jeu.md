@@ -12,6 +12,8 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Decisions
 
+- **Hug only when free (T98, B220):** `hug()` uses `free` (`shared/actor.ts`), the pedestrians' rule: nothing while getting up (tilt above 0.3), staggering or mid-gesture, and no cooldown spent (`calin-releve.test.ts`).
+- **No protection after a punch or a kick (checked in T98, B75):** neither offline nor on the server, on purpose since the kick: a third hit within 3 s, or a kick on someone staggering, floors the target; the protections are those of the lull, the takedown and the ground.
 - **Punch (T13):** button on foot, reach 1.4 m in front, cooldown 0.8 s; the target staggers and is pushed back about 1.1 m (was 1.5 m), and a third punch within 3 s of the first of the series knocks it down (sit-and-roll fall, same get-up as a car hit). The attacker steps in (up to 0.8 m) toward a target slightly out of reach, so a standing attacker who only turns can chain three punches. A player lulled by a hug is immune to punch and takedown. Clips from the CC0 pack (`Punch_Jab`, `Punch_Cross`, `Hit_*`, B14). Server checks range, cooldown, ±80° cone, lull and takedown immunity.
 - **Takedown (T14):** different from the hug: the target is on the ground for 3 s (hug lull is 5 s standing), then gets up; after getting up it is immune to punch and takedown for 1 s (owner, 17 Dec; was 6 s). Range 1.3 m, cooldown 5 s, both bodies turn to face each other. Non-graphic. (Since B131 the 5 s count from the end of the hold; since T28 the takedown is a ground hold for two.)
 - **Kick (T20):** its own button, PIED (owner, 17 Dec). Same cone as the punch, reach 1.6 m (`KICK_REACH`) plus a step in of up to 0.5 m, contact 0.3 s after the press, the attacker is held 0.7 s, cooldown 1.2 s, separate from the punch's. The target is pushed back 1.8 m and staggers; a target already staggering (from a punch or a kick) falls; otherwise the kick counts in the same series as punches, and the third hit within 3 s floors. Values in `shared/kick.ts`.
@@ -83,6 +85,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/looping.ts` (the loop, see `voitures.md`), `jeu/actions/frein.ts` (handbrake button, same)
 - `jeu/batte.ts` (baseball bat on cars, see `voitures.md`); its button takes the balloon button's place and hides when a balloon is within reach
 - `jeu/pas.ts` (simulation step, coins, network send)
+- `jeu/contacts.ts` (T98: free car against AI car, car against someone lying down; rules in `voitures.md`)
 - `jeu/hud.ts` (in-game readouts)
 - `jeu/rendu.ts` (frame render, camera, hearts, remote players, field of view, shake decay)
 - `jeu/boucle.ts` (perf guard, frame loop, warm-up, calibration, `begin`)

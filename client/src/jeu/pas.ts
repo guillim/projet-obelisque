@@ -2,6 +2,8 @@
 import { huggable, stepNpcs } from './pnj';
 import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
+import { FAUCHE_V, heurteAuto, pousse } from '@shared/contacts';
+import { stepContacts } from './contacts';
 import { charge, stepRoule } from '@shared/drift';
 import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
@@ -20,7 +22,7 @@ import { readCarInput, readStick } from '../input';
 import { car as carCfg, carOf, foot } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
-import { ai, AI_N, aiTmp, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
+import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
@@ -126,17 +128,15 @@ export function step(): void {
     const c = cars[driving], ps = c.s, sol = !enLAir(driving);   // sol : pas en l'air dans le looping
     // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
     for (let k = 0; k < AI_N && sol; k++) {
-      const a = ai[k]; if (Math.abs(a.st.x - ps.x) > 6 || Math.abs(a.st.y - ps.y) > 6) continue;
-      aiTmp.x = a.st.x; aiTmp.y = a.st.y; aiTmp.h = a.st.h; aiTmp.vx = a.st.vx; aiTmp.vy = a.st.vy; aiTmp.hit = 0;
-      collideCars(ps, aiTmp, carCfg);
-      if (aiTmp.hit > 0) { ps.x -= (aiTmp.x - a.st.x); ps.y -= (aiTmp.y - a.st.y); a.v *= 0.6; crash(driving, cars.length + k, aiTmp.hit); }
+      const a = ai[k], v = heurteAuto(ps, a.st, carCfg);
+      if (v > 0) { a.v *= 0.6; crash(driving, cars.length + k, v); }
     }
     const speed = Math.hypot(ps.vx, ps.vy);
     // Promeneurs : projetés si la voiture roule, simplement repoussés à très faible allure
     for (let i = 0; i < PED_N && sol; i++) {
-      const pd = peds[i]; if (!shown(i) || pd.down > 0 || aloft(pd.fly) || Math.abs(pd.st.x - ps.x) > 4 || Math.abs(pd.st.y - ps.y) > 4) continue;
+      const pd = peds[i]; if (!shown(i) || pd.down > 0 || pousse(pd, ps) || aloft(pd.fly) || Math.abs(pd.st.x - ps.x) > 4 || Math.abs(pd.st.y - ps.y) > 4) continue;
       if (carVsCircle(ps, carCfg, pd.st.x, pd.st.y, 0.38, false) < 0) continue;
-      if (speed > 1.6) { knockKey(i, ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, speed / 14)); setShake(Math.max(shake, Math.min(0.7, speed / 25))); }
+      if (speed > FAUCHE_V) { knockKey(i, ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, speed / 14)); setShake(Math.max(shake, Math.min(0.7, speed / 25))); }
       else { const dx = pd.st.x - ps.x, dy = pd.st.y - ps.y, d = Math.hypot(dx, dy) || 1; pd.st.x += dx / d * 0.08; pd.st.y += dy / d * 0.08; }
     }
     // Mobilier : potelets et feux se couchent sous un vrai choc, sinon ils arrêtent la voiture
@@ -180,6 +180,7 @@ export function step(): void {
     if (grimpe) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); }
   }
   annoncerGrimpe();
+  stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();
   // Pièces d'or

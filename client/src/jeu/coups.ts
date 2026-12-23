@@ -99,8 +99,8 @@ function frappeAuSol(from: number, to: number, kick: boolean): void {
   const c = kick ? K_SOL : P_SOL; beginSol(bodyOf(from), bodyOf(to).st, kick);
   setAct(from, hitAct(kick, c)); impacts.push({ at: nowMs + KICK_IMPACT * 1000, from, to, c, kick });
 }
-/** Coup vers le bas reçu par un corps local : petite poussée, sursaut ; la chute en cours se termine d'abord. */
-function recoitAuSol(to: number, dx: number, dy: number, byMe: boolean): void {
+/** Coup vers le bas (ou voiture, jeu/contacts.ts) reçu par un corps local : petite poussée, sursaut ; la chute en cours se termine d'abord. */
+export function recoitAuSol(to: number, dx: number, dy: number, byMe: boolean): void {
   pousseAuSol(bodyOf(to), dx, dy);
   const [act, t0] = to >= 0 ? [pedAct[to], pedActT[to]] : acts.get(net.id) ?? [-1, 0];
   if (act !== ACT_FALL || nowMs - t0 >= actDuration(ACT_FALL) * 1000) setAct(to, ACT_HIT_SOL);
