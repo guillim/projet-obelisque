@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
 import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
-import { cartes, couronne, JOUEUR, matFeuillage, piedFeuillage, VENT_ARBRES } from './feuillage';
-import { groundAt, WORLD } from '@shared/world';
+import { cartes, couronne, FRANGE, franges, JOUEUR, RANG_FRANGE, matFeuillage, piedFeuillage, VENT_ARBRES } from './feuillage';
+import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, WORLD } from '@shared/world';
 import { buildJardins } from '../sol-vie';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './outils';
@@ -11,12 +11,17 @@ import type { Decor } from './contexte';
 
 /** Arbres des alignements hors de la place (positions OSM), du plus proche du bord au plus lointain. Partagés par les maillages
  *  et par les ombres cuites au sol (T36) ; `tint` : teinte du feuillage, variée d'un arbre à l'autre. */
+const LAMPES = [...EDGE_LAMPS, ...SCENERY_LAMPS];
 export const TREES = (() => {
   const r = rng(42), outside = (x: number, y: number) => Math.max(Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH);
   const zF = -OSM_REF.north.facadeY, BANK = -OSM_REF.south.bankY;
   return OSM_TREES.filter(([x, y]) => outside(x, y) > 1.5 && -y < BANK - 2 && !(y > -zF - 2 && Math.abs(x) < WORLD.halfW + 4)).sort((p, q) => outside(p[0], p[1]) - outside(q[0], q[1])).slice(0, 380)
     .map(([x, y]) => { const young = r() < 0.15, sc = young ? 0.55 + r() * 0.15 : 0.8 + r() * 0.5;
-      return { x, y, sc, rot: r() * 6.3, sx: sc * (0.9 + r() * 0.2), sz: sc * (0.9 + r() * 0.2), bark: 0.82 + r() * 0.3, tint: [0.84 + r() * 0.3, 0.9 + r() * 0.18, 0.7 + r() * 0.5] as const }; });
+      const t = { x, y, sc, rot: r() * 6.3, sx: sc * (0.9 + r() * 0.2), sz: sc * (0.9 + r() * 0.2), bark: 0.82 + r() * 0.3, tint: [0.84 + r() * 0.3, 0.9 + r() * 0.18, 0.7 + r() * 0.5] as const };
+      // T88 : une couronne adulte (dessous à 4,5 m, rayon 4,3 m × échelle) avalait la lanterne d'un lampadaire de 5 m planté à
+      // son pied : elle est taillée pour passer à 0,9 m de lui (jamais sous 45 % de sa largeur)
+      if (!young) for (const [lx, ly] of LAMPES) { const dl = Math.hypot(lx - x, ly - y), k = Math.max(0.45, (dl - 0.9) / (4.5 * Math.max(t.sx, t.sz))); if (k < 1) { t.sx *= k; t.sz *= k; } }
+      return t; });
 })();
 // m : en deçà, arbre détaillé, à 2 m près (marge du changement de niveau). Au-delà du fondu des feuilles (`FONDU`, 34 m) même en
 // comptant les 4 m de déplacement entre deux réaffectations : un arbre ne change de niveau que là où les deux se confondent.
@@ -33,7 +38,7 @@ export function arbres(d: Decor): void {
   { const q = (t: typeof TREES[number]) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot);
     const trees = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, 0, -t.y), q(t), new THREE.Vector3(t.sx, t.sc, t.sz)));
     const feuil = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, piedFeuillage(t.sc), -t.y), q(t), new THREE.Vector3(t.sx, t.sc, t.sz)));
-    const N = trees.length, bc = new THREE.Color(), boisMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { opaque, carte } = matFeuillage();
+    const N = trees.length, bc = new THREE.Color(), { opaque, carte, bois: boisMat } = matFeuillage();
     // T49 — le vent : couronnes et charpentières qui les portent ; sous 4,6 m le tronc ne bouge pas. Une seule horloge pour la place.
     ventFeuillage(boisMat, 't49-bois', 4.6, 8, VENT_ARBRES.houle, 0, 0, VENT_ARBRES.vite);
     const mk = (g: THREE.BufferGeometry, m: THREE.Material, nom: string, ordre = 0) => { const w = new THREE.InstancedMesh(g, m, N);
@@ -41,12 +46,25 @@ export function arbres(d: Decor): void {
       w.setColorAt(0, bc); w.frustumCulled = false; w.name = nom; w.renderOrder = ordre; scene.add(w); return w; };
     const pres = [mk(treeWood(true), boisMat, 't36-bois'), mk(couronne(true), opaque, 't36-couronnes'), mk(cartes(), carte, 't80-cartes', 1)];
     const loin = [mk(treeWood(), boisMat, 't36-bois-loin'), mk(couronne(false), opaque, 't36-couronnes-loin')];
+    // T88 : franges de feuilles du plan moyen, pour tout arbre des premiers rangs (`RANG_FRANGE`) à moins de FRANGE + 6 m (± 2 m) : à cette distance, même après
+    // 4 m de marche sans réaffectation, le shader les a déjà réduites à rien ; entrer ou sortir de la liste ne se voit pas
+    const frange = mk(franges(), carte, 't88-franges', 1), aFrange = new Uint8Array(N), R_FRANGE = FRANGE[1] + 6;
+    const rang = TREES.map(t => Math.max(Math.abs(t.x) - WORLD.halfW, Math.abs(t.y) - WORLD.halfH) < RANG_FRANGE + 2);
+    // T88 : le ton de chaque arbre. Clarté propre (0,74 à 1,22), par plages d'une cinquantaine de mètres (des groupes plus
+    // sombres, d'autres plus clairs), et un arbre sur six d'un autre vert : sombre et bleuté, ou clair et jaune. Avant, les
+    // rangées se lisaient d'un seul vert.
+    const tons = TREES.map(t => { const u = Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1, e = Math.abs(Math.sin(t.x * 4.123 + t.y * 9.871) * 9631.77) % 1;
+      const cl = (0.8 + 0.36 * u) * (0.92 + 0.16 * Math.sin(t.x * 0.061 + 1.7) * Math.sin(t.y * 0.047 + 0.6)), g = e < 0.09 ? [0.74, 0.86, 1.02] : e > 0.92 ? [1.2, 1.1, 0.74] : [1, 1, 1];
+      return [t.tint[0] * cl * g[0], t.tint[1] * cl * g[1], t.tint[2] * cl * g[2]] as const; });
     const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N);
-    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0, k = 0;
+    const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0, k = 0, nf = 0;
       trees.forEach((m, i) => { const t = TREES[i], dd = Math.hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
         const [bois, ...feuilles] = proche[i] ? pres : loin, j = proche[i] ? n++ : k++;
-        bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); const cl = 0.84 + 0.34 * (Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1); bc.setRGB(t.tint[0] * cl, t.tint[1] * cl, t.tint[2] * cl);
-        for (const w of feuilles) { w.setMatrixAt(j, feuil[i]); w.setColorAt(j, bc); } });
+        bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); bc.setRGB(...tons[i]);
+        for (const w of feuilles) { w.setMatrixAt(j, feuil[i]); w.setColorAt(j, bc); }
+        if (dd < R_FRANGE - 2) aFrange[i] = 1; else if (dd > R_FRANGE + 2) aFrange[i] = 0;
+        if (aFrange[i] && rang[i]) { frange.setMatrixAt(nf, feuil[i]); frange.setColorAt(nf++, bc); } });
+      frange.count = nf; frange.instanceMatrix.needsUpdate = true; frange.instanceColor!.needsUpdate = true;
       for (const w of pres) w.count = n; for (const w of loin) w.count = k;
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };
     f(0, 0); lods.push(f); }
