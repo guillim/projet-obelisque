@@ -9,7 +9,7 @@
 // Sans cap propre (chute, ballon), nouvelle personne ou personne téléportée (plus de SAUT m en une image) : le cap de la simulation, tel quel.
 // Prise au sol à deux (T124, B263) : régime GESTE aussi. La racine imposée (Pose.ah) remplace ce cap au poids du clip, entier en 0,12 s ;
 // d'ici là le corps part du cap qu'il avait à l'écran : posé d'un coup, il sautait de tout son retard quand la prise commençait en plein demi-tour.
-// Un nouveau geste qui vise un point du monde s'ajoute à `geste` ci-dessous ; un geste dont la racine est imposée, à `exact`.
+// Un nouveau geste, qu'il vise un point du monde ou que sa racine soit imposée, s'ajoute à `geste` ci-dessous.
 // Inscrite après locomotion.ts dans registre.ts : elle lit la vitesse lissée c.sp de cette image.
 // Publie c.rh dès LISSAGE : l'appui des pieds (pieds.ts), la chute (chute.ts) et l'étreinte (calin.ts) partent de ce cap, pas de q.h ;
 // people.cap(i) le donne au jeu (batte en main).
