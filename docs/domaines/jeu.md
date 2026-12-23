@@ -54,7 +54,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 ## Files
 
 - actions, same rules for everyone: `hug.ts` (hug face to face: approach, close hold, facing, parting), `punch.ts`, `kick.ts`, `coups.ts` (T44 punch and kick variants and combos), `takedown.ts` (reach, cooldown, rise, immunity), `duo.ts` (ground takedown for two and hold: anchor, room check, timing; client and server), `actor.ts` (attacker side shared by every body), `cibles.ts` (T62a: who can receive a gesture, a pedestrian's aim and takedown check, shared by `jeu/` and the test arena), `npc.ts` and `friend.ts` (entry points of the pedestrian decisions and the friend, now in `comportements/`);
-- climbing: `shared/escalade.ts` (rule, classes, heights), `jeu/escalade.ts` (my character);
+- climbing: `escalade.ts` (in `shared/`: rule, classes, heights; in `jeu/`: my character);
 - social and places: `emote.ts`, `names.ts` (suggested names and the pseudo sanitiser `cleanName`, shared by client and server), `balloon.ts`, `crepes.ts` (truck, vendor, queue; entry point of `camion.ts` and `comportements/file-crepes.ts`), `concert.ts` (stage, 150 places, pushing and return).
 - `main.ts` (entry point only: imports `graine`, then `jeu/crochets`)
 - `graine.ts` (B219: fixed `Math.random` on `#test` pages, `?graine=N` picks another sequence; the real game is untouched, and a test that already replaced `Math.random` keeps its own)
