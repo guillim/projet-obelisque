@@ -7,6 +7,7 @@ import { banc, type Banc } from './banc-pose';
 import type { Pose } from '../src/people';
 import { RAYON, GARDE_R, PART, MAX, VIT } from '../src/personnages/regard';
 import { ACT_JAB } from '../src/personnages/gestes';
+import { E_HELLO } from '@shared/emote';
 
 const NB = 22, TETE = 5, HZ = 120;
 let b: Banc; const q = new THREE.Quaternion(), v = new THREE.Vector3(), q0 = new THREE.Quaternion();
@@ -17,17 +18,20 @@ function lacet(J: Float32Array): number {
   return Math.atan2(-v.z, v.x);
 }
 /** Une image : la personne 0 en (0, 0) cap 0, la personne 1 en (x, y), et un témoin (2) seul à 50 m, même profil, même pose, même
- *  tirage du maintien (cle, heure). Rend le lacet de la tête de 0 moins celui du témoin : ce que la couche ajoute, quel que soit le maintien. */
-function image(x: number, y: number, o: Partial<Pose> = {}, voisin = true, v0 = 0): number {
+ *  tirage du maintien (cle, heure) ; `plus` : champs donnés à la personne 0 seule (ecartMains : écart de ses mains à celles du témoin). Rend le lacet de la tête de 0 moins celui du témoin : ce que la couche ajoute, quel que soit le maintien. */
+let ecartMains = 0;
+const MAINS = [9, 13], mains = (J: Float32Array) => MAINS.map(m => [J[m * 3], J[m * 3 + 1], J[m * 3 + 2]]);
+function image(x: number, y: number, o: Partial<Pose> = {}, voisin = true, v0 = 0, plus: Partial<Pose> = {}): number {
   t += 1 / HZ + (f++ % 3 - 1) * 0.002;
   if (voisin) b.P.pose(1, { x, y, h: Math.PI, phase: 0, speed: 0 }, t); else b.P.hide(1);
-  const J = b.P.probe(2); b.P.pose(2, { x: 50, y: 50, h: 0, phase: 0, speed: v0, cle: 7, heure: t, ...o }, t); const temoin = lacet(J);
-  b.P.probe(0); b.P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: v0, cle: 7, heure: t, ...o }, t); const moi = lacet(J);
+  const J = b.P.probe(2); b.P.pose(2, { x: 50, y: 50, h: 0, phase: 0, speed: v0, cle: 7, heure: t, ...o }, t); const temoin = lacet(J), mT = mains(J);
+  b.P.probe(0); b.P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: v0, cle: 7, heure: t, ...o, ...plus }, t); const moi = lacet(J);
+  ecartMains = Math.max(...mains(J).map((p, k) => Math.hypot(p[0] - mT[k][0], p[1] - mT[k][1], p[2] - mT[k][2])));
   b.P.commit(0, 0);
   return moi - temoin;
 }
-const joue = (sec: number, x: number | ((s: number) => number), y: number, o: (s: number) => Partial<Pose> = () => ({}), voisin = true, v0 = 0) => {
-  const out: number[] = []; for (let k = 0; k < sec * HZ; k++) out.push(image(typeof x === 'function' ? x(k / HZ) : x, y, o(k / HZ), voisin, v0)); return out;
+const joue = (sec: number, x: number | ((s: number) => number), y: number, o: (s: number) => Partial<Pose> = () => ({}), voisin = true, v0 = 0, plus: (s: number) => Partial<Pose> = () => ({})) => {
+  const out: number[] = []; for (let k = 0; k < sec * HZ; k++) out.push(image(typeof x === 'function' ? x(k / HZ) : x, y, o(k / HZ), voisin, v0, plus(k / HZ))); return out;
 };
 const saut = (a: number[]) => { let m = 0; for (let k = 1; k < a.length; k++) m = Math.max(m, Math.abs(a[k] - a[k - 1])); return m; };
 const fin = (a: number[]) => a[a.length - 1];
@@ -70,5 +74,17 @@ describe('la tête se tourne vers la personne regardée (T119, B70)', () => {
     joue(1, 2, 0, undefined, false);
     joue(1.2, 1.5, 1.5); expect(Math.abs(fin(joue(1.5, 1.5, 1.5, () => ({}), true, 6)))).toBeLessThan(0.02);   // au sprint
     joue(1, 2, 0, undefined, false); expect(Math.abs(fin(joue(1.2, -1.5, 1.5)))).toBeLessThan(0.02);                // derrière soi
+  });
+  it('revue T119 : un coup de batte passe avant, la tête revient sur ce que vise la batte et le salut lâche, avant le contact (0,24 s)', () => {
+    const batte = (): Partial<Pose> => ({ batte: true }), coup = (s: number): Partial<Pose> => ({ batte: true, batteT: s });
+    // tête : quelqu'un à 45° à gauche, batte sur l'épaule : on le regarde ; le coup part : tête du coup seul (témoin) au contact, sans saut
+    joue(1, 2, 0, batte, false); expect(Math.abs(fin(joue(1.2, 1.5, 1.5, batte)))).toBeGreaterThan(0.3);
+    const tete = joue(0.24, 1.5, 1.5, coup); expect(Math.abs(fin(tete))).toBeLessThan(0.02); expect(saut(tete)).toBeLessThan(VIT / HZ * (1 + 0.002 * HZ) + 0.001);
+    // salut de la main gauche, batte sur l'épaule : la main est levée ; le coup part : au contact les mains sont celles du coup seul
+    joue(1, 2, 0, batte, false);
+    joue(1, 2, 0, batte, false, 0, s => ({ emo: E_HELLO, emoT: s })); expect(ecartMains).toBeGreaterThan(0.4);
+    joue(0.24, 2, 0, coup, false, 0, s => ({ emo: E_HELLO, emoT: s + 1 })); expect(ecartMains).toBeLessThan(0.03);
+    // ensuite il ne reste que l'écart que la batte résorbe elle-même (elle a pris le bras gauche levé, le témoin un bras baissé)
+    joue(0.1, 2, 0, coup, false, 0, s => ({ emo: E_HELLO, emoT: s + 1.24 })); expect(ecartMains).toBeLessThan(0.02);
   });
 });

@@ -15,7 +15,11 @@ export const emo = buildEmotes(scene), myEmo = { last: -1e9 }, npcEmo = new Map<
 // Geste du corps qui accompagne l'émoticône (T119, B28) : qui montre quoi et depuis quand, pour le joueur, les autres joueurs et les
 // promeneurs pareil ; lu par poseEmote à chaque image, le geste lui-même est une couche de pose (personnages/emote.ts).
 const gesteDe = new Map<number, { e: number; t: number }>();
-function montre(key: number, e: number): void { emo.show(key, e, nowMs); const g = gesteDe.get(key); if (g) { g.e = e; g.t = nowMs; } else gesteDe.set(key, { e, t: nowMs }); }
+// Les gestes finis sont retirés à chaque nouvelle émoticône : la table ne garde jamais plus que les gestes en cours (joueurs partis compris).
+function montre(key: number, e: number): void {
+  for (const [k, v] of gesteDe) if (nowMs - v.t >= EMOTE_MS) gesteDe.delete(k);
+  emo.show(key, e, nowMs); const g = gesteDe.get(key); if (g) { g.e = e; g.t = nowMs; } else gesteDe.set(key, { e, t: nowMs });
+}
 /** Ajoute à la pose demandée pour `key` (net.id, PEDK(i), id d'un autre joueur) le geste de son émoticône en cours. */
 export function poseEmote<T extends { emo?: number; emoT?: number }>(key: number, p: T): T {
   const g = gesteDe.get(key); if (g && nowMs - g.t < EMOTE_MS) { p.emo = g.e; p.emoT = (nowMs - g.t) / 1000; }

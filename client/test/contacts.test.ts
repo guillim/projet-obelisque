@@ -26,6 +26,8 @@ vi.mock('../src/jeu/reseau', () => ({ remotes: [], simulated: () => true }));
 vi.mock('../src/jeu/foule', () => ({ specSkip: () => true, stepConcert: rien }));
 vi.mock('../src/jeu/actions', () => ({ touchesActions: rien, pasActions: rien }));
 vi.mock('../src/jeu/passage', () => ({ stepPassage: () => false }));
+// l'escalade (T56) : coupée ici, comme dans les empreintes dorées (stepPeds sans son dernier argument)
+vi.mock('../src/jeu/escalade', () => ({ annoncerGrimpe: rien, escalader: () => false, grimpeurs: undefined, majEntour: rien }));
 vi.mock('../src/people', () => ({ ACT_TAKE: 1 }));
 vi.mock('../src/input', () => ({ readCarInput: () => ({ steer: H.volant, throttle: H.gaz, brake: 0, handbrake: false }), readStick: () => ({ x: 0, y: 0 }), releaseAll: rien }));
 vi.mock('../src/audio', () => ({ ding: rien, honk: rien, thud: rien }));
