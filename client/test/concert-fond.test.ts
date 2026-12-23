@@ -3,12 +3,14 @@
 // recouvre elle-même et qu'elle ne porte aucun aplat
 // assez clair pour saturer sous un soleil plus fort.
 import { describe, expect, it } from 'vitest';
-import { TOILE, toileDeFond } from '../src/concert-fond';
+import { ONDE, TOILE, toileDeFond } from '../src/concert-fond';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT, MAT } from '../src/ornements';
 import { NUIT } from '../src/decor/nuit';
 
 const X0 = 66.5, Y = -78.146, Z0 = 1.2;
-const g = toileDeFond(X0, Y, Z0), P = g.attributes.position.array as Float32Array, C = g.attributes.color.array as Float32Array, N = P.length / 9;
+const g = toileDeFond(X0, Y, Z0), P = g.attributes.position.array as Float32Array, C = g.attributes.color.array as Float32Array, NOR = g.attributes.normal.array as Float32Array;
+// T127 : l'affiche d'abord (N triangles tournés vers le public), puis le dos en molleton (tourné vers le fond de scène)
+const NT = P.length / 9, N = (() => { let n = 0; while (n < NT && NOR[n * 9 + 2] < 0) n++; return n; })();
 // couche d'un triangle : écart de profondeur à la toile, en pas de TOILE.pas
 const couche = (t: number) => Math.round((-P[t * 9 + 2] - Y) / TOILE.pas);
 const aire = (t: number) => { const i = t * 9; return ((P[i + 3] - P[i]) * (P[i + 7] - P[i + 1]) - (P[i + 4] - P[i + 1]) * (P[i + 6] - P[i])) / 2; };
@@ -16,7 +18,7 @@ const aire = (t: number) => { const i = t * 9; return ((P[i + 3] - P[i]) * (P[i 
 describe('toile de fond du concert (T92)', () => {
   it('reste dans son cadre, en couches écartées de TOILE.pas', () => {
     let xmin = Infinity, xmax = -Infinity, zmin = Infinity, zmax = -Infinity, dmin = Infinity, dmax = -Infinity;
-    for (let i = 0; i < P.length; i += 3) { xmin = Math.min(xmin, P[i]); xmax = Math.max(xmax, P[i]); zmin = Math.min(zmin, P[i + 1]); zmax = Math.max(zmax, P[i + 1]); dmin = Math.min(dmin, -P[i + 2] - Y); dmax = Math.max(dmax, -P[i + 2] - Y); }
+    for (let i = 0; i < N * 9; i += 3) { xmin = Math.min(xmin, P[i]); xmax = Math.max(xmax, P[i]); zmin = Math.min(zmin, P[i + 1]); zmax = Math.max(zmax, P[i + 1]); dmin = Math.min(dmin, -P[i + 2] - Y); dmax = Math.max(dmax, -P[i + 2] - Y); }
     expect(xmin).toBeCloseTo(X0, 4); expect(xmax).toBeCloseTo(X0 + TOILE.l, 4);
     expect(zmin).toBeCloseTo(Z0, 4); expect(zmax).toBeCloseTo(Z0 + TOILE.h, 4);
     expect(dmin).toBeCloseTo(0, 5); expect(dmax).toBeCloseTo(8 * TOILE.pas, 5);
@@ -26,9 +28,11 @@ describe('toile de fond du concert (T92)', () => {
   it('chaque triangle regarde le public (normale -z du rendu) et porte la classe de matière de la toile', () => {
     expect(N).toBeGreaterThan(300);
     for (let t = 0; t < N; t++) expect(aire(t)).toBeLessThan(0);
-    for (let i = 3; i < C.length; i += 4) expect(C[i]).toBe(MAT.ecran);
-    const nor = g.attributes.normal.array as Float32Array;
-    for (let i = 0; i < nor.length; i += 3) expect([nor[i], nor[i + 1], nor[i + 2]]).toEqual([0, 0, -1]);
+    for (let i = 3; i < C.length; i += 4) expect(C[i]).toBe(MAT.toile);
+    for (let i = 0; i < NOR.length; i += 3) expect([NOR[i], NOR[i + 1], NOR[i + 2]]).toEqual([0, 0, i < N * 9 ? -1 : 1]);
+    // le dos : tout le rectangle, ONDE.dos derrière l'affiche, faces tournées vers le fond de scène
+    let s = 0; for (let t = N; t < NT; t++) { expect(aire(t)).toBeGreaterThan(0); s += aire(t); expect(-P[t * 9 + 2] - Y).toBeCloseTo(-ONDE.dos, 5); }
+    expect(s).toBeCloseTo(TOILE.l * TOILE.h, 3);
   });
   it('la lueur couvre toute la toile, coins compris', () => {
     let s = 0; for (let t = 0; t < N; t++) if (couche(t) === 0) s -= aire(t);

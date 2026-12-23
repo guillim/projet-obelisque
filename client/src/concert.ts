@@ -54,10 +54,9 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
   for (const [dy, dz] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) add(tube(x0 + 0.15, ty + dy * TW / 2, top + H - 0.3 + dz * 0.3, x1 - 0.15, ty + dy * TW / 2, top + H - 0.3 + dz * 0.3, 0.024), ALU, 0.8);
   for (let x = x0 + 0.6; x < x1 - 0.3; x += 0.5) add(tube(x, ty - TW / 2, top + H - 0.3, x + 0.25, ty + TW / 2, top + H, 0.012, 4), ALU, 0.8);
   // Toile de fond (T92, concert-fond.ts) : une affiche tendue entre les tours, du plateau jusque sous les projecteurs ; dos en
-  // molleton noir, 4 cm derrière l'affiche (à 4 mm il transparaissait de loin : précision du tampon de profondeur), tubes alu en
-  // tête et en pied, bande de lumière chaude devant le pied
+  // molleton noir derrière l'affiche (à 4 mm il transparaissait de loin : précision du tampon de profondeur ; depuis T127 il est
+  // dans la géométrie de la toile et bouge avec elle), tubes alu en tête et en pied, bande de lumière chaude devant le pied
   const fx = S.x - TOILE.l / 2, fy = ty + 8 * TOILE.pas;
-  add(bx(fx, fx + TOILE.l, ty - 0.07, ty - 0.04, top, top + TOILE.h), CLOTH, 0);
   P.push([toileDeFond(fx, ty, top), -1, 0]);
   for (const z of [top + TOILE.h + 0.03, top + 0.03]) add(tube(x0 + 0.3, ty - 0.05, z, x1 - 0.3, ty - 0.05, z, 0.03, 6), ALU, 0.8);
   add(bx(fx, fx + TOILE.l, fy + 0.02, fy + 0.04, top, top + 0.06), 0xffb070, MAT.ecran);

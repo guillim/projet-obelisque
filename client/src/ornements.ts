@@ -12,8 +12,9 @@ import { allegory, indexed, nereid, triton } from './sculpture';
 export const GOLD = 0xe3a838, BRASS = 0xc39a46, LAMP = 0x252f29, BRONZE = 0x3a4a3c, VERDI = 0x4f7b68, STONE_G = 0x9c9b96, SERP = 0x2c5a45;
 /** T42 : bronze vert sombre des vasques et des urnes des fontaines (« vert antique » des photos). */
 const BRONZE_V = 0x2f4b3d;
-export const MAT = { stone: 0, paint: 0.18, marble: 0.12, bronze: 0.5, gold: 1, glow: 2, ecran: 3 };
-/** T92 : part de sa propre couleur qu'émet la classe `MAT.ecran` (toile de fond du concert) ; `basculerNuit` la monte la nuit. */
+export const MAT = { stone: 0, paint: 0.18, marble: 0.12, bronze: 0.5, gold: 1, glow: 2, ecran: 3, toile: 4 };
+/** T92 : part de sa propre couleur qu'émet la classe `MAT.ecran` (toile de fond du concert) ; `basculerNuit` la monte la nuit.
+ *  T127 : `MAT.toile` est la même matière (tout ce qui dépasse 2,5), réservée à la toile : le vertex shader ne déplace qu'elle (concert-fond.ts). */
 export const ECRAN_JOUR = 0.3, ECRAN_NUIT = 1.3;
 export const ECRAN = { value: ECRAN_JOUR };
 
