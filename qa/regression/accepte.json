@@ -348,5 +348,18 @@
    "marine B -1.72",
    "marine luminance -1.91"
   ]
+ },
+ {
+  "base": "861111d1e9cb9048bf195f6fed5974b46ed970586a4a108a0260417a171c0903",
+  "page": "27a6ee927fb6ad4a16763a6e3aae1781a52ea13d7f0c9392f38768d3566d8c88",
+  "reference": "bd424c6865731bd5d0316fba26fd7fc6ad35d5ac (bd424c6)",
+  "raison": "façades des palais (T84) : portes et lanternes sous les arcades, fenêtres de loggia",
+  "date": "2026-12-23",
+  "ecarts": [
+   "marine R -2.53",
+   "marine V -1.75",
+   "marine B -1.72",
+   "marine luminance -1.91"
+  ]
  }
 ]
