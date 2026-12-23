@@ -344,3 +344,23 @@ export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: Walke
   if (ok) p.lock = g.dur; else g.pousse = 0;
   return true;
 }
+
+// --- T56b : le geste d'un autre joueur. Un message au début du geste, un autre (mv 0) à sa fin ou son interruption ; la hauteur,
+// elle, voyage déjà dans l'état (`fy`). Le serveur relit le message avec la même fonction avant de le relayer.
+export const H_PIEDS_MAX = H_HAUT + 0.1;   // hauteur la plus grande à pied sans ballon : le haut d'un passage par-dessus
+export const msgGrimpe = (g: Grimpe) => ({ t: 'grimpe', mv: g.mv, d: +g.dur.toFixed(2), h: +g.h.toFixed(2), x: +g.ex.toFixed(2), y: +g.ey.toFixed(2), dx: +g.dx.toFixed(2), dy: +g.dy.toFixed(2) });
+/** Remplit g d'après un message ; false : message refusé (g inchangé). */
+export function lireGrimpe(g: Grimpe, m: Record<string, unknown>): boolean {
+  const n = (v: unknown, a: number, b: number) => (typeof v === 'number' && v >= a && v <= b ? v : NaN);
+  const mv = n(m.mv, AUCUN, DESCENDRE);
+  if (mv === AUCUN) { g.mv = AUCUN; g.t = 0; return true; }
+  const d = n(m.d, 0.1, 2), h = n(m.h, 0, H_PIEDS_MAX), x = n(m.x, -WORLD.halfW, WORLD.halfW), y = n(m.y, -WORLD.halfH, WORLD.halfH), dx = n(m.dx, -1.01, 1.01), dy = n(m.dy, -1.01, 1.01);
+  if (!Number.isInteger(mv) || Number.isNaN(d + h + x + y + dx + dy)) return false;
+  g.mv = mv; g.t = 0; g.dur = d; g.h = h; g.ex = x; g.ey = y; g.dx = dx; g.dy = dy;
+  return true;
+}
+/** Avancement d'un geste relayé, `age` s après son début (négatif : pas encore commencé, les autres sont vus en retard) ; fini : mv = AUCUN. */
+export function ageGrimpe(g: Grimpe, age: number): void {
+  g.t = Math.max(0, Math.min(1, age / g.dur));
+  if (age >= g.dur) { g.mv = AUCUN; g.t = 0; }
+}

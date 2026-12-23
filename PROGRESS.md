@@ -3273,3 +3273,10 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Écarts avec la demande : fontaines bloquantes (eau derrière la margelle), chantiers bloquants (emprise encombrée), un bloc bas praticable se monte au lieu de se franchir.
 - Mesuré : balayage d'un objet fixe sur trois par famille (19 au plus), 8 côtés : ni hors carte, ni en l'air sans appui, ni enfoncé de plus de 8 cm ; deux passes identiques. La marche seule enfonce de 5 cm entre l'abribus et la balustrade nord (y 121,2), défaut antérieur (B245).
 - Regard rapide en émulation (844 × 390) : montée sur la scène et passage par-dessus la ligne Heras, aucune erreur de page. Non lancés : suites navigateur, temps d'image ; rien sur iPhone.
+
+## T56b — escalade : tout le monde (23 déc.)
+
+- `shared/comportements/grimpe.ts` : fuite en courant, poursuite pour frapper et amis qui suivent franchissent ; calme : seulement pour repasser. `stepPeds` prend l'état en dernier argument facultatif : les empreintes dorées (`comportements.test.ts`, qui ne le passe pas, donc escalade coupée) n'ont pas bougé et n'ont pas été réenregistrées.
+- Longue simulation (`grimpe.test.ts`, 3 graines, 4 min) : personne hors carte ni resté là-haut ; à la fin, pas plus de promeneurs enfoncés ou loin de leur zone qu'avec l'escalade coupée. Sans le retour par-dessus, 7 à 10 restaient hors zone contre 3 à 6 (ligne Heras à x ≈ 105) ; le cap droit de 3 s règle le cas abordé de biais.
+- Réseau : message `grimpe` (début, fin), relu par `lireGrimpe` des deux côtés ; `fy` borné à 2,3 m sans ballon accordé (test relais, avec les coups à 1,7 et 1 m).
+- Restent : B247 (gestes là-haut). Non lancés : suites navigateur et `multi`, temps d'image ; rien vu en jeu ni sur iPhone ; coût de calcul non mesuré.

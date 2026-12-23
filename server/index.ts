@@ -6,6 +6,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { PARKED, WORLD } from '../shared/world';
 import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, ROULE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
+import { AUCUN, H_PIEDS_MAX, lireGrimpe, makeGrimpe, msgGrimpe } from '../shared/escalade';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ, ST_FRAIS_MS } from '../shared/proto';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
@@ -23,7 +24,7 @@ const PORT = Number(process.env.PORT ?? 2567);
 const DIST = process.env.CLIENT_DIST ?? path.resolve(process.cwd(), '../client/dist');
 const THREE_DIR = process.env.THREE_DIR ?? '';
 
-interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
+interface Player { id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
 // Qui a frappé ce joueur (id → instant en ms, et s'il l'avait provoqué : lui-même avait frappé l'agresseur dans les FRIEND_PROVOKED s)
@@ -58,6 +59,7 @@ const board = (room: Room) => ({ t: 'board', l: [...room.players.values()].filte
 // Coup de poing et plaquage : la cible est à pied, debout, ni engourdie par un câlin ni sous l'immunité d'après plaquage, et devant l'attaquant (±80°)
 const lulled = (q: Player, now: number) => now < q.immune - HUG_MS;
 // Au ballon (T25), au-dessus de BAL_REACH_Z : hors de portée des coups, plaquages et voitures
+const VOL_MS = 40000;   // ms : un ballon (montée, dérive, redescente) est fini bien avant
 const low = (q: Player) => q.fy <= BAL_REACH_Z;
 const shieldAt = (x: number, y: number, h: number, to: Player, now: number) => to.m === 0 && now >= to.duoUntil && to.tl <= 0.3 && low(to) && !lulled(to, now) && now / 1000 >= to.safe && inCone(x, y, h, to.x, to.y, CONE_NET);
 const shieldOk = (p: Player, to: Player, now: number) => shieldAt(p.x, p.y, p.h, to, now);
@@ -95,6 +97,14 @@ function onMessage(room: Room, p: Player, raw: string): void {
       send(p, balState(room, Date.now()));                                         // poteaux vides ou garnis, pour qui arrive en cours de partie
       break;
     }
+    case 'grimpe': {   // T56b : relayé aux autres, après un contrôle de bon sens (à pied, près de sa position, au plus un début par 0,2 s)
+      const g = makeGrimpe(), now = Date.now();
+      if (!p.ready || p.m !== 0 || !lireGrimpe(g, msg)) return;
+      if (g.mv !== AUCUN) { if (now < p.grCd || Math.hypot(g.ex - p.x, g.ey - p.y) > 5) return; p.grCd = now + 200; }
+      const s = JSON.stringify({ ...msgGrimpe(g), from: p.id });
+      for (const q of room.players.values()) if (q !== p && q.ready && q.ws.readyState === 1) { stats.bytesOut += s.length; q.ws.send(s); }
+      break;
+    }
     case 'st': {
       if (!p.ready) return;
       const now = Date.now(), x = num(msg.x, -WORLD.halfW, WORLD.halfW), y = num(msg.y, -WORLD.halfH, WORLD.halfH);
@@ -103,7 +113,8 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // Un saut isolé est ignoré ; s'il persiste (reprise après une coupure, par exemple), la nouvelle position est acceptée.
       if (p.lastMs && Math.hypot(x - p.x, y - p.y) > 80 * dt + 6 && ++p.jumps < 5) { p.lastMs = now; return; }
       p.jumps = 0;
-      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8); p.cz = msg.m === 1 ? num(msg.cz, 0, 2 * LOOP.r + 1) : 0; p.cp = msg.m === 1 ? num(msg.cp, -7, 7) : 0; p.fy = num(msg.fy, 0, 12); p.bh = msg.bh === 1 ? 1 : 0;
+      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8); p.cz = msg.m === 1 ? num(msg.cz, 0, 2 * LOOP.r + 1) : 0; p.cp = msg.m === 1 ? num(msg.cp, -7, 7) : 0; // sans ballon accordé récemment par le serveur, à pied on ne monte pas plus haut que les gestes d'escalade
+      p.fy = num(msg.fy, 0, now - p.balT < VOL_MS ? 12 : H_PIEDS_MAX); p.bh = msg.bh === 1 ? 1 : 0;
       if (!p.bh && p.fy === 0) { const k = room.balBy.indexOf(p.id); if (k >= 0 && now > room.bal[k] - (BAL_RESPAWN - 2) * 1000) room.balBy[k] = 0; }   // posé : il ne tient plus de ballon
       p.m = msg.m === 1 && p.car >= 0 ? 1 : 0; if (p.m === 1) p.vol = now;
       p.vx = p.m === 1 ? num(msg.vx, -90, 90) : 0; p.vy = p.m === 1 ? num(msg.vy, -90, 90) : 0;
@@ -239,6 +250,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
         : ped >= 0 && now >= room.pedBal && !room.balBy.includes(-1000 - ped));
       if (!ok) { send(p, { t: 'balno', i, pi: ped }); return; }
       room.bal[i] = now + BAL_RESPAWN * 1000; room.balBy[i] = ped >= 0 ? -1000 - ped : p.id;
+      if (ped < 0) p.balT = now;
       if (ped >= 0) room.pedBal = now + BAL_PED_CD * 1000;
       broadcast(room, { t: 'bal', i, w: room.balBy[i], x: r2(num(msg.x, bx - 3, bx + 3, bx)), y: r2(num(msg.y, by - 3, by + 3, by)) });
       break;
@@ -447,7 +459,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', ws => {
   const room = pickRoom();
-  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
+  const p: Player = { id: nextId++, ws, name: '', color: 0, pf: 0, m: 0, x: 0, y: 0, h: 0, steer: 0, car: -1, tl: 0, z: 0, fy: 0, bh: 0, balCd: 0, balT: -1e12, grCd: 0, hitCd: 0, boomCd: 0, batCd: 0, batG: 0, vol: -1e12, vx: 0, vy: 0, jumps: 0, best: null, lastMs: 0, ready: false, hugCd: 0, immune: 0, punchCd: 0, pc: { n: 0, t: -1e9 }, takeCd: 0, safe: 0, npcCd: 0, guardCd: 0, kickCd: 0, stagT: 0, emo: { last: -1e9 }, duoTo: -1, duoT0: 0, duoPe: -1, duoUntil: 0, fr: new Map(), hitBy: new Map(), hits: new Map() };
   room.players.set(p.id, p);
   ws.on('message', d => onMessage(room, p, d.toString()));
   ws.on('close', () => {

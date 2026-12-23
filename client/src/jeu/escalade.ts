@@ -1,11 +1,14 @@
 // T56a : mon personnage et les obstacles (règle dans shared/escalade.ts, commune à tous les corps).
-import { makeGrimpe, stepEscalade, type Entour, type VoitureHaute } from '@shared/escalade';
+import { ageGrimpe, AUCUN, lireGrimpe, makeGrimpe, msgGrimpe, stepEscalade, type Entour, type Grimpe, type VoitureHaute } from '@shared/escalade';
 import { makeGrimpeurs } from '@shared/comportements/grimpe';
 import { AI_N, ai, allCarStates, cars, DT, fleetModels, meBody, PED_N, pedSt, shown, walker, world } from './monde';
 import { horsService } from './explosions';
 import { enLAir } from './looping';
 import { remotes } from './reseau';
 import { foot } from '../tuning';
+import { INTERP_MS } from '@shared/proto';
+import { net, sendGrimpe } from '../net';
+import { nowMs } from './etat';
 
 export const maGrimpe = makeGrimpe();
 const voitures: (VoitureHaute | null)[] = [];
@@ -33,4 +36,25 @@ export function majEntour(aPied: boolean): void {
 export function escalader(mx: number, my: number, gene: boolean): boolean {
   entour.moi = walker;
   return stepEscalade(maGrimpe, meBody, mx, my, foot, entour, gene, DT);
+}
+
+// --- Autres joueurs (T56b) : j'annonce le début et la fin de mes gestes, je rejoue les leurs avec le même retard que leur position ---
+let annonce = AUCUN;
+export function annoncerGrimpe(): void {
+  if (maGrimpe.mv === annonce) return;
+  annonce = maGrimpe.mv;
+  if (net.online) sendGrimpe(msgGrimpe(maGrimpe));
+}
+const distants = new Map<number, { g: Grimpe; at: number }>();
+net.onGrimpe = (id, m) => {
+  const d = distants.get(id) ?? { g: makeGrimpe(), at: 0 };
+  // la fin ordinaire arrive après la durée du geste : il se termine de lui-même ; plus tôt, c'est une interruption
+  if (m.mv === AUCUN) { d.g.mv = AUCUN; return; }
+  if (lireGrimpe(d.g, m)) { d.at = nowMs + INTERP_MS; distants.set(id, d); }
+};
+/** Le geste en cours d'un autre joueur, pour la couche de pose (T56c) ; undefined : aucun. */
+export function grimpeDistante(id: number): Grimpe | undefined {
+  const d = distants.get(id); if (!d) return undefined;
+  if (d.g.mv !== AUCUN) ageGrimpe(d.g, (nowMs - d.at) / 1000);
+  return d.g.mv !== AUCUN && nowMs >= d.at ? d.g : undefined;
 }

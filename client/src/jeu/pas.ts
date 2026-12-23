@@ -7,7 +7,7 @@ import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { stepWalker } from '@shared/walker';
-import { escalader, grimpeurs, majEntour } from './escalade';
+import { annoncerGrimpe, escalader, grimpeurs, majEntour } from './escalade';
 import { aiTakeable, restoreAi, retireAi, stepTraffic } from '@shared/traffic';
 import { knockPed, stepFlightBody, stepKnocked, stepPeds } from '@shared/peds';
 import { free, lunging, stepLunge, tickActor } from '@shared/actor';
@@ -203,6 +203,7 @@ export function step(): void {
     // en plein geste ou là-haut : ni portière, ni câlin
     if (grimpe) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); }
   }
+  annoncerGrimpe();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();
   // Pièces d'or
