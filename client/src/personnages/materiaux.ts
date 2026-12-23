@@ -113,7 +113,7 @@ export function matFondu<T extends THREE.Material>(mat: T): T {
 // la classe du sommet : reste, haut, bas, cheveux, peau), l'éclairage (ciel, sol, soleil de la scène, sans reflet) et l'ombre cuite
 // de la place (une lecture de texture par sommet, B156). Aucune ombre portée, aucune transparence, aucune lecture de texture par pixel.
 // lum : luminances moyennes du haut, du bas et des cheveux du modèle.
-// T91 : une fois le modèle du paquet des personnes proches posé, le corps de foule lit par pixel l'atlas de couleur et la
+// T96 : une fois le modèle du paquet des personnes proches posé, le corps de foule lit par pixel l'atlas de couleur et la
 // carte des masques de ce modèle, déjà sur le GPU (texturerFoule), avec la règle de teinte de proches.ts : tissu, visage, peau et
 // cheveux peints sont ceux du personnage complet. Même programme avant et après (uTex : part de la texture, de 0 à 1), deux lectures de texture par pixel après ;
 // sans le paquet, ou sur un triangle sans UV (mèches, coque de cheveux), la couleur par sommet d'avant.
@@ -169,7 +169,7 @@ void main() {
 	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv;`);
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
     // dernier sommet, qui porte sa classe (foule.mjs), donc un bord net entre vêtements, peau et chaussures sans sommet en plus
-    // T91 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
+    // T96 : les lectures de texture sont sous une condition uniforme (uTex), jamais sous une condition par pixel ; un triangle
     // sans UV (vUvF.x < 0) garde la couleur par sommet par le mélange final
     sh.fragmentShader = `uniform float uEnv; uniform sampler2D uCarte; uniform sampler2D uMasque; uniform float uTex; uniform vec4 uTissu; uniform vec2 uChev; const vec3 ENV_REFLET = vec3( 0.0055, 0.011, 0.0185 ); ${GAINS}
 varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF; varying vec2 vUvF; flat varying vec3 vShirtF; flat varying vec3 vBasF; flat varying vec4 vChevF;

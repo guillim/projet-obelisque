@@ -3,7 +3,7 @@
 les cheveux, la peau et les vêtements des modèles du paquet des personnes proches (Microsoft Rocketbox, licence MIT,
 proches/LICENCE-Rocketbox-MIT.md). On repart des fichiers livrés du paquet (client/public/tex/p<V>-<nom>-geo.txt et ses atlas),
 donc ni Blender ni les fichiers d'origine ne sont nécessaires ici : ce script décode la géométrie et les atlas, relève par
-triangle la couleur et la classe (haut, bas, cheveux, peau, reste), transmet les UV des atlas (T91), puis foule.mjs simplifie et écrit client/src/crowd-data.ts.
+triangle la couleur et la classe (haut, bas, cheveux, peau, reste), transmet les UV des atlas (T96), puis foule.mjs simplifie et écrit client/src/crowd-data.ts.
 
 Usage (depuis la racine du dépôt ; pip install astc-encoder-py numpy ; npm ci dans client/) :
   python3 tools/humans/foule.py [--version p1]
@@ -54,7 +54,7 @@ def lire(im, uv):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--version', default='p1'); o = ap.parse_args()
     tex = os.path.join(RACINE, 'client', 'public', 'tex'); modeles = json.load(open(os.path.join(ICI, 'proches', 'modeles.json')))
-    sortie, masques = [], {}
+    sortie = []
     for nom, repli in FOULE:
         rang = [m['nom'] for m in modeles].index(nom); base = os.path.join(tex, f'{o.version}-{nom}')
         t, pos, uv, bi, bw, listes = geo(base + '-geo.txt'); C = atlas(base + '-c.ktx2.txt', True); R = atlas(base + '-r.ktx2.txt', False)
@@ -76,15 +76,10 @@ def main():
             else: k = np.where(tete, np.where(r[:, 0] > 0.5, CHEVEUX, np.where(r[:, 2] > 0.5, PEAU, AUTRE)), np.where(r[:, 0] > 0.5, HAUT, np.where(r[:, 3] > 0.5, BAS, np.where(r[:, 2] > 0.5, PEAU, AUTRE))))
             tri.append(idx); cls.append(k.astype(np.int8)); rgb.append(lin(c[:, :3])); carte.append(np.full(len(idx), 1 if coupe else 0)); atex.append(np.full(len(idx), 0 if coupe else 1))
         tri, cls, rgb, carte, atex = np.concatenate(tri), np.concatenate(cls), np.concatenate(rgb), np.concatenate(carte), np.concatenate(atex)
-        # masque des cheveux de l'atlas (R du masque, tiers de la tête) : foule.mjs laisse en couleur par sommet un triangle de classe
-        # cheveux qui lirait ailleurs (le cuir chevelu, peint en peau sous les mèches du personnage complet), et le test vitest le relit
-        chev = R[:, :, 0] > 0.5; chev[:(chev.shape[0] * 2 + 2) // 3] = False
-        masques[nom] = {'w': chev.shape[1], 'h': chev.shape[0], 'b': base64.b64encode(zlib.compress(np.packbits(chev).tobytes(), 9, wbits=-15)).decode()}
         b64 = lambda a, dt: base64.b64encode(np.ascontiguousarray(a, dtype=dt).tobytes()).decode()
         sortie.append({'nom': nom, 'rang': rang, 'repli': repli, 'joints': t['joints'], 'hauteur': t['hauteur'], 'lum': [t['lum'], t['lumBas'], t['lumChev']], 'peau': t['peau'],
-                       'variantes': modeles[rang]['cheveux'], 'pos': b64(pos, '<f4'), 'bi': b64(bi, 'u1'), 'bw': b64(bw, '<f4'), 'tri': b64(tri, '<u4'), 'cls': b64(cls, 'i1'), 'carte': b64(carte, 'u1'), 'rgb': b64(rgb, '<f4'), 'uv': b64(uv, '<f4'), 'tex': b64(atex, 'u1'), 'chev': b64(chev, 'u1'), 'chevW': chev.shape[1], 'chevH': chev.shape[0]})
+                       'variantes': modeles[rang]['cheveux'], 'pos': b64(pos, '<f4'), 'bi': b64(bi, 'u1'), 'bw': b64(bw, '<f4'), 'tri': b64(tri, '<u4'), 'cls': b64(cls, 'i1'), 'carte': b64(carte, 'u1'), 'rgb': b64(rgb, '<f4'), 'uv': b64(uv, '<f4'), 'tex': b64(atex, 'u1')})
         print(nom, 'sommets', len(pos), 'triangles', len(tri), 'par classe [reste, haut, bas, cheveux, peau]', [int((cls == k).sum()) for k in range(5)], 'mèches écartées', int((cls < 0).sum()))
-    with open(os.path.join(RACINE, 'client', 'test', 'foule-cheveux.json'), 'w') as f: json.dump(masques, f, indent=0); f.write('\n')
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: json.dump(sortie, f)
     try: subprocess.run(['node', os.path.join(ICI, 'foule.mjs'), f.name] + sys.argv[1:], check=True, cwd=os.path.join(RACINE, 'client'))
     finally: os.remove(f.name)

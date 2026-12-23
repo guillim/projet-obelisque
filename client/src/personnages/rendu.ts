@@ -378,7 +378,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
   // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
   let crowdBlob = new Float32Array(0), crowdBlobs = 0;
-  // T91 : cartes des modèles du paquet déjà posés et matériaux des corps de foule, dans l'ordre où ils arrivent
+  // T96 : cartes des modèles du paquet déjà posés et matériaux des corps de foule, dans l'ordre où ils arrivent
   // et l'heure de leur arrivée : posé en jeu, un modèle fait passer ses corps de foule de la couleur par sommet à la texture en
   // FONDU_FOULE_MS (un fondu de couleur sur la même forme, pas un saut) ; posé avant le départ, tout de suite
   const FONDU_FOULE_MS = 600, cartesFoule = new Map<number, { k: CartesProche; t0: number }>(); let matsFoule: THREE.Material[] = [], fonduFoule = false;

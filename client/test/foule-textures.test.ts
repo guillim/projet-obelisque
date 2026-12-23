@@ -1,4 +1,4 @@
-// T91 : corps de foule texturés par le paquet des personnes proches.
+// T96 : corps de foule texturés par le paquet des personnes proches.
 // 1. Fichier produit (crowd-data.ts) contre le paquet livré : un triangle texturé dont les trois coins sont des sommets du paquet
 //    (même position, mêmes UV) d'une même île de l'atlas est « exact ». Les autres enjambent une couture : leurs coins hors de
 //    l'île sont ramenés au bord de l'île (foule.mjs), la texture y est un peu resserrée mais ne traverse jamais l'atlas. Le test
@@ -13,7 +13,6 @@ import { crowdMat, texturerFoule } from '../src/personnages/materiaux';
 import { geometriesFoule } from '../src/personnages/foule';
 
 const PAQUET = import.meta.glob('../public/tex/p1-*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const MASQUES = (import.meta.glob('./foule-cheveux.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./foule-cheveux.json'];
 const fichier = (nom: string) => PAQUET[`../public/tex/p1-${nom}.txt`];
 
 /** Sommets du paquet par position (mm) et UV (12 bits) → îles de l'atlas auxquelles ils appartiennent (format de proches/geo.mjs). */
@@ -47,7 +46,7 @@ function ilesDuPaquet(nom: string): { iles: Map<string, number[]>; couvert: (uv:
   return { iles: m, couvert };
 }
 
-describe('corps de foule texturés (T91)', () => {
+describe('corps de foule texturés (T96)', () => {
   it('UV des corps de foule : triangles exacts en majorité, aucune arête qui traverse l’atlas, aucun triangle au-dessus d’une échancrure', () => {
     const bin = unpackBlob(CROWD_BIN, CROWD_LOD.segs, CROWD_LOD.taille), bilan: { nom: string; niveau: number; exacts: number; longues: number; trous: number }[] = [];
     for (const mo of CROWD_LOD.modeles) { const { iles, couvert } = ilesDuPaquet(mo.nom);
@@ -65,27 +64,20 @@ describe('corps de foule texturés (T91)', () => {
         bilan.push({ nom: mo.nom, niveau, exacts: Math.round(100 * exacts / (n.ni / 3)), longues: autres.filter(e => e[0] > 3 * haut * e[1] + 0.01).length, trous }); }); }
     expect(bilan.length).toBe(12);
     expect(bilan.filter(x => x.longues > 0 || x.trous > 0)).toEqual([]);
-    // planchers 5 points sous la plus petite part de triangles exacts mesurée par niveau (69, 54 et 25 %)
-    expect(bilan.filter(x => x.exacts < [64, 49, 20][x.niveau])).toEqual([]);
+    // planchers 5 points sous la plus petite part de triangles exacts mesurée par niveau (69, 52 et 25 %)
+    expect(bilan.filter(x => x.exacts < [64, 47, 20][x.niveau])).toEqual([]);
   });
 
-  it('aucun triangle de classe cheveux ne lit l’atlas hors du masque des cheveux (cuir chevelu peint en peau : plaque claire sur la nuque)', () => {
-    // masque des cheveux de chaque atlas (R du masque, tiers de la tête), écrit par tools/humans/foule.py : bits, déflaté, base64
-    const masques = JSON.parse(MASQUES) as Record<string, { w: number; h: number; b: string }>;
-    const bin = unpackBlob(CROWD_BIN, CROWD_LOD.segs, CROWD_LOD.taille), bilan: { nom: string; niveau: number; cheveux: number; hors: number }[] = [];
-    for (const mo of CROWD_LOD.modeles) { const q = masques[mo.nom], bits = inflateRaw(Uint8Array.from(atob(q.b), c => c.charCodeAt(0)), Math.ceil(q.w * q.h / 8));
-      const sur = (x: number, y: number) => bits[(y * q.w + x) >> 3] >> (7 - (y * q.w + x) % 8) & 1;
-      mo.niveaux.forEach((n, niveau) => { const ix = new Uint16Array(bin, n.i, n.ni), uq = new Uint16Array(bin, n.u, n.nv * 2), kl = new Uint8Array(bin, n.k, n.nv); let cheveux = 0, hors = 0;
-        // la classe d'un triangle est celle de son dernier sommet (variable plate du matériau)
-        for (let j = 0; j < n.ni; j += 3) { const s = [ix[j], ix[j + 1], ix[j + 2]]; if (kl[s[2]] !== 3 || s.some(i => uq[i * 2] === 65535)) continue; let k = 0, dedans = 0;
-          for (let a = 0; a < 6; a++) for (let b = 0; b < 6 - a; b++) { const wa = (a + 1 / 3) / 6, wb = (b + 1 / 3) / 6, wc = 1 - wa - wb; k++;
-            dedans += sur(Math.min(q.w - 1, Math.floor((wa * uq[s[0] * 2] + wb * uq[s[1] * 2] + wc * uq[s[2] * 2]) / 4095 * q.w)), Math.min(q.h - 1, Math.floor((wa * uq[s[0] * 2 + 1] + wb * uq[s[1] * 2 + 1] + wc * uq[s[2] * 2 + 1]) / 4095 * q.h))); }
-          cheveux++; if (dedans / k < 0.9) hors++; }
-        bilan.push({ nom: mo.nom, niveau, cheveux, hors }); }); }
+  it('aucun triangle de classe cheveux ne lit l’atlas (cuir chevelu peint en peau sous les mèches : plaque claire sur la nuque)', () => {
+    const bin = unpackBlob(CROWD_BIN, CROWD_LOD.segs, CROWD_LOD.taille), bilan: { nom: string; niveau: number; cheveux: number; textures: number; autres: number }[] = [];
+    for (const mo of CROWD_LOD.modeles) mo.niveaux.forEach((n, niveau) => { const ix = new Uint16Array(bin, n.i, n.ni), uq = new Uint16Array(bin, n.u, n.nv * 2), kl = new Uint8Array(bin, n.k, n.nv); let cheveux = 0, textures = 0, autres = 0;
+      // la classe d'un triangle est celle de son dernier sommet (variable plate du matériau) ; il lit l'atlas dès qu'un coin porte des UV
+      for (let j = 0; j < n.ni; j += 3) { const tex = [ix[j], ix[j + 1], ix[j + 2]].some(i => uq[i * 2] !== 65535); if (kl[ix[j + 2]] !== 3) { if (tex) autres++; continue; } cheveux++; if (tex) textures++; }
+      bilan.push({ nom: mo.nom, niveau, cheveux, textures, autres }); });
     expect(bilan.length).toBe(12);
-    expect(bilan.filter(x => x.hors > 0)).toEqual([]);
-    // le masque et la classe sont bien lus : des triangles de cheveux texturés restent sur les modèles sans coque (h1, f1, f2)
-    expect(bilan.filter(x => x.niveau === 0 && x.nom !== 'h3').every(x => x.cheveux >= 8)).toBe(true);
+    expect(bilan.filter(x => x.textures > 0)).toEqual([]);
+    // la classe et les UV sont bien lus : chaque maillage a des triangles de cheveux, et plus de la moitié de ses triangles lisent l'atlas
+    expect(bilan.filter(x => x.cheveux < 4 || x.autres < 55)).toEqual([]);
   });
 
   it('le matériau de foule lit l’atlas et les masques de son modèle une fois le paquet posé, et s’y fond', () => {
