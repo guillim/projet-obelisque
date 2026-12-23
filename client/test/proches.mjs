@@ -61,6 +61,7 @@ await fini(N.p); await fini(T.p).catch(() => {});
 const eN = await N.p.evaluate(() => window.__game.proches.etat()), eT = await T.p.evaluate(() => window.__game.proches.etat());
 check('A1 ?proches=0 : rien demandé, personnes d\'aujourd\'hui', T.reqs.length === 0 && eT.etat === 'ignore', `${T.reqs.length} demande(s), ${eT.etat} ${eT.raison}`);
 check(`A2 paquet posé : ${NM} modèles, ${NM * 4 + 1} fichiers`, eN.etat === 'actif' && eN.modeles.length === NM && N.reqs.length === NM * 4 + 1 && eN.raison === '', `${eN.etat} ${eN.modeles} ${N.reqs.length} demandes ${eN.raison}`);
+check('A2b corps de foule : avec le paquet, ils lisent les textures de leur modèle (T96)', await N.p.evaluate(() => window.__game.foule.etat().texture) === true, 'foule.etat().texture faux');
 const attendu = MAN.modeles.reduce((s, m) => s + Object.values(m.fichiers).reduce((t, f) => t + f.octets, 0), 0);
 check('A3 octets reçus = ceux du manifeste', eN.recus === attendu, `${eN.recus} reçus, ${attendu} attendus, ${eN.octetsGpu} octets de textures sur le GPU`);
 // tenues des vrais promeneurs (profils de monde.ts), avant que la ligne ne change les dix premiers
