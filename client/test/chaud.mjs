@@ -38,8 +38,9 @@ const demarrage = async P => {
   check('ombre dynamique en place avant les gestes', await g(() => window.__game.perfEtat().shadowsOn));
   const { phase } = compteurGPU(P, check);
   await phase('marche et regard, 10 s (deux tours de regard)', () => marche(P, 10000));
-  // tour de la place : six images dessinées à chaque point (ce que 450 ms ne garantissaient pas sous charge)
-  await phasesJeu({ p: P, g, wait, phase, poser: () => images(P, 6) });
+  // tour de la place : à chaque point, 450 ms (ce qui arrive après coup est vu) et six images dessinées (ce que 450 ms ne
+  // garantissent pas sous charge)
+  await phasesJeu({ p: P, g, wait, phase, poser: () => Promise.all([wait(450), images(P, 6)]) });
   // garde-fou laissé agir, images ralenties à 120 ms (8 i/s) : il baisse la finesse puis coupe l'ombre dynamique sans rien lier ;
   // puis ombre remise
   await g(() => window.__game.setWalker({ x: 0, y: -30, vx: 0, vy: 0, h: 1.57 }, 1.57)); await wait(600); await images(P, 3);
@@ -47,9 +48,11 @@ const demarrage = async P => {
   await phase('ombre coupée par le garde-fou', async () => { await g(() => { window.__lent = 120; window.__game.garde(true); });
     // le garde-fou descend d'abord la finesse cran par cran : jusqu'à 60 s sous charge
     try { await P.waitForFunction(() => !window.__game.perfEtat().shadowsOn, null, { timeout: 60000 }); } catch { console.log('  ombre jamais coupée en 60 s :', JSON.stringify(await g(() => window.__game.perfEtat()))); return false; }
-    await g(() => { window.__lent = 0; window.__game.garde(false); }); await images(P, 3); sans = await g(() => window.__game.renderer.info.render.calls); return sans < avec; });
+    await g(() => { window.__lent = 0; window.__game.garde(false); }); await images(P, 3); sans = await g(() => window.__game.renderer.info.render.calls);
+    // les appels seuls varient de 2 d'une image à l'autre : la carte d'ombre ne doit plus être redessinée
+    return sans < avec && await g(() => !window.__game.renderer.shadowMap.autoUpdate); });
   console.log(`  ombre : ${avec} appels avec, ${sans} sans`);
-  await phase('ombre remise', async () => { await g(() => window.__game.world.setShadows(true)); await images(P, 3); return sans !== null && await g(() => window.__game.renderer.info.render.calls) > sans; });
+  await phase('ombre remise', async () => { await g(() => window.__game.world.setShadows(true)); await images(P, 3); return sans !== null && await g(() => window.__game.renderer.shadowMap.autoUpdate) && await g(() => window.__game.renderer.info.render.calls) > sans; });
   if (VUES) await P.screenshot({ path: `${OUT}/demarrage-fin.jpg`, type: 'jpeg', quality: 80 });
   check('aucune erreur de page (vraie boucle)', errs.length === 0, errs.slice(0, 3).join(' | '));
   fin();

@@ -12,7 +12,7 @@ Ce clone léger garde tout l'historique des commits et ne télécharge les ancie
 
 ## Avant d'ouvrir une pull request
 
-Chaque PR doit avoir passé la batterie de tests complète (niveau rapide et niveau profond) sur le commit proposé, et le dire dans sa description.
+Chaque PR doit avoir passé la batterie de tests complète (niveau rapide et niveau profond) sur le commit proposé, et le dire dans sa description. Le test multijoueur (`multi`) n'en fait pas partie tant qu'aucun serveur n'est déployé : une PR qui touche le code réseau (`server/`, `shared/proto.ts`, `client/src/net.ts`, `client/src/jeu/reseau.ts`, `client/test/multi.mjs`) le lance en plus avec `--only=multi`.
 
 > Les options `--profond` et `--resume` arrivent avec la fusion du lot 7 (T57, T61–T63). Tant qu'elles ne sont pas sur `main`, `npm run check` seul lance déjà la batterie complète.
 
@@ -27,7 +27,7 @@ Tu travailles sur le dépôt guillim/projet-obelisque. Avant d'ouvrir (ou de met
 2. Mets la branche à jour : git fetch origin && git merge origin/main (résous les conflits s'il y en a, sans perdre mon travail). Puis lance node client/test/docs.mjs : s'il signale des captures dans qa/ (branche commencée avant le 22 décembre), retire-les avec la commande qu'il affiche et commite, avant de lancer la batterie : un commit fait après obligerait à tout relancer.
 3. Installe : cd client && npm ci, puis cd ../server && npm ci. Il faut Chrome ou Chromium installé (Playwright).
 4. Lance depuis client/ : MULTI_PORT=<un port libre> npm run check -- --profond
-   Compte environ 1 h 15. Les journaux sont dans qa/.logs/.
+   Compte environ 1 h 15. Les journaux sont dans qa/.logs/. Cette passe ne lance pas le test multijoueur : si ma branche touche server/, shared/proto.ts, client/src/net.ts, client/src/jeu/reseau.ts ou client/test/multi.mjs, lance aussi MULTI_PORT=<un port libre> npm run check -- --only=multi.
 5. Si une étape échoue, lis son journal et corrige la cause dans le code. Ne modifie jamais un test, un seuil ou un temps limite pour le faire passer, sauf si c'est le test qui est faux, et dis alors pourquoi. Puis relance seulement ce qui a échoué : npm run check -- --resume. Si une étape échoue puis passe sans aucun changement, signale-la comme instable.
 6. Regarde les images produites dans qa/ (dossier hors de Git : n'en ajoute aucune au commit, même avec git add -f), en particulier qa/regression/planche.jpg : si l'écran a changé alors que ma PR ne devait pas changer le rendu, c'est un défaut.
 7. Respecte les règles des fichiers de domaine et celles de CLAUDE.md §3 (aucune marque, aucun nom de jeu existant dans le code, les commits ou la PR).

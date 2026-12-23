@@ -50,7 +50,7 @@ export const hook = opts => {
 // marche en rond : un tour de regard complet toutes les 5 s (mêmes vues dans chaque fenêtre de 5 s : les fenêtres se comparent)
 export const marche = async (p, ms) => { await p.keyboard.down('KeyW'); for (let i = 0; i < Math.round(ms / 500); i++) { await p.waitForTimeout(500); await p.evaluate(() => window.__game.setWalker({}, (window.__yaw = (window.__yaw ?? 2.3) + Math.PI / 5))); } await p.keyboard.up('KeyW'); };
 // gestes et lieux après le départ (vraie boucle) : poing, pied, émote, promeneur, câlin, voiture, concert, camion, ballon, effets, tour de la place
-// poser : attente à chaque point du tour (450 ms par défaut ; chaud.mjs attend des images dessinées, T86)
+// poser : attente à chaque point du tour (450 ms par défaut ; chaud.mjs attend en plus des images dessinées, T86)
 export async function phasesJeu({ p, g, wait, phase, poser = () => wait(450) }) {
   await phase('coup de poing', async () => { await g(() => window.__game.punch()); const fait = await g(() => !window.__game.punchReady()); await wait(900); return fait; });
   await phase('coup de pied', async () => { await g(() => window.__game.kick()); const fait = await g(() => !window.__game.kickReady()); await wait(1200); return fait; });

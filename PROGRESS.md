@@ -2942,7 +2942,7 @@ Mesuré sur ce Mac (10 cœurs, partagé avec d'autres sessions, charge 7 à 35),
 |---|---|---|---|---|
 | `chaud` | 243 ; 263 (charge 9–13 et 13) | 102 ; 106 ; 103 (19, 26 et 14) | rendu logiciel ; tour de la place à 450 ms par point | 114 → 114 |
 | `passage` | 126 ; 170 (14 et 23) | 8,5 ; 15 ; 12 (21, 20 et 10) | rendu logiciel en densité 2 | 43 → 43 |
-| `nuit` | 150 ; 159 (13 et 7) | 115 ; 118 (12 et 12) | rendu logiciel de tout le script | 32 → 32 |
+| `nuit` | 150 ; 159 (13 et 7) | 115 ; 118 (12 et 12) | rendu logiciel de tout le script | 32 → 33 |
 
 (Charges : moyenne sur 1 min au départ.) Total d'une passe : 519 et 592 s avant, 226 et 240 s après. Aucun contrôle retiré. `chaud` garde son seul échec connu (HUD à 568 × 320, T85).
 
@@ -2952,7 +2952,7 @@ Mesuré sur ce Mac (10 cœurs, partagé avec d'autres sessions, charge 7 à 35),
 - `nuit` reste sensible à la charge : sur la branche, rapport 1,092 (charge 12, avant l'alternance) et 1,153 (charge 35, images de 0,3 à 1,3 s) contre un plafond de 1,05 ; 1,007 sur la troisième. Avec le code final, trois passes de suite vertes (1,030 ; 1,048 ; 1,029, charge 8 à 13, 113 à 116 s). `main` : 1,014 et 1,019. Plafond inchangé (B203). Passe rapide `npm run check` (charge 8 à 26) : 2 min 03, rouges `vitest` (3 empreintes B150, et les 2 attentes de `impact.test.ts` corrigées ensuite) et `chaud` (HUD, T85).
 - Sabotages (build à part), tous rouges : ombre jamais coupée et tampons neufs pendant le tour (`chaud`) ; libellé RETOUR À PARIS perdu (`passage`) ; appels et triangles de nuit, flaques éteintes, gel de 50 ms au premier passage, temps d'image × 1,72 (`nuit`).
 - `multi` : hors des fusions ordinaires et de `--profond` (propriétaire, 23 déc.) ; `MULTI` dans `impact.mjs`, testé par `impact.test.ts`. Blocage de 20 min non élucidé : B202.
-- Restent : `docs/domaines/tests.md` à jour ; CLAUDE.md §7 point 3 à reformuler (orchestrateur) ; rien essayé sur iPhone (aucun code de jeu touché).
+- CLAUDE.md §7 point 3 reformulé par l'orchestrateur ; rien essayé sur iPhone (aucun code de jeu touché).
 ## T80 — arbres et ciel, étape 1 : la preuve sur trois vues (22 déc., builder-visual, branche `t80-arbres-ciel`)
 
 - **Arbres** (`client/src/decor/feuillage.ts`, `arbres.ts`, `saison.ts`). Une seule approche essayée et gardée : cœur opaque par lobe + « halo » de feuilles face caméra à alpha testé (alpha to coverage), dessiné après tout l'opaque. La seconde idée (cartes de feuilles orientées au hasard autour du volume) n'a pas été essayée. Près : 8 lobes (cœur 20 triangles, halo en anneau 16), bois à charpentières coudées (116) : 404 triangles par arbre (428 avant). Loin : un cœur (20), 3 halos pleins (18), bois (26) : 64 (76 avant). De 4 halos loin à 3, et anneaux resserrés : couches tramées au bord des jardins 0,65 → 0,52 par pixel d'écran.
@@ -3058,3 +3058,4 @@ Seule la partie A (2e20569) est livrée. **B** (matière dalle par dalle, 624b1b
 - **Preuve de la correction** : même serveur à cookie, même parcours ; build f6a1db7 : 2 refus, 0 modèle ; ce lot : 5 modèles, 2 photos, ciel, 0 erreur de page. `proches.mjs` et `hd.mjs` lancés sur la page de ce lot remise à `omit` échouent dès A2.
 - **Pas mesuré** : le coût des paquets chargés sur un vrai iPhone dans le jeu (la page d'essai des personnages les chargeait, avec 1 personne).
 - Après fusion de `origin/main` (gel de nuit mesuré sur trois pages neuves) : `nuit` 250 s sur `main`, 186 et 181 s sur la branche (charges 6 à 13), rapports 1,008 (`main`), 1,013 et 1,027 ; `passage` 14 s ; passe rapide 2 min 00, rouges connus seuls (B150, HUD).
+- **Corrections après la relecture**, chacune rouge sur un sabotage (build à part) : le tour de `chaud` attend 450 ms et 6 images (texture créée 300 ms après l'arrivée) ; « ombre coupée » exige que la carte d'ombre ne soit plus redessinée (l'écart de 2 appels passait) ; `passage` exige le titre visible (opacité, et non le texte) ; `nuit` : étoiles > 0,34 (0,41 logiciel, 0,47 puce, 0,25 sabotées), retour de jour < 0,04 (0,003 à 0,015 ; 0,078 saboté) ; gel : plus long pas de construction ≤ 0,65 × toute la construction (0,3 intact ; 1,0 avec `preparerNuit(45)`), plafond de 30 ms gardé ; temps d'image : jour, nuit, jour, jugé si le témoin est à ± 1 % (nuit alourdie : 1,505, témoin 0,992). `--resume` redit « multi non lancé ». Le message « non concluante » n'a pas été provoqué.

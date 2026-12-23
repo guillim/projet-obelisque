@@ -5,8 +5,8 @@
 // temps de chargement) une à une, seules, chacune sous le verrou de mesure de la machine (/tmp/obelisque-mesure.lock), tenu seulement
 // pendant elle. État de la dernière passe : qa/.logs/etat.json (--resume relance seulement les étapes en échec ou pas lancées).
 // T61 : deux passes. Par défaut, la passe rapide (`rapide: true` : tsc, vitest, build, server, chaud, regression, docs ; < 10 min visé).
-// --profond : passe rapide + passe profonde (toutes les étapes : temps d'image, planches, multijoueur à vrais navigateurs, longues étapes
-// visuelles). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
+// --profond : passe rapide + passe profonde (toutes les étapes sauf `multi`, T86 : temps d'image, planches, longues étapes visuelles ;
+// `--only=multi` lance le multijoueur à vrais navigateurs). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
 // origin/claude/great-faraday-lhth7x ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
 // --vues : captures du banc chaud (qa/chaud/).
 // Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
@@ -130,7 +130,8 @@ const code = (() => { const h = crypto.createHash('sha1'), where = ['--', '.', '
   for (const f of git(['ls-files', '-o', '--exclude-standard', ...where]).split('\n').filter(Boolean).sort()) { h.update(f + '\0'); try { h.update(fs.readFileSync(path.join(root, f))); } catch { /* disparu entre-temps */ } }
   return git(['rev-parse', 'HEAD']).trim() + ':' + h.digest('hex').slice(0, 12); })();
 const prev = readState();
-let state = { code, steps: steps.map(s => s.name), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
+// avisMulti : la passe devait tout couvrir ; gardé dans l'état pour que --resume le dise aussi (T86)
+let state = { code, steps: steps.map(s => s.name), avisMulti: !!((opt.profond || opt.impact) && !opt.only), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
 let reused = [];
 if (opt.resume) {
   if (!prev) { console.error('--resume : aucune passe précédente (qa/.logs/etat.json)'); process.exit(2); }
@@ -238,7 +239,7 @@ for (const r of results) {
   out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}${r.nolock ? ` (verrou de mesure non obtenu en ${fmt(r.wait)})` : r.wait > 1000 ? ` (verrou attendu ${fmt(r.wait)})` : ''}`);
   if (!a.ok) { out.push(...tail(r.logPath)); out.push(`    journal : ${path.relative(process.cwd(), r.logPath)}`); }
 }
-if ((opt.profond || opt.impact) && !opt.only && !results.some(r => r.step.name === 'multi')) out.push('multi non lancé (T86 : aucun serveur déployé) : npm run check -- --only=multi');
+if (state.avisMulti && !results.some(r => r.step.name === 'multi')) out.push('multi non lancé (T86 : aucun serveur déployé) : npm run check -- --only=multi');
 out.push(`${failed ? 'ÉCHEC' : 'OK'} : ${results.length} étape(s), ${fmt(Date.now() - T0)}${failed ? `, ${failed} en échec` : ''}`);
 console.log(out.join('\n'));
 process.exit(failed ? 1 : 0);

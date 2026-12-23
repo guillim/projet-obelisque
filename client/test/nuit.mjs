@@ -38,12 +38,15 @@ const etat = () => p.evaluate(() => { const g = window.__game, s = g.scene, sun 
 const court = o => { const { cles, ...r } = o; return r; };   // sans la liste des programmes, pour les messages
 // Passe la porte ; renvoie le plus long pas de simulation (ms, sans le rendu) et si la nuit était prête avant le changement de monde
 const passer = async (p) => {
-  await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); window.__tick(4); g.enter(); window.__pasMax = 0; window.__pretAvant = null; });
+  await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 0.66); g.setWalker({ x: q.x, y: q.y, vx: 0, vy: 0, h: c.h + Math.PI }, c.h + Math.PI); window.__tick(4); g.enter(); window.__pasMax = 0; window.__pretAvant = null; window.__constr = []; });
   for (let i = 0; i < 400; i++) { const e = await p.evaluate(() => { const g = window.__game;
-    for (let k = 0; k < 6; k++) { const avant = g.passage().monde; window.__t += 1000 / 60; g.clock(window.__t); const t0 = performance.now(); g.step(1); window.__pasMax = Math.max(window.__pasMax, performance.now() - t0);
+    for (let k = 0; k < 6; k++) { const avant = g.passage().monde, batie = g.nuit().construite; window.__t += 1000 / 60; g.clock(window.__t); const t0 = performance.now(); g.step(1); const d = performance.now() - t0; window.__pasMax = Math.max(window.__pasMax, d);
+      // pas qui construisent la nuit : écran noir ou titre, jusqu'à celui qui la finit
+      if (!batie && (['noir', 'titre'].includes(g.passage().e) || g.nuit().construite)) window.__constr.push(+d.toFixed(1));
       if (avant === 'jour' && g.passage().monde === 'nuit') window.__pretAvant = g.nuit().construite; }
     g.render(); return g.passage().e; }); if (!e) break; }
-  return p.evaluate(() => ({ pasMax: +window.__pasMax.toFixed(1), pretAvant: window.__pretAvant }));
+  return p.evaluate(() => ({ pasMax: +window.__pasMax.toFixed(1), pretAvant: window.__pretAvant,
+    part: +(Math.max(...window.__constr) / window.__constr.reduce((a, b) => a + b, 0)).toFixed(2), constr: window.__constr }));
 };
 // Vues : les trois vues témoins du temps d'image (CLAUDE.md, règle 3b : à hauteur d'œil, oblique, île) et la vue des cabines
 const VUES = { depart: [24.5, -45, 2.3], 'oeil-ile': [-6, -34, 1.2], oblique: [24.5, -45, 2.3, [-40, 24, 75, 5, 0, 0, 50]], cabines: 'cabines', nord: [5, 86, 1.5],
@@ -112,7 +115,8 @@ for (const n of Object.keys(VUES).filter(n => !VUES[n][3])) {
 // Ciel : sombre, constellé (vue vers le haut, loin de la lune)
 const ciel = await p.evaluate(() => { const g = window.__game; g.shot(0, 1.7, 0, 200, 400, 300, 60); const c = document.querySelector('canvas'), a = window.__lire(0, Math.floor(c.height * 0.3), c.width, Math.floor(c.height * 0.7));
   let lum = 0, vives = 0; const n = a.length / 4; for (let i = 0; i < a.length; i += 4) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; lum += l; if (l > 140) vives++; } return { lum: +(lum / n).toFixed(1), vives: +(vives / n * 100).toFixed(2) }; });
-check('ciel de nuit sombre et étoilé', ciel.lum < 35 && ciel.vives > 0.05 && ciel.vives < 6, JSON.stringify(ciel));
+// part de pixels vifs mesurée sur cette vue : 0,41 (logiciel) à 0,47 (puce) ; 0,25 si la voûte ne compense plus l'exposition
+check('ciel de nuit sombre et étoilé', ciel.lum < 35 && ciel.vives > 0.34 && ciel.vives < 6, JSON.stringify(ciel));
 // Lasers : vifs et colorés au-dessus de l'horizon, et ils bougent
 const laser = await p.evaluate(() => { const g = window.__game, l = g.lasers[0], cam = [0, 2, 0];
   g.shot(...cam, l.x * 0.6, 220, -l.y * 0.6, 70); const c = document.querySelector('canvas'), a = window.__lire(0, 0, c.width, c.height);
@@ -131,11 +135,12 @@ const flaque = await p.evaluate(() => { const g = window.__game, f = g.scene.get
   return { centre: +centre.toFixed(1), bord: +bord.toFixed(1), sans: +sans.toFixed(1) }; });
 check('flaque de lumière chaude au pied d\'un réverbère', flaque.centre > flaque.sans + 15 && flaque.centre > flaque.bord + 10, JSON.stringify(flaque));
 
-// --- Rendu logiciel : gel au premier passage, puis temps d'image jour contre nuit, en alternance (deux tours) ---
+// --- Rendu logiciel : gel au premier passage, puis temps d'image jour contre nuit, en alternance (trois tours) ---
 const lb = await lancer({ logiciel: true }), L = await nouvellePage(lb);
 // Gel au premier passage. Le plus long pas d'une seule mesure juge surtout le bruit de la machine (ramasse-miettes, voisins) :
-// on prend la médiane sur trois pages neuves. Plafond de 30 ms : mesuré 9 à 19 ms en rendu logiciel par passage découpé (pas
-// ordinaire compris, 2 à 11 ms), contre 49 à 81 ms mesurés en la faisant d'un bloc (preparerNuit(Infinity)).
+// on prend la médiane sur trois pages neuves. Le découpage se juge sur la page même : la part du plus long pas de construction dans
+// toute la construction, mesurée 0,3 en morceaux de 4 ms (4 pas) et 1,0 avec des morceaux de 45 ms (un seul pas de 15 ms, sous
+// tout plafond fixe). Le plafond de 30 ms reste pour une machine lente, où 45 ms ne feraient plus qu'une petite part.
 // Finesse basse le temps du passage (T86) : c'est le pas de simulation qui se chronomètre, pas l'image.
 const geler = async q => {
   const finesse = await q.evaluate(() => { const r = window.__game.renderer, f = r.getPixelRatio(); r.setPixelRatio(0.4); return f; });
@@ -145,19 +150,27 @@ const geler = async q => {
 };
 const premiers = [await geler(L)];
 for (let i = 0; i < 2; i++) { const q = await nouvellePage(lb); premiers.push(await geler(q)); await q.context().close(); }
-const pas = premiers.map(x => x.pasMax), mediane = [...pas].sort((a, b) => a - b)[1];
+const med = l => [...l].sort((a, b) => a - b)[1], pas = premiers.map(x => x.pasMax), mediane = med(pas), part = med(premiers.map(x => x.part));
 check('nuit construite avant le changement de monde sur trois pages neuves', premiers.every(x => x.pretAvant === true), JSON.stringify(premiers));
-check('pas de gel au premier passage : plus long pas de simulation < 30 ms (médiane de trois pages neuves)', mediane < 30, `médiane ${mediane} ms (${pas.join(', ')})`);
-const ms = { jour: Object.fromEntries(TEMPS.map(n => [n, []])), nuit: Object.fromEntries(TEMPS.map(n => [n, []])) };
-// jour et nuit d'une même vue mesurés coup sur coup : une dérive de charge de la machine les touche pareil (T86)
-for (let tour = 0; tour < 3; tour++) for (const n of TEMPS) for (const m of ['jour', 'nuit']) {
-  await L.evaluate(x => window.__game.basculerNuit(x), m === 'nuit');
-  ms[m][n].push(+(await temps(L, VUES[n])).toFixed(1));
-}
+check('pas de gel au premier passage : construction découpée (plus long pas ≤ 0,65 × le tout) et sous 30 ms (médianes de trois pages neuves)', part <= 0.65 && mediane < 30, `part ${part}, plus long pas ${mediane} ms (${pas.join(', ')})`);
+// Chaque vue est mesurée de jour, de nuit, de jour, coup sur coup, sur trois tours ; on garde le meilleur temps de chaque. Le
+// témoin jour après / jour avant dit ce que vaut la machine : hors de ± 1 %, la mesure ne juge rien, on recommence (quatre essais
+// au plus), puis l'échec dit que la mesure n'est pas concluante. Sous charge, sans ce témoin, des rouges à 1,09 et 1,15 (T86).
+const somme = t => TEMPS.reduce((a, n) => a + Math.min(...t[n]), 0);
+let ms, rapport, temoin, essais = 0;
+do {
+  essais++; ms = [0, 1, 2].map(() => Object.fromEntries(TEMPS.map(n => [n, []])));
+  for (let tour = 0; tour < 3; tour++) for (const n of TEMPS) for (const [k, nuit] of [false, true, false].entries()) {
+    await L.evaluate(x => window.__game.basculerNuit(x), nuit);
+    ms[k][n].push(+(await temps(L, VUES[n])).toFixed(1));
+  }
+  temoin = somme(ms[2]) / somme(ms[0]); rapport = 2 * somme(ms[1]) / (somme(ms[0]) + somme(ms[2]));
+  console.log(`temps d'image, essai ${essais} (ms, meilleur de 3 médianes de 11 ; jour, nuit, jour) : témoin ${temoin.toFixed(3)}, nuit / jour ${rapport.toFixed(3)}`, JSON.stringify(ms));
+} while (Math.abs(temoin - 1) > 0.01 && essais < 4);
 await lb.close();
-const somme = m => TEMPS.reduce((a, n) => a + Math.min(...ms[m][n]), 0), rapport = somme('nuit') / somme('jour');
-console.log('temps d\'image (ms, meilleur de 3 médianes de 11) :', JSON.stringify(ms));
-check('temps d\'image de nuit dans le budget du jour (+5 % au plus sur les vues témoins)', rapport <= 1.05, `nuit / jour = ${rapport.toFixed(3)}`);
+const concluant = Math.abs(temoin - 1) <= 0.01;
+check(concluant ? 'temps d\'image de nuit dans le budget du jour (+5 % au plus sur les vues témoins)' : 'temps d\'image de nuit : MESURE NON CONCLUANTE, machine trop chargée (témoin jour / jour hors de ± 1 %), relancer au calme',
+  concluant && rapport <= 1.05, `nuit / jour = ${rapport.toFixed(3)}, témoin ${temoin.toFixed(3)}, ${essais} essai(s)`);
 
 // --- Retour de jour, à l'identique ---
 await passer(p);
@@ -168,7 +181,8 @@ check('lumières, brume et exposition du jour rendues', pareil.length === 0, par
 check('ciel du jour et halo du soleil de retour, objets de nuit cachés', s.voute && s.halo && !s.objetsNuit.includes('+'), s.objetsNuit);
 const fixeApres = await fixe(); let ecart = 0; for (let i = 0; i < fixeAvant.length; i++) if (i % 4 !== 3) ecart += Math.abs(fixeAvant[i] - fixeApres[i]);
 ecart /= fixeAvant.length * 0.75;
-check('même image du jour avant et après la nuit (façades et ciel)', ecart < 0.5, `écart moyen ${ecart.toFixed(3)} (0–255)`);
+// mesuré 0,003 à 0,015 ; 0,074 si les matières sans éclairage restent à 90 %
+check('même image du jour avant et après la nuit (façades et ciel)', ecart < 0.04, `écart moyen ${ecart.toFixed(3)} (0–255)`);
 check('aucun programme nouveau au retour', s.programmes === prog0, `${prog0} → ${s.programmes}`);
 
 // --- Planche : jour à gauche, nuit à droite ---

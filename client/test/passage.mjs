@@ -45,19 +45,20 @@ await p.evaluate(() => { const g = window.__game; g.meBody.stag = 0; g.step(2); 
 await devant(S, 0.66); await tick(4);
 const x0 = await etat();
 await p.evaluate(() => window.__game.enter()); await p.keyboard.down('KeyW');
-const vu = {}; let maxT = 0, apres = null;
+const vu = {}; let maxT = 0, apres = null, titreVu = null;
 for (let i = 0; i < 60 * 14 && !apres; i++) {
   await tick(3); s = await etat();
   if (s.e && !vu[s.e]) { vu[s.e] = s;
     // le titre apparaît par des fondus CSS en temps réel (2,2 s) : attendus avant sa capture
-    if (['ouvre', 'entre', 'noir', 'titre', 'revele', 'sort'].includes(s.e)) { await tick(s.e === 'titre' ? 50 : 18); if (s.e === 'titre') await p.waitForTimeout(2400); await snap(s.e); } }
+    if (['ouvre', 'entre', 'noir', 'titre', 'revele', 'sort'].includes(s.e)) { await tick(s.e === 'titre' ? 50 : 18); if (s.e === 'titre') { await p.waitForTimeout(2400); titreVu = await p.evaluate(() => { const e = document.getElementById('passage');
+      return { fond: +getComputedStyle(e).opacity, texte: +getComputedStyle(e.querySelector('b')).opacity }; }); } await snap(s.e); } }
   if (s.e) maxT = s.t; else apres = s;
 }
 await p.keyboard.up('KeyW');
 check('toutes les étapes, dans l\'ordre', Object.keys(vu).join(',') === 'approche,ouvre,entre,ferme,noir,titre,revele,rouvre,sort,referme', Object.keys(vu).join(','));
 check('séquence bornée (moins de 13 s)', maxT > 8 && maxT < 13, String(maxT));
 check('écran assombri pendant le noir', (vu.titre?.expo ?? 9) < 0.1, JSON.stringify(vu.titre));
-check('titre affiché', await p.evaluate(() => document.getElementById('passage').textContent.includes('CONCORDE PLAYA')));
+check('titre affiché', titreVu?.fond > 0.9 && titreVu?.texte > 0.9 && await p.evaluate(() => document.getElementById('passage').textContent.includes('CONCORDE PLAYA')), JSON.stringify(titreVu));
 check('arrivée de nuit', apres?.monde === 'nuit', JSON.stringify(apres));
 check('ressorti devant la même porte, joystick tenu tout du long sans effet', Math.hypot(apres.x - x0.x, apres.y - x0.y) < 0.1, `${JSON.stringify(x0)} → ${JSON.stringify(apres)}`);
 await tick(4); s = await etat(); check('de nuit, devant la porte : RETOUR À PARIS', s.bouton === 'RETOUR À PARIS', JSON.stringify(s));
