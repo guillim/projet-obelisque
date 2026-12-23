@@ -26,7 +26,7 @@ import { RK } from './calins';
 import { acts, K_ME, pedAct } from './coups';
 import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
-import { boomEtat, boomRaz, chocFx } from './explosions';
+import { boomEtat, boomRaz, chocFx, poseDegats } from './explosions';
 import { fovCible, render, setFovNow } from './rendu';
 import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
@@ -73,7 +73,7 @@ if (TEST || BOUCLE) {
     render: (libre = false) => { setNowMs(testClock ?? performance.now()); syncNet(nowMs); if (!libre) { if (mode === 'car') setCamH(cars[driving].s.h); setFovNow(fovCible()); } render(1, 1 / 60); setHudTick(2); hud(nowMs); return renderer.info.render; },
     ai,
     fx,
-    boom: boomEtat,
+    boom: boomEtat, poseDegats,
     boomRaz,
     chocFx,
     statics: STATICS,

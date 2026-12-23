@@ -1,7 +1,7 @@
 // Visage (T4, T22 ; T59b, tiré de people.ts) : clignements, grimace quand on a mal, colère avant de frapper, sourire (câlin, bercé,
 // ami), regard vers la personne la plus proche devant soi. Seulement des poids envoyés au nuanceur (Noyau.exw, Noyau.gaze) : aucun os.
 import { ORDRE, type FabriqueCouche } from './couche';
-import { ACT_JAB, ACT_CROSS, ACT_HIT_HEAD, ACT_HIT_CHEST, ACT_FALL, ACT_TAKE, ACT_TAKEN, ACT_KICK, ACT_HOOK, ACT_HIT_LEFT } from './gestes';
+import { ACT_KICK_SOL, ACT_PUNCH_SOL, ACT_JAB, ACT_CROSS, ACT_HIT_HEAD, ACT_HIT_CHEST, ACT_FALL, ACT_TAKE, ACT_TAKEN, ACT_KICK, ACT_HOOK, ACT_HIT_LEFT } from './gestes';
 import { ACT_DUO_B } from './plaquage';
 
 // Regard : vers la personne la plus proche à moins de GAZE_R m devant soi ; écart plafonné à GAZE_MAX rad
@@ -25,7 +25,7 @@ export const visage: FabriqueCouche = k => {
         if (bt > 0.12) { nextBlink[i] += 2 + 4 * rnd(i); if (nextBlink[i] < t) nextBlink[i] = t + 2 + 4 * rnd(i); bt = t - nextBlink[i]; }
         const blink = bt >= 0 && bt <= 0.12 ? Math.sin(Math.PI * (bt < 0.05 ? bt / 0.1 : 0.5 + (bt - 0.05) / 0.14)) : 0;
         // Grimace : reçoit un coup, tombe ou est au sol (vite à l'arrivée, lentement au départ) ; colère : sur le point de riposter
-        const ak = q.act ?? -1, hurt = (ak === ACT_DUO_B && (q.actT ?? 0) >= 0.25 && (q.actT ?? 0) < 0.75) || ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || ak >= ACT_HIT_LEFT || c.tombe === 1 || tilt > 0.05 ? 1 : c.tombe === 2 ? 0.5 * (1 - c.releve) : 0;
+        const ak = q.act ?? -1, hurt = (ak === ACT_DUO_B && (q.actT ?? 0) >= 0.25 && (q.actT ?? 0) < 0.75) || ak === ACT_HIT_HEAD || ak === ACT_HIT_CHEST || ak === ACT_FALL || ak === ACT_TAKEN || (ak >= ACT_HIT_LEFT && ak !== ACT_KICK_SOL && ak !== ACT_PUNCH_SOL) || c.tombe === 1 || tilt > 0.05 ? 1 : c.tombe === 2 ? 0.5 * (1 - c.releve) : 0;
         // la grimace tient 0,45 s de plus à plein après la fin du coup : la tête projetée revient de face pendant qu'elle se lit encore (revue T4)
         if (fresh) hurtAt[i] = -1e9;   // nouvelle personne dans cet emplacement (ou téléportée) : pas de reste de grimace
         if (hurt >= 1) hurtAt[i] = t; const hurtH = Math.max(hurt, t - hurtAt[i] < 0.45 ? 1 : 0);

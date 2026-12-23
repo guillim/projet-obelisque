@@ -21,12 +21,12 @@ export const REGLES = [
   // client/test/<x>.mjs : l'étape x si elle existe (impact(files, connues)), sinon toute la passe profonde
   [/^client\/test\/([a-z0-9]+)\.mjs$/, (m, connues) => connues.includes(m[1]) ? [m[1]] : PROFOND],
   // serveur seul (relais, contrôles) ; shared/proto.ts (départs, voitures, pièces, portée du câlin) tire tout
-  [/^server\//, ['multi', 'epave-serveur']],
+  [/^server\//, ['multi', 'epave-serveur', 'casse-serveur']],
   [/^client\/src\/net\.ts$/, ['multi', 'demarrage']],
   // comportements des piétons (T59c), gestes partagés, voitures
   [/^shared\/comportements\/|^shared\/(but|npc|friend|peds|crepes|camion)\.ts$/, PIETONS],
   [/^shared\/(punch|kick|takedown|duo|actor|coups)\.ts$/, COMBAT],
-  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'multi', 'demarrage', 'densite', 'but', 't43', 'concert', 'explosion', 't69', 'f1']],
+  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'multi', 'demarrage', 'densite', 'but', 't43', 'concert', 'explosion', 'casse', 't69', 'f1']],
   [/^shared\/balloon\.ts$/, ['ballon', 'multi', 'demarrage']],
   [/^shared\/(emote|names)\.ts$/, ['emote', 'multi']],
   // actions de jeu (T59e : client/src/jeu/actions/) : tous les gestes et ce sur quoi ils agissent
