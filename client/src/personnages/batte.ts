@@ -9,7 +9,9 @@ import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 // du buste (avant, haut, droite)
 type D = [number, number, number];
 type Cle = [number, number, D, D, D, D, D];
-const TI = BATTE_IMPACT, FIN = 0.68, PRISE = 0.3;
+const TI = BATTE_IMPACT, FIN = 0.68, LACHE = 0.3, LACHE_COUP = 0.18;
+/** Durée du coup de batte (s) : au-delà, batteT est le temps passé batte sur l'épaule. */
+export const FIN_COUP = FIN;
 const REPOS_: Cle = [0, -0.1, [0.3, -0.92, 0.25], [0.42, 0.88, 0.12], [0.1, -0.98, -0.18], [0.35, -0.92, -0.1], [-0.62, 0.72, 0.2]];
 const cles = (...l: Cle[]): Cle[] => [REPOS_, ...l, [FIN, REPOS_[1], REPOS_[2], REPOS_[3], REPOS_[4], REPOS_[5], REPOS_[6]]];
 const COUPS: Cle[][] = [
@@ -32,22 +34,25 @@ function lire(t: number, v: number): number {
 export function axeBatte(t: number | undefined, v: number, out: THREE.Vector3): THREE.Vector3 { const r = lire(t ?? 0, v); return out.copy(lu[4]).applyAxisAngle(Y, r); }
 
 export const batte: FabriqueCouche = k => {
-  const { n, rest, Q } = k, tient = new Float32Array(n), frappe = new Float32Array(n), instant = new Float32Array(n), sens = new Uint8Array(n);
+  const { n, rest, Q } = k, tient = new Float32Array(n), de = new Float32Array(n), lache = new Float32Array(n), frappe = new Float32Array(n), instant = new Float32Array(n), sens = new Uint8Array(n);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), w3 = new THREE.Vector3();
   const os = [[B.upperarm_r, B.lowerarm_r], [B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l], [B.lowerarm_l, B.hand_l]];
   const repos = parProfil(rest, R => os.map(([a, b]) => R[b].clone().sub(R[a]).normalize()));
   return {
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
-        // prise et lâcher en PRISE s, sans à-coup au départ ni à l'arrivée (T99, B207 : un lissage exponentiel part à sa vitesse la plus
-        // forte, la main sautait à la première image d'un câlin reçu, où la batte est lâchée)
-        const { i, q } = c, but = q.batte && !q.hug ? 1 : 0; tient[i] = c.fresh ? but : Math.max(0, Math.min(1, tient[i] + (but ? c.dt : -c.dt) / PRISE));
+        // prise comme avant (à 12/s) ; lâcher en LACHE s, sans à-coup au départ ni à l'arrivée (T99, B207 : un lissage exponentiel part à sa
+        // vitesse la plus forte, la main sautait à la première image d'un câlin reçu, où la batte est lâchée), en LACHE_COUP s quand un
+        // coup la fait lâcher : le bras doit être libre au contact (0,2 s)
+        const { i, q } = c;
+        if (q.batte && !q.hug) { tient[i] += (1 - tient[i]) * c.ease(12); de[i] = tient[i]; lache[i] = 0; }
+        else { lache[i] = c.fresh ? 1 : Math.min(1, lache[i] + c.dt / (q.act !== undefined ? LACHE_COUP : LACHE)); tient[i] = de[i] * (1 - sstep(0, 1, lache[i])); }
         // lâchée en plein élan : les bras repartent de la dernière pose tenue, sans saut
         if (!q.batte) return;
         const t = q.batteT ?? FIN; instant[i] = t < FIN ? t : 0; sens[i] = q.batteV ?? 0; frappe[i] = t < FIN ? 1 - sstep(FIN - 0.2, FIN, t) : 0;
       } },
       { ordre: ORDRE.TENUE, run(c) {
-        const { i, pf } = c, w = sstep(0, 1, tient[i]); if (w < 0.01) return;
+        const { i, pf } = c, w = tient[i]; if (w < 0.01) return;
         const f = frappe[i], r = lire(instant[i], sens[i]) * w;
         eul(qb, 0, r, 0); for (const o of SUB[B.spine_02]) Q[o].premultiply(qb);
         eul(qb, 0, -0.75 * r, 0); for (const o of SUB[B.neck_01]) Q[o].premultiply(qb);

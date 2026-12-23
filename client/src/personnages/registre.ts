@@ -17,8 +17,8 @@ import { visage } from './visage';
 import { raccord } from './raccord';
 
 export const COUCHES: FabriqueCouche[] = [
-  cap,
   locomotion,
+  cap,
   pieds,
   chute,
   gestes,
