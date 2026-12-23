@@ -1,6 +1,6 @@
 // T52 : lecteur KTX2 du paquet de textures photo. Le fichier d'essai est construit ici, octet par octet, comme
 // tools/tex/pack.py l'écrit (en-tête, index des niveaux, niveaux du plus petit au plus grand).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { deBase64, lireKtx2 } from '../src/hd';
 
 function ktx2(vk: number, w: number, h: number, tailles: number[], sc = 0): ArrayBuffer {
@@ -37,5 +37,18 @@ describe('T52 lecteur KTX2', () => {
   it('refuse un format inconnu ou une supercompression', () => {
     expect(() => lireKtx2(ktx2(133, 8, 8, [16]))).toThrow('non pris en charge');       // BC1 : pas dans le paquet
     expect(() => lireKtx2(ktx2(165, 12, 12, [64], 2))).toThrow('non pris en charge');  // zstd : pas de décompresseur dans la page
+  });
+});
+
+describe('T113 (B261) : attente de la finesse', () => {
+  it('photos écartées (?hd=0) au minimum : le paquet des personnes, lui, attend toujours', async () => {
+    vi.stubGlobal('location', { search: '?hd=0', protocol: 'https:' });
+    const { hdAttendFinesse, hdDemarrer, hdEtat, hdFini, hdSuite } = await import('../src/hd');
+    hdSuite(async ({ stable }) => { await stable; });
+    expect(hdAttendFinesse()).toBe(false);
+    void hdDemarrer({} as never, {} as never, {} as never, () => true);
+    await new Promise(f => setTimeout(f, 0));
+    expect([hdEtat().etat, hdFini(), hdAttendFinesse()]).toEqual(['ignore', false, true]);
+    vi.unstubAllGlobals();
   });
 });

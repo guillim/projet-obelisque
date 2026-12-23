@@ -265,6 +265,9 @@ describe('T113 : places données par le garde-fou, seconde après seconde', () =
     expect(suite([1.625, 1.25])).toEqual([12, 6]);
     expect(suite([1.625, ...tenir(2, PLACES_S)])).toEqual([12, ...Array<number>(PLACES_S - 1).fill(12), 24]);
   });
+  it('calibrage trop bas rattrapé de deux crans par seconde : les 24 places reviennent à la 8e seconde', () => {
+    expect(suite([1, 1.25, 1.5, 1.75, 2, 2, 2, 2])).toEqual([6, 6, 6, 6, 6, 6, 6, 24]);
+  });
   it('une finesse qui retombe avant le délai le remet à zéro : rien ne monte', () => {
     const r = [1.625, ...tenir(1.875, PLACES_S - 1), 1.625, ...tenir(1.875, PLACES_S - 1)];
     expect(new Set(suite(r))).toEqual(new Set([12]));
