@@ -185,6 +185,11 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B198 | Marine and twin palace: windows not centred between the columns (T84) |
 | B199 | East wall: block pattern still repeats, only softened (T84) |
 | B209 | A crown pruned around a lamp reads as a narrow cone on a thinner trunk (wood and crown share one scale); 9 lamps stay inside a crown (T88) |
+| B208 | Pale dotted outlines along leaf-card edges, by day and clearer at night (T88); suspected: canvas `alpha: true` with alpha to coverage, maybe also B185 and the white specks in curly hair |
+| B209 | A crown pruned around a lamp reads as a narrow cone; 9 lamps stay inside a crown (T88) |
+| B218 | Closed (23 Dec, branch `t5-coudes`): the 0.124 m elbow jump was the test's, not the game's: `t5` parked the player on the road, a car knocked him down during the second frame-by-frame scene, `__reset` stood up the simulation but not the drawn body. Parking moved to (-40, -58) and a "never knocked down" check added. `t5` not rerun after the fix (browser test): run it at the next agreed rendering check, then delete this row |
+| B219 | Closed (23 Dec, branch `t5-coudes`): `#test` pages seed `Math.random` (`client/src/graine.ts`, `?graine=N`), so the player is the same at every load; `graine.test.ts`. Delete this row at merge |
+| B220 | The player can press CÂLIN while still getting up (`hug()` in `jeu/calins.ts` tests `down`, not `tilt`); above tilt 0.3 `stepHugs` ends the embrace at once, so no gesture is seen and the 8 s cooldown is spent. Pedestrians cannot (`free`, `shared/actor.ts`: tilt ≤ 0.3): same rule should apply to the player |
 | B188 | Hug, people pack: the forearm sinks into the partner's clothes (up to 4.9 cm at the skin on pack bodies, T76; the over-arm bound is 140° there, see `client/test/etreinte-seuils.json`) |
 | B189 | Hug view `t5` failed once at 150° for an under arm with the same code (T76), cause unknown |
 | B179 | Un serveur qui répond à une demande de voiture après 1,5 s : la réponse est ignorée par le client, la voiture reste au nom du joueur (déjà sur main). |

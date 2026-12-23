@@ -33,6 +33,10 @@ const HUG_HEAD = [0.2, 0.25], HUG_SIDE = 0.03, ROLE_D = 0.07, PRES = [0.6, 1], E
 // LAT : place de la paume sur le dos, en part de la demi-largeur (vers la colonne, puis vers le flanc quand le bras
 // est trop court) ; PORTEE : part du bras tendu ; COUDE : hauteur visée du coude du bras du dessus, au-dessus de sa propre épaule (m)
 const LAT_HAUT = [0.3, 0.95], LAT_BAS = [0.4, 0.95], PORTEE = 0.9, COUDE = 0.06;
+// PLI : cosinus de l'angle le plus ouvert du coude (bras du dessus 133°, du dessous 143°). Quand la place de la paume reste trop loin
+// malgré le flanc et la montée (corps plus grand, épaules déportées par l'appui), le poignet s'arrête en chemin sur la ligne qui va de
+// l'épaule à cette place, à moins de 1 cm d'elle sur les cas mesurés, plutôt que de tendre le bras (150° relevés dessous, 136° dessus).
+const PLI = [Math.cos(133 * Math.PI / 180), Math.cos(143 * Math.PI / 180)];
 const TORSE = new Set([B.pelvis, B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.clavicle_l, B.clavicle_r]), OS_T = [B.spine_01, B.spine_02, B.spine_03, B.head];
 // Témoin d'une personne qui câline : 4 os (position puis rotation, repère du corps), puis racine (x, sol, z du monde, cap, carrure, taille)
 const REC = 34, RAC = 28;
@@ -199,6 +203,7 @@ export const calin: FabriqueCouche = k => {
               const hm = dessus ? h + MONTE / 2 : Math.max(h, Math.min(h + MONTE, Gj.yS - AISSELLE, (G.yS * eyI - AISSELLE - tY) / eyJ)), d2 = viser(A, up, dessus, LAT[1], hm);
               if (d2 < L) viser(A, up, dessus, LAT[1], h + (hm - h) * (d1 - L) / (d1 - d2));
             }
+            const lim = Math.sqrt(A.Lu * A.Lu + A.Lf * A.Lf - 2 * A.Lu * A.Lf * PLI[dessus ? 0 : 1]); if (vP.lengthSq() > lim * lim) vP.setLength(lim);
             vP.toArray(gel, o);
             // coude : vers le haut, juste ce qu'il faut pour que l'avant-bras passe sur l'épaule de l'autre (vers le bas quand elle est plus
             // basse), peu dehors ; dessous : vers le bas et l'arrière, le long des côtes
