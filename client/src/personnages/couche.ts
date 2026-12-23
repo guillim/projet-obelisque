@@ -4,6 +4,7 @@
 // Ajouter une pose : un fichier qui exporte une FabriqueCouche, et une ligne dans registre.ts (voir docs/domaines/personnages.md, « Pose layers »).
 import type * as THREE from 'three';
 import type { Melange } from './squelette';
+import type { VueGrimpe } from '@shared/escalade';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
 // angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
@@ -13,6 +14,8 @@ import type { Melange } from './squelette';
 export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; avec?: number; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; loin?: boolean; hold?: boolean; loop?: number; loopT?: number;
   /** Selfie (T43) : 1 téléphone en main devant soi, 2 bras levé à bout de bras ; huddle : serré contre qui le tient, à sa droite (1) ou à sa gauche (-1). */
   selfie?: number; huddle?: number;
+  /** Escalade (T56c, escalade.ts) : le geste en cours de shared/escalade.ts, à l'instant dessiné (vueGrimpe) ; lift est alors la hauteur des pieds de la règle. */
+  grimpe?: VueGrimpe;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
@@ -65,13 +68,14 @@ export interface Couche { etapes: Etape[]; /** tests : mesures du corps d'un pro
 export type FabriqueCouche = (k: Noyau) => Couche;
 
 /** Ordre des étapes dans pose() (le cœur prend les siennes entre elles : REMISE, NORMALISE, REPOS, APPUI, SONDE, RACINE ;
- *  ETREINTE vient après APPUI, PIEDS et CAP : les bras du câlin visent un point du monde depuis l'épaule telle qu'elle sera affichée). */
+ *  ETREINTE vient après APPUI, PIEDS et CAP : les bras du câlin visent un point du monde depuis l'épaule telle qu'elle sera affichée ;
+ *  ESCALADE aussi : mains et pieds sont posés dans le monde, T56c). */
 export const ORDRE = {
   LISSAGE: 10, LECTURE: 15, VISAGE: 20, ALLURE: 30, CHUTE: 40,
   REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
   PRISE: 70, GESTE: 72, REPOS: 80,
   CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,
-  APPUI: 110, PIEDS: 112, CAP: 116, ETREINTE: 117, SONDE: 119, RACINE: 120,
+  APPUI: 110, PIEDS: 112, CAP: 116, ETREINTE: 117, ESCALADE: 118, SONDE: 119, RACINE: 120,
 } as const;
 
 /** Table par profil remplie à la première lecture : un profil ajouté après la création des couches (modèle du paquet des
