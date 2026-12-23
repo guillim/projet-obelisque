@@ -29,15 +29,24 @@ let mat: Equipement | null = null, choixFin = 0, freine = 0, bruitA = 0, grelotA
 let epaulee = false; export const setEpaulee = (on: boolean) => { epaulee = on; };
 const gel = new Map<number, { x: number; y: number; h: number }>();
 const N = PED_N + 1, MOI = PED_N, phase = new Float32Array(N).map((_, i) => (i * 0.37) % 1), effort = new Float32Array(N), toupie = new Float32Array(N), lacet = new Float32Array(N), fondu = new Float32Array(N);
+/** Phase affichée : elle rattrape celle du jeu comme un ressort sans rebond, à chaque image. Les temps d'attente entre deux foulées et les pas de calcul ne se voient plus. */
+const vue = phase.slice(), vueV = new Float32Array(N), vueT = new Float32Array(N), RESSORT = 9;
+function suivre(k: number): number {
+  const dt = nowMs - vueT[k]; vueT[k] = nowMs; const da = Math.max(0, dt) / 1000; if (dt > 400 || dt < 0) { vue[k] = phase[k]; vueV[k] = 0; } else if (da > 0) {
+    let e = vue[k] - phase[k]; e -= Math.round(e); const b = (vueV[k] + RESSORT * e) * da, x = Math.exp(-RESSORT * da), n = (e + b) * x; vueV[k] = (vueV[k] - RESSORT * b) * x; vue[k] = (((vue[k] + n - e) % 1) + 1) % 1; }
+  fondu[k] += (effort[k] - fondu[k]) * (1 - Math.exp(-Math.min(1, da) * 5)); return vue[k];
+}
 /** Mon pas de patineur à skis : une tape, une poussée. */
 export const F = foulee(); let jugeA = 0, jugeQ = 0, peine = 0;
 const lance = () => equip === SKIS && !epaulee && !flying(meBody.fly) && free(meBody);
 export const peutPousser = () => enNoel() && lance() && !bloque;
 /** Avant le départ d'une course, les skis attendent. */
 let bloque = false; export const bloquer = (on: boolean) => { bloque = on; };
+/** Vitesse d'une poussée qui reste à donner : elle passe dans les skis en un quart de seconde, sans à-coup. */
+let reste = 0;
 export function pousser(): void {
   if (!peutPousser()) return; const q = taper(F), v = Math.hypot(walker.vx, walker.vy), st = readStick();
-  if (st.y > -0.5) { const d = elan(F, q, v); walker.vx += Math.cos(walker.h) * d; walker.vy += Math.sin(walker.h) * d; }
+  if (st.y > -0.5) { const d = elan(F, q, v); reste += d; }
   jugeA = nowMs + 420; jugeQ = q; peine = Math.min(1, peine + (q === 1 ? 0.2 : 0.32)); crisse(0.12 + 0.35 * q);
 }
 /** Effort du moment pour le cœur (0 à 1) : pousser fatigue, pousser n'importe comment encore plus. */
@@ -46,7 +55,7 @@ export const effortSkis = () => peine;
 export const rythme = () => ({ s: F.s, juste: JUSTE, auto: F.auto, q: nowMs < jugeA ? jugeQ : -1, serie: F.serie });
 const BONNETS = [0xc8202a, 0x1f5f3a, 0x23407a, 0xe8e4da, 0xd98a1e, 0x7a2a5c, 0x2f8a93, 0x8a1c22], MIEN = 0xc8202a;
 
-export function chausser(e: Equip): void { if (!enNoel()) return; equip = e; choixFin = 0; Object.assign(F, foulee()); if (e) crisse(0.5); }
+export function chausser(e: Equip): void { if (!enNoel()) return; equip = e; choixFin = 0; reste = 0; Object.assign(F, foulee()); if (e) crisse(0.5); }
 /** Le choix PATINS / SKIS s'affiche en sortant de la cabine, ou à la demande. */
 export const demanderChoix = (fermer = false) => { choixFin = fermer || choixFin > nowMs ? 0 : nowMs + 6000; };
 const seuil = devantPorte(CABINES[GIVREE], 1.6);
@@ -98,9 +107,10 @@ export function pasGlisse(): void {
   if (!enNoel()) return;
   freine = equip && !flying(meBody.fly) ? cfg.freine ?? 0 : 0; const v = Math.hypot(walker.vx, walker.vy);
   if (freine > 0.25 && nowMs > bruitA) { bruitA = nowMs + 130; crisse(Math.min(1, freine)); fx.puff(walker.x + Math.cos(walker.h) * 0.4, walker.y + Math.sin(walker.h) * 0.4, nowMs); }
-  else if (equip && v > 2 && nowMs > bruitA) { bruitA = nowMs + (equip === PATINS ? 675 : 560); crisse(0.1 + 0.02 * v); }
+  else if (equip && v > 2 && nowMs > bruitA) { bruitA = nowMs + CYCLE[equip] * 450; crisse(0.1 + 0.02 * v); }
   const st = readStick(), m = Math.min(1, Math.hypot(st.x, st.y)), k = equip ? CYCLE[equip] : 1; peine *= 1 - DT * 0.5;
   if (look.tapes) { look.tapes = 0; pousser(); }
+  if (equip !== SKIS || freine > 0.2 || bloque) reste = 0; else if (reste > 0) { const d = reste * Math.min(1, DT * 7); reste -= d; walker.vx += Math.cos(walker.h) * d; walker.vy += Math.sin(walker.h) * d; }
   if (equip === SKIS) { stepFoulee(F, bloque || freine > 0.2 ? 0 : m, DT); effort[MOI] = freine > 0.2 ? 0 : F.force; phase[MOI] = cycle(F); }
   else if ((effort[MOI] = freine > 0.2 ? 0 : m, v > 0.4)) phase[MOI] = (phase[MOI] + DT / k * (0.7 + 0.3 * Math.min(1, v / 8))) % 1;
   for (let i = 0; i < PED_N; i++) { const s = pedSt[i], w = Math.hypot(s.vx, s.vy), T = estFondeur(i) ? CYCLE[2] : CYCLE[1]; if (w > 0.4) phase[i] = (phase[i] + DT / T * (0.7 + 0.35 * Math.min(1, w / 7))) % 1; effort[i] = w > 0.7 && Math.sin(nowMs * 0.0006 + i * 2.1) > -0.45 ? 1 : 0; }
@@ -111,9 +121,9 @@ export function pasGlisse(): void {
 export function poseGlisse(i: number, p: Pose): Pose {
   if (!enNoel()) return p;
   const k = i < 0 ? MOI : i, e: Equip = i < 0 ? equip : estFondeur(i) ? SKIS : PATINS; if (!e || (p.hang ?? 0) > 0 || p.grimpe) return p;
-  p.glisse = e; p.gPhase = phase[k]; p.gPousse = effort[k]; fondu[k] += (effort[k] - fondu[k]) * 0.12;
+  p.glisse = e; p.gPhase = suivre(k); p.gPousse = effort[k];
   if (toupie[k] < 1 || i < 0) {   // le corps passe d'une jambe à l'autre : il ondule autour de sa route
-    const [d, l] = balancier(e, phase[k], fondu[k], Math.hypot(i < 0 ? walker.vx : pedSt[i].vx, i < 0 ? walker.vy : pedSt[i].vy)); p.x += Math.sin(p.h) * d; p.y -= Math.cos(p.h) * d; p.h += l; lacet[k] = l;
+    const [d, l] = balancier(e, vue[k], fondu[k], Math.hypot(i < 0 ? walker.vx : pedSt[i].vx, i < 0 ? walker.vy : pedSt[i].vy)); p.x += Math.sin(p.h) * d; p.y -= Math.cos(p.h) * d; p.h += l; lacet[k] = l;
   } else lacet[k] = 0;
   p.vrille = i < 0 ? 0 : toupie[i]; p.lift = (p.lift ?? 0) + (e === PATINS ? 0.088 : 0.045); return p;
 }
@@ -134,7 +144,7 @@ function habiller(slot: number, e: Equip, h: number, bonnet: number, sol: number
   }
   if (e === SKIS && !epauleeDe(slot)) for (const [ha, av] of [[B.hand_l, B.lowerarm_l], [B.hand_r, B.lowerarm_r]]) {
     if (!people.os(slot, ha, M, R)) continue; P.copy(R).applyMatrix4(M); people.os(slot, av, M, R); Q.copy(R).applyMatrix4(M).sub(P).normalize(); P.addScaledVector(Q, -0.075);
-    const y = Math.min(1.3, Math.max(0.3, P.y - sol)), d = Math.sqrt(1.38 * 1.38 - y * y), w = batons(phase[k]), leve = 0.3 * (1 - fondu[k]) + fondu[k] * (w < 0.42 ? 0 : Math.min(1, (w - 0.42) / 0.12) * Math.min(1, (1 - w) / 0.16)) * 0.42;
+    const y = Math.min(1.3, Math.max(0.3, P.y - sol)), d = Math.sqrt(1.38 * 1.38 - y * y), w = batons(vue[k]), leve = 0.3 * (1 - fondu[k]) + fondu[k] * (w < 0.42 ? 0 : Math.min(1, (w - 0.42) / 0.12) * Math.min(1, (1 - w) / 0.16)) * 0.42;
     // plantés, les bâtons touchent la neige ; au retour, leurs pointes traînent en l'air derrière
     V.set(-Math.cos(h) * d, -y * (1 - leve), Math.sin(h) * d).normalize(); mat!.poser('baton', M.compose(P, q0.setFromUnitVectors(BAS, V), UN));
   }
