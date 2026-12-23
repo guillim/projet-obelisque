@@ -151,8 +151,9 @@ describe('voitures et promeneurs', () => {
     // la pose (bras levé) au sud de y = -160 : seuls les lieux du quai y mènent (témoin : la même simulation sans eux, QUAI vidé le temps du témoin)
     const poses = () => { const vus: number[][] = []; sim(1500, () => NO, (gg, peds) => { for (let i = 0; i < N; i++) if (gg.sf[i] === 2 && peds[i].st.y < -160) vus.push([i, peds[i].st.x, peds[i].st.y, peds[i].st.h]); }); return vus; };
     const vus = poses(), qui = new Set(vus.map(v => v[0]));
-    // un seul promeneur vit sur ce trottoir (rang 15, zone 11) : au moins lui, et plusieurs poses (plus de 5 s bras levé en tout)
-    expect(qui.size).toBeGreaterThanOrEqual(1); expect(vus.length).toBeGreaterThan(300);
+    // deux promeneurs vivent sur ce trottoir, un de chaque côté du pont (rangs 15 et 24, zones 11 et 12) : chacun pose, plus de 5 s bras levé en tout
+    expect(qui.has(15)).toBe(true); expect(qui.has(24)).toBe(true);
+    expect(vus.filter(v => v[1] > 0).length).toBeGreaterThan(300); expect(vus.filter(v => v[1] < 0).length).toBeGreaterThan(300);
     for (const [i, x, y, h] of vus) {
       expect(PED_ZONES.findIndex(z => x >= z[0] && x <= z[1] && y >= z[2] && y <= z[3]), `promeneur ${i}`).toBeGreaterThanOrEqual(0);
       expect(y, `promeneur ${i}`).toBeGreaterThanOrEqual(-170.01); expect(y).toBeLessThanOrEqual(-165.5);

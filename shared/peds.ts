@@ -43,7 +43,8 @@ function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525
 export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   for (let i = 0; i < n; i++) {
-    const zone = WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
+    // rang 24 (T129) : sur la moitié ouest du trottoir sud, où personne ne vivait (le seul rang de la table qui y mène est pris par un groupe)
+    const zone = i === 24 ? 12 : WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
     const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
     // Petits groupes : sur neuf promeneurs, un trio (0, 1, 2) et un couple (4, 5) ; les suiveurs marchent aux côtés du meneur

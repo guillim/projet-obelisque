@@ -60,6 +60,10 @@ describe('telPed, la colle du téléphone en main (T125, B4)', () => {
     const m = minds[i] as unknown as { fache: boolean };
     essai('colère', () => { m.fache = true; }, () => { m.fache = false; });
     essai('câlin', () => { posing.set(1000 + i, ms + 500); }, () => { posing.delete(1000 + i); });
+    // en courant il le range, boîtier compris ; seuil pas à pas de 0,2 m/s, dans les deux sens : un seul changement par sens, 0,6 m/s d'écart
+    const bascules: number[] = []; let etat = true;
+    for (let k = 0; k <= 40; k++) { p.amp = k <= 20 ? k * 0.2 : (40 - k) * 0.2; const a = telPed(i, false, ms); expect(tels[i]).toBe(a ? 1 : 0); if (a !== etat) { bascules.push(p.amp); etat = a; } }
+    expect(bascules.length).toBe(2); expect(bascules[0]).toBeCloseTo(3, 5); expect(bascules[1]).toBeCloseTo(2.2, 5); p.amp = 0;
     // un promeneur tiré d'une foule (rang sans but) et le vendeur n'en ont jamais
     for (let t = 0; t < 600; t += 0.5) { expect(telPed(VENDOR, false, t * 1000)).toBe(false); expect(telPed(38, false, t * 1000)).toBe(false); }
   });

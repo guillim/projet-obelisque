@@ -34,7 +34,9 @@ export const selfie: FabriqueCouche = k => {
         const libre = !q.hold && !q.selfie, coup = libre && q.act !== undefined, chute = libre && !coup && (q.tilt ?? 0) > 0;
         const pente = (coup ? PENTE_COUP : chute ? PENTE_CHUTE : PENTE) * c.dt;
         holdA[i] += ((q.hold || q.selfie ? 1 : 0) - holdA[i]) * c.ease(coup ? 20 : 6);
-        selL[i] += Math.max(-pente, Math.min(pente, (q.selfie === 2 ? 1 : 0) - selL[i])); selA[i] = selL[i] * selL[i] * (3 - 2 * selL[i]);
+        const cible = q.selfie === 2 ? 1 : 0;
+        // pose fraîche (personne cachée, en voiture, posée de loin en loin) : pas de temps écoulé, le poids est à sa cible
+        selL[i] = c.fresh ? cible : selL[i] + Math.max(-pente, Math.min(pente, cible - selL[i])); selA[i] = selL[i] * selL[i] * (3 - 2 * selL[i]);
         hudA[i] += ((q.huddle ?? 0) - hudA[i]) * c.ease(4);
       } },
       { ordre: ORDRE.TENUE, run(c) {

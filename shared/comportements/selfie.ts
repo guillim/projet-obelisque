@@ -14,7 +14,8 @@ export const K_SELFIE = 4;
 /** Lieux d'un selfie : les monuments regardés, les colonnes rostrales, la scène du concert, le camion à crêpes (centre, rayon de recul). */
 const SELFIE_AT = [...SIGHTS, ...ROSTRAL.map(([x, y]) => ({ x, y, r: 2.2 })), { x: STAGE.x, y: STAGE_FRONT, r: 6 },
   ...STATICS.filter(s => s.tag === 'truck').slice(0, 1).map(s => ({ x: s.x, y: s.y, r: 4.5 }))];
-/** Avec le quai (T129, B120, regarder.ts) : le promeneur s'y arrête à 2 à 5,5 m du parapet, dos à l'eau, la Seine derrière lui sur la photo. */
+/** Avec le côté du fleuve (T129, B120, regarder.ts) : le promeneur pose sur le trottoir sud, dos à la Seine, à 2 à 5,5 m de la limite
+ *  jouable, soit 12 à 15,6 m du parapet dessiné (decor/sud.ts), au-delà de la promenade du quai où l'on ne va pas. */
 const LIEUX = [SELFIE_AT, QUAI];
 const SEL_UP = 0.9, SEL_DOWN = 0.8, SEL_END = 1.3;   // s : sortir le téléphone en se tournant ; le baisser entre deux photos ; regarder la photo avant de repartir
 const HUDDLE = 0.62, PUSHED = 0.4;                  // m : écart latéral d'un voisin serré (épaule contre épaule : deux corps ne s'approchent pas plus) ; bousculé de plus que cela, la pose cesse

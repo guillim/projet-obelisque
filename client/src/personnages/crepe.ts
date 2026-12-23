@@ -10,7 +10,7 @@ import { brasDroit } from './deux-os';
 
 /** Vitesse maximale des poids (1/s) : la main monte et redescend en 1 / MONTE s, un geste qui coupe l'efface plus vite (COUPE) ;
  *  vitesses (m/s) entre lesquelles la bouchée s'efface : on ne mange pas en courant. */
-const MONTE = 2.6, COUPE = 4, V_MANGE = 2.4, V_COURT = 3.6;
+const MONTE = 2.6, COUPE = 4, FRAPPE = 6.5, V_MANGE = 2.4, V_COURT = 3.6;
 /** Une bouchée toutes les PERIODE s (décalées par personne), la main demandée à la bouche pendant BOUCHE s. */
 export const PERIODE = 7.5, BOUCHE = 0.95;
 /** Bouchée : poignet par rapport à l'os de la tête (avant, haut, côté du bras ; m), le cornet tenu droit monte du poing à la bouche ;
@@ -26,7 +26,7 @@ export const crepe: FabriqueCouche = k => {
     const bras = (o: THREE.Vector3, d: number[], c: number[]) => brasDroit(R, new THREE.Vector3(o.x + d[0], o.y + d[1], o.z + sr * d[2]), new THREE.Vector3(c[0], c[1], sr * c[2]));
     return { m: bras(R[B.head], MORD, COUDE_M), s: bras(S, TEND, COUDE_S), sr };
   });
-  const vers = (w: number, cible: number, pris: boolean, dt: number) => w + Math.max(-(pris ? COUPE : MONTE) * dt, Math.min(MONTE * dt, cible - w));
+  const vers = (w: number, cible: number, bas: number, dt: number) => w + Math.max(-bas * dt, Math.min(MONTE * dt, cible - w));
   return {
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
@@ -34,7 +34,9 @@ export const crepe: FabriqueCouche = k => {
         const pris = !!(c.duo || q.grimpe || q.act !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.selfie || q.huddle || q.batte || q.hug || q.lull || q.loop !== undefined);
         const u = (c.t + i * 2.13) / PERIODE, m = q.hold && !pris && !q.tel && u - Math.floor(u) < BOUCHE / PERIODE ? 1 - sstep(V_MANGE, V_COURT, q.speed) : 0;
         const s = q.sert && !pris ? 1 : 0;
-        wm[i] = c.fresh ? m : vers(wm[i], m, pris, c.dt); ws[i] = c.fresh ? s : vers(ws[i], s, pris, c.dt);
+        // un coup : le bras est à sa place au contact (0,2 s), le poids tombe en 1 / FRAPPE s
+        const bas = q.act !== undefined ? FRAPPE : pris ? COUPE : MONTE;
+        wm[i] = c.fresh ? m : vers(wm[i], m, bas, c.dt); ws[i] = c.fresh ? s : vers(ws[i], s, bas, c.dt);
       } },
       { ordre: ORDRE.TENUE, run(c) {
         const { i, pf } = c, g = 1 - c.calin, m = wm[i] * g, s = ws[i] * g; if (m < 0.002 && s < 0.002) return;

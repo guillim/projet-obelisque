@@ -10,13 +10,13 @@ import { brasDroit } from './deux-os';
 
 /** Vitesse maximale du poids (1/s) : sortir et ranger le téléphone prend une demi-seconde (SORT), un geste qui le coupe l'efface plus vite
  *  (COUPE) ; vitesses (m/s) entre lesquelles le geste s'efface : on ne lit pas en courant. */
-const SORT = 2, COUPE = 3.5, V_LIT = 2.4, V_COURT = 3.6;
+const SORT = 2, COUPE = 3.5, FRAPPE = 6.5, V_LIT = 2.4, V_COURT = 3.6;
 /** Bras et avant-bras dans le repère du corps (avant, haut, côté du bras) ; nuque et tête penchées (rad) ; lacet vers la main (rad). */
 const TEL_U = [0.28, -0.95, 0.1], TEL_F = [0.72, 0.62, -0.3], NUQUE = 0.2, TETE = 0.24, LACET = 0.09;
 /** Coup d'œil devant soi : toutes les PERIODE s (décalées par personne), la tête se relève de COUP (part du penché) pendant environ 1 s. */
 const PERIODE = 6.5, COUP = 0.7;
 /** Distance (m) gardée entre l'os du poignet et l'avant du tronc, mesuré sur le maillage au repos autour de la main. */
-const GARDE = 0.105;
+const GARDE = 0.115;
 
 export const telephone: FabriqueCouche = k => {
   const { n, rest, Q } = k, w = new Float32Array(n), qa = new THREE.Quaternion();
@@ -38,7 +38,8 @@ export const telephone: FabriqueCouche = k => {
         const { i, q } = c;
         // Libre de son corps et de sa main droite : ni geste, ni prise, ni escalade, ni chute, ni ballon, ni selfie, ni crêpe, ni batte, ni boucle de concert
         const pris = c.duo || q.grimpe || q.act !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.selfie || q.huddle || q.hold || q.batte || q.hug || q.lull || q.loop !== undefined;
-        const cible = q.tel && !pris ? 1 - sstep(V_LIT, V_COURT, q.speed) : 0, bas = pris ? COUPE : SORT;
+        // un coup : la main est à sa place au contact (0,2 s après le début), donc le poids est à zéro en 1 / FRAPPE s
+        const cible = q.tel && !pris ? 1 - sstep(V_LIT, V_COURT, q.speed) : 0, bas = q.act !== undefined ? FRAPPE : pris ? COUPE : SORT;
         w[i] = c.fresh ? cible : w[i] + Math.max(-bas * c.dt, Math.min(SORT * c.dt, cible - w[i]));
       } },
       { ordre: ORDRE.TENUE, run(c) {

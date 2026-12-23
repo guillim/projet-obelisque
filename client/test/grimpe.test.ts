@@ -234,7 +234,8 @@ function longue(graine: number, escalade: boolean) {
   return { gestes, hors, long, coinces, loin, trace: trace.toString(16), enLAir: G ? peds.filter((p, i) => enHauteur(G, i, p) || p.z + p.fly.alt > 0).length : 0 };
 }
 // réenregistrées avec T56c (durées de montée et courbes du saut en bas et du passage à deux mains)
-const TRACES = ['3ecf5690', 'dd68a14b', 'b6c27201'];
+// (relevées exprès le 23 déc. pour T129 : le promeneur 24 vit sur la moitié ouest du trottoir sud, et le côté du fleuve est un lieu à regarder)
+const TRACES = ['bf18e88c', '293ac695', 'ff166a62'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);
