@@ -6,15 +6,19 @@
 // Aucun programme nouveau : la voûte de nuit a les réglages de celle du jour, les lasers et les flaques ceux de la lueur de la
 // porte (decor/cabines.ts), les halos des lanternes ceux des projecteurs de la scène (decor/reverberes.ts) ; ces programmes-là
 // sont préchauffés au chargement (T34). Le reste n'est que valeurs d'uniformes (lumières, brume, exposition, teintes).
-// De nuit : +3 appels de dessin mesurés (lasers, flaques, lanternes), aucune passe plein écran.
+// De nuit : +3 appels de dessin mesurés (lasers, flaques, lanternes) et 6 pour le festival (T64c, decor/festival.ts) ;
+// aucune passe plein écran.
 import * as THREE from 'three';
-import { groundAt } from '@shared/world';
+import { groundAt, STATICS } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
 import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, SH } from '../soleil';
 import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
 import { eclairerFeuillage } from './feuillage';
+import { construireFestival, type Festival } from './festival';
+import { DRONES, spectacle } from '@shared/drones';
+import { cerclesFestival } from '@shared/festival';
 import type { Decor } from './contexte';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
@@ -48,7 +52,10 @@ let vue: {
   voute: THREE.Mesh | null; ciel: THREE.Mesh; lasers: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points;
   halo: THREE.Object3D | null; pano: THREE.MeshBasicMaterial | null; seine: THREE.ShaderMaterial | null; domeJour: THREE.Texture | null; domeNuit: THREE.Texture | null;
   reflets: [THREE.MeshStandardMaterial, number][]; plats: [THREE.MeshBasicMaterial, THREE.Color][]; seineJour: THREE.Color[];
+  festival: Festival;
 } | null = null;
+// Emprises solides des pièces du festival (T64c) : ajoutées aux solides du monde de nuit, retirées au retour de jour
+const SOLIDES_FESTIVAL = cerclesFestival().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'festival' }));
 
 /** Exposition du monde courant (jour ou nuit), avant les fondus du passage. */
 export const expoBase = () => base;
@@ -59,7 +66,7 @@ export function nuit(d: Decor): void {
   etat = { scene: d.scene, renderer: d.renderer, sun: d.sun, hemi };
   d.maj.push(t => { horloge = t; });
   const prev = d.scene.onBeforeRender;
-  d.scene.onBeforeRender = (rd, sc, camera, ...rest) => { prev.call(d.scene, rd, sc, camera, ...rest); if (nuitActive && vue) poserLasers(camera.position, horloge); };
+  d.scene.onBeforeRender = (rd, sc, camera, ...rest) => { prev.call(d.scene, rd, sc, camera, ...rest); if (nuitActive && vue) { poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); } };
 }
 
 // --- Ciel de nuit : hémisphère du haut, 2048 × 512 comme celui du jour (ligne 0 au zénith, dernière ligne sur l'horizon) ---
@@ -184,13 +191,17 @@ function* flaquesMesh(ls: ReturnType<typeof lanternes>): Generator<void, THREE.M
   return m;
 }
 
+// Les drones du dragon (T64c, shared/drones.ts) sont au bout du même nuage de points : même programme, aucun appel de dessin
+// de plus ; éteints (noirs, donc invisibles en mélange additif) entre deux spectacles.
 function lanternesPoints(ls: ReturnType<typeof lanternes>): THREE.Points {
-  const pos = new Float32Array(ls.flatMap(l => [l.x, l.y, l.z])), col = new Float32Array(ls.length * 3).fill(1);
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const n = ls.length + DRONES, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  pos.set(ls.flatMap(l => [l.x, l.y, l.z])); col.fill(1, 0, ls.length * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
   // mêmes réglages que les lueurs des projecteurs (même programme) ; la couleur dépasse 1 pour compenser l'exposition basse
   const mat = new THREE.PointsMaterial({ map: glowTex, color: NUIT.lanterne.c, vertexColors: true, size: NUIT.lanterne.taille, sizeAttenuation: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
   mat.color.multiplyScalar(1.6);
-  const p = new THREE.Points(geo, mat); p.name = 'nuit-lanternes'; p.visible = false;
+  const p = new THREE.Points(geo, mat); p.name = 'nuit-lanternes'; p.visible = false; p.frustumCulled = false;   // le dragon vole loin des lampes
   return p;
 }
 
@@ -214,6 +225,8 @@ function* construction(): Generator<void, void> {
   const lasers = lasersMesh(); yield;
   const flaques = yield* flaquesMesh(ls); yield;
   const lant = lanternesPoints(ls); yield;
+  const festival = yield* construireFestival(lant.geometry, ls.length, (lant.material as THREE.PointsMaterial).color);   // T64c : voitures d'art, sculptures, manège de l'obélisque, drones
+  for (const o of festival.objets) o.visible = false;
   yield;
   const seineM = (scene.getObjectByName('t38-seine') as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
   const panoM = (scene.getObjectByName('lointain-panorama') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
@@ -242,8 +255,8 @@ function* construction(): Generator<void, void> {
     yield* dessinerCiel(petit.getContext('2d', { willReadFrequently: true })!, 0.5);
     domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
   const seineJour = seineM ? [seineM.uniforms.uDeep.value.clone(), seineM.uniforms.uShallow.value.clone(), seineM.uniforms.uQuay.value.clone()] : [];
-  scene.add(ciel, flaques, lant, lasers);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
-  vue = { voute, ciel, lasers, flaques, lanternes: lant, halo: scene.getObjectByName('halo-soleil') ?? null, pano: panoM ?? null, seine: seineM ?? null, domeJour, domeNuit, reflets, plats, seineJour };
+  scene.add(ciel, flaques, lant, lasers, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
+  vue = { voute, ciel, lasers, flaques, lanternes: lant, halo: scene.getObjectByName('halo-soleil') ?? null, pano: panoM ?? null, seine: seineM ?? null, domeJour, domeNuit, reflets, plats, seineJour, festival };
 }
 
 /** Avance la construction de la nuit pendant au plus `budget` ms (un morceau commencé est fini). Vrai quand elle est prête.
@@ -281,6 +294,10 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   v.ciel.visible = n; if (v.voute) v.voute.visible = !n; if (v.halo) v.halo.visible = !n;
   (v.ciel.material as THREE.MeshBasicMaterial).color.setScalar(1 / base);   // la voûte de nuit compense l'exposition : étoiles nettes
   v.lasers.visible = v.flaques.visible = v.lanternes.visible = n;
+  for (const o of v.festival.objets) o.visible = n;
+  // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures : tous lisent STATICS)
+  for (const c of SOLIDES_FESTIVAL) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
+  if (n) v.festival.maj(horloge);
   for (const [m, i] of v.reflets) m.envMapIntensity = n ? i * NUIT.env : i;
   for (const [m, c] of v.plats) m.color.copy(c).multiplyScalar(n ? NUIT.plat : 1);
   if (v.pano) v.pano.color.set(n ? NUIT.pano : 0xffffff);
@@ -291,7 +308,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
 }
 
 /** Pour les tests : ce qui est construit et allumé. */
-export function etatNuit(): { construite: boolean; nuit: boolean; lasers: number; lanternes: number; flaques: number; expo: number } {
-  return { construite: !!vue, nuit: nuitActive, lasers: vue ? LASERS.length : 0, lanternes: vue ? vue.lanternes.geometry.attributes.position.count : 0,
+export function etatNuit(): { construite: boolean; nuit: boolean; lasers: number; lanternes: number; flaques: number; expo: number; solides: number; horloge: number; dragon: boolean } {
+  return { construite: !!vue, nuit: nuitActive, horloge, solides: STATICS.filter(c => c.tag === 'festival').length, lasers: vue ? LASERS.length : 0, lanternes: vue ? vue.lanternes.geometry.attributes.position.count - DRONES : 0, dragon: !!vue && nuitActive && spectacle(horloge).actif,
     flaques: vue ? vue.flaques.geometry.index!.count / 3 : 0, expo: +base.toFixed(3) };
 }

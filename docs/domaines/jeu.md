@@ -40,7 +40,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `jeu/voiture.ts` (foot/car modes, entering and leaving cars, other uses of the MONTER button)
 - `jeu/passage.ts` (T64a: the secret passage's state machine, door sequence, switch to the night world and back)
 - `jeu/mosaique.ts` (T64e: REGARDER in front of the mosaic, the discreet line, the light sequence; stepped by its action's `pas` in every mode, so both end on time when the player takes a car)
-- secret passage, in `shared/` (T64): `passage.ts` (the cabins' layout, the secret cabin, door reach, sequence steps; read by `world.ts` to make the cabins solid) and `mosaique.ts` (the mosaic's outline, picture, place, collision circles, button reach, light sequence)
+- secret passage, in `shared/` (T64): `passage.ts` (the cabins' layout, the secret cabin, door reach, sequence steps; read by `world.ts` to make the cabins solid) , `mosaique.ts` (the mosaic's outline, picture, place, collision circles, button reach, light sequence), `festival.ts` (T64c: the night pieces' places and solid circles, added to `STATICS` at night only; flame timing with the grand finale, arm and ride motion, LED bike loops) and `drones.ts` (T64c: the drone dragon every 90 s — schedule, shape, position and colour of each drone)
 - `jeu/calins.ts` (other players, hugs, friends, balloon grab)
 - `jeu/coups.ts` (punches, kicks, impacts)
 - `jeu/plaquage.ts` (ground takedown for two, hold, its camera)
