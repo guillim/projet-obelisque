@@ -3,7 +3,7 @@ import { begin, calib, setLast } from './boucle';
 import { cleanName, nameFault, PSEUDO_MAX, PSEUDO_MIN, suggestName } from '@shared/names';
 import { initInput } from '../input';
 import { muteAudio, unlockAudio } from '../audio';
-import { connect, disconnect, net } from '../net';
+import { connect, disconnect, net, serveurPossible } from '../net';
 import { canvas, el, me, myProfile, startEl } from './monde';
 
 const pseudoEl = el('pseudo') as HTMLInputElement, pseudoMsg = el('pseudoMsg'), lienMsg = el('lienMsg');
@@ -55,7 +55,10 @@ initInput();
   pseudoEl.value = saved ?? ''; suggest();
 }
 el('go').addEventListener('click', () => { unlockAudio(); begin(null); });
-el('connect').addEventListener('click', () => { pseudoMsg.textContent = ''; setStep('pseudo'); });
+// T131 : la page arrive avec le bouton désactivé ; il ne s'allume que là où un serveur peut répondre.
+const seConnecter = el('connect') as HTMLButtonElement;
+if (serveurPossible(location.protocol, location.hostname)) { seConnecter.disabled = false; seConnecter.querySelector('small')!.textContent = 'avec d\'autres joueurs'; }
+seConnecter.addEventListener('click', () => { pseudoMsg.textContent = ''; setStep('pseudo'); });
 el('retour').addEventListener('click', () => setStep('accueil'));
 el('reroll').addEventListener('pointerdown', e => e.preventDefault());   // le champ garde la main (le clavier reste ouvert)
 el('reroll').addEventListener('click', () => { pseudoEl.value = ''; suggest(); pseudoMsg.textContent = ''; });
