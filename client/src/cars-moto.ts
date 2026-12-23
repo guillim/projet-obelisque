@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { Buf, CAR_MODELS, PAINT, TAIL, type ModelGeo, type Out, type Spec, type V3 } from './cars';
 import { barre, ring4, ring8, skin, tour } from './cars-hd';
 
-const NOIR = 0x101115, CARBONE = 0x17181b, METAL = 0x8b9098, ALU = 0x5d6168, BLANC = 0xf2f3f1, BLEU = 0x0b3fd0, CYAN = 0x18b4e8, SOMBRE = 0x0a0a0c, OR = 0xc99a3c, ROUGE = 0xd8232a, TITANE = 0x7d6f66;
+const NOIR = 0x101115, CARBONE = 0x17181b, METAL = 0x8b9098, ALU = 0x5d6168, BLANC = 0xf2f3f1, BLEU = 0x0b3fd0, CYAN = 0x18b4e8, SOMBRE = 0x0a0a0c, OR = 0xc99a3c, TITANE = 0x7d6f66;
+/** Rouge vif du pilote (casque, épaules, gants, genoux, jambières, bottes : Paul, 23 déc., photo à l'appui) et reflets de sa visière miroir. */
+const VIF = 0xff3012, VIF2 = 0xa81a0c, MIROIR = 0x9a7f45, MIROIR2 = 0x70757c;
 const Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1];
 const AV = 0.72, AR = -0.73, R = 0.31;
 const cyl = (b: Buf, l: [V3, number][], col: number | ((i: number) => number), seg = 10, bouts = true) => {   // tube courbe : [centre, rayon]
@@ -212,7 +214,7 @@ function dessinePilote(p: Attitude): THREE.BufferGeometry {
   const corps = (l: [number, number, number, number, number][], col: C) => skin(T, l.map(([x, y, a, b, pp]) => anneau(au(x, y, 0), uz, uy, a, b, pp)), col, { cap0: true, cap1: true });
   // j : 0 à 11 en partant du côté +z, par le dos (3) puis −z (6) et le ventre (9)
   corps([[-0.17, -0.035, 0.07, 0.05, 2], [-0.13, -0.02, 0.135, 0.095, 2.3], [-0.05, 0, 0.165, 0.122, 2.4], [0.06, 0.01, 0.155, 0.115, 2.4], [0.18, 0.018, 0.16, 0.12, 2.4], [0.32, 0.026, 0.185, 0.13, 2.4], [0.43, 0.028, 0.198, 0.125, 2.4], [0.51, 0.024, 0.178, 0.1, 2.3], [0.57, 0.02, 0.115, 0.075, 2.1], [0.6, 0.02, 0.07, 0.055, 2]],
-    (i, j) => (j < 0 ? NOIR : j >= 6 && j <= 10 ? NOIR : i < 2 ? NOIR : j === 11 || j === 5 ? (i < 6 ? CYAN : BLEU) : i >= 7 ? NOIR : BLEU));
+    (i, j) => (j < 0 ? NOIR : j >= 6 && j <= 10 ? NOIR : i < 2 ? NOIR : j === 11 || j === 5 ? (i < 3 ? BLEU : i < 6 ? VIF : NOIR) : i >= 7 ? NOIR : BLEU));
   // bosse aérodynamique, numéro dans le dos
   corps([[0.27, 0.13, 0.02, 0.01, 2], [0.33, 0.145, 0.055, 0.025, 2.2], [0.42, 0.155, 0.075, 0.045, 2.2], [0.52, 0.15, 0.072, 0.052, 2.2], [0.6, 0.135, 0.05, 0.04, 2]], NOIR);
   const dos: (e: number) => Pose = e => (u, v) => [t3(au(0.12 + v, 0.135 + v * 0.06 + e - u * u * 0.9, u)), t3(uy)];
@@ -228,9 +230,19 @@ function dessinePilote(p: Attitude): THREE.BufferGeometry {
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const A = [la0 + (la1 - la0) * i / n, la0 + (la1 - la0) * (i + 1) / n], B = [lo0 + (lo1 - lo0) * j / m, lo0 + (lo1 - lo0) * (j + 1) / m], K = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [A[x], B[y]]), Q = K.map(k => t3(forme(k[0], k[1], e))), W = K.map(k => nn(k[0], k[1])); T.quad(Q[0], Q[1], Q[2], Q[3], W[0], W[1], W[2], W[3], typeof col === 'number' ? col : col(i, j), false); }
   };
   membre(au(0.52, 0.04, 0), V(c.x - 0.005, c.y - 0.01, c.z), [[0, 0.075], [0.5, 0.07], [1, 0.07]], NOIR); T.mat(0.12, 0.1, 0);
-  coque(-88, 88, -180, 180, 12, 20, 0, (i, j) => (i < 2 ? NOIR : i > 8 ? BLEU : i === 3 && j > 5 && j < 14 ? BLANC : (j < 4 || j > 15) && i < 6 ? BLANC : BLEU));
-  coque(-15, 27, -78, 78, 4, 10, 0.012, SOMBRE); T.mat(0.05, 0.6, 0); coque(-11, 23, -70, 70, 4, 12, 0.024, (i) => (i > 2 ? 0x2b3140 : 0x0c0e13)); T.mat(0.12, 0.1, 0);
-  for (const [l, col] of [[-7, BLEU], [0, BLANC], [7, ROUGE]] as const) for (const [d, f] of [[30, 88], [-30, 88]] as const) { if (d > 0) coque(d, f, l * 1.6 - 5, l * 1.6 + 5, 5, 1, 0.01, col); else coque(-20, f, 180 - l * 1.6 - 5, 180 - l * 1.6 + 5, 6, 1, 0.01, col); }
+  coque(-88, 88, -180, 180, 12, 20, 0, (i, j) => (i < 2 ? NOIR : i < 5 && (j < 6 || j > 13) && (j > 2 && j < 17) ? NOIR : i === 5 && (j === 3 || j === 16) ? NOIR : VIF));
+  coque(-15, 27, -78, 78, 4, 10, 0.012, SOMBRE); T.mat(0.05, 0.6, 0); coque(-11, 23, -70, 70, 4, 12, 0.024, (i, j) => (i > 2 ? 0x3a3a3c : j === 6 ? 0xb9b4a4 : j < 6 ? MIROIR2 : MIROIR)); T.mat(0.12, 0.1, 0);
+  // masque de fauve dessiné ici : sourcils, regard, moustaches et rayures, au trait noir ; filets blancs sur les tempes
+  const trait = (K: [number, number][], l: number, col: number, e = 0.026) => { const P = K.flatMap((q, i): [number, number][] => i + 1 < K.length ? [0, 1, 2].map((m): [number, number] => [q[0] + (K[i + 1][0] - q[0]) * m / 3, q[1] + (K[i + 1][1] - q[1]) * m / 3]) : [q]); for (let k = 0; k + 1 < P.length; k++) {   // largeur l au départ, effilée à la fin
+    const [a0, o0] = P[k], [a1, o1] = P[k + 1], q = Math.cos((a0 + a1) / 2 * Math.PI / 180), dx = (o1 - o0) * q, dy = a1 - a0, d = Math.hypot(dx, dy), w = (t: number) => l * (1 - 0.8 * t / (P.length - 1)) / 2, f = (la: number, lo: number, t: number) => forme(la + dx / d * w(t), lo - dy / d * w(t) / q, e);
+    const A = f(a0, o0, k), B = forme(a0 - dx / d * w(k), o0 + dy / d * w(k) / q, e), C2 = forme(a1 - dx / d * w(k + 1), o1 + dy / d * w(k + 1) / q, e), D = f(a1, o1, k + 1), n = forme((a0 + a1) / 2, (o0 + o1) / 2, 0.1).sub(forme((a0 + a1) / 2, (o0 + o1) / 2, 0)).normalize(), m = t3(n);
+    T.quad(t3(A), t3(B), t3(C2), t3(D), m, m, m, m, col, false); T.quad(t3(D), t3(C2), t3(B), t3(A), m, m, m, m, col, false); } };
+  for (const g of [1, -1]) {
+    trait([[40, g * 5], [50, g * 24], [61, g * 48], [62, g * 78]], 11, NOIR); trait([[35, g * 16], [40, g * 36], [44, g * 60]], 7, BLANC); trait([[33, g * 22], [36, g * 42]], 4, NOIR, 0.032);
+    trait([[66, g * 14], [76, g * 40], [74, g * 95]], 8, NOIR); trait([[50, g * 72], [36, g * 98], [28, g * 128]], 9, NOIR); trait([[34, g * 86], [16, g * 108], [6, g * 138]], 9, NOIR);
+    trait([[14, g * 98], [-4, g * 116], [-14, g * 142]], 8, NOIR); trait([[58, g * 100], [44, g * 132], [40, g * 168]], 8, NOIR); trait([[-6, g * 86], [-20, g * 100], [-24, g * 128]], 5, BLANC);
+    trait([[-24, g * 30], [-30, g * 46], [-24, g * 62]], 6, NOIR); trait([[56, 0], [70, g * 4]], 9, NOIR);
+  }
   coque(-42, -28, -26, 26, 1, 4, 0.012, NOIR);   // prise d'air de la mentonnière
   for (const s of [1, -1]) coque(48, 62, s * 24 - 8, s * 24 + 8, 1, 1, 0.03, NOIR);
   const pl = (x: number, y: number, z: number) => t3(V(x, y, z).applyMatrix4(H)); skin(T, [[[-0.085, 0.118, 0.085], [-0.21, 0.098, 0.062], [-0.21, 0.09, 0.062], [-0.09, 0.1, 0.09]], [[-0.075, 0.137, 0], [-0.235, 0.122, 0], [-0.235, 0.113, 0], [-0.08, 0.12, 0]], [[-0.085, 0.118, -0.085], [-0.21, 0.098, -0.062], [-0.21, 0.09, -0.062], [-0.09, 0.1, -0.09]]].map(r => r.map(q => pl(q[0], q[1], q[2]))), CARBONE, { cap0: true, cap1: true });
@@ -238,14 +250,15 @@ function dessinePilote(p: Attitude): THREE.BufferGeometry {
   // bras : mains sur les bracelets, coudes dehors ; jambes : bottes sur les repose-pieds ; protections d'épaule, de coude et de genou
   for (const s of [1, -1]) {
     const ep = au(0.455, 0.015, s * 0.185), main = V(0.4, 0.885, s * 0.29), coude = plier(ep, main, 0.3, 0.3, V(-0.2, -0.45 + (s * p.roulis > 0 ? -0.3 : 0), s)), ext = coude.clone().sub(ep.clone().lerp(main, 0.5)).normalize();
-    membre(ep, coude, [[-0.16, 0.04], [-0.08, 0.075], [0.08, 0.086], [0.35, 0.074], [0.7, 0.06], [0.95, 0.056], [1.06, 0.035]], (i, j) => (j < 0 ? NOIR : i < 2 ? CYAN : j >= 8 && j <= 10 ? NOIR : BLEU), 0.004);
-    membre(coude, main, [[-0.07, 0.035], [0.02, 0.056], [0.25, 0.058], [0.6, 0.046], [0.72, 0.05], [0.8, 0.052], [1, 0.036]], (i) => (i > 3 ? NOIR : i === 2 ? BLANC : BLEU), 0.004);
-    membre(main.clone().add(V(-0.045, 0.012, 0)), main.clone().add(V(0.05, -0.022, 0)), [[-0.1, 0.02], [0.1, 0.042], [0.6, 0.044], [1, 0.03], [1.08, 0.015]], (i) => (i === 1 ? BLEU : NOIR)); galet(coude.clone().addScaledVector(ext, 0.046), ext, 0.034, 0.013, CYAN); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.05)).addScaledVector(uy, 0.042), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.05, 0.016, BLEU);
+    membre(ep, coude, [[-0.16, 0.04], [-0.08, 0.075], [0.08, 0.086], [0.35, 0.074], [0.7, 0.06], [0.95, 0.056], [1.06, 0.035]], (i, j) => (j < 0 ? NOIR : i < 2 ? VIF : j >= 8 && j <= 10 ? NOIR : i === 2 ? BLANC : BLEU), 0.004);
+    membre(coude, main, [[-0.07, 0.035], [0.02, 0.056], [0.25, 0.058], [0.6, 0.046], [0.72, 0.05], [0.8, 0.052], [1, 0.036]], (i, j) => (i > 3 ? VIF : i === 3 ? BLANC : j >= 7 && j <= 10 ? NOIR : BLEU), 0.004);
+    membre(main.clone().add(V(-0.045, 0.012, 0)), main.clone().add(V(0.05, -0.022, 0)), [[-0.1, 0.02], [0.1, 0.042], [0.6, 0.044], [1, 0.03], [1.08, 0.015]], () => VIF); galet(main.clone().add(V(0.03, 0.022, 0)), V(0.35, 1, 0), 0.032, 0.012, BLANC); galet(coude.clone().addScaledVector(ext, 0.046), ext, 0.042, 0.016, VIF); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.05)).addScaledVector(uy, 0.042), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.062, 0.018, VIF); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.056)).addScaledVector(uy, 0.05), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.04, 0.016, BLANC);
     const ha = au(-0.04, -0.03, s * 0.09), pied = V(-0.3, 0.465, s * 0.222), genou = plier(ha, pied, 0.46, 0.44, V(1, 0.15, s * (s > 0 ? p.dz : p.gz))), gx = V(0.35, -0.1, s).normalize();
-    membre(ha, genou, [[-0.14, 0.05], [-0.05, 0.095], [0.12, 0.108], [0.45, 0.094], [0.8, 0.07], [0.98, 0.066], [1.08, 0.04]], (i, j) => (j < 0 || i < 1 ? NOIR : i === 5 ? NOIR : s > 0 ? (j >= 4 && j <= 7 ? NOIR : j === 3 || j === 8 ? CYAN : BLEU) : j >= 10 || j <= 1 ? NOIR : j === 9 || j === 2 ? CYAN : BLEU), 0.008);
-    membre(genou, pied, [[-0.07, 0.04], [0.03, 0.066], [0.25, 0.07], [0.42, 0.062], [0.46, 0.066], [0.8, 0.048], [1, 0.046]], (i) => (i < 3 ? BLEU : i === 3 ? BLANC : NOIR), -0.008);
-    galet(genou.clone().addScaledVector(gx, 0.056), gx, 0.048, 0.018, CYAN); galet(pied.clone().add(V(-0.035, -0.01, 0)), V(-1, 0, 0), 0.044, 0.03, NOIR);
-    membre(pied.clone().add(V(-0.04, -0.012, 0)), V(-0.1, 0.39, s * 0.232), [[-0.12, 0.025], [0, 0.044], [0.35, 0.043], [0.7, 0.037], [0.95, 0.03], [1.05, 0.014]], (i) => (i > 2 ? BLANC : NOIR));
+    membre(ha, genou, [[-0.14, 0.05], [-0.05, 0.095], [0.12, 0.108], [0.45, 0.094], [0.8, 0.07], [0.98, 0.066], [1.08, 0.04]], (i, j) => (j < 0 || i < 1 ? NOIR : i === 5 ? NOIR : s > 0 ? (j >= 4 && j <= 7 ? NOIR : j === 3 || j === 8 ? BLANC : BLEU) : j >= 10 || j <= 1 ? NOIR : j === 9 || j === 2 ? BLANC : BLEU), 0.008);
+    membre(genou, pied, [[-0.07, 0.04], [0.03, 0.066], [0.25, 0.07], [0.42, 0.062], [0.46, 0.066], [0.8, 0.048], [1, 0.046]], (i, j) => (i === 0 || i === 3 ? NOIR : i > 3 && (j === 2 || j === 9) ? NOIR : i === 2 && (j === 0 || j === 5) ? VIF2 : VIF), -0.008);
+    { const m = genou.clone().lerp(pied, 0.27), d = pied.clone().sub(genou).normalize(), u = V(1, 0, 0).addScaledVector(d, -d.x).normalize(); galet(m.addScaledVector(u, 0.052), u, 0.046, 0.016, BLANC); }   // plaque de tibia
+    galet(genou.clone().addScaledVector(gx, 0.056), gx, 0.066, 0.026, VIF); galet(genou.clone().addScaledVector(gx, 0.072), gx, 0.034, 0.016, NOIR); galet(pied.clone().add(V(-0.035, -0.01, 0)), V(-1, 0, 0), 0.044, 0.03, VIF);
+    membre(pied.clone().add(V(-0.04, -0.012, 0)), V(-0.1, 0.39, s * 0.232), [[-0.12, 0.025], [0, 0.044], [0.35, 0.043], [0.7, 0.037], [0.95, 0.03], [1.05, 0.014]], (i) => (i === 2 ? NOIR : VIF));
   }
   return T.build();
 }
