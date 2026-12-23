@@ -3037,3 +3037,16 @@ Seule la partie A (2e20569) est livrée. **B** (matière dalle par dalle, 624b1b
 - **Panne trouvée par le rapport du propriétaire (23 déc.)** : « ignore réseau : HTTP 403 » pour les photos et pour les personnes. Sur l'artefact privé, `tex/` demande le cookie de la page et nos `fetch` l'excluaient (`credentials: 'omit'`). Le build f6a1db7 envoyé le même jour avait la même faute : sur son iPhone, ni les nouvelles personnes ni la pierre en photo n'ont pu s'y charger, et le retour « All smooth » sur la page d'essai de foule ne vaut pas (0 corps du paquet dessiné).
 - **Preuve de la correction** : même serveur à cookie, même parcours ; build f6a1db7 : 2 refus, 0 modèle ; ce lot : 5 modèles, 2 photos, ciel, 0 erreur de page. `proches.mjs` et `hd.mjs` lancés sur la page de ce lot remise à `omit` échouent dès A2.
 - **Pas mesuré** : le coût des paquets chargés sur un vrai iPhone dans le jeu (la page d'essai des personnages les chargeait, avec 1 personne).
+
+## Rapport du téléphone du propriétaire, essai de foule réparé (23 déc.)
+
+Page d'essai = jeu e89d684 (T83, 6 places, plus les réglages 2 / 12 / 24), 667 × 297 à l'échelle 2, finesse 2,00 bloquée, garde-fou coupé, photos et personnes `actif`, 96 programmes du début à la fin. 81 personnes arrêtées placées devant la caméra. Segments de 7 s, les 2 premières écartées.
+
+| Places | Vue | i/s | > 20 ms | pire (ms) | JS (ms) | corps complets | draws | triangles |
+|---|---|---|---|---|---|---|---|---|
+| 2 | groupe / marcheurs / concert | 60,0 / 60,0 / 60,0 | 1 / 0 / 0 % | 32 / 17 / 19 | 3,1 | 2 | 79 / 81 / 67 | 242k / 206k / 200k |
+| 6 | groupe / marcheurs / concert | 59,6 / 59,6 / 60,0 | 2 / 1 / 0 % | 36 / 35 / 18 | 3,1–3,2 | 6 | 83 / 84 / 70 | 253k / 216k / 212k |
+| 12 | groupe / marcheurs / concert | 60,0 / 60,0 / 60,0 | 0 % | 18 / 17 / 21 | 3,1–3,3 | 12 | 83 / 84 / 79 | 262k / 231k / 252k |
+| 24 | groupe / marcheurs | 60,0 / 60,0 | 0 % | 19 / 19 | 3,2 | 24 | 83 / 84 | 278k / 251k |
+
+Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (essai arrêté par un appui). L'écran plafonne à 60 i/s : la marge restante n'est pas connue. Le premier rapport du même jour (0 corps, HTTP 403) ne vaut pas.
