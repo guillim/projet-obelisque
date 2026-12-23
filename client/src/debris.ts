@@ -1,6 +1,6 @@
 // Débris des chocs entre voitures (T67) : éclats de verre et de plastique, lambeaux de tôle, baguette de pare-chocs, enjoliveur qui
 // roule, panneau qui s'envole. Deux maillages à réserve fixe (éclats : un triangle chacun, sans instances, car le rendu logiciel
-// des tests facture chaque instance : l'état de naissance est écrit pour ses trois sommets ; pièces : instanciées, six formes
+// des tests facture chaque instance : l'état de naissance est écrit pour ses trois sommets ; pièces : instanciées, sept formes
 // dans une géométrie, chaque instance n'en garde qu'une), un seul programme, deux appels de dessin au plus et aucun au repos. Comme
 // explosion.ts, tout le mouvement (bonds amortis, roulement, chute en feuille morte, repos au sol) est calculé dans le vertex
 // shader à partir de l'état de naissance : le processeur n'écrit qu'à la naissance. Opaque, sans ombre ni lumière ajoutée.
@@ -15,9 +15,10 @@ import { SH } from './soleil';
 const N_ECLATS = 848, N_GROS = 36, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
 const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
 const K_AIR = 1.6, V_CHUTE = 2.6;                       // feuille morte : freinage de l'air (1/s), vitesse de chute (m/s)
+export const ROUE_M = 8;
 const K_ROULE = 0.55, V_BASCULE = 0.45, R_ROUE = 0.2;   // enjoliveur : ralentissement (1/s), vitesse où il se couche (m/s), rayon (m)
 const BONDS = 0, FEUILLE = 1, ROULE = 2;
-const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3, RETRO = 4, GOMME = 5;
+const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3, RETRO = 4, GOMME = 5, ROUE = 6;
 const FONDU = 1.5;                                      // s : disparition en fin de vie
 // Places gardées libres pour les deux prochains chocs (le plus gros jet : 200 éclats, 6 pièces). Une place en vie n'est jamais réécrite,
 // ce qui ferait disparaître d'un coup un débris posé : après chaque jet, les plus anciens débris qui occupent les places
@@ -28,6 +29,9 @@ export interface Debris {
   /** Débris d'un choc en (x, y), de normale (nx, ny), à la vitesse de rapprochement v ; (ux, uy) : vitesse moyenne des deux
    *  voitures, qui emporte les débris ; niveau : 1 léger, 2 moyen, 3 épave ; teintes : couleurs des deux voitures. */
   jet(x: number, y: number, nx: number, ny: number, ux: number, uy: number, v: number, niveau: number, teintes: readonly number[], now: number): void;
+  /** Une roue entière de rayon r (m) quitte une épave en (x, y), vers (nx, ny) : elle roule (`ROUE_M` mètres au plus), ralentit et se
+   *  couche (B140). Faux si la réserve n'a plus de place : la roue n'est pas partie. */
+  roue(x: number, y: number, nx: number, ny: number, ux: number, uy: number, r: number, now: number): boolean;
   /** Une vitre qui éclate en (x, y), à la hauteur z au-dessus du sol : gerbe de petits cubes de verre vers (nx, ny), et une pluie qui
    *  tombe au pied de la voiture ; l : largeur de la vitre (m) ; (ux, uy) : vitesse de la voiture. */
   verre(x: number, y: number, z: number, nx: number, ny: number, l: number, ux: number, uy: number, n: number, now: number): void;
@@ -144,6 +148,17 @@ void main() {
     const a0 = k / 8 * 6.2832, a1 = (k + 1) / 8 * 6.2832, x0 = Math.cos(a0) * R_ROUE, y0 = Math.sin(a0) * R_ROUE, x1 = Math.cos(a1) * R_ROUE, y1 = Math.sin(a1) * R_ROUE, e = 0.015;
     pieces.push([0, 0, e * 1.6, x0, y0, e, x1, y1, e, ENJOLIVEUR, k % 2 ? 0.52 : 0.16, 0]);   // une seule face, vue des deux côtés
     pieces.push([x0, y0, e, x0, y0, -e, x1, y1, e, ENJOLIVEUR, 0.3, 0], [x1, y1, e, x0, y0, -e, x1, y1, -e, ENJOLIVEUR, 0.3, 0]);
+  }
+  // roue entière perdue par une épave (B140) : pneu sombre, flasque de jante à rayons clairs et sombres ; construite au rayon de
+  // l'enjoliveur (mise à l'échelle à la naissance), épaisseur en z positif : couchée, elle repose sur le sol
+  for (let k = 0; k < 12; k++) {
+    const a0 = k / 12 * 6.2832, a1 = (k + 1) / 12 * 6.2832, x0 = Math.cos(a0) * R_ROUE, y0 = Math.sin(a0) * R_ROUE, x1 = Math.cos(a1) * R_ROUE, y1 = Math.sin(a1) * R_ROUE, L = 0.13, j = 0.66;
+    for (const [z, zc, clair] of [[L - 0.004, L - 0.014, 0.46], [0.004, 0.014, 0.24]]) {
+      const zp = z > 0.05 ? L - 0.02 : 0.02;
+      pieces.push([0, 0, zc, x0 * j, y0 * j, z, x1 * j, y1 * j, z, ROUE, k % 3 ? clair : 0.14, 0]);
+      pieces.push([x0 * j, y0 * j, z, x0, y0, zp, x1, y1, zp, ROUE, 0.07, 0], [x0 * j, y0 * j, z, x1, y1, zp, x1 * j, y1 * j, z, ROUE, 0.07, 0]);
+    }
+    pieces.push([x0, y0, L - 0.02, x0, y0, 0.02, x1, y1, L - 0.02, ROUE, k % 2 ? 0.075 : 0.055, 0], [x1, y1, L - 0.02, x0, y0, 0.02, x1, y1, 0.02, ROUE, k % 2 ? 0.075 : 0.055, 0]);
   }
   // baguette de pare-chocs : deux tronçons en léger angle, dessus et flancs seulement (posée, on n'en voit jamais le dessous)
   const boite = (x0: number, x1: number, z0: number, z1: number, hy: number, hz: number) => {
@@ -265,6 +280,12 @@ void main() {
     retro(x, y, z, nx, ny, ux, uy, teinte, now) {
       const [, lg] = lots, v = 2.2 + R() * 1.6, s = (R() - 0.5) * 2; col.setHex(teinte).multiplyScalar(0.85);
       emet(lg, now, RETRO, BONDS, x, y, z, nx * v - ny * s + ux * 0.8, ny * v + nx * s + uy * 0.8, 1.6 + R(), 1.15, col.r, col.g, col.b, 0.01, 0.4); place(lg, now);
+    },
+    roue(x, y, nx, ny, ux, uy, r, now) {
+      // l'élan de la voiture compte, mais la roue ne roule jamais plus de ROUE_M mètres (elle traverse ce qu'elle croise)
+      const [, lg] = lots, v = 3.2 + R() * 2.2, s = (R() - 0.5) * 1.6, avant = refuses;
+      let vx = nx * v - ny * s + ux * 0.8, vy = ny * v + nx * s + uy * 0.8; const k = Math.min(1, ROUE_M * K_ROULE / Math.hypot(vx, vy)); vx *= k; vy *= k;
+      emet(lg, now, ROUE, ROULE, x, y, 0, vx, vy, 0, r / R_ROUE, 0, 0, 0, 0, 0); place(lg, now); return refuses === avant;
     },
     pneu(x, y, nx, ny, ux, uy, now) {
       const [le, lg] = lots;
