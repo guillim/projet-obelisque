@@ -120,8 +120,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B173 | Shadows on dark ground (T81): the foot of the tone curve makes them darker and bluer on dark asphalt and on setts under the trees (regression, garden view: −4.8 luminance of 51 against T80) |
 | B190 | Small slabs of the island and pavements: per-slab tint with no distance fade (`decor/sol.ts`), unlike the large slabs of T81; far shimmer not measured |
 | B191 | Gum and small stains gathered where people stop (benches, lamp feet, crossings) instead of specks spread evenly (`paintBreakup`); asked in T81, not done |
-| B196 | Crowd walkers (ambient 200): all share one step length whatever the body, seen on pack bodies near the camera (T83) |
+| B196 | (done in T120) Crowd walkers (ambient 200): all share one step length whatever the body, seen on pack bodies near the camera (T83) |
 | B197 | (done in T120) A crowd person who gets a full body near the camera restarts their stance from the beginning (T83) |
+| B300 | A crowd person drawn as a full person: its step length ignores its height (0.97 to 1.03) and takes the ±5 % draw of its render place, not of the person (`locomotion.ts`, `dem`), so the tempo can change by up to 8 % at the 14 m swap and the feet slide a little (found in T120, B196) |
 | B198 | Marine and twin palace: windows not centred between the columns (T84) |
 | B199 | East wall: block pattern still repeats, only softened (T84) |
 | B257 | A body exactly centred between a car under throttle and the obelisk's wall ends 0.45 m inside the wall while getting up (same end state before T98; seen in the second T98 review) |

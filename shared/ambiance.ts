@@ -19,7 +19,7 @@ export const AMB_N = 200;
 export const A_IDLE = 3, A_TALK = 4, A_WALK = 5;      // boucles de la foule après les trois du concert (client : people.ts)
 export const AMB_V = 1.15, AMB_TURN = 0.9;            // m/s d'un marcheur ; s pour faire demi-tour au bout de son segment
 export const AMB_LANE = 3;                            // m : aucune personne d'ambiance à moins de 3 m de l'axe d'une file
-const STRIDE = 2 * Math.PI / 4.4;                     // m par cycle de marche (même cadence que shared/peds.ts)
+export const STRIDE = 2 * Math.PI / 4.4;                     // m par cycle de marche (même cadence que shared/peds.ts)
 const IDLE_T = [6.5, 5.2];                            // s : durée jouée des boucles d'attente et de discussion
 const CELL = 4;                                       // m : maille de la grille de présence (nearCrowd)
 

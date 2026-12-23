@@ -8,9 +8,9 @@ import * as THREE from 'three';
 import { BAR, LOOPS, MIC, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
 import { humeur } from '@shared/foule-humeur';
 import { groundAt } from '@shared/world';
-import { AMB_V } from '@shared/ambiance';
+import { AMB_V, STRIDE } from '@shared/ambiance';
 import { META } from './humans-data';
-import { FOULE, TENUE, maintienDe, poseSpectateur, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
+import { FOULE, TENUE, fouleeFoule, maintienDe, poseSpectateur, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
@@ -174,13 +174,32 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // dph : décalage de la foulée du corps de foule d'un marcheur, repris du personnage complet quand il rend sa place (son pas à lui
   // suit la longueur de pas de son modèle, celui de la simulation une longueur commune)
   const cand = new Int16Array(nNear), plein = new Uint8Array(nNear), dph = new Float32Array(crowd.n);
-  const lacher = (k: number) => { const i = near[k]; if (marche(i)) dph[i] = people.foulee(slotNear + k) - crowd.ph[i]; isNear[i] = 0; near[k] = -1; plein[k] = 0; };
+  // B196 : foulée dessinée des marcheurs de la foule d'ambiance. La simulation avance leur cycle d'une longueur commune (STRIDE) ;
+  // le corps de foule avance le sien de la longueur de pas de son modèle à sa taille (kf : rapport des deux), comme le personnage
+  // complet : son tempo suit son corps et ne change plus à la bascule. rf : cycle dessiné, ph0 : cycle simulé à l'image d'avant,
+  // enMarche : il marchait à l'image d'avant (sinon rf repart du cycle simulé).
+  const kf = Float32Array.from({ length: crowd.n }, (_, i) => STRIDE / fouleeFoule(crowd.pf[i], tn.t[i * TENUE + 10]));
+  const rf = new Float32Array(crowd.n), ph0 = new Float32Array(crowd.n), enMarche = new Uint8Array(crowd.n);
+  const marcheur = (i: number) => kind !== undefined && kind[i] === 1;
+  const foulees = () => {
+    for (let i = n0; i < crowd.n; i++) {
+      if (!marcheur(i)) continue;
+      const p = crowd.ph[i];
+      if (crowd.loop[i] !== 5) enMarche[i] = 0;
+      else if (!enMarche[i]) { rf[i] = p; enMarche[i] = 1; }
+      else { const d = p - ph0[i]; rf[i] = frac(rf[i] + (d - Math.round(d)) * kf[i]); }
+      ph0[i] = p;
+    }
+  };
+  const foulee = (i: number) => marcheur(i) ? rf[i] : frac(crowd.ph[i] + dph[i]);
+  const lacher = (k: number) => { const i = near[k]; if (marcheur(i)) rf[i] = people.foulee(slotNear + k); else if (marche(i)) dph[i] = people.foulee(slotNear + k) - crowd.ph[i]; isNear[i] = 0; near[k] = -1; plein[k] = 0; };
   return {
     near, look, tenues: tn, etat: () => mesh.etat(),
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
-    pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : frac(crowd.ph[i] + dph[i]); },
+    pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
     update(t, cam, shown, poseT, ambShown = crowd.n) {
       const on = (i: number) => i < n0 ? i < shown : i - n0 < ambShown;
+      foulees();
       people.pose(slotSinger, { x: SINGER.x, y: SINGER.y, h: SINGER.h, phase: 0, speed: 0, lift: STAGE.z, loop: LOOP_SING, loopT: (t / (2 * BAR)) % 1 }, poseT);
       cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       const px = cam.position.x, py = -cam.position.z, visible = frustum.intersectsSphere(sphere);
@@ -235,7 +254,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         if (!pret(i)) sans++;
         near[k] = i; isNear[i] = 1; look(slotNear + k, i);
         // même endroit de la foulée que le corps de foule qu'il quitte
-        people.entree(slotNear + k, marche(i) ? frac(crowd.ph[i] + dph[i]) : undefined);
+        people.entree(slotNear + k, marche(i) ? foulee(i) : undefined);
       }
       // concert : les NEAR_CONCERT occupants les plus proches sous NEAR_D m peuvent prendre le niveau proche, comme avant T83
       let np = 0; for (let k = 0; k < nNear; k++) if (plein[k]) { if (dist[near[k]] > NEAR_D + 1) plein[k] = 0; else np++; }
@@ -261,7 +280,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           if (!frustum.intersectsSphere(one)) continue;
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
-          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] === 5 ? frac(crowd.ph[i] + dph[i]) : crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
+          if (amb) mesh.add(crowd.pf[i], tier[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] === 5 ? foulee(i) : crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
           else mesh.add(crowd.pf[i], tier[i], x, y, gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE);
         }
       }
