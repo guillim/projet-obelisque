@@ -4,7 +4,7 @@ import { makeWalker, WALKER_R } from '@shared/walker';
 import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
 import { M_IDLE, makeMind } from '@shared/npc';
 import { flying } from '@shared/balloon';
-import { pushFromProps, STATICS } from '@shared/world';
+import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { stepAmbient } from '@shared/ambiance';
 import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
@@ -64,8 +64,9 @@ function specCollide(pt: { x: number; y: number }): void {
   const conc = nearBox(pt.x, pt.y, 2);   // hors du concert (foule d'ambiance, T39) : tout le décor et tout le mobilier
   for (const q of conc ? specStatics : STATICS) {
     if (q.kind === 'circle') { const dx = pt.x - q.x, dy = pt.y - q.y, d = Math.hypot(dx, dy), r = q.r + SPEC_R; if (d < r && d > 1e-6) { pt.x = q.x + dx / d * r; pt.y = q.y + dy / d * r; } continue; }
-    const ex = q.hw + SPEC_R - Math.abs(pt.x - q.x), ey = q.hh + SPEC_R - Math.abs(pt.y - q.y); if (ex <= 0 || ey <= 0) continue;
-    if (ex < ey) pt.x += Math.sign(pt.x - q.x || 1) * ex; else pt.y += Math.sign(pt.y - q.y || 1) * ey;
+    const u = boxU(q, pt.x, pt.y), w = boxV(q, pt.x, pt.y), ex = q.hw + SPEC_R - Math.abs(u), ey = q.hh + SPEC_R - Math.abs(w); if (ex <= 0 || ey <= 0) continue;
+    const du = ex < ey ? Math.sign(u || 1) * ex : 0, dv = ex < ey ? 0 : Math.sign(w || 1) * ey;
+    pt.x += turnX(q, du, dv); pt.y += turnY(q, du, dv);
   }
   specW.x = pt.x; specW.y = pt.y; pushFromProps(conc ? specProps : world.props, specW, SPEC_R); pt.x = specW.x; pt.y = specW.y;
 }

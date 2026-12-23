@@ -1,15 +1,13 @@
 // T120 : inflateRaw (blob.ts) s'arrête sur une entrée abîmée au lieu de lire sans fin après la fin, et décode toujours les
 // vraies données octet pour octet (référence : zlib de Node).
 // @ts-expect-error module Node, absent des types du client
-import { readFileSync } from 'node:fs';
-// @ts-expect-error module Node, absent des types du client
 import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { inflateRaw } from '../src/blob';
+import { fichierPaquet } from './paquet-commite';
 
-const V: string = /PROCHES_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/personnages/paquet.ts', import.meta.url), 'utf8') as string)![1];
-const MAN = JSON.parse(readFileSync(new URL(`../public/tex/${V}-manifeste.txt`, import.meta.url), 'utf8')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
-const geo = (nom: string): Uint8Array => Uint8Array.from(atob(readFileSync(new URL(`../public/tex/${V}-${nom}-geo.txt`, import.meta.url), 'latin1') as string), c => c.charCodeAt(0));
+const MAN = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
+const geo = (nom: string): Uint8Array => Uint8Array.from(atob(fichierPaquet(`${nom}-geo`)), c => c.charCodeAt(0));
 const egal = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 describe('inflateRaw', () => {

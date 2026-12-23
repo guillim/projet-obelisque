@@ -230,6 +230,9 @@ export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: T
   LUM.lampes.value.set(l[0], l[1], l[2]); boisArbres?.color.setRGB(b[0], b[1], b[2]);
 }
 
+/** B171 : « ?feuilles=0 » cache les cartes de feuilles à alpha testé (près et franges), pour chronométrer leur coût sur un iPhone. */
+export const sansFeuilles = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('feuilles') === '0';
+
 /** Matériaux du feuillage : l'opaque (cœur et touffes) et celui des cartes de feuilles, tous deux éclairés par sommet (le soleil
  *  ne bouge pas : soleil et ciel de `ciel.ts` recalculés dans le vertex shader, puis un fragment réduit à texture × couleur).
  *  `hf` : 0 près du joueur, 1 au-delà de `FONDU`, par arbre. Opaque : le cœur détaillé rejoint le cœur lointain et les touffes

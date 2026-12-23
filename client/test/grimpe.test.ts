@@ -1,3 +1,4 @@
+import { staticGap } from '@shared/world';
 /// <reference types="vite/client" />
 // T56b : les piétons et les amis franchissent les obstacles ; le geste d'un autre joueur relu depuis son message.
 import { describe, expect, it } from 'vitest';
@@ -208,8 +209,7 @@ describe('l’escalade est branchée dans le jeu', () => {
 });
 
 // Longue simulation : 36 promeneurs qui fuient dans des directions tirées au sort, puis se calment.
-const enfonce = (x: number, y: number) => STATICS.some(o => (o.kind === 'circle' ? det.hypot(x - o.x, y - o.y) - o.r
-  : det.hypot(x - Math.max(o.x - o.hw, Math.min(x, o.x + o.hw)), y - Math.max(o.y - o.hh, Math.min(y, o.y + o.hh)))) < WALKER_R - 0.08);
+const enfonce = (x: number, y: number) => STATICS.some(o => staticGap(o, x, y) < WALKER_R - 0.08);
 function longue(graine: number, escalade: boolean) {
   const N = 36, peds = makePeds(N, 77 + graine), props = makeProps(), G = escalade ? makeGrimpeurs(N, entour({ props, gens: peds.map(p => p.st) })) : undefined;
   let r = graine * 977 + 1; const tire = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -234,7 +234,19 @@ function longue(graine: number, escalade: boolean) {
   return { gestes, hors, long, coinces, loin, trace: trace.toString(16), enLAir: G ? peds.filter((p, i) => enHauteur(G, i, p) || p.z + p.fly.alt > 0).length : 0 };
 }
 // réenregistrées avec T56c (durées de montée et courbes du saut en bas et du passage à deux mains)
-const TRACES = ['bc58a3fc', 'cd0fcd13', '3e0ccbba'];
+// T123 : graines 1 et 2 réenregistrées pour deux nouveaux solides, les paquets de barrières Vauban rangées contre la clôture des
+// Tuileries (`VAUBAN_PILES`, shared/world.ts ; classe « fin » de shared/escalade.ts).
+//  - graine 1 : un promeneur en fuite en rencontre un (sonde : il vient à 0,42 m, son rayon) et le franchit. Sans les paquets,
+//    l'ancienne trace 'dd68a14b' revient ; les cinq mâts de projecteurs seuls ne changent aucune trace.
+//  - graine 2 : personne n'approche un paquet (sonde : 3,28 m au plus près). Sa trace ne change que parce qu'elle dépend des
+//    simulations lancées avant elle dans le processus : `flane` tire dans un compteur de module (`seedCounter`,
+//    shared/comportements/groupe.ts, B324). Lancée seule (`-t "graine 2"`), elle donne '4b7362dd', avec ou sans la classe
+//    des paquets, et ce test échoue ; remis à 1 entre deux lancers, le compteur redonne la même trace (vérifié le 23 déc.).
+// (relevées exprès le 23 déc. pour T129 : le promeneur 24 vit sur la moitié ouest du trottoir sud, et le côté du fleuve est un lieu à regarder)
+// puis avec T117 : l'emprise des pavillons est tournée comme leur maillage (avec l'emprise droite, les anciennes reviennent)
+// et avec T114 (B125 : meneur et suiveur quittent la chaussée). T132 : relevées une fois les lots de la nuit réunis ; fusion par
+// fusion, seuls T123, T129, T114 et T117 les déplacent.
+const TRACES = ['6af4133b', '2c82d7ff', '6da0b957'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);

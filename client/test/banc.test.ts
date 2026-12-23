@@ -4,14 +4,16 @@ import { COINS } from '@shared/proto';
 import { makeWalker, stepWalker, DEFAULT_WALKER } from '@shared/walker';
 import { surfaceAt } from '@shared/world';
 import { DUREE, mediane, mesure, POSE, VUES } from '../src/jeu/banc-parcours';
+import { TREES } from '../src/decor/arbres';
+import { FONDU } from '../src/decor/feuillage';
 
 const instants = Array.from({ length: 101 }, (_, i) => i * DUREE / 100);
 
 describe('banc de mesure (T60)', () => {
-  it('dure environ 25 s et couvre les quatre vues de la place', () => {
-    expect(VUES.length * (DUREE + POSE)).toBeGreaterThanOrEqual(23);
-    expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(27);
-    expect(VUES.map(v => v.nom)).toEqual(['Au niveau des yeux', 'Vue oblique', 'Îlot de l’obélisque', 'Foule du concert']);
+  it('dure environ 31 s et couvre les cinq vues de la place', () => {
+    expect(VUES.length * (DUREE + POSE)).toBeGreaterThanOrEqual(28);
+    expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(33);
+    expect(VUES.map(v => v.nom)).toEqual(['Au niveau des yeux', 'Vue oblique', 'Îlot de l’obélisque', 'Foule du concert', 'Bord des jardins']);
   });
   it('suit un parcours écrit : départ et arrivée de chaque vue, sans tirage au sort', () => {
     const hasard = vi.spyOn(Math, 'random');
@@ -76,6 +78,18 @@ describe('banc de mesure (T60)', () => {
             -1.2,
           ],
         ],
+        [
+          [
+            -90,
+            62,
+            1.6,
+          ],
+          [
+            -90,
+            68,
+            1.6,
+          ],
+        ],
       ]
     `);
   });
@@ -99,5 +113,15 @@ describe('banc de mesure (T60)', () => {
     const bloque = mesure(Array.from({ length: 100 }, (_, i) => i % 5 < 2 ? 45 : 16))!;
     expect(bloque.mediane).toBe(16);
     expect(Math.round(bloque.moyenne)).toBe(36);
+  });
+});
+
+describe('T113 : les cartes de feuilles sont à portée d\'une vue du banc', () => {
+  it('au bord des jardins, des arbres restent à moins de FONDU (cartes entières) du début à la fin', () => {
+    const v = VUES.find(x => x.nom === 'Bord des jardins')!;
+    for (let t = 0; t <= DUREE; t += 0.5) {
+      const p = v.pose(t);
+      expect(TREES.filter(a => Math.hypot(a.x - p.x, a.y - p.y) < FONDU[0]).length).toBeGreaterThanOrEqual(5);
+    }
   });
 });

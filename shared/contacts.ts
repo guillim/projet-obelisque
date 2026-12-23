@@ -15,7 +15,7 @@ export function heurteAuto(s: CarState, auto: CarState, c: CarConfig): number {
   return copie.hit;
 }
 
-// Corps allongé : trois cercles le long de son axe (tête vers −cap, pieds vers +cap, comme pointAuSol), rassemblés en un point tant qu'il est debout.
+// Corps allongé : trois cercles le long de son axe (tête vers −cap, pieds vers +cap, comme pointAuSol ; tombé en avant, T130 : l'inverse), rassemblés en un point tant qu'il est debout.
 const AXE = [-0.55, 0.05, 0.65];
 export const CORPS_R = 0.27;
 /** Écart corrigé par pas (m), en plus de ce dont la voiture s'est approchée : jamais de saut. */
@@ -25,7 +25,7 @@ const n = { x: 0, y: 0 };
 /** Enfoncement (m) du corps dans la voiture, prise comme une capsule autour de son axe ; `n` reçoit la direction qui l'en sort, la même tant que
  *  le corps s'éloigne (elle part de l'axe de la voiture vers le milieu du corps, pas du cercle le plus enfoncé, qui change d'un pas à l'autre). */
 function enfoncement(s: CarState, p: Ped): number {
-  const R = rayonV(s) + CORPS_R, O = ecartV(s), ch = det.cos(s.h), sh = det.sin(s.h), k = det.sin(p.tilt), bc = det.cos(p.st.h) * k, bs = det.sin(p.st.h) * k;
+  const R = rayonV(s) + CORPS_R, O = ecartV(s), ch = det.cos(s.h), sh = det.sin(s.h), k = det.sin(p.tilt) * (p.av ? -1 : 1), bc = det.cos(p.st.h) * k, bs = det.sin(p.st.h) * k;
   let pen = 0;
   for (const a of AXE) {
     const rx = p.st.x + bc * a - s.x, ry = p.st.y + bs * a - s.y, t = Math.max(-O, Math.min(O, rx * ch + ry * sh));

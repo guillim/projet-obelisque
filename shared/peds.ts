@@ -6,10 +6,11 @@ import { PED_ZONES, pushFromProps, WORLD, type Prop } from './world';
 import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
+import { coteChute, TILT_CHUTE } from './chute';
 import { VENDOR } from './camion';
 import { flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
-import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
+import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
 // stag : secondes restantes de titubement après un coup de poing ; pc : coups reçus récemment (voir punch.ts).
@@ -20,17 +21,17 @@ import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, ste
 // fly : vol au ballon cœur (balloon.ts), la hauteur s'ajoute à z au rendu.
 // duo : 1 auteur, 2 personne tenue d'un plaquage au sol à deux (duo.ts), conduit par le jeu, 0 sinon ;
 // tk : 1 pendant un plaquage (jusqu'au relevé) ; safe : secondes d'immunité restantes après un plaquage (voir takedown.ts).
-export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight; roue: boolean }
+export interface Ped { st: WalkerState; tx: number; ty: number; zone: number; speed: number; wait: number; phase: number; amp: number; z: number; vz: number; tilt: number; down: number; spin: number; stag: number; pc: PunchCount; tk: number; duo: number; safe: number; lull: number; lead: number; slot: number; grp: number; pcd: number; tcd: number; kcd: number; lock: number; lg: Lunge; fly: Flight; roue: boolean; av: number }
 // Pas vers la cible : de (x0, y0) à (x1, y1) en dur s (t : écoulé) ; v : vitesse affichée
 export interface Lunge { x0: number; y0: number; x1: number; y1: number; t: number; dur: number; v: number }
-const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 }, fly: makeFlight(), roue: false });
+const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 0, v: 0 }, fly: makeFlight(), roue: false, av: 0 });
 
 // Projette un promeneur : vitesse horizontale héritée du choc, petit saut, chute puis quelques secondes au sol.
 export function knockPed(p: Ped, vx: number, vy: number): void {
   const sp = det.hypot(vx, vy);
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
-  // face au choc : le corps part en arrière (clip « chute » du client) et retombe sur le dos, la tête dans le sens de la projection
-  p.spin = (sp > 0.1 ? det.atan2(-vy, -vx) : p.st.h); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0; p.roue = false;
+  // face au choc : le corps part en arrière et retombe sur le dos ; choc dans le dos (T130, chute.ts) : dos au choc, en avant, à plat ventre ; la tête toujours dans le sens de la projection
+  p.spin = coteChute(p, vx, vy); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0; p.roue = false;
 }
 // Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud, demi-place est piétonne).
 // Le terre-plein et la demi-place piétonne sont les plus fréquentés.
@@ -42,7 +43,8 @@ function rnd(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525
 export function makePeds(n: number, seed = 77): Ped[] {
   const r = rnd(seed), out: Ped[] = [];
   for (let i = 0; i < n; i++) {
-    const zone = WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
+    // rang 24 (T129) : sur la moitié ouest du trottoir sud, où personne ne vivait (le seul rang de la table qui y mène est pris par un groupe)
+    const zone = i === 24 ? 12 : WEIGHTS[i % WEIGHTS.length], z = ZONES[zone];
     const p: Ped = { st: makeWalker(z[0] + r() * (z[1] - z[0]), z[2] + r() * (z[3] - z[2]), r() * 6), tx: 0, ty: 0, zone, speed: 1.1 + r() * 0.6, wait: r() * 3, phase: r() * 6, amp: 0, z: 0, vz: 0, tilt: 0, down: 0, spin: 0, stag: 0, pc: { n: 0, t: -1e9 }, tk: 0, safe: 0, lull: 0, lead: -1, slot: 0, grp: -1, ...actorInit() };
     p.tx = z[0] + r() * (z[1] - z[0]); p.ty = z[2] + r() * (z[3] - z[2]); out.push(p);
     // Petits groupes : sur neuf promeneurs, un trio (0, 1, 2) et un couple (4, 5) ; les suiveurs marchent aux côtés du meneur
@@ -67,7 +69,7 @@ export function stepKnocked(p: Ped, dt: number): boolean {
   if (p.z <= 0) { p.z = 0; if (p.vz < -3) p.vz = -p.vz * 0.25; else p.vz = 0; const f = Math.max(0, 1 - 6 * dt); s.vx *= f; s.vy *= f; }
   collideStatics(s);                                                              // glisse au sol sans traverser le décor
   s.x = Math.max(-WORLD.halfW + 1, Math.min(WORLD.halfW - 1, s.x)); s.y = Math.max(-WORLD.halfH + 1, Math.min(WORLD.halfH - 1, s.y));
-  s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + 9 * dt); p.amp = 0;
+  s.h = p.spin; p.tilt = Math.min(Math.PI / 2, p.tilt + TILT_CHUTE * dt); p.amp = 0;
   if (p.z === 0 && (p.tk || p.roue || det.hypot(s.vx, s.vy) < 0.3)) p.down -= dt;   // plaqué, ou emporté par une voiture : le temps court même en glissant
   if (p.down <= 0) { p.down = 0; s.vx = s.vy = 0; if (p.tk) { p.tk = 0; p.safe = TAKE_RISE + TAKE_IMMUNE; } return false; }
   return true;
@@ -111,12 +113,14 @@ export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
 // shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
-export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
+/** Une personne (ou une voiture) dont les promeneurs s'écartent ; gisant : couchée ou en l'air, un corps en vol bas l'ignore. */
+export interface Autre { x: number; y: number; fast: boolean; gisant?: boolean }
+export function stepPeds(peds: Ped[], avoid: readonly Autre[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
   stepPedsInner(peds, avoid, dt, go, shown, cars, esc);
   if (props) for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) pushFromProps(props, peds[i].st, BODY_R);
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
-function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs): void {
+function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs): void {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i], s = p.st, z = ZONES[p.zone];
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
@@ -126,7 +130,13 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
     if (p.fly.ph !== FLY_NONE || (p.z > 0 && p.down <= 0 && p.stag <= 0)) {         // au ballon (T25) : dérive vers le milieu de sa zone
       const air = stepFlightBody(p, dt);
-      if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = det.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0; continue; }
+      if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = det.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0;
+        if (!aloft(p.fly)) {                                                        // en vol bas : ni voiture ni personne ne se traverse
+          lowCars(s, cars, dt);
+          for (let j = 0; j < shown; j++) { const o = peds[j]; if (j !== i && o.down === 0 && !aloft(o.fly)) lowBody(s, o.st.x, o.st.y, dt); }
+          for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast && !avoid[k].gisant) lowBody(s, avoid[k].x, avoid[k].y, dt);
+        }
+        continue; }
     }
     if (p.down > 0) {
       if (!stepKnocked(p, dt)) { p.tx = Math.max(z[0], Math.min(z[1], s.x)); p.ty = Math.max(z[2], Math.min(z[3], s.y)); p.wait = TAKE_RISE; }   // immobile le temps du relevé

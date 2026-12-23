@@ -8,6 +8,8 @@ import { ATTENTE_MS, CACHE_PROCHES, cacheProches, lireModele, type Lu } from '..
 import { EMPREINTES } from '../src/personnages/paquet-empreintes';
 import { deBase64 } from '../src/hd';
 import { inflateRaw } from '../src/blob';
+import { PROCHES_VERSION } from '../src/personnages/paquet';
+import { fichierPaquet } from './paquet-commite';
 
 type Boite = Map<string, ArrayBuffer>;
 /** Faux CacheStorage ; `plein` : put refuse (quota) ; `muet` : match ne répond jamais ; `sourd` : has non plus ; `refuse` : open lève une erreur. */
@@ -24,10 +26,10 @@ function faux(o: { plein?: boolean; muet?: boolean; sourd?: boolean; refuse?: bo
 }
 const fichier = (nom: string): ArrayBuffer => { const b = readFileSync(new URL('../public/tex/' + nom, import.meta.url)) as Uint8Array; return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 // la version du paquet que la page demande (paquet.ts) : les noms des fichiers et du cache en dépendent
-const V: string = /PROCHES_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/personnages/paquet.ts', import.meta.url), 'utf8') as string)![1];
+const V = PROCHES_VERSION;
 const H1N = `${V}-h1-n.ktx2.txt`, F1N = `${V}-f1-n.ktx2.txt`, GEO = `${V}-h1-geo.txt`, MANIF = `${V}-manifeste.txt`, url = (n: string) => 'http://x/tex/' + n, NOM = CACHE_PROCHES + V;
 const tous = (n: number, v: number) => new Uint8Array(n).fill(v).buffer as ArrayBuffer, repos = () => new Promise(ok => setTimeout(ok, 5));
-const MAN = JSON.parse(readFileSync(new URL('../public/tex/' + MANIF, import.meta.url), 'utf8')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
+const MAN = JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
 
 describe('copie locale du paquet des personnes (B157)', () => {
   it('rien de rangé : null, et aucun cache créé par une lecture', async () => {

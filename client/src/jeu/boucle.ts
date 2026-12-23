@@ -6,7 +6,7 @@ import { STAGE } from '@shared/concert';
 import { prochesAvance } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
-import { calibImage, calibrage, garde, placesFoule, seconde, type Calib, type Remontee } from '../finesse';
+import { calibImage, calibrage, FOULE_REDUITE, garde, placesFoule, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
 import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
 import { net } from '../net';
 import { readCarInput } from '../input';
@@ -15,6 +15,7 @@ import { camera, cars, DT, FINESSE_CLE, me, NIVEAU_0, NIVEAUX, pixelRatio, PR_MA
 import { driving, mode } from './voiture';
 import { netSend, step } from './pas';
 import { fpsEl, hud, setHudTick } from './hud';
+import { sonner } from './sons';
 import { started, setNowMs, nowMs, setStarted } from './etat';
 import { syncNet } from './reseau';
 import { concertClock } from './foule';
@@ -48,7 +49,13 @@ function hdAppeler(): void {
 /** Tests : fixe la finesse (garde-fou éteint), comme le ferait le garde-fou. */
 export function forcerFinesse(r: number): void { finesse(r, 'test'); }
 refreshPedOn();
-let placesNet = NEAR_SPEC;
+const places = { n: NEAR_SPEC, vues: [] as number[] };
+/** Banc : avant de figer le garde-fou, les places prennent tout de suite ce que permet la finesse tenue (une hausse en attente
+ *  serait sinon perdue pour toute la course). */
+export function calerPlaces(): void {
+  places.vues.length = 0;
+  concertView.quota(places.n = placesFoule(pixelRatio, PR_MAX, NEAR_SPEC, places.n));
+}
 brancherRapport(() => ({ calib: calibFait, chauffe, ombre: shadowsOn }));
 function perf(now: number): void {
   frames++;
@@ -60,16 +67,16 @@ function perf(now: number): void {
   // ce niveau ; debut() remet les compteurs à zéro
   if (!started) return;
   hdAppeler();
-  if (!gardeOn) { gardien.bas = gardien.lent = gardien.monte.haut = 0; return; }
-  const a = seconde(gardien, fps, { r: pixelRatio, min: PR_MIN, hd: hdActif(), ombre: shadowsOn, foule: crowdShown > 12 });
+  if (!gardeOn) { gardien.bas = gardien.lent = gardien.monte.haut = places.vues.length = 0; return; }
+  const a = seconde(gardien, fps, { r: pixelRatio, min: PR_MIN, hd: hdActif(), ombre: shadowsOn, foule: crowdShown > FOULE_REDUITE });
   // T89 : les places de personnage complet des foules suivent la finesse (toutes à pleine finesse)
-  concertView.quota(placesNet = placesFoule(a && a.type === 'finesse' ? a.r : pixelRatio, PR_MAX, NEAR_SPEC, placesNet));
+  concertView.quota(placesSeconde(places, a && a.type === 'finesse' ? a.r : pixelRatio, PR_MAX, NEAR_SPEC));
   if (!a) return;
   if (a.type === 'finesse') { finesse(a.r, a.raison); noterFinesse(); }
   else if (a.type === 'hd') hdCouper('garde-fou');
   else if (a.type === 'ombre') { shadowsOn = false; world.setShadows(false); noterFinesseChange(now, pixelRatio, 'ombre dynamique coupée'); }
   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)
-  else { setCrowdShown(12); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); refreshPedOn(); noterFinesseChange(now, pixelRatio, 'foule réduite'); }
+  else { setCrowdShown(FOULE_REDUITE); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); refreshPedOn(); noterFinesseChange(now, pixelRatio, 'foule réduite'); }
 }
 
 export function advance(now: number, dt: number): void {
@@ -98,6 +105,7 @@ export function frame(now: number): void {
   // T34 : rien n'est dessiné avant la fin du préchauffage (l'écran d'accueil couvre tout) : les constructions différées ne
   // partagent pas le fil avec des images que personne ne voit, et la toute première image est celle du préchauffage
   if (pret || calib) render(started ? acc / DT : 1, dt);
+  if (started) sonner(now);
   if (calib && calib.saut > 0) renderer.getContext().finish();   // calibrage : la file du GPU est vidée avant les images comptées
   perf(now);
 }
@@ -106,13 +114,22 @@ export function frame(now: number): void {
 // s'affiche, les constructions différées sont finies d'une traite et le jeu part dès que c'est prêt.
 export let pret = TEST, attente: (() => void) | null = null, chauffe: Chauffe | null = null, borne = 0, departs = 0;
 const charge = indicateur(), ATTENTE_MAX = 10000;   // ms : au-delà, le jeu part quand même
-/** Préchauffage en deux tâches (l'anneau de l'indicateur et la page respirent entre les deux), puis calibrage de la finesse. */
+/** Préchauffage en trois tâches (l'anneau de l'indicateur et la page respirent entre elles), puis calibrage de la finesse. */
 export function chauffer(): void {
   if (pret) return;                                 // départ déjà donné (attente bornée)
   try {
     setNowMs(performance.now()); syncNet(nowMs);
-    render(1, 0);                                   // tâche 1 : la vue du départ (niveaux de détail, poses à jour avant l'image forcée)
   } catch (e) { console.error(e); }                 // quoi qu'il arrive, le jeu part
+  // T122 (B93) : tâche 0, les programmes sont demandés sans rien dessiner ; là où le navigateur sait les lier en parallèle
+  // (KHR_parallel_shader_compile), la tâche 1 n'attend plus leur liaison sur le fil principal
+  // Attente bornée : sur un contexte perdu, compileAsync ne se résout jamais.
+  Promise.race([new Promise(ok => ok(renderer.compileAsync(scene, camera))), new Promise(ok => setTimeout(ok, 3000))])
+    .catch(e => console.error(e)).then(() => requestAnimationFrame(chauffeImage));
+}
+function chauffeImage(): void {
+  if (pret) return;
+  try { render(1, 0); }                             // tâche 1 : la vue du départ (niveaux de détail, poses à jour avant l'image forcée)
+  catch (e) { console.error(e); }
   requestAnimationFrame(() => {
     if (pret) return;
     try {

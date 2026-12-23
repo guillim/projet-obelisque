@@ -50,7 +50,7 @@ export const gestes: FabriqueCouche = k => {
     etapes: [{ ordre: ORDRE.GESTE, run(c) {
       // Geste par-dessus : fondu d'entrée et de sortie selon le geste ; jambes et bassin seulement à l'arrêt (ou geste du corps entier)
       const { q } = c, A = !c.duo && q.act !== undefined && q.act >= 0 && q.act < ACTS.length ? ACTS[q.act] : null;
-      if (!A) return;
+      if (!A || c.avant && q.act === ACT_FALL) return;   // chute en avant (T130) : jouée par la base de chute.ts, pas par le relevé à l'envers
       const at = q.actT ?? 0, len = A.clip.dur / A.rate, o4 = NB * 4;
       if (at >= 0 && at < len) {
         const aw = Math.min(1, at / A.in) * (A.out ? Math.min(1, (len - at) / A.out) : 1); const u = at * A.rate / A.clip.dur; mix.sample(A.clip, ('rev' in A ? 1 - u : u) * (A.clip.n - 1));

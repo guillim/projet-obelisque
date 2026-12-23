@@ -11,9 +11,10 @@ import { CROWD_LOD, CROWD_BIN } from '../src/crowd-data';
 import { unpackBlob, inflateRaw } from '../src/blob';
 import { crowdMat, texturerFoule } from '../src/personnages/materiaux';
 import { geometriesFoule } from '../src/personnages/foule';
+import { PROCHES_VERSION } from '../src/personnages/paquet';
 
-const PAQUET = import.meta.glob('../public/tex/p2-*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const fichier = (nom: string) => PAQUET[`../public/tex/p2-${nom}.txt`];
+const PAQUET = import.meta.glob('../public/tex/p*-*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const fichier = (nom: string) => PAQUET[`../public/tex/${PROCHES_VERSION}-${nom}.txt`];
 
 /** Sommets du paquet par position (mm) et UV (12 bits) → îles de l'atlas auxquelles ils appartiennent (format de proches/geo.mjs). */
 function ilesDuPaquet(nom: string): { iles: Map<string, number[]>; couvert: (uv: number[][]) => number } {

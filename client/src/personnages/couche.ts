@@ -11,13 +11,19 @@ import type { VueGrimpe } from '@shared/escalade';
 // loin : toujours au niveau lointain, quelle que soit la distance (gens de la foule d'ambiance dessinés en personnages complets, T78)
 // avec : rang (dans le rendu) de la personne que l'on câline : l'étreinte se pose sur son dos (T76, calin.ts)
 // loop : boucle du concert jouée à l'arrêt à la place de l'attente (LOOP_*, T24), loopT : avancement dans la boucle (0..1)
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; avec?: number; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; loin?: boolean; hold?: boolean; loop?: number; loopT?: number;
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; /** chute en avant, à plat ventre (T130 ; décidé par shared/chute.ts) */ avant?: boolean; near?: boolean; hug?: boolean; avec?: number; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; loin?: boolean; hold?: boolean; loop?: number; loopT?: number;
   /** Selfie (T43) : 1 téléphone en main devant soi, 2 bras levé à bout de bras ; huddle : serré contre qui le tient, à sa droite (1) ou à sa gauche (-1). */
   selfie?: number; huddle?: number;
   /** Escalade (T56c, escalade.ts) : le geste en cours de shared/escalade.ts, à l'instant dessiné (vueGrimpe) ; lift est alors la hauteur des pieds de la règle. */
   grimpe?: VueGrimpe;
+  /** Téléphone en main, regardé à l'arrêt ou en marchant (T125, telephone.ts). */
+  tel?: boolean;
+  /** Le vendeur tend une crêpe par-dessus le comptoir (T125, crepe.ts) ; la bouchée de qui tient une crêpe ne demande rien : `hold` suffit. */
+  sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
+  /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
+  emo?: number; emoT?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
    *  sobre : apparaît en appui simple et attend avant un maintien à bras (joueurs : sortie de voiture, arrêts brefs) ; cle et heure : clé et
    *  horloge (s) du tirage, les mêmes sur tous les téléphones pour un joueur en ligne (absentes : rang de la personne et horloge des poses). */
@@ -55,6 +61,8 @@ export interface Ctx {
   pendu: number;
   /** chute : état (0 debout, 1 tombe, 2 se relève ; image précédente jusqu'à CHUTE), avancement du relevé, part « au sol » (CHUTE) */
   tombe: number; releve: number; sol: number;
+  /** chute en cours ou relevé : 1 si la personne est tombée en avant, à plat ventre (CHUTE, T130) */
+  avant: number;
   /** plaquage (PRISE) et gestes (GESTE) : prise au sol en cours, son poids, part « posé par l'os le plus bas », poids des jambes du geste */
   duo: boolean; dw: number; fall: number; legA: number;
   /** T76 : écart minimal (m) de chaque pied à la ligne médiane du corps, demandé par le câlin ; 0 : rien. */

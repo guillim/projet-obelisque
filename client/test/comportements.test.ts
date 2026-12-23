@@ -111,10 +111,19 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
 // (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit)
+// T125 (revue, 23 déc.) : empreintes des graines 0 et 2 refaites exprès, le vendeur de crêpes s'arrête et se tourne vers le client avant de servir.
+// T129 (23 déc.) : les trois graines refaites exprès par-dessus, dès la première empreinte (10 s) : le côté du fleuve devient un lieu à regarder et à
+// photographier (les tirages du promeneur du trottoir sud décalent la suite commune), et le promeneur 24 vit sur la moitié ouest de ce trottoir.
+// (graines 0 et 2 relevées de nouveau, T117 : l'emprise des pavillons est tournée comme leur maillage)
+// T114 : graine 2 (deux dernières), un suiveur sur la chaussée vise le bord de la zone.
+// T132 (lots de la nuit réunis) : relevées une fois après T125, T129, T114 et T117. Fusion par fusion, seuls ces quatre lots les déplacent.
+// T130 (contrainte levée par l'orchestrateur à la revue) : relevées exprès sur le lot réuni, les mêmes sur deux passes. Un promeneur projeté
+// dans son dos garde le dos au choc (cap dans le sens de la projection, shared/chute.ts) au lieu d'être tourné face à lui : il repart d'un
+// autre cap. Positions à terre, durées et `down` sont les mêmes. Graine 0 : 20 s, 60 s et 70 s ; graine 1 : de 40 à 70 s ; graine 2 : 70 s.
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '091d5ce3', '0089e89d', '09c3fde4'],
-  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', '38d1dae5'],
-  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', '3b171582', '69c7b327'],
+  0: ['ab8e25fb', '6e4a7071', '67a12b92', '470c0c14', 'c5f3943e', 'c0618219', '5c96ca1c'],
+  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '4edc1ba4', 'a8dae4bd', '9c775e0e', 'f84258d9'],
+  2: ['a3b8c30a', 'f496042f', '6ff2be37', 'a0c0a1eb', 'a78fb33d', '4d9c35aa', '9d175180'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

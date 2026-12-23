@@ -69,7 +69,7 @@ function lentille(buf: Buf, q: V3, n: V3, r: number, col: number, bague: number,
 }
 
 // surface du pavillon (mêmes formules que `greenhouse`) : flanc (u : 0 ceinture → 0,9 arête de toit) et dessus (pare-brise, toit, lunette)
-function pavillon(B: Body) {
+export function pavillon(B: Body) {
   const s = B.s, roof = curve(s.roof);
   const base = (x: number) => { const [yb, wb] = beltAt(B, x), H = roofAt(roof, x), r = clamp01(H / s.roofH), wt = lerp(wb, s.roofW, r); return { yb, wb, H, r, wt, wEdge: wt - Math.min(0.07, 0.25 * H) }; };
   const cote = (x: number, u: number, off = 0): V3 => { const g = base(x); return [x, g.yb + g.H * u, lerp(g.wb, g.wt, u) + 0.02 * Math.sin(Math.PI * u) * g.r - 0.004 + off]; };
@@ -77,7 +77,8 @@ function pavillon(B: Body) {
   return { base, cote, dessus };
 }
 
-const C_CHROME = 0xdde1e6, C_ALU = 0xaeb3ba, SEAM = 0x0a0a0b;
+export const C_CHROME = 0xdde1e6, C_ALU = 0xaeb3ba;
+const SEAM = 0x0a0a0b;
 
 // ---------- Ajouts communs à toutes les voitures proches (feux, glaces d'optiques, écrans) ----------
 
@@ -102,6 +103,55 @@ export function feuxProches(B: Body, o: Out, model: number) {
   L.geo(ecran(0.22, 0.05).translate(dx - 0.2165, dTop + 0.022, -sz), suv ? 0x1d3f5e : 0x62788c);
   if (suv) L.geo(ecran(0.296, 0.176).translate(-0.0115, 0, 0).rotateZ(-0.3).translate(dx - 0.2, dTop + 0.06, 0), 0x1b3a57);
   else L.geo(ecran(0.12, 0.035).translate(dx - 0.2065, dTop - 0.125, 0), 0x2a5a4a);
+}
+
+// ---------- Garnitures communes aux deux niveaux proches (T112, B133) ----------
+
+// Entourage de vitres chromé, barres de toit, antenne, sabots, joncs et catadioptres des boucliers : ce qui brille ou dépasse de
+// la silhouette apparaissait d'un coup à la bascule du modèle détaillé (16 m). Ces pièces sont construites une seule fois, dans
+// le tampon commun aux deux niveaux proches (mêmes sommets, même matière par sommet) : rien d'elles ne change à la bascule.
+export function garnituresCommunes(B: Body, T: Buf, model: number) {
+  const s = B.s, G = pavillon(B), suv = model === 0;
+  const chrome = () => T.mat(0.07, 1), alu = () => T.mat(0.3, 1), laque = () => T.mat(0.12, 0);
+  // --- entourage de vitres chromé : jonc de ceinture, jonc haut, fermeture arrière ---
+  chrome();
+  const nd = 12, xd = (k: number) => lerp(s.sail, s.rearPaint, k / nd), hors: V3 = [0, 0.3, 1];
+  skin(T, Array.from({ length: nd + 1 }, (_, k) => [G.cote(xd(k), 0.012, 0.007), G.cote(xd(k), 0.052, 0.007)]), C_CHROME, { open: true, mirror: true, out: hors });
+  skin(T, Array.from({ length: nd + 1 }, (_, k) => [G.cote(xd(k), 0.848, 0.007), G.cote(xd(k), 0.892, 0.007)]), C_CHROME, { open: true, mirror: true, out: hors });
+  skin(T, [s.rearPaint + 0.018, s.rearPaint].map(x => [0.052, 0.25, 0.45, 0.65, 0.848].map(u => G.cote(x, u, 0.007))), C_CHROME, { open: true, mirror: true, out: hors });
+
+  // --- toit : barres en alu brossé et aileron d'antenne (SUV), antenne fouet (citadine) ---
+  if (suv) {
+    alu();
+    const rail = ([x, lift, k]: number[]) => { const z = G.base(x).wEdge - 0.012; return ring4(add(G.dessus(x, z), Y, lift), Z, Y, 0.016 * k, 0.011 * k); };
+    skin(T, [[0.02, 0.004, 0.5], [-0.06, 0.04, 1], [-0.66, 0.046, 1], [-1.24, 0.04, 1], [-1.32, 0.004, 0.5]].map(rail), C_ALU, { cap0: true, cap1: true, mirror: true });
+    laque();
+    const fin = ([x, h, w]: number[]) => ring4(add(G.dessus(x, 0), Y, h / 2), Z, Y, w, h / 2);
+    skin(T, [[s.rTop + 0.03, 0.006, 0.012], [s.rTop - 0.06, 0.052, 0.008], [s.rTop - 0.12, 0.046, 0.004]].map(fin), 0x0c0c0d, { cap0: true, cap1: true });
+  } else {
+    laque(); const pa = G.dessus(s.rTop + 0.12, 0); barre(T, pa, add(pa, [-0.16, 0.22, 0]), 0.004, 0.004, BLACK, Z);
+  }
+
+  // --- boucliers : sabots en alu brossé, joncs chromés, catadioptres ---
+  if (suv) {
+    alu(); decal(B, T, C_ALU, front(2.0), -0.46, 0.46, K_(0.345), K_(0.395), 8, 1, false, 0.007);
+    decal(B, T, C_ALU, back(-2.0), -0.44, 0.44, K_(0.4), K_(0.45), 8, 1, false, 0.007);
+    chrome(); for (const y of [0.452, 0.487]) decal(B, T, C_CHROME, front(2.0), -0.56, 0.56, K_(y), K_(y + 0.011), 8, 1, false, 0.0085);
+    decal(B, T, C_CHROME, back(-2.0), -0.3, 0.3, K_(0.872), K_(0.886), 4, 1, false, 0.008);
+    T.mat(0.25, 0.2); decal(B, T, 0x8a1010, back(-2.0), 0.5, 0.66, K_(0.485), K_(0.525), 2, 1, true, 0.007);
+    decal(B, T, C_CHROME, cylR(-1.6), 0.5, 1.22, u => 0.99 - (u - 0.5) * 0.03, u => 0.999 - (u - 0.5) * 0.03, 6, 1, true, 0.007);   // jonc sous les feux arrière
+    // modules de phare sous le trait de feu de jour (le fond clair de l'optique se voyait apparaître à la bascule)
+    chrome(); for (const u of [0.93, 1.06, 1.19]) decal(B, T, 0xcfd4da, cylF(1.95), u, u + 0.07, v => 0.806 + (v - 0.8) * 0.07, v => 0.83 + (v - 0.8) * 0.064, 1, 1, true, 0.0075);
+  } else {
+    chrome(); for (const y of [0.362, 0.402, 0.442]) decal(B, T, C_CHROME, front(1.75), -0.46, 0.46, K_(y), K_(y + 0.009), 8, 1, false, 0.0085);
+    decal(B, T, C_CHROME, front(1.75), -0.28, 0.28, K_(0.598), K_(0.612), 6, 1, false, 0.0085);
+    decal(B, T, C_CHROME, back(-1.85), -0.27, 0.27, K_(0.712), K_(0.724), 4, 1, false, 0.008);
+    T.mat(0.25, 0.2); decal(B, T, 0x8a1010, back(-1.85), 0.42, 0.58, K_(0.385), K_(0.42), 2, 1, true, 0.007);
+    chrome(); decal(B, T, C_CHROME, cylR(-1.5), 0.62, 1.1, u => 0.853 - (u - 0.6) * 0.07, u => 0.861 - (u - 0.6) * 0.07, 4, 1, true, 0.0095);   // barrette en travers des feux arrière
+    // bol réflecteur des grands phares
+    T.mat(0.18, 1); decal(B, T, 0x7f858c, cylF(1.7), 0.8, 1.58, u => 0.625 + (u - 0.72) * 0.125, u => 0.735 + (u - 0.72) * 0.092, 8, 2, true, 0.0075);
+  }
+  T.mat(0.62, 0.1);
 }
 
 // ---------- Garnitures détaillées ----------
@@ -137,13 +187,6 @@ export function detailsHD(B: Body, T: Buf, model: number) {
     if (R.length === 4) { if (suv) alu(); else chrome(); skin(T, R, suv ? C_ALU : C_CHROME, { cap0: true, cap1: true, mirror: true }); }
   }
 
-  // --- entourage de vitres chromé : jonc de ceinture, jonc haut, fermeture arrière ---
-  chrome();
-  const nd = 12, xd = (k: number) => lerp(s.sail, s.rearPaint, k / nd), hors: V3 = [0, 0.3, 1];
-  skin(T, Array.from({ length: nd + 1 }, (_, k) => [G.cote(xd(k), 0.012, 0.007), G.cote(xd(k), 0.052, 0.007)]), C_CHROME, { open: true, mirror: true, out: hors });
-  skin(T, Array.from({ length: nd + 1 }, (_, k) => [G.cote(xd(k), 0.848, 0.007), G.cote(xd(k), 0.892, 0.007)]), C_CHROME, { open: true, mirror: true, out: hors });
-  skin(T, [s.rearPaint + 0.018, s.rearPaint].map(x => [0.052, 0.25, 0.45, 0.65, 0.848].map(u => G.cote(x, u, 0.007))), C_CHROME, { open: true, mirror: true, out: hors });
-
   // --- rétroviseurs : pied laqué, glace miroir ---
   const mx = s.sail - 0.06, my = beltAt(B, mx)[0] + 0.03, mz = beltAt(B, mx)[1] + 0.12;
   T.piece = 1; T.mat(0.03, 1); T.geo(new THREE.CircleGeometry(0.085, 12).scale(1, 0.56, 1).rotateY(-Math.PI / 2).translate(mx - 0.08, my + 0.04, mz + 0.005), 0x77818c, true); T.piece = 0;
@@ -156,39 +199,14 @@ export function detailsHD(B: Body, T: Buf, model: number) {
   const xw = suv ? -1.9 : -1.68, wa = G.dessus(xw, -0.02, 0.014), wb = G.dessus(xw + 0.05, 0.34, 0.014);
   T.mat(0.9, 0); barre(T, wa, wb, 0.008, 0.006, 0x0c0c0d); laque(); barre(T, G.dessus(xw - 0.03, 0, 0.012), add(lerp3(wa, wb, 0.5), Y, 0.01), 0.007, 0.005, 0x17181a);
 
-  // --- toit : barres en alu brossé et aileron d'antenne (SUV), antenne fouet (citadine) ---
-  if (suv) {
-    alu();
-    const rail = ([x, lift, k]: number[]) => { const z = G.base(x).wEdge - 0.012; return ring4(add(G.dessus(x, z), Y, lift), Z, Y, 0.016 * k, 0.011 * k); };
-    skin(T, [[0.02, 0.004, 0.5], [-0.06, 0.04, 1], [-0.66, 0.046, 1], [-1.24, 0.04, 1], [-1.32, 0.004, 0.5]].map(rail), C_ALU, { cap0: true, cap1: true, mirror: true });
-    laque();
-    const fin = ([x, h, w]: number[]) => ring4(add(G.dessus(x, 0), Y, h / 2), Z, Y, w, h / 2);
-    skin(T, [[s.rTop + 0.03, 0.006, 0.012], [s.rTop - 0.06, 0.052, 0.008], [s.rTop - 0.12, 0.046, 0.004]].map(fin), 0x0c0c0d, { cap0: true, cap1: true });
-  } else {
-    laque(); const pa = G.dessus(s.rTop + 0.12, 0); barre(T, pa, add(pa, [-0.16, 0.22, 0]), 0.004, 0.004, BLACK, Z);
-  }
-
-  // --- boucliers : sabots en alu brossé, joncs chromés, catadioptres ; sortie d'échappement de la citadine ---
-  if (suv) {
-    alu(); decal(B, T, C_ALU, front(2.0), -0.46, 0.46, K_(0.345), K_(0.395), 8, 1, false, 0.007);
-    decal(B, T, C_ALU, back(-2.0), -0.44, 0.44, K_(0.4), K_(0.45), 8, 1, false, 0.007);
-    chrome(); for (const y of [0.452, 0.487]) decal(B, T, C_CHROME, front(2.0), -0.56, 0.56, K_(y), K_(y + 0.011), 8, 1, false, 0.0085);
-    decal(B, T, C_CHROME, back(-2.0), -0.3, 0.3, K_(0.872), K_(0.886), 4, 1, false, 0.008);
-    T.mat(0.25, 0.2); decal(B, T, 0x8a1010, back(-2.0), 0.5, 0.66, K_(0.485), K_(0.525), 2, 1, true, 0.007);
-    decal(B, T, C_CHROME, cylR(-1.6), 0.5, 1.22, u => 0.99 - (u - 0.5) * 0.03, u => 0.999 - (u - 0.5) * 0.03, 6, 1, true, 0.007);   // jonc sous les feux arrière
-    // modules de phare sous le trait de feu de jour
-    chrome(); for (const u of [0.93, 1.06, 1.19]) decal(B, T, 0xcfd4da, cylF(1.95), u, u + 0.07, v => 0.806 + (v - 0.8) * 0.07, v => 0.83 + (v - 0.8) * 0.064, 1, 1, true, 0.0075);
-  } else {
-    chrome(); for (const y of [0.362, 0.402, 0.442]) decal(B, T, C_CHROME, front(1.75), -0.46, 0.46, K_(y), K_(y + 0.009), 8, 1, false, 0.0085);
-    decal(B, T, C_CHROME, front(1.75), -0.28, 0.28, K_(0.598), K_(0.612), 6, 1, false, 0.0085);
-    decal(B, T, C_CHROME, back(-1.85), -0.27, 0.27, K_(0.712), K_(0.724), 4, 1, false, 0.008);
-    T.mat(0.25, 0.2); decal(B, T, 0x8a1010, back(-1.85), 0.42, 0.58, K_(0.385), K_(0.42), 2, 1, true, 0.007);
-    chrome(); decal(B, T, C_CHROME, cylR(-1.5), 0.62, 1.1, u => 0.853 - (u - 0.6) * 0.07, u => 0.861 - (u - 0.6) * 0.07, 4, 1, true, 0.0095);   // barrette en travers des feux arrière
+  // --- citadine : antibrouillards, sortie d'échappement, projecteurs des grands phares (sabots, joncs, catadioptres et fonds
+  // d'optiques des deux modèles : `garnituresCommunes`) ---
+  if (!suv) {
+    chrome();
     const fog = hit(B, front(1.75), 0.6, 0.41); if (fog) lentille(T, fog[0], fog[1], 0.036, 0x20262d, C_CHROME, true);
     chrome(); const ex = (x: number, r: number) => ringC([x, 0.245, 0.42], Y, Z, r, 8);
     skin(T, [ex(-1.8, 0.03), ex(s.xR + 0.01, 0.03)], C_CHROME); T.mat(0.9, 0); skin(T, [ex(s.xR + 0.02, 0.026), ex(s.xR + 0.03, 0.026)], 0x0a0a0a, { cap0: true });
-    // intérieur des grands phares : bol réflecteur et deux projecteurs à lentille
-    T.mat(0.18, 1); decal(B, T, 0x7f858c, cylF(1.7), 0.8, 1.58, u => 0.625 + (u - 0.72) * 0.125, u => 0.735 + (u - 0.72) * 0.092, 8, 2, true, 0.0075);
+    // intérieur des grands phares : deux projecteurs à lentille (le bol réflecteur est dans `garnituresCommunes`)
     for (const [u, y, r] of [[1.28, 0.74, 0.034], [1.5, 0.752, 0.026]]) { const h = hit(B, cylF(1.7), u, y); if (h) lentille(T, h[0], h[1], r, 0x1a2026, C_CHROME, true); }
   }
 

@@ -3,6 +3,7 @@
 // Non violent : la cible recule en titubant, ou tombe assise sur le dos si elle titubait déjà, puis se relève toujours ; aucune blessure.
 import { countPunch, floorPed, pickPunchTarget, punchStep, staggerPed, staggerTime, PUNCH_STAGGER, type PunchCount, type PunchTarget } from './punch';
 import type { Ped } from './peds';
+import * as det from './maths';
 
 export const KICK_REACH = 1.6;           // m, d'un centre à l'autre, devant soi (même cône que le coup de poing)
 export const KICK_CD = 1.2;              // s entre deux coups de pied du même corps
@@ -33,8 +34,15 @@ export function applyKick(b: Ped, k: 1 | 2, dx: number, dy: number): void { if (
 // Un coup de pied qui porte sur un corps local : compte, puis applique. Le serveur compte lui-même pour les joueurs et relaie k.
 export function landKick(b: Ped, dx: number, dy: number, t: number): 1 | 2 { const k = countKick(b.pc, b.stag > 0, t); applyKick(b, k, dx, dy); return k; }
 
-// Position de l'attaquant au moment du coup : il s'avance jusqu'à KICK_HOLD de la cible s'il en est plus loin.
-export const kickStep = (ax: number, ay: number, tx: number, ty: number) => punchStep(ax, ay, tx, ty, KICK_HOLD);
+// Position de l'attaquant au moment du coup : à KICK_HOLD de la cible, jambe tendue. Plus loin, il s'avance ; plus près (B85), il recule
+// d'abord, de KICK_STEP au plus : à moins de KICK_HOLD le pied finissait dans le ventre de la cible (revue T119 : enfoui à 0,93 m, au
+// contact à 1,04 m). Le pas est nul à KICK_HOLD, donc sans seuil visible. Pour tout corps ; le décor est géré par l'appelant.
+// Le serveur admet KICK_REACH_NET (3 m) entre les deux joueurs : le recul n'y change rien.
+export function kickStep(ax: number, ay: number, tx: number, ty: number): { x: number; y: number } {
+  const d = det.hypot(tx - ax, ty - ay);
+  if (d >= KICK_HOLD || d < 1e-6) return punchStep(ax, ay, tx, ty, KICK_HOLD);
+  const k = Math.min(KICK_STEP, KICK_HOLD - d) / d; return { x: ax - (tx - ax) * k, y: ay - (ty - ay) * k };
+}
 
 // Côté serveur : durée pendant laquelle un joueur frappé est tenu pour titubant (k 1 seulement ; une chute remet à zéro).
 export const stagNet = (kick: boolean) => (kick ? KICK_STAGGER : PUNCH_STAGGER) + STAG_NET;

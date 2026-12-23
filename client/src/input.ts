@@ -12,6 +12,21 @@ const JOY_R = 52;
 // Un toucher qui commence sur un bouton (⚙, MONTER, POING…) n'est jamais pris par le joystick ni par le regard (T27).
 const onButton = (e: PointerEvent) => document.elementsFromPoint(e.clientX, e.clientY).some(x => x.closest('button'));
 
+// Indice de conduite (B23) : ◀ ▶ ▲ ▼ à la première prise du volant, une seule fois par partie. Ôté à la descente ; après
+// INDICE_MIN_MS seulement, au toucher du joystick ou dès que le pouce pousse ou tire (sinon un pouce déjà posé en montant
+// l'ôtait avant qu'on le voie) ; sinon il s'efface seul (index.html). Joystick tenu : les flèches sans l'anneau (.tenu).
+const INDICE_MIN_MS = 2000;
+let conduiteVue = false, conduiteT = 0;
+const encoreDu = (h: HTMLElement) => h.classList.contains('conduite') && performance.now() - conduiteT < INDICE_MIN_MS;
+export function indiceConduite(auVolant: boolean): void {
+  const h = document.getElementById('joyhint')!;
+  if (auVolant && !conduiteVue) {
+    conduiteVue = true; conduiteT = performance.now(); h.classList.add('conduite'); h.style.display = '';
+    if (document.getElementById('joy')!.style.display === 'block') h.classList.add('tenu');
+  }
+  else if (h.classList.contains('conduite')) h.style.display = 'none';
+}
+
 export function initInput(): void {
   const zone = document.getElementById('joyzone')!, joy = document.getElementById('joy')!;
   const knob = document.getElementById('knob')!, hint = document.getElementById('joyhint')!;
@@ -21,7 +36,8 @@ export function initInput(): void {
     if (id !== -1 || onButton(e)) return;
     id = e.pointerId; ox = e.clientX; oy = e.clientY; zone.setPointerCapture(id);
     joy.style.display = 'block'; joy.style.left = ox + 'px'; joy.style.top = oy + 'px';
-    knob.style.transform = 'translate(0px,0px)'; hint.style.display = 'none';
+    knob.style.transform = 'translate(0px,0px)';
+    if (encoreDu(hint)) hint.classList.add('tenu'); else hint.style.display = 'none';
     e.preventDefault();
   });
   zone.addEventListener('pointermove', e => {
@@ -33,6 +49,7 @@ export function initInput(): void {
     joy.style.left = ox + 'px'; joy.style.top = oy + 'px';
     knob.style.transform = `translate(${dx}px,${dy}px)`;
     touch.jx = dx / JOY_R; touch.jy = -dy / JOY_R;
+    if (hint.classList.contains('conduite') && !encoreDu(hint) && Math.abs(touch.jy) > CAR_DEAD) hint.style.display = 'none';
   });
   zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
 

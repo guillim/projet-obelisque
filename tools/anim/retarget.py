@@ -15,6 +15,7 @@ from glb import Glb, qmul, qinv, qrot, qnorm, qarc
 from mesure import skeleton, corr
 from scipy.spatial.transform import Rotation
 import prise   # prise au sol à deux (T28, venue de main) : clips écrits à la main
+import chute   # chute en avant et relevé depuis le ventre (T130) : clips écrits à la main
 
 PACKS = {1: 'data/ual1/AnimationLibrary_Godot_Standard.glb', 2: 'data/ual2/UAL2_Standard.glb'}
 BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r',
@@ -85,6 +86,9 @@ CLIPS = [
     ('foule_tape', 1, 'Idle_Loop', 8, True, 'jambes:0.35 foule:tape'),
     ('foule_bras', 1, 'Idle_Loop', 6, True, 'jambes:0.35 foule:bras'),
     ('chanteur', 1, 'Idle_Loop', 5, True, 'jambes:0.35 foule:chant'),
+    # Geste du corps avec l'émoticône « danse » (T119, B14 et B28) : la boucle de danse du pack, telle quelle (une seconde), jouée sur place
+    # par personnages/emote.ts. Le salut de « bonjour » est calculé là-bas : le pack n'a pas de clip de salut de la main.
+    ('danse', 1, 'Dance_Loop', 15, True, ''),
 ]
 BAR = 2.0   # s : une mesure de 4 temps à 120 battements par minute (client/src/audio.ts et shared/concert.ts : BPM)
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
@@ -631,7 +635,9 @@ def build():
         print(f'{name:11s} {src:22s} {len(q):3d} images  {T:.2f} s  vitesse {speed * (R[0, 1] if 'pas:' in kind else hip):.2f} m/s  garde max {clear.max():.3f}  bassin y {pel[:, 1].min():+.2f}..{pel[:, 1].max():+.2f}')
     # Prise au sol à deux (T28) : écrite à la main dans prise.py, à partir de l'attente debout et de la pose allongée de « releve »
     prise.RAD = np.array(RAD); out += prise.build(sk, {c['name']: c for c in out})
-    for c in out[-3:]: print(f"{c['name']:11s} {c['src']:22s} {c['n']:3d} images  bassin y {c['pel'][:, 1].min():+.2f}..{c['pel'][:, 1].max():+.2f}")
+    # Chute en avant (T130) : écrite à la main dans chute.py, à partir de l'attente debout et du miroir de la pose allongée de « releve »
+    out += chute.build(sk, {c['name']: c for c in out})
+    for c in out[-5:]: print(f"{c['name']:11s} {c['src']:22s} {c['n']:3d} images  bassin y {c['pel'][:, 1].min():+.2f}..{c['pel'][:, 1].max():+.2f}")
     return out, dirs
 
 def pack(clips, dirs):
