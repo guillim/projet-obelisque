@@ -4,56 +4,85 @@ import { OMBRE_CENTRE, SH } from '../soleil';
 import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
 import type { Decor } from './contexte';
+import { cielPhotoInit } from './ciel-photo';
 
-export const HAZE = 0xb2d0f0;   // brume bleutée et légère d'un après-midi d'été (T36), raccord avec l'horizon du ciel
+// Brume claire, presque neutre, à peine bleutée, d'un après-midi d'été (T80 : plus pâle et plus chaude que le #b2d0f0 de T36 ;
+// restée du côté bleu du gris pour que les rangs lointains bleuissent encore avec la distance, `test/lointain.mjs`) ; c'est aussi la
+// dernière ligne du ciel, pour que le lointain s'y fonde.
+export const HAZE = 0xd6dbdc;
+/** Teinte (par canal, valeurs codées) qui ramène le ciel repeint de T80 à la moyenne de celui de T36 : posée par la carte
+ *  d'environnement, relue par le reflet de la Seine (`sud.ts`), pour que l'appoint de lumière et l'eau gardent leur couleur. */
+export const TEINTE_T36: [number, number, number] = [1, 1, 1];
+
+/** Bruit fractal répétable (S × S, 5 octaves de bruit de valeur sur un réseau périodique), lu en bilinéaire avec des coordonnées
+ *  en tuiles : la matière des nuages, calculée une fois puis lue une dizaine de fois par pixel du ciel. */
+function fbmTuile(S: number, seed: number): (x: number, y: number) => number {
+  const r = rng(seed), F = new Float32Array(S * S), M = S - 1;
+  let amp = 0.5, tot = 0;
+  for (let o = 0, n = 8; o < 5; o++, n *= 2, amp *= 0.42) {
+    const L = new Float32Array(n * n), sc = n / S; for (let i = 0; i < n * n; i++) L[i] = r();
+    for (let y = 0; y < S; y++) { const fy = y * sc, y0 = fy | 0, ty = fy - y0, wy = ty * ty * (3 - 2 * ty), ya = (y0 % n) * n, yb = ((y0 + 1) % n) * n;
+      for (let x = 0; x < S; x++) { const fx = x * sc, x0 = fx | 0, tx = fx - x0, wx = tx * tx * (3 - 2 * tx), xa = x0 % n, xb = (x0 + 1) % n;
+        F[y * S + x] += amp * ((L[ya + xa] * (1 - wx) + L[ya + xb] * wx) * (1 - wy) + (L[yb + xa] * (1 - wx) + L[yb + xb] * wx) * wy); } }
+    tot += amp;
+  }
+  for (let i = 0; i < S * S; i++) F[i] /= tot;
+  return (x, y) => { x *= S; y *= S; const x0 = Math.floor(x), y0 = Math.floor(y), tx = x - x0, ty = y - y0, xa = x0 & M, xb = (x0 + 1) & M, ya = (y0 & M) * S, yb = ((y0 + 1) & M) * S;
+    return (F[ya + xa] * (1 - tx) + F[ya + xb] * tx) * (1 - ty) + (F[yb + xa] * (1 - tx) + F[yb + xb] * tx) * ty; };
+}
 
 function skyTexture(): THREE.CanvasTexture {
-  // Ciel d'un après-midi d'été (T36) : bleu saturé au zénith qui pâlit vers l'horizon, cumulus de beau temps (sommets blancs
-  // bourgeonnants, base plate gris-bleu, plus petits et plus serrés vers l'horizon), soleil net à 30° dans une trouée à
-  // l'ouest-sud-ouest (aligné sur les ombres), voile bleuté sur l'horizon qui rejoint la brume.
-  // La toile (2048 × 512) ne couvre que l'hémisphère du haut : deux fois plus fine que l'ancienne (1024 × 512 pour la sphère
-  // entière) à l'endroit où le regard porte ; sous l'horizon, la sphère répète la dernière ligne (voir buildScene).
-  // Les mesures ci-dessous sont en pixels de l'ancienne toile (w = 1024, horizon à h / 2 = 256) : tout est dessiné à l'échelle 2.
-  return canvasTex(2048, 512, g => {
-    const w = 1024, h = 512, K = 2; g.scale(K, K);
-    const gr = g.createLinearGradient(0, 0, 0, h / 2);
-    gr.addColorStop(0, '#0e4aae'); gr.addColorStop(0.4, '#1a62c6'); gr.addColorStop(0.72, '#3684e0'); gr.addColorStop(0.92, '#74aeee'); gr.addColorStop(1, '#b2d0f0');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h / 2);
-    const su = 0.064 * w, sv = h * (0.5 - Math.atan(1 / SH.k) / Math.PI);
-    // Un cumulus : disques blancs à bord franc empilés sur une base (corps, bourgeons, petits bourgeons du contour), creux
-    // ombrés entre les bourgeons, ventre gris-bleu, base coupée à plat
-    const cloud = (cx: number, base: number, wd: number, ht: number, seed: number, alpha: number) => {
-      const cw = Math.ceil(wd * 1.25), ch = Math.ceil(ht * 1.35), cv = document.createElement('canvas'); cv.width = cw * K; cv.height = ch * K;
-      const c = cv.getContext('2d')!, rr = rng(seed), n = 7 + Math.floor(rr() * 5), by = ch - ht * 0.1; c.scale(K, K);
-      for (let pass = 0; pass < 3; pass++) for (let i = 0; i < n * (pass + 1); i++) { const t = (i + 0.5) / (n * (pass + 1)), env = Math.pow(Math.sin(Math.PI * t), 0.7);
-        const rad = ht * (0.14 + 0.24 * env * (0.6 + rr() * 0.4)) * [1, 0.62, 0.36][pass], x = cw * (0.14 + 0.72 * t) + (rr() - 0.5) * wd * 0.06;
-        const y = by - rad * 0.7 - env * ht * [0.1, 0.36, 0.52][pass] * (0.45 + rr() * 0.55);
-        if (pass) { c.globalCompositeOperation = 'source-atop'; const sg = c.createRadialGradient(x + rad * 0.2, y + rad * 0.95, 0, x + rad * 0.2, y + rad * 0.95, rad);
-          sg.addColorStop(0, 'rgba(140,164,202,0.38)'); sg.addColorStop(1, 'rgba(140,164,202,0)'); c.fillStyle = sg; c.fillRect(0, 0, cw, ch); c.globalCompositeOperation = 'source-over'; }
-        const cg = c.createRadialGradient(x, y, rad * 0.8, x, y, rad); cg.addColorStop(0, 'rgba(255,255,255,1)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
-        c.fillStyle = cg; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); }
-      c.globalCompositeOperation = 'source-atop';
-      const belly = c.createLinearGradient(0, by - ht * 0.6, 0, by); belly.addColorStop(0, 'rgba(120,146,190,0)'); belly.addColorStop(1, 'rgba(108,134,180,0.9)');
-      c.fillStyle = belly; c.fillRect(0, 0, cw, ch);
-      c.globalCompositeOperation = 'destination-out';
-      const cut = c.createLinearGradient(0, by - ht * 0.04, 0, by + ht * 0.03); cut.addColorStop(0, 'rgba(0,0,0,0)'); cut.addColorStop(1, 'rgba(0,0,0,1)');
-      c.fillStyle = cut; c.fillRect(0, by - ht * 0.04, cw, ch);
-      g.globalAlpha = alpha; for (const dx of [-w, 0, w]) g.drawImage(cv, cx - cw / 2 + dx, base - by, cw, ch); g.globalAlpha = 1; cv.width = cv.height = 0;
-    };
-    const r = rng(5), away = (x: number) => { const d = Math.abs(x - su); return Math.min(d, w - d); };
-    // lointains d'abord (bas sur le ciel, petits, voilés), puis les grands cumulus proches, hors de la trouée du soleil
-    for (let k = 0; k < 12; k++) { const x = r() * w, p = r(); cloud(x, h * (0.492 - 0.045 * p), 44 + p * 60 + r() * 26, 9 + p * 14, 100 + k, 0.72 + p * 0.22); }
-    for (let k = 0; k < 8; k++) { const x = (k + 0.2 + r() * 0.6) / 8 * w, p = r(); if (away(x) < 120) continue; cloud(x, h * (0.468 - 0.17 * p * p), 110 + p * 110 + r() * 50, 36 + p * 34 + r() * 12, 200 + k, 0.98); }
-    // Soleil : disque net et halo chaud serré (ciel clair : pas de grand voile)
-    for (const dx of [0, w]) {
-      const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 150);
-      glow.addColorStop(0, 'rgba(255,253,244,1)'); glow.addColorStop(0.06, 'rgba(255,251,236,1)'); glow.addColorStop(0.1, 'rgba(255,244,214,0.6)'); glow.addColorStop(0.4, 'rgba(255,240,210,0.14)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
-      g.fillStyle = glow; g.fillRect(0, 0, w, h / 2);
+  // Ciel d'un après-midi d'été presque dégagé (T80 étape 2 : les cumulus peints, lus comme du papier déchiré, sont retirés).
+  // Fond : bleu profond à peine sarcelle au zénith, bande pâle et chaude sur l'horizon (dernière ligne = HAZE),
+  // plus chaude du côté du soleil. Par-dessus, peu de chose : quelques voiles hauts, fins et étirés (un bruit fractal lu très
+  // allongé dans le sens du vent, sur une nappe vue en perspective au-dessus d'une terre courbe : filaments serrés et aplatis
+  // au loin), et un banc bas et flou posé sur l'horizon lointain. Calculé à 1024 × 256 puis agrandi : la toile (2048 × 512)
+  // ne couvre que l'hémisphère du haut ; sous l'horizon, la sphère répète la dernière ligne.
+  return canvasTex(2048, 512, (g, W, H) => {
+    const w = W / 2, h = H / 2, pt = document.createElement('canvas'); pt.width = w; pt.height = h;
+    const gp = pt.getContext('2d')!, F = fbmTuile(512, 5), img = gp.createImageData(w, h), px = img.data;
+    const azS = 0.064 * 2 * Math.PI, eS = Math.atan(1 / SH.k);
+    // [hauteur (0 = horizon, 1 = zénith), r, v, b] : la première ligne est HAZE
+    // (étape 3 : la bande pâle montait jusqu'à 16° et couvrait tout le ciel visible à la caméra du jeu ; elle tient en 4°)
+    const fond = [[0, 0xd6, 0xdb, 0xdc], [0.015, 208, 216, 220], [0.045, 170, 198, 222], [0.1, 134, 176, 214], [0.2, 104, 156, 204], [0.32, 84, 140, 194], [0.55, 62, 120, 180], [1, 44, 100, 164]];
+    const lisse = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let y = 0; y < h; y++) {
+      const ef = 1 - (y + 0.5) / h, e = ef * Math.PI / 2, se = Math.sin(e), d = (Math.sqrt(1600 * se * se + 81) - 40 * se) * Math.cos(e);
+      let k = 0; while (fond[k + 1][0] < ef) k++;
+      const c0 = fond[k], c1 = fond[k + 1], t = (ef - c0[0]) / (c1[0] - c0[0]), chaudY = Math.exp(-ef * 5) * (1 - Math.exp(-ef * 60));
+      // voiles : aucun sur l'horizon, fondus dans la brume avec la distance ; banc : entre 1° et 6° de hauteur
+      const voileY = lisse(0.07, 0.2, ef) * (1 - 0.6 * lisse(0.65, 1, ef)) * 0.5, bancY = lisse(0.008, 0.028, ef);
+      for (let x = 0; x < w; x++) {
+        const az = (x + 0.5) / w * 2 * Math.PI, i = (y * w + x) * 4, X = Math.cos(az) * d, Y = Math.sin(az) * d; let da = Math.abs(az - azS); if (da > Math.PI) da = 2 * Math.PI - da;
+        const chaud = Math.exp(-da * da / 1.1) * chaudY;
+        let R = c0[1] + (c1[1] - c0[1]) * t + 26 * chaud, G = c0[2] + (c1[2] - c0[2]) * t + 13 * chaud, B = c0[3] + (c1[3] - c0[3]) * t - 8 * chaud;
+        // voiles le long du vent (0,5 rad), ondulés par un bruit lent, en paquets clairsemés ; le tour du soleil reste net
+        const pli = F(X * 0.17 + 0.11, Y * 0.17 + 0.47) - 0.5, u = X * 0.878 + Y * 0.479 + pli * 1.1, v = Y * 0.878 - X * 0.479, paquet = lisse(0.5, 0.66, F(X * 0.09 + 0.31, Y * 0.09 + 0.63));
+        const a = paquet > 0 ? paquet * voileY * lisse(0.46, 0.8, F(u * 0.85, v * 0.2)) * (1 - Math.exp(-(da * da + (e - eS) * (e - eS)) / 0.06)) : 0;
+        R += (250 - R) * a; G += (250 - G) * a; B += (248 - B) * a;
+        // banc lointain : bosses douces le long de l'horizon (bruit périodique en azimut), dessus flou
+        const bosse = F(az * 0.4775, 0.3), haut = 0.04 + 0.05 * bosse + 0.012 * F(az * 1.7507, 0.7), a2 = bancY * (1 - lisse(haut * 0.45, haut, ef)) * lisse(0.4, 0.62, bosse) * 0.6;
+        px[i] = R + (246 - R) * a2; px[i + 1] = G + (243 - G) * a2; px[i + 2] = B + (236 - B) * a2; px[i + 3] = 255;
+      }
     }
-    // Voile bleuté sur l'horizon, raccord avec la brume
-    const hz = g.createLinearGradient(0, h * 0.458, 0, h * 0.5); hz.addColorStop(0, 'rgba(178,208,240,0)'); hz.addColorStop(1, 'rgba(178,208,240,0.9)');
-    g.fillStyle = hz; g.fillRect(0, h * 0.458, w, h * 0.042);
+    gp.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(pt, 0, 0, W, H); pt.width = pt.height = 0;
+    g.fillStyle = '#d6dbdc'; g.fillRect(0, H - 1, W, 1);
+    soleilSurToile(g, W, H);
   });
+}
+
+/** Soleil du jeu sur une toile de ciel (hémisphère du haut) : disque net et halo chaud serré, là où sont les ombres. Commun au
+ *  ciel peint et au ciel photo (`ciel-photo.ts`). */
+export function soleilSurToile(g: CanvasRenderingContext2D, W: number, H: number): void {
+  const w = W / 2, h = H / 2, su = 0.064 * w, sv = h * (1 - Math.atan(1 / SH.k) / (Math.PI / 2));
+  // mesures en demi-pixels de la toile
+  g.save(); g.scale(2, 2);
+  for (const dx of [0, w]) {
+    const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 150);
+    glow.addColorStop(0, 'rgba(255,253,244,1)'); glow.addColorStop(0.06, 'rgba(255,251,236,1)'); glow.addColorStop(0.1, 'rgba(255,244,214,0.6)'); glow.addColorStop(0.4, 'rgba(255,240,210,0.14)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
+    g.fillStyle = glow; g.fillRect(su + dx - 150, sv - 150, 300, 300);
+  }
+  g.restore();
 }
 
 // Carte d'environnement (revue D-4, D-5 ; été en T36) : le ciel seul rendait l'or et le bronze plats. On y ajoute ce qu'un métal
@@ -62,6 +91,17 @@ function skyTexture(): THREE.CanvasTexture {
 function envTexture(sky: THREE.CanvasTexture): THREE.CanvasTexture {
   const t = canvasTex(512, 256, (g, w, h) => {
     g.drawImage(sky.image as HTMLCanvasElement, 0, 0, w, h / 2);   // la toile du ciel ne couvre que l'hémisphère du haut
+    // T80 : le ciel repeint est plus pâle et plus chaud que celui de T36. Pour que l'appoint que cette carte donne au sol, aux
+    // façades et aux gens reste celui d'avant (ni plus clair, ni plus chaud, ni plus bleu à l'ombre), sa moitié ciel est ramenée,
+    // canal par canal, à la moyenne du ciel de T36 (linéaire, pondérée pour une surface horizontale, mesurée sur origin/main
+    // à cette résolution). Les reflets gardent les formes du nouveau ciel, un peu plus bleues que lui.
+    const im = g.getImageData(0, 0, w, h / 2), q = im.data, moy = [0, 0, 0]; let poids = 0;
+    for (let y = 0; y < h / 2; y++) { const e = (1 - (y + 0.5) / (h / 2)) * Math.PI / 2, pe = Math.sin(e) * Math.cos(e); poids += pe * w;
+      for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) moy[c] += pe * Math.pow(q[(y * w + x) * 4 + c] / 255, 2.2); }
+    const gain = [0.0943, 0.2283, 0.6299].map((v, c) => Math.pow(v * poids / moy[c], 1 / 2.2));
+    gain.forEach((v, c) => { TEINTE_T36[c] = v; });
+    for (let i = 0; i < q.length; i += 4) for (let c = 0; c < 3; c++) q[i + c] = Math.min(255, q[i + c] * gain[c]);
+    g.putImageData(im, 0, 0);
     const br = g.createLinearGradient(0, h * 0.18, 0, h * 0.42); br.addColorStop(0, 'rgba(255,255,255,0)'); br.addColorStop(0.7, 'rgba(250,250,248,0.2)'); br.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = br; g.fillRect(0, h * 0.18, w, h * 0.24);
     const r = rng(71), hz = h * 0.5;
@@ -103,6 +143,7 @@ export function ciel(d: Decor): void {
   sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   d.skyTex = skyTex; d.env = env; d.sun = sun; d.sunDir = sunDir;
+  cielPhotoInit(scene, renderer, voute);
   const off = new THREE.Vector3();
   d.maj.push((_t, px, py) => {
     // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller

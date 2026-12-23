@@ -19,7 +19,7 @@ export const pieds: FabriqueCouche = k => {
   const fG = new Float32Array(n * 2);
   const LEGS = [[B.thigh_l, B.calf_l, B.foot_l, B.ball_l], [B.thigh_r, B.calf_r, B.foot_r, B.ball_r]], AY = new THREE.Vector3(0, 1, 0);
   const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vN = new THREE.Vector3(), vT = new THREE.Vector3(), qi = new THREE.Quaternion();
-  const pieds = (i: number, R: THREE.Vector3[], q: Pose, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number) => {
+  const pieds = (i: number, R: THREE.Vector3[], q: Pose, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number, lg: number) => {
     const ch = Math.cos(q.h), sh = Math.sin(q.h); let stepping = fSt[i * 2] >= 0 && fSt[i * 2] < 0.5 || fSt[i * 2 + 1] >= 0 && fSt[i * 2 + 1] < 0.5;   // l'autre pied peut partir à mi-pas
     for (let s = 0; s < 2; s++) {
       const [th, ca, ft, bl] = LEGS[s], j = i * 2 + s, k = j * 2, ax = P[ft].x, az = P[ft].z;
@@ -47,9 +47,11 @@ export const pieds: FabriqueCouche = k => {
         if (standing ? !stepping && (e2 > STEP_D * STEP_D || Math.abs(y) > STEP_Y) : e2 > 0.09) { fLk[j] = 0; if (standing) { fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = fLH[j]; fSt[j] = 0; fSt[j + n * 2] = Math.abs(y) > 1 || e2 > 0.09 ? 1 : 0; stepping = true; } }
       } else { fLk[j] = 0; const d = Math.exp(-dt * 10); ox *= d; oz *= d; y *= d; }   // en l'air : l'écart se résorbe
       fO[k] = ox; fO[k + 1] = oz; fY[j] = y;
-      if (ox * ox + oz * oz < 1e-8 && Math.abs(y) < 1e-4 && lift === 0 && dyF > -1e-4) continue;
+      // T76 : chaque pied à `lg` m au moins de la ligne médiane du corps (étreinte : les pieds des deux s'intercalent), glissé avec le poids du geste
+      const sg = Math.sign(R[ft].z), tz = az + ox * sh + oz * ch, dz = lg > 0 ? sg * Math.max(0, lg - sg * tz) : 0;
+      if (ox * ox + oz * oz < 1e-8 && Math.abs(y) < 1e-4 && lift === 0 && dyF > -1e-4 && !dz) continue;
       // cible de la cheville (repère du modèle), puis jambe à deux os : plier le genou à la bonne distance, puis tourner la jambe depuis la hanche
-      vT.set(ax + ox * ch - oz * sh, P[ft].y + lift + dyF, az + ox * sh + oz * ch);
+      vT.set(ax + ox * ch - oz * sh, P[ft].y + lift + dyF, tz + dz);
       const H = P[th], K = P[ca], a = K.distanceTo(H), b = P[ft].distanceTo(K);
       const d = Math.max(Math.abs(a - b) + 1e-3, Math.min((a + b) * 0.999, vT.distanceTo(H)));
       vA.copy(H).sub(K); vB.copy(P[ft]).sub(K); vN.crossVectors(vA, vB);
@@ -64,7 +66,7 @@ export const pieds: FabriqueCouche = k => {
   return {
     etapes: [{ ordre: ORDRE.PIEDS, run(c) {
       const { i, q, R } = c;
-      pieds(i, R, q, c.dt, c.fresh, c.gs === 0 && c.dw === 0 && c.legA < 0.01 && !((q.lift ?? 0) > 0.01) && c.pendu < 0.01, c.move < 0.15, c.sp);
+      pieds(i, R, q, c.dt, c.fresh, c.gs === 0 && c.dw === 0 && c.legA < 0.01 && !((q.lift ?? 0) > 0.01) && c.pendu < 0.01, c.move < 0.15, c.sp, c.large);
     } }],
   };
 };
