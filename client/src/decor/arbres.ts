@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
 import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
-import { cartes, couronne, FRANGE, franges, JOUEUR, RANG_FRANGE, matFeuillage, piedFeuillage, VENT_ARBRES } from './feuillage';
+import { cartes, couronne, FRANGE, franges, JOUEUR, RANG_FRANGE, matFeuillage, piedFeuillage, VENT_ARBRES, sansFeuilles } from './feuillage';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, WORLD } from '@shared/world';
 import { buildJardins } from '../sol-vie';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -67,7 +67,8 @@ export function arbres(d: Decor): void {
       frange.count = nf; frange.instanceMatrix.needsUpdate = true; frange.instanceColor!.needsUpdate = true;
       for (const w of pres) w.count = n; for (const w of loin) w.count = k;
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };
-    f(0, 0); lods.push(f); }
+    f(0, 0); lods.push(f);
+    if (sansFeuilles()) pres[2].visible = frange.visible = false; }
   d.maj.push((t, px, py) => { VENT.value = t; JOUEUR.value.set(px, -py); });
   // T46 : pelouses, massifs et allée derrière la grille ouest (deux moitiés, gravier du détail, ombre des arbres), construits avec
   // les figures, avant le préchauffage qui les dessine (T34)

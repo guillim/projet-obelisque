@@ -8,6 +8,7 @@ import { SH } from '../soleil';
 import { TACHE, taches } from '../contact';
 import { gateArms, tempMeshes, vaubanGeo } from '../temporaire';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { detailsFixes } from './details';
 import type { Decor } from './contexte';
 
 /** Mobilier renversable (T16 D-3) et ses taches d'ombre (T45). */
@@ -123,6 +124,7 @@ export function mobilierFixe(d: Decor): void {
     place(parts, f.x, f.y); }
   for (const [x, y] of [...CAMERAS.map(f => [f.x, f.y]), ...CAMERAS_DECOR]) place([[cyl(0.05, 0.065, 4.2, 7, 0, 2.1, 0), 0x55595b], [box(0.5, 0.05, 0.05, 0.25, 4.15, 0), 0x55595b],
     [ball(0.11, 0.48, 4.05, 0, 1, 0.8, 1), 0xe6e6e2], [cyl(0.08, 0.08, 0.06, 8, 0.48, 4.16, 0), 0xdadad5]], x, y, 0.8);
+  detailsFixes(place);   // T123 : armoire de l'obélisque, mâts des projecteurs, barrières rangées (decor/details.ts)
   if (fParts.length) add(mergeGeometries(fParts)!, vcFlat);
   for (const m of tempMeshes()) scene.add(m);   // couches temporaires (T16 D-6) : moitiés nord et sud, deux draw calls au plus
   const arms = gateArms(); scene.add(arms.mesh);   // lisses des barrières levantes de la rue Royale (T33a) : un draw call

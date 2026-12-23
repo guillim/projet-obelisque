@@ -19,6 +19,7 @@ import { cartesAttente, matProche, profondeurProche, type CartesProche, type Pro
 import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
 import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
+import { envoyerLignes } from './envoi';
 
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
 export interface CrowdMesh {
@@ -429,7 +430,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     hide(i) { vis[i] = 0; wasFar[i] = 0; },
     hand(i, out, head) {
       if (!vis[i]) return false;
-      const R = rest[prof[i]], o = i * NB * 12;
+      const R = rest[eff[i]], o = i * NB * 12;
       const at = (b: number, v: THREE.Vector3) => { const k = o + b * 12, r = R[b];
         return v.set(mats[k] * r.x + mats[k + 1] * r.y + mats[k + 2] * r.z + mats[k + 3], mats[k + 4] * r.x + mats[k + 5] * r.y + mats[k + 6] * r.z + mats[k + 7], mats[k + 8] * r.x + mats[k + 9] * r.y + mats[k + 10] * r.z + mats[k + 11]); };
       at(B.hand_r, out); at(B.lowerarm_r, handTmp);
@@ -539,7 +540,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (const pm of meshes) for (const m of pm) { let t = 0; for (let j = 0; j < m.im.count; j++) if (m.fondu.array[j] !== 0) t = 1;
         [m.im, ...(m.plus ?? [])].forEach((im, j) => { if (im.material !== m.paire[j][t]) im.material = m.paire[j][t]; });
         if (m.im.count) m.fondu.needsUpdate = true; }
-      for (const pm of meshes) for (const m of pm) { if (m.im.count) { m.bones.needsUpdate = true; m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; } if (m.plus) for (const e of m.plus) e.count = m.im.count; }
+      for (const pm of meshes) for (const m of pm) { if (m.im.count) { envoyerLignes(m.bones, m.im.count, ROW); m.shirt.needsUpdate = true; if (m.ex) m.ex.needsUpdate = true; if (m.bas) m.bas.needsUpdate = true; if (m.chev) m.chev.needsUpdate = true; } if (m.plus) for (const e of m.plus) e.count = m.im.count; }
       for (let k = 0; k < crowdBlobs; k++) { shadow.instanceMatrix.array.set(crowdBlob.subarray(k * 16, k * 16 + 16), ns * 16); tuile.array[ns++] = TACHE.CORPS; }   // foule du concert
       shadow.count = ns; shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
     },

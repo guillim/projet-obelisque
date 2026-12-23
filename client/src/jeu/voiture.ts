@@ -5,8 +5,8 @@ import { pickSpare } from '@shared/proto';
 import { WALKER_R } from '@shared/walker';
 import { aiTakeable, replaceDelay, retireAi } from '@shared/traffic';
 import { flying, holding } from '@shared/balloon';
-import { STATICS, WORLD } from '@shared/world';
-import { releaseAll } from '../input';
+import { boxU, boxV, STATICS, WORLD } from '@shared/world';
+import { indiceConduite, releaseAll } from '../input';
 import { claim, claimAi, net, sendProp, sendRelease, sendState } from '../net';
 import { lulled } from './calins';
 import { K_ME } from './coups';
@@ -20,7 +20,7 @@ export let driving = -1;
 let entering = false;   // vrai de l'appui jusqu'au volant : demande au serveur et fondu compris
 /** Une voiture est en train d'être prise : aucune séquence (passage secret) ne peut commencer. */
 export const enEntree = () => entering;
-function setMode(m: 'foot' | 'car'): void { mode = m; body.classList.toggle('foot', m === 'foot'); body.classList.toggle('car', m === 'car'); releaseAll(); }
+function setMode(m: 'foot' | 'car'): void { mode = m; body.classList.toggle('foot', m === 'foot'); body.classList.toggle('car', m === 'car'); indiceConduite(m === 'car'); releaseAll(); }
 function withFade(fn: () => void): void {
   if (TEST) { fn(); return; }
   fade.classList.add('on'); setTimeout(() => { fn(); fade.classList.remove('on'); }, 130);
@@ -28,7 +28,7 @@ function withFade(fn: () => void): void {
 function blocked(x: number, y: number): boolean {
   if (Math.abs(x) > WORLD.halfW - 1 || Math.abs(y) > WORLD.halfH - 1) return true;
   for (const sh of STATICS) {
-    if (sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(x - sh.x) < sh.hw + WALKER_R && Math.abs(y - sh.y) < sh.hh + WALKER_R) return true;
+    if (sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) < sh.r + WALKER_R : Math.abs(boxU(sh, x, y)) < sh.hw + WALKER_R && Math.abs(boxV(sh, x, y)) < sh.hh + WALKER_R) return true;
   }
   return cars.some((c, i) => i !== driving && Math.hypot(x - c.s.x, y - c.s.y) < 2.6);
 }

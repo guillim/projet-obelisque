@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyKick, countKick, KICK_CD, KICK_HOLD, KICK_IMPACT, KICK_LOCK, KICK_PUSH, KICK_REACH, KICK_STAGGER, KICK_STEP, kickStep, landKick, pickKickTarget } from '@shared/kick';
 import { landPunch, punchable, stepStagger, PUNCH_PUSH } from '@shared/punch';
-import { acting, beginKick, beginPunch, beginTake, canKick, canPunch, lunging, stepLunge, tickActor } from '@shared/actor';
+import { acting, stopActing, beginKick, beginPunch, beginTake, canKick, canPunch, lunging, stepLunge, tickActor } from '@shared/actor';
 import { A_KICK, A_PUNCH, A_TAKE, makeMind, makeMinds, mindFired, M_HOLD, M_LATER, onPunched, onTaken, P_KICK } from '@shared/npc';
 import { makeBody, stepKnocked, stepPeds, makePeds } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
@@ -24,7 +24,7 @@ describe('coup de pied (T20)', () => {
   });
   it('le pas vers la cible s\'arrête à KICK_HOLD', () => {
     const g = kickStep(0, 0, 2, 0); expect(g.x).toBeCloseTo(2 - KICK_HOLD, 6);
-    const h = kickStep(0, 0, 1, 0); expect(h.x).toBe(0);
+    const h = kickStep(0, 0, KICK_HOLD, 0); expect(h.x).toBe(0);
     expect(KICK_REACH).toBe(1.6); expect(KICK_HOLD + 0.01).toBeLessThan(KICK_REACH); expect(KICK_STEP).toBeGreaterThan(0);
   });
   it('recul de 1,8 m (plus long que le coup de poing), sans traverser le décor', () => {
@@ -84,6 +84,37 @@ describe('coup de pied (T20)', () => {
       for (let i = 0; i < 300; i++) { if (me.down > 0) stepKnocked(me, DT); else stepStagger(me, [], DT); pushFromProps(props, me.st, 0.42); minD = Math.min(minD, Math.hypot(me.st.x - b.x, me.st.y - b.y)); }
       expect(minD).toBeGreaterThan(b.r + 0.42 - 0.06); expect(me.st.x).toBeLessThan(b.x);
     }
+  });
+  it('B85 : cible trop près, l\'attaquant recule d\'abord jusqu\'à KICK_HOLD (KICK_STEP au plus), sans seuil ni saut, pour tout corps', () => {
+    const dist = (d: number) => { const g = kickStep(0, 0, d, 0); return d - g.x; };
+    expect(dist(0.8)).toBeCloseTo(KICK_HOLD, 9); expect(dist(0.93)).toBeCloseTo(KICK_HOLD, 9); expect(dist(0.3)).toBeCloseTo(0.3 + KICK_STEP, 9);   // au plus près : recul borné
+    expect(kickStep(0, 0, 0, 0)).toEqual({ x: 0, y: 0 });                                              // confondus : pas de direction, pas de pas
+    // de part et d'autre de KICK_HOLD et de la borne du recul, par pas de 1 cm sur ±0,2 m : la distance au contact ne saute jamais (continue en d)
+    for (const seuil of [KICK_HOLD, KICK_HOLD - KICK_STEP]) for (let d = seuil - 0.2; d < seuil + 0.2; d += 0.01) expect(Math.abs(dist(d + 0.01) - dist(d))).toBeLessThan(0.0101);
+    for (let d = KICK_HOLD - KICK_STEP; d <= KICK_REACH + KICK_STEP; d += 0.02) expect(dist(d)).toBeCloseTo(KICK_HOLD, 9);   // de 0,6 à 2,1 m : toujours jambe tendue
+    // en biais : le recul suit l'axe des deux corps
+    const o = kickStep(1, 1, 1.3, 1.4); expect(Math.hypot(1.3 - o.x, 1.4 - o.y)).toBeCloseTo(KICK_HOLD - 0.1, 9); expect((o.x - 1) * 0.4 - (o.y - 1) * 0.3).toBeCloseTo(0, 9);
+    // le geste entier, joueur (stepLunge), depuis l'écart ordinaire entre deux personnes : au contact il est à KICK_HOLD, à portée, et n'avance plus ensuite
+    const a = body(0, 30); beginKick(a, 0.8, 30); let t = 0, auContact = NaN;
+    while (t < KICK_LOCK + 0.02) { tickActor(a, DT); stepLunge(a, DT); t += DT; if (Number.isNaN(auContact) && t >= KICK_IMPACT) auContact = 0.8 - a.st.x; }
+    expect(auContact).toBeCloseTo(KICK_HOLD, 2); expect(0.8 - a.st.x).toBeCloseTo(KICK_HOLD, 6); expect(a.st.h).toBe(0);   // il recule face à la cible
+    expect(pickKickTarget(a.st.x, a.st.y, 0, [{ x: 0.8, y: 30 }], undefined, false)).toBe(0);                 // la cible reste à portée sans le pas
+    // interrompu à mi-recul (frappé) : le pas s'arrête où il est, plus de geste en cours
+    const c = body(0, 30); beginKick(c, 0.6, 30); for (let i = 0; i < 5; i++) { tickActor(c, DT); stepLunge(c, DT); }
+    const xc = c.st.x; expect(xc).toBeLessThan(0); expect(xc).toBeGreaterThan(-KICK_STEP); stopActing(c);
+    for (let i = 0; i < 30; i++) { tickActor(c, DT); expect(stepLunge(c, DT)).toBe(false); } expect(c.st.x).toBe(xc); expect(acting(c)).toBe(false);
+  });
+  it('B85 : le recul ne traverse pas le mobilier (promeneur, borne dans le dos), cas témoin sans la borne', () => {
+    const props = makeProps(), b = props.find(p => p.kind === 2)!;
+    const joue = (avec: boolean) => {
+      const ped = makePeds(1)[0]; Object.assign(ped.st, { x: b.x + b.r + BODY_R + 0.12, y: b.y + 0.03, vx: 0, vy: 0, h: 0 }); ped.wait = 9;
+      const tx = ped.st.x + 0.5; beginKick(ped, tx, b.y + 0.03); let minD = 9;
+      for (let i = 0; i < 60; i++) { stepPeds([ped], [], DT, undefined, avec ? props : undefined); minD = Math.min(minD, Math.hypot(ped.st.x - b.x, ped.st.y - b.y)); }
+      return { minD, d: Math.hypot(tx - ped.st.x, b.y + 0.03 - ped.st.y) };
+    };
+    const temoin = joue(false), mur = joue(true);
+    expect(temoin.d).toBeCloseTo(KICK_HOLD - 0.1, 2); expect(temoin.minD).toBeLessThan(b.r + BODY_R - 0.2);   // sans la borne : il recule à sa place (au travers de l'endroit où elle serait)
+    expect(mur.minD).toBeGreaterThan(b.r + BODY_R - 0.06);                                             // avec : il ne la traverse pas
   });
   it('B40 : le pas vers la cible terminé, plus aucun geste en cours (poing, pied, plaquage), pour tout corps', () => {
     for (const begin of [(a: ReturnType<typeof makeBody>) => beginPunch(a, 2, 0), (a: ReturnType<typeof makeBody>) => beginKick(a, 2.2, 0), (a: ReturnType<typeof makeBody>) => { beginTake(a, 2, 0); }]) {
