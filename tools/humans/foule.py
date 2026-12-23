@@ -3,7 +3,7 @@
 les cheveux, la peau et les vêtements des modèles du paquet des personnes proches (Microsoft Rocketbox, licence MIT,
 proches/LICENCE-Rocketbox-MIT.md). On repart des fichiers livrés du paquet (client/public/tex/p<V>-<nom>-geo.txt et ses atlas),
 donc ni Blender ni les fichiers d'origine ne sont nécessaires ici : ce script décode la géométrie et les atlas, relève par
-triangle la couleur et la classe (haut, bas, cheveux, peau, reste), puis foule.mjs simplifie et écrit client/src/crowd-data.ts.
+triangle la couleur et la classe (haut, bas, cheveux, peau, reste), transmet les UV des atlas (T96), puis foule.mjs simplifie et écrit client/src/crowd-data.ts.
 
 Usage (depuis la racine du dépôt ; pip install astc-encoder-py numpy ; npm ci dans client/) :
   python3 tools/humans/foule.py [--version p1]
@@ -58,7 +58,7 @@ def main():
     for nom, repli in FOULE:
         rang = [m['nom'] for m in modeles].index(nom); base = os.path.join(tex, f'{o.version}-{nom}')
         t, pos, uv, bi, bw, listes = geo(base + '-geo.txt'); C = atlas(base + '-c.ktx2.txt', True); R = atlas(base + '-r.ktx2.txt', False)
-        tri, cls, rgb, carte = [], [], [], []
+        tri, cls, rgb, carte, atex = [], [], [], [], []
         for coupe, idx in listes:
             # quatre points par triangle : le centre et un point vers chaque sommet (les UV sont continus dans un triangle)
             pts = [uv[idx].mean(axis=1)] + [0.6 * uv[idx[:, k]] + 0.2 * uv[idx[:, (k + 1) % 3]] + 0.2 * uv[idx[:, (k + 2) % 3]] for k in range(3)]
@@ -68,17 +68,17 @@ def main():
                 v = v[(pos[v, 1] > hj[1] + 0.10) | (pos[v, 0] < hj[0] - 0.02)]; H = ConvexHull(pos[v]); f = H.simplices.copy()
                 # faces tournées vers l'extérieur (équations de l'enveloppe : normale sortante)
                 n = np.cross(H.points[f[:, 1]] - H.points[f[:, 0]], H.points[f[:, 2]] - H.points[f[:, 0]]); f[(n * H.equations[:, :3]).sum(axis=1) < 0] = f[(n * H.equations[:, :3]).sum(axis=1) < 0][:, ::-1]
-                n0 = len(pos); pos = np.concatenate([pos, pos[v]]); bi = np.concatenate([bi, np.tile(np.array([[TETE, 0, 0, 0]], dtype=bi.dtype), (len(v), 1))]); bw = np.concatenate([bw, np.tile(np.array([[1, 0, 0, 0]], dtype=bw.dtype), (len(v), 1))])
+                n0 = len(pos); pos = np.concatenate([pos, pos[v]]); bi = np.concatenate([bi, np.tile(np.array([[TETE, 0, 0, 0]], dtype=bi.dtype), (len(v), 1))]); bw = np.concatenate([bw, np.tile(np.array([[1, 0, 0, 0]], dtype=bw.dtype), (len(v), 1))]); uv = np.concatenate([uv, np.zeros((len(v), 2))])
                 op = c[:, 3] > 0.45; teinte = lin(c[op, :3]).mean(axis=0)
-                tri.append((f + n0).astype(np.uint32)); cls.append(np.full(len(f), CHEVEUX, dtype=np.int8)); rgb.append(np.tile(teinte, (len(f), 1))); carte.append(np.zeros(len(f), dtype=int))
+                tri.append((f + n0).astype(np.uint32)); cls.append(np.full(len(f), CHEVEUX, dtype=np.int8)); rgb.append(np.tile(teinte, (len(f), 1))); carte.append(np.zeros(len(f), dtype=int)); atex.append(np.zeros(len(f), dtype=int))
                 print('  ', nom, 'coque de cheveux :', len(v), 'sommets,', len(f), 'faces'); continue
             if coupe: k = np.where(c[:, 3] > 0.45, CHEVEUX, -1)
             else: k = np.where(tete, np.where(r[:, 0] > 0.5, CHEVEUX, np.where(r[:, 2] > 0.5, PEAU, AUTRE)), np.where(r[:, 0] > 0.5, HAUT, np.where(r[:, 3] > 0.5, BAS, np.where(r[:, 2] > 0.5, PEAU, AUTRE))))
-            tri.append(idx); cls.append(k.astype(np.int8)); rgb.append(lin(c[:, :3])); carte.append(np.full(len(idx), 1 if coupe else 0))
-        tri, cls, rgb, carte = np.concatenate(tri), np.concatenate(cls), np.concatenate(rgb), np.concatenate(carte)
+            tri.append(idx); cls.append(k.astype(np.int8)); rgb.append(lin(c[:, :3])); carte.append(np.full(len(idx), 1 if coupe else 0)); atex.append(np.full(len(idx), 0 if coupe else 1))
+        tri, cls, rgb, carte, atex = np.concatenate(tri), np.concatenate(cls), np.concatenate(rgb), np.concatenate(carte), np.concatenate(atex)
         b64 = lambda a, dt: base64.b64encode(np.ascontiguousarray(a, dtype=dt).tobytes()).decode()
         sortie.append({'nom': nom, 'rang': rang, 'repli': repli, 'joints': t['joints'], 'hauteur': t['hauteur'], 'lum': [t['lum'], t['lumBas'], t['lumChev']], 'peau': t['peau'],
-                       'variantes': modeles[rang]['cheveux'], 'pos': b64(pos, '<f4'), 'bi': b64(bi, 'u1'), 'bw': b64(bw, '<f4'), 'tri': b64(tri, '<u4'), 'cls': b64(cls, 'i1'), 'carte': b64(carte, 'u1'), 'rgb': b64(rgb, '<f4')})
+                       'variantes': modeles[rang]['cheveux'], 'pos': b64(pos, '<f4'), 'bi': b64(bi, 'u1'), 'bw': b64(bw, '<f4'), 'tri': b64(tri, '<u4'), 'cls': b64(cls, 'i1'), 'carte': b64(carte, 'u1'), 'rgb': b64(rgb, '<f4'), 'uv': b64(uv, '<f4'), 'tex': b64(atex, 'u1')})
         print(nom, 'sommets', len(pos), 'triangles', len(tri), 'par classe [reste, haut, bas, cheveux, peau]', [int((cls == k).sum()) for k in range(5)], 'mèches écartées', int((cls < 0).sum()))
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: json.dump(sortie, f)
     try: subprocess.run(['node', os.path.join(ICI, 'foule.mjs'), f.name] + sys.argv[1:], check=True, cwd=os.path.join(RACINE, 'client'))

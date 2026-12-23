@@ -1,7 +1,8 @@
 // Corps des foules (T78), appelé par foule.py depuis client/ (meshoptimizer y est installé) : node ../tools/humans/foule.mjs <entrée.json>
 // Par modèle du paquet des personnes proches retenu pour la foule : sommets soudés par position, trois niveaux simplifiés
 // (premiers rangs par régions : tête, pieds, mains, reste, coutures bloquées, comme depuis T39 ; milieu et fond d'un seul bloc),
-// puis une classe par triangle (reste, haut, bas, cheveux, peau) et une couleur par sommet, relevées sur les triangles d'origine
+// puis une classe par triangle (reste, haut, bas, cheveux, peau), une couleur par sommet et, depuis T96, les UV de l'atlas du modèle
+// (un sommet de plus par couture de texture), relevés sur les triangles d'origine
 // les plus proches : aucune texture, la teinte par personne se fait dans le nuanceur de sommets. Un sommet à la frontière de deux
 // classes est dédoublé (bord de manche, ourlet et encolure nets). Écrit client/src/crowd-data.ts (bloc compact de tools/blob.py).
 // Budgets (triangles) en variables d'environnement : RESTE 300, TETE 210, PIEDS 150, MAINS 96, MECHES "14,6,0", MILIEU 300, FOND 110.
@@ -47,8 +48,27 @@ function paume(pos, bi, bw, os, c) {
   return v.map(x => +x.toFixed(5));
 }
 
-const P16 = [], I16 = [], B8 = [], W8 = [], C8 = [], K8 = [], modeles = [];
+// T96 : point d'un triangle le plus proche de p (Ericson) : [distance au carré, poids des trois sommets]
+function ptTri(p, a, b, c) {
+  const sub = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), bp = sub(p, b), cp = sub(p, c);
+  const d1 = dot(ab, ap), d2 = dot(ac, ap), d3 = dot(ab, bp), d4 = dot(ac, bp), d5 = dot(ab, cp), d6 = dot(ac, cp), va = d3 * d6 - d5 * d4, vb = d5 * d2 - d1 * d6, vc = d1 * d4 - d3 * d2;
+  let u, v, w;
+  if (d1 <= 0 && d2 <= 0) [u, v, w] = [1, 0, 0];
+  else if (d3 >= 0 && d4 <= d3) [u, v, w] = [0, 1, 0];
+  else if (vc <= 0 && d1 >= 0 && d3 <= 0) { v = d1 / (d1 - d3); u = 1 - v; w = 0; }
+  else if (d6 >= 0 && d5 <= d6) [u, v, w] = [0, 0, 1];
+  else if (vb <= 0 && d2 >= 0 && d6 <= 0) { w = d2 / (d2 - d6); u = 1 - w; v = 0; }
+  else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { w = (d4 - d3) / (d4 - d3 + d5 - d6); v = 1 - w; u = 0; }
+  else { const den = 1 / (va + vb + vc); v = vb * den; w = vc * den; u = 1 - v - w; }
+  if (!Number.isFinite(u + v + w)) return [1e9, 1, 0, 0];
+  const q = [0, 1, 2].map(k => a[k] * u + b[k] * v + c[k] * w - p[k]);
+  return [dot(q, q), u, v, w];
+}
+
+const P16 = [], I16 = [], B8 = [], W8 = [], C8 = [], K8 = [], U16 = [], modeles = [];
 for (const m of E) {
+  const uv0 = de(m.uv, Float32Array), tex0 = de(m.tex, Uint8Array);
   const pos = de(m.pos, Float32Array), bi = de(m.bi, Uint8Array), bw = de(m.bw, Float32Array), tri0 = de(m.tri, Uint32Array), cls0 = de(m.cls, Int8Array), carte0 = de(m.carte, Uint8Array), rgb0 = de(m.rgb, Float32Array);
   // soudure par position (le paquet dédouble les sommets aux coutures de texture)
   const cle = new Map(), wid = new Uint32Array(pos.length / 3), wp = [], prem = [];
@@ -64,11 +84,63 @@ for (const m of E) {
     if (cls0[j] < 0) continue;
     const v = [wid[tri0[j * 3]], wid[tri0[j * 3 + 1]], wid[tri0[j * 3 + 2]]]; if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue;
     const a = at(v[0]), b = at(v[1]), c = at(v[2]), n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
-    const t = { v, g: [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], aire: Math.hypot(...n) / 2, n, k: cls0[j], rgb: [rgb0[j * 3], rgb0[j * 3 + 1], rgb0[j * 3 + 2]] };
+    const t = { v, g: [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], aire: Math.hypot(...n) / 2, n, k: cls0[j], o: [tri0[j * 3], tri0[j * 3 + 1], tri0[j * 3 + 2]], tex: tex0[j], isl: -1, rgb: [rgb0[j * 3], rgb0[j * 3 + 1], rgb0[j * 3 + 2]] };
     (carte0[j] ? cartes : T).push(t);
     if (!carte0[j] && v.every(x => dom[x] === HEAD)) { for (let k = 0; k < 3; k++) centreTete[k] += t.g[k]; nT++; }
   }
   centreTete = centreTete.map(x => x / nT);
+  // T96, coordonnées de texture : le paquet dédouble ses sommets aux coutures, donc une « île » de l'atlas est un ensemble de
+  // triangles reliés par leurs sommets d'origine. Chaque triangle simplifié est rangé dans une île (celle que partagent ses trois
+  // sommets, à défaut celle des triangles d'origine qu'il remplace) et y prend ses UV ; un sommet qui n'est pas dans cette île (le
+  // triangle enjambe une couture) prend les UV du point de l'île le plus proche de lui : la texture s'étire un peu, sans jamais
+  // traverser l'atlas. Mèches découpées et coque de cheveux : sans texture (UV 65535), couleur du sommet comme avant.
+  const parent = Uint32Array.from({ length: pos.length / 3 }, (_, i) => i), racine = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  for (const t of T) if (t.tex) { const a = racine(t.o[0]); parent[racine(t.o[1])] = a; parent[racine(t.o[2])] = a; }
+  const cand = new Map(), iles = new Map(), SANS = [65535, 65535], q12 = x => Math.min(4095, Math.max(0, Math.round(x * 4095))); let etires = 0;
+  for (const t of T) if (t.tex) { t.isl = racine(t.o[0]); let l = iles.get(t.isl); if (!l) iles.set(t.isl, l = []); l.push(t);
+    t.v.forEach((w, q) => { let c = cand.get(w); if (!c) cand.set(w, c = new Map()); c.set(t.isl, t.o[q]); }); }
+  // T96 : densité de texture du modèle (longueur en UV par mètre, 95e centile des arêtes d'origine ; v compte 1,5 fois, l'atlas
+  // est plus haut que large). Un triangle ramené au bord d'une île dont une arête dépasse 2,5 fois cette densité part trop loin
+  // dans l'atlas (quelques-uns par maillage) : il reste sans texture, en couleur par sommet.
+  const uvLong = (a, b) => Math.hypot((a[0] - b[0]) / 4095, (a[1] - b[1]) / 4095 * 1.5), dens = [];
+  for (const t of T) if (t.tex) for (let q = 0; q < 3; q++) { const i = t.o[q], j = t.o[(q + 1) % 3], l = Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
+    if (l > 1e-4) dens.push(Math.hypot(uv0[i * 2] - uv0[j * 2], (uv0[i * 2 + 1] - uv0[j * 2 + 1]) * 1.5) / l); }
+  dens.sort((a, b) => a - b); const densHaut = dens[Math.floor(dens.length * 0.95)]; let ecartes = 0;
+  // T96 : couverture de l'atlas par île (grille 512 × 768, lue avec un pixel de marge). Les trois coins d'un triangle simplifié
+  // peuvent tenir dans la même île alors que le triangle, droit dans l'atlas, passe au-dessus d'une échancrure de cette île
+  // (emmanchure, entrejambe) : il lirait le fond de l'atlas. C'était la bande sombre vue sur le flanc d'un homme au bras levé
+  // (premier essai). Un triangle dont moins de 85 % des points intérieurs tombent sur son île reste sans texture.
+  const GW = 512, GH = 768, grille = new Int32Array(GW * GH).fill(-1); let trous = 0;
+  for (const t of T) if (t.tex) { const P = t.o.map(i => [uv0[i * 2] * GW, uv0[i * 2 + 1] * GH]), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+    const d = (P[1][1] - P[2][1]) * (P[0][0] - P[2][0]) + (P[2][0] - P[1][0]) * (P[0][1] - P[2][1]); if (Math.abs(d) < 1e-9) continue;
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(GH - 1, Math.ceil(Math.max(...ys))); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(GW - 1, Math.ceil(Math.max(...xs))); x++) {
+      const a = ((P[1][1] - P[2][1]) * (x + 0.5 - P[2][0]) + (P[2][0] - P[1][0]) * (y + 0.5 - P[2][1])) / d, b = ((P[2][1] - P[0][1]) * (x + 0.5 - P[2][0]) + (P[0][0] - P[2][0]) * (y + 0.5 - P[2][1])) / d;
+      if (a >= -0.02 && b >= -0.02 && a + b <= 1.02) grille[y * GW + x] = t.isl; } }
+  const dansIle = (u, v, isl) => { const x = Math.floor(u * GW), y = Math.floor(v * GH);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < GW && yy < GH && grille[yy * GW + xx] === isl) return true; }
+    return false; };
+  const couvert = (uv, isl) => { let n = 0, k = 0;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6 - i; j++) { const a = (i + 1 / 3) / 6, b = (j + 1 / 3) / 6, c = 1 - a - b; k++; if (dansIle((a * uv[0][0] + b * uv[1][0] + c * uv[2][0]) / 4095, (a * uv[0][1] + b * uv[1][1] + c * uv[2][1]) / 4095, isl)) n++; }
+    return n / k; };
+  // Les triangles de classe cheveux restent en couleur par sommet, comme avant T96 : le paquet peint le cuir chevelu en peau sous les
+  // mèches du personnage complet, et ses cheveux peints sont plus clairs que les mèches. Texturés, ils faisaient une plaque claire
+  // sur la nuque (revue du 23 déc. ; même réduite aux triangles sortant du masque des cheveux, la tête restait tachée à 5 m).
+  let chauves = 0;
+  const uvDe = (vs, ar, g, k) => { if (k === 3) { chauves++; return undefined; } const r = uvBrut(vs, ar, g); if (!r) return undefined; if (couvert(r.uv, r.isl) < 0.85) { trous++; return undefined; } if (r.exact) return r.uv;
+    for (let q = 0; q < 3; q++) { const a = at(vs[q]), b = at(vs[(q + 1) % 3]); if (uvLong(r.uv[q], r.uv[(q + 1) % 3]) > 2.5 * densHaut * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) + 0.005) { ecartes++; return undefined; } }
+    return r.uv; };
+  const uvBrut = (vs, ar, g) => {
+    let avec = 0, isl = -1, best = -1; for (const [k, a] of ar) if (k >= 0) avec += a;
+    if ((ar.get(-1) ?? 0) > avec) return undefined;
+    if (!ar.size) { let bd = 1e9, o1 = null; for (const o of T) { const d = Math.hypot(o.g[0] - g[0], o.g[1] - g[1], o.g[2] - g[2]); if (d < bd) { bd = d; o1 = o; } } if (!o1.tex) return undefined; ar = new Map([[o1.isl, 1]]); }
+    for (const k of (cand.get(vs[0]) ?? new Map()).keys()) if (cand.get(vs[1])?.has(k) && cand.get(vs[2])?.has(k)) { const a = ar.get(k) ?? 0; if (a > best) { best = a; isl = k; } }
+    if (isl < 0) for (const [k, a] of ar) if (k >= 0 && a > best) { best = a; isl = k; }
+    let exact = true;
+    return { isl, uv: vs.map(w => { const i = cand.get(w)?.get(isl); if (i !== undefined) return [q12(uv0[i * 2]), q12(uv0[i * 2 + 1])];
+      let bd = 1e9, o1 = null, q1 = null; const p = at(w); etires++; exact = false;
+      for (const o of iles.get(isl)) { const q = ptTri(p, at(o.v[0]), at(o.v[1]), at(o.v[2])); if (q[0] < bd) { bd = q[0]; o1 = o; q1 = q; } }
+      return [0, 1].map(c => q12(q1[1] * uv0[o1.o[0] * 2 + c] + q1[2] * uv0[o1.o[1] * 2 + c] + q1[3] * uv0[o1.o[2] * 2 + c])); }), get exact() { return exact; } };
+  };
   // Haut du tronc (B166) : une pièce du modèle qui n'est dans aucun masque (triangle sombre sur la poitrine de f2, t-shirt sous la
   // veste de h3) ou la peau d'un décolleté carré se lisaient, sans texture, comme une tache ou un torse nu : tout triangle dont les
   // trois sommets tiennent au haut du tronc ou aux clavicules prend la classe du haut et sa couleur moyenne (le cou reste de la peau)
@@ -101,15 +173,15 @@ for (const m of E) {
     for (let j = 0; j < hair.length; j += 3) { const a = at(hair[j]), b = at(hair[j + 1]), c = at(hair[j + 2]), n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
       if (n[0] * (a[0] - centreTete[0]) + n[1] * (a[1] - centreTete[1]) + n[2] * (a[2] - centreTete[2]) < 0) { const x = hair[j + 1]; hair[j + 1] = hair[j + 2]; hair[j + 2] = x; } }
     // classe et couleur de chaque triangle simplifié : celles des triangles d'origine dont il est le plus proche
-    const nb = body.length / 3, acc = Array.from({ length: nb }, () => new Float64Array(5 * 4)), tp = Array.from({ length: nb }, (_, j) => [at(body[j * 3]), at(body[j * 3 + 1]), at(body[j * 3 + 2])]);
+    const nb = body.length / 3, ile = Array.from({ length: nb }, () => new Map()), acc = Array.from({ length: nb }, () => new Float64Array(5 * 4)), tp = Array.from({ length: nb }, (_, j) => [at(body[j * 3]), at(body[j * 3 + 1]), at(body[j * 3 + 2])]);
     const tg = tp.map(q => [(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3, (q[0][2] + q[1][2] + q[2][2]) / 3]), tr = tp.map((q, j) => Math.max(...q.map(p => Math.hypot(p[0] - tg[j][0], p[1] - tg[j][1], p[2] - tg[j][2]))));
     for (const o of T) { let best = -1, bd = 1e9;
       for (let j = 0; j < nb; j++) { const dg = Math.hypot(o.g[0] - tg[j][0], o.g[1] - tg[j][1], o.g[2] - tg[j][2]) - tr[j]; if (dg > 0 && dg * dg >= bd) continue; const d = d2tri(o.g, ...tp[j]); if (d < bd) { bd = d; best = j; } }
-      const a = acc[best], k = o.k * 4; a[k] += o.aire; a[k + 1] += o.aire * o.rgb[0]; a[k + 2] += o.aire * o.rgb[1]; a[k + 3] += o.aire * o.rgb[2]; }
+      { const q = ile[best], c = o.tex ? o.isl : -1; q.set(c, (q.get(c) ?? 0) + o.aire); } const a = acc[best], k = o.k * 4; a[k] += o.aire; a[k + 1] += o.aire * o.rgb[0]; a[k + 2] += o.aire * o.rgb[1]; a[k + 3] += o.aire * o.rgb[2]; }
     const tris = [];
     for (let j = 0; j < nb; j++) { const a = acc[j]; let k = 0; for (let q = 1; q < 5; q++) if (a[q * 4] > a[k * 4]) k = q;
       if (!(a[k * 4] > 0)) { let bd = 1e9; for (const o of T) { const d = Math.hypot(o.g[0] - tg[j][0], o.g[1] - tg[j][1], o.g[2] - tg[j][2]); if (d < bd) { bd = d; k = o.k; a[k * 4] = 1; a.set(o.rgb, k * 4 + 1); } } }
-      tris.push({ v: [body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], k, rgb: [a[k * 4 + 1] / a[k * 4], a[k * 4 + 2] / a[k * 4], a[k * 4 + 3] / a[k * 4]], aire: 1 }); }
+      tris.push({ v: [body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], k, uv: uvDe([body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], ile[j], tg[j], k), rgb: [a[k * 4 + 1] / a[k * 4], a[k * 4 + 2] / a[k * 4], a[k * 4 + 3] / a[k * 4]], aire: 1 }); }
     if (hair.length) { let s = 0; const c = [0, 0, 0]; for (const o of cartes) { s += o.aire; for (let q = 0; q < 3; q++) c[q] += o.aire * o.rgb[q]; }
       for (let j = 0; j < hair.length; j += 3) tris.push({ v: [hair[j], hair[j + 1], hair[j + 2]], k: 3, rgb: c.map(x => x / s), aire: 1 }); }
     // sommets émis : un par (sommet soudé, classe) ; couleur moyenne des triangles de cette classe autour de lui
@@ -126,14 +198,15 @@ for (const m of E) {
       prov[j] = s ?? x.v.slice().sort(plus)[0]; }
     for (const [v, a] of inc) if (!classe.has(v)) classe.set(v, a.indexOf(Math.max(...a)));
     const num = new Map(), sv = [], sk = [], sc = [], ix = [], triK = [];
-    const emet = (v, k) => { const q = v * 8 + k; let n = num.get(q); if (n === undefined) { n = sv.length; num.set(q, n); sv.push(v); sk.push(k); sc.push([0, 0, 0, 0]); if (classe.get(v) !== k) doubles++; } return n; };
+    const su = [], parVK = new Map(); let coutures = 0;
+    const emet = (v, k, u) => { const q = `${v * 8 + k},${u[0]},${u[1]}`; let n = num.get(q); if (n === undefined) { n = sv.length; num.set(q, n); sv.push(v); sk.push(k); su.push(u); sc.push([0, 0, 0, 0]); const l = parVK.get(v * 8 + k); if (l) { l.push(n); coutures++; } else { parVK.set(v * 8 + k, [n]); if (classe.get(v) !== k) doubles++; } } return n; };
     tris.forEach((x, j) => { const r = x.v.indexOf(prov[j]), o = [x.v[(r + 1) % 3], x.v[(r + 2) % 3]];
-      ix.push(emet(o[0], classe.get(o[0])), emet(o[1], classe.get(o[1])), emet(prov[j], x.k)); triK.push(x.k); });
-    for (const x of tris) for (const v of x.v) { const n = num.get(v * 8 + x.k); if (n === undefined) continue; const c = sc[n]; c[0] += x.rgb[0]; c[1] += x.rgb[1]; c[2] += x.rgb[2]; c[3]++; }
+      const U = x.uv ?? [SANS, SANS, SANS]; ix.push(emet(o[0], classe.get(o[0]), U[(r + 1) % 3]), emet(o[1], classe.get(o[1]), U[(r + 2) % 3]), emet(prov[j], x.k, U[r])); triK.push(x.k); });
+    for (const x of tris) for (const v of x.v) for (const n of parVK.get(v * 8 + x.k) ?? []) { const c = sc[n]; c[0] += x.rgb[0]; c[1] += x.rgb[1]; c[2] += x.rgb[2]; c[3]++; }
     if (sc.some(c => !c[3]) || ix.some((n, q) => q % 3 === 2 && sk[n] !== triK[(q - 2) / 3])) throw new Error('foule : sommet sans couleur ou triangle sans sommet de sa classe');
     const I = Uint32Array.from(ix), [remap] = MeshoptEncoder.reorderMesh(I, true, false), nv = sv.length, ord = new Uint32Array(nv);
     remap.forEach((n, o) => { if (n !== 0xffffffff) ord[n] = o; });
-    const p = new Int16Array(nv * 3), b = new Uint8Array(nv * 2), w = new Uint8Array(nv), c = new Uint8Array(nv * 3), k = new Uint8Array(nv);
+    const p = new Int16Array(nv * 3), b = new Uint8Array(nv * 2), w = new Uint8Array(nv), c = new Uint8Array(nv * 3), k = new Uint8Array(nv), uq = new Uint16Array(nv * 2);
     // reorderMesh change l'ordre des triangles : on retrouve la classe de chacun par ses trois sommets, et on remet en dernier un sommet de cette classe
     const parTri = new Map(); for (let q = 0; q < ix.length; q += 3) parTri.set([remap[ix[q]], remap[ix[q + 1]], remap[ix[q + 2]]].sort((x, y) => x - y).join(), triK[q / 3]);
     for (let q = 0; q < I.length; q += 3) { const kt = parTri.get([I[q], I[q + 1], I[q + 2]].sort((x, y) => x - y).join()); if (kt === undefined) throw new Error('foule : triangle perdu');
@@ -141,22 +214,24 @@ for (const m of E) {
       if (sk[ord[I[q + 2]]] !== kt) throw new Error('foule : dernier sommet'); }
     for (let n = 0; n < nv; n++) { const o = ord[n], v = sv[o];
       for (let q = 0; q < 3; q++) { p[n * 3 + q] = Math.round(wpos[v * 3 + q] * 1e3); c[n * 3 + q] = Math.min(252, Math.round(srgb(sc[o][q] / sc[o][3]) / 4) * 4); }
-      b[n * 2] = os[v * 2]; b[n * 2 + 1] = os[v * 2 + 1]; w[n] = Math.round(poids[v] / 17) * 17; k[n] = sk[o]; }
-    P16.push(p); I16.push(Uint16Array.from(I)); B8.push(b); W8.push(w); C8.push(c); K8.push(k);
-    return { nv, ni: I.length, doubles, parClasse: [0, 1, 2, 3, 4].map(q => tris.filter(t => t.k === q).length) };
+      b[n * 2] = os[v * 2]; b[n * 2 + 1] = os[v * 2 + 1]; w[n] = Math.round(poids[v] / 17) * 17; k[n] = sk[o]; uq[n * 2] = su[o][0]; uq[n * 2 + 1] = su[o][1]; }
+    P16.push(p); I16.push(Uint16Array.from(I)); B8.push(b); W8.push(w); C8.push(c); K8.push(k); U16.push(uq);
+    return { nv, ni: I.length, doubles, coutures, parClasse: [0, 1, 2, 3, 4].map(q => tris.filter(t => t.k === q).length) };
   });
   // couleur moyenne du haut d'origine (sRGB) : haut de la personne tirée de la foule quand le paquet manque
   const h = [0, 0, 0, 0]; for (const t of T) if (t.k === 1) { h[3] += t.aire; for (let q = 0; q < 3; q++) h[q] += t.aire * t.rgb[q]; }
   const J = m.joints, hex = s => s === null ? -1 : parseInt(s, 16);
   modeles.push({ nom: m.nom, rang: m.rang, repli: m.repli, joints: J.map(j => j.map(x => +x.toFixed(5))), paumes: [BONES.indexOf('hand_l'), BONES.indexOf('hand_r')].map(b => paume(pos, bi, bw, b, J[b])),
     lum: m.lum.map(x => +x.toFixed(5)), haut: srgb(h[0] / h[3]) << 16 | srgb(h[1] / h[3]) << 8 | srgb(h[2] / h[3]), variantes: m.variantes.map(([c, g]) => [hex(c), g]), niveaux: niveaux.map(({ nv, ni }) => ({ nv, ni })) });
-  console.log(m.nom, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés) [${n.parClasse}]`).join(' ; '));
+  console.log(m.nom, 'coins ramenés au bord d’une île', etires, 'triangles écartés (arête trop longue dans l’atlas)', ecartes, 'au-dessus d’une échancrure', trous, 'de classe cheveux (couleur par sommet)', chauves, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés, ${n.coutures} de couture) [${n.parClasse}]`).join(' ; '));
 }
 // Bloc compact (tools/blob.py, décodé par client/src/blob.ts) : segments [début, nombre, bits, composantes, delta, référence]
 const segs = [], donnees = []; let taille = 0;
 const pose = (a, bits, k, delta) => { if (bits === 16 && taille % 2) taille++; const o = taille; segs.push([o, a.length, bits, k, delta, -1]); donnees.push(a); taille += a.byteLength; return o; };
 modeles.forEach((m, s) => m.niveaux.forEach((n, t) => { const q = s * 3 + t; n.p = pose(P16[q], 16, 3, 1); n.i = pose(I16[q], 16, 1, 1); }));
 modeles.forEach((m, s) => m.niveaux.forEach((n, t) => { const q = s * 3 + t; n.b = pose(B8[q], 8, 2, 0); n.w = pose(W8[q], 8, 1, 0); n.c = pose(C8[q], 8, 3, 1); n.k = pose(K8[q], 8, 1, 0); }));
+// T96 : UV de l'atlas du modèle sur 12 bits (65535 : triangle sans texture)
+modeles.forEach((m, s) => m.niveaux.forEach((n, t) => { n.u = pose(U16[s * 3 + t], 16, 2, 1); }));
 const brut = new Uint8Array(taille);
 segs.forEach(([o, n, bits, k, delta], q) => { const a = donnees[q], m = n / k, mask = bits === 16 ? 0xffff : 0xff, moitie = bits === 16 ? 0x8000 : 0x80;
   for (let c = 0; c < k; c++) { let prec = 0; for (let i = 0; i < m; i++) { const v = a[c + i * k] & mask; let d = delta ? (v - prec) & mask : v; prec = v; if (d >= moitie) d -= mask + 1;
