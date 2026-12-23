@@ -131,11 +131,24 @@ describe('refus', () => {
 
 describe('interruptions : retour au sol, hors de tout solide', () => {
   const auSol = (a: Essai) => { expect(a.g.mv).toBe(AUCUN); expect(a.p.fly.alt).toBe(0); expect(a.p.z).toBe(0); expect(a.p.lock).toBe(0); expect(libreAuSol(a.p.st.x, a.p.st.y, a.e)).toBe(true); };
+  // jusqu'à la fin de la sortie (au plus 1,5 s), jamais plus de 0,2 m par pas
+  function sort(a: Essai): void {
+    let n = 0;
+    do {
+      const x = a.p.st.x, y = a.p.st.y;
+      stepEscalade(a.g, a.p, 0, 0, DEFAULT_WALKER, a.e, false, DT);
+      expect(det.hypot(a.p.st.x - x, a.p.st.y - y)).toBeLessThanOrEqual(0.2);
+    } while (a.g.sortie && ++n < 90);
+    expect(a.g.sortie).toBe(false);
+  }
   it('coup reçu en plein geste, à tous les moments', () => {
     for (let t = 0.25; t < 1.4; t += 0.05) {
       const a = marche(heras(), 1, 0, t);
       a.p.stag = 0.4;
-      stepEscalade(a.g, a.p, 0, 0, DEFAULT_WALKER, a.e, false, DT);
+      // le corps ressort par petits pas, puis la hauteur qu'il avait devient sa chute
+      const haut = a.p.fly.alt;
+      sort(a);
+      expect(a.p.z).toBeCloseTo(haut, 5);
       a.p.z = 0; a.p.stag = 0;
       auSol(a);
     }
@@ -146,7 +159,7 @@ describe('interruptions : retour au sol, hors de tout solide', () => {
       const a = monte(essai(40, -2.5, 0, e), 0, 1, 2);
       expect(a.p.fly.alt).toBeGreaterThan(1.5);
       c.vx = v;
-      stepEscalade(a.g, a.p, 0, 0, DEFAULT_WALKER, a.e, false, DT);
+      sort(a);
       expect(a.p.fly.alt).toBe(0);
       expect(a.p.z).toBeGreaterThan(1.5);
       expect(a.p.down > 0).toBe(v > 1.6);

@@ -36,6 +36,8 @@ export const net = {
   onDegats: (_l: [number, number, number][], _tout: boolean) => { /* remplacé par le jeu */ },
   /** Un autre joueur donne un coup de batte à une voiture (son geste ; ce qui casse arrive par onDegats). */
   onRoule: (_i: number, _sg: 1 | -1, _v: number) => { /* remplacé par le jeu */ },
+  /** Geste d'escalade d'un autre joueur (T56b, shared/escalade.ts). */
+  onGrimpe: (_from: number, _m: Record<string, unknown>) => { /* remplacé par le jeu */ },
   onBatte: (_from: number, _i: number, _haut: boolean) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
@@ -76,6 +78,7 @@ function open(): void {
       case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'boom': net.onBoom(msg.a, msg.b, msg.x, msg.y, +msg.v || 0, msg.e | 0); break;
       case 'roule': net.onRoule(msg.i | 0, msg.s < 0 ? -1 : 1, +msg.v || 0); break;
+      case 'grimpe': net.onGrimpe(msg.from | 0, msg); break;
       case 'batte': net.onBatte(msg.id | 0, msg.i | 0, !!msg.h); break;
       case 'deg': net.onDegats(msg.l, !!msg.tout); break;
       case 'emote': net.onEmote(msg.from, msg.e); break;
@@ -126,6 +129,7 @@ export function disconnect(): void {
 }
 
 function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+export const sendGrimpe = (m: object) => tx(m);
 export const sendState = (o: object) => tx({ t: 'st', ...o });
 // Tests seulement (window.__game.wire) : message brut, pour vérifier que le serveur refuse les messages forgés
 export const sendRaw = (o: object) => tx(o);
