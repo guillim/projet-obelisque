@@ -134,9 +134,10 @@ function bouge(i: number, v: number, lx: number, ly: number, genre: number): voi
 /** Un coup de batte porte sur la voiture i, au point (x, y) de sa carrosserie (son repère) : compté ici, le serveur fait le même calcul. */
 export function coupDeBatte(i: number, x: number, y: number): void {
   const p = pos(i); if (!p || horsService(i)) return;
-  const hs = batte(degats, i, x, y, nowMs / 1000), c = Math.cos(p.h), s = Math.sin(p.h), flanc = Math.abs(y) > 0.9, lx = flanc ? 0 : Math.sign(x), ly = flanc ? Math.sign(y) : 0;
+  const avant = degats.get(i)?.m ?? 0, hs = batte(degats, i, x, y, nowMs / 1000), c = Math.cos(p.h), s = Math.sin(p.h), flanc = Math.abs(y) > 0.9, lx = flanc ? 0 : Math.sign(x), ly = flanc ? Math.sign(y) : 0;
   const wx = p.x + x * c - y * s, wy = p.y + x * s + y * c, nx = lx * c - ly * s, ny = lx * s + ly * c;
   boomFx.gerbe(wx, wy, 0.95, nx, ny, 14, 1, nowMs); cogne(1); setShake(Math.max(shake, 0.42));
+  if (degats.get(i)!.m === avant) debris.ecailles(wx, wy, 0.8, nx, ny, 0, 0, fleetColors[i], 5, nowMs);   // rien de neuf ne cède : la peinture saute quand même
   montreCasse(i, false); bouge(i, 4.5, lx || x / 2.2, ly, hs ? EPAVE : CHOC);
   const a = ai[i - cars.length]; if (a && a.gone === 0) { a.v = 0; a.hold = Math.max(a.hold, 1.5); if (!hs) honk(0.8, 0.9 + (i % 5) * 0.06); }   // il y a quelqu'un au volant, et il proteste
   if (hs) { eclatees.set(i, nowMs); explosion(p.x, p.y); }

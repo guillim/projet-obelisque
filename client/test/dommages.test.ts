@@ -1,6 +1,6 @@
 // Ce qui casse sur une voiture (shared/dommages.ts) : obstacles, batte, conduite abîmée.
 import { describe, expect, it } from 'vitest';
-import { aPlat, AV_D, AV_G, BATTE_POIDS, batte, bride, CAISSE_L, CAISSE_l, carrosserie, casse, casseDe, FIXE, FL_G, FL_D, faussee, heurte, LUNETTE, MOBILIER, PARE_BRISE, retro, tirage, tole, union, V_D, V_G, visible, vitre, VOITURE } from '@shared/dommages';
+import { aPlat, AV_D, AV_G, BATTE_POIDS, batte, BRAISE, bride, CAISSE_L, CAISSE_l, carrosserie, casse, casseDe, FIXE, FL_G, FL_D, faussee, heurte, LUNETTE, MOBILIER, PARE_BRISE, retro, tirage, tole, union, V_D, V_G, visible, vitre, VOITURE } from '@shared/dommages';
 import { type Degats, estHS, IMPACTS_HS, suitDegats } from '@shared/explosion';
 import { DEFAULT_CAR, F1_CAR, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { F1_SLOT } from '@shared/proto';
@@ -54,10 +54,10 @@ describe('conduite d\'une voiture abîmée', () => {
 });
 
 describe('batte', () => {
-  it('huit coups pour une voiture intacte, d\'où qu\'on frappe ; chaque coup casse ou froisse encore quelque chose', () => {
-    expect(Math.ceil(IMPACTS_HS / BATTE_POIDS)).toBe(8);
+  it('vingt-quatre coups pour une voiture intacte, d\'où qu\'on frappe ; elle s\'abîme peu à peu', () => {
+    expect(Math.ceil(IMPACTS_HS / BATTE_POIDS)).toBe(24);
     for (const [x, y] of [[0, 0.92], [0, -0.92], [2.15, 0.3], [-2.15, -0.3], [1, 0.92], [-1.8, 0.92], [2.15, 0]]) for (const i of [0, F1_SLOT]) {
-      const d: Degats = new Map(); let n = 0, m = 0, hs = false; while (!hs) { hs = batte(d, i, x, y, n++); const a = d.get(i)!.m; if (n < 7) expect(casseDe(m, a).length, `${x} ${y} coup ${n}`).toBeGreaterThan(0); m = a; } expect(n).toBe(8); expect(batte(d, i, x, y, 9)).toBe(false);
+      const d: Degats = new Map(); let n = 0, m = 0, hs = false, calme = 0; while (!hs) { hs = batte(d, i, x, y, n++); const a = d.get(i)!.m; calme = casseDe(m, a).length ? 0 : calme + 1; if (n < 11) expect(calme, `${x} ${y} coup ${n}`).toBeLessThan(2); if (n === 15) expect(d.get(i)!.n).toBeLessThan(2); if (n === 20) expect(d.get(i)!.n).toBeLessThanOrEqual(BRAISE); m = a; } expect(n).toBe(24); expect(batte(d, i, x, y, 25)).toBe(false);
       if (i === F1_SLOT) expect([0, 1, 2, 3].map(v => vitre(m, v))).toEqual([0, 0, 0, 0]);
     }
   });

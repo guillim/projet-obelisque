@@ -91,7 +91,7 @@ export const BATTE_IMPACT = 0.24;  // s : la batte touche
 export const BATTE_LOCK = 0.5;     // s : appui sur les deux jambes, ni pas ni autre geste
 export const BATTE_R = 1.4;        // m : de la personne à la carrosserie
 export const BATTE_R_NET = 2.6;
-export const BATTE_POIDS = 0.375;  // chocs comptés par coup : une voiture intacte fume au 6e coup, brûle au 7e, explose au 8e
+export const BATTE_POIDS = 0.125;  // chocs comptés par coup : une voiture intacte fume au 16e coup, brûle au 21e, explose au 24e (Paul : 8 coups, c'était bien trop vite)
 export const BRAISE = 2.5;         // chocs : au-delà, des flammes sortent du capot, l'explosion est proche
 export const CAISSE_L = 2.15, CAISSE_l = 0.92;   // m : demi-longueur et demi-largeur de la carrosserie, tous modèles
 export interface Pose { x: number; y: number; h: number }
@@ -103,9 +103,9 @@ export function carrosserie(p: Pose, x: number, y: number, out: { x: number; y: 
   else if (Math.abs(Y) < CAISSE_l) out.y = Y < 0 ? -CAISSE_l : CAISSE_l;
   return Math.hypot(X - out.x, Y - out.y);
 }
-/** Ce que casse un coup de batte au point (x, y) de la carrosserie : d'abord ce qui est fragile (vitre, rétroviseur), puis la tôle, un cran par coup. */
-export function coup(m: number, x: number, y: number, vitres: boolean): number {
-  const g = y > 0, plus = (l: readonly number[]) => { for (const p of l) if (tole(m, p) < 3) return froisse(m, p, 1); return m; };
+/** Ce que casse un coup de batte au point (x, y) de la carrosserie : d'abord ce qui est fragile (vitre, rétroviseur), puis la tôle, un cran si `plie`. */
+export function coup(m: number, x: number, y: number, vitres: boolean, plie = true): number {
+  const g = y > 0, plus = (l: readonly number[]) => { if (plie) for (const p of l) if (tole(m, p) < 3) return froisse(m, p, 1); return m; };
   if (Math.abs(y) >= CAISSE_l - 0.01) {
     const v = g ? V_G : V_D, fl = g ? FL_G : FL_D, av = g ? AV_G : AV_D, ar = g ? AR_G : AR_D;
     if (x > 0.35 && x < 1.5 && !retro(m, g ? 0 : 1)) return froisse(arrache(m, g ? 0 : 1), x > 1 ? av : fl, tole(m, x > 1 ? av : fl) ? 0 : 1);
@@ -120,7 +120,8 @@ export function coup(m: number, x: number, y: number, vitres: boolean): number {
 /** Un coup de batte sur la voiture i, en (x, y) de sa carrosserie. Vrai si elle devient une épave. */
 export function batte(d: Degats, i: number, x: number, y: number, t: number): boolean {
   if (estHS(d, i)) return false;
-  const m = d.get(i)?.m ?? 0, hs = abime(d, i, 0, t, BATTE_POIDS); d.get(i)!.m = coup(m, x, y, i !== F1_SLOT); return hs;
+  // la tôle ne plie que d'un coup sur deux : elle se froisse peu à peu, jusqu'à la fumée
+  const m = d.get(i)?.m ?? 0, k = Math.round((d.get(i)?.n ?? 0) / BATTE_POIDS), hs = abime(d, i, 0, t, BATTE_POIDS); d.get(i)!.m = coup(m, x, y, i !== F1_SLOT, k % 2 === 0); return hs;
 }
 /** Ce qui se voit : une épave a perdu toutes ses vitres et ses rétroviseurs, ses pneus ont brûlé, aucune tôle n'est restée droite. */
 export function visible(m: number, hs: boolean): number {
