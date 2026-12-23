@@ -51,6 +51,7 @@ ajouterUsageMonter({
   prend: () => { if (t >= 0) return true; if (!pret || enEntree()) return false; commencer(); return true; },
   libelle: () => monde === 'jour' ? 'ENTRER' : 'RETOUR À PARIS',
   aria: () => monde === 'jour' ? 'Entrer' : 'Retour à Paris',
+  icone: 'porte',
 });
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;

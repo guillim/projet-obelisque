@@ -3,7 +3,7 @@
 //  - `tachesMat` : atlas des taches d'ombre portée (T36) et de contact ; chaque instance choisit sa tuile (`tuiles`).
 // L'occlusion du sol lui-même (pied des murs, des bassins, des fûts) est peinte dans la texture du sol : voir scene.ts.
 import * as THREE from 'three';
-import { OMBRE_CUITE, OMBRE_JOUR, OMBRE_SOL, srgb, tons } from './soleil';
+import { OMBRE_CUITE, OMBRE_JOUR, OMBRE_SOL, pierreAuSoleil, srgb, tons } from './soleil';
 import { WORLD } from '@shared/world';
 
 /** Hauteur (m) sur laquelle le sol assombrit ce qui y est posé, et part de lumière retirée tout en bas. */
@@ -17,7 +17,7 @@ const AO_H = 1.1, AO_K = 0.5;
  */
 export function aoSol<T extends THREE.Material>(m: T, h = AO_H): T {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
+  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); pierreAuSoleil(sh, false);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAo;')
       .replace('#include <project_vertex>', `#include <project_vertex>
 	{ vec4 aoP = vec4( transformed, 1.0 );
