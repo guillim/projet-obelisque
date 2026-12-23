@@ -46,5 +46,5 @@ export function sonner(now: number): void {
   if (pied) guet.fin();
   // la rumeur change lentement : quatre comptes par seconde suffisent
   attente -= dt;
-  if (attente <= 0) { attente = 0.25; murmure(Math.sqrt(gens(f.x, f.y) / PLEINE) * (pied ? 1 : 0.4)); }
+  if (attente <= 0) { attente = 0.25; murmure((gens(f.x, f.y) / PLEINE) ** 0.35 * (pied ? 1 : 0.4)); }
 }

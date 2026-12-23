@@ -4,11 +4,12 @@
 import type { Surface } from '@shared/world';
 
 export const VOIX_PAS = 4, VOIX_CHUTE = 2;
-/** Volumes de crête : sous les moteurs (0,035 à 0,08 en continu), la musique (0,32 près de la scène) et le choc sourd (0,5). */
-export const PAS_VOL = 0.07, PAS_COURSE = 0.05, CHUTE_VOL = 0.3, RUMEUR_VOL = 0.06;
-// Timbre d'un pas selon le sol : [fréquence du filtre (Hz), résonance, durée (s)]. Enrobé mat, demi-place intermédiaire, dalles claires.
-const SOLS: Record<Surface, [number, number, number]> = {
-  road: [650, 0.9, 0.07], plaza: [1100, 1, 0.08], walk: [1800, 1.2, 0.06], island: [1800, 1.2, 0.06], block: [1800, 1.2, 0.06],
+/** Gains, réglés sur des rendus hors ligne (chiffres dans PROGRESS.md, T116) : pas et rumeur au-dessus du fond de ville, sous le
+ *  moteur au ralenti ; chute sous le coup de poing. */
+export const PAS_VOL = 0.23, PAS_COURSE = 0.14, CHUTE_VOL = 0.3, RUMEUR_VOL = 0.12;
+// Timbre d'un pas selon le sol : [fréquence du filtre (Hz), résonance, durée (s), gain]. Enrobé mat (relevé : grave, il porte moins), demi-place intermédiaire, dalles claires.
+const SOLS: Record<Surface, [number, number, number, number]> = {
+  road: [650, 0.9, 0.07, 1.25], plaza: [1100, 1, 0.08, 1], walk: [1800, 1.2, 0.06, 1], island: [1800, 1.2, 0.06, 1], block: [1800, 1.2, 0.06, 1],
 };
 
 interface Voix { g: GainNode; f: BiquadFilterNode }
@@ -27,8 +28,9 @@ export function brancherCorps(c: AudioContext, bruit: AudioBuffer): void {
   ctx = c; pas.length = chutes.length = 0; niPas = niChute = 0;
   for (let i = 0; i < VOIX_PAS; i++) pas.push(voix(c, bruit, 'bandpass', 1000, 1, 0.23 * i));
   for (let i = 0; i < VOIX_CHUTE; i++) {
-    const v = voix(c, bruit, 'lowpass', 260, 0.7, 0.11 + 0.4 * i), o = c.createOscillator(); o.type = 'sine'; o.frequency.value = 68 + 9 * i;
-    o.connect(v.g); o.start(); chutes.push(v);
+    // bruit ouvert jusqu'à 900 Hz (un haut-parleur de téléphone ne rend presque rien sous 250 Hz) sur un grave discret
+    const v = voix(c, bruit, 'lowpass', 900, 0.7, 0.11 + 0.4 * i), o = c.createOscillator(), grave = c.createGain(); o.type = 'sine'; o.frequency.value = 68 + 9 * i; grave.gain.value = 0.3;
+    o.connect(grave).connect(v.g); o.start(); chutes.push(v);
   }
   // Rumeur : deux bandes de la voix humaine, chacune hachée à son rythme (syllabes), sous un niveau commun
   rumeur = c.createGain(); rumeur.gain.value = 0; rumeur.connect(c.destination);
@@ -50,10 +52,10 @@ function frappe(v: Voix, vol: number, attaque: number, duree: number): void {
 /** Un pied se pose. vol : 0 à 1 (distance) ; course : 0 marche → 1 course. */
 export function pasSon(sol: Surface, vol: number, course: number): void {
   if (!ctx || vol <= 0.05) return;
-  const v = pas[niPas++ % VOIX_PAS], [hz, q, duree] = SOLS[sol];
+  const v = pas[niPas++ % VOIX_PAS], [hz, q, duree, gain] = SOLS[sol];
   // un pied n'en vaut pas un autre : un peu plus grave un pas sur deux
   v.f.frequency.setValueAtTime(hz * (niPas % 2 ? 1 : 0.88), ctx.currentTime); v.f.Q.value = q;
-  frappe(v, (PAS_VOL + PAS_COURSE * course) * Math.min(1, vol), 0.004, duree);
+  frappe(v, (PAS_VOL + PAS_COURSE * course) * gain * Math.min(1, vol), 0.004, duree);
 }
 
 /** Quelqu'un touche le sol : choc mou, sans claquement. */

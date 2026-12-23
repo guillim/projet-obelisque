@@ -3483,3 +3483,8 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 - Instants de pose du pied mesurés sur le corps posé (banc-pose, profils 0 et 3) : 0,04 à 0,06 de foulée à 0,9 et 1,4 m/s, 0,09 à 0,13 de 2,2 à 7,5 m/s, l'autre pied une demi-foulée plus loin. Le test compare les pas émis aux poses dessinées : 17 ms au pire.
 - Aucun test de rendu lancé, aucune écoute : volumes et timbres à juger sur un vrai appareil.
 - Page : 2 880 128 octets contre 2 876 146 pour origin/main (+3 982). Aucun maillage ni texture ajouté (draw calls et triangles non mesurés).
+
+### T116, retours de revue (23 déc.)
+
+- Chute : elle sonnait en l'air (161 ms pour un arrivée à 427 ms avec knockPed(6, 0), mesure de la revue) ; il faut maintenant être couché ET retombé. Pas doublés ou perdus entre 1,6 et 2,2 m/s : chaque demi-foulée n'est comptée qu'une fois. Trouvé au passage : un bruit flottant de 5e-8 m dans `locomotion.ts` (position gardée en Float32) fait passer le point de repos de la foulée au suivant, la foulée d'une personne arrêtée tourne donc sans fin (invisible, jambes à l'attente) : non corrigé ici, le guet n'admet qu'un pas après l'arrêt.
+- Niveaux, rendus hors ligne (OfflineAudioContext de Chromium, RMS maximal sur 50 ms ; entre parenthèses au-dessus de 250 Hz) : pas de marche route 0,0120, demi-place 0,0124, dalles 0,0117 ; course 0,019 ; marche d'un autre à 3 m 0,0083 ; chute à moi 0,0465 (0,027, avant 0,012), à 10 m 0,028 ; rumeur pleine 0,016, 3 personnes pondérées 0,0071. Repères : fond de ville 0,0062, moteur au ralenti 0,022, mon coup de poing 0,109 (0,039). Toujours personne n'a écouté.
