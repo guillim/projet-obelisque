@@ -148,8 +148,8 @@ if (base) {
     ok(a.d60 >= 0.5 * r.d60, `${n} : mouvement en une seconde ${a.d60.toFixed(2)} ≥ la moitié de ${r.d60.toFixed(2)} (référence)`); }
   // Seuils tirés de la page de référence, vue par vue
   for (const n of Object.keys(VUES)) {
-    // T88 : une frange compte 44 triangles par arbre des premiers rangs à moins de 96 m ; le reste ne grossit pas
-    ok(apres[n].arbres - 44 * apres[n].franges <= avant[n].arbres - 44 * avant[n].franges, `${n} : triangles des arbres hors franges ${apres[n].arbres - 44 * apres[n].franges} ≤ ${avant[n].arbres - 44 * avant[n].franges} (référence) ; ${apres[n].franges} franges, ${apres[n].arbres} en tout`);
+    // T88 : une frange compte 68 triangles par arbre des premier rang à moins de 96 m ; le reste ne grossit pas
+    ok(apres[n].arbres - 68 * apres[n].franges <= avant[n].arbres - 68 * avant[n].franges, `${n} : triangles des arbres hors franges ${apres[n].arbres - 68 * apres[n].franges} ≤ ${avant[n].arbres - 68 * avant[n].franges} (référence) ; ${apres[n].franges} franges, ${apres[n].arbres} en tout`);
     // + 2 : les deux maillages que T80 ajoute aux arbres (cartes de feuilles proches, cœurs lointains), mesuré de 0 à 2 selon la vue
     ok(apres[n].appels <= avant[n].appels + 2, `${n} : draw calls ${apres[n].appels} ≤ ${avant[n].appels} + 2`);
   }
