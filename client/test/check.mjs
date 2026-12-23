@@ -53,7 +53,7 @@ const STEPS = [
   { name: 'ballon', cmd: node('ballon') },
   { name: 'passage', cmd: node('passage') },   // T64a : toilettes du passage secret, ENTRER, séquence, nuit et retour
   { name: 'mosaique', cmd: node('mosaique') },   // T64e : mosaïque de pixels, REGARDER, ligne discrète, chevrons lumineux
-  { name: 'nuit', cmd: node('nuit') },   // T64b : nuit du festival (ciel, lasers, réverbères), aucun programme nouveau, budgets, temps d'image, retour de jour
+  { name: 'nuit', cmd: node('nuit'), timed: true },   // T64b : nuit du festival (ciel, lasers, réverbères), aucun programme nouveau, budgets, temps d'image, retour de jour
   { name: 'ami', cmd: node('ami') },
   { name: 'calin', cmd: node('calin') },
   { name: 't5', cmd: node('t5'), cap: 40 },   // cap : délai propre en minutes (défaut 20) ; t5 rend chaque image (pose suivie à son horloge), 20-25 min sous charge   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)
@@ -93,7 +93,9 @@ const STEPS = [
 ];
 for (const s of STEPS) if (s.fast) s.rapide = true;
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
-if (opt.profond || opt.only) steps = STEPS;
+// T86 : `multi` n'est pas dans la passe profonde tant qu'aucun serveur n'est déployé (impact.mjs, MULTI)
+if (opt.profond) steps = STEPS.filter(s => s.name !== 'multi');
+if (opt.only) steps = STEPS;
 let paquetImpact = false;
 if (opt.impact && !opt.profond && !opt.only) {
   const ref = typeof opt.impact === 'string' ? opt.impact : 'origin/claude/great-faraday-lhth7x', gi = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
@@ -101,7 +103,7 @@ if (opt.impact && !opt.profond && !opt.only) {
   const files = [...new Set([...gi(['diff', '--name-only', `${ref}...HEAD`]).split('\n'), ...gi(['diff', '--name-only', 'HEAD']).split('\n'), ...gi(['ls-files', '-o', '--exclude-standard', '--full-name', '..']).split('\n')].filter(Boolean))];
   const { etapes, raisons } = impact(files, STEPS.map(s => s.name)), tout = etapes.has(PROFOND);
   paquetImpact = files.some(f => FICHIERS_PAQUET.test(f));
-  steps = STEPS.filter(s => s.rapide || tout || etapes.has(s.name));
+  steps = STEPS.filter(s => s.rapide || (tout && s.name !== 'multi') || etapes.has(s.name));
   const parRendu = raisons.filter(r => r[1].includes(PROFOND)).map(r => r[0]);
   console.log(`impact (${ref}) : ${files.length} fichier(s) ; ${tout ? `passe profonde entière (rendu ou sans règle : ${parRendu.slice(0, 4).join(', ')}${parRendu.length > 4 ? '…' : ''})` : `étapes profondes : ${STEPS.filter(s => !s.rapide && etapes.has(s.name)).map(s => s.name).join(', ') || 'aucune'}`}`);
 }
@@ -234,6 +236,7 @@ for (const r of results) {
   out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}${r.nolock ? ` (verrou de mesure non obtenu en ${fmt(r.wait)})` : r.wait > 1000 ? ` (verrou attendu ${fmt(r.wait)})` : ''}`);
   if (!a.ok) { out.push(...tail(r.logPath)); out.push(`    journal : ${path.relative(process.cwd(), r.logPath)}`); }
 }
+if ((opt.profond || opt.impact) && !opt.only && !results.some(r => r.step.name === 'multi')) out.push('multi non lancé (T86 : aucun serveur déployé) : npm run check -- --only=multi');
 out.push(`${failed ? 'ÉCHEC' : 'OK'} : ${results.length} étape(s), ${fmt(Date.now() - T0)}${failed ? `, ${failed} en échec` : ''}`);
 console.log(out.join('\n'));
 process.exit(failed ? 1 : 0);

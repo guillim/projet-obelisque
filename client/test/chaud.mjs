@@ -17,9 +17,8 @@ import { compteurGPU, hook, images, marche, phasesJeu } from './gl-compte.mjs';
 const VUES = process.argv.includes('--vues'), SC = process.argv.find(a => a.startsWith('--scenes='))?.slice(9).split(',');
 const veut = n => !SC || SC.includes(n);
 const OUT = process.cwd() + '/../qa/chaud'; if (VUES) fs.mkdirSync(OUT, { recursive: true });
-// rendu logiciel par défaut (T79) : la phase « ombre coupée par le garde-fou » attend que le garde-fou agisse, ce qu'il ne fait que
-// quand la cible d'images n'est pas tenue ; sur la puce du Mac elle est tenue et le geste n'a pas lieu (2 contrôles en échec, B164)
-const T0 = Date.now(), b = await lancer({ logiciel: true });
+// puce graphique sur Mac (T86) : la phase « ombre coupée par le garde-fou » ralentit elle-même les images (window.__lent, B164)
+const T0 = Date.now(), b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 let scene = '', n = 0, bad = 0;
 const check = (label, ok, info) => { n++; if (!ok) bad++; console.log(`${ok ? 'OK ' : 'ÉCHEC'} [${scene}] ${label}${info ? ' — ' + String(info).slice(0, 400) : ''}`); };
@@ -39,14 +38,16 @@ const demarrage = async P => {
   check('ombre dynamique en place avant les gestes', await g(() => window.__game.perfEtat().shadowsOn));
   const { phase } = compteurGPU(P, check);
   await phase('marche et regard, 10 s (deux tours de regard)', () => marche(P, 10000));
-  await phasesJeu({ p: P, g, wait, phase });
-  // garde-fou laissé agir : il coupe l'ombre dynamique (la cible n'est jamais tenue en émulation) sans rien lier ; puis ombre remise
+  // tour de la place : six images dessinées à chaque point (ce que 450 ms ne garantissaient pas sous charge)
+  await phasesJeu({ p: P, g, wait, phase, poser: () => images(P, 6) });
+  // garde-fou laissé agir, images ralenties à 120 ms (8 i/s) : il baisse la finesse puis coupe l'ombre dynamique sans rien lier ;
+  // puis ombre remise
   await g(() => window.__game.setWalker({ x: 0, y: -30, vx: 0, vy: 0, h: 1.57 }, 1.57)); await wait(600); await images(P, 3);
   const avec = await g(() => window.__game.renderer.info.render.calls); let sans = null;
-  await phase('ombre coupée par le garde-fou', async () => { await g(() => window.__game.garde(true));
+  await phase('ombre coupée par le garde-fou', async () => { await g(() => { window.__lent = 120; window.__game.garde(true); });
     // le garde-fou descend d'abord la finesse cran par cran : jusqu'à 60 s sous charge
     try { await P.waitForFunction(() => !window.__game.perfEtat().shadowsOn, null, { timeout: 60000 }); } catch { console.log('  ombre jamais coupée en 60 s :', JSON.stringify(await g(() => window.__game.perfEtat()))); return false; }
-    await g(() => window.__game.garde(false)); await images(P, 3); sans = await g(() => window.__game.renderer.info.render.calls); return sans < avec; });
+    await g(() => { window.__lent = 0; window.__game.garde(false); }); await images(P, 3); sans = await g(() => window.__game.renderer.info.render.calls); return sans < avec; });
   console.log(`  ombre : ${avec} appels avec, ${sans} sans`);
   await phase('ombre remise', async () => { await g(() => window.__game.world.setShadows(true)); await images(P, 3); return sans !== null && await g(() => window.__game.renderer.info.render.calls) > sans; });
   if (VUES) await P.screenshot({ path: `${OUT}/demarrage-fin.jpg`, type: 'jpeg', quality: 80 });

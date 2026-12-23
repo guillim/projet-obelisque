@@ -40,6 +40,8 @@ export const hook = opts => {
   // acoup [n, ms] : une image sur n coûte ms de plus (envoi au GPU, ramasse-miettes)
   let nf = 0; const faux = opts?.faux ? r => 6 + 9 * r * r + (opts.acoup && ++nf % opts.acoup[0] === 0 ? opts.acoup[1] : 0) : null; let tf = null, tr = -1, rPrec = 0;
   const img = cb => raf(t => { if (window.__gel) { st(() => img(cb), 30); return; } const t0 = performance.now(); let tt = t;
+    // window.__lent : chaque image coûte au moins ce temps, pour manquer la cible d'images quelle que soit la machine (B164)
+    if (window.__lent) while (performance.now() - t0 < window.__lent);
     if (faux && window.__game && !window.__game.pret()) { if (t !== tr) { tr = t; tf = (tf ?? t) + (rPrec ? faux(rPrec) : 0); } tt = tf; }
     cb(tt); const c = document.getElementById('gl'); if (c) rPrec = c.width / window.innerWidth; window.__f.push([t0, performance.now() - t0]); });
   window.requestAnimationFrame = img;
@@ -48,7 +50,8 @@ export const hook = opts => {
 // marche en rond : un tour de regard complet toutes les 5 s (mêmes vues dans chaque fenêtre de 5 s : les fenêtres se comparent)
 export const marche = async (p, ms) => { await p.keyboard.down('KeyW'); for (let i = 0; i < Math.round(ms / 500); i++) { await p.waitForTimeout(500); await p.evaluate(() => window.__game.setWalker({}, (window.__yaw = (window.__yaw ?? 2.3) + Math.PI / 5))); } await p.keyboard.up('KeyW'); };
 // gestes et lieux après le départ (vraie boucle) : poing, pied, émote, promeneur, câlin, voiture, concert, camion, ballon, effets, tour de la place
-export async function phasesJeu({ p, g, wait, phase }) {
+// poser : attente à chaque point du tour (450 ms par défaut ; chaud.mjs attend des images dessinées, T86)
+export async function phasesJeu({ p, g, wait, phase, poser = () => wait(450) }) {
   await phase('coup de poing', async () => { await g(() => window.__game.punch()); const fait = await g(() => !window.__game.punchReady()); await wait(900); return fait; });
   await phase('coup de pied', async () => { await g(() => window.__game.kick()); const fait = await g(() => !window.__game.kickReady()); await wait(1200); return fait; });
   await phase('émote', async () => { await g(() => window.__game.emote(0)); await wait(800); return await g(() => window.__game.emotes().length > 0); });
@@ -66,7 +69,7 @@ export async function phasesJeu({ p, g, wait, phase }) {
   await phase('effets et mobilier', async () => { await g(() => { const G = window.__game, w = G.walker, now = performance.now(); G.fx.puff(w.x + 1, w.y, now); for (let i = 0; i < 14; i++) G.fx.car(99, { x: w.x + 2 + i * 0.25, y: w.y, h: 0, vx: i ? 10 : 0, vy: i ? 7 : 0 }, 1 / 60, now); G.world.knockProp(0, 1, 0, now); const q = G.world.props[0]; G.setWalker({ x: q.x - 3, y: q.y, vx: 0, vy: 0, h: 0 }, 0); }); await wait(1500); });
   // tour de la place : grille de 30 m (niveaux de détail du décor réaffectés partout : réverbères, arbres, ramilles, personnes), regard alterné
   const grille = []; for (let y = -165; y <= 165; y += 30) for (let x = -100; x <= 100; x += 33) grille.push([x, y, (grille.length % 4) * 1.57]);
-  await phase(`tour de la place (${grille.length} points)`, async () => { for (const [x, y, h] of grille) { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [x, y, h]); await wait(450); } });
+  await phase(`tour de la place (${grille.length} points)`, async () => { for (const [x, y, h] of grille) { await p.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [x, y, h]); await poser(); } });
 }
 // compteurGPU(p, ctl) : snap() lit les compteurs ; phase(nom, f) fait le geste f et vérifie que rien de neuf n'est arrivé au GPU
 export function compteurGPU(p, ctl) {
