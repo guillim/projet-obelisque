@@ -28,6 +28,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
    *  sobre : apparaît en appui simple et attend avant un maintien à bras (joueurs : sortie de voiture, arrêts brefs) ; cle et heure : clé et
    *  horloge (s) du tirage, les mêmes sur tous les téléphones pour un joueur en ligne (absentes : rang de la personne et horloge des poses). */
   parle?: boolean; maintien?: number; sobre?: boolean; cle?: number; heure?: number;
+  /** Endroit de la boucle du maintien imposé (0..1, B197) : celui du corps de foule que la personne quitte ou rejoint ; absent : l'horloge de la pose. */
+  maintienT?: number;
   /** Plaquage au sol à deux (ACT_DUO_*, T28) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip ; aw : poids du geste (élan manqué), absent : 1. */
   ax?: number; ay?: number; ah?: number; aw?: number }
 

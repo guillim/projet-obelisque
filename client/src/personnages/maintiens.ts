@@ -59,6 +59,10 @@ export function creerMaintiens(n: number, mix: Melange, Q: THREE.Quaternion[]) {
     const sg = qa.dot(qb) < 0 ? -w : w; qa.set(qa.x + qb.x * sg, qa.y + qb.y * sg, qa.z + qb.z * sg, qa.w + qb.w * sg);
   };
   const phase = (i: number, t: number) => t * (0.85 + (i % 5) * 0.06) + i * 1.37;
+  // B197 : endroit imposé dans la boucle (Pose.maintienT, 0..1 ; −1 : l'horloge de la pose), pour le maintien d'arrivée (tb) et celui
+  // que l'on quitte (ta, figé au début du passage : la boucle d'où l'on vient ne saute pas si la boucle imposée change de durée)
+  const ta = new Float32Array(n).fill(-1), tb = new Float32Array(n).fill(-1);
+  const img = (cl: Clip, f: number, it: number) => f >= 0 ? f * cl.n : it / cl.dur * cl.n;
   return {
     /** Étape BASE : avance le passage de la personne et ajoute ses clips au mélange avec le poids w0 (part « debout »). */
     base(c: Ctx, w0: number, boucle: boolean) {
@@ -67,19 +71,21 @@ export function creerMaintiens(n: number, mix: Melange, Q: THREE.Quaternion[]) {
       else {
         still[i] = move > 0.02 || sol > 0 ? 0 : still[i] + dt;
         if (debout) {
-          if (u[i] >= 1) { const v = voulu(i, c, cle, tm); if (v !== vers[i]) { de[i] = vers[i]; vers[i] = relais(de[i], v, cle, tm); u[i] = 0; } }
+          if (u[i] >= 1) { const v = voulu(i, c, cle, tm); if (v !== vers[i]) { de[i] = vers[i]; ta[i] = tb[i]; vers[i] = relais(de[i], v, cle, tm); u[i] = 0; } }
           if (u[i] < 1) { const a = de[i], b = vers[i], d = a < 2 && b < 2 ? P_APPUI : a >= PARLE || b >= PARLE ? P_PARLE : P_BRAS; u[i] = Math.min(1, u[i] + dt / (DETOUR(a, b) ? d * P_DETOUR : d)); }
         } else if (w0 < 0.002 && ga[i] < 0.004) { de[i] = vers[i] = appui(cle, tm); u[i] = 1; }   // en marche, maintien lâché : le prochain arrêt repart de l'appui simple
       }
+      if (q.maintienT !== undefined) tb[i] = q.maintienT; else if (c.fresh) tb[i] = -1;
+      if (c.fresh) ta[i] = tb[i];
       part = boucle ? 0 : w0;
       // une boucle (danse) reprend les bras sur-le-champ, raccord.ts fond le passage : relâcher peu à peu un maintien sur un clip
       // qui bouge passait de l'autre côté de l'épaule d'une image à l'autre (main à 0,5 m, T114)
       if (boucle) ga[i] = 0;
       if (part < 0.002) return;
       poids(i); const it = phase(i, c.t), a = M[de[i]], b = M[vers[i]];
-      if (wa > 0) mix.add(a, it / a.dur * a.n, w0 * wa);
+      if (wa > 0) mix.add(a, img(a, ta[i], it), w0 * wa);
       if (wp > 0) mix.add(PASSE, it / PASSE.dur * PASSE.n, w0 * wp);
-      mix.add(b, it / b.dur * b.n, w0 * wb);
+      mix.add(b, img(b, tb[i], it), w0 * wb);
     },
     /** Étape BRAS : au premier pas les bras gardent le maintien un instant et le lâchent en LACHE s. Mêlés à la marche avec le reste du corps,
      *  ils retombaient en un dixième de seconde (et avant T73 les bras croisés tombaient en une image). */
@@ -90,8 +96,8 @@ export function creerMaintiens(n: number, mix: Melange, Q: THREE.Quaternion[]) {
       if (w < 0.004) return;
       poids(i); const it = phase(i, c.t), a = M[de[i]], b = M[vers[i]];
       for (const k of BRAS) {
-        qa.set(0, 0, 0, 0); os(b, it / b.dur * b.n, k, wb);
-        if (wa > 0) os(a, it / a.dur * a.n, k, wa);
+        qa.set(0, 0, 0, 0); os(b, img(b, tb[i], it), k, wb);
+        if (wa > 0) os(a, img(a, ta[i], it), k, wa);
         if (wp > 0) os(PASSE, it / PASSE.dur * PASSE.n, k, wp);
         Q[k].slerp(qa.normalize(), w);
       }
