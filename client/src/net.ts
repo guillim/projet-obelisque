@@ -115,10 +115,23 @@ function open(): void {
   sock.onerror = () => { /* suivi par onclose */ };
 }
 
+// Hôtes publics où un serveur de jeu répond. Vide tant qu'aucun n'est déployé (T9) : le déploiement y ajoute son nom d'hôte.
+export const HOTES_JEU: readonly string[] = [];
+/** Un serveur de jeu peut-il répondre à cette page (T131) ? Fichier local, machine ou réseau privé, ou hôte de la liste ; sinon SE CONNECTER reste grisé. */
+export function serveurPossible(protocole: string, hote: string, hotes: readonly string[] = HOTES_JEU): boolean {
+  if (protocole === 'file:') return true;
+  if (protocole !== 'http:' && protocole !== 'https:') return false;
+  if (hote === 'localhost' || hote === '[::1]' || hote.endsWith('.local') || hotes.includes(hote)) return true;
+  const ip = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(hote);
+  if (!ip) return false;
+  const a = +ip[1], b = +ip[2];
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
 // Connexion demandée par le joueur (SE CONNECTER). `failed` est appelé une fois, de façon asynchrone, si aucun serveur ne répond.
 export function connect(getHello: () => object, failed?: () => void): void {
   disconnect(); stopped = false; everConnected = false; attempts = 0; hello = getHello; onFail = failed ?? null;
-  if (!location.protocol.startsWith('http')) { setTimeout(fail, 0); return; }
+  if (!location.protocol.startsWith('http') || !serveurPossible(location.protocol, location.hostname)) { setTimeout(fail, 0); return; }
   open();
 }
 // Abandon (solo après un échec, retour à l'accueil) : la connexion en cours est fermée et plus aucun essai n'est fait.
