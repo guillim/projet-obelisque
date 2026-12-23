@@ -1,3 +1,5 @@
+import { staticGap } from '@shared/world';
+import { turnX, turnY } from '@shared/world';
 // T56a : escalade (shared/escalade.ts). Chaque refus a son témoin : le même geste réussit sans ce qui l'empêche.
 import { describe, expect, it } from 'vitest';
 import { AUCUN, appui, APPUI, DESCENDRE, formesPres, GRIMPER, libreAuSol, makeGrimpe, PROFILS, stepEscalade, type Entour, type Grimpe } from '../../shared/escalade';
@@ -11,8 +13,7 @@ import { BAL_REACH_Z } from '../../shared/balloon';
 
 const DT = 1 / 60;
 // Enfoncé de plus de 8 cm dans un objet fixe (la marche seule en laisse jusqu'à 5 entre deux objets trop serrés)
-const enfonce = (x: number, y: number) => STATICS.find(o => (o.kind === 'circle' ? det.hypot(x - o.x, y - o.y) - o.r
-  : det.hypot(x - Math.max(o.x - o.hw, Math.min(x, o.x + o.hw)), y - Math.max(o.y - o.hh, Math.min(y, o.y + o.hh)))) < WALKER_R - 0.08)?.tag;
+const enfonce = (x: number, y: number) => STATICS.find(o => staticGap(o, x, y) < WALKER_R - 0.08)?.tag;
 const vide = (o: Partial<Entour> = {}): Entour => ({ voitures: [], cars: [], props: [], gens: [], ...o });
 interface Essai { g: Grimpe; p: Ped; e: Entour; gestes: number[]; zMax: number }
 function essai(x: number, y: number, h: number, e = vide()): Essai { return { g: makeGrimpe(), p: makeBody(makeWalker(x, y, h)), e, gestes: [], zMax: 0 }; }
@@ -190,10 +191,12 @@ describe('balayage de toute la carte', () => {
       const rx = o.kind === 'circle' ? o.r : o.hw, ry = o.kind === 'circle' ? o.r : o.hh;
       for (let k = 0; k < 8; k++) {
         const c = det.cos(k * Math.PI / 4), s = det.sin(k * Math.PI / 4);
-        const x = o.x + c * (rx + 1.2), y = o.y + s * (ry + 1.2), e = vide({ props });
+        // un pavillon est tourné : on l'aborde face à face, dans son repère
+        const t = o.kind === 'box' && o.ca !== undefined ? o : null, u = c * (rx + 1.2), v = s * (ry + 1.2), dc = t ? turnX(t, c, s) : c, ds = t ? turnY(t, c, s) : s;
+        const x = o.x + (t ? turnX(t, u, v) : u), y = o.y + (t ? turnY(t, u, v) : v), e = vide({ props });
         if (!libreAuSol(x, y, e)) continue;
         const a = essai(x, y, 0, e);
-        marche(a, -c, -s, 2.5, i => {
+        marche(a, -dc, -ds, 2.5, i => {
           const p = a.p.st;
           if (Math.abs(p.x) > WORLD.halfW - WALKER_R + 1e-6 || Math.abs(p.y) > WORLD.halfH - WALKER_R + 1e-6) fautes.push(`${o.tag} ${k} hors carte`);
           if (a.g.mv !== AUCUN) return;

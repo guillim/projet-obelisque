@@ -3817,3 +3817,21 @@ Coup d'œil (émulation, puce graphique du Mac, page servie en http, corps du pa
 ### T60 — sans la nuit (23 déc., branche `t60-sans-nuit`)
 
 Décision du propriétaire : « remove it since it's a side quest ». Le banc n'a plus que quatre vues (yeux, oblique, îlot, concert, environ 25 s après l'attente) ; bascule jour et nuit, construction de la nuit et attente retirées ; hors de la place de jour il refuse (« PAS DISPONIBLE ICI »). Attentes de finesse et de paquets inchangées.
+## T117 : formes solides et débris (B33, B34, B141), 23 déc.
+
+- Vérifié avant de coder : les trois lignes étaient encore vraies (boîte droite de 3,5 m ; `driftFlight` ne lisait que `SOLIDS` ; repos d'un débris testé, pas son trajet).
+- `StaticShape` : boîte avec `ca`, `sa` facultatifs. `walker.ts` exporte `crosses(sh, x0, y0, x1, y1)` (sans allocation), dont se sert `sightBlocked`.
+- Empreintes de `comportements.test.ts` relevées de nouveau : graine 0 (3 dernières sur 7) et graine 2 (2 dernières). Sans la rotation les 4 tests passent ; sans le vol bas elles changent encore : la cause est la rotation.
+- `balloon.test.ts` : la mesure d'empiètement lit maintenant le repère de la boîte (elle supposait des boîtes droites).
+- Tests nouveaux : `solides.test.ts` (12), `vol-bas.test.ts` (2). En retirant la rotation 4 échouent, le vol bas 3 (plus 1 pour les personnes entre piétons), le contrôle du trajet des débris 3.
+- Page : 2 876 146 octets (origin/main) -> 2 880 078 (+3 932). Appels de dessin et triangles : aucun maillage ajouté, non mesurés.
+- Une sonde navigateur (puce du Mac) : un choc de niveau 3 lance 200 éclats et 6 pièces, aucune erreur de page. Aucun test de rendu. Coût au choc du contrôle des trajets : non mesuré.
+- PR #15 (escalade) : `deStatic` de `shared/escalade.ts` construit les boîtes sans angle ; à la fusion, y passer `ca`, `sa` (sa `forme` a déjà `c`, `s`), et son test de place libre lit `hw`, `hh` droits.
+
+### T117, corrections après relecture (23 déc.)
+
+- Escalade (PR #15) fusionnée : `deStatic` passe `ca`, `sa`, `libreAuSol` lit le repère de la boîte, `sepVolBas` est dans le `vol` de `jeu/pas.ts`. Test : aux pavillons tournés, ni geste d'escalade ni entrée dans l'emprise. Le balayage de `escalade.test.ts` aborde chaque pavillon face à face. Empreintes de la longue simulation de `grimpe.test.ts` relevées (avec l'emprise droite, les anciennes passent).
+- Voiture coincée au coin nord-ouest (reproduite : recul 0,01 m) : `deloge` (`shared/car.ts`). Balayage de 1 660 entrées à 12 m/s puis recul : aucune bloquée ; sans `deloge`, le test échoue. Le test accepte, derrière un candélabre, au moins 1 m de recul puis un départ en avant.
+- Débris : décor relevé une fois par jet, un seul cercle réutilisé pour les corps, rejet par la distance. Sous Node sur ce Mac, 206 débris et 80 corps : 2,2 et 4,2 ms en médiane, 3,6 et 4,2 ms au premier jet (avant : 14 à 24 ms, premier 47 à 52 ms), à deux endroits.
+- Couchés ou en l'air : ignorés partout en vol bas ; les autres joueurs à pied arrêtent les débris.
+- `sim.test.ts` : la marge des potelets passe de r + 0,2 à r + 0,1 m (une borne est à 0,25 m d'un coin tourné). Les autres tests qui lisaient des boîtes droites passent par `staticGap`.

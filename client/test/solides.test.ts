@@ -1,0 +1,210 @@
+// T117 : boîtes tournées des pavillons (B33), vol bas au ballon contre voitures et personnes (B34), débris (B141).
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { BAL_BODY, BAL_PUSH, driftFlight, FLY_DOWN, makeFlight } from '@shared/balloon';
+import { addAmbient } from '@shared/ambiance';
+import { makeCrowd } from '@shared/concert';
+import { COINS, spawnPoint } from '@shared/proto';
+import { makeCar, type CarState, DEFAULT_CAR, stepCar, rayonV, ecartV } from '@shared/car';
+import { duoClearance } from '@shared/duo';
+import { makeBody, stepPeds } from '@shared/peds';
+import { AUCUN, libreAuSol, makeGrimpe, stepEscalade as stepGrimpe, type Entour } from '@shared/escalade';
+import { collideStatics, makeWalker, sightBlocked, stepWalker, WALKER_R } from '@shared/walker';
+import { BALLOON_SPOTS, boxU, boxV, makeProps, PARKED, staticGap, STATICS, turnX, turnY, type BoxShape } from '@shared/world';
+import { buildDebris } from '../src/debris';
+
+const pavs = STATICS.filter(s => s.tag === 'pavilion') as BoxShape[];
+/** Point donné dans le repère du maillage d'un pavillon (tourné vers l'obélisque, demi-côté 3,5 m), ramené au monde. */
+const maille = (p: BoxShape, u: number, v: number): [number, number] => { const h = Math.atan2(-p.y, -p.x); return [p.x + u * Math.cos(h) - v * Math.sin(h), p.y + u * Math.sin(h) + v * Math.cos(h)]; };
+/** Distance d'un point au carré du maillage, mesurée sans le code du jeu (0 : dedans). */
+const jeu = (p: BoxShape, x: number, y: number) => { const h = Math.atan2(-p.y, -p.x), u = (x - p.x) * Math.cos(h) + (y - p.y) * Math.sin(h), v = (y - p.y) * Math.cos(h) - (x - p.x) * Math.sin(h); return Math.hypot(Math.max(0, Math.abs(u) - 3.5), Math.max(0, Math.abs(v) - 3.5)); };
+const COINS_M: [number, number][] = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+const marche = { speed: 4, accel: 20 };
+
+describe('B33 : l’emprise des pavillons suit leur maillage tourné', () => {
+  it('huit boîtes tournées ; un piéton qui vise un coin est arrêté au coin, sans rester coincé', () => {
+    expect(pavs.length).toBe(8);
+    for (const p of pavs) for (const [a, b] of COINS_M) {
+      const [x, y] = maille(p, a * 6.5, b * 6.5), w = makeWalker(x, y, 0);
+      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy);
+      let pire = Infinity;
+      for (let n = 0; n < 240; n++) { stepWalker(w, dx / d, dy / d, marche, [], 1 / 60); pire = Math.min(pire, jeu(p, w.x, w.y)); }
+      expect(pire).toBeGreaterThan(WALKER_R - 0.02);
+      const bx = w.x, by = w.y;
+      for (let n = 0; n < 60; n++) stepWalker(w, -dx / d, -dy / d, marche, [], 1 / 60);
+      expect(Math.hypot(w.x - bx, w.y - by)).toBeGreaterThan(2);
+    }
+  });
+  it('l’ancien coin droit, hors du maillage, est libre ; la vue est coupée au coin tourné', () => {
+    for (const p of pavs) {
+      for (const [a, b] of COINS_M) {
+        const x = p.x + a * 3.4, y = p.y + b * 3.4;
+        if (jeu(p, x, y) < 0.6) continue;
+        const w = makeWalker(x, y, 0); collideStatics(w);
+        expect([w.x, w.y]).toEqual([x, y]);
+      }
+      // segment qui rase le coin du maillage, 0,3 m en dedans
+      const [x0, y0] = maille(p, 5, 1.4), [x1, y1] = maille(p, 1.4, 5);
+      expect(sightBlocked(x0, y0, x1, y1)).toBe(true);
+      expect(duoClearance(...maille(p, 3.3, 3.3), 1, 0, ...maille(p, 3.3, 3.3), { a0: 0, a1x: 0.1, a1z: 0, b: 0.2 } as never, [], [])).toBeLessThan(0);
+    }
+  });
+  it('une voiture lancée sur un coin n’entre pas dans le maillage', () => {
+    for (const p of pavs) for (const [a, b] of COINS_M) {
+      const [x, y] = maille(p, a * 8, b * 8), [cx, cy] = maille(p, a * 3, b * 3), h = Math.atan2(cy - y, cx - x), s = makeCar(x, y, h);
+      s.vx = Math.cos(h) * 8; s.vy = Math.sin(h) * 8;
+      let pire = Infinity;
+      for (let n = 0; n < 90; n++) {
+        stepCar(s, { steer: 0, throttle: 0.5, brake: 0, handbrake: false }, DEFAULT_CAR, 1 / 60);
+        for (const o of [-ecartV(s), ecartV(s)]) pire = Math.min(pire, jeu(p, s.x + Math.cos(s.h) * o, s.y + Math.sin(s.h) * o) - rayonV(s));
+      }
+      expect(pire).toBeGreaterThan(-0.15);
+    }
+  });
+  it('au ballon, plus bas que le toit, le coin tourné repousse sans saut', () => {
+    for (const p of pavs) {
+      const [x, y] = maille(p, 3.3, 3.3), s = makeWalker(x, y, 0), f = { ...makeFlight(), ph: FLY_DOWN, alt: 3 };
+      for (let n = 0; n < 60; n++) { const px = s.x, py = s.y; driftFlight(f, s, 0, 0, 1 / 60); expect(Math.hypot(s.x - px, s.y - py)).toBeLessThanOrEqual(BAL_PUSH + 0.03); }
+      expect(jeu(p, s.x, s.y)).toBeGreaterThan(WALKER_R - 0.02);
+    }
+  });
+  it('rien n’est posé dans un coin tourné : mobilier, voitures garées, pièces, départs, ballons, foule d’ambiance', () => {
+    const points: [number, number, number][] = [
+      ...makeProps().map((q): [number, number, number] => [q.x, q.y, q.r]),
+      ...STATICS.filter(s => s.tag !== 'pavilion').map((s): [number, number, number] => [s.x, s.y, s.kind === 'circle' ? s.r : 0]),
+      ...COINS.map(([x, y]): [number, number, number] => [x, y, 0.5]),
+      ...BALLOON_SPOTS.map(([x, y]): [number, number, number] => [x, y, 0.5]),
+      ...Array.from({ length: 18 }, (_, i): [number, number, number] => [...spawnPoint(i).slice(0, 2) as [number, number], 1]),
+      ...PARKED.map((c): [number, number, number] => [c.x, c.y, 2]),
+    ];
+    expect(points.filter(([x, y, r]) => pavs.some(p => jeu(p, x, y) < r)).length).toBe(0);
+    const foule = addAmbient(makeCrowd(), makeProps());
+    for (let i = foule.n0; i < foule.n; i++) for (const p of pavs) expect(jeu(p, foule.hx[i], foule.hy[i])).toBeGreaterThan(0.3);
+  });
+  it('aux coins qui touchent une balustrade, on ne traverse rien et l’on repart', () => {
+    for (const p of pavs) for (let k = 0; k < 16; k++) {
+      const a = k / 16 * 6.2832, x = p.x + 7.5 * Math.cos(a), y = p.y + 7.5 * Math.sin(a), w = makeWalker(x, y, 0);
+      collideStatics(w);
+      let pire = Infinity;
+      const va = (dx: number, dy: number) => { for (let n = 0; n < 120; n++) { stepWalker(w, dx, dy, marche, [], 1 / 60); pire = Math.min(pire, ...STATICS.filter(q => Math.abs(q.x - w.x) < 30 && Math.abs(q.y - w.y) < 30).map(q => staticGap(q, w.x, w.y))); } };
+      va(-Math.cos(a), -Math.sin(a));
+      const bx = w.x, by = w.y;
+      va(Math.cos(a), Math.sin(a));
+      expect(pire).toBeGreaterThan(WALKER_R - 0.2);
+      expect(Math.hypot(w.x - bx, w.y - by)).toBeGreaterThan(0.5);
+    }
+  });
+  it('une voiture qui s’engage près d’un pavillon en ressort toujours en marche arrière', () => {
+    const plein = (gaz: number, frein: number) => ({ steer: 0, throttle: gaz, brake: frein, handbrake: false }), coinces: string[] = [];
+    let essais = 0;
+    const essai = (p: BoxShape, a: number, cote: number, v: number) => {
+      const x = p.x + 14 * Math.cos(a), y = p.y + 14 * Math.sin(a), h = Math.atan2(p.y + Math.cos(a) * cote - y, p.x - Math.sin(a) * cote - x), s = makeCar(x, y, h);
+      // départs libres seulement
+      stepCar(s, { steer: 0, throttle: 0, brake: 0, handbrake: true }, DEFAULT_CAR, 1 / 60);
+      if (Math.hypot(s.x - x, s.y - y) > 0.01) return;
+      essais++;
+      s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v;
+      for (let n = 0; n < 240; n++) stepCar(s, plein(1, 0), DEFAULT_CAR, 1 / 60);
+      const bx = s.x, by = s.y;
+      let loin = 0;
+      for (let n = 0; n < 240 && loin < 3; n++) { stepCar(s, plein(0, 1), DEFAULT_CAR, 1 / 60); loin = Math.max(loin, Math.hypot(s.x - bx, s.y - by)); }
+      // arrêtée plus tôt par un candélabre derrière elle : elle a reculé d'au moins un mètre, et repart en avant
+      if (loin >= 1 && loin < 3) {
+        const ax = s.x, ay = s.y;
+        for (let n = 0; n < 480 && loin < 3; n++) { stepCar(s, plein(n < 60 ? 0 : 1, 0), DEFAULT_CAR, 1 / 60); loin = Math.max(loin, Math.hypot(s.x - ax, s.y - ay)); }
+      }
+      if (loin < 3) coinces.push(`${p.x.toFixed(0)},${p.y.toFixed(0)} a${a.toFixed(2)} côté ${cote} à ${v} m/s : ${bx.toFixed(1)},${by.toFixed(1)}`);
+    };
+    for (const p of pavs) for (let k = 0; k < 24; k++) for (const cote of [-3, 0, 3]) essai(p, k / 24 * 2 * Math.PI, cote, 12);
+    // l'encoignure du pavillon nord-ouest, entre la balustrade et le candélabre
+    const no = pavs.find(p => Math.hypot(p.x + 67, p.y - 121) < 2)!;
+    for (const v of [4, 12, 25]) essai(no, 11 / 48 * 2 * Math.PI, -3, v);
+    expect(essais).toBeGreaterThan(500);
+    expect(coinces).toEqual([]);
+  }, 120_000);
+  it('escalade : un pavillon tourné ne se grimpe pas, on s’arrête à sa face ; la place libre suit le coin tourné', () => {
+    const vide: Entour = { voitures: [], cars: [], props: [], gens: [] };
+    for (const p of pavs) {
+      expect(libreAuSol(...maille(p, 3.3, 3.3), vide)).toBe(false);
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const [x, y] = maille(p, a * 4.8, b * 4.8);
+        if (!libreAuSol(x, y, vide)) continue;
+        const h = Math.atan2(p.y - y, p.x - x), corps = makeBody(makeWalker(x, y, h)), g = makeGrimpe();
+        for (let n = 0; n < 90; n++) {
+          if (stepGrimpe(g, corps, Math.cos(h), Math.sin(h), marche, vide, false, 1 / 60)) break;
+          stepWalker(corps.st, Math.cos(h), Math.sin(h), marche, [], 1 / 60);
+        }
+        expect(g.mv).toBe(AUCUN);
+        expect(jeu(p, corps.st.x, corps.st.y)).toBeGreaterThan(WALKER_R - 0.02);
+      }
+    }
+  });
+  it('les repères de boîte sont l’inverse l’un de l’autre', () => {
+    for (const p of pavs) { const u = boxU(p, p.x + 1, p.y + 2), v = boxV(p, p.x + 1, p.y + 2); expect(turnX(p, u, v)).toBeCloseTo(1, 9); expect(turnY(p, u, v)).toBeCloseTo(2, 9); }
+  });
+});
+
+// Terrain libre de la place
+const X = 40, Y = 40;
+const flanc = (s: CarState, x: number, y: number) => { const t = Math.max(-ecartV(s), Math.min(ecartV(s), x - s.x)); return Math.hypot(x - s.x - t, y - s.y) - (rayonV(s) - 0.05 + WALKER_R); };
+
+describe('B34 : au ballon, sous 1,2 m, ni voiture ni personne ne se traverse', () => {
+  const vole = (cars: CarState[], autres: [number, number][], x: number, y: number) => {
+    const p = makeBody(makeWalker(x, y, 0)); p.fly.ph = FLY_DOWN; p.fly.alt = 2.5;
+    p.zone = 0;
+    const q = autres.map(([a, b]) => { const o = makeBody(makeWalker(a, b, 0)); o.wait = 1e9; return o; });
+    const tous = [p, ...q];
+    let saut = 0;
+    for (let n = 0; n < 4 * 60 && p.fly.ph !== 0; n++) {
+      const px = p.st.x, py = p.st.y;
+      // l'autre reste immobile : on ne fait avancer que le corps en vol
+      q.forEach((o, i) => { o.st.x = autres[i][0]; o.st.y = autres[i][1]; });
+      stepPeds(tous, [], 1 / 60, undefined, undefined, undefined, cars);
+      saut = Math.max(saut, Math.hypot(p.st.x - px, p.st.y - py));
+    }
+    return { p, saut };
+  };
+  it('au-dessus d’une voiture : il glisse à côté avant de se poser, sans saut', () => {
+    // au flanc, pile au milieu, et près d'un bout
+    for (const [dx, dy] of [[0, 0.4], [0, 0], [1.3, 0]]) {
+      const s = makeCar(X, Y, 0), { p, saut } = vole([s], [], X + dx, Y + dy);
+      expect(p.fly.ph).toBe(0);
+      expect(flanc(s, p.st.x, p.st.y)).toBeGreaterThan(-0.05);
+      expect(saut).toBeLessThan(0.12);
+    }
+  });
+  it('au-dessus d’une personne : il se pose à côté, sans saut', () => {
+    // témoin : seul, il se pose en ce point ; la personne est mise juste là
+    const seul = vole([], [], X, Y).p.st, x = seul.x + 0.1, y = seul.y;
+    const { p, saut } = vole([], [[x, y]], X, Y);
+    expect(Math.hypot(p.st.x - x, p.st.y - y)).toBeGreaterThan(BAL_BODY - 0.05);
+    expect(saut).toBeLessThan(0.12);
+  });
+});
+
+describe('B141 : les débris ne passent ni les murs minces, ni les voitures, ni les personnes', () => {
+  const mur = STATICS.find(s => s.tag === 'balustrade' && s.kind === 'box' && s.hw < s.hh && s.hh > 6) as BoxShape;
+  const jets = (x: number, y: number, nx: number, corps?: [number, number, number]) => {
+    let g = 7;
+    const hasard = vi.spyOn(Math, 'random').mockImplementation(() => (g = (g * 16807) % 2147483647) / 2147483647);
+    const d = buildDebris(new THREE.Scene());
+    if (corps) d.obstacles(ajoute => ajoute(...corps));
+    for (let k = 0; k < 2; k++) d.jet(x, y, nx, 0, nx * 12, 0, 30, 3, [0xff0000, 0x00ff00], 1000 + k);
+    hasard.mockRestore();
+    return d.stats(1001).repos;
+  };
+  it('jet de près contre une balustrade : tous les débris restent de ce côté', () => {
+    const r = jets(mur.x - mur.hw - 0.8, mur.y, 1);
+    expect(r.length).toBeGreaterThan(150);
+    expect(r.filter(([x, y]) => x > mur.x - mur.hw && Math.abs(y - mur.y) < mur.hh).length).toBe(0);
+  });
+  it('point de choc pris dans le mur : les débris ressortent du côté le plus proche', () => {
+    const r = jets(mur.x - mur.hw + 0.1, mur.y, 1);
+    expect(r.filter(([x, y]) => x > mur.x - mur.hw && Math.abs(y - mur.y) < mur.hh).length).toBe(0);
+  });
+  it('une personne ou une voiture à 1,5 m : rien derrière elle ; témoin sans elle : des débris y vont', () => {
+    const derriere = (r: [number, number, number][]) => r.filter(([x, y]) => Math.hypot(x - X, y - Y) > 2.8 && Math.abs(Math.atan2(y - Y, x - X) - Math.PI / 4) < 0.1).length;
+    expect(derriere(jets(X, Y, 1))).toBeGreaterThan(3);
+    expect(derriere(jets(X, Y, 1, [X + 1.2, Y + 1.2, 0.7]))).toBe(0);
+  });
+});

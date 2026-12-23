@@ -24,7 +24,7 @@
 // voiture, une prise au sol, un ballon ou un câlin interrompt : le corps sort de tout obstacle et retombe (p.z).
 import * as det from './maths';
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
-import { PARKED, PARKED_R, PK, propNearest, pushFromProps, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type StaticShape } from './world';
+import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type StaticShape } from './world';
 import { MIC, SINGER, STAGE } from './concert';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
 import { stepLunge } from './actor';
@@ -84,8 +84,12 @@ export interface Forme {
 }
 const forme = (x: number, y: number, hw: number, hh: number, r: number, top: number, cl: Classe, h = 0, voit = -1): Forme =>
   ({ x, y, c: h ? det.cos(h) : 1, s: h ? det.sin(h) : 0, hw, hh, r, top, cl, voit, ou: 0, pw: hw, ph: hh, rb: 0 });
-const deStatic = (o: StaticShape, top: number, cl: Classe): Forme =>
-  o.kind === 'circle' ? forme(o.x, o.y, o.r, o.r, o.r, top, cl) : forme(o.x, o.y, o.hw, o.hh, 0, top, cl);
+const deStatic = (o: StaticShape, top: number, cl: Classe): Forme => {
+  if (o.kind === 'circle') return forme(o.x, o.y, o.r, o.r, o.r, top, cl);
+  const f = forme(o.x, o.y, o.hw, o.hh, 0, top, cl);
+  if (o.ca !== undefined) { f.c = o.ca; f.s = o.sa!; }
+  return f;
+};
 
 export interface Grimpe {
   mv: number; t: number; dur: number; h: number; ex: number; ey: number; dx: number; dy: number;
@@ -216,8 +220,9 @@ export function libreAuSol(x: number, y: number, e: Entour): boolean {
   if (!dansLeMonde(x, y)) return false;
   const M = WALKER_R - 0.01;
   for (const o of STATICS) {
-    if (o.kind === 'circle' ? (x - o.x) ** 2 + (y - o.y) ** 2 < (o.r + M) ** 2 : Math.abs(x - o.x) < o.hw + M && Math.abs(y - o.y) < o.hh + M
-      && (x - Math.max(o.x - o.hw, Math.min(x, o.x + o.hw))) ** 2 + (y - Math.max(o.y - o.hh, Math.min(y, o.y + o.hh))) ** 2 < M * M) return false;
+    // rejet rapide par l'encombrement, puis distance à l'objet (boîte droite ou tournée)
+    if (Math.abs(x - o.x) >= (o.kind === 'circle' ? o.r : halfX(o)) + M || Math.abs(y - o.y) >= (o.kind === 'circle' ? o.r : halfY(o)) + M) continue;
+    if (staticGap(o, x, y) < M) return false;
   }
   for (const k of e.cars) {
     if (Math.abs(x - k.x) > 5 || Math.abs(y - k.y) > 5) continue;

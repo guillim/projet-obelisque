@@ -11,7 +11,8 @@
 import * as det from './maths';
 import type { WalkerState } from './walker';
 import { WALKER_R } from './walker';
-import { BALLOON_SPOTS, SOLIDS, WORLD, type SolidShape } from './world';
+import { boxU, boxV, BALLOON_SPOTS, SOLIDS, turnX, turnY, WORLD, type SolidShape } from './world';
+import { ecartV, rayonV, type CarState } from './car';
 
 export { BALLOON_SPOTS };
 export const BAL_REACH = 1.5;          // m : distance au poteau pour l'attraper
@@ -27,6 +28,7 @@ export const BAL_EDGE = 12;            // m : bande des bords de la carte où la
 export const BAL_CLEAR = 3;            // m : à moins de cette hauteur au-dessus d'un objet, on glisse hors de son aplomb
 export const BAL_SLIDE = 1.6;          // m/s : vitesse de cette glissade
 export const BAL_VOID_SLIDE = 3.2;     // m/s : glissade au-dessus d'un vide (tranchée du tunnel, T16 D-6) : plus forte que la dérive (1,5 m/s), on n'y plane pas
+export const BAL_BODY = 0.8;           // m : écart gardé entre un corps en vol bas et une personne
 export const BAL_PUSH = 0.15;          // m : poussée maximale par pas contre le flanc d'un objet (jamais de saut)
 
 export const FLY_NONE = 0, FLY_RISE = 1, FLY_HOLD = 2, FLY_DOWN = 3;
@@ -49,14 +51,15 @@ function gapTo(sh: SolidShape, x: number, y: number): typeof gap {
     const dx = x - sh.x, dy = y - sh.y, d = det.hypot(dx, dy) || 1e-6;
     gap.d = d - sh.r - WALKER_R; gap.nx = dx / d; gap.ny = dy / d; return gap;
   }
-  const cx = Math.max(sh.x - sh.hw, Math.min(x, sh.x + sh.hw)), cy = Math.max(sh.y - sh.hh, Math.min(y, sh.y + sh.hh));
-  if (cx === x && cy === y) {                     // centre dans la boîte : sortie par le côté le plus proche
-    const ex = sh.hw - Math.abs(x - sh.x), ey = sh.hh - Math.abs(y - sh.y);
-    if (ex < ey) { gap.d = -ex - WALKER_R; gap.nx = Math.sign(x - sh.x) || 1; gap.ny = 0; } else { gap.d = -ey - WALKER_R; gap.nx = 0; gap.ny = Math.sign(y - sh.y) || 1; }
+  const u = boxU(sh, x, y), v = boxV(sh, x, y);
+  const du = u - Math.max(-sh.hw, Math.min(u, sh.hw)), dv = v - Math.max(-sh.hh, Math.min(v, sh.hh));
+  if (du === 0 && dv === 0) {                     // centre dans la boîte : sortie par le côté le plus proche
+    const ex = sh.hw - Math.abs(u), ey = sh.hh - Math.abs(v), su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
+    if (ex < ey) { gap.d = -ex - WALKER_R; gap.nx = turnX(sh, su, 0); gap.ny = turnY(sh, su, 0); } else { gap.d = -ey - WALKER_R; gap.nx = turnX(sh, 0, sv); gap.ny = turnY(sh, 0, sv); }
     return gap;
   }
-  const dx = x - cx, dy = y - cy, d = det.hypot(dx, dy) || 1e-6;
-  gap.d = d - WALKER_R; gap.nx = dx / d; gap.ny = dy / d; return gap;
+  const d = det.hypot(du, dv) || 1e-6;
+  gap.d = d - WALKER_R; gap.nx = turnX(sh, du / d, dv / d); gap.ny = turnY(sh, du / d, dv / d); return gap;
 }
 // Plancher sous un corps en vol à la hauteur alt : sommet le plus haut des objets qu'il survole (0 : le sol)
 export function flightFloor(x: number, y: number, alt: number): number {
@@ -83,6 +86,27 @@ export function stepAlt(f: Flight, dt: number, floor = 0): boolean {
   return false;
 }
 
+// Sous BAL_REACH_Z, un corps au ballon ne traverse ni voiture ni personne : il glisse à côté, à BAL_SLIDE (ou à la vitesse de la
+// voiture qui le pousse), jamais de plus de BAL_PUSH par pas, donc sans saut.
+function glisse(s: WalkerState, cx: number, cy: number, reach: number, v: number, nx: number, ny: number, dt: number): void {
+  let dx = s.x - cx, dy = s.y - cy; const d = det.hypot(dx, dy);
+  if (d >= reach) return;
+  if (d > 1e-3) { dx /= d; dy /= d; } else { dx = nx; dy = ny; }
+  const k = Math.min(reach - d, BAL_PUSH, Math.max(BAL_SLIDE, v) * dt);
+  s.x += dx * k; s.y += dy * k;
+  const vn = s.vx * dx + s.vy * dy; if (vn < 0) { s.vx -= vn * dx; s.vy -= vn * dy; }
+}
+/** Voitures : chacune est prise comme un segment épaissi (sortie par le flanc, sans rester coincé entre deux cercles). */
+export function lowCars(s: WalkerState, cars: readonly CarState[], dt: number): void {
+  for (let i = 0; i < cars.length; i++) {
+    const k = cars[i], e = ecartV(k), reach = rayonV(k) - 0.05 + WALKER_R;
+    if (Math.abs(s.x - k.x) > e + reach || Math.abs(s.y - k.y) > e + reach) continue;
+    const c = det.cos(k.h), n = det.sin(k.h), t = Math.max(-e, Math.min(e, (s.x - k.x) * c + (s.y - k.y) * n));
+    glisse(s, k.x + c * t, k.y + n * t, reach, det.hypot(k.vx, k.vy), -n, c, dt);
+  }
+}
+/** Une personne debout en (x, y), à pied. */
+export function lowBody(s: WalkerState, x: number, y: number, dt: number): void { glisse(s, x, y, BAL_BODY, 0, 1, 0, dt); }
 // Dérive horizontale en vol, (mx, my) : direction voulue (norme ≤ 1). Bords doux ; le décor plus haut que soi arrête,
 // celui que l'on survole de près fait glisser hors de son aplomb (voir l'en-tête).
 export function driftFlight(f: Flight, s: WalkerState, mx: number, my: number, dt: number): void {
