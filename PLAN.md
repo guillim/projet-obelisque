@@ -174,3 +174,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B315 | T126, rest of B143: the wreck fire does not tint nearby people or the ground beyond the existing glow particles; the paint glow is absent on the race car and the motorbike; smoke and fire particles are still not sorted by depth. |
 | B294 | T117: the baked contact shade, weeds and ground shadow of the pavilions are still axis-aligned while mesh and footprint are turned (`decor/sol-texture.ts`) |
 | B295 | T117 (from B34): the balloon string stays vertical; a slight lean against the drift, judged by eye (`balloons.ts`) |
+| B360 | The way home of a stuck pedestrian ignores the roadway: calm time on the carriageway 202 to 342 pedestrian-seconds over 10 seeds (review of T145) |

@@ -6,10 +6,11 @@ import { makeProps, STATICS, staticGap, WORLD, type StaticShape } from '@shared/
 const DT = 1 / 60;
 const VEHICULES: [string, CarConfig, boolean][] = [['voiture', DEFAULT_CAR, false], ['monoplace', F1_CAR, false], ['moto', MOTO_CAR, true]];
 
-/** Enfoncement (m) des cercles avant, arrière et milieu de la voiture dans un objet, posée en (x, y, h). */
+const mince = (s: StaticShape) => (s.kind === 'circle' ? s.r : Math.min(s.hw, s.hh)) <= 0.35;
+/** Enfoncement (m) des cercles avant, arrière et milieu (objets fins) de la voiture dans un objet, posée en (x, y, h). */
 function dedans(s: CarState, x: number, y: number, h: number, sh: StaticShape): number {
   let m = -9;
-  for (const o of [ecartV(s), -ecartV(s), 0]) if (o !== 0 || sh.kind === 'circle') m = Math.max(m, rayonV(s) - staticGap(sh, x + Math.cos(h) * o, y + Math.sin(h) * o));
+  for (const o of [ecartV(s), -ecartV(s), 0]) if (o !== 0 || mince(sh)) m = Math.max(m, rayonV(s) - staticGap(sh, x + Math.cos(h) * o, y + Math.sin(h) * o));
   return m;
 }
 
@@ -35,7 +36,6 @@ function passe(cfg: CarConfig, fin: boolean, sh: StaticShape, h: number, e: numb
   return { max, choc, devie, essai: true };
 }
 
-const mince = (s: StaticShape) => (s.kind === 'circle' ? s.r : Math.min(s.hw, s.hh)) <= 0.35;
 /** Un exemplaire de chaque famille d'objets fins (les cabines mises à part : elles se touchent). */
 const FINS = [...new Map(STATICS.filter(mince).map(s => [s.tag, s])).values()];
 
@@ -80,6 +80,25 @@ describe('frôlements et mobilier', () => {
       const s = makeCar(sh.x - 3, sh.y, Math.PI / 2, fin); s.vx = 12;
       for (let k = 0; k < 60; k++) { stepCar(s, IDLE_INPUT, cfg, DT); expect(s.x).toBeLessThan(sh.x); }
     }
+  });
+  it('en travers, aux trois vitesses, droite ou de biais : blocs de pierre, muret du camion, bout de balustrade', () => {
+    const cas = [...STATICS.filter(s => s.tag === 'bloc'), STATICS.find(s => s.tag === 'truck' && s.kind === 'box' && s.hw === 0.2)!,
+      STATICS.find(s => s.tag === 'balpost')!];
+    const restes: string[] = []; let essais = 0;
+    for (const sh of cas) for (const [nom, cfg0, fin] of VEHICULES) for (const v of [12, 25, cfg0.maxSpeed]) for (const e of [0, 0.05]) for (const biais of [0, 0.2]) for (const sens of [-1, 1]) {
+      // sans adhérence ni frottement : la voiture glisse de travers jusqu'à l'objet
+      const cfg = { ...cfg0, grip: 0, gripHandbrake: 0, slideGrip: 0, drag: 0, rolling: 0, handbrakeDrag: 0 };
+      const demi = sh.kind === 'circle' ? sh.r : sh.hh, s = makeCar(sh.x + e, sh.y - sens * (demi + 4), biais, fin); s.vy = sens * v;
+      // départ dans un voisin : essai sans objet
+      if (STATICS.some(q => staticGap(q, s.x, s.y) < ecartV(s) + rayonV(s))) continue;
+      essais++;
+      let pres = 9;
+      for (let k = 0; k < 120; k++) { stepCar(s, IDLE_INPUT, cfg, DT); pres = Math.min(pres, staticGap(sh, s.x, s.y)); }
+      // le milieu de la voiture n'approche pas l'objet de plus près que son rayon (à la tolérance près)
+      if (pres < rayonV(s) - 0.06) restes.push(`${sh.tag} ${sh.x},${sh.y} ${nom} v ${v.toFixed(0)} écart ${e} biais ${biais} sens ${sens} : ${pres.toFixed(2)}`);
+    }
+    expect(essais).toBeGreaterThan(100);
+    expect(restes.slice(0, 6)).toEqual([]); expect(restes.length).toBe(0);
   });
   for (const [nom, cfg, fin] of VEHICULES) it(`${nom} : potelets, bornes et barrières renversés au passage, jamais de loin`, () => {
     const props = makeProps(), bord = (fin ? 0.42 : 1);

@@ -4036,3 +4036,7 @@ Propriétaire, sur les planches de l'essai : « i love version A. please impleme
 - **Piège** : `THREE.TextureLoader` appelle `document.createElementNS`, absent des doublures de `feuilles-interrupteur.test.ts` ; l'atlas passe par un élément `img` créé à la main.
 - **Coût** (667 × 297, dpr 2, SwiftShader, `main` / branche) : draw calls 131 / 131 au départ, 71 / 72 jardins ouest, 52 / 53 fleuve, 125 / 125 vers l'obélisque, 75 / 76 ballon ; triangles 249 948 / 238 168, 175 456 / 165 381, 150 992 / 139 377, 237 896 / 226 116, 159 382 / 168 502. Page 2 961 680 → 3 058 868 octets (+97 188).
 - **Non fait** : temps d'image, tests de rendu (`t80`, `demarrage`, `nuit`, `regression`), iPhone.
+
+### T145, retouches après revue (24 déc.)
+
+- Grille de `chemin.ts` recomptée quand `STATICS` change (festival et cube de nuit), seuls les objets ajoutés ou retirés. Cercle du milieu pour tout objet fin, boîtes comprises (blocs de pierre traversés de côté par la moto). Attente et échecs effacés par un but ; temps du chemin à l'allure de calme ; recul après un échec. Cinq tests, chacun vu échouer sans son correctif. Aucune trace ne bouge. Chaussée ignorée par les chemins : B360.

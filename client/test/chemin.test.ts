@@ -1,8 +1,10 @@
 // T145 (B319) : un promeneur calme hors de chez lui n'y reste pas coincé (encoignures des pavillons, balustrades, camion…).
 import { describe, expect, it } from 'vitest';
 import { libreAuSol, type Entour } from '../../shared/escalade';
-import { makeGrimpeurs } from '../../shared/comportements/grimpe';
-import { makePeds, stepPeds } from '../../shared/peds';
+import { makeGrimpeurs, surveille } from '../../shared/comportements/grimpe';
+import { chemin } from '../../shared/comportements/chemin';
+import { cerclesFestival } from '../../shared/festival';
+import { makePeds, stepPeds, type PedGo } from '../../shared/peds';
 import { makeProps, PED_ZONES, STATICS, staticGap, type BoxShape } from '../../shared/world';
 
 const DT = 1 / 60;
@@ -51,4 +53,55 @@ describe('promeneurs coincés (B319)', () => {
     expect(essais).toBeGreaterThan(30);
     expect(restes).toEqual([]);
   }, 120000);
+});
+
+/** Un promeneur calme seul, avec l'état de l'escalade. */
+function seul(x: number, y: number, k: number) {
+  const p = makePeds(1)[0], props = makeProps(), e: Entour = { voitures: [], cars: [], props, gens: [p.st] }, G = makeGrimpeurs(1, e);
+  Object.assign(p.st, { x, y, vx: 0, vy: 0 });
+  p.zone = k; p.speed = 0.7; p.wait = 0; p.grp = p.lead = -1;
+  p.tx = (PED_ZONES[k][0] + PED_ZONES[k][1]) / 2; p.ty = (PED_ZONES[k][2] + PED_ZONES[k][3]) / 2;
+  return { p, G, props };
+}
+
+describe('recherche de chemin', () => {
+  it('suit le décor qui change : les pièces du festival, posées la nuit puis retirées', () => {
+    const nuit = cerclesFestival().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'festival' }));
+    const but = [42, 44, -81, -79], props = makeProps();
+    const touche = (via: [number, number][]) => via.slice(1).some(([x1, y1], k) => nuit.some(c => {
+      const [x0, y0] = via[k], t = Math.max(0, Math.min(1, ((c.x - x0) * (x1 - x0) + (c.y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2)));
+      return Math.hypot(x0 + (x1 - x0) * t - c.x, y0 + (y1 - y0) * t - c.y) < c.r + 0.3;
+    }));
+    const jour = chemin(28.9, -79.9, but, props);
+    expect(touche(jour)).toBe(true);
+    STATICS.push(...nuit);
+    try {
+      const via = chemin(28.9, -79.9, but, props);
+      expect(via.length).toBeGreaterThan(1); expect(touche(via)).toBe(false);
+    } finally { STATICS.splice(STATICS.length - nuit.length, nuit.length); }
+    expect(chemin(28.9, -79.9, but, props)).toEqual(jour);
+  });
+  it('un but efface l\'attente : rendu au calme, il ne cherche qu\'après un délai entier', () => {
+    const { p, G, props } = seul(84.7, 82.5, 15);
+    const pas = (go: PedGo | null) => stepPeds([p], [], DT, [go], props, 1, [], G);
+    for (let n = 0; n < 5 / DT; n++) pas(null);
+    expect(G.cale[0]).toBeGreaterThan(3);
+    pas({ dx: 0, dy: 0, speed: 0 });
+    expect(G.cale[0]).toBe(0); expect(G.pres[0]).toBe(Infinity);
+  });
+  it('le temps accordé au chemin se compte à son allure de calme, même pressé à cet instant', () => {
+    const { p, G } = seul(84.7, 82.5, 15);
+    for (let n = 0; n < 20 / DT && !G.via[0].length; n++) surveille(G, 0, Object.assign(p, { speed: 0.7 }), PED_ZONES[15], null, DT);
+    const via = G.via[0]; expect(via.length).toBeGreaterThan(1);
+    let long = 0; for (let k = 1; k < via.length; k++) long += Math.hypot(via[k][0] - via[k - 1][0], via[k][1] - via[k - 1][1]);
+    expect(G.reste[0]).toBeGreaterThan(long / 0.7);
+  });
+  it('sans chemin possible, les recherches s\'espacent', () => {
+    // chez lui : au cœur de l'obélisque
+    const { p, G } = seul(20, 0, 0), ici = [-0.2, 0.2, -0.2, 0.2];
+    let recherches = 0, avant = 0;
+    for (let n = 0; n < 120 / DT; n++) { surveille(G, 0, p, ici, null, DT); if (G.cale[0] < avant) recherches++; avant = G.cale[0]; }
+    expect(G.via[0]).toEqual([]);
+    expect(recherches).toBeGreaterThan(1); expect(recherches).toBeLessThan(5);
+  });
 });

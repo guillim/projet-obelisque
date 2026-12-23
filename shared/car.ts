@@ -162,7 +162,7 @@ function enfonce(s: CarState, x: number, y: number, h: number): number {
     const off = k === 0 ? O : k === 1 ? -O : 0, px = x + cos * off, py = y + sin * off;
     if (k < 2) m = Math.max(m, Math.abs(px) - WORLD.halfW + R, Math.abs(py) - WORLD.halfH + R);
     for (let i = 0; i < STATICS.length; i++) {
-      const sh = STATICS[i]; if (k === 2 && !poteau(sh)) continue;
+      const sh = STATICS[i]; if (k === 2 && !fin(sh)) continue;
       const e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
       if (Math.abs(px - sh.x) > e || Math.abs(py - sh.y) > e) continue;
       m = Math.max(m, R - staticGap(sh, px, py));
@@ -216,8 +216,9 @@ function collideCircleShape(s: CarState, c: CarConfig, px: number, py: number, s
   }
 }
 
-/** Poteau : rond assez fin pour entrer de côté entre les cercles avant et arrière ; le milieu de la voiture l'arrête. */
-const poteau = (sh: StaticShape) => sh.kind === 'circle' && sh.r <= 0.35;
+/** Objet fin (poteau, bloc, muret, bout de balustrade) : de côté, il entrerait entre les cercles avant et arrière, et le traverserait
+ *  une moto ; le milieu de la voiture l'arrête aussi. */
+const fin = (sh: StaticShape) => (sh.kind === 'circle' ? sh.r : Math.min(sh.hw, sh.hh)) <= 0.35;
 
 /** liste : les seuls objets fixes à essayer (null : tous). */
 function collide(s: CarState, c: CarConfig, liste: readonly number[] | null = null): void {
@@ -225,7 +226,7 @@ function collide(s: CarState, c: CarConfig, liste: readonly number[] | null = nu
   for (let k = 0; k < 3; k++) {
     const off = k === 0 ? O : k === 1 ? -O : 0;
     for (let i = 0; i < n; i++) {
-      const sh = STATICS[liste ? liste[i] : i]; if (k === 2 && !poteau(sh)) continue;
+      const sh = STATICS[liste ? liste[i] : i]; if (k === 2 && !fin(sh)) continue;
       collideCircleShape(s, c, s.x + cos * off, s.y + sin * off, sh);
     }
     if (k === 2) break;

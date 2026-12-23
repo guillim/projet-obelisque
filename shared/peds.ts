@@ -9,7 +9,7 @@ import { stepLunge, tickActor } from './actor';
 import { coteChute, TILT_CHUTE } from './chute';
 import { VENDOR } from './camion';
 import { flane, quitteChaussee, suitMeneur } from './comportements/groupe';
-import { capRetour, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
+import { capRetour, oublie, surveille, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -169,8 +169,9 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     const m = det.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
     // T56b : arrêté par un obstacle, il le franchit s'il fuit, poursuit ou suit ; calme, pour revenir : il contourne, ou passe du fin
     if (esc) {
-      if (!outside) { esc.passe[i] = false; esc.pres[i] = Infinity; esc.cale[i] = 0; }
-      else if (!g && (dx || dy)) surveille(esc, i, p, z, p.lead >= 0 ? peds[p.lead] : null, speed, dt);
+      if (!outside) esc.passe[i] = false;
+      if (!outside || g) oublie(esc, i);
+      else if (dx || dy) surveille(esc, i, p, z, p.lead >= 0 ? peds[p.lead] : null, dt);
       const retour = !g && outside && esc.passe[i] && (dx !== 0 || dy !== 0);
       if (retour) [dx, dy] = capRetour(esc, i, p, Math.max(z[0], Math.min(z[1], s.x)), Math.max(z[2], Math.min(z[3], s.y)), dx, dy, dt);
       if (tenteGrimpe(esc, i, p, dx, dy, speed, !!g?.grimpe || retour, retour, dt)) continue;

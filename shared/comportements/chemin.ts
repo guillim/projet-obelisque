@@ -1,8 +1,8 @@
 // T145 (B319) : chemin à pied d'un promeneur coincé vers chez lui. Il marche droit vers sa cible et glisse le long de ce qui
 // l'arrête : derrière une longue balustrade, dans l'encoignure d'un pavillon ou contre la tranchée, il y restait. Recherche en
-// largeur sur une grille de la place, seulement quand il est coincé. Déterministe : la grille du décor ne dépend pas de la partie
-// (les lisses mobiles de la rue Royale en sont exclues), le mobilier debout est ajouté à chaque demande.
-import { propNearest, STATICS, staticGap, halfX, halfY, WORLD, type Prop } from '../world';
+// largeur sur une grille de la place, seulement quand il est coincé. Déterministe : la grille du décor ne dépend que des objets
+// fixes présents (les lisses mobiles de la rue Royale en sont exclues), le mobilier debout est ajouté à chaque demande.
+import { propNearest, STATICS, staticGap, halfX, halfY, WORLD, type Prop, type StaticShape } from '../world';
 import { WALKER_R } from '../walker';
 import * as det from '../maths';
 
@@ -12,21 +12,32 @@ const cx = (i: number) => -WORLD.halfW + (i % W + 0.5) * C, cy = (i: number) => 
 const col = (x: number) => Math.max(0, Math.min(W - 1, Math.floor((x + WORLD.halfW) / C)));
 const lig = (y: number) => Math.max(0, Math.min(H - 1, Math.floor((y + WORLD.halfH) / C)));
 
-/** Marque les cases dont le centre est à moins de J d'un objet, dans le rectangle (x, y, demi-côtés). */
-function marque(g: Uint8Array, x: number, y: number, hw: number, hh: number, ecart: (px: number, py: number) => number): void {
+/** Ajoute n aux cases dont le centre est à moins de J d'un objet, dans le rectangle (x, y, demi-côtés). */
+function marque(g: Uint8Array, x: number, y: number, hw: number, hh: number, ecart: (px: number, py: number) => number, n = 1): void {
   for (let l = lig(y - hh - J); l <= lig(y + hh + J); l++) for (let c = col(x - hw - J); c <= col(x + hw + J); c++) {
-    const i = l * W + c; if (!g[i] && ecart(cx(i), cy(i)) < J) g[i] = 1;
+    const i = l * W + c; if (ecart(cx(i), cy(i)) < J) g[i] += n;
   }
 }
-let decor: Uint8Array | null = null;
+const pose = (g: Uint8Array, s: StaticShape, n: number) =>
+  marque(g, s.x, s.y, s.kind === 'circle' ? s.r : halfX(s), s.kind === 'circle' ? s.r : halfY(s), (x, y) => staticGap(s, x, y), n);
+// par case, le nombre d'objets fixes qui la prennent ; vus : les objets comptés
+let decor: Uint8Array | null = null, vus: StaticShape[] = [];
+/** STATICS change en jeu (pièces du festival et cube, de nuit seulement) : seuls les objets ajoutés ou retirés sont recomptés. */
+function suitDecor(d: Uint8Array): void {
+  if (vus.length === STATICS.length && vus.every((s, k) => s === STATICS[k])) return;
+  const avant = new Set(vus);
+  for (const s of STATICS) if (!avant.delete(s) && s.tag !== 'ouv-lisse') pose(d, s, 1);
+  for (const s of avant) if (s.tag !== 'ouv-lisse') pose(d, s, -1);
+  vus = STATICS.slice();
+}
 const grille = new Uint8Array(W * H), vient = new Int32Array(W * H), file = new Int32Array(W * H), p = { x: 0, y: 0 };
 function prepare(props: readonly Prop[]): void {
   if (!decor) {
     decor = new Uint8Array(W * H);
     // le bord de la place
     for (let i = 0; i < W * H; i++) if (Math.abs(cx(i)) > WORLD.halfW - J || Math.abs(cy(i)) > WORLD.halfH - J) decor[i] = 1;
-    for (const s of STATICS) if (s.tag !== 'ouv-lisse') marque(decor, s.x, s.y, s.kind === 'circle' ? s.r : halfX(s), s.kind === 'circle' ? s.r : halfY(s), (x, y) => staticGap(s, x, y));
   }
+  suitDecor(decor);
   grille.set(decor);
   for (const q of props) if (!q.down) marque(grille, q.x, q.y, q.r + q.l, q.r + q.l, (x, y) => { propNearest(q, x, y, p); return det.hypot(x - p.x, y - p.y) - q.r; });
 }
