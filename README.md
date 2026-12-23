@@ -20,7 +20,7 @@ git clone --filter=blob:none https://github.com/guillim/projet-obelisque.git
 cd client && npm ci
 npm run dev                      # développement
 npx vite build                   # → client/dist/index.html, une seule page autonome (jeu solo)
-npm run check                    # toutes les vérifications (tsc, vitest, captures Playwright, perf, multijoueur)
+npm run check -- --fast          # vérifications courantes (tsc, vitest, build, docs) ; les tests de rendu, longs, seulement sur demande
 
 # serveur multijoueur (relais WebSocket qui sert aussi la page)
 cd server && npm ci && npm run build && npm start     # port 2567
