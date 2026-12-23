@@ -91,11 +91,21 @@ export function calibImage(c: Calib, now: number): { poser: number } | Fin | nul
 // RAPIDE_S premières secondes, un calibrage trop prudent est rattrapé par deux crans à chaque bonne seconde ; la première remontée
 // rapide qui ne tient pas est annulée au bout d'une seconde, et la remontée lente (6 s par cran) reprend.
 export const RAPIDE_S = 30, ATTENTE_HD = 4;
-export interface Garde { monte: Remontee; bas: number; lent: number; age: number; rapide: boolean; saut: number | null }
-export const garde = (max: number): Garde => ({ monte: remontee(max), bas: 0, lent: 0, age: 0, rapide: true, saut: null });
+export interface Garde { monte: Remontee; bas: number; lent: number; age: number; rapide: boolean; saut: number | null; pari: number; attend: boolean }
+export const garde = (max: number): Garde => ({ monte: remontee(max), bas: 0, lent: 0, age: 0, rapide: true, saut: null, pari: 0, attend: false });
+/** T140 : un départ à cadence bridée est un pari, vite réglé. Les paquets attendent la première bonne seconde de jeu (`attend`) ;
+ *  PARI_S premières secondes toutes lentes : retour au plus grossier d'un coup, puis le garde-fou d'un départ au plus grossier (remis
+ *  à neuf : le pari perdu n'est pas une remontée ratée). */
+export const PARI_S = 2;
+export const parier = (g: Garde): void => { g.pari = PARI_S; g.attend = true; };
 export interface Etat { r: number; min: number; hd: boolean; ombre: boolean; foule: boolean }
 export type Action = { type: 'finesse'; r: number; raison: string } | { type: 'hd' } | { type: 'ombre' } | { type: 'foule' } | null;
 export function seconde(g: Garde, ips: number, e: Etat): Action {
+  if (g.attend && ips >= IPS_HAUT) g.attend = false;
+  if (g.pari) {
+    if (ips >= IPS_CIBLE) g.pari = 0;
+    else if (!--g.pari) { Object.assign(g, garde(g.monte.plafond)); return { type: 'finesse', r: e.min, raison: 'cadence bridée, pari perdu' }; }
+  }
   g.age++;
   const lent = ips < IPS_CIBLE, avant = g.saut; g.saut = null;
   g.bas = lent ? g.bas + 1 : 0; g.lent = lent ? g.lent + 1 : 0;
