@@ -1,9 +1,10 @@
 // T56b — les piétons franchissent les obstacles avec la règle commune (shared/escalade.ts). Seuls ceux qui fuient, poursuivent
 // ou suivent (PedGo.grimpe) ; un piéton calme n'y touche pas, sauf pour revenir dans sa zone après avoir franchi quelque chose.
+// Calme qui rentre : il contourne d'abord (quelques secondes de marche), sinon passe par-dessus du fin ; jamais sur une voiture.
 // Personne ne reste debout là-haut : il traverse et redescend, sauf un ami qui attend à côté de la personne suivie (PedGo.attend).
 // Coût : la règle n'est consultée que si le corps n'avance plus (bloqué), et se tait PAUSE s après un refus.
 import * as det from '../maths';
-import { AUCUN, lacher, makeGrimpe, stepEscalade, type Entour, type Grimpe } from '../escalade';
+import { AUCUN, lacher, libreAuSol, makeGrimpe, stepEscalade, type Entour, type Grimpe } from '../escalade';
 import type { Ped, PedGo } from '../peds';
 
 const BLOQUE = 0.6;        // part de l'allure demandée sous laquelle le corps est tenu pour arrêté par quelque chose
@@ -11,6 +12,10 @@ const PAUSE = 0.5;         // s sans redemander après un refus (mur, mât…)
 const TOURNE = 1;          // s arrêté là-haut avant d'essayer une autre direction
 const LASSE = 12;           // s là-haut : on se laisse tomber à la place libre la plus proche
 const DROIT = 3;          // s de cap droit sur sa zone quand un retour est arrêté de biais (l'obstacle abordé de face se repasse)
+const PRES_DE = 4;         // m de côté : ce qu'un calme contourne en quelques secondes plutôt que de le franchir
+const LOIN_DE = 12;        // m de côté, quand il n'a pas le droit de franchir (voiture, bloc…)
+const AU_DELA = 3;         // m tout droit après le pas de côté : de quoi dépasser l'obstacle
+const RECUL = 0.3;         // m de recul avant le pas de côté
 // quarts de tour essayés là-haut quand il est arrêté : devant, à gauche, à droite, derrière
 const COS = [1, 0, 0, -1], SIN = [0, 1, -1, 0];
 const CFG = { speed: 1.4, accel: 7 };
@@ -21,10 +26,12 @@ export interface Grimpeurs {
   x: number[]; y: number[]; dx: number[]; dy: number[]; pause: number[]; haut: number[]; bloq: number[]; passe: boolean[];
   // retour arrêté de biais : durée restante du cap droit sur la zone (négative : repos avant de le reprendre)
   droit: number[];
+  // contournement en cours : points à rejoindre, et temps restant pour le faire
+  via: [number, number][][]; reste: number[];
 }
 export function makeGrimpeurs(n: number, e: Entour): Grimpeurs {
   const z = () => new Array<number>(n).fill(0);
-  return { g: Array.from({ length: n }, makeGrimpe), e, x: z(), y: z(), dx: z(), dy: z(), pause: z(), haut: z(), bloq: z(), passe: new Array<boolean>(n).fill(false), droit: z() };
+  return { g: Array.from({ length: n }, makeGrimpe), e, x: z(), y: z(), dx: z(), dy: z(), pause: z(), haut: z(), bloq: z(), passe: new Array<boolean>(n).fill(false), droit: z(), via: Array.from({ length: n }, () => []), reste: z() };
 }
 /** Le corps i est en plein geste ou debout sur un obstacle (hors ballon). */
 export const enHauteur = (G: Grimpeurs, i: number, p: Ped) => G.g[i].mv !== AUCUN || G.g[i].sortie || (p.fly.alt > 0 && p.fly.ph === 0);
@@ -51,24 +58,62 @@ export function conduitGrimpe(G: Grimpeurs, i: number, p: Ped, go: PedGo | null,
     mx = (G.dx[i] * c - G.dy[i] * s) / d; my = (G.dx[i] * s + G.dy[i] * c) / d;
   }
   G.e.moi = p.st;
+  g.calme = !go?.grimpe;
   const conduit = stepEscalade(g, p, mx, my, CFG, G.e, p.lull > 0 || p.tilt > 0.28, dt);
   G.x[i] = p.st.x; G.y[i] = p.st.y;
   if (conduit) joue(p, dt);
   return conduit;
 }
 
+// Marche droite libre de (x, y) sur L m dans la direction (ux, uy)
+function degage(e: Entour, x: number, y: number, ux: number, uy: number, L: number): boolean {
+  for (let k = 0.3; k < L + 0.29; k += 0.3) if (!libreAuSol(x + ux * Math.min(k, L), y + uy * Math.min(k, L), e)) return false;
+  return true;
+}
+// Cherche à passer à côté : un pas de côté d'au plus `max` m puis tout droit. Range le chemin ; false : rien d'assez près.
+function contourne(G: Grimpeurs, i: number, p: Ped, dx: number, dy: number, speed: number, max: number): boolean {
+  // parti d'un peu en arrière : contre l'obstacle (ou un peu dedans), le pas de côté ne serait jamais libre
+  const bx = p.st.x - dx * RECUL, by = p.st.y - dy * RECUL, L = AU_DELA + RECUL;
+  for (let u = 1; u <= max; u++) for (const c of [1, -1]) {
+    const x = bx - dy * c * u, y = by + dx * c * u;
+    if (!degage(G.e, bx, by, -dy * c, dx * c, u) || !degage(G.e, x, y, dx, dy, L)) continue;
+    G.via[i] = [[bx, by], [x, y], [x + dx * L, y + dy * L]];
+    G.reste[i] = (u + L + RECUL) / speed + 2; G.droit[i] = 0;
+    return true;
+  }
+  return false;
+}
+
+/** Le cap d'un calme qui rentre dans sa zone [zx, zy] : le contournement en cours, ou droit sur la zone s'il était arrêté de biais. */
+export function capRetour(G: Grimpeurs, i: number, p: Ped, zx: number, zy: number, dx: number, dy: number, dt: number): [number, number] {
+  const s = p.st, via = G.via[i];
+  G.reste[i] -= dt;
+  if (via.length && det.hypot(via[0][0] - s.x, via[0][1] - s.y) < 0.25) via.shift();
+  if (G.reste[i] <= 0) via.length = 0;
+  if (!via.length && G.droit[i] <= 0) return [dx, dy];
+  const x = (via.length ? via[0][0] : zx) - s.x, y = (via.length ? via[0][1] : zy) - s.y, d = det.hypot(x, y) || 1;
+  return [x / d, y / d];
+}
+
 /** Au sol, avant de marcher vers (dx, dy) : arrêté par un obstacle qu'il peut franchir, il le fait. true : le geste conduit le corps. */
-export function tenteGrimpe(G: Grimpeurs, i: number, p: Ped, dx: number, dy: number, speed: number, permis: boolean, dt: number): boolean {
+export function tenteGrimpe(G: Grimpeurs, i: number, p: Ped, dx: number, dy: number, speed: number, permis: boolean, calme: boolean, dt: number): boolean {
   const g = G.g[i], s = p.st, m = det.hypot(dx, dy);
   const avance = m > 0.01 ? ((s.x - G.x[i]) * dx + (s.y - G.y[i]) * dy) / m / dt : 0;
   G.x[i] = s.x; G.y[i] = s.y;
   if (G.pause[i] > 0) G.pause[i] -= dt;
   G.droit[i] -= dt;
-  if (!permis || G.pause[i] > 0 || m < 0.6 || speed <= 0 || avance >= BLOQUE * speed) { g.pousse = 0; return false; }
+  if (!calme) G.via[i].length = 0;
+  if (!permis || G.via[i].length || G.pause[i] > 0 || m < 0.6 || speed <= 0 || avance >= BLOQUE * speed) { g.pousse = 0; return false; }
   G.dx[i] = dx / m; G.dy[i] = dy / m;
   CFG.speed = speed;
   G.e.moi = s;
+  g.calme = calme;
+  if (calme && g.pousse === 0 && contourne(G, i, p, G.dx[i], G.dy[i], speed, PRES_DE)) return false;
   if (stepEscalade(g, p, G.dx[i], G.dy[i], CFG, G.e, p.lull > 0 || p.tilt > 0.28, dt)) { G.passe[i] = true; G.haut[i] = 0; joue(p, dt); return true; }
-  if (g.pousse === 0) { G.pause[i] = PAUSE; if (G.passe[i] && G.droit[i] < -DROIT) G.droit[i] = DROIT; }
+  if (g.pousse === 0) {
+    G.pause[i] = PAUSE;
+    if (calme && contourne(G, i, p, G.dx[i], G.dy[i], speed, LOIN_DE)) return false;
+    if (G.passe[i] && G.droit[i] < -DROIT) G.droit[i] = DROIT;
+  }
   return false;
 }
