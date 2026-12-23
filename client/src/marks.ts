@@ -6,8 +6,8 @@
 // Les dallages (terre-plein, anciens fossés, refuges, trottoirs) sont surélevés : leur dessus est fusionné dans le
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
-import { OMBRE_SOL } from './soleil';
-import { BLOCKS, DIR_ISLETS, EDGE, ISLETS, KERB_H, LANES, PLAZA, SLAB_H, surfaceAt, WORLD } from '@shared/world';
+import { OMBRE_SOL, ombreUniquePars } from './soleil';
+import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, LANES, PLAZA, SLAB_H, surfaceAt, WORLD } from '@shared/world';
 import { OSM_ISLAND, OSM_ROADS } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
 
@@ -84,24 +84,43 @@ export function kerbGeometry(): THREE.BufferGeometry {
       bande(0, 0, 0, 0, KERB_H, 1, false); bande(0, KERB_H, 1, TOP, KERB_H, 2, true);
     }
   }
+  // Plaques de fonte (T81 étape 2) : un carré à plat par plaque, 12 mm au-dessus du sol, dans le même maillage et le même
+  // matériau (aK.y ≥ 10 : repère de la plaque, en rayons, décalé de 11). Aucun draw call de plus, et le disque reste net de
+  // près : peint dans la texture du sol (11 cm par texel), il faisait sept texels de large et se lisait en tache de fusain.
+  for (const [x, y, r] of plaquesFonte()) for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+    pos.push(x + u * r * COLLERETTE, groundAt(x, y) + 0.012, -(y + w * r * COLLERETTE)); nrm.push(0, 1, 0); aK.push(u * COLLERETTE, 11 + w * COLLERETTE); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(aK, 2));
   return g;
 }
 /** Granit gris pâle des bordures (T81) : pierres de 1,2 à 1,8 m chacune sa teinte, joint sombre, arête usée plus claire, pied
- *  sali ; l'ombre cuite du sol (canal V de `sol`) y est lue par pixel, avec la teinte d'ombre unique. Un seul matériau. */
+ *  sali ; l'ombre cuite du sol (canal V de `sol`) y est lue par pixel et l'ombre dynamique y est reçue (étape 2), dans la teinte de l'ombre unique : la plus forte des deux compte. Un seul matériau. */
 export function kerbMaterial(sol: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xb9b7b0 });
-  m.onBeforeCompile = sh => { sh.uniforms.solCuit = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL;
+  m.onBeforeCompile = sh => { sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK;\nvarying vec4 vK;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vK = vec4( aK, ( position.x + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)} );`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vK;
-uniform sampler2D solCuit;
-uniform vec3 solOmbre;
+uniform sampler2D solCarte;
+float plaqueFonte = 0.0;
 float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
+      .replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>' + ombreUniquePars('Lambert'))
       .replace('#include <color_fragment>', `#include <color_fragment>
-	{ float f = vK.x / 1.5, i = floor( f ), ja = i + ( kH( i ) - 0.5 ) * 0.4, jb = i + 1.0 + ( kH( i + 1.0 ) - 0.5 ) * 0.4;
+	vec2 solK = texture2D( solCarte, vK.zw ).rg;
+	solReste = solCuit = 1.0 - solK.g;
+	if ( vK.y > 9.0 ) {
+	  // Plaque de fonte (étape 2) : disque gris moyen à bossages carrés, cadre plus clair poli par les roues, joint fin, collerette
+	  // de béton du ton du sol autour (sa luminance, lue dans la carte) ; bords filtrés à la taille du pixel, motif effacé au loin
+	  vec2 q = vec2( vK.x, vK.y - 11.0 ); float d = length( q ), w = max( fwidth( d ), 1e-4 );
+	  vec2 c = abs( fract( q * 4.5 + 0.5 ) - 0.5 );
+	  float bos = ( 1.0 - smoothstep( 0.24, 0.34, max( c.x, c.y ) ) ) * clamp( 1.3 - w * 9.0, 0.0, 1.0 ) * step( 0.2, d ) * step( d, 0.76 ) + ( 1.0 - smoothstep( 0.1, 0.14, d ) );
+	  float dedans = clamp( ( 0.86 - d ) / w + 0.5, 0.0, 1.0 ), cadre = clamp( ( 1.0 - d ) / w + 0.5, 0.0, 1.0 ), joint = clamp( ( 1.06 - d ) / w + 0.5, 0.0, 1.0 ) * min( 1.0, 0.06 / w );
+	  vec3 col = mix( vec3( pow( solK.r, 2.2 ) ) * vec3( 0.84, 0.79, 0.70 ), vec3( 0.07 ), joint * ( 1.0 - cadre ) );
+	  col = mix( col, vec3( 0.31, 0.30, 0.29 ), cadre );
+	  diffuseColor.rgb = mix( col, vec3( 0.176, 0.172, 0.166 ) * ( 1.0 + 0.55 * bos ), dedans );
+	  plaqueFonte = cadre;
+	} else { float f = vK.x / 1.5, i = floor( f ), ja = i + ( kH( i ) - 0.5 ) * 0.4, jb = i + 1.0 + ( kH( i + 1.0 ) - 0.5 ) * 0.4;
 	  float id = f < ja ? i - 1.0 : ( f > jb ? i + 1.0 : i ), dj = min( abs( f - ja ), abs( f - jb ) ) * 1.5, px = max( fwidth( vK.x ), 1e-4 );
 	  // joint de 2,4 cm, filtré à la taille du pixel : il s'efface au loin au lieu de scintiller
 	  float joint = clamp( ( 0.012 - dj ) / px + 0.5, 0.0, 1.0 ) * min( 1.0, 0.03 / px );
@@ -109,7 +128,11 @@ float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
 	  float grain = ( kH( floor( vK.x * 40.0 ) + floor( vK.y * 9.0 ) * 57.0 ) - 0.5 ) * 0.1 * clamp( 1.0 - px * 20.0, 0.0, 1.0 );
 	  diffuseColor.rgb *= ( ton + grain + 0.12 * arete ) * mix( vec3( 1.0 ), vec3( 0.82, 0.78, 0.72 ), pied ) * ( 1.0 - 0.6 * joint ) * ( 1.0 - 0.3 * smoothstep( 1.9, 2.0, vK.y ) ); }`)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
-        'vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( vec3( 1.0 ), solOmbre, texture2D( solCuit, vK.zw ).g ) + totalEmissiveRadiance;'); };
+        `vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, vec3( 1.0 ), solReste ) + totalEmissiveRadiance;
+	#if NUM_DIR_LIGHTS > 0
+	// la fonte luit un peu face au soleil (un lobe large, sur la plaque seulement, éteint dans l'ombre)
+	if ( plaqueFonte > 0.0 ) outgoingLight += directionalLights[ 0 ].color * ( plaqueFonte * solReste * 0.22 * pow( max( dot( normal, normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ) ), 0.0 ), 24.0 ) );
+	#endif`); };
   m.customProgramCacheKey = () => 'bordure';
   return m;
 }
@@ -125,6 +148,25 @@ function roadShare(p: Poly): number {
   return n ? k / n : 0;
 }
 export const CROSSINGS: Poly[] = PARIS_CROSSINGS.filter(p => roadShare(p) > 0.5);
+/** Le point est-il sur un passage piéton, ou à moins de `marge` m de l'un d'eux ? Plaques et reprises du sol les évitent (T81). */
+export const surPassage = (x: number, y: number, marge = 0): boolean => CROSSINGS.some(p => inPoly(p, x, y) || (marge > 0 && [[marge, 0], [-marge, 0], [0, marge], [0, -marge], [marge * 0.7, marge * 0.7], [-marge * 0.7, marge * 0.7], [marge * 0.7, -marge * 0.7], [-marge * 0.7, -marge * 0.7]].some(([dx, dy]) => inPoly(p, x + dx, y + dy))));
+let plaquesListe: [number, number, number][] | null = null;
+/** Plaques de fonte (T81 étape 2) : [x, y, rayon en m], tirées une fois, sur la chaussée et la demi-place (sol à la cote 0).
+ *  Aucune sur un passage piéton, à moins de 2 m d'un bord de chaussée (là où sont les potelets) ni à moins de 7 m d'une autre. Dessinées par le matériau des bordures (`kerbGeometry`). */
+export function plaquesFonte(): readonly [number, number, number][] {
+  if (plaquesListe) return plaquesListe;
+  const r = rng(8107), out: [number, number, number][] = [], p = { x: 0, y: 0, h: 0 };
+  const pose = (x: number, y: number, rad: number) => { const sf = surfaceAt(x, y);
+    if ((sf === 'road' || sf === 'plaza') && Math.abs(x) < WORLD.halfW - 2 && Math.abs(y) < WORLD.halfH - 2 && groundAt(x, y) < 0.02 && [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([u, w]) => surfaceAt(x + u, y + w) === sf) && !surPassage(x, y, 1.4) && out.every(q => Math.hypot(q[0] - x, q[1] - y) > 7)) out.push([x, y, rad]); };
+  // le collecteur le long de la chaussée ouest, quelques regards isolés, puis au hasard le long des files et sur la demi-place
+  for (let y = -88; y < -12; y += 17) pose(-73.5, y, 0.44);
+  for (const [x, y] of [[-60, 60], [-38, 118], [-66, 138], [-12, 152], [30, 156], [-90, 85], [-20, -130], [-72, -122]]) pose(x, y, 0.42);
+  for (let i = 0; i < 36; i++) { const l = LANES[Math.floor(r() * LANES.length)]; lanePoint(l, r() * l.L, p); const d = (r() - 0.5) * 5; pose(p.x + Math.sin(p.h) * d, p.y - Math.cos(p.h) * d, 0.4); }
+  for (let i = 0; i < 40; i++) pose((r() * 2 - 1) * (WORLD.halfW - 2), (r() * 2 - 1) * (WORLD.halfH - 2), 0.36);
+  return plaquesListe = out;
+}
+/** Demi-côté de la collerette carrée d'une plaque, en rayons de la plaque. */
+const COLLERETTE = 1.42;
 // Repère propre d'un passage : axe de marche u (grand côté du plus petit rectangle englobant), largeur v.
 function frame(p: Poly) {
   let best = { a: 0, u0: 0, u1: 0, v0: 0, v1: 0, area: 1e18 };

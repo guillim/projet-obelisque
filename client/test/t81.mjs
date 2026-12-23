@@ -9,7 +9,7 @@
 //  - bordures : nombre de triangles, granit pâle au soleil ;
 //  - scintillement en roulant, sur la bande lointaine du sol, contre la page de référence (--base).
 // Usage : node test/t81.mjs [--base=<index.html de référence>] [--page=<index.html à contrôler, dist/ par défaut>] [--sans-vues] [--lampe=x,y]
-// Captures dans qa/t81/ ; avec --base : planche avant/après qa/t81/planche.jpg. Contrôles : 10 sans --base, 12 avec.
+// Captures dans qa/t81/ ; avec --base : planche avant/après qa/t81/planche.jpg. Contrôles : 12 sans --base, 14 avec.
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -169,6 +169,29 @@ const tri = await kerb(P), K = (await bordure(P)).reduce((s, c) => s.map((x, i) 
 // 25 152 triangles avant T81 (audit du 22 déc., mesuré sur la page de référence avec --base) : au plus un dixième
 ok(tri > 0 && tri <= 2515, `bordures : ${tri} triangles, au plus 2 515 (un dixième des 25 152 d'avant)`);
 ok(K[1] > 135 && Math.abs(K[2] - K[0]) < 14, `dessus des bordures au soleil en granit gris pâle : ${K.map(x => x.toFixed(0)).join(' / ')} (vert > 135, |bleu − rouge| < 14)`);
+// Étape 2. Plaques de fonte : des carrés du maillage des bordures (aK.y ≥ 10), dessinés par son matériau. Celle dont le sol autour
+// est le plus clair (au soleil), vue de dessus à 3 m : disque gris moyen (jamais plus sombre que l'ombre du sol voisin, dont la part
+// gardée vient d'être mesurée ; plus sombre que ce sol), cadre plus clair, joint sombre net entre cadre et collerette.
+const plaques = p => p.evaluate(() => { const out = []; window.__game.scene.traverse(o => { const a = o.geometry?.attributes?.aK, q = o.geometry?.attributes?.position; if (!a) return;
+  for (let i = 0; i < a.count; i += 6) if (a.getY(i) >= 9) out.push([(q.getX(i) + q.getX(i + 2)) / 2, -(q.getZ(i) + q.getZ(i + 2)) / 2, Math.abs(q.getX(i + 2) - q.getX(i)) / 2 / a.getX(i + 2)]); }); return out; });
+const lum = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], moy = l => l.reduce((s, c) => s + lum(c), 0) / l.length;
+const croix = (x, y, d) => [[x + d, y], [x - d, y], [x, y + d], [x, y - d]];
+const PL = await plaques(P); let fonte = null;
+for (const [x, y, r] of PL.filter(q => Math.abs(q[0]) < 60 && Math.abs(q[1]) < 100).slice(0, 8)) {
+  const sol = moy(await P.evaluate(([x, y, pts]) => window.__dessus(x, y, 3, pts, 0.08), [x, y, croix(x, y, r * 2.1)]));
+  if (!fonte || sol > fonte.sol) fonte = { x, y, r, sol }; }
+if (fonte) { const { x, y, r } = fonte;
+  fonte.disque = moy(await P.evaluate(([x, y, pts]) => window.__dessus(x, y, 3, pts, 0.05), [x, y, croix(x, y, r * 0.5)]));
+  fonte.cadre = moy(await P.evaluate(([x, y, pts]) => window.__dessus(x, y, 3, pts, 0.012), [x, y, croix(x, y, r * 0.93)]));
+  fonte.joint = moy(await P.evaluate(([x, y, pts]) => window.__dessus(x, y, 3, pts, 0.008), [x, y, croix(x, y, r * 1.03)])); }
+ok(!!fonte && fonte.disque >= fonte.sol * pc[1] && fonte.disque < fonte.sol * 0.9 && fonte.cadre > fonte.disque + 12 && fonte.joint < fonte.cadre * 0.75,
+  fonte ? `plaque de fonte (${PL.length} plaques ; ${fonte.x.toFixed(1)}, ${fonte.y.toFixed(1)}) : disque ${fonte.disque.toFixed(0)} entre l'ombre du sol voisin (${(fonte.sol * pc[1]).toFixed(0)}) et 0,9 fois ce sol (${(fonte.sol * 0.9).toFixed(0)}), cadre ${fonte.cadre.toFixed(0)} > disque + 12, joint ${fonte.joint.toFixed(0)} < 0,75 × cadre` : 'plaque de fonte : aucune plaque dans le maillage des bordures');
+// Étape 2. Les bordures reçoivent l'ombre dynamique, dans la teinte de l'ombre unique : dessus de la bordure du terre-plein, le
+// joueur 2 m en amont puis absent ; part gardée en lumière linéaire contre l'uniforme (à 6 % près par canal ; 1 avant l'étape 2).
+const KO = await P.evaluate(sh => { const K = [-14.58, 29], f = j => window.__dessus(K[0], K[1], 3, [K], 0.05, j)[0];
+  return { avec: f([K[0] - sh[0] * 2, K[1] - sh[1] * 2, 0]), sans: f([200, 0, 0]), u: [...window.__game.scene.getObjectsByProperty('isMesh', true).find(o => o.material?.userData?.ombre).material.userData.ombre.value] }; }, SH);
+const lk = divLin([KO.avec, KO.sans]), ek = Math.max(...lk.map((c, i) => Math.abs(c / KO.u[i] - 1)));
+ok(ek < 0.06, `ombre du joueur sur une bordure de la teinte de l'ombre unique (lumière linéaire) : ${f(lk)} contre ${f(KO.u)}, écart maximal par canal ${(ek * 100).toFixed(1)} % < 6`);
 const DALLES = [40, -20, 1.5708];   // en roulant vers le nord sur les grandes dalles de la demi-place est
 const sc = await roule(P, VUES.drive), scD = await roule(P, DALLES);
 console.log(`  scintillement en roulant, bande lointaine du sol : ${sc.toFixed(3)} niveau sur la chaussée ouest, ${scD.toFixed(3)} sur les grandes dalles`);
@@ -179,7 +202,9 @@ if (base && apres) {
   console.log(`  référence : bordures ${triA} triangles ; scintillement ${scA.toFixed(3)} (chaussée), ${scDA.toFixed(3)} (demi-place) ; ombre du candélabre, brut : ${fb(BA.brut)} ; parts gardées à l'écran : cuite ${f(div(CA.cuite))}, dynamique ${f(div(CA.dyn))}, tache ${f(div(CA.tache))} ; en linéaire : cuite ${f(divLin(CA.cuite))}, dynamique ${f(divLin(CA.dyn))} ; joueur dans l'ombre de l'obélisque : écart ${(dA * 100).toFixed(1)} %`);
   ok(sc <= scA * 1.15 && scD <= scDA * 1.15, `scintillement en roulant au plus 1,15 fois celui de la référence : chaussée ${sc.toFixed(3)} contre ${scA.toFixed(3)}, grandes dalles ${scD.toFixed(3)} contre ${scDA.toFixed(3)}`);
   const pire = Object.keys(VUES).map(n => [n, apres[n].appels - avant[n].appels, apres[n].triangles - avant[n].triangles]);
-  ok(pire.every(x => x[1] <= 0 && x[2] < 0), `ni draw call de plus ni triangle de plus, vue par vue : ${pire.map(x => `${x[0]} ${x[1]} / ${x[2]}`).join(', ')}`);
+  // les plaques de fonte de l'étape 2 sont deux triangles chacune dans le maillage des bordures : rien d'autre ne s'ajoute
+  const plus = 2 * (PL.length - (await plaques(Q)).length);
+  ok(pire.every(x => x[1] <= 0 && x[2] <= plus), `ni draw call de plus, ni triangle de plus que les deux par plaque de fonte ajoutée (${plus}), vue par vue : ${pire.map(x => `${x[0]} ${x[1]} / ${x[2]}`).join(', ')}`);
   const S = await (await b.newContext({ viewport: { width: 2708, height: 800 } })).newPage(), uri = n => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(dir, n)).toString('base64');
   await S.setContent(`<body style="margin:0;background:#111418;font:bold 34px Arial;color:#fff"><div style="padding:18px 20px;color:#ffd35c;font-size:40px">T81: the ground, game camera, phone size (667 x 297 @2x)</div>`
     + Object.keys(VUES).map(n => `<div style="display:flex">${['avant', 'apres'].map(k => `<div style="position:relative;width:1334px;margin:0 10px 20px"><img src="${uri(`${k}-${n}.jpg`)}" style="width:1334px;display:block"><div style="position:absolute;left:0;top:0;background:rgba(0,0,0,.72);padding:8px 16px">${k === 'avant' ? 'BEFORE' : 'AFTER'}: ${TITRES[n]}</div></div>`).join('')}</div>`).join('') + '</body>');

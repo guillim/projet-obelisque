@@ -30,6 +30,8 @@ const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], 
 // appliquer (R pavés, V dalles, B asphalte, reste = gravier) et, dans A, le poli des passages de roues sur les pavés, la
 // couronne de pavés droits des fontaines sur les dalles, les grandes dalles de la demi-place est sur l'asphalte (T81).
 export const DETAIL_TILE = 2.4;                       // m couverts par une répétition de la texture de détail
+/** Couverture de l'ombre cuite sous les arbres (T81 étape 2) : 1 = ombre pleine d'un mur. */
+const OMBRE_ARBRES = 0.89;
 const MASK_DIV = 3;                            // le masque est 3 fois moins défini que la grande texture (≈ 0,33 m par pixel)
 // Zones d'asphalte sombre sur la chaussée (relevés photo 2026, voir docs/details-concorde.md §3)
 const ASPHALT_SO: [number, number][] = [[-107, -9], [-36, -9], [-36, -58], [-44, -76], [-66, -98], [-107, -98]];
@@ -150,13 +152,9 @@ export function groundTextures(maxSize: number): Groundmaps {
     g.restore();
     const rp = rng(25);
     for (const [x, y, l, w, a] of patches) { const v = 78 + Math.floor(rp() * 44); g.fillStyle = `rgb(${v + 8},${v + 3},${v - 6})`; C.obox(x, y, l, w, a); g.fill();
-      g.lineWidth = 0.08 * s; g.strokeStyle = 'rgba(25,25,28,0.5)'; g.stroke(); }
+      g.lineWidth = 0.06 * s; g.strokeStyle = 'rgba(44,44,48,0.3)'; g.stroke(); }
     // Pavés affaissés ou manquants rebouchés : petites taches sombres, et leur auréole d'eau croupie
     for (const [i, [x, y, r]] of sunk.entries()) { g.fillStyle = 'rgba(40,38,40,0.07)'; C.blob(x, y, r * 2.2, 100 + i); g.fill(); g.fillStyle = 'rgba(48,46,48,0.55)'; C.blob(x, y, r * 0.8, 200 + i); g.fill(); }
-    // Plaques d'égout rondes alignées sur l'asphalte et quelques-unes dans les pavés
-    const hole = (x: number, y: number, r: number) => { g.fillStyle = '#3e3d3f'; g.beginPath(); g.arc(X(x), Y(y), r * s, 0, 7); g.fill(); g.lineWidth = 0.07 * s; g.strokeStyle = '#6c6a68'; g.stroke(); };
-    for (let y = -88; y < -12; y += 17) hole(-73.5, y, 0.4);
-    for (const [x, y] of [[-60, 60], [-38, 118], [-66, 138], [-12, 152], [30, 156], [-90, 85], [-20, -130], [-72, -122]]) hole(x, y, 0.38);
     // Pistes cyclables récentes en béton clair
     g.fillStyle = '#b9b09c'; for (const [x0, x1, y0, y1] of BIKE_LANES) { C.rect(x0, x1, y0, y1); g.fill(); }
     // Usure le long des trajets de la circulation (T81) : l'usure suit l'usage. Deux bandes de roulement plus pâles (la pierre
@@ -259,6 +257,10 @@ export function groundTextures(maxSize: number): Groundmaps {
         for (let i = 0; i < 5; i++) { const a = rt() * 7, d = i ? 2.0 * t.sc : 0; ell(...at(cx, cy, Math.cos(a) * d, Math.sin(a) * d), (i ? 2.5 + rt() * 0.6 : 3.0) * t.sc); } }
       c.globalCompositeOperation = 'destination-out';
       for (const [cx, cy, k] of near) for (let i = 0; i < 7; i++) { const a = rt() * 7, d = (1.2 + rt() * 3.2) * k; c.globalAlpha = 0.45 + rt() * 0.4; ell(...at(cx, cy, Math.cos(a) * d, Math.sin(a) * d), (0.22 + rt() * 0.3) * k); }
+      // T81 étape 2 (B173) : la voûte laisse passer de la lumière. Son ombre couvre à OMBRE_ARBRES, pas à 100 % comme celle d'un
+      // mur (sur les pavés, l'ombre pleine des arbres était plus sombre de 11 niveaux que le voile à 70 % d'avant T81) ; ce qui
+      // est peint ensuite (monuments, mobilier) recouvre à 100 %
+      c.globalAlpha = 1 - OMBRE_ARBRES; c.fillRect(0, 0, W, H);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
     for (const sh of STATICS) {
       if (sh.tag === 'obelisk') { quad(sh.x, sh.y, 4.6, 5.5); quad(sh.x, sh.y, 1.5, 28.5, 0.15); blob(sh.x, sh.y, 6.5); }

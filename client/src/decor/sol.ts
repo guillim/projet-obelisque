@@ -5,12 +5,15 @@ import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
-import { OMBRE_CUITE, OMBRE_SOL } from '../soleil';
+import { OMBRE_CUITE, OMBRE_SOL, ombreUniquePars } from '../soleil';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trenchHole } from '../temporaire';
 import type { Decor } from './contexte';
+
+/** (T81 étape 2, B173) Part de lumière rendue à l'ombre sur un sol sombre (luminance linéaire nulle ; rien à partir de 0,30). */
+const OMBRE_FONCE = 0.4;
 
 // Plan du sol (repère local : x, y de la simulation) percé de trous rectangulaires, avec les UV de PlaneGeometry.
 function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.BufferGeometry {
@@ -78,21 +81,11 @@ export function sols(d: Decor): void {
       // L'ombre unique (T81). L'ombre cuite (canal V de la carte) et l'ombre dynamique ne retirent plus chacune sa lumière :
       // le sol est éclairé comme en plein soleil, puis ce qu'il reste de soleil (le plus petit des deux : une ombre dans une
       // autre n'assombrit pas deux fois) le fait passer de sa couleur au soleil à cette couleur × solOmbre, un gris froid.
-      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
-uniform vec3 solOmbre;
-float solCuit = 1.0, solReste = 1.0;
-#if NUM_DIR_LIGHTS > 0
-void RE_Direct_Sol( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
-	IncidentLight l = directLight;
-	l.color = directionalLights[ 0 ].color;
-	solReste = min( solCuit, directLight.color.g / max( l.color.g, 1e-5 ) );
-	RE_Direct_Physical( l, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-}
-#undef RE_Direct
-#define RE_Direct RE_Direct_Sol
-#endif`)
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + ombreUniquePars('Physical'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-	{ vec3 so = mix( solOmbre, vec3( 1.0 ), solReste );
+	// Étape 2 (B173) : sur un sol sombre (pavés, enrobé) le pied de la courbe de tons fonçait et bleuissait l'ombre plus que sur
+	// les dalles claires ; l'ombre y garde un peu plus de lumière (rien ne change au-dessus de 0,30 de luminance).
+	{ vec3 so = mix( solOmbre * ( 1.0 + ${OMBRE_FONCE.toFixed(2)} * clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / 0.30, 0.0, 1.0 ) ), vec3( 1.0 ), solReste );
 	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReste; }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * 0.22 ), 0.18, 1.0 );`)
@@ -110,7 +103,7 @@ void RE_Direct_Sol( const in IncidentLight directLight, const in vec3 geometryPo
   // bordures de granit : un seul maillage pour toute la place. T45 : le contact du caniveau ne monte que sur 30 cm (avec celui des
   // murs, 1,1 m, toute la face de 22 cm fonçait de 40 %) ; un programme de plus, aucun draw call.
   OMBRE_CUITE.value = gt.map;
-  add(kerbGeometry(), aoSol(kerbMaterial(gt.map), 0.3));
+  add(kerbGeometry(), aoSol(kerbMaterial(gt.map), 0.3)).receiveShadow = true;
   // Sol lointain : dodécagone de 580 m (l'horizon de la ville, anneau à 560 m, se pose sur son bord). T38 : il couvrait le
   // fleuve ; il est maintenant coupé en deux le long des berges (calotte nord avec la place, calotte sud) et la Seine coule entre.
   const farRing = Array.from({ length: 12 }, (_, k) => new THREE.Vector2(580 * Math.cos(k * Math.PI / 6), 580 * Math.sin(k * Math.PI / 6)));

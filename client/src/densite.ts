@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt, lanePoint, LANES, PARKED, SCOOTERS, surfaceAt, WORLD } from '@shared/world';
 import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks } from '@shared/pigeons';
 export { fleeBonus } from '@shared/pigeons';
+import { surPassage } from './marks';
 
 type G = CanvasRenderingContext2D;
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -26,7 +27,7 @@ export function paintBreakup(g: G, W: number, H: number): void {
   const anyAt = (want: (sf: string) => boolean): boolean => { for (let k = 0; k < 40; k++) { p.x = (r() * 2 - 1) * (WORLD.halfW - 2); p.y = (r() * 2 - 1) * (WORLD.halfH - 2); p.h = Math.floor(r() * 2) * Math.PI / 2 + (r() - 0.5) * 0.1; if (want(surfaceAt(p.x, p.y))) return true; } return false; };
   const box = (x: number, y: number, h: number, l: number, w: number, fill: string, edge?: string) => {
     g.save(); g.translate(X(x), Y(y)); g.rotate(-h); g.fillStyle = fill; g.fillRect(-l / 2 * s, -w / 2 * s, l * s, w * s);
-    if (edge) { g.strokeStyle = edge; g.lineWidth = px; g.strokeRect(-l / 2 * s, -w / 2 * s, l * s, w * s); } g.restore();
+    if (edge) { g.strokeStyle = edge; g.lineWidth = px * 0.7; g.strokeRect(-l / 2 * s, -w / 2 * s, l * s, w * s); } g.restore();
   };
   const blot = (x: number, y: number, rad: number, a: number, light = false, stretch = 1, h = 0) => {
     g.save(); g.translate(X(x), Y(y)); g.rotate(-h); g.scale(stretch, 1); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rad * s), c = light ? '222,214,198' : '16,15,14';
@@ -38,16 +39,22 @@ export function paintBreakup(g: G, W: number, H: number): void {
   for (let i = 0; i < 80; i++) if (anyAt(sf => sf !== 'road')) blot(p.x, p.y, 1.2 + r() * 2.8, 0.02 + r() * 0.025, r() < 0.4, 1 + r() * 0.5, r() * Math.PI);
   for (let i = 0; i < 50; i++) if (anyAt(sf => sf === 'road')) blot(p.x, p.y, 1.5 + r() * 4, 0.03 + r() * 0.04, r() < 0.5, 1 + r() * 2, r() * Math.PI);
   // 2. Reprises d'enrobé (rectangles plus sombres ou plus clairs, joint de bitume) et tranchées rebouchées en travers des voies
-  for (let i = 0; i < 130; i++) { onLane((r() - 0.5) * 9); if (surfaceAt(p.x, p.y) !== 'road') continue; const old = r() < 0.45;
-    box(p.x, p.y, p.h + (r() < 0.2 ? Math.PI / 2 : 0), 1.4 + r() * 3.6, 0.9 + r() * 1.9, old ? `rgba(206,198,184,${0.1 + r() * 0.1})` : `rgba(14,14,16,${0.16 + r() * 0.16})`, 'rgba(10,10,10,0.3)'); }
-  for (let i = 0; i < 26; i++) { onLane(0); if (surfaceAt(p.x, p.y) !== 'road') continue; box(p.x, p.y, p.h + Math.PI / 2 + (r() - 0.5) * 0.3, 6 + r() * 9, 0.55 + r() * 0.4, `rgba(14,14,16,${0.12 + r() * 0.1})`, 'rgba(8,8,8,0.28)'); }
+  // T81 étape 2 : moitié moins, gris d'enrobé au lieu de noir, joint de bitume d'un demi-texel (un trait fin et gris, plus un
+  // cerne noir), tranchées droites et plus étroites ; aucune ne recouvre les bandes d'un passage piéton
+  const libre = (x: number, y: number, h: number, l: number, w: number) => { const c = Math.cos(h) * l / 2, d = Math.sin(h) * l / 2;
+    return !surPassage(x, y, w / 2 + 0.6) && !surPassage(x + c, y + d, w / 2 + 0.6) && !surPassage(x - c, y - d, w / 2 + 0.6) && !surPassage(x + c / 2, y + d / 2, w / 2 + 0.6) && !surPassage(x - c / 2, y - d / 2, w / 2 + 0.6); };
+  const JOINT = 'rgba(44,44,48,0.2)';
+  for (let i = 0; i < 70; i++) { onLane((r() - 0.5) * 9); if (surfaceAt(p.x, p.y) !== 'road') continue; const old = r() < 0.45, h = p.h + (r() < 0.2 ? Math.PI / 2 : 0), l = 1.4 + r() * 3.6, w = 0.9 + r() * 1.9;
+    if (libre(p.x, p.y, h, l, w)) box(p.x, p.y, h, l, w, old ? `rgba(206,198,184,${0.08 + r() * 0.08})` : `rgba(50,50,54,${0.14 + r() * 0.14})`, JOINT); }
+  for (let i = 0; i < 12; i++) { onLane(0); if (surfaceAt(p.x, p.y) !== 'road') continue; const l = 6 + r() * 9, w = 0.4 + r() * 0.3;
+    if (libre(p.x, p.y, p.h + Math.PI / 2, l, w)) box(p.x, p.y, p.h + Math.PI / 2, l, w, `rgba(50,50,54,${0.12 + r() * 0.1})`, JOINT); }
   // dalles remplacées : dans l'axe de la texture exactement (un bord à peine tourné fait un escalier), sans liseré
   for (let i = 0; i < 110; i++) if (anyAt(sf => sf === 'plaza' || sf === 'walk')) box(p.x, p.y, Math.round(p.h / (Math.PI / 2)) * Math.PI / 2, 1 + r() * 3.5, 0.8 + r() * 2, r() < 0.5 ? `rgba(214,206,190,${0.06 + r() * 0.06})` : `rgba(20,19,18,${0.06 + r() * 0.07})`);
   // 3. Fissures : lignes brisées fines, plus discrètes sur les dallages piétons que sur l'enrobé
   g.lineCap = 'round'; g.lineJoin = 'round';
-  for (let i = 0; i < 260; i++) { if (!anyAt(() => true)) continue; const road = surfaceAt(p.x, p.y) === 'road'; let x = p.x, y = p.y, a = r() * 2 * Math.PI; g.beginPath(); g.moveTo(X(x), Y(y));
+  for (let i = 0; i < 260; i++) { if (!anyAt(() => true) || surPassage(p.x, p.y, 2.5)) continue; const road = surfaceAt(p.x, p.y) === 'road'; let x = p.x, y = p.y, a = r() * 2 * Math.PI; g.beginPath(); g.moveTo(X(x), Y(y));
     for (let k = 0, n = 4 + Math.floor(r() * 9); k < n; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * (0.4 + r() * 0.9); y += Math.sin(a) * (0.4 + r() * 0.9); g.lineTo(X(x), Y(y)); }
-    g.strokeStyle = `rgba(10,10,10,${road ? 0.2 + r() * 0.12 : 0.1 + r() * 0.08})`; g.lineWidth = fin; g.stroke(); }
+    g.strokeStyle = road ? `rgba(40,40,44,${0.14 + r() * 0.1})` : `rgba(10,10,10,${0.1 + r() * 0.08})`; g.lineWidth = fin; g.stroke(); }
   // 4. Traces de pneus : deux bandes parallèles le long d'une file (freinages), sur la chaussée seulement (un point hors chaussée
   //    coupe le trait). Plus d'arcs de dérapage : contrôlés en cinq points, ils débordaient sur les dallages piétons (revue du 20 déc.).
   // T81 : 26 au lieu de 90, deux fois plus pâles (des traînées noires partout)
@@ -62,12 +69,7 @@ export function paintBreakup(g: G, W: number, H: number): void {
   for (let i = 0; i < 140; i++) { onLane((r() - 0.5) * 0.5); if (surfaceAt(p.x, p.y) === 'road') blot(p.x, p.y, 0.1 + r() * 0.3, 0.16 + r() * 0.2, false, 1 + r() * 1.5, p.h); }
   for (const c of PARKED) { for (let k = 0; k < 3; k++) blot(c.x + Math.cos(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, c.y + Math.sin(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, 0.2 + r() * 0.4, 0.3 + r() * 0.25);
     blot(c.x, c.y, 1.5, 0.1, false, 1.7, c.h); }                                // assise sombre sous la caisse
-  // 6. Plaques d'égout (rondes, cadre de béton) et avaloirs au pied des bordures
-  const plate = (x: number, y: number) => { box(x, y, 0, 1.0, 1.0, 'rgba(196,190,178,0.22)', 'rgba(20,20,20,0.25)');
-    g.beginPath(); g.arc(X(x), Y(y), 0.36 * s, 0, 7); g.fillStyle = 'rgba(46,43,40,0.9)'; g.fill(); g.strokeStyle = 'rgba(12,12,12,0.9)'; g.lineWidth = px; g.stroke();
-    g.beginPath(); g.arc(X(x), Y(y), 0.22 * s, 0, 7); g.strokeStyle = 'rgba(96,92,86,0.8)'; g.stroke(); };
-  for (let i = 0; i < 70; i++) { onLane((r() - 0.5) * 5); if (surfaceAt(p.x, p.y) === 'road') plate(p.x, p.y); }
-  for (let i = 0; i < 90; i++) if (anyAt(sf => sf === 'plaza' || sf === 'walk' || sf === 'island')) plate(p.x, p.y);
+  // 6. Avaloirs au pied des bordures (les plaques de fonte sont dessinées par le shader des bordures depuis T81 étape 2 : marks.ts)
   for (let i = 0, n = 0; i < 900 && n < 60; i++) { if (!anyAt(sf => sf === 'road')) continue;
     for (const [dx, dy] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) { const sf = surfaceAt(p.x + dx, p.y + dy); if (sf !== 'road' && sf !== 'plaza') { box(p.x, p.y, dx ? Math.PI / 2 : 0, 0.75, 0.45, 'rgba(30,28,27,0.88)', 'rgba(120,116,108,0.6)'); n++; break; } } }
   // 7. Mouchetis clair et sombre des dallages (chewing-gums, éclats) et ombre de contact du mobilier ajouté
