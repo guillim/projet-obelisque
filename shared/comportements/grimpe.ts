@@ -71,12 +71,18 @@ function degage(e: Entour, x: number, y: number, ux: number, uy: number, L: numb
   return true;
 }
 // Cherche à passer à côté : un pas de côté d'au plus `max` m puis tout droit. Range le chemin ; false : rien d'assez près.
+const grille = [0, 0], ferme = [false, false];
 function contourne(G: Grimpeurs, i: number, p: Ped, dx: number, dy: number, speed: number, max: number): boolean {
   // parti d'un peu en arrière : contre l'obstacle (ou un peu dedans), le pas de côté ne serait jamais libre
   const bx = p.st.x - dx * RECUL, by = p.st.y - dy * RECUL, L = AU_DELA + RECUL;
-  for (let u = 1; u <= max; u++) for (const c of [1, -1]) {
-    const x = bx - dy * c * u, y = by + dx * c * u;
-    if (!degage(G.e, bx, by, -dy * c, dx * c, u) || !degage(G.e, x, y, dx, dy, L)) continue;
+  // le pas de côté se vérifie sur la grille de `degage` (tous les 0,3 m, puis son bout) : chaque point de la grille n'est regardé
+  // qu'une fois, et un côté est abandonné à son premier point pris (toute distance plus grande passerait par lui)
+  grille[0] = grille[1] = 0.3; ferme[0] = ferme[1] = false;
+  for (let u = 1; u <= max && !(ferme[0] && ferme[1]); u++) for (let s = 0; s < 2; s++) {
+    if (ferme[s]) continue;
+    const c = 1 - 2 * s, ux = -dy * c, uy = dx * c, x = bx - dy * c * u, y = by + dx * c * u;
+    for (; grille[s] <= u; grille[s] += 0.3) if (!libreAuSol(bx + ux * grille[s], by + uy * grille[s], G.e)) { ferme[s] = true; break; }
+    if (ferme[s] || (grille[s] < u + 0.29 && !libreAuSol(bx + ux * u, by + uy * u, G.e)) || !degage(G.e, x, y, dx, dy, L)) continue;
     G.via[i] = [[bx, by], [x, y], [x + dx * L, y + dy * L]];
     G.reste[i] = (u + L + RECUL) / speed + 2; G.droit[i] = 0;
     return true;

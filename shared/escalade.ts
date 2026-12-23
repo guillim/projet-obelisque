@@ -14,7 +14,9 @@
 //    ballon : aloft() (BAL_REACH_Z) et le `fy` du réseau la suivent sans seconde règle.
 //  - T56c, lu par la couche de pose (client/src/personnages/escalade.ts) : z0 et z1 (hauteur des pieds au départ et à l'arrivée :
 //    z1 > z0 on monte dessus, z1 = z0 on passe par-dessus), l (longueur du chemin au sol), et les deux courbes coursGeste et
-//    hauteurGeste. `vueGrimpe` remplit ce que la pose demande (Pose.grimpe) pour n'importe quel corps.
+//    hauteurGeste. `vueGrimpe` remplit ce que la pose demande (Pose.grimpe) pour n'importe quel corps. Aussi : b, la part du
+//    chemin d'un saut en bas faite avant le bord (la chute commence là) ; (px, py, pr), le centre et le rayon du poteau
+//    franchi (borne, potelet : saute-mouton), pr = 0 pour tout autre obstacle. Aucun des trois ne voyage sur le réseau.
 // Entour : `gens` sont les AUTRES corps (soi-même absent, ou désigné par `moi`), en (x, y) seulement, sans hauteur.
 // Un corps que l'escalade conduit (stepEscalade rend true) ne doit être déplacé par rien d'autre ce pas, p.lock compris
 // (stepLunge le prendrait pour un blocage et le repousserait au sol) : c'est l'ordre de `stepPied`, en fin de module.
@@ -41,44 +43,58 @@ const PAS_SORTIE = 0.15;    // m : plus grand déplacement par pas pour ressorti
 const DROIT = 0.8;          // cosinus : au-delà de ~37° de la perpendiculaire, on longe ou on frôle
 const DEPART = 0.35;        // m : le geste commence au plus à cette distance du contact
 const ARRET = 0.3;          // m/s : une voiture plus rapide ne se grimpe pas, et fait tomber qui est dessus
+const R_POTEAU = 0.2;       // m : un obstacle rond au plus de ce rayon est un poteau (saute-mouton, mains sur sa tête)
+const G_CHUTE = 16;         // m/s² : la chute d'un saut en bas
 const CHUTE_DURE = 2.5;     // m : au-delà, on titube à l'arrivée
 
 /** Classe d'un obstacle : on monte dessus, on passe par-dessus, ou il bloque. */
 export type Classe = 'dessus' | 'fin' | 'non';
 // Table par famille (docs/domaines/jeu.md). Toute famille absente bloque : fermetures des bords, chantiers (intérieur encombré),
+// socle de l'obélisque (une grille à pointes ceint sa première marche, monuments.ts),
 // tranchée et bouche de métro (trous), fontaines (eau), mâts, cabines, édicules, camion, looping.
 export const CLASSES: Record<string, Classe> = {
-  obelisk: 'dessus', scene: 'dessus', bloc: 'dessus', voiture: 'dessus',
+  scene: 'dessus', bloc: 'dessus', voiture: 'dessus',
   balustrade: 'fin', heras: 'fin', bin: 'fin', rack: 'fin', scooter: 'fin', mobilier: 'fin',
 };
 // Hauteurs d'après les maillages, là où elles diffèrent de STATIC_Z (le plancher du vol au ballon)
-const HAUT: Record<string, number> = { scene: STAGE.z };
+const HAUT: Record<string, number> = { scene: STAGE.z, balustrade: 1.08 };
 /** Mobilier renversable encore debout : potelet, borne, musoir, barrière Vauban ; le feu tricolore bloque. */
-export const PROP_TOP: Record<number, number> = { [PK.POST]: 0.9, [PK.BORNE]: 0.9, [PK.MUSOIR]: 0.95, [PK.VAUBAN]: 1.1 };
-// Voitures : capot puis toit, le long de la caisse [u0, u1, hauteur], par modèle (cars.ts : 0 crossover, 1 citadine).
-// La monoplace, la moto : absentes de la liste passée, donc bloquantes.
-export const PROFILS: [number, number, number][][] = [
-  [[1.1, 2.3, 1.05], [-2.25, 0.7, 1.7]],
-  [[0.9, 1.97, 0.9], [-1.95, 0.55, 1.53]],
+export const PROP_TOP: Record<number, number> = { [PK.POST]: 0.67, [PK.BORNE]: 0.9, [PK.MUSOIR]: 0.95, [PK.VAUBAN]: 1.1 };
+// Voitures : capot puis toit, par modèle (cars.ts : 0 crossover, 1 citadine) : [u0, u1, hauteur, a0, a1, av]. De u0 à u1 le long
+// de la caisse : l'emprise qui se grimpe et qui arrête. De a0 à a1 et à ±av en travers : là où l'on tient debout, relevé au rayon
+// sur le maillage dessiné (T56c, 23 déc.) : la tôle y est à 3 cm au plus de la hauteur. Pare-brise, lunette arrière et bords
+// arrondis sont trop en pente : on n'y tient pas, on y passe pendant un geste. La monoplace, la moto : absentes de la liste
+// passée, donc bloquantes.
+export const PROFILS: [number, number, number, number, number, number][][] = [
+  [[1.1, 2.3, 1.06, 1.3, 1.9, 0.5], [-2.25, 0.7, 1.59, -1.1, 0.2, 0.4]],
+  [[0.9, 1.97, 0.9, 1.15, 1.45, 0.45], [-1.95, 0.55, 1.44, -1.1, -0.15, 0.35]],
 ];
+const REBORD = 0.2;         // m : la tôle d'une voiture continue jusque-là autour de la place où l'on tient (la chute commence au-delà)
+const GLISSE = 0.5;         // m : on arrive sur une voiture au plus à cette distance d'en face de là où on l'a touchée
 
 /** Empreinte verticale : rectangle tourné (hw, hh) ou cercle (r > 0). */
-export interface Forme { x: number; y: number; c: number; s: number; hw: number; hh: number; r: number; top: number; cl: Classe; voit: number }
+export interface Forme {
+  x: number; y: number; c: number; s: number; hw: number; hh: number; r: number; top: number; cl: Classe; voit: number;
+  // où l'on tient debout sur le dessus : centre décalé de `ou` le long de la forme, demi-côtés (pw, ph) ; rb : le dessus dessiné
+  // dépasse d'autant. Tout sauf les voitures : l'emprise entière, sans rebord.
+  ou: number; pw: number; ph: number; rb: number;
+}
 const forme = (x: number, y: number, hw: number, hh: number, r: number, top: number, cl: Classe, h = 0, voit = -1): Forme =>
-  ({ x, y, c: h ? det.cos(h) : 1, s: h ? det.sin(h) : 0, hw, hh, r, top, cl, voit });
+  ({ x, y, c: h ? det.cos(h) : 1, s: h ? det.sin(h) : 0, hw, hh, r, top, cl, voit, ou: 0, pw: hw, ph: hh, rb: 0 });
 const deStatic = (o: StaticShape, top: number, cl: Classe): Forme =>
   o.kind === 'circle' ? forme(o.x, o.y, o.r, o.r, o.r, top, cl) : forme(o.x, o.y, o.hw, o.hh, 0, top, cl);
 
 export interface Grimpe {
   mv: number; t: number; dur: number; h: number; ex: number; ey: number; dx: number; dy: number;
   x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; v0: number; l: number;
+  b: number; px: number; py: number; pr: number;
   pousse: number; voit: number; kx: number; ky: number; lx: number; ly: number;
   // piéton calme qui rentre (T56b) : il passe par-dessus du fin, il ne monte sur rien
   calme: boolean;
   // en train de ressortir d'un obstacle vers (sx, sy), après une interruption
   sortie: boolean; sx: number; sy: number;
 }
-export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, sortie: false, sx: 0, sy: 0 });
+export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, b: 0, px: 0, py: 0, pr: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, sortie: false, sx: 0, sy: 0 });
 
 /** Une voiture qui peut se grimper (à l'arrêt), avec son modèle de carrosserie. */
 export interface VoitureHaute { st: CarState; model: number }
@@ -100,11 +116,6 @@ function formesFixes(): Forme[] {
   fixesN = STATICS.length; fixes = [];
   for (const o of STATICS) {
     if (o.tag === 'garee') continue;
-    if (o.tag === 'obelisk') {
-      // Deux marches (monuments.ts) : 0,5 m puis la plateforme à 1 m
-      fixes.push(forme(0, 0, 4.7, 4.7, 0, 0.5, 'dessus'), forme(0, 0, 4, 4, 0, 1, 'dessus'));
-      continue;
-    }
     fixes.push(deStatic(o, HAUT[o.tag] ?? staticZ(o), CLASSES[o.tag] ?? 'non'));
   }
   for (const o of STATICS_UP) fixes.push(deStatic(o, o.z, 'non'));
@@ -131,15 +142,20 @@ function voisines(cx: number, cy: number): Forme[] {
 // Réserve des formes mobiles (voitures, mobilier) et liste rendue : réutilisées d'un appel à l'autre, rien n'est alloué par pas
 const reserve: Forme[] = [], proches: Forme[] = [];
 let pris = 0;
-function prend(x: number, y: number, c: number, s: number, hw: number, hh: number, r: number, top: number, cl: Classe, voit: number): void {
-  const f = reserve[pris] ??= { x, y, c, s, hw, hh, r, top, cl, voit };
-  pris++; f.x = x; f.y = y; f.c = c; f.s = s; f.hw = hw; f.hh = hh; f.r = r; f.top = top; f.cl = cl; f.voit = voit;
+function prend(x: number, y: number, c: number, s: number, hw: number, hh: number, r: number, top: number, cl: Classe, voit: number): Forme {
+  const f = reserve[pris] ??= { x, y, c, s, hw, hh, r, top, cl, voit, ou: 0, pw: hw, ph: hh, rb: 0 };
+  pris++; f.x = x; f.y = y; f.c = c; f.s = s; f.hw = hw; f.hh = hh; f.r = r; f.top = top; f.cl = cl; f.voit = voit; f.ou = 0; f.pw = hw; f.ph = hh; f.rb = 0;
   proches.push(f);
+  return f;
 }
 function auto(x: number, y: number, st: { x: number; y: number; h: number }, model: number, voit: number): void {
   if (Math.abs(x - st.x) > PRES || Math.abs(y - st.y) > PRES) return;
   const c = det.cos(st.h), s = det.sin(st.h), profil = PROFILS[model];
-  for (let i = 0; i < profil.length; i++) { const u = (profil[i][0] + profil[i][1]) / 2; prend(st.x + c * u, st.y + s * u, c, s, (profil[i][1] - profil[i][0]) / 2, PARKED_R - 0.05, 0, profil[i][2], 'dessus', voit); }
+  for (let i = 0; i < profil.length; i++) {
+    const [u0, u1, top, a0, a1, av] = profil[i], u = (u0 + u1) / 2;
+    const f = prend(st.x + c * u, st.y + s * u, c, s, (u1 - u0) / 2, PARKED_R - 0.05, 0, top, 'dessus', voit);
+    f.ou = (a0 + a1) / 2 - u; f.pw = (a1 - a0) / 2; f.ph = av; f.rb = REBORD;
+  }
 }
 /** Tout ce qui est à portée de (x, y). La liste et ses formes ne valent que jusqu'à l'appel suivant. */
 export function formesPres(x: number, y: number, e: Entour): Forme[] {
@@ -179,10 +195,10 @@ function gapTo(f: Forme, x: number, y: number): typeof gap {
   }
   gap.nx = nu * f.c - nv * f.s; gap.ny = nu * f.s + nv * f.c; return gap;
 }
-/** Le centre (x, y) est-il au-dessus de la forme ? */
-function sous(f: Forme, x: number, y: number): boolean {
+/** Le centre (x, y) est-il là où l'on tient debout sur la forme (élargi de `m`) ? */
+function sous(f: Forme, x: number, y: number, m = 0): boolean {
   const dx = x - f.x, dy = y - f.y;
-  return f.r ? dx * dx + dy * dy <= f.r * f.r : Math.abs(dx * f.c + dy * f.s) <= f.hw && Math.abs(-dx * f.s + dy * f.c) <= f.hh;
+  return f.r ? dx * dx + dy * dy <= f.r * f.r : Math.abs(dx * f.c + dy * f.s - f.ou) <= f.pw + m && Math.abs(-dx * f.s + dy * f.c) <= f.ph + m;
 }
 /** Hauteur du sol sous (x, y) pour un corps à la hauteur z : le plus haut dessus praticable qu'il n'a pas à escalader. */
 export function appui(fs: readonly Forme[], x: number, y: number, z: number): number {
@@ -222,9 +238,9 @@ function libre(fs: readonly Forme[], x: number, y: number, z: number, e: Entour)
 function lancer(g: Grimpe, s: WalkerState, z0: number, x1: number, y1: number, z1: number, mv: number, h: number, ex: number, ey: number): void {
   const L = det.hypot(x1 - s.x, y1 - s.y) || 1e-6, v = det.hypot(s.vx, s.vy);
   g.mv = mv; g.t = 0; g.h = h; g.ex = ex; g.ey = ey; g.dx = (x1 - s.x) / L; g.dy = (y1 - s.y) / L; g.v0 = v;
-  g.x0 = s.x; g.y0 = s.y; g.z0 = z0; g.x1 = x1; g.y1 = y1; g.z1 = z1; g.l = L; g.pousse = 0; g.voit = -1;
+  g.x0 = s.x; g.y0 = s.y; g.z0 = z0; g.x1 = x1; g.y1 = y1; g.z1 = z1; g.l = L; g.b = 0; g.pr = 0; g.pousse = 0; g.voit = -1;
   // monter dessus prend le temps de poser un pied ou les mains (T56c) ; passer par-dessus garde l'élan
-  g.dur = z1 > z0 && mv !== GRIMPER ? 0.45 + 0.4 * h : mv === ENJAMBER ? Math.max(0.25, Math.min(0.5, L / Math.max(3, v))) : mv === APPUI ? Math.max(0.3, Math.min(0.55, L / Math.max(1, 0.65 * v))) : mv === GRIMPER ? 1 : Math.sqrt(2 * Math.max(0, z0 - z1) / 16) + 0.15;
+  g.dur = z1 > z0 && mv !== GRIMPER ? 0.45 + 0.4 * h : mv === ENJAMBER ? Math.max(0.25, Math.min(0.5, L / Math.max(3, v))) : mv === APPUI ? Math.max(0.3, Math.min(0.55, L / Math.max(1, 0.65 * v))) : mv === GRIMPER ? 1 : Math.sqrt(2 * Math.max(0, z0 - z1) / G_CHUTE);
 }
 const geste = (h: number) => (h <= H_BAS ? ENJAMBER : h <= H_MOYEN ? APPUI : GRIMPER);
 
@@ -253,7 +269,14 @@ function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit:
   if (f.cl === 'dessus') {
     if (g.calme || f.top - z > H_HAUT) return false;
     for (const k of [0.75, 0.65, 0.55, 0.9, 1.1]) {
-      const x = cx + ix * k, y = cy + iy * k;
+      let x = cx + ix * k, y = cy + iy * k;
+      if (f.voit >= 0) {
+        // sur une voiture, l'arrivée glisse (GLISSE au plus) jusqu'à la place où l'on tient
+        const ax = x - f.x, ay = y - f.y, u = ax * f.c + ay * f.s, v = -ax * f.s + ay * f.c;
+        const gu = Math.max(f.ou - f.pw + 1e-6, Math.min(u, f.ou + f.pw - 1e-6)) - u, gv = Math.max(1e-6 - f.ph, Math.min(v, f.ph - 1e-6)) - v;
+        if (Math.abs(gu) > GLISSE || Math.abs(gv) > GLISSE) continue;
+        x += gu * f.c - gv * f.s; y += gu * f.s + gv * f.c;
+      }
       if (!sous(f, x, y) || appui(fs, x, y, f.top) !== f.top || !libre(fs, x, y, f.top, e)) continue;
       // rien de plus haut en travers du chemin
       if ([0.3, 0.6].some(u => fs.some(o => o.top > f.top + 0.05 && gapTo(o, s.x + (x - s.x) * u, s.y + (y - s.y) * u).d < -0.01))) return false;
@@ -277,6 +300,7 @@ function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit:
     if (touche) { dedans = true; continue; }
     if (!dedans || !libre(fs, x, y, 0, e)) continue;
     lancer(g, s, 0, x, y, 0, geste(haut), haut, cx + ix * WALKER_R, cy + iy * WALKER_R);
+    if (f.r > 0 && f.r <= R_POTEAU) { g.pr = f.r; g.px = f.x; g.py = f.y; }
     return true;
   }
   return false;
@@ -289,6 +313,11 @@ function descendre(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], d
     // rien de plus haut que moi entre les deux (un muret sur le toit, un voisin)
     for (let u = 0; u < k; u += 0.1) if (fs.some(o => o.top > z + 0.05 && gapTo(o, s.x + dx * u, s.y + dy * u).d < -0.01)) return false;
     lancer(g, s, z, x, y, bas, DESCENDRE, z - bas, s.x + dx * WALKER_R, s.y + dy * WALKER_R);
+    // la chute commence quand les pieds quittent le bord : b, la part du chemin encore au-dessus du dessus ; la vitesse au sol
+    // est constante, la chute dure ce que dure une chute
+    const sup = fs.find(o => o.cl === 'dessus' && Math.abs(o.top - z) <= 0.05 && sous(o, s.x, s.y, 1e-9));
+    let kb = 0; while (sup && kb < k / 2 && sous(sup, s.x + dx * (kb + 0.02), s.y + dy * (kb + 0.02), sup.rb)) kb += 0.02;
+    g.b = kb / k; g.dur = Math.sqrt(2 * (z - bas) / G_CHUTE) / (1 - g.b);
     return true;
   }
   return false;
@@ -339,10 +368,10 @@ function sortir(g: Grimpe, p: Ped, dt: number): boolean {
 
 const lisse = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 /** Ce qu'une pose lit d'un geste (T56c) : le contrat, plus z0, z1 et la longueur du chemin ; t est l'avancement à l'instant dessiné. */
-export type VueGrimpe = Pick<Grimpe, 'mv' | 't' | 'dur' | 'h' | 'ex' | 'ey' | 'dx' | 'dy' | 'z0' | 'z1' | 'l'>;
+export type VueGrimpe = Pick<Grimpe, 'mv' | 't' | 'dur' | 'h' | 'ex' | 'ey' | 'dx' | 'dy' | 'z0' | 'z1' | 'l' | 'b' | 'px' | 'py' | 'pr'>;
 /** Remplit `v` pour la pose ; recul : temps (s) entre l'image dessinée et le dernier pas simulé. */
 export function vueGrimpe(v: VueGrimpe, g: Grimpe, recul: number): VueGrimpe {
-  v.mv = g.mv; v.t = Math.max(0, g.t - recul / (g.dur || 1)); v.dur = g.dur; v.h = g.h; v.ex = g.ex; v.ey = g.ey; v.dx = g.dx; v.dy = g.dy; v.z0 = g.z0; v.z1 = g.z1; v.l = g.l;
+  v.mv = g.mv; v.t = Math.max(0, g.t - recul / (g.dur || 1)); v.dur = g.dur; v.h = g.h; v.ex = g.ex; v.ey = g.ey; v.dx = g.dx; v.dy = g.dy; v.z0 = g.z0; v.z1 = g.z1; v.l = g.l; v.b = g.b; v.px = g.px; v.py = g.py; v.pr = g.pr;
   return v;
 }
 /** Part du chemin au sol parcourue à l'avancement t : grimper, c'est d'abord se hisser sur place. */
@@ -350,10 +379,10 @@ export function coursGeste(g: Pick<Grimpe, 'mv' | 'z0' | 'z1'>, t: number): numb
   return g.mv !== GRIMPER ? t : g.z1 > g.z0 ? lisse((t - 0.45) / 0.55) : lisse((t - 0.35) / 0.4);
 }
 /** Hauteur des pieds (m) à l'avancement t. */
-export function hauteurGeste(g: Pick<Grimpe, 'mv' | 'h' | 'z0' | 'z1' | 'l'>, t: number): number {
+export function hauteurGeste(g: Pick<Grimpe, 'mv' | 'h' | 'z0' | 'z1' | 'b'>, t: number): number {
   if (g.mv === DESCENDRE) {
-    // on quitte le bord avant de tomber : la chute tient dans le dernier rayon du chemin, jamais à travers le dessus
-    const ub = Math.max(0, 1 - (WALKER_R + 0.05) / (g.l || 1e-6)), k = Math.max(0, (t - ub) / (1 - ub));
+    // la chute commence au bord (b), jamais à travers le dessus
+    const k = Math.max(0, (t - g.b) / (1 - g.b));
     return g.z0 + (g.z1 - g.z0) * k * k;
   }
   if (g.z1 > g.z0) return g.z0 + (g.z1 - g.z0) * lisse(t / 0.55);
@@ -432,9 +461,11 @@ export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: Walke
   z = p.fly.alt = sol;
   g.lx = s.x; g.ly = s.y;
   if (!pousse) { g.pousse = 0; return true; }
-  const hit = devant(fs, s.x, s.y, z, dx, dy, 0.1);
+  let hit = devant(fs, s.x, s.y, z, dx, dy, 0.1);
   // bord : le vide à un pas devant
   const bord = !hit && appui(fs, s.x + dx * 0.12, s.y + dy * 0.12, z) < z - 0.05;
+  // au bout de la place où l'on tient sur un capot, le toit est un peu plus loin : le pare-brise, où l'on ne tient pas, les sépare
+  if (bord) { const loin = devant(fs, s.x, s.y, z, dx, dy, 0.1 + GLISSE); if (loin && loin.f.voit >= 0 && loin.f.cl === 'dessus') hit = loin; }
   if (!bord && !(hit && hit.f.cl === 'dessus')) { g.pousse = 0; return true; }
   g.pousse += dt;
   if (g.pousse < PUSH_S - 1e-9) return true;
@@ -456,7 +487,7 @@ export function lireGrimpe(g: Grimpe, m: Record<string, unknown>): boolean {
   if (!Number.isInteger(mv) || Number.isNaN(d + h + z + x + y + dx + dy)) return false;
   g.mv = mv; g.t = 0; g.dur = d; g.h = h; g.z1 = z; g.ex = x; g.ey = y; g.dx = dx; g.dy = dy;
   // pour la pose (T56c) : le départ se déduit de l'arrivée ; la longueur du chemin ne voyage pas, valeur courante
-  g.z0 = mv === DESCENDRE ? z + h : z > 0 ? z - h : 0; g.l = 1.1;
+  g.z0 = mv === DESCENDRE ? z + h : z > 0 ? z - h : 0; g.l = 1.1; g.b = 0; g.pr = 0;
   return true;
 }
 /** Avancement d'un geste relayé, `age` s après son début (négatif : pas encore commencé, les autres sont vus en retard) ; fini : mv = AUCUN. */

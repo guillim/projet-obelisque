@@ -1,12 +1,13 @@
 // T56a : escalade (shared/escalade.ts). Chaque refus a son témoin : le même geste réussit sans ce qui l'empêche.
 import { describe, expect, it } from 'vitest';
-import { AUCUN, appui, APPUI, DESCENDRE, ENJAMBER, formesPres, GRIMPER, libreAuSol, makeGrimpe, stepEscalade, type Entour, type Grimpe } from '../../shared/escalade';
+import { AUCUN, appui, APPUI, DESCENDRE, formesPres, GRIMPER, libreAuSol, makeGrimpe, PROFILS, stepEscalade, type Entour, type Grimpe } from '../../shared/escalade';
 import { makeBody, type Ped } from '../../shared/peds';
 import { makeWalker, stepWalker, DEFAULT_WALKER, WALKER_R } from '../../shared/walker';
 import { BALUSTRADES, CHANTIERS, makeProps, PARKED, pushFromProps, STATICS, STONE_BLOCKS, WORLD } from '../../shared/world';
 import { STAGE } from '../../shared/concert';
 import { makeCar } from '../../shared/car';
 import * as det from '../../shared/maths';
+import { BAL_REACH_Z } from '../../shared/balloon';
 
 const DT = 1 / 60;
 // Enfoncé de plus de 8 cm dans un objet fixe (la marche seule en laisse jusqu'à 5 entre deux objets trop serrés)
@@ -71,11 +72,13 @@ describe('chaque classe', () => {
     expect(a.p.fly.alt).toBe(0);
     expect(libreAuSol(a.p.st.x, a.p.st.y, a.e)).toBe(true);
   });
-  it('les marches de l\'obélisque : 0,5 puis 1 m, le piédestal arrête', () => {
-    const a = marche(essai(-7, 1, 0), 1, 0, 4);
-    expect(a.gestes).toEqual([ENJAMBER, ENJAMBER]);
-    expect(a.p.fly.alt).toBe(1);
-    expect(a.p.st.x).toBeCloseTo(-2.3 - WALKER_R, 1);
+  it('le socle de l\'obélisque bloque, des quatre côtés et en biais (une grille à pointes ceint sa première marche)', () => {
+    for (const [x, y, mx, my] of [[-7, 1, 1, 0], [7, -1, -1, 0], [1, -7, 0, 1], [-1, 7, 0, -1], [-7, -2, det.cos(0.4), det.sin(0.4)]]) {
+      const a = marche(essai(x, y, 0), mx, my, 4);
+      expect(a.gestes).toEqual([]);
+      expect(a.p.fly.alt).toBe(0);
+      expect(Math.max(Math.abs(a.p.st.x), Math.abs(a.p.st.y))).toBeGreaterThan(4.7 + WALKER_R - 0.02);
+    }
   });
   it('monter sur la scène (à sa hauteur dessinée), y marcher sans tomber au simple contact du bord', () => {
     const a = monte(scene(), 1, 0, 2.2);
@@ -89,7 +92,8 @@ describe('chaque classe', () => {
     const cote = libreAuSol(c.x + nx * 2.4, c.y + ny * 2.4, e) ? 1 : -1;
     const a = monte(essai(c.x + nx * 2.4 * cote - det.cos(c.h) * 0.6, c.y + ny * 2.4 * cote - det.sin(c.h) * 0.6, 0, e), -nx * cote, -ny * cote, 2);
     expect(a.gestes).toEqual([GRIMPER]);
-    expect(a.p.fly.alt).toBeGreaterThan(1.5);
+    expect(a.p.fly.alt).toBe(PROFILS[1][1][2]);
+    expect(a.p.fly.alt).toBeGreaterThan(BAL_REACH_Z + 0.2);
   });
 });
 
@@ -205,8 +209,8 @@ describe('balayage de toute la carte', () => {
   it('jamais dans un solide, en l\'air sans appui ni hors carte ; deux fois le même résultat', () => {
     const a = balaie();
     expect(a.fautes.slice(0, 8)).toEqual([]);
-    expect([...a.montes].sort()).toEqual(expect.arrayContaining(['balustrade', 'bloc', 'heras', 'obelisk', 'rack']));
-    for (const tag of ['fountain', 'chantier', 'tranchee', 'metro', 'pavilion', 'truck']) expect(a.montes.has(tag), tag).toBe(false);
+    expect([...a.montes].sort()).toEqual(expect.arrayContaining(['balustrade', 'bloc', 'heras', 'rack']));
+    for (const tag of ['obelisk', 'fountain', 'chantier', 'tranchee', 'metro', 'pavilion', 'truck']) expect(a.montes.has(tag), tag).toBe(false);
     expect(balaie().trace).toBe(a.trace);
   }, 60000);
 });

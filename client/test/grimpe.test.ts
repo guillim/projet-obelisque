@@ -118,13 +118,6 @@ describe('personne ne flotte après avoir quitté un dessus sans en tomber', () 
     va(a, null, 20);
     expect(hauteur(p)).toBe(0);
   });
-  it('sur le socle de l’obélisque, puis 60 s sans consigne', () => {
-    const a = seul(-7, 0.5); let haut = 0;
-    va(a, cours(1, 0), 2, () => { haut = Math.max(haut, hauteur(a.peds[0])); });
-    expect(haut).toBeGreaterThan(0.4);
-    va(a, null, 60);
-    expect(hauteur(a.peds[0])).toBe(0);
-  });
 });
 
 // Un calme qui rentre : passé par-dessus quelque chose (passe), hors de sa zone, sans consigne
@@ -241,7 +234,7 @@ function longue(graine: number, escalade: boolean) {
   return { gestes, hors, long, coinces, loin, trace: trace.toString(16), enLAir: G ? peds.filter((p, i) => enHauteur(G, i, p) || p.z + p.fly.alt > 0).length : 0 };
 }
 // réenregistrées avec T56c (durées de montée et courbes du saut en bas et du passage à deux mains)
-const TRACES = ['b01d2e6', '5067aa80', 'fd58cabe'];
+const TRACES = ['3ecf5690', 'dd68a14b', 'b6c27201'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);

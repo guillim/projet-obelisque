@@ -7,7 +7,7 @@ import { META } from '../src/humans-data';
 import { B, NB } from '../src/personnages/squelette';
 import { escalade } from '../src/personnages/escalade';
 import type { Ctx, Noyau, Pose } from '../src/personnages/couche';
-import { APPUI, AUCUN, DESCENDRE, ENJAMBER, formesPres, GRIMPER, libreAuSol, makeGrimpe, stepEscalade, vueGrimpe, type Entour, type Forme } from '../../shared/escalade';
+import { APPUI, AUCUN, DESCENDRE, formesPres, GRIMPER, libreAuSol, makeGrimpe, PROP_TOP, stepEscalade, vueGrimpe, type Entour, type Forme } from '../../shared/escalade';
 import { makeBody } from '../../shared/peds';
 import { makeWalker, stepWalker, DEFAULT_WALKER, WALKER_R } from '../../shared/walker';
 import { BALUSTRADES, HERAS_HALF, makeProps, PARKED, pushFromProps, STONE_BLOCKS } from '../../shared/world';
@@ -23,7 +23,7 @@ const MAINS = [B.hand_l, B.hand_r], CHEVILLES = [B.foot_l, B.foot_r], POINTES = 
 type Temps = [number, number, number, boolean?, number?];
 // mince : ce que l'emprise au sol a de plus que l'objet dessiné, de chaque côté (plots d'une clôture)
 interface Cas { nom: string; x: number; y: number; h: number; e: Entour; temps: Temps[]; mince?: number }
-interface Image { mv: number; t: number; haut: number; ex: number; ey: number; main: number[][]; cheville: number[][]; rel: number[][]; dedans: number; saut: number; ou: string }
+interface Image { bassin: number[]; mv: number; t: number; haut: number; x: number; y: number; px: number; py: number; pr: number; ex: number; ey: number; main: number[][]; cheville: number[][]; rel: number[][]; dedans: number; saut: number; ou: string }
 
 function jouer(cas: Cas, pf: number, avecGeste = true, decalage = 0): Image[] {
   const R = REPOS[pf], Q = Array.from({ length: NB }, () => new THREE.Quaternion()), P = Array.from({ length: NB }, () => new THREE.Vector3());
@@ -63,7 +63,7 @@ function jouer(cas: Cas, pf: number, avecGeste = true, decalage = 0): Image[] {
         if (avant.length) rel.forEach((r, k) => { const d = Math.hypot(r[0] - avant[k][0], r[1] - avant[k][1], r[2] - avant[k][2]); if (d > saut) { saut = d; qui = k; } });
         if (saut > dedans) ou += ` saut ${['main g', 'main d', 'pied g', 'pied d'][qui]}`;
         avant.length = 0; avant.push(...rel);
-        images.push({ mv: g.mv, t: g.t, haut: g.z0 + (g.mv === DESCENDRE ? 0 : g.h), ex: g.ex, ey: g.ey, main: MAINS.map(monde), cheville: CHEVILLES.map(monde), rel, dedans, saut, ou });
+        images.push({ bassin: monde(0), mv: g.mv, t: g.t, haut: g.z0 + (g.mv === DESCENDRE ? 0 : g.h), x: q.x, y: q.y, px: g.px, py: g.py, pr: g.pr, ex: g.ex, ey: g.ey, main: MAINS.map(monde), cheville: CHEVILLES.map(monde), rel, dedans, saut, ou });
       }
     }
   }
@@ -72,7 +72,8 @@ function jouer(cas: Cas, pf: number, avecGeste = true, decalage = 0): Image[] {
 // Profondeur d'un point dans l'emprise d'une forme (> 0 : dedans)
 function enfonce(f: Forme, x: number, y: number): number {
   const lx = (x - f.x) * f.c + (y - f.y) * f.s, ly = -(x - f.x) * f.s + (y - f.y) * f.c;
-  return f.r > 0 ? f.r - Math.hypot(lx, ly) : Math.min(f.hw - Math.abs(lx), f.hh - Math.abs(ly));
+  // une voiture : là où l'on tient debout et son rebord (autour, la tôle dessinée est plus basse que le dessus de la règle)
+  return f.r > 0 ? f.r - Math.hypot(lx, ly) : f.voit >= 0 ? Math.min(f.pw + f.rb - Math.abs(lx - f.ou), f.ph + f.rb - Math.abs(ly)) : Math.min(f.hw - Math.abs(lx), f.hh - Math.abs(ly));
 }
 
 const bal = BALUSTRADES.map(([x, y, hw, hh]) => ({ x, y, hw, hh })).find(b => b.hh > 3 && b.hw < 1 && libreAuSol(b.x - 2, b.y, vide()) && libreAuSol(b.x + 2, b.y, vide()))!;
@@ -83,7 +84,8 @@ const CAS: Cas[] = [
   { nom: 'balustrade', x: bal.x - 2, y: bal.y, h: 0, e: vide(), temps: [[1, 0, 1.4]] },
   { nom: 'borne en courant', x: borne.x - 4, y: borne.y, h: 0, e: vide({ props }), temps: [[1, 0, 0.95]] },
   { nom: 'bloc de pierre', x: STONE_BLOCKS[0][0], y: STONE_BLOCKS[0][1] - 2, h: Math.PI / 2, e: vide(), temps: [[0, 1, 1.6, true], [0, -1, 1.6]] },
-  { nom: 'marches de l\'obélisque', x: -7, y: 1, h: 0, e: vide(), temps: [[1, 0, 4, false], [-1, 0, 3.5]] },
+  { nom: 'borne au pas', x: borne.x - 0.8, y: borne.y, h: 0, e: vide({ props }), temps: [[0.65, 0, 0.9]] },
+  { nom: 'borne abordée de côté', x: borne.x - 4, y: borne.y + 0.17, h: 0, e: vide({ props }), temps: [[1, 0, 0.95]] },
   { nom: 'scène', x: STAGE.x - STAGE.hw - 2, y: STAGE.y, h: 0, e: vide(), temps: [[1, 0, 2.6, true], [-1, 0, 1.8]] },
   { nom: 'toit d\'une voiture', x: garee.x + nx * 2.4 * cote - det.cos(garee.h) * 0.6, y: garee.y + ny * 2.4 * cote - det.sin(garee.h) * 0.6, h: 0, e: vide(), temps: [[-nx * cote, -ny * cote, 2.4, true], [nx * cote, ny * cote, 1.1]] },
 ];
@@ -102,11 +104,11 @@ const DIAG = !!(globalThis as { process?: { env: Record<string, string | undefin
 
 describe('les gestes de l\'escalade sur les os', () => {
   it('chaque cas joue les gestes attendus', () => {
-    expect(CAS.map(c => gestes(jouer(c, 0)))).toEqual([[GRIMPER], [APPUI], [gestes(jouer(CAS[2], 0))[0]], [APPUI, DESCENDRE], [ENJAMBER, ENJAMBER, DESCENDRE, DESCENDRE], [APPUI, DESCENDRE], [GRIMPER, DESCENDRE]]);
+    expect(CAS.map(c => gestes(jouer(c, 0)))).toEqual([[GRIMPER], [APPUI], [APPUI], [APPUI, DESCENDRE], [APPUI], [APPUI], [APPUI, DESCENDRE], [GRIMPER, DESCENDRE]]);
   });
   it('la main posée reste sur le bord, sur les dix profils ; sans la couche, elle suit le corps', () => {
     // Heras, scène, toit : deux mains ; balustrade : une
-    for (const [k, deux] of [[0, true], [5, true], [6, true], [1, false]] as const) {
+    for (const [k, deux] of [[0, true], [6, true], [7, true], [1, false]] as const) {
       let pire = 0;
       for (let pf = 0; pf < REPOS.length; pf++) {
         // l'appui d'une main se pose plus tard : le corps doit d'abord arriver près du bord
@@ -122,6 +124,30 @@ describe('les gestes de l\'escalade sur les os', () => {
       }
       if (DIAG) console.log(CAS[k].nom, 'glissement max', pire.toFixed(4));
       expect(prise(jouer(CAS[k], 0, false))[0].glisse).toBeGreaterThan(0.15);
+    }
+  });
+  it('saute-mouton sur une borne, au pas, en courant et abordée de côté : deux mains sur sa tête, les jambes de part et d\'autre', () => {
+    const HAUT = PROP_TOP[borne.kind];
+    for (const k of [2, 4, 5]) for (let pf = 0; pf < REPOS.length; pf++) {
+      const mesure = (avec: boolean) => {
+        const im = jouer(CAS[k], pf, avec).filter(f => f.mv === APPUI);
+        // mains sur la tête du poteau : à 8 cm au plus de son axe, 3 à 6 cm au-dessus
+        const tenu = im.filter(f => f.main.every(m => Math.hypot(m[0] - f.px, m[1] - f.py) < 0.08 && m[2] - HAUT > 0.03 && m[2] - HAUT < 0.06));
+        // bassin au-dessus du poteau : la cheville la plus proche de son axe
+        const dessus = im.filter(f => Math.hypot(f.bassin[0] - f.px, f.bassin[1] - f.py) < 0.12);
+        return { n: im.length, pr: im[0].pr, tenu: tenu.length, dessus: dessus.length, axe: Math.min(...dessus.map(f => Math.hypot(f.bassin[0] - f.px, f.bassin[1] - f.py))),
+          jambes: Math.min(...dessus.flatMap(f => f.cheville.map(c => Math.hypot(c[0] - f.px, c[1] - f.py)))), fourche: Math.min(...dessus.map(f => f.bassin[2] - HAUT)) };
+      };
+      const m = mesure(true);
+      if (DIAG) { console.log(CAS[k].nom, pf, m.n, 'tenu', m.tenu, 'dessus', m.dessus, 'jambes', m.jambes.toFixed(2), 'fourche', m.fourche.toFixed(2)); continue; }
+      expect(m.pr, `${CAS[k].nom} : poteau reconnu`).toBe(borne.r);
+      // deux images par pas : 8 images = 0,067 s les deux mains sur la tête
+      expect(m.tenu, `${CAS[k].nom}, profil ${pf} : images mains posées sur ${m.n}`).toBeGreaterThanOrEqual(8);
+      expect(m.dessus, `${CAS[k].nom}, profil ${pf} : le bassin passe au-dessus du poteau`).toBeGreaterThanOrEqual(2);
+      expect(m.jambes, `${CAS[k].nom}, profil ${pf} : chevilles écartées du poteau`).toBeGreaterThan(0.3);
+      expect(m.fourche, `${CAS[k].nom}, profil ${pf} : bassin au-dessus de la tête`).toBeGreaterThan(0.15);
+      expect(m.fourche).toBeLessThan(0.4);
+      if (pf === 0) expect(mesure(false).tenu, `${CAS[k].nom} : sans la couche, aucune main sur le poteau`).toBe(0);
     }
   });
   it('ni pied ni genou dans l\'obstacle, sur les dix profils', () => {

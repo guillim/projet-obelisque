@@ -41,7 +41,6 @@ describe('dans l’ordre du jeu : on monte et on reste', () => {
   const tops: [string, () => Essai][] = [
     ['la scène', () => monte(scene(), 1, 0, 2.5)],
     ['un bloc de pierre', () => monte(essai(bloc[0], bloc[1] - 2, Math.PI / 2), 0, 1, 2)],
-    ['les marches de l’obélisque', () => monte(essai(-7, 1, 0), 1, 0, 2.5)],
     ['le toit d’une voiture garée', () => { const v = versGaree(); return monte(v.a, v.mx, v.my, 3); }],
     ['le toit d’une voiture arrêtée', () => monte(arretee(), 0, 1, 3)],
   ];
@@ -110,9 +109,8 @@ describe('pas d’escalade par accident', () => {
   });
   // vitesse du corps au départ du geste : nulle ou presque pour un obstacle qu'il faut toucher
   const vitesse = (a: Essai, mx: number, my: number) => { let v = 0; for (let i = 0; i < 240 && a.debut < 0; i++) { const x = a.p.st.x, y = a.p.st.y; const s = v; pas(a, mx, my); if (a.debut >= 0) return s; v = det.hypot(a.p.st.x - x, a.p.st.y - y) / DT; } return -1; };
-  it('obstacle haut : seulement au contact ; bas : en courant ; moyen : en courant si on arrive presque droit', () => {
+  it('obstacle haut : seulement au contact ; moyen : en courant si on arrive presque droit (rien de bas sur la carte)', () => {
     expect(vitesse(essai(102.8, 90, 0), 1, 0)).toBeLessThan(2);
-    expect(vitesse(essai(-9, 1, 0), 1, 0)).toBeGreaterThan(4);
     expect(vitesse(essai(bal.x - 3, bal.y, 0), 1, 0)).toBeGreaterThan(4);
     const biais = det.cos(0.52), lat = det.sin(0.52);
     expect(vitesse(essai(bal.x - 3, bal.y - 1.6, 0), biais, lat)).toBeLessThan(5);

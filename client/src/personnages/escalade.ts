@@ -1,5 +1,5 @@
 // Escalade (T56c) : les gestes de shared/escalade.ts dessinés sur le corps — enjamber, prendre appui d'une main, grimper à deux
-// mains, sauter en bas, et l'amorti de l'arrivée. Une seule étape, après l'appui des pieds et le cap : tout est posé dans le
+// mains, sauter un poteau à saute-mouton, sauter en bas, et l'amorti de l'arrivée. Une seule étape, après l'appui des pieds et le cap : tout est posé dans le
 // monde (repère du geste : σ le long du geste depuis le bord touché, λ vers la droite, η au-dessus du départ), puis ramené au
 // repère du modèle. La main posée ne quitte donc pas le bord, et un pied suit soit un pas en équerre (monter, puis avancer),
 // soit la courbe même de la simulation décalée dans le temps : ce que la règle fait passer au-dessus de l'obstacle, le pied le passe.
@@ -18,8 +18,9 @@ import { ORDRE, type Ctx, type FabriqueCouche } from './couche';
 const NE = 15, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14;
 // Pose voulue : bassin (écart, repère du modèle), tangage et roulis du buste, chevilles, mains, poids des mains, poids des pieds,
 // côté vers lequel plie chaque genou (devant un obstacle, les genoux s'ouvrent au lieu d'y entrer)
-// puis la part du « venir vers la prise » : le corps suit ses mains tant qu'il se hisse, plus quand il les dépasse
-const NS = 23, TANG = 3, ROUL = 4, PIED = 5, MAIN = 11, PM = 17, PP = 19, GENOU = 20, VIENT = 22, OUVERT = 0.25, LACHE = 0.15;
+// puis la part du « venir vers la prise » : le corps suit ses mains tant qu'il se hisse, plus quand il les dépasse ; enfin
+// TEND : hors de portée, le bras reste tendu vers la prise au lieu de la lâcher (on tend les mains vers le poteau avant d'y être)
+const NS = 24, TANG = 3, ROUL = 4, PIED = 5, MAIN = 11, PM = 17, PP = 19, GENOU = 20, VIENT = 22, TEND = 23, OUVERT = 0.25, LACHE = 0.15;
 // ENTREE : un geste vu en cours de route (personne qui apparaît) se pose en ce temps ; SUITE : ce qui reste du geste précédent
 // s'efface en ce temps sous le suivant ; COUPE : retour d'un geste interrompu
 const HAUT_MAIN = 0.045, PRISE = 0.985, VENIR = 0.35, ENTREE = 0.08, SUITE = 0.18, COUPE = 0.45;
@@ -86,10 +87,10 @@ export const escalade: FabriqueCouche = k => {
     };
     versGeste(P[B.foot_l], ici, 0); versGeste(P[B.foot_r], ici, 3);
     let ps = 0, pl = 0, hv = hp, tang = 0, roul = 0;
-    S[PM] = S[PM + 1] = 0; S[VIENT] = 1; S[GENOU] = sg[0] * OUVERT; S[GENOU + 1] = sg[1] * OUVERT; et[o + DUREE] = 0.25; et[o + AMORTI] = 0;
+    S[PM] = S[PM + 1] = 0; S[VIENT] = 1; S[TEND] = 0; S[GENOU] = sg[0] * OUVERT; S[GENOU + 1] = sg[1] * OUVERT; et[o + DUREE] = 0.25; et[o + AMORTI] = 0;
     if (g.mv === DESCENDRE) {
       // au bord : fléchir ; en l'air : jambes un peu repliées, puis tendues vers le sol ; l'amorti vient après
-      const ub = Math.max(0, 1 - (WALKER_R + 0.05) / (g.l || 1e-6)), vol = borne((t - ub) / (1 - ub)), av = sstep(0, Math.max(0.08, ub), t), part = sstep(0, 0.25, t), rep = Math.sin(Math.PI * vol);
+      const ub = g.b, vol = borne((t - ub) / (1 - ub)), av = sstep(0, Math.max(0.08, ub), t), part = sstep(0, 0.25, t), rep = Math.sin(Math.PI * vol);
       hv = hp + z(t) - (0.14 * av * (1 - sstep(0, 0.4, vol)) + 0.05 * rep + 0.1 * sstep(0.5, 1, vol));
       tang = 0.22 * av * (1 - 0.4 * vol);
       for (let j = 0; j < 2; j++) pied(j, lerp(A(j, 0), sr + (j === att ? 0.07 : -0.07), part), lerp(A(j, 1), lr + sg[j] * 0.1, part), lerp(A(j, 2), z(t) + ah[j] + (j === att ? 0.12 : 0.07) * rep, part));
@@ -120,6 +121,30 @@ export const escalade: FabriqueCouche = k => {
       courbe(tr, t - d * (0.35 * sstep(0, 0.15, t) + 0.65 * bosse), 0, 0, part);
       hv = hp + 0.4 * z(t); tang = 0.12 * bosse;
       et[o + AMORTI] = 0.03;
+    } else if (g.mv === APPUI && g.pr > 0) {
+      // saute-mouton par-dessus un poteau (borne, potelet) : les deux mains sur sa tête, le bassin passe au-dessus, une jambe de
+      // chaque côté. Tout suit la place du corps par rapport au poteau (q, m), pas le temps : à la marche comme en courant, les
+      // mains tiennent la tête tant que les épaules sont au-dessus et la lâchent quand le bassin la passe.
+      const cs = (g.px - ex) * dx + (g.py - ey) * dy, cl = (g.px - ex) * dy - (g.py - ey) * dx, q = sr - cs, qf = q + (1 - t) * g.l;
+      const leve = sstep(0, 0.36, t), passe = sstep(0.1, Math.max(0.25, qf - 0.03), q), ecart = leve * (1 - passe), part = sstep(0, 0.25, t);
+      const w = sstep(0.02, 0.3, t) * (1 - sstep(-0.12, 0.14, q));
+      // le corps se centre sur le poteau le temps de le passer (abordé jusqu'à 0,25 m de côté)
+      pl = (cl - lr) * leve * (1 - passe);
+      // le buste se couche assez pour que les mains atteignent la tête du poteau, selon les bras et le buste de chacun
+      const haut = Math.max(hp + 0.08, h + 0.24), bras = (R[B.lowerarm_l].distanceTo(R[B.upperarm_l]) + R[B.hand_l].distanceTo(R[B.lowerarm_l])) * ky;
+      const couche = Math.acos(Math.max(0.2, Math.min(0.95, (0.85 * bras - (haut - h - HAUT_MAIN)) / ((R[B.upperarm_l].y - R[B.pelvis].y) * ky))));
+      hv = lerp(hp, haut, ecart);
+      tang = lerp(0.25 * ecart, couche, w);
+      for (let j = 0; j < 2; j++) {
+        // comme `courbe` : le pied part de la foulée en cours, qui avance avec le corps ; sa hauteur, de celle du départ (celle de
+        // la pose en cours monte avec la racine, que la règle lève d'un coup)
+        pied(j, lerp(ici[j * 3], sr + (j === att ? 0.08 : -0.02) + 0.1 * ecart, part), lerp(ici[j * 3 + 1], lr + pl + sg[j] * (0.09 + 0.36 * ecart), part),
+          lerp(A(j, 2), ah[j] + (hv - hp) + 0.26 * ecart, part));
+        S[GENOU + j] = sg[j] * lerp(OUVERT, 1.1, ecart);
+      }
+      main(0, cs, cl + sg[0] * 0.055, h, w); main(1, cs, cl + sg[1] * 0.055, h, w);
+      S[VIENT] = 0; S[TEND] = 1;
+      et[o + DUREE] = 0.3; et[o + AMORTI] = 0.07;
     } else if (g.mv === APPUI) {
       // appui d'une main : le buste se couche sur le bras planté, les deux jambes passent groupées de l'autre côté
       // un appui pris en courant dure peu : les jambes s'écartent moins, le buste se couche moins
@@ -191,7 +216,7 @@ export const escalade: FabriqueCouche = k => {
     for (let a = 0; a < 2; a++) {
       if (S[PM + a] <= 0) continue;
       // hors de portée, la main lâche d'elle-même au lieu de retenir le corps
-      const [ua, la, ha] = BRAS[a], w = S[PM + a] * (1 - sstep(0, LACHE, vM.fromArray(S, MAIN + a * 3).distanceTo(P[ua]) - (R[la].distanceTo(R[ua]) + R[ha].distanceTo(R[la])) * PRISE));
+      const [ua, la, ha] = BRAS[a], w = S[PM + a] * (1 - (1 - S[TEND]) * sstep(0, LACHE, vM.fromArray(S, MAIN + a * 3).distanceTo(P[ua]) - (R[la].distanceTo(R[ua]) + R[ha].distanceTo(R[la])) * PRISE));
       vE.copy(P[ha]).lerp(vM, w);
       pole.set(-0.5, -0.45, (Math.sign(R[ua].z) || 1) * 0.7);
       membre(R, ua, la, ha, v2.copy(vE), true);
