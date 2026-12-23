@@ -45,7 +45,18 @@ const partir = async (p, garde = false, sansGarde = true) => { await p.evaluate(
 const etat = p => p.evaluate(() => { const e = window.__game.hd.etat(), U = window.__game.hd.U; return { ...e, prog: window.__game.renderer.info.programs.length, mur: U.hdMur.value, monu: U.hdMonu.value, tex: window.__game.renderer.info.memory.textures }; });
 const fini = (p, ms = 90000) => p.waitForFunction(() => { const e = window.__game.hd.etat(); return e.etat === 'ignore' || e.poses.length === 2 || e.raison; }, null, { timeout: ms });
 // (T85) Le fondu et la remontée de finesse se comptent en temps d'horloge : en rendu logiciel sur une machine chargée, une image de
-// 0,5 à 2 s les rendait immesurables. Le décor est caché le temps de ces deux mesures : la boucle, le chargement et hdTick tournent.
+// 0,5 à 2 s les rendait immesurables. Le fondu se mesure sur la puce (Mac ; Linux reste en logiciel). La courte remontée de finesse
+// (E1b) se fait décor caché : la boucle et le chargeur tournent, rien n'est à charger.
+async function fondu() {
+  const bp = await lancer(), ctx = await bp.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), { p } = await ouvrir(ctx, RG, '#boucle');
+  await p.evaluate(() => { window.__hdS = []; const f = () => { const U = window.__game.hd.U; window.__hdS.push([performance.now(), U.hdMur.value, U.hdMonu.value]); if (window.__hdS.length < 4000) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await partir(p); await fini(p); await p.waitForTimeout(2500);
+  const s = await p.evaluate(() => window.__hdS), duree = k => { const a = s.find(x => x[k] > 0), z = s.find(x => x[k] >= 1), m = s.filter(x => x[k] > 0 && x[k] < 1).length; return a && z ? [z[0] - a[0], m] : [-1, 0]; };
+  const d = [1, 2].map(duree);
+  // le fondu dure 1 s d'horloge réelle, à une image près
+  check('A5 fondu progressif d\'environ 1 s par matériau', d.every(([t, m]) => m >= 1 && t > 700 && t < 1800), d.map(([t, m]) => `${Math.round(t)} ms/${m} images`).join(', '));
+  await bp.close();
+}
 const decor = (p, vu) => p.evaluate(v => { window.__game.scene.visible = v; }, vu);
 const RG = '';   // paquet ASTC, adresse relative (tex/)
 const SANS_ASTC = () => { const ge = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_compressed_texture_astc' ? null : ge.call(this, n); }; };
@@ -86,15 +97,13 @@ async function logique() {
   const av = await etat(p);
   check('A1 aucune demande avant le départ', reqs.length === 0 && av.etat === 'repos', `${reqs.length} demande(s), état ${av.etat}`);
   await p.evaluate(() => { window.__hdS = []; const f = () => { const U = window.__game.hd.U; window.__hdS.push([performance.now(), U.hdMur.value, U.hdMonu.value]); if (window.__hdS.length < 4000) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-  await partir(p); await decor(p, false); await fini(p); await p.waitForTimeout(2500); await decor(p, true);
+  await partir(p); await fini(p); await p.waitForTimeout(2500);
   const e = await etat(p), attendu = NOMS.map(n => `${V}-${n}${EXT}`);
   check('A2 trois fichiers, les bâtiments seulement (pas de sol)', JSON.stringify(reqs) === JSON.stringify(attendu), reqs.join(' '));
   check('A3 deux matériaux posés', e.etat === 'actif' && e.poses.join() === 'pierre,calcaire' && e.raison === '', `${e.etat} ${e.poses} ${e.raison}`);
   check('A4 fondus arrivés à 1', e.mur === 1 && e.monu === 1, `${e.mur} ${e.monu}`);
-  const s = await p.evaluate(() => window.__hdS), duree = k => { const a = s.find(x => x[k] > 0), z = s.find(x => x[k] >= 1), m = s.filter(x => x[k] > 0 && x[k] < 1).length; return a && z ? [z[0] - a[0], m] : [-1, 0]; };
-  const d = [1, 2].map(duree);
-  // le fondu dure 1 s d'horloge réelle, à une image près du rendu logiciel
-  check('A5 fondu progressif d\'environ 1 s par matériau', d.every(([t, m]) => m >= 1 && t > 700 && t < 1800), d.map(([t, m]) => `${Math.round(t)} ms/${m} images`).join(', '));
+  const s = await p.evaluate(() => window.__hdS);
+  await fondu();
   const mats = await p.evaluate(() => { const o = []; window.__game.scene.traverse(m => { if (m.isMesh && m.material.defines && m.material.defines.HD) o.push(m.material.type); }); return o; });
   const lam = mats.filter(t => t === 'MeshLambertMaterial').length;
   check('A6 variantes posées sur les façades et les monuments', mats.filter(t => t === 'MeshStandardMaterial').length >= 2 && lam >= 10, `${mats.length} maillages, ${lam} Lambert`);
