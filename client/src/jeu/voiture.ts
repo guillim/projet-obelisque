@@ -6,7 +6,7 @@ import { WALKER_R } from '@shared/walker';
 import { aiTakeable, replaceDelay, retireAi } from '@shared/traffic';
 import { flying, holding } from '@shared/balloon';
 import { STATICS, WORLD } from '@shared/world';
-import { releaseAll } from '../input';
+import { indiceConduite, releaseAll } from '../input';
 import { claim, claimAi, net, sendProp, sendRelease, sendState } from '../net';
 import { lulled } from './calins';
 import { K_ME } from './coups';
@@ -20,7 +20,7 @@ export let driving = -1;
 let entering = false;   // vrai de l'appui jusqu'au volant : demande au serveur et fondu compris
 /** Une voiture est en train d'être prise : aucune séquence (passage secret) ne peut commencer. */
 export const enEntree = () => entering;
-function setMode(m: 'foot' | 'car'): void { mode = m; body.classList.toggle('foot', m === 'foot'); body.classList.toggle('car', m === 'car'); releaseAll(); }
+function setMode(m: 'foot' | 'car'): void { mode = m; body.classList.toggle('foot', m === 'foot'); body.classList.toggle('car', m === 'car'); indiceConduite(m === 'car'); releaseAll(); }
 function withFade(fn: () => void): void {
   if (TEST) { fn(); return; }
   fade.classList.add('on'); setTimeout(() => { fn(); fade.classList.remove('on'); }, 130);

@@ -3541,3 +3541,11 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 - La fusion par union fait revenir des lignes retirées de « Next » : la ligne T98 est revenue en fusionnant `main`, retirée ici (`docs.mjs` la refusait).
 - Non vérifié : aucune exécution sur GitHub (cache npm, environnement `github-pages`, déploiement, page en ligne). Aucun test de rendu lancé.
 - Retouches après la revue (« ship ») : `publication.mjs` tourne aussi sur les PR (envoi toujours depuis `main` seul) ; `upload-pages-artifact` et `deploy-pages` passés en v5 (étiquettes et `action.yml` lus sur GitHub : `path` gardé, `deploy-pages` en Node 24 sans entrée à donner) ; ligne H7 au plan ; `livraison.md` et `CONTRIBUTING.md` précisés. Les chiffres ci-dessus datent d'avant la fusion de `main` ; après : 474/474 tests, `index.html` 2 876 152 o. Premier passage sur GitHub, sur 19afe51 : tests 55 s, documents 8 s, verts. Non vérifié : publication et page en ligne.
+## T110 — Interface and cleanup lot from the backlog (23 Dec)
+
+- B201: at 568×320 with a 21 px bottom safe area, SORTIR spans 39–103 px and the tag line 80–106. In a car the line is now at 8 px; moving it left instead would have met the lap timer's long text. Measured in the probe at 568×320 and 667×375 (no safe area): tag bottom 34 and 35, SORTIR top 60 and 115.
+- B23: `indiceConduite` (`input.ts`), called by `setMode`. A thumb already on the joystick (or touching it within 2 s) no longer removes it before 2 s; it then shows its arrows without the ring. Read in the code: the bench refuses to start unless on foot (`jeu/banc.ts`), so it does not use the hint up.
+- B229: hit flash .55 to .28, hug vignette .5 to .24 starting at 55 %, message 13 px in the `--verre` pill.
+- B127: `buildWalker`, `buildCrowd`, `walkerGeo`, `blobShadow`, `blobTex`, `WalkerVisual`, `Crowd` (scene.ts) and `LEGER` had no user in `client/`, `shared/`, `server/`, `tools/` (grep, tests included); `ball` keeps its full detail.
+- B35: no `font:` shorthand with `inherit` left in `index.html` (grep).
+- Check: `npm run check -- --fast`. Not run: `hud` (now also checks SORTIR against the tag line), `t48`, `regression`.
