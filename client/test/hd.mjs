@@ -55,7 +55,7 @@ async function attente() {
   await p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: 120000 });
   const calib = await p.evaluate(() => window.__game.perfEtat().pixelRatio);
   await partir(p, false, false); const n0 = reqs.length, joueur = reqs.filter(n => n.startsWith('p1-'))[0]?.split('-')[1] ?? '?';
-  const lire = () => p.evaluate(() => { const g = window.__game; return { hd: g.hd.etat().etat, raison: g.hd.etat().raison, poses: g.hd.etat().poses.length, pp: g.proches.etat().etat, modeles: g.proches.etat().modeles.length, r: g.perfEtat().pixelRatio }; });
+  const lire = () => p.evaluate(() => { const g = window.__game; return { hd: g.hd.etat().etat, raison: g.hd.etat().raison, poses: g.hd.etat().poses.length, pp: g.proches.etat().etat, modeles: g.proches.etat().modeles.length, premier: g.proches.etat().modeles[0], r: g.perfEtat().pixelRatio }; });
   await p.waitForTimeout(9000); const a = await lire();
   check('E1a départ au minimum, 9 s au minimum : rien n\'est demandé, les deux paquets en attente', calib === 0.75 && a.r === 0.75 && a.hd === 'attente' && a.raison === 'finesse au minimum' && a.pp === 'attente' && reqs.length === n0,
     `calibrage x${calib}, finesse x${a.r}, photos ${a.hd} (${a.raison}), personnes ${a.pp}, ${reqs.length - n0} demande(s) depuis le départ`);
@@ -68,8 +68,8 @@ async function attente() {
   await p.waitForFunction(() => { const g = window.__game; return g.hd.etat().poses.length === 2 && g.proches.etat().modeles.length === 5; }, null, { timeout: 120000 }).catch(() => {});
   await p.waitForFunction(() => window.__game.proches.vus(42).tenue !== '', null, { timeout: 5000 }).catch(() => {});
   const d = await lire(), apres = reqs.slice(n0), pers = apres.filter(n => n.startsWith('p1-')), moi = await p.evaluate(() => window.__game.proches.vus(42));
-  check('E1c remontée tenue : les deux paquets arrivent, pas avant 4 s, le modèle du joueur d\'abord, le joueur en vue prend son nouveau corps', d.hd === 'actif' && d.poses === 2 && d.pp === 'actif' && d.modeles === 5 && t1 - t0 >= 3900 && apres.filter(n => n.startsWith('v3-')).length === NF && pers.length === 15 && pers[0].split('-')[1] === joueur && moi.tenue !== '' && moi.poses >= 1,
-    `photos ${d.hd} ${d.poses}/2, personnes ${d.pp} ${d.modeles}/5, première demande ${t1 - t0} ms après la remontée, ${apres.length} fichiers, modèle du joueur ${joueur}, premier demandé ${pers[0]}, joueur ${JSON.stringify(moi)}`);
+  check('E1c remontée tenue : les deux paquets arrivent, pas avant 4 s, le modèle du joueur, demandé d\'avance et gardé, posé le premier sans être redemandé, le joueur en vue prend son nouveau corps', d.hd === 'actif' && d.poses === 2 && d.pp === 'actif' && d.modeles === 5 && t1 - t0 >= 3900 && apres.filter(n => n.startsWith('v3-')).length === NF && pers.length === 15 && pers.every(n => n.split('-')[1] !== joueur) && new Set(reqs).size === reqs.length && d.premier === joueur && moi.tenue !== '' && moi.poses >= 1,
+    `photos ${d.hd} ${d.poses}/2, personnes ${d.pp} ${d.modeles}/5, première demande ${t1 - t0} ms après la remontée, ${apres.length} fichiers, modèle du joueur ${joueur}, premier demandé ${pers[0]}, premier posé ${d.premier}, ${reqs.length - new Set(reqs).size} en double, joueur ${JSON.stringify(moi)}`);
   await ctx.close();
 }
 
