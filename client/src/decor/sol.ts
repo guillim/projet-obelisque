@@ -12,9 +12,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trenchHole } from '../temporaire';
 import type { Decor } from './contexte';
 
-/** (T81 étape 2, B173) Part de lumière rendue à l'ombre sur un sol sombre (luminance linéaire nulle ; rien à partir de 0,30). */
-const OMBRE_FONCE = 0.4;
-
 // Plan du sol (repère local : x, y de la simulation) percé de trous rectangulaires, avec les UV de PlaneGeometry.
 function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.BufferGeometry {
   const c: [number, number][] = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]], hs = holes.map(h => [...h].reverse() as [number, number][]), p = [...c, ...hs.flat()];
@@ -60,14 +57,24 @@ export function sols(d: Decor): void {
 	vec2 gw = max( fwidth( gq ), vec2( 1e-5 ) ), ge = 0.5 - abs( fract( gq ) - 0.5 );
 	vec2 gj = clamp( ( vec2( 0.005, 0.01 ) - ge ) / gw + 0.5, 0.0, 1.0 ) * min( vec2( 1.0 ), vec2( 0.012, 0.024 ) / gw );
 	float gt = fract( sin( dot( floor( gq ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
-	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * 0.17 * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - 0.5 * max( gj.x, gj.y ) ), grand );
+	// Étape 2, la matière. gv : second tirage par dalle (teinte chaude ou bleutée, pente, poli) ; gf : ce qui se lit encore de la
+	// dalle à cette distance ; gb : distance au joint le plus proche, en unités de 0,8 m. Le milieu de la dalle, usé par les pas, est
+	// plus pâle de 3 % ; les 12 cm le long des joints, où la crasse reste, plus sombres de 5 %.
+	float gv = fract( gt * 37.0 + 0.5 ) - 0.5, gf = clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) * grand, gb = min( ge.x * 2.0, ge.y );
+	float gu = 1.0 + gf * ( 0.03 * smoothstep( 0.1, 0.5, gb ) - 0.05 * ( 1.0 - smoothstep( 0.0, 0.15, gb ) ) );
+	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * 0.17 * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - 0.5 * max( gj.x, gj.y ) ) * gu, grand );
 	float dt = dot( dd, wm );
 	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
-	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.28;   // T46 : ±14 % (±10 % avant)
+	float st = fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
+	// T46 : ±14 % (±10 % avant)
+	dt *= 1.0 + wm.g * ( 1.0 - ring ) * st * 0.28;
 	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
 	float fd = clamp( 1.45 - length( fwidth( dUv ) ) * 4.5, 0.3, 1.0 );
 	dt = 0.5 + ( dt - 0.5 ) * fd;
+	// Étape 2 : d'une dalle à l'autre, certaines plus chaudes, d'autres plus bleutées (quelques pour cent, effacé au loin) ; les
+	// petites dalles du terre-plein et des trottoirs aussi
+	diffuseColor.rgb *= 1.0 + ( gv * gf + ( fract( st * 37.0 + 0.5 ) - 0.5 ) * wm.g * ( 1.0 - ring ) * ( fd - 0.3 ) * 1.2 ) * vec3( 0.055, 0.008, -0.065 );
 	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
 	// Peinture des chaussées plus nette de près (revue de D-2) : la couverture de peinture, lue dans la luminance sur pavés et
 	// asphalte (la peinture n'est jamais posée ailleurs), est raidie autour de 0,5 en proportion du grossissement de la texture.
@@ -83,17 +90,18 @@ export function sols(d: Decor): void {
       // autre n'assombrit pas deux fois) le fait passer de sa couleur au soleil à cette couleur × solOmbre, un gris froid.
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + ombreUniquePars('Physical'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-	// Étape 2 (B173) : sur un sol sombre (pavés, enrobé) le pied de la courbe de tons fonçait et bleuissait l'ombre plus que sur
-	// les dalles claires ; l'ombre y garde un peu plus de lumière (rien ne change au-dessus de 0,30 de luminance).
-	{ vec3 so = mix( solOmbre * ( 1.0 + ${OMBRE_FONCE.toFixed(2)} * clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / 0.30, 0.0, 1.0 ) ), vec3( 1.0 ), solReste );
+	{ vec3 so = mix( solOmbre, vec3( 1.0 ), solReste );
 	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solReste; }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * 0.22 ), 0.18, 1.0 );`)
+	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * ( 0.26 + 0.08 * gv ) ), 0.18, 1.0 );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	{ vec2 dh = vec2( dFdx( dt ), dFdy( dt ) ) * 0.9;
 	  vec3 sx = normalize( dFdx( - vViewPosition ) ), sy = normalize( dFdy( - vViewPosition ) ), r1 = cross( sy, normal ), r2 = cross( normal, sx );
 	  float fd = dot( sx, r1 ) * faceDirection;
-	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) ); }`);
+	  normal = normalize( abs( fd ) * normal - sign( fd ) * ( dh.x * r1 + dh.y * r2 ) );
+	  // étape 2 : aucune grande dalle n'est tout à fait de niveau (± 0,4°) : chacune prend le soleil bas à sa façon. À ± 1° et
+	  // avec un poli plus fort, le reflet du soleil se découpait en blocs de dalles blanches (essai du 23 déc.)
+	  normal = normalize( normal + ( viewMatrix[ 0 ].xyz * gv + viewMatrix[ 2 ].xyz * gt ) * ( 0.014 * gf ) ); }`);
   };
   // Dessus des dallages surélevés (T16 D-2) fusionnés dans le maillage du sol : même matériau, aucun draw call de plus
   // Tranchée du tunnel sud (T16 D-6) : le sol et le disque lointain sont percés au-dessus, la tranchée est dessinée dessous.

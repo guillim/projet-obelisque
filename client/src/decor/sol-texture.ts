@@ -389,6 +389,12 @@ export function groundTextures(maxSize: number): Groundmaps {
     for (const b of [...ISLETS, ...BLOCKS, OSM_ISLAND]) { const cx = b.reduce((a, p) => a + p[0], 0) / b.length, cy = b.reduce((a, p) => a + p[1], 0) / b.length;
       for (let i = 0; i < b.length; i++) { if (rw() > 0.45) continue; const [ax, ay] = b[i], [bx, by] = b[(i + 1) % b.length], mx = (ax + bx) / 2 - cx, my = (ay + by) / 2 - cy, m = Math.hypot(mx, my) || 1;
         dust(ax + mx / m * 0.35, ay + my / m * 0.35, bx + mx / m * 0.35, by + my / m * 0.35, 0.35); } }
+    // T81 étape 2 : la poussière s'amasse aussi côté piéton, au pied des bordures et des murs qui ferment la demi-place est
+    // (tout le pourtour, 0,4 m en dedans) et au pied du camion à crêpes
+    { const cx = PLAZA.reduce((a, p) => a + p[0], 0) / PLAZA.length, cy = PLAZA.reduce((a, p) => a + p[1], 0) / PLAZA.length;
+      for (let i = 0; i < PLAZA.length; i++) { const [ax, ay] = PLAZA[i], [bx, by] = PLAZA[(i + 1) % PLAZA.length], L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L, ny = (bx - ax) / L, k = (cx - ax) * nx + (cy - ay) * ny > 0 ? 0.4 : -0.4;
+        dust(ax + nx * k, ay + ny * k, bx + nx * k, by + ny * k, 0.55); } }
+    for (const sh of STATICS) if (sh.kind === 'box' && sh.tag === 'truck') { dust(sh.x - sh.hw, sh.y - sh.hh - 0.2, sh.x + sh.hw, sh.y - sh.hh - 0.2, 0.4); dust(sh.x - sh.hw, sh.y + sh.hh + 0.2, sh.x + sh.hw, sh.y + sh.hh + 0.2, 0.4); }
     // Lumière de fin d'après-midi : un peu plus chaude côté soleil, un peu plus bleue à l'opposé
     const grad = g.createLinearGradient(0, H, W, 0);
     grad.addColorStop(0, 'rgba(255,224,176,0.07)'); grad.addColorStop(1, 'rgba(150,172,210,0.05)');

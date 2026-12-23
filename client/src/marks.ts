@@ -165,6 +165,13 @@ export function plaquesFonte(): readonly [number, number, number][] {
   for (let i = 0; i < 40; i++) pose((r() * 2 - 1) * (WORLD.halfW - 2), (r() * 2 - 1) * (WORLD.halfH - 2), 0.36);
   return plaquesListe = out;
 }
+/** Les deux bouts de chaque passage piéton, 1 m au-delà de ses bandes : là où l'on attend (gommes au sol, T81 étape 2). */
+export function boutsPassages(): [number, number][] {
+  const out: [number, number][] = [];
+  for (const p of CROSSINGS) { const f = frame(p), vm = (f.v0 + f.v1) / 2;
+    for (const u of [f.u0 - 1, f.u1 + 1]) out.push(f.at(u, vm)); }
+  return out;
+}
 /** Demi-côté de la collerette carrée d'une plaque, en rayons de la plaque. */
 const COLLERETTE = 1.42;
 // Repère propre d'un passage : axe de marche u (grand côté du plus petit rectangle englobant), largeur v.

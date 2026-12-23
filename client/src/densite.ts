@@ -9,7 +9,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt, lanePoint, LANES, PARKED, SCOOTERS, surfaceAt, WORLD } from '@shared/world';
 import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks } from '@shared/pigeons';
 export { fleeBonus } from '@shared/pigeons';
-import { surPassage } from './marks';
+import { boutsPassages, surPassage } from './marks';
+import { TRUCK } from '@shared/camion';
 
 type G = CanvasRenderingContext2D;
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -73,7 +74,13 @@ export function paintBreakup(g: G, W: number, H: number): void {
   for (let i = 0, n = 0; i < 900 && n < 60; i++) { if (!anyAt(sf => sf === 'road')) continue;
     for (const [dx, dy] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) { const sf = surfaceAt(p.x + dx, p.y + dy); if (sf !== 'road' && sf !== 'plaza') { box(p.x, p.y, dx ? Math.PI / 2 : 0, 0.75, 0.45, 'rgba(30,28,27,0.88)', 'rgba(120,116,108,0.6)'); n++; break; } } }
   // 7. Mouchetis clair et sombre des dallages (chewing-gums, éclats) et ombre de contact du mobilier ajouté
-  for (let i = 0; i < 3200; i++) { if (!anyAt(sf => sf !== 'road')) continue; g.fillStyle = r() < 0.6 ? `rgba(18,17,16,${0.25 + r() * 0.25})` : `rgba(228,222,210,${0.2 + r() * 0.2})`; g.fillRect(X(p.x), Y(p.y), px * (1 + r()), px * (1 + r())); }
+  // T81 étape 2 (B191) : les gommes se rassemblent là où l'on s'arrête, devant le comptoir du camion à crêpes (côté ouest) et aux deux bouts des
+  // passages piétons (un texel, sombres sur le granit clair, quelques vieilles gommes pâles) ; moitié moins de mouchetis ailleurs
+  const gommes = (cx: number, cy: number, sig: number, n: number) => { for (let i = 0; i < n; i++) { const a = r() * 2 * Math.PI, d = sig * Math.sqrt(-2 * Math.log(1 - r() * 0.98)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+    if (surfaceAt(x, y) === 'road') continue; g.fillStyle = r() < 0.75 ? `rgba(34,32,31,${0.3 + r() * 0.25})` : `rgba(226,222,212,${0.25 + r() * 0.2})`; g.fillRect(X(x), Y(y), px * (0.8 + r() * 0.5), px * (0.8 + r() * 0.5)); } };
+  gommes(TRUCK.x0 - 1.3, TRUCK.y, 1.5, 200);
+  for (const [x, y] of boutsPassages()) gommes(x, y, 1.3, 26);
+  for (let i = 0; i < 1600; i++) { if (!anyAt(sf => sf !== 'road')) continue; g.fillStyle = r() < 0.6 ? `rgba(18,17,16,${0.25 + r() * 0.25})` : `rgba(228,222,210,${0.2 + r() * 0.2})`; g.fillRect(X(p.x), Y(p.y), px * (1 + r()), px * (1 + r())); }
   for (const [x, y] of SCOOTERS) blot(x, y, 0.7, 0.35);
 }
 
