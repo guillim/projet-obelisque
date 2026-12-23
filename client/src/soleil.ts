@@ -17,7 +17,7 @@ export const rapportT36 = (k: 'soleil' | 'ciel' | 'sol'): [number, number, numbe
  *  `expo` compense : le gris moyen retrouve son niveau, le soleil monte. La nuit du passage a son propre dosage
  *  (`contrasteNuit`, sans teinte) : le shader la reconnaît à l'exposition, seul uniforme commun à tous les matériaux
  *  (nuit : `expoNuit`, sous 0,5 ; la courbe passe du dosage de nuit à celui du jour entre 0,5 et 1). */
-export const TONS = { expo: 1.6, expoNuit: 0.4536, contraste: 1, contrasteNuit: 0.3, froid: [0.9, 0.98, 1.1], chaud: [1, 0.972, 0.925], plein: 0.4 };
+export const TONS = { expo: 1.6, expoNuit: 0.4536, contraste: 1, contrasteNuit: 0.1, froid: [0.9, 0.98, 1.1], chaud: [1, 0.972, 0.925], plein: 0.4 };
 const NEUTRE = (c: number[], expo: number): number[] => {
   let v = c.map(x => x * expo); const x = Math.min(...v), d = 1 - 0.76;
   v = v.map(q => q - (x < 0.08 ? x - 6.25 * x * x : 0.04)); const pic = Math.max(...v); if (pic < 0.76) return v;
@@ -56,12 +56,14 @@ export const OMBRE_RGB = '52,56,66';
 export const OMBRE_JOUR = [0.225, 0.245, 0.3], OMBRE_NUIT = [0.5, 0.54, 0.62];
 export const OMBRE_SOL = { value: [...OMBRE_JOUR] };
 /** Granit gris au soleil (T91). Le soleil plus chaud et la teinte chaude des hautes lumières rosiraient les dalles ; les photos
- *  du propriétaire montrent un granit gris (limite de `test/ressemblance.mjs` : rouge − bleu ≤ 12 à l'écran). Le sol et les
- *  bordures multiplient donc leur couleur au soleil par une teinte qui ramène cet écart à `GRANIT_ROUGE_MOINS_BLEU` (niveaux
- *  sur 255, dalles au soleil) : la seule constante à changer si le propriétaire accepte 12 à 18. `GRANIT_MESURE` : l'écart mesuré
- *  sans teinte, et ce qu'en retire une teinte de 0,1 (sondes de la tâche, vue des dalles de `ressemblance.mjs`). */
-export const GRANIT_ROUGE_MOINS_BLEU = 11;
-export const GRANIT_MESURE = { nu: 30, par01: 20 };
+ *  du propriétaire montrent un granit gris (`test/ressemblance.mjs` : rouge − bleu ≤ 12 à l'écran jusqu'au 23 déc. ; ce jour-là
+ *  il a accepté 12 à 18, un sol un peu plus chaud que sur ses photos, encore gris, ni beige ni rose). Le sol et les bordures
+ *  multiplient donc leur couleur au soleil par une teinte qui ramène cet écart à `GRANIT_ROUGE_MOINS_BLEU` (niveaux sur 255,
+ *  dalles au soleil) : la seule constante à changer. `GRANIT_MESURE` : l'écart mesuré sans teinte (195 / 179 / 158) et ce
+ *  qu'en retire une teinte de 0,1 (181 / 179 / 169), sur la vue des dalles de `ressemblance.mjs` ; les pavés de la chaussée,
+ *  plus sombres, passent de 22 à 6 avec la même teinte. */
+export const GRANIT_ROUGE_MOINS_BLEU = 15;
+export const GRANIT_MESURE = { nu: 37, par01: 25 };
 export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(0, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1);
   return [1 - t, 1, 1 + t]; };
 export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU), SOL_SOLEIL = { value: [...SOL_SOLEIL_JOUR] };
