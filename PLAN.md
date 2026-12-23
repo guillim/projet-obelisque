@@ -140,6 +140,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B340 | T64d: pedestrians' walking targets (zone 13 of the east half) and the ambient crowd, placed at load, ignore the night-only solids (cube, festival pieces): a walker aimed inside pushes against a face until the stuck rule gives him another goal. Make targets avoid `STATICS` at pick time, and re-check the ambient crowd when T114 moves it (`cube.test.ts` fails if someone stands within 1.5 m of the cube). | later |
 | B341 | T64d: the cube's stairs are hard to read from the front (from the cabins' side the east stair merges with the wall behind it; only the brighter treads and the corner mark it). Ideas: a first cell standing out of the cube as a doorstep, an arrow of light running up the steps, or a festival-goer climbing it. | later |
 | B342 | T64c limit seen from T64d: the festival pieces are not solid for balloon flight (`SOLIDS` is built at load; the cube pushes its own box into it at night, `poserCube`). Do the same for the pieces' circles with their heights. | later |
+| B343 | T64d: the camera rule of the cube (`cameraCube`, `client/src/jeu/cube.ts`) has no vitest test, only captures: move the segment test to `shared/cube.ts` and check the camera is never inside a box from every step, the top and all round the cube; and judge on the iPhone the plunging view with the back against a face. | later |
 
 ## For later: multiplayer and server deployment
 

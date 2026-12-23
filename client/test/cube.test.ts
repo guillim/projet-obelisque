@@ -224,7 +224,7 @@ describe('cube : redescendre', () => {
       }
     }
   });
-  it('au bord du vide il faut insister (0,7 s) : tenir le stick une demi-seconde de trop en arrivant au sommet ne fait pas tomber', () => {
+  it('au bord du vide il faut insister (1 s) : tenir le stick une seconde de trop en arrivant au sommet ne fait pas tomber', () => {
     poserCube(true);
     const a = monter(0);
     // arrivé au sommet, le stick reste poussé vers le nord : le bord nord est à un pas

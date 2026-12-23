@@ -9,9 +9,9 @@ import { BAR } from './concert';
 import { SOLIDS, STATICS, type SolidShape } from './world';
 
 /** Centre (m), nombre de cellules par côté, côté d'une cellule (m). Aligné sur les axes de la place.
- *  Place : dans la grande boucle des cyclistes (à 4,5 m au moins de leur trajet), à 6,9 m du camion à crêpes, 10 m de la pièce
- *  (38 ; −55), 11 m de la voiture-son, 65 m de la porte des cabines, d'où on le voit à gauche de la scène ; (40 ; −52), envisagé
- *  d'abord, recouvrait cette pièce. `cube.test.ts` mesure ces dégagements. */
+ *  Place : dans la grande boucle des cyclistes (à 5,0 m de leur trajet), à 4,1 m de la file du camion à crêpes, 4,5 m de la pièce
+ *  (38 ; −55), 10,4 m des autres pièces du festival, 62,5 m de la porte des cabines, d'où on le voit à gauche de la scène ;
+ *  (40 ; −52), envisagé d'abord, recouvrait cette pièce. `cube.test.ts` mesure ces dégagements et échoue s'ils se referment. */
 export const CUBE = { x: 40.5, y: -46.5, n: 5, c: 1.6 };
 export const CUBE_COTE = CUBE.n * CUBE.c, CUBE_DEMI = CUBE_COTE / 2, CUBE_H = CUBE_COTE;
 /** Hauteur de chaque colonne, en cellules : NIVEAUX[j][i], j du sud au nord, i d'ouest en est. Deux escaliers de cellules, symétriques

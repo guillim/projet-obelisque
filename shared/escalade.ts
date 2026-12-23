@@ -35,8 +35,8 @@ import type { CarState } from './car';
 
 export const AUCUN = 0, ENJAMBER = 1, APPUI = 2, GRIMPER = 3, DESCENDRE = 4;
 export const PUSH_S = 0.2;
-// T64d : au bord d'un vide d'au moins CHUTE_DURE (le cube de la nuit, 8 m), il faut insister : on ne tombe pas en tenant le stick une demi-seconde de trop
-export const PUSH_VIDE = 0.7;
+// T64d : au bord d'un vide d'au moins CHUTE_DURE (le cube de la nuit, 8 m), il faut insister : on ne tombe pas en tenant le stick une seconde de trop (l'escalier du cube mène droit au bord opposé, à 1,3 m)
+export const PUSH_VIDE = 1;
 export const H_BAS = 0.5, H_MOYEN = 1.3, H_HAUT = 2.2;
 const FRANC = 0.94;         // cosinus : « presque droit » (moins de 20°), seul cas où un obstacle moyen se compte en approchant
 const CONTACT = 0.1;        // m : au contact (obstacles hauts et voitures : le compte ne commence qu'ici)

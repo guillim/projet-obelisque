@@ -39,9 +39,10 @@ function entree(lo: number, hi: number, p: number, d: number, t: { a: number; b:
   return t.a < t.b;
 }
 const seg = { a: 0, b: 1 };
-/** `pos` : la caméra voulue (repère de la scène) ; (x, y, tete) : la tête du joueur (repère du jeu, hauteur en m). */
-export function cameraCube(pos: THREE.Vector3, x: number, y: number, tete: number, dt: number): void {
-  if (!cubePose() || Math.abs(x - CUBE.x) > CUBE_DEMI + 16 || Math.abs(y - CUBE.y) > CUBE_DEMI + 16) { recul = 1; return; }
+/** `pos` : la caméra voulue (repère de la scène) ; (x, y, tete) : la tête du joueur (repère du jeu, hauteur en m).
+ *  Rend la plongée (0 = vue libre, 1 = dos à une face) : la visée descend d'autant, sinon le joueur sort du cadre par le bas. */
+export function cameraCube(pos: THREE.Vector3, x: number, y: number, tete: number, dt: number): number {
+  if (!cubePose() || Math.abs(x - CUBE.x) > CUBE_DEMI + 16 || Math.abs(y - CUBE.y) > CUBE_DEMI + 16) { recul = 1; return 0; }
   const dx = pos.x - x, dy = -pos.z - y, dz = pos.y - tete;
   let k = 1;
   for (let i = 0; i < BOITES.length; i++) {
@@ -49,7 +50,8 @@ export function cameraCube(pos: THREE.Vector3, x: number, y: number, tete: numbe
     if (entree(b.x - b.hw - MARGE, b.x + b.hw + MARGE, x, dx, seg) && entree(b.y - b.hh - MARGE, b.y + b.hh + MARGE, y, dy, seg) && entree(-2, b.z + MARGE, tete, dz, seg) && seg.a > 0 && seg.a < k) k = seg.a;
   }
   recul = k < recul ? k : Math.min(k, recul + 1.5 * dt);
-  if (recul >= 1) return;
-  // tout contre une face, la caméra monte un peu au-dessus de la tête plutôt que d'y entrer (jamais au-delà de la marge)
-  pos.set(x + dx * recul, tete + dz * recul + (1 - recul) * 0.9, -(y + dy * recul));
+  if (recul >= 1) return 0;
+  // tout contre une face, la caméra monte au-dessus de la tête plutôt que d'y entrer et regarde vers le bas (monter à la verticale d'un point hors des boîtes n'entre dans aucune)
+  pos.set(x + dx * recul, tete + dz * recul + (1 - recul) * 2.4, -(y + dy * recul));
+  return 1 - recul;
 }
