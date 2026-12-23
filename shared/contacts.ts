@@ -1,6 +1,6 @@
 // Contacts voiture-voiture et voiture-personne au sol (T98). Rien ne se traverse, personne n'est blessé : mêmes règles pour tous les corps.
 import * as det from './maths';
-import { collideCars, ecartV, makeCar, rayonV, type CarConfig, type CarState } from './car';
+import { collideCars, DEFAULT_CAR, ecartV, makeCar, rayonV, type CarConfig, type CarState } from './car';
 import { collideStatics } from './walker';
 import { pushFromProps, WORLD, type Prop } from './world';
 import type { Ped } from './peds';
@@ -36,8 +36,27 @@ function enfoncement(s: CarState, p: Ped): number {
   return pen;
 }
 
-/** Au-delà (m/s), une voiture fauche une personne debout ou qui se relève (jeu/pas.ts) ; en deçà, une personne qui se relève l'arrête. */
+/** Au-delà (m/s), une voiture qui arrive fauche une personne debout ou qui se relève (jeu/pas.ts). */
 export const FAUCHE_V = 1.6;
+/** Une voiture qui a touché un corps il y a moins de MEMOIRE s le pousse : elle ne le fauche pas, elle freine contre lui. Plus qu'il n'en faut à
+ *  une voiture arrêtée contre un corps qui se ramasse pour revenir à son contact et dépasser FAUCHE_V (0,8 s au plus). */
+const MEMOIRE = 1;
+const pousseurs = new WeakMap<Ped, Map<CarState, number>>();
+/** La voiture `s` poussait-elle déjà la personne `p` (et n'arrive donc pas de loin) ? */
+export const pousse = (p: Ped, s: CarState): boolean => pousseurs.get(p)?.has(s) ?? false;
+function note(p: Ped, s: CarState): void { let m = pousseurs.get(p); if (!m) pousseurs.set(p, m = new Map()); m.set(s, MEMOIRE); }
+function oublie(p: Ped, dt: number): boolean {
+  const m = pousseurs.get(p); if (!m) return false;
+  for (const [s, t] of m) { if (t <= dt) m.delete(s); else m.set(s, t - dt); }
+  if (!m.size) pousseurs.delete(p);
+  return m.size > 0;
+}
+/** La voiture perd au plus `dv` m/s de sa vitesse vers (nx, ny) ; la marche arrière, qui s'en éloigne, reste libre. */
+function freine(s: CarState, nx: number, ny: number, dv: number): void {
+  const vn = s.vx * nx + s.vy * ny; if (vn <= 0) return;
+  const d = Math.min(vn, dv);
+  s.vx -= nx * d; s.vy -= ny * d;
+}
 
 interface Appui { i: number; pen: number; nx: number; ny: number; v: number }
 const appuis: Appui[] = [];
@@ -54,21 +73,24 @@ function glisse(b: Ped['st'], dx: number, dy: number, pas: number, props: Prop[]
   b.x = x0; b.y = y0; return false;
 }
 
-/** Toutes les voitures qui touchent une personne au sol, ou qui se relève après avoir été touchée au sol.
- *  Au sol : le corps est écarté et glisse, la voiture perd un peu d'élan. Retenu par le décor, ou pris entre deux voitures : les voitures qui
- *  avancent s'arrêtent, et le corps sort par le bout s'il le peut. Pendant le relevé, une voiture lente s'arrête aussi ; plus vite que FAUCHE_V,
- *  elle fauche comme quelqu'un de debout (rien ici). Une voiture arrêtée n'est jamais déplacée. Une fois touché, le temps au sol court même si
- *  le corps glisse (stepKnocked) : il se relève.
+/** Toutes les voitures qui touchent une personne au sol, ou qu'elles poussaient.
+ *  Au sol : le corps est écarté et glisse, la voiture freine (comme à la pédale, pas d'arrêt net). Retenu par le décor, ou pris entre deux
+ *  voitures : les voitures qui avancent s'arrêtent, et le corps sort par le bout s'il le peut. Pendant le relevé et après, une voiture qui le
+ *  poussait (`pousse`) freine jusqu'à l'arrêt contre lui, quel que soit l'accélérateur ; une voiture qui arrive plus vite que FAUCHE_V le
+ *  fauche comme quelqu'un de debout (rien ici). Une voiture arrêtée n'est jamais déplacée. Une fois touché, le temps au sol court même si le
+ *  corps glisse (stepKnocked) : il se relève.
  *  `touche(i, v, arret)` est appelé pour chaque voiture au contact, v : vitesse d'approche (m/s). */
 export function voituresSurCorps(p: Ped, autos: readonly CarState[], props: Prop[] | undefined, dt: number, touche: (i: number, v: number, arret: boolean) => void): void {
-  const releve = p.down <= 0;
-  if ((releve && !(p.roue && p.tilt > 0)) || p.z >= 0.5 || p.duo !== 0) return;
-  const b = p.st, vb = det.hypot(b.vx, b.vy);
+  const memoire = oublie(p, dt), releve = p.down <= 0, debout = releve && p.tilt <= 0;
+  if ((releve && !(p.roue && !debout) && !memoire) || p.z >= 0.5 || p.duo !== 0) return;
+  const b = p.st, vb = det.hypot(b.vx, b.vy), frein = DEFAULT_CAR.brake * dt;
   let nb = 0, fort = 0;
   for (let i = 0; i < autos.length; i++) {
     const s = autos[i]; if (Math.abs(b.x - s.x) > 4 || Math.abs(b.y - s.y) > 4) continue;
-    const vs = det.hypot(s.vx, s.vy); if (releve && vs > FAUCHE_V) continue;
+    const vs = det.hypot(s.vx, s.vy), deja = pousse(p, s);
+    if (!deja && (debout || (releve && vs > FAUCHE_V))) continue;
     const pen = enfoncement(s, p); if (pen <= 0.005) continue;
+    note(p, s);
     // le corps file devant elle, au moins aussi vite (le vol du choc) : elle ne l'a pas rattrapé, le choc reste celui d'origine
     if (!p.roue && vb > 0.5 && vb >= vs * 0.99 && b.vx * n.x + b.vy * n.y >= -0.01 * vb) continue;
     const a = appuis[nb] ?? (appuis[nb] = { i: 0, pen: 0, nx: 0, ny: 0, v: 0 });
@@ -77,11 +99,16 @@ export function voituresSurCorps(p: Ped, autos: readonly CarState[], props: Prop
     nb++;
   }
   if (!nb) { sens.delete(p); return; }
+  if (debout) {
+    // relevée : elle s'écarte d'elle-même (marche), la voiture ne fait que freiner
+    for (let k = 0; k < nb; k++) { const a = appuis[k]; freine(autos[a.i], a.nx, a.ny, frein); touche(a.i, a.v, true); }
+    return;
+  }
   p.roue = true;
   const f = appuis[fort], s = autos[f.i], pas = Math.min(f.pen, Math.max(0, f.v - (b.vx * f.nx + b.vy * f.ny)) * dt + PAS), v = det.hypot(s.vx, s.vy);
   let pince = false;
   for (let k = 0; k < nb; k++) if (appuis[k].nx * f.nx + appuis[k].ny * f.ny < 0) pince = true;
-  const ecarte = !pince && glisse(b, f.nx, f.ny, pas, props), arret = releve || !ecarte;
+  const ecarte = !pince && glisse(b, f.nx, f.ny, pas, props);
   if (!ecarte && (pince || v < 0.5)) {
     // par le bout : dans la longueur de la voiture, ou en travers si c'est déjà dans la longueur qu'on bute
     const ch = det.cos(s.h), sh = det.sin(s.h), long = Math.abs(f.nx * ch + f.ny * sh) < 0.7, ax = long ? ch : -sh, ay = long ? sh : ch;
@@ -96,17 +123,17 @@ export function voituresSurCorps(p: Ped, autos: readonly CarState[], props: Prop
     b.vx += f.nx * manque; b.vy += f.ny * manque;
     const large = Math.max(0, lat - (b.vx * lx + b.vy * ly) * cote);
     b.vx += lx * cote * large; b.vy += ly * cote * large;
-    if (v > 1) { s.vx *= 0.98; s.vy *= 0.98; }
   }
-  if (arret) {
-    b.vx = b.vy = 0;
-    // une voiture qui avance reprend le pas qu'elle vient de faire, jamais plus : elle ne recule pas dans le décor ni dans une autre
-    for (let k = 0; k < nb; k++) {
-      const a = appuis[k], c = autos[a.i], vn = c.vx * a.nx + c.vy * a.ny;
-      if (vn <= 0) continue;
+  if (releve || !ecarte) b.vx = b.vy = 0;
+  for (let k = 0; k < nb; k++) {
+    const a = appuis[k], c = autos[a.i];
+    if (ecarte) freine(c, a.nx, a.ny, frein);
+    else {
+      // retenu : la voiture reprend le pas qu'elle vient de faire, jamais plus, elle ne recule pas dans le décor ni dans une autre
+      const vn = c.vx * a.nx + c.vy * a.ny; if (vn <= 0) continue;
       const recul = Math.min(a.pen, vn * dt);
-      c.x -= a.nx * recul; c.y -= a.ny * recul; c.vx -= a.nx * vn; c.vy -= a.ny * vn;
+      c.x -= a.nx * recul; c.y -= a.ny * recul; freine(c, a.nx, a.ny, vn);
     }
   }
-  for (let k = 0; k < nb; k++) touche(appuis[k].i, appuis[k].v, arret);
+  for (let k = 0; k < nb; k++) touche(appuis[k].i, appuis[k].v, releve || !ecarte);
 }

@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCar, type CarState } from '@shared/car';
 import { knockPed, makeBody, type Ped } from '@shared/peds';
 import { setNowMs } from '../src/jeu/etat';
-import { makeWalker } from '@shared/walker';
+import { collideStatics, makeWalker } from '@shared/walker';
 import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
 import { makeTraffic } from '@shared/traffic';
 
-const H = vi.hoisted(() => ({ mode: 'car' as 'car' | 'foot', gaz: 0, sursauts: [] as number[] }));
+const H = vi.hoisted(() => ({ mode: 'car' as 'car' | 'foot', gaz: 0, volant: 0, sursauts: [] as number[] }));
 const M = vi.hoisted(() => ({}) as Record<string, any>);
 const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) => (k === 'then' ? undefined : o[k as string]) }));
@@ -27,7 +27,7 @@ vi.mock('../src/jeu/foule', () => ({ specSkip: () => true, stepConcert: rien }))
 vi.mock('../src/jeu/actions', () => ({ touchesActions: rien, pasActions: rien }));
 vi.mock('../src/jeu/passage', () => ({ stepPassage: () => false }));
 vi.mock('../src/people', () => ({ ACT_TAKE: 1 }));
-vi.mock('../src/input', () => ({ readCarInput: () => ({ steer: 0, throttle: H.gaz, brake: 0, handbrake: false }), readStick: () => ({ x: 0, y: 0 }), releaseAll: rien }));
+vi.mock('../src/input', () => ({ readCarInput: () => ({ steer: H.volant, throttle: H.gaz, brake: 0, handbrake: false }), readStick: () => ({ x: 0, y: 0 }), releaseAll: rien }));
 vi.mock('../src/audio', () => ({ ding: rien, honk: rien, thud: rien }));
 vi.mock('../src/net', () => ({ net: { online: false, id: 1 }, sendHit: rien, sendLap: rien, sendState: rien }));
 
@@ -61,19 +61,22 @@ function couche(x: number, y: number, down = 30): Ped {
   p.down = down; p.tilt = Math.PI / 2; p.spin = Math.PI / 2;
   return p;
 }
-beforeEach(() => { H.mode = 'car'; H.gaz = 0; H.sursauts.length = 0; });
+beforeEach(() => { H.mode = 'car'; H.gaz = 0; H.volant = 0; H.sursauts.length = 0; });
 
 describe('B60 : une voiture ne passe plus à travers une personne au sol', () => {
   it('lancée à 8 m/s : le corps est écarté, la voiture freine, un sursaut, et il se relève à son heure', () => {
     const p = couche(X, Y, 3), s = makeCar(X - 8, Y, 0); s.vx = 8;
     monde([p], [s]);
     let pire = 0;
-    pas(2, () => { pire = Math.max(pire, dedans(s, p)); });
+    let chute = 0, v = 8;
+    pas(2, () => { pire = Math.max(pire, dedans(s, p)); chute = Math.max(chute, v - s.vx); v = s.vx; });
     // sans le contact : la voiture le recouvre de plus d'un mètre
     expect(pire).toBeLessThan(0.3);
     expect(Math.hypot(p.st.x - X, p.st.y - Y)).toBeGreaterThan(0.5);
     expect(H.sursauts).toEqual([0]);
-    expect(s.x).toBeGreaterThan(X);
+    // elle freine sur le corps, sans arrêt net (frein : 0,43 m/s par pas)
+    expect(chute).toBeLessThan(0.6);
+    expect(s.x).toBeGreaterThan(X - 2);
     pas(4);
     expect(p.down).toBe(0);
     expect(p.tilt).toBe(0);
@@ -157,21 +160,18 @@ function debout(p: Ped, max: number, each?: () => void): number {
   return n / 60;
 }
 describe('T98, relecture : temps au sol borné, sortie stable, pris entre deux, jamais de saut', () => {
-  it.each([['un promeneur', false], ['moi', true]])('poussé lentement, voiture braquée vers lui (%s) : debout en moins de 10 s, sans être emporté loin', (_, moi) => {
+  it.each([['un promeneur', false], ['moi', true]])('poussé lentement, voiture braquée vers lui (%s) : debout en moins de 5 s, sans être emporté loin', (_, moi) => {
     const p = couche(X, Y, 3), s = makeCar(X - 6, Y, 0); H.gaz = 0.25;
     if (moi) { H.mode = 'foot'; monde([], [s], p); s.vx = 1.4; } else monde([p], [s]);
     let pire = 0;
     const t = debout(p, 60, () => {
       // la conductrice (ou la voiture libre) vise toujours le corps, à vitesse lente
       const h = Math.atan2(p.st.y - s.y, p.st.x - s.x), v = Math.max(Math.hypot(s.vx, s.vy), moi ? 1.4 : 0); s.h = h; s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v;
-      // tant que le choc n'est pas celui d'origine (fauché de nouveau) : couché et déjà rattrapé, ou voiture lente
-      if (p.roue && (p.down > 0 || Math.hypot(s.vx, s.vy) <= 1.6)) pire = Math.max(pire, dedans(s, p));
+      pire = Math.max(pire, dedans(s, p));
     });
-    // à plus de 1,6 m/s au relevé, la voiture le fauche de nouveau (comme avant T98) : un second temps au sol, pas davantage
-    expect(t).toBeLessThan(10);
+    expect(t).toBeLessThan(5);
     expect(Math.hypot(p.st.x - X, p.st.y - Y)).toBeLessThan(25);
-    // fauché de nouveau, ses pieds s'allongent dans la voiture comme à tout choc (0,49 m mesuré), puis il en sort pas à pas
-    expect(pire).toBeLessThan(0.55);
+    expect(pire).toBeLessThan(0.35);
   });
   it('voiture arrêtée sur le corps : une seule direction de sortie, dehors en moins d\'une seconde', () => {
     H.mode = 'foot';
@@ -278,5 +278,46 @@ describe('T98, seconde relecture : la voiture rapide fauche comme avant, la voit
     expect(Math.hypot(s.x - X, s.y - Y)).toBeLessThan(0.02);
     expect(dedans(s, p)).toBeLessThan(0.05);
     for (const q of bornes) expect(Math.hypot(p.st.x - q.x, p.st.y - q.y)).toBeGreaterThan(0.5);
+  });
+});
+
+describe('T98, troisième relecture : poussé par une voiture, on se relève, sans être emporté', () => {
+  const PILOTES = ['volant', 'visée parfaite'] as const;
+  for (const moi of [false, true]) for (const pilote of PILOTES) it(`${moi ? 'moi' : 'un promeneur'}, ${pilote}, accélérateur 0,1 à 1, de 3 à 25 m`, () => {
+    const mal: string[] = [];
+    let pireT = 0, pireD = 0, pireChute = 0, rejoues = 0;
+    for (const gaz of [0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 0.7, 1]) for (const d of [3, 6, 12, 25]) {
+      // couché en travers d'une ligne sans décor, la voiture plein nord derrière lui
+      const p = couche(24, -90 + d, 3.4), s = makeCar(24, -90, Math.PI / 2); p.st.h = p.spin = 0;
+      H.mode = moi ? 'foot' : 'car'; H.gaz = gaz; H.volant = 0;
+      if (moi) monde([], [s], p); else monde([p], [s]);
+      let n = 0, contact = -1, libre = 0, rejoue = false, v0 = 0;
+      const x0 = p.st.x, y0 = p.st.y;
+      for (; n < 20 * 60; n++) {
+        const dx = p.st.x - s.x, dy = p.st.y - s.y;
+        if (pilote === 'volant') { const e = Math.atan2(dy, dx) - s.h; H.volant = Math.max(-1, Math.min(1, 2 * Math.atan2(Math.sin(e), Math.cos(e)))); }
+        else { const h = Math.atan2(dy, dx), v = Math.hypot(s.vx, s.vy); s.h = h; s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v; }
+        const bas = p.down; v0 = Math.hypot(s.vx, s.vy);
+        un();
+        // hors décor heurté, et hors corps adossé au décor (là, la voiture bute contre lui)
+        const adosse = [0, 1, 2, 3].some(q => { const c = { x: p.st.x + Math.cos(q * Math.PI / 2) * 0.3, y: p.st.y + Math.sin(q * Math.PI / 2) * 0.3, h: 0, vx: 0, vy: 0 }, x = c.x, y = c.y; collideStatics(c); return Math.hypot(c.x - x, c.y - y) > 1e-6; });
+        if (!s.hit && !adosse) pireChute = Math.max(pireChute, v0 - Math.hypot(s.vx, s.vy));
+        const touche = dedans(s, p) > 0;
+        // un nouveau choc après plus d'une seconde sans contact : une voiture qui revient de loin, le compte repart
+        if (contact >= 0 && p.down > bas + 0.5) { if (libre < 60) mal.push(`${gaz}/${d} fauché au contact à ${(n / 60).toFixed(1)} s`); rejoue = true; rejoues++; break; }
+        if (contact < 0 && touche) contact = n;
+        libre = touche ? 0 : libre + 1;
+        if (p.down <= 0 && p.tilt <= 0) break;
+      }
+      if (rejoue) continue;
+      const t = (n - Math.max(0, contact)) / 60, loin = Math.hypot(p.st.x - x0, p.st.y - y0);
+      if (contact >= 0) { pireT = Math.max(pireT, t); pireD = Math.max(pireD, loin); }
+      // poussée : quelques mètres, au plus le freinage d'une voiture arrivée pleine charge (12,6 m mesurés), jamais des dizaines
+      if (t > 6.5 || loin > 13) mal.push(`${gaz}/${d} debout ${t.toFixed(1)} s, poussé ${loin.toFixed(1)} m`);
+    }
+    expect(mal).toEqual([]);
+    // jamais d'arrêt net : au plus un coup de frein et le choc d'origine par pas
+    expect(pireChute).toBeLessThan(2);
+    console.log('S', moi, pilote, 'debout', pireT.toFixed(1), 'poussé', pireD.toFixed(1), 'chute', pireChute.toFixed(2), 'retours', rejoues);
   });
 });
