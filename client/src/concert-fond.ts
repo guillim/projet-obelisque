@@ -8,9 +8,10 @@
 // à 305 m, le point de la place le plus éloigné de la scène (revue : un écart de 4 mm scintillait à 190 m, la formule donne 4,3).
 import * as THREE from 'three';
 import { MAT } from './ornements';
+import { PORTIQUE } from '@shared/concert';
 
 /** Dimensions de la toile (m) : largeur entre les tours du portique, hauteur au-dessus du plateau ; `pas` : écart entre deux couches. */
-export const TOILE = { l: 9, h: 5.5, pas: 0.014 };
+export const TOILE = { l: PORTIQUE.toile[0], h: PORTIQUE.toile[1], pas: 0.014 };
 type Pt = [u: number, v: number];
 type Teinte = [number, number, number];
 
