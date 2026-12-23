@@ -113,20 +113,46 @@ export function arcadesMur(): THREE.BufferGeometry {
 }
 
 // --- Loggia de l'étage noble (plan 70 × 12,6 m à z = -6, centré à 13,3 m ; 13 travées de la texture `loggiaTexture`) ---
-const LOG = { n: 13, w: 70, h: 12.6, yc: 13.3, z: -6 };
-const logX = (i: number) => -LOG.w / 2 + (i + 0.5) * LOG.w / LOG.n;
+const LOG = { n: 13, w: 70, h: 12.6, yc: 13.3, z: -6, pas: 70 / 13 };
+/** Axes des douze colonnes de la loggia, à 5,5 m l'une de l'autre (repère du palais). */
+export const LOG_COLS = Array.from({ length: 12 }, (_, i) => -30.25 + i * 5.5);
+/** Axe de la fenêtre de la travée `i` (T111, B198) : le milieu de son entrecolonnement. Les travées étaient réparties sur les 70 m du
+ *  mur (pas de 5,38 m) alors que les colonnes sont à 5,5 m : de face, les fenêtres glissaient jusqu'à 58 cm de l'axe. Les deux
+ *  travées de bout, plus étroites, sont axées entre le fût de la dernière colonne et le mur du pavillon (à 34 m). */
+export const logX = (i: number): number => i === 0 ? -32.4 : i === LOG.n - 1 ? 32.4 : (LOG_COLS[i - 1] + LOG_COLS[i]) / 2;
+/** Bord gauche de la travée `i` (13 : bord droit de la dernière) : l'axe d'une colonne, ou le bout du mur. */
+const logBord = (i: number): number => i === 0 ? -LOG.w / 2 : i === LOG.n ? LOG.w / 2 : LOG_COLS[i - 1];
+/** Variantes de travée peintes côte à côte dans la texture de la loggia et dans son masque (T111, B101 et B236). */
+export const LOG_VARIANTES = 4;
+/** Par travée : [variante, sens]. Une seule travée répétée treize fois montrait treize fois les mêmes voilages et les mêmes carreaux
+ *  clairs. Chaque travée lit maintenant l'une des variantes, à l'endroit ou en miroir (sens −1) : huit dessins, jamais deux fois le
+ *  même côte à côte ; le second palais lit la même suite décalée (`dec`). Sans lecture, uniforme ni draw call de plus : seuls les
+ *  UV changent. */
+export const LOG_SUITE: [number, number][] = [[2, 1], [3, -1], [0, 1], [1, 1], [3, 1], [2, -1], [1, -1], [3, -1], [0, -1], [2, 1], [1, 1], [3, 1], [0, 1]];
+/** UV de la travée `i` : la largeur d'une variante vaut le pas d'origine (5,38 m), pour que les baies percées et leurs cadres restent
+ *  calés sur les vitres peintes (`LOGGIA_GLASS`) ; une travée de 5,5 m déborde donc de 1 % sur la pierre nue de ses voisines. */
+export function logUvDe(i: number, dec = 0): (p: V3) => [number, number] {
+  const [v, m] = LOG_SUITE[(i + dec) % LOG.n], x0 = logX(i);
+  return p => [(v + 0.5 + m * (p[0] - x0) / LOG.pas) / LOG_VARIANTES, (p[1] - LOG.yc + LOG.h / 2) / LOG.h];
+}
 // [demi-largeur, bas, haut, retrait] : grande baie et mezzanine, calées sur les vitres peintes (LOGGIA_GLASS) ; la mezzanine est percée à la
 // largeur de la grande baie (une bande par travée) : son retrait montre de chaque côté le cadre peint de la texture, comme un tableau
 const BAIES: [number, number, number, number][] = [[0.925, 8.28, 13.45, 0.3], [0.925, 15.17, 17.88, 0.2]];
-const logUv = (p: V3): [number, number] => [(p[0] + LOG.w / 2) / LOG.w, (p[1] - LOG.yc + LOG.h / 2) / LOG.h];
-/** Mur de la loggia percé et vitres en retrait (matériau vitré de la loggia, mêmes UV que le plan d'origine). */
-export function loggiaMur(): THREE.BufferGeometry {
-  const trous: [number, number, [number, number][], boolean][] = [], vitres = new Maille(logUv), hw = BAIES[0][0];
+/** Mur plein de la loggia, niveau lointain : un quad par travée (26 triangles au lieu de 2), chacun avec les UV de sa variante. */
+export function loggiaPlan(dec = 0): THREE.BufferGeometry {
+  const y0 = LOG.yc - LOG.h / 2, y1 = LOG.yc + LOG.h / 2, parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < LOG.n; i++) parts.push(percee(logBord(i), logBord(i + 1), y0, y1, LOG.z, [], logUvDe(i, dec)));
+  return mergeGeometries(parts)!;
+}
+/** Mur de la loggia percé et vitres en retrait (matériau vitré de la loggia, mêmes UV que le mur plein), travée par travée. */
+export function loggiaMur(dec = 0): THREE.BufferGeometry {
+  const hw = BAIES[0][0], y0 = LOG.yc - LOG.h / 2, y1 = LOG.yc + LOG.h / 2, murs: THREE.BufferGeometry[] = [], vitres: THREE.BufferGeometry[] = [];
   for (let i = 0; i < LOG.n; i++) {
-    const x = logX(i); trous.push([x - hw, x + hw, BAIES.map(([, y0, y1]) => [y0, y1] as [number, number]), false]);
-    for (const [, y0, y1, r] of BAIES) { const z = LOG.z - r; vitres.quad([x - hw, y0, z], [x + hw, y0, z], [x + hw, y1, z], [x - hw, y1, z], [0, 0, 1]); }
+    const x = logX(i), uv = logUvDe(i, dec), v = new Maille(uv);
+    for (const [, b0, b1, r] of BAIES) { const z = LOG.z - r; v.quad([x - hw, b0, z], [x + hw, b0, z], [x + hw, b1, z], [x - hw, b1, z], [0, 0, 1]); }
+    murs.push(percee(logBord(i), logBord(i + 1), y0, y1, LOG.z, [[x - hw, x + hw, BAIES.map(([, b0, b1]) => [b0, b1] as [number, number]), false]], uv)); vitres.push(v.geo());
   }
-  return mergeGeometries([percee(-LOG.w / 2, LOG.w / 2, LOG.yc - LOG.h / 2, LOG.yc + LOG.h / 2, LOG.z, trous, logUv), vitres.geo()])!;
+  return mergeGeometries([...murs, ...vitres])!;
 }
 
 /** Balustre en vase à panse basse, 0,7 m : 4 pans tournés de 45° et 3 étages, 24 triangles (6 pans et 4 étages coûtaient 2,5 % d'image

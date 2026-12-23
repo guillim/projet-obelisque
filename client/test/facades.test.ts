@@ -1,0 +1,78 @@
+// T111 : façades et pierre. Fenêtres de la loggia axées entre les colonnes (B198), variantes de travée lues par les UV (B101, B236),
+// appareil déréglé du mur des Tuileries (B199), joints et teintes pâles du quai et du pont (B53, B235).
+import { describe, expect, it } from 'vitest';
+import { Color } from 'three';
+import { LOG_COLS, LOG_SUITE, LOG_VARIANTES, loggiaMur, loggiaPlan, logX } from '../src/facades';
+import { QUAI, stoneShader } from '../src/pierre';
+
+const N = 13, Z_MUR = -6;
+/** Triangles d'une géométrie non indexée : [x, y, z, u, v] par sommet. */
+function triangles(g: { attributes: Record<string, { array: ArrayLike<number>; count: number }> }): number[][][] {
+  const p = g.attributes.position.array, uv = g.attributes.uv.array, t: number[][][] = [];
+  for (let k = 0; k < g.attributes.position.count; k += 3) t.push([0, 1, 2].map(j => [p[3 * (k + j)], p[3 * (k + j) + 1], p[3 * (k + j) + 2], uv[2 * (k + j)], uv[2 * (k + j) + 1]]));
+  return t;
+}
+/** Par travée du mur plein : étendue en x et en u, et sens de lecture de la texture. */
+function travees(dec: number): { x0: number; x1: number; variante: number; sens: number }[] {
+  const par = new Map<number, number[][]>();
+  for (const t of triangles(loggiaPlan(dec))) { const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, i = LOG_COLS.filter(c => c < cx).length; par.set(i, [...(par.get(i) ?? []), ...t]); }
+  return [...par.entries()].sort((a, b) => a[0] - b[0]).map(([, s]) => { const g = s.reduce((a, b) => (b[0] < a[0] ? b : a)), d = s.reduce((a, b) => (b[0] > a[0] ? b : a));
+    return { x0: g[0], x1: d[0], variante: Math.floor((g[3] + d[3]) / 2 * LOG_VARIANTES), sens: Math.sign(d[3] - g[3]) }; });
+}
+
+describe('loggia des palais nord (T111)', () => {
+  it('B198 : chaque vitre en retrait est axée au milieu de son entrecolonnement, au millimètre', () => {
+    const vitres = triangles(loggiaMur()).filter(t => t.every(s => s[2] < Z_MUR - 0.1 && s[1] < 14));
+    const axes = Array.from({ length: N }, (_, i) => { const xs = vitres.filter(t => Math.abs((t[0][0] + t[1][0] + t[2][0]) / 3 - logX(i)) < 1).flatMap(t => t.map(s => s[0]));
+      expect(xs.length).toBe(6); return (Math.min(...xs) + Math.max(...xs)) / 2; });
+    for (let i = 1; i < N - 1; i++) expect(Math.abs(axes[i] - (LOG_COLS[i - 1] + LOG_COLS[i]) / 2)).toBeLessThan(0.001);
+    // travées de bout : entre le fût de la dernière colonne (rayon 0,7 m) et le mur du pavillon (34 m), à 10 cm près ; symétriques
+    expect(Math.abs(axes[N - 1] - (LOG_COLS[11] + 0.7 + 34) / 2)).toBeLessThan(0.1); expect(axes[0]).toBeCloseTo(-axes[N - 1], 6);
+    // l'ancienne répartition (13 travées égales sur 70 m) s'écartait de 58 cm à la deuxième travée : ce test la refuse
+    expect(Math.abs((-35 + 1.5 * 70 / 13) - (LOG_COLS[0] + LOG_COLS[1]) / 2)).toBeGreaterThan(0.5);
+  });
+  it('B236 : treize travées jointives sur 70 m, jamais deux fois le même dessin côte à côte, les quatre variantes servies', () => {
+    for (const dec of [0, 5]) {
+      const t = travees(dec); expect(t.length).toBe(N); expect(t[0].x0).toBeCloseTo(-35, 6); expect(t[N - 1].x1).toBeCloseTo(35, 6);
+      for (let i = 1; i < N; i++) { expect(t[i].x0).toBeCloseTo(t[i - 1].x1, 6); expect(t[i].variante).not.toBe(t[i - 1].variante); }
+      expect(new Set(t.map(q => q.variante)).size).toBe(LOG_VARIANTES);
+      expect(new Set(t.map(q => q.variante + ':' + q.sens)).size).toBeGreaterThanOrEqual(7);
+      for (let v = 0; v < LOG_VARIANTES; v++) expect(t.filter(q => q.variante === v).length).toBeLessThanOrEqual(4);
+      t.forEach((q, i) => { expect([q.variante, q.sens]).toEqual(LOG_SUITE[(i + dec) % N]); });
+    }
+    const est = travees(0), ouest = travees(5);
+    expect(est.filter((q, i) => q.variante !== ouest[i].variante).length).toBeGreaterThanOrEqual(9);
+  });
+  it('B236 : la vitre en retrait lit la vitre peinte de sa variante, au pixel de texture près, à l\'endroit comme en miroir', () => {
+    const vitres = triangles(loggiaMur()).filter(t => t.every(s => s[2] < Z_MUR - 0.1 && s[1] < 14)), px = 1 / (256 * LOG_VARIANTES);
+    for (let i = 0; i < N; i++) { const us = vitres.filter(t => Math.abs((t[0][0] + t[1][0] + t[2][0]) / 3 - logX(i)) < 1).flatMap(t => t.map(s => s[3])), [v] = LOG_SUITE[i];
+      // grande baie peinte : 88 px de large au milieu des 256 px de sa variante
+      expect(Math.abs(Math.min(...us) - (v * 256 + 84) * px)).toBeLessThan(px); expect(Math.abs(Math.max(...us) - (v * 256 + 172) * px)).toBeLessThan(px); }
+  });
+});
+
+describe('appareil de pierre (T111)', () => {
+  const neuf = () => ({ vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' });
+  it('B199 : l\'appareil déréglé ne touche que le matériau qui le demande', () => {
+    const a = neuf(), b = neuf(); stoneShader(a, '0.55'); stoneShader(b, '0.55', 'box', 0, '', { libre: true });
+    expect(a.fragmentShader).not.toContain('stoneLibre');
+    expect(b.fragmentShader).toContain('vec2 stoneLibre( vec2 q )'); expect(b.fragmentShader).toContain('stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) ), 0.55 )');
+    // longueur de bloc et décalage tirés par assise : les deux suites ne se répètent pas sur les neuf assises du mur (4,4 m)
+    const h = (n: number, k: number) => { const v = n * k + 0.31; return v - Math.floor(v); };
+    const lg = Array.from({ length: 9 }, (_, n) => 1 / (0.72 + 0.5 * h(n, 0.7549)));
+    expect(Math.min(...lg)).toBeGreaterThan(0.8); expect(Math.max(...lg)).toBeLessThan(1.4); expect(Math.max(...lg) - Math.min(...lg)).toBeGreaterThan(0.35);
+    for (let n = 1; n < 9; n++) expect(Math.abs(lg[n] - lg[n - 1])).toBeGreaterThan(0.05);
+    // en cylindre (margelles des bassins) l'appareil doit se refermer : jamais déréglé
+    const c = neuf(); stoneShader(c, '1.0', 'cyl', 62, '', { libre: true }); expect(c.fragmentShader).not.toContain('stoneLibre');
+  });
+  it('B53 : quai et pont portent des joints, atténués sur les faces tournées vers le ciel', () => {
+    const q = neuf(); stoneShader(q, '0.75', 'box', 0, '', { libre: true, echelle: 0.8, dessus: 0.45 });
+    expect(q.fragmentShader).toContain('diffuseColor.rgb *= mix( vec3( 1.0 ), stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) * 0.800 ), 0.75 ), abs( vSN.y ) > 0.5 ? 0.45 : 1.0 );');
+  });
+  it('B235 : teintes du quai et du pont dans la famille pâle de T95, plus de sable', () => {
+    const SABLE = [0xc9b68e, 0xd3c198, 0xe0cea6], MUR_TUILERIES = 0xc4c3bc, ecart = (hex: number) => { const c = new Color(hex); return Math.round((c.r - c.b) * 255); };
+    // Color lit l'hexadécimal en sRGB et le range en linéaire : l'écart rouge − bleu est comparé dans cet espace des deux côtés
+    for (const hex of Object.values(QUAI)) { expect(ecart(hex)).toBeLessThan(Math.min(...SABLE.map(ecart)) / 2); expect(ecart(hex)).toBeGreaterThanOrEqual(ecart(MUR_TUILERIES)); }
+    expect(QUAI.parapet).toBeGreaterThan(QUAI.pont); expect(QUAI.pont).toBeGreaterThan(QUAI.mur);
+  });
+});

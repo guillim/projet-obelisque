@@ -50,6 +50,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T84 : là où les façades remplissent l'image : palais nord à 10 m (galerie, relief proche), vers le fleuve (palais de la rive
   // gauche), palais nord depuis un ballon (15 m)
   't84-palais': [52, 164.8, 1.25], 't84-fleuve': [8, -150, -1.5708], 'f-t84-ballon': c([10, 70, 15, 58, 176, 9, 50]),
+  // T111 : le dessus du quai plein cadre (appareil calculé à la place d'un aplat), le mur des Tuileries de près à la caméra du jeu
+  'f-t111-quai': c([70, -165, 9, 20, -215, -2, 45]), 't111-mur': [100, 45, 0.6],
   // T88 : la ligne d'arbres du plan moyen plein cadre (franges de feuilles à alpha testé entre 26 et 90 m) : en marchant vers les
   // jardins, vers le quai, dans l'axe de l'avenue ; caméra à 10 m dans les couronnes de l'allée sud ; bord des jardins de nuit
   't88-vers-jardins': [-52, 44, 2.9], 't88-quai': [2, -120, -1.5708], 't88-avenue': [-70, -2, 3.1416], 'f-t88-sud': c([-70, -175.5, 10, -40, -178, 9, 55]), 'n-t80-jardin': [-90, 62, 2.9],
