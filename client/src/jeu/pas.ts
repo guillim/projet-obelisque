@@ -190,7 +190,10 @@ export function step(): void {
   // pas propre à chaque action, puis ses touches (jeu/actions/)
   pasActions(); touchesActions();
   stepImpacts(); stepDuos(); duoCamStep();
-  camLift += ((mode === 'foot' ? meBody.fly.alt : 0) - camLift) * 3 * DT;          // la caméra suit ma hauteur au ballon, lissée (T25)
+  // T64d : dans une chute (saut du cube) elle suit plus vite, sinon je sors du cadre par le bas ; de 3 à 7 par seconde, sans seuil
+  const cible = mode === 'foot' ? meBody.fly.alt : 0;
+  // (jamais plus de 0,25 m par pas : la caméra ne saute pas, même après une téléportation)
+  camLift += Math.max(-0.25, Math.min(0.25, (cible - camLift) * (3 + 4 * Math.min(1, Math.max(0, (camLift - cible - 0.6) / 1.2))) * DT));          // la caméra suit ma hauteur au ballon, lissée (T25)
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)
 }
 
