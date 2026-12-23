@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { groundAt } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
 import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, SH } from '../soleil';
+import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
 import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
@@ -271,6 +272,8 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   sun.color.set(n ? NUIT.lune.c : jour.sunC); sun.intensity = n ? NUIT.lune.i : jour.sunI;
   // T81 : l'ombre unique du sol suit la lumière (la lune pèse moins que le soleil devant la lumière du ciel)
   OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR;
+  // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
+  ECRAN.value = n ? ECRAN_NUIT : ECRAN_JOUR;
   if (hemi) { hemi.color.set(n ? NUIT.hemi.ciel : jour.hemiC); hemi.groundColor.set(n ? NUIT.hemi.sol : jour.hemiS); hemi.intensity = n ? NUIT.hemi.i : jour.hemiI; }
   scene.environmentIntensity = n ? jour.envI * NUIT.env : jour.envI;
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
