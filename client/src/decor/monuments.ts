@@ -115,7 +115,7 @@ export function guerites(d: Decor): void {
   const pavM = pavS.map(p => T(p.x, groundAt(p.x, p.y), -p.y, Math.atan2(-p.y, -p.x)));
   const restored = (x: number, y: number) => x > 0 && y > 60;                                 // Lille (67.5, 120.8) et Strasbourg (85.6, 86.8)
   pav.setAttribute('aSoot', new THREE.InstancedBufferAttribute(new Float32Array(pavS.flatMap((p, i) => [restored(p.x, p.y) ? 0.06 : 0.85 + 0.15 * Math.sin(i * 2.1), i * 3.7])), 2));
-  const pavMat = hdMonu(grimeMaterial({ vertexColors: true, flatShading: true }, [5.18, 5.68], 0.75, 'pav'));   // T52 : calcaire photo
+  const pavMat = hdMonu(grimeMaterial({ vertexColors: true, flatShading: true }, [5.18, 5.68], 0.75, 'pav', 0.45));   // T52 : calcaire photo
   inst(pav, pavMat, pavM).name = 'd5-guerites';
   // figure assise drapée et couronnée sur bloc à feuillage : allégorie modelée à moins de 18 m (on la voit alors d'en bas, de près), figure simple au-delà (T7) ;
   // statues restaurées claires, les autres noircies (couleur d'instance)

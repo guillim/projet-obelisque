@@ -11,6 +11,7 @@
 // gardent les UV de la face qu'ils remplacent (pierre T52 en espace monde aussi).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { NL_SUD, OMBRE_FACADE, ombreMur } from './soleil';
 
 type V3 = [number, number, number];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -40,6 +41,42 @@ class Maille {
 }
 const rgb = (hex: number): V3 => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const fonce = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
+
+// --- T84 : ombres cuites des palais nord (soleil de `soleil.ts`, façade qui regarde le sud) ---
+/** Ce qu'un mur des palais garde de sa lumière à l'ombre (linéaire, par canal). */
+export const OMBRE_PALAIS: V3 = ombreMur(NL_SUD);
+const mul = (c: V3, k: V3): V3 => [c[0] * k[0], c[1] * k[1], c[2] * k[2]];
+/** Couleur `hex` (sRGB) multipliée en linéaire par `k`, rendue en sRGB (pour `colored` et les peintures sur canevas). */
+export function ombrer(hex: number, k: V3): number { const c = new THREE.Color(hex); return c.setRGB(c.r * k[0], c.g * k[1], c.b * k[2]).getHex(); }
+/** Loggia : bas et haut du mur du fond, dessous de l'entablement. L'entablement avance de 6,8 m devant ce mur : le soleil ne
+ *  l'atteindrait plus que sous 9,3 m, par une bande basse crénelée d'ombres de colonnes (essayée, retirée : à 30 m elle se lisait
+ *  comme des créneaux, et la balustrade la cache de plus près) ; tout le mur est à l'ombre. */
+export const LOGGIA = { bas: 7, haut: 19.6, plafond: 19.55 };
+/** Mur de la loggia à la hauteur y : la teinte de l'ombre unique, un peu relevée en bas par le rebond du sol de la loggia
+ *  et de la place au soleil (× 1,3 en bas, × 1,05 sous le plafond) : le mur reste dans les tons du haut des fûts, à l'ombre comme lui
+ *  (mesures à l'écran : PROGRESS T84). */
+export function ombreLoggia(y: number): V3 { const t = Math.min(1, Math.max(0, (y - LOGGIA.bas) / (LOGGIA.haut - LOGGIA.bas))); return fonce(OMBRE_PALAIS, 1.3 - 0.25 * t); }
+/** Galerie derrière les arcades, à la hauteur y : aucun soleil n'atteint le fond, la lumière vient du sol de la place. */
+export function ombreGalerie(y: number): V3 { return fonce(OMBRE_PALAIS, 0.8 - 0.5 * Math.min(1, Math.max(0, y / (ARC.yc + ARC.r)))); }
+/** Porte au fond de chaque arcade (demi-largeur, hauteur des vantaux, largeur du chambranle ; imposte en demi-cercle au-dessus) et
+ *  lanterne pendue à la clé, à mi-profondeur : mêmes cotes pour le fond peint (niveau lointain) et le fond en relief. */
+export const PORTE = { hw: 0.85, h: 3.3, cadre: 0.14, vantail: 0x232a26, imposte: 0x2b3440 };
+export const LANTERNE = { bas: 4.75, haut: 5.25, hw: 0.16, corps: 0x2a2e28, verre: 0x9a8f6a };
+
+/** Fût d'une colonne des palais (repère de la colonne : pied à y = 0, axe vertical, +z vers la place), 14 pans, sans disques.
+ *  L'ombre de l'entablement y est cuite dans les couleurs de sommet : son bord inférieur, à `plafond` au-dessus du pied, avance
+ *  de `saillie` devant l'axe ; la ligne d'ombre descend en tournant vers l'arrière du fût (deux anneaux à 6 cm l'un de l'autre). */
+export function futColonne(teinte: number, plafond: number, saillie: number): THREE.BufferGeometry {
+  const N = 14, y0 = 0.6, y1 = 11.8, r0 = 0.72, r1 = 0.62, C = rgb(teinte), O = mul(C, OMBRE_PALAIS), p: number[] = [], n: number[] = [], c: number[] = [];
+  const pt = (k: number, niveau: number): [V3, V3, V3] => { const a = k / N * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    const yl = plafond - OMBRE_FACADE.bas * (saillie - 0.67 * sa), y = [y0, yl - 0.03, yl + 0.03, y1][niveau], r = r0 + (r1 - r0) * (y - y0) / (y1 - y0);
+    return [[r * ca, y, r * sa], [ca, 0, sa], niveau < 2 ? C : O]; };
+  for (let k = 0; k < N; k++) for (let v = 0; v < 3; v++) for (const [dk, dv] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]) {
+    const q = pt(k + dk, v + dv); p.push(...q[0]); n.push(...q[1]); c.push(...q[2]); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  return g;
+}
 
 /** Mur z = cte percé, découpé en bandes verticales (triangles bien formés : une triangulation libre de 17 à 26 trous donnait de
  *  longs éclats, coûteux en tuiles sur un GPU d'iPhone). Une colonne par trou : [gauche, droite, [[bas, haut], …], plein cintre
@@ -105,7 +142,7 @@ function balustre(): THREE.BufferGeometry {
  *  Trois morceaux : embrasures, fonds et balcons ; fenêtres de la loggia ; balustrades (paliers de bascule : `scene.ts`). */
 export function reliefPierre(cols: number[], bouts: number, about: number[]): { arcades: THREE.BufferGeometry; fenetres: THREE.BufferGeometry; balustres: THREE.BufferGeometry } {
   let m = new Maille();
-  const P = rgb(0xd7d0c1), PF = fonce(P, 0.42), CH = rgb(0xe2dccd), TAB = fonce(P, 0.78);   // pierre crème (B113)
+  const P = rgb(0xd7d0c1), PF = fonce(P, 0.42), CH = rgb(0xe2dccd), CHS = CH, TABS = fonce(P, 0.78);   // pierre crème (B113)
   // embrasures des arcades : piédroits et intrados, du nu de la façade (couleur pierre) au fond (assombri : l'arcade est une galerie)
   for (let i = 0; i < ARC.n; i++) {
     const c = contourArc(arcX(i)), z0 = 0, z1 = -ARC.prof, x = arcX(i);
@@ -116,12 +153,26 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): { 
     j(c[0], [c[0][0], ARC.yc]); j([c[1][0], ARC.yc], c[1]);   // piédroits (de -0,1 à la naissance)
     for (let k = 2; k + 1 < c.length; k++) j(c[k], c[k + 1]);
   }
-  // fonds des arcades en couleurs de sommet (avant : la texture des arcades et sa lecture de pierre T52, plus chères au pixel) : même dégradé
-  // que la peinture d'origine, porte sombre en haut, lueur chaude en bas
+  // fonds des arcades en couleurs de sommet (avant : la texture des arcades et sa lecture de pierre T52, plus chères au pixel). T84 : une
+  // galerie à l'ombre (pierre éclairée par le sol de la place, plus sombre vers la voûte), une porte à deux vantaux sous une imposte
+  // vitrée et une lanterne pendue à la clé, à mi-profondeur : elle glisse devant la porte quand on marche
+  // Ordre des triangles : lanterne, porte, puis fond, du plus proche au plus lointain (le test de profondeur épargne au fond les
+  // pixels que la porte couvre).
   for (let i = 0; i < ARC.n; i++) {
-    const c = contourArc(arcX(i)), z = -ARC.prof, col = (y: number): V3 => { const t = Math.min(1, Math.max(0, y / (ARC.yc + ARC.r)));
-      return rgb(0x5a4c48).map((v, k) => v + (rgb(0x17131c)[k] - v) * t) as V3; }, b0: V3 = [c[0][0], c[0][1], z];
-    for (let k = 1; k + 1 < c.length; k++) { const p1: V3 = [c[k][0], c[k][1], z], p2: V3 = [c[k + 1][0], c[k + 1][1], z]; m.tri(b0, p1, p2, [0, 0, 1], [col(b0[1]), col(p1[1]), col(p2[1])]); }
+    const x = arcX(i), c = contourArc(x), z = -ARC.prof, col = (y: number): V3 => mul(P, ombreGalerie(y)), b0: V3 = [c[0][0], c[0][1], z], N: V3 = [0, 0, 1];
+    const L = LANTERNE, zl = -ARC.prof / 2, CO = rgb(L.corps), VE = rgb(L.verre), a = L.hw;
+    m.quad([x - a * 0.6, L.bas + 0.08, zl + a + 0.01], [x + a * 0.6, L.bas + 0.08, zl + a + 0.01], [x + a * 0.6, L.haut - 0.1, zl + a + 0.01], [x - a * 0.6, L.haut - 0.1, zl + a + 0.01], N, VE);
+    m.quad([x - a, L.bas, zl + a], [x + a, L.bas, zl + a], [x + a, L.haut, zl + a], [x - a, L.haut, zl + a], N, CO);
+    m.quad([x - a, L.bas, zl - a], [x - a, L.bas, zl + a], [x - a, L.haut, zl + a], [x - a, L.haut, zl - a], [-1, 0, 0], CO); m.quad([x + a, L.bas, zl - a], [x + a, L.bas, zl + a], [x + a, L.haut, zl + a], [x + a, L.haut, zl - a], [1, 0, 0], CO);
+    m.quad([x - 0.02, L.haut, zl], [x + 0.02, L.haut, zl], [x + 0.02, ARC.yc + ARC.r, zl], [x - 0.02, ARC.yc + ARC.r, zl], N, CO);
+    // porte : vantaux et imposte devant, chambranle d'un seul tenant derrière eux (un quad et un éventail)
+    const { hw, h, cadre } = PORTE, zp = z + 0.04, zc = z + 0.02, CA = mul(CH, ombreGalerie(1)), VA = rgb(PORTE.vantail), IM = rgb(PORTE.imposte), S = 6;
+    const arc = (r: number, s: number, zz: number): V3 => [x - r * Math.cos(Math.PI * s / S), h + r * Math.sin(Math.PI * s / S), zz];
+    m.quad([x - hw, -0.1, zp], [x - 0.02, -0.1, zp], [x - 0.02, h, zp], [x - hw, h, zp], N, VA); m.quad([x + 0.02, -0.1, zp], [x + hw, -0.1, zp], [x + hw, h, zp], [x + 0.02, h, zp], N, fonce(VA, 0.8));
+    for (let s = 0; s < S; s++) m.tri([x, h, zp], arc(hw, s, zp), arc(hw, s + 1, zp), N, [IM, IM, IM]);
+    m.quad([x - hw - cadre, -0.1, zc], [x + hw + cadre, -0.1, zc], [x + hw + cadre, h, zc], [x - hw - cadre, h, zc], N, CA);
+    for (let s = 0; s < S; s++) m.tri([x, h, zc], arc(hw + cadre, s, zc), arc(hw + cadre, s + 1, zc), N, [CA, CA, CA]);
+    for (let k = 1; k + 1 < c.length; k++) { const p1: V3 = [c[k][0], c[k][1], z], p2: V3 = [c[k + 1][0], c[k + 1][1], z]; m.tri(b0, p1, p2, N, [col(b0[1]), col(p1[1]), col(p2[1])]); }
   }
   const arcades = m.geo(); m = new Maille();
   // fenêtres de la loggia : tableaux (4 faces vers l'intérieur de la baie) et chambranle saillant de 8 cm
@@ -132,8 +183,9 @@ export function reliefPierre(cols: number[], bouts: number, about: number[]): { 
       [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]]];
     for (const [a, b, d, e, n] of f) m.quad(a, b, d, e, n, col);
   };
+  // T84 : ces fenêtres sont à l'ombre de l'entablement, comme le mur peint qui les porte
   for (let i = 0; i < LOG.n; i++) for (const [hw, y0, y1, r] of BAIES) {
-    const x = logX(i), z0 = LOG.z, z1 = LOG.z - r;
+    const x = logX(i), z0 = LOG.z, z1 = LOG.z - r, o = ombreLoggia((y0 + y1) / 2), CH = mul(CHS, o), TAB = mul(TABS, o);
     m.quad([x - hw, y0, z0], [x - hw, y0, z1], [x - hw, y1, z1], [x - hw, y1, z0], [1, 0, 0], CH, TAB);
     m.quad([x + hw, y0, z0], [x + hw, y0, z1], [x + hw, y1, z1], [x + hw, y1, z0], [-1, 0, 0], CH, TAB);
     m.quad([x - hw, y1, z0], [x - hw, y1, z1], [x + hw, y1, z1], [x + hw, y1, z0], [0, -1, 0], CH, TAB);

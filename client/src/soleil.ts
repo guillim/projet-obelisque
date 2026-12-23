@@ -11,6 +11,18 @@ export const OMBRE_RGB = '52,56,66';
  *  bleuit et fonce les ombres à l'écran (0,15 / 0,17 / 0,22 donnait bleu / rouge = 1,56 à l'écran sur les pavés). */
 export const OMBRE_JOUR = [0.27, 0.285, 0.325], OMBRE_NUIT = [0.5, 0.54, 0.62];
 export const OMBRE_SOL = { value: [...OMBRE_JOUR] };
+/** Ombres cuites sur les façades (T84). Un mur qui regarde le sud (palais nord) reçoit l'ombre de ce qui le précède de `d` m
+ *  décalée de `est` × d vers l'est et de `bas` × d vers le bas : même soleil que `SH`. */
+export const OMBRE_FACADE = { est: SH.dx / SH.dy, bas: 1 / (SH.k * SH.dy) };
+/** Part de la lumière qu'un mur garde à l'ombre, par canal, en linéaire : l'ombre unique du sol ramenée à l'éclairement du mur.
+ *  Le sol au soleil reçoit sin(hauteur du soleil), le mur `nl` (cosinus entre sa normale et le soleil) ; la lumière d'ambiance
+ *  qui reste à l'ombre est celle que `OMBRE_JOUR` donne au sol. */
+export function ombreMur(nl: number): [number, number, number] {
+  const sol = Math.sin(Math.atan(1 / SH.k));
+  return OMBRE_JOUR.map(o => { const a = o * sol / (1 - o); return a / (a + nl); }) as [number, number, number];
+}
+/** Cosinus entre le soleil et la normale d'un mur qui regarde le sud. */
+export const NL_SUD = Math.cos(Math.atan(1 / SH.k)) * SH.dy / Math.hypot(SH.dx, SH.dy);
 /** Bloc GLSL de l'ombre unique pour un matériau éclairé (`Lambert` ou `Physical`), à poser après ses `lights_*_pars_fragment` :
  *  le soleil éclaire comme s'il n'y avait pas d'ombre, et `solReste` reçoit ce qu'il en reste vraiment, le plus petit de
  *  l'ombre dynamique (relue dans la couleur de lumière que Three.js passe à `RE_Direct`) et de `solCuit` (1 = au soleil, que le

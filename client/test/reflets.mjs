@@ -74,8 +74,11 @@ const jeuEau = await p.evaluate(() => { const g = window.__game; g.clock(4000); 
   let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 1] - px[i] > 40 && px[i + 2] - px[i] > 45 && px[i + 1] > 120 && Math.abs(px[i + 2] - px[i + 1]) < 60) n++; return +(n / (W * hh) * 100).toFixed(2); });
 check('caméra du jeu, promenade sud : la bande d\'eau turquoise couvre au moins 8 % de la bande située sous l\'horizon', jeuEau >= 8, `${jeuEau} %`);
 // 3. Fenêtres des palais : elles renvoient le bleu du ciel
-const fen = await lire([58, 150, 1.65, 58, 176, 13, 55], [0.05, 0.42, 0.95, 0.8]);
-check('fenêtres du palais : au moins 4 % de la façade en bleu ciel (aucun pixel avant)', fen.bleu >= 0.04, `part bleu ciel ${fen.bleu}`);
+// T84 : mesuré sur un pavillon d'about, dont les vitres sont au soleil. Celles de la loggia, à l'ombre sous son plafond, ne sont
+// plus un aplat bleu ciel (teinte sombre et chaude dans leur texture) : ce critère (bleu > 150, bleu − rouge > 50) ne compte que le
+// bleu franc et tombait à 0,6 % devant la loggia ; `t84.mjs` y contrôle qu'elles restent plus bleues que leur mur.
+const fen = await lire([99.7, 150, 1.65, 99.7, 176, 13, 55], [0.05, 0.42, 0.95, 0.8]);
+check('fenêtres du palais (pavillon d\'about, au soleil) : au moins 4 % de la façade en bleu ciel (aucun pixel avant T38)', fen.bleu >= 0.04, `part bleu ciel ${fen.bleu}`);
 // 4. Voitures : vernis et vitres-miroirs, carte d'environnement en propre ; lunette du SUV vue de l'arrière : ciel réfléchi
 const mp = await mat('t38-peinture'), mv = await mat('t38-vitres-voiture');
 check('peinture : matériau standard (base d\'avant T38) avec le vernis ajouté par-dessus', !!mp && mp.type === 'MeshStandardMaterial' && mp.cle === 'vernis' && mp.metal === 0.4, JSON.stringify(mp));
