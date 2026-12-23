@@ -12,6 +12,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 ## Decisions
 
 - Owner, 17 Dec: pedestrians attack **only when provoked**, but if the one attacked is in a group, the group may react together (T19).
+- A pedestrian who hugged waits the gesture plus 0.45 s before walking off (`HUG_GESTURE_S + HUG_PART_S`, T76: the two part gently first, `jeu.md`); the golden hashes of `comportements.test.ts` were re-recorded on purpose for it (23 Dec).
 - **Spontaneous hugs on the player (orchestrator, after the T19 review):** allowed but rare (at most about once per 3 minutes); pedestrians never attack spontaneously, only when provoked.
 - 10 s rule (T19): at least 10 s, plus a random 0 to 6 s, between two actions of the same pedestrian (`NPC_CD`, `NPC_CD_RND`), so nobody chains attacks on the player; never two strangers on the same target at once (`attacked`), three at most for a provoked group.
 - Friend (owner, 17 Dec, T22): a pedestrian hugged by a player follows for 2 min (`FRIEND_T`; a new hug restarts it), three friends at most, keeps 1.7 m behind and never pushes, defends only a victim, never someone who struck the attacker in the last 8 s, and one friend at most per attacker. Hugging another player makes no friend.
