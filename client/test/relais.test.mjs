@@ -307,6 +307,37 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         expect(st.l.slice(1).every((v) => v === 0)).toBe(true);
         D.ws.close();
     });
+    it('escalade (T56b) : le geste est relayé aux autres, pas à son auteur ; hauteur bornée sans ballon ; les coups suivent la hauteur du ballon', async () => {
+        const g = { t: 'grimpe', mv: 3, d: 1, h: 1.7, z: 1.7, x: -6, y: 20, dx: 1, dy: 0 };
+        A.at(-6, 20);
+        await sleep(80);
+        const mb = B.mark(), ma = A.mark();
+        A.send(g);
+        expect(await B.wait(o => o.t === 'grimpe', 2500, mb)).toMatchObject({ ...g, from: A.id });
+        expect(await A.none(o => o.t === 'grimpe', 200, ma)).toBe(true);
+        await sleep(100);
+        A.send({ ...g, mv: 0 });
+        expect((await B.wait(o => o.t === 'grimpe' && o.mv === 0, 2500, mb)).from).toBe(A.id);
+        await sleep(200);
+        const m2 = B.mark();
+        A.send({ ...g, h: 8 });
+        A.send({ ...g, x: 60 });
+        expect(await B.none(o => o.t === 'grimpe', 250, m2)).toBe(true);
+        // sans ballon : 9 m demandés, 2,3 m relayés ; Bob, à qui le serveur vient d'en accorder un, les garde
+        A.at(-6, 20, { fy: 9 });
+        B.at(-5, 20, { fy: 9, bh: 1 });
+        await sleep(120);
+        expect((await C.seen(A.id))[9]).toBe(2.3);
+        expect((await C.seen(B.id))[9]).toBe(9);
+        // debout à 1,7 m : hors de portée ; à 1 m : touché
+        await jump(2000);
+        const coup = async (fy) => { A.h = 0; A.at(-6, 20, {}, 2); B.at(-5, 20, { fy }, 2); await sleep(100); const m = A.mark(); A.send({ t: 'punch', to: B.id, c: 0 }); return (await A.wait(o => o.t === 'punch', 2500, m)).to; };
+        expect(await coup(1.7)).toBe(-1);
+        await jump(2000);
+        expect(await coup(1)).toBe(B.id);
+        await jump(6000);
+        B.at(-3, 20);
+    });
     it('voiture de la circulation : Chloé l\'arrête en se plaçant devant, la prend (place de réserve), tous la voient sortie de la circulation', async () => {
         const ai = makeTraffic(AI_CARS), pt = { x: 0, y: 0, h: 0 };
         A.at(-6, 20);

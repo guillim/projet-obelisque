@@ -3358,6 +3358,63 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Échange de corps à 14 m, explication corrigée (revue) : la cause n'est pas l'atlas, que les deux corps lisent, mais les termes de ciel constants du matériau de foule (`ENV_AMB`, `ENV_REFLET` dans `materiaux.ts`), qui posent un plancher bleuté sous les tissus sombres. Pas une régression (mesure de la revue, non refaite ici : pantalons 9,4 sur `main`, 10,2 ici ; hauts 26,0 → 17,5). Non corrigé : B238.
 - Non vérifié : temps d'image sur la cuisson finale (mesuré sur celle de l'essai seulement), tout sur iPhone, `proches.mjs`, `foules.mjs` et toute étape de rendu ; les vignettes à 12 m de la planche sont agrandies cinq fois. Planche : `/tmp/obelisque-t90/nuque-f2.jpg` (hors dépôt).
 
+## T56a — escalade : la règle et mon personnage (23 déc.)
+
+- `shared/escalade.ts` (déterministe, tout corps) ; `walker.ts` : `avancer` extrait de `stepWalker` (mêmes opérations, empreintes dorées inchangées) ; `jeu/escalade.ts` + quelques lignes de `jeu/pas.ts`. Aucun bouton, `jeu/actions.ts` non touché.
+- Choix et table par famille : `docs/domaines/jeu.md`, « Climbing ». La hauteur des pieds est `fly.alt` (celle du ballon), le verrou des gestes est `body.lock`.
+- Écarts avec la demande : fontaines bloquantes (eau derrière la margelle), chantiers bloquants (emprise encombrée), un bloc bas praticable se monte au lieu de se franchir.
+- Mesuré : balayage d'un objet fixe sur trois par famille (7 au plus), 8 côtés : ni hors carte, ni en l'air sans appui, ni enfoncé de plus de 8 cm ; deux passes identiques. La marche seule enfonce de 5 cm entre l'abribus et la balustrade nord (y 121,2), défaut antérieur (B245).
+- Regard rapide en émulation (844 × 390) : passage par-dessus la ligne Heras, aucune erreur de page (la montée sur la scène annoncée ici ne tenait pas en jeu : voir la relecture ci-dessous). Non lancés : suites navigateur, temps d'image ; rien sur iPhone.
+
+## T56b — escalade : tout le monde (23 déc.)
+
+- `shared/comportements/grimpe.ts` : fuite en courant, poursuite pour frapper et amis qui suivent franchissent ; calme : seulement pour repasser. `stepPeds` prend l'état en dernier argument facultatif : les empreintes dorées (`comportements.test.ts`, qui ne le passe pas, donc escalade coupée) n'ont pas bougé et n'ont pas été réenregistrées.
+- Longue simulation (`grimpe.test.ts`, 3 graines, 5 min) : personne hors carte ni resté là-haut ; à la fin, pas plus de promeneurs enfoncés ou loin de leur zone qu'avec l'escalade coupée. Sans le retour par-dessus, 7 à 10 restaient hors zone contre 3 à 6 (ligne Heras à x ≈ 105) ; le cap droit de 3 s règle le cas abordé de biais.
+- Réseau : message `grimpe` (début, fin), relu par `lireGrimpe` des deux côtés ; `fy` borné à 2,3 m sans ballon accordé (test relais, avec les coups à 1,7 et 1 m).
+- Restent : B247 (gestes là-haut). Non lancés : suites navigateur et `multi`, temps d'image ; rien vu en jeu ni sur iPhone ; coût de calcul non mesuré.
+
+### Relecture de T56b (23 déc.)
+
+- Flottement après avoir quitté un dessus : déjà corrigé (`peds.ts`, la chute d'un corps debout) ; la sonde donne 0 cas sur le code actuel, 4 sur la scène et 2 sur 3 pour la voiture avec `shared/` de 57ec323. Tests sur la hauteur dessinée `p.z + fly.alt` : sur 57ec323, voiture qui repart ou devient épave et scène par le nord échouent.
+- Calme qui rentre : contourne d'abord, n'enjambe que du fin, ne monte sur rien. Sondage hors dépôt (2593 points hors zone à moins de 8 m, zone du vendeur à part) : 274 ne rentrent pas en 60 s sans escalade, 5 avec, aucun qui rentrait sans ; 0 montée.
+- Sabotages vérifiés, chacun fait échouer un test : `grimpeurs` retiré de `pas.ts`, drapeaux ou `ordreLaHaut` coupés dans `pnj.ts` (tests lus dans les sources), mobilier repoussant en plein geste, `PAUSE` 0, `BLOQUE` 9, montée permise au calme, contournement coupé.
+- Coût (node, ce conteneur chargé, médianes de 5 passes, 3 tours) : 18,6 à 20,4 µs par pas sans escalade, 20,0 à 25,4 avec, avant comme après ces retouches (la relecture avait lu 11,5 à 12,0 puis 15,5 à 16,0). Recherche d'un passage : médiane 0,03 ms, 99e centile 1,3 ms, maximum 3,2 ms, seulement pour un calme arrêté.
+- Non lancés : suites navigateur, `multi`, temps d'image ; rien vu en jeu ni sur iPhone. Relais non touché (B248).
+
+### Relecture de T56a, corrigée avec T56b (23 déc.)
+
+- Bloquant : `p.lock` posé par l'escalade faisait entrer mon corps dans la branche de `stepLunge`, qui le repoussait : on ne tenait pas sur la scène et une barrière se franchissait d'un bond. L'ordre du pas à pied est désormais `stepPied` (`shared/escalade.ts`), que `pas.ts` et les tests appellent ; en le sabotant, `escalade-pas.test.ts` échoue.
+- Les anciens tests ne passaient pas par cet ordre ; celui d'interruption remettait `p.z = 0` avant de vérifier.
+- Aussi : pas de geste pendant un autre ; seuils contre l'escalade par accident ; sortie par pas de 0,15 m au lieu d'un saut (jusqu'à 3 m) ; `z1` au contrat et au message ; descente du capot en biais.
+- Mesuré sous Node, avant (57ec323) puis après, un appel de `stepEscalade` : contre la ligne Heras 3,3 et 2,9 puis 2,3 et 2,0 µs ; contre une voiture garée 4,8 et 4,5 puis 3,6 et 2,6 ; place ouverte 2,3 et 2,4 puis 1,7 et 1,7. Le tas bouge encore de 150 à 700 octets par appel de `formesPres` (mesure bruitée).
+- Regard en émulation (844 × 390, page construite) : scène, pieds à 1,20 m et stables, 0,10 m par pas au plus ; Heras, 2,10 m au sommet, 0,10 m par pas au plus, aucune erreur.
+
+## T56c — escalade : les gestes dessinés (23 déc.)
+
+- `client/src/personnages/escalade.ts` (une étape, `ORDRE.ESCALADE` = 118, après pieds et cap) ; `Pose.grimpe` (`couche.ts`) ; `registre.ts` ; `jeu/escalade.ts` (`vueDe`, `maVue`, `perche`) ; `jeu/rendu.ts` : mon personnage, les promeneurs (`grimpeurs.g[i]`) et les joueurs relayés (`grimpeDistante`) ; debout sur un obstacle, sa hauteur passe en `floor` (pieds plantés).
+- `shared/escalade.ts` : `coursGeste`, `hauteurGeste`, `vueGrimpe`, champ `l` ; durées (monter sur un obstacle bas ou moyen : 0,45 + 0,4 h ; grimper reste à 1 s, `escalade-pas.test.ts` en dépend) ; par-dessus à deux mains : montée sur place, passage entre 35 et 75 %, descente dès 70 % ; saut en bas : la chute tient dans les derniers 0,47 m. `lireGrimpe` : `z0` déduit, `l` = 1,1 m. Déclenchement, classes, refus et collisions non touchés. `escalade.test.ts` vert.
+- Clips : le paquet brut n'est pas sur la machine (`tools/anim/data/` absent) ; poses calculées, aucune donnée ajoutée.
+- Mesuré (vitest, os des dix profils, deux poses par pas) : mains posées à moins de 4 mm de leur place entre 28 et 56 % du geste, 4,5 cm au-dessus du bord ; ni cheville, ni pointe, ni genou dans une emprise sous son dessus (3 cm) sur les 7 cas ; plus grand déplacement par image à 120 Hz, mains et pieds par rapport au bassin : 9,4 cm sur les 7 cas, gestes coupés compris. Le premier jet laissait un genou 1,1 m sous le dessus de la clôture et un saut de 0,48 m : le test les voyait.
+- Page : 2866570 → 2875420 octets (+8850), même construction sans la ligne du registre.
+- Regardé : deux planches (clôture sur un corps du paquet, scène sur un corps intégré), caméra du jeu et de côté ; les autres planches faites mais pas jugées de près. Erreurs de page : 0.
+- Non fait : hauteurs contre les maillages (B246), échantillonnage image par image dans le navigateur avec le clip de marche (B250), temps d'image, suites navigateur ; rien sur iPhone.
+- Après fusion de T56b : `grimpe.test.ts`, trois empreintes de la longue simulation réenregistrées (durées et courbes changées, les invariants du même test passent) et l'attente de la montée sur la scène portée de 1,2 à 1,6 s. Page à la fin : 2876368 octets.
+
+### T56c — retouches avant la fusion (23 déc.)
+
+- **Obélisque.** `obelisk` retiré de `CLASSES` et les deux marches de `formesFixes` : le socle (4,7 m) bloque, la grille à pointes ceint la première marche. Cas retirés : `escalade.test.ts` (remplacé par un refus des quatre côtés et en biais), `escalade-pas.test.ts`, `escalade-pose.test.ts`, `grimpe.test.ts`. Plus rien de franchissable à 0,5 m ou moins sur la carte : la classe « enjamber » reste dans la règle, jamais vue. La pose « marche haute » reste (bloc de pierre, du capot au toit).
+- **Voitures.** Rayons verticaux sur les maillages dessinés, tous les 0,1 m le long de la caisse, à 0, 0,2, 0,4, 0,5, 0,6, 0,7, 0,8 m en travers (page instrumentée, hors dépôt). Citadine : toit 1,41 à 1,47 m entre u −1,2 et 0, capot de 0,95 (u 1,0) à 0,84 (u 1,7), pente de 16 %. Crossover : toit 1,55 à 1,62, capot 1,10 à 1,02. `PROFILS` : emprise qui se grimpe inchangée, plus la place où l'on tient (`ou`, `pw`, `ph` de `Forme`) : citadine toit 1,44 m (u −1,1 à −0,15, ±0,35), capot 0,90 (1,15 à 1,45, ±0,45) ; crossover toit 1,59 (−1,1 à 0,2, ±0,4), capot 1,06 (1,3 à 1,9, ±0,5). Sur cette grille, la tôle est à 3 cm au plus sous les chevilles ; sous les pointes, jusqu'à 5 cm environ au bout du capot en pente. Non vérifié debout : la sonde qui téléporte le corps sur le toit ne tient pas (le pas le ressort de la voiture). L'arrivée d'une montée glisse de 0,5 m au plus jusqu'à la place ; du bout du capot, le toit se rejoint par-dessus le pare-brise (portée 0,6 m). Avant : citadine 1,53 et 0,9, crossover 1,7 et 1,05.
+- **Borne, potelet.** La règle donne le centre et le rayon d'un obstacle rond de 0,2 m au plus (`px`, `py`, `pr`), non relayés. Pose : saute-mouton. Mesuré (vitest, dix profils, deux images par pas) : les deux mains à moins de 8 cm de l'axe et 3 à 6 cm au-dessus de la tête pendant 11 à 16 images à 120 Hz (en courant, au pas, abordée à 0,17 m de l'axe), bassin 0,24 m au-dessus, chevilles à 0,45 m de l'axe ; plus grand déplacement par image sur le corps au repos : 9,5 cm au plus en courant (borne de 10). Avec le clip de course dessous (`banc-pose.ts`) : 11,6 à 12,4 cm, 3,8 à 4,2 pour le clip seul sur ce passage. Premier jet : le corps « venait à sa prise » de 0,35 m et les pieds sautaient de 16,5 cm ; bras tendus vers le poteau à la place (`TEND`). Potelet : tête dessinée à 0,67 m (règle : 0,9 avant) ; borne : 0,88 à 0,905 m au-dessus du trottoir, règle laissée à 0,9 ; lisse de la balustrade 1,08 (1,2 avant).
+- **Saut en bas.** `b` : part du chemin avant le bord (la moitié au plus, 0,2 m de rebord autour de la place sur une voiture) ; durée = chute √(2h/16) / (1 − b), sans les 0,15 s d'avant. Du toit de la citadine : 0,55 s pour 1,44 m.
+- **Branché.** `escalade-jeu.test.ts` : en retirant `escalade` de `registre.ts`, 0 image mains posées (attendu 8 au moins) ; en remplaçant `grimpe: maVue(alpha)` dans `jeu/rendu.ts`, la relecture échoue. Les deux essayés.
+- **`contourne`.** Un côté s'arrête à son premier point de grille pris ; 6000 cas au hasard sur la carte avec son mobilier (3748 passages trouvés, 2252 sans) : mêmes résultats que l'ancienne.
+- **`cap.ts`.** `Pose.grimpe` dans `geste`. Geste commencé à 2,5 rad du cap, trois profils : le corps dessiné à plus de 0,3 rad du cap pendant 8 images au lieu de 15 ; mains sur la borne 9 à 10 images au lieu de 10 à 11 ; plus grand déplacement par image 0,119 à 0,125 m contre 0,117 à 0,125.
+- **Traces figées.** Seules les trois empreintes de la longue simulation de `grimpe.test.ts` sont réenregistrées (obélisque, voitures, durée des sauts) ; les empreintes dorées de `comportements.test.ts` n'ont pas bougé.
+- **Regardé** (page instrumentée, 844 × 390, caméra du jeu et de côté, un corps intégré et un du paquet) : borne en courant, au pas, de biais ; toit ; saut du toit ; 0 erreur de page. Le saute-mouton se lit, raide : jambes très écartées, buste couché jusqu'au lâcher. Premières planches fausses : le crochet de la sonde ne faisait pas avancer l'horloge du rendu (corps figé), corrigé dans la sonde.
+- **Page.** 2896878 → 2898598 octets (+1720), même construction sur d54a605 puis 74d20c4 ; 2902309 après la fusion de `main` (T98).
+- **Fusion de `main` (T98, contacts).** `pas.ts` : `annoncerGrimpe()` puis `stepContacts()` ; `contacts.test.ts` remplace `jeu/escalade` par un bouchon (escalade coupée), comme il le fait des autres domaines. Non essayé : un contact de T98 (voiture poussée, corps au sol) sur quelqu'un debout sur une voiture ou en plein geste.
+- **Non lancés :** suites navigateur, `multi`, temps d'image ; rien sur iPhone.
+
 ## T95 — retouches de la revue (23 déc., branche `t95-retouches` depuis `lot-lumiere` 0f8d86d, builder-visual)
 
 - Balustrade du toit des palais (`balMat`) : elle avait la peinture claire sans la teinte du soleil (bande pêche) ; elle appelle `pierreAuSoleil`.
@@ -3486,4 +3543,5 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 - Sonde en jeu (puce graphique du Mac, 667 x 297) avant ce changement de portée : aucune erreur de page, le spectateur poussé passe en boucle de marche et se tourne de -2,47 à -0,70 rad.
 - Page : 2 878 569 octets contre 2 876 146 pour 23391dae (+2 423). Aucun maillage, appel de dessin ni texture ajouté. Temps d'image non mesuré.
 - Revue : main qui sautait de 47 cm en une image quand un spectateur reprenait sa danse (maintien relâché sur un clip en mouvement) ; plafond de 15 curieux par bagarre ; la foule d'ambiance étant redistribuée, la vue `t83-groupe` passe en (-10 ; 50) et les temps d'image antérieurs ne se comparent plus.
+- Fusion de main (PR #15, escalade) : les condensats de `comportements.test.ts` de main tiennent sauf la graine 2 (suiveur ci-dessus) ; les trois traces de `grimpe.test.ts` sont réenregistrées, chacun des deux correctifs B125 (meneur, suiveur) les changeant à lui seul, et sans eux celles de main passent.
 - Non lancés : `concert`, `densite`, `foules`, `t83`, `npc`, `regression`, `multi`, `ab`, `perf`.
