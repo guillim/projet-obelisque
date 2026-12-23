@@ -127,7 +127,11 @@ export function crowdMat(bones: THREE.DataTexture, lum: number[], scene: THREE.S
     // n'échantillonne pas : une lumière d'ambiance et un reflet bleutés constants, ajustés à la main sur la même personne vue en
     // corps de foule puis en personnage complet au moment de l'échange (T78 : quatre points de mesure, haut, jean et pantalon de
     // deux personnes ; valeur approchée, à reprendre si le ciel de la scène change).
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 );
+    // T89 : avec 24 places l'échange de corps se voit plus souvent, surtout au concert ; la même personne mesurée dans ses deux corps à
+    // la même caméra (dix personnes, par bande : tête, haut, bas) était plus claire en personnage complet : haut × 1,3 (médiane),
+    // tête × 1,24, bas × 1,03. D'où GAIN_HAUT, GAIN_PEAU et GAIN_CHEV, ajoutés à la couleur du corps de foule en proportion de la lumière du ciel (uEnv : de nuit
+    // les deux corps s'accordaient déjà, le gain entier y rendait les hauts trop clairs) ; le bas reste tel quel.
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `const vec3 ENV_AMB = vec3( 0.12, 0.135, 0.165 ); const float GAIN_HAUT = 0.22, GAIN_PEAU = 0.22, GAIN_CHEV = 0.15;
 attribute float aRow; attribute vec2 aOs; attribute float aPoids; attribute vec3 aCouleur; attribute float aClasse; attribute vec3 aShirt; attribute vec3 aBas; attribute vec4 aChev;
 uniform highp sampler2D uBones; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSky; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; uniform vec4 uTissu; uniform vec2 uChev; varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK; flat varying float vKF;
 mat4 pBone( float i ) { int x = int( i + 0.5 ) * 3, r = int( aRow + 0.5 );
@@ -146,6 +150,7 @@ void main() {
 	else if ( aClasse > 2.5 ) { if ( aChev.r >= 0.0 ) alb = min( pow( lumT * uChev.x, uChev.y ) * aChev.rgb, vec3( 0.94 ) ); }
 	else if ( aClasse > 1.5 ) { if ( aBas.r >= 0.0 ) alb = min( pow( lumT * uTissu.z, uTissu.w ) * aBas, vec3( 0.94 ) ); }
 	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * aShirt, vec3( 0.94 ) ); }
+	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse > 0.5 && aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse;
 	vLit = ( mix( uGround, uSky, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv;`);
     // triangle dont les trois sommets sont de la même classe : couleur lissée ; triangle à cheval sur deux classes : celle de son
