@@ -23,34 +23,36 @@ function faux(o: { plein?: boolean; muet?: boolean; sourd?: boolean; refuse?: bo
   return { tout, depot: depot as unknown as CacheStorage };
 }
 const fichier = (nom: string): ArrayBuffer => { const b = readFileSync(new URL('../public/tex/' + nom, import.meta.url)) as Uint8Array; return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
-const H1N = 'p1-h1-n.ktx2.txt', F1N = 'p1-f1-n.ktx2.txt', GEO = 'p1-h1-geo.txt', url = (n: string) => 'http://x/tex/' + n, NOM = CACHE_PROCHES + 'p1';
+// la version du paquet que la page demande (paquet.ts) : les noms des fichiers et du cache en dépendent
+const V: string = /PROCHES_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/personnages/paquet.ts', import.meta.url), 'utf8') as string)![1];
+const H1N = `${V}-h1-n.ktx2.txt`, F1N = `${V}-f1-n.ktx2.txt`, GEO = `${V}-h1-geo.txt`, MANIF = `${V}-manifeste.txt`, url = (n: string) => 'http://x/tex/' + n, NOM = CACHE_PROCHES + V;
 const tous = (n: number, v: number) => new Uint8Array(n).fill(v).buffer as ArrayBuffer, repos = () => new Promise(ok => setTimeout(ok, 5));
-const MAN = JSON.parse(readFileSync(new URL('../public/tex/p1-manifeste.txt', import.meta.url), 'utf8')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
+const MAN = JSON.parse(readFileSync(new URL('../public/tex/' + MANIF, import.meta.url), 'utf8')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
 
 describe('copie locale du paquet des personnes (B157)', () => {
   it('rien de rangé : null, et aucun cache créé par une lecture', async () => {
-    const f = faux(), c = cacheProches('p1', () => f.depot);
+    const f = faux(), c = cacheProches(V, () => f.depot);
     expect(await c.lire(url(H1N), EMPREINTES[H1N])).toBeNull(); expect(f.tout.size).toBe(0);
   });
   it('rangé puis relu : les mêmes octets ; un fichier sans empreinte connue (le manifeste) n\'est ni rangé ni lu', async () => {
-    const f = faux(), c = cacheProches('p1', () => f.depot), bon = fichier(H1N);
+    const f = faux(), c = cacheProches(V, () => f.depot), bon = fichier(H1N);
     await c.ranger(url(H1N), bon, EMPREINTES[H1N]);
     const b = await c.lire(url(H1N), EMPREINTES[H1N]);
     const x = new Uint8Array(b ?? new ArrayBuffer(0)), y = new Uint8Array(bon);
     expect(x.length === y.length && x.every((v, i) => v === y[i])).toBe(true);
-    await c.ranger(url('p1-manifeste.txt'), tous(50, 1), EMPREINTES['p1-manifeste.txt']);
+    await c.ranger(url(MANIF), tous(50, 1), EMPREINTES[MANIF]);
     expect(f.tout.get(NOM)!.size).toBe(1);
-    expect(await c.lire(url('p1-manifeste.txt'), undefined)).toBeNull();
+    expect(await c.lire(url(MANIF), undefined)).toBeNull();
   });
   it('copie abîmée de la même taille : refusée et effacée (la taille seule la laissait passer à chaque visite)', async () => {
-    const f = faux(), c = cacheProches('p1', () => f.depot), bon = fichier(GEO);
+    const f = faux(), c = cacheProches(V, () => f.depot), bon = fichier(GEO);
     await c.ranger(url(GEO), bon, EMPREINTES[GEO]);
     f.tout.get(NOM)!.set(url(GEO), tous(bon.byteLength, 65));
     expect(await c.lire(url(GEO), EMPREINTES[GEO])).toBeNull();
     await repos(); expect(f.tout.get(NOM)!.has(url(GEO))).toBe(false);
   });
   it('l\'atlas de h1 rangé sous le nom de f1, même taille : refusé à la lecture comme au rangement', async () => {
-    const f = faux(), c = cacheProches('p1', () => f.depot), h1 = fichier(H1N), f1 = fichier(F1N);
+    const f = faux(), c = cacheProches(V, () => f.depot), h1 = fichier(H1N), f1 = fichier(F1N);
     expect(h1.byteLength).toBe(f1.byteLength);
     await c.ranger(url(F1N), h1, EMPREINTES[F1N]);
     expect(f.tout.get(NOM)?.has(url(F1N)) ?? false).toBe(false);
@@ -59,7 +61,7 @@ describe('copie locale du paquet des personnes (B157)', () => {
     await repos(); expect(f.tout.get(NOM)!.has(url(F1N))).toBe(false);
   });
   it('sans crypto.subtle (page hors https) : la copie n\'est ni lue ni écrite', async () => {
-    const f = faux(), avec = cacheProches('p1', () => f.depot), sans = cacheProches('p1', () => f.depot, ATTENTE_MS, () => null), bon = fichier(H1N);
+    const f = faux(), avec = cacheProches(V, () => f.depot), sans = cacheProches(V, () => f.depot, ATTENTE_MS, () => null), bon = fichier(H1N);
     await sans.ranger(url(H1N), bon, EMPREINTES[H1N]); expect(f.tout.size).toBe(0);
     await avec.ranger(url(H1N), bon, EMPREINTES[H1N]);
     expect(await sans.lire(url(H1N), EMPREINTES[H1N])).toBeNull();
@@ -67,7 +69,7 @@ describe('copie locale du paquet des personnes (B157)', () => {
   });
   it('stockage plein, refusé ou absent : aucune erreur, le réseau fera le travail', async () => {
     for (const d of [() => faux({ plein: true }).depot, () => faux({ refuse: true }).depot, () => null, () => { throw new Error('SecurityError'); }] as (() => CacheStorage | null)[]) {
-      const c = cacheProches('p1', d);
+      const c = cacheProches(V, d);
       await expect(c.ranger(url(H1N), fichier(H1N), EMPREINTES[H1N])).resolves.toBeUndefined();
       await expect(c.lire(url(H1N), EMPREINTES[H1N])).resolves.toBeNull();
       await expect(c.menage()).resolves.toBeUndefined();
@@ -77,18 +79,20 @@ describe('copie locale du paquet des personnes (B157)', () => {
   it('stockage muet (match ou has sans réponse) : la lecture rend la main dans le délai, le départ n\'attend pas', async () => {
     for (const o of [{ muet: true }, { sourd: true }]) {
       const f = faux(o); f.tout.set(NOM, new Map([[url(H1N), fichier(H1N)]]));
-      const c = cacheProches('p1', () => f.depot, 30), t0 = performance.now();
+      const c = cacheProches(V, () => f.depot, 30), t0 = performance.now();
       expect(await c.lire(url(H1N), EMPREINTES[H1N])).toBeNull();
       const dt = performance.now() - t0; expect(dt).toBeGreaterThan(20); expect(dt).toBeLessThan(250);
     }
     expect(ATTENTE_MS).toBeLessThanOrEqual(500);
   });
   it('nouvelle version : les anciennes copies sont effacées, le paquet photo est laissé', async () => {
-    const f = faux(), neuf = cacheProches('p1', () => f.depot);
-    f.tout.set(CACHE_PROCHES + 'p0', new Map([[url(H1N), fichier(H1N)]])); f.tout.set('obelisque-tex-v3', new Map());
+    // le cas réel du 23 déc. : le paquet p1 remplacé par p2 ; la copie de l'ancienne version s'en va
+    const f = faux(), neuf = cacheProches(V, () => f.depot);
+    expect(V).not.toBe('p1');
+    f.tout.set(CACHE_PROCHES + 'p1', new Map([[url(H1N), fichier(H1N)]])); f.tout.set(CACHE_PROCHES + 'p0', new Map()); f.tout.set('obelisque-tex-v3', new Map());
     expect(await neuf.lire(url(H1N), EMPREINTES[H1N])).toBeNull();
     await neuf.ranger(url(H1N), fichier(H1N), EMPREINTES[H1N]); await neuf.menage();
-    expect([...f.tout.keys()].sort()).toEqual(['obelisque-proches-p1', 'obelisque-tex-v3']);
+    expect([...f.tout.keys()].sort()).toEqual([NOM, 'obelisque-tex-v3']);
     // le ménage du paquet photo (hd.ts) efface ce qui commence par son préfixe : le nôtre ne doit pas en être
     expect(CACHE_PROCHES.startsWith('obelisque-tex-')).toBe(false);
   });

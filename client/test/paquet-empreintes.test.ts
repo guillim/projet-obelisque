@@ -11,8 +11,8 @@ import { EMPREINTES } from '../src/personnages/paquet-empreintes';
 
 const lire = (p: string) => readFileSync(new URL(p, import.meta.url));
 it('une empreinte par fichier de modèle du paquet, égale à celle du fichier du dépôt, pour la version que la page demande', async () => {
-  const man = JSON.parse(lire('../public/tex/p1-manifeste.txt').toString('utf8')) as { version: string; modeles: { nom: string }[] };
   const version = /PROCHES_VERSION = '([^']+)'/.exec(lire('../src/personnages/paquet.ts').toString('utf8'))![1];
+  const man = JSON.parse(lire(`../public/tex/${version}-manifeste.txt`).toString('utf8')) as { version: string; modeles: { nom: string }[] };
   expect(man.version).toBe(version);
   const vraies: Record<string, string> = {};
   for (const m of man.modeles) for (const s of ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt']) {

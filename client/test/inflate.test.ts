@@ -7,8 +7,9 @@ import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { inflateRaw } from '../src/blob';
 
-const MAN = JSON.parse(readFileSync(new URL('../public/tex/p1-manifeste.txt', import.meta.url), 'utf8')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
-const geo = (nom: string): Uint8Array => Uint8Array.from(atob(readFileSync(new URL(`../public/tex/p1-${nom}-geo.txt`, import.meta.url), 'latin1') as string), c => c.charCodeAt(0));
+const V: string = /PROCHES_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/personnages/paquet.ts', import.meta.url), 'utf8') as string)![1];
+const MAN = JSON.parse(readFileSync(new URL(`../public/tex/${V}-manifeste.txt`, import.meta.url), 'utf8')) as { modeles: { nom: string; fichiers: { geo: { taille: number } } }[] };
+const geo = (nom: string): Uint8Array => Uint8Array.from(atob(readFileSync(new URL(`../public/tex/${V}-${nom}-geo.txt`, import.meta.url), 'latin1') as string), c => c.charCodeAt(0));
 const egal = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 describe('inflateRaw', () => {
