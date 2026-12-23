@@ -8,6 +8,7 @@ import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { VENDOR } from './camion';
 import { flane, suitMeneur } from './comportements/groupe';
+import { conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -104,21 +105,23 @@ function turnTo(s: WalkerState, h: number, dt: number): void {
 // fh : sur place, cap vers lequel il se tourne (un ami regarde la personne qu'il suit, T22).
 // sep (ami, T22) : il s'écarte des autres corps (promeneurs, joueurs) même en courant, et ne les traverse pas ;
 // keep : il reste dans sa zone piétonne (ne descend pas sur la chaussée).
-export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep?: boolean; keep?: boolean }
+export interface PedGo { dx: number; dy: number; speed: number; fh?: number; sep?: boolean; keep?: boolean; grimpe?: boolean; attend?: boolean }
+// grimpe (T56b) : fuit, poursuit ou suit, il franchit ce qui l'arrête ; attend : ami posé là-haut à côté de qui il suit
 const SEP = 0.75, SOLID = 0.5;           // m : un ami s'écarte des corps plus proches que SEP, et n'approche jamais à moins de SOLID
 // props : mobilier debout (bornes, potelets, feux…) ; chaque corps le contourne ou bute contre lui dans tous ses états (marche, titube, tombe, au sol, se fend).
 // shown : seuls les shown premiers promeneurs sont affichés (foule réduite) ; un ami ne s'écarte que d'eux.
-export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS): void {
-  stepPedsInner(peds, avoid, dt, go, shown, cars);
-  if (props) for (const p of peds) pushFromProps(props, p.st, BODY_R);
+export function stepPeds(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go?: readonly (PedGo | null)[], props?: Prop[], shown = peds.length, cars: readonly CarState[] = NO_CARS, esc?: Grimpeurs): void {
+  stepPedsInner(peds, avoid, dt, go, shown, cars, esc);
+  if (props) for (let i = 0; i < peds.length; i++) if (!esc || !enHauteur(esc, i, peds[i])) pushFromProps(props, peds[i].st, BODY_R);
 }
 export const BODY_R = 0.36;              // m : rayon d'un corps contre le mobilier (le joueur : 0,42)
-function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[]): void {
+function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast: boolean }[], dt: number, go: readonly (PedGo | null)[] | undefined, shown: number, cars: readonly CarState[], esc?: Grimpeurs): void {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i], s = p.st, z = ZONES[p.zone];
     if (p.safe > 0) p.safe = Math.max(0, p.safe - dt);
     if (p.lull > 0) p.lull = Math.max(0, p.lull - dt);
     tickActor(p, dt);
+    if (esc && conduitGrimpe(esc, i, p, go?.[i] ?? null, dt)) continue;               // T56b : geste en cours, ou debout sur un obstacle
     if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
     if (p.fly.ph !== FLY_NONE) {                                                    // au ballon (T25) : dérive vers le milieu de sa zone
       const air = stepFlightBody(p, dt);
@@ -152,6 +155,8 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
       for (let k = 0; k < avoid.length; k++) { if (avoid[k].fast) continue; const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } }
     }
     const m = det.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    // T56b : arrêté par un obstacle, il le franchit s'il fuit, poursuit ou suit ; calme, seulement pour revenir chez lui
+    if (esc) { if (!outside) esc.passe[i] = false; if (tenteGrimpe(esc, i, p, dx, dy, speed, !!g?.grimpe || (!g && outside && esc.passe[i]), dt)) continue; }
     CFG.speed = speed;
     const ox = s.x, oy = s.y;
     stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)

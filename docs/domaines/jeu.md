@@ -30,6 +30,8 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 
 ## Climbing (T56a)
 
+**Where a pose layer reads it (T56b, for T56c)**, the same `Grimpe` for every drawn person, all in `client/src/jeu/escalade.ts`: my character `maGrimpe`; pedestrian or friend `i` `grimpeurs.g[i]` (feet height `peds[i].fly.alt`).
+
 One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `stepEscalade(grimpe, body, mx, my, cfg, surroundings, blocked, dt)` returns true when it drives the body. **Contract for a pose layer or a network message** (also at the top of the module): `grimpe.mv` (`AUCUN`, `ENJAMBER` ≤ 0.5 m, `APPUI` ≤ 1.3 m, `GRIMPER` ≤ 2.2 m, `DESCENDRE`), `t` 0..1 and `dur` (s), `h` (height crossed above the start), `(ex, ey)` edge point, `(dx, dy)` direction, and the feet height in `body.fly.alt` (the balloon's height: `aloft`, camera, coins and the network's `fy` follow it with no second rule).
 
 | Obstacle | Height | Stand on it | Cross it |

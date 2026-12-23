@@ -71,6 +71,8 @@ export interface Entour {
   props: readonly Prop[];
   // Les autres corps (promeneurs, joueurs)
   gens: readonly { x: number; y: number }[];
+  // le corps qui grimpe, s'il figure dans `gens`
+  moi?: { x: number; y: number };
 }
 
 let fixes: Forme[] = [], fixesN = -1;
@@ -139,7 +141,7 @@ export function appui(fs: readonly Forme[], x: number, y: number, z: number): nu
   return h;
 }
 const dansLeMonde = (x: number, y: number) => Math.abs(x) <= WORLD.halfW - WALKER_R && Math.abs(y) <= WORLD.halfH - WALKER_R;
-const personne = (e: Entour, x: number, y: number) => e.gens.some(g => (g.x - x) ** 2 + (g.y - y) ** 2 < 0.75 * 0.75);
+const personne = (e: Entour, x: number, y: number) => e.gens.some(g => g !== e.moi && (g.x - x) ** 2 + (g.y - y) ** 2 < 0.75 * 0.75);
 /** Place libre au sol : ni décor, ni voiture, ni mobilier debout, ni le bord de la carte (les personnes à part). */
 export function libreAuSol(x: number, y: number, e: Entour): boolean {
   if (!dansLeMonde(x, y)) return false;

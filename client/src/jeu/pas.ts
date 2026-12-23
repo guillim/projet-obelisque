@@ -7,7 +7,7 @@ import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { stepWalker } from '@shared/walker';
-import { escalader } from './escalade';
+import { escalader, grimpeurs, majEntour } from './escalade';
 import { aiTakeable, restoreAi, retireAi, stepTraffic } from '@shared/traffic';
 import { knockPed, stepFlightBody, stepKnocked, stepPeds } from '@shared/peds';
 import { free, lunging, stepLunge, tickActor } from '@shared/actor';
@@ -71,6 +71,7 @@ export function step(): void {
   }
   avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2 });
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1 });
+  majEntour(mode === 'foot');
   stepNpcs();
   stepBalloons(balloons, DT);
   // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
@@ -84,7 +85,7 @@ export function step(): void {
     pedFlyIn.delete(i); const p = peds[i]; if (p.down <= 0 && p.stag <= 0 && p.tk === 0 && !flying(p.fly)) { startFlight(p.fly); p.st.vx = p.st.vy = 0; }
   }
   pedCars.length = 0; for (const c of cars) pedCars.push(c.s); for (const a of ai) pedCars.push(a.st);
-  stepPeds(peds, avoid, DT, pedGo, world.props, crowdShown, pedCars);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
+  stepPeds(peds, avoid, DT, pedGo, world.props, crowdShown, pedCars, grimpeurs);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
