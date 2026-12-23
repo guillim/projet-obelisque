@@ -1,6 +1,7 @@
 // Rapport à copier-coller (T60) : ce que l'iPhone a mesuré, en quelques ko de texte. Cinq touchers rapides sur le compteur de pièces
 // en jeu, ou sur le titre de l'écran d'accueil. Rien n'est envoyé nulle part : le texte s'affiche et se copie.
 // Le même panneau lance le banc de mesure guidé (banc.ts).
+import { sansFeuilles } from '../decor/feuillage';
 import { ligneCalib } from '../finesse';
 import type * as THREE from 'three';
 import { hdEtat } from '../hd';
@@ -85,6 +86,7 @@ export function rapport(): string {
     `finesse maintenant x${pixelRatio.toFixed(3)} (${renderer.domElement.width}x${renderer.domElement.height})`,
     ...(figuresBanc ? [figuresBanc] : []),
     c ? ligneCalib(c) : 'calibrage : aucun (départ sans attendre)',
+    ...(sansFeuilles() ? ['cartes de feuilles des arbres cachées (?feuilles=0)'] : []),
     `changements :\n  ${changements.join('\n  ') || 'aucun'}`,
     `cadence : ${cadence()}`,
     `dessins ${i.render.calls}, triangles ${i.render.triangles}, textures ${i.memory.textures}, géométries ${i.memory.geometries}, programmes ${i.programs?.length ?? '?'}`,

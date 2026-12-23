@@ -101,21 +101,41 @@ vec3 stoneSurf( vec2 q, float joints ) {
 }
 vec2 stoneBoxUv( vec3 p, vec3 n ) { vec3 a = abs( n ); return a.y > max( a.x, a.z ) ? p.xz : ( a.x > a.z ? p.zy : p.xy ); }`;
 
+/** GLSL : `stoneLibre( q )` dérègle l'appareil (T111, B199 : sur un long mur, des blocs tous de 1 m sur 50 cm, décalés d'un demi-bloc
+ *  une assise sur deux, se lisaient comme un damier). Hauteur d'assise de 43 à 59 cm (une ondulation lente de q.y), puis, par assise,
+ *  une longueur de bloc de 0,82 à 1,39 m et un décalage propres (deux suites à pas irrationnel). Un sinus et deux `fract` par pixel. */
+const STONE_LIBRE = `
+vec2 stoneLibre( vec2 q ) {
+	q.y += 0.09 * sin( q.y * 1.7 );
+	vec2 h = fract( floor( q.y * 2.0 ) * vec2( 0.6180, 0.7549 ) + 0.31 );
+	return vec2( q.x * ( 0.72 + 0.5 * h.y ) + 9.0 * h.x, q.y );
+}`;
+/** Teintes du quai et du pont (T111, B235) : la famille pâle et grise de T95 (mur des Tuileries `0xc4c3bc`), à la place du sable
+ *  d'avant ; `lointain.ts` prolonge le quai avec les mêmes. */
+export const QUAI = { mur: 0xc8c4b8, pont: 0xcfcbbf, parapet: 0xdbd7cb };
+
 /**
  * Branche la surface de pierre dans un matériau Lambert ou Standard (dans `onBeforeCompile`, avant ou après d'autres retouches) :
  * `mode` « box » (projection par axe dominant) ou « cyl » (autour de l'axe y local : la géométrie porte `aArc`, angle en tours de
  * 0 à 1 calculé sur le CPU, sans couture ; `k` mètres d'arc par tour, multiple de la longueur d'un bloc pour que l'appareil se referme).
- * `joints` : expression GLSL, 0 (teinte par bloc seule) à 1 ; `cond` : expression GLSL qui limite l'effet (matières de pierre).
+ * `joints` : expression GLSL, 0 (teinte par bloc seule) à 1 ; `cond` : expression GLSL qui limite l'effet (matières de pierre) ;
+ * `o.libre` : appareil déréglé (`stoneLibre`) et `o.echelle` : blocs de 1 / `echelle` m (projection « box » seulement : en cylindre
+ * l'appareil ne se refermerait plus) ; `o.dessus` : part de l'effet gardée sur les faces tournées vers le ciel (un dallage vu de
+ * haut, où la teinte tirée au sort par bloc se lit vite comme un damier).
  */
-export function stoneShader(sh: { vertexShader: string; fragmentShader: string }, joints: string, mode: 'box' | 'cyl' = 'box', k = 0, cond = ''): void {
+export function stoneShader(sh: { vertexShader: string; fragmentShader: string }, joints: string, mode: 'box' | 'cyl' = 'box', k = 0, cond = '',
+  o: { libre?: boolean; echelle?: number; dessus?: number } = {}): void {
+  const libre = !!o.libre && mode === 'box', echelle = o.echelle ?? 1, dessus = o.dessus ?? 1;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;' + (mode === 'cyl' ? '\nattribute float aArc;' : ''))
     .replace('#include <begin_vertex>', `#include <begin_vertex>
 	vSP = ${mode === 'cyl' ? 'vec3( aArc * ' + k.toFixed(3) + ', position.y, length( position.xz ) )' : 'position'}; vSN = normal;
 	#ifdef USE_INSTANCING
 	vSP.xz += instanceMatrix[ 3 ].xz * 0.37;                                    // décalage par instance : appareils différents
 	#endif`);
-  const uv = mode === 'cyl' ? 'vec2( vSP.x, abs( vSN.y ) > 0.7 ? vSP.z : vSP.y )' : 'stoneBoxUv( vSP, vSN )';
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;' + STONE_FN)
+  const uv0 = mode === 'cyl' ? 'vec2( vSP.x, abs( vSN.y ) > 0.7 ? vSP.z : vSP.y )' : 'stoneBoxUv( vSP, vSN )';
+  const uv = libre ? `stoneLibre( ${uv0}${echelle === 1 ? '' : ' * ' + echelle.toFixed(3)} )` : uv0;
+  const surf = dessus === 1 ? `stoneSurf( ${uv}, ${joints} )` : `mix( vec3( 1.0 ), stoneSurf( ${uv}, ${joints} ), abs( vSN.y ) > 0.5 ? ${dessus.toFixed(2)} : 1.0 )`;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nvarying vec3 vSN;' + STONE_FN + (libre ? STONE_LIBRE : ''))
     .replace('#include <color_fragment>', `#include <color_fragment>
-	${cond ? `if ( ${cond} )` : ''} diffuseColor.rgb *= stoneSurf( ${uv}, ${joints} );`);
+	${cond ? `if ( ${cond} )` : ''} diffuseColor.rgb *= ${surf};`);
 }

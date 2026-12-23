@@ -11,8 +11,8 @@ const DT = 1 / 60;
 // [nom, axe de sortie (dx, dy), demi-largeur de l'ouverture, face côté place la plus proche et la plus reculée le long de l'axe, bord du monde]
 // rue Royale : îlot 169,75, emprises 169,9, lisses 170,2 ; avenue : autocar 103,8, séparateurs 104,0, camionnette 104,15.
 const ENDS: [string, number, number, number, number, number, number][] = [
-  ['rue Royale', 0, 1, EDGE.royaleHalf, 169.75, 170.2, WORLD.halfH], ['pont', 0, -1, EDGE.bridgeHalf, 168.6, 168.6, WORLD.halfH],
-  ['grille des Tuileries', 1, 0, EDGE.gateHalf, 106.11, 106.11, WORLD.halfW], ['avenue', -1, 0, EDGE.avenueHalf, 103.8, 104.15, WORLD.halfW],
+  ['rue Royale', 0, 1, EDGE.royaleHalf, 169.75, 170.2, WORLD.halfH], ['pont', 0, -1, EDGE.bridgeHalf, 168.6, 170.2, WORLD.halfH],
+  ['grille des Tuileries', 1, 0, EDGE.gateHalf, 106.11, 106.11, WORLD.halfW], ['avenue', -1, 0, EDGE.avenueHalf, 103.8, 105.9, WORLD.halfW],
 ];
 const closures = () => STATICS.filter(s => isClosure(s.tag));
 function without<T>(run: () => T): T {
@@ -34,8 +34,8 @@ function drive(dx: number, dy: number, face: number, t: number): { nose: number;
 }
 
 describe('ouvertures fermées (T33a)', () => {
-  it('douze volumes fixes et deux lisses, dans les quatre ouvertures, loin des files, des zones de promenade et des points de jeu', () => {
-    expect(CLOSURE_BOXES.length).toBe(12); expect(closures().length).toBe(14);
+  it('seize volumes fixes et six lisses, dans les quatre ouvertures, loin des files, des zones de promenade et des points de jeu', () => {
+    expect(CLOSURE_BOXES.length).toBe(16); expect(closures().length).toBe(22);
     const pts: [number, number][] = [...CAR_SPAWNS.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawnPoint(i).slice(0, 2) as [number, number]), ...COINS, ...BALLOON_SPOTS];
     for (const s of closures()) {
       if (s.kind !== 'box') throw new Error('boîte attendue');
@@ -44,7 +44,7 @@ describe('ouvertures fermées (T33a)', () => {
       const inN = s.y > EDGE.north && Math.abs(s.x) + s.hw <= EDGE.royaleHalf + 1e-6, inS = s.y < EDGE.south && Math.abs(s.x) + s.hw <= EDGE.bridgeHalf + 1e-6;
       const inE = s.x > EDGE.east && Math.abs(s.y) + s.hh <= EDGE.gateHalf + 1e-6, inW = s.x < EDGE.west && Math.abs(s.y) + s.hh <= EDGE.avenueHalf + 0.5 + 1e-6;   // les lignes de séparateurs et leurs bouchons dépassent l'avenue de 0,5 m
       expect([inN, inS, inE, inW].filter(Boolean).length, s.tag).toBe(1);
-      expect(Math.abs(s.x) + s.hw).toBeLessThanOrEqual(WORLD.halfW + 1e-6);
+      if (!arm) expect(Math.abs(s.x) + s.hw).toBeLessThanOrEqual(WORLD.halfW + 1e-6);
       if (!arm) expect(Math.abs(s.y) + s.hh).toBeLessThanOrEqual(WORLD.halfH + 1e-6);
       for (const [px, py] of pts) expect(Math.abs(px - s.x) > s.hw + 3 || Math.abs(py - s.y) > s.hh + 3).toBe(true);
       for (const [x0, x1, y0, y1] of PED_ZONES) expect(s.x + s.hw < x0 || s.x - s.hw > x1 || s.y + s.hh < y0 || s.y - s.hh > y1).toBe(true);
@@ -125,13 +125,14 @@ describe('ouvertures fermées (T33a)', () => {
       stepTraffic(cars, [], DT); stepClosures(cars, DT);
       for (const side of [0, 1]) if (GATE_LIFT[side] > 0.5) up[side]++;
       cars.forEach((c, i) => {
-        if (c.gone !== 0) return;
+        // la première seconde, les lisses n'ont pas fini de monter
+        if (c.gone !== 0 || steps < 60) return;
         const cx = Math.cos(c.st.h), cy = Math.sin(c.st.h);
         if ((prevY[i] - GATE.y) * (c.st.y - GATE.y) < 0 && Math.abs(c.st.x) < GATE.x1) cross[c.st.x > 0 ? 1 : 0]++;
         prevY[i] = c.st.y;
         if (Math.abs(c.st.y) > 160 || Math.abs(c.st.x) > 98) for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) {   // près d'une ouverture seulement (durée de l'essai)
           const px = c.st.x + cx * a * HL - cy * b * HW, py = c.st.y + cy * a * HL + cx * b * HW;
-          if (py <= WORLD.halfH) for (const s of STATICS) if (isClosure(s.tag) && s.kind === 'box' && Math.abs(px - s.x) < s.hw && Math.abs(py - s.y) < s.hh) throw new Error(`voiture ${i} dans ${s.tag} à (${px.toFixed(2)}, ${py.toFixed(2)}), pas ${steps}`);
+          if (Math.abs(py) <= WORLD.halfH && Math.abs(px) <= WORLD.halfW) for (const s of STATICS) if (isClosure(s.tag) && s.kind === 'box' && Math.abs(px - s.x) < s.hw && Math.abs(py - s.y) < s.hh) throw new Error(`voiture ${i} dans ${s.tag} à (${px.toFixed(2)}, ${py.toFixed(2)}), pas ${steps}`);
         }
         if (Math.abs(c.st.x) < GATE.x1 && Math.abs(c.st.y - GATE.y) < HL + 0.5) minLift = Math.min(minLift, GATE_LIFT[c.st.x > 0 ? 1 : 0]);
       });

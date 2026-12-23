@@ -31,11 +31,12 @@ export const LASERS: Laser[] = FOYERS.flatMap(([cap, d, c1, c2], i) => {
 });
 
 /** Direction unitaire du faisceau à l'instant t (s), en coordonnées de la simulation (dz > 0 : vers le ciel). */
-export function rayon(l: Laser, t: number): { dx: number; dy: number; dz: number } {
+export function rayon(l: Laser, t: number, dans: { dx: number; dy: number; dz: number } = { dx: 0, dy: 0, dz: 0 }): { dx: number; dy: number; dz: number } {
   const az = l.az + l.balai * det.sin(t * l.f + l.ph);
   const el = Math.min(EL_MAX, Math.max(EL_MIN, l.el + 0.16 * det.sin(t * l.f * 1.7 + l.ph * 2)));
   const ce = det.cos(el);
-  return { dx: det.cos(az) * ce, dy: det.sin(az) * ce, dz: det.sin(el) };
+  dans.dx = det.cos(az) * ce; dans.dy = det.sin(az) * ce; dans.dz = det.sin(el);
+  return dans;
 }
 
 /** Intensité du faisceau à l'instant t (0 à 1) : pulsation lente, et un faisceau sur trois bat la mesure (2 battements/s). */

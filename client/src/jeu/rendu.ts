@@ -6,26 +6,29 @@ import { CAR_SPAWNS, MOTO_SLOT } from '@shared/proto';
 import { lunging } from '@shared/actor';
 import { flying, holding, BALLOON_SPOTS } from '@shared/balloon';
 import { buildHeart, buildLabel } from '../scene';
-import { truckFloor, VENDOR } from '@shared/crepes';
+import { serviceTendu, truckFloor, VENDOR } from '@shared/crepes';
 import { GENRE_JOUEUR, reeling } from '../people';
 import { look } from '../input';
 import { cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
-import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, crowdShown, specShown, ambShown } from './monde';
+import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
+import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, crowdShown, specShown, ambShown, me, myProfile } from './monde';
 import { driving, mode } from './voiture';
+import { coteVu, vueChute } from '@shared/chute';
 import { faceHug, freeSlots, hugged, hugSlot, lulled, PEDK, posing, remoteVisuals } from './calins';
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
-import { renderExplosions } from './explosions';
+import { battue, chocsDe, renderExplosions } from './explosions';
 import { camLooping } from './looping';
 import { poseBatte, renderBattes } from './batte';
 import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
 import { remotes } from './reseau';
 import { concertClock, someoneNear } from './foule';
-import { renderEmotes } from './emoticones';
+import { mainsSelfie, poseEmote, renderEmotes } from './emoticones';
 import { poseActions } from './actions';
 import { grimpeDistante, grimpeurs, maGrimpe, maVue, perche, vueDe } from './escalade';
+import { telPed, tels } from './telephone';
 import { dedans, passageCam } from './passage';
 
 let walkPhase = 0;
@@ -93,7 +96,7 @@ function renderRemotes(dt: number): void {
     let rv = remoteVisuals.get(r.id);
     if (!rv) {
       const info = net.roster.get(r.id); if (!info || !freeSlots.length) continue;
-      rv = { slot: freeSlots.pop()!, label: buildLabel(info.name), x: r.x, y: r.y, phase: 0, name: info.name, color: info.color };
+      rv = { slot: freeSlots.pop()!, label: buildLabel(info.name), x: r.x, y: r.y, phase: 0, name: info.name, color: info.color, chute: vueChute() };
       people.look(rv.slot, info.pf, info.color, GENRE_JOUEUR); scene.add(rv.label); remoteVisuals.set(r.id, rv);
     }
     const onFoot = r.m === 0;
@@ -102,7 +105,7 @@ function renderRemotes(dt: number): void {
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
       const reel = an !== null && reeling(an.act);                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), { sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, grimpe: vueDe(grimpeDistante(r.id)), hang: r.bh, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT })), nowMs / 1000);
+      people.pose(rv.slot, poseEmote(r.id, rv.slot, poseBatte(r.id, duoPose(keyOfRemote(r.id), { sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || (r.bh === 1 && r.fy > 0.05) ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, grimpe: vueDe(grimpeDistante(r.id)), hang: r.bh, tilt: r.tilt, avant: coteVu(rv.chute, r.x, r.y, r.h, r.tilt, nowMs / 1000) === 1, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }))), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
@@ -146,10 +149,13 @@ export function render(alpha: number, dt: number): void {
   const k = Math.min(1, dt * 8);
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
+    // T128 : qui se voit au volant (règle entière dans cars-conducteur.ts) : moi dans ma voiture, un autre joueur dans la sienne
+    const qui = conducteurPartagee(i, { mode, driving, moi: { couleur: me.color, pf: myProfile }, distant: c.remote, autre: net.roster.get(net.carOwner[i]), chocs: chocsDe(i) });
+    fleet.conduit(i, qui);
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
     if (i === MOTO_SLOT) {
       // la moto se penche dans le virage (d'après son braquage : vaut aussi pour celle d'un autre joueur) ; sans pilote, sur sa béquille
-      const monte = i === driving || c.remote, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf; fleet.monte(i, monte);
+      const monte = qui > 0, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf;
       c.roll += ((monte ? THREE.MathUtils.clamp(-v * v / 1.45 * Math.tan(s.steer) * 0.022, -0.85, 0.85) : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k;
     } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) + c.drift.sg * c.drift.q / CHARGE_MAX * 0.3 - c.roll) * k;   // trop serré : elle se lève avant de partir en tonneau
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
@@ -157,7 +163,8 @@ export function render(alpha: number, dt: number): void {
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
   for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
-  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
+    fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
   for (let i = 0; i < allCarStates.length; i++) if (!cars[i]?.pose.p) fx.car(i, allCarStates[i], dt, nowMs);
@@ -173,7 +180,8 @@ export function render(alpha: number, dt: number): void {
     const sf = i < goals.n ? goals.sf[i] : 0, hd = i < goals.n ? goals.hd[i] : 0;   // selfie (T43) : les spectateurs promus (rangs ≥ PED_AMB) n'ont pas de but
     // T73 : petit groupe arrêté qui bavarde (comportements/groupe.ts) : chacun parle à son tour, mains qui bougent ; les autres écoutent dans leur maintien
     const L = p.grp >= 0 ? peds[p.grp] : null, parle = !!L && L.wait > 0 && L.amp < 0.05 && p.amp < 0.05 && Math.floor(nowMs / 4200 + p.grp) % gTaille[p.grp] === gRang[i];
-    people.pose(SLOT_PED + i, duoPose(i, { x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt - perche(grimpeurs.g[i], p.fly), floor: truckFloor(p.st.x, p.st.y) + perche(grimpeurs.g[i], p.fly), grimpe: vueDe(grimpeurs.g[i]), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, avec: hugSlot(PEDK(i)), lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0, selfie: sf, huddle: hd, parle }), nowMs / 1000);
+    const tel = telPed(i, !!an || parle, nowMs);
+    people.pose(SLOT_PED + i, poseEmote(PEDK(i), SLOT_PED + i, duoPose(i, { tel, x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt - perche(grimpeurs.g[i], p.fly), floor: truckFloor(p.st.x, p.st.y) + perche(grimpeurs.g[i], p.fly), grimpe: vueDe(grimpeurs.g[i]), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, avant: p.av === 1, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, avec: hugSlot(PEDK(i)), lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0, sert: i === VENDOR && serviceTendu(crepes) > 0, selfie: sf, huddle: hd, parle })), nowMs / 1000);
   }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);
@@ -203,7 +211,7 @@ export function render(alpha: number, dt: number): void {
     const speed = flying(meBody.fly) ? 0 : lunging(meBody) ? meBody.lg.v : Math.hypot(walker.vx, walker.vy);   // en vol, les jambes pendent           // pas vers la cible : les jambes marchent
     walkPhase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
     const ac = acts.get(net.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(net.id);
-    people.pose(SLOT_ME, poseBatte(-1, poseActions(duoPose(K_ME, { near: true, sobre: true, cle: net.online ? net.id : undefined, heure: net.online ? concertClock() : undefined, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt - perche(maGrimpe, meBody.fly), floor: truckFloor(x, y) + perche(maGrimpe, meBody.fly), grimpe: maVue(alpha), hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, hug: (posing.get(net.id) ?? 0) > nowMs, avec: hugSlot(net.id), lull: lulled(), act: an?.act, actT: an?.actT, hold: crepes.hold[crepes.n] > 0 }))), nowMs / 1000);
+    people.pose(SLOT_ME, poseEmote(net.id, SLOT_ME, poseBatte(-1, poseActions(duoPose(K_ME, { near: true, sobre: true, cle: net.online ? net.id : undefined, heure: net.online ? concertClock() : undefined, x, y, h: lerpAngle(wPrev.h, walker.h, alpha), phase: walkPhase, speed: meBody.down > 0 ? 0 : meBody.stag > 0 ? Math.min(speed, 1.7) : speed, lift: meBody.z + meBody.fly.alt - perche(maGrimpe, meBody.fly), floor: truckFloor(x, y) + perche(maGrimpe, meBody.fly), grimpe: maVue(alpha), hang: holding(meBody.fly) ? 1 : 0, tilt: meBody.tilt, avant: meBody.av === 1, hug: (posing.get(net.id) ?? 0) > nowMs, avec: hugSlot(net.id), lull: lulled(), act: an?.act, actT: an?.actT, hold: crepes.hold[crepes.n] > 0 })))), nowMs / 1000);
     // T64a : dans la cabine du passage, porte fermée, on ne me dessine pas
     if (dedans()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche
@@ -227,7 +235,7 @@ export function render(alpha: number, dt: number): void {
   }
   vueImposee?.();
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
-  crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, goals.sf);
+  crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, tels, mainsSelfie); mainsSelfie.length = 0;
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
   renderBattes(); void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderer.render(scene, camera);

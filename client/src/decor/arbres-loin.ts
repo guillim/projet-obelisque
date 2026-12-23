@@ -1,26 +1,22 @@
-// T141 (essai, propriétaire, 23 déc. : « yes, test the new distant trees and show me images ») — les arbres lointains en images.
+// T141 (propriétaire, 23 déc. : « i love version A. please implement it ») — les arbres lointains en images.
 // Au-delà d'une cinquantaine de mètres, la couronne pleine (28 triangles et neuf bosses : des « rochers verts » aux arêtes
 // droites) laisse la place à une image d'arbre tournée vers la caméra, tirée d'un atlas de quatre marronniers cuits hors ligne
-// (`tools/arbres/cartes.py`, notre code seul). Deux façons, derrière l'adresse, pour les comparer sur le téléphone :
-//   ?arbres=a  la découpe est dans l'alpha de l'image (alpha testé, « alpha to coverage »), sur un polygone à 12 côtés serré
-//              autour d'elle : du ciel entre les feuilles, mais des fragments tramés que le GPU d'un téléphone ne sait pas éliminer ;
-//   ?arbres=b  la découpe est la géométrie elle-même (contour feuillu de 64 sommets, 64 triangles en éventail), opaque, sans
-//              aucun alpha : pas de trous dans le feuillage, mais le coût d'un triangle ordinaire.
-// Sans le paramètre, rien de ce fichier n'est créé : les arbres d'aujourd'hui.
+// (`tools/arbres/cartes.py`, notre code seul). La découpe est dans l'alpha de l'image (alpha testé, « alpha to coverage »), sur
+// un polygone de 24 triangles serré autour d'elle, dessiné après tout l'opaque : du ciel entre les feuilles, au prix de
+// fragments tramés que le GPU d'un téléphone ne sait pas éliminer (chiffres dans `docs/domaines/decor.md`).
+// Essayée aussi et retirée : la découpe en géométrie (contour de 64 triangles, opaque, sans alpha) ; à la taille du téléphone
+// elle se lisait pareil, mais comblait d'un aplat les creux que son contour sautait. Le propriétaire a choisi l'alpha.
+// `?feuilles=0` (B171) coupe aussi ces images : rien de ce fichier n'est créé et les couronnes pleines restent.
 // Une seule géométrie et un seul draw call pour les quatre arbres : chaque sommet porte ses quatre positions (`aX`, `aY`),
 // l'instance choisit la sienne (tirée de sa place, comme sa hauteur de dôme) et se retourne une fois sur deux.
 // Lumière : l'image ne contient pas une couleur mais trois réponses (soleil à gauche, soleil à droite, ciel) ; le vertex shader
 // les pondère selon le côté d'où vient le soleil pour cette carte et les multiplie par les lumières du feuillage (`LUM`,
 // `feuillage.ts`), que la nuit du passage règle déjà. Fragment : une lecture de texture et quatre multiplications.
 import * as THREE from 'three';
-import { ATLAS, CADRE, CONTOURS, ENVELOPPES } from './arbres-loin-data';
-import { BAS, CARTE_LOIN, JOUEUR, LUM, VENT_ARBRES } from './feuillage';
+import { ATLAS, CADRE, ENVELOPPES } from './arbres-loin-data';
+import { BAS, CARTE_LOIN, CARTE_U, JOUEUR, LUM, sansFeuilles, VENT_ARBRES } from './feuillage';
 import { VENT, ventBloc } from '../saison';
 import { SH } from '../soleil';
-
-export type ModeArbres = 'a' | 'b' | null;
-/** L'essai demandé par l'adresse (`?arbres=a` ou `?arbres=b`) ; toute autre valeur : les arbres d'aujourd'hui. */
-export function modeArbres(search: string): ModeArbres { const v = new URLSearchParams(search).get('arbres'); return v === 'a' || v === 'b' ? v : null; }
 
 /** Listes d'un arbre lointain (m, distance au joueur à la dernière affectation ; `marge` de part et d'autre de chaque seuil,
  *  `pas` : le joueur marche jusqu'à 4 m entre deux affectations). Un arbre sans carte est donc à moins de carte + marge + pas
@@ -62,19 +58,19 @@ export interface ArbresLoin {
   fin(): void;
 }
 
-/** Crée les cartes si l'adresse le demande (sinon rend `null` et ne touche à rien). `opaque` : le matériau des cœurs, qui
- *  apprend à se rétracter ; `temoin` : un maillage dessiné à chaque image (le bois lointain), par lequel on lit la hauteur de la caméra. */
-export function arbresLoin(scene: THREE.Scene, opaque: THREE.Material, temoin: THREE.Object3D, n: number): ArbresLoin | null {
-  const mode = typeof location === 'undefined' ? null : modeArbres(location.search);
-  if (!mode) return null;
-  opaque.defines = { ...opaque.defines, T141_CARTES: '' };
+/** Crée les cartes des `n` arbres (rend `null` sous `?feuilles=0`, sans rien créer). `temoin` : un maillage dessiné à chaque
+ *  image (le bois lointain), par lequel on lit la hauteur de la caméra. */
+export function arbresLoin(scene: THREE.Scene, temoin: THREE.Object3D, n: number): ArbresLoin | null {
+  if (sansFeuilles()) return null;
   const f = (v: number) => v.toFixed(4), k = Math.hypot(SH.dx * SH.k, SH.dy * SH.k);
-  const map = new THREE.TextureLoader().load(ATLAS); map.colorSpace = THREE.NoColorSpace; map.minFilter = THREE.LinearMipmapNearestFilter;
-  const mat = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, ...(mode === 'a' ? { alphaTest: 0.5, alphaToCoverage: true } : {}) });
+  // l'atlas est dans la page : décodé en quelques millisecondes, bien avant le préchauffage, qui l'envoie au GPU
+  const im = document.createElement('img'), map = new THREE.Texture(im); im.onload = () => { map.needsUpdate = true; }; im.src = ATLAS;
+  map.minFilter = THREE.LinearMipmapNearestFilter;
+  const mat = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol;
+    sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uCarte = CARTE_U;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-uniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; attribute vec4 aX; attribute vec4 aY;
+uniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec4 uCarte; attribute vec4 aX; attribute vec4 aY;
 varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replace('#include <project_vertex>', `
 	mat4 hm = modelMatrix * instanceMatrix; vec2 hj = instanceMatrix[3].xz;
 	float hs = length( instanceMatrix[1].xyz ), hx = 0.5 * ( length( instanceMatrix[0].xyz ) + length( instanceMatrix[2].xyz ) ), hdj = distance( hj, uJoueur );
@@ -88,7 +84,7 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
 	vec3 hc = ( hm * vec4( 0.0, ${f(CARTE_LOIN.centre)}, 0.0, 1.0 ) ).xyz, hv = cameraPosition - hc;
 	float hd = max( length( hv.xz ), 1.0 ), he = hv.y / hd;
 	vec3 hF = vec3( hv.x, 0.0, hv.z ) / hd, hR = vec3( hF.z, 0.0, -hF.x );
-	float hk = smoothstep( ${f(CARTE_LOIN.pousse[0])}, ${f(CARTE_LOIN.pousse[1])}, hdj ) * ( 1.0 - smoothstep( ${f(CARTE_LOIN.penteCarte[0])}, ${f(CARTE_LOIN.penteCarte[1])}, he ) );
+	float hk = smoothstep( uCarte.x, uCarte.y, hdj ) * ( 1.0 - smoothstep( ${f(CARTE_LOIN.penteCarte[0])}, ${f(CARTE_LOIN.penteCarte[1])}, he ) );
 	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * hx * LARGEUR );
 	hw = mix( hc, hw, hk ) - hF * 0.4;
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
@@ -101,17 +97,14 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;`).replac
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.03, 0.06, VENT_ARBRES.vite, 0));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB;').replace('#include <map_fragment>', `
 	vec4 hT = texture2D( map, vMapUv ); vec3 hL = hT.rgb * hT.rgb;
-	diffuseColor.rgb = hL.r * vCG + hL.g * vCD + hL.b * ( vCC + hL.b * vCB );
-	#ifdef USE_ALPHATEST
-	  diffuseColor.a = hT.a;
-	#endif`);
+	diffuseColor = vec4( hL.r * vCG + hL.g * vCD + hL.b * ( vCC + hL.b * vCB ), hT.a );`);
   };
-  // albédo des feuilles (linéaire), part du ciel et du contre-jour : réglés à l'œil sur les couronnes pleines voisines ;
+  // albédo des feuilles (linéaire), part du ciel et du contre-jour : le ton des planches montrées au propriétaire le 23 déc. ;
   // largeur : les couronnes voisines se recouvrent pour faire une seule voûte, comme les cœurs pleins
   mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17' };
-  mat.customProgramCacheKey = () => 't141-' + mode; mat.userData.eclaire = true;
-  const w = new THREE.InstancedMesh(eventail(mode === 'a' ? ENVELOPPES : CONTOURS), mat, n);
-  w.setColorAt(0, new THREE.Color()); w.frustumCulled = false; w.name = 't141-cartes'; w.renderOrder = mode === 'a' ? 1 : 0; w.count = 0; scene.add(w);
+  mat.customProgramCacheKey = () => 't141-cartes'; mat.userData.eclaire = true;
+  const w = new THREE.InstancedMesh(eventail(ENVELOPPES), mat, n);
+  w.setColorAt(0, new THREE.Color()); w.frustumCulled = false; w.name = 't141-cartes'; w.renderOrder = 1; w.count = 0; scene.add(w);
   const etat: Listes[] = Array.from({ length: n }, () => ({ carte: false, coeur: true }));
   let nb = 0, haut = false, vu = false;
   temoin.onBeforeRender = (_r, _s, cam) => { const y = cam.position.y; if (y > LISTES.altitude[1]) haut = true; else if (y < LISTES.altitude[0]) haut = false; };

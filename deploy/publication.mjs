@@ -15,8 +15,10 @@ const chaines = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
 const FORMES = ['${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${PROCHES_VERSION}-${m.nom}-${s}'];
 // suffixes et extensions, pas des noms entiers
 const MORCEAUX = ['.txt', '.ktx2', '.ktx2.txt', 'geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
+// la liste d'empreintes (T120) cite les fichiers des personnes sans les demander : contrôlée plus bas, elle doit dire exactement les mêmes
+const EMPREINTES = path.join('personnages', 'paquet-empreintes.ts');
 const inconnus = [];
-for (const f of fs.readdirSync(path.join(CLIENT, 'src'), { recursive: true }).filter(f => f.endsWith('.ts') && !f.endsWith('-data.ts'))) {
+for (const f of fs.readdirSync(path.join(CLIENT, 'src'), { recursive: true }).filter(f => f.endsWith('.ts') && !f.endsWith('-data.ts') && f !== EMPREINTES)) {
   // sans les commentaires, qui citent des noms en exemple
   const code = src(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
   for (const [, , nom] of code.matchAll(/(['`])((?:(?!\1)[^\\\n])*)\1/g))
@@ -36,6 +38,10 @@ const manifeste = `tex/${v}-manifeste.txt`;
 const modeles = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles.map(m => m.nom) : [];
 // la notice de licence accompagne les personnes, le code ne la demande pas
 const liste = ['index.html', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt'];
+
+const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`));
+const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter(f => !cites.includes(f))];
+if (modeles.length && ecart.length) { console.error(`publication : ${EMPREINTES} et les fichiers des personnes ne disent pas la même chose : ${ecart.join(' ')}`); process.exit(1); }
 
 const manquants = liste.filter(f => !fs.existsSync(path.join(DIST, f)));
 const enTrop = fs.existsSync(path.join(DIST, 'tex')) ? fs.readdirSync(path.join(DIST, 'tex'), { recursive: true }).map(f => `tex/${f}`).filter(f => !liste.includes(f)) : [];

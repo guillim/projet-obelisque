@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""T141 — images des arbres lointains (essai). Quatre marronniers taillés en rideau, bien plus détaillés que ceux du jeu
-(charpentières, masses de feuillage, une trentaine de milliers de feuilles palmées chacun), vus de côté et éclairés hors
+"""T141 — images des arbres lointains. Quatre marronniers taillés en rideau, bien plus détaillés que ceux du jeu
+(charpentières, masses de feuillage, quinze à vingt-cinq mille feuilles palmées chacun), vus de côté et éclairés hors
 ligne par le soleil du jeu (`client/src/soleil.ts`, `SH` : 30,5° au-dessus de l'horizon). Tout est fait par ce script :
 aucun modèle, aucune photo, aucune donnée tierce.
 
@@ -11,8 +11,8 @@ Le soleil ne bouge pas, mais la caméra tourne autour de l'arbre : on ne cuit do
   V  soleil venant de la droite ;
   B  part du ciel visible depuis la feuille (creux sombres, dessus clair) ; sert aussi au contre-jour ;
   A  découpe (couverture).
-Les trois premières sont rangées en racine carrée (précision dans les sombres). Le script écrit aussi, par arbre, le
-contour feuillu en 64 sommets (essai B : carte opaque, sans alpha) et l'enveloppe à 12 côtés (essai A : alpha testé).
+Les trois premières sont rangées en racine carrée (précision dans les sombres). Le script écrit aussi, par arbre,
+l'enveloppe à 24 sommets de la découpe, que le jeu dessine en alpha testé.
 
 Usage : python3 tools/arbres/cartes.py [dossier d'aperçus]   → client/src/decor/arbres-loin-data.ts
 Dépendances : numpy, scipy, pillow (avec WebP).
@@ -20,14 +20,14 @@ Dépendances : numpy, scipy, pillow (avec WebP).
 import base64, io, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy import ndimage
+from scipy import ndimage, optimize
 
 BAS, HAUT = 4.5, 11.5
 X0, Y0, COTE = -5.0, 2.9, 10.0          # cadre d'une image, en mètres (x depuis l'axe du tronc, y depuis le sol)
 S, SS = 256, 3                           # pixels par image, suréchantillonnage
 W = S * SS
 CY = 7.7                                 # centre de l'éventail (m)
-N_CONTOUR, N_ENV = 64, 12
+N_ENV = 24
 EL = math.atan(1 / (1.7 * math.hypot(0.92, 0.39)))   # hauteur du soleil (SH.k, SH.dx, SH.dy)
 VOX, G0, GN = 0.2, np.array([-5.6, 2.5, -5.6]), 56
 
@@ -144,50 +144,37 @@ def alpha_en(al, x, y):
     j = np.clip(((x - X0) / COTE * S).astype(int), 0, S - 1); i = np.clip(((Y0 + COTE - y) / COTE * S).astype(int), 0, S - 1)
     return np.where((x > X0 + 0.15) & (x < X0 + COTE - 0.15) & (y > Y0 + 0.15) & (y < Y0 + COTE - 0.15), al[i, j], 0.0)   # hors du cadre : vide
 
-def contour(al):
-    """Contour feuillu vu du centre : fin de la première plage opaque sur 720 rayons, puis les 64 sommets qui en gardent le
-    mieux les pointes et les creux (insertion du plus grand écart)."""
-    n = 720; th = np.arange(n) / n * 2 * math.pi; rs = np.arange(0.6, 6.4, 0.02); rr = np.zeros(n)
-    for k in range(n):
-        a = alpha_en(al, rs * math.cos(th[k]), CY + rs * math.sin(th[k])) >= 0.5
-        vide = ndimage.uniform_filter1d((~a).astype(float), 15, origin=-7) >= 0.999   # 0,3 m de vide d'affilée
-        fin = np.argmax(vide) if vide.any() else len(rs) - 1
-        rr[k] = rs[fin] - 0.03
-    rr = np.minimum(rr, ndimage.maximum_filter1d(ndimage.minimum_filter1d(rr, 3, mode='wrap'), 3, mode='wrap') + 0.5)
-    gardes = set(range(0, n, n // 8))
-    while len(gardes) < N_CONTOUR:
-        g = sorted(gardes); pire, ou = -1, None
-        for a, b in zip(g, g[1:] + [g[0] + n]):
-            for k in range(a + 1, b):
-                e = abs(rr[k % n] - (rr[a] + (rr[b % n] - rr[a]) * (k - a) / (b - a)))
-                if e > pire: pire, ou = e, k % n
-        gardes.add(ou)
-    return [(rr[k] * math.cos(th[k]), CY + rr[k] * math.sin(th[k])) for k in sorted(gardes)]
-
 def enveloppe(al):
-    """Polygone à 12 côtés qui contient toute la découpe (essai A) : peu de pixels perdus autour de l'arbre."""
+    """Polygone étoilé à 24 sommets (un tous les 15° autour du centre) qui contient toute la découpe, au plus près : les
+    fragments hors de la découpe sont ombrés puis rejetés par le test alpha, autant en rastériser le moins possible. Rayon
+    de la découpe sur 720 directions (pixel le plus lointain, plus 7 cm pour les niveaux de mip), puis les sommets sont
+    choisis pour qu'aucune direction ne dépasse d'une arête."""
+    n = 720; th = np.arange(n) / n * 2 * math.pi
     i, j = np.nonzero(al > 0.03); x = X0 + (j + 0.5) / S * COTE; y = Y0 + COTE - (i + 0.5) / S * COTE - CY
-    d = [(math.cos(k * 2 * math.pi / N_ENV), math.sin(k * 2 * math.pi / N_ENV)) for k in range(N_ENV)]
-    h = [float(np.max(x * a + y * b)) + 0.08 for a, b in d]; out = []
-    for k in range(N_ENV):
-        (a1, b1), (a2, b2) = d[k], d[(k + 1) % N_ENV]; det = a1 * b2 - a2 * b1
-        x, y = (h[k] * b2 - h[(k + 1) % N_ENV] * b1) / det, CY + (a1 * h[(k + 1) % N_ENV] - a2 * h[k]) / det
-        # un coin qui sort du cadre lirait l'image voisine : ramené au bord (la découpe, elle, est dans le cadre)
-        x, y = min(max(x, X0 + 0.03), X0 + COTE - 0.03), min(max(y, Y0 + 0.03), Y0 + COTE - 0.03)
-        out.append((x, y))
-    return out
+    rm = np.zeros(n); np.maximum.at(rm, (np.arctan2(y, x) % (2 * math.pi) / (2 * math.pi) * n).astype(int) % n, np.hypot(x, y) + 0.07)
+    rm = np.maximum(ndimage.maximum_filter1d(rm, 5, mode='wrap'), 0.5)
+    # le long d'une direction, l'inverse du rayon d'une arête est linéaire en l'inverse des rayons de ses deux sommets :
+    # « aucune direction ne dépasse » est un jeu d'inégalités linéaires, et l'on maximise la somme des inverses (programme linéaire)
+    pas = n // N_ENV; dl = 2 * math.pi / N_ENV; A = np.zeros((n, N_ENV))
+    for q in range(n):
+        v = q // pas; t = th[q] - th[v * pas]; A[q, v] = math.sin(dl - t) / math.sin(dl); A[q, (v + 1) % N_ENV] += math.sin(t) / math.sin(dl)
+    sol = optimize.linprog(-np.ones(N_ENV), A_ub=A, b_ub=1 / rm, bounds=(1 / 7.0, 2.0))
+    assert sol.success, 'enveloppe non fermée sur la découpe'
+    R = 1 / sol.x
+    # un sommet qui sort du cadre lirait l'image voisine : ramené au bord (la découpe, elle, est dans le cadre)
+    return [(min(max(R[v] * math.cos(th[v * pas]), X0 + 0.03), X0 + COTE - 0.03), min(max(CY + R[v] * math.sin(th[v * pas]), Y0 + 0.03), Y0 + COTE - 0.03)) for v in range(N_ENV)]
 
 FORMES = [(1.0, 1.0, 0.0, 30), (1.04, 0.93, 0.5, 34), (0.93, 1.05, -0.45, 26), (1.0, 0.98, 0.15, 38)]   # largeur, hauteur, penché, masses
 
 def main():
     apercus = sys.argv[1] if len(sys.argv) > 1 else None
-    atlas = np.zeros((2 * S, 2 * S, 4), np.uint8); cont, envs = [], []
+    atlas = np.zeros((2 * S, 2 * S, 4), np.uint8); envs = []
     for v, forme in enumerate(FORMES):
         rgba, n = arbre(141 + 17 * v, forme); al = rgba[..., 3] / 255
         atlas[(1 - v // 2) * S:(2 - v // 2) * S, (v % 2) * S:(v % 2 + 1) * S] = rgba
-        cont.append(contour(al)); envs.append(enveloppe(al))
+        envs.append(enveloppe(al))
         aire = lambda p: abs(sum(p[k][0] * p[(k + 1) % len(p)][1] - p[(k + 1) % len(p)][0] * p[k][1] for k in range(len(p)))) / 2
-        print(f'arbre {v} : {n} feuilles, découpe {al.mean() * COTE * COTE:.1f} m², contour {aire(cont[-1]):.1f} m², enveloppe {aire(envs[-1]):.1f} m²')
+        print(f'arbre {v} : {n} feuilles, découpe {al.mean() * COTE * COTE:.1f} m², enveloppe {aire(envs[-1]):.1f} m²')
         if apercus:
             c = (rgba[..., :3] / 255.0) ** 2; a = al[..., None]
             for nom, (wg, wd, wf, wb) in {'gauche': (0.9, 0, 0.3, 0), 'face': (0.3, 0.3, 0.9, 0), 'contre': (0.35, 0, 0, 0.9)}.items():
@@ -197,7 +184,7 @@ def main():
                 rgb = np.clip(rgb * 1.5, 0, 1) ** (1 / 2.2); fond = np.array([0.55, 0.71, 0.9])
                 im = Image.fromarray(((rgb * a + fond * (1 - a)) * 255).astype(np.uint8)).resize((S * 2, S * 2), Image.LANCZOS); dr = ImageDraw.Draw(im)
                 if nom == 'face':
-                    for poly, coul in ((cont[-1], (255, 60, 60)), (envs[-1], (255, 255, 0))):
+                    for poly, coul in ((envs[-1], (255, 255, 0)),):
                         dr.polygon([((x - X0) / COTE * S * 2, (Y0 + COTE - y) / COTE * S * 2) for x, y in poly], outline=coul)
                 im.save(os.path.join(apercus, f'arbre{v}-{nom}.png'))
     buf = io.BytesIO(); Image.fromarray(atlas, 'RGBA').save(buf, 'WEBP', quality=84, method=6, exact=True); webp = buf.getvalue()
@@ -208,9 +195,7 @@ def main():
         f.write('// Généré par tools/arbres/cartes.py (T141) — ne pas éditer. Images des arbres lointains : quatre marronniers faits par\n')
         f.write('// notre code, cuits pour le soleil de `soleil.ts` (R : soleil à gauche, V : à droite, B : ciel, A : découpe).\n')
         f.write(f'export const CADRE = {{ x0: {X0}, y0: {Y0}, cote: {COTE}, cy: {CY} }} as const;\n')
-        f.write('/** Contour feuillu de chaque arbre (essai B), x puis y en mètres, dans le sens trigonométrique. */\n')
-        f.write('export const CONTOURS: readonly (readonly number[])[] = [\n' + ''.join('  ' + plat(c) + ',\n' for c in cont) + '];\n')
-        f.write('/** Enveloppe à 12 côtés de chaque découpe (essai A). */\n')
+        f.write('/** Enveloppe de chaque découpe : 24 sommets autour du centre (x puis y en mètres, sens trigonométrique). */\n')
         f.write('export const ENVELOPPES: readonly (readonly number[])[] = [\n' + ''.join('  ' + plat(c) + ',\n' for c in envs) + '];\n')
         f.write("export const ATLAS = 'data:image/webp;base64," + base64.b64encode(webp).decode() + "';\n")
     print(f'atlas {2 * S} × {2 * S}, WebP {len(webp)} octets, fichier {os.path.getsize(cible)} octets')

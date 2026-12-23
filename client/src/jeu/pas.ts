@@ -9,12 +9,11 @@ import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { annoncerGrimpe, escalader, grimpeurs, majEntour } from './escalade';
-import { aiTakeable, restoreAi, retireAi, stepTraffic } from '@shared/traffic';
+import { aiTakeable, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
 import { knockPed, stepPeds } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
 import { free, lunging, tickActor } from '@shared/actor';
 import { aloft, BAL_REACH_Z, driftFlight, flying, holding, nearBalloon, pedWantsBalloon, startFlight, stepBalloons } from '@shared/balloon';
-import { laneLength, LANES } from '@shared/world';
 import { stepClosures } from '@shared/world';
 import { nearCrowd } from '@shared/concert';
 import { ACT_TAKE } from '../people';
@@ -24,7 +23,7 @@ import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
 import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
 import { carFree, driving, knockPropBy, mode, myState } from './voiture';
-import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
+import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, sepVolBas, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
 import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, tonneau, vrille } from './explosions';
@@ -59,9 +58,8 @@ export function step(): void {
     // Voiture prise (partie) ou remplaçante revenue, d'après le serveur
     if (net.aiS[i] < 0) { if (ai[i].gone === 0) retireAi(ai, i, Infinity); continue; }
     if (ai[i].gone > 0) { restoreAi(ai, i, net.aiS[i], net.aiG?.[i] ?? ai[i].gen + 1); continue; }
-    // En ligne, la circulation suit celle du serveur (correction douce de l'abscisse sur la voie)
-    const L = laneLength(LANES[ai[i].lane]); let d = (net.aiS[i] - ai[i].s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
-    ai[i].s += Math.abs(d) > 30 ? d : d * 0.06;
+    // En ligne, la circulation suit celle du serveur
+    followAi(ai[i], net.aiS[i]);
   }
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
   stepEpaves();
@@ -69,8 +67,8 @@ export function step(): void {
   for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
     honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - Math.hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
   }
-  avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2 });
-  for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1 });
+  avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2, gisant: mode === 'foot' && (meBody.down > 0 || aloft(meBody.fly)) });
+  for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1, gisant: r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z) });
   majEntour(mode === 'foot');
   stepNpcs();
   stepBalloons(balloons, DT);
@@ -202,6 +200,7 @@ const pied: Pied = {
   vol() {                                                                         // au ballon (T25) : dérive au joystick, puis redescente seule
     const st = readStick(), k = holding(meBody.fly) ? 1 : 0, fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     driftFlight(meBody.fly, walker, (fx * st.y + fy * st.x) * k, (fy * st.y - fx * st.x) * k, DT);
+    if (!aloft(meBody.fly)) sepVolBas();
     // Encore près du sol (départ, arrivée) : une voiture de la circulation peut percuter, on lâche alors le ballon
     if (!aloft(meBody.fly)) pied.percute();
   },

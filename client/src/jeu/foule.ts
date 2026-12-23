@@ -4,13 +4,14 @@ import { makeWalker, WALKER_R } from '@shared/walker';
 import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
 import { M_IDLE, makeMind } from '@shared/npc';
 import { flying } from '@shared/balloon';
-import { pushFromProps, STATICS } from '@shared/world';
+import { boxU, boxV, pushFromProps, STATICS, turnX, turnY } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { stepAmbient } from '@shared/ambiance';
+import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
 import { thud } from '../audio';
-import { ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, pedSt, concertView, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world, specShown, ambShown } from './monde';
+import { ai, cars, crowd, DT, meBody, minds, PARK, PED_AMB, PED_N, pedGo, peds, people, pedSt, concertView, promo, PROMO_N, promoCalm, refreshPedOn, shown, SLOT_PED, specPos, TEST, walker, world, specShown, ambShown } from './monde';
 import { driving, mode } from './voiture';
 import { pedAct } from './coups';
 import { nowMs, setShake, shake } from './etat';
@@ -29,6 +30,8 @@ export function promote(i: number): number {
   Object.assign(minds[p], makeMind(9001 + i * 31)); pedAct[p] = -1;
   promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
   concertView.look(SLOT_PED + p, i);
+  // B197 : il sort de la foule au même endroit de sa foulée que le corps qu'il quitte (place de détail ou corps de foule)
+  people.entree(SLOT_PED + p, concertView.pas(i));
   refreshPedOn(); return p;
 }
 export function promoteFor(si: number): void { if (si >= 0) promote(si); }
@@ -61,8 +64,9 @@ function specCollide(pt: { x: number; y: number }): void {
   const conc = nearBox(pt.x, pt.y, 2);   // hors du concert (foule d'ambiance, T39) : tout le décor et tout le mobilier
   for (const q of conc ? specStatics : STATICS) {
     if (q.kind === 'circle') { const dx = pt.x - q.x, dy = pt.y - q.y, d = Math.hypot(dx, dy), r = q.r + SPEC_R; if (d < r && d > 1e-6) { pt.x = q.x + dx / d * r; pt.y = q.y + dy / d * r; } continue; }
-    const ex = q.hw + SPEC_R - Math.abs(pt.x - q.x), ey = q.hh + SPEC_R - Math.abs(pt.y - q.y); if (ex <= 0 || ey <= 0) continue;
-    if (ex < ey) pt.x += Math.sign(pt.x - q.x || 1) * ex; else pt.y += Math.sign(pt.y - q.y || 1) * ey;
+    const u = boxU(q, pt.x, pt.y), w = boxV(q, pt.x, pt.y), ex = q.hw + SPEC_R - Math.abs(u), ey = q.hh + SPEC_R - Math.abs(w); if (ex <= 0 || ey <= 0) continue;
+    const du = ex < ey ? Math.sign(u || 1) * ex : 0, dv = ex < ey ? 0 : Math.sign(w || 1) * ey;
+    pt.x += turnX(q, du, dv); pt.y += turnY(q, du, dv);
   }
   specW.x = pt.x; specW.y = pt.y; pushFromProps(conc ? specProps : world.props, specW, SPEC_R); pt.x = specW.x; pt.y = specW.y;
 }
@@ -75,6 +79,17 @@ export function someoneNear(x: number, y: number, r: number, vite = false): bool
   for (const q of remotes) if ((vite || q.m !== 1) && Math.hypot(q.x - x, q.y - y) < (vite ? r + fleeBonus(Math.hypot(q.vx ?? 0, q.vy ?? 0)) : r)) return true;
   if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && Math.hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
   return false;
+}
+// Bagarres que la foule remarque (B43) : quiconque titube ou est au sol, promeneur, spectateur sorti, moi ; un autre joueur au sol
+const bag: { x: number; y: number }[] = [];
+const secoue = (q: { stag: number; down: number; tk: number }) => q.stag > 0 || q.down > 0 || q.tk > 0;
+function bagarres(): { x: number; y: number }[] {
+  bag.length = 0;
+  const voit = (x: number, y: number) => { if (nearCrowd(crowd, x, y, VU_BAGARRE)) bag.push({ x, y }); };
+  for (let i = 0; i < PED_N; i++) if (shown(i) && secoue(peds[i])) voit(pedSt[i].x, pedSt[i].y);
+  if (mode === 'foot' && secoue(meBody)) voit(walker.x, walker.y);
+  for (const r of remotes) if (r.m !== 1 && r.tilt > 0.3) voit(r.x, r.y);
+  return bag;
 }
 export function stepConcert(): void {
   pushList.length = 0;
@@ -95,6 +110,7 @@ export function stepConcert(): void {
   }
   stepAmbient(crowd, DT, pushList);   // les marcheurs voient les mêmes corps que ceux qui les poussent
   stepCrowd(crowd, pushList, DT, specCollide);
+  stepHumeur(crowd, pushList, bagarres(), DT);
   for (let i = 0; i < crowd.n; i++) { specPos[i].x = specX(crowd, i); specPos[i].y = specY(crowd, i); }
 }
 // Horloge de la musique et des boucles de danse : l'heure du téléphone (les téléphones voient la même chose au même moment) ;

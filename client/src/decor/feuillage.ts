@@ -26,11 +26,21 @@ export const FRANGE = [70, 90] as const;
 export const RANG_FRANGE = 7;
 /** Hauteur du dessous de la couronne dans le repère de l'arbre ; sommet ; profil (hauteur, rayon) du coussin. */
 export const BAS = 4.5;
-/** T141 (essai `?arbres=a|b`, `arbres-loin.ts`) : la carte qui remplace une couronne lointaine pousse depuis le centre de la
- *  couronne entre `pousse` (m du joueur), cachée dans le cœur plein ; puis le cœur et ses touffes se rétractent vers ce centre
- *  entre `retrait`. Vu de haut (pente du regard : hauteur de la caméra au-dessus du centre, sur la distance), l'ordre inverse :
- *  le cœur revient (`penteCoeur`), puis la carte, à plat, s'efface (`penteCarte`). `centre` : hauteur du centre (m, repère de l'arbre). */
-export const CARTE_LOIN = { pousse: [50, 57], retrait: [57, 68], penteCoeur: [0.14, 0.24], penteCarte: [0.24, 0.34], centre: 7.6 } as const;
+/** T141 — les images des arbres lointains (`arbres-loin.ts`). La carte qui remplace une couronne lointaine pousse depuis le
+ *  centre de la couronne entre `pousse` (m du joueur), cachée dans le cœur plein ; puis le cœur et ses touffes se rétractent
+ *  vers ce centre entre `retrait`. Vu de haut (pente du regard : hauteur de la caméra au-dessus du centre, sur la distance),
+ *  l'ordre inverse : le cœur revient (`penteCoeur`), puis la carte, à plat, s'efface (`penteCarte`). `centre` : hauteur du
+ *  centre (m, repère de l'arbre). `clair` : les images sont plus claires que les couronnes pleines (ton choisi par le
+ *  propriétaire sur les planches du 23 déc.) ; à partir de `clair` m du joueur les couronnes pleines et leurs franges
+ *  rejoignent cette clarté, atteinte quand la carte a fini de pousser : en deçà, les arbres gardent leur ton. */
+export const CARTE_LOIN = { pousse: [50, 57], retrait: [57, 68], penteCoeur: [0.14, 0.24], penteCarte: [0.24, 0.34], centre: 7.6, clair: 38 } as const;
+/** Les distances ci-dessus pour les shaders (pousse, puis retrait). */
+export const CARTE_U = { value: new THREE.Vector4(CARTE_LOIN.pousse[0], CARTE_LOIN.pousse[1], CARTE_LOIN.retrait[0], CARTE_LOIN.retrait[1]) };
+/** Gain de clarté des couronnes pleines au passage de relais (linéaire, ajouté à 1). Mesuré : cœurs pleins tenus au loin contre
+ *  images, même vue ; il faudrait 0,53 à contre-jour, 0,65 soleil dans le dos, 0,70 soleil de côté (`decor.md`) : une seule
+ *  valeur laisse moins de 3,5 % d'écart de luminance à l'écran. Zéro la nuit, où les deux se valent déjà. */
+const GAIN_JOUR = 0.6;
+const GAIN_LOIN = { value: GAIN_JOUR };
 /** Balancement des couronnes et du bois qui les porte (les deux matériaux doivent bouger ensemble). Étape 3 : la tuile de
  *  feuilles est fine et contrastée, chaque centimètre de mouvement change des pixels. Houle 0,42 → 0,36, rythme × 0,85,
  *  frémissement 0,07 → 0,045, glissement de la tuile 0,02 → 0,005 (c'était la première cause du scintillement : 10 texels
@@ -233,7 +243,11 @@ export function eclairerFeuillage(soleil: THREE.Color, ciel: THREE.Color, sol: T
   ([['soleil', soleil], ['ciel', ciel], ['sol', sol]] as const).forEach(([k, c]) => { const q: readonly number[] = nuit ? NUIT_ARBRES[k] : [1, 1, 1]; LUM[k].value.set(JOUR_LUM[k][0] * c.r * q[0], JOUR_LUM[k][1] * c.g * q[1], JOUR_LUM[k][2] * c.b * q[2]); });
   const l: readonly number[] = nuit ? NUIT_ARBRES.lampes : [0, 0, 0], b: readonly number[] = nuit ? NUIT_ARBRES.bois : [1, 1, 1];
   LUM.lampes.value.set(l[0], l[1], l[2]); boisArbres?.color.setRGB(b[0], b[1], b[2]);
+  GAIN_LOIN.value = nuit ? 0 : GAIN_JOUR;
 }
+
+/** B171 : « ?feuilles=0 » cache les cartes de feuilles à alpha testé (près et franges), pour chronométrer leur coût sur un iPhone. */
+export const sansFeuilles = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('feuilles') === '0';
 
 /** Matériaux du feuillage : l'opaque (cœur et touffes) et celui des cartes de feuilles, tous deux éclairés par sommet (le soleil
  *  ne bouge pas : soleil et ciel de `ciel.ts` recalculés dans le vertex shader, puis un fragment réduit à texture × couleur).
@@ -274,12 +288,20 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	float hy = clamp( ( position.y - ${f(BAS)} ) / ${f(HAUT - BAS)}, 0.0, 1.0 );`;
   const pose = (m: THREE.MeshBasicMaterial, cle: string, corps: string, fin = '') => {
     m.onBeforeCompile = sh => {
-      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; attribute vec4 aB;' + lumFn)
+      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uCarte = CARTE_U; sh.uniforms.uGainLoin = GAIN_LOIN;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform vec4 uCarte; uniform float uGainLoin; attribute vec4 aB;' + lumFn)
         .replace('#include <project_vertex>', tete + corps + `
+	#ifdef T141_CARTES
+	  // T141 : vers l'image qui remplace la couronne au loin. Clarté rejointe avec la distance ; le cœur et ses touffes rentrent
+	  // dans la carte, sauf vus de haut (pente du regard), où ils restent
+	  vColor.rgb *= 1.0 + smoothstep( ${f(CARTE_LOIN.clair)}, uCarte.y, hdj ) * uGainLoin;
+	  ${cle === 't80-opaque' ? `vec3 hc = ( hm * vec4( 0.0, ${f(CARTE_LOIN.centre)}, 0.0, 1.0 ) ).xyz;
+	  hw = mix( hw, hc, smoothstep( uCarte.z, uCarte.w, hdj ) * ( 1.0 - smoothstep( ${f(CARTE_LOIN.penteCoeur[0])}, ${f(CARTE_LOIN.penteCoeur[1])}, ( cameraPosition.y - hc.y ) / max( distance( cameraPosition.xz, hc.xz ), 1.0 ) ) ) );` : ''}
+	#endif
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.045, 0.1, VENT_ARBRES.vite, 0.005) + fin);
     };
+    if (!sansFeuilles()) m.defines = { ...m.defines, T141_CARTES: '' };
     m.customProgramCacheKey = () => cle; m.userData.eclaire = true; return m;
   };
   const opaque = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true }), 't80-opaque', `
@@ -295,12 +317,7 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	  ht = clamp( aB.z, 0.0, 1.0 ) * ( 0.05 + 0.9 * hb * hb );
 	} else vColor.rgb *= mix( aB.w, 1.0, hf );
 	float hi = 1.0 - max( dot( hn, hv ), 0.0 );
-	vColor.rgb *= hLum( hn, hy, hb, hi * hi, hl ) + ht * uLS * vec3( 1.34, 1.50, 1.01 );
-	#ifdef T141_CARTES
-	  vec3 hc = ( hm * vec4( 0.0, ${f(CARTE_LOIN.centre)}, 0.0, 1.0 ) ).xyz;
-	  float he = ( cameraPosition.y - hc.y ) / max( distance( cameraPosition.xz, hc.xz ), 1.0 );
-	  hw = mix( hw, hc, smoothstep( ${f(CARTE_LOIN.retrait[0])}, ${f(CARTE_LOIN.retrait[1])}, hdj ) * ( 1.0 - smoothstep( ${f(CARTE_LOIN.penteCoeur[0])}, ${f(CARTE_LOIN.penteCoeur[1])}, he ) ) );
-	#endif`);
+	vColor.rgb *= hLum( hn, hy, hb, hi * hi, hl ) + ht * uLS * vec3( 1.34, 1.50, 1.01 );`);
   const carte = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true }), 't80-cartes', `
 	vec3 hp = aB.w < 0.0 ? vec3( 0.0, position.y, 0.0 ) : position;
 	#ifdef USE_MAP

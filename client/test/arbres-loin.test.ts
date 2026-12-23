@@ -1,16 +1,11 @@
-// T141 (essai) — arbres lointains en images : l'adresse choisit l'essai, les listes changent là où rien ne se voit, la carte
-// et le cœur plein ne manquent jamais ensemble, la géométrie tient dans son budget et dans son image.
+// T141 — arbres lointains en images : les listes changent là où rien ne se voit, la carte et le cœur plein ne manquent
+// jamais ensemble, la clarté des couronnes pleines rejoint celle des images avant le relais, la géométrie tient dans son image.
 import { describe, expect, it } from 'vitest';
-import { eventail, fondus, LISTES, listes, modeArbres, type Listes } from '../src/decor/arbres-loin';
-import { ATLAS, CADRE, CONTOURS, ENVELOPPES } from '../src/decor/arbres-loin-data';
-import { CARTE_LOIN, piedFeuillage } from '../src/decor/feuillage';
+import { eventail, fondus, LISTES, listes, type Listes } from '../src/decor/arbres-loin';
+import { ATLAS, CADRE, ENVELOPPES } from '../src/decor/arbres-loin-data';
+import { CARTE_LOIN, CARTE_U, FONDU, piedFeuillage } from '../src/decor/feuillage';
 
 describe('arbres lointains en images (T141)', () => {
-  it('sans paramètre, ou avec une valeur inconnue, les arbres d\'aujourd\'hui', () => {
-    expect(modeArbres('')).toBe(null); expect(modeArbres('?arbres=')).toBe(null); expect(modeArbres('?arbres=c')).toBe(null); expect(modeArbres('?hd=0')).toBe(null);
-    expect(modeArbres('?arbres=a')).toBe('a'); expect(modeArbres('?hd=0&arbres=b')).toBe('b');
-  });
-
   it('un aller-retour de 20 cm autour d\'un seuil ne change aucune liste', () => {
     for (const seuil of [LISTES.carte, LISTES.coeur]) for (const depart of [seuil - 9, seuil + 9]) {
       let e: Listes = listes(depart, { carte: false, coeur: true }, false); const vus = new Set<string>();
@@ -60,21 +55,27 @@ describe('arbres lointains en images (T141)', () => {
     expect(listes(200, { carte: true, coeur: false }, true)).toEqual({ carte: true, coeur: true });
   });
 
-  it('géométrie : 64 triangles opaques (B), 12 à alpha testé (A), chaque contour dans son image et dans son enveloppe', () => {
-    const tri = (g: ReturnType<typeof eventail>) => g.index!.count / 3;
-    expect(tri(eventail(CONTOURS))).toBe(64); expect(tri(eventail(ENVELOPPES))).toBe(12); expect(CONTOURS.length).toBe(4); expect(ENVELOPPES.length).toBe(4);
-    CONTOURS.forEach((c, v) => {
-      const env = ENVELOPPES[v]; let avant = -Infinity, tour = 0;
+  it('la clarté des couronnes pleines rejoint celle des images après le fondu des feuilles proches et avant le relais', () => {
+    // en deçà du fondu des cartes de feuilles (34 m), un arbre garde son ton ; quand le cœur commence à rentrer, il a celui de l'image
+    expect(CARTE_LOIN.clair).toBeGreaterThanOrEqual(FONDU[1]); expect(CARTE_LOIN.pousse[1]).toBeLessThanOrEqual(CARTE_LOIN.retrait[0]);
+    expect(CARTE_U.value.toArray()).toEqual([...CARTE_LOIN.pousse, ...CARTE_LOIN.retrait]);
+  });
+
+  it('géométrie : 24 triangles par arbre, chaque enveloppe dans son image, en éventail autour du centre', () => {
+    const g = eventail(ENVELOPPES); expect(g.index!.count / 3).toBe(24); expect(ENVELOPPES.length).toBe(4);
+    ENVELOPPES.forEach((c, v) => {
+      let avant = -Infinity, tour = 0, aire = 0;
       for (let k = 0; k < c.length; k += 2) {
-        const x = c[k], y = c[k + 1];
-        expect(x).toBeGreaterThan(CADRE.x0 + 0.1); expect(x).toBeLessThan(CADRE.x0 + CADRE.cote - 0.1); expect(y).toBeGreaterThan(CADRE.y0); expect(y).toBeLessThan(CADRE.y0 + CADRE.cote - 0.1);
-        // en éventail autour du centre : l'angle ne fait que croître (un seul tour), sinon des triangles se recouvrent
+        const x = c[k], y = c[k + 1], x1 = c[(k + 2) % c.length], y1 = c[(k + 3) % c.length];
+        // hors de son image, un sommet lirait l'arbre voisin de l'atlas
+        expect(x, `arbre ${v}, sommet ${k / 2}`).toBeGreaterThan(CADRE.x0); expect(x).toBeLessThan(CADRE.x0 + CADRE.cote); expect(y).toBeGreaterThan(CADRE.y0); expect(y).toBeLessThan(CADRE.y0 + CADRE.cote);
+        // l'angle ne fait que croître, un seul tour : sinon des triangles de l'éventail se recouvrent (fragments tramés payés deux fois)
         let a = Math.atan2(y - CADRE.cy, x); while (a < avant - 1e-9) { a += 2 * Math.PI; } tour += avant === -Infinity ? 0 : a - avant; avant = a;
-        // dans l'enveloppe convexe à 12 côtés (sens trigonométrique) : la carte de l'essai A contient toute la découpe
-        for (let j = 0; j < env.length; j += 2) { const x0 = env[j], y0 = env[j + 1], x1 = env[(j + 2) % env.length], y1 = env[(j + 3) % env.length];
-          expect((x1 - x0) * (y - y0) - (y1 - y0) * (x - x0), `arbre ${v}, sommet ${k / 2}`).toBeGreaterThan(-0.05); }
+        aire += (x * (y1 - CADRE.cy) - x1 * (y - CADRE.cy)) / 2;
       }
       expect(tour).toBeLessThan(2 * Math.PI);
+      // serrée sur la découpe : moins que le polygone convexe à 12 côtés qu'elle remplace (55,5 m² pour le plus petit arbre, 62,1 pour le plus grand)
+      expect(aire, `arbre ${v}`).toBeGreaterThan(40); expect(aire).toBeLessThan(58);
     });
   });
 

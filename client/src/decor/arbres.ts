@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
 import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
 import { arbresLoin } from './arbres-loin';
-import { cartes, couronne, FRANGE, franges, JOUEUR, RANG_FRANGE, matFeuillage, piedFeuillage, VENT_ARBRES } from './feuillage';
+import { cartes, couronne, FRANGE, franges, JOUEUR, RANG_FRANGE, matFeuillage, piedFeuillage, VENT_ARBRES, sansFeuilles } from './feuillage';
 import { EDGE_LAMPS, groundAt, SCENERY_LAMPS, WORLD } from '@shared/world';
 import { buildJardins } from '../sol-vie';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -57,8 +57,8 @@ export function arbres(d: Decor): void {
     const tons = TREES.map(t => { const u = Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1, e = Math.abs(Math.sin(t.x * 4.123 + t.y * 9.871) * 9631.77) % 1;
       const cl = (0.83 + 0.38 * u) * (0.92 + 0.16 * Math.sin(t.x * 0.061 + 1.7) * Math.sin(t.y * 0.047 + 0.6)), g = e < 0.09 ? [0.74, 0.86, 1.02] : e > 0.92 ? [1.2, 1.1, 0.74] : [1, 1, 1];
       return [t.tint[0] * cl * g[0], t.tint[1] * cl * g[1], t.tint[2] * cl * g[2]] as const; });
-    // T141 (essai `?arbres=a|b`) : au loin, une image d'arbre à la place du cœur et des touffes ; `null` sans le paramètre
-    const cl = arbresLoin(scene, opaque, loin[0], N), ton = new THREE.Color();
+    // T141 : au loin, une image d'arbre à la place du cœur et des touffes (`arbres-loin.ts`) ; `null` sous `?feuilles=0`
+    const cl = arbresLoin(scene, loin[0], N), ton = new THREE.Color();
     const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N);
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4 && !cl?.perime()) return; at.x = px; at.y = py; let n = 0, k = 0, kc = 0, nf = 0; cl?.debut();
       trees.forEach((m, i) => { const t = TREES[i], dd = Math.hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
@@ -71,7 +71,8 @@ export function arbres(d: Decor): void {
       frange.count = nf; frange.instanceMatrix.needsUpdate = true; frange.instanceColor!.needsUpdate = true;
       for (const w of pres) w.count = n; loin[0].count = k; loin[1].count = kc; cl?.fin();
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };
-    f(0, 0); lods.push(f); }
+    f(0, 0); lods.push(f);
+    if (sansFeuilles()) pres[2].visible = frange.visible = false; }
   d.maj.push((t, px, py) => { VENT.value = t; JOUEUR.value.set(px, -py); });
   // T46 : pelouses, massifs et allée derrière la grille ouest (deux moitiés, gravier du détail, ombre des arbres), construits avec
   // les figures, avant le préchauffage qui les dessine (T34)

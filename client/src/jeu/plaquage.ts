@@ -9,7 +9,7 @@ import { A_HUG, A_KICK, A_PUNCH, A_TAKE, mindFired, onTaken } from '@shared/npc'
 import { befriend, friendOf, unfriend } from '@shared/friend';
 import { aloft, flying } from '@shared/balloon';
 import { EV_TAKEN } from '@shared/emote';
-import { STATICS, WORLD } from '@shared/world';
+import { staticGap, STATICS, WORLD } from '@shared/world';
 import { VENDOR } from '@shared/crepes';
 import { npcCanTake } from '@shared/cibles';
 import { ACT_TAKE, ACT_TAKEN, ACT_DUO_A, ACT_DUO_B, type Pose } from '../people';
@@ -65,7 +65,7 @@ function duoBegin(from: number, to: number, a: DuoAnchor, t0 = nowMs): Duo {
 // Fin de la prise pour un corps simulé ici : l'auteur reprend la main debout ; la cible, lâchée, est allongée et se relève (TAKE_RISE), puis immunisée (TAKE_IMMUNE)
 function duoFreeTarget(d: Duo): void {
   d.freed = true; if (!isLocalKey(d.to)) return;
-  const b = bodyOf(d.to); b.duo = 0; b.down = 0.001; b.tk = 1; b.tilt = Math.PI / 2; b.spin = d.h + Math.PI; b.st.h = b.spin; b.z = 0; b.vz = 0; b.st.vx = b.st.vy = 0;
+  const b = bodyOf(d.to); b.duo = 0; b.down = 0.001; b.tk = 1; b.tilt = Math.PI / 2; b.av = 0; b.spin = d.h + Math.PI; b.st.h = b.spin; b.z = 0; b.vz = 0; b.st.vx = b.st.vy = 0;
 }
 function duoStop(d: Duo): void {
   const k = duos.indexOf(d); if (k >= 0) duos.splice(k, 1);
@@ -158,7 +158,7 @@ function duoCamFree(x0: number, y0: number, x1: number, y1: number): boolean {
 // Jeu (m) entre un point et le décor plein le plus proche : décor fixe, mobilier debout, voitures, bord de la carte
 function solidClear(x: number, y: number): number {
   let m = Math.min(WORLD.halfW - Math.abs(x), WORLD.halfH - Math.abs(y));
-  for (const sh of STATICS) m = Math.min(m, sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) - sh.r : Math.hypot(Math.max(0, Math.abs(x - sh.x) - sh.hw), Math.max(0, Math.abs(y - sh.y) - sh.hh)));
+  for (const sh of STATICS) m = Math.min(m, staticGap(sh, x, y));
   for (const q of world.props) if (!q.down) m = Math.min(m, Math.hypot(x - q.x, y - q.y) - q.r);
   for (const c of allCarStates) { const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [ecartV(c), 0, -ecartV(c)]) m = Math.min(m, Math.hypot(x - c.x - ch * o, y - c.y - sh * o) - rayonV(c)); }
   return m;
