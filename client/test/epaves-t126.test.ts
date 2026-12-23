@@ -16,7 +16,7 @@ const G = [buildModel(0), buildModel(1)];
 type Niveau = 'mid' | 'far' | 'coque';
 /** Les sommets que le shader du niveau d'un seul tenant replie pour l'état `e` (même calcul que `cabosse`, partie « loin »). */
 const replies = (g: THREE.BufferGeometry, e: number) => { const P = g.attributes.position, K = g.attributes.aPiece, o: number[] = [];
-  for (let i = 0; i < P.count; i++) if (K.getX(i) > PIECE_ROUE - 0.5 && Math.abs((K.getX(i) - PIECE_ROUE) * 2 + (P.getZ(i) <= 0 ? 1 : 0) + 1 - Math.floor(e * 0.5)) < 0.5) o.push(i);
+  for (let i = 0; i < P.count; i++) if (K.getX(i) > PIECE_ROUE - 0.5 && Math.abs((K.getX(i) - PIECE_ROUE) * 2 + (P.getZ(i) <= 0 ? 1 : 0) + 1 - Math.floor(e % 16 * 0.5)) < 0.5) o.push(i);
   return o; };
 
 describe('T126 : épaves', () => {
@@ -42,7 +42,7 @@ describe('T126 : épaves', () => {
         // une épave qui a ses quatre roues, une voiture intacte : rien n'est replié
         expect(replies(g, etatEpave(2, -1)).length).toBe(0); expect(replies(g, etatEpave(0, -1)).length).toBe(0); }
       // les maillages du niveau proche n'ont aucune roue cuite
-      for (const g of [G[model].paint, G[model].glass, G[model].trim, G[model].lamps]) { const K = g.attributes.aPiece; for (let i = 0; i < K.count; i++) expect(K.getX(i)).toBeLessThan(PIECE_ROUE - 0.5); } }
+      for (const g of [G[model].paint, G[model].glass, G[model].trim, G[model].lamps]) { const K = g.attributes.aPiece; for (let i = 0; i < K.count; i++) expect(Math.abs(K.getX(i) - PIECE_ROUE - 0.5)).toBeGreaterThan(1); } }
   });
 
   it('flotte : l\'état d\'épave atteint chaque niveau, la roue perdue devient un moyeu posé au sol, le coin de la caisse descend dessus', () => {
@@ -118,7 +118,7 @@ describe('T126 : épaves', () => {
     const tole = source(mat('t38-peinture'), std); expect(tole.fragmentShader).toContain('uniform float uFeu;'); expect(tole.fragmentShader).toContain('totalEmissiveRadiance += vec3( 1.0, 0.3, 0.05 )'); expect(tole.uniforms.uFeu).toBeDefined();
     // niveau lointain des voitures : roue repliée et rougeoiement ; monoplace et moto (foyers ailleurs) : pas de rougeoiement
     const loin = source(tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!.material as THREE.Material, std);
-    expect(loin.vertexShader).toContain('floor( aBosse2.w * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );'); expect(loin.fragmentShader).toContain('uniform float uFeu;');
+    expect(loin.vertexShader).toContain('floor( mod( aBosse2.w, 16.0 ) * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );'); expect(loin.fragmentShader).toContain('uniform float uFeu;');
     // revue : l'état des vitres ne se lit que sur les vitrages (pièces 2 à 4), jamais sur les roues cuites (5, 6), qui prenaient celui de la lunette
     expect(loin.vertexShader).toContain('else if ( aPiece.x > 1.5 && aPiece.x < 4.5 ) { float bv ='); expect(loin.vertexShader).not.toMatch(/if \( aPiece\.x > 1\.5 \) \{ float bv/);
     expect(source(mat('f1-loin'), std).vertexShader).toContain('else if ( aPiece.x > 1.5 && aPiece.x < 4.5 ) { float bv =');

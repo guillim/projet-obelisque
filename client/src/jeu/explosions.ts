@@ -79,7 +79,13 @@ export const enVrille = (i: number) => vrilles.has(i);
 // Dégâts et épaves : trois chocs, ou un seul à très haute vitesse. Hors ligne je compte moi-même ; en ligne, le serveur fait foi.
 const degats: Degats = new Map();
 export const horsService = (i: number) => estHS(degats, i);
-export function prendDegats(de: number, vers: number): void { suitDegats(degats, de, vers); montre.set(vers, montre.get(de) ?? 0); montre.delete(de); parties.delete(de); parties.delete(vers); fleet.degats(de, 0); }
+// T128 : ce que la règle du conducteur visible lit d'une voiture (cars-conducteur.ts, `auVolant`) : son compte de chocs, et si elle a
+// reçu un coup de batte depuis qu'elle est neuve (le mien, ou celui d'un autre joueur annoncé par le relais)
+const battues = new Set<number>();
+export const chocsDe = (i: number) => degats.get(i)?.n ?? 0;
+export const battue = (i: number) => battues.has(i);
+export function marqueBatte(i: number): void { battues.add(i); }
+export function prendDegats(de: number, vers: number): void { suitDegats(degats, de, vers); montre.set(vers, montre.get(de) ?? 0); montre.delete(de); parties.delete(de); parties.delete(vers); battues.delete(de); battues.delete(vers); fleet.degats(de, 0); }
 
 // Ce qui casse (shared/dommages.ts), quelle qu'en soit la cause et quel que soit le téléphone qui l'a vu : on compare ce qui est cassé à
 // ce qui a déjà été montré, et chaque élément nouveau joue son effet une seule fois, à sa place sur la voiture.
@@ -160,6 +166,7 @@ function bouge(i: number, v: number, lx: number, ly: number, genre: number): voi
 /** Un coup de batte porte sur la voiture i, au point (x, y) de sa carrosserie (son repère) : compté ici, le serveur fait le même calcul. */
 export function coupDeBatte(i: number, x: number, y: number): void {
   const p = pos(i); if (!p || horsService(i)) return;
+  battues.add(i);
   const avant = degats.get(i)?.m ?? 0, hs = batte(degats, i, x, y, nowMs / 1000), c = Math.cos(p.h), s = Math.sin(p.h), flanc = Math.abs(y) > 0.9, lx = flanc ? 0 : Math.sign(x), ly = flanc ? Math.sign(y) : 0;
   const fx = i === MOTO_SLOT ? x * 0.45 : x, fy = i === MOTO_SLOT ? y * 0.3 : y;   // la moto est plus petite que la carrosserie des règles
   const wx = p.x + fx * c - fy * s, wy = p.y + fx * s + fy * c, nx = lx * c - ly * s, ny = lx * s + ly * c;
@@ -185,7 +192,7 @@ export const derive = (i: number, vf: number) => (degats.get(i) && brideDe === i
 const parties = new Map<number, number>();
 function neuve(i: number): void {
   if (estHS(degats, i)) { const p = pos(i); if (p) for (let n = 0; n < 6; n++) boomFx.smoke(p.x, p.y, nowMs); }
-  degats.delete(i); boomFx.oublie(i); touchees.delete(i); vrilles.delete(i); eclatees.delete(i); montre.delete(i); obstFin.delete(i); parties.delete(i); fleet.boum(i, null, 0); fleet.degats(i, 0);
+  degats.delete(i); boomFx.oublie(i); touchees.delete(i); vrilles.delete(i); eclatees.delete(i); montre.delete(i); obstFin.delete(i); parties.delete(i); battues.delete(i); fleet.boum(i, null, 0); fleet.degats(i, 0);
   if (brideDe === i) brideDe = -1;
 }
 net.onDegats = (l, tout) => {

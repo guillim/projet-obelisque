@@ -3,12 +3,16 @@
 // d'une voiture réelle. Longueur 4,9 m, pour tenir dans les deux cercles de collision communs à toutes les voitures.
 import { Buf, bakeWheels, CAR_MODELS, PAINT, TAIL, wheelGeo, type ModelGeo, type Out, type Spec, type V3 } from './cars';
 import { barre, ring4, ring8, skin, tour } from './cars-hd';
+import { conducteur, type Poste } from './cars-conducteur';
 
 const CARBONE = 0x141518, ROUGE = 0xd3202e, JAUNE = 0xf7c21a, SOMBRE = 0x08080a;
 const Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1];
 // section [x, hauteur du centre, demi-largeur, demi-hauteur, coin, z du centre]
 type Sect = [number, number, number, number, number, number?];
 const anneaux = (l: Sect[]) => l.map(([x, y, a, b, c, z = 0]) => ring8([x, y, z], Z, Y, a, b, c));
+
+/** Poste de pilotage (T128) : assis très bas et couché, le casque sous la couronne de l'arceau, devant l'appuie-tête. */
+export const POSTE_F1: Poste = { assise: [0.09, 0.33, 0], incl: 0.66, volant: [0.27, 0.62, 0], rayon: 0.11, pente: 0, casque: true, tronc: 0.36 };
 
 /** Tout sauf les roues. lv : 2 proche, 1 intermédiaire, 0 lointain (sans bras de suspension ni petits accessoires). */
 function caisse(o: Out, lv: number): void {
@@ -57,6 +61,8 @@ function caisse(o: Out, lv: number): void {
   for (const [x, zi, yb, yh] of [[1.5, 0.17, 0.3, 0.45], [-1.45, 0.14, 0.24, 0.42]]) for (const d of [-0.22, 0.2]) {
     barre(T, [x + d, yb, zi], [x, yb - 0.03, 0.7], 0.016, 0.008, CARBONE, Y, true); barre(T, [x + d, yh, zi], [x, yh + 0.02, 0.7], 0.014, 0.008, CARBONE, Y, true);
   }
+  // T128 : le pilote (casque, épaules, bras au volant), au niveau proche seulement ; replié tant que personne ne conduit
+  if (lv === 2) conducteur(T, POSTE_F1);
   // petit saute-vent au bord du poste de pilotage
   o.glass.quad([0.62, 0.655, -0.17], [0.62, 0.655, 0.17], [0.53, 0.73, 0.15], [0.53, 0.73, -0.15], [1, 0.8, 0], [1, 0.8, 0], [1, 0.8, 0], [1, 0.8, 0], 0x66707c, false, 0.6);
 }
