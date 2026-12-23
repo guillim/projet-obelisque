@@ -130,8 +130,8 @@ function atlas(): THREE.CanvasTexture {
 const UV = { sign: [0, 0, 512, 128], menu: [0, 128, 256, 384], shadow: [264, 136, 376, 248], steam: [392, 136, 504, 248], crepe: [262, 262, 378, 378], paper: [390, 262, 506, 378], glass: [386, 386, 510, 510], paint: [0, 386, 384, 510] } as const;
 const u = (px: number) => px / 512, v = (py: number) => 1 - py / 512;
 
-/** phones (T43) : étape du selfie de chaque promeneur (0 : pas de téléphone en main) ; les téléphones passent par le même maillage que les crêpes (aucun appel de dessin de plus). */
-export interface CrepeView { update(t: number, cam: THREE.Camera, q: Crepes, people: People, shown: number, slotPed: number, slotMe: number, phones?: ArrayLike<number>): void }
+/** mains (T129) : emplacements de rendu de qui tient le téléphone d'un selfie d'émoticône (joueur, autre joueur). phones (T43) : étape du selfie de chaque promeneur (0 : pas de téléphone en main) ; les téléphones passent par le même maillage que les crêpes (aucun appel de dessin de plus). */
+export interface CrepeView { update(t: number, cam: THREE.Camera, q: Crepes, people: People, shown: number, slotPed: number, slotMe: number, phones?: ArrayLike<number>, mains?: readonly number[]): void }
 
 export function buildCrepes(scene: THREE.Scene): CrepeView {
   const g0 = groundAt(T.x, T.y), body = new THREE.Mesh(truckGeo(), vcMetal);
@@ -201,9 +201,10 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
     }
   };
   return {
-    update(t, cam, q, people, shown, slotPed, slotMe, phones) {
-      nv = fixed;
-      for (let i = 0, k = 0; phones && i < shown && k < MAX_PHONES; i++) if (phones[i] && people.hand(slotPed + i, H, EYE)) { box(H, EYE, i); k++; }
+    update(t, cam, q, people, shown, slotPed, slotMe, phones, mains) {
+      nv = fixed; let k = 0;
+      for (let i = 0; mains && i < mains.length && k < MAX_PHONES; i++) if (people.hand(mains[i], H, EYE)) { box(H, EYE, mains[i]); k++; }
+      for (let i = 0; phones && i < shown && k < MAX_PHONES; i++) if (phones[i] && people.hand(slotPed + i, H, EYE)) { box(H, EYE, i); k++; }
       let n = 0;
       // la crêpe que le vendeur tend (T125) est dans sa main jusqu'à l'instant où le client la prend
       const tend = serviceTendu(q) === 1 ? VENDOR : -1;

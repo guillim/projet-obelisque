@@ -77,7 +77,7 @@ export async function hud({ p, check, vues = true, tag = 'apres' }) {
   check('le bouton émoticônes ouvre la roue', await p.evaluate(() => document.getElementById('emowheel').classList.contains('open')));
   const wheel = await p.evaluate(() => [...document.querySelectorAll('#emowheel button')].map(x => { const r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return { id: x.id, ok: !!e && x.contains(e) && r.left >= 47 && r.right <= innerWidth - 47 && r.top >= 0 && r.bottom <= innerHeight - 21 }; }));
-  check('roue : chaque émoji reçoit le toucher, hors encoche', wheel.length === 9 && wheel.every(x => x.ok), wheel.filter(x => !x.ok).map(x => x.id).join(','));
+  check('roue : chaque émoji reçoit le toucher, hors encoche', wheel.length === 10 && wheel.every(x => x.ok), wheel.filter(x => !x.ok).map(x => x.id).join(','));
   if (vues) await p.screenshot({ path: `../qa/hud-${tag}-emotes.jpg`, type: 'jpeg', quality: 80 });
   await p.touchscreen.tap(420, 330);
   check('toucher hors de la roue la ferme', await p.evaluate(() => !document.getElementById('emowheel').classList.contains('open')));

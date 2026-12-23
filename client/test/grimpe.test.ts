@@ -242,6 +242,7 @@ function longue(graine: number, escalade: boolean) {
 //    simulations lancées avant elle dans le processus : `flane` tire dans un compteur de module (`seedCounter`,
 //    shared/comportements/groupe.ts, B324). Lancée seule (`-t "graine 2"`), elle donne '4b7362dd', avec ou sans la classe
 //    des paquets, et ce test échoue ; remis à 1 entre deux lancers, le compteur redonne la même trace (vérifié le 23 déc.).
+// (relevées exprès le 23 déc. pour T129 : le promeneur 24 vit sur la moitié ouest du trottoir sud, et le côté du fleuve est un lieu à regarder)
 const TRACES = ['3ecf5690', '5bd0b0d4', 'aaa533bd'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
