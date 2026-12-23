@@ -1,5 +1,6 @@
 // Rapport à copier-coller (T60) : ce que l'iPhone a mesuré, en quelques ko de texte. Cinq touchers rapides sur le compteur de pièces
 // en jeu, ou sur le titre de l'écran d'accueil. Rien n'est envoyé nulle part : le texte s'affiche et se copie.
+// Le même panneau lance le banc de mesure guidé (banc.ts).
 import type * as THREE from 'three';
 import { hdEtat } from '../hd';
 import { prochesEtat } from '../people';
@@ -12,12 +13,17 @@ const GARDE_S = 30, TOUCHERS = 5, TOUCHERS_MS = 2500;
 export interface Depart { calib: { finesse: number; ms: number; force: boolean; essais: [number, number][] } | null; chauffe: Chauffe | null; ombre: boolean }
 let depart: () => Depart = () => ({ calib: null, chauffe: null, ombre: true });
 export function brancherRapport(f: () => Depart): void { depart = f; }
+// Banc de mesure guidé (banc.ts, couche au-dessus) et les figures de sa dernière course
+interface Banc { image(now: number): void; lancer(): string | null; enCours(): boolean }
+let banc: Banc | null = null, figuresBanc = '';
+export function brancherBanc(b: Banc): void { banc = b; }
 const s1 = (ms: number) => (ms / 1000).toFixed(1) + ' s';
 
 // cadence des 30 dernières secondes de jeu : [instant, intervalle] de chaque image
 const images: [number, number][] = [];
 let prec = 0;
 export function noterImage(now: number, enJeu: boolean): void {
+  banc?.image(now);
   // rapport ouvert : ses images ne sont pas celles du jeu
   if (rapportOuvert()) { prec = 0; return; }
   if (enJeu && prec && !document.hidden) images.push([now, now - prec]);
@@ -76,6 +82,7 @@ export function rapport(): string {
     navigator.userAgent,
     `écran ${screen.width}x${screen.height}, fenêtre ${innerWidth}x${innerHeight}, dpr ${devicePixelRatio}, finesse max ${PR_MAX}, ASTC ${renderer.extensions.has('WEBGL_compressed_texture_astc') ? 'oui' : 'non'}`,
     `finesse maintenant x${pixelRatio.toFixed(3)} (${renderer.domElement.width}x${renderer.domElement.height})`,
+    ...(figuresBanc ? [figuresBanc] : []),
     c ? `calibrage : x${c.finesse} en ${c.ms} ms${c.force ? ' (départ forcé après 10 s)' : ''} ; essais (finesse:i/s) ${c.essais.map(e => e.join(':')).join(' ')}` : 'calibrage : aucun (départ sans attendre)',
     `changements :\n  ${changements.join('\n  ') || 'aucun'}`,
     `cadence : ${cadence()}`,
@@ -98,7 +105,9 @@ function copier(bouton: HTMLButtonElement): void {
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(texte.value).then(() => fait(true), vieux);
   else vieux();
 }
-function ouvrir(): void {
+/** Ouvre le rapport ; `figures` : celles d'une course du banc qui vient de finir. */
+export function ouvrirRapport(figures?: string): void {
+  if (figures !== undefined) figuresBanc = figures;
   if (!panneau) {
     panneau = document.createElement('div'); panneau.id = 'rapport';
     panneau.style.cssText = 'position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;padding:calc(8px + var(--st)) calc(12px + var(--sr)) calc(8px + var(--sb)) calc(12px + var(--sl));background:var(--stone);touch-action:auto';
@@ -110,11 +119,14 @@ function ouvrir(): void {
       b.style.cssText = 'min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:700 15px inherit;touch-action:manipulation';
       b.addEventListener('click', () => f(b)); rang.appendChild(b); return b;
     };
-    bouton('COPIER LE RAPPORT', copier); bouton('FERMER', () => { panneau!.style.display = 'none'; });
+    const fermer = () => { panneau!.style.display = 'none'; };
+    bouton('COPIER LE RAPPORT', copier); bouton('FERMER', fermer);
+    bouton('LANCER LE BANC', b => { const non = banc?.lancer(); if (non) b.textContent = non; else fermer(); });
     panneau.append(texte, rang); document.body.appendChild(panneau);
   }
   texte.value = rapport(); panneau.style.display = 'flex';
-  (panneau.querySelector('button') as HTMLButtonElement).textContent = 'COPIER LE RAPPORT';
+  const boutons = panneau.querySelectorAll('button'), copie = boutons[0], lance = boutons[2];
+  copie.textContent = 'COPIER LE RAPPORT'; lance.textContent = 'LANCER LE BANC';
 }
 // Cinq touchers rapides : un pouce qui marche glisse ou reste posé, il ne tape pas cinq fois. Écouté au document : le compteur est
 // sous la zone du joystick et ne prend pas les touchers (aucune mise en page changée).
@@ -123,10 +135,12 @@ function touchers(cibles: HTMLElement[]): void {
   const dedans = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
   document.addEventListener('pointerdown', ev => { x = ev.clientX; y = ev.clientY; t0 = ev.timeStamp; }, true);
   document.addEventListener('pointerup', ev => {
+    // pendant le banc, les touchers vont au banc
+    if (banc?.enCours()) return;
     // un glissé ou un appui qui dure n'est pas un toucher
     if (ev.timeStamp - t0 > 400 || Math.hypot(ev.clientX - x, ev.clientY - y) > 12 || !cibles.some(dedans)) { instants = []; return; }
     const t = performance.now(); instants = [...instants.filter(i => t - i < TOUCHERS_MS), t];
-    if (instants.length >= TOUCHERS) { instants = []; ouvrir(); }
+    if (instants.length >= TOUCHERS) { instants = []; ouvrirRapport(); }
   }, true);
 }
 // le titre de l'écran d'accueil (avant la partie), le compteur de pièces (en jeu : l'écran d'accueil caché n'a plus de boîte)
