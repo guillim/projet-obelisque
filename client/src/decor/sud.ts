@@ -36,6 +36,15 @@ function riverNormals(): THREE.CanvasTexture {
 function skyDome(sky: THREE.Texture, city: [number, number, number]): THREE.CanvasTexture {
   const it = domeParLignes(sky, city, TEINTE_T36, 0.11); let r = it.next(); while (!r.done) r = it.next(); return r.value;
 }
+const VILLE: [number, number, number] = [143, 163, 184];
+let domeJour: THREE.CanvasTexture | null = null;
+/** Le dôme du jour recalculé sur une autre toile de ciel (le ciel photo, `ciel-photo.ts`), par morceaux, dans la même texture :
+ *  la nuit du passage, qui garde cette texture pour le retour de jour, n'a rien à savoir. */
+export function* refaireDomeJour(toile: HTMLCanvasElement): Generator<void, void> {
+  if (!domeJour) return;
+  const t = yield* domeParLignes({ image: toile } as THREE.Texture, VILLE, TEINTE_T36, 0.11);
+  domeJour.image = t.image; domeJour.needsUpdate = true;
+}
 /** Le dôme, calculé par paquets de lignes (un `yield` toutes les 32) : la nuit du passage (T64b) le construit en jeu, sans la
  *  teinte ni le relevé du jour (son ciel n'a pas de bande pâle : 4,5° suffisent). */
 export function* domeParLignes(sky: THREE.Texture, city: [number, number, number], teinte: readonly number[] = [1, 1, 1], leve = 0.05): Generator<void, THREE.CanvasTexture> {
@@ -59,7 +68,7 @@ export function* domeParLignes(sky: THREE.Texture, city: [number, number, number
 function riverMaterial(sky: THREE.Texture, sun: THREE.Vector3, bank: number, far: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     name: 't38-seine', fog: true,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tN: { value: riverNormals() }, tDome: { value: skyDome(sky, [143, 163, 184]) }, uT: { value: 0 }, uSun: { value: sun.clone() },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tN: { value: riverNormals() }, tDome: { value: (domeJour = skyDome(sky, VILLE)) }, uT: { value: 0 }, uSun: { value: sun.clone() },
       uBank: { value: new THREE.Vector2(bank, far) }, uTop: { value: new THREE.Vector2(1.1 - SEINE_Y, -SEINE_Y) },   // hauteur du parapet de la place et du quai opposé au-dessus de l'eau
       uDeep: { value: new THREE.Color(0x0b6d7c) }, uShallow: { value: new THREE.Color(0x2aa5a4) }, uQuay: { value: new THREE.Color(0xc9b68e) } },   // uQuay : pierre du quai de la place (au soleil) ; le mur d'en face, à l'ombre, en garde 55 %
     vertexShader: `uniform float uT; varying vec3 vToCam; varying vec4 vUv; varying float vZ;

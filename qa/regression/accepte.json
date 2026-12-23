@@ -46,5 +46,31 @@
    "fontaine-paves V 4.93",
    "fontaine-paves luminance 5.37"
   ]
+ },
+ {
+  "base": "38233fe3a337d8e0cdeed8e259a83767bbd04daaaf8a832684c13cb022c779d3",
+  "page": "8d057a5a537c961839b30c868800d19117455444a29e1a032d4a894d4ff9745a",
+  "reference": "e5b60b140af07c23280c0d4fbe39985f93dab657 (e5b60b1)",
+  "raison": "T80 étape 3 : ciel photo du paquet (nuages), bande pâle de l'horizon resserrée, couronnes des arbres rééclairées ; sol et façades noirs sur l'image d'écart, vue oblique à moins d'un niveau",
+  "date": "2026-12-23",
+  "ecarts": [
+   "depart R 10.83",
+   "depart V 6.67",
+   "depart B -1.91",
+   "depart luminance 6.94",
+   "ile-oeil R 8.00",
+   "ile-oeil V 3.49",
+   "ile-oeil B -4.59",
+   "ile-oeil luminance 3.87",
+   "marine R 5.66",
+   "marine V 3.51",
+   "marine luminance 3.71",
+   "fontaine-paves R 4.88",
+   "fontaine-paves V 3.76",
+   "fontaine-paves luminance 3.66",
+   "jardins R -2.54",
+   "jardins V -3.98",
+   "jardins luminance -3.43"
+  ]
  }
 ]

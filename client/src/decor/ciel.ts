@@ -4,6 +4,7 @@ import { OMBRE_CENTRE, SH } from '../soleil';
 import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
 import type { Decor } from './contexte';
+import { cielPhotoInit } from './ciel-photo';
 
 // Brume claire, presque neutre, à peine bleutée, d'un après-midi d'été (T80 : plus pâle et plus chaude que le #b2d0f0 de T36 ;
 // restée du côté bleu du gris pour que les rangs lointains bleuissent encore avec la distance, `test/lointain.mjs`) ; c'est aussi la
@@ -32,7 +33,7 @@ function fbmTuile(S: number, seed: number): (x: number, y: number) => number {
 
 function skyTexture(): THREE.CanvasTexture {
   // Ciel d'un après-midi d'été presque dégagé (T80 étape 2 : les cumulus peints, lus comme du papier déchiré, sont retirés).
-  // Fond : bleu profond à peine sarcelle au zénith, large bande pâle et chaude au-dessus de l'horizon (dernière ligne = HAZE),
+  // Fond : bleu profond à peine sarcelle au zénith, bande pâle et chaude sur l'horizon (dernière ligne = HAZE),
   // plus chaude du côté du soleil. Par-dessus, peu de chose : quelques voiles hauts, fins et étirés (un bruit fractal lu très
   // allongé dans le sens du vent, sur une nappe vue en perspective au-dessus d'une terre courbe : filaments serrés et aplatis
   // au loin), et un banc bas et flou posé sur l'horizon lointain. Calculé à 1024 × 256 puis agrandi : la toile (2048 × 512)
@@ -42,7 +43,8 @@ function skyTexture(): THREE.CanvasTexture {
     const gp = pt.getContext('2d')!, F = fbmTuile(512, 5), img = gp.createImageData(w, h), px = img.data;
     const azS = 0.064 * 2 * Math.PI, eS = Math.atan(1 / SH.k);
     // [hauteur (0 = horizon, 1 = zénith), r, v, b] : la première ligne est HAZE
-    const fond = [[0, 0xd6, 0xdb, 0xdc], [0.03, 221, 223, 216], [0.09, 190, 210, 224], [0.18, 142, 182, 216], [0.32, 98, 152, 202], [0.55, 66, 124, 184], [1, 44, 100, 164]];
+    // (étape 3 : la bande pâle montait jusqu'à 16° et couvrait tout le ciel visible à la caméra du jeu ; elle tient en 4°)
+    const fond = [[0, 0xd6, 0xdb, 0xdc], [0.015, 208, 216, 220], [0.045, 170, 198, 222], [0.1, 134, 176, 214], [0.2, 104, 156, 204], [0.32, 84, 140, 194], [0.55, 62, 120, 180], [1, 44, 100, 164]];
     const lisse = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     for (let y = 0; y < h; y++) {
       const ef = 1 - (y + 0.5) / h, e = ef * Math.PI / 2, se = Math.sin(e), d = (Math.sqrt(1600 * se * se + 81) - 40 * se) * Math.cos(e);
@@ -65,14 +67,22 @@ function skyTexture(): THREE.CanvasTexture {
     }
     gp.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(pt, 0, 0, W, H); pt.width = pt.height = 0;
     g.fillStyle = '#d6dbdc'; g.fillRect(0, H - 1, W, 1);
-    // Soleil : disque net et halo chaud serré, là où sont les ombres (mesures en demi-pixels de la toile)
-    const su = 0.064 * w, sv = h * (1 - eS / (Math.PI / 2)); g.scale(2, 2);
-    for (const dx of [0, w]) {
-      const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 150);
-      glow.addColorStop(0, 'rgba(255,253,244,1)'); glow.addColorStop(0.06, 'rgba(255,251,236,1)'); glow.addColorStop(0.1, 'rgba(255,244,214,0.6)'); glow.addColorStop(0.4, 'rgba(255,240,210,0.14)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
-      g.fillStyle = glow; g.fillRect(0, 0, w, h);
-    }
+    soleilSurToile(g, W, H);
   });
+}
+
+/** Soleil du jeu sur une toile de ciel (hémisphère du haut) : disque net et halo chaud serré, là où sont les ombres. Commun au
+ *  ciel peint et au ciel photo (`ciel-photo.ts`). */
+export function soleilSurToile(g: CanvasRenderingContext2D, W: number, H: number): void {
+  const w = W / 2, h = H / 2, su = 0.064 * w, sv = h * (1 - Math.atan(1 / SH.k) / (Math.PI / 2));
+  // mesures en demi-pixels de la toile
+  g.save(); g.scale(2, 2);
+  for (const dx of [0, w]) {
+    const glow = g.createRadialGradient(su + dx, sv, 0, su + dx, sv, 150);
+    glow.addColorStop(0, 'rgba(255,253,244,1)'); glow.addColorStop(0.06, 'rgba(255,251,236,1)'); glow.addColorStop(0.1, 'rgba(255,244,214,0.6)'); glow.addColorStop(0.4, 'rgba(255,240,210,0.14)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
+    g.fillStyle = glow; g.fillRect(su + dx - 150, sv - 150, 300, 300);
+  }
+  g.restore();
 }
 
 // Carte d'environnement (revue D-4, D-5 ; été en T36) : le ciel seul rendait l'or et le bronze plats. On y ajoute ce qu'un métal
@@ -133,6 +143,7 @@ export function ciel(d: Decor): void {
   sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   d.skyTex = skyTex; d.env = env; d.sun = sun; d.sunDir = sunDir;
+  cielPhotoInit(scene, renderer, voute);
   const off = new THREE.Vector3();
   d.maj.push((_t, px, py) => {
     // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller

@@ -8,6 +8,7 @@ import { surfaceAt } from '@shared/world';
 import { cleanName } from '@shared/names';
 import { CLOSURE_BOXES } from '@shared/world';
 import { HD_N, hdCouper, hdDemarrer, hdEtat, hdTick, hdU } from '../hd';
+import { cielPhotoEtat, cielPhotoTick, poserCielPhoto } from '../decor/ciel-photo';
 import { PEDX } from '@shared/but';
 import { SPEC_N } from '@shared/concert';
 import { AMB_N } from '@shared/ambiance';
@@ -43,6 +44,8 @@ if (TEST || BOUCLE) {
     started: () => started,
     perfEtat: () => ({ plafond: monte().plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }),
     hd: { n: HD_N, etat: hdEtat, couper: hdCouper, U: hdU, tick: hdTick, sansGarde: (on: boolean) => { setHdSansGarde(on); } },
+    // T80 : le ciel photo posé depuis un test sur une page ouverte en fichier (JPEG en base64 ; sans `secondes`, envoi par bandes et fondu par `tick`)
+    ciel: { poser: (b64: string, instantane = true) => poserCielPhoto(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]), instantane), etat: cielPhotoEtat, tick: cielPhotoTick },
     pret: () => pret,
     chauffe: () => chauffe,
     garde: (on: boolean) => { setGardeOn(on); },

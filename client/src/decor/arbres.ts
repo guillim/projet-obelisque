@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OSM_REF, OSM_TREES } from '@shared/map-data';
 import { treeWood, tuftTexture, VENT, ventFeuillage } from '../saison';
-import { cartes, couronne, JOUEUR, matFeuillage, piedFeuillage } from './feuillage';
+import { cartes, couronne, JOUEUR, matFeuillage, piedFeuillage, VENT_ARBRES } from './feuillage';
 import { groundAt, WORLD } from '@shared/world';
 import { buildJardins } from '../sol-vie';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -35,7 +35,7 @@ export function arbres(d: Decor): void {
     const feuil = TREES.map(t => new THREE.Matrix4().compose(new THREE.Vector3(t.x, piedFeuillage(t.sc), -t.y), q(t), new THREE.Vector3(t.sx, t.sc, t.sz)));
     const N = trees.length, bc = new THREE.Color(), boisMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { opaque, carte } = matFeuillage();
     // T49 — le vent : couronnes et charpentières qui les portent ; sous 4,6 m le tronc ne bouge pas. Une seule horloge pour la place.
-    ventFeuillage(boisMat, 't49-bois', 4.6, 8, 0.42, 0);
+    ventFeuillage(boisMat, 't49-bois', 4.6, 8, VENT_ARBRES.houle, 0, 0, VENT_ARBRES.vite);
     const mk = (g: THREE.BufferGeometry, m: THREE.Material, nom: string, ordre = 0) => { const w = new THREE.InstancedMesh(g, m, N);
       // T34 : couleur par instance créée d'emblée (sinon le premier arbre proche crée un tampon et change de programme en plein jeu)
       w.setColorAt(0, bc); w.frustumCulled = false; w.name = nom; w.renderOrder = ordre; scene.add(w); return w; };
@@ -45,7 +45,7 @@ export function arbres(d: Decor): void {
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0, k = 0;
       trees.forEach((m, i) => { const t = TREES[i], dd = Math.hypot(t.x - px, t.y - py); if (dd < CROWN_NEAR - 2) proche[i] = 1; else if (dd > CROWN_NEAR + 2) proche[i] = 0;
         const [bois, ...feuilles] = proche[i] ? pres : loin, j = proche[i] ? n++ : k++;
-        bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); bc.setRGB(t.tint[0], t.tint[1], t.tint[2]);
+        bois.setMatrixAt(j, m); bois.setColorAt(j, bc.setScalar(t.bark)); const cl = 0.84 + 0.34 * (Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1); bc.setRGB(t.tint[0] * cl, t.tint[1] * cl, t.tint[2] * cl);
         for (const w of feuilles) { w.setMatrixAt(j, feuil[i]); w.setColorAt(j, bc); } });
       for (const w of pres) w.count = n; for (const w of loin) w.count = k;
       for (const w of [...pres, ...loin]) { w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; } };

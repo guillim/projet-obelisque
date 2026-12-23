@@ -184,8 +184,9 @@ export interface HdEtat {
   octetsGpu: number;        // mémoire graphique des textures envoyées
   textures: number;         // textures du paquet vivantes au GPU
   pireImageMs: number;      // plus longue image pendant le chargement (horloge réelle, entre deux appels de hdTick)
+  ciel: boolean;            // ciel photo reçu et confié à `ciel-photo.ts` (envoi par bandes puis fondu)
 }
-const etat: HdEtat = { etat: 'repos', raison: '', fichiers: [], debit: 0, poses: [], compileMs: [], octetsGpu: 0, textures: 0, pireImageMs: 0 };
+const etat: HdEtat = { etat: 'repos', raison: '', fichiers: [], debit: 0, poses: [], compileMs: [], octetsGpu: 0, textures: 0, pireImageMs: 0, ciel: false };
 export const hdEtat = (): HdEtat => etat;
 export const hdActif = (): boolean => etat.etat === 'actif' || etat.etat === 'charge';
 
@@ -306,6 +307,7 @@ async function charger(): Promise<void> {
       etat.etat = 'actif'; etat.poses.push(mat); cible[mat] = 1;
       if (c.instantane) hdTick(FONDU_S);
     }
+    await chargerCiel(premier);
   } catch (e) {
     for (const t of enCours) liberer(t);   // textures déjà envoyées d'un matériau incomplet
     enCours = []; envois.length = 0;
@@ -314,6 +316,26 @@ async function charger(): Promise<void> {
     // ce qui est déjà posé reste ; le reste garde les textures actuelles
     if (etat.poses.length) etat.raison = 'incomplet : ' + m; else ignorer(m === 'débit' ? 'débit trop faible' : annule?.signal.aborted ? 'délai dépassé' : 'réseau : ' + m);
   }
+}
+/** Le ciel photo se branche ici au chargement (`decor/ciel-photo.ts` ; ce fichier-ci reste sans import du décor, lu par vitest). */
+let ciel: { nom: string; poser: (b: Blob, instantane: boolean) => Promise<void>; tick: (force?: number) => void } | null = null;
+export function hdBrancherCiel(c: NonNullable<typeof ciel>): void { ciel = c; }
+/** Le ciel photo (T80) : dernier fichier du paquet, sous les mêmes règles (débit, délai, cache, coupure
+ *  par le garde-fou pendant la réception) ; s'il manque ou n'est pas l'image attendue, le ciel peint reste et le paquet est
+ *  noté incomplet. Une fois posé il reste, même si le garde-fou retire les photos des bâtiments : il ne coûte rien par image. */
+async function chargerCiel(jugeDebit: boolean): Promise<void> {
+  if (!ciel) return;
+  const url = new URL(`${base()}${ciel.nom}${B64 ? '.txt' : ''}`, document.baseURI).href;
+  let buf = await duCache(url); const cache = !!buf;
+  if (!buf) {
+    const garde = window.setTimeout(() => annule?.abort(), DELAI_MS);
+    try { buf = await telecharger(url, jugeDebit, annule!.signal); } finally { clearTimeout(garde); }
+    if (B64) buf = deBase64(buf);
+  }
+  if (etat.etat === 'ignore') return;
+  await ciel.poser(new Blob([buf], { type: 'image/jpeg' }), ctx!.instantane);
+  if (!cache) void auCache(url, buf);
+  etat.ciel = true;
 }
 function ignorer(raison: string): void { etat.etat = 'ignore'; etat.raison = raison; }
 
@@ -330,6 +352,7 @@ export function hdTick(force?: number): void {
   const now = performance.now(), dt = force ?? (dernierTick ? (now - dernierTick) / 1000 : 0); dernierTick = now;
   if (etat.etat === 'charge' && force === undefined) etat.pireImageMs = Math.max(etat.pireImageMs, Math.round(dt * 1000));
   pousser(force === undefined ? OCTETS_IMAGE : Infinity);
+  ciel?.tick(force);
   const k = dt / FONDU_S;
   if (hdU.hdMur.value < cible.pierre) hdU.hdMur.value = Math.min(cible.pierre, hdU.hdMur.value + k);
   if (hdU.hdMonu.value < cible.calcaire) hdU.hdMonu.value = Math.min(cible.calcaire, hdU.hdMonu.value + k);
