@@ -112,10 +112,14 @@ export interface Grimpe {
   calme: boolean;
   // T64d : le stick vient d'être relâché puis poussé au bord même ; seule une poussée neuve fait sauter d'au moins CHUTE_DURE
   frais: boolean;
+  // T147 : compte (s) auquel le geste partira, d'après l'essai à blanc de ce pas ; 0 : il serait refusé, ou trop tôt pour le
+  // montrer. faux : secondes sans élan qui restent après un faux départ ou un refus. Rien de la simulation ne les lit : seul
+  // l'élan dessiné
+  seuil: number; faux: number;
   // en train de ressortir d'un obstacle vers (sx, sy), après une interruption
   sortie: boolean; sx: number; sy: number;
 }
-export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, b: 0, px: 0, py: 0, pr: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, frais: false, sortie: false, sx: 0, sy: 0 });
+export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, b: 0, px: 0, py: 0, pr: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, frais: false, seuil: 0, faux: 0, sortie: false, sx: 0, sy: 0 });
 
 /** Une voiture qui peut se grimper (à l'arrêt), avec son modèle de carrosserie. */
 export interface VoitureHaute { st: CarState; model: number }
@@ -385,6 +389,40 @@ export function placeLibre(x: number, y: number, e: Entour): [number, number] {
   }
   return [x, y];
 }
+// T147 : le geste partirait-il d'ici ? Le même choix que stepEscalade fera à la fin du compte, joué à blanc dans `essai` à chaque
+// pas des PUSH_S dernières secondes du compte : rien de `g` ni du corps ne change. Sans cela les mains venaient devant puis
+// retombaient à chaque compte refusé (portière d'une voiture, clôture sans place derrière, bord d'un grand vide manche tenu).
+const FAUX = 1.5;           // s sans élan après un élan montré puis perdu sans geste (la réponse a changé en chemin) : jamais deux de suite
+const REFUS = 0.8;          // s sans élan après un geste refusé : plus que le compte le plus long (0,5 s), donc rien entre deux refus de suite
+const essai = makeGrimpe();
+let glisse: WalkerState | null = null;
+function partirait(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit: Devant | null, dx: number, dy: number, e: Entour): boolean {
+  essai.calme = g.calme; essai.frais = g.frais;
+  const ok = hit ? tenter(essai, s, z, fs, hit, dx, dy, e) : descendre(essai, s, z, fs, dx, dy, e) || longer(essai, s, z, fs, dx, dy, e);
+  essai.mv = AUCUN;
+  return ok;
+}
+function annoncer(g: Grimpe, seuil: number, s: WalkerState, z: number, fs: readonly Forme[], hit: Devant | null, dx: number, dy: number, e: Entour): void {
+  g.seuil = 0;
+  if (g.faux > 0 || g.pousse <= seuil - PUSH_S + 1e-9 || !partirait(g, s, z, fs, hit, dx, dy, e)) return;
+  // un corps qui glisse de côté (le coin d'une voiture, une poussée en biais) sera ailleurs à la fin du compte : le geste doit
+  // partir de là aussi, sinon l'élan se montrait pour un geste refusé à l'arrivée
+  const av = s.vx * dx + s.vy * dy, r = Math.max(0, seuil - g.pousse), lx = (s.vx - av * dx) * r, ly = (s.vy - av * dy) * r;
+  if (lx * lx + ly * ly > 1e-4) {
+    glisse ??= { ...s };
+    glisse.x = s.x + lx; glisse.y = s.y + ly; glisse.h = s.h; glisse.vx = s.vx; glisse.vy = s.vy;
+    if (!partirait(g, glisse, z, fs, hit, dx, dy, e)) return;
+  }
+  g.seuil = seuil;
+}
+/** T147 : l'élan avant le geste, 0 à 1, pour la pose de tout corps (`Pose.elan`) : les PUSH_S dernières secondes du compte de la
+ *  poussée, et seulement tant que le geste partirait (`seuil`). Contre une voiture (PUSH_VOITURE) rien ne se voit avant 0,3 s. */
+export const elanGrimpe = (g: Grimpe): number =>
+  g.mv === AUCUN && g.seuil > 0 && g.pousse > 0 ? Math.max(0, Math.min(1, 1 - (g.seuil - g.pousse) / PUSH_S)) : 0;
+/** T147 : ce qui remet le compte de la poussée à zéro pour tout corps : à terre, titubant, plaqué, au ballon, en l'air, en plein
+ *  geste. Le joueur y passe par stepEscalade à chaque pas ; un promeneur dans ces états n'arrive pas jusqu'à la règle (stepPeds). */
+export const occupe = (p: Ped): boolean =>
+  p.down > 0 || p.stag > 0 || p.tk > 0 || p.duo !== 0 || p.fly.ph !== 0 || p.z > 0 || p.lock > 0 || p.lg.t < p.lg.dur;
 const zero = (g: Grimpe) => { g.mv = AUCUN; g.pousse = 0; g.t = 0; g.voit = -1; };
 /** Geste ou toit abandonné : le corps ressort de l'obstacle par petits pas (PAS_SORTIE), puis la hauteur restante devient sa chute. */
 export function lacher(g: Grimpe, p: Ped, e: Entour): void {
@@ -455,6 +493,15 @@ function avanceGeste(g: Grimpe, p: Ped, c: WalkerConfig, dt: number): void {
  * true : l'escalade conduit le corps (l'appelant ne le fait pas marcher).
  */
 export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig, e: Entour, gene: boolean, dt: number): boolean {
+  const montre = elanGrimpe(g), tenu = mx * mx + my * my > 0.36;
+  // manche relâché : la prochaine poussée est une intention neuve
+  g.faux = tenu ? Math.max(0, g.faux - dt) : 0;
+  const conduit = pasEscalade(g, p, mx, my, c, e, gene, dt);
+  // T147 : un élan montré puis perdu, manche tenu, sans que le geste parte : faux départ, les mains ne reviennent pas de sitôt
+  if (montre > 0 && g.mv === AUCUN && elanGrimpe(g) === 0 && tenu) g.faux = FAUX;
+  return conduit;
+}
+function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig, e: Entour, gene: boolean, dt: number): boolean {
   const s = p.st;
   // corps déplacé par autre chose (voiture quittée, téléportation) : on oublie tout
   if ((g.mv !== AUCUN || p.fly.alt > 0 || g.sortie) && p.fly.ph === 0 && (s.x - g.lx) ** 2 + (s.y - g.ly) ** 2 > 4) { p.fly.alt = 0; g.sortie = false; zero(g); }
@@ -483,10 +530,12 @@ export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: Walke
     const h = hit.f.top, voiture = hit.f.voit >= 0, franc = -(hit.nx * dx + hit.ny * dy) >= FRANC;
     // (les marches du cube, T64d : comptées dès l'approche elles aussi, sinon qui arrive de travers glisse le long de la face et la manque)
     if (hit.s > CONTACT && !colle && !hit.f.large && (voiture || h > H_MOYEN || (h > H_BAS && !franc))) { g.pousse = 0; return false; }
+    const seuil = voiture ? PUSH_VOITURE : PUSH_S;
     g.pousse += dt;
-    if (g.pousse < (voiture ? PUSH_VOITURE : PUSH_S) - 1e-9 || (hit.s > DEPART && !colle)) return false;
+    annoncer(g, seuil, s, 0, fs, hit, dx, dy, e);
+    if (g.pousse < seuil - 1e-9 || (hit.s > DEPART && !colle)) return false;
     g.voit = -1;
-    if (!tenter(g, s, 0, fs, hit, dx, dy, e)) { g.pousse = 0; return false; }
+    if (!tenter(g, s, 0, fs, hit, dx, dy, e)) { g.pousse = 0; g.faux = REFUS; return false; }
     p.lock = g.dur; return true;
   }
   // debout sur un obstacle : on marche, les rebords retiennent, tout ce qui dépasse arrête
@@ -517,9 +566,10 @@ export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: Walke
   if (!bord) g.frais = false;
   if (!bord && !(hit && hit.f.cl === 'dessus')) { g.pousse = 0; return true; }
   g.pousse += dt;
+  annoncer(g, PUSH_S, s, z, fs, hit, dx, dy, e);
   if (g.pousse < PUSH_S - 1e-9) return true;
   const ok = hit ? tenter(g, s, z, fs, hit, dx, dy, e) : descendre(g, s, z, fs, dx, dy, e) || longer(g, s, z, fs, dx, dy, e);
-  if (ok) p.lock = g.dur; else g.pousse = 0;
+  if (ok) p.lock = g.dur; else { g.pousse = 0; g.faux = REFUS; }
   return true;
 }
 

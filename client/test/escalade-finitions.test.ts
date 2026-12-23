@@ -5,10 +5,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { banc, type Banc } from './banc-pose';
 import { B, NB } from '../src/personnages/squelette';
-import { APPUI, AUCUN, DESCENDRE, GRIMPER, libreAuSol, makeGrimpe, PROFILS, PROP_TOP, PUSH_S, stepEscalade, tole, vueGrimpe, type Entour } from '../../shared/escalade';
-import { makeBody } from '../../shared/peds';
+import { APPUI, AUCUN, DESCENDRE, elanGrimpe, GRIMPER, libreAuSol, makeGrimpe, PROFILS, PROP_TOP, PUSH_S, PUSH_VOITURE, stepEscalade, tole, vueGrimpe, type Entour, type Grimpe } from '../../shared/escalade';
+import { makeBody, type Ped } from '../../shared/peds';
+import { CUBE, CUBE_DEMI, CUBE_H, poserCube } from '../../shared/cube';
+import { ACT_CROSS } from '../src/personnages/gestes';
+import type { Pose } from '../src/personnages/couche';
+import rendu from '../src/jeu/rendu.ts?raw';
 import { makeWalker, stepWalker, DEFAULT_WALKER, WALKER_R } from '../../shared/walker';
-import { BALUSTRADES, makeProps, PARKED, PARKED_OFF, pushFromProps, STONE_BLOCKS } from '../../shared/world';
+import { BALUSTRADES, halfX, halfY, makeProps, PARKED, PARKED_OFF, pushFromProps, STATICS, STONE_BLOCKS } from '../../shared/world';
 import { STAGE } from '../../shared/concert';
 
 const DT = 1 / 60, CAP = NB * 3;
@@ -26,6 +30,8 @@ type Temps = [number, number, number, boolean?];
 interface Cas { x: number; y: number; h: number; e: Entour; temps: Temps[] }
 interface Image {
   mv: number; t: number;
+  /** l'élan demandé à la pose (elanGrimpe) */
+  el: number;
   /** secondes depuis le début du premier geste (négatif avant), depuis la fin du dernier geste vu (−1 : aucun fini) */
   ts: number; fin: number; alt: number; x: number; y: number; v: number;
   main: number[][]; cheville: number[][]; pointe: number[][]; bassin: number[]; tete: number[];
@@ -54,13 +60,13 @@ function jouer({ P, J }: Banc, i: number, pf: number, cas: Cas, avec = true): Im
         const perche = g.mv === AUCUN ? p.fly.alt : 0, lift = p.z + p.fly.alt - perche, X = x0 + (p.st.x - x0) * al, Y = y0 + (p.st.y - y0) * al;
         P.probe(i); P.pose(i, { x: X, y: Y, h: p.st.h, phase: 0, speed: Math.hypot(p.st.vx, p.st.vy), sobre: true, lift, floor: perche, grimpe: avec && g.mv !== AUCUN ? vueGrimpe(vue, g, (1 - al) * DT) : undefined,
           // comme penteDe et elanDe de jeu/escalade.ts
-          pente: avec && perche > 0 && tole(X, Y, perche, cas.e, pt) ? pt : undefined, elan: avec && g.mv === AUCUN ? Math.min(1, g.pousse / PUSH_S) : 0 }, t);
+          pente: avec && perche > 0 && tole(X, Y, perche, cas.e, pt) ? pt : undefined, elan: avec ? elanGrimpe(g) : 0 }, t);
         const [ex, ey] = P.gabarit(i)!.ech, ch = Math.cos(J[CAP]), sh = Math.sin(J[CAP]);
         const monde = (b: number) => [X + (J[b * 3] * ch + J[b * 3 + 2] * sh) * ex, Y + (J[b * 3] * sh - J[b * 3 + 2] * ch) * ex, J[b * 3 + 1] * ey + lift + perche];
         const rel = [B.hand_l, B.hand_r, B.foot_l, B.foot_r].map(b => { const m = monde(b), o = monde(B.pelvis); return [m[0] - o[0], m[1] - o[1], m[2] - o[2]]; });
         const d = (q: number) => prec ? Math.hypot(rel[q][0] - prec[q][0], rel[q][1] - prec[q][1], rel[q][2] - prec[q][2]) : 0;
         const bassin = monde(B.pelvis), cou = monde(B.neck_01), cg = monde(B.foot_l), cd = monde(B.foot_r);
-        out.push({ mv: g.mv, t: g.t, v: Math.hypot(p.st.vx, p.st.vy), ts: t, fin: Number.isNaN(tf) ? -1 : t - tf, alt: p.fly.alt, x: X, y: Y, main: [monde(B.hand_l), monde(B.hand_r)], cheville: [cg, cd], pointe: [monde(B.ball_l), monde(B.ball_r)], bassin, tete: monde(B.head),
+        out.push({ mv: g.mv, t: g.t, el: elanGrimpe(g), v: Math.hypot(p.st.vx, p.st.vy), ts: t, fin: Number.isNaN(tf) ? -1 : t - tf, alt: p.fly.alt, x: X, y: Y, main: [monde(B.hand_l), monde(B.hand_r)], cheville: [cg, cd], pointe: [monde(B.ball_l), monde(B.ball_r)], bassin, tete: monde(B.head),
           sm: Math.max(d(0), d(1)), sp: Math.max(d(2), d(3)), buste: Math.acos(Math.min(1, (cou[2] - bassin[2]) / Math.hypot(cou[0] - bassin[0], cou[1] - bassin[1], cou[2] - bassin[2]))),
           ecart: Math.abs((cg[0] - cd[0]) * -sh + (cg[1] - cd[1]) * ch) });
         prec = rel;
@@ -174,7 +180,7 @@ describe('T147 — B246 : mains et pieds contre les vraies surfaces', () => {
       expect(Math.min(...ch), `profil ${pf} : cheville sous le plateau`).toBeGreaterThan(-0.02);
     }
   });
-  it('voitures : debout sur le capot en pente et sur le toit, chaque pied suit la tôle', () => {
+  it('voitures : debout sur le capot en pente, au milieu puis au bout de la place, chaque pied suit la tôle', () => {
     for (const [k, nom] of [[cit, 'citadine'], [cro, 'crossover']] as const) for (const pf of [0, 7]) {
       const v = PARKED[k], c = Math.cos(v.h), s = Math.sin(v.h), ref = debout(b, pf), u = PARKED_OFF;
       const cote = libreAuSol(v.x + c * u - s * 2.4, v.y + s * u + c * 2.4, vide()) ? 1 : -1;
@@ -213,8 +219,178 @@ describe('T147 — B246 : mains et pieds contre les vraies surfaces', () => {
       expect(Math.min(...po, ...ch), `profil ${pf}`).toBeGreaterThan(-0.02);
     }
   });
-  it('saut en bas (DESCENDRE) joué depuis la scène', () => {
-    const im = jouer(b, 0, 0, { x: STAGE.x - STAGE.hw - 2, y: STAGE.y, h: 0, e: vide(), temps: [[1, 0, 2.6, true], [-1, 0, 1.8]] });
-    expect(im.some(m => m.mv === DESCENDRE)).toBe(true);
+  it('saut en bas depuis la scène : l\'élan vient au bord, les bras s\'écartent pendant la chute', () => {
+    for (const pf of [0, 7]) {
+      const cas: Cas = { x: STAGE.x - STAGE.hw - 2, y: STAGE.y, h: 0, e: vide(), temps: [[1, 0, 2.6, true], [-1, 0, 1.8]] };
+      const im = jouer(b, 0, pf, cas), sans = jouer(b, 0, pf, cas, false);
+      // le saut part vers −x : l'écart des mains au bassin en travers du corps est le long de y ; même règle, mêmes images dans
+      // les deux passages, seul le second ne demande pas la pose (bras du clip, comme la couche d'avant T147)
+      const lat = (m: Image) => (Math.abs(m.main[0][1] - m.bassin[1]) + Math.abs(m.main[1][1] - m.bassin[1])) / 2;
+      const chute = im.map((m, k) => k).filter(k => im[k].mv === DESCENDRE && im[k].t > 0.4 && im[k].t < 0.95);
+      const moy = (v: Image[]) => chute.reduce((a, k) => a + lat(v[k]), 0) / chute.length;
+      const depart = im.findIndex(m => m.mv === DESCENDRE);
+      if (MESURE) { console.log('saut, profil', pf, 'images', chute.length, 'mains en travers', cm(moy(im)), 'sans la pose', cm(moy(sans)), 'élan avant', im[depart - 1]?.el.toFixed(2)); continue; }
+      expect(chute.length).toBeGreaterThan(8);
+      expect(moy(im), `profil ${pf} : bras écartés pendant la chute`).toBeGreaterThan(moy(sans) + 0.1);
+      expect(im[depart - 1].el, `profil ${pf} : élan avant le saut`).toBeGreaterThan(0.8);
+    }
+  });
+  // Toits dessinés au-dessus du sol de la voiture, rayons de la sonde du 23 déc. (PROGRESS T147) : crossover 1,58 à 1,62 m,
+  // citadine 1,43 à 1,47 m ; la règle les tient plats (1,59 et 1,44)
+  const TOIT = [[1.58, 1.62], [1.43, 1.47]];
+  it('voitures : debout au milieu du toit, chevilles et pointes à la hauteur du toit dessiné', () => {
+    for (const [k, nom] of [[cit, 'citadine'], [cro, 'crossover']] as const) for (const pf of [0, 7]) {
+      const v = PARKED[k], c = Math.cos(v.h), s = Math.sin(v.h), ref = debout(b, pf), [, , , a0, a1] = PROFILS[v.model][1], u = (a0 + a1) / 2;
+      const cote = libreAuSol(v.x + c * u - s * 2.4, v.y + s * u + c * 2.4, vide()) ? 1 : -1;
+      const im = jouer(b, 0, pf, { x: v.x + c * u - s * 2.4 * cote, y: v.y + s * u + c * 2.4 * cote, h: 0, e: vide(), temps: [[s * cote, -c * cote, 3.2, true], [0, 0, 1.8]] });
+      const la = im.filter(m => m.mv === AUCUN && m.fin > 0.8 && m.alt > 1.2);
+      const ecarts = la.flatMap(m => [...m.cheville.map(q => q[2] - ref.cheville), ...m.pointe.map(q => q[2] - ref.pointe)]);
+      if (MESURE) { console.log('toit', nom, pf, 'images', la.length, 'pieds', Math.min(...ecarts).toFixed(3), Math.max(...ecarts).toFixed(3)); continue; }
+      expect(la.length, `${nom} : debout sur le toit`).toBeGreaterThan(60);
+      expect(Math.min(...ecarts), `${nom}, profil ${pf} : pied dans le toit`).toBeGreaterThan(TOIT[v.model][0] - 0.025);
+      expect(Math.max(...ecarts), `${nom}, profil ${pf} : pied au-dessus du toit`).toBeLessThan(TOIT[v.model][1] + 0.025);
+    }
+  });
+});
+
+// --- Deuxième passe (revue du 23 déc.) : l'élan ne se montre que si le geste part, il ne bat jamais, il laisse les bras pris ---
+/** Manche tenu jusqu'au geste : à chaque pas l'élan montré et ce que montrait la première passe (le compte tel quel) ; `refus` :
+ *  les comptes retombés à zéro sans geste. */
+function tenir(p: Ped, g: Grimpe, e: Entour, mx: number, my: number, s: number) {
+  const elans: number[] = [], anciens: number[] = []; let refus = 0;
+  for (let k = 0; k < Math.round(s / DT); k++) {
+    const avant = g.pousse;
+    if (p.lock > 0) p.lock = Math.max(0, p.lock - DT);
+    if (!stepEscalade(g, p, mx, my, DEFAULT_WALKER, e, false, DT)) { stepWalker(p.st, mx, my, DEFAULT_WALKER, e.cars, DT); pushFromProps(e.props as never, p.st, WALKER_R); }
+    if (g.mv !== AUCUN) break;
+    if (avant > 0 && g.pousse === 0) refus++;
+    elans.push(elanGrimpe(g)); anciens.push(Math.min(1, g.pousse / PUSH_S));
+  }
+  return { elans, anciens, refus, mv: g.mv };
+}
+/** Battements : le nombre de fois où la suite retombe à zéro après avoir dépassé la moitié, sans que le geste soit parti. */
+const battements = (v: number[]) => { let n = 0, haut = false; for (const x of v) { if (x > 0.5) haut = true; else if (x === 0 && haut) { n++; haut = false; } } return n; };
+const croit = (v: number[]) => v.every((x, k) => k === 0 || x >= v[k - 1] - 1e-9);
+
+describe('T147, deuxième passe — l\'élan ne se montre que quand le geste part', () => {
+  it('au bord du sommet du cube, manche tenu vers le vide : aucun élan, alors que le compte repart sans cesse ; poussée neuve : élan puis saut', () => {
+    poserCube(true);
+    try {
+      const p = makeBody(makeWalker(CUBE.x + 0.6, CUBE.y - CUBE_DEMI - 1.5, Math.PI / 2)), g = makeGrimpe(), e = vide();
+      // l'escalier sud, puis le dessus jusqu'au bord nord, le manche tenu tout du long
+      for (let k = 0; k < 14 / DT; k++) { if (p.lock > 0) p.lock = Math.max(0, p.lock - DT); if (!stepEscalade(g, p, 0, 1, DEFAULT_WALKER, e, false, DT)) stepWalker(p.st, 0, 1, DEFAULT_WALKER, [], DT); }
+      expect(p.fly.alt).toBeCloseTo(CUBE_H, 6);
+      const r = tenir(p, g, e, 0, 1, 4);
+      if (MESURE) console.log('cube, bord nord : refus', r.refus, 'battements du compte', battements(r.anciens), 'élan max', Math.max(...r.elans));
+      expect(r.mv).toBe(AUCUN);
+      // la scène contient bien le défaut : le compte, montré tel quel, battait
+      expect(r.refus).toBeGreaterThanOrEqual(3);
+      expect(battements(r.anciens)).toBeGreaterThanOrEqual(3);
+      expect(Math.max(...r.elans)).toBe(0);
+      // manche relâché puis poussé au bord : l'élan monte sans retomber, puis le saut
+      stepEscalade(g, p, 0, 0, DEFAULT_WALKER, e, false, DT);
+      const n = tenir(p, g, e, 0, 1, 1);
+      expect(n.mv).toBe(DESCENDRE);
+      expect(n.elans[n.elans.length - 1]).toBeGreaterThan(0.8);
+      expect(croit(n.elans)).toBe(true);
+    } finally { poserCube(false); }
+  });
+  it('les deux voitures poussées de côté tout du long, droit et en biais : presque rien là où c\'est refusé (portière), jamais deux élans de suite, les montées annoncées sur la fin du compte', () => {
+    let pousses = 0, gestes = 0, annonces = 0, fauxDeparts = 0, portieres = 0, entrevus = 0, tot = 0;
+    for (const k of [cit, cro]) for (const ct of [1, -1]) for (const an of [0, 0.4, -0.4]) for (let u = -2.2; u <= 2.21; u += 0.1) {
+      const v = PARKED[k], c = Math.cos(v.h), s = Math.sin(v.h), x = v.x + c * u - s * 2 * ct, y = v.y + s * u + c * 2 * ct;
+      if (!libreAuSol(x, y, vide())) continue;
+      const mx = s * ct, my = -c * ct, r = tenir(makeBody(makeWalker(x, y, 0)), makeGrimpe(), vide(), mx * Math.cos(an) - my * Math.sin(an), mx * Math.sin(an) + my * Math.cos(an), 4.5);
+      const n = battements(r.elans), vu = r.elans.filter(e => e > 0).length, montees = r.elans.filter((e, q) => e > 0 && !(r.elans[q - 1] > 0)).length;
+      pousses++; fauxDeparts += n;
+      expect(n, `modèle ${v.model}, côté ${ct}, biais ${an}, u ${u.toFixed(1)} : deux élans de suite`).toBeLessThanOrEqual(1);
+      // refusé cinq fois de suite en 4,5 s : la portière et le pare-brise pris en biais, là où le compte, montré tel quel, battait
+      if (r.refus >= 5) { portieres++; expect(battements(r.anciens)).toBeGreaterThanOrEqual(5); if (vu) entrevus++; expect(montees, `modèle ${v.model}, côté ${ct}, biais ${an}, u ${u.toFixed(1)} : élans entrevus`).toBeLessThanOrEqual(1); expect(Math.max(...r.elans)).toBeLessThan(0.5); }
+      if (r.mv !== AUCUN) {
+        gestes++; if (r.elans[r.elans.length - 1] > 0.5) annonces++;
+        // contre une voiture le compte dure 0,5 s : les mains ne viennent que sur la fin
+        if (!n) { tot++; expect(r.anciens.length).toBeGreaterThanOrEqual(Math.round(PUSH_VOITURE / DT) - 2); expect(r.elans.slice(0, r.elans.length - Math.round(PUSH_VOITURE / DT)).every(e => e === 0) || r.refus > 0, 'aucun élan avant le dernier compte').toBe(true); }
+      }
+    }
+    if (MESURE) console.log('côtés de voiture : poussées', pousses, 'refusées cinq fois', portieres, 'dont un élan entrevu (moins de la moitié, une fois)', entrevus, 'gestes', gestes, 'annoncés', annonces, 'faux départs', fauxDeparts, 'montées jugées', tot);
+    expect(portieres).toBeGreaterThan(10);
+    expect(entrevus).toBeLessThanOrEqual(0.15 * portieres);
+    expect(gestes).toBeGreaterThan(200);
+    expect(annonces).toBeGreaterThan(0.9 * gestes);
+    expect(fauxDeparts).toBeLessThan(0.05 * pousses);
+  });
+  it('tout le décor fixe, les voitures garées et le mobilier abordés de quatre côtés, manche tenu : jamais deux élans de suite, les gestes sont annoncés', () => {
+    const e = vide({ props });
+    const choses = [...STATICS.map(o => ({ x: o.x, y: o.y, a: o.kind === 'box' ? halfX(o) : o.r, b: o.kind === 'box' ? halfY(o) : o.r })), ...PARKED.map(v => ({ x: v.x, y: v.y, a: 2.3, b: 2.3 })), ...props.map(q => ({ x: q.x, y: q.y, a: 0.3, b: 0.3 }))];
+    let abords = 0, refuses = 0, bat = 0, batAvant = 0, gestes = 0, annonces = 0;
+    for (const o of choses) for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = o.x + ux * (o.a + 1.6), y = o.y + uy * (o.b + 1.6);
+      if (!libreAuSol(x, y, e)) continue;
+      const r = tenir(makeBody(makeWalker(x, y, Math.atan2(-uy, -ux))), makeGrimpe(), e, -ux, -uy, 2.4);
+      abords++; if (r.refus) refuses++;
+      bat += battements(r.elans); batAvant += battements(r.anciens);
+      expect(battements(r.elans), `(${x.toFixed(1)}, ${y.toFixed(1)}) vers (${-ux}, ${-uy}) : deux élans de suite`).toBeLessThanOrEqual(1);
+      if (r.mv !== AUCUN) { gestes++; if (r.elans[r.elans.length - 1] > 0.5) annonces++; }
+    }
+    if (MESURE) console.log('abords', abords, 'avec refus', refuses, 'faux départs de l\'élan', bat, 'battements du compte', batAvant, 'gestes', gestes, 'annoncés', annonces);
+    // la scène contient des refus, et le compte montré tel quel y battait des centaines de fois ; l'élan : un faux départ isolé
+    // (la réponse change pendant l'approche) pour cinquante battements d'avant, au plus
+    expect(refuses).toBeGreaterThan(20);
+    expect(batAvant).toBeGreaterThan(100);
+    expect(bat).toBeLessThan(batAvant / 50);
+    expect(gestes).toBeGreaterThan(200);
+    expect(annonces).toBeGreaterThan(0.97 * gestes);
+  });
+  it('jeu/rendu.ts demande l\'élan et la pente pour mon personnage et pour chaque promeneur', () => {
+    for (const demande of ['elan: elanDe(maGrimpe)', 'elan: elanDe(grimpeurs.g[i])', 'pente: penteDe(maGrimpe, meBody.fly, x, y)', 'pente: penteDe(grimpeurs.g[i], p.fly, p.st.x, p.st.y)']) expect(rendu.split(demande).length - 1, demande).toBe(1);
+  });
+});
+
+/** Debout sur place, posé à 120 Hz, l'horloge décalée de ±2 ms : pour chaque étape [secondes, demande(t)], les mains gauche et
+ *  droite de chaque image, en mètres dans le repère du corps. */
+function poser({ P, J }: Banc, i: number, pf: number, etapes: [number, (t: number) => Partial<Pose>][]): number[][][] {
+  P.hide(i); P.look(i, pf, 0x808080);
+  let t = 4000 + pf, f = 0; const out: number[][][] = [];
+  for (const [s, q] of etapes) for (let k = 0; k < Math.round(s * 120); k++) {
+    t += 1 / 120 + (f++ % 3 - 1) * 0.002;
+    P.probe(i); P.pose(i, { x: 20, y: 40, h: 0, phase: 0, speed: 0, sobre: true, ...q(k / 120) }, t);
+    const [ex, ey] = P.gabarit(i)!.ech;
+    out.push([B.hand_l, B.hand_r].map(o => [J[o * 3] * ex, J[o * 3 + 1] * ey, J[o * 3 + 2] * ex]));
+  }
+  P.hide(i); return out;
+}
+const dist = (a: number[], c: number[]) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]);
+
+describe('T147, deuxième passe — un bras qui tient ou qui frappe garde sa pose', () => {
+  let b: Banc;
+  beforeAll(async () => { b = await banc(1); });
+  it('batte sur l\'épaule, crêpe, téléphone : la main droite ne bouge pas, la gauche vient devant', () => {
+    for (const pf of [0, 2, 7]) {
+      const repos = poser(b, 0, pf, [[0.8, () => ({})]]), libre = poser(b, 0, pf, [[0.8, () => ({ elan: 1 })]]), fin = repos.length - 1;
+      // sans rien en main, les deux mains viennent devant : c'est ce que les mains prises ne doivent pas faire
+      const venue = Math.min(dist(libre[fin][0], repos[fin][0]), dist(libre[fin][1], repos[fin][1]));
+      for (const [nom, tenue] of [['batte', { batte: true }], ['crêpe', { hold: true }], ['téléphone', { tel: true }]] as [string, Partial<Pose>][]) {
+        const sans = poser(b, 0, pf, [[0.8, () => tenue]]), avec = poser(b, 0, pf, [[0.8, () => ({ ...tenue, elan: 1 })]]);
+        const droite = Math.max(...avec.map((m, k) => dist(m[1], sans[k][1]))), gauche = dist(avec[fin][0], sans[fin][0]);
+        if (MESURE) { console.log(nom, 'profil', pf, 'main droite', cm(droite), 'gauche', cm(gauche), 'venue sans rien', cm(venue)); continue; }
+        expect(venue).toBeGreaterThan(0.12);
+        expect(droite, `${nom}, profil ${pf} : la main qui tient`).toBeLessThan(0.002);
+        expect(gauche, `${nom}, profil ${pf} : l'autre main vient`).toBeGreaterThan(0.6 * venue);
+      }
+    }
+  });
+  it('un coup de poing ou de batte lancé pendant l\'élan : les mains ont rejoint le coup avant le contact', () => {
+    for (const pf of [0, 2, 7]) for (const [nom, pret, coup, quand] of [
+      ['croisé', {}, (t: number) => ({ act: ACT_CROSS, actT: t }), 0.17],
+      ['batte', { batte: true }, (t: number) => ({ batte: true, batteT: t, batteV: 0 }), 0.2],
+    ] as [string, Partial<Pose>, (t: number) => Partial<Pose>, number][]) {
+      const jeu = (el: number) => poser(b, 0, pf, [[0.5, () => ({ ...pret, elan: el })], [0.3, coup]]);
+      const avec = jeu(1), sans = jeu(0), k0 = 60, k = k0 + Math.round(quand * 120);
+      const debut = Math.max(dist(avec[k0 - 1][0], sans[k0 - 1][0]), dist(avec[k0 - 1][1], sans[k0 - 1][1]));
+      const reste = Math.max(dist(avec[k][0], sans[k][0]), dist(avec[k][1], sans[k][1]));
+      if (MESURE) { console.log(nom, 'profil', pf, 'écart au départ du coup', cm(debut), `à ${quand} s`, cm(reste)); continue; }
+      expect(debut, `${nom} : l'élan était là`).toBeGreaterThan(0.12);
+      expect(reste, `${nom}, profil ${pf} : à ${quand} s`).toBeLessThan(0.004);
+    }
   });
 });

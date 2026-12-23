@@ -10,6 +10,7 @@ import { coteChute, TILT_CHUTE } from './chute';
 import { VENDOR } from './camion';
 import { flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { capRetour, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
+import { occupe } from './escalade';
 import { aloft, driftFlight, endFlight, flightFloor, FLY_NONE, holding, lowBody, lowCars, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -127,6 +128,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     if (p.lull > 0) p.lull = Math.max(0, p.lull - dt);
     tickActor(p, dt);
     if (esc && conduitGrimpe(esc, i, p, go?.[i] ?? null, dt)) continue;               // T56b : geste en cours, ou debout sur un obstacle
+    if (esc && occupe(p)) esc.g[i].pousse = 0;                                     // T147 : le compte de la poussée ne survit pas à ce qui prend le corps (comme pour le joueur)
     if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
     if (p.fly.ph !== FLY_NONE || (p.z > 0 && p.down <= 0 && p.stag <= 0)) {         // au ballon (T25) : dérive vers le milieu de sa zone
       const air = stepFlightBody(p, dt);

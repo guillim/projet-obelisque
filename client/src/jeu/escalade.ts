@@ -1,5 +1,5 @@
 // T56a : mon personnage et les obstacles (règle dans shared/escalade.ts, commune à tous les corps).
-import { ageGrimpe, AUCUN, lireGrimpe, makeGrimpe, msgGrimpe, PUSH_S, stepEscalade, tole, vueGrimpe, type Entour, type Grimpe, type VoitureHaute, type VueGrimpe } from '@shared/escalade';
+import { ageGrimpe, AUCUN, elanGrimpe, lireGrimpe, makeGrimpe, msgGrimpe, stepEscalade, tole, vueGrimpe, type Entour, type Grimpe, type VoitureHaute, type VueGrimpe } from '@shared/escalade';
 import { makeGrimpeurs } from '@shared/comportements/grimpe';
 import { AI_N, ai, allCarStates, cars, DT, fleetModels, meBody, PED_N, pedSt, shown, walker, world } from './monde';
 import { horsService } from './explosions';
@@ -48,8 +48,8 @@ const tolePt = { dz: 0, gx: 0, gy: 0 };
 /** T147 : le dessus en pente (capot) sous un corps debout là-haut, pour la pose (`Pose.pente`) ; l'objet rendu est réutilisé. */
 export const penteDe = (g: Grimpe, fly: { ph: number; alt: number }, x: number, y: number): typeof tolePt | undefined =>
   g.mv === AUCUN && fly.ph === 0 && fly.alt > 0 && tole(x, y, fly.alt, entour, tolePt) ? tolePt : undefined;
-/** T147 : l'élan avant le geste (`Pose.elan`) : la part du compte de la poussée, bornée à 1 dès PUSH_S. */
-export const elanDe = (g: Grimpe): number => g.mv === AUCUN ? Math.min(1, g.pousse / PUSH_S) : 0;
+/** T147 : l'élan avant le geste (`Pose.elan`), le même pour tout corps : la fin du compte de la poussée, quand le geste partira. */
+export const elanDe = elanGrimpe;
 export const perche = (g: Grimpe, fly: { ph: number; alt: number }): number => g.mv === AUCUN && fly.ph === 0 ? fly.alt : 0;
 
 // --- Autres joueurs (T56b) : j'annonce le début et la fin de mes gestes, je rejoue les leurs avec le même retard que leur position ---

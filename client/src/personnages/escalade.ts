@@ -10,14 +10,18 @@ import { WALKER_R } from '@shared/walker';
 import { META } from '../humans-data';
 import { B, NB, SUB, eul, sstep } from './squelette';
 import { ORDRE, type Ctx, type FabriqueCouche } from './couche';
+import { FIN_COUP } from './batte';
 
 // État par personne : âge du geste vu (s), dernier avancement, dernier geste, jambe d'attaque (0 gauche, 1 droite), chevilles au
 // départ (σ, λ, η × 2), puis la fin : temps écoulé (−1 : rien), durée et amorti (m) du retour à la pose normale ; enfin le milieu
 // de l'obstacle franchi (σ) : la règle donne le bord de l'emprise au sol, le dessus dessiné d'une clôture ou d'une barrière est au milieu.
 // Dernier : la hauteur de la racine à la dernière image du geste (la règle finit sa descente d'un pas, le corps dessiné non).
 // Puis le dessus en pente sous un corps debout là-haut (capot d'une voiture, T147) : poids, écart à la racine, pente (monde) ;
-// enfin l'élan : la part des bras déjà tendus vers l'obstacle pendant que la règle compte la poussée, avant le geste.
-const NE = 20, EL = 19, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14, PW = 15, PDZ = 16, PGX = 17, PGY = 18;
+// enfin l'élan : la part des bras déjà tendus vers l'obstacle pendant que la règle compte la poussée, avant le geste (EL le bras
+// gauche, EL + 1 le droit).
+const NE = 21, EL = 19, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14, PW = 15, PDZ = 16, PGX = 17, PGY = 18;
+// /s : vitesse à laquelle l'élan rend les bras à un coup ou à tout geste qui prend le corps (celle du téléphone et de la crêpe)
+const FRAPPE = 6.5;
 // Pose voulue : bassin (écart, repère du modèle), tangage et roulis du buste, chevilles, mains, poids des mains, poids des pieds,
 // côté vers lequel plie chaque genou (devant un obstacle, les genoux s'ouvrent au lieu d'y entrer)
 // puis la part du « venir vers la prise » : le corps suit ses mains tant qu'il se hisse, plus quand il les dépasse ; enfin
@@ -278,11 +282,19 @@ export const escalade: FabriqueCouche = k => {
   // Avant le geste (T147) : pendant que la règle compte la poussée (0,2 s en courant droit sur un obstacle moyen, 0,5 s contre une
   // voiture), les deux mains viennent devant, à hauteur de taille. Le geste part de là : sans cela un bras allait de la foulée au
   // bord en un dixième de seconde (17,5 cm par image à 120 Hz). Le poids suit la demande à vitesse bornée, et retombe de même.
+  // Un bras qui tient ou qui frappe garde sa pose (revue du 23 déc. : la batte sur l'épaule était tirée de 29,5 cm, la main à la
+  // crêpe de 22) : un poids par bras (EL le gauche, EL + 1 le droit). La main droite qui tient (crêpe, téléphone, selfie, batte,
+  // crêpe tendue par le vendeur) ne vient pas devant, l'autre si ; un coup, un coup de batte, une étreinte, une chute, un ballon
+  // rendent les deux bras, à FRAPPE par seconde : plus rien au contact d'un coup de poing (0,2 s).
   const elan = (c: Ctx, o: number) => {
-    const e = c.q.elan ?? 0, w = c.fresh ? e : et[o + EL] + Math.max(-5 * c.dt, Math.min(8 * c.dt, e - et[o + EL]));
-    et[o + EL] = w; if (w <= 0) return;
-    const R = c.R, k = 0.85 * w * w * (3 - 2 * w);
+    const q = c.q, e = q.elan ?? 0;
+    const pris = !!(c.duo || q.act !== undefined || (q.batteT ?? FIN_COUP) < FIN_COUP || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.hug || q.lull || q.huddle);
+    const tient = !!(q.hold || q.tel || q.selfie || q.batte || q.sert), R = c.R;
     for (let a = 0; a < 2; a++) {
+      const cible = pris || (a === 1 && tient) ? 0 : e, w0 = et[o + EL + a];
+      const w = c.fresh ? cible : w0 + Math.max(-(pris ? FRAPPE : 5) * c.dt, Math.min(8 * c.dt, cible - w0));
+      et[o + EL + a] = w; if (w <= 0) continue;
+      const k = 0.85 * w * w * (3 - 2 * w);
       const [ua, la, ha] = BRAS[a], cote = Math.sign(R[ua].z) || 1;
       vM.set(P[ua].x + 0.3 / c.ex, P[ua].y - 0.3 / c.ey, P[ua].z - cote * 0.03 / c.ex);
       pole.set(-0.5, -0.45, cote * 0.7);
@@ -333,7 +345,7 @@ export const escalade: FabriqueCouche = k => {
 
   return {
     etapes: [{ ordre: ORDRE.ESCALADE, run(c) {
-      if ((c.q.elan ?? 0) > 0 || et[c.i * NE + EL] > 0) elan(c, c.i * NE);
+      if ((c.q.elan ?? 0) > 0 || et[c.i * NE + EL] > 0 || et[c.i * NE + EL + 1] > 0) elan(c, c.i * NE);
       gestes(c);
       if (c.q.pente || et[c.i * NE + PW] > 0) pente(c, c.i * NE);
     } }],
