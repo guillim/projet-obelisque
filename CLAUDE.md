@@ -129,7 +129,7 @@ All from `client/`, with `MULTI_PORT=<free port>`; one command runs the checks a
 
 1. `npx tsc --noEmit` clean and `npx vitest run` green.
 2. The steps above green, with no page errors; look at the images the tests write in `qa/` (outside Git, absent from a fresh clone), do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
-3. Networking or actions between players: `MULTI_PORT=<free port> node test/multi.mjs` with a timeout. The test starts and stops its own server; never kill `server.mjs` processes globally (other worktrees run theirs), only one you started yourself, by its PID.
+3. Networking code (`server/`, `shared/proto.ts`, `client/src/net.ts`, `client/src/jeu/reseau.ts`): `MULTI_PORT=<free port> node test/multi.mjs` with a timeout. Ordinary actions between players no longer require it while no server is deployed (owner, 23 Dec); accepted risk: they can break multiplayer unnoticed until the next run, required before a deployment (T9). The test starts and stops its own server; never kill `server.mjs` processes globally (other worktrees run theirs), only one you started yourself, by its PID.
 3b. Any change to rendering (shaders, textures, geometry, characters): measure whole-frame time before and after, same SwiftShader setup, at least two runs, on the eye-level, oblique and island views, and give the page-size delta from a build of the parent commit. Fluidity is goal 1: a frame-time rise above ~5 % needs a compensating saving or the orchestrator's agreement.
 4. Publish `client/dist/index.html` to the artifact, commit, push.
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
