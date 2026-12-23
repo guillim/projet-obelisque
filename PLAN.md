@@ -45,6 +45,10 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 | ID | Idea |
 |---|---|
+| B207 | On a received hug the bat hand snaps 39 cm on the first frame (30 to 58 cm mid-swing, 12 cm without the bat): `w = tient * (1 - c.calin)` in `client/src/personnages/batte.ts` (review figures, measured before the T76 hug of main). |
+| B204 | Server, already on main, to fix before any deployment: the 4-byte message `null` kills it (`server/index.ts`: `JSON.parse` succeeds, then `msg.t` throws). |
+| B205 | Server trusts too much (PR #11): `obst` (a driver at rest can wreck a distant free car), `coup` does not tie the hit point to the player's side, `batte` relays its gesture with no range check. |
+| B206 | Test servers have fixed default ports (`ausol` 2596, `casse-serveur` 2598, `epave-serveur` 2597, `batte-personnes` 2595), not derived from `MULTI_PORT` in `check.mjs`: two checks at once on one Mac now fail clearly. |
 | B116 | Multiplayer: since T54 the online lap board (top 5) and the player count show only with `?debug`; bring back a discreet, player-facing version when a server is deployed (T9). | — |
 | B1 | Sounds for footsteps, crowd, impacts on people |
 | B2 | Battle-royale style mode, the owner's second gameplay option after free roam |
@@ -191,5 +195,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B200 | T85 ran only part of the deep tier on unchanged `main`: play the steps it did not run (`anim`, `perf`, `charge`, `multi`, `passage`, `nuit` and the others) on this Mac and record any red |
 | B201 | In car mode at 568×320 and 667×375, the SORTIR button covers the chat line (found in T85's review: `hud.mjs` tests long texts on foot only) |
 | B214 | `t5` hug view red on this Mac on both lot-devx and origin/main 7e97dcec (23 Dec, 4 runs each, load about 11): forearm jump 0.106–0.116 m against 0.105 m, and hands at 0.73 s (one check each run). Values vary between runs with the same code; the cause is not found (simulation is deterministic, so something outside it varies: clock, load or pack arrival). See B189. Reds on main too, so not a merge fault |
+| B215 | Under load on this Mac, `proches` A8 ("jumeaux": no permanent pair of the same model, 4672 near pairs in 300 s) failed once with 100 % same model and hair, and `multi` failed once with its pack fetch aborted at join ("paquet absent", 0/0 controls). Both passed when run alone (`proches` 5 min 31 s lot-devx and 5 min 12 s on 7e97dcec; `multi` 86/86 in 6 min 44 s). Watch for a real fault if it comes back on a quiet machine |
 | B202 | `multi.mjs` hung for 20 min on 22 Dec, cause not found (T86 stopped optimising it). Before T9: bound every wait with a message saying what was awaited. |
-| B203 | `nuit`'s frame cap (1.05) sits close to what software measures (1.007 to 1.048 on green runs, T86). Since the T86 review it is judged only when day/day agrees within 1 %, else fails as inconclusive after 4 tries: on a busy machine that can happen often. Count GPU work instead if it does. | Figures 23 Dec (lot devX, this Mac, same run on both builds): `nuit` 1.087 vs day control 0.991 on the first try, then 2.97 s and passed on lot-devx and main alike (load 11); not reproduced in the final run.
+| B203 | `nuit`'s frame cap (1.05) sits close to what software measures. Figures 23 Dec: 1.087 against a day control of 0.991 at load 12–16 (red), then 1.021 against 1.002 on lot-devx and 1.028 on 7e97dcec on a quieter run (green). A false red is still possible under load: count GPU work instead if it keeps happening. |

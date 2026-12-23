@@ -32,16 +32,21 @@ function lire(t: number, v: number): number {
 export function axeBatte(t: number | undefined, v: number, out: THREE.Vector3): THREE.Vector3 { const r = lire(t ?? 0, v); return out.copy(lu[4]).applyAxisAngle(Y, r); }
 
 export const batte: FabriqueCouche = k => {
-  const { n, rest, Q } = k, tient = new Float32Array(n), frappe = new Float32Array(n);
+  const { n, rest, Q } = k, tient = new Float32Array(n), frappe = new Float32Array(n), instant = new Float32Array(n), sens = new Uint8Array(n);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), w3 = new THREE.Vector3();
   const os = [[B.upperarm_r, B.lowerarm_r], [B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l], [B.lowerarm_l, B.hand_l]];
   const repos = parProfil(rest, R => os.map(([a, b]) => R[b].clone().sub(R[a]).normalize()));
   return {
     etapes: [
-      { ordre: ORDRE.LISSAGE, run(c) { const { i, q } = c; tient[i] += ((q.batte ? 1 : 0) - tient[i]) * c.ease(12); frappe[i] = q.batte && q.batteT !== undefined && q.batteT < FIN ? 1 - sstep(FIN - 0.2, FIN, q.batteT) : 0; } },
+      { ordre: ORDRE.LISSAGE, run(c) {
+        const { i, q } = c; tient[i] += ((q.batte ? 1 : 0) - tient[i]) * c.ease(12);
+        // lâchée en plein élan : les bras repartent de la dernière pose tenue, sans saut
+        if (!q.batte) return;
+        const t = q.batteT ?? FIN; instant[i] = t < FIN ? t : 0; sens[i] = q.batteV ?? 0; frappe[i] = t < FIN ? 1 - sstep(FIN - 0.2, FIN, t) : 0;
+      } },
       { ordre: ORDRE.TENUE, run(c) {
-        const { i, q, pf } = c, w = tient[i] * (1 - c.calin); if (w < 0.01) return;
-        const f = frappe[i], r = lire(q.batteT !== undefined && q.batteT < FIN ? q.batteT : 0, q.batteV ?? 0) * w;
+        const { i, pf } = c, w = tient[i] * (1 - c.calin); if (w < 0.01) return;
+        const f = frappe[i], r = lire(instant[i], sens[i]) * w;
         eul(qb, 0, r, 0); for (const o of SUB[B.spine_02]) Q[o].premultiply(qb);
         eul(qb, 0, -0.75 * r, 0); for (const o of SUB[B.neck_01]) Q[o].premultiply(qb);
         for (let j = 0; j < 4; j++) {
