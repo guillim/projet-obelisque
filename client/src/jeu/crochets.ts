@@ -59,6 +59,7 @@ if (TEST || BOUCLE) {
     carLod: (i: number) => fleet.lod(i),
     near: () => nearCar,
     driving: () => driving,
+    tour: (i: number) => ({ dedans: !!cars[i].tour, ...cars[i].pose }), degats: (i: number) => boomEtat().degats.find(d => d[0] === i)?.[1] ?? 0,   // looping
     remotes: () => remotes,
     // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
     begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color, GENRE_JOUEUR); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },

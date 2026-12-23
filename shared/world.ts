@@ -8,6 +8,7 @@ import { OSM_BALUSTRADES, OSM_BLOCKS, OSM_FOUNTAINS, OSM_ISLAND, OSM_ISLETS, OSM
 import { PARIS_DIR_ISLETS } from './marks-data';
 import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS, OSM_METRO, PARIS_BORNES, PARIS_BORNES_HAUTES, PARIS_MUSOIRS } from './furniture-data';
 import { CAR_SPAWNS, COINS, spawnPoint } from './proto';
+import { LOOP_PANNEAUX, LOOP_PIED_R, LOOP_PIEDS, LOOP_RAMPES } from './looping';
 import { TRUCK_BOXES, VENDOR_AREA } from './camion';
 import { STAGE, STAGE_BOXES } from './concert';
 import { CABINE_R, CABINES } from './passage';
@@ -246,6 +247,10 @@ export const STATICS: StaticShape[] = [
   ...CABINES.map(({ x, y }): StaticShape => ({ kind: 'circle', x, y, r: CABINE_R, tag: 'cabine' })),
   // Mosaïque de pixels (T64e, shared/mosaique.ts) : mur tourné, une rangée de cercles le long de sa base
   ...MUR_CERCLES.map(({ x, y }): StaticShape => ({ kind: 'circle', x, y, r: MUR_R, tag: 'mosaique' })),
+  // Looping (shared/looping.ts) : bas de chaque rampe, vu de derrière, pieds des béquilles et des panneaux
+  ...LOOP_RAMPES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'looping' })),
+  ...LOOP_PIEDS.map(([x, y]): StaticShape => ({ kind: 'circle', x, y, r: LOOP_PIED_R, tag: 'bequille' })),
+  ...LOOP_PANNEAUX.map(([x, y]): StaticShape => ({ kind: 'circle', x, y, r: 0.12, tag: 'panneau' })),
 ];
 
 // Candélabres : positions réelles. Solides : ceux de l'aire de jeu qui tiennent sur un trottoir, un fossé, un refuge ou le
@@ -530,6 +535,7 @@ export const STATIC_Z: Record<string, number> = {
   balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
   truck: 3.5,         // camion à crêpes (T26) : toit à 2,85 m, enseigne jusqu'à 3,5 m
   scene: 1.35, enceinte: 2.3, cabine: 2.45, mosaique: MOSAIQUE_H,   // cabine : toit des toilettes de chantier (T64a)   // plateau du concert (T24) et enceintes empilées
+  looping: 3.2, bequille: 8, panneau: 2.9,
   garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
@@ -561,7 +567,7 @@ export const PED_ZONES: [number, number, number, number][] = [
   [58, 83, 17, 80], [-83, -58, 17, 80], [58, 83, -62, -17], [-83, -58, -80, -17],   // fossé sud-est : au nord du concert (T24)
   [36, 58, 110, 120], [-58, -36, 110, 120], [36, 58, -120, -110], [-58, -36, -120, -110],
   [39.5, 102, 165.5, 170], [-102, -39.5, 165.5, 170], [22, 102, -170, -165.5], [-102, -22, -170, -165.5],
-  [19, 48, -78, 78], [50, 99, -9, 9], [93.5, 99.5, -98, 98], [51.3, 98, 130, 137.5], [60.5, 98, -142, -131], [10, 18, 84, 118],
+  [19, 48, -78, 78], [50, 99, -9, 9], [93.5, 99.5, -14, 98], [51.3, 98, 130, 137.5], [60.5, 98, -142, -131], [10, 18, 84, 118],
   // 19 à 22 (T16 D-3) : trottoir nord entre la rue Royale et les bouches de métro, et la demi-place de part et d'autre des
   // arceaux vélos (un promeneur ne vise jamais l'intérieur d'un objet fixe : il y resterait bloqué)
   [14, 30.5, 165.5, 170], [-30.5, -14, 165.5, 170], [12, 45.5, 130, 137.5], [22, 54.7, -142, -131],

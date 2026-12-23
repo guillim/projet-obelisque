@@ -2,7 +2,7 @@
 // tape au sol, elle est lâchée, les deux se relèvent. Mêmes règles pour tous (joueur, autres joueurs, promeneurs) : ce fichier
 // donne la place nécessaire, le temps dans les clips et la position des deux corps ; pur et déterministe (client et serveur).
 // Non violent : la prise se termine toujours par l'abandon (trois tapes au sol) et le relâchement ; personne n'est blessé ni ne perd connaissance.
-import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from './car';
+import { ecartV, rayonV } from './car';
 import { STATICS, WORLD } from './world';
 import { inTruck } from './camion';
 
@@ -28,7 +28,7 @@ export interface DuoDims { a0: number; a1x: number; a1z: number; b: number }
 export const DUO_DIMS: DuoDims = { a0: DUO_SEQ.a0, a1x: DUO_SEQ.a1[0], a1z: DUO_SEQ.a1[1], b: DUO_SEQ.b };
 interface Seg { x0: number; y0: number; x1: number; y1: number }
 export interface Disc { x: number; y: number; r: number }
-export interface CarLike { x: number; y: number; h: number }
+export interface CarLike { fin?: boolean; x: number; y: number; h: number }
 
 function segPoint(s: Seg, px: number, py: number): number {
   const dx = s.x1 - s.x0, dy = s.y1 - s.y0, l2 = dx * dx + dy * dy || 1e-9, k = Math.max(0, Math.min(1, ((px - s.x0) * dx + (py - s.y0) * dy) / l2));
@@ -67,7 +67,7 @@ export function duoClearance(ox: number, oy: number, c: number, s: number, sx: n
   for (const g of duoSegments(ox, oy, c, s, sx, sy, d)) {
     for (const sh of STATICS) m = Math.min(m, sh.kind === 'circle' ? segPoint(g, sh.x, sh.y) - sh.r : segBox(g, sh.x, sh.y, sh.hw, sh.hh));
     for (const q of props) m = Math.min(m, segPoint(g, q.x, q.y) - q.r);
-    for (const k of cars) { const ch = Math.cos(k.h), sh = Math.sin(k.h); for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) m = Math.min(m, segPoint(g, k.x + ch * o, k.y + sh * o) - (CAR_CIRCLE_R - 0.05)); }
+    for (const k of cars) { const ch = Math.cos(k.h), sh = Math.sin(k.h); for (const o of [ecartV(k), 0, -ecartV(k)]) m = Math.min(m, segPoint(g, k.x + ch * o, k.y + sh * o) - (rayonV(k) - 0.05)); }
     m = Math.min(m, WORLD.halfW - Math.max(Math.abs(g.x0), Math.abs(g.x1)), WORLD.halfH - Math.max(Math.abs(g.y0), Math.abs(g.y1)));
   }
   return m - DUO_BODY_R;

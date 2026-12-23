@@ -79,6 +79,7 @@ const STEPS = [
   { name: 't69', cmd: node('t69') },   // T69 : étincelles, poussière, fumée et feu des chocs ; réserve de débris pleine
   { name: 'epave-serveur', cmd: node('epave-serveur') },   // T66 : dégâts tenus par le serveur
   { name: 'f1', cmd: node('f1') },   // la monoplace : planches et performances
+  { name: 'looping', cmd: node('looping') },   // la boucle et la moto de course
   { name: 'lointain', cmd: node('lointain') },
   { name: 'reflets', cmd: node('reflets') },
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze

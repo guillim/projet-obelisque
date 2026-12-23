@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { makeCar, type CarState } from '@shared/car';
 import { makeLap } from '@shared/lap';
-import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, MOTO_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
+import type { PoseTour, Tour } from '@shared/looping';
 import { makeWalker } from '@shared/walker';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
 import { makeBody, makePeds, type PedGo } from '@shared/peds';
@@ -75,8 +76,8 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 export const el2 = (id: string) => document.getElementById(id)!;
 export const startEl = el2('start');
 // --- État de jeu ---
-interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number; rvx: number; rvy: number }   // rvx, rvy : vitesse d'une voiture tenue par un autre joueur (m/s), pour doser les chocs seulement
-export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0, rvx: 0, rvy: 0 }));
+interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number; rvx: number; rvy: number; tour: Tour | null; pose: PoseTour }   // tour, pose : dans le looping (jeu/looping.ts) ; rvx, rvy : vitesse d'une voiture tenue par un autre joueur (m/s), pour doser les chocs seulement
+export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h], i) => ({ s: makeCar(x, y, h, i === MOTO_SLOT), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0, rvx: 0, rvy: 0, tour: null, pose: { z: 0, p: 0, l: 0 } }));
 export const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
 export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene), boomFx = buildExplosions(scene), debris = buildDebris(scene), battes = buildBattes(scene);
@@ -84,7 +85,7 @@ export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = build
 // (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
 export const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
 // T39 : les voitures garées (shared/world.ts PARKED) sont les dernières de la flotte : mêmes maillages et niveaux de détail, aucun appel de dessin de plus
-export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
+export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i === MOTO_SLOT ? 3 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
 export const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
 export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 export const allCarStates = [...carStates, ...ai.map(c => c.st)];

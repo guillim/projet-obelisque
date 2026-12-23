@@ -3,6 +3,7 @@
 // empreinte de l'état est relevée à intervalles réguliers. Les empreintes ont été enregistrées sur la base, AVANT le déplacement du
 // code dans shared/comportements/ : un déplacement pur les laisse identiques au bit près (mêmes tirages, dans le même ordre).
 // Réenregistrées exprès pour T76 (23 déc.) : le câlin dure 1,5 s au lieu de 0,9 (HUG_GESTURE_S), le promeneur qui câline attend d'autant.
+// Puis pour le looping (même jour) : la zone de promenade du trottoir est s'arrête avant lui, d'où d'autres tirages.
 import { describe, expect, it, vi } from 'vitest';
 import type { Mover } from '@shared/but';
 import type { PedGo } from '@shared/peds';
@@ -107,9 +108,9 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['d3ad9b1d', '48647cec', 'f523f5ee', '4f07dc5d', '8ed7d635', '7d66ce69', '0277f022'],
-  1: ['3dd79dee', 'b85f2967', 'f008135d', '39d3181f', 'ecf623de', 'dc97bc40', 'd52fe2f2'],
-  2: ['702a64e6', '32846444', '7db74764', '43ee97d8', '82590c99', '0e3f8b5b', '701d5723'],
+  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '091d5ce3', '0089e89d', '09c3fde4'],
+  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', 'a3eff2f1'],
+  2: ['aff8f7c0', '75b384df', '1eb25f88', '4febe972', 'b08475a7', '36daf722', 'b2d8b1be'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

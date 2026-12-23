@@ -31,13 +31,13 @@ export function unlockAudio(): void {
 
 const GEARS = [0, 9, 17, 26, 40];
 
-export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true, course = false): void {
+export function updateAudio(speed: number, throttle: number, slip: number, engineOn = true, course = 0): void {
   if (!ctx) return;
   if (!engineOn) { engGain.gain.setTargetAtTime(0, ctx.currentTime, 0.1); skidGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
-  const v = Math.abs(speed) / (course ? 1.6 : 1);   // monoplace : rapports plus longs, régime bien plus aigu
+  const v = Math.abs(speed) / (course ? 1.6 : 1);   // course : 1 monoplace (rapports plus longs, régime bien plus aigu), 2 moto (plus aiguë encore)
   let gi = 0; while (gi < GEARS.length - 2 && v > GEARS[gi + 1]) gi++;
   const frac = Math.min(1, (v - GEARS[gi]) / (GEARS[gi + 1] - GEARS[gi]));
-  const f = (48 + frac * 78 + gi * 9) * (course ? 3 : 1);
+  const f = (48 + frac * 78 + gi * 9) * (course === 2 ? 4.1 : course ? 3 : 1);
   const t = ctx.currentTime;
   o1.frequency.setTargetAtTime(f, t, 0.05); o2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
   lp.frequency.setTargetAtTime((320 + frac * 700 + throttle * 500) * (course ? 1.8 : 1), t, 0.08);

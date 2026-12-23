@@ -1,7 +1,7 @@
 // Rendu d'une image : cœurs, ballons, joueurs distants, champ, secousse, caméra.
 import './hud';
 import * as THREE from 'three';
-import { CAR_SPAWNS } from '@shared/proto';
+import { CAR_SPAWNS, MOTO_SLOT } from '@shared/proto';
 import { lunging } from '@shared/actor';
 import { flying, holding, BALLOON_SPOTS } from '@shared/balloon';
 import { buildHeart, buildLabel } from '../scene';
@@ -17,6 +17,7 @@ import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
 import { renderExplosions } from './explosions';
+import { camLooping } from './looping';
 import { poseBatte, renderBattes } from './batte';
 import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
 import { remotes } from './reseau';
@@ -140,15 +141,20 @@ export function render(alpha: number, dt: number): void {
   cars.forEach((c, i) => {
     const s = c.s, x = c.px + (s.x - c.px) * alpha, y = c.py + (s.y - c.py) * alpha;
     // Effets cosmétiques : roulis en virage, tangage à l'accélération / au freinage
-    c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) - c.roll) * k;
+    if (i === MOTO_SLOT) {
+      // la moto se penche dans le virage (d'après son braquage : vaut aussi pour celle d'un autre joueur) ; sans pilote, sur sa béquille
+      const monte = i === driving || c.remote, v = c.remote ? Math.hypot(c.rvx, c.rvy) : s.vf; fleet.monte(i, monte);
+      c.roll += ((monte ? THREE.MathUtils.clamp(-v * v / 1.45 * Math.tan(s.steer) * 0.022, -0.85, 0.85) : -0.17) * (c.pose.p ? 0 : 1) - c.roll) * k;
+    } else c.roll += (THREE.MathUtils.clamp(s.vf * c.yawRate * 0.006 + s.slip * 0.012, -0.16, 0.16) - c.roll) * k;
     c.pitch += (THREE.MathUtils.clamp(c.accel * 0.0045, -0.07, 0.07) - c.pitch) * k;
     fleet.set(i, x, y, lerpAngle(c.ph, s.h, alpha), s.steer, c.roll, c.pitch);
+    const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
   for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
   for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)
-  for (let i = 0; i < allCarStates.length; i++) fx.car(i, allCarStates[i], dt, nowMs);
+  for (let i = 0; i < allCarStates.length; i++) if (!cars[i]?.pose.p) fx.car(i, allCarStates[i], dt, nowMs);
   renderExplosions();
   fleet.suivie(mode === 'car' ? driving : -1); fleet.commit(dt); fx.update(nowMs);
   // T73 : taille de chaque petit groupe (rangée à l'indice de son meneur) et rang de chacun dans le sien, comptés sur les promeneurs eux-mêmes
@@ -181,6 +187,7 @@ export function render(alpha: number, dt: number): void {
     const sk = secousse(dt, 0.11, 0.5);
     camera.position.set(x - cx * dist + skX * sk * cy, cam.height + skY * sk, -(y - cy * dist) + skX * sk * cx);
     tmp.set(x + Math.cos(h) * cam.lookAhead, 1.1, -(y + Math.sin(h) * cam.lookAhead));
+    camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z);
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(fovCible(), dt);
   } else {

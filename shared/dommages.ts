@@ -3,7 +3,7 @@
 // direction. Même règle pour toutes les voitures et pour toutes les causes : une autre voiture, un obstacle fixe, un objet du
 // mobilier couché au passage, la batte de baseball. Tout est déterministe : le téléphone qui casse et le serveur trouvent le même
 // entier, le serveur l'envoie aux autres.
-import { F1_SLOT } from './proto';
+import { F1_SLOT, MOTO_SLOT } from './proto';
 import { abime, type Degats, estHS } from './explosion';
 import type { CarConfig } from './car';
 
@@ -121,7 +121,7 @@ export function coup(m: number, x: number, y: number, vitres: boolean, plie = tr
 export function batte(d: Degats, i: number, x: number, y: number, t: number): boolean {
   if (estHS(d, i)) return false;
   // la tôle ne plie que d'un coup sur deux : elle se froisse peu à peu, jusqu'à la fumée
-  const m = d.get(i)?.m ?? 0, k = Math.round((d.get(i)?.n ?? 0) / BATTE_POIDS), hs = abime(d, i, 0, t, BATTE_POIDS); d.get(i)!.m = coup(m, x, y, i !== F1_SLOT, k % 2 === 0); return hs;
+  const m = d.get(i)?.m ?? 0, k = Math.round((d.get(i)?.n ?? 0) / BATTE_POIDS), hs = abime(d, i, 0, t, BATTE_POIDS); d.get(i)!.m = coup(m, x, y, i !== F1_SLOT && i !== MOTO_SLOT, k % 2 === 0); return hs;
 }
 /** Ce qui se voit : une épave a perdu toutes ses vitres et ses rétroviseurs, ses pneus ont brûlé, aucune tôle n'est restée droite. */
 export function visible(m: number, hs: boolean): number {

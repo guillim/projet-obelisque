@@ -6,8 +6,8 @@ import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetCol
 import { aloft } from '@shared/balloon';
 import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, union, visible, VOITURE } from '@shared/dommages';
 import { BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, BOOM_CD, boomDoublon, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
-import { CAR_OFF, CAR_R, type CarConfig, type CarState, DEFAULT_CAR, makeCar } from '@shared/car';
-import { CAR_SLOTS } from '@shared/proto';
+import { CAR_OFF, ecartV, rayonV, type CarConfig, type CarState, DEFAULT_CAR, makeCar } from '@shared/car';
+import { CAR_SLOTS, MOTO_SLOT } from '@shared/proto';
 import { replaceDelay, retireAi } from '@shared/traffic';
 import { PARKED_OFF, PARKED_R } from '@shared/world';
 import { boom as sonBoom, cogne, eclate, honk, thud, tole, verre } from '../audio';
@@ -28,8 +28,8 @@ const vrilles = new Map<number, { w: number }>();             // lacet en cours 
 const eclatees = new Map<number, number>();                   // épaves dont l'explosion a été montrée : instant (ms)
 let nBoum = 0;                                                // explosions montrées (tests)
 const pos = (i: number): { x: number; y: number; h: number } | undefined => i < cars.length ? cars[i]?.s : i < cars.length + AI_N ? ai[i - cars.length]?.st : parked[i - cars.length - AI_N];
-const OFF_CAR = [CAR_OFF, -CAR_OFF], OFF_GAREE = [PARKED_OFF, 0, -PARKED_OFF];
-const offs = (i: number) => (i < cars.length + AI_N ? OFF_CAR : OFF_GAREE);
+const OFF_CAR = [CAR_OFF, -CAR_OFF], OFF_MOTO = [ecartV({ fin: true }), -ecartV({ fin: true })], OFF_GAREE = [PARKED_OFF, 0, -PARKED_OFF];
+const offs = (i: number) => (i === MOTO_SLOT ? OFF_MOTO : i < cars.length + AI_N ? OFF_CAR : OFF_GAREE);
 const vit = (i: number) => (i < cars.length ? cars[i].s : i < cars.length + AI_N ? ai[i - cars.length].st : null);
 const ct: Contact = { x: 0, y: 0, nx: 1, ny: 0 }, cc: Cote = { lx: 1, ly: 0, bras: 0 };
 
@@ -91,7 +91,7 @@ function montreCasse(i: number, bruit: boolean, leger = false): void {
   const e = degats.get(i), p = pos(i); if (!e || !p) return;
   const vu = montre.get(i) ?? 0, neufs = casseDe(vu, e.m); if (!neufs.length) return;
   montre.set(i, union(vu, e.m));
-  const me = mode === 'car' ? cars[driving].s : walker, d = Math.hypot(p.x - me.x, p.y - me.y), att = 1 / (1 + (d / 18) ** 2), c = Math.cos(p.h), s = Math.sin(p.h), v = elan(i, el), f1 = fleetModels[i] === 2;
+  const me = mode === 'car' ? cars[driving].s : walker, d = Math.hypot(p.x - me.x, p.y - me.y), att = 1 / (1 + (d / 18) ** 2), c = Math.cos(p.h), s = Math.sin(p.h), v = elan(i, el), f1 = fleetModels[i] >= 2;
   let glace = 0, coup = 0;
   for (const n of neufs) {
     const x = p.x + n.x * c - n.y * s, y = p.y + n.x * s + n.y * c, nx = n.nx * c - n.ny * s, ny = n.nx * s + n.ny * c;
@@ -135,7 +135,8 @@ function bouge(i: number, v: number, lx: number, ly: number, genre: number): voi
 export function coupDeBatte(i: number, x: number, y: number): void {
   const p = pos(i); if (!p || horsService(i)) return;
   const avant = degats.get(i)?.m ?? 0, hs = batte(degats, i, x, y, nowMs / 1000), c = Math.cos(p.h), s = Math.sin(p.h), flanc = Math.abs(y) > 0.9, lx = flanc ? 0 : Math.sign(x), ly = flanc ? Math.sign(y) : 0;
-  const wx = p.x + x * c - y * s, wy = p.y + x * s + y * c, nx = lx * c - ly * s, ny = lx * s + ly * c;
+  const fx = i === MOTO_SLOT ? x * 0.45 : x, fy = i === MOTO_SLOT ? y * 0.3 : y;   // la moto est plus petite que la carrosserie des règles
+  const wx = p.x + fx * c - fy * s, wy = p.y + fx * s + fy * c, nx = lx * c - ly * s, ny = lx * s + ly * c;
   boomFx.gerbe(wx, wy, 0.95, nx, ny, 14, 1, nowMs); cogne(1); setShake(Math.max(shake, 0.42));
   if (degats.get(i)!.m === avant) debris.ecailles(wx, wy, 0.8, nx, ny, 0, 0, fleetColors[i], 5, nowMs);   // rien de neuf ne cède : la peinture saute quand même
   montreCasse(i, false); bouge(i, 4.5, lx || x / 2.2, ly, hs ? EPAVE : CHOC);
@@ -188,7 +189,7 @@ export function stepEpaves(): void {
     if (k < 0) {
       const [x, y, h] = CAR_SLOTS[i], c = cars[i];
       if (cars.some((o, j) => j !== i && Math.hypot(o.s.x - x, o.s.y - y) < 5) || (mode === 'foot' && Math.hypot(walker.x - x, walker.y - y) < 4)) continue;   // sa place est occupée : plus tard
-      neuve(i); Object.assign(c.s, makeCar(x, y, h)); c.px = x; c.py = y; c.ph = h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0; carSrc[i] = -1;
+      neuve(i); Object.assign(c.s, makeCar(x, y, h, i === MOTO_SLOT)); c.tour = null; c.pose.z = c.pose.p = c.pose.l = 0; c.px = x; c.py = y; c.ph = h; c.roll = c.pitch = c.yawRate = c.accel = 0; c.touched = 0; carSrc[i] = -1;
     } else { neuve(i); if (a && a.gone === 0) retireAi(ai, k, replaceDelay(k, a.gen)); }
   }
 }
@@ -230,10 +231,10 @@ function explosion(x: number, y: number): void {
 
 /** Voiture garée que s vient de heurter (contact de leurs cercles) : son indice de flotte, -1 si aucune. */
 export function parkedHit(s: CarState): number {
-  const r = CAR_R + PARKED_R + 0.1;
+  const r = rayonV(s) + PARKED_R + 0.1, O = ecartV(s);
   for (let i = 0; i < parked.length; i++) {
     const p = parked[i]; if (Math.abs(p.x - s.x) > 6 || Math.abs(p.y - s.y) > 6) continue;
-    for (const o of [CAR_OFF, -CAR_OFF]) for (const q of [PARKED_OFF, 0, -PARKED_OFF])
+    for (const o of [O, -O]) for (const q of [PARKED_OFF, 0, -PARKED_OFF])
       if (Math.hypot(s.x + Math.cos(s.h) * o - p.x - Math.cos(p.h) * q, s.y + Math.sin(s.h) * o - p.y - Math.sin(p.h) * q) < r) return cars.length + AI_N + i;
   }
   return -1;

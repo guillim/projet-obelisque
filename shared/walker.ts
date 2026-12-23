@@ -1,5 +1,5 @@
 // Personnage à pied : cercle 2D, déplacement direct, collisions avec le décor et les voitures.
-import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, type CarState } from './car';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV, type CarState } from './car';
 import { STATICS, WORLD } from './world';
 
 export interface WalkerConfig { speed: number; accel: number }
@@ -36,10 +36,10 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
   for (let i = 0; i < cars.length; i++) {
     const k = cars[i];
     if (Math.abs(s.x - k.x) > CAR_FAR || Math.abs(s.y - k.y) > CAR_FAR) continue;      // hors de portée des trois cercles
-    const cx = Math.cos(k.h), cy = Math.sin(k.h);
-    pushFromCircle(s, k.x + cx * CAR_CIRCLE_OFF, k.y + cy * CAR_CIRCLE_OFF, CAR_CIRCLE_R - 0.05);
-    pushFromCircle(s, k.x, k.y, CAR_CIRCLE_R - 0.05);
-    pushFromCircle(s, k.x - cx * CAR_CIRCLE_OFF, k.y - cy * CAR_CIRCLE_OFF, CAR_CIRCLE_R - 0.05);
+    const cx = Math.cos(k.h) * ecartV(k), cy = Math.sin(k.h) * ecartV(k), r = rayonV(k) - 0.05;
+    pushFromCircle(s, k.x + cx, k.y + cy, r);
+    pushFromCircle(s, k.x, k.y, r);
+    pushFromCircle(s, k.x - cx, k.y - cy, r);
   }
   const mxw = WORLD.halfW - WALKER_R, myw = WORLD.halfH - WALKER_R;
   if (s.x > mxw) { s.x = mxw; s.vx = Math.min(0, s.vx); } if (s.x < -mxw) { s.x = -mxw; s.vx = Math.max(0, s.vx); }

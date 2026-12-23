@@ -19,7 +19,7 @@ action({
     body.classList.toggle('near', mode === 'foot' && (nearCar >= 0 || u !== null) && !lulled() && !flying(meBody.fly));
     const txt = u ? u.libelle() : 'MONTER';
     if (txt !== enterTxt) { enterTxt = txt; enterBtn.textContent = txt; enterBtn.setAttribute('aria-label', u ? u.aria() : 'Monter en voiture'); }
-    exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4);
+    exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4 && !cars[driving].tour);
   },
   crochets: {
     enter: enterCar,

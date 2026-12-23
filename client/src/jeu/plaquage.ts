@@ -1,7 +1,7 @@
 // Plaquage au sol à deux et prise (T28) : ancrage, caméra du duo, décisions.
 import { acts, bodyOf, type Duo, flashHit, hitAct, hugLulled, hugOfKey, impacts, K_ME, kickBy, NOBODY, pedAct, provoked, reactAct, receivePunch, remoteShielded, safeUntil, setAct, strike } from './coups';
 import * as THREE from 'three';
-import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV } from '@shared/car';
 import { sightBlocked } from '@shared/walker';
 import { knockPed } from '@shared/peds';
 import { canKick, canPunch, canTake, stopActing } from '@shared/actor';
@@ -152,7 +152,7 @@ function duoCamFree(x0: number, y0: number, x1: number, y1: number): boolean {
   if (Math.abs(x1) > WORLD.halfW - 0.5 || Math.abs(y1) > WORLD.halfH - 0.5 || sightBlocked(x0, y0, x1, y1)) return false;
   const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-9;
   for (const c of allCarStates) { if (Math.abs(c.x - x0) > 9 || Math.abs(c.y - y0) > 9) continue; const ch = Math.cos(c.h), sh = Math.sin(c.h);
-    for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (Math.hypot(x0 + dx * k - px, y0 + dy * k - py) < CAR_CIRCLE_R + 0.3) return false; } }
+    for (const o of [ecartV(c), 0, -ecartV(c)]) { const px = c.x + ch * o, py = c.y + sh * o, k = Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / l2)); if (Math.hypot(x0 + dx * k - px, y0 + dy * k - py) < rayonV(c) + 0.3) return false; } }
   return true;
 }
 // Jeu (m) entre un point et le décor plein le plus proche : décor fixe, mobilier debout, voitures, bord de la carte
@@ -160,7 +160,7 @@ function solidClear(x: number, y: number): number {
   let m = Math.min(WORLD.halfW - Math.abs(x), WORLD.halfH - Math.abs(y));
   for (const sh of STATICS) m = Math.min(m, sh.kind === 'circle' ? Math.hypot(x - sh.x, y - sh.y) - sh.r : Math.hypot(Math.max(0, Math.abs(x - sh.x) - sh.hw), Math.max(0, Math.abs(y - sh.y) - sh.hh)));
   for (const q of world.props) if (!q.down) m = Math.min(m, Math.hypot(x - q.x, y - q.y) - q.r);
-  for (const c of allCarStates) { const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) m = Math.min(m, Math.hypot(x - c.x - ch * o, y - c.y - sh * o) - CAR_CIRCLE_R); }
+  for (const c of allCarStates) { const ch = Math.cos(c.h), sh = Math.sin(c.h); for (const o of [ecartV(c), 0, -ecartV(c)]) m = Math.min(m, Math.hypot(x - c.x - ch * o, y - c.y - sh * o) - rayonV(c)); }
   return m;
 }
 function duoCamOk(ex: number, ey: number, targets: readonly (readonly [number, number])[], others: readonly (readonly [number, number])[]): boolean {
