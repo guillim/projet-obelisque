@@ -38,7 +38,13 @@ export const DT = 1 / 60;
 export const TOUCH_MS = 1500;      // durée pendant laquelle je simule une voiture libre que je viens de pousser
 
 export const canvas = document.getElementById('gl') as HTMLCanvasElement;
-export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// B208 : toile opaque. Three.js 0.187 demande toujours un contexte « alpha: true » : les matériaux à alpha vers couverture (cartes
+// de feuilles, cheveux du paquet) écrivent alors un alpha < 1 sur leurs bords et le fond clair de la page transparaît, en liserés
+// de points (0,97 % des pixels au bord des jardins). Le contexte est donc créé ici, sans alpha ; le fond noir de la toile
+// (index.html) donne le même résultat si un navigateur ne respecte pas l'attribut.
+const OPTIONS_GL = { antialias: true, powerPreference: 'high-performance' } as const;
+const contexte = canvas.getContext('webgl2', { ...OPTIONS_GL, alpha: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
+export const renderer = new THREE.WebGLRenderer({ canvas, ...OPTIONS_GL, ...(contexte ? { context: contexte } : {}) });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // Étalonnage (T37) : choisi à l'œil sur planches (ACES, AgX, Neutre) ; voir PROGRESS.md
 renderer.toneMapping = THREE.NeutralToneMapping;

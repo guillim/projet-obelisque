@@ -50,6 +50,9 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T84 : là où les façades remplissent l'image : palais nord à 10 m (galerie, relief proche), vers le fleuve (palais de la rive
   // gauche), palais nord depuis un ballon (15 m)
   't84-palais': [52, 164.8, 1.25], 't84-fleuve': [8, -150, -1.5708], 'f-t84-ballon': c([10, 70, 15, 58, 176, 9, 50]),
+  // T88 : la ligne d'arbres du plan moyen plein cadre (franges de feuilles à alpha testé entre 26 et 90 m) : en marchant vers les
+  // jardins, vers le quai, dans l'axe de l'avenue ; caméra à 10 m dans les couronnes de l'allée sud ; bord des jardins de nuit
+  't88-vers-jardins': [-52, 44, 2.9], 't88-quai': [2, -120, -1.5708], 't88-avenue': [-70, -2, 3.1416], 'f-t88-sud': c([-70, -175.5, 10, -40, -178, 9, 55]), 'n-t80-jardin': [-90, 62, 2.9],
   // T64 : les cabines du passage secret et la mosaïque plein cadre (caméra du jeu, à 7 et 8 m) ; « n-… » : la même vue de nuit
   // sur le build qui sait passer de nuit (crochet basculerNuit), de jour sur l'autre : la nuit de B contre le jour de A
   't64-cabines': [75.43, -102.77, 1.216], 't64-mosaique': [64.25, -97.22, 1.086], 'n-t64-cabines': [75.43, -102.77, 1.216], 'n-t64-mosaique': [64.25, -97.22, 1.086],
