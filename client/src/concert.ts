@@ -12,6 +12,7 @@ import { META } from './humans-data';
 import { FOULE, TENUE, maintienDe, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { mparts, MAT, type MP } from './ornements';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
+import { placeARendre } from './finesse';
 
 export const SINGER_PF = 9;                                // profil de la chanteuse (cheveux courts roux), haut rouge sombre
 export const SINGER_SHIRT = 0x7a1f2b;
@@ -124,13 +125,14 @@ const TETE_MICRO = 0.05;
 // même maintien, même endroit de la foulée ou de la boucle du concert : sans le paquet, le corps de repli serait une autre
 // personne). Il la garde PRES_GARDE m plus loin et tant qu'une sphère de VU_GARDE m autour de son buste touche le champ ; places
 // toutes prises, le plus éloigné cède la sienne à qui est plus près de PRES_ECHANGE m au moins (de ECHANGE_TOT m pour qui a
-// changé de corps depuis moins de TENUE_MIN images). Au plus PRISES_MAX prises par
+// changé de corps depuis moins de TENUE_MIN images ; qui revient d'un coup, d'un câlin ou d'un plaquage depuis moins de
+// RETOUR_IMAGES images passe devant et prend la place de tout occupant plus éloigné que lui). Au plus PRISES_MAX prises par
 // image (arrivée dans la foule : les corps changent peu à peu, jamais vingt d'un coup). Le garde-fou de fluidité peut réduire le
-// nombre de places (quota) : on ne prend alors plus de place, et un occupant de trop à plus de PRES_SUR m rend la sienne tous
-// les QUOTA_IMAGES images, le plus loin d'abord ; à moins de PRES_SUR m personne ne change de corps pour cela. Ces personnes
+// nombre de places (quota) : aucune place libre n'est plus prise, les échanges continuent, et une place de trop est rendue toutes
+// les QUOTA_IMAGES images (placeARendre : hors de l'image d'abord, puis le plus loin, à moins de PRES_SUR m en dernier). Ces personnes
 // restent aux niveaux lointains du paquet (Pose.loin : ni relief ni ombre portée) ; seuls NEAR_CONCERT spectateurs peuvent
 // prendre le niveau proche.
-const PRES_D = 14, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, PRES_SUR = 6, PRISES_MAX = 2, QUOTA_IMAGES = 12, TENUE_MIN = 90, ECHANGE_TOT = 4, NEAR_CONCERT = 2;
+const PRES_D = 14, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, PRES_SUR = 3, VU_IMAGE = 0.4, PRISES_MAX = 2, QUOTA_IMAGES = 6, TENUE_MIN = 90, ECHANGE_TOT = 4, RETOUR_IMAGES = 30, NEAR_CONCERT = 2;
 // Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
 const TIER_D = [9, 16];
 // Foule d'ambiance (T39) : des gens isolés, vus en entier : seuils un peu plus courts que le concert (6 et 11 m ; 7 et 12 m avant la revue du 20 déc., règle 3b), et rien au-delà de AMB_FAR (à 46 m, une personne fait 14 pixels de haut sur l'iPhone ; 55 m avant la revue du 20 déc., règle 3b)
@@ -157,6 +159,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // pendant TENUE_MIN images elle ne change de nouveau de corps par un échange que pour un écart de ECHANGE_TOT m au lieu de
   // PRES_ECHANGE (aucun clignotement, mais quelqu'un qui arrive tout près de la caméra a toujours sa place)
   const depuis = new Int32Array(crowd.n).fill(-99999); let img = 0;
+  const revient = new Uint8Array(crowd.n), rg = new Float32Array(crowd.n), dk = new Float32Array(nNear), vk = new Uint8Array(nNear);
   // dph : décalage de la foulée du corps de foule d'un marcheur, repris du personnage complet quand il rend sa place (son pas à lui
   // suit la longueur de pas de son modèle, celui de la simulation une longueur commune)
   const cand = new Int16Array(nNear), plein = new Uint8Array(nNear), dph = new Float32Array(crowd.n);
@@ -171,7 +174,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       const px = cam.position.x, py = -cam.position.z, visible = frustum.intersectsSphere(sphere);
       const vu = (i: number, r: number) => frustum.intersectsSphere(one.set(V1.set(specX(crowd, i), gh[i] + 0.9, -specY(crowd, i)), r));
-      for (let i = 0; i < crowd.n; i++) dist[i] = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py);
+      // revient[i] > 0 : la personne i sortait de la foule (coup, câlin, plaquage) il y a moins de RETOUR_IMAGES images
+      for (let i = 0; i < crowd.n; i++) { dist[i] = Math.hypot(specX(crowd, i) - px, specY(crowd, i) - py); if (crowd.out[i]) revient[i] = RETOUR_IMAGES; else if (revient[i]) revient[i]--; }
       // Places de détail (T83) : on garde ceux qui y sont encore (marge de distance et de champ), puis les plus proches d'abord
       let sans = 0; img++;
       for (let k = 0; k < nNear; k++) {
@@ -179,32 +183,44 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         const tenu = pret(i) ? dist[i] <= PRES_D + PRES_GARDE && vu(i, VU_GARDE) : i < n0 && dist[i] <= NEAR_D + 1;
         if (!on(i) || crowd.out[i] || !tenu) { lacher(k); depuis[i] = -99999; } else if (!pret(i)) sans++;
       }
-      // places de trop (quota réduit) : une à la fois, le plus loin d'abord, jamais à moins de PRES_SUR m
+      // Places de trop (quota réduit par le garde-fou) : une toutes les QUOTA_IMAGES images, soit de 24 à 6 en moins de 2 s, dans le
+      // public aussi. D'abord les gens hors de l'image, puis le plus loin ; dans l'image à moins de PRES_SUR m, en dernier recours.
+      // Quand le téléphone peine, un changement de corps visible est le moindre mal : sans cela le garde-fou ne soulage rien là
+      // où le coût est le plus fort (caméra dans le public, tout le monde à moins de 6 m).
       let occ = 0; for (let k = 0; k < nNear; k++) if (near[k] >= 0) occ++;
-      if (occ > quota && ++images >= QUOTA_IMAGES) { images = 0; let k = -1, df = PRES_SUR; for (let j = 0; j < nNear; j++) if (near[j] >= 0 && dist[near[j]] > df) { df = dist[near[j]]; k = j; } if (k >= 0) { depuis[near[k]] = img; lacher(k); occ--; } }
+      if (occ > quota && ++images >= QUOTA_IMAGES) {
+        images = 0;
+        for (let j = 0; j < nNear; j++) { const i = near[j]; dk[j] = i < 0 ? -1 : dist[i]; vk[j] = i >= 0 && vu(i, VU_IMAGE) ? 1 : 0; }
+        const k = placeARendre(dk, vk, PRES_SUR); if (k >= 0) { depuis[near[k]] = img; lacher(k); occ--; }
+      }
       // candidats du plus proche au plus loin (au plus nNear) : avec le paquet, toute personne des foules dans le champ sous PRES_D m ;
       // sans lui, les spectateurs du concert sous NEAR_D m seulement (au plus NEAR_CONCERT, en profil d'aujourd'hui)
       let nc = 0;
       for (let i = Math.abs(cx - px) < 20 && Math.abs(cy - py) < 20 ? 0 : n0; i < crowd.n; i++) {
         const d = dist[i]; if (d >= PRES_D || isNear[i] || crowd.out[i] || !on(i)) continue;
         if (pret(i) ? !vu(i, 1) : i >= n0 || d >= NEAR_D) continue;
-        let c = Math.min(nc, nNear - 1); if (c === nc) nc++; else if (dist[cand[c]] <= d) continue;
-        while (c > 0 && dist[cand[c - 1]] > d) { cand[c] = cand[c - 1]; c--; } cand[c] = i;
+        // qui revient d'une action passe avant les autres candidats
+        const r = rg[i] = revient[i] ? d - 1000 : d;
+        let c = Math.min(nc, nNear - 1); if (c === nc) nc++; else if (rg[cand[c]] <= r) continue;
+        while (c > 0 && rg[cand[c - 1]] > r) { cand[c] = cand[c - 1]; c--; } cand[c] = i;
       }
-      for (let c = 0, prises = 0; c < nc && prises < PRISES_MAX && occ <= quota; c++) {
+      // au-dessus du quota aucune place libre n'est prise, mais les échanges continuent : le plus proche garde un corps complet
+      for (let c = 0, prises = 0; c < nc && prises < PRISES_MAX; c++) {
         const i = cand[c]; if (!pret(i) && sans >= NEAR_CONCERT) continue;
-        const tot = img - depuis[i] < TENUE_MIN;
+        const tot = !revient[i] && img - depuis[i] < TENUE_MIN;
         // qui vient de céder sa place ne reprend pas une place libre avant TENUE_MIN images, sauf à moins de ECHANGE_TOT m de la caméra
         if (tot && dist[i] >= ECHANGE_TOT && occ < quota) continue;
         let k = occ < quota ? near.indexOf(-1) : -1;
         if (k < 0) {
           // plus de place : le plus éloigné des occupants la cède à qui est plus près de PRES_ECHANGE m au moins
           let df = dist[i];
-          for (let j = 0; j < nNear; j++) if (near[j] >= 0 && dist[near[j]] > df && dist[near[j]] > dist[i] + (tot || img - depuis[near[j]] < TENUE_MIN ? ECHANGE_TOT : PRES_ECHANGE)) { df = dist[near[j]]; k = j; }
+          // qui revient d'une action (il tenait souvent une place avant) prend celle de tout occupant plus éloigné que lui, sans attendre ;
+          // à moins de ECHANGE_TOT m de la caméra, l'âge des changements ne fait attendre personne
+          for (let j = 0; j < nNear; j++) if (near[j] >= 0 && dist[near[j]] > df && dist[near[j]] > dist[i] + (revient[i] ? 0 : dist[i] >= ECHANGE_TOT && (tot || img - depuis[near[j]] < TENUE_MIN) ? ECHANGE_TOT : PRES_ECHANGE)) { df = dist[near[j]]; k = j; }
           if (k < 0) continue;
           depuis[near[k]] = img; lacher(k);
         } else occ++;
-        prises++; depuis[i] = img;
+        prises++; depuis[i] = img; revient[i] = 0;
         if (!pret(i)) sans++;
         near[k] = i; isNear[i] = 1; look(slotNear + k, i);
         // même endroit de la foulée que le corps de foule qu'il quitte

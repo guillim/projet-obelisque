@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T89 et câlin T5 (23 déc.) : jusqu'à 24 personnes détaillées près de la caméra, concert compris, au plus proche d'abord ; 12 puis 6 quand le garde-fou baisse la finesse. Dans le public du concert, +27 % de temps d'image émulé (au-delà des 12 % acceptés) : gardé sur décision de l'orchestrateur, le téléphone du propriétaire juge. Câlin rendu en plein geste sans pivot des corps ; pages `#test` à hasard fixe (B218, B219 fermés). Vérifications rapides seules.
 - T90 (23 déc.) : PR #13 (double looping, moto de course, frein à main, dérapage, tonneau) fusionnée. Le propriétaire accepte le bouton FREIN À MAIN (seule exception au joystick) et le retrait de 24 bornes à l'est. Relue ; vérifications rapides seulement ; reste B221, B222.
 - T89 (23 déc.) : 24 personnes pleines près de la caméra, concert compris (un seul pool de 24 places, au plus proche d'abord ; 24, 12 ou 6 places selon le garde qualité). Non mesuré sur téléphone au concert ; temps d'image émulé +12 à +27 % sur les vues du concert. Livré après T83 et T84 ; B222, B223 ouverts.
 - T88 (23 déc.) : arbres au loin et de nuit (couronnes bleu nuit, réverbères visibles, masses de feuilles au bord des jardins) et toile du jeu opaque : plus de points clairs au bord des feuilles ni dans les cheveux (B208 fermé). Gain modeste de jour. Relu ; fusion avec les vérifications rapides seules, règle du 23 déc.
@@ -278,6 +279,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 ## Backlog clos
 
 - B164 (T86, 23 Dec): `chaud` runs on the Mac GPU; its shadow-guard phase slows its own frames.
+- B218 (`t5-coudes`, 23 Dec): the 0.124 m elbow jump was the test's, not the game's (the player was parked on the road and knocked down by a car); parking moved, "never knocked down" check added; `t5` not rerun since.
+- B219 (`t5-coudes`, 23 Dec): `#test` pages seed `Math.random` (`client/src/graine.ts`, `?graine=N`), so the player is the same at every load; `graine.test.ts`.
 
 ### Triage of 22 Dec (T68): original rows, with what settled them
 
@@ -601,6 +604,7 @@ Ligne T18 à la fusion (17 déc) :
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T75 | **Sharp from the first second** (found in the owner's iPhone report, 22 Dec): the pre-play calibration (`calibrer` in `client/src/jeu/boucle.ts`, 8 frames, `finish()` after each one) ended at the coarsest level, 0.75, on a phone that then held 60 fps at 2.00; the climb (6 s per notch, `finesse.ts`) takes about a minute, so the start of the session shows 14 % of the possible pixels. Seen once, on the test page, which uses the game's start code. Done together with T60's report button, which must carry the calibration probes so the next iPhone test proves the fix | merged 23 Dec | builder-gameplay | branch `t75-nettete`; backlog IDs B152, B153 |
+| T89 | **24 full people near the camera, concert included** (owner, 23 Dec: "use it at the concert", "yes 24 is mooth"). One pool of 24 places, nearest first, taken at 14 m and kept to 16 m, spectators included; second pack level under 7.5 m; 24, 12 or 6 places by the guard; crowd tops and skin brightened to match. Guard sheds to the quota in 2 s. Left: inside the audience a crowd body can stand 2.5 m away and bodies change in view. Not seen on a phone: 24 at the concert, quota steps, brightness. `PROGRESS.md` T89 | done 23 Dec | builder-visual | branch `t89-concert-24`; B212, B213 unused |
 | T88 | **Trees that hold up at a distance and at night** (T72, step 5, second pass): the tree line is in almost every view and its far crowns still read as dark faceted balls (B175); at night crowns are olive with red trunks; at the garden railing a lamp disappears inside a canopy; on the south walk leaf cards fill the frame seen from 10 m up | done 23 Dec | builder-visual | `t88-arbres-loin`. Done: far crowns varied, leaf fringes, night crowns cool, daylight raised on the domes; B208 fixed for the whole game (opaque canvas). `npm run check` OK 7 steps, `--only=t80,saison,nuit,charge,densite` OK, `t80 --base` 45/45, regression against main within limits, frame time under +3 % on 5 views (PROGRESS T88). Left: B185, B209; little to see at the start; not run: `--profond`; nothing on iPhone |
 | T83 | **Nobody near the camera in a crowd body** (T72) | done 23 Dec | `t83-foule-proche` | 5 full-person places, nearest first; emulated cost ≤ +4.8 %. Not on iPhone; 24 at concert not built. |
 | T84 | Façades with depth (part of T72) | done 23 Dec | builder-visual | On `t84-facades`: palaces, far bank, `t84.mjs`. Limits and frame time: PROGRESS T84 |
