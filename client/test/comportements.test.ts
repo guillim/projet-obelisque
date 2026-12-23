@@ -110,11 +110,12 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 }
 
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
-// (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit)
+// (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit ;
+// les trois relevées exprès le 23 déc. pour T129 : le quai devient un lieu à regarder et à photographier, les tirages du promeneur du trottoir sud décalent la suite commune)
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '091d5ce3', '0089e89d', '09c3fde4'],
-  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', '38d1dae5'],
-  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', 'adc96d9e', 'cf0482b3'],
+  0: ['45ce0650', '3c646742', 'f368c34d', '11e65ecc', '756c080c', '7049fe29', 'b72ad2c8'],
+  1: ['373d3233', 'ab9d5d40', '7150099b', '05b21d93', 'd5e0e0c5', 'c8a90fa1', '87ee7261'],
+  2: ['3dcae15a', '100bff09', 'c13141b3', '119e0a26', '07ec3dc7', 'a4302672', '3cdd0df7'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

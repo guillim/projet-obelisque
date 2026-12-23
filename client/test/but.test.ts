@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { K_CROSS, K_LOOK, K_NONE, K_SELFIE, makeGoals, PEDX, P_GO, P_WAIT, stepGoals, type Goals, type Mover } from '@shared/but';
 import { knockPed, makePeds, stepPeds, zoneAt, type Ped, type PedGo } from '@shared/peds';
 import { PED_ZONES, surfaceAt } from '@shared/world';
+import { QUAI } from '@shared/comportements/regarder';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, type CarState } from '@shared/car';
 import { WALKER_R } from '@shared/walker';
 
@@ -145,6 +146,26 @@ describe('voitures et promeneurs', () => {
     sim(900, () => NO, (gg, peds) => { for (let j = 0; j < N; j++) { const q = peds[j], L = q.lead >= 0 ? peds[q.lead] : null; if (!L || gg.kind[q.lead] !== K_SELFIE || gg.ph[q.lead] !== P_WAIT) continue;
       posed++; closest = Math.min(closest, Math.hypot(q.st.x - L.st.x, q.st.y - L.st.y)); } });
     expect(posed).toBeGreaterThan(600); expect(closest).toBeGreaterThan(0.45);
+  });
+  it('selfie sur le quai (T129, B120) : des promeneurs du trottoir sud posent dos à la Seine, près du parapet, hors de tout objet ; sans les lieux du quai, aucun', () => {
+    // la pose (bras levé) au sud de y = -160 : seuls les lieux du quai y mènent (témoin : la même simulation sans eux, QUAI vidé le temps du témoin)
+    const poses = () => { const vus: number[][] = []; sim(1500, () => NO, (gg, peds) => { for (let i = 0; i < N; i++) if (gg.sf[i] === 2 && peds[i].st.y < -160) vus.push([i, peds[i].st.x, peds[i].st.y, peds[i].st.h]); }); return vus; };
+    const vus = poses(), qui = new Set(vus.map(v => v[0]));
+    // un seul promeneur vit sur ce trottoir (rang 15, zone 11) : au moins lui, et plusieurs poses (plus de 5 s bras levé en tout)
+    expect(qui.size).toBeGreaterThanOrEqual(1); expect(vus.length).toBeGreaterThan(300);
+    for (const [i, x, y, h] of vus) {
+      expect(PED_ZONES.findIndex(z => x >= z[0] && x <= z[1] && y >= z[2] && y <= z[3]), `promeneur ${i}`).toBeGreaterThanOrEqual(0);
+      expect(y, `promeneur ${i}`).toBeGreaterThanOrEqual(-170.01); expect(y).toBeLessThanOrEqual(-165.5);
+      // dos à l'eau : le cap a une part vers le nord (la place), jamais vers le fleuve
+      expect(Math.sin(h), `promeneur ${i} cap ${h}`).toBeGreaterThan(0.5);
+      expect(surfaceAt(x, y)).not.toBe('road');
+    }
+    // et l'on vient aussi regarder l'eau : arrêté au parapet, tourné vers le fleuve
+    let regards = 0;
+    sim(1500, () => NO, (gg, peds) => { for (let i = 0; i < N; i++) if (gg.kind[i] === K_LOOK && gg.ph[i] === P_WAIT && peds[i].st.y < -160) { regards++; if (Math.hypot(peds[i].st.vx, peds[i].st.vy) < 0.05 && gg.t[i] < -1) expect(Math.sin(peds[i].st.h), `promeneur ${i}`).toBeLessThan(-0.5); } });
+    expect(regards).toBeGreaterThan(60);
+    const garde = QUAI.splice(0, QUAI.length);
+    try { expect(poses().length).toBe(0); } finally { QUAI.push(...garde); }
   });
   it('selfies (T43) pris sur la seule part des regards : à chaque tirage, la traversée est choisie exactement comme sans selfie', () => {
     let cross = 0, selfie = 0;

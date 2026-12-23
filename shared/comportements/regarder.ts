@@ -3,13 +3,17 @@
 import * as det from '../maths';
 import { STAGE, STAGE_FRONT } from '../concert';
 import { collideStatics, makeWalker } from '../walker';
-import { PED_ZONES, STATICS } from '../world';
+import { PED_ZONES, STATICS, WORLD } from '../world';
 import { type But, type Debut, type Pas, P_WALK, rnd } from './etat';
 import { drop } from './trottoir';
 
 export const K_LOOK = 2;
 /** Lieux regardés : monuments (point de repère et rayon de recul) ; le concert est traité à part. */
 export const SIGHTS = STATICS.filter(s => s.tag === 'obelisk' || s.tag === 'fountain' || s.tag === 'pavilion').map(s => ({ x: s.x, y: s.y, r: (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 2.2 }));
+/** Le quai, face à la Seine (T129, B120) : ici le « monument » est le fleuve. Des centres à QUAI_D m au-delà de la limite sud, de part
+ *  et d'autre du pont : depuis le trottoir sud on vient au parapet regarder l'eau, ou s'y prendre en photo dos à elle (selfie.ts). */
+export const QUAI_D = 12, QUAI = [-88, -66, -44, 44, 66, 88].map(x => ({ x, y: -(WORLD.halfH + QUAI_D), r: QUAI_D + 0.8 }));
+const VUES = [SIGHTS, QUAI];
 
 function debut(c: Debut): boolean {
   const { g, peds, i, u } = c, p = peds[i], s = p.st;
@@ -19,7 +23,7 @@ function debut(c: Debut): boolean {
     const x = Math.max(z[0], Math.min(z[1], STAGE.x - 12 + rnd(g) * 24)), y = Math.max(z[2], Math.min(z[3], STAGE_FRONT + 13 + rnd(g) * 2));
     if (det.hypot(x - STAGE.x, y - STAGE_FRONT) < 24) pts.push({ x, y, fx: STAGE.x, fy: STAGE_FRONT, dwell: 20 + rnd(g) * 30 });
   }
-  for (const m of SIGHTS) {
+  for (const L of VUES) for (const m of L) {
     const dx = s.x - m.x, dy = s.y - m.y, d = det.hypot(dx, dy) || 1; if (d > 40) continue;
     const q = d < m.r + 1 ? m.r + 1.5 : d, a = 0.5 * (rnd(g) - 0.5), ca = det.cos(a), sa = det.sin(a);
     const x = m.x + (dx * ca - dy * sa) / d * Math.max(m.r + 0.8 + rnd(g) * 3, Math.min(q, m.r + 6)), y = m.y + (dx * sa + dy * ca) / d * Math.max(m.r + 0.8, Math.min(q, m.r + 6));
