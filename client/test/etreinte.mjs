@@ -5,9 +5,12 @@
 // à partir de ses os posés et des sections de son maillage (people.gabarit) : la mesure ne lit rien du calcul de la pose.
 // Toutes les paires ordonnées des modèles affichés : les 5 du paquet s'il est chargé (avec-paquet.mjs), sinon les 10 profils.
 
+import { installer } from './tronc.mjs';
+
 /** Joue une paire dans la page. `hz` images par seconde, horloge décalée de ±2 ms une image sur deux ; `lie` : chacun connaît l'autre
  *  (Pose.avec) ; `coupe` : instant (s) où le câlin est coupé, 0 = geste entier. Retourne les mesures de chaque paire. */
-export function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
+export async function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
+  await p.evaluate(installer);
   return p.evaluate(({ hz, lie, coupe, paires }) => {
     const g = window.__game, P = g.people, NB = 22, J = P.probe(0), out = [];
     // Places des deux : la règle du jeu (shared/hug.ts, crochet hugRegle). Page d'avant la seconde passe de T76 : sa règle (0,45 m, face à face),
@@ -26,17 +29,8 @@ export function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
     const os = (X, b) => [X.pos[b * 3], X.pos[b * 3 + 1], X.pos[b * 3 + 2]], qo = (X, b) => [X.q[b * 4], X.q[b * 4 + 1], X.q[b * 4 + 2], X.q[b * 4 + 3]];
     const monde = (X, v) => { const c = Math.cos(X.h), s = Math.sin(X.h); return [v[0] * c + v[2] * s + X.x, v[1], -v[0] * s + v[2] * c - X.y]; };
     const corps = (X, w) => { const c = Math.cos(X.h), s = Math.sin(X.h), dx = w[0] - X.x, dz = w[2] + X.y; return [dx * c - dz * s, w[1], dx * s + dz * c]; };
-    // Distance d'un point du monde à la surface du tronc de Y (m, négative dedans), sa place devant (+) ou derrière (−) l'axe du tronc, sa hauteur de repos ; null hors du tronc
-    const tronc = (Y, w) => {
-      const v = corps(Y, w), [h0, xc0, a0, w0, h1, xc1, a1, w1, yT] = Y.G; let best = null;
-      for (let k = 0; k < 4; k++) { const A = os(Y, k), Bv = os(Y, k + 1), ab = sub(Bv, A), t = Math.max(0, Math.min(1, dot(sub(v, A), ab) / dot(ab, ab))), c = add(A, ab, t), d = len(sub(v, c)); if (!best || d < best.d) best = { d, k, t, c, u: nrm(ab) }; }
-      const { k, t, c, u } = best, h = lerp(Y.R[k][1], Y.R[k + 1][1], t), along = dot(sub(v, c), u);
-      if (h + along < h0 - 0.06 || h + along > yT) return null;
-      let z = sub(os(Y, 7), os(Y, 11)); if (Y.R[7][2] < Y.R[11][2]) z = sub([0, 0, 0], z); z = nrm(add(z, u, -dot(z, u))); const f = cross(u, z);
-      const X = dot(sub(v, c), f) + lerp(Y.R[k][0], Y.R[k + 1][0], t), Z = dot(sub(v, c), z), s = Math.max(0, Math.min(1.2, (h + along - h0) / (h1 - h0)));
-      const xc = lerp(xc0, xc1, s), a = lerp(a0, a1, s), wd = lerp(w0, w1, s), e = Math.sqrt(((X - xc) / a) ** 2 + (Z / wd) ** 2), r = Math.hypot(X - xc, Z);
-      return { d: e > 1e-6 ? r * (1 - 1 / e) : -Math.min(a, wd), x: X - xc, h: h + along };
-    };
+    // Distance d'un point du monde au tronc de Y (tronc.mjs)
+    const tronc = (Y, w) => window.__tronc(Y, corps(Y, w));
     const tete = X => monde(X, add(os(X, 5), rot(qo(X, 5), X.G.slice(11, 14))));
     const paume = (X, e) => { const lo = e ? 12 : 8, ha = e ? 13 : 9; return monde(X, add(os(X, ha), rot(qo(X, ha), nrm(sub(X.R[ha], X.R[lo]))), X.G[14 + e])); };
     const poitrine = X => monde(X, add(os(X, 3), rot(qo(X, 3), sub([X.G[9], (X.R[7][1] + X.R[11][1]) / 2 - 0.12, 0], X.R[3]))));
@@ -54,7 +48,7 @@ export function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
     let T0 = 100;
     for (const [ma, mb] of paires ?? liste.flatMap(a => liste.map(b => [a, b]))) {
       if (paquet) { for (let i = 0; i < 10; i++) P.hide(i); } else { P.look(0, ma, 0x808080); P.look(1, mb, 0x808080); P.hide(0); P.hide(1); }
-      const A = personne(paquet ? ma : 0), Bp = personne(paquet ? 5 + mb : 1), D0 = 1.2, F = HR.HUG_DIST, N = HR.HUG_NEAR, SD = HR.HUG_SIDE, m = { a: ma, b: mb, torse: -9, droit: 0, genou: 180, genouDebout: 180, coude: -9, plie: 0, visJeu: 9, visCote: 9, entrePieds: 9, ecartFin: 0, main: -9, mainMin: 9, poignet: -9, derriere: true, dedans: 9, teteBras: 9, tetes: 9, teteTronc: 9, poitrines: -9, poitrinesMin: 9, pieds: 0, sautMain: 0, sautPied: 0, quand: 0, mains: [9, -9, 9, -9, 9, -9, 9, -9] };
+      const A = personne(paquet ? ma : 0), Bp = personne(paquet ? 5 + mb : 1), D0 = 1.2, F = HR.HUG_DIST, N = HR.HUG_NEAR, SD = HR.HUG_SIDE, m = { a: ma, b: mb, torse: -9, droit: 0, genou: 180, genouDebout: 180, coude: -9, plie: 0, plieDessous: 0, visJeu: 9, visCote: 9, entrePieds: 9, ecartFin: 0, main: -9, mainMin: 9, poignet: -9, derriere: true, dedans: 9, teteBras: 9, tetes: 9, teteTronc: 9, poitrines: -9, poitrinesMin: 9, pieds: 0, sautMain: 0, sautPied: 0, quand: 0, mains: [9, -9, 9, -9, 9, -9, 9, -9] };
       let t = T0; T0 += 10; const dt = 1 / hz, fin = coupe || HR.HUG_GESTURE_S, pose0 = HR.HUG_GESTURE_S - 0.6, pose1 = HR.HUG_GESTURE_S - 0.02, prev = [null, null], sol = [null, null], ph = [0, 0];
       let ouvre = 0, pa = null, pb = null;
       for (let n = -Math.round(1.5 * hz), k = 0; n <= Math.round((HR.HUG_GESTURE_S + 1) * hz); n++, k++) {
@@ -93,8 +87,9 @@ export function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
             // corps droit : du bassin au cou, écart à la verticale (degrés) ; coude : hauteur au-dessus de sa propre épaule (m)
             const v = sub(os(X, 4), os(X, 0)); m.droit = Math.max(m.droit, Math.atan2(Math.hypot(v[0], v[2]), v[1]) * 180 / Math.PI);
             for (const up of [7, 11]) m.coude = Math.max(m.coude, os(X, up + 1)[1] - os(X, up)[1]);
-            // coude plié : angle bras-avant-bras (180 = tendu), le plus tendu des quatre bras
-            for (const up of [7, 11]) { const pl = angle(sub(os(X, up), os(X, up + 1)), sub(os(X, up + 2), os(X, up + 1))); if (pl > m.plie) { m.plie = pl; m.bras = (up === 7 ? 'gauche' : 'droit') + (e ? ' du câliné' : ' de qui câline'); } }
+            // coude plié : angle bras-avant-bras (180 = tendu), le plus tendu, bras du dessus et du dessous à part
+            for (const [j, up] of [7, 11].entries()) { const pl = angle(sub(os(X, up), os(X, up + 1)), sub(os(X, up + 2), os(X, up + 1))), k = window.__dessous(j, X, X === A ? Bp : A) ? 'plieDessous' : 'plie';
+              if (pl > m[k]) { m[k] = pl; m[k === 'plie' ? 'bras' : 'brasDessous'] = (j ? 'droit' : 'gauche') + (e ? ' du câliné' : ' de qui câline'); } }
           }
           if (coupe || s < 0.5 || s > pose1) return;
           // étreinte tenue : mains sur le dos de l'autre, rien dedans, têtes côte à côte, pieds au sol

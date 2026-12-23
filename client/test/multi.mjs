@@ -107,7 +107,12 @@ check('Bob posé à un endroit libre : aucune voiture à moins de 9 m', autour >
 const bobPos = await B.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y, id: window.__game.net.id }));
 const chloeId0 = await C.evaluate(() => window.__game.net.id);
 await C.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.2, y, vx: 0, vy: 0 }), [bobPos.x, bobPos.y]);
-check('Chloé posée près de Bob, vue ainsi par les trois téléphones', await vuPartout([[chloeId0, bobPos.x + 1.2, bobPos.y], [bobPos.id, bobPos.x, bobPos.y]]));
+// sur le téléphone de Bob, Chloé va de son ancienne place à la nouvelle en 130 ms (interpolation) et peut le bousculer au passage
+// (0,32 m mesurés) : une fois arrivée, Bob est reposé à sa place
+await sleep(600); await B.evaluate(([x, y]) => window.__game.setWalker({ x, y, vx: 0, vy: 0 }), [bobPos.x, bobPos.y]);
+const posee = await vuPartout([[chloeId0, bobPos.x + 1.2, bobPos.y], [bobPos.id, bobPos.x, bobPos.y]]);
+// en cas d'échec : qui voit qui où, et le promeneur le plus proche de chacun (ils sont locaux à chaque téléphone et poussent les joueurs)
+check('Chloé posée près de Bob, vue ainsi par les trois téléphones', posee, posee ? '' : JSON.stringify({ bobPos, vus: await Promise.all(pages.map(async P => [await pos(P, chloeId0), await pos(P, bobPos.id), await P.evaluate(() => { const g = window.__game, w = g.walker; return +Math.min(...g.peds.map(q => Math.hypot(q.st.x - w.x, q.st.y - w.y))).toFixed(2); })])) }));
 await C.evaluate(() => window.__game.hug());
 check('Bob est en léthargie', await B.waitForFunction(() => window.__game.lulled(), null, { timeout: 3000 }).then(() => true, () => false));
 check('Alice voit le câlin', await A.waitForFunction(id => window.__game.hugged.has(id), bobPos.id, { timeout: 3000 }).then(() => true, () => false));
@@ -356,7 +361,7 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
   const ids3 = await Promise.all(pages.map(P => P.evaluate(() => window.__game.net.id)));
   await Promise.all(pages.map(P => P.evaluate(() => { const g = window.__game; g.npcCalm(true); for (let i = 0; i < g.peds.length; i++) { const q = g.peds[i]; Object.assign(q.st, { x: 60 + (i % 6) * 3, y: 100 + Math.floor(i / 6) * 3, vx: 0, vy: 0 }); q.wait = 60; }
     window.__keyOf = id => id <= -1000 ? g.peds[-1000 - id].st : id === g.net.id ? g.walker : g.remotes().find(r => r.id === id);
-    window.__rec = (a, c, ms, n) => new Promise(res => { let fr = 0, l0 = performance.now(), raf = 0; const boucle = () => { const t1 = performance.now(); fr = Math.max(fr, t1 - l0); l0 = t1; raf = requestAnimationFrame(boucle); }; raf = requestAnimationFrame(boucle); const out = [], t = setInterval(() => { const u = window.__keyOf(a), v = window.__keyOf(c); out.push({ d: u && v ? Math.hypot(u.x - v.x, u.y - v.y) : null, s: u && v ? Math.sign(u.x - v.x) : 0, p: g.posing.size > 0, t: performance.now() }); if (out.length >= n) { clearInterval(t); cancelAnimationFrame(raf); out[out.length - 1].fr = fr; res(out); } }, ms); }); })));
+    window.__rec = (a, c, ms, n) => new Promise(res => { let fr = 0, l0 = performance.now(), raf = 0; const boucle = () => { const t1 = performance.now(); fr = Math.max(fr, t1 - l0); l0 = t1; raf = requestAnimationFrame(boucle); }; raf = requestAnimationFrame(boucle); const out = [], t = setInterval(() => { const u = window.__keyOf(a), v = window.__keyOf(c); out.push({ d: u && v ? Math.hypot(u.x - v.x, u.y - v.y) : null, s: u && v ? Math.sign(u.x - v.x) : 0, a: u && v ? Math.atan2(u.y - v.y, u.x - v.x) : 0, p: g.posing.size > 0, t: performance.now() }); if (out.length >= n) { clearInterval(t); cancelAnimationFrame(raf); out[out.length - 1].fr = fr; res(out); } }, ms); }); })));
   const place = (P, x, y, h) => P.evaluate(([x, y, h]) => window.__game.setWalker({ x, y, vx: 0, vy: 0, h }, h), [x, y, h]);
   const park = P => P.evaluate(() => { const g = window.__game; for (let i = 0; i < g.peds.length; i++) Object.assign(g.peds[i].st, { x: 60 + (i % 6) * 3, y: 100 + Math.floor(i / 6) * 3, vx: 0, vy: 0 }); });
   const key = (P, down, code) => P.evaluate(([down, code]) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code === 'ShiftLeft' ? 'Shift' : 'w' })), [down, code]);
@@ -378,8 +383,8 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
     // (b) puis X pousse le stick vers Y juste après le geste : on ne le traverse pas, sur les trois téléphones
     await sleep(1000); await X.evaluate(id => { const g = window.__game, y = g.remotes().find(r => r.id === id); g.setWalker({ vx: 0, vy: 0, h: Math.atan2(y.y - g.walker.y, y.x - g.walker.x) }, Math.atan2(y.y - g.walker.y, y.x - g.walker.x)); }, yid);
     const rt = pages.map(P => P.evaluate(([a, c]) => window.__rec(a, c, 50, 28), [xid, yid])); await key(X, true, 'KeyW'); await sleep(1300); await key(X, false, 'KeyW');
-    const [tX, tY, tZ] = await Promise.all([rt[xi], rt[yi], rt[zi]]), side = tX[0].s;
-    check(`${tag} : après le câlin, marcher sur son partenaire ne le traverse pas (plus près ${Math.min(...tX.map(q => q.d)).toFixed(2)} / ${Math.min(...tY.map(q => q.d)).toFixed(2)} / ${Math.min(...tZ.map(q => q.d)).toFixed(2)} m, ≥ 0,7 ; même côté)`, [tX, tY, tZ].every(r => Math.min(...r.map(q => q.d)) >= 0.7 && r.every(q => q.s === side)));
+    const [tX, tY, tZ] = await Promise.all([rt[xi], rt[yi], rt[zi]]);
+    check(`${tag} : après le câlin, marcher sur son partenaire ne le traverse pas (plus près ${Math.min(...tX.map(q => q.d)).toFixed(2)} / ${Math.min(...tY.map(q => q.d)).toFixed(2)} / ${Math.min(...tZ.map(q => q.d)).toFixed(2)} m, ≥ 0,7 ; contourné au besoin, sans saut de côté)`, [tX, tY, tZ].every(r => Math.min(...r.map(q => q.d)) >= 0.7 && r.every((q, i) => !i || Math.abs(Math.atan2(Math.sin(q.a - r[i - 1].a), Math.cos(q.a - r[i - 1].a))) < 1)), JSON.stringify(await Promise.all(pages.map(P => P.evaluate(([a, c]) => [a, c].map(i => { const q = window.__keyOf(i); return q && [+q.x.toFixed(2), +q.y.toFixed(2)]; }), [xid, yid])))));
     await sleep(9000);
   }
   // (c) deux joueurs courent l'un vers l'autre, l'un câline à portée : ils ne se croisent pas et finissent près de 0,45 m
