@@ -267,5 +267,39 @@
    "jardins V -3.21",
    "jardins luminance -3.07"
   ]
+ },
+ {
+  "base": "c9482c82da5e9734c9d04f5981382ff6c5b80b7bce48ed7e86add9b78457ee06",
+  "page": "bcd340f45aa34dd77fa0a1333e15b03169a7e5c382c58fadafda9824bd062888",
+  "reference": "3f50182694e0c63ff590771d45745f9013723a2a (3f50182)",
+  "raison": "ciel photo, arbres et sol du lot (T80 étape 3, T81 étape 1) : changement voulu, page reconstruite avec le cookie des fichiers tex/",
+  "date": "2026-12-23",
+  "ecarts": [
+   "depart R 6.57",
+   "depart V 2.21",
+   "depart B -7.88",
+   "depart luminance 2.41",
+   "ile-oeil bande 2 netteté -11.7 %",
+   "ile-oeil R 8.22",
+   "ile-oeil V 3.81",
+   "ile-oeil B -4.59",
+   "ile-oeil luminance 4.14",
+   "marine bande 2 netteté -19.5 %",
+   "marine R 7.94",
+   "marine V 6.08",
+   "marine luminance 6.14",
+   "fontaine-paves bande 2 netteté -9.9 %",
+   "fontaine-paves R 5.26",
+   "fontaine-paves V 4.39",
+   "fontaine-paves luminance 4.22",
+   "oblique bande 2 netteté -9.7 %",
+   "oblique R -1.74",
+   "oblique V -2.79",
+   "oblique B -3.95",
+   "oblique luminance -2.65",
+   "jardins R -3.50",
+   "jardins V -3.21",
+   "jardins luminance -3.07"
+  ]
  }
 ]
