@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { B, SUB, sstep } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
+import { FIN_COUP } from './batte';
 
 /** Rayons (m) pour commencer et pour garder ; cos² du demi-cône pour commencer (±75°) et garder (±85°) ; part de l'angle vers la
  *  personne que prend la tête, plafond (rad), part du cou, vitesse (rad/s) ; une autre personne remplace si son d² < PREF × celui en cours. */
@@ -19,8 +20,8 @@ export const regard: FabriqueCouche = k => {
   return {
     etapes: [{ ordre: ORDRE.TENUE + 2, run(c) {
       const { i, q } = c; let cible = 0;
-      // Libre de sa tête : ni geste, ni prise, ni chute, ni ballon, ni selfie, ni boucle du concert (on y regarde la scène) ; en courant on regarde devant soi
-      const libre = c.duo || q.grimpe || q.act !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.selfie || q.huddle || q.tel || q.loop !== undefined ? 0 : (1 - c.calin) * (1 - sstep(2.2, 4, c.sp));
+      // Libre de sa tête : ni geste, ni coup de batte (la tête reste sur ce que vise la batte), ni escalade, ni prise, ni chute, ni ballon, ni selfie, ni boucle du concert (on y regarde la scène) ; en courant on regarde devant soi
+      const libre = c.duo || q.grimpe || (q.batteT ?? FIN_COUP) < FIN_COUP || q.act !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.selfie || q.huddle || q.tel || q.loop !== undefined ? 0 : (1 - c.calin) * (1 - sstep(2.2, 4, c.sp));
       if (c.fresh) { vers[i] = -1; ang[i] = 0; }
       if (wasNear[i] && libre > 0) {
         const ch = Math.cos(c.rh), sh = Math.sin(c.rh), t0 = vers[i]; let best = 1e9, gf = 0, gl = 0, qui = -1;

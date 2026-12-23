@@ -9,9 +9,11 @@ import * as THREE from 'three';
 import { E_DANCE, E_HELLO } from '@shared/emote';
 import { B, CLIPS, NB, FS, sstep } from './squelette';
 import { parProfil, ORDRE, type FabriqueCouche } from './couche';
+import { FIN_COUP } from './batte';
 
-/** Durées (s) : salut, danse ; fondus d'entrée et de sortie ; vitesse maximale du poids (1/s) ; battements de la main par seconde. */
-export const SALUT_S = 2.1, DANSE_S = 3, ENTREE = 0.5, SORTIE = 0.55, PENTE = 3.5, BATTEMENT = 2.6;
+/** Durées (s) : salut, danse ; fondus d'entrée et de sortie ; vitesse maximale du poids (1/s), et celle quand un autre geste prend le
+ *  corps (coup, batte, escalade, chute : effacé en 0,17 s, avant le contact d'un coup de poing à 0,2 s ou de batte à 0,24 s) ; battements de la main par seconde. */
+export const SALUT_S = 2.1, DANSE_S = 3, ENTREE = 0.5, SORTIE = 0.55, PENTE = 3.5, PENTE_GESTE = 6, BATTEMENT = 2.6;
 const DANSE = CLIPS.danse;
 /** Bras du salut dans le repère du corps (avant, haut, côté du bras) : le coude un peu au-dessus de l'épaule, sur le côté, l'avant-bras levé. */
 const SAL_U = [0.25, 0.3, 1], SAL_F = [0.3, 1, 0.12], BAT = 0.42;
@@ -35,22 +37,25 @@ export const emote: FabriqueCouche = k => {
   };
   // Poids voulu à l'instant t du geste ; relancé avant sa fin (même émoticône une seconde plus tard), il repart du poids en cours au lieu de retomber
   const enveloppe = (t: number, dur: number, w: number) => t < 0 || t >= dur ? 0 : t < ENTREE ? Math.max(sstep(0, ENTREE, t), w) : 1 - sstep(dur - SORTIE, dur, t);
-  const suit = (w: Float32Array, i: number, cible: number, c: { dt: number; fresh: boolean }) => {
-    w[i] = c.fresh ? cible : w[i] + Math.max(-PENTE * c.dt, Math.min(PENTE * c.dt, cible - w[i]));
+  const suit = (w: Float32Array, i: number, cible: number, c: { dt: number; fresh: boolean }, pente: number) => {
+    w[i] = c.fresh ? cible : w[i] + Math.max(-pente * c.dt, Math.min(pente * c.dt, cible - w[i]));
   };
   return {
     etapes: [
       { ordre: ORDRE.GESTE, run(c) {
         const { i, q } = c, t = q.emoT ?? -1;
-        // Libre de son corps : ni geste, ni prise, ni chute, ni ballon ; le câlin efface le geste à mesure qu'il se ferme
-        const libre = c.duo || q.grimpe || q.act !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.selfie === 2 ? 0 : 1 - c.calin;
-        suit(wS, i, q.emo === E_HELLO ? enveloppe(t, SALUT_S, wS[i]) * libre : 0, c);
-        suit(wD, i, q.emo === E_DANCE ? enveloppe(t, DANSE_S, wD[i]) * libre * (1 - sstep(0.1, 0.5, c.move)) : 0, c);
+        // Libre de son corps : ni geste, ni coup de batte, ni escalade, ni prise, ni chute, ni ballon ; le câlin efface le geste à mesure qu'il se ferme
+        const libre = c.duo || q.grimpe || (q.batteT ?? FIN_COUP) < FIN_COUP || q.act !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.selfie === 2 ? 0 : 1 - c.calin;
+        const pente = libre === 0 ? PENTE_GESTE : PENTE;
+        suit(wS, i, q.emo === E_HELLO ? enveloppe(t, SALUT_S, wS[i]) * libre : 0, c, pente);
+        suit(wD, i, q.emo === E_DANCE ? enveloppe(t, DANSE_S, wD[i]) * libre * (1 - sstep(0.1, 0.5, c.move)) : 0, c, pente);
         // le bras se choisit avant de se lever, jamais en l'air ; horloge propre au salut : coupé net, la main finit son battement en redescendant
         if (wS[i] < 0.002) { gauche[i] = q.hold || q.selfie || q.batte || q.tel ? 1 : 0; tS[i] = 0; } else tS[i] += c.dt;
         if (wD[i] < 0.002) { tD[i] = 0; return; }
         tD[i] += c.dt; boucle(tD[i] / DANSE.dur);
-        const w = wD[i]; c.legA = Math.max(c.legA, w);
+        // Les jambes restent à la pose des pieds (pieds.ts) : le bassin, le buste et les bras dansent sur des pieds tenus au sol.
+        // Données au geste (Ctx.legA), elles suivaient le clip et les pieds glissaient de 21 à 36 cm en 3,3 s (revue T119).
+        const w = wD[i];
         for (let b = 0; b < NB; b++) Q[b].slerp(qa.set(ab[b * 4], ab[b * 4 + 1], ab[b * 4 + 2], ab[b * 4 + 3]).normalize(), w);
         for (let kk = NB * 4; kk < FS; kk++) acc[kk] += (ab[kk] - acc[kk]) * w;
       } },

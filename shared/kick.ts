@@ -10,9 +10,6 @@ export const KICK_CD = 1.2;              // s entre deux coups de pied du même 
 export const KICK_PUSH = 1.8;            // m de recul quand la cible titube
 export const KICK_STEP = 0.5;            // m : l'attaquant fait un pas vers une cible un peu trop loin (jusqu'à KICK_REACH + KICK_STEP)
 export const KICK_HOLD = 1.1;            // m : distance d'un centre à l'autre au moment du coup après ce pas (jambe tendue, pied à hauteur de ventre)
-// B85 : cible trop près pour que la jambe se détende (moins de KICK_NEAR d'un centre à l'autre) : l'attaquant recule d'abord jusqu'à
-// KICK_NEAR, de KICK_STEP au plus. Entre KICK_NEAR et KICK_HOLD il ne bouge pas ; le recul est nul à KICK_NEAR, donc sans seuil visible.
-export const KICK_NEAR = 0.9;
 export const KICK_IMPACT = 0.3;          // s entre l'appui et le contact (genou levé, puis jambe qui se détend)
 export const KICK_LOCK = 0.7;            // s sur une jambe : l'attaquant ne se déplace pas et ne lance pas d'autre geste
 export const KICK_STAGGER = staggerTime(KICK_PUSH);   // s de titubement (≈ 1,15 s, même décélération que le coup de poing)
@@ -37,12 +34,14 @@ export function applyKick(b: Ped, k: 1 | 2, dx: number, dy: number): void { if (
 // Un coup de pied qui porte sur un corps local : compte, puis applique. Le serveur compte lui-même pour les joueurs et relaie k.
 export function landKick(b: Ped, dx: number, dy: number, t: number): 1 | 2 { const k = countKick(b.pc, b.stag > 0, t); applyKick(b, k, dx, dy); return k; }
 
-// Position de l'attaquant au moment du coup : il s'avance jusqu'à KICK_HOLD de la cible s'il en est plus loin, et recule jusqu'à KICK_NEAR
-// s'il en est plus près (B85), pour tout corps. Le décor est géré par l'appelant, comme pour le pas en avant.
+// Position de l'attaquant au moment du coup : à KICK_HOLD de la cible, jambe tendue. Plus loin, il s'avance ; plus près (B85), il recule
+// d'abord, de KICK_STEP au plus : à moins de KICK_HOLD le pied finissait dans le ventre de la cible (revue T119 : enfoui à 0,93 m, au
+// contact à 1,04 m). Le pas est nul à KICK_HOLD, donc sans seuil visible. Pour tout corps ; le décor est géré par l'appelant.
+// Le serveur admet KICK_REACH_NET (3 m) entre les deux joueurs : le recul n'y change rien.
 export function kickStep(ax: number, ay: number, tx: number, ty: number): { x: number; y: number } {
   const d = det.hypot(tx - ax, ty - ay);
-  if (d >= KICK_NEAR || d < 1e-6) return punchStep(ax, ay, tx, ty, KICK_HOLD);
-  const k = Math.min(KICK_STEP, KICK_NEAR - d) / d; return { x: ax - (tx - ax) * k, y: ay - (ty - ay) * k };
+  if (d >= KICK_HOLD || d < 1e-6) return punchStep(ax, ay, tx, ty, KICK_HOLD);
+  const k = Math.min(KICK_STEP, KICK_HOLD - d) / d; return { x: ax - (tx - ax) * k, y: ay - (ty - ay) * k };
 }
 
 // Côté serveur : durée pendant laquelle un joueur frappé est tenu pour titubant (k 1 seulement ; une chute remet à zéro).
