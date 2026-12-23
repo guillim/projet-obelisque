@@ -45,10 +45,10 @@ describe('fonction de tons (T91)', () => {
   });
 });
 describe('lumière du jour (T91)', () => {
-  it('soleil plus fort, de la même teinte, appoint plus faible qu\'en T36 ; le feuillage reçoit ces rapports', () => {
+  it('soleil plus fort, de la même teinte, appoint plus froid qu\'en T36 ; le feuillage reçoit ces rapports', () => {
     const s = rapportT36('soleil'), c = rapportT36('ciel');
     expect(s[0]).toBeCloseTo(JOUR.soleilI / T36.soleilI, 6); expect(s[0]).toBeGreaterThan(1.15); expect(s[2]).toBeCloseTo(s[0], 6);
-    expect(Math.max(...c)).toBeLessThan(1);
+    expect(c[0]).toBeLessThan(1); expect(c[2]).toBeGreaterThan(c[0]);
   });
   it('granit gris : la cible reste dans la limite du propriétaire (rouge − bleu ≤ 18 depuis le 23 déc. ; 12 avant)', () => {
     expect(GRANIT_ROUGE_MOINS_BLEU).toBeLessThanOrEqual(18);
