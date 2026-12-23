@@ -3265,3 +3265,25 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Test : `foule-textures.test.ts`, « aucun triangle de classe cheveux ne lit l'atlas » ; échoue sur la cuisson de e2b782a5 (1 à 54 triangles de cheveux texturés sur chacun des douze maillages). Planchers d'exacts recalés à 64, 47 et 20 %. `proches.mjs` : une ligne A2b qui exige `foule.etat().texture` avec le paquet (suite non lancée).
 - Échange de corps à 14 m, explication corrigée (revue) : la cause n'est pas l'atlas, que les deux corps lisent, mais les termes de ciel constants du matériau de foule (`ENV_AMB`, `ENV_REFLET` dans `materiaux.ts`), qui posent un plancher bleuté sous les tissus sombres. Pas une régression (mesure de la revue, non refaite ici : pantalons 9,4 sur `main`, 10,2 ici ; hauts 26,0 → 17,5). Non corrigé : B238.
 - Non vérifié : temps d'image sur la cuisson finale (mesuré sur celle de l'essai seulement), tout sur iPhone, `proches.mjs`, `foules.mjs` et toute étape de rendu ; les vignettes à 12 m de la planche sont agrandies cinq fois. Planche : `/tmp/obelisque-t90/nuque-f2.jpg` (hors dépôt).
+
+## T98 — Contacts qui traversent ou répondent mal (23 déc.)
+
+Vérifié sur origin/main avant correction : B60, B144, B220 et B124 se produisaient encore (les nouveaux tests échouent sans la correction) ; B75 non : ni le jeu ni le serveur n'ont de protection après un coup de poing ou de pied (la protection de 4 s de T13, `punchSafe`, a disparu avec le coup de pied, voulu depuis la chute au troisième coup). Rien changé pour B75.
+
+- `shared/contacts.ts` : `heurteAuto` (voiture contre voiture de la circulation, qui ne dévie pas ; sert aussi à la voiture conduite, à la place du code en ligne de `pas.ts`), `voitureSurCorps` (corps allongé : trois cercles de 0,27 m le long de son axe ; écart borné par pas, vitesse de glisse vers le côté, voiture freinée de 2 % par pas, voiture arrêtée si le décor retient le corps).
+- `client/src/jeu/contacts.ts` : appelé par `step()` après les voitures et les corps.
+- `shared/peds.ts` (B124) : `tilt > 0` suffit à immobiliser, et l'évitement des joueurs est sauté. La cause : `p.wait = 0` quand un joueur était à moins de 2,2 m.
+- `jeu/calins.ts` (B220) : `free(meBody)`.
+- Tests : `contacts.test.ts` (vrai `step()`, modules de rendu remplacés) et `calin-releve.test.ts` (vrai `hug()`). Sans les corrections : recouvrement 1,22 m (voiture lancée), 0,77 m (coincé), 1,22 m (moi), 1,98 m (voiture libre dans la voiture arrêtée), 1,27 m marché au sol (B124), câlin accepté à tilt 1. La variante B124 « consigne de marche » passait déjà (témoin).
+- Non fait : aucun test de rendu, rien regardé à l'écran, rien sur iPhone ni à deux téléphones.
+
+## T98 — Contacts qui traversent ou répondent mal (23 déc.)
+
+Vérifié sur origin/main avant correction : B60, B144, B220 et B124 se produisaient encore (les nouveaux tests échouent sans la correction) ; B75 non : ni le jeu ni le serveur n'ont de protection après un coup de poing ou de pied (la protection de 4 s de T13 a disparu avec le coup de pied, voulu depuis la chute au troisième coup). Rien changé pour B75.
+
+- `shared/contacts.ts` : `heurteAuto` (voiture contre voiture de la circulation, qui ne dévie pas ; sert aussi à la voiture conduite, à la place du code en ligne de `pas.ts`), `voitureSurCorps` (corps allongé : trois cercles de 0,27 m le long de son axe ; écart borné par pas, glisse vers le côté, voiture freinée de 2 % par pas, voiture arrêtée si le décor retient le corps).
+- `client/src/jeu/contacts.ts` : appelé par `step()` après les voitures et les corps.
+- `shared/peds.ts` (B124) : `tilt > 0` suffit à immobiliser, et l'évitement des joueurs est sauté. La cause : `p.wait = 0` quand un joueur était à moins de 2,2 m.
+- `jeu/calins.ts` (B220) : `free(meBody)`.
+- Tests : `contacts.test.ts` (vrai `step()`, modules de rendu remplacés) et `calin-releve.test.ts` (vrai `hug()`). Sans les corrections : recouvrement 1,22 m (voiture lancée), 0,77 m (coincé), 1,22 m (moi), 1,98 m (voiture libre dans la voiture arrêtée), 1,27 m parcouru au sol (B124), câlin accepté à tilt 1. La variante B124 « consigne de marche » passait déjà (témoin).
+- Non fait : aucun test de rendu, rien regardé à l'écran, rien sur iPhone ni à deux téléphones.

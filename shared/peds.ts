@@ -135,7 +135,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = det.hypot(dx, dy);
     let speed = p.speed; const g = go?.[i] ?? null;
     if (p.lull > 0) { dx = dy = 0; p.wait = Math.max(p.wait, 0.3); }               // câliné : reste sur place, engourdi
-    else if (p.tilt > 0 && p.wait > 0) { p.wait -= dt; dx = dy = 0; }              // se relève : immobile le temps du relevé
+    else if (p.tilt > 0) { p.wait -= dt; dx = dy = 0; }                            // se relève : ni marche ni demi-tour avant d'être debout (B124)
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt); } } // agit : va vers sa cible, fuit, ou reste sur place
     else if (p.lead >= 0) { const f = suitMeneur(peds, p, speed); dx = f.dx; dy = f.dy; speed = f.speed; if (!Number.isNaN(f.fh)) turnTo(s, f.fh, dt); }   // en groupe : à sa place, à côté du meneur (comportements/groupe.ts)
     else if (p.wait > 0) { p.wait -= dt; dx = dy = 0; }
@@ -144,7 +144,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     // S'écarte des joueurs ; presse le pas devant une voiture
     for (let k = 0; k < avoid.length; k++) {
       const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = det.hypot(ax, ay), reach = avoid[k].fast ? 9 : 2.2;
-      if ((g || p.lull > 0) && !avoid[k].fast) continue;                          // qui agit ne s'écarte pas des personnes ; câliné et engourdi (T33b), il reste contre qui le câline
+      if (p.tilt > 0 || ((g || p.lull > 0) && !avoid[k].fast)) continue;                          // qui agit ne s'écarte pas des personnes ; câliné et engourdi (T33b), il reste contre qui le câline
       if (ad < reach && ad > 0.01) { const w = (1 - ad / reach) * (avoid[k].fast ? 3 : 1.6); dx += ax / ad * w; dy += ay / ad * w; if (avoid[k].fast) speed = 3.6; p.wait = 0; }
     }
     if (g?.sep && (dx || dy)) {                                                    // ami (T22) : s'écarte des autres corps au passage
