@@ -2942,6 +2942,25 @@ Fusion de origin/t82-cadrage-prise et de origin/main (T64) dans `t78-foules`.
 - **`demarrage`** : passe sur la puce du Mac. Images longues : médiane 16,7 ms, pire 17 à 19 ms. `images()` comptait les rappels, dont ceux de l'attente elle-même (B123) : compte par horodatage. Rapport iPhone : la copie est asynchrone, le test l'attend. Le garde-fou est provoqué par 25 ms de processeur par image. Page cassée (100 ms bloquées à 2 s, 150 ms à la coupure de l'ombre, « COPIÉ » remplacé) : les trois contrôles échouent.
 - **`hd`** : A5 mesuré sur la puce (984 ms, 59 images) ; fondu rendu instantané : « 0 ms/0 images », échec. E1b : décor caché ; délai de 4 s ramené à 0,1 s : E1b et E1c échouent. Cacher le décor pendant le chargement fait rougir A10 et A11 (essayé, écarté).
 - **Suites** (charge 6 à 20, d'autres sessions actives) : `--only=hd,demarrage` deux fois « OK : 2 étape(s) » (21m21s, 55m12s, dont attente du verrou) ; `npm run check` deux fois « OK : 7 étape(s) » (4m01s, 4m09s) ; `--only=punch,kick,takedown,npc,voitures,ami` « OK : 6 étape(s) ». Taille de la page 2 698 472 o.
+## T86 : les tests lents (23 déc., builder-gameplay, branche `t86-tests-rapides`)
+
+Mesuré sur ce Mac (10 cœurs, partagé avec d'autres sessions, charge 7 à 35), `main` 85329341 contre la branche, passes alternées :
+
+| Script | Avant (s) | Après (s) | Où passait le temps | Contrôles |
+|---|---|---|---|---|
+| `chaud` | 243 ; 263 (charge 9–13 et 13) | 102 ; 106 ; 103 (19, 26 et 14) | rendu logiciel ; tour de la place à 450 ms par point | 114 → 114 |
+| `passage` | 126 ; 170 (14 et 23) | 8,5 ; 15 ; 12 (21, 20 et 10) | rendu logiciel en densité 2 | 43 → 43 |
+| `nuit` | 150 ; 159 (13 et 7) | 115 ; 118 (12 et 12) | rendu logiciel de tout le script | 32 → 33 |
+
+(Charges : moyenne sur 1 min au départ.) Total d'une passe : 519 et 592 s avant, 226 et 240 s après. Aucun contrôle retiré. `chaud` garde son seul échec connu (HUD à 568 × 320, T85).
+
+- `chaud` : puce graphique ; la phase du garde-fou ralentit elle-même les images (`window.__lent` = 120 ms, B164) ; le tour attend 6 images dessinées par point au lieu de 450 ms (`demarrage` inchangé).
+- `passage` : puce graphique ; le titre est attendu (2,4 s de fondus CSS en temps réel) avant sa capture, sinon la planche le manquait.
+- `nuit` : puce graphique pour tout ce qui se lit dans l'image, second navigateur logiciel pour le gel et les temps d'image, étape `timed` (verrou). Le reste du temps est le chronométrage lui-même (264 images logicielles) et le chargement logiciel (32 s à charge 12). Jour et nuit d'une vue sont mesurés coup sur coup, 3 tours de 11 images au lieu de 2 de 15.
+- `nuit` reste sensible à la charge : sur la branche, rapport 1,092 (charge 12, avant l'alternance) et 1,153 (charge 35, images de 0,3 à 1,3 s) contre un plafond de 1,05 ; 1,007 sur la troisième. Avec le code final, trois passes de suite vertes (1,030 ; 1,048 ; 1,029, charge 8 à 13, 113 à 116 s). `main` : 1,014 et 1,019. Plafond inchangé (B203). Passe rapide `npm run check` (charge 8 à 26) : 2 min 03, rouges `vitest` (3 empreintes B150, et les 2 attentes de `impact.test.ts` corrigées ensuite) et `chaud` (HUD, T85).
+- Sabotages (build à part), tous rouges : ombre jamais coupée et tampons neufs pendant le tour (`chaud`) ; libellé RETOUR À PARIS perdu (`passage`) ; appels et triangles de nuit, flaques éteintes, gel de 50 ms au premier passage, temps d'image × 1,72 (`nuit`).
+- `multi` : hors des fusions ordinaires et de `--profond` (propriétaire, 23 déc.) ; `MULTI` dans `impact.mjs`, testé par `impact.test.ts`. Blocage de 20 min non élucidé : B202.
+- CLAUDE.md §7 point 3 reformulé par l'orchestrateur ; rien essayé sur iPhone (aucun code de jeu touché).
 ## T80 — arbres et ciel, étape 1 : la preuve sur trois vues (22 déc., builder-visual, branche `t80-arbres-ciel`)
 
 - **Arbres** (`client/src/decor/feuillage.ts`, `arbres.ts`, `saison.ts`). Une seule approche essayée et gardée : cœur opaque par lobe + « halo » de feuilles face caméra à alpha testé (alpha to coverage), dessiné après tout l'opaque. La seconde idée (cartes de feuilles orientées au hasard autour du volume) n'a pas été essayée. Près : 8 lobes (cœur 20 triangles, halo en anneau 16), bois à charpentières coudées (116) : 404 triangles par arbre (428 avant). Loin : un cœur (20), 3 halos pleins (18), bois (26) : 64 (76 avant). De 4 halos loin à 3, et anneaux resserrés : couches tramées au bord des jardins 0,65 → 0,52 par pixel d'écran.
@@ -3046,6 +3065,8 @@ Seule la partie A (2e20569) est livrée. **B** (matière dalle par dalle, 624b1b
 - **Panne trouvée par le rapport du propriétaire (23 déc.)** : « ignore réseau : HTTP 403 » pour les photos et pour les personnes. Sur l'artefact privé, `tex/` demande le cookie de la page et nos `fetch` l'excluaient (`credentials: 'omit'`). Le build f6a1db7 envoyé le même jour avait la même faute : sur son iPhone, ni les nouvelles personnes ni la pierre en photo n'ont pu s'y charger, et le retour « All smooth » sur la page d'essai de foule ne vaut pas (0 corps du paquet dessiné).
 - **Preuve de la correction** : même serveur à cookie, même parcours ; build f6a1db7 : 2 refus, 0 modèle ; ce lot : 5 modèles, 2 photos, ciel, 0 erreur de page. `proches.mjs` et `hd.mjs` lancés sur la page de ce lot remise à `omit` échouent dès A2.
 - **Pas mesuré** : le coût des paquets chargés sur un vrai iPhone dans le jeu (la page d'essai des personnages les chargeait, avec 1 personne).
+- Après fusion de `origin/main` (gel de nuit mesuré sur trois pages neuves) : `nuit` 250 s sur `main`, 186 et 181 s sur la branche (charges 6 à 13), rapports 1,008 (`main`), 1,013 et 1,027 ; `passage` 14 s ; passe rapide 2 min 00, rouges connus seuls (B150, HUD).
+- **Corrections après la relecture**, chacune rouge sur un sabotage (build à part) : le tour de `chaud` attend 450 ms et 6 images (texture créée 300 ms après l'arrivée) ; « ombre coupée » exige que la carte d'ombre ne soit plus redessinée (l'écart de 2 appels passait) ; `passage` exige le titre visible (opacité, et non le texte) ; `nuit` : étoiles > 0,34 (0,41 logiciel, 0,47 puce, 0,25 sabotées), retour de jour < 0,04 (0,003 à 0,015 ; 0,078 saboté) ; gel : plus long pas de construction ≤ 0,65 × toute la construction (0,3 intact ; 1,0 avec `preparerNuit(45)`), plafond de 30 ms gardé ; temps d'image : jour, nuit, jour, jugé si le témoin est à ± 1 % (nuit alourdie : 1,505, témoin 0,992). `--resume` redit « multi non lancé ». Le message « non concluante » n'a pas été provoqué.
 
 ## Rapport du téléphone du propriétaire, essai de foule réparé (23 déc.)
 
@@ -3059,3 +3080,4 @@ Page d'essai = jeu e89d684 (T83, 6 places, plus les réglages 2 / 12 / 24), 667 
 | 24 | groupe / marcheurs | 60,0 / 60,0 | 0 % | 19 / 19 | 3,2 | 24 | 83 / 84 | 278k / 251k |
 
 Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (essai arrêté par un appui). L'écran plafonne à 60 i/s : la marge restante n'est pas connue. Le premier rapport du même jour (0 corps, HTTP 403) ne vaut pas.
+- Passe finale sur 3db31db9 (charge 6 à 11) : `chaud` 135 s (113/114, HUD connu ; le tour à 450 ms rend environ 30 s), `passage` 12 s (43/43), `nuit` 178 s (33/33, témoin 1,000, rapport 1,023) ; total 325 s contre 519 et 592 avant : la moitié n'est pas atteinte. `npm run check` 2 min 30, rouges connus seuls (B150, HUD).

@@ -271,6 +271,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B164 (T86, 23 Dec): `chaud` runs on the Mac GPU; its shadow-guard phase slows its own frames.
+
 ### Triage of 22 Dec (T68): original rows, with what settled them
 
 | ID | Settled by | Original row |
