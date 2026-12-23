@@ -7,6 +7,7 @@
 // précédentes, ils ne s'en mêlent pas (pas d'amis pour brutaliser les autres). Les amis ne montent pas en voiture : ils attendent
 // sur place et abandonnent au bout de FRIEND_WAIT s. Frappé ou plaqué par celui qu'il suit, l'ami le quitte.
 // Déterministe, sans rendu : le jeu fournit la position de celui qui est suivi et exécute les gestes.
+import * as det from '../maths';
 import { A_KICK, A_PUNCH, A_TAKE, attacked, chase, M_CHASE, M_HOLD, M_LATER, rand, type Mind } from './esprit';
 import { zoneAt } from '../peds';
 
@@ -79,16 +80,16 @@ export const FOLLOW = { dx: 0, dy: 0, speed: 0, fh: 0, keep: false };
 export function stepFriend(m: Mind, self: { x: number; y: number }, lead: Lead | null, idle: boolean, dt: number): number {
   if (m.fr <= 0) return F_NONE;
   m.fr -= dt; if (m.dcd > 0) m.dcd = Math.max(0, m.dcd - dt);
-  const dx = lead ? lead.x - self.x : 0, dy = lead ? lead.y - self.y : 0, D = Math.hypot(dx, dy);
+  const dx = lead ? lead.x - self.x : 0, dy = lead ? lead.y - self.y : 0, D = det.hypot(dx, dy);
   if (m.fr <= 0 || !lead || D > FRIEND_FAR) { unfriend(m); return F_NONE; }
   if (lead.car) { m.fw += dt; if (m.fw >= FRIEND_WAIT) { unfriend(m); return F_NONE; } }
   else m.fw = 0;
   if (!idle) return F_NONE;
-  FOLLOW.fh = Math.atan2(dy, dx);
+  FOLLOW.fh = det.atan2(dy, dx);
   if (lead.car) return F_STAND;                                                  // il attend là où il est
   // Place derrière la personne suivie ; elle est arrêtée et lui pas trop loin : il ne bouge pas (pas de piétinement quand elle tourne sur place)
-  const a = lead.h + SLOT_A[m.fs % SLOT_A.length], px = lead.x + Math.cos(a) * FRIEND_DIST, py = lead.y + Math.sin(a) * FRIEND_DIST;
-  let ex = px - self.x, ey = py - self.y; const e = Math.hypot(ex, ey);
+  const a = lead.h + SLOT_A[m.fs % SLOT_A.length], px = lead.x + det.cos(a) * FRIEND_DIST, py = lead.y + det.sin(a) * FRIEND_DIST;
+  let ex = px - self.x, ey = py - self.y; const e = det.hypot(ex, ey);
   if (lead.v < 0.3 && D < FRIEND_IDLE && D >= FRIEND_NEAR) return F_STAND;
   if (e < 0.35 && lead.v < 0.3) return F_STAND;
   let speed = e > 6 ? FRIEND_TOP : e > 2.5 ? Math.max(3.2, lead.v + 1) : Math.max(1.1, lead.v + e * 0.9);
@@ -96,7 +97,7 @@ export function stepFriend(m: Mind, self: { x: number; y: number }, lead: Lead |
   if (e > 0.01) { ex /= e; ey /= e; }
   if (D < FRIEND_NEAR + 0.3 && D > 0.01) {                                       // trop près : il s'écarte d'elle (ne la bouscule pas)
     const w = (FRIEND_NEAR + 0.3 - D) * 3; ex -= dx / D * w; ey -= dy / D * w;
-    const l = Math.hypot(ex, ey) || 1; ex /= l; ey /= l; speed = Math.max(speed, 1.4);
+    const l = det.hypot(ex, ey) || 1; ex /= l; ey /= l; speed = Math.max(speed, 1.4);
   }
   FOLLOW.dx = ex; FOLLOW.dy = ey; FOLLOW.speed = speed;
   const zs = zoneAt(self.x, self.y); FOLLOW.keep = zs >= 0 && zs === zoneAt(lead.x, lead.y);

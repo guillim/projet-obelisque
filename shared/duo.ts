@@ -2,6 +2,7 @@
 // tape au sol, elle est lâchée, les deux se relèvent. Mêmes règles pour tous (joueur, autres joueurs, promeneurs) : ce fichier
 // donne la place nécessaire, le temps dans les clips et la position des deux corps ; pur et déterministe (client et serveur).
 // Non violent : la prise se termine toujours par l'abandon (trois tapes au sol) et le relâchement ; personne n'est blessé ni ne perd connaissance.
+import * as det from './maths';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R } from './car';
 import { STATICS, WORLD } from './world';
 import { inTruck } from './camion';
@@ -32,7 +33,7 @@ export interface CarLike { x: number; y: number; h: number }
 
 function segPoint(s: Seg, px: number, py: number): number {
   const dx = s.x1 - s.x0, dy = s.y1 - s.y0, l2 = dx * dx + dy * dy || 1e-9, k = Math.max(0, Math.min(1, ((px - s.x0) * dx + (py - s.y0) * dy) / l2));
-  return Math.hypot(s.x0 + dx * k - px, s.y0 + dy * k - py);
+  return det.hypot(s.x0 + dx * k - px, s.y0 + dy * k - py);
 }
 // Distance d'un segment à un rectangle (0 s'ils se coupent)
 function segBox(s: Seg, cx: number, cy: number, hw: number, hh: number): number {
@@ -42,7 +43,7 @@ function segBox(s: Seg, cx: number, cy: number, hw: number, hh: number): number 
     const t1 = (c - h - p) / d, t2 = (c + h - p) / d; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2));
   }
   if (a <= b) return 0;
-  const pd = (px: number, py: number) => Math.hypot(Math.max(0, Math.abs(px - cx) - hw), Math.max(0, Math.abs(py - cy) - hh));
+  const pd = (px: number, py: number) => det.hypot(Math.max(0, Math.abs(px - cx) - hw), Math.max(0, Math.abs(py - cy) - hh));
   let m = Math.min(pd(s.x0, s.y0), pd(s.x1, s.y1));
   for (const [kx, ky] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m = Math.min(m, segPoint(s, cx + kx * hw, cy + ky * hh));
   return m;
@@ -67,7 +68,7 @@ export function duoClearance(ox: number, oy: number, c: number, s: number, sx: n
   for (const g of duoSegments(ox, oy, c, s, sx, sy, d)) {
     for (const sh of STATICS) m = Math.min(m, sh.kind === 'circle' ? segPoint(g, sh.x, sh.y) - sh.r : segBox(g, sh.x, sh.y, sh.hw, sh.hh));
     for (const q of props) m = Math.min(m, segPoint(g, q.x, q.y) - q.r);
-    for (const k of cars) { const ch = Math.cos(k.h), sh = Math.sin(k.h); for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) m = Math.min(m, segPoint(g, k.x + ch * o, k.y + sh * o) - (CAR_CIRCLE_R - 0.05)); }
+    for (const k of cars) { const ch = det.cos(k.h), sh = det.sin(k.h); for (const o of [CAR_CIRCLE_OFF, 0, -CAR_CIRCLE_OFF]) m = Math.min(m, segPoint(g, k.x + ch * o, k.y + sh * o) - (CAR_CIRCLE_R - 0.05)); }
     m = Math.min(m, WORLD.halfW - Math.max(Math.abs(g.x0), Math.abs(g.x1)), WORLD.halfH - Math.max(Math.abs(g.y0), Math.abs(g.y1)));
   }
   return m - DUO_BODY_R;
@@ -78,12 +79,12 @@ export const duoFits = (...a: Parameters<typeof duoClearance>): boolean => duoCl
 // en tournant autour de la cible (jusqu'à 1 rad) ; h0 : cap proposé (serveur : celui du client, gardé s'il reste à moins de 1,2 rad de l'axe).
 // null s'il n'y a de place nulle part. dh : écart de cap que la cible rattrape en DUO_FACE_S (prise de dos ou de côté).
 export interface DuoAnchor { ox: number; oy: number; h: number; c: number; s: number; sx: number; sy: number; dh: number }
-const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
+const wrap = (v: number) => det.atan2(det.sin(v), det.cos(v));
 export function duoAim(sx: number, sy: number, tx: number, ty: number, th: number, cars: readonly CarLike[], props: readonly Disc[], h0?: number): DuoAnchor | null {
-  const a0 = Math.atan2(ty - sy, tx - sx), cands: number[] = h0 !== undefined && Math.abs(wrap(h0 - a0)) <= 1.2 ? [h0] : [];
+  const a0 = det.atan2(ty - sy, tx - sx), cands: number[] = h0 !== undefined && Math.abs(wrap(h0 - a0)) <= 1.2 ? [h0] : [];
   for (const da of [0, 0.5, -0.5, 1, -1]) cands.push(a0 + da);
   for (const h of cands) {
-    const c = Math.cos(h), s = Math.sin(h);
+    const c = det.cos(h), s = det.sin(h);
     if (duoFits(tx, ty, c, s, sx, sy, DUO_DIMS, cars, props)) return { ox: tx, oy: ty, h, c, s, sx, sy, dh: wrap(th - (h + Math.PI)) };
   }
   return null;
@@ -105,7 +106,7 @@ export function propDiscs(props: readonly { x: number; y: number; r: number; l: 
   for (const q of props) {
     if (q.down) continue;
     if (q.l <= 0) { out.push(q); continue; }
-    const n = Math.max(1, Math.ceil(q.l / q.r)), ux = Math.cos(q.h), uy = Math.sin(q.h);
+    const n = Math.max(1, Math.ceil(q.l / q.r)), ux = det.cos(q.h), uy = det.sin(q.h);
     for (let k = -n; k <= n; k++) out.push({ x: q.x + ux * q.l * k / n, y: q.y + uy * q.l * k / n, r: q.r });
   }
   return out;
@@ -145,7 +146,7 @@ export function duoAtkRoot(a: DuoAnchor, ct: number, el: number): [number, numbe
 export function duoTgtPos(a: DuoAnchor, el: number): [number, number] { const e = sm(el / 0.5); return [a.ox + a.c * DUO_SEQ.b * e, a.oy + a.s * DUO_SEQ.b * e]; }
 // Racine du clip de la personne tenue : tourne autour de l'endroit où elle se tenait, le temps de faire face
 export function duoTgtRoot(a: DuoAnchor, el: number): [number, number, number] {
-  const h = a.h + a.dh * (1 - sm(el / DUO_FACE_S)); return [a.ox + Math.cos(h) * DUO_SEQ.b, a.oy + Math.sin(h) * DUO_SEQ.b, h + Math.PI];
+  const h = a.h + a.dh * (1 - sm(el / DUO_FACE_S)); return [a.ox + det.cos(h) * DUO_SEQ.b, a.oy + det.sin(h) * DUO_SEQ.b, h + Math.PI];
 }
 // Point où l'auteur finit debout, et endroit frappé par la main libre (sons, poussière)
 export const duoAtkEnd = (a: DuoAnchor): [number, number] => [a.ox + a.c * DUO_SEQ.a1[0] + a.s * DUO_SEQ.a1[1], a.oy + a.s * DUO_SEQ.a1[0] - a.c * DUO_SEQ.a1[1]];

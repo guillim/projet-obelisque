@@ -7,6 +7,7 @@
 // dans la foule (joueur, promeneur, voiture) écarte ceux qu'il touche, qui poussent leurs voisins, puis chacun revient
 // à sa place quand la voie est libre (la foule s'ouvre, puis se referme). Un spectateur frappé, plaqué ou câliné devient le temps
 // de l'action un promeneur ordinaire (client/src/main.ts), puis reprend sa place (out = 1 pendant ce temps).
+import * as det from './maths';
 
 export const BPM = 120, BAR = 240 / BPM;                 // s : une mesure de quatre temps (boucles de tools/anim/retarget.py)
 // Scène : plateau de 10 × 5 m, 1,2 m de haut, face au nord (+y), au fond de l'ancien fossé sud-est (dallage à 0,10 m). Loin des
@@ -50,11 +51,11 @@ export function makeCrowd(seed = 2024): Crowd {
     const R = 2 + row * 0.56, gap = 0.58 + row * 0.012, A = 1.22, m = Math.floor(2 * A * R / gap);
     for (let k = 0; k <= m; k++) {
       const a = -A + (k + 0.5 + (r() - 0.5) * 0.5) * (2 * A / (m + 1)), rr = R + (r() - 0.5) * 0.22;
-      const x = STAGE.x + Math.sin(a) * rr, y = STAGE_FRONT + Math.cos(a) * rr;
-      if (pts.every(([u, v]) => Math.hypot(u - x, v - y) >= 2 * SPEC_R + 0.03)) pts.push([x, y]);
+      const x = STAGE.x + det.sin(a) * rr, y = STAGE_FRONT + det.cos(a) * rr;
+      if (pts.every(([u, v]) => det.hypot(u - x, v - y) >= 2 * SPEC_R + 0.03)) pts.push([x, y]);
     }
   }
-  pts.sort((p, q) => Math.hypot(p[0] - STAGE.x, p[1] - STAGE_FRONT) - Math.hypot(q[0] - STAGE.x, q[1] - STAGE_FRONT));
+  pts.sort((p, q) => det.hypot(p[0] - STAGE.x, p[1] - STAGE_FRONT) - det.hypot(q[0] - STAGE.x, q[1] - STAGE_FRONT));
   const n = SPEC_N, c: Crowd = {
     n, hx: new Float32Array(n), hy: new Float32Array(n), h: new Float32Array(n), ox: new Float32Array(n), oy: new Float32Array(n),
     act: new Uint8Array(n), out: new Uint8Array(n), pf: new Uint8Array(n), shirt: new Uint32Array(n), loop: new Uint8Array(n), ph: new Float32Array(n),
@@ -62,11 +63,11 @@ export function makeCrowd(seed = 2024): Crowd {
   };
   for (let i = 0; i < n; i++) {
     const [x, y] = pts[i]; c.hx[i] = x; c.hy[i] = y;
-    c.h[i] = Math.atan2(SINGER.y - y, SINGER.x - x) + (r() - 0.5) * 0.45;
+    c.h[i] = det.atan2(SINGER.y - y, SINGER.x - x) + (r() - 0.5) * 0.45;
     c.pf[i] = Math.floor(r() * CROWD_PROFILES); c.shirt[i] = SHIRTS[Math.floor(r() * SHIRTS.length)];
     // Boucle : balancement 45 %, mains 35 %, bras levés 20 % (plus devant la scène). Phase : au hasard pour le balancement ;
     // calée sur un temps pour les mains et sur une demi-mesure pour les bras (le public frappe en rythme), à quelques centièmes près.
-    const u = r(), front = 1 - Math.min(1, Math.hypot(x - STAGE.x, y - STAGE_FRONT) / 8);
+    const u = r(), front = 1 - Math.min(1, det.hypot(x - STAGE.x, y - STAGE_FRONT) / 8);
     c.loop[i] = u < 0.2 + 0.15 * front ? 2 : u < 0.55 + 0.1 * front ? 1 : 0;
     const j = (r() - 0.5);
     c.ph[i] = c.loop[i] === 0 ? r() : c.loop[i] === 1 ? Math.floor(r() * 4) / 4 + j * 0.04 : Math.floor(r() * 2) / 2 + j * 0.1;
@@ -125,7 +126,7 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
   const k = Math.min(1, RET * dt), vmax = RET_V * dt;
   for (let i = 0; i < c.n; i++) {
     if (!c.act[i] || c.out[i]) continue;
-    let dx = -c.ox[i] * k, dy = -c.oy[i] * k; const m = Math.hypot(dx, dy);   // revient vers sa place
+    let dx = -c.ox[i] * k, dy = -c.oy[i] * k; const m = det.hypot(dx, dy);   // revient vers sa place
     if (m > vmax) { dx *= vmax / m; dy *= vmax / m; }
     c.ox[i] += dx; c.oy[i] += dy;
   }
@@ -141,8 +142,8 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
         const j = cl[k]; if (j === i || c.out[j] || (c.act[j] && j < i)) continue;
         const dx = specX(c, j) - specX(c, i), dy = specY(c, j) - specY(c, i);
         if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
-        const d = Math.hypot(dx, dy); if (d >= min) continue;
-        const nx = d > 1e-4 ? dx / d : Math.cos(i + j), ny = d > 1e-4 ? dy / d : Math.sin(i + j), o = (min - d) / 2;
+        const d = det.hypot(dx, dy); if (d >= min) continue;
+        const nx = d > 1e-4 ? dx / d : det.cos(i + j), ny = d > 1e-4 ? dy / d : det.sin(i + j), o = (min - d) / 2;
         c.ox[i] -= nx * o; c.oy[i] -= ny * o; c.ox[j] += nx * o; c.oy[j] += ny * o; c.act[j] = 1;
       }
     }
@@ -160,10 +161,10 @@ function pushOut(c: Crowd): void {
     for (let k = 0, m = cand(c, p.x, p.y, r); k < m; k++) {
       const i = cl[k]; if (c.out[i]) continue;
       const dx = specX(c, i) - p.x, dy = specY(c, i) - p.y; if (Math.abs(dx) >= r || Math.abs(dy) >= r) continue;
-      const d = Math.hypot(dx, dy); if (d >= r) continue;
+      const d = det.hypot(dx, dy); if (d >= r) continue;
       // Pris de face : écarté sur le côté le plus proche de sa place (il s'efface plutôt que d'être poussé devant)
       let nx: number, ny: number;
-      if (d > 1e-3) { nx = dx / d; ny = dy / d; } else { const hx = c.hx[i] - p.x, hy = c.hy[i] - p.y, e = Math.hypot(hx, hy) || 1; nx = hx / e || 1; ny = hy / e; }
+      if (d > 1e-3) { nx = dx / d; ny = dy / d; } else { const hx = c.hx[i] - p.x, hy = c.hy[i] - p.y, e = det.hypot(hx, hy) || 1; nx = hx / e || 1; ny = hy / e; }
       c.ox[i] += nx * (r - d); c.oy[i] += ny * (r - d); c.act[i] = 1;
     }
   }

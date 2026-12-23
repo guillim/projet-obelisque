@@ -32,7 +32,8 @@ export const hook = opts => {
     for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) wrap(n, dessin);
     return gl;
   };
-  window.__f = [];   // [instant, durée du rappel]
+  // [instant, durée du rappel, horodatage de l'image] : une image a plusieurs rappels (le jeu, l'attente d'un test) de même horodatage
+  window.__f = []; window.__images = 0; let derniere = -1;
   // window.__gel : la page est figée (rappels d'animation et minuteries retenus) le temps de photographier l'indicateur de chargement
   const raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window);
   // horloge simulée (calibrage) : jusqu'à ce que le jeu soit prêt, l'instant passé aux rappels avance du coût simulé de l'image précédente
@@ -41,7 +42,9 @@ export const hook = opts => {
   let nf = 0; const faux = opts?.faux ? r => 6 + 9 * r * r + (opts.acoup && ++nf % opts.acoup[0] === 0 ? opts.acoup[1] : 0) : null; let tf = null, tr = -1, rPrec = 0;
   const img = cb => raf(t => { if (window.__gel) { st(() => img(cb), 30); return; } const t0 = performance.now(); let tt = t;
     if (faux && window.__game && !window.__game.pret()) { if (t !== tr) { tr = t; tf = (tf ?? t) + (rPrec ? faux(rPrec) : 0); } tt = tf; }
-    cb(tt); const c = document.getElementById('gl'); if (c) rPrec = c.width / window.innerWidth; window.__f.push([t0, performance.now() - t0]); });
+    // window.__lent ms : processeur occupé une fois par image (puce graphique : le garde-fou n'agit que si la cadence visée est manquée)
+    if (t !== derniere) { derniere = t; window.__images++; if (window.__lent) while (performance.now() - t0 < window.__lent); }
+    cb(tt); const c = document.getElementById('gl'); if (c) rPrec = c.width / window.innerWidth; window.__f.push([t0, performance.now() - t0, t]); });
   window.requestAnimationFrame = img;
   window.setTimeout = (cb, ms, ...a) => { const f = () => { if (window.__gel) st(f, 30); else cb(...a); }; return st(f, ms); };
 };
@@ -79,4 +82,5 @@ export function compteurGPU(p, ctl) {
 }
 // B123 : attendre que n images entières aient été dessinées depuis maintenant (état posé), au lieu d'un délai fixe qui, sous charge,
 // pouvait ne voir passer aucune image ; borné à 30 s
-export const images = (p, n) => p.evaluate(n => window.__f.length, n).then(n0 => p.waitForFunction(m => window.__f.length >= m, n0 + n, { timeout: 30000 }));
+// (T85) Des images, pas des rappels : l'attente elle-même demande des rappels, qui comptaient pour des images dessinées.
+export const images = (p, n) => p.evaluate(() => window.__images).then(n0 => p.waitForFunction(m => window.__images > m, n0 + n, { timeout: 30000, polling: 20 }));

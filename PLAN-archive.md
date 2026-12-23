@@ -315,6 +315,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 |---|---|
 | B15 | **Done with T3 (16 Dec):** get-up driven by `tilt`, 1 s (`GETUP_S`), nobody moves before being upright |
 | B16 | **Done with T3 (16 Dec):** both turn to face each other during a hug, the hugger steps in to 0.85 m, the Mannequin's displayed heading is its real one |
+| B123 | **Done with T85 (23 Dec):** `images()` counted rAF callbacks, the waiting test's own included, so "3 images" could be none drawn and the median gap 3 ms; frames are now counted by timestamp, and `demarrage` runs on the Mac GPU |
+| B150 | **Done with T85 (23 Dec):** `Math.sin`, `cos`, `atan2`, `exp` give other last bits on arm64; `shared/` now goes through `shared/maths.ts` (fdlibm in JavaScript), the Linux golden hashes pass unchanged on macOS |
+| B165 | **Done with T85 (23 Dec):** 180 s page-load limit set in `lancer()` for every script |
 
 ## Journal ancien
 

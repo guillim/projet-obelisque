@@ -33,6 +33,7 @@
 //   { t:'npc', from, i, k, c, r, x, y, h }   relais aux autres joueurs : leur promeneur i rejoint la pose et joue le geste sur `from`
 //   { t:'guard', from, i, to, k, c, r, dx, dy, x, y, h }   T22, validé et envoyé à tous : le promeneur i (ami de `from`) frappe ou plaque `to` ;
 //                                           r 1 titube, 2 tombe ; (dx, dy) direction de la poussée ; `to` s'applique lui-même l'effet
+import * as det from './maths';
 
 export const MAX_PLAYERS = 12;
 export const SEND_HZ = 15;
@@ -74,7 +75,7 @@ export function pickSpare(cars: readonly { x: number; y: number; owner: number }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) {
     const c = cars[j]; if (c.owner !== -1) continue;
     if (spareHidden(c.y)) return j;
-    let d = 1e9; for (const p of people) d = Math.min(d, Math.hypot(p.x - c.x, p.y - c.y));
+    let d = 1e9; for (const p of people) d = Math.min(d, det.hypot(p.x - c.x, p.y - c.y));
     if (d > bestD) { bestD = d; best = j; }
   }
   return best;
