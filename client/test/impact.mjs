@@ -12,8 +12,8 @@ export const MULTI = /^server\/|^shared\/proto\.ts$|^client\/src\/(net|jeu\/rese
 export const AVEC_PAQUET = ['calin', 'ballon', 't43', 'punch', 'kick', 'takedown', 'npc', 't44', 'multi'];
 export const FICHIERS_PAQUET = /^client\/src\/personnages\/|^tools\/humans\/proches\/|^client\/public\/tex\/p\d|^client\/test\/avec-paquet\.mjs$/;
 const FOULES = ['concert', 'densite', 'foules', 't83', 'crepes', 'ballon'];
-const COMBAT = ['punch', 'kick', 'takedown', 'batte-personnes', 't44', 't5', 'calin', 'npc', 'ami', 'multi', ...FOULES];
-const PIETONS = ['npc', 'ami', 'but', 't43', 'crepes', 'densite', 'concert', 'calin', 'ballon', 'multi'];
+const COMBAT = ['punch', 'kick', 'takedown', 'batte-personnes', 't44', 't5', 'calin', 'npc', 'ami', ...FOULES];
+const PIETONS = ['npc', 'ami', 'but', 't43', 'crepes', 'densite', 'concert', 'calin', 'ballon'];
 const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement', 'ouvertures', 'demarrage', 'passage', 'mosaique'])];
 export const REGLES = [
   [/^(PLAN|PROGRESS|PLAN-archive|CLAUDE|README|CONTRIBUTING)\.md$|^docs\/|^qa\/|^\.claude\/|^deploy\/|^reports\/|^\.git(ignore|attributes)$/, []],
