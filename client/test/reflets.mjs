@@ -59,7 +59,7 @@ const lire = (v, rect, ms = 4000) => p.evaluate(([[x, y, h, tx, ty, th, fov], [x
   let r = 0, gg = 0, b = 0, bleu = 0, sum = 0; for (let i = 0; i < px.length; i += 4) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; if (px[i + 2] > 150 && px[i + 2] - px[i] > 50) bleu++; sum = (sum * 31 + px[i] + px[i + 1] * 3 + px[i + 2] * 7) % 1000003; }
   const n = px.length / 4; return { rgb: [Math.round(r / n), Math.round(gg / n), Math.round(b / n)], bleu: +(bleu / n).toFixed(3), sum }; }, [v, rect, ms]);
 const mat = nom => p.evaluate(nom => { let m = null; window.__game.scene.traverse(o => { const k = o.material; if (k && k.name === nom) m = k; });
-  return m && { type: m.type, cle: String(m.customProgramCacheKey()).slice(0, 6), metal: m.metalness ?? -1, env: !!m.envMap, eau: !!m.uniforms?.tDome }; }, nom);
+  return m && { type: m.type, cle: String(m.customProgramCacheKey()).split('|').slice(0, 2).join('|'), metal: m.metalness ?? -1, env: !!m.envMap, eau: !!m.uniforms?.tDome }; }, nom);
 
 // 1. Seine : vue plongeante au milieu du fleuve (avant T38, le sol lointain gris la couvrait), turquoise-bleu, et elle bouge
 const vSeine = [60, -246, 12, 60, -262, -2.6, 40], rEau = [0.4, 0.4, 0.6, 0.6];
@@ -81,7 +81,7 @@ const fen = await lire([99.7, 150, 1.65, 99.7, 176, 13, 55], [0.05, 0.42, 0.95, 
 check('fenêtres du palais (pavillon d\'about, au soleil) : au moins 4 % de la façade en bleu ciel (aucun pixel avant T38)', fen.bleu >= 0.04, `part bleu ciel ${fen.bleu}`);
 // 4. Voitures : vernis et vitres-miroirs, carte d'environnement en propre ; lunette du SUV vue de l'arrière : ciel réfléchi
 const mp = await mat('t38-peinture'), mv = await mat('t38-vitres-voiture');
-check('peinture : matériau standard (base d\'avant T38) avec le vernis ajouté par-dessus', !!mp && mp.type === 'MeshStandardMaterial' && mp.cle === 'vernis' && mp.metal === 0.4, JSON.stringify(mp));
+check('peinture : matériau standard (base d\'avant T38) avec le vernis ajouté par-dessus (puis la tôle froissée)', !!mp && mp.type === 'MeshStandardMaterial' && mp.cle === 'cabosse-tole|vernis' && mp.metal === 0.4, JSON.stringify(mp));
 check('vitres des voitures : miroir teinté avec la carte d\'environnement en propre', !!mv && mv.metal === 1 && mv.env, JSON.stringify(mv));
 await garer([34, -30, Math.PI / 2, 28, -33, Math.PI / 2 - 0.3]);
 const lun = await lire([34, -36.2, 2.1, 34, -31.6, 1.25, 12], [0.4, 0.4, 0.6, 0.6]);

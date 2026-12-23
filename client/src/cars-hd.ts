@@ -146,7 +146,7 @@ export function detailsHD(B: Body, T: Buf, model: number) {
 
   // --- rétroviseurs : pied laqué, glace miroir ---
   const mx = s.sail - 0.06, my = beltAt(B, mx)[0] + 0.03, mz = beltAt(B, mx)[1] + 0.12;
-  T.mat(0.03, 1); T.geo(new THREE.CircleGeometry(0.085, 12).scale(1, 0.56, 1).rotateY(-Math.PI / 2).translate(mx - 0.08, my + 0.04, mz + 0.005), 0x77818c, true);
+  T.piece = 1; T.mat(0.03, 1); T.geo(new THREE.CircleGeometry(0.085, 12).scale(1, 0.56, 1).rotateY(-Math.PI / 2).translate(mx - 0.08, my + 0.04, mz + 0.005), 0x77818c, true); T.piece = 0;
 
   // --- essuie-glaces : bras et balai posés sur le pare-brise et la lunette ---
   for (const zp of [-0.5, 0.02]) {
