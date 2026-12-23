@@ -3081,3 +3081,11 @@ Page d'essai = jeu e89d684 (T83, 6 places, plus les réglages 2 / 12 / 24), 667 
 
 Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (essai arrêté par un appui). L'écran plafonne à 60 i/s : la marge restante n'est pas connue. Le premier rapport du même jour (0 corps, HTTP 403) ne vaut pas.
 - Passe finale sur 3db31db9 (charge 6 à 11) : `chaud` 135 s (113/114, HUD connu ; le tour à 450 ms rend environ 30 s), `passage` 12 s (43/43), `nuit` 178 s (33/33, témoin 1,000, rapport 1,023) ; total 325 s contre 519 et 592 avant : la moitié n'est pas atteinte. `npm run check` 2 min 30, rouges connus seuls (B150, HUD).
+
+## Lot devX (T85, T86, 23 déc.) : fusion et chiffres sur le code fusionné
+
+- Build de `lot-devx` (commit de la revue T85) : `client/dist/index.html` 2 728 123 o ; `server.mjs` 96 926 o.
+- `npm run check -- --impact` (62 étapes, 45 min 49 s, sous charge 16) : 58 ok, 4 en échec. Appels de dessin 40–127 (chaud, shots, densite, cars, ami, mouvement), triangles 130 000–323 000 ; `multi` 86/86 contrôles, 114 appels.
+- Échecs : `env` (délai de l'étape à 1 min, deux fois : charge, classé « charge seulement », non prouvé) ; `nuit` (mesure non concluante, témoin jour/jour 1,055 ; à relancer au calme) ; `t5` (rouge deux fois, un contrôle différent à chaque passe : saut du coude 0,112–0,113 m, puis 0,106 m, plus les mains à 0,73 s ; sur `origin/main` le même pas échoue sur le contrôle des mains à 0,73 s, le saut passe à 0,095 m : rouge déjà sur main, à classer) ; `docs` (PLAN « Next » gardait T67 et T69, archivées par main : retirées, rejoué vert).
+- `--resume` : relance seulement `env` et `t5`, pas de ligne « multi non lancé » vue (non confirmée).
+- `marche` (52 s) et `postures` (43 s) verts sur le lot, lancés en rendu logiciel (`lancer({ logiciel: true })`).
