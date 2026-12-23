@@ -7,6 +7,7 @@ import { action } from '../actions';
 import { basculerNuit, etatNuit, NUIT, preparerNuit } from '../../decor/nuit';
 import { prechauffer } from '../../prechauffe';
 import { LASERS, rayon } from '@shared/nuit';
+import { TONS } from '../../soleil';
 import { CABINES, devantPorte, SECRETE } from '@shared/passage';
 
 action({
@@ -20,6 +21,7 @@ action({
     // nuit du passage : ce qui est construit, réglages, lasers
     nuit: etatNuit,
     reglagesNuit: NUIT,
+    reglagesTons: TONS,
     lasers: LASERS,
     rayon,
     basculerNuit: (n: boolean) => basculerNuit(scene, renderer, n),

@@ -3,7 +3,7 @@
 //  - `tachesMat` : atlas des taches d'ombre portée (T36) et de contact ; chaque instance choisit sa tuile (`tuiles`).
 // L'occlusion du sol lui-même (pied des murs, des bassins, des fûts) est peinte dans la texture du sol : voir scene.ts.
 import * as THREE from 'three';
-import { OMBRE_CUITE, OMBRE_SOL } from './soleil';
+import { OMBRE_CUITE, OMBRE_JOUR, OMBRE_SOL, pierreAuSoleil, srgb, tons } from './soleil';
 import { WORLD } from '@shared/world';
 
 /** Hauteur (m) sur laquelle le sol assombrit ce qui y est posé, et part de lumière retirée tout en bas. */
@@ -17,7 +17,7 @@ const AO_H = 1.1, AO_K = 0.5;
  */
 export function aoSol<T extends THREE.Material>(m: T, h = AO_H): T {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
+  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); pierreAuSoleil(sh, false);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAo;')
       .replace('#include <project_vertex>', `#include <project_vertex>
 	{ vec4 aoP = vec4( transformed, 1.0 );
@@ -42,8 +42,9 @@ export const CORPS_MARGE = 0.1;
 /** La tuile `CAISSE` déborde de la caisse de cette marge (m) sur chaque côté : le quad d'une voiture mesure (L + 2 marges) × (l + 2 marges). */
 export const CAISSE_MARGE = 0.5;
 const TUILES = 5, PX = 64;
-// Exposant qui ramène la teinte d'ombre (linéaire) à l'espace de l'écran, où la tache multiplie l'image
-const ECRAN = '0.64';
+// Exposant qui ramène la teinte d'ombre (linéaire) à l'espace de l'écran, où la tache multiplie l'image : celui que la fonction
+// de tons (T91, `tons`) donne à l'ombre du jour sur un sol gris moyen (0,64 avec la courbe Neutre seule, avant T91)
+const SOL_GRIS = 0.3, ECRAN = (Math.log(srgb(tons(Array(3).fill(SOL_GRIS * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(SOL_GRIS))[1])) / Math.log(OMBRE_JOUR[1])).toFixed(3);
 
 let _mat: THREE.MeshBasicMaterial | null = null;
 /** Matériau partagé des taches (voitures, personnes, mobilier) : la géométrie instanciée porte `aTuile` (voir `tuiles`). */

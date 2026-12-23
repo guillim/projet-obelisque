@@ -11,6 +11,7 @@
 // distances au-delà de 900 m sont ramenées à 900 m en gardant l'azimut et la taille apparente (plan lointain de la caméra :
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
+import { lineaire, tons } from './soleil';
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -47,25 +48,25 @@ function villeTexture(): THREE.CanvasTexture {
     g.fillStyle = 'rgba(52,62,76,0.25)'; for (let x = 5; x < 256; x += 10.67) g.fillRect(x, 98, 1, 92);
     g.fillStyle = '#c3ccd4'; g.fillRect(0, 98, 256, 4);
     for (let b = 0; b < 4; b++) { const x = b * 64 + 18;
-      g.fillStyle = '#d6c9aa'; g.fillRect(x, 132, 28, 58); g.beginPath(); g.moveTo(x - 3, 134); g.lineTo(x + 14, 122); g.lineTo(x + 31, 134); g.fill();
+      g.fillStyle = '#d6cebb'; g.fillRect(x, 132, 28, 58); g.beginPath(); g.moveTo(x - 3, 134); g.lineTo(x + 14, 122); g.lineTo(x + 31, 134); g.fill();
       g.fillStyle = '#3a4450'; g.fillRect(x + 5, 140, 18, 44); g.fillStyle = '#66788a'; g.fillRect(x + 5, 140, 18, 14);
-      g.fillStyle = '#d6c9aa'; g.fillRect(x + 13, 140, 2, 44); }
+      g.fillStyle = '#d6cebb'; g.fillRect(x + 13, 140, 2, 44); }
     // façade : pierre blonde, joints, rez-de-chaussée à baies sombres (sans enseigne), cinq étages, balcons filants aux 2e et 5e
-    g.fillStyle = '#dccdaa'; g.fillRect(0, 190, 256, 322);
+    g.fillStyle = '#ddd5c2'; g.fillRect(0, 190, 256, 322);
     for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(${r() < 0.5 ? '120,98,60' : '255,246,220'},${0.03 + r() * 0.05})`; g.fillRect(r() * 256, 192 + r() * 320, 20 + r() * 60, 6 + r() * 30); }
     g.fillStyle = 'rgba(110,90,60,0.10)'; for (let y = 200; y < 512; y += 7.6) g.fillRect(0, y, 256, 1);
-    g.fillStyle = '#efe5cb'; g.fillRect(0, 190, 256, 8); g.fillStyle = '#8f8062'; g.fillRect(0, 198, 256, 3);          // corniche
+    g.fillStyle = '#efe9da'; g.fillRect(0, 190, 256, 8); g.fillStyle = '#8f8062'; g.fillRect(0, 198, 256, 3);          // corniche
     for (let b = 0; b < 4; b++) { const x = b * 64;
       for (let f = 1; f <= 5; f++) { const yb = 448 - f * 49, wy = yb + 8;                                             // yb : haut de l'étage
-        g.fillStyle = '#eadfc3'; g.fillRect(x + 17, wy - 3, 30, 42);
+        g.fillStyle = '#e9e2d0'; g.fillRect(x + 17, wy - 3, 30, 42);
         const wg = g.createLinearGradient(0, wy, 0, wy + 36); wg.addColorStop(0, '#62768a'); wg.addColorStop(0.5, '#39434f'); wg.addColorStop(1, '#2a3038'); g.fillStyle = wg; g.fillRect(x + 20, wy, 24, 36);
         if (r() < 0.35) { g.fillStyle = 'rgba(214,210,198,0.55)'; g.fillRect(x + 20 + (r() < 0.5 ? 0 : 13), wy + 2, 11, 34); }  // voilage
-        g.fillStyle = '#d2c6a8'; g.fillRect(x + 31, wy, 2, 36); g.fillRect(x + 20, wy + 11, 24, 1);
+        g.fillStyle = '#d2cab8'; g.fillRect(x + 31, wy, 2, 36); g.fillRect(x + 20, wy + 11, 24, 1);
         const filant = f === 2 || f === 5;
         g.fillStyle = 'rgba(40,40,44,0.85)'; if (filant) g.fillRect(x, yb + 45, 64, 3); else g.fillRect(x + 16, yb + 45, 32, 2);
         g.fillStyle = 'rgba(40,40,44,0.4)'; if (filant) g.fillRect(x, yb + 37, 64, 8); else g.fillRect(x + 18, yb + 38, 28, 7);
         if (filant) { g.fillStyle = 'rgba(110,92,62,0.5)'; g.fillRect(x, yb + 48, 64, 3); } }
-      g.fillStyle = '#eadfc3'; g.fillRect(x, 444, 64, 5); g.fillStyle = '#9a8a69'; g.fillRect(x, 449, 64, 2);           // bandeau
+      g.fillStyle = '#e9e2d0'; g.fillRect(x, 444, 64, 5); g.fillStyle = '#9a8a69'; g.fillRect(x, 449, 64, 2);           // bandeau
       const dg = g.createLinearGradient(0, 458, 0, 506); dg.addColorStop(0, '#465462'); dg.addColorStop(0.4, '#2b3036'); dg.addColorStop(1, '#1f2226'); g.fillStyle = dg;
       g.beginPath(); g.moveTo(x + 9, 506); g.lineTo(x + 9, 470); g.quadraticCurveTo(x + 32, 450, x + 55, 470); g.lineTo(x + 55, 506); g.fill();
       g.fillStyle = 'rgba(210,200,176,0.6)'; g.fillRect(x + 9, 474, 46, 1.5); g.fillRect(x + 31, 474, 1.5, 32); }
@@ -310,7 +311,7 @@ function bandeToits(g: G, top: number, metres: number, k: number, seed: number, 
   g.save(); g.beginPath(); g.rect(0, top, 1024, 256); g.clip();
   for (const [kk, hmin, hvar] of [[Math.min(0.92, k + 0.14), 25, 9], [k, 17, 7]] as const) {
     for (let x = -10; x < 1024;) {
-      const bw = (11 + r() * 24) * px, hgt = hmin + r() * hvar, yt = Y0 - hgt * px, pierre = [0xe0d3b6, 0xd4c6a8, 0xe6dac0, 0xcfc3aa][Math.floor(r() * 4)];
+      const bw = (11 + r() * 24) * px, hgt = hmin + r() * hvar, yt = Y0 - hgt * px, pierre = [0xe0d6c2, 0xd4cbb8, 0xe6ddcb, 0xcfc7b6][Math.floor(r() * 4)];
       g.fillStyle = mix(pierre, kk); g.fillRect(x, yt, bw + 1, hgt * px);
       g.fillStyle = mix(0xa89c88, kk, 0.55); g.fillRect(x + bw * 0.8, yt, bw * 0.2 + 1, hgt * px);                              // retour dans l'ombre
       g.fillStyle = mix(0x5c6672, kk + 0.06);
@@ -530,6 +531,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
   toits.name = 'lointain-royale'; toits.matrixAutoUpdate = false; scene.add(toits);
   const pano = new THREE.Mesh(panoramaGeo(L[0], L[2], haze, bank, far), new THREE.MeshBasicMaterial({ map: panoramaTexture(haze), vertexColors: true, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false, toneMapped: false }));
+  // T91 : l'horizon peint ne passe pas par la fonction de tons ; sa couleur suit ce qu'elle fait de la brume, dans laquelle il est fondu
+  { const b = lineaire(haze), e = tons(b); (pano.material as THREE.MeshBasicMaterial).color.setRGB(e[0] / b[0], e[1] / b[1], e[2] / b[2]); }
   pano.name = 'lointain-panorama'; pano.renderOrder = -2; pano.matrixAutoUpdate = false; pano.frustumCulled = false; scene.add(pano);
 
   // Visibilité par secteur, pour la caméra du rendu qui commence (jeu ou prise de vue) : l'arc de secteurs à dessiner est le

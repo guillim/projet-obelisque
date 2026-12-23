@@ -11,7 +11,7 @@
 // gardent les UV de la face qu'ils remplacent (pierre T52 en espace monde aussi).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { NL_SUD, OMBRE_FACADE, ombreMur } from './soleil';
+import { NL_SUD, OMBRE_FACADE, ombreMur, PIERRE_SOLEIL_JOUR } from './soleil';
 
 type V3 = [number, number, number];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -44,7 +44,7 @@ const fonce = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 
 // --- T84 : ombres cuites des palais nord (soleil de `soleil.ts`, façade qui regarde le sud) ---
 /** Ce qu'un mur des palais garde de sa lumière à l'ombre (linéaire, par canal). */
-export const OMBRE_PALAIS: V3 = ombreMur(NL_SUD);
+export const OMBRE_PALAIS: V3 = ombreMur(NL_SUD, PIERRE_SOLEIL_JOUR);
 const mul = (c: V3, k: V3): V3 => [c[0] * k[0], c[1] * k[1], c[2] * k[2]];
 /** Couleur `hex` (sRGB) multipliée en linéaire par `k`, rendue en sRGB (pour `colored` et les peintures sur canevas). */
 export function ombrer(hex: number, k: V3): number { const c = new THREE.Color(hex); return c.setRGB(c.r * k[0], c.g * k[1], c.b * k[2]).getHex(); }
@@ -55,7 +55,7 @@ export const LOGGIA = { bas: 7, haut: 19.6, plafond: 19.55 };
 /** Mur de la loggia à la hauteur y : la teinte de l'ombre unique, un peu relevée en bas par le rebond du sol de la loggia
  *  et de la place au soleil (× 1,3 en bas, × 1,05 sous le plafond) : le mur reste dans les tons du haut des fûts, à l'ombre comme lui
  *  (mesures à l'écran : PROGRESS T84). */
-export function ombreLoggia(y: number): V3 { const t = Math.min(1, Math.max(0, (y - LOGGIA.bas) / (LOGGIA.haut - LOGGIA.bas))); return fonce(OMBRE_PALAIS, 1.3 - 0.25 * t); }
+export function ombreLoggia(y: number): V3 { const t = Math.min(1, Math.max(0, (y - LOGGIA.bas) / (LOGGIA.haut - LOGGIA.bas))); return fonce(OMBRE_PALAIS, 1.65 - 0.3 * t); }
 /** Galerie derrière les arcades, à la hauteur y : aucun soleil n'atteint le fond, la lumière vient du sol de la place. */
 export function ombreGalerie(y: number): V3 { return fonce(OMBRE_PALAIS, 0.8 - 0.5 * Math.min(1, Math.max(0, y / (ARC.yc + ARC.r)))); }
 /** Porte au fond de chaque arcade (demi-largeur, hauteur des vantaux, largeur du chambranle ; imposte en demi-cercle au-dessus) et
@@ -142,7 +142,7 @@ function balustre(): THREE.BufferGeometry {
  *  Trois morceaux : embrasures, fonds et balcons ; fenêtres de la loggia ; balustrades (paliers de bascule : `scene.ts`). */
 export function reliefPierre(cols: number[], bouts: number, about: number[]): { arcades: THREE.BufferGeometry; fenetres: THREE.BufferGeometry; balustres: THREE.BufferGeometry } {
   let m = new Maille();
-  const P = rgb(0xd7d0c1), PF = fonce(P, 0.42), CH = rgb(0xe2dccd), CHS = CH, TABS = fonce(P, 0.78);   // pierre crème (B113)
+  const P = rgb(0xe3e0d8), PF = fonce(P, 0.42), CH = rgb(0xebe8e0), CHS = CH, TABS = fonce(P, 0.78);   // pierre crème (B113)
   // embrasures des arcades : piédroits et intrados, du nu de la façade (couleur pierre) au fond (assombri : l'arcade est une galerie)
   for (let i = 0; i < ARC.n; i++) {
     const c = contourArc(arcX(i)), z0 = 0, z1 = -ARC.prof, x = arcX(i);

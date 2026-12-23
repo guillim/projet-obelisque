@@ -1,6 +1,6 @@
 // Pièce « ciel » : brume, ciel peint, carte d'environnement, soleil d'été et son ombre dynamique qui suit le joueur.
 import * as THREE from 'three';
-import { OMBRE_CENTRE, SH } from '../soleil';
+import { JOUR, OMBRE_CENTRE, SH } from '../soleil';
 import { canvasTex, rng } from './outils';
 import { vcMetal } from '../ornements';
 import type { Decor } from './contexte';
@@ -128,15 +128,15 @@ export function ciel(d: Decor): void {
   // Reflets : le ciel sert de carte d'environnement aux carrosseries, aux vitres et à l'eau
   const envSrc = envTexture(skyTex);
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envSrc).texture; scene.environment = env; pm.dispose(); envSrc.dispose();
-  scene.environmentIntensity = 0.6;
+  scene.environmentIntensity = JOUR.env;
   // T38 : `envMapIntensity` d'un matériau n'agit que si la carte lui est donnée en propre (sinon Three.js applique l'intensité de
   // la scène). Les matières qui doivent refléter le ciel la reçoivent donc explicitement : métal et dorures ici, vitres des palais,
   // eau des fontaines plus bas, carrosseries et vitres dans cars.ts (qui lit `scene.environment`).
   vcMetal.envMap = env;
 
-  // Lumière d'été (T36) : soleil chaud et fort à 30°, ciel bleu en appoint ; l'ombre ne garde qu'un tiers de la lumière, à peine refroidie (revue : la pierre à l'ombre virait au bleu ardoise)
-  scene.add(new THREE.HemisphereLight(0xd0dcf2, 0xa8946e, 0.5));
-  const sun = new THREE.DirectionalLight(0xffe9c8, 2.7);
+  // Lumière d'été (T36, T91) : soleil chaud et fort à 30°, ciel bleu en appoint, plus faible et plus froid depuis T91 (`JOUR`, soleil.ts)
+  scene.add(new THREE.HemisphereLight(JOUR.ciel, JOUR.sol, JOUR.hemiI));
+  const sun = new THREE.DirectionalLight(JOUR.soleil, JOUR.soleilI);
   const sunDir = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   const sc = sun.shadow.camera; sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.near = 1; sc.far = 160; sc.updateProjectionMatrix();

@@ -3,7 +3,6 @@
 // recouvre elle-même et qu'elle ne porte aucun aplat
 // assez clair pour saturer sous un soleil plus fort.
 import { describe, expect, it } from 'vitest';
-import monde from '../src/jeu/monde.ts?raw';
 import { TOILE, toileDeFond } from '../src/concert-fond';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT, MAT } from '../src/ornements';
 import { NUIT } from '../src/decor/nuit';
@@ -63,10 +62,8 @@ describe('toile de fond du concert (T92)', () => {
   it('aucun aplat ne sature : luminance linéaire de chaque sommet sous 0,75, et la toile éclairée par elle-même la nuit reste sous 1', () => {
     let max = 0; for (let i = 0; i < C.length; i += 4) max = Math.max(max, 0.2126 * C[i] + 0.7152 * C[i + 1] + 0.0722 * C[i + 2]);
     expect(max).toBeLessThan(0.75); expect(max).toBeGreaterThan(0.5);
-    // nuit : émission × exposition de nuit (celle du jour, lue dans jeu/monde.ts, × NUIT.expo) ; jour : la part émise reste un appoint
-    const expoJour = +/toneMappingExposure = ([0-9.]+);/.exec(monde)![1];
-    expect(expoJour).toBeGreaterThan(0.5);
-    const nuit = max * ECRAN_NUIT * expoJour * NUIT.expo;
+    // nuit : émission × exposition de nuit (NUIT.expo, absolue depuis T91) ; jour : la part émise reste un appoint
+    const nuit = max * ECRAN_NUIT * NUIT.expo;
     expect(nuit).toBeLessThan(0.6); expect(nuit).toBeGreaterThan(0.3);
     expect(ECRAN_NUIT).toBeGreaterThan(ECRAN_JOUR * 3); expect(ECRAN.value).toBe(ECRAN_JOUR);
   });

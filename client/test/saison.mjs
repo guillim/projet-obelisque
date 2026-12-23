@@ -62,9 +62,9 @@ check('ombre cuite de l\'obélisque nette sur le sol (au plus 70 % de la luminan
 const ciel = await p.evaluate(f => { window.__game.shot(40, 2, -40, 40, 2 + 100 * Math.tan(Math.PI / 3), -140, 20); return new Function('return (' + f + ')()')(); }, centre.toString());
 check('ciel bleu saturé au-dessus des nuages', ciel[2] > ciel[0] + 70 && ciel[2] > 150, `rgb ${ciel}`);
 const lum2 = await p.evaluate(() => { const g = window.__game; let s = null; g.scene.traverse(o => { if (o.isDirectionalLight) s = o; });
-  const d = s.position.clone().sub(s.target.position).normalize(); return { elev: Math.asin(d.y) * 180 / Math.PI, tm: g.renderer.toneMapping, expo: g.renderer.toneMappingExposure }; });
+  const d = s.position.clone().sub(s.target.position).normalize(); return { elev: Math.asin(d.y) * 180 / Math.PI, tm: g.renderer.toneMapping, expo: g.renderer.toneMappingExposure, jour: g.reglagesTons.expo }; });
 check('soleil entre 28 et 33° au-dessus de l\'horizon', lum2.elev > 28 && lum2.elev < 33, lum2.elev.toFixed(1) + '°');
-check('rendu des tons neutre (7), exposition entre 0,9 et 1,25', lum2.tm === 7 && lum2.expo >= 0.9 && lum2.expo <= 1.25, JSON.stringify(lum2));
+check('fonction de tons du jeu (5 : Neutre puis contraste, T91), exposition du jour de `TONS`', lum2.tm === 5 && lum2.expo === lum2.jour, JSON.stringify(lum2));
 // Taches d'ombre (revue de T36) : qui ne porte pas d'ombre dynamique allonge sa tache à l'opposé du soleil (0,92 ; 0,39).
 // Colonne 0 de la matrice d'instance = grand axe de la tache (repère de rendu : x, y, -y de la simulation).
 const taches = (nom, off) => p.evaluate(([nom, off]) => { const g = window.__game, c = g.cars[0]; g.world.setShadows(!off); g.setWalker({ x: c.x + 5, y: c.y - 4, h: 0, vx: 0, vy: 0 }, 0); g.step(1); g.render();

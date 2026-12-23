@@ -7,8 +7,8 @@ import { action } from '../actions';
 let doigt = -1;
 action({
   boutons: [{ id: 'frein', evt: 'pointerdown', fait: () => tenirFrein(true), cree: {
-    html: '<span>P</span>FREIN<br>À MAIN', aria: 'Tenir le frein à main',
-    css: '#frein{right:calc(12px + var(--sr));bottom:calc(8px + var(--sb));width:86px;height:86px;font-size:10px;text-align:center;display:none;background:rgba(200,50,31,.88);border-color:#ffd3cb;flex-direction:column;gap:2px;-webkit-user-select:none;user-select:none}#frein span{font-size:18px;line-height:24px;width:24px;border:2px solid;border-radius:50%}#frein.on{background:rgba(233,181,72,.95)}body.car #frein{display:flex}',
+    texte: 'FREIN<br>À MAIN', icone: 'frein', couleur: 'rgba(214,52,32,.94)', aria: 'Tenir le frein à main',
+    css: '#frein{right:calc(12px + var(--sr));bottom:calc(8px + var(--sb));width:86px;height:86px;font-size:9px;display:none;--d:64px;-webkit-user-select:none;user-select:none}body.car #frein{display:flex}',
   } }],
   hud: () => { bouton.classList.toggle('on', mode === 'car' && freinTenu()); },
 });

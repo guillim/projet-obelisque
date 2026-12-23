@@ -84,13 +84,14 @@ export function groundTextures(maxSize: number): Groundmaps {
   const onRoad = (x: number, y: number) => surfaceAt(x, y) === 'road' && !inPolyXY(ASPHALT_SO, x, y);
   // Rustines (tranchées rebouchées) et pavés affaissés : tirés une fois, partagés par la couleur et le masque
   const r0 = rng(41), patches: [number, number, number, number, number][] = [];
-  for (let t = 0; patches.length < 16 && t < 2000; t++) {
-    const x = -104 + r0() * 208, y = -142 + r0() * 305, long = r0() < 0.7, l = long ? 4 + r0() * 11 : 1.4 + r0() * 1.8, w = long ? 0.6 + r0() * 0.6 : 1.2 + r0() * 1.6;
+  // T91 : plus de longues tranchées (4 à 15 m sur 0,6 à 1,2 m, sombres : elles se lisaient comme des planches posées sur les pavés)
+  for (let t = 0; patches.length < 10 && t < 2000; t++) {
+    const x = -104 + r0() * 208, y = -142 + r0() * 305, l = 1.4 + r0() * 1.8, w = 1.2 + r0() * 1.6;
     const a = (r0() < 0.5 ? 0 : Math.PI / 2) + (r0() - 0.5) * 0.06, ca = Math.cos(a), sa = Math.sin(a);
     if ([[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].every(([u, v]) => onRoad(x + ca * u * l / 2 - sa * v * w / 2, y + sa * u * l / 2 + ca * v * w / 2))) patches.push([x, y, l, w, a]);
   }
   // Devant l'Hôtel de la Marine, les rustines se resserrent (tranchées de réseaux)
-  for (let i = 0; i < 5; i++) patches.push([-14 + i * 15 + r0() * 6, 152 + r0() * 9, 3 + r0() * 7, 0.7 + r0() * 0.5, (r0() - 0.5) * 0.05]);
+  for (let i = 0; i < 5; i++) patches.push([-14 + i * 15 + r0() * 6, 152 + r0() * 9, 1.5 + r0() * 1.5, 1.1 + r0() * 0.9, (r0() - 0.5) * 0.05]);
   const sunk: [number, number, number][] = [];
   for (let t = 0; sunk.length < 30 && t < 3000; t++) { const bad = t % 3 !== 0, x = bad ? -104 + r0() * 84 : -104 + r0() * 208, y = bad ? -142 + r0() * 62 : -142 + r0() * 305;
     if (onRoad(x, y)) sunk.push([x, y, 0.25 + r0() * 0.45]); }
@@ -140,7 +141,7 @@ export function groundTextures(maxSize: number): Groundmaps {
         const col = dark ? (warm ? '60,48,36' : '30,30,34') : (warm ? '255,240,210' : '235,235,240');
         gr.addColorStop(0, `rgba(${col},${a * (0.4 + r() * 0.6)})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } };
     // Chaussée : pavés de granit gris en éventail
-    g.fillStyle = '#a3a28e'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#9c9b88'; g.fillRect(0, 0, W, H);   // T91 : un peu plus sombre (#a3a28e), la chaussée se détache du dallage
     mottle(260, 3, 14, 0.045, 21);   // T81 : marbrures à peine visibles (à 0,10 elles se lisaient en camouflage) ; la variété vient des pierres
     // Zone « pavés en mauvais état » du sud-ouest : plus sombre, plus sale
     g.save(); C.rect(-WORLD.halfW, -21, -WORLD.halfH, -80); g.clip(); mottle(70, 2, 7, 0.07, 22, true); g.restore();
@@ -151,7 +152,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     const ra = rng(24); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(46,46,50,0.2)'; C.obox(-100 + ra() * 60, -90 + ra() * 80, 2 + ra() * 5, 1.2 + ra() * 2, ra() < 0.5 ? 0 : Math.PI / 2); g.fill(); g.lineWidth = 0.08 * s; g.strokeStyle = 'rgba(25,25,28,0.4)'; g.stroke(); }
     g.restore();
     const rp = rng(25);
-    for (const [x, y, l, w, a] of patches) { const v = 78 + Math.floor(rp() * 44); g.fillStyle = `rgb(${v + 8},${v + 3},${v - 6})`; C.obox(x, y, l, w, a); g.fill();
+    for (const [x, y, l, w, a] of patches) { const v = 116 + Math.floor(rp() * 26); g.fillStyle = `rgb(${v + 8},${v + 3},${v - 6})`; C.obox(x, y, l, w, a); g.fill();
       g.lineWidth = 0.06 * s; g.strokeStyle = 'rgba(44,44,48,0.3)'; g.stroke(); }
     // Pavés affaissés ou manquants rebouchés : petites taches sombres, et leur auréole d'eau croupie
     for (const [i, [x, y, r]] of sunk.entries()) { g.fillStyle = 'rgba(40,38,40,0.07)'; C.blob(x, y, r * 2.2, 100 + i); g.fill(); g.fillStyle = 'rgba(48,46,48,0.55)'; C.blob(x, y, r * 0.8, 200 + i); g.fill(); }
@@ -180,9 +181,15 @@ export function groundTextures(maxSize: number): Groundmaps {
     // Bordurette de granit à fleur entre gravier et dallage : arête nette (revue D-1)
     g.lineWidth = 0.26 * s; g.strokeStyle = '#7f7a71'; for (const [x0, x1, y0, y1] of grav) g.strokeRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s);
     // Demi-place est piétonne : revêtement lisse gris clair, traces de pneus pâles des véhicules de service, craie
-    g.fillStyle = '#c7c8b6'; poly(PLAZA); g.fill();
+    g.fillStyle = '#d3d4c2'; poly(PLAZA); g.fill();   // T91 : un peu plus clair (#c7c8b6) : le dallage au soleil est ce que l'image a de plus étendu
     // T81 : plus de traces de pneus sur la demi-place piétonne (aucune voiture n'y passe d'ordinaire), marbrures à peine visibles
-    g.save(); poly(PLAZA); g.clip(); mottle(160, 3, 12, 0.03, 29);
+    // T91 : la variété du dallage est à l'échelle de 3 à 10 m (marbrures un peu plus franches, chemins d'usure plus clairs là où l'on
+    // marche : promenades nord-sud, traversées vers la grille des Tuileries), plus dans la teinte de chaque dalle (± 4 %)
+    g.save(); poly(PLAZA); g.clip(); mottle(220, 3, 10, 0.055, 29);
+    g.lineCap = g.lineJoin = 'round';
+    for (const ch of [[[30, -122], [28, -60], [22, 0], [26, 60], [34, 126]], [[60, -126], [64, -60], [70, 0], [66, 70], [60, 130]], [[8, -56], [40, -30], [75, -10], [99, -1]], [[8, 56], [45, 30], [99, 2]]])
+      for (const [lw, al] of [[8, 0.035], [5, 0.04], [2.6, 0.045]]) { g.strokeStyle = `rgba(240,240,232,${al})`; g.lineWidth = lw * s;
+        g.beginPath(); ch.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); }
     const rt = rng(30);
     // Reprises de revêtement : bandes et carrés plus sombres à bords nets, joints de reprise
     for (let i = 0; i < 12; i++) { const x = -5 + rt() * 100, y = -125 + rt() * 250, long = rt() < 0.6;
@@ -201,7 +208,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     const slabs = (b: readonly [number, number][], col: string, _edge: string, _wEdge: number) => { g.fillStyle = col; poly(b); g.fill(); };   // le bord est la bordure de granit (D-2)
     for (const b of ISLETS) slabs(b, '#cdcdba', '#958d80', 0.5);
     for (const b of BLOCKS) slabs(b, '#d0d0bc', '#958b78', 0.7);
-    slabs(OSM_ISLAND, '#d3d3bf', '#968b77', 0.9);
+    slabs(OSM_ISLAND, '#dcdbca', '#968b77', 0.9);   // T91 : terre-plein plus clair que la demi-place (#d3d3bf : tout le sol piéton avait la même teinte)
     // Pavés en rangs droits autour des fontaines : plus clairs, pierres de teintes variées (le dessin vient du détail)
     for (const [x, y, r] of FOUNTAIN_RINGS) { g.save(); g.beginPath(); g.arc(X(x), Y(y), (r + 4.8) * s, 0, 7); g.arc(X(x), Y(y), r * s, 0, 7, true); g.clip();
       g.fillStyle = '#d5d5c2'; g.fillRect(X(x - r - 5), Y(y + r + 5), (r + 5) * 2 * s, (r + 5) * 2 * s); const rr = rng(35 + Math.round(y));
