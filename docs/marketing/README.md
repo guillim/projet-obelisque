@@ -1,0 +1,137 @@
+# Marketing du Projet Obélisque
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo/logo-fond-sombre.svg">
+    <img src="logo/logo-fond-clair.svg" width="420" alt="Logo horizontal du Projet Obélisque">
+  </picture>
+</p>
+
+Premier jet (T150, 23 déc. 2026), à corriger selon les retours du propriétaire. Tout ce dossier est fait par le code de `source/` : rien n'est retouché à la main, tout se refait par trois commandes.
+
+Les images montrent le plan de la place : le crédit **© OpenStreetMap contributors** les accompagne toujours (il est écrit sur les compositions ; à côté d'une capture seule, l'ajouter dans la légende).
+
+## Les fichiers
+
+| Fichier | Taille | Pour quoi |
+|---|---|---|
+| `logo/icone.svg` | carré | icône sur fond clair ou coloré (avatar, favicon, pastille) |
+| `logo/icone-fond-sombre.svg` | carré | la même avec un filet clair, pour les fonds sombres |
+| `logo/icone-512.png` | 512×512, fond transparent | là où le SVG n'est pas accepté (avatar d'un réseau social) |
+| `logo/logo-fond-clair.svg` | horizontal | icône et nom, texte sombre |
+| `logo/logo-fond-sombre.svg` | horizontal | icône et nom, texte clair |
+| `banniere.jpg` | 1280×480 | en tête du `README.md` du dépôt |
+| `apercu-github.jpg` | 1280×640 | aperçu du dépôt dans les liens partagés : GitHub, Settings → General → Social preview (à envoyer par le propriétaire) |
+| `carre.jpg` | 1080×1080 | publication carrée (Instagram, LinkedIn, Mastodon) |
+| `story.jpg` | 1080×1920 | story verticale ; le logo, l'adresse et le crédit tiennent entre 250 et 1670 px de haut, hors des zones que les applications recouvrent |
+| `captures/01-place.jpg` … `06-nuit.jpg` | 1280×720 | captures du jeu, à poster telles quelles avec le crédit |
+| `source/` | | ce qui fabrique tout le reste |
+
+<p align="center">
+  <img src="banniere.jpg" width="98%" alt="La bannière du README">
+  <img src="apercu-github.jpg" width="49%" alt="L'aperçu GitHub, 1280×640">
+  <img src="carre.jpg" width="24%" alt="Le carré, 1080×1080">
+  <img src="story.jpg" width="13.5%" alt="La story, 1080×1920">
+  <img src="logo/icone-512.png" width="9%" alt="L'icône">
+</p>
+
+Chaque image reste sous 200 Ko (limite de `client/test/docs.mjs`, sans exception pour ce dossier) et le dossier sous 2 Mo environ.
+
+## Le logo
+
+L'idée : **l'aiguille dans l'anneau, sur le plan de la place.** L'octogone est le plan de la place de la Concorde ; l'obélisque est au centre, pierre claire et pyramidion doré ; l'anneau doré est la chaussée qui en fait le tour, celle du tour chronométré. Dans le nom, le I d'OBÉLISQUE est une petite aiguille dorée. Trois pistes ont été dessinées et comparées à 200, 64, 32 et 16 px : l'octogone avec une ombre de cadran solaire (ombre illisible en petit), l'obélisque devant un soleil dans un carré arrondi (lisible mais banal), l'aiguille dans l'anneau sur un disque (net en petit). La version gardée réunit l'octogone de la première et l'anneau de la troisième.
+
+Le lettrage est dessiné trait par trait dans `source/logo.mjs` : aucune police, donc aucune licence de police, et le SVG s'affiche pareil partout.
+
+| Couleur | Code | Emploi |
+|---|---|---|
+| Encre | `#2a2233` | fond de l'icône, texte sur fond clair, fond des compositions |
+| Pierre | `#f4e7cc` | l'aiguille, texte sur fond sombre |
+| Or | `#e9b548` | pyramidion, anneau, le I du nom, boutons |
+| Or sombre | `#c58f2a` | face à l'ombre du pyramidion, « PROJET » sur fond clair |
+| Sable | `#f0c998` | couleur de l'écran d'accueil du jeu ; fond possible derrière l'icône |
+| Ombre de pierre | `#d7ae78` | face à l'ombre de l'aiguille |
+
+Encre, pierre, or et sable sont les teintes de l'interface du jeu (`client/index.html`) ; or sombre et ombre de pierre ont été ajoutées pour le logo.
+
+Usage, en bref :
+
+- fond clair ou coloré : `icone.svg`, `logo-fond-clair.svg` ; fond sombre : les deux fichiers `-fond-sombre` ;
+- laisser autour du logo un vide d'au moins un quart de sa hauteur ;
+- icône : 16 px au moins (les trois formes restent lisibles à 32 px) ; logo horizontal : 140 px de large au moins, en dessous prendre l'icône seule ;
+- ne pas déformer, recolorer, pencher, ni poser le logo directement sur une photo chargée (mettre un aplat encre dessous, comme dans les compositions).
+
+## Les captures
+
+Ce sont de vraies images du jeu, interface tactile comprise, à la caméra du jeu derrière le joueur. Prises le 23 déc. 2026 sur la version `e58c2ff` de `main`, dans Chrome sur un Mac (puce graphique), page servie en http avec ses deux paquets (photos et ciel, personnes détaillées), finesse la plus haute du jeu, fenêtre de 960×540 points à 2 pixels par point. La seule transformation est la réduction de 1920×1080 à 1280×720 et la compression JPEG. Elles ne disent rien de la fluidité, ni du rendu exact sur un téléphone donné.
+
+<p align="center">
+  <img src="captures/01-place.jpg" width="32%" alt="01-place"> <img src="captures/02-conduite.jpg" width="32%" alt="02-conduite"> <img src="captures/03-looping.jpg" width="32%" alt="03-looping">
+  <img src="captures/04-fontaine.jpg" width="32%" alt="04-fontaine"> <img src="captures/05-concert.jpg" width="32%" alt="05-concert"> <img src="captures/06-nuit.jpg" width="32%" alt="06-nuit">
+</p>
+
+Plan de la place : © OpenStreetMap contributors.
+
+| Fichier | Ce qu'on voit |
+|---|---|
+| `01-place.jpg` | à pied sur la place, l'obélisque, les deux palais et la rue Royale |
+| `02-conduite.jpg` | au volant dans la circulation de la voie ouest, à 52 km/h |
+| `03-looping.jpg` | la moto de course qui monte dans la première boucle, à 92 km/h |
+| `04-fontaine.jpg` | la fontaine sud et ses jets |
+| `05-concert.jpg` | le concert et ses spectateurs, un bord du looping à gauche |
+| `06-nuit.jpg` | le festival de nuit, derrière le passage secret |
+
+## Refaire
+
+```
+node docs/marketing/source/logo.mjs                               # les quatre SVG du logo
+cd client && npm ci && npx vite build                             # la page du jeu et ses paquets
+node ../docs/marketing/source/captures.mjs                        # les six captures (vues : source/vues.mjs), 1 min environ
+node ../docs/marketing/source/compose.mjs                         # bannière, aperçu, carré, story, icône PNG
+```
+
+`captures.mjs` et `compose.mjs` ouvrent Chrome par `client/test/navigateur.mjs` ; ce ne sont pas des tests. Les textes des compositions utilisent la police du système : sur une autre machine que le Mac d'origine, leur dessin change un peu. Une capture se règle dans `source/vues.mjs` (position, cap, véhicule) ; `--only=01-place` n'en refait qu'une ; `--essai` les sort en petit dans un dossier temporaire (ou `--out=<dossier>`), sans toucher aux captures suivies.
+
+## Ce qu'on peut dire, et ce qu'on ne dit pas
+
+- **Solo en ligne.** Le multijoueur marche contre un serveur local ; aucun serveur n'est déployé. Ne pas écrire « multijoueur en ligne ».
+- **Téléphone, en paysage.** Le jeu est fait pour cela ; ne rien promettre sur ordinateur.
+- **Fluidité.** Le seul chiffre relevé : sur l'iPhone du propriétaire, le rapport du jeu a donné 60 images par seconde dans ses quatre vues de mesure, les deux paquets chargés (23 déc. 2026, version `1f921fd` ; `docs/domaines/livraison.md`). Le citer avec ce contexte, jamais comme une promesse pour tous les téléphones.
+- **Jeu original.** Ne le comparer à aucun jeu existant, ne nommer ni jeu ni studio, pas même « dans le style de » (`CLAUDE.md` §3). Pas de marque de voiture.
+- **Paris.** Le plan vient d'OpenStreetMap et des données ouvertes de la Ville de Paris ; le projet est indépendant, rien ne doit laisser croire à un partenariat.
+- Pas de nombre de joueurs, de citation, de note ni de prix : il n'y en a pas.
+- **Ce qui est fait par le code.** Le décor, les voitures, les sons et la plupart des textures ; mais le jeu, et donc les captures, montrent aussi des photos libres (pierre, ciel, CC0) et les personnes Microsoft Rocketbox (MIT). Ne pas écrire que tout est généré par le code.
+- **Le code.** Il est public sur GitHub ; le dépôt n'a pas de fichier de licence. Ne pas écrire « open source » ni « code ouvert » tant qu'il n'y en a pas.
+- **L'adresse.** Visuels et textes portent `https://guillim.github.io/projet-obelisque/` (GitHub Pages, remise à jour à chaque push sur `main` qui passe les tests). Elle est sensible à la casse : toujours en minuscules. Elle s'écrit une fois, `ADRESSE` dans `source/compose.mjs`.
+
+## Textes prêts à coller
+
+### Phrase d'accroche
+
+- FR : La place de la Concorde en monde ouvert, dans le navigateur de ton téléphone.
+- EN : The Place de la Concorde as a small open world, in your phone's browser.
+
+### Description du dépôt GitHub (moins de 350 caractères)
+
+- FR : Jeu de rue en monde ouvert pour téléphone, dans le navigateur : la place de la Concorde à Paris, aux dimensions réelles. À pied ou au volant, double looping, câlins aux passants, concert, festival de nuit. Rien à installer, se joue en paysage. Jeu original, écrit avec Three.js.
+- EN : Original open-world street game for phones, in the browser: the Place de la Concorde in Paris at real size. Walk or drive, take the double loop, hug passers-by, find the concert and the night festival. Nothing to install, played in landscape. Built with Three.js.
+
+### Publication courte
+
+- FR : Projet Obélisque : la place de la Concorde en monde ouvert, dans le navigateur de ton téléphone. On s'y promène, on conduit, on prend un double looping, on fait un câlin aux passants. Rien à installer, téléphone en paysage : https://guillim.github.io/projet-obelisque/
+- EN : Projet Obélisque: the Place de la Concorde in Paris as a small open world, in your phone's browser. Walk, drive, take the double loop, hug a passer-by. Nothing to install, phone in landscape: https://guillim.github.io/projet-obelisque/
+
+### Paragraphe
+
+- FR : Projet Obélisque est un jeu de rue en monde ouvert qui tient dans une page web et se joue sur téléphone, en paysage. Plutôt qu'une grande ville vide, une seule place faite avec soin : la Concorde, aux dimensions réelles, avec son obélisque, ses fontaines, ses palais et sa circulation. On s'y promène à pied, on prend une des voitures, la monoplace ou la moto de course, on tente le double looping, on dérape au frein à main. Les passants ont leur vie : on peut leur faire un câlin et s'en faire des amis, se chamailler sans que personne soit blessé, écouter le concert, faire la queue au camion à crêpes, s'envoler avec un ballon cœur, et trouver le passage secret vers un festival de nuit. Rien à installer : une adresse suffit. La page publique se joue en solo ; le multijoueur marche déjà sur un serveur local. Le code est public sur GitHub ; le plan de la place vient d'OpenStreetMap.
+- EN : Projet Obélisque is an open-world street game that fits in one web page and plays on a phone held in landscape. Instead of a big empty city, it is one place made with care: the Place de la Concorde in Paris, at real size, with its obelisk, fountains, palaces and traffic. Walk around, take one of the cars, the single-seater or the race motorbike, try the double loop, drift with the handbrake. The passers-by have a life of their own: hug them and make friends, squabble without anyone getting hurt, listen to the concert, queue at the crêpe truck, fly away with a heart balloon, and find the secret passage to a night festival. Nothing to install: one link is enough. The public page is solo; multiplayer already works on a local server. The code is public on GitHub, and the map of the square comes from OpenStreetMap.
+
+### Sujets GitHub proposés
+
+`game`, `browser-game`, `mobile-game`, `open-world`, `threejs`, `webgl`, `typescript`, `vite`, `procedural-generation`, `openstreetmap`, `paris`
+
+Commande, à lancer par le propriétaire s'il est d'accord (elle change les réglages du dépôt ; `--homepage` aligne le lien du dépôt sur l'adresse des visuels) :
+
+```
+gh repo edit guillim/projet-obelisque --homepage https://guillim.github.io/projet-obelisque/ --description "<la description choisie>" --add-topic game,browser-game,mobile-game,open-world,threejs,webgl,typescript,vite,procedural-generation,openstreetmap,paris
+```
