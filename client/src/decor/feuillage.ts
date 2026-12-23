@@ -26,6 +26,11 @@ export const FRANGE = [70, 90] as const;
 export const RANG_FRANGE = 7;
 /** Hauteur du dessous de la couronne dans le repère de l'arbre ; sommet ; profil (hauteur, rayon) du coussin. */
 export const BAS = 4.5;
+/** T141 (essai `?arbres=a|b`, `arbres-loin.ts`) : la carte qui remplace une couronne lointaine pousse depuis le centre de la
+ *  couronne entre `pousse` (m du joueur), cachée dans le cœur plein ; puis le cœur et ses touffes se rétractent vers ce centre
+ *  entre `retrait`. Vu de haut (pente du regard : hauteur de la caméra au-dessus du centre, sur la distance), l'ordre inverse :
+ *  le cœur revient (`penteCoeur`), puis la carte, à plat, s'efface (`penteCarte`). `centre` : hauteur du centre (m, repère de l'arbre). */
+export const CARTE_LOIN = { pousse: [50, 57], retrait: [57, 68], penteCoeur: [0.14, 0.24], penteCarte: [0.24, 0.34], centre: 7.6 } as const;
 /** Balancement des couronnes et du bois qui les porte (les deux matériaux doivent bouger ensemble). Étape 3 : la tuile de
  *  feuilles est fine et contrastée, chaque centimètre de mouvement change des pixels. Houle 0,42 → 0,36, rythme × 0,85,
  *  frémissement 0,07 → 0,045, glissement de la tuile 0,02 → 0,005 (c'était la première cause du scintillement : 10 texels
@@ -213,7 +218,7 @@ export function texFeuilles(): THREE.DataTexture {
 const T36_LUM = { soleil: [0.8594, 0.6996, 0.4968], ciel: [0.27, 0.30, 0.31], sol: [0.21, 0.19, 0.095] } as const;
 const suivre = (k: 'soleil' | 'ciel' | 'sol'): number[] => { const r = rapportT36(k); return T36_LUM[k].map((v, i) => v * r[i]); };
 const JOUR_LUM = { soleil: suivre('soleil'), ciel: suivre('ciel'), sol: suivre('sol') };
-const LUM = { soleil: { value: new THREE.Vector3(...JOUR_LUM.soleil) }, ciel: { value: new THREE.Vector3(...JOUR_LUM.ciel) }, sol: { value: new THREE.Vector3(...JOUR_LUM.sol) },
+export const LUM = { soleil: { value: new THREE.Vector3(...JOUR_LUM.soleil) }, ciel: { value: new THREE.Vector3(...JOUR_LUM.ciel) }, sol: { value: new THREE.Vector3(...JOUR_LUM.sol) },
   lampes: { value: new THREE.Vector3(0, 0, 0) } };
 /** T88 — la nuit sur les arbres. Le feuillage est au-dessus des lampadaires : la lumière chaude du festival, qui vient d'en bas,
  *  n'y monte presque pas (`sol`, part gardée) ; lune et ciel affaiblis, canal par canal : le vert des feuilles n'a presque pas de
@@ -290,7 +295,12 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	  ht = clamp( aB.z, 0.0, 1.0 ) * ( 0.05 + 0.9 * hb * hb );
 	} else vColor.rgb *= mix( aB.w, 1.0, hf );
 	float hi = 1.0 - max( dot( hn, hv ), 0.0 );
-	vColor.rgb *= hLum( hn, hy, hb, hi * hi, hl ) + ht * uLS * vec3( 1.34, 1.50, 1.01 );`);
+	vColor.rgb *= hLum( hn, hy, hb, hi * hi, hl ) + ht * uLS * vec3( 1.34, 1.50, 1.01 );
+	#ifdef T141_CARTES
+	  vec3 hc = ( hm * vec4( 0.0, ${f(CARTE_LOIN.centre)}, 0.0, 1.0 ) ).xyz;
+	  float he = ( cameraPosition.y - hc.y ) / max( distance( cameraPosition.xz, hc.xz ), 1.0 );
+	  hw = mix( hw, hc, smoothstep( ${f(CARTE_LOIN.retrait[0])}, ${f(CARTE_LOIN.retrait[1])}, hdj ) * ( 1.0 - smoothstep( ${f(CARTE_LOIN.penteCoeur[0])}, ${f(CARTE_LOIN.penteCoeur[1])}, he ) ) );
+	#endif`);
   const carte = pose(new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.5, alphaToCoverage: true }), 't80-cartes', `
 	vec3 hp = aB.w < 0.0 ? vec3( 0.0, position.y, 0.0 ) : position;
 	#ifdef USE_MAP
