@@ -628,7 +628,7 @@ const ENV_METAL = 1.6;   // gain du reflet d'environnement sur le métal du mod�
 // T38 : couche de base de la peinture (tous niveaux), gains du vernis (reflet d'environnement, éclat du soleil), intensité de
 // la carte d'environnement sur les vitres des voitures proches
 const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6, F1_ENV = 1.3;
-const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VERNIS_LOIN = 'max( step( 0.99, min( color.r, min( color.g, color.b ) ) ), step( color.r * 1.5, color.b ) * step( 0.03, color.b ) )';
+const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VITRAGE_LOIN = 'color.r * 1.5 <= color.b && color.b >= 0.03', VERNIS_LOIN = 'max( step( 0.99, min( color.r, min( color.g, color.b ) ) ), step( color.r * 1.5, color.b ) * step( 0.03, color.b ) )';
 
 // stillFrom (T39) : à partir de cet indice, les voitures sont garées et ne bougent jamais : assise au sol calculée une fois, et
 // niveau intermédiaire jusqu'à STILL_MID seulement (vues de loin, à l'arrêt, le niveau lointain suffit). Modèle détaillé à moins de
@@ -681,7 +681,10 @@ function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
       .replace('#include <begin_vertex>', `#include <begin_vertex>${BOSSE_SOMMET}
  ${pixel ? 'vBosse = vec4( position, bosseF );' : ''}
  ${partie === 'vitre' ? `vBris = vec3( aPiece, ${EPAVE_GLSL} ? 3.0 : ${VITRE_SOMMET} );` : ''}
- ${partie === 'loin' ? `if ( aPiece.x > 1.5 ) { float bv = ${VITRE_SOMMET}; if ( bv > 1.5 ) vColor.rgb *= 0.2; else if ( bv > 0.5 ) vColor.rgb = mix( vColor.rgb, vec3( 0.5 ), 0.5 ); }` : ''}
+ ${partie === 'loin' ? `if ( ${EPAVE_GLSL} ) {
+  // épave : tout le vitrage cuit (teinte du ciel : toit et coque compris, qui ne portent pas de marque de vitre) noircit et ne reflète plus
+  if ( ${VITRAGE_LOIN} ) { vColor.rgb *= 0.2;${sh.vertexShader.includes('vVernis') ? ' vVernis = 0.0;' : ''} }
+ } else if ( aPiece.x > 1.5 && aPiece.x < ${PIECE_ROUE - 0.5} ) { float bv = ${VITRE_SOMMET}; if ( bv > 1.5 ) vColor.rgb *= 0.2; else if ( bv > 0.5 ) vColor.rgb = mix( vColor.rgb, vec3( 0.5 ), 0.5 ); }` : ''}
  ${partie === 'feu' ? `if ( bosseF > 0.7 && abs( position.x ) > 1.4 ) transformed = vec3( 0.0, 0.5, 0.0 );
  if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.06;` : ''}
  ${partie === 'garniture' ? `if ( ${EPAVE_GLSL} ) { vColor.rgb = vColor.rgb * ${SUIE} + 0.006;${sh.vertexShader.includes('vRM') ? ' vRM = vec2( 0.95, 0.0 );' : ''} }${conducteurGLSL(EPAVE_GLSL)}` : ''}

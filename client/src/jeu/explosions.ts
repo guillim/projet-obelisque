@@ -78,7 +78,7 @@ export const enVrille = (i: number) => vrilles.has(i);
 // Dégâts et épaves : trois chocs, ou un seul à très haute vitesse. Hors ligne je compte moi-même ; en ligne, le serveur fait foi.
 const degats: Degats = new Map();
 export const horsService = (i: number) => estHS(degats, i);
-export function prendDegats(de: number, vers: number): void { suitDegats(degats, de, vers); montre.set(vers, montre.get(de) ?? 0); montre.delete(de); fleet.degats(de, 0); }
+export function prendDegats(de: number, vers: number): void { suitDegats(degats, de, vers); montre.set(vers, montre.get(de) ?? 0); montre.delete(de); parties.delete(de); parties.delete(vers); fleet.degats(de, 0); }
 
 // Ce qui casse (shared/dommages.ts), quelle qu'en soit la cause et quel que soit le téléphone qui l'a vu : on compare ce qui est cassé à
 // ce qui a déjà été montré, et chaque élément nouveau joue son effet une seule fois, à sa place sur la voiture.
@@ -179,7 +179,8 @@ export function reglages(i: number): CarConfig {
 }
 /** Écart de volant que la voiture i impose à son conducteur (pneu à plat, direction faussée), plein à partir de 6 m/s ; à lire après `reglages(i)`. */
 export const derive = (i: number, vf: number) => (degats.get(i) && brideDe === i ? tire * Math.max(-1, Math.min(1, vf / 6)) : 0);
-// B140 : la roue que chaque épave a perdue (ordre de APLAT_XY), choisie quand elle devient une épave et gardée jusqu'à son remplacement
+// B140 : la roue que chaque épave a perdue (ordre de APLAT_XY ; −1 : aucune, la réserve de débris était pleine), choisie quand elle
+// devient une épave et gardée tant qu'elle le reste
 const parties = new Map<number, number>();
 function neuve(i: number): void {
   if (estHS(degats, i)) { const p = pos(i); if (p) for (let n = 0; n < 6; n++) boomFx.smoke(p.x, p.y, nowMs); }
@@ -194,6 +195,8 @@ net.onDegats = (l, tout) => {
     if (n <= 0) { if (l.length === 2 && i >= cars.length) suivi = montre.get(i) ?? 0; neuve(i); continue; }
     const hs = n >= IMPACTS_HS && !estHS(degats, i), p = pos(i);
     degats.set(i, { n, m: m | 0, fin: n >= IMPACTS_HS ? nowMs / 1000 + HS_S : Infinity });
+    // épave déjà là quand j'arrive : elle a perdu sa roue depuis longtemps, rien ne roule
+    if (tout && n >= IMPACTS_HS && fleetModels[i] < 2) parties.set(i, rouePerdue(m | 0));
     if (hs && !tout && p && nowMs - (eclatees.get(i) ?? -1e9) > 1500) { eclatees.set(i, nowMs); explosion(p.x, p.y); }   // épave que je n'avais pas prévue
     if (tout) montre.set(i, m | 0); else { if (suivi && i < cars.length) montre.set(i, suivi); montreCasse(i, true); }
   }
@@ -281,10 +284,12 @@ export function renderExplosions(): void {
   boomFx.sobre(crowdShown <= 12);
   for (const [i, e] of degats) {
     const hs = e.n >= IMPACTS_HS, p = pos(i); if (!p) continue;
-    if (hs && fleetModels[i] < 2 && !parties.has(i)) {
-      // la roue part avec l'explosion (une épave déjà vieille, vue en arrivant, l'a simplement perdue), vers le dehors et emportée par l'élan
-      const k = rouePerdue(e.m), [lx, ly] = APLAT_XY[k], c = Math.cos(p.h), s = Math.sin(p.h), g = Math.sign(ly), v = elan(i, el); parties.set(i, k);
-      if (nowMs / 1000 < e.fin - HS_S + 0.5) debris.roue(p.x + lx * c - ly * s * 1.2, p.y + lx * s + ly * c * 1.2, -s * g, c * g, v.x, v.y, CAR_MODELS[fleetModels[i]].wr, nowMs);
+    if (!hs) parties.delete(i);   // le serveur a corrigé le compte : ses quatre roues, et la prochaine épave en perdra une
+    else if (fleetModels[i] < 2 && !parties.has(i)) {
+      // la roue part avec l'explosion, vers le dehors et emportée par l'élan ; une épave déjà vieille l'a simplement perdue, et si la
+      // réserve de débris n'a plus de place la roue reste sur la voiture
+      const k = rouePerdue(e.m), [lx, ly] = APLAT_XY[k], c = Math.cos(p.h), s = Math.sin(p.h), g = Math.sign(ly), v = elan(i, el);
+      parties.set(i, nowMs / 1000 >= e.fin - HS_S + 0.5 || debris.roue(p.x + lx * c - ly * s * 1.2, p.y + lx * s + ly * c * 1.2, -s * g, c * g, v.x, v.y, CAR_MODELS[fleetModels[i]].wr, nowMs) ? k : -1);
     }
     fleet.degats(i, visible(e.m, hs), hs ? parties.get(i) ?? -1 : -1); if (!hs) roules(i, e.m, p);
     if (e.n < IMPACTS_HS - 1) continue;

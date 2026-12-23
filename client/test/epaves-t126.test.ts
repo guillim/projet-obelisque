@@ -8,7 +8,8 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
   { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
-import { buildFleet, buildModel, CAR_MODELS, etatEpave, MOYEU, PIECE_ROUE, wheelGeo } from '../src/cars';
+import { buildFleet, buildModel, CAR_MODELS, etatEpave, GLASS_FAR, MOYEU, PAINT, PIECE_ROUE, wheelGeo } from '../src/cars';
+import { buildDebris, ROUE_M } from '../src/debris';
 import { AR_D, AV_D, rouePerdue, visible } from '@shared/dommages';
 
 const G = [buildModel(0), buildModel(1)];
@@ -84,6 +85,29 @@ describe('T126 : épaves', () => {
     expect(etat(peinture)).toBe(0); expect(lesRoues().map(q => +q[0].toFixed(3))).toEqual([1, 1, 1, 1]); expect(tourY().map(Math.abs)).toEqual([1, 1, 1, 1]); expect(coin(3)).toBeCloseTo(h0[3], 4);
   });
 
+  it('B143 — niveaux d\'un seul tenant : la règle qui noircit le vitrage d\'une épave prend tout le vitrage cuit, toit compris, et rien d\'autre', () => {
+    const lin = (hex: number) => [16, 8, 0].map(d => Math.pow(((hex >> d) & 255) / 255, 2.2)), vitrage = (r: number, b: number) => r * 1.5 <= b && b >= 0.03, [vr, , vb] = lin(GLASS_FAR), [pr, , pb] = lin(PAINT);
+    expect(vitrage(vr, vb)).toBe(true); expect(vitrage(pr, pb)).toBe(false);
+    for (const model of [0, 1]) for (const lv of ['mid', 'far', 'coque'] as Niveau[]) { const g = G[model][lv]!, P = g.attributes.position, C = g.attributes.color, K = g.attributes.aPiece, h = CAR_MODELS[model];
+      let vitres = 0, toit = 0, roues = 0, haut = 0; for (let i = 0; i < P.count; i++) haut = Math.max(haut, P.getY(i));
+      for (let i = 0; i < P.count; i++) { const v = vitrage(C.getX(i), C.getZ(i)); if (Math.abs(C.getX(i) - vr) < 1e-4 && Math.abs(C.getZ(i) - vb) < 1e-4) { expect(v).toBe(true); vitres++; if (P.getY(i) > haut - 0.12) toit++; }
+        if (v && K.getX(i) > PIECE_ROUE - 0.5) roues++; }
+      expect(vitres, lv).toBeGreaterThan(20); expect(roues).toBe(0);
+      // le SUV a un toit vitré : il est dans la règle à chaque niveau
+      if (h.glassRoof) expect(toit, lv + ' toit').toBeGreaterThan(0); }
+  });
+
+  it('B140 — la roue de débris : jamais plus de ROUE_M mètres, quelle que soit la vitesse de la voiture, et refusée quand la réserve est pleine', () => {
+    const scene = new THREE.Scene(), d = buildDebris(scene), now = 5000;
+    for (const [ux, uy] of [[0, 0], [30, 0], [0, -56], [-20, 20]]) { expect(d.roue(-40, -60, 0, -1, ux, uy, 0.33, now)).toBe(true); const r = d.stats(now).repos.slice(-1)[0]; expect(Math.hypot(r[0] + 40, r[1] + 60), ux + ' ' + uy).toBeLessThan(ROUE_M + 0.01); }
+    // sans élan de la voiture elle roule tout de même (plus de 3 m)
+    const scene2 = new THREE.Scene(), d2 = buildDebris(scene2); expect(d2.roue(-40, -60, 0, -1, 0, 0, 0.33, now)).toBe(true); const r0 = d2.stats(now).repos.slice(-1)[0]; expect(Math.hypot(r0[0] + 40, r0[1] + 60)).toBeGreaterThan(3);
+    // réserve pleine : la roue n'est pas lancée, et la fonction le dit
+    let lancees = 1; while (lancees < 200 && d2.roue(-40, -60, 0, -1, 0, 0, 0.33, now)) lancees++;
+    expect(lancees).toBeLessThan(200); expect(d2.roue(-40, -60, 0, -1, 0, 0, 0.33, now)).toBe(false); expect(d2.stats(now).refuses).toBeGreaterThan(0);
+    const pieces = scene.getObjectByName('debris-pieces') as THREE.Mesh; expect(pieces.geometry.attributes.position.count / 3).toBe(156);
+  });
+
   it('shaders : vitrage d\'épave retiré, roue repliée, suie et rougeoiement posés dans les bons matériaux', () => {
     const scene = new THREE.Scene(); buildFleet(scene, [0, 1, 2, 3], [0xffffff, 0xffffff, 0xffffff, 0xffffff]);
     const tous = scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
@@ -95,6 +119,11 @@ describe('T126 : épaves', () => {
     // niveau lointain des voitures : roue repliée et rougeoiement ; monoplace et moto (foyers ailleurs) : pas de rougeoiement
     const loin = source(tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!.material as THREE.Material, std);
     expect(loin.vertexShader).toContain('floor( mod( aBosse2.w, 16.0 ) * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );'); expect(loin.fragmentShader).toContain('uniform float uFeu;');
+    // revue : l'état des vitres ne se lit que sur les vitrages (pièces 2 à 4), jamais sur les roues cuites (5, 6), qui prenaient celui de la lunette
+    expect(loin.vertexShader).toContain('else if ( aPiece.x > 1.5 && aPiece.x < 4.5 ) { float bv ='); expect(loin.vertexShader).not.toMatch(/if \( aPiece\.x > 1\.5 \) \{ float bv/);
+    expect(source(mat('f1-loin'), std).vertexShader).toContain('else if ( aPiece.x > 1.5 && aPiece.x < 4.5 ) { float bv =');
+    // épave : tout le vitrage cuit noircit et perd son reflet du ciel (toit et coque compris)
+    expect(loin.vertexShader).toContain('if ( color.r * 1.5 <= color.b && color.b >= 0.03 ) { vColor.rgb *= 0.2; vVernis = 0.0; }');
     expect(source(mat('f1-loin'), std).fragmentShader).not.toContain('uFeu'); expect(source(mat('f1-laque'), std).fragmentShader).not.toContain('uFeu');
     // garnitures et roues : suie par sommet, rugueuse et sans métal
     expect(source(mat('t47-garnitures'), std).vertexShader).toContain('vRM = vec2( 0.95, 0.0 );'); expect(source(mat('garnitures-simples'), std).vertexShader).not.toContain('vRM');
