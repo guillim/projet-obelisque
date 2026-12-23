@@ -3476,3 +3476,9 @@ Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toi
 ### Troisième relecture (23 déc.)
 
 Sous un vrai volant, une poussée lente gardait la personne au sol (le corps restait au pare-chocs, fauché à l'instant du relevé). Désormais une voiture qui a touché le corps depuis moins d'1 s (`pousse`) ne le fauche pas : elle freine au frein de la voiture (26 m/s²) pendant qu'elle touche, au sol comme au relevé et après. La mémoire d'1 s couvre le temps (0,8 s au plus) qu'il faut à une voiture arrêtée contre un corps qui se ramasse pour revenir à plus de 1,6 m/s. Aucun nouveau seuil de vitesse. Balayage (128 essais, accélérateur 0,1 à 1, 3 à 25 m, volant réel et visée parfaite, promeneur et moi) : debout 6,0 s au plus après le premier contact, poussé 12,6 m au plus, aucun choc par une voiture restée au contact, pas d'arrêt net (perte maximale 0,82 m/s par pas hors corps adossé au décor) ; 6 chocs par une voiture revenue de loin. Il échoue sur 6b9849ea (fauché au contact vers 3,5 s). Bornes de l'essai lent rétablies (5 s, 0,35 m). La voiture en roue libre à 8 m/s s'arrête désormais sur le corps au lieu de continuer.
+
+## T116 : sons des corps (23 déc.)
+
+- Existant avant : moteur, crissement, ville, fontaines, concert, chocs de voitures, coups (`smack`), prise au sol (`thud`, `tumble`), choc sur moi ou par ma voiture. Manquaient : les pas, les gens autour, la chute (en particulier un promeneur renversé par une voiture automatique, muet).
+- Instants de pose du pied mesurés sur le corps posé (banc-pose, profils 0 et 3) : 0,04 à 0,06 de foulée à 0,9 et 1,4 m/s, 0,09 à 0,13 de 2,2 à 7,5 m/s, l'autre pied une demi-foulée plus loin. Le test compare les pas émis aux poses dessinées : 17 ms au pire.
+- Aucun test de rendu lancé, aucune écoute : volumes et timbres à juger sur un vrai appareil.
