@@ -3277,3 +3277,34 @@ Non fait : aucune suite de rendu (`demarrage` à recommander : panneau du rappor
 ### T60 — après relecture (23 déc.)
 
 La finesse était figée 3 s après le départ, avant que le garde-fou se soit posé, et une vue sous 60 i/s s'écrivait « 60 i/s » (la médiane). Corrigé : attente sans changement de finesse, d'ombre, de foule ni de paquet (8 s, 4 s à la finesse la plus fine, 45 s au plus) et de la fin réelle des paquets (`hdFini`, nouveau dans `hd.ts`) ; seule la moyenne s'écrit en i/s ; installation en durée et en images ; son déverrouillé depuis l'écran d'accueil ; « Nuit » au lieu du nom de la fête ; `banc-course.test.ts` (chaque règle retirée fait échouer un essai, vérifié). Sonde de revue (puce du Mac, 844 × 390, dpr 2), avant → après : paquets servis, modèles espacés de 4,5 s : 3, 4 puis 5 modèles pendant les vues → 5 modèles et ciel photo avant la première (55,8 s en tout) ; 2 images sur 5 bloquées 45 ms : « 60 i/s », finesse figée à x1,875 → 37 à 38 i/s en moyenne à x0,750 (66,5 s) ; départ à x0,75 : cinq vues à x1,500 → x2,000 (40,6 s). Page : 2 858 065 octets (+6 170 sur la base 37f775bd).
+## T92 — toile de fond du concert (23 déc., branche `t92-fond-de-scene` depuis 1a11be4, `origin/main` 309f345 fusionné, builder-visual)
+
+Constat (second regard sur l'image, vues 9, 10 et 13b) : le fond de la scène était une boîte bleu nuit de 9 × 3,8 m sous un portique de 6,2 m dont le tiers haut encadrait le ciel ; la nuit, un trou noir.
+
+Fait :
+- `client/src/concert-fond.ts` (`toileDeFond`) : une affiche originale en 644 triangles à couleurs de sommets, neuf couches écartées de 8 mm (rayons, halo, disque, toits, obélisque, trois vagues, ourlet). Seize rayons découpés en anneaux (0, 1,2, 2,4, 3,8 m) pour le dégradé de l'ambre au prune ; les angles des quatre coins de la toile coupent le rayon qui les contient (bord droit, couverture exacte). Aucune texture, aucun texte, aucune marque. Composition décentrée (soleil à u = 5,75 m, obélisque à u = 2,35 m) : la chanteuse, au milieu, ne cache ni l'un ni l'autre.
+- `concert.ts` : la toile passe à 9 × 5,5 m (jusque sous les projecteurs), dos en molleton noir, tube alu en tête et en pied ; lentilles des huit projecteurs et bande de pied dans la classe de la toile.
+- `ornements.ts` : classe `MAT.ecran` (alpha 3) de `vcMetal` : mate (rugosité 0,92), émet sa couleur × l'uniforme partagé `ECRAN` (0,3 le jour, 1,3 la nuit). Une comparaison de plus par pixel, même programme. `decor/nuit.ts` : `basculerNuit` pose `ECRAN`.
+- Fusion de `origin/main` (festival de nuit T64c) : rien du festival n'est construit à la scène (pièce la plus proche, la pieuvre, à 35 m à l'ouest) ; un conflit dans la table de `CLAUDE.md`, et la fusion par union de `PLAN.md` avait doublé les lignes T91 à T93 (refait depuis celui de main ; `PLAN.md` est à 9 octets de son plafond de 50 000).
+
+Mesures (captures 667 × 297, rapport 2, SwiftShader, paquets chargés, script à moi dans le dossier de session) :
+- Premier rang, zone de la toile : canal le plus clair 225 / 255 le jour (disque 203, 178, 123), 230 la nuit (disque 224, 162, 96) ; aucun pixel à 250 ou plus. Premier essai à `ECRAN` 1,5 la nuit : 239, ramené à 1,3.
+- Page : +3 531 octets (2 792 667 → 2 796 198, sur 1a11be4). Triangles : +644 pour l'affiche, plus deux tubes et une boîte. Appels de dessin : aucun par construction (géométrie fusionnée) ; non isolé dans les captures, la scène vivante variant d'une prise à l'autre (88 à 91 appels à 60 m).
+- `concert-fond.test.ts` (vitest, 5 tests) ; quatre mutants tués : faces retournées, coins non coupés, niveau de nuit égal au jour, disque blanc.
+
+Non fait, non vérifié :
+- Temps d'image non mesuré et aucune suite de rendu lancée (règle du propriétaire du 23 déc.) : `concert`, `nuit`, `chaud`, `demarrage`, `regression` restent à passer à la fusion (`concert.mjs` a un budget de triangles ; `nuit.mjs` vérifie le retour au jour identique, donc la remise de `ECRAN`).
+- Aucun mouvement (B227) : l'image est de la géométrie fusionnée ; une pulsation de l'éclat avec la musique, la nuit, tiendrait en une écriture d'uniforme par image dans le rappel de nuit, écartée ici faute de pouvoir lancer `nuit.mjs`.
+- L'ombre au sol cuite de la scène n'a pas été refaite pour la toile plus haute (B228 ; `decor/sol-texture.ts` est en chantier dans T91).
+- La toile luit la nuit mais n'éclaire rien : la chanteuse et les premiers rangs restent en silhouette devant elle. Vue de derrière la scène : un molleton noir uni. Aspect : aplats d'affiche nets, sans trame de tissu ni plis.
+- Jamais vu sur un iPhone.
+
+## T92 — corrections de la revue (23 déc., même branche, `origin/main` ad7dd3b fusionné)
+
+1. Piédestal de l'obélisque : la moitié sombre recouvrait la moitié éclairée dans la même couche (deux faces dans le même plan) ; les deux moitiés sont jointives. Le test rastérise chaque couche sur une grille de 1 cm et refuse tout point couvert deux fois (le défaut remis le fait échouer).
+2. Molleton visible à 190 m : sa face avant était à 4 mm de l'affiche. Il recule à 4 cm ; l'écart entre couches passe de 8 à 14 mm (`TOILE.pas`). Calcul : 24 bits de profondeur, plan proche à 0,5 m, deux surfaces se confondent sous d² / (0,5 × 2²⁴), soit 4,3 mm à 190 m (ce que la revue a vu), 11 mm à 305 m, point de la place le plus éloigné de la scène. Le commentaire « jusqu'à 250 m » n'était pas mesuré ; il donne maintenant ce calcul. Regardé en émulation à 190 m et à 253 m (toile agrandie 6 fois sur la planche) : net. La précision du tampon d'un iPhone n'est pas vérifiée.
+3. Composition : seize rayons réguliers autour d'un disque décentré rappelaient un pavillon de guerre. Plus aucun rayon : la lueur du soleil est faite de cinq bandes concentriques (ambre, orange, corail, rose, prune), 64 tranches, les coins de la toile coupant la tranche qui les contient. 902 triangles (644 avant).
+4. Le test lit l'exposition du jour dans `jeu/monde.ts` et `NUIT.expo` dans `decor/nuit.ts` au lieu de 1,08 × 0,42 en dur.
+5. Lumière chaude sur la chanteuse la nuit : non faite. Le rendu des personnages n'a ni lumière ni teinte par personne ; il faudrait toucher à ses matériaux (autre domaine, programme possible en plus).
+
+Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toile 205 / 255 le jour (disque 203, 178, 123), 238 la nuit (disque 225, 160, 93), aucun pixel à 250 ou plus. Page : +3 320 octets (2 821 756 → 2 825 076, même arbre avec les trois fichiers de main). Cinq mutants tués : piédestal recouvert, coins non coupés, couches de 8 mm, exposition de nuit doublée, faces retournées. Toujours non lancés : temps d'image et suites de rendu.
