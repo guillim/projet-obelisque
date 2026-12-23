@@ -114,13 +114,22 @@ export function frame(now: number): void {
 // s'affiche, les constructions différées sont finies d'une traite et le jeu part dès que c'est prêt.
 export let pret = TEST, attente: (() => void) | null = null, chauffe: Chauffe | null = null, borne = 0, departs = 0;
 const charge = indicateur(), ATTENTE_MAX = 10000;   // ms : au-delà, le jeu part quand même
-/** Préchauffage en deux tâches (l'anneau de l'indicateur et la page respirent entre les deux), puis calibrage de la finesse. */
+/** Préchauffage en trois tâches (l'anneau de l'indicateur et la page respirent entre elles), puis calibrage de la finesse. */
 export function chauffer(): void {
   if (pret) return;                                 // départ déjà donné (attente bornée)
   try {
     setNowMs(performance.now()); syncNet(nowMs);
-    render(1, 0);                                   // tâche 1 : la vue du départ (niveaux de détail, poses à jour avant l'image forcée)
   } catch (e) { console.error(e); }                 // quoi qu'il arrive, le jeu part
+  // T122 (B93) : tâche 0, les programmes sont demandés sans rien dessiner ; là où le navigateur sait les lier en parallèle
+  // (KHR_parallel_shader_compile), la tâche 1 n'attend plus leur liaison sur le fil principal
+  // Attente bornée : sur un contexte perdu, compileAsync ne se résout jamais.
+  Promise.race([new Promise(ok => ok(renderer.compileAsync(scene, camera))), new Promise(ok => setTimeout(ok, 3000))])
+    .catch(e => console.error(e)).then(() => requestAnimationFrame(chauffeImage));
+}
+function chauffeImage(): void {
+  if (pret) return;
+  try { render(1, 0); }                             // tâche 1 : la vue du départ (niveaux de détail, poses à jour avant l'image forcée)
+  catch (e) { console.error(e); }
   requestAnimationFrame(() => {
     if (pret) return;
     try {

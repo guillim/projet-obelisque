@@ -3610,3 +3610,13 @@ Sept lignes du backlog relues dans le code du jour ; cinq réglées, deux laiss�
 - **Sonde après retrait** (puce du Mac, 667 × 297 à 2, vues de dessus, sept instants de 0 à 6 s sans pas de simulation) : réverbère de (7,1 ; 76,1), ombre de l'obélisque, ombre des arbres sur la chaussée ouest. Hors des pixels qui bougent aussi sur `main` (0,45 %, 0,12 % et 0,43 % de l'image : passants, drapeaux), aucun pixel ne change (écart maximal 0).
 - **Contrôles** (`sol.test.ts`) : fondu des petites dalles et sa ligne dans le shader (B190), une seule mesure de la taille du pixel, ombre cuite affectée une fois et aucun temps dans le bloc du sol (B112), eau des bassins (B114 ; les valeurs d'avant échouent).
 - **Fusion de `main` (9940a578).** Page : 2 902 310 (main, avec ses quatre fichiers sources) → 2 903 728 octets, +1 418. Dans `PLAN.md`, la fusion par union avait ramené la ligne T56 archivée et un doublon de T64d : retirés, version de `main` gardée.
+## T122 — performance lot: B87, B93 (23 Dec)
+
+Figures and decisions: `docs/domaines/performance.md`. Proof by counts in Chrome on an Apple M5 (Metal), 844 × 390 at ratio 2, page without packs, against the build of 23391dae. Probe scripts and before/after sheet were handed to the orchestrator, not committed. Page +483 bytes (2,902,310 to 2,902,793, against a build of the parent origin/main 9940a578). Draw calls unchanged on the five views (83 / 88 / 103 / 89 / 102). Checked by short probe: tap before ready starts the game once ready; a lost then restored context reloads the page and it gets ready again, no page error.
+
+- B51 left open: see the measurements in `performance.md`.
+- B110: a depth fade needs the scene depth as a texture, so an extra pass or an offscreen target on an MSAA canvas: not free.
+- B100: 1024 × 512 source costs memory and a longer PMREM; still needs an iPhone.
+- B186: rebuilding the environment map when the photo sky arrives is one PMREM during play and changes sharp reflections: not free, not done.
+- Not run: any rendering test (`demarrage`, `perf`, `ab`, `regression`); frame time not measured.
+- After review: B54 reverted (figures in its row of `PLAN.md`; the count of opaque draws after the ground, 39–48 to 0–1, hid that the far ground was then shaded under the square). Bone uploads in real play: 6–22 calls, 6–23 KB a frame (reviewer's figures). Range objects reused, `?lignes=0` added, the test covers a pack model.
