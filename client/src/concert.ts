@@ -116,13 +116,14 @@ const NEAR_D = 6;
 // La chanteuse en modèle du paquet : son os de tête est mis TETE_MICRO m plus haut que celui du profil d'aujourd'hui, pour lequel
 // le micro est construit (sa bouche est plus bas sous cet os : sans cela la boule du micro lui arrive au nez).
 const TETE_MICRO = 0.05;
-// Gens des foules près de la caméra (T83 ; T78 pour les gens arrêtés) : quiconque, de la foule d'ambiance (arrêté ou marcheur) ou du
-// concert, est dans le champ à moins de PRES_D m de la caméra (elle est 6 m derrière le joueur) prend une place de détail, les plus
-// proches d'abord, quand son modèle du paquet est en place (même modèle, même tenue, même taille, même maintien, même endroit de
-// la foulée : sans le paquet, le corps de repli serait une autre personne). Il la garde jusqu'à PRES_D + PRES_GARDE m et tant qu'une
-// sphère de VU_GARDE m autour de son buste touche le champ ; places toutes prises, le plus éloigné cède la sienne à qui est plus
-// près de PRES_ECHANGE m au moins ; la foule d'ambiance passe avant le concert. Ces personnes restent aux niveaux lointains du paquet (Pose.loin : ni relief ni ombre portée) ;
-// seuls NEAR_CONCERT spectateurs du concert sous NEAR_D m peuvent prendre le niveau proche. Coûts mesurés : comportements.md.
+// Gens des foules près de la caméra (T83 ; T78 pour les gens arrêtés) : quiconque est dans le champ, de la foule d'ambiance (arrêté ou
+// marcheur) à moins de PRES_D m de la caméra (elle est 6 m derrière le joueur), ou du concert à moins de NEAR_D m (la foule serrée
+// du concert prenait toutes les places pour des gens à demi cachés : coût mesuré, comportements.md), prend une place de détail,
+// les plus proches d'abord, quand son modèle du paquet est en place (même modèle, même tenue, même taille, même maintien, même
+// endroit de la foulée : sans le paquet, le corps de repli serait une autre personne). Il la garde PRES_GARDE m plus loin et tant
+// qu'une sphère de VU_GARDE m autour de son buste touche le champ ; places toutes prises, le plus éloigné cède la sienne à qui est
+// plus près de PRES_ECHANGE m au moins ; les marcheurs passent avant les gens arrêtés, la foule d'ambiance avant le concert. Ces personnes restent au troisième niveau
+// du paquet (Pose.loin : ni relief ni ombre portée) ; seuls NEAR_CONCERT spectateurs peuvent prendre le niveau proche.
 const PRES_D = 10.5, PRES_GARDE = 2, VU_GARDE = 2.2, PRES_ECHANGE = 1.5, NEAR_CONCERT = 2;
 // Niveaux de la foule selon la distance à la caméra (m) : ~580 triangles en deçà de TIER_D[0], ~280 jusqu'à TIER_D[1], ~100 au-delà
 const TIER_D = [9, 16];
@@ -144,8 +145,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // vitesse d'un marcheur de la foule d'ambiance en marche (0 : arrêté, ou pas un marcheur)
   const marche = (i: number) => kind && kind[i] && crowd.loop[i] === 5 ? AMB_V : 0, frac = (v: number) => v - Math.floor(v);
   const pret = (i: number) => people.modelePret(FOULE[crowd.pf[i]].rang);
-  // ordre des places : la foule d'ambiance d'abord (gens isolés, vus en entier), puis le concert ; dans chaque foule, le plus proche d'abord
-  const rg = (i: number) => dist[i] + (i < n0 ? 100 : 0);
+  // ordre des places : les marcheurs de la foule d'ambiance d'abord (ils bougent, l'œil les suit ; jamais moins de marcheurs que de gens
+  // arrêtés tant qu'il en reste à servir), puis ses gens arrêtés, puis le concert ; dans chaque rang, le plus proche d'abord
+  const rg = (i: number) => dist[i] + (i < n0 ? 200 : kind && kind[i] ? 0 : 100);
   // dph : décalage de la foulée du corps de foule d'un marcheur, repris du personnage complet quand il rend sa place (son pas à lui
   // suit la longueur de pas de son modèle, celui de la simulation une longueur commune)
   const cand = new Int16Array(nNear), plein = new Uint8Array(nNear), dph = new Float32Array(crowd.n);
@@ -164,14 +166,14 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       let sans = 0;
       for (let k = 0; k < nNear; k++) {
         const i = near[k]; if (i < 0) continue;
-        const tenu = pret(i) ? dist[i] <= PRES_D + PRES_GARDE && vu(i, VU_GARDE) : i < n0 && dist[i] <= NEAR_D + 1;
+        const tenu = pret(i) ? dist[i] <= (i < n0 ? NEAR_D : PRES_D) + PRES_GARDE && vu(i, VU_GARDE) : i < n0 && dist[i] <= NEAR_D + 1;
         if (!on(i) || crowd.out[i] || !tenu) lacher(k); else if (!pret(i)) sans++;
       }
-      // candidats du plus proche au plus loin (au plus nNear) : avec le paquet, toute personne des foules dans le champ sous PRES_D m ;
+      // candidats du plus proche au plus loin (au plus nNear) : avec le paquet, toute personne dans le champ, de la foule d'ambiance sous PRES_D m, du concert sous NEAR_D m ;
       // sans lui, les spectateurs du concert sous NEAR_D m seulement (au plus NEAR_CONCERT, en profil d'aujourd'hui)
       let nc = 0;
       for (let i = Math.abs(cx - px) < 20 && Math.abs(cy - py) < 20 ? 0 : n0; i < crowd.n; i++) {
-        const d = dist[i]; if (d >= PRES_D || isNear[i] || crowd.out[i] || !on(i)) continue;
+        const d = dist[i]; if (d >= (i < n0 ? NEAR_D : PRES_D) || isNear[i] || crowd.out[i] || !on(i)) continue;
         if (pret(i) ? !vu(i, 1) : i >= n0 || d >= NEAR_D) continue;
         let c = Math.min(nc, nNear - 1); if (c === nc) nc++; else if (rg(cand[c]) <= rg(i)) continue;
         while (c > 0 && rg(cand[c - 1]) > rg(i)) { cand[c] = cand[c - 1]; c--; } cand[c] = i;

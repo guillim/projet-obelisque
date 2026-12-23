@@ -98,9 +98,9 @@ const FONDU_S = 0.4, ATTENTE_S = 1;
 // T33d : au-delà de FAR_DIST de la caméra, troisième niveau (~1 100 à 1 500 triangles, far-data.ts) ; on n'en revient qu'à
 // FAR_DIST − FAR_KEEP (pas de va-et-vient d'une image à l'autre pour qui marche sur la limite).
 const FAR_DIST = 30, FAR_KEEP = 3;
-// Gens des foules dessinés en personnages complets (Pose.loin, T83) : troisième niveau du paquet au-delà de LOIN_FAR m de la caméra,
-// retour au niveau lointain à LOIN_FAR − LOIN_KEEP m (coût : comportements.md)
-const LOIN_FAR = 7.5, LOIN_KEEP = 2;
+// Corps du paquet des personnes proches (T83) : leur troisième niveau (20 à 26 % des triangles, mêmes textures) dès FAR_PAQUET m ; à la
+// taille de l'écran du propriétaire les deux niveaux ne se distinguent plus à 18 m (comparés à 14, 18 et 22 m : comportements.md)
+const FAR_PAQUET = 18;
 const LOD_DIST = 13;   // m (11 avec T4 + ballons ; revenu à 13 après la revue T4 : niveau lointain plus riche, budget tenu)
 // Une ligne de la texture des os par personne : 3 texels par os, puis un texel de regard (décalage de la pastille de l'iris)
 const ROW = (NB * 3 + 1) * 4;
@@ -449,7 +449,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const r = vis[i] ? Math.hypot(px[i] - cx, pz[i] - cz) : 1e9, d = prio[i] && r < LOD_DIST ? -1 : r - (wasNear[i] ? NEAR_KEEP : 0);
         nearD[i] = d;
       }
-      // Pose.loin : jamais au niveau proche, et hors du compte de NEAR_MAX
+      // Pose.loin : jamais au niveau proche, et hors du compte de NEAR_MAX ; depuis T83 toujours au troisième niveau du paquet, quelle que soit
+      // la distance (un seul maillage par modèle pour ces gens, celui des promeneurs au loin : coût mesuré dans comportements.md)
       for (let i = 0; i < n; i++) if (vis[i] && crowd[i] === 2) nearD[i] = 1e9;
       // file (Pose.crowd) : au-delà des CROWD_NEAR plus proches, niveau simplifié
       let ncr = 0;
@@ -507,7 +508,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (!vis[i]) continue;
         const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
         wasNear[i] = far ? 0 : 1;
-        const lvl = !far ? 0 : Math.hypot(px[i] - cx!, pz[i] - cz!) > (crowd[i] === 2 ? LOIN_FAR - (wasFar[i] ? LOIN_KEEP : 0) : FAR_DIST - (wasFar[i] ? FAR_KEEP : 0)) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
+        const lvl = !far ? 0 : crowd[i] === 2 || Math.hypot(px[i] - cx!, pz[i] - cz!) > (eff[i] >= PROFILE_COUNT ? FAR_PAQUET : FAR_DIST) - (wasFar[i] ? FAR_KEEP : 0) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
         // Tache d'ombre (T36) : qui porte une ombre dynamique (niveau proche, ombre non coupée par le garde-fou) ne garde qu'un
         // contact doux sous les pieds (T45 : disque estompé, plus large et plus sombre au centre que l'ancienne ellipse franche) ; les autres une tache allongée à l'opposé du soleil, de leur hauteur × l'allongement des ombres
         // (plus courte couchés, décalée quand ils sont en l'air sous un ballon).

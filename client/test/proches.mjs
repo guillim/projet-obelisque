@@ -30,7 +30,8 @@ const check = (nom, cond, detail = '') => { if (!cond) ko++; console.log((cond ?
 async function ouvrir(query, hash, vp = { width: 844, height: 390 }, dsf = 2) {
   const p = await (await b.newContext({ viewport: vp, deviceScaleFactor: dsf, hasTouch: true, isMobile: true })).newPage(), reqs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { const n = q.url().split('/').pop(); if (n.startsWith(V + '-')) reqs.push(n); });
-  await p.goto(`${ROOT}/${query}${hash}`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
+  // 120 s : la page ouverte juste après la fermeture des deux premières met 27 à 31 s à se charger sur une machine occupée (mesuré, avant comme après T83)
+  await p.goto(`${ROOT}/${query}${hash}`, { timeout: 120000 }); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
   return { p, reqs };
 }
 const fini = p => p.waitForFunction(n => { const e = window.__game.proches.etat(); return e.etat === 'ignore' || e.raison !== '' || e.modeles.length === n; }, NM, { timeout: 120000 });
@@ -129,9 +130,10 @@ await vues(LOIN);
     g.shot(x, 1.5, 45 - D, x, 1.0, 45, 50); if (sans) { pd.st.x = x; g.render(); } const c = [0, 0, 0]; g.scene.traverse(o => { const m = /^proche-\d+-(\d)$/.exec(o.name); if (m) c[+m[1]] += o.count; });
     if (lire) { const gl = g.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); window.__img ??= []; window.__img.push(px); }
     return c[0] ? 0 : c[1] ? 1 : 2; }, [D, lire, sans]);
-  // D1 : va-et-vient de ±0,2 m autour de chaque seuil (13 m, 13 + 2,5 m au retour, 30 m, 30 − 3 m au retour) : un seul changement
+  // D1 : va-et-vient de ±0,2 m autour de chaque seuil (13 m, 13 + 2,5 m au retour, 18 m, 18 − 3 m au retour : le troisième niveau du
+  // paquet vient à 18 m depuis T83, celui des personnes d'aujourd'hui reste à 30 m) : un seul changement
   await voir(N.p, 20); const suites = [];
-  for (const [seuil, depart] of [[13, 13.6], [15.5, 14.9], [30, 29.4], [27, 27.6]]) { await voir(N.p, depart); const s = [await voir(N.p, depart)];
+  for (const [seuil, depart] of [[13, 13.6], [15.5, 14.9], [18, 17.4], [15, 15.6]]) { await voir(N.p, depart); const s = [await voir(N.p, depart)];
     for (let k = 0; k < 6; k++) s.push(await voir(N.p, seuil + (k % 2 ? -1 : 1) * (seuil > depart ? 0.2 : -0.2))); suites.push(s.join('')); }
   const changements = suites.map(s => [...s].filter((c, i) => i && c !== s[i - 1]).length);
   check('D1 seuils de niveau à ±0,2 m : un seul changement par seuil, aucun va-et-vient', changements.every(c => c === 1) && suites.join(' ') === '1000000 0111111 1222222 2111111', suites.join(' '));
@@ -146,10 +148,11 @@ await vues(LOIN);
         if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; for (let k = 0; k < 3; k++) c[k] += b[i + k] - a[i + k]; }
       return { n, np, dc: Math.max(...c.map(v => Math.abs(v) / np)) }; }, D);
     return { ...m, niveaux: `${a}${b}` }; };
-  for (const [nom, D, pres, loin, niv] of [['proche ↔ lointain à 14,2 m', 14.2, 12, 20, '01'], ['lointain ↔ très lointain à 28,5 m', 28.5, 20, 34, '12']]) {
-    const n = await saut(N.p, D, pres, loin, `paquet-${niv}`), t = await saut(T.p, D, pres, loin, `aujourdhui-${niv}`);
-    check(`D2 ${nom} : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui)`, n.niveaux === niv && n.np > 500 && n.n <= Math.max(t.n * 1.5, t.n + 0.02 * n.np) && n.dc <= t.dc + 2,
-      `sur ${n.np} px du corps, paquet : ${n.n} changent, couleur moyenne ±${n.dc.toFixed(2)} ; aujourd'hui : ${t.n}, ±${t.dc.toFixed(2)}`); } }
+  // le paquet change de troisième niveau à 18 m (T83), les personnes d'aujourd'hui à 30 m : chacun est mesuré dans sa bande, en part des pixels du corps
+  for (const [nom, D, pres, loin, niv, Dt, prest, loint] of [['proche ↔ lointain à 14,2 m', 14.2, 12, 20, '01', 14.2, 12, 20], ["lointain ↔ très lointain à 16,5 m (aujourd'hui : 28,5 m)", 16.5, 15.8, 22, '12', 28.5, 20, 34]]) {
+    const n = await saut(N.p, D, pres, loin, `paquet-${niv}`), t = await saut(T.p, Dt, prest, loint, `aujourdhui-${niv}`), pn = n.n / n.np, pt = t.n / t.np;
+    check(`D2 ${nom} : ni saut de taille ni saut de couleur (pas plus qu'aujourd'hui, en part du corps)`, n.niveaux === niv && n.np > 500 && pn <= Math.max(pt * 1.5, pt + 0.02) && n.dc <= t.dc + 2,
+      `paquet : ${n.n} px sur ${n.np} changent (${(100 * pn).toFixed(1)} %), couleur moyenne ±${n.dc.toFixed(2)} ; aujourd'hui : ${t.n} sur ${t.np} (${(100 * pt).toFixed(1)} %), ±${t.dc.toFixed(2)}`); } }
 // T78 : les gens arrêtés de la foule d'ambiance les plus proches deviennent des personnages complets (modèle du paquet en place)
 { const r = await N.p.evaluate(() => { const g = window.__game, c = g.concertCrowd, f = g.foule, K = 13; let t = performance.now(); const tick = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; g.clock(t); g.step(1); } g.render(); };
     const arr = []; for (let i = g.AMB0; i < c.n; i++) if (!c.amb.kind[i]) arr.push(i);
