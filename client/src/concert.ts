@@ -161,6 +161,9 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   // (les autres ne marchent que poussés, B42 : vitesse de leurs pas, shared/foule-humeur.ts)
   const marche = (i: number) => crowd.loop[i] !== 5 ? 0 : kind && kind[i] ? AMB_V : humeur(crowd).v[i], frac = (v: number) => v - Math.floor(v);
   const pret = (i: number) => people.modelePret(FOULE[crowd.pf[i]].rang);
+  // B197 : endroit de la boucle d'attente du corps de foule (celui que mesh.add reçoit plus bas), donné au personnage complet :
+  // il reprend le maintien où le corps de foule le laisse, et le lui rend au même endroit ; en marche ou en danse, rien
+  const phArret = (i: number, t: number) => crowd.loop[i] === 5 || crowd.loop[i] < LOOPS ? undefined : i >= n0 ? crowd.ph[i] : frac(t / 6.5 + crowd.ph[i]);
   // quota : places utilisables (garde-fou de fluidité) ; images : compteur pour rendre les places de trop une à une
   let quota = nNear, images = 0;
   // depuis[i] : image du dernier changement de corps de la personne i par un échange (place prise, ou cédée à un autre ou au quota) ;
@@ -240,8 +243,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
       for (let k = 0; k < nNear; k++) {
         const i = near[k];
         if (i < 0) { people.hide(slotNear + k); continue; }
-        if (i >= n0) people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: marche(i), loin: true, maintien: maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]) }, poseT);
-        else people.pose(slotNear + k, poseSpectateur({ x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], speed: marche(i), boucle: crowd.loop[i], danse: humeur(crowd).l0[i], loopT: loopPhase(crowd, i, t), maintien: tn.t[i * TENUE + 12], loin: pret(i) && !plein[k] }), poseT);
+        if (i >= n0) people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: marche(i), loin: true, maintien: maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]), maintienT: phArret(i, t) }, poseT);
+        else people.pose(slotNear + k, poseSpectateur({ x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], speed: marche(i), boucle: crowd.loop[i], danse: humeur(crowd).l0[i], loopT: loopPhase(crowd, i, t), maintien: tn.t[i * TENUE + 12], maintienT: phArret(i, t), loin: pret(i) && !plein[k] }), poseT);
       }
       mesh.begin();
       // Distance à la caméra de chacun, puis ordre du plus proche au plus loin (tri par insertion : d'une image à l'autre, l'ordre

@@ -121,7 +121,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B190 | Small slabs of the island and pavements: per-slab tint with no distance fade (`decor/sol.ts`), unlike the large slabs of T81; far shimmer not measured |
 | B191 | Gum and small stains gathered where people stop (benches, lamp feet, crossings) instead of specks spread evenly (`paintBreakup`); asked in T81, not done |
 | B196 | Crowd walkers (ambient 200): all share one step length whatever the body, seen on pack bodies near the camera (T83) |
-| B197 | A crowd person who gets a full body near the camera restarts their stance from the beginning (T83) |
+| B197 | (done in T120) A crowd person who gets a full body near the camera restarts their stance from the beginning (T83) |
 | B198 | Marine and twin palace: windows not centred between the columns (T84) |
 | B199 | East wall: block pattern still repeats, only softened (T84) |
 | B257 | A body exactly centred between a car under throttle and the obelisk's wall ends 0.45 m inside the wall while getting up (same end state before T98; seen in the second T98 review) |

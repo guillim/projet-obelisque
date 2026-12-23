@@ -123,6 +123,6 @@ export function tenueFixe(nom: string, haut: number, variante: number, hTete: nu
 /** Pose d'un spectateur du concert dessiné en personnage complet (concert.ts). Il ne danse que dans ses trois boucles de concert ;
  *  poussé (B42, il marche) ou devant une bagarre (B43, attente), il prend son maintien, et raccord.ts fond le passage. Mêler la
  *  danse bras levés à la marche faisait sauter les mains de 30 cm en une image. */
-export function poseSpectateur(o: { x: number; y: number; h: number; speed: number; boucle: number; danse: number; loopT: number; maintien: number; loin: boolean }): Pose {
-  return { x: o.x, y: o.y, h: o.h, phase: 0, speed: o.speed, loop: o.boucle < 3 ? o.danse : undefined, loopT: o.loopT, maintien: maintienDe(o.maintien), loin: o.loin };
+export function poseSpectateur(o: { x: number; y: number; h: number; speed: number; boucle: number; danse: number; loopT: number; maintien: number; maintienT?: number; loin: boolean }): Pose {
+  return { x: o.x, y: o.y, h: o.h, phase: 0, speed: o.speed, loop: o.boucle < 3 ? o.danse : undefined, loopT: o.loopT, maintien: maintienDe(o.maintien), maintienT: o.maintienT, loin: o.loin };
 }
