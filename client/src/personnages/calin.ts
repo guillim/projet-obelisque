@@ -22,9 +22,10 @@ const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicl
 // portée de corps droits : entre les deux, le penché et l'avancée du bassin retrouvent leurs plafonds de la première passe (0,3 rad, 7 cm)
 const LOIN = [0.36, 0.44, 0.3, 0.07];
 // EPAULE : l'épaule du bras qui passe par-dessus avance (rad, clavicule autour de la verticale) : corps droits, le bras resterait tendu ;
-// EP_BAS : celle du bras du dessous aussi, moins ; MONTE : sa paume monte d'autant au plus (m) vers l'aisselle de l'autre, jamais plus haut que
-// AISSELLE sous son épaule ni que la mienne, quand le flanc est hors de portée (l'autre est décalé de ce côté : le bras restait tendu à 169°)
-const EPAULE = 0.3, EP_BAS = 0.4, MONTE = 0.14, AISSELLE = 0.08, VERT = new THREE.Vector3(0, 1, 0);
+// EP_BAS : celle du bras du dessous aussi, un peu moins. MONTE : la paume d'un bras trop court monte d'autant au plus (m), dessous vers
+// l'aisselle de l'autre (jamais plus haut que AISSELLE sous son épaule ni sous la mienne), dessus de moitié vers le dessus de l'épaule :
+// l'autre est décalé du côté du bras du dessous (pas de côté de shared/hug.ts), dont la cible au flanc était hors de portée (bras tendu à 169°).
+const EPAULE = 0.3, EP_BAS = 0.25, MONTE = 0.12, AISSELLE = 0.1, VERT = new THREE.Vector3(0, 1, 0);
 // AVANCE : part de l'écart des poitrines que chacun comble en avançant le bassin, pieds en place (le reste en se penchant), son plafond (m),
 // et son plancher : le bassin recule d'autant quand les deux bustes sont plus épais que la distance de l'étreinte (shared/hug.ts, HUG_NEAR)
 const AVANCE = [0.5, 0.045, -0.03];
@@ -189,7 +190,7 @@ export const calin: FabriqueCouche = k => {
           // dessous : à hauteur de ma poitrine, entre la taille et le dessous des bras de l'autre (hauteurs de son repos)
           hBas = Math.max(Gj.s0[0], Math.min(Gj.yS - 0.22, (G.yS * eyI - 0.15 - tY) / eyJ)); hHaut = Gj.yS - 0.08;
           [G.l, G.r].forEach((A, e) => {
-            const dessus = role[i] === 2 || (role[i] === 1 && e === 0), o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l;
+            const dessus = role[i] > e, o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l;
             // la paume près de la colonne si le bras y arrive, sinon d'autant plus près du flanc qu'il lui manque de longueur
             const LAT = dessus ? LAT_HAUT : LAT_BAS, L = PORTEE * (A.Lu + A.Lf), h = dessus ? hHaut : hBas, d1 = viser(A, up, dessus, LAT[1], h), d0 = viser(A, up, dessus, LAT[0], h);
             if (d0 > L && d0 > d1) viser(A, up, dessus, LAT[0] + (LAT[1] - LAT[0]) * Math.min(1, (d0 - L) / (d0 - d1)), h);
