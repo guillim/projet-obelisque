@@ -116,15 +116,17 @@ export function sud(d: Decor): void {
   const { add, sunDir, skyTex } = d;
   // --- Sud : quai, pont, fleuve, palais à colonnade sur l'autre rive ---
   const BANK = -OSM_REF.south.bankY, FAR = -OSM_REF.south.farBankY, BW = EDGE.bridgeHalf;   // berge, rive opposée, demi-largeur du pont
-  const river = riverMaterial(skyTex, sunDir, BANK, FAR);
-  const riverMesh = add(new THREE.PlaneGeometry(1400, FAR - BANK + 14).rotateX(-Math.PI / 2), river, 0, SEINE_Y, (BANK + FAR) / 2); riverMesh.name = 't38-seine';
-  const BL = FAR - WORLD.halfH + 4;
   // T111 (B53, B235) : quai, pont et parapets étaient des aplats de sable sans joints (`vcFlatP`). Même pierre claire (calcaire photo,
   // teinte de soleil de T95, pied assombri) avec l'appareil calculé de `pierre.ts`, déréglé, en blocs d'environ 1,25 m sur 62 cm,
-  // et les teintes pâles de `QUAI` ; sur le dessus du quai et le tablier (un dallage), l'appareil ne garde que 45 % de sa force. Un matériau pour les trois maillages : aucun draw call ni texture de plus, un programme de plus.
+  // et les teintes pâles de `QUAI` ; sur le dessus du quai et le tablier (un dallage), l'appareil ne garde que 45 % de sa force. Un matériau
+  // pour les trois maillages : aucun draw call ni texture de plus, un programme de plus. Créé AVANT celui du fleuve : le tri du rendu
+  // suit `material.id`, et le quai dessiné d'abord épargne au fleuve les pixels qu'il couvre (`vcFlatP`, créé tôt, le faisait).
   const quaiM = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   quaiM.onBeforeCompile = sh => stoneShader(sh, '0.75', 'box', 0, '', { libre: true, echelle: 0.8, dessus: 0.45 }); quaiM.customProgramCacheKey = () => 'quai'; quaiM.name = 't111-quai';
   hdMonu(aoSol(quaiM));
+  const river = riverMaterial(skyTex, sunDir, BANK, FAR);
+  const riverMesh = add(new THREE.PlaneGeometry(1400, FAR - BANK + 14).rotateX(-Math.PI / 2), river, 0, SEINE_Y, (BANK + FAR) / 2); riverMesh.name = 't38-seine';
+  const BL = FAR - WORLD.halfH + 4;
   add(colored([[box(BW * 2, 4, BL, 0, -1.9, 0), QUAI.pont], [box(0.8, 1.1, BL, BW - 0.4, 0.55, 0), QUAI.parapet], [box(0.8, 1.1, BL, -BW + 0.4, 0.55, 0), QUAI.parapet]]), quaiM, 0, 0, WORLD.halfH + BL / 2);
   for (const sx of [-1, 1]) add(colored([[box(340, 5, BANK - WORLD.halfH + 1, 0, -2.5, 0), QUAI.mur], [box(340, 1.1, 0.8, 0, 0.55, (BANK - WORLD.halfH) / 2), QUAI.parapet]]), quaiM, sx * (BW + 170), 0, (BANK + WORLD.halfH) / 2);
   d.maj.push(t => { river.uniforms.uT.value = t % 1000; });

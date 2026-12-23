@@ -125,8 +125,8 @@ const logBord = (i: number): number => i === 0 ? -LOG.w / 2 : i === LOG.n ? LOG.
 /** Variantes de travée peintes côte à côte dans la texture de la loggia et dans son masque (T111, B101 et B236). */
 export const LOG_VARIANTES = 4;
 /** Par travée : [variante, sens]. Une seule travée répétée treize fois montrait treize fois les mêmes voilages et les mêmes carreaux
- *  clairs. Chaque travée lit maintenant l'une des variantes, à l'endroit ou en miroir (sens −1) : huit dessins, jamais deux fois le
- *  même côte à côte ; le second palais lit la même suite décalée (`dec`). Sans lecture, uniforme ni draw call de plus : seuls les
+ *  clairs. Chaque travée lit maintenant l'une des variantes, à l'endroit ou en miroir (sens −1 : il déplace les carreaux
+ *  clairs, et le pan tiré de la variante 2 ; les voilages des trois autres sont symétriques), jamais deux fois la même côte à côte ; le second palais lit la même suite décalée (`dec`). Sans lecture, uniforme ni draw call de plus : seuls les
  *  UV changent. */
 export const LOG_SUITE: [number, number][] = [[2, 1], [3, -1], [0, 1], [1, 1], [3, 1], [2, -1], [1, -1], [3, -1], [0, -1], [2, 1], [1, 1], [3, 1], [0, 1]];
 /** UV de la travée `i` : la largeur d'une variante vaut le pas d'origine (5,38 m), pour que les baies percées et leurs cadres restent

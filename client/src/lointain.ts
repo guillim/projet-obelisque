@@ -78,7 +78,7 @@ function villeTexture(): THREE.CanvasTexture {
 
 // ---------- Maillage à lumière cuite ----------
 const CASES = 32;   // secteurs d'azimut (11,25°) autour de la place
-class Maille {
+export class Maille {
   p: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
   /** Lumière d'appoint [nx, nz, r, v, b] ajoutée aux faces tournées vers (nx, nz) (repère de rendu), ou rien. */
   appoint: number[] | null = null;
@@ -176,7 +176,7 @@ function voute(m: Maille, cx: number, cy: number, len: number, rad: number, rot:
 /** Immeuble ou îlot : murs à fenêtres, mansarde de zinc, dessus à plat, souches de cheminées.
  *  `croupe` : mansarde sur les quatre côtés (îlot entier) ; sinon pignons aveugles sur les petits côtés (immeuble entre mitoyens),
  *  réduits à leur partie haute, la seule qui dépasse du voisin, sauf en bout de rang (`bout` : -1 côté x local négatif, 1 positif). */
-function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: number, rot: number, h: number,
+export function bloc(m: Maille, r: () => number, cx: number, cy: number, w: number, d: number, rot: number, h: number,
   o: { croupe?: boolean; toit?: V3; pierre?: V3; souches?: number; comble?: number; bout?: number } = {}): void {
   const P = repere(cx, cy, rot), hw = w / 2, hd = d / 2, ms = 2.2, rise = o.comble ?? 4.5, croupe = o.croupe ?? true, toit = o.toit ?? [1, 1, 1], pierre = o.pierre ?? PIERRES[Math.floor(r() * PIERRES.length)];
   const cn = coins(hw, hd), ci = coins(hw - (croupe ? ms : 0), hd - ms), ht = h + rise, u0 = Math.floor(r() * 4) / 4; m.objet(cx, cy);
@@ -397,6 +397,15 @@ function panoramaTexture(haze: number): THREE.CanvasTexture {
     bandeToits(g, 768, 80, 0.46, 404, mix);    // anneau proche (640 m) : 80 m sur 256 px
   });
 }
+/** Lumière cuite d'une face de normale (nx, ny, nz), pour le soleil de `sh` (SH). T111 (B235) : sur la pierre de taille des façades
+ *  (`pierre`), le soleil direct prend la teinte que T95 donne à la pierre claire de la place (`PIERRE_SOLEIL_JOUR` : plus clair, moins
+ *  de rouge, plus de bleu) ; toits, feuillages et sols gardent le soleil de T36. */
+export function lumiereCuite(sh: { dx: number; dy: number; k: number }): (nx: number, ny: number, nz: number, pierre?: boolean) => V3 {
+  const el = Math.atan(1 / sh.k), hl = Math.hypot(sh.dx, sh.dy), L: V3 = [-sh.dx / hl * Math.cos(el), Math.sin(el), sh.dy / hl * Math.cos(el)];
+  const SUN: V3 = [0.86, 0.7, 0.5], SKY: V3 = [0.1, 0.115, 0.142], GND: V3 = [0.5, 0.44, 0.36], SUN_P = SUN.map((v, k) => v * PIERRE_SOLEIL_JOUR[k]);
+  return (nx, ny, nz, pierre = false) => { const d = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), up = 0.5 + 0.5 * ny, S = pierre ? SUN_P : SUN;
+    return [S[0] * d + SKY[0] * up + GND[0] * (1 - up), S[1] * d + SKY[1] * up + GND[1] * (1 - up), S[2] * d + SKY[2] * up + GND[2] * (1 - up)]; };
+}
 /** Anneaux, raccord de sol et cartes du panorama. `Lx`, `Lz` : direction horizontale du soleil (rendu). */
 function panoramaGeo(Lx: number, Lz: number, haze: number, bank: number, far: number): THREE.BufferGeometry {
   const p: number[] = [], u: number[] = [], c: number[] = [], idx: number[] = [], N = 36;
@@ -446,12 +455,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // un toit plat a la luminance du sol éclairé voisin ; le renvoi du sol, forcé, tient lieu de la lumière d'environnement des façades
   // de la place (un mur à l'ombre garde environ 35 % d'un mur au soleil, dans une teinte presque neutre)
   const el = Math.atan(1 / sh.k), hl = Math.hypot(sh.dx, sh.dy), L: V3 = [-sh.dx / hl * Math.cos(el), Math.sin(el), sh.dy / hl * Math.cos(el)];
-  const SUN: V3 = [0.86, 0.7, 0.5], SKY: V3 = [0.1, 0.115, 0.142], GND: V3 = [0.5, 0.44, 0.36];
-  // T111 (B235) : sur la pierre de taille des façades, le soleil direct prend la teinte que T95 donne à la pierre claire de la place
-  // (`PIERRE_SOLEIL_JOUR` : plus clair, moins de rouge, plus de bleu) ; toits, feuillages et sols gardent le soleil de T36
-  const SUN_P = SUN.map((v, k) => v * PIERRE_SOLEIL_JOUR[k]);
-  const lum = (nx: number, ny: number, nz: number, pierre = false): V3 => { const d = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), up = 0.5 + 0.5 * ny, S = pierre ? SUN_P : SUN;
-    return [S[0] * d + SKY[0] * up + GND[0] * (1 - up), S[1] * d + SKY[1] * up + GND[1] * (1 - up), S[2] * d + SKY[2] * up + GND[2] * (1 - up)]; };
+  const lum = lumiereCuite(sh);
   const V = new Maille(lum), royale = new Maille(lum), r = rng(2026);
   const fond = (x0: number, y0: number, x1: number, y1: number, h: number, o: Parameters<typeof bloc>[8] = {}) => bloc(V, r, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0, h + (r() - 0.5) * 4, { souches: 2, ...o });
   // massifs d'au plus 90 m de côté : chacun a son pas (selon sa distance) et son secteur
