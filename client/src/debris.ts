@@ -15,6 +15,7 @@ import { SH } from './soleil';
 const N_ECLATS = 848, N_GROS = 36, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
 const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
 const K_AIR = 1.6, V_CHUTE = 2.6;                       // feuille morte : freinage de l'air (1/s), vitesse de chute (m/s)
+export const ROUE_M = 8;
 const K_ROULE = 0.55, V_BASCULE = 0.45, R_ROUE = 0.2;   // enjoliveur : ralentissement (1/s), vitesse où il se couche (m/s), rayon (m)
 const BONDS = 0, FEUILLE = 1, ROULE = 2;
 const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3, RETRO = 4, GOMME = 5, ROUE = 6;
@@ -28,8 +29,9 @@ export interface Debris {
   /** Débris d'un choc en (x, y), de normale (nx, ny), à la vitesse de rapprochement v ; (ux, uy) : vitesse moyenne des deux
    *  voitures, qui emporte les débris ; niveau : 1 léger, 2 moyen, 3 épave ; teintes : couleurs des deux voitures. */
   jet(x: number, y: number, nx: number, ny: number, ux: number, uy: number, v: number, niveau: number, teintes: readonly number[], now: number): void;
-  /** Une roue entière de rayon r (m) quitte une épave en (x, y), vers (nx, ny) : elle roule, ralentit et se couche (B140). */
-  roue(x: number, y: number, nx: number, ny: number, ux: number, uy: number, r: number, now: number): void;
+  /** Une roue entière de rayon r (m) quitte une épave en (x, y), vers (nx, ny) : elle roule (`ROUE_M` mètres au plus), ralentit et se
+   *  couche (B140). Faux si la réserve n'a plus de place : la roue n'est pas partie. */
+  roue(x: number, y: number, nx: number, ny: number, ux: number, uy: number, r: number, now: number): boolean;
   /** Une vitre qui éclate en (x, y), à la hauteur z au-dessus du sol : gerbe de petits cubes de verre vers (nx, ny), et une pluie qui
    *  tombe au pied de la voiture ; l : largeur de la vitre (m) ; (ux, uy) : vitesse de la voiture. */
   verre(x: number, y: number, z: number, nx: number, ny: number, l: number, ux: number, uy: number, n: number, now: number): void;
@@ -280,8 +282,10 @@ void main() {
       emet(lg, now, RETRO, BONDS, x, y, z, nx * v - ny * s + ux * 0.8, ny * v + nx * s + uy * 0.8, 1.6 + R(), 1.15, col.r, col.g, col.b, 0.01, 0.4); place(lg, now);
     },
     roue(x, y, nx, ny, ux, uy, r, now) {
-      const [, lg] = lots, v = 3.2 + R() * 2.2, s = (R() - 0.5) * 1.6;
-      emet(lg, now, ROUE, ROULE, x, y, 0, nx * v - ny * s + ux * 0.8, ny * v + nx * s + uy * 0.8, 0, r / R_ROUE, 0, 0, 0, 0, 0); place(lg, now);
+      // l'élan de la voiture compte, mais la roue ne roule jamais plus de ROUE_M mètres (elle traverse ce qu'elle croise)
+      const [, lg] = lots, v = 3.2 + R() * 2.2, s = (R() - 0.5) * 1.6, avant = refuses;
+      let vx = nx * v - ny * s + ux * 0.8, vy = ny * v + nx * s + uy * 0.8; const k = Math.min(1, ROUE_M * K_ROULE / Math.hypot(vx, vy)); vx *= k; vy *= k;
+      emet(lg, now, ROUE, ROULE, x, y, 0, vx, vy, 0, r / R_ROUE, 0, 0, 0, 0, 0); place(lg, now); return refuses === avant;
     },
     pneu(x, y, nx, ny, ux, uy, now) {
       const [le, lg] = lots;
