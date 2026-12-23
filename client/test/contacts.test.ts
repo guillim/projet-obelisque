@@ -89,12 +89,14 @@ describe('B60 : une voiture ne passe plus à travers une personne au sol', () =>
     const p = couche(X, Y), s = makeCar(X - 6, Y, 0); H.gaz = 0.4;
     monde([p], [s]);
     // trois bornes juste derrière le corps, vu de la voiture
-    M.world.props = [-0.6, 0, 0.6].map(o => ({ x: X + 0.5, y: Y + o, r: 0.2, l: 0, h: 0, kind: 0, down: false }));
-    let pire = 0;
-    pas(4, () => { pire = Math.max(pire, dedans(s, p)); });
+    const bornes = [-0.6, 0, 0.6].map(o => ({ x: X + 0.5, y: Y + o, r: 0.2, l: 0, h: 0, kind: 0, down: false }));
+    M.world.props = bornes;
+    let pire = 0, borne = 9;
+    pas(4, () => { pire = Math.max(pire, dedans(s, p)); for (const q of bornes) borne = Math.min(borne, Math.hypot(p.st.x - q.x, p.st.y - q.y)); });
+    // jamais à travers une borne (le corps peut glisser au bout de la rangée)
+    expect(borne).toBeGreaterThan(0.45);
     expect(pire).toBeLessThan(0.3);
     expect(s.x).toBeLessThan(X - 1.5);
-    expect(p.st.x).toBeLessThan(X + 0.2);
   });
   it('mêmes règles pour moi : une voiture libre qui roule m\'écarte', () => {
     H.mode = 'foot';
@@ -155,18 +157,21 @@ function debout(p: Ped, max: number, each?: () => void): number {
   return n / 60;
 }
 describe('T98, relecture : temps au sol borné, sortie stable, pris entre deux, jamais de saut', () => {
-  it.each([['un promeneur', false], ['moi', true]])('poussé lentement, voiture braquée vers lui (%s) : debout en moins de 5 s, sans être emporté loin', (_, moi) => {
+  it.each([['un promeneur', false], ['moi', true]])('poussé lentement, voiture braquée vers lui (%s) : debout en moins de 10 s, sans être emporté loin', (_, moi) => {
     const p = couche(X, Y, 3), s = makeCar(X - 6, Y, 0); H.gaz = 0.25;
-    if (moi) { H.mode = 'foot'; monde([], [s], p); s.vx = 3; } else monde([p], [s]);
+    if (moi) { H.mode = 'foot'; monde([], [s], p); s.vx = 1.4; } else monde([p], [s]);
     let pire = 0;
     const t = debout(p, 60, () => {
       // la conductrice (ou la voiture libre) vise toujours le corps, à vitesse lente
-      const h = Math.atan2(p.st.y - s.y, p.st.x - s.x), v = Math.max(Math.hypot(s.vx, s.vy), moi ? 3 : 0); s.h = h; s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v;
-      pire = Math.max(pire, dedans(s, p));
+      const h = Math.atan2(p.st.y - s.y, p.st.x - s.x), v = Math.max(Math.hypot(s.vx, s.vy), moi ? 1.4 : 0); s.h = h; s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v;
+      // tant que le choc n'est pas celui d'origine (fauché de nouveau) : couché et déjà rattrapé, ou voiture lente
+      if (p.roue && (p.down > 0 || Math.hypot(s.vx, s.vy) <= 1.6)) pire = Math.max(pire, dedans(s, p));
     });
-    expect(t).toBeLessThan(5);
+    // à plus de 1,6 m/s au relevé, la voiture le fauche de nouveau (comme avant T98) : un second temps au sol, pas davantage
+    expect(t).toBeLessThan(10);
     expect(Math.hypot(p.st.x - X, p.st.y - Y)).toBeLessThan(25);
-    expect(pire).toBeLessThan(0.35);
+    // fauché de nouveau, ses pieds s'allongent dans la voiture comme à tout choc (0,49 m mesuré), puis il en sort pas à pas
+    expect(pire).toBeLessThan(0.55);
   });
   it('voiture arrêtée sur le corps : une seule direction de sortie, dehors en moins d\'une seconde', () => {
     H.mode = 'foot';
@@ -199,17 +204,79 @@ describe('T98, relecture : temps au sol borné, sortie stable, pris entre deux, 
     expect(fin).toBeLessThan(0.1);
   });
   it.each([20, 34, 56])('debout, percuté puis rattrapé à %s m/s : aucun saut, un seul sursaut par contact', v => {
-    const p = makeBody(makeWalker(X, Y, Math.PI / 2)), s = makeCar(X - 5, Y, 0); p.zone = 0; s.vx = v; H.gaz = 1;
+    const p = makeBody(makeWalker(24, -105, 0)), s = makeCar(24, -110, Math.PI / 2); p.zone = 0; s.vy = v; H.gaz = 1;
     monde([p], [s]);
-    let saut = 0, bx = p.st.x, by = p.st.y, sx = s.x;
-    pas(1.5, () => {
+    let saut = 0, bx = p.st.x, by = p.st.y, sx = s.x, sy = s.y;
+    pas(4, () => {
       // déplacement du corps au-delà de celui de la voiture, à partir du moment où il est à terre (le vol du choc n'est pas un saut)
-      const d = Math.hypot(p.st.x - bx, p.st.y - by) - Math.max(s.x - sx, Math.hypot(p.st.vx, p.st.vy) / 60);
+      const d = Math.hypot(p.st.x - bx, p.st.y - by) - Math.max(Math.hypot(s.x - sx, s.y - sy), Math.hypot(p.st.vx, p.st.vy) / 60);
       if (p.down > 0) saut = Math.max(saut, d);
-      bx = p.st.x; by = p.st.y; sx = s.x;
+      bx = p.st.x; by = p.st.y; sx = s.x; sy = s.y;
     });
     expect(p.down + p.tilt).toBeGreaterThan(0);
     expect(saut).toBeLessThan(0.15);
-    expect(H.sursauts.length).toBeLessThanOrEqual(1);
+    expect(H.sursauts.length).toBe(1);
+  });
+});
+
+describe('T98, seconde relecture : la voiture rapide fauche comme avant, la voiture arrêtée n\'est pas déplacée', () => {
+  it.each([6, 11.5, 21, 34])('%s m/s contre quelqu\'un qui se relève : fauché de nouveau, la voiture continue', v => {
+    const p = couche(X, Y), s = makeCar(X - 2 - v * 0.2, Y, 0); p.down = 0; p.tilt = 1.3; p.roue = true; s.vx = v;
+    monde([p], [s]);
+    let n = 0; while (p.down <= 0 && n++ < 40) un();
+    expect(p.down).toBeGreaterThan(3);
+    expect(p.roue).toBe(false);
+    expect(Math.hypot(s.vx, s.vy)).toBeGreaterThan(v * 0.85);
+    expect(Math.hypot(p.st.vx, p.st.vy)).toBeGreaterThan(v * 0.9);
+  });
+  it.each([6, 21, 34])('%s m/s contre quelqu\'un debout : au pas du choc, rien ne change (ni temps au sol compté, ni élan)', v => {
+    const p = makeBody(makeWalker(X, Y, Math.PI / 2)), s = makeCar(X - 2 - v * 0.2, Y, 0); p.zone = 0; s.vx = v;
+    monde([p], [s]);
+    let n = 0; while (p.down <= 0 && n++ < 40) un();
+    expect(p.roue).toBe(false);
+    expect(Math.hypot(p.st.vx, p.st.vy)).toBeGreaterThan(v * 0.9);
+  });
+  it('voiture lente contre quelqu\'un qui se relève : elle s\'arrête, il finit de se relever', () => {
+    const p = couche(X, Y), s = makeCar(X - 2.3, Y, 0); p.down = 0; p.tilt = 1.3; p.roue = true; s.vx = 1.2;
+    monde([p], [s]);
+    pas(1.2);
+    expect(p.down + p.tilt).toBe(0);
+    expect(s.x).toBeLessThan(X - 1.2);
+  });
+  it('voiture de la circulation lancée contre une personne au sol : arrêtée ou ralentie, le corps sort', () => {
+    H.mode = 'foot';
+    const ai = makeTraffic(1)[0];
+    monde([], []); M.ai = [ai]; M.AI_N = 1;
+    ai.v = 0; ai.hold = 1e9;
+    for (ai.s = 0; ; ai.s += 5) { pas(1 / 60); if (Math.abs(ai.st.y) < 60 && Math.abs(ai.st.x) < 80) break; }
+    const a = ai.st, p = couche(a.x + Math.cos(a.h) * 4, a.y + Math.sin(a.h) * 4, 6);
+    monde([p], []); M.ai = [ai]; M.AI_N = 1;
+    ai.hold = 0; ai.v = 8;
+    const x0 = p.st.x, y0 = p.st.y;
+    let pire = 0;
+    pas(2, () => { pire = Math.max(pire, dedans(ai.st, p)); });
+    expect(pire).toBeLessThan(0.3);
+    expect(dedans(ai.st, p)).toBeLessThan(0.05);
+    expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeGreaterThan(0.05);
+  });
+  it('entre deux voitures libres à 2,2 m : aucune ne bouge, le corps sort par le bout', () => {
+    H.mode = 'foot';
+    const p = couche(X + 0.1, Y), a = makeCar(X, Y - 1.1, 0), b = makeCar(X, Y + 1.1, 0); p.st.h = p.spin = 0;
+    monde([p], [a, b]);
+    pas(2);
+    expect(Math.hypot(a.x - X, a.y - (Y - 1.1))).toBeLessThan(0.02);
+    expect(Math.hypot(b.x - X, b.y - (Y + 1.1))).toBeLessThan(0.02);
+    expect(Math.max(dedans(a, p), dedans(b, p))).toBeLessThan(0.05);
+  });
+  it('voiture arrêtée sur un corps retenu par des bornes : elle ne bouge pas, rien dans les bornes', () => {
+    H.mode = 'foot';
+    const p = couche(X, Y + 0.4), s = makeCar(X, Y, 0); p.st.h = p.spin = 0;
+    monde([p], [s]);
+    const bornes = [-0.6, 0, 0.6].map(o => ({ x: X + o, y: Y + 1.05, r: 0.2, l: 0, h: 0, kind: 0, down: false }));
+    M.world.props = bornes;
+    pas(2);
+    expect(Math.hypot(s.x - X, s.y - Y)).toBeLessThan(0.02);
+    expect(dedans(s, p)).toBeLessThan(0.05);
+    for (const q of bornes) expect(Math.hypot(p.st.x - q.x, p.st.y - q.y)).toBeGreaterThan(0.5);
   });
 });

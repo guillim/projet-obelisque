@@ -126,6 +126,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B198 | Marine and twin palace: windows not centred between the columns (T84) |
 | B199 | East wall: block pattern still repeats, only softened (T84) |
 | B220 | (Fixed in T98, in review) The player can press CÂLIN while still getting up (`hug()` in `jeu/calins.ts` tests `down`, not `tilt`); above tilt 0.3 `stepHugs` ends the embrace at once, so no gesture is seen and the 8 s cooldown is spent. Pedestrians cannot (`free`, `shared/actor.ts`: tilt ≤ 0.3): same rule should apply to the player |
+| B257 | A body exactly centred between a car under throttle and the obelisk's wall ends 0.45 m inside the wall while getting up (same end state before T98; seen in the second T98 review) |
 | B188 | Hug, people pack: the forearm sinks into the partner's clothes (up to 4.9 cm at the skin on pack bodies, T76; the over-arm bound is 140° there, see `client/test/etreinte-seuils.json`) |
 | B181 | Look-alikes left by the T78 review: the crêpe queue and passing pedestrians are not sorted (only fixed crowd places and pedestrian groups are); a group of four may hold the player's model, with other hair |
 | B201 | In car mode at 568×320 and 667×375, the SORTIR button covers the chat line (found in T85's review: `hud.mjs` tests long texts on foot only) |
