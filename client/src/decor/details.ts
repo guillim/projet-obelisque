@@ -32,8 +32,9 @@ export function matLedParts(): Part[] {
 export function pileVaubanParts(n: number): Part[] {
   const L = VAUBAN_HALF * 2, PAS = PILE.pas, PIED = PILE.pied, P: Part[] = [];
   for (let k = 0; k < n; k++) {
-    // une barrière sur deux accrochée 3,5 cm plus haut et plus sombre : le paquet se lit en lames, pas en bloc
-    const z = (k - (n - 1) / 2) * PAS, sx = (k % 2 ? 0.07 : -0.05) + (k % 3) * 0.02, c = k % 2 ? 0x7c8286 : 0xa9aeb1, dy = k % 2 ? 0.035 : 0;
+    // une barrière sur deux accrochée 3,5 cm plus haut et plus sombre : le paquet se lit en lames, pas en bloc ; zinc terni,
+    // plus sombre et à peine plus chaud que la clôture pâle derrière lui (0xc2bda9 puis 0xb8b5aa essayés : beige au soleil)
+    const z = (k - (n - 1) / 2) * PAS, sx = (k % 2 ? 0.07 : -0.05) + (k % 3) * 0.02, c = k % 2 ? 0x74746f : 0xa3a39e, dy = k % 2 ? 0.035 : 0;
     P.push([box(L, 0.045, 0.045, sx, 1.08 + dy, z), c]);
     for (const s of [-1, 1]) P.push([box(0.05, 1.08 + dy, 0.05, sx + s * L / 2, 0.54 + dy / 2, z), c], [box(0.05, 0.025, PIED, sx + s * L / 2, 0.0125, z), 0x80868a]);
     if (k === 0) { P.push([box(L, 0.04, 0.04, sx, 0.2, z), c]); for (let j = 1; j < 14; j++) P.push([box(0.022, 0.86, 0.022, sx - L / 2 + L * j / 14, 0.64, z), c]); }

@@ -55,6 +55,9 @@ export type Classe = 'dessus' | 'fin' | 'non';
 export const CLASSES: Record<string, Classe> = {
   scene: 'dessus', bloc: 'dessus', voiture: 'dessus',
   balustrade: 'fin', heras: 'fin', bin: 'fin', rack: 'fin', scooter: 'fin', mobilier: 'fin',
+  // T123 : paquet de barrières Vauban rangées contre la clôture des Tuileries (1,15 m, `STATIC_Z`) : franchi de face avec la
+  // clôture, d'un seul geste (5 cm entre les deux : aucune place où retomber) ; par ses bouts (2,5 m de long) il bloque
+  pile: 'fin',
 };
 // Hauteurs d'après les maillages, là où elles diffèrent de STATIC_Z (le plancher du vol au ballon)
 const HAUT: Record<string, number> = { scene: STAGE.z, balustrade: 1.08 };

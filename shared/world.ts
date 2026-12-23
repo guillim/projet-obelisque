@@ -531,11 +531,12 @@ for (const [x, y] of SCOOTERS) STATICS.push({ kind: 'circle', x, y, r: SCOOTER_R
 // x -82..-105, y -117..-135 et autour de (0, -152)) : trois sur le trottoir ouest, deux sur les trottoirs qui encadrent
 // l'accès au pont (pas sur le refuge central : ils barraient la vue de l'obélisque vers le palais de l'autre rive).
 // Solides (pied de 12 cm), validés comme le reste du mobilier (hors chaussée, loin des files et des autres objets).
-export const MATS_LED: Furn[] = furn('mat', ([[-103.6, -118], [-103.6, -127], [-103.6, -136], [-22, -150], [24, -150]] as [number, number][])
+export const MATS_LED: Furn[] = furn('mat', ([[-103.85, -118], [-103.85, -127], [-103.85, -136], [-22, -150], [24, -150]] as [number, number][])
   .map(([x, y]): Furn => ({ x, y, hw: 0.12, hh: 0.12, h: 0 })), true);
 // Barrières Vauban rangées debout, serrées et enchaînées, contre la clôture du mur des Tuileries (relevé D-6 : « stockées
 // empilées et enchaînées ») : [x, y, nombre], le long de y. Solides et fixes (les barrières isolées de VAUBAN_AT se renversent,
-// pas un paquet enchaîné). Hors des zones de promenade : la zone 15 s'arrête à x = 99,5.
+// pas un paquet enchaîné). Hors des zones de promenade : la zone 15 s'arrête à x = 99,5. Franchis à pied avec la clôture
+// (classe « fin » de shared/escalade.ts).
 export const PILE = { long: 1.25, pas: 0.055, pied: 0.5 };   // demi-longueur (le long de y) ; pas entre deux barrières ; longueur d'un pied
 /** Demi-épaisseur d'un paquet de `n` barrières, pieds compris, à 3 cm près. */
 export const pileEp = (n: number) => PILE.pied / 2 + (n - 1) / 2 * PILE.pas + 0.03;

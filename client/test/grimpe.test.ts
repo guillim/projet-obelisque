@@ -235,9 +235,14 @@ function longue(graine: number, escalade: boolean) {
 }
 // réenregistrées avec T56c (durées de montée et courbes du saut en bas et du passage à deux mains)
 // T123 : graines 1 et 2 réenregistrées pour deux nouveaux solides, les paquets de barrières Vauban rangées contre la clôture des
-// Tuileries (`VAUBAN_PILES`, shared/world.ts) : un promeneur en fuite les rencontre. Vérifié en les retirant : les anciennes
-// traces ('dd68a14b', 'b6c27201') reviennent ; les cinq mâts de projecteurs seuls ne changent aucune trace.
-const TRACES = ['3ecf5690', '1c8ea8a7', 'e521457f'];
+// Tuileries (`VAUBAN_PILES`, shared/world.ts ; classe « fin » de shared/escalade.ts).
+//  - graine 1 : un promeneur en fuite en rencontre un (sonde : il vient à 0,42 m, son rayon) et le franchit. Sans les paquets,
+//    l'ancienne trace 'dd68a14b' revient ; les cinq mâts de projecteurs seuls ne changent aucune trace.
+//  - graine 2 : personne n'approche un paquet (sonde : 3,28 m au plus près). Sa trace ne change que parce qu'elle dépend des
+//    simulations lancées avant elle dans le processus : `flane` tire dans un compteur de module (`seedCounter`,
+//    shared/comportements/groupe.ts, B324). Lancée seule (`-t "graine 2"`), elle donne '4b7362dd', avec ou sans la classe
+//    des paquets, et ce test échoue ; remis à 1 entre deux lancers, le compteur redonne la même trace (vérifié le 23 déc.).
+const TRACES = ['3ecf5690', '5bd0b0d4', 'aaa533bd'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);

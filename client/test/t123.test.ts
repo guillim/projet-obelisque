@@ -8,6 +8,8 @@ import { ARMOIRE, armoireParts, matLedParts, pileEmprise, pileVaubanParts } from
 import { colored } from '../src/decor/outils';
 import { HERAS_HALF, HERAS_LINES, LANES, laneDist, MATS_LED, PED_ZONES, PILE, pileEp, SOLIDS, STATICS, surfaceAt, VAUBAN_PILES, WORLD } from '@shared/world';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
+import { AUCUN, CLASSES, GRIMPER, makeGrimpe, stepEscalade, type Entour } from '@shared/escalade';
+import { makeBody } from '@shared/peds';
 
 /** Sommets d'une géométrie à couleurs de sommets dont la couleur passe le filtre : [x, y, z][]. */
 function sommets(g: THREE.BufferGeometry, f: (r: number, v: number, b: number) => boolean): number[][] {
@@ -83,9 +85,10 @@ describe('détails de la place réelle (T123, B25)', () => {
     expect(SOLIDS.filter(s => s.tag === 'pile').every(s => s.z === 1.15)).toBe(true);
   });
   it('mâts : aux trémies du tunnel, hors chaussée, loin des files et des zones de promenade', () => {
-    const voulu = [[-103.6, -118], [-103.6, -127], [-103.6, -136], [-22, -150], [24, -150]];
+    // positions écrites dans `MATS_LED` : gardées telles quelles (le placement du mobilier ne les déplace pas)
+    const voulu = [[-103.85, -118], [-103.85, -127], [-103.85, -136], [-22, -150], [24, -150]];
     MATS_LED.forEach((f, i) => {
-      expect(Math.hypot(f.x - voulu[i][0], f.y - voulu[i][1])).toBeLessThanOrEqual(0.5);
+      expect(f.x).toBe(voulu[i][0]); expect(f.y).toBe(voulu[i][1]);
       expect(surfaceAt(f.x, f.y)).not.toBe('road');
       expect(Math.min(...LANES.map(l => laneDist(l, f.x, f.y)))).toBeGreaterThan(3);
       expect(dansZone(f.x, f.y, 1)).toBe(false);
@@ -143,4 +146,60 @@ describe('détails de la place réelle (T123, B25)', () => {
     console.log('B25 triangles : armoire', tri(armoireParts()), 'mât', tri(matLedParts()), 'piles', VAUBAN_PILES.map(([, , n]) => tri(pileVaubanParts(n))).join(' + '), 'total', total);
     expect(total).toBeLessThanOrEqual(2200);
   });
+});
+
+// Comme le pas du jeu (escalade.test.ts) : l'escalade d'abord, sinon la marche
+function pousse(x: number, y: number, mx: number, my: number, s: number, chaque?: (x: number, y: number, z: number) => void) {
+  const e: Entour = { voitures: [], cars: [], props: [], gens: [] }, g = makeGrimpe(), p = makeBody(makeWalker(x, y, Math.atan2(my, mx))), gestes: number[] = [];
+  for (let i = 0; i < Math.round(s / DT); i++) {
+    const avant = g.mv;
+    if (p.lock > 0) p.lock = Math.max(0, p.lock - DT);
+    if (!stepEscalade(g, p, mx, my, DEFAULT_WALKER, e, false, DT)) stepWalker(p.st, mx, my, DEFAULT_WALKER, [], DT);
+    if (g.mv !== avant && g.mv !== AUCUN) gestes.push(g.mv);
+    chaque?.(p.st.x, p.st.y, p.fly.alt);
+  }
+  return { x: p.st.x, y: p.st.y, z: p.fly.alt, gestes, enCours: g.mv !== AUCUN };
+}
+// enfoncé de plus de 8 cm dans un solide (la marche seule en laisse jusqu'à 5)
+const enfonce = (x: number, y: number) => STATICS.find(o => (o.kind === 'circle' ? Math.hypot(x - o.x, y - o.y) - o.r
+  : Math.hypot(x - Math.max(o.x - o.hw, Math.min(x, o.x + o.hw)), y - Math.max(o.y - o.hh, Math.min(y, o.y + o.hh)))) < WALKER_R - 0.08)?.tag;
+
+describe('paquets de barrières : franchis comme leurs voisines (T123, revue)', () => {
+  const ouest = HERAS_LINES[0][0] - HERAS_HALF, est = HERAS_LINES[0][0] + HERAS_HALF;
+  it('classe « fin », 1,15 m ; les mâts restent bloquants', () => {
+    expect(CLASSES.pile).toBe('fin'); expect(CLASSES.mat).toBeUndefined();
+    expect(SOLIDS.filter(s => s.tag === 'pile').every(s => s.z === 1.15)).toBe(true);
+  });
+  for (const [x, y, n] of VAUBAN_PILES) {
+    const ep = pileEp(n);
+    it(`paquet de ${n} : de la place, un seul geste par-dessus le paquet et la clôture, les pieds au-dessus des deux`, () => {
+      let surPile = 99, surCloture = 99;
+      const a = pousse(x - ep - 2.5, y, 1, 0, 3, (px, _py, z) => { if (Math.abs(px - x) < ep) surPile = Math.min(surPile, z); if (px > ouest && px < est) surCloture = Math.min(surCloture, z); });
+      expect(a.gestes).toEqual([GRIMPER]); expect(a.enCours).toBe(false);
+      expect(a.x).toBeGreaterThan(est + WALKER_R - 0.02); expect(a.x).toBeLessThanOrEqual(WORLD.halfW - WALKER_R + 1e-9);
+      expect(surPile).toBeGreaterThan(1.15); expect(surCloture).toBeGreaterThan(2);
+      expect(a.z).toBe(0); expect(enfonce(a.x, a.y)).toBeUndefined();
+    });
+    it(`paquet de ${n} : de derrière la clôture, un seul geste par-dessus la clôture et le paquet`, () => {
+      const a = pousse(est + WALKER_R + 0.3, y, -1, 0, 3);
+      expect(a.gestes).toEqual([GRIMPER]); expect(a.enCours).toBe(false);
+      expect(a.x).toBeLessThan(x - ep - WALKER_R + 0.02);
+      expect(a.z).toBe(0); expect(enfonce(a.x, a.y)).toBeUndefined();
+    });
+    it(`paquet de ${n} : personne ne retombe entre le paquet et la clôture, d'aucun côté ni en biais ; par un bout, il bloque`, () => {
+      // de face et en biais, des deux côtés, tout le long du paquet et au-delà de ses bouts
+      for (const cote of [-1, 1]) for (const biais of [-0.5, 0, 0.5]) for (let dy = -PILE.long - 0.6; dy <= PILE.long + 0.6; dy += 0.3) {
+        const l = Math.hypot(1, biais), x0 = cote < 0 ? x - ep - 2 : est + WALKER_R + 0.3;
+        const a = pousse(x0, y + dy, -cote / l, biais / l, 4, (px, py, z) => {
+          // au sol, jamais dans la fente (entre la face est du paquet et la face ouest de la clôture, sur la longueur du paquet)
+          if (z === 0 && Math.abs(py - y) < PILE.long) expect(px < x + ep - 0.05 || px > ouest + 0.05, `fente : ${px.toFixed(2)}, ${py.toFixed(2)}`).toBe(true);
+        });
+        expect(a.enCours).toBe(false); expect(a.z).toBe(0);
+        expect(enfonce(a.x, a.y), `parti de ${x0.toFixed(1)}, ${(y + dy).toFixed(1)}, biais ${biais}`).toBeUndefined();
+      }
+      // par le bout sud, vers le nord : 2,5 m de barrières à franchir en long, aucun geste, arrêté contre le bout
+      const b = pousse(x, y - PILE.long - 2, 0, 1, 3);
+      expect(b.gestes).toEqual([]); expect(b.y).toBeCloseTo(y - PILE.long - WALKER_R, 1); expect(enfonce(b.x, b.y)).toBeUndefined();
+    });
+  }
 });
