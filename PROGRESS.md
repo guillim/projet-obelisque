@@ -3813,3 +3813,7 @@ Coup d'œil (émulation, puce graphique du Mac, page servie en http, corps du pa
 - Revue : main qui sautait de 47 cm en une image quand un spectateur reprenait sa danse (maintien relâché sur un clip en mouvement) ; plafond de 15 curieux par bagarre ; la foule d'ambiance étant redistribuée, la vue `t83-groupe` passe en (-10 ; 50) et les temps d'image antérieurs ne se comparent plus.
 - Fusion de main (PR #15, escalade) : les condensats de `comportements.test.ts` de main tiennent sauf la graine 2 (suiveur ci-dessus) ; les trois traces de `grimpe.test.ts` sont réenregistrées, chacun des deux correctifs B125 (meneur, suiveur) les changeant à lui seul, et sans eux celles de main passent.
 - Non lancés : `concert`, `densite`, `foules`, `t83`, `npc`, `regression`, `multi`, `ab`, `perf`.
+
+### T60 — sans la nuit (23 déc., branche `t60-sans-nuit`)
+
+Décision du propriétaire : « remove it since it's a side quest ». Le banc n'a plus que quatre vues (yeux, oblique, îlot, concert, environ 25 s après l'attente) ; bascule jour et nuit, construction de la nuit et attente retirées ; hors de la place de jour il refuse (« PAS DISPONIBLE ICI »). Attentes de finesse et de paquets inchangées.

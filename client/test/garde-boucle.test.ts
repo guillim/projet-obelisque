@@ -8,7 +8,6 @@ vi.mock('../src/hd', () => ({ HD_N: 2, hdActif: () => false, hdCouper: () => {},
 vi.mock('../src/people', () => ({ prochesAvance: () => null, prochesEtat: () => ({ etat: 'repos', modeles: [] }) }));
 // ce que le banc (jeu/banc.ts) lit en plus de la boucle
 vi.mock('@shared/balloon', () => ({ flying: () => false }));
-vi.mock('../src/decor/nuit', () => ({ basculerNuit: () => {}, preparerNuit: () => true }));
 vi.mock('../src/tuning', () => ({ foot: {} }));
 vi.mock('../src/jeu/calins', () => ({ lulled: () => false }));
 vi.mock('../src/jeu/plaquage', () => ({ busy: () => false }));
@@ -30,6 +29,8 @@ vi.mock('../src/jeu/hud', () => ({ fpsEl: {}, hud: () => {}, setHudTick: () => {
 vi.mock('../src/jeu/etat', () => ({ get started() { return m.parti; }, setStarted: (v: boolean) => { m.parti = v; }, setNowMs: () => {}, nowMs: 0, footYaw: 0, setFootYaw: () => {}, setAbri: () => {}, setVerrou: () => {} }));
 vi.mock('../src/jeu/reseau', () => ({ syncNet: () => {} }));
 vi.mock('../src/jeu/foule', () => ({ concertClock: () => 0 }));
+// comme le rendu et l'interface : les sons des corps (T116) montent, dès l'import, des domaines qui construisent leurs objets dans la scène
+vi.mock('../src/jeu/sons', () => ({ sonner: () => {} }));
 
 /** Une partie neuve à la finesse `depart` ; `ips(r)` : cadence du téléphone à la finesse r. Rend, seconde après seconde, les places
  *  données au concert et la finesse posée. */
