@@ -248,8 +248,8 @@ export function matFeuillage(): { opaque: THREE.MeshBasicMaterial; carte: THREE.
   const lumFn = `
 vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	float d = dot( n, ${sol} ), s = smoothstep( 0.55, 0.98, hy );
-	vec3 c = uLS * ( max( d, 0.0 ) * ( 0.62 + 0.5 * s ) + vec3( 0.582, 0.672, 0.302 ) * ( max( -d, 0.0 ) * ( 0.8 + 1.2 * hb * hb * rim ) * ( 0.35 + 0.85 * hy ) ) );
-	return c + mix( uLG * 1.5, uLC * ( 1.3 + 1.5 * s ), 0.5 + 0.5 * n.y ) * ( 0.46 + 0.7 * hy ) + uLL * ( lampe.z * ( 0.25 + 0.75 * max( 0.0, n.x * lampe.x + n.z * lampe.y ) ) * ( 1.0 - 0.8 * hy ) );
+	vec3 c = uLS * ( max( d, 0.0 ) * ( 0.8 + 0.8 * s ) + vec3( 0.582, 0.672, 0.302 ) * ( max( -d, 0.0 ) * ( 0.9 + 1.9 * hb * hb * rim ) * ( 0.35 + 1.1 * hy ) ) );
+	return c + mix( uLG * 1.5, uLC * ( 1.3 + 2.0 * s ), 0.5 + 0.5 * n.y ) * ( 0.46 + 0.9 * hy ) + uLL * ( lampe.z * ( 0.25 + 0.75 * max( 0.0, n.x * lampe.x + n.z * lampe.y ) ) * ( 1.0 - 0.8 * hy ) );
 }`;
   const tete = `
 	vec2 hj = vec2( 0.0 ); float hs = 1.0, hx = 1.0; mat4 hm = modelMatrix;

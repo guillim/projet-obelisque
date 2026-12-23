@@ -8,7 +8,7 @@
 // lumière sur le sol et le joueur, même nombre de draw calls à la fin.
 // Usage : node test/t80.mjs [--base=<index.html absolu de référence>]   (captures dans qa/t80/ ; avec --base : planche avant/après)
 // T88 : franges de feuilles du plan moyen (remplissage, liste sans battement), cimes et bois de nuit.
-// Contrôles : 23 sans --base, 42 avec.
+// Contrôles : 25 sans --base, 45 avec (44 quand la référence a déjà la toile opaque).
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,7 +54,17 @@ async function vues(p, nom) {
   return r;
 }
 
+function scintiller(p, v) { return p.evaluate(v => { const g = window.__game; window.__pose(v); const gl = document.querySelector('canvas').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, h = Math.round(H / 2);
+  const t0 = window.__t, img = k => { g.clock(t0 + k * 1000 / 60); g.render(); const px = new Uint8Array(W * h * 4); gl.readPixels(0, H - h, W, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+  const diff = (a, b) => { let s = 0, n = 0; for (let i = 0; i < a.length; i += 4) { const d = (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) / 3; s += d; if (d > 24) n++; } return [s / (a.length / 4), n / (a.length / 4) * 100]; };
+  let d1 = 0, sauts = 0, d60 = 0; const N = 12;
+  for (let k = 0; k < N; k++) { const a = img(k * 37), [x, y] = diff(a, img(k * 37 + 1)); d1 += x / N; sauts += y / N; d60 += diff(a, img(k * 37 + 60))[0] / N; }
+  const m = img(5); return { d1, sauts, d60, bruit: diff(m, img(5))[0] }; }, v); }
 const P = await ouvrir(path.join(process.cwd(), 'dist', 'index.html')), apres = await vues(P, 'apres');
+// Plan moyen, pour la comparaison à la référence : mesuré ici, juste après les vues, comme sur la page de référence. Les arbres y
+// sont petits et les passants et voitures de l'image pèsent autant qu'eux : mesurées à des moments différents de leur histoire,
+// les deux pages donnaient 0,022 puis 0,025 contre 0,018 pour un même feuillage (0,0152 contre 0,0156 au même moment).
+const SC_MOYEN = await scintiller(P, MOYEN);
 
 // Couches de feuilles par pixel. Tout le reste de la scène n'écrit que la profondeur ; les cartes de feuilles sont additionnées
 // (16/255 par couche : couleur saturée à 1, multipliée par la constante du mélange) sans écrire la profondeur. « tramées » : tous
@@ -123,13 +133,7 @@ ok(M.pire <= SEUIL * M.bruit, `un changement de niveau ne modifie pas l'image pl
 // d1 : écart moyen entre deux images voisines (1/60 s) ; d60 : entre deux images à une seconde ; sauts : part des pixels qui
 // changent de plus de 24 niveaux d'une image à la suivante. Un feuillage qui scintille change presque autant en une image
 // qu'en une seconde ; un feuillage figé ne change pas en une seconde.
-const scint = (p, v) => p.evaluate(v => { const g = window.__game; window.__pose(v); const gl = document.querySelector('canvas').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, h = Math.round(H / 2);
-  const t0 = window.__t, img = k => { g.clock(t0 + k * 1000 / 60); g.render(); const px = new Uint8Array(W * h * 4); gl.readPixels(0, H - h, W, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
-  const diff = (a, b) => { let s = 0, n = 0; for (let i = 0; i < a.length; i += 4) { const d = (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) / 3; s += d; if (d > 24) n++; } return [s / (a.length / 4), n / (a.length / 4) * 100]; };
-  let d1 = 0, sauts = 0, d60 = 0; const N = 12;
-  for (let k = 0; k < N; k++) { const a = img(k * 37), [x, y] = diff(a, img(k * 37 + 1)); d1 += x / N; sauts += y / N; d60 += diff(a, img(k * 37 + 60))[0] / N; }
-  const m = img(5); return { d1, sauts, d60, bruit: diff(m, img(5))[0] }; }, v);
-const SC = { jardin: await scint(P, VUES.garden), grille: await scint(P, GRILLE), 'plan moyen': await scint(P, MOYEN) };
+const SC = { jardin: await scintiller(P, VUES.garden), grille: await scintiller(P, GRILLE), 'plan moyen': await scintiller(P, MOYEN) };
 for (const [n, r] of Object.entries(SC)) {
   // « plan moyen » (T88) : les arbres y sont petits à l'écran, ces deux seuils absolus ne valent que pour les vues qu'ils remplissent ;
   // la vue n'est jugée que contre la référence (plus bas)
@@ -143,7 +147,7 @@ let Q = null;
 if (base) {
   Q = await ouvrir(base); const avant = await vues(Q, 'avant');
   // Scintillement contre la référence, mêmes vues : pas plus d'une image à l'autre (marge 25 %), et pas figé (au moins la moitié en une seconde)
-  for (const [n, v] of [['jardin', VUES.garden], ['grille', GRILLE], ['plan moyen', MOYEN]]) { const r = await scint(Q, v), a = SC[n];
+  for (const [n, v] of [['plan moyen', MOYEN], ['jardin', VUES.garden], ['grille', GRILLE]]) { const r = await scintiller(Q, v), a = n === 'plan moyen' ? SC_MOYEN : SC[n];
     ok(a.d1 <= 1.25 * r.d1, `${n} : scintillement ${a.d1.toFixed(3)} ≤ 1,25 × ${r.d1.toFixed(3)} (référence) ; sauts ${a.sauts.toFixed(4)} % contre ${r.sauts.toFixed(4)} %`);
     ok(a.d60 >= 0.5 * r.d60, `${n} : mouvement en une seconde ${a.d60.toFixed(2)} ≥ la moitié de ${r.d60.toFixed(2)} (référence)`); }
   // Seuils tirés de la page de référence, vue par vue
@@ -199,6 +203,14 @@ const nuitArbres = p => p.evaluate(v => { const g = window.__game, z = () => win
   window.__vue(v); const jour = z(), boisJ = bois(); g.basculerNuit(true); g.render(); const nuit = z(), boisN = bois(); g.basculerNuit(false); g.render(); return { jour, nuit, boisJ, boisN, retour: z() }; }, VUES.garden);
 const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], f1 = c => c.map(v => v.toFixed(1)).join(' / ');
 const NA = await nuitArbres(P);
+// B208 — toile opaque : aucun pixel du tampon à alpha < 1 au bord des jardins, de jour comme de nuit (les cartes de feuilles à
+// alpha vers couverture y écrivaient un alpha partiel et le fond clair de la page transparaissait en liserés de points)
+const trous = p => p.evaluate(v => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4);
+  const part = () => { g.render(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] < 255) n++; return n / (W * H) * 100; };
+  window.__vue(v); const jour = part(); g.basculerNuit(true); const nuit = part(); g.basculerNuit(false); g.render(); return { alpha: gl.getContextAttributes().alpha, jour, nuit, fond: getComputedStyle(gl.canvas).backgroundColor }; }, VUES.garden);
+const TR = await trous(P);
+ok(TR.alpha === false && TR.jour === 0 && TR.nuit === 0, `toile opaque : aucun pixel à demi transparent au bord des jardins (contexte alpha ${TR.alpha}, ${TR.jour.toFixed(3)} % de jour, ${TR.nuit.toFixed(3)} % de nuit)`);
+ok(TR.fond === 'rgb(0, 0, 0)', `toile sur fond noir, pour un navigateur qui ne suivrait pas l'attribut du contexte (${TR.fond})`);
 ok(NA.nuit[0] <= NA.nuit[1] && NA.nuit[2] >= NA.nuit[0], `nuit : les cimes ne sont plus olive mais froides (${f1(NA.nuit)} : rouge ≤ vert, bleu ≥ rouge ; de jour ${f1(NA.jour)})`);
 ok(lum(NA.nuit) <= 0.4 * lum(NA.jour) && lum(NA.nuit) >= 0.08 * lum(NA.jour), `nuit : les cimes sont sombres sans être noires (luminance ${lum(NA.nuit).toFixed(1)}, entre 8 et 40 % de celle du jour, ${lum(NA.jour).toFixed(1)})`);
 ok(NA.boisN[2] > NA.boisN[0] && NA.boisN[0] < 0.5 && NA.boisJ.every(v => v === 1), `nuit : le bois des arbres est teinté sombre et froid (${NA.boisN.map(v => v.toFixed(2)).join(', ')}), sans teinte de jour (${NA.boisJ.join(', ')})`);
@@ -214,7 +226,9 @@ const BAT = await P.evaluate(() => { const g = window.__game, sc = g.scene, n = 
     out.push([d, [...vus]]); }
   return out; });
 for (const [d, vus] of BAT) ok(vus.length === 1, `seuil de ${d} m : vingt pas de 20 cm de part et d'autre ne changent aucune liste d'arbres (${vus.join(' | ')})`);
-if (base) { const NB = await nuitArbres(Q);
+if (base) { const TB = await trous(Q);
+  if (TB.alpha) ok(TB.jour > 0.1 && TB.nuit > 0.1, `référence à toile transparente : ${TB.jour.toFixed(3)} % de pixels à demi transparents de jour, ${TB.nuit.toFixed(3)} % de nuit : le contrôle de la toile échoue bien sur la page d'avant`);
+  const NB = await nuitArbres(Q);
   await Q.evaluate(v => { const g = window.__game; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); g.shot(...v); g.shot(...v); }, CANOPEE);
   await Q.screenshot({ path: path.join(dir, 'avant-canopee.jpg'), type: 'jpeg', quality: 90 });
   await P.evaluate(v => { const g = window.__game; g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); g.shot(...v); g.shot(...v); }, CANOPEE); await P.screenshot({ path: path.join(dir, 'apres-canopee.jpg'), type: 'jpeg', quality: 90 });

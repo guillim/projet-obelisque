@@ -54,7 +54,7 @@ export function arbres(d: Decor): void {
     // sombres, d'autres plus clairs), et un arbre sur six d'un autre vert : sombre et bleuté, ou clair et jaune. Avant, les
     // rangées se lisaient d'un seul vert.
     const tons = TREES.map(t => { const u = Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1, e = Math.abs(Math.sin(t.x * 4.123 + t.y * 9.871) * 9631.77) % 1;
-      const cl = (0.8 + 0.36 * u) * (0.92 + 0.16 * Math.sin(t.x * 0.061 + 1.7) * Math.sin(t.y * 0.047 + 0.6)), g = e < 0.09 ? [0.74, 0.86, 1.02] : e > 0.92 ? [1.2, 1.1, 0.74] : [1, 1, 1];
+      const cl = (0.83 + 0.38 * u) * (0.92 + 0.16 * Math.sin(t.x * 0.061 + 1.7) * Math.sin(t.y * 0.047 + 0.6)), g = e < 0.09 ? [0.74, 0.86, 1.02] : e > 0.92 ? [1.2, 1.1, 0.74] : [1, 1, 1];
       return [t.tint[0] * cl * g[0], t.tint[1] * cl * g[1], t.tint[2] * cl * g[2]] as const; });
     const at = { x: 1e9, y: 1e9 }, proche = new Uint8Array(N);
     const f = (px: number, py: number) => { if (Math.hypot(px - at.x, py - at.y) < 4) return; at.x = px; at.y = py; let n = 0, k = 0, nf = 0;
