@@ -103,7 +103,7 @@ function* construction(scene: THREE.Scene): Generator<void, void> {
   liste.forEach((q, i) => { pos.set([q.x, q.y, q.z], i * 3); C.setHex(q.c).multiplyScalar(q.k === -2 ? 4.5 : 2.6); teintes.set([C.r, C.g, C.b], i * 3); }); yield;
   const flocons = nuage(NOEL.flocons, 0.085, 0.85); flocons.name = 'noel-flocons'; const r = rng(3), graine = new Float32Array(NOEL.flocons * 4); for (let i = 0; i < graine.length; i++) graine[i] = r(); yield;
   const tr = construireTraineau(); yield;
-  const porte = arceau(); porte.name = 'noel-porte'; porte.visible = false;
+  const porte = arceau(); porte.name = 'noel-porte'; porte.scale.set(1, 1.15, 1.16); porte.visible = false;
   const objets = [ciel, fm, f, lm, l, lu, lampes, flocons, ...tr.objets]; for (const q of objets) q.visible = false;
   scene.add(...objets, porte); vue = { ciel, objets, lampes, teintes, liste, flocons, graine, tr, caches: { geo: l.geometry, n: nv }, hauts, porte };
   for (let k = 0; k < 5; k++) cacher(k, false);

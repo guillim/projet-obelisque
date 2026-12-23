@@ -136,7 +136,7 @@ function piste(o: Objets): void {
     PR.forEach(([d, z, k]) => { const w = Math.abs(d) > 1 ? d + 0.13 * Math.sin(s * 0.9 + d) + 0.08 * Math.sin(s * 2.3) : d, x = p.x + nx * w, y = p.y + ny * w; pos.push(x, haut + z * (Math.abs(d) > 1.6 ? 0 : 1) - (Math.abs(d) > 1.6 ? 0.03 : 0), -y); col.push(C.r * k, C.g * k, C.b * (0.4 + 0.6 * k)); }); }
   const m = PR.length; for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j; idx.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); o.lisses.push(g.toNonIndexed());
-  const f: Part[] = []; PORTES.forEach((p, i) => { if (!i) return; for (const s of [-1, 1]) { const x = p.x - Math.sin(p.h) * s * 2.1, y = p.y + Math.cos(p.h) * s * 2.1, z = groundAt(x, y), c = i % 2 ? ROUGE : 0x1d4f9c; f.push([cyl(0.022, 0.028, 1.7, 6, x, z + 0.85, -y), 0xd8dde6]); f.push([pose(box(0.02, 0.36, 0.5, 0, 1.45, s * 0.27), x, z, -y, p.h), c]); } });
+  const f: Part[] = [];
   const a = PORTES[0]; for (const s of [-1, 1]) for (const k of [0, 0.42]) o.lisses.push(canne(a.x - Math.sin(a.h) * s * (3.3 - k), a.y + Math.cos(a.h) * s * (3.3 - k), a.h + (s > 0 ? -Math.PI / 2 : Math.PI / 2) + Math.PI, 3.1 - k));
   const z = groundAt(a.x, a.y); for (let k = 0; k < 14; k++) for (let j = 0; j < 2; j++) f.push([pose(box(0.06, 0.3, 0.36, 0, 3.05 + j * 0.3, (k - 6.5) * 0.36), a.x, z, -a.y, a.h), (k + j) % 2 ? 0x14181f : BLANC]);
   f.push([pose(box(0.08, 0.07, 5.1, 0, 3.7, 0), a.x, z, -a.y, a.h), ROUGE], [pose(box(0.08, 0.07, 5.1, 0, 2.87, 0), a.x, z, -a.y, a.h), ROUGE]); o.facettes.push(colored(f));

@@ -92,16 +92,21 @@ function gangue(): THREE.BufferGeometry {
   for (const z of [-1, 1]) for (let k = 0; k < 12; k++) { const h = 0.08 + r() * 0.16; l.push([new THREE.ConeGeometry(0.02, h, 5).rotateX(Math.PI).translate(-0.8 + k * 0.145, 0.33 - h / 2, z * 0.9), 0xc5e6f6]); } return colored(l);
 }
 
-export type Outil = 'echarpe' | 'patin' | 'ski' | 'baton' | 'carabine' | 'bonnet' | 'scooter' | 'gangue';
+/** Drapeau de porte : piquet, fanion tendu, base dans la neige ; blanc, il prend la teinte de l'instance. */
+const drapeau = () => colored([[barre(V(0, -0.05, 0), V(0, 1.75, 0), 0.028, 6), 0xffffff], [box(0.02, 0.62, 0.5, 0, 1.4, 0.27), 0xffffff], [box(0.024, 0.1, 0.5, 0, 1.4, 0.27), 0xd8d8d8], [new THREE.ConeGeometry(0.2, 0.2, 8).translate(0, 0.08, 0), 0xf4f4f4]]);
+/** Chevron posé au sol, pointe vers +x : le chemin à suivre. */
+const chevron = () => { const s = new THREE.Shape(); s.moveTo(0.42, 0); s.lineTo(-0.1, 0.72); s.lineTo(-0.46, 0.72); s.lineTo(0.02, 0); s.lineTo(-0.46, -0.72); s.lineTo(-0.1, -0.72); s.closePath(); return colored([[new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).scale(1.9, 1, 1.15), 0xffffff]]); };
+
+export type Outil = 'drapeau' | 'chevron' | 'echarpe' | 'patin' | 'ski' | 'baton' | 'carabine' | 'bonnet' | 'scooter' | 'gangue';
 export interface Equipement { objets: THREE.InstancedMesh[]; debut(): void; poser(o: Outil, m: THREE.Matrix4, teinte?: number): void; fin(): void; compte(o: Outil): number }
 /** Pièces teintées une à une : facettes, car c'est la seule variante teintée déjà compilée (aucun programme nouveau). */
-const TEINT = new Set<Outil>(['bonnet', 'echarpe']);
-const PIECES: [Outil, () => THREE.BufferGeometry, number][] = [['patin', patin, 100], ['ski', ski, 24], ['baton', baton, 24], ['carabine', carabine, 12], ['bonnet', bonnet, 50], ['echarpe', echarpe, 50], ['scooter', scooter, 1], ['gangue', gangue, 14]];
+const TEINT = new Set<Outil>(['bonnet', 'echarpe', 'drapeau', 'chevron']);
+const PIECES: [Outil, () => THREE.BufferGeometry, number][] = [['patin', patin, 100], ['ski', ski, 24], ['baton', baton, 24], ['carabine', carabine, 12], ['bonnet', bonnet, 50], ['echarpe', echarpe, 50], ['drapeau', drapeau, 30], ['chevron', chevron, 14], ['scooter', scooter, 1], ['gangue', gangue, 14]];
 /** Construit le matériel, une pièce par morceau. */
 export function* construireEquipement(vernis: THREE.Material): Generator<void, Equipement> {
   const brillant = nu(vernis), tricot = nu(vcFlat), m = {} as Record<Outil, THREE.InstancedMesh>, C = new THREE.Color();
   for (const [nom, geo, n] of PIECES) { const im = new THREE.InstancedMesh(geo(), nom === 'gangue' ? vcSmooth : TEINT.has(nom) ? tricot : brillant, n); im.name = 'noel-' + nom; im.count = 0; im.frustumCulled = false; im.castShadow = nom === 'scooter'; if (TEINT.has(nom)) im.setColorAt(0, C.set(0xffffff)); m[nom] = im; yield; }
   return { objets: Object.values(m), debut() { for (const o of Object.values(m)) o.count = 0; }, compte: o => m[o].count,
-    poser(o, x, teinte = 0xffffff) { const im = m[o]; if (im.count >= im.instanceMatrix.count) return; if (im.instanceColor) im.setColorAt(im.count, C.setHex(teinte)); im.setMatrixAt(im.count++, x); },
+    poser(o, x, teinte = 0xffffff) { const im = m[o]; if (im.count >= im.instanceMatrix.count) return; if (im.instanceColor) { C.setHex(teinte); if (o === 'chevron') C.multiplyScalar(2.6); im.setColorAt(im.count, C); } im.setMatrixAt(im.count++, x); },
     fin() { for (const o of Object.values(m)) if (o.count) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } } };
 }

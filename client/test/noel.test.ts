@@ -1,8 +1,8 @@
 // Monde de Noël : la glisse, les patineurs, le traîneau, le tracé et le biathlon (shared/glisse.ts, noel.ts, biathlon.ts).
 import { describe, expect, it } from 'vitest';
-import { avancerGlisse, cap, GLISSES, PATINS, SKIS, type Equip } from '@shared/glisse';
-import { cerclesNoel, CHALETS, depart, patineur, PORTES, RENNES, ATTELAGE, SAPIN, STAND, surTrace, TOUR_M, TRACE, traineau, TRAINEAU_T } from '@shared/noel';
-import { arrivee, BALLES, course, DECOMPTE, epaule, feu, finTir, flottement, manquees, partirCourse, PENALITE, PLAQUE_R, pouls, prochain, REPOS, stepCourse, tir, versPlaque, viser } from '@shared/biathlon';
+import { avancerGlisse, cap, elan, foulee, GLISSES, PATINS, SKIS, stepFoulee, taper, type Equip } from '@shared/glisse';
+import { cerclesNoel, CHALETS, depart, patineur, PORTE_DEMI, PORTES, RENNES, ATTELAGE, SAPIN, STAND, surTrace, TOUR_M, TRACE, traineau, TRAINEAU_T } from '@shared/noel';
+import { arrivee, auStand, BALLES, chemin, course, DECOMPTE, epaule, feu, finTir, flottement, manquees, partirCourse, PENALITE, penalites, PLAQUE_R, pouls, prochain, RATEE, REPOS, stepCourse, tir, versPlaque, viser } from '@shared/biathlon';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { CABINES, devantPorte, GIVREE, presPorte, SECRETE } from '@shared/passage';
 import { STATICS } from '@shared/world';
@@ -11,13 +11,17 @@ const DT = 1 / 60, gl = (e: Equip) => GLISSES[e as 1 | 2];
 describe('glisse', () => {
   for (const e of [PATINS, SKIS] as Equip[]) it(`${e === 1 ? 'patins' : 'skis'} : élan, glisse lâchée, virage, freinage`, () => {
     const s = makeWalker(0, 0, 0), { vmax, g } = gl(e); for (let i = 0; i < 360; i++) avancerGlisse(s, 1, 0, vmax, g, DT);
-    expect(s.vx).toBeGreaterThan(8); expect(s.vx).toBeLessThanOrEqual(vmax);
+    expect(s.vx).toBeGreaterThan(e === PATINS ? 8 : 4); expect(s.vx).toBeLessThanOrEqual(vmax);
     const x0 = s.x, v0 = s.vx; for (let i = 0; i < 60; i++) avancerGlisse(s, 0, 0, vmax, g, DT);
     expect(s.x - x0).toBeGreaterThan(v0 * 0.85); expect(s.vx).toBeLessThan(v0);                   // elle continue sur son élan
     const v1 = Math.hypot(s.vx, s.vy); for (let i = 0; i < 90; i++) avancerGlisse(s, 0, 1, vmax, g, DT);
     expect(Math.abs(cap(s.h - Math.PI / 2))).toBeLessThan(0.05); expect(Math.hypot(s.vx, s.vy)).toBeGreaterThan(v1 * 0.75); expect(Math.abs(s.vx)).toBeLessThan(0.8);
-    let f = 0, n = 0; while (Math.hypot(s.vx, s.vy) > 1.2 && n++ < 200) f = Math.max(f, avancerGlisse(s, 0, -1, vmax, g, DT)); expect(n).toBeLessThan(85); expect(f).toBeGreaterThan(0.9);
+    let f = 0, n = 0; while (Math.hypot(s.vx, s.vy) > 1.2 && n++ < 200) f = Math.max(f, avancerGlisse(s, 0, -1, vmax, g, DT)); expect(n).toBeLessThan(85); expect(f).toBeGreaterThan(e === PATINS ? 0.9 : 0.7);
   });
+  it('à skis, pousser au rythme va bien plus vite que marteler ou que le joystick seul', () => {
+    const { vmax, g } = gl(SKIS), va = (mode: 'rythme' | 'martele' | 'rien') => { const s = makeWalker(0, 0, 0), f = foulee(); let d = 0; for (let i = 0; i < 60 * 30; i++) { stepFoulee(f, 1, DT); if (mode === 'rythme' ? f.s >= 0.8 && !f.suivante : mode === 'martele' && i % 9 === 0) { const q = taper(f); s.vx += elan(f, q, s.vx); } const x = s.x; avancerGlisse(s, 1, 0, vmax, g, DT); if (i > 600) d += s.x - x; } return d / 20; };
+    const [r, m, n] = [va('rythme'), va('martele'), va('rien')]; expect(r).toBeGreaterThan(9); expect(r).toBeLessThan(13); expect(m).toBeLessThan(r * 0.75); expect(n).toBeLessThan(6); expect(m).toBeGreaterThan(n); });
+  it('chaque tape change de jambe ; une tape de trop ne donne rien', () => { const f = foulee(); expect(taper(f)).toBe(1); const c = f.cote; expect(taper(f)).toBeLessThan(0.2); expect(taper(f)).toBe(0); for (let i = 0; i < 45; i++) stepFoulee(f, 0, DT); expect(f.cote).not.toBe(c); for (let i = 0; i < 90; i++) stepFoulee(f, 0, DT); expect(f.s).toBe(1); expect(f.force).toBe(0); });
   it('sans pousser, elle ne prend jamais de vitesse', () => { const { vmax, g } = gl(1); for (let k = 0; k < 24; k++) { const s = makeWalker(0, 0, 0); s.vx = 7 * Math.cos(k / 4); s.vy = 7 * Math.sin(k / 4); for (let i = 0; i < 60; i++) { const v = Math.hypot(s.vx, s.vy); avancerGlisse(s, 0, 0, vmax, g, DT); expect(Math.hypot(s.vx, s.vy)).toBeLessThanOrEqual(v + 1e-9); } } });
   it('un mur arrête un patineur lancé', () => { const m = STATICS.find(s => s.kind === 'circle' && s.r > 1 && Math.abs(s.x) < 60)! as { x: number; y: number; r: number }; const s = makeWalker(m.x - m.r - 6, m.y, 0), { vmax, g } = gl(1); s.vx = vmax; for (let i = 0; i < 120; i++) { stepWalker(s, 1, 0, { speed: vmax, accel: 0, glisse: g }, [], DT); expect(Math.hypot(s.x - m.x, s.y - m.y)).toBeGreaterThan(m.r + WALKER_R - 0.02); } });
 });
@@ -46,8 +50,17 @@ describe('biathlon', () => {
   it('essoufflé, la carabine bouge bien plus que reposé ; couché moins que debout', () => { const amp = (b: number, p: 1 | 2) => { let m = 0; for (let t = 0; t < 30; t += 0.02) m = Math.max(m, Math.hypot(...flottement(t, b, p))); return m * 32; };
     expect(amp(178, 2)).toBeGreaterThan(2 * amp(95, 2)); expect(amp(178, 1)).toBeLessThan(amp(178, 2)); expect(amp(95, 1)).toBeLessThan(PLAQUE_R[1]); expect(amp(178, 2)).toBeGreaterThan(PLAQUE_R[2]); expect(amp(178, 2)).toBeLessThan(0.6); });
   it('le pouls monte à l\'effort et redescend au repos', () => { let b = REPOS; for (let i = 0; i < 60 * 30; i++) b = pouls(b, 1, DT); expect(b).toBeGreaterThan(170); for (let i = 0; i < 60 * 12; i++) b = pouls(b, 0, DT); expect(b).toBeLessThan(115); });
-  it('course entière : deux tours, deux tirs, pénalités, arrivée', () => {
-    const c = course(); partirCourse(c); expect(prochain(c)).toBeNull(); let ev = ''; for (let i = 0; i < 60 * DECOMPTE + 5 && ev !== 'depart'; i++) ev = stepCourse(c, 0, 0, DT); expect(ev).toBe('depart');
-    for (const m of [1, 2]) { for (let k = 1; k < PORTES.length; k++) { expect(prochain(c)).toEqual(PORTES[k]); expect(arrivee(c, PORTES[0].x, PORTES[0].y)).toBe(false); expect(stepCourse(c, PORTES[k].x, PORTES[k].y, 3)).toBe('porte'); } expect(stepCourse(c, STAND.x, STAND.y0, DT)).toBe('tir'); expect(stepCourse(c, 0, 0, 1)).toBe(''); finTir(c, m); }
-    expect(prochain(c)).toEqual(PORTES[0]); expect(arrivee(c, 0, 0)).toBe(false); expect(arrivee(c, PORTES[0].x, PORTES[0].y)).toBe(true); expect(c.ph).toBe('fini'); expect(c.total).toBeCloseTo(c.t + 3 * PENALITE); expect(BALLES).toBe(5); });
+  const autour = (k: number, d: number, l = 0) => { const p = PORTES[k], c = Math.cos(p.h), n = Math.sin(p.h); return [p.x + c * d - n * l, p.y + n * d + c * l] as const; };
+  const passe = (c: ReturnType<typeof course>, k: number, l = 0) => { stepCourse(c, ...autour(k, -0.6, l), 1); return stepCourse(c, ...autour(k, 0.6, l), 1); };
+  const lancee = () => { const c = course(); partirCourse(c); expect(prochain(c)).toBeNull(); let ev = ''; for (let i = 0; i < 60 * DECOMPTE + 5 && ev !== 'depart'; i++) ev = stepCourse(c, PORTES[0].x, PORTES[0].y, DT); expect(ev).toBe('depart'); return c; };
+  it('course entière : deux tours, toutes les portes, deux tirs, pénalités, arrivée', () => {
+    const c = lancee();
+    for (const m of [1, 2]) { for (let k = 1; k < PORTES.length; k++) { expect(prochain(c)).toEqual(PORTES[k]); expect(arrivee(c, PORTES[0].x, PORTES[0].y)).toBe(false); expect(passe(c, k, k % 2 ? 2 : -2)).toBe('porte'); } expect(stepCourse(c, STAND.x - 7, STAND.y0 + 4, 1)).toBe('tir'); expect(c.ph).toBe('tir'); finTir(c, m); }
+    expect(prochain(c)).toEqual(PORTES[0]); expect(arrivee(c, 0, 0)).toBe(false); expect(arrivee(c, PORTES[0].x, PORTES[0].y)).toBe(true); expect(c.ph).toBe('fini'); expect(c.ratees).toBe(0); expect(c.total).toBeCloseTo(c.t + 3 * PENALITE); expect(BALLES).toBe(5); });
+  it('porte manquée : du temps en plus, jamais la course bloquée', () => {
+    const c = lancee(); expect(passe(c, 1, PORTE_DEMI + 1)).toBe('ratee'); expect(c.porte).toBe(2); expect(passe(c, 3)).toBe('ratee'); expect(c.porte).toBe(4); expect(penalites(c)).toBe(2 * RATEE); expect(passe(c, 4)).toBe('porte'); });
+  it('les flèches mènent de partout au but : portes, stand, arrivée', () => {
+    const c = lancee(); let x = PORTES[0].x + 3, y = PORTES[0].y - 2, n = 0, tirs = 0;
+    while (c.ph !== 'fini' && n++ < 60 * 200) { const q = chemin(c, x, y, 2.4) ?? prochain(c)!, d = Math.hypot(q.x - x, q.y - y) || 1; x += (q.x - x) / d * 0.15; y += (q.y - y) / d * 0.15; if (stepCourse(c, x, y, DT) === 'tir') { expect(auStand(x, y)).toBe(true); tirs++; finTir(c, 0); } arrivee(c, x, y); }
+    expect([c.ph, tirs, c.ratees]).toEqual(['fini', 2, 0]); });
 });

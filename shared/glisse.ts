@@ -14,9 +14,10 @@ export interface Glisse {
   vire: [number, number];    // rad/s : à l'arrêt, à la vitesse de pointe
   frein: number;             // m/s² : arrêt de côté
 }
+/** Skis : vmax est l'allure au joystick seul ; le reste vient des poussées tapées au rythme (Foulee). */
 export const GLISSES: Record<1 | 2, { vmax: number; g: Glisse }> = {
   1: { vmax: 10.5, g: { pousse: 6.5, frotte: 0.55, carre: 5, vire: [6, 2.3], frein: 11 } },
-  2: { vmax: 11.5, g: { pousse: 5, frotte: 0.4, carre: 7, vire: [4.2, 1.5], frein: 8 } },
+  2: { vmax: 6, g: { pousse: 4, frotte: 0.4, carre: 7, vire: [4.2, 1.5], frein: 8 } },
 };
 /** À pied sur la glace : on démarre et on s'arrête mal. */
 export const SEMELLES = { speed: 4.6, accel: 5.5 };
@@ -43,3 +44,26 @@ export function avancerGlisse(s: Corps, mx: number, my: number, vmax: number, g:
 
 /** Le scooter des neiges, à la place de la moto : moins rapide qu'elle, il pousse fort et flotte dans les virages. */
 export const SCOOTER: CarConfig = { ...MOTO_CAR, maxSpeed: 25, accel: 13, brake: 15, grip: MOTO_CAR.grip * 0.5 };
+
+// --- Pas de patineur à skis : chaque tape lance une poussée ; en rythme, elle porte loin, trop tôt elle est perdue. ---
+/** cote : jambe qui glisse (0 droite, 1 gauche) ; s : avancement de la foulée (0 à 1, 1 : fini, on glisse) ; attente : temps passé à glisser. */
+export interface Foulee { cote: 0 | 1; s: number; duree: number; attente: number; suivante: boolean; auto: boolean; force: number; serie: number; q: number }
+export const foulee = (): Foulee => ({ cote: 0, s: 1, duree: 0.64, attente: 9, suivante: false, auto: false, force: 0, serie: 0, q: 0 });
+/** Durée d'une foulée tapée, d'une foulée tranquille (s) ; début de la bonne fenêtre ; élan d'une poussée (m/s) et vitesse où elle ne porte plus. */
+export const FOULEE = 0.64, TRANQUILLE = 0.92, JUSTE = 0.7, ELAN_SKI = 2.3, POINTE_SKI = 14;
+const partir = (f: Foulee, auto: boolean) => { f.cote = f.cote ? 0 : 1; f.s = 0; f.duree = auto ? TRANQUILLE : FOULEE; f.auto = auto; f.attente = 0; f.suivante = false; f.force = auto ? 0.6 : 1; };
+/** Une tape : rend la qualité de la poussée (1 en rythme, presque rien trop tôt ou en double). */
+export function taper(f: Foulee): number {
+  let q = 1;
+  if (f.s < 1) { q = f.suivante ? 0 : f.auto ? (f.s < 0.4 ? 0.6 : 1) : f.s < 0.45 ? 0.12 : f.s < JUSTE ? 0.5 : 1; f.suivante = true; } else partir(f, false);
+  f.serie = q === 1 ? Math.min(8, f.serie + 1) : 0; f.q = q; return q;
+}
+/** Vitesse gagnée par une poussée de qualité q quand on va à v ; la régularité paie un peu plus. */
+export const elan = (f: Foulee, q: number, v: number) => ELAN_SKI * q * (1 + 0.02 * f.serie) * Math.max(0, 1 - v / POINTE_SKI);
+/** Avance la foulée ; gaz : joystick poussé (0 à 1), qui entretient seul un pas tranquille. */
+export function stepFoulee(f: Foulee, gaz: number, dt: number): void {
+  if (f.s < 1) { f.s = Math.min(1, f.s + dt / f.duree); if (f.s === 1 && f.suivante) partir(f, false); return; }
+  f.attente += dt; if (f.attente > 0.7) f.serie = 0; if (gaz > 0.15 && f.attente > 0.3) partir(f, true); else if (f.attente > 0.35) f.force = 0;
+}
+/** Avancement du cycle complet (0 à 1), pour la pose. */
+export const cycle = (f: Foulee) => ((f.cote + f.s) * 0.5) % 1;

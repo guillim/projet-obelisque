@@ -41,7 +41,9 @@ export function surTrace(s: number): { x: number; y: number; h: number } {
 }
 
 /** Portes du parcours : la première est l'arche de départ et d'arrivée. */
-export const N_PORTES = 11, PORTE_R = 3.6;
+export const N_PORTES = 15, PORTE_R = 4.2;
+/** Demi-largeur entre les deux drapeaux d'une porte (m). */
+export const PORTE_DEMI = 2.3;
 export const PORTES = Array.from({ length: N_PORTES }, (_, i) => surTrace(i * TOUR_M / N_PORTES));
 
 /** Ce qui arrête un corps ou un scooter dans ce monde. */
