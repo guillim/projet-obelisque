@@ -109,16 +109,18 @@ const largeur = (p, t) => ev(p, `const [L, SH, t] = A, cx = L[0] + SH[0] * t, cy
 // Part de lumière gardée à l'ombre, canal par canal : [à l'ombre, sans ombre] en niveaux de l'écran.
 // À l'écran, la part gardée dépend de la teinte du sol (le pied de la courbe de tons retire à chaque canal une part du plus
 // faible : une dalle plus sombre a une ombre relativement plus sombre). `lin` défait la courbe (sRGB puis Neutral sous son seuil
-// de compression) : en lumière linéaire, la part gardée ne dépend plus du sol et deux ombres se comparent à 5 % près.
+// de compression) : en lumière linéaire, la part gardée ne dépend plus du sol et deux ombres se comparent à 3 % près.
 const div = ([a, s]) => a.map((c, i) => c / s[i]), divLin = ([a, s]) => { const la = lin(a), ls = lin(s); return la.map((c, i) => c / ls[i]); };
 const couleurs = p => ev(p, `const [O, SH, PO] = A, perp = [-SH[1], SH[0]], moy = (x, y) => x.map((c, i) => (c + y[i]) / 2);
   // ombre cuite de l'obélisque à 22 m du pied, joueur absent
   const fo = () => window.__dessus(O[0], O[1], 9, [O, [O[0] + perp[0] * 2.6, O[1] + perp[1] * 2.6], [O[0] - perp[0] * 2.6, O[1] - perp[1] * 2.6]]), co = fo(), cs = sans(fo);
   // joueur debout à 2 m en amont : l'ombre de son torse tombe au même point, dans l'ombre de l'obélisque
   const [dedans] = window.__dessus(O[0], O[1], 9, [O], 0.18, [O[0] - SH[0] * 2, O[1] - SH[1] * 2, 0]);
-  // ombre dynamique seule, 4,5 m plus au sud au soleil : le même point avec le joueur en amont, puis sans lui
+  // ombre dynamique seule, 4,5 m plus au sud au soleil : le même point avec le joueur en amont, avec puis sans l'uniforme d'ombre
+  // (comme pour l'ombre cuite : les deux rendus ont perdu le reflet du soleil, seul le facteur d'ombre les sépare) ; sur une
+  // page d'avant T81, contre le même point sans le joueur
   const J = [O[0] - perp[0] * 4.5, O[1] - perp[1] * 4.5], D = [J[0] + SH[0] * 2, J[1] + SH[1] * 2];
-  const [dy] = window.__dessus(D[0], D[1], 6, [D], 0.08, [J[0], J[1], 0]), [d0] = window.__dessus(D[0], D[1], 6, [D], 0.08);
+  const fd = () => window.__dessus(D[0], D[1], 6, [D], 0.08, [J[0], J[1], 0]), [dy] = fd(), ds = sans(fd), [d0] = ds ?? window.__dessus(D[0], D[1], 6, [D], 0.08);
   // tache d'ombre portée d'un potelet (centre de la tache)
   const T = [PO[0] + SH[0] * 0.75, PO[1] + SH[1] * 0.75], ft = () => window.__dessus(T[0], T[1], 2.5, [T, [T[0] + perp[0] * 0.6, T[1] + perp[1] * 0.6], [T[0] - perp[0] * 0.6, T[1] - perp[1] * 0.6]], 0.025), ta = ft(), ts = sans(ft);
   // l'ombre dynamique du joueur sur le même sol, 0,6 m à côté de la tache (à l'écran, la part gardée dépend de la teinte du sol)
@@ -154,7 +156,8 @@ ok(BM.n > 400 && BM.dents < 0.6 && BM.dents90 < 1.5 && BM.ondulation < 0.04, `om
 ok(!!l2 && l2.largeur > 0.12 && l2.largeur < 0.36 && l7.largeur > l2.largeur + 0.04 && l7.creux < l2.creux - 0.03, `ombre fine au pied, plus large et plus claire loin du fût : ${l2 ? `${l2.largeur.toFixed(2)} m (< 0,36) puis ${l7.largeur.toFixed(2)} m, creux ${l2.creux.toFixed(2)} puis ${l7.creux.toFixed(2)}` : 'pas de crochet'}`);
 const C = await couleurs(P), pc = div(C.cuite), pd = div(C.dyn), pt = div(C.tache), lc = divLin(C.cuite), ld = divLin(C.dyn), ecart = Math.max(...lc.map((c, i) => Math.abs(ld[i] / c - 1)));
 console.log(`  part de lumière gardée à l'ombre (r / v / b), à l'écran : cuite ${f(pc)}, dynamique ${f(pd)}, tache de potelet ${f(pt)}${C.crochet ? '' : ' (sans crochet : contre le sol voisin)'} ; en linéaire : cuite ${f(lc)}, dynamique ${f(ld)}`);
-ok(ecart < 0.05, `ombre dynamique et ombre cuite de la même couleur (lumière linéaire) : écart maximal par canal ${(ecart * 100).toFixed(1)} % < 5`);
+// 3 % : mesuré 0,5 % ; sur la page d'avant T81, 0,202 contre 0,672 dans le bleu
+ok(ecart < 0.03, `ombre dynamique et ombre cuite de la même couleur (lumière linéaire) : écart maximal par canal ${(ecart * 100).toFixed(1)} % < 3`);
 ok(pc[2] / pc[0] > 1.02 && pc[2] / pc[0] < 1.4 && pd[2] / pd[0] > 1.02 && pd[2] / pd[0] < 1.4 && pc[1] > 0.34 && pc[1] < 0.58, `gris froid à l'écran, ni bleu ni noir : bleu / rouge ${(pc[2] / pc[0]).toFixed(2)} (cuite) et ${(pd[2] / pd[0]).toFixed(2)} (dynamique) entre 1,02 et 1,4 ; vert gardé ${pc[1].toFixed(2)} entre 0,34 et 0,58`);
 const pv = div(C.voisin), et = Math.max(...pt.map((c, i) => Math.abs(c / pv[i] - 1)));
 ok(et < 0.12, `tache d'ombre d'un potelet de la couleur de l'ombre du joueur posée à côté d'elle (à l'écran) : ${f(pt)} contre ${f(pv)}, écart maximal par canal ${(et * 100).toFixed(1)} % < 12`);

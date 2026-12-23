@@ -68,9 +68,12 @@ export function sols(d: Decor): void {
 	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
 	// Peinture des chaussées plus nette de près (revue de D-2) : la couverture de peinture, lue dans la luminance sur pavés et
 	// asphalte (la peinture n'est jamais posée ailleurs), est raidie autour de 0,5 en proportion du grossissement de la texture.
-	float pl = smoothstep( 0.3, 0.62, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * ( wm.r + wm.b );
+	// T81 : pas sur les grandes dalles de la demi-place est. Leur gris clair tombe au milieu de la rampe : le raidissement y
+	// changeait des marbrures de 3 % en grandes taches sombres à bord franc (le « camouflage » vu du ballon).
+	float pw = ( wm.r + wm.b ) * ( 1.0 - grand );
+	float pl = smoothstep( 0.3, 0.62, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * pw;
 	float pk = clamp( 0.22 / max( fwidth( pl ), 1e-4 ), 1.0, 5.0 );
-	diffuseColor.rgb += ( clamp( ( pl - 0.5 ) * pk + 0.5, 0.0, 1.0 ) - pl ) * ( wm.r + wm.b ) * vec3( 0.36, 0.35, 0.33 );
+	diffuseColor.rgb += ( clamp( ( pl - 0.5 ) * pk + 0.5, 0.0, 1.0 ) - pl ) * pw * vec3( 0.36, 0.35, 0.33 );
 	diffuseColor.rgb *= dt * 2.0;`)
       // L'ombre unique (T81). L'ombre cuite (canal V de la carte) et l'ombre dynamique ne retirent plus chacune sa lumière :
       // le sol est éclairé comme en plein soleil, puis ce qu'il reste de soleil (le plus petit des deux : une ombre dans une
