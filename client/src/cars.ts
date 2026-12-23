@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { CAISSE_MARGE, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, SH } from './soleil';
 import { buildF1 } from './cars-f1';
-import { buildMoto, buildPilote } from './cars-moto';
+import { buildBequille, buildMoto, buildPilote } from './cars-moto';
 import { detailsHD, feuxProches, wheelHD } from './cars-hd';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
@@ -743,6 +743,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // la moto partage ces matériaux de course
   moto.paint.material = f1.paint.material; moto.trim.material = f1.trim.material; moto.mid.material = moto.far.material = farF1;
   const corps = buildPilote(), pilote = mk(corps.geo, trimMat, 1, true); pilote.name = 'moto-pilote';
+  const bequille = mk(buildBequille(), trimMat, 1); bequille.name = 'moto-bequille';   // dessinée quand le pilote ne l'est pas : jamais un appel de plus
   const white = new THREE.Color(1, 1, 1);
   for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
   // taches au sol : par voiture, un contact doux sous la caisse (T45) et, sans ombre dynamique, la tache d'ombre portée (T36) ; un seul draw call
@@ -755,7 +756,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3));
   const halos = new THREE.Points(hg, new THREE.PointsMaterial({ map: tex, size: 0.9, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
-  const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -1.01, ty: 1.05, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
+  const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -1.08, ty: 1.115, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
 
   const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, monte: false, cab: 0 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
@@ -772,7 +773,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       if (i >= stillFrom) { const far = d > STILL_FAR + (c.hid ? 0 : HYST); c.hid = far; if (far) { c.hd = false; continue; } }   // hystérésis : pas de clignotement à la limite
       order.push({ i, d }); }
     for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = mm.trimHD.count = mm.wheelHD.count = 0; }
-    shadow.count = 0; pilote.count = 0;
+    shadow.count = 0; pilote.count = 0; bequille.count = 0;
     // les voitures déjà proches passent en premier (dans l'ordre des distances) : une nouvelle venue ne les déloge pas
     order.sort((a, b) => (st[b.i].lod === 2 && b.d < NEAR_DIST + HYST ? 1 : 0) - (st[a.i].lod === 2 && a.d < NEAR_DIST + HYST ? 1 : 0) || a.d - b.d);
     // T47 : les deux voitures détaillées. Une voiture déjà détaillée garde sa place tant qu'une autre n'est pas plus près de HD_HYST.
@@ -825,6 +826,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
         }
       } else { const im = c.lod === 1 ? mm.mid : mm.far, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
       if (sp.wz === 0 && c.monte) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
+      else if (sp.wz === 0) { bequille.setMatrixAt(0, m4); bequille.count = 1; bequille.instanceMatrix.needsUpdate = true; }
       if (boucle) continue;   // en l'air : pas de tache au sol
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
       // T36 : une voiture sans ombre dynamique (hors du niveau proche, qui seul la projette ; hors de sa portée ; ombre coupée par

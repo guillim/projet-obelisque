@@ -6,102 +6,178 @@ import * as THREE from 'three';
 import { Buf, CAR_MODELS, PAINT, TAIL, type ModelGeo, type Out, type Spec, type V3 } from './cars';
 import { barre, ring4, ring8, skin, tour } from './cars-hd';
 
-const NOIR = 0x101115, CARBONE = 0x17181b, METAL = 0x8b9098, ALU = 0xb9bdc4, BLANC = 0xf2f3f1, BLEU = 0x0b3fd0, CYAN = 0x18b4e8, SOMBRE = 0x0a0a0c, OR = 0xc99a3c, ROUGE = 0xd8232a, TITANE = 0x7d6f66;
+const NOIR = 0x101115, CARBONE = 0x17181b, METAL = 0x8b9098, ALU = 0x5d6168, BLANC = 0xf2f3f1, BLEU = 0x0b3fd0, CYAN = 0x18b4e8, SOMBRE = 0x0a0a0c, OR = 0xc99a3c, ROUGE = 0xd8232a, TITANE = 0x7d6f66;
 const Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1];
-type Sect = [number, number, number, number, number];          // x, hauteur du centre, demi-largeur, demi-hauteur, coin
-const anneaux = (l: Sect[]) => l.map(([x, y, a, b, c]) => ring8([x, y, 0], Z, Y, a, b, c));
 const AV = 0.72, AR = -0.73, R = 0.31;
+const cyl = (b: Buf, l: [V3, number][], col: number | ((i: number) => number), seg = 10, bouts = true) => {   // tube courbe : [centre, rayon]
+  const P = l.map(q => new THREE.Vector3(...q[0])), t = P.map((_, i) => P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize());
+  skin(b, P.map((o, i) => { const u = new THREE.Vector3(0, 0, 1).addScaledVector(t[i], -t[i].z); if (u.lengthSq() < 0.01) u.set(0, 1, 0).addScaledVector(t[i], -t[i].y); u.normalize(); const v = t[i].clone().cross(u);
+    return Array.from({ length: seg }, (_, k): V3 => { const a = k / seg * Math.PI * 2, c = Math.cos(a) * l[i][1], s = Math.sin(a) * l[i][1]; return [o.x + u.x * c + v.x * s, o.y + u.y * c + v.y * s, o.z + u.z * c + v.z * s]; }); }), typeof col === 'number' ? col : i => col(i), { cap0: bouts, cap1: bouts });
+};
+const deux = (l: [V3, number][]): [V3, number][] => l.map(([p, r]) => [[p[0], p[1], -p[2]], r]);
 
-// Carénage : sections en superellipse [x, bas, haut, demi-largeur, hauteur du plus large, carrure], de l'avant vers l'arrière
-type Gal = [number, number, number, number, number, number];
-const FLANCS: Gal[] = [[1.0, 0.795, 0.835, 0.035, 0.815, 2], [0.955, 0.75, 0.875, 0.095, 0.815, 2.2], [0.87, 0.71, 0.92, 0.15, 0.81, 2.4], [0.76, 0.675, 0.96, 0.19, 0.8, 2.6], [0.64, 0.655, 0.98, 0.215, 0.79, 2.8], [0.52, 0.56, 0.975, 0.23, 0.77, 3],
-  [0.41, 0.36, 0.95, 0.235, 0.72, 3], [0.3, 0.23, 0.92, 0.23, 0.63, 3], [0.14, 0.185, 0.86, 0.215, 0.55, 3], [-0.04, 0.18, 0.76, 0.19, 0.48, 3], [-0.2, 0.19, 0.62, 0.15, 0.4, 2.8], [-0.32, 0.22, 0.46, 0.09, 0.34, 2.4]];
-const DOSSERET: Gal[] = [[-0.34, 0.75, 0.83, 0.13, 0.79, 2.6], [-0.48, 0.79, 0.9, 0.15, 0.84, 2.6], [-0.62, 0.85, 0.99, 0.14, 0.91, 2.5], [-0.78, 0.92, 1.05, 0.11, 0.98, 2.3], [-0.92, 0.985, 1.07, 0.07, 1.025, 2.2], [-1.0, 1.03, 1.065, 0.03, 1.048, 2]];
-const RESERVOIR: Gal[] = [[0.5, 0.84, 0.95, 0.11, 0.9, 2.4], [0.38, 0.84, 1.01, 0.15, 0.92, 2.6], [0.22, 0.83, 1.03, 0.165, 0.92, 2.6], [0.06, 0.8, 1.0, 0.155, 0.9, 2.5], [-0.1, 0.76, 0.92, 0.12, 0.85, 2.4], [-0.2, 0.74, 0.84, 0.09, 0.8, 2.2]];
-const lire = (G: Gal[], x: number): Gal => { let i = 0; while (i < G.length - 2 && x < G[i + 1][0]) i++; const a = G[i], b = G[i + 1], k = Math.max(0, Math.min(1, (a[0] - x) / (a[0] - b[0]))); return a.map((v, q) => v + (b[q] - v) * k) as Gal; };
-const peau = (G: Gal[], N: number): V3[][] => G.map(([x, yb, yt, w, yw, p]) => Array.from({ length: N }, (_, k): V3 => { const t = (k + 0.5) / N * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), f = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 2 / p); return [x, yw + f(s) * (s > 0 ? yt - yw : yw - yb), f(c) * w]; }));
-/** Demi-largeur du volume à (x, y) ; hauteur du dessus à (x, z) : pour y poser la livrée. */
-const large = (G: Gal[], x: number, y: number) => { const [, yb, yt, w, yw, p] = lire(G, x), t = Math.min(1, Math.abs((y - yw) / (y > yw ? yt - yw : yw - yb))); return w * Math.pow(1 - Math.pow(t, p), 1 / p); };
-const dessus = (G: Gal[], x: number, z: number) => { const [, , yt, w, yw, p] = lire(G, x); return yw + (yt - yw) * Math.pow(1 - Math.pow(Math.min(1, Math.abs(z) / w), p), 1 / p); };
-
-type Pose2 = (u: number, v: number) => V3;                    // point du dessin plat → point posé sur la peau
-/** Quadrilatère du dessin, découpé finement pour épouser la peau. */
-function decal(b: Buf, P: Pose2, n: V3, q: [number, number][], col: number, nu = 4, nv = 2): void {
-  const [A, B, C, D] = q, g = (s: number, t: number) => { const f = (k: 0 | 1) => (A[k] * (1 - s) + B[k] * s) * (1 - t) + (D[k] * (1 - s) + C[k] * s) * t; return P(f(0), f(1)); };
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) b.quad(g(i / nu, j / nv), g((i + 1) / nu, j / nv), g((i + 1) / nu, (j + 1) / nv), g(i / nu, (j + 1) / nv), n, n, n, n, col, false);
-}
-// Le numéro, en traits épais penchés : hauteur 1, chaque chiffre large de 0,62
-const DEUX: [number, number][] = [[0.02, 0.8], [0.12, 0.93], [0.46, 0.93], [0.57, 0.8], [0.57, 0.6], [0.05, 0.2], [0.05, 0.08], [0.6, 0.08]], ZERO: [number, number][] = [[0.14, 0.08], [0.46, 0.08], [0.57, 0.22], [0.57, 0.78], [0.46, 0.92], [0.14, 0.92], [0.03, 0.78], [0.03, 0.22], [0.14, 0.08], [0.2, 0.08]];
-function numero(b: Buf, P: Pose2, n: V3, h: number, col: number, gras = 0.17, fin = 1): void {
-  for (const [ch, du] of [[DEUX, -0.72], [ZERO, 0.08]] as const) for (let i = 0; i < ch.length - 1; i++) {
-    const [x0, y0] = ch[i], [x1, y1] = ch[i + 1], l = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / l, dy = (y1 - y0) / l, e = gras / 2, o = e * 0.55;
-    const pt = (x: number, y: number): [number, number] => [(x + du + (y - 0.5) * 0.18) * h, (y - 0.5) * h];
-    decal(b, P, n, [pt(x0 - dx * o + dy * e, y0 - dy * o - dx * e), pt(x1 + dx * o + dy * e, y1 + dy * o - dx * e), pt(x1 + dx * o - dy * e, y1 + dy * o + dx * e), pt(x0 - dx * o - dy * e, y0 - dy * o + dx * e)], col, fin * 2, 1);
+/** Panneau de carrosserie : surface lisse tendue sur une grille de points [le long][en travers], bords francs. `axe` : la rangée 0 est dans
+ *  le plan de symétrie, la surface s'y raccorde à son reflet. Dessiné côté +z et reflété. */
+class Nappe {
+  private sg = 1; private c: V3[][]; private g: V3[][];       // g : la grille entourée d'une rangée prolongée (ou reflétée)
+  constructor(c: V3[][], vers: V3, private axe = true) {
+    this.c = c; this.g = Array.from({ length: c.length + 2 }, (_, i) => Array.from({ length: c[0].length + 2 }, (_, j): V3 => [this.pt(i - 1, j - 1, 0), this.pt(i - 1, j - 1, 1), this.pt(i - 1, j - 1, 2)]));
+    const n = this.n(0.5, 0.5); if (n[0] * vers[0] + n[1] * vers[1] + n[2] * vers[2] < 0) this.sg = -1; }
+  private pt(i: number, j: number, k: number): number {
+    const c = this.c, I = c.length - 1, J = c[0].length - 1;
+    if (i < 0) return 2 * this.pt(0, j, k) - this.pt(1, j, k); if (i > I) return 2 * this.pt(I, j, k) - this.pt(I - 1, j, k);
+    if (j < 0) return this.axe ? c[i][1][k] * (k === 2 ? -1 : 1) : 2 * c[i][0][k] - c[i][1][k]; if (j > J) return 2 * c[i][J][k] - c[i][J - 1][k];
+    return c[i][j][k];
+  }
+  p(u: number, v: number, s = 1): V3 {
+    const I = this.c.length - 1, J = this.c[0].length - 1, i = Math.min(I - 1, Math.max(0, Math.floor(u * I))), j = Math.min(J - 1, Math.max(0, Math.floor(v * J))), a = u * I - i, b = v * J - j;
+    const G = this.g, w = (t: number) => [((2 - t) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((4 - 3 * t) * t + 1) * t / 2, (t - 1) * t * t / 2], A = w(a), B = w(b), o: V3 = [0, 0, 0];
+    for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) { const f = A[x] * B[y], q = G[i + x][j + y]; o[0] += f * q[0]; o[1] += f * q[1]; o[2] += f * q[2]; }
+    o[2] *= s; return o;
+  }
+  n(u: number, v: number, s = 1): V3 {
+    const e = 0.01, U = Math.max(e, Math.min(1 - e, u)), W = Math.max(this.axe ? 0 : e, Math.min(1 - e, v)), a = this.p(U - e, W), b = this.p(U + e, W), c = this.p(U, Math.max(0, W - e)), d = this.p(U, W + e);
+    const x = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], y = [d[0] - c[0], d[1] - c[1], d[2] - c[2]], r: V3 = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = (Math.hypot(...r) || 1) * this.sg;
+    if (this.axe && v < 1e-6) r[2] = 0; return [r[0] / l, r[1] / l, r[2] / l * s];
+  }
+  /** Point décollé de la peau de `e` mètres. */
+  sur(u: number, v: number, e: number, s = 1): V3 { const p = this.p(u, v, s), n = this.n(u, v, s); return [p[0] + n[0] * e, p[1] + n[1] * e, p[2] + n[2] * e]; }
+  /** (u, v) du point de la peau vu en (x, a) : a = hauteur de côté (axe 1), largeur vu de dessus (axe 2). */
+  uv(x: number, a: number, k: 1 | 2): [number, number] {
+    let u = 0.5, v = 0.5; const h = 0.01;
+    for (let q = 0; q < 14; q++) { const p = this.p(u, v), pu = this.p(u + h, v), pv = this.p(u, v + h), A = (pu[0] - p[0]) / h, B = (pv[0] - p[0]) / h, C = (pu[k] - p[k]) / h, D = (pv[k] - p[k]) / h, d = A * D - B * C; if (Math.abs(d) < 1e-6) break;
+      const ex = x - p[0], ey = a - p[k]; u = Math.max(0, Math.min(1, u + (D * ex - B * ey) / d)); v = Math.max(k === 2 ? -1 : 0, Math.min(1, v + (A * ey - C * ex) / d)); }
+    return [u, v];
+  }
+  trace(b: Buf, col: number, nu: number, nv: number, [u0, u1, v0, v1] = [0, 1, 0, 1], e = 0): void {
+    const g = (i: number, j: number): [V3, V3] => { const u = u0 + (u1 - u0) * i / nu, v = v0 + (v1 - v0) * j / nv; return [e ? this.sur(u, v, e) : this.p(u, v), this.n(u, v)]; };
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = g(i, j), B = g(i + 1, j), C = g(i + 1, j + 1), D = g(i, j + 1); b.quad(A[0], B[0], C[0], D[0], A[1], B[1], C[1], D[1], col, true); }
   }
 }
+type Pose = (x: number, y: number) => [V3, V3];               // point du dessin plat → point et normale sur la peau
+/** Quadrilatère du dessin, découpé finement pour épouser la peau. */
+function decal(b: Buf, P: Pose, [A, B, C, D]: [number, number][], col: number, nu = 4, nv = 2, miroir = false): void {
+  const g = (s: number, t: number) => { const f = (k: 0 | 1) => (A[k] * (1 - s) + B[k] * s) * (1 - t) + (D[k] * (1 - s) + C[k] * s) * t; return P(f(0), f(1)); };
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = g(i / nu, j / nv), c = g((i + 1) / nu, j / nv), d = g((i + 1) / nu, (j + 1) / nv), e = g(i / nu, (j + 1) / nv); b.quad(a[0], c[0], d[0], e[0], a[1], c[1], d[1], e[1], col, miroir); }
+}
+// Le numéro : traits à coins arrondis, penchés ; hauteur 1. Chaque chiffre est une ligne que l'on épaissit en onglet.
+const rond = (cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, n: number) => Array.from({ length: n + 1 }, (_, k): [number, number] => { const a = (a0 + (a1 - a0) * k / n) * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+const DEUX: [number, number][] = [...rond(0.3, 0.69, 0.23, 0.21, 172, -28, 7), [0.06, 0.1], [0.57, 0.1]];
+const ZERO: [number, number][] = [...rond(0.3, 0.69, 0.22, 0.21, 0, 180, 6), ...rond(0.3, 0.31, 0.22, 0.21, 180, 360, 6)];
+function numero(b: Buf, P: Pose, h: number, col: number, gras = 0.19): void {
+  for (const [ch, du, ferme] of [[DEUX, -0.66, false], [ZERO, 0.06, true]] as const) {
+    const n = ch.length, dir = (i: number): [number, number] => { const a = ch[(i + n) % n], c = ch[(i + 1 + n) % n], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[0] - a[0]) / l, (c[1] - a[1]) / l]; };
+    const bord = (i: number, s: number): [number, number] => { const d0 = !ferme && i === 0 ? dir(0) : dir(i - 1), d1 = !ferme && i === n - 1 ? dir(n - 2) : dir(i), mx = -(d0[1] + d1[1]), my = d0[0] + d1[0], l = Math.hypot(mx, my) || 1, k = Math.min(1.9, 1 / Math.max(0.3, (mx * -d1[1] + my * d1[0]) / l)) * gras / 2 * s, y = ch[i][1] + my / l * k; return [(ch[i][0] + mx / l * k + du + (y - 0.5) * 0.2) * h, (y - 0.5) * h]; };
+    for (let i = 0; i < (ferme ? n : n - 1); i++) { const j = (i + 1) % n; decal(b, P, [bord(i, 1), bord(j, 1), bord(j, -1), bord(i, -1)], col, 1, 1); }
+  }
+}
+
+// Panneaux : le long (de l'avant vers l'arrière) × en travers (de l'axe ou du haut vers le bord)
+const CAPOT = new Nappe([[[1.0, 0.845, 0], [0.992, 0.843, 0.042], [0.965, 0.828, 0.082]], [[0.94, 0.888, 0], [0.92, 0.878, 0.07], [0.88, 0.832, 0.138]], [[0.84, 0.93, 0], [0.82, 0.912, 0.095], [0.78, 0.828, 0.186]], [[0.72, 0.955, 0], [0.7, 0.93, 0.125], [0.65, 0.82, 0.222]], [[0.58, 0.955, 0], [0.55, 0.925, 0.15], [0.5, 0.808, 0.244]], [[0.44, 0.94, 0], [0.42, 0.905, 0.165], [0.36, 0.796, 0.25]]], [0, 1, 0]);
+const FLANC = new Nappe([[[0.965, 0.828, 0.082], [0.96, 0.808, 0.086], [0.948, 0.785, 0.074]], [[0.88, 0.832, 0.138], [0.875, 0.792, 0.142], [0.865, 0.748, 0.12]], [[0.78, 0.828, 0.186], [0.77, 0.775, 0.189], [0.755, 0.712, 0.158]], [[0.65, 0.82, 0.222], [0.64, 0.75, 0.227], [0.62, 0.675, 0.198]], [[0.5, 0.808, 0.244], [0.49, 0.73, 0.251], [0.47, 0.642, 0.228]], [[0.32, 0.795, 0.25], [0.31, 0.71, 0.259], [0.29, 0.615, 0.243]], [[0.13, 0.775, 0.242], [0.13, 0.69, 0.252], [0.11, 0.597, 0.24]], [[-0.05, 0.725, 0.222], [-0.045, 0.66, 0.23], [-0.05, 0.59, 0.222]], [[-0.21, 0.645, 0.198], [-0.2, 0.62, 0.202], [-0.19, 0.592, 0.2]]], [0, 0, 1], false);
+const SABOT = new Nappe([[[0.5, 0.625, 0.208], [0.485, 0.52, 0.222], [0.425, 0.385, 0.205], [0.345, 0.255, 0.145], [0.29, 0.19, 0]], [[0.33, 0.6, 0.234], [0.315, 0.5, 0.242], [0.27, 0.36, 0.222], [0.215, 0.225, 0.155], [0.185, 0.158, 0]], [[0.1, 0.578, 0.23], [0.085, 0.47, 0.232], [0.055, 0.345, 0.208], [0.03, 0.215, 0.146], [0.02, 0.15, 0]], [[-0.1, 0.572, 0.21], [-0.125, 0.455, 0.206], [-0.165, 0.335, 0.182], [-0.215, 0.22, 0.128], [-0.23, 0.165, 0]], [[-0.2, 0.572, 0.192], [-0.25, 0.45, 0.184], [-0.33, 0.325, 0.158], [-0.43, 0.24, 0.105], [-0.47, 0.2, 0]]], [0, 0, 1], false);
+const GORGE = new Nappe([[[0.985, 0.783, 0], [0.948, 0.785, 0.074]], [[0.89, 0.738, 0], [0.865, 0.748, 0.12]], [[0.77, 0.7, 0], [0.755, 0.712, 0.158]], [[0.63, 0.665, 0], [0.62, 0.675, 0.198]], [[0.47, 0.635, 0], [0.47, 0.642, 0.228]]], [0, -1, 0]);
+const RESERVOIR = new Nappe([[[0.46, 0.925, 0], [0.45, 0.905, 0.1], [0.43, 0.83, 0.165]], [[0.34, 1.0, 0], [0.33, 0.965, 0.135], [0.32, 0.82, 0.205]], [[0.17, 1.03, 0], [0.17, 0.985, 0.14], [0.16, 0.79, 0.205]], [[0.0, 0.995, 0], [0.0, 0.945, 0.115], [-0.01, 0.775, 0.165]], [[-0.13, 0.91, 0], [-0.13, 0.875, 0.09], [-0.14, 0.765, 0.125]], [[-0.23, 0.83, 0], [-0.23, 0.815, 0.075], [-0.23, 0.76, 0.105]]], [0, 1, 0]);
+const DOSSERET = new Nappe([[[-0.49, 0.865, 0], [-0.48, 0.86, 0.08], [-0.42, 0.818, 0.14], [-0.4, 0.79, 0.115]], [[-0.56, 0.955, 0], [-0.56, 0.94, 0.075], [-0.54, 0.875, 0.142], [-0.53, 0.835, 0.11]], [[-0.68, 1.03, 0], [-0.69, 1.012, 0.066], [-0.69, 0.948, 0.12], [-0.68, 0.905, 0.092]], [[-0.84, 1.082, 0], [-0.85, 1.066, 0.05], [-0.86, 1.02, 0.088], [-0.84, 0.985, 0.066]], [[-0.98, 1.115, 0], [-0.985, 1.106, 0.034], [-0.99, 1.082, 0.058], [-0.97, 1.058, 0.044]], [[-1.07, 1.128, 0], [-1.07, 1.124, 0.018], [-1.068, 1.112, 0.03], [-1.05, 1.1, 0.024]]], [0, 1, 0]);
+const BULLE = new Nappe([[[0.845, 0.93, 0], [0.825, 0.915, 0.085], [0.77, 0.862, 0.158]], [[0.75, 1.01, 0], [0.73, 0.982, 0.104], [0.67, 0.878, 0.186]], [[0.63, 1.078, 0], [0.61, 1.04, 0.118], [0.56, 0.888, 0.2]], [[0.5, 1.115, 0], [0.485, 1.075, 0.122], [0.45, 0.898, 0.203]]], [0, 1, 0]);
 
 function caisse(o: Out, lv: number): void {
-  const T = o.trim, P = o.paint, N = lv > 1 ? 24 : lv ? 14 : 10;
-  T.mat(0.3, 0.3, 0); P.mat(0.2, 0.3, 0);
-  // carénage : bleu en haut, ventre noir ; dosseret bleu, dessous noir ; réservoir bleu
-  const bas = (_i: number, j: number) => Math.sin((j + 1) / N * Math.PI * 2) < -0.5, F = peau(FLANCS, N), D = peau(DOSSERET, N);
-  skin(P, F, (i, j) => (j >= 0 && bas(i, j) ? -1 : PAINT), { cap0: true }); skin(T, F, (i, j) => (j < 0 || bas(i, j) ? NOIR : -1), { cap1: true });
-  skin(P, D, (i, j) => (j >= 0 && bas(i, j) ? -1 : PAINT), { cap1: true }); skin(T, D, (i, j) => (j < 0 || bas(i, j) ? NOIR : -1), { cap0: true });
-  skin(P, peau(RESERVOIR, N), PAINT, { cap0: true, cap1: true });
-  // selle, mousse du dosseret
-  skin(T, [ring4([-0.14, 0.8, 0], Z, Y, 0.09, 0.02), ring4([-0.34, 0.835, 0], Z, Y, 0.135, 0.018), ring4([-0.47, 0.905, 0], Z, Y, 0.13, 0.014), ring4([-0.52, 0.95, 0], Z, Y, 0.1, 0.01)], SOMBRE, { cap0: true, cap1: true });
-  // radiateur, moteur, cadre et bras oscillant en aluminium, deux échappements courts
-  skin(T, [ring4([0.43, 0.5, 0], Z, Y, 0.17, 0.12), ring4([0.4, 0.5, 0], Z, Y, 0.17, 0.12)], 0x25272c, { cap0: true, cap1: true });
-  skin(T, [ring4([0.1, 0.42, 0], Z, Y, 0.13, 0.18), ring4([-0.34, 0.44, 0], Z, Y, 0.115, 0.14)], CARBONE, { cap0: true, cap1: true });
-  barre(T, [0.42, 0.82, 0.14], [-0.26, 0.6, 0.16], 0.018, 0.055, ALU, Y, true); barre(T, [-0.24, 0.63, 0.155], [-0.3, 0.34, 0.14], 0.03, 0.02, ALU, [1, 0, 0], true);
-  barre(T, [-0.26, 0.42, 0.125], [-0.5, 0.41, 0.135], 0.018, 0.05, ALU, Y, true); barre(T, [-0.5, 0.41, 0.135], [AR - 0.03, R, 0.135], 0.016, 0.032, ALU, Y, true);
-  barre(T, [-0.12, 0.72, 0.08], [-0.7, 0.93, 0.06], 0.014, 0.022, CARBONE, Y, true);
-  const pot = (a: V3, b: V3, ra: number, rb: number) => { const seg = lv > 1 ? 12 : 6, d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), g = new THREE.CylinderGeometry(rb, ra, l, seg, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).divideScalar(l))).translate(...a); T.geo(g, TITANE); const e = new THREE.CircleGeometry(rb * 0.86, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...d).divideScalar(l))).translate(b[0], b[1], b[2]); T.geo(e, SOMBRE); };
-  T.mat(0.35, 0.7, 0); pot([-0.02, 0.24, -0.1], [-0.36, 0.3, -0.18], 0.032, 0.04); pot([-0.36, 0.3, -0.18], [-0.6, 0.37, -0.205], 0.05, 0.056); pot([-0.5, 0.84, 0], [-0.93, 0.955, 0], 0.036, 0.042);
-  T.mat(0.3, 0.3, 0);
-  // fourche dorée, garde-boue bleu, étriers
-  barre(T, [0.5, 0.84, 0.105], [0.645, 0.5, 0.112], 0.026, 0.026, OR, Y, true); barre(T, [0.645, 0.5, 0.112], [AV, R, 0.115], 0.019, 0.022, ALU, Y, true);
-  skin(P, [[-0.95, 0.055], [-0.5, 0.082], [0, 0.088], [0.5, 0.062]].map(([a, w]) => { const r = R + 0.022, n: V3 = [Math.sin(a), Math.cos(a), 0]; return ring4([AV + n[0] * r, R + n[1] * r, 0], Z, n, w, 0.008); }), PAINT, { cap0: true, cap1: true });
-  // appendices : deux paires d'ailerons sur le nez, un dessous de carénage
-  for (const [x, y, z, w, c] of [[0.83, 0.855, 0.12, 0.13, 0.055], [0.77, 0.74, 0.16, 0.11, 0.05]] as const) for (const s of [1, -1]) {
-    barre(T, [x, y, s * z], [x - 0.05, y - 0.035, s * (z + w)], c, 0.007, CARBONE, Y); barre(T, [x - 0.115, y - 0.025, s * (z + w)], [x + 0.015, y - 0.03, s * (z + w)], 0.004, 0.02, NOIR, Y);
-  }
-  // feu arrière
-  skin(o.lamps, [ring4([-0.985, 1.045, 0], Z, Y, 0.035, 0.012), ring4([-1.008, 1.048, 0], Z, Y, 0.028, 0.009)], TAIL, { cap1: true });
-  // livrée : vague noire et filet cyan sur les flancs, numéro blanc ; reprise sur le réservoir et le dosseret
-  const f = lv > 1 ? 1 : 0.5, nu = (k: number) => Math.max(1, Math.round(k * f));
+  const T = o.trim, P = o.paint, q = (n: number) => Math.max(1, Math.round(n * (lv > 1 ? 1 : lv ? 0.34 : 0.2))), seg = lv > 1 ? 14 : lv ? 6 : 4;
+  const cote = (F: Nappe, x: number, y: number, s: number, e: number, pente = 0): Pose => (a, b) => { const [u, v] = F.uv(x + s * a, y + b + pente * s * a, 1); return [F.sur(u, v, e, s), F.n(u, v, s)]; };
+  const nu: (F: Nappe, e: number) => Pose = (F, e) => (u, v) => [F.sur(u, v, e), F.n(u, v)];
+  // carrosserie : panneaux laqués, sabot et gorge noirs ; prise d'air dans le nez, fente d'air chaud entre flanc et sabot
+  T.mat(0.22, 0.3, 0); P.mat(0.2, 0.3, 0);
+  CAPOT.trace(P, PAINT, q(16), q(7)); FLANC.trace(P, PAINT, q(22), q(5)); RESERVOIR.trace(P, PAINT, q(14), q(8)); DOSSERET.trace(P, PAINT, q(14), q(9), [0, 1, 0, 0.67]);
+  SABOT.trace(T, NOIR, q(14), q(12)); GORGE.trace(T, CARBONE, q(8), 1); DOSSERET.trace(T, NOIR, q(10), q(3), [0, 1, 0.67, 1]);
+  T.mat(0.7, 0, 0);
+  skin(T, [ring4([0.95, 0.812, 0], Z, Y, 0.078, 0.03), ring4([0.9, 0.81, 0], Z, Y, 0.075, 0.028)], SOMBRE, { cap0: true });   // fond de la prise d'air
+  skin(T, [ring4([0.5, 0.74, 0], Z, Y, 0.215, 0.1), ring4([0.2, 0.66, 0], Z, Y, 0.215, 0.1), ring4([-0.17, 0.62, 0], Z, Y, 0.17, 0.05)], SOMBRE, { cap0: true, cap1: true });   // noir derrière la fente
+  skin(T, [ring4([-0.4, 0.8, 0], Z, Y, 0.1, 0.012), ring4([-0.98, 1.078, 0], Z, Y, 0.035, 0.012)], CARBONE, { cap0: true, cap1: true });
+  skin(T, [ring4([0.455, 0.63, 0], Z, [1, 0, 0], 0.2, 0.016), ring4([0.4, 0.44, 0], Z, [1, 0, 0], 0.19, 0.016), ring4([0.31, 0.26, 0], Z, [1, 0, 0], 0.12, 0.016), ring4([0.25, 0.185, 0], Z, [1, 0, 0], 0.05, 0.016)], 0x1c1e22, { cap0: true, cap1: true });   // radiateur
+  if (lv) for (let k = 0; k < 8; k++) { const y = 0.44 + k * 0.024, x = 0.418 + (y - 0.44) * 0.29; barre(T, [x, y, -0.17], [x, y, 0.17], 0.003, 0.004, 0x3b3f46, Y); }
+  // selle en mousse, moteur, cadre et bras oscillant en aluminium sombre
+  skin(T, [ring8([-0.16, 0.795, 0], Z, Y, 0.085, 0.022, 0.012), ring8([-0.33, 0.8, 0], Z, Y, 0.125, 0.022, 0.012), ring8([-0.46, 0.838, 0], Z, Y, 0.125, 0.02, 0.012), ring8([-0.55, 0.925, 0], Z, Y, 0.085, 0.018, 0.012)], SOMBRE, { cap0: true, cap1: true });
+  skin(T, [ring8([0.08, 0.42, 0], Z, Y, 0.15, 0.2, 0.05), ring8([-0.2, 0.44, 0], Z, Y, 0.15, 0.17, 0.05), ring8([-0.36, 0.42, 0], Z, Y, 0.11, 0.11, 0.04)], CARBONE, { cap0: true, cap1: true });
+  // boîte à air sous le réservoir, boucle arrière en carbone qui porte la selle
+  skin(T, [ring8([0.3, 0.78, 0], Z, Y, 0.16, 0.06, 0.03), ring8([-0.05, 0.72, 0], Z, Y, 0.14, 0.08, 0.03), ring8([-0.25, 0.7, 0], Z, Y, 0.1, 0.09, 0.03), ring8([-0.45, 0.8, 0], Z, Y, 0.085, 0.045, 0.02), ring8([-0.66, 0.91, 0], Z, Y, 0.06, 0.03, 0.015)], 0x1b1d21, { cap0: true, cap1: true });
+  T.mat(0.35, 0.75, 0);
   for (const s of [1, -1]) {
-    const n: V3 = [0, 0, s], sur = (G: Gal[], e: number): Pose2 => (x, y) => [x, y, s * (large(G, x, y) + e)];
-    decal(T, sur(FLANCS, 0.0035), n, [[-0.24, 0.5], [0.4, 0.68], [0.4, 0.58], [-0.24, 0.32]], NOIR, nu(8), nu(3)); decal(T, sur(FLANCS, 0.0035), n, [[0.4, 0.68], [0.86, 0.79], [0.86, 0.765], [0.4, 0.6]], NOIR, nu(7), nu(2));
-    decal(T, sur(FLANCS, 0.0045), n, [[-0.2, 0.545], [0.4, 0.71], [0.4, 0.685], [-0.2, 0.505]], CYAN, nu(8), 1); decal(T, sur(FLANCS, 0.0045), n, [[0.4, 0.71], [0.9, 0.815], [0.9, 0.805], [0.4, 0.685]], CYAN, nu(7), 1);
-    decal(T, sur(DOSSERET, 0.003), n, [[-0.4, 0.785], [-0.95, 1.015], [-0.95, 1.03], [-0.4, 0.808]], CYAN, nu(6), 1);
-    if (!lv) continue;
-    const num = (G: Gal[], x: number, y: number, e: number): Pose2 => (u, v) => sur(G, e)(x + s * u, y + v);
-    numero(T, num(FLANCS, 0.27, 0.8, 0.005), n, 0.17, BLANC, 0.2, lv > 1 ? 2 : 1);
-    numero(T, num(DOSSERET, -0.6, 0.928, 0.006), n, 0.09, BLANC, 0.2);
+    cyl(T, [[[-0.24, 0.56, s * 0.12], 0.011], [[-0.62, 0.86, s * 0.075], 0.01]], ALU, lv > 1 ? 8 : 4);
+    skin(T, ([[0.44, 0.83, 0.12, 0.045], [0.2, 0.73, 0.17, 0.055], [-0.04, 0.66, 0.175, 0.06], [-0.2, 0.56, 0.162, 0.065], [-0.27, 0.42, 0.15, 0.06], [-0.27, 0.32, 0.14, 0.035]] as const).map(([x, y, z, h], i) => ring8([x, y, s * z], Z, i > 2 ? [0.75, 0.66, 0] : Y, 0.018, h, 0.012)), ALU, { cap0: true, cap1: true });
+    skin(T, ([[-0.25, 0.42, 0.105, 0.05], [-0.38, 0.45, 0.125, 0.056], [-0.52, 0.42, 0.135, 0.045], [-0.66, 0.345, 0.135, 0.034], [AR - 0.05, R, 0.135, 0.03]] as const).map(([x, y, z, h]) => ring8([x, y, s * z], Z, Y, 0.017, h, 0.012)), ALU, { cap0: true, cap1: true });
   }
+  cyl(T, [[[AR, R, -0.155], 0.022], [[AR, R, 0.155], 0.022]], METAL, seg);
+  // échappements : un bas à droite, un sous le dosseret ; titane bleui près du moteur
+  T.mat(0.28, 0.85, 0); const chauffe = [0x5a4a78, 0x7a5a50, TITANE, 0x9a8a7a, 0x9a8a7a];
+  cyl(T, [[[0.0, 0.24, 0.1], 0.03], [[-0.18, 0.25, 0.17], 0.034], [[-0.34, 0.285, 0.198], 0.044], [[-0.46, 0.325, 0.208], 0.052], [[-0.58, 0.368, 0.214], 0.05]], i => chauffe[i], seg, false);
+  cyl(T, [[[-0.42, 0.76, 0.03], 0.03], [[-0.6, 0.845, 0.02], 0.036], [[-0.78, 0.935, 0.01], 0.042], [[-0.95, 1.012, 0], 0.04]], i => chauffe[i + 1], seg, false);
+  T.mat(0.8, 0, 0); cyl(T, [[[-0.5, 0.339, 0.21], 0.044], [[-0.565, 0.363, 0.2135], 0.044]], SOMBRE, seg); cyl(T, [[[-0.85, 0.968, 0.005], 0.034], [[-0.935, 1.005, 0], 0.034]], SOMBRE, seg);
+  // fourche : tubes dorés, plongeurs, pied et étrier à fixation radiale
+  for (const m of [(l: [V3, number][]) => l, deux]) {
+    T.mat(0.25, 0.7, 0); cyl(T, m([[[0.475, 0.9, 0.103], 0.025], [[0.5, 0.84, 0.104], 0.027], [[0.615, 0.555, 0.108], 0.027], [[0.618, 0.545, 0.108], 0.02]]), OR, seg);
+    T.mat(0.15, 0.95, 0); cyl(T, m([[[0.615, 0.55, 0.108], 0.018], [[0.69, 0.375, 0.11], 0.018]]), 0xd8dade, seg);
+    T.mat(0.4, 0.6, 0); cyl(T, m([[[0.685, 0.39, 0.11], 0.024], [[0.712, 0.31, 0.112], 0.028], [[0.72, 0.285, 0.112], 0.02]]), CARBONE, seg);
+  }
+  P.mat(0.2, 0.3, 0);
+  const bavette = new Nappe([-1.15, -0.7, -0.2, 0.3, 0.72].map((a, i) => { const r = R + [0.03, 0.026, 0.024, 0.024, 0.026][i], w = [0.052, 0.08, 0.09, 0.086, 0.05][i], pt = (rr: number, z: number): V3 => [AV + Math.sin(a) * rr, R + Math.cos(a) * rr, z]; return [pt(r + 0.008, 0), pt(r, w * 0.6), pt(r - 0.032, w)]; }), [0, 1, 0]);
+  bavette.trace(P, PAINT, q(12), q(5)); bavette.trace(T, CARBONE, q(12), 1, [0, 1, 0.8, 1], 0.0015);
+  // ailerons : une lame qui sort du nez, descend et revient au flanc ; une seconde plus bas, de fines cloisons
+  T.mat(0.25, 0.2, 0);
+  const lame = (l: [number, number, number, number][], col: number) => { for (const s of [1, -1]) skin(T, l.map(([x, y, z, c]) => [[x, y + 0.004, s * z], [x - c * 0.35, y + 0.009, s * z], [x - c, y - 0.006, s * z], [x - c * 0.35, y - 0.002, s * z]] as V3[]), col, { cap0: true, cap1: true }); };
+  const arc = (l: [number, number, number, number][], n: number) => Array.from({ length: n + 1 }, (_, k): [number, number, number, number] => { const t = k / n * (l.length - 1), i = Math.min(l.length - 2, Math.floor(t)), a = t - i, g = (j: number, m: number) => l[Math.max(0, Math.min(l.length - 1, j))][m]; return [0, 1, 2, 3].map(m => { const [p0, p1, p2, p3] = [g(i - 1, m), g(i, m), g(i + 1, m), g(i + 2, m)]; return p1 + 0.5 * a * (p2 - p0 + a * (2 * p0 - 5 * p1 + 4 * p2 - p3 + a * (3 * (p1 - p2) + p3 - p0))); }) as [number, number, number, number]; });
+  lame(arc([[0.9, 0.85, 0.11, 0.17], [0.86, 0.846, 0.215, 0.155], [0.825, 0.81, 0.28, 0.14], [0.8, 0.75, 0.285, 0.13], [0.775, 0.708, 0.24, 0.13], [0.765, 0.695, 0.16, 0.14]], q(12)), BLEU);
+  lame(arc([[0.86, 0.785, 0.13, 0.13], [0.835, 0.78, 0.2, 0.12], [0.81, 0.775, 0.284, 0.11]], q(5)), CARBONE);
+  // feu arrière, dans la pointe du dosseret
+  skin(o.lamps, [ring4([-1.045, 1.1, 0], Z, Y, 0.034, 0.011), ring4([-1.074, 1.114, 0], Z, Y, 0.026, 0.009)], TAIL, { cap1: true });
+  // livrée : pan noir de l'arrière du flanc, filets cyan, éclairs bleus sur le sabot
+  T.mat(0.22, 0.3, 0);
+  const F1 = nu(FLANC, 0.0022), F2 = nu(FLANC, 0.0034), S1 = nu(SABOT, 0.0022), S2 = nu(SABOT, 0.0034), C1 = nu(CAPOT, 0.0022), C2 = nu(CAPOT, 0.0034);
+  decal(T, F1, [[0.12, 1], [0.62, 0.62], [0.72, 0.62], [0.5, 1]], NOIR, q(12), q(3), true); decal(T, F1, [[0.62, 0.62], [1, 0.1], [1, 0.4], [0.72, 0.62]], NOIR, q(8), q(3), true); decal(T, F1, [[0.72, 0.62], [1, 0.4], [1, 1], [0.5, 1]], NOIR, q(8), q(3), true);
+  decal(T, F2, [[0.06, 1], [0.62, 0.55], [0.62, 0.625], [0.13, 1]], CYAN, q(14), 1, true); decal(T, F2, [[0.62, 0.55], [1, 0.0], [1, 0.1], [0.62, 0.625]], CYAN, q(8), 1, true);
+  decal(T, S1, [[0, 0.02], [0.5, 0.02], [0.2, 0.52], [0, 0.38]], BLEU, q(8), q(6), true); decal(T, S2, [[0.5, 0.02], [0.55, 0.02], [0.24, 0.56], [0.2, 0.52]], CYAN, 1, q(8), true);
+  decal(T, S1, [[0.68, 0.02], [0.86, 0.02], [0.5, 0.62], [0.36, 0.62]], BLEU, q(3), q(8), true);
+  decal(T, C1, [[0.0, 0.55], [0.42, 0.6], [0.42, 0.78], [0.0, 0.72]], NOIR, q(8), 1, true); decal(T, C2, [[0.0, 0.72], [1, 0.84], [1, 0.9], [0.0, 0.84]], CYAN, q(16), 1, true);
+  RESERVOIR.trace(T, NOIR, q(12), q(2), [0, 1, 0, 0.24], 0.0022); RESERVOIR.trace(T, CYAN, q(12), 1, [0, 1, 0.24, 0.3], 0.0024); RESERVOIR.trace(T, NOIR, q(9), q(3), [0.42, 1, 0.72, 1], 0.0022);
+  decal(T, nu(DOSSERET, 0.0024), [[0.0, 0.6], [1, 0.5], [1, 0.66], [0.0, 0.66]], CYAN, q(12), 1, true); DOSSERET.trace(T, NOIR, q(12), q(2), [0.1, 1, 0, 0.2], 0.0022);
   if (lv === 0) return;
-  // numéro de face, sur le nez, lu de devant
-  numero(T, (u, v) => [0.85 - v * 1.25, dessus(FLANCS, 0.85 - v * 1.25, -u) + 0.009, -u], [0.45, 0.9, 0], 0.13, BLANC, 0.2);
-  // guidon-bracelets, leviers, repose-pieds, étriers, chaîne, béquille
-  barre(T, [0.49, 0.88, 0.1], [0.4, 0.855, 0.33], 0.013, 0.013, CARBONE, Y, true); barre(T, [0.42, 0.86, 0.23], [0.4, 0.855, 0.34], 0.02, 0.02, SOMBRE, Y, true); barre(T, [0.47, 0.87, 0.2], [0.49, 0.855, 0.35], 0.006, 0.01, METAL, Y, true);
-  barre(T, [-0.27, 0.37, 0.14], [-0.27, 0.37, 0.26], 0.013, 0.01, METAL, Y, true); barre(T, [AV - 0.1, 0.37, 0.092], [AV - 0.135, 0.27, 0.092], 0.022, 0.026, OR, Y, true);
-  barre(T, [-0.3, 0.47, -0.105], [AR, R + 0.085, -0.105], 0.005, 0.012, METAL); barre(T, [-0.3, 0.36, -0.105], [AR, R - 0.085, -0.105], 0.005, 0.012, METAL); barre(T, [-0.05, 0.2, -0.12], [-0.12, 0.02, -0.24], 0.011, 0.011, CARBONE);
-  // bulle fumée, arrondie
-  const B = 6, arc = (x: number, h: number, w: number, k: number): V3 => { const a = (k / B - 0.5) * Math.PI * 0.92; return [x - 0.08 * (1 - Math.cos(a)), dessus(FLANCS, x, Math.sin(a) * w * 0.98) * (1 - Math.cos(a)) + h * Math.cos(a), Math.sin(a) * w]; };
-  const G = [0, 1, 2, 3].map(q => Array.from({ length: B + 1 }, (_, k) => arc(0.8 - q * 0.1, [0.95, 1.03, 1.08, 1.1][q], [0.12, 0.15, 0.165, 0.17][q], k)));
-  const nn = (k: number): V3 => { const a = (k / B - 0.5) * Math.PI * 0.92; return [0.45, 0.8 * Math.cos(a), 0.8 * Math.sin(a)]; };
-  for (let q = 0; q < 3; q++) for (let k = 0; k < B; k++) o.glass.quad(G[q][k], G[q][k + 1], G[q + 1][k + 1], G[q + 1][k], nn(k), nn(k + 1), nn(k + 1), nn(k), 0x2c3a52, false, 0.5);
+  for (const s of [1, -1]) for (const [g, c, e] of [[0.32, SOMBRE, 0.0042], [0.19, BLANC, 0.0062]] as const) { numero(T, cote(FLANC, 0.33, 0.71, s, e, -0.03), 0.128, c, g); numero(T, cote(DOSSERET, -0.73, 0.988, s, e, -0.4), 0.068, c, g); }
+  const nez: (e: number) => Pose = e => (a, b) => { const [u, v] = CAPOT.uv(0.9 - b * 1.05, Math.abs(a), 2), s = a > 0 ? -1 : 1; return [CAPOT.sur(u, Math.abs(v), e, s), CAPOT.n(u, Math.abs(v), s)]; };
+  numero(T, nez(0.0042), 0.082, SOMBRE, 0.32); numero(T, nez(0.0062), 0.082, BLANC, 0.19);
+  // guidon-bracelets, leviers et leur protection, tableau de bord, repose-pieds, étriers, chaîne, amortisseur
+  for (const m of [(l: [V3, number][]) => l, deux]) {
+    T.mat(0.5, 0.3, 0); cyl(T, m([[[0.485, 0.885, 0.1], 0.012], [[0.41, 0.868, 0.24], 0.012], [[0.385, 0.86, 0.35], 0.012]]), CARBONE, 8); cyl(T, m([[[0.418, 0.87, 0.225], 0.018], [[0.388, 0.861, 0.345], 0.018]]), SOMBRE, 8);
+    cyl(T, m([[[0.46, 0.872, 0.2], 0.006], [[0.475, 0.86, 0.29], 0.005], [[0.44, 0.852, 0.365], 0.005], [[0.39, 0.858, 0.375], 0.006]]), METAL, 6); cyl(T, m([[[-0.25, 0.4, 0.15], 0.011], [[-0.26, 0.4, 0.255], 0.01]]), METAL, 8);
+  }
+  barre(T, [0.56, 0.955, 0], [0.52, 0.985, 0], 0.055, 0.004, 0x10243a, Z);
+  T.mat(0.3, 0.6, 0); for (const s of [1, -1]) skin(T, ([[0.665, 0.4], [0.625, 0.36], [0.6, 0.3], [0.605, 0.25]] as const).map(([x, y], i) => ring8([x, y, s * 0.095], Z, [0.9, -0.43 + i * 0.25, 0], 0.024, [0.016, 0.03, 0.03, 0.018][i], 0.008)), OR, { cap0: true, cap1: true });
+  skin(T, [ring8([-0.62, 0.23, -0.09], Z, Y, 0.018, 0.02, 0.006), ring8([-0.69, 0.18, -0.09], Z, Y, 0.018, 0.022, 0.006)], OR, { cap0: true, cap1: true });
+  barre(T, [-0.3, 0.465, -0.105], [AR, R + 0.085, -0.105], 0.005, 0.009, OR); barre(T, [-0.3, 0.375, -0.105], [AR, R - 0.085, -0.105], 0.005, 0.009, OR);
+  cyl(T, [[[-0.3, 0.72, 0], 0.022], [[-0.33, 0.6, 0], 0.024], [[-0.36, 0.48, 0], 0.018]], OR, 8);
+  // rivets quart de tour
+  if (lv > 1) { T.mat(0.3, 0.9, 0); for (const [F, u, v] of [[FLANC, 0.2, 0.18], [FLANC, 0.42, 0.12], [FLANC, 0.86, 0.3], [SABOT, 0.06, 0.08], [SABOT, 0.9, 0.12], [SABOT, 0.86, 0.6], [CAPOT, 0.9, 0.62], [DOSSERET, 0.12, 0.45]] as const) { const p = F.sur(u, v, 0.0035), n = F.n(u, v), g = new THREE.CircleGeometry(0.0075, 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n))).translate(...p); T.geo(g, METAL, true); } }
+  // bulle fumée et son jonc
+  const nb = 8; for (let i = 0; i < nb; i++) for (let j = 0; j < 6; j++) { const g = (a: number, b: number) => BULLE.p(a / nb, b / 6), n = (a: number, b: number) => BULLE.n(a / nb, b / 6); o.glass.quad(g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1), n(i, j), n(i + 1, j), n(i + 1, j + 1), n(i, j + 1), 0x1a2436, true, 0.62); }
+  T.mat(0.4, 0.2, 0); BULLE.trace(T, NOIR, 8, 1, [0, 1, 0.93, 1], 0.002); BULLE.trace(T, NOIR, 1, 6, [0.965, 1, 0, 1], 0.002);
 }
 
-/** Roue dans l'axe : pneu lisse et rond, jante à cinq branches doubles vue des deux côtés, deux disques de frein. */
+/** Béquille, dessinée seulement quand personne ne conduit (même matière que les garnitures). */
+export function buildBequille(): THREE.BufferGeometry { const b = new Buf(); b.mat(0.4, 0.6, 0); cyl(b, [[[-0.1, 0.26, -0.13], 0.013], [[-0.14, 0.03, -0.245], 0.011]], METAL, 8); cyl(b, [[[-0.17, 0.02, -0.25], 0.012], [[-0.1, 0.02, -0.25], 0.012]], SOMBRE, 8); return b.build(true); }
+
+/** Roue dans l'axe : pneu lisse et rond à liseré, jante fine à cinq branches en Y, disques ventilés sur leur étoile dorée. */
 function roue(seg = 22): Buf {
-  const b = new Buf(), h = 0.085, rim = R * 0.7;
-  b.mat(0.75, 0); tour(b, [[rim, -h * 0.75, 0x161617], [R - 0.05, -h, 0x19191b], [R - 0.012, -h * 0.55, 0x19191b], [R, 0, 0x19191b], [R - 0.012, h * 0.55, 0x19191b], [R - 0.05, h, 0x161617], [rim, h * 0.75, -1]], seg, (r, z) => [r - (rim + R) / 2, z]);
-  b.mat(0.3, 0.8); tour(b, [[rim, -h * 0.75, BLEU], [rim - 0.012, -h * 0.55, 0x23252a], [rim - 0.012, h * 0.55, BLEU], [rim, h * 0.75, -1]], seg, () => [-1, 0]);
-  for (let k = 0; k < 5; k++) for (const e of [-0.13, 0.13]) { const a = k / 5 * Math.PI * 2; barre(b, [0.04 * Math.cos(a), 0.04 * Math.sin(a), 0], [(rim - 0.006) * Math.cos(a + e), (rim - 0.006) * Math.sin(a + e), 0], 0.018, 0.009, 0x2a2d33, Z); }
-  tour(b, [[0, -0.07, 0x3a3d43], [0.045, -0.07, 0x3a3d43], [0.045, 0.07, 0x3a3d43], [0, 0.07, -1]], 10, (r, z) => [r, z * 2]);
-  for (const s of [-1, 1]) tour(b, [[0.095, s * 0.064, 0x55585e], [0.165, s * 0.064, -1]], seg, () => [0, s]);
+  const b = new Buf(), rim = R * 0.72, fin = seg > 16, pneu = 0x141416;
+  b.mat(0.62, 0); tour(b, [[rim, -0.062, pneu], [R - 0.055, -0.082, pneu], [R - 0.028, -0.077, pneu], [R - 0.009, -0.052, pneu], [R, -0.018, pneu], [R, 0.018, pneu], [R - 0.009, 0.052, pneu], [R - 0.028, 0.077, pneu], [R - 0.055, 0.082, pneu], [rim, 0.062, -1]], seg, (r, z) => [r - (rim + R) / 2, z]);
+  if (fin) for (const s of [-1, 1]) tour(b, [[R - 0.066, s * 0.0795, BLANC], [R - 0.059, s * 0.0825, -1]], seg, () => [0, s], (_k, i, c) => (i % (seg / 2) < seg * 0.32 ? c : pneu));
+  b.mat(0.22, 0.75); tour(b, [[rim + 0.004, -0.064, BLEU], [rim - 0.008, -0.062, BLEU], [rim - 0.016, -0.045, 0x1a1c20], [rim - 0.024, 0, 0x1a1c20], [rim - 0.016, 0.045, BLEU], [rim - 0.008, 0.062, BLEU], [rim + 0.004, 0.064, -1]], seg, () => [-1, 0]);
+  const br = (a0: number, r0: number, a1: number, r1: number, w0: number, w1: number) => { const p = (a: number, r: number): V3 => [r * Math.cos(a), r * Math.sin(a), 0], A = p(a0, r0), B = p(a1, r1), d = new THREE.Vector3(B[0] - A[0], B[1] - A[1], 0).normalize(), t: V3 = [-d.y, d.x, 0]; skin(b, fin ? [ring8(A, Z, t, 0.02, w0, 0.006), ring8(B, Z, t, 0.026, w1, 0.006)] : [ring4(A, Z, t, 0.02, w0), ring4(B, Z, t, 0.026, w1)], 0x24272d); };
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; br(a, 0.04, a, 0.125, 0.017, 0.014); for (const e of [-0.2, 0.2]) br(a, 0.118, a + e, rim - 0.018, 0.0095, 0.0085); }
+  tour(b, [[0.012, -0.07, 0x3a3d43], [0.03, -0.075, 0x3a3d43], [0.046, -0.05, 0x24272d], [0.046, 0.05, 0x24272d], [0.03, 0.075, 0x3a3d43], [0.012, 0.07, -1]], fin ? 14 : 8, (r, z) => [r, z * 2]);
+  for (const s of [-1, 1]) {
+    b.mat(0.32, 0.55); tour(b, [[0.112, s * 0.074, 0x74777d], [0.163, s * 0.074, 0x74777d], [0.163, s * 0.068, -1]], seg, () => [0.3, s], (_k, i, c) => (fin && i % 3 === 0 ? 0x66696f : c));
+    if (!fin) continue;
+    b.mat(0.3, 0.8); tour(b, [[0.1, s * 0.0745, OR], [0.112, s * 0.0745, -1]], seg, () => [0, s]);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3; barre(b, [0.04 * Math.cos(a), 0.04 * Math.sin(a), s * 0.07], [0.104 * Math.cos(a + 0.22), 0.104 * Math.sin(a + 0.22), s * 0.073], 0.0065, 0.0035, OR, Z); }
+  }
   return b;
 }
 
@@ -122,31 +198,54 @@ function dessinePilote(p: Attitude): THREE.BufferGeometry {
   const T = new Buf(); T.mat(0.45, 0, 0);
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), t3 = (v: THREE.Vector3): V3 => [v.x, v.y, v.z];
   // toujours le même nombre de faces dans le même ordre : les attitudes se mélangent sommet à sommet
-  const membre = (a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, col: number | ((i: number, j: number) => number), gonfle = 1.04) => {
-    const d = b.clone().sub(a).normalize(), u = V(0, 0, 1).cross(d).normalize(), v = u.clone().cross(d), rg = (k: number, r: number) => ring8(t3(a.clone().lerp(b, k)), t3(u), t3(v), r, r, r * 0.55);
-    skin(T, [rg(-0.05, ra * 0.55), rg(0.03, ra * 0.95), rg(0.3, (ra * 0.7 + rb * 0.3) * gonfle), rg(0.7, (ra * 0.3 + rb * 0.7) * gonfle), rg(0.97, rb), rg(1.04, rb * 0.55)], col, { cap0: true, cap1: true });
+  const N = 12, anneau = (o: THREE.Vector3, u: THREE.Vector3, v: THREE.Vector3, a: number, b: number, p = 2): V3[] => Array.from({ length: N }, (_, k) => { const t = (k + 0.5) / N * Math.PI * 2, f = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), 2 / p); return t3(o.clone().addScaledVector(u, f(Math.cos(t)) * a).addScaledVector(v, f(Math.sin(t)) * b)); });
+  type C = number | ((i: number, j: number) => number);
+  /** Membre galbé : [position le long, rayon], muscle poussé vers `dos` de `g`. */
+  const membre = (a: THREE.Vector3, b: THREE.Vector3, prof: [number, number][], col: C, g = 0) => {
+    const d = b.clone().sub(a).normalize(), u = V(0, 0, 1).cross(d).normalize(), v = u.clone().cross(d);
+    skin(T, prof.map(([k, r]) => anneau(a.clone().lerp(b, k).addScaledVector(u, g * Math.sin(Math.min(1, Math.max(0, k)) * Math.PI)), u, v, r, r * 0.94)), col, { cap0: true, cap1: true });
   };
+  const galet = (o: THREE.Vector3, n: THREE.Vector3, r: number, e: number, col: number) => T.geo(new THREE.SphereGeometry(1, 10, 6).scale(r, r, e).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize())).translate(o.x, o.y, o.z), col);
   // buste dans son repère : x vers les épaules, y vers le dos
   const M = new THREE.Matrix4().makeTranslation(p.hx, p.hy, p.hz).multiply(new THREE.Matrix4().makeRotationX(p.roulis * 0.8)).multiply(new THREE.Matrix4().makeRotationZ(p.buste)).multiply(new THREE.Matrix4().makeRotationY(-p.hz * 0.5));
-  const au = (x: number, y: number, z: number) => V(x, y, z).applyMatrix4(M), ann = (l: Sect[]) => anneaux(l).map(r => r.map(q => t3(au(...q)))), nd = t3(V(0, 1, 0).transformDirection(M));
-  skin(T, ann([[-0.13, -0.03, 0.09, 0.06, 0.04], [-0.07, 0, 0.165, 0.115, 0.07], [0.08, 0.01, 0.16, 0.12, 0.07], [0.24, 0.02, 0.165, 0.125, 0.07], [0.4, 0.03, 0.195, 0.125, 0.07], [0.5, 0.025, 0.185, 0.1, 0.06], [0.57, 0.02, 0.1, 0.065, 0.04]]), (i, j) => (j < 0 ? NOIR : i < 2 ? (j === 0 || j === 4 ? NOIR : BLEU) : j === 0 || j === 4 || j >= 5 ? NOIR : i === 5 ? CYAN : BLEU), { cap0: true, cap1: true });
+  const au = (x: number, y: number, z: number) => V(x, y, z).applyMatrix4(M), dir = (x: number, y: number, z: number) => V(x, y, z).transformDirection(M), uz = dir(0, 0, 1), uy = dir(0, 1, 0);
+  const corps = (l: [number, number, number, number, number][], col: C) => skin(T, l.map(([x, y, a, b, pp]) => anneau(au(x, y, 0), uz, uy, a, b, pp)), col, { cap0: true, cap1: true });
+  // j : 0 à 11 en partant du côté +z, par le dos (3) puis −z (6) et le ventre (9)
+  corps([[-0.17, -0.035, 0.07, 0.05, 2], [-0.13, -0.02, 0.135, 0.095, 2.3], [-0.05, 0, 0.165, 0.122, 2.4], [0.06, 0.01, 0.155, 0.115, 2.4], [0.18, 0.018, 0.16, 0.12, 2.4], [0.32, 0.026, 0.185, 0.13, 2.4], [0.43, 0.028, 0.198, 0.125, 2.4], [0.51, 0.024, 0.178, 0.1, 2.3], [0.57, 0.02, 0.115, 0.075, 2.1], [0.6, 0.02, 0.07, 0.055, 2]],
+    (i, j) => (j < 0 ? NOIR : j >= 6 && j <= 10 ? NOIR : i < 2 ? NOIR : j === 11 || j === 5 ? (i < 6 ? CYAN : BLEU) : i >= 7 ? NOIR : BLEU));
   // bosse aérodynamique, numéro dans le dos
-  skin(T, ann([[0.28, 0.135, 0.04, 0.012, 0.008], [0.38, 0.165, 0.075, 0.04, 0.025], [0.5, 0.17, 0.08, 0.05, 0.03], [0.56, 0.15, 0.06, 0.04, 0.025]]), NOIR, { cap0: true, cap1: true });
-  numero(T, (u, v) => t3(au(0.12 + v, 0.148, u)), nd, 0.16, BLANC, 0.22);
-  // tête : casque intégral bleu, calotte blanche, bande tricolore, écran sombre
-  const c = au(0.66, 0.1, 0), H = new THREE.Matrix4().makeTranslation(c.x + 0.02, c.y + 0.05, c.z).multiply(new THREE.Matrix4().makeRotationX(p.roulis * 0.35)).multiply(new THREE.Matrix4().makeRotationZ(p.tete - 0.1));
-  const E: V3 = [1.13, 1, 0.92], boule = (r: number, ps: number, pl: number, ts: number, tl: number, col: number, w = 18, h = 5) => T.geo(new THREE.SphereGeometry(r, w, h, ps, pl, ts, tl).scale(...E).applyMatrix4(H), col);
-  membre(au(0.5, 0.04, 0), V(c.x - 0.02, c.y - 0.02, c.z), 0.07, 0.07, NOIR); T.mat(0.12, 0.1, 0);
-  boule(0.145, 0, Math.PI * 2, 0, Math.PI, BLEU, 18, 12); boule(0.1466, Math.PI - 1.15, 2.3, 1.1, 0.62, 0x0d1016); boule(0.1464, Math.PI - 1.25, 2.5, 1.74, 0.42, NOIR);
-  for (const [l, col] of [[-0.21, BLANC], [0, BLANC], [0.14, ROUGE]] as const) T.geo(new THREE.SphereGeometry(0.1468, 12, 2, 0.15, Math.PI - 0.8, Math.PI / 2 + l - 0.07, 0.14).rotateX(-Math.PI / 2).scale(...E).applyMatrix4(H), col);
-  T.geo(new THREE.BoxGeometry(0.1, 0.02, 0.13).translate(-0.12, 0.09, 0).applyMatrix4(H), NOIR); T.mat(0.45, 0, 0);
-  // bras : mains sur les bracelets, coudes dehors ; jambes : bottes sur les repose-pieds
+  corps([[0.27, 0.13, 0.02, 0.01, 2], [0.33, 0.145, 0.055, 0.025, 2.2], [0.42, 0.155, 0.075, 0.045, 2.2], [0.52, 0.15, 0.072, 0.052, 2.2], [0.6, 0.135, 0.05, 0.04, 2]], NOIR);
+  const dos: (e: number) => Pose = e => (u, v) => [t3(au(0.12 + v, 0.135 + v * 0.06 + e - u * u * 0.9, u)), t3(uy)];
+  numero(T, dos(0.002), 0.17, SOMBRE, 0.34); numero(T, dos(0.005), 0.17, BLANC, 0.2);
+  // casque intégral : coque ovoïde, mentonnière en avant, écran iridium dans son cadre, aileron et prises d'air
+  const c = au(0.665, 0.085, 0), H = new THREE.Matrix4().makeTranslation(c.x + 0.02, c.y + 0.055, c.z).multiply(new THREE.Matrix4().makeRotationX(p.roulis * 0.35)).multiply(new THREE.Matrix4().makeRotationZ(p.tete - 0.1));
+  const forme = (la: number, lo: number, e: number): THREE.Vector3 => {   // la : du bas (−90) au haut (90) ; lo : 0 devant, ± vers les côtés
+    const a = la * Math.PI / 180, o = lo * Math.PI / 180, cx = Math.cos(a) * Math.cos(o), cy = Math.sin(a), cz = Math.cos(a) * Math.sin(o), av = Math.max(0, cx), ment = av * av * Math.max(0, Math.min(1, (0.15 - cy) * 1.6)) * Math.max(0, 1 + cy * 0.75);
+    const r = 1 + e; return V((cx * (cx > 0 ? 0.148 : 0.158) + ment * 0.05) * r, (cy * (cy > 0 ? 0.142 : 0.13) + Math.max(0, -cx) * 0.004) * r, cz * (0.122 - 0.012 * Math.max(0, -cy)) * r).applyMatrix4(H);
+  };
+  const coque = (la0: number, la1: number, lo0: number, lo1: number, n: number, m: number, e: number, col: C) => {
+    const nn = (la: number, lo: number): V3 => { const d = 2, L = Math.max(-86, Math.min(86, la)), a = forme(L, lo + d, e).sub(forme(L, lo - d, e)), q = forme(L + d, lo, e).sub(forme(L - d, lo, e)); return t3(q.cross(a).normalize()); };
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const A = [la0 + (la1 - la0) * i / n, la0 + (la1 - la0) * (i + 1) / n], B = [lo0 + (lo1 - lo0) * j / m, lo0 + (lo1 - lo0) * (j + 1) / m], K = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [A[x], B[y]]), Q = K.map(k => t3(forme(k[0], k[1], e))), W = K.map(k => nn(k[0], k[1])); T.quad(Q[0], Q[1], Q[2], Q[3], W[0], W[1], W[2], W[3], typeof col === 'number' ? col : col(i, j), false); }
+  };
+  membre(au(0.52, 0.04, 0), V(c.x - 0.005, c.y - 0.01, c.z), [[0, 0.075], [0.5, 0.07], [1, 0.07]], NOIR); T.mat(0.12, 0.1, 0);
+  coque(-88, 88, -180, 180, 12, 20, 0, (i, j) => (i < 2 ? NOIR : i > 8 ? BLEU : i === 3 && j > 5 && j < 14 ? BLANC : (j < 4 || j > 15) && i < 6 ? BLANC : BLEU));
+  coque(-15, 27, -78, 78, 4, 10, 0.012, SOMBRE); T.mat(0.05, 0.6, 0); coque(-11, 23, -70, 70, 4, 12, 0.024, (i) => (i > 2 ? 0x2b3140 : 0x0c0e13)); T.mat(0.12, 0.1, 0);
+  for (const [l, col] of [[-7, BLEU], [0, BLANC], [7, ROUGE]] as const) for (const [d, f] of [[30, 88], [-30, 88]] as const) { if (d > 0) coque(d, f, l * 1.6 - 5, l * 1.6 + 5, 5, 1, 0.01, col); else coque(-20, f, 180 - l * 1.6 - 5, 180 - l * 1.6 + 5, 6, 1, 0.01, col); }
+  coque(-42, -28, -26, 26, 1, 4, 0.012, NOIR);   // prise d'air de la mentonnière
+  for (const s of [1, -1]) coque(48, 62, s * 24 - 8, s * 24 + 8, 1, 1, 0.03, NOIR);
+  const pl = (x: number, y: number, z: number) => t3(V(x, y, z).applyMatrix4(H)); skin(T, [[[-0.085, 0.118, 0.085], [-0.21, 0.098, 0.062], [-0.21, 0.09, 0.062], [-0.09, 0.1, 0.09]], [[-0.075, 0.137, 0], [-0.235, 0.122, 0], [-0.235, 0.113, 0], [-0.08, 0.12, 0]], [[-0.085, 0.118, -0.085], [-0.21, 0.098, -0.062], [-0.21, 0.09, -0.062], [-0.09, 0.1, -0.09]]].map(r => r.map(q => pl(q[0], q[1], q[2]))), CARBONE, { cap0: true, cap1: true });
+  T.mat(0.45, 0, 0);
+  // bras : mains sur les bracelets, coudes dehors ; jambes : bottes sur les repose-pieds ; protections d'épaule, de coude et de genou
   for (const s of [1, -1]) {
-    const ep = au(0.47, 0.01, s * 0.2), main = V(0.4, 0.885, s * 0.29), coude = plier(ep, main, 0.3, 0.3, V(-0.2, -0.45 + (s * p.roulis > 0 ? -0.3 : 0), s));
-    membre(ep, coude, 0.072, 0.054, (i, j) => (j < 0 || i === 0 ? CYAN : j % 4 === 1 ? NOIR : BLEU)); membre(coude, main, 0.054, 0.042, (i) => (i > 3 ? NOIR : i === 2 ? BLANC : BLEU)); membre(main.clone().add(V(-0.03, 0.005, 0)), main.clone().add(V(0.06, -0.02, 0)), 0.045, 0.036, NOIR);
-    const ha = au(-0.03, -0.03, s * 0.095), pied = V(-0.3, 0.46, s * 0.215), genou = plier(ha, pied, 0.46, 0.44, V(1, 0.15, s * (s > 0 ? p.dz : p.gz)));
-    membre(ha, genou, 0.098, 0.066, (_i, j) => (j < 0 ? NOIR : j === 6 || j === 5 || j === 7 ? NOIR : BLEU), 1.06); membre(genou, pied, 0.068, 0.05, (i) => (i > 1 ? NOIR : BLEU));
-    membre(genou.clone().add(V(-0.02, -0.03, s * 0.03)), genou.clone().add(V(0.03, 0.02, s * 0.055)), 0.05, 0.042, CYAN); membre(pied, V(-0.11, 0.385, s * 0.225), 0.05, 0.036, (i) => (i > 2 ? BLANC : NOIR));
+    const ep = au(0.455, 0.015, s * 0.185), main = V(0.4, 0.885, s * 0.29), coude = plier(ep, main, 0.3, 0.3, V(-0.2, -0.45 + (s * p.roulis > 0 ? -0.3 : 0), s)), ext = coude.clone().sub(ep.clone().lerp(main, 0.5)).normalize();
+    membre(ep, coude, [[-0.16, 0.04], [-0.08, 0.075], [0.08, 0.086], [0.35, 0.074], [0.7, 0.06], [0.95, 0.056], [1.06, 0.035]], (i, j) => (j < 0 ? NOIR : i < 2 ? CYAN : j >= 8 && j <= 10 ? NOIR : BLEU), 0.004);
+    membre(coude, main, [[-0.07, 0.035], [0.02, 0.056], [0.25, 0.058], [0.6, 0.046], [0.72, 0.05], [0.8, 0.052], [1, 0.036]], (i) => (i > 3 ? NOIR : i === 2 ? BLANC : BLEU), 0.004);
+    membre(main.clone().add(V(-0.045, 0.012, 0)), main.clone().add(V(0.05, -0.022, 0)), [[-0.1, 0.02], [0.1, 0.042], [0.6, 0.044], [1, 0.03], [1.08, 0.015]], (i) => (i === 1 ? BLEU : NOIR)); galet(coude.clone().addScaledVector(ext, 0.046), ext, 0.034, 0.013, CYAN); galet(ep.clone().add(uz.clone().multiplyScalar(s * 0.05)).addScaledVector(uy, 0.042), uz.clone().multiplyScalar(s * 0.8).add(uy), 0.05, 0.016, BLEU);
+    const ha = au(-0.04, -0.03, s * 0.09), pied = V(-0.3, 0.465, s * 0.222), genou = plier(ha, pied, 0.46, 0.44, V(1, 0.15, s * (s > 0 ? p.dz : p.gz))), gx = V(0.35, -0.1, s).normalize();
+    membre(ha, genou, [[-0.14, 0.05], [-0.05, 0.095], [0.12, 0.108], [0.45, 0.094], [0.8, 0.07], [0.98, 0.066], [1.08, 0.04]], (i, j) => (j < 0 || i < 1 ? NOIR : i === 5 ? NOIR : s > 0 ? (j >= 4 && j <= 7 ? NOIR : j === 3 || j === 8 ? CYAN : BLEU) : j >= 10 || j <= 1 ? NOIR : j === 9 || j === 2 ? CYAN : BLEU), 0.008);
+    membre(genou, pied, [[-0.07, 0.04], [0.03, 0.066], [0.25, 0.07], [0.42, 0.062], [0.46, 0.066], [0.8, 0.048], [1, 0.046]], (i) => (i < 3 ? BLEU : i === 3 ? BLANC : NOIR), -0.008);
+    galet(genou.clone().addScaledVector(gx, 0.056), gx, 0.048, 0.018, CYAN); galet(pied.clone().add(V(-0.035, -0.01, 0)), V(-1, 0, 0), 0.044, 0.03, NOIR);
+    membre(pied.clone().add(V(-0.04, -0.012, 0)), V(-0.1, 0.39, s * 0.232), [[-0.12, 0.025], [0, 0.044], [0.35, 0.043], [0.7, 0.037], [0.95, 0.03], [1.05, 0.014]], (i) => (i > 2 ? BLANC : NOIR));
   }
   return T.build();
 }
