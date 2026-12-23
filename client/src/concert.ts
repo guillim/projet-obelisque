@@ -5,7 +5,7 @@
 // et par niveau (12 appels de dessin au plus), aux corps de la foule (T78 : ≈ 750, 300 et 110 triangles), posés par une ligne de texture partagée par image de boucle.
 // Scène originale : aucune marque, aucun logo, aucun nom d'artiste.
 import * as THREE from 'three';
-import { BAR, MIC, PORTIQUE, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
+import { BAR, ENCEINTE, lyreX, MIC, PORTIQUE, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
 import { groundAt } from '@shared/world';
 import { AMB_V } from '@shared/ambiance';
 import { META } from './humans-data';
@@ -64,8 +64,8 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
   // T92 : lentilles et bande de pied dans la classe de la toile (MAT.ecran), elles restent allumées la nuit
   const glows: [number, number, number][] = [], tints: [number, number, number][] = [];
   const COLS: [number, [number, number, number]][] = [[0xffc47a, [1, 0.72, 0.4]], [0xff5fb0, [1, 0.35, 0.7]], [0x7aa8ff, [0.45, 0.6, 1]]];
-  for (let k = 0; k < 6; k++) {
-    const x = x0 + 1.2 + k * (2 * S.hw - 2.4) / 5, z = top + H - 0.55, y = ty + 0.25, [col, t] = COLS[k % 3];
+  for (let k = 0; k < PORTIQUE.lyres; k++) {
+    const x = lyreX(k), z = top + H - PORTIQUE.lyreBas, y = ty + PORTIQUE.lyreAvance, [col, t] = COLS[k % 3];
     add(bx(x - 0.04, x + 0.04, y - 0.05, y + 0.05, z + 0.12, z + 0.3), BLACK, 0.4);
     add(tube(x, y - 0.12, z + 0.1, x, y + 0.2, z - 0.12, 0.13, 10), BLACK, 0.35);
     add(tube(x, y + 0.2, z - 0.12, x, y + 0.23, z - 0.14, 0.11, 10), col, MAT.ecran);
@@ -94,7 +94,7 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
   for (const [sx, sy, hw, hh] of SPEAKERS) {
     const g = groundAt(sx, sy);
     for (let k = 0; k < 2; k++) {
-      const z0 = g + k * 1.12, z1 = z0 + 1.1;
+      const z0 = g + k * ENCEINTE.pas, z1 = z0 + ENCEINTE.caisson;
       add(bx(sx - hw, sx + hw, sy - hh, sy + hh, z0, z1), BLACK, 0.25);
       add(bx(sx - hw + 0.04, sx + hw - 0.04, sy + hh, sy + hh + 0.01, z0 + 0.04, z1 - 0.04), GRILLE, 0.05);
       for (const [dz, r] of [[0.3, 0.17], [0.65, 0.17]] as const) add(new THREE.CylinderGeometry(r, r * 0.6, 0.04, 14).rotateX(Math.PI / 2).translate(sx, z0 + dz, -(sy + hh + 0.02)), 0x0e0e10, 0.3);

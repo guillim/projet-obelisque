@@ -68,7 +68,7 @@ export function nuit(d: Decor): void {
   etat = { scene: d.scene, renderer: d.renderer, sun: d.sun, hemi };
   d.maj.push(t => { horloge = t; });
   const prev = d.scene.onBeforeRender;
-  d.scene.onBeforeRender = (rd, sc, camera, ...rest) => { prev.call(d.scene, rd, sc, camera, ...rest); if (nuitActive && vue) { poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); } };
+  d.scene.onBeforeRender = (rd, sc, camera, a, b, c) => { prev.call(d.scene, rd, sc, camera, a, b, c); if (nuitActive && vue) { poserLasers(camera.position, horloge); vue.festival.maj(horloge, camera.position); } };
 }
 
 // --- Ciel de nuit : hémisphère du haut, 2048 × 512 comme celui du jour (ligne 0 au zénith, dernière ligne sur l'horizon) ---
@@ -148,23 +148,25 @@ function lasersMesh(): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat); m.name = 'nuit-lasers'; m.frustumCulled = false; m.renderOrder = 1; m.visible = false;
   return m;
 }
-const couleur = new THREE.Color();
+// B234 : rien n'est créé à chaque image (ni objet rendu par `rayon`, ni fermeture, ni petit tableau)
+const couleur = new THREE.Color(), RAYON = { dx: 0, dy: 0, dz: 0 };
 function poserLasers(cam: THREE.Vector3, t: number): void {
   const geo = vue!.lasers.geometry, pos = geo.attributes.position.array as Float32Array, col = geo.attributes.color.array as Float32Array;
-  LASERS.forEach((l, i) => {
-    const r = rayon(l, t), k = eclat(i, t);
+  for (let i = 0; i < LASERS.length; i++) {
+    const l = LASERS[i], r = rayon(l, t, RAYON), k = eclat(i, t);
     tmpD.set(r.dx, r.dz, -r.dy); tmpA.set(l.x, 0, -l.y); tmpB.copy(tmpD).multiplyScalar(LASER_L).add(tmpA);
     couleur.setHex(l.c);
-    RUBANS.forEach(([w0, w1, a], q) => {
-      const o = (i * RUBANS.length + q) * 4;
+    for (let q = 0; q < RUBANS.length; q++) {
+      const R = RUBANS[q], w0 = R[0], w1 = R[1], a = R[2], o = (i * RUBANS.length + q) * 4;
       for (let s = 0; s < 4; s++) {
         const bout = s >= 2, P = bout ? tmpB : tmpA, w = (bout ? w1 : w0) / 2 * (s % 2 ? 1 : -1);
         tmpS.subVectors(P, cam).cross(tmpD).normalize().multiplyScalar(w).add(P);
-        pos.set([tmpS.x, tmpS.y, tmpS.z], (o + s) * 3);
-        col.set([couleur.r, couleur.g, couleur.b, bout ? 0 : a * k], (o + s) * 4);
+        const ip = (o + s) * 3, ic = (o + s) * 4;
+        pos[ip] = tmpS.x; pos[ip + 1] = tmpS.y; pos[ip + 2] = tmpS.z;
+        col[ic] = couleur.r; col[ic + 1] = couleur.g; col[ic + 2] = couleur.b; col[ic + 3] = bout ? 0 : a * k;
       }
-    });
-  });
+    }
+  }
   geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
 }
 
