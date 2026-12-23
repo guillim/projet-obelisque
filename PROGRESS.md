@@ -3575,6 +3575,7 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 - Vérifié : `npm run check -- --fast` (540/540) ; sans la garde de `connect()`, un test de `serveur.test.ts` échoue. Sonde en rendu logiciel (852 × 393 et 568 × 320, page servie sous l'adresse GitHub Pages par une route Playwright, puis sur 127.0.0.1) : grisé, appui sans effet, 0 WebSocket, JOUER lance la partie ; en local, actif, l'appui ouvre le pseudo ; 0 erreur de page. Même taille de bouton dans les deux états (287 × 128 et 236 × 92).
 - Page : 2 902 303 → 2 903 051 octets (+748).
 - Non vérifié : iPhone réel, lisibilité au soleil, `accueil`, `emote`, `multi` (non lancés).
+
 ### T60 — sans la nuit (23 déc., branche `t60-sans-nuit`)
 
 Décision du propriétaire : « remove it since it's a side quest ». Le banc n'a plus que quatre vues (yeux, oblique, îlot, concert, environ 25 s après l'attente) ; bascule jour et nuit, construction de la nuit et attente retirées ; hors de la place de jour il refuse (« PAS DISPONIBLE ICI »). Attentes de finesse et de paquets inchangées.
