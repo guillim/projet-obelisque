@@ -48,7 +48,8 @@ async function telecharger(nom: string, basse: boolean, differe: boolean): Promi
   const a = (): void => { garde = window.setTimeout(() => fin.abort(), DELAI_MS); };
   if (differe) differes.add(a); else a();
   try {
-    const r = await fetch(adresse(nom), { signal: fin.signal, credentials: 'omit', ...(basse ? { priority: 'low' } : {}) } as RequestInit);
+    // credentials: 'same-origin' (pas 'omit') : sur l'artefact, tex/ répond HTTP 403 sans le cookie de la page
+    const r = await fetch(adresse(nom), { signal: fin.signal, credentials: 'same-origin', ...(basse ? { priority: 'low' } : {}) } as RequestInit);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.arrayBuffer();
   } finally { clearTimeout(garde); differes.delete(a); }

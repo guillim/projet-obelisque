@@ -240,9 +240,10 @@ async function auCache(url: string, buf: ArrayBuffer): Promise<void> {
   try { await (await caches.open(CACHE + HD_VERSION)).put(url, new Response(buf.slice(0), { headers: { 'Content-Type': 'image/ktx2' } })); } catch { /* quota, cadre isolé */ }
 }
 
+// credentials: 'same-origin' et non 'omit' : sur l'artefact, les fichiers tex/ répondent HTTP 403 sans le cookie de la page (iPhone, 23 déc.) ; 'omit' les privait de ce cookie
 /** Télécharge un fichier ; sur le premier, juge le débit en cours de route et abandonne s'il est trop faible. */
 async function telecharger(url: string, jugeDebit: boolean, signal: AbortSignal): Promise<ArrayBuffer> {
-  const r = await fetch(url, { signal, credentials: 'omit' });
+  const r = await fetch(url, { signal, credentials: 'same-origin' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   if (!r.body) return r.arrayBuffer();
   const lecteur = r.body.getReader(), morceaux: Uint8Array[] = []; let n = 0, t0 = 0;

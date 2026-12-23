@@ -20,6 +20,10 @@ const NOMS = ['pierre-c', 'pierre-n', 'calcaire-c'], V = 'v3', NF = NOMS.length,
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, ROOT).pathname, h = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
   const f = u === '/' || u === '/index.html' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(DIST, 'tex', path.basename(u)) : null;
+  // (une requête CORS d'un autre hôte, G3, porte un Origin et n'a pas le cookie : elle passe)
+  // T52 (23 déc.) : comme l'artefact, la page reçoit un cookie HttpOnly et tex/ refuse les requêtes qui n'en portent pas (HTTP 403 sur l'iPhone)
+  if (u === '/' || u === '/index.html') h['Set-Cookie'] = 'sid=1; HttpOnly; Path=/';
+  if (u.startsWith('/tex/') && !q.headers.origin && !String(q.headers.cookie || '').includes('sid=1')) { r.writeHead(403, h); r.end('refusé sans cookie'); return; }
   if (u.startsWith('/faux/')) { r.writeHead(200, { ...h, 'Content-Type': 'text/html' }); r.end('<!doctype html><title>page d\'erreur</title>'.padEnd(400, ' ')); return; }
   if (!f || !fs.existsSync(f)) { r.writeHead(404, h); r.end('absent'); return; }
   r.writeHead(200, { ...h, 'Content-Type': f.endsWith('.html') ? 'text/html' : f.endsWith('.txt') ? 'text/plain; charset=utf-8' : 'image/ktx2', 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r);

@@ -18,6 +18,9 @@ let retard = 0, bloque = false; const retenus = [];
 const lacher = () => { bloque = false; for (const f of retenus.splice(0)) f(); };
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, ROOT).pathname, h = { 'Cache-Control': 'no-store' };
+  // comme l'artefact (23 déc.) : la page reçoit un cookie HttpOnly, et tex/ répond 403 sans lui
+  if (u === '/' || u === '/index.html') h['Set-Cookie'] = 'sid=1; HttpOnly; Path=/';
+  if (u.startsWith('/tex/') && !String(q.headers.cookie || '').includes('sid=1')) { r.writeHead(403, h); r.end('refusé sans cookie'); return; }
   const f = u === '/' || u === '/index.html' ? path.join(DIST, 'index.html') : u.startsWith('/tex/') ? path.join(path.basename(u).startsWith(V + '-') ? PAQUET : path.join(DIST, 'tex'), path.basename(u)) : null;
   if (!f || !fs.existsSync(f)) { r.writeHead(404, h); r.end('absent'); return; }
   const envoi = () => { r.writeHead(200, { ...h, 'Content-Type': f.endsWith('.html') ? 'text/html' : 'text/plain; charset=utf-8', 'Content-Length': fs.statSync(f).size }); fs.createReadStream(f).pipe(r); };
