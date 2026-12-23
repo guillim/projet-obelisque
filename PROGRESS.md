@@ -3233,7 +3233,7 @@ Construit avant le feu vert du propriétaire (H6) et avant l'accord sur le budge
 Demande (audit du 23 déc., colonne C de l'essai, oui du propriétaire) : un seul verre sombre translucide, icônes blanches fines, couleur seulement à l'appui, chrono seulement en voiture, anneau du joystick à peine visible avant le toucher.
 
 - **Feuille de style (`client/index.html`).** `--verre` (rgba(20,16,26,.56)) et `--fil` (bord blanc à 26 %) servent aux boutons, au bouton d'émoticônes et aux pastilles (étoiles, chrono, vitesse, chat). Les pastilles perdent leur `backdrop-filter:blur(6px)` : c'était le seul flou d'arrière-plan de la page, sur un canevas WebGL qui bouge. Le bouton `.pedal` est transparent et garde sa taille et sa place : c'est la zone de toucher ; le disque visible est son `::before` centré, de diamètre `--d`. La couleur de l'action est `--c`, appliquée au `::before` par `.appui`, `.on` ou `#take.choke`, sans transition à l'aller, fondu de 0,3 s au retour (seule transition, sur `background-color`). `.cd` : icône et libellé à 38 %.
-- **Découverte en route :** `font:700 13px/1 inherit` de l'ancien `.pedal` était une déclaration invalide (`inherit` dans le raccourci) et donc ignorée ; les boutons prenaient la police par défaut des boutons du navigateur. Remplacée par des propriétés séparées (famille héritée, 700, 9,5 px).
+- **Découverte en route :** `font:700 13px/1 inherit` de l'ancien `.pedal` était une déclaration invalide (`inherit` dans le raccourci) et donc ignorée ; les boutons prenaient la police par défaut des boutons du navigateur. Remplacée par des propriétés séparées (famille héritée, 700 ; taille : voir la retouche).
 - **Icônes (`client/src/jeu/icones.ts`, nouvelle, sans DOM, couche la plus basse de `jeu/`).** 14 tracés sur une grille de 24 (poing, pied, plaquer, câlin, monter, sortir, ballon, klaxon, frein, batte, œil, porte, émoticône, anneau par défaut), dessinés à la main pour ce jeu, trait 1,7, bouts ronds. `trace(i)` : nom connu, sinon tracé SVG valide, sinon l'anneau. Les boutons de la page nomment la leur par `data-i`, posée au chargement par `jeu/actions.ts` ; un bouton créé par le registre donne `texte`, `icone`, `couleur` (au lieu de `html`). MONTER change d'icône avec son libellé (`UsageMonter.icone` : porte pour ENTRER et RETOUR À PARIS, œil pour REGARDER).
 - **Appui (`jeu/actions.ts`).** Un écouteur en capture sur la fenêtre pose `appui` au `pointerdown` sur un `.pedal` ou `#emote` et le retire au `pointerup` ou `pointercancel` du même doigt, quel que soit le câblage du bouton (le klaxon est câblé dans `monde.ts`).
 - **Chrono.** `body.foot #lap{display:none}`. Le tour ne tourne et ne se termine qu'en voiture (`pas.ts`), le record n'est écrit que là ; le message « Monte en voiture » disparaît de `hud.ts`. Limite : sorti de voiture dans les 2,5 s qui suivent un tour, on ne voit pas la fin de l'éclair doré.
@@ -3245,20 +3245,22 @@ Mesures de cette passe (Chromium SwiftShader, 844 × 390 à l'échelle 2, encoch
 |---|---|---|---|
 | POING | 78 | 78 | 62 |
 | PIED | 74 | 74 | 62 |
-| PLAQUER | 74 | 74 | 60 |
+| PLAQUER | 74 | 74 | 62 |
 | CÂLIN | 72 | 72 | 60 |
 | MONTER | 84 | 84 | 64 |
-| BALLON / BATTE | 66 / 70 | 66 / 70 | 58 |
+| BALLON / BATTE | 66 / 70 | 66 / 70 | 60 |
 | SORTIR | 64 | 64 | 54 |
 | klaxon | 52 | 52 | 46 |
 | frein à main | 86 | 86 | 64 |
 | émoticônes | 48 | 48 (carré) | 42 |
 
-- À 568 × 320, 667 × 375, 844 × 390 et 932 × 430, à pied (six boutons forcés) et en voiture : aucun bouton sous l'encoche, aucun chevauchement de zones de toucher, le centre et les quatre points à 30 % du bord de chaque bouton tombent sur lui ; chaque libellé d'une ligne tient dans son disque (coin le plus loin à 1,0 px au moins à l'intérieur : PLAQUER).
+- À 568 × 320, 667 × 375, 844 × 390 et 932 × 430, à pied (six boutons forcés) et en voiture : aucun bouton sous l'encoche, aucun chevauchement de zones de toucher, le centre et les quatre points à 30 % du bord de chaque bouton tombent sur lui ; chaque libellé d'une ligne tient dans son disque (mesures de la première passe remplacées par celles de la retouche ci-dessous).
 - Appui réel (toucher CDP tenu sur POING) : classe `appui` posée, fond du disque rgba(222, 98, 50, 0.94) ; 0,45 s après le relâcher : classe retirée, fond rgba(20, 16, 26, 0.56). Joystick visible pendant le toucher, caché après ; le repère ne revient pas.
-- Page : 2 821 756 → 2 825 312 octets (+3 556) ; aucun maillage, texture, matériau ou appel de dessin touché.
+- Page : 2 821 756 → 2 825 602 octets (+3 846, retouche comprise) ; aucun maillage, texture, matériau ou appel de dessin touché.
 - Non mesuré : coût par image (le changement retire un flou d'arrière-plan et ajoute des éléments DOM statiques ; pas de mesure `ab`), rendu sur iOS Safari, lisibilité au soleil sur le téléphone.
 
 Tests : `client/test/icones.test.ts` (vitest, 9 tests : jeu d'icônes et repli, icônes nommées existantes, pas d'émoji dans un bouton, chrono caché à pied, pas de `backdrop-filter`, zones de toucher pas plus petites qu'avant T93). `client/test/hud.mjs` adapté (4 contrôles T93 ajoutés, zone des textes longs passée en voiture) mais **non lancé** : aucun test de rendu sans l'accord du propriétaire. Tests de navigateur qui lisent ces éléments : `hud` (rectangles des boutons, pastilles ; aussi appelé par `chaud`), `passage` et `mosaique` (libellé de MONTER par `textContent`, inchangé : l'icône n'a pas de texte), `emote` (centre de `#emote`), `accueil` ; les autres cachent `.pedal`, `#hud`, `#joyhint` par ces mêmes noms, gardés.
 
 Planches (hors Git) : `planches/T93/avant-apres.jpg` (marche, passant, ballon, près d'une voiture, au volant, nuit), `planches/T93/etats-et-largeurs.jpg` (tous appuyés à pied et en voiture, recharge, ÉTRANGLER, appui réel avec joystick, libellés longs, 568 et 932 px).
+
+**Retouche demandée par l'orchestrateur (23 déc., même branche).** PIED : la botte en L se lisait comme une chaise ; remplacée par une chaussure de profil avec trois traits de vitesse. Klaxon : le haut-parleur se lisait comme un réglage de volume ; remplacé par une trompe à poire. Libellés : 10,5 px par défaut (POING, PIED, CÂLIN, MONTER, BALLON, BATTE), 10 px pour PLAQUER (disque passé de 60 à 62), 9,5 px pour SORTIR, 9 px pour FREIN À MAIN, ÉTRANGLER et RETOUR À PARIS (ces deux-là avec une icône de 20 px), plus rien sous 9 px ; écart icône-libellé à 0 ; disques de BALLON et BATTE de 58 à 60. Mesuré à 568 × 320 et 932 × 430 sur le texte lui-même (rectangles des lignes), distance du coin le plus éloigné au bord du disque, négative = à l'intérieur : MONTER −2,1 px, CÂLIN −5,3, POING −5,8, PLAQUER −1,2, PIED −9,0, BALLON −1,5, FREIN À MAIN −4,1, SORTIR −2,3, RETOUR À PARIS −1,7, ÉTRANGLER 0,0 (au bord). BATTE non mesuré (cinq lettres, même disque que BALLON). Aucun bouton sous l'encoche, aucun chevauchement, à ces deux largeurs. L'icône du klaxon (24 px dans un disque de 46) reste petite.

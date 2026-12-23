@@ -62,8 +62,8 @@ body.foot #lap{display:none}
 /* T93 : boutons discrets. Le bouton garde sa taille d'avant, c'est la zone de toucher (transparente) ; le disque de verre visible
    (--d) est plus petit, centré. Icône au trait (jeu/icones.ts, posée par jeu/actions.ts) et petit libellé blancs. La couleur de
    l'action (--c) ne paraît que sous le doigt (.appui, posé par jeu/actions.ts), pendant un état tenu (.on) ou une prise (.choke) ;
-   elle s'efface en 0,3 s au relâcher, rien ne se redessine en continu. Indisponible (.cd) : icône et libellé estompés. Libellé long (.long, .choke) : plus petit, pour tenir dans le disque. */
-.pedal{position:fixed;z-index:2;border:0;padding:0;border-radius:50%;background:none;color:#fff;font-family:inherit;font-weight:700;font-size:9.5px;line-height:1.1;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;-webkit-tap-highlight-color:transparent;--d:60px;--c:rgba(233,181,72,.94)}
+   elle s'efface en 0,3 s au relâcher, rien ne se redessine en continu. Indisponible (.cd) : icône et libellé estompés. Libellé de 10,5 px là où le mot tient dans son disque, jamais sous 9 px ; libellé long (.long, .choke) : 9 px et icône de 20 px. */
+.pedal{position:fixed;z-index:2;border:0;padding:0;border-radius:50%;background:none;color:#fff;font-family:inherit;font-weight:700;font-size:10.5px;line-height:1.1;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none;-webkit-tap-highlight-color:transparent;--d:60px;--c:rgba(233,181,72,.94)}
 .pedal::before,#emote::before{content:"";position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%;box-sizing:border-box;background:var(--verre);border:1px solid var(--fil);transition:background-color .3s}
 .pedal svg,#emote svg,#joyhint svg{position:relative;width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #joyhint svg{width:44px}
@@ -73,7 +73,7 @@ body.foot #lap{display:none}
 .pedal.cd::before{border-color:rgba(255,255,255,.12)}
 #lookzone{position:fixed;right:0;top:0;bottom:0;width:54%}
 #enter{right:calc(186px + var(--sr));bottom:calc(20px + var(--sb));width:84px;height:84px;display:none;--d:64px}
-#exit{right:calc(20px + var(--sr));bottom:calc(196px + var(--sb));width:64px;height:64px;font-size:8px;display:none;--d:54px}
+#exit{right:calc(20px + var(--sr));bottom:calc(196px + var(--sb));width:64px;height:64px;font-size:9.5px;display:none;--d:54px}
 body.car #exit.ok{display:flex}
 #horn{right:calc(24px + var(--sr));bottom:calc(102px + var(--sb));width:52px;height:52px;display:none;--d:46px}
 body.car #horn{display:flex}
@@ -84,16 +84,17 @@ body.foot.canhug #hug{display:flex}
 /* T29 (T22 de main) : boutons de rue dans l'ordre du corps, en colonne à droite : T53 : POING (haut) et PIED (bas) collés au bord droit ; PLAQUER (bas) et CÂLIN (haut) dans la colonne suivante ; MONTER et BALLON dans la troisième */
 #punch{right:calc(14px + var(--sr));bottom:calc(108px + var(--sb));width:78px;height:78px;display:none;--d:62px;--c:rgba(222,98,50,.94)}
 body.foot #punch{display:flex}
-#take{right:calc(104px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;display:none;--c:rgba(104,96,214,.94)}
+#take{right:calc(104px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;font-size:10px;display:none;--d:62px;--c:rgba(104,96,214,.94)}
 /* T28 : au sol, PLAQUER devient ÉTRANGLER ; la prise en cours garde sa couleur */
-#take.choke,.pedal.long{font-size:8px;letter-spacing:0}
+#take.choke,.pedal.long{font-size:9px;letter-spacing:0}
+#take.choke svg,.pedal.long svg{width:20px;height:20px}
 #take.choke::before{background:rgba(196,52,92,.92);border-color:#fff}
 body.foot.cantake #take{display:flex}
 /* Coup de pied (T20) : sous le coup de poing, au bord droit ; hors de la zone du joystick (46 % gauche) */
 #kick{right:calc(16px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;display:none;--d:62px;--c:rgba(36,150,124,.94)}
 body.foot #kick{display:flex}
 /* Ballon cœur (T25) : affiché près d'un ballon, troisième colonne, au-dessus de MONTER ; en vol, plus de geste (on tient la ficelle) */
-#balloon{right:calc(194px + var(--sr));bottom:calc(112px + var(--sb));width:66px;height:66px;display:none;--d:58px;--c:rgba(214,36,72,.94)}
+#balloon{right:calc(194px + var(--sr));bottom:calc(112px + var(--sb));width:66px;height:66px;display:none;--c:rgba(214,36,72,.94)}
 body.foot.canballoon #balloon{display:flex}
 body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,body.foot.fly #enter{display:none}
 #hitfx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 45%,rgba(255,236,214,.55) 100%);z-index:3;transition:opacity .25s ease-out}

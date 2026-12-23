@@ -10,7 +10,7 @@ let bouton: HTMLElement | null = null;
 action({
   boutons: [{ id: 'batte', evt: 'pointerdown', fait: frapper, cree: {
     texte: 'BATTE', icone: 'batte', couleur: 'rgba(168,104,44,.94)', aria: 'Frapper la voiture à la batte',
-    css: '#batte{right:calc(194px + var(--sr));bottom:calc(112px + var(--sb));width:70px;height:70px;display:none;--d:58px}body.foot.canbatte:not(.canballoon):not(.fly) #batte{display:flex}',
+    css: '#batte{right:calc(194px + var(--sr));bottom:calc(112px + var(--sb));width:70px;height:70px;display:none}body.foot.canbatte:not(.canballoon):not(.fly) #batte{display:flex}',
   } }],
   touches: ['KeyC'],
   fait: frapper,
