@@ -8,6 +8,15 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - The pack `tex/` travels with the page: see "Delivery" in `textures-hd.md`. **What to publish**: after `npx vite build`, `node deploy/publication.mjs` prints every file, from `client/dist/`: `index.html`, the photo pack `tex/v3-*`, the people pack manifest `tex/p1-manifeste.txt` and its 20 files `tex/p1-*`, the photo sky `tex/v1-ciel.jpg.txt`, and the licence `tex/LICENCE-Rocketbox-MIT.txt` (27 files); it fails if a file named by the code is missing. The same MIT text is also readable in the page ("Crédits" on the start screen).
 - **Piège des cookies (23 déc., iPhone) :** sur l'artefact, les fichiers `tex/` (photos, paquet des personnes, ciel photo) répondent HTTP 403 à une requête qui ne porte pas le cookie de la page. Les `fetch` doivent donc utiliser `credentials: 'same-origin'`, jamais `'omit'`. Nos serveurs locaux ne demandent aucun cookie : aucun contrôle ne pouvait le voir. `client/test/hd.mjs` et `proches.mjs` posent désormais un cookie HttpOnly et refusent `tex/` sans lui. Sur le téléphone, `COPIER LE RAPPORT` le montre (« ignore réseau : HTTP 403 »).
 
+**Publication automatique sur GitHub Pages (T101, propriétaire, 23 déc.).** Le dépôt devient une page qui se publie après chaque commit, avec les vérifications rapides en CI ; il ne veut pas protéger `main` et le blog n'est pas touché pour l'instant. `.github/workflows/publication.yml` : sur chaque PR et chaque push sur `main`, tsc, vitest et build (`check --fast --skip=docs`) ; depuis `main` seulement (push ou lancement à la main), `publication.mjs` garde la liste des fichiers et `client/dist` part sur GitHub Pages, à https://guillim.github.io/projet-obelisque/ (adresses relatives : le paquet `tex/` suit). Gratuit pour un dépôt public. Réglage à faire une fois par le propriétaire : Settings → Pages → Source « GitHub Actions » ; avant cela, le travail « publier » échoue. Conséquences acceptées :
+- tout push sur `main` qui passe les tests est public aussitôt, sans relecture imposée ;
+- aucun navigateur n'est ouvert : un défaut visuel ou de fluidité peut arriver en ligne ;
+- revenir en arrière : `git revert` du commit fautif puis push sur `main` ;
+- `docs.mjs` tourne à part (travail « documents ») et ne retient pas la publication : 3 des 16 derniers commits de `main` y échouaient au 23 déc., pour le plan ou la carte des fichiers seulement. Il a besoin de la branche `claude/great-faraday-lhth7x` sur le dépôt : sans elle ce travail échoue ;
+- solo seulement, aucun serveur multijoueur n'y est ;
+- la copie sur le blog reste telle quelle, avec sa procédure manuelle ci-dessus.
+
 ## Files
 
+- `.github/workflows/publication.yml` (T101: quick checks in CI, publication of `main` on GitHub Pages).
 - `deploy/setup.sh` (small Ubuntu droplet with Caddy, on hold), `deploy/publication.mjs` (the list of files to publish), `client/vite.config.ts` (single-file build; writes the commit from `git rev-parse --short HEAD` into the page for the iPhone report, `?` without Git), `client/build-cdn.mjs`.

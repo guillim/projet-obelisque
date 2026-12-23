@@ -1,0 +1,92 @@
+# T101 : vérifications rapides sur chaque pull request et chaque push sur main, puis publication du jeu (solo) sur GitHub Pages
+# depuis main, à https://guillim.github.io/projet-obelisque/. Réglage à faire une fois : Settings → Pages → Source « GitHub Actions ».
+# Aucun navigateur n'est ouvert : un défaut visuel peut arriver en ligne. Pour revenir en arrière : `git revert` puis push.
+# Détails : docs/domaines/livraison.md.
+name: Publication
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Une PR : le nouveau passage annule l'ancien. main : le passage en cours va au bout, seul le plus récent attend derrière lui.
+concurrency:
+  group: publication-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: Vérifications (tsc, vitest, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+      - name: Installer le serveur (un test le démarre)
+        run: npm ci
+        working-directory: server
+      - name: Installer le client
+        run: npm ci
+        working-directory: client
+      - name: Vérifier
+        run: npm run check -- --fast --skip=docs
+        working-directory: client
+      - name: Montrer les journaux en cas d'échec
+        if: failure()
+        run: |
+          shopt -s nullglob
+          for f in qa/.logs/*.log; do
+            echo "::group::$f"
+            tail -n 100 "$f"
+            echo "::endgroup::"
+          done
+      - name: Contrôler les fichiers à publier
+        if: github.ref == 'refs/heads/main'
+        run: node deploy/publication.mjs
+      - name: Préparer la page
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: client/dist
+
+  # À part : un plan ou une carte des fichiers en retard se voit ici en rouge, mais ne retient pas la publication.
+  documents:
+    name: Documents (n'empêche pas la publication)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # tout l'historique (le script remonte à l'ancêtre commun avec la branche d'intégration), sans les anciens fichiers
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node client/test/docs.mjs
+
+  publier:
+    name: Publier sur GitHub Pages
+    needs: tests
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4
