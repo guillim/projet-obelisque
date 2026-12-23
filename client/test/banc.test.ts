@@ -11,7 +11,7 @@ import { FONDU } from '../src/decor/feuillage';
 const instants = Array.from({ length: 101 }, (_, i) => i * DUREE / 100);
 
 describe('banc de mesure (T60)', () => {
-  it('dure environ 30 s et couvre les cinq vues, la nuit en dernier', () => {
+  it('dure environ 37 s et couvre les six vues, la nuit en dernier', () => {
     expect(VUES.length * (DUREE + POSE)).toBeGreaterThanOrEqual(28);
     expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(40);
     expect(VUES.map(v => v.nuit)).toEqual([false, false, false, false, false, true]);
