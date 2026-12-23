@@ -4,6 +4,9 @@ import { expect, test } from 'vitest';
 import * as THREE from 'three';
 import { banc } from './banc-pose';
 import { envoyerLignes } from '../src/personnages/envoi';
+import { inflateRaw } from '../src/blob';
+import manifeste from '../public/tex/p1-manifeste.txt?raw';
+import geo from '../public/tex/p1-h1-geo.txt?raw';
 
 test('envoyerLignes : une plage par ligne, les précédentes remplacées, version avancée', () => {
   const t = new THREE.DataTexture(new Float32Array(5 * 8), 2, 5, THREE.RGBAFormat, THREE.FloatType), v = t.version;
@@ -14,10 +17,12 @@ test('envoyerLignes : une plage par ligne, les précédentes remplacées, versio
 });
 
 test('rendu des personnes : autant de lignes envoyées que de personnes dessinées, quand des places changent', async () => {
-  const vues = new Set<THREE.DataTexture>(), proto = THREE.Texture.prototype, ajout = proto.addUpdateRange;
-  proto.addUpdateRange = function (this: THREE.DataTexture, s: number, c: number) { vues.add(this); ajout.call(this, s, c); };
+  const vues = new Set<THREE.DataTexture>(), proto = THREE.Texture.prototype, vider = proto.clearUpdateRanges;
+  proto.clearUpdateRanges = function (this: THREE.DataTexture) { vues.add(this); vider.call(this); };
   try {
     const { P } = await banc(12);
+    // après le banc : il pose le faux document dont ces modules ont besoin
+    const { cartesAttente, lireGeo } = await import('../src/personnages/proches');
     let t = 10;
     const image = (places: number[], loin = 0) => {
       // textures remises à vide : seules les demandes de cette image comptent
@@ -48,5 +53,14 @@ test('rendu des personnes : autant de lignes envoyées que de personnes dessiné
     expect(image([0, 3, 9], 80)).toBe(3);
     expect(image([])).toBe(0);
     expect(image([0, 3, 9])).toBe(3);
-  } finally { proto.addUpdateRange = ajout; }
+      // personnes du paquet (T74) : leurs maillages et leurs textures sont créés à part
+    const man = JSON.parse(manifeste);
+    const octets = inflateRaw(Uint8Array.from(atob(geo), c => c.charCodeAt(0)), man.modeles[0].fichiers.geo.taille);
+    const avant = new Set(vues);
+    P.modele(lireGeo(octets.buffer as ArrayBuffer), cartesAttente(), 0, 1, [0, 1, 2], [[null, 1]], true);
+    expect(image([0, 3, 9])).toBe(3);
+    expect(P.proches().poses).toBe(3);
+    expect([...vues].filter(x => !avant.has(x) && x.updateRanges.length > 0).length).toBeGreaterThan(0);
+    expect(image([0])).toBe(1);
+  } finally { proto.clearUpdateRanges = vider; }
 }, 30000);
