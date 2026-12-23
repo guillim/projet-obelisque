@@ -3059,3 +3059,16 @@ Seule la partie A (2e20569) est livrée. **B** (matière dalle par dalle, 624b1b
 - **Pas mesuré** : le coût des paquets chargés sur un vrai iPhone dans le jeu (la page d'essai des personnages les chargeait, avec 1 personne).
 - Après fusion de `origin/main` (gel de nuit mesuré sur trois pages neuves) : `nuit` 250 s sur `main`, 186 et 181 s sur la branche (charges 6 à 13), rapports 1,008 (`main`), 1,013 et 1,027 ; `passage` 14 s ; passe rapide 2 min 00, rouges connus seuls (B150, HUD).
 - **Corrections après la relecture**, chacune rouge sur un sabotage (build à part) : le tour de `chaud` attend 450 ms et 6 images (texture créée 300 ms après l'arrivée) ; « ombre coupée » exige que la carte d'ombre ne soit plus redessinée (l'écart de 2 appels passait) ; `passage` exige le titre visible (opacité, et non le texte) ; `nuit` : étoiles > 0,34 (0,41 logiciel, 0,47 puce, 0,25 sabotées), retour de jour < 0,04 (0,003 à 0,015 ; 0,078 saboté) ; gel : plus long pas de construction ≤ 0,65 × toute la construction (0,3 intact ; 1,0 avec `preparerNuit(45)`), plafond de 30 ms gardé ; temps d'image : jour, nuit, jour, jugé si le témoin est à ± 1 % (nuit alourdie : 1,505, témoin 0,992). `--resume` redit « multi non lancé ». Le message « non concluante » n'a pas été provoqué.
+
+## Rapport du téléphone du propriétaire, essai de foule réparé (23 déc.)
+
+Page d'essai = jeu e89d684 (T83, 6 places, plus les réglages 2 / 12 / 24), 667 × 297 à l'échelle 2, finesse 2,00 bloquée, garde-fou coupé, photos et personnes `actif`, 96 programmes du début à la fin. 81 personnes arrêtées placées devant la caméra. Segments de 7 s, les 2 premières écartées.
+
+| Places | Vue | i/s | > 20 ms | pire (ms) | JS (ms) | corps complets | draws | triangles |
+|---|---|---|---|---|---|---|---|---|
+| 2 | groupe / marcheurs / concert | 60,0 / 60,0 / 60,0 | 1 / 0 / 0 % | 32 / 17 / 19 | 3,1 | 2 | 79 / 81 / 67 | 242k / 206k / 200k |
+| 6 | groupe / marcheurs / concert | 59,6 / 59,6 / 60,0 | 2 / 1 / 0 % | 36 / 35 / 18 | 3,1–3,2 | 6 | 83 / 84 / 70 | 253k / 216k / 212k |
+| 12 | groupe / marcheurs / concert | 60,0 / 60,0 / 60,0 | 0 % | 18 / 17 / 21 | 3,1–3,3 | 12 | 83 / 84 / 79 | 262k / 231k / 252k |
+| 24 | groupe / marcheurs | 60,0 / 60,0 | 0 % | 19 / 19 | 3,2 | 24 | 83 / 84 | 278k / 251k |
+
+Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (essai arrêté par un appui). L'écran plafonne à 60 i/s : la marge restante n'est pas connue. Le premier rapport du même jour (0 corps, HTTP 403) ne vaut pas.
