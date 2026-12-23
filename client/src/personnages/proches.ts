@@ -58,8 +58,9 @@ const CARTE = `float roughnessFactor = roughness;
 	float lumT = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	float tete = step( 0.66668, vMapUv.y );
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.x, uTissu.y ) * vShirt, vec3( 0.94 ) ), texelRoughness.r * ( 1.0 - tete ) * step( 0.0, vShirt.r ) );
-	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements
-	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uChev.x, uChev.y ) * vChev.rgb, vec3( 0.94 ) ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
+	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements,
+	// mais le plafond porte sur le gain et non sur chaque canal : un reflet garde la teinte (T100 : il virait au jaune-vert)
+	diffuseColor.rgb = mix( diffuseColor.rgb, vChev.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( vChev.r, vChev.g ), max( vChev.b, 0.05 ) ) ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.z, uTissu.w ) * vBas.rgb, vec3( 0.94 ) ), texelRoughness.a * step( 0.0, vBas.r ) );
 	// clignement (vBas.a) : le globe de l'œil, à la même place de l'atlas pour tous les modèles, prend la couleur de la peau
 	float oeil = vBas.a * ( 1.0 - smoothstep( 0.8, 1.0, length( ( vMapUv - vec2( 0.1325, 0.975 ) ) / vec2( 0.035, 0.0233 ) ) ) );
@@ -69,6 +70,10 @@ const CARTE = `float roughnessFactor = roughness;
 	// hâle de la variante (vChev.a : gain de la peau)
 	diffuseColor.rgb *= mix( 1.0, vChev.a, gPeau );`;
 // Relief des normales effacé de 8,5 à 12,5 m de la caméra : au passage au niveau lointain (13 m, sans carte de normales) rien ne saute
+// Mèches (matériau découpé, à deux faces, T100) : la normale n'est pas retournée sur l'envers d'une carte ; pack.py lui donne
+// celle d'une boule autour de la tête, et retournée elle assombrissait une carte sur deux.
+const NORMALE = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
+if (NORMALE.includes('normal *= faceDirection')) throw new Error('proches : morceau de nuanceur introuvable (envers)');
 const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ) );');
 if (!RELIEF.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : morceau de nuanceur introuvable (normales)');
 
@@ -93,7 +98,7 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
     suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; ombreRecue(sh);
     sh.vertexShader = 'attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev;\n' + sh.vertexShader.replace('vShirt = aShirt;', 'vShirt = aShirt; vBas = aBas; vChev = aChev;');
     sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev;\nfloat gPeau = 0.0;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
-      .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
 	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );`);
     if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('uChev.x') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : nuanceur');

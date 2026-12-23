@@ -80,7 +80,7 @@ async function attente() {
   const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, RG, '#boucle', { proches: true });
   await p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: 120000 });
   const calib = await p.evaluate(() => window.__game.perfEtat().pixelRatio);
-  await partir(p, false, false); const n0 = reqs.length, joueur = reqs.filter(n => n.startsWith('p1-'))[0]?.split('-')[1] ?? '?';
+  await partir(p, false, false); const n0 = reqs.length, joueur = reqs.filter(n => n.startsWith('p2-'))[0]?.split('-')[1] ?? '?';
   const lire = () => p.evaluate(() => { const g = window.__game; return { hd: g.hd.etat().etat, raison: g.hd.etat().raison, poses: g.hd.etat().poses.length, pp: g.proches.etat().etat, modeles: g.proches.etat().modeles.length, premier: g.proches.etat().modeles[0], r: g.perfEtat().pixelRatio }; });
   await p.waitForTimeout(9000); const a = await lire();
   check('E1a départ au minimum, 9 s au minimum : rien n\'est demandé, les deux paquets en attente', calib === 0.75 && a.r === 0.75 && a.hd === 'attente' && a.raison === 'finesse au minimum' && a.pp === 'attente' && reqs.length === n0,
@@ -95,7 +95,7 @@ async function attente() {
   await p.evaluate(() => window.__game.finesse(1));
   await p.waitForFunction(() => { const g = window.__game; return g.hd.etat().poses.length === 2 && g.proches.etat().modeles.length === 5; }, null, { timeout: 120000 }).catch(() => {});
   await p.waitForFunction(() => window.__game.proches.vus(42).tenue !== '', null, { timeout: 5000 }).catch(() => {});
-  const d = await lire(), apres = reqs.slice(n0), pers = apres.filter(n => n.startsWith('p1-')), moi = await p.evaluate(() => window.__game.proches.vus(42));
+  const d = await lire(), apres = reqs.slice(n0), pers = apres.filter(n => n.startsWith('p2-')), moi = await p.evaluate(() => window.__game.proches.vus(42));
   check('E1c remontée tenue : les deux paquets arrivent, pas avant 4 s, le modèle du joueur, demandé d\'avance et gardé, posé le premier sans être redemandé, le joueur en vue prend son nouveau corps', d.hd === 'actif' && d.poses === 2 && d.pp === 'actif' && d.modeles === 5 && t1 - t0 >= 3900 && apres.filter(n => n.startsWith('v3-')).length === NF && pers.length === 12 && reqs.filter(n => n.startsWith(`p1-${joueur}-`)).length === 3 && pers.every(n => n.split('-')[1] !== joueur) && new Set(reqs).size === reqs.length && d.premier === joueur && moi.tenue !== '' && moi.poses >= 1,
     `photos ${d.hd} ${d.poses}/2, personnes ${d.pp} ${d.modeles}/5, première demande ${t1 - t0} ms après la remontée, ${apres.length} fichiers, modèle du joueur ${joueur}, premier demandé ${pers[0]}, premier posé ${d.premier}, ${reqs.length - new Set(reqs).size} en double, joueur ${JSON.stringify(moi)}`);
   await ctx.close();
@@ -202,7 +202,7 @@ await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est
 
 // ---- I3. Le paquet photo échoue pendant que le paquet des personnes (T74) envoie un modèle : le paquet des personnes finit
 { const ctx = await contexte(), p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
-  const man = JSON.parse(fs.readFileSync(path.join(DIST, 'tex', 'p1-manifeste.txt'), 'utf8')), nm = man.modeles.length;
+  const man = JSON.parse(fs.readFileSync(path.join(DIST, 'tex', 'p2-manifeste.txt'), 'utf8')), nm = man.modeles.length;
   // le premier fichier photo est retenu jusqu'à ce qu'un modèle entier soit reçu (donc en file d'envoi), puis rendu illisible
   await p.route('**/v3-pierre-c*', async r => {
     await p.waitForFunction(() => window.__game.proches.etat().recus > 0, null, { timeout: 60000, polling: 20 });
