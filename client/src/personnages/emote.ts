@@ -47,7 +47,7 @@ export const emote: FabriqueCouche = k => {
         suit(wS, i, q.emo === E_HELLO ? enveloppe(t, SALUT_S, wS[i]) * libre : 0, c);
         suit(wD, i, q.emo === E_DANCE ? enveloppe(t, DANSE_S, wD[i]) * libre * (1 - sstep(0.1, 0.5, c.move)) : 0, c);
         // le bras se choisit avant de se lever, jamais en l'air ; horloge propre au salut : coupé net, la main finit son battement en redescendant
-        if (wS[i] < 0.002) { gauche[i] = q.hold || q.selfie || q.batte ? 1 : 0; tS[i] = 0; } else tS[i] += c.dt;
+        if (wS[i] < 0.002) { gauche[i] = q.hold || q.selfie || q.batte || q.tel ? 1 : 0; tS[i] = 0; } else tS[i] += c.dt;
         if (wD[i] < 0.002) { tD[i] = 0; return; }
         tD[i] += c.dt; boucle(tD[i] / DANSE.dur);
         const w = wD[i]; c.legA = Math.max(c.legA, w);

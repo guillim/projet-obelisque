@@ -23,6 +23,7 @@ import { GENRE_JOUEUR, prochesEtat } from '../people';
 import { ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, FIGE, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown, setCrowdShown } from './monde';
 import { driving, mode } from './voiture';
 import { RK } from './calins';
+import { tels } from './telephone';
 import { acts, K_ME, pedAct } from './coups';
 import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
@@ -112,6 +113,7 @@ if (TEST || BOUCLE) {
     npcAct: (i: number, act: number, to: number) => { const m = minds[i]; Object.assign(m, { mode: 1, act, to, t: 5, n: 1, cd: 0, speed: act === A_HUG ? 1.4 : 2.6 }); },
     crepes,
     goals,
+    tels,
     pedx: PEDX,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,

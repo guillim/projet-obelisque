@@ -79,6 +79,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 - `jeu/plaquage.ts` (ground takedown for two, hold, its camera)
 - `jeu/pnj.ts` (pedestrian decisions)
 - `jeu/emoticones.ts` (emote bubbles, pedestrian reactions, relay)
+- `jeu/telephone.ts` (T125: which pedestrians look at their phone this frame, and what `crepes.ts` draws in each hand; hook `__game.tels`)
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)
 - `jeu/foule.ts` (concert and ambient crowd pushing, spectator promotion)
 - `jeu/explosions.ts` (car-to-car crashes, obstacles, bat hits, see `voitures.md`)

@@ -18,6 +18,7 @@ import { raccord } from './raccord';
 import { emote } from './emote';
 import { regard } from './regard';
 import { escalade } from './escalade';
+import { telephone } from './telephone';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -28,6 +29,7 @@ export const COUCHES: FabriqueCouche[] = [
   plaquage,
   calin,
   selfie,
+  telephone,
   emote,
   regard,
   batte,
