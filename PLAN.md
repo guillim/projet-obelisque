@@ -20,7 +20,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 |---|---|---|
 | H1 | Play the latest build on iPhone and give new percentages for characters and environment (about 40 % each on 16 Dec). What he has not tried yet: `CLAUDE.md` §2 | 16 Dec |
 | H6 | T98: hitting a pedestrian at 45 to 60 km/h now slows the car by about 13 km/h more, one second later, than before (`shared/contacts.ts`, braking on the body). Too heavy, or right? | 23 Dec |
-| H7 | T101: the game publishes itself at https://guillim.github.io/projet-obelisque/ (live since 23 Dec). Left: try it on his iPhone, and say when the link on his blog should point there | 23 Dec |
+| H7 | The game publishes itself at https://guillim.github.io/projet-obelisque/ (live since 23 Dec): try it on his iPhone. The card on his blog's `/about` opens that address once https://github.com/guillim/guillim.github.io/pull/21 is merged; the old copy at `/products/obelisque/` stays online, unlinked | 23 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
 
 ## Next (ordered)
