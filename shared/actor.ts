@@ -1,5 +1,6 @@
 // Côté attaquant, commun à tous les corps (joueur, promeneur) : délais du coup de poing, du coup de pied et du plaquage, blocage après un plaquage ou un coup de pied,
 // pas vers la cible. Le joueur et les promeneurs passent par ces mêmes fonctions (règle « mêmes règles pour tous »).
+import * as det from './maths';
 import { auSol, pointAuSol, SOL_HOLD, SOL_HOLD_POING, SOL_LOCK, PUNCH_CD, PUNCH_IMPACT, PUNCH_REACH, punchable, punchStep } from './punch';
 import { KICK_CD, KICK_IMPACT, KICK_LOCK, KICK_REACH, kickStep } from './kick';
 import { grabPoint, TAKE_CD, TAKE_GRAB, TAKE_LOCK } from './takedown';
@@ -26,7 +27,7 @@ export const canTake = (a: Ped) => free(a) && a.tcd <= 0;
 export const canKick = (a: Ped) => free(a) && a.kcd <= 0;
 
 function lungeTo(a: Ped, x: number, y: number, s: number): void {
-  const L = a.lg, d = Math.hypot(x - a.st.x, y - a.st.y);
+  const L = a.lg, d = det.hypot(x - a.st.x, y - a.st.y);
   L.x0 = a.st.x; L.y0 = a.st.y; L.x1 = x; L.y1 = y; L.t = 0; L.dur = d > 0.02 ? s : 0; L.v = d / s;
 }
 // Arrête net le geste en cours (renversé, frappé, plaqué)
@@ -36,7 +37,7 @@ export function stopActing(a: Ped): void { a.lock = 0; a.lg.dur = 0; a.lg.t = 0;
 export function beginPunch(a: Ped, tx?: number, ty?: number): void {
   a.pcd = PUNCH_CD;
   if (tx === undefined || ty === undefined) return;
-  a.st.h = Math.atan2(ty - a.st.y, tx - a.st.x); a.st.vx = a.st.vy = 0;
+  a.st.h = det.atan2(ty - a.st.y, tx - a.st.x); a.st.vx = a.st.vy = 0;
   const g = punchStep(a.st.x, a.st.y, tx, ty); lungeTo(a, g.x, g.y, PUNCH_IMPACT * LUNGE_LEAD);
 }
 // Coup de pied vers (tx, ty) : délai, appui sur une jambe KICK_LOCK s (ni pas ni autre geste), se tourne et s'avance jusqu'à KICK_HOLD
@@ -44,22 +45,22 @@ export function beginPunch(a: Ped, tx?: number, ty?: number): void {
 export function beginKick(a: Ped, tx?: number, ty?: number): void {
   a.kcd = KICK_CD; a.lock = KICK_LOCK; a.st.vx = a.st.vy = 0;
   if (tx === undefined || ty === undefined) return;
-  a.st.h = Math.atan2(ty - a.st.y, tx - a.st.x);
+  a.st.h = det.atan2(ty - a.st.y, tx - a.st.x);
   const g = kickStep(a.st.x, a.st.y, tx, ty); lungeTo(a, g.x, g.y, KICK_IMPACT * LUNGE_LEAD);
 }
 // Coup vers le bas sur une personne au sol (pied, ou poing un genou à terre) : même délai que le coup debout, penché SOL_LOCK s ;
 // s'avance jusqu'à SOL_HOLD du point visé. Le contact vient KICK_IMPACT s après le geste, pour les deux.
 export function beginSol(a: Ped, b: { x: number; y: number; h: number }, kick: boolean): void {
   if (kick) a.kcd = KICK_CD; else a.pcd = PUNCH_CD;
-  const p = pointAuSol(b, a.st.x, a.st.y); a.lock = SOL_LOCK; a.st.vx = a.st.vy = 0; a.st.h = Math.atan2(p.y - a.st.y, p.x - a.st.x);
+  const p = pointAuSol(b, a.st.x, a.st.y); a.lock = SOL_LOCK; a.st.vx = a.st.vy = 0; a.st.h = det.atan2(p.y - a.st.y, p.x - a.st.x);
   const g = punchStep(a.st.x, a.st.y, p.x, p.y, kick ? SOL_HOLD : SOL_HOLD_POING); lungeTo(a, g.x, g.y, KICK_IMPACT * LUNGE_LEAD);
 }
 // Le coup vers le bas porte-t-il ? La cible doit être encore au sol, et à portée.
-export const solLands = (a: Ped, b: Ped) => auSol(b) && Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= KICK_REACH + IMPACT_SLACK;
+export const solLands = (a: Ped, b: Ped) => auSol(b) && det.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= KICK_REACH + IMPACT_SLACK;
 // Plaquage vers (tx, ty) : délai, blocage TAKE_LOCK, se tourne et se fend jusqu'au point de saisie ; renvoie ce point.
 export function beginTake(a: Ped, tx: number, ty: number): { x: number; y: number } {
   a.tcd = TAKE_CD; a.lock = TAKE_LOCK;
-  a.st.h = Math.atan2(ty - a.st.y, tx - a.st.x); a.st.vx = a.st.vy = 0;
+  a.st.h = det.atan2(ty - a.st.y, tx - a.st.x); a.st.vx = a.st.vy = 0;
   const g = grabPoint(a.st.x, a.st.y, tx, ty); lungeTo(a, g.x, g.y, TAKE_GRAB * LUNGE_LEAD); return g;
 }
 // Un pas du geste : s'avance (lissé) vers le point visé ; renvoie true tant que le corps est conduit par son geste (pas ou blocage).
@@ -78,4 +79,4 @@ export function stepLunge(a: Ped, dt: number): boolean {
 // Le coup parti porte-t-il à l'arrivée du poing (ou du pied), PUNCH_IMPACT (KICK_IMPACT) s après le geste ? La cible doit être encore debout,
 // non protégée et restée à portée, avec IMPACT_SLACK m de marge (elle a pu bouger pendant le geste). Sinon : coup dans le vide.
 export const IMPACT_SLACK = 0.6;
-export const impactLands = (a: Ped, b: Ped, kick: boolean) => punchable(b) && Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= (kick ? KICK_REACH : PUNCH_REACH) + IMPACT_SLACK;
+export const impactLands = (a: Ped, b: Ped, kick: boolean) => punchable(b) && det.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= (kick ? KICK_REACH : PUNCH_REACH) + IMPACT_SLACK;

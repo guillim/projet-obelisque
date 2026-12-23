@@ -1,4 +1,5 @@
 // Initiatives spontanées, toujours amicales : rarement, un promeneur câline un voisin (ou le joueur). Jamais d'attaque sans provocation.
+import * as det from '../maths';
 import { A_HUG, chase, M_IDLE, type Mind, rand } from './esprit';
 
 export const SPONT_RATE = 1 / 20;        // initiatives spontanées par seconde, pour toute la foule (une toutes les 20 s en moyenne)
@@ -18,7 +19,7 @@ export function spontaneous(g: { r: number; me?: number }, minds: readonly Mind[
   let best = -1, bd = SPONT_RANGE;
   for (let j = 0; j < cands.length; j++) {
     const c = cands[j]; if (j === i || !c.ok) continue;
-    const d = Math.hypot(c.x - a.x, c.y - a.y); if (d < bd) { bd = d; best = j; }
+    const d = det.hypot(c.x - a.x, c.y - a.y); if (d < bd) { bd = d; best = j; }
   }
   if (best < 0) return -1;
   const to = cands[best].key, me = isMe(to);

@@ -5,8 +5,8 @@
 // temps de chargement) une à une, seules, chacune sous le verrou de mesure de la machine (/tmp/obelisque-mesure.lock), tenu seulement
 // pendant elle. État de la dernière passe : qa/.logs/etat.json (--resume relance seulement les étapes en échec ou pas lancées).
 // T61 : deux passes. Par défaut, la passe rapide (`rapide: true` : tsc, vitest, build, server, chaud, regression, docs ; < 10 min visé).
-// --profond : passe rapide + passe profonde (toutes les étapes : temps d'image, planches, multijoueur à vrais navigateurs, longues étapes
-// visuelles). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
+// --profond : passe rapide + passe profonde (toutes les étapes sauf `multi`, T86 : temps d'image, planches, longues étapes visuelles ;
+// `--only=multi` lance le multijoueur à vrais navigateurs). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
 // origin/claude/great-faraday-lhth7x ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
 // --vues : captures du banc chaud (qa/chaud/).
 // Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
@@ -40,7 +40,7 @@ const STEPS = [
   { name: 'shots', cmd: node('shots') },
   { name: 'cast', cmd: node('cast') },
   { name: 'looks', cmd: node('looks') },
-  { name: 'env', cmd: node('env'), cap: true, timed: true },
+  { name: 'env', cmd: node('env'), cap: 3, timed: true },   // cap : 3 min (le délai de 1 min coupait l'étape sous charge, avant ses contrôles)
   { name: 'cars', cmd: node('cars') },
   { name: 'anim', cmd: node('anim'), env: opt.seq ? { SEQ: String(opt.seq) } : {}, timed: true },   // coût de pose chronométré
   { name: 'marche', cmd: node('marche') },   // T77 : démarche (hanches, épaules, bras, différences par personne), mains hors des hanches, gestes coupés sans saut
@@ -55,7 +55,7 @@ const STEPS = [
   { name: 'ballon', cmd: node('ballon') },
   { name: 'passage', cmd: node('passage') },   // T64a : toilettes du passage secret, ENTRER, séquence, nuit et retour
   { name: 'mosaique', cmd: node('mosaique') },   // T64e : mosaïque de pixels, REGARDER, ligne discrète, chevrons lumineux
-  { name: 'nuit', cmd: node('nuit') },   // T64b : nuit du festival (ciel, lasers, réverbères), aucun programme nouveau, budgets, temps d'image, retour de jour
+  { name: 'nuit', cmd: node('nuit'), timed: true },   // T64b : nuit du festival (ciel, lasers, réverbères), aucun programme nouveau, budgets, temps d'image, retour de jour
   { name: 'ami', cmd: node('ami') },
   { name: 'calin', cmd: node('calin') },
   { name: 't5', cmd: node('t5'), cap: 40 },   // cap : délai propre en minutes (défaut 20) ; t5 rend chaque image (pose suivie à son horloge), 20-25 min sous charge   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)
@@ -76,6 +76,7 @@ const STEPS = [
   { name: 'ausol', cmd: deuxCorps('ausol') },   // coups vers le bas sur une personne au sol, en jeu et au serveur
   { name: 'casse', cmd: deuxCorps('casse') },   // obstacles, voiture abîmée, batte
   { name: 'casse-serveur', cmd: node('casse-serveur') },   // obstacles et batte tenus par le serveur
+  { name: 'batte-personnes', cmd: node('batte-personnes') },   // T87 : batte lâchée dès qu'une action touche une personne
   { name: 't69', cmd: node('t69') },   // T69 : étincelles, poussière, fumée et feu des chocs ; réserve de débris pleine
   { name: 'epave-serveur', cmd: node('epave-serveur') },   // T66 : dégâts tenus par le serveur
   { name: 'f1', cmd: node('f1') },   // la monoplace : planches et performances
@@ -102,7 +103,9 @@ const STEPS = [
 ];
 for (const s of STEPS) if (s.fast) s.rapide = true;
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
-if (opt.profond || opt.only) steps = STEPS;
+// T86 : `multi` n'est pas dans la passe profonde tant qu'aucun serveur n'est déployé (impact.mjs, MULTI)
+if (opt.profond) steps = STEPS.filter(s => s.name !== 'multi');
+if (opt.only) steps = STEPS;
 let paquetImpact = false;
 if (opt.impact && !opt.profond && !opt.only) {
   const ref = typeof opt.impact === 'string' ? opt.impact : 'origin/claude/great-faraday-lhth7x', gi = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
@@ -110,7 +113,7 @@ if (opt.impact && !opt.profond && !opt.only) {
   const files = [...new Set([...gi(['diff', '--name-only', `${ref}...HEAD`]).split('\n'), ...gi(['diff', '--name-only', 'HEAD']).split('\n'), ...gi(['ls-files', '-o', '--exclude-standard', '--full-name', '..']).split('\n')].filter(Boolean))];
   const { etapes, raisons } = impact(files, STEPS.map(s => s.name)), tout = etapes.has(PROFOND);
   paquetImpact = files.some(f => FICHIERS_PAQUET.test(f));
-  steps = STEPS.filter(s => s.rapide || tout || etapes.has(s.name));
+  steps = STEPS.filter(s => s.rapide || (tout && s.name !== 'multi') || etapes.has(s.name));
   const parRendu = raisons.filter(r => r[1].includes(PROFOND)).map(r => r[0]);
   console.log(`impact (${ref}) : ${files.length} fichier(s) ; ${tout ? `passe profonde entière (rendu ou sans règle : ${parRendu.slice(0, 4).join(', ')}${parRendu.length > 4 ? '…' : ''})` : `étapes profondes : ${STEPS.filter(s => !s.rapide && etapes.has(s.name)).map(s => s.name).join(', ') || 'aucune'}`}`);
 }
@@ -135,7 +138,8 @@ const code = (() => { const h = crypto.createHash('sha1'), where = ['--', '.', '
   for (const f of git(['ls-files', '-o', '--exclude-standard', ...where]).split('\n').filter(Boolean).sort()) { h.update(f + '\0'); try { h.update(fs.readFileSync(path.join(root, f))); } catch { /* disparu entre-temps */ } }
   return git(['rev-parse', 'HEAD']).trim() + ':' + h.digest('hex').slice(0, 12); })();
 const prev = readState();
-let state = { code, steps: steps.map(s => s.name), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
+// avisMulti : la passe devait tout couvrir ; gardé dans l'état pour que --resume le dise aussi (T86)
+let state = { code, steps: steps.map(s => s.name), avisMulti: !!((opt.profond || opt.impact) && !opt.only), res: {}, ms: prev?.ms ?? {} };   // ms : dernière durée connue de chaque étape (ordre de départ)
 let reused = [];
 if (opt.resume) {
   if (!prev) { console.error('--resume : aucune passe précédente (qa/.logs/etat.json)'); process.exit(2); }
@@ -244,6 +248,7 @@ for (const r of results) {
   out.push(`${a.ok ? 'ok   ' : 'FAIL '} ${r.step.name.padEnd(7)} ${fmt(r.ms).padStart(6)}  ${a.info}${r.nolock ? ` (verrou de mesure non obtenu en ${fmt(r.wait)})` : r.wait > 1000 ? ` (verrou attendu ${fmt(r.wait)})` : ''}`);
   if (!a.ok) { out.push(...tail(r.logPath)); out.push(`    journal : ${path.relative(process.cwd(), r.logPath)}`); }
 }
+if (state.avisMulti && !results.some(r => r.step.name === 'multi')) out.push('multi non lancé (T86 : aucun serveur déployé) : npm run check -- --only=multi');
 out.push(`${failed ? 'ÉCHEC' : 'OK'} : ${results.length} étape(s), ${fmt(Date.now() - T0)}${failed ? `, ${failed} en échec` : ''}`);
 console.log(out.join('\n'));
 process.exit(failed ? 1 : 0);

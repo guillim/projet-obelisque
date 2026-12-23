@@ -4,6 +4,7 @@
 // tourne vers l'autre en HUG_TURN_S au plus (hugTurn). Les deux se rejoignent à HUG_DIST entre les centres ; celui qui câline fait la plus
 // grande part du chemin. Le but est figé : chaque téléphone voit l'autre avec ~130 ms de retard, un partage recalculé à chaque pas ferait
 // avancer les deux de trop. Un obstacle (décor, voiture, bord de la carte) arrête le corps : il ne traverse rien, le couple reste plus loin.
+import * as det from './maths';
 // Étreinte (T76) : le dernier pas du rapprochement les serre, corps droits : HUG_NEAR entre les centres le long de l'axe, et chacun d'un demi
 // HUG_SIDE vers sa gauche (un pied de chacun entre ceux de l'autre, les têtes côte à côte), sur le même but figé, d'une loi douce (hugNear)
 // qui finit HUG_NEAR_S1 après le début : l'arrivée ralentit au lieu de s'arrêter net. Seulement pendant le geste, et seulement si le corps
@@ -40,12 +41,12 @@ export const hugNear = (age: number): number => doux((age - HUG_NEAR_S0) / (HUG_
 /** Vitesse (m/s) à laquelle l'écart peut grandir, `since` secondes après la fin du geste. */
 export const hugApart = (since: number): number => HUG_APART_V * doux(since / HUG_APART_S);
 /** Angle (rad) à ajouter à la direction de l'autre, à `d` m, pour rester face à l'axe du couple quand les deux sont décalés de côté. */
-export const hugSkew = (d: number, age: number): number => Math.asin(Math.min(0.9, HUG_SIDE * hugNear(age) / Math.max(d, 1e-3)));
+export const hugSkew = (d: number, age: number): number => det.asin(Math.min(0.9, HUG_SIDE * hugNear(age) / Math.max(d, 1e-3)));
 // But figé : la place à HUG_DIST (x, y), l'axe vers l'autre (ux, uy) et ce qu'il reste à avancer pour l'étreinte (a)
 export interface HugGoal { x: number; y: number; ux: number; uy: number; a: number }
 
 export function hugGoal(s: { x: number; y: number }, tx: number, ty: number, lead: boolean): HugGoal {
-  const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < 1e-3) return { x: s.x, y: s.y, ux: 0, uy: 0, a: 0 };
+  const dx = tx - s.x, dy = ty - s.y, d = det.hypot(dx, dy); if (d < 1e-3) return { x: s.x, y: s.y, ux: 0, uy: 0, a: 0 };
   const part = lead ? HUG_LEAD_SHARE : 1 - HUG_LEAD_SHARE, k = Math.max(0, d - HUG_DIST) * part / d;
   return { x: s.x + dx * k, y: s.y + dy * k, ux: dx / d, uy: dy / d, a: Math.max(0, Math.min(d, HUG_DIST) - HUG_NEAR) * part };
 }
@@ -63,18 +64,18 @@ export const hugPlace = (g: HugGoal): HugGoal => ({ ...g, x: g.x + g.ux * g.a - 
 // Retourne la vitesse (m/s), pour l'allure du personnage (les pieds avancent au lieu de glisser).
 export function hugStep(s: WalkerState, g: HugGoal, age: number, dt: number, cars: readonly CarState[]): number {
   const w = hugNear(age), k = g.a * w, l = HUG_SIDE / 2 * w;
-  const dx = g.x + g.ux * k - g.uy * l - s.x, dy = g.y + g.uy * k + g.ux * l - s.y, d = Math.hypot(dx, dy);
+  const dx = g.x + g.ux * k - g.uy * l - s.x, dy = g.y + g.uy * k + g.ux * l - s.y, d = det.hypot(dx, dy);
   let v = 0;
   if (d > 1e-4 && (age < HUG_STEP_S || d < HUG_NEAR_MAX)) v = Math.min(HUG_STEP_V, d / Math.max(dt, HUG_STEP_S - age));
   if (v <= 0) { s.vx = s.vy = 0; return 0; }
   HUG_CFG.speed = v; const h = s.h;
   stepWalker(s, dx / d, dy / d, HUG_CFG, cars, dt); s.h = h;
-  return Math.hypot(s.vx, s.vy);
+  return det.hypot(s.vx, s.vy);
 }
 
 // Relâché : un pas d'écartement, loin de (ox, oy), à la moitié de hugApart (l'autre corps fait l'autre moitié) ; décor, voitures et bords gardés.
 export function hugPart(s: WalkerState, ox: number, oy: number, since: number, dt: number, cars: readonly CarState[]): void {
-  const dx = s.x - ox, dy = s.y - oy, d = Math.hypot(dx, dy), v = hugApart(since) / 2;
+  const dx = s.x - ox, dy = s.y - oy, d = det.hypot(dx, dy), v = hugApart(since) / 2;
   if (d < 1e-3 || v <= 0) return;
   HUG_CFG.speed = v; const h = s.h;
   stepWalker(s, dx / d, dy / d, HUG_CFG, cars, dt); s.h = h; s.vx = s.vy = 0;
@@ -82,7 +83,7 @@ export function hugPart(s: WalkerState, ox: number, oy: number, since: number, d
 
 // Tourne le cap vers (tx, ty), au plus un demi-tour en HUG_TURN_S ; `age` (s, depuis le début du geste) : face à l'axe du couple pendant l'étreinte.
 export function hugTurn(s: { x: number; y: number; h: number }, tx: number, ty: number, dt: number, age = 0): void {
-  const r = Math.hypot(tx - s.x, ty - s.y); if (r < 0.05) return;
-  const a = Math.atan2(ty - s.y, tx - s.x) + hugSkew(r, age), d = Math.atan2(Math.sin(a - s.h), Math.cos(a - s.h)), m = Math.PI / HUG_TURN_S * dt;
+  const r = det.hypot(tx - s.x, ty - s.y); if (r < 0.05) return;
+  const a = det.atan2(ty - s.y, tx - s.x) + hugSkew(r, age), d = det.atan2(det.sin(a - s.h), det.cos(a - s.h)), m = Math.PI / HUG_TURN_S * dt;
   s.h += Math.max(-m, Math.min(m, d));
 }

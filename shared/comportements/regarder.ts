@@ -1,5 +1,6 @@
 // But « regarder » (T51) : aller regarder un monument (obélisque, fontaines, pavillons) à moins de 40 m, ou le concert depuis la zone qui le
 // borde, en gardant ses distances, et y rester un moment, face à lui. C'est le dernier but choisi seul : il prend tous les tirages restants.
+import * as det from '../maths';
 import { STAGE, STAGE_FRONT } from '../concert';
 import { collideStatics, makeWalker } from '../walker';
 import { PED_ZONES, STATICS } from '../world';
@@ -8,7 +9,7 @@ import { drop } from './trottoir';
 
 export const K_LOOK = 2;
 /** Lieux regardés : monuments (point de repère et rayon de recul) ; le concert est traité à part. */
-export const SIGHTS = STATICS.filter(s => s.tag === 'obelisk' || s.tag === 'fountain' || s.tag === 'pavilion').map(s => ({ x: s.x, y: s.y, r: (s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hh)) + 2.2 }));
+export const SIGHTS = STATICS.filter(s => s.tag === 'obelisk' || s.tag === 'fountain' || s.tag === 'pavilion').map(s => ({ x: s.x, y: s.y, r: (s.kind === 'circle' ? s.r : det.hypot(s.hw, s.hh)) + 2.2 }));
 
 function debut(c: Debut): boolean {
   const { g, peds, i, u } = c, p = peds[i], s = p.st;
@@ -16,11 +17,11 @@ function debut(c: Debut): boolean {
   const z = PED_ZONES[p.zone], pts: { x: number; y: number; fx: number; fy: number; dwell: number }[] = [];
   if (u < 0.7) {
     const x = Math.max(z[0], Math.min(z[1], STAGE.x - 12 + rnd(g) * 24)), y = Math.max(z[2], Math.min(z[3], STAGE_FRONT + 13 + rnd(g) * 2));
-    if (Math.hypot(x - STAGE.x, y - STAGE_FRONT) < 24) pts.push({ x, y, fx: STAGE.x, fy: STAGE_FRONT, dwell: 20 + rnd(g) * 30 });
+    if (det.hypot(x - STAGE.x, y - STAGE_FRONT) < 24) pts.push({ x, y, fx: STAGE.x, fy: STAGE_FRONT, dwell: 20 + rnd(g) * 30 });
   }
   for (const m of SIGHTS) {
-    const dx = s.x - m.x, dy = s.y - m.y, d = Math.hypot(dx, dy) || 1; if (d > 40) continue;
-    const q = d < m.r + 1 ? m.r + 1.5 : d, a = 0.5 * (rnd(g) - 0.5), ca = Math.cos(a), sa = Math.sin(a);
+    const dx = s.x - m.x, dy = s.y - m.y, d = det.hypot(dx, dy) || 1; if (d > 40) continue;
+    const q = d < m.r + 1 ? m.r + 1.5 : d, a = 0.5 * (rnd(g) - 0.5), ca = det.cos(a), sa = det.sin(a);
     const x = m.x + (dx * ca - dy * sa) / d * Math.max(m.r + 0.8 + rnd(g) * 3, Math.min(q, m.r + 6)), y = m.y + (dx * sa + dy * ca) / d * Math.max(m.r + 0.8, Math.min(q, m.r + 6));
     if (x >= z[0] && x <= z[1] && y >= z[2] && y <= z[3]) pts.push({ x, y, fx: m.x, fy: m.y, dwell: 8 + rnd(g) * 17 });
   }
@@ -29,7 +30,7 @@ function debut(c: Debut): boolean {
   // l'échec suivi d'un nouveau tirage, qui mène souvent à une traversée)
   if (c.variante(K_LOOK)) return true;
   const e = pts[Math.floor(rnd(g) * pts.length)], w = makeWalker(e.x, e.y, 0); collideStatics(w);
-  if (Math.hypot(w.x - e.x, w.y - e.y) > 0.02) { g.cd[i] = 3; return true; }
+  if (det.hypot(w.x - e.x, w.y - e.y) > 0.02) { g.cd[i] = 3; return true; }
   g.kind[i] = K_LOOK; g.ph[i] = P_WALK; g.x[i] = e.x; g.y[i] = e.y; g.fx[i] = e.fx; g.fy[i] = e.fy; g.t[i] = e.dwell; g.stuck[i] = 0;
   return true;
 }

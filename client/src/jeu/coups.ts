@@ -79,6 +79,11 @@ export const reactAct = (kick: boolean, c: number, k: number) => k === 2 ? ACT_F
 const moves = new Map<number, Moves>();
 const movesOf = (key: number) => { let m = moves.get(key); if (!m) moves.set(key, m = makeMoves(key + 1000)); return m; };
 export const pickPunch = (key: number) => nextPunch(movesOf(key), nowMs / 1000), pickKick = (key: number) => nextKick(movesOf(key), nowMs / 1000);
+// Une attaque partie vise-t-elle ce corps ? Entre corps d'ici, elle est dans `impacts` jusqu'au contact. Contre un autre joueur, c'est le
+// serveur qui porte le coup : on note jusqu'à quand le coup est en l'air.
+const enVol = new Map<number, number>();
+export const enLAir = (id: number): void => { enVol.set(RK(id), nowMs + KICK_IMPACT * 1000); };
+export const vise = (k: number): boolean => impacts.some(m => m.to === k) || (enVol.get(k) ?? 0) > nowMs;
 // Un corps local frappe un autre corps local : délai, il se tourne vers lui et s'avance si besoin (shared/actor.ts), puis lance le geste (c < 0 : variante tirée)
 export function strike(from: number, to: number, c = -1): void {
   const a = bodyOf(from), b = bodyOf(to); if (auSol(b)) { frappeAuSol(from, to, false); return; } beginPunch(a, b.st.x, b.st.y); if (c < 0) c = pickPunch(from);
@@ -117,7 +122,7 @@ export function stepImpacts(): void {
   }
 }
 function solDistant(ri: number, kick: boolean): void {
-  const r = remotes[ri], c = kick ? K_SOL : P_SOL; beginSol(meBody, r, kick); setAct(K_ME, hitAct(kick, c)); sendState(myState()); (kick ? sendKick : sendPunch)(r.id, c);
+  const r = remotes[ri], c = kick ? K_SOL : P_SOL; beginSol(meBody, r, kick); setAct(K_ME, hitAct(kick, c)); enLAir(r.id); sendState(myState()); (kick ? sendKick : sendPunch)(r.id, c);
 }
 /** k 3, décidé par le serveur : le coup a porté sur un joueur au sol. Vrai si c'en est un. */
 function solRelaye(from: number, to: number, k: number, dx: number, dy: number): boolean {
@@ -138,7 +143,7 @@ export function punch(force = -1): void {   // force : variante imposée (tests,
   if (!tx) { beginPunch(meBody); setAct(K_ME, hitAct(false, c)); whoosh(0.8); if (net.online) sendPunch(-1, c); return; }
   if (dp > dr && remoteAuSol(remotes[ri])) { solDistant(ri, false); return; }
   if (dp <= dr) strike(K_ME, pi, c);
-  else { beginPunch(meBody, tx.x, tx.y); setAct(K_ME, hitAct(false, c)); sendState(myState()); sendPunch(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie le cône et relaie
+  else { beginPunch(meBody, tx.x, tx.y); setAct(K_ME, hitAct(false, c)); enLAir(remotes[ri].id); sendState(myState()); sendPunch(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie le cône et relaie
 }
 net.onPunch = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [hitAct(false, c), nowMs]);
@@ -160,7 +165,7 @@ export function kick(force = -1): void {
   if (pi < 0 && ri < 0) { beginKick(meBody); setAct(K_ME, hitAct(true, c)); if (net.online) sendKick(-1, c); return; }
   if (dp > dr && remoteAuSol(remotes[ri])) { solDistant(ri, true); return; }
   if (dp <= dr) kickBy(K_ME, pi, c);
-  else { beginKick(meBody, remotes[ri].x, remotes[ri].y); setAct(K_ME, hitAct(true, c)); sendState(myState()); sendKick(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie et relaie
+  else { beginKick(meBody, remotes[ri].x, remotes[ri].y); setAct(K_ME, hitAct(true, c)); enLAir(remotes[ri].id); sendState(myState()); sendKick(remotes[ri].id, c); }   // cap à jour d'abord : le serveur vérifie et relaie
 }
 net.onKick = (from, to, k, dx, dy, c) => {
   if (from !== net.id) acts.set(from, [hitAct(true, c), nowMs]);

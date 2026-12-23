@@ -181,6 +181,11 @@ body.debug #stats{display:block}
 #start .lab{font-size:13px}
 #start .tag{font-size:10px}
 }
+/* Plus petit écran en paysage (568 pt) : le chrono et la ligne du chat partagent la même rangée, elle se serre (T85) */
+@media (max-width:600px){
+#tag{font-size:12px;padding:4px 8px}
+#lap small{margin-left:4px}
+}
 #rotate{background:var(--ink);color:#fff;display:none;font-size:18px}
 #rotate span{font-size:54px}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
