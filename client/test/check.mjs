@@ -78,6 +78,7 @@ const STEPS = [
   { name: 'reflets', cmd: node('reflets') },
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze
   { name: 't48', cmd: node('t48') },   // T48 : relief des façades proches (bascule à 45 m, budgets des vues, pierre crème)
+  { name: 't84', cmd: node('t84') },   // T84 : façades (ombres cuites des palais nord, galerie, bascule à 45 m, palais de la rive gauche)
   { name: 't81', cmd: node('t81') },   // T81 : sol (une seule couleur d'ombre, ombres fines des candélabres, bordures, scintillement des joints)
   { name: 't80', cmd: node('t80') },   // T80 : arbres et ciel (aucun alpha sur les arbres lointains, couches de feuilles, changement de niveau invisible)
   { name: 'hd', cmd: node('hd'), timed: true },   // T52 : paquet de textures photo (sert la page en http : port HD_PORT, défaut 2671)

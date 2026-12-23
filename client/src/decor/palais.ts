@@ -55,11 +55,13 @@ function arcadeTexture(): THREE.CanvasTexture {
 // peine bleutée pour renvoyer le ciel (avant : bleu nuit, qui éteignait le reflet).
 const VITRE = ['#7f8c99', '#98a6b2', '#6d7884'];
 
+// vitres de la travée de l'étage noble [x, y, largeur, hauteur] en pixels de sa texture : mezzanine et grande baie
+const LOGGIA_GLASS: [number, number, number, number][] = [[89, 70, 78, 110], [84, 250, 88, 210]];
 // Une travée de l'étage noble : mur, haute fenêtre et mezzanine. `vitres` : les vitres seules, repeintes par-dessus une ombre cuite
 // (T84) : une vitre renvoie le ciel qu'elle a devant elle, que le mur soit au soleil ou à l'ombre (reflet T38, `reflets.mjs`).
-function travee(g: G, x0: number, w: number, h: number, seed: number, vitres = false): void {
+function travee(g: G, x0: number, w: number, h: number, seed: number, vitres = false, pierre = '#cbc3b2'): void {
   g.save(); g.translate(x0, 0); g.beginPath(); g.rect(0, 0, w, h); g.clip();
-  if (!vitres) stoneBase(g, w, h, '#cbc3b2', seed);
+  if (!vitres) stoneBase(g, w, h, pierre, seed);
   const win = (y: number, hh: number, ww: number, arch: boolean) => {
     if (!vitres) { g.fillStyle = '#ddd6c7'; g.fillRect(w / 2 - ww / 2 - 9, y - 9, ww + 18, hh + 14); }
     const gl = g.createLinearGradient(0, y, 0, y + hh); gl.addColorStop(0, VITRE[0]); gl.addColorStop(0.6, VITRE[1]); gl.addColorStop(1, VITRE[2]);
@@ -73,15 +75,19 @@ function travee(g: G, x0: number, w: number, h: number, seed: number, vitres = f
   if (!vitres) { g.fillStyle = 'rgba(60,45,30,0.35)'; g.fillRect(0, 468, w, 6); g.fillRect(0, 0, w, 10); }
   g.restore();
 }
-/** Mur du fond de la loggia (T84) : à l'ombre de l'entablement, plus sombre vers le plafond ; le soleil ne l'atteint plus que sur
- *  une bande basse, coupée par l'ombre d'une colonne par travée (1,34 m de large, verticale : l'ombre d'un fût sur un mur). */
+/** Mur du fond de la loggia (T84) : le calcaire pâle des colonnes, tout entier à l'ombre de l'entablement (l'ombre unique ramenée
+ *  au mur, un peu plus sombre vers le plafond). Les vitres ne prennent pas cette ombre (un reflet ne dépend pas de l'éclairement
+ *  du mur) mais une teinte chaude et sombre, plus forte en haut : sous un plafond, à l'ombre, elles renvoient le dessous de
+ *  l'entablement et le dos des colonnes autant que le ciel, pas un bleu pur (les vitres des pavillons, au soleil, le gardent). */
 function loggiaTexture(): THREE.CanvasTexture {
   const t = canvasTex(256, 512, (g, w, h) => {
-    travee(g, 0, w, h, 4);
-    const sy = h / (LOGGIA.haut - LOGGIA.bas), ys = (LOGGIA.haut - LOGGIA.soleil) * sy, d = g.createLinearGradient(0, 0, 0, h);
+    travee(g, 0, w, h, 4, false, '#e1dbcc');
+    const d = g.createLinearGradient(0, 0, 0, h), v = g.createLinearGradient(0, 70, 0, 460);
     for (const q of [0, 0.5, 1]) d.addColorStop(q, css(ombrer(0xffffff, ombreLoggia(LOGGIA.haut - q * (LOGGIA.haut - LOGGIA.bas)))));
-    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = d; g.beginPath(); g.rect(0, 0, w, ys); g.rect(9, ys, 1.34 * w / (70 / 13), h - ys); g.fill(); g.restore();
+    v.addColorStop(0, 'rgb(150,136,120)'); v.addColorStop(1, 'rgb(208,190,166)');
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = d; g.fillRect(0, 0, w, h); g.restore();
     travee(g, 0, w, h, 4, true);
+    g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = v; for (const [x, y, ww, hh] of LOGGIA_GLASS) g.fillRect(x, y, ww, hh); g.restore();
   });
   t.wrapS = THREE.RepeatWrapping; return t;
 }
@@ -124,7 +130,6 @@ function glassMask(w: number, h: number, rects: [number, number, number, number]
   const t = canvasTex(w, h, g => { g.fillStyle = 'rgb(0,235,0)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgb(0,26,235)'; for (const [x, y, ww, hh] of rects) g.fillRect(x, y, ww, hh); }, false);
   t.wrapS = THREE.RepeatWrapping; return t;
 }
-const LOGGIA_GLASS: [number, number, number, number][] = [[89, 70, 78, 110], [84, 250, 88, 210]];
 const STREET_GLASS: [number, number, number, number][] = [0, 1, 2, 3, 4].flatMap(j => [0, 1].map(i => [36 + i * 128, 96 + j * 82, 56, j === 4 ? 64 : 58] as [number, number, number, number]));
 
 // Encadrements en relief des fenêtres de l'étage noble (T7), calés sur les travées peintes de la loggia (13 travées sur 70 m, mur à z = +4
@@ -137,14 +142,14 @@ function windowFrames(): Part[] {
   for (let i = 0; i < 13; i++) {
     const x = -35 + (i + 0.5) * 70 / 13;
     const y0 = 8.28, y1 = 13.45, w = 1.85;   // grande baie peinte (la mezzanine reste peinte)
-    // T84 : l'appui est dans la bande que le soleil atteint encore, le linteau et le fronton à l'ombre de l'entablement
-    P.push([box(w + 0.6, 0.14, 0.3, x, y0 - 0.08, Z + 0.15), F], [box(w + 0.5, 0.16, 0.24, x, y1 + 0.16, Z + 0.12), FO],
+    // T84 : à l'ombre de l'entablement, comme le mur peint qui les porte
+    P.push([box(w + 0.6, 0.14, 0.3, x, y0 - 0.08, Z + 0.15), ombrer(F, ombreLoggia(8.2))], [box(w + 0.5, 0.16, 0.24, x, y1 + 0.16, Z + 0.12), FO],
       [pediment.clone().scale(w / 2 + 0.35, 0.42, 1).translate(x, y1 + 0.45, Z + 0.14), FO]);
   }
   // archivoltes des 17 arcades du soubassement (façade à z = +10), clé saillante
   for (let i = 0; i < 17; i++) {
     const x = -48 + (i + 0.5) * 96 / 17;
-    P.push([new THREE.TorusGeometry(1.62, 0.1, 3, 8, Math.PI).scale(1, 1, 0.8).translate(x, 4.59, 10.04), 0xdfd8c9], [box(0.36, 0.5, 0.2, x, 6.3, 10.08), 0xdfd8c9]);
+    P.push([new THREE.TorusGeometry(1.62, 0.1, 2, 8, Math.PI).scale(1, 1, 0.8).translate(x, 4.59, 10.04), 0xdfd8c9], [box(0.36, 0.5, 0.2, x, 6.3, 10.08), 0xdfd8c9]);
   }
   return P;
 }
