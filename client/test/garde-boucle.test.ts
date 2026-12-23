@@ -31,6 +31,7 @@ vi.mock('../src/jeu/reseau', () => ({ syncNet: () => {} }));
 vi.mock('../src/jeu/foule', () => ({ concertClock: () => 0 }));
 // comme le rendu et l'interface : les sons des corps (T116) montent, dès l'import, des domaines qui construisent leurs objets dans la scène
 vi.mock('../src/jeu/sons', () => ({ sonner: () => {} }));
+vi.mock('../src/jeu/cube', () => ({ imageCube: () => {} }));
 
 /** Une partie neuve à la finesse `depart` ; `ips(r)` : cadence du téléphone à la finesse r. Rend, seconde après seconde, les places
  *  données au concert et la finesse posée. */
