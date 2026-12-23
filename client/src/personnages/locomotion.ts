@@ -32,6 +32,7 @@ export const locomotion: FabriqueCouche = k => {
   const maintiens = creerMaintiens(n, mix, Q);
   return {
     debug(i, cycle) { cyc[i] = cycle; libre[i] = 0; },
+    foulee: i => cyc[i],
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
         const { i, q, dt, fresh } = c;
