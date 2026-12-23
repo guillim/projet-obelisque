@@ -8,7 +8,10 @@
 //  - pavillon : six stations, vitrage de côté de la ceinture à 88 % de la hauteur et du montant arrière au pied du pare-brise
 //    (les mêmes limites que le niveau lointain), épaule, pare-brise, toit, lunette ;
 //  - roues : pneu et jante en deux hexagones à plat, aux teintes du niveau lointain ; un rectangle par pneu vu de face ou de dos.
-// Même matériau que le niveau lointain (même programme, peinture par instance, vernis).
+// Même matériau que le niveau lointain (même programme, peinture par instance, vernis). 162 triangles par modèle (lointain : 880 et
+// 796). Mesuré à la caméra de jeu (78 m, recadrage de 128 × 64 px d'écran, pixels changés de plus de 24/255, cinq voitures) :
+// 62 à 128 entre le niveau lointain et la coque (86 à 205 avec la première coque), 72 à 181 pour un pas de caméra de 0,2 m sans
+// bascule. Il reste donc un liseré qui change au contour de la voiture ; détail et limites : docs/domaines/voitures.md.
 import * as THREE from 'three';
 import { Buf, beltAt, roofAt, curve, gradN, lerp, clamp01, PAINT, GLASS_FAR, BLACK, TYRE } from './cars';
 import type { Body, V3 } from './cars';
