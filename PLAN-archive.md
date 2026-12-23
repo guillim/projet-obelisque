@@ -499,6 +499,8 @@ Checked against the code and the domain files of 309f345; no rendering test was 
 | B123 | **Done with T85 (23 Dec):** `images()` counted rAF callbacks, the waiting test's own included, so "3 images" could be none drawn and the median gap 3 ms; frames are now counted by timestamp, and `demarrage` runs on the Mac GPU |
 | B150 | **Done with T85 (23 Dec):** `Math.sin`, `cos`, `atan2`, `exp` give other last bits on arm64; `shared/` now goes through `shared/maths.ts` (fdlibm in JavaScript), the Linux golden hashes pass unchanged on macOS |
 | B165 | **Done with T85 (23 Dec):** 180 s page-load limit set in `lancer()` for every script |
+| B302 | fixed by T146 (23 Dec): deck top at road height; rue Royale and avenue roadways too | After T121: the bridge deck (`decor/sud.ts`, top at +0.1 m) sinks the wheels of AI cars by 10 cm beyond the play area: lower the box by 0.1 |
+| B280 | not real, T146 (23 Dec): the rays met the blob-shadow quads of furniture, cars and people, drawn 3 cm above the ground; slab tops equal the standing height on 72,642 of 72,642 rays of a 1 m grid. The kerb ramp that remains is B362 | Drawn ground against where bodies stand (T56c rays): 0.03 m beside the parked cars and on parts of the plaza, 0.13 m on the pavement at bollard 73, while bodies stand at 0 and 0.1 m |
 
 ## Journal ancien
 
