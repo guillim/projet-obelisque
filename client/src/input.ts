@@ -12,6 +12,15 @@ const JOY_R = 52;
 // Un toucher qui commence sur un bouton (⚙, MONTER, POING…) n'est jamais pris par le joystick ni par le regard (T27).
 const onButton = (e: PointerEvent) => document.elementsFromPoint(e.clientX, e.clientY).some(x => x.closest('button'));
 
+// Indice de conduite (B23) : ◀ ▶ ▲ ▼ à la première prise du volant, une seule fois par partie. Ôté au toucher du joystick, dès
+// que le pouce pousse ou tire (joystick déjà tenu en montant) ou à la descente ; sinon il s'efface seul (index.html).
+let conduiteVue = false;
+export function indiceConduite(auVolant: boolean): void {
+  const h = document.getElementById('joyhint')!;
+  if (auVolant && !conduiteVue) { conduiteVue = true; h.classList.add('conduite'); h.style.display = ''; }
+  else if (h.classList.contains('conduite')) h.style.display = 'none';
+}
+
 export function initInput(): void {
   const zone = document.getElementById('joyzone')!, joy = document.getElementById('joy')!;
   const knob = document.getElementById('knob')!, hint = document.getElementById('joyhint')!;
@@ -33,6 +42,7 @@ export function initInput(): void {
     joy.style.left = ox + 'px'; joy.style.top = oy + 'px';
     knob.style.transform = `translate(${dx}px,${dy}px)`;
     touch.jx = dx / JOY_R; touch.jy = -dy / JOY_R;
+    if (hint.classList.contains('conduite') && Math.abs(touch.jy) > CAR_DEAD) hint.style.display = 'none';
   });
   zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
 

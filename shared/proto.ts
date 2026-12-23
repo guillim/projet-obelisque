@@ -49,7 +49,7 @@ export const MIN_LAP_S = 9;
 export const HUG_MS = 5000;
 export const AI_CARS = 14;   // T39 : circulation plus dense (12 jusque-là ; 16, 20 et 24 essayés, trop chers en temps d'image). Payée par un niveau lointain plus tôt pour ces voitures (MID_AI, client/src/cars.ts).
 // Pièces d'or à ramasser (défi solo chronométré)
-// Sur l'anneau entre les deux files, dans les ouvertures nord et sud, dans deux anciens fossés, sur le terre-plein, sur la voie extérieure.
+// Positions fixes, antérieures au plan de circulation actuel (T15) : elles ne suivent pas les voies des voitures (LANES, world.ts).
 export const COINS: [number, number][] = [[38, 0], [38, 55], [0, 98], [-38, 55], [-38, 0], [-38, -55], [0, -98], [38, -55], [70, 50], [-70, -50], [0, 30], [0, -30], [97, -60], [-97, 60]];
 export const HUG_RANGE = 2.3;
 

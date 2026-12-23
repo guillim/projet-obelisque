@@ -3476,3 +3476,12 @@ Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toi
 ### Troisième relecture (23 déc.)
 
 Sous un vrai volant, une poussée lente gardait la personne au sol (le corps restait au pare-chocs, fauché à l'instant du relevé). Désormais une voiture qui a touché le corps depuis moins d'1 s (`pousse`) ne le fauche pas : elle freine au frein de la voiture (26 m/s²) pendant qu'elle touche, au sol comme au relevé et après. La mémoire d'1 s couvre le temps (0,8 s au plus) qu'il faut à une voiture arrêtée contre un corps qui se ramasse pour revenir à plus de 1,6 m/s. Aucun nouveau seuil de vitesse. Balayage (128 essais, accélérateur 0,1 à 1, 3 à 25 m, volant réel et visée parfaite, promeneur et moi) : debout 6,0 s au plus après le premier contact, poussé 12,6 m au plus, aucun choc par une voiture restée au contact, pas d'arrêt net (perte maximale 0,82 m/s par pas hors corps adossé au décor) ; 6 chocs par une voiture revenue de loin. Il échoue sur 6b9849ea (fauché au contact vers 3,5 s). Bornes de l'essai lent rétablies (5 s, 0,35 m). La voiture en roue libre à 8 m/s s'arrête désormais sur le corps au lieu de continuer.
+
+## T110 — Interface and cleanup lot from the backlog (23 Dec)
+
+- B201: at 568×320 with a 21 px bottom safe area, SORTIR spans 39–103 px and the tag line 80–104. In a car the line is now at 8 px; moving it left instead would have met the lap timer's long text. Measured in the probe at 568×320 and 667×375 (no safe area): tag bottom 34 and 35, SORTIR top 60 and 115.
+- B23: `indiceConduite` (`input.ts`), called by `setMode`. The bench (`?bench`) also drives, so it uses the hint up for that page load (read in the code, not tried).
+- B229: hit flash .55 to .28, hug vignette .5 to .24 starting at 55 %, message 13 px in the `--verre` pill.
+- B127: `buildWalker`, `buildCrowd`, `walkerGeo`, `blobShadow`, `blobTex`, `WalkerVisual`, `Crowd` (scene.ts) and `LEGER` had no user in `client/`, `shared/`, `server/`, `tools/` (grep, tests included); `ball` keeps its full detail.
+- B35: no `font:` shorthand with `inherit` left in `index.html` (grep).
+- Check: `npm run check -- --fast`. Not run: `hud` (now also checks SORTIR against the tag line), `t48`, `regression`.

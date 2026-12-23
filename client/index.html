@@ -36,6 +36,8 @@ body.foot #lap{display:none}
 #tag{top:calc(80px + var(--st));right:calc(10px + var(--sr));font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
 #tag.on{display:block}
 #tag.me{background:var(--gold);color:var(--ink);text-shadow:none}
+/* En voiture le chat monte tout en haut : à sa place à pied, SORTIR le recouvrait sur les petits écrans (B201) */
+body.car #tag{top:calc(8px + var(--st))}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
 /* Émoticônes (T23) : bouton dans le coin haut gauche (T54 : plus de ⚙), roue de huit émoji au-dessus de tout le reste ; toucher hors de la roue la ferme */
 #emote{-webkit-tap-highlight-color:transparent;position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:50%;background:none;color:#fff;z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center;--d:42px;--c:rgba(233,181,72,.94)}
@@ -66,7 +68,12 @@ body.foot #lap{display:none}
 .pedal{position:fixed;z-index:2;border:0;padding:0;border-radius:50%;background:none;color:#fff;font-family:inherit;font-weight:700;font-size:10.5px;line-height:1.1;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none;-webkit-tap-highlight-color:transparent;--d:60px;--c:rgba(233,181,72,.94)}
 .pedal::before,#emote::before{content:"";position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%;box-sizing:border-box;background:var(--verre);border:1px solid var(--fil);transition:background-color .3s}
 .pedal svg,#emote svg,#joyhint svg{position:relative;width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#joyhint svg{width:44px}
+#joyhint svg{width:44px;height:44px}
+/* B23 : à la première conduite, ▲ ▼ en plus de ◀ ▶ (input.ts) ; l'indice s'efface seul au bout de 7 s */
+#joyhint .av{display:none}
+#joyhint.conduite .av{display:inline}
+#joyhint.conduite{color:rgba(255,255,255,.75);border-color:rgba(255,255,255,.4);filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));animation:indice 1s 7s forwards}
+@keyframes indice{to{opacity:0}}
 .pedal b{position:relative;font-weight:inherit;max-width:calc(var(--d) - 6px);text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.55);pointer-events:none}
 .pedal.appui::before,.pedal.on::before,#emote.appui::before,#emote.on::before{background:var(--c);border-color:#fff;transform:scale(.92);transition:none}
 .pedal.cd svg,.pedal.cd b{opacity:.38}
@@ -97,9 +104,11 @@ body.foot #kick{display:flex}
 #balloon{right:calc(194px + var(--sr));bottom:calc(112px + var(--sb));width:66px;height:66px;display:none;--c:rgba(214,36,72,.94)}
 body.foot.canballoon #balloon{display:flex}
 body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,body.foot.fly #enter{display:none}
-#hitfx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 45%,rgba(255,236,214,.55) 100%);z-index:3;transition:opacity .25s ease-out}
+#hitfx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 45%,rgba(255,236,214,.28) 100%);z-index:3;transition:opacity .25s ease-out}
 #hitfx.on{opacity:1;transition:none}
-#lull{position:fixed;inset:0;pointer-events:none;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--sb));background:radial-gradient(ellipse at center,rgba(255,120,160,0) 35%,rgba(255,105,150,.5) 100%);color:#fff;font-size:17px;text-shadow:0 1px 6px rgba(90,20,50,.8);z-index:3}
+#lull{position:fixed;inset:0;pointer-events:none;display:none;align-items:flex-end;justify-content:center;padding-bottom:calc(64px + var(--sb));background:radial-gradient(ellipse at center,rgba(255,120,160,0) 55%,rgba(255,105,150,.24) 100%);color:#fff;font-size:13px;z-index:3}
+/* B229 : teinte légère aux bords, message dans le même verre que le reste de l'interface */
+#lull span{background:var(--verre);border:1px solid var(--fil);border-radius:14px;padding:4px 12px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #lull.on{display:flex}
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
@@ -116,7 +125,7 @@ body.passage .pedal,body.passage #emote{display:none!important}
 </style>
 <div id="lookzone"></div>
 <div id="joyzone"></div>
-<div id="joyhint"><svg viewBox="0 0 44 24"><path d="M13 6 7 12l6 6M31 6l6 6-6 6"/></svg></div>
+<div id="joyhint"><svg viewBox="0 -10 44 44"><path d="M13 6 7 12l6 6M31 6l6 6-6 6"/><path class="av" d="M17 -1l5-5 5 5M17 25l5 5 5-5"/></svg></div>
 <div id="joy"><div id="knob"></div></div>
 <button class="pedal" id="enter" data-i="monter" aria-label="Monter en voiture"><b>MONTER</b></button>
 <button class="pedal" id="horn" data-i="klaxon" aria-label="Klaxon"></button>
@@ -128,7 +137,7 @@ body.passage .pedal,body.passage #emote{display:none!important}
 <button class="pedal" id="balloon" data-i="ballon" aria-label="Attraper le ballon"><b>BALLON</b></button>
 <div id="emowheel"></div>
 <div id="hitfx"></div>
-<div id="lull"></div>
+<div id="lull"><span></span></div>
 <div id="fade"></div>
 <div id="passage" aria-hidden="true"><b></b><span></span></div>
 <div id="murmure" aria-live="polite"></div>
