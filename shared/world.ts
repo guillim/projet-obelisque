@@ -103,39 +103,45 @@ export const START_LINE = { x0: ISLAND.hw, x1: 55, y: 0 };
 
 // ---------- Circulation automatique : trajets sur les chaussées réelles (T15) ----------
 // Depuis 2024, la moitié est de la place (côté Tuileries) est piétonne : les voitures n'empruntent plus que la moitié ouest.
-// Deux boucles fermées, tracées sur les axes relevés (OSM_ROADS, identifiants de chemins OSM) avec un décalage latéral par
-// tronçon (positif = à droite du sens de marche ; on roule à droite). Les deux boucles entrent et sortent par la rue
-// Royale et y font demi-tour, à 60-80 m au-delà de la place (hors de l'aire de jeu) ; elles ne se croisent jamais.
-//  - Boucle 0, le grand tour ouest : rue Royale → côté nord vers l'ouest → chaussée ouest (x ≈ -99) vers le sud → côté
-//    sud vers l'est → remontée depuis le pont le long du terre-plein (x ≈ -31) → rue Royale. Voies extérieures.
-//  - Boucle 1, la paire ouest : rue Royale → descente à l'ouest du terre-plein (x ≈ -45) → traversée à hauteur de
-//    l'avenue (y ≈ -7) → remontée (x ≈ -31, file de gauche) → rue Royale. Voies intérieures.
-export interface Lane { x: Float64Array; y: Float64Array; h: Float64Array; vmax: Float64Array; L: number; n: number }
+// Trajets tracés sur les axes relevés (OSM_ROADS) avec un décalage latéral par tronçon (positif = à droite du sens de
+// marche ; on roule à droite). Les files ne se croisent ni ne se rejoignent jamais (aucune priorité à gérer).
+// T121 : chaque file est faite de morceaux ouverts qui partent au loin par la rue Royale, le pont ou les Champs-Élysées
+// (LANE_END m au-delà de l'aire de jeu). Au bout d'un morceau, la voiture saute au début du suivant (`saut`) : l'abscisse
+// reste continue et fermée, donc espacements, serveur et remplaçantes ne changent pas. Au loin elle avance plus vite
+// (`k`), pour ne pas passer son temps hors de la place.
+//  - File 0 : rue Royale → côté nord → chaussée ouest → Champs-Élysées ; retour par les Champs-Élysées → chaussée ouest →
+//    côté sud → pont ; retour par le pont → le long du terre-plein → rue Royale.
+//  - File 1 : rue Royale → ouest du terre-plein → traversée à hauteur de l'avenue → remontée → rue Royale.
+// saut[i] : entre les points i et i+1, la voiture passe d'une rue à une autre (rien à parcourir) ; k[i] : allure au point i
+export interface Lane { x: Float64Array; y: Float64Array; h: Float64Array; vmax: Float64Array; k: Float64Array; saut: Uint8Array; L: number; n: number }
+export const LANE_END = 170;
 // off : décalage latéral en mètres, constant ou interpolé le long du tronçon entre des valeurs également espacées
 // (changement de file progressif).
 type Leg = { id: string; rev?: boolean; off: number | number[] } | { pts: [number, number][]; off?: number };
-const royale = (o: number): Leg[] => [
-  { pts: [[o, 153], [o, 232]] },
-  // demi-tour en « raquette », plus large que la chaussée pour garder un rayon de voiture
-  { pts: o > 3 ? [[8.6, 244], [7.2, 253], [0, 257.5], [-7.2, 253], [-8.6, 244]] : [[4.4, 242], [3.6, 249], [0, 251.5], [-3.6, 249], [-4.4, 242]] },
-  { pts: [[-o, 232], [-o, 153]] },
+// Bouts des morceaux : rue Royale, pont, Champs-Élysées
+const N_END = WORLD.halfH + LANE_END, W_END = -WORLD.halfW - LANE_END;
+const royaleIn = (o: number): Leg => ({ pts: [[-o, N_END], [-o, 153]] }), royaleOut = (o: number): Leg => ({ pts: [[o, 153], [o, N_END]] });
+const WEST: Leg[] = [
+  { id: '69353877', off: 3 }, { id: '190626987', off: [3, -1.2, -1.2, 2] }, { id: '284633653', off: 2 }, { id: '1411802773', off: 2 }, { id: '1320414809', off: 2 },
+  { id: '1413249769', off: 0 }, { id: '1320414807', off: 1 }, { id: '1582971203', off: 1 },
 ];
-const ROUTES: Leg[][] = [
-  [
-    ...royale(4.8).slice(2),
-    { id: '69353877', off: 3 }, { id: '190626987', off: [3, -1.2, -1.2, 2] }, { id: '284633653', off: 2 }, { id: '1411802773', off: 2 }, { id: '1320414809', off: 2 },
-    { id: '1413249769', off: 0 }, { id: '1320414807', off: 1 }, { id: '1582971203', off: 1 },
-    { pts: [[12.5, -136.6], [14.6, -134.4], [13.4, -131]] },   // virage vers le nord, élargi jusqu'au bord de la demi-place
-    { id: '14882355', off: 1.6 }, { id: '1207439703', off: 1.6 }, { id: '1411802774', off: 1.6 }, { id: '1207439706', off: [1.6, 5] },
-    { id: '18510399', rev: true, off: [5, 6] }, ...royale(4.8).slice(0, 2),
-  ],
-  [
-    ...royale(1.6).slice(2),
-    { id: '18510399', off: 2 }, { id: '1320414808', off: [2, 1.5] }, { id: '1207439705', off: 0 },
-    { id: '1207439703', off: -1.6 }, { id: '1411802774', off: -1.6 }, { id: '1207439706', off: [-1.6, 1.8] },
-    { id: '18510399', rev: true, off: [1.8, 2] }, ...royale(1.6).slice(0, 2),
-  ],
-];
+const UP: Leg[] = [{ id: '14882355', off: 1.6 }, { id: '1207439703', off: 1.6 }, { id: '1411802774', off: 1.6 }, { id: '1207439706', off: [1.6, 5] }, { id: '18510399', rev: true, off: [5, 6] }];
+function routes(): [number, number][][][] {
+  const west = joinLegs([royaleIn(4.8), ...WEST]);
+  // coupure de la chaussée ouest à la hauteur de l'avenue : au nord on la quitte vers l'ouest, au sud on la rejoint
+  const turn = west.findIndex(([x, y]) => x < -95 && y < 13), join = west.findIndex(([x, y]) => x < -95 && y < -17);
+  const south = west.slice(join), end = south.findIndex(([x, y]) => y < -120 && x > -22);
+  const up = joinLegs([...UP, royaleOut(4.8)]);
+  return [
+    [
+      [...west.slice(0, turn), [-101.2, 7], [-101.8, 2.4], [-103.4, -0.6], [-105.4, -1.6], [-108, -1.6], [-114, -1.6], [W_END, -1.6]],
+      [[W_END, -5], [-114, -5], [-108, -5], [-105.4, -5], [-103.4, -6], [-101.8, -9], [-101.3, -13], ...south.slice(0, end), [-15, -136.2], [-8, -138.5], [-5.2, -145], [-5, -156], [-5, -N_END]],
+      [[5, -N_END], [5, -150], [5.2, -134], [3, -123], ...up.slice(up.findIndex(([, y]) => y > -112))],
+    ],
+    [joinLegs([royaleIn(1.6), { id: '18510399', off: 2 }, { id: '1320414808', off: [2, 1.5] }, { id: '1207439705', off: 0 },
+      { id: '1207439703', off: -1.6 }, { id: '1411802774', off: -1.6 }, { id: '1207439706', off: [-1.6, 1.8] }, { id: '18510399', rev: true, off: [1.8, 2] }, royaleOut(1.6)])],
+  ];
+}
 const A_LAT = 3.2, A_BRAKE = 2.4;   // accélération latérale tolérée en virage, freinage avant un virage (m/s²)
 
 function legPoints(leg: Leg): [number, number][] {
@@ -158,51 +164,59 @@ function norm(x: number, y: number): [number, number] { const m = det.hypot(x, y
 // Raccorde les tronçons bout à bout. Entre deux axes relevés : si les droites de leurs extrémités se coupent près de la
 // jonction, les deux s'arrêtent au croisement. Vers un tracé dessiné (raquette, virage élargi) : liaison directe, en sautant
 // les premiers points du tronçon suivant qui seraient derrière.
-function joinLegs(legs: { p: [number, number][]; osm: boolean }[]): [number, number][] {
-  const out: [number, number][] = [...legs[0].p];
-  for (let k = 0; k < legs.length; k++) {
-    const last = k === legs.length - 1, B = legs[(k + 1) % legs.length].p;
+function joinLegs(route: Leg[]): [number, number][] {
+  const legs = route.map(l => ({ p: legPoints(l), osm: 'id' in l })), out: [number, number][] = [...legs[0].p];
+  for (let k = 0; k < legs.length - 1; k++) {
+    const B = legs[k + 1].p;
     const a1 = out[out.length - 2], a2 = out[out.length - 1], b1 = B[0], b2 = B[1];
     const rx = a2[0] - a1[0], ry = a2[1] - a1[1], sx = b2[0] - b1[0], sy = b2[1] - b1[1], den = rx * sy - ry * sx;
     let skip = 0, cut = false;
-    if (legs[k].osm && legs[(k + 1) % legs.length].osm && Math.abs(den) > 1e-6) {
+    if (legs[k].osm && legs[k + 1].osm && Math.abs(den) > 1e-6) {
       const t = ((b1[0] - a1[0]) * sy - (b1[1] - a1[1]) * sx) / den, ix = a1[0] + rx * t, iy = a1[1] + ry * t;
       if (det.hypot(ix - a2[0], iy - a2[1]) < 12 && det.hypot(ix - b1[0], iy - b1[1]) < 12) { out[out.length - 1] = [ix, iy]; skip = 1; cut = true; }
     }
     if (!cut) while (skip < B.length - 1 && (B[skip][0] - a2[0]) * (B[skip + 1][0] - B[skip][0]) + (B[skip][1] - a2[1]) * (B[skip + 1][1] - B[skip][1]) <= 0) skip++;
-    if (!last) out.push(...B.slice(skip));
-    else if (cut) { out[0] = out[out.length - 1]; out.pop(); } else out.splice(0, skip);
+    out.push(...B.slice(skip));
   }
   return out;
 }
-function makeLane(route: Leg[]): Lane {
-  let p = joinLegs(route.map(l => ({ p: legPoints(l), osm: 'id' in l })));
-  // Lissage : points tous les 3 m au plus, trois passes de Chaikin (coins arrondis), puis rééchantillonnage tous les mètres
+// Lissage d'un morceau ouvert : points tous les 3 m au plus, trois passes de Chaikin (coins arrondis), bouts gardés
+function smooth(p: [number, number][]): [number, number][] {
   const dense: [number, number][] = [];
-  p.forEach((a, i) => { const b = p[(i + 1) % p.length], n = Math.max(1, Math.ceil(det.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = 0; k < n; k++) dense.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
-  p = dense;
-  for (let it = 0; it < 3; it++) p = p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]] as [number, number][]; });
-  let L = 0; const cum = p.map((a, i) => { const v = L; L += det.hypot(p[(i + 1) % p.length][0] - a[0], p[(i + 1) % p.length][1] - a[1]); return v; });
-  const n = Math.round(L), x = new Float64Array(n), y = new Float64Array(n), h = new Float64Array(n), vmax = new Float64Array(n);
+  for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], n = Math.max(1, Math.ceil(det.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = 0; k < n; k++) dense.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+  p = [...dense, p[p.length - 1]];
+  for (let it = 0; it < 3; it++) p = [p[0], ...p.slice(0, -1).flatMap((a, i) => { const b = p[i + 1]; return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]] as [number, number][]; }), p[p.length - 1]];
+  return p;
+}
+function makeLane(pieces: [number, number][][]): Lane {
+  // Morceaux mis bout à bout en une seule abscisse (les sauts ne comptent pas), rééchantillonnée tous les mètres environ
+  const seg: { a: [number, number]; b: [number, number]; s: number; len: number; piece: number }[] = [];
+  let L = 0;
+  pieces.forEach((q, piece) => { const p = smooth(q); for (let i = 0; i < p.length - 1; i++) { const len = det.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); seg.push({ a: p[i], b: p[i + 1], s: L, len, piece }); L += len; } });
+  const n = Math.round(L), x = new Float64Array(n), y = new Float64Array(n), h = new Float64Array(n), vmax = new Float64Array(n), k = new Float64Array(n), saut = new Uint8Array(n), of = new Int32Array(n);
   for (let i = 0, j = 0; i < n; i++) {
-    const s = i * L / n; while (j < p.length - 1 && cum[j + 1] <= s) j++;
-    const a = p[j], b = p[(j + 1) % p.length], seg = (j + 1 < p.length ? cum[j + 1] : L) - cum[j], t = seg > 0 ? (s - cum[j]) / seg : 0;
-    x[i] = a[0] + (b[0] - a[0]) * t; y[i] = a[1] + (b[1] - a[1]) * t;
+    const s = i * L / n; while (j < seg.length - 1 && seg[j + 1].s <= s) j++;
+    const g = seg[j], t = g.len > 0 ? (s - g.s) / g.len : 0;
+    x[i] = g.a[0] + (g.b[0] - g.a[0]) * t; y[i] = g.a[1] + (g.b[1] - g.a[1]) * t; of[i] = g.piece;
+    const out = Math.max(Math.abs(x[i]) - WORLD.halfW, Math.abs(y[i]) - WORLD.halfH);
+    k[i] = 1 + 2 * Math.max(0, Math.min(1, (out - 40) / 60));
   }
-  for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; h[i] = det.atan2(y[b] - y[a], x[b] - x[a]); }
+  for (let i = 0; i < n; i++) saut[i] = of[i] !== of[(i + 1) % n] || pieces.length === 1 && i === n - 1 ? 1 : 0;
+  for (let i = 0; i < n; i++) { const a = saut[(i + n - 1) % n] ? i : (i + n - 1) % n, b = saut[i] ? i : (i + 1) % n; h[i] = det.atan2(y[b] - y[a], x[b] - x[a]); }
   // Vitesse limite : courbure lissée sur ±3 m, puis anticipation du freinage (deux tours pour une boucle fermée)
   const ds = L / n, curv = new Float64Array(n);
-  for (let i = 0; i < n; i++) { let d = h[(i + 1) % n] - h[i]; d = det.atan2(det.sin(d), det.cos(d)); curv[i] = Math.abs(d) / ds; }
-  for (let i = 0; i < n; i++) { let k = 0; for (let o = -3; o <= 3; o++) k = Math.max(k, curv[(i + o + n) % n]); vmax[i] = Math.min(30, Math.sqrt(A_LAT / Math.max(k, 1e-4))); }
+  for (let i = 0; i < n; i++) { let d = saut[i] ? 0 : h[(i + 1) % n] - h[i]; d = det.atan2(det.sin(d), det.cos(d)); curv[i] = Math.abs(d) / ds; }
+  for (let i = 0; i < n; i++) { let c = 0; for (let o = -3; o <= 3; o++) c = Math.max(c, curv[(i + o + n) % n]); vmax[i] = Math.min(30, Math.sqrt(A_LAT / Math.max(c, 1e-4))); }
   for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) vmax[i] = Math.min(vmax[i], Math.sqrt(vmax[(i + 1) % n] ** 2 + 2 * A_BRAKE * ds));
-  return { x, y, h, vmax, L, n };
+  return { x, y, h, vmax, k, saut, L, n };
 }
-export const LANES: Lane[] = ROUTES.map(makeLane);
+export const LANES: Lane[] = routes().map(makeLane);
 export function laneLength(l: Lane): number { return l.L; }
 // Distance d'un point à l'axe d'une voie.
 export function laneDist(l: Lane, x: number, y: number): number {
   let best = 1e9;
   for (let i = 0; i < l.n; i++) {
+    if (l.saut[i]) continue;
     const j = (i + 1) % l.n, ax = l.x[i], ay = l.y[i], bx = l.x[j] - ax, by = l.y[j] - ay, bb = bx * bx + by * by;
     const t = bb > 0 ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / bb)) : 0;
     const d = det.hypot(x - ax - bx * t, y - ay - by * t); if (d < best) best = d;
@@ -215,6 +229,8 @@ const offLanes = (x: number, y: number, d: number) => LANES.every(l => laneDist(
 export function lanePoint(l: Lane, s: number, out: { x: number; y: number; h: number; v?: number }): void {
   s = ((s % l.L) + l.L) % l.L;
   const f = s * l.n / l.L, i = Math.min(l.n - 1, Math.floor(f)), j = (i + 1) % l.n, t = f - i;
+  // sur un saut : pas de point intermédiaire entre les deux rues
+  if (l.saut[i]) { const q = t < 0.5 ? i : j; out.x = l.x[q]; out.y = l.y[q]; out.h = l.h[q]; out.v = l.vmax[q]; return; }
   out.x = l.x[i] + (l.x[j] - l.x[i]) * t; out.y = l.y[i] + (l.y[j] - l.y[i]) * t;
   let dh = l.h[j] - l.h[i]; dh = det.atan2(det.sin(dh), det.cos(dh)); out.h = l.h[i] + dh * t;
   out.v = l.vmax[i] + (l.vmax[j] - l.vmax[i]) * t;
@@ -373,26 +389,30 @@ export const VAUBAN_HALF = 1.1, VAUBAN_R = 0.2;
 // ---------- Ouvertures fermées (T33a) ----------
 // Les quatre rues qui quittent la place finissaient sur la limite invisible de l'aire de jeu. Chacune est barrée par un obstacle
 // visible et solide, posé sur la chaussée entre sa ligne et le bord du monde (rendu : client/src/temporaire.ts, mêmes positions) :
-//  - rue Royale (nord) : une emprise de chantier de chaque côté ; au milieu, les quatre files des boucles automatiques
+//  - rue Royale (nord) : une emprise de chantier de chaque côté ; au milieu, les quatre files automatiques
 //    (x = ±1,6 et ±4,8) passent sous deux barrières levantes, de part et d'autre d'un îlot ;
-//  - pont (sud) : séparateurs de voie rouges et blancs sur toute la largeur, sens interdit, chantier derrière ;
+//  - pont (sud) : séparateurs de voie rouges et blancs, sens interdit, chantier derrière ; au milieu, deux barrières (T121) ;
 //  - grille des Tuileries (est) : la grille, fermée ;
-//  - avenue (ouest) : un autocar et une camionnette sans marque garés en travers, séparateurs autour.
+//  - avenue (ouest) : un autocar et une camionnette sans marque garés en travers, séparateurs autour, deux barrières entre eux.
 // Mêmes règles pour tous : marcheur, promeneur, voiture d'un joueur ou voiture libre s'y arrêtent comme sur tout décor fixe.
 // Seules les voitures automatiques en circulation (sur rails, sans collision avec le décor) font lever une barrière.
 export const CLOSURE_Z: Record<string, number> = { 'ouv-chantier': 2.0, 'ouv-separateur': 2.0, 'ouv-grille': 3.4, 'ouv-autocar': 3.2, 'ouv-camionnette': 2.5, 'ouv-ilot': 1.0, 'ouv-lisse': 1.1 };
 export const isClosure = (tag: string) => tag in CLOSURE_Z;
 // Autocar (12 m) et camionnette (5,4 m), le long de y, dans les 3 m entre la ligne des trottoirs et le bord du monde.
-export const BUS = { x: -105.1, y: 5.9, hw: 1.3, hh: 6.05 }, VAN = { x: -105.2, y: -8.4, hw: 1.05, hh: 2.75 };
+export const BUS = { x: -105.1, y: 7.6, hw: 1.3, hh: 6.05 }, VAN = { x: -105.2, y: -10.45, hw: 1.05, hh: 2.75 };
 export const SEP_W = -104.35;   // axe des séparateurs de l'avenue
 export const SEP_END = EDGE.avenueHalf + 0.5;   // les lignes de séparateurs dépassent l'avenue de 0,5 m, bouchon compris
 // [x, y, demi-largeur, demi-hauteur, étiquette]
 export const CLOSURE_BOXES: [number, number, number, number, string][] = [
   [-8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [8.95, 170.8, 2.45, 0.9, 'ouv-chantier'], [0, 170.3, 0.3, 0.55, 'ouv-ilot'],
-  [0, -170.3, EDGE.bridgeHalf, 1.7, 'ouv-separateur'],   // de -168,6 jusqu'au bord du monde (-172) : un marcheur est borné à -171,58, aucun jour derrière le volume
+  // pont : de -168,6 jusqu'au bord du monde (-172) : un marcheur est borné à -171,58, aucun jour derrière le volume
+  [-(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-separateur'], [(EDGE.bridgeHalf + 6.5) / 2, -170.3, (EDGE.bridgeHalf - 6.5) / 2, 1.7, 'ouv-separateur'],
+  [0, -170.3, 0.3, 0.55, 'ouv-ilot'],
   [106.3, 0, 0.19, EDGE.gateHalf - 0.3, 'ouv-grille'],   // dans le plan du mur des Tuileries, qui commence au bord du monde ; 30 cm de moins à chaque bout pour dégager les bornes d'angle (personne ne passe dans 30 cm)
   [BUS.x, BUS.y, BUS.hw, BUS.hh, 'ouv-autocar'], [VAN.x, VAN.y, VAN.hw, VAN.hh, 'ouv-camionnette'],
-  [SEP_W, (BUS.y - BUS.hh + VAN.y + VAN.hh) / 2, 0.35, (BUS.y - BUS.hh - VAN.y - VAN.hh) / 2, 'ouv-separateur'],
+  // entre l'autocar et la camionnette : îlot des barrières et les deux bouts qui les joignent aux véhicules
+  [-106, -3.3, 0.45, 0.3, 'ouv-ilot'], [SEP_W, (BUS.y - BUS.hh + 0.8) / 2, 0.35, (BUS.y - BUS.hh - 0.8) / 2, 'ouv-separateur'],
+  [SEP_W, (VAN.y + VAN.hh - 7.4) / 2, 0.35, (-7.4 - VAN.y - VAN.hh) / 2, 'ouv-separateur'],
   [SEP_W, (BUS.y + BUS.hh + SEP_END) / 2, 0.35, (SEP_END - BUS.y - BUS.hh) / 2, 'ouv-separateur'],
   [SEP_W, (VAN.y - VAN.hh - SEP_END) / 2, 0.35, (VAN.y - VAN.hh + SEP_END) / 2, 'ouv-separateur'],
   // bouchons aux deux bouts, du séparateur au bord du monde : personne ne se glisse derrière la ligne depuis le trottoir
@@ -400,38 +420,47 @@ export const CLOSURE_BOXES: [number, number, number, number, string][] = [
   [(SEP_W - 0.35 - WORLD.halfW) / 2, -EDGE.avenueHalf - 0.25, (WORLD.halfW + SEP_W - 0.35) / 2, 0.25, 'ouv-separateur'],
 ];
 for (const [x, y, hw, hh, tag] of CLOSURE_BOXES) STATICS.push({ kind: 'box', x, y, hw, hh, tag });
-// Barrières levantes de la rue Royale : deux lisses, de l'îlot (x = ±x0) au pied de l'emprise (x = ±x1), sur la ligne y.
-// Côté 0 = ouest (x < 0, files qui rentrent sur la place, vers -y) ; côté 1 = est (x > 0, files qui sortent, vers +y).
-// La levée ne dépend que de la position des voitures automatiques en circulation (état possédé par le serveur en ligne, donc le
-// même sur tous les téléphones) : u = distance signée le long du sens de marche, négative avant la lisse. La lisse monte quand
-// une voiture arrive entre rise[0] et rise[1], reste levée jusqu'à fall[0] après la lisse, est redescendue à fall[1].
-export const GATE_PIVOT = 6.7;   // axe de rotation des lisses, dans l'armoire au pied de chaque emprise
-export const GATE = { y: 170.3, x0: 0.3, x1: 6.5, thick: 0.2, rise: [-20, -9], fall: [5, 14], drop: 0.8, deep: 3 };
+// Barrières levantes : deux lisses par ouverture empruntée (rue Royale, pont, avenue), de l'îlot (à x0 de l'axe) au pied de
+// l'armoire (x1). n : direction de sortie ; la droite de n est le côté des files qui sortent (on roule à droite).
+// Lisse 2·porte + côté : côté 0 = files qui rentrent, côté 1 = files qui sortent. La levée ne dépend que de la position des
+// voitures automatiques en circulation (état possédé par le serveur en ligne, donc le même sur tous les téléphones) :
+// u = distance signée le long du sens de marche, négative avant la lisse. La lisse monte quand une voiture arrive entre
+// rise[0] et rise[1], reste levée jusqu'à fall[0] après la lisse, est redescendue à fall[1].
+export const GATE = { y: 170.3, x0: 0.3, x1: 6.5, thick: 0.2, rise: [-20, -9], fall: [5, 14], drop: 0.8, lever: 0.5, deep: 3 };
+// reach : écart à l'axe jusqu'où une voiture compte (à l'avenue elle arrive en tournant depuis la chaussée ouest)
+export const GATES = [
+  { x: 0, y: GATE.y, nx: 0, ny: 1, x1: GATE.x1, pivot: 6.7, reach: GATE.x1 },
+  { x: 0, y: -GATE.y, nx: 0, ny: -1, x1: GATE.x1, pivot: 6.7, reach: GATE.x1 },
+  { x: -106, y: -3.3, nx: -1, ny: 0, x1: 3.85, pivot: 4, reach: 10 },
+];
 export interface GateCar { gone: number; st: { x: number; y: number } }
-export function gateTarget(side: 0 | 1, cars: readonly GateCar[]): number {
-  const sg = side ? 1 : -1; let best = 0;
+export function gateTarget(arm: number, cars: readonly GateCar[]): number {
+  const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1; let best = 0;
   for (let i = 0; i < cars.length; i++) {
-    const c = cars[i], x = c.st.x * sg; if (c.gone !== 0 || x < 0 || x > GATE.x1) continue;
-    const u = (c.st.y - GATE.y) * sg, k = u < 0 ? (u - GATE.rise[0]) / (GATE.rise[1] - GATE.rise[0]) : (GATE.fall[1] - u) / (GATE.fall[1] - GATE.fall[0]);
+    const c = cars[i], dx = c.st.x - g.x, dy = c.st.y - g.y, v = (dx * g.ny - dy * g.nx) * sg; if (c.gone !== 0 || v < 0 || v > g.reach) continue;
+    const u = (dx * g.nx + dy * g.ny) * sg, k = u < 0 ? (u - GATE.rise[0]) / (GATE.rise[1] - GATE.rise[0]) : (GATE.fall[1] - u) / (GATE.fall[1] - GATE.fall[0]);
     if (k > best) best = k;
   }
   return Math.min(1, best);
 }
 // Levée courante de chaque lisse (0 = baissée, 1 = levée) et son volume de collision, mis à jour par stepClosures. Le volume va
-// de sa face sud jusqu'au-delà du bord du monde : baissée, la face est sur la ligne ; quand la lisse se lève, la face recule
-// jusqu'au bord du monde (plus rien à heurter) ; quand elle redescend, la face revient et repousse doucement vers la place ce qui
-// s'était avancé dessous (jamais de corps coincé derrière, jamais de saut : la descente dure au moins `drop` s, même si la
-// voiture automatique disparaît d'un coup, prise par quelqu'un).
-export const GATE_LIFT: [number, number] = [0, 0];
-const GATE_BOX = [-1, 1].map(sg => ({ kind: 'box' as const, x: sg * (GATE.x0 + GATE.x1) / 2, y: 0, hw: (GATE.x1 - GATE.x0) / 2, hh: 0, tag: 'ouv-lisse' }));
-export function setGate(side: 0 | 1, lift: number): void {
-  const k = lift * lift * (3 - 2 * lift), top = WORLD.halfH + GATE.deep, face = GATE.y - GATE.thick / 2 + (WORLD.halfH - GATE.y + GATE.thick / 2) * k;
-  GATE_LIFT[side] = lift; GATE_BOX[side].y = (face + top) / 2; GATE_BOX[side].hh = (top - face) / 2;
+// de sa face côté place jusqu'au-delà du bord du monde : baissée, la face est sur la ligne ; quand la lisse se lève, la face
+// recule jusqu'au bord du monde (plus rien à heurter) ; quand elle redescend, la face revient et repousse doucement vers la
+// place ce qui s'était avancé dessous (jamais de corps coincé derrière, jamais de saut : la descente dure au moins `drop` s,
+// même si la voiture automatique disparaît d'un coup, prise par quelqu'un).
+export const GATE_LIFT: number[] = GATES.flatMap(() => [0, 0]);
+const GATE_BOX = GATE_LIFT.map(() => ({ kind: 'box' as const, x: 0, y: 0, hw: 0, hh: 0, tag: 'ouv-lisse' }));
+export function setGate(arm: number, lift: number): void {
+  const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1, k = lift * lift * (3 - 2 * lift);
+  const edge = (g.nx ? WORLD.halfW : WORLD.halfH) - (g.x * g.nx + g.y * g.ny), near = -GATE.thick / 2 + (edge + GATE.thick / 2) * k, far = edge + GATE.deep;
+  const along = (near + far) / 2, across = sg * (GATE.x0 + g.x1) / 2, ha = (far - near) / 2, hc = (g.x1 - GATE.x0) / 2, b = GATE_BOX[arm];
+  GATE_LIFT[arm] = lift; b.x = g.x + g.nx * along + g.ny * across; b.y = g.y + g.ny * along - g.nx * across;
+  b.hw = g.nx ? ha : hc; b.hh = g.nx ? hc : ha;
 }
 export function stepClosures(cars: readonly GateCar[], dt: number): void {
-  for (const side of [0, 1] as const) setGate(side, Math.max(gateTarget(side, cars), GATE_LIFT[side] - dt / GATE.drop));
+  for (let arm = 0; arm < GATE_LIFT.length; arm++) setGate(arm, Math.max(Math.min(gateTarget(arm, cars), GATE_LIFT[arm] + dt / GATE.lever), GATE_LIFT[arm] - dt / GATE.drop));
 }
-setGate(0, 0); setGate(1, 0); STATICS.push(...GATE_BOX);
+GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
 
 // ---------- Densité (T39) : voitures garées, trottinettes ----------
 // Voitures garées le long des bordures : sur la chaussée, contre un trottoir, un refuge, un ancien fossé ou le terre-plein, hors de

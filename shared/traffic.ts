@@ -1,5 +1,6 @@
 // Circulation automatique : voitures sur rails, sur les chaussées réelles de la moitié ouest (voir LANES). Elles ralentissent
 // dans les virages, derrière un obstacle (autre voiture automatique, voiture de joueur, piéton) et repartent ensuite.
+// T121 : elles partent au loin par la rue Royale, le pont et les Champs-Élysées et en reviennent (voir LANES).
 // T21 : elles freinent pour toute personne debout sur leur trajectoire (joueur, promeneur : mêmes règles), restent
 // arrêtées tant que quelqu'un se tient contre la carrosserie, et une voiture arrêtée peut être prise : son conducteur s'efface
 // (retireAi) et une remplaçante revient plus tard par la rue Royale, hors de vue (respawn dans stepTraffic).
@@ -39,6 +40,7 @@ function personAlong(lane: (typeof LANES)[number], s: number, x: number, y: numb
   let best = r2, d = Infinity;
   for (let k = 0; k <= m + 2; k++) {
     const i = (i0 + k) % lane.n, j = (i + 1) % lane.n, ax = lane.x[i], ay = lane.y[i], bx = lane.x[j] - ax, by = lane.y[j] - ay, bb = bx * bx + by * by;
+    if (lane.saut[i]) continue;
     const t = bb > 0 ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / bb)) : 0, ex = x - ax - bx * t, ey = y - ay - by * t, e2 = ex * ex + ey * ey;
     if (e2 < best) { const a = (i0 + k + t) * ds - s; if (a > 0) { best = e2; d = a; } }
     else if (d < Infinity) break;
@@ -113,12 +115,14 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
     }
     if (byPerson) c.hold = HOLD_S; else if (c.hold > 0) { c.hold -= dt; pgap = 0; }
     lanePoint(lane, c.s, tmp);
-    let target = gap < 8 ? 0 : Math.min(c.cruise, tmp.v, (gap - 8) * 0.9);
+    // allure au loin (T121) : la voiture avance k fois plus vite ; la distance de suite en tient compte
+    const k = lane.k[Math.floor(c.s * lane.n / lane.L) % lane.n];
+    let target = gap < 8 ? 0 : Math.min(c.cruise, tmp.v, (gap - 8) * 0.9 / k);
     if (pgap < Infinity) target = Math.min(target, pgap <= PERSON_STOP ? 0 : Math.sqrt(2 * PERSON_DECEL * (pgap - PERSON_STOP)));
     c.v += Math.max(-14 * dt, Math.min(4 * dt, target - c.v));
     if (c.v < 0) c.v = 0;
     c.blocked = (byObstacle || byPerson) && c.v < 0.5 ? c.blocked + dt : 0;   // secondes passées à l'arrêt derrière quelqu'un
-    c.s = (c.s + c.v * dt) % L;
+    c.s = (c.s + c.v * k * dt) % L;
     lanePoint(lane, c.s, tmp);
     c.st.vx = det.cos(tmp.h) * c.v; c.st.vy = det.sin(tmp.h) * c.v; c.st.vf = c.v;
     c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;

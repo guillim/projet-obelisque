@@ -4,6 +4,7 @@
 // code dans shared/comportements/ : un déplacement pur les laisse identiques au bit près (mêmes tirages, dans le même ordre).
 // B150 (T85) : les calculs passent par shared/maths.ts, y compris ceux du scénario ; les empreintes de Linux x86-64 valent partout.
 // Réenregistrées exprès pour T76 (23 déc.) : le câlin dure 1,5 s au lieu de 0,9 (HUG_GESTURE_S), le promeneur qui câline attend d'autant.
+// Puis pour T121 (trafic de passage : d'autres files, d'autres fermetures), sur 100 s au lieu de 70 pour qu'une traversée aboutisse.
 // Puis pour le looping (même jour) : la zone de promenade du trottoir est s'arrête avant lui, 24 bornes partent de son accès et il pose ses
 // obstacles fixes, d'où d'autres trajets. T90 : les trois annulés, les empreintes d'avant reviennent à l'identique (graine 0 a besoin des trois).
 import { describe, expect, it, vi } from 'vitest';
@@ -111,10 +112,10 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
 // (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit)
-const S = 70, GOLD: Record<number, string[]> = {
-  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '091d5ce3', '0089e89d', '09c3fde4'],
-  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', '38d1dae5'],
-  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', 'adc96d9e', 'cf0482b3'],
+const S = 100, GOLD: Record<number, string[]> = {
+  0: ['42935580', 'fa937f27', 'e2bb9dc3', '0a7912cc', '05bb9305', '780e8500', '10c6ebca', 'e78fff0e', 'ff800211', '8dde8d3e'],
+  1: ['5d260243', 'f90d1260', 'ce78b2e5', '59c86ed9', 'de45b8c4', '24d6f7fe', '0b88169e', '206e6fd3', '592fdc6c', 'ff88445b'],
+  2: ['31281d95', 'd6a35eb8', 'c00b1751', '3d06c600', '2d5ca6c8', '477547cc', '0ed0c72e', '8ad98853', '8809570a', '6380bc98'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

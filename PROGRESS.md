@@ -3476,3 +3476,13 @@ Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toi
 ### Troisième relecture (23 déc.)
 
 Sous un vrai volant, une poussée lente gardait la personne au sol (le corps restait au pare-chocs, fauché à l'instant du relevé). Désormais une voiture qui a touché le corps depuis moins d'1 s (`pousse`) ne le fauche pas : elle freine au frein de la voiture (26 m/s²) pendant qu'elle touche, au sol comme au relevé et après. La mémoire d'1 s couvre le temps (0,8 s au plus) qu'il faut à une voiture arrêtée contre un corps qui se ramasse pour revenir à plus de 1,6 m/s. Aucun nouveau seuil de vitesse. Balayage (128 essais, accélérateur 0,1 à 1, 3 à 25 m, volant réel et visée parfaite, promeneur et moi) : debout 6,0 s au plus après le premier contact, poussé 12,6 m au plus, aucun choc par une voiture restée au contact, pas d'arrêt net (perte maximale 0,82 m/s par pas hors corps adossé au décor) ; 6 chocs par une voiture revenue de loin. Il échoue sur 6b9849ea (fauché au contact vers 3,5 s). Bornes de l'essai lent rétablies (5 s, 0,35 m). La voiture en roue libre à 8 m/s s'arrête désormais sur le corps au lieu de continuer.
+
+## T121 — trafic de passage (23 déc., branche `t121-trafic`, depuis `origin/main` 23391dae)
+
+B17 : les deux files restent des abscisses fermées, mais faites de morceaux ouverts qui finissent à 170 m de l'aire de jeu (rue Royale, pont, Champs-Élysées) ; au bout, saut latéral vers le morceau suivant. Serveur, protocole et remplaçantes inchangés. Barrières levantes généralisées (`GATES`, 6 lisses, un seul maillage instancié), montée en 0,5 s au plus vite ; autocar, camionnette, séparateurs du pont et de l'avenue écartés. Allure ×3 au loin.
+
+Mesuré : 30 min simulées à 14 voitures : aucun recouvrement, aucune lisse heurtée, arrêt le plus long 0,0 s, 9,6 voitures dans l'aire de jeu en moyenne (10,6 sur `origin/main`). Page 2 876 146 → 2 877 967 octets. Empreintes dorées des promeneurs réenregistrées sur 100 s (sur 70 s aucune traversée n'aboutissait plus ; 2, 5 et 5 en 200 s sur les trois graines) : à réenregistrer à la fusion avec T114 / PR #15 si elles changent encore les comportements.
+
+Non vérifié : tout essai de rendu (`ouvertures.mjs`, `multi`, `regression`, `perf`), draw calls et triangles en jeu (le maillage des lisses n'est plus écarté hors du nord : au plus un draw call de plus, non mesuré), iPhone. Une sonde à la caméra de jeu (avenue, pont, rue Royale), sans erreur de page.
+
+B31 : non commencé, voir sa ligne.

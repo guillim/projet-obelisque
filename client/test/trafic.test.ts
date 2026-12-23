@@ -1,0 +1,105 @@
+// Trafic de passage (T121) : entrées et sorties par la rue Royale, le pont et les Champs-Élysées, rien ne se traverse,
+// pas de bouchon permanent. Chaque mesure a son témoin.
+import { describe, it, expect } from 'vitest';
+import { makeTraffic, stepTraffic, type AiCar } from '@shared/traffic';
+import { AI_CARS } from '@shared/proto';
+import { inWorld, LANE_END, lanePoint, LANES, makeProps, PARKED, PARKED_R, STATICS, stepClosures, WORLD } from '@shared/world';
+
+const DT = 1 / 60, HL = 2.25, HW = 0.95;
+const at = { x: 0, y: 0, h: 0, v: 0 };
+// Distance au-delà de l'aire de jeu (0 dedans)
+const out = (x: number, y: number) => Math.max(0, Math.abs(x) - WORLD.halfW, Math.abs(y) - WORLD.halfH);
+// Deux carrosseries (rectangles orientés) se recouvrent-elles ? Axes séparateurs.
+function overlap(a: AiCar['st'], b: AiCar['st']): boolean {
+  for (const h of [a.h, a.h + Math.PI / 2, b.h, b.h + Math.PI / 2]) {
+    const ux = Math.cos(h), uy = Math.sin(h), r = (c: AiCar['st']) => HL * Math.abs(Math.cos(c.h - h)) + HW * Math.abs(Math.sin(c.h - h));
+    if (Math.abs((b.x - a.x) * ux + (b.y - a.y) * uy) > r(a) + r(b)) return false;
+  }
+  return true;
+}
+
+describe('trafic de passage (T121)', () => {
+  it('les sauts sont au loin : à chaque saut, les deux bouts sont à 160 m au moins de l\'aire de jeu', () => {
+    let n = 0; const ends = new Set<string>();
+    for (const l of LANES) for (let i = 0; i < l.n; i++) if (l.saut[i]) {
+      const j = (i + 1) % l.n; n++;
+      for (const k of [i, j]) { expect(out(l.x[k], l.y[k])).toBeGreaterThan(LANE_END - 10); ends.add(l.y[k] > WORLD.halfH ? 'royale' : l.y[k] < -WORLD.halfH ? 'pont' : 'avenue'); }
+      expect(Math.hypot(l.x[j] - l.x[i], l.y[j] - l.y[i])).toBeLessThan(11);
+    }
+    expect(n).toBe(4); expect([...ends].sort()).toEqual(['avenue', 'pont', 'royale']);
+    // ailleurs, la file est continue : jamais plus de 1,5 m entre deux points voisins
+    for (const l of LANES) for (let i = 0; i < l.n; i++) if (!l.saut[i]) expect(Math.hypot(l.x[(i + 1) % l.n] - l.x[i], l.y[(i + 1) % l.n] - l.y[i])).toBeLessThan(1.5);
+  });
+
+  it('pas de demi-tour : au nord, au sud et à l\'ouest la voiture roule tout droit jusqu\'au bout', () => {
+    for (const l of LANES) for (let i = 0; i < l.n; i++) if (out(l.x[i], l.y[i]) > 5) {
+      const d = l.y[i] > WORLD.halfH || l.y[i] < -WORLD.halfH ? Math.abs(Math.cos(l.h[i])) : Math.abs(Math.sin(l.h[i]));
+      expect(d, `(${l.x[i].toFixed(0)}, ${l.y[i].toFixed(0)})`).toBeLessThan(0.1);
+    }
+  });
+
+  it('les files gardent 2,5 m entre elles, elles ne se croisent ni ne se rejoignent', () => {
+    const pts = LANES.flatMap((l, li) => Array.from({ length: l.n }, (_, i) => ({ li, s: i * l.L / l.n, L: l.L, x: l.x[i], y: l.y[i] }))).filter(p => out(p.x, p.y) < 40);
+    let min = Infinity, where = '';
+    for (const a of pts) for (const b of pts) {
+      if (a.li === b.li) { const d = Math.abs(a.s - b.s); if (Math.min(d, a.L - d) < 15) continue; }
+      const d = Math.hypot(a.x - b.x, a.y - b.y); if (d < min) { min = d; where = `(${a.x.toFixed(1)}, ${a.y.toFixed(1)})`; }
+    }
+    expect(min, where).toBeGreaterThan(2.5);
+  });
+
+  it('une voiture qui suit la file ne touche ni décor fixe, ni mobilier, ni voiture garée', () => {
+    const solids = STATICS.filter(s => s.tag !== 'ouv-lisse'), props = makeProps(), hits = new Set<string>();
+    for (const l of LANES) for (let s = 0; s < l.L; s += 0.5) {
+      lanePoint(l, s, at); if (!inWorld(at.x, at.y)) continue;
+      const cx = Math.cos(at.h), cy = Math.sin(at.h);
+      for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) {
+        const px = at.x + cx * a * HL - cy * b * HW, py = at.y + cy * a * HL + cx * b * HW;
+        for (const q of solids) if (q.kind === 'circle' ? Math.hypot(px - q.x, py - q.y) < q.r : Math.abs(px - q.x) < q.hw && Math.abs(py - q.y) < q.hh) hits.add(`${q.tag} (${px.toFixed(1)}, ${py.toFixed(1)})`);
+        for (const q of props) if (Math.hypot(px - q.x, py - q.y) < q.r) hits.add(`mobilier (${q.x.toFixed(1)}, ${q.y.toFixed(1)})`);
+        for (const q of PARKED) if (Math.hypot(px - q.x, py - q.y) < PARKED_R) hits.add(`garée (${q.x.toFixed(1)}, ${q.y.toFixed(1)})`);
+      }
+    }
+    expect([...hits].slice(0, 8)).toEqual([]);
+  });
+
+  // 30 min à 14 voitures, personne sur la route
+  const run = (minutes: number, person?: (k: number) => { x: number; y: number }[]) => {
+    const cars = makeTraffic(AI_CARS), still = cars.map(() => 0), dist = cars.map(() => 0);
+    let worst = 0, hits = 0, inside = 0, steps = 0, inGate = 0;
+    for (let k = 0; k < minutes * 60 * 60; k++, steps++) {
+      const s0 = cars.map(c => c.s);
+      stepTraffic(cars, [], DT, person?.(k)); stepClosures(cars, DT);
+      cars.forEach((c, i) => {
+        still[i] = c.v < 0.1 ? still[i] + DT : 0; worst = Math.max(worst, still[i]);
+        dist[i] += (c.s - s0[i] + LANES[c.lane].L) % LANES[c.lane].L;
+        if (inWorld(c.st.x, c.st.y)) inside++;
+        // la première seconde, les lisses n'ont pas fini de monter
+        if (k < 60) return;
+        for (const q of STATICS) if (q.tag === 'ouv-lisse' && q.kind === 'box' && inWorld(c.st.x, c.st.y) && Math.abs(c.st.x - q.x) < q.hw && Math.abs(c.st.y - q.y) < q.hh) inGate++;
+      });
+      if (k % 6 === 0) for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) if (out(cars[i].st.x, cars[i].st.y) < 40 && overlap(cars[i].st, cars[j].st)) hits++;
+    }
+    return { worst, hits, inside: inside / steps, inGate, dist };
+  };
+
+  it('30 min de circulation : personne ne se traverse, aucune lisse heurtée, aucun bouchon', () => {
+    const r = run(30);
+    console.log(`T121 : ${r.inside.toFixed(1)} voitures sur la place en moyenne ; arrêt le plus long ${r.worst.toFixed(1)} s ; chaque voiture parcourt au moins ${(Math.min(...r.dist) / 1000).toFixed(1)} km`);
+    expect(r.hits).toBe(0); expect(r.inGate).toBe(0);
+    expect(r.worst).toBeLessThan(10);
+    expect(Math.min(...r.dist)).toBeGreaterThan(30 * 60 * 5);
+    expect(r.inside).toBeGreaterThan(7);
+  }, 60000);
+
+  it('une personne qui barre la rue arrête la file ; dès qu\'elle part, tout repart (témoin : le bouchon se mesure)', () => {
+    const barred = [{ x: -4.8, y: 100 }];
+    const l = LANES[0]; let best = Infinity, p = { x: 0, y: 0 };
+    for (let i = 0; i < l.n; i++) { const d = Math.hypot(l.x[i] - barred[0].x, l.y[i] - 150); if (d < best) { best = d; p = { x: l.x[i], y: l.y[i] }; } }
+    const stuck = run(5, () => [p]);
+    expect(stuck.worst).toBeGreaterThan(60); expect(stuck.hits).toBe(0);
+    const freed = run(10, k => k < 120 * 60 ? [p] : []);
+    expect(freed.worst).toBeGreaterThan(30);
+    expect(Math.min(...freed.dist)).toBeGreaterThan(8 * 60 * 4);
+  }, 60000);
+});
