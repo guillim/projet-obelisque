@@ -160,12 +160,12 @@ await vues(LOIN);
     const tenues = places.map(([i, k]) => { const v = g.proches.vus(g.SLOT_SPEC + k), att = [f.modeles[c.pf[i]].rang, ...f.tenues.t.subarray(i * K, i * K + 12)]; return !!v.foule && v.tenue !== '' && v.foule.length === 13 && v.foule.every((x, q) => Math.abs(x - att[q]) < 1e-6); });
     // seuil d'une personne isolée, caméra par pas de 0,2 m, aller et retour
     const x = c.hx[seul], y = c.hy[seul], h = c.h[seul], dedans = d => { g.shot(x + d * Math.cos(h), 1.7, -(y + d * Math.sin(h)), x, 1, -y, 50); return f.pres().includes(seul) ? 1 : 0; };
-    const aller = [], retour = []; for (let d = 11; d < 16.01; d += 0.2) aller.push([+d.toFixed(1), dedans(d)]); for (let d = 16; d > 10.99; d -= 0.2) retour.push([+d.toFixed(1), dedans(d)]);
+    const aller = [], retour = []; for (let d = 8; d < 14.01; d += 0.2) aller.push([+d.toFixed(1), dedans(d)]); for (let d = 14; d > 7.99; d -= 0.2) retour.push([+d.toFixed(1), dedans(d)]);
     return { places: places.length, marcheurs: places.filter(([i]) => c.amb.kind[i]).length, tenues, voisins: pres(seul, 16), aller, retour }; });
   const sauts = l => l.flatMap(([d, v], k) => k && v !== l[k - 1][1] ? [d] : []), sa = sauts(r.aller), sr = sauts(r.retour);
-  check('T78 : devant un groupe, des gens d\'ambiance arrêtés prennent les places de détail, jamais un marcheur', r.places >= 2 && r.marcheurs === 0, `${r.places} place(s)`);
+  check('T78, T83 : devant un groupe, des gens d\'ambiance prennent les places de détail (les marcheurs aussi depuis T83 : test/t83.mjs)', r.places >= 2, `${r.places} place(s), dont ${r.marcheurs} marcheur(s)`);
   check('T78 : chacun sur un corps du paquet, avec le rang du modèle de son corps de foule et ses douze nombres de tenue (teintes, hâle, taille, carrure)', r.tenues.length > 0 && r.tenues.every(Boolean), JSON.stringify(r.tenues));
-  check('T78 : seuil des places de détail par pas de 0,2 m : un changement à l\'aller, un au retour, 0,8 à 1,4 m plus près (marge de 1 m, lue par pas de 0,2 m aux deux bouts)', sa.length === 1 && sr.length === 1 && sa[0] - sr[0] > 0.79 && sa[0] - sr[0] < 1.41, `aller ${sa}, retour ${sr}, ${r.voisins} voisin(s) à moins de 16 m`);
+  check('T78 : seuil des places de détail par pas de 0,2 m : un changement à l\'aller, un au retour, 1,8 à 2,4 m plus près (marge de 2 m depuis T83, lue par pas de 0,2 m aux deux bouts)', sa.length === 1 && sr.length === 1 && sa[0] - sr[0] > 1.79 && sa[0] - sr[0] < 2.41, `aller ${sa}, retour ${sr}, ${r.voisins} voisin(s) à moins de 16 m`);
   const sansPaquet = await T.p.evaluate(() => { const g = window.__game, c = g.concertCrowd; let i = g.AMB0; while (c.amb.kind[i]) i++; g.setWalker({ x: c.hx[i] - 3, y: c.hy[i], h: 0, vx: 0, vy: 0 }, 0); let t = performance.now(); for (let k = 0; k < 30; k++) { t += 1000 / 60; g.clock(t); g.step(1); } g.render(); return g.foule.pres().filter(j => j >= g.AMB0).length; });
   check('T78 : sans le paquet, aucune personne d\'ambiance ne quitte son corps de foule', sansPaquet === 0, `${sansPaquet}`); }
 await T.p.close(); await N.p.close();

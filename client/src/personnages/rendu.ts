@@ -59,6 +59,10 @@ export interface People {
   modelePret(rang: number): boolean;
   /** Tests : fixe le cycle de pas (0..1) et, si donné, l'avancement du relevé (0..1) ; la vitesse suivante est prise sans lissage. */
   debug(i: number, cycle: number, up?: number): void;
+  /** Une autre personne prend la place i (foules, T83) : sa prochaine pose est prise sans lissage, à cet endroit de la foulée s'il est donné (0..1). */
+  entree(i: number, cycle?: number): void;
+  /** Endroit de la foulée (0..1) de la personne i à sa dernière pose. */
+  foulee(i: number): number;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
   /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
@@ -94,6 +98,9 @@ const FONDU_S = 0.4, ATTENTE_S = 1;
 // T33d : au-delà de FAR_DIST de la caméra, troisième niveau (~1 100 à 1 500 triangles, far-data.ts) ; on n'en revient qu'à
 // FAR_DIST − FAR_KEEP (pas de va-et-vient d'une image à l'autre pour qui marche sur la limite).
 const FAR_DIST = 30, FAR_KEEP = 3;
+// Gens des foules dessinés en personnages complets (Pose.loin, T83) : troisième niveau du paquet au-delà de LOIN_FAR m de la caméra,
+// retour au niveau lointain à LOIN_FAR − LOIN_KEEP m (coût : comportements.md)
+const LOIN_FAR = 7.5, LOIN_KEEP = 2;
 const LOD_DIST = 13;   // m (11 avec T4 + ballons ; revenu à 13 après la revue T4 : niveau lointain plus riche, budget tenu)
 // Une ligne de la texture des os par personne : 3 texels par os, puis un texel de regard (décalage de la pastille de l'iris)
 const ROW = (NB * 3 + 1) * 4;
@@ -423,6 +430,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     tris() { const o = [0, 0, 0]; for (const pm of meshes) pm.forEach((m, l) => { for (const im of [m.im, ...(m.plus ?? [])]) o[l] += m.im.count * (im.geometry.index?.count ?? 0) / 3; }); return o; },
     drawn() { let k = 0; for (const pm of meshes) for (const m of pm) k += m.im.count; return k; },
     debug(i, cycle, up) { snap[i] = 1; for (const k of couches) k.debug?.(i, cycle, up); },
+    entree(i, cycle) { snap[i] = 1; if (cycle !== undefined) for (const k of couches) k.debug?.(i, cycle); },
+    foulee(i) { for (const k of couches) if (k.foulee) return k.foulee(i); return 0; },
     pose(i, q, t) {
       const x = ctx, pf = eff[i];
       x.i = i; x.q = q; x.t = t; x.pf = pf; x.R = rest[pf]; x.C = corr[pf]; x.hipH = x.R[B.pelvis].y; x.tilt = q.tilt ?? 0;
@@ -498,7 +507,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (!vis[i]) continue;
         const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
         wasNear[i] = far ? 0 : 1;
-        const lvl = !far ? 0 : Math.hypot(px[i] - cx!, pz[i] - cz!) > FAR_DIST - (wasFar[i] ? FAR_KEEP : 0) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
+        const lvl = !far ? 0 : Math.hypot(px[i] - cx!, pz[i] - cz!) > (crowd[i] === 2 ? LOIN_FAR - (wasFar[i] ? LOIN_KEEP : 0) : FAR_DIST - (wasFar[i] ? FAR_KEEP : 0)) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
         // Tache d'ombre (T36) : qui porte une ombre dynamique (niveau proche, ombre non coupée par le garde-fou) ne garde qu'un
         // contact doux sous les pieds (T45 : disque estompé, plus large et plus sombre au centre que l'ancienne ellipse franche) ; les autres une tache allongée à l'opposé du soleil, de leur hauteur × l'allongement des ombres
         // (plus courte couchés, décalée quand ils sont en l'air sous un ballon).
