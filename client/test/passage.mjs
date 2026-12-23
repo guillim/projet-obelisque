@@ -39,7 +39,7 @@ check('titre pas encore écrit dans la page', await p.evaluate(() => document.ge
 await snap('ENTRER');
 // Annulation : un coup reçu avant d'avoir franchi le seuil
 await p.evaluate(() => { const g = window.__game; g.enter(); g.step(10); g.meBody.stag = 0.5; g.step(2); g.render(); });
-s = await etat(); check('un coup avant le seuil annule le passage, de jour', s.e === null && s.monde === 'jour' && s.expo === 1.08, JSON.stringify(s));
+s = await etat(); check('un coup avant le seuil annule le passage, de jour', s.e === null && s.monde === 'jour' && s.expo === await p.evaluate(() => window.__game.reglagesTons.expo), JSON.stringify(s));
 await p.evaluate(() => { const g = window.__game; g.meBody.stag = 0; g.step(2); });
 // Séquence complète, avec le joystick poussé tout du long : il ne doit rien changer
 await devant(S, 0.66); await tick(4);

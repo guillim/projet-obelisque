@@ -4,7 +4,7 @@
 // bosses tournées vers la caméra, qui cassent le contour des arbres lointains sans alpha, et, de près seulement, des cartes de
 // feuilles à alpha testé posées sur la surface (contour troué de ciel, feuilles qui mordent sur le cœur).
 import * as THREE from 'three';
-import { SH } from '../soleil';
+import { rapportT36, SH } from '../soleil';
 import { VENT, ventBloc } from '../saison';
 import { rng } from './outils';
 import { WORLD } from '@shared/world';
@@ -207,9 +207,12 @@ export function texFeuilles(): THREE.DataTexture {
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.needsUpdate = true; return t;
 }
 
-/** Lumières du feuillage (linéaire, déjà divisées par π) : soleil, appoint du ciel, appoint du sol. Valeurs du jour : le soleil
- *  #ffe9c8 × 2,7 et l'hémisphère de `ciel.ts`, l'appoint compté double (le feuillage se renvoie la lumière d'une feuille à l'autre). */
-const JOUR_LUM = { soleil: [0.8594, 0.6996, 0.4968], ciel: [0.27, 0.30, 0.31], sol: [0.21, 0.19, 0.095] } as const;
+/** Lumières du feuillage (linéaire, déjà divisées par π) : soleil, appoint du ciel, appoint du sol. Réglées en T80 et T88 sur le
+ *  soleil #ffe9c8 × 2,7 et l'hémisphère de T36 (l'appoint compté double : le feuillage se renvoie la lumière d'une feuille à
+ *  l'autre) ; depuis T91 elles suivent les lumières de la scène, par le rapport de chacune à sa valeur de T36. */
+const T36_LUM = { soleil: [0.8594, 0.6996, 0.4968], ciel: [0.27, 0.30, 0.31], sol: [0.21, 0.19, 0.095] } as const;
+const suivre = (k: 'soleil' | 'ciel' | 'sol'): number[] => { const r = rapportT36(k); return T36_LUM[k].map((v, i) => v * r[i]); };
+const JOUR_LUM = { soleil: suivre('soleil'), ciel: suivre('ciel'), sol: suivre('sol') };
 const LUM = { soleil: { value: new THREE.Vector3(...JOUR_LUM.soleil) }, ciel: { value: new THREE.Vector3(...JOUR_LUM.ciel) }, sol: { value: new THREE.Vector3(...JOUR_LUM.sol) },
   lampes: { value: new THREE.Vector3(0, 0, 0) } };
 /** T88 — la nuit sur les arbres. Le feuillage est au-dessus des lampadaires : la lumière chaude du festival, qui vient d'en bas,

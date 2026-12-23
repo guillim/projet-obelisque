@@ -21,6 +21,15 @@ export async function hud({ p, check, vues = true, tag = 'apres' }) {
   let h = await hits();
   for (const x of h) check(`à pied : « ${x.id} » reçoit le toucher`, x.bad.length === 0, x.bad.join(','));
   check('à pied : aucun bouton ne se chevauche', overlaps(h).length === 0, overlaps(h).join(' '));
+  // T93 : un seul verre au repos, disque visible plus petit que la zone de toucher, icône au trait et libellé dans le disque
+  const verre = () => p.evaluate(() => [...document.querySelectorAll('button.pedal')].filter(x => getComputedStyle(x).display !== 'none').map(x => {
+    const r = x.getBoundingClientRect(), av = getComputedStyle(x, '::before'), d = parseFloat(av.width), b = x.querySelector('b'), rb = b ? b.getBoundingClientRect() : null, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const coin = rb ? Math.max(...[[rb.left, rb.top], [rb.right, rb.top], [rb.left, rb.bottom], [rb.right, rb.bottom]].map(([u, v]) => Math.hypot(u - cx, v - cy))) : 0;
+    return { id: x.id, w: r.width, d, fond: av.backgroundColor, svg: x.querySelectorAll('svg path').length, deb: coin - d / 2, texte: getComputedStyle(x).color };
+  }));
+  const repos = await verre(), fonds = [...new Set(repos.map(x => x.fond))];
+  check('T93 à pied : au repos, tous les boutons ont le même verre sombre translucide', repos.length >= 6 && fonds.length === 1 && /^rgba\(\d+, \d+, \d+, 0\.[45]\d*\)$/.test(fonds[0]), fonds.join(' '));
+  check('T93 à pied : disque visible de 46 à 64 px, plus petit que la zone de toucher ; une icône au trait par bouton ; libellé blanc dans le disque', repos.every(x => x.d >= 46 && x.d <= 64 && x.d < x.w && x.svg === 1 && x.deb <= 0.5 && x.texte === 'rgb(255, 255, 255)'), repos.filter(x => !(x.d >= 46 && x.d <= 64 && x.d < x.w && x.svg === 1 && x.deb <= 0.5)).map(x => `${x.id} ${x.w}/${x.d} svg${x.svg} lib${x.deb.toFixed(1)}`).join(' '));
   if (vues) await p.screenshot({ path: `../qa/hud-${tag}-pied.jpg`, type: 'jpeg', quality: 80 });
   // T54 : plus de bouton ⚙ ni de panneau de réglages dans la page
   check('T54 : ni ⚙ ni panneau de réglages', await p.evaluate(() => !document.getElementById('gear') && !document.getElementById('panel') && !document.getElementById('pRows')));
@@ -39,11 +48,22 @@ export async function hud({ p, check, vues = true, tag = 'apres' }) {
   await drag(97, 118, 0, -60, 40);
   const w2 = await p.evaluate(() => ({ x: window.__game.walker.x, y: window.__game.walker.y }));
   check('glisser depuis sous le ⚙ fait aussi marcher', Math.hypot(w2.x + 70, w2.y - 40) > 0.5, JSON.stringify(w2));
+  // T93 : la couleur de l'action ne paraît que sous le doigt, et part au relâcher
+  {
+    const fond = id => p.evaluate(i => { const x = document.getElementById(i); return { appui: x.classList.contains('appui'), fond: getComputedStyle(x, '::before').backgroundColor }; }, id);
+    const c = h.find(x => x.id === 'kick').r, avant = await fond('kick');
+    await touch('touchStart', (c[0] + c[2]) / 2, (c[1] + c[3]) / 2); const tenu = await fond('kick'), voisin = await fond('punch');
+    await touch('touchEnd'); await p.waitForTimeout(450); const apres = await fond('kick');
+    // le coup de pied parti de cet appui se termine avant la suite
+    await p.evaluate(() => window.__tick(90));
+    check('T93 : PIED prend sa couleur sous le doigt (lui seul), et retrouve le verre 0,45 s après le relâcher', !avant.appui && tenu.appui && tenu.fond !== avant.fond && voisin.fond === avant.fond && !apres.appui && apres.fond === avant.fond, JSON.stringify({ avant, tenu, voisin, apres }));
+  }
   // En voiture
   await p.evaluate(() => { const g = window.__game, c = g.cars[0]; g.setWalker({ x: c.x - 2, y: c.y, vx: 0, vy: 0, h: 0 }); window.__tick(5); g.enter(0); window.__tick(40); });
   check('en voiture', await p.evaluate(() => window.__game.mode() === 'car'));
   await p.evaluate(() => document.getElementById('exit').classList.add('ok'));
   h = await hits();
+  check('T93 : le chrono des tours se voit en voiture, pas à pied', await p.evaluate(() => { const l = document.getElementById('lap'), b = document.body, vu = () => getComputedStyle(l).display !== 'none'; const enVoiture = vu(); b.classList.replace('car', 'foot'); const aPied = vu(); b.classList.replace('foot', 'car'); return enVoiture && !aPied; }));
   for (const x of h) check(`en voiture : « ${x.id} » reçoit le toucher`, x.bad.length === 0, x.bad.join(','));
   check('en voiture : aucun bouton ne se chevauche', overlaps(h).length === 0, overlaps(h).join(' '));
   if (vues) await p.screenshot({ path: `../qa/hud-${tag}-voiture.jpg`, type: 'jpeg', quality: 80 });
@@ -89,11 +109,12 @@ export async function hud({ p, check, vues = true, tag = 'apres' }) {
     const clash = foot.filter(x => ex[0] < x.r[2] && x.r[0] < ex[2] && ex[1] < x.r[3] && x.r[1] < ex[3]).map(x => x.id);
     check(`${w}×${hh} : SORTIR ne recouvre aucun bouton du mode à pied`, clash.length === 0, clash.join(','));
   }
-  // Zones d'information (chrono, étoiles, chat) avec les textes les plus longs : aucun chevauchement, rien sous l'encoche
+  // Zones d'information (chrono, étoiles, chat) avec les textes les plus longs : aucun chevauchement, rien sous l'encoche ;
+  // en voiture, puisque le chrono ne se voit que là (T93)
   for (const [w, hh] of [[568, 320], [667, 375], [812, 375], [844, 390], [932, 430]]) {
     await p.setViewportSize({ width: w, height: hh });
     await p.evaluate(() => {
-      document.body.className = 'foot';
+      document.body.className = 'car';
       document.getElementById('coins').textContent = '★ 12:34.56 · record 12:20.00'; document.getElementById('coins').classList.add('done');
       document.getElementById('lapBest').textContent = 'Meilleur tour 12:34.56'; document.getElementById('lapTime').textContent = '12:34.56';
       const t = document.getElementById('tag'); t.textContent = 'Tu es le chat : touche quelqu\'un !'; t.classList.add('on');

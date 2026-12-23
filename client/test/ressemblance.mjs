@@ -29,8 +29,11 @@ const zone = (v, z) => p.evaluate(([[x, y, h, tx, ty, th, fov], [fx0, fx1, fy0, 
   gl.readPixels(X, Y, w, hh, gl.RGBA, gl.UNSIGNED_BYTE, px); const m = [0, 0, 0]; for (let i = 0; i < px.length; i += 4) for (let k = 0; k < 3; k++) m[k] += px[i + k];
   return m.map(c => Math.round(c / (w * hh))); }, [v, z]);
 let fails = 0; const check = (n, ok, d) => { console.log(ok ? 'ok  ' : 'ÉCHEC', n, d); if (!ok) fails++; };
-// granit gris : rouge − bleu ≤ 12 (le beige d'avant T42 : 15 à 18) et vert au moins au niveau du bleu − 2 (pas de reflet mauve)
-const gris = (n, c) => check(n, c[0] + c[1] + c[2] > 240 && c[0] - c[2] <= 12 && c[1] >= c[2] - 2 && c[1] <= c[0] + 2, JSON.stringify(c));
+// granit gris : rouge − bleu ≤ GRANIT_MAX et vert au moins au niveau du bleu − 2 (pas de reflet mauve). La limite était 12, d'après les
+// photos du propriétaire (T42) ; propriétaire, 23 déc. (T91) : 12 à 18 accepté, un sol un peu plus chaud que sur ses photos, qui doit
+// encore se lire comme du granit gris, ni beige ni rose.
+const GRANIT_MAX = 18;
+const gris = (n, c) => check(n, c[0] + c[1] + c[2] > 240 && c[0] - c[2] <= GRANIT_MAX && c[1] >= c[2] - 2 && c[1] <= c[0] + 2, JSON.stringify(c));
 gris('dallage au soleil gris de granit', await zone([3, 45, 1.65, 3, 52, 0, 60], [0.18, 0.77, 0.64, 0.9]));
 gris('pavés de la chaussée au soleil gris de granit', await zone([75, 141, 1.65, 70, 150, 0, 60], [0.2, 0.8, 0.55, 0.95]));
 // dessous de la vasque basse vu d'en bas : bronze vert sombre à godrons dorés (avant T42 : or terne qui lisait kaki clair)
