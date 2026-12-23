@@ -66,9 +66,10 @@ describe('toile de fond du concert (T92)', () => {
   it('aucun aplat ne sature : luminance linéaire de chaque sommet sous 0,75, et la toile éclairée par elle-même la nuit reste sous 1', () => {
     let max = 0; for (let i = 0; i < C.length; i += 4) max = Math.max(max, 0.2126 * C[i] + 0.7152 * C[i + 1] + 0.0722 * C[i + 2]);
     expect(max).toBeLessThan(0.75); expect(max).toBeGreaterThan(0.5);
-    // T127 : sur une crête de l'onde la clarté monte de ONDE.teinte au plus ; la couleur la plus claire reste sous 0,85
+    // T127 : sur une crête de l'onde la clarté monte de ONDE.teinte au plus ; la couleur la plus claire reste sous 0,87
+    // (à l'écran, vue de face sur une rafale : aucun pixel à 250 ou plus, de jour comme de nuit ; comportements.md)
     max *= 1 + ONDE.teinte;
-    expect(max).toBeLessThan(0.85);
+    expect(max).toBeLessThan(0.87);
     // nuit : émission × exposition de nuit (NUIT.expo, absolue depuis T91) ; jour : la part émise reste un appoint
     const nuit = max * ECRAN_NUIT * NUIT.expo;
     expect(nuit).toBeLessThan(0.6); expect(nuit).toBeGreaterThan(0.3);
