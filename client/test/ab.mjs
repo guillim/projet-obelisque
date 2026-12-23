@@ -59,6 +59,11 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // sur le build qui sait passer de nuit (crochet basculerNuit), de jour sur l'autre : la nuit de B contre le jour de A
   't64-cabines': [75.43, -102.77, 1.216], 't64-mosaique': [64.25, -97.22, 1.086], 'n-t64-cabines': [75.43, -102.77, 1.216], 'n-t64-mosaique': [64.25, -97.22, 1.086],
   'n-depart': [24.5, -45, 2.3], 'n-oeil-ile': [-6, -34, 1.2], 'n-oblique': [-40, 24, 75, 5, 0, 0, 50],
+  // T64d : le cube arc-en-ciel de la nuit, là où il remplit le plus l'écran : joueur à 15 m de l'escalier (caméra du jeu), puis trois
+  // caméras fixes reprises de la caméra du jeu : à 2,5 m de la face nord (plein cadre), en montée sur la 2e marche, debout au sommet.
+  // Sur un build sans le cube, la même vue de nuit sans lui. Témoins du bruit, cube hors champ : `n-oeil-ile` (nuit), `oeil-ile` (jour)
+  'n-t64d-15m': [40.5, -65.5, 1.5708], 'n-t64d-plein': c([40.5, -40, 1.7, 40.5, -46.5, 3.6, 55]),
+  'n-t64d-marches': c([40.5, -57.3, 6.26, 40.5, -47.7, 4.44, 55]), 'n-t64d-sommet': c([39.7, -55.75, 10.84, 39.7, -44.98, 8.86, 55]),
   // T67 : débris de trois épaves (448 éclats et 18 pièces) au repos à 7 m devant la caméra de jeu, particules éteintes ;
   // une seule épave 0,5 s après le choc, boule de feu comprise. Sur une page d'avant T67 (sans `chocFx`), la vue est nue.
   // Après la mesure l'horloge avance de 2 min : plus aucun débris en vie pour les vues suivantes.
