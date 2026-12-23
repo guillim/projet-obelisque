@@ -31,11 +31,25 @@ export function descendre(r: Remontee, finesse: number): void {
 export const IPS_CIBLE = 50, CAL_IMAGES = 8, CAL_MS = 300, CAL_MAX_MS = 4000, CAL_SAUTS = 2;
 export interface Calib {
   niveaux: number[]; i: number; rate: number; tient: number; n: number; t0: number; prec: number; dts: number[];
-  saut: number; depuis: number; essais: [number, number][]; repli: number | null; fini: Fin | null;
+  saut: number; depuis: number; essais: [number, number][]; repli: number | null; fini: Fin | null; depart: number; bride: boolean;
 }
 export interface Fin { fin: number }
 export const calibrage = (niveaux: number[], depart: number): Calib =>
-  ({ niveaux, i: depart, rate: -1, tient: niveaux.length, n: 0, t0: 0, prec: 0, dts: [], saut: CAL_SAUTS, depuis: 0, essais: [], repli: null, fini: null });
+  ({ niveaux, i: depart, depart, bride: false, rate: -1, tient: niveaux.length, n: 0, t0: 0, prec: 0, dts: [], saut: CAL_SAUTS, depuis: 0, essais: [], repli: null, fini: null });
+// T140 : cadence bridée. Quand rien ne tient IPS_CIBLE mais que le plus grossier (7 fois moins de pixels) ne va pas au moins
+// GAIN_BRIDE fois plus vite que le plus fin, la cadence est limitée par autre chose que les pixels (page intégrée tenue à 30 i/s avant
+// le premier toucher, processeur) : baisser la finesse ne rendrait que du flou. On part alors du niveau retenu à la dernière visite
+// (`depart`, le plus fin s'il n'y en a pas) et le garde-fou en jeu reste le filet. Sous IPS_BRIDE à l'un des deux bouts, rien ne
+// change : un téléphone vraiment faible (ou froid) ne joue pas ses premières secondes en pleine finesse.
+export const IPS_BRIDE = 24, GAIN_BRIDE = 1.15;
+function bridee(c: Calib): boolean {
+  const lu = (i: number) => Math.max(0, ...c.essais.filter(e => e[0] === c.niveaux[i]).map(e => e[1]));
+  const fin = lu(0), gros = lu(c.niveaux.length - 1);
+  return Math.min(fin, gros) >= IPS_BRIDE && gros <= fin * GAIN_BRIDE;
+}
+/** Ligne du calibrage dans le rapport iPhone. */
+export const ligneCalib = (c: { finesse: number; ms: number; force: boolean; bride: boolean; essais: [number, number][] }): string =>
+  `calibrage : x${c.finesse} en ${c.ms} ms${c.force ? ' (départ forcé après 10 s)' : ''}${c.bride ? ' (cadence bridée : la finesse ne la change pas)' : ''} ; essais (finesse:i/s) ${c.essais.map(e => e.join(':')).join(' ')}`;
 /** Une image dessinée au niveau `c.i`, à l'instant `now` ms. Rend le niveau à poser (indice), la fin, ou null. */
 export function calibImage(c: Calib, now: number): { poser: number } | Fin | null {
   if (c.fini) return c.fini;
@@ -55,14 +69,16 @@ export function calibImage(c: Calib, now: number): { poser: number } | Fin | nul
     if (i === c.i) return { fin: i };
     c.fini = { fin: i }; c.i = i; return { poser: i };   // l'image suivante paie le changement de taille, pas le jeu
   };
+  // rien n'a tenu : le niveau `sinon`, ou celui du départ si la cadence est bridée
+  const rien = (sinon: number) => { c.bride = c.tient === N && bridee(c); return fin(c.bride ? c.depart : sinon); };
   // dernier essai du plus fin : s'il tient maintenant (téléphone réchauffé), il est pris
-  if (c.repli !== null) return fin(ok ? 0 : c.repli);
+  if (c.repli !== null) return ok ? fin(0) : rien(c.repli);
   const arret = (i: number) => {
     if (i === 0 || tard) return fin(i);
     c.repli = i; return essai(0);
   };
   if (ok) c.tient = c.i; else c.rate = c.i;
-  if (tard) return fin(c.tient < N ? c.tient : N - 1);                    // temps écoulé : le plus fin qui a tenu, sinon le plus grossier
+  if (tard) return c.tient < N ? fin(c.tient) : rien(N - 1);               // temps écoulé : le plus fin qui a tenu, sinon le plus grossier
   if (c.tient === N) return c.rate < N - 1 ? essai(N - 1) : arret(N - 1); // rien ne tient encore : le plus grossier
   if (c.rate < 0) return c.tient > 0 ? essai(0) : fin(0);                 // rien n'a échoué : le plus fin
   if (c.tient - c.rate > 1) return essai((c.rate + c.tient) >> 1);

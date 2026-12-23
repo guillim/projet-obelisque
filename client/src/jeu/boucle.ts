@@ -127,8 +127,8 @@ export function chauffer(): void {
 // Calibrage du garde-fou (finesse.ts) : derrière l'écran d'accueil (ou l'indicateur), la vraie vue du départ est rendue et la finesse
 // posée d'un coup au niveau le plus fin qui tient (4 s au plus). Le jeu ne part qu'ensuite.
 export let calib: Calib | null = null;
-export let calibFait: { finesse: number; essais: [number, number][]; ms: number; force: boolean } | null = null;
-const noterCalib = (c: Calib, now: number, force: boolean) => { calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(c.depuis ? now - c.depuis : 0), force }; };
+export let calibFait: { finesse: number; essais: [number, number][]; ms: number; force: boolean; bride: boolean } | null = null;
+const noterCalib = (c: Calib, now: number, force: boolean) => { calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(c.depuis ? now - c.depuis : 0), force, bride: c.bride }; };
 function calibrer(now: number): void {
   const c = calib!, v = calibImage(c, now);
   if (!v) return;

@@ -3571,3 +3571,11 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 ### T60 — sans la nuit (23 déc., branche `t60-sans-nuit`)
 
 Décision du propriétaire : « remove it since it's a side quest ». Le banc n'a plus que quatre vues (yeux, oblique, îlot, concert, environ 25 s après l'attente) ; bascule jour et nuit, construction de la nuit et attente retirées ; hors de la place de jour il refuse (« PAS DISPONIBLE ICI »). Attentes de finesse et de paquets inchangées.
+
+## T140 — calibrage à cadence bridée (23 déc., branche `t140-calibrage` depuis `origin/main` be60208)
+
+Rapport iPhone (1f921fd) : essais 2:29.9, 0.75:30.2, 2:29.2, départ à x0,75, x2 seulement à 12,7 s. Correctif dans `finesse.ts` (`bridee`, champs `depart` et `bride` de `Calib`, `ligneCalib` pour le rapport) ; `boucle.ts` ne fait que transmettre `bride`. Garde-fou et places des foules non touchés (`t113-garde`).
+
+Grille T75 (232 téléphones) : seuls dépassent les 5 s les « mêlé » (vsync 60 et 120 Hz) et « processeur, foule proche tout le temps » (vsync 60 Hz), 22 à 23 s de plus sous 50 i/s, pris pour bridés ; le test les borne à 25 s. Sans le plancher de 24 i/s aux deux bouts, les « froid 1200 moyen » dépassaient aussi (7 à 9 s). Témoin : `bridee` forcée à faux, 4 tests T140 échouent.
+
+Mécanisme probable, non prouvé : plafond WebKit de 30 i/s des cadres d'une autre origine jamais touchés (changeset 215070), et mode économie d'énergie. Tests de rendu non lancés (`demarrage.mjs` couvre le calibrage simulé).

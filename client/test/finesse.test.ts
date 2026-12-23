@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calibImage, calibrage, descendre, garde, HAUT_S, placeARendre, placesFoule, remontee, remonter, seconde } from '../src/finesse';
+import { calibImage, calibrage, descendre, garde, HAUT_S, ligneCalib, placeARendre, placesFoule, remontee, remonter, seconde } from '../src/finesse';
 
 // Joue des secondes ; cadence(r, s, depuis) : images par seconde à la finesse r, à la seconde s, `depuis` secondes après la dernière
 // remontée ; garde-fou réduit à : 2 s de suite sous 50 → un cran plus bas.
@@ -70,7 +70,7 @@ function calibrer(tel: Tel, depart = 0) {
     now += tel.froid && now < 1000 + tel.froid ? 70 : image(tel, r, -1, PLEIN); const v = calibImage(c, now);
     if (!v) continue;
     if ('poser' in v) { r = NIVEAUX[v.poser]; continue; }
-    return { r, essais: c.essais };
+    return { r, essais: c.essais, bride: c.bride, ms: now - c.depuis };
   }
   throw new Error('calibrage sans fin');
 }
@@ -179,10 +179,70 @@ describe('T75 : calibrage sur téléphones simulés', () => {
   });
 });
 
+describe('T140 : calibrage à cadence bridée', () => {
+  const bride = () => true;
+  // cadences imposées par essai, à horloge simulée : ips(finesse, numéro de l'essai) ; départ = niveau retenu (0 : aucun)
+  function mesurer(ips: (r: number, k: number) => number, depart = 0) {
+    const c = calibrage(NIVEAUX, depart); let now = 1000, i = depart;
+    for (let n = 0; n < 2000; n++) {
+      now += 1000 / ips(NIVEAUX[i], c.essais.length); const v = calibImage(c, now);
+      if (!v) continue;
+      if ('poser' in v) { i = v.poser; continue; }
+      return { r: NIVEAUX[v.fin], essais: c.essais.map(e => e[0]), bride: c.bride };
+    }
+    throw new Error('calibrage sans fin');
+  }
+  it('rapport du 23 déc. (30 i/s à toutes les finesses, le plus grossier un peu plus haut) : départ au plus fin, pas à 0,75', () => {
+    const f = mesurer((r, k) => (r === 0.75 ? 30.2 : k === 0 ? 29.9 : 29.2));
+    expect([f.r, f.bride, f.essais]).toEqual([2, true, [2, 0.75, 2]]);
+  });
+  it('page bridée, téléphone rapide : plus fin qu\'avant T140, même nombre d\'essais', () => {
+    const tel: Tel = { cout: gpu(4, 1), bride };
+    expect(calibrer(tel).r).toBe(2);
+    expect(calibrerAvant(tel).r).toBe(0.75);
+  });
+  it('bridée avec un niveau retenu : il est repris (1,5), et le plus grossier retenu aussi', () => {
+    expect(mesurer(() => 30, 4)).toEqual({ r: 1.5, essais: [1.5, 0.75, 2], bride: true });
+    expect(mesurer(() => 30, 10)).toEqual({ r: 0.75, essais: [0.75, 2], bride: true });
+  });
+  it('lent à toutes les finesses à cause du processeur (40 i/s) : la finesse n\'y peut rien, départ au plus fin', () => {
+    expect(calibrer({ cout: () => 25, libre: true })).toMatchObject({ r: 2, bride: true });
+  });
+  it('vraiment lent au plus fin, plus rapide au plus grossier : comme avant', () => {
+    for (const tel of [{ cout: gpu(18, 4), libre: true }] as Tel[]) {
+      const f = calibrer(tel);
+      expect(f.bride).toBe(false);
+      expect(f.r).toBe(calibrerAvant(tel).r);
+      expect(f.r).toBe(0.75);
+    }
+    expect(calibrer({ cout: gpu(10, 8), libre: true })).toMatchObject({ r: calibrerAvant({ cout: gpu(10, 8), libre: true }).r, bride: false });
+    // 30 i/s au plus fin, 40 au plus grossier : le gain dépasse GAIN_BRIDE
+    expect(mesurer(r => (r === 0.75 ? 40 : 30))).toMatchObject({ r: 0.75, bride: false });
+  });
+  it('téléphone très faible (10 i/s partout, ou 20) : jamais de départ au plus fin', () => {
+    for (const ips of [10, 20]) expect(mesurer(() => ips)).toMatchObject({ r: 0.75, bride: false });
+    // lent au plus grossier mais pas au plus fin (à froid au milieu du calibrage) : pas un bridage non plus
+    expect(mesurer((r, k) => (r === 0.75 ? 14 : k < 2 ? 14 : 30))).toMatchObject({ r: 0.75, bride: false });
+  });
+  it('téléphone froid (premiers essais lents, derniers rapides) : le plus fin, sans conclure à un bridage', () => {
+    expect(mesurer((_r, k) => (k < 2 ? 14 : 60))).toMatchObject({ r: 2, bride: false });
+    expect(mesurer((_r, k) => (k < 2 ? 30 : 60))).toMatchObject({ r: 2, bride: false });
+  });
+  it('le rapport iPhone dit « cadence bridée », et seulement dans ce cas', () => {
+    const c = { finesse: 2, ms: 1064, force: false, essais: [[2, 29.9]] as [number, number][] };
+    expect(ligneCalib({ ...c, bride: true })).toContain('cadence bridée');
+    expect(ligneCalib({ ...c, bride: false })).toBe('calibrage : x2 en 1064 ms ; essais (finesse:i/s) 2:29.9');
+  });
+});
+
 describe('T75 : garde-fou en jeu, comparé à celui d\'avant', () => {
-  it(`aucun téléphone de la grille (${GRILLE.length}) n'a plus de 5 s de plus sous 50 i/s en 10 min`, () => {
-    const pires = GRILLE.map(([nom, tel]) => ({ nom, plus: jeu(tel, 600).lentes - jeu(tel, 600, true).lentes })).filter(x => x.plus > 5);
-    expect(pires).toEqual([]);
+  // T140 : un téléphone lent que le balayage tient à la même cadence à toutes les finesses (30 i/s) ne se distingue pas d'une page
+  // bridée : il part au plus fin et le garde-fou descend d'un cran par 2 s. Coût accepté, à la première visite seulement (ensuite le
+  // niveau retenu) : 25 s de plus sous 50 i/s au plus. Tous les autres gardent la borne de T75.
+  it(`grille (${GRILLE.length} téléphones) : 5 s de plus sous 50 i/s au plus en 10 min, 25 s pour ceux pris pour bridés`, () => {
+    const pires = GRILLE.map(([nom, tel]) => ({ nom, bride: calibrer(tel).bride, plus: jeu(tel, 600).lentes - jeu(tel, 600, true).lentes })).filter(x => x.plus > 5);
+    expect(pires.filter(x => !x.bride || x.plus > 25)).toEqual([]);
+    expect(pires.map(x => x.nom).every(n => /^(mêlé|processeur, foule proche tout le temps) vsync/.test(n))).toBe(true);
   });
   it('qui tient x2, parti à x0,75 par erreur : x2 en 5 s de jeu', () => {
     for (const hz of [60, 120]) {
