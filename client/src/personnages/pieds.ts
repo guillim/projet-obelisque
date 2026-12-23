@@ -4,6 +4,11 @@ import { B } from './squelette';
 import { ORDRE, type FabriqueCouche, type Pose } from './couche';
 
 const STEP_T = 0.3, STEP_LIFT = 0.06, STEP_D = 0.12, STEP_Y = 0.5;   // T50 : petit pas à l'arrêt (durée s, levée m, écart m et cap rad qui le déclenchent)
+// T99 (B160) : pas de freinage. Qui s'arrête net en courant (vitesse lissée encore au-dessus de V_FREIN quand la simulation est tombée
+// sous V_ARRET) ne laisse plus ses pieds suivre le clip qui revient vers l'attente : le pied en l'air part de là où il est et va se
+// poser à sa place en T_FREIN s, en arc, puis reste à plat ; le pied d'appui reste tenu et rejoint par un petit pas. Repartir
+// (V_REPART, au-dessus de V_ARRET : pas de battement au seuil) rend aussitôt les pieds au clip.
+const V_FREIN = 2.2, V_ARRET = 0.5, V_REPART = 0.7, T_FREIN = 0.3;
 
 export const pieds: FabriqueCouche = k => {
   const { n, Q, P } = k;
@@ -11,16 +16,18 @@ export const pieds: FabriqueCouche = k => {
   // résolus analytiquement, le pied garde l'orientation du clip et son cap du moment où il s'est posé) ; hors appui l'écart avec le clip se
   // résorbe en l'air ; à l'arrêt, un écart trop grand (virage sur place, poussée) se rattrape par un petit pas, un pied après l'autre.
   // État par pied : écart affiché − clip (fO, m, dans le monde), point tenu (fL : cheville ou avant du pied, le plus bas, fPt), écart de cap (fY),
-  // pas en cours (fSt, 0→1, −1 sinon ; à partir de n × 2 : pas rapide, 0,21 s, pour un grand écart, demi-tour), position du clip à l'image précédente (fW, repère du modèle, et racine fR : un pied qui file au ras du sol n'est pas un appui ;
+  // pas en cours (fSt, 0→1, −1 sinon ; à partir de n × 2 : sa durée en s, 0,21 pour un grand écart ou un demi-tour), position du clip à l'image précédente (fW, repère du modèle, et racine fR : un pied qui file au ras du sol n'est pas un appui ;
   // la vitesse vers l'avant est prise au cap actuel, pour qu'un pivot du corps ne compte pas comme un mouvement du pied).
   const fO = new Float32Array(n * 4), fL = new Float32Array(n * 4), fY = new Float32Array(n * 2), fLH = new Float32Array(n * 2), fLk = new Uint8Array(n * 2), fSt = new Float32Array(n * 4).fill(-1), fS0 = new Float32Array(n * 6), fPt = new Uint8Array(n * 2), fW = new Float32Array(n * 8), fR = new Float32Array(n * 2);
   // T73 : debout, les deux pieds sont à plat au sol. Un maintien écrit sur le squelette du profil 0 (jambe libre pliée) laisse sinon le pied libre
   // d'un autre profil en l'air de quelques cm, donc non tenu : il glissait pendant les bascules du poids. fG : part de cette remise à plat par pied.
   const fG = new Float32Array(n * 2);
+  // T99 : fr, la personne freine ; fA, par pied, part « posé de force » (hauteur du clip effacée, pied remis à plat), gardée jusqu'à la fin du freinage
+  const fr = new Uint8Array(n), fA = new Float32Array(n * 2), vP = new THREE.Vector3(), qp = new THREE.Quaternion(), ID = new THREE.Quaternion();
   const LEGS = [[B.thigh_l, B.calf_l, B.foot_l, B.ball_l], [B.thigh_r, B.calf_r, B.foot_r, B.ball_r]], AY = new THREE.Vector3(0, 1, 0);
   const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vN = new THREE.Vector3(), vT = new THREE.Vector3(), qi = new THREE.Quaternion();
-  const pieds = (i: number, R: THREE.Vector3[], q: Pose, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number, lg: number) => {
-    const ch = Math.cos(q.h), sh = Math.sin(q.h); let stepping = fSt[i * 2] >= 0 && fSt[i * 2] < 0.5 || fSt[i * 2 + 1] >= 0 && fSt[i * 2 + 1] < 0.5;   // l'autre pied peut partir à mi-pas
+  const pieds = (i: number, R: THREE.Vector3[], q: Pose, h: number, dt: number, fresh: boolean, on: boolean, standing: boolean, sp: number, lg: number, frein: boolean) => {
+    const ch = Math.cos(h), sh = Math.sin(h); let stepping = fSt[i * 2] >= 0 && fSt[i * 2] < 0.5 || fSt[i * 2 + 1] >= 0 && fSt[i * 2 + 1] < 0.5;   // l'autre pied peut partir à mi-pas
     for (let s = 0; s < 2; s++) {
       const [th, ca, ft, bl] = LEGS[s], j = i * 2 + s, k = j * 2, ax = P[ft].x, az = P[ft].z;
       const wx = q.x + ax * ch + az * sh, wz = -q.y - ax * sh + az * ch;   // cheville du clip dans le monde
@@ -30,26 +37,30 @@ export const pieds: FabriqueCouche = k => {
       const vp = dt > 0 && !fresh ? ((rdx + mx * ch + mz * sh) * ch + (rdy + mx * sh - mz * ch) * sh) / dt : 0;   // vers l'avant seulement : un pied d'appui que le clip recule est tenu
       fW[j * 4] = ax; fW[j * 4 + 1] = az; fW[j * 4 + 2] = P[bl].x; fW[j * 4 + 3] = P[bl].z;
       let ox = fO[k], oz = fO[k + 1], y = fY[j], lift = 0;
-      const gT = standing && on ? 1 : 0, g = fG[j] = fresh ? gT : fG[j] + (gT - fG[j]) * (1 - Math.exp(-dt * (gT ? 8 : 20))), uF = Math.max(0, Math.min(1, (hA - 0.03) / 0.05)), dyF = -hA * g * (1 - uF * uF * (3 - 2 * uF));   // un pied levé de plus de 8 cm (pas, coup de pied) est libre
+      const gT = standing && on ? 1 : 0, g = fG[j] = fresh ? gT : fG[j] + (gT - fG[j]) * (1 - Math.exp(-dt * (gT ? 8 : 20))), uF = Math.max(0, Math.min(1, (hA - 0.03) / 0.05)), plat = g * (1 - uF * uF * (3 - 2 * uF));   // un pied levé de plus de 8 cm (pas, coup de pied) est libre
+      if (!frein || !on || fresh) fA[j] = fresh ? 0 : fA[j] * Math.exp(-dt * 12);
+      let dyF = -hA * Math.max(plat, fA[j]);
       if (fresh || ox * ox + oz * oz > 1) { ox = oz = y = 0; fLk[j] = 0; fSt[j] = -1; }   // nouvelle personne ou téléportée
       if (!on) { fLk[j] = 0; fSt[j] = -1; const d = Math.exp(-dt * 12); ox *= d; oz *= d; y *= d; }
       else if (fSt[j] >= 0) {   // petit pas : le pied quitte sa place (tenue dans le monde), rejoint le clip et se repose en 0,3 s (levé de 6 cm à mi-course)
-        const u = fSt[j] = Math.min(1, fSt[j] + dt / (fSt[j + n * 2] > 0 ? STEP_T * 0.7 : STEP_T)), m = Math.max(0, Math.min(1, (u - 0.15) / 0.7)), w = 1 - m * m * (3 - 2 * m);
-        ox = (fS0[j * 3] - wx) * w; oz = (fS0[j * 3 + 1] - wz) * w; y = Math.atan2(Math.sin(fS0[j * 3 + 2] - q.h), Math.cos(fS0[j * 3 + 2] - q.h)) * w; lift = STEP_LIFT * Math.sqrt(Math.sin(Math.PI * u));
-        if (u >= 1) { fSt[j] = -1; fLk[j] = 1; fPt[j] = pb; fL[k] = px; fL[k + 1] = pz; fLH[j] = q.h; }
+        const u = fSt[j] = Math.min(1, fSt[j] + dt / fSt[j + n * 2]), m = Math.max(0, Math.min(1, (u - 0.15) / 0.7)), w = 1 - m * m * (3 - 2 * m);
+        ox = (fS0[j * 3] - wx) * w; oz = (fS0[j * 3 + 1] - wz) * w; y = Math.atan2(Math.sin(fS0[j * 3 + 2] - h), Math.cos(fS0[j * 3 + 2] - h)) * w; lift = STEP_LIFT * Math.sqrt(Math.sin(Math.PI * u));
+        if (frein) { fA[j] = Math.max(fA[j], 1 - w); dyF = -hA * Math.max(plat, fA[j]); }
+        if (u >= 1) { fSt[j] = -1; fLk[j] = 1; fPt[j] = pb; fL[k] = px; fL[k + 1] = pz; fLH[j] = h; }
       } else if (Math.min(hA, hB) + dyF < (fLk[j] ? 0.035 : 0.02) && vp < 1.5 + sp) {   // appui : tenu (le talon se lève : l'avant du pied prend le relais, sans saut)
-        if (!fLk[j]) fLH[j] = q.h + y;
+        if (!fLk[j]) fLH[j] = h + y;
         // le pied tourne de son écart de cap autour de la cheville : l'avant du pied tenu en tient compte (rp : cheville → avant du pied, tourné)
-        y = Math.atan2(Math.sin(fLH[j] - q.h), Math.cos(fLH[j] - q.h)); const cy = Math.cos(y), sy = Math.sin(y), rx = px - wx, rz = pz - wz, rpx = rx * cy + rz * sy, rpz = rz * cy - rx * sy;
+        y = Math.atan2(Math.sin(fLH[j] - h), Math.cos(fLH[j] - h)); const cy = Math.cos(y), sy = Math.sin(y), rx = px - wx, rz = pz - wz, rpx = rx * cy + rz * sy, rpz = rz * cy - rx * sy;
         if (!fLk[j] || fPt[j] !== pb) { fLk[j] = 1; fPt[j] = pb; fL[k] = wx + ox + rpx; fL[k + 1] = wz + oz + rpz; }
         ox = fL[k] - rpx - wx; oz = fL[k + 1] - rpz - wz;
         const e2 = ox * ox + oz * oz;
-        if (standing ? !stepping && (e2 > STEP_D * STEP_D || Math.abs(y) > STEP_Y) : e2 > 0.09) { fLk[j] = 0; if (standing) { fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = fLH[j]; fSt[j] = 0; fSt[j + n * 2] = Math.abs(y) > 1 || e2 > 0.09 ? 1 : 0; stepping = true; } }
-      } else { fLk[j] = 0; const d = Math.exp(-dt * 10); ox *= d; oz *= d; y *= d; }   // en l'air : l'écart se résorbe
+        if (standing ? !stepping && (e2 > STEP_D * STEP_D || Math.abs(y) > STEP_Y) : e2 > 0.09) { fLk[j] = 0; if (standing) { fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = fLH[j]; fSt[j] = 0; fSt[j + n * 2] = frein ? T_FREIN : Math.abs(y) > 1 || e2 > 0.09 ? STEP_T * 0.7 : STEP_T; stepping = true; } }
+      } else if (frein) { fLk[j] = 0; fS0[j * 3] = wx + ox; fS0[j * 3 + 1] = wz + oz; fS0[j * 3 + 2] = h + y; fSt[j] = 0; fSt[j + n * 2] = T_FREIN; stepping = true; }   // freinage : le pied en l'air part se poser
+      else { fLk[j] = 0; const d = Math.exp(-dt * 10); ox *= d; oz *= d; y *= d; }   // en l'air : l'écart se résorbe
       fO[k] = ox; fO[k + 1] = oz; fY[j] = y;
       // T76 : chaque pied à `lg` m au moins de la ligne médiane du corps (étreinte : les pieds des deux s'intercalent), glissé avec le poids du geste
       const sg = Math.sign(R[ft].z), tz = az + ox * sh + oz * ch, dz = lg > 0 ? sg * Math.max(0, lg - sg * tz) : 0;
-      if (ox * ox + oz * oz < 1e-8 && Math.abs(y) < 1e-4 && lift === 0 && dyF > -1e-4 && !dz) continue;
+      if (ox * ox + oz * oz < 1e-8 && Math.abs(y) < 1e-4 && lift === 0 && Math.abs(dyF) < 1e-4 && !dz && fA[j] < 0.01) continue;
       // cible de la cheville (repère du modèle), puis jambe à deux os : plier le genou à la bonne distance, puis tourner la jambe depuis la hanche
       vT.set(ax + ox * ch - oz * sh, P[ft].y + lift + dyF, tz + dz);
       const H = P[th], K = P[ca], a = K.distanceTo(H), b = P[ft].distanceTo(K);
@@ -59,6 +70,11 @@ export const pieds: FabriqueCouche = k => {
       vA.copy(R[ft]).sub(R[ca]).applyQuaternion(Q[ca]).add(K).sub(H); qi.setFromUnitVectors(vA.normalize(), vB.copy(vT).sub(H).normalize());
       Q[th].premultiply(qi); Q[ca].premultiply(qi);
       if (y !== 0) { qi.setFromAxisAngle(AY, y); Q[ft].premultiply(qi); Q[bl].premultiply(qi); }
+      if (fA[j] >= 0.01) {   // posé de force : le pied reprend l'inclinaison du repos (à plat), dans sa direction du moment
+        vA.copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft]); const L = vA.length(), ry = R[bl].y - R[ft].y, hz = Math.hypot(vA.x, vA.z), kh = Math.sqrt(Math.max(0, L * L - ry * ry));
+        if (hz > 0.02) vP.set(vA.x / hz * kh, ry, vA.z / hz * kh); else vP.set(kh, ry, 0);
+        qi.setFromUnitVectors(vA.normalize(), vP.normalize()); qp.copy(ID).slerp(qi, fA[j]); Q[ft].premultiply(qp); Q[bl].premultiply(qp);
+      }
       P[ca].copy(R[ca]).sub(R[th]).applyQuaternion(Q[th]).add(H); P[ft].copy(R[ft]).sub(R[ca]).applyQuaternion(Q[ca]).add(P[ca]); P[bl].copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft]).add(P[ft]);
     }
     fR[i * 2] = q.x; fR[i * 2 + 1] = q.y;
@@ -66,7 +82,12 @@ export const pieds: FabriqueCouche = k => {
   return {
     etapes: [{ ordre: ORDRE.PIEDS, run(c) {
       const { i, q, R } = c;
-      pieds(i, R, q, c.dt, c.fresh, c.gs === 0 && c.dw === 0 && c.legA < 0.01 && !((q.lift ?? 0) > 0.01) && c.pendu < 0.01, c.move < 0.15, c.sp, c.large);
+      const on = c.gs === 0 && c.dw === 0 && c.legA < 0.01 && !((q.lift ?? 0) > 0.01) && c.pendu < 0.01;
+      // freinage : commence quand la simulation est presque arrêtée et le corps encore en pleine course, finit debout, les deux pieds posés, ou dès qu'on repart
+      if (c.fresh || !on || q.speed > V_REPART) fr[i] = 0;
+      else if (c.sp > V_FREIN && q.speed < V_ARRET) fr[i] = 1;
+      else if (c.move < 0.15 && fSt[i * 2] < 0 && fSt[i * 2 + 1] < 0) fr[i] = 0;
+      pieds(i, R, q, c.rh, c.dt, c.fresh, on, c.move < 0.15 || fr[i] === 1, c.sp, c.large, fr[i] === 1);
     } }],
   };
 };
