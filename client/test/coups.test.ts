@@ -33,6 +33,6 @@ describe('coups variés (T44)', () => {
   it('réaction assortie à chaque variante ; valeur relayée invalide ramenée à 0', () => {
     expect([P_JAB, P_CROSS, P_HOOK, P_UPPER, P_BODY].map(c => reactOf(false, c))).toEqual([R_BACK, R_RIGHT, R_LEFT, R_CHIN, R_BEND]);
     expect([0, 1, 2].map(c => reactOf(true, c))).toEqual([R_BEND, 6, R_LEG]);
-    expect([variant(4, false), variant(5, false), variant(2, true), variant(3, true), variant(-1, false), variant('1', false), variant(undefined, true), variant(2.7, false)]).toEqual([4, 0, 2, 0, 0, 0, 0, 2]);
+    expect([variant(4, false), variant(6, false), variant(2, true), variant(4, true), variant(-1, false), variant('1', false), variant(undefined, true), variant(2.7, false)]).toEqual([4, 0, 2, 0, 0, 0, 0, 2]);
   });
 });

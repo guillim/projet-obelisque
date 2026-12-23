@@ -9,7 +9,7 @@ import * as THREE from 'three';
 export interface Chauffe { programmes: number; textures: number; geometries: number; ms: number }
 
 export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): Chauffe {
-  const t0 = performance.now(), remettre: (() => void)[] = [];
+  const t0 = performance.now(), remettre: (() => void)[] = [], lots: THREE.InstancedMesh[] = [];
   scene.traverse(o => {
     if ((o as THREE.Light).isLight) return;
     const v = o.visible, f = o.frustumCulled; o.visible = true; o.frustumCulled = false; remettre.push(() => { o.visible = v; o.frustumCulled = f; });
@@ -17,7 +17,7 @@ export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, c
     // n'est créé qu'au premier dessin réel). Toutes les formes de vide sont levées le temps de cette image, jamais présentée :
     // maillage instancié sans instance (niveaux de détail pas encore utilisés, ombres), géométrie instanciée sans instance (bulles
     // d'émote), plage de dessin nulle, matériau invisible.
-    const im = o as THREE.InstancedMesh; if (im.isInstancedMesh && im.count === 0) { im.count = 1; remettre.push(() => { im.count = 0; }); }
+    const im = o as THREE.InstancedMesh; if (im.isInstancedMesh) { const n = im.count; lots.push(im); remettre.push(() => { im.count = n; }); }
     const m = o as THREE.Mesh, g = m.geometry as THREE.BufferGeometry | undefined;
     if (g?.isBufferGeometry) {
       const ig = g as THREE.InstancedBufferGeometry;
@@ -26,6 +26,11 @@ export function prechauffer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, c
     }
     for (const mat of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) if (!mat.visible) { mat.visible = true; remettre.push(() => { mat.visible = false; }); }
   });
+  // Les vides se lèvent après le rappel de la scène : la flotte (cars.ts) y recompte ses voitures pour la caméra et remettrait à zéro
+  // celles qui sont hors champ (la monoplace, seule à porter certains programmes, arrivait ainsi au premier regard sans état prêt).
+  const rappel = scene.onBeforeRender;
+  scene.onBeforeRender = (...a) => { rappel.apply(scene, a); for (const im of lots) if (im.count === 0) im.count = 1; };
+  remettre.push(() => { scene.onBeforeRender = rappel; });
   try { renderer.render(scene, camera); }
   finally { for (const f of remettre) f(); }
   const i = renderer.info;
