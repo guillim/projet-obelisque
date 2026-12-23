@@ -2,15 +2,18 @@
 // deux paquets (photos, personnes), finesse la plus haute, caméra du jeu derrière le joueur, interface comprise. Aucune retouche :
 // l'image rendue en 1920×1080 est seulement réduite à 1280×720 et compressée en JPEG sous 200 Ko.
 // Usage, depuis client/ après `npx vite build` :  node ../docs/marketing/source/captures.mjs [--out=<dossier>] [--only=a,b] [--essai]
+// --essai : images en 640×360 pour régler une vue ; sans --out elles vont dans un dossier temporaire, jamais sur les captures suivies.
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const arg = n => { const a = process.argv.find(s => s.startsWith(`--${n}`)); return a ? (a.split('=')[1] ?? '1') : null; };
-const DIST = path.resolve('dist'), OUT = path.resolve(arg('out') ?? '../docs/marketing/captures'), ESSAI = !!arg('essai'), SEULES = arg('only')?.split(',');
+const DIST = path.resolve('dist'), ESSAI = !!arg('essai'), OUT = path.resolve(arg('out') ?? (ESSAI ? path.join(os.tmpdir(), 'obelisque-captures-essai') : '../docs/marketing/captures')), SEULES = arg('only')?.split(',');
 const { lancer } = await import(pathToFileURL(path.resolve('test/navigateur.mjs')).href);
 fs.mkdirSync(OUT, { recursive: true });
+console.log('sortie :', OUT);
 
 // la page pose un cookie et tex/ le demande, comme l'hébergement réel (docs/domaines/livraison.md)
 const srv = http.createServer((q, r) => {

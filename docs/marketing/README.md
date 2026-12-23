@@ -23,7 +23,7 @@ Les images montrent le plan de la place : le crédit **© OpenStreetMap contribu
 | `banniere.jpg` | 1280×480 | en tête du `README.md` du dépôt |
 | `apercu-github.jpg` | 1280×640 | aperçu du dépôt dans les liens partagés : GitHub, Settings → General → Social preview (à envoyer par le propriétaire) |
 | `carre.jpg` | 1080×1080 | publication carrée (Instagram, LinkedIn, Mastodon) |
-| `story.jpg` | 1080×1920 | story verticale ; rien d'important dans les 250 px du haut, ni sous l'adresse |
+| `story.jpg` | 1080×1920 | story verticale ; le logo, l'adresse et le crédit tiennent entre 250 et 1670 px de haut, hors des zones que les applications recouvrent |
 | `captures/01-place.jpg` … `06-nuit.jpg` | 1280×720 | captures du jeu, à poster telles quelles avec le crédit |
 | `source/` | | ce qui fabrique tout le reste |
 
@@ -52,7 +52,7 @@ Le lettrage est dessiné trait par trait dans `source/logo.mjs` : aucune police,
 | Sable | `#f0c998` | couleur de l'écran d'accueil du jeu ; fond possible derrière l'icône |
 | Ombre de pierre | `#d7ae78` | face à l'ombre de l'aiguille |
 
-Les quatre premières teintes sont celles de l'interface du jeu (`client/index.html`).
+Encre, pierre, or et sable sont les teintes de l'interface du jeu (`client/index.html`) ; or sombre et ombre de pierre ont été ajoutées pour le logo.
 
 Usage, en bref :
 
@@ -90,7 +90,7 @@ node ../docs/marketing/source/captures.mjs                        # les six capt
 node ../docs/marketing/source/compose.mjs                         # bannière, aperçu, carré, story, icône PNG
 ```
 
-`captures.mjs` et `compose.mjs` ouvrent Chrome par `client/test/navigateur.mjs` ; ce ne sont pas des tests. Les textes des compositions utilisent la police du système : sur une autre machine que le Mac d'origine, leur dessin change un peu. Une capture se règle dans `source/vues.mjs` (position, cap, véhicule) ; `--only=01-place` n'en refait qu'une, `--essai` les sort en petit.
+`captures.mjs` et `compose.mjs` ouvrent Chrome par `client/test/navigateur.mjs` ; ce ne sont pas des tests. Les textes des compositions utilisent la police du système : sur une autre machine que le Mac d'origine, leur dessin change un peu. Une capture se règle dans `source/vues.mjs` (position, cap, véhicule) ; `--only=01-place` n'en refait qu'une ; `--essai` les sort en petit dans un dossier temporaire (ou `--out=<dossier>`), sans toucher aux captures suivies.
 
 ## Ce qu'on peut dire, et ce qu'on ne dit pas
 
@@ -100,7 +100,9 @@ node ../docs/marketing/source/compose.mjs                         # bannière, a
 - **Jeu original.** Ne le comparer à aucun jeu existant, ne nommer ni jeu ni studio, pas même « dans le style de » (`CLAUDE.md` §3). Pas de marque de voiture.
 - **Paris.** Le plan vient d'OpenStreetMap et des données ouvertes de la Ville de Paris ; le projet est indépendant, rien ne doit laisser croire à un partenariat.
 - Pas de nombre de joueurs, de citation, de note ni de prix : il n'y en a pas.
-- **L'adresse.** Les visuels portent `guillim.github.io/products/obelisque`, copie posée à la main, qui peut être en retard sur `main` (le `README.md` du dépôt dit ce qui lui manque). La dernière version est à `https://guillim.github.io/projet-obelisque/`. Si le propriétaire préfère cette seconde adresse, changer `ADRESSE` dans `source/compose.mjs` et relancer.
+- **Ce qui est fait par le code.** Le décor, les voitures, les sons et la plupart des textures ; mais le jeu, et donc les captures, montrent aussi des photos libres (pierre, ciel, CC0) et les personnes Microsoft Rocketbox (MIT). Ne pas écrire que tout est généré par le code.
+- **Le code.** Il est public sur GitHub ; le dépôt n'a pas de fichier de licence. Ne pas écrire « open source » ni « code ouvert » tant qu'il n'y en a pas.
+- **L'adresse.** Visuels et textes portent `https://guillim.github.io/projet-obelisque/` (GitHub Pages, remise à jour à chaque push sur `main` qui passe les tests). Elle est sensible à la casse : toujours en minuscules. Elle s'écrit une fois, `ADRESSE` dans `source/compose.mjs`.
 
 ## Textes prêts à coller
 
@@ -116,20 +118,20 @@ node ../docs/marketing/source/compose.mjs                         # bannière, a
 
 ### Publication courte
 
-- FR : Projet Obélisque : la place de la Concorde en monde ouvert, dans le navigateur de ton téléphone. On s'y promène, on conduit, on prend un double looping, on fait un câlin aux passants. Rien à installer, téléphone en paysage : https://guillim.github.io/products/obelisque/
-- EN : Projet Obélisque: the Place de la Concorde in Paris as a small open world, in your phone's browser. Walk, drive, take the double loop, hug a passer-by. Nothing to install, phone in landscape: https://guillim.github.io/products/obelisque/
+- FR : Projet Obélisque : la place de la Concorde en monde ouvert, dans le navigateur de ton téléphone. On s'y promène, on conduit, on prend un double looping, on fait un câlin aux passants. Rien à installer, téléphone en paysage : https://guillim.github.io/projet-obelisque/
+- EN : Projet Obélisque: the Place de la Concorde in Paris as a small open world, in your phone's browser. Walk, drive, take the double loop, hug a passer-by. Nothing to install, phone in landscape: https://guillim.github.io/projet-obelisque/
 
 ### Paragraphe
 
-- FR : Projet Obélisque est un jeu de rue en monde ouvert qui tient dans une page web et se joue sur téléphone, en paysage. Plutôt qu'une grande ville vide, une seule place faite avec soin : la Concorde, aux dimensions réelles, avec son obélisque, ses fontaines, ses palais et sa circulation. On s'y promène à pied, on prend une des voitures, la monoplace ou la moto de course, on tente le double looping, on dérape au frein à main. Les passants ont leur vie : on peut leur faire un câlin et s'en faire des amis, se chamailler sans que personne soit blessé, écouter le concert, faire la queue au camion à crêpes, s'envoler avec un ballon cœur, et trouver le passage secret vers un festival de nuit. Rien à installer : une adresse suffit. La page publique se joue en solo ; le multijoueur marche déjà sur un serveur local. Le code est ouvert, les décors et les textures sont faits par le code, le plan vient d'OpenStreetMap.
-- EN : Projet Obélisque is an open-world street game that fits in one web page and plays on a phone held in landscape. Instead of a big empty city, it is one place made with care: the Place de la Concorde in Paris, at real size, with its obelisk, fountains, palaces and traffic. Walk around, take one of the cars, the single-seater or the race motorbike, try the double loop, drift with the handbrake. The passers-by have a life of their own: hug them and make friends, squabble without anyone getting hurt, listen to the concert, queue at the crêpe truck, fly away with a heart balloon, and find the secret passage to a night festival. Nothing to install: one link is enough. The public page is solo; multiplayer already works on a local server. The code is open, scenery and textures are made by code, and the map comes from OpenStreetMap.
+- FR : Projet Obélisque est un jeu de rue en monde ouvert qui tient dans une page web et se joue sur téléphone, en paysage. Plutôt qu'une grande ville vide, une seule place faite avec soin : la Concorde, aux dimensions réelles, avec son obélisque, ses fontaines, ses palais et sa circulation. On s'y promène à pied, on prend une des voitures, la monoplace ou la moto de course, on tente le double looping, on dérape au frein à main. Les passants ont leur vie : on peut leur faire un câlin et s'en faire des amis, se chamailler sans que personne soit blessé, écouter le concert, faire la queue au camion à crêpes, s'envoler avec un ballon cœur, et trouver le passage secret vers un festival de nuit. Rien à installer : une adresse suffit. La page publique se joue en solo ; le multijoueur marche déjà sur un serveur local. Le code est public sur GitHub ; le plan de la place vient d'OpenStreetMap.
+- EN : Projet Obélisque is an open-world street game that fits in one web page and plays on a phone held in landscape. Instead of a big empty city, it is one place made with care: the Place de la Concorde in Paris, at real size, with its obelisk, fountains, palaces and traffic. Walk around, take one of the cars, the single-seater or the race motorbike, try the double loop, drift with the handbrake. The passers-by have a life of their own: hug them and make friends, squabble without anyone getting hurt, listen to the concert, queue at the crêpe truck, fly away with a heart balloon, and find the secret passage to a night festival. Nothing to install: one link is enough. The public page is solo; multiplayer already works on a local server. The code is public on GitHub, and the map of the square comes from OpenStreetMap.
 
 ### Sujets GitHub proposés
 
 `game`, `browser-game`, `mobile-game`, `open-world`, `threejs`, `webgl`, `typescript`, `vite`, `procedural-generation`, `openstreetmap`, `paris`
 
-Commande, à lancer par le propriétaire s'il est d'accord (elle change les réglages du dépôt) :
+Commande, à lancer par le propriétaire s'il est d'accord (elle change les réglages du dépôt ; `--homepage` aligne le lien du dépôt sur l'adresse des visuels) :
 
 ```
-gh repo edit guillim/projet-obelisque --description "<la description choisie>" --add-topic browser-game,mobile-game,open-world,threejs,webgl,typescript,vite,procedural-generation,openstreetmap,paris
+gh repo edit guillim/projet-obelisque --homepage https://guillim.github.io/projet-obelisque/ --description "<la description choisie>" --add-topic game,browser-game,mobile-game,open-world,threejs,webgl,typescript,vite,procedural-generation,openstreetmap,paris
 ```

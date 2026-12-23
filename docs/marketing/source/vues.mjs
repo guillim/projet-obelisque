@@ -17,7 +17,8 @@ export default {
   '05-concert': { pose: () => window.__pied(63, -63, -1.15) },
   '02-conduite': { pose: `(${derriere})(0, 15)` },
   '06-nuit': { monde: 'nuit', pose: () => window.__pied(9.5, 24, -1.9) },
-  // la moto de course lancée à 115 km/h vers la première boucle, prise quand elle monte dedans (angle de 0,55 rad)
+  // la moto de course lancée à 32 m/s (115 km/h) vers la première boucle, prise au premier pas où son angle dans la boucle passe 0,55 rad :
+  // sur la capture elle est à 0,59 rad et le compteur affiche 92 km/h (elle ralentit en montant)
   '03-looping': { monde: 'jour', pose: `(async M => { const g = window.__game; await window.__volant(M, 94.1, -91, Math.PI / 2, 32, 1);
     for (let k = 0; k < 500; k++) { window.__tick(1); const t = g.tour(M); if (t.dedans && t.p > 0.55) break; } return { angle: g.tour(M).p, conduit: g.driving() }; })(${MOTO})` },
 };

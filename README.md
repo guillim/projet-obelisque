@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="https://guillim.github.io/products/obelisque/"><img src="docs/marketing/banniere.jpg" width="100%" alt="Projet Obélisque : la place de la Concorde en monde ouvert, dans le navigateur de ton téléphone. Capture du jeu, joueur à pied devant l'obélisque."></a>
+  <a href="https://guillim.github.io/projet-obelisque/"><img src="docs/marketing/banniere.jpg" width="100%" alt="Projet Obélisque : la place de la Concorde en monde ouvert, dans le navigateur de ton téléphone. Capture du jeu, joueur à pied devant l'obélisque."></a>
 </p>
 
 # Projet Obélisque
 
 **La place de la Concorde en monde ouvert, dans le navigateur de ton téléphone.** Un jeu de rue original sur une seule petite carte très soignée, aux dimensions réelles : on s'y promène, on conduit, on prend un double looping, on fait un câlin aux passants. Une adresse, rien à installer.
 
-### [Jouer maintenant : guillim.github.io/products/obelisque](https://guillim.github.io/products/obelisque/)
+### [Jouer maintenant : guillim.github.io/projet-obelisque](https://guillim.github.io/projet-obelisque/)
 
 Sur téléphone, tenu en paysage, commandes tactiles. En solo.
 
-> **In English.** Projet Obélisque is an original open-world street game for phones that runs in the browser, on one small, carefully made map: the Place de la Concorde in Paris, at real size. Walk or drive around the obelisk, take the double loop, hug passers-by, find the concert and the night festival. Nothing to install: [open the link](https://guillim.github.io/products/obelisque/) on a phone held in landscape. The public page is solo; multiplayer works against a local server and no server is deployed yet. The rest of this page is in French.
+> **In English.** Projet Obélisque is an original open-world street game for phones that runs in the browser, on one small, carefully made map: the Place de la Concorde in Paris, at real size. Walk or drive around the obelisk, take the double loop, hug passers-by, find the concert and the night festival. Nothing to install: [open the link](https://guillim.github.io/projet-obelisque/) on a phone held in landscape. The public page is solo; multiplayer works against a local server and no server is deployed yet. The rest of this page is in French.
 
 ## En images
 
@@ -29,7 +29,7 @@ Captures du jeu telles quelles, interface comprise, prises le 23 déc. 2026 sur 
 
 - **Se promener ou conduire.** 8 véhicules partagés, dont une monoplace et une moto de course bien plus rapides ; 14 voitures de circulation sur les voies réelles (on peut aussi prendre l'une d'elles) ; 36 promeneurs, une foule d'ambiance, des pigeons.
 - **Double looping**, à prendre à plus de 71 km/h, et **frein à main** pour déraper (trop serré, c'est le tonneau).
-- **Gestes entre personnes**, mêmes règles pour tout le monde (joueur, autre joueur, promeneur) : câlin (la personne câlinée devient un ami qui vous suit et vous défend 2 min), coup de poing, coup de pied, plaquage au sol à deux. Rien de violent : personne n'est blessé, tout le monde se relève.
+- **Gestes entre personnes**, mêmes règles pour tout le monde (joueur, autre joueur, promeneur) : câlin (la personne câlinée devient un ami qui te suit et te défend 2 min), coup de poing, coup de pied, plaquage au sol à deux. Rien de violent : personne n'est blessé, tout le monde se relève.
 - **Chocs de voitures dosés par la vitesse**, jusqu'à l'épave en feu, remplacée par une voiture neuve au bout de 20 s. Une batte de baseball aussi, pour les voitures seulement.
 - **Lieux et rencontres** : petit concert avec 150 spectateurs et sa musique, camion à crêpes avec sa file d'attente, ballon cœur à l'hélium qui emporte à 10 m, et un passage secret vers un festival de nuit.
 - **Défis** : tour chronométré de l'îlot, 14 pièces d'or, jeu du chat en multijoueur (serveur local, voir « Jouer »).
@@ -49,11 +49,9 @@ Jeu original : aucun nom, logo, personnage ni ressource d'un jeu existant ; voit
 
 ## Jouer
 
-**https://guillim.github.io/products/obelisque/** : le jeu en solo, sur téléphone, en paysage. Rien à installer ; la page pèse 3 Mo environ, puis deux paquets facultatifs (photos et ciel, 1,5 Mo ; personnes détaillées, 6 Mo) arrivent une fois la partie commencée.
+**https://guillim.github.io/projet-obelisque/** : le jeu en solo, sur téléphone, en paysage. Rien à installer ; la page pèse 3 Mo environ, puis deux paquets facultatifs (photos et ciel, 1,5 Mo ; personnes détaillées, 6 Mo) arrivent une fois la partie commencée. Chaque push sur `main` qui passe les tests met cette page à jour.
 
-- Cette adresse est une copie posée à la main sur le site du propriétaire. Au 23 déc. 2026 elle porte la version `ee9c285` (23 déc., 16 h 30). Il lui manque les dernières nouveautés de `main` : le franchissement des obstacles à pied, les véhicules et sculptures lumineux du festival de nuit, la lumière de jour plus contrastée et les palais plus clairs, les cheveux et oreilles refaits des personnes détaillées, la netteté dès la première seconde.
-- **Dernière version de `main`** : https://guillim.github.io/projet-obelisque/ (GitHub Pages ; chaque push sur `main` qui passe les tests met cette page à jour).
-- **Multijoueur** : il marche contre un serveur local (commandes ci-dessous) ; aucun serveur public n'est déployé, les deux pages en ligne sont donc en solo.
+- **Multijoueur** : il marche contre un serveur local (commandes ci-dessous) ; aucun serveur public n'est déployé, la page en ligne est donc en solo.
 - Pensé pour l'iPhone, où la fluidité passe avant tout le reste. Tout ce qui est récent n'a pas encore été vérifié sur un vrai téléphone : la liste est dans `CLAUDE.md` §2.
 
 ## Lancer
@@ -101,9 +99,11 @@ Règles communes : `CLAUDE.md` ; tâches ouvertes : `PLAN.md` ; tâches finies e
 
 **Animations** — clips de la « Universal Animation Library » 1 et 2 de Quaternius, CC0, recalés hors ligne sur notre squelette de 22 os (`tools/anim/retarget.py` → `client/src/anim-data.ts`). Les clips du plaquage au sol à deux sont écrits par code (`tools/anim/prise.py`). Les fichiers d'origine ne sont ni versionnés ni embarqués.
 
+**Photos du paquet facultatif** (pierre des façades et des monuments, ciel) — ambientCG « Tiles143 », Poly Haven « Beige Wall 002 » et « Kloofendal 48d Partly Cloudy (Pure Sky) », CC0 (`tools/tex/pack.py`, `tools/tex/ciel.py`). Les fichiers d'origine ne sont ni versionnés ni embarqués ; seul le paquet encodé l'est (`client/public/tex/`).
+
 **Tout le reste** (textures, sculptures, voitures, musique, sons) est généré par le code de ce dépôt.
 
-**Logo et visuels** (`docs/marketing/`) : dessinés et composés par le code de ce dépôt, à partir de captures du jeu ; lettrage du logo tracé à la main, sans police.
+**Logo et visuels** (`docs/marketing/`) : dessinés et composés par le code de ce dépôt, à partir de captures du jeu (on y voit donc aussi les photos et les personnes créditées plus haut) ; lettrage du logo tracé à la main, sans police.
 
 <p align="center">
   <picture>
