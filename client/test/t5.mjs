@@ -21,10 +21,13 @@ await p.evaluate(installer);
 const snap = async name => { const f = `../qa/t5/${TAG}-${name}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 82 }); shots.push(f); };
 await p.evaluate(tr => {
   const g = window.__game; window.__t = 1e6; window.__TR = tr; g.npcCalm(true);
+  // Garage du joueur pendant les scènes entre promeneurs : hors de la chaussée. En (-30, -58) les voitures de la circulation passent à 1,3 m : l'une le
+  // renversait, `__reset` remettait la simulation debout mais pas le corps dessiné, et le câlin suivant partait d'un corps à demi relevé (B218).
+  window.__GARAGE = [-40, -58]; window.__renverse = 0;
   window.__st = k => k === -2 ? g.walker : g.peds[k].st;
   window.__slot = k => k === -2 ? 42 : k;   // SLOT_ME = PED_N (36 + 6)
   window.__put = (k, x, y, h) => { if (k === -2) g.setWalker({ x, y, vx: 0, vy: 0, h }, h); else { const q = g.peds[k]; Object.assign(q.st, { x, y, h, vx: 0, vy: 0 }); Object.assign(q, { wait: 3, tx: x, ty: y, stag: 0, down: 0, tilt: 0, safe: 0, tk: 0, lull: 0, amp: 0 }); } };
-  window.__run = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.sync(); g.step(1); g.render(); } };   // rendu à chaque image : la pose suit son horloge comme en jeu
+  window.__run = n => { for (let i = 0; i < n; i++) { window.__t += 1000 / 60; g.clock(window.__t); g.sync(); g.step(1); g.render(); if (g.meBody.down > 0 || g.meBody.tilt > 0 || g.meBody.stag > 0) window.__renverse++; } };   // rendu à chaque image : la pose suit son horloge comme en jeu
   // Os du corps k en coordonnées du monde (x, hauteur, z = −y), relevés au rendu (sonde : une personne à la fois)
   window.__bones = k => { const P = g.people, J = P.probe(window.__slot(k)); g.render(); const s = window.__st(k), hr = J.length > 66 ? J[66] : s.h, c = Math.cos(hr), sn = Math.sin(hr), o = [];   // cap rendu (au sol : celui de la chute)
     for (let b = 0; b < 22; b++) { const x = J[b * 3], y = J[b * 3 + 1], z = J[b * 3 + 2]; o.push([s.x + c * x + sn * z, y, -s.y - sn * x + c * z]); } P.probe(-1); return o; };
@@ -67,7 +70,7 @@ async function hugMetrics(a, c) {
 // avant la correction du 23 déc.). Il est donc fixé ici aux pires profils mesurés sur cette page-là : 7 (même taille que le promeneur, bras du
 // dessus à 136°), 8 (plus grand : bras du dessous du promeneur à 150°) et, image par image, 3 (poignet qui sautait de 0,117 m au câlin rendu).
 if (VUES.includes('calin')) for (const [a, c, lab, pf] of [[-2, 12, 'moi', 7], [-2, 12, 'moi-grand', 8], [13, 14, 'pp', 8]]) {
-  await p.evaluate(([a, c, pf]) => { const g = window.__game; g.setProfile(pf); window.__reset(); if (a !== -2) window.__put(-2, -30, -58, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); g.step(1); g.render(); g.step(1);
+  await p.evaluate(([a, c, pf]) => { const g = window.__game; g.setProfile(pf); window.__reset(); if (a !== -2) window.__put(-2, ...window.__GARAGE, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); g.step(1); g.render(); g.step(1);
     if (a === -2) g.hug(); else g.npcAct(a, g.A_HUG, c); }, [a, c, pf]);
   // le promeneur part vers l'autre : on attend le début du geste
   await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 240 && g.posing.size === 0; i++) window.__run(1); });
@@ -90,7 +93,7 @@ if (VUES.includes('calin')) for (const [a, c, lab, pf] of [[-2, 12, 'moi', 7], [
 // coudes et poignets relevés par rapport au bassin (repère du corps) : aucun ne doit sauter de plus de 0,105 m d'une image à l'autre (base 5afa062 : ≤ 0,105).
 if (VUES.includes('calin')) await p.evaluate(() => window.__game.setProfile(3));
 if (VUES.includes('calin')) for (const [lab, a, c, start, back] of [['moi → promeneur', -2, 12, 'hug', -1], ['promeneur → promeneur', 13, 14, 'npc', -1], ['moi → promeneur, câlin rendu à 0,33 s', -2, 12, 'hug', 20]]) {
-  const r = await p.evaluate(([a, c, start, back]) => { const g = window.__game; window.__reset(); window.__put(-2, -30, -58, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); window.__run(30);
+  const r = await p.evaluate(([a, c, start, back]) => { const g = window.__game; window.__reset(); window.__put(-2, ...window.__GARAGE, Math.PI / 2); window.__put(a, -40, -50, 0); window.__put(c, -38.9, -50, Math.PI); window.__run(30);
     if (start === 'hug') g.hug(); else g.npcAct(a, g.A_HUG, c);
     const rel = k => { const J = g.people.probe(window.__slot(k)); g.render(); const o = [8, 9, 12, 13].map(b => [J[b * 3] - J[0], J[b * 3 + 1] - J[1], J[b * 3 + 2] - J[2]]); g.people.probe(-1); return o; };
     const prev = {}, worst = {}; let on = 0;
@@ -101,6 +104,9 @@ if (VUES.includes('calin')) for (const [lab, a, c, start, back] of [['moi → pr
   check(`câlin ${lab}, image par image : plus grand saut d'un coude ou d'un poignet ${m} m (≤ 0,105 ; ${JSON.stringify(r.worst)} [m, image]), geste vu ${r.on} images`, r.on > 30 && m <= 0.105);
   await p.evaluate(([a, c]) => { window.__run(60); for (const k of [a, c]) if (k >= 0) window.__put(k, 60, 100 + k * 3, 0); }, [a, c]);
 }
+
+// Les scènes du câlin supposent un joueur que rien n'a renversé : sinon le corps dessiné n'est plus celui que la simulation dit debout
+if (VUES.includes('calin')) { const n = await p.evaluate(() => window.__renverse); check(`câlin : le joueur n'a été renversé à aucun moment des scènes (${n} images à terre)`, n === 0); }
 
 // --- Chutes : voiture (moi), troisième coup de poing (promeneur), coup de pied sur un promeneur qui titube ; au sol, relevé ---
 // Relevé image par image jusqu'à debout : os le plus bas, plus grand saut d'un os par rapport au bassin (pose) et du bassin (corps), images à des instants fixes
