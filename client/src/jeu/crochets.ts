@@ -54,7 +54,7 @@ if (TEST || BOUCLE) {
     ciel: { poser: (b64: string, instantane = true) => poserCielPhoto(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]), instantane), etat: cielPhotoEtat, tick: cielPhotoTick },
     pret: () => pret,
     chauffe: () => chauffe,
-    garde: (on: boolean) => { setGardeOn(on); },
+    garde: (on: boolean) => { setGardeOn(on, true); },
     finesse: (r: number) => { forcerFinesse(r); },
     mode: () => mode,
     carLod: (i: number) => fleet.lod(i),
