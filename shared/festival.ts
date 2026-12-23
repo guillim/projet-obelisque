@@ -24,7 +24,7 @@ export const ARCHES = { x: 32, y: 72, h: Math.PI / 2, n: 7, pas: 2.3, r: 3.2 };
 export const ARCHE: Piece = { nom: 'arches', x: ARCHES.x, y: ARCHES.y, h: ARCHES.h, z: 3.5,
   cercles: Array.from({ length: ARCHES.n }, (_, i) => (i - (ARCHES.n - 1) / 2) * ARCHES.pas).flatMap(u => [[u, ARCHES.r, 0.3], [u, -ARCHES.r, 0.3]] as [number, number, number][]) };
 /** Fleurs géantes : [x, y, échelle] ; la tige est solide. */
-export const FLEURS: [number, number, number][] = [[20, -24, 1], [26, -18, 0.8], [21, -13, 1.2]];
+export const FLEURS: [number, number, number][] = [[20.9, -18.9, 1], [26, -18, 0.8], [21, -13, 1.2]];
 export const FLEUR: Piece[] = FLEURS.map(([x, y, s], i) => ({ nom: `fleur${i}`, x, y, h: i * 2.1, z: 5.6 * s, cercles: [[0, 0, 0.45]] }));
 
 export const PIECES_FESTIVAL: Piece[] = [PIEUVRE, SONO, ROBOT, ARCHE, ...FLEUR];
