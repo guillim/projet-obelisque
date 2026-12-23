@@ -126,6 +126,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 23 Dec — owner — H1, H5 and H6 answered and closed. H1: "environment looks good" (no percentage, characters not mentioned, device and build not stated). H6 (T98, car slowed by a pedestrian hit): "perfectly balanced", the braking in `shared/contacts.ts` stays as it is. H5 (time on the 14 coins, course length): not a critical check, dropped.
 - 23 Dec — builder-visual — T123 in review (branch `t123-decor`): clock lantern on the Marine's roof (B139), obelisk cabinet, LED masts and stored barrier stacks (part of B25); B138 and B68 tried on the figures and removed (cause: B307), B102 not reached; no rendering test run.
 - 23 Dec, T117 (review): turned pavilion footprints (B33), low balloon flight against cars and people (B34), debris stop before walls, still cars and people (B141).
 - 23 Dec — orchestrator — plan sorted at the owner's request: 47 backlog rows closed and 14 shortened (reasons and original text: "Triage of 23 Dec"), T64 archived, H1 shortened. `PLAN.md` merges as a union: if an older branch brings a closed row back, remove it again.
