@@ -1,15 +1,21 @@
 // T112 — lot visuel des voitures (B136, B137, B133, B108), sans navigateur : la géométrie des deux modèles et la règle de niveau.
 import { describe, it, expect } from 'vitest';
-import type * as THREE from 'three';
-import { AMBER, buildModel, estFeuStop, GLASS, GLASS_COTE, ALPHA_COTE, STOP_RAPPORT, TAIL } from '../src/cars';
-import { COQUE_DIST, COQUE_HYST, enCoque } from '../src/cars-coque';
+import * as THREE from 'three';
+
+// `buildFleet` dessine deux petites textures sur un canevas (halos des feux, taches d'ombre) : canevas factice, rien n'est dessiné
+const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), createRadialGradient: () => ({ addColorStop() {} }) } as Record<string, unknown>,
+  { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
+(globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
+
+import { AMBER, buildFleet, buildModel, estFeuStop, GLASS, GLASS_COTE, ALPHA_COTE, STOP_RAPPORT, TAIL } from '../src/cars';
+import { COQUE_DIST, COQUE_HYST, enCoque, maillageLoin } from '../src/cars-coque';
 
 const lin = (hex: number) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map(v => Math.pow(v / 255, 2.2));
 const proche = (a: number[], b: number[]) => a.every((v, k) => Math.abs(v - b[k]) < 1e-4);
 const sommets = (g: THREE.BufferGeometry) => { const P = g.attributes.position, C = g.attributes.color, N = g.attributes.normal, K = g.attributes.aPiece, R = g.attributes.rm;
   return Array.from({ length: P.count }, (_, i) => ({ p: [P.getX(i), P.getY(i), P.getZ(i)], n: [N.getX(i), N.getY(i), N.getZ(i)], c: [C.getX(i), C.getY(i), C.getZ(i)], a: C.itemSize === 4 ? C.getW(i) : 1, piece: K.getX(i), rm: R ? [Math.round(R.getX(i) * 255), Math.round(R.getY(i) * 255)] : null })); };
 const boite = (v: { p: number[] }[]) => [0, 1, 2].map(k => [Math.min(...v.map(q => q.p[k])), Math.max(...v.map(q => q.p[k]))]);
-const G = [0, 1].map(buildModel);
+const G = [0, 1].map(buildModel), TRIS = [162, 162];
 
 describe('B136 — les clignotants avant ne sont pas des feux stop', () => {
   for (const k of [0, 1]) it(`modèle ${k} : l'orange reste hors du masque, le rouge y est`, () => {
@@ -56,16 +62,25 @@ describe('B133 — les garnitures qui brillent sont communes aux deux niveaux pr
 });
 
 describe('B108 — coque des voitures garées très loin', () => {
-  for (const k of [0, 1]) it(`modèle ${k} : moins du dixième du niveau lointain, même encombrement`, () => {
+  // aire (m²) des triangles d'un flanc (z > 0, normale surtout latérale) dont la couleur passe le filtre
+  const aire = (v: ReturnType<typeof sommets>, garde: (c: number[]) => boolean) => { let a = 0;
+    for (let i = 0; i < v.length; i += 3) { const [p, q, r] = [v[i].p, v[i + 1].p, v[i + 2].p]; if (p[2] <= 0 || Math.abs(v[i].n[2]) < 0.6 || !garde(v[i].c)) continue;
+      const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], w = [r[0] - p[0], r[1] - p[1], r[2] - p[2]]; a += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; }
+    return a; };
+  const vitre = (c: number[]) => c[2] > c[0] * 1.5 && c[2] > 0.03, peint = (c: number[]) => Math.min(...c) > 0.99;
+  for (const k of [0, 1]) it(`modèle ${k} : moins du quart du niveau lointain, même encombrement, même vitrage de côté`, () => {
     const c = sommets(G[k].coque!), f = sommets(G[k].far), bc = boite(c), bf = boite(f);
-    expect(c.length / 3).toBe(66); expect(c.length).toBeLessThan(f.length / 10);
-    expect(Math.abs(bc[0][0] - bf[0][0])).toBeLessThan(0.1); expect(Math.abs(bc[0][1] - bf[0][1])).toBeLessThan(0.1);   // longueur
-    expect(Math.abs(bc[1][1] - bf[1][1])).toBeLessThan(0.06); expect(bc[1][0]).toBeLessThan(0.02);                       // hauteur du toit, roues au sol
-    expect(Math.abs(bc[2][1] - bf[2][1])).toBeLessThan(0.1);                                                              // largeur
-    // peinture (blanc : teinte par instance) et vitrage présents ; flancs à normale presque horizontale (pas d'éclat de soleil sur une face entière)
-    expect(c.some(q => Math.min(...q.c) > 0.99)).toBe(true); expect(c.some(q => q.c[2] > q.c[0] * 1.5 && q.c[2] > 0.03)).toBe(true);
-    for (const q of c) if (Math.abs(q.n[2]) > 0.7) expect(Math.abs(q.n[1])).toBeLessThan(0.12);
+    expect(c.length / 3).toBe(TRIS[k]); expect(c.length).toBeLessThan(f.length / 4);
+    expect(Math.abs(bc[0][0] - bf[0][0])).toBeLessThan(0.05); expect(Math.abs(bc[0][1] - bf[0][1])).toBeLessThan(0.05);   // longueur
+    expect(Math.abs(bc[1][1] - bf[1][1])).toBeLessThan(0.06); expect(bc[1][0]).toBeLessThan(0.02);                         // hauteur du toit, roues au sol
+    expect(Math.abs(bc[2][1] - bf[2][1])).toBeLessThan(0.05);                                                               // largeur
+    // revue du 23 déc. : la première coque avait 0,70 m² de vitrage par flanc contre 1,02 (SUV), 0,62 contre 0,72 (citadine)
+    const rv = aire(c, vitre) / aire(f, vitre), rp = aire(c, peint) / aire(f, peint);
+    expect(rv).toBeGreaterThan(0.9); expect(rv).toBeLessThan(1.1); expect(rp).toBeGreaterThan(0.85); expect(rp).toBeLessThan(1.15);
     for (const q of c) expect(Math.hypot(q.n[0], q.n[1], q.n[2])).toBeCloseTo(1, 5);
+    // jantes à la teinte du niveau lointain (elles étaient noires) : la couleur la plus claire des roues y est aussi
+    const roue = (v: ReturnType<typeof sommets>) => v.filter(q => q.p[1] < G[k].spec.wr * 1.6 && Math.abs(q.n[2]) > 0.99 && !peint(q.c)), clair = (v: ReturnType<typeof sommets>) => Math.max(...roue(v).map(q => q.c[1]));
+    expect(Math.abs(clair(c) / clair(f) - 1)).toBeLessThan(0.03); expect(clair(c)).toBeGreaterThan(0.08);   // 3 % : le niveau lointain repasse ses teintes par un arrondi sRGB
   });
   it('bascule avec hystérésis : pas à pas de 0,2 m, un seul changement par sens, aux bons seuils', () => {
     let e = false; const sorties: number[] = [], retours: number[] = [];
@@ -80,5 +95,23 @@ describe('B108 — coque des voitures garées très loin', () => {
       expect(n).toBeLessThanOrEqual(1);
     }
     expect(COQUE_HYST).toBeGreaterThanOrEqual(2);
+  });
+  // Le câblage dans la flotte réelle (`buildFleet`, sans navigateur) : une voiture garée est dessinée par un seul maillage, le bon
+  it('flotte : lointain puis coque puis lointain, jamais les deux, et jamais de coque pour une voiture qui roule', () => {
+    const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 0, 1], [0xffffff, 0xffffff, 0xffffff, 0xffffff], 2, 2);
+    const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900); cam.position.set(0, 0.8, 0); cam.lookAt(1, 0.8, 0); cam.updateMatrixWorld(true);
+    // les maillages de la flotte, retrouvés par leur nombre de sommets ; les deux coques ont le même : dans l'ordre des modèles
+    const mailles = (k: number, cle: 'coque' | 'far') => (scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]).filter(o => o.geometry.attributes.position.count === G[k][cle]!.attributes.position.count);
+    const vu = (k: number) => { const c = mailles(k, 'coque'), f = mailles(k, 'far'); expect(c.length).toBe(2); expect(f.length).toBe(1); return [f[0].count, c[k].count]; };
+    const image = (pos: number[][]) => { pos.forEach(([x, y], i) => flotte.set(i, x, y, 0, 0)); scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never); };
+    const derriere = [-300, 0];
+    // la voiture garée 2 (SUV) seule devant la caméra, à d mètres ; les autres derrière elle
+    const suite = [70, 79.8, 80.2, 85, 75.2, 74.8].map(d => { image([derriere, derriere, [d, 0], derriere]); return [...vu(0), ...vu(1), flotte.lod(2)].join(); });
+    expect(suite).toEqual(['1,0,0,0,0', '1,0,0,0,0', '0,1,0,0,-1', '0,1,0,0,-1', '0,1,0,0,-1', '1,0,0,0,0']);
+    // la voiture garée 3 (citadine) à 90 m : sa coque à elle, pas celle du SUV
+    image([derriere, derriere, derriere, [90, 0]]); expect([...vu(0), ...vu(1)].join()).toBe('0,0,0,1');
+    // une voiture qui roule (0, SUV) à 90 m : niveau lointain, jamais la coque
+    image([[90, 0], derriere, derriere, derriere]); expect([...vu(0), ...vu(1), flotte.lod(0)].join()).toBe('1,0,0,0,0');
+    expect(maillageLoin(true, false, 0)).toBe('far'); expect(maillageLoin(true, true, 1)).toBe('coque'); expect(maillageLoin(false, true, 1)).toBe('mid');
   });
 });

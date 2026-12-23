@@ -16,7 +16,7 @@ import { OMBRE_CENTRE, SH } from './soleil';
 import { buildF1 } from './cars-f1';
 import { buildMoto, buildPilote } from './cars-moto';
 import { C_ALU, C_CHROME, detailsHD, feuxProches, garnituresCommunes, wheelHD } from './cars-hd';
-import { coque, enCoque } from './cars-coque';
+import { coque, enCoque, maillageLoin } from './cars-coque';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { aPlat, AR_G, AV_G, faussee, retro, tole, vitre } from '@shared/dommages';
@@ -167,7 +167,7 @@ export const GLASS = 0x66707c, GLASS_ROOF = 0x4a525c, GLASS_FAR = 0x364b60;
 // transparent, sur les côtés seulement (pare-brise, lunette et toit gardent GLASS). En incidence rasante Fresnel monte toujours à 1.
 export const GLASS_COTE = 0x40474f, ALPHA_COTE = 0.46;
 // T112 (B136) : feux stop. Le masque des feux qui s'allument au freinage se calcule sur la couleur de sommet (linéaire) : rouge
-// franc seulement (TAIL, 0xa01010). L'ancien rapport de 3 laissait passer l'orange des clignotants avant (AMBER), qui
+// franc seulement (TAIL 0x6a0808 et le filet 0xa01010 du SUV). L'ancien rapport de 3 laissait passer l'orange des clignotants avant (AMBER), qui
 // s'éclaircissaient donc à chaque freinage.
 export const STOP_RAPPORT = 8;
 export const estFeuStop = (r: number, g: number): boolean => r >= g * STOP_RAPPORT + 0.02;
@@ -615,7 +615,7 @@ const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VERNIS_LO
 // niveau intermédiaire jusqu'à STILL_MID seulement (vues de loin, à l'arrêt, le niveau lointain suffit). Modèle détaillé à moins de
 // STILL_NEAR m seulement (14 m avant la revue du 20 déc. : deux voitures garées détaillées à 12 m coûtaient 9 % sur la vue f-balustrade).
 // Au-delà de COQUE_DIST m (75), une voiture garée n'est plus dessinée au niveau lointain (revue du 20 déc., règle 3b : ~850 triangles
-// par voiture, et de la place on en voyait plusieurs à plus de 100 m) mais en coque (T112, B108 : `cars-coque.ts`, 66 triangles) ; à 75 m elle fait une trentaine de pixels de long sur l'iPhone.
+// par voiture, et de la place on en voyait plusieurs à plus de 100 m) mais en coque (T112, B108 : `cars-coque.ts`) ; à 75 m elle fait une trentaine de pixels de long sur l'iPhone.
 const STILL_MID = 26, STILL_NEAR = 9;
 // aiFrom (T39) : à partir de cet indice (et jusqu'à stillFrom), les voitures de la circulation automatique : niveau intermédiaire
 // jusqu'à MID_AI m seulement, le lointain au-delà (60 m pour les voitures partagées). C'est ce qui paie les voitures ajoutées :
@@ -836,7 +836,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;   // rotation de la roue dans le shader (étrier fixe)
           (hd ? mm.tour : mm.tourN).setXYZ(kw, right ? c.spin : -c.spin, sgn, c.plat[w] ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
         }
-      } else { const im = c.hid && mm.coque ? mm.coque : c.lod === 1 ? mm.mid : mm.far, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
+      } else { const im = mm[maillageLoin(c.hid, !!mm.coque, c.lod)] as THREE.InstancedMesh, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
       if (sp.wz === 0 && c.monte) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
       if (boucle) continue;   // en l'air : pas de tache au sol
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
