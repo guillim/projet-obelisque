@@ -96,7 +96,7 @@ export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i === MOT
 export const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
 export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 export const allCarStates = [...carStates, ...ai.map(c => c.st)];
-export const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
+export const obstacles: Obstacle[] = [], folk: Obstacle[] = [];
 // Tous les humains passent par le même rendu instancié
 // Promeneurs : PED_AMB d'ambiance, puis PROMO_N places de réserve pour les spectateurs du concert qui sortent de la foule le temps
 // d'une action (T24) ; puis moi, les autres joueurs, la chanteuse et les spectateurs tout proches de la caméra (concert.ts)
