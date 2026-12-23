@@ -1,5 +1,6 @@
 // Étreinte image par image (T76), appelée par calin.mjs : deux personnes posées directement par le rendu (people.pose), l'une
-// s'approche de l'autre comme dans le jeu (0,3 s, 70 % du chemin), câlin tenu jusqu'à 0,9 s, puis relâché ; ou coupé à 0,25 s,
+// s'approche de l'autre comme dans le jeu (0,3 s, 70 % du chemin, puis serrés : règle lue dans la page), câlin tenu jusqu'à la fin du geste,
+// puis relâché (les deux s'écartent à la vitesse du jeu) ; ou coupé à 0,25 s,
 // l'autre projeté à 1,1 m. Chaque image est mesurée sur les os des deux (people.probe) contre le tronc de l'autre, reconstruit ici
 // à partir de ses os posés et des sections de son maillage (people.gabarit) : la mesure ne lit rien du calcul de la pose.
 // Toutes les paires ordonnées des modèles affichés : les 5 du paquet s'il est chargé (avec-paquet.mjs), sinon les 10 profils.
@@ -9,6 +10,9 @@
 export function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
   return p.evaluate(({ hz, lie, coupe, paires }) => {
     const g = window.__game, P = g.people, NB = 22, J = P.probe(0), out = [];
+    // Places des deux : la règle du jeu (shared/hug.ts, crochet hugRegle). Page d'avant la seconde passe de T76 : sa règle (0,45 m, face à face),
+    // pour que les mesures de l'étreinte s'y fassent et y échouent.
+    const HR = g.hugRegle ?? { HUG_DIST: 0.45, HUG_GESTURE_S: 0.9, HUG_NEAR: 0.45, HUG_SIDE: 0, hugNear: () => 0, hugApart: () => 1.2 };
     for (let i = 0; i < 10; i++) P.look(i, i, 0x808080);
     const paquet = P.gabarit(0).pf >= 10, liste = paquet ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     const rot = (q, v) => { const [x, y, z, w] = q, [a, b, c] = v, cx = y * c - z * b, cy = z * a - x * c, cz = x * b - y * a;
@@ -36,26 +40,61 @@ export function jouer(p, { hz, lie = true, coupe = 0, paires = null }) {
     const tete = X => monde(X, add(os(X, 5), rot(qo(X, 5), X.G.slice(11, 14))));
     const paume = (X, e) => { const lo = e ? 12 : 8, ha = e ? 13 : 9; return monde(X, add(os(X, ha), rot(qo(X, ha), nrm(sub(X.R[ha], X.R[lo]))), X.G[14 + e])); };
     const poitrine = X => monde(X, add(os(X, 3), rot(qo(X, 3), sub([X.G[9], (X.R[7][1] + X.R[11][1]) / 2 - 0.12, 0], X.R[3]))));
+    const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(nrm(a), nrm(b))))) * 180 / Math.PI;
+    // visage : devant de la tête ; le plus petit écart (m) entre un avant-bras ou une main et la ligne de visée de la caméra `C` vers un visage,
+    // moins le rayon du visage et du bras (négatif : le bras passe devant le visage)
+    const visage = X => monde(X, add(add(os(X, 5), rot(qo(X, 5), X.G.slice(11, 14))), rot(qo(X, 5), [1, 0, 0]), 0.6 * X.G[10]));
+    const cache = (C, gens) => { let pire = 9;
+      for (const Fx of gens) { const Fp = visage(Fx), v = sub(Fp, C), L = len(v), u = nrm(v);
+        for (const X of gens) for (const c of [0, 1]) { const lo = c ? 12 : 8, ha = c ? 13 : 9, pts = [0, 0.25, 0.5, 0.75, 1].map(f => monde(X, add(os(X, lo), sub(os(X, ha), os(X, lo)), f))); pts.push(paume(X, c));
+          for (const w of pts) { const r = sub(w, C), al = dot(r, u); if (al < L - 0.03) pire = Math.min(pire, len(add(r, u, -al)) - 0.7 * Fx.G[10] - 0.045); } } }
+      return pire; };
+    // distance horizontale (m) entre deux segments de pied (cheville → avant-pied), 9 points par segment
+    const pied = (X, b) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => monde(X, add(os(X, b), sub(os(X, b + 1), os(X, b)), i / 8 * 1.5)));
     let T0 = 100;
     for (const [ma, mb] of paires ?? liste.flatMap(a => liste.map(b => [a, b]))) {
       if (paquet) { for (let i = 0; i < 10; i++) P.hide(i); } else { P.look(0, ma, 0x808080); P.look(1, mb, 0x808080); P.hide(0); P.hide(1); }
-      const A = personne(paquet ? ma : 0), Bp = personne(paquet ? 5 + mb : 1), D0 = 1.2, F = 0.45, m = { a: ma, b: mb, main: -9, mainMin: 9, poignet: -9, derriere: true, dedans: 9, teteBras: 9, tetes: 9, teteTronc: 9, poitrines: -9, poitrinesMin: 9, pieds: 0, sautMain: 0, sautPied: 0, quand: 0, mains: [9, -9, 9, -9, 9, -9, 9, -9] };
-      let t = T0; T0 += 10; const dt = 1 / hz, fin = coupe || 0.9, prev = [null, null], sol = [null, null], ph = [0, 0];
-      for (let n = -Math.round(1.5 * hz), k = 0; n <= Math.round(1.9 * hz); n++, k++) {
+      const A = personne(paquet ? ma : 0), Bp = personne(paquet ? 5 + mb : 1), D0 = 1.2, F = HR.HUG_DIST, N = HR.HUG_NEAR, SD = HR.HUG_SIDE, m = { a: ma, b: mb, torse: -9, droit: 0, genou: 180, genouDebout: 180, coude: -9, visJeu: 9, visCote: 9, entrePieds: 9, ecartFin: 0, main: -9, mainMin: 9, poignet: -9, derriere: true, dedans: 9, teteBras: 9, tetes: 9, teteTronc: 9, poitrines: -9, poitrinesMin: 9, pieds: 0, sautMain: 0, sautPied: 0, quand: 0, mains: [9, -9, 9, -9, 9, -9, 9, -9] };
+      let t = T0; T0 += 10; const dt = 1 / hz, fin = coupe || HR.HUG_GESTURE_S, pose0 = HR.HUG_GESTURE_S - 0.6, pose1 = HR.HUG_GESTURE_S - 0.02, prev = [null, null], sol = [null, null], ph = [0, 0];
+      let ouvre = 0, pa = null, pb = null;
+      for (let n = -Math.round(1.5 * hz), k = 0; n <= Math.round((HR.HUG_GESTURE_S + 1) * hz); n++, k++) {
         const s = n * dt, u = Math.max(0, Math.min(1, s / 0.3)), hug = s >= 0 && s < fin, av = u > 0 && u < 1 ? 1 : 0;
         // coupé : l'autre est projeté à 1,1 m en 0,3 s
         const jet = coupe && s > coupe ? 1.1 * Math.min(1, (s - coupe) / 0.3) : 0;
         t += dt + (n > -Math.round(1.5 * hz) ? (k % 2 ? 0.002 : -0.002) : 0);
         // le cycle de pas avance avec le chemin parcouru, comme dans le jeu (calins.ts)
-        const va = av * 0.7 * (D0 - F) / 0.3, vb = av * 0.3 * (D0 - F) / 0.3 + (jet > 0 && jet < 1.1 ? 3.6 : 0); ph[0] += va * dt * 4.4; ph[1] += vb * dt * 4.4;
-        pose(A, { x: 0.7 * (D0 - F) * u, y: 0, h: 0, phase: ph[0], speed: va, hug, avec: lie ? Bp.slot : undefined }, t);
-        pose(Bp, { x: D0 - 0.3 * (D0 - F) * u + jet, y: 0, h: Math.PI, phase: ph[1], speed: vb, hug, avec: lie ? A.slot : undefined }, t);
+        // étreinte : les deux se serrent (hugNear), chacun vers sa gauche ; relâché : l'écart grandit à la vitesse de hugApart jusqu'à 0,8 m,
+        // 30 % pour celui qui câline, le long de la ligne des centres (calins.ts)
+        const w = HR.hugNear(Math.min(s, fin)); if (!coupe && s > fin) ouvre = Math.min(0.8 - Math.hypot(N, SD), ouvre + HR.hugApart(s - fin) * dt);
+        const ax = 0.7 * (D0 - F) * u + 0.7 * (F - N) * w, ay = SD / 2 * w, bx = D0 - 0.3 * (D0 - F) * u - 0.3 * (F - N) * w + jet, by = -SD / 2 * w, cl = Math.hypot(bx - ax, by - ay);
+        const xa = ax - 0.3 * ouvre * (bx - ax) / cl, ya = ay - 0.3 * ouvre * (by - ay) / cl, xb = bx + 0.7 * ouvre * (bx - ax) / cl, yb = by + 0.7 * ouvre * (by - ay) / cl;
+        const va = pa ? Math.hypot(xa - pa[0], ya - pa[1]) / dt : 0, vb = pb ? Math.hypot(xb - pb[0], yb - pb[1]) / dt : 0; pa = [xa, ya]; pb = [xb, yb]; ph[0] += va * dt * 4.4; ph[1] += vb * dt * 4.4;
+        pose(A, { x: xa, y: ya, h: 0, phase: ph[0], speed: va, hug, avec: lie ? Bp.slot : undefined }, t);
+        pose(Bp, { x: xb, y: yb, h: Math.PI, phase: ph[1], speed: vb, hug, avec: lie ? A.slot : undefined }, t);
+        m.ecartFin = Math.hypot(xb - xa, yb - ya);
+        if (!coupe && s >= pose0 && s <= pose1) {
+          // étreinte posée (les 0,6 dernières secondes du geste) : poitrines (devant de l'une contre devant de l'autre, le long de l'axe), caméra du jeu derrière celui qui câline
+          // (6 m, 2,9 m de haut, tuning.ts) et vues de côté à 3,2 m, pieds de l'un contre pieds de l'autre
+          const tg = poitrine(Bp)[0] - poitrine(A)[0]; m.torse = Math.max(m.torse, tg);
+          m.visJeu = Math.min(m.visJeu, cache([xa - 6, 2.9, -ya], [A, Bp]));
+          const mx = (xa + xb) / 2, c1 = cache([mx, 1.5, 3.2], [A, Bp]), c2 = cache([mx, 1.5, -3.2], [A, Bp]); m.visCote = Math.min(m.visCote, c1, c2);
+          for (const fa of [16, 20]) for (const fb of [16, 20]) for (const u1 of pied(A, fa)) for (const u2 of pied(Bp, fb)) m.entrePieds = Math.min(m.entrePieds, Math.hypot(u1[0] - u2[0], u1[2] - u2[2]));
+        }
         [A, Bp].forEach((X, e) => {
           // sauts : mains et pieds par rapport au bassin, d'une image à la suivante (tout le geste, entrée, sortie, coupure)
           const now = [9, 13, 16, 20].map(b => sub(os(X, b), os(X, 0)));
           if (prev[e] && s > -0.5) now.forEach((v, i) => { const d = len(sub(v, prev[e][i])); if (i < 2) { if (d > m.sautMain) { m.sautMain = d; m.quand = +s.toFixed(3); } } else m.sautPied = Math.max(m.sautPied, d); });
           prev[e] = now; if (n === -3) sol[e] = [X.pos[16 * 3 + 1], X.pos[20 * 3 + 1]];
-          if (coupe || s < 0.5 || s > 0.88) return;
+          // genoux (angle cuisse-jambe, 180 = tendu) : debout avant le geste, puis une fois le dernier pas posé
+          const genoux = Math.min(...[14, 18].map(th => angle(sub(os(X, th), os(X, th + 1)), sub(os(X, th + 2), os(X, th + 1)))));
+          if (n === -3) m.genouDebout = Math.min(m.genouDebout, genoux);
+          if (!coupe && s >= pose0 && s <= pose1) m.genou = Math.min(m.genou, genoux);
+          if (!coupe && s >= pose0 && s <= pose1) {
+            // corps droit : du bassin au cou, écart à la verticale (degrés) ; coude : hauteur au-dessus de sa propre épaule (m)
+            const v = sub(os(X, 4), os(X, 0)); m.droit = Math.max(m.droit, Math.atan2(Math.hypot(v[0], v[2]), v[1]) * 180 / Math.PI);
+            for (const up of [7, 11]) m.coude = Math.max(m.coude, os(X, up + 1)[1] - os(X, up)[1]);
+          }
+          if (coupe || s < 0.5 || s > pose1) return;
           // étreinte tenue : mains sur le dos de l'autre, rien dedans, têtes côte à côte, pieds au sol
           const Y = X === A ? Bp : A, hy = tete(Y), hx = tete(X);
           for (const c of [0, 1]) {
@@ -95,8 +134,17 @@ export async function etreinte(p, check, S) {
     check(`${nom} : ni main ni avant-bras dans le tronc de l'autre (au plus profond ${cm(c.dedans)}, ${qui(c)}, borne ${cm(S.dedans)}) ni dans sa tête (${cm(i.teteBras)}, ${qui(i)}, borne ${cm(S.teteBras)})`, out.every(r => r.dedans >= S.dedans && r.teteBras >= S.teteBras));
     check(`${nom} : têtes côte à côte (au plus près ${cm(d.tetes)} entre les crânes, ${qui(d)}, borne ${cm(S.tetes)}), aucune dans le buste de l'autre (${cm(e.teteTronc)}, ${qui(e)}, borne ${cm(S.teteTronc)})`, out.every(r => r.tetes >= S.tetes && r.teteTronc >= S.teteTronc));
     const pt = max(tem, 'pieds').pieds + 0.005, pp = max(out, 'pieds');
-    check(`${nom} : poitrines proches (de ${cm(g.poitrinesMin)}, ${qui(g)}, à ${cm(f.poitrines)}, ${qui(f)}, du tronc de l'autre ; bornes ${cm(S.poitrinesMin)} et ${cm(S.poitrines)}), pieds au sol comme sans câlin (${cm(pp.pieds)}, borne ${cm(pt)})`,
-      out.every(r => r.poitrines <= S.poitrines && r.poitrinesMin >= S.poitrinesMin && r.pieds <= pt));
+    // (l'écart maximal des poitrines se mesure depuis la seconde passe devant contre devant, corps droits : contrôle « étreinte posée » ; d'une
+    // poitrine au tronc de l'autre à la même hauteur il dépend de l'écart de taille, il n'est plus qu'affiché)
+    check(`${nom} : aucune poitrine dans le tronc de l'autre (de ${cm(g.poitrinesMin)}, ${qui(g)}, à ${cm(f.poitrines)}, ${qui(f)}, de sa surface ; borne ${cm(S.poitrinesMin)}), pieds au sol comme sans câlin (${cm(pp.pieds)}, borne ${cm(pt)})`,
+      out.every(r => r.poitrinesMin >= S.poitrinesMin && r.pieds <= pt));
+    // Étreinte posée (T76, seconde passe) : les 0,6 dernières secondes du geste. Bornes entre la mesure de cette version et celle de la
+    // première passe (b35fff4, où ces secondes sont encore le pas d'arrivée, corps penchés à 0,45 m).
+    const h1 = max(out, 'torse'), h2 = max(out, 'droit'), h3 = out.reduce((x, r) => r.genou - r.genouDebout < x.genou - x.genouDebout ? r : x), h4 = max(out, 'coude'), h5 = min(out, 'visJeu'), h6 = min(out, 'entrePieds'), h7 = min(out, 'visCote');
+    check(`${nom}, étreinte posée : poitrines à ${cm(h1.torse)} au plus l'une de l'autre (${qui(h1)}, borne ${cm(S.torse)}), buste à ${h2.droit.toFixed(1)}° de la verticale au plus (${qui(h2)}, borne ${S.droit}°), genoux comme debout (au pire ${(h3.genou - h3.genouDebout).toFixed(1)}°, ${qui(h3)}, borne -${S.genou}°), pieds de l'un à ${cm(h6.entrePieds)} au moins de ceux de l'autre (${qui(h6)}, borne ${cm(S.entrePieds)})`,
+      out.every(r => r.torse <= S.torse && r.droit <= S.droit && r.genou - r.genouDebout >= -S.genou && r.entrePieds >= S.entrePieds));
+    check(`${nom}, étreinte posée : coude à ${cm(h4.coude)} au plus au-dessus de sa propre épaule (${qui(h4)}, borne ${cm(S.coude)}), aucun avant-bras devant un visage depuis la caméra du jeu (marge ${cm(h5.visJeu)}, ${qui(h5)}, borne ${cm(S.visJeu)}), ni depuis les côtés à 3,2 m (marge ${cm(h7.visCote)}, ${qui(h7)}, borne ${cm(S.visCote)})`,
+      out.every(r => r.coude <= S.coude && r.visJeu >= S.visJeu && r.visCote >= S.visCote));
     for (const [cas, rows, t0] of [['geste entier', out, tem], ['coupé à 0,25 s, l\'autre projeté', (await jouer(p, { hz, coupe: 0.25 })).out, (await jouer(p, { hz, coupe: 0.25, lie: false })).out]]) {
       const lm = max(t0, 'sautMain').sautMain * S.saut, lp = max(t0, 'sautPied').sautPied * S.saut, h = max(rows, 'sautMain'), k = max(rows, 'sautPied');
       check(`${nom}, ${cas} : aucun saut, mains ${cm(h.sautMain)} par image au plus (${qui(h)} à ${h.quand} s ; borne ${cm(lm)}, ${S.saut} fois le même geste sans bras), pieds ${cm(k.sautPied)} (borne ${cm(lp)})`, rows.every(r => r.sautMain <= lm && r.sautPied <= lp));

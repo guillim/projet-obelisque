@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { INTERP_MS, HUG_MS } from '@shared/proto';
 import { BODY_R } from '@shared/peds';
 import { lunging } from '@shared/actor';
-import { HUG_GESTURE_S, HUG_TURN_S, hugGoal, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
+import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugPart, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
 import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, startFlight, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
@@ -103,17 +103,22 @@ net.onHug = onHug;
 // --- Câlin face à face (T33b) : rapprochement, cap et fin du geste, pour tout corps que ce téléphone déplace (moi, promeneur, ami) ---
 const hugWith = new Map<number, number>();           // partenaire de mon dernier câlin → début du geste (ms) : la séparation reste douce un moment
 export function endHug(id: number): void { for (const i of [id, hugPair.get(id) ?? id]) { posing.delete(i); hugPair.delete(i); hugLead.delete(i); hugGoals.delete(i); hugT.delete(i); } }
-function sweepHugs(): void { for (const [id, until] of posing) if (until <= nowMs) { posing.delete(id); hugPair.delete(id); hugLead.delete(id); hugGoals.delete(id); hugT.delete(id); hugRelay.delete(id); } for (const [id, t0] of hugWith) if (nowMs - t0 > 6000) hugWith.delete(id); }
-// Séparation joueur / partenaire de câlin (T33b). Pendant le geste : plancher HUG_FLOOR (on peut être à 0,45 m, pas dedans). Ensuite et pendant 6 s : l'écart
-// ne diminue jamais et ne grandit que de 1,2 m/s (sinon le couple « saute » à 0,8 m, ou l'on traverse l'autre en marchant sur lui). `d` : écart actuel (m).
-const HUG_FLOOR = 0.4, hugGap = new Map<number, { g: number; n: number }>();
+// Deux promeneurs relâchés (T76) : serrés à moins que ce qu'ils tolèrent entre eux, ils s'écartent en douceur avant de repartir (avec moi, c'est hugPush)
+const hugOut = new Map<number, { q: number; t: number }>();
+function sweepHugs(): void { for (const [id, until] of posing) if (until <= nowMs) { const q = hugPair.get(id); if (q !== undefined && q !== net.id && keyOfHug(id) >= 0 && !hugRelay.has(id)) hugOut.set(id, { q, t: 0 }); posing.delete(id); hugPair.delete(id); hugLead.delete(id); hugGoals.delete(id); hugT.delete(id); hugRelay.delete(id); } for (const [id, t0] of hugWith) if (nowMs - t0 > 6000) hugWith.delete(id); }
+// Séparation joueur / partenaire de câlin (T33b). Pendant le geste : plancher HUG_FLOOR (on peut être serrés, T76, pas dedans). Ensuite et pendant 6 s : l'écart
+// ne diminue jamais et ne grandit qu'à la vitesse de hugApart, qui part de zéro à la fin du geste (sinon le couple « saute » à 0,8 m, ou l'on traverse
+// l'autre en marchant sur lui). `d` : écart actuel (m) ; `r` : pas écoulés depuis la fin du geste. Frappé ou renversé en pleine étreinte (HUG_HIT_V) :
+// les deux sont serrés, je repousse l'autre aussi vite que le coup me projette, sinon je glisserais le long de lui, épaule dans l'épaule.
+const HUG_FLOOR = Math.hypot(HUG_NEAR, HUG_SIDE) - 0.05, HUG_HIT_V = 5, hugGap = new Map<number, { g: number; n: number; r: number }>();
 let hugN = 0;
 function hugPush(id: number, push: number, d: number): number {
   if (hugWith.get(id) === undefined) return push;
   const gesture = (posing.get(net.id) ?? 0) > nowMs && hugPair.get(net.id) === id, last = hugGap.get(id);
-  const prev = last && last.n === hugN - 1 ? last.g : 0.8;                         // écart du pas précédent (sinon : pas de mémoire, séparation normale)
-  const p = Math.max(0, Math.min(push, (gesture ? HUG_FLOOR : prev + 1.2 * DT) - d));
-  hugGap.set(id, { g: d + p, n: hugN }); return p;
+  // écart du pas précédent (sinon : pas de mémoire, séparation normale)
+  const suite = last !== undefined && last.n === hugN - 1, prev = suite ? last.g : 0.8, r = gesture ? 0 : suite ? last.r + 1 : 1e3;
+  const p = Math.max(0, Math.min(push, (gesture ? HUG_FLOOR : prev + (meBody.stag > 0 || meBody.down > 0 ? HUG_HIT_V : hugApart(r * DT)) * DT) - d));
+  hugGap.set(id, { g: d + p, n: hugN, r }); return p;
 }
 // `ahead` (calcul du but seulement) : un autre joueur est vu INTERP_MS en retard ; on le replace là où il est vraiment, sinon deux joueurs qui courent s'enfoncent
 function hugPartnerPos(id: number, ahead = false): { x: number; y: number } | null {
@@ -131,7 +136,8 @@ export function hugSlot(id: number): number {
 export function faceHug(id: number, h: number, x: number, y: number): number {
   const until = posing.get(id) ?? 0; if (until <= nowMs) return h;
   const p = hugPartnerPos(id); if (!p) return h;
-  const k = Math.min(1, (HUG_GESTURE_S - (until - nowMs) / 1000) / HUG_TURN_S); return lerpAngle(h, Math.atan2(p.y - y, p.x - x), k * k * (3 - 2 * k));
+  const age = HUG_GESTURE_S - (until - nowMs) / 1000, k = Math.min(1, age / HUG_TURN_S);
+  return lerpAngle(h, Math.atan2(p.y - y, p.x - x) + hugSkew(Math.hypot(p.x - x, p.y - y), age), k * k * (3 - 2 * k));
 }
 // Rien ne se traverse : promeneurs (ils cèdent) et autres joueurs (c'est moi qui suis repoussé), aussi quand je titube ou que je suis projeté (T33b : un coup en plein câlin ne fait plus traverser le partenaire)
 export function sepFromPeople(): void {
@@ -148,8 +154,13 @@ export function stepHugs(): void {
     if (relayed) continue;                       // promeneur d'un autre téléphone : il glisse vers la pose annoncée (le but de là-bas), rien d'autre à faire ici
     const t = hugT.get(id) ?? 0; hugT.set(id, t + DT);
     let g = hugGoals.get(id); if (!g) { const pa = hugPartnerPos(id, true) ?? p; g = hugGoal(st, pa.x, pa.y, hugLead.has(id)); hugGoals.set(id, g); }
-    const v = hugStep(st, g, t, DT, allCarStates); pushFromProps(world.props, st, k === K_ME ? 0.42 : BODY_R); hugTurn(st, p.x, p.y, DT);
+    const v = hugStep(st, g, t, DT, allCarStates); pushFromProps(world.props, st, k === K_ME ? 0.42 : BODY_R); hugTurn(st, p.x, p.y, DT, t);
     if (k !== K_ME) { b.amp = v; b.phase += v * DT * 4.4; }
+  }
+  for (const [id, o] of hugOut) {
+    const k = keyOfHug(id), pk = keyOfHug(o.q), b = k >= 0 ? bodyOf(k) : null, p = pk >= 0 ? bodyOf(pk).st : null;
+    if (!b || !p || o.t > HUG_PART_S || b.down > 0 || b.stag > 0 || b.duo !== 0 || Math.hypot(b.st.x - p.x, b.st.y - p.y) >= HUG_PART) { hugOut.delete(id); continue; }
+    hugPart(b.st, p.x, p.y, o.t, DT, allCarStates); o.t += DT;
   }
 }
 export function hug(): void {

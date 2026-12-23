@@ -5,6 +5,7 @@
 // mesurées sur son maillage), dans la pose qu'il a à l'image même : chaque personne qui câline note ses os du buste (« témoin »), l'autre les lit.
 // Bercé (après le câlin), la personne somnole (boucle « torpeur »).
 import * as THREE from 'three';
+import { HUG_GESTURE_S } from '@shared/hug';
 import { groundSmooth } from '@shared/world';
 import { B, CLIPS, SUB, AX, AZ, eul, sstep } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
@@ -14,13 +15,16 @@ const LULL = CLIPS.torpeur;
 // HUG_UP : os redressés face à l'autre ; HUG_PENCHE : penché sans partenaire connu, PENCHE_MAX : au plus (rad) ; JEU : espace laissé entre les poitrines (m) ;
 // HUG_HEAD : tête inclinée et tournée de côté (rad), HUG_SIDE : buste incliné du même côté ; ROLE_D : écart de hauteur d'épaules (m) au-delà duquel
 // le plus grand passe les deux bras par-dessus ; PRES : distance entre les centres (m) où les bras se ferment (en deçà) et restent ouverts (au-delà) ;
-// EPAIS : du centre de la paume à la surface du dos (m) ; SERRE, BALANCE : petite pression et balancement pendant l'étreinte (rad).
-const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_RATE = 3, HUG_PENCHE = 0.13, PENCHE_MAX = 0.3, JEU = 0.015;
-// AVANCE : part de l'écart des poitrines que chacun comble en avançant le bassin, pieds en place (le reste en se penchant), et son plafond (m)
-const AVANCE = [0.5, 0.07];
-const HUG_HEAD = [0.3, 0.4], HUG_SIDE = 0.1, ROLE_D = 0.07, PRES = [0.6, 1], EPAIS = 0.022, SERRE = 0.02, BALANCE = 0.025, POIGNET = 0.1;
-// LAT : place de la paume sur le dos, en part de la demi-largeur (vers la colonne, puis vers le flanc quand le bras est trop court) ; PORTEE : part du bras tendu
-const LAT_HAUT = [0.38, 0.8], LAT_BAS = [0.4, 0.85], PORTEE = 0.9;
+// EPAIS : du centre de la paume à la surface du dos (m) ; SERRE, BALANCE : petite pression et balancement lent pendant l'étreinte (rad),
+// la pression à partir de POSE secondes (le pas d'arrivée est posé).
+const HUG_UP = [B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.head, B.clavicle_l, B.clavicle_r], HUG_RATE = 3, HUG_PENCHE = 0.13, PENCHE_MAX = 0.14, JEU = 0.015;
+// AVANCE : part de l'écart des poitrines que chacun comble en avançant le bassin, pieds en place (le reste en se penchant), son plafond (m),
+// et son plancher : le bassin recule d'autant quand les deux bustes sont plus épais que la distance de l'étreinte (shared/hug.ts, HUG_NEAR)
+const AVANCE = [0.5, 0.045, -0.03];
+const HUG_HEAD = [0.2, 0.25], HUG_SIDE = 0.03, ROLE_D = 0.07, PRES = [0.6, 1], EPAIS = 0.025, SERRE = 0.02, BALANCE = 0.03, POIGNET = 0.1, POSE = 0.6;
+// LAT : place de la paume sur le dos, en part de la demi-largeur (vers la colonne, puis vers le flanc quand le bras
+// est trop court) ; PORTEE : part du bras tendu ; COUDE : hauteur visée du coude du bras du dessus, au-dessus de sa propre épaule (m)
+const LAT_HAUT = [0.3, 0.8], LAT_BAS = [0.4, 0.95], PORTEE = 0.9, COUDE = 0.06;
 const TORSE = new Set([B.pelvis, B.spine_01, B.spine_02, B.spine_03, B.neck_01, B.clavicle_l, B.clavicle_r]), OS_T = [B.spine_01, B.spine_02, B.spine_03, B.head];
 // Témoin d'une personne qui câline : 4 os (position puis rotation, repère du corps), puis racine (x, sol, z du monde, cap, carrure, taille)
 const REC = 34, RAC = 28;
@@ -103,7 +107,7 @@ export const calin: FabriqueCouche = k => {
   // Poignet visé (par rapport à l'épaule `up`, dans vP) pour une paume posée à la part r de la demi-largeur du dos ; retourne sa distance à l'épaule
   let Gj = table[0], Rj = rest[0], hBas = 0, hHaut = 0, face = 1;
   const viser = (A: Bras, up: number, dessus: boolean, r: number) => {
-    if (dessus) dos(Gj, Rj, hHaut, face * A.sz * r * Gj.zS, -1.3); else dos(Gj, Rj, hBas, face * A.sz * r * Gj.s0[3], 0.4);
+    if (dessus) dos(Gj, Rj, hHaut, face * A.sz * r * Gj.zS, -0.9); else dos(Gj, Rj, hBas, face * A.sz * r * Gj.s0[3], 0.4);
     return vP.addScaledVector(vN, EPAIS).addScaledVector(vD, -A.Lh).sub(P[up]).length();
   };
 
@@ -134,11 +138,11 @@ export const calin: FabriqueCouche = k => {
           const bras = (y: number) => Math.max(0.1, 0.55 * (2 * y - RI[B.spine_01].y * eyI - RJ[B.spine_01].y * eyJ - tY) + 0.45 * (2 * y - RI[B.spine_02].y * eyI - RJ[B.spine_02].y * eyJ - tY));
           dH = sI - sJ; if (role[i] === 3) role[i] = dH > ROLE_D ? 2 : dH < -ROLE_D ? 0 : 1;
           // Penché : autant que les poitrines le permettent, et pas plus que la tête du plus petit devant le buste de l'autre
-          const yc = Math.min(sI, sJ) - 0.1; let dp = d;
+          const yc = Math.min(sI, sJ) - 0.1; let dp = tX;
           if (!c.fresh && c.t - recT[i] < 0.25) {
             // écart des poitrines à l'image d'avant, ramené à deux bustes droits : il corrige la distance prévue d'après les corps au repos
             poitrine(oJ, Gj, RJ); versMoi(vP, true); const xj = vP.x; poitrine(i * REC, G, RI);
-            dec[i] += (xj - vP.x + penP[i] * bras(yc) + 2 * avP[i] - (d - G.xf * exI - Gj.xf * exJ) - dec[i]) * c.ease(8); dp += dec[i];
+            dec[i] += (xj - vP.x + penP[i] * bras(yc) + 2 * avP[i] - (tX - G.xf * exI - Gj.xf * exJ) - dec[i]) * c.ease(8); dp += dec[i];
           }
           // ce qu'il reste à combler à hauteur de poitrine, puis là où la tête de l'un arrive devant le buste de l'autre
           const kc = dp - G.xf * exI - Gj.xf * exJ - JEU;
@@ -146,17 +150,17 @@ export const calin: FabriqueCouche = k => {
           const sousJ = Gj.yT * eyJ + tY - (hI - G.rT * eyI), sousI = G.yT * eyI - (hJ - Gj.rT * eyJ);
           const kI = sousJ > 0 ? kc + (G.xf - RI[B.head].x - G.tete.x - 0.6 * G.rT) * exI : 9, kJ = sousI > 0 ? kc + (Gj.xf - RJ[B.head].x - Gj.tete.x - 0.6 * Gj.rT) * exJ : 9;
           // le bassin n'avance pas plus que les ventres ne le permettent (devant de la section de la taille)
-          av = Math.max(0, Math.min(AVANCE[1], AVANCE[0] * Math.min(kc, kI, kJ), (d - (G.s0[1] + G.s0[2]) * exI - (Gj.s0[1] + Gj.s0[2]) * exJ - JEU) / 2));
-          th = Math.max(0.04, Math.min(PENCHE_MAX, (kc - 2 * av) / bras(yc), (kI - 2 * av) / bras(hI), (kJ - 2 * av) / bras(hJ)));
+          av = Math.max(AVANCE[2], Math.min(AVANCE[1], AVANCE[0] * Math.min(kc, kI, kJ), (tX - (G.s0[1] + G.s0[2]) * exI - (Gj.s0[1] + Gj.s0[2]) * exJ - JEU) / 2));
+          th = Math.max(0.015, Math.min(PENCHE_MAX, (kc - 2 * av) / bras(yc), (kI - 2 * av) / bras(hI), (kJ - 2 * av) / bras(hJ)));
           // la tête qui arrive contre le buste de l'autre se tourne davantage ; celle du plus grand se baisse un peu
           tour = 1 + 1.2 * sstep(0.02, 0.14, sousJ); baisse = 0.18 * sstep(0.02, 0.14, sousI);
           pres[i] = 1 - sstep(PRES[0], PRES[1], d);
           mem[i * 5] = th; mem[i * 5 + 1] = tour; mem[i * 5 + 2] = baisse; mem[i * 5 + 3] = sens; mem[i * 5 + 4] = av;
         } else if (connu[i]) { th = mem[i * 5]; tour = mem[i * 5 + 1]; baisse = mem[i * 5 + 2]; sens = mem[i * 5 + 3]; av = mem[i * 5 + 4]; }   // câlin fini : le buste garde son penché le temps que les bras retombent
-        const a = Math.min(1, Math.max(0, (age[i] - 0.3) / 0.6)), serre = Math.sin(Math.PI * a) ** 2, pr = suivi || connu[i] ? pres[i] : 1;
+        const a = Math.min(1, Math.max(0, (age[i] - POSE) / (HUG_GESTURE_S - POSE))), serre = Math.sin(Math.PI * a) ** 2, pr = suivi || connu[i] ? pres[i] : 1;
         for (const b of HUG_UP) Q[b].slerp(C[b], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
         P[B.pelvis].x += avP[i] = av * pr * w;   // le bassin avance, les pieds restent (pieds.ts)
-        const pen = penP[i] = (th * pr + SERRE * serre) * w, bal = sens * BALANCE * Math.sin(age[i] * 6.9) * w * pr;
+        const pen = penP[i] = (th * pr + SERRE * serre) * w, bal = sens * BALANCE * Math.sin(age[i] * 3.6) * w * pr;
         qb.setFromAxisAngle(AZ, -0.55 * pen); qc.setFromAxisAngle(AX, bal); qb.multiply(qc); for (const b of SUB[B.spine_01]) Q[b].premultiply(qb);
         qb.setFromAxisAngle(AZ, -0.45 * pen); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); for (const b of SUB[B.spine_02]) Q[b].premultiply(qb);
         eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * tour * w, -baisse * w); for (const b of SUB[B.neck_01]) Q[b].premultiply(qb);
@@ -173,15 +177,19 @@ export const calin: FabriqueCouche = k => {
         if (suivi) {
           const pj = recPf[q.avec!]; Gj = gab(pj); Rj = rest[pj]; face = cF < 0 ? -1 : 1;
           // dessous : à hauteur de ma poitrine, entre la taille et le dessous des bras de l'autre (hauteurs de son repos)
-          hBas = Math.max(Gj.s0[0], Math.min(Gj.yS - 0.22, (G.yS * eyI - 0.15 - tY) / eyJ)); hHaut = Gj.yT - 0.06;
+          hBas = Math.max(Gj.s0[0], Math.min(Gj.yS - 0.22, (G.yS * eyI - 0.15 - tY) / eyJ)); hHaut = Gj.yS - 0.08;
           [G.l, G.r].forEach((A, e) => {
             const dessus = role[i] === 2 || (role[i] === 1 && e === 0), o = g0 + e * 12, up = e ? B.upperarm_r : B.upperarm_l;
             // la paume près de la colonne si le bras y arrive, sinon d'autant plus près du flanc qu'il lui manque de longueur
             const LAT = dessus ? LAT_HAUT : LAT_BAS, L = PORTEE * (A.Lu + A.Lf), d1 = viser(A, up, dessus, LAT[1]), d0 = viser(A, up, dessus, LAT[0]);
             if (d0 > L && d0 > d1) viser(A, up, dessus, LAT[0] + (LAT[1] - LAT[0]) * Math.min(1, (d0 - L) / (d0 - d1)));
             vP.toArray(gel, o);
-            // coude : dehors, et vers le haut pour passer par-dessus l'épaule de l'autre (moins quand elle est plus basse), un peu vers le bas sinon
-            gel[o + 3] = dessus ? 0 : -0.25; gel[o + 4] = dessus ? Math.max(0.12, Math.min(0.45, 0.45 - 3 * dH)) : -0.35; gel[o + 5] = A.sz * (dessus ? 0.9 : 1);
+            // coude : vers le haut, juste ce qu'il faut pour que l'avant-bras passe sur l'épaule de l'autre (vers le bas quand elle est plus
+            // basse), peu dehors ; dessous : vers le bas et l'arrière, le long des côtes
+            // (la part vers le haut se déduit du triangle du bras : le coude arrive à COUDE au-dessus de l'épaule, moins l'écart de hauteur)
+            const dd = Math.min((A.Lu + A.Lf) * 0.995, vP.length()), ca = (A.Lu * A.Lu - A.Lf * A.Lf + dd * dd) / (2 * dd), hh = Math.sqrt(Math.max(1e-6, A.Lu * A.Lu - ca * ca));
+            const haut = Math.max(-0.5, Math.min(0.95, (COUDE - Math.max(0, dH) - ca / dd * vP.y) / hh));
+            gel[o + 3] = dessus ? 0 : -0.3; gel[o + 4] = dessus ? haut : -0.7; gel[o + 5] = A.sz * (dessus ? Math.sqrt(1 - haut * haut) : 0.45);
             vD.toArray(gel, o + 6); vN.toArray(gel, o + 9);
           });
           connu[i] = 1;
