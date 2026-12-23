@@ -7,6 +7,7 @@ import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { stepWalker } from '@shared/walker';
+import { escalader } from './escalade';
 import { aiTakeable, restoreAi, retireAi, stepTraffic } from '@shared/traffic';
 import { knockPed, stepFlightBody, stepKnocked, stepPeds } from '@shared/peds';
 import { free, lunging, stepLunge, tickActor } from '@shared/actor';
@@ -158,14 +159,16 @@ export function step(): void {
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
-    const conduit = stepPassage();
+    const conduit = stepPassage(), etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
+    // T56a : passer un obstacle, marcher dessus ; le joystick poussé contre lui suffit
+    const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || lulled() || etreint);
     if (conduit) { /* passage secret (T64a) : la séquence conduit mon corps */ }
     else if (meBody.duo) { /* prise au sol (T28) : stepDuos conduit mon corps */ }
     else if (stepFlightBody(meBody, DT)) {                                                 // au ballon (T25) : dérive au joystick, puis redescente seule
       const k = holding(meBody.fly) ? 1 : 0;
       driftFlight(meBody.fly, walker, (fx * st.y + fy * st.x) * k, (fy * st.y - fx * st.x) * k, DT);
       // Encore près du sol (départ, arrivée) : une voiture de la circulation peut percuter, on lâche alors le ballon
-      if (!aloft(meBody.fly)) for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); setShake(1); break; } }
+      if (!aloft(meBody.fly)) for (const a of ai) { if (a.v < 2.5 || aloft(meBody.fly)) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); setShake(1); break; } }
     }
     else if (meBody.down > 0) { stepKnocked(meBody, DT); sepFromPeople(); }                                   // renversé : plus de contrôle jusqu'à se relever
     else if (meBody.stag > 0) { stepStagger(meBody, allCarStates, DT); sepFromPeople(); }                 // titube après un coup de poing
@@ -175,14 +178,14 @@ export function step(): void {
     }
     else {
       if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - RISE_RATE * DT);
-      const hugging = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);       // câlin : le stick est gelé, stepHugs me conduit (T33b)
-      if (!hugging) stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
+      // câlin : le stick est gelé, stepHugs me conduit (T33b)
+      if (!etreint && !grimpe) stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
       // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
-      sepFromPeople();
+      if (!grimpe) sepFromPeople();
       // Percuté par une voiture de la circulation : projeté
       for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); setShake(1); break; } }
     }
-    pushFromProps(world.props, walker, 0.42);                                     // le mobilier m'arrête dans tous les états (marche, titube, tombe, se fend)
+    if (!grimpe) pushFromProps(world.props, walker, 0.42);                                     // le mobilier m'arrête dans tous les états (marche, titube, tombe, se fend)
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
@@ -196,6 +199,8 @@ export function step(): void {
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
     setNearBal(canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1);
     for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = Math.hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; setNearCar(cars.length + k); } }
+    // en plein geste ou là-haut : ni portière, ni câlin
+    if (grimpe) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); }
   }
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();

@@ -3265,3 +3265,11 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Test : `foule-textures.test.ts`, « aucun triangle de classe cheveux ne lit l'atlas » ; échoue sur la cuisson de e2b782a5 (1 à 54 triangles de cheveux texturés sur chacun des douze maillages). Planchers d'exacts recalés à 64, 47 et 20 %. `proches.mjs` : une ligne A2b qui exige `foule.etat().texture` avec le paquet (suite non lancée).
 - Échange de corps à 14 m, explication corrigée (revue) : la cause n'est pas l'atlas, que les deux corps lisent, mais les termes de ciel constants du matériau de foule (`ENV_AMB`, `ENV_REFLET` dans `materiaux.ts`), qui posent un plancher bleuté sous les tissus sombres. Pas une régression (mesure de la revue, non refaite ici : pantalons 9,4 sur `main`, 10,2 ici ; hauts 26,0 → 17,5). Non corrigé : B238.
 - Non vérifié : temps d'image sur la cuisson finale (mesuré sur celle de l'essai seulement), tout sur iPhone, `proches.mjs`, `foules.mjs` et toute étape de rendu ; les vignettes à 12 m de la planche sont agrandies cinq fois. Planche : `/tmp/obelisque-t90/nuque-f2.jpg` (hors dépôt).
+
+## T56a — escalade : la règle et mon personnage (23 déc.)
+
+- `shared/escalade.ts` (déterministe, tout corps) ; `walker.ts` : `avancer` extrait de `stepWalker` (mêmes opérations, empreintes dorées inchangées) ; `jeu/escalade.ts` + quelques lignes de `jeu/pas.ts`. Aucun bouton, `jeu/actions.ts` non touché.
+- Choix et table par famille : `docs/domaines/jeu.md`, « Climbing ». La hauteur des pieds est `fly.alt` (celle du ballon), le verrou des gestes est `body.lock`.
+- Écarts avec la demande : fontaines bloquantes (eau derrière la margelle), chantiers bloquants (emprise encombrée), un bloc bas praticable se monte au lieu de se franchir.
+- Mesuré : balayage d'un objet fixe sur trois par famille (19 au plus), 8 côtés : ni hors carte, ni en l'air sans appui, ni enfoncé de plus de 8 cm ; deux passes identiques. La marche seule enfonce de 5 cm entre l'abribus et la balustrade nord (y 121,2), défaut antérieur (B245).
+- Regard rapide en émulation (844 × 390) : montée sur la scène et passage par-dessus la ligne Heras, aucune erreur de page. Non lancés : suites navigateur, temps d'image ; rien sur iPhone.
