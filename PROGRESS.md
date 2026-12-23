@@ -3166,3 +3166,10 @@ Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (e
 - Échecs : `env` (délai de l'étape à 1 min, deux fois : charge, classé « charge seulement », non prouvé) ; `nuit` (mesure non concluante, témoin jour/jour 1,055 ; à relancer au calme) ; `t5` (rouge deux fois, un contrôle différent à chaque passe : saut du coude 0,112–0,113 m, puis 0,106 m, plus les mains à 0,73 s ; sur `origin/main` le même pas échoue sur le contrôle des mains à 0,73 s, le saut passe à 0,095 m : rouge déjà sur main, à classer) ; `docs` (PLAN « Next » gardait T67 et T69, archivées par main : retirées, rejoué vert).
 - `--resume` : relance seulement `env` et `t5`, pas de ligne « multi non lancé » vue (non confirmée).
 - `marche` (52 s) et `postures` (43 s) verts sur le lot, lancés en rendu logiciel (`lancer({ logiciel: true })`).
+
+## T90 : fusion de la PR #13 (looping, moto de course, frein à main, tonneau), 23 déc.
+
+- Fusion sans rebase de `ae7f10f4` sur main. Conflits T85 résolus en gardant les deux : géométrie par véhicule (`ecartV`, `rayonV`) avec `det.*` de `shared/maths.ts` ; `drift.ts` et `looping.ts` passés à `det.*` ; `impact.mjs` sans `multi` (T86) mais avec `looping` et `drift`.
+- Empreintes de `comportements.test.ts` : les valeurs de la PR passent telles quelles. Les bornes ne sont pas la seule cause : avec seulement les bornes remises, les trois empreintes de main échouent encore. Bornes et zone `PED_ZONES` remises : graines 1 et 2 reviennent, pas la graine 0. Bornes, zone et obstacles fixes du looping remis : les trois reviennent à l'identique. Aucune autre cause.
+- Bornes noires : 189 sans `surAcces`, 165 avec (24 retirées, pas une quarantaine).
+- `check --fast` vert (355/355), `casse-serveur` et `docs.mjs` sans échec. Page 2 790 757 o. Aucun test de rendu lancé.

@@ -258,8 +258,8 @@ describe('carte réelle (OpenStreetMap)', () => {
     expect(post.length).toBeGreaterThan(40);
     for (const p of post) { expect(surfaceAt(p.x, p.y)).toBe('plaza'); expect(nearRoad(p.x, p.y, 1.5)).toBe(true); }
     expect(post.some(p => p.x < -20)).toBe(true); expect(post.some(p => p.y > 130)).toBe(true);
-    // ~200 bornes du plan de voirie : chacune à moins de 5 cm d'un relevé 
-    expect(bor.length).toBeGreaterThan(180);
+    // ~165 bornes du plan de voirie (24 de moins depuis que l'accès au looping est dégagé, surAcces) : chacune à moins de 5 cm d'un relevé 
+    expect(bor.length).toBeGreaterThan(155);
     for (const p of bor) expect(PARIS_BORNES.some(([x, y]) => Math.hypot(x - p.x, y - p.y) < 0.05)).toBe(true);
     expect(PLAZA.length).toBeGreaterThan(10);
     for (const p of sig) {

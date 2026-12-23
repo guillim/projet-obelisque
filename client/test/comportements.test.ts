@@ -4,6 +4,8 @@
 // code dans shared/comportements/ : un déplacement pur les laisse identiques au bit près (mêmes tirages, dans le même ordre).
 // B150 (T85) : les calculs passent par shared/maths.ts, y compris ceux du scénario ; les empreintes de Linux x86-64 valent partout.
 // Réenregistrées exprès pour T76 (23 déc.) : le câlin dure 1,5 s au lieu de 0,9 (HUG_GESTURE_S), le promeneur qui câline attend d'autant.
+// Puis pour le looping (même jour) : la zone de promenade du trottoir est s'arrête avant lui, 24 bornes partent de son accès et il pose ses
+// obstacles fixes, d'où d'autres trajets. T90 : les trois annulés, les empreintes d'avant reviennent à l'identique (graine 0 a besoin des trois).
 import { describe, expect, it, vi } from 'vitest';
 import type { Mover } from '@shared/but';
 import type { PedGo } from '@shared/peds';
@@ -108,10 +110,11 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 }
 
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
+// (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit)
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['d3ad9b1d', '48647cec', 'f523f5ee', '4f07dc5d', '8ed7d635', '7d66ce69', '0277f022'],
-  1: ['3dd79dee', 'b85f2967', 'f008135d', '39d3181f', 'ecf623de', 'dc97bc40', 'd52fe2f2'],
-  2: ['702a64e6', '32846444', '7db74764', '43ee97d8', '82590c99', '0e3f8b5b', '701d5723'],
+  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '091d5ce3', '0089e89d', '09c3fde4'],
+  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', '38d1dae5'],
+  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', 'adc96d9e', 'cf0482b3'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

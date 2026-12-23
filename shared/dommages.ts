@@ -4,7 +4,7 @@
 // mobilier couché au passage, la batte de baseball. Tout est déterministe : le téléphone qui casse et le serveur trouvent le même
 // entier, le serveur l'envoie aux autres.
 import * as det from './maths';
-import { F1_SLOT } from './proto';
+import { F1_SLOT, MOTO_SLOT } from './proto';
 import { abime, type Degats, estHS } from './explosion';
 import type { CarConfig } from './car';
 
@@ -36,12 +36,16 @@ export function tirage(i: number, m: number, v: number): number {
 }
 
 // --- Chocs ---
-export const VOITURE = 0, FIXE = 1, MOBILIER = 2;            // ce que la voiture a heurté : une autre voiture, un obstacle fixe, un objet qui se couche
+export const VOITURE = 0, FIXE = 1, MOBILIER = 2, ROULE = 3; // ce que la voiture a heurté : une autre voiture, un obstacle fixe, un objet qui se couche ; ou le sol, en tonneau (drift.ts)
 export const OBST_CD = 0.8;        // s : une voiture qui reste contre un obstacle ne compte pas un second choc avant
 export const PNEU_V = 8;           // m/s (≈ 29 km/h) : contre un obstacle fixe, une roue ou la direction lâche à partir de là
 export const PNEU_MOB_V = 12;      // m/s (≈ 43 km/h) : idem en couchant un objet du mobilier
 /** Ce qui casse quand la voiture reçoit un choc à la vitesse v (m/s) du côté (lx, ly), unitaire (voir `cote`) ; r : tirage. */
 export function casse(m: number, lx: number, ly: number, v: number, genre: number, r: number): number {
+  if (genre === ROULE) {   // un tour complet : les deux flancs, les vitres de côté, le pare-brise, le rétroviseur du côté où elle bascule
+    const bas = ly > 0 ? 1 : 0; m = froisse(froisse(m, FL_G + bas, 2), FL_D - bas, 1);
+    return arrache(brise(brise(brise(m, V_G + bas, 2), V_D - bas, 1), PARE_BRISE, 1), bas);
+  }
   const a = v >= 14 ? 2 : v >= 8 ? 1 + (r < 0.5 ? 1 : 0) : 1, g = ly > 0, bout = Math.abs(lx) > 0.6, axe = Math.abs(ly) < 0.18, dur = genre === MOBILIER ? 0 : v;
   if (bout) {
     const G = lx > 0 ? AV_G : AR_G, D = G + 1;
@@ -62,12 +66,12 @@ export function casse(m: number, lx: number, ly: number, v: number, genre: numbe
   return m;
 }
 /** Combien de chocs compte un obstacle : effleuré, un quart ; à partir de 8 m/s, un vrai choc ; un objet couché, un quart puis la moitié. */
-const poids = (v: number, genre: number) => (genre === MOBILIER ? (v >= 14 ? 0.5 : 0.25) : v >= 8 ? 1 : 0.25);
+const poids = (v: number, genre: number) => (genre === ROULE ? 1 : genre === MOBILIER ? (v >= 14 ? 0.5 : 0.25) : v >= 8 ? 1 : 0.25);
 /** La voiture i encaisse un choc : compté (`abime`), et ce qui casse est noté. Vrai si elle devient une épave. */
 export function heurte(d: Degats, i: number, lx: number, ly: number, v: number, genre: number, t: number): boolean {
   if (estHS(d, i)) return false;
-  // un petit objet du mobilier ne fait jamais une épave d'un seul coup, si vite qu'on le couche
-  const m = d.get(i)?.m ?? 0, hs = abime(d, i, genre === MOBILIER ? 0 : v, t, genre === VOITURE ? 1 : poids(v, genre));
+  // un petit objet du mobilier, ou un tonneau, ne fait jamais une épave d'un seul coup, si vite qu'on aille
+  const m = d.get(i)?.m ?? 0, hs = abime(d, i, genre === MOBILIER || genre === ROULE ? 0 : v, t, genre === VOITURE ? 1 : poids(v, genre));
   d.get(i)!.m = casse(m, lx, ly, v, genre, tirage(i, m, v)); return hs;
 }
 
@@ -124,7 +128,7 @@ export function coup(m: number, x: number, y: number, vitres: boolean, plie = tr
 export function batte(d: Degats, i: number, x: number, y: number, t: number): boolean {
   if (estHS(d, i)) return false;
   // la tôle ne plie que d'un coup sur deux : elle se froisse peu à peu, jusqu'à la fumée
-  const m = d.get(i)?.m ?? 0, k = Math.round((d.get(i)?.n ?? 0) / BATTE_POIDS), hs = abime(d, i, 0, t, BATTE_POIDS); d.get(i)!.m = coup(m, x, y, i !== F1_SLOT, k % 2 === 0); return hs;
+  const m = d.get(i)?.m ?? 0, k = Math.round((d.get(i)?.n ?? 0) / BATTE_POIDS), hs = abime(d, i, 0, t, BATTE_POIDS); d.get(i)!.m = coup(m, x, y, i !== F1_SLOT && i !== MOTO_SLOT, k % 2 === 0); return hs;
 }
 /** Ce qui se voit : une épave a perdu toutes ses vitres et ses rétroviseurs, ses pneus ont brûlé, aucune tôle n'est restée droite. */
 export function visible(m: number, hs: boolean): number {

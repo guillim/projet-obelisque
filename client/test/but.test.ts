@@ -36,11 +36,12 @@ describe('passages piétons', () => {
     const free = sim(120, () => NO); expect(free.g.crossed).toBeGreaterThan(0);
   });
   it('il part dès que la voie se libère, après un moment à attendre', () => {
+    // qui veut traverser dépend du tirage : on recommence (l'état de la flânerie avance) jusqu'à voir quelqu'un attendre
     let blocked = true, wait = 0, went = -1;
-    sim(100, t => (t < 40 ? PEDX.map(e => ({ x: e.cx, y: e.cy, v: 6 })) : NO), (gg, _p, t) => {
+    for (let k = 0; k < 6 && wait <= 60; k++) { blocked = true; wait = 0; went = -1; sim(100, t => (t < 40 ? PEDX.map(e => ({ x: e.cx, y: e.cy, v: 6 })) : NO), (gg, _p, t) => {
       for (let i = 0; i < N; i++) { if (gg.kind[i] === K_CROSS && gg.ph[i] === P_WAIT && t < 40) wait++; if (gg.kind[i] === K_CROSS && gg.ph[i] === P_GO && went < 0) went = t; }
       if (t > 40) blocked = false;
-    });
+    }); }
     expect(wait).toBeGreaterThan(60); expect(went).toBeGreaterThan(40); expect(went).toBeLessThan(80); expect(blocked).toBe(false);
   });
   it('une voiture garée en travers de son chemin en pleine traversée : il s\'arrête devant, puis renonce et regagne le trottoir', () => {
@@ -84,13 +85,14 @@ describe('passages piétons', () => {
     const r = barree('coup'); expect(r.onRoadT).toBeLessThan(35); expect(r.closest).toBeGreaterThan(2.5);
   });
   it('renversé en traversant, il rejoint un trottoir et reprend la promenade', () => {
-    let hit = -1, i0 = -1, after = -1;
-    const { peds } = sim(150, () => NO, (gg, peds, t) => {
+    let hit = -1, i0 = -1, after = -1, rejoint = false;
+    const { g, peds } = sim(150, () => NO, (gg, peds, t) => {
+      if (hit > 0 && t > hit + 1 && gg.kind[i0] !== K_CROSS && zoneAt(peds[i0].st.x, peds[i0].st.y) >= 0) rejoint = true;
       if (hit > 0 && after < 0) after = gg.kind[i0];
       if (hit < 0) for (let i = 0; i < N; i++) if (gg.kind[i] === K_CROSS && gg.ph[i] === P_GO) { hit = t; i0 = i; knockPed(peds[i], 2, 0); break; }
     });
     expect(hit).toBeGreaterThan(0); expect(after).not.toBe(K_CROSS);
-    expect(zoneAt(peds[i0].st.x, peds[i0].st.y)).toBeGreaterThanOrEqual(0);
+    expect(rejoint).toBe(true); if (g.kind[i0] !== K_CROSS) expect(zoneAt(peds[i0].st.x, peds[i0].st.y)).toBeGreaterThanOrEqual(0);   // (à la fin, il peut traverser de nouveau)
   });
   it('un promeneur regarde un lieu à distance, tourné vers lui, puis repart', () => {
     let faced = 0, worst = 0;

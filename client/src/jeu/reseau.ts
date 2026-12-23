@@ -9,13 +9,14 @@ export let remotes: Remote[] = [];
 
 export function syncNet(now: number): void {
   remotes = net.online ? sampleRemotes(now) : [];
-  for (let i = 0; i < cars.length; i++) { const c = cars[i]; c.remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving; c.rvx = c.rvy = 0; }
+  for (let i = 0; i < cars.length; i++) { const c = cars[i]; c.remote = net.online && net.carOwner[i] !== -1 && net.carOwner[i] !== net.id && i !== driving; c.rvx = c.rvy = 0; if (!c.tour) c.pose.z = c.pose.p = c.pose.l = 0; }
   for (const r of remotes) {
     if (r.m === 1 && r.car >= 0 && r.car < cars.length && r.car !== driving) {
       const c = cars[r.car], s = c.s; c.remote = true;
       s.x = c.px = r.x; s.y = c.py = r.y; s.h = c.ph = r.h; s.steer = r.steer; s.vx = s.vy = s.vf = s.slip = 0;
       // sa vraie vitesse, à part : elle dose les chocs (pas.ts), la simulation de ce téléphone continue de la voir immobile
       c.rvx = r.cvx ?? 0; c.rvy = r.cvy ?? 0;
+      c.tour = null; c.pose.z = c.pose.z0 = r.cz ?? 0; c.pose.p = c.pose.p0 = r.cp ?? 0; c.pose.l = 0;
     }
   }
   if (!net.online) return;
