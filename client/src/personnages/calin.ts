@@ -2,7 +2,7 @@
 // par cinématique inverse ; bercé (après le câlin), la personne somnole (boucle « torpeur »).
 import * as THREE from 'three';
 import { B, CLIPS, SUB, AX, AZ, eul, sstep } from './squelette';
-import { ORDRE, type FabriqueCouche } from './couche';
+import { parProfil, ORDRE, type FabriqueCouche } from './couche';
 
 const LULL = CLIPS.torpeur;
 
@@ -12,7 +12,7 @@ export const calin: FabriqueCouche = k => {
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
   // Câlin (T5) : bras posés par cinématique inverse à deux os dans le repère du buste (épaule → poignet visé, coude vers l'extérieur).
   // Par os : axe et creux du coude au repos (devant), paume (vers le corps) ; iF ramène ce repère de repos à l'identité.
-  const hugK = rest.map(R => {
+  const hugK = parProfil(rest, R => {
     const arm = (u: number, l: number, h: number) => { const a0 = R[l].clone().sub(R[u]), f0 = R[h].clone().sub(R[l]), Lu = a0.length(), Lf = f0.length(), sz = Math.sign(R[u].z) || 1; a0.normalize(); f0.normalize();
       const n0 = new THREE.Vector3(1, 0, 0).addScaledVector(a0, -a0.x).normalize();
       return { Lu, Lf, sz, f0, p0: new THREE.Vector3(0, 0, -sz), iF: new THREE.Matrix4().makeBasis(a0, n0, a0.clone().cross(n0)).transpose() }; };
@@ -36,7 +36,7 @@ export const calin: FabriqueCouche = k => {
         // Câlin (T5) : les deux se penchent l'un vers l'autre, la tête passée chacun de son côté gauche ; bras autour du dos de l'autre (cinématique inverse)
         if (hugW[i] > 0.005) {
           if (hugR[i] === 2) hugR[i] = q.hugLo ? 1 : 0;   // rôle (bras hauts ou bas) gardé du début du geste jusqu'à ce que les bras soient retombés
-          const H = hugK[pf], w = hugW[i], tg = hugR[i] ? HUG_LO : HUG_HI, hl = H.l.sz, sw = Math.min(1, w * 4);
+          const H = hugK(pf), w = hugW[i], tg = hugR[i] ? HUG_LO : HUG_HI, hl = H.l.sz, sw = Math.min(1, w * 4);
           for (const k of HUG_UP) Q[k].slerp(C[k], 0.85 * w);   // buste redressé face à l'autre (ni torsion ni voûte du clip d'attente)
           qb.setFromAxisAngle(AZ, -HUG_LEAN * w); qc.setFromAxisAngle(AX, hl * HUG_SIDE * w); qb.multiply(qc); for (const k of SUB[B.spine_02]) Q[k].premultiply(qb); qa.copy(qb);   // repère du buste : celui du corps, penché
           eul(qb, hl * HUG_HEAD[0] * w, -hl * HUG_HEAD[1] * w, 0); for (const k of SUB[B.neck_01]) Q[k].premultiply(qb);

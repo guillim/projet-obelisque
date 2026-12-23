@@ -1,0 +1,110 @@
+// Personnes proches du paquet facultatif (T74) : modèles Microsoft Rocketbox (licence MIT, tools/humans/proches/) ramenés hors
+// ligne sur nos 22 os, pour que tous les clips et couches de pose les animent sans changement. Ici : lecture de la géométrie
+// livrée (tools/humans/proches/geo.mjs) et matériau : couleur photo, carte de normales au niveau proche, rugosité, peau moins
+// rouge et moins brillante, haut et bas du vêtement teintés par personne, clignement, liseré de ciel, ombre cuite de la place reçue.
+import * as THREE from 'three';
+import { NB } from './squelette';
+import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
+
+/** Les trois cartes d'un modèle, en un seul atlas chacune : couleur (alpha : découpe des cheveux), normales, et R = haut du
+ *  vêtement (tiers haut de l'atlas, le corps) ou cheveux (tiers bas : tête et mèches), G = rugosité, B = peau, A = bas du vêtement. */
+export interface CartesProche { c: THREE.Texture; n: THREE.Texture; r: THREE.Texture }
+export interface Proche {
+  joints: THREE.Vector3[]; hauteur: number;
+  /** Luminance moyenne (linéaire) du haut et du bas du vêtement : la teinte d'une personne est multipliée par la luminance du
+   *  tissu rapportée à cette moyenne. `peau` : couleur de la peau au milieu du visage (sRGB, 0–1), pour la paupière. */
+  lum: number; lumBas: number; lumChev: number; peau: number[];
+  pos: Float32Array; nrm: Float32Array; uv: Float32Array; bi: Float32Array; bw: Float32Array;
+  /** Par maillage (opaque : corps et tête ; découpé : cheveux), les listes de triangles des trois niveaux de détail. */
+  listes: { coupe: boolean; idx: Uint16Array[] }[];
+}
+
+/** Lit la géométrie livrée, déjà décompressée : en-tête JSON, sommets quantifiés, listes d'indices (format dans geo.mjs). */
+export function lireGeo(buf: ArrayBuffer): Proche {
+  const d = new DataView(buf), nj = d.getUint32(0, true);
+  const t = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, nj))) as { sommets: number; joints: number[][]; hauteur: number; lum: number; lumBas: number; lumChev: number; peau: number[]; p0: number[]; ps: number[]; listes: { coupe: boolean; n: number[] }[] };
+  if (t.joints.length !== NB || !(t.sommets > 0 && t.sommets <= 65535) || !(t.lum > 0 && t.lumBas > 0 && t.lumChev > 0) || t.peau?.length !== 3) throw new Error('proches : géométrie inattendue');
+  let o = 4 + nj; const pad = () => { o += (4 - o % 4) % 4; }, nV = t.sommets;
+  const prendre = <T>(C: new (b: ArrayBuffer, o: number, l: number) => T, n: number, taille: number): T => { pad(); const a = new C(buf, o, n); o += n * taille; return a; };
+  const qp = prendre(Uint16Array, nV * 3, 2), qu = prendre(Uint16Array, nV * 2, 2), qn = prendre(Int8Array, nV * 4, 1), qb = prendre(Uint8Array, nV * 4, 1), qw = prendre(Uint8Array, nV * 4, 1);
+  const pos = new Float32Array(nV * 3), nrm = new Float32Array(nV * 3), uv = new Float32Array(nV * 2), bi = new Float32Array(nV * 4), bw = new Float32Array(nV * 4);
+  for (let i = 0; i < nV; i++) {
+    for (let c = 0; c < 3; c++) { pos[i * 3 + c] = t.p0[c] + qp[i * 3 + c] * t.ps[c]; nrm[i * 3 + c] = qn[i * 4 + c] / 127; }
+    uv[i * 2] = qu[i * 2] / 65535; uv[i * 2 + 1] = qu[i * 2 + 1] / 65535;
+    for (let c = 0; c < 4; c++) { if (qb[i * 4 + c] >= NB) throw new Error('proches : os inconnu'); bi[i * 4 + c] = qb[i * 4 + c]; bw[i * 4 + c] = qw[i * 4 + c] / 255; }
+  }
+  const listes = t.listes.map(l => ({ coupe: l.coupe, idx: l.n.map(n => prendre(Uint16Array, n, 2).slice()) }));
+  if (o > buf.byteLength || listes.length < 1 || listes.some(l => l.idx.length !== 3)) throw new Error('proches : géométrie tronquée');
+  return { joints: t.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), hauteur: t.hauteur, lum: t.lum, lumBas: t.lumBas, lumChev: t.lumChev, peau: t.peau, pos, nrm, uv, bi, bw, listes };
+}
+
+// Lumière : la lumière directe passe un peu le terminateur, davantage dans le rouge sur la peau (diffusion sous la surface, sans
+// carte ni passe) ; le soleil est coupé là où la place est à l'ombre (vSoleil, materiaux.ts).
+const LUMIERE = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * vSoleil;')
+  .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `
+	float nlR = dot( geometryNormal, directLight.direction );
+	vec3 wr = mix( vec3( 0.1 ), vec3( 0.36, 0.27, 0.22 ), gPeau ), wNL = saturate( ( nlR + wr ) / ( 1.0 + wr ) );
+	reflectedLight.directDiffuse += wNL * directLight.color * vSoleil * diffuseBRDF * ( 1.0 - F );`);
+if (!LUMIERE.includes('* vSoleil;') || !LUMIERE.includes('wNL * directLight.color')) throw new Error('proches : morceau de nuanceur introuvable');
+// Liseré de ciel sur les bords tournés vers le haut : détache la silhouette du sol sans lumière supplémentaire
+const BORD = `{ float bord = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ); bord *= bord; bord *= bord;
+	outgoingLight += uCielBord.rgb * uCielBord.a * mix( diffuseColor.rgb, vec3( 0.6 ), 0.3 ) * bord * ( 0.5 + 0.5 * inverseTransformDirection( normal, viewMatrix ).y ); }
+#include <opaque_fragment>`;
+const CARTE = `float roughnessFactor = roughness;
+	vec4 texelRoughness = texture2D( roughnessMap, vRoughnessMapUv ); roughnessFactor *= texelRoughness.g; gPeau = texelRoughness.b;
+	// vêtements, haut puis bas : la teinte de la personne multipliée par la luminance du tissu rapportée à sa moyenne (plis,
+	// coutures et ombres gardés ; uTissu : 1 / moyenne et exposant, qui resserre le contraste d'un tissu sombre éclairci) ; teinte
+	// négative : vêtement d'origine. Ni la peau, ni les cheveux, ni les chaussures ne sont dans ces masques (pack.py).
+	float lumT = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
+	float tete = step( 0.66668, vMapUv.y );
+	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.x, uTissu.y ) * vShirt, vec3( 0.94 ) ), texelRoughness.r * ( 1.0 - tete ) * step( 0.0, vShirt.r ) );
+	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements
+	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uChev.x, uChev.y ) * vChev.rgb, vec3( 0.94 ) ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.z, uTissu.w ) * vBas.rgb, vec3( 0.94 ) ), texelRoughness.a * step( 0.0, vBas.r ) );
+	// clignement (vBas.a) : le globe de l'œil, à la même place de l'atlas pour tous les modèles, prend la couleur de la peau
+	float oeil = vBas.a * ( 1.0 - smoothstep( 0.8, 1.0, length( ( vMapUv - vec2( 0.1325, 0.975 ) ) / vec2( 0.035, 0.0233 ) ) ) );
+	diffuseColor.rgb = mix( diffuseColor.rgb, uPeau, oeil ); roughnessFactor = mix( roughnessFactor, 0.7, oeil ); gPeau = max( gPeau, oeil );
+	// peau : un peu moins saturée et moins rouge (le soleil chaud du jeu la rougit déjà)
+	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * gPeau ); diffuseColor.r *= 1.0 - 0.05 * gPeau;
+	// hâle de la variante (vChev.a : gain de la peau)
+	diffuseColor.rgb *= mix( 1.0, vChev.a, gPeau );`;
+// Relief des normales effacé de 8,5 à 12,5 m de la caméra : au passage au niveau lointain (13 m, sans carte de normales) rien ne saute
+const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ) );');
+if (!RELIEF.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : morceau de nuanceur introuvable (normales)');
+
+/** Cartes d'attente de 1 px : les gabarits compilés avant le départ (rendu.ts) portent les mêmes variantes que les vrais matériaux. */
+export function cartesAttente(): CartesProche {
+  const [c, n, r] = [[150, 150, 150, 255], [128, 128, 255, 255], [0, 204, 0, 0]].map((v, i) => { const t = new THREE.DataTexture(new Uint8Array(v), 1, 1); if (i === 0) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
+  return { c, n, r };
+}
+
+/** Matériau d'un maillage : un seul code, quatre variantes compilées (proche avec normales ou lointain, opaque ou découpé).
+ *  `mod` : le modèle, pour ses moyennes de tissu et sa peau (absent : gabarit de préchauffage). */
+export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boolean, coupe: boolean, scene: THREE.Scene, mod?: Proche): THREE.MeshStandardMaterial {
+  const pli = (l: number) => 0.55 + 0.45 * THREE.MathUtils.smoothstep(l, 0.03, 0.2);
+  const tissu = mod ? new THREE.Vector4(1 / Math.max(mod.lum, 0.02), pli(mod.lum), 1 / Math.max(mod.lumBas, 0.02), pli(mod.lumBas)) : new THREE.Vector4(1, 1, 1, 1);
+  const chev = mod ? new THREE.Vector2(1 / Math.max(mod.lumChev, 0.01), pli(mod.lumChev)) : new THREE.Vector2(1, 1);
+  const peau = mod ? new THREE.Color().setRGB(mod.peau[0], mod.peau[1], mod.peau[2], THREE.SRGBColorSpace).multiplyScalar(0.9) : new THREE.Color(0.5, 0.4, 0.3);
+  const mat = new THREE.MeshStandardMaterial({ map: k.c, normalMap: pres ? k.n : null, roughnessMap: k.r, roughness: 1, metalness: 0 });
+  // convention glTF des cartes, tangentes calculées dans le nuanceur à partir d'UV dont v descend
+  mat.normalScale.set(1, -1);
+  if (coupe) { mat.alphaTest = 0.5; mat.alphaToCoverage = true; mat.side = THREE.DoubleSide; }
+  patch(mat, bones, sh => {
+    suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; ombreRecue(sh);
+    sh.vertexShader = 'attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev;\n' + sh.vertexShader.replace('vShirt = aShirt;', 'vShirt = aShirt; vBas = aBas; vChev = aChev;');
+    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev;\nfloat gPeau = 0.0;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
+      .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
+	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );`);
+    if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('uChev.x') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : nuanceur');
+  });
+  mat.customProgramCacheKey = () => 'proche';
+  return mat;
+}
+/** Ombre portée (niveau proche) : même squelette ; cheveux découpés comme à l'écran. */
+export function profondeurProche(k: CartesProche, bones: THREE.DataTexture, coupe: boolean): THREE.MeshDepthMaterial {
+  const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  if (coupe) { dm.map = k.c; dm.alphaTest = 0.5; }
+  patch(dm, bones); dm.customProgramCacheKey = () => 'proche-ombre';
+  return dm;
+}

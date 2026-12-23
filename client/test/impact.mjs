@@ -4,12 +4,17 @@
 // effet sur l'image, ont une liste d'étapes ; tout le reste (rendu, boucle de jeu, monde partagé, fichier sans règle) tire
 // `PROFOND`, toute la passe profonde. Un test modifié relance son étape ; un script de test qui n'est pas une étape tire tout.
 export const PROFOND = '*';
-const FOULES = ['concert', 'densite', 'crepes', 'ballon'];
+// T74 : étapes d'actions qui savent jouer avec les personnes du paquet (`check --paquet`, avec-paquet.mjs), et fichiers dont le
+// changement le demande à un --impact
+export const AVEC_PAQUET = ['calin', 'ballon', 't43', 'punch', 'kick', 'takedown', 'npc', 't44', 'multi'];
+export const FICHIERS_PAQUET = /^client\/src\/personnages\/|^tools\/humans\/proches\/|^client\/public\/tex\/p\d|^client\/test\/avec-paquet\.mjs$/;
+const FOULES = ['concert', 'densite', 'foules', 'crepes', 'ballon'];
 const COMBAT = ['punch', 'kick', 'takedown', 't44', 't5', 'calin', 'npc', 'ami', 'multi', ...FOULES];
 const PIETONS = ['npc', 'ami', 'but', 't43', 'crepes', 'densite', 'concert', 'calin', 'ballon', 'multi'];
 const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement', 'ouvertures', 'demarrage', 'passage', 'mosaique'])];
 export const REGLES = [
   [/^(PLAN|PROGRESS|PLAN-archive|CLAUDE|README|CONTRIBUTING)\.md$|^docs\/|^qa\/|^\.claude\/|^deploy\/|^reports\/|^\.git(ignore|attributes)$/, []],
+  [/^client\/test\/avec-paquet\.mjs$/, AVEC_PAQUET],
   [/^client\/test\/(check|impact|docs|sheet|regression|chaud|accueil|hud)\.mjs$|^client\/test\/[^/]+\.test\.ts$|^client\/test\/docs-connus\.json$/, []],
   // gestes partagés par demarrage.mjs (profond) et chaud.mjs (rapide)
   [/^client\/test\/gl-compte\.mjs$/, ['demarrage']],
@@ -30,8 +35,8 @@ export const REGLES = [
   [/^client\/src\/jeu\/(accueil|remise)\.ts$/, ['demarrage', 'multi']],
   [/^client\/src\/finesse\.ts$/, ['demarrage', 'perf']],
   [/^client\/src\/audio\.ts$/, ['demarrage']],
-  // paquet photo T52
-  [/^client\/src\/hd\.ts$|^tools\/tex\/|^client\/public\/tex\//, ['hd', 'charge', 't48', 'perf', 'demarrage', 'regression']],
+  // paquet photo T52 et paquet des personnes proches T74 (même dossier, même file d'envoi)
+  [/^client\/src\/hd\.ts$|^tools\/tex\/|^client\/public\/tex\//, ['hd', 'proches', 'charge', 't48', 'perf', 'demarrage', 'regression']],
 ];
 // files : chemins depuis la racine du dépôt ; connues : noms des étapes de check.mjs → { etapes: Set (contient PROFOND pour toute la passe profonde), raisons: [chemin, étapes] }
 export function impact(files, connues = []) {

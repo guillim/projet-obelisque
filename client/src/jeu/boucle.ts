@@ -3,6 +3,7 @@ import { render } from './rendu';
 import { F1_SLOT, SEND_HZ } from '@shared/proto';
 import { HD_N, hdActif, hdCouper, hdDemarrer, hdEtat, hdTick } from '../hd';
 import { STAGE } from '@shared/concert';
+import { prochesAvance } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
 import { calibImage, calibrage, garde, seconde, type Calib, type Remontee } from '../finesse';
@@ -37,12 +38,15 @@ function finesse(r: number, raison: string): void {
 }
 /** La finesse tenue est retenue d'une visite à l'autre : point de départ du prochain calibrage, pas une limite. */
 function noterFinesse(): void { if (!TEST) try { localStorage.setItem(FINESSE_CLE, String(pixelRatio)); } catch { /* ignoré */ } }
-// T52 : les textures photo ne sont demandées que partie lancée ; au plus grossier elles attendent que la finesse remonte
+// T52 : les textures photo et les personnes proches ne sont demandées que partie lancée ; au plus grossier elles attendent que la
+// finesse en soit sortie quelques secondes de suite (hd.ts, attendreFinesse : jamais de refus définitif pour un départ au minimum)
 function hdAppeler(): void {
-  if (hdDemande || (!hdSansGarde && pixelRatio <= PR_MIN)) return;
+  if (hdDemande) return;
   hdDemande = true;
-  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && (gardien.descendu || !shadowsOn || crowdShown <= 12));
+  void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && pixelRatio <= PR_MIN);
 }
+/** Tests : fixe la finesse (garde-fou éteint), comme le ferait le garde-fou. */
+export function forcerFinesse(r: number): void { finesse(r, 'test'); }
 refreshPedOn();
 brancherRapport(() => ({ calib: calibFait, chauffe, ombre: shadowsOn }));
 function perf(now: number): void {
@@ -50,7 +54,7 @@ function perf(now: number): void {
   if (now - fpsT < 1000) return;
   const fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
   const hd = hdEtat();   // T52 : l'état des textures photo se lit sur le téléphone
-  fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/${HD_N}` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
+  fpsEl.textContent = `${Math.round(fps)} i/s · ${renderer.info.render.calls} dc · x${pixelRatio.toFixed(2)}` + (hd.etat === 'actif' ? ` · HD ${hd.poses.length}/${HD_N}` : hd.etat === 'charge' ? ' · HD…' : hd.etat === 'attente' ? ' · HD en attente' : hd.etat === 'ignore' ? ` · sans HD (${hd.raison})` : '');
   // T34 : avant le départ, la finesse est réglée d'un coup par le calibrage (plus bas) ; en jeu, le garde-fou continue à partir de
   // ce niveau ; debut() remet les compteurs à zéro
   if (!started) return;
@@ -131,9 +135,12 @@ function calibrer(now: number): void {
 /** Le jeu peut partir : départ retenu donné tout de suite. */
 function partir(): void {
   if (pret) return;
+  // T74 : calibrage fini, le modèle du joueur est posé derrière l'écran d'accueil et le départ l'attend (borné, paquet.ts)
+  if (!retenu) { retenu = true; const pose = prochesAvance(renderer, () => !hdSansGarde && pixelRatio <= PR_MIN); if (pose) { void pose.then(partir); return; } }
   pret = true; performance.mark('obelisque:pret'); clearTimeout(borne);
   if (attente) { const f = attente; attente = null; charge.cacher(); f(); }
 }
+let retenu = false;
 /** Vrai si le jeu peut partir ; sinon retient le départ (le dernier demandé) et montre l'indicateur. L'attente est bornée. */
 function quandPret(f: () => void): boolean {
   if (pret) return true;

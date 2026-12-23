@@ -12,6 +12,9 @@ const open = async f => { const ctx = await b.newContext({ viewport: { width: 84
   await p.goto('file://' + f + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await p.waitForTimeout(5000);
   // T52 : si la page charge le paquet de textures photo (?hd=1), la mesure attend qu'il soit posé
   await p.waitForFunction(() => { const h = window.__game.hd, e = h && h.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.poses.length === (h.n ?? 4); }, null, { timeout: 90000 }).catch(() => {});
+  // T74 : de même pour le paquet des personnes proches (?hd=1&hdbase=… : ses cinq modèles posés, ou ignoré)
+  await p.waitForFunction(() => { const e = window.__game.proches?.etat(); return !e || e.etat === 'repos' || e.etat === 'ignore' || e.raison !== '' || e.modeles.length === 5; }, null, { timeout: 90000 }).catch(() => {});
+  console.log('  personnes proches :', await p.evaluate(() => { const e = window.__game.proches?.etat(); return e ? `${e.etat} ${e.modeles.length} modèle(s) ${e.raison}` : 'sans objet'; }));
   console.log('  textures photo :', await p.evaluate(() => { const h = window.__game.hd, e = h && h.etat(); return e ? `${e.etat} ${e.poses.length}/${h.n ?? 4} ${e.raison}` : 'sans objet'; }));
   await p.evaluate(() => { const g = window.__game; let t = 1e6; g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); for (let i = 0; i < 3600; i++) { t += 1000 / 60; g.clock(t); g.step(1); }
     g.setCar(0, { x: 70, y: -48, h: 0, vx: 0, vy: 0, vf: 0, steer: 0 }); g.step(1); }); return p; };   // T38 : une voiture garée pour le gros plan `f-voiture`
@@ -28,6 +31,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'f-vasque': c([4, 58.5, 1.7, 0, 64, 3.2, 45]), 'j-fontaine-nord': [5, 56.5, 2.2],
   // T39 : les vues de jeu les plus peuplées de test/densite.mjs (îlot, fontaine nord, cœur de la foule d'ambiance)
   'd-ile': [3, 30, 1.2], 'd-fontaine': [17, 47, 2.25], 'd-dense': [-6, 36, 1.5708],
+  // T78 : là où les foules remplissent le plus l'image (premier rang du concert de côté, concert de dos, amas de la foule d'ambiance à 5 m)
+  'concert-rang': [61, -70.5, -0.25], 'concert-dos': [71, -55, -1.5708], 'amas': [40.4, 22.7, 0],
   // T38 : gros plan d'une carrosserie vernie (voiture 0 garée), la Seine depuis la promenade sud
   'f-voiture': c([74.6, -51.6, 1.35, 70.1, -48, 0.72, 34]), 'f-seine': c([60, -171, 1.65, 20, -260, -3, 60]),
   // capot plein cadre ; le fleuve sur un quart de l'image depuis la hauteur d'un ballon (10 m) au-dessus du parapet sud (aucun arbre devant)
@@ -55,6 +60,9 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'x-brasier': [-40, -62, 1.5708, 'debris', 0, 2, 4],
   // T81 : le sol plein cadre (rue pavée avec passage piéton, grandes dalles de la demi-place est, la place depuis un ballon)
   't81-rue': [-34, 30, 2.4], 't81-dalles': [40, -20, 1.5708], 'f-t81-ballon': c([44, -62, 14, 2, 18, 0, 55]),
+  // T74 : là où les personnes remplissent le plus l'écran : 6 puis 36 promeneurs tournés vers la caméra de jeu, de 3 à 11 m devant le
+  // joueur au départ (6 au niveau proche, les autres au niveau lointain) ; une seule personne de près : `visage`
+  'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
@@ -63,11 +71,14 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
   if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
   else { const [x, y, yaw, cam, apres, nb, niv = 3] = v; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1);
     if (cam === 'debris') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.render(); if (g.chocFx) for (let k = 0; k < nb; k++) g.chocFx(x + Math.cos(yaw) * 7 - Math.sin(yaw) * (k - (nb - 1) / 2) * 2, y + Math.sin(yaw) * 7 + Math.cos(yaw) * (k - (nb - 1) / 2) * 2, 20, niv); g.clock(t + apres * 1000); fin = t + 120000; }
+    if (cam === 'gens') { window.__abG = g.peds.slice(0, apres).map(q => [q.st.x, q.st.y, q.st.h]);
+      g.peds.slice(0, apres).forEach((q, k) => { const d = 3 + Math.floor(k / 6) * 1.6, l = (k % 6 - 2.5) * 1.1; q.st.x = x + Math.cos(yaw) * d - Math.sin(yaw) * l; q.st.y = y + Math.sin(yaw) * d + Math.cos(yaw) * l; q.st.h = yaw + Math.PI; }); }
     g.render();
     const fc = cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc ? () => g.shot(...fc) : () => g.render(); }
   draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 6;
-  if (fin) { window.__abT = fin; g.clock(fin); g.render(); } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
+  if (fin) { window.__abT = fin; g.clock(fin); g.render(); }
+  if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = g.peds[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = null; } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
 const r = {};
 for (let k = 0; k < +nPairs; k++) for (const n of names) {
   let a, bb; if (k % 2) { bb = await meas(B, views[n], n); a = await meas(A, views[n], n); } else { a = await meas(A, views[n], n); bb = await meas(B, views[n], n); }

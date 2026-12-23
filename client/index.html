@@ -141,6 +141,11 @@ body.debug #stats{display:block}
 #start .step{display:none;flex-direction:column;align-items:center;gap:10px;width:100%}
 #start[data-step=accueil] #sAccueil,#start[data-step=pseudo] #sPseudo,#start[data-step=lien] #sLien{display:flex}
 #start .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+#credits summary{position:relative;z-index:2;list-style:none;min-height:36px;line-height:36px;padding:0 18px;font-size:14px;text-decoration:underline;cursor:pointer;touch-action:manipulation}
+#credits summary::-webkit-details-marker{display:none}
+#credits>div{position:absolute;z-index:1;inset:0;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:calc(6px + var(--st)) calc(20px + var(--sr)) calc(44px + var(--sb)) calc(20px + var(--sl));background:#f6dfb8;font-size:11px;line-height:1.25;text-align:left;overflow:auto}
+#credits p{margin:0}
+#credits[open] summary{position:absolute;z-index:2;bottom:calc(6px + var(--sb));left:50%;transform:translateX(-50%)}
 #start button{font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #start .big{min-width:280px;min-height:128px;padding:8px 22px;border-radius:24px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-size:29px;font-weight:700;letter-spacing:1px}
 #start .big small{display:block;font-size:15px;margin-top:4px;font-weight:500;letter-spacing:0;opacity:.8}
@@ -187,6 +192,14 @@ body.debug #stats{display:block}
       <button class="big" id="go">JOUER<small>seul, tout de suite</small></button>
       <button class="big alt" id="connect">SE CONNECTER<small>avec d'autres joueurs</small></button>
     </div>
+    <details id="credits"><summary>Crédits</summary><div lang="en">
+      <p lang="fr">Silhouettes des promeneurs et des foules tirées des modèles Microsoft Rocketbox :</p>
+      <p>MIT License</p>
+      <p>Copyright (c) 2020 Microsoft</p>
+      <p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+      <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+      <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+    </div></details>
   </div>
   <div class="step" id="sPseudo">
     <label class="lab" for="pseudo">Tape ton pseudo (ou garde celui proposé) : les autres joueurs le verront</label>
@@ -205,7 +218,7 @@ body.debug #stats{display:block}
       <button class="big alt" id="annuler">RETOUR</button>
     </div>
   </div>
-  <div class="tag">Remerciements : Guillaume Lancrenon · plan de la place : © les contributeurs d'OpenStreetMap ; passages piétons et mobilier : Ville de Paris (Licence Ouverte)</div>
+  <div class="tag">Remerciements : Guillaume Lancrenon · plan de la place : © les contributeurs d'OpenStreetMap ; passages piétons et mobilier : Ville de Paris (Licence Ouverte) ; personnages proches et foules : Microsoft Rocketbox, © 2020 Microsoft (licence MIT, texte dans tex/LICENCE-Rocketbox-MIT.txt)</div>
 </div>
 <div id="rotate" class="overlay"><span>⟳</span>Tourne ton téléphone en paysage</div>
 

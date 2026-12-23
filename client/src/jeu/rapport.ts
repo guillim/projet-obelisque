@@ -2,6 +2,7 @@
 // en jeu, ou sur le titre de l'écran d'accueil. Rien n'est envoyé nulle part : le texte s'affiche et se copie.
 import type * as THREE from 'three';
 import { hdEtat } from '../hd';
+import { prochesEtat } from '../people';
 import type { Chauffe } from '../prechauffe';
 import { ambShown, crowdShown, pixelRatio, PR_MAX, renderer, scene, specShown, el } from './monde';
 
@@ -67,7 +68,7 @@ function cadence(): string {
 
 export function rapport(): string {
   noterHd();
-  const { calib: c, chauffe, ombre } = depart(), h = hdEtat(), i = renderer.info, marque = (n: string) => performance.getEntriesByName(n)[0]?.startTime;
+  const { calib: c, chauffe, ombre } = depart(), h = hdEtat(), pp = prochesEtat(), i = renderer.info, marque = (n: string) => performance.getEntriesByName(n)[0]?.startTime;
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   const t = (v: number | undefined) => v === undefined ? '?' : s1(v);
   return [
@@ -81,6 +82,7 @@ export function rapport(): string {
     `dessins ${i.render.calls}, triangles ${i.render.triangles}, textures ${i.memory.textures}, géométries ${i.memory.geometries}, programmes ${i.programs?.length ?? '?'}`,
     `mémoire des textures (estimation) : ${texturesMo().toFixed(1)} Mo + photos HD ${(h.octetsGpu / 1e6).toFixed(1)} Mo`,
     `photos HD : ${h.etat}${h.raison ? ` (${h.raison})` : ''}, ${h.poses.join('+') || 'rien de posé'}`,
+    `personnes proches : ${pp.etat}${pp.raison ? ` (${pp.raison})` : ''}, ${pp.modeles.join('+') || 'aucun modèle posé'}`,
     `ombre dynamique ${ombre ? 'oui' : 'coupée'}, foule ${crowdShown}, spectateurs ${specShown}, ambiance ${ambShown}`,
     `chargement : page lue ${t(nav?.domContentLoadedEventEnd)}, jeu monté ${t(marque('obelisque:fin'))}, préchauffage ${t(chauffe?.ms)}, prêt ${t(marque('obelisque:pret'))}`,
     `erreurs : ${erreurs.join(' | ') || 'aucune'}`,

@@ -1,0 +1,150 @@
+{
+ "marche.pasBassin": [
+  null,
+  -0.5
+ ],
+ "marche.opposition": [
+  null,
+  -0.5
+ ],
+ "marche.lacetBassin": [
+  3,
+  8
+ ],
+ "marche.retardCoude": [
+  0.03,
+  0.15
+ ],
+ "marche.teteLaterale": [
+  null,
+  0.02
+ ],
+ "sprint.lacetEpaules": [
+  null,
+  20
+ ],
+ "trot.lacetEpaules": [
+  null,
+  20
+ ],
+ "sprint.retardCoude": [
+  0.025,
+  0.15
+ ],
+ "sprint.coudeMoy": [
+  70,
+  120
+ ],
+ "sprint.genou": [
+  0.75,
+  null
+ ],
+ "sprint.penche": [
+  8,
+  null
+ ],
+ "groupe.auMemePas": [
+  null,
+  0.6
+ ],
+ "groupe.brasEcart": [
+  4,
+  null
+ ],
+ "groupe.cadenceEcart": [
+  4,
+  null
+ ],
+ "glisse.marche": [
+  null,
+  0.02
+ ],
+ "glisse.sprint": [
+  null,
+  0.13
+ ],
+ "mains.marche": [
+  0,
+  null
+ ],
+ "mains.course": [
+  0,
+  null
+ ],
+ "sauts.geste coupe mains": [
+  null,
+  0.2
+ ],
+ "sauts.geste coupe pieds": [
+  null,
+  0.2
+ ],
+ "sauts.geste remplace mains": [
+  null,
+  0.2
+ ],
+ "sauts.geste remplace pieds": [
+  null,
+  0.2
+ ],
+ "sauts.geste coupe en repartant mains": [
+  null,
+  0.2
+ ],
+ "sauts.geste coupe en repartant pieds": [
+  null,
+  0.2
+ ],
+ "sauts.boucle coupee mains": [
+  null,
+  0.2
+ ],
+ "sauts.depart sprint mains": [
+  null,
+  0.095
+ ],
+ "sauts.depart sprint pieds": [
+  null,
+  0.16
+ ],
+ "sauts.depart marche mains": [
+  null,
+  0.04
+ ],
+ "sauts.depart marche pieds": [
+  null,
+  0.05
+ ],
+ "sauts.marche mains": [
+  null,
+  0.02
+ ],
+ "sauts.marche pieds": [
+  null,
+  0.04
+ ],
+ "sauts.arret marche mains": [
+  null,
+  0.045
+ ],
+ "sauts.arret marche pieds": [
+  null,
+  0.08
+ ],
+ "sauts.sprint mains": [
+  null,
+  0.045
+ ],
+ "sauts.sprint pieds": [
+  null,
+  0.075
+ ],
+ "sauts.arret sprint mains": [
+  null,
+  0.105
+ ],
+ "sauts.arret sprint pieds": [
+  null,
+  0.22
+ ]
+}
