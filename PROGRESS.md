@@ -3268,17 +3268,6 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 
 ## T98 — Contacts qui traversent ou répondent mal (23 déc.)
 
-Vérifié sur origin/main avant correction : B60, B144, B220 et B124 se produisaient encore (les nouveaux tests échouent sans la correction) ; B75 non : ni le jeu ni le serveur n'ont de protection après un coup de poing ou de pied (la protection de 4 s de T13, `punchSafe`, a disparu avec le coup de pied, voulu depuis la chute au troisième coup). Rien changé pour B75.
-
-- `shared/contacts.ts` : `heurteAuto` (voiture contre voiture de la circulation, qui ne dévie pas ; sert aussi à la voiture conduite, à la place du code en ligne de `pas.ts`), `voitureSurCorps` (corps allongé : trois cercles de 0,27 m le long de son axe ; écart borné par pas, vitesse de glisse vers le côté, voiture freinée de 2 % par pas, voiture arrêtée si le décor retient le corps).
-- `client/src/jeu/contacts.ts` : appelé par `step()` après les voitures et les corps.
-- `shared/peds.ts` (B124) : `tilt > 0` suffit à immobiliser, et l'évitement des joueurs est sauté. La cause : `p.wait = 0` quand un joueur était à moins de 2,2 m.
-- `jeu/calins.ts` (B220) : `free(meBody)`.
-- Tests : `contacts.test.ts` (vrai `step()`, modules de rendu remplacés) et `calin-releve.test.ts` (vrai `hug()`). Sans les corrections : recouvrement 1,22 m (voiture lancée), 0,77 m (coincé), 1,22 m (moi), 1,98 m (voiture libre dans la voiture arrêtée), 1,27 m marché au sol (B124), câlin accepté à tilt 1. La variante B124 « consigne de marche » passait déjà (témoin).
-- Non fait : aucun test de rendu, rien regardé à l'écran, rien sur iPhone ni à deux téléphones.
-
-## T98 — Contacts qui traversent ou répondent mal (23 déc.)
-
 Vérifié sur origin/main avant correction : B60, B144, B220 et B124 se produisaient encore (les nouveaux tests échouent sans la correction) ; B75 non : ni le jeu ni le serveur n'ont de protection après un coup de poing ou de pied (la protection de 4 s de T13 a disparu avec le coup de pied, voulu depuis la chute au troisième coup). Rien changé pour B75.
 
 - `shared/contacts.ts` : `heurteAuto` (voiture contre voiture de la circulation, qui ne dévie pas ; sert aussi à la voiture conduite, à la place du code en ligne de `pas.ts`), `voitureSurCorps` (corps allongé : trois cercles de 0,27 m le long de son axe ; écart borné par pas, glisse vers le côté, voiture freinée de 2 % par pas, voiture arrêtée si le décor retient le corps).
@@ -3287,3 +3276,7 @@ Vérifié sur origin/main avant correction : B60, B144, B220 et B124 se produisa
 - `jeu/calins.ts` (B220) : `free(meBody)`.
 - Tests : `contacts.test.ts` (vrai `step()`, modules de rendu remplacés) et `calin-releve.test.ts` (vrai `hug()`). Sans les corrections : recouvrement 1,22 m (voiture lancée), 0,77 m (coincé), 1,22 m (moi), 1,98 m (voiture libre dans la voiture arrêtée), 1,27 m parcouru au sol (B124), câlin accepté à tilt 1. La variante B124 « consigne de marche » passait déjà (témoin).
 - Non fait : aucun test de rendu, rien regardé à l'écran, rien sur iPhone ni à deux téléphones.
+
+### Reprise après relecture (23 déc.)
+
+Quatre défauts de B60 à 0dead46d, mesurés par les mêmes tests avant → après : poussé lentement, encore au sol à 60 s → debout à 4,0 s (promeneur et moi) ; voiture arrêtée sur le corps, 59 allers-retours et 0,97 m dedans → 0 et 0 m ; pris entre deux voitures, 0,46 m dedans (0,45 à la fin) → 0,10 m au pire, 0 à la fin ; percuté puis rattrapé, saut du corps au-delà du pas de la voiture 0,64 / 0,06 / 0,49 m à 20 / 34 / 56 m/s → 0,05 / 0,06 / 0,12 m. Choix : sortie radiale depuis l'axe de la voiture, corps rassemblé en un point tant qu'il est debout (`sin(tilt)`), une seule passe par corps sur toutes les voitures, `Ped.roue` (temps au sol compté en glissant, voitures arrêtées pendant le relevé). Le cas de la voiture de la circulation arrêtée passait déjà (couverture).
