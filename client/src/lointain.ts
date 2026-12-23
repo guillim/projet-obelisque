@@ -252,6 +252,56 @@ function temple(m: Maille, cx: number, cy: number, w: number, d: number, rot: nu
   m.quad(P(w / 2, -d / 2, ht), P(w / 2, d / 2, ht), P(0, d / 2, hf), P(0, -d / 2, hf), BLANC, TOIT_GRIS); m.quad(P(-w / 2, d / 2, ht), P(-w / 2, -d / 2, ht), P(0, -d / 2, hf), P(0, d / 2, hf), BLANC, TOIT_GRIS);
 }
 
+/** Palais à colonnes de la rive gauche (T84), vu de 200 m et plus : ce qui compte est la silhouette et le clair-obscur. Sa façade
+ *  regarde le nord (repère local : x le long de la façade, y < 0 vers la place). Emmarchement de six marches entre deux massifs
+ *  (contremarches sombres, girons clairs), douze colonnes à six pans sous un tailloir, détachées d'un mur de fond tenu dans l'ombre
+ *  (il ne reçoit pas la lumière d'appoint), frise assombrie sous la corniche, fronton à rampants saillants dont le tympan en retrait
+ *  porte un relief clair, toit de zinc à deux pentes ; deux ailes à hautes baies sombres sous un comble d'ardoise. */
+function palaisRive(m: Maille, cx: number, cy: number, w: number, d: number): void {
+  const P = repere(cx, cy, Math.PI), S = (lx: number, ly: number): [number, number] => { const q = P(lx, ly, 0); return [q[0], -q[2]]; };
+  const hw = w / 2, hd = d / 2, hs = 5, he = hs + 16, ht = he + 3.2, hf = ht + w * 0.14, av = -hd - 2, ep = 1.4, bx = hw + 0.8, k = (t: V3, q: number): V3 => [t[0] * q, t[1] * q, t[2] * q];
+  // face verticale tournée vers la place, de x0 à x1 ; dessus horizontal
+  const vq = (x0: number, x1: number, ly: number, h0: number, h1: number, t: V3, kb = 1, kt = 1) => m.quad(P(x0, ly, h0), P(x1, ly, h0), P(x1, ly, h1), P(x0, ly, h1), BLANC, t, kb, kt);
+  const hq = (x0: number, x1: number, y0: number, y1: number, h: number, t: V3) => m.quad(P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h), BLANC, t);
+  boite(m, cx, cy, w + 4, d + 4, Math.PI, 0, hs, RIVE, RIVE, 0.8);
+  const NM = 6, lm = hw - 5; m.objet(cx, cy);
+  for (let i = 0; i < NM; i++) { const h1 = hs - i * hs / NM, h0 = h1 - hs / NM, ly = av - i;
+    vq(-lm, lm, ly, h0, h1, k(RIVE, 0.62)); if (i + 1 < NM) hq(-lm, lm, ly - 1, ly, h0, k(RIVE, 1.06)); }
+  for (const s of [-1, 1]) boite(m, ...S(s * (lm + 1.6), av - 3), 3.2, 6, Math.PI, 0, hs + 1.3, k(RIVE, 0.96), RIVE, 0.85);
+  // mur de fond à l'ombre, 3,3 m derrière les colonnes : plus sombre vers le plafond, sans lumière d'appoint
+  const ap = m.appoint; m.appoint = null; m.objet(cx, cy);
+  vq(-hw + 4, hw - 4, -hd + 5, hs, he, RIVE_OMBRE, 1.3, 0.62);
+  for (const s of [-1, 1]) m.quad(P(s * (hw - 4), -s * hd, hs), P(s * (hw - 4), s * hd, hs), P(s * (hw - 4), s * hd, he), P(s * (hw - 4), -s * hd, he), BLANC, RIVE_OMBRE);
+  for (const x of [-11.3, 0, 11.3]) vq(x - 1.5, x + 1.5, -hd + 4.9, hs, hs + 9.5, k(RIVE_OMBRE, 0.45));
+  m.appoint = ap;
+  for (let c = 0; c < 12; c++) { const lx = -hw + 2.2 + c * (w - 4.4) / 11, t = PIERRES[c % PIERRES.length].map((q, a) => q * RIVE[a]) as V3;
+    futRive(m, ...S(lx, -hd + 1.7), 1.0, hs, he - 1.2, t); boite(m, ...S(lx, -hd + 1.7), 2.6, 2.6, Math.PI, he - 1.2, he, k(t, 1.04)); }
+  boite(m, cx, cy, w, d, Math.PI, he, ht - 0.8, RIVE); boite(m, cx, cy, w + 1.6, d + 1.6, Math.PI, ht - 0.8, ht, k(RIVE, 1.06), TOIT_GRIS);
+  m.objet(cx, cy); vq(-hw, hw, -hd - 0.05, ht - 1.7, ht - 0.8, k(RIVE, 0.5), 1.7, 1);
+  // fronton : tympan en retrait, relief (un groupe central, deux ailes qui s'abaissent), rampants saillants
+  m.tri(P(-hw, -hd + 0.6, ht), P(hw, -hd + 0.6, ht), P(0, -hd + 0.6, hf - ep), k(RIVE, 0.46));
+  const yr = -hd + 0.2, b = ht + 0.4;
+  vq(-3.2, 3.2, yr, b, b + 5.4, k(RIVE, 0.98), 0.85, 1);
+  m.quad(P(-15, yr, b), P(-3.2, yr, b), P(-3.2, yr, b + 4.3), P(-15, yr, b + 1.5), BLANC, k(RIVE, 0.92)); m.quad(P(3.2, yr, b), P(15, yr, b), P(15, yr, b + 1.5), P(3.2, yr, b + 4.3), BLANC, k(RIVE, 0.92));
+  const xi = bx - ep * bx / (hf - ht), ya = -hd - 0.8;
+  m.quad(P(-bx, ya, ht), P(-xi, ya, ht), P(0, ya, hf - ep), P(0, ya, hf), BLANC, k(RIVE, 1.05)); m.quad(P(xi, ya, ht), P(bx, ya, ht), P(0, ya, hf), P(0, ya, hf - ep), BLANC, k(RIVE, 1.05));
+  m.quad(P(bx, ya, ht), P(bx, hd, ht), P(0, hd, hf), P(0, ya, hf), BLANC, TOIT_GRIS); m.quad(P(-bx, hd, ht), P(-bx, ya, ht), P(0, ya, hf), P(0, hd, hf), BLANC, TOIT_GRIS);
+  // ailes en retrait de 8 m : hautes baies sombres, bandeau, comble d'ardoise
+  for (const s of [-1, 1]) {
+    boite(m, ...S(s * 46, 4), 30, 8, Math.PI, 0, 15, k(RIVE, s > 0 ? 0.95 : 0.9), RIVE, 0.8); boite(m, ...S(s * 46, 4), 27, 5, Math.PI, 15, 17.4, ARDOISE);
+    m.objet(...S(s * 46, 0));
+    for (let i = 0; i < 6; i++) { const x = s * (33.5 + i * 5); vq(x - 0.9, x + 0.9, -0.4, 4, 11.5, RIVE_BAIE, 1, 0.8); }
+    vq(s > 0 ? 31 : -61, s > 0 ? 61 : -31, -0.5, 13.5, 15, k(RIVE, 1.04), 0.8, 1);
+  }
+}
+const RIVE: V3 = [0.76, 0.7, 0.58], RIVE_OMBRE: V3 = [0.2, 0.18, 0.155], RIVE_BAIE: V3 = [0.13, 0.14, 0.17];
+/** Fût à six pans dont un regarde la place, un l'ouest (au soleil) : trois tons du plus clair au plus sombre, plus sombre sous le tailloir. */
+function futRive(m: Maille, x: number, y: number, r: number, h0: number, h1: number, t: V3): void {
+  m.objet(x, y);
+  for (let q = 0; q < 6; q++) { const a0 = q / 6 * Math.PI * 2, a1 = (q + 1) / 6 * Math.PI * 2, x0 = x + Math.cos(a0) * r, y0 = y + Math.sin(a0) * r, x1 = x + Math.cos(a1) * r, y1 = y + Math.sin(a1) * r;
+    m.quad([x0, h0, -y0], [x1, h0, -y1], [x1, h1, -y1], [x0, h1, -y0], BLANC, t, 1, 0.74); }
+}
+
 // ---------- Panorama peint : 1024 × 1024 ; en haut les monuments lointains, en bas deux bandes de toits ----------
 // cases [x, y, largeur, hauteur] en pixels
 const CASE = { tour: [0, 0, 192, 512], grue: [192, 0, 256, 256], dome: [448, 0, 256, 256], arc: [704, 0, 128, 128], barre: [832, 0, 64, 256], butte: [192, 256, 320, 128], fleches: [512, 256, 128, 256], coupole: [640, 256, 192, 256], blanc: [904, 8, 112, 112] } as const;
@@ -442,8 +492,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // le palais est à l'ombre (sa façade regarde le nord) : une lumière d'appoint sur ses faces nord le détache depuis le pont
   // (choix de l'orchestrateur) ; les pans de colonnes tournés vers l'ouest restent les plus clairs et les plus chauds
   V.appoint = [0, -1, 0.44, 0.41, 0.35];
-  temple(V, 0, q0 - 8, 62, 16, Math.PI, { socle: 5, col: 16, nf: 12, nc: 0, dos: false });
-  for (const s of [-1, 1]) boite(V, s * 46, q0 - 12, 30, 8, 0, 0, 15, CLAIR, CLAIR, 0.8);
+  palaisRive(V, 0, q0 - 8, 62, 16);
   V.appoint = null;
   fond(-62, q0 - 86, 62, q0 - 18, 17, { toit: ARDOISE });
   ilot(V, r, 70, q0 - 76, 232, q0, 21); ilot(V, r, 242, q0 - 76, 420, q0, 21); ilot(V, r, -250, q0 - 76, -70, q0, 20);

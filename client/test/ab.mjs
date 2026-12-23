@@ -47,6 +47,9 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   't80-jardin': [-90, 62, 2.9],
   // T80 étape 3 : la voûte des arbres de l'ouest vue du ballon (15 m), les couronnes sur les deux tiers de l'image
   'f-t80-ballon': c([-108, 10, 15, -72, 110, 5, 55]),
+  // T84 : là où les façades remplissent l'image : palais nord à 10 m (galerie, relief proche), vers le fleuve (palais de la rive
+  // gauche), palais nord depuis un ballon (15 m)
+  't84-palais': [52, 164.8, 1.25], 't84-fleuve': [8, -150, -1.5708], 'f-t84-ballon': c([10, 70, 15, 58, 176, 9, 50]),
   // T64 : les cabines du passage secret et la mosaïque plein cadre (caméra du jeu, à 7 et 8 m) ; « n-… » : la même vue de nuit
   // sur le build qui sait passer de nuit (crochet basculerNuit), de jour sur l'autre : la nuit de B contre le jour de A
   't64-cabines': [75.43, -102.77, 1.216], 't64-mosaique': [64.25, -97.22, 1.086], 'n-t64-cabines': [75.43, -102.77, 1.216], 'n-t64-mosaique': [64.25, -97.22, 1.086],
