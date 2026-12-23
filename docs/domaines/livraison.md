@@ -14,7 +14,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - aucun navigateur n'est ouvert : un défaut visuel ou de fluidité peut arriver en ligne ;
 - revenir en arrière : `git revert` du commit fautif puis push sur `main` ;
 - `docs.mjs` tourne à part (travail « documents ») et ne retient pas la publication : 3 des 16 derniers commits de `main` y échouaient au 23 déc., pour le plan ou la carte des fichiers seulement. Il a besoin de la branche `claude/great-faraday-lhth7x` sur le dépôt : sans elle ce travail échoue ;
-- solo seulement, aucun serveur multijoueur n'y est ;
+- solo seulement, aucun serveur multijoueur n'y est : SE CONNECTER y est grisé (T131) ; un déploiement de serveur (T9) doit ajouter son hôte à `HOTES_JEU` (`client/src/net.ts`) ;
 - la copie sur le blog reste telle quelle, avec sa procédure manuelle ci-dessus.
 
 ## Files

@@ -3541,3 +3541,11 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 - La fusion par union fait revenir des lignes retirées de « Next » : la ligne T98 est revenue en fusionnant `main`, retirée ici (`docs.mjs` la refusait).
 - Non vérifié : aucune exécution sur GitHub (cache npm, environnement `github-pages`, déploiement, page en ligne). Aucun test de rendu lancé.
 - Retouches après la revue (« ship ») : `publication.mjs` tourne aussi sur les PR (envoi toujours depuis `main` seul) ; `upload-pages-artifact` et `deploy-pages` passés en v5 (étiquettes et `action.yml` lus sur GitHub : `path` gardé, `deploy-pages` en Node 24 sans entrée à donner) ; ligne H7 au plan ; `livraison.md` et `CONTRIBUTING.md` précisés. Les chiffres ci-dessus datent d'avant la fusion de `main` ; après : 474/474 tests, `index.html` 2 876 152 o. Premier passage sur GitHub, sur 19afe51 : tests 55 s, documents 8 s, verts. Non vérifié : publication et page en ligne.
+
+## T131 — SE CONNECTER grisé sur les pages publiques (23 déc., branche `claude/trusting-albattani-2kqu7b`, builder-gameplay)
+
+- Règle : `serveurPossible(protocole, hôte)` et `HOTES_JEU` (vide) dans `client/src/net.ts`. `index.html` arrive avec le bouton `disabled` ; `jeu/accueil.ts` l'allume là où la règle le permet. `connect()` l'applique aussi (le crochet de test `begin(nom)` passe par lui).
+- Autres chemins vers la connexion, lus dans le code : le formulaire du pseudo n'est affiché qu'après un clic sur le bouton ; `?bench` et les paramètres d'URL ne connectent pas.
+- Vérifié : `npm run check -- --fast` (540/540) ; sans la garde de `connect()`, un test de `serveur.test.ts` échoue. Sonde en rendu logiciel (852 × 393 et 568 × 320, page servie sous l'adresse GitHub Pages par une route Playwright, puis sur 127.0.0.1) : grisé, appui sans effet, 0 WebSocket, JOUER lance la partie ; en local, actif, l'appui ouvre le pseudo ; 0 erreur de page. Même taille de bouton dans les deux états (287 × 128 et 236 × 92).
+- Page : 2 902 303 → 2 903 051 octets (+748).
+- Non vérifié : iPhone réel, lisibilité au soleil, `accueil`, `emote`, `multi` (non lancés).
