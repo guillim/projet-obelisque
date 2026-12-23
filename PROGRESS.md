@@ -3249,3 +3249,13 @@ Non fait, non vérifié :
 - L'ombre au sol cuite de la scène n'a pas été refaite pour la toile plus haute (B228 ; `decor/sol-texture.ts` est en chantier dans T91).
 - La toile luit la nuit mais n'éclaire rien : la chanteuse et les premiers rangs restent en silhouette devant elle. Vue de derrière la scène : un molleton noir uni. Aspect : aplats d'affiche nets, sans trame de tissu ni plis.
 - Jamais vu sur un iPhone.
+
+## T92 — corrections de la revue (23 déc., même branche, `origin/main` ad7dd3b fusionné)
+
+1. Piédestal de l'obélisque : la moitié sombre recouvrait la moitié éclairée dans la même couche (deux faces dans le même plan) ; les deux moitiés sont jointives. Le test rastérise chaque couche sur une grille de 1 cm et refuse tout point couvert deux fois (le défaut remis le fait échouer).
+2. Molleton visible à 190 m : sa face avant était à 4 mm de l'affiche. Il recule à 4 cm ; l'écart entre couches passe de 8 à 14 mm (`TOILE.pas`). Calcul : 24 bits de profondeur, plan proche à 0,5 m, deux surfaces se confondent sous d² / (0,5 × 2²⁴), soit 4,3 mm à 190 m (ce que la revue a vu), 11 mm à 305 m, point de la place le plus éloigné de la scène. Le commentaire « jusqu'à 250 m » n'était pas mesuré ; il donne maintenant ce calcul. Regardé en émulation à 190 m et à 253 m (toile agrandie 6 fois sur la planche) : net. La précision du tampon d'un iPhone n'est pas vérifiée.
+3. Composition : seize rayons réguliers autour d'un disque décentré rappelaient un pavillon de guerre. Plus aucun rayon : la lueur du soleil est faite de cinq bandes concentriques (ambre, orange, corail, rose, prune), 64 tranches, les coins de la toile coupant la tranche qui les contient. 902 triangles (644 avant).
+4. Le test lit l'exposition du jour dans `jeu/monde.ts` et `NUIT.expo` dans `decor/nuit.ts` au lieu de 1,08 × 0,42 en dur.
+5. Lumière chaude sur la chanteuse la nuit : non faite. Le rendu des personnages n'a ni lumière ni teinte par personne ; il faudrait toucher à ses matériaux (autre domaine, programme possible en plus).
+
+Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toile 205 / 255 le jour (disque 203, 178, 123), 238 la nuit (disque 225, 160, 93), aucun pixel à 250 ou plus. Page : +3 320 octets (2 821 756 → 2 825 076, même arbre avec les trois fichiers de main). Cinq mutants tués : piédestal recouvert, coins non coupés, couches de 8 mm, exposition de nuit doublée, faces retournées. Toujours non lancés : temps d'image et suites de rendu.
