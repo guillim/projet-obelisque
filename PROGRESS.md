@@ -3568,6 +3568,14 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 - Non vérifié : aucune exécution sur GitHub (cache npm, environnement `github-pages`, déploiement, page en ligne). Aucun test de rendu lancé.
 - Retouches après la revue (« ship ») : `publication.mjs` tourne aussi sur les PR (envoi toujours depuis `main` seul) ; `upload-pages-artifact` et `deploy-pages` passés en v5 (étiquettes et `action.yml` lus sur GitHub : `path` gardé, `deploy-pages` en Node 24 sans entrée à donner) ; ligne H7 au plan ; `livraison.md` et `CONTRIBUTING.md` précisés. Les chiffres ci-dessus datent d'avant la fusion de `main` ; après : 474/474 tests, `index.html` 2 876 152 o. Premier passage sur GitHub, sur 19afe51 : tests 55 s, documents 8 s, verts. Non vérifié : publication et page en ligne.
 
+## T131 — SE CONNECTER grisé sur les pages publiques (23 déc., branche `claude/trusting-albattani-2kqu7b`, builder-gameplay)
+
+- Règle : `serveurPossible(protocole, hôte)` et `HOTES_JEU` (vide) dans `client/src/net.ts`. `index.html` arrive avec le bouton `disabled` ; `jeu/accueil.ts` l'allume là où la règle le permet. `connect()` l'applique aussi (le crochet de test `begin(nom)` passe par lui).
+- Autres chemins vers la connexion, lus dans le code : le formulaire du pseudo n'est affiché qu'après un clic sur le bouton ; `?bench` et les paramètres d'URL ne connectent pas.
+- Vérifié : `npm run check -- --fast` (540/540) ; sans la garde de `connect()`, un test de `serveur.test.ts` échoue. Sonde en rendu logiciel (852 × 393 et 568 × 320, page servie sous l'adresse GitHub Pages par une route Playwright, puis sur 127.0.0.1) : grisé, appui sans effet, 0 WebSocket, JOUER lance la partie ; en local, actif, l'appui ouvre le pseudo ; 0 erreur de page. Même taille de bouton dans les deux états (287 × 128 et 236 × 92).
+- Page : 2 902 303 → 2 903 051 octets (+748).
+- Non vérifié : iPhone réel, lisibilité au soleil, `accueil`, `emote`, `multi` (non lancés).
+
 ### T60 — sans la nuit (23 déc., branche `t60-sans-nuit`)
 
 Décision du propriétaire : « remove it since it's a side quest ». Le banc n'a plus que quatre vues (yeux, oblique, îlot, concert, environ 25 s après l'attente) ; bascule jour et nuit, construction de la nuit et attente retirées ; hors de la place de jour il refuse (« PAS DISPONIBLE ICI »). Attentes de finesse et de paquets inchangées.
@@ -3583,3 +3591,10 @@ Essai à montrer au propriétaire, PAS à fusionner avant. Derrière `?arbres=a`
 - **Vu du ballon** : premier seuil de pente 0,30–0,55 : à 34 m de haut le massif se lisait comme des rangées de buissons clairs et plats ; retenu 0,14–0,34 : cœurs pleins comme aujourd'hui, cartes seulement au fond.
 - **Mesures** (667 × 297, dpr 2, SwiftShader ; aujourd'hui / A / B) : départ 129 / 129 / 129 draw calls, 247 098 / 230 758 / 250 518 triangles, 0 / 0,174 / 0 fragment de carte par pixel ; vers l'obélisque 123 partout, 238 100 / 221 760 / 241 520, 0 / 0,136 / 0 ; côté jardins ouest 68 / 69 / 69, 171 022 / 156 387 / 176 147, 0,013 / 0,348 / 0,021 ; côté Tuileries 59 / 60 / 60, 177 624 / 161 394 / 181 154, 0 / 0,140 / 0 ; fontaine 92 partout, 229 002 / 212 662 / 232 422, 0 / 0,188 / 0 ; fleuve 40 / 41 / 41, 133 528 / 117 353 / 137 113, 0,007 / 0,141 / 0,017 ; ballon à 34 m 72 / 73 / 73, 155 728 / 160 288 / 180 048, 0 / 0,098 / 0 ; ballon à 45 m 66 / 67 / 67, 133 976 / 138 536 / 158 296, 0,014 partout. Vent, caméra fixe : 0,021 / 0,0144 / 0,0141 niveau d'une image à la suivante, pixels sautant de plus de 24 niveaux 0,0072 / 0,0039 / 0,0037 %, sur une seconde 0,63 / 0,44 / 0,42. Page 2 904 293 → 3 001 892 octets (+97 599). Aucune erreur de page.
 - **Non fait** : temps d'image, tout test de rendu (`t80`, `regression`, `demarrage`, `nuit`), passage de niveau image par image, iPhone. Scripts de capture et de planches hors dépôt (bloc-notes de session).
+## T140 — calibrage à cadence bridée (23 déc., branche `t140-calibrage` depuis `origin/main` be60208)
+
+Rapport iPhone (1f921fd) : essais 2:29.9, 0.75:30.2, 2:29.2, départ à x0,75, x2 seulement à 12,7 s. Correctif dans `finesse.ts` (`bridee`, champs `depart` et `bride` de `Calib`, `ligneCalib` pour le rapport) ; `boucle.ts` ne fait que transmettre `bride`. Garde-fou et places des foules non touchés (`t113-garde`).
+
+Revue : le départ bridé devient un pari (`parier`, `Garde.pari` et `attend`). Paquets retenus jusqu'à la première seconde à 56 i/s ; deux premières secondes lentes, retour à x0,75 et garde-fou remis à neuf. Simulé, téléphone à 30 i/s à x2 (« mêlé vsync 60 Hz ») : secondes sous 50 i/s sur 10 min, 13 avant T140, 15 à la première visite comme à la suivante (processeur : 11 et 13). Le test T75 retrouve sa borne de 5 s sur toute la grille. Témoins : chacun des trois mutants de la revue (`c.tient === N` retiré, branche temps écoulé, minimum au lieu du maximum) fait échouer un test. Le câblage de `boucle.ts` (paquets retenus) n'est pas couvert par vitest.
+
+Mécanisme probable, non prouvé : plafond WebKit de 30 i/s des cadres d'une autre origine jamais touchés (changeset 215070), et mode économie d'énergie. Tests de rendu non lancés (`demarrage.mjs` couvre le calibrage simulé).
