@@ -43,7 +43,7 @@ export const emote: FabriqueCouche = k => {
       { ordre: ORDRE.GESTE, run(c) {
         const { i, q } = c, t = q.emoT ?? -1;
         // Libre de son corps : ni geste, ni prise, ni chute, ni ballon ; le câlin efface le geste à mesure qu'il se ferme
-        const libre = c.duo || q.act !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.selfie === 2 ? 0 : 1 - c.calin;
+        const libre = c.duo || q.grimpe || q.act !== undefined || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || q.selfie === 2 ? 0 : 1 - c.calin;
         suit(wS, i, q.emo === E_HELLO ? enveloppe(t, SALUT_S, wS[i]) * libre : 0, c);
         suit(wD, i, q.emo === E_DANCE ? enveloppe(t, DANSE_S, wD[i]) * libre * (1 - sstep(0.1, 0.5, c.move)) : 0, c);
         // le bras se choisit avant de se lever, jamais en l'air ; horloge propre au salut : coupé net, la main finit son battement en redescendant

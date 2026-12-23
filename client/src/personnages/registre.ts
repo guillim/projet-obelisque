@@ -17,6 +17,7 @@ import { visage } from './visage';
 import { raccord } from './raccord';
 import { emote } from './emote';
 import { regard } from './regard';
+import { escalade } from './escalade';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -34,4 +35,5 @@ export const COUCHES: FabriqueCouche[] = [
   ballon,
   visage,
   raccord,
+  escalade,
 ];

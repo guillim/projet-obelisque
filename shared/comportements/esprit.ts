@@ -67,6 +67,9 @@ export function later(m: Mind, act: number, to: number): void { m.mode = M_LATER
 export function flee(m: Mind, dx: number, dy: number, speed = NPC_FLEE, t = NPC_FLEE_T): void { const d = det.hypot(dx, dy) || 1; m.mode = M_FLEE; m.act = A_NONE; m.fx = dx / d; m.fy = dy / d; m.t = t; m.speed = speed; }
 export function rest(m: Mind): void { m.mode = M_IDLE; m.act = A_NONE; m.t = 0; m.n = 0; }
 
+// T56b : qui fuit en courant ou poursuit pour frapper franchit ce qui l'arrête ; qui s'éloigne calmement ou va câliner, non
+export const grimpant = (m: Mind) => (m.mode === M_FLEE && m.speed > NPC_WALK) || (m.mode === M_CHASE && hostile(m.act));
+
 // --- Pas de décision ---
 export const NPC_GO = { dx: 0, dy: 0, speed: 0 };
 export const NPC_NOTHING = 0, NPC_STEER = 1, NPC_FIRE = 2, NPC_STAND = 3;
