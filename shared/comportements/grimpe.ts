@@ -6,6 +6,7 @@
 import * as det from '../maths';
 import { AUCUN, lacher, libreAuSol, makeGrimpe, stepEscalade, type Entour, type Grimpe } from '../escalade';
 import type { Ped, PedGo } from '../peds';
+import { chemin } from './chemin';
 
 const BLOQUE = 0.6;        // part de l'allure demandée sous laquelle le corps est tenu pour arrêté par quelque chose
 const PAUSE = 0.5;         // s sans redemander après un refus (mur, mât…)
@@ -28,10 +29,12 @@ export interface Grimpeurs {
   droit: number[];
   // contournement en cours : points à rejoindre, et temps restant pour le faire
   via: [number, number][][]; reste: number[];
+  // calme dehors : plus courte distance à chez lui atteinte, et temps passé sans faire mieux (T145)
+  pres: number[]; cale: number[];
 }
 export function makeGrimpeurs(n: number, e: Entour): Grimpeurs {
   const z = () => new Array<number>(n).fill(0);
-  return { g: Array.from({ length: n }, makeGrimpe), e, x: z(), y: z(), dx: z(), dy: z(), pause: z(), haut: z(), bloq: z(), passe: new Array<boolean>(n).fill(false), droit: z(), via: Array.from({ length: n }, () => []), reste: z() };
+  return { g: Array.from({ length: n }, makeGrimpe), e, x: z(), y: z(), dx: z(), dy: z(), pause: z(), haut: z(), bloq: z(), passe: new Array<boolean>(n).fill(false), droit: z(), via: Array.from({ length: n }, () => []), reste: z(), pres: new Array<number>(n).fill(Infinity), cale: z() };
 }
 /** Le corps i est en plein geste ou debout sur un obstacle (hors ballon). */
 export const enHauteur = (G: Grimpeurs, i: number, p: Ped) => G.g[i].mv !== AUCUN || G.g[i].sortie || (p.fly.alt > 0 && p.fly.ph === 0);
@@ -88,6 +91,28 @@ function contourne(G: Grimpeurs, i: number, p: Ped, dx: number, dy: number, spee
     return true;
   }
   return false;
+}
+
+const CALE = 8;           // s sans se rapprocher de chez lui : il cherche un chemin
+const CIBLE = [0, 0, 0, 0];
+/** Calme hors de chez lui (sa zone z ; un suiveur : près de son meneur L) qui ne s'en rapproche plus : un chemin lui est donné,
+ *  que capRetour suit (T145, B319). */
+export function surveille(G: Grimpeurs, i: number, p: Ped, z: readonly number[], L: Ped | null, speed: number, dt: number): void {
+  // un chemin en cours (passe faux : un reste d'avant son retour chez lui, sans effet)
+  if (G.via[i].length && G.passe[i]) return;
+  const s = p.st, c = CIBLE;
+  if (L) { c[0] = L.st.x - 1.5; c[1] = L.st.x + 1.5; c[2] = L.st.y - 1.5; c[3] = L.st.y + 1.5; }
+  else { const mx = Math.min(0.5, (z[1] - z[0]) / 4), my = Math.min(0.5, (z[3] - z[2]) / 4); c[0] = z[0] + mx; c[1] = z[1] - mx; c[2] = z[2] + my; c[3] = z[3] - my; }
+  const d = det.hypot(Math.max(0, c[0] - s.x, s.x - c[1]), Math.max(0, c[2] - s.y, s.y - c[3]));
+  if (d < G.pres[i] - 0.5 || d < 1) { G.pres[i] = d; G.cale[i] = 0; return; }
+  if ((G.cale[i] += dt) < CALE) return;
+  G.cale[i] = 0; G.pres[i] = Infinity;
+  const via = chemin(s.x, s.y, c, G.e.props);
+  if (!via.length) return;
+  let long = 0; for (let k = 1; k < via.length; k++) long += det.hypot(via[k][0] - via[k - 1][0], via[k][1] - via[k - 1][1]);
+  G.via[i] = via; G.reste[i] = long / Math.max(0.5, speed) + 5; G.droit[i] = 0; G.passe[i] = true;
+  // sa cible d'après : chez lui
+  p.tx = Math.max(c[0], Math.min(c[1], p.tx)); p.ty = Math.max(c[2], Math.min(c[3], p.ty)); p.wait = 0;
 }
 
 /** Le cap d'un calme qui rentre dans sa zone [zx, zy] : le contournement en cours, ou droit sur la zone s'il était arrêté de biais. */

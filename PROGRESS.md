@@ -3958,3 +3958,10 @@ Rapport iPhone (1f921fd) : essais 2:29.9, 0.75:30.2, 2:29.2, départ à x0,75, x
 Revue : le départ bridé devient un pari (`parier`, `Garde.pari` et `attend`). Paquets retenus jusqu'à la première seconde à 56 i/s ; deux premières secondes lentes, retour à x0,75 et garde-fou remis à neuf. Simulé, téléphone à 30 i/s à x2 (« mêlé vsync 60 Hz ») : secondes sous 50 i/s sur 10 min, 13 avant T140, 15 à la première visite comme à la suivante (processeur : 11 et 13). Le test T75 retrouve sa borne de 5 s sur toute la grille. Témoins : chacun des trois mutants de la revue (`c.tient === N` retiré, branche temps écoulé, minimum au lieu du maximum) fait échouer un test. Le câblage de `boucle.ts` (paquets retenus) n'est pas couvert par vitest.
 
 Mécanisme probable, non prouvé : plafond WebKit de 30 i/s des cadres d'une autre origine jamais touchés (changeset 215070), et mode économie d'énergie. Tests de rendu non lancés (`demarrage.mjs` couvre le calibrage simulé).
+
+## T145 : personne coincé, rien de traversé (23 déc.)
+
+- B319, cause : un promeneur marche droit vers sa cible ; rendu au calme hors de sa zone, rien ne lui fait contourner un long obstacle (le cap de retour de T56b ne sert qu'à qui a franchi, et ne cherche qu'à 12 m de côté). Le pavillon tourné n'est qu'un cas : la sonde (graines 0 à 9, 300 s puis calme jusqu'à 420 s) en trouvait contre les balustrades, la tranchée, le camion, les colonnes rostrales. Correctif : `surveille` + `chemin.ts`. Après : aucun sur 30 graines (rang du vendeur, zone 23, exclu).
+- Traces de `grimpe.test.ts` réenregistrées ('fcef6532', 'cd2126aa', '22a4ed07') ; sans l'appel à `surveille`, les 23 tests passent avec les anciennes. Empreintes de `comportements.test.ts` inchangées.
+- B325, reproduit avec ma grille (441 essais, enfoncement > 4 cm sans contact) : 103 traversées contre un mât, 103 contre un poteau de ballon avec l'ancien `car.ts` (93 pour chacun avec une première version du test). Après : 0. Boîtes fines (balustrades) comprises.
+- Non fait : B245 (écart de 0,79 m, poussées contradictoires : autre cause). Aucun test de rendu.

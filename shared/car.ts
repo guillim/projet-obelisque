@@ -52,6 +52,7 @@ export interface CarState {
   vf: number;                        // vitesse longitudinale (pour HUD / son)
   hit: number;                       // intensité du dernier choc (0 si aucun ce pas)
   fin?: boolean;                     // moto : étroite, d'où des cercles de collision plus petits (rayonV, ecartV)
+  ax?: number; ay?: number;          // position avant le dernier stepCar : chemin essayé contre le mobilier (carVsProps)
 }
 
 export interface CarInput { steer: number; throttle: number; brake: number; handbrake: boolean }
@@ -110,15 +111,36 @@ export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): v
 
   s.vx = vf * cos - vl * sin;
   s.vy = vf * sin + vl * cos;
-  s.x += s.vx * dt;
-  s.y += s.vy * dt;
   s.slip = vl;
   s.vf = vf;
   s.hit = 0;
 
   touche = false;
-  collide(s, c);
+  s.ax = s.x; s.ay = s.y;
+  avance(s, c, dt);
   if (touche) deloge(s, c, x0, y0, h0);
+}
+
+// Un pas rapide (moto : 1 m) sauterait par-dessus un solide fin : quand le décor est à portée, il est découpé en tranches d'au plus
+// PAS_M, chacune avec ses contacts (un frôlement de moins de 2 cm peut encore passer). Un choc franc arrête là le pas, au contact.
+const PAS_M = 0.25, FRANC = 3;
+const proches: number[] = [];
+function avance(s: CarState, c: CarConfig, dt: number): void {
+  const d = Math.sqrt(s.vx * s.vx + s.vy * s.vy) * dt;
+  let n = 1;
+  if (d > PAS_M) {
+    const m = ecartV(s) + rayonV(s) + d + 0.5;
+    proches.length = 0;
+    for (let i = 0; i < STATICS.length; i++) {
+      const sh = STATICS[i], e = m + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
+      if (Math.abs(s.x - sh.x) <= e && Math.abs(s.y - sh.y) <= e) proches.push(i);
+    }
+    if (proches.length) n = Math.ceil(d / PAS_M);
+  }
+  for (let k = 0; k < n && s.hit <= FRANC; k++) {
+    s.x += s.vx * dt / n; s.y += s.vy * dt / n;
+    collide(s, c, n > 1 ? proches : null);
+  }
 }
 
 // Coincée entre deux objets dont les poussées se contredisent (une encoignure plus étroite que la voiture) : quelques passes de plus,
@@ -136,11 +158,12 @@ function deloge(s: CarState, c: CarConfig, x0: number, y0: number, h0: number): 
 function enfonce(s: CarState, x: number, y: number, h: number): number {
   const R = rayonV(s), O = ecartV(s), cos = det.cos(h), sin = det.sin(h);
   let m = 0;
-  for (let k = 0; k < 2; k++) {
-    const px = x + cos * (k ? -O : O), py = y + sin * (k ? -O : O);
-    m = Math.max(m, Math.abs(px) - WORLD.halfW + R, Math.abs(py) - WORLD.halfH + R);
+  for (let k = 0; k < 3; k++) {
+    const off = k === 0 ? O : k === 1 ? -O : 0, px = x + cos * off, py = y + sin * off;
+    if (k < 2) m = Math.max(m, Math.abs(px) - WORLD.halfW + R, Math.abs(py) - WORLD.halfH + R);
     for (let i = 0; i < STATICS.length; i++) {
-      const sh = STATICS[i], e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
+      const sh = STATICS[i]; if (k === 2 && !poteau(sh)) continue;
+      const e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
       if (Math.abs(px - sh.x) > e || Math.abs(py - sh.y) > e) continue;
       m = Math.max(m, R - staticGap(sh, px, py));
     }
@@ -193,16 +216,21 @@ function collideCircleShape(s: CarState, c: CarConfig, px: number, py: number, s
   }
 }
 
-function collide(s: CarState, c: CarConfig): void {
-  const R = rayonV(s), O = ecartV(s);
-  for (let k = 0; k < 2; k++) {
-    const off = k === 0 ? O : -O;
-    for (let i = 0; i < STATICS.length; i++) {
-      const px = s.x + det.cos(s.h) * off, py = s.y + det.sin(s.h) * off;
-      collideCircleShape(s, c, px, py, STATICS[i]);
+/** Poteau : rond assez fin pour entrer de côté entre les cercles avant et arrière ; le milieu de la voiture l'arrête. */
+const poteau = (sh: StaticShape) => sh.kind === 'circle' && sh.r <= 0.35;
+
+/** liste : les seuls objets fixes à essayer (null : tous). */
+function collide(s: CarState, c: CarConfig, liste: readonly number[] | null = null): void {
+  const R = rayonV(s), O = ecartV(s), cos = det.cos(s.h), sin = det.sin(s.h), n = liste ? liste.length : STATICS.length;
+  for (let k = 0; k < 3; k++) {
+    const off = k === 0 ? O : k === 1 ? -O : 0;
+    for (let i = 0; i < n; i++) {
+      const sh = STATICS[liste ? liste[i] : i]; if (k === 2 && !poteau(sh)) continue;
+      collideCircleShape(s, c, s.x + cos * off, s.y + sin * off, sh);
     }
+    if (k === 2) break;
     // Limites du monde
-    const px = s.x + det.cos(s.h) * off, py = s.y + det.sin(s.h) * off;
+    const px = s.x + cos * off, py = s.y + sin * off;
     const mx = WORLD.halfW - R, my = WORLD.halfH - R;
     if (px > mx) pushOut(s, c, -1, 0, px - mx, px, py);
     if (px < -mx) pushOut(s, c, 1, 0, -mx - px, px, py);
@@ -236,18 +264,33 @@ export function collideCars(a: CarState, b: CarState, c: CarConfig): void {
   }
 }
 
+// Approche (m/s) de la voiture sur un meuble de rue, -1 sans contact. Barrière (segment) : contact avec son point le plus proche de
+// chacun des trois cercles de la voiture.
+function contact(s: CarState, c: CarConfig, q: Prop): number {
+  if (q.l <= 0) return carVsCircle(s, c, q.x, q.y, q.r, false);
+  let imp = -1; const O = ecartV(s);
+  for (let k = 0; k < 3; k++) { const o = k === 0 ? O : k === 1 ? -O : 0; propNearest(q, s.x + det.cos(s.h) * o, s.y + det.sin(s.h) * o, pn); imp = Math.max(imp, carVsCircle(s, c, pn.x, pn.y, q.r, false)); }
+  return imp;
+}
+
 // Mobilier renversable (potelets, bornes, feux) contre une voiture, quelle qu'elle soit : conduite, libre poussée par une autre,
 // prise à la circulation. Au-delà de KNOCK_SPEED l'objet se couche (onKnock, avec la vitesse) et freine un peu la voiture ;
 // en deçà il l'arrête comme un obstacle solide (rien ne traverse rien). Renvoie le plus fort choc arrêté (m/s), 0 sinon.
 const pn = { x: 0, y: 0 };
 export function carVsProps(s: CarState, c: CarConfig, props: readonly Prop[], onKnock: (i: number, speed: number) => void): number {
   let stopped = 0; const O = ecartV(s);
+  // chemin du dernier stepCar (au-delà de 2 m : voiture replacée depuis, pas un chemin)
+  const dx = s.x - (s.ax ?? s.x), dy = s.y - (s.ay ?? s.y), d = Math.sqrt(dx * dx + dy * dy), tranches = d > PAS_M && d < 2 ? Math.ceil(d / PAS_M) : 1;
   for (let i = 0; i < props.length; i++) {
     const q = props[i]; if (q.down || Math.abs(q.x - s.x) > 4 + q.l || Math.abs(q.y - s.y) > 4 + q.l) continue;
-    // barrière (segment) : contact avec son point le plus proche de chacun des trois cercles de la voiture
+    // un objet fin ne se saute pas : essayé d'abord le long du chemin, puis à l'arrivée
     let imp = -1;
-    for (let k = 0; k < 3 && q.l > 0; k++) { const o = k === 0 ? O : k === 1 ? -O : 0; propNearest(q, s.x + det.cos(s.h) * o, s.y + det.sin(s.h) * o, pn); imp = Math.max(imp, carVsCircle(s, c, pn.x, pn.y, q.r, false)); }
-    if (q.l <= 0) imp = carVsCircle(s, c, q.x, q.y, q.r, false);
+    const x = s.x, y = s.y;
+    for (let t = 1; t <= tranches && imp < 0; t++) {
+      s.x = x - dx * (1 - t / tranches); s.y = y - dy * (1 - t / tranches);
+      imp = contact(s, c, q);
+    }
+    s.x = x; s.y = y;
     if (imp < 0) continue;
     const speed = det.hypot(s.vx, s.vy);
     if (speed > KNOCK_SPEED) { onKnock(i, speed); const k = PROP_DRAG[q.kind]; s.vx *= k; s.vy *= k; }
