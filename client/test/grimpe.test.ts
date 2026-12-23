@@ -1,0 +1,263 @@
+/// <reference types="vite/client" />
+// T56b : les piétons et les amis franchissent les obstacles ; le geste d'un autre joueur relu depuis son message.
+import { describe, expect, it } from 'vitest';
+import { ageGrimpe, APPUI, AUCUN, GRIMPER, lireGrimpe, makeGrimpe, msgGrimpe, stepEscalade, type Entour } from '../../shared/escalade';
+import { conduitGrimpe, enHauteur, makeGrimpeurs, type Grimpeurs } from '../../shared/comportements/grimpe';
+import { ordreLaHaut } from '../../shared/comportements/ami';
+import { chase, flee, grimpant, makeMind, A_HUG, A_PUNCH, NPC_WALK } from '../../shared/comportements/esprit';
+import { knockPed, makePeds, stepPeds, type Ped, type PedGo } from '../../shared/peds';
+import { makeProps, PED_ZONES, PK, STATICS, WORLD, type Prop } from '../../shared/world';
+import { makeCar, type CarState } from '../../shared/car';
+import { STAGE } from '../../shared/concert';
+import { stepWalker, WALKER_R } from '../../shared/walker';
+import * as det from '../../shared/maths';
+
+const DT = 1 / 60;
+const entour = (o: Partial<Entour> = {}): Entour => ({ voitures: [], cars: [], props: [], gens: [], ...o });
+const cours = (dx: number, dy: number, grimpe = true): PedGo => ({ dx, dy, speed: 3.6, grimpe });
+function seul(x: number, y: number): { peds: Ped[]; G: Grimpeurs } {
+  const peds = makePeds(1); Object.assign(peds[0].st, { x, y, h: 0, vx: 0, vy: 0 }); peds[0].wait = 0;
+  return { peds, G: makeGrimpeurs(1, entour()) };
+}
+function va(a: { peds: Ped[]; G?: Grimpeurs }, go: PedGo | null, s: number, chaque?: () => void): void {
+  for (let i = 0; i < Math.round(s / DT); i++) { stepPeds(a.peds, [], DT, [go], undefined, 1, [], a.G); chaque?.(); }
+}
+const heras = () => seul(102.8, 90);
+
+describe('piétons et escalade', () => {
+  it('seuls la fuite en courant et la poursuite pour frapper donnent le droit de grimper', () => {
+    const m = makeMind(1);
+    expect(grimpant(m)).toBe(false);
+    flee(m, 1, 0); expect(grimpant(m)).toBe(true);
+    flee(m, 1, 0, NPC_WALK); expect(grimpant(m)).toBe(false);
+    chase(m, A_PUNCH, 3); expect(grimpant(m)).toBe(true);
+    chase(m, A_HUG, 3); expect(grimpant(m)).toBe(false);
+  });
+  it('en fuite, il passe la ligne Heras ; calme, ou sans l’escalade, il bute dessus', () => {
+    const a = heras(); let haut = 0;
+    va(a, cours(1, 0), 3, () => { haut = Math.max(haut, a.peds[0].fly.alt); });
+    expect(a.peds[0].st.x).toBeGreaterThan(105);
+    expect(haut).toBeGreaterThan(1.9);
+    expect(a.peds[0].fly.alt).toBe(0);
+    const calme = heras(); va(calme, cours(1, 0, false), 3);
+    expect(calme.peds[0].st.x).toBeLessThan(104.3);
+    const sans = { peds: heras().peds }; va(sans, cours(1, 0), 3);
+    expect(sans.peds[0].st.x).toBeLessThan(104.3);
+  });
+  it('calme mais de l’autre côté de ce qu’il a franchi, il repasse pour rentrer dans sa zone', () => {
+    const a = heras(); va(a, cours(1, 0), 1.5);
+    expect(a.G.passe[0]).toBe(true);
+    const p = a.peds[0]; p.tx = 100; p.ty = 90; a.G.x[0] = p.st.x;
+    const dehors = () => { const z = PED_ZONES[p.zone]; return p.st.x < z[0] - 0.5 || p.st.x > z[1] + 0.5 || p.st.y < z[2] - 0.5 || p.st.y > z[3] + 0.5; };
+    expect(dehors()).toBe(true);
+    va(a, null, 3);
+    expect(p.st.x).toBeLessThan(103);
+  });
+  it('monté sur la scène en fuyant, il n’y reste pas, même sans consigne', () => {
+    const a = seul(STAGE.x - STAGE.hw - 2, STAGE.y); let haut = 0;
+    va(a, cours(1, 0), 1.4, () => { haut = Math.max(haut, a.peds[0].fly.alt); });
+    expect(haut).toBeCloseTo(STAGE.z, 2);
+    va(a, null, 14);
+    expect(a.peds[0].z + a.peds[0].fly.alt).toBe(0);
+    expect(a.G.g[0].mv).toBe(AUCUN);
+  });
+  it('un ami monte me rejoindre, attend à côté de moi, puis redescend avec moi', () => {
+    const a = seul(STAGE.x - STAGE.hw - 2, STAGE.y), p = a.peds[0];
+    const moi = { x: STAGE.x - 1, y: STAGE.y, h: 0, v: 0, car: false, z: STAGE.z };
+    const suit = (s: number) => { for (let i = 0; i < s / DT; i++) va(a, p.fly.alt > 0 ? ordreLaHaut(p.st, p.fly.alt, moi) : cours(moi.x > p.st.x ? 1 : -1, 0), DT); };
+    suit(12);
+    expect(p.fly.alt).toBeCloseTo(STAGE.z, 2);
+    expect(Math.abs(p.st.x - moi.x)).toBeLessThan(1.7);
+    moi.x = STAGE.x - STAGE.hw - 4; moi.z = 0;
+    suit(4);
+    expect(p.fly.alt).toBe(0);
+    expect(p.st.x).toBeLessThan(STAGE.x - STAGE.hw);
+  });
+  it('renversé en plein geste : le geste cesse, il retombe hors de l’obstacle', () => {
+    const a = heras(), p = a.peds[0]; let n = 0;
+    while (a.G.g[0].mv === AUCUN && n++ < 200) va(a, cours(1, 0), DT);
+    expect([APPUI, GRIMPER]).toContain(a.G.g[0].mv);
+    va(a, cours(1, 0), 0.3);
+    knockPed(p, 2, 0); va(a, null, 0.05);
+    expect(a.G.g[0].mv).toBe(AUCUN);
+    expect(p.fly.alt).toBe(0);
+    // sa hauteur est devenue une chute : il descend, il ne reste pas en l'air
+    va(a, null, 7);
+    expect(p.z + p.fly.alt).toBe(0);
+    expect(p.down).toBe(0); expect(p.z).toBe(0);
+    expect(enHauteur(a.G, 0, p)).toBe(false);
+    expect(conduitGrimpe(a.G, 0, p, null, DT)).toBe(false);
+  });
+});
+
+describe('personne ne flotte après avoir quitté un dessus sans en tomber', () => {
+  const hauteur = (p: Ped) => p.z + p.fly.alt;
+  for (const [quoi, apres] of [
+    ['la voiture repart au pas', (st: CarState) => { st.vx = st.vf = 1; }],
+    ['la voiture devient une épave', (_: CarState, e: Entour) => { (e.voitures as (null)[])[0] = null; }],
+  ] as const) it(quoi, () => {
+    const st = makeCar(60, 40, 0), e = entour({ voitures: [{ st, model: 0 }], cars: [st] }), p = seul(60, 43).peds[0], G = makeGrimpeurs(1, e);
+    const pas = (go: PedGo | null) => { st.x += st.vx * DT; stepPeds([p], [], DT, [go], undefined, 1, [st], G); };
+    for (let n = 0; n < 600 && !(p.fly.alt > 1 && G.g[0].mv === AUCUN); n++) pas(cours(0, -1));
+    expect(hauteur(p)).toBeGreaterThan(1);
+    apres(st, e);
+    for (let n = 0; n < 20 / DT; n++) pas(null);
+    expect(hauteur(p)).toBe(0);
+  });
+  it('monté sur la scène par le nord puis laissé là (LASSE)', () => {
+    const a = seul(STAGE.x, STAGE.y + STAGE.hh + 2);
+    // T56c : monter sur la scène dure 0,93 s (0,55 avant)
+    va(a, cours(0, -1), 1.6); expect(hauteur(a.peds[0])).toBeGreaterThan(1);
+    va(a, null, 45);
+    expect(hauteur(a.peds[0])).toBe(0);
+  });
+  it('un ami laissé sur la scène, sans plus de consigne', () => {
+    const a = seul(STAGE.x - STAGE.hw - 2, STAGE.y), p = a.peds[0], moi = { x: STAGE.x - 1, y: STAGE.y, h: 0, v: 0, car: false, z: STAGE.z };
+    for (let i = 0; i < 12 / DT; i++) va(a, p.fly.alt > 0 ? ordreLaHaut(p.st, p.fly.alt, moi) : cours(1, 0), DT);
+    expect(hauteur(p)).toBeCloseTo(STAGE.z, 2);
+    va(a, null, 20);
+    expect(hauteur(p)).toBe(0);
+  });
+});
+
+// Un calme qui rentre : passé par-dessus quelque chose (passe), hors de sa zone, sans consigne
+function rentre(x: number, y: number, zone: number, o: Partial<Entour> = {}) {
+  const p = seul(x, y).peds[0], z = PED_ZONES[zone], e = entour(o), G = makeGrimpeurs(1, e);
+  p.zone = zone; p.tx = Math.max(z[0] + 1, Math.min(z[1] - 1, x)); p.ty = Math.max(z[2] + 1, Math.min(z[3] - 1, y)); G.passe[0] = true;
+  let gestes = 0, haut = 0;
+  const dedans = () => p.st.x > z[0] - 0.5 && p.st.x < z[1] + 0.5 && p.st.y > z[2] - 0.5 && p.st.y < z[3] + 0.5;
+  for (let n = 0; n < 60 / DT && !dedans(); n++) {
+    const avant = G.g[0].mv;
+    stepPeds([p], [], DT, [null], e.props as Prop[], 1, [], G);
+    if (G.g[0].mv !== AUCUN && avant === AUCUN) gestes++;
+    haut = Math.max(haut, p.fly.alt);
+  }
+  return { dedans: dedans(), gestes, haut };
+}
+const barriere = (x: number, y: number): Prop => ({ kind: PK.VAUBAN, x, y, r: 0.1, l: 1.1, h: Math.PI / 2, down: false, dx: 0, dy: 0, t0: 0 });
+describe('un calme qui rentre', () => {
+  it('contourne une barrière seule au lieu de l’enjamber', () => {
+    expect(rentre(54, 40, 1, { props: [barriere(55.5, 40)] })).toEqual({ dedans: true, gestes: 0, haut: 0 });
+  });
+  it('ne monte pas sur une voiture garée : il en fait le tour', () => {
+    const r = rentre(50.1, 157.5, 9);
+    expect(r.dedans).toBe(true);
+    expect(r.haut).toBe(0);
+  });
+  it('collé à une voiture, il ne la grimpe pas ; en fuite, si', () => {
+    for (const calme of [true, false]) {
+      const st = makeCar(60, 40, 0), e = entour({ voitures: [{ st, model: 0 }], cars: [st] }), p = seul(60, 42.5).peds[0], g = makeGrimpe();
+      g.calme = calme;
+      let geste = false;
+      for (let n = 0; n < 2 / DT; n++) geste = stepEscalade(g, p, 0, -1, { speed: 1.4, accel: 7 }, e, false, DT) || (stepWalker(p.st, 0, -1, { speed: 1.4, accel: 7 }, [st], DT), geste);
+      expect(geste, `calme = ${calme}`).toBe(!calme);
+    }
+  });
+  it('n’est pas enfermé derrière la ligne Heras : il la repasse', () => {
+    for (const y of [70, 90, 110]) {
+      const r = rentre(106.5, y, 1);
+      expect(r.dedans, `y = ${y}`).toBe(true);
+      expect(r.gestes, `y = ${y}`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('réglages tenus', () => {
+  // Compte les fois où la règle d'escalade regarde autour (elle lit le mobilier de l'entour)
+  function compte(props: Prop[]) {
+    let n = 0;
+    const e: Entour = { voitures: [], cars: [], gens: [], get props() { n++; return props; } };
+    const p = seul(70, 40).peds[0], G = makeGrimpeurs(1, e);
+    for (let i = 0; i < 3 / DT; i++) stepPeds([p], [], DT, [cours(1, 0)], props, 1, [], G);
+    return n;
+  }
+  it('qui avance librement n’interroge pas la règle', () => {
+    expect(compte([])).toBeLessThanOrEqual(1);
+  });
+  it('après un refus, elle se tait un moment', () => {
+    const feu: Prop = { kind: PK.SIGNAL, x: 71.5, y: 40, r: 0.2, l: 0, h: 0, down: false, dx: 0, dy: 0, t0: 0 };
+    const n = compte([feu]);
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(30);
+  });
+  it('en plein geste, le mobilier ne repousse pas le corps', () => {
+    const props = [barriere(72, 40)], p = seul(70, 40).peds[0], G = makeGrimpeurs(1, entour({ props }));
+    let dessus = 0;
+    for (let i = 0; i < 3 / DT; i++) { stepPeds([p], [], DT, [cours(1, 0)], props, 1, [], G); if (Math.abs(p.st.x - 72) < 0.3) dessus++; }
+    expect(p.st.x).toBeGreaterThan(73);
+    // le corps passe au-dessus du segment pas après pas ; repoussé, il serait rejeté à 0,46 m à chacun
+    expect(dessus).toBeGreaterThan(3);
+  });
+});
+
+// Le câblage dans le jeu, lu dans les sources (comme jeu-domaines.test.ts) : sans lui, tout ce qui précède reste vert
+describe('l’escalade est branchée dans le jeu', () => {
+  const lire = (p: Record<string, unknown>) => Object.values(p)[0] as string;
+  const pas = lire(import.meta.glob('../src/jeu/pas.ts', { query: '?raw', import: 'default', eager: true }));
+  const pnj = lire(import.meta.glob('../src/jeu/pnj.ts', { query: '?raw', import: 'default', eager: true }));
+  it('le pas donne les grimpeurs aux promeneurs', () => {
+    expect(pas).toMatch(/^\s*stepPeds\(.*\bgrimpeurs\);/m);
+    expect(pas).toMatch(/^\s*majEntour\(/m);
+  });
+  it('fuite, poursuite et amis qui suivent ont le droit de grimper ; l’ami là-haut a sa consigne', () => {
+    expect(pnj).toMatch(/return \{[^}]*speed: FOLLOW\.speed[^}]*grimpe: k < PED_AMB \}/);
+    expect(pnj).toMatch(/return \{[^}]*NPC_GO\.speed[^}]*grimpe: k < PED_AMB && grimpant\(m\) \}/);
+    expect(pnj).toMatch(/^\s*if \(f && laHaut && lead\) return ordreLaHaut\(/m);
+    expect(pnj).toMatch(/laHaut = self\.fly\.ph === 0 && self\.fly\.alt > 0/);
+  });
+});
+
+// Longue simulation : 36 promeneurs qui fuient dans des directions tirées au sort, puis se calment.
+const enfonce = (x: number, y: number) => STATICS.some(o => (o.kind === 'circle' ? det.hypot(x - o.x, y - o.y) - o.r
+  : det.hypot(x - Math.max(o.x - o.hw, Math.min(x, o.x + o.hw)), y - Math.max(o.y - o.hh, Math.min(y, o.y + o.hh)))) < WALKER_R - 0.08);
+function longue(graine: number, escalade: boolean) {
+  const N = 36, peds = makePeds(N, 77 + graine), props = makeProps(), G = escalade ? makeGrimpeurs(N, entour({ props, gens: peds.map(p => p.st) })) : undefined;
+  let r = graine * 977 + 1; const tire = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const go: (PedGo | null)[] = new Array(N).fill(null);
+  let gestes = 0, hors = 0, long = 0; const avant = new Array(N).fill(AUCUN), duree = new Array(N).fill(0);
+  // empreinte FNV-1a des positions et hauteurs, toutes les 10 s
+  let trace = 2166136261; const octets = new Uint8Array(new Float64Array(1).buffer), nombre = new Float64Array(octets.buffer);
+  const note = (v: number) => { nombre[0] = v; for (const o of octets) trace = Math.imul(trace ^ o, 16777619) >>> 0; };
+  for (let n = 0; n < 300 / DT; n++) {
+    if (n % 180 === 0) for (let i = 0; i < N; i++) { const a = tire() * 2 * Math.PI; go[i] = n < 120 / DT && tire() < 0.6 ? cours(det.cos(a), det.sin(a)) : null; }
+    stepPeds(peds, [], DT, go, props, N, [], G);
+    if (n % 600 === 0) for (const p of peds) { note(p.st.x); note(p.st.y); note(p.z + p.fly.alt); }
+    if (!G) continue;
+    for (let i = 0; i < N; i++) {
+      const mv = G.g[i].mv; if (mv !== AUCUN && avant[i] === AUCUN) gestes++; avant[i] = mv;
+      duree[i] = enHauteur(G, i, peds[i]) ? duree[i] + DT : 0; long = Math.max(long, duree[i]);
+      if (Math.abs(peds[i].st.x) > WORLD.halfW || Math.abs(peds[i].st.y) > WORLD.halfH) hors++;
+    }
+  }
+  const coinces = peds.filter(p => enfonce(p.st.x, p.st.y)).length;
+  const loin = peds.filter(p => { const z = PED_ZONES[p.zone]; return p.st.x < z[0] - 1 || p.st.x > z[1] + 1 || p.st.y < z[2] - 1 || p.st.y > z[3] + 1; }).length;
+  return { gestes, hors, long, coinces, loin, trace: trace.toString(16), enLAir: G ? peds.filter((p, i) => enHauteur(G, i, p) || p.z + p.fly.alt > 0).length : 0 };
+}
+// réenregistrées avec T56c (durées de montée et courbes du saut en bas et du passage à deux mains)
+const TRACES = ['3ecf5690', 'dd68a14b', 'b6c27201'];
+describe('longue simulation', () => {
+  for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
+    const a = longue(graine, true), sans = longue(graine, false);
+    expect(a.gestes).toBeGreaterThan(5);
+    expect(a.hors).toBe(0);
+    expect(a.coinces).toBeLessThanOrEqual(sans.coinces);
+    expect(a.enLAir).toBe(0);
+    expect(a.long).toBeLessThan(13);
+    expect(a.loin).toBeLessThanOrEqual(sans.loin);
+    // trace figée, escalade comprise (les empreintes dorées de comportements.test.ts la coupent) : à réenregistrer exprès
+    expect(a.trace).toBe(TRACES[graine]);
+  }, 60000);
+});
+
+describe('geste d’un autre joueur', () => {
+  it('le message se relit à l’identique, avance, finit ; les valeurs hors bornes sont refusées', () => {
+    const g = makeGrimpe(); Object.assign(g, { mv: GRIMPER, dur: 1, h: 1.7, z1: 1.7, ex: 12.34, ey: -5, dx: 1, dy: 0 });
+    const lu = makeGrimpe();
+    expect(lireGrimpe(lu, msgGrimpe(g))).toBe(true);
+    expect(lu.z1).toBe(1.7);
+    expect([lu.mv, lu.dur, lu.h, lu.ex, lu.ey, lu.dx, lu.dy, lu.t]).toEqual([GRIMPER, 1, 1.7, 12.34, -5, 1, 0, 0]);
+    ageGrimpe(lu, 0.25); expect(lu.t).toBe(0.25);
+    ageGrimpe(lu, 1); expect(lu.mv).toBe(AUCUN);
+    for (const faux of [{ mv: 9 }, { mv: 1.5 }, { h: 6 }, { d: 0 }, { x: 'a' }, { dx: 4 }]) expect(lireGrimpe(makeGrimpe(), { ...msgGrimpe(g), ...faux }), JSON.stringify(faux)).toBe(false);
+  });
+});
