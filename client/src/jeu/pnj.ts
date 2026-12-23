@@ -2,8 +2,8 @@
 import { npcDuo } from './plaquage';
 import { type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free } from '@shared/actor';
-import { A_KICK, A_PUNCH, A_TAKE, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepMind, type Mind } from '@shared/npc';
-import { F_GO, F_STAND, FOLLOW, stepFriend } from '@shared/friend';
+import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepMind, type Mind } from '@shared/npc';
+import { F_GO, F_STAND, FOLLOW, ordreLaHaut, stepFriend } from '@shared/friend';
 import { flying } from '@shared/balloon';
 import { stepGoals } from '@shared/but';
 import { stepCrepes } from '@shared/crepes';
@@ -40,12 +40,14 @@ export const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0 }, NPC_BLEND = 0.3;   /
 function thinkNpc(k: number, m: Mind): PedGo | null {
   const self = bodyOf(k), r = stepMind(m, minds, self, npcReady(k), npcTarget(m), DT);
   // Ami (T22) : il suit quand il n'a pas d'autre geste en cours (son amitié s'écoule dans tous les cas)
-  const f = m.fr > 0 ? stepFriend(m, self.st, leadOf(m.fl), r === NPC_NOTHING && m.mode === 0 && npcReady(k), DT) : 0;
+  const lead = m.fr > 0 ? leadOf(m.fl) : null, laHaut = self.fly.ph === 0 && self.fly.alt > 0;   // T56b : debout sur un obstacle
+  const f = m.fr > 0 ? stepFriend(m, self.st, lead, r === NPC_NOTHING && m.mode === 0 && (npcReady(k) || laHaut), DT) : 0;
   if (r === NPC_NOTHING) {
-    if (f === F_GO) return { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed, sep: true, keep: FOLLOW.keep };
+    if (f && laHaut && lead) return ordreLaHaut(self.st, self.fly.alt, lead);
+    if (f === F_GO) return { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed, sep: true, keep: FOLLOW.keep, grimpe: k < PED_AMB };
     if (f === F_STAND) return { dx: 0, dy: 0, speed: 0, fh: FOLLOW.fh };
   }
-  if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0 };   // un ami qui court défendre ne traverse personne
+  if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0, grimpe: k < PED_AMB && grimpant(m) };   // un ami qui court défendre ne traverse personne
   if (r === NPC_STAND) return NPC_STILL;
   if (r !== NPC_FIRE) return null;
   const to = m.to, act = to <= -100 && m.act === A_TAKE ? A_KICK : m.act;        // T28 : un ami ne met pas un autre joueur au sol (prise non relayée), il donne un coup de pied
