@@ -1,5 +1,6 @@
 // Pages de test rejouables (B219). Sous `#test`, le hasard de la page (`Math.random` : corps et couleur du joueur, textures tirées au chargement,
-// effets) suit une suite fixe ; `?graine=<entier>` en choisit une autre. Le jeu réel garde son joueur tiré au hasard. Ce module est importé en
+// effets) suit une suite fixe ; `?graine=<entier>` en choisit une autre. Le jeu réel garde son joueur tiré au hasard, sauf sous `?bench`
+// (banc de mesure, jeu/banc.ts : la même chose à chaque fois). Ce module est importé en
 // premier par `main.ts`, avant tout module qui tire au sort. Un test qui a déjà remplacé `Math.random` avant la page (regression.mjs, marche.mjs)
 // garde sa propre suite, sauf s'il demande une graine dans l'adresse.
 export const GRAINE_TEST = 1;
@@ -12,8 +13,9 @@ export function suite(graine: number): () => number {
 
 /** Remplace `math.random` sur une page de test ; renvoie vrai si la suite a été posée. */
 export function poserGraine(hash: string, search: string, math: { random: () => number }): boolean {
-  if (hash !== '#test') return false;
-  const g = new URLSearchParams(search).get('graine');
+  const q = new URLSearchParams(search);
+  if (hash !== '#test' && !q.has('bench')) return false;
+  const g = q.get('graine');
   if (g === null && !String(math.random).includes('[native code]')) return false;
   math.random = suite(g === null ? GRAINE_TEST : Number(g));
   return true;
