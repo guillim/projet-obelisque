@@ -6,7 +6,7 @@
 // Les dallages (terre-plein, anciens fossés, refuges, trottoirs) sont surélevés : leur dessus est fusionné dans le
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
-import { OMBRE_SOL, ombreUniquePars } from './soleil';
+import { OMBRE_SOL, ombreUniquePars, SOL_SOLEIL } from './soleil';
 import { BLOCKS, DIR_ISLETS, EDGE, groundAt, ISLETS, KERB_H, lanePoint, LANES, PLAZA, SLAB_H, surfaceAt, WORLD } from '@shared/world';
 import { OSM_ISLAND, OSM_ROADS } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
@@ -97,7 +97,7 @@ export function kerbGeometry(): THREE.BufferGeometry {
  *  sali ; l'ombre cuite du sol (canal V de `sol`) y est lue par pixel et l'ombre dynamique y est reçue (étape 2), dans la teinte de l'ombre unique : la plus forte des deux compte. Un seul matériau. */
 export function kerbMaterial(sol: THREE.Texture): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xb9b7b0 });
-  m.onBeforeCompile = sh => { sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL;
+  m.onBeforeCompile = sh => { sh.uniforms.solCarte = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK;\nvarying vec4 vK;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vK = vec4( aK, ( position.x + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)} );`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -128,7 +128,7 @@ float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
 	  float grain = ( kH( floor( vK.x * 40.0 ) + floor( vK.y * 9.0 ) * 57.0 ) - 0.5 ) * 0.1 * clamp( 1.0 - px * 20.0, 0.0, 1.0 );
 	  diffuseColor.rgb *= ( ton + grain + 0.12 * arete ) * mix( vec3( 1.0 ), vec3( 0.82, 0.78, 0.72 ), pied ) * ( 1.0 - 0.6 * joint ) * ( 1.0 - 0.3 * smoothstep( 1.9, 2.0, vK.y ) ); }`)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
-        `vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, vec3( 1.0 ), solReste ) + totalEmissiveRadiance;
+        `vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( solOmbre, solSoleil, solReste ) + totalEmissiveRadiance;
 	#if NUM_DIR_LIGHTS > 0
 	// la fonte luit un peu face au soleil (un lobe large, sur la plaque seulement, éteint dans l'ombre)
 	if ( plaqueFonte > 0.0 ) outgoingLight += directionalLights[ 0 ].color * ( plaqueFonte * solReste * 0.22 * pow( max( dot( normal, normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ) ), 0.0 ), 24.0 ) );

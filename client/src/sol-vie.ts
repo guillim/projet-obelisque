@@ -80,7 +80,8 @@ export function tirerDalles(): [number, number, string, number][] {
     let q = r() * total, k = 0; while (q > aires[k] && k < aires.length - 1) q -= aires[k++];
     const [bx0, bx1, by0, by1] = boites[k], [x0, y0] = dalle(bx0 + r() * (bx1 - bx0), by0 + r() * (by1 - by0)); if (!dalleLibre(x0, y0)) continue;
     n++; const t = r(), nb = t < 0.33 ? 2 + Math.floor(r() * 3) : 1;             // un tiers en grappes de deux à quatre dalles voisines
-    const [rgb, a] = t < 0.72 ? ['70,64,56', 0.1 + r() * 0.14] : t < 0.88 ? ['252,250,242', 0.14 + r() * 0.14] : ['100,86,64', 0.14 + r() * 0.12];
+    // T91 : teintes par dalle ramenées à ± 4 % environ (0,10 à 0,28 avant : un damier)
+    const [rgb, a] = t < 0.72 ? ['70,64,56', 0.04 + r() * 0.06] : t < 0.88 ? ['252,250,242', 0.05 + r() * 0.06] : ['100,86,64', 0.06 + r() * 0.06];
     for (let k = 0; k < nb; k++) { const dx = k ? (r() < 0.5 ? 1.2 : -1.2) * Math.ceil(r() * 1.5) : 0, dy = k && r() < 0.4 ? 0.6 * (r() < 0.5 ? 1 : -1) : 0;
       const [u, v] = dalle(x0 + 0.6 + dx, y0 + 0.3 + dy); if (dalleLibre(u, v)) out.push([u, v, rgb, a]); }
   }

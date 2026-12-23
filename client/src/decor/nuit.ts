@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { groundAt, STATICS } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
-import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, SH } from '../soleil';
+import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, SH, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
 import { ECRAN, ECRAN_JOUR, ECRAN_NUIT } from '../ornements';
 import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
@@ -24,7 +24,7 @@ import type { Decor } from './contexte';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
 export const NUIT = {
-  expo: 0.42,                                            // × exposition du jour (1,08 → 0,45)
+  expo: TONS.expoNuit,                                   // exposition de nuit (0,42 × celle du jour d'avant T91, 1,08 ; la courbe de tons s'y règle)
   brume: 0x1f1830, pres: 40, loin: 620,                  // brume violette, raccord avec le bas du ciel de nuit ; la ville se perd plus tôt
   // Lisibilité (T64b, 22 déc.) : la lumière va sur les gens et le sol, pas dans l'exposition (ciel, brume, lanternes, lasers et
   // feux des voitures ne bougent pas). La lune éclaire le sol ; la lumière du festival, par en dessous, ne touche que les faces
@@ -51,7 +51,7 @@ let jour: { expo: number; brume: THREE.Color; pres: number; loin: number; sunC: 
 // La nuit, construite au premier passage
 let vue: {
   voute: THREE.Mesh | null; ciel: THREE.Mesh; lasers: THREE.Mesh; flaques: THREE.Mesh; lanternes: THREE.Points;
-  halo: THREE.Object3D | null; pano: THREE.MeshBasicMaterial | null; seine: THREE.ShaderMaterial | null; domeJour: THREE.Texture | null; domeNuit: THREE.Texture | null;
+  halo: THREE.Object3D | null; pano: THREE.MeshBasicMaterial | null; panoJour: THREE.Color; seine: THREE.ShaderMaterial | null; domeJour: THREE.Texture | null; domeNuit: THREE.Texture | null;
   reflets: [THREE.MeshStandardMaterial, number][]; plats: [THREE.MeshBasicMaterial, THREE.Color][]; seineJour: THREE.Color[];
   festival: Festival;
 } | null = null;
@@ -257,7 +257,7 @@ function* construction(): Generator<void, void> {
     domeNuit = yield* domeParLignes(new THREE.CanvasTexture(petit), NUIT.seine.ville); }
   const seineJour = seineM ? [seineM.uniforms.uDeep.value.clone(), seineM.uniforms.uShallow.value.clone(), seineM.uniforms.uQuay.value.clone()] : [];
   scene.add(ciel, flaques, lant, lasers, ...festival.objets);   // en dernier : rien de la nuit n'est dans la scène avant d'être complet
-  vue = { voute, ciel, lasers, flaques, lanternes: lant, halo: scene.getObjectByName('halo-soleil') ?? null, pano: panoM ?? null, seine: seineM ?? null, domeJour, domeNuit, reflets, plats, seineJour, festival };
+  vue = { voute, ciel, lasers, flaques, lanternes: lant, halo: scene.getObjectByName('halo-soleil') ?? null, pano: panoM ?? null, panoJour: panoM ? panoM.color.clone() : new THREE.Color(), seine: seineM ?? null, domeJour, domeNuit, reflets, plats, seineJour, festival };
 }
 
 /** Avance la construction de la nuit pendant au plus `budget` ms (un morceau commencé est fini). Vrai quand elle est prête.
@@ -279,16 +279,16 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
     sunC: sun.color.clone(), sunI: sun.intensity, hemiC: hemi ? hemi.color.clone() : new THREE.Color(), hemiS: hemi ? hemi.groundColor.clone() : new THREE.Color(), hemiI: hemi?.intensity ?? 0, envI: scene.environmentIntensity };
   if (n && !vue) preparerNuit(Infinity);   // filet : normalement déjà prête, construite pendant le passage
   nuitActive = n;
-  base = n ? jour.expo * NUIT.expo : jour.expo;
+  base = n ? NUIT.expo : jour.expo;
   renderer.toneMappingExposure = base;
   if (fog) { fog.color.set(n ? NUIT.brume : jour.brume); fog.near = n ? NUIT.pres : jour.pres; fog.far = n ? NUIT.loin : jour.loin; }
   sun.color.set(n ? NUIT.lune.c : jour.sunC); sun.intensity = n ? NUIT.lune.i : jour.sunI;
   // T81 : l'ombre unique du sol suit la lumière (la lune pèse moins que le soleil devant la lumière du ciel)
-  OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR;
+  OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = n ? [1, 1, 1] : SOL_SOLEIL_JOUR;
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = n ? ECRAN_NUIT : ECRAN_JOUR;
   if (hemi) { hemi.color.set(n ? NUIT.hemi.ciel : jour.hemiC); hemi.groundColor.set(n ? NUIT.hemi.sol : jour.hemiS); hemi.intensity = n ? NUIT.hemi.i : jour.hemiI; }
-  scene.environmentIntensity = n ? jour.envI * NUIT.env : jour.envI;
+  scene.environmentIntensity = n ? T36.env * NUIT.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
   const rap = (c: THREE.Color, i: number, c0: THREE.Color, i0: number) => new THREE.Color(c.r * i / (c0.r * i0), c.g * i / (c0.g * i0), c.b * i / (c0.b * i0));
   if (hemi) eclairerFeuillage(rap(sun.color, sun.intensity, jour.sunC, jour.sunI), rap(hemi.color, hemi.intensity, jour.hemiC, jour.hemiI), rap(hemi.groundColor, hemi.intensity, jour.hemiS, jour.hemiI), n);
@@ -303,7 +303,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   if (n) v.festival.maj(horloge);
   for (const [m, i] of v.reflets) m.envMapIntensity = n ? i * NUIT.env : i;
   for (const [m, c] of v.plats) m.color.copy(c).multiplyScalar(n ? NUIT.plat : 1);
-  if (v.pano) v.pano.color.set(n ? NUIT.pano : 0xffffff);
+  if (v.pano) { if (n) v.pano.color.set(NUIT.pano); else v.pano.color.copy(v.panoJour); }
   if (v.seine) { const u = v.seine.uniforms; u.tDome.value = n ? v.domeNuit : v.domeJour;
     if (n) { u.uDeep.value.set(NUIT.seine.profond); u.uShallow.value.set(NUIT.seine.clair); u.uQuay.value.set(NUIT.seine.quai); }
     else { u.uDeep.value.copy(v.seineJour[0]); u.uShallow.value.copy(v.seineJour[1]); u.uQuay.value.copy(v.seineJour[2]); } }
