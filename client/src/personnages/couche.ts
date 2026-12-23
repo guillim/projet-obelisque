@@ -16,6 +16,10 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   selfie?: number; huddle?: number;
   /** Escalade (T56c, escalade.ts) : le geste en cours de shared/escalade.ts, à l'instant dessiné (vueGrimpe) ; lift est alors la hauteur des pieds de la règle. */
   grimpe?: VueGrimpe;
+  /** Téléphone en main, regardé à l'arrêt ou en marchant (T125, telephone.ts). */
+  tel?: boolean;
+  /** Le vendeur tend une crêpe par-dessus le comptoir (T125, crepe.ts) ; la bouchée de qui tient une crêpe ne demande rien : `hold` suffit. */
+  sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
