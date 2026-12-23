@@ -85,9 +85,9 @@ describe('règle : le côté de la chute', () => {
 });
 
 // ---------- autre téléphone : ce que net.ts rend d'un joueur relayé ----------
-type Vu = { x: number; y: number; h: number; tilt: number; av: number; dir: number };
+type Vu = { x: number; y: number; h: number; tilt: number; av: number; dir: number; t: number };
 /** Un joueur marche à `w` m/s dans son cap, est projeté à `v` m/s à `d` rad de ce cap, se relève ; ses instantanés partent tous les
- *  quatre pas (15 Hz, décalage `ph`) et sont rendus à `hz` avec 100 ms de retard, interpolés comme sampleRemotes. */
+ *  quatre pas (15 Hz, décalage `ph`) et sont rendus à `hz` (horloge décalée de ±2 ms) avec 100 ms de retard, interpolés comme sampleRemotes. */
 function relaye(d: number, v: number, w: number, ph: number, hz: number, second = false): Vu[] {
   const p = corps(0.7, 14, 8), snaps: { at: number; x: number; y: number; h: number; tilt: number }[] = [], out: Vu[] = [], N = second ? 960 : 600;
   let av = 0;
@@ -98,9 +98,9 @@ function relaye(d: number, v: number, w: number, ph: number, hz: number, second 
     if (k % 4 === ph) snaps.push({ at: (k + 1) * DT, x: p.st.x, y: p.st.y, h: p.st.h, tilt: p.tilt });
   }
   for (let f = 0; f < (N * DT - 0.3) * hz; f++) {
-    const t = 0.2 + f / hz - 0.1; let i = snaps.length - 1; while (i > 0 && snaps[i].at > t) i--;
+    const t = 0.2 + f / hz - 0.1 + (f % 3 - 1) * 0.002; let i = snaps.length - 1; while (i > 0 && snaps[i].at > t) i--;
     const a = snaps[i], c = snaps[Math.min(i + 1, snaps.length - 1)], k = c.at > a.at ? Math.max(0, Math.min(1, (t - a.at) / (c.at - a.at))) : 0;
-    out.push({ x: a.x + (c.x - a.x) * k, y: a.y + (c.y - a.y) * k, h: a.h + tour(c.h - a.h) * k, tilt: a.tilt + (c.tilt - a.tilt) * k, av, dir: 0.7 + d });
+    out.push({ x: a.x + (c.x - a.x) * k, y: a.y + (c.y - a.y) * k, h: a.h + tour(c.h - a.h) * k, tilt: a.tilt + (c.tilt - a.tilt) * k, av, dir: 0.7 + d, t });
   }
   return out;
 }
@@ -109,31 +109,31 @@ const CAS_RELAYES = (f: (d: number, v: number, w: number, ph: number, hz: number
 };
 
 describe('autre téléphone : le côté retrouvé de la position, du cap et de tilt relayés', () => {
-  it('bon côté au plus tard un intervalle d\'instantanés et une image après la première image inclinée, gardé jusqu\'à debout, second choc compris', () => {
+  it('bon côté dès la première image inclinée (une image de retard au plus), gardé jusqu\'à debout, second choc compris', () => {
     let cas = 0, premiere = 0, pireRetard = 0;
     CAS_RELAYES((d, v, w, ph, hz) => {
       for (const second of [false, true]) {
         const m = vueChute(), im = relaye(d, v, w, ph, hz, second); let n0 = -1, bon = -1;
         im.forEach((r, n) => {
-          const vu = coteVu(m, r.x, r.y, r.h, r.tilt);
+          const vu = coteVu(m, r.x, r.y, r.h, r.tilt, r.t);
           if (r.tilt > 0) { if (n0 < 0) n0 = n; if (vu !== r.av) bon = -1; else if (bon < 0) bon = n; } else expect(vu).toBe(0);
         });
         const c = `choc à ${d.toFixed(2)} rad, ${v} m/s, marche ${w} m/s, phase ${ph}, ${hz} Hz${second ? ', second choc' : ''}`;
         expect(n0, c).toBeGreaterThan(0); expect(bon, c + ' : jamais bon').toBeGreaterThanOrEqual(n0);
-        // au pire tout l'intervalle entre le dernier instantané debout et le premier incliné (4 pas), plus l'image qui le clôt
-        const retard = (bon - n0) / hz; expect(retard, c).toBeLessThan(4 * DT + 1 / hz + 1e-9);
+        // (avant la revue : jusqu'à tout l'intervalle entre le dernier instantané debout et le premier incliné, 0,083 s)
+        const retard = (bon - n0) / hz; expect(retard, c).toBeLessThan(1.5 / hz);
         cas++; if (bon === n0) premiere++; pireRetard = Math.max(pireRetard, retard);
         expect(im[im.length - 1].tilt, c + ' : debout à la fin').toBe(0);
       }
     });
     note('relayé : cas', cas); note('relayé : bons dès la première image', premiere); note('relayé : pire retard (s)', pireRetard);
-    expect(premiere / cas).toBeGreaterThan(0.75);
+    expect(premiere / cas).toBeGreaterThan(0.98);
   });
   it('chute sur place et joueur découvert à terre : en arrière ; la mémoire part de la première position vue', () => {
-    const sur = vueChute(); coteVu(sur, 3, 4, 0, 0); for (let k = 0; k < 60; k++) expect(coteVu(sur, 3, 4, 0, 1.5), 'chute sur place').toBe(0);
-    const tard = vueChute(); expect(coteVu(tard, 30, 40, 0, 1.2)).toBe(0); expect(coteVu(tard, 30.1, 40, 0, 1.3), 'découvert à terre : gardé').toBe(0);
-    const a = vueChute(); coteVu(a, 30, 40, 0, 0); expect(coteVu(a, 30.05, 40, 0, 0.2), 'pas de saut depuis (0, 0)').toBe(1); expect(coteVu(a, 30, 40, 0, VUE_TILT - 0.1)).toBe(0);
-    expect(coteVu(a, 30.05, 40, 0, VUE_TILT)).toBe(1); expect(coteVu(a, 30, 40, 0, 1.5), 'gardé à partir de VUE_TILT').toBe(1);
+    const sur = vueChute(); coteVu(sur, 3, 4, 0, 0, 0); for (let k = 0; k < 60; k++) expect(coteVu(sur, 3, 4, 0, 1.5, (k + 1) / 60), 'chute sur place').toBe(0);
+    const tard = vueChute(); expect(coteVu(tard, 30, 40, 0, 1.2, 0)).toBe(0); expect(coteVu(tard, 30.1, 40, 0, 1.3, 1 / 60), 'découvert à terre : gardé').toBe(0);
+    const a = vueChute(); coteVu(a, 30, 40, 0, 0, 0); expect(coteVu(a, 30.05, 40, 0, 0.2, 1 / 60), 'pas de saut depuis (0, 0)').toBe(1); expect(coteVu(a, 30, 40, 0, VUE_TILT - 0.1, 2 / 60)).toBe(0);
+    expect(coteVu(a, 30.05, 40, 0, VUE_TILT, 3 / 60)).toBe(1); expect(coteVu(a, 30, 40, 0, 1.5, 4 / 60), 'gardé à partir de VUE_TILT').toBe(1);
   });
 });
 
@@ -283,26 +283,47 @@ describe('pose : chute en avant, à plat ventre, relevé', () => {
       }
     }
   });
-  it('joueur relayé (15 Hz, interpolé) : à plat ventre dans le sens de la projection, le cap dessiné sans saut', () => {
-    for (const d of [0, 0.5, -0.9, 1]) for (const v of [2, 5, 9]) for (const w of [0, 6]) for (const ph of [0, 1, 2, 3]) for (const hz of [60, 120]) {
-      const { P, J } = b, i = 2, m = vueChute(), im = relaye(d, v, w, ph, hz); P.hide(i); P.look(i, 0, 0x808080);
-      let t = 9000, capP = NaN, saut = 0, face = 0, ecart = 9, n0 = -1, tard = 0, px = im[0].x, py = im[0].y;
-      im.forEach((r, n) => {
-        t += 1 / hz + (n % 3 - 1) * 0.002; const sp = Math.hypot(r.x - px, r.y - py) * hz; px = r.x; py = r.y;
-        const avant = coteVu(m, r.x, r.y, r.h, r.tilt) === 1; if (r.tilt > 0 && n0 < 0) n0 = n; if (r.tilt > 0 && !avant) tard = (n - n0 + 1) / hz;
-        P.probe(i); P.pose(i, { x: r.x, y: r.y, h: r.h, phase: 0, speed: r.tilt > 0 ? 0 : sp, tilt: r.tilt, avant }, t);
-        if (r.tilt > 0.3 && !Number.isNaN(capP)) saut = Math.max(saut, Math.abs(tour(J[CAP] - capP)) * hz); capP = J[CAP];
-        if (r.tilt >= Math.PI / 2 - 1e-6 && n - n0 > 1.2 * hz) {
-          const up = [J[12] - J[3], J[13] - J[4], J[14] - J[5]], dr = [J[33] - J[21], J[34] - J[22], J[35] - J[23]], ny = up[2] * dr[0] - up[0] * dr[2];
-          face = ny / Math.hypot(up[1] * dr[2] - up[2] * dr[1], ny, up[0] * dr[1] - up[1] * dr[0]); ecart = Math.abs(tour(J[CAP] - r.dir));
-        }
-      });
-      const c = `projection à ${d} rad, ${v} m/s, marche ${w} m/s, phase ${ph}, ${hz} Hz`;
-      note('relayé, pose : cap par image (rad/s)', saut); note('relayé, pose : écart au sens de la projection (rad)', ecart); note('relayé, pose : chute en arrière affichée (s)', tard);
-      expect(face, c).toBeLessThan(-0.9); expect(ecart, c + ' : sens').toBeLessThan(0.03); expect(saut, c + ' : cap par image').toBeLessThan(CAP_MAX(hz)); expect(tard, c).toBeLessThan(4 * DT + 1 / hz + 1e-9);
+  /** Pose un joueur relayé image par image ; le côté est lu par coteVu, ou donné (`cote` : 'vrai', ou 'ancien' pour la lecture d'avant
+   *  la revue, déplacement de l'image contre cap relayé). Rend l'orientation du buste au repos, l'écart au sens de la projection, le plus
+   *  grand changement du cap dessiné (rad/s), la durée du mauvais côté et le plus grand déplacement d'un pied par image, bassin déduit, tant que le corps est incliné. */
+  const poseRelaye = (im: Vu[], hz: number, cote: 'lu' | 'vrai' | 'ancien') => {
+    const { P, J } = b, i = 2, m = vueChute(); P.hide(i); P.look(i, 0, 0x808080);
+    let t = 9000, capP = NaN, saut = 0, face = 0, ecart = 9, n0 = -1, faux = 0, pied = 0, px = im[0].x, py = im[0].y, prev: number[][] | null = null, anc = 0;
+    im.forEach((r, n) => {
+      const dx = r.x - px, dy = r.y - py, sp = Math.hypot(dx, dy) * hz; px = r.x; py = r.y;
+      if (r.tilt <= 0) anc = 0; else if (r.tilt < VUE_TILT && dx * dx + dy * dy > 1e-8) anc = dx * Math.cos(r.h) + dy * Math.sin(r.h) > 0 ? 1 : 0;
+      const lu = coteVu(m, r.x, r.y, r.h, r.tilt, r.t), avant = (cote === 'lu' ? lu : cote === 'vrai' ? (r.tilt > 0 ? r.av : 0) : anc) === 1;
+      if (r.tilt > 0 && n0 < 0) n0 = n; if (r.tilt > 0 && avant !== (r.av === 1)) faux++;
+      t += n ? r.t - im[n - 1].t : 0; P.probe(i); P.pose(i, { x: r.x, y: r.y, h: r.h, phase: 0, speed: r.tilt > 0 ? 0 : sp, tilt: r.tilt, avant }, t);
+      const c = Math.cos(J[CAP]), s = Math.sin(J[CAP]), cur = FOOT.map(q => [(J[q * 3] - J[0]) * c + (J[q * 3 + 2] - J[2]) * s, (J[q * 3] - J[0]) * s - (J[q * 3 + 2] - J[2]) * c, J[q * 3 + 1] - J[1]]);
+      if (prev && r.tilt > 0) cur.forEach((w, q) => { pied = Math.max(pied, Math.hypot(w[0] - prev![q][0], w[1] - prev![q][1], w[2] - prev![q][2])); });
+      prev = cur;
+      if (r.tilt > 0.3 && !Number.isNaN(capP)) saut = Math.max(saut, Math.abs(tour(J[CAP] - capP)) / (r.t - im[n - 1].t)); capP = J[CAP];
+      if (r.tilt >= Math.PI / 2 - 1e-6 && n - n0 > 1.2 * hz) {
+        const up = [J[12] - J[3], J[13] - J[4], J[14] - J[5]], dr = [J[33] - J[21], J[34] - J[22], J[35] - J[23]], ny = up[2] * dr[0] - up[0] * dr[2];
+        face = ny / Math.hypot(up[1] * dr[2] - up[2] * dr[1], ny, up[0] * dr[1] - up[1] * dr[0]); ecart = Math.abs(tour(J[CAP] - r.dir));
+      }
+    });
+    P.hide(i); return { face, ecart, saut, faux: faux / hz, pied };
+  };
+  it('joueur relayé (15 Hz, interpolé), projeté de tous côtés à l\'arrêt, en marche et en course : bon côté, cap et pieds sans saut', () => {
+    let cas = 0, ancienPire = 0, ancienAuDela = 0;
+    for (const d of [0, 0.5, -0.9, 1, Math.PI, 2.6, -1.4, 1.2]) for (const v of [2, 5, 9]) for (const w of [0, 1.5, 6]) for (const ph of [0, 1, 2, 3]) for (const hz of [60, 120]) {
+      const im = relaye(d, v, w, ph, hz), enAvant = im[im.length - 1].av === 1, lu = poseRelaye(im, hz, 'lu'), vrai = poseRelaye(im, hz, 'vrai');
+      const c = `projection à ${d.toFixed(2)} rad, ${v} m/s, marche ${w} m/s, phase ${ph}, ${hz} Hz`; cas++;
+      note(`relayé, pose ${hz} : pied par image, côté lu (m)`, lu.pied); note(`relayé, pose ${hz} : pied par image, vrai côté (m)`, vrai.pied); note('relayé, pose : pied, lu moins vrai (m)', lu.pied - vrai.pied);
+      note(enAvant ? 'relayé, pose : cap par image, en avant (rad/s)' : 'relayé, pose : cap par image, en arrière (rad/s)', lu.saut); note('relayé, pose : mauvais côté affiché (s)', lu.faux); if (enAvant) note('relayé, pose : écart au sens de la projection (rad)', lu.ecart);
+      expect(Math.abs(d) < 1.05, c).toBe(enAvant);
+      if (enAvant) { expect(lu.face, c).toBeLessThan(-0.9); expect(lu.ecart, c + ' : sens').toBeLessThan(0.03); } else expect(lu.face, c).toBeGreaterThan(0.9);
+      // le cap dessiné ne dépasse pas TOUR (10 rad/s) ; le côté lu n'ajoute pas de saut des pieds à celui du même flux joué avec le vrai côté
+      if (enAvant) expect(lu.saut, c + ' : cap par image').toBeLessThan(10.1);
+      expect(lu.pied, c + ' : pied par image').toBeLessThan(vrai.pied + 0.02); expect(lu.faux, c + ' : mauvais côté').toBeLessThan(1.5 / hz);
+      // témoin : la lecture d'avant la revue (déplacement de l'image contre cap relayé) fait sauter un pied quand le joueur avançait
+      if (w > 0 && !enAvant) { const ancien = poseRelaye(im, hz, 'ancien'); ancienPire = Math.max(ancienPire, ancien.pied - vrai.pied); if (ancien.pied > vrai.pied + 0.02) ancienAuDela++; }
     }
-    P_cache();
-  });
+    note('relayé, pose : cas', cas); note('relayé, pose : témoin, pire saut ajouté par l\'ancienne lecture (m)', ancienPire); note('relayé, pose : témoin, cas au-delà de la borne', ancienAuDela);
+    expect(ancienAuDela, 'le témoin ne saute plus : la borne ne prouve rien').toBeGreaterThan(10); expect(ancienPire).toBeGreaterThan(0.15);
+  }, 120000);
   it('sur les cinq corps du paquet', async () => {
     await chargerPaquet(b);
     for (let i = 0; i < 5; i++) { b.P.look(i, i, 0x808080); expect(b.P.gabarit(i)!.pf).toBeGreaterThanOrEqual(10); }
@@ -310,4 +331,3 @@ describe('pose : chute en avant, à plat ventre, relevé', () => {
     if (MESURE) console.log(JSON.stringify(pire, null, 0).replace(/,"/g, '\n"'));
   }, 120000);
 });
-function P_cache() { b.P.hide(2); }
