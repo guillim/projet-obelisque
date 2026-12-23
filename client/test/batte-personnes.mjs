@@ -49,16 +49,18 @@ try {
     'je donne un coup de pied': ['window.__versLui(); g.kick(0)', porte],
     'je plaque': ['window.__versLui(); g.takedown()', 'g.duo() !== null'],
     'je câline': ['window.__versLui(); window.__fr(1); g.hug()', 'q.lull > 0'],
-    // reçu : la batte tombe au contact (avant, je ne fais rien)
-    'je reçois un coup de poing': ["window.__lui(); g.pedDo(5, 'punch')", recu, true],
-    'je reçois un coup de pied': ["window.__lui(); g.pedDo(5, 'kick')", recu, true],
+    // reçu : la batte tombe dès que le coup part, élan compris
+    'je reçois un coup de poing': ["window.__lui(); g.pedDo(5, 'punch')", recu],
+    'je reçois un coup de pied': ["window.__lui(); g.pedDo(5, 'kick')", recu],
+    'un promeneur vient de lui-même me frapper': ["g.holdPed(5, -40.2, -55, -1.57); g.npcAct(5, 1, -2)", recu, 'approche'],
     // loin de la voiture : il faut la place d'aller au sol
     'je suis plaqué': ["g.setWalker({ x: -40.2, y: -52, h: -1.57 }); g.holdPed(5, -40.2, -50.85, -1.57); g.pedDo(5, 'take')", 'g.duo() !== null'],
     'on me câline': ['g.onHug(-1005, g.netId())', 'g.lulled()'],
   };
-  for (const [nom, [geste, preuve, auContact]] of Object.entries(cas)) {
-    const r = await p.evaluate(`(() => { const g = window.__game, avant = window.__arme(), q = g.peds[5]; ${geste}; let images = 0, eu = false, premiere;
-      for (let i = 0; i < 90; i++) { const n = window.__fr(1)[0]; if (i === 0) premiere = n; eu ||= ${preuve}; if (n !== 0 && (eu || !${!!auContact})) images++; } return { avant, images, premiere, eu }; })()`);
+  for (const [nom, [geste, preuve, approche]] of Object.entries(cas)) {
+    // tant que le promeneur ne fait que venir (aucun geste parti), la batte reste en main : les images comptent à partir du départ du coup
+    const r = await p.evaluate(`(() => { const g = window.__game, avant = window.__arme(), q = g.peds[5]; ${geste}; let images = 0, eu = false, parti = ${!approche}, premiere;
+      for (let i = 0; i < 90; i++) { const n = window.__fr(1)[0]; parti ||= q.pcd > 0; if (parti) { premiere ??= n; if (n !== 0) images++; } eu ||= ${preuve}; } return { avant, images, premiere, eu }; })()`);
     ok(`${nom} : plus de batte en main, dès la première image`, r.avant === 1 && r.eu && r.images === 0, r);
   }
   // Coup au sol : la personne est mise à terre d'abord, puis la batte est sortie
@@ -71,6 +73,8 @@ try {
   // Pendant un geste, le bouton ne sort pas la batte
   const pendant = await p.evaluate(() => { const g = window.__game; g.lacheBatte(); window.__fr(420); window.__devant(); g.setWalker({ h: 0 }); window.__fr(2); g.punch(0); window.__fr(3); window.__devant(); window.__fr(1); g.batte(); return window.__fr(20).filter(n => n !== 0).length; });
   ok('pendant mon coup de poing, la batte ne sort pas', pendant === 0, pendant);
+  const elan = await p.evaluate(() => { const g = window.__game; g.lacheBatte(); window.__fr(420); g.boomRaz(); window.__devant(); g.holdPed(5, -40.2, -56.85, -1.57); window.__fr(3); const parti = g.pedDo(5, 'kick'); window.__fr(2); g.batte(); const v = window.__fr(60); return { parti, images: v.filter(n => n !== 0).length, degats: g.boom().degats }; });
+  ok('pendant l\'élan de l\'attaquant, la batte ne sort pas et la voiture reste intacte', elan.parti && elan.images === 0 && elan.degats.every(d => !d[1]), elan);
   await p.screenshot({ path: '../qa/batte-personnes/solo.jpg', type: 'jpeg', quality: 80 });
   await p.close();
 
@@ -83,7 +87,8 @@ try {
     const j = { ws: new WebSocket(`ws://localhost:${PORT}/ws`) }; j.tx = o => j.ws.send(JSON.stringify(o));
     j.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'welcome') j.id = m.id; };
     await new Promise(r => { j.ws.onopen = r; }); j.tx({ t: 'hello', name: 'Bea', color: 0 });
-    const bea = setInterval(() => j.tx({ t: 'st', m: 0, x: -40.2, y: -58, h: 1.57 }), 66);
+    let yBea = -58;
+    const bea = setInterval(() => j.tx({ t: 'st', m: 0, x: -40.2, y: yBea, h: 1.57 }), 66);
     const images = async (ms = 0) => { const v = []; for (let k = 0; k <= ms / 60; k++) { await sleep(60); v.push(...await q.evaluate(() => window.__fr(2))); } return v; };
     // Bea sort la batte : attend qu'elle soit dessinée
     const arme = async () => { await sleep(1300); j.tx({ t: 'batte', i: 0, h: 0 }); let n = 0; for (let k = 0; k < 20 && n !== 1; k++) n = (await images()).at(-1); return n; };
@@ -103,6 +108,19 @@ try {
       await sleep(250); v = await q.evaluate(() => window.__fr(2)); v.push(...await images(400));
       ok(`autre joueur, ${nom} : plus de batte dans sa main`, a === 1 && v.every(n => n === 0), [a, v.filter(n => n !== 0).length, v.length]);
     }
+    // l'élan de mon coup : le serveur n'a pas encore pu répondre (rien n'arrive pendant un même appel)
+    for (const geste of ['punch', 'kick']) {
+      await q.evaluate(() => { window.__game.setWalker({ x: -40.2, y: -56.9, vx: 0, vy: 0, h: -1.57 }); window.__fr(400); });
+      a = await arme(); v = await q.evaluate(geste => { window.__game[geste](0); return window.__fr(8); }, geste);
+      ok(`autre joueur, élan de mon ${geste === 'punch' ? 'coup de poing' : 'coup de pied'} : plus de batte dès la première image`, a === 1 && v.every(n => n === 0), [a, v]);
+    }
+    // ma prise, loin de la voiture : il faut la place d'aller au sol
+    yBea = -50;
+    await q.evaluate(() => { window.__game.setWalker({ x: -40.2, y: -48.9, vx: 0, vy: 0, h: -1.57 }); window.__fr(200); });
+    await images(600); a = await arme();
+    const prise = await q.evaluate(() => { const g = window.__game; g.takedown(); const v = window.__fr(2); return { duo: g.duo() !== null, v }; });
+    v = [...prise.v, ...await images(1500)];
+    ok('autre joueur, je le plaque : plus de batte dans sa main', a === 1 && prise.duo && v.every(n => n === 0), [a, prise.duo, v.filter(n => n !== 0).length, v.length]);
     await q.screenshot({ path: '../qa/batte-personnes/autre.jpg', type: 'jpeg', quality: 80 });
     clearInterval(bea); j.ws.close();
   } finally { srv.kill(); }

@@ -52,6 +52,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 | ID | Idea |
 |---|---|
+| B207 | On a received hug the bat hand snaps 39 cm on the first frame (30 to 58 cm mid-swing, 12 cm without the bat): `w = tient * (1 - c.calin)` in `client/src/personnages/batte.ts` (review figures). |
 | B204 | Server, already on main, to fix before any deployment: the 4-byte message `null` kills it (`server/index.ts`: `JSON.parse` succeeds, then `msg.t` throws). |
 | B205 | Server trusts too much (PR #11): `obst` (a driver at rest can wreck a distant free car), `coup` does not tie the hit point to the player's side, `batte` relays its gesture with no range check. |
 | B206 | Test servers have fixed default ports (`ausol` 2596, `casse-serveur` 2598, `epave-serveur` 2597, `batte-personnes` 2595), not derived from `MULTI_PORT` in `check.mjs`: two checks at once on one Mac now fail clearly. |
