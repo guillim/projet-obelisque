@@ -4,7 +4,7 @@
 // Non violent : la prise se termine toujours par l'abandon (trois tapes au sol) et le relâchement ; personne n'est blessé ni ne perd connaissance.
 import * as det from './maths';
 import { ecartV, rayonV } from './car';
-import { boxU, boxV, STATICS, WORLD, type BoxShape } from './world';
+import { STATICS, WORLD } from './world';
 import { inTruck } from './camion';
 
 // Repères de la séquence, en images à DUO_SEQ.fps : ils doivent être ceux de ANIM.prise (tools/anim/prise.py) ; un test vitest les compare.
@@ -62,14 +62,11 @@ export function duoSegments(ox: number, oy: number, c: number, s: number, sx: nu
     { x0: sx, y0: sy, x1: ax, y1: ay },               // le pas d'élan depuis son point de départ
   ];
 }
-// Un segment vu dans le repère d'une boîte tournée
-const dansBoite = (b: BoxShape, g: { x0: number; y0: number; x1: number; y1: number }) => ({ x0: boxU(b, g.x0, g.y0), y0: boxV(b, g.x0, g.y0), x1: boxU(b, g.x1, g.y1), y1: boxV(b, g.x1, g.y1) });
 // Jeu minimal (m) entre l'empreinte et l'obstacle le plus proche, rayon des corps déjà retiré ; négatif si un corps touche
 export function duoClearance(ox: number, oy: number, c: number, s: number, sx: number, sy: number, d: DuoDims, cars: readonly CarLike[], props: readonly Disc[]): number {
   let m = Infinity;
   for (const g of duoSegments(ox, oy, c, s, sx, sy, d)) {
-    for (const sh of STATICS) m = Math.min(m, sh.kind === 'circle' ? segPoint(g, sh.x, sh.y) - sh.r
-      : sh.ca !== undefined ? segBox(dansBoite(sh, g), 0, 0, sh.hw, sh.hh) : segBox(g, sh.x, sh.y, sh.hw, sh.hh));
+    for (const sh of STATICS) m = Math.min(m, sh.kind === 'circle' ? segPoint(g, sh.x, sh.y) - sh.r : segBox(g, sh.x, sh.y, sh.hw, sh.hh));
     for (const q of props) m = Math.min(m, segPoint(g, q.x, q.y) - q.r);
     for (const k of cars) { const ch = det.cos(k.h), sh = det.sin(k.h); for (const o of [ecartV(k), 0, -ecartV(k)]) m = Math.min(m, segPoint(g, k.x + ch * o, k.y + sh * o) - (rayonV(k) - 0.05)); }
     m = Math.min(m, WORLD.halfW - Math.max(Math.abs(g.x0), Math.abs(g.x1)), WORLD.halfH - Math.max(Math.abs(g.y0), Math.abs(g.y1)));

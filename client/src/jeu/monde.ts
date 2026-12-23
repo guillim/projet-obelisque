@@ -8,7 +8,7 @@ import type { PoseTour, Tour } from '@shared/looping';
 import { makeWalker } from '@shared/walker';
 import { glslTons, TONS } from '../soleil';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
-import { makeBody, makePeds, type Autre, type PedGo } from '@shared/peds';
+import { makeBody, makePeds, type PedGo } from '@shared/peds';
 import { makeMinds, type Cand } from '@shared/npc';
 import { makeBalloons, BALLOON_SPOTS } from '@shared/balloon';
 import { buildBalloons } from '../balloons';
@@ -123,7 +123,7 @@ export const minds = makeMinds(PED_N);
 minds.forEach((m, i) => { m.g = peds[i].grp; });                                  // petits groupes (peds.ts) : ils ripostent ensemble
 export const pedGo: (PedGo | null)[] = new Array(PED_N).fill(null), spontRng = { r: 977, me: 0 }, cands: Cand[] = [];
 for (let i = 0; i < PED_N; i++) people.look(SLOT_PED + i, (i * 7 + 3) % 10, SHIRTS[(i * 5) % SHIRTS.length]);
-export const avoid: Autre[] = [];
+export const avoid: { x: number; y: number; fast: boolean }[] = [];
 // Camion à crêpes (T26) : file d'attente (shared/crepes.ts, locale comme les promeneurs) et son rendu
 export const goals = makeGoals(PED_AMB), movers: Mover[] = [], pedCars: CarState[] = [];   // T51 : traverser au passage, regarder un monument ou le concert
 export const crepes = makeCrepes(PED_AMB), crepeView = buildCrepes(scene);   // la file ne prend que les promeneurs d'ambiance (le joueur : rang PED_AMB)

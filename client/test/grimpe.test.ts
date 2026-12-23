@@ -1,4 +1,3 @@
-import { staticGap } from '@shared/world';
 /// <reference types="vite/client" />
 // T56b : les piétons et les amis franchissent les obstacles ; le geste d'un autre joueur relu depuis son message.
 import { describe, expect, it } from 'vitest';
@@ -209,7 +208,8 @@ describe('l’escalade est branchée dans le jeu', () => {
 });
 
 // Longue simulation : 36 promeneurs qui fuient dans des directions tirées au sort, puis se calment.
-const enfonce = (x: number, y: number) => STATICS.some(o => staticGap(o, x, y) < WALKER_R - 0.08);
+const enfonce = (x: number, y: number) => STATICS.some(o => (o.kind === 'circle' ? det.hypot(x - o.x, y - o.y) - o.r
+  : det.hypot(x - Math.max(o.x - o.hw, Math.min(x, o.x + o.hw)), y - Math.max(o.y - o.hh, Math.min(y, o.y + o.hh)))) < WALKER_R - 0.08);
 function longue(graine: number, escalade: boolean) {
   const N = 36, peds = makePeds(N, 77 + graine), props = makeProps(), G = escalade ? makeGrimpeurs(N, entour({ props, gens: peds.map(p => p.st) })) : undefined;
   let r = graine * 977 + 1; const tire = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -243,8 +243,7 @@ function longue(graine: number, escalade: boolean) {
 //    shared/comportements/groupe.ts, B324). Lancée seule (`-t "graine 2"`), elle donne '4b7362dd', avec ou sans la classe
 //    des paquets, et ce test échoue ; remis à 1 entre deux lancers, le compteur redonne la même trace (vérifié le 23 déc.).
 // (relevées exprès le 23 déc. pour T129 : le promeneur 24 vit sur la moitié ouest du trottoir sud, et le côté du fleuve est un lieu à regarder)
-// puis avec T117 : l'emprise des pavillons est tournée comme leur maillage (avec l'emprise droite, les anciennes reviennent)
-const TRACES = ['199393ea', 'dbc9c28a', '6c66aec1'];
+const TRACES = ['bc58a3fc', 'cd0fcd13', '3e0ccbba'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);

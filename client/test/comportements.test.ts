@@ -114,11 +114,10 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T125 (revue, 23 déc.) : empreintes des graines 0 et 2 refaites exprès, le vendeur de crêpes s'arrête et se tourne vers le client avant de servir.
 // T129 (23 déc.) : les trois graines refaites exprès par-dessus, dès la première empreinte (10 s) : le côté du fleuve devient un lieu à regarder et à
 // photographier (les tirages du promeneur du trottoir sud décalent la suite commune), et le promeneur 24 vit sur la moitié ouest de ce trottoir.
-// (graines 0 et 2 relevées de nouveau, T117 : l'emprise des pavillons est tournée comme leur maillage)
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '6c27cd15', '9a0b63e8', '3b78555c'],
+  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '091d5ce3', '0089e89d', '09c3fde4'],
   1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', '38d1dae5'],
-  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', '99bf8c86', 'd24bd080'],
+  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', '3b171582', '69c7b327'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

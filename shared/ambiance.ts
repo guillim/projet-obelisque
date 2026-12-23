@@ -13,7 +13,7 @@ import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
 import { COUNTER, TRUCK } from './camion';
 import { SPEC_R, STAGE, type Crowd } from './concert';
 import { cerclesFestival } from './festival';
-import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, halfX, halfY, staticGap, STATICS, surfaceAt, TRENCH, WORLD, type BoxShape } from './world';
+import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, STATICS, surfaceAt, TRENCH, WORLD } from './world';
 
 export const AMB_N = 200;
 export const A_IDLE = 3, A_TALK = 4, A_WALK = 5;      // boucles de la foule après les trois du concert (client : people.ts)
@@ -49,14 +49,8 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   const rect = (x0: number, x1: number, y0: number, y1: number, bit: number) => {
     for (let j = Math.max(0, Math.floor(y0 + WORLD.halfH)); j <= Math.min(H - 1, Math.floor(y1 + WORLD.halfH)); j++) for (let i = Math.max(0, Math.floor(x0 + WORLD.halfW)); i <= Math.min(W - 1, Math.floor(x1 + WORLD.halfW)); i++) g[j * W + i] |= bit;
   };
-  // boîte tournée : les cases (1 m) dont le centre est à moins de 0,75 m, plus une demi-diagonale
-  const turned = (b: BoxShape) => {
-    const ex = halfX(b) + 1.5, ey = halfY(b) + 1.5;
-    for (let j = Math.max(0, Math.floor(b.y - ey + WORLD.halfH)); j <= Math.min(H - 1, Math.floor(b.y + ey + WORLD.halfH)); j++) for (let i = Math.max(0, Math.floor(b.x - ex + WORLD.halfW)); i <= Math.min(W - 1, Math.floor(b.x + ex + WORLD.halfW)); i++)
-      if (staticGap(b, i + 0.5 - WORLD.halfW, j + 0.5 - WORLD.halfH) <= 1.45) g[j * W + i] |= 2;
-  };
   for (const l of LANES) for (let i = 0; i < l.n; i++) disc(l.x[i], l.y[i], AMB_LANE + 0.6, 1);
-  for (const s of STATICS) { if (s.kind === 'circle') disc(s.x, s.y, s.r + 0.75, 2); else if (s.ca !== undefined) turned(s); else rect(s.x - s.hw - 0.75, s.x + s.hw + 0.75, s.y - s.hh - 0.75, s.y + s.hh + 0.75, 2); }
+  for (const s of STATICS) { if (s.kind === 'circle') disc(s.x, s.y, s.r + 0.75, 2); else rect(s.x - s.hw - 0.75, s.x + s.hw + 0.75, s.y - s.hh - 0.75, s.y + s.hh + 0.75, 2); }
   for (const q of props) disc(q.x, q.y, Math.max(q.r, q.l ?? 0) + 0.7, 2);
   // pièces du festival (B232) : réservées de jour comme de nuit, les places ne changent pas à l'arrivée de la nuit
   for (const q of cerclesFestival()) disc(q.x, q.y, q.r + 0.75, 2);

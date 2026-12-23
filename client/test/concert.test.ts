@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { loopPhase, makeCrowd, rejoin, SPEC_N, SPEC_R, specX, specY, STAGE, STAGE_BOXES, STAGE_FRONT, stepCrowd, type Crowd } from '@shared/concert';
 import { TRUCK } from '@shared/crepes';
 import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
-import { staticGap, BALLOON_SPOTS, LANES, laneDist, makeProps, START_LINE, STATICS, surfaceAt } from '@shared/world';
+import { BALLOON_SPOTS, LANES, laneDist, makeProps, START_LINE, STATICS, surfaceAt } from '@shared/world';
 import { collideStatics, makeWalker } from '@shared/walker';
 
 const DT = 1 / 60;
-const solid = (x: number, y: number, m: number) => STATICS.some(b => staticGap(b, x, y) < m);
+const solid = (x: number, y: number, m: number) => STATICS.some(b => b.kind === 'circle' ? Math.hypot(x - b.x, y - b.y) < b.r + m : Math.abs(x - b.x) < b.hw + m && Math.abs(y - b.y) < b.hh + m);
 function minGap(c: Crowd) {
   let g = 1e9;
   for (let i = 0; i < c.n; i++) for (let j = i + 1; j < c.n; j++) if (!c.out[i] && !c.out[j]) g = Math.min(g, Math.hypot(specX(c, i) - specX(c, j), specY(c, i) - specY(c, j)));

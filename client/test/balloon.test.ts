@@ -1,13 +1,13 @@
 // Ballon cœur à l'hélium (T25) : montée, plafond, dérive, descente, lâcher sur un coup, réapparition ; sans rendu.
 import { describe, expect, it } from 'vitest';
 import { flightFloor } from '@shared/balloon';
-import { staticGap, TRENCH, TRENCH_J } from '@shared/world';
+import { TRENCH, TRENCH_J } from '@shared/world';
 import { aloft, BAL_HOLD, BAL_REACH, BAL_TOP, BALLOON_SPOTS, driftFlight, FLY_DOWN, FLY_HOLD, FLY_NONE, FLY_RISE, holding, makeBalloons, makeFlight, nearBalloon, pedWantsBalloon, startFlight, stepAlt, stepBalloons, takeBalloon } from '@shared/balloon';
 import { knockPed, makeBody, makePeds, stepFlightBody, stepPeds } from '@shared/peds';
 import { free } from '@shared/actor';
 import { punchable, staggerPed, stepStagger } from '@shared/punch';
 import { makeWalker, stepWalker, WALKER_R, type WalkerState } from '@shared/walker';
-import { boxU, boxV, makeProps, SOLIDS, STATICS, surfaceAt, WORLD, type SolidShape } from '@shared/world';
+import { makeProps, SOLIDS, STATICS, surfaceAt, WORLD, type SolidShape } from '@shared/world';
 import type { Ped } from '@shared/peds';
 
 const DT = 1 / 60;
@@ -78,7 +78,7 @@ describe('ballon cœur', () => {
       expect(['plaza', 'island']).toContain(surfaceAt(px, py));
       for (const s of STATICS) {
         if (s.tag === 'balpost' && s.x === px && s.y === py) continue;      // son propre poteau
-        const d = staticGap(s, px, py);
+        const d = s.kind === 'circle' ? Math.hypot(px - s.x, py - s.y) - s.r : Math.max(Math.abs(px - s.x) - s.hw, Math.abs(py - s.y) - s.hh);
         expect(d, s.tag).toBeGreaterThan(1.5);
       }
       for (const q of props) expect(Math.hypot(px - q.x, py - q.y)).toBeGreaterThan(1.5);
@@ -98,7 +98,7 @@ describe('ballon cœur', () => {
 // Empiètement (m) d'un corps sur un objet du décor (positif : il est dedans)
 const inside = (sh: SolidShape, s: WalkerState) => sh.kind === 'circle'
   ? sh.r + WALKER_R - Math.hypot(s.x - sh.x, s.y - sh.y)
-  : (() => { const u = boxU(sh, s.x, s.y), v = boxV(sh, s.x, s.y), d = Math.hypot(u - Math.max(-sh.hw, Math.min(u, sh.hw)), v - Math.max(-sh.hh, Math.min(v, sh.hh))); return d > 0 ? WALKER_R - d : WALKER_R + Math.min(sh.hw - Math.abs(u), sh.hh - Math.abs(v)); })();
+  : (() => { const cx = Math.max(sh.x - sh.hw, Math.min(s.x, sh.x + sh.hw)), cy = Math.max(sh.y - sh.hh, Math.min(s.y, sh.y + sh.hh)); const d = Math.hypot(s.x - cx, s.y - cy); return d > 0 ? WALKER_R - d : WALKER_R + Math.min(sh.hw - Math.abs(s.x - sh.x), sh.hh - Math.abs(s.y - sh.y)); })();
 // Vol complet piloté comme en jeu (stepFlightBody puis driftFlight), le joystick poussé vers (tx, ty) : déplacement maximal par pas,
 // pire empiètement sur un objet plus haut que soi, et vérification qu'on se pose
 function flyInto(p: Ped, tx: number, ty: number, s = 60) {

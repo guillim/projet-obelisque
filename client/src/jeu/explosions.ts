@@ -4,7 +4,7 @@
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
 import { FOULE_REDUITE } from '../finesse';
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
-import { aloft, BAL_REACH_Z } from '@shared/balloon';
+import { aloft } from '@shared/balloon';
 import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, ROULE, rouePerdue, union, visible, VOITURE } from '@shared/dommages';
 import { BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, BOOM_CD, boomDoublon, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 import { CAR_OFF, ecartV, rayonV, type CarConfig, type CarState, DEFAULT_CAR, makeCar } from '@shared/car';
@@ -16,26 +16,12 @@ import { net, sendBoom, sendObstacle, sendRelease } from '../net';
 import { K_ME } from './coups';
 import { knockKey } from './plaquage';
 import { driving, mode, poserACote } from './voiture';
-import { remotes, simulated } from './reseau';
+import { simulated } from './reseau';
 import { nowMs, setShake, shake } from './etat';
 import { carOf } from '../tuning';
 import { CAR_MODELS } from '../cars';
 
 interface Touchee { t0: number; v: number; lx: number; ly: number; genre: number; alea: number; pose: Secousse; de: Secousse | null; fum: number }   // de : pose quittée, si elle bougeait encore ; fum : prochaine bouffée du moteur (ms)
-// Débris (T117) : ils s'arrêtent aussi devant les voitures à l'arrêt (les garées sont déjà du décor) et les personnes debout.
-const R_PERSONNE = 0.36, V_ARRET = 2;                            // m, m/s
-debris.obstacles(ajoute => {
-  const voiture = (s: CarState) => {
-    if (Math.hypot(s.vx, s.vy) > V_ARRET) return;
-    const c = Math.cos(s.h), n = Math.sin(s.h), r = rayonV(s), e = ecartV(s);
-    ajoute(s.x + c * e, s.y + n * e, r); ajoute(s.x, s.y, r); ajoute(s.x - c * e, s.y - n * e, r);
-  };
-  for (const c of cars) if (!c.remote || Math.hypot(c.rvx, c.rvy) <= V_ARRET) voiture(c.s);
-  for (const a of ai) if (a.gone <= 0) voiture(a.st);
-  for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].down === 0 && !aloft(peds[i].fly)) ajoute(pedSt[i].x, pedSt[i].y, R_PERSONNE);
-  if (mode === 'foot' && meBody.down === 0 && !aloft(meBody.fly)) ajoute(walker.x, walker.y, R_PERSONNE);
-  for (const r of remotes) if (r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z) ajoute(r.x, r.y, R_PERSONNE);
-});
 const FUME_DE = 0.3, FUME_A = 1.3, FUME_PAS = 85;                // s, s, ms : après un choc moyen, le moteur fume de 0,3 à 1,3 s, une bouffée toutes les 85 ms
 const REPRISE = 0.25;                                         // s : fondu de la pose quittée quand un nouveau choc arrive en plein mouvement
 const until = new Map<number, number>();                      // fin du délai de chaque voiture (s)

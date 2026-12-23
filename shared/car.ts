@@ -1,7 +1,7 @@
 // Modèle de voiture arcade 2D (type « bicyclette »), déterministe, sans dépendance.
 import * as det from './maths';
 import { spareHidden } from './proto';
-import { boxU, boxV, KNOCK_SPEED, PROP_DRAG, propNearest, staticGap, STATICS, turnX, turnY, WORLD, type Prop, type StaticShape } from './world';
+import { KNOCK_SPEED, PROP_DRAG, propNearest, STATICS, WORLD, type Prop, type StaticShape } from './world';
 
 export interface CarConfig {
   maxSpeed: number;        // m/s
@@ -67,7 +67,6 @@ export const rayonV = (s: { fin?: boolean }) => (s.fin ? 0.42 : CAR_R), ecartV =
 
 export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): void {
   if (spareHidden(s.y)) return;   // voiture de réserve cachée hors du monde : sans cela la limite du monde la ramène en (0, -171), derrière le pont
-  const x0 = s.x, y0 = s.y, h0 = s.h;
   let cos = det.cos(s.h), sin = det.sin(s.h);
   let vf = s.vx * cos + s.vy * sin;
   let vl = -s.vx * sin + s.vy * cos;
@@ -116,43 +115,13 @@ export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): v
   s.vf = vf;
   s.hit = 0;
 
-  touche = false;
   collide(s, c);
-  if (touche) deloge(s, c, x0, y0, h0);
-}
-
-// Coincée entre deux objets dont les poussées se contredisent (une encoignure plus étroite que la voiture) : quelques passes de plus,
-// et si elle reste enfoncée, la voiture revient à sa pose d'avant le pas, à l'arrêt. Elle n'entre donc jamais dans l'encoignure, et
-// en repart par où elle est venue.
-const COINCE = 0.04;       // m : enfoncement toléré après les poussées
-let touche = false;
-function deloge(s: CarState, c: CarConfig, x0: number, y0: number, h0: number): void {
-  let pen = enfonce(s, s.x, s.y, s.h);
-  for (let k = 0; k < 3 && pen > COINCE; k++) { collide(s, c); pen = enfonce(s, s.x, s.y, s.h); }
-  if (pen <= COINCE || enfonce(s, x0, y0, h0) > COINCE) return;
-  s.x = x0; s.y = y0; s.h = h0; s.vx = s.vy = s.vf = 0;
-}
-/** Plus grand enfoncement (m) des deux cercles de la voiture, posée en (x, y, h), dans le décor fixe ou hors de la place. */
-function enfonce(s: CarState, x: number, y: number, h: number): number {
-  const R = rayonV(s), O = ecartV(s), cos = det.cos(h), sin = det.sin(h);
-  let m = 0;
-  for (let k = 0; k < 2; k++) {
-    const px = x + cos * (k ? -O : O), py = y + sin * (k ? -O : O);
-    m = Math.max(m, Math.abs(px) - WORLD.halfW + R, Math.abs(py) - WORLD.halfH + R);
-    for (let i = 0; i < STATICS.length; i++) {
-      const sh = STATICS[i], e = R + (sh.kind === 'circle' ? sh.r : Math.max(sh.hw, sh.hh) * 1.5);
-      if (Math.abs(px - sh.x) > e || Math.abs(py - sh.y) > e) continue;
-      m = Math.max(m, R - staticGap(sh, px, py));
-    }
-  }
-  return m;
 }
 
 /** Dernier choc de stepCar ou de carVsCircle contre un obstacle : point de contact et normale (de l'obstacle vers la voiture). À lire tout
  *  de suite après, si s.hit > 0 : une seule structure pour toutes les voitures, rien d'alloué. */
 export const heurt = { x: 0, y: 0, nx: 1, ny: 0 };
 function pushOut(s: CarState, c: CarConfig, nx: number, ny: number, pen: number, px: number, py: number): void {
-  touche = true;
   s.x += nx * pen; s.y += ny * pen;
   const vn = s.vx * nx + s.vy * ny;
   if (vn < 0) {
@@ -175,19 +144,19 @@ function collideCircleShape(s: CarState, c: CarConfig, px: number, py: number, s
       pushOut(s, c, dx / d, dy / d, rr - d, px, py);
     }
   } else {
-    // dans le repère de la boîte (droite ou tournée), la normale ramenée ensuite au monde
-    const u = boxU(sh, px, py), v = boxV(sh, px, py);
-    const du = u - Math.max(-sh.hw, Math.min(u, sh.hw)), dv = v - Math.max(-sh.hh, Math.min(v, sh.hh));
-    const d2 = du * du + dv * dv;
+    const cx = Math.max(sh.x - sh.hw, Math.min(px, sh.x + sh.hw));
+    const cy = Math.max(sh.y - sh.hh, Math.min(py, sh.y + sh.hh));
+    const dx = px - cx, dy = py - cy;
+    const d2 = dx * dx + dy * dy;
     if (d2 < R * R) {
       if (d2 > 1e-9) {
-        const d = Math.sqrt(d2), nu = du / d, nv = dv / d;
-        pushOut(s, c, turnX(sh, nu, nv), turnY(sh, nu, nv), R - d, px, py);
+        const d = Math.sqrt(d2);
+        pushOut(s, c, dx / d, dy / d, R - d, px, py);
       } else {
         // Centre à l'intérieur : sortir par l'axe le plus court.
-        const ex = sh.hw - Math.abs(u), ey = sh.hh - Math.abs(v), su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
-        if (ex < ey) pushOut(s, c, turnX(sh, su, 0), turnY(sh, su, 0), ex + R, px, py);
-        else pushOut(s, c, turnX(sh, 0, sv), turnY(sh, 0, sv), ey + R, px, py);
+        const ex = sh.hw - Math.abs(px - sh.x), ey = sh.hh - Math.abs(py - sh.y);
+        if (ex < ey) pushOut(s, c, Math.sign(px - sh.x) || 1, 0, ex + R, px, py);
+        else pushOut(s, c, 0, Math.sign(py - sh.y) || 1, ey + R, px, py);
       }
     }
   }
