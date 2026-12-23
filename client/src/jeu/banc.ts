@@ -1,4 +1,4 @@
-// Banc de mesure guidé (T60) : ouvert avec « ?bench » (au départ de la partie) ou par LANCER LE BANC dans le rapport iPhone. Cinq vues
+// Banc de mesure guidé (T60) : ouvert avec « ?bench » (au départ de la partie) ou par LANCER LE BANC dans le rapport iPhone. Six vues
 // fixes (banc-parcours.ts), la même trajectoire à chaque fois ; le joueur est posé sur le parcours, à l'abri des gestes et des chocs,
 // puis remis où il était et le rapport s'ouvre. Rien ne tourne tant qu'il n'est pas lancé. Solo seulement.
 import { flying } from '@shared/balloon';
@@ -17,7 +17,7 @@ import { busy } from './plaquage';
 import { enPassage, monde } from './passage';
 import { imposerVue } from './rendu';
 import { brancherBanc, ouvrirRapport } from './rapport';
-import { begin, setGardeOn, shadowsOn } from './boucle';
+import { begin, calerPlaces, setGardeOn, shadowsOn } from './boucle';
 import { type Camera, DUREE, mediane, mesure, POSE, POSE_IMAGES, type Vue, VUES } from './banc-parcours';
 
 // Attente avant la mesure (s) : le garde-fou remonte d'un cran après 6 s fluides et descend après 2 s lentes ; sous la finesse
@@ -148,7 +148,7 @@ function image(now: number): void {
     const pose = complets() && c.t >= (pixelRatio >= PR_MAX ? CALME_AU_PLUS_FIN : CALME);
     if (!pose && total < ATTENTE_MAX) return;
     if (!pose) c.lignes.push(`attente maximale atteinte (${ATTENTE_MAX} s) : finesse ou paquets pas encore posés, figures à lire avec prudence`);
-    setGardeOn(false); vueSuivante(c);
+    calerPlaces(); setGardeOn(false); vueSuivante(c);
     return;
   }
   const vue = VUES[c.vue];

@@ -5,14 +5,16 @@ import { makeWalker, stepWalker, DEFAULT_WALKER } from '@shared/walker';
 import { surfaceAt } from '@shared/world';
 import { cerclesFestival } from '@shared/festival';
 import { DUREE, mediane, mesure, POSE, VUES } from '../src/jeu/banc-parcours';
+import { TREES } from '../src/decor/arbres';
+import { FONDU } from '../src/decor/feuillage';
 
 const instants = Array.from({ length: 101 }, (_, i) => i * DUREE / 100);
 
 describe('banc de mesure (T60)', () => {
   it('dure environ 30 s et couvre les cinq vues, la nuit en dernier', () => {
     expect(VUES.length * (DUREE + POSE)).toBeGreaterThanOrEqual(28);
-    expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(35);
-    expect(VUES.map(v => v.nuit)).toEqual([false, false, false, false, true]);
+    expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(40);
+    expect(VUES.map(v => v.nuit)).toEqual([false, false, false, false, false, true]);
   });
   it('suit un parcours écrit : départ et arrivée de chaque vue, sans tirage au sort', () => {
     const hasard = vi.spyOn(Math, 'random');
@@ -79,6 +81,18 @@ describe('banc de mesure (T60)', () => {
         ],
         [
           [
+            -90,
+            62,
+            1.6,
+          ],
+          [
+            -90,
+            68,
+            1.6,
+          ],
+        ],
+        [
+          [
             18,
             -30,
             -0.3,
@@ -113,5 +127,15 @@ describe('banc de mesure (T60)', () => {
     const bloque = mesure(Array.from({ length: 100 }, (_, i) => i % 5 < 2 ? 45 : 16))!;
     expect(bloque.mediane).toBe(16);
     expect(Math.round(bloque.moyenne)).toBe(36);
+  });
+});
+
+describe('T113 : les cartes de feuilles sont à portée d\'une vue du banc', () => {
+  it('au bord des jardins, des arbres restent à moins de FONDU (cartes entières) du début à la fin', () => {
+    const v = VUES.find(x => x.nom === 'Bord des jardins')!;
+    for (let t = 0; t <= DUREE; t += 0.5) {
+      const p = v.pose(t);
+      expect(TREES.filter(a => Math.hypot(a.x - p.x, a.y - p.y) < FONDU[0]).length).toBeGreaterThanOrEqual(5);
+    }
   });
 });

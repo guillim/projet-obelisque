@@ -112,15 +112,17 @@ export function placesFoule(r: number, max: number, total: number, avant: number
   return pal[k === 0 ? (crans >= 6 ? 2 : crans >= 3 ? 1 : 0) : k === 1 ? (crans >= 6 ? 2 : crans <= 1 ? 0 : 1) : crans <= 1 ? 0 : crans <= 4 ? 1 : 2];
 }
 
-// Câblage du garde-fou vers les places (une fois par seconde, T113) : la baisse est immédiate, la hausse attend que la finesse l'ait
-// permise PLACES_S secondes de suite. Sans cela, la remontée rapide du départ (annulée au bout d'une seconde sur un téléphone lent)
-// faisait aller les places 24 → 12 → 24 → 12.
+// Câblage du garde-fou vers les places (une fois par seconde, T113) : la baisse est immédiate ; un nombre plus haut n'est donné que
+// si la finesse l'a permis PLACES_S secondes de suite (`vues` : ce qu'elle permettait aux dernières). Sans cela, la remontée rapide du
+// départ (annulée au bout d'une seconde sur un téléphone lent) faisait aller les places 24 → 12 → 24 → 12.
 export const PLACES_S = 6;
-export interface Places { n: number; haut: number }
+export interface Places { n: number; vues: number[] }
 export function placesSeconde(p: Places, r: number, max: number, total: number): number {
   const vise = placesFoule(r, max, total, p.n);
-  p.haut = vise > p.n ? p.haut + 1 : 0;
-  if (p.haut === 0 || p.haut >= PLACES_S) { p.n = vise; p.haut = 0; }
+  if (vise <= p.n) { p.vues.length = 0; return p.n = vise; }
+  p.vues.push(vise);
+  if (p.vues.length > PLACES_S) p.vues.shift();
+  if (p.vues.length === PLACES_S) p.n = Math.min(...p.vues);
   return p.n;
 }
 

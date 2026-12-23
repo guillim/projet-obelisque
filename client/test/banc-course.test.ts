@@ -24,7 +24,7 @@ vi.mock('../src/jeu/plaquage', () => ({ busy: () => false }));
 vi.mock('../src/jeu/passage', () => ({ enPassage: () => false, monde: 'jour' }));
 vi.mock('../src/jeu/rendu', () => ({ imposerVue: () => {} }));
 vi.mock('../src/jeu/rapport', () => ({ brancherBanc: (b: typeof m.banc) => { m.banc = b; }, ouvrirRapport: (t: string) => { m.rapport = t; } }));
-vi.mock('../src/jeu/boucle', () => ({ begin: () => { m.parti = true; }, setGardeOn: (v: boolean) => { m.garde = v; }, get shadowsOn() { return m.ombre; } }));
+vi.mock('../src/jeu/boucle', () => ({ begin: () => { m.parti = true; }, calerPlaces: () => {}, setGardeOn: (v: boolean) => { m.garde = v; }, get shadowsOn() { return m.ombre; } }));
 
 // le seul texte posé par le banc est son titre, le seul clic écouté celui d'ARRÊTER
 const element = () => ({ style: {} as Record<string, string>, set textContent(t: string) { m.texte = t; }, append: () => {}, appendChild: () => {}, addEventListener: (_: string, f: () => void) => { m.arreter = f; } });
@@ -56,7 +56,7 @@ describe('déroulement du banc (T60)', () => {
     jouer(40);
     expect(m.banc!.enCours()).toBe(false);
     expect([m.garde, m.verrou, m.abri, m.nuit, m.walker.x, m.walker.y, m.cap]).toEqual([true, false, false, false, 1, 2, 0.25]);
-    expect(lignes().filter(l => l.includes('i/s en moyenne'))).toHaveLength(5);
+    expect(lignes().filter(l => l.includes('i/s en moyenne'))).toHaveLength(6);
     expect(m.rapport).not.toContain('maximale');
   });
 
@@ -90,7 +90,7 @@ describe('déroulement du banc (T60)', () => {
     expect(m.garde).toBe(false);
     jouer(3); m.hd = { ...m.hd, ciel: false }; jouer(40);
     const marques = lignes().filter(l => l.startsWith('finesse')).map(l => l.includes('arrivé pendant la vue'));
-    expect(marques).toEqual([true, false, false, false, false]);
+    expect(marques).toEqual([true, false, false, false, false, false]);
   });
 
   it('reprend la vue après un passage en arrière-plan', () => {
@@ -131,6 +131,6 @@ describe('déroulement du banc (T60)', () => {
     m.banc!.lancer(); jouer(50);
     expect(m.rapport).not.toMatch(/coupée|réduite/);
     m.rapport = ''; Object.assign(m, { ombre: false, foule: 12 }); m.banc!.lancer(); jouer(50);
-    expect(lignes().filter(l => l.startsWith('finesse') && l.includes(', ombre coupée, foule réduite'))).toHaveLength(5);
+    expect(lignes().filter(l => l.startsWith('finesse') && l.includes(', ombre coupée, foule réduite'))).toHaveLength(6);
   });
 });
