@@ -12,6 +12,8 @@ Ce clone léger garde tout l'historique des commits et ne télécharge les ancie
 
 ## Avant d'ouvrir une pull request
 
+La PR lance d'elle-même les vérifications rapides sur GitHub, et tout ce qui est fusionné dans `main` (PR ou push direct) est publié automatiquement s'il passe tsc, vitest, le build et le contrôle de la liste des fichiers (`node deploy/publication.mjs`, après le build). Le contrôle des documents (`docs.mjs`) s'affiche à part et ne retient pas la publication. La première PR depuis un fork peut attendre un clic du propriétaire avant que les vérifications démarrent.
+
 Chaque PR doit avoir passé les vérifications rapides (`npm run check -- --fast` : tsc, vitest, build, docs, moins d'une minute) sur le commit proposé, et le dire dans sa description.
 
 Les tests de rendu (tout ce qui ouvre un navigateur : `npm run check` seul, `--impact`, `--profond`, `regression`, `multi`) ne sont plus demandés depuis le 23 décembre : la batterie complète prend environ 2 heures. Si tu penses qu'ils sont vraiment nécessaires, écris dans la PR lesquels et pourquoi ; le propriétaire décide.
