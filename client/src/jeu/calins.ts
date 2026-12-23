@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { INTERP_MS, HUG_MS } from '@shared/proto';
 import { BODY_R } from '@shared/peds';
 import { lunging } from '@shared/actor';
-import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugPart, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
+import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugPart, hugPlace, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
 import { aloft, BAL_PED_CD, BAL_REACH_Z, endFlight, flying, holding, startFlight, takeBalloon, BALLOON_SPOTS } from '@shared/balloon';
@@ -51,7 +51,7 @@ export function onHug(from: number, to: number): void {
   const fk = keyOfHug(from), tk = keyOfHug(to);
   if (to === net.id) {
     lullFrom = pedOfHug(from) >= 0 ? 'un passant' : net.roster.get(from)?.name ?? 'un joueur'; releaseAll();
-    const pi = pedOfHug(from); if (pi >= 0 && pi < PED_AMB && net.online) { const q = peds[pi].st, g = hugGoal(q, walker.x, walker.y, true); sendNpc(pi, A_HUG, 0, 0, g.x, g.y, Math.atan2(walker.y - g.y, walker.x - g.x)); }   // les autres voient le câlin du promeneur, là où il s'arrête (T33b)
+    const pi = pedOfHug(from); if (pi >= 0 && pi < PED_AMB && net.online) { const q = peds[pi].st, g = hugPlace(hugGoal(q, walker.x, walker.y, true)); sendNpc(pi, A_HUG, 0, 0, g.x, g.y, Math.atan2(g.uy, g.ux)); }   // les autres voient le câlin du promeneur, là où il s'arrête (T33b)
   }
   if (tk >= 0) lullBody(peds[tk]);                                                 // shared/hug.ts
   if (tk >= 0 && fk !== NOBODY) npcReact(to, EV_HUGGED);   // émoji : seulement si celui qui câline a un corps ici (comme les coups)
@@ -156,6 +156,8 @@ export function stepHugs(): void {
     const t = hugT.get(id) ?? 0; hugT.set(id, t + DT);
     let g = hugGoals.get(id); if (!g) { const pa = hugPartnerPos(id, true) ?? p; g = hugGoal(st, pa.x, pa.y, hugLead.has(id)); hugGoals.set(id, g); }
     const v = hugStep(st, g, t, DT, allCarStates); pushFromProps(world.props, st, k === K_ME ? 0.42 : BODY_R); hugTurn(st, p.x, p.y, DT, t);
+    // partenaire d'un autre téléphone, vu en retard : jamais plus près que le plancher, la place visée cède (deux joueurs qui courent)
+    if (keyOfHug(q) === NOBODY) { const ex = st.x - p.x, ey = st.y - p.y, e = Math.hypot(ex, ey); if (e < HUG_FLOOR && e > 0.01) { st.x += ex / e * (HUG_FLOOR - e); st.y += ey / e * (HUG_FLOOR - e); } }
     if (k !== K_ME) { b.amp = v; b.phase += v * DT * 4.4; }
   }
   for (const [id, o] of hugOut) {

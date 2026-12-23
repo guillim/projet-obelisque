@@ -50,6 +50,9 @@ export function hugGoal(s: { x: number; y: number }, tx: number, ty: number, lea
   return { x: s.x + dx * k, y: s.y + dy * k, ux: dx / d, uy: dy / d, a: Math.max(0, Math.min(d, HUG_DIST) - HUG_NEAR) * part };
 }
 
+/** Place du corps dans l'étreinte (ce que les autres téléphones montrent d'un promeneur qui câline, là où il s'arrêtera). */
+export const hugPlace = (g: HugGoal): HugGoal => ({ ...g, x: g.x + g.ux * g.a - g.uy * HUG_SIDE / 2, y: g.y + g.uy * g.a + g.ux * HUG_SIDE / 2 });
+
 // Un pas de simulation : pendant les HUG_STEP_S premières secondes (age : secondes depuis le début du geste), marche vers sa place dans
 // l'étreinte (but avancé de `a` le long de l'axe et d'un demi HUG_SIDE vers la gauche, pesés par hugNear) ; ensuite il la suit, puis reste immobile.
 // Retourne la vitesse (m/s), pour l'allure du personnage (les pieds avancent au lieu de glisser).

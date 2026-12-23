@@ -1,6 +1,6 @@
 // Câlin face à face (T33b) : distance finale, cap, obstacles, bords ; le même code pour tout corps (shared/hug.ts).
 import { describe, expect, it } from 'vitest';
-import { HUG_PART, HUG_PART_S, hugPart, HUG_APART_S, HUG_APART_V, HUG_DIST, HUG_GESTURE_S, HUG_NEAR, HUG_NEAR_S0, HUG_NEAR_S1, HUG_SIDE, HUG_STEP_S, HUG_TURN_S, hugApart, hugGoal, hugNear, hugSkew, hugStep, hugTurn } from '@shared/hug';
+import { HUG_PART, HUG_PART_S, hugPart, hugPlace, HUG_APART_S, HUG_APART_V, HUG_DIST, HUG_GESTURE_S, HUG_NEAR, HUG_NEAR_S0, HUG_NEAR_S1, HUG_SIDE, HUG_STEP_S, HUG_TURN_S, hugApart, hugGoal, hugNear, hugSkew, hugStep, hugTurn } from '@shared/hug';
 import { makeCar } from '@shared/car';
 import { makeWalker, WALKER_R, type WalkerState } from '@shared/walker';
 import { STATICS, WORLD, type StaticShape } from '@shared/world';
@@ -74,6 +74,8 @@ describe('câlin face à face (T33b)', () => {
     for (let i = 1; i < GESTE; i++) expect(ecart[i]).toBeLessThanOrEqual(ecart[i - 1] + 1e-9);
     for (let i = fin + 1; i < GESTE; i++) expect(pas[i]).toBe(0);
     expect(a.vx).toBe(0); expect(a.vy).toBe(0);
+    // la place annoncée aux autres téléphones est celle où le corps s'arrête
+    const pa = hugPlace(ga); expect(Math.hypot(a.x - pa.x, a.y - pa.y)).toBeLessThan(1e-6);
   });
   it('étreinte : lois du temps (hugNear de 0 à 1 entre HUG_NEAR_S0 et HUG_NEAR_S1, sans retour ; hugApart part de zéro ; hugSkew borné)', () => {
     expect(hugNear(0)).toBe(0); expect(hugNear(HUG_NEAR_S0)).toBe(0); expect(hugNear((HUG_NEAR_S0 + HUG_NEAR_S1) / 2)).toBeCloseTo(0.5, 6); expect(hugNear(HUG_NEAR_S1)).toBe(1); expect(hugNear(HUG_GESTURE_S)).toBe(1);
