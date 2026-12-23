@@ -213,7 +213,6 @@ export function initEmoteWheel(atlas: HTMLCanvasElement, pick: (e: number) => vo
   const url = atlas.toDataURL('image/png');
   const btn = document.getElementById('emote')!, wheel = document.getElementById('emowheel')!;
   const cell = (el: HTMLElement, e: number) => { el.style.backgroundImage = `url(${url})`; el.style.backgroundSize = `${COLS * 100}% ${ROWS * 100}%`; el.style.backgroundPosition = `${(e % COLS) / (COLS - 1) * 100}% ${Math.floor(e / COLS) / (ROWS - 1) * 100}%`; };
-  cell(btn.querySelector('i')!, 2);
   const items = EMOTES.map((name, e) => {
     const b = document.createElement('button'); b.className = 'emo'; b.id = 'emo' + e; b.setAttribute('aria-label', name);
     const i = document.createElement('i'); cell(i, e); b.appendChild(i); wheel.appendChild(b);

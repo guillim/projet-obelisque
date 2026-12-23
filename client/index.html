@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f0c998">
 <style>
-:root{--stone:#f4e7cc;--ink:#2a2233;--gold:#e9b548;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
+:root{--verre:rgba(20,16,26,.56);--fil:rgba(255,255,255,.26);--stone:#f4e7cc;--ink:#2a2233;--gold:#e9b548;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 html,body{margin:0;height:100%;overflow:hidden;background:#f0c998;color:var(--ink);font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:#000}
@@ -21,23 +21,25 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
-.pill{position:absolute;background:rgba(42,34,51,.62);color:#fff;border-radius:14px;padding:6px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
-#lap{left:calc(8px + var(--sl));top:calc(90px + var(--st));font-size:13px;padding:4px 10px;white-space:nowrap}
+/* T93 : un seul verre sombre pour toute l'interface (--verre, bord --fil), sans backdrop-filter (flouter un canevas WebGL qui bouge coûte cher sur iPhone) */
+.pill{position:absolute;background:var(--verre);border:1px solid var(--fil);color:#fff;border-radius:14px;padding:5px 13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#lap{left:calc(8px + var(--sl));top:calc(90px + var(--st));font-size:13px;padding:3px 9px;white-space:nowrap}
+/* T93 : le chrono des tours ne se voit qu'en voiture */
+body.foot #lap{display:none}
 #lap b{font-size:13px;font-weight:700;letter-spacing:0}
 #lap small{font-size:13px;opacity:.8;font-weight:500;margin-left:6px}
-#lap.flash{background:var(--gold);color:var(--ink)}
+#lap.flash{background:var(--gold);color:var(--ink);text-shadow:none}
 #speed{bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);font-size:20px}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
-#coins{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:4px 10px}
-#coins.done{background:var(--gold);color:var(--ink)}
+#coins{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:3px 9px}
+#coins.done{color:var(--gold)}
 #tag{top:calc(80px + var(--st));right:calc(10px + var(--sr));font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
 #tag.on{display:block}
-#tag.me{background:var(--gold);color:var(--ink)}
+#tag.me{background:var(--gold);color:var(--ink);text-shadow:none}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,30,0) 58%,rgba(20,10,30,.30) 100%)}
 /* Émoticônes (T23) : bouton dans le coin haut gauche (T54 : plus de ⚙), roue de huit émoji au-dessus de tout le reste ; toucher hors de la roue la ferme */
-#emote{position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:12px;background:rgba(42,34,51,.45);z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center}
-#emote i,.emo i{display:block;width:40px;height:40px;background-repeat:no-repeat;pointer-events:none}
-#emote.on{background:rgba(233,181,72,.9)}
+#emote{position:fixed;top:calc(4px + var(--st));left:calc(6px + var(--sl));width:48px;height:48px;border:0;border-radius:50%;background:none;color:#fff;z-index:2;touch-action:none;padding:0;display:flex;align-items:center;justify-content:center;--d:42px;--c:rgba(233,181,72,.94)}
+.emo i{display:block;width:40px;height:40px;background-repeat:no-repeat;pointer-events:none}
 #emowheel{position:fixed;inset:0;z-index:4;display:none;background:rgba(20,12,30,.18);touch-action:none}
 #emowheel.open{display:block}
 .emo{position:absolute;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(42,34,51,.55);padding:0;display:flex;align-items:center;justify-content:center;touch-action:none}
@@ -50,44 +52,49 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background
   <div id="coins" class="pill">★ 0/14</div>
   <div id="tag" class="pill"></div>
 </div>
-<button id="emote" aria-label="Émoticônes"><i></i></button>
+<button id="emote" data-i="emote" aria-label="Émoticônes"></button>
 
 <style>
 #joyzone{position:fixed;left:0;top:0;bottom:0;width:46%}
-#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(42,34,51,.18);display:none;pointer-events:none}
-#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#joyhint{position:fixed;left:calc(34px + var(--sl));bottom:calc(40px + var(--sb));width:110px;height:110px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.8);font-size:26px;pointer-events:none}
-.pedal{position:fixed;z-index:2;border:0;border-radius:50%;color:#fff;font:700 13px/1 inherit;display:flex;align-items:center;justify-content:center;background:rgba(42,34,51,.5);border:2px solid rgba(255,255,255,.55);touch-action:none}
-.pedal.on{background:rgba(233,181,72,.9);color:var(--ink);transform:scale(.94)}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(20,16,26,.3);display:none;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#joyhint{position:fixed;left:calc(34px + var(--sl));bottom:calc(40px + var(--sb));width:110px;height:110px;border-radius:50%;border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.32);pointer-events:none}
+/* T93 : boutons discrets. Le bouton garde sa taille d'avant, c'est la zone de toucher (transparente) ; le disque de verre visible
+   (--d) est plus petit, centré. Icône au trait (jeu/icones.ts, posée par jeu/actions.ts) et petit libellé blancs. La couleur de
+   l'action (--c) ne paraît que sous le doigt (.appui, posé par jeu/actions.ts), pendant un état tenu (.on) ou une prise (.choke) ;
+   elle s'efface en 0,3 s au relâcher, rien ne se redessine en continu. Indisponible (.cd) : icône et libellé estompés. Libellé de 10,5 px là où le mot tient dans son disque, jamais sous 9 px ; libellé long (.long, .choke) : 9 px et icône de 20 px. */
+.pedal{position:fixed;z-index:2;border:0;padding:0;border-radius:50%;background:none;color:#fff;font-family:inherit;font-weight:700;font-size:10.5px;line-height:1.1;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:none;-webkit-tap-highlight-color:transparent;--d:60px;--c:rgba(233,181,72,.94)}
+.pedal::before,#emote::before{content:"";position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%;box-sizing:border-box;background:var(--verre);border:1px solid var(--fil);transition:background-color .3s}
+.pedal svg,#emote svg,#joyhint svg{position:relative;width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#joyhint svg{width:44px}
+.pedal b{position:relative;font-weight:inherit;max-width:calc(var(--d) - 6px);text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.55);pointer-events:none}
+.pedal.appui::before,.pedal.on::before,#emote.appui::before,#emote.on::before{background:var(--c);border-color:#fff;transform:scale(.92);transition:none}
+.pedal.cd svg,.pedal.cd b{opacity:.38}
+.pedal.cd::before{border-color:rgba(255,255,255,.12)}
 #lookzone{position:fixed;right:0;top:0;bottom:0;width:54%}
-#enter{right:calc(186px + var(--sr));bottom:calc(20px + var(--sb));width:84px;height:84px;font-size:14px;display:none;background:rgba(233,181,72,.92);color:var(--ink)}
-#exit{right:calc(20px + var(--sr));bottom:calc(196px + var(--sb));width:64px;height:64px;font-size:11px;display:none}
+#enter{right:calc(186px + var(--sr));bottom:calc(20px + var(--sb));width:84px;height:84px;display:none;--d:64px}
+#exit{right:calc(20px + var(--sr));bottom:calc(196px + var(--sb));width:64px;height:64px;font-size:9.5px;display:none;--d:54px}
 body.car #exit.ok{display:flex}
-#horn{right:calc(24px + var(--sr));bottom:calc(102px + var(--sb));width:52px;height:52px;font-size:20px;display:none}
+#horn{right:calc(24px + var(--sr));bottom:calc(102px + var(--sb));width:52px;height:52px;display:none;--d:46px}
 body.car #horn{display:flex}
 body.foot #speed{display:none}
 body.foot.near #enter{display:flex}
-#hug{right:calc(102px + var(--sr));bottom:calc(106px + var(--sb));width:72px;height:72px;font-size:12px;display:none;background:rgba(255,95,135,.92);border-color:#ffd1dc;flex-direction:column;gap:1px}
-#hug span{font-size:22px;line-height:1}
+#hug{right:calc(102px + var(--sr));bottom:calc(106px + var(--sb));width:72px;height:72px;display:none;--c:rgba(255,95,135,.94)}
 body.foot.canhug #hug{display:flex}
 /* T29 (T22 de main) : boutons de rue dans l'ordre du corps, en colonne à droite : T53 : POING (haut) et PIED (bas) collés au bord droit ; PLAQUER (bas) et CÂLIN (haut) dans la colonne suivante ; MONTER et BALLON dans la troisième */
-#punch{right:calc(14px + var(--sr));bottom:calc(108px + var(--sb));width:78px;height:78px;font-size:11px;display:none;background:rgba(214,96,52,.88);border-color:#ffd9c2;flex-direction:column;gap:2px}
-#punch span{font-size:24px;line-height:1}
-#punch.cd{opacity:.55}
+#punch{right:calc(14px + var(--sr));bottom:calc(108px + var(--sb));width:78px;height:78px;display:none;--d:62px;--c:rgba(222,98,50,.94)}
 body.foot #punch{display:flex}
-#take{right:calc(104px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;font-size:10px;display:none;background:rgba(88,82,196,.9);border-color:#d6d2ff;flex-direction:column;gap:2px}
-#take span{font-size:20px;line-height:1}
-#take.cd{opacity:.5}
-#take.choke{background:rgba(196,52,92,.94);border-color:#ffc9d6}   /* T28 : au sol, PLAQUER devient ÉTRANGLER */
+#take{right:calc(104px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;font-size:10px;display:none;--d:62px;--c:rgba(104,96,214,.94)}
+/* T28 : au sol, PLAQUER devient ÉTRANGLER ; la prise en cours garde sa couleur */
+#take.choke,.pedal.long{font-size:9px;letter-spacing:0}
+#take.choke svg,.pedal.long svg{width:20px;height:20px}
+#take.choke::before{background:rgba(196,52,92,.92);border-color:#fff}
 body.foot.cantake #take{display:flex}
 /* Coup de pied (T20) : sous le coup de poing, au bord droit ; hors de la zone du joystick (46 % gauche) */
-#kick{right:calc(16px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;font-size:11px;display:none;background:rgba(40,140,118,.9);border-color:#c8f2e6;flex-direction:column;gap:2px}
-#kick span{font-size:22px;line-height:1}
-#kick.cd{opacity:.55}
+#kick{right:calc(16px + var(--sr));bottom:calc(22px + var(--sb));width:74px;height:74px;display:none;--d:62px;--c:rgba(36,150,124,.94)}
 body.foot #kick{display:flex}
 /* Ballon cœur (T25) : affiché près d'un ballon, troisième colonne, au-dessus de MONTER ; en vol, plus de geste (on tient la ficelle) */
-#balloon{right:calc(194px + var(--sr));bottom:calc(112px + var(--sb));width:66px;height:66px;font-size:10px;display:none;background:rgba(214,36,72,.9);border-color:#ffd0da;flex-direction:column;gap:2px}
-#balloon span{font-size:22px;line-height:1}
+#balloon{right:calc(194px + var(--sr));bottom:calc(112px + var(--sb));width:66px;height:66px;display:none;--c:rgba(214,36,72,.94)}
 body.foot.canballoon #balloon{display:flex}
 body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,body.foot.fly #enter{display:none}
 #hitfx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 45%,rgba(255,236,214,.55) 100%);z-index:3;transition:opacity .25s ease-out}
@@ -109,16 +116,16 @@ body.passage .pedal,body.passage #emote{display:none!important}
 </style>
 <div id="lookzone"></div>
 <div id="joyzone"></div>
-<div id="joyhint">◀ ▶</div>
+<div id="joyhint"><svg viewBox="0 0 44 24"><path d="M13 6 7 12l6 6M31 6l6 6-6 6"/></svg></div>
 <div id="joy"><div id="knob"></div></div>
-<button class="pedal" id="enter" aria-label="Monter en voiture">MONTER</button>
-<button class="pedal" id="horn" aria-label="Klaxon">📣</button>
-<button class="pedal" id="exit" aria-label="Sortir de la voiture">SORTIR</button>
-<button class="pedal" id="hug" aria-label="Faire un câlin"><span>♥</span>CÂLIN</button>
-<button class="pedal" id="punch" aria-label="Coup de poing"><span>✊</span>POING</button>
-<button class="pedal" id="take" aria-label="Plaquer au sol"><span>⤵</span>PLAQUER</button>
-<button class="pedal" id="kick" aria-label="Coup de pied"><span>🦶</span>PIED</button>
-<button class="pedal" id="balloon" aria-label="Attraper le ballon"><span>🎈</span>BALLON</button>
+<button class="pedal" id="enter" data-i="monter" aria-label="Monter en voiture"><b>MONTER</b></button>
+<button class="pedal" id="horn" data-i="klaxon" aria-label="Klaxon"></button>
+<button class="pedal" id="exit" data-i="sortir" aria-label="Sortir de la voiture"><b>SORTIR</b></button>
+<button class="pedal" id="hug" data-i="calin" aria-label="Faire un câlin"><b>CÂLIN</b></button>
+<button class="pedal" id="punch" data-i="poing" aria-label="Coup de poing"><b>POING</b></button>
+<button class="pedal" id="take" data-i="plaquer" aria-label="Plaquer au sol"><b>PLAQUER</b></button>
+<button class="pedal" id="kick" data-i="pied" aria-label="Coup de pied"><b>PIED</b></button>
+<button class="pedal" id="balloon" data-i="ballon" aria-label="Attraper le ballon"><b>BALLON</b></button>
 <div id="emowheel"></div>
 <div id="hitfx"></div>
 <div id="lull"></div>

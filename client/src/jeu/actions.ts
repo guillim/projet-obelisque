@@ -4,16 +4,20 @@
 import { touchesTenues } from '../input';
 import { verrou } from './etat';
 import type { Pose } from '../people';
+import { icone } from './icones';
 
 export interface Bouton {
   id: string;
   // « pointerdown » part dès le contact (le doigt ne sélectionne rien : preventDefault) ; « click » au relâcher
   evt: 'pointerdown' | 'click';
   fait: () => void;
-  // Bouton créé par le registre (une nouvelle action ne touche pas index.html) : contenu, libellé accessible, règles CSS de sa
-  // place et de son affichage (ex. « #grimper{right:…;bottom:…;display:none} body.foot.cangrimper #grimper{display:flex} »).
-  // Sans « cree », le bouton doit déjà être dans index.html (les sept premières actions, mises en page à la main).
-  cree?: { html: string; aria: string; css: string };
+  // Bouton créé par le registre (une nouvelle action ne touche pas index.html) : petit libellé, libellé accessible, règles CSS de
+  // sa place, de sa zone de toucher et de son affichage (ex. « #grimper{right:…;bottom:…;width:74px;height:74px;display:none}
+  // body.foot.cangrimper #grimper{display:flex} »). T93 : le verre, l'icône et l'état appuyé viennent de la feuille commune ;
+  // « icone » est un nom de jeu/icones.ts ou un tracé SVG sur une grille de 24 (absent : l'anneau par défaut), « couleur » celle
+  // qui paraît sous le doigt (absente : l'or commun). Sans « cree », le bouton doit déjà être dans index.html (les sept
+  // premières actions, mises en page à la main, icône nommée par data-i).
+  cree?: { texte: string; icone?: string; couleur?: string; aria: string; css: string };
 }
 export interface Action {
   boutons?: Bouton[];
@@ -42,7 +46,8 @@ export function action(a: Action): void {
     let e = document.getElementById(b.id);
     if (b.cree) {
       if (e) throw new Error(`actions : le bouton #${b.id} existe déjà dans la page`);
-      e = document.createElement('button'); e.className = 'pedal'; e.id = b.id; e.setAttribute('aria-label', b.cree.aria); e.innerHTML = b.cree.html;
+      e = document.createElement('button'); e.className = 'pedal'; e.id = b.id; e.setAttribute('aria-label', b.cree.aria); e.innerHTML = `${icone(b.cree.icone)}<b>${b.cree.texte}</b>`;
+      if (b.cree.couleur) e.style.setProperty('--c', b.cree.couleur);
       const st = document.createElement('style'); st.textContent = b.cree.css; document.head.append(st);
       const joy = document.getElementById('joy'); if (joy) joy.before(e); else document.body.append(e);
     }
@@ -50,6 +55,16 @@ export function action(a: Action): void {
     e.addEventListener(b.evt, ev => { if (b.evt === 'pointerdown') ev.preventDefault(); if (!verrou) b.fait(); });
   }
 }
+// T93 : les boutons de la page reçoivent leur icône (data-i) ; la couleur d'un bouton ne paraît que sous le doigt : « appui » est
+// posé au contact et retiré au relâcher de ce doigt-là, où qu'il ait lieu (bouton caché entre-temps, doigt sorti du bouton)
+document.querySelectorAll<HTMLElement>('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', icone(e.dataset.i)));
+const appuis = new Map<number, Element>();
+const leve = (ev: PointerEvent) => { appuis.get(ev.pointerId)?.classList.remove('appui'); appuis.delete(ev.pointerId); };
+addEventListener('pointerdown', ev => {
+  const b = ev.target instanceof Element ? ev.target.closest('.pedal,#emote') : null;
+  if (b) { leve(ev); b.classList.add('appui'); appuis.set(ev.pointerId, b); }
+}, true);
+addEventListener('pointerup', leve, true); addEventListener('pointercancel', leve, true);
 export function pasActions(): void { for (const a of actions) a.pas?.(); }
 export function touchesActions(): void {
   for (let i = 0; i < actions.length; i++) {
