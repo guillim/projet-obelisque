@@ -234,7 +234,10 @@ function longue(graine: number, escalade: boolean) {
   return { gestes, hors, long, coinces, loin, trace: trace.toString(16), enLAir: G ? peds.filter((p, i) => enHauteur(G, i, p) || p.z + p.fly.alt > 0).length : 0 };
 }
 // réenregistrées avec T56c (durées de montée et courbes du saut en bas et du passage à deux mains)
-const TRACES = ['3ecf5690', 'dd68a14b', 'b6c27201'];
+// T123 : graines 1 et 2 réenregistrées pour deux nouveaux solides, les paquets de barrières Vauban rangées contre la clôture des
+// Tuileries (`VAUBAN_PILES`, shared/world.ts) : un promeneur en fuite les rencontre. Vérifié en les retirant : les anciennes
+// traces ('dd68a14b', 'b6c27201') reviennent ; les cinq mâts de projecteurs seuls ne changent aucune trace.
+const TRACES = ['3ecf5690', '1c8ea8a7', 'e521457f'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);
