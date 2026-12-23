@@ -137,6 +137,15 @@ export function visible(m: number, hs: boolean): number {
   for (let v = 0; v < 4; v++) m = brise(m, v, 2);
   return m | (0b111111 << 20);
 }
+/** La roue qu'une épave perd (B140), dans l'ordre de `APLAT_XY` (avant gauche, avant droite, arrière gauche, arrière droite) : celle
+ *  du coin le plus abîmé avant l'épave (tôle du coin, puis pneu déjà à plat) ; à égalité, tirée de `m`. Fonction pure : le même `m`
+ *  donne la même roue sur chaque téléphone. */
+export function rouePerdue(m: number): number {
+  const d = Math.imul(m ^ (m >>> 11), 0x9e3779b1) >>> 30;
+  let k = d, pire = -1;
+  for (let j = 0; j < 4; j++) { const q = (d + j) & 3, s = tole(m, q < 2 ? AV_G + q : AR_G + q - 2) * 2 + (aPlat(m, q) ? 1 : 0); if (s > pire) { pire = s; k = q; } }
+  return k;
+}
 
 // --- Où se trouve chaque élément (repère de la voiture ; z : hauteur), pour y jouer son effet ---
 export const APLAT_XY: readonly (readonly [number, number])[] = [[1.35, 0.8], [1.35, -0.8], [-1.4, 0.8], [-1.4, -0.8]];

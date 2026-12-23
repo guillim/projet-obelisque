@@ -117,7 +117,8 @@ export class Buf {
   // T47 — matière par sommet (rugosité, métal, « tourne avec la roue »), en octets ; émise seulement par build(true)
   m: number[] = []; cur: V3 = [158, 26, 255];
   // éléments qui peuvent casser (shared/dommages.ts), par sommet : [élément, m jusqu'au bord de la vitre] ; élément : 0 caisse,
-  // 1 rétroviseur, 2 pare-brise, 3 vitres latérales, 4 lunette. Le côté se lit sur le signe de z.
+  // 1 rétroviseur, 2 pare-brise, 3 vitres latérales, 4 lunette ; T126 : 5 roue avant et 6 roue arrière cuites dans les niveaux
+  // d'un seul tenant (`PIECE_ROUE`), qu'une épave peut perdre. Le côté se lit sur le signe de z.
   k: number[] = []; piece = 0; bord: ((p: V3) => number) | null = null;
   constructor(public alpha = false) {}
   mat(rough: number, metal: number, tourne = 1) { this.cur = [Math.round(rough * 255), Math.round(metal * 255), tourne * 255]; return this; }
@@ -501,12 +502,16 @@ export function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometr
 }
 
 // roues fixes cuites dans un modèle d'un seul tenant (intermédiaire, lointain), avec leur copie miroir côté gauche
+export const PIECE_ROUE = 5;
 export function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
   const P = wl.attributes.position, N = wl.attributes.normal, C = wl.attributes.color, srgb = (k: number) => new THREE.Color(C.getX(k), C.getY(k), C.getZ(k)).getHex();   // getHex convertit déjà du linéaire en sRGB
+  const piece = f.piece;
   for (const ax of [s.axF, s.axR]) for (let k = 0; k < P.count; k += 3) {
+    f.piece = ax === s.axF ? PIECE_ROUE : PIECE_ROUE + 1;
     for (const q of [0, 1, 2]) f.v([P.getX(k + q) + ax, P.getY(k + q) + s.wr, P.getZ(k + q) + s.wz], [N.getX(k + q), N.getY(k + q), N.getZ(k + q)], srgb(k + q));
     for (const q of [0, 2, 1]) f.v([P.getX(k + q) + ax, P.getY(k + q) + s.wr, -(P.getZ(k + q) + s.wz)], [N.getX(k + q), N.getY(k + q), -N.getZ(k + q)], srgb(k + q));
   }
+  f.piece = piece;
 }
 
 // ---------- Assemblage d'un modèle ----------
@@ -566,7 +571,7 @@ function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null)
 // (avant et arrière de l'axe) seule celle de l'arrière de la voiture est gardée, selon le côté de la roue (aTour.y).
 function parSommet<M extends THREE.MeshStandardMaterial>(m: M, tourne: boolean): M {
   m.onBeforeCompile = sh => {
-    sh.vertexShader = 'attribute vec3 rm;\nvarying vec2 vRM;\n' + (tourne ? 'attribute vec3 aTour;\n' : '') + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vRM = rm.xy;');
+    sh.vertexShader = 'attribute vec3 rm;\nvarying vec2 vRM;\n' + (tourne ? 'attribute vec3 aTour;\n' : '') + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vRM = rm.xy;' + (tourne ? `\n if ( abs( aTour.y ) > 1.5 ) { vColor.rgb = vColor.rgb * 0.3 + 0.012; vRM = vec2( 0.9, 0.0 ); }` : ''));
     if (tourne) sh.vertexShader = sh.vertexShader
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n float tA = aTour.x * rm.z, tC = cos( tA ), tS = sin( tA ); mat2 tM = mat2( tC, tS, - tS, tC ); objectNormal.xy = tM * objectNormal.xy;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xy = tM * transformed.xy;\n // pneu à plat (aTour.z : hauteur de jante qui reste, 0 pour un pneu gonflé) : la gomme s\'écrase sous la roue et déborde\n if ( aTour.z > 0.0 && transformed.y < - aTour.z ) { transformed.z += sign( transformed.z ) * ( - aTour.z - transformed.y ) * 0.55; transformed.y = - aTour.z; }\n if ( rm.z < 0.5 && position.x * aTour.y > 0.0 ) transformed = vec3( 0.0 );');
@@ -590,8 +595,9 @@ export interface Fleet {
   commit(dt: number): void;
   /** voiture heurtée (T67) : mouvement de toute la voiture et de sa caisse (`secousse`, null au repos) ; suie : 0 propre, 2 épave (calcinée et mate, feux éteints) */
   boum(i: number, s: Secousse | null, suie: number): void;
-  /** ce qui est cassé sur la voiture (shared/dommages.ts, `visible`) ; 0 : neuve */
-  degats(i: number, m: number): void;
+  /** ce qui est cassé sur la voiture (shared/dommages.ts, `visible`) ; 0 : neuve. roue (B140) : la roue qu'une épave a perdue, dans
+   *  l'ordre de `APLAT_XY` (shared/dommages.ts, `rouePerdue`), −1 si elle a ses quatre roues */
+  degats(i: number, m: number, roue?: number): void;
   /** niveau de détail affiché à la dernière image : 3 détaillé (T47), 2 proche, 1 intermédiaire, 0 lointain, −1 coque (T112, voiture garée très loin) */
   lod(i: number): number;
   /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
@@ -625,6 +631,17 @@ const MID_AI = 45;
 // ni aucun appel de dessin de plus, et une voiture intacte ne paie qu'un test par sommet. Au sommet : panneaux enfoncés, capot
 // plié, rétroviseurs et feux retirés. Au pixel : plis de la tôle (relief), éraflures jusqu'au métal, vitres étoilées ou brisées.
 const PLAT = 0.075;                                 // m : un pneu à plat s'affaisse d'autant
+// Épave (T126 ; B143, B140). Le quatrième nombre de `aBosse2` porte l'état de l'épave pour tous les maillages de la voiture :
+// 1 si elle est calcinée, plus 2 × (1 + la roue perdue, dans l'ordre des roues de la flotte : avant droite, avant gauche, arrière
+// droite, arrière gauche). Calcinée : plus aucun vitrage (toit et pare-brise compris, il n'en reste que des dents noircies), garnitures,
+// sellerie, feux et roues couverts de suie, et la tôle rougeoie près de ses deux foyers (moteur, habitacle ; pas de lumière ajoutée).
+// Roue perdue : aux niveaux d'un seul tenant ses sommets sont repliés ; au niveau proche elle est réduite à son moyeu, sur lequel le
+// coin de la caisse repose.
+export const MOYEU = 0.56;                          // rayon du moyeu, en part du rayon de la roue
+export const etatEpave = (suie: number, roue: number) => (suie > 1 ? 1 : 0) + 2 * (roue + 1);
+const SUIE = '0.08', LUEUR = 0.3;
+const FEU = { value: 0 };                           // s : horloge du rougeoiement, commune à tous les matériaux
+const EPAVE_GLSL = 'mod( aBosse2.w, 2.0 ) > 0.5';
 const CRAN = [0, 0.42, 0.74, 1];                    // enfoncement d'un panneau selon son cran
 const BOSSE_SOMMET = `
  // aBosse : avant gauche, avant droit, flanc gauche, flanc droit ; aBosse2 : arrière gauche, arrière droit, rétroviseurs partis (1 gauche + 2 droit)
@@ -644,15 +661,29 @@ const BOSSE_SOMMET = `
  }`;
 const VITRE_SOMMET = '( aPiece.x < 1.5 ? 0.0 : aPiece.x < 2.5 ? aVitre.x : aPiece.x < 3.5 ? ( position.z < 0.0 ? aVitre.y : aVitre.z ) : aVitre.w )';
 type Partie = 'tole' | 'vitre' | 'feu' | 'garniture' | 'loin';
-function cabosse<M extends THREE.Material>(m: M, partie: Partie): M {
+function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey(), pixel = partie === 'tole' || partie === 'vitre' || partie === 'loin';
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
     sh.vertexShader = `attribute vec2 aPiece; attribute vec4 aBosse; attribute vec4 aBosse2; attribute vec4 aVitre;\n${pixel ? 'varying vec4 vBosse;\n' : ''}${partie === 'vitre' ? 'varying vec3 vBris;\n' : ''}` + sh.vertexShader
       .replace('#include <begin_vertex>', `#include <begin_vertex>${BOSSE_SOMMET}
  ${pixel ? 'vBosse = vec4( position, bosseF );' : ''}
- ${partie === 'vitre' ? `vBris = vec3( aPiece, ${VITRE_SOMMET} );` : ''}
+ ${partie === 'vitre' ? `vBris = vec3( aPiece, ${EPAVE_GLSL} ? 3.0 : ${VITRE_SOMMET} );` : ''}
  ${partie === 'loin' ? `if ( aPiece.x > 1.5 ) { float bv = ${VITRE_SOMMET}; if ( bv > 1.5 ) vColor.rgb *= 0.2; else if ( bv > 0.5 ) vColor.rgb = mix( vColor.rgb, vec3( 0.5 ), 0.5 ); }` : ''}
- ${partie === 'feu' ? 'if ( bosseF > 0.7 && abs( position.x ) > 1.4 ) transformed = vec3( 0.0, 0.5, 0.0 );' : ''}`);
+ ${partie === 'feu' ? `if ( bosseF > 0.7 && abs( position.x ) > 1.4 ) transformed = vec3( 0.0, 0.5, 0.0 );
+ if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.06;` : ''}
+ ${partie === 'garniture' ? `if ( ${EPAVE_GLSL} ) { vColor.rgb = vColor.rgb * ${SUIE} + 0.006;${sh.vertexShader.includes('vRM') ? ' vRM = vec2( 0.95, 0.0 );' : ''} }` : ''}
+ ${partie === 'loin' ? `if ( aPiece.x > ${PIECE_ROUE - 0.5} ) {
+  // roue cuite : repliée si l'épave l'a perdue ; jante couverte de suie
+  if ( abs( ( aPiece.x - ${PIECE_ROUE}.0 ) * 2.0 + step( position.z, 0.0 ) + 1.0 - floor( aBosse2.w * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );
+  if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.3;
+ }` : ''}`);
+    if (lueur > 0) { sh.uniforms.uFeu = FEU; sh.fragmentShader = 'uniform float uFeu;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ if ( vColor.r < 0.0 ) {
+  // épave : la tôle rougeoie autour du moteur et de l'habitacle, où brûlent ses foyers (explosion.ts, FOYERS)
+  vec3 fm = vBosse.xyz - vec3( 1.32, 0.9, 0.0 ); vec2 fc = vBosse.xy - vec2( 0.1, 1.22 );
+  float fv = 0.78 + 0.22 * sin( uFeu * 11.0 + vBosse.x * 4.0 ) * sin( uFeu * 7.3 + vBosse.z * 5.0 );
+  totalEmissiveRadiance += vec3( 1.0, 0.3, 0.05 ) * ( ( exp( - dot( fm, fm ) * 5.5 ) + 0.75 * exp( - fc.x * fc.x * 1.6 - fc.y * fc.y * 26.0 ) ) * fv * ${lueur.toFixed(2)} );
+ }`); }
     if (partie === 'tole' || partie === 'loin') sh.fragmentShader = `varying vec4 vBosse;
 // relief de la tôle froissée (m) : arêtes vives en éventail et petits plis serrés
 // et l'arête la plus proche (0 à 1), où la peinture a sauté
@@ -682,14 +713,16 @@ float brin( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
  float fele = 0.0;
  if ( vBris.z > 0.5 ) {
+  // épave (3) : le toit vitré est tombé tout entier, les autres vitrages, pare-brise compris, ne gardent que des dents noircies
+  if ( vBris.z > 2.5 && vBris.x < 1.5 ) discard;
   bool pb = vBris.x < 2.5; float cote = vBosse.z < 0.0 ? 1.0 : 2.0;
   vec2 q = pb ? vec2( vBosse.z + 0.22, ( vBosse.x - 0.72 ) * 1.3 ) : vBris.x < 3.5 ? vec2( vBosse.x + 0.15, vBosse.y - 1.12 ) : vec2( vBosse.z, vBosse.y - 1.15 );
   float r = length( q ), an = atan( q.y, q.x );
-  if ( vBris.z > 1.5 && ! pb ) {
+  if ( vBris.z > 2.5 || ( vBris.z > 1.5 && ! pb ) ) {
    // verre trempé : tout est tombé, sauf quelques dents dans le joint
    float s = ( vBosse.x * 1.1 + vBosse.y * 0.35 + vBosse.z * 0.9 ) * 10.0 + 0.6 * sin( vBosse.x * 7.0 ), d = 1.0 - abs( fract( s ) - 0.5 ) * 2.0;
    if ( vBris.y > 0.012 + 0.11 * d * brin( floor( s ) + cote * 17.0 ) ) discard;
-   fele = 0.55;
+   fele = vBris.z > 2.5 ? 1.0 : 0.55;
   } else {
    // étoile : rayons et anneaux brisés autour du point touché ; le pare-brise, feuilleté, tient encore, troué quand il est broyé
    float broye = pb && vBris.z > 1.5 ? 1.0 : 0.0, n = 17.0 + 12.0 * broye;
@@ -701,10 +734,10 @@ float brin( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
    fele = max( fele, ( 0.16 + 0.12 * broye ) * ( 1.0 - smoothstep( 0.3, 1.0, r ) ) ); if ( broye < 0.5 ) fele = max( fele, 0.9 * smoothstep( 0.06, 0.02, r ) );
    if ( broye > 0.5 ) fele = max( fele, 0.9 * smoothstep( trou + 0.03, trou, r ) );
   }
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.78, 0.84, 0.84 ), fele ); diffuseColor.a = max( diffuseColor.a, fele ); roughnessFactor = mix( roughnessFactor, 0.55, fele );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vBris.z > 2.5 ? vec3( 0.03 ) : vec3( 0.78, 0.84, 0.84 ), fele ); diffuseColor.a = max( diffuseColor.a, fele ); roughnessFactor = mix( roughnessFactor, 0.55, fele );
  }`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= 1.0 - 0.95 * fele;'); };
-  m.customProgramCacheKey = () => 'cabosse-' + partie + '|' + cle; return m;
+  m.customProgramCacheKey = () => 'cabosse-' + partie + (lueur > 0 ? '-lueur' : '') + '|' + cle; return m;
 }
 
 export function buildFleet(scene: THREE.Scene, models: number[], colors: number[], stillFrom = models.length, aiFrom = stillFrom): Fleet {
@@ -712,7 +745,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // T38 — reflets du ciel. La couche de base de la peinture est celle d'avant T38 (teinte aussi saturée), identique aux trois
   // niveaux de détail : pas de saut de teinte à la bascule. Le vernis s'ajoute par-dessus (voir `vernis`).
   const env = scene.environment;
-  const paintMat = cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: PAINT_METAL, roughness: PAINT_ROUGH }), null), 'tole');
+  const paintMat = cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: PAINT_METAL, roughness: PAINT_ROUGH }), null), 'tole', LUEUR);
   paintMat.name = 't38-peinture';
   // ombre portée pleine : la caisse est une coque ouverte sous le pavillon, ses faces arrière seules laissaient un trou dans l'ombre
   paintMat.shadowSide = THREE.DoubleSide;
@@ -733,7 +766,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
   const lampMat = cabosse(maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), `step(color.g * ${STOP_RAPPORT.toFixed(1)} + 0.02, color.r)`), 'feu');
-  const farMat = cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), VERNIS_LOIN), 'loin');
+  const farMat = cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), VERNIS_LOIN), 'loin', LUEUR);
   const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im);
     // dégâts par instance ; le tampon n'est renvoyé au processeur graphique que lorsqu'une valeur change
     if (g.attributes.aPiece && m !== wheelMat && m !== wheelHDMat) { const b = new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(1, c) * 12), 12).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer;
@@ -771,7 +804,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -0.98, ty: 1.0, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
 
-  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, monte: false }));
+  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, monte: false, roue: -1 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), eb = new THREE.Euler(0, 0, 0, 'ZYX'), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
@@ -807,7 +840,8 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       if (i >= stillFrom) c.gc = gc;
       const gFR = gc[0], gFL = gc[1], gRR = gc[2], gRL = gc[3];
       // pneus à plat : la caisse penche vers eux
-      const sFR = c.plat[0] ? PLAT : 0, sFL = c.plat[1] ? PLAT : 0, sRR = c.plat[2] ? PLAT : 0, sRL = c.plat[3] ? PLAT : 0;
+      // roue perdue (B140) : ce coin descend jusqu'à reposer sur le moyeu
+      const bas = (w: number) => (c.roue === w ? sp.wr * (1 - MOYEU) : c.plat[w] ? PLAT : 0), sFR = bas(0), sFL = bas(1), sRR = bas(2), sRL = bas(3);
       const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR) - ((sFR + sFL) - (sRR + sRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR) - (sFL + sRL) + (sFR + sRR)) / 4 / w;
       p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one); solM.copy(base);   // solM : au sol, pour les ombres
       const boucle = c.oz !== 0 || c.op !== 0;   // dans le looping : hauteur, cabré, lacet dans le plan de la piste
@@ -830,11 +864,12 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
         const deux = sp.wz === 0;   // moto : deux roues dans l'axe, penchées avec elle
         for (let w = 0; w < 4; w += deux ? 2 : 1) {
           const fr = w < 2, right = w % 2 === 0, sgn = right ? 1 : -1;
-          const pl = c.plat[w], tordue = fr && (right ? c.fauss < 0 : c.fauss > 0);   // roue de la direction faussée : ouverte et penchée
-          p.set(fr ? sp.axF : sp.axR, sp.wr - (pl ? PLAT : 0), sgn * sp.wz);
-          q.setFromEuler(e.set(tordue ? 0.13 : pl ? -0.05 : 0, (fr ? c.steer : 0) + (right ? 0 : Math.PI) + (tordue ? sgn * -0.2 : 0), 0, 'YXZ')); tmp.compose(p, q, one);
-          const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;   // rotation de la roue dans le shader (étrier fixe)
-          (hd ? mm.tour : mm.tourN).setXYZ(kw, right ? c.spin : -c.spin, sgn, c.plat[w] ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
+          const partie = c.roue === w, pl = c.plat[w] && !partie, tordue = fr && (right ? c.fauss < 0 : c.fauss > 0);   // roue de la direction faussée : ouverte et penchée
+          p.set(fr ? sp.axF : sp.axR, partie ? sp.wr * MOYEU : sp.wr - (pl ? PLAT : 0), sgn * sp.wz);
+          q.setFromEuler(e.set(tordue ? 0.13 : pl ? -0.05 : 0, (fr ? c.steer : 0) + (right ? 0 : Math.PI) + (tordue ? sgn * -0.2 : 0), 0, 'YXZ')); tmp.compose(p, q, partie ? sz.set(MOYEU, MOYEU, 0.4) : one);   // roue partie : il reste le moyeu, posé au sol
+          // rotation de la roue dans le shader (étrier fixe) ; |aTour.y| = 2 : roue calcinée
+          const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;
+          (hd ? mm.tour : mm.tourN).setXYZ(kw, partie ? 0 : right ? c.spin : -c.spin, c.suie > 1 ? sgn * 2 : sgn, pl ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
         }
       } else { const im = mm[maillageLoin(c.hid, !!mm.coque, c.lod)] as THREE.InstancedMesh, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
       if (sp.wz === 0 && c.monte) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
@@ -858,15 +893,17 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; },
     set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; },
     tour(i, z, p, l) { const c = st[i]; c.oz = z; c.op = p; c.ol = l; }, monte(i, oui) { st[i].monte = oui; },
-    boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; },
-    degats(i, m) {
-      const c = st[i]; if (c.m === m) return; c.m = m; const a = c.casse;
+    boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; c.casse[7] = etatEpave(suie, c.roue); },
+    degats(i, m, roue = -1) {
+      // les roues d'ici : droite puis gauche
+      const c = st[i], w = roue < 0 || models[i] > 1 ? -1 : roue ^ 1; if (c.m === m && c.roue === w) return; c.m = m; c.roue = w; const a = c.casse; a[7] = etatEpave(c.suie, w);
       for (let p = 0; p < 6; p++) a[p] = CRAN[tole(m, p)];
       a[6] = (retro(m, 0) ? 1 : 0) + (retro(m, 1) ? 2 : 0); for (let v = 0; v < 4; v++) a[8 + v] = vitre(m, v);
       for (let k = 0; k < 4; k++) c.plat[k] = aPlat(m, k ^ 1);   // les roues d'ici : droite puis gauche
       c.fauss = faussee(m);
     },
     commit(dt) {
+      if (dt > 0) FEU.value = (FEU.value + dt) % 600;
       for (let i = 0; i < n; i++) {
         const c = st[i], sp = M[models[i]].spec;
         if (dt > 0) {

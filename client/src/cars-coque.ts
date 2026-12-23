@@ -13,7 +13,7 @@
 // 62 à 128 entre le niveau lointain et la coque (86 à 205 avec la première coque), 72 à 181 pour un pas de caméra de 0,2 m sans
 // bascule. Il reste donc un liseré qui change au contour de la voiture ; détail et limites : docs/domaines/voitures.md.
 import * as THREE from 'three';
-import { Buf, beltAt, roofAt, curve, gradN, lerp, clamp01, PAINT, GLASS_FAR, BLACK, TYRE } from './cars';
+import { Buf, beltAt, roofAt, curve, gradN, lerp, clamp01, PAINT, GLASS_FAR, BLACK, TYRE, PIECE_ROUE } from './cars';
 import type { Body, V3 } from './cars';
 
 /** Distance (m) au-delà de laquelle une voiture garée passe du niveau lointain à la coque, et marge d'hystérésis. */
@@ -77,6 +77,8 @@ export function coque(B: Body, model: number): THREE.BufferGeometry {
   const hex = (ax: number, r: number, z: number) => (k: number): V3 => [ax + r * Math.cos(k * Math.PI / 3), s.wr + r * Math.sin(k * Math.PI / 3), z], dehors: V3 = [0, 0, 1];
   for (const ax of [s.axF, s.axR]) {
     const zr = Math.max(s.wz + s.tw / 2, B.lat(ax, s.wr, false) + 0.012);
+    // roue qu'une épave peut perdre (T126)
+    b.piece = ax === s.axF ? PIECE_ROUE : PIECE_ROUE + 1;
     for (const [h, col] of [[hex(ax, s.wr, zr), TYRE], [hex(ax, s.wr * JANTE_R[model] * 1.05, zr + 0.004), JANTE[model]]] as const)
       for (const k of [0, 3]) b.quad(h(k), h(k + 1), h(k + 2), h(k + 3), dehors, dehors, dehors, dehors, col, true);
     const d = ax > 0 ? 1 : -1, x = ax + d * s.wr * 0.7, y = R[1].P[0][1] + 0.02, n: V3 = [d, 0, 0];

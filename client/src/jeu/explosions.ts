@@ -4,7 +4,7 @@
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
 import { aloft } from '@shared/balloon';
-import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, ROULE, union, visible, VOITURE } from '@shared/dommages';
+import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, ROULE, rouePerdue, union, visible, VOITURE } from '@shared/dommages';
 import { BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, BOOM_CD, boomDoublon, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 import { CAR_OFF, ecartV, rayonV, type CarConfig, type CarState, DEFAULT_CAR, makeCar } from '@shared/car';
 import { CAR_SLOTS, MOTO_SLOT } from '@shared/proto';
@@ -18,6 +18,7 @@ import { driving, mode, poserACote } from './voiture';
 import { simulated } from './reseau';
 import { nowMs, setShake, shake } from './etat';
 import { carOf } from '../tuning';
+import { CAR_MODELS } from '../cars';
 
 interface Touchee { t0: number; v: number; lx: number; ly: number; genre: number; alea: number; pose: Secousse; de: Secousse | null; fum: number }   // de : pose quittée, si elle bougeait encore ; fum : prochaine bouffée du moteur (ms)
 const FUME_DE = 0.3, FUME_A = 1.3, FUME_PAS = 85;                // s, s, ms : après un choc moyen, le moteur fume de 0,3 à 1,3 s, une bouffée toutes les 85 ms
@@ -178,9 +179,11 @@ export function reglages(i: number): CarConfig {
 }
 /** Écart de volant que la voiture i impose à son conducteur (pneu à plat, direction faussée), plein à partir de 6 m/s ; à lire après `reglages(i)`. */
 export const derive = (i: number, vf: number) => (degats.get(i) && brideDe === i ? tire * Math.max(-1, Math.min(1, vf / 6)) : 0);
+// B140 : la roue que chaque épave a perdue (ordre de APLAT_XY), choisie quand elle devient une épave et gardée jusqu'à son remplacement
+const parties = new Map<number, number>();
 function neuve(i: number): void {
   if (estHS(degats, i)) { const p = pos(i); if (p) for (let n = 0; n < 6; n++) boomFx.smoke(p.x, p.y, nowMs); }
-  degats.delete(i); boomFx.oublie(i); touchees.delete(i); vrilles.delete(i); eclatees.delete(i); montre.delete(i); obstFin.delete(i); fleet.boum(i, null, 0); fleet.degats(i, 0);
+  degats.delete(i); boomFx.oublie(i); touchees.delete(i); vrilles.delete(i); eclatees.delete(i); montre.delete(i); obstFin.delete(i); parties.delete(i); fleet.boum(i, null, 0); fleet.degats(i, 0);
   if (brideDe === i) brideDe = -1;
 }
 net.onDegats = (l, tout) => {
@@ -278,7 +281,12 @@ export function renderExplosions(): void {
   boomFx.sobre(crowdShown <= 12);
   for (const [i, e] of degats) {
     const hs = e.n >= IMPACTS_HS, p = pos(i); if (!p) continue;
-    fleet.degats(i, visible(e.m, hs)); if (!hs) roules(i, e.m, p);
+    if (hs && fleetModels[i] < 2 && !parties.has(i)) {
+      // la roue part avec l'explosion (une épave déjà vieille, vue en arrivant, l'a simplement perdue), vers le dehors et emportée par l'élan
+      const k = rouePerdue(e.m), [lx, ly] = APLAT_XY[k], c = Math.cos(p.h), s = Math.sin(p.h), g = Math.sign(ly), v = elan(i, el); parties.set(i, k);
+      if (nowMs / 1000 < e.fin - HS_S + 0.5) debris.roue(p.x + lx * c - ly * s * 1.2, p.y + lx * s + ly * c * 1.2, -s * g, c * g, v.x, v.y, CAR_MODELS[fleetModels[i]].wr, nowMs);
+    }
+    fleet.degats(i, visible(e.m, hs), hs ? parties.get(i) ?? -1 : -1); if (!hs) roules(i, e.m, p);
     if (e.n < IMPACTS_HS - 1) continue;
     if (hs && !touchees.has(i)) fleet.boum(i, null, 2);
     boomFx.epave(i, p.x, p.y, p.h, fleetModels[i], hs, Math.hypot(p.x - me.x, p.y - me.y), nowMs, e.n > BRAISE);
