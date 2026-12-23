@@ -52,11 +52,11 @@ const VUES = { depart: [24.5, -45, 2.3], 'oeil-ile': [-6, -34, 1.2], oblique: [2
 const cabinesV = await p.evaluate(() => { const g = window.__game, c = g.cabines[g.secrete], q = g.devantPorte(c, 7); return [q.x, q.y, c.h + Math.PI]; });
 VUES.cabines = cabinesV;
 const TEMPS = ['depart', 'oeil-ile', 'oblique', 'cabines'];
-// Temps d'image : médiane de 15 rendus de la même vue (lecture d'un pixel pour attendre la fin du rendu)
+// Temps d'image : médiane de 11 rendus de la même vue (lecture d'un pixel pour attendre la fin du rendu)
 const temps = (p, v) => p.evaluate(v => { const g = window.__game; window.__vue(v, 1); const gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
   const draw = v[3] ? () => g.shot(...v[3]) : () => g.render(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  const ms = []; for (let i = 0; i < 15; i++) { const t0 = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - t0); }
-  ms.sort((a, b) => a - b); return ms[7]; }, v);
+  const ms = []; for (let i = 0; i < 11; i++) { const t0 = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - t0); }
+  ms.sort((a, b) => a - b); return ms[5]; }, v);
 // Vue fixe pour comparer le jour avant et après la nuit : façades nord et ciel, moitié haute de l'image (pas de passants)
 const FIXE = [0, 12, -20, 0, 16, -170, 45];
 const fixe = () => p.evaluate(F => { const g = window.__game; g.shot(...F); const c = document.querySelector('canvas'); return Array.from(window.__lire(0, Math.floor(c.height * 0.55), c.width, Math.floor(c.height * 0.45))); }, FIXE);
@@ -141,13 +141,14 @@ const gel = await passer(L.p);
 await L.p.evaluate(f => window.__game.renderer.setPixelRatio(f), finesse);
 check('pas de gel au premier passage : plus long pas de simulation < plus long pas ordinaire + 12 ms', gel.pretAvant === true && gel.pasMax < pas0 + 12, `ordinaire ${pas0} ms, premier passage ${gel.pasMax} ms`);
 const ms = { jour: Object.fromEntries(TEMPS.map(n => [n, []])), nuit: Object.fromEntries(TEMPS.map(n => [n, []])) };
-for (let tour = 0; tour < 2; tour++) for (const m of ['jour', 'nuit']) {
-  await L.p.evaluate(n => window.__game.basculerNuit(n), m === 'nuit');
-  for (const n of TEMPS) ms[m][n].push(+(await temps(L.p, VUES[n])).toFixed(1));
+// jour et nuit d'une même vue mesurés coup sur coup : une dérive de charge de la machine les touche pareil (T86)
+for (let tour = 0; tour < 3; tour++) for (const n of TEMPS) for (const m of ['jour', 'nuit']) {
+  await L.p.evaluate(x => window.__game.basculerNuit(x), m === 'nuit');
+  ms[m][n].push(+(await temps(L.p, VUES[n])).toFixed(1));
 }
 await L.b.close();
 const somme = m => TEMPS.reduce((a, n) => a + Math.min(...ms[m][n]), 0), rapport = somme('nuit') / somme('jour');
-console.log('temps d\'image (ms, meilleur de 2 médianes de 15) :', JSON.stringify(ms));
+console.log('temps d\'image (ms, meilleur de 3 médianes de 11) :', JSON.stringify(ms));
 check('temps d\'image de nuit dans le budget du jour (+5 % au plus sur les vues témoins)', rapport <= 1.05, `nuit / jour = ${rapport.toFixed(3)}`);
 
 // --- Retour de jour, à l'identique ---

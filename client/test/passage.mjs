@@ -48,7 +48,9 @@ await p.evaluate(() => window.__game.enter()); await p.keyboard.down('KeyW');
 const vu = {}; let maxT = 0, apres = null;
 for (let i = 0; i < 60 * 14 && !apres; i++) {
   await tick(3); s = await etat();
-  if (s.e && !vu[s.e]) { vu[s.e] = s; if (['ouvre', 'entre', 'noir', 'titre', 'revele', 'sort'].includes(s.e)) { await tick(s.e === 'titre' ? 50 : 18); await snap(s.e); } }
+  if (s.e && !vu[s.e]) { vu[s.e] = s;
+    // le titre apparaît par des fondus CSS en temps réel (2,2 s) : attendus avant sa capture
+    if (['ouvre', 'entre', 'noir', 'titre', 'revele', 'sort'].includes(s.e)) { await tick(s.e === 'titre' ? 50 : 18); if (s.e === 'titre') await p.waitForTimeout(2400); await snap(s.e); } }
   if (s.e) maxT = s.t; else apres = s;
 }
 await p.keyboard.up('KeyW');
