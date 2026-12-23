@@ -1,7 +1,7 @@
 // Émoticônes (T23) : bulles au-dessus des têtes, réactions des promeneurs, relais réseau.
 import { free } from '@shared/actor';
 import { buildEmotes, initEmoteWheel } from '../emotes';
-import { emoteAllowed, emoteId, npcEmote, EMOTE_NEAR, EV_HUGGED, EV_SAW } from '@shared/emote';
+import { emoteAllowed, emoteId, npcEmote, EMOTE_MS, EMOTE_NEAR, EV_HUGGED, EV_SAW } from '@shared/emote';
 import { net, sendEmote } from '../net';
 import { camera, cars, meBody, PED_N, peds, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, walker } from './monde';
 import { driving, mode } from './voiture';
@@ -12,6 +12,15 @@ import { remotes } from './reseau';
 // --- Émoticônes (T23) : un émoji au-dessus de la tête pendant 3 s, jamais de texte. Mêmes règles pour tous : joueurs et
 // promeneurs les affichent pareil ; personnes désignées comme pour le câlin (joueur net.id, PEDK(i)). Le serveur vérifie et relaie.
 export const emo = buildEmotes(scene), myEmo = { last: -1e9 }, npcEmo = new Map<number, number>(), emoRng = { r: 4242 };
+// Geste du corps qui accompagne l'émoticône (T119, B28) : qui montre quoi et depuis quand, pour le joueur, les autres joueurs et les
+// promeneurs pareil ; lu par poseEmote à chaque image, le geste lui-même est une couche de pose (personnages/emote.ts).
+const gesteDe = new Map<number, { e: number; t: number }>();
+function montre(key: number, e: number): void { emo.show(key, e, nowMs); const g = gesteDe.get(key); if (g) { g.e = e; g.t = nowMs; } else gesteDe.set(key, { e, t: nowMs }); }
+/** Ajoute à la pose demandée pour `key` (net.id, PEDK(i), id d'un autre joueur) le geste de son émoticône en cours. */
+export function poseEmote<T extends { emo?: number; emoT?: number }>(key: number, p: T): T {
+  const g = gesteDe.get(key); if (g && nowMs - g.t < EMOTE_MS) { p.emo = g.e; p.emoT = (nowMs - g.t) / 1000; }
+  return p;
+}
 const emoRnd = () => { emoRng.r = (emoRng.r * 1664525 + 1013904223) >>> 0; return emoRng.r / 4294967296; };
 const emoLater: { at: number; key: number; e: number }[] = [];
 // Pointe de la bulle : posée sur le haut de la tête de son propriétaire (taille de son profil), plus bas quand la personne est au sol
@@ -37,17 +46,17 @@ function npcHear(x: number, y: number, e: number): void {
 // Mon émoji : limite d'un par seconde (comme le serveur), affiché tout de suite chez moi
 export function emote(e: number): boolean {
   if (emoteId(e) < 0 || !started || !emoteAllowed(myEmo, nowMs)) return false;
-  emo.show(net.id, e, nowMs); if (net.online) sendEmote(e);
+  montre(net.id, e); if (net.online) sendEmote(e);
   const p = mode === 'car' ? cars[driving].s : walker; npcHear(p.x, p.y, e);
   return true;
 }
 net.onEmote = (from, e) => {
   if (emoteId(e) < 0 || from === net.id) return;
-  emo.show(from, e, nowMs);
+  montre(from, e);
   const r = remotes.find(q => q.id === from); if (r) npcHear(r.x, r.y, e);
 };
 export function renderEmotes(): void {
-  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { emo.show(emoLater[j].key, emoLater[j].e, nowMs); emoLater.splice(j, 1); }
+  for (let j = emoLater.length - 1; j >= 0; j--) if (nowMs >= emoLater[j].at) { montre(emoLater[j].key, emoLater[j].e); emoLater.splice(j, 1); }
   emo.update(nowMs, emotePos, camera);
 }
 export const emoWheel = initEmoteWheel(emo.atlas, e => { emote(e); }, () => started);

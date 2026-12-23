@@ -85,6 +85,9 @@ CLIPS = [
     ('foule_tape', 1, 'Idle_Loop', 8, True, 'jambes:0.35 foule:tape'),
     ('foule_bras', 1, 'Idle_Loop', 6, True, 'jambes:0.35 foule:bras'),
     ('chanteur', 1, 'Idle_Loop', 5, True, 'jambes:0.35 foule:chant'),
+    # Geste du corps avec l'émoticône « danse » (T119, B14 et B28) : la boucle de danse du pack, telle quelle (une seconde), jouée sur place
+    # par personnages/emote.ts. Le salut de « bonjour » est calculé là-bas : le pack n'a pas de clip de salut de la main.
+    ('danse', 1, 'Dance_Loop', 15, True, ''),
 ]
 BAR = 2.0   # s : une mesure de 4 temps à 120 battements par minute (client/src/audio.ts et shared/concert.ts : BPM)
 if '--all' in sys.argv:   # aperçu de clips candidats, non embarqués
