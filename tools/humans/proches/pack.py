@@ -123,6 +123,25 @@ def partage(a, ref, peau, visage, ch, libre, xx, yy, k):
     if (dedans * ovale).sum() < 0.5 * ((1 - pc) * ovale * libre).sum(): dedans = (1 - pc) * libre * carte
     return np.clip(peau2 + dedans * ovale, 0, 1).astype(np.float32), np.clip(ch2, 0, 1).astype(np.float32)
 
+def crane(a, peau, xx, yy, k):
+    """Crâne dégarni (« crane » de modeles.json ; h2, T100) : la source peint la calvitie plus sombre et plus rouge que le front
+    (peau sous des cheveux bruns clairsemés), et sous des cheveux teintés en gris ou en blanc elle se lisait, de dos et d'en haut,
+    comme une plaque brune. Au-dessus des oreilles (elles exclues), hors de l'ovale du visage, la peau prend la couleur du front
+    là où elle s'en écarte : ses basses fréquences (moyenne des seuls pixels de peau, sur 10 px à 1024) sont remplacées par la
+    couleur médiane du front, le grain fin gardé à 60 % ; le front lui-même, déjà de cette couleur, ne change pas. Le poids est le
+    masque de peau, donc le bord vers les cheveux est celui du partage, net : deux bords plus larges ont été essayés (part de
+    cheveux progressive, masques adoucis sur 8 px) et laissaient un liseré, pâle ou brun, parce que le nuanceur mêle la couleur
+    d'origine à la teinte : une demi-teinte montre toujours l'une ou l'autre."""
+    n = a.shape[0]; ex, ey, rx, ry = OREILLE
+    front = (peau > 0.9) & (np.abs(xx - 0.5) < 0.08) & (yy > 0.14) & (yy < 0.22)
+    if front.sum() < 0.002 * n * n: raise SystemExit('crane : front introuvable')
+    haut = sstep(ey - ry + 0.03, ey - ry - 0.01, yy) * (1 - (1 - sstep(0.9, 1.1, np.hypot((xx - 0.5) / 0.16, (yy - 0.40) / 0.17))) * (yy > 0.23))
+    for cx in (ex, 1 - ex): haut = haut * sstep(1.1, 1.5, np.hypot((xx - cx) / rx, (yy - ey) / ry))
+    cible = np.median(a[front], axis=0); w = np.maximum(flou(peau, 10 * k), 1e-3)
+    bas = np.dstack([flou(a[..., c] * peau, 10 * k) for c in range(3)]) / w[..., None]
+    zone = (peau * haut * sstep(0.08, 0.2, np.linalg.norm(bas - cible, axis=-1)))[..., None]
+    return (a * (1 - zone) + np.clip(cible * np.clip(a / np.maximum(bas, 0.02), 0.5, 1.5) ** 0.6, 0, 1) * zone).astype(np.float32)
+
 def cartes(dossier, pre, retouches, D, n):
     """Cartes du corps et de la tête à n px : couleur, normales, rugosité, peau ; et le masque du haut du vêtement (corps)."""
     out = {}
@@ -152,6 +171,7 @@ def cartes(dossier, pre, retouches, D, n):
             # ni le fond noir de la carte, hors des UV (au bord du décolleté, le filtrage l'aurait mêlé à la peau)
             ch_ = (1 - visage) * (1 - oeil) * (1 - bouche) * sstep(0.9, 1.1, np.hypot((xx - 0.5) / 0.16, (yy - 0.40) / 0.17)) * sstep(0.015, 0.03, flou(lum, 1.5 * k))
             peau, ch_ = partage(a, ref, peau, visage, ch_, (1 - oeil) * (1 - bouche), xx, yy, k)
+            if retouches.get('crane'): a = crane(a, peau, xx, yy, k)
             rug = peau * (0.68 - 2.0 * spec) + (1 - peau) * (0.80 - 1.0 * spec); rug = rug * (1 - oeil) + 0.08 * oeil
             # ni les points isolés (barbe naissante, grains du cou)
             # ni ce que le modèle porte au cou dans la carte de tête (« sans_cheveux » de modeles.json, en fractions de la carte)

@@ -745,6 +745,8 @@ T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for in
 | B155 | Closed by T79: `test/port.mjs`, a test refuses to start its server on a taken port and stops if its server dies. |
 | B168 | Done in T77 (branch `t77-marche`, in review): a gesture cut or replaced midway is blended out by `client/src/personnages/raccord.ts`; hands 0.89 m then 0.09 m in one 120 Hz image, feet 1.29 then 0.11 (`test/marche.mjs`, « geste coupe ») |
 | B226 | After T91: sunlit palace stone under the 0.82–0.90 target (0.78) and Tuileries wall orange (169 / 136 / 92): cream by their colours, not by the light. | closed by T95 (23 Dec) | — | — |
+| B270 | Crowd bodies after T100: `crowd-data.ts` was baked from pack `p1` (ear triangles possibly of the hair class, old hair mean). | closed by T100 (23 Dec): baked again from `p2` | — | — |
+| B271 | Pack person h2: bald crown painted darker and redder than the forehead, a brown patch amid grey or white tinted hair from behind and above. | closed by T100 (23 Dec): `crane` in `pack.py`; f1's temple streaks left | — | — |
 
 ## Tâches archivées : T97 abandonnée (23 déc.)
 
