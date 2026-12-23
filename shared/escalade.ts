@@ -24,7 +24,7 @@
 // voiture, une prise au sol, un ballon ou un câlin interrompt : le corps sort de tout obstacle et retombe (p.z).
 import * as det from './maths';
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
-import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type StaticShape } from './world';
+import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, WORLD, type Prop, type SolidShape, type StaticShape } from './world';
 import { MIC, SINGER, STAGE } from './concert';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
 import { stepLunge } from './actor';
@@ -41,6 +41,8 @@ const CONTACT = 0.1;        // m : au contact (obstacles hauts et voitures : le 
 export const PUSH_VOITURE = 0.5;   // s : courir vers une voiture pour y monter ne doit pas la faire escalader
 const PAS_SORTIE = 0.15;    // m : plus grand déplacement par pas pour ressortir d'un obstacle après une interruption
 const DROIT = 0.8;          // cosinus : au-delà de ~37° de la perpendiculaire, on longe ou on frôle
+// T64d : les marches du cube s'abordent de travers (60°), et l'arrivée s'y décale de côté (jusqu'à 0,6 m) quand une joue est trop près
+const DROIT_LARGE = 0.5, DE_COTE = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6], TOUT_DROIT = [0];
 const DEPART = 0.35;        // m : le geste commence au plus à cette distance du contact
 const ARRET = 0.3;          // m/s : une voiture plus rapide ne se grimpe pas, et fait tomber qui est dessus
 const R_POTEAU = 0.2;       // m : un obstacle rond au plus de ce rayon est un poteau (saute-mouton, mains sur sa tête)
@@ -55,6 +57,8 @@ export type Classe = 'dessus' | 'fin' | 'non';
 export const CLASSES: Record<string, Classe> = {
   scene: 'dessus', bloc: 'dessus', voiture: 'dessus',
   balustrade: 'fin', heras: 'fin', bin: 'fin', rack: 'fin', scooter: 'fin', mobilier: 'fin',
+  // T64d : le cube de la nuit, dont chaque boîte porte sa hauteur (shared/cube.ts)
+  cube: 'dessus',
   // T123 : paquet de barrières Vauban rangées contre la clôture des Tuileries (1,15 m, `STATIC_Z`) : franchi de face avec la
   // clôture, d'un seul geste (5 cm entre les deux : aucune place où retomber) ; par ses bouts (2,5 m de long) il bloque
   pile: 'fin',
@@ -81,6 +85,8 @@ export interface Forme {
   // où l'on tient debout sur le dessus : centre décalé de `ou` le long de la forme, demi-côtés (pw, ph) ; rb : le dessus dessiné
   // dépasse d'autant. Tout sauf les voitures : l'emprise entière, sans rebord.
   ou: number; pw: number; ph: number; rb: number;
+  // abord large (les marches du cube, T64d) : angle d'approche et arrivée tolérants
+  large?: boolean;
 }
 const forme = (x: number, y: number, hw: number, hh: number, r: number, top: number, cl: Classe, h = 0, voit = -1): Forme =>
   ({ x, y, c: h ? det.cos(h) : 1, s: h ? det.sin(h) : 0, hw, hh, r, top, cl, voit, ou: 0, pw: hw, ph: hh, rb: 0 });
@@ -98,10 +104,12 @@ export interface Grimpe {
   pousse: number; voit: number; kx: number; ky: number; lx: number; ly: number;
   // piéton calme qui rentre (T56b) : il passe par-dessus du fin, il ne monte sur rien
   calme: boolean;
+  // T64d : le stick vient d'être relâché puis poussé au bord même ; seule une poussée neuve fait sauter d'au moins CHUTE_DURE
+  frais: boolean;
   // en train de ressortir d'un obstacle vers (sx, sy), après une interruption
   sortie: boolean; sx: number; sy: number;
 }
-export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, b: 0, px: 0, py: 0, pr: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, sortie: false, sx: 0, sy: 0 });
+export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, b: 0, px: 0, py: 0, pr: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, frais: false, sortie: false, sx: 0, sy: 0 });
 
 /** Une voiture qui peut se grimper (à l'arrêt), avec son modèle de carrosserie. */
 export interface VoitureHaute { st: CarState; model: number }
@@ -123,7 +131,9 @@ function formesFixes(): Forme[] {
   fixesN = STATICS.length; fixes = [];
   for (const o of STATICS) {
     if (o.tag === 'garee') continue;
-    fixes.push(deStatic(o, HAUT[o.tag] ?? staticZ(o), CLASSES[o.tag] ?? 'non'));
+    const f = deStatic(o, HAUT[o.tag] ?? (o as Partial<SolidShape>).z ?? staticZ(o), CLASSES[o.tag] ?? 'non');
+    if (o.tag === 'cube') f.large = true;
+    fixes.push(f);
   }
   for (const o of STATICS_UP) fixes.push(deStatic(o, o.z, 'non'));
   // Sur le plateau : la chanteuse et son pied de micro
@@ -246,7 +256,7 @@ function libre(fs: readonly Forme[], x: number, y: number, z: number, e: Entour)
 function lancer(g: Grimpe, s: WalkerState, z0: number, x1: number, y1: number, z1: number, mv: number, h: number, ex: number, ey: number): void {
   const L = det.hypot(x1 - s.x, y1 - s.y) || 1e-6, v = det.hypot(s.vx, s.vy);
   g.mv = mv; g.t = 0; g.h = h; g.ex = ex; g.ey = ey; g.dx = (x1 - s.x) / L; g.dy = (y1 - s.y) / L; g.v0 = v;
-  g.x0 = s.x; g.y0 = s.y; g.z0 = z0; g.x1 = x1; g.y1 = y1; g.z1 = z1; g.l = L; g.b = 0; g.pr = 0; g.pousse = 0; g.voit = -1;
+  g.x0 = s.x; g.y0 = s.y; g.z0 = z0; g.x1 = x1; g.y1 = y1; g.z1 = z1; g.l = L; g.b = 0; g.pr = 0; g.pousse = 0; g.voit = -1; g.frais = false;
   // monter dessus prend le temps de poser un pied ou les mains (T56c) ; passer par-dessus garde l'élan
   g.dur = z1 > z0 && mv !== GRIMPER ? 0.45 + 0.4 * h : mv === ENJAMBER ? Math.max(0.25, Math.min(0.5, L / Math.max(3, v))) : mv === APPUI ? Math.max(0.3, Math.min(0.55, L / Math.max(1, 0.65 * v))) : mv === GRIMPER ? 1 : Math.sqrt(2 * Math.max(0, z0 - z1) / G_CHUTE);
 }
@@ -264,9 +274,12 @@ function devant(fs: readonly Forme[], x: number, y: number, z: number, dx: numbe
       if (f.top <= z + 0.05) continue;
       const g = gapTo(f, x + dx * s, y + dy * s);
       // ce qui est déjà au contact mais derrière ou de côté ne compte pas
-      if (g.d < bd && -(g.nx * dx + g.ny * dy) > 0.3) { trouve = true; vu.f = f; bd = g.d; vu.nx = g.nx; vu.ny = g.ny; }
+      // (entre deux boîtes du cube à égalité, au millimètre : la plus en face — dans un angle rentrant c'est la marche, pas le flanc ;
+      // pour les autres familles rien ne change : la plus proche, strictement)
+      const face = -(g.nx * dx + g.ny * dy);
+      if (face > 0.3 && (g.d < bd || (trouve && f.large && vu.f.large && g.d < bd + 1e-3 && face > -(vu.nx * dx + vu.ny * dy)))) { trouve = true; vu.f = f; bd = Math.min(bd, g.d); vu.nx = g.nx; vu.ny = g.ny; }
     }
-    if (trouve) { vu.s = s; return -(vu.nx * dx + vu.ny * dy) >= DROIT ? vu : null; }
+    if (trouve) { vu.s = s; return -(vu.nx * dx + vu.ny * dy) >= (vu.f.large ? DROIT_LARGE : DROIT) ? vu : null; }
   }
   return null;
 }
@@ -276,8 +289,8 @@ function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit:
   const { f, nx, ny } = hit, cx = s.x + dx * hit.s, cy = s.y + dy * hit.s, ix = -nx, iy = -ny;
   if (f.cl === 'dessus') {
     if (g.calme || f.top - z > H_HAUT) return false;
-    for (const k of [0.75, 0.65, 0.55, 0.9, 1.1]) {
-      let x = cx + ix * k, y = cy + iy * k;
+    for (const k of [0.75, 0.65, 0.55, 0.9, 1.1]) for (const l of f.large ? DE_COTE : TOUT_DROIT) {
+      let x = cx + ix * k - iy * l, y = cy + iy * k + ix * l;
       if (f.voit >= 0) {
         // sur une voiture, l'arrivée glisse (GLISSE au plus) jusqu'à la place où l'on tient
         const ax = x - f.x, ay = y - f.y, u = ax * f.c + ay * f.s, v = -ax * f.s + ay * f.c;
@@ -287,7 +300,7 @@ function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit:
       }
       if (!sous(f, x, y) || appui(fs, x, y, f.top) !== f.top || !libre(fs, x, y, f.top, e)) continue;
       // rien de plus haut en travers du chemin
-      if ([0.3, 0.6].some(u => fs.some(o => o.top > f.top + 0.05 && gapTo(o, s.x + (x - s.x) * u, s.y + (y - s.y) * u).d < -0.01))) return false;
+      if ([0.3, 0.6].some(u => fs.some(o => o.top > f.top + 0.05 && gapTo(o, s.x + (x - s.x) * u, s.y + (y - s.y) * u).d < -0.01))) { if (f.large) continue; return false; }
       lancer(g, s, z, x, y, f.top, geste(f.top - z), f.top - z, cx + ix * WALKER_R, cy + iy * WALKER_R);
       if (f.voit >= 0) { g.voit = f.voit; g.kx = f.x; g.ky = f.y; }
       return true;
@@ -318,6 +331,8 @@ function descendre(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], d
   for (let k = 0.3; k <= 2.4; k += 0.05) {
     const x = s.x + dx * k, y = s.y + dy * k, bas = appui(fs, x, y, z);
     if (bas >= z - 0.05 || !libre(fs, x, y, bas, e)) continue;
+    // T64d : un grand vide ne se saute que d'une poussée neuve (stick relâché, puis poussé au bord) ; le tenir n'y fait jamais tomber
+    if (z - bas >= CHUTE_DURE && !g.frais) return false;
     // rien de plus haut que moi entre les deux (un muret sur le toit, un voisin)
     for (let u = 0; u < k; u += 0.1) if (fs.some(o => o.top > z + 0.05 && gapTo(o, s.x + dx * u, s.y + dy * u).d < -0.01)) return false;
     lancer(g, s, z, x, y, bas, DESCENDRE, z - bas, s.x + dx * WALKER_R, s.y + dy * WALKER_R);
@@ -442,7 +457,8 @@ export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: Walke
     if (!hit || hit.f.cl === 'non') { g.pousse = 0; return false; }
     // Bas : compté dès l'approche. Moyen : en approchant seulement presque droit. Haut et voitures : au contact.
     const h = hit.f.top, voiture = hit.f.voit >= 0, franc = -(hit.nx * dx + hit.ny * dy) >= FRANC;
-    if (hit.s > CONTACT && (voiture || h > H_MOYEN || (h > H_BAS && !franc))) { g.pousse = 0; return false; }
+    // (les marches du cube, T64d : comptées dès l'approche elles aussi, sinon qui arrive de travers glisse le long de la face et la manque)
+    if (hit.s > CONTACT && !hit.f.large && (voiture || h > H_MOYEN || (h > H_BAS && !franc))) { g.pousse = 0; return false; }
     g.pousse += dt;
     if (g.pousse < (voiture ? PUSH_VOITURE : PUSH_S) - 1e-9 || hit.s > DEPART) return false;
     g.voit = -1;
@@ -468,12 +484,13 @@ export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: Walke
   if (sol < z - 0.05) { lacher(g, p, e); return sortir(g, p, dt); }
   z = p.fly.alt = sol;
   g.lx = s.x; g.ly = s.y;
-  if (!pousse) { g.pousse = 0; return true; }
+  if (!pousse) { g.pousse = 0; g.frais = true; return true; }
   let hit = devant(fs, s.x, s.y, z, dx, dy, 0.1);
   // bord : le vide à un pas devant
   const bord = !hit && appui(fs, s.x + dx * 0.12, s.y + dy * 0.12, z) < z - 0.05;
   // au bout de la place où l'on tient sur un capot, le toit est un peu plus loin : le pare-brise, où l'on ne tient pas, les sépare
   if (bord) { const loin = devant(fs, s.x, s.y, z, dx, dy, 0.1 + GLISSE); if (loin && loin.f.voit >= 0 && loin.f.cl === 'dessus') hit = loin; }
+  if (!bord) g.frais = false;
   if (!bord && !(hit && hit.f.cl === 'dessus')) { g.pousse = 0; return true; }
   g.pousse += dt;
   if (g.pousse < PUSH_S - 1e-9) return true;

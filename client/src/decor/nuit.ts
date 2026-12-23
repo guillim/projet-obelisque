@@ -21,6 +21,7 @@ import { eclairerFeuillage } from './feuillage';
 import { construireFestival, type Festival } from './festival';
 import { DRONES, spectacle } from '@shared/drones';
 import { cerclesFestival } from '@shared/festival';
+import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
@@ -230,6 +231,7 @@ function* construction(): Generator<void, void> {
   const flaques = yield* flaquesMesh(ls); yield;
   const lant = lanternesPoints(ls); yield;
   const festival = yield* construireFestival(lant.geometry, ls.length, (lant.material as THREE.PointsMaterial).color);   // T64c : voitures d'art, sculptures, manège de l'obélisque, drones
+  { const cube = yield* construireCube(), m = festival.maj; festival.objets.push(...cube.objets); festival.maj = (t, cam) => { m(t, cam); cube.maj(t); }; }   // T64d : le cube suit le festival (montré, caché, animé avec lui)
   for (const o of festival.objets) o.visible = false;
   yield;
   const seineM = (scene.getObjectByName('t38-seine') as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
@@ -304,6 +306,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   for (const o of v.festival.objets) o.visible = n;
   // les pièces du festival sont solides de nuit seulement (joueur, promeneurs, voitures : tous lisent STATICS)
   for (const c of SOLIDES_FESTIVAL) { const i = STATICS.indexOf(c); if (n && i < 0) STATICS.push(c); else if (!n && i >= 0) STATICS.splice(i, 1); }
+  poserCubeNuit(n);   // T64d : le cube arc-en-ciel, solide de nuit seulement
   if (n) v.festival.maj(horloge);
   for (const [m, i] of v.reflets) m.envMapIntensity = n ? i * NUIT.env : i;
   for (const [m, c] of v.plats) m.color.copy(c).multiplyScalar(n ? NUIT.plat : 1);

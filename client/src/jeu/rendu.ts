@@ -19,6 +19,7 @@ import { faceHug, freeSlots, hugged, hugSlot, lulled, PEDK, posing, remoteVisual
 import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
+import { cameraCube } from './cube';
 import { battue, chocsDe, renderExplosions } from './explosions';
 import { camLooping } from './looping';
 import { poseBatte, renderBattes } from './batte';
@@ -228,6 +229,8 @@ export function render(alpha: number, dt: number): void {
     // Au ballon : la caméra monte avec moi (lissée), recule un peu et plonge vers le sol pour qu'on voie la place d'en haut (T25)
     const back = foot.camDist + camLift * 0.5 + camBal * 1.2;
     camera.position.set(x - cx * back + skX * sk * cy, foot.camHeight + camLift * 1.05 + camBal * 0.5 + skY * sk, -(y - cy * back) + skX * sk * cx);
+    // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
+    cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt);
     tmp.set(x + cx * 2, 1.5 + camLift * 0.92 + camBal * 1.6, -(y + cy * 2));
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
