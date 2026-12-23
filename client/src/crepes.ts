@@ -4,7 +4,7 @@
 // « Crêpes », ardoise, ombre au sol, vapeur, crêpes tenues à la main), mis à jour à chaque image.
 // Camion original : aucune marque, aucun logo ; seules inscriptions, l'enseigne peinte et l'ardoise, en français.
 import * as THREE from 'three';
-import { TRUCK, type Crepes } from '@shared/crepes';
+import { serviceTendu, TRUCK, VENDOR, type Crepes } from '@shared/crepes';
 import { groundAt } from '@shared/world';
 import type { People } from './people';
 import { mparts, MAT, vcMetal, type MP } from './ornements';
@@ -205,7 +205,9 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
       nv = fixed;
       for (let i = 0, k = 0; phones && i < shown && k < MAX_PHONES; i++) if (phones[i] && people.hand(slotPed + i, H, EYE)) { box(H, EYE, i); k++; }
       let n = 0;
-      for (let i = 0; i < shown && n < MAX_CREPES; i++) if (q.hold[i] > 0 && people.hand(slotPed + i, H)) { crepe(H, i); n++; }
+      // la crêpe que le vendeur tend (T125) est dans sa main jusqu'à l'instant où le client la prend
+      const tend = serviceTendu(q) === 1 ? VENDOR : -1;
+      for (let i = 0; i < shown && n < MAX_CREPES; i++) if ((q.hold[i] > 0 || i === tend) && people.hand(slotPed + i, H)) { crepe(H, i); n++; }
       if (slotMe >= 0 && q.hold[q.n] > 0 && n < MAX_CREPES && people.hand(slotMe, H)) { crepe(H, 99); n++; }
       // Vapeur : bouffées qui montent de la hotte, grossissent et s'effacent, toujours face à la caméra
       cam.updateMatrixWorld(); R.setFromMatrixColumn(cam.matrixWorld, 0); U.setFromMatrixColumn(cam.matrixWorld, 1);

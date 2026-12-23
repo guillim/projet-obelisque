@@ -6,7 +6,7 @@ import { CAR_SPAWNS, MOTO_SLOT } from '@shared/proto';
 import { lunging } from '@shared/actor';
 import { flying, holding, BALLOON_SPOTS } from '@shared/balloon';
 import { buildHeart, buildLabel } from '../scene';
-import { truckFloor, VENDOR } from '@shared/crepes';
+import { serviceTendu, truckFloor, VENDOR } from '@shared/crepes';
 import { GENRE_JOUEUR, reeling } from '../people';
 import { look } from '../input';
 import { cam, car as carCfg, foot } from '../tuning';
@@ -175,7 +175,7 @@ export function render(alpha: number, dt: number): void {
     // T73 : petit groupe arrêté qui bavarde (comportements/groupe.ts) : chacun parle à son tour, mains qui bougent ; les autres écoutent dans leur maintien
     const L = p.grp >= 0 ? peds[p.grp] : null, parle = !!L && L.wait > 0 && L.amp < 0.05 && p.amp < 0.05 && Math.floor(nowMs / 4200 + p.grp) % gTaille[p.grp] === gRang[i];
     const tel = telPed(i, !!an || parle, nowMs);
-    people.pose(SLOT_PED + i, poseEmote(PEDK(i), duoPose(i, { tel, x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt - perche(grimpeurs.g[i], p.fly), floor: truckFloor(p.st.x, p.st.y) + perche(grimpeurs.g[i], p.fly), grimpe: vueDe(grimpeurs.g[i]), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, avec: hugSlot(PEDK(i)), lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0, selfie: sf, huddle: hd, parle })), nowMs / 1000);
+    people.pose(SLOT_PED + i, poseEmote(PEDK(i), duoPose(i, { tel, x: p.st.x, y: p.st.y, h: p.st.h, phase: p.phase, speed: p.stag > 0 ? Math.min(p.amp, 1.7) : p.amp, lift: p.z + p.fly.alt - perche(grimpeurs.g[i], p.fly), floor: truckFloor(p.st.x, p.st.y) + perche(grimpeurs.g[i], p.fly), grimpe: vueDe(grimpeurs.g[i]), hang: holding(p.fly) ? 1 : 0, tilt: p.tilt, hug: (posing.get(PEDK(i)) ?? 0) > nowMs, avec: hugSlot(PEDK(i)), lull: p.lull > 0, act: an?.act, actT: an?.actT, angry: angry(minds[i]), smile: (minds[i].fr > 0 || sf === 2 || hd !== 0) && !angry(minds[i]), crowd: queued, hold: crepes.hold[i] > 0, sert: i === VENDOR && serviceTendu(crepes) > 0, selfie: sf, huddle: hd, parle })), nowMs / 1000);
   }
   if (mode === 'car') people.hide(SLOT_ME);
   renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);

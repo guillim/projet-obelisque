@@ -5,7 +5,8 @@
 // Le boîtier est dessiné par crepes.ts dans la main (même maillage que les crêpes et les téléphones des selfies).
 import * as THREE from 'three';
 import { B, SUB, eul, sstep } from './squelette';
-import { parProfil, ORDRE, type FabriqueCouche } from './couche';
+import { ORDRE, type FabriqueCouche } from './couche';
+import { brasDroit } from './deux-os';
 
 /** Vitesse maximale du poids (1/s) : sortir et ranger le téléphone prend une demi-seconde (SORT), un geste qui le coupe l'efface plus vite
  *  (COUPE) ; vitesses (m/s) entre lesquelles le geste s'efface : on ne lit pas en courant. */
@@ -14,13 +15,23 @@ const SORT = 2, COUPE = 3.5, V_LIT = 2.4, V_COURT = 3.6;
 const TEL_U = [0.28, -0.95, 0.1], TEL_F = [0.72, 0.62, -0.3], NUQUE = 0.2, TETE = 0.24, LACET = 0.09;
 /** Coup d'œil devant soi : toutes les PERIODE s (décalées par personne), la tête se relève de COUP (part du penché) pendant environ 1 s. */
 const PERIODE = 6.5, COUP = 0.7;
+/** Distance (m) gardée entre l'os du poignet et l'avant du tronc, mesuré sur le maillage au repos autour de la main. */
+const GARDE = 0.105;
 
 export const telephone: FabriqueCouche = k => {
-  const { n, rest, Q } = k, w = new Float32Array(n), qa = new THREE.Quaternion(), v = new THREE.Vector3();
-  const dirs = parProfil(rest, R => {
-    const d = (a: number, b: number) => R[b].clone().sub(R[a]).normalize();
-    return { u: d(B.upperarm_r, B.lowerarm_r), f: d(B.lowerarm_r, B.hand_r), sr: Math.sign(R[B.upperarm_r].z) || -1 };
-  });
+  const { n, rest, Q } = k, w = new Float32Array(n), qa = new THREE.Quaternion();
+  // Par modèle, à la première lecture : les deux rotations du bras. La pose est donnée par deux directions ; sur un buste épais la main
+  // arrivait contre la poitrine (poignet à 0 cm de sa surface sur le profil 7), donc l'avant du tronc est mesuré sur le maillage au
+  // repos à la hauteur de la main (15 cm au-dessus et au-dessous, bras exclus), et le poignet est avancé jusqu'à GARDE devant lui (bras par deux os, coude en bas et en dehors).
+  const tab: { u: THREE.Quaternion; f: THREE.Quaternion; sr: number }[] = [];
+  const poseDe = (pf: number) => tab[pf] ??= (() => {
+    const R = rest[pf], S = R[B.upperarm_r], E0 = R[B.lowerarm_r], H0 = R[B.hand_r], sr = Math.sign(S.z) || -1;
+    const u = new THREE.Vector3(TEL_U[0], TEL_U[1], sr * TEL_U[2]).normalize(), f = new THREE.Vector3(TEL_F[0], TEL_F[1], sr * TEL_F[2]).normalize();
+    const W = S.clone().addScaledVector(u, S.distanceTo(E0)).addScaledVector(f, E0.distanceTo(H0)), pos = k.geo(pf).pos; let xc = -1e9;
+    for (let j = 0; j < pos.length; j += 3) if (Math.abs(pos[j + 1] - W.y) < 0.15 && Math.abs(pos[j + 2]) < Math.abs(S.z) * 0.8) xc = Math.max(xc, pos[j]);
+    if (W.x >= xc + GARDE) return { u: new THREE.Quaternion().setFromUnitVectors(E0.clone().sub(S).normalize(), u), f: new THREE.Quaternion().setFromUnitVectors(H0.clone().sub(E0).normalize(), f), sr };
+    W.x = xc + GARDE; return { ...brasDroit(R, W, new THREE.Vector3(0.1, -1, sr * 0.5)), sr };
+  })();
   return {
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
@@ -32,10 +43,8 @@ export const telephone: FabriqueCouche = k => {
       } },
       { ordre: ORDRE.TENUE, run(c) {
         const { i, pf } = c, p = w[i] * (1 - c.calin); if (p < 0.002) return;
-        const z = dirs(pf), s = p * p * (3 - 2 * p);
-        Q[B.upperarm_r].slerp(qa.setFromUnitVectors(z.u, v.set(TEL_U[0], TEL_U[1], z.sr * TEL_U[2]).normalize()), s);
-        qa.setFromUnitVectors(z.f, v.set(TEL_F[0], TEL_F[1], z.sr * TEL_F[2]).normalize());
-        Q[B.lowerarm_r].slerp(qa, s); Q[B.hand_r].slerp(qa, s);
+        const z = poseDe(pf), s = p * p * (3 - 2 * p);
+        Q[B.upperarm_r].slerp(z.u, s); Q[B.lowerarm_r].slerp(z.f, s); Q[B.hand_r].slerp(z.f, s);
         // la tête : penchée vers l'écran, relevée un instant de temps en temps (bosse lisse d'une seconde dans la période)
         const u = (c.t + i * 1.37) / PERIODE, f = u - Math.floor(u), bas = s * (1 - COUP * sstep(0, 0.07, f) * (1 - sstep(0.1, 0.17, f)));
         eul(qa, 0, 0, -NUQUE * bas); for (const b of SUB[B.neck_01]) Q[b].premultiply(qa);

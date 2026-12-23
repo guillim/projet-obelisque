@@ -18,6 +18,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   grimpe?: VueGrimpe;
   /** Téléphone en main, regardé à l'arrêt ou en marchant (T125, telephone.ts). */
   tel?: boolean;
+  /** Le vendeur tend une crêpe par-dessus le comptoir (T125, crepe.ts) ; la bouchée de qui tient une crêpe ne demande rien : `hold` suffit. */
+  sert?: boolean;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
   /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */

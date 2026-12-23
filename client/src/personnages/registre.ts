@@ -19,6 +19,7 @@ import { emote } from './emote';
 import { regard } from './regard';
 import { escalade } from './escalade';
 import { telephone } from './telephone';
+import { crepe } from './crepe';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -30,6 +31,7 @@ export const COUCHES: FabriqueCouche[] = [
   calin,
   selfie,
   telephone,
+  crepe,
   emote,
   regard,
   batte,

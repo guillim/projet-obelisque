@@ -1,6 +1,6 @@
 // Camion à crêpes (T26) : emprise solide, vendeur au comptoir, file de 3 à 6 personnes, attente 20 à 60 s, départ avec la crêpe.
 import { describe, expect, it } from 'vitest';
-import { COUNTER, HOLD_T, inTruck, makeCrepes, PAT_MAX, seedCrepes, Q_MAX, Q_MIN, slot, stepCrepes, STAY_MAX, STAY_MIN, TRUCK, truckFloor, VENDOR, V_LOST, type Crepes } from '@shared/crepes';
+import { serviceTendu, SERT_AVANT, SERT_APRES, SERT_ATTENTE, COUNTER, HOLD_T, inTruck, makeCrepes, PAT_MAX, seedCrepes, Q_MAX, Q_MIN, slot, stepCrepes, STAY_MAX, STAY_MIN, TRUCK, truckFloor, VENDOR, V_LOST, type Crepes } from '@shared/crepes';
 import { knockPed, makePeds, stepPeds, type Ped, type PedGo } from '@shared/peds';
 import { COINS, CAR_SPAWNS, spawnPoint } from '@shared/proto';
 import { makeProps, STATICS, START_LINE, surfaceAt } from '@shared/world';
@@ -53,6 +53,29 @@ describe('camion à crêpes', () => {
     expect(left).not.toContain(VENDOR);
     expect(checked).toBeGreaterThan(5); expect(gone).toBe(checked);
     void peds;
+  });
+
+  it('le vendeur tend la crêpe avant chaque service et garde le bras tendu juste après, jamais quand il ne sert pas (T125, B38)', () => {
+    // suivi pas à pas de la vraie file : état du geste à chaque pas, et instants des services (q.served augmente)
+    const etats: number[] = [], servis: number[] = []; let avant = 0, ferme = 0, renverse = false;
+    const { q } = sim(900, (q, peds, t) => {
+      etats.push(serviceTendu(q)); if (q.served > avant) { servis.push(etats.length - 1); avant = q.served; }
+      if (!q.open) { ferme++; expect(serviceTendu(q)).toBe(0); }
+      // vers la moitié, le vendeur est renversé : plus de geste tant qu'il ne sert pas
+      if (!renverse && t > 450) { renverse = true; knockPed(peds[VENDOR], 3, 0); }
+    });
+    expect(q.served).toBeGreaterThan(8); expect(ferme).toBeGreaterThan(60);
+    const N1 = Math.round(SERT_AVANT * 60), N2 = Math.round(SERT_APRES * 60); let annonces = 0;
+    for (const k of servis) {
+      // à l'instant du service et pendant SERT_APRES : bras tendu, main vide ; ensuite le bras revient
+      for (let j = 0; j < N2 - 1; j++) expect(etats[k + j], `après ${k}`).toBe(2);
+      expect(etats[k + N2 + 2] ?? 0, `fin ${k}`).not.toBe(2);
+      // un client arrivé à l'heure est annoncé : la crêpe est tendue pendant tout SERT_AVANT avant qu'il la prenne
+      if (etats[k - 1] === 1) { annonces++; let n = 0; while (etats[k - 1 - n] === 1) n++; expect(n, `avant ${k}`).toBeGreaterThanOrEqual(N1 - 2); expect(n).toBeLessThanOrEqual(Math.round((SERT_AVANT + SERT_ATTENTE) * 60) + 1); }
+    }
+    expect(annonces).toBeGreaterThanOrEqual(servis.length - 2);
+    // jamais de crêpe tendue sans service au bout, sauf attente du client bornée : aucune suite de 1 plus longue que SERT_AVANT + SERT_ATTENTE
+    let n1 = 0; for (const e of etats) { n1 = e === 1 ? n1 + 1 : 0; expect(n1).toBeLessThanOrEqual(Math.round((SERT_AVANT + SERT_ATTENTE) * 60) + 1); }
   });
 
   it('un promeneur renversé ou qui agit quitte la file ; un servi repart avec sa crêpe à la main', () => {

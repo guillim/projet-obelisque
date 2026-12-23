@@ -6,6 +6,7 @@ import { banc, marcheur, type Banc } from './banc-pose';
 import type { Pose } from '../src/people';
 import { telCreneau, telPose, telVu, TEL_CASE, TEL_MIN, TEL_PLUS, TEL_PART, TEL_SORT, TEL_RANGE } from '@shared/comportements/telephone';
 import { ACT_JAB } from '../src/personnages/gestes';
+import { B } from '../src/personnages/squelette';
 
 // os de la sonde : mains gauche et droite, tête (le bassin est l'os 0) ; le marcheur du banc avance vers +x
 const MG = 9, MD = 13, TETE = 5;
@@ -120,5 +121,25 @@ describe('téléphone en main : la pose (T125, B4)', () => {
       // coupé par un coup de poing ou une chute : pas plus que le même coup et la même chute sans téléphone, à 15 % près
       expect(S['tel puis poing' + c].mains).toBeLessThan(poing * 1.15); expect(S['tel puis chute' + c].mains).toBeLessThan(S['chute' + c].mains * 1.15);
     });
+  });
+});
+
+// Demandé à la reprise de T125 : la main contre la poitrine sur les profils larges. Sur les dix profils, le poignet droit (os) par
+// rapport à l'avant de la poitrine du gabarit de calin.ts (`xf`, mesuré sur le maillage au repos de chaque modèle), à l'arrêt et en marchant ;
+// le tronc posé recule ou avance avec le maintien, donc poignet et poitrine sont pris par rapport à l'os du haut du dos (spine_03).
+describe('téléphone en main : la main reste devant la poitrine sur les dix profils', () => {
+  it('le poignet est à plus de 5 cm devant la poitrine du modèle, à l\'arrêt comme en marchant', () => {
+    let pire = 9; const DOS = B.spine_03, J = b.J, MES = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T125_MESURE;
+    for (let pf = 0; pf < 10; pf++) {
+      const m = marcheur(b, pf % 8, pf, 60), G = b.P.gabarit(pf % 8)!, g = G.g, xf = g[9], r: number[] = [];
+      // avant du tronc à la hauteur h : le plus avancé de la poitrine (xf) et de la section elliptique entre taille (g[0..3]) et omoplates (g[4..7])
+      const avant = (h: number) => { const t = Math.max(0, Math.min(1.2, (h - g[0]) / (g[4] - g[0]))); return Math.max(xf, g[1] + (g[5] - g[1]) * t + g[2] + (g[6] - g[2]) * t); };
+      for (const v of [0, 1.4]) {
+        let min = 9; for (let k = 0; k < 240; k++) { m.pas('', 1, v, 4, v ? { tel: true } : { tel: true, maintien: 10 }); if (k >= 150) min = Math.min(min, J[MD * 3] - J[DOS * 3] + G.R[DOS * 3] - avant(J[MD * 3 + 1] - J[DOS * 3 + 1] + G.R[DOS * 3 + 1])); }
+        r.push(min); pire = Math.min(pire, min); if (!MES) expect(min, `profil ${pf} à ${v} m/s`).toBeGreaterThan(0.05);
+      }
+      if (MES) console.log('poitrine p' + pf, 'pf', G.pf, 'xf', xf.toFixed(3), 'arrêt', r[0].toFixed(3), 'marche', r[1].toFixed(3));
+      for (let k = 0; k < 120; k++) m.pas('', 1, 0, 4, { maintien: 10 });
+    }
   });
 });

@@ -203,3 +203,15 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
   return mine;
 }
 
+/** Geste du vendeur (T125, B38). Fonction pure de l'état de la file, rien n'y est écrit et rien n'est tiré : 1, il tend la crêpe,
+ *  depuis SERT_AVANT s avant l'heure prévue du premier de la file arrivé (et au plus SERT_ATTENTE s après, si le client tarde à
+ *  rejoindre le comptoir) ; 2, il vient de la donner et garde le bras tendu SERT_APRES s, la main vide ; 0 sinon, et toujours quand
+ *  il ne sert pas (renversé, bousculé, sorti du camion). */
+export const SERT_AVANT = 0.7, SERT_APRES = 0.35, SERT_ATTENTE = 4;
+export function serviceTendu(q: Crepes): 0 | 1 | 2 {
+  if (!q.open) return 0;
+  if (q.clock - q.lastLeave < SERT_APRES) return 2;
+  if (!q.line.length) return 0;
+  const k = q.line[0], r = q.leave[k] - q.clock;
+  return q.arr[k] >= 0 && r < SERT_AVANT && r > -SERT_ATTENTE ? 1 : 0;
+}
