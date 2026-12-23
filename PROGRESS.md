@@ -3541,3 +3541,7 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 - La fusion par union fait revenir des lignes retirées de « Next » : la ligne T98 est revenue en fusionnant `main`, retirée ici (`docs.mjs` la refusait).
 - Non vérifié : aucune exécution sur GitHub (cache npm, environnement `github-pages`, déploiement, page en ligne). Aucun test de rendu lancé.
 - Retouches après la revue (« ship ») : `publication.mjs` tourne aussi sur les PR (envoi toujours depuis `main` seul) ; `upload-pages-artifact` et `deploy-pages` passés en v5 (étiquettes et `action.yml` lus sur GitHub : `path` gardé, `deploy-pages` en Node 24 sans entrée à donner) ; ligne H7 au plan ; `livraison.md` et `CONTRIBUTING.md` précisés. Les chiffres ci-dessus datent d'avant la fusion de `main` ; après : 474/474 tests, `index.html` 2 876 152 o. Premier passage sur GitHub, sur 19afe51 : tests 55 s, documents 8 s, verts. Non vérifié : publication et page en ligne.
+
+### T60 — sans la nuit (23 déc., branche `t60-sans-nuit`)
+
+Décision du propriétaire : « remove it since it's a side quest ». Le banc n'a plus que quatre vues (yeux, oblique, îlot, concert, environ 25 s après l'attente) ; bascule jour et nuit, construction de la nuit et attente retirées ; hors de la place de jour il refuse (« PAS DISPONIBLE ICI »). Attentes de finesse et de paquets inchangées.
