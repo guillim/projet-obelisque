@@ -46,7 +46,7 @@ In the game: the real square in summer afternoon light with the city around it, 
 
 Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good; characters and environment each about 40 % of the ideal; cars better.
 
-**Never verified on a real device:** both packs inside the game (until 23 Dec they were refused on his iPhone, HTTP 403: `docs/domaines/livraison.md`), the trees, photo sky, closed hug and new ground of T80, T76, T81; the new people, their poses, walk, crowds and night (T73, T74, T77, T78) and the ground-hold camera (T82; 23 Dec); the graded crashes of T67 and their effects of T69 (car motion, debris, sparks, dust, smoke, fire, and their frame cost; 22 Dec); the motion pass of T49 (speed field of view, tyre smoke and dust and their fill cost, wind in the foliage, impact shake; 20 Dec); the summer light, sky, trees, baked shadows and grade of T36–T37 (19 Dec); the real-size square (T6) and the clips (T2); everything added in the night of 17–18 Dec (characters, faces, cars, details pass, punch, kick, takedowns, friend, emotes, names, concert, crêpes, balloon, joystick driving, lighter page); multiplayer between real phones; WebP textures and the blob decoder on iOS Safari; the music and sounds on iOS; the concert crowd's frame cost on an iPhone.
+**Never verified on a real device:** the double loop, the race motorbike, the handbrake button and the roll (23 Dec); the baseball bat, damage from obstacles and strikes on someone lying down (PR #11, T87); both packs inside the game (until 23 Dec they were refused on his iPhone, HTTP 403: `docs/domaines/livraison.md`), the trees, photo sky, closed hug and new ground of T80, T76, T81; the new people, their poses, walk, crowds and night (T73, T74, T77, T78) and the ground-hold camera (T82; 23 Dec); the graded crashes of T67 and their effects of T69 (car motion, debris, sparks, dust, smoke, fire, and their frame cost; 22 Dec); the motion pass of T49 (speed field of view, tyre smoke and dust and their fill cost, wind in the foliage, impact shake; 20 Dec); the summer light, sky, trees, baked shadows and grade of T36–T37 (19 Dec); the real-size square (T6) and the clips (T2); everything added in the night of 17–18 Dec (characters, faces, cars, details pass, punch, kick, takedowns, friend, emotes, names, concert, crêpes, balloon, joystick driving, lighter page); multiplayer between real phones; WebP textures and the blob decoder on iOS Safari; the music and sounds on iOS; the concert crowd's frame cost on an iPhone.
 
 ## 3. Hard rules
 
@@ -62,7 +62,7 @@ Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good;
 **Content**
 
 - **Same rules for everyone (owner, 17 Dec).** Every action between people (hug, punch, takedown, kick, car hit) works the same whoever does it and whoever receives it: player, other player, pedestrian (PNJ). Pedestrians can do to the player everything the player can do to them, and the player receives exactly the same effects (stagger, fall, get-up, lull). Code actions once, actor-agnostic, in `shared/`.
-- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons.
+- Impacts are non-graphic. Nobody is hurt; people always get back up. This covers car hits and the planned punch and takedown actions: no blood, no injury, no weapons. One exception (owner, 23 Dec): a baseball bat, used on cars only and never in hand during an action with a person (`docs/domaines/voitures.md`).
 
 **Engineering**
 

@@ -9,7 +9,7 @@ export const PROFOND = '*';
 export const AVEC_PAQUET = ['calin', 'ballon', 't43', 'punch', 'kick', 'takedown', 'npc', 't44', 'multi'];
 export const FICHIERS_PAQUET = /^client\/src\/personnages\/|^tools\/humans\/proches\/|^client\/public\/tex\/p\d|^client\/test\/avec-paquet\.mjs$/;
 const FOULES = ['concert', 'densite', 'foules', 'crepes', 'ballon'];
-const COMBAT = ['punch', 'kick', 'takedown', 't44', 't5', 'calin', 'npc', 'ami', 'multi', ...FOULES];
+const COMBAT = ['punch', 'kick', 'takedown', 'batte-personnes', 't44', 't5', 'calin', 'npc', 'ami', 'multi', ...FOULES];
 const PIETONS = ['npc', 'ami', 'but', 't43', 'crepes', 'densite', 'concert', 'calin', 'ballon', 'multi'];
 const JEU = [...new Set([...COMBAT, ...PIETONS, 'emote', 'voitures', 'mouvement', 'ouvertures', 'demarrage', 'passage', 'mosaique'])];
 export const REGLES = [
@@ -26,7 +26,7 @@ export const REGLES = [
   // comportements des piétons (T59c), gestes partagés, voitures
   [/^shared\/comportements\/|^shared\/(but|npc|friend|peds|crepes|camion)\.ts$/, PIETONS],
   [/^shared\/(punch|kick|takedown|duo|actor|coups)\.ts$/, COMBAT],
-  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'multi', 'demarrage', 'densite', 'but', 't43', 'concert', 'explosion', 'casse', 't69', 'f1', 'looping', 'drift']],
+  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'multi', 'demarrage', 'densite', 'but', 't43', 'concert', 'explosion', 'casse', 'batte-personnes', 't69', 'f1', 'looping', 'drift']],
   [/^shared\/balloon\.ts$/, ['ballon', 'multi', 'demarrage']],
   [/^shared\/(emote|names)\.ts$/, ['emote', 'multi']],
   // actions de jeu (T59e : client/src/jeu/actions/) : tous les gestes et ce sur quoi ils agissent
