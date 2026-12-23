@@ -95,11 +95,11 @@ export function guerites(d: Decor): void {
   // T16 D-5 : portes blanches à losanges, petites fenêtres, médaillons ovales à couronne sur les flancs ; patine calculée dans le
   // shader (croûtes noires, coulures sous la corniche, mousse au socle). Lille et Strasbourg (nord-est et est) sont restaurées,
   // claires ; les six autres sont noircies. Un attribut instancié porte la salissure : toujours un seul draw call.
-  const W8 = 0xeeece6, DK = 0x4a4a48, LZ = 0x9a9890, MED = 0xcfc8b9, LAU = 0x8f8a6a;
-  const pavParts: [THREE.BufferGeometry, number][] = [[mouluresCarrees([[3.7, 0], [3.7, 0.42], [3.55, 0.52], [3.45, 0.6], [3.3, 0.66]]), 0xbeb7a7], [box(6.6, 4.6, 6.6, 0, 2.9, 0), 0xd5cebe], [box(5.2, 3.2, 0.1, 0, 2.9, 3.31), 0xbcb5a5], [box(5.2, 3.2, 0.1, 0, 2.9, -3.31), 0xbcb5a5],
+  const W8 = 0xeeece6, DK = 0x4a4a48, LZ = 0x9a9890, MED = 0xcac7bc, LAU = 0x8f8a6a;
+  const pavParts: [THREE.BufferGeometry, number][] = [[mouluresCarrees([[3.7, 0], [3.7, 0.42], [3.55, 0.52], [3.45, 0.6], [3.3, 0.66]]), 0xb9b6ab], [box(6.6, 4.6, 6.6, 0, 2.9, 0), 0xd0cdc2], [box(5.2, 3.2, 0.1, 0, 2.9, 3.31), 0xb7b4a9], [box(5.2, 3.2, 0.1, 0, 2.9, -3.31), 0xb7b4a9],
     [box(0.1, 3.2, 5.2, 3.31, 2.9, 0), 0xbcb5a5], [box(0.1, 3.2, 5.2, -3.31, 2.9, 0), 0xbcb5a5], 
     // T48 : corniche moulurée (filet, quart-de-rond, larmier, doucine) au lieu d'une dalle
-    [mouluresCarrees([[3.3, 5.08], [3.42, 5.14], [3.42, 5.22], [3.6, 5.38], [3.8, 5.42], [3.8, 5.62], [3.86, 5.66], [3.86, 5.72], [2.2, 5.72]]), 0xc8c1b1], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xd5cebe],
+    [mouluresCarrees([[3.3, 5.08], [3.42, 5.14], [3.42, 5.22], [3.6, 5.38], [3.8, 5.42], [3.8, 5.62], [3.86, 5.66], [3.86, 5.72], [2.2, 5.72]]), 0xc3c0b5], [box(4.4, 0.8, 4.4, 0, 6.1, 0), 0xd0cdc2],
     // porte côté place : chambranle, battants blancs à panneaux losangés, imposte
     [box(0.08, 2.75, 1.75, 3.37, 1.97, 0), 0xada697], [box(0.06, 2.45, 1.4, 3.42, 1.83, 0), W8], [box(0.04, 0.5, 1.3, 3.44, 2.95, 0), DK],
     ...[-0.36, 0.36].flatMap(z => [1.2, 2.15].map((y): [THREE.BufferGeometry, number] => [new THREE.BoxGeometry(0.03, 0.42, 0.42).rotateX(Math.PI / 4).translate(3.46, y, z), LZ])),
@@ -132,9 +132,9 @@ export function balustrades(d: Decor): void {
   const balStone: THREE.BufferGeometry[] = [], balPanels: THREE.BufferGeometry[] = [];
   BALUSTRADES.forEach(([x, y, hw, hh], i) => {
     const ns = hh > hw, len = 2 * (ns ? hh : hw), ry = ns ? Math.PI / 2 : 0, soot = x > 80 && y > 10 && y < 90 ? 0.12 : 0.55 + 0.25 * Math.sin(i * 1.7), y0 = SLAB_H;
-    const n = Math.max(1, Math.round(len / 2.6)), parts: [THREE.BufferGeometry, number][] = [[box(len + 0.3, 0.3 + y0, 0.6 + 0.3, 0, (0.3 + y0) / 2, 0), 0xc9b68e],
-      [box(len + 0.3, 0.16, 0.6 + 0.3, 0, 1.0 + y0, 0), 0xd3c198], [box(len + 0.1, 0.06, 0.66, 0, 0.9 + y0, 0), 0xd8c7a0], [box(len, 0.06, 0.62, 0, 0.33 + y0, 0), 0xd8c7a0]];
-    for (let k = 0; k <= n; k++) parts.push([box(0.5, 0.62, 0.62, -len / 2 + 0.25 + (len - 0.5) * k / n, 0.61 + y0, 0), 0xdcc9a2]);
+    const n = Math.max(1, Math.round(len / 2.6)), parts: [THREE.BufferGeometry, number][] = [[box(len + 0.3, 0.3 + y0, 0.6 + 0.3, 0, (0.3 + y0) / 2, 0), 0xc2c0b6],
+      [box(len + 0.3, 0.16, 0.6 + 0.3, 0, 1.0 + y0, 0), 0xcbc9bf], [box(len + 0.1, 0.06, 0.66, 0, 0.9 + y0, 0), 0xd0cec4], [box(len, 0.06, 0.62, 0, 0.33 + y0, 0), 0xd0cec4]];
+    for (let k = 0; k <= n; k++) parts.push([box(0.5, 0.62, 0.62, -len / 2 + 0.25 + (len - 0.5) * k / n, 0.61 + y0, 0), 0xd4d2c8]);
     const st = colored(parts).rotateY(ry).translate(x, 0, -y); balStone.push(setSoot(st, soot, i * 5.3));
     const pn = balusterPanels(len, 0.36 + y0, 0.87 + y0), cc = new Float32Array(pn.attributes.position.count * 3).fill(1);
     pn.setAttribute('color', new THREE.BufferAttribute(cc, 3)); balPanels.push(setSoot(pn.rotateY(ry).translate(x, 0, -y), soot, i * 5.3));

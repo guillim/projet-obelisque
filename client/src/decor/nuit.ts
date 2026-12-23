@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { groundAt, STATICS } from '@shared/world';
 import { eclat, LASER_L, LASERS, rayon } from '@shared/nuit';
-import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, SH, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
+import { OMBRE_JOUR, OMBRE_NUIT, OMBRE_SOL, PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, SH, SOL_SOLEIL, SOL_SOLEIL_JOUR, T36, TONS } from '../soleil';
 import { rng } from './outils';
 import { glowTex, lanternes } from './reverberes';
 import { domeParLignes } from './sud';
@@ -283,7 +283,7 @@ export function basculerNuit(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   if (fog) { fog.color.set(n ? NUIT.brume : jour.brume); fog.near = n ? NUIT.pres : jour.pres; fog.far = n ? NUIT.loin : jour.loin; }
   sun.color.set(n ? NUIT.lune.c : jour.sunC); sun.intensity = n ? NUIT.lune.i : jour.sunI;
   // T81 : l'ombre unique du sol suit la lumière (la lune pèse moins que le soleil devant la lumière du ciel)
-  OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = n ? [1, 1, 1] : SOL_SOLEIL_JOUR;
+  OMBRE_SOL.value = n ? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = n ? [1, 1, 1] : SOL_SOLEIL_JOUR; PIERRE_SOLEIL.value = n ? [1, 1, 1] : PIERRE_SOLEIL_JOUR;
   if (hemi) { hemi.color.set(n ? NUIT.hemi.ciel : jour.hemiC); hemi.groundColor.set(n ? NUIT.hemi.sol : jour.hemiS); hemi.intensity = n ? NUIT.hemi.i : jour.hemiI; }
   scene.environmentIntensity = n ? T36.env * NUIT.env : jour.envI;   // T91 : la nuit garde sa part de reflets, réglée sur le jour de T36
   // feuillage (T80) : éclairé par sommet hors des lumières de la scène, il reçoit le rapport de chacune à sa valeur du jour
