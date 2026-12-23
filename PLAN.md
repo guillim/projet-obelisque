@@ -53,6 +53,8 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B204 | Server, already on main, to fix before any deployment: the 4-byte message `null` kills it (`server/index.ts`: `JSON.parse` succeeds, then `msg.t` throws). |
 | B205 | Server trusts too much (PR #11): `obst` (a driver at rest can wreck a distant free car), `coup` does not tie the hit point to the player's side, `batte` relays its gesture with no range check. |
 | B206 | Test servers have fixed default ports (`ausol` 2596, `casse-serveur` 2598, `epave-serveur` 2597, `batte-personnes` 2595), not derived from `MULTI_PORT` in `check.mjs`: two checks at once on one Mac now fail clearly. |
+| B221 | Someone on foot under the looping is pushed by another player's car passing up to 16 m overhead: `client/src/jeu/pas.ts` gives every car to `stepWalker` with no height test (review of T90, read, not reproduced). |
+| B222 | Frame time, draw calls and triangles never measured with the looping (its mesh casts shadows) and the ridden motorbike in view (T90, rule 3b). Rendering test: only after the owner's yes. |
 | B116 | Multiplayer: since T54 the online lap board (top 5) and the player count show only with `?debug`; bring back a discreet, player-facing version when a server is deployed (T9). | — |
 | B1 | Sounds for footsteps, crowd, impacts on people |
 | B2 | Battle-royale style mode, the owner's second gameplay option after free roam |
@@ -179,7 +181,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B171 | A switch the owner can flip on his iPhone to time the leaf halos of T80 (for example `?feuilles=0`, read by the T60 report): SwiftShader cannot tell what alpha test costs on an iPhone GPU |
 | B174 | Photo sky in the pack (T80 stage 2 sheet, 22 Dec): the CC0 Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)" (sun at 30° like ours, 119 KB as a 2048 × 512 JPEG of the upper hemisphere) looks more real than the painted sky; to ship it: a pack file, a fade from the built-in sky, the environment map and `HAZE` matched to it without a hitch in play; owner's call on clouds against the almost clear sky |
 | B175 | Far tree crowns (28 triangles and nine bumps, T80) are angular when a far tree is large on screen, 35–50 m: a middle level, or leaf cards kept further for the first row only, within the frame and fill budget |
-| B185 | Leaf-card edges of near trees against the sky (T80): at the garden edge 0.088 % of pixels still jump by more than 24 levels per image, 0.035 % before T80 (`t80.mjs`) |
+| B185 | Leaf-card edges of near trees against the sky (T80): at the garden edge 0.099 % of the upper-half pixels still jump by more than 24 levels per image, 0.083 % on main (`t80.mjs`); the opaque canvas of T88 removed only the page showing through |
 | B186 | Photo sky (T80): sharp reflections (car glass, windows) still show the painted sky, the environment map is not rebuilt; `CLAUDE.md` §2 still says a 1.4 MB pack (1.54 with the sky) |
 | B172 | One shadow colour beyond the ground (T81): the dynamic shadow is still blue on lawns, gardens, far ground, cars and people; kerbs do not receive it (`OMBRE_SOL`, `OMBRE_CUITE` in `soleil.ts`) |
 | B173 | Shadows on dark ground (T81): the foot of the tone curve makes them darker and bluer on dark asphalt and on setts under the trees (regression, garden view: −4.8 luminance of 51 against T80) |
@@ -189,8 +191,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B197 | A crowd person who gets a full body near the camera restarts their stance from the beginning (T83) |
 | B198 | Marine and twin palace: windows not centred between the columns (T84) |
 | B199 | East wall: block pattern still repeats, only softened (T84) |
-| B208 | Pale dotted outlines along leaf-card edges, by day and clearer at night (T88); suspected: canvas `alpha: true` with alpha to coverage, maybe also B185 and the white specks in curly hair |
-| B209 | A crown pruned around a lamp reads as a narrow cone; 9 lamps stay inside a crown (T88) |
+| B209 | A crown pruned around a lamp reads as a narrow cone on a thinner trunk (wood and crown share one scale); 9 lamps stay inside a crown (T88) |
 | B188 | Hug, people pack: the forearm sinks into the partner's clothes (up to 4.9 cm at the skin on pack bodies, T76; the over-arm bound is 140° there, see `client/test/etreinte-seuils.json`) |
 | B189 | Hug view `t5` failed once at 150° for an under arm with the same code (T76), cause unknown |
 | B179 | Un serveur qui répond à une demande de voiture après 1,5 s : la réponse est ignorée par le client, la voiture reste au nom du joueur (déjà sur main). |
@@ -202,3 +203,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B215 | Under load on this Mac, `proches` A8 ("jumeaux": no permanent pair of the same model, 4672 near pairs in 300 s) failed once with 100 % same model and hair, and `multi` failed once with its pack fetch aborted at join ("paquet absent", 0/0 controls). Both passed when run alone (`proches` 5 min 31 s lot-devx and 5 min 12 s on 7e97dcec; `multi` 86/86 in 6 min 44 s). Watch for a real fault if it comes back on a quiet machine |
 | B202 | `multi.mjs` hung for 20 min on 22 Dec, cause not found (T86 stopped optimising it). Before T9: bound every wait with a message saying what was awaited. |
 | B203 | `nuit`'s frame cap (1.05) sits close to what software measures. Figures 23 Dec: 1.087 against a day control of 0.991 at load 12–16 (red), then 1.021 against 1.002 on lot-devx and 1.028 on 7e97dcec on a quieter run (green). A false red is still possible under load: count GPU work instead if it keeps happening. |
+| B216 | At night the far garden masses of `lointain.ts` stay olive behind the blue crowns (T88, 23 Dec) | backlog | — | — |
+| B217 | The 45 m lamp level turns the lantern from pale to dark (T88, 23 Dec) | backlog | — | — |
+| B222 | Garde qualité et public (revue T89) : debout dans le public, l'étape à 6 places ne s'applique jamais à cause du plancher de 6 m (`client/src/concert.ts:181`), elle reste à 12 ; au-dessus du quota, les échanges sont aussi bloqués (`concert.ts:194`), donc avec 6 places une personne à moins de 5 m peut garder un corps de foule pendant qu'une personne plus loin garde une place ; dans les 30 premières secondes, un téléphone lent peut aller 24→12→24→12 (jusqu'à 5 changements). | backlog | — | — |
+| B223 | Aucun test ne couvre le câblage du garde vers les places (`client/src/jeu/boucle.ts:66`) ; `finesse.ts` n'est tiré que par `demarrage` et `perf` dans `impact.mjs`. | backlog | — | — |

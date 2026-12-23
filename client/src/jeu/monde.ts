@@ -1,8 +1,10 @@
 // État du monde et des entités : rendu, caméra, voitures, personnes, promeneurs, foule, pièces, ballons, moi.
 import * as THREE from 'three';
+import { derapage, type Derapage } from '@shared/drift';
 import { makeCar, type CarState } from '@shared/car';
 import { makeLap } from '@shared/lap';
-import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, MOTO_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
+import type { PoseTour, Tour } from '@shared/looping';
 import { makeWalker } from '@shared/walker';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
 import { makeBody, makePeds, type PedGo } from '@shared/peds';
@@ -38,7 +40,13 @@ export const DT = 1 / 60;
 export const TOUCH_MS = 1500;      // durée pendant laquelle je simule une voiture libre que je viens de pousser
 
 export const canvas = document.getElementById('gl') as HTMLCanvasElement;
-export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// B208 : toile opaque. Three.js 0.187 demande toujours un contexte « alpha: true » : les matériaux à alpha vers couverture (cartes
+// de feuilles, cheveux du paquet) écrivent alors un alpha < 1 sur leurs bords et le fond clair de la page transparaît, en liserés
+// de points (0,97 % des pixels au bord des jardins). Le contexte est donc créé ici, sans alpha ; le fond noir de la toile
+// (index.html) donne le même résultat si un navigateur ne respecte pas l'attribut.
+const OPTIONS_GL = { antialias: true, powerPreference: 'high-performance' } as const;
+const contexte = canvas.getContext('webgl2', { ...OPTIONS_GL, alpha: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
+export const renderer = new THREE.WebGLRenderer({ canvas, ...OPTIONS_GL, ...(contexte ? { context: contexte } : {}) });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // Étalonnage (T37) : choisi à l'œil sur planches (ACES, AgX, Neutre) ; voir PROGRESS.md
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -75,8 +83,8 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 export const el2 = (id: string) => document.getElementById(id)!;
 export const startEl = el2('start');
 // --- État de jeu ---
-interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number; rvx: number; rvy: number }   // rvx, rvy : vitesse d'une voiture tenue par un autre joueur (m/s), pour doser les chocs seulement
-export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h]) => ({ s: makeCar(x, y, h), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0, rvx: 0, rvy: 0 }));
+interface CarEntity { s: CarState; px: number; py: number; ph: number; roll: number; pitch: number; yawRate: number; accel: number; remote: boolean; touched: number; rvx: number; rvy: number; tour: Tour | null; pose: PoseTour; drift: Derapage }   // tour, pose : dans le looping (jeu/looping.ts) ; drift : charge du dérapage et tonneau (shared/drift.ts) ; rvx, rvy : vitesse d'une voiture tenue par un autre joueur (m/s), pour doser les chocs seulement
+export const cars: CarEntity[] = CAR_SLOTS.map(([x, y, h], i) => ({ s: makeCar(x, y, h, i === MOTO_SLOT), px: x, py: y, ph: h, roll: 0, pitch: 0, yawRate: 0, accel: 0, remote: false, touched: 0, rvx: 0, rvy: 0, tour: null, pose: { z: 0, p: 0, l: 0 }, drift: derapage() }));
 export const carStates = cars.map(c => c.s);
 // Circulation automatique (locale à chaque téléphone pour l'instant) et effets de dérapage
 export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = buildEffects(scene), boomFx = buildExplosions(scene), debris = buildDebris(scene), battes = buildBattes(scene);
@@ -84,7 +92,7 @@ export const AI_N = AI_CARS, parked = PARKED, ai = makeTraffic(AI_N), fx = build
 // (T21 : modèle et teinte modifiables — une place de réserve prend ceux de la voiture automatique prise ; une remplaçante change de teinte)
 export const aiModel = (k: number) => (k + 1) % 2, aiColor = (k: number, gen: number) => TRAFFIC_COLORS[(k + 3 * gen) % TRAFFIC_COLORS.length];
 // T39 : les voitures garées (shared/world.ts PARKED) sont les dernières de la flotte : mêmes maillages et niveaux de détail, aucun appel de dessin de plus
-export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
+export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i === MOTO_SLOT ? 3 : i % 2)), ...ai.map((_, i) => aiModel(i)), ...parked.map(c => c.model)], fleetColors = [...CAR_SLOTS.map(c => c[3]), ...ai.map((_, i) => aiColor(i, 0)), ...parked.map(c => TRAFFIC_COLORS[c.color % TRAFFIC_COLORS.length])];
 export const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
 export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 export const allCarStates = [...carStates, ...ai.map(c => c.st)];

@@ -29,7 +29,7 @@ export const REGLES = [
   // comportements des piétons (T59c), gestes partagés, voitures
   [/^shared\/comportements\/|^shared\/(but|npc|friend|peds|crepes|camion)\.ts$/, PIETONS],
   [/^shared\/(punch|kick|takedown|duo|actor|coups)\.ts$/, COMBAT],
-  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'demarrage', 'densite', 'but', 't43', 'concert', 'explosion', 'casse', 'batte-personnes', 't69', 'f1']],
+  [/^shared\/(car|traffic)\.ts$/, ['voitures', 'ouvertures', 'cars', 'mouvement', 't47', 'demarrage', 'densite', 'but', 't43', 'concert', 'explosion', 'casse', 'batte-personnes', 't69', 'f1', 'looping', 'drift']],
   [/^shared\/balloon\.ts$/, ['ballon', 'demarrage']],
   [/^shared\/(emote|names)\.ts$/, ['emote']],
   // actions de jeu (T59e : client/src/jeu/actions/) : tous les gestes et ce sur quoi ils agissent

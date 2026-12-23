@@ -81,7 +81,8 @@ describe('pigeons (T39), sans navigateur', () => {
 describe('marcheurs d\'ambiance et voitures garées (T39), sans navigateur', () => {
   it('un marcheur avance de 2,3 m en 2 s ; une personne debout reste à sa place', () => {
     const c = addAmbient(makeCrowd(), makeProps());
-    const w = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => c.amb.kind[i]), d = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => !c.amb.kind[i]);
+    // le premier marcheur en route, à plus de 3 m du bout de son segment (à moins, il ralentit et fait demi-tour)
+    const a = c.amb, w = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => a.kind[i] && !a.st[i] && (a.dir[i] > 0 ? a.len[i] - a.s[i] : a.s[i]) > 3), d = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(i => !c.amb.kind[i]);
     let x = specX(c, w!), y = specY(c, w!), path = 0; const dx0 = specX(c, d!), dy0 = specY(c, d!);
     for (let n = 0; n < 120; n++) { stepAmbient(c, DT); path += Math.hypot(specX(c, w!) - x, specY(c, w!) - y); x = specX(c, w!); y = specY(c, w!); }
     expect(path).toBeGreaterThan(2.25); expect(path).toBeLessThan(2.35);

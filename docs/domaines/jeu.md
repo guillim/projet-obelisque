@@ -48,6 +48,7 @@ Read in full before editing the paths that the table of `CLAUDE.md` sends here. 
 - `jeu/reseau.ts` (remote players sampled, remote-held cars, `simulated`)
 - `jeu/foule.ts` (concert and ambient crowd pushing, spectator promotion)
 - `jeu/explosions.ts` (car-to-car crashes, obstacles, bat hits, see `voitures.md`)
+- `jeu/looping.ts` (the loop, see `voitures.md`), `jeu/actions/frein.ts` (handbrake button, same)
 - `jeu/batte.ts` (baseball bat on cars, see `voitures.md`); its button takes the balloon button's place and hides when a balloon is within reach
 - `jeu/pas.ts` (simulation step, coins, network send)
 - `jeu/hud.ts` (in-game readouts)
