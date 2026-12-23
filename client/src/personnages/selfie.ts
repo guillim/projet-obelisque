@@ -7,9 +7,12 @@ import { parProfil, ORDRE, type FabriqueCouche } from './couche';
 /** Selfie (T43) : directions du bras et de l'avant-bras levés, dans le repère du corps (avant, haut, côté du bras). */
 const SEL_U = [0.72, 0.6, 0.25], SEL_F = [0.8, 0.55, 0.1];
 
+/** Vitesse du poids du bras levé (1/s) : 0,56 s pour le lever ou le baisser ; coupé par un geste, 0,17 s ; par une chute, 0,33 s. */
+const PENTE = 1.8, PENTE_COUP = 6, PENTE_CHUTE = 3;
+
 export const selfie: FabriqueCouche = k => {
   const { n, rest, Q } = k;
-  const holdA = new Float32Array(n), selA = new Float32Array(n), hudA = new Float32Array(n);
+  const holdA = new Float32Array(n), selA = new Float32Array(n), selL = new Float32Array(n), hudA = new Float32Array(n);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
   // Bras droit tenant un objet (calculé, le pack n'a pas de clip) : rotations qui amènent bras et avant-bras de la pose de repos à la verticale
   const q0 = parProfil(rest, R => {
@@ -26,7 +29,13 @@ export const selfie: FabriqueCouche = k => {
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
         const { i, q } = c;
-        holdA[i] += ((q.hold || q.selfie ? 1 : 0) - holdA[i]) * c.ease(6); selA[i] += ((q.selfie === 2 ? 1 : 0) - selA[i]) * c.ease(8); hudA[i] += ((q.huddle ?? 0) - hudA[i]) * c.ease(4);
+        // Le bras se lève et redescend à vitesse bornée, nulle aux deux bouts (T129 : l'exponentielle partait à sa plus grande vitesse,
+        // 5,7 cm par image à 120 Hz) ; coupé par un geste, il a lâché avant le contact d'un coup (0,2 s).
+        const libre = !q.hold && !q.selfie, coup = libre && q.act !== undefined, chute = libre && !coup && (q.tilt ?? 0) > 0;
+        const pente = (coup ? PENTE_COUP : chute ? PENTE_CHUTE : PENTE) * c.dt;
+        holdA[i] += ((q.hold || q.selfie ? 1 : 0) - holdA[i]) * c.ease(coup ? 20 : 6);
+        selL[i] += Math.max(-pente, Math.min(pente, (q.selfie === 2 ? 1 : 0) - selL[i])); selA[i] = selL[i] * selL[i] * (3 - 2 * selL[i]);
+        hudA[i] += ((q.huddle ?? 0) - hudA[i]) * c.ease(4);
       } },
       { ordre: ORDRE.TENUE, run(c) {
         const { i, pf } = c, hugA = c.calin;

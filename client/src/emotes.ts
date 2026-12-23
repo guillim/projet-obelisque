@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { EMOTE_MS, EMOTE_N, EMOTES } from '@shared/emote';
 
-const CELL = 128, COLS = 4, ROWS = 2, MAX = 48;
+const CELL = 128, COLS = 4, ROWS = 3, MAX = 48;
+/** Émoticônes sur l'anneau de la roue : les huit premières gardent leur place, les suivantes (selfie, T129) se rangent à côté. */
+const ANNEAU = 8;
 
 // --- Atlas : 4 × 2 cases de 128 px, chaque émoji dans une bulle blanche ---
 function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -90,6 +92,18 @@ const GLYPHS: ((g: CanvasRenderingContext2D) => void)[] = [
     g.fillStyle = '#ffc53d';
     for (const [x, y, r] of [[-32, -24, 7], [34, 18, 6], [-30, 30, 4.5]] as const) { g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = k % 2 ? r * 0.38 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.fill(); }
   },
+  // selfie (T129) : un téléphone tenu de biais, son écran, son objectif, et l'éclat du flash
+  g => {
+    g.save(); g.rotate(-0.2);
+    g.fillStyle = '#2b2f3a'; rr(g, -19, -32, 38, 64, 8); g.fill();
+    g.fillStyle = '#7cc4f2'; rr(g, -14, -24, 28, 44, 3); g.fill();
+    g.fillStyle = '#ffd9a8'; g.beginPath(); g.arc(0, -6, 8, 0, 7); g.fill();
+    g.fillStyle = '#3c6fb0'; g.beginPath(); g.ellipse(0, 16, 13, 9, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#8a8f99'; g.beginPath(); g.arc(0, 26, 2.6, 0, 7); g.fill();
+    g.restore();
+    g.fillStyle = '#ffc53d';
+    for (const [x, y, r] of [[30, -28, 11], [-34, 22, 5]] as const) { g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = k % 2 ? r * 0.38 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.fill(); }
+  },
 ];
 
 export function paintEmoteAtlas(): HTMLCanvasElement {
@@ -131,7 +145,7 @@ void main() {
   mv.xy += vec2(position.x, position.y + 0.5) * s;            // iPos : pointe de la bulle, posée sur la tête
   gl_Position = projectionMatrix * mv;
   float c = iInfo.x;
-  vUv = vec2((mod(c, 4.0) + uv.x) / 4.0, (1.0 - floor(c / 4.0) + uv.y) / 2.0);
+  vUv = vec2((mod(c, ${COLS}.0) + uv.x) / ${COLS}.0, (${ROWS - 1}.0 - floor(c / ${COLS}.0) + uv.y) / ${ROWS}.0);
   vA = iInfo.z;
 }`;
 const FRAG = `
@@ -229,7 +243,11 @@ export function initEmoteWheel(atlas: HTMLCanvasElement, pick: (e: number) => vo
     const r = btn.getBoundingClientRect(), R = 84, half = 28;
     const cx = Math.max(r.left + R + half - 10, Math.min(innerWidth - R - half - 8, r.right + 62));
     const cy = Math.max(R + half + 8, Math.min(innerHeight - R - half - 8, r.bottom + R + half - 4));
-    items.forEach((b, e) => { const a = -Math.PI / 2 + e * Math.PI * 2 / EMOTE_N; b.style.left = `${cx + Math.cos(a) * R - half}px`; b.style.top = `${cy + Math.sin(a) * R - half}px`; });
+    items.forEach((b, e) => {
+      // hors de l'anneau : à droite de la roue, à sa hauteur ; à gauche si la place manque
+      if (e >= ANNEAU) { const dx = R + 2 * half + 10, k = e - ANNEAU, x = cx + dx + half + 8 <= innerWidth ? cx + dx : cx - dx; b.style.left = `${x - half}px`; b.style.top = `${cy - half + k * (2 * half + 8)}px`; return; }
+      const a = -Math.PI / 2 + e * Math.PI * 2 / ANNEAU; b.style.left = `${cx + Math.cos(a) * R - half}px`; b.style.top = `${cy + Math.sin(a) * R - half}px`;
+    });
     shut.style.left = `${cx - 20}px`; shut.style.top = `${cy - 20}px`;
     btn.classList.add('on');
   }
