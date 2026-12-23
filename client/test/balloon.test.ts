@@ -1,7 +1,7 @@
 // Ballon cœur à l'hélium (T25) : montée, plafond, dérive, descente, lâcher sur un coup, réapparition ; sans rendu.
 import { describe, expect, it } from 'vitest';
 import { flightFloor } from '@shared/balloon';
-import { TRENCH, TRENCH_J } from '@shared/world';
+import { staticGap, TRENCH, TRENCH_J } from '@shared/world';
 import { aloft, BAL_HOLD, BAL_REACH, BAL_TOP, BALLOON_SPOTS, driftFlight, FLY_DOWN, FLY_HOLD, FLY_NONE, FLY_RISE, holding, makeBalloons, makeFlight, nearBalloon, pedWantsBalloon, startFlight, stepAlt, stepBalloons, takeBalloon } from '@shared/balloon';
 import { knockPed, makeBody, makePeds, stepFlightBody, stepPeds } from '@shared/peds';
 import { free } from '@shared/actor';
@@ -78,7 +78,7 @@ describe('ballon cœur', () => {
       expect(['plaza', 'island']).toContain(surfaceAt(px, py));
       for (const s of STATICS) {
         if (s.tag === 'balpost' && s.x === px && s.y === py) continue;      // son propre poteau
-        const d = s.kind === 'circle' ? Math.hypot(px - s.x, py - s.y) - s.r : Math.max(Math.abs(px - s.x) - s.hw, Math.abs(py - s.y) - s.hh);
+        const d = staticGap(s, px, py);
         expect(d, s.tag).toBeGreaterThan(1.5);
       }
       for (const q of props) expect(Math.hypot(px - q.x, py - q.y)).toBeGreaterThan(1.5);

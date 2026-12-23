@@ -5,14 +5,14 @@ import { A_WALK, addAmbient, AMB_LANE, AMB_N, AMB_V, stepAmbient, type AmbCrowd 
 import { makeCrowd, nearCrowd, SPEC_N, SPEC_R, specX, specY, stepCrowd } from '@shared/concert';
 import { AI_CARS, CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
-import { inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, PARKED_SPOTS, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
+import { staticGap, inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, PARKED_SPOTS, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
 
 const ring8 = Array.from({ length: 8 }, (_, k) => [0.4 * Math.cos(k * Math.PI / 4), 0.4 * Math.sin(k * Math.PI / 4)]);
 const lane = (x: number, y: number) => Math.min(...LANES.map(l => laneDist(l, x, y)));
 const circles = PARKED.flatMap(c => [-PARKED_OFF, 0, PARKED_OFF].map(o => [c.x + Math.cos(c.h) * o, c.y + Math.sin(c.h) * o]));
 const spawns = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
 // distance d'un point au bord d'un objet fixe (négative dedans)
-const toStatic = (s: (typeof STATICS)[number], x: number, y: number) => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) - s.r : Math.max(Math.abs(x - s.x) - s.hw, Math.abs(y - s.y) - s.hh);
+const toStatic = staticGap;
 
 describe('voitures garées (T39)', () => {
   it('dix, sur la chaussée contre une bordure, hors des files, des points d\'apparition et des pièces', () => {

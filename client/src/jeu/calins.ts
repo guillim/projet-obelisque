@@ -101,13 +101,13 @@ export function rescueMe(from: number): void {
 const leadTmp: Lead = { x: 0, y: 0, h: 0, v: 0, car: false };
 export function leadOf(k: number): Lead | null {
   if (k === K_ME) {
-    if (mode === 'car') { const c = cars[driving].s; Object.assign(leadTmp, { x: c.x, y: c.y, h: c.h, v: 0, car: true }); }
-    else Object.assign(leadTmp, { x: walker.x, y: walker.y, h: walker.h, v: Math.hypot(walker.vx, walker.vy), car: false });
+    if (mode === 'car') { const c = cars[driving].s; Object.assign(leadTmp, { x: c.x, y: c.y, h: c.h, v: 0, car: true, z: 0 }); }
+    else Object.assign(leadTmp, { x: walker.x, y: walker.y, h: walker.h, v: Math.hypot(walker.vx, walker.vy), car: false, z: meBody.fly.ph === 0 ? meBody.fly.alt : 0 });
     return leadTmp;
   }
   const id = ridOfKey(k); if (id < 0 || !net.online) return null;
   const r = remotes.find(q => q.id === id); if (!r) return null;
-  Object.assign(leadTmp, { x: r.x, y: r.y, h: r.h, v: 0.8, car: r.m === 1 }); return leadTmp;             // vitesse inconnue : il garde un pas de marche
+  Object.assign(leadTmp, { x: r.x, y: r.y, h: r.h, v: 0.8, car: r.m === 1, z: r.bh ? 0 : r.fy }); return leadTmp;             // vitesse inconnue : il garde un pas de marche
 }
 net.onHug = onHug;
 // --- Câlin face à face (T33b) : rapprochement, cap et fin du geste, pour tout corps que ce téléphone déplace (moi, promeneur, ami) ---
@@ -150,14 +150,14 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
 }
 // Rien ne se traverse : promeneurs (ils cèdent) et autres joueurs (c'est moi qui suis repoussé), aussi quand je titube ou que je suis projeté (T33b : un coup en plein câlin ne fait plus traverser le partenaire)
 export function sepFromPeople(): void {
-  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && d < 0.8 && d > 0.01) { const o = hugPush(PEDK(i), 0.8 - d, d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
-  for (const r of remotes) { if (r.m !== 0) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d, d) / d; walker.x += dx * o; walker.y += dy * o; } }
+  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = Math.hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && d < 0.8 && d > 0.01) { const o = hugPush(PEDK(i), 0.8 - d, d) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
+  for (const r of remotes) { if (r.m !== 0 || Math.abs(r.fy - meBody.fly.alt) >= 1) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = Math.hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d, d) / d; walker.x += dx * o; walker.y += dy * o; } }
 }
 // Au ballon à moins de BAL_REACH_Z : ni voiture ni personne ne se traverse (on glisse à côté, voir shared/balloon.ts)
 export function sepVolBas(): void {
   lowCars(walker, allCarStates, DT);
   for (let i = 0; i < PED_N; i++) { const p = peds[i]; if (shown(i) && p.down === 0 && !aloft(p.fly)) lowBody(walker, p.st.x, p.st.y, DT); }
-  for (const r of remotes) if (r.m === 0 && r.fy <= BAL_REACH_Z) lowBody(walker, r.x, r.y, DT);
+  for (const r of remotes) if (r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z) lowBody(walker, r.x, r.y, DT);
 }
 export function stepHugs(): void {
   sweepHugs(); hugN++;

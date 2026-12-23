@@ -3,7 +3,7 @@
 // n'arrivent que lorsqu'une voiture devient une épave (T67).
 // Indices de voiture : ceux de la flotte, les mêmes sur tous les téléphones (partagées, puis automatiques, puis garées).
 import { ai, AI_N, boomFx, cars, carSrc, crowdShown, debris, DT, fleet, fleetColors, fleetModels, meBody, parked, PED_N, peds, pedSt, shown, TOUCH_MS, walker } from './monde';
-import { aloft } from '@shared/balloon';
+import { aloft, BAL_REACH_Z } from '@shared/balloon';
 import { APLAT_XY, batte, BRAISE, bride, casseDe, heurte, MOBILIER, OBST_CD, ROULE, union, visible, VOITURE } from '@shared/dommages';
 import { BOOM_CAR_V, BOOM_HOLD, BOOM_HS_V, blastAt, BOOM_CD, boomDoublon, boomLibre, boomPair, CHOC, CHOC_HOLD, type Contact, contact, type Cote, cote, type Degats, EPAVE, estHS, gravite, HS_S, IMPACTS_HS, lacet, SECOUSSE_S, type Secousse, secousse, stepVrille, suitDegats, TONNEAU } from '@shared/explosion';
 import { CAR_OFF, ecartV, rayonV, type CarConfig, type CarState, DEFAULT_CAR, makeCar } from '@shared/car';
@@ -15,7 +15,7 @@ import { net, sendBoom, sendObstacle, sendRelease } from '../net';
 import { K_ME } from './coups';
 import { knockKey } from './plaquage';
 import { driving, mode, poserACote } from './voiture';
-import { simulated } from './reseau';
+import { remotes, simulated } from './reseau';
 import { nowMs, setShake, shake } from './etat';
 import { carOf } from '../tuning';
 
@@ -32,6 +32,7 @@ debris.obstacles(ajoute => {
   for (const a of ai) if (a.gone <= 0) voiture(a.st);
   for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].down === 0 && !aloft(peds[i].fly)) ajoute(pedSt[i].x, pedSt[i].y, R_PERSONNE);
   if (mode === 'foot' && meBody.down === 0 && !aloft(meBody.fly)) ajoute(walker.x, walker.y, R_PERSONNE);
+  for (const r of remotes) if (r.m === 0 && r.tilt <= 0.3 && r.fy <= BAL_REACH_Z) ajoute(r.x, r.y, R_PERSONNE);
 });
 const FUME_DE = 0.3, FUME_A = 1.3, FUME_PAS = 85;                // s, s, ms : après un choc moyen, le moteur fume de 0,3 à 1,3 s, une bouffée toutes les 85 ms
 const REPRISE = 0.25;                                         // s : fondu de la pose quittée quand un nouveau choc arrive en plein mouvement

@@ -14,6 +14,8 @@ vi.mock('../src/jeu/monde', () => new Proxy(M, { has: () => true, get: (o, k) =>
 vi.mock('../src/jeu/pnj', () => ({ huggable: () => false, stepNpcs: rien }));
 vi.mock('../src/jeu/voiture', () => ({ get mode() { return H.mode; }, driving: 0, carFree: () => true, knockPropBy: rien, myState: () => ({}) }));
 vi.mock('../src/jeu/looping', () => ({ enLAir: () => false, entreLooping: rien, looping: () => false }));
+// l'escalade (T56) coupée : seul le vol est en jeu
+vi.mock('../src/jeu/escalade', () => ({ annoncerGrimpe: rien, escalader: () => false, grimpeurs: undefined, majEntour: rien }));
 vi.mock('../src/jeu/emoticones', () => ({ npcReact: rien }));
 vi.mock('../src/jeu/coups', () => ({ acts: new Map(), stepImpacts: rien, K_ME: -2, NOBODY: -1, bodyOf: () => M.meBody, keyOfHug: () => -1, recoitAuSol: (k: number) => H.sursauts.push(k) }));
 vi.mock('../src/jeu/plaquage', async () => {

@@ -8,6 +8,7 @@ import { COINS, spawnPoint } from '@shared/proto';
 import { makeCar, type CarState, DEFAULT_CAR, stepCar, rayonV, ecartV } from '@shared/car';
 import { duoClearance } from '@shared/duo';
 import { makeBody, stepPeds } from '@shared/peds';
+import { AUCUN, libreAuSol, makeGrimpe, stepEscalade as stepGrimpe, type Entour } from '@shared/escalade';
 import { collideStatics, makeWalker, sightBlocked, stepWalker, WALKER_R } from '@shared/walker';
 import { BALLOON_SPOTS, boxU, boxV, makeProps, PARKED, staticGap, STATICS, turnX, turnY, type BoxShape } from '@shared/world';
 import { buildDebris } from '../src/debris';
@@ -91,6 +92,51 @@ describe('B33 : l’emprise des pavillons suit leur maillage tourné', () => {
       va(Math.cos(a), Math.sin(a));
       expect(pire).toBeGreaterThan(WALKER_R - 0.2);
       expect(Math.hypot(w.x - bx, w.y - by)).toBeGreaterThan(0.5);
+    }
+  });
+  it('une voiture qui s’engage près d’un pavillon en ressort toujours en marche arrière', () => {
+    const plein = (gaz: number, frein: number) => ({ steer: 0, throttle: gaz, brake: frein, handbrake: false }), coinces: string[] = [];
+    let essais = 0;
+    const essai = (p: BoxShape, a: number, cote: number, v: number) => {
+      const x = p.x + 14 * Math.cos(a), y = p.y + 14 * Math.sin(a), h = Math.atan2(p.y + Math.cos(a) * cote - y, p.x - Math.sin(a) * cote - x), s = makeCar(x, y, h);
+      // départs libres seulement
+      stepCar(s, { steer: 0, throttle: 0, brake: 0, handbrake: true }, DEFAULT_CAR, 1 / 60);
+      if (Math.hypot(s.x - x, s.y - y) > 0.01) return;
+      essais++;
+      s.vx = Math.cos(h) * v; s.vy = Math.sin(h) * v;
+      for (let n = 0; n < 240; n++) stepCar(s, plein(1, 0), DEFAULT_CAR, 1 / 60);
+      const bx = s.x, by = s.y;
+      let loin = 0;
+      for (let n = 0; n < 240 && loin < 3; n++) { stepCar(s, plein(0, 1), DEFAULT_CAR, 1 / 60); loin = Math.max(loin, Math.hypot(s.x - bx, s.y - by)); }
+      // arrêtée plus tôt par un candélabre derrière elle : elle a reculé d'au moins un mètre, et repart en avant
+      if (loin >= 1 && loin < 3) {
+        const ax = s.x, ay = s.y;
+        for (let n = 0; n < 480 && loin < 3; n++) { stepCar(s, plein(n < 60 ? 0 : 1, 0), DEFAULT_CAR, 1 / 60); loin = Math.max(loin, Math.hypot(s.x - ax, s.y - ay)); }
+      }
+      if (loin < 3) coinces.push(`${p.x.toFixed(0)},${p.y.toFixed(0)} a${a.toFixed(2)} côté ${cote} à ${v} m/s : ${bx.toFixed(1)},${by.toFixed(1)}`);
+    };
+    for (const p of pavs) for (let k = 0; k < 24; k++) for (const cote of [-3, 0, 3]) essai(p, k / 24 * 2 * Math.PI, cote, 12);
+    // l'encoignure du pavillon nord-ouest, entre la balustrade et le candélabre
+    const no = pavs.find(p => Math.hypot(p.x + 67, p.y - 121) < 2)!;
+    for (const v of [4, 12, 25]) essai(no, 11 / 48 * 2 * Math.PI, -3, v);
+    expect(essais).toBeGreaterThan(500);
+    expect(coinces).toEqual([]);
+  }, 120_000);
+  it('escalade : un pavillon tourné ne se grimpe pas, on s’arrête à sa face ; la place libre suit le coin tourné', () => {
+    const vide: Entour = { voitures: [], cars: [], props: [], gens: [] };
+    for (const p of pavs) {
+      expect(libreAuSol(...maille(p, 3.3, 3.3), vide)).toBe(false);
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const [x, y] = maille(p, a * 4.8, b * 4.8);
+        if (!libreAuSol(x, y, vide)) continue;
+        const h = Math.atan2(p.y - y, p.x - x), corps = makeBody(makeWalker(x, y, h)), g = makeGrimpe();
+        for (let n = 0; n < 90; n++) {
+          if (stepGrimpe(g, corps, Math.cos(h), Math.sin(h), marche, vide, false, 1 / 60)) break;
+          stepWalker(corps.st, Math.cos(h), Math.sin(h), marche, [], 1 / 60);
+        }
+        expect(g.mv).toBe(AUCUN);
+        expect(jeu(p, corps.st.x, corps.st.y)).toBeGreaterThan(WALKER_R - 0.02);
+      }
     }
   });
   it('les repères de boîte sont l’inverse l’un de l’autre', () => {

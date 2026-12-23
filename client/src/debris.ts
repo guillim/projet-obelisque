@@ -10,7 +10,7 @@
 // Aucune roue entière ne part : la voiture garde ses quatre roues à tous ses niveaux de détail, on ne lance que ce qu'elle peut
 // perdre sans que cela se voie sur elle.
 import * as THREE from 'three';
-import { groundSmooth, halfX, halfY, inWorld, STATICS } from '@shared/world';
+import { groundSmooth, halfX, halfY, inWorld, STATICS, type StaticShape } from '@shared/world';
 import { collideStatics, crosses, makeWalker } from '@shared/walker';
 import { SH } from './soleil';
 
@@ -52,17 +52,36 @@ export type Corps = (ajoute: (x: number, y: number, r: number) => void) => void;
 const MAX_CORPS = 128, corps = new Float32Array(MAX_CORPS * 3);
 let nCorps = 0;
 
+// Décor fixe à portée du choc (relevé une fois par jet), avec ses demi-encombrements : le trajet de chaque débris n'est confronté qu'à lui.
+const PORTEE = 45;                                    // m : un débris va moins loin (au-delà, tout le décor est relu)
+const pres: StaticShape[] = [];
+let presX = 1e9, presY = 1e9, presN = -1;
+const demiX = (s: StaticShape) => (s.kind === 'circle' ? s.r : halfX(s)), demiY = (s: StaticShape) => (s.kind === 'circle' ? s.r : halfY(s));
+function releverDecor(x: number, y: number): void {
+  if (x === presX && y === presY && presN === STATICS.length) return;
+  presX = x; presY = y; presN = STATICS.length; pres.length = 0;
+  for (let i = 0; i < STATICS.length; i++) { const s = STATICS[i]; if (Math.abs(s.x - x) < PORTEE + demiX(s) && Math.abs(s.y - y) < PORTEE + demiY(s)) pres.push(s); }
+}
+// un seul cercle, réécrit pour chaque corps éprouvé
+const rond: Extract<StaticShape, { kind: 'circle' }> = { kind: 'circle', x: 0, y: 0, r: 0, tag: '' };
+
 /** Vrai si un débris parti de (x0, y0) peut aller en ligne droite jusqu'en (x1, y1) : dans la place, sans rien traverser. */
 function voieLibre(x0: number, y0: number, x1: number, y1: number): boolean {
   if (!inWorld(x1, y1, 0.3)) return false;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ex = Math.abs(x1 - x0) / 2, ey = Math.abs(y1 - y0) / 2;
-  for (let i = 0; i < STATICS.length; i++) {
-    const s = STATICS[i];
+  const liste = Math.abs(x1 - presX) < PORTEE && Math.abs(y1 - presY) < PORTEE && Math.abs(x0 - presX) < PORTEE && Math.abs(y0 - presY) < PORTEE ? pres : STATICS;
+  for (let i = 0; i < liste.length; i++) {
+    const s = liste[i];
     // rejet rapide par les encombrements
-    if (Math.abs(s.x - mx) > ex + (s.kind === 'circle' ? s.r : halfX(s)) || Math.abs(s.y - my) > ey + (s.kind === 'circle' ? s.r : halfY(s))) continue;
+    if (Math.abs(s.x - mx) > ex + demiX(s) || Math.abs(s.y - my) > ey + demiY(s)) continue;
     if (crosses(s, x0, y0, x1, y1)) return false;
   }
-  for (let i = 0; i < nCorps * 3; i += 3) if (crosses({ kind: 'circle', x: corps[i], y: corps[i + 1], r: corps[i + 2], tag: '' }, x0, y0, x1, y1)) return false;
+  for (let i = 0; i < nCorps * 3; i += 3) {
+    const r = corps[i + 2];
+    if (Math.abs(corps[i] - mx) > ex + r || Math.abs(corps[i + 1] - my) > ey + r) continue;
+    rond.x = corps[i]; rond.y = corps[i + 1]; rond.r = r;
+    if (crosses(rond, x0, y0, x1, y1)) return false;
+  }
   return true;
 }
 const depart = makeWalker(0, 0, 0);
@@ -212,6 +231,7 @@ void main() {
   let autour: Corps | null = null;
   // Au début de chaque jet : ce qui se tient là ; ce qui couvre le point du choc (les voitures qui se touchent) ne compte pas.
   const releve = (x: number, y: number) => {
+    releverDecor(x, y);
     nCorps = 0;
     autour?.((cx, cy, r) => {
       if (nCorps >= MAX_CORPS || (cx - x) ** 2 + (cy - y) ** 2 <= (r + 0.1) ** 2) return;

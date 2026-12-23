@@ -21,7 +21,8 @@ function pushFromCircle(s: WalkerState, cx: number, cy: number, r: number): void
 
 // (mx, my) : direction voulue dans le repère monde, norme ≤ 1.
 const CAR_FAR = CAR_CIRCLE_OFF + CAR_CIRCLE_R + WALKER_R + 0.2;
-export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConfig, cars: readonly CarState[], dt: number): void {
+// Vitesse, position et cap d'un pas, sans les collisions (partagé avec l'escalade, qui a les siennes sur un toit).
+export function avancer(s: WalkerState, mx: number, my: number, c: WalkerConfig, dt: number): void {
   const m = det.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   const tx = mx * c.speed, ty = my * c.speed;
   let ax = tx - s.vx, ay = ty - s.vy; const al = det.hypot(ax, ay), maxA = c.accel * dt;
@@ -33,6 +34,9 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
     let d = det.atan2(s.vy, s.vx) - s.h; d = det.atan2(det.sin(d), det.cos(d));
     s.h += d * Math.min(1, 14 * dt);
   }
+}
+export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConfig, cars: readonly CarState[], dt: number): void {
+  avancer(s, mx, my, c, dt);
   collideStatics(s);
   for (let i = 0; i < cars.length; i++) {
     const k = cars[i];
