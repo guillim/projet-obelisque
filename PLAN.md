@@ -48,11 +48,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | ID | Idea |
 |---|---|
 | B229 | `#lull` (pink vignette) and `#hitfx` are the last loud interface elements after T93. |
-| B207 | On a received hug the bat hand snaps 39 cm on the first frame (30 to 58 cm mid-swing, 12 cm without the bat): `w = tient * (1 - c.calin)` in `client/src/personnages/batte.ts` (review figures, measured before the T76 hug of main). |
-| B204 | Server, already on main, to fix before any deployment: the 4-byte message `null` kills it (`server/index.ts`: `JSON.parse` succeeds, then `msg.t` throws). |
-| B205 | Server trusts too much (PR #11): `obst` (a driver at rest can wreck a distant free car), `coup` does not tie the hit point to the player's side, `batte` relays its gesture with no range check. |
-| B206 | Test servers have fixed default ports (`ausol` 2596, `casse-serveur` 2598, `epave-serveur` 2597, `batte-personnes` 2595), not derived from `MULTI_PORT` in `check.mjs`: two checks at once on one Mac now fail clearly. |
-| B221 | Someone on foot under the looping is pushed by another player's car passing up to 16 m overhead: `client/src/jeu/pas.ts` gives every car to `stepWalker` with no height test (review of T90, read, not reproduced). |
 | B207 | (being done in T99) On a received hug the bat hand snaps 39 cm on the first frame (30 to 58 cm mid-swing, 12 cm without the bat): `w = tient * (1 - c.calin)` in `client/src/personnages/batte.ts` (review figures, measured before the T76 hug of main). |
 | B222 | Frame time, draw calls and triangles never measured with the looping (its mesh casts shadows) and the ridden motorbike in view (T90, rule 3b). Rendering test: only after the owner's yes. |
 | B231 | Night festival frame time not proven (T64c): 1.066–1.085 × day, limit 1.05; `nuit.mjs` limit raised by the PR, not confirmed by the owner. The same code read 1.087 then 1.021 depending on load: count GPU work instead of time. Savings listed in PROGRESS T64c. Measure only after his yes |
@@ -60,7 +55,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B234 | Per-frame allocations of the festival and the drone dragon (PROGRESS T64c). |
 | B235 | After T95: quay and bridge (`sud.ts`) take the stone's sun tint but keep sandy vertex colours; the far blocks' tile and skyline stone were paled by constants only (`lointain.ts`), their baked sun is untouched. |
 | B236 | After T95: every loggia bay is one texture, so curtains and bright panes repeat 13 times; vary them per bay (wider texture or a per-bay term in the shader). |
-| B116 | Multiplayer: since T54 the online lap board (top 5) and the player count show only with `?debug`; bring back a discreet, player-facing version when a server is deployed (T9). | — |
 | B1 | Sounds for footsteps, crowd, impacts on people |
 | B2 | Battle-royale style mode, the owner's second gameplay option after free roam |
 | B4 | More pedestrians behaviours: phone in hand, sitting somewhere (the real square has no benches) |
