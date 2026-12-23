@@ -124,7 +124,7 @@ All from `client/`, with `MULTI_PORT=<free port>`; one command runs the checks a
 | As you go | `npm run check -- --fast` (tsc, vitest, build) |
 | Before handing back | `npm run check` (fast tier, under 10 min: tsc, vitest, build, server, `chaud`, `regression`, `docs`), plus the deep steps of what you touched: `--only=a,b` (named in your domain files) |
 | At a merge | `npm run check -- --impact` (fast tier, plus the deep steps the changed files need) |
-| Once a day at least, and before a contributor's PR | `npm run check -- --profond` (both tiers, the whole list) |
+| Once a day at least, and before a contributor's PR | `npm run check -- --profond` (both tiers, every step but `multi`) |
 | After a failure | `npm run check -- --resume` (same code only) |
 
 1. `npx tsc --noEmit` clean and `npx vitest run` green.
