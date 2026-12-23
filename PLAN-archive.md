@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T92 (23 déc.) : fond de scène du concert, affiche dessinée par le code (soleil, obélisque, toits, vagues) dans la scène, 0 appel de dessin, éclairée la nuit. Non vérifiés : suites de rendu, temps d'image, iPhone. B227 et B228 restent ouverts.
 - T60 (23 déc.) : banc guidé `?bench` (cinq vues, 36 à 77 s), relu deux fois, contrôles rapides seulement ; non vérifié sur iPhone ni `?bench` dans l'artefact.
 - T96 (23 déc.) : les corps de foule (150 spectateurs, 200 passants) lisent les textures de leur modèle du paquet des personnes proches, mêmes appels de dessin et mêmes triangles ; bande sombre et plaque claire sur la nuque corrigées, fondu d'arrivée de 0,6 s. Numérotée T90 pendant l'essai, puis T91. Non mesuré : temps d'image sur la cuisson finale, iPhone. Restent B237 (cheveux) et B238 (couleurs à l'échange de corps).
 - T64c (23 déc.) : PR #12 (OrqueStoique21), pièces du festival de nuit (pieuvre, scène-son, voiture au masque, arches, fleurs, vélos lumineux, manège, dragon de drones), fusionnée à la demande du propriétaire. Relue ; vérifications rapides seulement ; temps d'image de nuit non démontré (B231), reste B232 à B234.
@@ -726,3 +727,9 @@ T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians, for in
 | B142 | Closed by T79: Chrome path per OS in `test/navigateur.mjs` (`CHROME_PATH`), `flock` replaced by perl in `check.mjs` on macOS. |
 | B155 | Closed by T79: `test/port.mjs`, a test refuses to start its server on a taken port and stops if its server dies. |
 | B168 | Done in T77 (branch `t77-marche`, in review): a gesture cut or replaced midway is blended out by `client/src/personnages/raccord.ts`; hands 0.89 m then 0.09 m in one 120 Hz image, feet 1.29 then 0.11 (`test/marche.mjs`, « geste coupe ») |
+
+## Tâches archivées : T97 abandonnée (23 déc.)
+
+| ID | Tâche | Statut | Qui | Branche |
+|---|---|---|---|---|
+| T97 | **Cheveux de la foule qui ne sont plus un casque** (fermait B237) | abandonnée par le propriétaire (23 déc.) : gain net sur un modèle sur quatre, avant et après à peine distinguables à la caméra du jeu | orchestrateur | code conservé sur `origin/t97-cheveux-foule` (562efb25), non fusionné ; B237 reste ouvert avec ce renvoi |
