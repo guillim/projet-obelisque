@@ -123,7 +123,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     tickActor(p, dt);
     if (esc && conduitGrimpe(esc, i, p, go?.[i] ?? null, dt)) continue;               // T56b : geste en cours, ou debout sur un obstacle
     if (p.duo) { p.amp = 0; continue; }                                            // plaquage au sol à deux (duo.ts) : les deux corps sont conduits par le jeu
-    if (p.fly.ph !== FLY_NONE) {                                                    // au ballon (T25) : dérive vers le milieu de sa zone
+    if (p.fly.ph !== FLY_NONE || (p.z > 0 && p.down <= 0 && p.stag <= 0)) {         // au ballon (T25) : dérive vers le milieu de sa zone
       const air = stepFlightBody(p, dt);
       if (air) { const cx = (z[0] + z[1]) / 2 - s.x, cy = (z[2] + z[3]) / 2 - s.y, cd = det.hypot(cx, cy) || 1; driftFlight(p.fly, s, holding(p.fly) ? cx / cd * 0.4 : 0, holding(p.fly) ? cy / cd * 0.4 : 0, dt); p.amp = 0; continue; }
     }

@@ -94,7 +94,7 @@ function longue(graine: number, escalade: boolean) {
   let r = graine * 977 + 1; const tire = () => (r = (r * 1664525 + 1013904223) >>> 0) / 4294967296;
   const go: (PedGo | null)[] = new Array(N).fill(null);
   let gestes = 0, hors = 0, long = 0; const avant = new Array(N).fill(AUCUN), duree = new Array(N).fill(0);
-  for (let n = 0; n < 240 / DT; n++) {
+  for (let n = 0; n < 300 / DT; n++) {
     if (n % 180 === 0) for (let i = 0; i < N; i++) { const a = tire() * 2 * Math.PI; go[i] = n < 120 / DT && tire() < 0.6 ? cours(det.cos(a), det.sin(a)) : null; }
     stepPeds(peds, [], DT, go, props, N, [], G);
     if (!G) continue;
@@ -122,9 +122,10 @@ describe('longue simulation', () => {
 
 describe('geste d’un autre joueur', () => {
   it('le message se relit à l’identique, avance, finit ; les valeurs hors bornes sont refusées', () => {
-    const g = makeGrimpe(); Object.assign(g, { mv: GRIMPER, dur: 1, h: 1.7, ex: 12.34, ey: -5, dx: 1, dy: 0 });
+    const g = makeGrimpe(); Object.assign(g, { mv: GRIMPER, dur: 1, h: 1.7, z1: 1.7, ex: 12.34, ey: -5, dx: 1, dy: 0 });
     const lu = makeGrimpe();
     expect(lireGrimpe(lu, msgGrimpe(g))).toBe(true);
+    expect(lu.z1).toBe(1.7);
     expect([lu.mv, lu.dur, lu.h, lu.ex, lu.ey, lu.dx, lu.dy, lu.t]).toEqual([GRIMPER, 1, 1.7, 12.34, -5, 1, 0, 0]);
     ageGrimpe(lu, 0.25); expect(lu.t).toBe(0.25);
     ageGrimpe(lu, 1); expect(lu.mv).toBe(AUCUN);

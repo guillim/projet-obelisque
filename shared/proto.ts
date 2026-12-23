@@ -6,7 +6,7 @@
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps, 5 vers une personne au sol)
 //   { t:'kick', to, c }   coup de pied (to : joueur visé, -1 dans le vide ; c : variante, 0 de face, 1 circulaire, 2 bas)
-//   { t:'grimpe', mv, d, h, x, y, dx, dy }   mon geste d'escalade commence (shared/escalade.ts, `Grimpe`) ; mv 0 : il est fini ou interrompu ; relayé avec `from`
+//   { t:'grimpe', mv, d, h, z, x, y, dx, dy }   mon geste d'escalade commence (shared/escalade.ts, `Grimpe`) ; mv 0 : il est fini ou interrompu ; relayé avec `from`
 //   { t:'bal', i }   je viens d'attraper le ballon cœur du poteau i (T25) ; dans 'st' : fy hauteur au ballon, bh 1 s'il le tient
 //   { t:'emote', e }   émoticône (T23) : e rang de l'émoji (shared/emote.ts), au plus un par seconde ; jamais de texte libre
 //   { t:'npc', i, k, c, r, x, y, h }   le promeneur i vient d'agir sur moi (k 1 coup de poing, 2 plaquage, 3 câlin, 4 coup de pied ; r 1 titube, 2 tombe), depuis la pose (x, y, h)

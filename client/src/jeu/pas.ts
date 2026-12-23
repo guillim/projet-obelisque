@@ -6,18 +6,16 @@ import { charge, stepRoule } from '@shared/drift';
 import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
-import { stepWalker } from '@shared/walker';
 import { annoncerGrimpe, escalader, grimpeurs, majEntour } from './escalade';
 import { aiTakeable, restoreAi, retireAi, stepTraffic } from '@shared/traffic';
-import { knockPed, stepFlightBody, stepKnocked, stepPeds } from '@shared/peds';
-import { free, lunging, stepLunge, tickActor } from '@shared/actor';
+import { knockPed, stepPeds } from '@shared/peds';
+import { stepPied, type Pied } from '@shared/escalade';
+import { free, lunging, tickActor } from '@shared/actor';
 import { aloft, BAL_REACH_Z, driftFlight, flying, holding, nearBalloon, pedWantsBalloon, startFlight, stepBalloons } from '@shared/balloon';
 import { laneLength, LANES } from '@shared/world';
-import { pushFromProps, stepClosures } from '@shared/world';
+import { stepClosures } from '@shared/world';
 import { nearCrowd } from '@shared/concert';
 import { ACT_TAKE } from '../people';
-import { stepStagger } from '@shared/punch';
-import { RISE_RATE } from '@shared/takedown';
 import { readCarInput, readStick } from '../input';
 import { car as carCfg, carOf, foot } from '../tuning';
 import { ding, honk, thud } from '../audio';
@@ -163,30 +161,8 @@ export function step(): void {
     const conduit = stepPassage(), etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
     // T56a : passer un obstacle, marcher dessus ; le joystick poussé contre lui suffit
     const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || lulled() || etreint);
-    if (conduit) { /* passage secret (T64a) : la séquence conduit mon corps */ }
-    else if (meBody.duo) { /* prise au sol (T28) : stepDuos conduit mon corps */ }
-    else if (stepFlightBody(meBody, DT)) {                                                 // au ballon (T25) : dérive au joystick, puis redescente seule
-      const k = holding(meBody.fly) ? 1 : 0;
-      driftFlight(meBody.fly, walker, (fx * st.y + fy * st.x) * k, (fy * st.y - fx * st.x) * k, DT);
-      // Encore près du sol (départ, arrivée) : une voiture de la circulation peut percuter, on lâche alors le ballon
-      if (!aloft(meBody.fly)) for (const a of ai) { if (a.v < 2.5 || aloft(meBody.fly)) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); setShake(1); break; } }
-    }
-    else if (meBody.down > 0) { stepKnocked(meBody, DT); sepFromPeople(); }                                   // renversé : plus de contrôle jusqu'à se relever
-    else if (meBody.stag > 0) { stepStagger(meBody, allCarStates, DT); sepFromPeople(); }                 // titube après un coup de poing
-    else if (stepLunge(meBody, DT)) {                                                 // pas vers la cible (poing, plaquage) ; après un plaquage, plus de contrôle
-      const h = walker.h;
-      stepWalker(walker, 0, 0, foot, allCarStates, DT); walker.h = h;                // le décor et les voitures repoussent toujours
-    }
-    else {
-      if (meBody.tilt > 0) meBody.tilt = Math.max(0, meBody.tilt - RISE_RATE * DT);
-      // câlin : le stick est gelé, stepHugs me conduit (T33b)
-      if (!etreint && !grimpe) stepWalker(walker, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, DT);
-      // Rien ne se traverse : promeneurs (ils cèdent), autres joueurs et mobilier (c'est moi qui suis repoussé)
-      if (!grimpe) sepFromPeople();
-      // Percuté par une voiture de la circulation : projeté
-      for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); setShake(1); break; } }
-    }
-    if (!grimpe) pushFromProps(world.props, walker, 0.42);                                     // le mobilier m'arrête dans tous les états (marche, titube, tombe, se fend)
+    pied.conduit = !!conduit; pied.gele = etreint;
+    stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, world.props, pied, DT);
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
@@ -218,6 +194,21 @@ export function step(): void {
   camLift += ((mode === 'foot' ? meBody.fly.alt : 0) - camLift) * 3 * DT;          // la caméra suit ma hauteur au ballon, lissée (T25)
   camBal += ((mode === 'foot' && holding(meBody.fly) ? 1 : 0) - camBal) * 2 * DT;   // et cadre le ballon tenu sous le chrono (haut de l'écran)
 }
+
+// Ce que stepPied demande au jeu (un seul objet : rien n'est alloué par pas)
+const pied: Pied = {
+  conduit: false, gele: false,
+  vol() {                                                                         // au ballon (T25) : dérive au joystick, puis redescente seule
+    const st = readStick(), k = holding(meBody.fly) ? 1 : 0, fx = Math.cos(footYaw), fy = Math.sin(footYaw);
+    driftFlight(meBody.fly, walker, (fx * st.y + fy * st.x) * k, (fy * st.y - fx * st.x) * k, DT);
+    // Encore près du sol (départ, arrivée) : une voiture de la circulation peut percuter, on lâche alors le ballon
+    if (!aloft(meBody.fly)) pied.percute();
+  },
+  repousse() { sepFromPeople(); },
+  percute() {                                                                     // percuté par une voiture de la circulation : projeté
+    for (const a of ai) { if (a.v < 2.5) continue; const dx = walker.x - a.st.x, dy = walker.y - a.st.y; if (dx * dx + dy * dy < 3.2 && (dx * a.st.vx + dy * a.st.vy) > 0) { knockPed(meBody, a.st.vx, a.st.vy); thud(1); setShake(1); break; } }
+  },
+};
 
 const ta = makeCar(0, 0, 0), tb = makeCar(0, 0, 0);
 type Voit = (typeof cars)[number];

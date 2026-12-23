@@ -3271,12 +3271,20 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - `shared/escalade.ts` (déterministe, tout corps) ; `walker.ts` : `avancer` extrait de `stepWalker` (mêmes opérations, empreintes dorées inchangées) ; `jeu/escalade.ts` + quelques lignes de `jeu/pas.ts`. Aucun bouton, `jeu/actions.ts` non touché.
 - Choix et table par famille : `docs/domaines/jeu.md`, « Climbing ». La hauteur des pieds est `fly.alt` (celle du ballon), le verrou des gestes est `body.lock`.
 - Écarts avec la demande : fontaines bloquantes (eau derrière la margelle), chantiers bloquants (emprise encombrée), un bloc bas praticable se monte au lieu de se franchir.
-- Mesuré : balayage d'un objet fixe sur trois par famille (19 au plus), 8 côtés : ni hors carte, ni en l'air sans appui, ni enfoncé de plus de 8 cm ; deux passes identiques. La marche seule enfonce de 5 cm entre l'abribus et la balustrade nord (y 121,2), défaut antérieur (B245).
-- Regard rapide en émulation (844 × 390) : montée sur la scène et passage par-dessus la ligne Heras, aucune erreur de page. Non lancés : suites navigateur, temps d'image ; rien sur iPhone.
+- Mesuré : balayage d'un objet fixe sur trois par famille (7 au plus), 8 côtés : ni hors carte, ni en l'air sans appui, ni enfoncé de plus de 8 cm ; deux passes identiques. La marche seule enfonce de 5 cm entre l'abribus et la balustrade nord (y 121,2), défaut antérieur (B245).
+- Regard rapide en émulation (844 × 390) : passage par-dessus la ligne Heras, aucune erreur de page (la montée sur la scène annoncée ici ne tenait pas en jeu : voir la relecture ci-dessous). Non lancés : suites navigateur, temps d'image ; rien sur iPhone.
 
 ## T56b — escalade : tout le monde (23 déc.)
 
 - `shared/comportements/grimpe.ts` : fuite en courant, poursuite pour frapper et amis qui suivent franchissent ; calme : seulement pour repasser. `stepPeds` prend l'état en dernier argument facultatif : les empreintes dorées (`comportements.test.ts`, qui ne le passe pas, donc escalade coupée) n'ont pas bougé et n'ont pas été réenregistrées.
-- Longue simulation (`grimpe.test.ts`, 3 graines, 4 min) : personne hors carte ni resté là-haut ; à la fin, pas plus de promeneurs enfoncés ou loin de leur zone qu'avec l'escalade coupée. Sans le retour par-dessus, 7 à 10 restaient hors zone contre 3 à 6 (ligne Heras à x ≈ 105) ; le cap droit de 3 s règle le cas abordé de biais.
+- Longue simulation (`grimpe.test.ts`, 3 graines, 5 min) : personne hors carte ni resté là-haut ; à la fin, pas plus de promeneurs enfoncés ou loin de leur zone qu'avec l'escalade coupée. Sans le retour par-dessus, 7 à 10 restaient hors zone contre 3 à 6 (ligne Heras à x ≈ 105) ; le cap droit de 3 s règle le cas abordé de biais.
 - Réseau : message `grimpe` (début, fin), relu par `lireGrimpe` des deux côtés ; `fy` borné à 2,3 m sans ballon accordé (test relais, avec les coups à 1,7 et 1 m).
 - Restent : B247 (gestes là-haut). Non lancés : suites navigateur et `multi`, temps d'image ; rien vu en jeu ni sur iPhone ; coût de calcul non mesuré.
+
+### Relecture de T56a, corrigée avec T56b (23 déc.)
+
+- Bloquant : `p.lock` posé par l'escalade faisait entrer mon corps dans la branche de `stepLunge`, qui le repoussait : on ne tenait pas sur la scène et une barrière se franchissait d'un bond. L'ordre du pas à pied est désormais `stepPied` (`shared/escalade.ts`), que `pas.ts` et les tests appellent ; en le sabotant, `escalade-pas.test.ts` échoue.
+- Les anciens tests ne passaient pas par cet ordre ; celui d'interruption remettait `p.z = 0` avant de vérifier.
+- Aussi : pas de geste pendant un autre ; seuils contre l'escalade par accident ; sortie par pas de 0,15 m au lieu d'un saut (jusqu'à 3 m) ; `z1` au contrat et au message ; descente du capot en biais.
+- Mesuré sous Node, avant (57ec323) puis après, un appel de `stepEscalade` : contre la ligne Heras 3,3 et 2,9 puis 2,3 et 2,0 µs ; contre une voiture garée 4,8 et 4,5 puis 3,6 et 2,6 ; place ouverte 2,3 et 2,4 puis 1,7 et 1,7. Le tas bouge encore de 150 à 700 octets par appel de `formesPres` (mesure bruitée).
+- Regard en émulation (844 × 390, page construite) : scène, pieds à 1,20 m et stables, 0,10 m par pas au plus ; Heras, 2,10 m au sommet, 0,10 m par pas au plus, aucune erreur.

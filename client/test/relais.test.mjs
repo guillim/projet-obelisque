@@ -308,7 +308,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         D.ws.close();
     });
     it('escalade (T56b) : le geste est relayé aux autres, pas à son auteur ; hauteur bornée sans ballon ; les coups suivent la hauteur du ballon', async () => {
-        const g = { t: 'grimpe', mv: 3, d: 1, h: 1.7, x: -6, y: 20, dx: 1, dy: 0 };
+        const g = { t: 'grimpe', mv: 3, d: 1, h: 1.7, z: 1.7, x: -6, y: 20, dx: 1, dy: 0 };
         A.at(-6, 20);
         await sleep(80);
         const mb = B.mark(), ma = A.mark();
