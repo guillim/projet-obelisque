@@ -30,8 +30,8 @@ const actorInit = () => ({ duo: 0, pcd: 0, tcd: 0, kcd: 0, lock: 0, lg: { x0: 0,
 export function knockPed(p: Ped, vx: number, vy: number): void {
   const sp = det.hypot(vx, vy);
   p.st.vx = vx * 1.05; p.st.vy = vy * 1.05; p.vz = Math.min(6.5, 1.5 + sp * 0.32); p.z = Math.max(p.z, 0.05); p.down = 3.2 + Math.min(2, sp * 0.1);
-  // face au choc : le corps part en arrière (clip « chute » du client) et retombe sur le dos, la tête dans le sens de la projection
-  coteChute(p, vx, vy); p.spin = (sp > 0.1 ? det.atan2(-vy, -vx) : p.st.h); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0; p.roue = false;
+  // face au choc : le corps part en arrière et retombe sur le dos ; choc dans le dos (T130, chute.ts) : dos au choc, en avant, à plat ventre ; la tête toujours dans le sens de la projection
+  p.spin = coteChute(p, vx, vy); p.wait = 0; p.stag = 0; p.lock = 0; p.lg.dur = 0; p.roue = false;
 }
 // Zones de promenade : voir PED_ZONES (terre-plein, anciens fossés, trottoirs nord et sud, demi-place est piétonne).
 // Le terre-plein et la demi-place piétonne sont les plus fréquentés.

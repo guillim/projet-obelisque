@@ -115,8 +115,11 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T129 (23 déc.) : les trois graines refaites exprès par-dessus, dès la première empreinte (10 s) : le côté du fleuve devient un lieu à regarder et à
 // photographier (les tirages du promeneur du trottoir sud décalent la suite commune), et le promeneur 24 vit sur la moitié ouest de ce trottoir.
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['ab8e25fb', '81f143bb', '67a12b92', '9763e432', '24ee538e', 'f3835be7', '0bf1c149'],
-  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '96efe08e', '059d075b', '50fe0eaa', 'baba365e'],
+  // T130 (revue, contrainte levée par l'orchestrateur) : graines 0 et 1 relevées exprès. Un promeneur projeté dans son dos garde le dos au
+  // choc (cap dans le sens de la projection, shared/chute.ts) au lieu d'être tourné face à lui : il repart d'un autre cap. Positions à terre,
+  // durées et `down` sont les mêmes ; graine 0 : les empreintes de 30 à 50 s restent celles d'avant, graine 2 ne bouge pas.
+  0: ['ab8e25fb', '6e4a7071', '67a12b92', '9763e432', '24ee538e', '93b271bf', '4bc36508'],
+  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '4edc1ba4', 'a8dae4bd', '9c775e0e', 'f1c95f49'],
   2: ['a3b8c30a', 'f496042f', '6ff2be37', 'a0c0a1eb', '77f81778', 'a453931a', '51548843'],
 };
 

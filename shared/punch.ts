@@ -55,9 +55,9 @@ export const auSol = (b: Ped) => b.down > 0 && b.tilt > 1 && b.z < 0.2 && !shiel
 export const SOL_POUSSE = 0.28;          // m/s : une personne au sol qui reçoit un coup glisse à peine (sous 0,3 m/s, stepKnocked laisse courir le temps au sol) ; elle se relève au même moment, le coup ne compte dans aucune série
 export const SOL_LOCK = 0.7;             // s : l'attaquant est penché sur la cible
 export const SOL_HOLD = 0.68, SOL_HOLD_POING = 0.56;   // m : de l'attaquant au point visé (pied, poing)
-/** Point visé sur une personne allongée (tête vers −cap, pieds vers +cap) : le plus proche de l'attaquant entre le buste et les jambes, jamais la tête. */
-export function pointAuSol(b: { x: number; y: number; h: number }, ax: number, ay: number): { x: number; y: number } {
-  const c = det.cos(b.h), s = det.sin(b.h), k = Math.max(-0.35, Math.min(0.55, (ax - b.x) * c + (ay - b.y) * s)); return { x: b.x + c * k, y: b.y + s * k };
+/** Point visé sur une personne allongée (tête vers −cap, pieds vers +cap ; `av`, tombée en avant : l'inverse) : le plus proche de l'attaquant entre le buste et les jambes, jamais la tête. */
+export function pointAuSol(b: { x: number; y: number; h: number; av?: number }, ax: number, ay: number): { x: number; y: number } {
+  const c = det.cos(b.h), s = det.sin(b.h), k = Math.max(b.av ? -0.55 : -0.35, Math.min(b.av ? 0.35 : 0.55, (ax - b.x) * c + (ay - b.y) * s)); return { x: b.x + c * k, y: b.y + s * k };
 }
 export function pousseAuSol(b: Ped, dx: number, dy: number): void { if (det.hypot(b.st.vx, b.st.vy) < SOL_POUSSE) { b.st.vx = dx * SOL_POUSSE; b.st.vy = dy * SOL_POUSSE; } }
 // Effet d'un coup reçu, quel que soit le corps : k 1 titube, 2 tombe ; (dx, dy) unitaire, de l'attaquant vers la cible.
@@ -75,9 +75,9 @@ export function staggerPed(p: Ped, dx: number, dy: number, push = PUNCH_PUSH): v
   const T = staggerTime(push), v = 2 * push / T;
   p.st.vx = dx * v; p.st.vy = dy * v; p.st.h = det.atan2(-dy, -dx); p.stag = T; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
 }
-// Au troisième coup : chute en arrière (même relevé qu'après un choc de voiture), sans vol plané.
+// Au troisième coup : chute en arrière, ou en avant si le coup vient dans le dos (chute.ts), sans vol plané.
 export function floorPed(p: Ped, dx: number, dy: number): void {
-  p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; coteChute(p, dx, dy); p.spin = det.atan2(-dy, -dx); p.st.h = p.spin; p.stag = 0; p.wait = 0; p.lock = 0; p.lg.dur = 0;
+  p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; p.spin = coteChute(p, dx, dy); p.st.h = p.spin; p.stag = 0; p.wait = 0; p.lock = 0; p.lg.dur = 0;
 }
 // Un pas de titubement : glisse en ralentissant, sans changer de cap, en butant contre le décor. Renvoie false quand c'est fini.
 export function stepStagger(p: Ped, cars: readonly CarState[], dt: number): boolean {

@@ -2,20 +2,19 @@
 // pour ACT_FALL et ACT_TAKEN), reste allongée, puis se relève au rythme de la simulation ; au sol elle garde le cap de sa chute.
 // T130 : projetée dans son dos (Pose.avant, décidé par shared/chute.ts) elle tombe en avant sur les mains et les genoux, reste à plat
 // ventre et se relève de là (clips « chute_av » et « releve_av », écrits dans tools/anim/chute.py) ; mêmes instants, même emprise au sol.
-// La simulation la tourne face au choc, comme toujours : le dessin garde le cap qu'elle avait (dos au choc, la tête part dans le sens de
-// la projection) jusqu'à ce qu'elle soit debout, puis elle se retourne vers le cap de la simulation à TOUR rad/s au plus. Ce cap est
-// posé à l'étape CHUTE, avant pieds.ts, qui tient donc les pieds pendant ce demi-tour comme pendant tout autre.
+// La simulation lui garde le dos au choc, le cap dans le sens de la projection : le corps dessiné, qui tient d'abord le cap qu'il avait,
+// le rejoint à TOUR rad/s au plus (60° au plus à la première chute ; plus si un second choc le projette ailleurs). Aucun pivot au relevé.
 import { CLIPS, sstep } from './squelette';
 import { ORDRE, type FabriqueCouche } from './couche';
 import { ACT_FALL, ACT_TAKEN } from './gestes';
 
 const UP = CLIPS.releve, FALL = CLIPS.chute, UP_AV = CLIPS.releve_av, FALL_AV = CLIPS.chute_av;
-// Le côté est lu au début de la chute et pendant COTE_T s (un joueur relayé : son côté n'est connu qu'après quelques centimètres de
-// déplacement ; les deux clips partent de la même pose debout), puis gardé jusqu'à ce que la personne soit debout
-const COTE_T = 0.12;
+// Le côté est lu au début de la chute et pendant COTE_T s (un joueur relayé : son côté peut être faux le temps d'un intervalle
+// d'instantanés, shared/chute.ts ; les deux clips partent de la même pose debout), puis gardé jusqu'à ce que la personne soit debout
+const COTE_T = 0.15;
 // Renversée de nouveau pendant qu'elle se relève : elle retombe par le relevé joué à l'envers depuis où elle en était, à RETOUR par
 // seconde (le clip de chute repartait de sa première image, debout : les pieds sautaient de plus d'un mètre en une image)
-const RETOUR = 1.8, FINI = 10, TOUR = 9;
+const RETOUR = 1.8, FINI = 10, TOUR = 10;
 const court = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const chute: FabriqueCouche = k => {
@@ -23,8 +22,8 @@ export const chute: FabriqueCouche = k => {
   const prevTilt = new Float32Array(n), fallen = new Uint8Array(n), rise = new Float32Array(n);
   // temps depuis le début d'une chute, cap pris en tombant, temps depuis le début du relevé, chute jouée par le relevé à l'envers
   const fallT = new Float32Array(n), fallH = new Float32Array(n), upT = new Float32Array(n), viaUp = new Uint8Array(n), av = new Uint8Array(n), retour = new Float32Array(n);
-  // cap gardé d'une personne tombée en avant (garde : 1 tant qu'il n'a pas rejoint celui de la simulation), cap dessiné à l'image précédente
-  const garde = new Uint8Array(n), capG = new Float32Array(n), der = new Float32Array(n);
+  // cap dessiné à l'image précédente : une chute en avant en repart
+  const der = new Float32Array(n);
   return {
     debug(i, _cycle, up) { if (up !== undefined) { fallen[i] = 2; rise[i] = up; upT[i] = 1; } },
     etapes: [
@@ -42,17 +41,12 @@ export const chute: FabriqueCouche = k => {
         }
         else if (fallen[i] === 1) { if (tilt > 0.05 && prevTilt[i] - tilt < 0.5) { fallen[i] = 2; rise[i] = 0; upT[i] = 0; } else fallen[i] = 0; }
         if (fallen[i] === 1) { fallT[i] += dt; retour[i] = Math.max(0, retour[i] - dt * RETOUR); } else if (fallen[i] === 2) upT[i] += dt;
-        if (fallen[i] === 1 && fallT[i] < COTE_T) av[i] = q.avant ? 1 : 0;
+        if (fallen[i] === 1 && fallT[i] < COTE_T) { const a0 = av[i]; av[i] = q.avant ? 1 : 0; if (av[i] && !a0) fallH[i] = der[i]; }
         if (fallen[i] === 1 && !av[i] && (q.act === ACT_FALL || q.act === ACT_TAKEN)) viaUp[i] = 1; else if (fallen[i] === 0) viaUp[i] = 0;   // chute jouée par le relevé à l'envers
         if (fallen[i] === 2) { rise[i] = tilt > 0 ? Math.max(rise[i], 1 - tilt / (Math.PI / 2)) : rise[i] + dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
         prevTilt[i] = tilt;
         c.sol = fallen[i] === 1 ? Math.max(sstep(0, 0.1, fallT[i]), sstep(0, 1, tilt / (Math.PI / 2))) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
         c.tombe = fallen[i]; c.avant = fallen[i] ? av[i] : 0;
-        if (c.avant && !garde[i]) { garde[i] = 1; capG[i] = der[i]; }
-        if (garde[i]) {
-          if (!c.avant) { const d = court(c.rh - capG[i]), pas = TOUR * dt; if (Math.abs(d) <= pas) garde[i] = 0; else capG[i] += Math.sign(d) * pas; }
-          if (garde[i]) c.rh = capG[i];
-        }
       } },
       { ordre: ORDRE.BASE_CHUTE, run(c) {
         const { i, sol } = c, F = av[i] ? FALL_AV : FALL, U = av[i] ? UP_AV : UP;
@@ -67,8 +61,11 @@ export const chute: FabriqueCouche = k => {
       // il rejoint le cap de la simulation à mesure qu'il se redresse
       { ordre: ORDRE.CAP, run(c) {
         const { i, sol } = c;
-        if (sol === 0 || garde[i]) fallH[i] = c.rh;
-        else c.rh += court(fallH[i] - c.rh) * sol;
+        if (sol === 0) fallH[i] = c.rh;
+        else {
+          if (av[i]) { const pas = TOUR * c.dt; fallH[i] += Math.max(-pas, Math.min(pas, court(c.rh - fallH[i]))); }
+          c.rh += court(fallH[i] - c.rh) * (av[i] && fallen[i] === 1 ? 1 : sol);
+        }
         der[i] = c.rh;
       } },
     ],
