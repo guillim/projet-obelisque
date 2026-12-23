@@ -1,6 +1,6 @@
 // T64d — le cube arc-en-ciel : place, solides, escalade dans l'ordre du jeu (tickActor, stepEscalade, stepPied), horloge et lumière.
 import { afterEach, describe, expect, it } from 'vitest';
-import { AUCUN, GRIMPER, libreAuSol, makeGrimpe, stepEscalade, stepPied, type Entour, type Grimpe, type Pied } from '../../shared/escalade';
+import { AUCUN, DESCENDRE, GRIMPER, libreAuSol, makeGrimpe, PUSH_VIDE, stepEscalade, stepPied, type Entour, type Grimpe, type Pied } from '../../shared/escalade';
 import { makeBody, type Ped } from '../../shared/peds';
 import { tickActor } from '../../shared/actor';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '../../shared/walker';
@@ -223,6 +223,18 @@ describe('cube : redescendre', () => {
         expect(hauteurCube(a.p.st.x, a.p.st.y, WALKER_R - 0.02)).toBe(0);
       }
     }
+  });
+  it('au bord du vide il faut insister (0,7 s) : tenir le stick une demi-seconde de trop en arrivant au sommet ne fait pas tomber', () => {
+    poserCube(true);
+    const a = monter(0);
+    // arrivé au sommet, le stick reste poussé vers le nord : le bord nord est à un pas
+    for (let i = 0; i < Math.round((PUSH_VIDE + 0.25) / DT) - 2; i++) { pas(a, 0, 1); expect(a.g.mv).toBe(AUCUN); }
+    expect(a.p.fly.alt).toBeCloseTo(CUBE_H, 6); expect(a.p.st.y).toBeGreaterThan(CUBE.y + CUBE_DEMI - 0.3);
+    for (let i = 0; i < 30 && a.g.mv === AUCUN; i++) pas(a, 0, 1);
+    expect(a.g.mv).toBe(DESCENDRE);
+    // témoin : d'une marche à la précédente (1,6 m), la poussée courte suffit
+    const b = monter(0, 2); let n = 0; while (n < 200 && b.g.mv === AUCUN) { pas(b, 0, -1); n++; }
+    expect(b.g.mv).toBe(DESCENDRE); expect(n * DT).toBeLessThan(PUSH_VIDE);
   });
   it('du sommet vers la dernière marche : on y descend, sans tomber au sol', () => {
     poserCube(true);

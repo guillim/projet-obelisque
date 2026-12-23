@@ -46,7 +46,13 @@ export function updateAudio(speed: number, throttle: number, slip: number, engin
   skidGain.gain.setTargetAtTime(s * 0.11, t, 0.05);
 }
 
-export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; } }
+export function muteAudio(): void { if (ctx) { engGain.gain.value = 0; skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; for (const f of coupures) f(); } }
+// T64d : ce que la techno de la nuit (techno.ts) partage avec le reste du son : le contexte et le bruit, la sourdine, et la part
+// du concert quand elle joue plus près que lui (1 : concert seul)
+export const sonCommun = () => (ctx ? { ctx: ctx as BaseAudioContext, bruit: noiseBuf } : null);
+export const coupures: (() => void)[] = [];
+let partConcert = 1;
+export function baisserConcert(k: number): void { partConcert = k; }
 
 // dist : distance à la fontaine la plus proche (m).
 export function updateAmbience(dist: number): void {
@@ -237,7 +243,7 @@ function musStep(k: number, at: number): void {
 /** dist : distance de l'auditeur à la scène (m) ; t : horloge des boucles de danse (s). */
 export function updateConcert(dist: number, t: number): void {
   if (!ctx) return;
-  const k = Math.max(0, 1 - dist / 60), vol = 0.32 * k ** 1.7;
+  const k = Math.max(0, 1 - dist / 60), vol = 0.32 * k ** 1.7 * partConcert;
   if (!musBus) { musBus = ctx.createGain(); musBus.gain.value = 0; musLp = ctx.createBiquadFilter(); musLp.type = 'lowpass'; musLp.frequency.value = 2000; musBus.connect(musLp).connect(ctx.destination); }
   musBus.gain.setTargetAtTime(vol, ctx.currentTime, 0.3); musLp.frequency.setTargetAtTime(700 + 11000 * k * k, ctx.currentTime, 0.3);   // de loin, les aigus se perdent
   if (vol < 0.002) { musNext = -1; return; }

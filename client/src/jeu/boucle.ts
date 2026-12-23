@@ -18,6 +18,7 @@ import { fpsEl, hud, setHudTick } from './hud';
 import { started, setNowMs, nowMs, setStarted } from './etat';
 import { syncNet } from './reseau';
 import { concertClock } from './foule';
+import { imageCube } from './cube';
 
 let acc = 0;
 export function setAcc(v: number): void { acc = v; }
@@ -92,6 +93,7 @@ export function frame(now: number): void {
     if (!rapportOuvert() || net.online) advance(now, dt); else setNowMs(now);
     if (mode === 'car') { const s = cars[driving].s; updateAudio(s.vf, readCarInput().throttle, s.slip, true, driving === F1_SLOT ? 1 : driving === MOTO_SLOT ? 2 : 0); } else updateAudio(0, 0, 0, false);
     const fs = mode === 'car' ? cars[driving].s : walker; updateAmbience(Math.min(Math.hypot(fs.x, fs.y - 52), Math.hypot(fs.x, fs.y + 52)));
+    imageCube(fs.x, fs.y);   // T64d : techno de la nuit, et la part qu'elle laisse au concert
     updateConcert(Math.hypot(fs.x - STAGE.x, fs.y - STAGE.y), concertClock());
     hud(now);
   }

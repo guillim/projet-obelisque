@@ -35,6 +35,8 @@ import type { CarState } from './car';
 
 export const AUCUN = 0, ENJAMBER = 1, APPUI = 2, GRIMPER = 3, DESCENDRE = 4;
 export const PUSH_S = 0.2;
+// T64d : au bord d'un vide d'au moins CHUTE_DURE (le cube de la nuit, 8 m), il faut insister : on ne tombe pas en tenant le stick une demi-seconde de trop
+export const PUSH_VIDE = 0.7;
 export const H_BAS = 0.5, H_MOYEN = 1.3, H_HAUT = 2.2;
 const FRANC = 0.94;         // cosinus : « presque droit » (moins de 20°), seul cas où un obstacle moyen se compte en approchant
 const CONTACT = 0.1;        // m : au contact (obstacles hauts et voitures : le compte ne commence qu'ici)
@@ -470,7 +472,7 @@ export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: Walke
   if (bord) { const loin = devant(fs, s.x, s.y, z, dx, dy, 0.1 + GLISSE); if (loin && loin.f.voit >= 0 && loin.f.cl === 'dessus') hit = loin; }
   if (!bord && !(hit && hit.f.cl === 'dessus')) { g.pousse = 0; return true; }
   g.pousse += dt;
-  if (g.pousse < PUSH_S - 1e-9) return true;
+  if (g.pousse < (bord && z - appui(fs, s.x + dx * 0.6, s.y + dy * 0.6, z) >= CHUTE_DURE ? PUSH_VIDE : PUSH_S) - 1e-9) return true;
   const ok = hit ? tenter(g, s, z, fs, hit, dx, dy, e) : descendre(g, s, z, fs, dx, dy, e) || longer(g, s, z, fs, dx, dy, e);
   if (ok) p.lock = g.dur; else g.pousse = 0;
   return true;
