@@ -57,14 +57,21 @@ export function glslTons(): string {
 /** Direction des ombres au sol (soleil d'ouest-sud-ouest, à 30° au-dessus de l'horizon : ombres longues) et allongement
  *  (longueur d'ombre par mètre de hauteur), en coordonnées de la simulation. */
 export const SH = { dx: 0.92, dy: 0.39, k: 1.7 };
-/** Teinte des disques d'ombre à l'ancienne (pièces, silhouettes de secours) : gris froid, celle de l'ombre unique sur l'asphalte. */
-export const OMBRE_RGB = '52,56,66';
 /** L'ombre unique (T81) : ce qu'une ombre garde de la lumière du sol au soleil, par canal, en linéaire. Un gris froid à peine
  *  relevé par le ciel, le même pour l'ombre cuite, l'ombre dynamique et les taches (uniforme partagé : la nuit le change).
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui
  *  bleuit et fonce les ombres à l'écran (0,15 / 0,17 / 0,22 donnait bleu / rouge = 1,56 à l'écran sur les pavés). */
 export const OMBRE_JOUR = [0.19, 0.21, 0.26], OMBRE_NUIT = [0.5, 0.54, 0.62];
 export const OMBRE_SOL = { value: [...OMBRE_JOUR] };
+/** (B173, T115) Sur un sol sombre, le pied de la courbe de tons fonce et bleuit l'ombre plus que sur les dalles claires : à
+ *  l'écran elle ne gardait que 0,28 de la lumière du sol au soleil sur l'enrobé (0,335 sur les dalles) pour un bleu / rouge de
+ *  1,73 (1,26). L'ombre y garde donc plus de lumière, canal par canal (le rouge d'abord), en proportion de ce qui manque à la
+ *  luminance linéaire du sol pour atteindre `seuil` ; rien ne change au-dessus (dalles, peinture des marquages). Calculé avec
+ *  `tons` (`lumiere.test.ts`), pas mesuré à l'écran. Avant : 0,4 sur les trois canaux sous 0,30, sans effet sur les pavés. */
+export const OMBRE_FONCE = { seuil: 0.5, gain: [0.62, 0.52, 0.34] };
+/** Ce que l'ombre garde de la lumière sur un sol de luminance linéaire `lum` (jumelle du GLSL du sol, `decor/sol.ts`). */
+export const ombreSurSol = (lum: number, ombre: readonly number[] = OMBRE_JOUR): number[] => {
+  const r = Math.max(0, Math.min(1, 1 - lum / OMBRE_FONCE.seuil)); return ombre.map((v, i) => v * (1 + OMBRE_FONCE.gain[i] * r)); };
 /** Granit gris au soleil (T91). Le soleil plus chaud et la teinte chaude des hautes lumières rosiraient les dalles ; les photos
  *  du propriétaire montrent un granit gris (`test/ressemblance.mjs` : rouge − bleu ≤ 12 à l'écran jusqu'au 23 déc. ; ce jour-là
  *  il a accepté 12 à 18, un sol un peu plus chaud que sur ses photos, encore gris, ni beige ni rose). Le sol et les bordures

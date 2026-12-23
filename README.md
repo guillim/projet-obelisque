@@ -11,6 +11,9 @@ Jeu de rue en monde ouvert pour smartphone, dans le navigateur, sur une seule pe
 - Tour chronométré de l'îlot, 14 pièces d'or, jeu du chat en multijoueur.
 - Décor : obélisque, fontaines animées, pavillons et statues sculptés, colonnes rostrales, candélabres, palais, mobilier urbain renversable, marquages, chantiers de l'hiver 2026.
 
+## Jouer
+**https://guillim.github.io/projet-obelisque/** : le jeu (solo), sur téléphone, en paysage. Chaque push sur `main` qui passe les tests met cette page à jour.
+
 ## Lancer
 ```
 # récupérer le dépôt : clone léger (tout l'historique, mais les anciens fichiers ne sont téléchargés qu'au besoin ; un clone complet pèse environ 2 Go)

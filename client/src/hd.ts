@@ -306,6 +306,8 @@ function attendreFinesse(c: Ctx): Promise<boolean> {
   etat.etat = 'attente'; etat.raison = 'finesse au minimum'; stableDepuis = 0;
   return new Promise(f => { lever = f; });
 }
+/** Vrai tant que les paquets attendent que la finesse quitte le minimum, même si les photos, elles, sont écartées (?hd=0, ASTC absent). */
+export const hdAttendFinesse = (): boolean => lever !== null;
 function veiller(now: number): void {
   if (!lever || !ctx) return;
   if (ctx.degrade()) stableDepuis = 0;

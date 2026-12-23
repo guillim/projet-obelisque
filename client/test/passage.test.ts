@@ -2,13 +2,13 @@
 // (on ne traverse pas une cabine), séquence de durée fixe.
 import { describe, expect, it } from 'vitest';
 import { ARRET, CABINE_R, CABINES, devantPorte, DUREE_PASSAGE, ENGAGE, ETAPES, etapeA, PORTEE, presPorte, SECRETE } from '@shared/passage';
-import { CHANTIERS, STATICS, surfaceAt } from '@shared/world';
+import { staticGap, CHANTIERS, STATICS, surfaceAt } from '@shared/world';
 import { makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { STAGE } from '@shared/concert';
 import { foot } from '../src/tuning';
 
 const DT = 1 / 60;
-const ecart = (x: number, y: number, s: typeof STATICS[number]) => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) - s.r : Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hw), Math.max(0, Math.abs(y - s.y) - s.hh));
+const ecart = (x: number, y: number, s: typeof STATICS[number]) => staticGap(s, x, y);
 
 describe('passage secret : cabines', () => {
   it('cinq cabines dans l\'ancien fossé, au pied du pavillon de Lyon', () => {

@@ -2,6 +2,8 @@
 // vêtements des modèles du paquet des personnes proches (tools/humans/foule.py : quatre modèles, trois niveaux, aucune texture :
 // couleur et classe par sommet). Ici : lecture des données, et la tenue de chacun (haut, bas, cheveux, hâle, taille, maintien),
 // tirée des mêmes listes que les promeneurs, pour qu'une personne tirée de la foule garde la sienne en devenant un personnage complet.
+import type { Pose } from './couche';
+import { CLIPS } from './squelette';
 import * as THREE from 'three';
 import { CROWD_LOD, CROWD_BIN } from '../crowd-data';
 import { unpackBlob } from '../blob';
@@ -117,4 +119,15 @@ export function tenueFixe(nom: string, haut: number, variante: number, hTete: nu
   const s = FOULE.findIndex(m => m.nom === nom), t = new Float32Array(TENUE); if (s < 0) throw new Error('foule : modèle ' + nom);
   ecrire(t, 0, s, variante, 0, 1); HEX.setHex(haut); t.set([HEX.r, HEX.g, HEX.b], 0); t[10] = t[11] = hTete / FOULE[s].joints[5][1]; t[12] = 3;
   return { repli: FOULE[s].repli, tenue: { rang: FOULE[s].rang, t, o: 0 } };
+}
+
+/** Longueur de foulée (m par cycle de marche) du corps de foule du modèle s à la taille donnée (B196) : celle du clip à l'échelle de
+ *  ses jambes, comme le personnage complet du même modèle (locomotion.ts : vitesse du clip × durée × hauteur du bassin). */
+export const fouleeFoule = (s: number, taille: number) => CLIPS.marche.speed * CLIPS.marche.dur * FOULE[s].joints[0][1] * taille;
+
+/** Pose d'un spectateur du concert dessiné en personnage complet (concert.ts). Il ne danse que dans ses trois boucles de concert ;
+ *  poussé (B42, il marche) ou devant une bagarre (B43, attente), il prend son maintien, et raccord.ts fond le passage. Mêler la
+ *  danse bras levés à la marche faisait sauter les mains de 30 cm en une image. */
+export function poseSpectateur(o: { x: number; y: number; h: number; speed: number; boucle: number; danse: number; loopT: number; maintien: number; maintienT?: number; loin: boolean }): Pose {
+  return { x: o.x, y: o.y, h: o.h, phase: 0, speed: o.speed, loop: o.boucle < 3 ? o.danse : undefined, loopT: o.loopT, maintien: maintienDe(o.maintien), maintienT: o.maintienT, loin: o.loin };
 }

@@ -6,13 +6,31 @@
 // Tout est généré ici : aucune marque.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundAt, lanePoint, laneS, LANES, PARKED, SCOOTERS, surfaceAt, WORLD } from '@shared/world';
+import { BALLOON_SPOTS, BINS, BUS_POLE_LIST, EDGE_LAMPS, groundAt, lanePoint, laneS, LANES, MORRIS_COLS, PARKED, SCOOTERS, SHELTERS, surfaceAt, WORLD } from '@shared/world';
 import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks } from '@shared/pigeons';
 export { fleeBonus } from '@shared/pigeons';
-import { surPassage } from './marks';
+import { CROSSINGS, surPassage } from './marks';
 
 type G = CanvasRenderingContext2D;
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+/** (B191, T115) Là où l'on s'arrête : pied des réverbères, corbeilles, abribus et poteaux d'arrêt, colonnes, poteaux à ballons,
+ *  et les quatre coins de chaque passage piéton (le bord du trottoir où l'on attend). */
+export const ARRETS: readonly [number, number][] = [...EDGE_LAMPS, ...BALLOON_SPOTS, ...[...BINS, ...SHELTERS, ...BUS_POLE_LIST, ...MORRIS_COLS].map((f): [number, number] => [f.x, f.y]),
+  ...CROSSINGS.flatMap(p => p.map(([x, y]): [number, number] => [x, y]))];
+export const MOUCHETIS = { epars: 1700, groupes: 4200, rayon: 2.2 };
+/** Mouchetis des dallages (chewing-gums, petites taches, éclats) : [x, y, sombre, alpha, largeur, hauteur en texels]. Une moitié
+ *  éparse comme avant (3 200 tirages égaux avant T115), l'autre rassemblée autour des `ARRETS`, plus serrée au pied (distance
+ *  tirée au carré) et plus souvent sombre ; jamais sur la chaussée. Pur, testé (`densite.test.ts`). */
+export function tirerMouchetis(): [number, number, boolean, number, number, number][] {
+  const r = rng(3911), out: [number, number, boolean, number, number, number][] = [];
+  for (let i = 0; i < MOUCHETIS.epars; i++) for (let k = 0; k < 40; k++) { const x = (r() * 2 - 1) * (WORLD.halfW - 2), y = (r() * 2 - 1) * (WORLD.halfH - 2);
+    if (surfaceAt(x, y) === 'road') continue; const sombre = r() < 0.6; out.push([x, y, sombre, sombre ? 0.25 + r() * 0.25 : 0.2 + r() * 0.2, 1 + r(), 1 + r()]); break; }
+  for (let i = 0; i < MOUCHETIS.groupes; i++) { const [ax, ay] = ARRETS[Math.floor(r() * ARRETS.length)], d = 0.3 + r() ** 2 * (MOUCHETIS.rayon - 0.3), an = r() * 2 * Math.PI;
+    const x = ax + Math.cos(an) * d, y = ay + Math.sin(an) * d, sombre = r() < 0.8, a = sombre ? 0.22 + r() * 0.3 : 0.18 + r() * 0.2, w = 1 + r() * 0.7, h = 1 + r() * 0.7;
+    if (Math.abs(x) < WORLD.halfW - 0.5 && Math.abs(y) < WORLD.halfH - 0.5 && surfaceAt(x, y) !== 'road') out.push([x, y, sombre, a, w, h]); }
+  return out;
+}
 
 /** Peint l'usure de la chaussée et des dallages par-dessus la couleur du sol (toile W × H de scene.ts, nord en haut). */
 export function paintBreakup(g: G, W: number, H: number): void {
@@ -73,7 +91,8 @@ export function paintBreakup(g: G, W: number, H: number): void {
   for (let i = 0, n = 0; i < 900 && n < 60; i++) { if (!anyAt(sf => sf === 'road')) continue;
     for (const [dx, dy] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) { const sf = surfaceAt(p.x + dx, p.y + dy); if (sf !== 'road' && sf !== 'plaza') { box(p.x, p.y, dx ? Math.PI / 2 : 0, 0.75, 0.45, 'rgba(30,28,27,0.88)', 'rgba(120,116,108,0.6)'); n++; break; } } }
   // 7. Mouchetis clair et sombre des dallages (chewing-gums, éclats) et ombre de contact du mobilier ajouté
-  for (let i = 0; i < 3200; i++) { if (!anyAt(sf => sf !== 'road')) continue; g.fillStyle = r() < 0.6 ? `rgba(18,17,16,${0.25 + r() * 0.25})` : `rgba(228,222,210,${0.2 + r() * 0.2})`; g.fillRect(X(p.x), Y(p.y), px * (1 + r()), px * (1 + r())); }
+  // (B191 : la moitié rassemblée là où l'on s'arrête, `tirerMouchetis`)
+  for (const [x, y, sombre, a, w, h] of tirerMouchetis()) { g.fillStyle = sombre ? `rgba(18,17,16,${a})` : `rgba(228,222,210,${a})`; g.fillRect(X(x), Y(y), px * w, px * h); }
   for (const [x, y] of SCOOTERS) blot(x, y, 0.7, 0.35);
 }
 

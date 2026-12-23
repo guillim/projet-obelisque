@@ -27,7 +27,10 @@ sys.path.insert(0, os.path.join(RACINE, 'tools', 'tex'))
 import pack as texpack   # écriture KTX2 (tools/tex/pack.py)
 import astc_encoder as astc
 
-VERSION = 'p1'
+VERSION = 'p2'
+# Mèches de cheveux (T100) : part de la normale « boule » (0 : celle de la carte), hauteur du centre de la tête au-dessus de l'os
+# de la tête (m), rugosité (0,5 avant : un reflet par carte)
+BOULE, CENTRE_TETE, RUG_MECHES = 0.8, 0.11, 0.72
 QUALITE = 60.0
 OS = 'pelvis,spine_01,spine_02,spine_03,neck_01,head,clavicle_l,upperarm_l,lowerarm_l,hand_l,clavicle_r,upperarm_r,lowerarm_r,hand_r,thigh_l,calf_l,foot_l,ball_l,thigh_r,calf_r,foot_r,ball_r'.split(',')
 # classe de chaque os pour le masque du haut : 1 haut (buste, bras), 2 bas (jambes), 3 pieds, 4 bassin (départagé par la couleur),
@@ -73,6 +76,72 @@ def peau_de(a, ref, k):
     p *= 1 - sstep(0.035, 0.06, contraste / max(lr, 0.25) * 0.6)
     return sstep(0.35, 0.65, flou(p, 5 * k)), lum
 
+# Oreilles : même place dans la carte de tête de tous les adultes Rocketbox (centre et demi-axes, en fractions de la carte)
+OREILLE = (0.241, 0.352, 0.043, 0.078); OREILLE_NUE = 0.62; JOURNAL = []
+
+def partage(a, ref, peau, visage, ch, libre, xx, yy, k):
+    """Peau et cheveux de la carte de tête, repris après la règle « lisse et de la teinte du visage » (T100). Celle-ci donnait aux
+    cheveux tout ce qu'elle ne reconnaissait pas : les oreilles (ombrées, donc pas lisses) étaient teintées comme des cheveux, des
+    cheveux clairs ou flous restaient « peau » et gardaient leur couleur au milieu d'une chevelure teintée, et un visage sombre
+    (h3) n'était de la peau qu'au milieu. Ici : 1. hors de l'ovale des yeux au menton, chaque pixel va à la classe, peau ou
+    cheveux, dont sa couleur adoucie est la plus proche (deux gaussiennes apprises sur le partage d'avant, cheveux pris au-dessus
+    des oreilles) ; un pixel de peau ne devient cheveux qu'au-dessus du bas des oreilles ou contre des cheveux (pas d'ombre du cou
+    teintée) ; 2. une oreille nue (plus de OREILLE_NUE de sa zone dans la classe peau ; sinon des cheveux peints la couvrent) est
+    de la peau, jamais des cheveux ; 3. dans l'ovale, la règle d'avant reste, sauf si elle y manque plus de la moitié de la peau :
+    la classe la plus proche la remplace. JOURNAL reçoit la part de peau de chaque zone d'oreille."""
+    n = a.shape[0]; L3 = np.array([0.3, 0.59, 0.11], dtype=np.float32); lum = a @ L3; lr = float(ref @ L3)
+    # couleur adoucie sans le fond noir de la carte : au bord d'un îlot, la couleur de l'intérieur
+    dans = (lum > 0.03).astype(np.float32); w = np.maximum(flou(dans, 2.5 * k), 1e-3); doux = np.dstack([flou(a[..., c] * dans, 2.5 * k) for c in range(3)]) / w[..., None]
+    carte = flou(dans, 2.5 * k) > 0.08
+    ld = np.maximum(doux @ L3, 0.01); F = np.stack([np.log(ld / lr), doux[..., 0] / ld - ref[0] / lr, doux[..., 2] / ld - ref[2] / lr], -1)
+    ex, ey, rx, ry = OREILLE
+    zo = [np.hypot((xx - cx) / rx, (yy - ey) / ry) for cx in (ex, 1 - ex)]; oreilles = np.zeros((n, n), dtype=np.float32)
+    ovale = 1 - sstep(0.9, 1.1, np.hypot((xx - 0.5) / 0.16, (yy - 0.40) / 0.17))
+    S = (peau > 0.5) & (visage > 0.5); H = (ch > 0.5) & (zo[0] > 1.2) & (zo[1] > 1.2) & (yy < ey) & carte
+    if S.sum() < 200: raise SystemExit('peau du visage introuvable')
+    if H.sum() > 0.004 * n * n:
+        def vrais(M):
+            x = F[M]; mu = x.mean(0); C = np.cov((x - mu).T) + np.diag([0.01, 0.0004, 0.0004]); Ci = np.linalg.inv(C); d = F - mu
+            return -0.5 * (np.einsum('...i,ij,...j->...', d, Ci, d) + np.log(np.linalg.det(C)))
+        brut = vrais(H) - vrais(S); pc = sstep(-1.5, 1.5, flou(np.clip(brut * 0.25 + 0.5, 0, 1), 1.5 * k) * 6 - 3)
+    else: brut = np.full((n, n), -1.0); pc = np.zeros((n, n), dtype=np.float32)
+    # un îlot de la classe peau perdu dans les cheveux (moins de 1 % de la carte, pas relié au visage : mèche plus claire ou floue)
+    # est des cheveux ; une calvitie est plus grande
+    lab, nb = ndimage.label((pc < 0.5) & carte); aire = np.bincount(lab.ravel(), minlength=nb + 1); aire[lab[int(0.3 * n), n // 2]] = n * n; aire[0] = n * n
+    ilots = (aire < 0.01 * n * n)[lab]
+    pc = np.maximum(pc, sstep(0.25, 0.6, flou(np.asarray(Image.fromarray((ilots * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)), dtype=np.float32) / 255, 1.5 * k)))
+    for z in zo:
+        # (mesurées le 23 déc. au cœur de la zone : 0,71 à 0,97 pour les huit oreilles nues, 0,03 et 0,53 pour f2, que ses cheveux couvrent)
+        part = float((brut[z < 0.6] < 0).mean()); JOURNAL.append(round(part, 2))
+        if part > OREILLE_NUE: oreilles = np.maximum(oreilles, 1 - sstep(0.9, 1.1, z))
+    pres = np.asarray(Image.fromarray(((ch > 0.5) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(max(3, int(0.03 * n)) | 1)), dtype=np.float32) / 255
+    permis = np.maximum(pres, (yy < ey + ry).astype(np.float32))
+    hors = (1 - ovale) * libre * carte
+    ch2 = hors * (1 - oreilles) * pc * np.maximum(permis, (ch > 0.5))
+    peau2 = hors * np.maximum(oreilles, (1 - pc) * (1 - ch2))
+    dedans = peau * visage
+    if (dedans * ovale).sum() < 0.5 * ((1 - pc) * ovale * libre).sum(): dedans = (1 - pc) * libre * carte
+    return np.clip(peau2 + dedans * ovale, 0, 1).astype(np.float32), np.clip(ch2, 0, 1).astype(np.float32)
+
+def crane(a, peau, xx, yy, k):
+    """Crâne dégarni (« crane » de modeles.json ; h2, T100) : la source peint la calvitie plus sombre et plus rouge que le front
+    (peau sous des cheveux bruns clairsemés), et sous des cheveux teintés en gris ou en blanc elle se lisait, de dos et d'en haut,
+    comme une plaque brune. Au-dessus des oreilles (elles exclues), hors de l'ovale du visage, la peau prend la couleur du front
+    là où elle s'en écarte : ses basses fréquences (moyenne des seuls pixels de peau, sur 10 px à 1024) sont remplacées par la
+    couleur médiane du front, le grain fin gardé à 60 % ; le front lui-même, déjà de cette couleur, ne change pas. Le poids est le
+    masque de peau, donc le bord vers les cheveux est celui du partage, net : deux bords plus larges ont été essayés (part de
+    cheveux progressive, masques adoucis sur 8 px) et laissaient un liseré, pâle ou brun, parce que le nuanceur mêle la couleur
+    d'origine à la teinte : une demi-teinte montre toujours l'une ou l'autre."""
+    n = a.shape[0]; ex, ey, rx, ry = OREILLE
+    front = (peau > 0.9) & (np.abs(xx - 0.5) < 0.08) & (yy > 0.14) & (yy < 0.22)
+    if front.sum() < 0.002 * n * n: raise SystemExit('crane : front introuvable')
+    haut = sstep(ey - ry + 0.03, ey - ry - 0.01, yy) * (1 - (1 - sstep(0.9, 1.1, np.hypot((xx - 0.5) / 0.16, (yy - 0.40) / 0.17))) * (yy > 0.23))
+    for cx in (ex, 1 - ex): haut = haut * sstep(1.1, 1.5, np.hypot((xx - cx) / rx, (yy - ey) / ry))
+    cible = np.median(a[front], axis=0); w = np.maximum(flou(peau, 10 * k), 1e-3)
+    bas = np.dstack([flou(a[..., c] * peau, 10 * k) for c in range(3)]) / w[..., None]
+    zone = (peau * haut * sstep(0.08, 0.2, np.linalg.norm(bas - cible, axis=-1)))[..., None]
+    return (a * (1 - zone) + np.clip(cible * np.clip(a / np.maximum(bas, 0.02), 0.5, 1.5) ** 0.6, 0, 1) * zone).astype(np.float32)
+
 def cartes(dossier, pre, retouches, D, n):
     """Cartes du corps et de la tête à n px : couleur, normales, rugosité, peau ; et le masque du haut du vêtement (corps)."""
     out = {}
@@ -96,17 +165,23 @@ def cartes(dossier, pre, retouches, D, n):
             for f in [ImageFilter.MaxFilter(e)] * 3 + [ImageFilter.MinFilter(e)] * 5: m = m.filter(f)
             ImageDraw.floodfill(m, (n // 2, int(0.3 * n)), 128, thresh=0)
             m = Image.fromarray(((np.asarray(m) == 128) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(e)).filter(ImageFilter.MaxFilter(e)).filter(ImageFilter.MaxFilter(e))
-            visage = flou(np.asarray(m, dtype=np.float32) / 255, 2 * k); peau *= visage
-            rug = peau * (0.68 - 2.0 * spec) + (1 - peau) * (0.80 - 1.0 * spec); rug = rug * (1 - oeil) + 0.08 * oeil
+            visage = flou(np.asarray(m, dtype=np.float32) / 255, 2 * k); peau = peau * visage
             # cheveux peints sur le crâne (teintés par personne) : ce qui n'est ni la plage de peau du visage et du cou, ni l'œil, ni
             # la bouche, hors de l'ovale des yeux au menton (sourcils, cils, lèvres et barbe gardent leur couleur)
             # ni le fond noir de la carte, hors des UV (au bord du décolleté, le filtrage l'aurait mêlé à la peau)
             ch_ = (1 - visage) * (1 - oeil) * (1 - bouche) * sstep(0.9, 1.1, np.hypot((xx - 0.5) / 0.16, (yy - 0.40) / 0.17)) * sstep(0.015, 0.03, flou(lum, 1.5 * k))
+            peau, ch_ = partage(a, ref, peau, visage, ch_, (1 - oeil) * (1 - bouche), xx, yy, k)
+            if retouches.get('crane'): a = crane(a, peau, xx, yy, k)
+            rug = peau * (0.68 - 2.0 * spec) + (1 - peau) * (0.80 - 1.0 * spec); rug = rug * (1 - oeil) + 0.08 * oeil
             # ni les points isolés (barbe naissante, grains du cou)
             # ni ce que le modèle porte au cou dans la carte de tête (« sans_cheveux » de modeles.json, en fractions de la carte)
             for x0, y0, x1, y1 in retouches.get('sans_cheveux', []): ch_[int(y0 * n):int(y1 * n), int(x0 * n):int(x1 * n)] = 0
             lab, nb = ndimage.label(ch_ > 0.5); gros = np.concatenate([[False], np.bincount(lab.ravel(), minlength=nb + 1)[1:] > 0.003 * n * n])[lab]
             out['chev'] = ch_ * flou(gros.astype(np.float32), 2 * k)
+            # garde-fou (T100) : une oreille nue ne porte pas de masque de cheveux et est de la peau
+            for cx, part in zip((OREILLE[0], 1 - OREILLE[0]), JOURNAL[-2:]):
+                z = np.hypot((xx - cx) / OREILLE[2], (yy - OREILLE[1]) / OREILLE[3]) < 0.8
+                if part > OREILLE_NUE and (out['chev'][z].mean() > 0.02 or peau[z].mean() < 0.95): raise SystemExit(f'{pre} : oreille teintée ({out["chev"][z].mean():.3f}) ou sans peau ({peau[z].mean():.3f})')
         else:
             rug = None; spec_corps = spec
         out[partie] = [a, np.asarray(nrm, dtype=np.float32) / 255, rug, peau]
@@ -248,7 +323,7 @@ def main():
         coul = atlas(np.dstack([C['body'][0], np.ones((N, N))]), np.dstack([C['head'][0], np.ones((N, N))]), np.dstack([ch[0], un(ch[1])]) if ch else None, (0.3, 0.3, 0.3, 1))
         norm = atlas(np.dstack([C['body'][1], np.ones((N, N))]), np.dstack([C['head'][1], np.ones((N, N))]), None, (0.5, 0.5, 1, 1))
         orm = atlas(np.dstack([un(masque), un(C['body'][2]), un(C['body'][3]), un(masque_bas)]), np.dstack([un(C['chev']), un(C['head'][2]), un(C['head'][3]), np.zeros((N, N))]),
-                    np.dstack([np.ones((N, N)), np.full((N, N), 0.5), np.zeros((N, N)), np.zeros((N, N))]) if ch else None, (0, 0.5, 0, 0))
+                    np.dstack([np.ones((N, N)), np.full((N, N), RUG_MECHES), np.zeros((N, N)), np.zeros((N, N))]) if ch else None, (0, 0.5, 0, 0))
         lum_chev = lum_cheveux(C['head'][0], C['chev'], ch)
         # une seule variante, celle d'origine : pas de masque de cheveux (h3 : la règle de peau manque son visage, le masque serait faux)
         if all(v[0] is None for v in m['cheveux']): orm[N:, :, 0] = 0
@@ -271,7 +346,13 @@ def main():
             uv = D[f'{nom}_uv']; hors = float(np.mean((uv < -0.001) | (uv > 1.001)))
             if hors > 0.002: print(f'  {m["nom"]} {nom} : {hors:.1%} des UV hors de [0, 1], repliés')
             uv = np.clip(np.where((uv < 0) | (uv > 1), uv % 1.0, uv), 0, 1) * (su, sv) + (ou, ov)
-            for k, v in (('pos', D[f'{nom}_pos']), ('nrm', D[f'{nom}_nrm']), ('uv', uv), ('bi', D[f'{nom}_bi']), ('bw', D[f'{nom}_bw'])): P[k].append(v)
+            nrm = D[f'{nom}_nrm']
+            if nom == 'cheveux':
+                # mèches (T100) : chaque carte avait sa normale, donc sa lumière et son liseré de ciel à elle, et la chevelure se lisait
+                # en éclats ; la normale est tirée vers celle d'une boule autour de la tête, pour une masse éclairée d'un seul tenant
+                r = D['cheveux_pos'] - (D['joints'][OS.index('head')] + np.array([0, CENTRE_TETE, 0])); r = r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6)
+                nrm = nrm * (1 - BOULE) + r * BOULE; nrm = (nrm / np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-6)).astype(np.float32)
+            for k, v in (('pos', D[f'{nom}_pos']), ('nrm', nrm), ('uv', uv), ('bi', D[f'{nom}_bi']), ('bw', D[f'{nom}_bw'])): P[k].append(v)
             idx = D[f'{nom}_idx'].astype(np.uint32) + n0; n0 += len(uv)
             if nom == 'cheveux': listes.append({'coupe': True, 'idx': idx})
             elif listes: listes[0]['idx'] = np.concatenate([listes[0]['idx'], idx])

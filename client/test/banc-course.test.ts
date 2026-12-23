@@ -1,35 +1,37 @@
+/// <reference types="vite/client" />
 // T60 : le déroulement du banc (jeu/banc.ts), le jeu autour de lui remplacé par des doublures.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
   ratio: 2, garde: true, fini: true, hd: { etat: 'actif', poses: ['a', 'b'], ciel: true }, proches: { etat: 'actif', modeles: ['h1'] },
-  walker: { x: 1, y: 2, h: 0.5, vx: 0, vy: 0 }, cap: 0.25, verrou: false, abri: false, nuit: false, parti: false, rapport: '',
+  attend: false, ombre: true, foule: 36, arreter: () => {}, texte: '', walker: { x: 1, y: 2, h: 0.5, vx: 0, vy: 0 }, cap: 0.25, verrou: false, abri: false, monde: 'jour', parti: false, rapport: '',
   banc: null as null | { image(now: number): void; lancer(): string | null; enCours(): boolean }, ecoute: () => {}, son: 0,
 }));
 vi.mock('@shared/balloon', () => ({ flying: () => false }));
-vi.mock('../src/decor/nuit', () => ({ basculerNuit: (_s: unknown, _r: unknown, n: boolean) => { m.nuit = n; }, preparerNuit: () => true }));
 vi.mock('../src/audio', () => ({ unlockAudio: () => { m.son++; } }));
-vi.mock('../src/hd', () => ({ HD_N: 2, hdEtat: () => m.hd, hdFini: () => m.fini }));
+vi.mock('../src/hd', () => ({ HD_N: 2, hdEtat: () => m.hd, hdFini: () => m.fini, hdAttendFinesse: () => m.attend }));
 vi.mock('../src/net', () => ({ net: { online: false } }));
 vi.mock('../src/people', () => ({ prochesEtat: () => m.proches }));
 vi.mock('../src/tuning', () => ({ foot: { camDist: 6, camHeight: 2.9 } }));
 vi.mock('../src/jeu/monde', () => ({
-  camera: { fov: 60, position: { set: () => {} }, lookAt: () => {}, updateProjectionMatrix: () => {} }, crowdShown: 36, meBody: { down: 0, stag: 0, fly: {} },
+  camera: { fov: 60, position: { set: () => {} }, lookAt: () => {}, updateProjectionMatrix: () => {} }, get crowdShown() { return m.foule; }, meBody: { down: 0, stag: 0, fly: {} },
   PR_MAX: 2, PR_MIN: 0.75, get pixelRatio() { return m.ratio; }, renderer: { info: { render: { calls: 100, triangles: 1000 } } }, scene: {}, walker: m.walker, wPrev: {},
 }));
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot' }));
 vi.mock('../src/jeu/etat', () => ({ get footYaw() { return m.cap; }, setFootYaw: (v: number) => { m.cap = v; }, setAbri: (v: boolean) => { m.abri = v; }, setVerrou: (v: boolean) => { m.verrou = v; }, get started() { return m.parti; } }));
 vi.mock('../src/jeu/calins', () => ({ lulled: () => false }));
 vi.mock('../src/jeu/plaquage', () => ({ busy: () => false }));
-vi.mock('../src/jeu/passage', () => ({ enPassage: () => false, monde: 'jour' }));
+vi.mock('../src/jeu/passage', () => ({ enPassage: () => false, get monde() { return m.monde; } }));
 vi.mock('../src/jeu/rendu', () => ({ imposerVue: () => {} }));
 vi.mock('../src/jeu/rapport', () => ({ brancherBanc: (b: typeof m.banc) => { m.banc = b; }, ouvrirRapport: (t: string) => { m.rapport = t; } }));
-vi.mock('../src/jeu/boucle', () => ({ begin: () => { m.parti = true; }, setGardeOn: (v: boolean) => { m.garde = v; }, shadowsOn: true }));
+vi.mock('../src/jeu/boucle', () => ({ begin: () => { m.parti = true; }, calerPlaces: () => {}, setGardeOn: (v: boolean) => { m.garde = v; }, get shadowsOn() { return m.ombre; } }));
 
-const element = () => ({ style: {} as Record<string, string>, append: () => {}, appendChild: () => {}, addEventListener: () => {} });
+// le seul texte posé par le banc est son titre, le seul clic écouté celui d'ARRÊTER
+const element = () => ({ style: {} as Record<string, string>, set textContent(t: string) { m.texte = t; }, append: () => {}, appendChild: () => {}, addEventListener: (_: string, f: () => void) => { m.arreter = f; } });
 vi.stubGlobal('location', { search: '' });
 vi.stubGlobal('document', { hidden: false, createElement: element, body: element(), addEventListener: (_: string, f: () => void) => { m.ecoute = f; } });
 await import('../src/jeu/banc');
+const source = (await import('../src/jeu/banc.ts?raw')).default + (await import('../src/jeu/banc-parcours.ts?raw')).default;
 
 let now = 0;
 /** Joue `s` secondes d'images espacées de `pas` ms. */
@@ -39,7 +41,7 @@ const lignes = () => m.rapport.split('\n').map(l => l.trim());
 describe('déroulement du banc (T60)', () => {
   beforeEach(() => {
     // le banc d'un essai précédent est mené à son terme
-    Object.assign(m, { fini: true, ratio: 2 }); jouer(120);
+    Object.assign(m, { fini: true, ratio: 2, attend: false, ombre: true, foule: 36 }); jouer(120);
     Object.assign(m, { rapport: '', garde: true, parti: false, hd: { etat: 'actif', poses: ['a', 'b'], ciel: true }, cap: 0.25 });
     Object.assign(m.walker, { x: 1, y: 2, h: 0.5 });
   });
@@ -54,7 +56,7 @@ describe('déroulement du banc (T60)', () => {
     expect(m.garde).toBe(false);
     jouer(40);
     expect(m.banc!.enCours()).toBe(false);
-    expect([m.garde, m.verrou, m.abri, m.nuit, m.walker.x, m.walker.y, m.cap]).toEqual([true, false, false, false, 1, 2, 0.25]);
+    expect([m.garde, m.verrou, m.abri, m.walker.x, m.walker.y, m.cap]).toEqual([true, false, false, 1, 2, 0.25]);
     expect(lignes().filter(l => l.includes('i/s en moyenne'))).toHaveLength(5);
     expect(m.rapport).not.toContain('maximale');
   });
@@ -92,10 +94,56 @@ describe('déroulement du banc (T60)', () => {
     expect(marques).toEqual([true, false, false, false, false]);
   });
 
+  it('refuse hors de la place de jour, sans rien toucher ni rien nommer', () => {
+    Object.assign(m, { parti: true, monde: 'nuit' });
+    expect(m.banc!.lancer()).toBe('PAS DISPONIBLE ICI');
+    jouer(60);
+    expect([m.banc!.enCours(), m.rapport, m.garde, m.verrou, m.abri, m.walker.x, m.cap]).toEqual([false, '', true, false, false, 1, 0.25]);
+    m.monde = 'jour';
+  });
+
+  it('ne charge ni ne nomme la fête', () => {
+    expect(source).not.toMatch(/decor\/nuit|preparerNuit|basculerNuit|festival|Playa|Fête/i);
+  });
+
   it('reprend la vue après un passage en arrière-plan', () => {
     m.banc!.lancer(); jouer(8);
     m.ecoute(); now += 60000; jouer(45);
     expect(m.rapport).toContain('1 passage(s) en arrière-plan');
     expect(lignes()[1]).toContain('(251 images en 5.0 s)');
+  });
+
+  it('montre l\'avancement pendant l\'attente', () => {
+    m.fini = false; m.banc!.lancer(); jouer(1);
+    expect(m.texte).toContain('0 s (45 s au plus)');
+    jouer(12);
+    expect(m.texte).toContain('12 s (45 s au plus)');
+  });
+
+  it('ARRÊTER pendant l\'attente rend la place, la main et le garde-fou, et ouvre le rapport', () => {
+    m.fini = false; m.banc!.lancer(); jouer(3);
+    expect([m.verrou, m.abri]).toEqual([true, true]);
+    Object.assign(m.walker, { x: 9, y: 9 }); m.arreter();
+    expect(m.banc!.enCours()).toBe(false);
+    expect([m.garde, m.verrou, m.abri, m.walker.x, m.walker.y]).toEqual([true, false, false, 1, 2]);
+    expect(m.rapport).toContain('arrêté avant la fin');
+    jouer(60);
+    expect(m.rapport).not.toContain('i/s en moyenne');
+  });
+
+  it('n\'attend pas 45 s des paquets retenus par la finesse au minimum, photos écartées', () => {
+    Object.assign(m, { fini: false, attend: true, ratio: 0.75, hd: { etat: 'ignore', poses: [], ciel: false } });
+    m.banc!.lancer(); jouer(10);
+    expect(m.garde).toBe(false);
+    jouer(40);
+    expect(m.rapport).not.toContain('maximale');
+    expect(m.rapport).not.toContain('encore en route');
+  });
+
+  it('dit sur chaque vue que l\'ombre ou la foule est coupée, et rien sinon', () => {
+    m.banc!.lancer(); jouer(50);
+    expect(m.rapport).not.toMatch(/coupée|réduite/);
+    m.rapport = ''; Object.assign(m, { ombre: false, foule: 12 }); m.banc!.lancer(); jouer(50);
+    expect(lignes().filter(l => l.startsWith('finesse') && l.includes(', ombre coupée, foule réduite'))).toHaveLength(5);
   });
 });

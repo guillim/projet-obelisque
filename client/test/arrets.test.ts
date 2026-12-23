@@ -108,7 +108,10 @@ describe('arrêts et demi-tours (T99)', () => {
       expect(S['sprint vers marche' + hz + ' pieds']).toBeLessThan(1.2 * S['sprint' + hz + ' pieds']);
     });
     it('B160, arrêt coupé (on repart 0,1 puis 0,25 s après, on hésite autour du seuil) : pas plus vif qu\'un départ au sprint' + hz, () => {
-      expect(S['arret sprint repris' + hz + ' pieds']).toBeLessThan(S['depart sprint' + hz + ' pieds']);
+      // T124 (B310) : un départ part maintenant des pieds côte à côte et non d'une phase quelconque de la foulée ; le départ au sprint
+      // du banc bouge donc moins (pieds 0,194 → 0,166 m par image à 60 Hz, mains 0,168 → 0,101) et l'arrêt repris, pris à d'autres
+      // phases, mesure 0,169 (0,137) : 1,02 fois le départ à 60 Hz, 0,75 à 120 Hz
+      expect(S['arret sprint repris' + hz + ' pieds']).toBeLessThan(1.1 * S['depart sprint' + hz + ' pieds']);
       expect(S['arret sprint hesite' + hz + ' pieds']).toBeLessThan(S['depart sprint' + hz + ' pieds']);
     });
     it('B169, dernier pas d\'un arrêt en marchant : à peine plus vif que la marche' + hz, () => {
@@ -150,10 +153,7 @@ describe('arrêts et demi-tours (T99)', () => {
     expect(pas).toBeLessThan(20 / 120 * 1.01);
     expect(Math.abs(c[144][0] - c[144][1])).toBeLessThan(0.02);
   });
-  it('racine imposée (prise au sol à deux) : le cap rendu est celui de la simulation, tel quel', () => {
-    const c = caps(b, (k, h) => k === 120 ? h + 1 : h, 130, { act: 5, actT: 0.1, ax: 0, ay: 0, ah: 0, aw: 0 });
-    expect(Math.abs(c[120][0] - c[120][1])).toBeLessThan(1e-6);
-  });
+  // la prise au sol à deux n'est plus au cap exact depuis T124 (B263) : test/corps.test.ts
   // Le joueur mené par le manche (shared/walker.ts). Entre parenthèses : main 37f775bd, puis 7d6707ca (premier passage de T99)
   it('revue 1, batte : dessinée au cap du corps, et le corps est face à la voiture au contact, cap posé de 1 ou 2,5 rad', () => {
     // people.cap n'existait pas ; retard au contact 0,000 et 0,000 rad (7d6707ca : 0,003 et 0,233)

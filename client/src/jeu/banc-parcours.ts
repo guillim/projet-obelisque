@@ -8,7 +8,7 @@ export const POSE = 1.2, POSE_IMAGES = 30;
 export interface Pose { x: number; y: number; h: number; vx: number; vy: number }
 /** Caméra imposée en repère de rendu (x, hauteur, -y), à la place de la caméra qui suit le joueur. */
 export interface Camera { px: number; py: number; pz: number; tx: number; ty: number; tz: number; fov: number }
-export interface Vue { nom: string; nuit: boolean; pose(t: number): Pose; camera?(t: number): Camera }
+export interface Vue { nom: string; pose(t: number): Pose; camera?(t: number): Camera }
 
 const fige = (x: number, y: number, h: number): Pose => ({ x, y, h, vx: 0, vy: 0 });
 /** Marche en ligne droite à vitesse constante (m/s) : le personnage marche, la caméra le suit. */
@@ -20,18 +20,19 @@ const marche = (x: number, y: number, h: number, v: number) => (t: number): Pose
 const balaye = (x: number, y: number, h0: number, h1: number) => (t: number): Pose => fige(x, y, h0 + (h1 - h0) * Math.min(1, Math.max(0, t / DUREE)));
 
 export const VUES: Vue[] = [
-  { nom: 'Au niveau des yeux', nuit: false, pose: marche(24.5, -45, 2.3, 1.2) },
+  { nom: 'Au niveau des yeux', pose: marche(24.5, -45, 2.3, 1.2) },
   {
-    nom: 'Vue oblique', nuit: false, pose: () => fige(0, -20, 1.57),
+    nom: 'Vue oblique', pose: () => fige(0, -20, 1.57),
     camera: t => {
       // tour lent autour de l'obélisque, à 24 m de haut
       const a = -2.06 + 0.5 * t / DUREE, r = 85;
       return { px: Math.cos(a) * r, py: 24, pz: -Math.sin(a) * r, tx: 5, ty: 0, tz: 0, fov: 50 };
     },
   },
-  { nom: 'Îlot de l’obélisque', nuit: false, pose: marche(-6, -34, 1.2, 1.2) },
-  { nom: 'Foule du concert', nuit: false, pose: balaye(71, -64, -1.95, -1.2) },
-  { nom: 'Nuit', nuit: true, pose: balaye(18, -30, -0.3, 1.2) },
+  { nom: 'Îlot de l’obélisque', pose: marche(-6, -34, 1.2, 1.2) },
+  { nom: 'Foule du concert', pose: balaye(71, -64, -1.95, -1.2) },
+  // le long des arbres des jardins : la seule vue où les cartes de feuilles sont à portée (« ?feuilles=0 » s'y mesure)
+  { nom: 'Bord des jardins', pose: marche(-90, 62, 1.5708, 1.2) },
 ];
 
 export interface Mesure { moyenne: number; mediane: number; lent: number; n: number; s: number }

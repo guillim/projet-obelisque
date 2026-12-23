@@ -30,7 +30,10 @@ export const locomotion: FabriqueCouche = k => {
   // dem : par personne, 6 tirages dans [−1, 1] (pas, balancier, torsion, roulis, penché, écart des bras) ; libre : la foulée part d'une phase tirée, sauf si un test l'a fixée
   const dem = Float32Array.from({ length: n * 6 }, (_, j) => alea(j / 6 | 0, 31 + j % 6) * 2 - 1), libre = new Uint8Array(n).fill(1);
   const a1 = new Float32Array(n), a2 = new Float32Array(n), mv = new Float32Array(n);
-  const cyc = new Float32Array(n), spd = new Float32Array(n), lx = new Float32Array(n), ly = new Float32Array(n);
+  // lx, ly en double précision (T124, B310) : en simple, la position arrondie différait de la vraie de quelques micromètres, une « distance »
+  // qui, à l'arrêt, poussait la foulée juste au-delà des pieds côte à côte ; elle repartait alors vers le repos suivant, sans fin, et le
+  // départ suivant commençait à une phase quelconque
+  const cyc = new Float32Array(n), spd = new Float32Array(n), lx = new Float64Array(n), ly = new Float64Array(n);
   // T3 : cap précédent, vitesse de rotation et accélération lissées (inclinaisons)
   const lh = new Float32Array(n), yawR = new Float32Array(n), acl = new Float32Array(n);
   const qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ID = new THREE.Quaternion();

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OSM_REF } from '@shared/map-data';
 import { buildLointain } from './lointain';
-import { OMBRE_CENTRE, OMBRE_RGB, SH } from './soleil';
+import { OMBRE_CENTRE, SH } from './soleil';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt, type Prop } from '@shared/world';
 import { SCULPT } from './ornements';
@@ -24,7 +24,7 @@ import { cabines } from './decor/cabines';
 import { looping } from './decor/looping';
 import { mosaique } from './decor/mosaique';
 import { nuit } from './decor/nuit';
-import { ball, canvasTex, colored, cyl, LEGER, roundRect, vcSmooth } from './decor/outils';
+import { canvasTex, roundRect } from './decor/outils';
 
 export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
 
@@ -74,88 +74,6 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
       for (const f of d.maj) f(t, px, py);
       for (const f of d.lods) f(px, py);
     },
-  };
-}
-
-// ---------- Personnages ----------
-
-export interface WalkerVisual { root: THREE.Group; body: THREE.Group; legL: THREE.Object3D; legR: THREE.Object3D; armL: THREE.Object3D; armR: THREE.Object3D }
-
-// Tache d'ombre : ellipse pleine à bord assez franc (T36 : soleil net), de la teinte des ombres peintes
-let _blob: THREE.CanvasTexture | null = null;
-function blobTex(): THREE.CanvasTexture {
-  return _blob ??= canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 20, 32, 32, 31); gr.addColorStop(0, `rgba(${OMBRE_RGB},1)`); gr.addColorStop(1, `rgba(${OMBRE_RGB},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
-}
-function blobShadow(w: number, d: number, a = 0.5): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: a }));
-  m.rotation.x = -Math.PI / 2; return m;
-}
-
-interface WalkerGeo { body: THREE.BufferGeometry; leg: THREE.BufferGeometry; arm: THREE.BufferGeometry }
-function walkerGeo(shirt: number, pants = 0x2f3a52, hair = 0x3a2a22): WalkerGeo {
-  const skin = 0xe2b08a, shoe = 0x1f1f26;
-  const cap = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, LEGER.on ? 1 : 3, LEGER.on ? 5 : 8);
-  const limb = (len: number, rad: number, c: number, end: number, foot: boolean) => colored([[cap(rad, len - rad * 2).translate(0, -len / 2, 0), c],
-    foot ? [ball(0.1, 0.06, -len - 0.02, 0, 1.5, 0.6, 0.9), end] : [ball(rad * 0.95, 0, -len - 0.02, 0), end]]);
-  return {
-    body: colored([[cap(0.2, 0.34).scale(0.8, 1, 1.15).translate(0, 1.24, 0), shirt], [ball(0.19, 0, 0.97, 0, 0.85, 0.7, 1.1), pants],
-      [ball(0.155, 0.01, 1.72, 0, 0.95, 1.08, 0.92), skin], [ball(0.165, -0.02, 1.76, 0, 0.98, 0.95, 0.97), hair], [cyl(0.06, 0.07, 0.1, 6, 0, 1.56, 0), skin]]),
-    leg: limb(0.84, 0.085, pants, shoe, true), arm: limb(0.56, 0.06, shirt, skin, false),
-  };
-}
-const LEG = { y: 0.95, z: 0.1 }, ARM = { y: 1.5, z: 0.27 };
-
-// Personnage aux volumes arrondis (avant = +x), animé par code. 6 draw calls.
-export function buildWalker(shirt: number): WalkerVisual {
-  const root = new THREE.Group(), body = new THREE.Group(), geo = walkerGeo(shirt);
-  const mesh = (g: THREE.BufferGeometry, y = 0, z = 0) => { const m = new THREE.Mesh(g, vcSmooth); m.castShadow = true; m.position.set(0, y, z); body.add(m); return m; };
-  mesh(geo.body);
-  const legL = mesh(geo.leg, LEG.y, LEG.z), legR = mesh(geo.leg, LEG.y, -LEG.z), armL = mesh(geo.arm, ARM.y, ARM.z), armR = mesh(geo.arm, ARM.y, -ARM.z);
-  const blob = blobShadow(1.1, 1.0, 0.45); blob.position.y = 0.03; root.add(blob);
-  root.add(body);
-  return { root, body, legL, legR, armL, armR };
-}
-
-// Foule : tous les promeneurs en 6 draw calls. La couleur d'instance ne teinte que les sommets blancs (le haut).
-export interface Crowd { set(i: number, x: number, y: number, h: number, phase: number, amp: number, lift?: number, tilt?: number): void; commit(): void; limit(n: number): void }
-export function buildCrowd(scene: THREE.Scene, n: number): Crowd {
-  LEGER.on = true; const geo = walkerGeo(0xffffff); LEGER.on = false;
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  mat.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `
-	vColor = vec4( 1.0 );
-	vColor.rgb = color.rgb;
-#ifdef USE_INSTANCING_COLOR
-	if ( color.r > 0.97 && color.g > 0.97 && color.b > 0.97 ) vColor.rgb = instanceColor.rgb;
-#endif`);
-  };
-  const mk = (g: THREE.BufferGeometry) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; };
-  const body = mk(geo.body), legL = mk(geo.leg), legR = mk(geo.leg), armL = mk(geo.arm), armR = mk(geo.arm);
-  const shadow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.1, 1.0).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.45 }), n);
-  shadow.frustumCulled = false; scene.add(shadow);
-  const shirts = [0xd9d4c8, 0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a], c = new THREE.Color();
-  for (let i = 0; i < n; i++) { c.setHex(shirts[i % shirts.length]); for (const m of [body, legL, legR, armL, armR]) m.setColorAt(i, c); }
-  const m4 = new THREE.Matrix4(), qh = new THREE.Quaternion(), qs = new THREE.Quaternion(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), zAxis = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  const sizes = Float32Array.from({ length: n }, (_, i) => 0.9 + ((i * 53) % 19) / 100), sv = new THREE.Vector3();   // tailles de 0,90 à 1,08
-  const root = new THREE.Vector3(), qt = new THREE.Quaternion(), off = new THREE.Vector3();
-  // Membre : décalage (oy, oz) exprimé dans le repère du corps (qui peut être basculé), balancement autour de l'axe transversal
-  const limb = (m: THREE.InstancedMesh, i: number, oy: number, oz: number, swing: number, k: number) => {
-    off.set(0, oy * k, oz * k).applyQuaternion(qh); p.copy(root).add(off); qs.setFromAxisAngle(zAxis, swing); q.copy(qh).multiply(qs); m4.compose(p, q, sv.set(k, k, k)); m.setMatrixAt(i, m4);
-  };
-  return {
-    set(i, x, y, h, phase, amp, lift = 0, tilt = 0) {
-      const k = sizes[i], sw = Math.sin(phase) * amp * 0.75, bob = Math.abs(Math.cos(phase)) * 0.05 * amp;
-      // qh = cap, puis bascule vers l'arrière autour de l'axe transversal quand le promeneur est renversé
-      qh.setFromAxisAngle(up, h); if (tilt > 0) { qt.setFromAxisAngle(zAxis, tilt); qh.multiply(qt); }
-      root.set(x, lift + bob * k + (tilt > 0 ? 0.16 * Math.sin(tilt) : 0), -y);
-      m4.compose(root, qh, sv.set(k, k, k)); body.setMatrixAt(i, m4);
-      qs.setFromAxisAngle(up, h); p.set(x, 0, -y); m4.compose(p, qs, one); shadow.setMatrixAt(i, m4);
-      const flail = tilt > 0 ? 0.5 : 0;
-      limb(legL, i, LEG.y, LEG.z, sw + flail * 0.3, k); limb(legR, i, LEG.y, -LEG.z, -sw - flail * 0.2, k);
-      limb(armL, i, ARM.y, ARM.z, -sw * 0.8 - flail * 2.4, k); limb(armR, i, ARM.y, -ARM.z, sw * 0.8 - flail * 2.0, k);
-    },
-    commit() { for (const m of [body, legL, legR, armL, armR, shadow]) m.instanceMatrix.needsUpdate = true; },
-    limit(k) { for (const m of [body, legL, legR, armL, armR, shadow]) m.count = Math.min(n, k); },
   };
 }
 

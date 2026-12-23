@@ -1,7 +1,7 @@
 // T91 : la fonction de tons (contraste, teinte chaud/froid, dosage de nuit), sa jumelle hors GPU et le granit gris.
 import { describe, expect, it } from 'vitest';
 import { ShaderChunk } from 'three';
-import { GRANIT_MESURE, GRANIT_ROUGE_MOINS_BLEU, glslTons, JOUR, OMBRE_JOUR, rapportT36, srgb, T36, teinteGranit, TONS, tons } from '../src/soleil';
+import { GRANIT_MESURE, GRANIT_ROUGE_MOINS_BLEU, glslTons, JOUR, OMBRE_FONCE, OMBRE_JOUR, ombreSurSol, rapportT36, SOL_SOLEIL_JOUR, srgb, T36, teinteGranit, TONS, tons } from '../src/soleil';
 
 const gris = (v: number) => [v, v, v];
 describe('fonction de tons (T91)', () => {
@@ -54,5 +54,39 @@ describe('lumière du jour (T91)', () => {
     expect(GRANIT_ROUGE_MOINS_BLEU).toBeLessThanOrEqual(18);
     expect(teinteGranit(GRANIT_MESURE.nu)).toEqual([1, 1, 1]);
     const t = teinteGranit(GRANIT_MESURE.nu - 10); expect(t[0]).toBeLessThan(1); expect(t[2]).toBeGreaterThan(1);
+  });
+});
+
+// B173 (T115) : l'ombre unique gardait moins de lumière et bleuissait sur un sol sombre (pied de la courbe de tons). Calculé avec
+// la jumelle de la fonction de tons, depuis la mesure à l'écran des dalles au soleil (185 / 177 / 170, lumiere.md) : le modèle
+// rend 56 / 60 / 71 pour leur ombre, mesurée à 55 / 60 / 72.
+describe('ombre sur un sol sombre (B173)', () => {
+  const ecran = (c: number[]) => tons(c).map(v => srgb(v) * 255), lum = (c: number[]) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const inverse = (cible: number[]) => { let L = [0.3, 0.3, 0.3];
+    for (let i = 0; i < 400; i++) { const e = ecran(L); L = L.map((v, k) => Math.max(1e-5, v * (1 + 0.5 * (cible[k] - e[k]) / 255 / Math.max(e[k] / 255, 0.05)))); }
+    return L; };
+  // luminance linéaire de la couleur des dalles claires (#d3d4c2) ; pavés de la chaussée 0,32, enrobé sombre 0,19 à 0,25
+  const DALLE = 0.62, dalle = inverse([185, 177, 170]);
+  const mesure = (alb: number, ombre: (l: number) => number[]) => { const soleil = dalle.map(v => v * alb / DALLE), o = ombre(alb), eo = ecran(soleil.map((v, i) => v / SOL_SOLEIL_JOUR[i] * o[i])), es = ecran(soleil);
+    return { part: lum(eo) / lum(es), br: eo[2] / eo[0] }; };
+  const avant = (l: number) => OMBRE_JOUR.map(v => v * (1 + 0.4 * Math.max(0, Math.min(1, 1 - l / 0.3))));
+  const ref = mesure(DALLE, ombreSurSol);
+  it('le modèle retrouve l\'ombre mesurée sur les dalles', () => {
+    const eo = ecran(dalle.map((v, i) => v / SOL_SOLEIL_JOUR[i] * OMBRE_JOUR[i]));
+    [55, 60, 72].forEach((v, i) => expect(Math.abs(eo[i] - v)).toBeLessThan(2));
+  });
+  it('même part de lumière et même teinte des dalles claires à l\'enrobé sombre', () => {
+    for (const alb of [0.5, 0.42, 0.37, 0.32, 0.25, 0.19]) { const m = mesure(alb, ombreSurSol);
+      expect(m.part / ref.part, `part à ${alb}`).toBeGreaterThan(0.97); expect(m.part / ref.part, `part à ${alb}`).toBeLessThan(1.12);
+      expect(m.br / ref.br, `bleu / rouge à ${alb}`).toBeGreaterThan(0.98); expect(m.br / ref.br, `bleu / rouge à ${alb}`).toBeLessThan(1.06); }
+  });
+  it('le réglage d\'avant (0,4 sous 0,30) échoue sur les pavés et sur l\'enrobé', () => {
+    expect(mesure(0.32, avant).br / ref.br).toBeGreaterThan(1.1);
+    expect(mesure(0.19, avant).part / ref.part).toBeLessThan(0.9); expect(mesure(0.19, avant).br / ref.br).toBeGreaterThan(1.3);
+  });
+  it('rien ne change à partir du seuil, et l\'ombre reste un gris froid sur le sol le plus sombre', () => {
+    expect(ombreSurSol(DALLE)).toEqual(OMBRE_JOUR); expect(ombreSurSol(OMBRE_FONCE.seuil)).toEqual(OMBRE_JOUR);
+    for (const alb of [0.25, 0.19, 0.12]) { const o = ombreSurSol(alb), eo = ecran(dalle.map((v, i) => v * alb / DALLE / SOL_SOLEIL_JOUR[i] * o[i]));
+      expect(eo[1]).toBeGreaterThanOrEqual(eo[0] - 0.5); expect(eo[2]).toBeGreaterThan(eo[1]); }
   });
 });

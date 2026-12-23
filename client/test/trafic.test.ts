@@ -3,7 +3,9 @@
 import { describe, it, expect } from 'vitest';
 import { followAi, makeTraffic, restoreAi, stepTraffic, type AiCar } from '@shared/traffic';
 import { AI_CARS } from '@shared/proto';
-import { inWorld, LANE_END, lanePoint, LANES, makeProps, PARKED, PARKED_R, STATICS, stepClosures, WORLD } from '@shared/world';
+import { GATE, GATE_LIFT, GATES, inWorld, LANE_END, lanePoint, LANES, makeProps, PARKED, PARKED_R, setGate, staticGap, STATICS, stepClosures, WORLD } from '@shared/world';
+import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, DEFAULT_CAR, makeCar, stepCar } from '@shared/car';
+import { conducteurCirculation } from '../src/cars-conducteur';
 
 const DT = 1 / 60, HL = 2.25, HW = 0.95;
 const at = { x: 0, y: 0, h: 0, v: 0 };
@@ -55,7 +57,7 @@ describe('trafic de passage (T121)', () => {
       const cx = Math.cos(at.h), cy = Math.sin(at.h);
       for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) {
         const px = at.x + cx * a * HL - cy * b * HW, py = at.y + cy * a * HL + cx * b * HW;
-        for (const q of solids) if (q.kind === 'circle' ? Math.hypot(px - q.x, py - q.y) < q.r : Math.abs(px - q.x) < q.hw && Math.abs(py - q.y) < q.hh) hits.add(`${q.tag} (${px.toFixed(1)}, ${py.toFixed(1)})`);
+        for (const q of solids) if (staticGap(q, px, py) <= 0) hits.add(`${q.tag} (${px.toFixed(1)}, ${py.toFixed(1)})`);
         for (const q of props) if (Math.hypot(px - q.x, py - q.y) < q.r) hits.add(`mobilier (${q.x.toFixed(1)}, ${q.y.toFixed(1)})`);
         for (const q of PARKED) if (Math.hypot(px - q.x, py - q.y) < PARKED_R) hits.add(`garée (${q.x.toFixed(1)}, ${q.y.toFixed(1)})`);
       }
@@ -113,6 +115,29 @@ describe('trafic de passage (T121)', () => {
     expect(wraps).toBeGreaterThan(50);
     for (const c of cli) expect(Number.isFinite(c.st.x)).toBe(true);
   }, 60000);
+
+  it('au saut d\'une rue à l\'autre, c\'est la même voiture : même génération, même conducteur (T128), toujours en circulation', () => {
+    const cars = makeTraffic(AI_CARS), qui = cars.map((c, i) => conducteurCirculation(i, c, 0, false)); let sauts = 0;
+    for (let k = 0; k < 5 * 3600; k++) {
+      const x = cars.map(c => c.st.x), y = cars.map(c => c.st.y); stepTraffic(cars, [], DT);
+      cars.forEach((c, i) => { if (Math.hypot(c.st.x - x[i], c.st.y - y[i]) < 2) return; sauts++;
+        expect(c.gen).toBe(0); expect(c.gone).toBe(0); expect(conducteurCirculation(i, c, 0, false)).toBe(qui[i]); });
+    }
+    expect(sauts).toBeGreaterThan(20); expect(Math.min(...qui)).toBeGreaterThan(0);
+  });
+
+  // T117 (`deloge`) rend sa pose d'avant à une voiture coincée : une lisse qui redescend doit quand même repousser celle qui est dessous
+  it('une lisse qui redescend repousse la voiture avancée dessous, aux trois ouvertures, gaz coupés ou à fond', () => {
+    for (let arm = 0; arm < GATE_LIFT.length; arm++) for (const throttle of [0, 1]) for (const across of [0.3, 0.5, 0.7]) for (const biais of [-0.3, 0, 0.3]) {
+      const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1, w = sg * g.x1 * across, nom = `lisse ${arm}, gaz ${throttle}, ${across}, ${biais}`;
+      const s = makeCar(g.x + g.ny * w - g.nx * 5, g.y - g.nx * w - g.ny * 5, Math.atan2(g.ny, g.nx) + biais);
+      const avance = () => (s.x - g.x) * g.nx + (s.y - g.y) * g.ny + CAR_CIRCLE_OFF * Math.cos(s.h - Math.atan2(g.ny, g.nx)) + CAR_CIRCLE_R;
+      setGate(arm, 1); for (let k = 0; k < 120; k++) stepCar(s, { throttle: 0.4, steer: 0, brake: 0, handbrake: false }, DEFAULT_CAR, DT);
+      const dessous = avance(); if (biais === 0) expect(dessous, nom).toBeGreaterThan(0.4);
+      for (let k = 0; k < 180; k++) { stepClosures([], DT); stepCar(s, { throttle, steer: 0, brake: 0, handbrake: false }, DEFAULT_CAR, DT); }
+      expect(GATE_LIFT[arm]).toBe(0); expect.soft(avance(), nom).toBeLessThan(-GATE.thick / 2 + 0.06);
+    }
+  });
 
   it('une abscisse hors de [0, L[ est lue comme la même, repliée', () => {
     const L = LANES[0].L;

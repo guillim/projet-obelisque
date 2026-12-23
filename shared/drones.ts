@@ -15,13 +15,16 @@ const TOTAL = SPECTACLE.assemble + SPECTACLE.vol + SPECTACLE.disperse;
 
 /** Où en est le spectacle à l'instant t : `k` part de la formation (0 : drones épars ou posés, 1 : dragon formé), `tv` temps
  *  depuis le début du spectacle, `n` numéro du spectacle ; `actif` faux entre deux spectacles. */
-export function spectacle(t: number): { actif: boolean; k: number; tv: number; n: number } {
+export interface Spectacle { actif: boolean; k: number; tv: number; n: number }
+/** `dans` : objet à remplir (B234 : `drones`, appelé à chaque image, n'en crée pas) ; sans lui, un objet neuf. */
+export function spectacle(t: number, dans: Spectacle = { actif: false, k: 0, tv: 0, n: 0 }): Spectacle {
   const n = Math.floor((t - SPECTACLE.debut) / SPECTACLE.periode), q = t - SPECTACLE.debut - n * SPECTACLE.periode;
-  if (q < 0 || q >= TOTAL) return { actif: false, k: 0, tv: q, n };
+  dans.n = n; dans.tv = q; dans.actif = q >= 0 && q < TOTAL;
   // linéaire ici : chaque drone adoucit son propre trajet (deux courbes en S empilées feraient filer les drones trop vite)
-  const k = q < SPECTACLE.assemble ? q / SPECTACLE.assemble : q < SPECTACLE.assemble + SPECTACLE.vol ? 1 : 1 - (q - SPECTACLE.assemble - SPECTACLE.vol) / SPECTACLE.disperse;
-  return { actif: true, k, tv: q, n };
+  dans.k = !dans.actif ? 0 : q < SPECTACLE.assemble ? q / SPECTACLE.assemble : q < SPECTACLE.assemble + SPECTACLE.vol ? 1 : 1 - (q - SPECTACLE.assemble - SPECTACLE.vol) / SPECTACLE.disperse;
+  return dans;
 }
+const SP: Spectacle = { actif: false, k: 0, tv: 0, n: 0 };
 
 // --- Rôles : chaque drone a une place fixe dans le dragon (tirage déterministe) ---
 const enum R { Corps, Crete, Museau, Machoire, Corne, Oeil, Nervure, Membrane }
@@ -56,13 +59,15 @@ function echine(tv: number, n: number): void {
   for (let j = 0; j <= S; j++) {
     const u = j / S, phi = phi0 - u * L / Rr, ond = 0.3 + 0.7 * u;
     const rad = Rr + 6 * u * det.sin(2 * Math.PI * 0.9 * u - 1.7 * tv);
-    EP.set([cx + det.cos(phi) * rad, cy + det.sin(phi) * rad, alt + 7 * ond * det.sin(2 * Math.PI * 1.3 * u - 2.2 * tv) + 4 * det.sin(tv * 0.4)], j * 3);
+    EP[j * 3] = cx + det.cos(phi) * rad; EP[j * 3 + 1] = cy + det.sin(phi) * rad; EP[j * 3 + 2] = alt + 7 * ond * det.sin(2 * Math.PI * 1.3 * u - 2.2 * tv) + 4 * det.sin(tv * 0.4);
   }
   for (let j = 0; j <= S; j++) {
     const a = Math.max(0, j - 1) * 3, b = Math.min(S, j + 1) * 3;
     let tx = EP[a] - EP[b], ty = EP[a + 1] - EP[b + 1], tz = EP[a + 2] - EP[b + 2]; const l = norme(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;   // vers la tête
     let hx = -tz * tx, hy = -tz * ty, hz = 1 - tz * tz; const lh = norme(hx, hy, hz) || 1; hx /= lh; hy /= lh; hz /= lh;                         // haut ⟂ tangente
-    TG.set([tx, ty, tz], j * 3); HT.set([hx, hy, hz], j * 3); CT.set([ty * hz - tz * hy, tz * hx - tx * hz, tx * hy - ty * hx], j * 3);                // côté gauche
+    const o = j * 3; TG[o] = tx; TG[o + 1] = ty; TG[o + 2] = tz; HT[o] = hx; HT[o + 1] = hy; HT[o + 2] = hz;
+    // côté gauche
+    CT[o] = ty * hz - tz * hy; CT[o + 1] = tz * hx - tx * hz; CT[o + 2] = tx * hy - ty * hx;
   }
 }
 const P = [0, 0, 0], T = [0, 0, 0], H = [0, 0, 0], C = [0, 0, 0];
@@ -84,7 +89,7 @@ const TEINTES: Record<number, [number, number, number]> = {
 /** Écrit la place (x, y, z) et la couleur (r, g, b, déjà multipliée par l'éclat) des `DRONES` drones à l'instant t.
  *  Renvoie faux entre deux spectacles (rien n'est écrit : le client éteint les drones). */
 export function drones(t: number, pos: Float32Array, col: Float32Array): boolean {
-  const sp = spectacle(t); if (!sp.actif) return false;
+  const sp = spectacle(t, SP); if (!sp.actif) return false;
   echine(sp.tv, sp.n);
   const tv = sp.tv;
   for (let i = 0; i < DRONES; i++) {
@@ -93,27 +98,28 @@ export function drones(t: number, pos: Float32Array, col: Float32Array): boolean
     if (role === R.Corps || role === R.Crete) {
       surEchine(a); const r = rayonCorps(a), th = role === R.Crete ? 0 : b * Math.PI * 2, dh = role === R.Crete ? r + E * (0.9 + 0.8 * Math.abs(det.sin(a * 60))) : r * det.cos(th), dc = r * det.sin(th);
       x = P[0] + H[0] * dh + C[0] * dc; y = P[1] + H[1] * dh + C[1] * dc; z = P[2] + H[2] * dh + C[2] * dc;
-      if (role === R.Corps) { const ventre = det.cos(th) < -0.3, bande = Math.floor(a * 70) % 4 === 0; [cr, cg, cb] = ventre ? [0.9, 1.1, 0.6] : bande ? [0.2, 0.7, 1.3] : [0.15, 1.15, 0.55 + 0.6 * a]; }
-      else [cr, cg, cb] = TEINTES[role];
+      if (role === R.Corps) { const ventre = det.cos(th) < -0.3, bande = Math.floor(a * 70) % 4 === 0;
+        if (ventre) { cr = 0.9; cg = 1.1; cb = 0.6; } else if (bande) { cr = 0.2; cg = 0.7; cb = 1.3; } else { cr = 0.15; cg = 1.15; cb = 0.55 + 0.6 * a; } }
+      else { const c3 = TEINTES[role]; cr = c3[0]; cg = c3[1]; cb = c3[2]; }
     } else if (role === R.Museau || role === R.Machoire) {
       surEchine(0); const ava = E * (role === R.Museau ? a * 8 : a * 7), r = E * (role === R.Museau ? 2.6 * (1 - 0.75 * a) : 0), th = b * Math.PI * 2;
       const dh = role === R.Museau ? r * det.cos(th) * 0.8 : E * (-1.6 - a * 1.2), dc = r * det.sin(th);
       x = P[0] + T[0] * ava + H[0] * dh + C[0] * dc; y = P[1] + T[1] * ava + H[1] * dh + C[1] * dc; z = P[2] + T[2] * ava + H[2] * dh + C[2] * dc;
-      [cr, cg, cb] = TEINTES[role];
+      { const c3 = TEINTES[role]; cr = c3[0]; cg = c3[1]; cb = c3[2]; }
     } else if (role === R.Corne) {
       surEchine(0.02); const ar = -E * a * 6, up = E * (2.4 + a * 5 - a * a * 1.5), cote = E * c * (1.4 + a * 1.2);
       x = P[0] + T[0] * ar + H[0] * up + C[0] * cote; y = P[1] + T[1] * ar + H[1] * up + C[1] * cote; z = P[2] + T[2] * ar + H[2] * up + C[2] * cote;
-      [cr, cg, cb] = TEINTES[role];
+      { const c3 = TEINTES[role]; cr = c3[0]; cg = c3[1]; cb = c3[2]; }
     } else if (role === R.Oeil) {
       surEchine(0); const av = E * (3 + a * 0.6), up = E * (1.6 + b * 0.5), cote = E * c * (1.5 + b * 0.3);
       x = P[0] + T[0] * av + H[0] * up + C[0] * cote; y = P[1] + T[1] * av + H[1] * up + C[1] * cote; z = P[2] + T[2] * av + H[2] * up + C[2] * cote;
-      [cr, cg, cb] = TEINTES[role];
+      { const c3 = TEINTES[role]; cr = c3[0]; cg = c3[1]; cb = c3[2]; }
     } else {   // ailes : envergure a (0 à l'épaule, 1 au bout), corde b (0 bord d'attaque, 1 bord de fuite) ; battement en vague
       const s = a, ur = 0.14 + 0.2 * b * (1 - 0.6 * s); surEchine(ur);
       const al = 0.25 + 0.75 * det.sin(1.7 * tv - s * 0.9), ca = det.cos(al), sa = det.sin(al), env = 62 * s, recul = 20 * s * s + 10 * b * s;
       const ox = (C[0] * c * ca + H[0] * sa) * env - T[0] * recul, oy = (C[1] * c * ca + H[1] * sa) * env - T[1] * recul, oz = (C[2] * c * ca + H[2] * sa) * env - T[2] * recul;
       x = P[0] + ox; y = P[1] + oy; z = P[2] + oz;
-      [cr, cg, cb] = TEINTES[role];
+      { const c3 = TEINTES[role]; cr = c3[0]; cg = c3[1]; cb = c3[2]; }
       if (role === R.Membrane) { cr *= 0.6 + 0.6 * b; cb *= 1.1 - 0.4 * s; }
     }
     // rassemblement / dispersion : chaque drone part à son heure ; il ne brille qu'une fois en route

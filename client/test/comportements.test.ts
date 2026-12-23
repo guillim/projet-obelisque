@@ -4,7 +4,6 @@
 // code dans shared/comportements/ : un déplacement pur les laisse identiques au bit près (mêmes tirages, dans le même ordre).
 // B150 (T85) : les calculs passent par shared/maths.ts, y compris ceux du scénario ; les empreintes de Linux x86-64 valent partout.
 // Réenregistrées exprès pour T76 (23 déc.) : le câlin dure 1,5 s au lieu de 0,9 (HUG_GESTURE_S), le promeneur qui câline attend d'autant.
-// Puis pour T121 (trafic de passage : d'autres files), sur 100 s au lieu de 70 pour qu'une traversée aboutisse.
 // Puis pour le looping (même jour) : la zone de promenade du trottoir est s'arrête avant lui, 24 bornes partent de son accès et il pose ses
 // obstacles fixes, d'où d'autres trajets. T90 : les trois annulés, les empreintes d'avant reviennent à l'identique (graine 0 a besoin des trois).
 import { describe, expect, it, vi } from 'vitest';
@@ -112,10 +111,21 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
 // (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit)
+// T125 (revue, 23 déc.) : empreintes des graines 0 et 2 refaites exprès, le vendeur de crêpes s'arrête et se tourne vers le client avant de servir.
+// T129 (23 déc.) : les trois graines refaites exprès par-dessus, dès la première empreinte (10 s) : le côté du fleuve devient un lieu à regarder et à
+// photographier (les tirages du promeneur du trottoir sud décalent la suite commune), et le promeneur 24 vit sur la moitié ouest de ce trottoir.
+// (graines 0 et 2 relevées de nouveau, T117 : l'emprise des pavillons est tournée comme leur maillage)
+// T114 : graine 2 (deux dernières), un suiveur sur la chaussée vise le bord de la zone.
+// T132 (lots de la nuit réunis) : relevées une fois après T125, T129, T114 et T117. Fusion par fusion, seuls ces quatre lots les déplacent.
+// T130 (contrainte levée par l'orchestrateur à la revue) : relevées exprès sur le lot réuni, les mêmes sur deux passes. Un promeneur projeté
+// dans son dos garde le dos au choc (cap dans le sens de la projection, shared/chute.ts) au lieu d'être tourné face à lui : il repart d'un
+// autre cap. Positions à terre, durées et `down` sont les mêmes. Graine 0 : 20 s, 60 s et 70 s ; graine 1 : de 40 à 70 s ; graine 2 : 70 s.
+// T121 (réuni avec T120) : les trois graines relevées exprès, sur 100 s au lieu de 70, une fois tout le reste vert, les mêmes sur deux passes. Les voitures
+// automatiques suivent d'autres files (rue Royale, pont, Champs-Élysées) : les promeneurs qui traversent ou s'écartent bougent dès la première empreinte.
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['e4cdd64e', '6b10a147', '9c15cc8c', 'cc74beda', '6f2de9f9', '27ac05be', 'b6a19477', 'abd9daef', '7fc17c84', 'bf65d95d'],
-  1: ['9cd13585', 'ffb33f8e', 'cb0627e6', 'f0a5666b', '0f84140e', '22801d9d', 'ee3b6591', 'c4f4905c', '181030e6', '8648a757'],
-  2: ['52c7d07b', '4c460ce6', '1d2d11ca', 'a1196802', '8c279a73', '2f5f0fe2', 'e2d3ba5c', '9a771c6b', '7d6d2cdf', '34517ca6'],
+  0: ['d82f469c', 'e5a222f1', '02ebf0ed', 'c4b9bd7d', 'b998186c', 'a081e041', 'b810b1ee', '3a9f4bd3', '7cce42c1', 'bef19cec'],
+  1: ['6241603d', 'd769287d', '4c8d7193', 'a90fcd1b', '8270955b', '911086b1', '60ddc4a7', 'd62bfbc7', '4362e81b', 'e8ea63ac'],
+  2: ['67e73dcd', 'c44debd6', '2aa569c5', '7d212b1c', '8fc137db', '0260cab0', '68c875cd', 'da0580cd', '16fd7158', '0b9db709'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

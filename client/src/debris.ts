@@ -1,23 +1,26 @@
 // Débris des chocs entre voitures (T67) : éclats de verre et de plastique, lambeaux de tôle, baguette de pare-chocs, enjoliveur qui
 // roule, panneau qui s'envole. Deux maillages à réserve fixe (éclats : un triangle chacun, sans instances, car le rendu logiciel
-// des tests facture chaque instance : l'état de naissance est écrit pour ses trois sommets ; pièces : instanciées, six formes
+// des tests facture chaque instance : l'état de naissance est écrit pour ses trois sommets ; pièces : instanciées, sept formes
 // dans une géométrie, chaque instance n'en garde qu'une), un seul programme, deux appels de dessin au plus et aucun au repos. Comme
 // explosion.ts, tout le mouvement (bonds amortis, roulement, chute en feuille morte, repos au sol) est calculé dans le vertex
 // shader à partir de l'état de naissance : le processeur n'écrit qu'à la naissance. Opaque, sans ombre ni lumière ajoutée.
-// Local à chaque téléphone ; aucune collision avec les voitures ni les personnes ; un débris ne se pose jamais dans un obstacle
-// fixe ni hors de la place (son élan est réduit à la naissance).
-// Aucune roue entière ne part : la voiture garde ses quatre roues à tous ses niveaux de détail, on ne lance que ce qu'elle peut
-// perdre sans que cela se voie sur elle.
+// Local à chaque téléphone. Un débris ne se pose jamais dans un obstacle fixe ni hors de la place, et son trajet, vu de dessus, ne
+// traverse ni décor fixe, ni voiture à l'arrêt, ni personne debout au moment du choc : sinon son élan est réduit à la naissance
+// (la hauteur n'est pas comptée : il s'arrête aussi devant un obstacle bas qu'il aurait pu survoler).
+// Une épave perd une roue entière (`roue`, B140), que la flotte cache alors sur elle ; pour le reste, on ne lance que ce qu'une voiture
+// peut perdre sans que cela se voie sur elle.
 import * as THREE from 'three';
-import { groundSmooth, inWorld, STATICS } from '@shared/world';
+import { groundSmooth, halfX, halfY, inWorld, STATICS, type StaticShape } from '@shared/world';
+import { collideStatics, crosses, makeWalker } from '@shared/walker';
 import { SH } from './soleil';
 
 const N_ECLATS = 848, N_GROS = 36, PAS = 17;   // flottants par débris : départ (3), vitesse (3), naissance / durée / taille / graine (4), forme / mouvement / sol / temps ou brillant (4), couleur (3)
 const G = 9.8, REB = 0.35, FROT = 0.55, GLISSE = 5;   // bonds : restitution, frottement à chaque contact, arrêt du glissement (1/s)
 const K_AIR = 1.6, V_CHUTE = 2.6;                       // feuille morte : freinage de l'air (1/s), vitesse de chute (m/s)
+export const ROUE_M = 8;
 const K_ROULE = 0.55, V_BASCULE = 0.45, R_ROUE = 0.2;   // enjoliveur : ralentissement (1/s), vitesse où il se couche (m/s), rayon (m)
 const BONDS = 0, FEUILLE = 1, ROULE = 2;
-const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3, RETRO = 4, GOMME = 5;
+const ENJOLIVEUR = 0, BAGUETTE = 1, PANNEAU = 2, LAMBEAU = 3, RETRO = 4, GOMME = 5, ROUE = 6;
 const FONDU = 1.5;                                      // s : disparition en fin de vie
 // Places gardées libres pour les deux prochains chocs (le plus gros jet : 200 éclats, 6 pièces). Une place en vie n'est jamais réécrite,
 // ce qui ferait disparaître d'un coup un débris posé : après chaque jet, les plus anciens débris qui occupent les places
@@ -28,6 +31,9 @@ export interface Debris {
   /** Débris d'un choc en (x, y), de normale (nx, ny), à la vitesse de rapprochement v ; (ux, uy) : vitesse moyenne des deux
    *  voitures, qui emporte les débris ; niveau : 1 léger, 2 moyen, 3 épave ; teintes : couleurs des deux voitures. */
   jet(x: number, y: number, nx: number, ny: number, ux: number, uy: number, v: number, niveau: number, teintes: readonly number[], now: number): void;
+  /** Une roue entière de rayon r (m) quitte une épave en (x, y), vers (nx, ny) : elle roule (`ROUE_M` mètres au plus), ralentit et se
+   *  couche (B140). Faux si la réserve n'a plus de place : la roue n'est pas partie. */
+  roue(x: number, y: number, nx: number, ny: number, ux: number, uy: number, r: number, now: number): boolean;
   /** Une vitre qui éclate en (x, y), à la hauteur z au-dessus du sol : gerbe de petits cubes de verre vers (nx, ny), et une pluie qui
    *  tombe au pied de la voiture ; l : largeur de la vitre (m) ; (ux, uy) : vitesse de la voiture. */
   verre(x: number, y: number, z: number, nx: number, ny: number, l: number, ux: number, uy: number, n: number, now: number): void;
@@ -38,17 +44,51 @@ export interface Debris {
   /** Pneu qui éclate : lanières et miettes de gomme. */
   pneu(x: number, y: number, nx: number, ny: number, ux: number, uy: number, now: number): void;
   update(now: number): void;
+  /** Branche ce qui, à chaque jet, donne les voitures à l'arrêt et les personnes debout. */
+  obstacles(f: Corps): void;
   /** Pour les tests : débris en vie, maillages dessinés, points de repos des débris en vie [x, y, secondes qu'il leur reste] ;
    *  débris non lancés faute de place libre, débris congédiés avant leur terme pour faire de la place ; durée du fondu (s). */
   stats(now: number): { eclats: number; gros: number; dessine: number; repos: [number, number, number][]; refuses: number; congedies: number; fondu: number };
 }
 
-/** Vrai si un débris peut reposer en (x, y) : dans la place, hors de tout obstacle fixe. */
-function reposLibre(x: number, y: number): boolean {
-  if (!inWorld(x, y, 0.3)) return false;
-  for (const s of STATICS) if (s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) < s.r : Math.abs(x - s.x) < s.hw && Math.abs(y - s.y) < s.hh) return false;
+/** Ce qui arrête un débris en plus du décor fixe : rempli à chaque jet par le jeu (voitures à l'arrêt, personnes debout). */
+export type Corps = (ajoute: (x: number, y: number, r: number) => void) => void;
+const MAX_CORPS = 128, corps = new Float32Array(MAX_CORPS * 3);
+let nCorps = 0;
+
+// Décor fixe à portée du choc (relevé une fois par jet), avec ses demi-encombrements : le trajet de chaque débris n'est confronté qu'à lui.
+const PORTEE = 45;                                    // m : un débris va moins loin (au-delà, tout le décor est relu)
+const pres: StaticShape[] = [];
+let presX = 1e9, presY = 1e9, presN = -1;
+const demiX = (s: StaticShape) => (s.kind === 'circle' ? s.r : halfX(s)), demiY = (s: StaticShape) => (s.kind === 'circle' ? s.r : halfY(s));
+function releverDecor(x: number, y: number): void {
+  if (x === presX && y === presY && presN === STATICS.length) return;
+  presX = x; presY = y; presN = STATICS.length; pres.length = 0;
+  for (let i = 0; i < STATICS.length; i++) { const s = STATICS[i]; if (Math.abs(s.x - x) < PORTEE + demiX(s) && Math.abs(s.y - y) < PORTEE + demiY(s)) pres.push(s); }
+}
+// un seul cercle, réécrit pour chaque corps éprouvé
+const rond: Extract<StaticShape, { kind: 'circle' }> = { kind: 'circle', x: 0, y: 0, r: 0, tag: '' };
+
+/** Vrai si un débris parti de (x0, y0) peut aller en ligne droite jusqu'en (x1, y1) : dans la place, sans rien traverser. */
+function voieLibre(x0: number, y0: number, x1: number, y1: number): boolean {
+  if (!inWorld(x1, y1, 0.3)) return false;
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ex = Math.abs(x1 - x0) / 2, ey = Math.abs(y1 - y0) / 2;
+  const liste = Math.abs(x1 - presX) < PORTEE && Math.abs(y1 - presY) < PORTEE && Math.abs(x0 - presX) < PORTEE && Math.abs(y0 - presY) < PORTEE ? pres : STATICS;
+  for (let i = 0; i < liste.length; i++) {
+    const s = liste[i];
+    // rejet rapide par les encombrements
+    if (Math.abs(s.x - mx) > ex + demiX(s) || Math.abs(s.y - my) > ey + demiY(s)) continue;
+    if (crosses(s, x0, y0, x1, y1)) return false;
+  }
+  for (let i = 0; i < nCorps * 3; i += 3) {
+    const r = corps[i + 2];
+    if (Math.abs(corps[i] - mx) > ex + r || Math.abs(corps[i + 1] - my) > ey + r) continue;
+    rond.x = corps[i]; rond.y = corps[i + 1]; rond.r = r;
+    if (crosses(rond, x0, y0, x1, y1)) return false;
+  }
   return true;
 }
+const depart = makeWalker(0, 0, 0);
 
 export function buildDebris(scene: THREE.Scene): Debris {
   const el = Math.hypot(SH.dx, SH.dy), soleil = [-SH.dx / el * 0.866, 0.5, SH.dy / el * 0.866];
@@ -145,6 +185,17 @@ void main() {
     pieces.push([0, 0, e * 1.6, x0, y0, e, x1, y1, e, ENJOLIVEUR, k % 2 ? 0.52 : 0.16, 0]);   // une seule face, vue des deux côtés
     pieces.push([x0, y0, e, x0, y0, -e, x1, y1, e, ENJOLIVEUR, 0.3, 0], [x1, y1, e, x0, y0, -e, x1, y1, -e, ENJOLIVEUR, 0.3, 0]);
   }
+  // roue entière perdue par une épave (B140) : pneu sombre, flasque de jante à rayons clairs et sombres ; construite au rayon de
+  // l'enjoliveur (mise à l'échelle à la naissance), épaisseur en z positif : couchée, elle repose sur le sol
+  for (let k = 0; k < 12; k++) {
+    const a0 = k / 12 * 6.2832, a1 = (k + 1) / 12 * 6.2832, x0 = Math.cos(a0) * R_ROUE, y0 = Math.sin(a0) * R_ROUE, x1 = Math.cos(a1) * R_ROUE, y1 = Math.sin(a1) * R_ROUE, L = 0.13, j = 0.66;
+    for (const [z, zc, clair] of [[L - 0.004, L - 0.014, 0.46], [0.004, 0.014, 0.24]]) {
+      const zp = z > 0.05 ? L - 0.02 : 0.02;
+      pieces.push([0, 0, zc, x0 * j, y0 * j, z, x1 * j, y1 * j, z, ROUE, k % 3 ? clair : 0.14, 0]);
+      pieces.push([x0 * j, y0 * j, z, x0, y0, zp, x1, y1, zp, ROUE, 0.07, 0], [x0 * j, y0 * j, z, x1, y1, zp, x1 * j, y1 * j, z, ROUE, 0.07, 0]);
+    }
+    pieces.push([x0, y0, L - 0.02, x0, y0, 0.02, x1, y1, L - 0.02, ROUE, k % 2 ? 0.075 : 0.055, 0], [x1, y1, L - 0.02, x0, y0, 0.02, x1, y1, 0.02, ROUE, k % 2 ? 0.075 : 0.055, 0]);
+  }
   // baguette de pare-chocs : deux tronçons en léger angle, dessus et flancs seulement (posée, on n'en voit jamais le dessous)
   const boite = (x0: number, x1: number, z0: number, z1: number, hy: number, hz: number) => {
     const P = (x: number, z: number, sy: number, sz: number) => [x, sy * hy, z + sz * hz];
@@ -191,16 +242,42 @@ void main() {
     }
     return o;
   };
-  const rp = { x: 0, y: 0, T: 0 };
+  const rp = { x: 0, y: 0, T: 0 }, pas = { x: 0, y: 0 };
+  let autour: Corps | null = null;
+  // Au début de chaque jet : ce qui se tient là ; ce qui couvre le point du choc (les voitures qui se touchent) ne compte pas.
+  const releve = (x: number, y: number) => {
+    releverDecor(x, y);
+    nCorps = 0;
+    autour?.((cx, cy, r) => {
+      if (nCorps >= MAX_CORPS || (cx - x) ** 2 + (cy - y) ** 2 <= (r + 0.1) ** 2) return;
+      corps[nCorps * 3] = cx; corps[nCorps * 3 + 1] = cy; corps[nCorps * 3 + 2] = r; nCorps++;
+    });
+  };
+  /** Le trajet au sol d'un débris jusqu'à son repos rp (l'enjoliveur décrit un arc : suivi en six cordes). */
+  const trajetLibre = (mode: number, gr: number, x: number, y: number, vx: number, vy: number) => {
+    if (mode !== ROULE) return voieLibre(x, y, rp.x, rp.y);
+    const a0 = Math.atan2(-vy, vx), c0 = (gr - 0.5) * 0.16, cb = Math.abs(c0) < 0.01 ? 0.01 : c0, s = Math.hypot(vx, vy) / K_ROULE;
+    let px = x, py = y;
+    for (let k = 1; k <= 6; k++) {
+      const lx = Math.sin(cb * s * k / 6) / cb, lz = (1 - Math.cos(cb * s * k / 6)) / cb;
+      pas.x = x + Math.cos(a0) * lx - Math.sin(a0) * lz; pas.y = y - (Math.sin(a0) * lx + Math.cos(a0) * lz);
+      if (!voieLibre(px, py, pas.x, pas.y)) return false;
+      px = pas.x; py = pas.y;
+    }
+    return true;
+  };
   /** Naissance d'un débris. levee : hauteur de repos au-dessus du sol ; brillant : reflet du soleil (bonds seulement). */
   const emet = (lot: typeof lots[number], now: number, forme: number, mode: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, taille: number, r: number, g: number, b: number, levee: number, brillant: number) => {
-    const gr = R(), t = sec(now), vie = 22 + R() * 8, z0 = groundSmooth(x, y) + z;
-    // jamais de repos dans un obstacle fixe ni hors de la place : l'élan est réduit jusqu'à tomber en terrain libre
+    const gr = R(), t = sec(now), vie = 22 + R() * 8;
+    // un point de choc pris dans un obstacle fixe (voiture contre un mur) est d'abord ramené dehors, du côté le plus proche
+    if (!voieLibre(x, y, x, y)) { depart.x = x; depart.y = y; collideStatics(depart); x = depart.x; y = depart.y; }
+    const z0 = groundSmooth(x, y) + z;
+    // jamais à travers ni dans un obstacle : l'élan est réduit jusqu'à tomber avant ; en dernier recours, sur place
     let sol = groundSmooth(x, y);
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; ; k++) {
       repos(mode, gr, x, y, z0, vx, vy, vz, sol, rp); sol = groundSmooth(rp.x, rp.y); repos(mode, gr, x, y, z0, vx, vy, vz, sol, rp);
-      if (reposLibre(rp.x, rp.y)) break;
-      vx *= 0.5; vy *= 0.5;
+      if (k === 6 || trajetLibre(mode, gr, x, y, vx, vy)) break;
+      const f = k === 5 ? 0 : 0.5; vx *= f; vy *= f;
     }
     const i = lot.pn % lot.n, d = lot.data, o0 = i * lot.copies * PAS;
     if (t < d[o0 + 6] + d[o0 + 7]) { refuses++; return; }   // place encore en vie : jamais réécrite
@@ -224,7 +301,9 @@ void main() {
     }
   };
   return {
+    obstacles(f) { autour = f; },
     jet(x, y, nx, ny, ux, uy, v, niveau, teintes, now) {
+      releve(x, y);
       const a = Math.max(0, Math.min(1, (v - 3) / 25)), tx = -ny, ty = nx, [le, lg] = lots;
       // éventail de part et d'autre du choc, le long de la tangente ; (ux, uy) emporte le tout
       const dir = (ouv: number, vit: number, o: { vx: number; vy: number }) => { const c = (R() < 0.5 ? -1 : 1) * Math.cos(ouv), s = Math.sin(ouv); o.vx = (tx * c + nx * s) * vit + ux * 0.5; o.vy = (ty * c + ny * s) * vit + uy * 0.5; return o; };
@@ -246,6 +325,7 @@ void main() {
       place(le, now); place(lg, now);
     },
     verre(x, y, z, nx, ny, l, ux, uy, n, now) {
+      releve(x, y);
       const [le] = lots, tx = -ny, ty = nx;
       for (let i = 0; i < n; i++) {
         // un tiers jaillit loin, le reste coule le long de la portière ; quelques éclats partent dans l'habitacle
@@ -255,6 +335,7 @@ void main() {
       place(le, now);
     },
     ecailles(x, y, z, nx, ny, ux, uy, teinte, n, now) {
+      releve(x, y);
       const [le] = lots;
       for (let i = 0; i < n; i++) {
         const v = 0.8 + R() * 2.6, s = (R() - 0.5) * 3, noir = i % 3 === 0; col.setHex(teinte).multiplyScalar(0.75);
@@ -263,10 +344,19 @@ void main() {
       place(le, now);
     },
     retro(x, y, z, nx, ny, ux, uy, teinte, now) {
+      releve(x, y);
       const [, lg] = lots, v = 2.2 + R() * 1.6, s = (R() - 0.5) * 2; col.setHex(teinte).multiplyScalar(0.85);
       emet(lg, now, RETRO, BONDS, x, y, z, nx * v - ny * s + ux * 0.8, ny * v + nx * s + uy * 0.8, 1.6 + R(), 1.15, col.r, col.g, col.b, 0.01, 0.4); place(lg, now);
     },
+    roue(x, y, nx, ny, ux, uy, r, now) {
+      releve(x, y);
+      // l'élan de la voiture compte, mais la roue ne roule jamais plus de ROUE_M mètres, ni à travers ce qui se tient là (comme tout débris)
+      const [, lg] = lots, v = 3.2 + R() * 2.2, s = (R() - 0.5) * 1.6, avant = refuses;
+      let vx = nx * v - ny * s + ux * 0.8, vy = ny * v + nx * s + uy * 0.8; const k = Math.min(1, ROUE_M * K_ROULE / Math.hypot(vx, vy)); vx *= k; vy *= k;
+      emet(lg, now, ROUE, ROULE, x, y, 0, vx, vy, 0, r / R_ROUE, 0, 0, 0, 0, 0); place(lg, now); return refuses === avant;
+    },
     pneu(x, y, nx, ny, ux, uy, now) {
+      releve(x, y);
       const [le, lg] = lots;
       for (let i = 0; i < 3; i++) { const v = 1.5 + R() * 3, s = (R() - 0.5) * 5; emet(lg, now, GOMME, BONDS, x, y, 0.3, nx * v - ny * s + ux * 0.6, ny * v + nx * s + uy * 0.6, 1.5 + R() * 2.5, 0.8 + R() * 0.7, 0, 0, 0, 0.004, 0.15); }
       for (let i = 0; i < 16; i++) { const v = 0.8 + R() * 4, s = (R() - 0.5) * 6; emet(le, now, 0, BONDS, x, y, 0.25, nx * v - ny * s + ux * 0.6, ny * v + nx * s + uy * 0.6, 0.8 + R() * 3, 0.03 + R() * 0.07, 0.018, 0.018, 0.02, 0.012, 0.06); }

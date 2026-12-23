@@ -21,7 +21,23 @@ export const inWorld = (x: number, y: number, m = 0) => Math.abs(x) <= WORLD.hal
 
 export type StaticShape =
   | { kind: 'circle'; x: number; y: number; r: number; tag: string }
-  | { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string };
+  | { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string;
+      /** Boîte tournée : cosinus et sinus de l'angle de son côté « hw » avec l'axe x (absents : boîte droite). */
+      ca?: number; sa?: number };
+export type BoxShape = Extract<StaticShape, { kind: 'box' }>;
+// Repère d'une boîte (origine au centre, axes le long de ses côtés) : point du monde vers la boîte (boxU, boxV), vecteur de la
+// boîte vers le monde (turnX, turnY), demi-encombrement le long des axes du monde (halfX, halfY). Droite : simples différences.
+export const boxU = (b: BoxShape, x: number, y: number) => b.ca === undefined ? x - b.x : (x - b.x) * b.ca + (y - b.y) * b.sa!;
+export const boxV = (b: BoxShape, x: number, y: number) => b.ca === undefined ? y - b.y : (y - b.y) * b.ca - (x - b.x) * b.sa!;
+export const turnX = (b: BoxShape, u: number, v: number) => b.ca === undefined ? u : u * b.ca - v * b.sa!;
+export const turnY = (b: BoxShape, u: number, v: number) => b.ca === undefined ? v : u * b.sa! + v * b.ca;
+export const halfX = (b: BoxShape) => b.ca === undefined ? b.hw : Math.abs(b.ca) * b.hw + Math.abs(b.sa!) * b.hh;
+export const halfY = (b: BoxShape) => b.ca === undefined ? b.hh : Math.abs(b.sa!) * b.hw + Math.abs(b.ca) * b.hh;
+/** Distance d'un point au contour ou à l'intérieur d'un objet fixe (0 dedans pour une boîte, négative dans un cercle). */
+export function staticGap(s: StaticShape, x: number, y: number): number {
+  if (s.kind === 'circle') return det.hypot(x - s.x, y - s.y) - s.r;
+  return det.hypot(Math.max(0, Math.abs(boxU(s, x, y)) - s.hw), Math.max(0, Math.abs(boxV(s, x, y)) - s.hh));
+}
 
 // Terre-plein central (piéton) : forme simplifiée (stade) de l'îlot réel, pour le Tour, et les files.
 // Tout ce qui est posé dessus (potelets) ou peint suit le contour réel, OSM_ISLAND.
@@ -54,15 +70,16 @@ function inPoly(poly: readonly [number, number][], x: number, y: number): boolea
 export const PLAZA = OSM_PLAZA;
 // Nature du sol en un point : terre-plein, ancien fossé, trottoir du pourtour ou refuge (« walk »), demi-place piétonne
 // (« plaza » : on peut y rouler en roue libre, mais aucune voiture automatique n'y passe), ou chaussée.
+// Lue à chaque image : boucles par indice, une boucle « for of » alloue un itérateur tant que V8 n'a pas optimisé (B234).
 export type Surface = 'island' | 'block' | 'walk' | 'plaza' | 'road';
 export function surfaceAt(x: number, y: number): Surface {
   if (Math.abs(x) < 17 && Math.abs(y) < 80 && inPoly(OSM_ISLAND, x, y)) return 'island';
-  if (Math.abs(x) > 18 && Math.abs(x) < 92 && Math.abs(y) < 130) for (const b of BLOCKS) if (inPoly(b, x, y)) return 'block';
+  if (Math.abs(x) > 18 && Math.abs(x) < 92 && Math.abs(y) < 130) for (let i = 0; i < BLOCKS.length; i++) if (inPoly(BLOCKS[i], x, y)) return 'block';
   if (y > EDGE.north && Math.abs(x) > EDGE.royaleHalf) return 'walk';
   if (y < EDGE.south && Math.abs(x) > EDGE.bridgeHalf) return 'walk';
   if (x > EDGE.east && Math.abs(y) > EDGE.gateHalf) return 'walk';
   if (x < EDGE.west && Math.abs(y) > EDGE.avenueHalf) return 'walk';
-  if (Math.abs(y) > 118) for (const b of ISLETS) if (inPoly(b, x, y)) return 'walk';
+  if (Math.abs(y) > 118) for (let i = 0; i < ISLETS.length; i++) if (inPoly(ISLETS[i], x, y)) return 'walk';
   if (x > -26 && Math.abs(y) < 145 && inPoly(PLAZA, x, y)) return 'plaza';
   return 'road';
 }
@@ -259,7 +276,8 @@ export const BALUSTRADES: [number, number, number, number][] = OSM_BALUSTRADES.f
 export const STATICS: StaticShape[] = [
   { kind: 'box', x: 0, y: 0, hw: 4.7, hh: 4.7, tag: 'obelisk' },
   ...OSM_FOUNTAINS.map(([x, y, r]): StaticShape => ({ kind: 'circle', x, y, r: r + 0.1, tag: 'fountain' })),
-  ...OSM_PAVILIONS.map(([x, y]): StaticShape => ({ kind: 'box', x, y, hw: 3.5, hh: 3.5, tag: 'pavilion' })),
+  // pavillons : tournés vers l'obélisque, comme leur maillage (decor/monuments.ts)
+  ...OSM_PAVILIONS.map(([x, y]): StaticShape => { const d = det.hypot(x, y); return { kind: 'box', x, y, hw: 3.5, hh: 3.5, ca: -x / d, sa: -y / d, tag: 'pavilion' }; }),
   ...ROSTRAL.map(([x, y]): StaticShape => ({ kind: 'circle', x, y, r: 0.6, tag: 'lamp' })),
   ...BALUSTRADES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'balustrade' })),
   // Camion à crêpes (T26, shared/crepes.ts) : solide, jamais renversé ; intérieur creux pour le vendeur
@@ -508,6 +526,25 @@ export const SCOOTERS: [number, number, number][] = (() => {
 })();
 for (const [x, y] of SCOOTERS) STATICS.push({ kind: 'circle', x, y, r: SCOOTER_R, tag: 'scooter' });
 
+// ---------- Détails de la place réelle (T123, B25) ----------
+// Ajoutés après tout le reste : rien n'est déplacé pour eux (voitures garées, trottinettes, mobilier renversable inchangés).
+// Mâts des projecteurs LED de 8,2 m aux trémies du tunnel sud (inventaire « Paris éclairage », docs/details-concorde.md §6 :
+// x -82..-105, y -117..-135 et autour de (0, -152)) : trois sur le trottoir ouest, deux sur les trottoirs qui encadrent
+// l'accès au pont (pas sur le refuge central : ils barraient la vue de l'obélisque vers le palais de l'autre rive).
+// Solides (pied de 12 cm), validés comme le reste du mobilier (hors chaussée, loin des files et des autres objets).
+export const MATS_LED: Furn[] = furn('mat', ([[-103.85, -118], [-103.85, -127], [-103.85, -136], [-22, -150], [24, -150]] as [number, number][])
+  .map(([x, y]): Furn => ({ x, y, hw: 0.12, hh: 0.12, h: 0 })), true);
+// Barrières Vauban rangées debout, serrées et enchaînées, contre la clôture du mur des Tuileries (relevé D-6 : « stockées
+// empilées et enchaînées ») : [x, y, nombre], le long de y. Solides et fixes (les barrières isolées de VAUBAN_AT se renversent,
+// pas un paquet enchaîné). Hors des zones de promenade : la zone 15 s'arrête à x = 99,5. Franchis à pied avec la clôture
+// (classe « fin » de shared/escalade.ts).
+export const PILE = { long: 1.25, pas: 0.055, pied: 0.5 };   // demi-longueur (le long de y) ; pas entre deux barrières ; longueur d'un pied
+/** Demi-épaisseur d'un paquet de `n` barrières, pieds compris, à 3 cm près. */
+export const pileEp = (n: number) => PILE.pied / 2 + (n - 1) / 2 * PILE.pas + 0.03;
+export const VAUBAN_PILES: [number, number, number][] = TEMP_LAYER ? ([[77.5, 8], [118.4, 5]] as [number, number][])
+  .map(([y, n]): [number, number, number] => [r1x(HERAS_LINES[0][0] - HERAS_HALF - 0.05 - pileEp(n)), y, n]) : [];
+for (const [x, y, n] of VAUBAN_PILES) STATICS.push({ kind: 'box', x, y, hw: pileEp(n), hh: PILE.long, tag: 'pile' });
+
 // ---------- Hauteurs du décor fixe (T25, vol au ballon) ----------
 // Au sol, seul le pied compte (STATICS). En l'air, un corps plus bas que le haut d'un objet s'y heurte ; plus haut, il le
 // survole. Hauteur du pied de chaque famille (m, d'après les maillages de client/src/scene.ts et ornements.ts) :
@@ -521,6 +558,7 @@ export const STATIC_Z: Record<string, number> = {
   scene: 1.35, enceinte: 2.3, cabine: 2.45, mosaique: MOSAIQUE_H,   // cabine : toit des toilettes de chantier (T64a)   // plateau du concert (T24) et enceintes empilées
   looping: 3.2, bequille: 8, panneau: 2.9,
   garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
+  mat: 8.2, pile: 1.15,   // mâts des projecteurs LED, barrières Vauban rangées (T123)
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)
@@ -531,7 +569,7 @@ const fountainK = (r: number) => r / 9.9;   // échelle du maillage des fontaine
 export const STATICS_UP: SolidShape[] = [
   { kind: 'box', x: 0, y: 0, hw: 2.3, hh: 2.3, tag: 'obelisk', z: 6.0 },          // piédestal de granit (4,1 à 4,6 m de côté)
   { kind: 'circle', x: 0, y: 0, r: 1.3, tag: 'obelisk', z: 28.5 },                // fût et pyramidion
-  ...STATICS.filter(s => s.tag === 'pavilion').map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: 1.3, hh: 1.3, tag: 'pavilion', z: 10 })),   // statue assise
+  ...STATICS.filter(s => s.tag === 'pavilion').map((s): SolidShape => ({ ...(s as BoxShape), hw: 1.3, hh: 1.3, z: 10 })),   // statue assise, tournée comme le pavillon
   ...STATICS.flatMap((s): SolidShape[] => s.kind !== 'circle' || s.tag !== 'fountain' ? [] : [
     { kind: 'circle', x: s.x, y: s.y, r: 7.0 * fountainK(s.r), tag: 'fountain', z: 3.1 },   // figures sur rochers dans le bassin
     { kind: 'circle', x: s.x, y: s.y, r: 4.3 * fountainK(s.r), tag: 'fountain', z: 4.2 },   // vasque basse

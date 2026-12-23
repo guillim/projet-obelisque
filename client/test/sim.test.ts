@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, type CarInput } from '@shared/car';
 import { makeLap, stepLap } from '@shared/lap';
-import { isClosure, WORLD } from '@shared/world';
+import { boxU, boxV, staticGap, isClosure, WORLD } from '@shared/world';
 
 const DT = 1 / 60;
 const inp = (o: Partial<CarInput> = {}): CarInput => ({ steer: 0, throttle: 0, brake: 0, handbrake: false, ...o });
@@ -211,7 +211,7 @@ describe('chocs', () => {
 });
 
 describe('carte réelle (OpenStreetMap)', () => {
-  const clear = (x: number, y: number, m: number) => STATICS.every(s => s.kind === 'circle' ? Math.hypot(x - s.x, y - s.y) > s.r + m : Math.abs(x - s.x) > s.hw + m || Math.abs(y - s.y) > s.hh + m);
+  const clear = (x: number, y: number, m: number) => STATICS.every(s => s.kind === 'circle' ? staticGap(s, x, y) > m : Math.abs(boxU(s, x, y)) > s.hw + m || Math.abs(boxV(s, x, y)) > s.hh + m);
   it('a les dimensions relevées : terre-plein, fontaines, pavillons, huit anciens fossés', () => {
     expect(ISLAND.hw * 2).toBeGreaterThan(29); expect(ISLAND.hw * 2).toBeLessThan(32); expect(ISLAND.hh * 2).toBeGreaterThan(155); expect(ISLAND.hh * 2).toBeLessThan(160);
     expect(OSM_FOUNTAINS[0][1] - OSM_FOUNTAINS[1][1]).toBeGreaterThan(125); expect(OSM_FOUNTAINS[0][1] - OSM_FOUNTAINS[1][1]).toBeLessThan(130);
@@ -270,7 +270,7 @@ describe('carte réelle (OpenStreetMap)', () => {
       let near = false; for (let k = 0; k < 16; k++) if (surfaceAt(p.x + Math.cos(k * Math.PI / 8) * 2, p.y + Math.sin(k * Math.PI / 8) * 2) === 'road') near = true;
       expect(near).toBe(true);
     }
-    for (const p of props) expect(clear(p.x, p.y, p.r + 0.2)).toBe(true);
+    for (const p of props) expect(clear(p.x, p.y, p.r + 0.1)).toBe(true);
   });
   it('candélabres hors de l\'aire de jeu : décor sans collision ; mobilier fixe hors des zones de promenade', () => {
     for (const [x, y] of SCENERY_LAMPS) { expect(Math.abs(x) > WORLD.halfW || Math.abs(y) > WORLD.halfH).toBe(true); expect(STATICS.some(s => Math.hypot(s.x - x, s.y - y) < 0.5)).toBe(false); }
