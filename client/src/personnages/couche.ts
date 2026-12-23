@@ -18,6 +18,9 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   grimpe?: VueGrimpe;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
+  /** Monde de Noël (glisse.ts) : 1 patins, 2 skis de fond, 3 assis au guidon ; gPhase : avancement du cycle (0 à 1), gPousse : force de la poussée
+   *  (0 : en élan), vrille : vitesse de pirouette (rad/s). */
+  glisse?: number; gPhase?: number; gPousse?: number; vrille?: number; assisRoulis?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
    *  sobre : apparaît en appui simple et attend avant un maintien à bras (joueurs : sortie de voiture, arrêts brefs) ; cle et heure : clé et
    *  horloge (s) du tirage, les mêmes sur tous les téléphones pour un joueur en ligne (absentes : rang de la personne et horloge des poses). */

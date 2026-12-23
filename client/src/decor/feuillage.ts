@@ -3,6 +3,7 @@
 // matières : un cœur opaque bosselé (il masque ce qui est derrière lui sans rien coûter au remplissage), des touffes opaques en
 // bosses tournées vers la caméra, qui cassent le contour des arbres lointains sans alpha, et, de près seulement, des cartes de
 // feuilles à alpha testé posées sur la surface (contour troué de ciel, feuilles qui mordent sur le cœur).
+import { NEIGE } from '../neige';
 import * as THREE from 'three';
 import { rapportT36, SH } from '../soleil';
 import { VENT, ventBloc } from '../saison';
@@ -267,11 +268,14 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	vec3 hl = vec3( -normalize( hj + 1e-4 ), exp( -max( 0.0, hbd ) / 9.0 ) );
 	vec3 hn = normalize( mat3( hm ) * normal );
 	float hy = clamp( ( position.y - ${f(BAS)} ) / ${f(HAUT - BAS)}, 0.0, 1.0 );`;
+  // monde de Noël : le givre blanchit la couronne, plus sur le dessus (la couleur du sommet passe avant la lumière)
+  const givre = `
+	if ( uNeige.x > 0.0 ) vColor.rgb = mix( vColor.rgb, vec3( 4.3, 3.3, 8.0 ), uNeige.x * ( 0.35 + 0.5 * smoothstep( -0.2, 0.8, normal.y ) ) );`;
   const pose = (m: THREE.MeshBasicMaterial, cle: string, corps: string, fin = '') => {
     m.onBeforeCompile = sh => {
-      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; attribute vec4 aB;' + lumFn)
-        .replace('#include <project_vertex>', tete + corps + `
+      sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uNeige = NEIGE;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform vec4 uNeige; attribute vec4 aB;' + lumFn)
+        .replace('#include <project_vertex>', tete + givre + corps + `
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.045, 0.1, VENT_ARBRES.vite, 0.005) + fin);
     };

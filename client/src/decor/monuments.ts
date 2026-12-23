@@ -40,6 +40,9 @@ export function obelisque(d: Decor): void {
   add(obeliskMetal(), vcMetal);
 }
 
+let gel: ((on: boolean) => void) | null = null;
+/** Monde de Noël : l'eau des fontaines prise en glace, nappes et houle arrêtées. */
+export const geler = (on: boolean) => gel?.(on);
 /** Fontaines : bassins, bronzes, eau, nappes et embruns animés. */
 export function fontaines(d: Decor): void {
   const { scene, add, lodSet, env } = d;
@@ -73,7 +76,10 @@ export function fontaines(d: Decor): void {
   const sprayTex = canvasTex(32, 32, g => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.4, 'rgba(240,248,255,0.35)'); gr.addColorStop(1, 'rgba(240,248,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
   const spray = new THREE.Points(sprayGeo, new THREE.PointsMaterial({ map: sprayTex, color: 0xf2f8fb, size: 0.42, transparent: true, opacity: 0.8, depthWrite: false }));
   spray.frustumCulled = false; scene.add(spray);
+  const libre = water.color.clone(), nappes = d.scene.children[d.scene.children.indexOf(spray) - 1] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>, nap = nappes.material.color.clone();
+  gel = on => { spray.visible = !on; water.color.set(on ? 0x9fc6dc : libre); water.roughness = on ? 0.22 : 0.05; water.opacity = on ? 1 : 0.9; water.normalScale.setScalar(on ? 0.05 : 0.18); nappes.material.color.set(on ? 0xb8dcf2 : nap); };
   d.maj.push(t => {
+    if (!spray.visible) return;   // gelées : ni houle, ni chute, ni embruns
     waves.offset.set(t * 0.05, t * 0.035); fall.offset.y = (t * 0.9) % 1;
     // Embruns : gouttes sur des paraboles, recyclées en boucle ; brume qui monte et s'étale au pied de la nappe basse
     let n = 0; const sp = (x: number, y: number, z: number) => { sprayPos[n++] = x; sprayPos[n++] = y; sprayPos[n++] = z; };

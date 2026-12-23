@@ -72,7 +72,9 @@ export interface People {
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
   drawn(): number;
   /** Creux de la main droite de la personne i à sa dernière pose, en coordonnées du monde (objet tenu, T26) ; false si cachée. head : y reçoit ses yeux (selfie, T43). */
-  hand(i: number, out: THREE.Vector3, head?: THREE.Vector3): boolean;
+/** Matrice de l'os b de la personne i (du modèle au repos vers le monde) et sa place au repos ; faux si elle n'est pas affichée. */
+  os(i: number, b: number, out: THREE.Matrix4, repos: THREE.Vector3): boolean;
+    hand(i: number, out: THREE.Vector3, head?: THREE.Vector3): boolean;
   /** Tests : triangles des personnes au dernier commit, [maillages détaillés, simplifiés] (sans l'ombre portée). */
   tris(): number[];
   /** Tests : prochain clignement de la personne i à l'instant t (s) ; expr() : ses poids d'expression à la dernière pose (clignement, sourire, grimace, colère). */
@@ -427,6 +429,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       tenRang[i] = tenue ? tenue.rang : -1; if (tenue) ten.set(tenue.t.subarray(tenue.o, tenue.o + 12), i * 12);
       eff[i] = cible(i); c.setHex(shirt); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; },
     hide(i) { vis[i] = 0; wasFar[i] = 0; },
+    os(i, b, out, repos) {
+      if (!vis[i]) return false; const k = (i * NB + b) * 12, m = mats; repos.copy(rest[eff[i]][b]);
+      out.set(m[k], m[k + 1], m[k + 2], m[k + 3], m[k + 4], m[k + 5], m[k + 6], m[k + 7], m[k + 8], m[k + 9], m[k + 10], m[k + 11], 0, 0, 0, 1); return true;
+    },
     hand(i, out, head) {
       if (!vis[i]) return false;
       const R = rest[prof[i]], o = i * NB * 12;

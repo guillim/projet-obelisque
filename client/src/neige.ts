@@ -1,0 +1,70 @@
+// Neige et glace du monde de Noël (Paul, 23 déc.), sans programme de plus : quelques lignes ajoutées au bloc des normales de Three.js, donc
+// à chaque matériau éclairé, et un uniforme partagé par tous (`NEIGE`), nul hors de Noël. La neige se pose sur ce qui regarde le ciel
+// (corniches, toits de voitures, bancs, statues) ; le sol, lui, devient de la glace rayée par les lames (`GLACE_SOL`, decor/sol.ts).
+// À importer avant la compilation du premier matériau (jeu/monde.ts), comme la courbe de tons.
+import * as THREE from 'three';
+
+/** x : quantité de neige (0 : aucune, une branche seulement) ; y : part gardée des reflets du ciel (la carte reste celle du jour). */
+export const NEIGE = { value: new Float32Array([0, 1, 0, 0]) };
+const NUE = { value: new Float32Array([0, 1, 0, 0]) };
+const NORMALES = 'normal_fragment_maps';
+
+export const BRUIT_GLSL = `
+float nAl( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+float nBr( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+	return mix( mix( nAl( i ), nAl( i + vec2( 1.0, 0.0 ) ), f.x ), mix( nAl( i + vec2( 0.0, 1.0 ) ), nAl( i + 1.0 ), f.x ), f.y ); }`;
+
+for (const lib of ['lambert', 'standard', 'physical'] as const) (THREE.ShaderLib[lib].uniforms as Record<string, unknown>).neige = NEIGE;   // un Float32Array n'est pas recopié par UniformsUtils.clone : partagé
+{
+  const c = THREE.ShaderChunk as unknown as Record<string, string>;
+  // les seuls matériaux qui lisent ce bloc sans être dans la liste (phong, toon, normal, matcap) ne servent pas dans le jeu
+  c.lights_lambert_pars_fragment = `uniform vec4 neige;${BRUIT_GLSL}\n` + c.lights_lambert_pars_fragment;
+  c.lights_physical_pars_fragment = `uniform vec4 neige;${BRUIT_GLSL}\n` + c.lights_physical_pars_fragment;
+  c[NORMALES] += `
+#if defined( LAMBERT ) || defined( STANDARD )
+if ( neige.x > 0.0 ) {
+	vec3 nM = ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + cameraPosition;
+	float nH = dot( normal, viewMatrix[ 1 ].xyz ), nK = smoothstep( 0.34, 0.62, nH + ( nBr( nM.xz * 3.1 + nM.y * 2.0 ) - 0.5 ) * 0.42 * neige.x ) * neige.x;
+	diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.86, 0.95 ) * ( 0.9 + 0.1 * nBr( nM.xz * 17.0 ) ), nK );
+	#ifdef STANDARD
+		roughnessFactor = mix( roughnessFactor, 0.85, nK ); metalnessFactor *= 1.0 - nK;
+	#endif
+}
+#endif
+`;
+}
+/** Un corps (peau, vêtements) ou une machine qui roule : la neige n'y tient pas. À appeler dans son `onBeforeCompile`. */
+export function sansNeige(sh: { uniforms: Record<string, unknown> }): void { sh.uniforms.neige = NUE; }
+
+/** Sol : x, y du jeu dans `gM.xz`, hauteur `gM.y`. Glace sombre et bleue, fentes, traits de lames ; neige tassée sur les trottoirs et en plaques. */
+export const GLACE_SOL_PARS = `
+uniform vec4 solNeige;
+float nLames( vec2 p, float s, float g ) {
+	vec2 q = p / s + g * 7.13, c = floor( q ); float h = nAl( c + g ), k = nAl( c * 1.7 + 11.0 + g ), a = h * 6.283;
+	vec2 o = ( fract( q ) - 0.5 ) * s - vec2( cos( a ), sin( a ) ) * s * ( 0.5 + 1.6 * k );
+	float d = abs( length( o ) - s * ( 0.55 + 1.6 * k ) ), w = fwidth( d ) + 0.004, fin = 1.0 - smoothstep( 0.35, 0.5, max( abs( fract( q.x ) - 0.5 ), abs( fract( q.y ) - 0.5 ) ) );
+	return ( 1.0 - smoothstep( 0.0, w * 1.6, d ) ) * min( 1.0, 0.012 / w ) * fin * step( 0.3, k );
+}`;
+export const GLACE_SOL = `
+	float gNe = 0.0;
+	if ( solNeige.x > 0.0 ) {
+		vec3 gM = ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + cameraPosition; vec2 gp = gM.xz; float gl = length( vViewPosition );
+		float b1 = nBr( gp * 0.11 ) * 0.6 + nBr( gp * 0.37 + 5.0 ) * 0.28 + nBr( gp * 1.9 ) * 0.12;
+		float haut = smoothstep( 0.05, 0.12, gM.y ), loin = smoothstep( 95.0, 125.0, max( abs( gp.x ), abs( gp.y ) * 0.72 ) );
+		gNe = smoothstep( 0.56, 0.70, b1 + 0.13 * haut + 0.5 * loin + ( nBr( gp * 7.0 ) - 0.5 ) * 0.07 );
+		float lum = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
+		// sous la glace, le dallage se devine ; des nappes plus claires où elle a blanchi, des fentes fines
+		float voile = nBr( gp * 0.55 + 9.0 ) * 0.6 + nBr( gp * 2.3 ) * 0.4, f1 = abs( nBr( gp * 0.42 + 2.0 * nBr( gp * 0.9 ) ) - 0.5 );
+		float fente = ( 1.0 - smoothstep( 0.0, 0.006 + fwidth( f1 ), f1 ) ) * clamp( 1.3 - gl / 45.0, 0.0, 1.0 );
+		vec3 glace = mix( vec3( 0.075, 0.16, 0.235 ), vec3( 0.25, 0.42, 0.54 ), voile * voile * 1.3 ) + lum * vec3( 0.16, 0.22, 0.26 );
+		float lames = gl < 60.0 ? ( nLames( gp, 5.0, 0.0 ) + nLames( gp, 7.3, 1.0 ) + nLames( gp, 3.4, 2.0 ) * 0.7 ) * clamp( 1.5 - gl / 40.0, 0.0, 1.0 ) : 0.0;
+		glace += vec3( 0.42, 0.5, 0.56 ) * ( min( lames, 1.4 ) * 0.62 + fente * 0.4 );
+		vec3 nei = vec3( 0.74, 0.82, 0.93 ) * ( 0.86 + 0.2 * nBr( gp * 2.7 ) - 0.1 * nBr( gp * 19.0 ) );
+		diffuseColor.rgb = mix( diffuseColor.rgb, mix( glace, nei, gNe ), solNeige.x );
+		roughnessFactor = mix( roughnessFactor, mix( 0.13 + 0.16 * voile + 0.3 * min( lames, 1.0 ), 0.92, gNe ), solNeige.x );
+		dt = mix( 0.5, dt, 0.12 ) + gNe * ( 0.06 * nBr( gp * 5.0 ) + 0.03 ); solCuit = mix( solCuit, solCuit * 0.5 + 0.5, solNeige.x );
+	}`;
+/** Copie d'un matériau où la neige ne prend pas, avec le même programme. */
+export function nu<M extends THREE.Material>(m: M): M {
+  const c = m.clone() as M, avant = m.onBeforeCompile, cle = m.customProgramCacheKey(); c.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); sansNeige(sh); }; c.customProgramCacheKey = () => cle; return c;
+}

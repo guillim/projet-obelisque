@@ -2,8 +2,9 @@
 import * as det from './maths';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV, type CarState } from './car';
 import { STATICS, WORLD } from './world';
+import { avancerGlisse, type Glisse } from './glisse';
 
-export interface WalkerConfig { speed: number; accel: number }
+export interface WalkerConfig { speed: number; accel: number; glisse?: Glisse | null; freine?: number }   // glisse : patins ou skis aux pieds (glisse.ts) ; freine : force du freinage de ce pas (0 à 1)
 export const DEFAULT_WALKER: WalkerConfig = { speed: 6.2, accel: 34 };
 
 export interface WalkerState { x: number; y: number; h: number; vx: number; vy: number }
@@ -23,6 +24,7 @@ function pushFromCircle(s: WalkerState, cx: number, cy: number, r: number): void
 const CAR_FAR = CAR_CIRCLE_OFF + CAR_CIRCLE_R + WALKER_R + 0.2;
 // Vitesse, position et cap d'un pas, sans les collisions (partagé avec l'escalade, qui a les siennes sur un toit).
 export function avancer(s: WalkerState, mx: number, my: number, c: WalkerConfig, dt: number): void {
+  if (c.glisse) { c.freine = avancerGlisse(s, mx, my, c.speed, c.glisse, dt); return; }
   const m = det.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   const tx = mx * c.speed, ty = my * c.speed;
   let ax = tx - s.vx, ay = ty - s.vy; const al = det.hypot(ax, ay), maxA = c.accel * dt;

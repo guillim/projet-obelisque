@@ -17,6 +17,7 @@ import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
 import { bodyOf, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir } from './coups';
 import { remotes } from './reseau';
 import { promoGo } from './foule';
+import { enNoel } from '../decor/noel';
 
 // --- Personnages non joueurs : mêmes gestes que le joueur, décidés dans shared/npc.ts, exécutés avec les mêmes fonctions ---
 export const npcReady = (k: number) => free(bodyOf(k)) && !hugLulled(k);
@@ -89,5 +90,5 @@ export function stepNpcs(): void {
   for (const c of cars) addMover(c.s.x, c.s.y, c.s.vx, c.s.vy);
   for (const a of ai) addMover(a.st.x, a.st.y, a.st.vx, a.st.vy);
   movers.length = nm;
-  stepGoals(goals, peds, crowdShown, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
+  if (!enNoel()) stepGoals(goals, peds, crowdShown, pedGo, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
 }

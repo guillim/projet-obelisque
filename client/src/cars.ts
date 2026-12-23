@@ -772,6 +772,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     order.length = 0;
     const cp = camera.position;
     for (let i = 0; i < n; i++) { const c = st[i]; sphere.center.set(c.x, 0.8 + c.oz, -c.y); if (!frustum.intersectsSphere(sphere)) { c.hd = false; continue; } const d = sphere.center.distanceTo(cp);
+      if (d > 2000) { c.hid = true; c.hd = false; continue; }   // rangée hors du monde (monde de Noël)
       if (i >= stillFrom) { const far = d > STILL_FAR + (c.hid ? 0 : HYST); c.hid = far; if (far) { c.hd = false; continue; } }   // hystérésis : pas de clignotement à la limite
       order.push({ i, d }); }
     for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = mm.trimHD.count = mm.wheelHD.count = 0; }

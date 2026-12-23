@@ -20,7 +20,7 @@ import { stepClosures } from '@shared/world';
 import { nearCrowd } from '@shared/concert';
 import { ACT_TAKE } from '../people';
 import { readCarInput, readStick } from '../input';
-import { car as carCfg, carOf, foot } from '../tuning';
+import { car as carCfg, carOf } from '../tuning';
 import { ding, honk, thud } from '../audio';
 import { net, sendHit, sendLap, sendState } from '../net';
 import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, walker, world, wPrev, crowdShown } from './monde';
@@ -37,6 +37,8 @@ import { specSkip, stepConcert } from './foule';
 import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
 import { placerBabars, stepBabars } from './babars';
+import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './noel';
+import { enTir, stepBiathlon } from './biathlon';
 
 export let coinCount = 0;
 export let coinT0 = 0;
@@ -65,6 +67,7 @@ export function step(): void {
     const L = laneLength(LANES[ai[i].lane]); let d = (net.aiS[i] - ai[i].s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
     ai[i].s += Math.abs(d) > 30 ? d : d * 0.06;
   }
+  garerCirculation();   // monde de Noël : personne ne roule
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
   stepEpaves();
   const meS = mode === 'car' ? cars[driving].s : walker;
@@ -75,7 +78,7 @@ export function step(): void {
   for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1 });
   placerBabars();
   majEntour(mode === 'foot');
-  stepNpcs();
+  stepNpcs(); patiner();
   stepBalloons(balloons, DT);
   // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
   for (let i = 0; i < crowdShown; i++) {
@@ -158,16 +161,16 @@ export function step(): void {
     if (lap.justFinished && lap.last !== null) sendLap(lap.last);
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
-    const st = readStick(), slow = (lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
+    const st = readStick(), slow = (enTir() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
     const fx = Math.cos(footYaw), fy = Math.sin(footYaw);
     if (meBody.safe > 0) meBody.safe = Math.max(0, meBody.safe - DT);
     tickActor(meBody, DT);
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
     const conduit = stepPassage(), etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
     // T56a : passer un obstacle, marcher dessus ; le joystick poussé contre lui suffit
-    const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || lulled() || etreint);
+    const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || lulled() || etreint || enTir());
     pied.conduit = !!conduit; pied.gele = etreint;
-    stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, foot, allCarStates, world.props, pied, DT);
+    stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, marche(), allCarStates, world.props, pied, DT);
     setNearPlayer(-1); let bestP = HUG_RANGE;
     for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = Math.hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = Math.hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
@@ -175,7 +178,7 @@ export function step(): void {
     if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = Math.hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
     setNearCar(-1); let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
-      if (!carFree(i) || horsService(i)) continue;
+      if (!carFree(i) || horsService(i) || gelee(i)) continue;
       const d = Math.hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; setNearCar(i); }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
@@ -185,7 +188,7 @@ export function step(): void {
     if (grimpe) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); }
   }
   annoncerGrimpe();
-  stepBabars();
+  stepBabars(); retenir(); pasGlisse(); stepBiathlon();
   stepContacts();
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   stepConcert();

@@ -12,6 +12,7 @@ import { calin } from './calin';
 import { selfie } from './selfie';
 import { sol } from './sol';
 import { batte } from './batte';
+import { glisse } from './glisse';
 import { ballon } from './ballon';
 import { visage } from './visage';
 import { raccord } from './raccord';
@@ -26,6 +27,7 @@ export const COUCHES: FabriqueCouche[] = [
   plaquage,
   calin,
   selfie,
+  glisse,
   batte,
   sol,
   ballon,

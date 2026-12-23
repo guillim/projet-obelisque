@@ -33,6 +33,7 @@ export const REGLES = [
   [/^shared\/balloon\.ts$/, ['ballon', 'demarrage']],
   [/^shared\/(emote|names)\.ts$/, ['emote']],
   // actions de jeu (T59e : client/src/jeu/actions/) : tous les gestes et ce sur quoi ils agissent
+  [/^shared\/(noel|glisse|biathlon)\.ts$|^client\/src\/(neige|equipement)\.ts$|^client\/src\/decor\/(noel|noel-objets|traineau)\.ts$|^client\/src\/jeu\/(actions\/)?(noel|biathlon)\.ts$|^client\/src\/personnages\/glisse\.ts$/, ['noel', 'passage', 'nuit']],
   [/^shared\/(festival|playa)\.ts$|^client\/src\/decor\/(festival|babars|artifice|feu)\.ts$/, ['passage', 'nuit', 'playa']],
   [/^client\/src\/jeu\/actions\//, JEU],
   // écran d'accueil et connexion (DOM seul) ; crochet de remise des tests

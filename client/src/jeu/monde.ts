@@ -1,4 +1,5 @@
 // État du monde et des entités : rendu, caméra, voitures, personnes, promeneurs, foule, pièces, ballons, moi.
+import '../neige';
 import * as THREE from 'three';
 import { cabre, type Cabre } from '@shared/cabre';
 import { derapage, patine, type Derapage, type Patine } from '@shared/drift';
