@@ -48,6 +48,9 @@ const LUMIERE = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 ir
 if (!LUMIERE.includes('* vSoleil;') || !LUMIERE.includes('wNL * directLight.color')) throw new Error('proches : morceau de nuanceur introuvable');
 // Liseré de ciel sur les bords tournés vers le haut : détache la silhouette du sol sans lumière supplémentaire
 const BORD = `{ float bord = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ); bord *= bord; bord *= bord;
+#ifdef DOUBLE_SIDED
+	bord *= gFace;
+#endif
 	outgoingLight += uCielBord.rgb * uCielBord.a * mix( diffuseColor.rgb, vec3( 0.6 ), 0.3 ) * bord * ( 0.5 + 0.5 * inverseTransformDirection( normal, viewMatrix ).y ); }
 #include <opaque_fragment>`;
 const CARTE = `float roughnessFactor = roughness;
@@ -58,8 +61,9 @@ const CARTE = `float roughnessFactor = roughness;
 	float lumT = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	float tete = step( 0.66668, vMapUv.y );
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.x, uTissu.y ) * vShirt, vec3( 0.94 ) ), texelRoughness.r * ( 1.0 - tete ) * step( 0.0, vShirt.r ) );
-	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements
-	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uChev.x, uChev.y ) * vChev.rgb, vec3( 0.94 ) ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
+	// cheveux (tiers bas de l'atlas, même canal que le haut) : teinte de la variante de la personne, même règle que les vêtements,
+	// mais le plafond porte sur le gain et non sur chaque canal : un reflet garde la teinte (T100 : il virait au jaune-vert)
+	diffuseColor.rgb = mix( diffuseColor.rgb, vChev.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( vChev.r, vChev.g ), max( vChev.b, 0.05 ) ) ), texelRoughness.r * tete * step( 0.0, vChev.r ) );
 	diffuseColor.rgb = mix( diffuseColor.rgb, min( pow( lumT * uTissu.z, uTissu.w ) * vBas.rgb, vec3( 0.94 ) ), texelRoughness.a * step( 0.0, vBas.r ) );
 	// clignement (vBas.a) : le globe de l'œil, à la même place de l'atlas pour tous les modèles, prend la couleur de la peau
 	float oeil = vBas.a * ( 1.0 - smoothstep( 0.8, 1.0, length( ( vMapUv - vec2( 0.1325, 0.975 ) ) / vec2( 0.035, 0.0233 ) ) ) );
@@ -69,6 +73,10 @@ const CARTE = `float roughnessFactor = roughness;
 	// hâle de la variante (vChev.a : gain de la peau)
 	diffuseColor.rgb *= mix( 1.0, vChev.a, gPeau );`;
 // Relief des normales effacé de 8,5 à 12,5 m de la caméra : au passage au niveau lointain (13 m, sans carte de normales) rien ne saute
+// Mèches (matériau découpé, à deux faces, T100) : la normale n'est pas retournée sur l'envers d'une carte ; pack.py lui donne
+// celle d'une boule autour de la tête, et retournée elle assombrissait une carte sur deux.
+const NORMALE = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
+if (NORMALE.includes('normal *= faceDirection')) throw new Error('proches : morceau de nuanceur introuvable (envers)');
 const RELIEF = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - smoothstep( 8.5, 12.5, length( vViewPosition ) ) );');
 if (!RELIEF.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : morceau de nuanceur introuvable (normales)');
 
@@ -92,10 +100,17 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
   patch(mat, bones, sh => {
     suivreLumiere(scene); sh.uniforms.uCielBord = LUM.uCielBord; sh.uniforms.uTissu = { value: tissu }; sh.uniforms.uChev = { value: chev }; sh.uniforms.uPeau = { value: peau }; ombreRecue(sh);
     sh.vertexShader = 'attribute vec4 aBas; attribute vec4 aChev; varying vec4 vBas; varying vec4 vChev;\n' + sh.vertexShader.replace('vShirt = aShirt;', 'vShirt = aShirt; vBas = aBas; vChev = aChev;');
-    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev;\nfloat gPeau = 0.0;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
-      .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+    sh.fragmentShader = 'uniform vec4 uCielBord; uniform vec4 uTissu; uniform vec2 uChev; uniform vec3 uPeau; varying float vSoleil; varying vec3 vShirt; varying vec4 vBas; varying vec4 vChev;\nfloat gPeau = 0.0; float gFace = 1.0;\n' + sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUMIERE)
+      .replace('#include <roughnessmap_fragment>', CARTE).replace('#include <normal_fragment_begin>', NORMALE).replace('#include <normal_fragment_maps>', RELIEF).replace('#include <opaque_fragment>', BORD).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	// peau : reflet moins « plastique » (moitié moins fort, jamais plus lisse que 0,62 ; les yeux ne sont pas de la peau)
-	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );`);
+	material.specularColor *= 1.0 - 0.55 * gPeau; material.roughness = mix( material.roughness, max( material.roughness, 0.62 ), gPeau );
+	// mèches (matériau à deux faces) : leur normale est celle d'une boule autour de la tête, pas celle de la carte, donc une carte
+	// vue de face peut porter une normale qui tourne le dos à la caméra et regarde le soleil : son reflet et son liseré, qui ne
+	// dépendent pas de la couleur des cheveux, y posaient un aplat pâle (l'avant du chignon de f1 à contre-jour). Ils s'éteignent
+	// quand la normale tourne le dos (plus rien à −0,25), et restent entiers quand elle fait face.
+	#ifdef DOUBLE_SIDED
+		gFace = saturate( 1.0 + 4.0 * dot( normal, normalize( vViewPosition ) ) ); material.specularColor *= gFace; material.specularF90 *= gFace;
+	#endif`);
     if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('uChev.x') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5')) throw new Error('proches : nuanceur');
   });
   mat.customProgramCacheKey = () => 'proche';

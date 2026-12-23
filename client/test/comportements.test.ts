@@ -116,7 +116,7 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // photographier (les tirages du promeneur du trottoir sud décalent la suite commune), et le promeneur 24 vit sur la moitié ouest de ce trottoir.
 // (graines 0 et 2 relevées de nouveau, T117 : l'emprise des pavillons est tournée comme leur maillage)
 // T114 : graine 2 (deux dernières), un suiveur sur la chaussée vise le bord de la zone.
-// T131 (lots de la nuit réunis) : relevées une fois après T125, T129, T114 et T117. Fusion par fusion, seuls ces quatre lots les déplacent.
+// T132 (lots de la nuit réunis) : relevées une fois après T125, T129, T114 et T117. Fusion par fusion, seuls ces quatre lots les déplacent.
 const S = 70, GOLD: Record<number, string[]> = {
   0: ['ab8e25fb', '81f143bb', '67a12b92', '470c0c14', 'c5f3943e', '5ba1ce11', '9fec1669'],
   1: ['3b87225a', '9c45dc3c', '77fb6a2d', '96efe08e', '059d075b', '50fe0eaa', '0ecba4ee'],

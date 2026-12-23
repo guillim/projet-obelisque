@@ -8,12 +8,12 @@ import { banc, marcheur, type Banc } from './banc-pose';
 import type { Pose } from '../src/people';
 import { B } from '../src/personnages/squelette';
 import { inflateRaw } from '../src/blob';
-import manifeste from '../public/tex/p1-manifeste.txt?raw';
-import h1 from '../public/tex/p1-h1-geo.txt?raw';
-import f1 from '../public/tex/p1-f1-geo.txt?raw';
-import h2 from '../public/tex/p1-h2-geo.txt?raw';
-import h3 from '../public/tex/p1-h3-geo.txt?raw';
-import f2 from '../public/tex/p1-f2-geo.txt?raw';
+import manifeste from '../public/tex/p2-manifeste.txt?raw';
+import h1 from '../public/tex/p2-h1-geo.txt?raw';
+import f1 from '../public/tex/p2-f1-geo.txt?raw';
+import h2 from '../public/tex/p2-h2-geo.txt?raw';
+import h3 from '../public/tex/p2-h3-geo.txt?raw';
+import f2 from '../public/tex/p2-f2-geo.txt?raw';
 
 const GEO: Record<string, string> = { h1, f1, h2, h3, f2 };
 const POSES: [string, number, Partial<Pose>][] = [['crêpe', 0, { hold: true, maintien: 10 }], ['téléphone', 0, { tel: true, maintien: 10 }], ['selfie', 0, { selfie: 2 }], ['crêpe en marchant', 1.4, { hold: true }]];
