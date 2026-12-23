@@ -122,7 +122,15 @@ for (const m of E) {
   const couvert = (uv, isl) => { let n = 0, k = 0;
     for (let i = 0; i < 6; i++) for (let j = 0; j < 6 - i; j++) { const a = (i + 1 / 3) / 6, b = (j + 1 / 3) / 6, c = 1 - a - b; k++; if (dansIle((a * uv[0][0] + b * uv[1][0] + c * uv[2][0]) / 4095, (a * uv[0][1] + b * uv[1][1] + c * uv[2][1]) / 4095, isl)) n++; }
     return n / k; };
-  const uvDe = (vs, ar, g) => { const r = uvBrut(vs, ar, g); if (!r) return undefined; if (couvert(r.uv, r.isl) < 0.85) { trous++; return undefined; } if (r.exact) return r.uv;
+  // Un triangle de classe cheveux dont les points intérieurs sortent du masque des cheveux de l'atlas lirait le cuir chevelu, peint en
+  // peau sous les mèches du personnage complet : plaque claire sur la nuque (revue du 23 déc.). Il reste en couleur par sommet.
+  const chev0 = de(m.chev, Uint8Array), CW = m.chevW, CH = m.chevH, SEUIL_CHEV = env('CHEV', 0.9); let chauves = 0; const parts = [];
+  const surCheveux = uv => { let n = 0, k = 0;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6 - i; j++) { const a = (i + 1 / 3) / 6, b = (j + 1 / 3) / 6, c = 1 - a - b; k++;
+      const x = Math.min(CW - 1, Math.max(0, Math.floor((a * uv[0][0] + b * uv[1][0] + c * uv[2][0]) / 4095 * CW))), y = Math.min(CH - 1, Math.max(0, Math.floor((a * uv[0][1] + b * uv[1][1] + c * uv[2][1]) / 4095 * CH))); if (chev0[y * CW + x]) n++; }
+    return n / k; };
+  const uvDe = (vs, ar, g, k) => { const r = uvBrut(vs, ar, g); if (!r) return undefined; if (couvert(r.uv, r.isl) < 0.85) { trous++; return undefined; }
+    if (k === 3) { const p = surCheveux(r.uv); parts.push(p); if (p < SEUIL_CHEV) { chauves++; return undefined; } } if (r.exact) return r.uv;
     for (let q = 0; q < 3; q++) { const a = at(vs[q]), b = at(vs[(q + 1) % 3]); if (uvLong(r.uv[q], r.uv[(q + 1) % 3]) > 2.5 * densHaut * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) + 0.005) { ecartes++; return undefined; } }
     return r.uv; };
   const uvBrut = (vs, ar, g) => {
@@ -177,7 +185,7 @@ for (const m of E) {
     const tris = [];
     for (let j = 0; j < nb; j++) { const a = acc[j]; let k = 0; for (let q = 1; q < 5; q++) if (a[q * 4] > a[k * 4]) k = q;
       if (!(a[k * 4] > 0)) { let bd = 1e9; for (const o of T) { const d = Math.hypot(o.g[0] - tg[j][0], o.g[1] - tg[j][1], o.g[2] - tg[j][2]); if (d < bd) { bd = d; k = o.k; a[k * 4] = 1; a.set(o.rgb, k * 4 + 1); } } }
-      tris.push({ v: [body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], k, uv: uvDe([body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], ile[j], tg[j]), rgb: [a[k * 4 + 1] / a[k * 4], a[k * 4 + 2] / a[k * 4], a[k * 4 + 3] / a[k * 4]], aire: 1 }); }
+      tris.push({ v: [body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], k, uv: uvDe([body[j * 3], body[j * 3 + 1], body[j * 3 + 2]], ile[j], tg[j], k), rgb: [a[k * 4 + 1] / a[k * 4], a[k * 4 + 2] / a[k * 4], a[k * 4 + 3] / a[k * 4]], aire: 1 }); }
     if (hair.length) { let s = 0; const c = [0, 0, 0]; for (const o of cartes) { s += o.aire; for (let q = 0; q < 3; q++) c[q] += o.aire * o.rgb[q]; }
       for (let j = 0; j < hair.length; j += 3) tris.push({ v: [hair[j], hair[j + 1], hair[j + 2]], k: 3, rgb: c.map(x => x / s), aire: 1 }); }
     // sommets émis : un par (sommet soudé, classe) ; couleur moyenne des triangles de cette classe autour de lui
@@ -219,7 +227,7 @@ for (const m of E) {
   const J = m.joints, hex = s => s === null ? -1 : parseInt(s, 16);
   modeles.push({ nom: m.nom, rang: m.rang, repli: m.repli, joints: J.map(j => j.map(x => +x.toFixed(5))), paumes: [BONES.indexOf('hand_l'), BONES.indexOf('hand_r')].map(b => paume(pos, bi, bw, b, J[b])),
     lum: m.lum.map(x => +x.toFixed(5)), haut: srgb(h[0] / h[3]) << 16 | srgb(h[1] / h[3]) << 8 | srgb(h[2] / h[3]), variantes: m.variantes.map(([c, g]) => [hex(c), g]), niveaux: niveaux.map(({ nv, ni }) => ({ nv, ni })) });
-  console.log(m.nom, 'coins ramenés au bord d’une île', etires, 'triangles écartés (arête trop longue dans l’atlas)', ecartes, 'au-dessus d’une échancrure', trous, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés, ${n.coutures} de couture) [${n.parClasse}]`).join(' ; '));
+  console.log(m.nom, 'coins ramenés au bord d’une île', etires, 'triangles écartés (arête trop longue dans l’atlas)', ecartes, 'au-dessus d’une échancrure', trous, 'de cheveux hors du masque des cheveux', chauves, `(parts ${[0, 0.1, 0.3, 0.5, 0.7, 0.9, 1].map((b, i, l) => parts.filter(p => p >= b && (i === l.length - 1 || p < l[i + 1])).length).join('/')})`, 'sommets soudés', nW, 'triangles', T.length, '+ mèches', cartes.length, '→', niveaux.map(n => `${n.ni / 3} tri / ${n.nv} som (${n.doubles} dédoublés, ${n.coutures} de couture) [${n.parClasse}]`).join(' ; '));
 }
 // Bloc compact (tools/blob.py, décodé par client/src/blob.ts) : segments [début, nombre, bits, composantes, delta, référence]
 const segs = [], donnees = []; let taille = 0;
