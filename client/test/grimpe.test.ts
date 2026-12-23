@@ -280,11 +280,17 @@ function longue(graine: number, escalade: boolean) {
 // puis avec T117 : l'emprise des pavillons est tournée comme leur maillage (avec l'emprise droite, les anciennes reviennent)
 // et avec T114 (B125 : meneur et suiveur quittent la chaussée). T132 : relevées une fois les lots de la nuit réunis ; fusion par
 // fusion, seuls T123, T129, T114 et T117 les déplacent.
-// T147 : graines 1 et 2 relevées (2c82d7ff → 1b65f121, 6da0b957 → 81c0d30b), graine 0 inchangée. Séparé le 24 déc. en remettant
+// T145 (B319) : un calme coincé hors de chez lui reçoit un chemin (shared/comportements/chemin.ts), sa course change ensuite ; sans
+// l'appel à `surveille`, les traces d'avant ('6af4133b', '2c82d7ff', '6da0b957') reviennent (vérifié).
+// Retouches de revue (24 déc.) : un but efface l'attente d'un coincé, le temps d'un chemin se compte à l'allure de calme, un échec
+// espace les recherches ; les chemins partent donc à d'autres instants. Avec `grimpe.ts` et `peds.ts` d'avant, les traces d'avant
+// ('fcef6532', 'cd2126aa', '22a4ed07') reviennent (vérifié).
+// T147 : avant la fusion de T145, graines 1 et 2 relevées (2c82d7ff → 1b65f121, 6da0b957 → 81c0d30b), graine 0 inchangée. Séparé le 24 déc. en remettant
 // une valeur à la fois : la hauteur de la clôture Heras (2,16 → 2,0) déplace les graines 1 et 2 ; les places des capots (citadine
 // 1,15 à 1,45, crossover 1,3 à 1,9) déplacent les graines 1 et 2 ; NEZ à 0 n'en déplace aucune (un promeneur s'arrête à 0,65 m du
 // capot, hors de sa portée). L'essai à blanc de l'élan et le compte remis à zéro de stepPeds (2e passe) n'en déplacent aucune.
-const TRACES = ['6af4133b', '1b65f121', '81c0d30b'];
+// Fusion de T145 et de T147 (24 déc.) : relevées sur le code réuni, deux lancers identiques.
+const TRACES = ['8fdde1c9', 'dc271db6', '3e2b3b52'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);
