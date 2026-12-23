@@ -6,7 +6,7 @@ import { STAGE } from '@shared/concert';
 import { prochesAvance } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
-import { calibImage, calibrage, FOULE_REDUITE, garde, placesFoule, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
+import { calibImage, calibrage, FOULE_REDUITE, garde, parier, placesFoule, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
 import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
 import { net } from '../net';
 import { readCarInput } from '../input';
@@ -29,7 +29,9 @@ let sendAcc = 0;
 export let frames = 0, fpsT = 0, shadowsOn = true;
 // Crochets de test : garde-fou de fluidité éteint (__game.garde) ; le garde-fou ne coupe pas le paquet HD (__game.hd.sansGarde, T52)
 let gardeOn = true;
-export function setGardeOn(v: boolean): void { gardeOn = v; }
+/** `lacher` (crochet de test) : les paquets retenus par le pari du départ (T140) partent aussi ; le banc, qui fige le garde-fou, les
+ *  laisse retenus : ils arriveraient pendant ses mesures. */
+export function setGardeOn(v: boolean, lacher = false): void { gardeOn = v; if (lacher && !v) gardien.attend = false; }
 let hdSansGarde = false, hdDemande = false;
 export function setHdSansGarde(v: boolean): void { hdSansGarde = v; }
 let gardien = garde(PR_MAX);
@@ -41,8 +43,9 @@ function finesse(r: number, raison: string): void {
 function noterFinesse(): void { if (!TEST) try { localStorage.setItem(FINESSE_CLE, String(pixelRatio)); } catch { /* ignoré */ } }
 // T52 : les textures photo et les personnes proches ne sont demandées que partie lancée ; au plus grossier elles attendent que la
 // finesse en soit sortie quelques secondes de suite (hd.ts, attendreFinesse : jamais de refus définitif pour un départ au minimum)
+// T140 : après un départ à cadence bridée (un pari), ils attendent aussi la première bonne seconde, au départ comme en jeu
 function hdAppeler(): void {
-  if (hdDemande) return;
+  if (hdDemande || gardien.attend) return;
   hdDemande = true;
   void hdDemarrer(renderer, scene, camera, () => !hdSansGarde && pixelRatio <= PR_MIN);
 }
@@ -144,19 +147,22 @@ function chauffeImage(): void {
 // Calibrage du garde-fou (finesse.ts) : derrière l'écran d'accueil (ou l'indicateur), la vraie vue du départ est rendue et la finesse
 // posée d'un coup au niveau le plus fin qui tient (4 s au plus). Le jeu ne part qu'ensuite.
 export let calib: Calib | null = null;
-export let calibFait: { finesse: number; essais: [number, number][]; ms: number; force: boolean } | null = null;
-const noterCalib = (c: Calib, now: number, force: boolean) => { calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(c.depuis ? now - c.depuis : 0), force }; };
+export let calibFait: { finesse: number; essais: [number, number][]; ms: number; force: boolean; bride: boolean } | null = null;
+const noterCalib = (c: Calib, now: number, force: boolean) => { calibFait = { finesse: pixelRatio, essais: c.essais, ms: Math.round(c.depuis ? now - c.depuis : 0), force, bride: c.bride }; };
 function calibrer(now: number): void {
   const c = calib!, v = calibImage(c, now);
   if (!v) return;
   if ('poser' in v) { finesse(NIVEAUX[v.poser], 'calibrage'); return; }
-  noterCalib(c, now, false); calib = null; noterFinesse(); partir();
+  noterCalib(c, now, false); calib = null; noterFinesse();
+  if (c.bride && pixelRatio > PR_MIN) parier(gardien);
+  partir();
 }
 /** Le jeu peut partir : départ retenu donné tout de suite. */
 function partir(): void {
   if (pret) return;
   // T74 : calibrage fini, le modèle du joueur est posé derrière l'écran d'accueil et le départ l'attend (borné, paquet.ts)
-  if (!retenu) { retenu = true; const pose = prochesAvance(renderer, () => !hdSansGarde && pixelRatio <= PR_MIN); if (pose) { void pose.then(partir); return; } }
+  if (!retenu) { retenu = true; // T140 : sous un pari, le départ n'attend pas le modèle (pas plus qu'au plus grossier)
+    const pose = prochesAvance(renderer, () => !hdSansGarde && (pixelRatio <= PR_MIN || gardien.attend)); if (pose) { void pose.then(partir); return; } }
   pret = true; performance.mark('obelisque:pret'); clearTimeout(borne);
   if (attente) { const f = attente; attente = null; charge.cacher(); f(); }
 }
