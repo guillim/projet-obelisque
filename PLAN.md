@@ -180,3 +180,4 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B181 | Look-alikes left by the T78 review: the crêpe queue and passing pedestrians are not sorted (only fixed crowd places and pedestrian groups are); a group of four may hold the player's model, with other hair |
 | B182 | Crowd model h3 has a single hair colour (B163): it alone still lines up identical heads within 2 to 3 m |
 | B202 | `multi.mjs` hung for 20 min on 22 Dec, cause not found (T86 stopped optimising it). Before T9: bound every wait with a message saying what was awaited. |
+| B203 | `nuit`'s night/day frame cap (1.05) is close to what is measured in software: 1.007 to 1.048 on green runs, 1.09 and 1.15 on two loaded ones (T86). Count GPU work or raise the sample count before trusting a red. |
