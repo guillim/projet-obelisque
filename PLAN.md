@@ -20,7 +20,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 |---|---|---|
 | H1 | Play the latest build on iPhone and give new percentages for characters and environment (about 40 % each on 16 Dec). What he has not tried yet: `CLAUDE.md` §2 | 16 Dec |
 | H6 | T98: hitting a pedestrian at 45 to 60 km/h now slows the car by about 13 km/h more, one second later, than before (`shared/contacts.ts`, braking on the body). Too heavy, or right? | 23 Dec |
-| H7 | T101: set Settings → Pages → Source to "GitHub Actions", once (until then "publier" fails on each push to `main`); then have the blog's link updated to https://guillim.github.io/projet-obelisque/ when you want it | 23 Dec |
+| H7 | T101: the game publishes itself at https://guillim.github.io/projet-obelisque/ (live since 23 Dec). Left: try it on his iPhone, and say when the link on his blog should point there | 23 Dec |
 | H5 | His time on the 14 coins and his view on the course length | earlier |
 
 ## Next (ordered)
@@ -147,7 +147,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | ID | What | Status |
 |---|---|---|
 | H4 | Say when to deploy the multiplayer server (T9). On hold: he wants a much better version first | later |
-| T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo. Needs H4. Script ready in `deploy/setup.sh`. Before deploying, `npm run check -- --only=multi` must pass on the deployed commit; failures accumulated while it was out of merges (T86) are fixed first | later |
+| T9 | Deploy the multiplayer server on a small DigitalOcean droplet from the GitHub repo. Needs H4. Script ready in `deploy/setup.sh`. Before deploying, `npm run check -- --only=multi` must pass on the deployed commit; failures accumulated while it was out of merges (T86) are fixed first. Before building the deployed page, add its host name to `HOTES_JEU` (`client/src/net.ts`, T131), or SE CONNECTER stays greyed; `deploy/setup.sh` does not do it. | later |
 | T10 | Real-phone multiplayer test: hug, hit relay, shared props, tag between two iPhones. Needs T9 | later |
 | B204 | Server, already on main, to fix before any deployment: the 4-byte message `null` kills it (`server/index.ts`: `JSON.parse` succeeds, then `msg.t` throws). | later |
 | B205 | Server trusts too much (PR #11): `obst` (a driver at rest can wreck a distant free car), `coup` does not tie the hit point to the player's side, `batte` relays its gesture with no range check. | later |
