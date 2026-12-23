@@ -58,6 +58,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T69 : deux épaves qui brûlent depuis 6 s (foyers, braises, fumée) à 7 m devant la caméra de jeu, sans débris ; contre une vue nue
   // si la page n'a pas ce niveau de chocFx
   'x-brasier': [-40, -62, 1.5708, 'debris', 0, 2, 4],
+  // T81 : le sol plein cadre (rue pavée avec passage piéton, grandes dalles de la demi-place est, la place depuis un ballon)
+  't81-rue': [-34, 30, 2.4], 't81-dalles': [40, -20, 1.5708], 'f-t81-ballon': c([44, -62, 14, 2, 18, 0, 55]),
   // T74 : là où les personnes remplissent le plus l'écran : 6 puis 36 promeneurs tournés vers la caméra de jeu, de 3 à 11 m devant le
   // joueur au départ (6 au niveau proche, les autres au niveau lointain) ; une seule personne de près : `visage`
   'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
