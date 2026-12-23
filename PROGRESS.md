@@ -3072,3 +3072,4 @@ Page d'essai = jeu e89d684 (T83, 6 places, plus les réglages 2 / 12 / 24), 667 
 | 24 | groupe / marcheurs | 60,0 / 60,0 | 0 % | 19 / 19 | 3,2 | 24 | 83 / 84 | 278k / 251k |
 
 Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (essai arrêté par un appui). L'écran plafonne à 60 i/s : la marge restante n'est pas connue. Le premier rapport du même jour (0 corps, HTTP 403) ne vaut pas.
+- Passe finale sur 3db31db9 (charge 6 à 11) : `chaud` 135 s (113/114, HUD connu ; le tour à 450 ms rend environ 30 s), `passage` 12 s (43/43), `nuit` 178 s (33/33, témoin 1,000, rapport 1,023) ; total 325 s contre 519 et 592 avant : la moitié n'est pas atteinte. `npm run check` 2 min 30, rouges connus seuls (B150, HUD).
