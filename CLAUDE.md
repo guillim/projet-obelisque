@@ -44,7 +44,7 @@ Playable solo as a single HTML page (2.79 MB on 23 Dec), plus two optional packs
 
 In the game: the real square in summer afternoon light with the city around it, walking and driving (8 shared vehicles, one a single-seater race car and one a race motorbike, two loop-the-loops in a row, a handbrake to drift, 14 AI cars; cars that hit each other explode and end up as wrecks), 36 pedestrians with goals, an ambient crowd of 200, a concert with 150 spectators, a crêpe truck, a secret passage to a night festival with a climbable rainbow cube and its techno, pigeons, heart balloons, climbing over barriers and bollards and onto cars and the stage, hugs, punches, kicks and ground takedowns between any two people, emotes, lap timer and 14 coins. What exists in detail, and its known limits, is at the top of each domain file.
 
-Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good; characters and environment each about 40 % of the ideal; cars better.
+Owner's verdict on iPhone (16 Dec, before tonight): fluidity and load time good; characters and environment each about 40 % of the ideal; cars better. On 23 Dec: "environment looks good", fluidity "perfect" (no percentage, device not stated).
 
 Measured on his iPhone on 23 Dec (build 1f921fd, `docs/domaines/performance.md`): both packs load inside the game, and it holds 60 fps at x2 with the new light and at the concert with its detailed people.
 
