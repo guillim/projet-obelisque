@@ -5,11 +5,12 @@
 // et par niveau (12 appels de dessin au plus), aux corps de la foule (T78 : ≈ 750, 300 et 110 triangles), posés par une ligne de texture partagée par image de boucle.
 // Scène originale : aucune marque, aucun logo, aucun nom d'artiste.
 import * as THREE from 'three';
-import { BAR, ENCEINTE, lyreX, MIC, PORTIQUE, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
+import { BAR, ENCEINTE, LOOPS, lyreX, MIC, PORTIQUE, SINGER, SPEAKERS, STAGE, loopPhase, specX, specY, type Crowd } from '@shared/concert';
+import { humeur } from '@shared/foule-humeur';
 import { groundAt } from '@shared/world';
 import { AMB_V } from '@shared/ambiance';
 import { META } from './humans-data';
-import { FOULE, TENUE, maintienDe, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
+import { FOULE, TENUE, maintienDe, poseSpectateur, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
@@ -157,7 +158,8 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
   const one = new THREE.Sphere(new THREE.Vector3(), 1), frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), V1 = new THREE.Vector3();
   const kind = (crowd as { amb?: { kind: Uint8Array } }).amb?.kind, n0 = crowd.n0 ?? crowd.n;
   // vitesse d'un marcheur de la foule d'ambiance en marche (0 : arrêté, ou pas un marcheur)
-  const marche = (i: number) => kind && kind[i] && crowd.loop[i] === 5 ? AMB_V : 0, frac = (v: number) => v - Math.floor(v);
+  // (les autres ne marchent que poussés, B42 : vitesse de leurs pas, shared/foule-humeur.ts)
+  const marche = (i: number) => crowd.loop[i] !== 5 ? 0 : kind && kind[i] ? AMB_V : humeur(crowd).v[i], frac = (v: number) => v - Math.floor(v);
   const pret = (i: number) => people.modelePret(FOULE[crowd.pf[i]].rang);
   // quota : places utilisables (garde-fou de fluidité) ; images : compteur pour rendre les places de trop une à une
   let quota = nNear, images = 0;
@@ -239,7 +241,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         const i = near[k];
         if (i < 0) { people.hide(slotNear + k); continue; }
         if (i >= n0) people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: marche(i), loin: true, maintien: maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]) }, poseT);
-        else people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: 0, loop: crowd.loop[i], loopT: loopPhase(crowd, i, t), loin: pret(i) && !plein[k] }, poseT);
+        else people.pose(slotNear + k, poseSpectateur({ x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], speed: marche(i), boucle: crowd.loop[i], danse: humeur(crowd).l0[i], loopT: loopPhase(crowd, i, t), maintien: tn.t[i * TENUE + 12], loin: pret(i) && !plein[k] }), poseT);
       }
       mesh.begin();
       // Distance à la caméra de chacun, puis ordre du plus proche au plus loin (tri par insertion : d'une image à l'autre, l'ordre
@@ -257,7 +259,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
           const TD = amb ? AMB_TIER : TIER_D, d = dist[i], b0 = TD[0] + (tier[i] === 0 ? 0.5 : -0.5), b1 = TD[1] + (tier[i] <= 1 ? 0.5 : -0.5);
           tier[i] = d < b0 ? 0 : d < b1 ? 1 : 2;
           if (amb) mesh.add(crowd.pf[i], tier[i], x, y, crowd.loop[i] === 5 ? groundAt(x, y) : gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] === 5 ? frac(crowd.ph[i] + dph[i]) : crowd.ph[i], tn.t, i * TENUE, tier[i] < 2);
-          else mesh.add(crowd.pf[i], tier[i], x, y, gh[i], crowd.h[i], crowd.loop[i], loopPhase(crowd, i, t), tn.t, i * TENUE);
+          else mesh.add(crowd.pf[i], tier[i], x, y, gh[i], crowd.h[i], crowd.loop[i], crowd.loop[i] < LOOPS ? loopPhase(crowd, i, t) : crowd.loop[i] === 5 ? humeur(crowd).ph[i] : frac(t / 6.5 + crowd.ph[i]), tn.t, i * TENUE);
         }
       }
       mesh.end(visible || n0 < crowd.n);

@@ -115,9 +115,9 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T129 (23 déc.) : les trois graines refaites exprès par-dessus, dès la première empreinte (10 s) : le côté du fleuve devient un lieu à regarder et à
 // photographier (les tirages du promeneur du trottoir sud décalent la suite commune), et le promeneur 24 vit sur la moitié ouest de ce trottoir.
 const S = 70, GOLD: Record<number, string[]> = {
-  0: ['ab8e25fb', '81f143bb', '67a12b92', '9763e432', '24ee538e', 'f3835be7', '0bf1c149'],
-  1: ['3b87225a', '9c45dc3c', '77fb6a2d', '96efe08e', '059d075b', '50fe0eaa', 'baba365e'],
-  2: ['a3b8c30a', 'f496042f', '6ff2be37', 'a0c0a1eb', '77f81778', 'a453931a', '51548843'],
+  0: ['910f2305', '9243ed73', 'eaab81ef', 'b607964f', '091d5ce3', '0089e89d', '09c3fde4'],
+  1: ['31ba0762', '55e0f7b7', 'c28d0a5c', '4ae7c754', '9188db54', 'e3d26666', '38d1dae5'],
+  2: ['aff8f7c0', '75b384df', '1eb25f88', '34bf5131', '1be223a5', '3b171582', '69c7b327'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

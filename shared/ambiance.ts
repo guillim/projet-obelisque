@@ -12,6 +12,7 @@ import { LOOP, LOOP_DEMI } from './looping';
 import { CAR_SLOTS, CAR_SPAWNS, COINS, spawnPoint } from './proto';
 import { COUNTER, TRUCK } from './camion';
 import { SPEC_R, STAGE, type Crowd } from './concert';
+import { cerclesFestival } from './festival';
 import { BALLOON_SPOTS, CHANTIERS, inWorld, LANES, START_LINE, STATICS, surfaceAt, TRENCH, WORLD } from './world';
 
 export const AMB_N = 200;
@@ -51,6 +52,8 @@ function keepOut(props: readonly { x: number; y: number; r: number; l?: number }
   for (const l of LANES) for (let i = 0; i < l.n; i++) disc(l.x[i], l.y[i], AMB_LANE + 0.6, 1);
   for (const s of STATICS) { if (s.kind === 'circle') disc(s.x, s.y, s.r + 0.75, 2); else rect(s.x - s.hw - 0.75, s.x + s.hw + 0.75, s.y - s.hh - 0.75, s.y + s.hh + 0.75, 2); }
   for (const q of props) disc(q.x, q.y, Math.max(q.r, q.l ?? 0) + 0.7, 2);
+  // pièces du festival (B232) : réservées de jour comme de nuit, les places ne changent pas à l'arrivée de la nuit
+  for (const q of cerclesFestival()) disc(q.x, q.y, q.r + 0.75, 2);
   for (const c of [...CAR_SPAWNS, ...CAR_SLOTS]) disc(c[0], c[1], 4.5, 4);
   for (let id = 0; id < 18; id++) { const c = spawnPoint(id); disc(c[0], c[1], 2.5, 4); }
   for (const c of COINS) disc(c[0], c[1], 1.6, 4);
@@ -184,7 +187,8 @@ export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: numbe
           return libre(a.ax[i] + ux * a.s[i] - uy * (lat + v), a.ay[i] + uy * a.s[i] + ux * (lat + v)) && libre(a.ax[i] + ux * s1 - uy * (lat + v), a.ay[i] + uy * s1 + ux * (lat + v)); };
         let cible = dv, trouve = false, cout = 1e9;
         // un passage de l'autre côté d'un corps tout proche obligerait à lui passer au travers : écarté
-        const travers = (v: number) => { for (let k = 0; k < m; k++) if ((bL[k] - dv) * (bL[k] - v) < 0 && bA[k] < bR[k] + 0.8) return true; return false; };
+        // (un corps pile dans son dos n'est d'aucun côté : sans cela le seul côté libre pouvait être écarté, et il était poussé, B109)
+        const travers = (v: number) => { for (let k = 0; k < m; k++) if ((bL[k] - dv) * (bL[k] - v) < 0 && bA[k] < bR[k] + 0.8 && !(bA[k] < 0 && Math.abs(bL[k] - dv) < 0.05)) return true; return false; };
         const essai = (v: number) => { if (pris(v) || !ouvert(v) || travers(v)) return; const q = Math.abs(v - dv) + 0.3 * Math.abs(v); if (q < cout) { cout = q; cible = v; trouve = true; } };
         essai(0); for (let k = 0; k < m; k++) { essai(bL[k] - bR[k] - 0.05); essai(bL[k] + bR[k] + 0.05); }
         // sans passage : un corps juste devant, ou son écart du moment qui mène dans une file ou un objet
