@@ -11,3 +11,8 @@ qa/regression/*
 !qa/regression/accepte.json
 tools/tex/raw/
 tools/tex/out/
+# secrets : jamais dans Git, le dépôt est public (CLAUDE.md §3)
+.env
+.env.*
+*.pem
+*.key
