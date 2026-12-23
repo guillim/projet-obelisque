@@ -7,7 +7,7 @@ import { stepStagger, type PunchCount } from './punch';
 import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { VENDOR } from './camion';
-import { flane, suitMeneur } from './comportements/groupe';
+import { flane, quitteChaussee, suitMeneur } from './comportements/groupe';
 import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -135,6 +135,7 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
     const outside = s.x < z[0] - 0.5 || s.x > z[1] + 0.5 || s.y < z[2] - 0.5 || s.y > z[3] + 0.5;   // projeté sur la chaussée : il regagne sa zone
     let dx = p.tx - s.x, dy = p.ty - s.y; const d = det.hypot(dx, dy);
     let speed = p.speed; const g = go?.[i] ?? null;
+    quitteChaussee(p);
     if (p.lull > 0) { dx = dy = 0; p.wait = Math.max(p.wait, 0.3); }               // câliné : reste sur place, engourdi
     else if (p.tilt > 0) { p.wait -= dt; dx = dy = 0; }                            // se relève : ni marche ni demi-tour avant d'être debout (B124)
     else if (g) { dx = g.dx; dy = g.dy; speed = g.speed; if (speed <= 0) { dx = dy = 0; if (g.fh !== undefined) turnTo(s, g.fh, dt); } } // agit : va vers sa cible, fuit, ou reste sur place

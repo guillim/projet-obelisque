@@ -3476,3 +3476,13 @@ Mesures refaites (mêmes captures, premier rang) : canal le plus clair de la toi
 ### Troisième relecture (23 déc.)
 
 Sous un vrai volant, une poussée lente gardait la personne au sol (le corps restait au pare-chocs, fauché à l'instant du relevé). Désormais une voiture qui a touché le corps depuis moins d'1 s (`pousse`) ne le fauche pas : elle freine au frein de la voiture (26 m/s²) pendant qu'elle touche, au sol comme au relevé et après. La mémoire d'1 s couvre le temps (0,8 s au plus) qu'il faut à une voiture arrêtée contre un corps qui se ramasse pour revenir à plus de 1,6 m/s. Aucun nouveau seuil de vitesse. Balayage (128 essais, accélérateur 0,1 à 1, 3 à 25 m, volant réel et visée parfaite, promeneur et moi) : debout 6,0 s au plus après le premier contact, poussé 12,6 m au plus, aucun choc par une voiture restée au contact, pas d'arrêt net (perte maximale 0,82 m/s par pas hors corps adossé au décor) ; 6 chocs par une voiture revenue de loin. Il échoue sur 6b9849ea (fauché au contact vers 3,5 s). Bornes de l'essai lent rétablies (5 s, 0,35 m). La voiture en roue libre à 8 m/s s'arrête désormais sur le corps au lieu de continuer.
+
+## T114 — Lot comportements piétons et foule (23 déc.)
+
+- Les cinq lignes étaient encore vraies, sauf B109 pour le cas courant : un marcheur rattrapé à 1,9 m/s s'écartait déjà, mais un sur 20 essayés (mur d'un côté, corps pile dans son dos) était poussé à 1,9 m/s. Corrigé dans `ambiance.ts` (`travers`).
+- B125 : reproduit à (101,5 ; -3,4) en plaçant le meneur ; dans la simulation dorée de 70 s, trois pauses sur la chaussée (x = 101,2). Condensats réenregistrés.
+- B232 : les pièces du festival entrent dans la carte d'exclusion de `addAmbient`.
+- B42, B43 : `shared/foule-humeur.ts`. Portée ramenée de 4 à 3 m : à 4 m, une sonde en jeu comptait jusqu'à 53 spectateurs arrêtés pour un seul coup de poing ; le compte à 3 m n'a pas été refait en jeu.
+- Sonde en jeu (puce graphique du Mac, 667 x 297) avant ce changement de portée : aucune erreur de page, le spectateur poussé passe en boucle de marche et se tourne de -2,47 à -0,70 rad.
+- Page : 2 878 569 octets contre 2 876 146 pour 23391dae (+2 423). Aucun maillage, appel de dessin ni texture ajouté. Temps d'image non mesuré.
+- Non lancés : `concert`, `densite`, `foules`, `t83`, `npc`, `regression`, `multi`, `ab`, `perf`.

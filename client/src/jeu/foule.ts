@@ -7,6 +7,7 @@ import { flying } from '@shared/balloon';
 import { pushFromProps, STATICS } from '@shared/world';
 import { nearCrowd, rejoin, specX, specY, SPEC_N, SPEC_R, stepCrowd, type Pusher } from '@shared/concert';
 import { stepAmbient } from '@shared/ambiance';
+import { stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
 import { fleeBonus } from '../densite';
 import { car as carCfg } from '../tuning';
 import { thud } from '../audio';
@@ -76,6 +77,17 @@ export function someoneNear(x: number, y: number, r: number, vite = false): bool
   if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && Math.hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
   return false;
 }
+// Bagarres que la foule remarque (B43) : quiconque titube ou est au sol, promeneur, spectateur sorti, moi ; un autre joueur au sol
+const bag: { x: number; y: number }[] = [];
+const secoue = (q: { stag: number; down: number; tk: number }) => q.stag > 0 || q.down > 0 || q.tk > 0;
+function bagarres(): { x: number; y: number }[] {
+  bag.length = 0;
+  const voit = (x: number, y: number) => { if (nearCrowd(crowd, x, y, VU_BAGARRE)) bag.push({ x, y }); };
+  for (let i = 0; i < PED_N; i++) if (shown(i) && secoue(peds[i])) voit(pedSt[i].x, pedSt[i].y);
+  if (mode === 'foot' && secoue(meBody)) voit(walker.x, walker.y);
+  for (const r of remotes) if (r.m !== 1 && r.tilt > 0.3) voit(r.x, r.y);
+  return bag;
+}
 export function stepConcert(): void {
   pushList.length = 0;
   if (mode === 'foot' && meBody.z + meBody.fly.alt < 1) pushAt(walker.x, walker.y, WALKER_R);
@@ -95,6 +107,7 @@ export function stepConcert(): void {
   }
   stepAmbient(crowd, DT, pushList);   // les marcheurs voient les mêmes corps que ceux qui les poussent
   stepCrowd(crowd, pushList, DT, specCollide);
+  stepHumeur(crowd, pushList, bagarres(), DT);
   for (let i = 0; i < crowd.n; i++) { specPos[i].x = specX(crowd, i); specPos[i].y = specY(crowd, i); }
 }
 // Horloge de la musique et des boucles de danse : l'heure du téléphone (les téléphones voient la même chose au même moment) ;
