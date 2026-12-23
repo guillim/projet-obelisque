@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T60 (23 déc.) : banc guidé `?bench` (cinq vues, 36 à 77 s), relu deux fois, contrôles rapides seulement ; non vérifié sur iPhone ni `?bench` dans l'artefact.
 - T96 (23 déc.) : les corps de foule (150 spectateurs, 200 passants) lisent les textures de leur modèle du paquet des personnes proches, mêmes appels de dessin et mêmes triangles ; bande sombre et plaque claire sur la nuque corrigées, fondu d'arrivée de 0,6 s. Numérotée T90 pendant l'essai, puis T91. Non mesuré : temps d'image sur la cuisson finale, iPhone. Restent B237 (cheveux) et B238 (couleurs à l'échange de corps).
 - T64c (23 déc.) : PR #12 (OrqueStoique21), pièces du festival de nuit (pieuvre, scène-son, voiture au masque, arches, fleurs, vélos lumineux, manège, dragon de drones), fusionnée à la demande du propriétaire. Relue ; vérifications rapides seulement ; temps d'image de nuit non démontré (B231), reste B232 à B234.
 - T89 et câlin T5 (23 déc.) : jusqu'à 24 personnes détaillées près de la caméra, concert compris, au plus proche d'abord ; 12 puis 6 quand le garde-fou baisse la finesse. Dans le public du concert, +27 % de temps d'image émulé (au-delà des 12 % acceptés) : gardé sur décision de l'orchestrateur, le téléphone du propriétaire juge. Câlin rendu en plein geste sans pivot des corps ; pages `#test` à hasard fixe (B218, B219 fermés). Vérifications rapides seules.
