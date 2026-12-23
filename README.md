@@ -12,7 +12,7 @@ Jeu de rue en monde ouvert pour smartphone, dans le navigateur, sur une seule pe
 - Décor : obélisque, fontaines animées, pavillons et statues sculptés, colonnes rostrales, candélabres, palais, mobilier urbain renversable, marquages, chantiers de l'hiver 2026.
 
 ## Jouer
-Une fois GitHub Pages activé sur le dépôt, chaque push sur `main` qui passe les tests publie le jeu (solo) à l'adresse https://guillim.github.io/projet-obelisque/.
+**https://guillim.github.io/projet-obelisque/** : le jeu (solo), sur téléphone, en paysage. Chaque push sur `main` qui passe les tests met cette page à jour.
 
 ## Lancer
 ```
