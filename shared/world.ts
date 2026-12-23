@@ -21,7 +21,23 @@ export const inWorld = (x: number, y: number, m = 0) => Math.abs(x) <= WORLD.hal
 
 export type StaticShape =
   | { kind: 'circle'; x: number; y: number; r: number; tag: string }
-  | { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string };
+  | { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string;
+      /** Boîte tournée : cosinus et sinus de l'angle de son côté « hw » avec l'axe x (absents : boîte droite). */
+      ca?: number; sa?: number };
+export type BoxShape = Extract<StaticShape, { kind: 'box' }>;
+// Repère d'une boîte (origine au centre, axes le long de ses côtés) : point du monde vers la boîte (boxU, boxV), vecteur de la
+// boîte vers le monde (turnX, turnY), demi-encombrement le long des axes du monde (halfX, halfY). Droite : simples différences.
+export const boxU = (b: BoxShape, x: number, y: number) => b.ca === undefined ? x - b.x : (x - b.x) * b.ca + (y - b.y) * b.sa!;
+export const boxV = (b: BoxShape, x: number, y: number) => b.ca === undefined ? y - b.y : (y - b.y) * b.ca - (x - b.x) * b.sa!;
+export const turnX = (b: BoxShape, u: number, v: number) => b.ca === undefined ? u : u * b.ca - v * b.sa!;
+export const turnY = (b: BoxShape, u: number, v: number) => b.ca === undefined ? v : u * b.sa! + v * b.ca;
+export const halfX = (b: BoxShape) => b.ca === undefined ? b.hw : Math.abs(b.ca) * b.hw + Math.abs(b.sa!) * b.hh;
+export const halfY = (b: BoxShape) => b.ca === undefined ? b.hh : Math.abs(b.sa!) * b.hw + Math.abs(b.ca) * b.hh;
+/** Distance d'un point au contour ou à l'intérieur d'un objet fixe (0 dedans pour une boîte, négative dans un cercle). */
+export function staticGap(s: StaticShape, x: number, y: number): number {
+  if (s.kind === 'circle') return det.hypot(x - s.x, y - s.y) - s.r;
+  return det.hypot(Math.max(0, Math.abs(boxU(s, x, y)) - s.hw), Math.max(0, Math.abs(boxV(s, x, y)) - s.hh));
+}
 
 // Terre-plein central (piéton) : forme simplifiée (stade) de l'îlot réel, pour le Tour, et les files.
 // Tout ce qui est posé dessus (potelets) ou peint suit le contour réel, OSM_ISLAND.
@@ -237,7 +253,8 @@ export const BALUSTRADES: [number, number, number, number][] = OSM_BALUSTRADES.f
 export const STATICS: StaticShape[] = [
   { kind: 'box', x: 0, y: 0, hw: 4.7, hh: 4.7, tag: 'obelisk' },
   ...OSM_FOUNTAINS.map(([x, y, r]): StaticShape => ({ kind: 'circle', x, y, r: r + 0.1, tag: 'fountain' })),
-  ...OSM_PAVILIONS.map(([x, y]): StaticShape => ({ kind: 'box', x, y, hw: 3.5, hh: 3.5, tag: 'pavilion' })),
+  // pavillons : tournés vers l'obélisque, comme leur maillage (decor/monuments.ts)
+  ...OSM_PAVILIONS.map(([x, y]): StaticShape => { const d = det.hypot(x, y); return { kind: 'box', x, y, hw: 3.5, hh: 3.5, ca: -x / d, sa: -y / d, tag: 'pavilion' }; }),
   ...ROSTRAL.map(([x, y]): StaticShape => ({ kind: 'circle', x, y, r: 0.6, tag: 'lamp' })),
   ...BALUSTRADES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'balustrade' })),
   // Camion à crêpes (T26, shared/crepes.ts) : solide, jamais renversé ; intérieur creux pour le vendeur
@@ -568,7 +585,7 @@ const fountainK = (r: number) => r / 9.9;   // échelle du maillage des fontaine
 export const STATICS_UP: SolidShape[] = [
   { kind: 'box', x: 0, y: 0, hw: 2.3, hh: 2.3, tag: 'obelisk', z: 6.0 },          // piédestal de granit (4,1 à 4,6 m de côté)
   { kind: 'circle', x: 0, y: 0, r: 1.3, tag: 'obelisk', z: 28.5 },                // fût et pyramidion
-  ...STATICS.filter(s => s.tag === 'pavilion').map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: 1.3, hh: 1.3, tag: 'pavilion', z: 10 })),   // statue assise
+  ...STATICS.filter(s => s.tag === 'pavilion').map((s): SolidShape => ({ ...(s as BoxShape), hw: 1.3, hh: 1.3, z: 10 })),   // statue assise, tournée comme le pavillon
   ...STATICS.flatMap((s): SolidShape[] => s.kind !== 'circle' || s.tag !== 'fountain' ? [] : [
     { kind: 'circle', x: s.x, y: s.y, r: 7.0 * fountainK(s.r), tag: 'fountain', z: 3.1 },   // figures sur rochers dans le bassin
     { kind: 'circle', x: s.x, y: s.y, r: 4.3 * fountainK(s.r), tag: 'fountain', z: 4.2 },   // vasque basse
