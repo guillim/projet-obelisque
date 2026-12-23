@@ -34,7 +34,7 @@ export const sol: FabriqueCouche = k => {
     etapes: [{ ordre: ORDRE.TENUE, run(c) {
       const { q, pf } = c, t = q.actT ?? -1; if (q.act === undefined || q.act < ACT_KICK_SOL || q.act > ACT_HIT_SOL || t < 0) return;
       const fin = SOL_S[q.act - ACT_KICK_SOL]; if (t >= fin) return;
-      if (q.act === ACT_HIT_SOL) { penche(B.spine_02, 0.3 * c.sol * Math.sin(Math.PI * t / fin) * (1 - t / fin)); return; }   // allongé sur le dos : le buste se soulève
+      if (q.act === ACT_HIT_SOL) { penche(B.spine_02, (c.avant ? -0.3 : 0.3) * c.sol * Math.sin(Math.PI * t / fin) * (1 - t / fin)); return; }   // allongé : le buste se soulève (à plat ventre, T130 : le dos se creuse)
       const K = q.act === ACT_PUNCH_SOL ? POING : PIED, w = sstep(0, 0.08, t) * (1 - sstep(T + 0.14, fin, t)) * (1 - c.sol); if (w < 0.002) return;
       let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
       const a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), m = i === 1 ? u * u : sstep(0, 1, u);   // le coup accélère jusqu'au contact

@@ -53,6 +53,6 @@ export function holdForGrab(b: Ped, ax: number, ay: number): void { b.st.vx = b.
 // La cible (n'importe quel corps), tournée vers l'attaquant, part en arrière (direction (dx, dy), unitaire, de l'attaquant vers elle) et tombe sur le dos :
 // petite glissade, puis TAKE_DOWN s au sol ; stepKnocked (peds.ts) déclenche l'immunité quand elle se relève.
 export function takeDownPed(p: Ped, dx: number, dy: number): void {
-  p.st.vx = dx * 0.9; p.st.vy = dy * 0.9; p.vz = 0; p.z = 0; p.down = TAKE_DOWN; p.spin = det.atan2(-dy, -dx); p.st.h = p.spin;
+  p.st.vx = dx * 0.9; p.st.vy = dy * 0.9; p.vz = 0; p.z = 0; p.down = TAKE_DOWN; p.spin = det.atan2(-dy, -dx); p.st.h = p.spin; p.av = 0;
   p.stag = 0; p.wait = 0; p.tk = 1; p.pc.n = 0; p.lock = 0; p.lg.dur = 0;
 }

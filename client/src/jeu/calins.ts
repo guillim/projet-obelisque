@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { HUG_MS } from '@shared/proto';
 import { BODY_R } from '@shared/peds';
 import { free, lunging } from '@shared/actor';
+import type { VueChute } from '@shared/chute';
 import { HUG_GESTURE_S, HUG_NEAR, HUG_PART, HUG_PART_S, HUG_SIDE, HUG_TURN_S, hugApart, hugGoal, hugGoalNet, hugPart, hugPlace, hugSkew, lullBody, hugStep, hugTurn, type HugGoal } from '@shared/hug';
 import { A_HUG, onHugged } from '@shared/npc';
 import { befriend, provokedBy, rescue, unfriend, type Lead } from '@shared/friend';
@@ -24,7 +25,7 @@ import { remotes } from './reseau';
 import { promote } from './foule';
 
 // --- Autres joueurs ---
-interface RemoteVisual { slot: number; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number }
+interface RemoteVisual { slot: number; label: THREE.Sprite; x: number; y: number; phase: number; name: string; color: number; chute: VueChute }
 export const freeSlots = Array.from({ length: SLOT_MAX - SLOT_REMOTE }, (_, i) => SLOT_MAX - 1 - i);   // les plus petits numéros d'abord
 export const remoteVisuals = new Map<number, RemoteVisual>();
 

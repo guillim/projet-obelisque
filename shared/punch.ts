@@ -1,6 +1,7 @@
 // Coup de poing : portée, délai, série de trois coups. Règles partagées par le client (promeneurs) et le serveur (joueurs).
 // Non violent : la cible titube en arrière ou tombe assise sur le dos, puis se relève toujours ; aucune blessure.
 import * as det from './maths';
+import { coteChute } from './chute';
 import { BAL_REACH_Z } from './balloon';
 import { stepWalker, type WalkerConfig } from './walker';
 import type { CarState } from './car';
@@ -76,7 +77,7 @@ export function staggerPed(p: Ped, dx: number, dy: number, push = PUNCH_PUSH): v
 }
 // Au troisième coup : chute en arrière (même relevé qu'après un choc de voiture), sans vol plané.
 export function floorPed(p: Ped, dx: number, dy: number): void {
-  p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; p.spin = det.atan2(-dy, -dx); p.st.h = p.spin; p.stag = 0; p.wait = 0; p.lock = 0; p.lg.dur = 0;
+  p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; coteChute(p, dx, dy); p.spin = det.atan2(-dy, -dx); p.st.h = p.spin; p.stag = 0; p.wait = 0; p.lock = 0; p.lg.dur = 0;
 }
 // Un pas de titubement : glisse en ralentissant, sans changer de cap, en butant contre le décor. Renvoie false quand c'est fini.
 export function stepStagger(p: Ped, cars: readonly CarState[], dt: number): boolean {

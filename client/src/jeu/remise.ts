@@ -16,7 +16,7 @@ import { balTrack } from './rendu';
 import { setFootYaw, setShake } from './etat';
 
 const debout = (b: Ped): void => {
-  Object.assign(b, { duo: 0, lock: 0, pcd: 0, kcd: 0, tcd: 0, down: 0, stag: 0, tk: 0, safe: 0, lull: 0, tilt: 0, spin: b.st.h, z: 0, vz: 0 }); Object.assign(b.fly, makeFlight());
+  Object.assign(b, { duo: 0, lock: 0, pcd: 0, kcd: 0, tcd: 0, down: 0, stag: 0, tk: 0, safe: 0, lull: 0, tilt: 0, av: 0, spin: b.st.h, z: 0, vz: 0 }); Object.assign(b.fly, makeFlight());
   b.lg.dur = 0; b.st.vx = b.st.vy = 0;
 };
 function remise(): void {
