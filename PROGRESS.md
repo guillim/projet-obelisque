@@ -3046,3 +3046,15 @@ Seule la partie A (2e20569) est livrée. **B** (matière dalle par dalle, 624b1b
 - **Temps d'image : non établi sur le code final.** Mesuré sur une version intermédiaire (franges des trois premiers rangs jusqu'à 115 m, cartes proches trop grandes sur les couronnes taillées : plus coûteuse que le code final), machine chargée (charge 6 à 7 sur 4 cœurs), contre origin/main, sous le verrou. 16 paires : oeil-ouest +10,0 %, départ −8,7 %, t80-jardin −5,1 %, t88-vers-jardins +7,3 %, t88-quai −6,0 %, t88-avenue +1,7 %, f-t88-sud −4,5 %, n-t80-jardin −1,2 %. 24 paires : oeil-ouest −0,9 %, départ −2,4 %, t80-jardin −3,5 %, t88-vers-jardins −1,1 %, t88-avenue +1,3 %, n-t80-jardin −2,2 %. 24 paires : oeil-ouest −0,9 %, f-t80-ballon −11,6 %, t88-vers-jardins +5,1 %, t88-quai +4,4 %, t88-avenue +0,3 %, f-t88-sud −3,0 %. Les passes se contredisent sur t88-vers-jardins et t88-quai : la limite de +3 % n'y est pas démontrée.
 - **Reste à faire.** `npm run check` (palier rapide entier) et `--only=saison,nuit,charge,densite` ; `t80 --base` sur le code final (la dernière passe avec référence, sur une version antérieure, échouait de peu au plan moyen : 0,022 puis 0,025 pour 1,25 × 0,018) ; `ab.mjs` sur le code final, machine calme ; `regression --base-ref=origin/main` à regarder.
 - **Jugement.** Gain visible en marchant vers les jardins et à leur bord (contour déchiré, hauteurs et tons variés, masses de feuilles), faible au départ (arbres trop petits à l'écran) et en conduite ; la nuit, cimes sombres et froides, troncs sombres. Défauts vus : liserés de points clairs le long des cartes de feuilles, de jour et surtout de nuit (B208 ; le contexte a `alpha: true`, cause supposée, non vérifiée) ; une couronne taillée se lit comme un cône étroit (B209). Le défaut « cartes plein cadre vues d'un ballon » n'a pas été reproduit avant le changement : sa correction n'est pas montrée. Rien sur iPhone.
+## Rapport du téléphone du propriétaire, essai de foule réparé (23 déc.)
+
+Page d'essai = jeu e89d684 (T83, 6 places, plus les réglages 2 / 12 / 24), 667 × 297 à l'échelle 2, finesse 2,00 bloquée, garde-fou coupé, photos et personnes `actif`, 96 programmes du début à la fin. 81 personnes arrêtées placées devant la caméra. Segments de 7 s, les 2 premières écartées.
+
+| Places | Vue | i/s | > 20 ms | pire (ms) | JS (ms) | corps complets | draws | triangles |
+|---|---|---|---|---|---|---|---|---|
+| 2 | groupe / marcheurs / concert | 60,0 / 60,0 / 60,0 | 1 / 0 / 0 % | 32 / 17 / 19 | 3,1 | 2 | 79 / 81 / 67 | 242k / 206k / 200k |
+| 6 | groupe / marcheurs / concert | 59,6 / 59,6 / 60,0 | 2 / 1 / 0 % | 36 / 35 / 18 | 3,1–3,2 | 6 | 83 / 84 / 70 | 253k / 216k / 212k |
+| 12 | groupe / marcheurs / concert | 60,0 / 60,0 / 60,0 | 0 % | 18 / 17 / 21 | 3,1–3,3 | 12 | 83 / 84 / 79 | 262k / 231k / 252k |
+| 24 | groupe / marcheurs | 60,0 / 60,0 | 0 % | 19 / 19 | 3,2 | 24 | 83 / 84 | 278k / 251k |
+
+Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (essai arrêté par un appui). L'écran plafonne à 60 i/s : la marge restante n'est pas connue. Le premier rapport du même jour (0 corps, HTTP 403) ne vaut pas.
