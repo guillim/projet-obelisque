@@ -73,7 +73,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B70 | The head turns a little towards the person looked at: the eyes of the pack people do not move, so nothing shows who they look at (pose layer in `client/src/personnages/`) |
 | B72 | After T3: a real pivot clip; a fall-forward clip and prone get-up for people hit from behind; start/stop clips if a CC0 pack with them is found |
 | B77 | After T8, cars: metallic flake in the paint; tint of the far-side windows; draw the supermini at the collision length or give each model its own collision length in `shared/car.ts` (a sim change, needs the owner's agreement); send a brake flag so other players' brake lights do not rely on an estimate |
-| B85 | After T28: main's kick steps back first when the target is too close (`pied` clip with a back-off); ours does not. Worth trying on the shared kick (`shared/kick.ts`) |
+| B85 | (done in T119) After T28: main's kick steps back first when the target is too close (`pied` clip with a back-off); ours does not. Worth trying on the shared kick (`shared/kick.ts`) |
 | B87 | From T33d: every active people mesh re-uploads its whole bone texture each frame (one row per slot, used or not); uploading only the used rows would cut the cost of the extra meshes |
 | B93 | T34 warm-up: two blocking tasks (the spawn view, which links most programs, then the forced frame); spread the first with `compileAsync` if the loading indicator looks frozen on iPhone (its ring is a CSS animation, expected to keep turning) |
 | B98 | T36: the concert stage and speakers cast no baked shadow |
