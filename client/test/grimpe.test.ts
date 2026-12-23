@@ -106,7 +106,8 @@ describe('personne ne flotte après avoir quitté un dessus sans en tomber', () 
   });
   it('monté sur la scène par le nord puis laissé là (LASSE)', () => {
     const a = seul(STAGE.x, STAGE.y + STAGE.hh + 2);
-    va(a, cours(0, -1), 1.2); expect(hauteur(a.peds[0])).toBeGreaterThan(1);
+    // T56c : monter sur la scène dure 0,93 s (0,55 avant)
+    va(a, cours(0, -1), 1.6); expect(hauteur(a.peds[0])).toBeGreaterThan(1);
     va(a, null, 45);
     expect(hauteur(a.peds[0])).toBe(0);
   });
@@ -239,7 +240,8 @@ function longue(graine: number, escalade: boolean) {
   const loin = peds.filter(p => { const z = PED_ZONES[p.zone]; return p.st.x < z[0] - 1 || p.st.x > z[1] + 1 || p.st.y < z[2] - 1 || p.st.y > z[3] + 1; }).length;
   return { gestes, hors, long, coinces, loin, trace: trace.toString(16), enLAir: G ? peds.filter((p, i) => enHauteur(G, i, p) || p.z + p.fly.alt > 0).length : 0 };
 }
-const TRACES = ['3546a3e2', '3f89e5b0', 'cdd948db'];
+// réenregistrées avec T56c (durées de montée et courbes du saut en bas et du passage à deux mains)
+const TRACES = ['b01d2e6', '5067aa80', 'fd58cabe'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true), sans = longue(graine, false);

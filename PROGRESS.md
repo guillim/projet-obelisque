@@ -3306,3 +3306,4 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Page : 2866570 → 2875420 octets (+8850), même construction sans la ligne du registre.
 - Regardé : deux planches (clôture sur un corps du paquet, scène sur un corps intégré), caméra du jeu et de côté ; les autres planches faites mais pas jugées de près. Erreurs de page : 0.
 - Non fait : hauteurs contre les maillages (B246), échantillonnage image par image dans le navigateur avec le clip de marche (B250), temps d'image, suites navigateur ; rien sur iPhone.
+- Après fusion de T56b : `grimpe.test.ts`, trois empreintes de la longue simulation réenregistrées (durées et courbes changées, les invariants du même test passent) et l'attente de la montée sur la scène portée de 1,2 à 1,6 s. Page à la fin : 2876368 octets.
