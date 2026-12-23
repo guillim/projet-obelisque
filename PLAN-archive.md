@@ -12,7 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
-- **T85 et T86** (23 déc., lot devX, revue incluse) : tous les tests verts sur `main` sur ce Mac (`demarrage` et `hd` sur la puce, `maths.ts` aux mêmes bits partout, page de test à 180 s), et les quatre plus lents de moitié (`chaud`, `passage`, `nuit` sur la puce ; `multi` hors des fusions normales). B164 et B165 fermés.
+- **T85 et T86** (23 déc., lot devX, revue incluse) : tests de `main` remis en état sur ce Mac (`demarrage` et `hd` sur la puce, `maths.ts` aux mêmes bits partout, page de test à 180 s ; restent rouges ou non concluants : `t5`, `env`, `nuit`, voir PROGRESS), et les quatre plus lents de moitié (`chaud`, `passage`, `nuit` sur la puce ; `multi` hors des fusions normales). B164 et B165 fermés.
 
 - T80, T76, T81 partie A (23 déc.) : arbres et ciel photo, câlin fermé, sol, bordures et ombre d'une seule couleur. T81 B et C pas gardées (PROGRESS). Même lot : les paquets `tex/` se chargent sur l'artefact privé (cookie, HTTP 403).- T73, T74, T77, T78, T82 (personnes du paquet Rocketbox MIT, postures et marche, foules aux nouveaux corps, cadrage de la prise) : fusionnées dans `claude/great-faraday-lhth7x` (contrôle --impact : une étape en échec, `proches` C8, passée seule au relancement ; B177 ouvert).
 - T64a : cabines, porte secrète, aller-retour du passage, fusionnées dans la branche festival (contrôle --profond : échecs tous identiques à main ou dus à la charge).
