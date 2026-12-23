@@ -618,7 +618,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         },
         drawn() { return ms.reduce((a, m) => a + m.im.count, 0); },
         tris() { return ms.reduce((a, m) => a + m.im.count * (m.im.geometry.index?.count ?? 0) / 3, 0); },
-        etat() { return { tris: ms.map(m => (m.im.geometry.index?.count ?? 0) / 3), n: ms.map(m => m.im.count), texture: mats.some(m => m.map !== null) }; },
+        etat() { return { tris: ms.map(m => (m.im.geometry.index?.count ?? 0) / 3), n: ms.map(m => m.im.count), texture: mats.some(m => m.map !== null || (m.userData.cartes as { uTex: THREE.IUniform<number> }).uTex.value > 0) }; },
       };
     },
   };
