@@ -50,12 +50,12 @@ jobs:
             tail -n 100 "$f"
             echo "::endgroup::"
           done
+      # sur une PR aussi : un fichier de paquet ajouté ou renommé sans deploy/publication.mjs se voit avant la fusion
       - name: Contrôler les fichiers à publier
-        if: github.ref == 'refs/heads/main'
         run: node deploy/publication.mjs
       - name: Préparer la page
         if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: client/dist
 
@@ -89,4 +89,4 @@ jobs:
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
       - id: deploiement
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
