@@ -9,12 +9,11 @@ import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { annoncerGrimpe, escalader, grimpeurs, majEntour } from './escalade';
-import { aiTakeable, restoreAi, retireAi, stepTraffic } from '@shared/traffic';
+import { aiTakeable, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
 import { knockPed, stepPeds } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
 import { free, lunging, tickActor } from '@shared/actor';
 import { aloft, BAL_REACH_Z, driftFlight, flying, holding, nearBalloon, pedWantsBalloon, startFlight, stepBalloons } from '@shared/balloon';
-import { laneLength, LANES } from '@shared/world';
 import { stepClosures } from '@shared/world';
 import { nearCrowd } from '@shared/concert';
 import { ACT_TAKE } from '../people';
@@ -59,9 +58,8 @@ export function step(): void {
     // Voiture prise (partie) ou remplaçante revenue, d'après le serveur
     if (net.aiS[i] < 0) { if (ai[i].gone === 0) retireAi(ai, i, Infinity); continue; }
     if (ai[i].gone > 0) { restoreAi(ai, i, net.aiS[i], net.aiG?.[i] ?? ai[i].gen + 1); continue; }
-    // En ligne, la circulation suit celle du serveur (correction douce de l'abscisse sur la voie)
-    const L = laneLength(LANES[ai[i].lane]); let d = (net.aiS[i] - ai[i].s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
-    ai[i].s += Math.abs(d) > 30 ? d : d * 0.06;
+    // En ligne, la circulation suit celle du serveur
+    followAi(ai[i], net.aiS[i]);
   }
   stepClosures(ai, DT);   // barrières levantes de la rue Royale (T33a) : levées par les seules voitures automatiques en circulation
   stepEpaves();

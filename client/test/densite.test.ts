@@ -5,7 +5,7 @@ import { A_WALK, addAmbient, AMB_LANE, AMB_N, AMB_V, stepAmbient, type AmbCrowd 
 import { makeCrowd, nearCrowd, SPEC_N, SPEC_R, specX, specY, stepCrowd } from '@shared/concert';
 import { AI_CARS, CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
-import { inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, PARKED_SPOTS, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
+import { inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
 
 const ring8 = Array.from({ length: 8 }, (_, k) => [0.4 * Math.cos(k * Math.PI / 4), 0.4 * Math.sin(k * Math.PI / 4)]);
 const lane = (x: number, y: number) => Math.min(...LANES.map(l => laneDist(l, x, y)));
@@ -51,8 +51,7 @@ describe('voitures garées (T39)', () => {
   });
   it('réparties autour de la place : chaque secteur de 45° qui a des places en a au moins une, la moitié est aussi', () => {
     const n = new Array(8).fill(0); for (const c of PARKED) n[Math.floor((Math.atan2(c.y, c.x) + Math.PI) / (Math.PI / 4)) % 8]++;
-    expect(PARKED_SPOTS.length).toBe(8); expect(PARKED_SPOTS.filter(q => q > 0).length).toBeGreaterThanOrEqual(5);
-    PARKED_SPOTS.forEach((q, k) => { if (q > 0) expect(n[k], `secteur ${k}`).toBeGreaterThanOrEqual(1); else expect(n[k]).toBe(0); expect(n[k]).toBeLessThanOrEqual(3); });
+    expect(n.filter(q => q > 0).length).toBeGreaterThanOrEqual(5); for (const q of n) expect(q).toBeLessThanOrEqual(3);
     // la moitié est n'a de chaussée qu'au nord (aucune file n'y passe) : deux voitures au moins y sont garées
     expect(PARKED.filter(c => c.x > 20).length).toBeGreaterThanOrEqual(2);
   });

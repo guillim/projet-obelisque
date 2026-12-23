@@ -107,14 +107,14 @@ export const START_LINE = { x0: ISLAND.hw, x1: 55, y: 0 };
 // marche ; on roule à droite). Les files ne se croisent ni ne se rejoignent jamais (aucune priorité à gérer).
 // T121 : chaque file est faite de morceaux ouverts qui partent au loin par la rue Royale, le pont ou les Champs-Élysées
 // (LANE_END m au-delà de l'aire de jeu). Au bout d'un morceau, la voiture saute au début du suivant (`saut`) : l'abscisse
-// reste continue et fermée, donc espacements, serveur et remplaçantes ne changent pas. Au loin elle avance plus vite
-// (`k`), pour ne pas passer son temps hors de la place.
+// reste continue et fermée, donc espacements, serveur et remplaçantes ne changent pas. LANE_END : à cette distance une
+// voiture ne fait plus que quelques points à l'écran (voitures.md).
 //  - File 0 : rue Royale → côté nord → chaussée ouest → Champs-Élysées ; retour par les Champs-Élysées → chaussée ouest →
 //    côté sud → pont ; retour par le pont → le long du terre-plein → rue Royale.
 //  - File 1 : rue Royale → ouest du terre-plein → traversée à hauteur de l'avenue → remontée → rue Royale.
-// saut[i] : entre les points i et i+1, la voiture passe d'une rue à une autre (rien à parcourir) ; k[i] : allure au point i
-export interface Lane { x: Float64Array; y: Float64Array; h: Float64Array; vmax: Float64Array; k: Float64Array; saut: Uint8Array; L: number; n: number }
-export const LANE_END = 170;
+// saut[i] : entre les points i et i+1, la voiture passe d'une rue à une autre (rien à parcourir) 
+export interface Lane { x: Float64Array; y: Float64Array; h: Float64Array; vmax: Float64Array; saut: Uint8Array; L: number; n: number }
+export const LANE_END = 130;
 // off : décalage latéral en mètres, constant ou interpolé le long du tronçon entre des valeurs également espacées
 // (changement de file progressif).
 type Leg = { id: string; rev?: boolean; off: number | number[] } | { pts: [number, number][]; off?: number };
@@ -134,7 +134,7 @@ function routes(): [number, number][][][] {
   const up = joinLegs([...UP, royaleOut(4.8)]);
   return [
     [
-      [...west.slice(0, turn), [-101.2, 7], [-101.8, 2.4], [-103.4, -0.6], [-105.4, -1.6], [-108, -1.6], [-114, -1.6], [W_END, -1.6]],
+      [...west.slice(0, turn), [-101.2, 7], [-101.8, 2.4], [-103.4, -0.6], [-105.4, -1.6], [-108, -1.6], [-116, -1.6], [-134, 3], [W_END, 3]],
       [[W_END, -5], [-114, -5], [-108, -5], [-105.4, -5], [-103.4, -6], [-101.8, -9], [-101.3, -13], ...south.slice(0, end), [-15, -136.2], [-8, -138.5], [-5.2, -145], [-5, -156], [-5, -N_END]],
       [[5, -N_END], [5, -150], [5.2, -134], [3, -123], ...up.slice(up.findIndex(([, y]) => y > -112))],
     ],
@@ -193,13 +193,11 @@ function makeLane(pieces: [number, number][][]): Lane {
   const seg: { a: [number, number]; b: [number, number]; s: number; len: number; piece: number }[] = [];
   let L = 0;
   pieces.forEach((q, piece) => { const p = smooth(q); for (let i = 0; i < p.length - 1; i++) { const len = det.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); seg.push({ a: p[i], b: p[i + 1], s: L, len, piece }); L += len; } });
-  const n = Math.round(L), x = new Float64Array(n), y = new Float64Array(n), h = new Float64Array(n), vmax = new Float64Array(n), k = new Float64Array(n), saut = new Uint8Array(n), of = new Int32Array(n);
+  const n = Math.round(L), x = new Float64Array(n), y = new Float64Array(n), h = new Float64Array(n), vmax = new Float64Array(n), saut = new Uint8Array(n), of = new Int32Array(n);
   for (let i = 0, j = 0; i < n; i++) {
     const s = i * L / n; while (j < seg.length - 1 && seg[j + 1].s <= s) j++;
     const g = seg[j], t = g.len > 0 ? (s - g.s) / g.len : 0;
     x[i] = g.a[0] + (g.b[0] - g.a[0]) * t; y[i] = g.a[1] + (g.b[1] - g.a[1]) * t; of[i] = g.piece;
-    const out = Math.max(Math.abs(x[i]) - WORLD.halfW, Math.abs(y[i]) - WORLD.halfH);
-    k[i] = 1 + 2 * Math.max(0, Math.min(1, (out - 40) / 60));
   }
   for (let i = 0; i < n; i++) saut[i] = of[i] !== of[(i + 1) % n] || pieces.length === 1 && i === n - 1 ? 1 : 0;
   for (let i = 0; i < n; i++) { const a = saut[(i + n - 1) % n] ? i : (i + n - 1) % n, b = saut[i] ? i : (i + 1) % n; h[i] = det.atan2(y[b] - y[a], x[b] - x[a]); }
@@ -208,10 +206,18 @@ function makeLane(pieces: [number, number][][]): Lane {
   for (let i = 0; i < n; i++) { let d = saut[i] ? 0 : h[(i + 1) % n] - h[i]; d = det.atan2(det.sin(d), det.cos(d)); curv[i] = Math.abs(d) / ds; }
   for (let i = 0; i < n; i++) { let c = 0; for (let o = -3; o <= 3; o++) c = Math.max(c, curv[(i + o + n) % n]); vmax[i] = Math.min(30, Math.sqrt(A_LAT / Math.max(c, 1e-4))); }
   for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) vmax[i] = Math.min(vmax[i], Math.sqrt(vmax[(i + 1) % n] ** 2 + 2 * A_BRAKE * ds));
-  return { x, y, h, vmax, k, saut, L, n };
+  return { x, y, h, vmax, saut, L, n };
 }
 export const LANES: Lane[] = routes().map(makeLane);
 export function laneLength(l: Lane): number { return l.L; }
+// u dans [0, 1[ → abscisse d'un point de la file situé dans l'aire de jeu (décor semé au sol : rien au loin)
+const dedans = new Map<Lane, number[]>();
+export function laneS(l: Lane, u: number): number {
+  let t = dedans.get(l);
+  if (!t) { t = []; for (let i = 0; i < l.n; i++) if (inWorld(l.x[i], l.y[i])) t.push(i); dedans.set(l, t); }
+  const f = u * t.length, k = Math.min(t.length - 1, Math.floor(f));
+  return (t[k] + f - k) * l.L / l.n;
+}
 // Distance d'un point à l'axe d'une voie.
 export function laneDist(l: Lane, x: number, y: number): number {
   let best = 1e9;
@@ -467,70 +473,18 @@ GATE_LIFT.forEach((_, arm) => setGate(arm, 0)); STATICS.push(...GATE_BOX);
 // portée des files (aucune voiture automatique ne les frôle), loin des points d'apparition, des pièces et du mobilier. Fixes et
 // solides (trois cercles le long de la caisse) : on ne peut pas les prendre (seules les voitures de la circulation le peuvent, T21).
 export interface Parked { x: number; y: number; h: number; model: number; color: number }
-export const PARKED_R = 0.95, PARKED_OFF = 1.35, PARKED_MAX = 10;
+export const PARKED_R = 0.95, PARKED_OFF = 1.35;
 const SPAWN_PTS = Array.from({ length: 18 }, (_, id) => spawnPoint(id));
 const awayFrom = (x: number, y: number, d: number) => !CAR_SPAWNS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 4)
   && !SPAWN_PTS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5) && !COINS.some(c => det.hypot(c[0] - x, c[1] - y) < d + 1.5);
-/** Places de stationnement trouvées par secteur de 45° autour de l'obélisque (ouest d'abord, sens trigonométrique) : tests. */
-export const PARKED_SPOTS: number[] = [];
-export const PARKED: Parked[] = (() => {
-  const out: Parked[] = [], p = { x: 0, y: 0, h: 0 }, a = { x: 0, y: 0, h: 0 }, b = { x: 0, y: 0, h: 0 };
-  // à 12 m au moins du bord du monde : jamais dans une ouverture de rue (fermetures et lisses de T33a)
-  const okAt = (x: number, y: number) => inWorld(x, y, 12) && surfaceAt(x, y) === 'road' && offLanes(x, y, 2.6)
-    && clearOf(x, y, PARKED_R, PARKED_R, 1.0) && awayFrom(x, y, PARKED_R)   // 1 m libre autour : un piéton passe entre la caisse et tout objet fixe
-    // couloir de départ des voitures partagées : rien 25 m devant ni 8 m derrière leur place, sur 3 m de part et d'autre
-    && !CAR_SPAWNS.some(c => { const al = (x - c[0]) * det.cos(c[2]) + (y - c[1]) * det.sin(c[2]), ac = -(x - c[0]) * det.sin(c[2]) + (y - c[1]) * det.cos(c[2]); return Math.abs(ac) < 3 && al > -8 && al < 25; });
-  LANES.forEach((l, li) => {
-    for (let s = 2, k = 0; s < l.L - 2; s += 5.7, k++) {
-      if ((k * 7 + li * 3) % 5 === 0) continue;                                    // des places restent vides
-      lanePoint(l, s, p); lanePoint(l, (s + 3) % l.L, a); lanePoint(l, (s - 3 + l.L) % l.L, b);
-      if (Math.abs(det.atan2(det.sin(a.h - b.h), det.cos(a.h - b.h))) > 0.12) continue;   // en ligne droite seulement
-      for (const side of [1, -1]) {
-        const nx = side * det.sin(p.h), ny = -side * det.cos(p.h);
-        let d = -1;
-        for (let e = 2.9; e < 16; e += 0.25) { const sf = surfaceAt(p.x + nx * (e + 1.45), p.y + ny * (e + 1.45)); if (sf !== 'road') { if (sf !== 'plaza') d = e + 0.15; break; } }
-        if (d < 0) continue;
-        const x = Math.round((p.x + nx * d) * 100) / 100, y = Math.round((p.y + ny * d) * 100) / 100, cx = det.cos(p.h) * PARKED_OFF, cy = det.sin(p.h) * PARKED_OFF;
-        if (!okAt(x, y) || !okAt(x + cx, y + cy) || !okAt(x - cx, y - cy) || out.some(q => det.hypot(q.x - x, q.y - y) < 5.5)) continue;
-        out.push({ x, y, h: p.h, model: (k + li + (side > 0 ? 0 : 1)) % 2, color: (k * 3 + li * 5 + out.length) % 10 });
-      }
-    }
-  });
-  // Chaussées sans file (revue du 20 déc. : la moitié est n'a aucune file, donc aucune voiture garée) : on longe aussi les bordures
-  // droites des chaussées que la circulation n'emprunte pas (à plus de 9 m du rectangle englobant de chaque file : test peu
-  // coûteux, world.ts se charge au démarrage du jeu et du serveur), sur une maille de 2 m. La bordure doit
-  // continuer 8 m de part et d'autre et le bord du monde rester à 24 m dans l'axe de la voiture : jamais dans la bouche d'une rue
-  // (fermetures et lisses de T33a) ; 4 m de chaussée libre de l'autre côté : jamais en travers d'une voie étroite.
-  const kerb = (x: number, y: number) => { if (Math.abs(x) > WORLD.halfW - 0.5 || Math.abs(y) > WORLD.halfH - 0.5) return false; const sf = surfaceAt(x, y); return sf !== 'road' && sf !== 'plaza'; };
-  const boxes = LANES.map(l => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < l.n; i++) { x0 = Math.min(x0, l.x[i]); x1 = Math.max(x1, l.x[i]); y0 = Math.min(y0, l.y[i]); y1 = Math.max(y1, l.y[i]); } return [x0 - 9, x1 + 9, y0 - 9, y1 + 9]; });
-  for (let y = -WORLD.halfH + 3; y < WORLD.halfH - 2; y += 2) for (let x = -WORLD.halfW + 3; x < WORLD.halfW - 2; x += 2) {
-    if (boxes.some(q => x > q[0] && x < q[1] && y > q[2] && y < q[3]) || surfaceAt(x, y) !== 'road') continue;
-    for (let k = 0; k < 4; k++) {
-      const nx = [1, 0, -1, 0][k], ny = [0, 1, 0, -1][k], tx = -ny, ty = nx;
-      let e = 0.25; while (e <= 2 && !kerb(x + nx * e, y + ny * e)) e += 0.25;
-      if (e > 2) continue;
-      const cx = Math.round((x + nx * (e - 1.3)) * 100) / 100, cy = Math.round((y + ny * (e - 1.3)) * 100) / 100, ox = tx * PARKED_OFF, oy = ty * PARKED_OFF;
-      if (![-8, 8].every(t => kerb(cx + nx * 1.55 + tx * t, cy + ny * 1.55 + ty * t) && surfaceAt(cx + tx * t, cy + ty * t) === 'road') || !inWorld(cx + tx * 24, cy + ty * 24) || !inWorld(cx - tx * 24, cy - ty * 24)
-        || surfaceAt(cx - nx * 2.5, cy - ny * 2.5) !== 'road' || surfaceAt(cx - nx * 5, cy - ny * 5) !== 'road') continue;
-      const ok = (u: number, v: number) => inWorld(u, v, 2.5) && surfaceAt(u, v) === 'road' && clearOf(u, v, PARKED_R, PARKED_R, 1.0) && awayFrom(u, v, PARKED_R);
-      if (!ok(cx, cy) || !ok(cx + ox, cy + oy) || !ok(cx - ox, cy - oy) || out.some(q => det.hypot(q.x - cx, q.y - cy) < 5.5)) continue;
-      out.push({ x: cx, y: cy, h: det.atan2(ty, tx), model: ((x + y) / 2 + k) & 1, color: Math.abs(Math.round(x * 3 + y * 5 + k)) % 10 });
-    }
-  }
-  // Au plus PARKED_MAX, réparties tout autour de la place (revue du 20 déc. : prises régulièrement dans l'ordre des files, elles
-  // tombaient toutes sur la moitié ouest) : les places trouvées sont rangées par secteur de 45° autour de l'obélisque, et on en
-  // prend une par secteur à tour de rôle, en commençant par le milieu de chaque secteur.
-  const sect: Parked[][] = Array.from({ length: 8 }, () => []);
-  for (const q of out) sect[Math.floor((det.atan2(q.y, q.x) + Math.PI) / (Math.PI / 4)) % 8].push(q);
-  PARKED_SPOTS.push(...sect.map(q => q.length));
-  const pick: Parked[] = [];
-  for (let round = 0; pick.length < PARKED_MAX && round < out.length; round++) for (const q of sect) {
-    if (round >= q.length || pick.length >= PARKED_MAX) continue;
-    const mid = q.length >> 1, k = round % 2 ? mid - ((round + 1) >> 1) : mid + (round >> 1);   // milieu, puis de part et d'autre
-    pick.push(q[((k % q.length) + q.length) % q.length]);
-  }
-  return pick;
-})();
+// T121 : places figées. Elles étaient cherchées le long des files ; les nouvelles files les déplaçaient (deux dans la bouche du
+// pont) et changeaient ce qu'on grimpe. Valeurs relevées sur la base d'avant ; densite.test.ts et trafic.test.ts les vérifient.
+export const PARKED: Parked[] = ([
+  [-91.5, -56.1, -1.5726875774950788, 1, 7], [-51.68, -129.65, -0.005612288238141622, 0, 7], [54.5, 162.95, 3.141592653589793, 1, 0],
+  [-74.03, 124.49, -2.3002326948497167, 1, 9], [-91.67, 46.78, -1.5428578214417004, 1, 5], [-91.49, -50.4, -1.5726875774950788, 0, 3],
+  [-51.75, -142.75, -0.005612288238141622, 1, 6], [48.5, 162.95, 3.141592653589793, 0, 2], [-86.4, 135.56, -2.3002326948497167, 0, 8],
+  [-91.58, 52.49, -1.5428578214416981, 0, 1],
+] as const).map(([x, y, h, model, color]) => ({ x, y, h, model, color }));
 for (const c of PARKED) for (const o of [-PARKED_OFF, 0, PARKED_OFF]) STATICS.push({ kind: 'circle', x: c.x + det.cos(c.h) * o, y: c.y + det.sin(c.h) * o, r: PARKED_R, tag: 'garee' });
 // Trottinettes en libre-service rangées près des arceaux vélos : solides et scellées (jamais renversées). Chacune n'est gardée que
 // si elle tient hors chaussée, loin des files et du reste (boxOk). Pas de kiosque : aucun n'existe sur la place réelle (T16 D-3).

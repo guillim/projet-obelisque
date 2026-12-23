@@ -30,6 +30,14 @@ export function makeTraffic(n: number): AiCar[] {
   return out;
 }
 
+// Abscisse ramenée dans [0, L[ : une correction du serveur peut la laisser juste sous 0 ou au-delà de L
+export const wrapS = (s: number, L: number) => { const w = ((s % L) + L) % L; return w < L ? w : 0; };
+// En ligne : correction douce vers l'abscisse s du serveur, franche si l'écart est grand
+export function followAi(c: AiCar, s: number): void {
+  const L = laneLength(LANES[c.lane]); let d = (s - c.s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L;
+  c.s = wrapS(c.s + (Math.abs(d) > 30 ? d : d * 0.06), L);
+}
+
 const tmp = { x: 0, y: 0, h: 0, v: 0 }, look = { x: 0, y: 0, h: 0, v: 0 };
 // Abscisse le long de la voie, devant la voiture (de c.s à c.s + LOOK), où la personne (x, y) est à moins de PERSON_CLEAR m
 // de l'axe ; Infinity si elle n'y est pas. Projection sur les segments déjà échantillonnés (un par mètre) : pas de lanePoint.
@@ -70,7 +78,7 @@ export function retireAi(cars: AiCar[], i: number, delay: number): void {
 }
 // Remet la voiture i en circulation à l'abscisse s (par défaut le fond de la rue Royale) ; gen : nouvelle teinte.
 export function restoreAi(cars: AiCar[], i: number, s = SPAWN_S[cars[i].lane], gen = cars[i].gen + 1): void {
-  const c = cars[i]; c.gone = 0; c.gen = gen; c.s = s; c.hold = 0; c.blocked = 0;
+  const c = cars[i]; c.gone = 0; c.gen = gen; c.s = wrapS(s, LANES[c.lane].L); c.hold = 0; c.blocked = 0;
   lanePoint(LANES[c.lane], s, tmp); c.v = Math.min(6, tmp.v); c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;
 }
 
@@ -89,6 +97,7 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
       if (!clear) { c.gone = 0.5; continue; }
       restoreAi(cars, i);
     }
+    c.s = wrapS(c.s, L);
     // Distance libre devant : voiture automatique qui précède sur la même voie…
     let gap = 1e9;
     for (let j = 0; j < cars.length; j++) {
@@ -115,14 +124,12 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
     }
     if (byPerson) c.hold = HOLD_S; else if (c.hold > 0) { c.hold -= dt; pgap = 0; }
     lanePoint(lane, c.s, tmp);
-    // allure au loin (T121) : la voiture avance k fois plus vite ; la distance de suite en tient compte
-    const k = lane.k[Math.floor(c.s * lane.n / lane.L) % lane.n];
-    let target = gap < 8 ? 0 : Math.min(c.cruise, tmp.v, (gap - 8) * 0.9 / k);
+    let target = gap < 8 ? 0 : Math.min(c.cruise, tmp.v, (gap - 8) * 0.9);
     if (pgap < Infinity) target = Math.min(target, pgap <= PERSON_STOP ? 0 : Math.sqrt(2 * PERSON_DECEL * (pgap - PERSON_STOP)));
     c.v += Math.max(-14 * dt, Math.min(4 * dt, target - c.v));
     if (c.v < 0) c.v = 0;
     c.blocked = (byObstacle || byPerson) && c.v < 0.5 ? c.blocked + dt : 0;   // secondes passées à l'arrêt derrière quelqu'un
-    c.s = (c.s + c.v * k * dt) % L;
+    c.s = (c.s + c.v * dt) % L;
     lanePoint(lane, c.s, tmp);
     c.st.vx = det.cos(tmp.h) * c.v; c.st.vy = det.sin(tmp.h) * c.v; c.st.vf = c.v;
     c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;

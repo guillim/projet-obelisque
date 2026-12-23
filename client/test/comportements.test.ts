@@ -4,7 +4,7 @@
 // code dans shared/comportements/ : un déplacement pur les laisse identiques au bit près (mêmes tirages, dans le même ordre).
 // B150 (T85) : les calculs passent par shared/maths.ts, y compris ceux du scénario ; les empreintes de Linux x86-64 valent partout.
 // Réenregistrées exprès pour T76 (23 déc.) : le câlin dure 1,5 s au lieu de 0,9 (HUG_GESTURE_S), le promeneur qui câline attend d'autant.
-// Puis pour T121 (trafic de passage : d'autres files, d'autres fermetures), sur 100 s au lieu de 70 pour qu'une traversée aboutisse.
+// Puis pour T121 (trafic de passage : d'autres files), sur 100 s au lieu de 70 pour qu'une traversée aboutisse.
 // Puis pour le looping (même jour) : la zone de promenade du trottoir est s'arrête avant lui, 24 bornes partent de son accès et il pose ses
 // obstacles fixes, d'où d'autres trajets. T90 : les trois annulés, les empreintes d'avant reviennent à l'identique (graine 0 a besoin des trois).
 import { describe, expect, it, vi } from 'vitest';
@@ -113,9 +113,9 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // Empreintes relevées sur la base 737d2b2 (avant T59c, modules rechargés pour chaque graine), une toutes les 10 s de simulation
 // (graines 1 et 2 relevées de nouveau le 23 déc. : les bornes de l'accès au looping retirées, les promeneurs qui les contournaient passent tout droit)
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['42935580', 'fa937f27', 'e2bb9dc3', '0a7912cc', '05bb9305', '780e8500', '10c6ebca', 'e78fff0e', 'ff800211', '8dde8d3e'],
-  1: ['5d260243', 'f90d1260', 'ce78b2e5', '59c86ed9', 'de45b8c4', '24d6f7fe', '0b88169e', '206e6fd3', '592fdc6c', 'ff88445b'],
-  2: ['31281d95', 'd6a35eb8', 'c00b1751', '3d06c600', '2d5ca6c8', '477547cc', '0ed0c72e', '8ad98853', '8809570a', '6380bc98'],
+  0: ['e4cdd64e', '6b10a147', '9c15cc8c', 'cc74beda', '6f2de9f9', '27ac05be', 'b6a19477', 'abd9daef', '7fc17c84', 'bf65d95d'],
+  1: ['9cd13585', 'ffb33f8e', 'cb0627e6', 'f0a5666b', '0f84140e', '22801d9d', 'ee3b6591', 'c4f4905c', '181030e6', '8648a757'],
+  2: ['52c7d07b', '4c460ce6', '1d2d11ca', 'a1196802', '8c279a73', '2f5f0fe2', 'e2d3ba5c', '9a771c6b', '7d6d2cdf', '34517ca6'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

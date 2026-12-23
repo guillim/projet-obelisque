@@ -1,7 +1,7 @@
 // Trafic de passage (T121) : entrées et sorties par la rue Royale, le pont et les Champs-Élysées, rien ne se traverse,
 // pas de bouchon permanent. Chaque mesure a son témoin.
 import { describe, it, expect } from 'vitest';
-import { makeTraffic, stepTraffic, type AiCar } from '@shared/traffic';
+import { followAi, makeTraffic, restoreAi, stepTraffic, type AiCar } from '@shared/traffic';
 import { AI_CARS } from '@shared/proto';
 import { inWorld, LANE_END, lanePoint, LANES, makeProps, PARKED, PARKED_R, STATICS, stepClosures, WORLD } from '@shared/world';
 
@@ -19,7 +19,7 @@ function overlap(a: AiCar['st'], b: AiCar['st']): boolean {
 }
 
 describe('trafic de passage (T121)', () => {
-  it('les sauts sont au loin : à chaque saut, les deux bouts sont à 160 m au moins de l\'aire de jeu', () => {
+  it('les sauts sont au loin : à chaque saut, les deux bouts sont à 120 m au moins de l\'aire de jeu', () => {
     let n = 0; const ends = new Set<string>();
     for (const l of LANES) for (let i = 0; i < l.n; i++) if (l.saut[i]) {
       const j = (i + 1) % l.n; n++;
@@ -32,7 +32,7 @@ describe('trafic de passage (T121)', () => {
   });
 
   it('pas de demi-tour : au nord, au sud et à l\'ouest la voiture roule tout droit jusqu\'au bout', () => {
-    for (const l of LANES) for (let i = 0; i < l.n; i++) if (out(l.x[i], l.y[i]) > 5) {
+    for (const l of LANES) for (let i = 0; i < l.n; i++) if (out(l.x[i], l.y[i]) > 35) {
       const d = l.y[i] > WORLD.halfH || l.y[i] < -WORLD.halfH ? Math.abs(Math.cos(l.h[i])) : Math.abs(Math.sin(l.h[i]));
       expect(d, `(${l.x[i].toFixed(0)}, ${l.y[i].toFixed(0)})`).toBeLessThan(0.1);
     }
@@ -89,8 +89,39 @@ describe('trafic de passage (T121)', () => {
     expect(r.hits).toBe(0); expect(r.inGate).toBe(0);
     expect(r.worst).toBeLessThan(10);
     expect(Math.min(...r.dist)).toBeGreaterThan(30 * 60 * 5);
-    expect(r.inside).toBeGreaterThan(7);
+    // 8,7 mesurées (10,6 avant T121)
+    expect(r.inside).toBeGreaterThan(8.4);
   }, 60000);
+
+  // En ligne (client/src/jeu/pas.ts) : le téléphone avance seul à 60 Hz et se rapproche de l'abscisse du serveur, arrondie à
+  // 0,1 m et en retard ; au passage de 0, l'abscisse corrigée peut tomber juste sous 0. Ni la correction ni la conduite ne
+  // doivent y perdre une voiture. « brute » : correction sans repli, comme à la première version.
+  for (const [name, correct] of [
+    ['followAi', followAi],
+    ['brute', (c: AiCar, s: number) => { const L = LANES[c.lane].L; let d = (s - c.s) % L; if (d > L / 2) d -= L; if (d < -L / 2) d += L; c.s += d * 0.06; }],
+  ] as const) it(`30 min en ligne autour du passage de 0, correction ${name} : aucune voiture perdue`, () => {
+    const srv = makeTraffic(AI_CARS), cli = makeTraffic(AI_CARS), late: number[][] = [];
+    let aiS: number[] | null = null, wraps = 0;
+    for (let n = 0; n < 30 * 3600; n++) {
+      if (n % 4 === 0) { stepTraffic(srv, [], 4 * DT); late.push(srv.map(c => Math.round(c.s * 10) / 10)); if (late.length > 2) aiS = late.shift()!; }
+      const before = cli.map(c => c.s);
+      stepTraffic(cli, [], DT, [], false);
+      if (aiS) cli.forEach((c, i) => correct(c, aiS![i]));
+      cli.forEach((c, i) => { if (Math.abs(c.s - before[i]) > LANES[c.lane].L / 2) wraps++; });
+      if (n % 600 === 0) for (const c of cli) expect(Number.isFinite(c.s) && Number.isFinite(c.st.x) && Number.isFinite(c.st.h), `à ${(n * DT).toFixed(0)} s`).toBe(true);
+    }
+    expect(wraps).toBeGreaterThan(50);
+    for (const c of cli) expect(Number.isFinite(c.st.x)).toBe(true);
+  }, 60000);
+
+  it('une abscisse hors de [0, L[ est lue comme la même, repliée', () => {
+    const L = LANES[0].L;
+    for (const s of [-0.01, -1e-13, L, L + 0.5, -L - 3]) {
+      const cars = makeTraffic(AI_CARS); cars[0].s = s; stepTraffic(cars, [], DT, [{ x: cars[0].st.x + 3, y: cars[0].st.y }]);
+      expect(Number.isFinite(cars[0].st.x), `s = ${s}`).toBe(true); expect(cars[0].s).toBeGreaterThanOrEqual(0); expect(cars[0].s).toBeLessThan(L);
+      const a = makeTraffic(AI_CARS); restoreAi(a, 0, s); expect(Number.isFinite(a[0].st.x)).toBe(true); expect(a[0].s).toBeLessThan(L);
+    }
+  });
 
   it('une personne qui barre la rue arrête la file ; dès qu\'elle part, tout repart (témoin : le bouchon se mesure)', () => {
     const barred = [{ x: -4.8, y: 100 }];

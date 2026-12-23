@@ -6,7 +6,7 @@
 // Tout est généré ici : aucune marque.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { groundAt, lanePoint, LANES, PARKED, SCOOTERS, surfaceAt, WORLD } from '@shared/world';
+import { groundAt, lanePoint, laneS, LANES, PARKED, SCOOTERS, surfaceAt, WORLD } from '@shared/world';
 import { FLIGHT, type Flock, makeFlocks, type Mover, stepFlocks } from '@shared/pigeons';
 export { fleeBonus } from '@shared/pigeons';
 import { surPassage } from './marks';
@@ -23,7 +23,7 @@ export function paintBreakup(g: G, W: number, H: number): void {
   // (revue du 20 déc.) : agrandi par le filtrage, il n'a plus que des paliers.
   const fin = px * 1.6;
   // un point de chaussée près d'une file : à l'abscisse s d'une file, décalé de d sur le côté
-  const onLane = (d: number) => { const l = LANES[Math.floor(r() * LANES.length)]; lanePoint(l, r() * l.L, p); p.x += Math.sin(p.h) * d; p.y -= Math.cos(p.h) * d; return l; };
+  const onLane = (d: number) => { const l = LANES[Math.floor(r() * LANES.length)]; lanePoint(l, laneS(l, r()), p); p.x += Math.sin(p.h) * d; p.y -= Math.cos(p.h) * d; return l; };
   const anyAt = (want: (sf: string) => boolean): boolean => { for (let k = 0; k < 40; k++) { p.x = (r() * 2 - 1) * (WORLD.halfW - 2); p.y = (r() * 2 - 1) * (WORLD.halfH - 2); p.h = Math.floor(r() * 2) * Math.PI / 2 + (r() - 0.5) * 0.1; if (want(surfaceAt(p.x, p.y))) return true; } return false; };
   const box = (x: number, y: number, h: number, l: number, w: number, fill: string, edge?: string) => {
     g.save(); g.translate(X(x), Y(y)); g.rotate(-h); g.fillStyle = fill; g.fillRect(-l / 2 * s, -w / 2 * s, l * s, w * s);
@@ -59,7 +59,7 @@ export function paintBreakup(g: G, W: number, H: number): void {
   //    coupe le trait). Plus d'arcs de dérapage : contrôlés en cinq points, ils débordaient sur les dallages piétons (revue du 20 déc.).
   // T81 : 26 au lieu de 90, deux fois plus pâles (des traînées noires partout)
   for (let i = 0; i < 26; i++) {
-    const l = onLane(0), s0 = r() * l.L, len = 5 + r() * 13, a = 0.06 + r() * 0.1, drift = (r() - 0.5) * 0.9, w0 = (r() - 0.5) * 1.2;
+    const l = onLane(0), s0 = laneS(l, r()), len = 5 + r() * 13, a = 0.06 + r() * 0.1, drift = (r() - 0.5) * 0.9, w0 = (r() - 0.5) * 1.2;
     for (const side of [-0.76, 0.76]) { g.beginPath();
       for (let k = 0, pen = false; k <= 8; k++) { const u = k / 8; lanePoint(l, (s0 + u * len) % l.L, q); const d = side + w0 + drift * u * u; const x = q.x + Math.sin(q.h) * d, y = q.y - Math.cos(q.h) * d;
         if (surfaceAt(x, y) !== 'road') { pen = false; continue; } if (pen) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); pen = true; }
