@@ -10,7 +10,7 @@ import { humeur } from '@shared/foule-humeur';
 import { groundAt } from '@shared/world';
 import { AMB_V } from '@shared/ambiance';
 import { META } from './humans-data';
-import { FOULE, TENUE, maintienDe, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
+import { FOULE, TENUE, maintienDe, poseSpectateur, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { mparts, MAT, type MP } from './ornements';
 import { TOILE, toileDeFond } from './concert-fond';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
@@ -241,8 +241,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
         const i = near[k];
         if (i < 0) { people.hide(slotNear + k); continue; }
         if (i >= n0) people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: marche(i), loin: true, maintien: maintienDe(crowd.loop[i] === 3 ? tn.t[i * TENUE + 12] : crowd.loop[i]) }, poseT);
-        // spectateur : poussé, ses pas se mêlent à sa danse ; devant une bagarre (B43), attente (le raccord fond le passage)
-        else people.pose(slotNear + k, { x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], phase: 0, speed: marche(i), loop: crowd.loop[i] === 3 ? undefined : humeur(crowd).l0[i], loopT: loopPhase(crowd, i, t), maintien: maintienDe(tn.t[i * TENUE + 12]), loin: pret(i) && !plein[k] }, poseT);
+        else people.pose(slotNear + k, poseSpectateur({ x: specX(crowd, i), y: specY(crowd, i), h: crowd.h[i], speed: marche(i), boucle: crowd.loop[i], danse: humeur(crowd).l0[i], loopT: loopPhase(crowd, i, t), maintien: tn.t[i * TENUE + 12], loin: pret(i) && !plein[k] }), poseT);
       }
       mesh.begin();
       // Distance à la caméra de chacun, puis ordre du plus proche au plus loin (tri par insertion : d'une image à l'autre, l'ordre

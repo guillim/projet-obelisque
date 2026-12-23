@@ -8,9 +8,9 @@ import { TAKE_RISE } from '../takedown';
 import { PED_ZONES, surfaceAt } from '../world';
 
 const surChaussee = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x, y) === 'road';
-/** Pas de causette sur la chaussée (B125) : un membre de groupe qui s'y trouve (projeté, poussé, revenu d'une poursuite) n'y reste
+/** Pas de causette sur la chaussée (B125) : un meneur de groupe qui s'y trouve (projeté, poussé, revenu d'une poursuite) n'y reste
  *  pas plus que le temps d'un relevé (TAKE_RISE), puis il repart vers sa destination, dans sa zone. */
-export function quitteChaussee(p: Ped): void { if (p.grp >= 0 && p.wait > TAKE_RISE && surChaussee(p.st.x, p.st.y)) p.wait = TAKE_RISE; }
+export function quitteChaussee(p: Ped): void { if (p.grp >= 0 && p.lead < 0 && p.wait > TAKE_RISE && surChaussee(p.st.x, p.st.y)) p.wait = TAKE_RISE; }
 
 /** Consigne d'un suiveur : direction (dx, dy), allure (m/s) ; fh : cap à prendre sur place (NaN : aucun). */
 const SUIT = { dx: 0, dy: 0, speed: 0, fh: NaN };

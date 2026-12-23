@@ -72,6 +72,9 @@ export function creerMaintiens(n: number, mix: Melange, Q: THREE.Quaternion[]) {
         } else if (w0 < 0.002 && ga[i] < 0.004) { de[i] = vers[i] = appui(cle, tm); u[i] = 1; }   // en marche, maintien lâché : le prochain arrêt repart de l'appui simple
       }
       part = boucle ? 0 : w0;
+      // une boucle (danse) reprend les bras sur-le-champ, raccord.ts fond le passage : relâcher peu à peu un maintien sur un clip
+      // qui bouge passait de l'autre côté de l'épaule d'une image à l'autre (main à 0,5 m, T114)
+      if (boucle) ga[i] = 0;
       if (part < 0.002) return;
       poids(i); const it = phase(i, c.t), a = M[de[i]], b = M[vers[i]];
       if (wa > 0) mix.add(a, it / a.dur * a.n, w0 * wa);

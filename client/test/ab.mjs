@@ -72,8 +72,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T76 : trois couples de promeneurs en pleine étreinte, de profil, à 3,5 m devant le joueur (caméra du jeu), 0,75 s après le début du geste
   'p-calin': [24.5, -45, 2.3, 'calin', 3],
   // T83 : là où la caméra de jeu voit le plus de gens des foules sous 10,5 m après la mise en place : 4 marcheurs et 4 personnes arrêtées,
-  // 9 arrêtées et 1 marcheur, puis le dos de la foule du concert à 9 m (une trentaine de spectateurs sous 10,5 m)
-  't83-marcheurs': [24, -60, 3.927], 't83-groupe': [46, 26, 5.4978], 't83-concert': [71, -62.5, -1.5708], 't89-public': [71, -67, -1.5708],
+  // un groupe de 9 personnes arrêtées (déplacé par T114, qui a redistribué la foule d'ambiance), puis le dos de la foule du concert à 9 m (une trentaine de spectateurs sous 10,5 m)
+  't83-marcheurs': [24, -60, 3.927], 't83-groupe': [-10, 50, 5.4978], 't83-concert': [71, -62.5, -1.5708], 't89-public': [71, -67, -1.5708],
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { A_IDLE, A_WALK, addAmbient, AMB_V, stepAmbient, type AmbCrowd } from '@shared/ambiance';
 import { makeCrowd, SPEC_R, specX, specY, stepCrowd, type Crowd, type Pusher } from '@shared/concert';
-import { humeur, REGARD, stepHumeur, VU_BAGARRE } from '@shared/foule-humeur';
+import { humeur, stepHumeur, VU_BAGARRE, VU_MAX } from '@shared/foule-humeur';
 import { cerclesFestival } from '@shared/festival';
 import { makePeds, stepPeds, zoneAt } from '@shared/peds';
 import { TAKE_RISE } from '@shared/takedown';
@@ -39,25 +39,75 @@ describe('spectateur poussé : des pas, tourné vers qui pousse (B42)', () => {
   });
 });
 
-describe('bagarre près de la foule : on regarde au lieu de danser (B43)', () => {
+describe('bagarre près de la foule : les plus proches regardent au lieu de danser (B43)', () => {
   const c = addAmbient(makeCrowd(), makeProps()), l0 = c.loop.slice(), h0 = c.h.slice();
-  const run = (bag: { x: number; y: number }[], s: number) => { for (let n = 0; n < s / DT; n++) { stepAmbient(c, DT); step(c, [], bag); } };
+  const run = (bag: { x: number; y: number }[], s: number) => { for (let n = 0; n < Math.round(s / DT); n++) { stepAmbient(c, DT); step(c, [], bag); } };
   const b = { x: c.box[1] + 1, y: (c.box[2] + c.box[3]) / 2 };
   const debout = Array.from({ length: c.n }, (_, i) => i).filter(i => !c.amb.kind[i]);
-  const pres = debout.filter(i => Math.hypot(specX(c, i) - b.x, specY(c, i) - b.y) < VU_BAGARRE - 0.1);
-  const loin = debout.filter(i => Math.hypot(specX(c, i) - b.x, specY(c, i) - b.y) > VU_BAGARRE + 0.1);
-  it('les proches arrêtent et se tournent vers elle en moins de 1,5 s, les autres continuent', () => {
+  const dist = (i: number, q: { x: number; y: number }) => Math.hypot(specX(c, i) - q.x, specY(c, i) - q.y);
+  const tri = debout.filter(i => dist(i, b) < VU_BAGARRE).sort((i, j) => dist(i, b) - dist(j, b));
+  const pres = tri.slice(0, VU_MAX), autres = debout.filter(i => !pres.includes(i));
+  it('les plus proches arrêtent et se tournent vers elle en moins de 1,5 s, les autres continuent', () => {
     humeur(c); run([b], 1.5);
     expect(pres.length).toBeGreaterThan(5);
     for (const i of pres) { expect(c.loop[i], `n° ${i}`).toBe(A_IDLE); expect(ecart(c.h[i], Math.atan2(b.y - specY(c, i), b.x - specX(c, i))), `n° ${i}`).toBeLessThan(0.15); }
-    for (const i of loin) { expect(c.loop[i]).toBe(l0[i]); expect(c.h[i]).toBe(h0[i]); }
+    for (const i of autres) { expect(c.loop[i], `n° ${i}`).toBe(l0[i]); expect(c.h[i]).toBe(h0[i]); }
   });
-  it('pas tous à la même image, et tout reprend après la bagarre', () => {
-    run([], REGARD + 1.1 + 1);
-    for (const i of pres) { expect(c.loop[i], `n° ${i}`).toBe(l0[i]); expect(ecart(c.h[i], h0[i])).toBeLessThan(0.01); }
-    const debut: number[] = [];
-    for (let n = 0; n < 60; n++) { run([b], DT); debut.push(pres.filter(i => c.loop[i] === A_IDLE && l0[i] !== A_IDLE).length); }
-    expect(new Set(debut).size).toBeGreaterThan(4);
+  it('après la bagarre on regarde encore près de 2 s, puis tout reprend en 3,1 s', () => {
+    run([], 1.8);
+    for (const i of pres) expect(c.loop[i], `n° ${i}`).toBe(A_IDLE);
+    run([], 1.3);
+    for (const i of pres) expect(c.loop[i], `n° ${i}`).toBe(l0[i]);
+    run([], 1);
+    for (const i of pres) expect(ecart(c.h[i], h0[i])).toBeLessThan(0.01);
+  });
+  it('pas tous à la même image', () => {
+    const vus: number[] = [];
+    for (let n = 0; n < 60; n++) { run([b], DT); vus.push(pres.filter(i => c.loop[i] === A_IDLE && l0[i] !== A_IDLE).length); }
+    expect(new Set(vus).size).toBeGreaterThan(4);
+  });
+  it('au milieu du public : un coup (un corps) ou un plaquage (deux) arrête au plus VU_MAX personnes, pas tout le monde', () => {
+    const d = makeCrowd(), m = { x: (d.box[0] + d.box[1]) / 2, y: (d.box[2] + d.box[3]) / 2 };
+    const proches = Array.from({ length: d.n }, (_, i) => i).filter(i => Math.hypot(d.hx[i] - m.x, d.hy[i] - m.y) < VU_BAGARRE).length;
+    expect(proches).toBeGreaterThan(2 * VU_MAX);
+    humeur(d);
+    for (const bag of [[m], [m, { x: m.x + 0.8, y: m.y }]]) {
+      for (let n = 0; n < 600; n++) step(d, [], []);
+      let pire = 0; for (let n = 0; n < 240; n++) { step(d, [], bag); let k = 0; for (let i = 0; i < d.n; i++) if (d.loop[i] === A_IDLE) k++; pire = Math.max(pire, k); }
+      expect(pire).toBe(VU_MAX);
+    }
+  });
+  it('les marcheurs d\'ambiance passent leur chemin', () => {
+    const d = addAmbient(makeCrowd(), makeProps()), e = addAmbient(makeCrowd(), makeProps());
+    const w = Array.from({ length: d.n }, (_, i) => i).filter(i => d.amb.kind[i])[0];
+    humeur(d);
+    for (let n = 0; n < 90; n++) { stepAmbient(d, DT); stepAmbient(e, DT); step(d, [], [{ x: specX(d, w) + 1, y: specY(d, w) }]); stepCrowd(e, [], DT); }
+    expect(d.loop[w]).toBe(e.loop[w]); expect(d.h[w]).toBe(e.h[w]); expect(d.ph[w]).toBe(e.ph[w]);
+  });
+  it('sorti de la foule en regardant, il reprend cap et danse ; revenu, il ne regarde plus', () => {
+    const d = makeCrowd(), i = 0, l = d.loop[i], h = d.h[i], q = { x: d.hx[i] + 1.5, y: d.hy[i] - 1 };
+    humeur(d); for (let n = 0; n < 90; n++) step(d, [], [q]);
+    expect(d.loop[i]).toBe(A_IDLE); expect(ecart(d.h[i], h)).toBeGreaterThan(0.3);
+    d.out[i] = 1; step(d, [], []); expect(d.loop[i]).toBe(l); expect(d.h[i]).toBe(h);
+    d.out[i] = 0; step(d, [], []); expect(d.loop[i]).toBe(l); expect(d.h[i]).toBe(h);
+  });
+});
+
+describe('les pas d\'une personne poussée (B42)', () => {
+  // la personne i est déplacée à v m/s pendant s secondes ; boucle jouée à la fin
+  const pousse = (c: Crowd, i: number, v: number, s: number) => { for (let n = 0; n < Math.round(s / DT); n++) { c.ox[i] += v * DT; stepHumeur(c, [], [], DT); } return c.loop[i]; };
+  it('hystérésis : 0,1 m/s ne fait pas partir, mais n\'arrête pas qui marche déjà', () => {
+    const c = makeCrowd(); humeur(c);
+    expect(pousse(c, 0, 0.1, 1)).toBe(humeur(c).l0[0]);
+    expect(pousse(c, 0, 0.6, 0.5)).toBe(A_WALK);
+    expect(pousse(c, 0, 0.1, 1)).toBe(A_WALK);
+    expect(pousse(c, 0, 0, 1)).toBe(humeur(c).l0[0]);
+  });
+  it('personne d\'ambiance debout : la phase dessinée est celle de ses pas', () => {
+    const c = addAmbient(makeCrowd(), makeProps()), i = Array.from({ length: c.n - c.n0 }, (_, k) => c.n0 + k).find(k => !c.amb.kind[k])!;
+    humeur(c); let pas = 0;
+    for (let n = 0; n < 60; n++) { stepAmbient(c, DT); c.ox[i] += 0.8 * DT; stepHumeur(c, [], [], DT); if (c.loop[i] === A_WALK) { expect(c.ph[i]).toBe(humeur(c).ph[i]); pas++; } }
+    expect(pas).toBeGreaterThan(30);
   });
 });
 

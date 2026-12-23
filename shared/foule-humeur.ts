@@ -7,6 +7,7 @@ import { SPEC_R, specX, specY, type Crowd, type Pusher } from './concert';
 import { A_IDLE, A_WALK, type AmbCrowd } from './ambiance';
 
 export const VU_BAGARRE = 3;          // m : portée à laquelle on remarque une bagarre
+export const VU_MAX = 15;             // au plus autant de curieux par bagarre, les plus proches : les autres continuent
 export const REGARD = 2;              // s : on regarde encore ce temps après la fin (un peu plus pour certains)
 const PAS_DEPART = 0.15, PAS_FIN = 0.05, PAS_TENU = 0.25;   // m/s pour commencer et pour continuer à marcher ; s tenues ensuite
 const TOURNE = 5;                     // rad/s
@@ -34,10 +35,30 @@ export function humeur(c: Crowd): Humeur {
 }
 const frac = (u: number) => u - Math.floor(u);
 
+// Bagarres voisines réunies en une (les deux corps d'un plaquage, par exemple) ; pour chacune, les VU_MAX personnes debout les plus
+// proches à moins de VU_BAGARRE m regardent. Qui regarde déjà garde un demi-mètre d'avance : on ne se relaie pas d'un pas à l'autre.
+const AVANCE = 0.5;
+const curieux = new Map<number, { x: number; y: number }>(), foyers: { x: number; y: number }[] = [], rangs: { i: number; d: number }[] = [];
+function choisir(c: Crowd, e: Humeur, bagarres: readonly { x: number; y: number }[], kind: Uint8Array | undefined): void {
+  curieux.clear(); foyers.length = 0;
+  for (const b of bagarres) if (foyers.every(f => det.hypot(f.x - b.x, f.y - b.y) >= VU_BAGARRE)) foyers.push(b);
+  for (const f of foyers) {
+    rangs.length = 0;
+    for (let i = 0; i < c.n; i++) {
+      if (c.out[i] || kind && kind[i]) continue;
+      const d = det.hypot(f.x - specX(c, i), f.y - specY(c, i));
+      if (d < VU_BAGARRE) rangs.push({ i, d: e.vu[i] > 0 || e.att[i] > 0 ? d - AVANCE : d });
+    }
+    rangs.sort((a, b) => a.d - b.d || a.i - b.i);
+    for (let k = 0; k < rangs.length && k < VU_MAX; k++) curieux.set(rangs[k].i, f);
+  }
+}
+
 /** Un pas. pushers : les corps qui écartent la foule ; bagarres : les endroits où quelqu'un titube ou est au sol. */
 export function stepHumeur(c: Crowd, pushers: readonly Pusher[], bagarres: readonly { x: number; y: number }[], dt: number): void {
   if (dt <= 0) return;
   const e = humeur(c), kind = (c as AmbCrowd).amb?.kind;
+  choisir(c, e, bagarres, kind);
   for (let i = 0; i < c.n; i++) {
     if (kind && kind[i]) continue;
     const x = specX(c, i), y = specY(c, i);
@@ -57,14 +78,13 @@ export function stepHumeur(c: Crowd, pushers: readonly Pusher[], bagarres: reado
         const q = det.hypot(dx, dy); if (q < r && q < best && q > 0.05) { best = q; e.hp[i] = det.atan2(dy, dx); e.tp[i] = VERS_T; }
       }
     }
-    // bagarre proche : après un temps de réaction propre à chacun, il se tourne vers elle
-    let bd = VU_BAGARRE, bx = 0, by = 0;
-    for (const b of bagarres) { const q = det.hypot(b.x - x, b.y - y); if (q < bd) { bd = q; bx = b.x; by = b.y; } }
+    // bagarre proche (s'il est des curieux) : après un temps de réaction propre à chacun, il se tourne vers elle
+    const f = curieux.get(i);
     const u = frac(i * 0.6180339);
-    if (bd < VU_BAGARRE) {
+    if (f) {
       if (e.vu[i] > 0) e.vu[i] = REGARD + u;
       else { if (e.att[i] <= 0) e.att[i] = 0.1 + 0.5 * u; e.att[i] -= dt; if (e.att[i] <= 0) e.vu[i] = REGARD + u; }
-      e.hb[i] = det.atan2(by - y, bx - x);
+      e.hb[i] = det.atan2(f.y - y, f.x - x);
     } else { e.att[i] = 0; if (e.vu[i] > 0) e.vu[i] = Math.max(0, e.vu[i] - dt); }
     if (e.tp[i] > 0) e.tp[i] = Math.max(0, e.tp[i] - dt);
     const cap = e.tp[i] > 0 ? e.hp[i] : e.vu[i] > 0 ? e.hb[i] : e.h0[i];

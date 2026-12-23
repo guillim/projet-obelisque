@@ -3480,9 +3480,10 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 ## T114 — Lot comportements piétons et foule (23 déc.)
 
 - Les cinq lignes étaient encore vraies, sauf B109 pour le cas courant : un marcheur rattrapé à 1,9 m/s s'écartait déjà, mais un sur 20 essayés (mur d'un côté, corps pile dans son dos) était poussé à 1,9 m/s. Corrigé dans `ambiance.ts` (`travers`).
-- B125 : reproduit à (101,5 ; -3,4) en plaçant le meneur ; dans la simulation dorée de 70 s, trois pauses sur la chaussée (x = 101,2). Condensats réenregistrés.
+- B125 : reproduit à (101,5 ; -3,4) en plaçant le meneur ; dans la simulation dorée de 70 s, trois pauses sur la chaussée (x = 101,2), toutes de suiveurs, qui ne lisent pas `wait` : seuls les meneurs sont concernés. Condensats : graines 0 et 1 inchangées, graine 2 réenregistrée (suiveur à (105,7 ; -11,3) qui vise le coin de sa zone, voulu).
 - B232 : les pièces du festival entrent dans la carte d'exclusion de `addAmbient`.
 - B42, B43 : `shared/foule-humeur.ts`. Portée ramenée de 4 à 3 m : à 4 m, une sonde en jeu comptait jusqu'à 53 spectateurs arrêtés pour un seul coup de poing ; le compte à 3 m n'a pas été refait en jeu.
 - Sonde en jeu (puce graphique du Mac, 667 x 297) avant ce changement de portée : aucune erreur de page, le spectateur poussé passe en boucle de marche et se tourne de -2,47 à -0,70 rad.
 - Page : 2 878 569 octets contre 2 876 146 pour 23391dae (+2 423). Aucun maillage, appel de dessin ni texture ajouté. Temps d'image non mesuré.
+- Revue : main qui sautait de 47 cm en une image quand un spectateur reprenait sa danse (maintien relâché sur un clip en mouvement) ; plafond de 15 curieux par bagarre ; la foule d'ambiance étant redistribuée, la vue `t83-groupe` passe en (-10 ; 50) et les temps d'image antérieurs ne se comparent plus.
 - Non lancés : `concert`, `densite`, `foules`, `t83`, `npc`, `regression`, `multi`, `ab`, `perf`.

@@ -208,7 +208,7 @@ if (C) { const action = (qui, geste) => p.evaluate(([qui, geste]) => { const g =
 // ---- Captures (--vues) : vues de jeu à la taille de l'écran du propriétaire (667 × 297, rapport 2), jour et nuit, et le passage d'un marcheur
 if (VUES) { const q = await ouvrir(2);
   await q.evaluate(() => { const g = window.__game, T = window.T; g.setWalker({ x: 0, y: 60, vx: 0, vy: 0, h: 0 }, 0); T.pas(3600, false); });
-  for (const [nom, [x, y, h]] of Object.entries({ marcheurs: [24, -60, 3.927], groupe: [46, 26, 5.4978], concert: [71, -62.5, -1.5708] })) for (const nuit of [false, true]) {
+  for (const [nom, [x, y, h]] of Object.entries({ marcheurs: [24, -60, 3.927], groupe: [-10, 50, 5.4978], concert: [71, -62.5, -1.5708] })) for (const nuit of [false, true]) {
     await q.evaluate(([x, y, h, n]) => { const g = window.__game; g.basculerNuit(n); g.setWalker({ x, y, h, vx: 0, vy: 0 }, h); g.step(1); g.render(); g.render(); }, [x, y, h, nuit]); await cap(q, `${nom}-${nuit ? 'nuit' : 'jour'}`); }
   await q.evaluate(() => window.__game.basculerNuit(false));
   // le passage : un marcheur vient vers la caméra, une image tous les 0,2 s autour de la prise à 10,5 m, puis de près
