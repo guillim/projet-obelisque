@@ -6,6 +6,7 @@ import { OMBRE_RGB, SH } from '../soleil';
 import * as MOS from '@shared/mosaique';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { TREES } from './arbres';
+import { piedFeuillage } from './feuillage';
 import { peindreCaniveaux, peindreSolVie, TROTTOIRS } from '../sol-vie';
 import { groundPlanes, planeTexture } from '../ycc';
 import { paintBreakup } from '../densite';
@@ -242,7 +243,7 @@ export function groundTextures(maxSize: number): Groundmaps {
     { const rt = rng(63), ang = -Math.atan2(SH.dy, SH.dx), st = Math.hypot(1, SH.k), near: [number, number, number][] = [];
       const ell = (x: number, y: number, r: number) => { c.beginPath(); c.ellipse(X(x), Y(y), r * st * s, r * s, ang, 0, 7); c.fill(); };
       const at = (cx: number, cy: number, u: number, v: number): [number, number] => [cx + SH.dx * u * st - SH.dy * v, cy + SH.dy * u * st + SH.dx * v];
-      for (const t of TREES) { const Lc = 8 * t.sc * SH.k, cx = t.x + SH.dx * Lc, cy = t.y + SH.dy * Lc;
+      for (const t of TREES) { const Lc = (piedFeuillage(t.sc) + 8 * t.sc) * SH.k, cx = t.x + SH.dx * Lc, cy = t.y + SH.dy * Lc;
         if (Math.abs(cx) > WORLD.halfW + 14 || Math.abs(cy) > WORLD.halfH + 14) continue;
         near.push([cx, cy, t.sc]); quad(t.x, t.y, 0.28 * t.sc, 6 * t.sc, 0.2 * t.sc);
         for (let i = 0; i < 5; i++) { const a = rt() * 7, d = i ? 2.0 * t.sc : 0; ell(...at(cx, cy, Math.cos(a) * d, Math.sin(a) * d), (i ? 2.5 + rt() * 0.6 : 3.0) * t.sc); } }

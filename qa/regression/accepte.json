@@ -1,0 +1,102 @@
+[
+ {
+  "base": "38233fe3a337d8e0cdeed8e259a83767bbd04daaaf8a832684c13cb022c779d3",
+  "page": "81e6a3d1e12782f2f9fc9d302b9504252144bfbdd02143ecec92ad01bd5c73a3",
+  "reference": "e5b60b140af07c23280c0d4fbe39985f93dab657 (e5b60b1)",
+  "raison": "T80 : ciel repeint sans cumulus, brume plus chaude, arbres en voute et leurs ombres cuites ; sol et facades inchanges (vue oblique)",
+  "date": "2026-12-22",
+  "ecarts": [
+   "depart R 15.44",
+   "depart V 7.72",
+   "depart B -2.67",
+   "depart luminance 8.61",
+   "ile-oeil R 15.99",
+   "ile-oeil V 7.94",
+   "ile-oeil B -2.23",
+   "ile-oeil luminance 8.91",
+   "marine R 5.64",
+   "marine V 2.44",
+   "marine B -1.69",
+   "marine luminance 2.82",
+   "fontaine-paves R 9.10",
+   "fontaine-paves V 4.93",
+   "fontaine-paves luminance 5.37"
+  ]
+ },
+ {
+  "base": "38233fe3a337d8e0cdeed8e259a83767bbd04daaaf8a832684c13cb022c779d3",
+  "page": "3ad9731e3d7658a56ddfbc3171762dd33ec69d76216f1d5a429b21a68796d990",
+  "reference": "e5b60b140af07c23280c0d4fbe39985f93dab657 (e5b60b1)",
+  "raison": "T80 : ciel repeint sans cumulus, brume plus pale, arbres en voute et leurs ombres cuites ; sol et facades inchanges (vue oblique)",
+  "date": "2026-12-22",
+  "ecarts": [
+   "depart R 15.47",
+   "depart V 7.72",
+   "depart B -2.73",
+   "depart luminance 8.61",
+   "ile-oeil R 16.02",
+   "ile-oeil V 7.93",
+   "ile-oeil B -2.28",
+   "ile-oeil luminance 8.91",
+   "marine R 5.66",
+   "marine V 2.43",
+   "marine B -1.73",
+   "marine luminance 2.82",
+   "fontaine-paves R 9.12",
+   "fontaine-paves V 4.93",
+   "fontaine-paves luminance 5.37"
+  ]
+ },
+ {
+  "base": "38233fe3a337d8e0cdeed8e259a83767bbd04daaaf8a832684c13cb022c779d3",
+  "page": "8d057a5a537c961839b30c868800d19117455444a29e1a032d4a894d4ff9745a",
+  "reference": "e5b60b140af07c23280c0d4fbe39985f93dab657 (e5b60b1)",
+  "raison": "T80 étape 3 : ciel photo du paquet (nuages), bande pâle de l'horizon resserrée, couronnes des arbres rééclairées ; sol et façades noirs sur l'image d'écart, vue oblique à moins d'un niveau",
+  "date": "2026-12-23",
+  "ecarts": [
+   "depart R 10.83",
+   "depart V 6.67",
+   "depart B -1.91",
+   "depart luminance 6.94",
+   "ile-oeil R 8.00",
+   "ile-oeil V 3.49",
+   "ile-oeil B -4.59",
+   "ile-oeil luminance 3.87",
+   "marine R 5.66",
+   "marine V 3.51",
+   "marine luminance 3.71",
+   "fontaine-paves R 4.88",
+   "fontaine-paves V 3.76",
+   "fontaine-paves luminance 3.66",
+   "jardins R -2.54",
+   "jardins V -3.98",
+   "jardins luminance -3.43"
+  ]
+ },
+ {
+  "base": "4f43ee3363f5a4d3f418d228098ff4ed138ea53cc6204370f6ad54ab0500858b",
+  "page": "0ff300b39f50007ea9428caf1d2351fda23184f550c537cb04f36b2f80151aef",
+  "reference": "e96ae7c431d69f10ecc87fbcccfc362c0242fb00 (e96ae7c)",
+  "raison": "T80 étape 3 : ciel photo du paquet (nuages), bande pâle de l'horizon resserrée, couronnes des arbres rééclairées ; sol et façades noirs sur l'image d'écart, vue oblique à moins d'un niveau",
+  "date": "2026-12-23",
+  "ecarts": [
+   "depart R 10.83",
+   "depart V 6.67",
+   "depart B -1.91",
+   "depart luminance 6.94",
+   "ile-oeil R 8.00",
+   "ile-oeil V 3.49",
+   "ile-oeil B -4.59",
+   "ile-oeil luminance 3.87",
+   "marine R 5.66",
+   "marine V 3.51",
+   "marine luminance 3.71",
+   "fontaine-paves R 4.88",
+   "fontaine-paves V 3.76",
+   "fontaine-paves luminance 3.66",
+   "jardins R -2.54",
+   "jardins V -3.98",
+   "jardins luminance -3.43"
+  ]
+ }
+]

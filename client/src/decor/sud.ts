@@ -4,6 +4,7 @@ import { EDGE, WORLD } from '@shared/world';
 import { OSM_REF } from '@shared/map-data';
 import { box, canvasTex, colored, rng, vcFlatP } from './outils';
 import type { Decor } from './contexte';
+import { TEINTE_T36 } from './ciel';
 
 
 // La Seine (T38) : eau turquoise qui reflète le ciel, sans passe de rendu supplémentaire. Un seul fragment shader non éclairé,
@@ -29,13 +30,24 @@ function riverNormals(): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 1; t.minFilter = THREE.LinearMipmapNearestFilter; return t;
 }
 // Ciel « en dôme » pour le reflet : direction R (R.y ≥ 0) ↔ point R.xz / (1 + R.y) du disque unité. Chaque texel relit la toile du
-// ciel (même projection que la sphère : u = atan(z, −x) / 2π, v = hauteur / 90°), relevée de 4,5° au-dessus du voile pâle de
-// l'horizon ; sous 1 à 5° de hauteur, la teinte de la ville voilée de l'autre rive.
-export function skyDome(sky: THREE.Texture, city: [number, number, number]): THREE.CanvasTexture {
-  const it = domeParLignes(sky, city); let r = it.next(); while (!r.done) r = it.next(); return r.value;
+// ciel (même projection que la sphère : u = atan(z, −x) / 2π, v = hauteur / 90°), relevée de `leve` quarts de tour au-dessus du voile
+// pâle de l'horizon et teintée par `teinte` ; sous 1 à 5° de hauteur, la teinte de la ville voilée de l'autre rive.
+/** Le dôme du jour : relevé de 10° (4,5° avant T80, dont la bande pâle est plus large) et ramené à la teinte du ciel de T36. */
+function skyDome(sky: THREE.Texture, city: [number, number, number]): THREE.CanvasTexture {
+  const it = domeParLignes(sky, city, TEINTE_T36, 0.11); let r = it.next(); while (!r.done) r = it.next(); return r.value;
 }
-/** Le même dôme, calculé par paquets de lignes (un `yield` toutes les 32) : la nuit du passage (T64b) le construit en jeu. */
-export function* domeParLignes(sky: THREE.Texture, city: [number, number, number]): Generator<void, THREE.CanvasTexture> {
+const VILLE: [number, number, number] = [143, 163, 184];
+let domeJour: THREE.CanvasTexture | null = null;
+/** Le dôme du jour recalculé sur une autre toile de ciel (le ciel photo, `ciel-photo.ts`), par morceaux, dans la même texture :
+ *  la nuit du passage, qui garde cette texture pour le retour de jour, n'a rien à savoir. */
+export function* refaireDomeJour(toile: HTMLCanvasElement): Generator<void, void> {
+  if (!domeJour) return;
+  const t = yield* domeParLignes({ image: toile } as THREE.Texture, VILLE, TEINTE_T36, 0.11);
+  domeJour.image = t.image; domeJour.needsUpdate = true;
+}
+/** Le dôme, calculé par paquets de lignes (un `yield` toutes les 32) : la nuit du passage (T64b) le construit en jeu, sans la
+ *  teinte ni le relevé du jour (son ciel n'a pas de bande pâle : 4,5° suffisent). */
+export function* domeParLignes(sky: THREE.Texture, city: [number, number, number], teinte: readonly number[] = [1, 1, 1], leve = 0.05): Generator<void, THREE.CanvasTexture> {
   const src = sky.image as HTMLCanvasElement, sw = src.width, sh = src.height, S = src.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, sw, sh).data, N = 256;
   const cv = document.createElement('canvas'); cv.width = cv.height = N;
   const g = cv.getContext('2d')!, w = N, h = N, img = g.createImageData(w, h);
@@ -43,10 +55,10 @@ export function* domeParLignes(sky: THREE.Texture, city: [number, number, number
     if (j % 32 === 31) yield;
     for (let i = 0; i < w; i++) {
       const px = (i + 0.5) / w * 2 - 1, pz = 1 - (j + 0.5) / h * 2, r2 = Math.min(1, px * px + pz * pz), ry = (1 - r2) / (1 + r2), k = (1 + ry) / Math.max(1, Math.hypot(px, pz));
-      const u = Math.atan2(pz * k, -px * k) / 6.283185, v = Math.min(0.999, Math.asin(ry) / 1.570796 + 0.05);
+      const u = Math.atan2(pz * k, -px * k) / 6.283185, v = Math.min(0.999, Math.asin(ry) / 1.570796 + leve);
       const o = (Math.min(sh - 1, Math.floor((1 - v) * sh)) * sw + Math.floor((u - Math.floor(u)) * sw) % sw) * 4, d = (j * w + i) * 4;
       const c = Math.min(1, Math.max(0, (ry - 0.02) / 0.065));   // 0 : ville voilée, 1 : ciel
-      for (let q = 0; q < 3; q++) img.data[d + q] = city[q] + (S[o + q] - city[q]) * c;
+      for (let q = 0; q < 3; q++) img.data[d + q] = city[q] + (Math.min(255, S[o + q] * teinte[q]) - city[q]) * c;
       img.data[d + 3] = 255; }
   }
   g.putImageData(img, 0, 0);
@@ -56,7 +68,7 @@ export function* domeParLignes(sky: THREE.Texture, city: [number, number, number
 function riverMaterial(sky: THREE.Texture, sun: THREE.Vector3, bank: number, far: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     name: 't38-seine', fog: true,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tN: { value: riverNormals() }, tDome: { value: skyDome(sky, [143, 163, 184]) }, uT: { value: 0 }, uSun: { value: sun.clone() },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tN: { value: riverNormals() }, tDome: { value: (domeJour = skyDome(sky, VILLE)) }, uT: { value: 0 }, uSun: { value: sun.clone() },
       uBank: { value: new THREE.Vector2(bank, far) }, uTop: { value: new THREE.Vector2(1.1 - SEINE_Y, -SEINE_Y) },   // hauteur du parapet de la place et du quai opposé au-dessus de l'eau
       uDeep: { value: new THREE.Color(0x0b6d7c) }, uShallow: { value: new THREE.Color(0x2aa5a4) }, uQuay: { value: new THREE.Color(0xc9b68e) } },   // uQuay : pierre du quai de la place (au soleil) ; le mur d'en face, à l'ombre, en garde 55 %
     vertexShader: `uniform float uT; varying vec3 vToCam; varying vec4 vUv; varying float vZ;

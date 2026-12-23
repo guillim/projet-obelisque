@@ -6,6 +6,7 @@ import { EDGE, ISLETS, BLOCKS, LANES, PLAZA, WORLD, surfaceAt } from '../../shar
 import { OSM_FOUNTAINS, OSM_ISLAND } from '../../shared/map-data';
 import * as THREE from 'three';
 import { SH } from './soleil';
+import { piedFeuillage } from './decor/feuillage';
 
 type G = CanvasRenderingContext2D;
 /** Repère de la toile du sol (scene.ts) : échelles en pixels par mètre, passage du repère de la simulation aux pixels. */
@@ -232,7 +233,7 @@ function ombreJardins(arbres: readonly Arbre[]): THREE.DataTexture {
   const tous: Arbre[] = arbres.filter(t => t.x < -100 && t.x > JX0 - 20);
   for (const s of [-1, 1]) for (const [y0, y1] of [[17, 84], [96, 160]]) for (let x = -248; x < -168; x += 7) for (let y = y0 + 3; y < y1; y += 7) tous.push({ x: x + (r() - 0.5) * 3, y: s * (y + (r() - 0.5) * 3), sc: 1.1 + r() * 0.4 });
   const pres: [number, number, number][] = [];
-  for (const t of tous) { const Lc = 8 * t.sc * SH.k, cx = t.x + SH.dx * Lc, cy = t.y + SH.dy * Lc, px = -SH.dy, py = SH.dx, L = 6 * t.sc * SH.k, h = 0.28 * t.sc; pres.push([cx, cy, t.sc]);
+  for (const t of tous) { const Lc = (piedFeuillage(t.sc) + 8 * t.sc) * SH.k, cx = t.x + SH.dx * Lc, cy = t.y + SH.dy * Lc, px = -SH.dy, py = SH.dx, L = 6 * t.sc * SH.k, h = 0.28 * t.sc; pres.push([cx, cy, t.sc]);
     c.beginPath(); ([[h, 0], [-h, 0], [-h * 0.7, L], [h * 0.7, L]] as const).forEach(([u, v], i) => { const x = t.x + px * u + SH.dx * v, y = t.y + py * u + SH.dy * v; if (i) c.lineTo(X(x), Y(y)); else c.moveTo(X(x), Y(y)); });
     c.closePath(); c.fill();                                                          // tronc
     for (let i = 0; i < 5; i++) { const a = r() * 7, d = i ? 2.0 * t.sc : 0; ell(...at(cx, cy, Math.cos(a) * d, Math.sin(a) * d), (i ? 2.5 + r() * 0.6 : 3.0) * t.sc); } }
