@@ -8,7 +8,7 @@ import { RISE_RATE, TAKE_IMMUNE, TAKE_RISE } from './takedown';
 import { stepLunge, tickActor } from './actor';
 import { VENDOR } from './camion';
 import { flane, suitMeneur } from './comportements/groupe';
-import { conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
+import { capRetour, conduitGrimpe, enHauteur, tenteGrimpe, type Grimpeurs } from './comportements/grimpe';
 import { driftFlight, endFlight, flightFloor, FLY_NONE, holding, makeFlight, stepAlt, type Flight } from './balloon';
 
 // z : hauteur au-dessus du sol ; vz : vitesse verticale ; tilt : 0 debout → π/2 couché ; down : secondes restantes au sol.
@@ -155,12 +155,12 @@ function stepPedsInner(peds: Ped[], avoid: readonly { x: number; y: number; fast
       for (let k = 0; k < avoid.length; k++) { if (avoid[k].fast) continue; const ax = s.x - avoid[k].x, ay = s.y - avoid[k].y, ad = det.hypot(ax, ay); if (ad < SEP && ad > 0.01) { const w = (1 - ad / SEP) * 2; dx += ax / ad * w; dy += ay / ad * w; } }
     }
     const m = det.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
-    // T56b : arrêté par un obstacle, il le franchit s'il fuit, poursuit ou suit ; calme, seulement pour revenir de l'autre côté de ce qu'il a franchi
+    // T56b : arrêté par un obstacle, il le franchit s'il fuit, poursuit ou suit ; calme, pour revenir : il contourne, ou passe du fin
     if (esc) {
       if (!outside) esc.passe[i] = false;
       const retour = !g && outside && esc.passe[i] && (dx !== 0 || dy !== 0);
-      if (retour && esc.droit[i] > 0) { const rx = Math.max(z[0], Math.min(z[1], s.x)) - s.x, ry = Math.max(z[2], Math.min(z[3], s.y)) - s.y, rd = det.hypot(rx, ry) || 1; dx = rx / rd; dy = ry / rd; }
-      if (tenteGrimpe(esc, i, p, dx, dy, speed, !!g?.grimpe || retour, dt)) continue;
+      if (retour) [dx, dy] = capRetour(esc, i, p, Math.max(z[0], Math.min(z[1], s.x)), Math.max(z[2], Math.min(z[3], s.y)), dx, dy, dt);
+      if (tenteGrimpe(esc, i, p, dx, dy, speed, !!g?.grimpe || retour, retour, dt)) continue;
     }
     CFG.speed = speed;
     const ox = s.x, oy = s.y;

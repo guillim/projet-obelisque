@@ -3281,6 +3281,14 @@ Revue « à corriger d'abord » sur e2b782a5. Numéros : T94, B235 et B236 deman
 - Réseau : message `grimpe` (début, fin), relu par `lireGrimpe` des deux côtés ; `fy` borné à 2,3 m sans ballon accordé (test relais, avec les coups à 1,7 et 1 m).
 - Restent : B247 (gestes là-haut). Non lancés : suites navigateur et `multi`, temps d'image ; rien vu en jeu ni sur iPhone ; coût de calcul non mesuré.
 
+### Relecture de T56b (23 déc.)
+
+- Flottement après avoir quitté un dessus : déjà corrigé (`peds.ts`, la chute d'un corps debout) ; la sonde donne 0 cas sur le code actuel, 4 sur la scène et 2 sur 3 pour la voiture avec `shared/` de 57ec323. Tests sur la hauteur dessinée `p.z + fly.alt` : sur 57ec323, voiture qui repart ou devient épave et scène par le nord échouent.
+- Calme qui rentre : contourne d'abord, n'enjambe que du fin, ne monte sur rien. Sondage hors dépôt (2593 points hors zone à moins de 8 m, zone du vendeur à part) : 274 ne rentrent pas en 60 s sans escalade, 5 avec, aucun qui rentrait sans ; 0 montée.
+- Sabotages vérifiés, chacun fait échouer un test : `grimpeurs` retiré de `pas.ts`, drapeaux ou `ordreLaHaut` coupés dans `pnj.ts` (tests lus dans les sources), mobilier repoussant en plein geste, `PAUSE` 0, `BLOQUE` 9, montée permise au calme, contournement coupé.
+- Coût (node, ce conteneur chargé, médianes de 5 passes, 3 tours) : 18,6 à 20,4 µs par pas sans escalade, 20,0 à 25,4 avec, avant comme après ces retouches (la relecture avait lu 11,5 à 12,0 puis 15,5 à 16,0). Recherche d'un passage : médiane 0,03 ms, 99e centile 1,3 ms, maximum 3,2 ms, seulement pour un calme arrêté.
+- Non lancés : suites navigateur, `multi`, temps d'image ; rien vu en jeu ni sur iPhone. Relais non touché (B248).
+
 ### Relecture de T56a, corrigée avec T56b (23 déc.)
 
 - Bloquant : `p.lock` posé par l'escalade faisait entrer mon corps dans la branche de `stepLunge`, qui le repoussait : on ne tenait pas sur la scène et une barrière se franchissait d'un bond. L'ordre du pas à pied est désormais `stepPied` (`shared/escalade.ts`), que `pas.ts` et les tests appellent ; en le sabotant, `escalade-pas.test.ts` échoue.

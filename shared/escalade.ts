@@ -70,10 +70,12 @@ export interface Grimpe {
   mv: number; t: number; dur: number; h: number; ex: number; ey: number; dx: number; dy: number;
   x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; v0: number;
   pousse: number; voit: number; kx: number; ky: number; lx: number; ly: number;
+  // piéton calme qui rentre (T56b) : il passe par-dessus du fin, il ne monte sur rien
+  calme: boolean;
   // en train de ressortir d'un obstacle vers (sx, sy), après une interruption
   sortie: boolean; sx: number; sy: number;
 }
-export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, sortie: false, sx: 0, sy: 0 });
+export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, sortie: false, sx: 0, sy: 0 });
 
 /** Une voiture qui peut se grimper (à l'arrêt), avec son modèle de carrosserie. */
 export interface VoitureHaute { st: CarState; model: number }
@@ -245,7 +247,7 @@ function devant(fs: readonly Forme[], x: number, y: number, z: number, dx: numbe
 function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit: Devant, dx: number, dy: number, e: Entour): boolean {
   const { f, nx, ny } = hit, cx = s.x + dx * hit.s, cy = s.y + dy * hit.s, ix = -nx, iy = -ny;
   if (f.cl === 'dessus') {
-    if (f.top - z > H_HAUT) return false;
+    if (g.calme || f.top - z > H_HAUT) return false;
     for (const k of [0.75, 0.65, 0.55, 0.9, 1.1]) {
       const x = cx + ix * k, y = cy + iy * k;
       if (!sous(f, x, y) || appui(fs, x, y, f.top) !== f.top || !libre(fs, x, y, f.top, e)) continue;
