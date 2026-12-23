@@ -53,6 +53,8 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T69 : deux épaves qui brûlent depuis 6 s (foyers, braises, fumée) à 7 m devant la caméra de jeu, sans débris ; contre une vue nue
   // si la page n'a pas ce niveau de chocFx
   'x-brasier': [-40, -62, 1.5708, 'debris', 0, 2, 4],
+  // T81 : le sol plein cadre (rue pavée avec passage piéton, grandes dalles de la demi-place est, la place depuis un ballon)
+  't81-rue': [-34, 30, 2.4], 't81-dalles': [40, -20, 1.5708], 'f-t81-ballon': c([44, -62, 14, 2, 18, 0, 55]),
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);

@@ -34,8 +34,9 @@ export function paintBreakup(g: G, W: number, H: number): void {
   };
   // 1. Grandes auréoles sur les dallages et la demi-place (ruissellement, passages) : cassent les grands aplats
   // (dallages piétons : peu nombreuses, peu étirées et légères, sinon elles se lisent comme des traînées floues ; T42 reprendra le granit)
-  for (let i = 0; i < 260; i++) if (anyAt(sf => sf !== 'road')) blot(p.x, p.y, 1.2 + r() * 2.8, 0.04 + r() * 0.05, r() < 0.4, 1 + r() * 0.5, r() * Math.PI);
-  for (let i = 0; i < 120; i++) if (anyAt(sf => sf === 'road')) blot(p.x, p.y, 1.5 + r() * 4, 0.08 + r() * 0.09, r() < 0.5, 1 + r() * 2, r() * Math.PI);
+  // T81 : trois fois moins nombreuses et deux fois plus légères (elles se lisaient en camouflage ou en flaques)
+  for (let i = 0; i < 80; i++) if (anyAt(sf => sf !== 'road')) blot(p.x, p.y, 1.2 + r() * 2.8, 0.02 + r() * 0.025, r() < 0.4, 1 + r() * 0.5, r() * Math.PI);
+  for (let i = 0; i < 50; i++) if (anyAt(sf => sf === 'road')) blot(p.x, p.y, 1.5 + r() * 4, 0.03 + r() * 0.04, r() < 0.5, 1 + r() * 2, r() * Math.PI);
   // 2. Reprises d'enrobé (rectangles plus sombres ou plus clairs, joint de bitume) et tranchées rebouchées en travers des voies
   for (let i = 0; i < 130; i++) { onLane((r() - 0.5) * 9); if (surfaceAt(p.x, p.y) !== 'road') continue; const old = r() < 0.45;
     box(p.x, p.y, p.h + (r() < 0.2 ? Math.PI / 2 : 0), 1.4 + r() * 3.6, 0.9 + r() * 1.9, old ? `rgba(206,198,184,${0.1 + r() * 0.1})` : `rgba(14,14,16,${0.16 + r() * 0.16})`, 'rgba(10,10,10,0.3)'); }
@@ -49,17 +50,18 @@ export function paintBreakup(g: G, W: number, H: number): void {
     g.strokeStyle = `rgba(10,10,10,${road ? 0.2 + r() * 0.12 : 0.1 + r() * 0.08})`; g.lineWidth = fin; g.stroke(); }
   // 4. Traces de pneus : deux bandes parallèles le long d'une file (freinages), sur la chaussée seulement (un point hors chaussée
   //    coupe le trait). Plus d'arcs de dérapage : contrôlés en cinq points, ils débordaient sur les dallages piétons (revue du 20 déc.).
-  for (let i = 0; i < 90; i++) {
-    const l = onLane(0), s0 = r() * l.L, len = 5 + r() * 13, a = 0.16 + r() * 0.2, drift = (r() - 0.5) * 0.9, w0 = (r() - 0.5) * 1.2;
+  // T81 : 26 au lieu de 90, deux fois plus pâles (des traînées noires partout)
+  for (let i = 0; i < 26; i++) {
+    const l = onLane(0), s0 = r() * l.L, len = 5 + r() * 13, a = 0.06 + r() * 0.1, drift = (r() - 0.5) * 0.9, w0 = (r() - 0.5) * 1.2;
     for (const side of [-0.76, 0.76]) { g.beginPath();
       for (let k = 0, pen = false; k <= 8; k++) { const u = k / 8; lanePoint(l, (s0 + u * len) % l.L, q); const d = side + w0 + drift * u * u; const x = q.x + Math.sin(q.h) * d, y = q.y - Math.cos(q.h) * d;
         if (surfaceAt(x, y) !== 'road') { pen = false; continue; } if (pen) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); pen = true; }
       g.strokeStyle = `rgba(12,11,11,${a})`; g.lineWidth = Math.max(px, 0.2 * s); g.stroke(); }
   }
   // 5. Taches d'huile : au milieu des files (entre les roues) et sous les voitures garées
-  for (let i = 0; i < 260; i++) { onLane((r() - 0.5) * 0.5); if (surfaceAt(p.x, p.y) === 'road') blot(p.x, p.y, 0.25 + r() * 0.55, 0.2 + r() * 0.25, false, 1 + r() * 1.5, p.h); }
+  for (let i = 0; i < 140; i++) { onLane((r() - 0.5) * 0.5); if (surfaceAt(p.x, p.y) === 'road') blot(p.x, p.y, 0.1 + r() * 0.3, 0.16 + r() * 0.2, false, 1 + r() * 1.5, p.h); }
   for (const c of PARKED) { for (let k = 0; k < 3; k++) blot(c.x + Math.cos(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, c.y + Math.sin(c.h) * (1.1 + (r() - 0.5) * 0.8) + (r() - 0.5) * 0.5, 0.2 + r() * 0.4, 0.3 + r() * 0.25);
-    blot(c.x, c.y, 1.5, 0.34, false, 1.7, c.h); }                                // assise sombre sous la caisse
+    blot(c.x, c.y, 1.5, 0.1, false, 1.7, c.h); }                                // assise sombre sous la caisse
   // 6. Plaques d'égout (rondes, cadre de béton) et avaloirs au pied des bordures
   const plate = (x: number, y: number) => { box(x, y, 0, 1.0, 1.0, 'rgba(196,190,178,0.22)', 'rgba(20,20,20,0.25)');
     g.beginPath(); g.arc(X(x), Y(y), 0.36 * s, 0, 7); g.fillStyle = 'rgba(46,43,40,0.9)'; g.fill(); g.strokeStyle = 'rgba(12,12,12,0.9)'; g.lineWidth = px; g.stroke();

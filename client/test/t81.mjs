@@ -103,8 +103,13 @@ const largeur = (p, t) => ev(p, `const [L, SH, t] = A, cx = L[0] + SH[0] * t, cy
   const lu = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], f = () => window.__dessus(cx, cy, 4, pts, 0.02).map(lu), a = f(), s = sans(f);
   if (!s) return null;
   const c = a.map((x, i) => 1 - x / s[i]), creux = Math.max(...c); return { largeur: c.filter(x => x > creux / 2).length * 0.02, creux };`, [LAMPE, SH, t]);
-// Part de lumière gardée à l'ombre, canal par canal
-const couleurs = p => ev(p, `const [O, SH, PO] = A, perp = [-SH[1], SH[0]], div = (x, y) => x.map((c, i) => c / y[i]), moy = (x, y) => x.map((c, i) => (c + y[i]) / 2);
+// Part de lumière gardée à l'ombre, canal par canal : [à l'ombre, sans ombre] en niveaux de l'écran.
+// À l'écran, la part gardée dépend de la teinte du sol (le pied de la courbe de tons retire à chaque canal une part du plus
+// faible : une dalle plus sombre a une ombre relativement plus sombre). `lin` défait la courbe (sRGB puis Neutral sous son seuil
+// de compression) : en lumière linéaire, la part gardée ne dépend plus du sol et deux ombres se comparent à 4 % près.
+const lin = c => { const l = c.map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }), m = Math.min(...l), x = m < 0.04 ? Math.sqrt(m / 6.25) : m + 0.04; return l.map(v => v + x - m); };
+const div = ([a, s]) => a.map((c, i) => c / s[i]), divLin = ([a, s]) => { const la = lin(a), ls = lin(s); return la.map((c, i) => c / ls[i]); };
+const couleurs = p => ev(p, `const [O, SH, PO] = A, perp = [-SH[1], SH[0]], moy = (x, y) => x.map((c, i) => (c + y[i]) / 2);
   // ombre cuite de l'obélisque à 22 m du pied, joueur absent
   const fo = () => window.__dessus(O[0], O[1], 9, [O, [O[0] + perp[0] * 2.6, O[1] + perp[1] * 2.6], [O[0] - perp[0] * 2.6, O[1] - perp[1] * 2.6]]), co = fo(), cs = sans(fo);
   // joueur debout à 2 m en amont : l'ombre de son torse tombe au même point, dans l'ombre de l'obélisque
@@ -114,7 +119,7 @@ const couleurs = p => ev(p, `const [O, SH, PO] = A, perp = [-SH[1], SH[0]], div 
   const [dy] = window.__dessus(D[0], D[1], 6, [D], 0.08, [J[0], J[1], 0]), [d0] = window.__dessus(D[0], D[1], 6, [D], 0.08);
   // tache d'ombre portée d'un potelet (centre de la tache)
   const T = [PO[0] + SH[0] * 0.75, PO[1] + SH[1] * 0.75], ft = () => window.__dessus(T[0], T[1], 2.5, [T, [T[0] + perp[0] * 0.6, T[1] + perp[1] * 0.6], [T[0] - perp[0] * 0.6, T[1] - perp[1] * 0.6]], 0.025), ta = ft(), ts = sans(ft);
-  return { cuite: div(co[0], cs ? cs[0] : moy(co[1], co[2])), fond: co[0], dedans, dyn: div(dy, d0), tache: div(ta[0], ts ? ts[0] : moy(ta[1], ta[2])), crochet: !!U };`, [OBEL, SH, POTELET]);
+  return { cuite: [co[0], cs ? cs[0] : moy(co[1], co[2])], fond: co[0], dedans, dyn: [dy, d0], tache: [ta[0], ts ? ts[0] : moy(ta[1], ta[2])], crochet: !!U };`, [OBEL, SH, POTELET]);
 // Bordure : dessus au soleil d'une bordure du terre-plein, vue de dessus (bande de 22 cm le long du bord ouest de l'île)
 const bordure = p => p.evaluate(() => window.__dessus(-14.5, 29, 3, [[-14.58, 29], [-14.58, 29.6], [-14.58, 28.4]], 0.05));
 // Scintillement en roulant (15 m/s vers le nord sur la chaussée est, caméra de jeu) : sur la bande lointaine du sol (entre 42 et
@@ -136,10 +141,10 @@ if (l2) console.log(`  largeur à mi-creux : ${l2.largeur.toFixed(2)} m à 2 m d
 const BM = B.net ?? B.brut;
 ok(BM.n > 400 && BM.dents < 0.6 && BM.dents90 < 1.5 && BM.ondulation < 0.04, `ombre d'un candélabre sans dents ni perles (${B.net ? 'net' : 'brut'}) : écart du bord à la droite ${BM.dents.toFixed(2)} cm < 0,6, 9e décile ${BM.dents90.toFixed(2)} < 1,5, ondulation ${(BM.ondulation * 100).toFixed(1)} % < 4`);
 ok(!!l2 && l2.largeur > 0.12 && l2.largeur < 0.36 && l7.largeur > l2.largeur + 0.04 && l7.creux < l2.creux - 0.03, `ombre fine au pied, plus large et plus claire loin du fût : ${l2 ? `${l2.largeur.toFixed(2)} m (< 0,36) puis ${l7.largeur.toFixed(2)} m, creux ${l2.creux.toFixed(2)} puis ${l7.creux.toFixed(2)}` : 'pas de crochet'}`);
-const C = await couleurs(P), pc = C.cuite, pd = C.dyn, pt = C.tache, ecart = Math.max(...pc.map((c, i) => Math.abs(pd[i] / c - 1)));
-console.log(`  part de lumière gardée à l'ombre (r / v / b) : cuite ${f(pc)}, dynamique ${f(pd)}, tache de potelet ${f(pt)}${C.crochet ? '' : ' (sans crochet : contre le sol voisin)'}`);
-ok(ecart < 0.04, `ombre dynamique et ombre cuite de la même couleur : écart maximal par canal ${(ecart * 100).toFixed(1)} % < 4`);
-ok(pc[2] / pc[0] > 1.02 && pc[2] / pc[0] < 1.4 && pd[2] / pd[0] > 1.02 && pd[2] / pd[0] < 1.4 && pc[1] > 0.34 && pc[1] < 0.58, `gris froid, ni bleu ni noir : bleu / rouge ${(pc[2] / pc[0]).toFixed(2)} (cuite) et ${(pd[2] / pd[0]).toFixed(2)} (dynamique) entre 1,02 et 1,4 ; vert gardé ${pc[1].toFixed(2)} entre 0,34 et 0,58`);
+const C = await couleurs(P), pc = div(C.cuite), pd = div(C.dyn), pt = div(C.tache), lc = divLin(C.cuite), ld = divLin(C.dyn), ecart = Math.max(...lc.map((c, i) => Math.abs(ld[i] / c - 1)));
+console.log(`  part de lumière gardée à l'ombre (r / v / b), à l'écran : cuite ${f(pc)}, dynamique ${f(pd)}, tache de potelet ${f(pt)}${C.crochet ? '' : ' (sans crochet : contre le sol voisin)'} ; en linéaire : cuite ${f(lc)}, dynamique ${f(ld)}`);
+ok(ecart < 0.04, `ombre dynamique et ombre cuite de la même couleur (lumière linéaire) : écart maximal par canal ${(ecart * 100).toFixed(1)} % < 4`);
+ok(pc[2] / pc[0] > 1.02 && pc[2] / pc[0] < 1.4 && pd[2] / pd[0] > 1.02 && pd[2] / pd[0] < 1.4 && pc[1] > 0.34 && pc[1] < 0.58, `gris froid à l'écran, ni bleu ni noir : bleu / rouge ${(pc[2] / pc[0]).toFixed(2)} (cuite) et ${(pd[2] / pd[0]).toFixed(2)} (dynamique) entre 1,02 et 1,4 ; vert gardé ${pc[1].toFixed(2)} entre 0,34 et 0,58`);
 const et = Math.max(...pt.map((c, i) => Math.abs(c / pc[i] - 1)));
 ok(et < 0.12, `tache d'ombre d'un potelet de la couleur des autres ombres : écart maximal par canal ${(et * 100).toFixed(1)} % < 12`);
 const dd = Math.max(...C.dedans.map((c, i) => Math.abs(c / C.fond[i] - 1)));
@@ -148,14 +153,15 @@ const tri = await kerb(P), K = (await bordure(P)).reduce((s, c) => s.map((x, i) 
 // 25 152 triangles avant T81 (audit du 22 déc., mesuré sur la page de référence avec --base) : au plus un dixième
 ok(tri > 0 && tri <= 2515, `bordures : ${tri} triangles, au plus 2 515 (un dixième des 25 152 d'avant)`);
 ok(K[1] > 135 && Math.abs(K[2] - K[0]) < 14, `dessus des bordures au soleil en granit gris pâle : ${K.map(x => x.toFixed(0)).join(' / ')} (vert > 135, |bleu − rouge| < 14)`);
-const sc = await roule(P, VUES.drive);
-console.log(`  scintillement en roulant, bande lointaine du sol : ${sc.toFixed(3)} niveau`);
+const DALLES = [40, -20, 1.5708];   // en roulant vers le nord sur les grandes dalles de la demi-place est
+const sc = await roule(P, VUES.drive), scD = await roule(P, DALLES);
+console.log(`  scintillement en roulant, bande lointaine du sol : ${sc.toFixed(3)} niveau sur la chaussée ouest, ${scD.toFixed(3)} sur les grandes dalles`);
 
 if (base && apres) {
-  const Q = await ouvrir(base), avant = await vues(Q, 'avant'), triA = await kerb(Q), scA = await roule(Q, VUES.drive), BA = await bord(Q), CA = await couleurs(Q);
+  const Q = await ouvrir(base), avant = await vues(Q, 'avant'), triA = await kerb(Q), scA = await roule(Q, VUES.drive), scDA = await roule(Q, DALLES), BA = await bord(Q), CA = await couleurs(Q);
   const dA = Math.max(...CA.dedans.map((c, i) => Math.abs(c / CA.fond[i] - 1)));
-  console.log(`  référence : bordures ${triA} triangles ; scintillement ${scA.toFixed(3)} ; ombre du candélabre, brut : ${fb(BA.brut)} ; parts gardées cuite ${f(CA.cuite)}, dynamique ${f(CA.dyn)}, tache ${f(CA.tache)} ; joueur dans l'ombre de l'obélisque : écart ${(dA * 100).toFixed(1)} %`);
-  ok(sc <= scA * 1.15, `scintillement en roulant au plus 1,15 fois celui de la référence : ${sc.toFixed(3)} contre ${scA.toFixed(3)}`);
+  console.log(`  référence : bordures ${triA} triangles ; scintillement ${scA.toFixed(3)} (chaussée), ${scDA.toFixed(3)} (demi-place) ; ombre du candélabre, brut : ${fb(BA.brut)} ; parts gardées à l'écran : cuite ${f(div(CA.cuite))}, dynamique ${f(div(CA.dyn))}, tache ${f(div(CA.tache))} ; en linéaire : cuite ${f(divLin(CA.cuite))}, dynamique ${f(divLin(CA.dyn))} ; joueur dans l'ombre de l'obélisque : écart ${(dA * 100).toFixed(1)} %`);
+  ok(sc <= scA * 1.15 && scD <= scDA * 1.15, `scintillement en roulant au plus 1,15 fois celui de la référence : chaussée ${sc.toFixed(3)} contre ${scA.toFixed(3)}, grandes dalles ${scD.toFixed(3)} contre ${scDA.toFixed(3)}`);
   const pire = Object.keys(VUES).map(n => [n, apres[n].appels - avant[n].appels, apres[n].triangles - avant[n].triangles]);
   ok(pire.every(x => x[1] <= 0 && x[2] < 0), `ni draw call de plus ni triangle de plus, vue par vue : ${pire.map(x => `${x[0]} ${x[1]} / ${x[2]}`).join(', ')}`);
   const S = await (await b.newContext({ viewport: { width: 2708, height: 800 } })).newPage(), uri = n => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(dir, n)).toString('base64');
