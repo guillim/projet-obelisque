@@ -101,6 +101,9 @@ export function sols(d: Decor): void {
   const holes = trenchHole();
   const ground = new THREE.Mesh(mergeGeometries([...raisedTops(holes), holes.length ? holedRect(WORLD.halfW, WORLD.halfH, holes) : new THREE.PlaneGeometry(WORLD.halfW * 2, WORLD.halfH * 2)])!, groundMat);   // dessus d'abord : le plan caché derrière est rejeté par le test de profondeur
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  // T122 (B54) : three trie l'opaque par matériau avant la profondeur ; le sol (le nuanceur le plus cher) passe après tout ce qui
+  // le cache, quel que soit l'ordre de création des matériaux, et avant les découpes (renderOrder 1 : cheveux, cartes des arbres).
+  ground.renderOrder = 0.5;
   // bordures de granit : un seul maillage pour toute la place. T45 : le contact du caniveau ne monte que sur 30 cm (avec celui des
   // murs, 1,1 m, toute la face de 22 cm fonçait de 40 %) ; un programme de plus, aucun draw call.
   OMBRE_CUITE.value = gt.map;
