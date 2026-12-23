@@ -3,16 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { COINS } from '@shared/proto';
 import { makeWalker, stepWalker, DEFAULT_WALKER } from '@shared/walker';
 import { surfaceAt } from '@shared/world';
-import { cerclesFestival } from '@shared/festival';
 import { DUREE, mediane, mesure, POSE, VUES } from '../src/jeu/banc-parcours';
 
 const instants = Array.from({ length: 101 }, (_, i) => i * DUREE / 100);
 
 describe('banc de mesure (T60)', () => {
-  it('dure environ 30 s et couvre les cinq vues, la nuit en dernier', () => {
-    expect(VUES.length * (DUREE + POSE)).toBeGreaterThanOrEqual(28);
-    expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(35);
-    expect(VUES.map(v => v.nuit)).toEqual([false, false, false, false, true]);
+  it('dure environ 25 s et couvre les quatre vues de la place', () => {
+    expect(VUES.length * (DUREE + POSE)).toBeGreaterThanOrEqual(23);
+    expect(VUES.length * (DUREE + POSE)).toBeLessThanOrEqual(27);
+    expect(VUES.map(v => v.nom)).toEqual(['Au niveau des yeux', 'Vue oblique', 'Îlot de l’obélisque', 'Foule du concert']);
   });
   it('suit un parcours écrit : départ et arrivée de chaque vue, sans tirage au sort', () => {
     const hasard = vi.spyOn(Math, 'random');
@@ -77,18 +76,6 @@ describe('banc de mesure (T60)', () => {
             -1.2,
           ],
         ],
-        [
-          [
-            18,
-            -30,
-            -0.3,
-          ],
-          [
-            18,
-            -30,
-            1.2,
-          ],
-        ],
       ]
     `);
   });
@@ -98,7 +85,6 @@ describe('banc de mesure (T60)', () => {
       stepWalker(s, 0, 0, DEFAULT_WALKER, [], 1 / 60);
       expect([v.nom, t, +Math.hypot(s.x - p.x, s.y - p.y).toFixed(3)]).toEqual([v.nom, t, 0]);
       expect([v.nom, t, surfaceAt(p.x, p.y) === 'road']).toEqual([v.nom, t, false]);
-      if (v.nuit) for (const c of cerclesFestival()) expect(Math.hypot(p.x - c.x, p.y - c.y)).toBeGreaterThan(c.r + 0.4);
       for (const [x, y] of COINS) expect(Math.hypot(p.x - x, p.y - y)).toBeGreaterThan(3);
     }
   });

@@ -21,7 +21,7 @@ Read this first. With `docs/domaines/`, it records what we are building, why eac
 | `client/src/prechauffe.ts`, `client/src/finesse.ts`, `client/src/jeu/boucle.ts`, `client/src/blob.ts`, `client/src/ycc.ts`, `tools/blob.py`, and any new mesh, texture, material or draw call, wherever it is | `docs/domaines/performance.md` |
 | `client/src/hd.ts`, `client/public/tex/`, `tools/tex/` | `docs/domaines/textures-hd.md` |
 | `client/test/`, `client/package.json`, `client/package-lock.json`, `client/tsconfig.json`, `client/vitest.config.ts`, `qa/`, `docs/`, `.claude/`, and any document at the root (what `docs.mjs` enforces) | `docs/domaines/tests.md` |
-| `deploy/`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, and publishing anywhere | `docs/domaines/livraison.md` |
+| `.github/`, `deploy/`, `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, and publishing anywhere | `docs/domaines/livraison.md` |
 
 Owner: Guillim (GitHub `guillim`). He tests on his own iPhone and gives feedback in short messages, in French or English. Code comments, UI text, commit messages and docs are in French; keep that.
 
@@ -37,7 +37,7 @@ Product goals, in priority order:
 4. **Multiplayer free roam by default.** Several players on the same square, on foot and in cars, with light social mechanics.
 5. **Physical believability.** Nothing passes through anything "like a ghost": every contact has a visible physical consequence.
 
-Not goals for now: desktop polish, missions or story, a larger map, public deployment. The owner wants "a much better version" before the multiplayer server is deployed.
+Not goals for now: desktop polish, missions or story, a larger map. The owner wants "a much better version" before the multiplayer server is deployed.
 ## 2. Current state (23 Dec 2026)
 
 Playable solo as a single HTML page (2.79 MB on 23 Dec), plus two optional packs fetched after play starts, photos (buildings and sky, 1.5 MB) and people (6.0 MB), published as a Claude artifact. Multiplayer works against a local server and passes emulated tests; no server is deployed (T9, T10 wait on the owner).
@@ -136,7 +136,7 @@ All from `client/`, with `MULTI_PORT=<free port>`; one command runs the checks a
 2. When rendering tests were agreed: no page errors, and look at the images they write in `qa/` (outside Git, absent from a fresh clone), do not trust numbers alone. Watch draw calls (≤ ~140) and triangles (≈ 290–350k).
 3. Networking or actions between players: recommend `multi` to the owner (required before a deployment, T9): `MULTI_PORT=<free port> node test/multi.mjs` with a timeout. The test starts and stops its own server; never kill `server.mjs` processes globally (other worktrees run theirs), only one you started yourself, by its PID.
 3b. Any change to rendering (shaders, textures, geometry, characters): give the page size, and recommend the frame-time measurement when the change can cost frames. Once the owner agrees, measure whole-frame time before and after, same SwiftShader setup, at least two runs, on the eye-level, oblique and island views, and give the page-size delta from a build of the parent commit. Fluidity is goal 1: a frame-time rise above ~5 % needs a compensating saving or the orchestrator's agreement.
-4. Publish `client/dist/index.html` to the artifact, commit, push.
+4. Publish `client/dist/index.html` to the artifact, commit, push. A push to `main` also publishes by itself to GitHub Pages once the checks pass (T101).
 5. Report in a few lines: what changed, what was verified in emulation, what still needs his iPhone.
 
 Never wrap the whole check in `flock`: it takes the measurement lock itself, around its timed steps only. A lone `ab.mjs` or `perf.mjs` runs under `flock /tmp/obelisque-mesure.lock`.
