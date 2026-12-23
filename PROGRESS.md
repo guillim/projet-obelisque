@@ -3482,3 +3482,4 @@ Sous un vrai volant, une poussée lente gardait la personne au sol (le corps res
 - Existant avant : moteur, crissement, ville, fontaines, concert, chocs de voitures, coups (`smack`), prise au sol (`thud`, `tumble`), choc sur moi ou par ma voiture. Manquaient : les pas, les gens autour, la chute (en particulier un promeneur renversé par une voiture automatique, muet).
 - Instants de pose du pied mesurés sur le corps posé (banc-pose, profils 0 et 3) : 0,04 à 0,06 de foulée à 0,9 et 1,4 m/s, 0,09 à 0,13 de 2,2 à 7,5 m/s, l'autre pied une demi-foulée plus loin. Le test compare les pas émis aux poses dessinées : 17 ms au pire.
 - Aucun test de rendu lancé, aucune écoute : volumes et timbres à juger sur un vrai appareil.
+- Page : 2 880 128 octets contre 2 876 146 pour origin/main (+3 982). Aucun maillage ni texture ajouté (draw calls et triangles non mesurés).
