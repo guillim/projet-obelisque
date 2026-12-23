@@ -14,7 +14,7 @@ import { CORPS_MARGE, TACHE, taches } from '../contact';
 import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { PANTALONS, HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
-import { splitPlanes, patch, crowdMat, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
+import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { cartesAttente, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
 import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
 import { COUCHES } from './registre';
@@ -378,6 +378,12 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
   // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
   let crowdBlob = new Float32Array(0), crowdBlobs = 0;
+  // T96 : cartes des modèles du paquet déjà posés et matériaux des corps de foule, dans l'ordre où ils arrivent
+  // et l'heure de leur arrivée : posé en jeu, un modèle fait passer ses corps de foule de la couleur par sommet à la texture en
+  // FONDU_FOULE_MS (un fondu de couleur sur la même forme, pas un saut) ; posé avant le départ, tout de suite
+  const FONDU_FOULE_MS = 600, cartesFoule = new Map<number, { k: CartesProche; t0: number }>(); let matsFoule: THREE.Material[] = [], fonduFoule = false;
+  const texturerFoules = () => { const t = performance.now(); fonduFoule = false;
+    matsFoule.forEach((m, s) => { const c = cartesFoule.get(FOULE[s].rang); if (!c) return; const k = Math.min(1, (t - c.t0) / FONDU_FOULE_MS); if (k < 1) fonduFoule = true; texturerFoule(m, c.k.c, c.k.r, k); }); };
   // Avant-bras et main : la correction au plus court laisse libre la torsion autour de l'os, et la pose de repos du modèle
   // n'est pas la nôtre (paumes tournées vers l'avant). On aligne donc aussi la paume : celle du modèle, une fois l'avant-bras
   // amené sur la pose en T des clips, prend l'orientation de la nôtre (profil 0). Des deux sens possibles de la normale, le plus proche.
@@ -539,6 +545,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const pr = i >= 0 && genre[i] === GENRE_PROMENEUR, nul = (t: Float32Array, j: number) => t[j] < 0 ? -1 : j / 3;
       return { poses, attente: att, profil: i < 0 ? -1 : prof[i], foule: i >= 0 && tenRang[i] >= 0 ? [tenRang[i], ...ten.subarray(i * 12, i * 12 + 12)] : null, tenue: i < 0 || eff[i] < PROFILE_COUNT ? '' : `${eff[i] - PROFILE_COUNT}/${pr ? nul(HAUTS, haut(i)) : 'j'}/${pr ? nul(BAS, bas(i)) : -1}/${pr ? variante(i, meshes[eff[i]][0].vari!, meshes[eff[i]][0].joueur) : -1}` }; },
     modele(mod, cartes, rang, total, joueurs, variantes, tout) {
+      cartesFoule.set(rang, { k: cartes, t0: tout ? -Infinity : performance.now() }); texturerFoules();
       const vari = new Float32Array(variantes.length * 4), cv = new THREE.Color();
       variantes.forEach(([hex, peau], j) => { if (hex === null) vari[j * 4] = -1; else { cv.setHex(hex); vari.set([cv.r, cv.g, cv.b], j * 4); } vari[j * 4 + 3] = peau; });
       const C0 = corriger(mod.joints), pf = meshes.length; rest.push(mod.joints); corr.push(C0); hautProche.push(mod.hauteur);
@@ -580,6 +587,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).
       // Ordre de rendu : premiers rangs d'abord (les rangs cachés derrière sont écartés par le test de profondeur avant d'être peints).
       const geos = geometriesFoule(), mats = FOULE.map(mo => crowdMat(bones, mo.lum, scene));
+      matsFoule = mats; texturerFoules();
       const ms = [0, 1, 2].flatMap(t => FOULE.map((_, s) => {
         const g = geos[s][t], dyn = (k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
         const shirt = dyn(3), bas = dyn(3), chev = dyn(4), row = dyn(1);
@@ -591,7 +599,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const MB = new THREE.Matrix4(), LB = 1.6 * SH.k + CORPS_MARGE, SB = new THREE.Vector3(LB, 1, 0.62);
       crowdBlob = new Float32Array(cap * 16);
       return {
-        begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; },
+        begin() { for (const m of ms) m.k = 0; crowdBlobs = 0; if (fonduFoule) texturerFoules(); },
         add(slot, tier, x, y, g, h, loop, phase, ten, o, blob = tier === 0) {
           // à l'arrêt (boucle 3), le maintien de la personne ; taille et carrure par personne
           const m = ms[tier * FOULE.length + slot], k = m.k++, l = loop === 3 ? ten[o + 12] : loop, F = CROWD_F[l], f = Math.floor(phase * F) % F;
@@ -613,7 +621,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         },
         drawn() { return ms.reduce((a, m) => a + m.im.count, 0); },
         tris() { return ms.reduce((a, m) => a + m.im.count * (m.im.geometry.index?.count ?? 0) / 3, 0); },
-        etat() { return { tris: ms.map(m => (m.im.geometry.index?.count ?? 0) / 3), n: ms.map(m => m.im.count), texture: mats.some(m => m.map !== null) }; },
+        etat() { return { tris: ms.map(m => (m.im.geometry.index?.count ?? 0) / 3), n: ms.map(m => m.im.count), texture: mats.some(m => m.map !== null || (m.userData.cartes as { uTex: THREE.IUniform<number> }).uTex.value > 0) }; },
       };
     },
   };

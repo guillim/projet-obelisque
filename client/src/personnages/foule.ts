@@ -24,7 +24,7 @@ const HALE = 0.9;
 export const maintienDe = (l: number): number => [10, 10, 10, 10, 11, 10, 0, 1, 2, 5, 6, 7][l] ?? 10;   // une personne sur deux un peu plus hâlée (même gain que porte la variante d'un modèle du paquet)
 
 /** Géométries [modèle][niveau] : position, normale (calculée ici, lissée à travers les sommets dédoublés aux frontières de
- *  classe), deux os et le poids du premier, couleur (sRGB) et classe par sommet. */
+ *  classe), deux os et le poids du premier, couleur (sRGB), classe et UV par sommet. */
 export function geometriesFoule(): THREE.BufferGeometry[][] {
   const bin = unpackBlob(CROWD_BIN, CROWD_LOD.segs, CROWD_LOD.taille);
   return FOULE.map(m => m.niveaux.map(n => {
@@ -40,6 +40,8 @@ export function geometriesFoule(): THREE.BufferGeometry[][] {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     g.setAttribute('aOs', new THREE.BufferAttribute(new Uint8Array(bin, n.b, n.nv * 2), 2)); g.setAttribute('aPoids', new THREE.BufferAttribute(new Uint8Array(bin, n.w, n.nv), 1, true));
     g.setAttribute('aCouleur', new THREE.BufferAttribute(new Uint8Array(bin, n.c, n.nv * 3), 3, true)); g.setAttribute('aClasse', new THREE.BufferAttribute(new Uint8Array(bin, n.k, n.nv), 1));
+    // T96 : UV de l'atlas du modèle (12 bits ; 65535 : triangle sans texture, mèches et coque de cheveux, rendu -1)
+    g.setAttribute('aUv', new THREE.BufferAttribute(Float32Array.from(new Uint16Array(bin, n.u, n.nv * 2), x => x === 65535 ? -1 : x / 4095), 2));
     g.setIndex(new THREE.BufferAttribute(ix, 1));
     return g;
   }));
