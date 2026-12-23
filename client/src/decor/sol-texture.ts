@@ -31,7 +31,7 @@ const AO_SOL: Record<string, [number, number] | null> = { obelisk: [2.0, 0.62], 
 // couronne de pavés droits des fontaines sur les dalles, les grandes dalles de la demi-place est sur l'asphalte (T81).
 export const DETAIL_TILE = 2.4;                       // m couverts par une répétition de la texture de détail
 /** Couverture de l'ombre cuite sous les arbres (T81 étape 2) : 1 = ombre pleine d'un mur. */
-const OMBRE_ARBRES = 0.89;
+export const OMBRE_ARBRES = 0.89;
 const MASK_DIV = 3;                            // le masque est 3 fois moins défini que la grande texture (≈ 0,33 m par pixel)
 // Zones d'asphalte sombre sur la chaussée (relevés photo 2026, voir docs/details-concorde.md §3)
 const ASPHALT_SO: [number, number][] = [[-107, -9], [-36, -9], [-36, -58], [-44, -76], [-66, -98], [-107, -98]];

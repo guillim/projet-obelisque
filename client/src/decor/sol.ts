@@ -1,19 +1,24 @@
 // Pièce « sols » : sol de la place (grande texture × détail dans le shader), bordures de granit, sol lointain coupé le long des berges.
 import * as THREE from 'three';
-import { DETAIL_TILE, detailTexture, groundTextures } from './sol-texture';
+import { DETAIL_TILE, detailTexture, groundTextures, OMBRE_ARBRES } from './sol-texture';
 import { GROUND_GLSL, YCC_GLSL } from '../ycc';
 import { OSM_REF } from '@shared/map-data';
 import { WORLD } from '@shared/world';
 import { aoSol } from '../contact';
-import { OMBRE_CUITE, OMBRE_SOL, ombreUniquePars, SOL_REFLET, SOL_SOLEIL } from '../soleil';
+import { OMBRE_CUITE, OMBRE_FONCE, OMBRE_SOL, ombreUniquePars, SOL_REFLET, SOL_SOLEIL } from '../soleil';
+import { VENT } from '../saison';
+import { VENT_ARBRES } from './feuillage';
 import { kerbGeometry, kerbMaterial, raisedTops } from '../marks';
 import { lam } from './outils';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { trenchHole } from '../temporaire';
 import type { Decor } from './contexte';
 
-/** (T81 étape 2, B173) Part de lumière rendue à l'ombre sur un sol sombre (luminance linéaire nulle ; rien à partir de 0,30). */
-const OMBRE_FONCE = 0.4;
+/** (B112, T115) L'ombre cuite des couronnes respire avec elles : sa couverture varie de ± `FREMIT_OMBRE` × c × (OMBRE_ARBRES − c)
+ *  (c : couverture cuite), donc de rien en plein soleil et à l'ombre pleine des arbres, de ± 9 % du soleil au plus dans les trouées
+ *  et sur les bords, au rythme et avec la phase du balancement des couronnes (`ventBloc`, saison.ts : 0,37 et 0,53 rad par mètre).
+ *  Le bord d'une ombre de pierre (22 à 44 cm de dégradé) n'en bouge que de 2 à 4 cm. */
+const FREMIT_OMBRE = 0.45;
 
 // Plan du sol (repère local : x, y de la simulation) percé de trous rectangulaires, avec les UV de PlaneGeometry.
 function holedRect(hw: number, hh: number, holes: [number, number][][]): THREE.BufferGeometry {
@@ -37,14 +42,19 @@ export function sols(d: Decor): void {
   groundMat.userData.soleil = SOL_SOLEIL;   // T91 : la teinte du granit au soleil, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET;
-    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;')
+    sh.uniforms.detailMap = { value: detail }; sh.uniforms.groundC = { value: gt.chroma }; sh.uniforms.matMask = { value: gt.mask }; sh.uniforms.solOmbre = OMBRE_SOL; sh.uniforms.solSoleil = SOL_SOLEIL; sh.uniforms.solReflet = SOL_REFLET; sh.uniforms.uVent = VENT;
+    sh.fragmentShader = sh.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform sampler2D groundC;' + YCC_GLSL + GROUND_GLSL + '\nuniform sampler2D detailMap;\nuniform sampler2D matMask;\nuniform float uVent;')
       .replace('#include <map_fragment>', `
 	// (T11, T81) carte : luminance et couverture d'ombre cuite ; groundC (demi-résolution) : les deux chrominances (ycc.ts)
 	vec2 gF = texture2D( map, vMapUv ).rg, gC = texture2D( groundC, vMapUv ).rg;
 	solCuit = 1.0 - gF.g;
 	diffuseColor.rgb *= groundLin( gF.r, gC.r, gC.g );
 	vec2 dUv = vMapUv * vec2( ${(WORLD.halfW * 2 / DETAIL_TILE).toFixed(3)}, ${(WORLD.halfH * 2 / DETAIL_TILE).toFixed(3)} );
+	// (T115) une seule mesure de la taille du pixel au sol pour les quatre fondus (rangs de pavés, grandes et petites dalles, détail) :
+	// deux fwidth de moins, pris jusque-là sur des grilles décalées d'un rang sur deux (le saut du décalage y pâlissait à tort le joint)
+	vec2 fwD = fwidth( dUv ); float lfD = length( fwD );
+	// (B112) l'ombre cuite des arbres frémit avec les couronnes : même cadence, même phase par mètre que leur balancement
+	solCuit += max( gF.g * ( ${OMBRE_ARBRES.toFixed(3)} - gF.g ), 0.0 ) * ${FREMIT_OMBRE.toFixed(2)} * sin( uVent * ${(VENT_ARBRES.vite * 1.25).toFixed(4)} + dot( dUv, vec2( ${(0.37 * DETAIL_TILE).toFixed(3)}, ${(-0.53 * DETAIL_TILE).toFixed(3)} ) ) );
 	vec4 mk = texture2D( matMask, vMapUv );
 	vec4 wm = vec4( mk.rgb, max( 0.0, 1.0 - mk.r - mk.g - mk.b ) );
 	wm = wm * wm * wm; wm /= max( dot( wm, vec4( 1.0 ) ), 1e-3 );          // transitions nettes malgré le masque à 0,33 m
@@ -53,21 +63,23 @@ export function sols(d: Decor): void {
 	float ring = mk.a * wm.g, grand = mk.a * wm.b, pol = mk.a - ring - grand;
 	// (rangs droits calculés, sans seconde lecture de texture : joints sombres d'une grille de 10 × 11 cm décalée d'un rang sur deux)
 	vec2 rq = dUv * vec2( 24.0, 22.0 ); rq.x += 0.5 * mod( floor( rq.y ), 2.0 ); vec2 rf = abs( fract( rq ) - 0.5 );
-	float rfd = clamp( 1.6 - length( fwidth( rq ) ) * 2.2, 0.0, 1.0 );           // s'efface au loin (pas de moiré)
+	float rfd = clamp( 1.6 - length( fwD * vec2( 24.0, 22.0 ) ) * 2.2, 0.0, 1.0 );           // s'efface au loin (pas de moiré)
 	dd.g = mix( dd.g, 0.5 + rfd * ( 0.12 - 0.32 * smoothstep( 0.36, 0.48, max( rf.x, rf.y ) ) ), ring );
 	// Grandes dalles de la demi-place est (T81 ; A sur asphalte) : grille de 1,6 × 0,8 m à joints décalés, calculée ; chaque
 	// dalle sa teinte, joint de 1,6 cm filtré à la taille du pixel (il pâlit au loin au lieu de scintiller), grain de l'asphalte adouci
 	vec2 gq = dUv * vec2( 1.5, 3.0 ); gq.x += 0.5 * mod( floor( gq.y ), 2.0 );
-	vec2 gw = max( fwidth( gq ), vec2( 1e-5 ) ), ge = 0.5 - abs( fract( gq ) - 0.5 );
+	vec2 gw = max( fwD * vec2( 1.5, 3.0 ), vec2( 1e-5 ) ), ge = 0.5 - abs( fract( gq ) - 0.5 );
 	vec2 gj = clamp( ( vec2( 0.005, 0.01 ) - ge ) / gw + 0.5, 0.0, 1.0 ) * min( vec2( 1.0 ), vec2( 0.012, 0.024 ) / gw );
 	float gt = fract( sin( dot( floor( gq ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
 	dd.b = mix( dd.b, ( 0.5 + ( dd.b - 0.5 ) * 0.85 ) * ( 1.0 + gt * 0.08 * clamp( 1.4 - max( gw.x, gw.y ) * 4.0, 0.0, 1.0 ) ) * ( 1.0 - 0.5 * max( gj.x, gj.y ) ), grand );
 	float dt = dot( dd, wm );
 	vec2 sg = dUv * vec2( 2.0, 4.0 ); sg.x -= 0.5 * mod( floor( sg.y ), 2.0 );
-	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.08;   // T91 : ±4 % (±14 % en T46 : le damier de dalles claires et sombres se lisait comme calculé)
+	// T91 : ±4 % (±14 % en T46 : le damier de dalles claires et sombres se lisait comme calculé). B190 (T115) : la teinte s'efface
+	// quand une dalle devient petite à l'écran, comme celle des grandes dalles (entière à 9 pixels par dalle, nulle à 2,5)
+	dt *= 1.0 + wm.g * ( 1.0 - ring ) * ( fract( sin( dot( floor( sg ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * 0.08 * clamp( 1.4 - lfD * 14.0, 0.0, 1.0 );
 	// Contre la répétition : le détail s'efface avec la distance (là où sa grille se lit en moiré) et une teinte
 	// basse fréquence, cuite dans la texture de sol, casse la répétition de 2,4 m. Une seule lecture du détail par pixel (revue de D-2).
-	float fd = clamp( 1.45 - length( fwidth( dUv ) ) * 4.5, 0.3, 1.0 );
+	float fd = clamp( 1.45 - lfD * 4.5, 0.3, 1.0 );
 	dt = 0.5 + ( dt - 0.5 ) * fd;
 	// (la teinte basse fréquence qui casse la répétition est cuite dans la texture de sol : plus de lecture floue ici)
 	// Peinture des chaussées plus nette de près (revue de D-2) : la couverture de peinture, lue dans la luminance sur pavés et
@@ -84,9 +96,9 @@ export function sols(d: Decor): void {
       // autre n'assombrit pas deux fois) le fait passer de sa couleur au soleil à cette couleur × solOmbre, un gris froid.
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + ombreUniquePars('Physical'))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-	// Étape 2 (B173) : sur un sol sombre (pavés, enrobé) le pied de la courbe de tons fonçait et bleuissait l'ombre plus que sur
-	// les dalles claires ; l'ombre y garde un peu plus de lumière (rien ne change au-dessus de 0,30 de luminance).
-	{ vec3 so = mix( solOmbre * ( 1.0 + ${OMBRE_FONCE.toFixed(2)} * clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / 0.30, 0.0, 1.0 ) ), solSoleil, solReste );
+	// B173 : sur un sol sombre (pavés, enrobé) le pied de la courbe de tons fonçait et bleuissait l'ombre plus que sur les dalles
+	// claires ; l'ombre y garde plus de lumière, le rouge d'abord (OMBRE_FONCE, soleil.ts ; rien ne change au-dessus du seuil).
+	{ vec3 so = mix( solOmbre * ( 1.0 + vec3( ${OMBRE_FONCE.gain.map(v => v.toFixed(2)).join(', ')} ) * clamp( 1.0 - dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * ${(1 / OMBRE_FONCE.seuil).toFixed(4)}, 0.0, 1.0 ) ), solSoleil, solReste );
 	  reflectedLight.directDiffuse *= so; reflectedLight.indirectDiffuse *= so; reflectedLight.directSpecular *= solSoleil * ( solReste * solReflet ); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	roughnessFactor = clamp( dot( wm, vec4( 0.8, 0.66, 0.9, 0.97 ) ) * ( 0.62 + dt * 0.76 ) * ( 1.0 - pol * 0.42 - grand * 0.22 ), 0.18, 1.0 );`)

@@ -47,8 +47,11 @@ export function fontaines(d: Decor): void {
   // T16 D-4 + T7 : figures de bronze brun-vert et dorures (un maillage par fontaine), mur à pilastres et urnes (T42), margelle mouillée,
   // eau sombre à double houle, nappes qui tombent des vasques et écume (un maillage pour les deux fontaines), embruns en points.
   const waves = waveNormals(); waves.repeat.set(3, 3);
-  const water = new THREE.MeshStandardMaterial({ color: 0x2d5a4a,   // T42 : eau verdâtre des photos (0x2c5658 avant)
-    metalness: 0.05, roughness: 0.05, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.18, 0.18), envMap: env, envMapIntensity: 1.1 });   // T42 : 1,5 → 1,1, le ciel bleu masquait le vert
+  // T42 : eau verdâtre des photos (0x2c5658, puis 0x2d5a4a), reflet 1,5 → 1,1. B114 (T115) : de près l'eau se lisait encore en
+  // mosaïque bleue, chaque facette de la houle renvoyant le ciel comme un miroir (rugosité 0,05). Rugosité 0,24 : le reflet est lu
+  // dans un niveau flou de la carte d'environnement (même lecture, même coût), il baisse à 0,68 et l'eau est plus verte et plus claire.
+  const water = new THREE.MeshStandardMaterial({ color: 0x44724f,
+    metalness: 0.05, roughness: 0.24, transparent: true, opacity: 0.9, normalMap: waves, normalScale: new THREE.Vector2(0.18, 0.18), envMap: env, envMapIntensity: 0.68 });
   // seconde lecture de la carte de houle, tournée et à une autre échelle : la répétition disparaît et l'eau semble bouger dans deux sens
   water.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
     'vec3 mapN = ( texture2D( normalMap, vNormalMapUv ).xyz + texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * 1.7 + 0.31 ).xyz ) - 2.0; mapN.z = max( mapN.z, 0.4 );'); };
