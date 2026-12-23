@@ -8,6 +8,7 @@
 // On reste sur les textures actuelles si : ?hd=0, Save-Data, ASTC absent, débit trop faible sur le premier fichier, erreur
 // réseau. Finesse au minimum au départ : on attend (état « attente ») qu'elle se tienne au-dessus STABLE_MS de suite. Rien ne dépend du cache : il n'est qu'un raccourci (versions anciennes effacées).
 import * as THREE from 'three';
+import { pierreAuSoleil } from './soleil';
 
 export const HD_VERSION = 'v3';
 const CACHE = 'obelisque-tex-', FONDU_S = 1;
@@ -16,6 +17,8 @@ const DEBIT_APRES_MS = 1500;    // le débit est jugé après ce temps de récep
 const DELAI_MS = 15000;         // un fichier qui n'arrive pas dans ce délai arrête tout
 /** Mètres couverts par une répétition : assises de 0,4 m. */
 const HD_PAS = { pierreU: 3.6, pierreV: 2.4, calcaire: 2.4 };
+/** T95 — ce qu'on garde de la photo des façades : bornes de son facteur de clarté (joints, grains clairs) et part de son relief. */
+export const HD_GRAIN = { joint: 0.95, clair: 1.06, relief: 0.35 };
 
 type Mat = 'pierre' | 'calcaire';
 type Genre = 'mur' | 'monu';
@@ -39,6 +42,7 @@ const TEX: Record<Mat, { value: THREE.Texture | null }[]> = { pierre: [hdU.hdPie
 /** Façades (palais, hôtels) : coordonnées prises dans le monde (mètres le long du mur, hauteur), pierre seulement (les vitres,
  *  métal du masque, gardent leur reflet). `standard` : matériau à rugosité et métal ; sinon Lambert (soubassement à arcades). */
 export function hdMurShader(sh: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, standard: boolean): void {
+  pierreAuSoleil(sh);
   Object.assign(sh.uniforms, hdU);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef HD\nvarying vec2 vHdUv;\n#endif')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -55,14 +59,16 @@ export function hdMurShader(sh: { uniforms: Record<string, unknown>; vertexShade
 	float hF = max( dot( hGx * hM, hGx * hM ), dot( hGy * hM, hGy * hM ) ), hK = 1.0 - smoothstep( 0.0001, 0.0004, hF );
 	vec3 hNR = vec3( 0.5 );
 	if ( hK * hW > 0.0 ) hNR = mix( hNR, textureGrad( hdPieN, vHdUv, hGx, hGy ).rgb, hK );
-	{ vec3 hC = texture2D( hdPieC, vHdUv ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), hC * hC * 4.0, hW ); }
+	// T95 : le grain seul. La photo est un appareil de petits moellons bruns : on n'en garde que la clarté (pas sa teinte), et ses
+	// joints sombres sont bornés à ${(1 - HD_GRAIN.joint) * 100 | 0} % (la vraie pierre des palais est lisse, à joints fins) ; son relief est réduit d'autant plus bas
+	{ float hG = dot( texture2D( hdPieC, vHdUv ).rgb, vec3( 0.3333 ) ); diffuseColor.rgb *= mix( 1.0, clamp( hG * hG * 4.0, ${HD_GRAIN.joint.toFixed(2)}, ${HD_GRAIN.clair.toFixed(2)} ), hW ); }
 ${standard ? '	roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.5 + hNR.b, hW ), 0.18, 1.0 );\n' : ''}#endif`;
   const apres = standard ? '#include <metalnessmap_fragment>' : '#include <map_fragment>';
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef HD\nuniform float hdMur; uniform sampler2D hdPieC; uniform sampler2D hdPieN; varying vec2 vHdUv;\n#endif')
     .replace(apres, apres + couleur)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef HD
-	{ vec2 hn = ( hNR.rg * 2.0 - 1.0 ) * hW; vec3 hT = normalize( cross( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, normal ) );
+	{ vec2 hn = ( hNR.rg * 2.0 - 1.0 ) * ( hW * ${HD_GRAIN.relief.toFixed(2)} ); vec3 hT = normalize( cross( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz, normal ) );
 	  normal = normalize( normal + hn.x * hT + hn.y * cross( normal, hT ) ); }
 #endif`);
 }
@@ -72,6 +78,7 @@ ${standard ? '	roughnessFactor = clamp( roughnessFactor * mix( 1.0, 0.5 + hNR.b,
  *  normale (choisie par pixel : pas de traînée sur les cylindres) ; seuls les sommets couleur pierre (clairs, chauds) la reçoivent
  *  (ardoise, métal peint, vitres sombres, bronze restent tels quels). Fondu par `hdMonu`. Instancié ou non. */
 export function hdMonuShader(sh: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }): void {
+  pierreAuSoleil(sh);
   Object.assign(sh.uniforms, hdU);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifdef HD\nvarying vec3 vHdP; varying vec3 vHdN;\n#endif')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -85,12 +92,13 @@ export function hdMonuShader(sh: { uniforms: Record<string, unknown>; vertexShad
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#ifdef HD\nuniform float hdMonu; uniform sampler2D hdCalC; varying vec3 vHdP; varying vec3 vHdN;\n#endif')
     .replace('#include <emissivemap_fragment>', `#ifdef HD
 	{ vec3 hn = abs( vHdN ); vec2 hq = hn.y > max( hn.x, hn.z ) ? vHdP.xz : ( hn.x > hn.z ? vHdP.zy : vHdP.xy );
-	  float hS = smoothstep( 0.22, 0.36, dot( vColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * smoothstep( 0.08, 0.18, vColor.r - vColor.b ) * hdMonu;
+	  float hS = smoothstep( 0.22, 0.36, dot( vColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * smoothstep( 0.03, 0.07, vColor.r - vColor.b ) * hdMonu;
 	  // (lecture sans branche : une branche avec textureGrad, qui devait épargner la lecture hors pierre et au loin, coûtait plus
 	  // en émulation qu'elle n'épargnait ; non mesuré sur un GPU d'iPhone)
-	  vec3 hC = texture2D( hdCalC, hq / ${HD_PAS.calcaire.toFixed(1)} ).rgb;
+	  float hC = dot( texture2D( hdCalC, hq / ${HD_PAS.calcaire.toFixed(1)} ).rgb, vec3( 0.3333 ) );
 	  // contraste poussé (× 1,7) : à la caméra de jeu les pores fins ne se lisent plus, seules les variations moyennes restent
-	  diffuseColor.rgb *= max( mix( vec3( 1.0 ), hC * hC * 4.0, hS * 1.7 ), 0.25 ); }
+	  // T95 : la clarté de la photo seulement, pour que la pierre garde sa teinte quand le paquet arrive
+	  diffuseColor.rgb *= max( mix( 1.0, hC * hC * 4.0, hS * 1.7 ), 0.25 ); }
 #endif
 #include <emissivemap_fragment>`);
 }

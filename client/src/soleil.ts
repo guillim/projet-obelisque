@@ -73,9 +73,29 @@ export const OMBRE_FACADE = { est: SH.dx / SH.dy, bas: 1 / (SH.k * SH.dy) };
 /** Part de la lumière qu'un mur garde à l'ombre, par canal, en linéaire : l'ombre unique du sol ramenée à l'éclairement du mur.
  *  Le sol au soleil reçoit sin(hauteur du soleil), le mur `nl` (cosinus entre sa normale et le soleil) ; la lumière d'ambiance
  *  qui reste à l'ombre est celle que `OMBRE_JOUR` donne au sol. */
-export function ombreMur(nl: number): [number, number, number] {
+export function ombreMur(nl: number, gain: readonly number[] = [1, 1, 1]): [number, number, number] {
   const sol = Math.sin(Math.atan(1 / SH.k));
-  return OMBRE_JOUR.map(o => { const a = o * sol / (1 - o); return a / (a + nl); }) as [number, number, number];
+  return OMBRE_JOUR.map((o, k) => { const a = o * sol / (1 - o); return a / (a + nl * gain[k]); }) as [number, number, number];
+}
+/** Pierre claire au soleil (T95). Les palais regardent le sud et le soleil de `SH` les rase (cosinus 0,336, le sol reçoit 0,5) :
+ *  même blanche, leur pierre restait sous le sol au soleil, et le soleil chaud la tirait vers l'orange. Les matériaux de pierre
+ *  claire (palais, guérites, balustrades, mur des Tuileries) multiplient donc leur part de soleil direct par cette teinte :
+ *  `PIERRE_GAIN` l'éclaircit, `PIERRE_FROID` en retire du rouge (un quart autant de vert) et y remet du bleu : crème, pas orange.
+ *  Ce sont les deux seules constantes à retoucher si la teinte chaude de la lumière change. L'ombre garde la lumière
+ *  d'ambiance telle quelle. Neutre la nuit (`basculerNuit`), comme la teinte du granit. Une multiplication par pixel, aucun programme de plus. */
+export const PIERRE_GAIN = 1.3, PIERRE_FROID = 0.2;
+export const PIERRE_SOLEIL_JOUR: [number, number, number] = [PIERRE_GAIN * (1 - PIERRE_FROID), PIERRE_GAIN * (1 - PIERRE_FROID / 4), PIERRE_GAIN * (1 + PIERRE_FROID)];
+export const PIERRE_SOLEIL = { value: [...PIERRE_SOLEIL_JOUR] };
+const PIERRE_NEUTRE = { value: [1, 1, 1] };
+/** Pose la teinte de la pierre au soleil dans un matériau Lambert ou standard (une seule fois, même si deux crochets l'appellent).
+ *  `pierre` faux : la ligne est posée avec une teinte neutre, sauf si un autre crochet du matériau a déjà demandé la pierre.
+ *  C'est le cas de `aoSol` : Three.js ne compte pas le crochet dans la clé d'un programme, donc `vcFlatP` (pierre) et `vcFlat`
+ *  (mobilier) partagent le même ; il doit contenir la même ligne pour tous, et chaque matériau y apporte sa valeur. */
+export function pierreAuSoleil(sh: { uniforms: Record<string, unknown>; fragmentShader: string }, pierre = true): void {
+  if (pierre || !sh.uniforms.pierreSoleil) sh.uniforms.pierreSoleil = pierre ? PIERRE_SOLEIL : PIERRE_NEUTRE;
+  if (sh.fragmentShader.includes('pierreSoleil')) return;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pierreSoleil;')
+    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directDiffuse *= pierreSoleil;');
 }
 /** Cosinus entre le soleil et la normale d'un mur qui regarde le sud. */
 export const NL_SUD = Math.cos(Math.atan(1 / SH.k)) * SH.dy / Math.hypot(SH.dx, SH.dy);
