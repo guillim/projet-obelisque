@@ -48,6 +48,7 @@ One rule for every body in `shared/escalade.ts` (deterministic, no rendering): `
 | balustrade (1.08 m, its drawn rail), bin, bike rack, scooter | 0.9 to 1.2 m | no | yes |
 | standing bollards, posts (0.67 m as drawn), Vauban barrier | 0.67 to 1.1 m (`PROP_TOP`) | no | yes (bollards and posts, round and at most 0.2 m in radius: leapfrog) |
 | Heras fence line | 2.0 m | no | yes |
+| stored Vauban barrier stack against the Tuileries fence (T123, tag `pile`) | 1.15 m | no | yes, face on, in one move with the fence behind it (2.0 m, 5 cm between them: no place to land); end on (2.5 m long) it blocks |
 | everything else: the obelisk's base (spiked railing round its first step, T56c), edge closures, work-site enclosures, trench, metro entrance (holes or clutter inside), fountains (water behind the rim), poles, lamps, signals, cabins, mosaic wall, shelters, Morris columns, truck, speakers, pavilions, looping | | no | no |
 
 - Trigger: stick above 0.6, the obstacle met head on (within 37 degrees of its normal) as the nearest thing ahead; never during another gesture (`body.lock`). Against accidental climbs (orchestrator, 23 Dec): low (≤ 0.5 m), the 0.2 s count starts while running towards it; medium (≤ 1.3 m), only if heading nearly straight (under 20 degrees), else at contact; high and cars, at contact only (0.1 m), 0.2 s for a high obstacle and 0.5 s for a car, so that someone running to a car gets MONTER and does not climb it. Brushing past or walking along a fence does nothing.

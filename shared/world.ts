@@ -525,6 +525,25 @@ export const SCOOTERS: [number, number, number][] = (() => {
 })();
 for (const [x, y] of SCOOTERS) STATICS.push({ kind: 'circle', x, y, r: SCOOTER_R, tag: 'scooter' });
 
+// ---------- Détails de la place réelle (T123, B25) ----------
+// Ajoutés après tout le reste : rien n'est déplacé pour eux (voitures garées, trottinettes, mobilier renversable inchangés).
+// Mâts des projecteurs LED de 8,2 m aux trémies du tunnel sud (inventaire « Paris éclairage », docs/details-concorde.md §6 :
+// x -82..-105, y -117..-135 et autour de (0, -152)) : trois sur le trottoir ouest, deux sur les trottoirs qui encadrent
+// l'accès au pont (pas sur le refuge central : ils barraient la vue de l'obélisque vers le palais de l'autre rive).
+// Solides (pied de 12 cm), validés comme le reste du mobilier (hors chaussée, loin des files et des autres objets).
+export const MATS_LED: Furn[] = furn('mat', ([[-103.85, -118], [-103.85, -127], [-103.85, -136], [-22, -150], [24, -150]] as [number, number][])
+  .map(([x, y]): Furn => ({ x, y, hw: 0.12, hh: 0.12, h: 0 })), true);
+// Barrières Vauban rangées debout, serrées et enchaînées, contre la clôture du mur des Tuileries (relevé D-6 : « stockées
+// empilées et enchaînées ») : [x, y, nombre], le long de y. Solides et fixes (les barrières isolées de VAUBAN_AT se renversent,
+// pas un paquet enchaîné). Hors des zones de promenade : la zone 15 s'arrête à x = 99,5. Franchis à pied avec la clôture
+// (classe « fin » de shared/escalade.ts).
+export const PILE = { long: 1.25, pas: 0.055, pied: 0.5 };   // demi-longueur (le long de y) ; pas entre deux barrières ; longueur d'un pied
+/** Demi-épaisseur d'un paquet de `n` barrières, pieds compris, à 3 cm près. */
+export const pileEp = (n: number) => PILE.pied / 2 + (n - 1) / 2 * PILE.pas + 0.03;
+export const VAUBAN_PILES: [number, number, number][] = TEMP_LAYER ? ([[77.5, 8], [118.4, 5]] as [number, number][])
+  .map(([y, n]): [number, number, number] => [r1x(HERAS_LINES[0][0] - HERAS_HALF - 0.05 - pileEp(n)), y, n]) : [];
+for (const [x, y, n] of VAUBAN_PILES) STATICS.push({ kind: 'box', x, y, hw: pileEp(n), hh: PILE.long, tag: 'pile' });
+
 // ---------- Hauteurs du décor fixe (T25, vol au ballon) ----------
 // Au sol, seul le pied compte (STATICS). En l'air, un corps plus bas que le haut d'un objet s'y heurte ; plus haut, il le
 // survole. Hauteur du pied de chaque famille (m, d'après les maillages de client/src/scene.ts et ornements.ts) :
@@ -538,6 +557,7 @@ export const STATIC_Z: Record<string, number> = {
   scene: 1.35, enceinte: 2.3, cabine: 2.45, mosaique: MOSAIQUE_H,   // cabine : toit des toilettes de chantier (T64a)   // plateau du concert (T24) et enceintes empilées
   looping: 3.2, bequille: 8, panneau: 2.9,
   garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
+  mat: 8.2, pile: 1.15,   // mâts des projecteurs LED, barrières Vauban rangées (T123)
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };
 Object.assign(STATIC_Z, CLOSURE_Z);   // fermetures des ouvertures (T33a)
