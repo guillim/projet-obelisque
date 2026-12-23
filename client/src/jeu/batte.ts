@@ -18,7 +18,7 @@ import { nowMs } from './etat';
 
 const GARDE_MS = 5000;                                        // ms : la batte reste en main après le dernier coup
 const MOI = -1;
-const tenues = new Map<number, { t0: number; v: number; h?: number }>();   // qui tient une batte : moi, ou un autre joueur par identifiant ; dernier coup
+const tenues = new Map<number, { t0: number; v: number }>();   // qui tient une batte : moi, ou un autre joueur par identifiant ; dernier coup
 let pret = 0, attente: { i: number; at: number } | null = null, cible = -1;
 const pt = { x: 0, y: 0 };
 // La batte n'est jamais en main pendant une action avec une personne, portée ou reçue, dès qu'une attaque part vers son porteur (vise) ;
@@ -79,7 +79,7 @@ export function poseBatte(id: number, p: Pose): Pose {
     // lâchée pour de bon ; un coup encore en l'air est abandonné
     tenues.delete(id); if (id === MOI) attente = null; return p;
   }
-  e.h = p.h; p.batte = true; p.batteT = t; p.batteV = e.v; p.maintien = 0; return p;   // appui simple (T73) : ni bras croisés ni mains sur les hanches avec la batte
+  p.batte = true; p.batteT = t; p.batteV = e.v; p.maintien = 0; return p;   // appui simple (T73) : ni bras croisés ni mains sur les hanches avec la batte
 }
 const main = new THREE.Vector3(), axe = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 /** À chaque image, une fois les personnes posées : la batte dans la main droite de qui la tient. */
@@ -89,7 +89,8 @@ export function renderBattes(): void {
     const slot = id === MOI ? (mode === 'foot' ? SLOT_ME : -1) : remoteVisuals.get(id)?.slot ?? -1;
     if (slot < 0 || !people.hand(slot, main)) continue;
     const t = (nowMs - e.t0) / 1000, a = axeBatte(t < 0.68 ? t : undefined, e.v, axe);
-    battes.pose(main, a.applyAxisAngle(Y, e.h ?? 0));
+    // au cap du corps dessiné, qui suit celui de la simulation avec un court retard (T99) : la batte reste dans la main
+    battes.pose(main, a.applyAxisAngle(Y, people.cap(slot)));
   }
   battes.fin();
 }

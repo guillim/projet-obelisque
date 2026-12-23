@@ -7,6 +7,7 @@ import { makeLap } from '@shared/lap';
 import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, MOTO_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
 import type { PoseTour, Tour } from '@shared/looping';
 import { makeWalker } from '@shared/walker';
+import { glslTons, TONS } from '../soleil';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
 import { makeBody, makePeds, type PedGo } from '@shared/peds';
 import { makeMinds, type Cand } from '@shared/npc';
@@ -49,9 +50,13 @@ const OPTIONS_GL = { antialias: true, powerPreference: 'high-performance' } as c
 const contexte = canvas.getContext('webgl2', { ...OPTIONS_GL, alpha: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
 export const renderer = new THREE.WebGLRenderer({ canvas, ...OPTIONS_GL, ...(contexte ? { context: contexte } : {}) });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-// Étalonnage (T37) : choisi à l'œil sur planches (ACES, AgX, Neutre) ; voir PROGRESS.md
-renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.08;
+// Étalonnage (T37 : courbe Neutre, choisie à l'œil sur planches ; T91 : contraste et teinte chaud/froid ajoutés dans la même
+// fonction, `glslTons`, donc dans chaque matériau et sans passe plein écran). Posé avant la compilation du premier shader.
+const TONS_VIDE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+if (!THREE.ShaderChunk.tonemapping_pars_fragment.includes(TONS_VIDE)) throw new Error('fonction de tons : le bloc de Three.js a changé');
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(TONS_VIDE, glslTons());
+renderer.toneMapping = THREE.CustomToneMapping;
+renderer.toneMappingExposure = TONS.expo;
 export const PR_MAX = Math.min(window.devicePixelRatio || 1, 2), PR_MIN = 0.75;
 // Niveaux de finesse, du plus fin au plus grossier (un cran = 0,125). Le calibrage (T34, plus bas) part du niveau retenu à la dernière
 // partie (NIVEAU_0) et cherche toujours jusqu'au plus fin : le cliquet de T34 (« d » : jamais plus fin que le niveau où le garde-fou
@@ -97,7 +102,7 @@ export const fleetModels = [...cars.map((_, i) => (i === F1_SLOT ? 2 : i === MOT
 export const fleet = buildFleet(scene, fleetModels, fleetColors, cars.length + AI_N, cars.length);
 export const carSrc = cars.map(() => -1);   // places de réserve : voiture automatique d'origine (k * 1000 + teinte), -1 sinon (hors ligne ; en ligne, net.carSrc)
 export const allCarStates = [...carStates, ...ai.map(c => c.st)];
-export const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(0, 0, 0);
+export const obstacles: Obstacle[] = [], folk: Obstacle[] = [];
 // Tous les humains passent par le même rendu instancié
 // Promeneurs : PED_AMB d'ambiance, puis PROMO_N places de réserve pour les spectateurs du concert qui sortent de la foule le temps
 // d'une action (T24) ; puis moi, les autres joueurs, la chanteuse et les spectateurs tout proches de la caméra (concert.ts)

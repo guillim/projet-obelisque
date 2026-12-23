@@ -63,6 +63,8 @@ export interface People {
   entree(i: number, cycle?: number): void;
   /** Endroit de la foulée (0..1) de la personne i à sa dernière pose. */
   foulee(i: number): number;
+  /** Cap du corps tel qu'il est dessiné (rad) à la dernière pose de la personne i : il suit celui de la simulation avec un court retard (cap.ts, T99) ; tout objet tenu en main s'oriente avec lui. */
+  cap(i: number): number;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
   /** tests : mesures du corps affiché pour la personne i (calin.ts), ses articulations au repos, sa carrure et sa taille, son profil */
@@ -288,6 +290,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const prio = new Uint8Array(n), gy = new Float32Array(n), couche = new Float32Array(n), wasNear = new Uint8Array(n), wasFar = new Uint8Array(n), nearD = new Float32Array(n), cand = new Float32Array(n);
   const frustum = new THREE.Frustum(), PV = new THREE.Matrix4(), sphere = new THREE.Sphere(), V3 = new THREE.Vector3();
   const lastT = new Float64Array(n).fill(-1e9), snap = new Uint8Array(n);
+  const capR = new Float32Array(n);
   const handTmp = new THREE.Vector3();
   // T25 : hauteur au-dessus du sol (ombre plus petite, tri hors champ)
   const lf = new Float32Array(n), crowd = new Uint8Array(n), crowdD = new Float32Array(n);
@@ -340,6 +343,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       // Plaquage au sol : la racine que le jeu impose, au poids du clip (au départ et à la fin elle rejoint la position de la simulation sans que le corps bouge)
       let rx = q.x, ry = q.y, rh = cx.rh;
       if (i === probed) probeOut[NB * 3] = rh;
+      capR[i] = rh;
       if (dw > 0) { rx += (q.ax! - rx) * dw; ry += (q.ay! - ry) * dw; rh += Math.atan2(Math.sin(q.ah! - rh), Math.cos(q.ah! - rh)) * dw; }
       Rm.makeRotationY(rh); if (lean !== 0 || pitch !== 0) Rm.multiply(T.makeRotationFromEuler(e.set(-lean * (1 - 0.5 * rk), 0, -pitch, 'YXZ'))); if (tenRang[i] >= 0 && eff[i] >= PROFILE_COUNT) Rm.scale(V3.set(ten[i * 12 + 11], ten[i * 12 + 10], ten[i * 12 + 11]));
       Rm.setPosition(rx, (q.lift ?? 0) * (cx.tombe === 1 ? FALL_LIFT : 1) + g0, -ry);
@@ -440,6 +444,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     drawn() { let k = 0; for (const pm of meshes) for (const m of pm) k += m.im.count; return k; },
     debug(i, cycle, up) { snap[i] = 1; for (const k of couches) k.debug?.(i, cycle, up); },
     entree(i, cycle) { snap[i] = 1; if (cycle !== undefined) for (const k of couches) k.debug?.(i, cycle); },
+    cap: i => capR[i],
     foulee(i) { for (const k of couches) if (k.foulee) return k.foulee(i); return 0; },
     pose(i, q, t) {
       const x = ctx, pf = eff[i];

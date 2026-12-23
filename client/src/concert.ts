@@ -11,6 +11,7 @@ import { AMB_V } from '@shared/ambiance';
 import { META } from './humans-data';
 import { FOULE, TENUE, maintienDe, tenueFixe, tenuesFoule, type Tenues } from './personnages/foule';
 import { mparts, MAT, type MP } from './ornements';
+import { TOILE, toileDeFond } from './concert-fond';
 import { GENRE_FOULE, LOOP_SING, type CrowdMesh, type People } from './people';
 import { placeARendre } from './finesse';
 
@@ -52,22 +53,27 @@ export function stageGeo(): { geo: THREE.BufferGeometry; glows: [number, number,
   tower(x0 + 0.3); tower(x1 - 0.3);
   for (const [dy, dz] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) add(tube(x0 + 0.15, ty + dy * TW / 2, top + H - 0.3 + dz * 0.3, x1 - 0.15, ty + dy * TW / 2, top + H - 0.3 + dz * 0.3, 0.024), ALU, 0.8);
   for (let x = x0 + 0.6; x < x1 - 0.3; x += 0.5) add(tube(x, ty - TW / 2, top + H - 0.3, x + 0.25, ty + TW / 2, top + H, 0.012, 4), ALU, 0.8);
-  // Toile de fond tendue entre les tours (bleu nuit) jusqu'à 3,8 m, liseré clair en tête ; bande de lumière chaude en pied
-  add(bx(x0 + 0.5, x1 - 0.5, ty - 0.03, ty, top, top + 3.8), 0x262c52, 0);
-  add(bx(x0 + 0.5, x1 - 0.5, ty - 0.04, ty, top + 3.8, top + 3.86), 0x9aa0b0, 0.7);
-  add(bx(x0 + 0.5, x1 - 0.5, ty, ty + 0.02, top, top + 0.06), 0xffb070, MAT.glow);
-  // Projecteurs : six lyres sous la poutre, corps noir, lentille éclairée (ambre, magenta, bleu) orientée vers le plateau
+  // Toile de fond (T92, concert-fond.ts) : une affiche tendue entre les tours, du plateau jusque sous les projecteurs ; dos en
+  // molleton noir, 4 cm derrière l'affiche (à 4 mm il transparaissait de loin : précision du tampon de profondeur), tubes alu en
+  // tête et en pied, bande de lumière chaude devant le pied
+  const fx = S.x - TOILE.l / 2, fy = ty + 8 * TOILE.pas;
+  add(bx(fx, fx + TOILE.l, ty - 0.07, ty - 0.04, top, top + TOILE.h), CLOTH, 0);
+  P.push([toileDeFond(fx, ty, top), -1, 0]);
+  for (const z of [top + TOILE.h + 0.03, top + 0.03]) add(tube(x0 + 0.3, ty - 0.05, z, x1 - 0.3, ty - 0.05, z, 0.03, 6), ALU, 0.8);
+  add(bx(fx, fx + TOILE.l, fy + 0.02, fy + 0.04, top, top + 0.06), 0xffb070, MAT.ecran);
+  // Projecteurs : six lyres sous la poutre, corps noir, lentille éclairée (ambre, magenta, bleu) orientée vers le plateau ;
+  // T92 : lentilles et bande de pied dans la classe de la toile (MAT.ecran), elles restent allumées la nuit
   const glows: [number, number, number][] = [], tints: [number, number, number][] = [];
   const COLS: [number, [number, number, number]][] = [[0xffc47a, [1, 0.72, 0.4]], [0xff5fb0, [1, 0.35, 0.7]], [0x7aa8ff, [0.45, 0.6, 1]]];
   for (let k = 0; k < 6; k++) {
     const x = x0 + 1.2 + k * (2 * S.hw - 2.4) / 5, z = top + H - 0.55, y = ty + 0.25, [col, t] = COLS[k % 3];
     add(bx(x - 0.04, x + 0.04, y - 0.05, y + 0.05, z + 0.12, z + 0.3), BLACK, 0.4);
     add(tube(x, y - 0.12, z + 0.1, x, y + 0.2, z - 0.12, 0.13, 10), BLACK, 0.35);
-    add(tube(x, y + 0.2, z - 0.12, x, y + 0.23, z - 0.14, 0.11, 10), col, MAT.glow);
+    add(tube(x, y + 0.2, z - 0.12, x, y + 0.23, z - 0.14, 0.11, 10), col, MAT.ecran);
     glows.push([x, z - 0.15, -(y + 0.24)]); tints.push(t);
   }
   // Deux projecteurs de face au pied des tours, vers le public
-  for (const x of [x0 + 0.3, x1 - 0.3]) { add(tube(x, ty + 0.3, top + 2.2, x, ty + 0.55, top + 2.15, 0.1, 10), BLACK, 0.35); add(tube(x, ty + 0.55, top + 2.15, x, ty + 0.57, top + 2.15, 0.085, 10), 0xfff0d8, MAT.glow); glows.push([x, top + 2.15, -(ty + 0.6)]); tints.push([1, 0.95, 0.85]); }
+  for (const x of [x0 + 0.3, x1 - 0.3]) { add(tube(x, ty + 0.3, top + 2.2, x, ty + 0.55, top + 2.15, 0.1, 10), BLACK, 0.35); add(tube(x, ty + 0.55, top + 2.15, x, ty + 0.57, top + 2.15, 0.085, 10), 0xfff0d8, MAT.ecran); glows.push([x, top + 2.15, -(ty + 0.6)]); tints.push([1, 0.95, 0.85]); }
   // Retours de scène (wedges) au bord avant
   for (const x of [S.x - 1.6, S.x + 1.6]) {
     add(new THREE.BoxGeometry(0.7, 0.32, 0.45).rotateX(-0.45).translate(x, top + 0.17, -(y1 - 0.4)), BLACK, 0.2);

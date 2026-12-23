@@ -5,6 +5,7 @@
 // couronnes opaques à deux niveaux de détail (aucune carte à alpha) ; drapeaux et mâts tiennent en un draw call, la houle des drapeaux est dans le vertex shader.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { pierreAuSoleil } from './soleil';
 import { stoneShader } from './pierre';
 
 type G = CanvasRenderingContext2D;
@@ -65,6 +66,7 @@ export function grimeMaterial(params: THREE.MeshLambertMaterialParameters, tops:
   const m = new THREE.MeshLambertMaterial(params);
   const T = tops.map(t => t.toFixed(3));
   m.onBeforeCompile = sh => {
+    pierreAuSoleil(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aSoot;\nvarying vec2 vSoot;\nvarying vec3 vLoc;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vSoot = aSoot; vLoc = position;');
     sh.uniforms.grimeMap = { value: grimeMap() };

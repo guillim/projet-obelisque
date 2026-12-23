@@ -46,7 +46,7 @@ function friendPos(): { fp?: number[][] } {
 // T64a, T64e : le bouton MONTER (et sa touche) a d'autres usages que la voiture : entrer dans la cabine du passage secret
 // (jeu/passage.ts), regarder la mosaïque (jeu/mosaique.ts). Chacun s'inscrit ici ; le premier, dans l'ordre d'inscription, dont
 // « prend » répond vrai consomme l'appui, et le premier « pret » donne son libellé au bouton (actions/voiture.ts).
-export interface UsageMonter { pret: () => boolean; prend: () => boolean; libelle: () => string; aria: () => string }
+export interface UsageMonter { pret: () => boolean; prend: () => boolean; libelle: () => string; aria: () => string; icone?: string }
 const usagesMonter: UsageMonter[] = [];
 export function ajouterUsageMonter(u: UsageMonter): void { usagesMonter.push(u); }
 export function usageMonter(): UsageMonter | null { for (const u of usagesMonter) if (u.pret()) return u; return null; }

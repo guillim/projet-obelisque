@@ -43,9 +43,9 @@ export const chute: FabriqueCouche = k => {
       // T5 : au sol, le corps garde le cap qu'il avait en tombant (un promeneur qui repart en se relevant ne fait plus pivoter ses jambes allongées) ;
       // il rejoint le cap de la simulation à mesure qu'il se redresse
       { ordre: ORDRE.CAP, run(c) {
-        const { i, q, sol } = c;
-        if (sol === 0) fallH[i] = q.h;
-        c.rh = sol > 0 ? q.h + Math.atan2(Math.sin(fallH[i] - q.h), Math.cos(fallH[i] - q.h)) * sol : q.h;
+        const { i, sol } = c;
+        if (sol === 0) fallH[i] = c.rh;
+        if (sol > 0) c.rh += Math.atan2(Math.sin(fallH[i] - c.rh), Math.cos(fallH[i] - c.rh)) * sol;
       } },
     ],
   };
