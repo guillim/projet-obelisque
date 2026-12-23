@@ -15,7 +15,8 @@ import { CAISSE_MARGE, TACHE, taches } from './contact';
 import { OMBRE_CENTRE, SH } from './soleil';
 import { buildF1 } from './cars-f1';
 import { buildMoto, buildPilote } from './cars-moto';
-import { detailsHD, feuxProches, wheelHD } from './cars-hd';
+import { C_ALU, C_CHROME, detailsHD, feuxProches, garnituresCommunes, wheelHD } from './cars-hd';
+import { coque, enCoque } from './cars-coque';
 
 const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { aPlat, AR_G, AV_G, faussee, retro, tole, vitre } from '@shared/dommages';
@@ -161,6 +162,15 @@ export class Buf {
 // T38 : les vitres proches sont un miroir teinté (leur couleur est la réflectance de face) ; au loin, où le vitrage est opaque
 // dans le maillage peint, une teinte de ciel cuite tient lieu de reflet.
 export const GLASS = 0x66707c, GLASS_ROOF = 0x4a525c, GLASS_FAR = 0x364b60;
+// T112 (B137) : vitres latérales du niveau proche. À hauteur d'homme on les regarde presque de face et elles renvoyaient les
+// palais en plein soleil par-dessus l'habitacle, qui ne se lisait plus : réflectance de face abaissée et verre un peu plus
+// transparent, sur les côtés seulement (pare-brise, lunette et toit gardent GLASS). En incidence rasante Fresnel monte toujours à 1.
+export const GLASS_COTE = 0x40474f, ALPHA_COTE = 0.46;
+// T112 (B136) : feux stop. Le masque des feux qui s'allument au freinage se calcule sur la couleur de sommet (linéaire) : rouge
+// franc seulement (TAIL, 0xa01010). L'ancien rapport de 3 laissait passer l'orange des clignotants avant (AMBER), qui
+// s'éclaircissaient donc à chaque freinage.
+export const STOP_RAPPORT = 8;
+export const estFeuStop = (r: number, g: number): boolean => r >= g * STOP_RAPPORT + 0.02;
 export const PAINT = 0xffffff, BLACK = 0x111214, TYRE = 0x161617, LENS = 0x3a4048, DRL = 0xf4f7ff, TAIL = 0x6a0808, AMBER = 0xff8a1c, PLATE = 0xe6e6e0, EU = 0x1f3fa0;
 
 // simple : habitacle et accessoires en boîtes du niveau proche ordinaire ; hd : leur version détaillée (T47). `trim` : commun aux deux.
@@ -299,7 +309,7 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
   // aux bouts (pavillon de hauteur nulle) la normale n'est pas définie : celle de la station voisine
   for (const [i, k] of [[0, 1], [N.length - 1, N.length - 2]]) N[i] = N[i].map((n, j) => (n[0] || n[1] || n[2]) ? n : N[k][j]);
   // choix de la matière de chaque bande
-  const glassA = (x: number, z: Zone) => z === 'top' ? (x > s.aTop ? 0.42 : x < s.rTop ? 0.7 : 0.88) : 0.58;
+  const glassA = (x: number, z: Zone) => z === 'top' ? (x > s.aTop ? 0.42 : x < s.rTop ? 0.7 : 0.88) : ALPHA_COTE;
   const pick = (x: number, z: Zone, j: number): { b: 'paint' | 'glass' | 'trim'; col: number } => {
     if (z === 'top' && x < s.rTop && ((j === sideZ.length && lv > 0) || roof(x) < 0.07)) return { b: 'paint', col: PAINT };   // lunette plus étroite que le hayon, bordée en bas
     const inPillar = s.pillars.some(([a, b]) => x <= a && x >= b);
@@ -312,7 +322,7 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
     if (x < s.rearPaint) return { b: 'paint', col: PAINT };
     if (z === 'seal' || z === 'frame') return { b: 'trim', col: BLACK };
     if (x > s.sail || inPillar) return { b: 'trim', col: BLACK };
-    return { b: 'glass', col: GLASS };
+    return { b: 'glass', col: GLASS_COTE };
   };
   // distance au joint de la vitre (dents de verre qui y restent quand elle est brisée) : montants et bords en x, puis hauteur ou largeur
   const joints = [s.gF, s.sail, s.aTop, s.rTop, s.rearPaint, ...s.pillars.flat()], basLunette = Math.min(...xs.filter(x => x < s.rTop && roof(x) >= 0.07), s.rTop);
@@ -402,7 +412,10 @@ function details(B: Body, o: Out, model: number, lv: number) {
     const sill = (x: number) => B.sec(x).bot + s.clad + 0.02;
     for (const x of doors) decal(B, T, 0x0b0b0c, side, x - 0.004, x + 0.004, sill, belt, 1, 6, true, 0.0015);
     decal(B, T, 0x0b0b0c, side, doors[0], doors[2], u => belt(u) - 0.004, belt, 8, 1, true, 0.0015);
-    for (const x of [doors[1] - 0.22, doors[2] - 0.2]) decal(B, S, model === 0 ? 0x2a2b2e : 0x2f3034, side, x - 0.07, x + 0.07, u => belt(u) - 0.085, u => belt(u) - 0.055, 3, 1, true, model === 0 ? 0.002 : 0.012);
+    // T112 (B133) : poignée à plat du niveau proche ordinaire, dans le métal de la poignée en relief du modèle détaillé
+    if (model === 0) S.mat(0.3, 1); else S.mat(0.07, 1);
+    for (const x of [doors[1] - 0.22, doors[2] - 0.2]) decal(B, S, model === 0 ? C_ALU : C_CHROME, side, x - 0.07, x + 0.07, u => belt(u) - 0.08, u => belt(u) - 0.058, 3, 1, true, model === 0 ? 0.002 : 0.012);
+    S.mat(0.62, 0.1);
   }
   const plate = (ray: Ray, y: number) => { D(T, PLATE, ray, -0.26, 0.26, K_(y - 0.055), K_(y + 0.055), 4, 1, false, 0.012); if (near) decal(B, T, EU, ray, -0.26, -0.215, K_(y - 0.05), K_(y + 0.05), 1, 1, false, 0.014); };
   if (model === 0) {
@@ -437,7 +450,8 @@ function details(B: Body, o: Out, model: number, lv: number) {
   for (const b of [o.paint, T, S]) b.piece = 1;
   o.paint.geo(new THREE.SphereGeometry(0.1, near ? 16 : 8, near ? 10 : 5).scale(0.75, 0.55, 1.05).translate(mx - 0.02, my + 0.04, mz), PAINT, true);
   T.geo(box(0.08, 0.035, 0.1, mx + 0.0, my, mz - 0.1), BLACK, true);
-  if (near) S.geo(new THREE.CircleGeometry(0.085, 16).scale(1, 0.56, 1).rotateY(-Math.PI / 2).translate(mx - 0.08, my + 0.04, mz + 0.005), 0x3a4652, true);
+  // glace du rétroviseur : miroir, comme au modèle détaillé (T112, B133)
+  if (near) { S.mat(0.03, 1); S.geo(new THREE.CircleGeometry(0.085, 12).scale(1, 0.56, 1).rotateY(-Math.PI / 2).translate(mx - 0.08, my + 0.04, mz + 0.005), 0x77818c, true); S.mat(0.62, 0.1); }
   for (const b of [o.paint, T, S]) b.piece = 0;
   // becquet de la citadine : prolonge le bord arrière du toit, posé dessus (incliné comme le toit) et un peu en surplomb de la lunette
   if (model === 1) {
@@ -446,7 +460,7 @@ function details(B: Body, o: Out, model: number, lv: number) {
     o.paint.geo(new THREE.BoxGeometry(0.17, 0.024, 2 * (wt - 0.1)).rotateZ(slope - 0.1).translate(x0 - 0.06, ry(x0 - 0.06) + 0.002, 0), PAINT);
   }
   if (!near) return;
-  feuxProches(B, o, model); if (o.hd) detailsHD(B, o.hd, model);
+  feuxProches(B, o, model); garnituresCommunes(B, T, model); if (o.hd) detailsHD(B, o.hd, model);
   // essuie-glaces
   const cw = s.gF - 0.05, cy = beltAt(B, s.gF)[0] + 0.02;   // au pied du pare-brise
   for (const z of [-0.35, 0.2]) S.geo(box(0.025, 0.015, 0.62, 0, 0, 0).rotateY(0.25).translate(cw, cy, z), BLACK);
@@ -497,8 +511,8 @@ export function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
 
 // ---------- Assemblage d'un modèle ----------
 
-export interface ModelGeo { trimHD: THREE.BufferGeometry; wheelHD: THREE.BufferGeometry; paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
-function buildModel(model: number): ModelGeo {
+export interface ModelGeo { coque?: THREE.BufferGeometry; trimHD: THREE.BufferGeometry; wheelHD: THREE.BufferGeometry; paint: THREE.BufferGeometry; glass: THREE.BufferGeometry; trim: THREE.BufferGeometry; lamps: THREE.BufferGeometry; wheel: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry; spec: Spec }
+export function buildModel(model: number): ModelGeo {
   const s = CAR_MODELS[model], B = makeBody(s);
   const o: Out = { paint: new Buf(), glass: new Buf(true), trim: new Buf(), lamps: new Buf(), simple: new Buf(), hd: new Buf() };
   lowerBody(B, o, 2, null); greenhouse(B, o, 2, null); details(B, o, model, 2);
@@ -510,7 +524,7 @@ function buildModel(model: number): ModelGeo {
   lowerBody(B, fo, 0, f); greenhouse(B, fo, 0, f); bakeWheels(f, wheelGeo(s, model, 0), s);
   if (model === 0) { decal(B, f, 0xc81414, cylR(-1.6), 0.5, 1.22, K_(1.0), K_(1.08), 3, 1); decal(B, f, 0xe8ecf2, cylF(1.95), 0.8, 1.47, K_(0.81), K_(0.86), 3, 1); }
   else { decal(B, f, 0xc81414, cylR(-1.5), 0.6, 1.12, K_(0.74), K_(0.97), 3, 1); decal(B, f, 0xe8ecf2, cylF(1.7), 0.72, 1.66, K_(0.62), K_(0.77), 3, 1); }
-  return { trimHD: o.trim.plus(o.hd!).build(true), wheelHD: wheelHD(s, model), paint: o.paint.build(), glass: o.glass.build(), trim: o.trim.plus(o.simple).build(), lamps: o.lamps.build(), wheel: wheelHD(s, model, true), mid: m.build(), far: f.build(), spec: s };
+  return { coque: coque(B, model), trimHD: o.trim.plus(o.hd!).build(true), wheelHD: wheelHD(s, model), paint: o.paint.build(), glass: o.glass.build(), trim: o.trim.plus(o.simple).build(true), lamps: o.lamps.build(), wheel: wheelHD(s, model, true), mid: m.build(), far: f.build(), spec: s };
 }
 
 // Teinte par instance appliquée seulement à une partie des sommets (masque calculé sur la couleur de sommet) :
@@ -578,7 +592,7 @@ export interface Fleet {
   boum(i: number, s: Secousse | null, suie: number): void;
   /** ce qui est cassé sur la voiture (shared/dommages.ts, `visible`) ; 0 : neuve */
   degats(i: number, m: number): void;
-  /** niveau de détail affiché à la dernière image : 3 détaillé (T47), 2 proche, 1 intermédiaire, 0 lointain */
+  /** niveau de détail affiché à la dernière image : 3 détaillé (T47), 2 proche, 1 intermédiaire, 0 lointain, −1 coque (T112, voiture garée très loin) */
   lod(i: number): number;
   /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
   suivie(i: number): void;
@@ -600,9 +614,9 @@ const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VERNIS_LO
 // stillFrom (T39) : à partir de cet indice, les voitures sont garées et ne bougent jamais : assise au sol calculée une fois, et
 // niveau intermédiaire jusqu'à STILL_MID seulement (vues de loin, à l'arrêt, le niveau lointain suffit). Modèle détaillé à moins de
 // STILL_NEAR m seulement (14 m avant la revue du 20 déc. : deux voitures garées détaillées à 12 m coûtaient 9 % sur la vue f-balustrade).
-// Au-delà de STILL_FAR m, une voiture garée n'est plus dessinée (revue du 20 déc., règle 3b : le niveau lointain coûte ~850 triangles
-// par voiture, et de la place on en voyait plusieurs à plus de 100 m) ; à 75 m elle fait une trentaine de pixels de long sur l'iPhone.
-const STILL_MID = 26, STILL_NEAR = 9, STILL_FAR = 75;
+// Au-delà de COQUE_DIST m (75), une voiture garée n'est plus dessinée au niveau lointain (revue du 20 déc., règle 3b : ~850 triangles
+// par voiture, et de la place on en voyait plusieurs à plus de 100 m) mais en coque (T112, B108 : `cars-coque.ts`, 66 triangles) ; à 75 m elle fait une trentaine de pixels de long sur l'iPhone.
+const STILL_MID = 26, STILL_NEAR = 9;
 // aiFrom (T39) : à partir de cet indice (et jusqu'à stillFrom), les voitures de la circulation automatique : niveau intermédiaire
 // jusqu'à MID_AI m seulement, le lointain au-delà (60 m pour les voitures partagées). C'est ce qui paie les voitures ajoutées :
 // à 45 m une voiture fait une cinquantaine de pixels de long sur l'iPhone, et le niveau lointain (~850 triangles) y suffit.
@@ -706,15 +720,19 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // rasante : le ciel et les nuages se lisent sur le vitrage, l'habitacle reste visible à travers (transparence par sommet).
   const glassMat = cabosse(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, roughness: 0.04, metalness: 1, envMap: env, envMapIntensity: GLASS_ENV, depthWrite: false, side: THREE.DoubleSide }), 'vitre');
   glassMat.name = 't38-vitres-voiture';
-  const trimMat = cabosse(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 }), 'garniture'); trimMat.name = 'voiture-garnitures';
+  // garnitures sans matière par sommet : pilote de la moto, et point de départ de la monoplace et de la moto
+  const trimMat = cabosse(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.1 }), 'garniture'); trimMat.name = 'garnitures-simples';
   // roues du niveau proche : même matière par sommet et même rotation dans le shader que les roues détaillées (même programme)
   const wheelMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelMat.name = 'voiture-roues';
   const trimHDMat = cabosse(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false), 'garniture'); trimHDMat.name = 't47-garnitures';
+  // T112 (B133) : les garnitures du niveau proche ordinaire lisent la même matière par sommet (même programme que les détaillées) :
+  // leur entourage de vitres, leurs barres de toit et leurs joncs sont le même chrome qu'au modèle détaillé
+  const trimProcheMat = cabosse(parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), false), 'garniture'); trimProcheMat.name = 'voiture-garnitures';
   const wheelHDMat = parSommet(new THREE.MeshStandardMaterial({ vertexColors: true }), true); wheelHDMat.name = 't47-roues';
   const cnt = [n, n, models.filter(m => m === 2).length, models.filter(m => m === 3).length];   // la monoplace et la moto ne changent jamais de place
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
-  const lampMat = cabosse(maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), 'step(color.g * 3.0 + 0.02, color.r)'), 'feu');
+  const lampMat = cabosse(maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), `step(color.g * ${STOP_RAPPORT.toFixed(1)} + 0.02, color.r)`), 'feu');
   const farMat = cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), VERNIS_LOIN), 'loin');
   const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im);
     // dégâts par instance ; le tampon n'est renvoyé au processeur graphique que lorsqu'une valeur change
@@ -724,8 +742,8 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const marque = (im: THREE.InstancedMesh, k: number, v: Float32Array) => { const b = im.userData.casse as THREE.InstancedInterleavedBuffer, a = b.array; for (let q = 0, o = k * 12; q < 12; q++, o++) if (a[o] !== v[q]) { a[o] = v[q]; b.needsUpdate = true; } };
   const M = G.map((g, k) => ({
     // les vitres projettent aussi une ombre (pleine) : sans elles, le toit vitré laissait un trou dans l'ombre de la voiture
-    paint: mk(g.paint, paintMat, Math.min(cnt[k], NEAR_MAX), true), glass: mk(g.glass, glassMat, Math.min(cnt[k], NEAR_MAX), true), trim: mk(g.trim, trimMat, Math.min(cnt[k], NEAR_MAX)),
-    lamps: mk(g.lamps, lampMat, Math.min(cnt[k], NEAR_MAX)), wheel: mk(g.wheel, wheelMat, Math.min(cnt[k], NEAR_MAX) * 4), mid: mk(g.mid, farMat, cnt[k]), far: mk(g.far, farMat, cnt[k]), spec: g.spec,
+    paint: mk(g.paint, paintMat, Math.min(cnt[k], NEAR_MAX), true), glass: mk(g.glass, glassMat, Math.min(cnt[k], NEAR_MAX), true), trim: mk(g.trim, g.trim.attributes.rm ? trimProcheMat : trimMat, Math.min(cnt[k], NEAR_MAX)),
+    lamps: mk(g.lamps, lampMat, Math.min(cnt[k], NEAR_MAX)), wheel: mk(g.wheel, wheelMat, Math.min(cnt[k], NEAR_MAX) * 4), mid: mk(g.mid, farMat, cnt[k]), far: mk(g.far, farMat, cnt[k]), spec: g.spec, coque: g.coque ? mk(g.coque, farMat, n - stillFrom) : null,
     trimHD: mk(g.trimHD, trimHDMat, HD_MAX), wheelHD: mk(g.wheelHD, wheelHDMat, HD_MAX * 4), tour: tour(g.wheelHD, HD_MAX * 4), tourN: tour(g.wheel, Math.min(cnt[k], NEAR_MAX) * 4),
   }));
   // Monoplace : laque de course, presque miroir, sur la carrosserie comme sur les rouges, les jaunes et le carbone. Mêmes programmes
@@ -740,7 +758,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   moto.paint.material = f1.paint.material; moto.trim.material = f1.trim.material; moto.mid.material = moto.far.material = farF1;
   const pilote = mk(buildPilote(), trimMat, 1, true); pilote.name = 'moto-pilote';
   const white = new THREE.Color(1, 1, 1);
-  for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
+  for (const mm of M) for (const im of [mm.paint, mm.lamps, mm.mid, mm.far, ...(mm.coque ? [mm.coque] : [])]) for (let k = 0; k < im.instanceMatrix.count; k++) im.setColorAt(k, white);
   // taches au sol : par voiture, un contact doux sous la caisse (T45) et, sans ombre dynamique, la tache d'ombre portée (T36) ; un seul draw call
   const { im: shadow, tuile } = taches(n * 2); shadow.name = 'ombres-voitures'; shadow.count = 0; scene.add(shadow);
   // halos des feux (additifs), 4 par voiture ; les rouges s'intensifient au freinage
@@ -765,9 +783,9 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     order.length = 0;
     const cp = camera.position;
     for (let i = 0; i < n; i++) { const c = st[i]; sphere.center.set(c.x, 0.8 + c.oz, -c.y); if (!frustum.intersectsSphere(sphere)) { c.hd = false; continue; } const d = sphere.center.distanceTo(cp);
-      if (i >= stillFrom) { const far = d > STILL_FAR + (c.hid ? 0 : HYST); c.hid = far; if (far) { c.hd = false; continue; } }   // hystérésis : pas de clignotement à la limite
+      if (i >= stillFrom) c.hid = enCoque(d, c.hid);   // voiture garée très loin : en coque (hystérésis : pas de clignotement à la limite)
       order.push({ i, d }); }
-    for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = mm.trimHD.count = mm.wheelHD.count = 0; }
+    for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = mm.trimHD.count = mm.wheelHD.count = 0; if (mm.coque) mm.coque.count = 0; }
     shadow.count = 0; pilote.count = 0;
     // les voitures déjà proches passent en premier (dans l'ordre des distances) : une nouvelle venue ne les déloge pas
     order.sort((a, b) => (st[b.i].lod === 2 && b.d < NEAR_DIST + HYST ? 1 : 0) - (st[a.i].lod === 2 && a.d < NEAR_DIST + HYST ? 1 : 0) || a.d - b.d);
@@ -818,7 +836,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           const im = hd ? mm.wheelHD : mm.wheel, kw = im.count++;   // rotation de la roue dans le shader (étrier fixe)
           (hd ? mm.tour : mm.tourN).setXYZ(kw, right ? c.spin : -c.spin, sgn, c.plat[w] ? sp.wr - PLAT : 0); im.setMatrixAt(kw, tmp.premultiply(deux ? m4 : base));
         }
-      } else { const im = c.lod === 1 ? mm.mid : mm.far, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
+      } else { const im = c.hid && mm.coque ? mm.coque : c.lod === 1 ? mm.mid : mm.far, k = im.count++; im.setMatrixAt(k, m4); im.setColorAt(k, col); marque(im, k, c.casse); }
       if (sp.wz === 0 && c.monte) { pilote.setMatrixAt(0, m4); pilote.count = 1; pilote.instanceMatrix.needsUpdate = true; }
       if (boucle) continue;   // en l'air : pas de tache au sol
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
@@ -830,14 +848,14 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher) : la voiture est posée, ombre dynamique ou non
       p.set((sp.xF + sp.xR) / 2, 0, 0); tmp.compose(p, q, sz.set(L - 0.7 + 2 * CAISSE_MARGE, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM));
     }
-    for (const mm of M) { mm.tour.needsUpdate = mm.tourN.needsUpdate = true; for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far, mm.trimHD, mm.wheelHD]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
+    for (const mm of M) { mm.tour.needsUpdate = mm.tourN.needsUpdate = true; for (const im of [mm.paint, mm.glass, mm.trim, mm.lamps, mm.wheel, mm.mid, mm.far, mm.trimHD, mm.wheelHD, ...(mm.coque ? [mm.coque] : [])]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
     shadow.instanceMatrix.needsUpdate = tuile.needsUpdate = true;
   }
   const prev = scene.onBeforeRender;
   scene.onBeforeRender = (r, sc, camera, ...rest) => { prev.call(scene, r, sc, camera, ...rest); assign(camera); };
 
   return {
-    lod: i => st[i].hd ? 3 : st[i].lod, suivie(i) { suivie = i; },
+    lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; },
     set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; },
     tour(i, z, p, l) { const c = st[i]; c.oz = z; c.op = p; c.ol = l; }, monte(i, oui) { st[i].monte = oui; },
     boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; },
