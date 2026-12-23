@@ -429,7 +429,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     hide(i) { vis[i] = 0; wasFar[i] = 0; },
     hand(i, out, head) {
       if (!vis[i]) return false;
-      const R = rest[prof[i]], o = i * NB * 12;
+      const R = rest[eff[i]], o = i * NB * 12;
       const at = (b: number, v: THREE.Vector3) => { const k = o + b * 12, r = R[b];
         return v.set(mats[k] * r.x + mats[k + 1] * r.y + mats[k + 2] * r.z + mats[k + 3], mats[k + 4] * r.x + mats[k + 5] * r.y + mats[k + 6] * r.z + mats[k + 7], mats[k + 8] * r.x + mats[k + 9] * r.y + mats[k + 10] * r.z + mats[k + 11]); };
       at(B.hand_r, out); at(B.lowerarm_r, handTmp);
