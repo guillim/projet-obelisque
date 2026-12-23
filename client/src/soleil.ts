@@ -5,7 +5,7 @@
  *  dallage au soleil renvoie sa lumière sur les murs et le côté à l'ombre des gens). Un appoint plus faible (hémisphère 0,42,
  *  environnement 0,5) a été essayé : les visages à l'ombre et à contre-jour tombaient à 59–88 % de leur luminance d'avant.
  *  `T36` : les valeurs auxquelles le feuillage, la foule et la nuit avaient été réglés ; ils s'y rapportent encore. */
-export const JOUR = { soleil: 0xffe9c8, soleilI: 3.3, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.5, env: 0.6 };
+export const JOUR = { soleil: 0xffe9c8, soleilI: 3.1, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.5, env: 0.6 };
 export const T36 = { soleil: 0xffe9c8, soleilI: 2.7, ciel: 0xd0dcf2, sol: 0xa8946e, hemiI: 0.5, env: 0.6 };
 /** Couleur sRGB (0xrrggbb) en linéaire. */
 export const lineaire = (hex: number): [number, number, number] => [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(v => { const c = v / 255;
@@ -19,12 +19,12 @@ export const rapportT36 = (k: 'soleil' | 'ciel' | 'sol'): [number, number, numbe
  *  Contraste : la couleur × un facteur tiré de sa luminance (un seul nombre pour les trois canaux : la teinte ne bouge pas ;
  *  canal par canal, l'exposant 1,5 orangeait les peaux et les chemises au soleil). Le facteur est la racine de la luminance
  *  au-dessus de `genou` (exposant 1,5 : le soleil monte, les hautes lumières gardent leur modelé, 1 reste 1 : rien n'écrête) ;
- *  en dessous il a un pied : il ne descend pas sous la racine de `pied` (0,51), les ombres sont comprimées, jamais écrasées
+ *  en dessous il a un pied : il ne descend pas sous 0,48 (racine de `pied` au noir, 0,58), les ombres sont comprimées, jamais écrasées
  *  (sans pied, un visage à peau foncée à contre-jour tombait de 26 à 9 sur 255 : revue du 23 déc.).
  *  `expo` compense : le gris moyen retrouve son niveau. La nuit du passage a son propre dosage (`contrasteNuit`, sans
  *  teinte) : le shader la reconnaît à l'exposition, seul uniforme commun à tous les matériaux (nuit : `expoNuit`, sous 0,5 ;
  *  la courbe passe du dosage de nuit à celui du jour entre 0,5 et 1). */
-export const TONS = { expo: 1.6, expoNuit: 0.4536, contraste: 1, contrasteNuit: 0.1, pied: 0.26, genou: 0.3, froid: [0.94, 0.985, 1.08], chaud: [1, 0.99, 0.97], plein: 0.4 };
+export const TONS = { expo: 1.54, expoNuit: 0.4536, contraste: 1, contrasteNuit: 0.1, pied: 0.34, genou: 0.3, froid: [0.94, 0.985, 1.08], chaud: [1, 0.99, 0.97], plein: 0.4 };
 const LUMA = [0.3, 0.59, 0.11];
 const NEUTRE = (c: number[], expo: number): number[] => {
   let v = c.map(x => x * expo); const x = Math.min(...v), d = 1 - 0.76;
@@ -63,18 +63,18 @@ export const OMBRE_RGB = '52,56,66';
  *  relevé par le ciel, le même pour l'ombre cuite, l'ombre dynamique et les taches (uniforme partagé : la nuit le change).
  *  Le rouge est tenu près du bleu : le pied de la courbe de tons (Neutral) retire à chaque canal une part du plus faible, ce qui
  *  bleuit et fonce les ombres à l'écran (0,15 / 0,17 / 0,22 donnait bleu / rouge = 1,56 à l'écran sur les pavés). */
-export const OMBRE_JOUR = [0.225, 0.245, 0.3], OMBRE_NUIT = [0.5, 0.54, 0.62];
+export const OMBRE_JOUR = [0.19, 0.21, 0.26], OMBRE_NUIT = [0.5, 0.54, 0.62];
 export const OMBRE_SOL = { value: [...OMBRE_JOUR] };
 /** Granit gris au soleil (T91). Le soleil plus chaud et la teinte chaude des hautes lumières rosiraient les dalles ; les photos
  *  du propriétaire montrent un granit gris (`test/ressemblance.mjs` : rouge − bleu ≤ 12 à l'écran jusqu'au 23 déc. ; ce jour-là
  *  il a accepté 12 à 18, un sol un peu plus chaud que sur ses photos, encore gris, ni beige ni rose). Le sol et les bordures
  *  multiplient donc leur couleur au soleil par une teinte qui ramène cet écart à `GRANIT_ROUGE_MOINS_BLEU` (niveaux sur 255,
- *  dalles au soleil) : la seule constante à changer. `GRANIT_MESURE` : l'écart mesuré sans teinte (198 / 192 / 184) et ce
- *  qu'en retire une teinte de 0,1 (188 / 191 / 191), sur la vue des dalles de `ressemblance.mjs` ; les pavés de la chaussée,
- *  plus sombres, passent de 7 à −4 avec la même teinte. Depuis la revue (soleil à sa teinte de T36, contraste tiré de la
- *  luminance) le sol sans teinte est déjà à 14 : la teinte est presque neutre, et peut réchauffer comme refroidir. */
+ *  dalles au soleil) : la seule constante à changer. `GRANIT_MESURE` : l'écart mesuré sans teinte (181 / 177 / 172) et ce
+ *  qu'en retire une teinte de 0,1 (171 / 176 / 179), sur la vue des dalles de `ressemblance.mjs` ; les pavés de la chaussée,
+ *  plus sombres, passent de 5 à −6 avec la même teinte. Depuis la revue (soleil à sa teinte de T36, contraste tiré de la
+ *  luminance) le sol sans teinte n'est qu'à 9 : la teinte le réchauffe un peu, et peut réchauffer comme refroidir. */
 export const GRANIT_ROUGE_MOINS_BLEU = 15;
-export const GRANIT_MESURE = { nu: 14, par01: 17 };
+export const GRANIT_MESURE = { nu: 9, par01: 17 };
 export const teinteGranit = (cible: number): [number, number, number] => { const t = Math.max(-0.15, Math.min(0.15, (GRANIT_MESURE.nu - cible) / GRANIT_MESURE.par01 * 0.1));
   return [1 - t, 1, 1 + t]; };
 export const SOL_SOLEIL_JOUR = teinteGranit(GRANIT_ROUGE_MOINS_BLEU), SOL_SOLEIL = { value: [...SOL_SOLEIL_JOUR] };
@@ -97,7 +97,7 @@ export function ombreMur(nl: number, gain: readonly number[] = [1, 1, 1]): [numb
  *  `PIERRE_GAIN` l'éclaircit, `PIERRE_FROID` en retire du rouge (un quart autant de vert) et y remet du bleu : crème, pas orange.
  *  Ce sont les deux seules constantes à retoucher si la teinte chaude de la lumière change. L'ombre garde la lumière
  *  d'ambiance telle quelle. Neutre la nuit (`basculerNuit`), comme la teinte du granit. Une multiplication par pixel, aucun programme de plus. */
-export const PIERRE_GAIN = 1.3, PIERRE_FROID = 0.2;
+export const PIERRE_GAIN = 1.3, PIERRE_FROID = 0.11;
 export const PIERRE_SOLEIL_JOUR: [number, number, number] = [PIERRE_GAIN * (1 - PIERRE_FROID), PIERRE_GAIN * (1 - PIERRE_FROID / 4), PIERRE_GAIN * (1 + PIERRE_FROID)];
 export const PIERRE_SOLEIL = { value: [...PIERRE_SOLEIL_JOUR] };
 const PIERRE_NEUTRE = { value: [1, 1, 1] };

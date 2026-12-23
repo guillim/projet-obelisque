@@ -17,7 +17,7 @@ describe('fonction de tons (T91)', () => {
   });
   it('donne du contraste : une ombre est plus loin de son soleil à l\'écran qu\'avec la courbe Neutre seule', () => {
     const sol = 0.35, ecart = (k: number) => { const c = TONS.contraste; TONS.contraste = k; const r = srgb(tons(gris(sol))[1]) / srgb(tons(gris(sol * OMBRE_JOUR[1]))[1]); TONS.contraste = c; return r; };
-    expect(ecart(TONS.contraste)).toBeGreaterThan(ecart(0) * 1.2);
+    expect(ecart(TONS.contraste)).toBeGreaterThan(ecart(0) * 1.15);
   });
   const sans = (c: number[]) => { const k = TONS.contraste; TONS.contraste = 0; const r = tons(c); TONS.contraste = k; return r; };
   it('a un pied : les ombres sont comprimées, jamais écrasées (un visage foncé à contre-jour reste lisible)', () => {
@@ -47,7 +47,7 @@ describe('fonction de tons (T91)', () => {
 describe('lumière du jour (T91)', () => {
   it('soleil plus fort, de la même teinte, appoint plus froid qu\'en T36 ; le feuillage reçoit ces rapports', () => {
     const s = rapportT36('soleil'), c = rapportT36('ciel');
-    expect(s[0]).toBeCloseTo(JOUR.soleilI / T36.soleilI, 6); expect(s[0]).toBeGreaterThan(1.15); expect(s[2]).toBeCloseTo(s[0], 6);
+    expect(s[0]).toBeCloseTo(JOUR.soleilI / T36.soleilI, 6); expect(s[0]).toBeGreaterThan(1.1); expect(s[2]).toBeCloseTo(s[0], 6);
     expect(c[0]).toBeLessThan(1); expect(c[2]).toBeGreaterThan(c[0]);
   });
   it('granit gris : la cible reste dans la limite du propriétaire (rouge − bleu ≤ 18 depuis le 23 déc. ; 12 avant)', () => {
