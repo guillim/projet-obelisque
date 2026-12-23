@@ -76,6 +76,7 @@ const STEPS = [
   { name: 'ausol', cmd: deuxCorps('ausol') },   // coups vers le bas sur une personne au sol, en jeu et au serveur
   { name: 'casse', cmd: deuxCorps('casse') },   // obstacles, voiture abîmée, batte
   { name: 'casse-serveur', cmd: node('casse-serveur') },   // obstacles et batte tenus par le serveur
+  { name: 'batte-personnes', cmd: node('batte-personnes') },   // T87 : batte lâchée dès qu'une action touche une personne
   { name: 't69', cmd: node('t69') },   // T69 : étincelles, poussière, fumée et feu des chocs ; réserve de débris pleine
   { name: 'epave-serveur', cmd: node('epave-serveur') },   // T66 : dégâts tenus par le serveur
   { name: 'f1', cmd: node('f1') },   // la monoplace : planches et performances

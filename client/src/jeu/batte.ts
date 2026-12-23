@@ -20,6 +20,16 @@ const MOI = -1;
 const tenues = new Map<number, { t0: number; v: number; h?: number }>();   // qui tient une batte : moi, ou un autre joueur par identifiant ; dernier coup
 let pret = 0, attente: { i: number; at: number } | null = null, cible = -1;
 const pt = { x: 0, y: 0 };
+// La batte n'est jamais en main pendant une action avec une personne, portée ou reçue. Règle générale, lue sur la pose à dessiner : seuls
+// les champs ci-dessous (se tenir debout, marcher) la laissent en main ; tout geste, coup reçu ou tenue, présent ou à venir, la fait lâcher.
+const LIBRE = new Set<string>(['x', 'y', 'h', 'phase', 'speed', 'lift', 'floor', 'near', 'sobre', 'cle', 'heure', 'hugLo']);
+function prise(p: Pose): boolean {
+  // le geste 0 compte : act est jugé sur sa présence, les autres champs sur leur valeur
+  if (p.act !== undefined) return true;
+  for (const k in p) if (k !== 'act' && p[k as keyof Pose] && !LIBRE.has(k)) return true;
+  return false;
+}
+let occupe = false;                                          // mon personnage est pris par un geste : la batte ne sort pas
 /** Pose et vitesse de la voiture i de la flotte. */
 const voiture = (i: number): { x: number; y: number; h: number; v: number } | null => {
   const c = cars[i], a = ai[i - cars.length], g = parked[i - cars.length - AI_N];
@@ -37,7 +47,7 @@ function aPortee(): number {
   return b;
 }
 export const batteCible = () => cible;
-export const battePrete = () => nowMs >= pret && canAct() && free(meBody) && !flying(meBody.fly);
+export const battePrete = () => nowMs >= pret && !occupe && canAct() && free(meBody) && !flying(meBody.fly);
 export function frapper(): void {
   if (!battePrete()) return;
   const i = aPortee(); if (i < 0) return;
@@ -59,11 +69,15 @@ export function stepBatte(): void {
   whoosh(0.4); if (!horsService(i)) sendCoup(i, visee.x, visee.y); coupDeBatte(i, visee.x, visee.y);
 }
 net.onBatte = (id, _i, haut) => { tenues.set(id, { t0: nowMs, v: haut ? 1 : 0 }); };
-/** Ajoute la batte à la pose demandée pour qui en tient une (id : identifiant d'un joueur, −1 : moi). */
+/** Ajoute la batte à la pose définitive de qui en tient une (id : identifiant d'un joueur, −1 : moi) ; à appeler après toutes les autres couches. */
 export function poseBatte(id: number, p: Pose): Pose {
+  const pris = prise(p); if (id === MOI) occupe = pris;
   const e = tenues.get(id); if (!e) return p;
   const t = (nowMs - e.t0) / 1000;
-  if (t < 0 || t > GARDE_MS / 1000 || (p.tilt ?? 0) > 0.05 || p.hug || p.lull || p.hang) { tenues.delete(id); return p; }
+  if (pris || t < 0 || t > GARDE_MS / 1000) {
+    // lâchée pour de bon ; un coup encore en l'air est abandonné
+    tenues.delete(id); if (id === MOI) attente = null; return p;
+  }
   e.h = p.h; p.batte = true; p.batteT = t; p.batteV = e.v; p.maintien = 0; return p;   // appui simple (T73) : ni bras croisés ni mains sur les hanches avec la batte
 }
 const main = new THREE.Vector3(), axe = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
