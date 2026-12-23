@@ -11,7 +11,8 @@ import { deBase64, hdAvance, hdEnvoyer, hdEtat, hdLiberer, hdSuite, lireKtx2 } f
 import type * as THREE from 'three';
 import { lireGeo } from './proches';
 import type { People } from './rendu';
-import { cacheProches } from './paquet-cache';
+import { cacheProches, lireModele, type Lu } from './paquet-cache';
+import { EMPREINTES } from './paquet-empreintes';
 
 export const PROCHES_VERSION = 'p1';
 // un fichier qui n'arrive pas dans ce délai arrête le paquet (ce qui est déjà posé reste)
@@ -20,7 +21,6 @@ const DELAI_MS = 15000;
 // joueur part avec son corps d'aujourd'hui et n'en change que caché (dans une voiture)
 const RETENUE_MS = 1200;
 const SUFFIXES = ['geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
-const CLES = ['geo', 'c', 'n', 'r'] as const;
 
 interface Fichier { octets: number; taille?: number }
 interface Modele { nom: string; joueurs: number[]; cheveux: [string | null, number][]; fichiers: { geo: Fichier; c: Fichier; n: Fichier; r: Fichier } }
@@ -47,12 +47,12 @@ let arme = false;
 const armer = (): void => { arme = true; for (const a of differes) a(); differes.clear(); };
 /** `basse` : demande en priorité basse (avant le départ : rien d'autre de la page ne doit attendre derrière elle) ; `differe` :
  *  le délai DELAI_MS ne court que d'`armer`. */
-// Copie locale (B157, paquet-cache.ts) : tailles : octets de chaque fichier d'après le manifeste (lui-même toujours demandé au réseau) ;
-// duCache : fichiers servis par la copie. Un fichier n'y est rangé qu'une fois son modèle posé (donc lu sans erreur).
-const copie = cacheProches(PROCHES_VERSION), tailles = new Map<string, number>(), duCache = new Set<string>();
-async function telecharger(nom: string, basse: boolean, differe: boolean): Promise<ArrayBuffer> {
-  const octets = tailles.get(nom);
-  if (octets !== undefined) { const c = await copie.lire(adresse(nom), octets); if (c) { duCache.add(nom); return c; } }
+// Copie locale (B157, paquet-cache.ts) : un fichier n'en est pris que si son contenu a l'empreinte de paquet-empreintes.ts (le
+// manifeste n'y est pas : toujours demandé au réseau) ; duCache : fichiers servis par la copie. Un fichier n'y est rangé qu'une
+// fois son modèle posé (donc décodé sans erreur). `sansCopie` : le réseau seul (la copie n'a pas pu être décodée).
+const copie = cacheProches(PROCHES_VERSION), duCache = new Set<string>();
+async function telecharger(nom: string, basse: boolean, differe: boolean, sansCopie: boolean): Promise<ArrayBuffer> {
+  if (!sansCopie) { const c = await copie.lire(adresse(nom), EMPREINTES[nom]); if (c) { duCache.add(nom); return c; } }
   const fin = new AbortController(); let garde = 0;
   const a = (): void => { garde = window.setTimeout(() => fin.abort(), DELAI_MS); };
   // déjà armé (la lecture de la copie locale a pu durer jusqu'au départ) : le délai court tout de suite
@@ -67,24 +67,26 @@ async function telecharger(nom: string, basse: boolean, differe: boolean): Promi
 /** Un fichier n'est jamais demandé deux fois : la demande faite à l'ouverture de la page sert à la pose, qui le retire d'ici
  *  (sinon son texte base64 resterait en mémoire toute la partie). */
 const demandes = new Map<string, Promise<ArrayBuffer>>();
-function demander(nom: string, basse: boolean, differe = false): Promise<ArrayBuffer> {
+function demander(nom: string, basse: boolean, differe = false, sansCopie = false): Promise<ArrayBuffer> {
   let d = demandes.get(nom);
-  if (!d) { d = telecharger(nom, basse, differe); d.catch(() => demandes.delete(nom)); demandes.set(nom, d); }
+  if (!d) { d = telecharger(nom, basse, differe, sansCopie); d.catch(() => demandes.delete(nom)); demandes.set(nom, d); }
   return d;
 }
 const lireManifeste = (basse: boolean, differe = false): Promise<Manifeste> => manifeste ??= demander(`${PROCHES_VERSION}-manifeste.txt`, basse, differe).then(b => {
   const m = JSON.parse(new TextDecoder().decode(b)) as Manifeste; if (m.version !== PROCHES_VERSION) throw new Error('version');
-  for (const x of m.modeles) SUFFIXES.forEach((sf, k) => tailles.set(`${PROCHES_VERSION}-${x.nom}-${sf}`, x.fichiers[CLES[k]].octets));
   void copie.menage(); return m; });
 
 /** Demande, envoie au GPU et pose un modèle. Faux sans ASTC. */
 async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean> {
-  const bruts: [string, ArrayBuffer][] = [];
-  const lire = async (s: string) => { const nom = `${PROCHES_VERSION}-${m.nom}-${s}`, d = demander(nom, basse), buf = await d; demandes.delete(nom);
-    if (duCache.has(nom)) etat.cache++; else { etat.recus += buf.byteLength; bruts.push([nom, buf]); }
-    return deBase64(buf); };
-  const [g, c, n, r] = await Promise.all(SUFFIXES.map(lire));
-  const geo = lireGeo(inflateRaw(new Uint8Array(g), m.fichiers.geo.taille ?? 0).buffer as ArrayBuffer), ks = [lireKtx2(c), lireKtx2(n), lireKtx2(r)];
+  // une copie locale qui ne se décode pas est effacée et son fichier redemandé au réseau, une fois (lireModele)
+  const lire = async (nom: string, sansCopie: boolean): Promise<Lu> => {
+    if (sansCopie) { demandes.delete(nom); duCache.delete(nom); }
+    const buf = await demander(nom, basse, false, sansCopie); demandes.delete(nom);
+    return { nom, buf, copie: duCache.has(nom) }; };
+  const { v: { geo, ks }, lus } = await lireModele(SUFFIXES.map(s => `${PROCHES_VERSION}-${m.nom}-${s}`), lire, ([g, c, n, r]) => ({
+    geo: lireGeo(inflateRaw(new Uint8Array(deBase64(g)), m.fichiers.geo.taille ?? 0).buffer as ArrayBuffer), ks: [lireKtx2(deBase64(c)), lireKtx2(deBase64(n)), lireKtx2(deBase64(r))] }),
+    nom => void copie.oublier(adresse(nom)));
+  for (const x of lus) if (x.copie) etat.cache++; else etat.recus += x.buf.byteLength;
   const envois = ks.map((k, i) => hdEnvoyer(k, i === 0));
   if (envois.some(e => !e)) { for (const e of envois) if (e) hdLiberer(e.t); return false; }
   const tex: THREE.Texture[] = envois.map(e => e!.t);
@@ -93,7 +95,7 @@ async function poser(man: Manifeste, m: Modele, basse: boolean): Promise<boolean
   gens!.modele(geo, { c: tex[0], n: tex[1], r: tex[2] }, man.modeles.indexOf(m), man.modeles.length, m.joueurs, m.cheveux.map(([h, p]) => [h === null ? null : parseInt(h, 16), p]), sansBoucle || !parti);
   etat.modeles.push(m.nom); etat.etat = 'actif';
   // le modèle est posé : ses fichiers venus du réseau sont rangés pour la prochaine visite (sans attendre, sans erreur possible)
-  for (const [nom, buf] of bruts) void copie.ranger(adresse(nom), buf);
+  for (const x of lus) if (!x.copie) void copie.ranger(adresse(x.nom), x.buf, EMPREINTES[x.nom]);
   etat.octetsGpu += ks.reduce((s, k) => s + k.niveaux.reduce((t, v) => t + v.data.byteLength, 0), 0);
   return true;
 }
