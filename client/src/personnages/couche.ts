@@ -18,6 +18,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   grimpe?: VueGrimpe;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
+  /** Geste du corps avec une émoticône (T119, emote.ts) : emo, rang de l'émoticône montrée (shared/emote.ts) ; emoT, secondes depuis qu'elle l'est. */
+  emo?: number; emoT?: number;
   /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
    *  sobre : apparaît en appui simple et attend avant un maintien à bras (joueurs : sortie de voiture, arrêts brefs) ; cle et heure : clé et
    *  horloge (s) du tirage, les mêmes sur tous les téléphones pour un joueur en ligne (absentes : rang de la personne et horloge des poses). */

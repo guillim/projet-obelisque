@@ -15,6 +15,8 @@ import { batte } from './batte';
 import { ballon } from './ballon';
 import { visage } from './visage';
 import { raccord } from './raccord';
+import { emote } from './emote';
+import { regard } from './regard';
 import { escalade } from './escalade';
 
 export const COUCHES: FabriqueCouche[] = [
@@ -26,6 +28,8 @@ export const COUCHES: FabriqueCouche[] = [
   plaquage,
   calin,
   selfie,
+  emote,
+  regard,
   batte,
   sol,
   ballon,
