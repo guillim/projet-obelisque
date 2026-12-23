@@ -69,12 +69,20 @@ export function provokedBy(hitAt: (k: number) => number, from: number, group: re
   return false;
 }
 // Personne suivie : position, cap, vitesse (m/s), en voiture ou non ; null si elle a disparu.
-export interface Lead { x: number; y: number; h: number; v: number; car: boolean }
+export interface Lead { x: number; y: number; h: number; v: number; car: boolean; z?: number }   // z : debout sur un obstacle, à cette hauteur
 export const F_NONE = 0, F_GO = 1, F_STAND = 2;
 // Consigne de marche (F_GO) : direction, allure ; à l'arrêt (F_STAND) : cap vers la personne suivie (fh).
 // keep : il reste dans sa zone piétonne (la personne suivie est sur le même trottoir) ; il ne descend sur la chaussée que pour la suivre
 // quand elle y est ou sur un autre trottoir (traversée, conducteur qui vient de quitter sa voiture).
 export const FOLLOW = { dx: 0, dy: 0, speed: 0, fh: 0, keep: false };
+// T56b : consigne d'un ami lui-même debout sur un obstacle. La personne suivie est là-haut près de lui : il attend à côté d'elle ;
+// sinon il va vers elle, et redescend au bord.
+export const ATTENTE = 1.6;              // m
+export function ordreLaHaut(self: { x: number; y: number }, z: number, lead: Lead): { dx: number; dy: number; speed: number; fh: number; grimpe: boolean; attend: boolean } {
+  const dx = lead.x - self.x, dy = lead.y - self.y, d = det.hypot(dx, dy) || 1;
+  const attend = !lead.car && Math.abs((lead.z ?? 0) - z) < 0.4 && d < ATTENTE;
+  return { dx: attend ? 0 : dx / d, dy: attend ? 0 : dy / d, speed: attend ? 0 : Math.max(1.4, Math.min(FRIEND_TOP, lead.v + 0.5)), fh: det.atan2(dy, dx), grimpe: true, attend };
+}
 // Un pas d'amitié : le temps s'écoule ; si idle (pas d'autre geste en cours), il suit. Renvoie F_NONE (rien : promenade ou autre geste),
 // F_GO (aller selon FOLLOW) ou F_STAND (rester sur place, tourné vers FOLLOW.fh).
 export function stepFriend(m: Mind, self: { x: number; y: number }, lead: Lead | null, idle: boolean, dt: number): number {
