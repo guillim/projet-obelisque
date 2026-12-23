@@ -12,6 +12,7 @@ import { SCULPT } from './ornements';
 import { Decor, type Piece } from './decor/contexte';
 import { ciel, HAZE } from './decor/ciel';
 import { materiauxPalais, palais, drapeaux } from './decor/palais';
+import { lanternon } from './decor/lanternon';
 import { sols } from './decor/sol';
 import { obelisque, fontaines, guerites, balustrades } from './decor/monuments';
 import { reverberes, halos } from './decor/reverberes';
@@ -34,6 +35,7 @@ export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
 const PIECES: Piece[] = [
   ciel, materiauxPalais, sols, obelisque, fontaines, guerites, balustrades, reverberes, renversables, halos, mobilierFixe,
   palais, sud, bords, arbres, herbes, tags, drapeaux,
+  lanternon,   // T123 : horloge du comble de l'Hôtel de la Marine, au pied du mât du drapeau
   // Lointain (T40) : la ville au-delà de la place, en plans successifs voilés par la distance (voir lointain.ts)
   d => buildLointain(d.scene, SH, HAZE, OSM_REF.south.bankY, OSM_REF.south.farBankY),
   // Passage secret (T64a) : toilettes de chantier au pied du pavillon de Lyon ; ajoutées en dernier, rien n'est déplacé pour elles
