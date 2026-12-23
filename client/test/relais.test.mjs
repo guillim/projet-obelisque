@@ -183,7 +183,7 @@ describe('relais multijoueur (serveur réel, clients Node)', () => {
         const m = all.map(p => p.mark());
         C.send({ t: 'hug', to: B.id });
         for (const [k, p] of all.entries())
-            expect(await p.wait(o => o.t === 'hug', 2500, m[k])).toMatchObject({ from: C.id, to: B.id });
+            expect(await p.wait(o => o.t === 'hug', 2500, m[k])).toMatchObject({ from: C.id, to: B.id, x: -2.5, y: 20, x2: -3, y2: 20 });
         A.face(B);
         await sleep(80);
         let ma = A.mark();

@@ -43,6 +43,10 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T45 : là où l'occlusion de contact remplit le plus l'écran : rangée de bornes et pied du palais (caméra de jeu), pied de bassin et de mur plein cadre
   // T46 : les jardins derrière la grille ouest plein cadre (caméra de jeu face à la grille), la demi-place est près du départ
   'g-jardin': [-103, 70, 3.0], 'g-place': [30, -60, 0.4],
+  // T80 : le bord des jardins de la preuve (test/t80.mjs), 25 arbres détaillés dont les halos de feuilles couvrent le haut de l'image
+  't80-jardin': [-90, 62, 2.9],
+  // T80 étape 3 : la voûte des arbres de l'ouest vue du ballon (15 m), les couronnes sur les deux tiers de l'image
+  'f-t80-ballon': c([-108, 10, 15, -72, 110, 5, 55]),
   // T64 : les cabines du passage secret et la mosaïque plein cadre (caméra du jeu, à 7 et 8 m) ; « n-… » : la même vue de nuit
   // sur le build qui sait passer de nuit (crochet basculerNuit), de jour sur l'autre : la nuit de B contre le jour de A
   't64-cabines': [75.43, -102.77, 1.216], 't64-mosaique': [64.25, -97.22, 1.086], 'n-t64-cabines': [75.43, -102.77, 1.216], 'n-t64-mosaique': [64.25, -97.22, 1.086],
@@ -54,9 +58,13 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T69 : deux épaves qui brûlent depuis 6 s (foyers, braises, fumée) à 7 m devant la caméra de jeu, sans débris ; contre une vue nue
   // si la page n'a pas ce niveau de chocFx
   'x-brasier': [-40, -62, 1.5708, 'debris', 0, 2, 4],
+  // T81 : le sol plein cadre (rue pavée avec passage piéton, grandes dalles de la demi-place est, la place depuis un ballon)
+  't81-rue': [-34, 30, 2.4], 't81-dalles': [40, -20, 1.5708], 'f-t81-ballon': c([44, -62, 14, 2, 18, 0, 55]),
   // T74 : là où les personnes remplissent le plus l'écran : 6 puis 36 promeneurs tournés vers la caméra de jeu, de 3 à 11 m devant le
   // joueur au départ (6 au niveau proche, les autres au niveau lointain) ; une seule personne de près : `visage`
   'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
+  // T76 : trois couples de promeneurs en pleine étreinte, de profil, à 3,5 m devant le joueur (caméra du jeu), 0,75 s après le début du geste
+  'p-calin': [24.5, -45, 2.3, 'calin', 3],
   'c-bornes': [88.5, -13.3, 0], 'c-palais': [40, 158, 1.5708], 'f-pied-bassin': c([-12, -58, 0.9, -7.5, -62.5, 0.3, 40]), 'f-pied-mur': c([100, -40, 1.2, 106.5, -44, 0.4, 45]) };
 const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes(n));
 const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
@@ -67,11 +75,20 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
     if (cam === 'debris') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.render(); if (g.chocFx) for (let k = 0; k < nb; k++) g.chocFx(x + Math.cos(yaw) * 7 - Math.sin(yaw) * (k - (nb - 1) / 2) * 2, y + Math.sin(yaw) * 7 + Math.cos(yaw) * (k - (nb - 1) / 2) * 2, 20, niv); g.clock(t + apres * 1000); fin = t + 120000; }
     if (cam === 'gens') { window.__abG = g.peds.slice(0, apres).map(q => [q.st.x, q.st.y, q.st.h]);
       g.peds.slice(0, apres).forEach((q, k) => { const d = 3 + Math.floor(k / 6) * 1.6, l = (k % 6 - 2.5) * 1.1; q.st.x = x + Math.cos(yaw) * d - Math.sin(yaw) * l; q.st.y = y + Math.sin(yaw) * d + Math.cos(yaw) * l; q.st.h = yaw + Math.PI; }); }
+    if (cam === 'calin') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.hugged.clear(); g.posing.clear(); g.hugPair.clear();
+      window.__abG = g.peds.slice(0, 2 * apres).map(q => [q.st.x, q.st.y, q.st.h]);
+      for (let k = 0; k < apres; k++) { const l = (k - (apres - 1) / 2) * 1.4, px = x + Math.cos(yaw) * 3.5 - Math.sin(yaw) * l, py = y + Math.sin(yaw) * 3.5 + Math.cos(yaw) * l;
+        [[2 * k, -0.5, 0], [2 * k + 1, 0.5, Math.PI]].forEach(([i, o, dh]) => { const q = g.peds[i]; Object.assign(q.st, { x: px - Math.sin(yaw) * o, y: py + Math.cos(yaw) * o, h: yaw + Math.PI / 2 + dh, vx: 0, vy: 0 }); Object.assign(q, { wait: 3, lull: 0, stag: 0, down: 0 }); });
+        g.npcAct(2 * k, g.A_HUG, 2 * k + 1); }
+      const pas = () => { t += 1000 / 60; g.clock(t); g.sync(); g.step(1); g.render(); };
+      for (let i = 0; i < 240 && g.posing.size < 2 * apres; i++) pas();
+      for (let i = 0; i < 45; i++) pas();
+      window.__abC = g.posing.size; fin = t + 30000; }
     g.render();
     const fc = cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc ? () => g.shot(...fc) : () => g.render(); }
   draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 6;
-  if (fin) { window.__abT = fin; g.clock(fin); g.render(); }
+  if (fin) { window.__abT = fin; g.clock(fin); if (window.__abC) { g.step(1); window.__abC = 0; } g.render(); }
   if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = g.peds[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = null; } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
 const r = {};
 for (let k = 0; k < +nPairs; k++) for (const n of names) {

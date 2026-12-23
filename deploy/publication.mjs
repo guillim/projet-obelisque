@@ -1,5 +1,6 @@
 // Liste des fichiers à publier après `npx vite build` : la page et ce qu'elle demande en jeu (paquets facultatifs, tex/).
-// Les noms viennent du code (hd.ts, paquet.ts) et du manifeste ; échoue si un fichier nommé manque dans dist/.
+// Les noms viennent du code (hd.ts, ciel-photo.ts, paquet.ts) et du manifeste. Échoue si un fichier demandé manque dans dist/, si
+// dist/tex/ tient un fichier que personne ne demande, ou si le code demande un nom que ce script ne sait pas dériver.
 //   node deploy/publication.mjs [dossier]      (défaut : client/dist)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,16 +10,37 @@ const src = f => fs.readFileSync(path.join(CLIENT, 'src', f), 'utf8');
 const trouve = (t, re, quoi) => { const m = t.match(re); if (!m) { console.error(`publication : ${quoi} introuvable dans le code`); process.exit(1); } return m[1]; };
 const chaines = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
 
+// Tous les noms de paquet que le code compose (`${X_VERSION}-…`) ou écrit en clair ('….txt', '….jpg', '….ktx2', '….webp') : une forme
+// nouvelle doit être ajoutée ici et à la liste plus bas, sinon rien n'est publié
+const FORMES = ['${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${PROCHES_VERSION}-${m.nom}-${s}'];
+// suffixes et extensions, pas des noms entiers
+const MORCEAUX = ['.txt', '.ktx2', '.ktx2.txt', 'geo.txt', 'c.ktx2.txt', 'n.ktx2.txt', 'r.ktx2.txt'];
+const inconnus = [];
+for (const f of fs.readdirSync(path.join(CLIENT, 'src'), { recursive: true }).filter(f => f.endsWith('.ts') && !f.endsWith('-data.ts'))) {
+  // sans les commentaires, qui citent des noms en exemple
+  const code = src(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+  for (const [, , nom] of code.matchAll(/(['`])((?:(?!\1)[^\\\n])*)\1/g))
+    if ((/^\$\{\w*VERSION\}-/.test(nom) && !FORMES.includes(nom)) || (/^[\w./-]*\.(txt|jpg|ktx2|webp)$/.test(nom) && !MORCEAUX.includes(nom) && !FORMES.includes(nom))) inconnus.push(`${f} : ${nom}`);
+}
+if (inconnus.length) { console.error(`publication : nom(s) de paquet demandé(s) par le code et inconnu(s) de ce script : ${inconnus.join(' ; ')}`); process.exit(1); }
+
 const hd = src('hd.ts'), paquet = src('personnages/paquet.ts');
+const vCiel = trouve(src('decor/ciel-photo.ts'), /CIEL_VERSION = '(\w+)'/, 'CIEL_VERSION');
 const vHd = trouve(hd, /HD_VERSION = '(\w+)'/, 'HD_VERSION'), ordre = chaines(trouve(hd, /const ORDRE[^=]*= \[([^\]]+)\]/, 'ORDRE'));
 const cartes = trouve(hd, /const CARTES[^=]*= \{([^}]+)\}/, 'CARTES'), ext = process.env.VITE_HD_EXT ?? '.ktx2.txt';
 const photos = ordre.flatMap(m => chaines(trouve(cartes, new RegExp(`${m}: \\[([^\\]]+)\\]`), 'cartes ' + m)).map(c => `tex/${vHd}-${m}-${c}${ext}`));
 const v = trouve(paquet, /PROCHES_VERSION = '(\w+)'/, 'PROCHES_VERSION'), suffixes = chaines(trouve(paquet, /const SUFFIXES = \[([^\]]+)\]/, 'SUFFIXES'));
+// le ciel photo (T80) : `.txt` en plus quand le paquet est servi en base64 (hd.ts, B64)
+const ciel = `tex/${vCiel}-ciel.jpg${ext.endsWith('.txt') ? '.txt' : ''}`;
 const manifeste = `tex/${v}-manifeste.txt`;
 const modeles = fs.existsSync(path.join(DIST, manifeste)) ? JSON.parse(fs.readFileSync(path.join(DIST, manifeste), 'utf8')).modeles.map(m => m.nom) : [];
-const liste = ['index.html', ...photos, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt'];
+// la notice de licence accompagne les personnes, le code ne la demande pas
+const liste = ['index.html', ...photos, ciel, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${v}-${m}-${s}`)), 'tex/LICENCE-Rocketbox-MIT.txt'];
 
 const manquants = liste.filter(f => !fs.existsSync(path.join(DIST, f)));
+const enTrop = fs.existsSync(path.join(DIST, 'tex')) ? fs.readdirSync(path.join(DIST, 'tex'), { recursive: true }).map(f => `tex/${f}`).filter(f => !liste.includes(f)) : [];
 console.log(liste.filter(f => !manquants.includes(f)).join('\n'));
-if (manquants.length || !modeles.length) { console.error(`publication : ${manquants.length} fichier(s) manquant(s) dans ${DIST} : ${manquants.join(' ')}`); process.exit(1); }
+if (manquants.length || !modeles.length) console.error(`publication : ${manquants.length} fichier(s) manquant(s) dans ${DIST} : ${manquants.join(' ')}`);
+if (enTrop.length) console.error(`publication : ${enTrop.length} fichier(s) de tex/ que personne ne demande : ${enTrop.join(' ')}`);
+if (manquants.length || enTrop.length || !modeles.length) process.exit(1);
 console.error(`publication : ${liste.length} fichiers`);

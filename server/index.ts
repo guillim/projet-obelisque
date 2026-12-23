@@ -160,7 +160,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       const to = room.players.get(num(msg.to, 0, 1e9, -1) | 0), now = Date.now();
       if (!to || to === p || !p.ready || p.m !== 0 || to.m !== 0 || !low(p) || !low(to) || now < p.hugCd || now < to.immune || now < p.immune - 5000 || Math.hypot(to.x - p.x, to.y - p.y) > 3.2) return;
       p.hugCd = now + 8000; to.immune = now + 10000;
-      broadcast(room, { t: 'hug', from: p.id, to: to.id });
+      broadcast(room, { t: 'hug', from: p.id, to: to.id, x: p.x, y: p.y, x2: to.x, y2: to.y });   // T76 : une seule place pour tous les téléphones (shared/hug.ts, hugGoalNet)
       break;
     }
     case 'punch': {
