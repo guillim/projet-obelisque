@@ -6,6 +6,7 @@
 // Les dallages (terre-plein, anciens fossés, refuges, trottoirs) sont surélevés : leur dessus est fusionné dans le
 // maillage du sol (même matériau, même texture), leur bordure de granit est un seul maillage à couleurs de sommets.
 import * as THREE from 'three';
+import { OMBRE_SOL } from './soleil';
 import { BLOCKS, DIR_ISLETS, EDGE, ISLETS, KERB_H, LANES, PLAZA, SLAB_H, surfaceAt, WORLD } from '@shared/world';
 import { OSM_ISLAND, OSM_ROADS } from '@shared/map-data';
 import { OSM_KERB_DROPS, PARIS_CROSSINGS } from '@shared/marks-data';
@@ -52,12 +53,13 @@ export function raisedTops(holes: P2[][] = []): THREE.BufferGeometry[] {
   });
 }
 
-// Bordures : blocs de granit de 1,1 à 1,9 m posés le long de chaque contour (face verticale salie au pied, chanfrein,
-// dessus de 22 cm), teinte par bloc. Angles en onglet pour que les blocs se rejoignent sans trou.
+// Bordures (T81) : deux bandes par côté de contour (face verticale de 12 cm, dessus de 22 cm), quatre triangles, au lieu de
+// douze par bloc de pierre. Les longueurs de pierre, leur teinte, le joint, l'arête usée plus claire et la crasse du pied sont
+// dessinés par le shader à partir de `aK` : [mètres le long du contour, travers (0 pied, 1 arête, 2 bord intérieur du dessus)].
+// Angles en onglet pour que les bandes se rejoignent sans trou.
 export function kerbGeometry(): THREE.BufferGeometry {
-  const pos: number[] = [], col: number[] = [], c = new THREE.Color(), r = rng(91);
-  const TOP = 0.22, BEV = 0.025;
-  const push = (x: number, y: number, h: number, k: number, t: number) => { pos.push(x, h, -y); c.setRGB(t * k * 0.9, t * k * 0.93, t * k, THREE.SRGBColorSpace); col.push(c.r, c.g, c.b); };
+  const pos: number[] = [], nrm: number[] = [], aK: number[] = [];
+  const TOP = 0.22;
   for (const raw of RAISED) {
     const p = ccw(raw), n = p.length;
     // décalage vers l'intérieur à chaque sommet (onglet borné)
@@ -68,35 +70,48 @@ export function kerbGeometry(): THREE.BufferGeometry {
       const k = 1 / Math.max(0.35, m[0] * n2[0] + m[1] * n2[1]);
       return [m[0] * k, m[1] * k] as P2;
     });
+    let s = 0;
     for (let i = 0; i < n; i++) {
       const A = p[i], B = p[(i + 1) % n], mA = inward[i], mB = inward[(i + 1) % n];
-      if (onBorder(A, B)) continue;
-      const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.05) continue;
-      const cuts = [0]; let s = 0; while (s < L) { s += 1.1 + r() * 0.8; cuts.push(Math.min(L, s > L - 0.5 ? L : s)); if (cuts[cuts.length - 1] >= L) break; }
-      const at = (t: number, d: number): P2 => [A[0] + (B[0] - A[0]) * t + (mA[0] + (mB[0] - mA[0]) * t) * d, A[1] + (B[1] - A[1]) * t + (mA[1] + (mB[1] - mA[1]) * t) * d];
-      // trois bandes : face (0 → KERB_H - BEV), chanfrein, dessus ; sommets : [distance vers l'intérieur, hauteur, éclairage]
-      const rows: [number, number, number][] = [[0, 0, 0.42], [0, KERB_H - BEV, 0.8], [BEV, KERB_H, 1.02], [TOP, KERB_H, 0.96]];
-      const seg = (t0: number, t1: number, tone: number) => {
-        for (let q = 0; q < 3; q++) {
-          const [d0, h0, k0] = rows[q], [d1, h1, k1] = rows[q + 1];
-          const a0 = at(t0, d0), b0 = at(t1, d0), a1 = at(t0, d1), b1 = at(t1, d1);
-          push(a0[0], a0[1], h0, k0, tone); push(b0[0], b0[1], h0, k0, tone); push(b1[0], b1[1], h1, k1, tone);
-          push(a0[0], a0[1], h0, k0, tone); push(b1[0], b1[1], h1, k1, tone); push(a1[0], a1[1], h1, k1, tone);
-        }
-      };
-      // blocs de granit gris de 1,1 à 1,9 m, chacun sa teinte, séparés par un joint sombre de 2 cm (revue de D-2)
-      const J = Math.min(0.02, L * 0.1) / L;
-      for (let k = 0; k + 1 < cuts.length; k++) {
-        const t0 = cuts[k] / L, t1 = cuts[k + 1] / L;
-        if (k > 0) seg(t0, t0 + J, 0.24);
-        seg(k > 0 ? t0 + J : t0, t1, 0.5 + r() * 0.2);
-      }
+      const L = Math.hypot(B[0] - A[0], B[1] - A[1]), s0 = s; s += L;
+      if (onBorder(A, B) || L < 0.05) continue;
+      const ox = (B[1] - A[1]) / L, oy = -(B[0] - A[0]) / L;   // normale de la face, vers la chaussée
+      // [x, y, hauteur, normale (monde), le long, en travers]
+      const v = (q: P2, m: P2, d: number, h: number, up: boolean, a: number, t: number) => { pos.push(q[0] + m[0] * d, h, -(q[1] + m[1] * d)); nrm.push(up ? 0 : ox, up ? 1 : 0, up ? 0 : -oy); aK.push(a, t); };
+      const bande = (d0: number, h0: number, t0: number, d1: number, h1: number, t1: number, up: boolean) => {
+        v(A, mA, d0, h0, up, s0, t0); v(B, mB, d0, h0, up, s, t0); v(B, mB, d1, h1, up, s, t1);
+        v(A, mA, d0, h0, up, s0, t0); v(B, mB, d1, h1, up, s, t1); v(A, mA, d1, h1, up, s0, t1); };
+      bande(0, 0, 0, 0, KERB_H, 1, false); bande(0, KERB_H, 1, TOP, KERB_H, 2, true);
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(aK, 2));
   return g;
+}
+/** Granit gris pâle des bordures (T81) : pierres de 1,2 à 1,8 m chacune sa teinte, joint sombre, arête usée plus claire, pied
+ *  sali ; l'ombre cuite du sol (canal V de `sol`) y est lue par pixel, avec la teinte d'ombre unique. Un seul matériau. */
+export function kerbMaterial(sol: THREE.Texture): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ color: 0xb9b7b0 });
+  m.onBeforeCompile = sh => { sh.uniforms.solCuit = { value: sol }; sh.uniforms.solOmbre = OMBRE_SOL;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK;\nvarying vec4 vK;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vK = vec4( aK, ( position.x + ${HW.toFixed(2)} ) / ${(2 * HW).toFixed(2)}, ( ${HH.toFixed(2)} - position.z ) / ${(2 * HH).toFixed(2)} );`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vK;
+uniform sampler2D solCuit;
+uniform vec3 solOmbre;
+float kH( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+	{ float f = vK.x / 1.5, i = floor( f ), ja = i + ( kH( i ) - 0.5 ) * 0.4, jb = i + 1.0 + ( kH( i + 1.0 ) - 0.5 ) * 0.4;
+	  float id = f < ja ? i - 1.0 : ( f > jb ? i + 1.0 : i ), dj = min( abs( f - ja ), abs( f - jb ) ) * 1.5, px = max( fwidth( vK.x ), 1e-4 );
+	  // joint de 2,4 cm, filtré à la taille du pixel : il s'efface au loin au lieu de scintiller
+	  float joint = clamp( ( 0.012 - dj ) / px + 0.5, 0.0, 1.0 ) * min( 1.0, 0.03 / px );
+	  float ton = 0.9 + 0.2 * kH( id + 7.3 ), arete = 1.0 - smoothstep( 0.0, 0.3, abs( vK.y - 1.0 ) ), pied = 1.0 - smoothstep( 0.0, 0.75, vK.y );
+	  float grain = ( kH( floor( vK.x * 40.0 ) + floor( vK.y * 9.0 ) * 57.0 ) - 0.5 ) * 0.1 * clamp( 1.0 - px * 20.0, 0.0, 1.0 );
+	  diffuseColor.rgb *= ( ton + grain + 0.12 * arete ) * mix( vec3( 1.0 ), vec3( 0.82, 0.78, 0.72 ), pied ) * ( 1.0 - 0.6 * joint ) * ( 1.0 - 0.3 * smoothstep( 1.9, 2.0, vK.y ) ); }`)
+      .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
+        'vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * mix( vec3( 1.0 ), solOmbre, texture2D( solCuit, vK.zw ).g ) + totalEmissiveRadiance;'); };
+  m.customProgramCacheKey = () => 'bordure';
+  return m;
 }
 function norm(x: number, y: number): P2 { const m = Math.hypot(x, y) || 1; return [x / m, y / m]; }
 
