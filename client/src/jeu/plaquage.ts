@@ -24,7 +24,7 @@ import { ai, allCarStates, fx, meBody, minds, npcTrace, PED_AMB, peds, pedSt, sh
 import { mode, myState } from './voiture';
 import { dropFriend, hugRelay, lulled, myHits, onHug, PEDK, rescueMe, ridOfKey, RK } from './calins';
 import { NPC_BLEND } from './pnj';
-import { nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
+import { abri, nowMs, setShake, lerpAngle, shake, footYaw } from './etat';
 import { npcReact } from './emoticones';
 import { remotes } from './reseau';
 import { specSkip, promote } from './foule';
@@ -80,7 +80,7 @@ function duoBreak(d: Duo, vx: number, vy: number): void {
   for (const k of [d.from, d.to]) if (isLocalKey(k)) { const b = bodyOf(k); b.tk = 0; b.down = 0; knockPed(b, vx, vy); if (k === K_ME) { thud(1); setShake(1); } else thud(0.6); }
 }
 // Tout choc de voiture sur un corps : s'il est dans une prise, elle s'arrête et les deux sont projetés ; sinon le choc normal
-export function knockKey(k: number, vx: number, vy: number): void { const d = duoOf(k); if (d) duoBreak(d, vx, vy); else if (isLocalKey(k)) knockPed(bodyOf(k), vx, vy); }
+export function knockKey(k: number, vx: number, vy: number): void { if (k === K_ME && abri) return; const d = duoOf(k); if (d) duoBreak(d, vx, vy); else if (isLocalKey(k)) knockPed(bodyOf(k), vx, vy); }
 const duoPts: [number, number][] = [[0, 0], [0, 0], [0, 0], [0, 0]];
 function duoCarHit(d: Duo, el: number): boolean {
   const [ax, ay] = duoAtkPos(d, el), [bx, by] = duoTgtPos(d, el);
@@ -138,10 +138,12 @@ export function duoPose(k: number, p: Pose): Pose {
   else if (ct < DUO_FREE + 0.3) { const [x, y, h] = duoTgtRoot(d, el); p.act = ACT_DUO_B; p.actT = ct; p.ax = x; p.ay = y; p.ah = h; if (!d.freed || !isLocalKey(k)) p.tilt = ct < DUO_FREE ? 0 : p.tilt; p.speed = 0; }
   return p;
 }
-// --- Caméra de la prise au sol : dès que les deux corps sont à terre elle vient plus près et plus bas, du côté du bras libre de la personne tenue,
-// puis revient au relâchement. Fondu en temps réel, sans rendu en plus ; point de vue choisi une fois, libre de tout décor, voiture et passant (sinon
-// la caméra ne bouge pas) ; si une voiture vient s'y mettre, elle repart en fondu : jamais de saut. ---
-const DUO_CAM_MS = 500, DUO_CAM_ANG = [0.35, -0.3, 1.1, -1.1, Math.PI - 0.5, Math.PI + 0.5], DUO_CAM_DIST = [2.25, 1.8, 1.4];
+// --- Caméra de la prise au sol : dès que les deux corps sont à terre elle vient de côté et de haut (T82), de préférence du côté du bras libre de la
+// personne tenue, puis revient au relâchement. Fondu en temps réel, sans rendu en plus ; point de vue choisi une fois, jamais dans l'axe des jambes,
+// libre de tout décor, voiture et passant (sinon la caméra ne bouge pas) ; si une voiture vient s'y mettre, elle repart en fondu : jamais de saut. ---
+// Angles (rad) depuis le travers de la prise : au plus 0,55 de part et d'autre, des deux côtés. Reculs essayés dans l'ordre : [hauteur d'angle (°), distance (m)].
+const DUO_CAM_MS = 500, DUO_CAM_ANG = [0, 0.3, -0.3, 0.55, -0.55, Math.PI, Math.PI - 0.3, Math.PI + 0.3, Math.PI - 0.55, Math.PI + 0.55];
+const DUO_CAM_VUES = [[45, 2.8], [52, 2.8], [39, 2.8], [52, 2.4], [43, 2.4]], DUO_CAM_Y = 0.35;
 export const duoCam = { on: false, k0: 0, t: -1e9, x: 0, y: 0, mx: 0, my: 0, p: new THREE.Vector3(), look: new THREE.Vector3() };
 const smo = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
 export const duoCamK = (): number => duoCam.k0 + ((duoCam.on ? 1 : 0) - duoCam.k0) * smo((nowMs - duoCam.t) / DUO_CAM_MS);
@@ -179,18 +181,30 @@ function duoCamPlace(d: Duo): boolean {
   for (let i = 0; i < crowdShown; i++) if (i !== d.to && i !== d.from) others.push([peds[i].st.x, peds[i].st.y]);
   for (const r of remotes) { const k = keyOfRemote(r.id); if (k !== d.from && k !== d.to) others.push([r.x, r.y]); }
   const view = footYaw + Math.PI;
-  for (const dist of DUO_CAM_DIST) {
+  for (const [deg, loin] of DUO_CAM_VUES) {
+    const e = deg * Math.PI / 180, dist = loin * Math.cos(e);
     let best = -1, bc = 1e9, bx = 0, by = 0, bwx = 0, bwy = 0;
     for (let i = 0; i < DUO_CAM_ANG.length; i++) {
       const a = DUO_CAM_ANG[i], X = Math.sin(a), Z = -Math.cos(a), wx = d.c * X + d.s * Z, wy = d.s * X - d.c * Z, x = mx + wx * dist, y = my + wy * dist;
-      const sw = Math.abs(Math.atan2(Math.sin(Math.atan2(wy, wx) - view), Math.cos(Math.atan2(wy, wx) - view))), cost = (Math.abs(a) <= 1.1 ? 0 : 10) + (sw > Math.PI / 2 ? 3 : 0) + sw;
+      const sw = Math.abs(Math.atan2(Math.sin(Math.atan2(wy, wx) - view), Math.cos(Math.atan2(wy, wx) - view)));
+      // le côté du bras libre d'abord, puis le plus de travers et le moins de tour depuis la vue en cours
+      const cost = (Math.cos(a) > 0 ? 0 : 4) + Math.abs(X) * 2 + (sw > Math.PI / 2 ? 1.5 : 0) + sw * 0.5;
       if (cost >= bc || !duoCamOk(x, y, targets, others)) continue;
       best = i; bc = cost; bx = x; by = y; bwx = wx; bwy = wy;
     }
     if (best < 0) continue;
-    duoCam.x = bx + bwx * 0.5; duoCam.y = by + bwy * 0.5; duoCam.mx = mx; duoCam.my = my; duoCam.p.set(bx, 0.46 * dist, -by); duoCam.look.set(mx, 0.34, -my); return true;
+    duoCam.x = bx + bwx * 0.5; duoCam.y = by + bwy * 0.5; duoCam.mx = mx; duoCam.my = my; duoCam.p.set(bx, DUO_CAM_Y + loin * Math.sin(e), -by); duoCam.look.set(mx, DUO_CAM_Y, -my); return true;
   }
   return false;
+}
+// Point de vue que prendrait la caméra pour une prise sur quelqu'un debout en (ox, oy), attaqué au cap h (tests) : null sans ancrage, p nul sans point de vue.
+export function duoCamEssai(ox: number, oy: number, h: number) {
+  const an = duoAnchor(ox - Math.cos(h) * 1.1, oy - Math.sin(h) * 1.1, ox, oy, h + Math.PI); if (!an) return null;
+  const garde = { x: duoCam.x, y: duoCam.y, mx: duoCam.mx, my: duoCam.my }, p = duoCam.p.clone(), look = duoCam.look.clone();
+  const ok = duoCamPlace({ ...an, from: K_ME, to: 0 } as Duo);
+  const r = { c: an.c, s: an.s, p: ok ? duoCam.p.toArray() : null, look: duoCam.look.toArray() };
+  Object.assign(duoCam, garde); duoCam.p.copy(p); duoCam.look.copy(look);
+  return r;
 }
 export function duoCamStep(): void {
   const d = duoOf(K_ME); let want = false;
@@ -243,7 +257,7 @@ net.onTake = (from, to, a) => {
   const an: DuoAnchor = { ...a, c: Math.cos(a.h), s: Math.sin(a.h) };
   safeUntil.set(to, nowMs + (duoFreeAt(-1) + TAKE_RISE + TAKE_IMMUNE) * 1000);
   if (duoOf(kf) || duoOf(kt)) return;
-  if (to === net.id && (mode !== 'foot' || meBody.down > 0 || aloft(meBody.fly) || meBody.duo)) return;   // déjà au sol ou en voiture ici : rien à jouer
+  if (to === net.id && (abri || mode !== 'foot' || meBody.down > 0 || aloft(meBody.fly) || meBody.duo)) return;   // à l'abri, déjà au sol ou en voiture ici : rien à jouer
   duoBegin(kf, kt, an);
 };
 net.onTakeNo = () => { const d = duoOf(K_ME); if (d && d.from === K_ME && !isLocalKey(d.to)) { d.freed = true; duoStop(d); meBody.tcd = 0.7; } };

@@ -9,6 +9,8 @@
 //     disparu, chemin nommé disparu, ou fichier suivi du dépôt sous aucun chemin du tableau ;
 //  6. (T68) CLAUDE.md dépasse 30 000 octets ou PLAN.md 50 000, ou PLAN.md a de nouveau un titre « Done », « Log » ou « Journal »,
 //     ou une ligne de journal datée (« - 20 Dec — … ») ;
+//  9. (T78) le texte complet de la licence MIT des modèles Rocketbox (des formes en sont tirées dans la page) n'est plus dans
+//     client/index.html (crédits de l'écran d'accueil) ;
 //  8. (T70) Git suit un fichier sous qa/ (sauf qa/regression/accepte.json), ou une image de plus de 200 Ko ailleurs, hors liste IMAGES ;
 //  7. (T68) un fichier de decor/, personnages/, jeu/ ou comportements/ manque à la section « Files » de son domaine.
 // Usage : node test/docs.mjs [--depuis=<rév. git>]
@@ -26,6 +28,10 @@ let fails = 0; const check = (n, ok, d = '') => { console.log(ok ? 'ok  ' : 'ÉC
 
 // fichiers générés (données) : exclus des contrôles de code
 const GENERES = /(^|\/)(humans|anim|crowd|far|map|marks|furniture)-data\.ts$/;
+
+// ---- 9. Licence MIT lisible dans la page
+{ const plat = t => t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), lic = plat(lire('tools/humans/proches/LICENCE-Rocketbox-MIT.md'));
+  check('la page porte la licence MIT complète des modèles Rocketbox (crédits de l\'accueil)', plat(lire('client/index.html')).includes(lic.slice(lic.indexOf('MIT License'))), ''); }
 
 // ---- 1. PLAN.md « Next »
 { const plan = lire('PLAN.md').split('\n'), s = plan.findIndex(l => /^## Next\b/.test(l)), e = plan.findIndex((l, i) => i > s && /^## /.test(l));
@@ -77,7 +83,7 @@ for (const [dossier, dom] of [['client/src/decor', 'decor'], ['client/src/person
 
 // ---- 8. captures et images : une image suivie reste pour toujours dans l'historique (T70 : qa/ y pesait 1,86 Go sur 1,95)
 // Une fusion ramène les captures d'une vieille branche malgré .gitignore : le message donne la commande qui les retire.
-const IMAGES = [/^client\/public\/tex\/v\d+-(calcaire-c|pierre-c|pierre-n)\.ktx2\.txt$/];   // paquet photo T52, livré avec la page
+const IMAGES = [/^client\/public\/tex\/v\d+-(calcaire-c|pierre-c|pierre-n)\.ktx2\.txt$/, /^client\/public\/tex\/p\d+-[a-z0-9]+-[cnr]\.ktx2\.txt$/];   // paquet photo T52, livré avec la page
 { const suivis = [...new Set(git('ls-files', '-z').split('\0').filter(Boolean))], taille = f => { try { return fs.statSync(path.join(TOP, f)).size; } catch { return 0; } };
   const dansQa = suivis.filter(f => f.startsWith('qa/') && f !== 'qa/regression/accepte.json');
   check('Git ne suit aucune capture sous qa/', dansQa.length === 0, dansQa.length ? `${dansQa.length} fichier(s), dont ${dansQa.slice(0, 3).join(', ')}

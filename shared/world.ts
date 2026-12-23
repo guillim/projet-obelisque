@@ -10,6 +10,8 @@ import { BUS_POLES, BUS_SHELTERS, MORRIS, OSM_BIKE_RACKS, OSM_BINS, OSM_CAMERAS,
 import { CAR_SPAWNS, COINS, spawnPoint } from './proto';
 import { TRUCK_BOXES, VENDOR_AREA } from './camion';
 import { STAGE, STAGE_BOXES } from './concert';
+import { CABINE_R, CABINES } from './passage';
+import { HAUTEUR as MOSAIQUE_H, MUR_CERCLES, MUR_R } from './mosaique';
 
 // Limites jouables : pied des terrasses des Tuileries à l'est, bord des jardins à l'ouest, façades au nord, quai au sud.
 export const WORLD = { halfW: 106.5, halfH: 172 };
@@ -240,6 +242,10 @@ export const STATICS: StaticShape[] = [
   ...TRUCK_BOXES.map(([x, y, hw, hh]): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: 'truck' })),
   // Scène du concert (T24, shared/concert.ts) : plateau, puis les deux enceintes posées au sol devant ses coins
   ...STAGE_BOXES.map(([x, y, hw, hh], k): StaticShape => ({ kind: 'box', x, y, hw, hh, tag: k ? 'enceinte' : 'scene' })),
+  // Toilettes de chantier du passage secret (T64a, shared/passage.ts) : cabines tournées, d'où un cercle par cabine
+  ...CABINES.map(({ x, y }): StaticShape => ({ kind: 'circle', x, y, r: CABINE_R, tag: 'cabine' })),
+  // Mosaïque de pixels (T64e, shared/mosaique.ts) : mur tourné, une rangée de cercles le long de sa base
+  ...MUR_CERCLES.map(({ x, y }): StaticShape => ({ kind: 'circle', x, y, r: MUR_R, tag: 'mosaique' })),
 ];
 
 // Candélabres : positions réelles. Solides : ceux de l'aire de jeu qui tiennent sur un trottoir, un fossé, un refuge ou le
@@ -523,7 +529,7 @@ export const STATIC_Z: Record<string, number> = {
   lamp: 9.6,          // colonnes rostrales, lanterne comprise
   balustrade: 1.2, edgelamp: 5.0, metro: 1.2, morris: 3.6, shelter: 2.6, buspole: 2.6, bin: 1.0, rack: 0.9, camera: 4.3, balpost: 1.3,
   truck: 3.5,         // camion à crêpes (T26) : toit à 2,85 m, enseigne jusqu'à 3,5 m
-  scene: 1.35, enceinte: 2.3,   // plateau du concert (T24) et enceintes empilées
+  scene: 1.35, enceinte: 2.3, cabine: 2.45, mosaique: MOSAIQUE_H,   // cabine : toit des toilettes de chantier (T64a)   // plateau du concert (T24) et enceintes empilées
   garee: 1.5, scooter: 1.15,   // voitures garées, trottinettes (T39)
   chantier: 2.0, heras: 2.0, tranchee: 0.85, bloc: 0.6,   // clôtures Heras, glissières de la tranchée, blocs de pierre (T16 D-6)
 };

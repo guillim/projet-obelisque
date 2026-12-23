@@ -7,12 +7,17 @@ import type { Melange } from './squelette';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
 // angry : sur le point de frapper (riposte) : froncement de sourcils (T4) ; smile : ami de quelqu'un (T22), léger sourire
+// loin : toujours au niveau lointain, quelle que soit la distance (gens de la foule d'ambiance dessinés en personnages complets, T78)
 // loop : boucle du concert jouée à l'arrêt à la place de l'attente (LOOP_*, T24), loopT : avancement dans la boucle (0..1)
-export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; hugLo?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; hold?: boolean; loop?: number; loopT?: number;
+export interface Pose { x: number; y: number; h: number; phase: number; speed: number; lift?: number; tilt?: number; near?: boolean; hug?: boolean; hugLo?: boolean; lull?: boolean; act?: number; actT?: number; hang?: number; angry?: boolean; smile?: boolean; floor?: number; crowd?: boolean; loin?: boolean; hold?: boolean; loop?: number; loopT?: number;
   /** Selfie (T43) : 1 téléphone en main devant soi, 2 bras levé à bout de bras ; huddle : serré contre qui le tient, à sa droite (1) ou à sa gauche (-1). */
   selfie?: number; huddle?: number;
   /** Batte de baseball en main ; batteT : secondes depuis le début du coup (absent : tenue sur l'épaule) ; batteV : 0 à plat, 1 de haut en bas. */
   batte?: boolean; batteT?: number; batteV?: number;
+  /** Maintien à l'arrêt (T73, maintiens.ts) : parle, il parle à quelqu'un (gestes des mains) ; maintien : rang imposé, sinon tiré par personne ;
+   *  sobre : apparaît en appui simple et attend avant un maintien à bras (joueurs : sortie de voiture, arrêts brefs) ; cle et heure : clé et
+   *  horloge (s) du tirage, les mêmes sur tous les téléphones pour un joueur en ligne (absentes : rang de la personne et horloge des poses). */
+  parle?: boolean; maintien?: number; sobre?: boolean; cle?: number; heure?: number;
   /** Plaquage au sol à deux (ACT_DUO_*, T28) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip ; aw : poids du geste (élan manqué), absent : 1. */
   ax?: number; ay?: number; ah?: number; aw?: number }
 
@@ -54,8 +59,15 @@ export type FabriqueCouche = (k: Noyau) => Couche;
 /** Ordre des étapes dans pose() (le cœur prend les siennes entre elles : REMISE, NORMALISE, REPOS, APPUI, SONDE, RACINE). */
 export const ORDRE = {
   LISSAGE: 10, LECTURE: 15, VISAGE: 20, ALLURE: 30, CHUTE: 40,
-  REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59,
+  REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
   PRISE: 70, GESTE: 72, REPOS: 80,
-  CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100,
+  CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,
   APPUI: 110, PIEDS: 112, SONDE: 114, CAP: 116, RACINE: 120,
 } as const;
+
+/** Table par profil remplie à la première lecture : un profil ajouté après la création des couches (modèle du paquet des
+ *  personnes proches, T74, rendu.ts `modele`) y entre comme les autres. */
+export function parProfil<T>(rest: THREE.Vector3[][], f: (R: THREE.Vector3[]) => T): (pf: number) => T {
+  const t: T[] = [];
+  return pf => t[pf] ??= f(rest[pf]);
+}

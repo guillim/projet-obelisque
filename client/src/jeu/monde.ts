@@ -24,7 +24,7 @@ import { buildStreetLife } from '../densite';
 import { buildExplosions } from '../explosion';
 import { buildDebris } from '../debris';
 import { buildBattes } from '../battes';
-import { buildPeople } from '../people';
+import { buildPeople, GENRE_JOUEUR, prochesInscrire } from '../people';
 import { cam } from '../tuning';
 import { flap, honk } from '../audio';
 import { net } from '../net';
@@ -93,7 +93,8 @@ export const obstacles: Obstacle[] = [], folk: Obstacle[] = [], aiTmp = makeCar(
 // Promeneurs : PED_AMB d'ambiance, puis PROMO_N places de réserve pour les spectateurs du concert qui sortent de la foule le temps
 // d'une action (T24) ; puis moi, les autres joueurs, la chanteuse et les spectateurs tout proches de la caméra (concert.ts)
 export const PED_AMB = 36, PROMO_N = 6, PED_N = PED_AMB + PROMO_N, SLOT_PED = 0, SLOT_ME = PED_N, SLOT_REMOTE = PED_N + 1, SLOT_MAX = PED_N + 14;
-export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 2, SLOT_SPEC = SLOT_MAX + 1;
+// places de détail de la foule : 2 pour le concert (T24), les autres pour les gens d'ambiance les plus proches (T78)
+export const SLOT_SINGER = SLOT_MAX, NEAR_SPEC = 4, SLOT_SPEC = SLOT_MAX + 1;
 export const people = buildPeople(scene, SLOT_MAX + 1 + NEAR_SPEC, SPEC_N + AMB_N);
 performance.mark('obelisque:personnes');
 // Trace pour les tests (multi.mjs) : pose du dernier promeneur annoncé (out : envoyé par moi au moment du coup, in : reçu)
@@ -148,7 +149,8 @@ export const walker = makeWalker(sx0, sy0, sh0);
 export const wPrev = { x: walker.x, y: walker.y, h: walker.h };
 export let myProfile = Math.floor(Math.random() * 10);
 export function setMyProfile(v: number): void { myProfile = v; }
-people.look(SLOT_ME, myProfile, me.color);
+people.look(SLOT_ME, myProfile, me.color, GENRE_JOUEUR);
+prochesInscrire(people, () => myProfile);
 export const lap = makeLap();
 // Corps « renversables » : moi et les promeneurs (les autres joueurs se projettent eux-mêmes et diffusent leur pose)
 export const meBody = makeBody(walker);

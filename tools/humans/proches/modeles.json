@@ -1,0 +1,7 @@
+[
+  {"nom": "h1", "source": "Male_Adult_11", "pre": "m001", "joueurs": [0, 1, 4, 5, 8], "retouches": {"body": [[100, 113, 240, 233, 160], [1797, 117, 1928, 229, 160]]}, "cheveux": [[null, 1], ["2b211b", 1], ["a98b5d", 1], ["7a4630", 1]]},
+  {"nom": "f1", "source": "Female_Adult_17", "pre": "f006", "joueurs": [2, 3, 6, 7, 9], "retouches": {"body": [[1064, 1146, 1138, 1178, 60], [1176, 1574, 1262, 1626, -70]]}, "cheveux": [[null, 1], ["4a3223", 1], ["231b17", 1], ["8a4b2c", 1]]},
+  {"nom": "h2", "source": "Male_Adult_14", "pre": "m012", "joueurs": [], "retouches": {"body": [[150, 26, 210, 56, 0, 100]]}, "cheveux": [[null, 1], ["9a968f", 0.86], ["d0ccc4", 1]]},
+  {"nom": "h3", "source": "Male_Adult_04", "pre": "m006", "joueurs": [], "retouches": {"unis": {"body": [[930, 1000, 1120, 1180]]}}, "cheveux": [[null, 1]]},
+  {"nom": "f2", "source": "Female_Adult_14", "pre": "f017", "joueurs": [], "retouches": {"sans_cheveux": [[0.28, 0.7, 0.66, 0.86]]}, "cheveux": [[null, 1], ["2a211c", 1], ["8e8a84", 1], ["8a4b2c", 1]], "niveaux": [0.4, 0.26]}
+]

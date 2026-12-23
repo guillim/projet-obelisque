@@ -7,12 +7,12 @@ export const IPS_HAUT = 56, HAUT_S = 6, ECHECS_MAX = 2, CRAN = 0.125;
 export interface Remontee { haut: number; plafond: number; niveau: number; echecs: Map<number, number> }
 export const remontee = (plafond: number): Remontee => ({ haut: 0, plafond, niveau: 0, echecs: new Map() });
 const cle = (f: number) => Math.round(f / CRAN);
-/** Une seconde mesurée ; rend la finesse à poser, ou null. */
-export function remonter(r: Remontee, ips: number, finesse: number): number | null {
-  r.haut = ips >= IPS_HAUT ? r.haut + 1 : 0;
+/** Une seconde mesurée ; rend la finesse à poser, ou null. `seuil`, `duree` et `pas` : remontée rapide du départ (plus bas). */
+export function remonter(r: Remontee, ips: number, finesse: number, seuil = IPS_HAUT, duree = HAUT_S, pas = CRAN): number | null {
+  r.haut = ips >= seuil ? r.haut + 1 : 0;
   if (finesse >= r.plafond - 1e-6) return null;
-  const vise = Math.min(r.plafond, finesse + CRAN);
-  if (r.haut < HAUT_S * 2 ** (r.echecs.get(cle(vise)) ?? 0)) return null;
+  const vise = Math.min(r.plafond, finesse + pas);
+  if (r.haut < duree * 2 ** (r.echecs.get(cle(vise)) ?? 0)) return null;
   r.haut = 0; r.niveau = vise; return vise;
 }
 /** Le garde-fou descend d'un cran depuis `finesse`. */
@@ -21,4 +21,83 @@ export function descendre(r: Remontee, finesse: number): void {
   if (Math.abs(finesse - r.niveau) > 1e-6) return;   // niveau qui n'a pas été atteint en remontant : pas un échec de remontée
   const n = (r.echecs.get(cle(finesse)) ?? 0) + 1; r.echecs.set(cle(finesse), n); r.niveau = 0;
   if (n >= ECHECS_MAX) r.plafond = Math.min(r.plafond, finesse - CRAN);
+}
+
+// ---------------------------------------------------------------- Calibrage avant le départ (T34, T75)
+// Derrière l'écran d'accueil, la vraie vue du départ est rendue et la cadence mesurée, sans finish() dans les images comptées (il
+// mettait CPU et GPU bout à bout : le jeu, lui, les fait travailler en parallèle). Niveau retenu à la dernière visite d'abord, puis
+// recherche par moitiés entre un niveau qui tient et un qui ne tient pas. Avant de s'arrêter sous le plus fin, celui-ci est
+// réessayé : un téléphone froid est lent aux premiers essais et rapide aux derniers.
+export const IPS_CIBLE = 50, CAL_IMAGES = 8, CAL_MS = 300, CAL_MAX_MS = 4000, CAL_SAUTS = 2;
+export interface Calib {
+  niveaux: number[]; i: number; rate: number; tient: number; n: number; t0: number; prec: number; dts: number[];
+  saut: number; depuis: number; essais: [number, number][]; repli: number | null; fini: Fin | null;
+}
+export interface Fin { fin: number }
+export const calibrage = (niveaux: number[], depart: number): Calib =>
+  ({ niveaux, i: depart, rate: -1, tient: niveaux.length, n: 0, t0: 0, prec: 0, dts: [], saut: CAL_SAUTS, depuis: 0, essais: [], repli: null, fini: null });
+/** Une image dessinée au niveau `c.i`, à l'instant `now` ms. Rend le niveau à poser (indice), la fin, ou null. */
+export function calibImage(c: Calib, now: number): { poser: number } | Fin | null {
+  if (c.fini) return c.fini;
+  // images d'après un changement de taille (ou d'après le préchauffage, que le GPU finit d'absorber) : non comptées
+  if (c.saut > 0) { c.saut--; c.n = 0; c.t0 = c.prec = now; c.dts.length = 0; c.depuis ||= now; return null; }
+  c.n++; c.dts.push(now - c.prec); c.prec = now;
+  const ms = now - c.t0;
+  if (c.n < 3 || (c.n < CAL_IMAGES && ms < CAL_MS)) return null;
+  // un à-coup isolé (la plus longue image, quand la deuxième plus longue reste sous 1,5 fois la médiane) n'est pas compté (T55) : un seul
+  // envoi au GPU ou ramasse-miettes faisait échouer un niveau qui tient ; des à-coups répétés comptent tous (le niveau ne tient pas)
+  const tri = [...c.dts].sort((a, b) => a - b), med = tri[tri.length >> 1], seul = tri.length >= 3 && tri[tri.length - 2] <= 1.5 * med;
+  const ips = seul ? (tri.length - 1) * 1000 / (ms - tri[tri.length - 1]) : c.n * 1000 / ms, ok = ips >= IPS_CIBLE;
+  c.essais.push([c.niveaux[c.i], Math.round(ips * 10) / 10]);
+  const N = c.niveaux.length, tard = now - c.depuis > CAL_MAX_MS;
+  const essai = (i: number) => { c.i = i; c.saut = CAL_SAUTS; return { poser: i }; };
+  const fin = (i: number) => {
+    if (i === c.i) return { fin: i };
+    c.fini = { fin: i }; c.i = i; return { poser: i };   // l'image suivante paie le changement de taille, pas le jeu
+  };
+  // dernier essai du plus fin : s'il tient maintenant (téléphone réchauffé), il est pris
+  if (c.repli !== null) return fin(ok ? 0 : c.repli);
+  const arret = (i: number) => {
+    if (i === 0 || tard) return fin(i);
+    c.repli = i; return essai(0);
+  };
+  if (ok) c.tient = c.i; else c.rate = c.i;
+  if (tard) return fin(c.tient < N ? c.tient : N - 1);                    // temps écoulé : le plus fin qui a tenu, sinon le plus grossier
+  if (c.tient === N) return c.rate < N - 1 ? essai(N - 1) : arret(N - 1); // rien ne tient encore : le plus grossier
+  if (c.rate < 0) return c.tient > 0 ? essai(0) : fin(0);                 // rien n'a échoué : le plus fin
+  if (c.tient - c.rate > 1) return essai((c.rate + c.tient) >> 1);
+  return arret(c.tient);
+}
+
+// ---------------------------------------------------------------- Garde-fou en jeu (T34, T52, T55, T75)
+// Une décision par seconde mesurée. Après 2 s sous IPS_CIBLE : un cran plus bas, puis (au plus grossier) l'ombre et la foule après
+// 3 s. Les photos partent après ATTENTE_HD secondes lentes d'affilée (un à-coup de 3 s ne les retire pas). T75 : pendant les
+// RAPIDE_S premières secondes, un calibrage trop prudent est rattrapé par deux crans à chaque bonne seconde ; la première remontée
+// rapide qui ne tient pas est annulée au bout d'une seconde, et la remontée lente (6 s par cran) reprend.
+export const RAPIDE_S = 30, ATTENTE_HD = 4;
+export interface Garde { monte: Remontee; bas: number; lent: number; age: number; rapide: boolean; saut: number | null }
+export const garde = (max: number): Garde => ({ monte: remontee(max), bas: 0, lent: 0, age: 0, rapide: true, saut: null });
+export interface Etat { r: number; min: number; hd: boolean; ombre: boolean; foule: boolean }
+export type Action = { type: 'finesse'; r: number; raison: string } | { type: 'hd' } | { type: 'ombre' } | { type: 'foule' } | null;
+export function seconde(g: Garde, ips: number, e: Etat): Action {
+  g.age++;
+  const lent = ips < IPS_CIBLE, avant = g.saut; g.saut = null;
+  g.bas = lent ? g.bas + 1 : 0; g.lent = lent ? g.lent + 1 : 0;
+  if (lent && avant !== null) {
+    descendre(g.monte, e.r); g.rapide = false; g.bas = g.lent = 0;
+    return { type: 'finesse', r: avant, raison: 'remontée non tenue' };
+  }
+  const vite = g.rapide && g.age <= RAPIDE_S;
+  const plus = vite ? remonter(g.monte, ips, e.r, IPS_HAUT, 1, 2 * CRAN) : remonter(g.monte, ips, e.r);
+  if (plus !== null) { if (vite) g.saut = e.r; return { type: 'finesse', r: plus, raison: 'remontée' }; }
+  if (g.bas < 2) return null;
+  if (e.hd && g.lent >= ATTENTE_HD) { g.bas = 0; return { type: 'hd' }; }
+  if (e.r > e.min + 1e-6) {
+    g.bas = 0; descendre(g.monte, e.r);
+    return { type: 'finesse', r: Math.max(e.min, e.r - CRAN), raison: 'lenteur' };
+  }
+  if (e.hd || g.bas < 3) return null;
+  g.bas = 0;
+  if (e.ombre) return { type: 'ombre' };
+  return e.foule ? { type: 'foule' } : null;
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BALUSTRADES, BLOCKS, CHANTIERS, EDGE, EDGE_LAMPS, HERAS_LINES, ISLETS, LANES, makeProps, PK, PLAZA, SCENERY_LAMPS, START_LINE, STATICS, STONE_BLOCKS, surfaceAt, TRENCH, type Lane, WORLD } from '@shared/world';
 import { G, inPolyXY, rng } from './outils';
 import { OMBRE_RGB, SH } from '../soleil';
+import * as MOS from '@shared/mosaique';
 import { OSM_FOUNTAINS, OSM_ISLAND } from '@shared/map-data';
 import { TREES } from './arbres';
 import { peindreCaniveaux, peindreSolVie, TROTTOIRS } from '../sol-vie';
@@ -38,6 +39,17 @@ export const PROP_H: Partial<Record<number, number>> = { [PK.POST]: 0.9, [PK.BOR
  *  qui tombe au soleil ; null : entièrement dans l'ombre cuite, pas de tache. */
 type Portee = readonly [number, number] | null;
 export type Groundmaps = { map: THREE.DataTexture; chroma: THREE.DataTexture; mask: THREE.DataTexture; tufts: [number, number][]; portees: Portee[] };   // touffes d'herbe ; index de makeProps()
+/** Ombre cuite reçue par les personnes (T74) : la couche des ombres de la place gardée en petite texture d'un canal (255 = ombre,
+ *  un quart de la résolution du sol), lue par sommet dans leurs matériaux (personnages/materiaux.ts). Noire avant la peinture du sol. */
+export const OMBRE_U: { value: THREE.DataTexture } = { value: new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat) };
+OMBRE_U.value.needsUpdate = true;
+function ombreTexture(sc: HTMLCanvasElement): THREE.DataTexture {
+  const w = sc.width >> 1, h = sc.height >> 1, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, d = new Uint8Array(w * h); for (let i = 0; i < d.length; i++) d[i] = px[i * 4 + 3];
+  const t = new THREE.DataTexture(d, w, h, THREE.RedFormat); t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; c.width = c.height = 0;
+  return t;
+}
 export function groundTextures(maxSize: number): Groundmaps {
   // La place est plus longue (nord-sud) que large : le grand côté de la texture suit l'axe y.
   const H = Math.min(3072, maxSize), W = Math.round(H * WORLD.halfW / WORLD.halfH / 4) * 4;
@@ -246,7 +258,16 @@ export function groundTextures(maxSize: number): Groundmaps {
       else if (sh.tag === 'morris') { quad(sh.x, sh.y, 0.68, 3.5, 0.3); blob(sh.x, sh.y, 0.95); }
       else if (sh.kind === 'box' && sh.tag === 'shelter') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.5);
       else if (sh.kind === 'box' && sh.tag === 'truck') boxSh(sh.x, sh.y, sh.hw, sh.hh, 2.75);          // camion à crêpes (toit à 2,75 m)
+      else if (sh.tag === 'cabine') { quad(sh.x, sh.y, 0.62, 2.4, 0.6); blob(sh.x, sh.y, 1.0); }      // toilettes de chantier (T64a)
     }
+    // Mosaïque de pixels (T64e) : le mur est mince et levé sur deux pieds ; chaque gros pixel plein porte un parallélogramme
+    // (son bas et son haut décalés le long du soleil), le vide des coins reste clair ; les pieds et leurs socles à part.
+    { const ox = SH.dx * SH.k, oy = SH.dy * SH.k, G = MOS.COLS / MOS.PAS, h = MOS.PAS * MOS.CARREAU;
+      for (let gr = 0; gr < MOS.LIGNES / MOS.PAS; gr++) for (let gc = 0; gc < G; gc++) if (MOS.gros(gc, gr)) {
+        const a = MOS.colonneXY(gc * MOS.PAS - 0.5), b = MOS.colonneXY((gc + 1) * MOS.PAS - 0.5), z0 = MOS.PIED_H + (MOS.LIGNES - (gr + 1) * MOS.PAS) * MOS.CARREAU, z1 = z0 + h;
+        pg([[a.x + ox * z0, a.y + oy * z0], [b.x + ox * z0, b.y + oy * z0], [b.x + ox * z1, b.y + oy * z1], [a.x + ox * z1, a.y + oy * z1]]);
+      }
+      for (const c of MOS.PIEDS) { const p = MOS.colonneXY(c); quad(p.x, p.y, 0.1, MOS.PIED_H + 0.1, 0.08); blob(p.x, p.y, 0.4); } }
     // T45 : la tache portée d'un potelet ou d'une borne (hors de cette couche : ils tombent) assombrirait une seconde fois le sol
     // déjà dans l'ombre cuite. On lit la couche le long de l'axe de chaque tache (pas de 8 cm) et on n'en garde que le plus long
     // tronçon au soleil ; s'il fait moins de 25 cm, pas de tache. Hors de la texture : au soleil.
@@ -258,6 +279,7 @@ export function groundTextures(maxSize: number): Groundmaps {
           if (soleil && ia < 0) ia = i; else if (!soleil && ia >= 0) { if (i - 1 - ia > bj - bi) { bi = ia; bj = i - 1; } ia = -1; } }
         const ta = bi <= 0 ? t0 : t0 + (bi - 0.5) * dt, tb = bj >= n ? t1 : t0 + (bj + 0.5) * dt;
         portees.push(bj >= bi && tb - ta >= 0.25 ? [ta, tb] : null); } }
+    OMBRE_U.value.dispose(); OMBRE_U.value = ombreTexture(sc);
     g.globalAlpha = OMBRE_A; g.imageSmoothingEnabled = true; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 1; sc.width = sc.height = 0;
     // Ombres des candélabres : un fût de 14 cm donne une ombre fine, tracée ici en pleine résolution (dans la couche à
     // demi-résolution, elle baverait) ; lanterne au bout.

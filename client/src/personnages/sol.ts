@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { KICK_IMPACT } from '@shared/kick';
 import { B, eul, SUB, sstep } from './squelette';
-import { ORDRE, type FabriqueCouche } from './couche';
+import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 import { ACT_HIT_SOL, ACT_KICK_SOL, ACT_PUNCH_SOL, SOL_S } from './gestes';
 
 type D = [number, number, number];   // (avant, haut, droite)
@@ -27,7 +27,7 @@ const lu = Array.from({ length: 8 }, () => new THREE.Vector3());
 export const sol: FabriqueCouche = k => {
   const { rest, Q } = k, qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   const os = [[B.thigh_r, B.calf_r], [B.calf_r, B.foot_r], [B.thigh_l, B.calf_l], [B.calf_l, B.foot_l], [B.upperarm_r, B.lowerarm_r], [B.lowerarm_r, B.hand_r], [B.upperarm_l, B.lowerarm_l], [B.lowerarm_l, B.hand_l]];
-  const repos = rest.map(R => os.map(([a, b]) => R[b].clone().sub(R[a]).normalize()));
+  const repos = parProfil(rest, R => os.map(([a, b]) => R[b].clone().sub(R[a]).normalize()));
   const penche = (b: number, a: number) => { eul(qb, 0, 0, -a); for (const o of SUB[b]) Q[o].premultiply(qb); };
   const vers = (b: number, a: number, w: number) => Q[b].slerp(eul(qa, 0, 0, -a), w);
   return {
@@ -40,7 +40,7 @@ export const sol: FabriqueCouche = k => {
       const a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), m = i === 1 ? u * u : sstep(0, 1, u);   // le coup accélère jusqu'au contact
       for (let d = 0; d < 8; d++) { const p = a[d + 3] as D, r = b[d + 3] as D; lu[d].set(p[0] + (r[0] - p[0]) * m, p[1] + (r[1] - p[1]) * m, p[2] + (r[2] - p[2]) * m).normalize(); }
       const buste = (a[1] + (b[1] - a[1]) * m) * w; penche(B.pelvis, buste * 0.45); penche(B.spine_02, buste * 0.55); penche(B.neck_01, -0.25 * buste);   // il regarde sa cible
-      for (let j = 0; j < 8; j++) { qa.setFromUnitVectors(repos[pf][j], lu[j]); Q[os[j][0]].slerp(qa, w); if (j === 5) Q[B.hand_r].slerp(qa, w); if (j === 7) Q[B.hand_l].slerp(qa, w); }
+      for (let j = 0; j < 8; j++) { qa.setFromUnitVectors(repos(pf)[j], lu[j]); Q[os[j][0]].slerp(qa, w); if (j === 5) Q[B.hand_r].slerp(qa, w); if (j === 7) Q[B.hand_l].slerp(qa, w); }
       const pied = a[2] + (b[2] - a[2]) * m; vers(B.foot_r, pied, w); vers(B.ball_r, q.act === ACT_PUNCH_SOL ? 0 : pied, w); vers(B.foot_l, 0, w); vers(B.ball_l, 0, w);
       c.legA = Math.max(c.legA, w);   // les jambes sont au geste : pas de rattrapage des appuis
     } }],

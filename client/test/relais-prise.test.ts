@@ -36,6 +36,8 @@ class Client {
 beforeAll(async () => {
   const { spawn } = await import(/* @vite-ignore */ 'node:child_process' as string);
   await build({ entryPoints: [ROOT + 'server/index.ts'], bundle: true, platform: 'node', format: 'esm', external: ['ws'], outfile: OUT, logLevel: 'silent' });
+  const { portLibre } = await import('./port.mjs' as string);
+  await portLibre(PORT);
   srv = spawn('node', [OUT], { env: { ...node.process.env, PORT: String(PORT) }, stdio: 'ignore' });
   for (let k = 0; k < 100; k++) { try { const w = new WebSocket(`ws://127.0.0.1:${PORT}/ws`); await new Promise((ok, ko) => { w.onopen = ok; w.onerror = ko; }); w.close(); return; } catch { await sleep(50); } }
 }, 20000);

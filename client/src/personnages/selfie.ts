@@ -2,7 +2,7 @@
 // levé, et serré contre qui tient le téléphone dans un selfie de groupe. Un câlin passe par-dessus.
 import * as THREE from 'three';
 import { B, SUB, AX, eul } from './squelette';
-import { ORDRE, type FabriqueCouche } from './couche';
+import { parProfil, ORDRE, type FabriqueCouche } from './couche';
 
 /** Selfie (T43) : directions du bras et de l'avant-bras levés, dans le repère du corps (avant, haut, côté du bras). */
 const SEL_U = [0.72, 0.6, 0.25], SEL_F = [0.8, 0.55, 0.1];
@@ -12,12 +12,12 @@ export const selfie: FabriqueCouche = k => {
   const holdA = new Float32Array(n), selA = new Float32Array(n), hudA = new Float32Array(n);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
   // Bras droit tenant un objet (calculé, le pack n'a pas de clip) : rotations qui amènent bras et avant-bras de la pose de repos à la verticale
-  const q0 = rest.map(R => {
+  const q0 = parProfil(rest, R => {
     const arc = (a: number, b: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(0, -1, 0));
     return { uL: arc(B.upperarm_l, B.lowerarm_l), fL: arc(B.lowerarm_l, B.hand_l), uR: arc(B.upperarm_r, B.lowerarm_r), fR: arc(B.lowerarm_r, B.hand_r) };
   });
   // Selfie (T43, calculé) : bras droit levé devant, en haut et sur le côté, avant-bras presque tendu ; le téléphone revient vers le visage
-  const qSel = rest.map(R => {
+  const qSel = parProfil(rest, R => {
     const arc = (a: number, b: number, x: number, y: number, z: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(x, y, z).normalize());
     const sr = Math.sign(R[B.upperarm_r].z) || -1;
     return { u: arc(B.upperarm_r, B.lowerarm_r, SEL_U[0], SEL_U[1], sr * SEL_U[2]), f: arc(B.lowerarm_r, B.hand_r, SEL_F[0], SEL_F[1], sr * SEL_F[2]), sr };
@@ -33,19 +33,19 @@ export const selfie: FabriqueCouche = k => {
         // Crêpe à la main (T26) : bras droit le long du corps, coude plié, avant-bras vers l'avant, le cornet tenu droit dans le poing
         // (calculé, en fondu sur le clip : le bras ne balance plus en marchant) ; un câlin ou le ballon passent par-dessus
         if (holdA[i] > 0.01) {
-          const z0 = q0[pf], w = holdA[i] * (1 - hugA); qa.copy(Q[B.spine_03]);
+          const z0 = q0(pf), w = holdA[i] * (1 - hugA); qa.copy(Q[B.spine_03]);
           eul(qb, 0.1, 0, 0.3); qc.copy(qa).multiply(qb); Q[B.upperarm_r].slerp(qb.copy(qc).multiply(z0.uR), w);
           eul(qb, 0, 0.5, 1.3); qc.multiply(qb).multiply(z0.fR); Q[B.lowerarm_r].slerp(qc, w); Q[B.hand_r].slerp(qc, w);
         }
         // Selfie (T43) : bras tendu vers le haut et le côté, tête un peu levée et tournée vers l'écran ; serré dans un selfie de groupe :
         // le haut du corps et la tête penchent vers qui tient le téléphone
         if (selA[i] > 0.01) {
-          const z = qSel[pf], w = selA[i] * (1 - hugA);
+          const z = qSel(pf), w = selA[i] * (1 - hugA);
           Q[B.upperarm_r].slerp(z.u, w); Q[B.lowerarm_r].slerp(z.f, w); Q[B.hand_r].slerp(z.f, w);
           eul(qb, 0, -z.sr * 0.32 * w, 0.14 * w); Q[B.head].premultiply(qb);
         }
         if (Math.abs(hudA[i]) > 0.01) {
-          const sr = qSel[pf].sr, a = hudA[i] * sr * (1 - hugA);
+          const sr = qSel(pf).sr, a = hudA[i] * sr * (1 - hugA);
           qb.setFromAxisAngle(AX, a * 0.12); for (const k of SUB[B.spine_02]) Q[k].premultiply(qb);
           qb.setFromAxisAngle(AX, a * 0.2); for (const k of SUB[B.neck_01]) Q[k].premultiply(qb);
         }

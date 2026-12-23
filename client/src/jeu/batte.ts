@@ -64,7 +64,7 @@ export function poseBatte(id: number, p: Pose): Pose {
   const e = tenues.get(id); if (!e) return p;
   const t = (nowMs - e.t0) / 1000;
   if (t < 0 || t > GARDE_MS / 1000 || (p.tilt ?? 0) > 0.05 || p.hug || p.lull || p.hang) { tenues.delete(id); return p; }
-  e.h = p.h; p.batte = true; p.batteT = t; p.batteV = e.v; return p;
+  e.h = p.h; p.batte = true; p.batteT = t; p.batteV = e.v; p.maintien = 0; return p;   // appui simple (T73) : ni bras croisés ni mains sur les hanches avec la batte
 }
 const main = new THREE.Vector3(), axe = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 /** À chaque image, une fois les personnes posées : la batte dans la main droite de qui la tient. */

@@ -1,11 +1,11 @@
 // Obstacles et batte dans le vrai jeu : ce qui casse, la conduite abîmée, le bouton, les effets, huit coups jusqu'à l'explosion.
 // Usage : node test/casse.mjs  → ../qa/casse/*.jpg ; sort en erreur si un contrôle échoue. Dure environ 40 s.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(30000); fs.mkdirSync('../qa/casse', { recursive: true });
-const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
+const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/favicon\.ico$/.test(m.location().url)) errs.push(m.text().slice(0, 300)); });
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
 await p.evaluate(async () => {

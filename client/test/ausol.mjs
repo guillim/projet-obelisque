@@ -1,10 +1,10 @@
 // Coup de pied et coup de poing vers le bas sur une personne au sol : geste, contact, relevé à l'heure ; relais du serveur entre joueurs.
 // Usage : node test/ausol.mjs (page et serveur construits) → ../qa/ausol/*.jpg ; port : AUSOL_PORT, défaut 2599. Dure environ 30 s.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 let bad = 0; const ok = (nom, c, d) => { console.log(c ? 'OK ' : 'ÉCHEC', nom, d === undefined ? '' : JSON.stringify(d)); if (!c) bad++; };
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 600, height: 400 } })).newPage(); fs.mkdirSync('../qa/ausol', { recursive: true });
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);

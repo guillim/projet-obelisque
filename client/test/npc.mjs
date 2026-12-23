@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Personnages non joueurs (T19), hors ligne : mêmes gestes que le joueur, sur le joueur et entre eux.
 // Séquences : qa/n-seq-riposte.jpg (un promeneur frappé rend le coup au joueur), qa/n-seq-calin-pnj.jpg (câlin spontané entre deux promeneurs),
 // qa/n-seq-plaque-joueur.jpg (un promeneur plaque le joueur), qa/n-seq-cible.jpg (un promeneur rend le câlin puis un coup).
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);

@@ -1,17 +1,24 @@
 // Monter dans une voiture libre ou en descendre (bouton MONTER, bouton de sortie, touche d'action).
-import { body, cars, meBody, exitBtn } from '../monde';
-import { driving, enterCar, exitCar, mode } from '../voiture';
+import { body, cars, el, meBody, exitBtn } from '../monde';
+import { driving, enterCar, exitCar, mode, usageMonter } from '../voiture';
 import { lulled } from '../calins';
 import { nearCar } from '../etat';
 import { action } from '../actions';
 import { flying } from '@shared/balloon';
+
+const enterBtn = el('enter');
+let enterTxt = 'MONTER';
 
 action({
   boutons: [{ id: 'enter', evt: 'click', fait: enterCar }, { id: 'exit', evt: 'click', fait: exitCar }],
   touches: ['KeyE', 'Enter'],
   fait: () => { if (mode === 'foot') enterCar(); else exitCar(); },
   hud: () => {
-    body.classList.toggle('near', mode === 'foot' && nearCar >= 0 && !lulled() && !flying(meBody.fly));
+    // T64a, T64e : devant la porte du passage ou la mosaïque, le même bouton sert à autre chose et change de libellé
+    const u = usageMonter();
+    body.classList.toggle('near', mode === 'foot' && (nearCar >= 0 || u !== null) && !lulled() && !flying(meBody.fly));
+    const txt = u ? u.libelle() : 'MONTER';
+    if (txt !== enterTxt) { enterTxt = txt; enterBtn.textContent = txt; enterBtn.setAttribute('aria-label', u ? u.aria() : 'Monter en voiture'); }
     exitBtn.classList.toggle('ok', mode === 'car' && Math.abs(cars[driving].s.vf) <= 4);
   },
   crochets: {

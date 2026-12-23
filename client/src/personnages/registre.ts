@@ -13,6 +13,7 @@ import { sol } from './sol';
 import { batte } from './batte';
 import { ballon } from './ballon';
 import { visage } from './visage';
+import { raccord } from './raccord';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -26,4 +27,5 @@ export const COUCHES: FabriqueCouche[] = [
   sol,
   ballon,
   visage,
+  raccord,
 ];

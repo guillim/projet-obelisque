@@ -5,8 +5,8 @@
 // peint. En ASTC pré-encodé dans des KTX2 avec mipmaps (tools/tex/pack.py) : aucun transcodeur dans la page, le GPU lit le
 // fichier tel quel. Le démarrage ne change pas : les matériaux de base sont compilés sans une ligne de plus (#ifdef HD) ; quand
 // un matériau photo est arrivé, une variante du matériau est compilée en arrière-plan, posée, puis fondue en 1 s.
-// On reste sur les textures actuelles si : ?hd=0, Save-Data, ASTC absent, garde-fou de fluidité déjà descendu, débit trop
-// faible sur le premier fichier, erreur réseau. Rien ne dépend du cache : il n'est qu'un raccourci (versions anciennes effacées).
+// On reste sur les textures actuelles si : ?hd=0, Save-Data, ASTC absent, débit trop faible sur le premier fichier, erreur
+// réseau. Finesse au minimum au départ : on attend (état « attente ») qu'elle se tienne au-dessus STABLE_MS de suite. Rien ne dépend du cache : il n'est qu'un raccourci (versions anciennes effacées).
 import * as THREE from 'three';
 
 export const HD_VERSION = 'v3';
@@ -137,8 +137,11 @@ const OCTETS_IMAGE = 64 * 1024;
 interface Envoi { k: Ktx2; gl: WebGLTexture; niveau: number; ligne: number; fait: () => void; rate: (e: Error) => void }
 const envois: Envoi[] = [];
 const vivantes = new Set<WebGLTexture>();
-function glDe(): WebGL2RenderingContext { return ctx!.renderer.getContext() as WebGL2RenderingContext; }
-function lier(t: WebGLTexture): void { ctx!.renderer.state.bindTexture(glDe().TEXTURE_2D, t); }
+// rendu0 : le rendu donné avant le départ (hdAvance), pour l'envoi du modèle du joueur derrière l'écran d'accueil (paquet.ts)
+let rendu0: THREE.WebGLRenderer | null = null;
+const rendu = (): THREE.WebGLRenderer => ctx?.renderer ?? rendu0!;
+function glDe(): WebGL2RenderingContext { return rendu().getContext() as WebGL2RenderingContext; }
+function lier(t: WebGLTexture): void { rendu().state.bindTexture(glDe().TEXTURE_2D, t); }
 /** Alloue la texture et met ses niveaux dans la file ; la promesse se résout quand tout est envoyé. */
 function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
   const gl = glDe(), tex = gl.createTexture()!; vivantes.add(tex); lier(tex);
@@ -149,7 +152,7 @@ function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
   // filtrage anisotrope (l'anisotropie 2 de l'étude coûtait ~10 % d'image en émulation, vue de jeu)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
   const fin = new Promise<void>((fait, rate) => envois.push({ k, gl: tex, niveau: k.niveaux.length - 1, ligne: 0, fait, rate }));   // petits niveaux d'abord
-  if (ctx!.instantane) pousser(Infinity);
+  if (ctx?.instantane) pousser(Infinity);
   return { t: new THREE.ExternalTexture(tex), fin };
 }
 /** Envoie au plus `budget` octets (au moins une bande de blocs). */
@@ -171,11 +174,25 @@ function liberer(t: THREE.Texture | null): void {
   etat.textures = vivantes.size;
 }
 
+/** Paquet des personnes proches (T74) : la même file d'envoi par bandes pour ses KTX2. `srgb` : format ASTC sRGB, le GPU décode
+ *  la couleur. Null sans ASTC, ou avant hdDemarrer et hdAvance ; la texture rendue se libère avec hdLiberer. */
+export function hdEnvoyer(k: Ktx2, srgb: boolean): { t: THREE.ExternalTexture; fin: Promise<void> } | null {
+  if (!(ctx || rendu0) || !rendu().extensions.has('WEBGL_compressed_texture_astc')) return null;
+  return envoyer(srgb ? { ...k, format: k.format + 0x20 } : k);
+}
+export function hdLiberer(t: THREE.Texture): void { liberer(t); }
+/** Avant le départ : ouvre la file d'envoi (hdEnvoyer, vidée par hdTick à chaque image) sans rien demander. Faux sans ASTC. */
+export function hdAvance(renderer: THREE.WebGLRenderer): boolean { rendu0 = renderer; return renderer.extensions.has('WEBGL_compressed_texture_astc'); }
+/** Ce qui part avec le paquet photo, au départ de la partie et quel que soit son sort (paquet.ts) : inscrit avant hdDemarrer. */
+const suites: ((c: { stable: Promise<boolean>; instantane: boolean }) => Promise<void>)[] = [];
+export function hdSuite(f: (c: { stable: Promise<boolean>; instantane: boolean }) => Promise<void>): void { suites.push(f); }
+
 // ---------------------------------------------------------------- chargement
 
 export interface HdEtat {
-  /** 'repos' avant le départ, 'charge' pendant, 'actif' dès qu'un matériau est posé, 'ignore' si on reste sur les textures actuelles. */
-  etat: 'repos' | 'charge' | 'actif' | 'ignore'; raison: string;
+  /** 'repos' avant le départ, 'attente' tant que la finesse est au minimum (rien n'est chargé), 'charge' pendant, 'actif' dès qu'un
+   *  matériau est posé, 'ignore' si on reste sur les textures actuelles. */
+  etat: 'repos' | 'attente' | 'charge' | 'actif' | 'ignore'; raison: string;
   /** par fichier : octets du KTX2, octets reçus du réseau (base64 : un tiers de plus ; 0 si cache), ms, pris dans le cache ? */
   fichiers: { nom: string; octets: number; recus: number; ms: number; cache: boolean }[];
   debit: number;            // octets/s mesurés sur le premier fichier venu du réseau (0 : non mesuré)
@@ -268,7 +285,24 @@ async function poser(genre: Genre): Promise<void> {
   for (const { m, hd } of cibles) m.material = hd;
 }
 
-async function charger(): Promise<void> {
+// Finesse au minimum au départ (T74, 22 déc. : l'iPhone du propriétaire, qui tient 60 i/s à x2, est une fois parti à x0,75 puis
+// remonté ; le refus définitif d'avant lui aurait retiré les deux paquets pour toute la partie). On attend : rien n'est chargé
+// tant que la finesse est au minimum ; les paquets partent quand elle s'est tenue au-dessus STABLE_MS de suite (hdTick). Un
+// téléphone qui reste au minimum ne charge rien ; un paquet retiré par le garde-fou une fois chargé reste retiré (hdCouper).
+const STABLE_MS = 4000;
+let stableDepuis = 0, lever: ((ok: boolean) => void) | null = null;
+function attendreFinesse(c: Ctx): Promise<boolean> {
+  if (!c.degrade()) return Promise.resolve(true);
+  etat.etat = 'attente'; etat.raison = 'finesse au minimum'; stableDepuis = 0;
+  return new Promise(f => { lever = f; });
+}
+function veiller(now: number): void {
+  if (!lever || !ctx) return;
+  if (ctx.degrade()) stableDepuis = 0;
+  else if (!stableDepuis) stableDepuis = now;
+  else if (now - stableDepuis >= STABLE_MS) { const f = lever; lever = null; f(true); }
+}
+async function charger(stable: Promise<boolean>): Promise<void> {
   const c = ctx!, q = params();
   void menage();
   // page ouverte en fichier (tests du dépôt) : pas de demande, sauf adresse donnée exprès (?hdbase=, mesures)
@@ -277,8 +311,9 @@ async function charger(): Promise<void> {
   if (q.get('hd') === '0') return ignorer('?hd=0');
   if (conn?.saveData) return ignorer('économie de données');
   if (!c.renderer.extensions.has('WEBGL_compressed_texture_astc')) return ignorer('ASTC absent');
-  if (c.degrade()) return ignorer('garde-fou');
-  etat.etat = 'charge'; annule = new AbortController();
+  // coupé pendant l'attente (hdCouper) : la raison reste
+  if (!await stable) return;
+  etat.raison = ''; etat.etat = 'charge'; annule = new AbortController();
   let premier = true;
   try {
     for (const mat of ORDRE) {
@@ -308,7 +343,9 @@ async function charger(): Promise<void> {
     }
   } catch (e) {
     for (const t of enCours) liberer(t);   // textures déjà envoyées d'un matériau incomplet
-    enCours = []; envois.length = 0;
+    // seules les textures photo quittent la file : celles du paquet des personnes (T74) y restent et finissent d'être envoyées
+    for (let i = envois.length - 1; i >= 0; i--) if (!vivantes.has(envois[i].gl)) envois.splice(i, 1);
+    enCours = [];
     if ((etat.etat as string) === 'ignore') return;   // coupé par le garde-fou pendant le chargement
     const m = e instanceof Error ? e.message : String(e);
     // ce qui est déjà posé reste ; le reste garde les textures actuelles
@@ -317,17 +354,20 @@ async function charger(): Promise<void> {
 }
 function ignorer(raison: string): void { etat.etat = 'ignore'; etat.raison = raison; }
 
-/** À appeler au départ de la partie (jamais avant : le démarrage ne change pas). `instantane` : sans fondu (tests sans boucle). */
+/** À appeler au départ de la partie (jamais avant : le démarrage ne change pas). `degrade` : la finesse est au minimum (les paquets
+ *  attendent qu'elle en soit sortie pour de bon). `instantane` : sans fondu (tests sans boucle). */
 export function hdDemarrer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, degrade: () => boolean, instantane = false): Promise<void> {
   if (ctx) return Promise.resolve();
   ctx = { renderer, scene, camera, degrade, instantane };
-  return charger();
+  const stable = attendreFinesse(ctx);
+  return Promise.all([charger(stable), ...suites.map(f => f({ stable, instantane }))]).then(() => undefined);
 }
 /** Fondu des matériaux posés ; à appeler à chaque image. Horloge réelle (le pas du jeu est plafonné à 0,1 s : sur un
  *  téléphone lent le fondu durerait plus d'une seconde) ; `force` : avance de ce nombre de secondes (tests sans boucle). */
 let dernierTick = 0;
 export function hdTick(force?: number): void {
   const now = performance.now(), dt = force ?? (dernierTick ? (now - dernierTick) / 1000 : 0); dernierTick = now;
+  veiller(now);
   if (etat.etat === 'charge' && force === undefined) etat.pireImageMs = Math.max(etat.pireImageMs, Math.round(dt * 1000));
   pousser(force === undefined ? OCTETS_IMAGE : Infinity);
   const k = dt / FONDU_S;
@@ -338,6 +378,7 @@ export function hdTick(force?: number): void {
 export function hdCouper(raison: string): void {
   if (!ctx || etat.etat === 'ignore' || etat.etat === 'repos') return;
   annule?.abort(); ignorer(raison);
+  if (lever) { const f = lever; lever = null; f(false); }
   for (const e of envois.splice(0)) e.rate(new Error('coupé'));
   ctx.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const e = inscrits.find(x => x.hd === m.material); if (e) m.material = e.base; });
   for (const e of inscrits) { e.hd?.dispose(); e.hd = null; }

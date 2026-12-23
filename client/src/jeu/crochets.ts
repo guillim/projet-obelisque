@@ -1,4 +1,7 @@
 // Crochets de test (window.__game) et lancement.
+import { FOULE } from '../personnages/foule';
+import { OMBRE_U } from '../decor/sol-texture';
+import { WORLD } from '@shared/world';
 import { helloMsg } from './accueil';
 import './actions/index';
 import { crochetsActions } from './actions';
@@ -15,6 +18,7 @@ import { PARKED, STATICS } from '@shared/world';
 import { heldKeys } from '../input';
 import { foot } from '../tuning';
 import { connect, net, sendRaw } from '../net';
+import { GENRE_JOUEUR, prochesEtat } from '../people';
 import { ai, BOUCLE, camera, cars, carStates, concertView, crepes, crowd, DT, el, FIGE, fleet, fx, goals, lap, me, meBody, minds, myProfile, npcTrace, PED_AMB, peds, pedSt, people, pixelRatio, promo, renderer, scene, setMyProfile, SLOT_ME, SLOT_SINGER, SLOT_SPEC, specPos, TEST, vie, walker, world, wPrev, specShown, ambShown, crowdShown, setSpecShown, setAmbShown, setCrowdShown } from './monde';
 import { driving, mode } from './voiture';
 import { RK } from './calins';
@@ -23,7 +27,7 @@ import { netSend, step } from './pas';
 import { hud, setHudTick } from './hud';
 import { boomEtat, boomRaz, chocFx, poseDegats } from './explosions';
 import { fovCible, render, setFovNow } from './rendu';
-import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn } from './boucle';
+import { advance, begin, calibFait, chauffe, chauffer, departs, frame, monte, pret, setAcc, shadowsOn, setHdSansGarde, setGardeOn, forcerFinesse } from './boucle';
 import { started, nearCar, setNowMs, nowMs, setCamH, setShake, shake, setFootYaw, setStarted } from './etat';
 import { remotes, syncNet } from './reseau';
 import { concertClock, someoneNear, promote } from './foule';
@@ -41,20 +45,22 @@ if (TEST || BOUCLE) {
     renderer,
     scene,
     started: () => started,
-    perfEtat: () => ({ plafond: monte.plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }),
+    perfEtat: () => ({ plafond: monte().plafond, pixelRatio, shadowsOn, crowdShown, specShown, ambShown, calib: calibFait, departs }),
+    proches: { etat: prochesEtat, vus: (i?: number) => people.proches(i), fondu: () => people.enFondu(), corps: (i: number) => people.corps(i) },
     hd: { n: HD_N, etat: hdEtat, couper: hdCouper, U: hdU, tick: hdTick, sansGarde: (on: boolean) => { setHdSansGarde(on); } },
     pret: () => pret,
     chauffe: () => chauffe,
     garde: (on: boolean) => { setGardeOn(on); },
+    finesse: (r: number) => { forcerFinesse(r); },
     mode: () => mode,
     carLod: (i: number) => fleet.lod(i),
     near: () => nearCar,
     driving: () => driving,
     remotes: () => remotes,
     // sans nom : solo ; avec un nom : connexion directe (sans passer par l'écran d'accueil)
-    begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
-    setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color); },
-    setProfile: (pf: number) => { setMyProfile(pf); people.look(SLOT_ME, pf, me.color); },
+    begin: (name?: string, color?: number) => { if (color !== undefined) { me.color = color; people.look(SLOT_ME, myProfile, color, GENRE_JOUEUR); } const n = name === undefined ? null : cleanName(name); begin(n); if (n !== null) connect(helloMsg); },
+    setColor: (color: number) => { me.color = color; people.look(SLOT_ME, myProfile, color, GENRE_JOUEUR); },
+    setProfile: (pf: number) => { setMyProfile(pf); people.look(SLOT_ME, pf, me.color, GENRE_JOUEUR); },
     people,
     // Avance le jeu de n pas de simulation, réseau compris.
     run: (n: number) => { for (let i = 0; i < n; i++) { setAcc(0); advance(performance.now(), DT); } },
@@ -104,6 +110,9 @@ if (TEST || BOUCLE) {
     pedx: PEDX,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,
+    foule: { tenues: concertView.tenues, etat: () => concertView.etat(), pres: () => Array.from(concertView.near),
+      // ombre cuite de la place au point (x, y) du sol, 0 soleil à 1 ombre : la lecture que fait le nuanceur de la foule
+      ombre: (x: number, y: number) => { const im = OMBRE_U.value.image as { data: Uint8Array; width: number; height: number }, u = Math.min(im.width - 1, Math.max(0, Math.floor((0.5 + x * 0.5 / WORLD.halfW) * im.width))), v = Math.min(im.height - 1, Math.max(0, Math.floor((0.5 - y * 0.5 / WORLD.halfH) * im.height))); return im.data[v * im.width + u] / 255; }, modeles: FOULE.map(m => ({ rang: m.rang, repli: m.repli, haut: m.haut })) },
     pedSt,
     promo,
     promote,

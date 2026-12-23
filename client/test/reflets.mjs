@@ -1,12 +1,12 @@
 // Reflets du ciel (T38) : peinture vernie et vitres des voitures, fenêtres des palais, métal et dorures, Seine visible.
 // Vues à la caméra du jeu puis de près ; contrôles en bas de fichier (chacun échoue sur le build d'avant T38).
 // Usage : node test/reflets.mjs [suffixe] [chemin de index.html]  → ../qa/t38/<vue><suffixe>.jpg ; sort en erreur sur échec ou erreur de page.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
 const file = process.argv[3] ?? process.cwd() + '/dist/index.html';
 fs.mkdirSync('../qa/t38', { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 p.setDefaultTimeout(240000);

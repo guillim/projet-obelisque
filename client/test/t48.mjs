@@ -5,11 +5,11 @@
 // 2,5 m : rendu), balustrades qui montent de 25 à 22 m, pierre crème mesurée au soleil sur le fût d'une colonne (rouge − bleu ≤ 35).
 // Usage : node test/t48.mjs [chemin de index.html] [suffixe = apres]   HDBASE=http://127.0.0.1:<port>/tex/ (avec `/tex/` à la fin) :
 //         avec le paquet T52 servi par `HD_PORT=<port> node test/hd.mjs --serve` ; ONLY=j-marine,s-loggia : seulement ces vues.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 const file = process.argv[2] ?? process.cwd() + '/dist/index.html', suf = process.argv[3] ?? 'apres', HD = process.env.HDBASE;
 fs.mkdirSync('../qa/t48', { recursive: true });
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + file + (HD ? `?hd=1&hdbase=${encodeURIComponent(HD)}` : '') + '#test'); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });

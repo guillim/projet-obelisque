@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 // Plaquage au sol à deux (T28, venu de main ; règles T14 : délai 5 s, relevé 1 s, immunité 1 s), hors ligne : sur un promeneur tenu immobile par le test, sans puis avec
 // étranglement, et un promeneur qui met le joueur au sol (mêmes règles pour tous). Séquences d'images avec la caméra du jeu :
 // qa/t-seq-promeneur.jpg, qa/t-seq-etranglement.jpg, qa/t-seq-joueur-plaque.jpg ; boutons : qa/t-ui-plaquer.jpg, qa/t-ui-etrangler.jpg.
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto('file://' + process.cwd() + '/dist/index.html#test'); await p.waitForFunction(() => window.__game);
@@ -34,7 +34,7 @@ await sleep(1000);
 const lab = await label(), cm = await p.evaluate(() => window.__game.chokeMine());
 await p.screenshot({ path: '../qa/t-ui-etrangler.jpg', type: 'jpeg', quality: 80 });
 check('au sol, le bouton devient ÉTRANGLER', cm && lab === 'ÉTRANGLER', lab);
-check('caméra rapprochée pendant la prise', await p.evaluate(() => window.__game.duoCam() > 0.3));
+check('caméra de la prise en place', await p.evaluate(() => window.__game.duoCam() > 0.3));
 await p.evaluate(() => window.__game.takedown());
 sheets.etranglement = await frames('etranglement', [0, 500, 1200, 2000, 2800, 3400, 3900, 4600, 5400]);
 await sleep(2500);
@@ -45,6 +45,36 @@ await sleep(9000);
 await hold(Math.PI); await p.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.0, y, vx: 0, vy: 0, h: Math.PI }, 2.3), [HX, HY]); await sleep(100);
 await p.evaluate(() => window.__game.pedDo(0, 'take'));
 sheets['joueur-plaque'] = await frames('joueur', [0, 300, 700, 1200, 2000, 3000, 3800, 4500, 5300, 6500]);
+// T82 : le cadrage de la prise, mesuré sur la caméra réellement posée, pendant toute la prise, dans les deux rôles : écart d'au moins 55° entre la
+// ligne de visée et l'axe des jambes (celui de la prise), visée plongeante de 35 à 55°, caméra à 1,8 m de haut au moins
+const mesure = (cam, look, c, s) => { const v = look.map((x, i) => x - cam[i]), n = Math.hypot(...v); return { axe: Math.acos(Math.min(1, Math.abs(v[0] * c - v[2] * s) / n)) * 180 / Math.PI, plongee: Math.asin(-v[1] / n) * 180 / Math.PI, h: cam[1] }; };
+const bon = m => m.axe >= 55 && m.plongee >= 35 && m.plongee <= 55 && m.h >= 1.8;
+const pire = ms => ms.length ? `${ms.length} mesures ; écart à l'axe ≥ ${Math.min(...ms.map(m => m.axe)).toFixed(1)}°, plongée ${Math.min(...ms.map(m => m.plongee)).toFixed(1)}–${Math.max(...ms.map(m => m.plongee)).toFixed(1)}°, hauteur ≥ ${Math.min(...ms.map(m => m.h)).toFixed(2)} m` : 'aucune mesure';
+for (const role of ['auteur', 'tenu']) {
+  await sleep(12000); await p.evaluate(() => window.__game.remise()); await p.evaluate(() => window.__game.npcCalm(true));
+  await hold(Math.PI); await p.evaluate(([x, y]) => window.__game.setWalker({ x: x + 1.1, y, vx: 0, vy: 0, h: Math.PI }, 2.3), [HX, HY]); await sleep(100);
+  await p.evaluate(r => r === 'auteur' ? window.__game.takedown() : window.__game.pedDo(0, 'take'), role);
+  const ms = []; let axe = null;
+  for (let i = 0; i < 60; i++) {
+    await sleep(100);
+    const e = await p.evaluate(() => { const g = window.__game; if (g.duoCam() < 0.999) return null; g.render(); const cam = g.camera, v = cam.position.clone(); cam.getWorldDirection(v); return { p: cam.position.toArray(), d: v.toArray(), h: g.duo()?.h }; });
+    if (!e) continue; if (e.h !== undefined) axe = e.h;
+    ms.push(mesure(e.p, e.p.map((x, k) => x + e.d[k]), Math.cos(axe), Math.sin(axe)));
+  }
+  check(`cadrage sur toute la prise (${role}) : de côté et de haut`, ms.length >= 5 && ms.every(bon), pire(ms));
+}
+// Partout : le point de vue choisi pour une prise, à découvert, contre les murs et socles, le mobilier et les voitures, à tous les caps
+{ const r = await p.evaluate(() => {
+    const g = window.__game, pts = [];
+    for (let x = -80; x <= 80; x += 16) for (let y = -90; y <= 90; y += 18) pts.push([x, y]);
+    for (const c of g.world.props.filter((_, i) => i % 4 === 0)) pts.push([c.x + 1.3, c.y], [c.x, c.y - 1.6]);
+    for (const c of g.cars) pts.push([c.x + 2.4, c.y], [c.x, c.y - 2.2], [c.x - 2.4, c.y + 1]);
+    const out = []; for (const [x, y] of pts) for (let k = 0; k < 8; k++) { const e = g.duoCamEssai(x, y, k * Math.PI / 4); if (e) out.push(e); }
+    return out;
+  });
+  const vus = r.filter(e => e.p), ms = vus.map(e => mesure(e.p, e.look, e.c, e.s));
+  check('cadrage partout (grille, mobilier, voitures, 8 caps) : de côté et de haut, ou caméra normale', r.length > 1000 && vus.length >= r.length * 0.8 && ms.every(bon), `${r.length} prises possibles, ${vus.length} avec point de vue ; ${pire(ms)}`);
+}
 const dc = await p.evaluate(() => window.__game.render().calls); console.log('draw calls :', dc);
 // Planches : les images d'une séquence côte à côte, recadrées sur le centre, avec l'instant (ms après l'appui)
 for (const [nm, fs_] of Object.entries(sheets)) {

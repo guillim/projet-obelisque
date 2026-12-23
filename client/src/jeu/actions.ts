@@ -2,6 +2,7 @@
 // touches, ce qu'elle déclenche, son pas, sa pose, l'état de ses boutons et ses crochets de test, plus une ligne d'import dans
 // jeu/actions/index.ts. Le geste lui-même, mêmes règles pour tous les corps, reste dans son domaine (coups.ts, plaquage.ts…).
 import { touchesTenues } from '../input';
+import { verrou } from './etat';
 import type { Pose } from '../people';
 
 export interface Bouton {
@@ -46,14 +47,14 @@ export function action(a: Action): void {
       const joy = document.getElementById('joy'); if (joy) joy.before(e); else document.body.append(e);
     }
     if (!e) { console.error(`actions : bouton #${b.id} absent de index.html ; déclare-le avec « cree » (contenu, libellé, CSS)`); continue; }
-    e.addEventListener(b.evt, ev => { if (b.evt === 'pointerdown') ev.preventDefault(); b.fait(); });
+    e.addEventListener(b.evt, ev => { if (b.evt === 'pointerdown') ev.preventDefault(); if (!verrou) b.fait(); });
   }
 }
 export function pasActions(): void { for (const a of actions) a.pas?.(); }
 export function touchesActions(): void {
   for (let i = 0; i < actions.length; i++) {
     const a = actions[i]; if (!a.touches) continue;
-    const k = touchesTenues(a.touches); if (k && !tenues[i]) a.fait?.(); tenues[i] = k;
+    const k = touchesTenues(a.touches); if (k && !tenues[i] && !verrou) a.fait?.(); tenues[i] = k;
   }
 }
 export function poseActions(p: Pose): Pose { for (const a of actions) a.pose?.(p); return p; }

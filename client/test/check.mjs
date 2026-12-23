@@ -9,17 +9,18 @@
 // visuelles). --impact[=<réf>] : passe rapide + les étapes profondes que demandent les fichiers modifiés depuis <réf> (défaut
 // origin/claude/great-faraday-lhth7x ; carte dans test/impact.mjs ; le rendu ou un fichier sans règle demande toute la passe profonde).
 // --vues : captures du banc chaud (qa/chaud/).
-// Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite)
+// Options : --fast (tsc, vitest, build) · --only=a,b (toutes passes) · --profond · --impact[=réf] · --vues · --skip=a,b · --seq=nom[,nom] (anim) · --jobs=N (1 = à la suite) · --paquet (étapes d'actions avec les personnes du paquet T74)
 //           --resume (même code exigé : commit, diff et fichiers non suivis identiques) · --keepGoing · --lockWait=<min> (défaut 45)
-// Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non.
+// Ports : MULTI_PORT (multi, défaut 2599) ; HD_PORT (hd) vaut MULTI_PORT + 100 si MULTI_PORT est donné et HD_PORT non ; de même
+// PROCHES_PORT (proches) vaut MULTI_PORT + 200.
 // Liste des étapes : une ligne par étape ; `timed: true` = chronomètre des images ou un chargement (sous verrou, jamais en parallèle).
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { impact, PROFOND } from './impact.mjs';
+import { AVEC_PAQUET, FICHIERS_PAQUET, impact, PROFOND } from './impact.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');   // client/
 process.chdir(root);
@@ -28,6 +29,8 @@ const list = v => (typeof v === 'string' ? v.split(',').filter(Boolean) : []);
 const logDir = path.join(root, '..', 'qa', '.logs'); fs.mkdirSync(logDir, { recursive: true });
 
 const node = f => ['node', [`test/${f}.mjs`]];
+// deux fois : personnes de base, puis personnes du paquet (T74), dont le squelette est ajouté après la création des poses
+const deuxCorps = f => ['sh', ['-c', `node test/${f}.mjs && node --import ./test/avec-paquet.mjs test/${f}.mjs`]];
 const STEPS = [
   { name: 'tsc', cmd: ['npx', ['tsc', '--noEmit']], fast: true },
   { name: 'vitest', cmd: ['npx', ['vitest', 'run']], fast: true },
@@ -40,6 +43,8 @@ const STEPS = [
   { name: 'env', cmd: node('env'), cap: true, timed: true },
   { name: 'cars', cmd: node('cars') },
   { name: 'anim', cmd: node('anim'), env: opt.seq ? { SEQ: String(opt.seq) } : {}, timed: true },   // coût de pose chronométré
+  { name: 'marche', cmd: node('marche') },   // T77 : démarche (hanches, épaules, bras, différences par personne), mains hors des hanches, gestes coupés sans saut
+  { name: 'postures', cmd: node('postures') },   // T73 : maintiens à l'arrêt (variété, bras, passages image par image)
   { name: 'visages', cmd: node('visages') },
   { name: 'punch', cmd: node('punch') },
   { name: 'kick', cmd: node('kick') },
@@ -48,6 +53,9 @@ const STEPS = [
   { name: 'emote', cmd: node('emote') },
   { name: 'voitures', cmd: node('voitures') },
   { name: 'ballon', cmd: node('ballon') },
+  { name: 'passage', cmd: node('passage') },   // T64a : toilettes du passage secret, ENTRER, séquence, nuit et retour
+  { name: 'mosaique', cmd: node('mosaique') },   // T64e : mosaïque de pixels, REGARDER, ligne discrète, chevrons lumineux
+  { name: 'nuit', cmd: node('nuit') },   // T64b : nuit du festival (ciel, lasers, réverbères), aucun programme nouveau, budgets, temps d'image, retour de jour
   { name: 'ami', cmd: node('ami') },
   { name: 'calin', cmd: node('calin') },
   { name: 't5', cmd: node('t5'), cap: 40 },   // cap : délai propre en minutes (défaut 20) ; t5 rend chaque image (pose suivie à son horloge), 20-25 min sous charge   // poses du câlin, des chutes, du sol, du relevé et de la prise (planches qa/t5/)
@@ -56,6 +64,7 @@ const STEPS = [
   { name: 't43', cmd: node('t43') },
   { name: 'concert', cmd: node('concert') },
   { name: 'densite', cmd: node('densite') },
+  { name: 'foules', cmd: node('foules') },   // T78 : corps des foules (budgets, tenues sans jumeaux voisins, maintiens, tenue gardée en sortant de la foule, seuils)
   { name: 'sol', cmd: node('sol') },
   { name: 'mobilier', cmd: node('mobilier') },
   { name: 'ouvertures', cmd: node('ouvertures') },
@@ -64,8 +73,8 @@ const STEPS = [
   { name: 'contact', cmd: node('contact') },
   { name: 'mouvement', cmd: node('mouvement') },   // T49 : champ selon la vitesse, fumée et poussière, vent, secousse
   { name: 'explosion', cmd: node('explosion') },   // une voiture en heurte une autre ; épaves
-  { name: 'ausol', cmd: node('ausol') },   // coups vers le bas sur une personne au sol, en jeu et au serveur
-  { name: 'casse', cmd: node('casse') },   // obstacles, voiture abîmée, batte
+  { name: 'ausol', cmd: deuxCorps('ausol') },   // coups vers le bas sur une personne au sol, en jeu et au serveur
+  { name: 'casse', cmd: deuxCorps('casse') },   // obstacles, voiture abîmée, batte
   { name: 'casse-serveur', cmd: node('casse-serveur') },   // obstacles et batte tenus par le serveur
   { name: 't69', cmd: node('t69') },   // T69 : étincelles, poussière, fumée et feu des chocs ; réserve de débris pleine
   { name: 'epave-serveur', cmd: node('epave-serveur') },   // T66 : dégâts tenus par le serveur
@@ -75,6 +84,7 @@ const STEPS = [
   { name: 'ressemblance', cmd: node('ressemblance') },   // T42 : vues des photos du propriétaire, granit gris, vasques de bronze
   { name: 't48', cmd: node('t48') },   // T48 : relief des façades proches (bascule à 45 m, budgets des vues, pierre crème)
   { name: 'hd', cmd: node('hd'), timed: true },   // T52 : paquet de textures photo (sert la page en http : port HD_PORT, défaut 2671)
+  { name: 'proches', cmd: node('proches') },   // T74 : paquet des personnes proches (sert la page en http : port PROCHES_PORT, défaut 2675)
   { name: 't47', cmd: node('t47') },   // voiture détaillée : planches qa/t47/ et 8 contrôles
   { name: 't44', cmd: node('t44') },   // coups variés : expressions, planches qa/t44/jeu-*.jpg
   { name: 'accueil', cmd: node('accueil') },
@@ -89,11 +99,13 @@ const STEPS = [
 for (const s of STEPS) if (s.fast) s.rapide = true;
 let steps = STEPS.filter(s => s.rapide);   // défaut : passe rapide
 if (opt.profond || opt.only) steps = STEPS;
+let paquetImpact = false;
 if (opt.impact && !opt.profond && !opt.only) {
   const ref = typeof opt.impact === 'string' ? opt.impact : 'origin/claude/great-faraday-lhth7x', gi = a => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
   // fichiers modifiés depuis le point de départ (merge-base), plus le travail non commité et les fichiers non suivis
   const files = [...new Set([...gi(['diff', '--name-only', `${ref}...HEAD`]).split('\n'), ...gi(['diff', '--name-only', 'HEAD']).split('\n'), ...gi(['ls-files', '-o', '--exclude-standard', '--full-name', '..']).split('\n')].filter(Boolean))];
   const { etapes, raisons } = impact(files, STEPS.map(s => s.name)), tout = etapes.has(PROFOND);
+  paquetImpact = files.some(f => FICHIERS_PAQUET.test(f));
   steps = STEPS.filter(s => s.rapide || tout || etapes.has(s.name));
   const parRendu = raisons.filter(r => r[1].includes(PROFOND)).map(r => r[0]);
   console.log(`impact (${ref}) : ${files.length} fichier(s) ; ${tout ? `passe profonde entière (rendu ou sans règle : ${parRendu.slice(0, 4).join(', ')}${parRendu.length > 4 ? '…' : ''})` : `étapes profondes : ${STEPS.filter(s => !s.rapide && etapes.has(s.name)).map(s => s.name).join(', ') || 'aucune'}`}`);
@@ -101,6 +113,11 @@ if (opt.impact && !opt.profond && !opt.only) {
 if (opt.fast) steps = STEPS.filter(s => s.fast);
 if (opt.only) steps = steps.filter(s => list(opt.only).includes(s.name));
 if (opt.skip) steps = steps.filter(s => !list(opt.skip).includes(s.name));
+// --paquet : les étapes d'actions jouent avec les personnes du paquet (T74, avec-paquet.mjs) ; --impact le prend de lui-même
+// quand le paquet ou le rendu des personnes change (--paquet=0 pour s'en passer)
+const paquet = opt.paquet === '0' ? false : !!opt.paquet || paquetImpact;
+if (paquet) steps = steps.map(s => AVEC_PAQUET.includes(s.name) ? { ...s, cmd: ['node', ['--import', './test/avec-paquet.mjs', ...s.cmd[1]]] } : s);
+if (paquet) console.log(`personnes du paquet : ${steps.filter(s => AVEC_PAQUET.includes(s.name)).map(s => s.name).join(', ') || 'aucune étape d\'actions dans cette passe'}`);
 const unknown = [...list(opt.only), ...list(opt.skip)].filter(n => !STEPS.some(s => s.name === n));
 if (unknown.length) { console.error('étape inconnue :', unknown.join(', '), '— étapes :', STEPS.map(s => s.name).join(', ')); process.exit(2); }
 
@@ -129,15 +146,18 @@ saveState();
 
 const CAP = 20 * 60e3, LOCK = '/tmp/obelisque-mesure.lock', LOCK_WAIT = +(opt.lockWait ?? 45);   // --lockWait=<min> : attente maximale du verrou
 const multiPort = process.env.MULTI_PORT, portEnv = multiPort && !process.env.HD_PORT ? { HD_PORT: String(+multiPort + 100) } : {};
+if (multiPort && !process.env.PROCHES_PORT) portEnv.PROCHES_PORT = String(+multiPort + 200);
 // Chaque étape tourne dans son propre groupe de processus : au délai (ou si check est interrompu), tout le groupe est tué
 // (flock, sh, node, Chrome), sinon le test continuait orphelin en gardant le verrou de mesure.
+// Sans la commande flock (macOS), même verrou flock(2) pris par perl (B142), puis hérité par la commande ($^F).
+const FLOCK = spawnSync('flock', ['--version']).error ? ['perl', ['-e', '$^F = 255; my ($w, $f) = splice(@ARGV, 0, 2); open(my $h, ">>", $f) or die; my $fin = time + $w; until (flock($h, 6)) { exit 1 if time > $fin; sleep 1 } exec @ARGV or die;', '--']] : ['flock', ['-w']];
 const groups = new Set(), killGroup = pid => { try { process.kill(-pid, 'SIGKILL'); } catch { /* déjà fini */ } };
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const g of groups) killGroup(g); process.exit(130); });
 const run = step => new Promise(resolve => {
   const logPath = path.join(logDir, step.name + '.log'), out = fs.createWriteStream(logPath), t0 = Date.now();
   // étape chronométrée : le verrou de mesure n'est tenu que pendant elle, attendu au plus LOCK_WAIT min (sinon échec « verrou non obtenu ») ;
   // l'attente ne compte ni dans son temps ni dans son délai
-  const [cmd, args] = step.timed ? ['flock', ['-w', String(LOCK_WAIT * 60), LOCK, 'sh', '-c', 'echo "[check] verrou de mesure pris"; exec "$@"', 'sh', ...step.cmd.flat()]] : step.cmd;
+  const [cmd, args] = step.timed ? [FLOCK[0], [...FLOCK[1], String(LOCK_WAIT * 60), LOCK, 'sh', '-c', 'echo "[check] verrou de mesure pris"; exec "$@"', 'sh', ...step.cmd.flat()]] : step.cmd;
   const child = spawn(cmd, args, { cwd: root, detached: true, env: { ...process.env, ...portEnv, ...step.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
   groups.add(child.pid);
   let t1 = step.timed ? 0 : t0, kill = null;

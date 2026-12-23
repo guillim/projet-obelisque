@@ -5,7 +5,8 @@
 //   node test/hd.mjs [--base=<index.html de référence>] [--vues] [--rendu] [--serve] [--ext=.ktx2.txt]     (HD_PORT, défaut 2671)
 // --ext : extension du paquet de la page construite (VITE_HD_EXT ; `.ktx2.txt` = variante base64).
 // --vues : captures avant/après dans qa/t52/ ; --serve : ne fait que servir (pour ab.mjs et charge.mjs).
-import { chromium } from 'playwright';
+// rendu logiciel par défaut : ce script chronomètre (T79)
+import { lancer } from './navigateur.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,14 +27,14 @@ const srv = http.createServer((q, r) => {
 await new Promise(ok => srv.listen(PORT, '127.0.0.1', ok));
 if (arg('serve')) { console.log('sert sur', ROOT, '(pid', process.pid + ')'); await new Promise(() => {}); }
 
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer({ logiciel: true });
 let ok = 0, ko = 0; const errs = [];
 const check = (nom, cond, detail = '') => { if (cond) ok++; else ko++; console.log((cond ? 'ok   ' : 'ÉCHEC ') + nom + (detail !== '' ? ' — ' + detail : '')); };
 /** Ouvre la page ; `reqs` : demandes .ktx2 parties sur le réseau, dans l'ordre. */
-async function ouvrir(ctx, query, hash, { init, debit } = {}) {
+async function ouvrir(ctx, query, hash, { init, debit, proches } = {}) {
   const p = await ctx.newPage(), reqs = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', q => { if (q.url().includes('.ktx2')) reqs.push(q.url().split('/').pop()); });
   if (init) await p.addInitScript(init);
-  await p.goto(`${ROOT}/${query}${hash}`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
+  await p.goto(`${ROOT}/${query ? query + '&' : '?'}proches=${proches ? 1 : 0}${hash}`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
   // le bridage ne s'applique qu'au paquet (la page est déjà là) : [octets/s, latence ms]
   if (debit) { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: debit[1], downloadThroughput: debit[0], uploadThroughput: debit[0] / 4 }); }
   return { p, reqs };
@@ -45,6 +46,32 @@ const etat = p => p.evaluate(() => { const e = window.__game.hd.etat(), U = wind
 const fini = (p, ms = 90000) => p.waitForFunction(() => { const e = window.__game.hd.etat(); return e.etat === 'ignore' || e.poses.length === 2 || e.raison; }, null, { timeout: ms });
 const RG = '';   // paquet ASTC, adresse relative (tex/)
 const SANS_ASTC = () => { const ge = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return n === 'WEBGL_compressed_texture_astc' ? null : ge.call(this, n); }; };
+
+// ---- E1 (T75, puis T74) : finesse au minimum au départ. Rien n'est chargé tant qu'elle y reste ; les deux paquets partent quand
+// elle s'est tenue au-dessus 4 s de suite (jamais de refus définitif). Garde-fou éteint : la finesse est celle que fixe le test.
+// `--seuls=attente` ne joue que ce bloc (mutants).
+async function attente() {
+  const ctx = await contexte(), { p, reqs } = await ouvrir(ctx, RG, '#boucle', { proches: true });
+  await p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: 120000 });
+  const calib = await p.evaluate(() => window.__game.perfEtat().pixelRatio);
+  await partir(p, false, false); const n0 = reqs.length, joueur = reqs.filter(n => n.startsWith('p1-'))[0]?.split('-')[1] ?? '?';
+  const lire = () => p.evaluate(() => { const g = window.__game; return { hd: g.hd.etat().etat, raison: g.hd.etat().raison, poses: g.hd.etat().poses.length, pp: g.proches.etat().etat, modeles: g.proches.etat().modeles.length, premier: g.proches.etat().modeles[0], r: g.perfEtat().pixelRatio }; });
+  await p.waitForTimeout(9000); const a = await lire();
+  check('E1a départ au minimum, 9 s au minimum : rien n\'est demandé, les deux paquets en attente', calib === 0.75 && a.r === 0.75 && a.hd === 'attente' && a.raison === 'finesse au minimum' && a.pp === 'attente' && reqs.length === n0,
+    `calibrage x${calib}, finesse x${a.r}, photos ${a.hd} (${a.raison}), personnes ${a.pp}, ${reqs.length - n0} demande(s) depuis le départ`);
+  // remontée d'une seconde seulement
+  await p.evaluate(() => window.__game.finesse(1)); await p.waitForTimeout(1000); await p.evaluate(() => window.__game.finesse(0.75)); await p.waitForTimeout(6000); const c = await lire();
+  check('E1b remontée d\'une seconde seulement, puis 6 s au minimum : toujours rien', c.hd === 'attente' && c.pp === 'attente' && reqs.length === n0, `photos ${c.hd}, personnes ${c.pp}, ${reqs.length - n0} demande(s)`);
+  // remontée pour de bon
+  const t0 = Date.now(); let t1 = 0; p.on('request', q => { if (!t1 && q.url().includes('.ktx2')) t1 = Date.now(); });
+  await p.evaluate(() => window.__game.finesse(1));
+  await p.waitForFunction(() => { const g = window.__game; return g.hd.etat().poses.length === 2 && g.proches.etat().modeles.length === 5; }, null, { timeout: 120000 }).catch(() => {});
+  await p.waitForFunction(() => window.__game.proches.vus(42).tenue !== '', null, { timeout: 5000 }).catch(() => {});
+  const d = await lire(), apres = reqs.slice(n0), pers = apres.filter(n => n.startsWith('p1-')), moi = await p.evaluate(() => window.__game.proches.vus(42));
+  check('E1c remontée tenue : les deux paquets arrivent, pas avant 4 s, le modèle du joueur, demandé d\'avance et gardé, posé le premier sans être redemandé, le joueur en vue prend son nouveau corps', d.hd === 'actif' && d.poses === 2 && d.pp === 'actif' && d.modeles === 5 && t1 - t0 >= 3900 && apres.filter(n => n.startsWith('v3-')).length === NF && pers.length === 12 && reqs.filter(n => n.startsWith(`p1-${joueur}-`)).length === 3 && pers.every(n => n.split('-')[1] !== joueur) && new Set(reqs).size === reqs.length && d.premier === joueur && moi.tenue !== '' && moi.poses >= 1,
+    `photos ${d.hd} ${d.poses}/2, personnes ${d.pp} ${d.modeles}/5, première demande ${t1 - t0} ms après la remontée, ${apres.length} fichiers, modèle du joueur ${joueur}, premier demandé ${pers[0]}, premier posé ${d.premier}, ${reqs.length - new Set(reqs).size} en double, joueur ${JSON.stringify(moi)}`);
+  await ctx.close();
+}
 
 async function logique() {
 // ---- A. Démarrage inchangé, ordre des fichiers, fondu, variantes posées
@@ -103,7 +130,7 @@ async function reste(nom, query, raison, nReq, opt = {}, avant = null) {
   check('C0 ce rendu de test a l\'ASTC (sinon A ne lit pas le vrai paquet)', await p.evaluate(() => window.__game.renderer.extensions.has('WEBGL_compressed_texture_astc'))); await ctx.close(); }
 await reste('C1 ASTC absent (extension retirée)', '', 'ASTC absent', 0, { init: SANS_ASTC });
 await reste('D1 Save-Data', RG, 'économie de données', 0, { init: () => Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }) });
-await reste('E1 garde-fou déjà descendu (finesse minimale du rendu logiciel ; A est le témoin sans cette règle)', RG, 'garde-fou', 0, { sansGarde: false });
+await attente();
 await reste('E2 ?hd=0', '?hd=0', '?hd=0', 0);
 const lent = await reste('F1 lien lent (400 kbit/s) : abandon sur le premier fichier', RG, 'débit trop faible', 1, { debit: [50e3, 100] });
 check('F2 abandon rapide (moins de 4 s après le départ)', lent.dt < 4000, `${lent.dt} ms, débit mesuré ${Math.round(lent.e.debit / 1000)} ko/s`);
@@ -113,11 +140,24 @@ await reste('G2 fichier absent (404)', '?hdbase=/nulle-part/', 'réseau : HTTP 4
   check('G3 adresse absolue d\'un autre hôte (?hdbase=, CORS) : paquet posé', e.poses.length === NM && reqs.length === NF && reqs[0] === `${V}-pierre-c${EXT}` && e.octetsGpu > 1.0e6, `${e.etat} ${e.poses} ${e.raison}`); await ctx.close(); }
 // ---- I. Coupé par le garde-fou en plein chargement (1,6 Mbit/s : le premier fichier met ~3 s ; coupé à 2 s)
 await reste('I1 coupé pendant le chargement : la raison reste, plus rien n\'est demandé', RG, 'garde-fou', 1, { debit: [200e3, 20] }, async p => { await p.waitForTimeout(2000); await p.evaluate(() => window.__game.hd.couper('garde-fou')); await p.waitForTimeout(4000); });
-// ---- I2. Le vrai garde-fou (rendu logiciel lent) retire les textures photo de lui-même, avant de toucher à la finesse
+// ---- I2. Le vrai garde-fou (rendu logiciel lent) retire les textures photo de lui-même après 10 s de lenteur au plus grossier, avant l'ombre
 { const ctx = await contexte(), { p } = await ouvrir(ctx, RG, '#boucle'); await partir(p, true, true);
   await p.waitForFunction(() => window.__game.hd.etat().etat === 'ignore', null, { timeout: 60000 }).catch(() => {});
   const e = await etat(p), pe = await p.evaluate(() => window.__game.perfEtat());
-  check('I2 garde-fou réel : textures photo retirées d\'abord, ombre encore là', e.etat === 'ignore' && e.raison === 'garde-fou' && pe.shadowsOn, `${e.etat} (${e.raison}), ombre ${pe.shadowsOn}, finesse ${pe.pixelRatio}`); await ctx.close(); }
+  check('I2 garde-fou réel : textures photo retirées avant l\'ombre', e.etat === 'ignore' && e.raison === 'garde-fou' && pe.shadowsOn, `${e.etat} (${e.raison}), ombre ${pe.shadowsOn}, finesse ${pe.pixelRatio}`); await ctx.close(); }
+
+// ---- I3. Le paquet photo échoue pendant que le paquet des personnes (T74) envoie un modèle : le paquet des personnes finit
+{ const ctx = await contexte(), p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+  const man = JSON.parse(fs.readFileSync(path.join(DIST, 'tex', 'p1-manifeste.txt'), 'utf8')), nm = man.modeles.length;
+  // le premier fichier photo est retenu jusqu'à ce qu'un modèle entier soit reçu (donc en file d'envoi), puis rendu illisible
+  await p.route('**/v3-pierre-c*', async r => {
+    await p.waitForFunction(() => window.__game.proches.etat().recus > 0, null, { timeout: 60000, polling: 20 });
+    await p.waitForFunction(n => window.__game.proches.etat().recus >= n, Math.min(...man.modeles.map(m => Object.values(m.fichiers).reduce((s, f) => s + f.octets, 0))), { timeout: 60000, polling: 20 });
+    await r.fulfill({ status: 200, contentType: 'text/plain', body: 'absent' }); });
+  await p.goto(`${ROOT}/#boucle`); await p.waitForFunction(() => window.__game, null, { timeout: 120000 }); await partir(p);
+  await p.waitForFunction(n => window.__game.proches.etat().modeles.length === n, nm, { timeout: 120000 }).catch(() => {});
+  const e = await etat(p), pr = await p.evaluate(() => window.__game.proches.etat());
+  check('I3 paquet photo illisible pendant un envoi des personnes : les personnes arrivent quand même', e.etat === 'ignore' && pr.modeles.length === nm && pr.raison === '', `photo ${e.etat} (${e.raison}), personnes ${pr.etat} ${pr.modeles.length}/${nm} ${pr.raison}`); await ctx.close(); }
 
 // ---- J. Temps du vrai chargeur sur un lien bridé (paquet ASTC de 3,39 Mo), du départ au dernier matériau posé
 for (const [nom, debit] of [['4G (4 Mbit/s, 20 ms)', [500e3, 20]], ['4G lente (1,6 Mbit/s, 150 ms)', [200e3, 150]]]) {
@@ -127,6 +167,7 @@ for (const [nom, debit] of [['4G (4 Mbit/s, 20 ms)', [500e3, 20]], ['4G lente (1
 }
 
 }
+if (arg('seuls') === 'attente') { await attente(); check('aucune erreur de page', errs.length === 0, errs.slice(0, 3).join(' | ')); console.log(`\nhd : ${ok} vérifications passées, ${ko} en échec`); await b.close(); srv.close(); process.exit(ko ? 1 : 0); }
 if (!arg('rendu')) await logique();   // --rendu : seulement les images (K, L)
 
 // ---- K, L. Rendu : page T52 sans HD identique à la référence ; avec HD, mêmes draw calls et triangles ; captures
@@ -151,7 +192,7 @@ async function rendu(url, hd) {
     for (const [n, v] of Object.entries(VUES)) if (v.length === 7) out[n].coupe = await p.evaluate(v => { const g = window.__game; g.clock(1e6); g.shot(...v); const i = g.renderer.info.render; return [i.calls, i.triangles]; }, v); }
   await ctx.close(); return out;
 }
-const sans = await rendu(`${ROOT}/#test`, false), avec = await rendu(`${ROOT}/?hd=1#test`, true);
+const sans = await rendu(`${ROOT}/?proches=0#test`, false), avec = await rendu(`${ROOT}/?hd=1&proches=0#test`, true);
 const base = arg('base');
 if (base) { const u = 'file://' + path.resolve(base) + '#test', ref = await rendu(u, false), ref2 = await rendu(u, false);
   // vues stables : celles que la référence rend deux fois à l'identique (les vues avec des personnes animées ne le sont pas)

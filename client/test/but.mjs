@@ -1,12 +1,12 @@
 // T51 : promeneurs avec un but, vus par la caméra de jeu : attente au bord puis traversée, groupe qui bavarde, regard sur l'obélisque.
 // Image : qa/t51/planche.jpg (4 vues de la caméra de jeu à 8–12 m du sujet) ; contrôles chiffrés en sortie.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't51-'));
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
 p.setDefaultTimeout(900000);
 const errs = []; p.on('pageerror', e => errs.push(String(e)));

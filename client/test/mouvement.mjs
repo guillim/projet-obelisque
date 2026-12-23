@@ -1,10 +1,10 @@
 // Mouvement et vie (T49) : champ de vision selon la vitesse, fumée et poussière des roues (un seul maillage instancié, toutes
 // les voitures), feuillage dans le vent, secousse de caméra aux chocs. Contrôles chiffrés, images à la caméra de jeu.
 // Usage : node test/mouvement.mjs [suffixe] [chemin de index.html]  → ../qa/mv-*.jpg ; sort en erreur si un contrôle échoue.
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 const suf = process.argv[2] ? '-' + process.argv[2] : '';
 const file = process.argv[3] ?? process.cwd() + '/dist/index.html';
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await lancer();
 const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 p.setDefaultTimeout(600000);

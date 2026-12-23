@@ -5,7 +5,7 @@
 // Revue T35 : vraies touches (espace, flèches), champ vide avec suggestion en filigrane, frappe jamais bloquée en silence, petites tailles
 // d'écran (jusqu'à 568 × 320), étape du pseudo en haut de l'écran sans l'aide de visualViewport, connexion vraiment fermée après l'échec.
 // Images : qa/accueil-1-accueil.jpg, -2-pseudo.jpg, -3-refus.jpg, -4-clavier.jpg, -5-connexion.jpg, -6-echec.jpg, -7-568-accueil.jpg, -8-568-pseudo.jpg, -9-568-echec.jpg
-import { chromium } from 'playwright';
+import { lancer } from './navigateur.mjs';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -45,7 +45,11 @@ export async function accueil({ ctx, check, vues = true, init = null, suite = nu
   await shot(P, '1-accueil');
   // 2. JOUER : la partie commence, aucune demande de WebSocket
   // T34 : si la place n'est pas encore chargée (préchauffage), le toucher montre l'indicateur de chargement et la partie commence dès que c'est prêt
-  await P.tap('#go'); const tot = { parti: !(await shown(P)), indicateur: await P.evaluate(() => { const e = document.getElementById('charge'); return !!e && getComputedStyle(e).display !== 'none'; }) };
+  // les deux états sont notés dans la tâche du toucher (écouteur posé après celui du jeu) : lus en deux allers-retours, le jeu pouvait
+  // devenir prêt entre les deux et n'offrir ni « parti » ni « indicateur » (T82)
+  await P.evaluate(() => document.getElementById('go').addEventListener('click', () => { const e = document.getElementById('charge');
+    window.__tot = { parti: getComputedStyle(document.getElementById('start')).display === 'none', indicateur: !!e && getComputedStyle(e).display !== 'none' }; }, { once: true }));
+  await P.tap('#go'); await P.waitForFunction(() => window.__tot); const tot = await P.evaluate(() => window.__tot);
   await P.waitForFunction(() => getComputedStyle(document.getElementById('start')).display === 'none', null, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   check('JOUER : la partie commence tout de suite, ou derrière l\'indicateur de chargement si la place n\'est pas prête ; aucune tentative de connexion (0 WebSocket)', (tot.parti || tot.indicateur) && !(await shown(P)) && P.ws === 0 && upgrades === 0, `au toucher ${JSON.stringify(tot)}, ws ${P.ws}, demandes reçues ${upgrades}`);
   if (suite) await suite(P); await P.close();
@@ -153,7 +157,7 @@ check('aucune erreur de page (accueil)', errs.length === 0, JSON.stringify(errs)
   return Q;
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await lancer();
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   let fail = 0; const check = (label, ok, info) => { console.log(ok ? 'OK ' : 'ÉCHEC', label, info ?? ''); if (!ok) fail++; };
   await accueil({ ctx, check });
