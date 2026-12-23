@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calibImage, calibrage, descendre, garde, HAUT_S, placeARendre, placesFoule, remontee, remonter, seconde } from '../src/finesse';
+import { calibImage, calibrage, descendre, garde, HAUT_S, placeARendre, PLACES_S, placesFoule, placesSeconde, remontee, remonter, seconde } from '../src/finesse';
 
 // Joue des secondes ; cadence(r, s, depuis) : images par seconde à la finesse r, à la seconde s, `depuis` secondes après la dernière
 // remontée ; garde-fou réduit à : 2 s de suite sous 50 → un cran plus bas.
@@ -257,3 +257,16 @@ describe('T89 : place de personnage complet à rendre quand le garde-fou réduit
   });
 });
 
+
+describe('T113 : places données par le garde-fou, seconde après seconde', () => {
+  const suite = (rs: number[]) => { const p = { n: 24, haut: 0 }; return rs.map(r => placesSeconde(p, r, 2, 24)); };
+  const tenir = (r: number, s: number) => Array<number>(s).fill(r);
+  it('la baisse est immédiate, la hausse attend PLACES_S secondes de suite', () => {
+    expect(suite([1.625, 1.25])).toEqual([12, 6]);
+    expect(suite([1.625, ...tenir(2, PLACES_S)])).toEqual([12, ...Array<number>(PLACES_S - 1).fill(12), 24]);
+  });
+  it('une finesse qui retombe avant le délai le remet à zéro : rien ne monte', () => {
+    const r = [1.625, ...tenir(1.875, PLACES_S - 1), 1.625, ...tenir(1.875, PLACES_S - 1)];
+    expect(new Set(suite(r))).toEqual(new Set([12]));
+  });
+});

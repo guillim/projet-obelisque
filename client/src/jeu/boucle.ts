@@ -6,7 +6,7 @@ import { STAGE } from '@shared/concert';
 import { prochesAvance } from '../people';
 import { AMB_N } from '@shared/ambiance';
 import { indicateur, prechauffer, type Chauffe } from '../prechauffe';
-import { calibImage, calibrage, garde, placesFoule, seconde, type Calib, type Remontee } from '../finesse';
+import { calibImage, calibrage, FOULE_REDUITE, garde, placesSeconde, seconde, type Calib, type Remontee } from '../finesse';
 import { brancherRapport, noterFinesseChange, noterImage, rapportOuvert } from './rapport';
 import { net } from '../net';
 import { readCarInput } from '../input';
@@ -48,7 +48,7 @@ function hdAppeler(): void {
 /** Tests : fixe la finesse (garde-fou éteint), comme le ferait le garde-fou. */
 export function forcerFinesse(r: number): void { finesse(r, 'test'); }
 refreshPedOn();
-let placesNet = NEAR_SPEC;
+const places = { n: NEAR_SPEC, haut: 0 };
 brancherRapport(() => ({ calib: calibFait, chauffe, ombre: shadowsOn }));
 function perf(now: number): void {
   frames++;
@@ -60,16 +60,16 @@ function perf(now: number): void {
   // ce niveau ; debut() remet les compteurs à zéro
   if (!started) return;
   hdAppeler();
-  if (!gardeOn) { gardien.bas = gardien.lent = gardien.monte.haut = 0; return; }
-  const a = seconde(gardien, fps, { r: pixelRatio, min: PR_MIN, hd: hdActif(), ombre: shadowsOn, foule: crowdShown > 12 });
+  if (!gardeOn) { gardien.bas = gardien.lent = gardien.monte.haut = places.haut = 0; return; }
+  const a = seconde(gardien, fps, { r: pixelRatio, min: PR_MIN, hd: hdActif(), ombre: shadowsOn, foule: crowdShown > FOULE_REDUITE });
   // T89 : les places de personnage complet des foules suivent la finesse (toutes à pleine finesse)
-  concertView.quota(placesNet = placesFoule(a && a.type === 'finesse' ? a.r : pixelRatio, PR_MAX, NEAR_SPEC, placesNet));
+  concertView.quota(placesSeconde(places, a && a.type === 'finesse' ? a.r : pixelRatio, PR_MAX, NEAR_SPEC));
   if (!a) return;
   if (a.type === 'finesse') { finesse(a.r, a.raison); noterFinesse(); }
   else if (a.type === 'hd') hdCouper('garde-fou');
   else if (a.type === 'ombre') { shadowsOn = false; world.setShadows(false); noterFinesseChange(now, pixelRatio, 'ombre dynamique coupée'); }
   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)
-  else { setCrowdShown(12); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); refreshPedOn(); noterFinesseChange(now, pixelRatio, 'foule réduite'); }
+  else { setCrowdShown(FOULE_REDUITE); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); refreshPedOn(); noterFinesseChange(now, pixelRatio, 'foule réduite'); }
 }
 
 export function advance(now: number, dt: number): void {

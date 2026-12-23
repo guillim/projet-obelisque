@@ -79,6 +79,8 @@ export interface Garde { monte: Remontee; bas: number; lent: number; age: number
 export const garde = (max: number): Garde => ({ monte: remontee(max), bas: 0, lent: 0, age: 0, rapide: true, saut: null });
 export interface Etat { r: number; min: number; hd: boolean; ombre: boolean; foule: boolean }
 export type Action = { type: 'finesse'; r: number; raison: string } | { type: 'hd' } | { type: 'ombre' } | { type: 'foule' } | null;
+/** Foule réduite par le garde-fou (dernier recours) : promeneurs encore affichés. */
+export const FOULE_REDUITE = 12;
 export function seconde(g: Garde, ips: number, e: Etat): Action {
   g.age++;
   const lent = ips < IPS_CIBLE, avant = g.saut; g.saut = null;
@@ -108,6 +110,18 @@ export function seconde(g: Garde, ips: number, e: Etat): Action {
 export function placesFoule(r: number, max: number, total: number, avant: number): number {
   const crans = Math.round((max - r) / CRAN), pal = [total, total >> 1, total >> 2], k = Math.max(0, pal.indexOf(avant));
   return pal[k === 0 ? (crans >= 6 ? 2 : crans >= 3 ? 1 : 0) : k === 1 ? (crans >= 6 ? 2 : crans <= 1 ? 0 : 1) : crans <= 1 ? 0 : crans <= 4 ? 1 : 2];
+}
+
+// Câblage du garde-fou vers les places (une fois par seconde, T113) : la baisse est immédiate, la hausse attend que la finesse l'ait
+// permise PLACES_S secondes de suite. Sans cela, la remontée rapide du départ (annulée au bout d'une seconde sur un téléphone lent)
+// faisait aller les places 24 → 12 → 24 → 12.
+export const PLACES_S = 6;
+export interface Places { n: number; haut: number }
+export function placesSeconde(p: Places, r: number, max: number, total: number): number {
+  const vise = placesFoule(r, max, total, p.n);
+  p.haut = vise > p.n ? p.haut + 1 : 0;
+  if (p.haut === 0 || p.haut >= PLACES_S) { p.n = vise; p.haut = 0; }
+  return p.n;
 }
 
 /** Place à rendre quand il y en a plus de tenues que le quota (T89). d[k] : distance à la caméra de l'occupant de la place k, négative
