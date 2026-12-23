@@ -1,9 +1,9 @@
-// Contrôles : joystick dynamique à gauche (marche à pied et conduite), zone de regard et boutons à droite, clavier pour le debug.
+// Contrôles : joystick dynamique à gauche (marche à pied et conduite), zone de regard et boutons (dont le frein à main) à droite, clavier pour le debug.
 import type { CarInput } from '@shared/car';
 
 const carInput: CarInput = { steer: 0, throttle: 0, brake: 0, handbrake: false };
 const keys = new Set<string>();
-const touch = { jx: 0, jy: 0 };
+const touch = { jx: 0, jy: 0, frein: false };
 const CAR_DEAD = 0.15;                         // zone morte verticale : tourner pouce au repos ne fait pas avancer
 export const stick = { x: 0, y: 0 };            // x : droite, y : avant
 export const look = { dx: 0, active: false };   // glissement horizontal accumulé (pixels)
@@ -52,8 +52,11 @@ export function initInput(): void {
 }
 
 export function releaseAll(): void {
-  keys.clear(); touch.jx = touch.jy = 0;
+  keys.clear(); touch.jx = touch.jy = 0; touch.frein = false;
 }
+/** Bouton FREIN À MAIN tenu ou lâché (jeu/actions/frein.ts). */
+export const tenirFrein = (oui: boolean) => { touch.frein = oui; };
+export const freinTenu = () => touch.frein || k('Space');
 
 export const heldKeys = () => [...keys];   // crochet de test
 const k = (...c: string[]) => c.some(x => keys.has(x));
@@ -77,6 +80,6 @@ export function readCarInput(): CarInput {
   const a = Math.abs(v) > CAR_DEAD ? (Math.abs(v) - CAR_DEAD) / (1 - CAR_DEAD) : 0;
   carInput.throttle = k('ArrowUp', 'KeyW', 'KeyZ') ? 1 : v > 0 ? a : 0;
   carInput.brake = k('ArrowDown', 'KeyS') ? 1 : v < 0 ? a : 0;
-  carInput.handbrake = k('Space');                 // clavier seulement (debug) : pas de frein à main au tactile
+  carInput.handbrake = freinTenu();                // bouton tenu du pouce droit, ou barre d'espace
   return carInput;
 }

@@ -2,6 +2,9 @@
 import { huggable, stepNpcs } from './pnj';
 import { carVsCircle, carVsProps, collideCars, heurt, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { stepLap } from '@shared/lap';
+import { charge, stepRoule } from '@shared/drift';
+import { guide } from '@shared/looping';
+import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
 import { stepWalker } from '@shared/walker';
 import { aiTakeable, restoreAi, retireAi, stepTraffic } from '@shared/traffic';
@@ -23,7 +26,7 @@ import { carFree, driving, knockPropBy, mode, myState } from './voiture';
 import { hitAt, hugPair, lulled, PEDK, pedTakeBalloon, posing, RK, sepFromPeople, SPEC_HUG, stepHugs } from './calins';
 import { acts, stepImpacts } from './coups';
 import { canAct, duoCamStep, knockKey, stepDuos } from './plaquage';
-import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, vrille } from './explosions';
+import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, stepEpaves, tonneau, vrille } from './explosions';
 import { FIXE, MOBILIER } from '@shared/dommages';
 import { propNearest } from '@shared/world';
 import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw } from './etat';
@@ -85,15 +88,17 @@ export function step(): void {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;
     const vf0 = s.vf;
+    if (looping(i, DT)) { c.yawRate = 0; c.accel = 0; continue; }   // dans la boucle : la piste conduit
     vrille(i, s);   // lacet d'un choc (T67) ; stepCar la sort ensuite de tout obstacle fixe
-    if (i === driving) { const c0 = reglages(i); Object.assign(volant, readCarInput()); volant.steer = Math.max(-1, Math.min(1, volant.steer + derive(i, s.vf))); stepCar(s, volant, c0, DT); }   // voiture abîmée : elle tire d'un côté, va moins vite
+    if (stepRoule(c.drift, s, carOf(i), DT)) { /* en tonneau (shared/drift.ts) : personne ne la conduit */ }
+    else if (i === driving) { const c0 = reglages(i); Object.assign(volant, readCarInput()); volant.steer = Math.max(-1, Math.min(1, volant.steer + derive(i, s.vf))); guide(s, DT); stepCar(s, volant, c0, DT); entreLooping(i); if (!c.tour && charge(c.drift, s, volant, c0, DT)) tonneau(i); }   // voiture abîmée : elle tire d'un côté, va moins vite
     else stepCar(s, IDLE_INPUT, carOf(i), DT);
     if (s.hit > 0) { const p = parkedHit(s); if (p >= 0) crash(i, p, s.hit); else obstacle(i, heurt.x, heurt.y, heurt.nx, heurt.ny, s.hit, FIXE); }   // voiture garée (fixe) : le choc vient du décor
     c.yawRate = (s.h - c.ph) / DT; c.accel = (s.vf - vf0) / DT;
   }
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
     const a = cars[i], b = cars[j], si = simulated(i), sj = simulated(j);
-    if (!si && !sj) continue;
+    if ((!si && !sj) || enLAir(i) !== enLAir(j)) continue;   // l'une dans le looping, l'autre dessous
     const ax = a.s.x, ay = a.s.y, bx = b.s.x, by = b.s.y;
     const ha = a.s.hit, hb = b.s.hit; a.s.hit = b.s.hit = 0;
     // Voiture tenue par un autre joueur : immobile pour ma simulation, mais le choc se dose avec sa vraie vitesse (portée par ses
@@ -118,9 +123,9 @@ export function step(): void {
 
   if (mode === 'car') {
     stepPassage();   // le passage ne survit pas hors du mode à pied
-    const c = cars[driving], ps = c.s;
+    const c = cars[driving], ps = c.s, sol = !enLAir(driving);   // sol : pas en l'air dans le looping
     // Chocs avec la circulation : la voiture automatique ne dévie pas, c'est le joueur qui rebondit
-    for (let k = 0; k < AI_N; k++) {
+    for (let k = 0; k < AI_N && sol; k++) {
       const a = ai[k]; if (Math.abs(a.st.x - ps.x) > 6 || Math.abs(a.st.y - ps.y) > 6) continue;
       aiTmp.x = a.st.x; aiTmp.y = a.st.y; aiTmp.h = a.st.h; aiTmp.vx = a.st.vx; aiTmp.vy = a.st.vy; aiTmp.hit = 0;
       collideCars(ps, aiTmp, carCfg);
@@ -128,17 +133,17 @@ export function step(): void {
     }
     const speed = Math.hypot(ps.vx, ps.vy);
     // Promeneurs : projetés si la voiture roule, simplement repoussés à très faible allure
-    for (let i = 0; i < PED_N; i++) {
+    for (let i = 0; i < PED_N && sol; i++) {
       const pd = peds[i]; if (!shown(i) || pd.down > 0 || aloft(pd.fly) || Math.abs(pd.st.x - ps.x) > 4 || Math.abs(pd.st.y - ps.y) > 4) continue;
       if (carVsCircle(ps, carCfg, pd.st.x, pd.st.y, 0.38, false) < 0) continue;
       if (speed > 1.6) { knockKey(i, ps.vx, ps.vy); ps.vx *= 0.95; ps.vy *= 0.95; thud(Math.min(1, speed / 14)); setShake(Math.max(shake, Math.min(0.7, speed / 25))); }
       else { const dx = pd.st.x - ps.x, dy = pd.st.y - ps.y, d = Math.hypot(dx, dy) || 1; pd.st.x += dx / d * 0.08; pd.st.y += dy / d * 0.08; }
     }
     // Mobilier : potelets et feux se couchent sous un vrai choc, sinon ils arrêtent la voiture
-    if (carVsProps(ps, carCfg, world.props, (i, v) => { knockPropBy(ps, i, v); thud(0.8); setShake(Math.max(shake, 0.5)); couche(driving, i, v); }) > 0 && ps.hit > 1) thud(0.4);
+    if (sol && carVsProps(ps, carCfg, world.props, (i, v) => { knockPropBy(ps, i, v); thud(0.8); setShake(Math.max(shake, 0.5)); couche(driving, i, v); }) > 0 && ps.hit > 1) thud(0.4);
     // Joueurs à pied : le choc leur est transmis, ils sont projetés
     for (const r of remotes) {
-      if (r.m !== 0 || r.tilt > 0.3 || r.fy > BAL_REACH_Z || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
+      if (!sol || r.m !== 0 || r.tilt > 0.3 || r.fy > BAL_REACH_Z || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
       if (carVsCircle(ps, carCfg, r.x, r.y, 0.4, speed <= 1.6) < 0 || speed <= 1.6 || nowMs < (hitAt.get(r.id) ?? 0)) continue;
       hitAt.set(r.id, nowMs + 900); ps.vx *= 0.94; ps.vy *= 0.94; thud(Math.min(1, speed / 14)); setShake(Math.max(shake, 0.6));
       sendHit(r.id, ps.vx, ps.vy); knockKey(RK(r.id), ps.vx, ps.vy);

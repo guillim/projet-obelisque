@@ -30,6 +30,8 @@ const FOYERS = [
   { moteur: [1.3, 0.8], cabine: [0.1, 0.74, 0.95], l: 1 },
   // monoplace : moteur derrière le pilote, baquet ouvert
   { moteur: [-1.1, 0.55], cabine: [0.15, 0.3, 0.55], l: 0.7 },
+  // moto : moteur au milieu, selle derrière
+  { moteur: [0.1, 0.5], cabine: [-0.35, 0.12, 0.75], l: 0.6 },
 ];
 
 export interface Explosions {

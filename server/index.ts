@@ -4,13 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { PARKED, WORLD } from '../shared/world';
-import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
+import { batte, BATTE_CD_NET, BATTE_R_NET, carrosserie, CAISSE_L, CAISSE_l, FIXE, ROULE, heurte, MOBILIER, OBST_CD, VOITURE } from '../shared/dommages';
 import { BOOM_CD, BOOM_CD_NET, BOOM_HOLD, BOOM_RAFALE, BOOM_VOLANT, boomDoublon, CHOC_FORT_V, CHOC_HOLD, estHS, gravite, suitDegats, type Degats } from '../shared/explosion';
 import { AI_CARS, CAR_SLOTS, CAR_SPAWNS, HUG_MS, MAX_PLAYERS, MIN_LAP_S, pickSpare, SEND_HZ, ST_FRAIS_MS } from '../shared/proto';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
 import { CONE_NET, countPunch, inCone, PUNCH_CD_NET, PUNCH_REACH_NET, type PunchCount } from '../shared/punch';
+import { LOOP } from '../shared/looping';
 import { FRIEND_MAX, FRIEND_PROVOKED } from '../shared/friend';
 import { recordHoldEnd, recordTake, takeAllowed, TAKE_IMMUNE, TAKE_REACH_NET, TAKE_RISE, TAKE_SAFE_NET } from '../shared/takedown';
 import { CHOKE_WAIT_S, DUO_CTRL, DUO_SOL, duoEndAt, duoFreeAt } from '../shared/duo';
@@ -102,7 +103,7 @@ function onMessage(room: Room, p: Player, raw: string): void {
       // Un saut isolé est ignoré ; s'il persiste (reprise après une coupure, par exemple), la nouvelle position est acceptée.
       if (p.lastMs && Math.hypot(x - p.x, y - p.y) > 80 * dt + 6 && ++p.jumps < 5) { p.lastMs = now; return; }
       p.jumps = 0;
-      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8); p.fy = num(msg.fy, 0, 12); p.bh = msg.bh === 1 ? 1 : 0;
+      p.lastMs = now; p.x = x; p.y = y; p.h = num(msg.h, -1e4, 1e4); p.steer = num(msg.steer, -1.2, 1.2); p.tl = num(msg.tl, 0, 1.6); p.z = num(msg.z, 0, 8); p.cz = msg.m === 1 ? num(msg.cz, 0, 2 * LOOP.r + 1) : 0; p.cp = msg.m === 1 ? num(msg.cp, -7, 7) : 0; p.fy = num(msg.fy, 0, 12); p.bh = msg.bh === 1 ? 1 : 0;
       if (!p.bh && p.fy === 0) { const k = room.balBy.indexOf(p.id); if (k >= 0 && now > room.bal[k] - (BAL_RESPAWN - 2) * 1000) room.balBy[k] = 0; }   // posé : il ne tient plus de ballon
       p.m = msg.m === 1 && p.car >= 0 ? 1 : 0; if (p.m === 1) p.vol = now;
       p.vx = p.m === 1 ? num(msg.vx, -90, 90) : 0; p.vy = p.m === 1 ? num(msg.vy, -90, 90) : 0;
@@ -349,14 +350,15 @@ function onMessage(room: Room, p: Player, raw: string): void {
     case 'obst': {
       // Une voiture a heurté un obstacle (détecté par le téléphone qui la conduit ou la pousse) : mêmes garanties que `boom`, un choc par
       // voiture et par OBST_CD (marge comprise) ; refusé, l'auteur reçoit les dégâts que je tiens
-      const now = Date.now(), t = now / 1000, i = num(msg.i, 0, room.cars.length - 1, -1) | 0, v = num(msg.v, 0, 60), g = num(msg.g, 0, 2, 0) | 0;
-      if (!p.ready || i < 0 || !gravite(v) || (g !== FIXE && g !== MOBILIER)) return;
+      const now = Date.now(), t = now / 1000, i = num(msg.i, 0, room.cars.length - 1, -1) | 0, v = num(msg.v, 0, 60), g = num(msg.g, 0, 3, 0) | 0;
+      if (!p.ready || i < 0 || !gravite(v) || (g !== FIXE && g !== MOBILIER && g !== ROULE)) return;
       const c = room.cars[i], cd = BOOM_CD_NET * 1000, tb = Math.max(p.boomCd, now - (BOOM_RAFALE - 1) * cd);
       const ok = tb <= now && (p.m === 1 || now <= p.vol + BOOM_VOLANT * 1000) && (c.owner === -1 || c.owner === p.id) && Math.hypot(c.x - p.x, c.y - p.y) < 20 && t >= (room.obstFin.get(i) ?? 0) && !estHS(room.deg, i);
       if (tb <= now) p.boomCd = tb + cd;
       if (!ok) { send(p, { t: 'deg', l: [etat(room, i)] }); return; }
       room.obstFin.set(i, t + OBST_CD * 0.7);
       if (heurte(room.deg, i, num(msg.lx, -1, 1, 1), num(msg.ly, -1, 1, 0), v, g, t)) ejecte(room, i);
+      if (g === ROULE) for (const q of room.players.values()) if (q !== p) send(q, { t: 'roule', i, s: num(msg.ly, -1, 1, 1) < 0 ? -1 : 1, v });   // le mouvement, que les dégâts seuls ne disent pas
       broadcast(room, { t: 'deg', l: [etat(room, i)] });
       break;
     }
@@ -406,7 +408,7 @@ function tick(): void {
     }
     for (let k = 0; k < room.bal.length; k++) if (room.balBy[k] && now >= room.bal[k]) room.balBy[k] = 0;   // poteau regarni : le vol de l'ancien ballon est fini depuis longtemps
     const ps: number[][] = [];
-    for (const p of room.players.values()) if (p.ready && p.lastMs) { const r = [p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]; if (p.m === 1 && now - p.lastMs <= ST_FRAIS_MS) r.push(p.vx, p.vy); ps.push(r); }
+    for (const p of room.players.values()) if (p.ready && p.lastMs) { const r = [p.id, p.m, r2(p.x), r2(p.y), r2(p.h), p.car, r2(p.steer), r2(p.tl), r2(p.z), r2(p.fy), p.bh]; if (p.m === 1 && now - p.lastMs <= ST_FRAIS_MS) r.push(p.vx, p.vy); if (p.m === 1 && (p.cz || p.cp)) { while (r.length < 13) r.push(0); r.push(r2(p.cz), r2(p.cp)); } ps.push(r); }
     stepEpaves(room, now);
     // Circulation : mêmes règles que sur les téléphones, obstacles = voitures et joueurs à pied
     // (T21 : les joueurs à pied, debout ou au sol, comptent comme personnes sur la trajectoire ; les promeneurs, locaux à chaque téléphone, non)

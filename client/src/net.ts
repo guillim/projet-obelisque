@@ -2,8 +2,8 @@
 import { INTERP_MS, CAR_SLOTS } from '@shared/proto';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
-export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number }   // vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
-interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; cvx: number; cvy: number }
+export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number; cz?: number; cp?: number }   // cz, cp : sa voiture dans le looping, hauteur et cabré ; vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
+interface Snap { at: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; cvx: number; cvy: number; cz: number; cp: number }
 
 export const net = {
   online: false, id: -1,
@@ -35,6 +35,7 @@ export const net = {
   /** Dégâts des voitures d'après le serveur : [rang, chocs encaissés, ce qui est cassé (shared/dommages.ts)] ; tout : état complet. */
   onDegats: (_l: [number, number, number][], _tout: boolean) => { /* remplacé par le jeu */ },
   /** Un autre joueur donne un coup de batte à une voiture (son geste ; ce qui casse arrive par onDegats). */
+  onRoule: (_i: number, _sg: 1 | -1, _v: number) => { /* remplacé par le jeu */ },
   onBatte: (_from: number, _i: number, _haut: boolean) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
@@ -74,6 +75,7 @@ function open(): void {
       case 'choke': net.onChoke(msg.from); break;
       case 'kick': net.onKick(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
       case 'boom': net.onBoom(msg.a, msg.b, msg.x, msg.y, +msg.v || 0, msg.e | 0); break;
+      case 'roule': net.onRoule(msg.i | 0, msg.s < 0 ? -1 : 1, +msg.v || 0); break;
       case 'batte': net.onBatte(msg.id | 0, msg.i | 0, !!msg.h); break;
       case 'deg': net.onDegats(msg.l, !!msg.tout); break;
       case 'emote': net.onEmote(msg.from, msg.e); break;
@@ -87,11 +89,11 @@ function open(): void {
       case 'claimed': claimCb?.(msg.ok, msg.i); claimCb = null; break;
       case 's': {
         const seen = new Set<number>();
-        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0, cvx = 0, cvy = 0] of msg.p as number[][]) {
+        for (const [id, m, x, y, h, car, steer, tilt = 0, z = 0, fy = 0, bh = 0, cvx = 0, cvy = 0, cz = 0, cp = 0] of msg.p as number[][]) {
           if (id === net.id) continue;
           seen.add(id);
           let b = buffers.get(id); if (!b) { b = []; buffers.set(id, b); }
-          b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh, cvx, cvy }); if (b.length > 12) b.shift();
+          b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh, cvx, cvy, cz, cp }); if (b.length > 12) b.shift();
         }
         for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
         net.aiS = msg.a ?? null; net.aiG = msg.g ?? null;
@@ -143,7 +145,7 @@ export const sendGuard = (i: number, to: number, k: number, c: number, x: number
 // Demande de prise du ballon i : par moi, ou par le promeneur pi vu en (x, y)
 export const sendBalloon = (i: number, pi?: number, x?: number, y?: number) => tx(pi === undefined ? { t: 'bal', i } : { t: 'bal', i, pi, x: +x!.toFixed(2), y: +y!.toFixed(2) });
 export const sendBoom = (a: number, b: number, x: number, y: number, v: number, c: number[]) => tx({ t: 'boom', a, b, x: +x.toFixed(2), y: +y.toFixed(2), v: +v.toFixed(1), c });
-/** Ma voiture i a heurté un obstacle : genre (FIXE, MOBILIER), côté touché dans son repère, vitesse. */
+/** Ma voiture i a heurté un obstacle : genre (FIXE, MOBILIER, ou ROULE : partie en tonneau), côté touché dans son repère, vitesse. */
 export const sendObstacle = (i: number, g: number, lx: number, ly: number, v: number) => tx({ t: 'obst', i, g, lx, ly, v });
 /** Je lève la batte sur la voiture i (haut : coup de haut en bas) : le geste, que les autres voient. */
 export const sendBatte = (i: number, haut: boolean) => tx({ t: 'batte', i, h: haut ? 1 : 0 });
@@ -179,7 +181,7 @@ export function sampleRemotes(nowMs: number): Remote[] {
     const a = b[i], c = b[Math.min(i + 1, b.length - 1)];
     const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0;
     const jump = Math.hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
-    out.push({ id, m: c.m, car: c.car, steer: c.steer, cvx: c.cvx, cvy: c.cvy, tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, vx: !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0, vy: !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
+    out.push({ id, m: c.m, car: c.car, steer: c.steer, cvx: c.cvx, cvy: c.cvy, cz: jump ? c.cz : a.cz + (c.cz - a.cz) * Math.min(1, k), cp: jump ? c.cp : lerpAngle(a.cp, c.cp, Math.min(1, k)), tilt: a.tilt + (c.tilt - a.tilt) * Math.min(1, k), z: a.z + (c.z - a.z) * Math.min(1, k), fy: a.fy + (c.fy - a.fy) * Math.min(1, k), bh: c.bh, vx: !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0, vy: !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0, x: jump ? c.x : a.x + (c.x - a.x) * k, y: jump ? c.y : a.y + (c.y - a.y) * k, h: jump ? c.h : lerpAngle(a.h, c.h, k) });
   }
   return out;
 }

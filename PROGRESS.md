@@ -3157,6 +3157,7 @@ Page d'essai = jeu e89d684 (T83, 6 places, plus les réglages 2 / 12 / 24), 667 
 | 24 | groupe / marcheurs | 60,0 / 60,0 | 0 % | 19 / 19 | 3,2 | 24 | 83 / 84 | 278k / 251k |
 
 Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (essai arrêté par un appui). L'écran plafonne à 60 i/s : la marge restante n'est pas connue. Le premier rapport du même jour (0 corps, HTTP 403) ne vaut pas.
+- Passe finale sur 3db31db9 (charge 6 à 11) : `chaud` 135 s (113/114, HUD connu ; le tour à 450 ms rend environ 30 s), `passage` 12 s (43/43), `nuit` 178 s (33/33, témoin 1,000, rapport 1,023) ; total 325 s contre 519 et 592 avant : la moitié n'est pas atteinte. `npm run check` 2 min 30, rouges connus seuls (B150, HUD).
 
 ## T5 — coudes du câlin : pourquoi `t5` passait ou échouait, câlin rendu, plafond du coude (23 déc., builder-visual, branche `t5-coudes` depuis `lot-foule-facades` bb3add8) — PAS FINI
 
@@ -3183,6 +3184,12 @@ Manquent : 24 au concert et la reprise à 2 places qui montre l'échauffement (e
 - **En jeu.** Aucun chemin du jeu ne remet `tilt` à 0 sous un corps couché (le relevé suit la simulation). Le cas voisin réel, câlin pendant le relevé avec `tilt` ≤ 0,3 : sauts de 0,060 à 0,072 m (profils 3 et 7, sonde d'une page), sous la limite. Au-dessus de 0,3 le câlin est accepté puis annulé aussitôt : B220.
 - **Correction** (test seul) : garage en (-40, -58), et `t5` vérifie que le joueur n'a été renversé à aucune image des scènes du câlin. Aucune limite changée. Sonde du mécanisme (renversé, `tilt` remis à 0, câlin) : 0,098 m contre 0,056 debout ; le 0,124 exact demande le passage complet. **`t5` non rejoué après correction** (règle du 23 déc. : pas de test de rendu sans accord du propriétaire).
 - **B219.** `client/src/graine.ts`, premier import de `main.ts` : sous `#test`, `Math.random` suit une suite fixe (mulberry32, graine 1), `?graine=N` en choisit une autre ; le jeu réel ne change pas ; une suite déjà posée par un test (`regression.mjs`, `marche.mjs`) est gardée, leurs planches ne changent donc pas de ce fait. `origin/lot-devx` ne le faisait pas. Sonde : trois chargements `#test`, même gabarit du joueur ; `?graine=7`, un autre. `ab.mjs` en profite sans changement.
+## T90 : fusion de la PR #13 (looping, moto de course, frein à main, tonneau), 23 déc.
+
+- Fusion sans rebase de `ae7f10f4` sur main. Conflits T85 résolus en gardant les deux : géométrie par véhicule (`ecartV`, `rayonV`) avec `det.*` de `shared/maths.ts` ; `drift.ts` et `looping.ts` passés à `det.*` ; `impact.mjs` sans `multi` (T86) mais avec `looping` et `drift`.
+- Empreintes de `comportements.test.ts` : les valeurs de la PR passent telles quelles. Les bornes ne sont pas la seule cause : avec seulement les bornes remises, les trois empreintes de main échouent encore. Bornes et zone `PED_ZONES` remises : graines 1 et 2 reviennent, pas la graine 0. Bornes, zone et obstacles fixes du looping remis : les trois reviennent à l'identique. Aucune autre cause.
+- Bornes noires : 189 sans `surAcces`, 165 avec (24 retirées, pas une quarantaine).
+- `check --fast` vert (355/355), `casse-serveur` et `docs.mjs` sans échec. Page 2 790 757 o. Aucun test de rendu lancé.
 ## T89 — 24 personnages complets près de la caméra, concert compris (23 déc., branche `t89-concert-24` depuis 39e5de9 + `origin/main`, builder-visual)
 
 Mots du propriétaire : « 24 was smooth too, use it at the concert », puis « yes 24 is mooth ». Son téléphone (page d'essai réparée, les deux paquets chargés, finesse 2,00, garde-fou coupé) a dessiné 24 corps à 60,0 i/s et 0 % d'images au-delà de 20 ms dans le groupe et chez les marcheurs, 12 au concert ; la ligne « 24 au concert » manque à son rapport (essai arrêté d'un toucher). La limite émulée de +5 % de T83 ne décide donc plus du nombre de gens proches.
