@@ -17,6 +17,7 @@ import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
 import { renderExplosions } from './explosions';
+import { poseBatte, renderBattes } from './batte';
 import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs } from './etat';
 import { remotes } from './reseau';
 import { concertClock, someoneNear } from './foule';
@@ -98,7 +99,7 @@ function renderRemotes(dt: number): void {
       rv.phase += speed * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (speed - 2.2) / 3)));
       const ac = acts.get(r.id), an = ac ? actOf(ac[0], ac[1]) : null; if (ac && !an) acts.delete(r.id);
       const reel = an !== null && reeling(an.act);                             // repoussé par un coup : petits pas en arrière
-      people.pose(rv.slot, duoPose(keyOfRemote(r.id), { sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || r.fy > 0.05 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, hang: r.bh, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT }), nowMs / 1000);
+      people.pose(rv.slot, duoPose(keyOfRemote(r.id), poseBatte(r.id, { sobre: true, cle: r.id, heure: concertClock(), x: r.x, y: r.y, h: faceHug(r.id, r.h, r.x, r.y), phase: rv.phase, speed: r.tilt > 0 || r.fy > 0.05 ? 0 : reel ? Math.min(speed, 1.7) : speed, lift: r.z + r.fy, hang: r.bh, tilt: r.tilt, hug: (posing.get(r.id) ?? 0) > nowMs, avec: hugSlot(r.id), lull: (hugged.get(r.id) ?? 0) > nowMs, act: an?.act, actT: an?.actT })), nowMs / 1000);
     } else people.hide(rv.slot);
     rv.x = r.x; rv.y = r.y;
     rv.label.position.set(r.x, onFoot ? 2.25 + r.fy : 2.1, -r.y);
@@ -212,6 +213,6 @@ export function render(alpha: number, dt: number): void {
   let top = SLOT_ME; for (const rv of remoteVisuals.values()) if (rv.slot > top) top = rv.slot;
   crepeView.update(nowMs / 1000, camera, crepes, people, crowdShown, SLOT_PED, mode === 'foot' ? SLOT_ME : -1, goals.sf);
   concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car');
-  void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
+  renderBattes(); void top; renderEmotes(); people.commit(camera.position.x, camera.position.z, camera);   // bulles placées avec la caméra de cette image
   renderer.render(scene, camera);
 }

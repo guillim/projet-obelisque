@@ -107,7 +107,10 @@ export function stepCar(s: CarState, inp: CarInput, c: CarConfig, dt: number): v
   collide(s, c);
 }
 
-function pushOut(s: CarState, c: CarConfig, nx: number, ny: number, pen: number): void {
+/** Dernier choc de stepCar ou de carVsCircle contre un obstacle : point de contact et normale (de l'obstacle vers la voiture). À lire tout
+ *  de suite après, si s.hit > 0 : une seule structure pour toutes les voitures, rien d'alloué. */
+export const heurt = { x: 0, y: 0, nx: 1, ny: 0 };
+function pushOut(s: CarState, c: CarConfig, nx: number, ny: number, pen: number, px: number, py: number): void {
   s.x += nx * pen; s.y += ny * pen;
   const vn = s.vx * nx + s.vy * ny;
   if (vn < 0) {
@@ -115,7 +118,7 @@ function pushOut(s: CarState, c: CarConfig, nx: number, ny: number, pen: number)
     s.vy -= (1 + c.restitution) * vn * ny;
     // Frottement tangentiel au contact
     s.vx *= 0.985; s.vy *= 0.985;
-    s.hit = Math.max(s.hit, -vn);
+    if (-vn > s.hit) { s.hit = -vn; heurt.x = px + nx * (pen - CAR_R); heurt.y = py + ny * (pen - CAR_R); heurt.nx = nx; heurt.ny = ny; }
   }
 }
 
@@ -126,7 +129,7 @@ function collideCircleShape(s: CarState, c: CarConfig, px: number, py: number, s
     const d2 = dx * dx + dy * dy;
     if (d2 < rr * rr && d2 > 1e-9) {
       const d = Math.sqrt(d2);
-      pushOut(s, c, dx / d, dy / d, rr - d);
+      pushOut(s, c, dx / d, dy / d, rr - d, px, py);
     }
   } else {
     const cx = Math.max(sh.x - sh.hw, Math.min(px, sh.x + sh.hw));
@@ -136,12 +139,12 @@ function collideCircleShape(s: CarState, c: CarConfig, px: number, py: number, s
     if (d2 < CAR_R * CAR_R) {
       if (d2 > 1e-9) {
         const d = Math.sqrt(d2);
-        pushOut(s, c, dx / d, dy / d, CAR_R - d);
+        pushOut(s, c, dx / d, dy / d, CAR_R - d, px, py);
       } else {
         // Centre à l'intérieur : sortir par l'axe le plus court.
         const ex = sh.hw - Math.abs(px - sh.x), ey = sh.hh - Math.abs(py - sh.y);
-        if (ex < ey) pushOut(s, c, Math.sign(px - sh.x) || 1, 0, ex + CAR_R);
-        else pushOut(s, c, 0, Math.sign(py - sh.y) || 1, ey + CAR_R);
+        if (ex < ey) pushOut(s, c, Math.sign(px - sh.x) || 1, 0, ex + CAR_R, px, py);
+        else pushOut(s, c, 0, Math.sign(py - sh.y) || 1, ey + CAR_R, px, py);
       }
     }
   }
@@ -157,10 +160,10 @@ function collide(s: CarState, c: CarConfig): void {
     // Limites du monde
     const px = s.x + Math.cos(s.h) * off, py = s.y + Math.sin(s.h) * off;
     const mx = WORLD.halfW - CAR_R, my = WORLD.halfH - CAR_R;
-    if (px > mx) pushOut(s, c, -1, 0, px - mx);
-    if (px < -mx) pushOut(s, c, 1, 0, -mx - px);
-    if (py > my) pushOut(s, c, 0, -1, py - my);
-    if (py < -my) pushOut(s, c, 0, 1, -my - py);
+    if (px > mx) pushOut(s, c, -1, 0, px - mx, px, py);
+    if (px < -mx) pushOut(s, c, 1, 0, -mx - px, px, py);
+    if (py > my) pushOut(s, c, 0, -1, py - my, px, py);
+    if (py < -my) pushOut(s, c, 0, 1, -my - py, px, py);
   }
 }
 
@@ -222,7 +225,7 @@ export function carVsCircle(s: CarState, c: CarConfig, x: number, y: number, r: 
     if (d2 >= rr * rr || d2 < 1e-9) continue;
     const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = -(s.vx * nx + s.vy * ny);
     if (vn > impact) impact = Math.max(0, vn);
-    if (resolve) pushOut(s, c, nx, ny, rr - d);
+    if (resolve) pushOut(s, c, nx, ny, rr - d, s.x + Math.cos(s.h) * off, s.y + Math.sin(s.h) * off);
   }
   return impact;
 }
