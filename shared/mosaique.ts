@@ -5,6 +5,7 @@
 // le désert : soleil jaune et rayons noirs et orange, ciel du rouge au violet, collines violettes, un temple à étages au centre,
 // une effigie de bois crème bras levés debout dessus, une grande roue à gauche, un dromadaire et un dôme géodésique à droite.
 // Ici : la disposition et l'image (pures, les mêmes sur tous les téléphones), la portée du bouton et la séquence lumineuse.
+import * as det from './maths';
 
 /** Côté d'un carreau (m) et nombre de carreaux par « gros pixel » de la silhouette. */
 export const CARREAU = 0.14, PAS = 3;
@@ -39,7 +40,7 @@ export type Teinte = keyof typeof TEINTES;
 const HORIZON = 20;                    // dernière ligne de ciel
 const ROUE = { c: 4.5, r: 13.5, R: 3.9 };   // grande roue : centre et rayon (carreaux)
 const SOL = { c: 19, r: 17.5 };        // centre du soleil, à demi couché derrière le temple
-const hash = (c: number, r: number) => { const s = Math.sin(c * 127.1 + r * 311.7) * 43758.5453; return s - Math.floor(s); };
+const hash = (c: number, r: number) => { const s = det.sin(c * 127.1 + r * 311.7) * 43758.5453; return s - Math.floor(s); };
 // Dromadaire, tourné vers la gauche (8 × 6 carreaux, bas sur l'horizon), colonnes 24 à 31
 const DROMADAIRE = ['XX......', '.X..XX..', '.XXXXXXX', '..XXXXX.', '..X.X.X.', '..X.X.X.'];
 // Effigie bras levés : [colonne, ligne] des carreaux crème, debout sur la flèche du temple
@@ -53,14 +54,14 @@ export function teinte(c: number, r: number): Teinte {
   const tc = Math.abs(c - SOL.c);
   if ((r >= 19 && r <= HORIZON && tc <= 3) || (r >= 17 && r <= 18 && tc <= 2) || (r === 16 && tc <= 1) || (r >= 14 && r <= 15 && tc === 0)) return 'noir';
   // grande roue à gauche : jante, rayons, moyeu et pied en A
-  { const dx = c - ROUE.c, dy = r - ROUE.r, d = Math.hypot(dx, dy);
+  { const dx = c - ROUE.c, dy = r - ROUE.r, d = det.hypot(dx, dy);
     if (Math.abs(d - ROUE.R) < 0.5) return 'noir';
     if (d < ROUE.R - 0.4 && (Math.abs(dx) <= 0.5 || Math.abs(dy) <= 0.5)) return 'noir';
     if (r > ROUE.r + ROUE.R - 0.5 && r <= HORIZON && Math.abs(Math.abs(dx) - 1.5) < 0.6) return 'noir'; }
   // dromadaire
   if (c >= 24 && c < 32 && r >= 15 && r <= HORIZON && DROMADAIRE[r - 15][c - 24] === 'X') return 'noir';
   // dôme géodésique à droite : demi-sphère en treillis
-  { const dx = c - 35.5, dy = r - (HORIZON + 0.5), d = Math.hypot(dx, dy);
+  { const dx = c - 35.5, dy = r - (HORIZON + 0.5), d = det.hypot(dx, dy);
     if (dy < 0 && d < 3.0 && (d > 2.4 || (c + r) % 3 === 0 || (c - r + 99) % 3 === 0)) return 'noir'; }
   if (r > HORIZON) {   // désert : bande violette au loin, puis sol noir semé de reflets orange
     if (r <= HORIZON + 2) return hash(c, r) < 0.25 ? 'violet' : 'nuit';
@@ -69,14 +70,14 @@ export function teinte(c: number, r: number): Teinte {
     return h < 0.07 ? 'orange' : h < 0.1 ? 'rouge' : h < 0.45 ? 'nuit' : 'noir';
   }
   // soleil
-  const dx = c - SOL.c, dy = r - SOL.r, d = Math.hypot(dx, dy);
+  const dx = c - SOL.c, dy = r - SOL.r, d = det.hypot(dx, dy);
   if (d < 4.8) return 'jaune';
   if (d < 5.7) return 'orange';
   // collines violettes au ras de l'horizon
-  if (r >= HORIZON - 2 + Math.round(1.2 * Math.sin(c * 0.45) + 0.6 * Math.sin(c * 1.3))) return 'violet';
+  if (r >= HORIZON - 2 + Math.round(1.2 * det.sin(c * 0.45) + 0.6 * det.sin(c * 1.3))) return 'violet';
   // rayons en éventail, alternés noir et orange, dans le haut du ciel seulement (ni sur la roue ni sur le dromadaire)
-  const a = Math.atan2(-dy, dx), k = Math.floor(a / (Math.PI / 16));
-  if (k >= 3 && k <= 12 && k % 2 === 1 && d < 13 + 2 * hash(k, 0) && Math.hypot(c - ROUE.c, r - ROUE.r) > ROUE.R + 1.2 && Math.abs(c - SOL.c) > 2) return (k >> 1) % 2 === 0 ? 'noir' : 'orange';
+  const a = det.atan2(-dy, dx), k = Math.floor(a / (Math.PI / 16));
+  if (k >= 3 && k <= 12 && k % 2 === 1 && d < 13 + 2 * hash(k, 0) && det.hypot(c - ROUE.c, r - ROUE.r) > ROUE.R + 1.2 && Math.abs(c - SOL.c) > 2) return (k >> 1) % 2 === 0 ? 'noir' : 'orange';
   // ciel : violet en haut, rouge au milieu, orange près de l'horizon, carreaux tramés à la frontière
   const v = r / HORIZON + (hash(c, r) - 0.5) * 0.14;
   return v < 0.28 ? 'violet' : v < 0.62 ? 'rouge' : v < 0.88 ? 'orange' : 'jaune';
@@ -84,10 +85,10 @@ export function teinte(c: number, r: number): Teinte {
 
 // --- Emplacement : bord sud-ouest du fossé (le même que les cabines), entre deux candélabres, tourné comme les portes ---
 const A = { x: 84.2, y: -101.4 }, B = { x: 52.7, y: -84.8 };
-const L = Math.hypot(B.x - A.x, B.y - A.y), D = { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, N = { x: D.y, y: -D.x };
+const L = det.hypot(B.x - A.x, B.y - A.y), D = { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, N = { x: D.y, y: -D.x };
 /** Centre du mur au sol et cap de sa face avant (0 = est, sens trigonométrique). */
-export const MOSAIQUE = { x: +(A.x + D.x * 19.6 + N.x * 2.4).toFixed(2), y: +(A.y + D.y * 19.6 + N.y * 2.4).toFixed(2), h: +Math.atan2(-N.y, -N.x).toFixed(3) };
-const F = { x: Math.cos(MOSAIQUE.h), y: Math.sin(MOSAIQUE.h) };   // devant
+export const MOSAIQUE = { x: +(A.x + D.x * 19.6 + N.x * 2.4).toFixed(2), y: +(A.y + D.y * 19.6 + N.y * 2.4).toFixed(2), h: +det.atan2(-N.y, -N.x).toFixed(3) };
+const F = { x: det.cos(MOSAIQUE.h), y: det.sin(MOSAIQUE.h) };   // devant
 /** Droite de qui regarde la mosaïque (les colonnes croissent vers elle). */
 export const DROITE = { x: -F.y, y: F.x };
 /** Position au sol (x, y) du milieu de la colonne c (fractionnaire) dans le plan du mur. */

@@ -3,6 +3,7 @@
 // direction. Même règle pour toutes les voitures et pour toutes les causes : une autre voiture, un obstacle fixe, un objet du
 // mobilier couché au passage, la batte de baseball. Tout est déterministe : le téléphone qui casse et le serveur trouvent le même
 // entier, le serveur l'envoie aux autres.
+import * as det from './maths';
 import { F1_SLOT } from './proto';
 import { abime, type Degats, estHS } from './explosion';
 import type { CarConfig } from './car';
@@ -16,6 +17,8 @@ export const tole = (m: number, p: number) => (m >> (p * 2)) & 3;
 export const vitre = (m: number, v: number) => (m >> (12 + v * 2)) & 3;
 /** Rétroviseur arraché : k = 0 à gauche, 1 à droite. */
 export const retro = (m: number, k: number) => ((m >> (20 + k)) & 1) === 1;
+/** Puissance à exposant entier (nombre de pneus à plat, 0 à 4) : produit répété, sans `**` (T85 : bits identiques partout). */
+const puis = (b: number, n: number) => { let r = 1; for (let i = 0; i < n; i++) r *= b; return r; };
 /** Pneu à plat : k = 0 avant gauche, 1 avant droit, 2 arrière gauche, 3 arrière droit. */
 export const aPlat = (m: number, k: number) => ((m >> (22 + k)) & 1) === 1;
 /** Direction faussée : 1 tire à gauche, −1 à droite, 0 droite. */
@@ -77,10 +80,10 @@ export function bride(c: CarConfig, m: number, n: number, out: CarConfig): numbe
   let av = 0, ar = 0, tire = 0;
   for (let k = 0; k < 4; k++) if (aPlat(m, k)) { if (k < 2) av++; else ar++; tire += (k % 2 ? -1 : 1) * (k < 2 ? 0.16 : 0.05); }
   const f = faussee(m), plat = av + ar, moteur = n >= 2 ? 1 : 0;
-  out.maxSpeed *= Math.max(0.45, 0.8 ** plat * (f ? 0.92 : 1) * (moteur ? 0.85 : 1));
-  out.accel *= Math.max(0.5, 0.88 ** plat * (moteur ? 0.7 : 1));
-  out.grip *= 0.86 ** plat; out.slideGrip *= 0.8 ** plat; out.slideStart *= 0.8 ** ar; out.brake *= 0.9 ** plat;
-  out.steerMax *= Math.max(0.6, 0.88 ** av * (f ? 0.8 : 1)); if (f) out.steerResponse *= 0.55;
+  out.maxSpeed *= Math.max(0.45, puis(0.8, plat) * (f ? 0.92 : 1) * (moteur ? 0.85 : 1));
+  out.accel *= Math.max(0.5, puis(0.88, plat) * (moteur ? 0.7 : 1));
+  out.grip *= puis(0.86, plat); out.slideGrip *= puis(0.8, plat); out.slideStart *= puis(0.8, ar); out.brake *= puis(0.9, plat);
+  out.steerMax *= Math.max(0.6, puis(0.88, av) * (f ? 0.8 : 1)); if (f) out.steerResponse *= 0.55;
   return tire + f * 0.2;
 }
 
@@ -97,11 +100,11 @@ export const CAISSE_L = 2.15, CAISSE_l = 0.92;   // m : demi-longueur et demi-la
 export interface Pose { x: number; y: number; h: number }
 /** Point de la carrosserie de p le plus proche de (x, y), dans son repère ; rend la distance (m). Le coup porte sur le flanc si |y| = CAISSE_l. */
 export function carrosserie(p: Pose, x: number, y: number, out: { x: number; y: number }): number {
-  const c = Math.cos(p.h), s = Math.sin(p.h), dx = x - p.x, dy = y - p.y, X = dx * c + dy * s, Y = -dx * s + dy * c;
+  const c = det.cos(p.h), s = det.sin(p.h), dx = x - p.x, dy = y - p.y, X = dx * c + dy * s, Y = -dx * s + dy * c;
   out.x = Math.max(-CAISSE_L, Math.min(CAISSE_L, X)); out.y = Math.max(-CAISSE_l, Math.min(CAISSE_l, Y));
   if (Math.abs(X) - CAISSE_L > Math.abs(Y) - CAISSE_l) out.y = Math.max(-CAISSE_l + 0.05, Math.min(CAISSE_l - 0.05, out.y));
   else if (Math.abs(Y) < CAISSE_l) out.y = Y < 0 ? -CAISSE_l : CAISSE_l;
-  return Math.hypot(X - out.x, Y - out.y);
+  return det.hypot(X - out.x, Y - out.y);
 }
 /** Ce que casse un coup de batte au point (x, y) de la carrosserie : d'abord ce qui est fragile (vitre, rétroviseur), puis la tôle, un cran si `plie`. */
 export function coup(m: number, x: number, y: number, vitres: boolean, plie = true): number {

@@ -1,6 +1,7 @@
 // But « selfie » (T43) : seul ou en petit groupe, on va devant un monument, on lui tourne le dos, téléphone levé à bout de bras (les autres
 // se serrent contre qui le tient), une pose de quelques secondes, parfois une seconde photo, puis on repart. Bousculé, frappé, câliné ou à
 // terre : la pose cesse. Seul, il se tente à la place d'un regard possible (regarder.ts) ; un meneur de groupe le tente de temps en temps.
+import * as det from '../maths';
 import { STAGE, STAGE_FRONT } from '../concert';
 import { collideStatics, makeWalker } from '../walker';
 import { PED_ZONES, ROSTRAL, STATICS } from '../world';
@@ -15,9 +16,9 @@ const SELFIE_AT = [...SIGHTS, ...ROSTRAL.map(([x, y]) => ({ x, y, r: 2.2 })), { 
   ...STATICS.filter(s => s.tag === 'truck').slice(0, 1).map(s => ({ x: s.x, y: s.y, r: 4.5 }))];
 const SEL_UP = 0.9, SEL_DOWN = 0.8, SEL_END = 1.3;   // s : sortir le téléphone en se tournant ; le baisser entre deux photos ; regarder la photo avant de repartir
 const HUDDLE = 0.62, PUSHED = 0.4;                  // m : écart latéral d'un voisin serré (épaule contre épaule : deux corps ne s'approchent pas plus) ; bousculé de plus que cela, la pose cesse
-const clear = (x: number, y: number) => { const w = makeWalker(x, y, 0); collideStatics(w); return Math.hypot(w.x - x, w.y - y) < 0.02; };
+const clear = (x: number, y: number) => { const w = makeWalker(x, y, 0); collideStatics(w); return det.hypot(w.x - x, w.y - y) < 0.02; };
 /** Place d'un voisin serré contre qui tient le téléphone (dos au monument, cap fh) : à côté, un peu en retrait. */
-const huddleAt = (x: number, y: number, fh: number, side: number) => [x - Math.sin(fh) * HUDDLE * side - Math.cos(fh) * 0.08, y + Math.cos(fh) * HUDDLE * side - Math.sin(fh) * 0.08];
+const huddleAt = (x: number, y: number, fh: number, side: number) => [x - det.sin(fh) * HUDDLE * side - det.cos(fh) * 0.08, y + det.cos(fh) * HUDDLE * side - det.sin(fh) * 0.08];
 /** Étape du selfie à l'instant t de la pose (s) : 1 téléphone en main, 2 bras levé ; 0 fini. */
 function selfieStage(g: Goals, i: number, t: number): number {
   const a = g.sa[i]; if (t < SEL_UP) return 1; t -= SEL_UP;
@@ -30,9 +31,9 @@ function beginSelfie(g: Goals, peds: Ped[], i: number): boolean {
   if (!g.selfie) return false;
   const p = peds[i], s = p.st, z = PED_ZONES[p.zone], pts: number[][] = [], mates = leader(p, i) ? peds.filter(q => q.lead === i).length : 0;
   for (const m of SELFIE_AT) {
-    const dx = s.x - m.x, dy = s.y - m.y, d = Math.hypot(dx, dy) || 1; if (d > 40) continue;
-    const a = 0.7 * (rnd(g) - 0.5), ca = Math.cos(a), sa = Math.sin(a), q = m.r + 1.2 + rnd(g) * 3.5;
-    const x = m.x + (dx * ca - dy * sa) / d * q, y = m.y + (dx * sa + dy * ca) / d * q, fh = Math.atan2(y - m.y, x - m.x);
+    const dx = s.x - m.x, dy = s.y - m.y, d = det.hypot(dx, dy) || 1; if (d > 40) continue;
+    const a = 0.7 * (rnd(g) - 0.5), ca = det.cos(a), sa = det.sin(a), q = m.r + 1.2 + rnd(g) * 3.5;
+    const x = m.x + (dx * ca - dy * sa) / d * q, y = m.y + (dx * sa + dy * ca) / d * q, fh = det.atan2(y - m.y, x - m.x);
     if (x < z[0] || x > z[1] || y < z[2] || y > z[3] || !clear(x, y)) continue;
     if (mates && ![1, -1].every(sd => { const [hx, hy] = huddleAt(x, y, fh, sd); return clear(hx, hy) && zoneAt(hx, hy) === p.zone; })) continue;
     pts.push([x, y, fh]);
@@ -49,11 +50,11 @@ function huddle(g: Goals, peds: Ped[], i: number, shown: number, go: (PedGo | nu
   let taken = 0;
   for (let j = 0; j < shown; j++) {
     const q = peds[j]; if (q.lead !== i || go[j] || busy?.(j) || !steady(q, j)) continue;
-    if (Math.hypot(q.st.x - peds[i].st.x, q.st.y - peds[i].st.y) > 4) continue;
+    if (det.hypot(q.st.x - peds[i].st.x, q.st.y - peds[i].st.y) > 4) continue;
     // Côté (1 : à gauche du meneur tourné vers fh) : choisi une fois, celui où le voisin se trouve déjà ; l'autre voisin prend l'autre côté
-    if (!g.hs[j]) { const lat = (q.st.y - g.y[i]) * Math.cos(g.fx[i]) - (q.st.x - g.x[i]) * Math.sin(g.fx[i]); g.hs[j] = taken === 0 ? (lat >= 0 ? 1 : -1) : -taken; }
+    if (!g.hs[j]) { const lat = (q.st.y - g.y[i]) * det.cos(g.fx[i]) - (q.st.x - g.x[i]) * det.sin(g.fx[i]); g.hs[j] = taken === 0 ? (lat >= 0 ? 1 : -1) : -taken; }
     const sd = g.hs[j]; taken = sd;
-    const [hx, hy] = huddleAt(g.x[i], g.y[i], g.fx[i], sd), dx = hx - q.st.x, dy = hy - q.st.y, d = Math.hypot(dx, dy);
+    const [hx, hy] = huddleAt(g.x[i], g.y[i], g.fx[i], sd), dx = hx - q.st.x, dy = hy - q.st.y, d = det.hypot(dx, dy);
     const o = g.gos[j]; o.dx = d > 0.01 ? dx / d : 0; o.dy = d > 0.01 ? dy / d : 0; o.speed = d > 0.12 ? Math.min(1.2, 0.3 + d * 1.5) : 0; o.fh = g.fx[i]; o.keep = true; o.sep = true; go[j] = o;   // sep : il contourne le meneur et ne le traverse pas
     if (d < 0.3) g.hd[j] = sd;                                                     // serré : il penche vers le meneur (à sa droite s'il est à gauche du meneur)
   }
@@ -61,7 +62,7 @@ function huddle(g: Goals, peds: Ped[], i: number, shown: number, go: (PedGo | nu
 /** Dos au lieu, téléphone sorti, levé, une ou deux photos. */
 function attente({ g, peds, i, p, shown, go, busy, dt }: Pas): boolean {
   const s = p.st, st = selfieStage(g, i, g.t[i] += dt);
-  if (Math.hypot(s.x - g.x[i], s.y - g.y[i]) > PUSHED) { drop(g, i, p, 8 + rnd(g) * 8); return false; }   // bousculé : la pose cesse
+  if (det.hypot(s.x - g.x[i], s.y - g.y[i]) > PUSHED) { drop(g, i, p, 8 + rnd(g) * 8); return false; }   // bousculé : la pose cesse
   if (!st) { g.selfies++; drop(g, i, p, 15 + rnd(g) * 25); return false; }
   g.sf[i] = st; huddle(g, peds, i, shown, go, busy);
   return true;

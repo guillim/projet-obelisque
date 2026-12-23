@@ -14,7 +14,7 @@ import { net, sendGuard, sendState } from '../net';
 import { ai, cands, cars, crepes, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, shown, spontRng, walker, crowdShown } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
-import { bodyOf, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike } from './coups';
+import { bodyOf, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir } from './coups';
 import { remotes } from './reseau';
 import { promoGo } from './foule';
 
@@ -67,7 +67,7 @@ function guardRemote(k: number, to: number, act: number): void {
   else if (act === A_KICK) { beginKick(a, r.x, r.y); setAct(k, hitAct(true, c)); }
   else { beginTake(a, r.x, r.y); setAct(k, ACT_TAKE); }
   const L = a.lg, x = L.dur > 0 ? L.x1 : a.st.x, y = L.dur > 0 ? L.y1 : a.st.y;   // pose au contact (après le pas vers la cible)
-  sendState(myState()); sendGuard(k, r.id, act, c, x, y, a.st.h); whoosh(0.6);   // position de mes amis à jour d'abord : le serveur vérifie d'après elle
+  enLAir(r.id); sendState(myState()); sendGuard(k, r.id, act, c, x, y, a.st.h); whoosh(0.6);   // position de mes amis à jour d'abord : le serveur vérifie d'après elle
 }
 
 export function stepNpcs(): void {

@@ -1,5 +1,6 @@
 // Qui peut recevoir un geste, et quand un promeneur peut lancer une prise au sol : décisions communes au jeu (client/src/jeu/pnj.ts,
 // plaquage.ts) et aux tests (client/test/arene.ts). Mêmes règles pour tous ; `lulled` : engourdi par un câlin (le jeu le tient pour le joueur).
+import * as det from './maths';
 import { canTake } from './actor';
 import { aloft, flying } from './balloon';
 import { A_HUG } from './comportements/esprit';
@@ -13,4 +14,4 @@ export const npcAim = (b: Ped, act: number, lulled: boolean) => ({ x: b.st.x, y:
 // Un promeneur lance une prise au sol : délai, cible prenable et à portée (marge de 0,4 m : elle a pu bouger depuis la décision).
 export const NPC_TAKE_SLACK = 0.4;
 export const npcCanTake = (a: Ped, b: Ped, lulled: boolean) =>
-  canTake(a) && takeable(b) && !b.duo && !flying(b.fly) && !lulled && Math.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= TAKE_REACH + NPC_TAKE_SLACK;
+  canTake(a) && takeable(b) && !b.duo && !flying(b.fly) && !lulled && det.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= TAKE_REACH + NPC_TAKE_SLACK;

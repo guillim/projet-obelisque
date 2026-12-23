@@ -1,7 +1,8 @@
 // Batte de baseball : bouton affiché à pied, près d'une voiture (règles : shared/dommages.ts ; geste : ../batte.ts).
+import { net } from '../../net';
 import { body, meBody } from '../monde';
 import { mode } from '../voiture';
-import { batteCible, battePrete, frapper, lacheBatte, poseBatte, stepBatte } from '../batte';
+import { batteCible, battePrete, frapper, lacheBatte, stepBatte } from '../batte';
 import { action } from '../actions';
 import { flying } from '@shared/balloon';
 
@@ -14,10 +15,9 @@ action({
   touches: ['KeyC'],
   fait: frapper,
   pas: stepBatte,
-  pose: p => { poseBatte(-1, p); },
   hud: () => {
     body.classList.toggle('canbatte', mode === 'foot' && batteCible() >= 0 && !flying(meBody.fly));
     (bouton ??= document.getElementById('batte'))?.classList.toggle('cd', !battePrete());
   },
-  crochets: { batte: frapper, batteCible, lacheBatte },
+  crochets: { batte: frapper, batteCible, lacheBatte, netId: () => net.id },
 });

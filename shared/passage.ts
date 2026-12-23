@@ -2,6 +2,7 @@
 // dans la pointe sud-ouest de l'ancien fossé est, derrière la scène du concert. Une seule cabine mène à la place de nuit et
 // en revient. Ici : la disposition (pure, la même sur tous les téléphones), la porte et sa portée, et les temps de la séquence.
 // Aucun import du monde : world.ts lit CABINES pour les rendre solides.
+import * as det from './maths';
 
 /** Rayon solide d'une cabine (corps de 1,12 m de côté, coins arrondis). */
 export const CABINE_R = 0.72;
@@ -12,8 +13,8 @@ export interface Cabine { x: number; y: number; h: number }   // h : cap vers le
 // Bord sud-ouest du fossé, de (84,2 ; −101,4) vers (52,7 ; −84,8) : les cabines sont alignées à 2 m à l'intérieur, portes
 // tournées vers la demi-place, de travers (écart et cap tirés une fois pour toutes), le premier candélabre du bord laissé libre.
 const A = { x: 84.2, y: -101.4 }, B = { x: 52.7, y: -84.8 };
-const L = Math.hypot(B.x - A.x, B.y - A.y), D = { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, N = { x: D.y, y: -D.x };   // N : vers l'intérieur du fossé
-const CAP = Math.atan2(-N.y, -N.x);
+const L = det.hypot(B.x - A.x, B.y - A.y), D = { x: (B.x - A.x) / L, y: (B.y - A.y) / L }, N = { x: D.y, y: -D.x };   // N : vers l'intérieur du fossé
+const CAP = det.atan2(-N.y, -N.x);
 // [position le long du bord (m), retrait vers l'intérieur (m), écart de cap (rad)]
 const RANG: [number, number, number][] = [[5.0, 2.1, 0.09], [6.55, 1.9, -0.05], [8.1, 2.2, 0.13], [9.6, 2.0, -0.11], [11.2, 2.25, 0.04]];
 export const CABINES: Cabine[] = RANG.map(([t, r, dh]) => ({ x: +(A.x + D.x * t + N.x * r).toFixed(2), y: +(A.y + D.y * t + N.y * r).toFixed(2), h: +(CAP + dh).toFixed(3) }));
@@ -22,12 +23,12 @@ export const SECRETE = 2;
 
 /** Point devant la porte d'une cabine, à d m de la façade (0 : sur le seuil). */
 export function devantPorte(c: Cabine, d: number): { x: number; y: number } {
-  const k = CABINE_DEMI + d; return { x: c.x + Math.cos(c.h) * k, y: c.y + Math.sin(c.h) * k };
+  const k = CABINE_DEMI + d; return { x: c.x + det.cos(c.h) * k, y: c.y + det.sin(c.h) * k };
 }
 /** Distance à partir de laquelle on peut entrer : centre de la marche à moins de PORTEE m du point d'arrêt devant la porte. */
 export const PORTEE = 1.15, ARRET = 0.66;
 export function presPorte(x: number, y: number): boolean {
-  const p = devantPorte(CABINES[SECRETE], ARRET); return Math.hypot(x - p.x, y - p.y) < PORTEE;
+  const p = devantPorte(CABINES[SECRETE], ARRET); return det.hypot(x - p.x, y - p.y) < PORTEE;
 }
 
 /** Étapes de la séquence et leur durée (s). Dans l'ordre ; `inverse` vaut pour l'aller comme pour le retour. */

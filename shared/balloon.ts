@@ -8,6 +8,7 @@
 // Rien ne se traverse en vol : chaque objet du décor a une hauteur (world.ts, SOLIDS) ; plus bas que son sommet, on s'y
 // heurte comme au sol ; au-dessus, on ne peut pas redescendre à travers (plancher) et l'on glisse doucement hors de son
 // aplomb. Aucun saut : le déplacement par pas reste celui de la dérive plus une glissade lente.
+import * as det from './maths';
 import type { WalkerState } from './walker';
 import { WALKER_R } from './walker';
 import { BALLOON_SPOTS, SOLIDS, WORLD, type SolidShape } from './world';
@@ -45,7 +46,7 @@ export function endFlight(f: Flight): number { const a = f.alt; f.ph = FLY_NONE;
 const gap = { d: 0, nx: 0, ny: 0 };
 function gapTo(sh: SolidShape, x: number, y: number): typeof gap {
   if (sh.kind === 'circle') {
-    const dx = x - sh.x, dy = y - sh.y, d = Math.hypot(dx, dy) || 1e-6;
+    const dx = x - sh.x, dy = y - sh.y, d = det.hypot(dx, dy) || 1e-6;
     gap.d = d - sh.r - WALKER_R; gap.nx = dx / d; gap.ny = dy / d; return gap;
   }
   const cx = Math.max(sh.x - sh.hw, Math.min(x, sh.x + sh.hw)), cy = Math.max(sh.y - sh.hh, Math.min(y, sh.y + sh.hh));
@@ -54,7 +55,7 @@ function gapTo(sh: SolidShape, x: number, y: number): typeof gap {
     if (ex < ey) { gap.d = -ex - WALKER_R; gap.nx = Math.sign(x - sh.x) || 1; gap.ny = 0; } else { gap.d = -ey - WALKER_R; gap.nx = 0; gap.ny = Math.sign(y - sh.y) || 1; }
     return gap;
   }
-  const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1e-6;
+  const dx = x - cx, dy = y - cy, d = det.hypot(dx, dy) || 1e-6;
   gap.d = d - WALKER_R; gap.nx = dx / d; gap.ny = dy / d; return gap;
 }
 // Plancher sous un corps en vol à la hauteur alt : sommet le plus haut des objets qu'il survole (0 : le sol)
@@ -85,8 +86,8 @@ export function stepAlt(f: Flight, dt: number, floor = 0): boolean {
 // Dérive horizontale en vol, (mx, my) : direction voulue (norme ≤ 1). Bords doux ; le décor plus haut que soi arrête,
 // celui que l'on survole de près fait glisser hors de son aplomb (voir l'en-tête).
 export function driftFlight(f: Flight, s: WalkerState, mx: number, my: number, dt: number): void {
-  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-  let ax = mx * BAL_DRIFT - s.vx, ay = my * BAL_DRIFT - s.vy; const al = Math.hypot(ax, ay), maxA = BAL_ACCEL * dt;
+  const m = det.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  let ax = mx * BAL_DRIFT - s.vx, ay = my * BAL_DRIFT - s.vy; const al = det.hypot(ax, ay), maxA = BAL_ACCEL * dt;
   if (al > maxA) { ax *= maxA / al; ay *= maxA / al; }
   s.vx += ax; s.vy += ay;
   // Bords : dans la bande BAL_EDGE, la vitesse vers l'extérieur est freinée et le corps est ramené doucement
@@ -94,8 +95,8 @@ export function driftFlight(f: Flight, s: WalkerState, mx: number, my: number, d
   if (ex > 0) { const sg = Math.sign(s.x); if (s.vx * sg > 0) s.vx *= 1 - Math.min(1, ex / BAL_EDGE * 8 * dt); s.vx -= sg * ex * 0.6 * dt; }
   if (ey > 0) { const sg = Math.sign(s.y); if (s.vy * sg > 0) s.vy *= 1 - Math.min(1, ey / BAL_EDGE * 8 * dt); s.vy -= sg * ey * 0.6 * dt; }
   s.x += s.vx * dt; s.y += s.vy * dt;
-  const sp = Math.hypot(s.vx, s.vy);
-  if (sp > 0.3) { let d = Math.atan2(s.vy, s.vx) - s.h; d = Math.atan2(Math.sin(d), Math.cos(d)); s.h += d * Math.min(1, 3 * dt); }
+  const sp = det.hypot(s.vx, s.vy);
+  if (sp > 0.3) { let d = det.atan2(s.vy, s.vx) - s.h; d = det.atan2(det.sin(d), det.cos(d)); s.h += d * Math.min(1, 3 * dt); }
   for (let i = 0; i < SOLIDS.length; i++) {
     const sh = SOLIDS[i]; if (f.alt >= sh.z + BAL_CLEAR) continue;
     const g = gapTo(sh, s.x, s.y); if (g.d >= 0) continue;
@@ -120,7 +121,7 @@ export function nearBalloon(b: Balloons, x: number, y: number, reach = BAL_REACH
   let best = -1, bd = reach;
   for (let i = 0; i < BALLOON_SPOTS.length; i++) {
     if (b.left[i] > 0) continue;
-    const d = Math.hypot(BALLOON_SPOTS[i][0] - x, BALLOON_SPOTS[i][1] - y); if (d < bd) { bd = d; best = i; }
+    const d = det.hypot(BALLOON_SPOTS[i][0] - x, BALLOON_SPOTS[i][1] - y); if (d < bd) { bd = d; best = i; }
   }
   return best;
 }

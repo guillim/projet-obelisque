@@ -3,6 +3,7 @@
 // T21 : elles freinent pour toute personne debout sur leur trajectoire (joueur, promeneur : mêmes règles), restent
 // arrêtées tant que quelqu'un se tient contre la carrosserie, et une voiture arrêtée peut être prise : son conducteur s'efface
 // (retireAi) et une remplaçante revient plus tard par la rue Royale, hors de vue (respawn dans stepTraffic).
+import * as det from './maths';
 import { makeCar, type CarState } from './car';
 import { laneLength, lanePoint, LANES } from './world';
 
@@ -60,7 +61,7 @@ const hide = (c: AiCar, i: number) => { c.st.x = 0; c.st.y = -9000 - i * 20; c.s
 // Délai déterministe avant la remplaçante : 30 à 60 s
 export const replaceDelay = (i: number, gen: number) => 30 + ((i * 7919 + gen * 104729) % 31);
 // Une voiture automatique est prenable par quelqu'un en (x, y) : en circulation, arrêtée, et à portée de portière.
-export const aiTakeable = (c: AiCar, x: number, y: number) => c.gone === 0 && c.v < AI_TAKE_V && Math.hypot(c.st.x - x, c.st.y - y) < AI_TAKE_R;
+export const aiTakeable = (c: AiCar, x: number, y: number) => c.gone === 0 && c.v < AI_TAKE_V && det.hypot(c.st.x - x, c.st.y - y) < AI_TAKE_R;
 // Le conducteur s'efface : la voiture quitte la circulation ; delay (s) avant qu'une remplaçante ne revienne.
 export function retireAi(cars: AiCar[], i: number, delay: number): void {
   const c = cars[i]; c.gone = delay; c.v = 0; c.blocked = 0; c.hold = 0; hide(c, i);
@@ -82,7 +83,7 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
       // retour seulement si la place est libre et que personne n'est assez près pour la voir apparaître ; sinon nouvel essai plus tard
       const s0 = SPAWN_S[c.lane]; lanePoint(lane, s0, look); let clear = auto;
       for (let j = 0; j < cars.length && clear; j++) if (j !== i && cars[j].gone === 0 && cars[j].lane === c.lane) { const d = ((cars[j].s - s0) % L + L) % L; if (Math.min(d, L - d) < 25) clear = false; }
-      for (const o of [...obstacles, ...people]) if (clear && Math.hypot(o.x - look.x, o.y - look.y) < 45) clear = false;
+      for (const o of [...obstacles, ...people]) if (clear && det.hypot(o.x - look.x, o.y - look.y) < 45) clear = false;
       if (!clear) { c.gone = 0.5; continue; }
       restoreAi(cars, i);
     }
@@ -93,7 +94,7 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
       const d = ((cars[j].s - c.s) % L + L) % L; if (d < gap) gap = d;
     }
     // … ou obstacle dans le couloir devant le capot
-    const fx = Math.cos(c.st.h), fy = Math.sin(c.st.h); let byObstacle = false, byPerson = false;
+    const fx = det.cos(c.st.h), fy = det.sin(c.st.h); let byObstacle = false, byPerson = false;
     for (let k = 0; k < obstacles.length; k++) {
       const dx = obstacles[k].x - c.st.x, dy = obstacles[k].y - c.st.y;
       const ahead = dx * fx + dy * fy, side = Math.abs(-dx * fy + dy * fx);
@@ -119,7 +120,7 @@ export function stepTraffic(cars: AiCar[], obstacles: readonly Obstacle[], dt: n
     c.blocked = (byObstacle || byPerson) && c.v < 0.5 ? c.blocked + dt : 0;   // secondes passées à l'arrêt derrière quelqu'un
     c.s = (c.s + c.v * dt) % L;
     lanePoint(lane, c.s, tmp);
-    c.st.vx = Math.cos(tmp.h) * c.v; c.st.vy = Math.sin(tmp.h) * c.v; c.st.vf = c.v;
+    c.st.vx = det.cos(tmp.h) * c.v; c.st.vy = det.sin(tmp.h) * c.v; c.st.vf = c.v;
     c.st.x = tmp.x; c.st.y = tmp.y; c.st.h = tmp.h;
   }
 }

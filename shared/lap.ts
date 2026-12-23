@@ -1,5 +1,6 @@
 // Chronomètre du « Tour de l'Obélisque » : un tour = franchir la ligne de départ après
 // avoir tourné d'au moins ~un tour complet autour du centre, dans un sens ou dans l'autre.
+import * as det from './maths';
 import { START_LINE } from './world';
 
 export interface LapState {
@@ -13,7 +14,7 @@ export function makeLap(): LapState {
 
 export function stepLap(l: LapState, px: number, py: number, x: number, y: number, dt: number): void {
   l.justFinished = false;
-  const a = Math.atan2(y, x);
+  const a = det.atan2(y, x);
   if (l.running) {
     let d = a - l.lastAngle;
     if (d > Math.PI) d -= 2 * Math.PI;

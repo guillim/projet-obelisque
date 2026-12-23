@@ -2,12 +2,14 @@
 // amis qui suivent et défendent, riposte des groupes, initiatives spontanées, file du camion à crêpes, circulation) tourne pour plusieurs graines ; une
 // empreinte de l'état est relevée à intervalles réguliers. Les empreintes ont été enregistrées sur la base, AVANT le déplacement du
 // code dans shared/comportements/ : un déplacement pur les laisse identiques au bit près (mêmes tirages, dans le même ordre).
+// B150 (T85) : les calculs passent par shared/maths.ts, y compris ceux du scénario ; les empreintes de Linux x86-64 valent partout.
 // Réenregistrées exprès pour T76 (23 déc.) : le câlin dure 1,5 s au lieu de 0,9 (HUG_GESTURE_S), le promeneur qui câline attend d'autant.
 import { describe, expect, it, vi } from 'vitest';
 import type { Mover } from '@shared/but';
 import type { PedGo } from '@shared/peds';
 import type { Cand } from '@shared/npc';
 import type { Lead } from '@shared/friend';
+import * as det from '@shared/maths';
 
 const DT = 1 / 60, N = 42, AMB = 36, ME = -2;
 
@@ -41,7 +43,7 @@ async function run(seed: number, seconds: number): Promise<string[]> {
   const steps = Math.round(seconds / DT);
   for (let n = 0; n < steps; n++) {
     const t = n * DT, a = t * 0.05;
-    me.x = 12 * Math.cos(a); me.y = 12 + 12 * Math.sin(a); me.vx = -0.6 * Math.sin(a); me.vy = 0.6 * Math.cos(a);
+    me.x = 12 * det.cos(a); me.y = 12 + 12 * det.sin(a); me.vx = -0.6 * det.sin(a); me.vy = 0.6 * det.cos(a);
     // Circulation (les promeneurs freinent les voitures, comme dans le jeu hors ligne)
     const folk = [me, ...peds.slice(0, AMB).map(p => p.st)];
     stepTraffic(ai, [], DT, folk, true);
@@ -49,18 +51,18 @@ async function run(seed: number, seconds: number): Promise<string[]> {
     // toutes les 5 s il câline (un ami de plus) ; toutes les 2 s un promeneur frappe le joueur (ses amis le défendent)
     if (n % 120 === 60) {
       // l'agresseur : le promeneur le plus proche du joueur qui n'est pas son ami
-      let k = -1, kd = 1e9; for (let j = 0; j < AMB; j++) { const dd = Math.hypot(peds[j].st.x - me.x, peds[j].st.y - me.y); if (minds[j].fr <= 0 && dd < kd) { kd = dd; k = j; } }
-      if (k >= 0) ACT.defend += rescue(minds, ME, k, j => j !== k && Math.hypot(peds[j].st.x - me.x, peds[j].st.y - me.y) < 14);
+      let k = -1, kd = 1e9; for (let j = 0; j < AMB; j++) { const dd = det.hypot(peds[j].st.x - me.x, peds[j].st.y - me.y); if (minds[j].fr <= 0 && dd < kd) { kd = dd; k = j; } }
+      if (k >= 0) ACT.defend += rescue(minds, ME, k, j => j !== k && det.hypot(peds[j].st.x - me.x, peds[j].st.y - me.y) < 14);
     }
     if (n % 180 === 90 || n % 660 === 500 || n % 300 === 200) {
       const grp = peds.filter((q, j) => j < AMB && q.grp >= 0), k0 = Math.floor(r() * AMB), k = n % 360 === 90 && grp.length ? peds.indexOf(grp[k0 % grp.length]) : k0;
       const p = peds[k], dx = p.st.x - me.x, dy = p.st.y - me.y;
-      if (n % 180 === 90) { onPunched(minds[k], minds, ME, dx, dy, r() < 0.3); p.stag = 0.6; ACT.rally += rally(minds, k, ME, j => Math.hypot(peds[j].st.x - p.st.x, peds[j].st.y - p.st.y) < 10); }
+      if (n % 180 === 90) { onPunched(minds[k], minds, ME, dx, dy, r() < 0.3); p.stag = 0.6; ACT.rally += rally(minds, k, ME, j => det.hypot(peds[j].st.x - p.st.x, peds[j].st.y - p.st.y) < 10); }
       else if (n % 660 === 500) { onTaken(minds[k], minds, ME, dx, dy); knockPed(p, dx * 0.5, dy * 0.5); }
       else { onHugged(minds[k], ME); befriend(minds[k], minds, ME); p.lull = 1.5; }
     }
     // Esprits : riposte, poursuite, ami qui suit (comme thinkNpc de main.ts)
-    const lead: Lead = { x: me.x, y: me.y, h: Math.atan2(me.vy, me.vx), v: Math.hypot(me.vx, me.vy), car: false };
+    const lead: Lead = { x: me.x, y: me.y, h: det.atan2(me.vy, me.vx), v: det.hypot(me.vx, me.vy), car: false };
     for (let i = 0; i < N; i++) {
       const m = minds[i], self = peds[i], ready = self.down <= 0 && self.stag <= 0 && self.lull <= 0;
       const tgt = m.mode ? { ...body(m.to), ok: true } : null;
@@ -86,7 +88,7 @@ async function run(seed: number, seconds: number): Promise<string[]> {
     cands.push({ key: ME, x: me.x, y: me.y, ok: true });
     if (spontaneous(spont, minds, cands, AMB, k => k === ME, 0.5) >= 0) ACT.spont++;   // tirage à 0,5 s par pas : bien plus d'initiatives qu'en jeu
     stepCrepes(crepes, peds, AMB, go, n % 1200 < 600 ? me : null, DT, i => minds[i].fr > 0);
-    movers.length = 0; for (const c of ai) movers.push({ x: c.st.x, y: c.st.y, v: Math.hypot(c.st.vx, c.st.vy) });
+    movers.length = 0; for (const c of ai) movers.push({ x: c.st.x, y: c.st.y, v: det.hypot(c.st.vx, c.st.vy) });
     stepGoals(goals, peds, AMB, go, movers, DT, i => minds[i].fr > 0 || crepes.arr[i] >= 0);
     stepPeds(peds, [{ x: me.x, y: me.y, fast: false }], DT, go, props, AMB, ai.map(c => c.st));
     // Effets qui s'écoulent (dans le jeu : actor.ts et main.ts)

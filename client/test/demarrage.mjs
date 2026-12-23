@@ -13,14 +13,20 @@
 // attributs (clé approchée d'un état de pipeline Metal) ; une signature neuve en jeu = un état que le pilote crée au premier dessin.
 // Usage : node test/demarrage.mjs [index.html] [--attente=ms sur l'écran d'accueil une fois le jeu prêt (ou 25 s au plus), défaut 1000] [--garde] [--sans-tot] [--partie=1|2|3]
 //  --garde : garde-fou de fluidité laissé actif après le départ (sinon coupé : coût d'image à réglages constants)
-// Sort en erreur si un contrôle échoue. Temps : SwiftShader, à comparer seulement entre constructions mesurées sur la même machine.
-// rendu logiciel par défaut : ce script chronomètre (T79)
+// Sort en erreur si un contrôle échoue. Temps : à comparer seulement entre constructions mesurées sur la même machine et le même rendu.
+// (T85) Sur Mac, puce graphique : en rendu logiciel, sur une machine chargée, des images de 0,5 à 2 s à rappel de 8 ms faisaient échouer
+// les contrôles d'images longues sans que le jeu y soit pour rien ; sur la puce, médiane 16,7 ms, donc une image de plus de 50 ms
+// se voit dans les phases sans charge. Le garde-fou n'agit que sur une cadence manquée : `window.__lent` occupe le processeur le temps de le faire agir.
+// Pendant la coupure d'ombre (`__lent` = 25 ms par image), la médiane monte à ~27 ms : le contrôle « image la plus longue ≤ 3 × médiane »
+// ne voit alors qu'un à-coup de plus de ~81 ms (un arrêt de 50 ms passe, T86 : limite conservée, pas de seuil absolu fragile sur machine chargée).
 import { lancer } from './navigateur.mjs';
 import { compteurGPU, hook, images, marche, phasesJeu } from './gl-compte.mjs';
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) ?? process.cwd() + '/dist/index.html';
 const opt = n => args.find(a => a.startsWith('--' + n + '='))?.split('=')[1];
 const ATTENTE = +(opt('attente') ?? 1000), GARDE = args.includes('--garde'), PARTIE = args.includes('--sans-tot') ? '1' : opt('partie') ?? '';
-const b = await lancer({ logiciel: true });
+const b = await lancer();
+// ms de processeur ajoutées à chaque image pendant que le garde-fou doit agir
+const LENT = 25;
 const ctls = []; const ctl = (nom, ok, detail = '') => { ctls.push(ok); console.log(`${ok ? 'OK ' : 'ÉCHEC'} ${nom}${detail ? ' — ' + detail : ''}`); };
 async function page({ echelle = 1, hash = '#boucle', faux = false, acoup = false, ctx = null, avant = null } = {}) {
   ctx ??= await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: echelle, hasTouch: true, isMobile: true });
@@ -72,9 +78,9 @@ if (!PARTIE || PARTIE === '1') {
   await g(() => window.__game.setWalker({ x: 0, y: -30, vx: 0, vy: 0, h: 1.57 }, 1.57)); await wait(1500); await images(p, 3);
   const ombre = { avec: await g(() => { const r = window.__game.renderer.info.render; return { dc: r.calls, tri: r.triangles }; }) };
   const tO = await g(() => performance.now());
-  await phase('ombre coupée par le garde-fou', async () => { await g(() => window.__game.garde(true)); try { await p.waitForFunction(() => !window.__game.perfEtat().shadowsOn, null, { timeout: 30000 }); } catch { return false; }
+  await phase('ombre coupée par le garde-fou', async () => { await p.evaluate(n => { window.__lent = n; window.__game.garde(true); }, LENT); try { await p.waitForFunction(() => !window.__game.perfEtat().shadowsOn, null, { timeout: 60000 }); } catch { return false; }
     await g(() => window.__game.garde(false)); await images(p, 3); ombre.sans = await g(() => { const r = window.__game.renderer.info.render; return { dc: r.calls, tri: r.triangles }; }); return true; });
-  { const iv = await p.evaluate(tO => { const f = window.__f.filter(e => e[0] >= tO), d = f.slice(1).map((e, i) => e[0] - f[i][0]).sort((x, y) => x - y); return { med: d[d.length >> 1], max: d[d.length - 1] }; }, tO);
+  { const iv = await p.evaluate(tO => { window.__lent = 0; let vue = -1; const f = window.__f.filter(e => e[0] >= tO && e[2] !== vue && (vue = e[2], true)), d = f.slice(1).map((e, i) => e[0] - f[i][0]).sort((x, y) => x - y); return { med: d[d.length >> 1], max: d[d.length - 1] }; }, tO);
     ctl('ombre coupée : moins d\'appels de dessin et de triangles, aucune image longue (≤ 3 × la médiane)', ombre.sans && ombre.sans.dc < ombre.avec.dc && ombre.sans.tri < ombre.avec.tri && iv.max <= 3 * iv.med, `${ombre.avec.dc} → ${ombre.sans?.dc} appels, ${ombre.avec.tri} → ${ombre.sans?.tri} triangles ; image la plus longue ${Math.round(iv.max)} ms, médiane ${Math.round(iv.med)} ms`); }
   await phase('ombre remise', async () => { await g(() => window.__game.world.setShadows(true)); await images(p, 3); const r = await g(() => { const r = window.__game.renderer.info.render; return { dc: r.calls, tri: r.triangles }; }); ombre.remise = r; return r.dc > ombre.sans.dc && r.tri - ombre.sans.tri >= 0.8 * (ombre.avec.tri - ombre.sans.tri); });
   console.log(`  ombre remise : ${ombre.remise?.dc} appels, ${ombre.remise?.tri} triangles`);
@@ -90,6 +96,8 @@ if (!PARTIE || PARTIE === '1') {
     const texte = long ? await g(() => document.querySelector('#rapport textarea').value) : '';
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
     if (long) await p.getByRole('button', { name: 'COPIER LE RAPPORT' }).click();
+    // la copie est asynchrone (presse-papiers) : on attend que le bouton l'ait dite, faite ou refusée
+    if (long) await p.waitForFunction(() => document.querySelector('#rapport button').textContent !== 'COPIER LE RAPPORT', null, { timeout: 15000 }).catch(() => {});
     const bouton = long ? await g(() => document.querySelector('#rapport button').textContent) : '';
     const manque = ['version ', 'dpr ', 'calibrage : x', 'essais (finesse:i/s)', 'changements :', 'cadence : ', 'dessins ', 'triangles ', 'photos HD', 'prêt ', 'erreurs : '].filter(m => !texte.includes(m));
     ctl('rapport iPhone : rien après un appui long et quatre touchers, texte complet au cinquième, copié, moins de 6 ko', !bref && long && !manque.length && texte.length < 6000 && bouton === 'COPIÉ', `bref ${bref}, long ${long}, manque ${manque}, ${texte.length} caractères, bouton « ${bouton} »`);
@@ -125,7 +133,7 @@ if (!PARTIE || PARTIE === '2') {
     // (machine très chargée : au-delà de 10 s d'attente, le départ est forcé sans calibrage, c'est le comportement voulu)
     ctl('toucher tôt : finesse calibrée derrière l\'indicateur avant le départ, un seul départ malgré deux touchers', (dt >= 9500 || (!!e.calib && e.pixelRatio === e.calib.finesse)) && e.departs === 1, `${dt} ms d'attente ; ${JSON.stringify(e)}`); }
   // garde-fou laissé actif : en émulation il coupe l'ombre au bout de 3 s, sans rien lier
-  await phase('toucher tôt, garde-fou actif, marche et regard 16 s', async () => { await marche(p, 16000); return await g(() => !window.__game.perfEtat().shadowsOn); });
+  await phase('toucher tôt, garde-fou actif, marche et regard 16 s', async () => { await p.evaluate(n => { window.__lent = n; }, LENT); await marche(p, 16000); return await g(() => { window.__lent = 0; return !window.__game.perfEtat().shadowsOn; }); });
   ctl('aucune erreur de page (2)', errs.length === 0, errs.slice(0, 3).join(' | '));
   await p.context().close();   // sinon cette partie continue de tourner et ralentit les pages suivantes
 }

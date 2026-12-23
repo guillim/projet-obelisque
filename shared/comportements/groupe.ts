@@ -1,6 +1,7 @@
 // Promenade et petits groupes (T51) : les promeneurs flânent dans leur zone piétonne, de destination en destination ; ceux qui marchent
 // à deux ou trois suivent leur meneur, à sa place, et un groupe arrivé s'arrête bavarder (les autres se tournent vers le meneur).
 // Appelé par stepPeds (peds.ts) quand le promeneur n'a aucune consigne. Déterministe (compteur pseudo-aléatoire propre à ce module).
+import * as det from '../maths';
 import { COUNTER } from '../camion';
 import type { Ped } from '../peds';
 
@@ -8,10 +9,10 @@ import type { Ped } from '../peds';
 const SUIT = { dx: 0, dy: 0, speed: 0, fh: NaN };
 /** En groupe : marche à sa place, à côté du meneur (speed : son allure ordinaire). */
 export function suitMeneur(peds: Ped[], p: Ped, speed: number): typeof SUIT {
-  const s = p.st, L = peds[p.lead], lx = L.st.x - Math.sin(L.st.h) * p.slot - Math.cos(L.st.h) * 0.15, ly = L.st.y + Math.cos(L.st.h) * p.slot - Math.sin(L.st.h) * 0.15;
-  let dx = lx - s.x, dy = ly - s.y; const e = Math.hypot(dx, dy);
+  const s = p.st, L = peds[p.lead], lx = L.st.x - det.sin(L.st.h) * p.slot - det.cos(L.st.h) * 0.15, ly = L.st.y + det.cos(L.st.h) * p.slot - det.sin(L.st.h) * 0.15;
+  let dx = lx - s.x, dy = ly - s.y; const e = det.hypot(dx, dy);
   SUIT.fh = NaN;
-  if (e < 0.25) { dx = dy = 0; if (L.wait > 0 && Math.hypot(L.st.vx, L.st.vy) < 0.3) SUIT.fh = Math.atan2(L.st.y - s.y, L.st.x - s.x); } else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, Math.hypot(L.st.vx, L.st.vy) + e * 0.8)); }   // loin de lui (après une poursuite), à toute distance (aucun seuil) : il le rejoint, au petit trot s'il est loin
+  if (e < 0.25) { dx = dy = 0; if (L.wait > 0 && det.hypot(L.st.vx, L.st.vy) < 0.3) SUIT.fh = det.atan2(L.st.y - s.y, L.st.x - s.x); } else { dx /= e; dy /= e; speed = Math.min(2.6, Math.max(0.6, det.hypot(L.st.vx, L.st.vy) + e * 0.8)); }   // loin de lui (après une poursuite), à toute distance (aucun seuil) : il le rejoint, au petit trot s'il est loin
   SUIT.dx = dx; SUIT.dy = dy; SUIT.speed = speed; return SUIT;
 }
 
@@ -20,5 +21,5 @@ let seedCounter = 1;
 export function flane(p: Ped, i: number, z: readonly number[]): void {
   const s = p.st;
   seedCounter = (seedCounter * 1103515245 + 12345 + i) >>> 0; const a = (seedCounter & 0xffff) / 65536, b = ((seedCounter >>> 16) & 0xffff) / 65536;
-  p.tx = z[0] + a * (z[1] - z[0]); p.ty = z[2] + b * (z[3] - z[2]); p.wait = p.grp >= 0 && Math.hypot(s.x - COUNTER.x, s.y - COUNTER.y) > 14 ? 5 + b * 14 : a * 2.5;
+  p.tx = z[0] + a * (z[1] - z[0]); p.ty = z[2] + b * (z[3] - z[2]); p.wait = p.grp >= 0 && det.hypot(s.x - COUNTER.x, s.y - COUNTER.y) > 14 ? 5 + b * 14 : a * 2.5;
 }
