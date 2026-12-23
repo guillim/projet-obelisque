@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- H4, T9 (23 déc.) : déploiement du serveur multijoueur. Réponse du propriétaire : offre gratuite de Render au lieu d'un droplet DigitalOcean (`deploy/setup.sh`) ; suite dans T156. Comparés le même soir : Cloudflare Durable Objects (gratuit, sans mise en veille, serveur à adapter), Supabase (2 millions de messages par mois, soit environ 2 h à quatre joueurs) et Firebase (pas de serveur sur l'offre gratuite), écartés.
 - T145 (24 déc., branche `t145-coinces-poteaux`) : personne coincé, rien de traversé. Un promeneur bloqué 8 s hors de sa zone reçoit un chemin (B319) ; les pas rapides des voitures sont découpés près des solides, blocs de pierre compris (B325). Relue ; corrections de relecture rejouées avec ses sondes. Reste B360. Pas de test de rendu, pas sur iPhone.
 - T141 (23 déc.) : arbres lointains. Au-delà de 50 à 68 m, l'image d'un marronnier au bord découpé remplace la couronne pleine (version A, choisie par le propriétaire sur planches) ; les couronnes pleines montent à la clarté des images avant l'échange. Page +97 Ko, un programme de plus. Relue ; coût sur iPhone non mesuré. Restent B352 à B354.
 - T150 (23 déc., branche `t150-marketing`) : premier jet marketing dans `docs/marketing/` (logo, six captures, bannière, aperçu GitHub, carré, story, textes FR/EN) et README refait.

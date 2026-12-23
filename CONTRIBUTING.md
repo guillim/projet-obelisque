@@ -2,6 +2,14 @@
 
 Merci de lire `CLAUDE.md` (surtout §3, les règles strictes, et §7, les vérifications) avant toute modification, puis, en entier, le ou les fichiers de `docs/domaines/` que le tableau en tête de `CLAUDE.md` indique pour les chemins que tu touches : les règles propres à chaque partie du jeu ne sont que là. Une nouvelle décision, un nouveau fichier ou un nouveau test s'écrit dans le fichier de son domaine, dans le même commit que le code.
 
+## Ce dépôt est public
+
+Tout ce qui est poussé (fichiers, commits de toutes les branches, texte des PR, journaux de CI) est lisible par tous et reste dans l'historique, même supprimé ensuite. N'y mets jamais de clé, jeton, mot de passe, fichier `.env`, adresse e-mail, numéro, adresse privée ou identifiant de compte (règle complète : `CLAUDE.md` §3). Avant ton premier commit, prends l'adresse `noreply` que GitHub te donne (Settings, Emails, « Keep my email addresses private »), sinon ton adresse personnelle devient publique :
+
+```
+git config user.email "<identifiant>+<pseudo>@users.noreply.github.com"
+```
+
 ## Récupérer le dépôt
 
 ```
@@ -32,7 +40,7 @@ Tu travailles sur le dépôt guillim/projet-obelisque. Avant d'ouvrir (ou de met
    Ne lance aucun test de rendu (npm run check seul, --impact, --profond, regression, multi) sans mon accord : si tu en juges un indispensable, dis-moi lequel, pourquoi et combien de temps il prend, puis attends ma réponse.
 5. Si une étape échoue, lis son journal et corrige la cause dans le code. Ne modifie jamais un test, un seuil ou un temps limite pour le faire passer, sauf si c'est le test qui est faux, et dis alors pourquoi. Puis relance seulement ce qui a échoué : npm run check -- --resume. Si une étape échoue puis passe sans aucun changement, signale-la comme instable.
 6. Si ma PR change ce qu'on voit, ouvre le jeu et regarde ton changement une fois (une capture suffit). Les images vont dans qa/, hors de Git : n'en ajoute aucune au commit, même avec git add -f.
-7. Respecte les règles des fichiers de domaine et celles de CLAUDE.md §3 (aucune marque, aucun nom de jeu existant dans le code, les commits ou la PR).
+7. Respecte les règles des fichiers de domaine et celles de CLAUDE.md §3 (le dépôt est public : aucune clé, aucun jeton, aucune adresse e-mail ni donnée personnelle, nulle part ; aucune marque, aucun nom de jeu existant dans le code, les commits ou la PR).
 8. Ajoute à la description de la PR :
    - la dernière ligne du résumé (elle doit commencer par « OK : … étape(s) ») ;
    - le commit testé (git rev-parse --short HEAD) ;
