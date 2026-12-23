@@ -27,7 +27,7 @@ export const TOILE = { l: PORTIQUE.toile[0], h: PORTIQUE.toile[1], pas: 0.014 };
  * `rafale` : cadence et pente des rafales, les mêmes que celles de `ventBloc` (saison.ts), pour que la toile se gonfle quand
  * la rafale fait pencher les arbres voisins (un test compare les deux).
  */
-export const ONDE = { nx: 8, ny: 5, ampl: 0.06, calme: 0.35, teinte: 0.1, dos: 0.07,
+export const ONDE = { nx: 8, ny: 5, ampl: 0.08, calme: 0.35, teinte: 0.16, dos: 0.07,
   k1: 0.52, w1: 1.4, p1: 0.6, k2: 0.97, k3: 0.6, w2: 2.15, p2: 0.4, rafale: [0.57, 0.05, 0.021] as const };
 /** Repère de la toile pour le shader : x et hauteur de son coin bas gauche (repère du rendu), phase de la rafale à cet endroit. Posé par `toileDeFond`. */
 export const TOILE_REPERE = { value: new THREE.Vector3() };

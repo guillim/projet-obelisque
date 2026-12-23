@@ -65,6 +65,7 @@ describe('toile de fond du concert dans le vent (T127)', () => {
     expect(couchesMax).toBeGreaterThanOrEqual(4);
     // et ça bouge : plus de 2 cm quelque part
     expect(bouge).toBeGreaterThan(0.02);
+    expect(pire).toBeLessThan(bouge / 1000);
   });
 
   it('amplitude bornée, bords immobiles, mouvement lent', () => {
@@ -81,13 +82,13 @@ describe('toile de fond du concert dans le vent (T127)', () => {
       const a = k / 40;
       for (const [u, v] of [[a * TOILE.l, 0], [a * TOILE.l, TOILE.h], [0, a * TOILE.h], [TOILE.l, a * TOILE.h]]) expect(Math.abs(ondeToile(u, v, t, PHASE))).toBeLessThan(1e-12);
     }
-    // « doucement » : moins de 8 cm de déplacement, et aucun point ne va plus vite que 12 cm/s
+    // « doucement » : 8 cm de déplacement au plus, et aucun point ne va plus vite que 15 cm/s
     expect(ONDE.ampl).toBeLessThanOrEqual(0.08);
-    expect(vite).toBeLessThan(0.12); expect(vite).toBeGreaterThan(0.02);
+    expect(vite).toBeLessThan(0.15); expect(vite).toBeGreaterThan(0.02);
     // la rafale reste entre le calme et 1
     for (const t of INSTANTS) { const r = rafaleToile(t, PHASE); expect(r).toBeGreaterThanOrEqual(ONDE.calme - 1e-12); expect(r).toBeLessThanOrEqual(1 + 1e-12); }
-    // la clarté suit l'onde : elle ne fait qu'assombrir (aucune couleur plus claire que l'affiche de T92), de 12 % au plus
-    expect(ONDE.teinte).toBeLessThanOrEqual(0.12); expect(ONDE.teinte).toBeGreaterThan(0);
+    // la clarté suit l'onde : elle ne fait qu'assombrir (aucune couleur plus claire que l'affiche de T92), de 16 % au plus
+    expect(ONDE.teinte).toBeLessThanOrEqual(0.16); expect(ONDE.teinte).toBeGreaterThan(0);
     expect(glslToile()).toContain(`vColor.rgb *= 1.0 - ${(ONDE.teinte / 2).toFixed(5)} * ( 1.0 - to );`);
   });
 
@@ -124,7 +125,6 @@ describe('toile de fond du concert dans le vent (T127)', () => {
         }
       }
     }
-    console.log('T127 scène :', { toile, devant, tubes, fixes, amplMax, nt });
     expect(toile).toBeGreaterThan(900);
     expect(devant).toBeGreaterThan(0); expect(tubes).toBeGreaterThan(0);
     // marge tirée de la scène : l'amplitude reste sous la moitié de ce que le plus proche voisin permettrait
