@@ -162,7 +162,7 @@ void main() {
 	vec3 alb = aCouleur * aCouleur * ( aCouleur * 0.305306011 + 0.682171111 ) + aCouleur * 0.012522878;
 	float lumT = dot( alb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4;
 	if ( aClasse > 3.5 ) { alb = mix( alb, vec3( dot( alb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 ); alb.r *= 0.95; alb *= aChev.a; }
-	else if ( aClasse > 2.5 ) { if ( aChev.r >= 0.0 ) alb = min( pow( lumT * uChev.x, uChev.y ) * aChev.rgb, vec3( 0.94 ) ); }
+	else if ( aClasse > 2.5 ) { if ( aChev.r >= 0.0 ) alb = aChev.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( aChev.r, aChev.g ), max( aChev.b, 0.05 ) ) ); }
 	else if ( aClasse > 1.5 ) { if ( aBas.r >= 0.0 ) alb = min( pow( lumT * uTissu.z, uTissu.w ) * aBas, vec3( 0.94 ) ); }
 	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * aShirt, vec3( 0.94 ) ); }
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse > 0.5 && aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
@@ -179,7 +179,7 @@ varying vec3 vLit; varying vec3 vAlb; flat varying vec3 vAlbF; varying float vK;
 		vec3 tx = texture2D( uCarte, vUvF ).rgb; vec4 mq = texture2D( uMasque, vUvF );
 		float lumT = dot( tx, vec3( 0.2126, 0.7152, 0.0722 ) ) + 1e-4, tete = step( 0.66668, vUvF.y ), mh = mq.r * ( 1.0 - tete ), mc = mq.r * tete;
 		tx = mix( tx, min( pow( lumT * uTissu.x, uTissu.y ) * vShirtF, vec3( 0.94 ) ), mh * step( 0.0, vShirtF.r ) );
-		tx = mix( tx, min( pow( lumT * uChev.x, uChev.y ) * vChevF.rgb, vec3( 0.94 ) ), mc * step( 0.0, vChevF.r ) );
+		tx = mix( tx, vChevF.rgb * min( pow( lumT * uChev.x, uChev.y ), 0.94 / max( max( vChevF.r, vChevF.g ), max( vChevF.b, 0.05 ) ) ), mc * step( 0.0, vChevF.r ) );
 		tx = mix( tx, min( pow( lumT * uTissu.z, uTissu.w ) * vBasF, vec3( 0.94 ) ), mq.a * step( 0.0, vBasF.r ) );
 		tx = mix( tx, vec3( dot( tx, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * mq.b ); tx.r *= 1.0 - 0.05 * mq.b; tx *= mix( 1.0, vChevF.a, mq.b );
 		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * mc + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
