@@ -150,6 +150,8 @@ export function peindreSolVie(T: Toile): void {
 // vient de la texture de détail du sol déjà en mémoire (canal du gravier), lue en coordonnées du monde : les fleurs sont les grains
 // clairs de ce bruit sur un fond de feuillage (alpha du sommet à 0), l'herbe et le gravier y prennent leur rugosité.
 export type Arbre = { x: number; y: number; sc: number };
+/** (T254) Jardins ouest sous la neige, monde de Noël : albédo de la neige et des allées foulées, avant la lumière cuite du jour. */
+export const JARDIN_NEIGE = { neige: ['1.6', '2.6', '5.6'], allee: ['1.15', '1.75', '3.7'] };
 /** Ombre des arbres sur les jardins : x de −200 à −107 m, y de −168 à 168 m (R : 255 au soleil, 0 à l'ombre). */
 const JX0 = -200, JX1 = -107, JY = 168;
 export function buildJardins(detail: THREE.Texture, arbres: readonly Arbre[], scene: THREE.Scene): THREE.Mesh[] {
@@ -216,9 +218,17 @@ export function buildJardins(detail: THREE.Texture, arbres: readonly Arbre[], sc
 	vec3 jc = mix( vColor.rgb * ( 0.35 + 1.3 * jg ), mix( vec3( 0.035, 0.09, 0.025 ), vColor.rgb, smoothstep( 0.5, 0.56, jg ) ), jf );
 	// ombre des arbres peinte à 35 cm par texel (ombreJardins) : à l'ombre, la couleur tombe à 45 %
 	float jo = texture2D( jOmbre, vec2( ( vJw.x * 2.4 - ${JX0.toFixed(1)} ) / ${(JX1 - JX0).toFixed(1)}, ( ${JY.toFixed(1)} - vJw.y * 2.4 ) / ${(2 * JY).toFixed(1)} ) ).r;
+#ifdef NEIGE
+	// T254, monde de Noël : pelouses, massifs et bordures sous la neige (la teinte rejoint celle de la neige éclairée de la place,
+	// une fois multipliée par la lumière du jour cuite ici et par la part des matières sans éclairage) ; les allées de gravier
+	// (plus rouges que vertes) restent foulées : plus sombres, le grain du gravier y perce ; sous cette lumière diffuse l'ombre des arbres ne retire plus que le quart (0,45 × 1,67)
+	{ float jA = smoothstep( 0.02, 0.10, vColor.r - vColor.g ) * ( 1.0 - jf );
+	jc = mix( vec3( ${JARDIN_NEIGE.neige.join(', ')} ) * ( 0.9 + 0.2 * jg ), vec3( ${JARDIN_NEIGE.allee.join(', ')} ) * ( 0.7 + 0.6 * jg ), jA ) * mix( 1.67, 1.0, jo ); }
+#endif
 	diffuseColor.rgb *= jc * mix( 0.45, 1.0, jo ) * jLum;`);
   };
   m.customProgramCacheKey = () => 't46-jardins';
+  m.userData.givre = true;   // T254 : variante `NEIGE` dans le monde de Noël seulement (`neige.ts`) ; le programme du jour n'en contient rien
   return geos.map((g, i) => { const mesh = new THREE.Mesh(g, m); mesh.name = i ? 't46-jardins-nord' : 't46-jardins-sud'; mesh.matrixAutoUpdate = false;
     mesh.renderOrder = -1;   // dessiné avant le sol lointain qu'il recouvre : celui-ci échoue alors au test de profondeur (pas de double remplissage)
     return mesh; });

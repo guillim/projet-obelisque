@@ -125,15 +125,64 @@ export const PIERRE_GAIN = 1.3, PIERRE_FROID = 0.11;
 export const PIERRE_SOLEIL_JOUR: [number, number, number] = [PIERRE_GAIN * (1 - PIERRE_FROID), PIERRE_GAIN * (1 - PIERRE_FROID / 4), PIERRE_GAIN * (1 + PIERRE_FROID)];
 export const PIERRE_SOLEIL = { value: [...PIERRE_SOLEIL_JOUR] };
 const PIERRE_NEUTRE = { value: [1, 1, 1] };
+/** Pierre de nuit (T254). La nuit du festival, la lumière chaude d'en bas (hémisphère) donnait à toute face verticale le même
+ *  saumon, quelles que soient sa hauteur et sa place. Les matériaux de pierre multiplient donc leur lumière d'ambiance par
+ *  `a + b.rgb × f²`, où f descend de 1 au sol à 0 à la hauteur 1 / b.a (hauteur du monde) : chaude et dorée au pied, là où
+ *  seraient les projecteurs et où portent les réverbères, bleu-violet sombre en haut, où il ne reste que le ciel. Le jour et à
+ *  Noël a = 1 et b.rgb = 0 : le facteur vaut exactement 1 et l'image ne bouge pas. Trois classes, chacune sa paire d'uniformes
+ *  partagés : `relief` (colonnes, entablements, piédestaux, balustrades, mur des Tuileries), `mur` (murs des palais, plus
+ *  sombres et plus froids pour que les colonnes s'en détachent), `aiguille` (l'obélisque, éclairé sur toute sa hauteur).
+ *  Coût par pixel de pierre : 13 opérations scalaires (un clamp, un carré, un produit-somme et une multiplication de vec3),
+ *  aucune lecture de texture ; un varying (la hauteur). */
+export const PIERRE_NUIT_REGLAGE = {
+  relief: { haut: [0.3, 0.4, 1.0], pied: [1.16, 1.5, 0.62], h: 9 },
+  mur: { haut: [0.16, 0.2, 0.6], pied: [1.0, 1.25, 0.5], h: 11 },
+  aiguille: { haut: [0.45, 0.6, 0.9], pied: [1.0, 1.7, 0.7], h: 34 },
+} as const;
+export type ClassePierre = keyof typeof PIERRE_NUIT_REGLAGE;
+const classeNuit = (h: number) => ({ a: { value: [1, 1, 1] }, b: { value: [0, 0, 0, 1 / h] } });
+export const PIERRE_NUIT: Record<ClassePierre, ReturnType<typeof classeNuit>> = {
+  relief: classeNuit(PIERRE_NUIT_REGLAGE.relief.h), mur: classeNuit(PIERRE_NUIT_REGLAGE.mur.h), aiguille: classeNuit(PIERRE_NUIT_REGLAGE.aiguille.h),
+};
+const NUIT_NEUTRE = classeNuit(1);
+/** Pose (vrai) ou retire (faux) la pierre de nuit : seules des valeurs d'uniformes changent. */
+export function pierreDeNuit(n: boolean): void {
+  for (const k of Object.keys(PIERRE_NUIT) as ClassePierre[]) {
+    const r = PIERRE_NUIT_REGLAGE[k], u = PIERRE_NUIT[k];
+    u.a.value = n ? [...r.haut] : [1, 1, 1];
+    u.b.value = n ? [r.pied[0] - r.haut[0], r.pied[1] - r.haut[1], r.pied[2] - r.haut[2], 1 / r.h] : [0, 0, 0, 1 / r.h];
+  }
+}
+/** Jumeau TypeScript de la ligne du shader : facteur de la lumière d'ambiance d'une pierre à la hauteur `y` (m). */
+export function facteurPierreNuit(k: ClassePierre, y: number): number[] {
+  const u = PIERRE_NUIT[k], f = Math.min(1, Math.max(0, 1 - y * u.b.value[3]));
+  return u.a.value.map((a, i) => a + u.b.value[i] * f * f);
+}
+/** Pour un matériau qui emprunte le programme d'une pierre sans en prendre le soleil (le fût de l'obélisque, sur le programme
+ *  des arcades) : teinte de soleil neutre, classe de nuit `nuit`. À appeler après le crochet de pierre. */
+export function pierreSansSoleil(sh: { uniforms: Record<string, unknown> }, nuit: ClassePierre): void {
+  sh.uniforms.pierreSoleil = PIERRE_NEUTRE; sh.uniforms.pierreNuitA = PIERRE_NUIT[nuit].a; sh.uniforms.pierreNuitB = PIERRE_NUIT[nuit].b;
+}
 /** Pose la teinte de la pierre au soleil dans un matériau Lambert ou standard (une seule fois, même si deux crochets l'appellent).
  *  `pierre` faux : la ligne est posée avec une teinte neutre, sauf si un autre crochet du matériau a déjà demandé la pierre.
  *  C'est le cas de `aoSol` : Three.js ne compte pas le crochet dans la clé d'un programme, donc `vcFlatP` (pierre) et `vcFlat`
- *  (mobilier) partagent le même ; il doit contenir la même ligne pour tous, et chaque matériau y apporte sa valeur. */
-export function pierreAuSoleil(sh: { uniforms: Record<string, unknown>; fragmentShader: string }, pierre = true): void {
+ *  (mobilier) partagent le même ; il doit contenir la même ligne pour tous, et chaque matériau y apporte sa valeur.
+ *  `nuit` : classe de pierre de nuit (T254), posée avec la même règle (neutre si personne ne l'a demandée). */
+export function pierreAuSoleil(sh: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, pierre = true, nuit: ClassePierre | null = pierre ? 'relief' : null): void {
   if (pierre || !sh.uniforms.pierreSoleil) sh.uniforms.pierreSoleil = pierre ? PIERRE_SOLEIL : PIERRE_NEUTRE;
+  if (nuit || !sh.uniforms.pierreNuitA) { const u = nuit ? PIERRE_NUIT[nuit] : NUIT_NEUTRE; sh.uniforms.pierreNuitA = u.a; sh.uniforms.pierreNuitB = u.b; }
   if (sh.fragmentShader.includes('pierreSoleil')) return;
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pierreSoleil;')
-    .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directDiffuse *= pierreSoleil;');
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPnY;')
+    .replace('#include <project_vertex>', `#include <project_vertex>
+	{ vec4 pnP = vec4( transformed, 1.0 );
+	#ifdef USE_INSTANCING
+	pnP = instanceMatrix * pnP;
+	#endif
+	vPnY = ( modelMatrix * pnP ).y; }`);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pierreSoleil;\nuniform vec3 pierreNuitA;\nuniform vec4 pierreNuitB;\nvarying float vPnY;')
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+	reflectedLight.directDiffuse *= pierreSoleil;
+	{ float pnF = clamp( 1.0 - vPnY * pierreNuitB.a, 0.0, 1.0 ); reflectedLight.indirectDiffuse *= pierreNuitA + pierreNuitB.rgb * ( pnF * pnF ); }`);
 }
 /** Cosinus entre le soleil et la normale d'un mur qui regarde le sud. */
 export const NL_SUD = Math.cos(Math.atan(1 / SH.k)) * SH.dy / Math.hypot(SH.dx, SH.dy);

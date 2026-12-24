@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { BALUSTRADES, groundAt, SLAB_H, STATICS } from '@shared/world';
 import { basinMat, box, canvasTex, colored, lam, T, vcStone } from './outils';
+import { pierreAuSoleil, pierreSansSoleil } from '../soleil';
+import { CLE_ARCADES, hdMurShader } from '../hd';
 import { aoSol } from '../contact';
 import { balusterPanels, balusterTexture, grimeMaterial, setSoot } from '../saison';
 import { basinGeo, curtainGeo, curtainTexture, fountainMetal, obeliskMetal, pavilionStatue, pedestalBox, pedestalTextures, vcMetal, waterGeo } from '../ornements';
@@ -29,13 +31,19 @@ export function obelisque(d: Decor): void {
   // --- Obélisque ---
   // Marches et plateforme de granit pâle, corniche grise, bande claire des appareils d'éclairage au pied du fût (T16 D-4)
   // (revue T7 : pierre de taille, appareil et teinte par bloc, dans le même draw call)
-  vcStone.onBeforeCompile = sh => stoneShader(sh, '1.0'); vcStone.customProgramCacheKey = () => 'vcStone'; aoSol(vcStone);
+  vcStone.onBeforeCompile = sh => { stoneShader(sh, '1.0'); pierreAuSoleil(sh, false, 'relief'); }; vcStone.customProgramCacheKey = () => 'vcStone'; aoSol(vcStone);
   add(colored([[box(9.2, 0.5, 9.2, 0, 0.25, 0), 0xb4b0a6], [box(8, 0.5, 8, 0, 0.75, 0), 0xc2beb3], [box(4.6, 0.5, 4.6, 0, 5.45, 0), 0x9d9a94], [box(4.3, 0.12, 4.3, 0, 5.14, 0), 0x8a8782], [box(2.62, 0.2, 2.62, 0, 5.8, 0), 0xd8d6cf]]), vcStone);
   // Piédestal de granit gris : schémas de l'érection et inscriptions dorés (or métallique via le masque rugosité/métal)
   const ped = pedestalTextures();
-  add(pedestalBox(4.1, 4.2), new THREE.MeshStandardMaterial({ map: ped.map, roughnessMap: ped.orm, metalnessMap: ped.orm, roughness: 1, metalness: 1, envMapIntensity: 1.4 }), 0, 3.1, 0);
+  // T254 : pierre de nuit sur le piédestal (le seul programme de plus de la tâche)
+  const pedM = new THREE.MeshStandardMaterial({ map: ped.map, roughnessMap: ped.orm, metalnessMap: ped.orm, roughness: 1, metalness: 1, envMapIntensity: 1.4 });
+  pedM.onBeforeCompile = sh => pierreAuSoleil(sh, false, 'relief'); pedM.customProgramCacheKey = () => 't254-piedestal';
+  add(pedestalBox(4.1, 4.2), pedM, 0, 3.1, 0);
   // fût de granit rose : signes abstraits en creux (ombre et arête claire peintes), cartouches, épaufrures et coulures (T7)
-  add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), lam(0xffffff, { map: obeliskTexture() }), 0, 16.7, 0, Math.PI / 4);
+  // T254 : le fût prend la pierre de nuit (classe `aiguille`) sans programme de plus : même matériau Lambert à texture que
+  // les arcades des palais, il en emprunte le crochet et la clé, avec une teinte de soleil neutre (le jour ne bouge pas)
+  const futM = lam(0xffffff, { map: obeliskTexture() }); futM.onBeforeCompile = sh => { hdMurShader(sh, false); pierreSansSoleil(sh, 'aiguille'); }; futM.customProgramCacheKey = () => CLE_ARCADES;
+  add(new THREE.CylinderGeometry(1.08, 1.78, 22, 4, 1, true), futM, 0, 16.7, 0, Math.PI / 4);
   // Pyramidion et pointe dorés, grille basse noire à pointes et palmettes dorées : un seul maillage
   add(obeliskMetal(), vcMetal);
 }
