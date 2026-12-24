@@ -29,8 +29,9 @@ export interface Effects {
 }
 
 interface Suivi { x: number; y: number; evx: number; evy: number; av: number; acc: number; solT: number; terre: boolean; reste: number;
-  /** Trace en cours, par roue arrière : dernier point (x, y), normale de son dernier segment, hauteur du sol ; opacité au dernier point, 0 : aucune. */
-  roues: { x: number; y: number; nx: number; ny: number; h: number }[]; gomme: number }
+  /** Trace en cours, par roue arrière : dernier point (x, y), normale de son dernier segment, hauteur du sol, numéro de ce segment ;
+   *  opacité au dernier point, 0 : aucune ; place de la roue qui marque, choisie au départ du ruban (moto). */
+  roues: { x: number; y: number; nx: number; ny: number; h: number; n: number }[]; gomme: number; avant: number }
 
 export function buildEffects(scene: THREE.Scene): Effects {
   // Bouffée (64 px, densité dans l'alpha) : amas de lobes flous plutôt qu'un disque, pour un bord irrégulier
@@ -111,6 +112,8 @@ void main() {
     data[o + 10] = c[0]; data[o + 11] = c[1]; data[o + 12] = c[2]; data[o + 13] = a;
     if (t + vie > fin) fin = t + vie; sale = true;
   };
+  /** Une trace qui s'interrompt (choc, bordure, roue qui pivote) : le bout de son dernier segment passe à zéro, elle ne finit pas d'un trait. */
+  const coupeRoue = (r: Suivi['roues'][0]) => { const o = (r.n % TRACE.n) * 14; if (r.n >= 0 && tr[o + 13] === r.n) { tr[o + 11] = 0; tb.needsUpdate = true; } r.n = -1; r.nx = r.ny = 0; };
   /** La gomme suit les roues arrière (`avant` : place de la seule roue qui marque, pour une moto) ; `a` : son opacité ici, 0 pour finir. */
   const trace = (k: Suivi, x: number, y: number, ch: number, sh: number, avant: number, a: number, now: number) => {
     const t = sec(now), n = avant ? 1 : 2, l = avant || -1.3;
@@ -120,27 +123,29 @@ void main() {
     const neuf = k.gomme <= 0; if (!neuf && !loin) return;
     for (let i = 0; i < n; i++) {
       const c = avant ? 0 : i ? -0.8 : 0.8, r = k.roues[i], px = x + ch * l - sh * c, py = y + sh * l + ch * c, h = groundAt(px, py), dx = px - r.x, dy = py - r.y, d = hypot(dx, dy);
-      if (neuf || d < 0.05) { r.x = px; r.y = py; r.nx = r.ny = 0; r.h = h; continue; }
+      if (neuf || d < 0.05) { coupeRoue(r); r.x = px; r.y = py; r.h = h; continue; }
       const nx = -dy / d, ny = dx / d;
       // une marche du sol (bordure) coupe la trace
       if (Math.abs(h - r.h) < 0.02) {
         const o = (mn % TRACE.n) * 14, p = r.nx || r.ny ? r : null;
         tr[o] = r.x; tr[o + 1] = -r.y; tr[o + 2] = p ? p.nx : nx; tr[o + 3] = -(p ? p.ny : ny); tr[o + 4] = px; tr[o + 5] = -py; tr[o + 6] = nx; tr[o + 7] = -ny;
-        tr[o + 8] = r.h; tr[o + 9] = h; tr[o + 10] = p ? k.gomme : 0; tr[o + 11] = a; tr[o + 12] = t; tr[o + 13] = mn++;
+        tr[o + 8] = r.h; tr[o + 9] = h; tr[o + 10] = p ? k.gomme : 0; tr[o + 11] = a; tr[o + 12] = t; tr[o + 13] = r.n = mn++;
         tb.needsUpdate = true; finT = t + TRACE.vie; r.nx = nx; r.ny = ny;
-      } else r.nx = r.ny = 0;
+      } else coupeRoue(r);
       r.x = px; r.y = py; r.h = h;
     }
     k.gomme = a > 0 ? a : 0; if (neuf) k.gomme = a; uTete.value = mn;
   };
   const melange = (k: number) => [FUMEE[0] + (POUSSIERE[0] - FUMEE[0]) * k, FUMEE[1] + (POUSSIERE[1] - FUMEE[1]) * k, FUMEE[2] + (POUSSIERE[2] - FUMEE[2]) * k];
 
-  const oublie = (k: Suivi) => { k.gomme = 0; };
+  /** Arrêt net, choc ou voiture replacée : les deux traces finissent là, en fondu. */
+  const coupe = (k: Suivi) => { if (k.gomme > 0) for (let i = 0; i < 2; i++) coupeRoue(k.roues[i]); k.gomme = 0; };
+  const oublie = (k: Suivi) => { k.gomme = 0; k.roues[0].n = k.roues[1].n = -1; };
 
   return {
     car(key, s, dt, now, pat = 0) {   // pat : roues arrière qui patinent sur place (0 à 1, shared/drift.ts)
       let k = suivis.get(key);
-      if (!k) { k = { x: s.x, y: s.y, evx: 0, evy: 0, av: 0, acc: 0, solT: -1e9, terre: false, reste: 0, roues: [{ x: 0, y: 0, nx: 0, ny: 0, h: 0 }, { x: 0, y: 0, nx: 0, ny: 0, h: 0 }], gomme: 0 }; suivis.set(key, k); return; }
+      if (!k) { k = { x: s.x, y: s.y, evx: 0, evy: 0, av: 0, acc: 0, solT: -1e9, terre: false, reste: 0, roues: [{ x: 0, y: 0, nx: 0, ny: 0, h: 0, n: -1 }, { x: 0, y: 0, nx: 0, ny: 0, h: 0, n: -1 }], gomme: 0, avant: 0 }; suivis.set(key, k); return; }
       const saut = hypot(s.x - k.x, s.y - k.y) > 3;
       // La voiture conduite par un autre joueur arrive sans vitesse dans son état (main.ts la suit par sa position) : on la lit
       // alors sur son déplacement, lissé sur 0,1 s.
@@ -151,9 +156,9 @@ void main() {
       const a = dt > 0 ? (av - k.av) / dt : 0;
       k.x = s.x; k.y = s.y; k.av = av;
       // voiture replacée (remplaçante, reprise, correction du réseau) ou vitesse imposée d'un coup : pas une accélération
-      if (saut || dt <= 0 || Math.abs(a) > 70) { k.acc = 0; k.reste = 0; k.gomme = 0; if (saut) k.solT = -1e9; return; }
+      if (saut || dt <= 0 || Math.abs(a) > 70) { k.acc = 0; k.reste = 0; coupe(k); if (saut) k.solT = -1e9; return; }
       k.acc += (a - k.acc) * Math.min(1, dt * 12);
-      if (av < 0.4 && lat < 1 && pat < 0.1) { k.reste = 0; k.gomme = 0; return; }
+      if (av < 0.4 && lat < 1 && pat < 0.1) { k.reste = 0; coupe(k); return; }
       if (now - k.solT > 200 || now < k.solT) { k.solT = now; k.terre = surfaceAt(s.x, s.y) !== 'road'; }
       const derape = lat > 3.2 ? Math.min(1, lat / 9 + 0.3) : 0;                                           // glissement latéral (frein à main compris)
       const freine = k.acc < -13 && av > 4 ? Math.min(1, (-k.acc - 13) / 12 + 0.4) * Math.min(1, av / 12) : 0;   // roues bloquées
@@ -162,7 +167,10 @@ void main() {
       const force = Math.max(pat, derape, freine * 0.75, demarre * 0.6, roule * 0.6);
       // la gomme : naît, suit et finit en fondu avec la glissade ou le freinage appuyé
       const marque = derape > 0 || freine > 0.5 ? Math.max(derape, freine) * (k.terre ? TRACE.dalles : TRACE.route) : 0;
-      if (marque > 0 || k.gomme > 0) trace(k, s.x, s.y, ch, sh, s.fin ? (derape > 0 ? -0.73 : 0.72) : 0, marque, now);
+      // moto : la roue avant marque au freinage, la roue arrière en glissade. Un ruban garde sa roue jusqu'au bout (sinon il ferait un
+      // crochet d'un essieu à l'autre) ; un freinage qui part en glissade finit le sien, puis la roue arrière commence un ruban neuf.
+      if (k.gomme <= 0) k.avant = s.fin ? (derape > 0 ? -0.73 : 0.72) : 0;
+      if (marque > 0 || k.gomme > 0) trace(k, s.x, s.y, ch, sh, k.avant, k.avant > 0 && derape > 0 ? 0 : marque, now);
       if (force <= 0) { k.reste = 0; return; }
       k.reste += dt * (9 + 24 * force + 22 * pat);
       for (let n = 0; k.reste >= 1 && n < 2; n++) {

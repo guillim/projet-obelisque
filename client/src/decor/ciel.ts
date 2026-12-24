@@ -100,7 +100,7 @@ export function* toileEnv(ciel: CanvasImageSource, photo: boolean): Generator<vo
   // canal par canal, à la moyenne du ciel de T36 (linéaire, pondérée pour une surface horizontale, mesurée sur origin/main
   // à cette résolution). Les reflets gardent les formes du nouveau ciel, un peu plus bleues que lui.
   // une seule bande au chargement : la carte y reste celle d'avant, au bit près
-  const B = photo ? 16 : h / 2, bandes: ImageData[] = [], moy = [0, 0, 0], lin = Float64Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2)); let poids = 0;
+  const B = photo ? 8 : h / 2, bandes: ImageData[] = [], moy = [0, 0, 0], lin = Float64Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2)); let poids = 0;
   for (let y0 = 0; y0 < h / 2; y0 += B) { const im = g.getImageData(0, y0, w, B), q = im.data; bandes.push(im);
     for (let y = 0; y < B; y++) { const e = (1 - (y0 + y + 0.5) / (h / 2)) * Math.PI / 2, pe = Math.sin(e) * Math.cos(e); poids += pe * w;
       for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) moy[c] += pe * lin[q[(y * w + x) * 4 + c]]; }
@@ -138,7 +138,7 @@ export function ciel(d: Decor): void {
   const voute = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
   voute.name = 'ciel'; scene.add(voute);   // nommé pour la nuit du passage secret (T64a, decor/nuit.ts)
   // Reflets : le ciel sert de carte d'environnement aux carrosseries, aux vitres et à l'eau
-  const envSrc = new THREE.CanvasTexture(fini(toileEnv(skyTex.image as HTMLCanvasElement, false))); envSrc.colorSpace = THREE.SRGBColorSpace; envSrc.mapping = THREE.EquirectangularReflectionMapping;
+  const toile = fini(toileEnv(skyTex.image as HTMLCanvasElement, false)), envSrc = new THREE.CanvasTexture(toile); envSrc.colorSpace = THREE.SRGBColorSpace; envSrc.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envSrc).texture; scene.environment = env; pm.dispose(); envSrc.dispose();
   scene.environmentIntensity = JOUR.env;
   // T38 : `envMapIntensity` d'un matériau n'agit que si la carte lui est donnée en propre (sinon Three.js applique l'intensité de
@@ -155,7 +155,8 @@ export function ciel(d: Decor): void {
   sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   d.skyTex = skyTex; d.env = env; d.sun = sun; d.sunDir = sunDir;
-  cielPhotoInit(scene, renderer, voute, creerReflets(renderer, env, envSrc.image as HTMLCanvasElement));
+  // la carte est tirée : la toile est relue maintenant, avant le jeu, puis rendue
+  cielPhotoInit(scene, renderer, voute, creerReflets(renderer, env, toile.getContext('2d')!.getImageData(0, 0, toile.width, toile.height))); toile.width = toile.height = 0;
   const off = new THREE.Vector3();
   d.maj.push((_t, px, py) => {
     // L'ombre dynamique ne couvre que les environs du joueur ; elle est recalée sur la grille de texels pour ne pas scintiller

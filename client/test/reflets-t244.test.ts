@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const W = 512, H = 256;
 /** Toile factice : une image unie (r, v, b) dont la moitié basse est la même pour toutes. */
 const toile = (c: number[]) => { const data = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { const q = i < W * H / 2 ? c : [90, 80, 70]; data.set([q[0], q[1], q[2], 255], i * 4); }
-  return { width: W, height: H, getContext: () => ({ getImageData: () => ({ data }) }) } as unknown as HTMLCanvasElement; };
+  return { width: W, height: H, data, getContext: () => ({ getImageData: () => ({ data }) }) } as unknown as HTMLCanvasElement & ImageData; };
 const PEINT = [120, 160, 220], PHOTO = [230, 232, 236];
 
 vi.mock('../src/decor/ciel', () => ({ HAZE: 0xd6dbdc, soleilSurToile() {}, toileEnv: function* () { yield; return toile(PHOTO); } }));
@@ -49,7 +49,10 @@ describe('T244, B186 : reflets nets du ciel photo', () => {
     // disque clair au tiers du tour et à 40° de hauteur
     const px = new Uint8ClampedArray(W * H * 4), az = 2 * Math.PI / 3, el = 40 * Math.PI / 180;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(((x + 0.5) / W - 0.5) * 2 * Math.PI - az, (0.5 - (y + 0.5) / H) * Math.PI - el) < 0.12) px[(y * W + x) * 4] = 255;
-    const g = lireCiel(px, W, H); let r = g.next(), n = 0; while (!r.done) { n++; r = g.next(); } const o = r.value as Uint16Array;
+    // lu avec un autre ciel, tout noir : chacun le sien ; aucun morceau de plus de deux lignes au-delà de 2 000 directions (deux ciels, trois canaux)
+    const demis = vi.spyOn(THREE.DataUtils, 'toHalfFloat'), g = lireCiel([px, new Uint8ClampedArray(W * H * 4)], W, H); let r = g.next(), n = 0, pire = 0;
+    while (!r.done) { n++; pire = Math.max(pire, demis.mock.calls.length); demis.mockClear(); r = g.next(); } demis.mockRestore(); expect(pire).toBeLessThanOrEqual(6 * 2048);
+    const [o, noir] = r.value as Uint16Array[]; expect(noir.every(v => v === 0)).toBe(true);
     const vers = [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)], d = [0, 0, 0]; let vus = 0;
     for (const m of MORCEAUX) { const c = FACE >> m.n; for (let i = 0; i < m.h * c; i++) if (o[(m.o + i) * 3] > demi(200)) { vus++; direction(m.f, ((i % c) + 0.5) / c * 2 - 1, (m.y + Math.floor(i / c) + 0.5) / c * 2 - 1, d);
       const l = Math.hypot(d[0], d[1], d[2]); expect((d[0] * vers[0] + d[1] * vers[1] + d[2] * vers[2]) / l).toBeGreaterThan(Math.cos(0.17)); } }
@@ -60,13 +63,15 @@ describe('T244, B186 : reflets nets du ciel photo', () => {
     const { rendu, env, envois } = banc(), r = creerReflets(rendu, env, toile(PEINT));
     r.tick(0.5, true); expect(envois.length).toBe(0);
     derouler(r.preparer((function* () { return toile(PHOTO); })())); expect(envois.length).toBe(0);
+    // `tout` : la carte entière dans la même image (changement de monde, écran noir)
+    r.tick(0.1, true); expect(envois.length).toBe(MORCEAUX.length);
     const bleu = () => envois[envois.length - 1].px; let avant = demi(PEINT[0]);
     for (const k of [0.25, 0.5, 0.75]) { r.tick(k, true); const v = bleu()[0]; expect(v).toBeGreaterThan(avant); expect(v).toBeLessThan(demi(PHOTO[0])); expect(bleu()[3]).toBe(0x3c00); avant = v; }
     envois.length = 0; let n = 0; for (; n < 100; n++) { const a = envois.length; r.tick(1); if (envois.length === a) break; expect(envois.length - a).toBeLessThanOrEqual(2); }
     // chaque morceau une fois, dans l'état final exact
     expect(n).toBe(MORCEAUX.length / 2); expect(new Set(envois.map(e => `${e.f} ${e.n} ${e.y}`)).size).toBe(MORCEAUX.length);
     for (const e of envois) expect(Math.abs(e.px[0] - demi(PHOTO[0]))).toBeLessThanOrEqual(1);
-    r.tick(0, true); expect(Math.abs(bleu()[0] - demi(PEINT[0]))).toBeLessThanOrEqual(1);
+    envois.length = 0; r.tick(0, true); expect(envois.length).toBe(MORCEAUX.length); expect(Math.abs(bleu()[0] - demi(PEINT[0]))).toBeLessThanOrEqual(1);
     const m = MORCEAUX[0], x = new Uint16Array(TEXELS * 3).fill(100), y = new Uint16Array(TEXELS * 3).fill(300), out = new Uint16Array(4096 * 4); melange(x, y, 0.5, m, out); expect([...out.slice(0, 4)]).toEqual([200, 200, 200, 0x3c00]);
   });
 });
