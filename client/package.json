@@ -1,3 +1,3 @@
 {"name":"obelisque-client","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build","test":"vitest run","check":"node test/check.mjs"},
 "dependencies":{"three":"0.187.0"},
-"devDependencies":{"@types/three":"0.187.0","typescript":"^5.6.0","vite":"^6.0.0","vite-plugin-singlefile":"^2.0.0","vitest":"^5.1.2","playwright":"^1.49.0"}}
+"devDependencies":{"@types/three":"0.187.0","typescript":"^5.6.0","vite":"^8.4.6","vite-plugin-singlefile":"^2.0.0","vitest":"^5.1.2","playwright":"^1.49.0"}}
