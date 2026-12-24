@@ -7,11 +7,6 @@ import { WORLD } from '@shared/world';
 import { buildLointain, CARTES_MASSIFS, MASSIF } from '../src/lointain';
 import { arbresLoin, BRUME_LOIN, CADRES_MASSIF, CARTE_N, cartesMassifs, MASSIF_DRAPEAU, matriceMassif } from '../src/decor/arbres-loin';
 import { CADRE, ENVELOPPES } from '../src/decor/arbres-loin-data';
-<<<<<<< HEAD
-import { aile, ECHELLE, groupe, marly, SOCLE } from '../src/decor/chevaux';
-=======
-import { CARTE_LOIN } from '../src/decor/feuillage';
->>>>>>> origin/main
 import { SH } from '../src/soleil';
 
 /** Distance (m) au bord de la place en deçà de laquelle T210 ne veut aucune image de massif. */
