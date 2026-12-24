@@ -4302,6 +4302,41 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - **Mesure des corps au chargement** (`Couche.preparer`), sommets rangés par os en une passe : 0,49 à 0,59 ms par corps du paquet (node, Mac) ; la revue avait mesuré 6,5 à 9,4 ms en plein jeu.
 - **Planches** : `planches/T171/fin/homme.jpg`, `femme.jpg` (comptoir et file au départ, paquet chargé). Aucun test de rendu, temps d'image non mesuré, pas vu sur un iPhone.
 
+## T190 — zones chargeables au-delà de la place (pilote : rue Royale)
+
+**Phase A (24 déc.) : conception seule, aucun code de jeu, rien de mesuré.** Document : `docs/domaines/zones.md`. Relevé sur `origin/main` b5737758, lu dans le code :
+
+- Bornes : `WORLD.halfW` / `halfH` sur 113 lignes de 36 fichiers ; `STATICS` dans 25 fichiers ; `surfaceAt` 12, `groundAt` / `groundSmooth` 28, `LANES` 8.
+- Bornes de mouvement à rendre sensibles aux zones : `walker.ts` (l. 51), `car.ts` (l. 163 et 235), `contacts.ts` (l. 71), `escalade.ts` (l. 250 et 585) ; `peds.ts` (l. 73) à trier (corps du joueur ou promeneur seul). Le reste dimensionne les grilles propres à la place (`ambiance.ts`, `chemin.ts`, `pigeons.ts`, `balloon.ts`, `duo.ts`) et ne bouge pas.
+- Grille des objets fixes des marcheurs (`walker.ts`) : cases de 4 m sur la place + 40 m, reconstruite quand `STATICS` change de longueur ; à étendre à l'aire de jeu.
+- Précédents repris : solides posés et retirés en jeu (`shared/cube.ts`, `decor/nuit.ts`), construction par tranches de 4 ms (`preparerNuit`), paquet récupéré après le début du jeu avec Cache API (`hd.ts`).
+- Ouverture rue Royale : boîtes de chantier (±8,95 ; 170,8), îlot, deux lisses de 0,3 à 6,5 m à y = 170,3, bord du monde à 172. Files automatiques jusqu'à y = 302 (`LANE_END` 130), saut latéral ensuite.
+- Lointain de la rue : deux boîtes texturées de 280 × 24 m et une chaussée jusqu'à y = 472 (`decor/palais.ts`), combles `lointain-royale`, temple en (0, 546) de 43 × 104 m (`lointain.ts`).
+- Serveur : dix bornages de position sur `WORLD` dans `server/index.ts` ; instantané compact en entiers à longueur variable (aucune borne de portée).
+- `tools/map/data/concorde.osm` (téléchargement brut, hors Git) absent de la machine : l'extraction de la rue demandera le réseau.
+- `CLAUDE.md` : 29 999 octets après la ligne du tableau et celle des non-buts (limite 30 000).
+
+### T190, phase B (24 déc.) : ce qui est construit et mesuré
+
+Construit : aire de jeu = place ∪ zones ouvertes (`shared/zones.ts`), bornage commun du marcheur, des voitures, des corps, de l'escalade, des duos, des selfies et des débris (sans zone ouverte : mêmes nombres qu'avant au bit près, 4 000 points tirés ; tous les condensés enregistrés de la suite inchangés) ; paquet `ZON1` de la rue Royale tiré d'OpenStreetMap par `tools/map/zones.py` (41 612 octets, 298 072 décodés, 1 maillage, 3 804 triangles, 8 solides, 6 trottoirs, listes de vie vides) ; lecteur, cycle de vie pur et moteur (`client/src/zones/`) ; côté jeu `client/src/jeu/zones.ts` ; serveur : positions admises dans les zones du catalogue, voiture libre rappelée 60 s après le départ du dernier joueur de la zone, `z` dans `welcome` (PROTO reste 1).
+
+Écart avec la phase A : le lointain de la rue (murs, combles, chaussée) a été réaligné sur le relevé (`ROYALE_MURS`) dans `decor/palais.ts` et `lointain.ts`. Le couloir droit à ±11,4 m ne correspondait pas à la rue réelle (13,9/14,4 m dès y = 199,5, carrefour 347,5–365,5, ±21,4 m ensuite) ; une zone au vrai tracé devant l'ancien couloir aurait sauté de 15 à 32 px à la porte (estimation, non mesurée). Coût A/B (SwiftShader, 16 paires, parent 96831e60 contre la branche, `test/ab.mjs`) : départ +1,1 %, nord +0,8 %, ouv-nord +2,1 % (bruit ±1 à 3 % à ce nombre de paires).
+
+Mesures (`client/test/zones.mjs`, rendu logiciel, sous le verrou, `?zones=1&proches=0&hd=0`) :
+- Démarrage, 4 chargements chacun, médianes : jeu monté 6 519 → 6 465 ms, prêt 27,8 → 26,6 s (étendue 26,0–31,6 s avant, 25,4–27,7 s après) ; page 3 279 027 → 3 291 680 octets (+12 653 ; les chargements ci-dessus ont été chronométrés sur la construction de 3 291 277 octets, avant le champ `z` du serveur). Aucun paquet demandé au départ ni en 5 s de jeu au point de départ.
+- De la règle d'approche à « ouverte » : 456 ms à froid et 427 ms du cache sans bridage ; 521 ms à froid (paquet 82 ms) et 399 ms du cache à 10 Mbit/s, 40 ms de latence. Décodage 1 à 2 ms, chantier 264 à 295 ms (4 à 5 images à 15 i/s), plus longue tranche 4 ms. À 62 m/s la moto parcourt 25 à 32 m ; la règle joue à 260 m : la porte est ouverte 3,7 s avant son arrivée dans le pire cas mesuré.
+- Pire image pendant le chargement : 83 ms pour une médiane de 67 (un pas d'écran). Textures 126 → 126, programmes 96 → 96, géométries +1.
+- Passage de témoin, zone fermée → ouverte : obélisque 112 → 111 appels, 213 212 → 218 307 triangles, 83 → 100 ms (un pas d'écran, non départagé) ; porte 70 → 62 appels, 67 → 67 ms ; seuil 60 → 67 appels, 67 → 50 ms (les appels bougent avec la circulation).
+- Dans la rue : 17 à 40 appels, 54 000 à 134 000 triangles, 33 à 50 ms. Regard vers la place : 124 à 140 appels, 309 000 à 338 000 triangles, 117 à 133 ms ; repère d'aujourd'hui (place vue de son bout nord, sans zone, un relevé) : 124 appels, 317 302 triangles, 117 ms.
+- Ligne de veille : aucun objet de la scène ne change de visibilité de part et d'autre (rien n'est caché en veille).
+- Traversée à 62 m/s par sauts de position : pire image 250 à 667 ms, pas plus que la même course arrêtée avant la porte (133 à 1 433 ms) : en rendu logiciel ce sont les sauts de caméra qui coûtent, la mesure ne dit rien de fin sur la zone.
+- Paquet absent : « echec (paquet absent (404)) », porte fermée, aucune erreur de page. Fermeture : libérée après 20 s loin de la porte, solides et géométries revenus au compte d'avant.
+
+Piège rencontré : en rendu logiciel, poser le joueur ailleurs (saut de caméra) ou laisser charger le paquet photo fait des images de 300 à 800 ms sans rapport avec les zones ; la sonde déclenche donc l'approche par une vitesse, sans déplacer le joueur, et coupe le paquet photo. Deux pages ouvertes à la fois ne démarrent pas en 2 min : une à la fois.
+
+Après la fusion de `origin/main` (41 commits, dont les corps au sol de `shared/gisant.ts`, bornés eux aussi par l'aire de jeu) : page de 3 302 084 octets ; `node test/zones.mjs --parts=fermeture,charge` relancé une fois, 22 ok, 0 échec, ouverture en 366 à 457 ms. Les vues, la porte et le démarrage n'ont pas été remesurés après cette fusion.
+
+Non fait : fin de file des voitures automatiques derrière le carrefour Saint-Honoré (B440) ; veille de la place par la distance (B441). Non vérifié : iPhone ; `regression`, `multi`, `--impact`, `--profond`, suite complète non lancés ; la nuit et le banc avec une zone ouverte ne sont couverts que par vitest (cycle), pas dans un navigateur ; ombres des personnes dans la rue non regardées de près.
 ## T178 — promeneurs et collisions, lot 1 du backlog (24 déc., branche `t178-collisions`)
 
 - B324 : compteur de flânerie par simulation (`WeakMap` sur le tableau des promeneurs). B330 : `grimpe.test.ts`, bornes fixes (12 graines mesurées : coincés 0, loin 0 à 2 ; borne 3).
