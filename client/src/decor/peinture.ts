@@ -2,7 +2,7 @@
 // tirets des voies, doubles lignes jaunes des couloirs de bus, hachures de carrefour. Jusque-là peinte dans la texture du sol
 // (11 cm par texel : bandes floues et crénelées aux pieds et au volant, B291). Un seul maillage de rubans posés 6 mm au-dessus
 // de la chaussée, fondu sur le sol : chaque bord est filtré à la taille du pixel (couverture exacte d'un filtre boîte, rayures
-// des passages comprises), donc net de près et sans crénelage au loin ; usure calculée (nappes et écailles), relief des pavés
+// des passages comprises), donc net de près et sans crénelage au loin ; usure qui suit les pavés (T183), relief des pavés
 // repris de la texture de détail du sol, ombre unique du sol (cuite et dynamique). Un draw call et un programme de plus.
 import * as THREE from 'three';
 import { OSM_ROADS } from '@shared/map-data';
