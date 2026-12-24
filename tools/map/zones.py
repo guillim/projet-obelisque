@@ -2,17 +2,18 @@
 """Zones au-delà de la place (T190) : extraction hors ligne depuis OpenStreetMap, une zone par commande.
 
   python3 zones.py royale --fetch      # télécharge tools/map/data/royale.osm (brut, jamais versionné)
-  python3 zones.py royale              # écrit client/public/zones/royale-v1.txt et affiche le relevé du catalogue
+  python3 zones.py royale              # écrit client/public/zones/royale-v2.txt et affiche le relevé du catalogue
+                                       # (numpy et pillow avec WebP : pip install numpy pillow)
 
 Repère : celui de la place (tools/map/concorde.json : origine = obélisque, y vers la rue Royale). Le paquet
-contient tout ce qu'une zone apporte hors de la page : aire de jeu, solides, trottoirs, emplacements de vie
-(vides pour le pilote) et maillages cuits ici (positions, normales, couleurs en linéaire, indices), que la
+contient tout ce qu'une zone apporte hors de la page : aire de jeu, solides, trottoirs, emplacements de vie,
+textures, matériaux dérivés de ceux de la place et maillages cuits (zones_outils.py, zones_royale.py), que la
 page ne fait que décoder (client/src/zones/). Format : docs/domaines/zones.md.
 
 Données : © les contributeurs d'OpenStreetMap, licence ODbL. Seuls des nombres et l'étiquette « building » sont lus.
 Les murs de la rue lus ici sont aussi ceux du lointain de la place (ROYALE_MURS, shared/zones.ts) : la commande
 les affiche, à recopier si le relevé change. La place de la Madeleine et l'église suivent les volumes que le
-lointain dessine déjà (client/src/lointain.ts), pas le relevé : T191 les refera.
+lointain dessine déjà (client/src/lointain.ts), pas le relevé.
 """
 import base64, json, math, os, struct, sys, urllib.request, zlib
 
@@ -22,7 +23,7 @@ import extract as E  # noqa: E402  (chargement de l'extrait, anneaux)
 
 SORTIE = os.path.join(HERE, '..', '..', 'client', 'public', 'zones')
 ZONES = {
-    'royale': {'version': 1, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
+    'royale': {'version': 2, 'bbox': '2.3195,48.8668,2.3275,48.8716'},
 }
 # --- constantes de la place, lues dans shared/world.ts et client/src/lointain.ts (ne pas les changer ici seulement) ---
 BORD_PLACE = 172.0          # WORLD.halfH
@@ -91,43 +92,9 @@ def murs_rue(bats, y0, y1):
     return res
 
 
-def lin(hexa):
-    f = lambda c: (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-    return [round(f((hexa >> 16 & 255) / 255), 4), round(f((hexa >> 8 & 255) / 255), 4), round(f((hexa & 255) / 255), 4)]
-
-
-class Maille:
-    """Maillage cuit : repère du rendu (x, hauteur, -y), couleurs en linéaire, une normale par sommet (toujours : sans
-    elle, ou avec des couleurs à quatre composantes, le matériau commun lierait un programme de plus)."""
-    def __init__(self): self.pos, self.nor, self.col, self.idx = [], [], [], []
-    def quad(self, a, b, c, d, n, hexa):
-        k = len(self.pos) // 3; rgb = lin(hexa)
-        for p in (a, b, c, d): self.pos += [p[0], p[2], -p[1]]; self.nor += [n[0], n[2], -n[1]]; self.col += rgb
-        self.idx += [k, k + 1, k + 2, k, k + 2, k + 3]
-    def dalle(self, x0, y0, x1, y1, z, hexa):
-        self.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), (0, 0, 1), hexa)
-    def boite(self, x0, y0, x1, y1, z0, z1, hexa):
-        self.dalle(x0, y0, x1, y1, z1, hexa)
-        self.quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (0, -1, 0), hexa)
-        self.quad((x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1), (0, 1, 0), hexa)
-        self.quad((x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (-1, 0, 0), hexa)
-        self.quad((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1), (1, 0, 0), hexa)
-
-
-ASPHALTE, TROTTOIR, BORDURE, ROUGE, BLANC = 0x8d8882, 0xc9c8ba, 0xb9b7b0, 0xc23a2e, 0xe8e6de
-
-
-def separateurs(m, solides, x0, y0, x1, y1):
-    """Fermeture visible et solide d'une rue : file de séparateurs rouges et blancs de 1 m de haut, 0,5 m d'épaisseur."""
-    L = math.hypot(x1 - x0, y1 - y0); n = max(1, round(L / 1.5)); dx, dy = (x1 - x0) / n, (y1 - y0) / n
-    ex, ey = (0.25, 0) if abs(dy) > abs(dx) else (0, 0.25)
-    for i in range(n):
-        ax, ay, bx, by = x0 + dx * i, y0 + dy * i, x0 + dx * (i + 1), y0 + dy * (i + 1)
-        m.boite(min(ax, bx) - ex, min(ay, by) - ey, max(ax, bx) + ex, max(ay, by) + ey, 0, 1.0, ROUGE if i % 2 else BLANC)
-    solides.append({'x': round((x0 + x1) / 2, 2), 'y': round((y0 + y1) / 2, 2), 'hw': round(abs(x1 - x0) / 2 + ex, 2), 'hh': round(abs(y1 - y0) / 2 + ey, 2), 'tag': 'zone-separateur', 'z': 1.0})
-
-
 def royale(src, P):
+    """Relevé de la rue (murs, carrefour, fin du bâti) → aire de jeu ; l'aspect est cuit par zones_royale.py (T191)."""
+    import zones_royale as R
     bats = batiments(src, P)
     murs = murs_rue(bats, 176, 462)
     w, e = murs[-1], murs[1]
@@ -140,31 +107,12 @@ def royale(src, P):
         # le front à l'ordonnée y ; dans un décrochement écarté, celui du tronçon le plus proche
         return min(runs, key=lambda r: 0 if r[0] <= y <= r[1] else min(abs(y - r[0]), abs(y - r[1])))[2]
     coupes = sorted({BORD_PLACE, t0, t1, fin} | {r[0] for r in w + e if BORD_PLACE + 8 < r[0] < fin and not t0 - 1 < r[0] < t1 + 1})
-    brut, trott, m, solides = [], [], Maille(), []
+    brut = []
     for ya, yb in zip(coupes, coupes[1:]):
         ym = (ya + yb) / 2
-        if t0 - 0.1 <= ym <= t1 + 0.1:      # carrefour : la chaussée s'ouvre de FOND_RUE dans chaque rue transversale
-            xw, xe = front(w, t0 - 2) - FOND_RUE, front(e, t0 - 2) + FOND_RUE
-            brut.append([xw, ya, xe, yb]); m.dalle(xw - 2, ya, xe + 2, yb, 0, ASPHALTE)
-            separateurs(m, solides, xw + 0.3, ya, xw + 0.3, yb); separateurs(m, solides, xe - 0.3, ya, xe - 0.3, yb)
-            continue
-        xw, xe = front(w, ym), front(e, ym)
-        ch = CHAUSSEE_SUD if ym < t0 else CHAUSSEE_NORD
-        brut.append([xw, ya, xe, yb])
-        m.dalle(-ch, ya, ch, yb, 0, ASPHALTE)
-        for x0, x1 in ((xw, -ch), (ch, xe)):
-            trott.append([[round(x0, 2), round(ya, 2)], [round(x1, 2), round(ya, 2)], [round(x1, 2), round(yb, 2)], [round(x0, 2), round(yb, 2)]])
-            m.dalle(x0, ya, x1, yb, DALLE, TROTTOIR)
-            xb = x1 if x0 < 0 else x0   # bordure côté chaussée
-            m.quad((xb, ya, 0), (xb, yb, 0), (xb, yb, DALLE), (xb, ya, DALLE), (1 if x0 < 0 else -1, 0, 0), BORDURE)
-    # place de la Madeleine : le sol du lointain, l'église (temple du lointain) solide, des séparateurs sur le pourtour
-    brut.append([-PLACE_X, fin, PLACE_X, PLACE_Y1]); m.dalle(-PLACE_X - 2, fin, PLACE_X + 2, PLACE_Y1 + 4, 0, ASPHALTE)
-    xw, xe = front(w, fin - 2), front(e, fin - 2)
-    separateurs(m, solides, -PLACE_X + 0.3, fin + 0.6, -PLACE_X + 0.3, PLACE_Y1 - 0.6); separateurs(m, solides, PLACE_X - 0.3, fin + 0.6, PLACE_X - 0.3, PLACE_Y1 - 0.6)
-    separateurs(m, solides, -PLACE_X, PLACE_Y1 - 0.3, PLACE_X, PLACE_Y1 - 0.3)
-    separateurs(m, solides, -PLACE_X, fin + 0.3, xw - 0.5, fin + 0.3); separateurs(m, solides, xe + 0.5, fin + 0.3, PLACE_X, fin + 0.3)
-    cx, cy, hw, hh = TEMPLE
-    solides.append({'x': cx, 'y': cy, 'hw': hw, 'hh': hh, 'tag': 'zone-eglise', 'z': 30})
+        if t0 - 0.1 <= ym <= t1 + 0.1: brut.append([front(w, t0 - 2) - FOND_RUE, ya, front(e, t0 - 2) + FOND_RUE, yb])   # carrefour
+        else: brut.append([front(w, ym), ya, front(e, ym), yb])
+    brut.append([-PLACE_X, fin, PLACE_X, PLACE_Y1])
     # recouvrement : une boîte contenue en largeur dans sa voisine y avance de RECOUVRE (jamais l'inverse : elle entrerait dans le bâti)
     aire = [b[:] for b in brut]
     for i, b in enumerate(brut):
@@ -172,23 +120,34 @@ def royale(src, P):
         if i > 0 and brut[i - 1][0] <= b[0] and b[2] <= brut[i - 1][2]: aire[i][1] -= RECOUVRE
         if i + 1 < len(brut) and brut[i + 1][0] <= b[0] and b[2] <= brut[i + 1][2]: aire[i][3] += RECOUVRE
     boites = [[round((a + c) / 2, 2), round((b + d) / 2, 2), round((c - a) / 2, 2), round((d - b) / 2, 2)] for a, b, c, d in aire]
+    y1 = coupes[1]
+    S = dict(y1=y1, t0=t0, t1=t1, fin=fin, sw=-front(w, t0 - 2), se=front(e, t0 - 2), nw=-front(w, fin - 2), ne=front(e, fin - 2))
+    solides, trott, mailles, textures, mats, mobilier = R.construire(S)
     sim = {'aire': boites, 'solides': solides, 'trottoirs': trott}
-    return sim, [('royale-sol', 'vcFlat', m)], {'ouest': w, 'est': e, 'carrefour': [t0, t1], 'fin': fin}
+    vie = {'gens': [], 'garees': [], 'mobilier': mobilier}
+    return sim, vie, mailles, textures, mats, {'ouest': w, 'est': e, 'carrefour': [t0, t1], 'fin': fin}
 
 
-def paquet(nom, version, sim, mailles, vie):
+def paquet(nom, version, sim, vie, mailles, textures, mats):
     """ZON1 : « ZON1 », longueur du JSON (u32), JSON UTF-8 bourré à 4 octets, tableaux binaires ; le tout en zlib, précédé de sa
-    taille décodée (u32) ; base64 (l'hôte de l'artefact refuse les fichiers binaires, comme pour tex/)."""
-    binaire, decr = b'', []
+    taille décodée (u32) ; base64 (l'hôte de l'artefact refuse les fichiers binaires, comme pour tex/). Version 2 du contenu
+    (T191) : attributs de sommet libres par maillage, textures (brutes ou images) et matériaux dérivés de ceux de la place."""
+    binaire, decr, dtex = b'', [], []
     def bloc(fmt, vals):
         nonlocal binaire
         o = len(binaire); binaire += struct.pack('<%d%s' % (len(vals), fmt), *vals); binaire += b'\0' * (-len(binaire) % 4)
         return [o, len(vals)]
-    for n, mat, m in mailles:
-        nv = len(m.pos) // 3
-        decr.append({'nom': n, 'mat': mat, 'pos': bloc('f', m.pos), 'nor': bloc('f', m.nor), 'col': bloc('f', m.col),
-                     'idx': bloc('H' if nv < 65536 else 'I', m.idx), 'u32': nv >= 65536, 'tri': len(m.idx) // 3})
-    doc = {'v': 1, 'nom': nom, 'version': version, 'source': "© les contributeurs d'OpenStreetMap (ODbL)", 'sim': sim, 'vie': vie, 'mailles': decr}
+    def octets(data):
+        nonlocal binaire
+        o = len(binaire); binaire += data; binaire += b'\0' * (-len(binaire) % 4)
+        return [o, len(data)]
+    for d in mailles:
+        m = d['m']; nv = m.n()
+        decr.append({'nom': d['nom'], 'mat': d['mat'], 'att': {n: bloc('f', m.a[n]) + [t] for n, t in m.attrs.items()},
+                     'idx': bloc('H' if nv < 65536 else 'I', m.idx), 'u32': nv >= 65536, 'tri': m.tri(), 'ombre': d.get('ombre', 0), 'ordre': d.get('ordre', 0)})
+    for t in textures:
+        dtex.append({'nom': t['nom'], 'l': t['l'], 'h': t['h'], 'c': t['c'], 'o': octets(t['data']), 'rep': t.get('rep', 0), 'aniso': t.get('aniso', 1), 'srgb': t.get('srgb', 0), 'type': t.get('type', '')})
+    doc = {'v': 2, 'nom': nom, 'version': version, 'source': "© les contributeurs d'OpenStreetMap (ODbL)", 'sim': sim, 'vie': vie, 'tex': dtex, 'mats': mats, 'mailles': decr}
     j = json.dumps(doc, separators=(',', ':'), ensure_ascii=False).encode('utf-8'); j += b' ' * (-len(j) % 4)
     brut = b'ZON1' + struct.pack('<I', len(j)) + j + binaire
     return base64.b64encode(struct.pack('<I', len(brut)) + zlib.compress(brut, 9)), len(brut)
@@ -202,13 +161,14 @@ def main():
         os.makedirs(os.path.dirname(src), exist_ok=True)
         req = urllib.request.Request('https://www.openstreetmap.org/api/0.6/map?bbox=' + z['bbox'], headers={'User-Agent': 'map-extract/1.0'})
         open(src, 'wb').write(urllib.request.urlopen(req, timeout=120).read()); print('téléchargé :', src); return
-    sim, mailles, releve = globals()[nom](src, projection())
-    # emplacements de vie : vides pour le pilote, remplis par T191 (format : docs/domaines/zones.md)
-    vie = {'gens': [], 'garees': [], 'mobilier': []}
-    b64, brut = paquet(nom, z['version'], sim, mailles, vie)
+    sim, vie, mailles, textures, mats, releve = globals()[nom](src, projection())
+    b64, brut = paquet(nom, z['version'], sim, vie, mailles, textures, mats)
     os.makedirs(SORTIE, exist_ok=True); dest = os.path.join(SORTIE, '%s-v%d.txt' % (nom, z['version']))
     open(dest, 'wb').write(b64)
-    print('écrit : %s (%d octets, %d décodés, %d triangles)' % (os.path.normpath(dest), len(b64), brut, sum(len(m.idx) // 3 for _, _, m in mailles)))
+    gpu = sum(t['l'] * t['h'] * (t['c'] or 4) * 4 / 3 for t in textures)
+    print('écrit : %s (%d octets, %d décodés, %d maillages, %d triangles, textures %.1f Mo en mémoire graphique)' % (os.path.normpath(dest), len(b64), brut, len(mailles), sum(d['m'].tri() for d in mailles), gpu / 1048576))
+    for d in mailles: print('  %-18s %-12s %6d triangles' % (d['nom'], d['mat'], d['m'].tri()))
+    for t in textures: print('  texture %-10s %4d × %4d, %d octets dans le paquet' % (t['nom'], t['l'], t['h'], len(t['data'])))
     print('relevé (à recopier dans shared/zones.ts si changé) :', json.dumps(releve))
     print('aire :', json.dumps(sim['aire']))
     print('solides :', len(sim['solides']), '; trottoirs :', len(sim['trottoirs']))

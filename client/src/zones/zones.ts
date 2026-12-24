@@ -2,32 +2,48 @@
 // d'approche ne joue : ni octet, ni objet, ni solide. Ensuite : paquet récupéré (même origine, Cache API), décodé hors du
 // fil, maillages montés par tranches de 4 ms, chacun dessiné une fois à taille nulle (tampons et états de rendu prêts),
 // puis, en une image, la zone est montrée, les pièces du lointain qu'elle remplace cachées, ses solides inscrits et sa
-// porte levée. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
+// porte levée. Depuis T191 un paquet porte aussi ses textures et ses matériaux : chacun est celui d'un matériau de la place, avec
+// d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import * as THREE from 'three';
 import { fermerZone, ouvrirZone, PORTE_MIN, porteBaissee } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
 import { avancer, cycleNeuf, type Cycle, type Entree } from './cycle';
-import { deBase64, decompresser, lirePaquet, type PaquetZone } from './paquet';
+import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
+import { hdBase } from '../hd';
 
 /** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
- *  (donc déjà compilés pour cette forme : aucun programme de plus). */
+ *  (donc déjà compilés pour cette forme : aucun programme de plus). Toujours le matériau d'origine, jamais sa variante du paquet
+ *  photo : celle-ci lit des textures que la garde peut retirer en cours de partie. */
 function materiau(scene: THREE.Scene, nom: string): THREE.Material | null {
   let m: THREE.Material | null = null;
-  scene.traverse(o => { const x = o as THREE.Mesh; if (!m && x.isMesh && !(x as unknown as THREE.InstancedMesh).isInstancedMesh && !(x as unknown as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(x.material) && x.material.name === nom) m = x.material; });
+  scene.traverse(o => { const x = o as THREE.Mesh; if (!m && x.isMesh && !(x as unknown as THREE.InstancedMesh).isInstancedMesh && !(x as unknown as THREE.SkinnedMesh).isSkinnedMesh && !Array.isArray(x.material) && x.material.name === nom) m = hdBase(x.material); });
   return m;
 }
+/** Le matériau `base` de la place avec les textures du paquet. Une texture remplace soit une propriété du matériau (`map`), soit
+ *  l'uniforme du même nom que pose son crochet. Le crochet et la clé de programme restent ceux de `base` : three.js retrouve le
+ *  programme déjà lié et ne garde de ce matériau que ses uniformes. */
+function variante(base: THREE.Material, d: MatZone, tex: Map<string, THREE.Texture>): THREE.Material {
+  const ud = base.userData; base.userData = {}; const c = base.clone(); base.userData = ud; c.userData = { ...ud }; c.name = d.nom;
+  const props = c as unknown as Record<string, unknown>, unis: [string, THREE.Texture][] = [];
+  for (const k in d.tex) { const t = tex.get(d.tex[k]); if (!t) throw new Error(`texture inconnue : ${d.tex[k]}`); if (k in c) props[k] = t; else unis.push([k, t]); }
+  c.onBeforeCompile = (sh, r) => { base.onBeforeCompile(sh, r); for (const [k, t] of unis) sh.uniforms[k] = { value: t }; };
+  c.customProgramCacheKey = () => base.customProgramCacheKey();
+  if (d.coul) (c as THREE.MeshLambertMaterial).color.setRGB(d.coul[0], d.coul[1], d.coul[2]);
+  return c;
+}
+const FORMATS: Record<number, THREE.PixelFormat> = { 1: THREE.RedFormat, 2: THREE.RGFormat, 4: THREE.RGBAFormat };
 const CACHE = 'obelisque-zones-';
 const TRANCHE_MS = 4, DELAI_MS = 20000;
 
 export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camera: THREE.Camera; veille: (on: boolean) => void }
 /** Mesures du dernier chargement (ms), pour le rapport iPhone et la sonde. */
-export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number }
+export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number; /** Mémoire graphique des textures (octets). */ textures: number }
 interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
-  mailles: THREE.Mesh[]; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+  mailles: THREE.Mesh[]; textures: THREE.Texture[]; materiaux: THREE.Material[]; bitmaps: Map<string, ImageBitmap>; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 let hote: Hote | null = null, images = 0;
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', mailles: [], chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', mailles: [], textures: [], materiaux: [], bitmaps: new Map(), chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void { hote = h; }
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
@@ -53,24 +69,40 @@ async function recuperer(a: Active, essai: number): Promise<void> {
     }
     if (texte.length > cat.octetsMax) throw new Error('paquet au-dessus du budget');
     const t1 = performance.now(), paquet = lirePaquet(await decompresser(deBase64(texte)), cat, texte.length);
-    if (coupe.signal.aborted || a.essai !== essai) return;
+    // les images du paquet sont décodées ici, hors du fil principal : le chantier n'a plus qu'à les envoyer
+    const images = new Map<string, ImageBitmap>();
+    for (const t of paquet.tex) if (!t.c) images.set(t.nom, await createImageBitmap(new Blob([t.data as BlobPart], { type: t.type })));
+    if (coupe.signal.aborted || a.essai !== essai) { for (const b of images.values()) b.close(); return; }
+    a.bitmaps = images;
     if (!duCache) try { await (await caches.open(nom)).put(url, new Response(texte, { headers: { 'Content-Type': 'text/plain' } })); } catch { /* quota, cadre isolé */ }
     a.paquet = paquet; a.tRecu = performance.now();
-    a.mes = { octets: texte.length, cache: duCache, reseau: t1 - a.t0, decodage: a.tRecu - t1, chantier: 0, total: 0, tranche: 0, triangles: paquet.mailles.reduce((n, m) => n + m.tri, 0) };
+    a.mes = { octets: texte.length, cache: duCache, reseau: t1 - a.t0, decodage: a.tRecu - t1, chantier: 0, total: 0, tranche: 0, triangles: paquet.mailles.reduce((n, m) => n + m.tri, 0), textures: paquet.gpu };
     a.etatPaquet = 'recu';
   } finally { clearTimeout(delai); }
 }
-/** Le chantier : une étape par maillage, puis les programmes, puis une image où tout est dessiné à taille nulle. */
+/** Le chantier : une étape par texture (envoyée à la carte graphique avec ses mipmaps), une par maillage, puis les programmes, puis une image où tout est dessiné à taille nulle. */
 function* chantier(a: Active): Generator<void, void, void> {
   const h = hote!, p = a.paquet!;
-  const mats = new Map<string, THREE.Material | null>();
+  const mats = new Map<string, THREE.Material | null>(), tex = new Map<string, THREE.Texture>();
+  for (const t of p.tex) {
+    const x = t.c ? new THREE.DataTexture(t.data, t.l, t.h, FORMATS[t.c]) : new THREE.Texture(a.bitmaps.get(t.nom));
+    x.flipY = false; x.unpackAlignment = 1; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter;
+    if (t.rep) x.wrapS = x.wrapT = THREE.RepeatWrapping;
+    x.anisotropy = t.aniso; if (t.srgb) x.colorSpace = THREE.SRGBColorSpace;
+    x.needsUpdate = true; h.renderer.initTexture(x); a.textures.push(x); tex.set(t.nom, x);
+    yield;
+  }
+  for (const d of p.mats) {
+    const base = materiau(h.scene, d.base); if (!base) throw new Error(`matériau inconnu : ${d.base}`);
+    const c = variante(base, d, tex); a.materiaux.push(c); mats.set(d.nom, c);
+  }
   for (const m of p.mailles) {
     if (!mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
     const mat = mats.get(m.mat); if (!mat) throw new Error(`matériau inconnu : ${m.mat}`);
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(m.col, 3)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere();
-    const o = new THREE.Mesh(g, mat); o.name = m.nom; o.matrixAutoUpdate = false; o.visible = false; a.mailles.push(o);
+    for (const k in m.att) g.setAttribute(k, new THREE.BufferAttribute(m.att[k].a, m.att[k].t));
+    g.setIndex(new THREE.BufferAttribute(m.idx, 1)); g.computeBoundingSphere();
+    const o = new THREE.Mesh(g, mat); o.name = m.nom; o.matrixAutoUpdate = false; o.visible = false; o.receiveShadow = m.ombre; o.renderOrder = m.ordre; a.mailles.push(o);
     yield;
   }
   let lies = false; const groupe = new THREE.Group(); for (const o of a.mailles) groupe.add(o);
@@ -85,7 +117,10 @@ function* chantier(a: Active): Generator<void, void, void> {
 function liberer(a: Active): void {
   fermerZone(a.cat.nom, a.cat.porte); montrer(a, false);
   for (const o of a.mailles) { o.removeFromParent(); o.geometry.dispose(); }
-  a.mailles = []; a.paquet = null; a.chantier = null; a.fini = false; a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
+  for (const m of a.materiaux) m.dispose();
+  for (const t of a.textures) t.dispose();
+  for (const b of a.bitmaps.values()) b.close();
+  a.mailles = []; a.materiaux = []; a.textures = []; a.bitmaps = new Map(); a.paquet = null; a.chantier = null; a.fini = false; a.etatPaquet = 'attente'; a.essai++; a.coupe?.abort(); a.coupe = null;
 }
 function montrer(a: Active, on: boolean): void {
   for (const o of a.mailles) o.visible = on;

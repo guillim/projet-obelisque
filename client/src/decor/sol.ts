@@ -109,6 +109,7 @@ export function sols(d: Decor): void {
   const groundMat = new THREE.MeshStandardMaterial({ map: gt.map, roughness: 0.7, metalness: 0, envMapIntensity: 0.55 });
   // Détail : un seul échantillon de la texture à quatre matériaux, pondéré par le masque ; rugosité par matériau,
   // plus faible sur les traces de roues ; relief simulé par la pente du détail (dérivées écran, aucune texture de plus).
+  groundMat.name = 'sol';   // T191 : nommés, les matériaux du sol, des bordures et de la peinture servent aux zones (docs/domaines/zones.md)
   groundMat.userData.soleil = SOL_SOLEIL;   // T91 : la teinte du granit au soleil, pour les contrôles
   groundMat.userData.ombre = OMBRE_SOL;   // l'uniforme partagé de l'ombre unique, pour les contrôles (test/t81.mjs)
   groundMat.onBeforeCompile = sh => {
@@ -141,11 +142,12 @@ export function sols(d: Decor): void {
   // bordures de granit : un seul maillage pour toute la place. T45 : le contact du caniveau ne monte que sur 30 cm (avec celui des
   // murs, 1,1 m, toute la face de 22 cm fonçait de 40 %) ; un programme de plus, aucun draw call.
   OMBRE_CUITE.value = gt.map;
-  add(kerbGeometry(), aoSol(kerbMaterial(gt.map), 0.3)).receiveShadow = true;
+  const bordure = aoSol(kerbMaterial(gt.map), 0.3); bordure.name = 'bordure';
+  add(kerbGeometry(), bordure).receiveShadow = true;
   // (T163) peinture routière par-dessus le sol : un maillage fondu, dessiné avant tout autre transparent (les taches d'ombre
   // la foncent comme le sol), dans la scène dès le chargement
   const peinture = new THREE.Mesh(peintureGeometry(rubansPeinture()), peintureMaterial(gt.map, gt.mask, detail));
-  peinture.name = 't163-peinture'; peinture.renderOrder = -5; peinture.receiveShadow = true; scene.add(peinture);
+  peinture.name = 't163-peinture'; peinture.material.name = 'peinture'; peinture.renderOrder = -5; peinture.receiveShadow = true; scene.add(peinture);
   // Sol lointain : dodécagone de 580 m (l'horizon de la ville, anneau à 560 m, se pose sur son bord). T38 : il couvrait le
   // fleuve ; il est maintenant coupé en deux le long des berges (calotte nord avec la place, calotte sud) et la Seine coule entre.
   const farRing = Array.from({ length: 12 }, (_, k) => new THREE.Vector2(580 * Math.cos(k * Math.PI / 6), 580 * Math.sin(k * Math.PI / 6)));
