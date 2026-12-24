@@ -4155,3 +4155,9 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 - **Ailleurs** : `expect` appelé seulement quand la condition est fausse, ou une fois sur la pire valeur (`drones`, `festival`, `but`, `chute-avant`) ; une marche de 1500 s au lieu de deux dans `but` ; `vitest.config.ts` : un processus par cœur, les longs fichiers d'abord, 60 s par essai comme garde-fou. `relais-prise` prend un port libre (2962 fixe : la seconde de deux passes échouait).
 - **Les essais échouent toujours** : 13 pannes mises une à une dans `server/` et `net.ts` (origine, hello, muet, débit, jeton, cadence, quota, hello répété, réveil, tirage du rappel, abandon, silence, refus), chacune fait échouer `lien` ou `lien-page` ; drones à mi-hauteur et boucle déplacée font échouer `drones` et `festival`.
 - Rien n'est retiré ; aucun essai redondant repéré. Aucun test de rendu lancé. Suite possible : B386.
+
+## T175 — Branche d'intégration supprimée (24 déc. 2026, clôt B272)
+
+- `origin/claude/great-faraday-lhth7x` remplacée par `origin/main` : `docs.mjs`, `check.mjs` (`--impact`), `regression.mjs`, `docs/domaines/`, les agents. `checker-merger` passe par une pull request (CLAUDE.md §9).
+- `docs.mjs` : sur un commit déjà dans `main` ou sans `origin/main`, les commits sont lus depuis le premier parent ; clone d'un seul commit : ce commit.
+- Limite : un push direct de plusieurs commits sur `main` ne ferait lire que le dernier (la règle GitHub demande une pull request).
