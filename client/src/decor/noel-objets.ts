@@ -23,6 +23,8 @@ function guirlande(o: Objets, a: THREE.Vector3, b: THREE.Vector3, fleche: number
 }
 
 // --- Grand sapin : étages de branches qui ploient, chacune une nervure à deux pans et ses rameaux ---
+/** (T254) Hauteur de la frange d'aiguilles sous le bord d'un rameau, en largeurs de rameau. */
+export const SAPIN_FRANGE = 0.95;
 function sapin(o: Objets): void {
   const r = rng(24), H = SAPIN.z, pos: number[] = [], col: number[] = [], C = new THREE.Color(), x0 = SAPIN.x, z0 = -SAPIN.y;
   const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, h: number, k: number) => { C.setHex(h).multiplyScalar(k); for (const p of [a, b, c]) { pos.push(x0 + p.x, p.y, z0 + p.z); col.push(C.r, C.g, C.b); } };
@@ -42,6 +44,9 @@ function sapin(o: Objets): void {
           const D = bord(u0 + 0.5 / N, s), E = axe(Math.min(1, u1 + 0.42 / N)).lerp(bord(Math.min(1, u1), s), 1.22), v = VERT;   // rameau : pointe en dents vers l'avant
           if (s > 0) { tri(A, D, B, v, k * q); tri(B, D, E, v, k * q * 1.25); } else { tri(A, B, D, v, k * q); tri(B, E, D, v, k * q * 1.25); }
           if (s > 0) tri(A, B, D, 0x0c3322, k * 0.7); else tri(A, D, B, 0x0c3322, k * 0.7);
+          // T254 : frange d'aiguilles pendue au bord du rameau, presque verticale : la neige (qui prend sur les faces tournées vers
+          // le ciel) n'y tient pas, le vert reste sous chaque étage blanc et donne sa profondeur à l'arbre
+          if (i > 0) { const F = D.clone().lerp(E, 0.5); F.y -= SAPIN_FRANGE * w * (0.7 + 0.6 * r()); F.x += dx * 0.05; F.z += dz * 0.05; if (s > 0) tri(D, F, E, VERT, k * 0.95); else tri(D, E, F, VERT, k * 0.95); }
         }
       }
       if (e < ETAGES - 2 && b % 2 === e % 2) { const p = axe(0.86), R = 0.17 + 0.07 * (1 - t); boules.push([new THREE.SphereGeometry(R, 6, 3).translate(x0 + p.x, p.y - R - 0.12, z0 + p.z), teintes[(b + e) % teintes.length]]); }
