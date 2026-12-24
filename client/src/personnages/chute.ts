@@ -24,6 +24,8 @@ const apres = (r: number) => Math.max(0, r - ATTENTE * (1 - sstep(ATTENTE, RATTR
 const COTE_T = 0.15;
 // Renversée de nouveau pendant qu'elle se relève : elle retombe par le relevé joué à l'envers depuis où elle en était, à RETOUR par
 // seconde (le clip de chute repartait de sa première image, debout : les pieds sautaient de plus d'un mètre en une image)
+// A_TERRE : inclinaison (rad) d'un corps entièrement couché
+const A_TERRE = Math.PI / 2 - 0.02;
 const RETOUR = 1.8, FINI = 10, TOUR = 10;
 // Une fois posé (après POSE), un second choc ne fait plus pivoter le corps à plat (tête à 9 cm par image à 120 Hz) : il ne rejoint
 // le nouveau cap qu'à TOUR_SOL rad/s (moins d'un centimètre par image), et finit ainsi dans son emprise
@@ -37,11 +39,13 @@ export const chute: FabriqueCouche = k => {
   const fallT = new Float32Array(n), fallH = new Float32Array(n), upT = new Float32Array(n), viaUp = new Uint8Array(n), av = new Uint8Array(n), retour = new Float32Array(n);
   // cap dessiné à l'image précédente : une chute en avant en repart
   const der = new Float32Array(n);
+  // relevé imposé par un test (debug), que la première image ne remet pas debout
+  const impose = new Uint8Array(n);
   // en miroir, étalement des bras, part relâchée ; angles du buste et du cou tenus pendant un coup reçu au sol
   const mir = new Uint8Array(n), etale = new Uint8Array(n), mou = new Float32Array(n), tenu = new Float32Array(n * 2), ventre = creerVentre(k);
   return {
     preparer: ventre.preparer,
-    debug(i, _cycle, up) { if (up !== undefined) { fallen[i] = 2; rise[i] = up; upT[i] = 1; } },
+    debug(i, _cycle, up) { impose[i] = up !== undefined ? 1 : 0; if (up !== undefined) { fallen[i] = 2; rise[i] = up; upT[i] = 1; } },
     etapes: [
       // état de l'image précédente, pour le visage (grimace au sol)
       { ordre: ORDRE.LECTURE, run(c) { c.tombe = fallen[c.i]; c.releve = rise[c.i]; } },
@@ -51,7 +55,13 @@ export const chute: FabriqueCouche = k => {
         // Chute (clip « chute », projeté en arrière, sur sa propre horloge) ; relevé calé sur la simulation : l'avancement du clip suit
         // le redressement (tilt de π/2 à 0 en RISE_TIME, shared/takedown.ts), la personne est debout à l'instant où la simulation la libère (B15).
         // T5 : deux rendus sans pas de simulation entre eux (écran à 120 Hz) voient le même tilt : pendant le relevé ce n'est pas une nouvelle chute
-        if (tilt > 0.05 && (tilt > prevTilt[i] + 1e-4 || fallen[i] !== 2 && tilt >= prevTilt[i] - 1e-4)) {
+        // T220 (B403) : posée pour la première fois déjà à terre, elle y est (elle rejouait toute la chute depuis la pose debout) ; inclinée,
+        // elle est à cet endroit de son relevé (si elle tombait, l'image suivante la fait redescendre de là)
+        if (c.fresh && tilt >= A_TERRE) { fallen[i] = 1; fallT[i] = FINI; retour[i] = 0; av[i] = q.avant ? 1 : 0; const cle = q.cle ?? i; mir[i] = miroirVentre(cle) ? 1 : 0; etale[i] = etaleVentre(cle); }
+        else if (c.fresh && tilt > 0.05) { fallen[i] = 2; rise[i] = upT[i] = 1 - tilt / (Math.PI / 2); viaUp[i] = 0; av[i] = q.avant ? 1 : 0; const cle = q.cle ?? i; mir[i] = miroirVentre(cle) ? 1 : 0; etale[i] = etaleVentre(cle); }
+        // vue pour la première fois debout : rien ne reste du relevé de la dernière fois qu'elle a été dessinée
+        else if (c.fresh && !impose[i]) fallen[i] = 0;
+        else if (tilt > 0.05 && (tilt > prevTilt[i] + 1e-4 || fallen[i] !== 2 && tilt >= prevTilt[i] - 1e-4)) {
           if (fallen[i] === 2) { retour[i] = av[i] ? apres(Math.min(1, rise[i])) : Math.min(1, rise[i]); fallT[i] = FINI; if (!av[i]) viaUp[i] = 1; fallH[i] = der[i]; } else if (fallen[i] !== 1) { fallT[i] = 0; retour[i] = 0; const cle = q.cle ?? i; mir[i] = miroirVentre(cle) ? 1 : 0; etale[i] = etaleVentre(cle); }
           fallen[i] = 1;
         }
@@ -60,7 +70,7 @@ export const chute: FabriqueCouche = k => {
         if (fallen[i] === 1 && fallT[i] < COTE_T) { const a0 = av[i]; av[i] = q.avant ? 1 : 0; if (av[i] && !a0) fallH[i] = der[i]; }
         if (fallen[i] === 1 && !av[i] && (q.act === ACT_FALL || q.act === ACT_TAKEN)) viaUp[i] = 1; else if (fallen[i] === 0) viaUp[i] = 0;   // chute jouée par le relevé à l'envers
         if (fallen[i] === 2) { rise[i] = tilt > 0 ? Math.max(rise[i], 1 - tilt / (Math.PI / 2)) : rise[i] + dt * 1.5 / UP.dur; if (rise[i] >= 1) fallen[i] = 0; }
-        prevTilt[i] = tilt;
+        prevTilt[i] = tilt; impose[i] = 0;
         c.sol = fallen[i] === 1 ? Math.max(sstep(0, 0.1, fallT[i]), sstep(0, 1, tilt / (Math.PI / 2))) : fallen[i] === 2 ? (1 - sstep(0.82, 1, rise[i])) * (1 - sstep(1.5, 4, sp)) : 0;
         c.tombe = fallen[i]; c.avant = fallen[i] ? av[i] : 0;
       } },

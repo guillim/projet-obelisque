@@ -1,5 +1,5 @@
 // T120 (B196) : les marcheurs de la foule d'ambiance avancent leur cycle de marche de la longueur de pas de leur corps (modèle et
-// taille), plus d'une longueur commune. La vue du concert est construite sans page (banc-pose.ts), la simulation est celle du jeu.
+// carrure depuis T220, l'échelle du corps dans le sens de la marche), plus d'une longueur commune. La vue du concert est construite sans page (banc-pose.ts), la simulation est celle du jeu.
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { makeCrowd } from '@shared/concert';
@@ -35,7 +35,7 @@ describe('foulée des marcheurs de la foule d\'ambiance (B196)', () => {
     let vus = 0, pire = 0;
     marcheurs.forEach((i, j) => {
       if (arret[j] || dist[j] < 8) return;
-      const l = fouleeFoule(c.pf[i], tn.t[i * TENUE + 10]), mesure = dist[j] / tours[j]; vus++; L.add(l.toFixed(2));
+      const l = fouleeFoule(c.pf[i], tn.t[i * TENUE + 11]), mesure = dist[j] / tours[j]; vus++; L.add(l.toFixed(2));
       pire = Math.max(pire, Math.abs(mesure / l - 1));
       // la longueur commune de la simulation est hors de la tolérance : le test échoue sur le code d'avant
       expect(Math.abs(STRIDE / l - 1)).toBeGreaterThan(0.03);

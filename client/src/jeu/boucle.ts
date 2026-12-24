@@ -82,7 +82,7 @@ function perf(now: number): void {
   else if (a.type === 'hd') hdCouper('garde-fou');
   else if (a.type === 'ombre') { shadowsOn = false; world.setShadows(false); noterFinesseChange(now, pixelRatio, 'ombre dynamique coupée'); }
   // puis une foule plus clairsemée (concert : les 60 spectateurs les plus près de la scène)
-  else { setCrowdShown(FOULE_REDUITE); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); refreshPedOn(); noterFinesseChange(now, pixelRatio, 'foule réduite'); }
+  else { setCrowdShown(FOULE_REDUITE); setSpecShown(60); setAmbShown(Math.round(AMB_N / 3)); noterFinesseChange(now, pixelRatio, 'foule réduite'); }
 }
 
 export function advance(now: number, dt: number): void {
