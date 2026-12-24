@@ -8,9 +8,9 @@ const nom = (p: string) => p.slice('../src/jeu/'.length, -3);
 // Couches, de la plus basse à la plus haute ; un module n'importe que des couches inférieures ou la sienne (domaines : gestes
 // entre corps, voitures, réseau, foule, qui s'appellent entre eux). Pas, rendu, interface : rendu et interface lisent le pas.
 const COUCHES: string[][] = [
-  ['etat', 'icones', 'banc-parcours'], ['monde'], ['actions'],
+  ['etat', 'icones', 'banc-parcours', 'selfie-vue'], ['monde'], ['actions'],
   ['voiture', 'calins', 'coups', 'plaquage', 'pnj', 'emoticones', 'reseau', 'foule', 'passage', 'mosaique', 'explosions', 'batte', 'looping', 'escalade', 'contacts', 'telephone', 'elephants', 'noel', 'biathlon', 'cube'],
-  ['actions/*'], ['pas'], ['rendu', 'hud', 'rapport', 'sons'], ['boucle'], ['accueil', 'banc'], ['crochets', 'remise'],
+  ['actions/*'], ['pas'], ['selfie'], ['rendu', 'hud', 'rapport', 'sons'], ['boucle'], ['accueil', 'banc'], ['crochets', 'remise'],
 ];
 const couche = (m: string) => COUCHES.findIndex(c => c.includes(m) || (m.startsWith('actions/') && c.includes('actions/*')));
 const modules = () => Object.keys(SRC).map(nom);

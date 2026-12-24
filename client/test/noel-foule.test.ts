@@ -1,6 +1,7 @@
 // T170 (relecture) : qui peut se trouver sur la piste de ski, au stand de tir (B400) ou sur la piste des éléphants, et où sont les promeneurs
 // au retour. Les vrais modules jeu/noel.ts, jeu/elephants.ts et jeu/foule.ts, avec la vraie foule et les vrais pas ; page et rendu remplacés.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRENDRE } from '@shared/crepes';
 import { knockPed, stepPeds } from '@shared/peds';
 import { DV_MAX, surTrajet } from '@shared/ambiance';
 import { specX, specY, SPEC_R } from '@shared/concert';
@@ -14,6 +15,7 @@ const rien = vi.hoisted(() => () => {});
 vi.mock('../src/jeu/monde', async () => (await import('./monde-factice')).mondeFactice());
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: 0, ajouterUsageMonter: rien, enEntree: () => false }));
 vi.mock('../src/jeu/coups', () => ({ pedAct: [], K_ME: -2 }));
+vi.mock('../src/jeu/emoticones', () => ({ mainsSelfie: [], couperSelfie: () => {} }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
 vi.mock('../src/jeu/explosions', () => ({ obstacle: rien }));
 vi.mock('../src/jeu/plaquage', async () => { const { knockPed } = await import('@shared/peds'), M = await import('../src/jeu/monde'); return { busy: () => false, knockKey: (k: number, vx: number, vy: number) => { H.chutes.push(k); knockPed(k < 0 ? M.meBody : M.peds[k], vx, vy); } }; });
@@ -90,6 +92,11 @@ describe('monde de Noël : la piste et le couloir de tir restent libres (B400)',
       for (let k = 0; k < 40 * 60; k++) { pas(); if (dansCouloir(s.x, s.y)) dedans++; }
       if (Math.hypot(but.x - s.x, but.y - s.y) < 3) arrives++; }
     H.ordre = null; noel(false); expect(dedans).toBe(0); expect(arrives).toBe(18);
+  });
+  it('un promeneur servi à l\'instant reste au comptoir pendant que la crêpe passe dans sa main, puis repart en patins (B313)', () => {
+    noel(true); const p = M.peds[4]; Object.assign(p.st, { x: -20, y: 20, vx: 0, vy: 0 }); M.crepes.hold[4] = 20; p.wait = PRENDRE;
+    const x0 = p.st.x, y0 = p.st.y; for (let t = 0; t < PRENDRE - 0.05; t += M.DT) pas(); expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeLessThan(0.1);
+    for (let t = 0; t < 4; t += M.DT) pas(); expect(Math.hypot(p.st.x - x0, p.st.y - y0)).toBeGreaterThan(1); M.crepes.hold[4] = 0; noel(false);
   });
   it('quelqu\'un sorti de la foule pour un geste ne revient pas prendre une place sur la piste', () => {
     const i = Array.from({ length: M.crowd.n }, (_, k) => k).find(k => !M.crowd.amb.kind[k] && surParcours(M.crowd.hx[k], M.crowd.hy[k]))!;

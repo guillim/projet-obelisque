@@ -69,6 +69,8 @@ export interface People {
   entree(i: number, cycle?: number): void;
   /** Endroit de la foulée (0..1) de la personne i à sa dernière pose. */
   foulee(i: number): number;
+  /** part (0..1) dont sa crêpe est escamotée (B313) */
+  crepeCachee(i: number): number;
   /** Cap du corps tel qu'il est dessiné (rad) à la dernière pose de la personne i : il suit celui de la simulation avec un court retard (cap.ts, T99) ; tout objet tenu en main s'oriente avec lui. */
   cap(i: number): number;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
@@ -469,6 +471,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     entree(i, cycle) { snap[i] = 1; if (cycle !== undefined) for (const k of couches) k.debug?.(i, cycle); },
     cap: i => capR[i],
     foulee(i) { for (const k of couches) if (k.foulee) return k.foulee(i); return 0; },
+    crepeCachee(i) { for (const k of couches) if (k.crepeCachee) return k.crepeCachee(i); return 0; },
     pose(i, q, t) {
       const x = ctx, pf = eff[i];
       x.i = i; x.q = q; x.t = t; x.pf = pf; x.R = rest[pf]; x.C = corr[pf]; x.hipH = x.R[B.pelvis].y; x.tilt = q.tilt ?? 0;

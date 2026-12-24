@@ -335,7 +335,7 @@ describe('coup de poing', () => {
     while (stepKnocked(q, DT) && n < 900) { n++; expect(q.st.x).toBeLessThan(-5.1); }
   });
   it('la cible recule d\'environ 1,5 m sans se retourner, puis tombe et se relève au troisième coup', () => {
-    const p = makeBody(makeWalker(-40, -140, 0)); staggerPed(p, 1, 0);
+    const p = makeBody(makeWalker(-40, -140, 0)); p.st.h = Math.PI / 2; staggerPed(p, 1, 0);
     expect(Math.cos(p.st.h)).toBeCloseTo(-1, 5);
     let n = 0; while (stepStagger(p, [], DT) && n < 600) n++;
     expect(Math.abs(p.st.x + 40 - PUNCH_PUSH)).toBeLessThan(0.12); expect(Math.abs(p.st.y + 140)).toBeLessThan(1e-6);

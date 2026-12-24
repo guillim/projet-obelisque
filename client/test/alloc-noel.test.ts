@@ -8,6 +8,7 @@ import { objets } from './jauge-alloc';
 import type { Factice } from './monde-factice';
 
 const rien = vi.hoisted(() => () => {});
+const H = vi.hoisted(() => ({ n: 0, couper: () => { H.n++; } }));
 vi.hoisted(() => {
   const contexte = (): unknown => { const e: Record<string, unknown> = {}, donnees = (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), degrade = () => ({ addColorStop() { /* rien */ } });
     const m: Record<string, unknown> = { getImageData: donnees, createImageData: (w: number, h: number) => donnees(0, 0, w, h), createRadialGradient: degrade, createLinearGradient: degrade, measureText: () => ({ width: 10 }) };
@@ -17,6 +18,7 @@ vi.hoisted(() => {
 vi.mock('../src/jeu/monde', async () => (await import('./monde-factice')).mondeFactice());
 vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: 0 }));
 vi.mock('../src/jeu/coups', () => ({ pedAct: [], K_ME: -2 }));
+vi.mock('../src/jeu/emoticones', () => ({ mainsSelfie: [], couperSelfie: H.couper }));
 vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
 vi.mock('../src/densite', () => ({ fleeBonus: () => 0 }));
 vi.mock('../src/audio', () => new Proxy({}, { has: () => true, get: (_o, k) => (k === 'then' ? undefined : rien) }));
@@ -48,5 +50,8 @@ describe('aucune allocation par image dans le monde de Noël', () => {
     ];
     for (const [nom, f] of l) { const o = objets(() => { t += 1 / 60; setNowMs(t * 1000); f(); }, 200); console.log(`${nom} : ${o.parAppel.toFixed(2)} objets par image (${o.ou})`); expect.soft(o.parAppel, nom).toBeLessThan(SEUIL); }
     const outils = jeu.etatGlisse().outils as Record<string, number>; for (const k of ['noel-ski', 'noel-baton', 'noel-patin', 'noel-bonnet', 'noel-drapeau', 'noel-chevron', 'noel-gangue']) expect(outils[k], k).toBeGreaterThan(0);   // témoin : tout a bien été posé
+  });
+  it('carabine épaulée, le selfie en cours est coupé à chaque pas ; baissée, non', () => {
+    H.n = 0; biathlon.stepBiathlon(); expect(H.n).toBe(0); biathlon.T.on = true; biathlon.stepBiathlon(); expect(H.n).toBe(1); biathlon.T.on = false;
   });
 });

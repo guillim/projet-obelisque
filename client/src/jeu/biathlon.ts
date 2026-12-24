@@ -5,11 +5,13 @@ import * as THREE from 'three';
 import { abscisse, arrivee, chemin, course, epaule, feu, finTir, flottement, manquees, mire, OEIL, partirCourse, PENALITE, penalites, pouls, presDuDepart, presDuPoste, prochain, RATEE, REPOS, stepCourse, tir, TOURS, viser, type Posture } from '@shared/biathlon';
 import { SKIS } from '@shared/glisse';
 import { N_PORTES, PORTE_DEMI, PORTES, STAND } from '@shared/noel';
+import { hypot } from '@shared/maths';   // et non Math.hypot, qui crée un tableau à chaque appel dans certains moteurs (Node 22)
 import { groundAt } from '@shared/world';
 import { cacher, enNoel, montrerPorte } from '../decor/noel';
 import { coeur, coupDeFeu, culasse, ding, plaque } from '../audio';
 import { look, readStick } from '../input';
 import { body, camera, DT, meBody, people, SLOT_ME, walker, wPrev } from './monde';
+import { couperSelfie } from './emoticones';
 import { mode } from './voiture';
 import { bloquer, chausser, effortSkis, equip, peutPousser, presGelee, rythme, setBalises, setEpaulee } from './noel';
 import { footYaw, nowMs, setFootYaw } from './etat';
@@ -52,10 +54,11 @@ export function tirer(): void {
 export function stepBiathlon(): void {
   if (!enNoel()) { if (T.on || C.ph !== 'non') { abandonner(); } return; }
   if (msgT > 0) msgT -= DT;
-  const v = Math.hypot(walker.vx, walker.vy); bloquer(C.ph === 'decompte');
+  const v = hypot(walker.vx, walker.vy); bloquer(C.ph === 'decompte');
   if (E.on) b += ((E.souffle ? 165 : 92) - b) * Math.min(1, DT * 1.5); else b = pouls(b, mode !== 'foot' || T.on ? 0 : equip === SKIS ? Math.min(1, v * 0.03 + 0.95 * effortSkis()) : v / 10, DT);
   if (mode !== 'foot' || (C.ph !== 'non' && C.ph !== 'fini' && equip !== SKIS)) { if (C.ph !== 'non' || T.on) abandonner(); return; }
   if (T.on) {
+    couperSelfie();
     if (!free(meBody)) { baisser(); E.on = false; if (C.ph === 'tir') finTir(C, manquees(T)); }
     const s = readStick(), k = 0.030 * DT; viser(T, s.x * Math.abs(s.x) * k + look.dx * 0.00016, s.y * Math.abs(s.y) * k - look.dy * 0.00016, DT); look.dx = look.dy = 0; coupure = Math.min(1, coupure + DT * 3);
     battu += DT * b / 60; if (battu >= 1) { battu -= 1; coeur(0.35 + 0.65 * (b - 60) / 120); }
@@ -74,7 +77,7 @@ const DEPART = course(), FLECHE = { x: 0, y: 0, h: 0 };   // réutilisés à cha
 // Drapeaux de toutes les portes (rouges et bleus ; en course la prochaine en jaune, les franchies en gris) et flèches qui courent au sol jusqu'au but
 setBalises((m, M) => {
   const crs = C.ph === 'decompte' || C.ph === 'ski', but = C.ph === 'decompte' ? 1 : crs ? C.porte : 0, der = crs && C.tour >= TOURS;
-  for (let k = 1; k < N_PORTES; k++) { const p = PORTES[k]; if (Math.hypot(p.x - camera.position.x, -p.y - camera.position.z) > 95) continue; const t = der || k < but ? 0x8f98a4 : k === but ? 0xffc400 : k % 2 ? 0xd8202c : 0x1f56c8;
+  for (let k = 1; k < N_PORTES; k++) { const p = PORTES[k]; if (hypot(p.x - camera.position.x, -p.y - camera.position.z) > 95) continue; const t = der || k < but ? 0x8f98a4 : k === but ? 0xffc400 : k % 2 ? 0xd8202c : 0x1f56c8;
     for (let c = -1; c < 2; c += 2) { const x = p.x + Math.sin(p.h) * PORTE_DEMI * c, y = p.y - Math.cos(p.h) * PORTE_DEMI * c; m.poser('drapeau', M.makeRotationY(p.h + (c > 0 ? 0 : Math.PI)).setPosition(x, groundAt(x, y), -y), t); } }
   if (!crs) return; let c = C; if (C.ph === 'decompte') { c = Object.assign(DEPART, C); c.ph = 'ski'; c.porte = 1; }
   const pas = 2.6, av = (nowMs / 1000 * 3.2) % pas, s0 = abscisse(c, walker.x, walker.y);
@@ -127,7 +130,7 @@ body.vise #crosshair,body.vise #punch,body.vise #kick,body.vise #take,body.vise 
   if (!actif) return;
   if (T.on) { hudE.querySelectorAll('.plaques b').forEach((x, k) => x.classList.toggle('ok', T.touche[k])); el('.bas em').textContent = `♥ ${Math.round(b)}`; el('.bas s').textContent = '●'.repeat(T.balles) + '○'.repeat(5 - T.balles) + (E.on ? `  ${E.touches}/${E.tirs}` : ''); }
   if (crs) el('.chrono').textContent = `${duree(Math.max(0, C.t))}${penalites(C) ? ` +${penalites(C)} s` : ''} · ${C.tour >= TOURS ? 'ARRIVÉE' : `TOUR ${C.tour + 1}/${TOURS} · ${C.porte < N_PORTES ? `PORTE ${Math.max(1, C.porte)}/${N_PORTES - 1}` : 'AU TIR'}`} · ♥ ${Math.round(b)}`;
-  const p = prochain(C); if (p) { (el('.fleche svg') as HTMLElement).style.transform = `rotate(${(footYaw - Math.atan2(p.y - walker.y, p.x - walker.x)).toFixed(3)}rad)`; el('.fleche span').textContent = Math.round(Math.hypot(p.x - walker.x, p.y - walker.y)) + ' m'; }
+  const p = prochain(C); if (p) { (el('.fleche svg') as HTMLElement).style.transform = `rotate(${(footYaw - Math.atan2(p.y - walker.y, p.x - walker.x)).toFixed(3)}rad)`; el('.fleche span').textContent = Math.round(hypot(p.x - walker.x, p.y - walker.y)) + ' m'; }
   el('#gelee').classList.toggle('on', !T.on && mode === 'foot' && presGelee());
   const m = el('.msg'); m.classList.toggle('on', msgT > 0); if (msgT > 0 && m.dataset.t !== msg + sous) { m.dataset.t = msg + sous; m.textContent = msg; if (sous) { const d = document.createElement('small'); d.textContent = sous; m.append(d); } }
 }
