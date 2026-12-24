@@ -104,6 +104,8 @@ function solidFrom(s: WalkerState, x: number, y: number): void {
   const d = det.hypot(ax, ay);
   if (d < SOLID && d > 0.01) { s.x = x + ax / d * SOLID; s.y = y + ay / d * SOLID; }
 }
+// m par pas, en plus de son allure : qui se trouve dans un autre corps en ressort peu à peu, sans bond (T245, B511 ; DOUX de jeu/calins.ts)
+const ECART = 0.05;
 // Zone piétonne qui contient (x, y) (marge de 0,3 m), -1 sur la chaussée
 export function zoneAt(x: number, y: number): number {
   for (let k = 0; k < ZONES.length; k++) { const z = ZONES[k]; if (x >= z[0] - 0.3 && x <= z[1] + 0.3 && y >= z[2] - 0.3 && y <= z[3] + 0.3) return k; }
@@ -211,9 +213,12 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
     stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)
     // on n'entre pas à pied dans le camion à crêpes, sauf son vendeur : au seuil, on s'arrête (T186 ; projeté dedans, on en ressort : file-crepes.ts)
     if (i !== VENDOR && inTruck(s.x, s.y) && !inTruck(ox, oy)) { s.y = TRUCK.y1; s.vy = 0; }
-    if (g?.sep) {                                                                  // ne traverse personne : repoussé à SOLID m de tout corps
+    if (g?.sep) {                                                                  // ne traverse personne : repoussé à SOLID m de tout corps, au pas
+      const px = s.x, py = s.y;
       for (let j = 0; j < shown; j++) { if (j !== i && peds[j].fly.ph === FLY_NONE) solidFrom(s, peds[j].st.x, peds[j].st.y); }
       for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast) solidFrom(s, avoid[k].x, avoid[k].y);
+      const ex = s.x - px, ey = s.y - py, e = det.hypot(ex, ey), m = ECART + det.hypot(s.vx, s.vy) * dt;
+      if (e > m) { s.x = px + ex / e * m; s.y = py + ey / e * m; }
     }
     // Retenu au bord, il perd sa vitesse vers l'extérieur (T202) : les jambes s'arrêtent, et la règle des 6 s d'un but le voit à l'arrêt.
     // Qui rentre dans sa zone garde la sienne

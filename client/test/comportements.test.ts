@@ -136,9 +136,11 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // suiveur à sa place marche à l'allure de son meneur, et qui attend dans le camion se range contre la paroi.
 // T242, dernière passe : relevées exprès, deux lancers identiques : dans la marge de sa zone, on y rentre à pied au lieu d'y être posé d'un
 // coup (`auBord`) ; sans elle, les empreintes d'avant reviennent toutes (vérifié).
+// T245 (B511) : graines 0 et 1 relevées exprès, deux lancers identiques : un ami ou quelqu'un de la file sort d'un passant au pas, sans être posé
+// à 0,5 m d'un coup ; sans cette règle (`ECART`, shared/peds.ts), les empreintes d'avant reviennent toutes (vérifié).
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['2b5a441c', '52f5826f', '73dfb9ed', '9bcb36d4', 'b2c90ca0', '2a5800a8', '2f637088', '1cb8db98', 'eac178ff', '258cc8b3'],
-  1: ['6006df1a', '7b8ffd68', 'ed3da7a8', '6f491bc4', 'f86175d0', '56cb6d97', '8ddbcc61', '03cb2bca', 'a8a68200', '54343613'],
+  0: ['2b5a441c', '52f5826f', '73dfb9ed', '9bcb36d4', 'b2c90ca0', '2a5800a8', 'ea3f60d7', '19ee3b8d', '688395c1', '3093dc27'],
+  1: ['6006df1a', '7b8ffd68', 'ed3da7a8', '6f491bc4', 'f86175d0', '56cb6d97', '8ddbcc61', '03cb2bca', 'a8a68200', '3578b760'],
   2: ['80b4e7e5', '08518ca2', '0d34d811', '4bc35d32', 'da729343', '363fafb1', 'd3054a09', '2f3dd0db', 'fd6b3919', 'dacb4cfb'],
 };
 
