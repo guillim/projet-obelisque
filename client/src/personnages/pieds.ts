@@ -88,9 +88,10 @@ export const pieds: FabriqueCouche = k => {
     etapes: [{ ordre: ORDRE.PIEDS, run(c) {
       const { i, q, R } = c;
       const on = c.gs === 0 && c.dw === 0 && c.legA < 0.01 && !((q.lift ?? 0) > 0.01) && c.pendu < 0.01;
+      // T245 (B513) : arrivé dans une étreinte (0,3 s : Ctx.calin), il pose aussi ses pieds tout de suite ; ils suivaient le clip et le dernier pas finissait à 1,2 s
       // freinage : commence quand la simulation est presque arrêtée et le corps encore en pleine course, finit debout, les deux pieds posés, ou dès qu'on repart
       if (c.fresh || !on || q.speed > V_REPART) fr[i] = 0;
-      else if (c.sp > V_FREIN && q.speed < V_ARRET) fr[i] = 1;
+      else if (q.speed < V_ARRET && (c.sp > V_FREIN || q.hug && c.calin > 0.93 && c.move > 0.15)) fr[i] = 1;
       else if (c.move < 0.15 && fSt[i * 2] < 0 && fSt[i * 2 + 1] < 0) fr[i] = 0;
       pieds(i, R, q, c.rh, c.dt, c.fresh, on, c.move < 0.15 || fr[i] === 1, c.sp, c.large, fr[i] === 1, c.ex, q.speed > V_ARRET ? q.delie ?? 0 : 0);
     } }],

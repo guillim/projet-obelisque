@@ -17,6 +17,7 @@ import { GENRE_FOULE, GENRE_JOUEUR, type Pose } from '../src/people';
 
 // @ts-expect-error process : module Node, absent des types du client
 const MESURE = !!process.env.T245_MESURE;
+const SOURCES = import.meta.glob('../src/personnages/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const NEAR = 6, S = 1 + NEAR, DT = 1 / 60, OS = [0, 5, 9, 13, 16, 20];
 const c = addAmbient(makeCrowd(), makeProps()), cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500);
 let b: Banc, vue: ConcertView, t = 100;
@@ -48,9 +49,10 @@ const obstacle = (t: number, x: number, y: number): Pose['grimpe'] => ({ mv: APP
 const SCENES: Record<string, Scene> = {
   'marche': () => ({ v: 1.4 }), 'arrêt net d\'un sprint': s => ({ v: s < 2 ? 6 : 0 }), 'demi-tour': s => ({ v: 1.4, h: s < 2 ? 0 : 3 }), 'maintien quitté': s => ({ maintien: s < 1.9 ? 2 : 4, maintienT: 0.3 }),
   'téléphone sorti': s => ({ tel: s > 1.9 }), 'selfie qui monte': s => ({ selfie: s > 1.8 ? 2 : undefined }), 'signe de la main': s => ({ emo: 0, emoT: s - 1.6 }), 'danse': s => ({ loop: 0, loopT: s / 2 % 1 }),
+  // avant toute autre scène face contre terre : la place d'arrivée en garderait les mêmes angles du buste (`tenu`)
+  'coup reçu face contre terre': s => ({ avant: true, tilt: Math.min(Math.PI / 2, s * 4), act: s > 1.9 ? 22 : undefined, actT: s - 1.9 }),
   'frappé': s => ({ act: s > 1.8 ? 3 : undefined, actT: s - 1.8 }), 'renversé': s => ({ act: s > 1.8 ? 4 : undefined, actT: s - 1.8, tilt: Math.max(0, Math.min(1, (s - 1.8) * 6)) }), 'au sol, face contre terre': s => ({ avant: true, tilt: Math.min(Math.PI / 2, s * 4) }),
-  'coup de pied en pleine course': s => ({ v: s < 2 ? 6 : 0, act: s > 2 ? 19 : undefined, actT: s - 2 }), 'batte armée': s => ({ batte: true, batteT: s > 1.9 ? s - 1.9 : undefined }), 'crêpe tendue': s => ({ sert: s > 1.9 }), 'câlin': s => ({ hug: s > 1.6 }), 'ballon': s => ({ hang: Math.min(1, s), lift: 2 }), 'coup reçu face contre terre': s => ({ avant: true, tilt: Math.min(Math.PI / 2, s * 4), act: s > 1.9 ? 22 : undefined, actT: s - 1.9 }),
-  'regarde quelqu\'un': () => ({ voisin: 1.7 }), 'le garde des yeux': s => ({ voisin: s < 2 ? 2.6 : 3 }),
+  'coup de pied en pleine course': s => ({ v: s < 2 ? 6 : 0, act: s > 2 ? 19 : undefined, actT: s - 2 }), 'batte armée': s => ({ batte: true, batteT: s > 1.9 ? s - 1.9 : undefined }), 'crêpe tendue': s => ({ sert: s > 1.9 }), 'câlin': s => ({ hug: s > 1.6 }), 'ballon': s => ({ hang: Math.min(1, s), lift: 2 }),  'regarde quelqu\'un': () => ({ voisin: 1.7 }), 'le garde des yeux': s => ({ voisin: s < 2 ? 2.6 : 3 }),
   'mains vers l\'obstacle': s => ({ elan: s > 2.05 ? 1 : 0 }), 'franchit un obstacle': (s, x, y) => ({ v: 1.4, grimpe: s > 1.85 ? obstacle((s - 1.85) / 0.4, x, y) : undefined }),
   'finit de franchir': (s, x, y) => ({ v: 1.4, grimpe: s > 1.65 && s < 2.05 ? obstacle((s - 1.65) / 0.4, x, y) : undefined }), 'franchit deux obstacles': (s, x, y) => ({ v: 1.4, grimpe: s > 1.65 && s < 2.05 ? obstacle((s - 1.65) / 0.4, x, y) : s > 2.08 ? obstacle((s - 2.08) / 0.4, x, y) : undefined }),
   'patins': s => ({ glisse: 1, gPhase: s % 1, gPousse: 1, v: 3 }),
@@ -74,6 +76,24 @@ describe('reprendre l\'état d\'une place (people.reprend)', () => {
     }
     if (MESURE) console.log(lignes.join('\n'));
     for (const q of [S, Z, V]) b.P.hide(q);
+  });
+});
+
+describe('liste des états (Couche.etat, `etats` de rendu.ts)', () => {
+  it('chaque tableau rangé par personne y est, ou figure ici avec sa raison', () => {
+    const SANS: Record<string, string[]> = {
+      // bouchées comptées par crêpe dessinée (makeMorsures), pas par la pose ; suite de tirages du clignement, propre à la place
+      'crepe.ts': ['vu', 'pris'], 'visage.ts': ['seed'],
+      // l'habit (look) et ce que commit refait à chaque image
+      'rendu.ts': ['eff', 'genre', 'corpsN', 'attDep', 'tenRang', 'ten', 'prof', 'col', 'nearD', 'cand', 'crowdD'],
+    };
+    let vus = 0;
+    for (const [chemin, source] of Object.entries(SOURCES)) {
+      const m = /\b(?:etat: \[|const etats: Etat\[\] = \[)(.*?)\];?[,\n]/.exec(source); if (!m) continue;
+      const nom = chemin.split('/').pop()!, liste = new Set(m[1].match(/\w+/g)), par = [...source.matchAll(/(\w+) = (?:new (?:Float32|Float64|Uint8|Int8|Int16|Uint16|Uint32|Int32)Array\(n\b|Uint32Array\.from\(\{ length: n)/g)].map(q => q[1]);
+      vus += par.length; expect(par.filter(q => !liste.has(q)), nom).toEqual(SANS[nom] ?? []);
+    }
+    expect(vus).toBeGreaterThan(100);
   });
 });
 

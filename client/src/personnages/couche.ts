@@ -84,7 +84,7 @@ export interface Etape { ordre: number; run(c: Ctx): void }
 export type Etat = Float32Array | Float64Array | Uint8Array | Int8Array | Int16Array;
 export interface Couche { etapes: Etape[];
   /** (T245) tout ce que la couche garde d'une image à l'autre pour une personne : people.reprend le recopie d'une place à l'autre. Un
-   *  tableau oublié ici fait sauter qui sort de la foule (t245-reprise.test.ts) ; aucune couche ne garde d'état : []. */
+   *  tableau oublié ici fait sauter qui sort de la foule (t245-reprise.test.ts). Une couche qui ne garde rien rend []. */
   etat: readonly Etat[];
   /** tests : mesures du corps d'un profil (calin.ts) */ gabarit?(pf: number): number[]; /** au chargement du corps d'un profil ou d'un modèle : ce qui se mesure sur son maillage (T171) */ preparer?(pf: number): void; /** tests, et entrée d'une personne des foules (T83) : fixe le cycle de pas et, si donné, l'avancement du relevé */ debug?(i: number, cycle: number, up?: number): void;
   /** endroit de la foulée (0..1) de la personne i */ foulee?(i: number): number;
