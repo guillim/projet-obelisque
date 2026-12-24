@@ -14,6 +14,8 @@ import * as det from './maths';
 import type { CarState } from './car';
 import { HUG_MS } from './proto';
 import { stepWalker, type WalkerConfig, type WalkerState } from './walker';
+/** Ce qui déplace le corps : stepWalker au sol ; sur un dessus (B247), la marche de là-haut (escalade.ts, marcherLaHaut). */
+type Pas = typeof stepWalker;
 
 export const HUG_DIST = 0.45;          // m : distance entre les centres à la fin du rapprochement
 export const HUG_NEAR = 0.33;          // m : distance entre les centres pendant l'étreinte, le long de l'axe (poitrines qui se touchent)
@@ -62,23 +64,23 @@ export const hugPlace = (g: HugGoal): HugGoal => ({ ...g, x: g.x + g.ux * g.a - 
 // Un pas de simulation : pendant les HUG_STEP_S premières secondes (age : secondes depuis le début du geste), marche vers sa place dans
 // l'étreinte (but avancé de `a` le long de l'axe et d'un demi HUG_SIDE vers la gauche, pesés par hugNear) ; ensuite il la suit, puis reste immobile.
 // Retourne la vitesse (m/s), pour l'allure du personnage (les pieds avancent au lieu de glisser).
-export function hugStep(s: WalkerState, g: HugGoal, age: number, dt: number, cars: readonly CarState[]): number {
+export function hugStep(s: WalkerState, g: HugGoal, age: number, dt: number, cars: readonly CarState[], pas: Pas = stepWalker): number {
   const w = hugNear(age), k = g.a * w, l = HUG_SIDE / 2 * w;
   const dx = g.x + g.ux * k - g.uy * l - s.x, dy = g.y + g.uy * k + g.ux * l - s.y, d = det.hypot(dx, dy);
   let v = 0;
   if (d > 1e-4 && (age < HUG_STEP_S || d < HUG_NEAR_MAX)) v = Math.min(HUG_STEP_V, d / Math.max(dt, HUG_STEP_S - age));
   if (v <= 0) { s.vx = s.vy = 0; return 0; }
   HUG_CFG.speed = v; const h = s.h;
-  stepWalker(s, dx / d, dy / d, HUG_CFG, cars, dt); s.h = h;
+  pas(s, dx / d, dy / d, HUG_CFG, cars, dt); s.h = h;
   return det.hypot(s.vx, s.vy);
 }
 
 // Relâché : un pas d'écartement, loin de (ox, oy), à la moitié de hugApart (l'autre corps fait l'autre moitié) ; décor, voitures et bords gardés.
-export function hugPart(s: WalkerState, ox: number, oy: number, since: number, dt: number, cars: readonly CarState[]): void {
+export function hugPart(s: WalkerState, ox: number, oy: number, since: number, dt: number, cars: readonly CarState[], pas: Pas = stepWalker): void {
   const dx = s.x - ox, dy = s.y - oy, d = det.hypot(dx, dy), v = hugApart(since) / 2;
   if (d < 1e-3 || v <= 0) return;
   HUG_CFG.speed = v; const h = s.h;
-  stepWalker(s, dx / d, dy / d, HUG_CFG, cars, dt); s.h = h; s.vx = s.vy = 0;
+  pas(s, dx / d, dy / d, HUG_CFG, cars, dt); s.h = h; s.vx = s.vy = 0;
 }
 
 // Tourne le cap vers (tx, ty), au plus un demi-tour en HUG_TURN_S ; `age` (s, depuis le début du geste) : face à l'axe du couple pendant l'étreinte.

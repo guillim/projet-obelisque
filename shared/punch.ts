@@ -3,7 +3,7 @@
 import * as det from './maths';
 import { coteChute, dansLeDos } from './chute';
 import { BAL_REACH_Z } from './balloon';
-import { stepWalker, type WalkerConfig } from './walker';
+import { avancer, stepWalker, type WalkerConfig } from './walker';
 import type { CarState } from './car';
 import type { Ped } from './peds';
 
@@ -49,7 +49,11 @@ export function countPunch(c: PunchCount, t: number): 1 | 2 {
 export const shielded = (b: Ped) => b.tk > 0 || b.duo > 0 || b.safe > 0;
 // Peut recevoir un coup : debout (ni au sol ni en train de tomber) et pas protégé.
 // Au ballon, au-dessus de BAL_REACH_Z (1,2 m), hors de portée (T25)
-export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b) && b.fly.alt <= BAL_REACH_Z;
+export const punchable = (b: Ped) => b.down <= 0 && b.tilt <= 0.3 && !shielded(b) && (b.fly.alt <= BAL_REACH_Z || b.sur > 0);
+// B247 : `a` n'atteint `b` que presque à la même hauteur : un dessus (scène, toit, bloc, marche du cube) sépare qui y est de qui n'y est pas.
+// Seule exception, d'avant : depuis le sol, on touche encore qui est en plein geste d'escalade ou au ballon, sous BAL_REACH_Z.
+export const MEME_H = 0.35;              // m
+export const memeNiveau = (a: Ped, b: Ped) => Math.abs(a.fly.alt - b.fly.alt) <= MEME_H || (a.fly.alt <= 0 && b.sur <= 0);
 // Au sol et à portée d'un coup vers le bas : allongé, ni en l'air ni dans une prise, ni protégé.
 export const auSol = (b: Ped) => b.down > 0 && b.tilt > 1 && b.z < 0.2 && !shielded(b);
 export const SOL_POUSSE = 0.28;          // m/s : une personne au sol qui reçoit un coup glisse à peine (sous 0,3 m/s, stepKnocked laisse courir le temps au sol) ; elle se relève au même moment, le coup ne compte dans aucune série
@@ -81,8 +85,9 @@ export function floorPed(p: Ped, dx: number, dy: number): void {
   p.st.vx = dx * 2.6; p.st.vy = dy * 2.6; p.vz = 0; p.z = 0; p.down = 3.2; p.spin = coteChute(p, dx, dy); p.st.h = p.spin; p.stag = 0; p.wait = 0; p.lock = 0; p.lg.dur = 0;
 }
 // Un pas de titubement : glisse en ralentissant, sans changer de cap, en butant contre le décor. Renvoie false quand c'est fini.
-export function stepStagger(p: Ped, cars: readonly CarState[], dt: number): boolean {
-  const h = p.st.h; stepWalker(p.st, 0, 0, STAG_CFG, cars, dt); p.st.h = h;
+// sol faux (B247) : sur un dessus, escalade.ts tient les bords.
+export function stepStagger(p: Ped, cars: readonly CarState[], dt: number, sol = true): boolean {
+  const h = p.st.h; if (sol) stepWalker(p.st, 0, 0, STAG_CFG, cars, dt); else avancer(p.st, 0, 0, STAG_CFG, dt); p.st.h = h;
   if (p.z > 0) { p.vz -= 16 * dt; p.z = Math.max(0, p.z + p.vz * dt); if (p.z === 0) p.vz = 0; }   // lâché du ballon près du sol (T25) : retombe en titubant
   p.stag = Math.max(0, p.stag - dt); p.amp = det.hypot(p.st.vx, p.st.vy);
   if (p.stag === 0) { p.st.vx = p.st.vy = 0; return false; }

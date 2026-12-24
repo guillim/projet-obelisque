@@ -12,7 +12,8 @@ import { charge, stepPatine, stepRoule } from '@shared/drift';
 import { guide } from '@shared/looping';
 import { enLAir, entreLooping, looping } from './looping';
 import { COINS, HUG_RANGE } from '@shared/proto';
-import { annoncerGrimpe, escalader, grimpeurs, majEntour } from './escalade';
+import { annoncerGrimpe, escalader, grimpeurs, majEntour, niveauDistant } from './escalade';
+import { memeNiveau } from '@shared/punch';
 import { aiTakeable, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
 import { knockPed, stepPeds } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
@@ -85,7 +86,7 @@ export function step(): void {
   stepBalloons(balloons, DT);
   // Par jeu, un promeneur qui passe près d'un ballon le prend parfois (en ligne : demandé au serveur, qui tient les poteaux)
   for (let i = 0; i < crowdShown; i++) {
-    const p = peds[i]; if (pedGo[i] || !free(p) || p.lull > 0 || minds[i].fr > 0) continue;   // un ami (T22) ne prend pas de ballon ; les spectateurs non plus
+    const p = peds[i]; if (pedGo[i] || !free(p) || p.sur > 0 || p.lull > 0 || minds[i].fr > 0) continue;   // un ami (T22) ne prend pas de ballon ; les spectateurs non plus
     const b = pedWantsBalloon(balloons, p.st.x, p.st.y, DT); if (b < 0) continue;
     pedTakeBalloon(i, b); break;
   }
@@ -171,24 +172,26 @@ export function step(): void {
     if (meBody.down > 0 && acts.get(net.id)?.[0] === ACT_TAKE) acts.delete(net.id);   // renversé pendant un plaquage : il s'arrête
     const conduit = stepPassage(), etreint = (posing.get(net.id) ?? 0) > nowMs && hugPair.has(net.id);
     // T56a : passer un obstacle, marcher dessus ; le joystick poussé contre lui suffit
-    const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || lulled() || etreint || enTir());
+    // B247 : câliné ou engourdi là-haut, j'y reste (le stick freiné par slow ne fait ni grimper ni descendre)
+    if (etreint) st.x = st.y = 0;
+    const grimpe = escalader((fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, !!conduit || enTir(), lulled() || etreint);
     pied.conduit = !!conduit; pied.gele = etreint;
     stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, marche(), allCarStates, world.props, pied, DT);
     setNearPlayer(-1); let bestP = HUG_RANGE;
-    for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
-    for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i)) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
+    for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
+    for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i) && memeNiveau(meBody, peds[i])) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
     setNearSpec(-1);                                                                // et les spectateurs du concert (sortis de la foule au câlin)
-    if (nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
+    if (meBody.sur <= 0 && nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }
     setNearCar(-1); let best = 3.8;
     for (let i = 0; i < cars.length; i++) {
       if (!carFree(i) || horsService(i) || gelee(i)) continue;
       const d = hypot(cars[i].s.x - walker.x, cars[i].s.y - walker.y); if (d < best) { best = d; setNearCar(i); }
     }
     // T21 : une voiture de la circulation arrêtée à portée de portière se prend comme une voiture garée (indice cars.length + k)
-    setNearBal(canAct() && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1);
+    setNearBal(canAct() && !grimpe && !flying(meBody.fly) && !lunging(meBody) ? nearBalloon(balloons, walker.x, walker.y) : -1);
     for (let k = 0; k < AI_N; k++) if (aiTakeable(ai[k], walker.x, walker.y) && !horsService(cars.length + k)) { const d = hypot(ai[k].st.x - walker.x, ai[k].st.y - walker.y); if (d < best) { best = d; setNearCar(cars.length + k); } }
-    // en plein geste ou là-haut : ni portière, ni câlin
-    if (grimpe) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); }
+    // en plein geste ou là-haut : pas de portière ; un câlin seulement debout là-haut, avec qui y est aussi (B247)
+    if (grimpe) { setNearCar(-1); if (meBody.sur <= 0) { setNearPlayer(-1); setNearSpec(-1); } }
   }
   annoncerGrimpe();
   stepElephants(); retenir(); pasGlisse(); stepBiathlon();

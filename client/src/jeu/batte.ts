@@ -49,7 +49,7 @@ function aPortee(): number {
   return b;
 }
 export const batteCible = () => cible;
-export const battePrete = () => nowMs >= pret && !occupe && !vise(K_ME) && canAct() && free(meBody) && !flying(meBody.fly);
+export const battePrete = () => nowMs >= pret && !occupe && !vise(K_ME) && canAct() && free(meBody) && meBody.sur <= 0 && !flying(meBody.fly);
 export function frapper(): void {
   if (!battePrete()) return;
   const i = aPortee(); if (i < 0) return;

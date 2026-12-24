@@ -28,7 +28,7 @@ export const DUO_BODY_R = 0.42;          // demi-largeur d'un corps (debout ; pl
 export const DUO_MARGIN = 0.1;           // jeu minimal exigé entre un corps et un obstacle
 export interface DuoDims { a0: number; a1x: number; a1z: number; b: number }
 export const DUO_DIMS: DuoDims = { a0: DUO_SEQ.a0, a1x: DUO_SEQ.a1[0], a1z: DUO_SEQ.a1[1], b: DUO_SEQ.b };
-interface Seg { x0: number; y0: number; x1: number; y1: number }
+export interface Seg { x0: number; y0: number; x1: number; y1: number }
 export interface Disc { x: number; y: number; r: number }
 export interface CarLike { fin?: boolean; x: number; y: number; h: number; z?: number }
 
@@ -81,22 +81,23 @@ export const duoFits = (...a: Parameters<typeof duoClearance>): boolean => duoCl
 
 // Ancrage d'une prise : l'auteur en (sx, sy), la cible en (tx, ty) tournée de th. Dans l'axe de l'attaque s'il y a la place d'aller au sol, sinon
 // en tournant autour de la cible (jusqu'à 1 rad) ; h0 : cap proposé (serveur : celui du client, gardé s'il reste à moins de 1,2 rad de l'axe).
+// tient (B247) : sur un dessus, la place se mesure là-haut (escalade.ts, placeDuo), pas contre le décor au sol.
 // null s'il n'y a de place nulle part. dh : écart de cap que la cible rattrape en DUO_FACE_S (prise de dos ou de côté).
 export interface DuoAnchor { ox: number; oy: number; h: number; c: number; s: number; sx: number; sy: number; dh: number }
 const wrap = (v: number) => det.atan2(det.sin(v), det.cos(v));
-export function duoAim(sx: number, sy: number, tx: number, ty: number, th: number, cars: readonly CarLike[], props: readonly Disc[], h0?: number): DuoAnchor | null {
+export function duoAim(sx: number, sy: number, tx: number, ty: number, th: number, cars: readonly CarLike[], props: readonly Disc[], h0?: number, tient?: (segs: readonly Seg[]) => boolean): DuoAnchor | null {
   const a0 = det.atan2(ty - sy, tx - sx), cands: number[] = h0 !== undefined && Math.abs(wrap(h0 - a0)) <= 1.2 ? [h0] : [];
   for (const da of [0, 0.5, -0.5, 1, -1]) cands.push(a0 + da);
   for (const h of cands) {
     const c = det.cos(h), s = det.sin(h);
-    if (duoFits(tx, ty, c, s, sx, sy, DUO_DIMS, cars, props)) return { ox: tx, oy: ty, h, c, s, sx, sy, dh: wrap(th - (h + Math.PI)) };
+    if (tient ? tient(duoSegments(tx, ty, c, s, sx, sy, DUO_DIMS)) : duoFits(tx, ty, c, s, sx, sy, DUO_DIMS, cars, props)) return { ox: tx, oy: ty, h, c, s, sx, sy, dh: wrap(th - (h + Math.PI)) };
   }
   return null;
 }
 // Ancrage d'une prise lancée en jeu, pour tout corps : refusée dans le camion à crêpes (T26, pas la place d'aller au sol), sinon duoAim.
-export function takeAnchor(sx: number, sy: number, tx: number, ty: number, th: number, cars: readonly CarLike[], props: readonly Disc[]): DuoAnchor | null {
+export function takeAnchor(sx: number, sy: number, tx: number, ty: number, th: number, cars: readonly CarLike[], props: readonly Disc[], tient?: (segs: readonly Seg[]) => boolean): DuoAnchor | null {
   if (inTruck(tx, ty) || inTruck(sx, sy)) return null;
-  return duoAim(sx, sy, tx, ty, th, cars, props);
+  return duoAim(sx, sy, tx, ty, th, cars, props, undefined, tient);
 }
 // Un promeneur auteur d'une prise étrangle une fois sur deux, à un instant tiré dans la fenêtre au sol ; -1 : il n'étrangle pas.
 // rng : état du tirage, propre au téléphone (local, comme les esprits).

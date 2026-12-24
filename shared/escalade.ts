@@ -29,10 +29,12 @@ const PORTEE_XY = 1200;
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
 import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
 import { MIC, SINGER, STAGE } from './concert';
-import { auRepos, degage, depart } from './gisant';
+import { auRepos, CORPS_R, degage, depart, LONG } from './gisant';
 import { knockPed, stepFlightBody, stepKnocked, type Ped } from './peds';
 import { stepLunge } from './actor';
-import { stepStagger } from './punch';
+import { floorPed, stepStagger } from './punch';
+import { TILT_CHUTE } from './chute';
+import type { Seg } from './duo';
 import { RISE_RATE } from './takedown';
 import { BAL_REACH_Z } from './balloon';
 import type { CarState } from './car';
@@ -121,9 +123,10 @@ export interface Grimpe {
   // l'élan dessiné
   seuil: number; faux: number;
   // en train de ressortir d'un obstacle vers (sx, sy), après une interruption
-  sortie: boolean; sx: number; sy: number;
+  // (sz : hauteur du dessus où il arrive, 0 au sol ; sp : son pas, m)
+  sortie: boolean; sx: number; sy: number; sz: number; sp: number;
 }
-export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, b: 0, px: 0, py: 0, pr: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, frais: false, seuil: 0, faux: 0, sortie: false, sx: 0, sy: 0 });
+export const makeGrimpe = (): Grimpe => ({ mv: AUCUN, t: 0, dur: 0, h: 0, ex: 0, ey: 0, dx: 0, dy: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, v0: 0, l: 0, b: 0, px: 0, py: 0, pr: 0, pousse: 0, voit: -1, kx: 0, ky: 0, lx: 0, ly: 0, calme: false, frais: false, seuil: 0, faux: 0, sortie: false, sx: 0, sy: 0, sz: 0, sp: PAS_SORTIE });
 
 /** Une voiture qui peut se grimper (à l'arrêt), avec son modèle de carrosserie. */
 export interface VoitureHaute { st: CarState; model: number }
@@ -438,15 +441,16 @@ export function lacher(g: Grimpe, p: Ped, e: Entour): void {
   if (p.fly.ph !== 0) return;
   p.z = Math.max(p.z, z); p.fly.alt = 0;
   [g.sx, g.sy] = placeLibre(p.st.x, p.st.y, e);
-  g.sortie = g.sx !== p.st.x || g.sy !== p.st.y;
+  g.sortie = g.sx !== p.st.x || g.sy !== p.st.y; g.sz = 0; g.sp = PAS_SORTIE;
 }
 /** Un pas de sortie ; true : le corps est encore conduit par l'escalade (l'appelant ne le déplace pas). */
 function sortir(g: Grimpe, p: Ped, dt: number): boolean {
   if (!g.sortie) return false;
   if (p.fly.ph !== 0) { g.sortie = false; return false; }
   const s = p.st, dx = g.sx - s.x, dy = g.sy - s.y, d = det.hypot(dx, dy);
-  if (d <= PAS_SORTIE) { s.x = g.sx; s.y = g.sy; g.sortie = false; if (!p.duo) p.lock = 0; }
-  else { s.x += dx / d * PAS_SORTIE; s.y += dy / d * PAS_SORTIE; p.lock = Math.max(p.lock, 2 * dt); }
+  if (p.down > 0) { p.tilt = Math.min(Math.PI / 2, p.tilt + TILT_CHUTE * dt); s.h = p.spin; }
+  if (d <= g.sp) { s.x = g.sx; s.y = g.sy; g.sortie = false; if (g.sz > 0) { p.fly.alt = g.sz; p.z = Math.max(0, p.z - g.sz); } if (!p.duo) p.lock = 0; }
+  else { s.x += dx / d * g.sp; s.y += dy / d * g.sp; p.lock = Math.max(p.lock, 2 * dt); }
   g.lx = s.x; g.ly = s.y;
   return true;
 }
@@ -489,35 +493,149 @@ function avanceGeste(g: Grimpe, p: Ped, c: WalkerConfig, dt: number): void {
   const v = g.mv === ENJAMBER ? Math.min(c.speed, g.v0) : g.mv === APPUI ? 0.6 * Math.min(c.speed, g.v0) : 0;
   s.vx = g.dx * v; s.vy = g.dy * v;
   if (g.mv === DESCENDRE && g.z0 - g.z1 >= CHUTE_DURE) { p.stag = 0.6; s.vx = s.vy = 0; }
-  g.mv = AUCUN; g.t = 0; p.lock = g.z1 > 0 ? 2 * dt : 0;
+  g.mv = AUCUN; g.t = 0; p.lock = 0;
+}
+
+// --- B247 : ce que l'on vit debout sur un dessus. Les mêmes gestes, titubements et chutes qu'au sol, avec les bords pour limites ---
+const surLui = (fs: readonly Forme[], x: number, y: number, z: number) => appui(fs, x, y, z) >= z - 0.05 && dansLeMonde(x, y);
+/** Ce qui dépasse du dessus arrête le corps. */
+function retenir(fs: readonly Forme[], s: WalkerState, z: number): void {
+  for (let i = 0; i < fs.length; i++) {
+    const f = fs[i]; if (f.top <= z + 0.05) continue;
+    const k = gapTo(f, s.x, s.y); if (k.d >= 0) continue;
+    s.x -= k.nx * k.d; s.y -= k.ny * k.d;
+    const vn = s.vx * k.nx + s.vy * k.ny; if (vn < 0) { s.vx -= vn * k.nx; s.vy -= vn * k.ny; }
+  }
+}
+/** Un pas de marche sur un dessus à la hauteur z : ce qui dépasse arrête, les rebords retiennent. */
+export function marcherLaHaut(s: WalkerState, z: number, mx: number, my: number, c: WalkerConfig, e: Entour, dt: number): void {
+  const fs = formesPres(s.x, s.y, e), px = s.x, py = s.y;
+  avancer(s, mx, my, c, dt);
+  retenir(fs, s, z);
+  if (surLui(fs, s.x, s.y, z)) return;
+  if (appui(fs, s.x, py, z) >= z - 0.05) { s.y = py; s.vy = 0; } else if (appui(fs, px, s.y, z) >= z - 0.05) { s.x = px; s.vx = 0; }
+  else { s.x = px; s.y = py; s.vx = s.vy = 0; }
+}
+/** Le corps p, debout là-haut, y tient-il encore sans rien traverser (poussé par une autre personne) ? */
+export function tientLaHaut(p: Ped, e: Entour): boolean {
+  const x = p.st.x, y = p.st.y, z = p.fly.alt, fs = formesPres(x, y, e);
+  if (!surLui(fs, x, y, z)) return false;
+  for (let i = 0; i < fs.length; i++) if (fs[i].top > z + 0.05 && gapTo(fs[i], x, y).d < -0.01) return false;
+  return true;
+}
+/** Place d'une prise au sol sur un dessus : toute l'empreinte y tient, à PLACE_BORD m des bords et à PLACE_HAUT m de ce qui dépasse. */
+const PLACE_BORD = 0.3, PLACE_HAUT = 0.52;
+export function placeDuo(segs: readonly Seg[], z: number, e: Entour): boolean {
+  for (const g of segs) {
+    const l = det.hypot(g.x1 - g.x0, g.y1 - g.y0), n = Math.max(1, Math.ceil(l / 0.25)), fs = formesPres(g.x0, g.y0, e);
+    for (let k = 0; k <= n; k++) {
+      const x = g.x0 + (g.x1 - g.x0) * k / n, y = g.y0 + (g.y1 - g.y0) * k / n, m = PLACE_BORD;
+      if (!surLui(fs, x - m, y, z) || !surLui(fs, x + m, y, z) || !surLui(fs, x, y - m, z) || !surLui(fs, x, y + m, z)) return false;
+      if (fs.some(f => f.top > z + 0.05 && gapTo(f, x, y).d + WALKER_R < PLACE_HAUT)) return false;
+    }
+  }
+  return true;
+}
+// Un corps couché a sa longueur (gisant.ts) : tête et pieds restent sur le dessus. Trop petit (toit, capot, bloc) : il bascule.
+const TETE = 0.85, PIEDS = 0.7;
+const RAMENE = 0.025;       // m par pas : le corps qui tombe près d'un bord est ramené sans saut
+const EMPORTE = 1.2;        // m/s vers le dehors : au-delà, le bord ne le retient pas
+/** Range le corps couché sur son dessus ; faux : il n'y a pas la place. */
+function coucher(fs: readonly Forme[], p: Ped, z: number): boolean {
+  const s = p.st, k = det.sin(p.tilt) * (p.av ? -1 : 1), ax = det.cos(s.h) * k, ay = det.sin(s.h) * k;
+  let f: Forme | null = null;
+  for (let i = 0; i < fs.length; i++) { const o = fs[i]; if (o.cl === 'dessus' && Math.abs(o.top - z) <= 0.05 && sous(o, s.x, s.y) && (!f || o.pw * o.ph > f.pw * f.ph)) f = o; }
+  if (!f) return false;
+  const au = ax * f.c + ay * f.s, av = -ax * f.s + ay * f.c, dx = s.x - f.x, dy = s.y - f.y, u = dx * f.c + dy * f.s - f.ou, v = -dx * f.s + dy * f.c;
+  const u0 = Math.min(-TETE * au, PIEDS * au), u1 = Math.max(-TETE * au, PIEDS * au), v0 = Math.min(-TETE * av, PIEDS * av), v1 = Math.max(-TETE * av, PIEDS * av);
+  if (u1 - u0 > 2 * f.pw || v1 - v0 > 2 * f.ph) return false;
+  const du = u + u0 < -f.pw ? -f.pw - u - u0 : u + u1 > f.pw ? f.pw - u - u1 : 0, dv = v + v0 < -f.ph ? -f.ph - v - v0 : v + v1 > f.ph ? f.ph - v - v1 : 0, d = det.hypot(du, dv);
+  if (d > 1e-6) {
+    const nx = (du * f.c - dv * f.s) / d, ny = (du * f.s + dv * f.c) / d, vn = s.vx * nx + s.vy * ny, m = Math.min(d, RAMENE);
+    if (vn < -EMPORTE) return true;
+    if (vn < 0) { s.vx -= vn * nx; s.vy -= vn * ny; }
+    s.x += nx * m; s.y += ny * m;
+  }
+  // la chanteuse, son micro, la marche au-dessus : la longueur du corps les évite aussi
+  for (let i = 0; i < fs.length; i++) {
+    const o = fs[i]; if (o.top <= z + 0.05) continue;
+    for (let j = 0; j < LONG.length; j++) {
+      const g = gapTo(o, s.x + ax * LONG[j], s.y + ay * LONG[j]), pen = CORPS_R - WALKER_R - g.d; if (pen <= 0) continue;
+      const m = Math.min(pen, RAMENE); s.x += g.nx * m; s.y += g.ny * m;
+    }
+  }
+  return true;
+}
+/** Passe par-dessus bord dans la direction (dx, dy) (unitaire) : jusqu'au dessus plus bas ou au sol libre, puis il tombe ; il se relève en bas. */
+function basculer(g: Grimpe, p: Ped, fs: readonly Forme[], z: number, dx: number, dy: number, e: Entour, dt: number): void {
+  const s = p.st, v = det.hypot(s.vx, s.vy);
+  if (p.down <= 0) { const pz = p.z; floorPed(p, dx, dy); p.z = pz; }
+  let x = 0, y = 0, bas = 0, ok = false;
+  for (let k = 0.05; k <= 3.4 && !ok; k += 0.05) {
+    x = s.x + dx * k; y = s.y + dy * k;
+    if (fs.some(o => o.top > z + 0.05 && gapTo(o, x, y).d < -0.01)) break;
+    if (appui(fs, x, y, z) >= z - 0.05) continue;
+    bas = appui(fs, x, y, z);
+    ok = bas > 0 ? dansLeMonde(x, y) && !fs.some(o => o.top > bas + 0.05 && gapTo(o, x, y).d < -0.01) : libreAuSol(x, y, e);
+  }
+  if (!ok) { [x, y] = placeLibre(s.x, s.y, e); bas = 0; }
+  p.z += z; p.fly.alt = 0; if (bas <= 0) g.voit = -1;
+  g.pousse = 0; g.sortie = true; g.sx = x; g.sy = y; g.sz = bas; g.sp = Math.max(0.07, Math.min(PAS_SORTIE, v * dt));
+}
+/** Un pas de ce qui conduit le corps debout là-haut : prise à deux, chute, titubement, son propre geste. Faux : il est libre de marcher. */
+function vitLaHaut(g: Grimpe, p: Ped, e: Entour, dt: number): boolean {
+  if (p.duo !== 0) return true;
+  const s = p.st, z = p.fly.alt, px = s.x, py = s.y, tombe = p.down > 0, titube = !tombe && p.stag > 0;
+  if (tombe) stepKnocked(p, dt, false);
+  else if (titube) stepStagger(p, e.cars, dt, false);
+  else {
+    if (p.z > 0) stepFlightBody(p, dt);
+    if (p.tilt > 0) p.tilt = Math.max(0, p.tilt - RISE_RATE * dt);
+    if (!stepLunge(p, dt)) return false;
+  }
+  const fs = formesPres(s.x, s.y, e);
+  retenir(fs, s, z);
+  let dx = s.vx, dy = s.vy;
+  const place = !tombe || p.z > 0 || coucher(fs, p, z);
+  if (place && surLui(fs, s.x, s.y, z)) return true;
+  // le pas vers la cible s'arrête au bord
+  if (!tombe && !titube) { s.x = px; s.y = py; p.lg.t = p.lg.dur = 0; return true; }
+  let l = det.hypot(dx, dy); if (l < 0.3) { const k = p.av ? 1 : -1; dx = det.cos(s.h) * k; dy = det.sin(s.h) * k; l = 1; }
+  basculer(g, p, fs, z, dx / l, dy / l, e, dt);
+  return true;
 }
 
 /**
  * Un pas pour un corps à pied. (mx, my) : direction voulue (norme ≤ 1) ; gene : câlin, séquence… qui interdit ou interrompt.
  * true : l'escalade conduit le corps (l'appelant ne le fait pas marcher).
+ * fige (B247) : câlin, engourdi, se relève. Là-haut il y reste (l'appelant tient (mx, my) sous 0,6), au sol il ne grimpe pas, en plein geste il lâche.
  */
-export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig, e: Entour, gene: boolean, dt: number): boolean {
+export function stepEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig, e: Entour, gene: boolean, dt: number, fige = false): boolean {
   const montre = elanGrimpe(g), tenu = mx * mx + my * my > 0.36;
   // manche relâché : la prochaine poussée est une intention neuve
   g.faux = tenu ? Math.max(0, g.faux - dt) : 0;
-  const conduit = pasEscalade(g, p, mx, my, c, e, gene, dt);
+  const conduit = pasEscalade(g, p, mx, my, c, e, gene, dt, fige);
+  p.sur = g.mv === AUCUN && !g.sortie && p.fly.ph === 0 ? p.fly.alt : 0;
   // T147 : un élan montré puis perdu, manche tenu, sans que le geste parte : faux départ, les mains ne reviennent pas de sitôt
   if (montre > 0 && g.mv === AUCUN && elanGrimpe(g) === 0 && tenu) g.faux = FAUX;
   return conduit;
 }
-function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig, e: Entour, gene: boolean, dt: number): boolean {
+function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig, e: Entour, gene: boolean, dt: number, fige: boolean): boolean {
   const s = p.st;
   // corps déplacé par autre chose (voiture quittée, téléportation) : on oublie tout
   if ((g.mv !== AUCUN || p.fly.alt > 0 || g.sortie) && p.fly.ph === 0 && (s.x - g.lx) ** 2 + (s.y - g.ly) ** 2 > 4) { p.fly.alt = 0; g.sortie = false; zero(g); }
   g.lx = s.x; g.ly = s.y;
   if (g.sortie) return sortir(g, p, dt);
-  if (gene || p.down > 0 || p.stag > 0 || p.tk > 0 || p.duo !== 0 || p.fly.ph !== 0) { lacher(g, p, e); return sortir(g, p, dt); }
+  // B247 : debout là-haut, il y vit ce qu'il vivrait au sol (vitLaHaut) ; en plein geste, tout ce qui le prend le fait lâcher
+  const haut = g.mv === AUCUN && p.fly.alt > 0;
+  if (gene || p.fly.ph !== 0 || (!haut && (fige || p.down > 0 || p.stag > 0 || p.tk > 0 || p.duo !== 0))) { lacher(g, p, e); return sortir(g, p, dt); }
   // la voiture sous mes pieds (ou que je grimpe) démarre, est poussée, explose ou disparaît
   if (g.voit >= 0 && g.voit < e.voitures.length) {
     const w = e.voitures[g.voit], v = w?.st, vit = v ? det.hypot(v.vx, v.vy) : 0;
     if (!w || vit > ARRET || !enPlace(g, w)) { lacher(g, p, e); if (v && vit > 1.6) knockPed(p, v.vx, v.vy); return sortir(g, p, dt); }
   }
   if (g.mv !== AUCUN) { avanceGeste(g, p, c, dt); p.lock = g.mv !== AUCUN ? Math.max(2 * dt, (1 - g.t) * g.dur) : p.lock; g.lx = s.x; g.ly = s.y; return true; }
+  if (haut && vitLaHaut(g, p, e, dt)) { g.pousse = 0; g.lx = s.x; g.ly = s.y; return true; }
   const m = det.hypot(mx, my), pousse = m > 0.6, dx = pousse ? mx / m : 0, dy = pousse ? my / m : 0;
   let z = p.fly.alt;
   if (z === 0) {
@@ -543,19 +661,8 @@ function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig,
     p.lock = g.dur; return true;
   }
   // debout sur un obstacle : on marche, les rebords retiennent, tout ce qui dépasse arrête
-  const fs = formesPres(s.x, s.y, e), px = s.x, py = s.y;
-  p.lock = 2 * dt;
-  avancer(s, mx, my, c, dt);
-  for (const f of fs) {
-    if (f.top <= z + 0.05) continue;
-    const k = gapTo(f, s.x, s.y); if (k.d >= 0) continue;
-    s.x -= k.nx * k.d; s.y -= k.ny * k.d;
-    const vn = s.vx * k.nx + s.vy * k.ny; if (vn < 0) { s.vx -= vn * k.nx; s.vy -= vn * k.ny; }
-  }
-  if (appui(fs, s.x, s.y, z) < z - 0.05 || !dansLeMonde(s.x, s.y)) {
-    if (appui(fs, s.x, py, z) >= z - 0.05) { s.y = py; s.vy = 0; } else if (appui(fs, px, s.y, z) >= z - 0.05) { s.x = px; s.vx = 0; }
-    else { s.x = px; s.y = py; s.vx = s.vy = 0; }
-  }
+  marcherLaHaut(s, z, mx, my, c, e, dt);
+  const fs = formesPres(s.x, s.y, e);
   // plus rien sous les pieds
   const sol = appui(fs, s.x, s.y, z);
   if (sol < z - 0.05) { lacher(g, p, e); return sortir(g, p, dt); }
@@ -610,7 +717,7 @@ export interface Pied {
 export function stepPied(p: Ped, grimpe: boolean, mx: number, my: number, c: WalkerConfig, cars: readonly CarState[], props: Prop[], h: Pied, dt: number): void {
   const s = p.st;
   // AVANT stepLunge : p.lock, que l'escalade pose, n'est pas un blocage qui repousse au sol
-  if (grimpe) { if (p.fly.alt <= BAL_REACH_Z) h.percute(); return; }
+  if (grimpe) { if (p.sur > 0 && !p.duo) h.repousse(); if (p.fly.alt <= BAL_REACH_Z) h.percute(); return; }
   if (h.conduit || p.duo) { /* la séquence, ou la prise au sol, conduit le corps */ }
   else if (stepFlightBody(p, dt)) h.vol();
   else if (p.down > 0) { stepKnocked(p, dt); h.repousse(); }

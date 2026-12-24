@@ -1,7 +1,7 @@
 // Décisions des promeneurs (shared/npc.ts) : mêmes gestes que le joueur, choisis puis exécutés avec les mêmes fonctions.
 import { hypot } from '@shared/maths';
 import { npcDuo } from './plaquage';
-import { type PedGo } from '@shared/peds';
+import { type Ped, type PedGo } from '@shared/peds';
 import { beginKick, beginPunch, beginTake, canKick, canPunch, canTake, free } from '@shared/actor';
 import { A_KICK, A_PUNCH, A_TAKE, grimpant, mindFired, NPC_FIRE, NPC_GO, NPC_NOTHING, NPC_STAND, NPC_STEER, spontaneous, stepMind, type Mind } from '@shared/npc';
 import { F_GO, F_STAND, FOLLOW, ordreLaHaut, stepFriend } from '@shared/friend';
@@ -12,6 +12,8 @@ import { VENDOR, COUNTER } from '@shared/camion';
 import { sosieFile } from '../personnages/sosies';
 import { ACT_TAKE } from '../people';
 import { npcAim, reachable } from '@shared/cibles';
+import { memeNiveau } from '@shared/punch';
+import { niveauDistant } from './escalade';
 import { ding, whoosh } from '../audio';
 import { net, sendGuard, sendState } from '../net';
 import { ai, cands, cars, crepes, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, shown, SLOT_ME, SLOT_PED, spontRng, walker, crowdShown } from './monde';
@@ -31,18 +33,20 @@ export function huggable(k: number): boolean {
   return reachable(bodyOf(k), hugLulled(k));                                    // shared/cibles.ts
 }
 // La cible d'un personnage : son corps local si elle est là (moi seulement à pied ; un promeneur affiché)
-function npcTarget(m: Mind): { x: number; y: number; ok: boolean } | null {
+function npcTarget(m: Mind, self: Ped): { x: number; y: number; ok: boolean } | null {
   const k = m.to;
   if (k <= -100) {                                                                // un autre joueur (un ami me défend contre lui, T22)
     const r = net.online ? remotes.find(q => q.id === ridOfKey(k)) : undefined; if (!r || r.m !== 0) return null;
-    return { x: r.x, y: r.y, ok: r.tilt <= 0.3 && !remoteShielded(r.id) };
+    return { x: r.x, y: r.y, ok: r.tilt <= 0.3 && self.sur <= 0 && niveauDistant(self, r) && !remoteShielded(r.id) };
   }
   if ((k === K_ME && mode !== 'foot') || (k >= 0 && !shown(k)) || k < K_ME) return null;
-  return npcAim(bodyOf(k), m.act, hugLulled(k));                                // shared/cibles.ts
+  // en ligne, un promeneur ne fait rien au joueur debout là-haut : les autres téléphones le montreraient au sol, dans l'obstacle (B492)
+  const b = bodyOf(k), aim = npcAim(b, m.act, hugLulled(k)); aim.ok &&= memeNiveau(self, b) && !(k === K_ME && net.online && b.sur > 0); return aim;   // shared/cibles.ts
 }
-export const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0 }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
+// attend : debout sur un dessus, il y reste le temps de l'ordre au lieu de marcher vers le bord (grimpe.ts)
+export const NPC_STILL: PedGo = { dx: 0, dy: 0, speed: 0, attend: true }, NPC_BLEND = 0.3;   // s pour rejoindre la pose relayée d'un promeneur (multijoueur)
 function thinkNpc(k: number, m: Mind): PedGo | null {
-  const self = bodyOf(k), r = stepMind(m, minds, self, npcReady(k), npcTarget(m), DT);
+  const self = bodyOf(k), r = stepMind(m, minds, self, npcReady(k), npcTarget(m, self), DT);
   // Ami (T22) : il suit quand il n'a pas d'autre geste en cours (son amitié s'écoule dans tous les cas)
   const lead = m.fr > 0 ? leadOf(m.fl) : null, laHaut = self.fly.ph === 0 && self.fly.alt > 0;   // T56b : debout sur un obstacle
   const f = m.fr > 0 ? stepFriend(m, self.st, lead, r === NPC_NOTHING && m.mode === 0 && (npcReady(k) || laHaut), DT) : 0;
@@ -51,7 +55,7 @@ function thinkNpc(k: number, m: Mind): PedGo | null {
     if (f === F_GO) return { dx: FOLLOW.dx, dy: FOLLOW.dy, speed: FOLLOW.speed, sep: true, keep: FOLLOW.keep, grimpe: k < PED_AMB };
     if (f === F_STAND) return { dx: 0, dy: 0, speed: 0, fh: FOLLOW.fh };
   }
-  if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0, grimpe: k < PED_AMB && grimpant(m) };   // un ami qui court défendre ne traverse personne
+  if (r === NPC_STEER) return { dx: NPC_GO.dx, dy: NPC_GO.dy, speed: NPC_GO.speed, sep: m.fr > 0, grimpe: k < PED_AMB && (laHaut || grimpant(m)) };   // un ami qui court défendre ne traverse personne
   if (r === NPC_STAND) return NPC_STILL;
   if (r !== NPC_FIRE) return null;
   const to = m.to, act = to <= -100 && m.act === A_TAKE ? A_KICK : m.act;        // T28 : un ami ne met pas un autre joueur au sol (prise non relayée), il donne un coup de pied
@@ -84,8 +88,8 @@ export function stepNpcs(): void {
   promoGo();                                                                      // spectateurs sortis de la foule : sans autre consigne, ils rejoignent leur place
   // Rares initiatives spontanées, toujours amicales : un promeneur câline un voisin, ou moi (au plus une fois toutes les 3 min environ)
   cands.length = 0;
-  for (let i = 0; i < crowdShown; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) });
-  if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) });
+  for (let i = 0; i < crowdShown; i++) cands.push({ key: i, x: pedSt[i].x, y: pedSt[i].y, ok: npcReady(i) && peds[i].sur <= 0 });
+  if (mode === 'foot') cands.push({ key: K_ME, x: walker.x, y: walker.y, ok: npcReady(K_ME) && meBody.sur <= 0 });
   spontaneous(spontRng, minds, cands, crowdShown, k => k === K_ME, DT);
   // File du camion à crêpes : prend les promeneurs sans consigne ; moi aussi, à pied et debout
   // Pas de sosie dans la file (T171, B181) : n'est pas attiré celui dont le corps y est déjà, ni celui qui porte le mien quand j'y

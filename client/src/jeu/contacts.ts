@@ -41,7 +41,7 @@ export function stepContacts(): void {
     if (moi ? mode !== 'foot' : !shown(k)) continue;
     const p = moi ? meBody : peds[k];
     if (p.down <= 0 && p.tilt <= 0) p.roue = false;
-    if (aloft(p.fly)) continue;
+    if (aloft(p.fly) || p.sur > 0) continue;   // là-haut (B247), aucune roue ne l'atteint
     corps = k;
     voituresSurCorps(p, autos, world.props, DT, contact);
   }

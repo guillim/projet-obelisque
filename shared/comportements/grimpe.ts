@@ -7,6 +7,7 @@ import * as det from '../maths';
 import { AUCUN, lacher, libreAuSol, makeGrimpe, stepEscalade, type Entour, type Grimpe } from '../escalade';
 import type { Ped, PedGo } from '../peds';
 import { chemin } from './chemin';
+import { acting } from '../actor';
 
 const BLOQUE = 0.6;        // part de l'allure demandée sous laquelle le corps est tenu pour arrêté par quelque chose
 const PAUSE = 0.5;         // s sans redemander après un refus (mur, mât…)
@@ -50,11 +51,13 @@ function joue(p: Ped, dt: number): void {
 
 /** Geste en cours ou debout là-haut. true : le corps est conduit ici, le promeneur ne marche pas. */
 export function conduitGrimpe(G: Grimpeurs, i: number, p: Ped, go: PedGo | null, dt: number): boolean {
-  if (!enHauteur(G, i, p)) { G.haut[i] = G.bloq[i] = 0; return false; }
+  if (!enHauteur(G, i, p)) { G.haut[i] = G.bloq[i] = 0; p.sur = 0; return false; }
   const g = G.g[i];
+  // B247 : pris par un geste, un coup, un câlin ou une chute, il reste là-haut ; le temps d'en redescendre reprend après
+  const pris = p.down > 0 || p.stag > 0 || p.duo !== 0 || p.lull > 0 || p.tilt > 0.28 || acting(p);
   let mx = 0, my = 0;
   CFG.speed = Math.max(1.4, go?.speed ?? p.speed);
-  if (go?.attend) G.haut[i] = G.bloq[i] = 0;
+  if (go?.attend || (pris && g.mv === AUCUN)) G.haut[i] = G.bloq[i] = 0;
   else if (g.mv === AUCUN && !g.sortie) {
     const t = (G.haut[i] += dt);
     if (det.hypot(p.st.vx, p.st.vy) < 0.4 * CFG.speed) G.bloq[i] += dt;
@@ -66,9 +69,9 @@ export function conduitGrimpe(G: Grimpeurs, i: number, p: Ped, go: PedGo | null,
   }
   G.e.moi = p.st;
   g.calme = !go?.grimpe;
-  const conduit = stepEscalade(g, p, mx, my, CFG, G.e, p.lull > 0 || p.tilt > 0.28, dt);
+  const conduit = stepEscalade(g, p, mx, my, CFG, G.e, false, dt, p.lull > 0 || p.tilt > 0.28);
   G.x[i] = p.st.x; G.y[i] = p.st.y;
-  if (conduit) joue(p, dt);
+  if (conduit && !pris) joue(p, dt); else if (p.duo !== 0 || p.lull > 0) p.amp = 0;
   return conduit;
 }
 

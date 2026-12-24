@@ -41,7 +41,7 @@ export interface Mover { x: number; y: number; v: number; h?: number }
 /** Un but peut commencer pour ce promeneur : debout et sans consigne (calm : et seul ; un meneur de groupe ne prend que les buts de groupe). */
 export const leader = (p: Ped, i: number) => p.grp === i && p.lead < 0;
 export const calm = (p: Ped, i: number) => p.grp < 0 && p.lead < 0 && steady(p, i);
-export const steady = (p: Ped, i: number) => i !== VENDOR && p.down <= 0 && p.stag <= 0 && p.tk === 0 && p.lull <= 0 && p.tilt === 0 && p.lg.dur === 0 && p.lock <= 0 && !p.duo && p.fly.ph === FLY_NONE && p.z === 0;
+export const steady = (p: Ped, i: number) => i !== VENDOR && p.down <= 0 && p.stag <= 0 && p.tk === 0 && p.lull <= 0 && p.tilt === 0 && p.lg.dur === 0 && p.lock <= 0 && !p.duo && p.fly.ph === FLY_NONE && p.z === 0 && p.sur === 0;
 
 export const onRoad = (x: number, y: number) => zoneAt(x, y) < 0 && surfaceAt(x, y) === 'road';
 
