@@ -23,7 +23,7 @@ import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
 import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
-import { MOTIF_JOUEUR, corpsMotif, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
+import { MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
 import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
 import { CHARGE_D, CRANS, cranDe, reglage, suivre, type Reglage } from './charge';
 
@@ -120,6 +120,8 @@ export const GENRE_PROMENEUR = 0, GENRE_JOUEUR = 1, GENRE_FOULE = 2;
 // Une personne qui attend son nouveau corps et reste en vue le prend quand même au-delà de SWAP_DIST de la caméra (les deux corps
 // y sont à leur niveau lointain, hauts d'une vingtaine de pixels), la plus lointaine d'abord, une seule toutes les SWAP_MS (en
 // temps et non en images : dix personnes en 3 s quelle que soit la cadence)
+// clarté du tissu peint des profils de secours, ramenée à 1 sous le blouson du joueur (T224), comme `uTissu` sur ceux du paquet
+const HAUT_CLAIR = 1.3;
 const SWAP_DIST = 22, SWAP_MS = 300;
 // Plus près et en vue (le joueur l'est toujours) : le changement se fait en fondu tramé de FONDU_S secondes, une personne à la
 // fois, les joueurs d'abord, après ATTENTE_S secondes laissées à un moment naturel (voiture, hors champ) ; aussitôt pendant un
@@ -234,13 +236,17 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       else { const e = i - nC; U[i * 2] = euv[e * 2] / 65535; U[i * 2 + 1] = euv[e * 2 + 1] / 65535; BI[i * 4] = B.head; BW[i * 4] = 1; }
     }
     rest.push(pm.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])));
+    const { corps, coupe } = coupeSecours(rest[pi][B.upperarm_l], rest[pi][B.hand_l], pos, SM, pm.long);
     const body = planes(BODY[pi]), face = planes(FACE[pi]);
     matOf[pi] = (bones, lod) => {
       const mat = new THREE.MeshStandardMaterial({ map: grayY, roughness: 0.74, metalness: 0, envMapIntensity: 0.55 });
       mat.onBeforeRender = () => { mat.map = body.y.value; };   // luminance du corps une fois décodée (la carte reste présente : pas de recompilation)
       patch(mat, bones, sh => {
         ombreRecue(sh); sh.uniforms.uFace = face.y; sh.uniforms.uFaceC = face.c; sh.uniforms.uBodyC = body.c; sh.uniforms.uMask = { value: mask }; sh.uniforms.uSel = { value: new THREE.Vector2(pm.long ? 0 : 1, pm.long ? 1 : 0) };
-        sh.fragmentShader = 'uniform sampler2D uFace; uniform sampler2D uFaceC; uniform sampler2D uBodyC; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm; varying float vSoleil;\nfloat gSkin = 0.0;\n' + sh.fragmentShader
+        // tenue du joueur (T224, B384) : le blouson des modèles du paquet, peint par la même fonction ; un rouge sous −0,5 la demande
+        sh.uniforms.uCorps = { value: corps }; sh.uniforms.uCoupe = { value: coupe };
+        sh.vertexShader = 'varying vec4 vRepos;\n' + sh.vertexShader.replace('vShirt = aShirt;', 'vRepos = vec4( position, step( aShirt.r, -0.5 ) ); vShirt = vec3( mix( aShirt.r, -1.0 - aShirt.r, vRepos.w ), aShirt.gb );');
+        sh.fragmentShader = 'varying vec4 vRepos; uniform vec2 uCorps; uniform vec3 uCoupe;\n' + TENUE_GLSL + 'uniform sampler2D uFace; uniform sampler2D uFaceC; uniform sampler2D uBodyC; uniform sampler2D uMask; uniform vec2 uSel; varying vec2 vUv2; varying float vFw; varying vec3 vShirt; varying vec2 vSm; varying float vSoleil;\nfloat gSkin = 0.0;\n' + sh.fragmentShader
           .replace('#include <lights_physical_pars_fragment>', SKIN_LIGHT + YCC_GLSL).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 	material.specularColor *= 1.0 - 0.5 * gSkin; material.specularF90 *= 1.0 - 0.6 * gSkin;   // peau du visage : moins de reflet « plastique »`)
           .replace('#include <map_fragment>', `
@@ -250,13 +256,18 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
 	// haut teinté : drapeau par sommet (exact au niveau proche, où le maillage est coupé aux ourlets) ; sur une face à cheval (niveau lointain), le masque peint
 	float fs = dot( vSm, uSel );
 	float sm = ( fs > 0.01 && fs < 0.99 ? smoothstep( 0.05, 0.4, dot( mk.rg, uSel ) ) : fs ) * ( 1.0 - vFw );
-	diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+	if ( vRepos.w > 0.5 ) {
+		float pliT = dot( pc, vec3( 0.2126, 0.7152, 0.0722 ) ) * ${HAUT_CLAIR.toFixed(2)}, peauT = ( 1.0 - sm ) * ( 1.0 - vFw );
+		vec3 blouson = tenueJoueur( vRepos.xyz, vShirt, uCorps, uCoupe, length( fwidth( vRepos.xyz ) ) * 0.6, sm, pliT, peauT, 1.0 );
+		diffuseColor.rgb *= mix( pc, min( blouson * pliT, vec3( 0.94 ) ), sm );
+	} else diffuseColor.rgb *= pc * mix( vec3( 1.0 ), vShirt, sm );`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	// yeux humides : la pastille de l'œil (carte du corps) presque lisse, cornée plus encore ; lèvres un peu satinées (carte du visage)
 	vec2 eo = ( vMapUv - vec2( 0.0625, 0.4531 ) ) / 0.0449;
 	if ( max( abs( eo.x ), abs( eo.y ) ) < 1.08 ) roughnessFactor = mix( 0.05, 0.3, smoothstep( 0.45, 0.6, length( eo ) ) );
-	vec2 lo = ( vUv2 - vec2( 0.5, 0.25 ) ) / vec2( 0.075, 0.04 );
-	roughnessFactor = mix( roughnessFactor, 0.42, vFw * smoothstep( 1.0, 0.6, length( lo ) ) );
-	gSkin = vFw * smoothstep( 0.7, 1.1, length( lo ) );`);
+	// hors du visage ces termes sont nuls : les sauter paie le test de la tenue
+	if ( vFw > 0.0 ) { float lo = length( ( vUv2 - vec2( 0.5, 0.25 ) ) / vec2( 0.075, 0.04 ) );
+		roughnessFactor = mix( roughnessFactor, 0.42, vFw * smoothstep( 1.0, 0.6, lo ) );
+		gSkin = vFw * smoothstep( 0.7, 1.1, lo ); }`);
       }, lod === 0 ? { tex: morphTex, s: pm.s } : undefined);
       return mat;
     };
@@ -580,7 +591,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = hautPlace(pl[i], m.joueur), b = basPlace(pl[i]), v = m.vari!, q = variante(pl[i], v, m.joueur) * 4;
           m.shirt.setXYZ(k, HAUTS[h], HAUTS[h + 1], HAUTS[h + 2]); m.bas.setXYZ(k, BAS[b], BAS[b + 1], BAS[b + 2]); m.chev!.setXYZW(k, v[q], v[q + 1], v[q + 2], v[q + 3]); m.motif!.setW(k, motifDe(grainePromeneur(i))); }
         else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setW(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
-        else { m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
+        else { m.shirt.setXYZ(k, !m.bas && genre[i] === GENRE_JOUEUR ? -1 - col[i * 3] : col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
           // un joueur garde la couleur de son pantalon d'aujourd'hui
           if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
           m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setW(k, genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0); }

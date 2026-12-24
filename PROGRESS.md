@@ -4648,7 +4648,25 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - `test/chargement.test.mjs`, 11 cas : règles de style des états (`.fini`, `.panne`, consigne en portrait) et fin du fondu ; trois mutations du code et trois du style, toutes rouges.
 - `test/proches.mjs` (C9) et `test/demarrage.mjs` : « indicateur affiché » exclut l'écran en train de s'effacer. Modifiés sans être lancés (tests de rendu, sans accord).
 - `CLAUDE.md` §2 : l'écran de chargement est dans la liste de ce qui n'a pas été vu sur un vrai téléphone.
-- **Vérifications (24 déc.).** `check -- --fast` après fusion de `main` : vitest 1415/1416 (1 sauté), build 3 326 848 o (+758 contre `main`). `multi` : premier passage 90 sur 91 (le câlin « Alice↔Chloé courant l'un vers l'autre » n'a pas eu lieu, les deux restés à 10,43 m, machine chargée ; cause non établie), second passage 91 sur 91. Ces deux passages précèdent la dernière fusion de `main` (T202, T210).
+
+## T221 : contacts (B221, B141, B247, B458) (24 déc.)
+
+- B221 reproduit avec le vrai `jeu/pas.ts` (`contacts.test.ts`) : une voiture à z = 10 m poussait un marcheur de 0,89 m et un promeneur de 0,97 m en 0,5 s. Cause : la simulation à plat ignorait la hauteur. `CarState.z` + `enHauteur`. Les voitures automatiques n'entrent jamais dans la boucle.
+- B141 : trois modes de glissade dans le shader des débris (à plat, retourné, roue couchée), départ relu de l'état de naissance. Piège rencontré : retester la place actuelle d'un débris qui glisse le relançait à chaque pas ; c'est sa place d'arrivée qui décide. Un débris « emporté » vers l'avant quand il est derrière le corps revenait sous lui.
+- Aucune empreinte dorée ni la table des sosies ne bouge.
+- **Seconde partie (B247, B458, relecture des débris).**
+- B247 : ce qui bloquait était `p.lock` tenu debout là-haut, `aloft` dans `punchable` et `reachable`, `hugStep` par `stepWalker` (le décor éjectait le corps de la scène). Le verrou est retiré, la hauteur du dessus est dans `Ped.sur`, le câlin reçoit son pas de marche en argument (`pas`), titubement et chute passent par `vitLaHaut`. Piège : `memeNiveau` demande la même hauteur dès que l'un est sur un dessus ; la règle des 1,2 m seule laissait frapper la scène depuis le sol. `la-haut.test.ts` : 13 des 18 essais échouent sur l'ancien code.
+- B458 : mesure par placements du nouvel essai (meneur dans la caisse, suiveur sur le seuil, vendeur à son poste) : 445 bloqués sur 480 avant, 0 après, 4,4 s au plus. Ce ne sont pas les 480 placements de T202 (240 bloqués), non repris. Une ou deux personnes seules : code non touché.
+- Débris, trouvé en relisant : huit débris coincés prenaient tout le compte de chaque pas (18 libres sur 18 restaient en place, 3 sur 18 après, une cage en travers) ; une voiture pivotant sur place ne poussait rien ; debout sur la scène on poussait ceux du sol ; une fonction allouée par débris poussé. Voiture tournant sur trois jets de débris (Mac, page `#test`) : 0,112 ms par pas en moyenne, 0,40 ms au pire. Aucun débris sur la scène : `voieLibre` y arrête les trajets.
+- Vu dans le jeu à la caméra normale : sur la scène, coup, chute par-dessus bord, renversé puis relevé, prise, câlin ; voiture traversant des débris puis pivotant dessus. Non faits : `regression`, `multi`, `ab`, `perf`, iPhone.
+- `check -- --fast` après fusion de `main` (T201, T212) : vitest 1494/1495 (1 sauté), build 3 344 956 o, +9 636 contre `main` pour toute la tâche ; aucune empreinte dorée ne bouge.
+- **Troisième passe (24 déc., après relecture).**
+- Bond après une chute d'un toit : `gisant.ts` corrige un couché depuis son dernier départ connu, resté sur le toit. `sortir` repart maintenant de la place d'arrivée (`depart`). Première tentative écartée : ne rien corriger tant qu'il descend laissait le départ encore plus vieux (bonds de 15 m).
+- Câlin sur un toit quand la voiture bouge : le câlin et la séparation ramenaient les corps d'un coup. Rejoué dans le jeu (page `#test`, Mac), 25 câlins, voiture de 0,4 à 28 m/s : 24 bonds de plus de 0,2 m avant (pire 1,51 m), 0 après (pire 0,18 m). Coup de poing sur le toit : 2,03 m avant, 0,08 m après, un cas.
+- Gestes tirés au hasard : 520 par support dans l'essai. Sur 3 000 par support (une fois), scène et cube sans bond ; sur le toit, 2 sur 3 000 ressortent de 0,36 et 0,39 m : quelqu'un qui titube au sol contre une voiture arrêtée entre dans ses cercles puis en est chassé. La règle est celle du sol de `main` (`stepPeds` ignore les voitures pour qui titube), laissée telle quelle.
+- Les 26 mutations de la relecture sont toutes vues par un essai (elles étaient 20 à passer), comme celles des gardes ajoutés ici. Deux gardes ajoutés puis retirés : sans eux, mêmes résultats sur 3 000 gestes par support.
+- Le bouton PLAQUER et la batte disent vrai là-haut ; le message d'ami en ligne n'est plus envoyé d'un dessus (B492). Le cas du vendeur et du suiveur tous deux dans la porte du camion rejoint B493.
+- **Vérifications.** `check -- --fast` après fusion de `main` (T220, T223, T230) : vitest 1571/1572 (1 sauté), build 3 313 696 o, +9 543 contre `main` pour toute la tâche. Rien d'autre que de courts regards dans le jeu. Non faits : `regression`, `multi` (une version précédente de ce paragraphe citait deux passages de `multi` : à ne pas retenir), `ab`, `perf`, iPhone.
 
 ## T220 — changements de corps près de la caméra (24 déc., branche `t220-corps-proches`)
 
@@ -4693,6 +4711,40 @@ La course est dans les essais, pas dans le serveur.
 
 **T212 et T201 réunis (24 déc., à la fusion).** T201 avait monté le seuil d'altitude à 14,2 m : au ballon, les cœurs lointains étaient dessinés rétractés, pour rien. T212 les fait revenir de près, donc ce seuil les aurait fait manquer jusqu'à 67 m. Les deux gains sont gardés : `niveau` (0 sol, 1 ballon, 2 au-dessus) liste au ballon les cœurs jusqu'à 74 m seulement. Mesuré à la caméra du ballon (13,9 m), cinq caps, contre tous les cœurs listés : −19 700 à −20 900 triangles, 0 à 3 pixels différents sur 198 099.
 
+## T224 — petites finitions visuelles (24 déc., branche `t224-finitions`, builder-visual)
+
+Quatre lignes du carnet : B454, B384, B315 (sol, personnes, monoplace et moto), B295. Décisions et limites : `docs/domaines/` (voitures, lumiere, personnages, jeu).
+
+- **B454, cause.** Sonde par vitre (2 modèles, 8 caps, 2 côtés, 34,5 m, niveau proche contre niveau intermédiaire) : ce n'est pas le reflet du ciel qui éclaircit le vitrage à 50°, c'est le soleil direct sur une surface opaque. Une recherche de paramètres qui gardait la règle de T185 (rayon réfléchi) restait moins bonne que la règle simple, sans soleil direct. Premier essai avec les seules teintes cuites éclaircies : vitres bleu vif (bleu 1,1 à 1,6 fois celui de la vitre proche, rouge 0,4 à 0,6 fois) ; d'où `TEINTE_VITRE`. Vu de nuit, cette teinte chaude donnait des vitres rouges ; d'où `TEINTE_NUIT`.
+- **B315, essai retiré.** Une lueur au sol qui partait avec la vitesse de l'épave restait en arrière quand une épave arrêtée était poussée (0,6 m et plus) ; les carrés vivants sont maintenant ramenés sous l'épave à chaque image où elle bouge.
+- **B384.** Le rouge négatif de la teinte porte le drapeau du joueur : le corps proche en fondu est déjà à 16 attributs sur 16.
+- **Coût** (page `#test`, puce graphique du Mac, 844 × 390 à ratio 2, avant → après, sans puis avec le paquet des gens) : œil 132 appels et 249 776 triangles, 131 et 264 837 ; oblique 125 et 299 262, 121 et 256 735 ; îlot 105 et 180 910, 107 et 185 073 ; tous inchangés. Programmes 80 → 78, 92 → 90. Page 3 301 653 → 3 306 563 octets (+4 910, `origin/main` contre la branche après fusion).
+- **Essais.** Les douze essais neufs ou récrits qui portent sur le changement échouent avec les fichiers d'avant.
+- **Non vérifié.** Temps par image ; aucun test de rendu lancé ; iPhone ; une vraie collision en jeu (épaves posées par la sonde) ; le passage de niveau des voitures image par image.
+
+**Dernière passe (24 déc., après relecture).**
+
+- **Sol.** Cause de la coupure au trottoir : carré à 6 cm, dallage à 10, granit à 12. Le relever aurait décalé la lueur à l'écran (calculé : une cinquantaine de centimètres sous un regard à 15°) ; elle est donc rapprochée de la caméra le long du regard (homothétie centrée sur la caméra), ce qui ne change que sa profondeur. Les relais de 1,6 s sont supprimés : une seule particule par épave, dont la fin est écrite quand le feu s'arrête ; le creux à 20 images par seconde (0,78) disparaît avec eux.
+- **Jour.** Mesuré sur la puce graphique du Mac (sonde, 844 × 390, épave posée, moyenne des pixels de sol que la lueur éclaircit, sans lueur → avec). Place : dalles au soleil 174 / 169 / 160 → 205 / 190 / 172 avant cette passe, 182 / 174 / 163 après ; ombre de la voiture 55 / 59 / 69 → 136 / 112 / 99 avant, 54 / 59 / 69 → 67 / 68 / 74 après ; pixels de rouge 250 ou plus 3,53 % → 0,68 %, flammes comprises. Nuit, même vue : 94 / 86 / 91 avant, 96 / 88 / 91 après.
+- **Vraie collision** (voiture lancée à 34 m/s sur une autre, chaussée au bord d'un trottoir puis place, jour et nuit, caméra du jeu, 1,5 à 21,2 s) : à 20,7 s plus rien au sol, le disque restait à 21,2 s avant. Appels de dessin égaux avant et après aux quatre vues (122, 120, 133, 127). Page 3 309 063 → 3 310 571 octets (+1 508), avant la dernière fusion de `origin/main`.
+- **Essais.** Les nuanceurs sont exécutés en JavaScript ; vingt-deux mutations, toutes rouges, dont les huit signalées par la relecture (la pente du fondu enchaîné n'existe plus : c'est celle des fondus de début et de fin qui est mutée).
+- **Non vérifié.** Temps par image, tests de rendu, iPhone ; la monoplace et la moto en feu au bord d'un trottoir ; plus de quatre épaves dans le jeu (vitest seulement).
+
+## T232 — verdure du mur des Tuileries en images d'arbres (24 déc. 2026, builder-visual, branche `t232-verdure-mur`, base `origin/main` 7800a05)
+
+**Constat.** La verdure venait d'un seul endroit, `verdureMur` dans `lointain.ts` (maillage de la ville lointaine) ; `bords.ts` ne porte que le mur. Drapé de 844 triangles à pousses pointues, teinté la nuit et à Noël comme les massifs lointains : vert vif la nuit, turquoise à Noël.
+
+**Fait.** Drapé supprimé. `decor/verdure.ts` : dix touffes (`VERDURE` : travée, décalage, longueur), 72 images d'arbres de T141 en trois rangs (`RANGS` : dos, retombées, brins), ajoutées en tête de la liste des massifs lointains dans le même maillage (`verdureEtMassifs`, appelé par `scene.ts` à la place de `cartesMassifs`), levées par la hauteur de leur matrice. `arbres-loin.ts`, `feuillage.ts` et `arbres.ts` ne sont pas modifiés : seuls leurs exports existants sont lus (`cartesMassifs`, `CADRES_MASSIF`, `CARTE_N`, `BAS`, `sansFeuilles`). Ombre sur la pierre : plaques à 3 cm de la face dans le maillage du mur (`bords.ts`), couleurs de sommet de la pierre à `sombre`.
+
+**Essais en cours de route.** Première pose derrière un lampadaire (travée 1) : la touffe se lisait comme la couronne d'un arbre dont le fût serait le tronc ; les touffes sont dans des travées sans lampadaire au milieu (2, 3, 5, 8, 11). Tons 0,74–0,9 : plus sombres que les arbres de derrière, remontés à 0,84–1,12. Rangs étalés sur toute la longueur (part 0,7) : la touffe se défaisait en bouquets séparés, la pierre visible entre eux ; part 0,8.
+
+**Mesures** (caméra du jeu, 667 × 297 à 2, rendu logiciel, sans paquet ; avant = 7800a05). Appels de dessin égaux : 52 / 56 / 54 / 58 à 10, 22, 28, 40 m, 87 le long du mur, 63 la nuit, 56 et 92 à Noël (deux vues le long du mur à 94 → 92 et 101 → 99 : d'autres passants). Triangles construits : 780 (288 + 492) contre 844 ; dans une vue + 260 à + 300 (le drapé était trié par secteur). Page 3 301 659 → 3 301 641 octets. Carrés à test alpha par pixel d'écran, majorant calculé depuis les instances (plus grand cadre, sans le masquage par le mur) : 0,102 à 10 m, 0,034 à 22 m, 0,039 à 28 m, 0,020 à 40 m, 0,040 et 0,038 le long du mur, 0,106 avec une touffe 7 m devant ; 0 avant. La limite de la tâche était + 0,1 : atteinte à 10 m, dépassée de 0,006 sur la vue rasante proche, par ce majorant.
+
+**Vu** sur trois planches avant / après (`planches/T232/`) : jour à 10, 22, 28 et 40 m, le long du mur (trois vues), gros plan, nuit et Noël à 22 m et le long du mur. Lecture : arbustes feuillus qui débordent du mur, ombre douce sur la pierre, bleu sombre la nuit et givrés à Noël comme les arbres de derrière.
+
+**Limites.** Des arbustes plus que du lierre : les brins sont des lobes courts. Les images tournent face à la caméra : le long du mur une touffe déborde jusqu'à environ 2,5 m au-dessus du trottoir, entre 2,2 et 7 m de haut, sans rien de solide. Le vent du matériau des arbres bouge les cimes autant que celles d'un grand arbre. Ombre : une forme douce par touffe, inchangée la nuit. Sous `?feuilles=0` : ni verdure ni ombre.
+
+**Pas fait.** Temps d'image ; aucun test de rendu (`lointain`, `noel`, `nuit`, `demarrage`, `regression`) ; couches comptées par rastérisation ; vent regardé sur une suite d'images ; iPhone.
 ## T223 — la passe rapide ne dépend plus de la vitesse de la machine (24 déc., branche `t223-essais-temps`)
 
 **Assertions de durée de `--fast`, et ce qui les remplace** (mutation qui rend chacune rouge) :

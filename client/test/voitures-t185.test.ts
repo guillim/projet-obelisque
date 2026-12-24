@@ -7,7 +7,7 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
   { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
-import { buildFleet, buildModel, GLASS_FAR, JANTE_CUITE, JANTE_LOIN, OMBRE_H, PIECE_ROUE, TEINTE_VITRE, VERNIS_VITRE, VITRE_CUITE, vitreCuite, type Vitre } from '../src/cars';
+import { buildFleet, buildModel, GLASS_FAR, JANTE_CUITE, JANTE_LOIN, OMBRE_H, PIECE_ROUE, TEINTE_NUIT, VERNIS_VITRE, VITRE_CUITE, vitreCuite, type Vitre } from '../src/cars';
 import { CAISSE_MARGE, TACHE, VOITURE_MARGE } from '../src/contact';
 import { WORLD } from '@shared/world';
 import { BARRE_LOIN } from '../src/cars-hd';
@@ -64,14 +64,14 @@ describe('B412 — vitrage cuit par vitre', () => {
     const hex = (c: number[]) => c.map(x => Math.round(255 * Math.pow(x, 1 / 2.2)).toString(16)).join('');
     for (const m of [0, 1]) for (const lv of ['mid', 'far'] as const) { // hors marque de vitre (pièce 0), seul le toit compte : plus bas, la règle prend aussi la glace des phares, inchangée
       const v = sommets(G[m][lv]).filter(q => vitrage(q.c) && q.piece < PIECE_ROUE && (q.piece > 0 || q.p.y > 1.2)), faux: string[] = [];
-      const de = (piece: number) => v.filter(q => q.piece === piece), attendu = [VITRE_CUITE.toit, 0, vitreCuite(m, 'avant'), VITRE_CUITE.cote, GLASS_FAR];
+      const de = (piece: number) => v.filter(q => q.piece === piece), attendu = [VITRE_CUITE.toit, 0, vitreCuite(m, 'avant'), VITRE_CUITE.cote, VITRE_CUITE.arriere];
       for (const q of v) if (!proche(q.c, attendu[q.piece])) faux.push(`${lv} ${m} pièce ${q.piece} ${hex(q.c)}`);
       expect([...new Set(faux)]).toEqual([]);
       expect(de(3).length).toBeGreaterThan(20); expect(de(2).length).toBeGreaterThan(5); expect(de(4).length).toBeGreaterThan(5);
       if (m === 0) expect(de(0).length).toBeGreaterThan(5); else expect(de(0).length).toBe(0);
     }
     // coque : mêmes teintes (pas de marque de vitre : on compte les teintes présentes)
-    for (const m of [0, 1]) { const v = sommets(G[m].coque!).filter(q => vitrage(q.c) && q.piece < PIECE_ROUE), permis = [VITRE_CUITE.cote, vitreCuite(m, 'avant'), GLASS_FAR, ...(m === 0 ? [VITRE_CUITE.toit] : [])];
+    for (const m of [0, 1]) { const v = sommets(G[m].coque!).filter(q => vitrage(q.c) && q.piece < PIECE_ROUE), permis = [VITRE_CUITE.cote, vitreCuite(m, 'avant'), VITRE_CUITE.arriere, ...(m === 0 ? [VITRE_CUITE.toit] : [])];
       for (const h of permis) expect(v.some(q => proche(q.c, h)), hex(lin(h))).toBe(true);
       expect([...new Set(v.filter(q => !permis.some(h => proche(q.c, h))).map(q => hex(q.c)))]).toEqual([]); }
   });
@@ -91,31 +91,34 @@ describe('B412 — barres de toit du SUV au niveau intermédiaire', () => {
   });
 });
 
-describe('vitrage cuit à contre-jour : il perd son vernis et sa teinte quand son reflet regarde le soleil, lui seul', () => {
-  it('les lignes du shader, exécutées : vitrage 0,16 du vernis et 0,4 de la teinte face au soleil, entier ailleurs ; peinture et roues jamais touchées ; pas de saut', () => {
-    const scene = new THREE.Scene(); buildFleet(scene, [0, 1, 2], [0xffffff, 0xffffff, 0xffffff]);
+describe('B454 (T224) — le vitrage cuit ne reçoit pas le soleil direct, à aucun azimut ; lui seul', () => {
+  it('les lignes du shader, exécutées : ni lumière directe ni éclat du vernis, le ciel à part réduite ; peinture entière, jantes et pneus sans vernis', () => {
+    const scene = new THREE.Scene(); buildFleet(scene, [0, 1, 2, 3], [0xffffff, 0xffffff, 0xffffff, 0xffffff]);
     const textes = new Set<string>();
     for (const o of scene.children as THREE.Mesh[]) { const m = o.material as THREE.Material; if (!(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue;
       const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(sh as never, null as never);
-      if (!sh.vertexShader.includes('contreJour')) continue;
-      // le fragment prend ses deux gains du sommet, sans multiplication commune de plus
-      expect(sh.fragmentShader).toContain('radiance * ( vf * vVernis.x ) + directionalLights[ 0 ].color * ( vs * vVernis.y )');
-      textes.add(/float vitre = (.+), versSoleil = /.exec(sh.vertexShader)![1] + ' @ ' + /float contreJour = [^;]+;/.exec(sh.vertexShader)![0] + ' @ ' + /vColor\.rgb \*= (1\.0 - [^;]+contreJour);/.exec(sh.vertexShader)![1]); }
-    // les niveaux d'un seul tenant des deux voitures, et celui de la monoplace
+      if (!sh.vertexShader.includes('vVernis')) continue;
+      // le fragment prend ses deux gains du sommet, et la lumière directe du pixel passe par vSoleil
+      expect(sh.fragmentShader).toContain('radiance * ( vf * vVernis.x ) + directionalLights[ 0 ].color * ( vs * vVernis.y )'); expect(sh.fragmentShader).toContain('lumiere.color *= vSoleil;');
+      // rien ne dépend plus de la place de la caméra : même vitre, même règle, à tout azimut
+      expect(sh.vertexShader).not.toContain('reflect( normalize( ( modelMatrix');
+      const l = (re: RegExp) => re.exec(sh.vertexShader)![1];
+      textes.add([l(/float vitre = (.+), partVernis = /), l(/partVernis = ([^;]+);/), l(/vVernis = vec2\( ([^;]+) \);/), l(/vColor\.rgb \*= mix\( vec3\( 1\.0 \), mix\( vec3\( [\d., ]+ \), vec3\( ([\d., ]+) \), clamp\( toneMappingExposure/), l(/vSoleil = (sol[^;]*);\n vVernis\.y \*= sol;/)].join(' @ ')); }
     expect(textes.size).toBeGreaterThanOrEqual(1);
-    const step = (e: number, x: number) => x >= e ? 1 : 0, smoothstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    for (const txt of textes) { const [vitre, lignes, teinte] = txt.split(' @ ');
-      const f = new Function('color', 'versSoleil', 'step', 'smoothstep', 'max', 'min', `const vitre = ${vitre}; ${lignes.replace('float ', 'let ')} return [partVernis, ${teinte}];`) as (c: { r: number; g: number; b: number }, v: number, ...fn: unknown[]) => number[];
-      const lire = (hex: number, v: number) => { const c = lin(hex); return f({ r: c[0], g: c[1], b: c[2] }, v, step, smoothstep, Math.max, Math.min); };
-      for (const m of [0, 1]) for (const p of ['cote', 'avant', 'arriere', 'toit'] as Vitre[]) { const hex = vitreCuite(m, p);
-        // dos au soleil, ou reflet à plus de 72° du soleil : rien ne change
-        for (const v of [-1, 0, 0.3]) expect(lire(hex, v)).toEqual([1, 1]);
-        // reflet à moins de 26° du soleil : la part gardée
-        for (const v of [0.9, 1]) { const [vernisGarde, teinteGardee] = lire(hex, v); expect(vernisGarde).toBeCloseTo(VERNIS_VITRE, 6); expect(teinteGardee).toBeCloseTo(TEINTE_VITRE, 6); }
-        let avant = lire(hex, 0.3); for (let v = 0.31; v <= 0.9001; v += 0.01) { const x = lire(hex, v); for (const k of [0, 1]) { expect(x[k]).toBeLessThanOrEqual(avant[k]); expect(avant[k] - x[k]).toBeLessThan(0.025); } avant = x; } }
-      // peinture (le marqueur blanc), jantes et pneus : vernis entier ou nul, teinte entière, où que regarde le reflet
-      for (const v of [-1, 0.5, 1]) { expect(lire(0xffffff, v)).toEqual([1, 1]); for (const hex of [...JANTE_LOIN, ...JANTE_CUITE.flat(), 0x111111]) expect(lire(hex, v)).toEqual([0, 1]); } }
-    expect(VERNIS_VITRE).toBeLessThan(0.3); expect(TEINTE_VITRE).toBeLessThan(0.6);
+    const step = (e: number, x: number) => x >= e ? 1 : 0;
+    for (const txt of textes) { const [vitre, part, gains, teinte, soleil] = txt.split(' @ ');
+      const f = new Function('color', 'sol', 'step', 'max', 'min', `const vitre = ${vitre}, partVernis = ${part}, g = [${gains}], t = [${teinte}]; return { ciel: g[0], eclat: g[1] * sol, direct: ${soleil}, teinte: t.map(x => 1 + (x - 1) * vitre) };`) as (c: { r: number; g: number; b: number }, sol: number, ...fn: unknown[]) => { ciel: number; eclat: number; direct: number; teinte: number[] };
+      const lire = (hex: number, sol = 1) => { const c = lin(hex); return f({ r: c[0], g: c[1], b: c[2] }, sol, step, Math.max, Math.min); }, tole = lire(0xffffff);
+      expect(tole.direct).toBe(1); expect(tole.eclat).toBeGreaterThan(0.5); expect(tole.teinte).toEqual([1, 1, 1]); expect(lire(0xffffff, 0.11).direct).toBeCloseTo(0.11, 6);
+      for (const m of [0, 1]) for (const p of ['cote', 'avant', 'arriere', 'toit'] as Vitre[]) { const v = lire(vitreCuite(m, p));
+        expect(v.direct).toBe(0); expect(v.eclat).toBe(0); expect(v.ciel / tole.ciel).toBeCloseTo(VERNIS_VITRE, 6);
+        // l'habitacle vu au travers est gris chaud : à l'écran la vitre n'est plus bleue, son rouge remonte au-dessus de son bleu
+        const c = lin(vitreCuite(m, p)).map((x, k) => x * v.teinte[k]); expect(c[0]).toBeGreaterThan(c[2]); }
+      for (const hex of [...JANTE_LOIN, ...JANTE_CUITE.flat(), 0x111111]) { const v = lire(hex); expect([v.ciel, v.eclat, v.direct]).toEqual([0, 0, 1]); expect(v.teinte).toEqual([1, 1, 1]); } }
+    // la nuit, sans teinte : la lumière rouge du festival rougissait les vitres brunes
+    expect(Math.max(...TEINTE_NUIT) / Math.min(...TEINTE_NUIT)).toBeLessThan(1.2); expect(Math.max(...TEINTE_NUIT)).toBeLessThan(0.7);
+    // la vitre proche ne rend que les deux tiers du ciel ; un vernis entier l'éclaircirait, un vernis nul l'éteindrait
+    expect(VERNIS_VITRE).toBeGreaterThan(0.5); expect(VERNIS_VITRE).toBeLessThan(0.8);
   });
 });
 

@@ -14,6 +14,7 @@ import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH } from '../soleil';
 import { partSoleil } from './materiaux';
+import { feuSurCorps } from './feux';
 
 export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
 /** Distances à la caméra (m) : entier en deçà de la première, effacé au-delà de la seconde. Promeneurs (toujours en corps
@@ -173,6 +174,7 @@ export function accessoires(cap: number, scene: THREE.Scene): Accessoires {
       .replace('#include <color_fragment>', `diffuseColor.rgb *= vAccC;
 	// présence partielle : trame fixe à l'écran, sans transparence
 	if ( vAccF < 0.999 && vAccF <= fract( dot( floor( gl_FragCoord.xy ), vec2( 0.7548776662, 0.5698402910 ) ) ) ) discard;`);
+    feuSurCorps(sh, '( instanceMatrix * vec4( transformed, 1.0 ) ).xyz', 'normalize( mat3( instanceMatrix ) * objectNormal )');
     if (!sh.vertexShader.includes('vAccF = aAcc.a') || !sh.fragmentShader.includes('directLight.color * vSoleil;') || !sh.fragmentShader.includes('vAccF <= fract')) throw new Error('accessoires : nuanceur');
   };
   mat.customProgramCacheKey = () => 'accessoires'; mat.userData.nue = true;   // porté par quelqu'un qui bouge : la neige n'y tient pas (neige.ts)

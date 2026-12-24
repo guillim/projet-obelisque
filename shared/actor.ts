@@ -1,7 +1,7 @@
 // Côté attaquant, commun à tous les corps (joueur, promeneur) : délais du coup de poing, du coup de pied et du plaquage, blocage après un plaquage ou un coup de pied,
 // pas vers la cible. Le joueur et les promeneurs passent par ces mêmes fonctions (règle « mêmes règles pour tous »).
 import * as det from './maths';
-import { auSol, pointAuSol, SOL_HOLD, SOL_HOLD_POING, SOL_LOCK, PUNCH_CD, PUNCH_IMPACT, PUNCH_REACH, punchable, punchStep } from './punch';
+import { auSol, memeNiveau, pointAuSol, SOL_HOLD, SOL_HOLD_POING, SOL_LOCK, PUNCH_CD, PUNCH_IMPACT, PUNCH_REACH, punchable, punchStep } from './punch';
 import { KICK_CD, KICK_IMPACT, KICK_LOCK, KICK_REACH, kickStep } from './kick';
 import { grabPoint, TAKE_CD, TAKE_GRAB, TAKE_LOCK } from './takedown';
 import type { Ped } from './peds';
@@ -56,7 +56,7 @@ export function beginSol(a: Ped, b: { x: number; y: number; h: number; av?: numb
   const g = punchStep(a.st.x, a.st.y, p.x, p.y, kick ? SOL_HOLD : SOL_HOLD_POING); lungeTo(a, g.x, g.y, KICK_IMPACT * LUNGE_LEAD);
 }
 // Le coup vers le bas porte-t-il ? La cible doit être encore au sol, et à portée.
-export const solLands = (a: Ped, b: Ped) => auSol(b) && det.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= KICK_REACH + IMPACT_SLACK;
+export const solLands = (a: Ped, b: Ped) => auSol(b) && memeNiveau(a, b) && det.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= KICK_REACH + IMPACT_SLACK;
 // Plaquage vers (tx, ty) : délai, blocage TAKE_LOCK, se tourne et se fend jusqu'au point de saisie ; renvoie ce point.
 export function beginTake(a: Ped, tx: number, ty: number): { x: number; y: number } {
   a.tcd = TAKE_CD; a.lock = TAKE_LOCK;
@@ -79,4 +79,4 @@ export function stepLunge(a: Ped, dt: number): boolean {
 // Le coup parti porte-t-il à l'arrivée du poing (ou du pied), PUNCH_IMPACT (KICK_IMPACT) s après le geste ? La cible doit être encore debout,
 // non protégée et restée à portée, avec IMPACT_SLACK m de marge (elle a pu bouger pendant le geste). Sinon : coup dans le vide.
 export const IMPACT_SLACK = 0.6;
-export const impactLands = (a: Ped, b: Ped, kick: boolean) => punchable(b) && det.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= (kick ? KICK_REACH : PUNCH_REACH) + IMPACT_SLACK;
+export const impactLands = (a: Ped, b: Ped, kick: boolean) => punchable(b) && memeNiveau(a, b) && det.hypot(b.st.x - a.st.x, b.st.y - a.st.y) <= (kick ? KICK_REACH : PUNCH_REACH) + IMPACT_SLACK;

@@ -12,7 +12,7 @@ import * as det from './maths';
 import type { WalkerState } from './walker';
 import { WALKER_R } from './walker';
 import { boxU, boxV, BALLOON_SPOTS, SOLIDS, turnX, turnY, WORLD, type SolidShape } from './world';
-import { ecartV, rayonV, type CarState } from './car';
+import { ecartV, enHauteur, rayonV, type CarState } from './car';
 
 export { BALLOON_SPOTS };
 export const BAL_REACH = 1.5;          // m : distance au poteau pour l'attraper
@@ -100,7 +100,7 @@ function glisse(s: WalkerState, cx: number, cy: number, reach: number, v: number
 export function lowCars(s: WalkerState, cars: readonly CarState[], dt: number): void {
   for (let i = 0; i < cars.length; i++) {
     const k = cars[i], e = ecartV(k), reach = rayonV(k) - 0.05 + WALKER_R;
-    if (Math.abs(s.x - k.x) > e + reach || Math.abs(s.y - k.y) > e + reach) continue;
+    if (Math.abs(s.x - k.x) > e + reach || Math.abs(s.y - k.y) > e + reach || enHauteur(k)) continue;
     const c = det.cos(k.h), n = det.sin(k.h), t = Math.max(-e, Math.min(e, (s.x - k.x) * c + (s.y - k.y) * n));
     glisse(s, k.x + c * t, k.y + n * t, reach, det.hypot(k.vx, k.vy), -n, c, dt);
   }

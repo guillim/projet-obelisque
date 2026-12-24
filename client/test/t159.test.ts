@@ -1,5 +1,5 @@
 // T159 : cinq détails qui se lisaient comme des erreurs. Frontons debout, combles de la rue Royale fermés du côté de la place,
-// damier de la ligne de départ en petites cases nettes, pièces frappées, mur des Tuileries à pilastres, chaperon et verdure.
+// damier de la ligne de départ en petites cases nettes, pièces frappées, mur des Tuileries à pilastres et chaperon (sa verdure : T232, `t232.test.ts`).
 // Les pièces du décor sont construites sans navigateur, sur une toile qui enregistre les remplissages.
 import { describe, expect, it } from 'vitest';
 import { ROYALE_MURS } from '@shared/zones';
@@ -28,10 +28,9 @@ const { LOGGIA, OMBRE_PALAIS, ombreLoggia } = await import('../src/facades');
 const { Decor } = await import('../src/decor/contexte');
 const { materiauxPalais, palais } = await import('../src/decor/palais');
 const { bords, MUR_TUILERIES, NL_MUR, ombreChaperon } = await import('../src/decor/bords');
-const { comblesRoyale, Maille, ROYALE_CROUPE, ROYALE_Y0, VERDURE, verdureMur } = await import('../src/lointain');
+const { comblesRoyale, Maille, ROYALE_CROUPE, ROYALE_Y0 } = await import('../src/lointain');
 const { casesDepart, DAMIER, groundTextures } = await import('../src/decor/sol-texture');
 const { buildCoins, PIECE, PIECE_COTES, PIECE_LUEUR, pieceGeo } = await import('../src/scene');
-const { rng } = await import('../src/decor/outils');
 
 type Maillage = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 const sommets = (g: THREE.BufferGeometry): number[][] => { const p = g.attributes.position, c = g.attributes.color; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i), ...(c ? [c.getX(i), c.getY(i), c.getZ(i)] : [])]); };
@@ -215,27 +214,9 @@ describe('mur des Tuileries (T159)', () => {
     expect(sh.fragmentShader).toContain(`stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) ), ${MUR_TUILERIES.joints} )`);
     expect(+MUR_TUILERIES.joints).toBeLessThan(0.55 * 0.7); expect(+MUR_TUILERIES.joints).toBeGreaterThan(0.2);
   });
-  it('verdure : un drapé fermé contre le mur, du parapet au haut du mur, à frange inégale, sans maillage de plus', () => {
+  it('budget de T159 sans le drapé de verdure, remplacé par des images d\'arbres (T232, `t232.test.ts`)', () => {
     expect((d.scene.children as Maillage[]).filter(m => m.name.startsWith('t159')).length).toBe(0);
-    const xm = WORLD.halfW + 0.3, rv = rng(159); let tv = 0;
-    for (const c of [-1, 1]) for (const [dz, L] of VERDURE) { const m = new Maille(() => [1, 1, 1]), y = c * (EDGE.gateHalf + dz); verdureMur(m, rv, xm, y, L);
-      const T = triangles(m.geo().geo), P = T.flat(); tv += T.length;
-      // par-dessus le parapet (5,65 m), retombant sous le chaperon, devant le mur sans passer 0,5 m au-delà du bord de la carte
-      expect(Math.max(...P.map(p => p[1]))).toBeGreaterThan(6); expect(Math.max(...P.map(p => p[1]))).toBeLessThan(7.3);
-      expect(Math.min(...P.map(p => p[1]))).toBeLessThan(H - 0.2); expect(Math.min(...P.map(p => p[1]))).toBeGreaterThan(2.9);
-      expect(Math.min(...P.map(p => p[0]))).toBeLessThan(xm - MUR_TUILERIES.chaperon.saillie); expect(Math.min(...P.map(p => p[0]))).toBeGreaterThan(WORLD.halfW - 0.5);
-      expect(Math.min(...P.map(p => -p[2]))).toBeCloseTo(y - L / 2, 4); expect(Math.max(...P.map(p => -p[2]))).toBeCloseTo(y + L / 2, 4);
-      expect(Math.max(...P.map(p => Math.abs(p[2])))).toBeLessThan(WORLD.halfH); expect(Math.min(...P.map(p => Math.abs(p[2])))).toBeGreaterThan(EDGE.gateHalf + 5);
-      // frange inégale : le bas du drapé varie de plus de 0,3 m d'une section à l'autre
-      const bas = [...new Set(P.map(p => p[2].toFixed(3)))].map(z => Math.min(...P.filter(p => p[2].toFixed(3) === z).map(p => p[1])));
-      expect(Math.max(...bas) - Math.min(...bas)).toBeGreaterThan(0.3);
-      // fermé : devant, dessus et aux deux bouts, chaque face regarde dehors (vers la place, le ciel ou le long du mur)
-      for (const t of T) { const nn = normale(t), g = [0, 1, 2].map(k => (t[0][k] + t[1][k] + t[2][k]) / 3); expect(nn[0] * (g[0] - xm - 0.5) + nn[1] * (g[1] - 4.9) + nn[2] * (g[2] + y) * 0.2).toBeGreaterThan(0); }
-      // feuillage : la bande de la tuile que la nuit reconnaît
-      const uv = m.geo().geo.attributes.uv; for (let k = 0; k < uv.count; k++) { expect(uv.getY(k)).toBeGreaterThanOrEqual(0.754 - 1e-6); expect(uv.getY(k)).toBeLessThanOrEqual(0.871 + 1e-6); } }
-    // budget de la tâche : + 4 000 triangles en tout (frontons, croupes, pièces, mur, verdure)
     const tm = 2 * 12 * (n - 1) + 2 * 2 * 12;
-    expect(tv).toBeLessThanOrEqual(900);
-    expect(tv + tm + 4 * (33 - 12) + 4 + 14 * (20 * PIECE_COTES - 320)).toBeLessThanOrEqual(2200);
+    expect(tm + 4 * (33 - 12) + 4 + 14 * (20 * PIECE_COTES - 320)).toBeLessThanOrEqual(2200 - 844);
   });
 });

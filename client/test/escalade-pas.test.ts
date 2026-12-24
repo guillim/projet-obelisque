@@ -118,11 +118,20 @@ describe('pas d’escalade par accident', () => {
 });
 
 describe('interrompu : aucun bond', () => {
-  it('coup reçu debout sur la scène, au milieu : au sol en moins de 1,5 s, 0,2 m par pas au plus', () => {
+  it('coup reçu debout sur la scène, au milieu : il titube là-haut, sans bond (B247)', () => {
     const a = monte(scene(), 1, 0, 2.5);
     marche(a, 1, 0, 0.6);
     const z = a.p.fly.alt;
     expect(z).toBeGreaterThan(1);
+    a.saut = 0; a.p.stag = 0.6;
+    marche(a, 0, 0, 1.5);
+    expect(a.saut).toBeLessThanOrEqual(0.2);
+    expect([a.p.fly.alt, a.p.z, a.g.sortie]).toEqual([z, 0, false]);
+  });
+  it('en plein geste vers la scène : il lâche, au sol en moins de 1,5 s, 0,2 m par pas au plus', () => {
+    const a = scene();
+    for (let i = 0; i < 200 && !(a.g.mv !== AUCUN && a.g.t > 0.7); i++) pas(a, 1, 0);
+    expect(a.g.mv).not.toBe(AUCUN);
     a.saut = 0; a.p.stag = 0.6;
     marche(a, 0, 0, 1.5);
     expect(a.saut).toBeLessThanOrEqual(0.2);
