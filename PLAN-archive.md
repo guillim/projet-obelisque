@@ -402,6 +402,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - B290 (24 déc., T200) : réglé par le calcul. La tache suit la luminance du sol (part de lumière et bleu de l'ombre du sol à 5 % près) ; le constat d'origine n'était qu'à moitié juste (`lumiere.md`) ; restes en B451.
 - B433 (24 déc., T202) : réglé. Vers la file, on renonce après 8 s sans se rapprocher ; la nuit, personne n'est appelé à travers le cube ou une pièce ; un but retenu au bord est lâché ; `t202.test.ts`.
 - B221 (24 déc., T221) : réglé. Une voiture à plus de 1,2 m dans le looping ne pousse plus ni moi, ni les promeneurs, ni la foule (`enHauteur`, `shared/car.ts`).
+- B247 (24 déc., T221) : réglé hors ligne. Debout à la même hauteur (0,35 m), les mêmes gestes et chutes qu'au sol ; le serveur reste à faire (B492).
+- B458 (24 déc., T221) : réglé. Le suiveur laisse la porte du camion à son meneur (480 placements sur 480) ; joueur dans la porte : B493.
 - B141 (24 déc., T221) : réglé. Une personne ou une voiture qui passe écarte les débris posés ; ils glissent depuis leur pose de repos et se reposent, hors des murs.
 - B434 (24 déc., T202) : réglé. Le suiveur retenu au bord s'arrête, tourné vers son meneur, et repart ; `t202.test.ts`.
 - B448 (T196, 24 Dec.) : became T196, the exit no longer waits for the photo and people packs.
