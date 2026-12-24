@@ -70,6 +70,8 @@ export function conduitGrimpe(G: Grimpeurs, i: number, p: Ped, go: PedGo | null,
     const d = det.hypot(G.dx[i], G.dy[i]) || 1, q = Math.floor(G.bloq[i] / TOURNE) % 4, c = COS[q], s = SIN[q];
     mx = (G.dx[i] * c - G.dy[i] * s) / d; my = (G.dx[i] * s + G.dy[i] * c) / d;
   }
+  // en plein geste il va au bout : seul un manche relâché (le joueur) fait retomber plus court
+  if (g.mv !== AUCUN) { mx = g.dx; my = g.dy; }
   G.e.moi = p.st;
   g.calme = !go?.grimpe;
   const conduit = stepEscalade(g, p, mx, my, CFG, G.e, false, dt, p.lull > 0 || p.tilt > 0.28);

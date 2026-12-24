@@ -56,8 +56,11 @@ const DEPART = 0.35;        // m : le geste commence au plus à cette distance d
 // T246 : lancé, on part de plus loin et on retombe plus loin (m, à pleine course), au lieu de passer en un tiers de seconde ;
 // SURVOL : vitesse moyenne du geste, en part de la course ; GARDE : part de la vitesse rendue à l'arrivée ; en dessous de TROT m/s rien ne s'allonge
 export const TROT = 3.5;
-const LOIN_AVANT = 0.4, LOIN_APRES = 0.45, PLEINE = 6.2, GARDE = 0.8, SURVOL = 0.77;
+// LOIN_AVANT 0,25 et non 0,4 : relâcher à temps devant une balustrade doit rester possible (jeu.md)
+const LOIN_AVANT = 0.25, LOIN_APRES = 0.45, PLEINE = 6.2, GARDE = 0.8, SURVOL = 0.77;
 const lance = (v: number) => Math.max(0, Math.min(1, (v - TROT) / (PLEINE - TROT)));
+// Manche relâché pendant un passage : le corps freine au plus de FREIN m/s² vers la première place libre, dont il s'approche d'une part RAPPEL par pas
+const FREIN = 30, RAPPEL = 0.2;
 const PAS = 1 / 60;         // s : la durée d'un geste est un nombre entier de pas, sinon le dernier n'avance presque pas
 const ARRET = 0.3;          // m/s : une voiture plus rapide ne se grimpe pas, et fait tomber qui est dessus
 const R_POTEAU = 0.2;       // m : un obstacle rond au plus de ce rayon est un poteau (saute-mouton, mains sur sa tête)
@@ -306,7 +309,7 @@ function lancer(g: Grimpe, s: WalkerState, z0: number, x1: number, y1: number, z
   g.x0 = s.x; g.y0 = s.y; g.z0 = z0; g.x1 = x1; g.y1 = y1; g.z1 = z1; g.l = L; g.b = 0; g.pr = 0; g.pousse = 0; g.voit = -1; g.frais = false;
   g.va = g.vb = 1; g.ua = 0.38; g.ub = 0.62; g.nx = g.dx; g.ny = g.dy;
   // monter dessus prend le temps de poser un pied ou les mains (T56c) ; passer par-dessus garde l'élan
-  g.dur = z1 > z0 && mv !== GRIMPER ? 0.45 + 0.4 * h : mv === ENJAMBER ? Math.max(0.25, Math.min(0.5, L / Math.max(3, v))) : mv === APPUI ? Math.max(0.3, Math.min(0.55, L / Math.max(1, SURVOL * v))) : mv === GRIMPER ? 1 : Math.sqrt(2 * Math.max(0, z0 - z1) / G_CHUTE);
+  g.dur = z1 > z0 && mv !== GRIMPER ? 0.45 + 0.4 * h : mv === ENJAMBER ? Math.max(0.25, Math.min(0.5, L / Math.max(3, v))) : mv === APPUI ? Math.max(0.3, Math.min(Math.max(0.55, L / (SURVOL * PLEINE)), L / Math.max(1, SURVOL * v))) : mv === GRIMPER ? 1 : Math.sqrt(2 * Math.max(0, z0 - z1) / G_CHUTE);
   g.dur = Math.ceil(g.dur / PAS - 1e-6) * PAS;
   // T246 : le corps garde l'élan de sa course au départ, et repart avec ; arrêté, il s'élance doucement
   if (mv === ENJAMBER || mv === APPUI) { g.va = Math.max(0.8, Math.min(z1 > z0 ? 2.5 : 1.5, v * g.dur / L)); g.vb = z1 > z0 ? 1 : mv === ENJAMBER ? g.va : Math.max(0.8, GARDE * g.va); }
@@ -366,6 +369,7 @@ function tenter(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit:
       // rien de plus haut en travers du chemin
       if ([0.3, 0.6].some(u => fs.some(o => o.top > f.top + 0.05 && gapTo(o, s.x + (x - s.x) * u, s.y + (y - s.y) * u).d < -0.01))) { if (f.large) continue; return false; }
       lancer(g, s, z, x, y, f.top, geste(f.top - z), f.top - z, cx + ix * WALKER_R, cy + iy * WALKER_R); g.nx = ix; g.ny = iy;
+      if (g.mv !== GRIMPER) g.ua = Math.min(1, (hit.s + WALKER_R) / g.l);
       if (f.voit >= 0) { g.voit = f.voit; g.kx = f.x; g.ky = f.y; }
       return true;
     }
@@ -441,22 +445,21 @@ const FAUX = 1.5;           // s sans élan après un élan montré puis perdu s
 const REFUS = 0.8;          // s sans élan après un geste refusé : plus que le compte le plus long (0,5 s), donc rien entre deux refus de suite
 const essai = makeGrimpe();
 let glisse: WalkerState | null = null;
-function partirait(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit: Devant | null, dx: number, dy: number, e: Entour): boolean {
+function partirait(g: Grimpe, s: WalkerState, z: number, fs: readonly Forme[], hit: Devant | null, dx: number, dy: number, e: Entour): number {
   essai.calme = g.calme; essai.frais = g.frais;
   const ok = hit ? tenter(essai, s, z, fs, hit, dx, dy, e) : descendre(essai, s, z, fs, dx, dy, e) || longer(essai, s, z, fs, dx, dy, e);
-  essai.mv = AUCUN;
-  return ok;
+  return ok ? essai.mv : AUCUN;
 }
 function annoncer(g: Grimpe, seuil: number, s: WalkerState, z: number, fs: readonly Forme[], hit: Devant | null, dx: number, dy: number, e: Entour): void {
   g.seuil = 0;
-  if (g.faux > 0 || g.pousse <= seuil - PUSH_S + 1e-9 || !partirait(g, s, z, fs, hit, dx, dy, e)) return;
+  if (g.faux > 0 || g.pousse <= seuil - PUSH_S + 1e-9 || partirait(g, s, z, fs, hit, dx, dy, e) === AUCUN) return;
   // un corps qui glisse de côté (le coin d'une voiture, une poussée en biais) sera ailleurs à la fin du compte : le geste doit
   // partir de là aussi, sinon l'élan se montrait pour un geste refusé à l'arrivée
   const av = s.vx * dx + s.vy * dy, r = Math.max(0, seuil - g.pousse), lx = (s.vx - av * dx) * r, ly = (s.vy - av * dy) * r;
   if (lx * lx + ly * ly > 1e-4) {
     glisse ??= { ...s };
     glisse.x = s.x + lx; glisse.y = s.y + ly; glisse.h = s.h; glisse.vx = s.vx; glisse.vy = s.vy;
-    if (!partirait(g, glisse, z, fs, hit, dx, dy, e)) return;
+    if (partirait(g, glisse, z, fs, hit, dx, dy, e) === AUCUN) return;
   }
   g.seuil = seuil;
 }
@@ -522,7 +525,8 @@ export function hauteurGeste(g: Pick<Grimpe, 'mv' | 'h' | 'z0' | 'z1' | 'b' | 'v
     const k = Math.max(0, (t - g.b) / (1 - g.b));
     return g.z0 + (g.z1 - g.z0) * k * k;
   }
-  if (g.z1 > g.z0) return g.z0 + (g.z1 - g.z0) * lisse(t / 0.55);
+  // dessus : en haut au plus tard quand le centre passe l'arête (ua ; la course l'y mène plus tôt, T246)
+  if (g.z1 > g.z0) return g.z0 + (g.z1 - g.z0) * lisse(g.mv === GRIMPER ? t / 0.55 : Math.max(t / 0.55, coursGeste(g, t) / g.ua));
   // par-dessus, à deux mains : on se hisse devant, on passe, on se laisse tomber derrière
   if (g.mv === GRIMPER) { const c = Math.max(0, (t - 0.7) / 0.3); return g.z0 + (g.h + 0.1) * lisse(t / 0.42) * (1 - c * c); }
   // par-dessus : les pieds montent jusqu'au bord et ne redescendent qu'une fois l'obstacle passé, selon la place et non le temps
@@ -544,10 +548,23 @@ function avanceGeste(g: Grimpe, p: Ped, c: WalkerConfig, dt: number): void {
   const v = g.mv === ENJAMBER || g.mv === APPUI ? Math.min(c.speed, g.vb * g.l / g.dur) : 0;
   s.vx = g.dx * v; s.vy = g.dy * v;
   if (g.mv === DESCENDRE && g.z0 - g.z1 >= CHUTE_DURE) { p.stag = 0.6; s.vx = s.vy = 0; }
-  g.mv = AUCUN; g.t = 0; p.lock = 0;
+  g.mv = AUCUN; g.t = 0; g.pousse = 0; p.lock = 0;
+}
+// Manche relâché en plein passage : on retombe plus près, au plus près là où `tenter` a trouvé la première place libre (WALKER_R derrière
+// l'obstacle). Le point d'arrivée recule d'autant que la vitesse change peu à chaque pas ; la place de l'obstacle ne bouge pas.
+function retomberCourt(g: Grimpe, dt: number): void {
+  const u = coursGeste(g, g.t), loin = (1 - g.ub) * g.l - WALKER_R;
+  // `pousse` ne sert pas pendant un geste : temps depuis lequel le manche est relâché
+  g.pousse += dt;
+  const d = Math.min(FREIN * g.pousse * dt / Math.max(0.2, u), loin * RAPPEL);
+  if (d < 1e-4) return;
+  const l = g.l - d;
+  g.x1 = g.x0 + (g.x1 - g.x0) * l / g.l; g.y1 = g.y0 + (g.y1 - g.y0) * l / g.l;
+  g.ua *= g.l / l; g.ub = Math.max(g.ua, 1 - (loin - d + WALKER_R) / l); g.l = l;
 }
 // Le pas d'un geste en cours ; le premier avance dans le pas même où il est lancé (T246 : le corps s'arrêtait un pas, 10 cm en courant)
-function pasGeste(g: Grimpe, p: Ped, c: WalkerConfig, dt: number): true {
+function pasGeste(g: Grimpe, p: Ped, c: WalkerConfig, dt: number, pousse: boolean): true {
+  if (!pousse && g.mv === APPUI && g.z1 <= g.z0) retomberCourt(g, dt);
   avanceGeste(g, p, c, dt);
   if (g.mv !== AUCUN) p.lock = Math.max(2 * dt, (1 - g.t) * g.dur);
   g.lx = p.st.x; g.ly = p.st.y;
@@ -692,7 +709,7 @@ function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig,
     const w = e.voitures[g.voit], v = w?.st, vit = v ? det.hypot(v.vx, v.vy) : 0;
     if (!w || vit > ARRET || !enPlace(g, w)) { lacher(g, p, e); if (v && vit > 1.6) knockPed(p, v.vx, v.vy); return sortir(g, p, e, dt); }
   }
-  if (g.mv !== AUCUN) return pasGeste(g, p, c, dt);
+  if (g.mv !== AUCUN) return pasGeste(g, p, c, dt, mx * mx + my * my > 0.36);
   if (haut && vitLaHaut(g, p, e, dt)) { g.pousse = 0; g.lx = s.x; g.ly = s.y; return true; }
   const m = det.hypot(mx, my), pousse = m > 0.6, dx = pousse ? mx / m : 0, dy = pousse ? my / m : 0;
   let z = p.fly.alt;
@@ -719,9 +736,11 @@ function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig,
     g.pousse += dt;
     annoncer(g, seuil, s, 0, fs, hit, dx, dy, e);
     if (g.pousse < seuil - 1e-9 || (hit.s > depuis && !colle)) return false;
+    // de plus loin ne part qu'un appui : ce qui se cache derrière (la clôture derrière un paquet de barrières) peut changer le geste
+    if (hit.s > DEPART && !colle) { const mv = partirait(g, s, 0, fs, hit, dx, dy, e); if (mv === AUCUN || mv === GRIMPER) return false; }
     g.voit = -1;
     if (!tenter(g, s, 0, fs, hit, dx, dy, e)) { g.pousse = 0; g.faux = REFUS; return false; }
-    return pasGeste(g, p, c, dt);
+    return pasGeste(g, p, c, dt, true);
   }
   // debout sur un obstacle : on marche, les rebords retiennent, tout ce qui dépasse arrête
   marcherLaHaut(s, z, mx, my, c, e, dt);
@@ -743,7 +762,7 @@ function pasEscalade(g: Grimpe, p: Ped, mx: number, my: number, c: WalkerConfig,
   annoncer(g, PUSH_S, s, z, fs, hit, dx, dy, e);
   if (g.pousse < PUSH_S - 1e-9) return true;
   const ok = hit ? tenter(g, s, z, fs, hit, dx, dy, e) : descendre(g, s, z, fs, dx, dy, e) || longer(g, s, z, fs, dx, dy, e);
-  if (ok) return pasGeste(g, p, c, dt);
+  if (ok) return pasGeste(g, p, c, dt, true);
   g.pousse = 0; g.faux = REFUS;
   return true;
 }

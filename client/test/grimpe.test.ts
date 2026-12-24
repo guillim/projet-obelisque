@@ -302,9 +302,10 @@ function longue(graine: number, escalade: boolean) {
 // T246 (B364) : relevées exprès, deux lancers identiques. Chaque changement de la règle les déplace, retiré un à un : le premier pas d'un
 // geste avance (le corps s'arrêtait un pas), durée en nombre entier de pas, vitesse de la course gardée au départ et rendue à l'arrivée,
 // pieds levés selon la place et non le temps. Partir et retomber plus loin ne les déplace pas. Tous retirés, les anciennes reviennent
-// ('eb072c48', '2fd0d98', '3c07d00a', vérifié). Puis qui court (fuite, poursuite, ami) regarde devant lui tous les huit pas et prend
+// ('eb072c48', '2fd0d98', '3c07d00a', vérifié). Puis qui court à 3,5 m/s ou plus (fuite, ami qui suit ; une poursuite va à 2,6) regarde devant lui tous les huit pas et prend
 // l'obstacle dans son élan au lieu de s'y arrêter ; sans ce coup d'œil : 'a97d2518', '2d51dcb2', 'c7ad6544' (vérifié).
-const TRACES = ['47f47af9', 'e3ded38c', '3167dcc9'];
+// Seconde passe : la graine 0 seule, un franchissement large y dure plus que 0,55 s ; ce plafond remis, '47f47af9' revient (vérifié).
+const TRACES = ['33322506', 'e3ded38c', '3167dcc9'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
     const a = longue(graine, true);
