@@ -1,6 +1,6 @@
 // Personnage à pied : cercle 2D, déplacement direct, collisions avec le décor et les voitures.
 import * as det from './maths';
-import { borner } from './zones';
+import { AIRES, borner } from './zones';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV, type CarState } from './car';
 import { boxU, boxV, halfX, halfY, STATICS, turnX, turnY, WORLD, type BoxShape, type StaticShape } from './world';
 import { avancerGlisse, type Glisse } from './glisse';
@@ -94,16 +94,24 @@ function pushFromTurned(s: WalkerState, sh: BoxShape): void {
 }
 /** Rangs dans STATICS des objets à moins de GRID_M + WALKER_R (2,42 m) de (x, y), et d'autres un peu plus loin ; null hors de la grille : tous. */
 export function fixesPres(x: number, y: number): readonly number[] | null {
-  if (gridN !== STATICS.length) buildGrid();
+  if (gridN !== STATICS.length || gridA !== AIRES.length) buildGrid();
   const gx = Math.floor((x + GRID_OX) / GRID_C), gy = Math.floor((y + GRID_OY) / GRID_C);
   return gx >= 0 && gy >= 0 && gx < GRID_W && gy < GRID_H ? grid[gy * GRID_W + gx] : null;
 }
 // Grille des objets fixes : cases de GRID_C m ; un objet est dans chaque case que touche sa boîte élargie de WALKER_R + GRID_M.
 // Les lisses de la rue Royale (tag ouv-lisse) changent de taille en jeu : elles sont dans toutes les cases. Reconstruite si STATICS grandit.
-const GRID_C = 4, GRID_M = 2, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W = Math.ceil(2 * GRID_OX / GRID_C), GRID_H = Math.ceil(2 * GRID_OY / GRID_C);
-let grid: number[][] = [], gridN = -1;
+// T195 : la grille couvre aussi les zones ouvertes (shared/zones.ts `AIRES`), par rangées de cases ajoutées au nord et à l'est de
+// celle de la place, dont l'origine et les cases ne bougent pas ; refaite quand une zone s'ouvre ou se ferme (dans le pas de
+// simulation qui suit, pas dans le chantier de la zone : durée dans docs/domaines/zones.md).
+const GRID_C = 4, GRID_M = 2, GRID_OX = WORLD.halfW + 40, GRID_OY = WORLD.halfH + 40, GRID_W0 = Math.ceil(2 * GRID_OX / GRID_C), GRID_H0 = Math.ceil(2 * GRID_OY / GRID_C);
+let grid: number[][] = [], gridN = -1, gridA = -1, GRID_W = GRID_W0, GRID_H = GRID_H0;
 function buildGrid(): void {
-  grid = Array.from({ length: GRID_W * GRID_H }, () => []); gridN = STATICS.length;
+  GRID_W = GRID_W0; GRID_H = GRID_H0;
+  for (let i = 0; i < AIRES.length; i++) {
+    const b = AIRES[i];
+    GRID_W = Math.max(GRID_W, Math.ceil((b.x + halfX(b) + 40 + GRID_OX) / GRID_C)); GRID_H = Math.max(GRID_H, Math.ceil((b.y + halfY(b) + 40 + GRID_OY) / GRID_C));
+  }
+  grid = Array.from({ length: GRID_W * GRID_H }, () => []); gridN = STATICS.length; gridA = AIRES.length;
   for (let i = 0; i < STATICS.length; i++) {
     const sh = STATICS[i], all = sh.tag === 'ouv-lisse', e = WALKER_R + GRID_M + 1e-3;
     const hw = sh.kind === 'circle' ? sh.r : halfX(sh), hh = sh.kind === 'circle' ? sh.r : halfY(sh);

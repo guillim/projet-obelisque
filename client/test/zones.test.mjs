@@ -4,14 +4,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { AIRES, admettre, borner, bornerCorps, horsAire, margeAire, nomPaquet, PLACE, ROYALE_MURS, zoneEn, ZONES } from '@shared/zones';
-import { fermerZone, GATE_LIFT, groundAt, LANES, ouvrirZone, PORTE_MIN, porteBaissee, SLAB_H, SOLIDS, staticGap, STATICS, stepClosures, surfaceAt, WORLD } from '@shared/world';
-import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
-import { DEFAULT_CAR, makeCar, stepCar } from '@shared/car';
+import { AIRES, admettre, enVue, horsPlaceEnZone, VUE_M, borner, bornerCorps, horsAire, margeAire, nomPaquet, PLACE, ROYALE_MURS, zoneEn, ZONES } from '@shared/zones';
+import { fermerZone, GATE_LIFT, groundAt, LANES, ouvrirZone, PORTE_MIN, SLAB_H, SOLIDS, staticGap, STATICS, stepClosures, surfaceAt, WORLD } from '@shared/world';
+import { DEFAULT_WALKER, fixesPres, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
+import { BALLOON_SPOTS, driftFlight, startFlight, stepAlt } from '@shared/balloon';
+import { DEFAULT_CAR, IDLE_INPUT, makeCar, stepCar } from '@shared/car';
 import { deBase64, decompresser, lirePaquet } from '../src/zones/paquet';
 
 const DT = 1 / 60, CAT = ZONES[0], FICHIER = path.resolve(import.meta.dirname, '../public/zones', nomPaquet(CAT));
 const texte = fs.readFileSync(FICHIER, 'utf8'), paquet = lirePaquet(await decompresser(deBase64(texte)), CAT, texte.length);
+const porteBaissee = porte => GATE_LIFT[2 * porte] === 0 && GATE_LIFT[2 * porte + 1] === 0;
 const N0 = STATICS.length, S0 = SOLIDS.length, avant = STATICS.slice();
 function ouvrir() { ouvrirZone(paquet.sim, CAT.porte); for (let i = 0; i < 60; i++) stepClosures([], DT); }
 function fermer() { PORTE_MIN[CAT.porte] = 0; for (let i = 0; i < 120 && !porteBaissee(CAT.porte); i++) stepClosures([], DT); fermerZone(CAT.nom, CAT.porte); }
@@ -164,6 +166,56 @@ describe('zone ouverte puis refermée', () => {
       for (const s of paquet.sim.solides) if (!(staticGap(s, l.x[i], l.y[i]) > 1.2)) expect(staticGap(s, l.x[i], l.y[i])).toBeGreaterThan(1.2);
     }
     expect(n).toBeGreaterThan(20);
+  });
+});
+
+describe('T195 : rien de mobile ne saute à la fermeture, ballon, grille des marcheurs, vue', () => {
+  it('témoin du défaut : fermée sous une voiture ou un marcheur, la zone les rend au bornage de la place (un saut de plus de 80 m)', () => {
+    ouvrir();
+    const c = makeCar(3, 300, Math.PI / 2), w = makeWalker(3, 260, 0);
+    stepCar(c, IDLE_INPUT, DEFAULT_CAR, DT); stepWalker(w, 0, 0, DEFAULT_WALKER, [], DT);
+    expect(c.y).toBeCloseTo(300, 1); expect(w.y).toBeCloseTo(260, 3); expect(horsPlaceEnZone(c.x, c.y)).toBe(true); expect(horsPlaceEnZone(w.x, w.y)).toBe(true);
+    fermer(); expect(horsPlaceEnZone(3, 300)).toBe(false);
+    stepCar(c, IDLE_INPUT, DEFAULT_CAR, DT); stepWalker(w, 0, 0, DEFAULT_WALKER, [], DT);
+    expect(300 - c.y).toBeGreaterThan(80); expect(260 - w.y).toBeGreaterThan(80);
+  });
+  it('ballon : un vol part d\'un poteau, tous sur la place, et la dérive ne passe jamais le bord de la place, zone ouverte, plein nord pendant 3 minutes depuis la porte', () => {
+    for (const [x, y] of BALLOON_SPOTS) expect(horsPlaceEnZone(x, y) || Math.abs(x) > PLACE.halfW - 30 || Math.abs(y) > PLACE.halfH - 30).toBe(false);
+    ouvrir();
+    const w = makeWalker(0, 160, Math.PI / 2), f = { ph: 0, alt: 0, t: 0 }; startFlight(f); let haut = 0;
+    for (let i = 0; i < 180 * 60; i++) { stepAlt(f, DT); driftFlight(f, w, 0, 1, DT); haut = Math.max(haut, w.y); }
+    expect(haut).toBeLessThanOrEqual(PLACE.halfH - 2); expect(haut).toBeGreaterThan(PLACE.halfH - 14);
+  });
+  it('la grille des objets fixes couvre la zone ouverte : mêmes voisins qu\'un balayage de tous les objets, en 600 points de la rue ; sans zone, hors grille au-delà de y = 212', () => {
+    expect(fixesPres(0, 300)).toBe(null); expect(fixesPres(0, 100)).not.toBe(null);
+    ouvrir();
+    let s = 7, pleines = 0; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 600; k++) {
+      const b = CAT.aire[k % CAT.aire.length], x = b[0] + (rnd() * 2 - 1) * b[2], y = b[1] + (rnd() * 2 - 1) * b[3], l = fixesPres(x, y);
+      expect(l).not.toBe(null);
+      const pres = STATICS.map((sh, i) => i).filter(i => staticGap(STATICS[i], x, y) < WALKER_R + 1.9);
+      for (const i of pres) expect(l).toContain(i);
+      if (pres.length) pleines++;
+      expect(l.length).toBeLessThan(40);
+    }
+    expect(pleines).toBeGreaterThan(5);
+    fermer(); expect(fixesPres(0, 300)).toBe(null);
+  });
+  it('couplages à la place : chaque maillage qu\'une zone remplace et chaque matériau que son paquet nomme est nommé dans le code de la place (témoin : un nom voisin n\'y est pas)', () => {
+    const dossier = path.resolve(import.meta.dirname, '../src/decor'), lire = f => fs.readFileSync(f, 'utf8');
+    const source = [...fs.readdirSync(dossier).filter(f => f.endsWith('.ts')).map(f => lire(path.join(dossier, f))), lire(path.resolve(dossier, '../lointain.ts'))].join('\n');
+    const nommes = new Set([...source.matchAll(/\.name = '([^']+)'/g)].map(m => m[1])), materiaux = new Set([...lire(path.join(dossier, 'outils.ts')).matchAll(/^(\w+)\.name = '([^']+)';/gm)].map(m => m[2]));
+    for (const z of ZONES) { expect(z.remplace.length).toBeGreaterThan(0); for (const n of z.remplace) expect([n, nommes.has(n)]).toEqual([n, true]); }
+    // T191 : un matériau dérivé (`mats`) se ramène à sa base, nommée dans le code de la place (sol, bordures, peinture, façades vitrées)
+    const bases = new Map(paquet.mats.map(d => [d.nom, d.base]));
+    for (const m of paquet.mailles) { const b = bases.get(m.mat); expect([m.mat, b ? nommes.has(b) : materiaux.has(m.mat)]).toEqual([m.mat, true]); }
+    expect(bases.size).toBeGreaterThan(0); expect(nommes.has('sol-x')).toBe(false);
+    expect(nommes.has('royale-chaussee-x')).toBe(false); expect(materiaux.has('vcFlatX')).toBe(false); expect(materiaux.size).toBeGreaterThan(0);
+  });
+  it('vue : dans l\'axe de la rue depuis la porte, pas derrière le coin des immeubles, pas au-delà de 150 m (±0,2 m)', () => {
+    expect(enVue(0, 168, 2, 300)).toBe(true); expect(enVue(-90, 150, 2, 300)).toBe(false); expect(enVue(-40, 160, 2, 200)).toBe(false);
+    expect(enVue(0, 0, 0, VUE_M - 0.2)).toBe(true); expect(enVue(0, 0, 0, VUE_M + 0.2)).toBe(false);
+    expect(enVue(0, 170, 0, 170 + VUE_M - 0.2)).toBe(true); expect(enVue(0, 170, 0, 170 + VUE_M + 0.2)).toBe(false);
   });
 });
 

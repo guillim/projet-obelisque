@@ -334,6 +334,8 @@ export function palais(d: Decor): void {
     return g.rotateY(Math.PI / 2).translate(sx * ((sx < 0 ? xo : xe) + 15), (h0 + h1) / 2, -(y0 + y1) / 2);
   };
   const mursOmbre = aoSol(glazed(tex.street, orm.street, 44));
+  // autre nom : les zones retrouvent par son nom le matériau des façades vitrées (`materiau`, zones/zones.ts) et doivent tomber sur celui qui n'est pas foncé
+  mursOmbre.name = 't38-vitres-ombre';
   mursOmbre.color.setRGB(...ombreMur(Math.cos(Math.atan(1 / SH.k)) * SH.dx, PIERRE_SOLEIL_JOUR));
   add(mergeGeometries([...troncons.map(t => bloc(-1, t, 0, 24)), ...troncons.map((t, k) => bloc(1, t, k < 2 ? ROYALE_OMBRE : 0, 24))]), aoSol(glazed(tex.street, orm.street, 44))).name = 'royale-murs';
   add(mergeGeometries(troncons.slice(0, 2).map(t => bloc(1, t, 0, ROYALE_OMBRE))), mursOmbre).name = 'royale-murs-ombre';

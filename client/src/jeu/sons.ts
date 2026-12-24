@@ -1,5 +1,6 @@
 // Sons des corps dans le jeu (T116) : montre au guet (guet.ts) moi, les promeneurs et les autres joueurs tels qu'ils viennent
 // d'être dessinés, et règle la rumeur d'après le monde alentour. Appelé après le rendu de l'image.
+import { hypot } from '@shared/maths';
 import { surfaceAt } from '@shared/world';
 import { SPEC_N } from '@shared/concert';
 import { ambShown, cars, concertView, crowd, meBody, PED_N, peds, pedSt, people, shown, SLOT_MAX, SLOT_ME, SLOT_PED, specShown, walker } from './monde';
@@ -18,7 +19,7 @@ let avant = 0, attente = 0;
 const foulee = (i: number): number => concertView.pas(i);
 
 // part d'une personne dans la rumeur : 1 tout près, 0 au-delà de RAYON
-const part = (dx: number, dy: number) => Math.max(0, 1 - Math.hypot(dx, dy) / RAYON);
+const part = (dx: number, dy: number) => Math.max(0, 1 - hypot(dx, dy) / RAYON);
 
 function gens(x: number, y: number): number {
   let s = 0;

@@ -348,8 +348,12 @@ const furn = (tag: string, list: Furn[], circle = false) => {
 // Bouches de métro : trémie dans le trottoir, garde-corps sur trois côtés, descente vers le mur. Rue Royale et avenue
 // Gabriel : le long des façades (escalier dans le sens x) ; Orangerie : dans le mur des Tuileries (sens y), ramenée dans
 // l'aire de jeu au pied du mur. h = direction de la descente.
+// L'Orangerie s'écarte aussi le long de y à 1 m du candélabre voisin (T186) : entre eux et le bord de la place, 2 cm manquaient à un
+// corps pour passer (0,84 m), et il y restait. Le candélabre garde sa place relevée.
+const horsLampe = (x: number, y: number) => EDGE_LAMPS.reduce((v, [lx, ly]) =>
+  Math.abs(lx - x) < 1.25 + LAMP_R && Math.abs(ly - v) < 3.4 + LAMP_R + 1 ? r1x(ly + (Math.sign(v - ly) || 1) * (3.4 + LAMP_R + 1)) : v, y);
 export const METRO: Furn[] = furn('metro', OSM_METRO.map(([x, y]): Furn => x > WORLD.halfW - 3
-  ? { x: WORLD.halfW - 1.3, y, hw: 1.25, hh: 3.4, h: Math.PI / 2 }
+  ? { x: WORLD.halfW - 1.3, y: horsLampe(WORLD.halfW - 1.3, y), hw: 1.25, hh: 3.4, h: Math.PI / 2 }
   : { x, y: Math.min(y, WORLD.halfH - 1.45) - 0.9, hw: 3.4, hh: 1.25, h: x < 0 ? Math.PI : 0 }));
 export const MORRIS_COLS: Furn[] = furn('morris', MORRIS.map(([x, y]): Furn => ({ x, y: Math.min(y, WORLD.halfH - 0.75), hw: 0.68, hh: 0.68, h: 0 })), true);
 export const SHELTERS: Furn[] = furn('shelter', BUS_SHELTERS.map(([x, y, d]): Furn => {
@@ -481,7 +485,6 @@ export const GATE_LIFT: number[] = GATES.flatMap(() => [0, 0]);
 // T190 : levée minimale imposée à une porte, quelles que soient les voitures : 1 tant que sa zone est ouverte (les deux lisses
 // restent levées pour tous et leur volume disparaît), une petite valeur qui bat pendant que la zone se charge (signe « ça ouvre »).
 export const PORTE_MIN: number[] = GATES.map(() => 0);
-export const porteBaissee = (porte: number): boolean => GATE_LIFT[2 * porte] === 0 && GATE_LIFT[2 * porte + 1] === 0;
 const GATE_BOX = GATE_LIFT.map(() => ({ kind: 'box' as const, x: 0, y: 0, hw: 0, hh: 0, tag: 'ouv-lisse' }));
 export function setGate(arm: number, lift: number): void {
   const g = GATES[arm >> 1], sg = arm & 1 ? 1 : -1, k = lift * lift * (3 - 2 * lift);
@@ -594,8 +597,8 @@ export const STATICS_UP: SolidShape[] = [
 // Tout le décor solide en vol : pieds (avec leur hauteur) et parties hautes
 export const SOLIDS: SolidShape[] = [...STATICS.map(s => ({ ...s, z: staticZ(s) })), ...STATICS_UP];
 // T190 : une zone ouverte pose ses solides (marche, voitures, escalade : STATICS ; vol au ballon : SOLIDS), son aire et ses
-// trottoirs (zones.ts), et tient sa porte levée ; fermée, tout est retiré. Sans effet si c'est déjà fait. Le client appelle
-// `fermerZone` une fois les lisses redescendues (`PORTE_MIN` à 0 puis `porteBaissee`), jamais avec son joueur dans la zone.
+// trottoirs (zones.ts), et tient sa porte levée ; fermée, tout est retiré et les lisses redescendent d'elles-mêmes. Sans effet si
+// c'est déjà fait. Le client n'appelle `fermerZone` ni avec son joueur ni avec rien de mobile dans la zone (T195, zones/cycle.ts).
 export function ouvrirZone(z: ZoneSim, porte: number): void {
   if (zoneOuverte(z.nom)) return;
   inscrire(z); for (const b of z.solides) { STATICS.push(b); SOLIDS.push(b); }

@@ -5,7 +5,7 @@
 // porte levée. Depuis T191 un paquet porte aussi ses textures et ses matériaux : chacun est celui d'un matériau de la place, avec
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import * as THREE from 'three';
-import { fermerZone, ouvrirZone, PORTE_MIN, porteBaissee } from '@shared/world';
+import { fermerZone, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
 import { avancer, cycleNeuf, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type MatZone, type PaquetZone } from './paquet';
@@ -129,8 +129,9 @@ function montrer(a: Active, on: boolean): void {
 
 /** À chaque pas de simulation : fait avancer le cycle de chaque zone et exécute son ordre. */
 /** Entrée du cycle, remplie à chaque pas (aucune allocation par pas : règle de docs/domaines/performance.md). */
-const E: Entree = { t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: false, doitFermer: false, paquet: 'attente', chantierFini: false, lissesBaissees: true };
-export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean): void {
+const E: Entree = { t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: false, doitFermer: false, paquet: 'attente', chantierFini: false, occupee: false };
+/** `mobiles` : quelque chose de mobile (hors mon joueur) est dans une zone ouverte, au-delà du bord de la place (jeu/zones-mobiles.ts). */
+export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: boolean): void {
   if (!hote) return;
   E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.doitFermer = doitFermer;
   // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger
@@ -138,15 +139,13 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
   for (let k = 0; k < zones.length && !occupee; k++) if (zones[k].cycle.etat !== 'repos' && zones[k].cycle.etat !== 'echec') occupee = zones[k];
   for (let k = 0; k < zones.length; k++) {
     const a = zones[k], cat = a.cat, cycle = a.cycle;
-    E.peutCharger = peutCharger && (!occupee || occupee === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.lissesBaissees = porteBaissee(cat.porte);
+    E.peutCharger = peutCharger && (!occupee || occupee === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = mobiles;
     const o = avancer(cycle, cat, E);
     if (o === 'charger') { a.etatPaquet = 'attente'; a.raison = ''; const essai = ++a.essai; recuperer(a, essai).catch(err => { if (a.essai === essai) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); } }); }
     else if (o === 'abandonner') { if (cycle.etat !== 'echec') a.raison = 'abandonné'; liberer(a); }
     else if (o === 'ouvrir') { montrer(a, true); ouvrirZone(a.paquet!.sim, cat.porte); if (a.mes) a.mes.total = performance.now() - a.t0; }
     else if (o === 'veille') hote.veille(true);
     else if (o === 'reveil') hote.veille(false);
-    else if (o === 'baisser') PORTE_MIN[cat.porte] = 0;
-    else if (o === 'relever') PORTE_MIN[cat.porte] = 1;
     else if (o === 'liberer') liberer(a);
     // signe à la porte pendant le chargement : les lisses battent un peu, sans rien de plus à dessiner
     if (cycle.etat === 'charge' || cycle.etat === 'chantier') PORTE_MIN[cat.porte] = 0.14 + 0.08 * Math.sin(t * 5);
