@@ -56,7 +56,7 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   't163-passage': [-97, -15, -1.571], 't163-dalles': [48, -58, -0.785],
   // T200 : les traces de pneus devant un passage (rubans de gomme du maillage de la peinture) et vers les loopings
   't200-traces': [-30.5, 8, 1.5708], 't200-loopings': [93.6, -119, 1.5708],
-  // T88 : la ligne d'arbres du plan moyen plein cadre (franges de feuilles à alpha testé entre 26 et 90 m) : en marchant vers les
+  // T88 : la ligne d'arbres du plan moyen plein cadre (images d'arbres à alpha testé dès 24 m depuis T212, les franges de T88 n'existent plus) : en marchant vers les
   // jardins, vers le quai, dans l'axe de l'avenue ; caméra à 10 m dans les couronnes de l'allée sud ; bord des jardins de nuit
   't88-vers-jardins': [-52, 44, 2.9], 't88-quai': [2, -120, -1.5708], 't88-avenue': [-70, -2, 3.1416], 'f-t88-sud': c([-70, -175.5, 10, -40, -178, 9, 55]), 'n-t80-jardin': [-90, 62, 2.9],
   // T64 : les cabines du passage secret et la mosaïque plein cadre (caméra du jeu, à 7 et 8 m) ; « n-… » : la même vue de nuit
