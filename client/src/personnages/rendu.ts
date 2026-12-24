@@ -24,6 +24,7 @@ import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
 import { MOTIF_JOUEUR, corpsMotif, grainePromeneur, graineTenue, mesurerMotif, motifDe } from './motifs';
 import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
+import { CHARGE_D, CRANS, cranDe, reglage, suivre, type Reglage } from './charge';
 
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
 export interface CrowdMesh {
@@ -90,6 +91,11 @@ export interface People {
   gabarit(i: number): { g: number[]; R: number[]; ech: number[]; pf: number } | null;
   /** Nombre de personnes détaillées à la fois (NEAR_MAX par défaut) : moins dans le monde de Noël, dont le décor coûte davantage. */
   detaillees(max?: number): void;
+  /** T184 : charge de la place au dernier commit (le même objet à chaque appel) : n joueurs et promeneurs en vue, cran voulu,
+   *  niveau montré (0 à 3), places laissées aux gens des foules dessinés en personnages complets (charge.ts). */
+  charge(): { n: number; cran: number; niv: number; places: number };
+  /** Tests : l'allègement de T184 coupé (faux) ou rétabli, pour mesurer la même scène avec et sans. */
+  alleger(on?: boolean): void;
   /** Monde de Noël : ni couvre-chef d'été ni lunettes de soleil, les bonnets les remplacent (accessoires.ts). */
   hiver(on: boolean): void;
   /** Tests : nombre de personnes dessinées (maillages détaillés et simplifiés) au dernier commit. */
@@ -141,6 +147,9 @@ const GAZE_U = 0.0449;
 // bercé ou dans une action à deux (coup, plaquage : Pose.act) ; ils passent avant les plus proches.
 const NEAR_MAX = 6, NEAR_KEEP = 2.5;
 let nearMax = NEAR_MAX;
+// T184 : charge de la place (charge.ts) ; horloge : instant de la dernière pose, qui donne le temps écoulé au suivi du cran
+const charge = { n: 0, cran: 0, niv: 0, places: CRANS[0].places, on: true }, allege: Reglage = { ...CRANS[0] };
+let horloge = 0, chargeT = 0;
 // Pose.crowd : personnes immobiles serrées au même endroit (file du camion à crêpes, T26) ; parmi elles, seules les CROWD_NEAR plus
 // proches de la caméra sont détaillées, les autres gardent le niveau simplifié (sans cela, la file ajoutait 3 à 5 corps détaillés).
 const CROWD_NEAR = 1;
@@ -481,6 +490,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     expr(i) { return Array.from(exw.subarray(i * 4, i * 4 + 4)); },
     tris() { const o = [0, 0, 0]; for (const pm of meshes) pm.forEach((m, l) => { for (const im of [m.im, ...(m.plus ?? [])]) o[l] += m.im.count * (im.geometry.index?.count ?? 0) / 3; }); return o; },
     detaillees(max = NEAR_MAX) { nearMax = max; },
+    charge: () => charge,
+    alleger(on = true) { charge.on = on; },
     hiver(on) { objets.hiver(on); },
     drawn() { let k = 0; for (const pm of meshes) for (const m of pm) k += m.im.count; return k; },
     debug(i, cycle, up) { snap[i] = 1; for (const k of couches) k.debug?.(i, cycle, up); },
@@ -489,6 +500,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     foulee(i) { for (const k of couches) if (k.foulee) return k.foulee(i); return 0; },
     crepeCachee(i) { for (const k of couches) if (k.crepeCachee) return k.crepeCachee(i); return 0; },
     pose(i, q, t) {
+      horloge = t;
       const x = ctx, pf = eff[i];
       x.i = i; x.q = q; x.t = t; x.pf = pf; x.R = rest[pf]; x.C = corr[pf]; x.hipH = x.R[B.pelvis].y; x.tilt = q.tilt ?? 0;
       const tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; x.ex = tenue ? ten[i * 12 + 11] : 1; x.ey = tenue ? ten[i * 12 + 10] : 1;
@@ -514,11 +526,22 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       for (let i = 0; i < n; i++) if (vis[i] && crowd[i] && nearD[i] >= 0 && nearD[i] < LOD_DIST) crowdD[ncr++] = nearD[i];
       if (ncr > CROWD_NEAR) { const lc = crowdD.subarray(0, ncr).sort()[CROWD_NEAR - 1]; for (let i = 0; i < n; i++) if (vis[i] && crowd[i] && nearD[i] >= 0 && nearD[i] > lc) nearD[i] = 1e9; }
       for (let i = 0; i < n; i++) if (nearD[i] < LOD_DIST) cand[nc++] = nearD[i];
-      // seuil = distance de la NEAR_MAX-ième personne la plus proche (petit tableau : tri direct)
-      const lim = nc > nearMax ? cand.subarray(0, nc).sort()[nearMax - 1] : LOD_DIST;
       // Hors champ : une personne simplifiée derrière la caméra n'est pas dessinée (sa tache d'ombre reste) ; les détaillées
       // restent toutes, leur ombre portée peut entrer dans l'image.
       if (cam) { cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
+      // T184 : joueurs et promeneurs en vue à moins de CHARGE_D m (les gens des foules ne comptent pas : le concert ne bouge pas) ;
+      // le cran suit ce nombre avec sa marge, le niveau montré suit le cran à vitesse bornée (d'un coup après un saut de l'horloge,
+      // inchangé quand la même image est redessinée)
+      if (cx !== undefined && cz !== undefined) { let nv = 0;
+        for (let i = 0; i < n; i++) if (vis[i] && genre[i] !== GENRE_FOULE && Math.hypot(px[i] - cx, pz[i] - cz) < CHARGE_D && (!cam || frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.4)))) nv++;
+        const dtc = horloge - chargeT; chargeT = horloge;
+        charge.n = nv; charge.cran = charge.on ? cranDe(nv, charge.cran) : 0;
+        if (dtc !== 0) charge.niv = dtc > 0 && dtc < 0.5 ? suivre(charge.niv, charge.cran, dtc) : charge.cran;
+        charge.places = reglage(charge.niv, allege).places; }
+      // seuil = distance de la NEAR_MAX-ième personne la plus proche (petit tableau : tri direct) ; moins de corps détaillés
+      // quand la place est pleine (T184) : les prioritaires passent toujours devant
+      const maxi = Math.min(nearMax, allege.proches);
+      const lim = nc > maxi ? cand.subarray(0, nc).sort()[maxi - 1] : LOD_DIST;
       // Paquet des personnes proches : qui attend son nouveau corps le prend caché ou hors du champ (jamais devant la caméra) ; sa
       // pose de cette image, calculée sur l'ancien squelette, n'est pas vue
       const horsChamp = (i: number) => !vis[i] || (!!cam && !frustum.intersectsSphere(sphere.set(V3.set(px[i], 0.9 + lf[i], pz[i]), 1.6)));
@@ -565,7 +588,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         if (!vis[i]) continue;
         const far = cx === undefined || cz === undefined ? false : !(nearD[i] < LOD_DIST && nearD[i] <= lim);
         wasNear[i] = far ? 0 : 1;
-        const lvl = !far ? 0 : Math.hypot(px[i] - cx!, pz[i] - cz!) > (crowd[i] === 2 ? LOIN_FAR - (wasFar[i] ? LOIN_KEEP : 0) : (eff[i] >= PROFILE_COUNT ? FAR_PAQUET : FAR_DIST) - (wasFar[i] ? FAR_KEEP : 0)) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
+        const lvl = !far ? 0 : Math.hypot(px[i] - cx!, pz[i] - cz!) > (crowd[i] === 2 ? LOIN_FAR * allege.moyen - (wasFar[i] ? LOIN_KEEP : 0) : (eff[i] >= PROFILE_COUNT ? FAR_PAQUET : FAR_DIST) * allege.tiers - (wasFar[i] ? FAR_KEEP : 0)) ? 2 : 1; wasFar[i] = lvl === 2 ? 1 : 0;
         // Tache d'ombre (T36) : qui porte une ombre dynamique (niveau proche, ombre non coupée par le garde-fou) ne garde qu'un
         // contact doux sous les pieds (T45 : disque estompé, plus large et plus sombre au centre que l'ancienne ellipse franche) ; les autres une tache allongée à l'opposé du soleil, de leur hauteur × l'allongement des ombres
         // (plus courte couchés, décalée quand ils sont en l'air sous un ballon).
