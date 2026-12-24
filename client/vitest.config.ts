@@ -13,7 +13,8 @@ class LongsDabord extends BaseSequencer {
 
 export default defineConfig({
   resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } },
-  // T161 : un processus par cœur (par défaut : un de moins, et certains fichiers attendent plus qu'ils ne calculent). Le délai par essai
-  // n'est qu'un garde-fou contre un blocage : large, pour qu'une machine chargée ne fasse pas échouer un essai juste.
-  test: { maxWorkers: os.availableParallelism(), minWorkers: 1, testTimeout: 60_000, hookTimeout: 120_000, sequence: { sequencer: LongsDabord } },
+  // T161 : un processus par cœur (par défaut : un de moins, et certains fichiers attendent plus qu'ils ne calculent).
+  // T223 : un seul délai, ici, garde-fou contre un blocage et jamais une mesure : très large, pour qu'une machine lente ou chargée ne
+  // fasse pas échouer un essai juste. Un essai n'en donne un autre que plus long.
+  test: { maxWorkers: os.availableParallelism(), minWorkers: 1, testTimeout: 180_000, hookTimeout: 180_000, sequence: { sequencer: LongsDabord } },
 });

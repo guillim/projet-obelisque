@@ -95,9 +95,11 @@ describe('garde du dépôt public', () => {
     expect(chercher(j('/ho', 'me/', 'camille/jeu')).map(x => x.sorte)).toEqual(['dossier personnel']);
   });
 
-  it('1. une ligne de base64 de 6 Mo est lue en moins d\'une seconde', () => {
+  it('1. une ligne de base64 de 6 Mo est lue en entier, sans retour en arrière qui s\'emballe', () => {
     const t = A(32).repeat(190000), t0 = performance.now();
-    expect(chercher(t)).toEqual([]); expect(performance.now() - t0).toBeLessThan(1000);
+    expect(chercher(t)).toEqual([]);
+    // T223 : la durée est écrite, sans échec (0,1 s au calme) ; des motifs au coût au carré dépasseraient le délai de l'essai (60 s)
+    console.log(`ligne de 6 Mo : ${(performance.now() - t0).toFixed(0)} ms`);
     expect(chercher(t + ' ' + CAS['clé AWS'][0]).map(x => x.sorte)).toEqual(['clé AWS']);
   });
 

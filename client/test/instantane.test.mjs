@@ -7,7 +7,7 @@ import { banc, jusqua, st, VraiWS } from './lien-outils.mjs';
 
 const b0 = banc('instantane-test'), { serveur } = b0;
 let prises = [];
-beforeAll(() => b0.construire(), 120_000);
+beforeAll(() => b0.construire());
 afterEach(() => { for (const p of prises) p.ws.close(); prises = []; b0.fermer(); });
 afterAll(() => b0.ranger());
 
@@ -88,7 +88,7 @@ async function page(s, compacte, plus = {}) {
   return q;
 }
 
-describe('le serveur et deux âges de page', { timeout: 90_000 }, () => {
+describe('le serveur et deux âges de page', () => {
   it('l\'ancienne page reçoit le JSON, la nouvelle le binaire, avec les mêmes valeurs tour à tour ; un retour repart d\'une trame entière', async () => {
     const s = await serveur();
     const vieille = await page(s, false), neuve = await page(s, true);

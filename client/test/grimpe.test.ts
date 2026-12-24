@@ -309,7 +309,7 @@ describe('longue simulation', () => {
     expect(a.loin).toBeLessThanOrEqual(3);
     // trace figée, escalade comprise (les empreintes dorées de comportements.test.ts la coupent) : à réenregistrer exprès
     expect(a.trace).toBe(TRACES[graine]);
-  }, 60000);
+  });
 });
 
 describe('geste d’un autre joueur', () => {

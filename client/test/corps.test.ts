@@ -9,7 +9,7 @@ import type { Pose } from '../src/people';
 
 const tour = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), CAP = 66;
 let b: Banc;
-beforeAll(async () => { b = await banc(4); }, 60000);
+beforeAll(async () => { b = await banc(4); });
 const MESURE = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.T124_MESURE;
 const note = (k: string, v: number) => { if (MESURE) console.log(`T124 ${k} : ${v.toFixed(4)}`); return v; };
 
