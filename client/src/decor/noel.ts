@@ -132,15 +132,15 @@ export function basculerNoel(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
 }
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 /** À chaque image : neige autour de la caméra, guirlandes, traîneau et sa traînée. */
-const champ = new THREE.Frustum(), PV = new THREE.Matrix4(), boule = new THREE.Sphere(new THREE.Vector3(), 11);
+const ICI = { x: 0, y: 0, z: 0, h: 0, pente: 0, roulis: 0 }, champ = new THREE.Frustum(), PV = new THREE.Matrix4(), boule = new THREE.Sphere(new THREE.Vector3(), 11);
 export function majNoel(t: number, camera: THREE.Camera): void {
   horloge = t; if (!actif || !vue) return; const cam = camera.position;
   const { flocons, graine: g, lampes, teintes, liste, tr } = vue, p = flocons.geometry.attributes.position.array as Float32Array, L = 46, H = 17;
   for (let i = 0; i < NOEL.flocons; i++) { const a = g[i * 4], b = g[i * 4 + 1], c = g[i * 4 + 2], d = g[i * 4 + 3], v = 0.75 + 0.6 * d;
     p[i * 3] = cam.x - L / 2 + mod(a * L + t * 0.55 + 0.7 * Math.sin(t * 0.7 + d * 40) - cam.x, L); p[i * 3 + 1] = Math.max(0.1, cam.y - H * 0.55 + mod(b * H - t * v - cam.y, H)); p[i * 3 + 2] = cam.z - L / 2 + mod(c * L + 0.6 * Math.cos(t * 0.6 + a * 40) - cam.z, L); }
   flocons.geometry.attributes.position.needsUpdate = true;
-  const s0 = traineau(t, 5); boule.center.set(s0.x, s0.z + 1, -s0.y); camera.updateMatrixWorld(); champ.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const vu = champ.intersectsSphere(boule);
-  for (const q of tr.objets) q.visible = vu; tr.maj(t);
+  const s0 = traineau(t, 5, ICI); boule.center.set(s0.x, s0.z + 1, -s0.y); camera.updateMatrixWorld(); champ.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const vu = champ.intersectsSphere(boule);
+  for (let i = 0; i < tr.objets.length; i++) tr.objets[i].visible = vu; tr.maj(t);
   const q = lampes.geometry.attributes.position.array as Float32Array, k = lampes.geometry.attributes.color.array as Float32Array, n = liste.length; k.set(teintes);
   for (let i = 0; i < n; i++) { const l = liste[i]; if (l.k < 0) continue; const s = 0.55 + 0.45 * Math.sin(t * 2.6 + l.k * 1.7); k[i * 3] *= s; k[i * 3 + 1] *= s; k[i * 3 + 2] *= s; }
   // traînée : chaque étincelle naît derrière le traîneau et s'éteint en retombant ; la première est le nez rouge
@@ -149,6 +149,6 @@ export function majNoel(t: number, camera: THREE.Camera): void {
   lampes.geometry.attributes.position.needsUpdate = lampes.geometry.attributes.color.needsUpdate = true;
 }
 
-const tP = new THREE.Vector3(); const traine = (t: number) => { const s = traineau(t, -1.4); return tP.set(s.x, s.z + 0.5, -s.y); };
+const tP = new THREE.Vector3(); const traine = (t: number) => { const s = traineau(t, -1.4, ICI); return tP.set(s.x, s.z + 0.5, -s.y); };
 /** Pour les tests. */
 export const etatNoel = () => ({ construit: !!vue, actif, horloge, solides: STATICS.filter(s => s.tag === 'noel').length, lampes: vue?.liste.length ?? 0, neige: NEIGE.value[0], expo: +expoBase().toFixed(3) });

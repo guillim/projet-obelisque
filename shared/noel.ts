@@ -108,10 +108,16 @@ export function depart(i: number, t = 0): { x: number; y: number; h: number } {
 
 // --- Traîneau du Père Noël ---
 export const RENNES = 6, TRAINEAU_T = 38, ATTELAGE = 2.7;
-/** Le traîneau (ou un point `avant` m devant lui) à l'instant t : place, hauteur, cap, pente et inclinaison. Il plonge vers le sapin puis remonte sur les toits. */
-export function traineau(t: number, avant = 0): { x: number; y: number; z: number; h: number; pente: number; roulis: number } {
-  const P = (o: number) => ({ x: 8 + 52 * det.cos(o) + 6 * det.cos(2 * o), y: 2 + 66 * det.sin(o), z: 15.5 - 7 * det.cos(2 * o + 0.6) + 2.5 * det.sin(o) });
-  const w = 6.283185307 / TRAINEAU_T, o = w * t, e = 0.004, a0 = P(o), b0 = P(o + e), l = det.hypot(b0.x - a0.x, b0.y - a0.y) / e;
-  const q = o + avant / l, a = P(q), b = P(q + e), c = P(q + 0.08), h = det.atan2(b.y - a.y, b.x - a.x), d = det.hypot(b.x - a.x, b.y - a.y), c2 = P(q + 0.08 + e);
-  return { x: a.x, y: a.y, z: a.z, h, pente: det.atan2(b.z - a.z, d), roulis: Math.max(-0.5, Math.min(0.5, cap(det.atan2(c2.y - c.y, c2.x - c.x) - h) * 3.2)) };
+export interface Traineau { x: number; y: number; z: number; h: number; pente: number; roulis: number }
+type P3 = { x: number; y: number; z: number };
+const survol = (o: number, q: P3) => { q.x = 8 + 52 * det.cos(o) + 6 * det.cos(2 * o); q.y = 2 + 66 * det.sin(o); q.z = 15.5 - 7 * det.cos(2 * o + 0.6) + 2.5 * det.sin(o); };
+const T0 = { x: 0, y: 0, z: 0 }, T1 = { x: 0, y: 0, z: 0 }, T2 = { x: 0, y: 0, z: 0 }, T3 = { x: 0, y: 0, z: 0 };   // réutilisés : jusqu'à 88 appels par image
+/** Le traîneau (ou un point `avant` m devant lui) à l'instant t : place, hauteur, cap, pente et inclinaison. Il plonge vers le sapin puis remonte sur les toits.
+ *  `dans` : objet à remplir (appels faits à chaque image) ; sans lui, un objet neuf. */
+export function traineau(t: number, avant = 0, dans: Traineau = { x: 0, y: 0, z: 0, h: 0, pente: 0, roulis: 0 }): Traineau {
+  const o = 6.283185307 / TRAINEAU_T * t, e = 0.004; survol(o, T0); survol(o + e, T1);
+  const q = o + avant / (det.hypot(T1.x - T0.x, T1.y - T0.y) / e); survol(q, T0); survol(q + e, T1); survol(q + 0.08, T2); survol(q + 0.08 + e, T3);
+  const h = det.atan2(T1.y - T0.y, T1.x - T0.x);
+  dans.x = T0.x; dans.y = T0.y; dans.z = T0.z; dans.h = h; dans.pente = det.atan2(T1.z - T0.z, det.hypot(T1.x - T0.x, T1.y - T0.y));
+  dans.roulis = Math.max(-0.5, Math.min(0.5, cap(det.atan2(T3.y - T2.y, T3.x - T2.x) - h) * 3.2)); return dans;
 }

@@ -63,18 +63,18 @@ export interface VueTraineau { objets: THREE.Object3D[]; maj(t: number): void; n
 export function construireTraineau(): VueTraineau {
   const tr = new THREE.Mesh(caisse(), vcSmooth), corps = new THREE.InstancedMesh(renne(), vcSmooth, RENNES), pattes = new THREE.InstancedMesh(segment(), vcSmooth, RENNES * 8);
   tr.name = 'noel-traineau'; corps.name = 'noel-rennes'; pattes.name = 'noel-pattes'; for (const o of [tr, corps, pattes]) { o.frustumCulled = false; o.castShadow = false; }
-  const E = new THREE.Euler(0, 0, 0, 'YZX'), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), M = new THREE.Matrix4(), p = V(0, 0, 0), un = V(1, 1, 1), a = V(0, 0, 0), e = V(0, 0, 0), Z = V(0, 0, 1), nez = V(0, 0, 0), arriere = V(0, 0, 0);
-  const cadre = (t: number, av: number, lat: number, saut = 0) => { const s = traineau(t, av); E.set(s.roulis, s.h, s.pente); q.setFromEuler(E); p.set(0, saut, lat).applyQuaternion(q); p.x += s.x; p.y += s.z; p.z -= s.y; };
+  const E = new THREE.Euler(0, 0, 0, 'YZX'), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), M = new THREE.Matrix4(), p = V(0, 0, 0), un = V(1, 1, 1), a = V(0, 0, 0), e = V(0, 0, 0), Z = V(0, 0, 1), nez = V(0, 0, 0), arriere = V(0, 0, 0), ici = traineau(0);
+  const cadre = (t: number, av: number, lat: number, saut = 0) => { const s = traineau(t, av, ici); E.set(s.roulis, s.h, s.pente); q.setFromEuler(E); p.set(0, saut, lat).applyQuaternion(q); p.x += s.x; p.y += s.z; p.z -= s.y; };
   return { objets: [tr, corps, pattes], nez, arriere, maj(t) {
     cadre(t, 0, 0, 0.05 * Math.sin(t * 3)); tr.position.copy(p); tr.quaternion.copy(q); arriere.set(-1.6, 0.4, 0).applyQuaternion(q).add(p);
     for (let i = 0; i < RENNES; i++) {
       const ph = t * 9.5 + i * 1.9; cadre(t, 1.9 + (Math.floor(i / 2) + 0.5) * ATTELAGE, i % 2 ? 0.62 : -0.62, 0.13 * Math.sin(ph)); q.multiply(q2.setFromAxisAngle(Z, 0.1 * Math.cos(ph + 0.5)));
       corps.setMatrixAt(i, M.compose(p, q, un)); if (i === RENNES - 1) nez.set(1.32, 1.58, 0).applyQuaternion(q).add(p);
-      HANCHES.forEach(([x, y, z], k) => {   // galop : les avants ensemble, les arrières en opposition
+      for (let k = 0; k < 4; k++) {   // galop : les avants ensemble, les arrières en opposition
         const av = k < 2, u = ph + (av ? 0 : 2.6) + (k % 2) * 0.5, b1 = (av ? 0.25 : -0.15) + 0.85 * Math.sin(u), b2 = b1 + (av ? -1 : 0.75) * (0.55 + 0.55 * Math.cos(u));
-        a.set(x, y, z).applyQuaternion(q).add(p); q2.setFromAxisAngle(Z, b1).premultiply(q); pattes.setMatrixAt(i * 8 + k * 2, M.compose(a, q2, e.set(0.095, 0.5, 0.075)));
+        a.fromArray(HANCHES[k]).applyQuaternion(q).add(p); q2.setFromAxisAngle(Z, b1).premultiply(q); pattes.setMatrixAt(i * 8 + k * 2, M.compose(a, q2, e.set(0.095, 0.5, 0.075)));
         e.set(0, -0.48, 0).applyQuaternion(q2); a.add(e); q2.setFromAxisAngle(Z, b2).premultiply(q); pattes.setMatrixAt(i * 8 + k * 2 + 1, M.compose(a, q2, e.set(0.05, 0.52, 0.045)));
-      });
+      }
     }
     corps.instanceMatrix.needsUpdate = pattes.instanceMatrix.needsUpdate = true;
   } };

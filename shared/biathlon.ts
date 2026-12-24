@@ -16,9 +16,9 @@ export const REPOS = 85, EFFORT = 178;
 /** Pouls (battements par minute) après dt secondes à l'effort e (0 à 1). */
 export function pouls(b: number, e: number, dt: number): number { const c = REPOS + (EFFORT - REPOS) * Math.max(0, Math.min(1, e)); return b + (c - b) * Math.min(1, dt / (c > b ? 7 : 9)); }
 /** Où la carabine s'écarte du point tenu (rad : à droite, en haut) : souffle lent, battement sec, tremblement. */
-export function flottement(t: number, b: number, p: Posture): [number, number] {
+export function flottement(t: number, b: number, p: Posture, dans: [number, number] = [0, 0]): [number, number] {
   const k = (b - 60) / 118, a = (p === 1 ? 0.0025 : 0.0046) * (0.25 + 1.15 * k * k + 0.3 * k), s = 1.1 + 1.6 * k, ph = t * b / 60, c = ph - Math.floor(ph), choc = det.exp(-c * 9) * (p === 1 ? 0.6 : 1);
-  return [a * (0.75 * det.sin(t * s) + 0.35 * det.sin(t * 2.7 * s + 1.3) + 0.25 * choc), a * (0.9 * det.sin(t * s * 1.37 + 0.6) + 0.25 * det.sin(t * 3.3 * s) + 0.8 * choc)];
+  dans[0] = a * (0.75 * det.sin(t * s) + 0.35 * det.sin(t * 2.7 * s + 1.3) + 0.25 * choc); dans[1] = a * (0.9 * det.sin(t * s * 1.37 + 0.6) + 0.25 * det.sin(t * 3.3 * s) + 0.8 * choc); return dans;
 }
 /** Direction de tir vers le centre de la plaque k, vue du poste du milieu (rad : à droite, en haut). */
 export function versPlaque(k: number, p: Posture): [number, number] {
@@ -31,7 +31,7 @@ export function viser(w: Tir, dx: number, dy: number, dt: number): void {
   if (w.balles === 0) w.fin += dt;
 }
 /** Point visé en cet instant (rad), flottement et recul compris. */
-export function mire(w: Tir, b: number): [number, number] { const [a, e] = flottement(w.t, b, w.p); return [w.az + a, w.el + e + w.recul * w.recul * 0.014]; }
+export function mire(w: Tir, b: number, dans: [number, number] = [0, 0]): [number, number] { flottement(w.t, b, w.p, dans); dans[0] += w.az; dans[1] += w.el + w.recul * w.recul * 0.014; return dans; }
 /** Tire : rend la plaque touchée (0 à 4), −1 si aucune, −2 si la carabine n'est pas prête. */
 export function feu(w: Tir, b: number): number {
   if (!w.on || w.cd > 0 || w.balles <= 0) return -2;

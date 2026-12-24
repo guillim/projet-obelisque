@@ -10,9 +10,9 @@ import { ORDRE, parProfil, type FabriqueCouche } from './couche';
 export const G_PATINS = 1, G_SKIS = 2, G_ASSIS = 3;
 /** Durée d'un cycle complet (deux poussées), en secondes. */
 export const CYCLE = { 1: 1.8, 2: 1.28, 3: 1 } as const;
-/** Pas de patineur : le corps va d'une jambe à l'autre. Écart de côté (m, vers la droite) et lacet (rad, vers la gauche) à l'instant ph du cycle. */
-export function balancier(G: number, ph: number, f: number, v: number): [number, number] {
-  const A = (G === G_PATINS ? 0.24 : 0.2) * f * Math.min(1, v / 4), a = ph * 6.28319; return [-A * Math.cos(a), -Math.min(0.3, Math.atan2(A * 6.28319 / CYCLE[G === G_PATINS ? 1 : 2], Math.max(2.5, v))) * Math.sin(a)];
+/** Pas de patineur : le corps va d'une jambe à l'autre. Écart de côté (m, vers la droite) et lacet (rad, vers la gauche) à l'instant ph du cycle, écrits dans `dans`. */
+export function balancier(G: number, ph: number, f: number, v: number, dans: { cote: number; lacet: number }): void {
+  const A = (G === G_PATINS ? 0.24 : 0.2) * f * Math.min(1, v / 4), a = ph * 6.28319; dans.cote = -A * Math.cos(a); dans.lacet = -Math.min(0.3, Math.atan2(A * 6.28319 / CYCLE[G === G_PATINS ? 1 : 2], Math.max(2.5, v))) * Math.sin(a);
 }
 /** Instant de la poussée des deux bâtons (0 : plantés, 0,42 : bras tendus derrière), une par jambe. */
 export const batons = (ph: number) => ((ph - 0.14) * 2 + 1) % 1;

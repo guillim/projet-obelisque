@@ -75,7 +75,7 @@ const DEPART = course(), FLECHE = { x: 0, y: 0, h: 0 };   // réutilisés à cha
 setBalises((m, M) => {
   const crs = C.ph === 'decompte' || C.ph === 'ski', but = C.ph === 'decompte' ? 1 : crs ? C.porte : 0, der = crs && C.tour >= TOURS;
   for (let k = 1; k < N_PORTES; k++) { const p = PORTES[k]; if (Math.hypot(p.x - camera.position.x, -p.y - camera.position.z) > 95) continue; const t = der || k < but ? 0x8f98a4 : k === but ? 0xffc400 : k % 2 ? 0xd8202c : 0x1f56c8;
-    for (const c of [-1, 1]) { const x = p.x + Math.sin(p.h) * PORTE_DEMI * c, y = p.y - Math.cos(p.h) * PORTE_DEMI * c; m.poser('drapeau', M.makeRotationY(p.h + (c > 0 ? 0 : Math.PI)).setPosition(x, groundAt(x, y), -y), t); } }
+    for (let c = -1; c < 2; c += 2) { const x = p.x + Math.sin(p.h) * PORTE_DEMI * c, y = p.y - Math.cos(p.h) * PORTE_DEMI * c; m.poser('drapeau', M.makeRotationY(p.h + (c > 0 ? 0 : Math.PI)).setPosition(x, groundAt(x, y), -y), t); } }
   if (!crs) return; let c = C; if (C.ph === 'decompte') { c = Object.assign(DEPART, C); c.ph = 'ski'; c.porte = 1; }
   const pas = 2.6, av = (nowMs / 1000 * 3.2) % pas, s0 = abscisse(c, walker.x, walker.y);
   for (let i = 0; i < 12; i++) { const q = chemin(c, walker.x, walker.y, 2.2 + i * pas + av, s0, FLECHE); if (q) m.poser('chevron', M.makeRotationY(q.h).setPosition(q.x, groundAt(q.x, q.y) + 0.05, -q.y), 0xffc400); }
@@ -83,11 +83,11 @@ setBalises((m, M) => {
 export const duree = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 
 // --- Vue de tir ---
-const dir = new THREE.Vector3(), DEMI = 2.75 * Math.PI / 180;
+const MIRE: [number, number] = [0, 0], dir = new THREE.Vector3(), DEMI = 2.75 * Math.PI / 180;
 /** La caméra passe à l'œil du tireur, derrière sa carabine. */
 export function vueTir(): void {
   majAnneau(); if (!T.on) return;
-  const [a, e] = mire(T, b), z = groundAt(STAND.x, STAND.y0) + OEIL[T.p]; people.hide(SLOT_ME);
+  const [a, e] = mire(T, b, MIRE), z = groundAt(STAND.x, STAND.y0) + OEIL[T.p]; people.hide(SLOT_ME);
   camera.position.set(STAND.x, z, -STAND.y0 + 0.02); dir.set(Math.tan(a), Math.tan(e), -1).add(camera.position); camera.lookAt(dir);
   const f = 2 * Math.atan(Math.tan(DEMI) / Math.min(1, camera.aspect)) * 180 / Math.PI; camera.fov = f + (1 - coupure) ** 2 * 26; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   if (hudE) points.forEach((x, i) => { const q = impacts[i]; x.style.display = q ? 'block' : 'none'; if (q) { x.style.transform = `translate(-50%,-50%) translate(${(50 * Math.tan(q.a - a) / Math.tan(DEMI)).toFixed(2)}vmin,${(-50 * Math.tan(q.e - e) / Math.tan(DEMI)).toFixed(2)}vmin)`; x.classList.toggle('ok', q.ok); } });
