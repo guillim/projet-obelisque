@@ -4,6 +4,7 @@
 // sauts d'image, le corps debout sur le sol nu pour les hauteurs de pied. `T147_MESURE=1` écrit les chiffres sans juger.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { banc, type Banc } from './banc-pose';
+import { hauteurTole } from './tole-voiture';
 import { B, NB } from '../src/personnages/squelette';
 import { APPUI, AUCUN, DESCENDRE, elanGrimpe, GRIMPER, libreAuSol, makeGrimpe, PROFILS, PROP_TOP, PUSH_S, PUSH_VOITURE, stepEscalade, tole, vueGrimpe, type Entour, type Grimpe } from '../../shared/escalade';
 import { makeBody, type Ped } from '../../shared/peds';
@@ -45,7 +46,7 @@ interface Image {
 function jouer({ P, J }: Banc, i: number, pf: number, cas: Cas, avec = true): Image[] {
   P.hide(i); P.look(i, pf, 0x808080);
   const g = makeGrimpe(), p = makeBody(makeWalker(cas.x, cas.y, cas.h)), vue = makeGrimpe(), out: Image[] = [];
-  const pt = { dz: 0, gx: 0, gy: 0 };
+  const pt = { dz: 0, gx: 0, gy: 0, ax: 1, ay: 0, kl: 0, kt: 0 };
   let t = 3000 + pf, f = 0, t0 = NaN, tf = NaN, prec: number[][] | null = null;
   for (const [mx, my, s, lache] of cas.temps) {
     let fini = false;
@@ -150,11 +151,8 @@ function debout(b: Banc, pf: number) {
   const im = jouer(b, 0, pf, { x: 20, y: 40, h: 0, e: vide(), temps: [[0, 0, 0.6]] }).slice(-20);
   return { cheville: Math.min(...im.flatMap(m => m.cheville.map(c => c[2]))), pointe: Math.min(...im.flatMap(m => m.pointe.map(c => c[2]))) };
 }
-// Tôle dessinée du capot, par modèle : hauteur au-dessus du sol de la voiture à u = U0 et pente le long de la caisse. Plan ajusté
-// aux rayons verticaux de la sonde du 23 déc. sur les maillages (tous les 0,1 m, écart au plan 1 cm au plus : citadine de u 1,0 à
-// 1,7, crossover de 1,3 à 2,1) ; ce n'est pas la table de la règle, que ce test vérifie contre lui.
-const TOLE: [number, number, number][] = [[1.6, 1.075, -0.085], [1.35, 0.905, -0.15]];
-const solVoiture = (v: { x: number; y: number; h: number; model: number }, x: number, y: number) => { const [u0, z0, p] = TOLE[v.model]; return z0 + p * ((x - v.x) * Math.cos(v.h) + (y - v.y) * Math.sin(v.h) - u0); };
+// Tôle dessinée sous le point (x, y) du monde, au rayon sur le maillage (T246 : le capot et le toit sont bombés, ce n'est plus un plan)
+const solVoiture = (v: { x: number; y: number; h: number; model: number }, x: number, y: number) => { const c = Math.cos(v.h), n = Math.sin(v.h); return hauteurTole(v.model, (x - v.x) * c + (y - v.y) * n, (y - v.y) * c - (x - v.x) * n); };
 const degagee = (m: number) => PARKED.findIndex(v => v.model === m && [1, -1].every(k => [0, 1.5, -1.5].every(u => libreAuSol(v.x + Math.cos(v.h) * u - Math.sin(v.h) * 2.4 * k, v.y + Math.sin(v.h) * u + Math.cos(v.h) * 2.4 * k, vide()))));
 const cit = degagee(1), cro = degagee(0);
 
@@ -235,20 +233,17 @@ describe('T147 — B246 : mains et pieds contre les vraies surfaces', () => {
       expect(im[depart - 1].el, `profil ${pf} : élan avant le saut`).toBeGreaterThan(0.8);
     }
   });
-  // Toits dessinés au-dessus du sol de la voiture, rayons de la sonde du 23 déc. (PROGRESS T147) : crossover 1,58 à 1,62 m,
-  // citadine 1,43 à 1,47 m ; la règle les tient plats (1,59 et 1,44)
-  const TOIT = [[1.58, 1.62], [1.43, 1.47]];
   it('voitures : debout au milieu du toit, chevilles et pointes à la hauteur du toit dessiné', () => {
     for (const [k, nom] of [[cit, 'citadine'], [cro, 'crossover']] as const) for (const pf of [0, 7]) {
       const v = PARKED[k], c = Math.cos(v.h), s = Math.sin(v.h), ref = debout(b, pf), [, , , a0, a1] = PROFILS[v.model][1], u = (a0 + a1) / 2;
       const cote = libreAuSol(v.x + c * u - s * 2.4, v.y + s * u + c * 2.4, vide()) ? 1 : -1;
       const im = jouer(b, 0, pf, { x: v.x + c * u - s * 2.4 * cote, y: v.y + s * u + c * 2.4 * cote, h: 0, e: vide(), temps: [[s * cote, -c * cote, 3.2, true], [0, 0, 1.8]] });
       const la = im.filter(m => m.mv === AUCUN && m.fin > 0.8 && m.alt > 1.2);
-      const ecarts = la.flatMap(m => [...m.cheville.map(q => q[2] - ref.cheville), ...m.pointe.map(q => q[2] - ref.pointe)]);
+      const ecarts = la.flatMap(m => [...m.cheville.map(q => q[2] - ref.cheville - solVoiture(v, q[0], q[1])), ...m.pointe.map(q => q[2] - ref.pointe - solVoiture(v, q[0], q[1]))]);
       if (MESURE) { console.log('toit', nom, pf, 'images', la.length, 'pieds', Math.min(...ecarts).toFixed(3), Math.max(...ecarts).toFixed(3)); continue; }
       expect(la.length, `${nom} : debout sur le toit`).toBeGreaterThan(60);
-      expect(Math.min(...ecarts), `${nom}, profil ${pf} : pied dans le toit`).toBeGreaterThan(TOIT[v.model][0] - 0.025);
-      expect(Math.max(...ecarts), `${nom}, profil ${pf} : pied au-dessus du toit`).toBeLessThan(TOIT[v.model][1] + 0.025);
+      expect(Math.min(...ecarts), `${nom}, profil ${pf} : pied dans le toit`).toBeGreaterThan(-0.025);
+      expect(Math.max(...ecarts), `${nom}, profil ${pf} : pied au-dessus du toit`).toBeLessThan(0.025);
     }
   });
 });

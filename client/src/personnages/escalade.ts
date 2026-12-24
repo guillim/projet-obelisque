@@ -19,7 +19,7 @@ import { hypot } from '@shared/maths';
 // Puis le dessus en pente sous un corps debout là-haut (capot d'une voiture, T147) : poids, écart à la racine, pente (monde) ;
 // enfin l'élan : la part des bras déjà tendus vers l'obstacle pendant que la règle compte la poussée, avant le geste (EL le bras
 // gauche, EL + 1 le droit).
-const NE = 21, EL = 19, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14, PW = 15, PDZ = 16, PGX = 17, PGY = 18;
+const NE = 25, EL = 19, PAX = 21, AGE = 0, VU = 1, MV = 2, ATT = 3, DEP = 4, QUEUE = 10, DUREE = 11, AMORTI = 12, MILIEU = 13, RACINE = 14, PW = 15, PDZ = 16, PGX = 17, PGY = 18;   // PAX : axe de la caisse, bombé le long et en travers
 // /s : vitesse à laquelle l'élan rend les bras à un coup ou à tout geste qui prend le corps (celle du téléphone et de la crêpe)
 const FRAPPE = 6.5;
 // Pose voulue : bassin (écart, repère du modèle), tangage et roulis du buste, chevilles, mains, poids des mains, poids des pieds,
@@ -27,7 +27,8 @@ const FRAPPE = 6.5;
 // puis la part du « venir vers la prise » : le corps suit ses mains tant qu'il se hisse, plus quand il les dépasse ; enfin
 // TEND : hors de portée, le bras reste tendu vers la prise au lieu de la lâcher (on tend les mains vers le poteau avant d'y être)
 // ASSIETTE : pointe du pied baissée (rad) ; 0 : pied à plat, comme posé (T147 : le pied ne garde plus l'assiette du clip dessous)
-const NS = 26, TANG = 3, ROUL = 4, PIED = 5, MAIN = 11, PM = 17, PP = 19, GENOU = 20, VIENT = 22, TEND = 23, ASSIETTE = 24, OUVERT = 0.25, LACHE = 0.15;
+// PLAT : part de la main posée à plat sur le dessus (elle suit l'avant-bras sinon) ; VERS : direction des doigts (repère du modèle)
+const NS = 31, PLAT = 26, VERS = 28, TANG = 3, ROUL = 4, PIED = 5, MAIN = 11, PM = 17, PP = 19, GENOU = 20, VIENT = 22, TEND = 23, ASSIETTE = 24, OUVERT = 0.25, LACHE = 0.15;
 // ENTREE : un geste vu en cours de route (personne qui apparaît) se pose en ce temps ; SUITE : ce qui reste du geste précédent
 // s'efface en ce temps sous le suivant ; COUPE : retour d'un geste interrompu
 const HAUT_MAIN = 0.045, PRISE = 0.985, VENIR = 0.35, ENTREE = 0.08, SUITE = 0.18, COUPE = 0.45;
@@ -51,6 +52,15 @@ export const escalade: FabriqueCouche = k => {
     const X = ex + s * dx + l * dy - rx, Y = ey + s * dy - l * dx - ry;
     return out.set((X * ch + Y * sh) / kx, (e - dz) / ky, (X * sh - Y * ch) / kx);
   };
+  // paume au repos, par corps et par main, et axe de l'avant-bras : la main posée tourne la paume vers le dessus, les doigts vers
+  // l'intérieur (T246 ; comme calin.ts, directions du profil 0 ramenées par la correction de pose de repos)
+  const paumes: THREE.Matrix4[][] = [];
+  const repos = (pf: number) => paumes[pf] ??= BRAS.map(([, la, ha]) => {
+    const R = k.rest[pf], f = R[ha].clone().sub(R[la]).normalize(), p = new THREE.Vector3(0, 0, -(Math.sign(R[ha].z) || 1)).applyQuaternion(k.corr[0][ha]).applyQuaternion(k.corr[pf][ha].clone().invert());
+    p.addScaledVector(f, -p.dot(f)).normalize();
+    return new THREE.Matrix4().makeBasis(f, p, f.clone().cross(p)).transpose();
+  });
+  const hM = new THREE.Matrix4(), vP = new THREE.Vector3(), vX = new THREE.Vector3();
   const versGeste = (v: THREE.Vector3, out: Float32Array, o: number) => {
     const X = (v.x * ch + v.z * sh) * kx + rx - ex, Y = (v.x * sh - v.z * ch) * kx + ry - ey;
     out[o] = X * dx + Y * dy; out[o + 1] = X * dy - Y * dx; out[o + 2] = v.y * ky + dz;
@@ -83,6 +93,8 @@ export const escalade: FabriqueCouche = k => {
     const cours = coursGeste(g, t), chemin = (u: number) => (coursGeste(g, borne(u)) - cours) * g.l;
     const A = (j: number, a: number) => et[o + DEP + j * 3 + a];
     const pied = (j: number, s: number, l: number, e: number) => { versModele(vT, s, l, e).toArray(S, PIED + j * 3); };
+    // le bord n'est pas toujours en travers du geste (abord en biais) : à λ de côté, il est d'autant plus près ou plus loin (T246)
+    const ns = Math.max(0.5, g.nx * dx + g.ny * dy), nl = g.nx * dy - g.ny * dx, bord = (l: number) => -l * nl / ns;
     const main = (a: number, s: number, l: number, e: number, w: number) => { versModele(vT, s, l, e + HAUT_MAIN).toArray(S, MAIN + a * 3); S[PM + a] = w; };
     // pas en équerre depuis la place du départ : monter d'abord, avancer ensuite, rien ne traverse l'arête
     const equerre = (j: number, u: number, bs: number, bl: number, be: number) => {
@@ -105,7 +117,7 @@ export const escalade: FabriqueCouche = k => {
     const traine = (a: number, s: number, l: number, e: number, k: number, w: number, s2: number, l2: number, e2: number) => main(a, lerp(s, s2 - 0.1, k), lerp(l, l2 + sg[a] * 0.27, k), lerp(e, e2 - 0.1, k), w);
     versGeste(P[B.foot_l], ici, 0); versGeste(P[B.foot_r], ici, 3);
     let ps = 0, pl = 0, hv = hp, tang = 0, roul = 0;
-    S[PM] = S[PM + 1] = 0; S[VIENT] = 1; S[TEND] = 0; S[ASSIETTE] = S[ASSIETTE + 1] = 0; S[GENOU] = sg[0] * OUVERT; S[GENOU + 1] = sg[1] * OUVERT; et[o + DUREE] = 0.25; et[o + AMORTI] = 0;
+    S[PM] = S[PM + 1] = 0; S[PLAT] = S[PLAT + 1] = 0; S[VERS] = (g.nx * ch + g.ny * sh) / kx; S[VERS + 1] = 0; S[VERS + 2] = (g.nx * sh - g.ny * ch) / kx; S[VIENT] = 1; S[TEND] = 0; S[ASSIETTE] = S[ASSIETTE + 1] = 0; S[GENOU] = sg[0] * OUVERT; S[GENOU + 1] = sg[1] * OUVERT; et[o + DUREE] = 0.25; et[o + AMORTI] = 0;
     if (g.mv === DESCENDRE) {
       // au bord : fléchir ; en l'air : jambes un peu repliées, puis tendues vers le sol ; l'amorti vient après
       const ub = g.b, vol = borne((t - ub) / (1 - ub)), av = sstep(0, Math.max(0.08, ub), t), part = sstep(0, 0.25, t), rep = Math.sin(Math.PI * vol);
@@ -134,7 +146,7 @@ export const escalade: FabriqueCouche = k => {
       S[GENOU + att] = sg[att] * lerp(OUVERT, 1.1, sstep(0.2, 0.35, t) * (1 - sstep(0.6, 0.75, t)));
       S[GENOU + tr] = sg[tr] * lerp(OUVERT, 1.1, sstep(0.25, 0.45, t) * (1 - sstep(0.75, 0.95, t)));
       tang = 0.65 * sstep(0.1, 0.45, t) * (1 - sstep(0.6, 0.98, t));
-      main(0, 0.06, sg[0] * 0.2, h, w); main(1, 0.06, sg[1] * 0.2, h, w);
+      for (let a = 0; a < 2; a++) { main(a, 0.06 + bord(sg[a] * 0.2), sg[a] * 0.2, h, w); S[PLAT + a] = w; }
     } else if (g.mv === ENJAMBER) {
       // enjamber : la jambe d'attaque passe en avance, l'autre suit en retard, le bassin monte peu
       const d = Math.min(0.3, 0.3 / (g.l || 1)), part = sstep(0, 0.2, t);
@@ -165,7 +177,9 @@ export const escalade: FabriqueCouche = k => {
           lerp(A(j, 2), ah[j] + (hv - hp) + 0.26 * ecart, part));
         S[GENOU + j] = sg[j] * lerp(OUVERT, 1.1, ecart); S[ASSIETTE + j] = 0.35 * ecart;
       }
-      for (let a = 0; a < 2; a++) traine(a, cs, cl + sg[a] * 0.055, h, lache, w, sr, lr + pl, hv);
+      // les doigts coiffent la tête du poteau
+      for (let a = 0; a < 2; a++) { traine(a, cs, cl + sg[a] * 0.055, h, lache, w, sr, lr + pl, hv); S[PLAT + a] = w * (1 - sstep(0, 0.4, lache)); }
+      S[VERS + 1] = -0.4;
       S[VIENT] = 0; S[TEND] = 1;
       et[o + DUREE] = 0.3; et[o + AMORTI] = 0.07;
     } else if (g.mv === APPUI) {
@@ -180,7 +194,7 @@ export const escalade: FabriqueCouche = k => {
       S[GENOU] = S[GENOU + 1] = cote * lerp(OUVERT, 1, sstep(0, 0.12, t) * (1 - sstep(0.8, 1, t)));
       // T147 : le bras se tend vers le bord dès le début (hors de portée, la main « lâchait » puis se posait en trois images : 17,5 cm
       // par image), et traîne en arrière une fois le bord passé
-      if (pose) { traine(tr, mi, -cote * 0.36, h, sstep(0.58, 0.85, t), sstep(0, 0.3, t), sr, lr + pl, hv); S[TEND] = 1; }
+      if (pose) { const la = sstep(0.58, 0.85, t); S[PLAT + tr] = sstep(0.12, 0.34, t) * (1 - sstep(0, 0.4, la)); traine(tr, mi + bord(-cote * 0.36), -cote * 0.36, h, la, sstep(0, 0.3, t), sr, lr + pl, hv); S[TEND] = 1; }
       // le corps ne vient à sa main qu'une fois près du bord, et pas du tout en courant (le geste est trop bref : la main se pose
       // quand le bord arrive à portée et lâche quand il est dépassé)
       S[VIENT] = sstep(0.22, 0.34, t) * (1 - sstep(3.6, 4.6, g.l / g.dur));
@@ -192,7 +206,8 @@ export const escalade: FabriqueCouche = k => {
       ps = sp - sr;
       hv = lerp(lerp(hp, h + 0.1, sstep(0.12, 0.5, t)) + 0.2 * sstep(0.45, 0.58, t), hp - 0.16, cc * cc);
       tang = 0.2 * a + 0.6 * sstep(0.3, 0.55, t) * (1 - sstep(0.68, 0.9, t)); roul = -cote * 0.45 * dessus;
-      main(0, mi, sg[0] * 0.2, h, w); main(1, mi, sg[1] * 0.2, h, w);
+      for (let a = 0; a < 2; a++) { main(a, mi + bord(sg[a] * 0.2), sg[a] * 0.2, h, w); S[PLAT + a] = w; }
+      S[VERS + 1] = -0.5;
       for (let j = 0; j < 2; j++) {
         const alt = j === att ? 1 : -1, td = j === att ? t : t - 0.04, w2 = sstep(0.12, 0.26, t), kh = sstep(0.38, 0.5, td), ks = sstep(0.46, 0.56, td), k4 = sstep(0.68, 0.92, td);
         // contre la clôture, puis par-dessus sur le côté (la hauteur avant l'avancée), puis sous le bassin de l'autre côté
@@ -208,6 +223,21 @@ export const escalade: FabriqueCouche = k => {
     S[0] = (X * ch + Y * sh) / kx; S[1] = (hv - dz) / ky - P[B.pelvis].y; S[2] = (X * sh - Y * ch) / kx; S[TANG] = tang; S[ROUL] = roul;
   };
 
+  // Main posée : la paume contre le dessus, les doigts vers l'intérieur du bord, un peu ouverts vers le côté ; le poignet plie au plus
+  // de 75°, l'avant-bras prend la moitié de la torsion
+  const aPlat = (pf: number, a: number, w: number) => {
+    const A = repos(pf)[a], [, la, ha] = BRAS[a], cote = Math.sign(k.rest[pf][ha].z) || 1;
+    vN.copy(P[ha]).sub(P[la]).normalize();
+    vD.set(S[VERS] - cote * 0.3 * S[VERS + 2], S[VERS + 1], S[VERS + 2] + cote * 0.3 * S[VERS]).normalize();
+    const cs = vD.dot(vN); if (cs < 0.26) vD.addScaledVector(vN, 0.26 - cs).normalize();
+    vP.set(0, -1, 0); vP.addScaledVector(vD, -vP.dot(vD)); if (vP.lengthSq() < 1e-4) return; vP.normalize(); vX.crossVectors(vD, vP);
+    qa.setFromRotationMatrix(hM.makeBasis(vD, vP, vX).multiply(A));
+    // torsion de l'avant-bras autour de son axe : de la paume qu'il porterait à celle qui est voulue
+    v1.set(A.elements[1], A.elements[5], A.elements[9]).applyQuaternion(Q[la]); v1.addScaledVector(vN, -v1.dot(vN)).normalize();
+    v2.copy(vP).addScaledVector(vN, -vP.dot(vN));
+    if (v2.lengthSq() > 1e-4) { v2.normalize(); Q[la].premultiply(qb.setFromAxisAngle(vN, 0.5 * w * Math.atan2(vT.crossVectors(v1, v2).dot(vN), v1.dot(v2)))); }
+    Q[ha].slerp(qa, w);
+  };
   // Applique S à la pose en cours ; rend dans S ce qui a été réellement posé (corps venu vers la prise, chevilles), pour la fin du geste
   const applique = (c: Ctx) => {
     const R = c.R, wp = S[PP];
@@ -237,6 +267,8 @@ export const escalade: FabriqueCouche = k => {
       pole.set(1 - 0.8 * ouv, 0.1 + ouv, S[GENOU + j]);
       membre(R, th, ca, ft, base[j], false);
       eul(qa, 0, 0, -S[ASSIETTE + j]); Q[ft].slerp(qa, wp);
+      // l'avant-pied suit : resté à l'angle de la course dessous, il pendait cassé vers le bas pendant tout le geste (T246)
+      Q[bl].slerp(Q[ft], wp);
       P[bl].copy(vT.copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft])).add(P[ft]);
     }
     for (let a = 0; a < 2; a++) {
@@ -246,6 +278,7 @@ export const escalade: FabriqueCouche = k => {
       vE.copy(P[ha]).lerp(vM, w);
       pole.set(-0.5, -0.45, (Math.sign(R[ua].z) || 1) * 0.7);
       membre(R, ua, la, ha, v2.copy(vE), true);
+      if (S[PLAT + a] > 0) aPlat(c.pf, a, S[PLAT + a]);
     }
     c.lean *= 1 - wp; c.pitch *= 1 - wp;
   };
@@ -258,27 +291,30 @@ export const escalade: FabriqueCouche = k => {
     S.set(fin.subarray(i * NS, i * NS + NS));
     for (let a = 0; a < 5; a++) S[a] *= kq;
     for (let j = 0; j < 2; j++) S[GENOU + j] = lerp((Math.sign(c.R[JAMBES[j][2]].z) || 1) * OUVERT, S[GENOU + j], kq);
-    S[1] -= am / c.ey; S[TANG] += 0.9 * am; S[PM] *= kq; S[PM + 1] *= kq; S[VIENT] = 0; S[PP] *= 1 - sstep(0, 0.8, x);
+    S[1] -= am / c.ey; S[TANG] += 0.9 * am; S[PM] *= kq; S[PM + 1] *= kq; S[PLAT] *= kq; S[PLAT + 1] *= kq; S[VIENT] = 0; S[PP] *= 1 - sstep(0, 0.8, x);
     return true;
   };
 
-  // Debout sur un dessus en pente (capot, T147) : le bassin et chaque cheville suivent le plan de la tôle, le pied s'incline avec
+  // Debout sur une voiture (capot, toit ; T147, T246) : le bassin et chaque cheville suivent le plan de la tôle, le pied s'incline avec
   // lui. Le poids monte et descend en 0,17 s : la règle tient le corps à une hauteur plate, la tôle s'en écarte de 5 cm au plus.
   const pente = (c: Ctx, o: number) => {
     const p = c.q.pente, w = p ? (c.fresh ? 1 : Math.min(1, et[o + PW] + c.dt * 6)) : c.fresh ? 0 : Math.max(0, et[o + PW] - c.dt * 6);
-    if (p) { et[o + PDZ] = p.dz; et[o + PGX] = p.gx; et[o + PGY] = p.gy; }
+    if (p) { et[o + PDZ] = p.dz; et[o + PGX] = p.gx; et[o + PGY] = p.gy; et[o + PAX] = p.ax; et[o + PAX + 1] = p.ay; et[o + PAX + 2] = p.kl; et[o + PAX + 3] = p.kt; }
     et[o + PW] = w; if (w <= 0) return;
     const R = c.R, k = w * w * (3 - 2 * w), cs = Math.cos(c.rh), sn = Math.sin(c.rh), av = et[o + PGX] * cs + et[o + PGY] * sn, tr = et[o + PGX] * sn - et[o + PGY] * cs;
+    const al = et[o + PAX] * cs + et[o + PAX + 1] * sn, at = et[o + PAX] * sn - et[o + PAX + 1] * cs;
     // la jambe d'aval doit pouvoir s'allonger : le bassin descend de ce que la pente prend sur un demi-écart des pieds
     const dz = k * (et[o + PDZ] - 0.1 * hypot(av, tr)) / c.ey;
     for (let j = 0; j < 2; j++) base[j].copy(P[JAMBES[j][2]]);
     for (let b = 0; b < NB; b++) P[b].y += dz;
     for (let j = 0; j < 2; j++) {
       const [th, ca, ft, bl] = JAMBES[j];
-      base[j].y += k * (et[o + PDZ] + (av * base[j].x + tr * base[j].z) * c.ex) / c.ey;
+      // la tôle sous ce pied-là, bombé compris (T246)
+      const u = (al * base[j].x + at * base[j].z) * c.ex, v = (al * base[j].z - at * base[j].x) * c.ex;
+      base[j].y += k * (et[o + PDZ] + (av * base[j].x + tr * base[j].z) * c.ex + et[o + PAX + 2] * u * u + et[o + PAX + 3] * v * v) / c.ey;
       pole.set(1, 0.1, (Math.sign(R[ft].z) || 1) * OUVERT);
       membre(R, th, ca, ft, base[j], false);
-      eul(qa, 0, 0, k * Math.atan(av)); Q[ft].premultiply(qa);
+      eul(qa, -k * Math.atan(tr), 0, k * Math.atan(av)); Q[ft].premultiply(qa);
       P[bl].copy(vT.copy(R[bl]).sub(R[ft]).applyQuaternion(Q[ft])).add(P[ft]);
     }
   };
@@ -324,7 +360,7 @@ export const escalade: FabriqueCouche = k => {
         voulue(c, g, o);
         const w = sstep(0, ENTREE, et[o + AGE]), r = 1 - sstep(0, SUITE, et[o + AGE]);
         for (let a = 0; a < 5; a++) S[a] = S[a] * w + reste[i * 5 + a] * r;
-        S[PM] *= w; S[PM + 1] *= w; S[PP] = w;
+        S[PM] *= w; S[PM + 1] *= w; S[PLAT] *= w; S[PLAT + 1] *= w; S[PP] = w;
         // la pose du dessous monte avec la racine : ce qui en reste est tenu à la hauteur du départ, sinon le bassin bondit de
         // 15 cm à la première image puis redescend (T246)
         monte = dz / ky; S[1] -= monte * (1 - w);

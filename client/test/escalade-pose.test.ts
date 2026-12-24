@@ -27,7 +27,7 @@ interface Image { bassin: number[]; mv: number; t: number; haut: number; x: numb
 
 function jouer(cas: Cas, pf: number, avecGeste = true, decalage = 0): Image[] {
   const R = REPOS[pf], Q = Array.from({ length: NB }, () => new THREE.Quaternion()), P = Array.from({ length: NB }, () => new THREE.Vector3());
-  const noyau = { n: 1, rest: REPOS, Q, P } as unknown as Noyau;
+  const noyau = { n: 1, rest: REPOS, corr: REPOS.map(R => R.map(() => new THREE.Quaternion())), Q, P } as unknown as Noyau;
   const etape = escalade(noyau).etapes[0];
   const bas = [[B.upperarm_l, B.lowerarm_l, B.hand_l], [B.upperarm_r, B.lowerarm_r, B.hand_r]].map(os => ({ os, q: new THREE.Quaternion().setFromUnitVectors(R[os[1]].clone().sub(R[os[0]]).normalize(), new THREE.Vector3(0.05, -1, 0).normalize()) }));
   const g = makeGrimpe(), p = makeBody(makeWalker(cas.x, cas.y, cas.h)), vue = makeGrimpe(), v = new THREE.Vector3();
