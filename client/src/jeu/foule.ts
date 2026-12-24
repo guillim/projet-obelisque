@@ -93,6 +93,14 @@ export function someoneNear(x: number, y: number, r: number, vite = false): bool
   if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) if (!specSkip(i) && Math.abs(specPos[i].x - x) < r && hypot(specPos[i].x - x, specPos[i].y - y) < r) return true;
   return false;
 }
+/** Les mêmes gens que `someoneNear`, relevés d'un coup : écrit x, y de chacun dans `out` (jamais raccourci) et rend le nombre de valeurs écrites. */
+export function gensAutour(x: number, y: number, r: number, out: number[]): number {
+  let n = 0;
+  for (let i = 0; i < PED_N; i++) { const q = pedSt[i]; if (shown(i) && hypot(q.x - x, q.y - y) < r) { out[n++] = q.x; out[n++] = q.y; } }
+  for (let i = 0; i < remotes.length; i++) { const q = remotes[i]; if (q.m !== 1 && hypot(q.x - x, q.y - y) < r) { out[n++] = q.x; out[n++] = q.y; } }
+  if (nearCrowd(crowd, x, y, r)) for (let i = SPEC_N; i < crowd.n; i++) { const q = specPos[i]; if (Math.abs(q.x - x) < r && !specSkip(i) && hypot(q.x - x, q.y - y) < r) { out[n++] = q.x; out[n++] = q.y; } }
+  return n;
+}
 // Bagarres que la foule remarque (B43) : quiconque titube ou est au sol, promeneur, spectateur sorti, moi ; un autre joueur au sol
 const bag: { x: number; y: number }[] = [];
 const secoue = (q: { stag: number; down: number; tk: number }) => q.stag > 0 || q.down > 0 || q.tk > 0;

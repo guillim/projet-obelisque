@@ -15,7 +15,7 @@ import { COINS, HUG_RANGE } from '@shared/proto';
 import { annoncerGrimpe, escalader, grimpeurs, majEntour, niveauDistant } from './escalade';
 import { memeNiveau } from '@shared/punch';
 import { aiTakeable, restoreAi, retireAi, stepTraffic, followAi } from '@shared/traffic';
-import { knockPed, stepPeds } from '@shared/peds';
+import { knockPed, stepPeds, type Autre } from '@shared/peds';
 import { stepPied, type Pied } from '@shared/escalade';
 import { free, lunging, tickActor } from '@shared/actor';
 import { aloft, BAL_REACH_Z, driftFlight, flying, holding, nearBalloon, pedWantsBalloon, startFlight, stepBalloons } from '@shared/balloon';
@@ -50,6 +50,12 @@ export let coinBest: number | null = null;
 export let camLift = 0;
 export let camBal = 0;
 try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) coinBest = b; } catch { /* ignoré */ }
+// B421 : les personnes à éviter de chaque pas, un objet par rang gardé d'un pas à l'autre (stepPeds les lit sans les garder)
+const aEviter: Autre[] = [];
+function eviter(x: number, y: number, fast: boolean, gisant: boolean): void {
+  const a = aEviter[avoid.length] ??= { x: 0, y: 0, fast: false, gisant: false };
+  a.x = x; a.y = y; a.fast = fast; a.gisant = gisant; avoid.push(a);
+}
 export function step(): void {
   obstacles.length = 0; folk.length = 0;
   // c.s.z : la hauteur dans le looping, pour que personne au sol ne soit poussé d'en haut (B221)
@@ -57,7 +63,7 @@ export function step(): void {
   // T21 : les voitures automatiques freinent pour toute personne sur leur trajectoire (moi, autres joueurs, promeneurs ;
   // en ligne, les promeneurs sont propres à chaque téléphone et la circulation suit le serveur : ils n'en font pas partie)
   if (mode === 'foot' && !aloft(meBody.fly)) folk.push(walker);                   // au ballon, en l'air : plus sur la trajectoire (T25)
-  for (const r of remotes) if (r.m === 0 && r.fy <= BAL_REACH_Z) folk.push(r);
+  for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; if (r.m === 0 && r.fy <= BAL_REACH_Z) folk.push(r); }
   if (!net.online) {
     for (let i = 0; i < PED_N; i++) if (shown(i) && !aloft(peds[i].fly)) folk.push(pedSt[i]);
     for (let i = 0; i < AI_N; i++) if (ai[i].gone === Infinity) ai[i].gone = 5;   // de nouveau hors ligne : la remplaçante revient d'elle-même
@@ -78,8 +84,8 @@ export function step(): void {
   for (let i = 0; i < AI_N; i++) if (ai[i].blocked > 2.2 && nowMs > honkAt[i]) {   // une voiture bloquée s'impatiente
     honkAt[i] = nowMs + 3500 + i * 150; honk(Math.max(0, 1 - hypot(ai[i].st.x - meS.x, ai[i].st.y - meS.y) / 60), 0.9 + (i % 5) * 0.06);
   }
-  avoid.length = 0; avoid.push({ x: meS.x, y: meS.y, fast: mode === 'car' && Math.abs(cars[driving].s.vf) > 2, gisant: mode === 'foot' && (meBody.down > 0 || aloft(meBody.fly)) });
-  for (const r of remotes) avoid.push({ x: r.x, y: r.y, fast: r.m === 1, gisant: r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z) });
+  avoid.length = 0; eviter(meS.x, meS.y, mode === 'car' && Math.abs(cars[driving].s.vf) > 2, mode === 'foot' && (meBody.down > 0 || aloft(meBody.fly)));
+  for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; eviter(r.x, r.y, r.m === 1, r.m === 0 && (r.tilt > 0.3 || r.fy > BAL_REACH_Z)); }
   placerElephants();
   majEntour(mode === 'foot');
   stepNpcs(); patiner();
@@ -154,7 +160,8 @@ export function step(): void {
     // Mobilier : potelets et feux se couchent sous un vrai choc, sinon ils arrêtent la voiture
     if (sol && carVsProps(ps, carCfg, world.props, (i, v) => { knockPropBy(ps, i, v); thud(0.8); setShake(Math.max(shake, 0.5)); couche(driving, i, v); }) > 0 && ps.hit > 1) thud(0.4);
     // Joueurs à pied : le choc leur est transmis, ils sont projetés
-    for (const r of remotes) {
+    for (let k = 0; k < remotes.length; k++) {
+      const r = remotes[k];
       if (!sol || r.m !== 0 || r.tilt > 0.3 || r.fy > BAL_REACH_Z || Math.abs(r.x - ps.x) > 4 || Math.abs(r.y - ps.y) > 4) continue;
       if (carVsCircle(ps, carCfg, r.x, r.y, 0.4, speed <= 1.6) < 0 || speed <= 1.6 || nowMs < (hitAt.get(r.id) ?? 0)) continue;
       hitAt.set(r.id, nowMs + 900); ps.vx *= 0.94; ps.vy *= 0.94; thud(Math.min(1, speed / 14)); setShake(Math.max(shake, 0.6));
@@ -178,7 +185,7 @@ export function step(): void {
     pied.conduit = !!conduit; pied.gele = etreint;
     stepPied(meBody, grimpe, (fx * st.y + fy * st.x) * slow, (fy * st.y - fx * st.x) * slow, marche(), allCarStates, world.props, pied, DT);
     setNearPlayer(-1); let bestP = HUG_RANGE;
-    for (const r of remotes) { if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
+    for (let k = 0; k < remotes.length; k++) { const r = remotes[k]; if (r.m !== 0 || r.fy > BAL_REACH_Z || !niveauDistant(meBody, r)) continue; const d = hypot(r.x - walker.x, r.y - walker.y); if (d < bestP) { bestP = d; setNearPlayer(r.id); } }   // en l'air au ballon : pas de câlin
     for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const q = pedSt[i], d = hypot(q.x - walker.x, q.y - walker.y); if (d < bestP && huggable(i) && memeNiveau(meBody, peds[i])) { bestP = d; setNearPlayer(PEDK(i)); } }   // les promeneurs aussi
     setNearSpec(-1);                                                                // et les spectateurs du concert (sortis de la foule au câlin)
     if (meBody.sur <= 0 && nearCrowd(crowd, walker.x, walker.y, bestP)) for (let i = 0; i < crowd.n; i++) { if (specSkip(i) || Math.abs(specPos[i].x - walker.x) > bestP) continue; const d = hypot(specPos[i].x - walker.x, specPos[i].y - walker.y); if (d < bestP) { bestP = d; setNearSpec(i); setNearPlayer(SPEC_HUG); } }

@@ -5,7 +5,7 @@ import path from 'node:path';
 
 // T161 : les fichiers les plus longs partent les premiers, sinon l'un d'eux finit seul. Vitest les rangeait par taille (ou par durée de
 // la passe précédente, absente d'un clone neuf). Un nom oublié ou disparu d'ici ne retire aucun essai : il change seulement l'ordre.
-const LONGS = ['alloc-nuit', 'noel-foule', 'alloc-noel', 'chute-avant', 'but', 'relais', 'lien', 'crepes', 'densite', 'trafic', 'solides', 'ouvertures'];
+const LONGS = ['alloc-nuit', 'alloc-joueurs', 'noel-foule', 'alloc-noel', 'chute-avant', 'but', 'relais', 'lien', 'crepes', 'densite', 'trafic', 'solides', 'ouvertures'];
 const rang = (s: TestSpecification) => { const i = LONGS.indexOf(path.basename(s.moduleId).replace(/\.test\.\w+$/, '')); return i < 0 ? LONGS.length : i; };
 class LongsDabord extends BaseSequencer {
   async sort(files: TestSpecification[]) { return (await super.sort(files)).sort((a, b) => rang(a) - rang(b)); }

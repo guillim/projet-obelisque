@@ -9,8 +9,8 @@ type Session = { connect(): void; post(m: string, p?: object, f?: (e: unknown, r
 const { Session } = await import(/* @vite-ignore */ 'node:inspector' as string) as { Session: new () => Session };
 const session = new Session(); session.connect();
 /** Objets alloués par appel (hors nombres en boîte), sur `n` appels après échauffement, et les fonctions qui en créent le plus. */
-export function objets(f: () => void, n = 100): { parAppel: number; ou: string } {
-  for (let i = 0; i < 1500; i++) f();   // le temps que V8 compile : ses propres objets ne comptent pas
+export function objets(f: () => void, n = 100, chauffe = 1500): { parAppel: number; ou: string; par: Map<string, number> } {
+  for (let i = 0; i < chauffe; i++) f();   // le temps que V8 compile : ses propres objets ne comptent pas
   let profil: Profil | undefined;
   session.post('HeapProfiler.startSampling', { samplingInterval: 1, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
   for (let i = 0; i < n; i++) f();
@@ -19,5 +19,5 @@ export function objets(f: () => void, n = 100): { parAppel: number; ou: string }
   voir(profil!.head);
   const par = new Map<string, number>(); let total = 0;
   for (const e of profil!.samples) if (e.size > 16) { total++; const k = noms.get(e.nodeId) ?? '?'; par.set(k, (par.get(k) ?? 0) + 1); }
-  return { parAppel: total / n, ou: [...par].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k} ${(v / n).toFixed(1)}`).join(', ') };
+  return { parAppel: total / n, par: new Map([...par].map(([k, v]) => [k, v / n])), ou: [...par].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => `${k} ${(v / n).toFixed(1)}`).join(', ') };
 }
