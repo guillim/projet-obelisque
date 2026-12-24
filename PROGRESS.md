@@ -4334,6 +4334,8 @@ Mesures (`client/test/zones.mjs`, rendu logiciel, sous le verrou, `?zones=1&proc
 
 Piège rencontré : en rendu logiciel, poser le joueur ailleurs (saut de caméra) ou laisser charger le paquet photo fait des images de 300 à 800 ms sans rapport avec les zones ; la sonde déclenche donc l'approche par une vitesse, sans déplacer le joueur, et coupe le paquet photo. Deux pages ouvertes à la fois ne démarrent pas en 2 min : une à la fois.
 
+Après la fusion de `origin/main` (41 commits, dont les corps au sol de `shared/gisant.ts`, bornés eux aussi par l'aire de jeu) : page de 3 302 084 octets ; `node test/zones.mjs --parts=fermeture,charge` relancé une fois, 22 ok, 0 échec, ouverture en 366 à 457 ms. Les vues, la porte et le démarrage n'ont pas été remesurés après cette fusion.
+
 Non fait : fin de file des voitures automatiques derrière le carrefour Saint-Honoré (B420) ; veille de la place par la distance (B421). Non vérifié : iPhone ; `regression`, `multi`, `--impact`, `--profond`, suite complète non lancés ; la nuit et le banc avec une zone ouverte ne sont couverts que par vitest (cycle), pas dans un navigateur ; ombres des personnes dans la rue non regardées de près.
 ## T178 — promeneurs et collisions, lot 1 du backlog (24 déc., branche `t178-collisions`)
 
