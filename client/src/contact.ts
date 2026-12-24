@@ -70,6 +70,8 @@ const TUILES = 6, PX = 64;
 // de tons (T91, `tons`) donne à l'ombre du jour sur un sol gris moyen (0,64 avec la courbe Neutre seule, avant T91)
 const SOL_GRIS = 0.3, ECRAN = (Math.log(srgb(tons(Array(3).fill(SOL_GRIS * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(SOL_GRIS))[1])) / Math.log(OMBRE_JOUR[1])).toFixed(3);
 
+// numéro de tuile donné au fragment pour une tache hors de la place : entre les seuils du test qui lit l'ombre cuite (0,5 et 3,5)
+const SANS_LECTURE = 2;
 let _mat: THREE.MeshBasicMaterial | null = null;
 /** Matériau partagé des taches (voitures, personnes, mobilier) : la géométrie instanciée porte `aTuile` (voir `tuiles`). */
 export function tachesMat(): THREE.MeshBasicMaterial {
@@ -105,11 +107,16 @@ export function tachesMat(): THREE.MeshBasicMaterial {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTuile;\nvarying vec3 vSol;')
       .replace('#include <uv_vertex>', `#include <uv_vertex>\n vMapUv.x = ( MAP_UV.x + aTuile ) / ${TUILES.toFixed(1)};`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-	{ vec4 wp = vec4( transformed, 1.0 );
+	{ vec4 wp = vec4( transformed, 1.0 ), centre = vec4( 0.0, 0.0, 0.0, 1.0 );
 	#ifdef USE_INSTANCING
-	wp = instanceMatrix * wp;
+	wp = instanceMatrix * wp; centre = instanceMatrix[ 3 ];
 	#endif
-	wp = modelMatrix * wp; vSol = vec3( ( wp.x + ${WORLD.halfW.toFixed(2)} ) / ${(2 * WORLD.halfW).toFixed(2)}, ( ${WORLD.halfH.toFixed(2)} - wp.z ) / ${(2 * WORLD.halfH).toFixed(2)}, aTuile ); }`);
+	wp = modelMatrix * wp;
+	// Hors de la place la texture du sol n'existe pas (son bord serait lu, étiré à l'infini) : la tache dont le centre est dehors
+	// prend un numéro que le test du fragment ne lit pas (${SANS_LECTURE.toFixed(1)}), par sommet, donc sans rien de plus par pixel.
+	vec4 oc = modelMatrix * centre;
+	float tz = max( abs( oc.x ) - ${WORLD.halfW.toFixed(2)}, abs( oc.z ) - ${WORLD.halfH.toFixed(2)} ) > 0.0 ? ${SANS_LECTURE.toFixed(1)} : aTuile;
+	vSol = vec3( ( wp.x + ${WORLD.halfW.toFixed(2)} ) / ${(2 * WORLD.halfW).toFixed(2)}, ( ${WORLD.halfH.toFixed(2)} - wp.z ) / ${(2 * WORLD.halfH).toFixed(2)}, tz ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSol;\nuniform vec3 solOmbre;\nuniform sampler2D solCuit;')
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
 	{ float a = gl_FragColor.a * ( vSol.z < 0.5 || vSol.z > 3.5 ? 1.0 - texture2D( solCuit, vSol.xy ).g : 1.0 );

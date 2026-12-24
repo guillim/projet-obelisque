@@ -145,3 +145,6 @@ export const OMBRE_CUITE: { value: unknown } = { value: null };
 /** Ombre dynamique : son centre (elle suit le joueur, portée ±24 m) et si elle est dessinée (le garde-fou de fluidité la coupe).
  *  Qui n'en reçoit pas (voiture ou personne hors du niveau proche, hors de portée, ombre coupée) allonge sa tache d'ombre. */
 export const OMBRE_CENTRE = { x: 0, y: 0, on: true };
+/** Demi-côté (m) de la boîte de l'ombre dynamique dans le repère de la lumière (`decor/ciel.ts`) : au sol, ± cette valeur en travers du
+ *  soleil et ± cette valeur / sin(hauteur du soleil) le long de son azimut. */
+export const OMBRE_DEMI = 24;

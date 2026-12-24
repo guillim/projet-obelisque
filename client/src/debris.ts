@@ -152,8 +152,9 @@ void main() {
 	float eclat = pow( max( dot( reflect( - SOLEIL, ns ), vue ), 0.0 ), 24.0 ) * brillant;
 	// T185 (B141) : part de soleil au sol sous le débris, lue une fois par sommet dans la couche d'ombre cuite que lisent déjà les
 	// personnes (au point où le même rayon touche le sol) : à l'ombre il ne garde que l'ambiance, refroidie, et perd son éclat
-	vec2 gs = vec2( P.x, - P.z ) + uOmbreK.zw * max( P.y, 0.0 );
-	float sol = 1.0 - texture2D( uOmbre, vec2( 0.5 + gs.x * uOmbreK.x, 0.5 - gs.y * uOmbreK.y ) ).r;
+	// Hors de la place la couche n'existe pas (la lecture rendrait son dernier texel, étiré à l'infini) : plein soleil.
+	float hs = max( P.y, 0.0 ), ou = 0.5 + ( P.x + uOmbreK.z * hs ) * uOmbreK.x, ov = 0.5 - ( uOmbreK.w * hs - P.z ) * uOmbreK.y;
+	float sol = 1.0 - texture2D( uOmbre, vec2( ou, ov ) ).r * step( abs( ou - 0.5 ), 0.5 ) * step( abs( ov - 0.5 ), 0.5 );
 	vCol = mix( aTeinte, aCoul, aPeint ) * ( ${AMBIANT} * mix( vec3( ${FROID.map(v => v.toFixed(3)).join(', ')} ), vec3( 1.0 ), sol ) + ${DIRECT} * abs( dot( n, SOLEIL ) ) * sol ) + vec3( 1.4, 1.35, 1.2 ) * eclat * sol;
 	vFond = ( aVie.y - t ) / ${FONDU.toFixed(1)};
 	gl_Position = projectionMatrix * viewMatrix * vec4( P, 1.0 );
