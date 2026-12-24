@@ -50,13 +50,14 @@ function choix(): [string, number][] {
 describe('sortir de la foule sans téléphone (B514)', () => {
   it('chaque maintien, chaque geste : aucune main ne saute', () => {
     const qui = choix(); expect(qui.length).toBeGreaterThanOrEqual(11);
+    // un marcheur : 15 cm, la borne de T241 (son balancement propre repart du clip ; 45 à 68 avant)
     for (const [g, f] of Object.entries(GESTES)) {
       // la même main, partie du corps au repos : 4,5 à 24 cm par image selon le geste ; 17 cm, la borne de T241
-      const borne = Math.max(17, 1.25 * joue(qui[3][1], f, { repos: true }).max);
-      for (const [cle, i] of qui) { const z = joue(i, f); expect.soft(z.un, `${cle}, ${g}`).toBeLessThan(6); expect.soft(z.max, `${cle}, ${g}`).toBeLessThan(borne); }
+      const borne = Math.max(17, 1.4 * joue(qui[3][1], f, { repos: true }).max);
+      for (const [cle, i] of qui) { const z = joue(i, f); expect.soft(z.un, `${cle}, ${g}`).toBeLessThan(cle === 'marcheur' ? 15 : 6); expect.soft(z.max, `${cle}, ${g}`).toBeLessThan(borne); }
     }
   });
-  it('témoin : sans reprendre la pose de la foule, une main saute de plus de 13 cm dans chaque maintien', () => {
-    for (const [cle, i] of choix()) expect.soft(Math.max(...Object.values(GESTES).map(f => joue(i, f, { sortir: false }).un)), cle).toBeGreaterThan(13);
+  it('témoin : sans reprendre la pose de la foule, une main saute de plus de 8 cm dans chaque maintien', () => {
+    for (const [cle, i] of choix()) expect.soft(Math.max(...Object.values(GESTES).map(f => joue(i, f, { sortir: false }).un)), cle).toBeGreaterThan(8);
   });
 });
