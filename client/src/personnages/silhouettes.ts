@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH } from '../soleil';
-import { FEUX, FEUX_GLSL } from '../feux';
+import { FEUX, FEUX_GLSL } from './feux';
 import { ENV_FOULE, GAINS, LUM, partSoleil, REFLET_FOULE, suivreLumiere } from './materiaux';
 
 // Battement des jambes d'un marcheur (rad) : un pas de 0,65 m pour une jambe de 0,9 m.

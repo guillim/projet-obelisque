@@ -14,7 +14,7 @@ import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH } from '../soleil';
 import { partSoleil } from './materiaux';
-import { feuSurCorps } from '../feux';
+import { feuSurCorps } from './feux';
 
 export const SAC = 1, SACOCHE = 2, CASQUETTE = 4, PAILLE = 8, LUNETTES = 16;
 /** Distances à la caméra (m) : entier en deçà de la première, effacé au-delà de la seconde. Promeneurs (toujours en corps

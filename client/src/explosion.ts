@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { groundSmooth } from '@shared/world';
 import { VENT_XZ } from './effects';
 import { SH } from './soleil';
-import { feuVivant, feuxImage, VACILLE_GLSL } from './feux';
+import { feuVivant, feuxImage, VACILLE_GLSL } from './personnages/feux';
 
 // Trois lots dans le même tampon, dessinés dans cet ordre : volutes (boule de feu, fumée, poussière, lueur au sol), langues de feu,
 // traits (étincelles et braises). Une langue passe ainsi devant la fumée de son foyer, et les étincelles devant tout.

@@ -4692,3 +4692,14 @@ La course est dans les essais, pas dans le serveur.
 **À la fusion de `t201-controles`.** Cette branche-là passe `LISTES.altitude` à [12 ; 14,2] pour ne plus lister les cœurs lointains depuis le ballon (B354). Avec T212 la liste des cœurs s'arrête vers 42 m : depuis le ballon (13,9 m) les arbres à 36–45 m ont une pente de 0,14 à 0,25 et doivent retrouver leur cœur, donc garder [7,5 ; 9,5] ici ; ses tests sur ce seuil sont à reprendre.
 
 **T212 et T201 réunis (24 déc., à la fusion).** T201 avait monté le seuil d'altitude à 14,2 m : au ballon, les cœurs lointains étaient dessinés rétractés, pour rien. T212 les fait revenir de près, donc ce seuil les aurait fait manquer jusqu'à 67 m. Les deux gains sont gardés : `niveau` (0 sol, 1 ballon, 2 au-dessus) liste au ballon les cœurs jusqu'à 74 m seulement. Mesuré à la caméra du ballon (13,9 m), cinq caps, contre tous les cœurs listés : −19 700 à −20 900 triangles, 0 à 3 pixels différents sur 198 099.
+
+## T224 — petites finitions visuelles (24 déc., branche `t224-finitions`, builder-visual)
+
+Quatre lignes du carnet : B454, B384, B315 (sol, personnes, monoplace et moto), B295. Décisions et limites : `docs/domaines/` (voitures, lumiere, personnages, jeu).
+
+- **B454, cause.** Sonde par vitre (2 modèles, 8 caps, 2 côtés, 34,5 m, niveau proche contre niveau intermédiaire) : ce n'est pas le reflet du ciel qui éclaircit le vitrage à 50°, c'est le soleil direct sur une surface opaque. Une recherche de paramètres qui gardait la règle de T185 (rayon réfléchi) restait moins bonne que la règle simple, sans soleil direct. Premier essai avec les seules teintes cuites éclaircies : vitres bleu vif (bleu 1,1 à 1,6 fois celui de la vitre proche, rouge 0,4 à 0,6 fois) ; d'où `TEINTE_VITRE`. Vu de nuit, cette teinte chaude donnait des vitres rouges ; d'où `TEINTE_NUIT`.
+- **B315, essai retiré.** Une lueur au sol qui partait avec la vitesse de l'épave restait en arrière quand une épave arrêtée était poussée (0,6 m et plus) ; les carrés vivants sont maintenant ramenés sous l'épave à chaque image où elle bouge.
+- **B384.** Le rouge négatif de la teinte porte le drapeau du joueur : le corps proche en fondu est déjà à 16 attributs sur 16.
+- **Coût** (page `#test`, puce graphique du Mac, 844 × 390 à ratio 2, avant → après, sans puis avec le paquet des gens) : œil 132 appels et 249 776 triangles, 131 et 264 837 ; oblique 125 et 299 262, 121 et 256 735 ; îlot 105 et 180 910, 107 et 185 073 ; tous inchangés. Programmes 80 → 78, 92 → 90. Page 3 301 653 → 3 306 563 octets (+4 910, `origin/main` contre la branche après fusion).
+- **Essais.** Les douze essais neufs ou récrits qui portent sur le changement échouent avec les fichiers d'avant.
+- **Non vérifié.** Temps par image ; aucun test de rendu lancé ; iPhone ; une vraie collision en jeu (épaves posées par la sonde) ; le passage de niveau des voitures image par image.

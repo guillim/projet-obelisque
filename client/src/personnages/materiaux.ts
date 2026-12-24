@@ -8,7 +8,7 @@ import { WORLD } from '@shared/world';
 import { OMBRE_U } from '../decor/sol-texture';
 import { ombrePlateau, SH, T36 } from '../soleil';
 import { MOTIF_GLSL } from './motifs';
-import { FEUX, FEUX_GLSL, feuSurCorps } from '../feux';
+import { FEUX, FEUX_GLSL, feuSurCorps } from './feux';
 
 // Textures des corps et des visages (T11) : une image en niveaux de gris par carte, plans Y (n × n) puis Cb | Cr (n/2 × n/2) dessous
 // (tools/humans/pack.py). Séparés ici en deux textures, luminance R8 et chrominance RG8 à demi-résolution (ycc.ts).

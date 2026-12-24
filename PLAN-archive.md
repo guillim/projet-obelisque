@@ -401,6 +401,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B454 (24 déc., T224) : réglé. Le vitrage cuit ne reçoit plus le soleil direct, à aucun azimut ; `voitures-t185.test.ts`.
+- B384 (24 déc., T224) : réglé. Même blouson sur les dix profils de secours, écusson sur la poitrine ; le buste au volant reste en B321 ; `tenue-t224.test.ts`.
+- B295 (24 déc., T224) : réglé. La ficelle penche contre la dérive, 11° au plus ; `ballon-t224.test.ts`.
 - B390 (24 déc., T220) : réglé pour la pose et l'ombre au sol au changement de corps ; le niveau grossier à 16 m reste, en B490 ; `t220-bascule.test.ts`.
 - B329 (24 déc., T220) : réglé. La simulation arrête un marcheur en plein pas ; son corps de foule finit maintenant son pas et se pose ; `t220-bascule.test.ts`.
 - B300 (24 déc., T220) : réglé. Longueur de pas à la carrure du corps, sans tirage, des deux côtés ; `t220-bascule.test.ts`, `foule-foulee.test.ts`.

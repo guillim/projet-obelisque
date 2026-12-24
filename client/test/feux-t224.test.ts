@@ -8,7 +8,7 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 const { buildFleet, ROUGE_EPAVE } = await import('../src/cars');
 const { buildExplosions } = await import('../src/explosion');
-const { FEUX, FEUX_FORCE, FEUX_GLSL, FEUX_N, FEUX_PORTEE, vacille } = await import('../src/feux');
+const { FEUX, FEUX_FORCE, FEUX_GLSL, FEUX_N, FEUX_PORTEE, vacille } = await import('../src/personnages/feux');
 const { ombreRecue, crowdMat } = await import('../src/personnages/materiaux');
 
 type Sh = { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string };
