@@ -71,10 +71,10 @@ export function entrerNoel(): void {
     const d = depart(i, Math.max(0, heureNoel())); Object.assign(p.st, { x: d.x, y: d.y, h: d.h, vx: 0, vy: 0 });
   }
   absents = []; for (let i = 0; i < crowd.n; i++) if (dansLePassage(i)) absents.push(i); ecarterFoule();
-  fleet.figees(true); people.detaillees(2); gel.clear(); cars.forEach((c, i) => { if (i !== MOTO_SLOT) gel.set(i, { x: c.s.x, y: c.s.y, h: c.s.h }); });
+  fleet.figees(true); people.detaillees(1); people.hiver(true); gel.clear(); cars.forEach((c, i) => { if (i !== MOTO_SLOT) gel.set(i, { x: c.s.x, y: c.s.y, h: c.s.h }); });
 }
 export function sortirNoel(): void { for (const i of absents) if (!promo.includes(i)) crowd.out[i] = 0; absents = []; for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
-  equip = A_PIED; epaulee = false; fleet.figees(false); people.detaillees(); gel.clear(); if (mat) { mat.debut(); mat.fin(); } }
+  equip = A_PIED; epaulee = false; fleet.figees(false); people.detaillees(); people.hiver(false); gel.clear(); if (mat) { mat.debut(); mat.fin(); } }
 
 /** La circulation ne roule pas sur la glace : hors du monde le temps du séjour. */
 export function garerCirculation(): void { if (!enNoel()) return; for (const a of ai) { a.st.x = 4000; a.st.y = 4000; a.st.vx = a.st.vy = 0; } }
@@ -169,13 +169,13 @@ const epauleeDe = (slot: number) => slot === SLOT_ME && epaulee;
 /** Une fois toutes les poses calculées : patins, skis, bonnets, scooter et glace des voitures. `auVolant` : je conduis. */
 export function renderNoel(auVolant: boolean): void {
   if (!mat || !enNoel()) return; mat.debut();
-  for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const s = pedSt[i]; if (Math.hypot(s.x - camera.position.x, -s.y - camera.position.z) > 32) continue; habiller(SLOT_PED + i, estFondeur(i) ? SKIS : PATINS, s.h, BONNETS[(i * 5 + 2) % BONNETS.length], groundAt(s.x, s.y), i); }
+  for (let i = 0; i < PED_N; i++) { if (!shown(i)) continue; const s = pedSt[i]; if (Math.hypot(s.x - camera.position.x, -s.y - camera.position.z) > 22) continue; habiller(SLOT_PED + i, estFondeur(i) ? SKIS : PATINS, s.h, BONNETS[(i * 5 + 2) % BONNETS.length], groundAt(s.x, s.y), i); }
   if (!epaulee) habiller(SLOT_ME, auVolant ? A_PIED : equip, walker.h, MIEN, groundAt(walker.x, walker.y), MOI);
   // la carabine reste au stand, couchée sur son support : on ne la prend que pour tirer (en joue, on regarde dans l'œilleton)
   if (!epaulee && Math.hypot(STAND.x - camera.position.x, -STAND.y0 - camera.position.z) < 45) mat.poser('carabine', M.makeRotationFromEuler(E.set(Math.PI / 2, Math.PI / 2, 0, 'YXZ')).setPosition(STAND.x + 1.38, groundAt(STAND.x, STAND.y0) + 0.875, -STAND.y0 + 0.2));
   for (const [i] of gel) { const c = cars[i]; if (!c.remote && Math.hypot(c.s.x - camera.position.x, -c.s.y - camera.position.z) < 70) mat.poser('gangue', M.makeRotationY(c.s.h).setPosition(c.s.x, groundAt(c.s.x, c.s.y), -c.s.y)); }
   const m = cars[MOTO_SLOT], s = m.s; M.makeRotationFromEuler(E.set(m.roll * 0.35, vueS.h, m.cabre.a * 0.6 + m.pitch, 'YZX')).setPosition(vueS.x, groundAt(s.x, s.y) + 0.02 + Math.sin(m.cabre.a * 0.6) * 0.7, -vueS.y);
-  if (Math.hypot(s.x - camera.position.x, -s.y - camera.position.z) < 60) mat.poser('scooter', M); baliser?.(mat, M); mat.fin();
+  const dS = Math.hypot(s.x - camera.position.x, -s.y - camera.position.z); if (dS < 60) mat.poser('scooter', M); mat.ombre(dS < 14); baliser?.(mat, M); mat.fin();
 }
 /** Drapeaux et flèches de la course (biathlon.ts), posés avec le reste. */
 let baliser: ((m: Equipement, M: THREE.Matrix4) => void) | null = null; export const setBalises = (f: typeof baliser) => { baliser = f; };

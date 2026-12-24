@@ -98,7 +98,9 @@ const drapeau = () => colored([[barre(V(0, -0.05, 0), V(0, 1.75, 0), 0.028, 6), 
 const chevron = () => { const s = new THREE.Shape(); s.moveTo(0.42, 0); s.lineTo(-0.1, 0.72); s.lineTo(-0.46, 0.72); s.lineTo(0.02, 0); s.lineTo(-0.46, -0.72); s.lineTo(-0.1, -0.72); s.closePath(); return colored([[new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).scale(1.9, 1, 1.15), 0xffffff]]); };
 
 export type Outil = 'drapeau' | 'chevron' | 'echarpe' | 'patin' | 'ski' | 'baton' | 'carabine' | 'bonnet' | 'scooter' | 'gangue';
-export interface Equipement { objets: THREE.InstancedMesh[]; debut(): void; poser(o: Outil, m: THREE.Matrix4, teinte?: number): void; fin(): void; compte(o: Outil): number }
+export interface Equipement { objets: THREE.InstancedMesh[]; debut(): void; poser(o: Outil, m: THREE.Matrix4, teinte?: number): void; fin(): void; compte(o: Outil): number;
+  /** Le scooter porte une ombre de près seulement : plus loin, elle coûterait autant que lui sans se lire. */
+  ombre(on: boolean): void }
 /** Pièces teintées une à une : facettes, car c'est la seule variante teintée déjà compilée (aucun programme nouveau). */
 const TEINT = new Set<Outil>(['bonnet', 'echarpe', 'drapeau', 'chevron']);
 const PIECES: [Outil, () => THREE.BufferGeometry, number][] = [['patin', patin, 100], ['ski', ski, 24], ['baton', baton, 24], ['carabine', carabine, 1], ['bonnet', bonnet, 50], ['echarpe', echarpe, 50], ['drapeau', drapeau, 30], ['chevron', chevron, 14], ['scooter', scooter, 1], ['gangue', gangue, 14]];
@@ -107,7 +109,7 @@ const geoSphere = (im: THREE.InstancedMesh) => { im.geometry.computeBoundingSphe
 export function* construireEquipement(vernis: THREE.Material): Generator<void, Equipement> {
   const brillant = nu(vernis), tricot = nu(vcFlat), m = {} as Record<Outil, THREE.InstancedMesh>, C = new THREE.Color();
   for (const [nom, geo, n] of PIECES) { const im = new THREE.InstancedMesh(geo(), nom === 'gangue' ? vcSmooth : TEINT.has(nom) ? tricot : brillant, n); im.name = 'noel-' + nom; im.count = 0; im.frustumCulled = nom === 'scooter' || nom === 'carabine'; if (im.frustumCulled) { geoSphere(im); } im.castShadow = nom === 'scooter'; if (TEINT.has(nom)) im.setColorAt(0, C.set(0xffffff)); m[nom] = im; yield; }
-  return { objets: Object.values(m), debut() { for (const o of Object.values(m)) o.count = 0; }, compte: o => m[o].count,
+  return { objets: Object.values(m), debut() { for (const o of Object.values(m)) o.count = 0; }, compte: o => m[o].count, ombre(on) { m.scooter.castShadow = on; },
     poser(o, x, teinte = 0xffffff) { const im = m[o]; if (im.count >= im.instanceMatrix.count) return; if (im.instanceColor) { C.setHex(teinte); if (o === 'chevron') C.multiplyScalar(2.6); im.setColorAt(im.count, C); } im.setMatrixAt(im.count++, x); if (im.frustumCulled) im.boundingSphere!.copy(im.geometry.boundingSphere!).applyMatrix4(x); },   // un seul exemplaire : hors champ, il ne coûte rien
     fin() { for (const o of Object.values(m)) if (o.count) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } } };
 }

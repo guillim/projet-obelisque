@@ -9,5 +9,5 @@ export const teintes = (hex: (number | null)[]): Float32Array => { const c = new
 export const HAUTS = teintes([0xe9e6de, 0x9dbfdc, 0x2c3b68, null, 0xd8c9a8, 0x8fa98a, 0x8a3148, null, 0xdba0aa, 0x5b7fa8, 0xeedfba, 0xe08a72, 0xd6483e, 0xe0ae3c, 0x38b4ac, 0xb3a4cc, 0x5f6368]);
 export const NB_HAUTS = 12, VIF = 7;
 export const BAS = teintes([0xd6cbb2, null, 0x8eb0d6, 0xe4e2da, 0xa6986a, null, 0xb6babf, 0x2f3b5c, null]);
-// pantalon de chacun des dix profils d'aujourd'hui (tools/humans/profiles.json, `pants`) : un joueur garde le sien en changeant de corps
-export const PANTALONS = teintes([0x2f3a52, 0x3b3f45, 0x1f2633, 0xd8cdb8, 0x5a4a3a, 0x20242b, 0x35507a, 0x6a2f3a, 0x4f5a45, 0x1c1d22]);
+/** Jean des joueurs dans les corps du paquet (T158) : le bas de la tenue du joueur, le même pour tous. */
+export const JEAN = teintes([0x2e4268]);

@@ -8,7 +8,7 @@ import { QUAI, stoneShader } from '../src/pierre';
 import { Decor } from '../src/decor/contexte';
 import { materiauxPalais, palais } from '../src/decor/palais';
 import { sud } from '../src/decor/sud';
-import { bords } from '../src/decor/bords';
+import { bords, MUR_TUILERIES } from '../src/decor/bords';
 import { bloc, lumiereCuite, Maille } from '../src/lointain';
 import { PIERRE_SOLEIL, PIERRE_SOLEIL_JOUR, SH } from '../src/soleil';
 
@@ -144,7 +144,7 @@ describe('câblage dans la scène (T111)', () => {
   });
   it('B199 : le mur des Tuileries demande l\'appareil déréglé', () => {
     const b = decor(); bords(b);
-    expect(compiler((b.scene.getObjectByName('d5-mur') as Maillage).material).fragmentShader).toContain('stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) ), 0.55 )');
+    expect(compiler((b.scene.getObjectByName('d5-mur') as Maillage).material).fragmentShader).toContain(`stoneSurf( stoneLibre( stoneBoxUv( vSP, vSN ) ), ${MUR_TUILERIES.joints} )`);
   });
   it('B53, B235 : quai et pont sur le matériau à joints, teinté au soleil, aux teintes pâles, créé avant celui du fleuve', () => {
     const s = decor(), ciel = fauxCanevas(); ciel.width = 64; ciel.height = 16; s.skyTex = new THREE.CanvasTexture(ciel as never); s.sunDir = new THREE.Vector3(-0.6, 0.5, 0.6).normalize(); sud(s);

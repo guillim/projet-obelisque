@@ -10,6 +10,7 @@ import { flags } from '../saison';
 import { hdInscrire, hdMurShader } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LANTERNON, lanternonGeo } from './lanternon';
+import { frontonParts } from './fronton';
 import type { Decor } from './contexte';
 
 const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
@@ -226,7 +227,7 @@ export function palais(d: Decor): void {
   // T48 : faces lointaines (une par palais) et proches (les deux palais dans un seul draw call par matériau) des arcades et de la loggia
   const arcM = hdInscrire(lam(0xffffff, { map: rep(tex.arcade, 17) }), 'mur'); arcM.onBeforeCompile = sh => hdMurShader(sh, false); arcM.customProgramCacheKey = () => 'arcades';
   const vitM = glazed(tex.loggia, orm.loggia, 1), arcLoin: THREE.Mesh[] = [], logLoin: THREE.Mesh[] = [];
-  const cols: THREE.Matrix4[] = [], pedGeo = new THREE.CylinderGeometry(9.2, 9.2, 1.2, 3).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 0.36, 1);
+  const cols: THREE.Matrix4[] = [];
   // T84 : mur d'un pavillon d'about : la face (trois travées et l'ombre de son portique, u de 0 à 0,75) et les deux flancs (trois fois
   // la travée nue, u de 0,75 à 1) ; ni dos, ni dessus, ni dessous (cachés)
   const pavGeo = (() => { const g = new THREE.BufferGeometry(), p: number[] = [], n: number[] = [], uv: number[] = [];
@@ -245,9 +246,11 @@ export function palais(d: Decor): void {
     logLoin.push(add(loggiaPlan(sx < 0 ? DEC_OUEST : 0), vitM, cx, 0, zF));
     // T84 : au-dessus des quatre colonnes de chaque pavillon d'about, l'entablement fait ressaut (2,1 m) et porte le fronton : un
     // portique, dont l'ombre tombe sur le mur du pavillon (`pavillonTexture`) ; les frontons sont dans ce maillage (4 draw calls de moins)
+    // T159 : fronton debout (`fronton.ts`), posé sur la corniche du portique (21,85 m), tympan dans le plan de la frise (12,9), toit
+    // jusqu'à la face du comble (6)
     const entab = colored([[box(97, 1.9, 21.6, 0, 20.5, 0), 0xe7e4dc], [box(97.6, 0.5, 22.4, 0, 21.6, 0), 0xd9d5cd], [box(96, 0.35, 20.6, 0, 7.15, 0), 0xd5d1c8],
       [corniche(97.6, 21.0).translate(0, 0, 10.8), 0xe7e4dc],
-      ...[-41, 41].flatMap((ex): Part[] => [[box(14.4, 1.9, 2.1, ex, 20.5, 11.85), 0xe7e4dc], [box(15, 0.5, 2.5, ex, 21.6, 12.35), 0xd9d5cd], [pedGeo.clone().translate(ex, 23.2, 12.3), 0xe3e0d7]])]);
+      ...[-41, 41].flatMap((ex): Part[] => [[box(14.4, 1.9, 2.1, ex, 20.5, 11.85), 0xe7e4dc], [box(15, 0.5, 2.5, ex, 21.6, 12.35), 0xd9d5cd], ...frontonParts(ex, 21.85, 12.9, 6)])]);
     // T123 : horloge du comble de la Marine (palais est), dans le même maillage
     add(sx > 0 ? mergeGeometries([entab, lanternonGeo().translate(LANTERNON.x - cx, LANTERNON.y, LANTERNON.z - zF + 10)])! : entab, vcFlatP, cx, 0, zF - 10);   // T48 : corniche moulurée sur la frise
     add(new THREE.BoxGeometry(90, 4, 14), slate, cx, 23.6, zF - 11);
