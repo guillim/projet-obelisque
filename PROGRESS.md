@@ -4164,3 +4164,8 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 **Taille.** Page 3,119,515 → 3,125,563 octets (+6,048 ; même arbre avec l'ancien `chute.ts`). Aucun maillage, matériau, texture ni appel de dessin ; paquet des personnes inchangé ; temps d'image non mesuré.
 **Coup d'œil (puce graphique du Mac, page ouverte en fichier : profils de secours, paquet non chargé).** Deux planches avant / après : de près de côté et de dessus, puis à 6,5 m et 2,9 m de haut, et le corps renversé de côté vu de dessus. De près le corps est à plat, la tête sur la joue, les bras étalés ; de loin la différence se voit à peine ; le corps sur le dos a tourné d'un quart de tour vers son emprise. Le mouvement n'a été vu que sur des vignettes.
 **Non fait.** B181 et B26 : non commencés (budget d'appels). B26 : sans les modèles bruts ni Blender, pas de seconde forme de main à recuire. Aucun test de rendu. `comportements.md` et `performance.md` non lus (aucun de leurs fichiers touché, aucun maillage ajouté).
+## T175 — Branche d'intégration supprimée (24 déc. 2026, clôt B272)
+
+- `origin/claude/great-faraday-lhth7x` remplacée par `origin/main` : `docs.mjs`, `check.mjs` (`--impact`), `regression.mjs`, `docs/domaines/`, les agents. `checker-merger` passe par une pull request (CLAUDE.md §9).
+- `docs.mjs` : sur un commit déjà dans `main` ou sans `origin/main`, les commits sont lus depuis le premier parent ; clone d'un seul commit : ce commit.
+- Limite : un push direct de plusieurs commits sur `main` ne ferait lire que le dernier (la règle GitHub demande une pull request).

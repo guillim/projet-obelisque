@@ -6,7 +6,7 @@
 // Déterminisme : Math.random graine fixe (avant tout script de la page), horloge des tests figée (vent, nuages, eau, foule), même
 // nombre de pas ; les mesures se font sur une seconde image de la même caméra sans personnes ni voitures en circulation.
 // Usage : node test/regression.mjs [--base=<index.html> | --base-ref=<rév. git>] [--cur=<index.html>] [--accept="raison"] [--sans-hd]
-//   défaut : --base-ref = point de départ de la branche (merge-base avec origin/claude/great-faraday-lhth7x), --cur = dist/index.html.
+//   défaut : --base-ref = point de départ de la branche (merge-base avec origin/main), --cur = dist/index.html.
 //   La référence d'une révision est construite une fois dans un worktree temporaire hors du dépôt et gardée par commit dans
 //   $REGRESSION_CACHE (défaut : <tmp>/obelisque-regression). --accept : changement voulu, noté dans qa/regression/accepte.json
 //   (référence, page, raison, écarts) ; une exécution suivante avec la même référence et la même page passe.
@@ -40,7 +40,7 @@ function nettoyer(cache) {
 }
 function reference() {
   if (typeof opt.base === 'string') return { html: path.resolve(opt.base), nom: path.basename(path.dirname(path.resolve(opt.base))) + '/' + path.basename(opt.base) };
-  const ref = typeof opt['base-ref'] === 'string' ? opt['base-ref'] : git('merge-base', 'HEAD', 'origin/claude/great-faraday-lhth7x');
+  const ref = typeof opt['base-ref'] === 'string' ? opt['base-ref'] : git('merge-base', 'HEAD', 'origin/main');
   const sha = git('rev-parse', ref + '^{commit}'), cache = process.env.REGRESSION_CACHE || path.join(os.tmpdir(), 'obelisque-regression');
   fs.mkdirSync(cache, { recursive: true }); nettoyer(cache);
   const dir = path.join(cache, sha), dist = path.join(dir, 'dist');
