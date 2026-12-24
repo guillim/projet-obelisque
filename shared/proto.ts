@@ -1,7 +1,7 @@
 // Protocole réseau (JSON ; l'instantané aussi en binaire, shared/instantane.ts). Chaque client fait autorité sur son propre joueur ; le serveur relaie et vérifie le bon sens.
 //
 // Client → serveur
-//   { t:'hello', v, name, color, c?, r? }   v : PROTO ; c 1 : la page lit les instantanés binaires (T162) ; r 1 : et les trames où les joueurs lointains manquent (T177) ; premier message, sans lui le serveur ferme au bout de 10 s
+//   { t:'hello', v, name, color, c?, r? }   v : PROTO ; c 1 : la page lit les instantanés binaires (T162) ; r 1 : et les trames où les joueurs lointains manquent (T180) ; premier message, sans lui le serveur ferme au bout de 10 s
 //   { t:'st', m, x, y, h, steer, vx?, vy?, cs?:[[i,x,y,h]...] }   m : 0 à pied, 1 en voiture ; vx, vy : vitesse de ma voiture (m/s), qui dose les chocs chez les autres ; cs : voitures libres que je viens de pousser
 //   { t:'claim', i, re? }  { t:'claimAi', k }   prendre la voiture automatique k, arrêtée à portée (T21)  { t:'release', i, x, y, h }  { t:'lap', time }  { t:'hug', to }
 //   { t:'punch', to, c }   coup de poing (to : joueur visé, -1 dans le vide ; c : variante du geste, shared/coups.ts : 0 direct, 1 bras arrière, 2 crochet, 3 uppercut, 4 au corps, 5 vers une personne au sol)
@@ -43,7 +43,7 @@
 //                                           r 1 titube, 2 tombe ; (dx, dy) direction de la poussée ; `to` s'applique lui-même l'effet
 import * as det from './maths';
 
-// T177 : une seule salle, une seule place. Au-delà : « complet », et le jeu en solo.
+// T180 : une seule salle, une seule place. Au-delà : « complet », et le jeu en solo.
 export const MAX_PLAYERS = 48;
 // T156 : numéro du protocole, envoyé dans `hello` et `welcome`. À augmenter dès qu'une page et un serveur d'âges différents ne se
 // comprendraient plus (docs/domaines/reseau.md) : la page déjà ouverte se voit alors demander de se recharger.

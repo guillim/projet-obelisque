@@ -27,7 +27,7 @@ import { BAL_PED_CD, BAL_REACH_Z, BAL_RESPAWN, BALLOON_SPOTS } from '../shared/b
 const PORT = Number(process.env.PORT ?? 2567);
 
 // jeton : secret donné au premier `welcome`, qui rend sa place au téléphone revenu (jamais relayé ni écrit) ; cd : cadences des relais
-// compact : sa page lit les instantanés binaires (T162) ; rythme : et les trames sans les joueurs lointains (T177) ; entier : le prochain doit être une trame entière
+// compact : sa page lit les instantanés binaires (T162) ; rythme : et les trames sans les joueurs lointains (T180) ; entier : le prochain doit être une trame entière
 interface Player { compact: boolean; rythme: boolean; suivi: Map<number, Suivi>; entier: boolean; jeton: string; cd: Record<string, number>; room: Room; cz: number; cp: number; vu: number; actif: number; ax: number; ay: number; id: number; ws: WebSocket; name: string; color: number; pf: number; m: number; x: number; y: number; h: number; steer: number; car: number; tl: number; z: number; fy: number; bh: number; balCd: number; balT: number; grCd: number; hitCd: number; boomCd: number; batCd: number; batG: number; vol: number; vx: number; vy: number; jumps: number; best: number | null; lastMs: number; ready: boolean; hugCd: number; immune: number; punchCd: number; pc: PunchCount; takeCd: number; safe: number; npcCd: number; guardCd: number; kickCd: number; stagT: number; emo: { last: number }; duoTo: number; duoT0: number; duoPe: number; duoUntil: number; fr: Map<number, Friend>; hitBy: Map<number, HitMark>; hits: Map<number, number> }
 // T22 : un ami (promeneur i) de ce joueur, d'après le relais du câlin (npc k 5) : dernière position relayée (st.fp), ses délais à lui (s), comme tout attaquant
 interface Friend { x: number; y: number; ms: number; pcd: number; kcd: number; takeCd: number; safe: number; on: number; onT: number }
@@ -463,7 +463,7 @@ function stepEpaves(room: Room, now: number): void {
 }
 
 const jetons = new Map<string, Player>();
-// la seule place (T177) : MAX_PLAYERS joueurs, au-delà « complet »
+// la seule place (T180) : MAX_PLAYERS joueurs, au-delà « complet »
 const salle: Room = { players: new Map(), cars: CAR_SLOTS.map(([x, y, h]) => ({ x, y, h, owner: -1, src: -1 })), ai: makeTraffic(AI_CARS), it: -1, tagCd: 0, prevIt: -1, noBack: 0, down: new Map(), deg: new Map(), boomFin: new Map(), obstFin: new Map(), envoye: null, histoire: histoire(), ...noBalloons() };
 /** Un joueur de plus, après son `hello`, s'il reste une place. */
 function entre(ws: WebSocket): Player | undefined {

@@ -1,7 +1,7 @@
 // T156 : contrôle d'un serveur en ligne, depuis une seule machine : compression gardée par le relais, connexions par adresse bornées,
 // en-tête d'adresse forgé sans effet, forme compacte des instantanés (T162) et ce que reçoit un joueur immobile. Quelques dizaines de
 // Ko de trafic.   node controle.mjs [wss://hôte/ws]
-// La borne se juge sur les connexions (72 par adresse, garde.ts), sans `hello` : aucune place n'est prise aux joueurs (T177).
+// La borne se juge sur les connexions (72 par adresse, garde.ts), sans `hello` : aucune place n'est prise aux joueurs (T180).
 import WebSocket from 'ws';
 const URL = process.argv[2] ?? 'wss://projet-obelisque.onrender.com/ws', N = 76, sleep = ms => new Promise(r => setTimeout(r, ms));
 const origin = 'https://guillim.github.io';

@@ -1,4 +1,4 @@
-// T177 : personne n'est hôte, le serveur tient la partie. Le premier arrivé s'en va (coupé sans au revoir ou fermeture, au volant,
+// T180 : personne n'est hôte, le serveur tient la partie. Le premier arrivé s'en va (coupé sans au revoir ou fermeture, au volant,
 // chat, en plein câlin, ballon en main) : les deux autres jouent toujours ; puis le deuxième : le dernier joue encore, et un nouveau
 // venu le rejoint sur la même place. Après un redémarrage du serveur, deux pages se retrouvent sans rien toucher.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';

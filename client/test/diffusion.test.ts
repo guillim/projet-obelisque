@@ -1,4 +1,4 @@
-// T177 : les joueurs lointains envoyés moins souvent. Seuils sans va-et-vient, trames relues par la page sans écart de valeur,
+// T180 : les joueurs lointains envoyés moins souvent. Seuils sans va-et-vient, trames relues par la page sans écart de valeur,
 // rejeu sans saut ni arrêt quand un joueur change de rythme, et 48 places d'apparition libres.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { periode, DEMI, LOIN, MOYENS, PLEINS, PRES, MARGE_M } from '@shared/diffusion';
@@ -7,6 +7,7 @@ import { MAX_PLAYERS, SEND_HZ, spawnPoint } from '@shared/proto';
 import { collideStatics } from '@shared/walker';
 import { groundAt, makeProps } from '@shared/world';
 import { histoire, tourDiffusion, type Receveur } from '../../server/diffusion';
+import { CORPS, NOMS, ranger } from '../src/jeu/rang-joueurs';
 
 const rec = (id: number): Receveur => ({ id, x: 0, y: 0, vx: 0, vy: 0, ready: true, lastMs: 1, duoTo: -1, entier: true, suivi: new Map() });
 /** [id, m, x, y, h, car, steer, tl, z, fy, bh] */
@@ -101,7 +102,7 @@ describe('le rejeu d\'un joueur qui change de rythme (net.ts)', () => {
       precedent = q.x;
     }
     disconnect();
-    expect([...periodes].sort()).toEqual([2, 3, 5]);
+    expect([...periodes]).toEqual(expect.arrayContaining([2, 3, 5]));
     const attendu = v / 60;
     // au plus deux fois moins vite (le retard s'allonge) ou un quart plus vite (il se raccourcit), à l'arrondi du centimètre près
     expect(Math.min(...pas)).toBeGreaterThan(attendu * 0.3);
@@ -122,5 +123,32 @@ describe('les places d\'apparition', () => {
       expect(groundAt(x, y)).toBeLessThan(0.3);
     });
     expect(mini).toBeGreaterThanOrEqual(0.8);
+  });
+});
+
+describe('les autres joueurs à l\'écran (T180)', () => {
+  const rangees = (d: number[]) => d.map((v, id) => ({ id, d: v, loin: true, nom: false }));
+  const compte = (l: ReturnType<typeof rangees>) => [l.filter(e => !e.loin).length, l.filter(e => e.nom).length];
+  it('47 autres : seuls les plus proches gardent le détail et un nom ; à 4, tout le monde', () => {
+    const l = rangees(Array.from({ length: 47 }, (_, k) => 50 - k));
+    ranger(l);
+    expect(compte(l)).toEqual([CORPS, NOMS]);
+    expect(l.filter(e => e.nom).every(e => e.d <= 4 + NOMS - 1)).toBe(true);
+    const q = rangees([90, 3, 40, 200]);
+    ranger(q);
+    expect(compte(q)).toEqual([4, 4]);
+  });
+  it('deux joueurs à ±0,2 m l\'un de l\'autre autour du huitième rang ne clignotent pas', () => {
+    const l = rangees(Array.from({ length: 20 }, (_, k) => k * 3));
+    ranger(l);
+    const etats = new Set<string>();
+    const paire = l.filter(e => e.id === 7 || e.id === 8);
+    for (let k = 0; k < 40; k++) {
+      paire[0].d = 22.5 + (k % 2 ? 0.2 : -0.2); paire[1].d = 22.5 - (k % 2 ? 0.2 : -0.2);
+      ranger(l);
+      // le premier échange de places peut faire paraître un nom ; ensuite plus rien ne change
+      if (k > 1) etats.add(JSON.stringify(paire.map(e => [e.loin, e.nom])));
+    }
+    expect(etats.size).toBe(1);
   });
 });

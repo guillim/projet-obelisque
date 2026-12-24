@@ -64,7 +64,7 @@ let stopped = true, onFail: ((r?: Refus) => void) | null = null;   // T35 : aucu
 let url = '', limite = 0, recu = 0, veille = 0, essai = 0, jeton = '';   // jeton : donné par le serveur, il rend sa place au retour   // limite : fin des rappels après une coupure ; recu : dernier message du serveur
 // Première connexion impossible (aucun serveur ne répond, ou il refuse) : on le dit une seule fois à l'écran d'accueil, qui propose le solo.
 function fail(r?: Refus): void { const f = onFail; onFail = null; f?.(r); }
-// ce qui est reçu d'un autre joueur : ses derniers états, le rythme annoncé par le serveur (T177) et le retard d'interpolation qui
+// ce qui est reçu d'un autre joueur : ses derniers états, le rythme annoncé par le serveur (T180) et le retard d'interpolation qui
 // le rejoint ; `vu` : l'objet rendu, réécrit à chaque image
 interface Piste { b: Snap[]; periode: number; retard: number; vu: Remote }
 const buffers = new Map<number, Piste>();
@@ -142,7 +142,7 @@ function open(): void {
           q.periode = periode;
           q.b.push({ at, m, x, y, h, car, steer, tilt, z, fy, bh, cvx, cvy, cz, cp }); if (q.b.length > 12) q.b.shift();
         });
-        // trame à rythme réduit (T177) : un joueur absent est seulement en attente, sauf s'il est dit parti (ou trame entière)
+        // trame à rythme réduit (T180) : un joueur absent est seulement en attente, sauf s'il est dit parti (ou trame entière)
         if (partis && !entiere) for (const id of partis) buffers.delete(id);
         else for (const id of buffers.keys()) if (!seen.has(id)) buffers.delete(id);
         net.aiS = msg.a ?? null; net.aiG = msg.g ?? null;

@@ -9,7 +9,7 @@
 // ligne : longueur, masque des champs changés, les écarts. Entiers à longueur variable (7 bits par octet), écarts signés en zigzag.
 // Une trame entière part de zéro ; les autres supposent la précédente reçue (WebSocket : dans l'ordre, sans perte).
 //
-// Trame 2 (T177, page qui dit `r: 1`) : [2][entière ?], puis seulement les joueurs envoyés à ce tour : n, et pour chacun
+// Trame 2 (T180, page qui dit `r: 1`) : [2][entière ?], puis seulement les joueurs envoyés à ce tour : n, et pour chacun
 // id * 4 + rang de sa période (PERIODES), ligne ; puis les joueurs partis : n, id... ; puis voitures, a et g comme ci-dessus.
 // Une ligne part de la dernière reçue pour ce joueur ; un joueur absent de la trame n'a pas bougé de la liste.
 import { PERIODES } from './diffusion';
@@ -67,16 +67,28 @@ export function ecrit(avant: Entiers | null, apres: Entiers): Uint8Array {
   return Uint8Array.from(queue(avant, apres, o));
 }
 
-/** La trame 2 d'une page : ses lignes déjà écrites (`ligne`), les partis, la fin commune (`queue`). */
-export function ecritChoisis(entiere: boolean, choisis: { id: number; periode: number; octets: number[] }[], partis: number[], fin: number[]): Uint8Array {
-  const o: number[] = [2, entiere ? 1 : 0];
-  u(o, choisis.length);
-  for (const c of choisis) { u(o, c.id * 4 + PERIODES.indexOf(c.periode)); for (const v of c.octets) o.push(v); }
-  u(o, partis.length);
-  for (const id of partis) u(o, id);
-  for (const v of fin) o.push(v);
-  return Uint8Array.from(o);
+/** La trame 2 d'une page : `n` joueurs (`cles` : id * 4 + rang de la période ; `lignes` : déjà écrites par `ligne`), les partis,
+ *  la fin commune (`queue`). Les tableaux sont réutilisés d'une page à l'autre : seule la trame est allouée. */
+export function ecritChoisis(entiere: boolean, n: number, cles: readonly number[], lignes: readonly Uint8Array[], partis: readonly number[], fin: Uint8Array): Uint8Array {
+  const tete: number[] = [2, entiere ? 1 : 0], avantFin: number[] = [];
+  u(tete, n);
+  u(avantFin, partis.length);
+  for (const id of partis) u(avantFin, id);
+  let taille = tete.length + avantFin.length + fin.length;
+  for (let k = 0; k < n; k++) { let v = cles[k]; do { taille++; v = Math.floor(v / 128); } while (v > 0); taille += lignes[k].length; }
+  const t = new Uint8Array(taille);
+  t.set(tete);
+  let i = tete.length;
+  for (let k = 0; k < n; k++) {
+    let v = cles[k];
+    while (v >= 128) { t[i++] = v % 128 + 128; v = Math.floor(v / 128); }
+    t[i++] = v;
+    t.set(lignes[k], i); i += lignes[k].length;
+  }
+  t.set(avantFin, i); t.set(fin, i + avantFin.length);
+  return t;
 }
+export const cle = (id: number, periode: number) => id * 4 + PERIODES.indexOf(periode);
 
 /** Le lecteur d'une liaison : rend l'instantané, ou null si la trame est fausse (la liaison est alors à reprendre). */
 export function lecteur(): (trame: Uint8Array) => Lu | null {

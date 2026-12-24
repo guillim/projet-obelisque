@@ -1,4 +1,4 @@
-// T177 : à quelle fréquence envoyer un joueur à un autre. Règle pure, sans état de jeu : le serveur décide, la page retarde
+// T180 : à quelle fréquence envoyer un joueur à un autre. Règle pure, sans état de jeu : le serveur décide, la page retarde
 // d'autant son interpolation (RETARD). Périodes en instantanés : 1 = SEND_HZ fois par seconde, 5 = un sur cinq.
 import { INTERP_MS, SEND_HZ } from './proto';
 
