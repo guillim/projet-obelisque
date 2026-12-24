@@ -52,17 +52,17 @@ const creux = (u: number, v: number) => 0.16 * Math.sin(u * 2.2) + 0.05 * Math.s
 
 function modele(): Forme {
   const f: Forme = { pos: [], nor: [], col: [], part: [], idx: [] };
-  piece(f, anneaux(CORPS, 16), P.Corps, PEAU, [0, 2, 0]);
+  piece(f, anneaux(CORPS, 14), P.Corps, PEAU, [0, 2, 0]);
   // tapis de fête posé sur le dos, bordé d'or
   const T = CORPS.slice(3, 9).map(([x, y, h, w]) => [x, y, h + 0.05, w + 0.05] as [number, number, number, number]);
   piece(f, anneaux(T, 14, -1.85, 1.85), P.Corps, TAPIS, [0, 2, 0]);
   for (const j of [0, 5]) { const [x, y, h, w] = T[j]; piece(f, anneaux([[x - 0.08, y, h + 0.03, w + 0.03], [x + 0.08, y, h + 0.03, w + 0.03]], 14, -1.85, 1.85), P.Corps, OR, [x, y, 0]); }
   // tête (repère de l'articulation du cou) : crâne à deux bosses, joues, mâchoire, yeux, défenses
-  piece(f, boule(1, 0.42, 0.22, 0, 0.72, 0.8, 0.6, 12, 9), P.Tete, PEAU, [0.42, 0.22, 0]);
+  piece(f, boule(1, 0.42, 0.22, 0, 0.72, 0.8, 0.6, 10, 8), P.Tete, PEAU, [0.42, 0.22, 0]);
   for (const s of [-1, 1]) {
-    piece(f, boule(0.36, 0.5, 0.78, s * 0.22, 1, 0.8, 1, 8, 6), P.Tete, PEAU, [0.5, 0.78, s * 0.22]);
-    piece(f, boule(0.34, 0.78, -0.22, s * 0.3, 1, 1.1, 0.9, 8, 6), P.Tete, PEAU, [0.78, -0.22, s * 0.3]);
-    piece(f, boule(0.075, 0.86, 0.3, s * 0.47, 1, 1, 1, 6, 4), P.Tete, OEIL, [0.86, 0.3, s * 0.47]);
+    piece(f, boule(0.36, 0.5, 0.78, s * 0.22, 1, 0.8, 1, 7, 5), P.Tete, PEAU, [0.5, 0.78, s * 0.22]);
+    piece(f, boule(0.34, 0.78, -0.22, s * 0.3, 1, 1.1, 0.9, 7, 5), P.Tete, PEAU, [0.78, -0.22, s * 0.3]);
+    piece(f, boule(0.075, 0.86, 0.3, s * 0.47, 1, 1, 1, 5, 3), P.Tete, OEIL, [0.86, 0.3, s * 0.47]);
     piece(f, corne([[0.84, -0.34, s * 0.3, 0.12], [1.08, -0.52, s * 0.34, 0.115], [1.42, -0.62, s * 0.38, 0.1], [1.78, -0.58, s * 0.38, 0.078], [2.06, -0.4, s * 0.34, 0.05], [2.22, -0.18, s * 0.3, 0.012]], 6), P.Tete, IVOIRE);
     // oreille : deux peaux, celle de derrière plus sombre et rosée
     for (const face of [1, -1]) {
@@ -79,10 +79,10 @@ function modele(): Forme {
   piece(f, corne([[0, 0, 0, 0.09], [-0.12, -0.35, 0, 0.06], [-0.16, -0.75, 0, 0.045], [-0.16, -1.0, 0, 0.1], [-0.15, -1.25, 0, 0.02]], 5), P.Queue, PEAU);
   // jambes : cuisse puis jambe, colonnes épaisses ; pied rond et ongles
   for (let k = 0; k < 4; k++) {
-    const ar = k > 1 ? 1.12 : 1, L = (r: [number, number][]) => { const g = new THREE.LatheGeometry(r.map(([a, b]) => new THREE.Vector2(a, b)), 10); g.deleteAttribute('uv'); return g; };
+    const ar = k > 1 ? 1.12 : 1, L = (r: [number, number][]) => { const g = new THREE.LatheGeometry(r.map(([a, b]) => new THREE.Vector2(a, b)), 8); g.deleteAttribute('uv'); return g; };
     const cu = L([[0.02, -OS - 0.1], [0.3, -OS], [0.33, -0.6], [0.42 * ar, -0.25], [0.5 * ar, 0.1], [0.42 * ar, 0.42], [0.02, 0.62]]), ja = L([[0.02, -OS], [0.37, -OS], [0.39, -OS + 0.1], [0.32, -OS + 0.32], [0.29, -0.35], [0.31, 0], [0.02, 0.16]]);
     piece(f, cu, P.Cuisse + k, PEAU, [0, -0.2, 0]); piece(f, ja, P.Jambe + k, PEAU, [0, -0.45, 0]);
-    for (const a of [-0.75, -0.25, 0.25, 0.75]) piece(f, boule(0.09, Math.cos(a) * 0.35, -OS + 0.09, Math.sin(a) * 0.35, 0.6, 1, 1, 5, 3), P.Jambe + k, ONGLE, [Math.cos(a) * 0.35, -OS + 0.09, Math.sin(a) * 0.35]);
+    for (const a of [-0.75, -0.25, 0.25, 0.75]) piece(f, boule(0.09, Math.cos(a) * 0.35, -OS + 0.09, Math.sin(a) * 0.35, 0.6, 1, 1, 4, 2), P.Jambe + k, ONGLE, [Math.cos(a) * 0.35, -OS + 0.09, Math.sin(a) * 0.35]);
   }
   // ombre au sol : un ovale sombre et mat, comme les ombres nettes de la lune sur la place
   { const pos = [0, 0, 0], idx: number[] = []; for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; pos.push(Math.cos(a) * 2.35, 0, Math.sin(a) * 1.15); idx.push(0, 1 + (k + 1) % 14, 1 + k); }
@@ -104,12 +104,12 @@ function lumieres(): Forme {
     fil([[0.93, 0.34, s * 0.5], [0.9, 0.24, s * 0.52]], [0.045, 0, 0], P.Tete, false, 1);
   }
   fil([[1.1, 0.42, 0], [1.02, 0.7, 0.16], [0.86, 0.98, 0], [1.02, 0.7, -0.16]].map(([x, y, z]) => [x + 0.06, y, z]), [0, 0.035, 0], P.Tete, true);   // losange du front
-  for (let k = 0; k < 4; k++) fil(Array.from({ length: 10 }, (_, i) => [Math.cos(i * 0.6283) * 0.36, -0.52, Math.sin(i * 0.6283) * 0.36]), [0, 0.05, 0], P.Jambe + k, true);
+  for (let k = 0; k < 4; k++) fil(Array.from({ length: 8 }, (_, i) => [Math.cos(i * 0.7854) * 0.37, -0.52, Math.sin(i * 0.7854) * 0.37]), [0, 0.05, 0], P.Jambe + k, true);
   return f;
 }
 
 // Trompe : tube souple, refait à chaque image ; ses normales sont celles du tube
-const TR = 13, TC = 8, TL = 2.35;
+const TR = 13, TC = 7, TL = 2.35;
 // Feu : trois rubans croisés comme ceux de la pieuvre, et une lueur au sol
 const RUB = 3, RANGS = 8, FLAMME = RUB * RANGS * 3, SOL = 12;
 let corps: Forme, lum: Forme, CN = 0, LN = 0, parts: Float32Array;   // CN, LN : sommets par éléphant
