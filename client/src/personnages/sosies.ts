@@ -4,6 +4,8 @@
 // (PLACES, table écrite hors ligne d'après qui côtoie qui dans la simulation) : une permutation, donc les parts par modèle, les
 // hauts vifs et l'unicité modèle + haut ne bougent pas. Rien ne change en jeu : ni en vue, ni d'un niveau de détail à l'autre (les
 // trois niveaux lisent la même place).
+import { serviAvant, type Crepes } from '@shared/crepes';
+import type { Ped } from '@shared/peds';
 import { BAS, HAUTS, NB_HAUTS, VIF } from './tenues';
 
 /** Modèles du paquet des personnes proches, et promeneurs d'ambiance (les places au-delà sont celles des gens sortis d'une foule). */
@@ -29,15 +31,40 @@ export const coiffurePlace = (p: number, nv: number, joueur: boolean, origine: b
 /** Place de chacun des 36 promeneurs d'ambiance (rang → place) : une permutation, écrite par `SOSIES=1 npx vitest run
  *  test/sosies.test.ts`, qui simule les vrais promeneurs, mesure qui se tient près de qui et cherche la répartition où ceux qui se
  *  côtoient se ressemblent le moins, sans modèle de joueur pour le vendeur ni la file du départ. À refaire quand makePeds, les zones ou les buts changent (le test échoue alors). */
-export const PLACES = Int16Array.of(1, 8, 17, 13, 23, 5, 9, 27, 2, 11, 12, 33, 18, 20, 14, 24, 6, 35, 22, 30, 21, 7, 34, 25, 16, 28, 31, 10, 32, 29, 26, 15, 3, 19, 0, 4);
+export const PLACES = Int16Array.of(10, 19, 11, 8, 4, 6, 29, 32, 27, 31, 34, 15, 12, 25, 7, 13, 2, 21, 23, 0, 17, 33, 16, 24, 28, 18, 22, 14, 30, 26, 5, 35, 1, 3, 20, 9);
 
 /** Place du promeneur de rang i ; au-delà de la table (réserves du concert, ou plus de promeneurs qu'elle n'en compte) : son rang. */
 export const placeDe = (i: number): number => i < PLACES.length ? PLACES[i] : i;
 
-/** File du camion : faut-il laisser ce promeneur ailleurs ? Oui quand son corps est déjà dans la file (pris : les corps de ceux
- *  qui attendent ou arrivent, et le mien quand j'y suis ou m'en approche). La file ne compte donc jamais plus de personnes que de
- *  corps : cinq avec le paquet, moi compris. */
+/** File du camion : faut-il laisser ce promeneur ailleurs ? Oui quand son corps est l'un de ceux de pris. */
 export function sosieFile(corps: number, pris: ArrayLike<number>): boolean {
   for (let k = 0; k < pris.length; k++) if (pris[k] === corps) return true;
+  return false;
+}
+/** Coiffures distinctes par modèle du paquet chez un promeneur, et modèles que portent aussi les joueurs (sosies.test.ts les relit du manifeste). */
+export const COIFFURES = [3, 3, 3, 1, 4], JOUEUR = [true, true, false, false, false];
+const aLEcran = (x: number): number => x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+/** Écart de couleur, à l'écran, entre les hauts de deux places ; un vêtement d'origine n'est proche que d'un autre vêtement d'origine. */
+export function ecartHaut(a: number, b: number): number {
+  const x = hautPlace(a, JOUEUR[a % MODELES]), y = hautPlace(b, JOUEUR[b % MODELES]), ox = HAUTS[x] < 0, oy = HAUTS[y] < 0;
+  if (ox || oy) return ox && oy ? 0 : 1;
+  return Math.hypot(aLEcran(HAUTS[x]) - aLEcran(HAUTS[y]), aLEcran(HAUTS[x + 1]) - aLEcran(HAUTS[y + 1]), aLEcran(HAUTS[x + 2]) - aLEcran(HAUTS[y + 2]));
+}
+/** Deux promeneurs de même corps qu'on ne prend pas l'un pour l'autre : ni la même coiffure, ni un haut proche. */
+export function distincts(i: number, j: number): boolean {
+  const a = PLACES[i], b = PLACES[j], m = a % MODELES;
+  return m !== b % MODELES || (Math.floor(a / MODELES) % COIFFURES[m] !== Math.floor(b / MODELES) % COIFFURES[m] && ecartHaut(a, b) >= 0.3);
+}
+/** La même question pour i, appelé avec les siens (T242 : les suiveurs dont il est le meneur, les deux rangs suivants au plus), devant la file q et
+ *  les suiveurs qui y accompagnent leur meneur. pris : les corps qui restent là (le vendeur ; le mien si je suis près). Un même corps qui
+ *  sera servi quand ils arrivent (serviAvant) ne les arrête pas s'il ne leur ressemble pas : ils ne font que se croiser, et la file ne se vide pas. */
+export function sosieGroupe(peds: readonly Ped[], q: Crepes, i: number, corps: (i: number) => number, pris: ArrayLike<number>): boolean {
+  for (let j = i; j <= i + 2 && j < AMBIANCE; j++) {
+    if (j !== i && peds[j].lead !== i) continue;
+    const c = corps(j); if (sosieFile(c, pris)) return true;
+    for (let l = 0; l < q.line.length; l++) for (let k = q.line[l], n = k; k <= n + 2 && k <= q.n; k++) {
+      if ((k === n || (n < q.n && k < q.n && peds[k].lead === n)) && corps(k) === c && !(k < q.n && distincts(j, k) && serviAvant(q, peds, n, i))) return true;
+    }
+  }
   return false;
 }
