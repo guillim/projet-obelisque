@@ -103,7 +103,7 @@ export function lueurMasque(vitres: Rect[], mats: Rect[]): [number, number, numb
 /** Fenêtres des immeubles lointains (tuile de `villeTexture` : 4 travées par répétition, 5 étages, une lucarne par travée dans
  *  la mansarde) et de la rue Royale (tuile de `streetTexture` : 2 fenêtres par répétition, 4 étages au-dessus des boutiques) :
  *  part allumée (abaissée s'il le faut pour tenir sous `max` fenêtres d'immeubles), force, recul devant le mur. */
-export const LOIN = { part: 0.17, comble: 0.12, froid: 0.14, a: [0.6, 1], chaud: [1, 0.7, 0.36], blanc: [0.74, 0.88, 1], portee: 460, brume: 700, max: 900, devant: 0.3, rue: 't255-murs-royale', partRue: 0.14, devantRue: 0.12 };
+export const LOIN = { part: 0.17, comble: 0.12, froid: 0.14, a: [0.6, 1], chaud: [1, 0.7, 0.36], blanc: [0.74, 0.88, 1], portee: 460, brume: 700, max: 900, devant: 0.3, rue: 'royale-murs', partRue: 0.14, devantRue: 0.12 };
 /** Tirage stable de trois nombres (entiers mêlés : un sinus de petits entiers donnait des tirages liés entre eux). */
 const hasard = (a: number, b: number, c: number) => {
   let h = Math.imul(Math.round(a * 16) + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.round(b * 16) + 0x7f4a7c15, 0xc2b2ae35) ^ Math.imul(Math.round(c * 16) + 0x165667b1, 0x27d4eb2f);
@@ -150,7 +150,9 @@ export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: n
   // rue Royale : les faces des immeubles tournées vers la rue, lues dans leur maillage (positions et UV), pour que chaque quad
   // tombe sur sa fenêtre peinte
   scene?.traverse(o => {
-    const m = o as THREE.Mesh; if (m.name !== LOIN.rue || !m.geometry) return;
+    // T191 : deux maillages de la place, `royale-murs` et `royale-murs-ombre` (le bas des façades de l'est, à l'ombre, est à part) ;
+    // ceux du même nom qu'une zone pose à leur place n'ont pas `aFen` et ne comptent pas (aucune zone n'est ouverte la nuit)
+    const m = o as THREE.Mesh; if (!m.name.startsWith(LOIN.rue) || !m.geometry?.attributes.aFen) return;
     const p = m.geometry.attributes.position, uv = m.geometry.attributes.uv, rep = ((m.material as THREE.MeshStandardMaterial).map?.repeat.x ?? 1);
     const P = (i: number): V3 => [p.getX(i), p.getY(i), p.getZ(i)];
     for (let q = 0; q + 3 < p.count; q += 4) {
@@ -158,11 +160,13 @@ export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: n
       const iu = [q, q + 1, q + 2, q + 3].sort((i, j) => uv.getX(i) - uv.getX(j) || uv.getY(i) - uv.getY(j));
       const c00 = P(iu[0]), c01 = P(iu[1]), c10 = P(iu[2]), c11 = P(iu[3]), u0 = uv.getX(iu[0]) * rep, u1 = uv.getX(iu[2]) * rep;
       // mur le long de la rue seulement, et sa face côté rue (l'autre est à 30 m derrière)
-      if (Math.abs(c10[2] - c00[2]) < 20 || Math.abs(c01[1] - c00[1]) < 10 || u1 - u0 < 1 || Math.abs(c00[0]) > 30) continue;
-      const sx = Math.sign(c00[0]), nrm: V3 = [-sx, 0, 0];
+      if (Math.abs(c10[2] - c00[2]) < 20 || Math.abs(c01[1] - c00[1]) < 1 || u1 - u0 < 1 || Math.abs(c00[0]) > 30) continue;
+      // la face peut n'être qu'une tranche de la hauteur du mur (T191) : ses UV disent laquelle, et une fenêtre n'y est posée que si elle y tient
+      const sx = Math.sign(c00[0]), nrm: V3 = [-sx, 0, 0], w0 = uv.getY(iu[0]), w1 = uv.getY(iu[1]);
       for (let t = Math.ceil(u0); t + 1 <= u1; t++) for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) {
         if (hasard(t * 2 + i, j, sx * 5) >= LOIN.partRue * (0.25 + 1.5 * hasard(sx * 3, Math.floor(t / 2), 9))) continue;
-        quad(c00, c10, c11, c01, nrm, (t + (36 + 128 * i) / 256 - u0) / (u1 - u0), (t + (92 + 128 * i) / 256 - u0) / (u1 - u0), 1 - (154 + 82 * j) / 512, 1 - (96 + 82 * j) / 512, LOIN.devantRue, 7000 + t * 2 + i);
+        const va = (1 - (154 + 82 * j) / 512 - w0) / (w1 - w0), vb = (1 - (96 + 82 * j) / 512 - w0) / (w1 - w0); if (va < 0 || vb > 1) continue;
+        quad(c00, c10, c11, c01, nrm, (t + (36 + 128 * i) / 256 - u0) / (u1 - u0), (t + (92 + 128 * i) / 256 - u0) / (u1 - u0), va, vb, LOIN.devantRue, 7000 + t * 2 + i);
       }
     }
   });

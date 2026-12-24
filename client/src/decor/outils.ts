@@ -58,6 +58,7 @@ export const vcSmooth = aoSol(new THREE.MeshLambertMaterial({ vertexColors: true
 // T52 : les mêmes pour la pierre des palais, du quai, du pont et des chevaux, à part du mobilier et des personnages (le calcaire
 // photo n'y est posé que sur les sommets couleur pierre) ; même programme que les deux ci-dessus tant que le paquet n'est pas là
 export const vcFlatP = hdMonu(aoSol(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+vcFlatP.name = 'vcFlatP';
 export const vcSmoothP = hdMonu(aoSol(new THREE.MeshLambertMaterial({ vertexColors: true })));
 // Pierre de taille (revue T7) : bassins et plate-forme de l'obélisque. Créés ici, avant le matériau du sol : three.js trie les opaques
 // par numéro de matériau d'abord, et un mur dessiné après le sol laisse le coûteux shader du sol tourner sous lui (+15 % mesuré).

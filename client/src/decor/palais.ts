@@ -6,9 +6,9 @@ import { box, canvasTex, colored, cyl, G, lam, Part, speckle, T, texBox, vcFlatP
 import { OSM_REF } from '@shared/map-data';
 import { aoSol } from '../contact';
 import { arcadesMur, corniche, futColonne, LANTERNE, LOG_COLS, LOGGIA, loggiaMur, loggiaPlan, logX, OMBRE_PALAIS, ombreGalerie, ombreLoggia, ombrer, PORTE, reliefPierre } from '../facades';
-import { OMBRE_FACADE, pierreAuSoleil } from '../soleil';
+import { OMBRE_FACADE, ombreMur, ombreSurSol, PIERRE_SOLEIL_JOUR, pierreAuSoleil, SH } from '../soleil';
 import { flags } from '../saison';
-import { FENETRES, fenetreShader, LOIN, lueurMasque, poserFen, poserFenPavillon } from './fenetres-nuit';
+import { FENETRES, fenetreShader, lueurMasque, poserFen, poserFenPavillon } from './fenetres-nuit';
 import { CLE_ARCADES, hdInscrire, hdMurShader } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LANTERNON, lanternonGeo } from './lanternon';
@@ -207,6 +207,9 @@ function windowFrames(): Part[] {
 /** Décalage de la suite des variantes de travée pour le palais ouest (T111) : les deux loggias ne montrent pas la même suite. */
 const DEC_OUEST = 5;
 /** Plan de façade et axe des palais nord (repère du rendu). */
+/** Rue Royale (T191) : hauteur où s'arrête, sur les façades de l'est, l'ombre des immeubles de l'ouest (faîte à 28,5 m, 30,5 m plus
+ *  à l'ouest, soleil de `SH` : 28,5 − 30,5 / 1,564). La zone la calcule colonne par colonne (tools/map/zones_royale.py). */
+export const ROYALE_OMBRE = 9;
 const zF = -OSM_REF.north.facadeY, PAL = (OSM_REF.north.eastPalace[0] + OSM_REF.north.eastPalace[1]) / 2;
 
 export type PalaisMat = { tex: Record<'arcade' | 'loggia' | 'wall' | 'street', THREE.CanvasTexture>; orm: Record<'loggia' | 'street', THREE.CanvasTexture>; slate: THREE.MeshLambertMaterial };
@@ -323,19 +326,34 @@ export function palais(d: Decor): void {
   // Rue au nord, bordée d'immeubles (toits, temple à colonnes au bout et rues voisines : lointain.ts)
   // T190 : les plans de façade sont ceux du relevé (`ROYALE_MURS`, shared/zones.ts : la rue s'élargit après les palais, s'ouvre au
   // carrefour Saint-Honoré, s'élargit encore jusqu'à la Madeleine), les mêmes que l'aire de jeu de la zone : ces volumes sont ses
-  // immeubles, vus de la place comme de la rue. Un maillage par côté comme avant ; même pas de travée (280 m pour 44 répétitions).
+  // immeubles, vus de la place comme de la rue. Même pas de travée qu'avant (280 m pour 44 répétitions).
   const troncons: [number, number, number, number][] = [[-zF + 20, ROYALE_MURS[0][0], RUE, RUE], ...ROYALE_MURS];
-  for (const sx of [-1, 1]) add(poserFen(mergeGeometries(troncons.map(([y0, y1, xo, xe]) => {
-    const L = y1 - y0, g = texBox(L, 24, 30), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * L / 280);
-    return g.rotateY(Math.PI / 2).translate(sx * ((sx < 0 ? xo : xe) + 15), 12, -(y0 + y1) / 2);
-  }))), aoSol(glazed(tex.street, orm.street, 44))).name = LOIN.rue;
+  // T191 : la zone de la rue cuit ses ombres portées (les immeubles de l'ouest couvrent la chaussée et montent sur ceux de l'est
+  // jusqu'à `ROYALE_OMBRE`, avant le carrefour) ; le lointain les porte aussi, pour que rien ne change quand la zone le remplace :
+  // un maillage pour tout ce qui est au soleil ou dans son ombre propre, un pour le bas à l'ombre des façades de l'est (même
+  // matériau, couleur multipliée par `ombreMur` : même programme). Deux appels de dessin comme avant ; la zone cache les deux.
+  const bloc = (sx: number, [y0, y1, xo, xe]: number[], h0: number, h1: number) => {
+    const L = y1 - y0, g = texBox(L, h1 - h0, 30), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * L / 280, (h0 + uv.getY(i) * (h1 - h0)) / 24);
+    return g.rotateY(Math.PI / 2).translate(sx * ((sx < 0 ? xo : xe) + 15), (h0 + h1) / 2, -(y0 + y1) / 2);
+  };
+  const mursOmbre = aoSol(glazed(tex.street, orm.street, 44));
+  // autre nom : les zones retrouvent par son nom le matériau des façades vitrées (`materiau`, zones/zones.ts) et doivent tomber sur celui qui n'est pas foncé
+  mursOmbre.name = 't38-vitres-ombre';
+  mursOmbre.color.setRGB(...ombreMur(Math.cos(Math.atan(1 / SH.k)) * SH.dx, PIERRE_SOLEIL_JOUR));
+  // T255 : toute géométrie du programme `vitres` porte `aFen` (noire ici) ; les fenêtres allumées de la rue sont des quads additifs
+  // que `fenetresLoin` pose sur ces deux maillages, retrouvés par le début de leur nom (`LOIN.rue`, decor/fenetres-nuit.ts) et lus
+  // face par face avec leurs UV : le découpage à `ROYALE_OMBRE` ne déplace aucune fenêtre
+  add(poserFen(mergeGeometries([...troncons.map(t => bloc(-1, t, 0, 24)), ...troncons.map((t, k) => bloc(1, t, k < 2 ? ROYALE_OMBRE : 0, 24))])), aoSol(glazed(tex.street, orm.street, 44))).name = 'royale-murs';
+  add(poserFen(mergeGeometries(troncons.slice(0, 2).map(t => bloc(1, t, 0, ROYALE_OMBRE)))), mursOmbre).name = 'royale-murs-ombre';
   // T146 : la chaussée part du bord de l'aire de jeu, dans le plan du sol (0). Elle commençait au droit des façades, 3 m plus loin, et
   // 2 cm plus haut : les voitures du trafic (T121) passaient 3 m au-dessus du sol lointain (6 cm plus bas), puis roulaient 2 cm dedans.
   // T190 : la chaussée suit ces largeurs ; nommée, parce que la zone ouverte la cache et pose son sol à la place (`remplace`).
   const ch = (x0: number, x1: number, y0: number, y1: number) => new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, -(y0 + y1) / 2);
   const [ra, rb] = ROYALE_MURS;
-  add(mergeGeometries([ch(-RUE, RUE, WORLD.halfH, ra[0]), ch(-ra[2], ra[3], ra[0], ra[1]), ch(-ra[2] - 14, ra[3] + 14, ra[1], rb[0]), ch(-rb[2], rb[3], rb[0], 475)]), lam(0x8d8882)).name = 'royale-chaussee';
+  // T191 : la chaussée de la rue est à l'ombre de ses immeubles (enrobé de la zone × l'ombre unique sur sol sombre)
+  const chaussee = lam(0x8a8680), so = ombreSurSol(0.24); chaussee.color.setRGB(chaussee.color.r * so[0], chaussee.color.g * so[1], chaussee.color.b * so[2]);
+  add(mergeGeometries([ch(-RUE, RUE, WORLD.halfH, ra[0]), ch(-ra[2], ra[3], ra[0], ra[1]), ch(-ra[2] - 14, ra[3] + 14, ra[1], rb[0]), ch(-rb[2], rb[3], rb[0], 475)]), chaussee).name = 'royale-chaussee';
 }
 
 /** Drapeaux tricolores sur les palais (T16 D-5). */
