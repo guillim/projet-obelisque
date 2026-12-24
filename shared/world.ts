@@ -58,7 +58,7 @@ export const EDGE = {
   gateHalf: r1(OSM_REF.east.gateHalf), avenueHalf: r1(OSM_REF.west.avenueHalf),
 };
 
-export function inPoly(poly: readonly [number, number][], x: number, y: number): boolean {
+function inPoly(poly: readonly [number, number][], x: number, y: number): boolean {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
@@ -303,14 +303,7 @@ export const LAMP_R = 0.3;
 // Revue D-3 : le candélabre de la rue Royale tombait contre l'angle du garde-corps de la bouche de métro (même calcul de trémie
 // que METRO plus bas) ; il est poussé le long de x jusqu'à 1 m du garde-corps (63 cm, dans la tolérance du relevé).
 const nudgeOffMetro = ([x, y]: [number, number]): [number, number] => {
-  for (const [mx, my0] of OSM_METRO) {
-    // trémie tournée contre le mur est (voir METRO) : à moins d'1 m d'un de ses bouts, un passant restait pris entre elle, le
-    // candélabre et le bord de la place (T186) ; le candélabre s'en écarte le long de y
-    if (mx > WORLD.halfW - 3) {
-      if (Math.abs(x - (WORLD.halfW - 1.3)) < 1.25 + LAMP_R && Math.abs(y - my0) < 3.4 + LAMP_R + 1) return [x, r1x(my0 + Math.sign(y - my0) * (3.4 + LAMP_R + 1))];
-      continue;
-    }
-    const my = Math.min(my0, WORLD.halfH - 1.45) - 0.9;
+  for (const [mx, my0] of OSM_METRO) { if (mx > WORLD.halfW - 3) continue; const my = Math.min(my0, WORLD.halfH - 1.45) - 0.9;
     if (Math.abs(x - mx) < 3.4 + 1 && Math.abs(y - my) < 1.25 + 1) return [r1x(mx + Math.sign(x - mx) * (3.4 + 1)), y]; }
   return [x, y];
 };
@@ -355,8 +348,12 @@ const furn = (tag: string, list: Furn[], circle = false) => {
 // Bouches de métro : trémie dans le trottoir, garde-corps sur trois côtés, descente vers le mur. Rue Royale et avenue
 // Gabriel : le long des façades (escalier dans le sens x) ; Orangerie : dans le mur des Tuileries (sens y), ramenée dans
 // l'aire de jeu au pied du mur. h = direction de la descente.
+// L'Orangerie s'écarte aussi le long de y à 1 m du candélabre voisin (T186) : entre eux et le bord de la place, 2 cm manquaient à un
+// corps pour passer (0,84 m), et il y restait. Le candélabre garde sa place relevée.
+const horsLampe = (x: number, y: number) => EDGE_LAMPS.reduce((v, [lx, ly]) =>
+  Math.abs(lx - x) < 1.25 + LAMP_R && Math.abs(ly - v) < 3.4 + LAMP_R + 1 ? r1x(ly + (Math.sign(v - ly) || 1) * (3.4 + LAMP_R + 1)) : v, y);
 export const METRO: Furn[] = furn('metro', OSM_METRO.map(([x, y]): Furn => x > WORLD.halfW - 3
-  ? { x: WORLD.halfW - 1.3, y, hw: 1.25, hh: 3.4, h: Math.PI / 2 }
+  ? { x: WORLD.halfW - 1.3, y: horsLampe(WORLD.halfW - 1.3, y), hw: 1.25, hh: 3.4, h: Math.PI / 2 }
   : { x, y: Math.min(y, WORLD.halfH - 1.45) - 0.9, hw: 3.4, hh: 1.25, h: x < 0 ? Math.PI : 0 }));
 export const MORRIS_COLS: Furn[] = furn('morris', MORRIS.map(([x, y]): Furn => ({ x, y: Math.min(y, WORLD.halfH - 0.75), hw: 0.68, hh: 0.68, h: 0 })), true);
 export const SHELTERS: Furn[] = furn('shelter', BUS_SHELTERS.map(([x, y, d]): Furn => {

@@ -38,7 +38,6 @@ import { dedans, passageCam } from './passage';
 import { enNoel, majNoel } from '../decor/noel';
 import { poseGlisse, poseScooter, renderNoel, vueS } from './noel';
 import { vueTir } from './biathlon';
-import { hypot } from '@shared/maths';
 import { ENFOUI, fonduPersonne } from '../zones/recul';
 
 let walkPhase = 0;

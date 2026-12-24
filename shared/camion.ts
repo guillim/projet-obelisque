@@ -20,6 +20,13 @@ export const TRUCK_BOXES: [number, number, number, number][] = [
 ];
 // Dans la caisse (entre les parois, derrière la cabine)
 export const inTruck = (x: number, y: number) => x > T.x0 + T.counter && x < T.x1 - T.wall && y > T.cab && y < T.y1;
+const PORTE_X = (T.door0 + T.door1) / 2;
+/** Dans la caisse ou sur le seuil : le point à rejoindre pour en sortir par la porte arrière (dans l'axe, puis dehors). false : pas dedans. */
+export function sortieCamion(x: number, y: number, out: { x: number; y: number }): boolean {
+  if (!inTruck(x, y) && !(x > T.door0 && x < T.door1 && y >= T.y1 && y < T.y1 + 0.5)) return false;
+  const axe = Math.abs(x - PORTE_X) < 0.3 || y > T.y1 - 0.6;
+  out.x = PORTE_X; out.y = T.y1 + (axe ? 0.7 : -0.9); return true;
+}
 // Hauteur du plancher sous (x, y), pour le rendu de quiconque y monte (vendeur, joueur, promeneur poussé) : le plancher dans la
 // caisse, un marchepied en pente douce devant la porte arrière, le sol ailleurs.
 const STEP_L = 0.6;
