@@ -4650,6 +4650,12 @@ Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après 
 - `CLAUDE.md` §2 : l'écran de chargement est dans la liste de ce qui n'a pas été vu sur un vrai téléphone.
 - **Vérifications (24 déc.).** `check -- --fast` après fusion de `main` : vitest 1415/1416 (1 sauté), build 3 326 848 o (+758 contre `main`). `multi` : premier passage 90 sur 91 (le câlin « Alice↔Chloé courant l'un vers l'autre » n'a pas eu lieu, les deux restés à 10,43 m, machine chargée ; cause non établie), second passage 91 sur 91. Ces deux passages précèdent la dernière fusion de `main` (T202, T210).
 
+## T222 — deux essais réseau capricieux (24 déc., branche `t222-essais-reseau`)
+
+La course est dans les essais, pas dans le serveur.
+
+- `relais.test.mjs` : `seen` rend le prochain instantané, qui peut partir avant que le serveur ait lu l'envoi de B. Machine chargée (30 boucles sur 10 cœurs), phase au hasard : 28 instantanés périmés sur 300 avec `seen`, 0 sur 300 avec `voit` (aller-retour de B, puis du lecteur). Les 11 `seen` et deux délais fixes passent à `voit`. Ligne de B retardée de 150 ms : l'ancien essai échoue avec le message vu, le nouveau passe ; serveur modifié pour accepter le saut : rouge.
+- `departs.test.mjs` : quand le premier chat est A, l'essai attend le message `tag` chez A puis le lit aussitôt chez B, qui n'a encore que le -1 de l'entrée. Pas vu sous charge (0 retard sur 150) ; messages `tag` de B retardés de 1,5 s : « expected -1 to be 1 » à chaque fois, et vert avec l'attente chez B.
 ## T212 — les arbres entre 25 et 60 m sont des images (24 déc., branche `t212-arbres-moyens`, builder-visual)
 
 **Constat.** Entre 34 et 57 m une couronne était le cœur de 28 triangles de T80 (tuile étirée, neuf bosses). Mesuré d'abord, à 667 × 297, ratio 2, rendu logiciel (`planches/T212/sonde.mjs`, méthode de T141 : fragments des cartes d'arbres dessinés en additif sans écrire la profondeur) : la pire vue d'aujourd'hui n'est pas 0,32 mais 0,52 couche tramée par pixel à 60 m des jardins de l'ouest (0,65 avec les massifs de T210), 0,46 (0,61) sur l'avenue ouest : au-delà de 68 m rien d'opaque ne cachait les images des rangs suivants.
