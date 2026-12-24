@@ -5,10 +5,12 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { HAUTS } from '../src/personnages/tenues';
+import { HAUTS, JEAN } from '../src/personnages/tenues';
 import { FOULE, geometriesFoule } from '../src/personnages/foule';
 import { B } from '../src/personnages/squelette';
 import { MOTIF_GLSL, MOTIF_JOUEUR, PARTS, RAIES, FONDU_RAIES, corpsMotif, couleurs, graineTenue, grainePromeneur, mesurerMotif, motifDe, part, partMoyenne, surHaut } from '../src/personnages/motifs';
+import { TENUE, TENUE_GLSL, basDuHaut, coupeTenue } from '../src/personnages/motifs';
+import { PLAYER_COLORS } from '../../shared/proto';
 
 const TEINTES: number[][] = []; for (let j = 0; j < HAUTS.length; j += 3) if (HAUTS[j] >= 0) TEINTES.push([HAUTS[j], HAUTS[j + 1], HAUTS[j + 2]]);
 const CODES = [1, 2, 3, 4, 5, 6].flatMap(k => [0.1, 0.5, 0.9].map(f => k + f));
@@ -97,5 +99,47 @@ describe('T158 : la même personne, le même motif dans ses deux corps', () => {
     }
     // sans le paquet (uTex nul) un corps de foule garde sa teinte : le motif n'existe que là où les corps proches le portent aussi
     expect(f.vertexShader).toContain('mix( aShirt, motifTeinte( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ) ), uTex )');
+  });
+});
+
+describe('T158, deuxième passe : attributs du matériau de foule et tenue du joueur', () => {
+  const nuanceurs = async () => {
+    const { crowdMat } = await import('../src/personnages/materiaux'), { matProche, cartesAttente } = await import('../src/personnages/proches');
+    const os = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType), scene = new THREE.Scene();
+    const f = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
+    crowdMat(os, [0.2, 0.2, 0.2], scene, new THREE.Vector2(0.2, 1.4), new THREE.Vector3(0.2, 0.4, 0.1)).onBeforeCompile(f as never, null as never);
+    const p = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    matProche(cartesAttente(), os, true, false, scene).onBeforeCompile(p as never, null as never);
+    return { f, p };
+  };
+  it('le matériau de foule déclare 9 attributs, comme avant T158 : avec un dixième le programme ne se liait plus (« Too many attributes »)', async () => {
+    const { f } = await nuanceurs();
+    expect((f.vertexShader.match(/\battribute\s+\w+\s+\w+\s*;/g) ?? []).length).toBe(9);
+    // le motif voyage avec la ligne des os, écrit avec elle à chaque image
+    expect(f.vertexShader).toContain('attribute vec2 aRow;'); expect(f.vertexShader).toContain('float aMotif = aRow.y;');
+    const rendu = readFileSync(new URL('../src/personnages/rendu.ts', import.meta.url), 'utf8');
+    expect(rendu).toContain('m.row.setXY(k, slot * par + base[l] + f, motifDe(graineTenue(ten, o)))'); expect(rendu).toContain('m.row.addUpdateRange(0, n * 2)');
+  });
+  it('la tenue du joueur n’existe que dans le matériau proche, et sa manche longue couvre la peau du bras', async () => {
+    const { f, p } = await nuanceurs();
+    expect(p.fragmentShader).toContain(TENUE_GLSL); expect(f.fragmentShader).not.toContain('tenueJoueur'); expect(f.vertexShader).not.toContain('tenueJoueur');
+    expect(p.fragmentShader).toContain('if ( vMotif.a >= 7.0 ) hautM = tenueJoueur( vRepos, vShirt, uCorps, uCoupe, pxM, hautW, pliM, gPeau,');
+    expect(p.uniforms.uCoupe.value).toBe(coupeTenue(-1));
+    expect(TENUE_GLSL).toMatch(/couvre = manche \* \( 1\.0 - smoothstep\( coupe\.x[^;]*\) \* peau;/); expect(TENUE_GLSL).toContain('poids = max( poids, couvre ); peau *= 1.0 - couvre;');
+    // un joueur ne reçoit aucun motif de passant
+    expect(couleurs([0.5, 0.3, 0.1], MOTIF_JOUEUR)).toEqual([[0.5, 0.3, 0.1], [0.5, 0.3, 0.1]]); expect(part([0, 1.2, 0.1], MOTIF_JOUEUR, { x: 0.2, y: 1.4 })).toBe(0);
+  });
+  it('blouson sombre : chacune des couleurs de joueur (manches, disque) s’en détache, et le jean est plus clair que lui', () => {
+    const lum = (c: ArrayLike<number>) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], l = PLAYER_COLORS.map(h => lum(new THREE.Color(h).toArray()));
+    if (mesure) console.log('luminance blouson', lum(TENUE.nuit).toFixed(4), 'jean', lum(JEAN).toFixed(4), 'joueurs', l.map(x => x.toFixed(3)).join(' '));
+    for (const x of l) expect(x).toBeGreaterThan(4 * lum(TENUE.nuit));
+    expect(lum(JEAN)).toBeGreaterThan(1.5 * lum(TENUE.nuit)); expect(lum(JEAN)).toBeLessThan(Math.min(...l) / 2);
+  });
+  it('le bas du blouson est mesuré sur le buste de chaque corps de foule, et vaut la coupe par défaut sans haut', () => {
+    const bas = modeles.map((mo, s) => basDuHaut(geos[s][0], mo.corps));
+    if (mesure) console.log('bas du haut sous l’épaule (m)', modeles.map((mo, s) => `${mo.nom} ${bas[s].toFixed(3)}`).join(' '));
+    FOULE.forEach((mo, s) => { expect(bas[s]).toBeLessThan(-0.3); expect(bas[s]).toBeGreaterThan(-0.75); expect(coupeTenue(mo.rang).z).toBe(bas[s]); });
+    const vide = new THREE.BufferGeometry(); vide.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0.1, 1, 0, 0, 1.1, 0], 3)); vide.setAttribute('aClasse', new THREE.Float32BufferAttribute([0, 0, 0], 1)); vide.setIndex([0, 1, 2]);
+    expect(basDuHaut(vide, new THREE.Vector2(0.2, 1.4))).toBe(TENUE.ourlet);
   });
 });

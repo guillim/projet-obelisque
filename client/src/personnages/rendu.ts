@@ -14,7 +14,7 @@ import { CORPS_MARGE, TACHE, taches } from '../contact';
 import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './squelette';
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { silhouettes, type Silhouettes } from './silhouettes';
-import { PANTALONS, HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
+import { JEAN, HAUTS, BAS, NB_HAUTS, VIF } from './tenues';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { cartesAttente, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
 import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
@@ -518,7 +518,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         else if (m.bas && tenRang[i] >= 0) { const o = i * 12; m.motif!.setX(k, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev!.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); }
         else { m.shirt.setXYZ(k, col[i * 3], col[i * 3 + 1], col[i * 3 + 2]);
           // un joueur garde la couleur de son pantalon d'aujourd'hui
-          const p = prof[i] * 3; if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, PANTALONS[p], PANTALONS[p + 1], PANTALONS[p + 2]); else m.bas?.setXYZ(k, -1, 0, 0);
+          if (genre[i] === GENRE_JOUEUR) m.bas?.setXYZ(k, JEAN[0], JEAN[1], JEAN[2]); else m.bas?.setXYZ(k, -1, 0, 0);
           m.chev?.setXYZW(k, -1, 0, 0, 1); m.motif?.setX(k, genre[i] === GENRE_JOUEUR ? MOTIF_JOUEUR : 0); }
         // paupières des modèles du paquet (niveau proche) : le clignement de visage.ts, effacé avant la distance de coupure
         if (m.bas) m.bas.setW(k, lvl > 0 ? 0 : exw[i * 4] * (cx === undefined || cz === undefined ? 1 : 1 - sstep(EX_FADE[0], EX_FADE[1], Math.hypot(px[i] - cx, pz[i] - cz))));
@@ -609,11 +609,11 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       matsFoule = mats; texturerFoules();
       const ms = [0, 1, 2].flatMap(t => FOULE.map((_, s) => {
         const g = geos[s][t], dyn = (k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
-        const shirt = dyn(3), bas = dyn(3), chev = dyn(4), row = dyn(1), motif = dyn(1);
-        g.setAttribute('aMotif', motif); g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aRow', row);
+        const shirt = dyn(3), bas = dyn(3), chev = dyn(4), row = dyn(2);
+        g.setAttribute('aShirt', shirt); g.setAttribute('aBas', bas); g.setAttribute('aChev', chev); g.setAttribute('aRow', row);
         const im = new THREE.InstancedMesh(g, mats[s], cap); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.renderOrder = t - 3;
         im.name = `foule-${s}-${t}`; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im);
-        return { im, shirt, bas, chev, row, motif, k: 0 };
+        return { im, shirt, bas, chev, row, k: 0 };
       }));
       const MB = new THREE.Matrix4(), LB = 1.6 * SH.k + CORPS_MARGE, SB = new THREE.Vector3(LB, 1, 0.62);
       crowdBlob = new Float32Array(cap * 16);
@@ -624,7 +624,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
           // à l'arrêt (boucle 3), le maintien de la personne ; taille et carrure par personne
           const m = ms[tier * FOULE.length + slot], k = m.k++, l = loop === 3 ? ten[o + 12] : loop, F = CROWD_F[l], f = Math.floor(phase * F) % F;
           M.makeRotationY(h).scale(V3.set(ten[o + 11], ten[o + 10], ten[o + 11])).setPosition(x, g, -y); m.im.setMatrixAt(k, M);
-          m.row.setX(k, slot * par + base[l] + f); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]); m.motif.setX(k, motifDe(graineTenue(ten, o)));
+          m.row.setXY(k, slot * par + base[l] + f, motifDe(graineTenue(ten, o))); m.shirt.setXYZ(k, ten[o], ten[o + 1], ten[o + 2]); m.bas.setXYZ(k, ten[o + 3], ten[o + 4], ten[o + 5]); m.chev.setXYZW(k, ten[o + 6], ten[o + 7], ten[o + 8], ten[o + 9]);
           // ombre au sol, allongée à l'opposé du soleil (T36) : premiers rangs du concert, deux premiers niveaux de la foule d'ambiance (T39) (plus loin, le sol entre des gens serrés ne se voit plus)
           if (blob) { MB.makeRotationY(OMBRE_CAP).scale(SB).setPosition(x + SH.dx * (LB / 2 - CORPS_MARGE), g, -y - SH.dy * (LB / 2 - CORPS_MARGE)); MB.toArray(crowdBlob, crowdBlobs++ * 16); }
         },
@@ -634,8 +634,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
             // envoi au GPU des seules instances utilisées
             const n = m.im.count, im = m.im.instanceMatrix;
             im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true;
-            m.row.clearUpdateRanges(); m.row.addUpdateRange(0, n); m.row.needsUpdate = true;
-            for (const [a, q] of [[m.shirt, 3], [m.bas, 3], [m.chev, 4], [m.motif, 1]] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * q); a.needsUpdate = true; }
+            m.row.clearUpdateRanges(); m.row.addUpdateRange(0, n * 2); m.row.needsUpdate = true;
+            for (const [a, q] of [[m.shirt, 3], [m.bas, 3], [m.chev, 4]] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * q); a.needsUpdate = true; }
           }
           if (!visible) crowdBlobs = 0;
           sil.end(visible);
