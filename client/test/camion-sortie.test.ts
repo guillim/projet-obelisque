@@ -53,6 +53,14 @@ describe('le camion à crêpes, dans l\'ordre du jeu', () => {
     expect(Math.hypot(p.st.x - TRUCK.x, p.st.y - TRUCK.y)).toBeGreaterThan(3.5);
     expect(inTruck(M.peds[VENDOR].st.x, M.peds[VENDOR].st.y)).toBe(true);
   });
+  // devant la porte vers l'est (il repartait à l'ouest, puis à l'est), et une destination contre le comptoir (il montait et descendait au coin)
+  for (const [x, y, tx, ty] of [[52.07, -36.43, 70, -40], [52.9, -43.6, 35, -40], [49.97, -36.1, 50.7, -39.1]]) it(`de ${x}, ${y} à ${tx}, ${ty} : il y va sans danser au coin du camion`, () => {
+    const p = M.peds[6]; Object.assign(p.st, { x, y, vx: 0, vy: 0 }); Object.assign(p, { tx, ty, wait: 0 }); M.crepes.cd[6] = M.goals.cd[6] = 1e9; M.goals.kind[6] = 0; grimpeurs.via[6].length = 0; grimpeurs.passe[6] = false;
+    const d = Math.hypot(tx - x, ty - y); let n = 0, recul = 0; while (n < 120 * 60 && Math.hypot(p.st.x - tx, p.st.y - ty) > 1 && p.tx === tx) { pas(); n++; recul = Math.max(recul, (x - p.st.x) * Math.sign(tx - x)); }
+    expect(n / 60).toBeLessThan((d + 10) / p.speed + 1);
+    // jamais du mauvais côté (0,6 m sinon) ; le long du comptoir, il contourne la file
+    if (d > 10) expect(recul).toBeLessThan(0.2);
+  });
   it('en courant tout droit sur la porte, un promeneur s\'arrête au seuil ; le vendeur sorti, lui, rentre à son poste', () => {
     const course = { dx: 0, dy: -1, speed: 3.6, grimpe: true }, porte = (TRUCK.door0 + TRUCK.door1) / 2, p = M.peds[6];
     Object.assign(p.st, { x: porte, y: TRUCK.y1 + 4, vx: 0, vy: 0 });
@@ -62,6 +70,17 @@ describe('le camion à crêpes, dans l\'ordre du jeu', () => {
     const v = M.peds[VENDOR]; Object.assign(v.st, { x: porte + 1, y: TRUCK.y1 + 3, vx: 0, vy: 0 });
     for (let n = 0; n < 30 * 60; n++) pas();
     expect(v.st.x).toBeGreaterThan(VENDOR_AREA[0] - 0.1); expect(v.st.x).toBeLessThan(VENDOR_AREA[1] + 0.1); expect(v.st.y).toBeLessThan(VENDOR_AREA[3] + 0.1);
+  });
+  it('où que se tienne le vendeur, qui est dedans en ressort, sans le traverser', () => {
+    const v = M.peds[VENDOR], p = M.peds[6], [x0, x1, y0, y1] = VENDOR_AREA; let essais = 0, pire = 0, pres = 9;
+    for (const vx of [x0, x1]) for (let k = 0; k <= 4; k++) for (const x of [52.03, 52.83]) for (const y of [-40.78, -39.4, -38.6, -37.83]) {
+      const vy = y0 + (y1 - y0) * k / 4; if (Math.hypot(vx - x, vy - y) < 0.5) continue;
+      Object.assign(v.st, { x: vx, y: vy, vx: 0, vy: 0 }); Object.assign(v, { tx: vx, ty: vy, wait: 3 });
+      Object.assign(p.st, { x, y, vx: 0, vy: 0 }); Object.assign(p, { wait: 0, tx: 70, ty: -40, lull: 0 }); M.goals.cd[6] = 1e9; M.goals.kind[6] = 0;
+      let n = 0; for (; n < 60 * 60 && inTruck(p.st.x, p.st.y); n++) { pas(); pres = Math.min(pres, Math.hypot(v.st.x - p.st.x, v.st.y - p.st.y)); }
+      essais++; pire = Math.max(pire, n / 60);
+    }
+    expect(essais).toBeGreaterThan(50); expect(pire).toBeLessThan(25); expect(pres).toBeGreaterThan(0.4);
   });
   it('projeté dedans, il en ressort une fois relevé', () => {
     const p = M.peds[6]; Object.assign(p.st, { x: 52.1, y: TRUCK.y1 + 1.2, vx: 0, vy: 0 }); p.wait = 0;

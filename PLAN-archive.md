@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T186 (24 déc., branche `t186-promeneurs`) : promeneurs et collisions, lot 2 du carnet (B319, B414, B415, B411). Plus personne ne reste contre l'obélisque, entre deux bornes ou dans le camion à crêpes, ni ne danse à ses coins ; un corps couché garde la tête hors des voitures et des socles de pavillon. Relu, `--fast` seulement, pas sur iPhone. Écarté : B360. Restent B397, B433, B434.
 - T184 (24 déc.) : place pleine plus légère (47 joueurs en vue : 403 000 → 357 000 triangles), personne ne disparaît
 - T183 (24 déc.) : usure de la peinture au sol qui suit les pavés, bandes entières et dans leur contour, essais par monde
 - T178 (24 déc., branche `t178-collisions`) : promeneurs et collisions, lot 1 du backlog (B245, B257, B324, B330, B340, B342, B410). Un corps au sol ne finit plus dans une balustrade, un mur ou un meuble, y reste immobile et se relève sans saut ; la nuit, les promeneurs évitent le cube et les pièces du festival. Relu, `--fast` seulement, aucun test de rendu, rien sur iPhone. Restent B414, B415.
@@ -154,7 +155,9 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
-- 24 Dec — builder-gameplay — T186 to review: B319, B360, B415, B414, B411 (jeu/) done, B397 not reproduced.- 24 déc. — builder-gameplay — T178 relue, seconde passe faite, prête à fusionner (`t178-collisions`) : corps immobile au sol, relevé sans saut, coût réduit ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B414 et B415 restent.
+- 24 déc. — builder-gameplay — T186 relue, seconde passe faite, prête à fusionner (`t186-promeneurs`) : B360 retiré, sortie du camion corrigée dans l'ordre du jeu, plus personne pris dans sa zone ; `--fast` seulement, aucun test de rendu, rien sur iPhone.
+- 24 Dec — builder-gameplay — T186 to review: B319, B360, B415, B414, B411 (jeu/) done, B397 not reproduced.
+- 24 déc. — builder-gameplay — T178 relue, seconde passe faite, prête à fusionner (`t178-collisions`) : corps immobile au sol, relevé sans saut, coût réduit ; `--fast` seulement, aucun test de rendu, rien sur iPhone ; B414 et B415 restent.
 - 24 Dec — builder-gameplay — T178 handed to review on `t178-collisions`: B245, B410, B257, B340, B342, B324, B330 done, `--fast` only, no rendering test.
 - 24 Dec — orchestrator — T182 (merged as T177 in PR #53, renumbered: that ID was already the cars lot; owner: MIT licence, Dependabot merged by itself "for any major and minor alerts", no red PR into `main` but he may bypass): `LICENSE`, job `dependabot` in `publication.yml`, docs; the automatic merge has not run yet (no Dependabot PR exists).
 - 24 Dec — builder-visual — T177 reviewed and ready to merge from `t177-voitures`: last pass gives the driver's bust the pack model's head (h1, f1) when the people pack is loaded, removes the per-image allocations of the driver rule, adds a test each for the `fleet.fond` call and the halo scaling, fixes stale lines of `voitures.md`; `--fast` only, no rendering test, not on an iPhone; B412 and B413 remain.
@@ -265,6 +268,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T186 | **Pedestrians and collisions, backlog lot 2** (owner, 24 Dec: "continue to do all the backlog"): B319 wedged behind a pavilion, B360 way home over the roadway, B415 lying head in a stopped car, B414 drawn plinths, B397 hug beside the single-seater, B411 `Math.hypot` | done | builder-gameplay | branch `t186-promeneurs`: B319, B415, B414, B411 (`jeu/` only) done; B360 tried and set aside; B397 not reproduced, still open; B433, B434 opened. Reviewed, second pass done. No rendering test, no iPhone |
 | T178 | **Pedestrians and collisions, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B245 bus shelter gap, B410 and B257 bodies ending inside a balustrade or wall, B340 and B342 night festival solids, B324 and B330 simulation tests | done | builder-gameplay | branch `t178-collisions`: B324, B330, B410, B257, B245, B340, B342 done; `--fast` only, no rendering test, not on an iPhone. Second pass: a body at rest is still, no hop when getting up, cost cut. Digests re-recorded. Limits: B414, B415; detail in `PROGRESS.md`. |
 | T177 | **Cars, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B311 white band at the 32–37 m switch, B320 step under the SUV's rear glass, B321 drivers with real hair and skin and the race car's driver at mid level, B314 hub of a lost wheel, B303 AI cars fading at the far ends | done | builder-visual | branch `t177-voitures`. B311 (flank tilt 10.3° → 0.02°), B320 (step 13.7/11.0 cm gone at 3 levels), B314 (disc, caliper, hub), B303 (shrink over 14 m, 114.7 m out), B321 (hair and skin of the profile, or of the pack model h1/f1 once the people pack is there; race driver at mid). Reviewed; `check --fast` only, no rendering test, no frame time, B303 not seen in a browser, no iPhone. Left: B412, B413, rest of B321 (jacket, head from the driving camera) |
 | T171 | **People, backlog lot 1** (owner, 24 Dec: "continue to do all the backlog"): B26 closed fists, B326 prone pose, B332 lying body off its footprint, B181 look-alikes | done | builder-visual | branch `t171-personnes`. Done: B326, B332, B181 (`sosies.ts`, `ventre.ts`; `sosies.test.ts`, `ventre.test.ts`, `chute-avant.test.ts`). B26 not done (T176). Reviewed, `--fast` only, no rendering test (`proches` recommended, not run), not on an iPhone. B402, B403 remain |
@@ -372,7 +376,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
-- B360 (24 déc., T186) : réglé. Le chemin d'un promeneur coincé évite la chaussée hors passage piéton (coût 4) ; 213 → 98 m sur 60 retours tirés au sort. Le temps calme total sur la chaussée ne bouge pas : voir B432.
+- B360 (24 déc., T186) : essayé puis écarté. Un chemin qui évite la chaussée ne change pas le temps passé dessus (1 010 contre 1 000 piétons-secondes) et coûte en fluidité (pas le plus lent avec recherche 51,6 ms contre 13,1 ; médiane à chaud 4,3 contre 3,3) ; il rendait aussi un trajet dépendant des recherches d'avant (186 sur 400).
+- B432 (24 déc., T186) : fermé, pas voulu. Dévier le retour ordinaire changerait la façon de marcher des promeneurs.
+- B319 (24 déc., T186) : réglé aussi dans le jeu (camion, obélisque, bornes, trémie de l'est) ; `camion-sortie.test.ts`, `chemin.test.ts`.
 - B415 (24 déc., T186) : réglé. Voitures et éléphants prennent les mêmes cercles que le décor le long du corps couché ; `t186.test.ts`.
 - B414 (24 déc., T186) : réglé. Seul autre socle débordant mesuré : les pavillons (0,2 m) ; fontaines et obélisque tiennent dans leur emprise ; mobilier non mesuré.
 - B245 (T178, 24 Dec.) : bus shelter moved, a walker passes along the balustrade.
