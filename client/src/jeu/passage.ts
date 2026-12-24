@@ -7,7 +7,7 @@ import { flying } from '@shared/balloon';
 import { GEL } from '../zones/cycle';
 import { inWorld } from '@shared/world';
 import { ARRET, CABINE_DEMI, CABINES, devantPorte, ENGAGE, ETAPES, etapeA, GIVREE, presPorte, SECRETE, type Etape } from '@shared/passage';
-import { body, camera, DT, el, meBody, renderer, scene, walker, wPrev } from './monde';
+import { body, camera, DT, el, fx, meBody, renderer, scene, walker, wPrev } from './monde';
 import { mode, ajouterUsageMonter, enEntree } from './voiture';
 import { setAbri, setVerrou } from './etat';
 import { surPiste } from '@shared/playa';
@@ -119,7 +119,7 @@ export function stepPassage(): boolean {
 export function changerMonde(m: Monde): void {
   if (monde === 'noel' && m !== 'noel') { sortirNoel(); basculerNoel(scene, renderer, false); }
   if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); }
-  monde = m;
+  monde = m; fx.vider();   // la gomme et la fumée d'un monde ne passent pas dans l'autre (T244)
   if (m === 'nuit') { basculerNuit(scene, renderer, true); ecarterFoule(surPiste); } else if (m === 'noel') { basculerNoel(scene, renderer, true); entrerNoel(); }
 }
 function lerpCap(a: number, b: number, k: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; }

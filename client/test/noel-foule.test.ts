@@ -55,6 +55,14 @@ describe('surTrajet : qui passerait un jour par un endroit', () => {
   });
 });
 
+describe('changement de monde : la gomme et la fumée restent dans le leur (T244)', () => {
+  it('vidées une fois à chaque passage, aller et retour', () => {
+    const v = vi.spyOn(M.fx, 'vider');
+    for (const m of ['noel', 'jour', 'nuit', 'jour'] as const) { v.mockClear(); changerMonde(m); expect(v, m).toHaveBeenCalledTimes(1); }
+    v.mockRestore();
+  });
+});
+
 describe('monde de Noël : la piste et le couloir de tir restent libres (B400)', () => {
   it('150 s : personne de la foule sur le parcours, aucun promeneur dans le couloir de tir', () => {
     noel(true);
