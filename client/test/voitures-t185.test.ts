@@ -7,7 +7,7 @@ const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ wi
   { get: (o, k: string) => o[k] ?? (() => undefined), set: () => true });
 (globalThis as unknown as Record<string, unknown>).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
 
-import { buildFleet, buildModel, GLASS_FAR, JANTE_CUITE, JANTE_LOIN, OMBRE_H, PIECE_ROUE, VERNIS_VITRE, VITRE_CUITE, vitreCuite, type Vitre } from '../src/cars';
+import { buildFleet, buildModel, GLASS_FAR, JANTE_CUITE, JANTE_LOIN, OMBRE_H, PIECE_ROUE, TEINTE_NUIT, VERNIS_VITRE, VITRE_CUITE, vitreCuite, type Vitre } from '../src/cars';
 import { CAISSE_MARGE, TACHE, VOITURE_MARGE } from '../src/contact';
 import { WORLD } from '@shared/world';
 import { BARRE_LOIN } from '../src/cars-hd';
@@ -103,7 +103,7 @@ describe('B454 (T224) — le vitrage cuit ne reçoit pas le soleil direct, à au
       // rien ne dépend plus de la place de la caméra : même vitre, même règle, à tout azimut
       expect(sh.vertexShader).not.toContain('reflect( normalize( ( modelMatrix');
       const l = (re: RegExp) => re.exec(sh.vertexShader)![1];
-      textes.add([l(/float vitre = (.+), partVernis = /), l(/partVernis = ([^;]+);/), l(/vVernis = vec2\( ([^;]+) \);/), l(/vColor\.rgb \*= mix\( vec3\( 1\.0 \), vec3\( ([\d., ]+) \), vitre \)/), l(/vSoleil = (sol[^;]*);\n vVernis\.y \*= sol;/)].join(' @ ')); }
+      textes.add([l(/float vitre = (.+), partVernis = /), l(/partVernis = ([^;]+);/), l(/vVernis = vec2\( ([^;]+) \);/), l(/vColor\.rgb \*= mix\( vec3\( 1\.0 \), mix\( vec3\( [\d., ]+ \), vec3\( ([\d., ]+) \), clamp\( toneMappingExposure/), l(/vSoleil = (sol[^;]*);\n vVernis\.y \*= sol;/)].join(' @ ')); }
     expect(textes.size).toBeGreaterThanOrEqual(1);
     const step = (e: number, x: number) => x >= e ? 1 : 0;
     for (const txt of textes) { const [vitre, part, gains, teinte, soleil] = txt.split(' @ ');
@@ -115,6 +115,8 @@ describe('B454 (T224) — le vitrage cuit ne reçoit pas le soleil direct, à au
         // l'habitacle vu au travers est gris chaud : à l'écran la vitre n'est plus bleue, son rouge remonte au-dessus de son bleu
         const c = lin(vitreCuite(m, p)).map((x, k) => x * v.teinte[k]); expect(c[0]).toBeGreaterThan(c[2]); }
       for (const hex of [...JANTE_LOIN, ...JANTE_CUITE.flat(), 0x111111]) { const v = lire(hex); expect([v.ciel, v.eclat, v.direct]).toEqual([0, 0, 1]); expect(v.teinte).toEqual([1, 1, 1]); } }
+    // la nuit, sans teinte : la lumière rouge du festival rougissait les vitres brunes
+    expect(Math.max(...TEINTE_NUIT) / Math.min(...TEINTE_NUIT)).toBeLessThan(1.2); expect(Math.max(...TEINTE_NUIT)).toBeLessThan(0.7);
     // la vitre proche ne rend que les deux tiers du ciel ; un vernis entier l'éclaircirait, un vernis nul l'éteindrait
     expect(VERNIS_VITRE).toBeGreaterThan(0.5); expect(VERNIS_VITRE).toBeLessThan(0.8);
   });

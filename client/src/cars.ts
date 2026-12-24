@@ -609,10 +609,10 @@ function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null,
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
     // `vitre` (0 ou 1, vitrage cuit seulement) : pas de soleil direct (ni l'éclat du vernis, ni, dans `ombreCuite`, la lumière du pixel)
-    if (mask) { sh.vertexShader = 'varying vec2 vVernis;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+    if (mask) { sh.vertexShader = 'varying vec2 vVernis; uniform float toneMappingExposure;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
  float vitre = ${vitrage}, partVernis = ${mask};
  vVernis = vec2( ${VERNIS_ENV.toFixed(2)} * max( partVernis, vitre * ${VERNIS_VITRE.toFixed(2)} ), ${VERNIS_SOLEIL.toFixed(2)} * partVernis );`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vColor.rgb *= mix( vec3( 1.0 ), vec3( ${TEINTE_VITRE.map(v => v.toFixed(2)).join(', ')} ), vitre );`); sh.fragmentShader = 'varying vec2 vVernis;\n' + sh.fragmentShader; }
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vColor.rgb *= mix( vec3( 1.0 ), mix( vec3( ${TEINTE_NUIT.map(v => v.toFixed(2)).join(', ')} ), vec3( ${TEINTE_VITRE.map(v => v.toFixed(2)).join(', ')} ), clamp( toneMappingExposure * 2.0 - 1.0, 0.0, 1.0 ) ), vitre );`); sh.fragmentShader = 'varying vec2 vVernis;\n' + sh.fragmentShader; }
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0
  { float vf = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), vf2 = vf * vf; vf = 0.04 + 0.96 * vf2 * vf2 * vf;
@@ -769,8 +769,9 @@ const ENV_METAL = 1.6;   // gain du reflet d'environnement sur le métal du mod�
 // caméra passait dans cet éclat. T185 ne le corrigeait qu'à contre-jour, par le rayon réfléchi. Il n'en reçoit donc plus rien, à
 // aucun azimut ; il garde le ciel, à VERNIS_VITRE du vernis (la vitre proche, transparente, n'en rend que les deux tiers).
 // TEINTE_VITRE : les teintes cuites doivent rester bleues pour être reconnues ; ce qu'on voit au travers d'une vitre est un habitacle
-// beige et gris. La couleur est donc réchauffée ici, par sommet, une fois le vitrage reconnu.
-export const VERNIS_VITRE = 0.68, TEINTE_VITRE = [2.3, 1.15, 0.5];
+// beige et gris. La couleur est donc réchauffée ici, par sommet, une fois le vitrage reconnu. TEINTE_NUIT : la nuit, la lumière rouge du festival ferait de ce
+// brun des vitres rouges ; la vitre proche y est sombre et neutre. L'exposition du rendu dit l'heure, comme pour le soleil (soleil.ts).
+export const VERNIS_VITRE = 0.68, TEINTE_VITRE = [2.3, 1.15, 0.5], TEINTE_NUIT = [0.55, 0.52, 0.5];
 const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6, F1_ENV = 1.3;
 const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VITRAGE_LOIN = 'color.r * 1.5 <= color.b && color.b >= 0.03', VITRE_LOIN = 'step( color.r * 1.5, color.b ) * step( 0.03, color.b )';
 
