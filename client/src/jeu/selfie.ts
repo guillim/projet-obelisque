@@ -44,3 +44,5 @@ export function cameraSelfie(cam: THREE.Vector3, vise: THREE.Vector3, x: number,
   moi.x = x; moi.y = y; moi.h = h; moi.sol = meBody.z + meBody.fly.alt + truckFloor(x, y); moi.taille = people.height(SLOT_ME);
   vue.image(moi, cam, vise, dt);
 }
+/** À chaque image au volant : la vue à pied ne reste pas figée là où je l'ai laissée, elle repartirait à la sortie. */
+export function oublierSelfie(): void { vue.oublie(monSelfie().geste); }

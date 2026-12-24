@@ -75,6 +75,8 @@ export function creerVueSelfie(lieu: Lieu) {
       vise.x += (x - vise.x) * k; vise.y += (sol + taille - 0.18 - vise.y) * k; vise.z += (-y - vise.z) * k;
       return k;
     },
+    /** Une autre caméra a la main (voiture) : la vue est abandonnée et le geste `g` ne la reprendra pas. */
+    oublie(g: number): void { geste = g; u = 0; phase = 0; },
     /** Angle d'arrivée choisi (tests). */
     angle: (): number => cible,
   };

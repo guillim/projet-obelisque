@@ -27,7 +27,7 @@ import { setShake, shake, lerpAngle, setCamH, camH, setFootYaw, footYaw, nowMs }
 import { remotes } from './reseau';
 import { concertClock, someoneNear } from './foule';
 import { mainsSelfie, poseEmote, renderEmotes } from './emoticones';
-import { cameraSelfie } from './selfie';
+import { cameraSelfie, oublierSelfie } from './selfie';
 import { poseActions } from './actions';
 import { elanDe, grimpeDistante, grimpeurs, maGrimpe, maVue, penteDe, perche, vueDe } from './escalade';
 import { telPed, tels } from './telephone';
@@ -208,6 +208,7 @@ export function render(alpha: number, dt: number): void {
     camera.position.set(x - cx * dist + skX * sk * cy, cam.height + skY * sk, -(y - cy * dist) + skX * sk * cx);
     tmp.set(x + Math.cos(h) * cam.lookAhead, 1.1, -(y + Math.sin(h) * cam.lookAhead));
     camLooping(driving, dt, camera.position, tmp, x, y, c.pose.z);
+    oublierSelfie();
     camera.lookAt(tmp); camera.rotateZ(skR * sk * 0.16);
     champ(fovCible(), dt);
   } else {
