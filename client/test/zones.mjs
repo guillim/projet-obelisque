@@ -89,7 +89,8 @@ if (PARTS.includes('charge')) {
       check(`${nom}, ${tour} : zone ouverte, solides inscrits, trottoir lu dans la rue`, r.z.etat === 'ouverte' && s1.n > s0 && s1.sol === 'walk', `${r.z.etat} ${r.z.raison}`);
       check(`${nom}, ${tour} : paquet ${tour === 'du cache' ? 'lu du cache' : 'pris au réseau'}`, m.cache === (tour === 'du cache'));
       check(`${nom}, ${tour} : aucune image du chargement ne dépasse de 30 ms la médiane d'avant (${f1(avant.med)} ms)`, r.pire < avant.med + 30, `pire image ${f1(r.pire)} ms sur ${r.n}`);
-      check(`${nom}, ${tour} : ni texture ni programme de plus, ${apres.geo - avant.geo} géométrie(s)`, apres.tex === avant.tex && apres.prog === avant.prog, `textures ${avant.tex}→${apres.tex}, programmes ${avant.prog}→${apres.prog}`);
+      // T191 : un paquet porte ses textures (budget : 24 Mo en mémoire graphique) ; ses matériaux gardent les programmes de la place
+      check(`${nom}, ${tour} : aucun programme de plus, textures du paquet sous 24 Mo, ${apres.geo - avant.geo} géométrie(s)`, apres.prog === avant.prog && m.textures <= 24 * 1048576, `programmes ${avant.prog}→${apres.prog}, textures ${avant.tex}→${apres.tex} (${f1(m.textures / 1048576)} Mo)`);
       lignes.push(`${nom}, ${tour} : ouverte ${Math.round(r.ms)} ms après l'approche (paquet ${Math.round(m.reseau)} ms, décodage ${f1(m.decodage)} ms, chantier ${Math.round(m.chantier)} ms, plus longue tranche ${f1(m.tranche)} ms) ; la moto à 62 m/s parcourt ${Math.round(r.ms * 0.062)} m, la règle joue à 260 m ; image médiane ${f1(avant.med)} → ${f1(apres.med)} ms, appels ${avant.dc} → ${apres.dc}, triangles ${avant.tri} → ${apres.tri}`);
       await p.close();
     }
