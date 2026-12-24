@@ -130,10 +130,14 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // T186 (24 déc.) : relevées exprès, deux lancers identiques : une personne couchée contre un pavillon reste hors de son socle dessiné (B414).
 // Seconde passe de T186 : relevées une fois à la fin, deux lancers identiques : on contourne le camion à crêpes sans danser à ses coins
 // (`detour`), on sort de l'intérieur par la porte et on n'y entre plus à pied.
+// T202 (24 déc.) : relevées une fois à la fin, deux lancers identiques : retenu au bord d'une zone on perd sa vitesse vers l'extérieur, on
+// renonce à la file après 8 s sans se rapprocher, qui est dans le camion attend le vendeur.
+// Seconde passe de T202 : relevées une fois à la fin, deux lancers identiques : on freine avant le bord au lieu de s'y arrêter net, un
+// suiveur à sa place marche à l'allure de son meneur, et qui attend dans le camion se range contre la paroi.
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['492c20b9', 'ff7371f8', 'd4198a6d', 'b9b240d5', 'dc3d9c12', 'be4e2aa9', '93dbf96c', '0d8c01e8', 'c907d227', '7f495974'],
-  1: ['00f2a0bc', 'df17aaeb', '05bb607e', '4796ec2b', '6d8968b9', '93267a9d', 'c92481db', '7533ef35', '0b74784b', '91be920b'],
-  2: ['0a633a3e', '32ac1d80', '8b226fdf', '54658bbc', 'f80b223e', 'd18dfcee', '967ceb73', '52f36b4a', '676bb36c', '51b5abd5'],
+  0: ['a8a0a61a', '899913d8', 'a8400366', '0f386b6d', '711500a7', '388fdaaf', 'd99d05c2', '3242a431', '5f1b17e7', '3d21ebc0'],
+  1: ['08e30a50', '77d7d9c8', '201201ad', 'a1473853', '01578886', 'ff9d6584', 'acd2b337', '1ab26952', 'bad65472', '01f24836'],
+  2: ['d10beb5c', 'dfec2fe3', 'a96dafae', 'abda38ca', '4126ae86', '50f8d98e', '2244c216', '56d2e9ac', 'd3caa11d', '16adec75'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

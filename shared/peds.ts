@@ -112,6 +112,12 @@ function turnTo(s: WalkerState, h: number, dt: number): void {
   if (det.hypot(s.vx, s.vy) > 0.4) return;                                     // encore en marche : le cap suit la vitesse
   const d = det.atan2(det.sin(h - s.h), det.cos(h - s.h)), m = 5 * dt; s.h += Math.max(-m, Math.min(m, d));
 }
+const FREIN = 6;                         // m/s² : freinage avant le bord d'une zone, un peu sous l'accélération d'un corps (CFG.accel)
+/** Part de l'allure (d, de -1 à 1, sur un axe) qui laisse s'arrêter au bord lo ou hi de la zone, au freinage FREIN (T202). */
+function versBord(d: number, speed: number, a: number, lo: number, hi: number, dt: number): number {
+  const e = Math.max(0, d > 0 ? hi - a : a - lo), h = FREIN * dt / 2, v = Math.min(e / dt, Math.sqrt(h * h + 2 * FREIN * e) - h) / speed;
+  return d > v ? v : d < -v ? -v : d;
+}
 // Consigne d'un personnage qui agit (voir npc.ts) : direction (dx, dy) et allure, ou rester sur place (speed 0) ; null : promenade normale.
 // fh : sur place, cap vers lequel il se tourne (un ami regarde la personne qu'il suit, T22).
 // sep (ami, T22) : il s'écarte des autres corps (promeneurs, joueurs) même en courant, et ne les traverse pas ;
@@ -190,6 +196,9 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       if (retour) [dx, dy] = capRetour(esc, i, p, Math.max(z[0], Math.min(z[1], s.x)), Math.max(z[2], Math.min(z[3], s.y)), dx, dy, dt);
       if (tenteGrimpe(esc, i, p, dx, dy, speed, !!g?.grimpe || retour, retour, dt)) continue;
     }
+    // Reste dans sa zone (ne descend pas sur la chaussée) ; un ami qui suit : dans la zone où il était. Il freine avant le bord (T202)
+    const k = g?.keep ? zoneAt(s.x, s.y) : -1, q = !outside && !g ? z : k >= 0 ? ZONES[k] : null;
+    if (q && speed > 0) { dx = versBord(dx, speed, s.x, q[0], q[1], dt); dy = versBord(dy, speed, s.y, q[2], q[3], dt); }
     CFG.speed = speed; CFG.glisse = g?.glisse; if (g?.vrille) s.h += g.vrille * dt;
     const ox = s.x, oy = s.y;
     stepWalker(s, dx, dy, CFG, cars, dt);                                          // une voiture, arrêtée ou non, ne se traverse pas (T51)
@@ -199,9 +208,15 @@ function stepPedsInner(peds: Ped[], avoid: readonly Autre[], dt: number, go: rea
       for (let j = 0; j < shown; j++) { if (j !== i && peds[j].fly.ph === FLY_NONE) solidFrom(s, peds[j].st.x, peds[j].st.y); }
       for (let k = 0; k < avoid.length; k++) if (!avoid[k].fast) solidFrom(s, avoid[k].x, avoid[k].y);
     }
-    // Reste dans sa zone (ne descend pas sur la chaussée) ; un ami qui suit : dans la zone où il était
-    if (!outside && !g) { if (s.x < z[0]) s.x = z[0]; if (s.x > z[1]) s.x = z[1]; if (s.y < z[2]) s.y = z[2]; if (s.y > z[3]) s.y = z[3]; }
-    else if (g?.keep) { const k = zoneAt(ox, oy); if (k >= 0) { const q = ZONES[k]; s.x = Math.max(q[0], Math.min(q[1], s.x)); s.y = Math.max(q[2], Math.min(q[3], s.y)); } }
+    // Retenu au bord, il perd sa vitesse vers l'extérieur (T202) : les jambes s'arrêtent, et la règle des 6 s d'un but le voit à l'arrêt.
+    // Qui rentre dans sa zone garde la sienne
+    if (q) {
+      const x = Math.max(q[0], Math.min(q[1], s.x)), y = Math.max(q[2], Math.min(q[3], s.y));
+      if (x !== s.x) { if ((s.x - x) * s.vx > 0) s.vx = 0; s.x = x; }
+      if (y !== s.y) { if ((s.y - y) * s.vy > 0) s.vy = 0; s.y = y; }
+      // un suiveur arrêté là, son meneur hors de la zone : il se tourne vers lui, et repart dès qu'il le peut
+      if (!g && p.lead >= 0 && det.hypot(s.vx, s.vy) <= 0.4) { const L = peds[p.lead].st; if (L.x < q[0] || L.x > q[1] || L.y < q[2] || L.y > q[3]) turnTo(s, det.atan2(L.y - s.y, L.x - s.x), dt); }
+    }
     const v = det.hypot(s.vx, s.vy); p.phase += v * dt * 4.4 / (1 + 0.35 * Math.max(0, Math.min(1, (v - 2.2) / 3))); p.amp = v;   // amp = vitesse (m/s), lue par l'animation
   }
 }
