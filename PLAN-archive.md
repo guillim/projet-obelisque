@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- T177 (24 déc.) : licence MIT, corrections de sécurité de Dependabot fusionnées seules quand les vérifications sont vertes, README et textes à jour (multijoueur en ligne). Réglages GitHub à faire par le propriétaire : H8.
 - T173 (24 déc.) : gestes et sons, lot 1 du backlog (B292, B293, B298, B322, B313, B327) : sons atténués par la distance, pas de la foule proche, selfie de face, crêpe passée main à main, coups dans le dos. Relu deux fois, `--fast` seulement, aucun test de rendu, sons jamais entendus, pas sur iPhone. B406 et B407 restent.
 - T172 (24 déc., branche `t172-place`) : place, lot 1 du backlog. Figures des fontaines en bronze patiné mat (B307, elles lisent plus près de la terre cuite que du métal), ombres cuites des mâts, des paquets et des voitures garées (B306, B363), ville lointaine plus pâle et sols bleus la nuit (B282, B296). B245 reste. Relu, `--fast` seulement, pas de test de rendu, pas sur iPhone.
 - T175 (24 déc.) : `docs.mjs`, `check.mjs`, `regression.mjs` et les agents partent de `origin/main` ; la branche d'intégration supprimée ne fait plus échouer la CI.
@@ -143,6 +144,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 - T34 — No stutter in the first seconds: warm-up of every program, texture and buffer, pixel ratio calibrated behind the start screen, shadow cut without relink (done, merged 19 Dec, full check 33/33)
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
+- 24 Dec — orchestrator — T177 (owner: MIT licence, Dependabot merged by itself "for any major and minor alerts", no red PR into `main` but he may bypass): `LICENSE`, job `dependabot` in `publication.yml`, docs; the automatic merge has not run yet (no Dependabot PR exists).
 - 24 Dec — orchestrator — T173 reviewed twice and ready to merge from `t173-gestes-sons`: `--fast` only, no rendering test; sounds never heard, not on an iPhone; B406 and B407 remain.
 - 24 Dec — builder-visual — T172 reviewed and ready to merge from `t172-place`: tests added for B296 and B363, docs fixed; `--fast` only, no rendering test, not seen on an iPhone; B245 stays in the backlog.
 - 24 Dec — builder-visual — T172 handed to review on `t172-place`: B307, B306, B363, B282, B296 done with `--fast` only (no rendering test, no frame time); B245 left in the backlog.
