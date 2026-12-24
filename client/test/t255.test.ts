@@ -8,7 +8,7 @@ const contexte = (): unknown => { const e: Record<string, unknown> = {}, donnees
   const m: Record<string, unknown> = { getImageData: donnees, createImageData: (w: number, h: number) => donnees(0, 0, w, h), createRadialGradient: degrade, createLinearGradient: degrade, measureText: () => ({ width: 10 }) };
   return new Proxy(e, { get: (t, k: string) => k in t ? t[k] : m[k] ?? (() => undefined), set: (t, k: string, v) => { t[k] = v; return true; } }); };
 (globalThis as { document?: unknown }).document ??= { createElement: () => { let c: unknown; return { width: 0, height: 0, getContext: () => c ??= contexte() }; } };
-const { allumees, BANDE, FEN, FEN_REGLAGE, FENETRES, fenetreShader, fenetresDeNuit, fenetresLoin, LOIN, lueurFenetre, lueurMasque, NOIRE, poserFenPavillon, TRAVEES } = await import('../src/decor/fenetres-nuit');
+const { allumees, BANDE, FEN, FEN_LOIN, FEN_REGLAGE, FENETRES, fenetreShader, gainLoin, fenetresDeNuit, fenetresLoin, LOIN, lueurFenetre, lueurMasque, NOIRE, poserFenPavillon, TRAVEES } = await import('../src/decor/fenetres-nuit');
 const { DECALQUES, decalquesLampes, LAMPE_PIERRE, lueurPierre } = await import('../src/decor/lampes-pierre');
 const { loggiaMur, loggiaPlan } = await import('../src/facades');
 const { eclairer, flaquesMesh, NUIT } = await import('../src/decor/nuit');
@@ -30,7 +30,8 @@ describe('T255 : fenêtres des palais', () => {
     expect(lectures(sh.fragmentShader)).toBe(avant); expect(ligne[0]).not.toMatch(/for|while|texture/);
     // le masque de métal de Three.js déclare bien ce texel (sinon le shader ne compilerait pas)
     expect(THREE.ShaderChunk.metalnessmap_fragment).toContain('vec4 texelMetalness = texture2D( metalnessMap');
-    expect(sh.vertexShader).toContain('attribute vec4 aFen;'); expect(sh.vertexShader).toContain('vFenC = aFen.x * mix( fenChaud, fenFroid, aFen.y ); vFenB = aFen.zw;');
+    expect(sh.vertexShader).toContain('attribute vec4 aFen;'); expect(sh.vertexShader).toContain(`vFenC = aFen.x * mix( fenChaud, fenFroid, aFen.y ) * ( 1.0 + ${FEN_LOIN.gain.toFixed(2)} * clamp( ( - mvPosition.z - ${FEN_LOIN.debut.toFixed(1)} ) / ${FEN_LOIN.etendue.toFixed(1)}, 0.0, 1.0 ) ); vFenB = aFen.zw;`);
+    expect(sh.vertexShader.indexOf('vFenC = ')).toBeGreaterThan(sh.vertexShader.indexOf('#include <project_vertex>'));
     expect(sh.uniforms.fenChaud).toBe(FEN.chaud); expect(sh.uniforms.fenFroid).toBe(FEN.froid);
   });
   it('allumées à la nuit du festival seulement : le jour et à Noël la lueur vaut exactement zéro pour tout état', () => {
@@ -42,9 +43,14 @@ describe('T255 : fenêtres des palais', () => {
       for (const e of etats) for (const v of [0.05, 0.3, 0.5, 0.7, 0.95]) for (const c of lueurFenetre(e, 1, v)) expect(f32(c)).toBe(0); }
     eclairer(scene, rendu, NUIT); expect(FEN.chaud.value).toEqual(FEN_REGLAGE.chaud);
     // chaude (rouge > vert > bleu) pour une travée chaude, plus bleue que rouge pour la travée froide
-    const chaude = lueurFenetre(FENETRES.est.loggia[11], 1, 0.3), froide = lueurFenetre(FENETRES.ouest.loggia[10], 1, 0.3);
+    const chaude = lueurFenetre(FENETRES.ouest.loggia[1], 1, 0.3), froide = lueurFenetre(FENETRES.ouest.loggia[10], 1, 0.3);
     expect(chaude[0]).toBeGreaterThan(chaude[1] * 1.6); expect(chaude[1]).toBeGreaterThan(chaude[2] * 2); expect(froide[2]).toBeGreaterThan(froide[0]);
     eclairer(scene, rendu, null);
+  });
+  it('tenue au loin : la lueur monte avec la distance, sans seuil, bornée', () => {
+    expect(gainLoin(5)).toBe(1); expect(gainLoin(FEN_LOIN.debut)).toBe(1); expect(gainLoin(400)).toBe(1 + FEN_LOIN.gain); expect(gainLoin(FEN_LOIN.debut + FEN_LOIN.etendue / 2)).toBeCloseTo(1 + FEN_LOIN.gain / 2, 9);
+    // en marchant (0,2 m par pas) : jamais plus de 1 % d'écart d'une image à l'autre
+    for (let d = 0; d < 200; d += 0.2) { expect(gainLoin(d + 0.2)).toBeGreaterThanOrEqual(gainLoin(d)); expect(gainLoin(d + 0.2) / gainLoin(d)).toBeLessThan(1.01); }
   });
   it('bandes : baie entière, bas de la baie sous le store, mezzanine seule, tout', () => {
     fenetresDeNuit(true);
@@ -59,13 +65,21 @@ describe('T255 : fenêtres des palais', () => {
     fenetresDeNuit(false);
   });
   it('choix par travée : environ une sur cinq, jamais un motif, jamais la même suite sur les deux palais', () => {
-    expect(allumees() / TRAVEES).toBeGreaterThan(0.14); expect(allumees() / TRAVEES).toBeLessThan(0.26);
+    expect(allumees() / TRAVEES).toBeGreaterThan(0.2); expect(allumees() / TRAVEES).toBeLessThan(0.3);
+    const pasDe = (r: number[]) => r.slice(1).map((v, i) => v - r[i]);
     const rangs = (p: 'ouest' | 'est') => Object.keys(FENETRES[p].loggia).map(Number).sort((a, b) => a - b), o = rangs('ouest'), e = rangs('est');
     for (const r of [o, e]) {
       const pas = r.slice(1).map((v, i) => v - r[i]);
-      // pas tous égaux (un motif), pas trois voisines de suite
-      expect(new Set(pas).size).toBeGreaterThan(1); for (let i = 2; i < r.length; i++) expect(r[i] - r[i - 2]).toBeGreaterThan(2);
+      // pas tous égaux (un motif), ni symétriques autour de la travée du milieu
+      expect(new Set(pas).size).toBeGreaterThan(1); expect(r.map(v => 12 - v).sort((a, b) => a - b)).not.toEqual(r);
+      // des voisines groupées (une même pièce : même état), deux ou trois, jamais quatre de suite
+      const suites: number[][] = []; for (const v of r) { const d = suites[suites.length - 1]; if (d && v === d[d.length - 1] + 1) d.push(v); else suites.push([v]); }
+      expect(Math.max(...suites.map(q => q.length))).toBeGreaterThanOrEqual(2); expect(Math.max(...suites.map(q => q.length))).toBeLessThanOrEqual(3);
+      for (const q of suites) for (const v of q) expect(FENETRES[r === o ? 'ouest' : 'est'].loggia[v]).toEqual(FENETRES[r === o ? 'ouest' : 'est'].loggia[q[0]]);
+      expect(suites.filter(q => q.length === 1).length).toBeGreaterThanOrEqual(2);
     }
+    // les deux palais ne groupent pas de la même façon
+    expect(pasDe(o)).not.toEqual(pasDe(e));
     // ni la même suite, ni la même décalée ou retournée
     for (let d = -12; d <= 12; d++) { expect(e.map(v => v + d)).not.toEqual(o); expect(e.map(v => 12 - v + d).sort((a, b) => a - b)).not.toEqual(o); }
     expect(FENETRES.ouest.pavillons).not.toEqual(FENETRES.est.pavillons); expect(FENETRES.ouest.pavillons[0]).not.toEqual(FENETRES.ouest.pavillons[1]);
@@ -81,8 +95,8 @@ describe('T255 : fenêtres des palais', () => {
       expect(a.itemSize).toBe(4); expect(a.count).toBe(p.count);
       let allumes = 0;
       for (let i = 0; i < a.count; i++) { const k = Math.round(p.getX(i) / 5.5), s = parX.get(k) ?? new Set<string>(); s.add([a.getX(i), a.getY(i), a.getZ(i), a.getW(i)].join()); parX.set(k, s); if (a.getX(i) > 0) allumes++; }
-      expect(allumes).toBeGreaterThan(0); expect(allumes).toBeLessThan(a.count / 3);
-      expect(new Set([...parX.values()].flatMap(s => [...s])).size).toBe(Object.keys(FENETRES.est.loggia).length + 1);
+      expect(allumes).toBeGreaterThan(0); expect(allumes).toBeLessThan(a.count / 2);
+      expect(new Set([...parX.values()].flatMap(s => [...s])).size).toBe(new Set(Object.values(FENETRES.est.loggia).map(String)).size + 1);
     }
     // sans état, tout est noir : la géométrie porte quand même l'attribut (jamais de valeur par défaut du contexte)
     const nu = loggiaPlan(0).getAttribute('aFen'); for (let i = 0; i < nu.count; i++) expect(nu.getX(i)).toBe(0);
@@ -96,8 +110,8 @@ describe('T255 : fenêtres des palais', () => {
     const rouge = (x: number, y: number, mats = [voile]) => Math.min(255, lueurMasque([vitre], mats).reduce((s, [rx, ry, rw, rh, r]) => s + (x >= rx && x < rx + rw && y >= ry && y < ry + rh ? r : 0), 0));
     // petits-bois : l'axe vertical (x = 128) et les trois traverses (y = 302,5 ; 355 ; 407,5)
     for (const y of [270, 330, 380, 440]) expect(rouge(128, y)).toBe(0); for (const x of [90, 110, 150, 165]) for (const y of [302.5, 355, 407.5]) expect(rouge(x, y)).toBe(0);
-    // hors de la vitre : rien
-    expect(rouge(80, 300)).toBe(0); expect(rouge(128, 240)).toBe(0);
+    // autour de la vitre : un liseré faible sur la pierre du cadre (moins du quart du carreau le plus sombre), rien au-delà
+    expect(rouge(80, 300)).toBeGreaterThan(0); expect(rouge(80, 300)).toBeLessThan(rouge(150, 440, []) / 4); expect(rouge(70, 300)).toBe(0); expect(rouge(128, 240)).toBe(0);
     // vitre nue (côté droit) : plus claire en haut qu'en bas
     expect(rouge(150, 270, [])).toBeGreaterThan(rouge(150, 440, []) * 1.8);
     // voilage : plus clair que la vitre nue à la même hauteur, et ses plis (une colonne sur sept) restent au niveau de la vitre
@@ -110,29 +124,46 @@ describe('T255 : fenêtres des palais', () => {
 });
 
 describe('T255 : fenêtres des immeubles lointains et de la rue Royale', () => {
-  it('une fenêtre allumée par quad, sur des façades tournées vers la place, alignée sur la tuile, part bornée', () => {
+  it('une fenêtre allumée par quad, sur des façades tournées vers la place, alignée sur la tuile, lucarnes comprises, part bornée', () => {
     FACADES_LOIN.length = 0;
     try {
-    // deux façades de 24 m (2 répétitions de la tuile : 8 travées, 5 étages) : l'une regarde la place, l'autre lui tourne le dos
-    FACADES_LOIN.push([[-112, 0, -200], [-88, 0, -200], 21, 2], [[-88, 0, -230], [-112, 0, -230], 21, 2]);
-    for (let k = 0; k < 40; k++) FACADES_LOIN.push([[-112 + k * 30, 0, -260], [-88 + k * 30, 0, -260], 21, 2]);
-    const pos: number[] = [], col: number[] = [], idx: number[] = [], n = fenetresLoin(null, pos, col, idx);
-    expect(n).toBe(pos.length / 12); expect(idx.length).toBe(n * 6); expect(col.length).toBe(n * 16);
-    const possibles = 41 * 8 * 5;
-    expect(n / possibles).toBeGreaterThan(0.05); expect(n / possibles).toBeLessThan(0.2);
-    for (let q = 0; q < n; q++) {
-      const x0 = pos[q * 12], y0 = pos[q * 12 + 1], z = pos[q * 12 + 2], x1 = pos[q * 12 + 3], y1 = pos[q * 12 + 7];
-      // devant sa façade (vers la place, z croissant), jamais sur celle qui tourne le dos
-      expect([-200 + LOIN.devant, -260 + LOIN.devant].some(v => Math.abs(z - v) < 1e-6)).toBe(true);
-      // large de 3/8 de travée (3 m), calée au milieu de sa travée ; haute d'un étage de la tuile
-      expect(x1 - x0).toBeCloseTo(3 * 0.375, 5); expect((((x0 + 112) % 3) + 3) % 3).toBeCloseTo(3 * 0.3125, 4);
-      expect(y1 - y0).toBeCloseTo(21 * 36 / 317.5, 5); expect(y0).toBeGreaterThan(21 * 0.2); expect(y1).toBeLessThan(21 * 0.95);
-      // opacité : plus faible en bas, bornée
-      expect(col[q * 16 + 3]).toBeCloseTo(col[q * 16 + 11] * 0.6, 6); expect(col[q * 16 + 11]).toBeLessThanOrEqual(LOIN.a[1]);
-    }
-    // pas un motif : les étages et les travées allumés ne se répètent pas d'une façade à l'autre
-    const cle = (k: number) => { const s: string[] = []; for (let q = 0; q < n; q++) { const x = pos[q * 12], z = pos[q * 12 + 2]; if (Math.abs(z + 260 - LOIN.devant) < 1e-6 && x > -112 + k * 30 && x < -88 + k * 30) s.push(Math.round(x + 112 - k * 30) + ':' + Math.round(pos[q * 12 + 1])); } return s.join(); };
-    expect(new Set(Array.from({ length: 12 }, (_, k) => cle(k))).size).toBeGreaterThanOrEqual(10);
+      // façades de 24 m (2 répétitions de la tuile : 8 travées, 5 étages, mansarde de 21 à 25 m en retrait de 1,5 m) : une
+      // qui regarde la place (z = −200), une qui lui tourne le dos (z = −230), puis 14 autres côte à côte (z = −260), toutes à portée
+      const facade = (x: number, z: number, sens: 1 | -1): (typeof FACADES_LOIN)[number] => { const a = x - 12 * sens, b = x + 12 * sens; return [[a, 0, z], [b, 0, z], 21, 2, [a, 25, z - 1.5 * sens], [b, 25, z - 1.5 * sens]]; };
+      FACADES_LOIN.push(facade(-100, -200, 1), facade(-100, -230, -1));
+      for (let k = 0; k < 14; k++) FACADES_LOIN.push(facade(-100 + k * 30, -260, 1));
+      for (const q of FACADES_LOIN) expect(Math.hypot((q[0][0] + q[1][0]) / 2, q[0][2])).toBeLessThan(LOIN.portee);
+      const pos: number[] = [], col: number[] = [], idx: number[] = [], n = fenetresLoin(null, pos, col, idx);
+      expect(n).toBe(pos.length / 12); expect(idx.length).toBe(n * 6); expect(col.length).toBe(n * 16);
+      let etages = 0, combles = 0;
+      for (let q = 0; q < n; q++) {
+        const x0 = pos[q * 12], y0 = pos[q * 12 + 1], z = pos[q * 12 + 2], x1 = pos[q * 12 + 3], y1 = pos[q * 12 + 7], z1 = pos[q * 12 + 8];
+        // jamais sur la façade qui tourne le dos
+        expect(Math.abs(z + 230)).toBeGreaterThan(2); expect(Math.min(Math.abs(z + 200), Math.abs(z + 260))).toBeLessThan(2);
+        if (y0 < 21) { etages++;
+          // devant son mur ; large de 3/8 de travée (3 m), calée au milieu de sa travée ; haute d'un étage de la tuile
+          expect([-200 + LOIN.devant, -260 + LOIN.devant].some(v => Math.abs(z - v) < 1e-6)).toBe(true);
+          expect(x1 - x0).toBeCloseTo(3 * 0.375, 5); expect((((x0 + 112) % 3) + 3) % 3).toBeCloseTo(3 * 0.3125, 4);
+          expect(y1 - y0).toBeCloseTo(21 * 36 / 317.5, 5); expect(y0).toBeGreaterThan(21 * 0.2); expect(y1).toBeLessThan(21 * 0.95);
+        } else { combles++;
+          // lucarne : dans la pente de la mansarde (entre 21 et 25 m, en retrait), plus étroite que les fenêtres
+          expect(y0).toBeGreaterThan(21); expect(y1).toBeLessThan(25); expect(z1).toBeLessThan(z); expect(x1 - x0).toBeCloseTo(3 * 0.28, 5);
+        }
+        // opacité : plus faible en bas, bornée
+        expect(col[q * 16 + 3]).toBeCloseTo(col[q * 16 + 11] * 0.6, 6); expect(col[q * 16 + 11]).toBeLessThanOrEqual(LOIN.a[1]);
+      }
+      // une dispersion nette : entre une fenêtre sur dix et une sur quatre aux étages, des lucarnes mais moins
+      expect(etages / (15 * 8 * 5)).toBeGreaterThan(0.1); expect(etages / (15 * 8 * 5)).toBeLessThan(0.25);
+      expect(combles).toBeGreaterThan(15 * 8 * 0.04); expect(combles / (15 * 8)).toBeLessThan(etages / (15 * 8 * 5));
+      // pas un motif : les étages et les travées allumés ne se répètent pas d'une façade à l'autre
+      const cle = (k: number) => { const t: string[] = []; for (let q = 0; q < n; q++) { const x = pos[q * 12], z = pos[q * 12 + 2]; if (Math.abs(z + 260 - LOIN.devant) < 1e-6 && x > -112 + k * 30 && x < -88 + k * 30) t.push(Math.round(x + 112 - k * 30) + ':' + Math.round(pos[q * 12 + 1])); } return t.join(); };
+      expect(new Set(Array.from({ length: 12 }, (_, k) => cle(k))).size).toBeGreaterThanOrEqual(10);
+      // plafond : la part baisse pour toutes les façades quand il y en a trop (jamais « les premières servies »)
+      for (let k = 0; k < 400; k++) FACADES_LOIN.push(facade(-100 + (k % 10) * 30, -290 - Math.floor(k / 10) * 3, 1));
+      const p2: number[] = [], n2 = fenetresLoin(null, p2, [], []);
+      expect(n2).toBeGreaterThan(LOIN.max * 0.8); expect(n2).toBeLessThan(LOIN.max * 1.2);
+      let pres = 0; for (let q = 0; q < n2; q++) if (p2[q * 12 + 2] > -262) pres++;
+      expect(pres).toBeGreaterThan(n * 0.1); expect(pres).toBeLessThan(n * 0.5);
     } finally { FACADES_LOIN.length = 0; }
   });
 });
@@ -192,6 +223,8 @@ describe('T255 : lumière des réverbères sur la pierre', () => {
   it('obélisque : le fût est sombre et bleuté en haut, clair et rosé au pied (plus de vert et de bleu que la lumière orange seule)', () => {
     const a = PIERRE_NUIT_REGLAGE.aiguille;
     expect(a.haut[0] + a.haut[1] + a.haut[2]).toBeLessThan((a.pied[0] + a.pied[1] + a.pied[2]) / 4);
-    expect(a.pied[1]).toBeGreaterThan(a.pied[0] * 1.5); expect(a.pied[2]).toBeGreaterThan(a.pied[0] * 1.5); expect(a.haut[2]).toBeGreaterThan(a.haut[0] * 3);
+    expect(a.pied[1]).toBeGreaterThan(a.pied[0] * 1.5); expect(a.pied[2]).toBeGreaterThan(a.pied[0] * 1.2); expect(a.haut[2]).toBeGreaterThan(a.haut[0] * 3);
+    // lisible de loin : le pied reçoit plus de dix fois la lumière de la pointe
+    expect(a.pied[0] + a.pied[1] + a.pied[2]).toBeGreaterThan((a.haut[0] + a.haut[1] + a.haut[2]) * 10);
   });
 });

@@ -19,13 +19,15 @@ export type Fen = [number, number, number, number];
 export const BANDE = { baie: [0.58, 1], tout: [2, 1], bas: [0.3066, 1], mezz: [-0.6, -1] } as const;
 const f = (force: number, froid: number, bande: keyof typeof BANDE): Fen => [force, froid, BANDE[bande][0], BANDE[bande][1]];
 export const NOIRE: Fen = [0, 0, 0, 1];
-/** Les travées allumées, choisies à la main : jamais un motif, jamais la même suite sur les deux palais. Le palais de l'ouest
- *  (un hôtel) veille plus que celui de l'est. `loggia` : par rang de travée (0 à 12, d'ouest en est) ; `pavillons` : pour chacun
- *  des deux pavillons d'about (ouest, est), [face (ses trois travées : un salon), puis les trois travées du flanc est, puis du
- *  flanc ouest, de la façade vers le fond]. */
+/** Les travées allumées, choisies à la main : environ une sur quatre, jamais un motif, jamais la même suite sur les deux
+ *  palais ; de temps en temps deux ou trois voisines dans le même état (une même pièce). Le palais de l'ouest (un hôtel) veille
+ *  plus que celui de l'est. `loggia` : par rang de travée (0 à 12, d'ouest en est) ; `pavillons` : pour chacun des deux pavillons
+ *  d'about (ouest, est), [face (ses trois travées : un salon), puis les trois travées du flanc est, puis du flanc ouest, de la
+ *  façade vers le fond]. */
+const SALLE = f(0.9, 0.06, 'baie'), GALERIE = f(0.82, 0.12, 'baie');
 export const FENETRES: Record<'ouest' | 'est', { loggia: Record<number, Fen>; pavillons: Record<number, Fen>[] }> = {
-  ouest: { loggia: { 1: f(0.9, 0.08, 'baie'), 4: f(0.72, 0, 'bas'), 5: f(1, 0.2, 'tout'), 10: f(0.6, 1, 'baie') }, pavillons: [{ 0: f(0.85, 0.05, 'baie') }, { 4: f(0.7, 0.3, 'mezz') }] },
-  est: { loggia: { 2: f(0.62, 0.1, 'bas'), 7: f(0.8, 0.15, 'mezz'), 11: f(0.95, 0, 'baie') }, pavillons: [{ 1: f(0.75, 0, 'baie') }, {}] },
+  ouest: { loggia: { 1: SALLE, 2: SALLE, 5: f(1, 0.2, 'tout'), 8: f(0.72, 0, 'bas'), 10: f(0.66, 1, 'baie') }, pavillons: [{ 0: f(0.85, 0.05, 'baie') }, { 1: f(0.78, 0.1, 'bas'), 4: f(0.7, 0.3, 'mezz') }] },
+  est: { loggia: { 2: f(0.8, 0.15, 'mezz'), 7: GALERIE, 8: GALERIE, 9: GALERIE, 12: f(0.64, 0.1, 'bas') }, pavillons: [{ 1: f(0.75, 0, 'baie') }, { 5: f(0.95, 0.85, 'tout') }] },
 };
 /** Nombre de travées vitrées des deux palais : 13 par loggia, 3 de face et 6 de flanc par pavillon. */
 export const TRAVEES = 2 * (13 + 2 * 9);
@@ -48,7 +50,11 @@ export function poserFenPavillon(g: THREE.BufferGeometry, etats: Record<number, 
 }
 
 /** Couleurs de la lueur (linéaire, avant l'exposition de nuit) : tungstène derrière des voilages, et un blanc froid. */
-export const FEN_REGLAGE = { chaud: [1.9, 0.95, 0.3], froid: [0.8, 1.0, 1.25] };
+export const FEN_REGLAGE = { chaud: [3.4, 1.75, 0.52], froid: [1.6, 2.0, 2.5] };
+/** Tenue au loin : à 100 m une vitre fait un ou deux pixels et se moyenne avec le mur sombre. La lueur est donc multipliée, par
+ *  sommet, par 1 + `gain` × la part de distance à la caméra entre `debut` et `debut` + `etendue` (m) : continu, sans seuil. */
+export const FEN_LOIN = { debut: 40, etendue: 100, gain: 2.6 };
+export const gainLoin = (d: number) => 1 + FEN_LOIN.gain * Math.min(1, Math.max(0, (d - FEN_LOIN.debut) / FEN_LOIN.etendue));
 export const FEN = { chaud: { value: [0, 0, 0] }, froid: { value: [0, 0, 0] } };
 /** Allume (nuit du festival) ou éteint (jour, Noël) les fenêtres : seules deux valeurs d'uniformes changent. */
 export function fenetresDeNuit(n: boolean): void {
@@ -63,7 +69,7 @@ export function lueurFenetre(e: Fen, r: number, v: number): number[] {
 export function fenetreShader(sh: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }): void {
   sh.uniforms.fenChaud = FEN.chaud; sh.uniforms.fenFroid = FEN.froid;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFen;\nuniform vec3 fenChaud;\nuniform vec3 fenFroid;\nvarying vec3 vFenC;\nvarying vec2 vFenB;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFenC = aFen.x * mix( fenChaud, fenFroid, aFen.y ); vFenB = aFen.zw;');
+    .replace('#include <project_vertex>', `#include <project_vertex>\n\tvFenC = aFen.x * mix( fenChaud, fenFroid, aFen.y ) * ( 1.0 + ${FEN_LOIN.gain.toFixed(2)} * clamp( ( - mvPosition.z - ${FEN_LOIN.debut.toFixed(1)} ) / ${FEN_LOIN.etendue.toFixed(1)}, 0.0, 1.0 ) ); vFenB = aFen.zw;`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFenC;\nvarying vec2 vFenB;')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vFenC * ( texelMetalness.r * step( vMapUv.y * vFenB.y, vFenB.x ) );');
 }
@@ -75,7 +81,9 @@ type Rect = [number, number, number, number];
  *  d'une lampe dans les grandes baies ; les voilages
  *  diffusent davantage, en bandes de 5 px séparées par leurs plis. Liste de remplissages à additionner. */
 export function lueurMasque(vitres: Rect[], mats: Rect[]): [number, number, number, number, number][] {
-  const out: [number, number, number, number, number][] = [], RANGS = [118, 84, 62, 48];
+  const out: [number, number, number, number, number][] = [], RANGS = [150, 118, 96, 80], HALO = 9, R_HALO = 16;
+  // la lumière déborde un peu sur la pierre du cadre (jamais sur la vitre : les petits-bois restent noirs)
+  for (const [x, y, w, h] of vitres) out.push([x - HALO, y - HALO, w + 2 * HALO, HALO, R_HALO], [x - HALO, y + h, w + 2 * HALO, HALO, R_HALO], [x - HALO, y, HALO, h, R_HALO], [x + w, y, HALO, h, R_HALO]);
   for (const [x, y, w, h] of vitres) for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) {
     const x0 = x + c * w / 2 + (c ? 2 : 0), x1 = x + (c + 1) * w / 2 - (c ? 0 : 2), y0 = y + r * h / 4 + (r ? 2 : 0), y1 = y + (r + 1) * h / 4 - (r < 3 ? 2 : 0);
     // chaque carreau un peu différent du voisin ; dans une grande baie, un abat-jour vu à travers la vitre
@@ -84,7 +92,7 @@ export function lueurMasque(vitres: Rect[], mats: Rect[]): [number, number, numb
     for (const [mx, my, mw, mh] of mats) {
       const a0 = Math.max(x0, mx), a1 = Math.min(x1, mx + mw), b0 = Math.max(y0, my), b1 = Math.min(y1, my + mh);
       if (b1 <= b0) continue;
-      for (let px = mx + 1; px < mx + mw; px += 7) { const p0 = Math.max(a0, px), p1 = Math.min(a1, px + 5); if (p1 > p0) out.push([p0, b0, p1 - p0, b1 - b0, 115]); }
+      for (let px = mx + 1; px < mx + mw; px += 7) { const p0 = Math.max(a0, px), p1 = Math.min(a1, px + 5); if (p1 > p0) out.push([p0, b0, p1 - p0, b1 - b0, 96]); }
     }
   }
   return out;
@@ -92,9 +100,10 @@ export function lueurMasque(vitres: Rect[], mats: Rect[]): [number, number, numb
 
 // ------------------------------------------------------------------ immeubles lointains et rue Royale : quads additifs
 
-/** Fenêtres des immeubles lointains (tuile de `villeTexture` : 4 travées par répétition, 5 étages) et de la rue Royale (tuile de
- *  `streetTexture` : 2 fenêtres par répétition, 4 étages au-dessus des boutiques) : part allumée, force, recul devant le mur. */
-export const LOIN = { part: 0.12, froid: 0.14, a: [0.42, 0.8], chaud: [1, 0.66, 0.33], blanc: [0.72, 0.86, 1], portee: 460, brume: 420, max: 520, devant: 0.3, rue: 't255-murs-royale', devantRue: 0.12 };
+/** Fenêtres des immeubles lointains (tuile de `villeTexture` : 4 travées par répétition, 5 étages, une lucarne par travée dans
+ *  la mansarde) et de la rue Royale (tuile de `streetTexture` : 2 fenêtres par répétition, 4 étages au-dessus des boutiques) :
+ *  part allumée (abaissée s'il le faut pour tenir sous `max` fenêtres d'immeubles), force, recul devant le mur. */
+export const LOIN = { part: 0.17, comble: 0.12, froid: 0.14, a: [0.6, 1], chaud: [1, 0.7, 0.36], blanc: [0.74, 0.88, 1], portee: 460, brume: 700, max: 900, devant: 0.3, rue: 't255-murs-royale', partRue: 0.14, devantRue: 0.12 };
 /** Tirage stable de trois nombres (entiers mêlés : un sinus de petits entiers donnait des tirages liés entre eux). */
 const hasard = (a: number, b: number, c: number) => {
   let h = Math.imul(Math.round(a * 16) + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.round(b * 16) + 0x7f4a7c15, 0xc2b2ae35) ^ Math.imul(Math.round(c * 16) + 0x165667b1, 0x27d4eb2f);
@@ -105,16 +114,19 @@ const hasard = (a: number, b: number, c: number) => {
 /** Ajoute aux tableaux d'un maillage additif (positions, couleurs RGBA, index) un quad par fenêtre allumée. Rend leur nombre. */
 export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: number[], idx: number[]): number {
   let n = 0;
-  const quad = (o: V3, du: V3, dv: V3, nrm: V3, u0: number, u1: number, v0: number, v1: number, devant: number, cle: number) => {
+  // quad dans le pan de mur de coins c00 (bas gauche), c10, c11, c01, entre les parts (u0, v0) et (u1, v1), `devant` m devant
+  const quad = (c00: V3, c10: V3, c11: V3, c01: V3, nrm: V3, u0: number, u1: number, v0: number, v1: number, devant: number, cle: number) => {
+    const P = (u: number, v: number, k: number) => (c00[k] * (1 - u) + c10[k] * u) * (1 - v) + (c01[k] * (1 - u) + c11[k] * u) * v + nrm[k] * devant;
     const h = hasard(cle, u0 * 13.7, v0 * 91.3), froid = hasard(cle, v0 * 7.1, u0 * 3.3) < LOIN.froid, c = froid ? LOIN.blanc : LOIN.chaud;
-    const cx = o[0] + du[0] * u0, cz = o[2] + du[2] * u0, a = (LOIN.a[0] + (LOIN.a[1] - LOIN.a[0]) * h) * Math.exp(-Math.hypot(cx, cz) / LOIN.brume), k = pos.length / 3;
+    const a = (LOIN.a[0] + (LOIN.a[1] - LOIN.a[0]) * h) * Math.exp(-Math.hypot(P(u0, v0, 0), P(u0, v0, 2)) / LOIN.brume), k = pos.length / 3;
     for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) {
-      pos.push(o[0] + du[0] * u + dv[0] * v + nrm[0] * devant, o[1] + du[1] * u + dv[1] * v + nrm[1] * devant, o[2] + du[2] * u + dv[2] * v + nrm[2] * devant);
+      pos.push(P(u, v, 0), P(u, v, 1), P(u, v, 2));
       // un peu plus sombre en bas de la fenêtre (meubles, allège), jamais un aplat
       col.push(c[0], c[1], c[2], a * (v === v0 ? 0.6 : 1));
     }
     // face avant du côté de la normale, quel que soit le sens des UV du mur
-    if ((du[1] * dv[2] - du[2] * dv[1]) * nrm[0] + (du[2] * dv[0] - du[0] * dv[2]) * nrm[1] + (du[0] * dv[1] - du[1] * dv[0]) * nrm[2] >= 0) idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    const ax = c10[0] - c00[0], ay = c10[1] - c00[1], az = c10[2] - c00[2], bx = c01[0] - c00[0], by = c01[1] - c00[1], bz = c01[2] - c00[2];
+    if ((ay * bz - az * by) * nrm[0] + (az * bx - ax * bz) * nrm[1] + (ax * by - ay * bx) * nrm[2] >= 0) idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
     else idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
     n++;
   };
@@ -124,13 +136,15 @@ export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: n
   const faces = FACADES_LOIN.filter(([a, b]) => { const nrm = normale(a, b);
     if (nrm[0] * -(a[0] + b[0]) + nrm[2] * -(a[2] + b[2]) <= 0) return false;
     return Math.hypot((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) < LOIN.portee; });
-  const part = Math.min(LOIN.part, LOIN.max / Math.max(1, faces.reduce((s, q) => s + q[3] * 20, 0)));
-  for (const [k, [a, b, h, nb]] of faces.entries()) {
-    const du: V3 = [b[0] - a[0], 0, b[2] - a[2]], nrm = normale(a, b);
-    for (let t = 0; t < nb * 4; t++) for (let e = 1; e <= 5; e++) {
+  const k0 = Math.min(1, LOIN.max / Math.max(1, faces.reduce((s, q) => s + q[3] * 4 * (5 * LOIN.part + LOIN.comble), 0)));
+  for (const [k, [a, b, h, nb, ia, ib]] of faces.entries()) {
+    const nrm = normale(a, b), ah: V3 = [a[0], h, a[2]], bh: V3 = [b[0], h, b[2]];
+    for (let t = 0; t < nb * 4; t++) {
       // par groupes de trois travées : des pans d'immeuble sombres, d'autres habités
-      if (n >= LOIN.max * 1.3 || hasard(k + 1, t, e) >= part * (0.25 + 1.5 * hasard(k + 3, Math.floor(t / 3), 9))) continue;
-      quad(a, du, [0, h, 0], nrm, (t + 0.3125) / (nb * 4), (t + 0.6875) / (nb * 4), (18 + 49 * e) / 317.5, (54 + 49 * e) / 317.5, LOIN.devant, k * 31 + t);
+      const vie = k0 * (0.25 + 1.5 * hasard(k + 3, Math.floor(t / 3), 9));
+      for (let e = 1; e <= 5; e++) if (hasard(k + 1, t, e) < LOIN.part * vie) quad(a, b, bh, ah, nrm, (t + 0.3125) / (nb * 4), (t + 0.6875) / (nb * 4), (18 + 49 * e) / 317.5, (54 + 49 * e) / 317.5, LOIN.devant, k * 31 + t);
+      // la lucarne de la travée, dans la pente de la mansarde
+      if (hasard(k + 1, t, 6) < LOIN.comble * vie) quad(ah, bh, ib, ia, nrm, (t + 0.36) / (nb * 4), (t + 0.64) / (nb * 4), 0.06, 0.55, LOIN.devant, k * 31 + t + 0.5);
     }
   }
   // rue Royale : les faces des immeubles tournées vers la rue, lues dans leur maillage (positions et UV), pour que chaque quad
@@ -140,17 +154,15 @@ export function fenetresLoin(scene: THREE.Object3D | null, pos: number[], col: n
     const p = m.geometry.attributes.position, uv = m.geometry.attributes.uv, rep = ((m.material as THREE.MeshStandardMaterial).map?.repeat.x ?? 1);
     const P = (i: number): V3 => [p.getX(i), p.getY(i), p.getZ(i)];
     for (let q = 0; q + 3 < p.count; q += 4) {
-      // face d'une boîte : quatre sommets ; on y cherche le coin (u, v) minimal et ses deux voisins le long de u et de v
-      const is = [q, q + 1, q + 2, q + 3], iu = [...is].sort((i, j) => uv.getX(i) - uv.getX(j) || uv.getY(i) - uv.getY(j));
-      const o0 = P(iu[0]), oV = P(iu[1]), oU = P(iu[2]), u0 = uv.getX(iu[0]) * rep, u1 = uv.getX(iu[2]) * rep;
-      const du: V3 = [oU[0] - o0[0], oU[1] - o0[1], oU[2] - o0[2]], dv: V3 = [oV[0] - o0[0], oV[1] - o0[1], oV[2] - o0[2]];
-      if (Math.abs(du[2]) < 20 || Math.abs(dv[1]) < 10 || u1 - u0 < 1) continue;   // mur le long de la rue seulement
-      const sx = Math.sign(o0[0]), nrm: V3 = [-sx, 0, 0];
-      if (Math.abs(o0[0]) > 30) continue;   // la face côté rue (l'autre est à 30 m derrière)
+      // face d'une boîte : quatre sommets, rangés par (u, v) croissants
+      const iu = [q, q + 1, q + 2, q + 3].sort((i, j) => uv.getX(i) - uv.getX(j) || uv.getY(i) - uv.getY(j));
+      const c00 = P(iu[0]), c01 = P(iu[1]), c10 = P(iu[2]), c11 = P(iu[3]), u0 = uv.getX(iu[0]) * rep, u1 = uv.getX(iu[2]) * rep;
+      // mur le long de la rue seulement, et sa face côté rue (l'autre est à 30 m derrière)
+      if (Math.abs(c10[2] - c00[2]) < 20 || Math.abs(c01[1] - c00[1]) < 10 || u1 - u0 < 1 || Math.abs(c00[0]) > 30) continue;
+      const sx = Math.sign(c00[0]), nrm: V3 = [-sx, 0, 0];
       for (let t = Math.ceil(u0); t + 1 <= u1; t++) for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) {
-        if (n >= LOIN.max * 1.3 + 200 || hasard(t * 2 + i, j, sx * 5) >= LOIN.part * (0.25 + 1.5 * hasard(sx * 3, Math.floor(t / 2), 9))) continue;
-        const a = (t + (36 + 128 * i) / 256 - u0) / (u1 - u0), b = (t + (92 + 128 * i) / 256 - u0) / (u1 - u0);
-        quad(o0, du, dv, nrm, a, b, 1 - (154 + 82 * j) / 512, 1 - (96 + 82 * j) / 512, LOIN.devantRue, 7000 + t * 2 + i);
+        if (hasard(t * 2 + i, j, sx * 5) >= LOIN.partRue * (0.25 + 1.5 * hasard(sx * 3, Math.floor(t / 2), 9))) continue;
+        quad(c00, c10, c11, c01, nrm, (t + (36 + 128 * i) / 256 - u0) / (u1 - u0), (t + (92 + 128 * i) / 256 - u0) / (u1 - u0), 1 - (154 + 82 * j) / 512, 1 - (96 + 82 * j) / 512, LOIN.devantRue, 7000 + t * 2 + i);
       }
     }
   });
