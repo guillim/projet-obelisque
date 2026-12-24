@@ -26,6 +26,7 @@ import type { Decor } from './contexte';
 import { MUR_TUILERIES } from './bords';
 import { fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
 import { DECALQUES, decalquesLampes } from './lampes-pierre';
+import { pharesDeNuit } from './phares';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
 /** (T163) Lueur propre des pièces la nuit (`PIECE_LUEUR` le jour, `scene.ts`) : l'exposition de nuit est 0,29 fois celle du
@@ -331,6 +332,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   pierreDeNuit(L === NUIT);
   // T255 : fenêtres allumées des palais, la nuit du festival seulement
   fenetresDeNuit(L === NUIT);
+  // T257 : phares et feux des voitures, leur lumière sur la chaussée (decor/phares.ts)
+  pharesDeNuit(L === NUIT, scene);
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
   // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; hors du jour seulement, elle remonte
@@ -347,7 +350,9 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   if (v.voute) v.voute.visible = !L; if (v.halo) v.halo.visible = !L;
   for (const [m, i] of v.reflets) m.envMapIntensity = L ? i * L.env : i;
   // T254 : les volumes de chantier et de fermeture (car, camionnette, blocs), sans éclairage, prennent en plus la teinte du monde
-  for (const [m, c] of v.plats) { m.color.copy(c).multiplyScalar(L ? L.plat : 1); if (L?.chantier && m.userData.chantier) m.color.multiply(couleur.setRGB(L.chantier[0], L.chantier[1], L.chantier[2])); }
+  for (const [m, c] of v.plats) { m.color.copy(c).multiplyScalar(L ? L.plat : 1); if (L?.chantier && m.userData.chantier) m.color.multiply(couleur.setRGB(L.chantier[0], L.chantier[1], L.chantier[2]));
+    // T257 : teinte propre d'une matière sans éclairage, la nuit du festival seulement (pelouses des jardins ouest)
+    if (L === NUIT && m.userData.teinteNuit) m.color.multiply(couleur.fromArray(m.userData.teinteNuit as number[])); }
   if (v.pano) { if (L) v.pano.color.set(L.pano); else v.pano.color.copy(v.panoJour); }
   if (v.seine) { const u = v.seine.uniforms; u.tDome.value = L ? dome : v.domeJour;
     if (L) { u.uDeep.value.set(L.seine.profond); u.uShallow.value.set(L.seine.clair); u.uQuay.value.set(L.seine.quai); }

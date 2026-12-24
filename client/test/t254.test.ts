@@ -63,7 +63,8 @@ describe('T254 : pierre de nuit', () => {
   });
   it('la nuit : chaude au pied, bleu-violet sombre en haut, sans marche ; le mur des palais plus sombre que ses colonnes', () => {
     pierreDeNuit(true);
-    for (const k of CLASSES) {
+    // (T257 : la classe `bordure`, 12 cm de haut, a le même facteur à toute hauteur ; elle est vérifiée dans `t257.test.ts`)
+    for (const k of CLASSES.filter(c => c !== 'bordure')) {
       const pied = facteurPierreNuit(k, 0), haut = facteurPierreNuit(k, PIERRE_NUIT_REGLAGE[k].h + 1);
       for (let c = 0; c < 3; c++) expect(pied[c]).toBeCloseTo(PIERRE_NUIT_REGLAGE[k].pied[c], 9); expect(haut[0]).toBeCloseTo(PIERRE_NUIT_REGLAGE[k].haut[0], 6);
       // rouge sur bleu : plus de 1,4 au pied, moins de 0,55 en haut
