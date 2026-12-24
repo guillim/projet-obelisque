@@ -18,8 +18,8 @@ export const PIEUVRE: Piece = { nom: 'pieuvre', x: 36, y: -80, h: -0.35, z: 12, 
   cercles: [[-0.3, 0, 3.8], [3.6, 0, 1.9], [-3.9, 0, 1.9]] };
 export const SONO: Piece = { nom: 'sono', x: 40, y: -30, h: Math.PI, z: 6.8,                 // le masque regarde l'obélisque
   cercles: [[-3.6, 0, 2.1], [0, 0, 2.1], [3.6, 0, 2.1]] };
-export const ROBOT: Piece = { nom: 'robot', x: 40, y: 40, h: Math.PI, z: 11.5,   // scène-son, la mascotte au sommet
-  cercles: [[-4, 0, 2.7], [0, 0, 2.7], [4, 0, 2.7]] };
+export const ROBOT: Piece = { nom: 'robot', x: 40, y: 40, h: Math.PI, z: 15.5,   // scène-son, la mascotte au sommet
+  cercles: [[-4, 0, 2.7], [0, 0, 2.7], [4, 0, 2.7], [12.2, 0, 2.0]] };                     // le dernier : les danseurs, au-delà de la boucle des vélos
 /** Tunnel d'arches lumineuses : on le traverse ; seuls les pieds sont solides. */
 export const ARCHES = { x: 32, y: 72, h: Math.PI / 2, n: 7, pas: 2.3, r: 3.2 };
 export const ARCHE: Piece = { nom: 'arches', x: ARCHES.x, y: ARCHES.y, h: ARCHES.h, z: 3.5,
@@ -28,7 +28,48 @@ export const ARCHE: Piece = { nom: 'arches', x: ARCHES.x, y: ARCHES.y, h: ARCHES
 export const FLEURS: [number, number, number][] = [[20.9, -18.9, 1], [26, -18, 0.8], [21, -13, 1.2]];
 export const FLEUR: Piece[] = FLEURS.map(([x, y, s], i) => ({ nom: `fleur${i}`, x, y, h: i * 2.1, z: 5.6 * s, cercles: [[0, 0, 0.45]] }));
 
-export const PIECES_FESTIVAL: Piece[] = [PIEUVRE, SONO, ROBOT, ARCHE, ...FLEUR];
+// Cabine du duo Draft Punkash (groupe inventé), contre la clôture du chantier au sud-est de l'obélisque, face à la demi-place ;
+// et quatre panneaux lumineux qui l'annoncent (« Draft Punkash à la Trash Fence le 19 août »), tournés vers l'obélisque.
+export const CABINE_DJ: Piece = { nom: 'cabine-dj', x: 19.5, y: -52, h: 0, z: 4.8, cercles: [[0, 1.2, 1.9], [0, -1.2, 1.9]] };
+// Les panneaux sont accrochés en bannière au fût d'un candélabre de bord (EDGE_LAMPS, déjà solide), entre 3,0 et 4,1 m : aucun
+// cercle à eux, donc aucune place de la foule d'ambiance réservée en plus (B232) et rien ne change de jour.
+export const PANNEAUX: Piece[] = ([[56.51, -51.49], [14.82, -39.66], [-13.77, -15.36], [14.81, 51.46]] as const)
+  .map(([x, y], i) => ({ nom: `panneau${i}`, x, y, h: det.atan2(-y, -x), z: 0, cercles: [] as [number, number, number][] }));
+
+// Allumeurs de réverbères (groupe inventé) : à la première nuit, une procession part du pied des cabines du passage, porte des
+// palanches chargées de lanternes et allume au passage les lampes de son chemin (le meneur, à la perche) ; puis elle va et vient
+// sur le même chemin. Chemin [x, y] vérifié hors des solides, des pièces, des boucles des vélos, des voies et de la foule du concert.
+export const ALLUMEURS = { route: [[74, -90], [66, -85], [59, -80], [59, -14]] as [number, number][], n: 8, pas: 1.8, v: 1.1, portee: 7 };
+const ROUTE_S: number[] = [0];
+for (let k = 1; k < ALLUMEURS.route.length; k++) { const [ax, ay] = ALLUMEURS.route[k - 1], [bx, by] = ALLUMEURS.route[k]; ROUTE_S.push(ROUTE_S[k - 1] + Math.sqrt((bx - ax) ** 2 + (by - ay) ** 2)); }
+/** Longueur du chemin des allumeurs (m). */
+export const LONGUEUR_ROUTE = ROUTE_S[ROUTE_S.length - 1];
+/** Point du chemin à l'abscisse `s` (m), cap de la marche. Avant le départ (s < 0), en file derrière le point de départ ; au-delà
+ *  du bout, demi-tour : va-et-vient sans fin. */
+export function surRoute(s: number, dans: { x: number; y: number; h: number } = { x: 0, y: 0, h: 0 }): { x: number; y: number; h: number } {
+  const R = ALLUMEURS.route, L = LONGUEUR_ROUTE;
+  let u = s, retour = false;
+  if (u > 0) { u %= 2 * L; if (u > L) { u = 2 * L - u; retour = true; } }
+  let k = 0; while (k < R.length - 2 && u > ROUTE_S[k + 1]) k++;
+  const ax = R[k][0], ay = R[k][1], bx = R[k + 1][0], by = R[k + 1][1], l = ROUTE_S[k + 1] - ROUTE_S[k], f = (u - ROUTE_S[k]) / l;   // B234 : sans déstructuration
+  dans.x = ax + (bx - ax) * f; dans.y = ay + (by - ay) * f; dans.h = det.atan2(by - ay, bx - ax) + (retour ? Math.PI : 0);
+  return dans;
+}
+/** Abscisse de l'allumeur `k` (0 : le meneur), `tr` s après le départ : au départ la file est déjà sur le chemin, le dernier au point de départ. */
+export const abscisseAllumeur = (k: number, tr: number) => ALLUMEURS.v * tr + (ALLUMEURS.n - 1 - k) * ALLUMEURS.pas;
+/** Heure (s après le départ) où le meneur passe à l'abscisse `s` du chemin (négative : déjà passé au départ). */
+export const heureMeneur = (s: number) => (s - (ALLUMEURS.n - 1) * ALLUMEURS.pas) / ALLUMEURS.v;
+/** Abscisse du chemin la plus proche d'un point (m) et sa distance, pour savoir quand le meneur passe près d'une lampe. */
+export function procheRoute(x: number, y: number): { s: number; d: number } {
+  const R = ALLUMEURS.route; let best = { s: 0, d: 1e9 };
+  for (let k = 0; k + 1 < R.length; k++) {
+    const [ax, ay] = R[k], [bx, by] = R[k + 1], dx = bx - ax, dy = by - ay, f = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    const d = Math.sqrt((ax + dx * f - x) ** 2 + (ay + dy * f - y) ** 2); if (d < best.d) best = { s: ROUTE_S[k] + f * (ROUTE_S[k + 1] - ROUTE_S[k]), d };
+  }
+  return best;
+}
+
+export const PIECES_FESTIVAL: Piece[] = [PIEUVRE, SONO, ROBOT, ARCHE, ...FLEUR, CABINE_DJ, ...PANNEAUX];
 
 /** Cercles solides en coordonnées du monde, avec leur hauteur (vol en ballon). */
 export function cerclesFestival(): { x: number; y: number; r: number; z: number }[] {
