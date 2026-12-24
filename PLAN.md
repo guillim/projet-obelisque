@@ -103,7 +103,9 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B497 | (T230) Seen from outside a pair at about 35° off its pedestal's axis, a horse group is head-on and reads as a narrow column; give the head-on view a silhouette (forelegs spread sideways, croup and shoulders at different yaws) |
 | B490 | After T220 (rest of B390): the crowd body's coarse level still starts at 16 m and shows on people who stand (269 pixels in one frame against 11). Measured: 20 to 26 m per person halves it for 1.3 draw calls on average, 4 at most; no coarse level for the ambient crowd costs 1.1, 4 at most, and 1.1 % of triangles (`AMB_TIER`, `concert.ts`) |
 | B491 | After T155 and T220 (rest of B391): at pixel ratio 0.75 the far silhouettes are 3 px blobs whose area varies twofold from image to image for about a third of them |
-| B501 | After T231: by day the retracting solid core still stands in front of its tree picture between 30 and 36 m (same tone, hardly seen); the flattening T231 does under `NEIGE` (`GIVRE.aplat`) could apply by day too, which changes the day image at that distance (look at it first) |
+| B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |
+| B504 | After T233: the tree atlas holds 3.9 cm per texel, so within about 10 m the leaves of a near tree are enlarged two to three times and soft; a 1024 px atlas (about +200 KB in the page, or in the optional pack, B352) or a fine leaf grain multiplied near the camera (one more texture read on crown pixels: measure it) |
+| B505 | After T233: the near wood (`t36-bois`, 116 triangles a tree) is drawn with its limbs folded onto the axis at every distance; use the 20-triangle far wood for every tree, or give near trees real limbs under the crown in front of the picture's painted ones |
 
 ## For later: multiplayer and server deployment
 

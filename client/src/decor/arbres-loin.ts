@@ -14,48 +14,59 @@
 // `feuillage.ts`), que la nuit du passage règle déjà. Fragment : une lecture de texture et quatre multiplications.
 import * as THREE from 'three';
 import { ATLAS, CADRE, ECRANS, ENVELOPPES } from './arbres-loin-data';
-import { BAS, CARTE_LOIN, CARTE_U, GAIN_LOIN, GIVRE, givreImage, glslClair, HAUT, JOUEUR, LUM, sansFeuilles, VENT_ARBRES } from './feuillage';
+import { BAS, CARTE_LOIN, GAIN_LOIN, GIVRE, givreImage, glslClair, HAUT, JOUEUR, LUM, sansFeuilles, VENT_ARBRES } from './feuillage';
 import { VENT, ventBloc } from '../saison';
 import { SH } from '../soleil';
+import { WORLD } from '@shared/world';
 
-/** Listes d'un arbre (m, distance au joueur à la dernière affectation ; `marge` de part et d'autre de chaque seuil,
- *  `pas` : le joueur marche jusqu'à 4 m entre deux affectations). Un arbre sans carte est donc à moins de carte + marge + pas
- *  = 24 m, où le shader tient encore la carte à zéro (`CARTE_LOIN.pousse` commence à 24 m) ; un arbre sans cœur à plus de
- *  cœur − marge − pas = 36 m, où le cœur est déjà rétracté (`CARTE_LOIN.retrait` finit à 36 m) : entrer dans une liste ou en
- *  sortir ne se voit pas. Le cœur dont il s'agit est celui du niveau lointain (au-delà de 38 à 42 m, `arbres.ts`) : au sol il
- *  n'est donc presque jamais dessiné ; un arbre du niveau proche garde le sien, rétracté par le même shader. `altitude` : caméra au-dessus de 9,5 m
+/** Liste des cœurs pleins du niveau lointain (m, distance au joueur à la dernière affectation ; `marge` de part et d'autre du
+ *  seuil, `pas` : le joueur marche jusqu'à 4 m entre deux affectations). Depuis T233 tout arbre a son image et sa coque, à toute
+ *  distance ; le cœur plein ne revient que vu de haut (pente du regard), et un arbre absent de la liste doit y être rétracté en
+ *  entier : au sol, au-delà de `coeur` m, la pente est trop faible (`arbres-loin.test.ts`). Un arbre du niveau proche garde
+ *  toujours le sien, rétracté par le même shader. `altitude` : caméra au-dessus de 9,5 m
  *  (ballon ; 7,5 m pour redescendre), le shader fait revenir les cœurs arbre par arbre selon la pente du regard : ils sont listés
  *  jusqu'à `ballon` m, et pas plus loin (B354) : de la caméra du ballon (13,9 m au plus), le cœur d'un arbre à plus de 67 m reste
  *  rétracté en entier, il serait dessiné pour rien. `tres` : au-dessus de 14,2 m (12 m pour redescendre), tous sont listés. */
-export const LISTES = { carte: 18, coeur: 42, ballon: 74, marge: 2, pas: 4, altitude: [7.5, 9.5], tres: [12, 14.2] } as const;
+export const LISTES = { sol: [4, 4.5], coeur: 42, ballon: 74, marge: 2, pas: 4, altitude: [7.5, 9.5], tres: [12, 14.2] } as const;
 /** Hauteur de la caméra : 0 au sol, 1 au ballon, 2 au-dessus, avec un écart entre monter et redescendre. */
 export type Niveau = 0 | 1 | 2;
 export const niveau = (y: number, avant: Niveau): Niveau =>
   y > LISTES.tres[1] || avant === 2 && y >= LISTES.tres[0] ? 2 : y > LISTES.altitude[1] || avant > 0 && y >= LISTES.altitude[0] ? 1 : 0;
-export interface Listes { carte: boolean; coeur: boolean }
+export interface Listes { coeur: boolean }
+/** T233 — caméra au ras du sol (sous 4,5 m ; 4 m pour y revenir) : plus basse que le centre de la plus petite couronne, donc
+ *  aucune pente ne fait revenir un cœur plein ; aucun n'est listé (ni cœur, ni cartes de feuilles : deux appels de moins). */
+export const auSol = (y: number, avant: boolean): boolean => y < LISTES.sol[0] || avant && y <= LISTES.sol[1];
 export function listes(dd: number, avant: Listes, niv: Niveau): Listes {
   const loin = niv === 2 ? Infinity : niv ? LISTES.ballon : LISTES.coeur;
-  return { carte: dd > LISTES.carte + LISTES.marge ? true : dd < LISTES.carte - LISTES.marge ? false : avant.carte,
-    coeur: dd < loin - LISTES.marge ? true : dd > loin + LISTES.marge ? false : avant.coeur };
+  return { coeur: dd < loin - LISTES.marge ? true : dd > loin + LISTES.marge ? false : avant.coeur };
 }
-/** Taille de la carte (0 à 1) et part rétractée du cœur (0 à 1) à la distance `d` du joueur, pour une pente du regard `e`
+/** Taille de la carte (0 à 1) et part rétractée du cœur (0 à 1) pour une pente du regard `e`
  *  (hauteur de la caméra au-dessus du centre de la couronne, sur la distance) : ce que calculent les deux shaders. */
-export function fondus(d: number, e = 0): { carte: number; retrait: number } {
+export function fondus(e = 0): { carte: number; retrait: number } {
   const s = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  return { carte: s(CARTE_LOIN.pousse[0], CARTE_LOIN.pousse[1], d) * (1 - s(CARTE_LOIN.penteCarte[0], CARTE_LOIN.penteCarte[1], e)),
-    retrait: s(CARTE_LOIN.retrait[0], CARTE_LOIN.retrait[1], d) * (1 - s(CARTE_LOIN.penteCoeur[0], CARTE_LOIN.penteCoeur[1], e)) };
+  return { carte: 1 - s(CARTE_LOIN.penteCarte[0], CARTE_LOIN.penteCarte[1], e), retrait: 1 - s(CARTE_LOIN.penteCoeur[0], CARTE_LOIN.penteCoeur[1], e) };
 }
 
-/** Éventail autour du centre de l'image : un sommet central puis le polygone, les quatre arbres dans `aX` et `aY`. */
-export function eventail(polys: readonly (readonly number[])[]): THREE.BufferGeometry {
+/** Éventail autour du centre de l'image : un sommet central puis le polygone, les quatre arbres dans `aX` et `aY`.
+ *  `pointe` (coque, T233) : part de l'avancée du sommet central vers la caméra, dans `position.z`. */
+export function eventail(polys: readonly (readonly number[])[], pointe = 0): THREE.BufferGeometry {
   const n = polys[0].length / 2, pos = new Float32Array((n + 1) * 3), aX = new Float32Array((n + 1) * 4), aY = new Float32Array((n + 1) * 4), idx: number[] = [];
   for (let k = 0; k <= n; k++) {
     for (let v = 0; v < 4; v++) { aX[k * 4 + v] = k ? polys[v][(k - 1) * 2] : 0; aY[k * 4 + v] = k ? polys[v][(k - 1) * 2 + 1] : CADRE.cy; }
-    pos.set([aX[k * 4], aY[k * 4], 0], k * 3); if (k) idx.push(0, k, k % n + 1);
+    pos.set([aX[k * 4], aY[k * 4], k ? 0 : pointe], k * 3); if (k) idx.push(0, k, k % n + 1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((n + 1) * 2), 2));
   g.setAttribute('aX', new THREE.BufferAttribute(aX, 4)); g.setAttribute('aY', new THREE.BufferAttribute(aY, 4)); g.setIndex(idx); return g;
 }
+
+/** T233 — la coque : l'écran opaque de T212 (`ECRANS`, un polygone inscrit dans la découpe de chaque image) n'est plus un plan
+ *  derrière l'image mais un cône très ouvert devant elle, pointe vers la caméra, qui porte la même image (mêmes coordonnées,
+ *  mêmes lumières ; là où l'image est trouée, du feuillage à l'ombre). De face on voit l'image, exactement ; de près et par en
+ *  dessous l'arbre a un devant et un dessous ; et tout l'intérieur de l'image, derrière la coque, est rejeté par le test de
+ *  profondeur : seul le pourtour de feuilles paie l'alpha. `bombe` : avancée de la pointe devant le bord (m, × l'échelle de
+ *  l'arbre) ; `serre` : le polygone suit la découpe à `tools/arbres/ecrans.py` MARGE près, de près ; au loin (entre les deux
+ *  distances au joueur), où l'image réduite perd ses feuilles de bord, il rentre vers le centre de cette part de son rayon. */
+export const COQUE = { bombe: 2.4, serre: { part: 0.06, de: 24, a: 50 } } as const;
 
 /** Voile des images des massifs lointains : celui de la ville lointaine (`lointain.ts`), plus fort que le brouillard de la
  *  scène au-delà de `debut` m. Calculé par sommet ; nul pour les arbres de la place, dont le brouillard ne change pas. */
@@ -64,10 +75,14 @@ const BROUILLARD_CARTE = `#ifdef USE_FOG
 	float fogFactor = max( smoothstep( fogNear, fogFar, vFogDepth ), vBrume );
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
 #endif`;
-/** T212 — écran opaque derrière chaque image (`ECRANS`, six triangles dans la découpe) : recul derrière l'axe de l'arbre (m ;
- *  l'image est à `RECUL_CARTE`), et ce qu'il garde de la lumière du ciel et du sol sur les feuilles (du feuillage à l'ombre). */
-export const ECRAN = { recul: 0.9, ombre: 0.42 } as const;
+/** T212 — écran opaque de chaque image (`ECRANS`, dans la découpe ; en coque depuis T233) : recul de son bord derrière
+ *  l'axe de l'arbre (m ; l'image est à `RECUL_CARTE`, juste derrière lui), et ce qu'il garde de la lumière du ciel et du sol là où l'image est
+ *  trouée (du feuillage à l'ombre, vu entre les feuilles). */
+export const ECRAN = { recul: 0.3, ombre: 0.42 } as const;
 const RECUL_CARTE = 0.4;
+/** T233 — part de la lumière des lampadaires (`LUM.lampes`, la nuit) que prend une image : les arbres proches, qui la recevaient
+ *  sur leur couronne pleine (T88), sont des images. Réglée à l'œil sur une vue de nuit, pas mesurée. */
+const LAMPES_IMAGE = 0.5;
 /** Largeur d'une image, au moins cette part de sa hauteur : une couronne taillée autour d'un lampadaire (jusqu'à 45 % de sa
  *  largeur, `arbres.ts`) donnait une image écrasée, aux feuilles étirées en hauteur ; à plat derrière l'axe, l'image n'avale pas la lanterne. */
 export const ETROIT = 0.8;
@@ -100,7 +115,7 @@ export interface ArbresLoin {
   /** Vrai quand la caméra a changé d'étage (sol ou ballon) : les listes sont à refaire sans attendre 4 m de marche. */
   perime(): boolean;
   debut(): void;
-  /** Range l'arbre `i` (distance `dd` au joueur) ; rend vrai s'il garde son cœur plein dans la liste des couronnes lointaines. */
+  /** Range l'arbre `i` (distance `dd` au joueur) ; rend vrai s'il faut lister sa couronne pleine (cœur, et cartes de feuilles de près). */
   arbre(i: number, dd: number, proche: boolean, m: THREE.Matrix4, ton: THREE.Color): boolean;
   fin(): void;
 }
@@ -115,16 +130,16 @@ export function arbresLoin(scene: THREE.Scene, temoin: THREE.Object3D, n: number
   // T212 : entre deux niveaux de réduction et un demi-niveau plus net (à 32 m le niveau le plus proche était le deuxième, agrandi : flou)
   map.minFilter = THREE.LinearMipmapLinearFilter;
   const mat = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
-  // T212 : l'écran, même vertex shader (place, pousse, vent, lumière), opaque et sans texture, dessiné avec l'opaque
-  const matEcran = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  // T212, T233 : l'écran en coque, même vertex shader (place, vent, lumière) et même image, opaque, dessiné avec l'opaque
+  const matEcran = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
   // Monde de Noël (`#ifdef NEIGE`, neige.ts), T231 : le givre des couronnes pleines (`GIVRE`, feuillage.ts). Un seul blanc à toute
   // distance (pas d'assombrissement près du joueur), plus blanc vers le haut ; le ton propre de l'arbre (un sur six bleuté ou
   // jaune) presque effacé, comme sous le givre des couronnes pleines ; contre-jour de la couleur du givre ; écran éclairci.
   // (Pas de commentaire dans le GLSL : il part dans la page.)
   const shader = (sh: THREE.WebGLProgramParametersWithUniforms) => {
-    sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uCarte = CARTE_U; sh.uniforms.uGainLoin = GAIN_LOIN;
+    sh.uniforms.uVent = VENT; sh.uniforms.uJoueur = JOUEUR; sh.uniforms.uLS = LUM.soleil; sh.uniforms.uLC = LUM.ciel; sh.uniforms.uLG = LUM.sol; sh.uniforms.uLL = LUM.lampes; sh.uniforms.uGainLoin = GAIN_LOIN;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-uniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec4 uCarte; uniform float uGainLoin; attribute vec4 aX; attribute vec4 aY;
+uniform float uVent; uniform vec2 uJoueur; uniform vec3 uLS; uniform vec3 uLC; uniform vec3 uLG; uniform vec3 uLL; uniform float uGainLoin; attribute vec4 aX; attribute vec4 aY;
 varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;`).replace('#include <project_vertex>', `
 	mat4 hm = modelMatrix * instanceMatrix; vec2 hj = instanceMatrix[3].xz;
 	float hs = length( instanceMatrix[1].xyz ), hx = 0.5 * ( length( instanceMatrix[0].xyz ) + length( instanceMatrix[2].xyz ) ), hdj = distance( hj, uJoueur );
@@ -133,6 +148,9 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	float hq = floor( fract( ha * 7.31 + 0.13 ) * 4.0 ), hmi = fract( ha * 23.7 ) < 0.5 ? -1.0 : 1.0;
 	vec4 hsel = vec4( equal( vec4( hq ), vec4( 0.0, 1.0, 2.0, 3.0 ) ) );
 	vec2 hp = vec2( dot( aX, hsel ), dot( aY, hsel ) );
+	#ifdef OMBRE
+	  hp = mix( hp, vec2( 0.0, ${f(CADRE.cy)} ), ${f(COQUE.serre.part)} * smoothstep( ${f(COQUE.serre.de)}, ${f(COQUE.serre.a)}, hdj ) );
+	#endif
 	#ifdef USE_MAP
 	  vMapUv = ( vec2( mod( hq, 2.0 ), floor( hq * 0.5 ) ) + ( hp - vec2( ${f(CADRE.x0)}, ${f(CADRE.y0)} ) ) / ${f(CADRE.cote)} ) * 0.5;
 	#endif
@@ -141,11 +159,11 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	vec3 hc = ( hm * vec4( 0.0, ${f(CARTE_LOIN.centre)}, 0.0, 1.0 ) ).xyz, hv = cameraPosition - hc;
 	float hd = max( length( hv.xz ), 1.0 ), he = hv.y / hd;
 	vec3 hF = vec3( hv.x, 0.0, hv.z ) / hd, hR = vec3( hF.z, 0.0, -hF.x );
-	float hk = smoothstep( uCarte.x, uCarte.y, hdj ) * ( 1.0 - smoothstep( ${f(CARTE_LOIN.penteCarte[0])}, ${f(CARTE_LOIN.penteCarte[1])}, he ) );
+	float hk = 1.0 - smoothstep( ${f(CARTE_LOIN.penteCarte[0])}, ${f(CARTE_LOIN.penteCarte[1])}, he );
 	// T210 : image d'un massif lointain (drapeau dans la matrice) : toujours entière, et voilée comme la ville lointaine
 	float hlo = instanceMatrix[0].w; hk = max( hk, hlo );
 	vec3 hw = hm[3].xyz + vec3( 0.0, ( ${f(BAS)} + ( hp.y - ${f(BAS)} ) * hh ) * hs, 0.0 ) + hR * ( hp.x * hmi * mix( max( hx, ETROIT * hs ), hx, hlo ) * LARGEUR );
-	hw = mix( hc, hw, hk ) - hF * RECUL;
+	hw = mix( hc, hw, hk ) + hF * ( position.z * ${f(COQUE.bombe)} * min( hx, hs ) * hk - RECUL );
 	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
 	vBrume = hlo * ( 1.0 - exp( - max( 0.0, - mvPosition.z - ${f(BRUME_LOIN.debut)} ) / ${f(BRUME_LOIN.longueur)} ) );
 	// d'où vient le soleil pour cette carte : de sa droite, de sa gauche, de face (dans le dos de la caméra) ou à contre-jour
@@ -160,42 +178,49 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	#endif
 	hal *= hcl;
 	vCG = uLS * hal * ( 0.85 * max( -hsr, 0.0 ) + 0.07 * hwf ); vCD = uLS * hal * ( 0.85 * max( hsr, 0.0 ) + 0.07 * hwf );
-	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) ); vCB = uLS * hct * ( CONTRE * hcl * max( -hsf, 0.0 ) );
-	#if defined( NEIGE ) && ! defined( USE_MAP )
-	vCC *= ${f(GIVRE.image.ecran)};
-	#endif
+	// T233 : la lumière chaude des lampadaires de la place (la nuit ; nulle le jour), comme sur les couronnes pleines de T88 : le
+	// bas des premiers rangs, quand l'image regarde vers la place (pas les images lointaines ni la verdure du mur : hlo)
+	vec3 hla = uLL * ( ( 1.0 - hlo ) * ${f(LAMPES_IMAGE)} * exp( - max( 0.0, max( abs( hj.x ) - ${f(WORLD.halfW)}, abs( hj.y ) - ${f(WORLD.halfH)} ) ) / 9.0 ) * ( 0.25 + 0.75 * max( 0.0, dot( hF.xz, - normalize( hj + 1e-4 ) ) ) ) * ( 1.0 - 0.8 * clamp( ( hp.y - ${f(BAS)} ) / ${f(HAUT - BAS)}, 0.0, 1.0 ) ) );
+	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) + hla ); vCB = uLS * hct * ( CONTRE * hcl * max( -hsf, 0.0 ) );
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.03, 0.06, VENT_ARBRES.vite, 0));
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;').replace('#include <fog_fragment>', BROUILLARD_CARTE).replace('#include <map_fragment>', `
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying float vBrume;
+#ifdef NEIGE
+#define OMBRE_GIVRE ${f(GIVRE.image.ecran)}
+#else
+#define OMBRE_GIVRE 1.0
+#endif`).replace('#include <fog_fragment>', BROUILLARD_CARTE).replace('#include <map_fragment>', `
 	#ifdef USE_MAP
 	  vec4 hT = texture2D( map, vMapUv, NETTETE ); vec3 hL = hT.rgb * hT.rgb;
 	  diffuseColor = vec4( hL.r * vCG + hL.g * vCD + hL.b * ( vCC + hL.b * vCB ), hT.a );
-	#else
-	  diffuseColor = vec4( vCC * OMBRE, 1.0 );
+	  #ifdef OMBRE
+	    diffuseColor = vec4( mix( vCC * OMBRE, diffuseColor.rgb, hT.a ), 1.0 );
+	  #endif
 	#endif`);
   };
   mat.onBeforeCompile = matEcran.onBeforeCompile = shader;
   // albédo des feuilles (linéaire), part du ciel et du contre-jour : le ton des planches montrées au propriétaire le 23 déc. ;
   // largeur : les couronnes voisines se recouvrent pour faire une seule voûte, comme les cœurs pleins
   mat.defines = { ALBEDO: '0.34, 0.50, 0.10', CIEL: '1.45', CONTRE: '1.15', LARGEUR: '1.17', GIVRE_IMAGE: givreImage().map(f).join(', '), RECUL: f(RECUL_CARTE), NETTETE: '-0.5', ETROIT: f(ETROIT) };
-  matEcran.defines = { ...mat.defines, RECUL: f(ECRAN.recul), OMBRE: f(ECRAN.ombre) };
+  matEcran.defines = { ...mat.defines, RECUL: f(ECRAN.recul), OMBRE: `${f(ECRAN.ombre)} * OMBRE_GIVRE` };
   mat.customProgramCacheKey = () => 't141-cartes'; matEcran.customProgramCacheKey = () => 't212-ecrans';
   mat.userData.eclaire = mat.userData.givre = matEcran.userData.eclaire = matEcran.userData.givre = true;
   const w = new THREE.InstancedMesh(eventail(ENVELOPPES), mat, n);
   w.setColorAt(0, new THREE.Color()); w.frustumCulled = false; w.name = 't141-cartes'; w.renderOrder = 1; w.count = 0; scene.add(w);
   // les écrans : mêmes arbres que les images, dans le même ordre (mêmes tampons d'instances)
-  const we = new THREE.InstancedMesh(eventail(ECRANS), matEcran, n);
+  const we = new THREE.InstancedMesh(eventail(ECRANS, 1), matEcran, n);
   we.instanceMatrix = w.instanceMatrix; we.instanceColor = w.instanceColor; we.frustumCulled = false; we.name = 't212-ecrans'; we.count = 0; scene.add(we);
   materiau = mat;
-  const etat: Listes[] = Array.from({ length: n }, () => ({ carte: false, coeur: true }));
-  let nb = 0, niv: Niveau = 0, vu: Niveau = 0;
-  temoin.onBeforeRender = (_r, _s, cam) => { niv = niveau(cam.position.y, niv); };
+  const etat: Listes[] = Array.from({ length: n }, () => ({ coeur: true }));
+  let nb = 0, niv: Niveau = 0, vu: Niveau = 0, bas = true, vuBas = true;
+  temoin.onBeforeRender = (_r, _s, cam) => { niv = niveau(cam.position.y, niv); bas = auSol(cam.position.y, bas); };
   return {
-    perime: () => niv !== vu,
-    debut: () => { nb = 0; vu = niv; },
+    perime: () => niv !== vu || bas !== vuBas,
+    debut: () => { nb = 0; vu = niv; vuBas = bas; },
     arbre: (i, dd, proche, m, ton) => {
       const e = etat[i] = listes(dd, etat[i], vu);
-      if (e.carte) { w.setMatrixAt(nb, m); w.setColorAt(nb++, ton); }
-      return proche || e.coeur;
+      w.setMatrixAt(nb, m); w.setColorAt(nb++, ton);
+      return !vuBas && (proche || e.coeur);
     },
     fin: () => { w.count = we.count = nb; w.instanceMatrix.needsUpdate = true; w.instanceColor!.needsUpdate = true; },
   };

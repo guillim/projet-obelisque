@@ -15,8 +15,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 6
-MARGE = 0.3    # m : la découpe est rognée d'autant (bord de feuilles, vent, réduction de l'image au loin)
+N = int(sys.argv[1]) if len(sys.argv) > 1 else 12
+MARGE = float(sys.argv[2]) if len(sys.argv) > 2 else 0.15    # m : la découpe est rognée d'autant (bord de feuilles, vent, réduction de l'image au loin)
 
 def main():
     ici = os.path.dirname(os.path.abspath(__file__)); cible = os.path.join(ici, '..', '..', 'client', 'src', 'decor', 'arbres-loin-data.ts')
