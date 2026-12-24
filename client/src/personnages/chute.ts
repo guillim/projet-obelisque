@@ -24,6 +24,8 @@ const apres = (r: number) => Math.max(0, r - ATTENTE * (1 - sstep(ATTENTE, RATTR
 const COTE_T = 0.15;
 // Renversée de nouveau pendant qu'elle se relève : elle retombe par le relevé joué à l'envers depuis où elle en était, à RETOUR par
 // seconde (le clip de chute repartait de sa première image, debout : les pieds sautaient de plus d'un mètre en une image)
+// A_TERRE : inclinaison (rad) d'un corps entièrement couché
+const A_TERRE = Math.PI / 2 - 0.02;
 const RETOUR = 1.8, FINI = 10, TOUR = 10;
 // Une fois posé (après POSE), un second choc ne fait plus pivoter le corps à plat (tête à 9 cm par image à 120 Hz) : il ne rejoint
 // le nouveau cap qu'à TOUR_SOL rad/s (moins d'un centimètre par image), et finit ainsi dans son emprise
@@ -51,7 +53,9 @@ export const chute: FabriqueCouche = k => {
         // Chute (clip « chute », projeté en arrière, sur sa propre horloge) ; relevé calé sur la simulation : l'avancement du clip suit
         // le redressement (tilt de π/2 à 0 en RISE_TIME, shared/takedown.ts), la personne est debout à l'instant où la simulation la libère (B15).
         // T5 : deux rendus sans pas de simulation entre eux (écran à 120 Hz) voient le même tilt : pendant le relevé ce n'est pas une nouvelle chute
-        if (tilt > 0.05 && (tilt > prevTilt[i] + 1e-4 || fallen[i] !== 2 && tilt >= prevTilt[i] - 1e-4)) {
+        // T220 (B403) : posée pour la première fois déjà à terre, elle y est (elle rejouait toute la chute depuis la pose debout)
+        if (c.fresh && tilt >= A_TERRE) { fallen[i] = 1; fallT[i] = FINI; retour[i] = 0; av[i] = q.avant ? 1 : 0; const cle = q.cle ?? i; mir[i] = miroirVentre(cle) ? 1 : 0; etale[i] = etaleVentre(cle); }
+        else if (tilt > 0.05 && (tilt > prevTilt[i] + 1e-4 || fallen[i] !== 2 && tilt >= prevTilt[i] - 1e-4)) {
           if (fallen[i] === 2) { retour[i] = av[i] ? apres(Math.min(1, rise[i])) : Math.min(1, rise[i]); fallT[i] = FINI; if (!av[i]) viaUp[i] = 1; fallH[i] = der[i]; } else if (fallen[i] !== 1) { fallT[i] = 0; retour[i] = 0; const cle = q.cle ?? i; mir[i] = miroirVentre(cle) ? 1 : 0; etale[i] = etaleVentre(cle); }
           fallen[i] = 1;
         }
