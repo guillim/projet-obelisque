@@ -8,7 +8,7 @@ import { inTruck, VENDOR, VENDOR_AREA } from '@shared/camion';
 import { makeCrepes, POUSSE_T } from '@shared/comportements/file-crepes';
 import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
-import { makeMind } from '@shared/npc';
+import { M_HOLD, makeMind } from '@shared/npc';
 import { makeGrimpe } from '@shared/escalade';
 import { setNowMs } from '../src/jeu/etat';
 import * as det from '@shared/maths';
@@ -38,7 +38,6 @@ vi.mock('../src/net', () => new Proxy({}, { has: () => true, get: (_o, k) => (k 
 vi.stubGlobal('requestAnimationFrame', () => 0);
 
 import { step } from '../src/jeu/pas';
-import { M_HOLD } from '@shared/npc';
 import { impacts } from '../src/jeu/coups';
 import { hugged, posing } from '../src/jeu/calins';
 import { duos } from '../src/jeu/plaquage';
@@ -101,6 +100,7 @@ describe('camion à crêpes : personne n’y reste enfermé', () => {
     expect(t).toBeGreaterThan(POUSSE_T); expect(t).toBeLessThan(POUSSE_T + 1.5); expect(d).toBeLessThan(0.025); expect(inTruck(peds[0].st.x, peds[0].st.y)).toBe(true);
     const x = me.st.x; while (me.stag > 0) { const { x: a, y: b } = me.st; un(); pas = Math.max(pas, det.hypot(me.st.x - a, me.st.y - b)); }
     expect(x - me.st.x).toBeGreaterThan(0.4); expect(pas).toBeLessThan(0.09); expect(me.down).toBe(0);
+    neuf(); prete(0, 52.83, -38.7); pose(me, 52.83, -37.8, 0); pousse(0, -1); for (let k = 0; k < 600 && me.stag <= 0; k++) un(); expect(me.stag).toBeGreaterThan(0); expect(H.y || H.x).toBe(0);
   });
   it('personne ne veut sortir, ou je n’y suis pas mêlé : je ne suis pas poussé', () => {
     for (const [mx, my, dedans] of [[52.1, -37.2, false], [52.1, -34.5, true]] as const) {
@@ -125,6 +125,9 @@ describe('camion à crêpes : personne n’y reste enfermé', () => {
     neuf(); prete(0, 52.83, -39); pose(me, 52.83, -38, 0); const p = pouce(1, 0), t = sortent([0], undefined, p.pas);
     expect(t).toBeLessThan(12); expect(p.n).toBe(1);
     const y = me.st.y; for (let k = 0; k < 90; k++) { if (me.stag <= 0) pousse(0, -1); un(); } expect(me.st.y).toBeLessThan(y - 1);
+    // il se fraie un passage, je suis au coin, stick vers lui : il me presse contre la paroi du fond (y au plus -37,82), pas dedans
+    neuf(); prete(0, 52.83, -38.6); pose(me, 52.83, -37.82, 0); Object.assign(M.crepes, { passe: 0, passeT: 6 }); let mur = -99;
+    for (let k = 0; k < 40; k++) { pousse(0, -1); un(); mur = Math.max(mur, me.st.y); } expect(M.crepes.passe).toBe(0); expect(mur).toBeLessThan(-37.8);
   });
   it('places et directions tirées, une à trois personnes dedans, stick tenu ou non : toutes sortent, sans que je les traverse', () => {
     graine = 77; let n = 0, pire = 0;
@@ -140,15 +143,19 @@ describe('camion à crêpes : personne n’y reste enfermé', () => {
     for (const [a, b] of [[[52.49, -38.18], [52.83, -37.82]], [[52.43, -38.12], [52.83, -37.82]]]) { neuf(); prete(0, a[0], a[1]); prete(1, b[0], b[1]); pose(me, 0, 60, 0); expect(sortent([0, 1])).toBeLessThan(15); }
     graine = 21; for (let e = 0; e < 80; e++) { const l = tire(2, [0, 0]); neuf(); l.forEach((q, k) => prete(k, q[0], q[1])); pose(me, 0, 60, 0); expect(sortent([0, 1]), `essai ${e}`).toBeLessThan(25); }
   }, 60_000);
-  // Quelqu'un reste planté dans la porte : la personne 0, au coin, ne peut pas sortir. Renvoie les instants où je suis poussé, en 12 s
-  const retenu = (mx: number, my: number, chaque?: () => void) => {
-    neuf(); prete(0, 52.83, -37.82); prete(1, 52.1, -37.7); reste(1); pose(me, mx, my, 0); const l: number[] = []; let av = 0;
-    for (let k = 0; k < 720; k++) { chaque?.(); un(); if (me.stag > av) l.push(k / 60); av = me.stag; } M.minds[1] = makeMind(1); return l;
+  // La personne 0 veut marcher mais ne bouge pas d'un point. Renvoie les instants où je suis poussé, en 8 s
+  const retenu = (lui: [number, number], moi: [number, number], chaque?: () => void) => {
+    neuf(); prete(0, ...lui); pose(me, moi[0], moi[1], 0); const l: number[] = []; let av = 0;
+    for (let k = 0; k < 480; k++) { chaque?.(); Object.assign(peds[0].st, { x: lui[0], y: lui[1] }); un(); if (me.stag > av) l.push(k / 60); av = me.stag; if (me.stag <= 0) Object.assign(me.st, { x: moi[0], y: moi[1] }); } return l;
   };
-  it('poussé seulement de près, dans le passage : ni à travers la paroi, ni à 2,4 m, ni en plein geste ; au plus une fois par POUSSE_T', () => {
-    expect(retenu(54.08, -37.9)).toEqual([]); expect(retenu(52.83, -40.2)).toEqual([]);
-    expect(retenu(52.83, -38.7, () => { me.lock = 0.5; })).toEqual([]); me.lock = 0;
-    const l = retenu(52.83, -38.7); expect(l.length).toBeGreaterThan(1); for (let k = 1; k < l.length; k++) expect(l[k] - l[k - 1]).toBeGreaterThanOrEqual(POUSSE_T - 0.05);
+  it('poussé seulement de près, dans le passage : ni à travers la paroi, ni à côté de la porte, ni à 2,4 m, ni par qui est dehors, ni en plein geste', () => {
+    const coin: [number, number] = [52.83, -37.82], porte: [number, number] = [52.1, -37.05];
+    const l = retenu(coin, [52.83, -38.7]); expect(l.length).toBe(2); expect(l[1] - l[0]).toBeGreaterThanOrEqual(POUSSE_T - 0.05);
+    expect(retenu(porte, [52.1, -36.2]).length).toBeGreaterThan(0);
+    expect(retenu(coin, [54.08, -37.9])).toEqual([]); expect(retenu(coin, [52.4, -36.7])).toEqual([]);
+    expect(retenu(porte, [51.4, -36.5])).toEqual([]); expect(retenu(coin, [52.83, -40.2])).toEqual([]);
+    expect(retenu([52.1, -35.7], [52.1, -36.6], () => { Object.assign(peds[0], { tx: 52.5, ty: -50, wait: 0 }); })).toEqual([]);
+    expect(retenu(coin, [52.83, -38.7], () => { me.lock = 0.5; })).toEqual([]); me.lock = 0;
   });
   it('le vendeur rentre : qui l’attend dedans ne me pousse pas ; si c’est lui que j’empêche de rentrer, il me pousse vers l’intérieur', () => {
     neuf(); pose(peds[VENDOR], 52.1, -33.6, 0); prete(0, 52.83, -37.82); pose(me, 52.83, -38.7, 0); let vu = 0;
