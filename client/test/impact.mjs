@@ -6,7 +6,7 @@
 export const PROFOND = '*';
 // T86 (propriétaire, 23 déc.) : aucun serveur n'est déployé, `multi` ne suit que le code multijoueur et son propre script ; ni
 // `PROFOND` ni les autres règles ne le tirent, `--profond` le laisse de côté (`--only=multi` le lance). À rétablir avec T9.
-export const MULTI = /^server\/|^shared\/proto\.ts$|^client\/src\/(net|jeu\/reseau)\.ts$|^client\/test\/multi\.mjs$/;
+export const MULTI = /^server\/|^shared\/(proto|instantane)\.ts$|^client\/src\/(net|jeu\/reseau)\.ts$|^client\/test\/multi\.mjs$/;
 // T74 : étapes d'actions qui savent jouer avec les personnes du paquet (`check --paquet`, avec-paquet.mjs), et fichiers dont le
 // changement le demande à un --impact
 export const AVEC_PAQUET = ['calin', 'ballon', 't43', 'punch', 'kick', 'takedown', 'npc', 't44', 'multi'];

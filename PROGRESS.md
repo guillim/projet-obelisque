@@ -4164,6 +4164,25 @@ Mesures sur la machine à 4 cœurs, rien d'autre en marche sauf mention.
 **Taille.** Page 3,119,515 → 3,125,563 octets (+6,048 ; même arbre avec l'ancien `chute.ts`). Aucun maillage, matériau, texture ni appel de dessin ; paquet des personnes inchangé ; temps d'image non mesuré.
 **Coup d'œil (puce graphique du Mac, page ouverte en fichier : profils de secours, paquet non chargé).** Deux planches avant / après : de près de côté et de dessus, puis à 6,5 m et 2,9 m de haut, et le corps renversé de côté vu de dessus. De près le corps est à plat, la tête sur la joue, les bras étalés ; de loin la différence se voit à peine ; le corps sur le dos a tourné d'un quart de tour vers son emprise. Le mouvement n'a été vu que sur des vignettes.
 **Non fait.** B181 et B26 : non commencés (budget d'appels). B26 : sans les modèles bruts ni Blender, pas de seconde forme de main à recuire. Aucun test de rendu. `comportements.md` et `performance.md` non lus (aucun de leurs fichiers touché, aucun maillage ajouté).
+## T173 — Gestes et sons, lot 1 du backlog (24 déc. 2026)
+
+- **B292** : `porteeCoup` (`guet.ts`) : plein jusqu'à 2 m, muet à 25 m ; `deLoin` / `sonDe` (`jeu/coups.ts`). Ce qui me concerne ne change pas.
+- **B293** : `voirFoule` montre les marcheurs de la foule (boucle 5, moins de 12 m) au guet ; mêmes deux places pour les autres, aucun nœud audio de plus.
+- **B298** : `pushFromProps` reçoit le départ du dernier pas ; 5 essais, tous en échec sur l'ancien code.
+- **B322** : `jeu/selfie-vue.ts` (sans rendu) et `jeu/selfie.ts`. Séquence regardée à 844 × 390 sur puce graphique : visage de face, obélisque derrière (dos à lui au départ), retour après interruption par la marche. Planche : `planches/T173/selfie-sequence.jpg` (scratchpad de la session). Le retour sur un coup n'est essayé qu'en vitest.
+- **B313** : `preneur`, `makeMorsures`, `crepeCachee` ; vérifié image par image à 60 et 120 Hz (`crepe-tenue.test.ts`), non regardé à l'écran.
+- **B327** : `dansLeDos` (60° autour du cap) : la cible ne se retourne plus ; un essai de `sim.test.ts` part désormais de côté. Les empreintes de `comportements.test.ts` n'ont pas changé.
+- Page : 3 123 632 o contre 3 119 478 o pour `origin/main` (+4 154 o). Aucun appel de dessin ajouté (crêpes dans le maillage existant).
+Seconde passe (retours de relecture), un commit par point :
+
+- Selfie au volant : `cameraSelfie` n'est appelée qu'à pied, la vue restait figée et rejouait à la sortie (2 m devant le visage, retour en 14 images) ; `oublierSelfie` à chaque image au volant. Le ballon, le passage et la prise au sol passent par la branche à pied, donc par la coupure. `selfie-colle.test.ts` joue `jeu/selfie.ts` pour de vrai (11 coupures).
+- Dos à un monument : saut au premier point d'où tout est libre, court chemin, saut au retour. Sonde (844 × 390, dos à l'obélisque à 8 m) : un saut de 5,5 m à l'aller et au retour, 0,60 m au plus par image à 60 Hz entre les deux ; le premier essai tournait par le long chemin (0,76 m), corrigé.
+- Crêpe : passage de 0,5 s et client qui attend autant ; sans l'attente il partait dos tourné et la crêpe le suivait en l'air. Empreintes refaites : graine 0 à partir de 30 s, graine 2 de 50 s, graine 1 inchangée.
+- Riposte : `viser` dans `jeu/coups.ts`, 3,5 m au plus pour se retourner.
+- `voirFoule` sans son filtre de 12 m (`guet.voir` coupe déjà) ; `deLoin` rendu à 1 fait maintenant échouer 2 essais.
+- Regardés : planches `selfie-dos-obelisque-8m.jpg` et `crepe-remise.jpg`. Non regardés : cube de la nuit, riposte, selfie après une voiture (vitest seulement). Aucun test de rendu lancé.
+- Page après la seconde passe : 3 124 564 o (sur 3 123 632 o à la première).
+
 ## T172 — Place, lot 1 du backlog (24 déc. 2026)
 
 Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites sur six, une validation chacune (B282 et B296 ensemble) ; B245 non faite.
@@ -4202,3 +4221,14 @@ Branche `t172-place`, base `origin/main` a288d203. Cinq lignes du backlog faites
 - **Regardé** (planches hors de Git, `<scratchpad>/planches/T176/`) : `mains-profils-et-paquet.jpg` (rendus à plat, sans navigateur : à gauche profils 0 et 2 mi-clos et fermés, avec les taches rouges des triangles retournés ; à droite les cinq modèles fermés, dos, paume, côté du pouce, face) ; `coup-de-poing-avant-apres.jpg` (une capture, puce graphique du Mac, paquet servi en http, 844 × 390 à x2 : caméra de jeu puis deux vues de près ; « avant » = charnières annulées sur la même page). De près la main en garde est un poing ; à la caméra de jeu la main fait trois ou quatre pixels, avant et après ne se distinguent pas. Une erreur de console pendant la capture : une ressource en 404, non identifiée.
 - **Non fait, non vérifié** : batte, crêpe et téléphone dans la main mi-close (non regardés ; le point tenu n'a pas changé) ; course ; ouverture et fermeture image par image dans le navigateur ; fondu avant 13 m (pas d'essai qui lit la ligne d'os) ; ombre portée (main ouverte) ; temps d'image ; temps de la mesure des mains à l'arrivée du paquet ; tous les tests de rendu (`proches`, `punch`, `t44`, `batte`, `crepes`, `t43`, `demarrage`, `chaud`, `regression`, `perf`) ; iPhone.
 
+## T162 — instantanés compacts (24 déc. 2026)
+
+- Le relais de Render retire `permessage-deflate` : le serveur en ligne envoyait les octets non compressés de T156. Presque tout le volume est l'instantané `s` (15 par seconde : circulation, voitures, joueurs).
+- Choix : trame binaire en écarts (`shared/instantane.ts`), sans bibliothèque ni décompresseur, plutôt que deflate fait par le serveur et décodé par la page. Détail et mesures : `docs/domaines/reseau.md`.
+- Octets/s par joueur, fil TCP sans TLS, `server/bots.mjs`, 20 s, JSON → compact : 1 : 6282 → 515 ; 2 : 6831 → 629 ; 4 : 7930 → 851 ; 12 : 12464 → 1733 ; 24 : 12551 → 1720. Processeur 0,9/1,6/3,4/3,7 % → 1,3/1,6/3,3/4,3 % d'un cœur (1/4/12/24) ; mémoire 68-74 Mo. Page : 3 119 477 → 3 120 849 octets (gzip +468).
+- Essais : `instantane.test.mjs` (neuf) et un essai de plus dans `lien-page.test.mjs`. Non vérifié : service en ligne (non touché), iPhone.
+- `multi` (une passe, 24 déc., sur eeca4d5) : 91 « OK », une erreur de page venue de l'essai lui-même (son relais de la page publique passait les trames binaires en texte), corrigée dans `multi.mjs` ; ce bloc seul revérifié dans Chrome (30 trames binaires, aucune erreur). `multi` entier non relancé après ce correctif.
+
+### T162, fusion avec main
+
+- `--fast` vert (1002/1002). `multi` complet, deux passes sur af61fa0 : 90 sur 91, puis 91 sur 91. L'échec de la première (« deux joueurs courent l'un vers l'autre », Alice↔Chloé) : le câlin n'est jamais parti, les deux joueurs se sont croisés avant l'appui du test ; contrôle déjà noté instable sous la charge, sur des versions plus anciennes aussi.

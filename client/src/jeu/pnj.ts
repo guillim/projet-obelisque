@@ -16,7 +16,7 @@ import { net, sendGuard, sendState } from '../net';
 import { ai, cands, cars, crepes, DT, goals, meBody, minds, movers, PED_AMB, PED_N, pedGo, peds, pedSt, people, shown, SLOT_ME, SLOT_PED, spontRng, walker, crowdShown } from './monde';
 import { mode, myState } from './voiture';
 import { dropFriend, leadOf, onHug, ridOfKey } from './calins';
-import { bodyOf, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir } from './coups';
+import { bodyOf, hitAct, hugLulled, hugOfKey, K_ME, kickBy, pickKick, pickPunch, remoteShielded, setAct, strike, enLAir, deLoin, sonDe } from './coups';
 import { remotes } from './reseau';
 import { promoGo } from './foule';
 
@@ -58,7 +58,7 @@ function thinkNpc(k: number, m: Mind): PedGo | null {
   if (to <= -100) { guardRemote(k, to, act); return NPC_STILL; }                                      // T22 : contre un autre joueur
   if (act === A_PUNCH) strike(k, to);
   else if (act === A_KICK) kickBy(k, to);
-  else if (act === A_TAKE) { if (!npcDuo(k, to)) whoosh(0.3); }               // prise au sol (T28) ; pas la place : geste annulé
+  else if (act === A_TAKE) { if (!npcDuo(k, to)) whoosh(0.3 * sonDe(k, to)); }               // prise au sol (T28) ; pas la place : geste annulé
   else onHug(hugOfKey(k), hugOfKey(to));
   return NPC_STILL;
 }
@@ -71,7 +71,7 @@ function guardRemote(k: number, to: number, act: number): void {
   else if (act === A_KICK) { beginKick(a, r.x, r.y); setAct(k, hitAct(true, c)); }
   else { beginTake(a, r.x, r.y); setAct(k, ACT_TAKE); }
   const L = a.lg, x = L.dur > 0 ? L.x1 : a.st.x, y = L.dur > 0 ? L.y1 : a.st.y;   // pose au contact (après le pas vers la cible)
-  enLAir(r.id); sendState(myState()); sendGuard(k, r.id, act, c, x, y, a.st.h); whoosh(0.6);   // position de mes amis à jour d'abord : le serveur vérifie d'après elle
+  enLAir(r.id); sendState(myState()); sendGuard(k, r.id, act, c, x, y, a.st.h); whoosh(0.6 * deLoin(k));   // position de mes amis à jour d'abord : le serveur vérifie d'après elle
 }
 
 // corps déjà dans la file du camion (réutilisé à chaque pas) ; FILE_MOI : à cette distance du comptoir (m), je compte comme dans la file

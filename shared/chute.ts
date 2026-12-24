@@ -12,9 +12,11 @@ export const DOS_COS = 0.5;
 
 /** Projeté à la vitesse (vx, vy) : écrit le côté (`av` : 1 en avant) d'un corps encore debout, garde celui d'un corps déjà à terre,
  *  et renvoie le cap de la chute (face au choc en arrière, dos au choc en avant). Sans vitesse le corps tombe sur place, cap gardé. */
+/** Le choc qui pousse vers (vx, vy) vient-il dans le dos d'un corps de cap h ? (à moins de 60° de son cap, `DOS_COS`) */
+export const dansLeDos = (h: number, vx: number, vy: number): boolean => vx * det.cos(h) + vy * det.sin(h) > DOS_COS * det.hypot(vx, vy);
 export function coteChute(p: { st: { h: number }; tilt: number; av: number }, vx: number, vy: number): number {
   const sp = det.hypot(vx, vy);
-  if (p.tilt <= 0) p.av = sp > 0.1 && vx * det.cos(p.st.h) + vy * det.sin(p.st.h) > DOS_COS * sp ? 1 : 0;
+  if (p.tilt <= 0) p.av = sp > 0.1 && dansLeDos(p.st.h, vx, vy) ? 1 : 0;
   if (sp <= 0.1) return p.st.h;
   return p.av ? det.atan2(vy, vx) : det.atan2(-vy, -vx);
 }

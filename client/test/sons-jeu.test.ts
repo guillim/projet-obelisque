@@ -7,13 +7,13 @@ const jeu = vi.hoisted(() => {
   const peds = [corps(), corps()];
   return {
     peds, moi: corps(), marcheur: { x: 0, y: 0 }, remote: { id: 7, m: 0, x: 4, y: 0, tilt: 0, z: 0, fy: 0 }, prises: new Set<number>(),
-    foule: { hx: new Float32Array(40), hy: new Float32Array(40), ox: new Float32Array(40), oy: new Float32Array(40), out: new Uint8Array(40) },
+    foule: { n: 40, loop: new Uint8Array(40), hx: new Float32Array(40), hy: new Float32Array(40), ox: new Float32Array(40), oy: new Float32Array(40), out: new Uint8Array(40) },
     vus: 0, chutes: [] as number[], rumeurs: [] as number[],
   };
 });
 vi.mock('../src/jeu/monde', () => ({
   get ambShown() { return jeu.vus; }, specShown: 0, cars: [], crowd: jeu.foule, meBody: jeu.moi, PED_N: 2, peds: jeu.peds, pedSt: jeu.peds.map(p => p.st),
-  people: { foulee: () => 0 }, shown: () => true, SLOT_MAX: 8, SLOT_ME: 2, SLOT_PED: 0, walker: jeu.marcheur,
+  people: { foulee: () => 0 }, concertView: { pas: () => 0 }, shown: () => true, SLOT_MAX: 8, SLOT_ME: 2, SLOT_PED: 0, walker: jeu.marcheur,
 }));
 vi.mock('@shared/concert', async o => ({ ...await o<object>(), SPEC_N: 0 }));
 vi.mock('../src/jeu/voiture', () => ({ driving: -1, mode: 'foot' }));

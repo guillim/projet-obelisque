@@ -95,3 +95,11 @@ export function renderEmotes(): void {
   emo.update(nowMs, emotePos, camera);
 }
 export const emoWheel = initEmoteWheel(emo.atlas, e => { emote(e); }, () => started);
+/** Mon selfie d'émoticône en cours, pour sa caméra (B322) : identité du geste (-1 sans selfie), âge (s), interrompu. */
+const selfieMien = { geste: -1, t: 0, coupe: false };
+export function monSelfie(): { geste: number; t: number; coupe: boolean } {
+  const g = gesteDe.get(net.id), s = selfieMien;
+  s.geste = g && g.e === E_SELFIE && nowMs - g.t < SELFIE_RANGE * 1000 ? g.t : -1;
+  s.t = g ? (nowMs - g.t) / 1000 : 0; s.coupe = !!g && g.coupe;
+  return s;
+}
