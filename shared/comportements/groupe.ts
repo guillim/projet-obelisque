@@ -1,6 +1,6 @@
 // Promenade et petits groupes (T51) : les promeneurs flânent dans leur zone piétonne, de destination en destination ; ceux qui marchent
 // à deux ou trois suivent leur meneur, à sa place, et un groupe arrivé s'arrête bavarder (les autres se tournent vers le meneur).
-// Appelé par stepPeds (peds.ts) quand le promeneur n'a aucune consigne. Déterministe (compteur pseudo-aléatoire propre à ce module).
+// Appelé par stepPeds (peds.ts) quand le promeneur n'a aucune consigne. Déterministe (un compteur pseudo-aléatoire par simulation, B324).
 import * as det from '../maths';
 import { COUNTER } from '../camion';
 import { type Ped, zoneAt } from '../peds';
@@ -26,10 +26,11 @@ export function suitMeneur(peds: Ped[], p: Ped, speed: number): typeof SUIT {
   SUIT.dx = dx; SUIT.dy = dy; SUIT.speed = speed; return SUIT;
 }
 
-let seedCounter = 1;
+// Un compteur par simulation (le tableau des promeneurs), pas par module : une simulation ne dépend pas de celles lancées avant elle (B324)
+const compteurs = new WeakMap<readonly Ped[], number>();
 /** Arrivé : petite pause, puis nouvelle destination dans la même zone z ; un groupe s'arrête bavarder (T51), loin du camion à crêpes. */
-export function flane(p: Ped, i: number, z: readonly number[]): void {
-  const s = p.st;
-  seedCounter = (seedCounter * 1103515245 + 12345 + i) >>> 0; const a = (seedCounter & 0xffff) / 65536, b = ((seedCounter >>> 16) & 0xffff) / 65536;
+export function flane(peds: readonly Ped[], i: number, z: readonly number[]): void {
+  const p = peds[i], s = p.st, c = ((compteurs.get(peds) ?? 1) * 1103515245 + 12345 + i) >>> 0; compteurs.set(peds, c);
+  const a = (c & 0xffff) / 65536, b = ((c >>> 16) & 0xffff) / 65536;
   p.tx = z[0] + a * (z[1] - z[0]); p.ty = z[2] + b * (z[3] - z[2]); p.wait = p.grp >= 0 && det.hypot(s.x - COUNTER.x, s.y - COUNTER.y) > 14 ? 5 + b * 14 : a * 2.5;
 }

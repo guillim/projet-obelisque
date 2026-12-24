@@ -293,13 +293,14 @@ function longue(graine: number, escalade: boolean) {
 const TRACES = ['8fdde1c9', 'dc271db6', '3e2b3b52'];
 describe('longue simulation', () => {
   for (const graine of [0, 1, 2]) it(`graine ${graine} : personne dans le décor, hors carte, resté là-haut ou enfermé`, () => {
-    const a = longue(graine, true), sans = longue(graine, false);
+    const a = longue(graine, true);
     expect(a.gestes).toBeGreaterThan(5);
     expect(a.hors).toBe(0);
-    expect(a.coinces).toBeLessThanOrEqual(sans.coinces);
+    // B330 : bornes fixes, plus de comparaison à une seconde simulation chaotique sans escalade (12 graines mesurées : coincés 0, loin 2 au plus)
+    expect(a.coinces).toBe(0);
     expect(a.enLAir).toBe(0);
     expect(a.long).toBeLessThan(13);
-    expect(a.loin).toBeLessThanOrEqual(sans.loin);
+    expect(a.loin).toBeLessThanOrEqual(3);
     // trace figée, escalade comprise (les empreintes dorées de comportements.test.ts la coupent) : à réenregistrer exprès
     expect(a.trace).toBe(TRACES[graine]);
   }, 60000);
