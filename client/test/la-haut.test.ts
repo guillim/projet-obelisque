@@ -1,16 +1,17 @@
 // B247 : les gestes entre personnes debout à la même hauteur, avec le vrai jeu (pas, coups, câlins, plaquage, pnj, escalade) ;
 // rendu, son, réseau et interface remplacés par des vides.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_CAR, makeCar, type CarState } from '@shared/car';
+import { DEFAULT_CAR, ecartV, makeCar, rayonV, type CarState } from '@shared/car';
 import { knockPed, makeBody, makePeds, type Ped } from '@shared/peds';
 import { makeWalker } from '@shared/walker';
 import { makeLap } from '@shared/lap';
 import { BALLOON_SPOTS, makeBalloons } from '@shared/balloon';
 import { A_PUNCH, chase, M_HOLD, makeMind } from '@shared/npc';
+import { staggerPed } from '@shared/punch';
 import { SINGER, STAGE } from '@shared/concert';
 import { boitesCube, CUBE, CUBE_H, poserCube } from '@shared/cube';
 import { libreAuSol, makeGrimpe, placeDuo, PROFILS, tientLaHaut, type Entour } from '@shared/escalade';
-import { STATICS, staticGap } from '@shared/world';
+import { halfX, halfY, STATICS, staticGap } from '@shared/world';
 import { setNowMs } from '../src/jeu/etat';
 import * as det from '@shared/maths';
 
@@ -234,7 +235,7 @@ describe('ce qui tient ces règles, une à une (T221)', () => {
     for (const z of [5, 0]) {
       duos.length = 0; for (const p of peds) Object.assign(p, { duo: 0, tcd: 0, safe: 0, down: 0, tilt: 0, lock: 0 });
       pose(peds[0], 40, 30, 0); pose(peds[1], 41, 30, 0, Math.PI); expect(npcDuo(0, 1)).toBe(true); const x = duos[0].ox + 0.1, y = duos[0].oy + 0.3;
-      pose(peds[2], x, y, 0); peds[2].fly.alt = z; stepDuos();
+      pose(peds[2], x, y, 0); peds[2].fly.alt = z; for (let n = 0; n < 5; n++) stepDuos();
       const e = det.hypot(peds[2].st.x - x, peds[2].st.y - y); if (z) expect(e).toBe(0); else expect(e).toBeGreaterThan(0.1);
     }
   });
@@ -319,7 +320,7 @@ describe('gestes tirés au hasard', () => {
   let r = 1; const rnd = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }, entre = (a: number, b: number) => a + rnd() * (b - a);
   // la partie du toit dans le profil : ce qui a pris la voiture sous les pieds (Grimpe.voit, kx, ky)
   const TOIT = PROFILS[0].findIndex(f => f[3] === 1.59 || f[2] === 1.59), GESTES = 520, bilan = { pire: 0, quoi: '', bas: 0 };
-  const corps = () => [me, peds[0]];
+  const vus: Record<string, number> = {}; let auSol = false; const corps = () => auSol ? [me, peds[0], peds[1]] : [me, peds[0]];
   const calme = () => corps().every(p => p.down <= 0 && p.tilt === 0 && p.z === 0 && p.stag <= 0 && !p.duo && p.lock <= 0) && !posing.size && !duos.length;
   /** Au sol, hors de tout (décor, voiture) ; mesure indépendante de l'escalade. */
   const dehors = (p: Ped) => { const a = voitures[0], c = Math.cos(a.h), n = Math.sin(a.h), dx = p.st.x - a.x, dy = p.st.y - a.y;
@@ -330,7 +331,7 @@ describe('gestes tirés au hasard', () => {
     hugged.clear(); posing.clear(); impacts.length = duos.length = 0;
     corps().forEach(p => { Object.assign(p, { down: 0, tilt: 0, stag: 0, z: 0, vz: 0, lock: 0, lull: 0, duo: 0, tk: 0, safe: 0, pcd: 0, kcd: 0, tcd: 0, av: 0, amp: 0 }); p.lg.t = p.lg.dur = 0; p.pc.n = 0; });
     for (const gr of [maGrimpe, grimpeurs.g[0]]) { const { lx, ly } = gr; Object.assign(gr, makeGrimpe(), { lx, ly }, toit && { voit: 0, kx: toit[0], ky: toit[1] }); }
-    reste(0); H.x = H.y = 0; un();
+    reste(0); if (auSol) reste(1); H.x = H.y = 0; un();
     c.pc.n = Math.floor(rnd() * 3); c.pc.t = horloge / 1000;
     if (g < 2) { if (parMoi) punch(0); else strike(0, K_ME); }
     else if (g < 4) { if (parMoi) kick(0); else kickBy(0, K_ME); }
@@ -343,13 +344,13 @@ describe('gestes tirés au hasard', () => {
       corps().forEach((p, k) => {
         const d = det.hypot(p.st.x - av[k][0], p.st.y - av[k][1]) - Math.max(av[k][2], det.hypot(p.st.vx, p.st.vy)) / 60;
         pose1[k] = p.fly.alt === 0 && p.z === 0 && p.down <= 0 && p.tilt === 0 ? pose1[k] + 1 : 0;
-        if (n < 2 || pose1[k] > 30) return; if (d > bilan.pire) { bilan.pire = d; bilan.quoi = `essai ${i} geste ${g} ${parMoi ? 'moi' : 'lui'} corps ${k} pas ${n}`; }
+        if (n < 2 || (!auSol && pose1[k] > 30)) return; if (d > bilan.pire) { bilan.pire = d; bilan.quoi = `essai ${i} geste ${g} ${parMoi ? 'moi' : 'lui'} corps ${k} pas ${n}`; }
       });
     } while (n < 1500 && (n < 100 || !calme()));
     expect(n, `essai ${i} geste ${g}`).toBeLessThan(1500);
     corps().forEach((p, k) => { if (p.fly.alt === 0) { bilan.bas++; expect(dehors(p), `essai ${i} geste ${g} ${parMoi} corps ${k} fini en ${p.st.x} ${p.st.y}`).toBe(true); } else expect(p.sur, `essai ${i}`).toBe(p.fly.alt); });
   }
-  beforeEach(() => { r = 7; bilan.pire = bilan.bas = 0; });
+  beforeEach(() => { r = 7; bilan.pire = bilan.bas = 0; auSol = false; });
   const paire = (x: number, y: number, z: number, x2: number, y2: number) => { const h = Math.atan2(y2 - y, x2 - x) + entre(-0.6, 0.6); pose(me, x, y, z, h); pose(peds[0], x2, y2, z, rnd() < 0.6 ? h + Math.PI : entre(-3, 3)); };
   it('sur un toit, voiture arrêtée, puis qui part ou qu’on emboutit', () => {
     for (let i = 0; i < GESTES; i++) {
@@ -383,4 +384,36 @@ describe('gestes tirés au hasard', () => {
       expect(bilan.pire, bilan.quoi).toBeLessThan(0.2);
     } finally { poserCube(false, cube); }
   }, 180_000);
+  // B494, B495 : au sol, contre une voiture arrêtée, un mur ou une balustrade, une troisième personne à côté
+  const MURS = STATICS.flatMap(o => o.kind === 'box' && o.hw + o.hh > 1.5 && o.tag !== 'ouv-lisse' && Math.abs(o.x) < 90 && Math.abs(o.y) < 120 ? [o] : []);
+  const seuls = (l: readonly (readonly [number, number])[]) => l.every(([x, y], i) => libreAuSol(x, y, { voitures: [], cars: voitures, props: [], gens: [] } as Entour) && l.every(([u, v], j) => j <= i || det.hypot(u - x, v - y) > 0.55));
+  const auSolContre = (quoi: 'voiture' | 'mur' | 'personne', nb: number) => {
+    auSol = true;
+    for (let i = 0; i < nb; i++) {
+      let l: [number, number][] = [];
+      if (quoi !== 'mur') { voitures[0] = makeCar(40, 0, entre(-3.14, 3.14)); M.allCarStates[0] = M.cars[0].s = voitures[0]; if (quoi === 'personne') voitures[0].x = 60; }
+      const mur = MURS[i % MURS.length];
+      for (let t = 0; t < 4000; t++) {
+        const a = entre(-3.14, 3.14), b = entre(-3.14, 3.14), b2 = entre(-3.14, 3.14), d = entre(0.6, 1.3), d2 = entre(0.6, 1.3);
+        let x = 40, y = 0;
+        if (quoi === 'voiture') { x += Math.cos(a) * entre(1.3, 3.2); y += Math.sin(a) * entre(1.3, 3.2); }
+        else if (quoi === 'mur') { x = mur.x + entre(-1, 1) * (halfX(mur) + 1.4); y = mur.y + entre(-1, 1) * (halfY(mur) + 1.4); }
+        l = [[x, y], [x + Math.cos(b) * d, y + Math.sin(b) * d], [x + Math.cos(b2) * d2, y + Math.sin(b2) * d2]];
+        if (seuls(l) && (quoi !== 'mur' || staticGap(mur, x, y) < 1.4)) break; l = [];
+      }
+      if (!l.length) continue;
+      paire(l[0][0], l[0][1], 0, l[1][0], l[1][1]); pose(peds[1], l[2][0], l[2][1], 0, entre(-3, 3)); joue(i);
+    }
+  };
+  for (const quoi of ['voiture', 'mur', 'personne'] as const) it(`au sol, contre : ${quoi}`, () => { auSolContre(quoi, 350); expect(bilan.pire, bilan.quoi).toBeLessThan(0.12); }, 180_000);
+  it('B494 : qui titube contre une voiture arrêtée s’arrête à la carrosserie, moi comme un promeneur ; sans elle, il passe', () => {
+    for (const p of [peds[0], me]) for (const [cap, dy] of [[0, 0], [0, 1.2], [Math.PI / 2, 0], [0.7, -0.6]]) for (const voiture of [true, false]) {
+      voitures[0] = makeCar(voiture ? 41.9 : -60, 0, cap); M.allCarStates[0] = M.cars[0].s = voitures[0]; Object.assign(p, { down: 0, tilt: 0, stag: 0, lock: 0 });
+      pose(p === me ? peds[0] : me, 20, 0, 0); pose(p, cap ? 39 : 40.1, dy, 0, Math.PI); reste(0); un(); saut = 0; const x0 = p.st.x;
+      staggerPed(p, 1, 0, cap ? 1.8 : 1.1); let dedans = 0;
+      pas(1.6, () => { for (const o of [-1, 0, 1]) dedans = Math.max(dedans, rayonV(voitures[0]) - 0.05 + 0.42 - det.hypot(p.st.x - voitures[0].x - o * ecartV(voitures[0]) * Math.cos(cap), p.st.y - voitures[0].y - o * ecartV(voitures[0]) * Math.sin(cap))); });
+      expect(saut).toBeLessThan(0.07); expect(dedans).toBeLessThan(0.06);
+      if (!voiture) expect(p.st.x - x0).toBeGreaterThan(1); else expect(p.st.x - x0).toBeLessThan(cap ? 1.6 : 0.9);
+    }
+  });
 });

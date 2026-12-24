@@ -24,7 +24,7 @@ import { NPC_BLEND } from './pnj';
 import { abri, setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
 import { npcReact } from './emoticones';
 import { remotes } from './reseau';
-import { enChemin, garde, pasDe, vientDeHaut } from './escalade';
+import { enChemin, garde, pasDe } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';
 import { promote } from './foule';
 
@@ -155,10 +155,11 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
   return lerpAngle(h, Math.atan2(p.y - y, p.x - x) + hugSkew(hypot(p.x - x, p.y - y), age), k * k * (3 - 2 * k));
 }
 // Rien ne se traverse : promeneurs (ils cèdent) et autres joueurs (c'est moi qui suis repoussé), aussi quand je titube ou que je suis projeté (T33b : un coup en plein câlin ne fait plus traverser le partenaire)
-const DOUX = 0.05;   // m par pas, en plus de mon allure : l'écart avec qui descend d'un dessus
+/** m par pas, en plus de l'allure de chacun : deux corps trop proches (après un geste, une chute, une descente) s'écartent sans bond (T221, T240). */
+export const DOUX = 0.05;
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
-  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), vientDeHaut(i) || (pd.sur > 0 && pd.tilt > 0) ? DOUX + hypot(walker.vx, walker.vy) * DT : 1) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; garde(pd, px, py); walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
+  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d; pd.st.x += dx * o * 0.7; pd.st.y += dy * o * 0.7; garde(pd, px, py); walker.x -= dx * o * 0.3; walker.y -= dy * o * 0.3; } }
   for (const r of remotes) { if (r.m !== 0 || Math.abs(r.fy - meBody.fly.alt) >= 1 || (meBody.sur > 0 && Math.abs(r.fy - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = hugPush(r.id, 0.8 - d, d) / d; walker.x += dx * o; walker.y += dy * o; } }
   garde(meBody, mx, my);
 }
