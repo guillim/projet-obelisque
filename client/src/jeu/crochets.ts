@@ -1,6 +1,6 @@
 // Crochets de test (window.__game) et lancement.
 import { elephantsEtat } from './elephants';
-import { attenteZones, etatZones, placeLoin, zoneVeille } from './zones';
+import { attenteZones, etatZones, placeLoin, zoneVeille, paquetsArrives } from './zones';
 import { inscrits } from './place-loin';
 import { VUE } from '../zones/recul';
 import { FOULE } from '../personnages/foule';
@@ -123,7 +123,7 @@ if (TEST || BOUCLE) {
     tels,
     pedx: PEDX,
     // T190 : état des zones au-delà de la place (cycle, mesures du dernier chargement), ce qui les retient, veille
-    zones: () => ({ zones: etatZones(), attente: attenteZones(), veille: zoneVeille(), lisses: Array.from(GATE_LIFT), recul: VUE.recul, loin: inscrits() }),
+    zones: () => ({ zones: etatZones(), attente: attenteZones(), paquets: paquetsArrives(), veille: zoneVeille(), lisses: Array.from(GATE_LIFT), recul: VUE.recul, loin: inscrits() }),
     placeLoin,
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,

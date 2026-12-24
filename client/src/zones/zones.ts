@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { fermerZone, ouvrirZone, PORTE_MIN } from '@shared/world';
 import { nomPaquet, ZONES, type ZoneCat } from '@shared/zones';
-import { avancer, cycleNeuf, type Cycle, type Entree } from './cycle';
+import { avancer, cycleNeuf, REGLES, retenue, type Cycle, type Entree } from './cycle';
 import { deBase64, decompresser, lirePaquet, type PaquetZone } from './paquet';
 
 /** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
@@ -24,10 +24,10 @@ export interface Hote { scene: THREE.Scene; renderer: THREE.WebGLRenderer; camer
 export interface MesuresZone { octets: number; cache: boolean; reseau: number; decodage: number; chantier: number; total: number; tranche: number; triangles: number }
 interface Active {
   cat: ZoneCat; cycle: Cycle; essai: number; coupe: AbortController | null; paquet: PaquetZone | null; etatPaquet: Entree['paquet']; raison: string;
-  mailles: THREE.Mesh[]; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
+  retenue: number; mailles: THREE.Mesh[]; chantier: Generator<void, void, void> | null; fini: boolean; images: number; t0: number; tRecu: number; mes: MesuresZone | null;
 }
 let hote: Hote | null = null, images = 0;
-const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', mailles: [], chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
+const zones: Active[] = ZONES.map(cat => ({ cat, cycle: cycleNeuf(), essai: 0, coupe: null, paquet: null, etatPaquet: 'attente', raison: '', retenue: -1, mailles: [], chantier: null, fini: false, images: 0, t0: 0, tRecu: 0, mes: null }));
 export function brancherZones(h: Hote): void { hote = h; }
 
 /** Adresse du paquet : `?zonebase=` (tests), sinon le dossier zones/ à côté de la page ; null pour une page ouverte en fichier. */
@@ -46,7 +46,8 @@ async function recuperer(a: Active, essai: number): Promise<void> {
       const r = await (await caches.open(nom)).match(url); if (r) { texte = await r.text(); duCache = true; }
     } catch { /* pas de cache ici (cadre isolé) */ }
     if (texte === null) {
-      const r = await fetch(url, { signal: coupe.signal, credentials: 'same-origin' });
+      // T196 : priorité basse (ignorée là où elle n'existe pas) : le paquet d'une zone ne passe pas devant les paquets photo et personnes
+      const r = await fetch(url, { signal: coupe.signal, credentials: 'same-origin', priority: 'low' } as RequestInit);
       if (!r.ok) throw new Error(`paquet absent (${r.status})`);
       if (Number(r.headers.get('content-length') ?? 0) > cat.octetsMax) throw new Error('paquet au-dessus du budget');
       texte = await r.text();
@@ -104,6 +105,9 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
   for (let k = 0; k < zones.length && !occupee; k++) if (zones[k].cycle.etat !== 'repos' && zones[k].cycle.etat !== 'echec') occupee = zones[k];
   for (let k = 0; k < zones.length; k++) {
     const a = zones[k], cat = a.cat, cycle = a.cycle;
+    E.peutCharger = peutCharger;
+    // T196 : voulue mais retenue par une garde (jamais par une autre zone en cours) : signe à la porte, SIGNE_S s au plus
+    if (retenue(cycle, cat, E)) { if (a.retenue < 0) a.retenue = t; } else a.retenue = -1;
     E.peutCharger = peutCharger && (!occupee || occupee === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.occupee = mobiles;
     const o = avancer(cycle, cat, E);
     if (o === 'charger') { a.etatPaquet = 'attente'; a.raison = ''; const essai = ++a.essai; recuperer(a, essai).catch(err => { if (a.essai === essai) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); } }); }
@@ -113,18 +117,21 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     else if (o === 'reveil') hote.veille(false);
     else if (o === 'liberer') liberer(a);
     // signe à la porte pendant le chargement : les lisses battent un peu, sans rien de plus à dessiner
-    if (cycle.etat === 'charge' || cycle.etat === 'chantier') PORTE_MIN[cat.porte] = 0.14 + 0.08 * Math.sin(t * 5);
+    if (cycle.etat === 'charge' || cycle.etat === 'chantier' || (cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S)) PORTE_MIN[cat.porte] = 0.14 + 0.08 * Math.sin(t * 5);
     else if (cycle.etat === 'repos' || cycle.etat === 'echec') PORTE_MIN[cat.porte] = 0;
   }
 }
-/** À chaque image, avant le rendu : une tranche de chantier. */
-export function imageZones(): void {
+/** À chaque image, avant le rendu : une tranche de chantier. `envoi` (T196) : un paquet photo ou personnes vient d'envoyer des
+ *  octets de texture dans cette image ; le chantier n'y fait alors qu'une étape (un maillage) au lieu d'une tranche de 4 ms.
+ *  (Passer son tour tant qu'un paquet envoie a été essayé : la zone n'ouvrait qu'une fois les paquets finis, 7 à 20 s.) Une
+ *  étape qui enverrait une texture de zone, le jour où un paquet de zone en porte, doit attendre une image sans `envoi`. */
+export function imageZones(envoi = false): void {
   images++;
   for (const a of zones) {
     if (a.cycle.etat !== 'chantier' || a.fini || !a.paquet) continue;
     a.chantier ??= chantier(a);
     const t0 = performance.now();
-    try { do { if (a.chantier.next().done) { a.fini = true; if (a.mes) a.mes.chantier = performance.now() - a.tRecu; break; } } while (performance.now() - t0 < TRANCHE_MS); }
+    try { do { if (a.chantier.next().done) { a.fini = true; if (a.mes) a.mes.chantier = performance.now() - a.tRecu; break; } } while (!envoi && performance.now() - t0 < TRANCHE_MS); }
     catch (err) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); a.cycle.etat = 'charge'; }
     if (a.mes) a.mes.tranche = Math.max(a.mes.tranche, performance.now() - t0);
   }

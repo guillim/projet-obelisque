@@ -4563,3 +4563,15 @@ Demande (propriétaire, 24 déc.) : « The unmerged loading screen. Please finis
 - `npm run check -- --fast` : voir le rapport de la tâche.
 
 **Non vérifié.** iPhone et tout WebKit (peinture pendant l'arrivée du script, barre qui continue pendant la construction, fondu) ; un hôte qui livre la page d'un bloc ; le fondu image par image (les 266 images du 23 déc. n'ont pas été refaites) ; la coupure du réseau en route et ses 45 s (test unitaire seulement) ; `prefers-reduced-motion`. Tests de rendu non lancés (pas d'accord) : `accueil`, `demarrage` et `chaud` lisent cet écran, ainsi que `proches` (indicateur du départ).
+
+## T196 — la sortie n'attend plus les gros paquets (24 déc.)
+
+Branche `t196-sortie-sans-attente` (depuis T195, `origin/main` fusionné après la PR #68). Décision de l'orchestrateur, à rapporter au propriétaire.
+
+- `jeu/zones.ts` : `attente` ne dépend plus de `hdFini()` ; restent la finesse au minimum (et les paquets qui l'attendent, `hdAttendFinesse`), le banc, la nuit, le serveur sans zones. Rien n'est demandé avant le départ ni avant la règle d'approche (inchangé, contrôle `depart` de la sonde et `zones-cycle.test.ts`).
+- `zones/zones.ts` : `fetch` en priorité basse ; `imageZones(envoi)` : une seule étape de chantier dans une image où un paquet vient d'envoyer des octets de texture (`hdEnvoie`, `hd.ts`). Essai écarté : passer son tour tant qu'un paquet envoie (30 images au plus) ; la zone n'ouvrait qu'à 7,2 à 20 s, avec les paquets (`sonde-defaut-essai-ecarte.log`).
+- Signe d'une zone voulue mais retenue par une garde (`retenue`, `cycle.ts`, 20 s au plus) : essai vitest ; pas vu en navigateur (garde-fou coupé dans la sonde).
+- Mesures (`zones.mjs --parts=defaut --n=2 --avant=<dist de T195>`, rendu logiciel, joueur posé à 20 m de la porte au départ, machine partagée) : sortie ouverte 8,7 et 18,5 s → 1,9 et 1,7 s sans bridage ; 13,5 et 10,9 s → 3,1 et 2,0 s à 10 Mbit/s. Arrivée des paquets, T195 / T196 / T196 sans zone : 8,3 et 17,3 / 7,9 et 7,6 / 7,9 et 7,9 s ; 12,4 et 10,5 / 16,5 et 11,1 / 10,4 et 10,7 s. Pire image jusque-là : 1 617 et 3 117 / 1 500 et 1 483 / 1 483 et 1 500 ms ; 1 533 et 1 567 / 2 000 et 1 550 / 1 533 et 1 567 ms. Une passe T196 à 10 Mbit/s en retard de 6 s (image de 2,0 s) : dans le bruit de la machine (mêmes écarts sur T195), non tranché à deux passes.
+- Non lancés : `regression`, `multi`, suite complète, les autres parties de la sonde. `textures-hd.md` non lu en entier (un drapeau exporté dans `hd.ts`).
+- Journaux (hors dépôt) : `planches/T196/sonde-defaut-avant-apres.log`, `sonde-defaut-essai-ecarte.log`.
+- Retard des paquets tranché (24 déc., `zones.mjs --parts=defaut --debit=10`, passes alternées avec zone puis `?zones=0`, même page, 4 puis 5 paires) : arrivée des paquets avec la zone 11,7 11,3 10,6 20,8 11,0 12,3 22,3 35,3 11,8 s (médiane 11,8) ; sans zone 12,2 11,0 13,4 11,0 10,8 23,2 39,0 24,4 19,7 s (médiane 13,4). Des passes à 20 à 39 s arrivent sans zone : bruit de la machine partagée, aucun retard dû à la zone. Journal : `planches/T196/sonde-defaut-alternee-10mbit.log`.
