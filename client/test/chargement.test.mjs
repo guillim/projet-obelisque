@@ -2,7 +2,7 @@
 // construction, rien n'y est téléchargé, son animation ne touche que des transformations, et il ne tourne jamais sans issue.
 import { describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
-import { scriptEnFin } from '../vite.config.ts';
+import config, { scriptEnFin } from '../vite.config.ts';
 import { indicateur } from '../src/prechauffe.ts';
 
 const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -61,6 +61,15 @@ describe('T94 : le script du jeu passe derrière la page à la construction', ()
     expect(r.replace(jeu + '\n', '')).toBe(construite.replace(jeu, ''));
     expect(r.indexOf('<script>garde()</script>')).toBeLessThan(r.indexOf(jeu));
   });
+  it('la construction passe par là, après la mise en ligne du script (vite-plugin-singlefile)', () => {
+    const noms = config.plugins.map(p => p.name), etape = config.plugins.find(p => p.name === 'obelisque-script-en-fin');
+    expect(noms.indexOf('obelisque-script-en-fin')).toBeGreaterThan(noms.indexOf('vite:singlefile'));
+    expect(noms.indexOf('vite:singlefile')).toBeGreaterThanOrEqual(0);
+    const lot = { 'index.html': { type: 'asset', fileName: 'index.html', source: construite }, 'a.js': { type: 'chunk', fileName: 'a.js', code: jeu } };
+    etape.generateBundle.handler(null, lot);
+    expect(lot['index.html'].source).toBe(scriptEnFin(construite));
+    expect(etape).toMatchObject({ enforce: 'post', generateBundle: { order: 'post' } });
+  });
   it('échoue plutôt que de laisser le script devant la page', () => {
     expect(() => scriptEnFin(construite.replace('type="module" ', ''))).toThrow(/T94/);
     expect(() => scriptEnFin(construite.replace('</body>', ''))).toThrow(/T94/);
@@ -78,6 +87,11 @@ describe('T94 : le même écran sert à l\'attente du préchauffage (prechauffe.
     vi.advanceTimersByTime(1000); expect(e.style.display).toBe('');
     i.cacher(); expect(e.style.display).toBe('none');
     vi.useRealTimers(); vi.unstubAllGlobals();
+  });
+  it('le montage du jeu se termine par le retrait de l\'écran : sans cet appel, la page afficherait son message d\'échec 3 s après son chargement', () => {
+    const lire = f => fs.readFileSync(new URL(`../src/jeu/${f}`, import.meta.url), 'utf8');
+    expect(lire('crochets.ts').trimEnd().split('\n').at(-1)).toBe('monteFini();');
+    expect(lire('boucle.ts')).toContain('export const monteFini = (): void => charge.fondre(TEST);');
   });
   it('page de test : retiré tout de suite, sans fondu', () => {
     const { e, i } = monter(); i.fondre(true); expect(e).toMatchObject({ className: '', dataset: { ok: '1' }, style: { display: 'none' } }); vi.unstubAllGlobals();

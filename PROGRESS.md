@@ -4539,3 +4539,27 @@ Demande (propriétaire, iPhone, paysage) : un écran sombre avant l'accueil, « 
 - Le script de garde de `client/index.html` affichait l'échec à la première erreur non rattrapée de la fenêtre, donc aussi pour l'erreur d'un script étranger au jeu (page hôte), jusqu'au montage. L'échec ne se décide plus qu'à `load` : sans `data-ok` à ce moment, message tout de suite si une erreur a été vue, 3 s plus tard sinon. Une erreur seule ne change rien. Les scripts en ligne partagent l'adresse de la page : l'origine d'une erreur ne se lit pas de façon sûre.
 - `jeu/crochets.ts` : le commentaire dit « dernière instruction de ce module » (`main.ts` importe ensuite `jeu/remise`).
 - `test/chargement.test.mjs` : cas de l'erreur étrangère (rouge sur l'ancien script de garde).
+
+## T94 — fin : l'écran de chargement repris sur le `main` du 24 déc. (branche `t94-fin`, builder-visual)
+
+Demande (propriétaire, 24 déc.) : « The unmerged loading screen. Please finish it. » La branche `t94-chargement` avait 608 commits de retard.
+
+**Fusion.** Conflits résolus en gardant `main` et en y ajoutant l'écran : `jeu/boucle.ts` (préchauffage en trois tâches de T122, plus `monteFini`), `deploy/publication.mjs` (contrôle de `tex/` et `zones/` de T190, plus l'ordre `#charge` puis script), quatre fichiers de `docs/domaines/`. `PLAN.md` repris de `main` : l'union ramenait sept lignes déjà archivées. `client/index.html`, `jeu/crochets.ts`, `prechauffe.ts`, `vite.config.ts`, `test/accueil.mjs` et `test/demarrage.mjs` se sont fusionnés seuls, relus.
+
+**Ce que `main` avait changé depuis, vérifié.**
+- `main.ts` importe maintenant `jeu/remise` puis `jeu/banc` après `jeu/crochets` : `monteFini()` reste la dernière instruction de `crochets.ts` (commentaire corrigé).
+- `indicateur()` n'a qu'un appelant (`boucle.ts`) ; `quandPret` montre le même écran pour JOUER, SE CONNECTER et le solo de secours. Les états réseau de l'accueil (`attente`, `echec`) vivent sur `#start`, sous l'écran : rien à changer.
+- Un seul `<script type="module">` dans `index.html`, aucun `await` de premier niveau dans `client/src` : le jeu a posé `data-ok` avant `load`.
+- Couches : `#charge` 30, accueil et rotation 10, banc 35, rapport 40. Fond de `#charge`, de `#start` et de `#rotate` : le même dégradé ; même police, même encre (styles calculés lus dans la page).
+- `build-cdn.mjs` construit une fois : carte d'import à l'octet 63, `#charge` 3 547, script 26 961 (fichier suivi remis tel quel).
+- `deploy/publication.mjs` : 28 fichiers sur la page construite ; refuse la page de `main` d'avant (script à l'octet 1 445, pas de `#charge`).
+
+**Tests.** `test/chargement.test.mjs` passe de 8 à 10 cas : l'étape `obelisque-script-en-fin` est bien inscrite après `vite:singlefile` et agit sur le lot (avant, retirer l'étape de `vite.config.ts` laissait tout vert), et `crochets.ts` finit par `monteFini();`. 12 mutations jouées, toutes rouges : étape retirée, étape avant la mise en ligne, `scriptEnFin` sans effet, un élément avant `#charge`, échec dès la première erreur, plus de message à `load`, plus de RECHARGER à 45 s, fondu sans `data-ok`, montage sans `monteFini`, fond différent de l'accueil, barre animée par `left`, page de test avec fondu ; plus le retrait non annulé par un toucher.
+
+**Mesures** (rendu logiciel SwiftShader, 844 × 390, sondes hors dépôt).
+- Page : 3 314 794 → 3 318 673 octets (+3 879) ; gzip niveau 6 : 1 799 167 → 1 801 189 (+2 022 ; le +239 du 23 déc. ne se retrouve pas). `#charge` à l'octet 3 407, toile 5 911, accueil 23 763, script 26 821 ; sur `main`, le script allait de l'octet 1 461 à 3 293 960, `<body>` à 3 293 978.
+- Première peinture, page servie à 700 ko/s (32 premiers Ko d'un coup, fin de réponse à 4,77 s), deux passes sous le verrou de mesure : avant 4 796 et 4 812 ms (page unie ; premier contenu 7 200 et 7 184 ms), après 48 et 44 ms.
+- Vu une fois dans le jeu (planches de la session, non suivies) : chargement à 0,95 s avec la barre en cours (`charge-va running`), fondu (opacité 0,06 puis 0,02 aux deux captures, prises tard : le fil principal construit), accueil, JOUER et partie ; JOUER pendant le fondu, avant la fin du préchauffage : l'écran revient (opacité 1, barre en cours) puis la partie démarre ; portrait pendant et après ; sans WebGL (contexte refusé) : message et RECHARGER dès `load` ; page coupée à 60 % : rien à 1,5 s, message à 3,5 s. Aucune erreur de page hors des deux cas de panne.
+- `npm run check -- --fast` : voir le rapport de la tâche.
+
+**Non vérifié.** iPhone et tout WebKit (peinture pendant l'arrivée du script, barre qui continue pendant la construction, fondu) ; un hôte qui livre la page d'un bloc ; le fondu image par image (les 266 images du 23 déc. n'ont pas été refaites) ; la coupure du réseau en route et ses 45 s (test unitaire seulement) ; `prefers-reduced-motion`. Tests de rendu non lancés (pas d'accord) : `accueil`, `demarrage` et `chaud` lisent cet écran, ainsi que `proches` (indicateur du départ).

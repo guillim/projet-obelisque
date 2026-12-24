@@ -19,7 +19,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | What | Since |
 |---|---|---|
 | H7 | The game publishes itself at https://guillim.github.io/projet-obelisque/ (live since 23 Dec): try it on his iPhone. The card on his blog's `/about` opens that address; the old copy at `/products/obelisque/` stays online, unlinked | 23 Dec |
-| H8 | GitHub setting that agents cannot change (T182, `livraison.md`; Dependabot is on since 24 Dec): Settings → Rules → « main protection », require the two status checks of `publication.yml` (his bypass is already there). Also ask Straussette and OrqueStoique21 to agree to the MIT licence for the code they already wrote. Branch `t94-chargement` (loading screen, never merged, in no plan row): finish or drop | 24 Dec |
+| H8 | GitHub setting that agents cannot change (T182, `livraison.md`; Dependabot is on since 24 Dec): Settings → Rules → « main protection », require the two status checks of `publication.yml` (his bypass is already there); checked on 24 Dec at 12:01 UTC: still not set | 24 Dec |
 
 ## Next (ordered)
 
@@ -27,6 +27,7 @@ The owner's current direction (22 Dec): realistic people first, then the square 
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T94 | **Loading screen from the page's first bytes** (owner, 23 Dec: a dark screen before the start screen is "a little bit strange"; 24 Dec: "Please finish it") | review | builder-visual (`t94-fin`) | Merged onto `main` e05f0da. Page +3,879 bytes. First paint 4.8 s → 0.05 s at 700 KB/s (software rendering). Seen once in the game: loading, fade, start, early JOUER, portrait, no WebGL, cut page. Not verified: iPhone or any WebKit, a host that sends the page in one piece; no rendering test run. PROGRESS T94 |
 | T200 | **The square's ground and light, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B395 manhole collars, B394 tyre marks, B294 pavilions' ground shadow, B290 blob shadows on dark ground, B297 people in the stage's shadow, B172 (car half) cars inside baked shadows | doing | builder-visual | branch `t200-sol-lumiere`; backlog IDs B450, B451 |
 | T210 | **The horizon: leafy hills and real horses** (third look at the picture, item 5; owner, 22 Dec: "the rendering looks amazing and way closer" to his reference). The dark green faceted mounds behind the good trees (`arbres()` in `client/src/lointain.ts`) become tree outlines with a leaf edge; the Marly horses, winged horses and other box or tube statues seen against the sky (`client/src/decor/bords.ts`, part of B68) get a sculpted outline. Judged at the game camera, phone size, day and night | doing | builder-visual | branch `t210-horizon`; backlog IDs B470, B471 |
 | T201 | **Checks and allocations, backlog lot** (owner, 24 Dec: "continue to do all the backlog"): B388 quick check for shaders that do not link, B421 objects allocated per frame, B407 selfie view, B354 far-tree tests and balloon triangles | doing | builder-gameplay | branch `t201-controles`; backlog IDs B452, B453 |
