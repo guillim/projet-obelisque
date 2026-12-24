@@ -158,6 +158,7 @@ It fits the catalogue, the pack, the life cycle, the approach rule and the union
 
 ## How to add a zone
 
+0. What the place really looks like: `docs/details-royale-tuileries.md` (rue Royale, Madeleine, Tuileries); every position with `tools/map/releves.py <lieu> --dossier <outside the repo> --fetch` (T259).
 1. Survey: `python3 tools/map/zones.py <nom> --fetch` (OpenStreetMap, never committed), then a builder function in `zones.py` that writes the pack (play-area boxes, pavements, solids, meshes, life lists).
 2. Catalogue entry in `shared/zones.ts` with the boxes the tool prints; a new version number whenever the pack changes.
 3. Align the hub's far scenery with the survey where the zone meets it, and name the hub meshes the zone replaces.
