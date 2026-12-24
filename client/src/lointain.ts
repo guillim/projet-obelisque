@@ -11,7 +11,7 @@
 // distances au-delà de 900 m sont ramenées à 900 m en gardant l'azimut et la taille apparente (plan lointain de la caméra :
 // 1200 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
-import { lineaire, PIERRE_SOLEIL_JOUR, tons } from './soleil';
+import { JOUR, lineaire, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, T36, tons } from './soleil';
 import { QUAI } from './pierre';
 import { EDGE, WORLD } from '@shared/world';
 
@@ -30,10 +30,20 @@ const EAU_LOIN: V3 = [0.3, 0.46, 0.55];   // le fleuve à 560 m, déjà voilé (
 const BAIE = 12;
 /** Teinte des massifs d'arbres lointains (B216) : neutre de jour ; la nuit, moins de rouge et de vert, plus de bleu. */
 export const FEUILLAGE_LOIN = { value: new THREE.Vector3(1, 1, 1) }, FEUILLAGE_LOIN_NUIT = [0.2, 0.5, 2.4] as const;
+/** T172 (B296) — teinte des sols lointains (allées et pelouses des jardins, rues, quais) : neutre de jour ; la nuit, le sable
+ *  chaud du jour, seulement divisé par deux, restait ocre à côté des massifs bleus et du sol bleu de la place : moins de rouge
+ *  et de vert, plus de bleu. Par sommet, comme les massifs : rien par pixel. */
+export const SOL_LOIN = { value: new THREE.Vector3(1, 1, 1) }, SOL_LOIN_NUIT = [0.4, 0.58, 1.25] as const;
+/** Bascule jour / nuit des teintes par sommet de la ville lointaine (massifs d'arbres et sols), appelée par `basculerNuit`. */
+export function lointainNuit(n: boolean): void {
+  if (n) { FEUILLAGE_LOIN.value.fromArray(FEUILLAGE_LOIN_NUIT); SOL_LOIN.value.fromArray(SOL_LOIN_NUIT); } else { FEUILLAGE_LOIN.value.setScalar(1); SOL_LOIN.value.setScalar(1); }
+}
 /** Rue Royale : y du bout sud de ses combles, recul de leur croupe au faîte (T159). */
 export const ROYALE_Y0 = 195, ROYALE_CROUPE = 2.2;
 const V_FAC = [0.003, 0.51], V_MAN = [0.518, 0.656], V_ZINC = [0.668, 0.742], V_FEU = [0.754, 0.871];   // façade (21 m), mansarde (4,5 m), zinc à plat, feuillage
-const BLANC = [0.5, 0.941, 0.5, 0.941];                                                                  // texel blanc : la couleur vient du sommet
+/** Sols (B296) : un autre point de la même bande blanche, que le nuanceur de sommets reconnaît au-dessus de `V_SOL_SEUIL`. */
+export const SOL_UV = [0.5, 0.955, 0.5, 0.955], V_SOL_SEUIL = 0.948;
+export const BLANC = [0.5, 0.941, 0.5, 0.941];                                                                  // texel blanc : la couleur vient du sommet
 function villeTexture(): THREE.CanvasTexture {
   const t = canvasTex(256, 1024, (g) => {
     const r = rng(40);
@@ -142,7 +152,9 @@ function repere(cx: number, cy: number, rot: number): (lx: number, ly: number, h
 const coins = (hw: number, hd: number): [number, number][] => [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];   // sens direct
 
 // teintes (linéaires, multipliées par la lumière cuite)
-const CLAIR: V3 = [0.78, 0.68, 0.5], MUR_OMBRE: V3 = [0.42, 0.38, 0.3], PIGNON: V3 = [0.66, 0.6, 0.5], SOUCHE: V3 = [0.62, 0.52, 0.4], POT: V3 = [0.6, 0.24, 0.12];
+// T172 (B282) : pierre claire des monuments lointains (temple, pavillons, piles) dans la famille gris pâle de la place (T95) ;
+// elle était sable (0,78 / 0,68 / 0,5)
+export const CLAIR: V3 = [0.76, 0.72, 0.63], MUR_OMBRE: V3 = [0.42, 0.38, 0.3], PIGNON: V3 = [0.66, 0.6, 0.5], SOUCHE: V3 = [0.62, 0.52, 0.4], POT: V3 = [0.6, 0.24, 0.12];
 const TOIT_GRIS: V3 = [0.36, 0.42, 0.44], ARDOISE: V3 = [0.56, 0.6, 0.7], VERRE: V3 = [0.42, 0.56, 0.6], OR: V3 = [1.5, 1.0, 0.28], FEUILLE: V3 = [0.62, 0.62, 0.56];
 const PIERRES: V3[] = [[1, 1, 1], [0.95, 0.94, 0.92], [1.04, 1, 0.93], [0.9, 0.9, 0.92], [1, 0.97, 0.9]];
 
@@ -241,7 +253,7 @@ function sol(m: Maille, x0: number, y0: number, x1: number, y1: number, t: V3, h
   const nx = Math.ceil((x1 - x0) / 120), ny = Math.ceil((y1 - y0) / 120);
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
     const xa = x0 + (x1 - x0) * i / nx, xb = x0 + (x1 - x0) * (i + 1) / nx, ya = y0 + (y1 - y0) * j / ny, yb = y0 + (y1 - y0) * (j + 1) / ny, ha = hx0 + (h - hx0) * i / nx, hb = hx0 + (h - hx0) * (i + 1) / nx;
-    m.objet((xa + xb) / 2, (ya + yb) / 2, true); m.quad([xa, ha, -ya], [xb, hb, -ya], [xb, hb, -yb], [xa, ha, -yb], BLANC, t); }
+    m.objet((xa + xb) / 2, (ya + yb) / 2, true); m.quad([xa, ha, -ya], [xb, hb, -ya], [xb, hb, -yb], [xa, ha, -yb], SOL_UV, t); }
 }
 function disque(m: Maille, x: number, y: number, rad: number, t: V3, h: number, n = 8): void {
   m.objet(x, y, true);
@@ -302,7 +314,7 @@ function palaisRive(m: Maille, cx: number, cy: number, w: number, d: number): vo
     vq(s > 0 ? 31 : -61, s > 0 ? 61 : -31, -0.5, 13.5, 15, k(RIVE, 1.04), 0.8, 1);
   }
 }
-const RIVE: V3 = [0.76, 0.7, 0.58], RIVE_OMBRE: V3 = [0.2, 0.18, 0.155], RIVE_BAIE: V3 = [0.13, 0.14, 0.17];
+export const RIVE: V3 = [0.76, 0.725, 0.65], RIVE_OMBRE: V3 = [0.2, 0.18, 0.155], RIVE_BAIE: V3 = [0.13, 0.14, 0.17];
 /** Fût à six pans dont un regarde la place, un l'ouest (au soleil) : trois tons du plus clair au plus sombre, plus sombre sous le tailloir. */
 function futRive(m: Maille, x: number, y: number, r: number, h0: number, h1: number, t: V3): void {
   m.objet(x, y);
@@ -405,9 +417,14 @@ function panoramaTexture(haze: number): THREE.CanvasTexture {
 /** Lumière cuite d'une face de normale (nx, ny, nz), pour le soleil de `sh` (SH). T111 (B235) : sur la pierre de taille des façades
  *  (`pierre`), le soleil direct prend la teinte que T95 donne à la pierre claire de la place (`PIERRE_SOLEIL_JOUR` : plus clair, moins
  *  de rouge, plus de bleu) ; toits, feuillages et sols gardent le soleil de T36. */
+/** Lumière cuite de la ville lointaine aux niveaux de T36 (soleil 2,7), et part de lumière que l'ombre gardait alors au sol. */
+export const LUM_T36 = { soleil: [0.86, 0.7, 0.5], ciel: [0.1, 0.115, 0.142], sol: [0.5, 0.44, 0.36] }, OMBRE_T36 = [0.27, 0.285, 0.325];
 export function lumiereCuite(sh: { dx: number; dy: number; k: number }): (nx: number, ny: number, nz: number, pierre?: boolean) => V3 {
   const el = Math.atan(1 / sh.k), hl = Math.hypot(sh.dx, sh.dy), L: V3 = [-sh.dx / hl * Math.cos(el), Math.sin(el), sh.dy / hl * Math.cos(el)];
-  const SUN: V3 = [0.86, 0.7, 0.5], SKY: V3 = [0.1, 0.115, 0.142], GND: V3 = [0.5, 0.44, 0.36], SUN_P = SUN.map((v, k) => v * PIERRE_SOLEIL_JOUR[k]);
+  // T172 (B282) : la cuisson suit la lumière de T91 comme la place : soleil × 3,1 / 2,7, et la part laissée à l'ombre (ciel et
+  // rebond du sol) dans le rapport de `OMBRE_JOUR` à sa valeur de T36, canal par canal
+  const fs = JOUR.soleilI / T36.soleilI, fo = OMBRE_JOUR.map((v, k) => v / OMBRE_T36[k]);
+  const SUN = LUM_T36.soleil.map(v => v * fs) as V3, SKY = LUM_T36.ciel.map((v, k) => v * fo[k]) as V3, GND = LUM_T36.sol.map((v, k) => v * fo[k]) as V3, SUN_P = SUN.map((v, k) => v * PIERRE_SOLEIL_JOUR[k]);
   return (nx, ny, nz, pierre = false) => { const d = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), up = 0.5 + 0.5 * ny, S = pierre ? SUN_P : SUN;
     return [S[0] * d + SKY[0] * up + GND[0] * (1 - up), S[1] * d + SKY[1] * up + GND[1] * (1 - up), S[2] * d + SKY[2] * up + GND[2] * (1 - up)]; };
 }
@@ -501,7 +518,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // massifs d'au plus 90 m de côté : chacun a son pas (selon sa distance) et son secteur
   const arbres = (x0: number, y0: number, x1: number, y1: number, h = 13) => { const nx = Math.ceil((x1 - x0) / 90), ny = Math.ceil((y1 - y0) / 90);
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) massif(V, r, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * (j + 1) / ny, h); };
-  const ASPHALTE = lin(0x8d8882), TROTTOIR = lin(0xc6bda8), GRAVIER = lin(0xcbb88e), PELOUSE: V3 = [0.16, 0.3, 0.07], EAU: V3 = [0.2, 0.33, 0.4];
+  const ASPHALTE = lin(0x8d8882), TROTTOIR = lin(0xc6bda8), GRAVIER = lin(0xd3c8ac), PELOUSE: V3 = [0.16, 0.3, 0.07], EAU: V3 = [0.2, 0.33, 0.4];
 
   // --- Nord : toits de la rue Royale (ses façades existent), temple au bout, îlots derrière les palais, rue de Rivoli ---
   comblesRoyale(royale, r);
@@ -576,8 +593,8 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
   // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
   // multiplication par sommet, rien par pixel.
-  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit;`); }; }
+  { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit;`); }; }
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);
   ville.name = 'lointain-ville'; ville.matrixAutoUpdate = false; ville.frustumCulled = false; scene.add(ville);
   const toits = new THREE.Mesh(royale.geo().geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }));   // brouillard de la scène, comme les façades qu'il coiffe
