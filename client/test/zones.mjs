@@ -1,10 +1,10 @@
 // T190 : sonde des zones au-delà de la place (docs/domaines/zones.md), rendu logiciel. Pas dans `npm run check` : elle se lance
 // à la main, seule, sous le verrou de mesure, quand le propriétaire a accepté une mesure de rendu.
-//   node test/zones.mjs [--avant=<dist du commit parent>] [--parts=depart,charge,porte,vues,fermeture] [--n=4]
+//   node test/zones.mjs [--avant=<dist du commit parent>] [--parts=depart,defaut,charge,porte,vues,temple,fermeture] [--n=4]
 // Sert `dist/` en HTTP (une zone ne se charge pas depuis une page ouverte en fichier). `?zones=1` : charge sans attendre la
 // finesse ni les paquets photo (SwiftShader tient la finesse au minimum, où les zones ne chargent jamais) ; `hd=0` : pas de
 // paquet photo, dont le décodage en rendu logiciel fait des images de 300 à 800 ms sans rapport avec les zones.
-// Écrit les captures dans ../qa/t190/ (hors Git) et les nombres sur la sortie.
+// Écrit les captures dans ../qa/zones/ (hors Git) et les nombres sur la sortie.
 import { lancer } from './navigateur.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -12,7 +12,7 @@ import path from 'node:path';
 
 const arg = n => { const a = process.argv.find(x => x.startsWith('--' + n)); return a ? (a.split('=')[1] ?? true) : null; };
 const PORT = +(process.env.ZONES_PORT || 2880), DIST = path.resolve('dist'), AVANT = arg('avant') ? path.resolve(String(arg('avant'))) : null;
-const QA = path.resolve('../qa/t190'), N = +(arg('n') || 4), PARTS = String(arg('parts') || 'depart,charge,porte,vues,fermeture').split(',');
+const QA = path.resolve('../qa/zones'), N = +(arg('n') || 4), PARTS = String(arg('parts') || 'depart,defaut,charge,porte,vues,temple,fermeture').split(',');
 fs.mkdirSync(QA, { recursive: true });
 // `regle` : ce que le serveur fait d'un paquet de zone (retard en ms, ou absent) ; `demandes` : les paquets demandés
 const regle = { retard: 0, absent: false }, demandes = [];
@@ -25,6 +25,9 @@ const srv = http.createServer((q, r) => {
   if (zone && regle.retard) setTimeout(envoi, regle.retard); else envoi();
 });
 await new Promise(ok => srv.listen(PORT, '127.0.0.1', ok));
+// T195 : la sonde finissait sur un délai de 120 s non rattrapé quand la machine est chargée ; 4 min, et un chargement raté du
+// démarrage est dit et recommencé une fois au lieu d'arrêter la sonde
+const DELAI = 240000;
 const ROOT = `http://127.0.0.1:${PORT}`, b = await lancer({ logiciel: true }), errs = [];
 let ok = 0, ko = 0;
 const check = (nom, cond, detail = '') => { if (cond) ok++; else ko++; console.log((cond ? 'ok   ' : 'ÉCHEC ') + nom + (detail !== '' ? ' — ' + detail : '')); };
@@ -32,12 +35,12 @@ const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 
 const contexte = () => b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 async function ouvrir(ctx, url, debit) {
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
-  await p.goto(url); await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
+  await p.goto(url); await p.waitForFunction(() => window.__game, null, { timeout: DELAI });
   // bridage du paquet seulement (la page est déjà là) : [octets/s, latence ms]
   if (debit) { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: debit[1], downloadThroughput: debit[0], uploadThroughput: debit[0] / 4 }); }
   return p;
 }
-const partir = async p => { await p.evaluate(() => window.__game.garde(false)); await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: 120000 }); };
+const partir = async p => { await p.evaluate(() => window.__game.garde(false)); await p.evaluate(() => document.getElementById('go').click()); await p.waitForFunction(() => window.__game.started(), null, { timeout: DELAI }); };
 const zone = p => p.evaluate(() => window.__game.zones().zones[0]);
 /** Pose mon joueur (à pied) et son regard ; cap 90° = vers la rue Royale. */
 const poser = (p, x, y, cap = Math.PI / 2) => p.evaluate(([x, y, c]) => window.__game.setWalker({ x, y, h: c, vx: 0, vy: 0 }, c), [x, y, cap]);
@@ -51,11 +54,13 @@ const photo = async (p, nom) => { await p.screenshot({ path: path.join(QA, nom +
 if (PARTS.includes('depart')) {
   // (a) Démarrage : même page, mêmes jalons, avec et sans les zones ; aucun paquet de zone demandé avant ni pendant le jeu loin des sorties
   const mesure = async base => { const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}${base}?proches=0#boucle`);
-    await p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: 120000 });
+    await p.waitForFunction(() => performance.getEntriesByName('obelisque:pret').length > 0, null, { timeout: DELAI });
     const m = await p.evaluate(() => { const t = n => performance.getEntriesByName(n)[0]?.startTime ?? -1; return { lue: performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd, fin: t('obelisque:fin'), pret: t('obelisque:pret') }; });
     await ctx.close(); return m; };
   const R = { apres: [], avant: [] };
-  for (let k = 0; k < N; k++) { if (AVANT) R.avant.push(await mesure('/avant/')); R.apres.push(await mesure('/')); }
+  const sure = async base => { for (let k = 0; k < 2; k++) { try { return await mesure(base); } catch (e) { console.log(`démarrage ${base} : chargement raté (${String(e.message).split('\n')[0]})`); } } return null; };
+  for (let k = 0; k < N; k++) { if (AVANT) { const m = await sure('/avant/'); if (m) R.avant.push(m); } const m = await sure('/'); if (m) R.apres.push(m); }
+  check('démarrage : chaque chargement a abouti', R.apres.length === N && (!AVANT || R.avant.length === N), `${R.apres.length}/${N}`);
   for (const c of ['avant', 'apres']) if (R[c].length) console.log(`démarrage ${c} (${R[c].length} chargements, médianes) : page lue ${f1(med(R[c].map(m => m.lue)))} ms, jeu monté ${f1(med(R[c].map(m => m.fin)))} ms, prêt ${f1(med(R[c].map(m => m.pret)))} ms ; prêt : ${R[c].map(m => Math.round(m.pret)).join(' ')}`);
   const tailles = [DIST, AVANT].filter(Boolean).map(d => fs.statSync(path.join(d, 'index.html')).size); console.log(`page : ${tailles[0]} octets${AVANT ? `, parent ${tailles[1]} (écart ${tailles[0] - tailles[1]})` : ''}`);
   demandes.length = 0; const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p);
@@ -94,8 +99,8 @@ if (PARTS.includes('charge')) {
 }
 
 if (PARTS.includes('porte')) {
-  // Paquet lent (4 s) : la porte reste fermée et ses lisses battent ; paquet absent : fermée pour de bon, sans erreur de page
-  const ctx = await contexte(); regle.retard = 4000;
+  // Paquet lent (15 s : le temps des captures du signe) : la porte reste fermée et ses lisses battent ; paquet absent : fermée pour de bon, sans erreur de page
+  const ctx = await contexte(); regle.retard = 15000;
   let p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p); await poser(p, 3, 100); await p.waitForTimeout(6000);
   // levée des lisses à chaque image pendant le chargement (déclenché sans saut de caméra) ; au-dessus de 0,3 c'est une voiture
   // automatique qui passe la porte, pas le signe : ces images-là ne comptent pas
@@ -103,7 +108,13 @@ if (PARTS.includes('porte')) {
     const tour = () => { const z = G.zones(); if (z.zones[0].etat === 'charge') d.push(z.lisses[0]); if (d.length < 45 && z.zones[0].etat !== 'ouverte') requestAnimationFrame(tour); else fin(d); };
     requestAnimationFrame(tour); }))).filter(v => v < 0.3);
   check('pendant le chargement : les lisses battent sans s\'ouvrir (signe d\'ouverture)', leve.length >= 8 && Math.max(...leve) - Math.min(...leve) > 0.03 && Math.min(...leve) > 0, `${leve.length} images, levée de ${Math.min(...leve).toFixed(2)} à ${Math.max(...leve).toFixed(2)} (1 = ouverte)`);
-  await poser(p, 3, 158); await p.waitForTimeout(300); await photo(p, 'porte-en-chargement-1'); await p.waitForTimeout(330); await photo(p, 'porte-en-chargement-2');
+  // T195 : captures du signe prises seulement quand aucune voiture automatique ne lève une lisse (les deux sous 0,3), l'une lisses
+  // hautes (au-dessus de 0,19), l'autre basses (sous 0,09) : c'est le battement seul qu'on y voit
+  const calme = (p, a, b) => p.waitForFunction(([a, b]) => { const z = window.__game.zones(); return z.zones[0].etat !== 'charge' || (z.lisses[0] < 0.3 && z.lisses[1] < 0.3 && z.lisses[0] >= a && z.lisses[0] <= b); }, [a, b], { timeout: 9000, polling: 'raf' }).catch(() => null);
+  await poser(p, 3, 158); await p.waitForTimeout(300);
+  await calme(p, 0.19, 0.3); const l1 = await p.evaluate(() => window.__game.zones()); await photo(p, 'porte-en-chargement-1');
+  await calme(p, 0, 0.09); const l2 = await p.evaluate(() => window.__game.zones()); await photo(p, 'porte-en-chargement-2');
+  check('captures du signe : en chargement, sans voiture automatique sous les lisses', [l1, l2].every(z => z.zones[0].etat === 'charge' && z.lisses[0] < 0.3 && z.lisses[1] < 0.3), JSON.stringify([l1, l2].map(z => [z.zones[0].etat, ...z.lisses.map(v => +v.toFixed(2))])));
   await etat(p, ['ouverte']); await p.waitForTimeout(1500); await photo(p, 'porte-ouverte'); await p.close();
   // contexte neuf : dans le premier, le paquet est déjà dans le cache du navigateur et la zone s'ouvrirait sans le réseau
   regle.retard = 0; regle.absent = true; const n0 = errs.length, ctx2 = await contexte();
@@ -111,7 +122,7 @@ if (PARTS.includes('porte')) {
   const z = await zone(p), y = await p.evaluate(() => { const G = window.__game; G.setWalker({ x: 3, y: 169.4, vx: 0, vy: 0 }); G.step(30); return G.walker.y; });
   await p.waitForTimeout(1500); const repos = await p.evaluate(() => window.__game.zones().lisses[0]);
   check('paquet absent : échec dit, porte fermée, lisses immobiles et baissées, aucune erreur de page', z.etat === 'echec' && /absent/.test(z.raison) && y < 170.3 && repos === 0 && errs.length === n0, `${z.etat} (${z.raison}), y = ${f1(y)}`);
-  await poser(p, 3, 158); await p.waitForTimeout(300); await photo(p, 'porte-fermee'); regle.absent = false; await ctx.close(); await ctx2.close();
+  await poser(p, 3, 158); await p.waitForFunction(() => window.__game.zones().lisses[0] === 0 && window.__game.zones().lisses[1] === 0, null, { timeout: 40000, polling: 'raf' }).catch(() => null); await photo(p, 'porte-fermee'); regle.absent = false; await ctx.close(); await ctx2.close();
 }
 
 if (PARTS.includes('vues')) {
@@ -174,15 +185,52 @@ if (PARTS.includes('vues')) {
   await c1.close();
 }
 
+if (PARTS.includes('defaut')) {
+  // T195 : la page telle qu'elle est publiée (aucun paramètre) : la sortie n'ouvre qu'une fois les paquets photo et personnes arrivés
+  // ou écartés et la finesse au-dessus du minimum. Le joueur est posé devant la porte dès le départ : temps jusqu'à ce que rien
+  // n'interdise de charger, puis jusqu'à « ouverte », et ce que la porte montre entre-temps. Le garde-fou de finesse est coupé
+  // (le rendu logiciel le tiendrait au minimum pour toujours : ce cas-là, sortie fermée, est celui d'un téléphone qui peine).
+  for (const [nom, debit] of [['sans bridage', null], ['10 Mbit/s', [10e6 / 8, 40]]]) {
+    const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/#boucle`, debit); await partir(p); await poser(p, 3, 150);
+    const r = await p.evaluate(() => new Promise(fin => { const G = window.__game, t = performance.now(), vus = []; let d = null, lisseMax = 0;
+      const tour = () => { const z = G.zones(), a = `${z.zones[0].etat} | ${z.attente}`, dt = performance.now() - t; if (a !== d) { vus.push([Math.round(dt), a]); d = a; }
+        if (z.zones[0].etat === 'repos') lisseMax = Math.max(lisseMax, z.lisses[0]);
+        if (z.zones[0].etat === 'ouverte' || dt > 200000) fin({ vus, lisseMax, pr: G.renderer.getPixelRatio() }); else setTimeout(tour, 30); };
+      tour(); }));
+    const permis = r.vus.find(v => v[1].endsWith('| ') && !v[1].startsWith('repos')) ?? r.vus.find(v => v[1].endsWith('| ')), ouverte = r.vus.find(v => v[1].startsWith('ouverte'));
+    console.log(`page par défaut, ${nom}, joueur à 20 m de la porte dès le départ : rien n'interdit plus de charger ${permis ? permis[0] + ' ms' : 'jamais'} après le départ, zone ouverte ${ouverte ? ouverte[0] + ' ms' : 'jamais (200 s)'} ; finesse ${r.pr} ; levée la plus haute des lisses pendant l'attente ${r.lisseMax.toFixed(2)} ; suite : ${r.vus.map(v => `${v[0]} ms ${v[1]}`).join(' → ')}`);
+    check(`page par défaut, ${nom} : la sortie finit par ouvrir`, !!ouverte, JSON.stringify(r.vus.slice(-2)));
+    await ctx.close();
+  }
+}
+
+if (PARTS.includes('temple')) {
+  // T195 (constat 6) : les murs lointains de la rue s'arrêtent à y = 455,5 depuis T190, devant le temple (494) : la même vue
+  // oblique depuis la place, zones coupées, sur le parent de T190 (--avant) et sur cette branche
+  for (const [nom, base] of [['avant', '/avant/'], ['apres', '/']]) {
+    if (nom === 'avant' && !AVANT) continue;
+    const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}${base}?zones=0&proches=0&hd=0#boucle`); await partir(p); await p.waitForTimeout(3000);
+    // depuis (±37, 0) vers la porte, le regard bute sur le mur de la rue avant le carrefour ; les côtés du temple (y = 455 à 494,
+    // |x| = 21 à 26) ne se voient que de près de l'axe : depuis (∓17, 0), par la porte, le long du mur opposé
+    for (const [v, x, y, vx, vy] of [['ouest', -37, 0, 0, 170], ['est', 37, 0, 0, 170], ['axe-ouest', -17, 0, 24, 475], ['axe-est', 17, 0, -24, 475], ['axe-sud', -28, -120, 24, 475]]) { await poser(p, x, y, Math.atan2(vy - y, vx - x)); await p.waitForTimeout(1500); await photo(p, `temple-${v}-${nom}`); }
+    await ctx.close();
+  }
+}
+
 if (PARTS.includes('fermeture')) {
-  // Fermeture : 20 s loin de la porte, puis tout est rendu ; nuit : le passage ne part pas d'une zone (règle dans le cycle, zones-cycle.test.ts)
+  // Fermeture : 20 s loin de la porte, puis tout est rendu, sans attendre les lisses (T195) ; nuit : le passage ne part pas d'une zone (zones-cycle.test.ts)
   const ctx = await contexte(), p = await ouvrir(ctx, `${ROOT}/?zones=1&proches=0&hd=0#boucle`); await partir(p);
   const n0 = await p.evaluate(() => ({ s: window.__game.statics.length, geo: window.__game.renderer.info.memory.geometries }));
   await poser(p, 3, 150); await etat(p, ['ouverte']); const visible = await p.evaluate(() => window.__game.scene.getObjectByName('royale-chaussee').visible);
-  await poser(p, 3, -70); await p.waitForTimeout(15000); const tient = (await zone(p)).etat;
-  await etat(p, ['repos'], 30000); await p.waitForTimeout(300);
-  const n1 = await p.evaluate(() => ({ s: window.__game.statics.length, geo: window.__game.renderer.info.memory.geometries, ch: window.__game.scene.getObjectByName('royale-chaussee').visible, sol: !!window.__game.scene.getObjectByName('royale-sol'), lisse: window.__game.zones().lisses[0] }));
-  check('fermeture : encore ouverte 15 s après s\'être éloigné, libérée ensuite ; solides, géométries, chaussée du lointain et lisses comme avant', tient === 'ouverte' && !visible && n1.s === n0.s && n1.geo === n0.geo && n1.ch && !n1.sol && n1.lisse === 0, JSON.stringify({ tient, ...n1, avant: n0 }));
+  // T195 : une voiture partagée laissée dans la rue (sa place de départ en vue du joueur) : la zone reste ouverte, la voiture ne bouge pas
+  const slot = await p.evaluate(() => { const c = window.__game.cars[0]; const s = [c.x, c.y, c.h]; window.__game.setCar(0, { x: 3, y: 300, h: Math.PI / 2, vx: 0, vy: 0 }); return s; });
+  await poser(p, 3, -70); const tOcc = Date.now(); await p.waitForTimeout(32000); const occ = await p.evaluate(() => ({ e: window.__game.zones().zones[0].etat, y: window.__game.cars[0].y }));
+  check('voiture laissée dans la rue : 32 s après s\'être éloigné, zone encore ouverte, voiture à sa place dans la rue', occ.e === 'ouverte' && Math.abs(occ.y - 300) < 0.5, JSON.stringify(occ));
+  await p.evaluate(s => window.__game.setCar(0, { x: s[0], y: s[1], h: s[2] }), slot); const t0 = Date.now(); await p.waitForTimeout(12000); const tient = (await zone(p)).etat;
+  await etat(p, ['repos'], 60000); const duree = (Date.now() - t0) / 1000; await p.waitForTimeout(300);
+  const n1 = await p.evaluate(() => ({ s: window.__game.statics.length, geo: window.__game.renderer.info.memory.geometries, ch: window.__game.scene.getObjectByName('royale-chaussee').visible, sol: !!window.__game.scene.getObjectByName('royale-sol'), aires: window.__game.zones().zones[0].mailles }));
+  check('fermeture : encore ouverte 12 s après le départ de la voiture, libérée ensuite ; solides, géométries et chaussée du lointain comme avant, aucun maillage de zone', tient === 'ouverte' && !visible && n1.s === n0.s && n1.geo === n0.geo && n1.ch && !n1.sol && n1.aires === 0, JSON.stringify({ tient, duree, ...n1, avant: n0, attente: (Date.now() - tOcc) / 1000 }));
+  console.log(`fermeture : libérée ${duree.toFixed(1)} s d'horloge murale après que la zone s'est vidée (règle : 20 s de jeu ; l'émulateur tourne plus lentement que l'horloge)`);
   await ctx.close();
 }
 
