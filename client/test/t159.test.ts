@@ -23,6 +23,7 @@ function contexte(toile: Toile): unknown {
 (globalThis as Record<string, unknown>).document = { createElement: () => { let c: unknown; const toile: Toile = { width: 0, height: 0, getContext: () => c ??= contexte(toile) }; return toile; } };
 (globalThis as Record<string, unknown>).Path2D = class { constructor() { return new Proxy(this, { get: () => () => undefined }); } };
 const { FRONTON, frontonParts, tympanAuSoleil } = await import('../src/decor/fronton');
+const { LOGGIA, OMBRE_PALAIS, ombreLoggia } = await import('../src/facades');
 const { Decor } = await import('../src/decor/contexte');
 const { materiauxPalais, palais } = await import('../src/decor/palais');
 const { bords, MUR_TUILERIES, NL_MUR, ombreChaperon } = await import('../src/decor/bords');
@@ -81,7 +82,11 @@ describe('frontons des pavillons (T159)', () => {
     const O = triangles(parts[1][0]), aireCote = (c: number) => O.reduce((a, t) => a + (Math.sign(t.reduce((q, p) => q + p[0] - 41, 0)) === c ? aire2(t) : 0), 0);
     expect(aireCote(-1)).toBeGreaterThan(aireCote(1));
     const cl = new THREE.Color(parts[0][1]).toArray(), co = new THREE.Color(parts[1][1]).toArray();
-    for (const k of [0, 1, 2]) { expect(co[k] / cl[k]).toBeGreaterThan(0.15); expect(co[k] / cl[k]).toBeLessThan(0.4); }
+    // T164 : la part de lumière du mur de la loggia, entre son pied et son plafond, et non l'ombre de mur nue (× 1 : un triangle
+    // anthracite, 68 / 67 / 71 à l'écran contre 85 à 97 pour le mur de la loggia) ; les couleurs de sommets sont à 1/255 près en sRGB
+    const pied = ombreLoggia(LOGGIA.bas), plafond = ombreLoggia(LOGGIA.haut);
+    for (const k of [0, 1, 2]) { const r = co[k] / cl[k];
+      expect(r).toBeGreaterThan(plafond[k] - 0.01); expect(r).toBeLessThan(pied[k] + 0.01); expect(r / OMBRE_PALAIS[k]).toBeGreaterThan(1.3); expect(r).toBeLessThan(0.45); }
   });
   it('dans la scène : les quatre pavillons portent leur faîte sur leur axe, rien ne pointe plus à côté ; triangles ajoutés', () => {
     const d = new Decor(new THREE.Scene(), null as never); materiauxPalais(d); palais(d);
