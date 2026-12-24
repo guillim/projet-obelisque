@@ -93,13 +93,18 @@ function montrer(a: Active, on: boolean): void {
 }
 
 /** À chaque pas de simulation : fait avancer le cycle de chaque zone et exécute son ordre. */
-export function pasZones(e: Omit<Entree, 'paquet' | 'chantierFini' | 'lissesBaissees'>): void {
+/** Entrée du cycle, remplie à chaque pas (aucune allocation par pas : règle de docs/domaines/performance.md). */
+const E: Entree = { t: 0, x: 0, y: 0, vx: 0, vy: 0, peutCharger: false, doitFermer: false, paquet: 'attente', chantierFini: false, lissesBaissees: true };
+export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean): void {
   if (!hote) return;
+  E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.doitFermer = doitFermer;
   // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger
-  const occupee = zones.find(z => z.cycle.etat !== 'repos' && z.cycle.etat !== 'echec');
-  for (const a of zones) {
-    const { cat, cycle } = a, peut = e.peutCharger && (!occupee || occupee === a);
-    const o = avancer(cycle, cat, { ...e, peutCharger: peut, paquet: a.etatPaquet, chantierFini: a.fini, lissesBaissees: porteBaissee(cat.porte) });
+  let occupee: Active | null = null;
+  for (let k = 0; k < zones.length && !occupee; k++) if (zones[k].cycle.etat !== 'repos' && zones[k].cycle.etat !== 'echec') occupee = zones[k];
+  for (let k = 0; k < zones.length; k++) {
+    const a = zones[k], cat = a.cat, cycle = a.cycle;
+    E.peutCharger = peutCharger && (!occupee || occupee === a); E.paquet = a.etatPaquet; E.chantierFini = a.fini; E.lissesBaissees = porteBaissee(cat.porte);
+    const o = avancer(cycle, cat, E);
     if (o === 'charger') { a.etatPaquet = 'attente'; a.raison = ''; const essai = ++a.essai; recuperer(a, essai).catch(err => { if (a.essai === essai) { a.etatPaquet = 'echec'; a.raison = String((err as Error)?.message ?? err); } }); }
     else if (o === 'abandonner') { if (cycle.etat !== 'echec') a.raison = 'abandonné'; liberer(a); }
     else if (o === 'ouvrir') { montrer(a, true); ouvrirZone(a.paquet!.sim, cat.porte); if (a.mes) a.mes.total = performance.now() - a.t0; }
@@ -109,7 +114,7 @@ export function pasZones(e: Omit<Entree, 'paquet' | 'chantierFini' | 'lissesBais
     else if (o === 'relever') PORTE_MIN[cat.porte] = 1;
     else if (o === 'liberer') liberer(a);
     // signe à la porte pendant le chargement : les lisses battent un peu, sans rien de plus à dessiner
-    if (cycle.etat === 'charge' || cycle.etat === 'chantier') PORTE_MIN[cat.porte] = 0.14 + 0.08 * Math.sin(e.t * 5);
+    if (cycle.etat === 'charge' || cycle.etat === 'chantier') PORTE_MIN[cat.porte] = 0.14 + 0.08 * Math.sin(t * 5);
     else if (cycle.etat === 'repos' || cycle.etat === 'echec') PORTE_MIN[cat.porte] = 0;
   }
 }

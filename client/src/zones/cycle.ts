@@ -23,9 +23,12 @@ export interface Entree {
 export const GEL = { banc: false, ailleurs: false };
 /** Ce que le jeu permet aux zones à cet instant. En ligne, seulement si le serveur joint les connaît (sinon il ramènerait sur la
  *  place, pour les autres, quiconque entre dans une rue) : sorties fermées, rien de chargé. Hors ligne, rien ne dépend du serveur. */
-export function droits(o: { enLigne: boolean; serveurZones: boolean; ailleurs: boolean; banc: boolean; attente: string }): { peutCharger: boolean; doitFermer: boolean; raison: string } {
+export interface Droits { peutCharger: boolean; doitFermer: boolean; raison: string }
+/** `vers` : objet à remplir (le jeu en garde un : rien n'est alloué à chaque pas). */
+export function droits(o: { enLigne: boolean; serveurZones: boolean; ailleurs: boolean; banc: boolean; attente: string }, vers: Droits = { peutCharger: false, doitFermer: false, raison: '' }): Droits {
   const sourd = o.enLigne && !o.serveurZones, doitFermer = sourd || o.ailleurs || o.banc;
-  return { peutCharger: !doitFermer && o.attente === '', doitFermer, raison: sourd ? 'serveur sans zones' : o.attente };
+  vers.peutCharger = !doitFermer && o.attente === ''; vers.doitFermer = doitFermer; vers.raison = sourd ? 'serveur sans zones' : o.attente;
+  return vers;
 }
 /** Distance de la porte au bord de la place, le long de la sortie (1,7 m rue Royale). */
 export const bordPlace = (z: ZoneCat): number => (z.nx ? PLACE.halfW : PLACE.halfH) - Math.abs(z.x * z.nx + z.y * z.ny);
