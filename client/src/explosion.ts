@@ -265,8 +265,8 @@ void main() {
   /** Recul d'une volute ou d'une langue le long du regard : même trajet que dans le vertex shader. */
   const reculDe = (s: number, t: number): number => {
     const o = s * 4 * PAS, g = data[o + 10]; if (g > 2.5) return Infinity;
-    const a = Math.max(0, t - data[o + 6]), k = g < -0.5 ? a : (1 - Math.exp(-a * 3.6)) / 3.6, d = g < -0.5 ? 0 : a - k;
-    return (data[o] + data[o + 3] * k + VENT_XZ[0] * d - oeil[0]) * oeil[3] + (data[o + 1] + data[o + 4] * k + (g < 0.5 ? 1.6 : 1.7 - 3.6 * (g - 1)) * d - oeil[1]) * oeil[4] + (data[o + 2] + data[o + 5] * k + VENT_XZ[1] * d - oeil[2]) * oeil[5] - (g < -0.5 ? AVANCE : 0);
+    const a = Math.max(0, t - data[o + 6]), k = g < -0.5 ? a : (1 - Math.exp(-a * 3.6)) / 3.6, d = g < -0.5 ? 0 : a - k, dv = d * (1 + COUCHE * a);
+    return (data[o] + data[o + 3] * k + VENT_XZ[0] * dv - oeil[0]) * oeil[3] + (data[o + 1] + data[o + 4] * k + (g < 0.5 ? 1.6 : 1.7 - 3.6 * (g - 1)) * d - oeil[1]) * oeil[4] + (data[o + 2] + data[o + 5] * k + VENT_XZ[1] * dv - oeil[2]) * oeil[5] - (g < -0.5 ? AVANCE : 0);
   };
   let change = false;
   /** Place k de l'index : la particule s. */
