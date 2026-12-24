@@ -122,10 +122,11 @@ async function run(seed: number, seconds: number): Promise<string[]> {
 // autre cap. Positions à terre, durées et `down` sont les mêmes. Graine 0 : 20 s, 60 s et 70 s ; graine 1 : de 40 à 70 s ; graine 2 : 70 s.
 // T121 (réuni avec T120) : les trois graines relevées exprès, sur 100 s au lieu de 70, une fois tout le reste vert, les mêmes sur deux passes. Les voitures
 // automatiques suivent d'autres files (rue Royale, pont, Champs-Élysées) : les promeneurs qui traversent ou s'écartent bougent dès la première empreinte.
+// T173 (B313) : graines 0 et 2 refaites exprès, le client de la crêpe reste PRENDRE s au comptoir avant de repartir.
 const S = 100, GOLD: Record<number, string[]> = {
-  0: ['d82f469c', 'e5a222f1', '02ebf0ed', 'c4b9bd7d', 'b998186c', 'a081e041', 'b810b1ee', '3a9f4bd3', '7cce42c1', 'bef19cec'],
+  0: ['d82f469c', 'e5a222f1', '7e5f5df1', '35d34523', 'ee4005be', '20122dc6', '910566bf', '05417cc2', 'fa147d58', 'bb0093aa'],
   1: ['6241603d', 'd769287d', '4c8d7193', 'a90fcd1b', '8270955b', '911086b1', '60ddc4a7', 'd62bfbc7', '4362e81b', 'e8ea63ac'],
-  2: ['67e73dcd', 'c44debd6', '2aa569c5', '7d212b1c', '8fc137db', '0260cab0', '68c875cd', 'da0580cd', '16fd7158', '0b9db709'],
+  2: ['67e73dcd', 'c44debd6', '2aa569c5', '7d212b1c', 'b3726947', '91607930', 'b8b60dcd', 'f67adb96', 'b6314d27', '17733627'],
 };
 
 describe('comportements des promeneurs : simulation inchangée (T59c)', () => {

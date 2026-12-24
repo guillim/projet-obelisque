@@ -5,6 +5,7 @@
 // câlin qui coupe le geste le fait redescendre en 1 / COUPE s au lieu de sauter. La crêpe est dessinée par crepes.ts dans la main.
 import * as THREE from 'three';
 import { B, SUB, eul, sstep } from './squelette';
+import { ACT_BODY, ACT_CROSS, ACT_HOOK, ACT_JAB, ACT_PUNCH_SOL, ACT_UPPER } from './gestes';
 import { parProfil, ORDRE, type FabriqueCouche } from './couche';
 import { brasDroit } from './deux-os';
 
@@ -19,8 +20,25 @@ const MORD = [0.16, -0.3, 0.03], COUDE_M = [0.15, -1, 0.5], NUQUE = 0.1, TETE = 
 /** Service : poignet par rapport à l'épaule, bras presque tendu au-dessus du comptoir ; coude ; buste penché vers le client (rad). */
 const TEND = [0.47, -0.13, -0.07], COUDE_S = [0, -1, 0.35], BUSTE = 0.1;
 
+// Coups de poing : la crêpe n'est pas dans le poing qui frappe (B313)
+const POINGS = new Set([ACT_JAB, ACT_CROSS, ACT_HOOK, ACT_UPPER, ACT_BODY, ACT_PUNCH_SOL]);
+/** Ce qu'une bouchée enlève de la garniture, et ce qui en reste au moins. */
+export const CROQUE = 0.07, RESTE_MIN = 0.2;
+/** Numéro de la dernière bouchée portée à la bouche par la personne à la place `i` : il monte au milieu du geste. */
+export const bouchee = (i: number, t: number): number => Math.floor((t + i * 2.13) / PERIODE - BOUCHE / (2 * PERIODE));
+/** Ce qui reste de la crêpe de chacun (1 entière) : une bouchée de moins à chaque fois qu'il la porte à la bouche. `k` : la
+ *  personne ; `slot` : sa place de rendu ; `tient` faux : la suivante sera entière. */
+export function makeMorsures(n: number): (k: number, slot: number, t: number, tient: boolean) => number {
+  const vu = new Float64Array(n).fill(NaN), pris = new Uint8Array(n);
+  return (k, slot, t, tient) => {
+    if (!tient) { vu[k] = NaN; pris[k] = 0; return 1; }
+    const b = bouchee(slot, t); if (b > vu[k]) pris[k]++; vu[k] = b;
+    return Math.max(RESTE_MIN, 1 - pris[k] * CROQUE);
+  };
+}
+
 export const crepe: FabriqueCouche = k => {
-  const { n, rest, Q } = k, wm = new Float32Array(n), ws = new Float32Array(n), qa = new THREE.Quaternion();
+  const { n, rest, Q } = k, wm = new Float32Array(n), ws = new Float32Array(n), wp = new Float32Array(n), qa = new THREE.Quaternion();
   const poses = parProfil(rest, R => {
     const S = R[B.upperarm_r], sr = Math.sign(S.z) || -1;
     const bras = (o: THREE.Vector3, d: number[], c: number[]) => brasDroit(R, new THREE.Vector3(o.x + d[0], o.y + d[1], o.z + sr * d[2]), new THREE.Vector3(c[0], c[1], sr * c[2]));
@@ -28,6 +46,7 @@ export const crepe: FabriqueCouche = k => {
   });
   const vers = (w: number, cible: number, bas: number, dt: number) => w + Math.max(-bas * dt, Math.min(MONTE * dt, cible - w));
   return {
+    crepeCachee: i => wp[i],
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
         const { i, q } = c;
@@ -37,6 +56,9 @@ export const crepe: FabriqueCouche = k => {
         // un coup : le bras est à sa place au contact (0,2 s), le poids tombe en 1 / FRAPPE s
         const bas = q.act !== undefined ? FRAPPE : pris ? COUPE : MONTE;
         wm[i] = c.fresh ? m : vers(wm[i], m, bas, c.dt); ws[i] = c.fresh ? s : vers(ws[i], s, bas, c.dt);
+        // la crêpe s'efface avant le contact du coup, puis revient quand la main est libre
+        const p = q.act !== undefined && POINGS.has(q.act) ? 1 : 0;
+        wp[i] = c.fresh ? p : wp[i] + Math.max(-MONTE * c.dt, Math.min(FRAPPE * c.dt, p - wp[i]));
       } },
       { ordre: ORDRE.TENUE, run(c) {
         const { i, pf } = c, g = 1 - c.calin, m = wm[i] * g, s = ws[i] * g; if (m < 0.002 && s < 0.002) return;
