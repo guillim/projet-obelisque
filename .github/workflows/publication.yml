@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # tout l'historique (le script remonte à l'ancêtre commun avec la branche d'intégration), sans les anciens fichiers
+      # tout l'historique (le script remonte à l'ancêtre commun avec main), sans les anciens fichiers
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
