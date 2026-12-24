@@ -117,7 +117,6 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B500 | T231, seen in the Christmas world before and after it: the greenery drapes over the Tuileries wall (`verdureMur`, `lointain.ts`) read as teal faceted crystals beside the white trees (east side at the game camera); give them the frost tone of the far masses |
 | B504 | After T233: the tree atlas holds 3.9 cm per texel, so within about 10 m the leaves of a near tree are enlarged two to three times and soft; a 1024 px atlas (about +200 KB in the page, or in the optional pack, B352) or a fine leaf grain multiplied near the camera (one more texture read on crown pixels: measure it) |
 | B505 | After T233: the near wood (`t36-bois`, 116 triangles a tree) is drawn with its limbs folded onto the axis at every distance; use the 20-triangle far wood for every tree, or give near trees real limbs under the crown in front of the picture's painted ones |
-| B501 | After T231: by day the retracting solid core still stands in front of its tree picture between 30 and 36 m (same tone, hardly seen); the flattening T231 does under `NEIGE` (`GIVRE.aplat`) could apply by day too, which changes the day image at that distance (look at it first) |
 
 ## For later: multiplayer and server deployment
 

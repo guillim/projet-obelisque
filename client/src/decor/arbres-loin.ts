@@ -179,7 +179,7 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	hal *= hcl;
 	vCG = uLS * hal * ( 0.85 * max( -hsr, 0.0 ) + 0.07 * hwf ); vCD = uLS * hal * ( 0.85 * max( hsr, 0.0 ) + 0.07 * hwf );
 	// T233 : la lumière chaude des lampadaires de la place (la nuit ; nulle le jour), comme sur les couronnes pleines de T88 : le
-	// bas des premiers rangs, quand l'image regarde vers la place (pas les images lointaines ni la verdure du mur, `hlo`)
+	// bas des premiers rangs, quand l'image regarde vers la place (pas les images lointaines ni la verdure du mur : hlo)
 	vec3 hla = uLL * ( ( 1.0 - hlo ) * ${f(LAMPES_IMAGE)} * exp( - max( 0.0, max( abs( hj.x ) - ${f(WORLD.halfW)}, abs( hj.y ) - ${f(WORLD.halfH)} ) ) / 9.0 ) * ( 0.25 + 0.75 * max( 0.0, dot( hF.xz, - normalize( hj + 1e-4 ) ) ) ) * ( 1.0 - 0.8 * clamp( ( hp.y - ${f(BAS)} ) / ${f(HAUT - BAS)}, 0.0, 1.0 ) ) );
 	vCC = hal * ( uLC * CIEL + uLG * 0.5 + uLS * ( 0.09 * hwf ) + hla ); vCB = uLS * hct * ( CONTRE * hcl * max( -hsf, 0.0 ) );
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.03, 0.06, VENT_ARBRES.vite, 0));
