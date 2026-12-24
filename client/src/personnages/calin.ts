@@ -39,9 +39,10 @@ interface Reglage { lat: number[][]; epais: number[]; incline: number[]; h: numb
 const PORTEE = 0.9;
 const ANCIENS: Reglage = { lat: [[0.4, 0.95], [0.3, 0.95]], epais: [0.025, 0.025], incline: [0, 0], h: [-0.15, -0.08], tombe: -0.9, coude: 0.06, bas: [-0.3, -0.7, 0.45], av: 0 };
 // T241 (B188), entre deux corps du paquet : la peau de l'avant-bras entrait dans les vêtements de l'autre. `incline` : sinus dont la main se
-// relève du dos vers le poignet, qui s'écarte du tissu. Cherché sur les 25 couples, paumes tenues sur le dos. Les anciens corps gardent
-// leur réglage : avec celui-ci leur poignet s'écartait trop du dos et un avant-bras passait devant un visage.
-const PAQUET: Reglage = { lat: [[0.55, 1], [0.55, 1.116]], epais: [0.02, 0.018], incline: [0.2, 0.37], h: [-0.188, -0.135], tombe: -0.891, coude: 0.024, bas: [-1.08, -0.65, 0.741], av: 1.412 };
+// relève du dos vers le poignet, qui s'écarte du tissu. Cherché sur les 25 couples en gardant l'étreinte aussi fermée qu'avec le réglage des
+// anciens corps : main du dessus sur l'omoplate, coudes pas plus dehors. Les anciens corps gardent leur réglage : avec un poignet plus
+// écarté du dos, un avant-bras passait devant un visage.
+const PAQUET: Reglage = { lat: [[0.53, 0.945], [0.31, 1.065]], epais: [0.04, 0.026], incline: [0.02, 0.3], h: [-0.092, -0.06], tombe: -0.86, coude: 0.06, bas: [0.03, -0.718, 0.374], av: 0.118 };
 // PLI : cosinus de l'angle le plus ouvert du coude (bras du dessus 133°, du dessous 143°). Quand la place de la paume reste trop loin
 // malgré le flanc et la montée (corps plus grand, épaules déportées par l'appui), le poignet s'arrête en chemin sur la ligne qui va de
 // l'épaule à cette place, à moins de 1 cm d'elle sur les cas mesurés, plutôt que de tendre le bras (150° relevés dessous, 136° dessus).

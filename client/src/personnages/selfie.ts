@@ -3,12 +3,16 @@
 import * as THREE from 'three';
 import { B, AX, eul, tourner } from './squelette';
 import { parProfil, ORDRE, type FabriqueCouche } from './couche';
+import { ACT_HIT_CHEST, ACT_HIT_HEAD, ACT_HIT_LEFT, ACT_HIT_LEG, ACT_TAKEN } from './gestes';
+import { ACT_DUO_B } from './plaquage';
 
 /** Selfie (T43) : directions du bras et de l'avant-bras levés, dans le repère du corps (avant, haut, côté du bras). */
 const SEL_U = [0.72, 0.6, 0.25], SEL_F = [0.8, 0.55, 0.1];
 
-/** Vitesse du poids du bras levé (1/s) : 0,56 s pour le lever ou le baisser ; coupé par un geste, 0,17 s ; par une chute, 0,33 s. */
-const PENTE = 1.8, PENTE_COUP = 6, PENTE_CHUTE = 3;
+/** Vitesse du poids du bras levé (1/s) : 0,56 s pour le lever ou le baisser ; coupé par un geste, 0,17 s ; par une chute, 0,33 s ;
+ *  par un câlin ou un geste reçu (SUBI : chocs, prise au sol), 0,25 s (T241 : rien à frapper à temps, et la main filait à 23 cm par image). */
+const PENTE = 1.8, PENTE_COUP = 6, PENTE_CHUTE = 3, PENTE_SUBI = 4;
+const SUBI = (a: number) => a === ACT_HIT_HEAD || a === ACT_HIT_CHEST || a === ACT_TAKEN || a === ACT_DUO_B || a >= ACT_HIT_LEFT && a <= ACT_HIT_LEG;
 
 const arc = (R: THREE.Vector3[], a: number, b: number, x: number, y: number, z: number) => new THREE.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), new THREE.Vector3(x, y, z).normalize());
 /** Bras droit tenant un objet (calculé, le pack n'a pas de clip) : rotations qui amènent bras et avant-bras de la pose de repos à la verticale. */
@@ -38,9 +42,9 @@ export const selfie: FabriqueCouche = k => {
         // Le bras se lève et redescend à vitesse bornée, nulle aux deux bouts (T129 : l'exponentielle partait à sa plus grande vitesse,
         // 5,7 cm par image à 120 Hz) ; coupé par un geste, il a lâché avant le contact d'un coup (0,2 s).
         const libre = !q.hold && !q.selfie, coup = libre && q.act !== undefined, chute = libre && !coup && (q.tilt ?? 0) > 0;
-        const pente = (coup ? PENTE_COUP : chute ? PENTE_CHUTE : PENTE) * c.dt;
+        const pente = (coup ? SUBI(q.act!) ? PENTE_SUBI : PENTE_COUP : chute ? PENTE_CHUTE : q.hug ? PENTE_SUBI : PENTE) * c.dt;
         holdA[i] += ((q.hold || q.selfie ? 1 : 0) - holdA[i]) * c.ease(coup ? 20 : 6);
-        const cible = q.selfie === 2 ? 1 : 0;
+        const cible = q.selfie === 2 && !q.hug ? 1 : 0;
         // pose fraîche (personne cachée, en voiture, posée de loin en loin) : pas de temps écoulé, le poids est à sa cible
         selL[i] = c.fresh ? cible : selL[i] + Math.max(-pente, Math.min(pente, cible - selL[i])); selA[i] = selL[i] * selL[i] * (3 - 2 * selL[i]);
         hudA[i] += ((q.huddle ?? 0) - hudA[i]) * c.ease(4);
@@ -52,7 +56,7 @@ export const selfie: FabriqueCouche = k => {
         if (holdA[i] > 0.01) poserTenu(Q, q0(pf), holdA[i] * (1 - hugA));
         // Selfie (T43) : bras tendu vers le haut et le côté, tête un peu levée et tournée vers l'écran ; serré dans un selfie de groupe :
         // le haut du corps et la tête penchent vers qui tient le téléphone
-        if (selA[i] > 0.01) poserSelfie(Q, qSel(pf), selA[i] * (1 - hugA));
+        if (selA[i] > 0.01) poserSelfie(Q, qSel(pf), selA[i]);
         if (Math.abs(hudA[i]) > 0.01) {
           const sr = qSel(pf).sr, a = hudA[i] * sr * (1 - hugA);
           qb.setFromAxisAngle(AX, a * 0.12); tourner(Q, B.spine_02, qb);

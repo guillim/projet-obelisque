@@ -50,7 +50,7 @@ export function promote(i: number): number {
   promo[k] = i; promoCalm[k] = 0; crowd.out[i] = 1;
   concertView.look(SLOT_PED + p, i);
   // B197 : il sort de la foule au même endroit de sa foulée que le corps qu'il quitte (place de détail ou corps de foule)
-  people.entree(SLOT_PED + p, concertView.pas(i));
+  people.entree(SLOT_PED + p, concertView.pas(i)); concertView.sortir(SLOT_PED + p, i);   // T241 : téléphone en main compris
   refreshPedOn(); return p;
 }
 export function promoteFor(si: number): void { if (si >= 0) promote(si); }

@@ -15,6 +15,9 @@ const SORT = 2, COUPE = 3.5, FRAPPE = 6.5, V_LIT = 2.4, V_COURT = 3.6;
 const TEL_U = [0.28, -0.95, 0.1], TEL_F = [0.72, 0.62, -0.3], NUQUE = 0.2, TETE = 0.24, LACET = 0.09;
 /** Coup d'œil devant soi : toutes les PERIODE s (décalées par personne), la tête se relève de COUP (part du penché) pendant environ 1 s. */
 const PERIODE = 6.5, COUP = 0.7;
+/** Vitesse maximale (1/s) du coup d'œil : juste au-dessus de sa pente propre (3,3), donc sans effet tant que l'horloge avance ; bousculée, une personne
+ *  des foules perd l'horloge de sa boucle (maintienT) pour celle de la pose, et la tête sautait de 12 à 18° en une image. */
+const VIF = 4;
 /** Distance (m) gardée entre l'os du poignet et l'avant du tronc, mesuré sur le maillage au repos autour de la main. */
 const GARDE = 0.115;
 
@@ -33,17 +36,19 @@ export function brasTel(R: THREE.Vector3[], pos: ArrayLike<number>, marge = 0): 
   W.x = Math.max(W.x, xc + GARDE); return { ...brasDroit(R, W, new THREE.Vector3(0.1, -1, sr * 0.5)), sr };
 }
 const qa = new THREE.Quaternion();
-/** Pose posée sur les rotations Q, au poids s ; u : temps en périodes du coup d'œil. Aussi cuite pour les corps de foule (rendu.ts, T241). */
-export function poserTel(Q: THREE.Quaternion[], z: BrasTel, s: number, u: number): void {
+/** Coup d'œil devant soi (0 à 1) à l'instant u, en périodes : bosse lisse d'une seconde. */
+export const coupOeil = (u: number): number => { const f = u - Math.floor(u); return sstep(0, 0.07, f) * (1 - sstep(0.1, 0.17, f)); };
+/** Pose posée sur les rotations Q, au poids s ; oeil : coup d'œil (coupOeil). Aussi cuite pour les corps de foule (rendu.ts, T241). */
+export function poserTel(Q: THREE.Quaternion[], z: BrasTel, s: number, oeil: number): void {
   Q[B.upperarm_r].slerp(z.u, s); Q[B.lowerarm_r].slerp(z.f, s); Q[B.hand_r].slerp(z.f, s);
-  // la tête : penchée vers l'écran, relevée un instant de temps en temps (bosse lisse d'une seconde dans la période)
-  const f = u - Math.floor(u), bas = s * (1 - COUP * sstep(0, 0.07, f) * (1 - sstep(0.1, 0.17, f)));
+  // la tête : penchée vers l'écran, relevée un instant de temps en temps
+  const bas = s * (1 - COUP * oeil);
   eul(qa, 0, 0, -NUQUE * bas); tourner(Q, B.neck_01, qa);
   eul(qa, 0, -z.sr * LACET * bas, -TETE * bas); Q[B.head].premultiply(qa);
 }
 
 export const telephone: FabriqueCouche = k => {
-  const { n, rest, Q } = k, w = new Float32Array(n), tab: BrasTel[] = [];
+  const { n, rest, Q } = k, w = new Float32Array(n), oeil = new Float32Array(n), tab: BrasTel[] = [];
   return {
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {
@@ -55,9 +60,10 @@ export const telephone: FabriqueCouche = k => {
         w[i] = c.fresh ? cible : w[i] + Math.max(-bas * c.dt, Math.min(SORT * c.dt, cible - w[i]));
       } },
       { ordre: ORDRE.TENUE, run(c) {
-        const { i, pf } = c, p = w[i] * (1 - c.calin); if (p < 0.002) return;
         // une personne des foules suit l'horloge de son corps de foule (maintienT) : le coup d'œil tombe au même instant sur les deux
-        poserTel(Q, tab[pf] ??= brasTel(rest[pf], k.geo(pf).pos), p * p * (3 - 2 * p), c.q.maintienT ?? (c.t + i * 1.37) / PERIODE);
+        const { i, pf } = c, p = w[i] * (1 - c.calin), v = coupOeil(c.q.maintienT ?? (c.t + i * 1.37) / PERIODE), pas = VIF * c.dt;
+        oeil[i] = c.fresh || w[i] === 0 ? v : oeil[i] + Math.max(-pas, Math.min(pas, v - oeil[i])); if (p < 0.002) return;
+        poserTel(Q, tab[pf] ??= brasTel(rest[pf], k.geo(pf).pos), p * p * (3 - 2 * p), oeil[i]);
       } },
     ],
   };

@@ -17,7 +17,8 @@ export const ACT_HOOK = 10, ACT_UPPER = 11, ACT_BODY = 12, ACT_KICK_ROUND = 13, 
 export const ACT_HIT_LEFT = 15, ACT_HIT_RIGHT = 16, ACT_HIT_CHIN = 17, ACT_HIT_BEND = 18, ACT_HIT_LEG = 19;
 // Coups vers le bas sur une personne au sol, et sursaut de celle-ci : calculés (sol.ts), sans clip
 export const ACT_KICK_SOL = 20, ACT_PUNCH_SOL = 21, ACT_HIT_SOL = 22, SOL_S = [0.75, 0.8, 0.4];
-const ACTS = [
+/** Exporté pour l'essai qui compare les coups debout à l'entrée d'avant T241 (test/temoin-gestes.ts). */
+export const ACTS = [
   { clip: CLIPS.direct, rate: 1.35, full: false, out: 0.16, in: 0.07 },
   { clip: CLIPS.crochet, rate: 1.35, full: false, out: 0.16, in: 0.07 },
   { clip: CLIPS.coup_tete, rate: 0.75, full: false, out: 0.2, in: 0.07 },
@@ -49,8 +50,8 @@ export const reeling = (k: number) => k >= ACT_HIT_HEAD && (k < ACT_HOOK || k >=
 const BRAS_S = 0.18, OUBLI = 9, V_BRAS = [2, 3.5];
 
 export const gestes: FabriqueCouche = k => {
-  const { n, Q, mix } = k, { acc, ab } = mix, course = new Float32Array(n), entree = new Float32Array(n), dernier = new Float32Array(n).fill(9);
-  const qa = new THREE.Quaternion();
+  const { n, Q, mix } = k, { acc, ab } = mix, course = new Float32Array(n), entree = new Float64Array(n), dernier = new Float32Array(n).fill(9);
+  const qa = new THREE.Quaternion();   // entree en double précision : comparée à A.in, qu'un Float32Array arrondissait au-dessus (0,07 et 0,14 : tous les coups prenaient l'entrée lente)
   return {
     etapes: [{ ordre: ORDRE.GESTE, run(c) {
       course[c.i] = c.fresh ? c.sp : Math.max(c.sp, course[c.i] - OUBLI * c.dt);

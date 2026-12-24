@@ -15,7 +15,7 @@ import { B, CLIPS, NB, FS, creerMelange, sstep, miroir, type Clip } from './sque
 import { FOULE, geometriesFoule, type Tenue } from './foule';
 import { POSE_PAS } from './foule-marche';
 import { TEL_BOUCLES, TEL_F, TEL_SELFIE, TEL_LEVE, PASSAGE } from './foule-telephone';
-import { brasTel, poserTel } from './telephone';
+import { brasTel, coupOeil, poserTel } from './telephone';
 import { brasSelfie, brasTenu, poserSelfie, poserTenu } from './selfie';
 import { silhouettes, type Silhouettes } from './silhouettes';
 import { JEAN, HAUTS, BAS } from './tenues';
@@ -684,13 +684,13 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
         const R = mo.joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), C = corriger(R); aligner(C, R, (_, cote) => new THREE.Vector3().fromArray(mo.paumes[cote]));
         CROWD_LOOPS.forEach((cl, l) => { for (let f = 0; f < CROWD_F[l]; f++) bake(R, C, cl, f / CROWD_F[l] * cl.n, data, (s * par + base[l] + f) * ROW); });
         for (const [l, ph] of CROWD_POSE) for (let f = 0; f < N_POSE; f++) bake(R, C, CLIPS.marche, ph * CLIPS.marche.n, data, (s * par + base[l] + f) * ROW, CLIPS.idle, 0, sstep(0, 1, (f + 1) / (N_POSE + 1)));
-        // T241 : téléphone regardé, selfie et ses deux passages, sur l'appui de la personne, avec les gestes et les poids des couches du personnage complet
+        // T241 : téléphone regardé, selfie et bras qui monte, sur l'appui de la personne, avec les gestes et les poids des couches du personnage complet
         const zT = brasTel(R, geos[s][0].getAttribute('position').array, 0.01), zS = brasSelfie(R), z0 = brasTenu(R);
         TEL_F.forEach((F, l) => { for (let f = 0; f < F; f++) {
-          const cl = CROWD_LOOPS[l === 1 ? 7 : 6], u = f / F, a = (f + 1) / (F + 1) * PASSAGE, leve = l === TEL_LEVE, w = l < TEL_SELFIE ? 0 : l === TEL_SELFIE ? 1 : sstep(0, 1, 1.8 * (leve ? a : PASSAGE - a));
-          const tel = l < TEL_SELFIE ? 1 : l === TEL_SELFIE ? 0 : leve ? 1 - 3.5 * a : 2 * a, tenu = l < TEL_SELFIE ? 0 : l === TEL_SELFIE ? 1 : leve ? 1 - Math.exp(-6 * a) : Math.exp(-6 * a);
+          const cl = CROWD_LOOPS[l === 1 ? 7 : 6], u = f / F, a = (f + 1) / (F + 1) * PASSAGE, leve = l === TEL_LEVE, w = leve ? sstep(0, 1, 1.8 * a) : l === TEL_SELFIE ? 1 : 0;
+          const tel = l < TEL_SELFIE ? 1 : leve ? 1 - 3.5 * a : 0, tenu = l < TEL_SELFIE ? 0 : leve ? 1 - Math.exp(-6 * a) : 1;
           bake(R, C, cl, l <= TEL_SELFIE ? u * cl.n : 0, data, (s * par + base[TEL_BOUCLES + l] + f) * ROW, cl, 0, 0, () => {
-            if (tenu > 0) poserTenu(Q, z0, tenu); if (w > 0) poserSelfie(Q, zS, w); if (tel > 0) poserTel(Q, zT, sstep(0, 1, tel), l < TEL_SELFIE ? u : 0.5); });
+            if (tenu > 0) poserTenu(Q, z0, tenu); if (w > 0) poserSelfie(Q, zS, w); if (tel > 0) poserTel(Q, zT, sstep(0, 1, tel), l < TEL_SELFIE ? coupOeil(u) : 0); });
         } });
       });
       const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;

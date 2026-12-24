@@ -5,7 +5,8 @@ import * as REGLE from '@shared/hug';
 import type { Banc } from './banc-pose';
 
 const NB = 22, AVANT = [8, 12], MAINS = [9, 13];
-export interface Fond { prof: number; /** os du vêtement traversé le plus profondément */ os: number; bras: 'dessus' | 'dessous'; nb: number }
+export interface Fond { prof: number; /** os du vêtement traversé le plus profondément */ os: number; bras: 'dessus' | 'dessous'; nb: number;
+  /** place de la main (os du poignet) : écart latéral à la colonne de l'autre et hauteur sous son épaule ; coude : écart en dehors de sa propre épaule (m) */ colonne: number; sous: number; coude: number }
 
 /** Page factice : etreinte.mjs (contrôles du navigateur) joué sur le banc, mêmes mesures, mêmes seuils. */
 export const pageDe = (b: Banc) => {
@@ -58,6 +59,8 @@ function profondeur(px: number, py: number, pz: number, D: Corps): [number, numb
   return [Math.sqrt(d), os];
 }
 
+/** Position monde de l'os o d'après la sonde J d'une personne en (x, y) au cap h. */
+const os = (J: Float32Array, o: number, x: number, y: number, h: number) => { const c = Math.cos(h), s = Math.sin(h), X = J[o * 3], Z = J[o * 3 + 2]; return [X * c + Z * s + x, J[o * 3 + 1], -X * s + Z * c - y]; };
 /** Joue le câlin de ia (qui câline) et ib ; aux instants `mes` (s) rend, pour chacun et pour chaque bras, la peau de l'avant-bras dans l'autre. */
 export function enlace(b: Banc, ia: number, ib: number, mes: number[], hz = 60, T0 = 100): { s: number; qui: 0 | 1; bras: 0 | 1; fond: Fond }[] {
   const { P, J } = b, { HUG_DIST: F, HUG_NEAR: N, HUG_SIDE: SD, hugNear, HUG_GESTURE_S } = REGLE, A = lire(b, ia), B = lire(b, ib), D0 = 1.2, out: ReturnType<typeof enlace> = [];
@@ -66,11 +69,12 @@ export function enlace(b: Banc, ia: number, ib: number, mes: number[], hz = 60, 
     const s = n / hz, u = Math.max(0, Math.min(1, s / 0.3)), w = hugNear(Math.max(0, s)), hug = s >= 0; t += 1 / hz;
     const xa = 0.7 * (D0 - F) * u + 0.7 * (F - N) * w, ya = SD / 2 * w, xb = D0 - 0.3 * (D0 - F) * u - 0.3 * (F - N) * w, va = Math.abs(xa - pa) * hz, vb = Math.abs(xb - pb) * hz; pa = xa; pb = xb; ph += va / hz * 4.4; ph2 += vb / hz * 4.4;
     const m = mes.some(x => Math.round(x * hz) === n);
-    P.probe(ia); P.pose(ia, { x: xa, y: ya, h: 0, phase: ph, speed: va, hug, avec: ib }, t); if (m) peau(A, J, xa, ya, 0);
+    P.probe(ia); P.pose(ia, { x: xa, y: ya, h: 0, phase: ph, speed: va, hug, avec: ib }, t); const Ja = J.slice(); if (m) peau(A, J, xa, ya, 0);
     P.probe(ib); P.pose(ib, { x: xb, y: -ya, h: Math.PI, phase: ph2, speed: vb, hug, avec: ia }, t); if (m) peau(B, J, xb, -ya, Math.PI);
     if (!m) continue;
-    for (const [qui, X, Y, d] of [[0, A, B, dH], [1, B, A, -dH]] as [0 | 1, Corps, Corps, number][]) for (const e of [0, 1] as const) {
-      const fond: Fond = { prof: 0, os: -1, bras: d < -0.07 || d <= 0.07 && e === 1 ? 'dessous' : 'dessus', nb: 0 };
+    const oa = (o: number) => os(Ja, o, xa, ya, 0), ob = (o: number) => os(J, o, xb, -ya, Math.PI);
+    for (const [qui, X, Y, d, moi, lui] of [[0, A, B, dH, oa, ob], [1, B, A, -dH, ob, oa]] as [0 | 1, Corps, Corps, number, typeof oa, typeof oa][]) for (const e of [0, 1] as const) {
+      const fond: Fond = { prof: 0, os: -1, bras: d < -0.07 || d <= 0.07 && e === 1 ? 'dessous' : 'dessus', nb: 0, colonne: Math.abs(moi(MAINS[e])[2] - lui(3)[2]), sous: (lui(7)[1] + lui(11)[1]) / 2 - moi(MAINS[e])[1], coude: Math.abs(moi(AVANT[e])[2] - moi(3)[2]) - Math.abs(moi(AVANT[e] - 1)[2] - moi(3)[2]) };
       for (const v of X.av[e]) { const [p, o] = profondeur(X.m[v * 3], X.m[v * 3 + 1], X.m[v * 3 + 2], Y); if (p > 0) fond.nb++; if (p > fond.prof) { fond.prof = p; fond.os = o; } }
       out.push({ s, qui, bras: e, fond });
     }

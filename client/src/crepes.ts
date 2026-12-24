@@ -216,8 +216,8 @@ export function buildCrepes(scene: THREE.Scene): CrepeView {
       nv = fixed; let k = 0;
       for (let i = 0; mains && i < mains.length && k < MAX_PHONES; i++) if (people.hand(mains[i], H, EYE)) { box(H, EYE, mains[i]); k++; }
       for (let i = 0; phones && i < shown && k < MAX_PHONES; i++) if (phones[i] && people.hand(slotPed + i, H, EYE)) { box(H, EYE, i); k++; }
-      // foule d'ambiance (T241) : la liste de l'image d'avant (concert.ts se met à jour après), des gens debout
-      for (let i = 0, v = boitiers.v; i < boitiers.n; i++) box(H.fromArray(v, i * 7), EYE.fromArray(v, i * 7 + 3), boitiers.k[i], v[i * 7 + 6]);
+      // foule d'ambiance (T241) : la liste de l'image d'avant (concert.ts se met à jour après), des gens debout ; qui vient d'en sortir bouge : sa main de cette image
+      for (let i = 0, v = boitiers.v; i < boitiers.n; i++) { if (boitiers.place[i] < 0 || !people.hand(boitiers.place[i], H, EYE)) { H.fromArray(v, i * 7); EYE.fromArray(v, i * 7 + 3); } box(H, EYE, boitiers.k[i], v[i * 7 + 6]); }
       let n = 0;
       if (q.served > servis) { pris = tete; serviA = t; }
       servis = q.served; tete = q.line.length ? q.line[0] : -1;
