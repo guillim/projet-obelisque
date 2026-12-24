@@ -29,9 +29,10 @@ function caches(search: string): string[] {
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: ctx }) });
   const scene = new THREE.Scene();
   decor = { scene, lods: [] }; arbres({ scene, lods: decor.lods, maj: [], differe: [] } as unknown as Decor);
-  // T141, T212 : sans l'interrupteur, deux maillages de plus, les images d'arbres (à alpha testé) et leurs écrans opaques
-  for (const n of ['t141-cartes', 't212-ecrans']) expect(scene.children.map(o => o.name).includes(n), n).toBe(!/feuilles=0/.test(search));
-  expect(scene.children.length).toBe(/feuilles=0/.test(search) ? 5 : 7);
+  // T141, T212, T250 : sans l'interrupteur, trois maillages de plus, les images d'arbres (à alpha testé), leurs écrans opaques
+  // et la voûte fixe des arbres voisins (opaque)
+  for (const n of ['t141-cartes', 't212-ecrans', 't250-voute']) expect(scene.children.map(o => o.name).includes(n), n).toBe(!/feuilles=0/.test(search));
+  expect(scene.children.length).toBe(/feuilles=0/.test(search) ? 5 : 8);
   return scene.children.filter(o => !o.visible).map(o => o.name).sort();
 }
 
@@ -60,8 +61,13 @@ describe('T113 : interrupteur des feuilles', () => {
     expect([cartes.count, ecrans.count, coeurs.count, m('t36-couronnes').count, m('t80-cartes').count]).toEqual([380, 380, 0, 0, 0]);
     // la caméra monte (scène, voiture, cube) : les couronnes pleines des arbres proches sont listées sans avoir marché, puis rendues
     const camera = (y: number) => { bois.onBeforeRender(null as never, null as never, { position: { y } } as never, null as never, null as never, null as never); for (const f of decor.lods) f(x1 + 6, 50); };
-    camera(6); expect([m('t36-couronnes').count, m('t80-cartes').count, cartes.count]).toEqual([pres, pres, 380]);
-    camera(4.2); expect(m('t36-couronnes').count).toBe(pres); camera(3); expect([m('t36-couronnes').count, m('t80-cartes').count, coeurs.count]).toEqual([0, 0, 0]);
+    // T250 : le bois détaillé ne suit plus le niveau des couronnes (40 m) mais la voûte des arbres voisins ; les couronnes pleines
+    // proches sont celles des arbres à moins de 38 m du joueur, plus ceux que la marge de 2 m a gardés
+    const dist = [m('t36-bois'), bois].flatMap(w => Array.from({ length: w.count }, (_, k) => Math.hypot(w.instanceMatrix.array[k * 16 + 12] - (x1 + 6), -w.instanceMatrix.array[k * 16 + 14] - 50)));
+    const sur = dist.filter(d => d < 38).length, auPlus = dist.filter(d => d <= 42).length; expect(sur).toBeGreaterThan(pres);
+    camera(6); const pleines = m('t36-couronnes').count; expect(pleines).toBeGreaterThanOrEqual(sur); expect(pleines).toBeLessThanOrEqual(auPlus);
+    expect([m('t80-cartes').count, cartes.count, m('t250-voute').count]).toEqual([pleines, 380, 0]);
+    camera(4.2); expect(m('t36-couronnes').count).toBe(pleines); camera(3); expect([m('t36-couronnes').count, m('t80-cartes').count, coeurs.count]).toEqual([0, 0, 0]);
   });
   it('le rapport iPhone le dit, et n\'en parle pas sans lui', () => {
     for (const [nom, v] of [['navigator', { userAgent: 'x' }], ['screen', {}], ['innerWidth', 1], ['innerHeight', 1], ['devicePixelRatio', 2]] as const) vi.stubGlobal(nom, v);
