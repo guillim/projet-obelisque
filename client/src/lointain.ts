@@ -15,6 +15,8 @@ import { ROYALE_MURS } from '@shared/zones';
 import { JOUR, lineaire, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, T36, tons } from './soleil';
 import { QUAI } from './pierre';
 import { EDGE, WORLD } from '@shared/world';
+import { sansFeuilles } from './decor/feuillage';
+import { CARTE_N } from './decor/arbres-loin';
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -239,9 +241,39 @@ function houppier(m: Maille, r: () => number, x: number, y: number, R: number, z
     if (niveau === 2) m.quad(A[q], A[q1], E[q1], E[q], [u0, V_FEU[0], u0 + 0.5, V_FEU[1]], t, 0.8, 1); }
   if (niveau > 0) { const B = cercle(R * (niveau === 2 ? 0.7 : 0.62), zb); for (let q = 0; q < n; q++) { const q1 = (q + 1) % n; m.quad(B[q], B[q1], A[q1], A[q], [u0, V_FEU[0], u0 + 0.5, V_FEU[1]], t, 0.4, 0.85); } }
 }
+/** T210 — massifs lointains en images d'arbres. Les houppiers à cinq pans, lisses et sombres, se lisaient derrière les bons
+ *  arbres de la place comme des buttes anguleuses. Un massif devient : un rang d'images d'arbres sur son pourtour (celles de
+ *  T141, `decor/arbres-loin.ts` : même atlas, même matériau, mêmes lumières de jour, de nuit et de Noël), d'autres semées
+ *  dedans, dont seules les cimes dépassent, et un cœur opaque sombre, en retrait et plus bas (`coeur` × la hauteur), pour
+ *  qu'on ne voie ni ciel ni sol entre deux couronnes. `pas` : écart des images du pourtour, d / `parM` borné (plus lâche au
+ *  loin) ; un massif plus étroit que `etroit` × cet écart est un simple alignement, sans cœur. `dedans` : pas du semis
+ *  intérieur, en écarts. `haut` : hauteur de l'image à l'échelle 1 (cime du cadre de T141 pour un dôme moyen). */
+export const MASSIF = { parM: 24, pas: [8.5, 20], etroit: 2.6, dedans: 1.7, coeur: 0.6, retrait: 0.8, haut: 12.8, large: 8.4 } as const;
+function massifCartes(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number, out: number[]): void {
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, d = Math.hypot(cx, cy), w = x1 - x0, l = y1 - y0;
+  const e = Math.min(MASSIF.pas[1], Math.max(MASSIF.pas[0], d / MASSIF.parM));
+  // une image : hauteur tirée comme celle des houppiers, largeur au moins celle qui fait se toucher les voisines
+  const une = (x: number, y: number, k = 1) => { const hs = h * (0.84 + 0.3 * r()) * k / MASSIF.haut; out.push(x, y, hs, Math.max(hs, e * 1.2 / MASSIF.large) * (0.92 + 0.2 * r()), 0.82 + 0.36 * r()); };
+  const rang = (ax: number, ay: number, bx: number, by: number) => { const L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(L / e));
+    for (let q = 0; q < n; q++) { const t = (q + 0.5 + (r() - 0.5) * 0.5) / n, o = (r() - 0.5) * 0.3 * e; une(ax + (bx - ax) * t + (by - ay) / L * o, ay + (by - ay) * t - (bx - ax) / L * o); } };
+  m.objet(cx, cy);
+  if (Math.min(w, l) < MASSIF.etroit * e) { if (w > l) rang(x0, cy, x1, cy); else rang(cx, y0, cx, y1); return; }
+  const b = e * 0.45; rang(x0 + b, y0 + b, x1 - b, y0 + b); rang(x1 - b, y0 + b, x1 - b, y1 - b); rang(x1 - b, y1 - b, x0 + b, y1 - b); rang(x0 + b, y1 - b, x0 + b, y0 + b);
+  const p = e * MASSIF.dedans, g = e * 1.3, nx = Math.floor((w - 2 * g) / p) + 1, ny = Math.floor((l - 2 * g) / p) + 1;
+  if (w > 2 * g && l > 2 * g) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+    une(x0 + g + (nx > 1 ? (w - 2 * g) * i / (nx - 1) : (w - 2 * g) / 2) + (r() - 0.5) * 0.4 * p, y0 + g + (ny > 1 ? (l - 2 * g) * j / (ny - 1) : (l - 2 * g) / 2) + (r() - 0.5) * 0.4 * p, 1.06);
+  // cœur opaque : tuile de feuillage sombre (elle prend la teinte de nuit des massifs), plus sombre vers le sol
+  const c = e * MASSIF.retrait, z = h * MASSIF.coeur, t: V3 = [FEUILLE[0] * 0.5, FEUILLE[1] * 0.5, FEUILLE[2] * 0.5], cn: [number, number][] = [[x0 + c, y0 + c], [x1 - c, y0 + c], [x1 - c, y1 - c], [x0 + c, y1 - c]];
+  for (let k = 0; k < 4; k++) { const a = cn[k], q = cn[(k + 1) % 4]; m.quad([a[0], 0, -a[1]], [q[0], 0, -q[1]], [q[0], z, -q[1]], [a[0], z, -a[1]], [0, V_FEU[0], 1, V_FEU[1]], t, 0.3, 0.9); }
+  m.quad([cn[0][0], z, -cn[0][1]], [cn[1][0], z, -cn[1][1]], [cn[2][0], z, -cn[2][1]], [cn[3][0], z, -cn[3][1]], [0, V_FEU[0], 1, V_FEU[1]], t);
+}
+/** Images d'arbres des massifs lointains, remplie par `buildLointain` (`CARTE_N` nombres par image, de la plus proche de la
+ *  place à la plus lointaine) et lue par `cartesMassifs` (`decor/arbres-loin.ts`), la pièce suivante de `scene.ts` ; vide sous `?feuilles=0`, où les houppiers pleins restent. */
+export const CARTES_MASSIFS: number[] = [];
 /** Massif d'arbres : un houppier par arbre (par bouquet d'arbres au loin : le pas croît avec la distance à la place), semés en
  *  quinconce irrégulière, silhouette festonnée et bouts arrondis ; dessous, un sous-bois sombre en retrait. */
-function massif(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number): void {
+export function massif(m: Maille, r: () => number, x0: number, y0: number, x1: number, y1: number, h: number, cartes: number[] | null = null): void {
+  if (cartes) { massifCartes(m, r, x0, y0, x1, y1, h, cartes); return; }
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, d = Math.hypot(cx, cy), pas = Math.min(27, Math.max(10, d / 16)), pans = d < 300 ? 5 : 4;
   const nx = Math.max(1, Math.round((x1 - x0) / pas)), ny = Math.max(1, Math.round((y1 - y0) / pas)), dx = (x1 - x0) / nx, dy = (y1 - y0) / ny, R = Math.max(Math.min(dx, dy), pas * 0.8);
   m.objet(cx, cy);
@@ -550,9 +582,11 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const lum = lumiereCuite(sh);
   const V = new Maille(lum), royale = new Maille(lum), r = rng(2026);
   const fond = (x0: number, y0: number, x1: number, y1: number, h: number, o: Parameters<typeof bloc>[8] = {}) => bloc(V, r, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0, h + (r() - 0.5) * 4, { souches: 2, ...o });
+  // T210 : les massifs sont des images d'arbres (liste `CARTES_MASSIFS`), sauf sous `?feuilles=0`
+  const cartes: number[] | null = sansFeuilles() ? null : [];
   // massifs d'au plus 90 m de côté : chacun a son pas (selon sa distance) et son secteur
   const arbres = (x0: number, y0: number, x1: number, y1: number, h = 13) => { const nx = Math.ceil((x1 - x0) / 90), ny = Math.ceil((y1 - y0) / 90);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) massif(V, r, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * (j + 1) / ny, h); };
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) massif(V, r, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * (j + 1) / ny, h, cartes); };
   const ASPHALTE = lin(0x8d8882), TROTTOIR = lin(0xc6bda8), GRAVIER = lin(0xd3c8ac), PELOUSE: V3 = [0.16, 0.3, 0.07], EAU: V3 = [0.2, 0.33, 0.4];
 
   // --- Nord : toits de la rue Royale (ses façades existent), temple au bout, îlots derrière les palais, rue de Rivoli ---
@@ -620,6 +654,9 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   coupole(V, -621, -209, 19, 38, 11, VERRE);                                                                                           // grand palais : nef, transept, dôme
   arbres(-700, -166, -168, -152, 14); sol(V, -900, -180, -107, -168, ASPHALTE);
 
+  CARTES_MASSIFS.length = 0;
+  if (cartes) { const ordre = Array.from({ length: cartes.length / CARTE_N }, (_, k) => k).sort((a, b) => Math.hypot(cartes[a * CARTE_N], cartes[a * CARTE_N + 1]) - Math.hypot(cartes[b * CARTE_N], cartes[b * CARTE_N + 1]));
+    for (const k of ordre) for (let q = 0; q < CARTE_N; q++) CARTES_MASSIFS.push(cartes[k * CARTE_N + q]); }
   const tex = villeTexture();
   const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });
   // Perspective atmosphérique : au-delà de 110 m, la brume monte plus vite que le brouillard de la scène (19 % à 300 m, 34 % à 500 m)
