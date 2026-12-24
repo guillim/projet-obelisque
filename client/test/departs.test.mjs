@@ -7,7 +7,7 @@ import { BALLOON_SPOTS } from '@shared/balloon';
 import { banc, jusqua, st, VraiWS } from './lien-outils.mjs';
 
 const b0 = banc('departs-test'), { serveur, phone } = b0;
-beforeAll(() => b0.construire(), 120_000);
+beforeAll(() => b0.construire());
 afterEach(() => b0.fermer());
 afterAll(() => b0.ranger());
 
@@ -18,7 +18,7 @@ const ligne = (q, id) => dernier(q, 's')?.p.find(l => l[0] === id);
 const voit = (q, id, x, y) => jusqua(() => { const l = ligne(q, id); return !!l && Math.hypot(l[2] - x, l[3] - y) < 0.05; });
 const envoie = async (q, x, y) => { q.send(st(x, y)); await q.vu(); };
 
-describe('le premier arrivé s\'en va', { timeout: 90_000 }, () => {
+describe('le premier arrivé s\'en va', () => {
   for (const comment of ['coupé sans au revoir', 'fermeture']) for (const etat of ['au volant', 'chat', 'en plein câlin', 'ballon en main'])
     it(`${comment}, ${etat} : les deux autres continuent`, async () => {
       const s = await serveur();
@@ -120,7 +120,7 @@ describe('le premier arrivé s\'en va', { timeout: 90_000 }, () => {
   });
 });
 
-describe('le serveur redémarre', { timeout: 90_000 }, () => {
+describe('le serveur redémarre', () => {
   it('deux pages (net.ts) se retrouvent sur la même place sans rien toucher', async () => {
     let port = 0;
     class WS {

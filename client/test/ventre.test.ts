@@ -110,11 +110,11 @@ describe('à plat ventre, relâché (B326)', () => {
     // témoin : un maillage relu est bien compté
     lire.mockClear(); c.P.maillage(0); expect(lire.mock.calls.filter(a => a[0] === 'aBi').length).toBe(1); lire.mockRestore();
   });
-  it('sur les dix profils', () => juge('profil', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), 120000);
+  it('sur les dix profils', () => juge('profil', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
   it('sur les cinq corps du paquet', async () => {
     await chargerPaquet(b);
     for (let i = 0; i < 5; i++) { b.P.look(i, i, 0x808080); expect(b.P.gabarit(i)!.pf).toBeGreaterThanOrEqual(10); }
     juge('paquet', [0, 1, 2, 3, 4]);
     if (MESURE) console.log(JSON.stringify(pire, null, 1));
-  }, 120000);
+  });
 });

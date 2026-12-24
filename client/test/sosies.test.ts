@@ -28,10 +28,12 @@ interface Bilan { pres: number; modele: number; cheveux: number; groupe: number;
  *  chaque table de `comptees`, toutes les demi-secondes : paires à moins de 2 m, dont de même modèle, dont de même coiffure aussi ;
  *  membres d'un groupe de même modèle ; à chaque pas, deux personnes de même modèle parmi celles qui attendent au comptoir.
  *  longue : plus longue durée (s) d'une paire de même modèle à moins de 2 m. C : secondes passées à moins de 2,5 m, par paire. */
-function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[], C?: Float32Array): Bilan[] {
+function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[], C?: Float32Array, mi?: { sec: number; bilan?: Bilan[] }): Bilan[] {
   const { peds, crepes, goals } = monde(graine), props = makeProps(), ai = makeTraffic(14), go: (PedGo | null)[] = new Array(N).fill(null), pris: number[] = [];
   const B = comptees.map(() => ({ pres: 0, modele: 0, cheveux: 0, groupe: 0, file: 0, fileMax: 0, longue: 0 })), duree = comptees.map(() => new Float32Array(A * A));
   for (let n = 0; n < Math.round(sec / DT); n++) {
+    // le bilan à mi-course est celui d'une simulation arrêtée là
+    if (mi && n === Math.round(mi.sec / DT)) mi.bilan = B.map(b => ({ ...b }));
     stepTraffic(ai, [], DT, peds.slice(0, A).map(p => p.st), true);
     go.fill(null); pris.length = 0; for (const k of [VENDOR, ...crepes.line]) pris.push(PLACES[k] % MODELES);
     stepCrepes(crepes, peds, A, go, null, DT, i => veto && crepes.line.indexOf(i) < 0 && sosieFile(PLACES[i] % MODELES, pris));
@@ -52,6 +54,14 @@ function jouer(graine: number, sec: number, veto: boolean, comptees: Int16Array[
     }
   }
   return B;
+}
+
+// T223 : les graines 0 à 2 avec la règle servent aux deux contrôles : une seule simulation de 900 s, relevée aussi à 600 s
+const partages = new Map<number, { a600: Bilan[]; a900: Bilan[] }>();
+function partagee(g: number): { a600: Bilan[]; a900: Bilan[] } {
+  let r = partages.get(g);
+  if (!r) { const mi: { sec: number; bilan?: Bilan[] } = { sec: 600 }, a900 = jouer(g, 900, true, [PLACES, RANGS], undefined, mi); partages.set(g, r = { a600: mi.bilan!, a900 }); }
+  return r;
 }
 
 // ---- Écriture de PLACES (SOSIES=1) : qui côtoie qui, puis la permutation où ceux qui se côtoient se ressemblent le moins ----
@@ -136,21 +146,21 @@ describe('T171 (B181) : la garde-robe des promeneurs', () => {
   });
   it('six fois 600 s des vrais promeneurs, graines hors de celles de la table : bien moins de voisins de même modèle qu\'avec la place = rang', () => {
     const T = [0, 0, 0, 0, 0, 0, 0, 0];
-    for (const g of [0, 1, 2, 3, 4, 5]) { const [ap, av] = jouer(g, 600, true, [PLACES, RANGS]);
+    for (const g of [0, 1, 2, 3, 4, 5]) { const [ap, av] = g < 3 ? partagee(g).a600 : jouer(g, 600, true, [PLACES, RANGS]);
       T[0] += ap.pres; T[1] += ap.modele; T[2] += ap.cheveux; T[3] += av.modele; T[4] += av.cheveux; T[5] += ap.groupe; T[6] = Math.max(T[6], ap.longue); T[7] = Math.max(T[7], av.longue); }
     if (MESURE) console.log(`paires à moins de 2 m : ${T[0]} ; même modèle ${T[3]} avant, ${T[1]} après ; même modèle et coiffure ${T[4]} avant, ${T[2]} après ; plus longue paire ${T[7]} s avant, ${T[6]} s après`);
     expect(T[0]).toBeGreaterThan(10000); expect(T[5]).toBe(0);
     // l'ancienne règle, rejouée sur les mêmes échantillons : plus de 2 % des paires proches sont de même modèle
     expect(T[3]).toBeGreaterThan(T[0] * 0.02);
     expect(T[1]).toBeLessThan(T[3] * 0.35); expect(T[2]).toBeLessThan(T[4] * 0.25); expect(T[6]).toBeLessThan(T[7]);
-  }, 120000);
+  });
   it('file du camion, 3 × 900 s : avec la règle, jamais deux personnes de même modèle au comptoir ; sans elle, si', () => {
     let avec = 0, sans = 0, max = 0, maxSans = 0;
-    for (const g of [0, 1, 2]) { const a = jouer(g, 900, true, [PLACES])[0], s = jouer(g, 900, false, [PLACES])[0]; avec += a.file; sans += s.file; max = Math.max(max, a.fileMax); maxSans = Math.max(maxSans, s.fileMax); }
+    for (const g of [0, 1, 2]) { const a = partagee(g).a900[0], s = jouer(g, 900, false, [PLACES])[0]; avec += a.file; sans += s.file; max = Math.max(max, a.fileMax); maxSans = Math.max(maxSans, s.fileMax); }
     if (MESURE) console.log(`pas avec deux mêmes modèles au comptoir : ${sans} sans la règle, ${avec} avec ; file la plus longue ${maxSans} et ${max}`);
     expect(max).toBeGreaterThanOrEqual(3); expect(sans).toBeGreaterThan(600); expect(avec).toBe(0);
     expect(sosieFile(2, [0, 2, 3])).toBe(true); expect(sosieFile(1, [0, 2, 3])).toBe(false); expect(sosieFile(2, [])).toBe(false);
-  }, 120000);
+  });
   it('le rendu lit la place : même corps pour la même place, tenue de la place ; les trois niveaux passent par la même ligne', async () => {
     const b = await banc(N + 1); for (let i = 0; i < N; i++) b.P.look(i, (i * 7 + 3) % 10, 0xffffff);
     await chargerPaquet(b); b.P.places(PLACES);

@@ -93,7 +93,7 @@ describe('trafic de passage (T121)', () => {
     expect(Math.min(...r.dist)).toBeGreaterThan(30 * 60 * 5);
     // 8,7 mesurées (10,6 avant T121)
     expect(r.inside).toBeGreaterThan(8.4);
-  }, 60000);
+  });
 
   // En ligne (client/src/jeu/pas.ts) : le téléphone avance seul à 60 Hz et se rapproche de l'abscisse du serveur, arrondie à
   // 0,1 m et en retard ; au passage de 0, l'abscisse corrigée peut tomber juste sous 0. Ni la correction ni la conduite ne
@@ -114,7 +114,7 @@ describe('trafic de passage (T121)', () => {
     }
     expect(wraps).toBeGreaterThan(50);
     for (const c of cli) expect(Number.isFinite(c.st.x)).toBe(true);
-  }, 60000);
+  });
 
   it('au saut d\'une rue à l\'autre, c\'est la même voiture : même génération, même conducteur (T128), toujours en circulation', () => {
     const cars = makeTraffic(AI_CARS), qui = cars.map((c, i) => conducteurCirculation(i, c, 0, false)); let sauts = 0;
@@ -157,5 +157,5 @@ describe('trafic de passage (T121)', () => {
     const freed = run(10, k => k < 120 * 60 ? [p] : []);
     expect(freed.worst).toBeGreaterThan(30);
     expect(Math.min(...freed.dist)).toBeGreaterThan(8 * 60 * 4);
-  }, 60000);
+  });
 });

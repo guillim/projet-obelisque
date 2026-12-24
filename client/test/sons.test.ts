@@ -210,7 +210,7 @@ describe('accord avec les pieds dessinés (banc-pose)', () => {
     }
     console.log('écart le plus grand entre pied posé et pas entendu (ms)', Math.round(pire * 1000));
     expect(pire).toBeLessThan(0.03);
-  }, 30000);
+  });
   it('à allure tenue, de 1,2 à 6 m/s à 60 et 120 Hz : un pas par demi-foulée, jamais deux de suite', async () => {
     let court = 9;
     for (const hz of [60, 120]) for (const v of [1.2, 1.5, 1.65, 1.8, 1.9, 2, 2.1, 2.2, 3, 4.5, 6]) {
@@ -220,7 +220,7 @@ describe('accord avec les pieds dessinés (banc-pose)', () => {
     }
     console.log('intervalle le plus court à allure tenue (ms)', Math.round(court * 1000));
     expect(court).toBeGreaterThan(0.2);
-  }, 60000);
+  });
   it('changements d\'allure, arrêts et départs : autant de pas que de demi-foulées dessinées, un au plus après l\'arrêt', async () => {
     let court = 9;
     const allures: [string, (t: number) => number][] = [
@@ -246,5 +246,5 @@ describe('accord avec les pieds dessinés (banc-pose)', () => {
     }
     console.log('intervalle le plus court avec changements d\'allure (ms)', Math.round(court * 1000));
     expect(court).toBeGreaterThan(0.15);
-  }, 60000);
+  });
 });

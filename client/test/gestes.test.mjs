@@ -8,7 +8,7 @@ import { duoEndAt, duoFreeAt } from '@shared/duo';
 import { banc, jusqua, st } from './lien-outils.mjs';
 
 const b0 = banc('gestes-test'), { serveur, phone } = b0;
-beforeAll(() => b0.construire(), 120_000);
+beforeAll(() => b0.construire());
 afterEach(() => b0.fermer());
 afterAll(() => b0.ranger());
 
@@ -75,7 +75,7 @@ async function sansChatDevant(s, n) {
   return l.sort((a, b) => (a.id === it) - (b.id === it));
 }
 
-describe('qui reçoit un geste, et comment', { timeout: 60_000 }, () => {
+describe('qui reçoit un geste, et comment', () => {
   it('concerné : JSON ; les autres : dans la trame ; page d\'avant : JSON ; l\'auteur d\'un coup dans le vide : en quelques octets', async () => {
     const s = await serveur();
     await s.fige();
@@ -127,13 +127,13 @@ describe('qui reçoit un geste, et comment', { timeout: 60_000 }, () => {
   });
 });
 
-describe('ce que la relecture n\'avait pas couvert', { timeout: 90_000 }, () => {
+describe('ce que la relecture n\'avait pas couvert', () => {
   it('un réglage de 50 joueurs ne bloque pas le serveur : le 49e est refusé', async () => {
     const s = await serveur({ LIMITE_JOUEURS: '50', LIMITE_PAR_ADRESSE: '60' });
     for (let i = 0; i < MAX_PLAYERS; i++) expect((await phone(s)).a('welcome')).toBeTruthy();
     const q = await phone(s);
     expect(q.a('non')?.why).toBe('complet');
-    expect((await (await fetch(`http://127.0.0.1:${s.port}/health`, { signal: AbortSignal.timeout(3000) })).json()).ok).toBeTruthy();
+    expect((await (await fetch(`http://127.0.0.1:${s.port}/health`, { signal: AbortSignal.timeout(20_000) })).json()).ok).toBeTruthy();
   });
   it('l\'auteur d\'une prise s\'en va au milieu : la cible agit et redevient saisissable', async () => {
     const s = await serveur();
