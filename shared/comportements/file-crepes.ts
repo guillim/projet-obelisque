@@ -9,6 +9,7 @@ export const Q_MAX = 4, Q_MIN = 3, Q_WALK = 4;         // la file : au plus quat
 export const Q_STEP = 1.0;                             // m entre deux personnes de la file (un pas d'écart : les jambes ne se mêlent pas)
 export const STAY_MIN = 20, STAY_MAX = 60;             // s d'attente dans la file, de l'arrivée au départ avec la crêpe
 export const SERVE_GAP = 6;                            // s au moins entre deux crêpes servies
+export const PRENDRE = 0.5;                            // s : le client reste au comptoir pendant que la crêpe passe dans sa main (B313)
 export const HOLD_T = 90;                              // s avec la crêpe à la main (il la mange en marchant)
 export const REJOIN_CD = 90;                           // s avant de revenir faire la queue
 export const ATTRACT_R = 80;                           // m : distance d'où un promeneur peut être attiré
@@ -153,7 +154,7 @@ export function stepCrepes(q: Crepes, peds: Ped[], shown: number, go: (PedGo | n
       // un petit groupe fait la queue avec son meneur (peds.ts : ils se tiennent à côté de lui) et repart avec lui, chacun sa crêpe
       if (k !== ME) for (let j = 0; j < Math.min(shown, q.n); j++) if (peds[j].lead === k && peds[j].down <= 0 && det.hypot(peds[j].st.x - b.x, peds[j].st.y - b.y) < 3) q.hold[j] = HOLD_T;
       if (k === ME) mine = true;
-      else { const p = peds[k]; p.tx = COUNTER.x - 1.2; p.ty = COUNTER.y + 4.5; p.wait = 0; }   // il repart aussitôt vers le nord, en dégageant le comptoir pour le suivant
+      else { const p = peds[k]; p.tx = COUNTER.x - 1.2; p.ty = COUNTER.y + 4.5; p.wait = PRENDRE; }   // le temps de prendre la crêpe, puis il repart vers le nord et dégage le comptoir
     }
   }
   // Arrivées, et consignes de marche vers sa place
@@ -224,4 +225,11 @@ function etatService(q: Crepes, marge: number): 0 | 1 | 2 {
 export function serviceTendu(q: Crepes): 0 | 1 | 2 {
   if (!q.open) return 0;
   return etatService(q, 0);
+}
+/** Qui tend la main vers la crêpe que le vendeur lui offre (B313) : le premier de la file une fois au comptoir (rang dans les
+ *  promeneurs, q.n pour moi) ; -1 sinon. me : moi à pied et debout (null sinon). */
+export function preneur(q: Crepes, peds: readonly Ped[], me: { x: number; y: number } | null): number {
+  if (serviceTendu(q) !== 1) return -1;
+  const k = q.line[0], b = k === q.n ? me : peds[k].st;
+  return b && det.hypot(b.x - COUNTER.x, b.y - COUNTER.y) < 1.3 ? k : -1;
 }

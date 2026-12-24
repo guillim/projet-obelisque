@@ -19,6 +19,10 @@ export interface Sorties {
   chute(vol: number): void;
 }
 
+/** Coups et prises entre d'autres que moi (B292) : pleins jusqu'à COUP_PRES m, puis de plus en plus faibles, muets à COUP_PORTEE m. */
+export const COUP_PRES = 2, COUP_PORTEE = 25;
+export const porteeCoup = (d: number): number => Math.max(0, Math.min(1, (COUP_PORTEE - d) / (COUP_PORTEE - COUP_PRES)));
+
 export function creerGuet(n: number, sorties: Sorties) {
   const lx = new Float32Array(n), ly = new Float32Array(n), ph = new Float32Array(n), v = new Float32Array(n);
   // u : foulée déroulée ; dit : dernière pose de pied comptée (chaque demi-foulée n'est comptée qu'une fois, même quand
@@ -74,4 +78,15 @@ export function creerGuet(n: number, sorties: Sorties) {
     },
   };
 }
+/** La foule telle que le guet la lit : places, boucle jouée (5 : marche) et personnes retirées (devenues promeneurs). */
+export interface FouleVue { hx: ArrayLike<number>; hy: ArrayLike<number>; ox: ArrayLike<number>; oy: ArrayLike<number>; loop: ArrayLike<number>; out: ArrayLike<number> }
+/** Montre au guet les marcheurs de la foule d'indices `de` à `a` (B293 ; `voir` écarte les trop loin) : mêmes places parmi les PAS_AUTRES que
+ *  les autres gens, donc pas une voix de plus. `base` : première place du guet réservée à la foule ; `foulee` : celle qui est DESSINÉE. */
+export function voirFoule(g: ReturnType<typeof creerGuet>, c: FouleVue, de: number, a: number, base: number, foulee: (i: number) => number): void {
+  for (let i = de; i < a; i++) {
+    if (c.loop[i] !== 5 || c.out[i]) continue;
+    g.voir(base + i, c.hx[i] + c.ox[i], c.hy[i] + c.oy[i], foulee(i), 0, true, true, false);
+  }
+}
+
 const course = (v: number): number => Math.max(0, Math.min(1, (v - 2) / 3));

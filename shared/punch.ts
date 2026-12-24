@@ -1,7 +1,7 @@
 // Coup de poing : portée, délai, série de trois coups. Règles partagées par le client (promeneurs) et le serveur (joueurs).
 // Non violent : la cible titube en arrière ou tombe assise sur le dos, puis se relève toujours ; aucune blessure.
 import * as det from './maths';
-import { coteChute } from './chute';
+import { coteChute, dansLeDos } from './chute';
 import { BAL_REACH_Z } from './balloon';
 import { stepWalker, type WalkerConfig } from './walker';
 import type { CarState } from './car';
@@ -70,10 +70,11 @@ const STAG_V = 2 * PUNCH_PUSH / PUNCH_STAGGER, STAG_CFG: WalkerConfig = { speed:
 
 // Durée du titubement pour un recul `push` (m), à la même décélération qu'après un coup de poing (coup de pied : recul plus long, un peu plus long).
 export const staggerTime = (push: number) => PUNCH_STAGGER * Math.sqrt(push / PUNCH_PUSH);
-// La cible titube en arrière, dans la direction (dx, dy) (unitaire, de l'attaquant vers elle), tournée vers l'attaquant ; recul total `push`.
+// La cible titube dans la direction (dx, dy) (unitaire, de l'attaquant vers elle) ; recul total `push`. Elle se tourne vers l'attaquant,
+// sauf frappée dans le dos (B327) : elle garde le dos tourné, et le troisième coup la fait tomber en avant.
 export function staggerPed(p: Ped, dx: number, dy: number, push = PUNCH_PUSH): void {
   const T = staggerTime(push), v = 2 * push / T;
-  p.st.vx = dx * v; p.st.vy = dy * v; p.st.h = det.atan2(-dy, -dx); p.stag = T; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
+  p.st.vx = dx * v; p.st.vy = dy * v; if (!dansLeDos(p.st.h, dx, dy)) p.st.h = det.atan2(-dy, -dx); p.stag = T; p.wait = 0.4; p.lock = 0; p.lg.dur = 0;   // son propre geste s'arrête
 }
 // Au troisième coup : chute en arrière, ou en avant si le coup vient dans le dos (chute.ts), sans vol plané.
 export function floorPed(p: Ped, dx: number, dy: number): void {

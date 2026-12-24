@@ -620,5 +620,5 @@ export function stepPied(p: Ped, grimpe: boolean, mx: number, my: number, c: Wal
     h.repousse(); h.percute();
   }
   // le mobilier arrête dans tous les états (marche, titube, tombe, se fend)
-  pushFromProps(props, s, 0.42);
+  pushFromProps(props, s, 0.42, p.lg);
 }
