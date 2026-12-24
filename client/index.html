@@ -12,10 +12,64 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#f0c998;color:var(--ink);font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:#000}
+/* T94 — écran de chargement : peint dès les premiers octets, avant le script du jeu (déplacé en fin de page par vite.config.ts).
+   Rien n'y attend JavaScript ; seule la barre bouge, par une transformation que le compositeur anime pendant que le fil principal
+   construit la place. Même fond que l'écran d'accueil, qui est dessous : le fondu final ne change aucune couleur. */
+#charge{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;
+  padding:calc(10px + var(--st)) calc(16px + var(--sr)) calc(10px + var(--sb)) calc(16px + var(--sl));background:linear-gradient(#f6d7a6,#eab683);
+  text-align:center;font-size:17px;font-weight:700;letter-spacing:.3px;will-change:opacity;transition:opacity .35s ease-out}
+#charge.fini{opacity:0;pointer-events:none}
+#charge svg{display:block;width:min(88vw,116vh,600px);height:auto}
+#charge .barre{position:relative;width:min(240px,60vw);height:4px;border-radius:2px;background:rgba(42,34,51,.16);overflow:hidden}
+#charge .barre i{position:absolute;inset:0;border-radius:2px;background:var(--ink);transform:scaleX(.4);will-change:transform;animation:charge-va 1.4s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes charge-va{from{transform:translateX(-70%) scaleX(.4)}to{transform:translateX(70%) scaleX(.4)}}
+#charge .panne,#charge .lent,#charge button,#charge .tourne,#charge.panne .msg,#charge.panne .barre{display:none}
+#charge.panne .panne,#charge.lent .lent,#charge.panne button,#charge.lent button{display:block}
+#charge .lent{font-size:14px;font-weight:600}
+#charge button{margin:0 auto;min-height:48px;padding:0 26px;border-radius:14px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:inherit;letter-spacing:1px}
+#charge .tourne{font-size:14px;font-weight:600;opacity:.75}
+@media (orientation:portrait) and (pointer:coarse){#charge .tourne{display:block}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="foot">
+<div id="charge" role="status" aria-live="polite">
+<svg viewBox="0 0 400 180" aria-hidden="true">
+<circle cx="200" cy="106" r="72" fill="#fff6dc" opacity=".62"/>
+<g fill="#2a2233">
+<g id="cote">
+<g opacity=".26"><path d="M0 172v-6h92v6zM2 166v-22l9-5 9 5v22zM72 166v-22l9-5 9 5v22zM20 150v-5h52v5z"/><path fill="none" stroke="#2a2233" stroke-width="16" stroke-dasharray="2.6 3.9" d="M23.5 158h47"/></g>
+<path opacity=".5" d="M38.2 172v-29h-1.700l1-5h3l1 5h-1.700v29zM151.2 172v-29h-1.700l1-5h3l1 5h-1.700v29z"/>
+<path opacity=".74" d="M96 172v-4h9c4-1 7-3 9-7h-12v-3h16v-9h-8c1-3 4-4 8-5v-6h5v6c4 1 7 2 8 5h-8v9h16v3h-12c2 4 5 6 9 7h9v4z"/>
+</g>
+<use href="#cote" transform="matrix(-1 0 0 1 400 0)"/>
+<path d="M0 172h400v2.5H0zM183 172v-5h6v-22h22v22h6v5zM193.5 145 196 37h8l2.5 108z"/>
+</g>
+<path fill="#e9b548" d="M196 37l4-13 4 13z"/>
+</svg>
+<div class="msg">Chargement de la place…</div>
+<div class="barre"><i></i></div>
+<div class="panne">Le jeu n'a pas pu démarrer sur cet appareil.</div>
+<div class="lent">C'est long : le réseau est peut-être coupé.</div>
+<button type="button" onclick="location.reload()">RECHARGER</button>
+<div class="tourne">⟳ Tourne ton téléphone en paysage</div>
+<noscript><style>#charge .msg,#charge .barre{display:none}</style>Ce jeu a besoin de JavaScript.</noscript>
+</div>
+<script>
+// T94 : l'écran de chargement ne tourne jamais sans issue, et ne crie jamais à tort. L'échec ne se décide qu'à la fin du chargement
+// de la page (« load ») : le script du jeu, s'il a pu tourner, a alors posé data-ok. Sans jeu à ce moment (pas de WebGL2, navigateur
+// trop ancien, réponse tronquée), le message d'échec et RECHARGER s'affichent : tout de suite si une erreur a été vue, 3 s plus tard
+// sinon. Une erreur seule ne décide rien : elle peut venir d'un autre script que le jeu (page hôte), impossible à distinguer du nôtre.
+// Au bout de 45 s sans jeu (réseau coupé en route : la page reste « en chargement » sans aucun événement), RECHARGER est proposé
+// sous la barre, qui continue : la page ne sait pas distinguer un réseau lent d'un réseau mort.
+(function (c) {
+  var erreur = false;
+  function si(classe) { return function () { if (!c.dataset.ok && c.className != 'panne') c.className = classe; }; }
+  addEventListener('error', function () { erreur = true; });
+  addEventListener('load', function () { setTimeout(si('panne'), erreur ? 0 : 3000); });
+  setTimeout(si('lent'), 45000);
+})(document.getElementById('charge'));
+</script>
 <canvas id="gl"></canvas>
 <div id="vig"></div>
 
@@ -212,7 +266,8 @@ body.debug #stats{display:block}
 #tag{font-size:12px;padding:4px 8px}
 #lap small{margin-left:4px}
 }
-#rotate{background:var(--ink);color:#fff;display:none;font-size:18px}
+/* T94 : même fond clair que le chargement et l'accueil (avant : fond sombre, le seul écran sombre du démarrage) */
+#rotate{background:linear-gradient(#f6d7a6,#eab683);display:none;font-size:18px}
 #rotate span{font-size:54px}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 </style>

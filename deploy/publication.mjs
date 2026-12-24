@@ -48,8 +48,13 @@ if (modeles.length && ecart.length) { console.error(`publication : ${EMPREINTES}
 
 const manquants = liste.filter(f => !fs.existsSync(path.join(DIST, f)));
 const enTrop = ['tex', 'zones'].flatMap(d => fs.existsSync(path.join(DIST, d)) ? fs.readdirSync(path.join(DIST, d), { recursive: true }).map(f => `${d}/${f}`).filter(f => !liste.includes(f)) : []);
+// T94 : l'écran de chargement doit précéder le script du jeu dans la page publiée, sinon rien n'est peint avant la fin du téléchargement
+const page = fs.existsSync(path.join(DIST, 'index.html')) ? fs.readFileSync(path.join(DIST, 'index.html'), 'utf8') : '';
+const iCharge = page.indexOf('<div id="charge"'), iJeu = page.indexOf('<script type="module"');
+const tardif = page !== '' && !(iCharge >= 0 && iCharge < iJeu);
+if (tardif) console.error(`publication : dans ${DIST}/index.html l'écran de chargement (#charge, octet ${iCharge}) ne précède pas le script du jeu (octet ${iJeu}) : page construite sans vite.config.ts à jour ?`);
 console.log(liste.filter(f => !manquants.includes(f)).join('\n'));
 if (manquants.length || !modeles.length) console.error(`publication : ${manquants.length} fichier(s) manquant(s) dans ${DIST} : ${manquants.join(' ')}`);
 if (enTrop.length) console.error(`publication : ${enTrop.length} fichier(s) de tex/ ou zones/ que personne ne demande : ${enTrop.join(' ')}`);
-if (manquants.length || enTrop.length || !modeles.length) process.exit(1);
+if (manquants.length || enTrop.length || !modeles.length || tardif) process.exit(1);
 console.error(`publication : ${liste.length} fichiers`);
