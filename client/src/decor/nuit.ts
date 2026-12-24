@@ -24,6 +24,8 @@ import { poserFestival } from '@shared/festival';
 import { construireCube, poserCubeNuit } from './cube';
 import type { Decor } from './contexte';
 import { MUR_TUILERIES } from './bords';
+import { fenetresDeNuit, fenetresLoin } from './fenetres-nuit';
+import { DECALQUES, decalquesLampes } from './lampes-pierre';
 
 /** Réglages de la nuit (couleurs en hexadécimal sRGB). */
 /** (T163) Lueur propre des pièces la nuit (`PIECE_LUEUR` le jour, `scene.ts`) : l'exposition de nuit est 0,29 fois celle du
@@ -185,7 +187,7 @@ function poserLasers(cam: THREE.Vector3, t: number): void {
  *  de sa face, hors de la grille du jardin) ? */
 export const MUR_FLAQUE = { x: WORLD.halfW + 0.255, bas: MUR_TUILERIES.socle.h, haut: MUR_TUILERIES.haut - 0.3, r: 4.6, a: 0.42, pres: 3 };
 export const surMur = (x: number, y: number) => x > WORLD.halfW + 0.3 - MUR_FLAQUE.pres && x < WORLD.halfW + 0.3 && Math.abs(y) > EDGE.gateHalf + 2.6 && Math.abs(y) < WORLD.halfH;
-export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.flaque): Generator<void, THREE.Mesh> {
+export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.flaque, scene: THREE.Scene | null = null): Generator<void, THREE.Mesh> {
   const SEG = 16, pos: number[] = [], col: number[] = [], idx: number[] = [];
   couleur.setHex(teinte.c);
   const sol = (px: number, py: number) => groundAt(px, py) + 0.05;
@@ -215,11 +217,15 @@ export function* flaquesMesh(ls: ReturnType<typeof lanternes>, teinte = NUIT.fla
     for (let s = 0; s < SEG; s++) { const s1 = (s + 1) % SEG, a = o + 1 + s, b = o + 1 + s1, c = o + 1 + SEG + s, d = o + 1 + SEG + s1;
       idx.push(o, a, b, a, c, d, a, d, b); }   // face avant vers la place (−x)
   }
+  // T255 : dans le même maillage, la lumière des lampes sur la pierre voisine (`lampes-pierre.ts`) et les fenêtres allumées des
+  // immeubles lointains et de la rue Royale (`fenetres-nuit.ts`)
+  let pierre = 0, fenetres = 0;
+  if (scene) { pierre = yield* decalquesLampes(scene, ls, [couleur.r, couleur.g, couleur.b], pos, col, idx); yield; fenetres = fenetresLoin(scene, pos, col, idx); yield; }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); normalesPlates(geo);
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.visible = false;
+  const m = new THREE.Mesh(geo, mat); m.name = 'nuit-flaques'; m.visible = false; m.userData.t255 = { pierre, fenetres, parMaillage: { ...DECALQUES } };
   return m;
 }
 
@@ -279,7 +285,7 @@ function* construction(): Generator<void, void> {
   yield;
   const ls = lanternes();
   const lasers = lasersMesh(); yield;
-  const flaques = yield* flaquesMesh(ls); yield;
+  const flaques = yield* flaquesMesh(ls, NUIT.flaque, scene); yield;
   const lant = lanternesPoints(ls); yield;
   const festival = yield* construireFestival(lant.geometry, ls.length, (lant.material as THREE.PointsMaterial).color);   // T64c : voitures d'art, sculptures, manège de l'obélisque, drones
   { const cube = yield* construireCube(), m = festival.maj; festival.objets.push(...cube.objets); festival.maj = (t, cam) => { m(t, cam); cube.maj(t); }; }   // T64d : le cube suit le festival (montré, caché, animé avec lui)
@@ -323,6 +329,8 @@ export function eclairer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, L: L
   OMBRE_SOL.value = L ? L.ombre ?? OMBRE_NUIT : OMBRE_JOUR; SOL_SOLEIL.value = L ? [1, 1, 1] : SOL_SOLEIL_JOUR; SOL_REFLET.value = L ? 1 : REFLET_SOL_JOUR; PIERRE_SOLEIL.value = L ? [1, 1, 1] : PIERRE_SOLEIL_JOUR;
   // T254 : la pierre de nuit (chaude au pied, bleu-violet en haut) ne vaut que pour la nuit du festival
   pierreDeNuit(L === NUIT);
+  // T255 : fenêtres allumées des palais, la nuit du festival seulement
+  fenetresDeNuit(L === NUIT);
   // T92 : la toile de fond du concert s'éclaire elle-même davantage (sans cela, un trou noir derrière la chanteuse)
   ECRAN.value = L ? L.ecran ?? ECRAN_NUIT : ECRAN_JOUR;
   // T163 : les pièces, ternes la nuit depuis que leur lueur propre est faible (T159) ; hors du jour seulement, elle remonte

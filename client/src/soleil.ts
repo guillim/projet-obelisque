@@ -131,13 +131,14 @@ const PIERRE_NEUTRE = { value: [1, 1, 1] };
  *  seraient les projecteurs et où portent les réverbères, bleu-violet sombre en haut, où il ne reste que le ciel. Le jour et à
  *  Noël a = 1 et b.rgb = 0 : le facteur vaut exactement 1 et l'image ne bouge pas. Trois classes, chacune sa paire d'uniformes
  *  partagés : `relief` (colonnes, entablements, piédestaux, balustrades, mur des Tuileries), `mur` (murs des palais, plus
- *  sombres et plus froids pour que les colonnes s'en détachent), `aiguille` (l'obélisque, éclairé sur toute sa hauteur).
+ *  sombres et plus froids pour que les colonnes s'en détachent), `aiguille` (le fût de l'obélisque : granit rose clair et chaud
+ *  au pied, sombre et bleuté vers la pointe, T255).
  *  Coût par pixel de pierre : 13 opérations scalaires (un clamp, un carré, un produit-somme et une multiplication de vec3),
  *  aucune lecture de texture ; un varying (la hauteur). */
 export const PIERRE_NUIT_REGLAGE = {
   relief: { haut: [0.3, 0.4, 1.0], pied: [1.16, 1.5, 0.62], h: 9 },
   mur: { haut: [0.16, 0.2, 0.6], pied: [1.0, 1.25, 0.5], h: 11 },
-  aiguille: { haut: [0.45, 0.6, 0.9], pied: [1.0, 1.7, 0.7], h: 34 },
+  aiguille: { haut: [0.09, 0.13, 0.4], pied: [1.9, 3.0, 2.4], h: 26 },
 } as const;
 export type ClassePierre = keyof typeof PIERRE_NUIT_REGLAGE;
 const classeNuit = (h: number) => ({ a: { value: [1, 1, 1] }, b: { value: [0, 0, 0, 1 / h] } });

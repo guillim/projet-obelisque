@@ -10,7 +10,7 @@ import { B } from '../src/personnages/squelette';
 import { inflateRaw } from '../src/blob';
 import { fichierPaquet } from './paquet-commite';
 
-const POSES: [string, number, Partial<Pose>][] = [['crêpe', 0, { hold: true, maintien: 10 }], ['téléphone', 0, { tel: true, maintien: 10 }], ['selfie', 0, { selfie: 2 }], ['crêpe en marchant', 1.4, { hold: true }]];
+const POSES: [string, number, Partial<Pose>][] = [['crêpe', 0, { hold: true, maintien: 10 }], ['téléphone', 0, { tel: true, maintien: 10 }], ['selfie', 0, { selfie: 2 }], ['crêpe en marchant', 1.4, { hold: true }], ['téléphone en marchant', 1.4, { tel: true }], ['batte en marchant', 1.4, { batte: true, maintien: 0 }], ['batte en courant', 4.5, { batte: true, maintien: 0 }]];
 let b: Banc;
 
 /** Charge les cinq modèles du paquet dans le banc (comme personnages/paquet.ts une fois les fichiers reçus). */

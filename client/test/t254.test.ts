@@ -67,7 +67,9 @@ describe('T254 : pierre de nuit', () => {
       const pied = facteurPierreNuit(k, 0), haut = facteurPierreNuit(k, PIERRE_NUIT_REGLAGE[k].h + 1);
       for (let c = 0; c < 3; c++) expect(pied[c]).toBeCloseTo(PIERRE_NUIT_REGLAGE[k].pied[c], 9); expect(haut[0]).toBeCloseTo(PIERRE_NUIT_REGLAGE[k].haut[0], 6);
       // rouge sur bleu : plus de 1,4 au pied, moins de 0,55 en haut
-      expect(pied[0] / pied[2]).toBeGreaterThan(1.4); expect(haut[0] / haut[2]).toBeLessThan(0.55);
+      // (T255 : le fût de l'obélisque, granit rose, n'est plus orange au pied ; son rapport est dans `t255.test.ts`)
+      if (k !== 'aiguille') expect(pied[0] / pied[2]).toBeGreaterThan(1.4);
+      expect(haut[0] / haut[2]).toBeLessThan(0.55);
       // en haut : sombre (moins de la moitié du pied en luminance)
       const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; expect(lum(haut)).toBeLessThan(0.5 * lum(pied));
       // décroissance continue : aucun saut de plus de 5 % du pied par 20 cm

@@ -3,6 +3,7 @@
 // toutes les étapes par ORDRE une fois pour toutes, puis pose() les joue l'une après l'autre pour chaque personne.
 // Ajouter une pose : un fichier qui exporte une FabriqueCouche, et une ligne dans registre.ts (voir docs/domaines/personnages.md, « Pose layers »).
 import type * as THREE from 'three';
+import type { Tole } from '@shared/escalade';
 import type { Melange } from './squelette';
 import type { VueGrimpe } from '@shared/escalade';
 
@@ -16,8 +17,8 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   selfie?: number; huddle?: number;
   /** Escalade (T56c, escalade.ts) : le geste en cours de shared/escalade.ts, à l'instant dessiné (vueGrimpe) ; lift est alors la hauteur des pieds de la règle. */
   grimpe?: VueGrimpe;
-  /** Dessus en pente sous un corps debout là-haut (capot, T147) : écart de la tôle à la hauteur de la règle sous la racine (m), pente dans le monde (m/m). */
-  pente?: { dz: number; gx: number; gy: number };
+  /** Dessus en pente sous un corps debout là-haut (capot, toit) : la tôle autour de la racine (`Tole` de shared/escalade.ts, T147, T246). */
+  pente?: Tole;
   /** Élan avant un geste d'escalade (T147), 0 à 1 : la part du compte de la poussée déjà écoulée ; les mains viennent devant. */
   elan?: number;
   /** Téléphone en main, regardé à l'arrêt ou en marchant (T125, telephone.ts). */

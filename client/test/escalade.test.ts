@@ -59,7 +59,8 @@ describe('chaque classe', () => {
     const props = makeProps(), k = props.findIndex(q => q.kind === 2 && libreAuSol(q.x - 4, q.y, vide({ props })) && libreAuSol(q.x + 2, q.y, vide({ props })));
     const q = props[k], a = essai(q.x - 4, q.y, 0, vide({ props }));
     let lent = 99;
-    marche(a, 1, 0, 0.95, i => { if (i > 20) lent = Math.min(lent, a.p.st.vx); });
+    // jusqu'à 0,8 m derrière : la rangée suivante est à 0,88 m
+    marche(a, 1, 0, 0.95, i => { if (i > 20 && a.p.st.x < q.x + 0.8) lent = Math.min(lent, a.p.st.vx); });
     expect(a.gestes).toHaveLength(1);
     expect(a.p.st.x).toBeGreaterThan(q.x + q.r + WALKER_R);
     expect(lent).toBeGreaterThan(3);
