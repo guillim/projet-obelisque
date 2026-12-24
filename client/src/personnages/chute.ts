@@ -44,6 +44,7 @@ export const chute: FabriqueCouche = k => {
   // en miroir, étalement des bras, part relâchée ; angles du buste et du cou tenus pendant un coup reçu au sol
   const mir = new Uint8Array(n), etale = new Uint8Array(n), mou = new Float32Array(n), tenu = new Float32Array(n * 2), ventre = creerVentre(k);
   return {
+    etat: [prevTilt, fallen, rise, fallT, fallH, upT, viaUp, av, retour, der, impose, mir, etale, mou, tenu],
     preparer: ventre.preparer,
     debug(i, _cycle, up) { impose[i] = up !== undefined ? 1 : 0; if (up !== undefined) { fallen[i] = 2; rise[i] = up; upT[i] = 1; } },
     etapes: [

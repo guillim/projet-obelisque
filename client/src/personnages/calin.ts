@@ -136,6 +136,7 @@ export const calin: FabriqueCouche = k => {
   };
 
   return {
+    etat: [hugA, lullA, hugW, brasW, age, pres, role, rec, recT, recPf, gel, connu, mem, penP, avP, dec],
     gabarit(pf) { const G = gab(pf); return [...G.s0, ...G.s1, G.yT, G.xf, G.rT, G.tete.x, G.tete.y, G.tete.z, G.l.Lh, G.r.Lh]; },
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) {

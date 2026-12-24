@@ -255,13 +255,19 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
     montre: i => montre[i] === 1,
     sortir(slot, i) {
-      const p = porteurs.find(o => o.i === i);
-      // sans téléphone (T242, B514) : la place est posée une fois comme la foule la montrait, maintien et foulée compris, et le geste part de là
-      if (!p || !tels.role[i]) { if (i < n0) people.pose(slot, specPose(i, { ...poseSpec[0] }, tFoule), tGarde); else poser(slot, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, i, tFoule, tGarde); return; }
-      // le bras montait ou descendait : on rejoue le passage depuis son début (0,56 s au plus), sinon la première pose suffit
-      const q: Pose = { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, a = tels.depuis(i, tGarde);
-      if (a > 0) for (let s = a + 1e-3; s > 0; s -= 1 / 30) poser(slot, q, i, 0, tGarde - s);
-      poser(slot, q, i, 0, tGarde); p.t0 = tGarde; p.slot = slot; tels.role[i] = 0;
+      const p = porteurs.find(o => o.i === i), k = near.indexOf(i);
+      // T245 (B521) : dessiné en personnage complet, il change de place avec tout ce que ses couches de pose gardent (allure lissée d'un pas
+      // en cours, pieds tenus, passage d'un maintien à l'autre, téléphone) : la pose suivante s'enchaîne
+      if (k >= 0) people.reprend(slotNear + k, slot);
+      // en corps de foule (T242, B514) : la place est posée une fois comme la foule la montrait, maintien et foulée compris, et le geste part de là
+      else if (!p || !tels.role[i]) { if (i < n0) people.pose(slot, specPose(i, { ...poseSpec[0] }, tFoule), tGarde); else poser(slot, { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, i, tFoule, tGarde); }
+      else {
+        // le bras montait ou descendait : on rejoue le passage depuis son début (0,56 s au plus), sinon la première pose suffit
+        const q: Pose = { x: 0, y: 0, h: 0, phase: 0, speed: 0 }, a = tels.depuis(i, tGarde);
+        if (a > 0) for (let s = a + 1e-3; s > 0; s -= 1 / 30) poser(slot, q, i, 0, tGarde - s);
+        poser(slot, q, i, 0, tGarde);
+      }
+      if (p && tels.role[i]) { p.t0 = tGarde; p.slot = slot; tels.role[i] = 0; }
     },
     update(t, cam, shown, poseT, ambShown = crowd.n) {
       const on = (i: number) => montre[i] === 1, voulu = (i: number) => (i < n0 ? i < shown : i - n0 < ambShown) ? 1 : 0;

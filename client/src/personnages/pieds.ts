@@ -84,6 +84,7 @@ export const pieds: FabriqueCouche = k => {
     fR[i * 2] = q.x; fR[i * 2 + 1] = q.y;
   };
   return {
+    etat: [fO, fL, fY, fLH, fLk, fSt.subarray(0, n * 2), fSt.subarray(n * 2), fS0, fPt, fW, fR, fG, fr, fA],
     etapes: [{ ordre: ORDRE.PIEDS, run(c) {
       const { i, q, R } = c;
       const on = c.gs === 0 && c.dw === 0 && c.legA < 0.01 && !((q.lift ?? 0) > 0.01) && c.pendu < 0.01;

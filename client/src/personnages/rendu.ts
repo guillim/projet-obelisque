@@ -22,7 +22,7 @@ import { JEAN, HAUTS, BAS } from './tenues';
 import { basPlace, coiffurePlace, hautPlace } from './sosies';
 import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { cartesAttente, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
-import { ORDRE, type Ctx, type Etape, type Noyau, type Pose } from './couche';
+import { ORDRE, type Ctx, type Etape, type Etat, type Noyau, type Pose } from './couche';
 import { COUCHES } from './registre';
 import { YCC_GLSL } from '../ycc';
 import { envoyerLignes } from './envoi';
@@ -84,6 +84,9 @@ export interface People {
   crepeCachee(i: number): number;
   /** Cap du corps tel qu'il est dessiné (rad) à la dernière pose de la personne i : il suit celui de la simulation avec un court retard (cap.ts, T99) ; tout objet tenu en main s'oriente avec lui. */
   cap(i: number): number;
+  /** T245 (B521) : la place `vers`, déjà habillée comme `de` (look), continue la personne que `de` montrait, allures lissées, pieds tenus et
+   *  gestes en cours compris : sa prochaine pose s'enchaîne comme si c'était la même place. Aucune allocation. */
+  reprend(de: number, vers: number): void;
   /** Tests : articulations de la personne i à sa prochaine pose, dans son repère (avant +x, haut +y), trois nombres par os dans l'ordre de META.bones. */
   probe(i: number): Float32Array;
   /** T171 (B181) : place de chaque promeneur dans la garde-robe (sosies.ts), donnée une fois à la création du jeu, avant la première
@@ -445,6 +448,8 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
 
   const etapes = [...couches.flatMap(k => k.etapes), ...coeur].sort((a, b) => a.ordre - b.ordre);
   const nE = etapes.length;
+  // T245 (B521) : tout l'état d'une personne d'une image à l'autre, couches et cœur ; l'apparence (look) n'en est pas
+  const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, mats];
 
   // Foule du concert (T24) : matrices des os d'une image de boucle pour le profil pf, dans le repère de la personne (avant +x),
   // pieds posés au sol comme dans pose() ; écrites dans out à partir de off (même disposition qu'une ligne de la texture des os).
@@ -525,6 +530,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     drawn() { let k = 0; for (const pm of meshes) for (const m of pm) k += m.im.count; return k; },
     debug(i, cycle, up) { snap[i] = 1; for (const k of couches) k.debug?.(i, cycle, up); },
     entree(i, cycle) { snap[i] = 1; if (cycle !== undefined) for (const k of couches) k.debug?.(i, cycle); },
+    reprend(de, vers) {
+      for (const a of etats) { const w = a.length / n; a.copyWithin(vers * w, de * w, (de + 1) * w); }
+    },
     cap: i => capR[i],
     foulee(i) { for (const k of couches) if (k.foulee) return k.foulee(i); return 0; },
     crepeCachee(i) { for (const k of couches) if (k.crepeCachee) return k.crepeCachee(i); return 0; },

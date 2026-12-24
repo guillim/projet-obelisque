@@ -15,6 +15,7 @@ export const visage: FabriqueCouche = k => {
   const hurtAt = new Float64Array(n).fill(-1e9);
   const rnd = (i: number) => { seed[i] = (seed[i] * 1664525 + 1013904223) >>> 0; return seed[i] / 4294967296; };
   return {
+    etat: [wince, frown, smileA, hurtAt],
     etapes: [
       { ordre: ORDRE.LISSAGE, run(c) { const { i, q } = c; smileA[i] += ((q.smile ? 0.7 : 0) - smileA[i]) * c.ease(3); } },
       { ordre: ORDRE.VISAGE, run(c) {

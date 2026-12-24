@@ -42,6 +42,7 @@ export const locomotion: FabriqueCouche = k => {
   // Maintiens à l'arrêt (T73) : qui se tient comment et le passage d'un maintien à l'autre, dans maintiens.ts
   const maintiens = creerMaintiens(n, mix, Q);
   return {
+    etat: [dem, libre, a1, a2, mv, cyc, spd, lx, ly, lh, yawR, acl, ...maintiens.etat],
     debug(i, cycle) { cyc[i] = cycle; libre[i] = 0; },
     foulee: i => cyc[i],
     etapes: [

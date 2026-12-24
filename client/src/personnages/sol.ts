@@ -31,6 +31,7 @@ export const sol: FabriqueCouche = k => {
   const penche = (b: number, a: number) => { eul(qb, 0, 0, -a); tourner(Q, b, qb); };
   const vers = (b: number, a: number, w: number) => Q[b].slerp(eul(qa, 0, 0, -a), w);
   return {
+    etat: [],
     etapes: [{ ordre: ORDRE.TENUE, run(c) {
       const { q, pf } = c, t = q.actT ?? -1; if (q.act === undefined || q.act < ACT_KICK_SOL || q.act > ACT_HIT_SOL || t < 0) return;
       const fin = SOL_S[q.act - ACT_KICK_SOL]; if (t >= fin) return;
