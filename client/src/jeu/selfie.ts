@@ -1,7 +1,7 @@
 // Caméra de mon selfie dans le jeu (B322) : ce qui la coupe, ce qui est libre autour de moi ; le mouvement est dans selfie-vue.ts.
 import type * as THREE from 'three';
+import { dansAire } from '@shared/zones';
 import { SPEC_N } from '@shared/concert';
-import { WORLD } from '@shared/world';
 import { flying, holding } from '@shared/balloon';
 import { truckFloor } from '@shared/crepes';
 import { look, stick } from '../input';
@@ -21,7 +21,7 @@ function quelquun(x: number, y: number, r: number): boolean {
   return false;
 }
 const vue = creerVueSelfie({
-  libre: (x, y, z) => Math.abs(x) < WORLD.halfW - 0.3 && Math.abs(y) < WORLD.halfH - 0.3 && solidClear(x, y) >= 0.25 && (z >= TETES || !quelquun(x, y, 0.45)),
+  libre: (x, y, z) => dansAire(x, y, 0.3) && solidClear(x, y) >= 0.25 && (z >= TETES || !quelquun(x, y, 0.45)),
   voit: (x, y, fx, fy) => {
     const L = Math.hypot(fx - x, fy - y), n = Math.ceil(L / 0.25);
     for (let k = 0; k < n; k++) {

@@ -1,5 +1,6 @@
 // Crochets de test (window.__game) et lancement.
 import { elephantsEtat } from './elephants';
+import { attenteZones, etatZones, zoneVeille } from './zones';
 import { FOULE } from '../personnages/foule';
 import { OMBRE_U } from '../decor/sol-texture';
 import { WORLD } from '@shared/world';
@@ -8,7 +9,7 @@ import './actions/index';
 import { crochetsActions } from './actions';
 import { type CarState } from '@shared/car';
 import { A_HUG, A_KICK, A_PUNCH, A_TAKE } from '@shared/npc';
-import { surfaceAt } from '@shared/world';
+import { GATE_LIFT, surfaceAt } from '@shared/world';
 import { cleanName } from '@shared/names';
 import { CLOSURE_BOXES } from '@shared/world';
 import { HD_N, hdCouper, hdDemarrer, hdEtat, hdTick, hdU } from '../hd';
@@ -119,6 +120,8 @@ if (TEST || BOUCLE) {
     goals,
     tels,
     pedx: PEDX,
+    // T190 : état des zones au-delà de la place (cycle, mesures du dernier chargement), ce qui les retient, veille
+    zones: () => ({ zones: etatZones(), attente: attenteZones(), veille: zoneVeille(), lisses: Array.from(GATE_LIFT) }),
     // Concert (T24) : foule, places de réserve (spectateur porté, -1), sortie forcée d'un spectateur, spectateurs affichés (garde-fou)
     concertCrowd: crowd,
     foule: { tenues: concertView.tenues, etat: () => concertView.etat(), pres: () => Array.from(concertView.near),

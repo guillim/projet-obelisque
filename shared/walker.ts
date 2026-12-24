@@ -1,5 +1,6 @@
 // Personnage à pied : cercle 2D, déplacement direct, collisions avec le décor et les voitures.
 import * as det from './maths';
+import { borner } from './zones';
 import { CAR_CIRCLE_OFF, CAR_CIRCLE_R, ecartV, rayonV, type CarState } from './car';
 import { boxU, boxV, halfX, halfY, STATICS, turnX, turnY, WORLD, type BoxShape, type StaticShape } from './world';
 import { avancerGlisse, type Glisse } from './glisse';
@@ -50,9 +51,7 @@ export function stepWalker(s: WalkerState, mx: number, my: number, c: WalkerConf
     pushFromCircle(s, k.x - cx, k.y - cy, r);
   }
   if (s.x !== x0 || s.y !== y0) collideStatics(s);                                // le décor l'emporte : une voiture n'enfonce personne dans un mur (B257)
-  const mxw = WORLD.halfW - WALKER_R, myw = WORLD.halfH - WALKER_R;
-  if (s.x > mxw) { s.x = mxw; s.vx = Math.min(0, s.vx); } if (s.x < -mxw) { s.x = -mxw; s.vx = Math.max(0, s.vx); }
-  if (s.y > myw) { s.y = myw; s.vy = Math.min(0, s.vy); } if (s.y < -myw) { s.y = -myw; s.vy = Math.max(0, s.vy); }
+  borner(s, WALKER_R);   // T190 : la place, ou une zone ouverte
 }
 
 // Repousse un corps hors du décor fixe (monuments, bancs, kiosques…) et annule sa vitesse vers l'obstacle.
