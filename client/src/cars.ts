@@ -11,17 +11,16 @@
 // et habitacle, feux (le rouge s'allume au freinage), roues (braquage et rotation par instance) ; plus un modèle lointain d'un seul
 // tenant, une ombre portée et les halos des feux. 14 draw calls pour les 18 voitures (41 avant).
 import * as THREE from 'three';
-import { CAISSE_MARGE, TACHE, taches } from './contact';
-import { OMBRE_CENTRE, SH } from './soleil';
+import { CAISSE_MARGE, ombrePortee, TACHE, taches } from './contact';
+import { OMBRE_CENTRE, OMBRE_DEMI, SH } from './soleil';
 import { buildF1 } from './cars-f1';
 import { buildBequille, buildMoto, buildPilote } from './cars-moto';
-import { C_ALU, C_CHROME, detailsHD, feuxProches, garnituresCommunes, wheelHD } from './cars-hd';
+import { C_ALU, C_CHROME, detailsHD, feuxProches, barresLoin, garnituresCommunes, wheelHD } from './cars-hd';
 import { coque, enCoque, maillageLoin } from './cars-coque';
 import { conducteur, CONDUCTEUR_TABLES, conducteurGLSL, PIECE_CONDUCTEUR, type Poste } from './cars-conducteur';
 
-const OMBRE_DYN = 23;   // m du joueur : portée sûre de l'ombre dynamique (boîte de ±24 m autour de lui)
 import { aPlat, AR_G, AV_G, faussee, retro, tole, vitre } from '@shared/dommages';
-import { groundSmooth } from '@shared/world';
+import { groundSmooth, WORLD } from '@shared/world';
 import type { Secousse } from '@shared/explosion';
 
 export type V3 = [number, number, number];
@@ -164,6 +163,18 @@ export class Buf {
 // T38 : les vitres proches sont un miroir teinté (leur couleur est la réflectance de face) ; au loin, où le vitrage est opaque
 // dans le maillage peint, une teinte de ciel cuite tient lieu de reflet.
 export const GLASS = 0x66707c, GLASS_ROOF = 0x4a525c, GLASS_FAR = 0x364b60;
+// T185 (B412) : vitrage cuit des niveaux d'un seul tenant (intermédiaire, lointain, coque), par vitre. Un seul bleu nuit opaque
+// (GLASS_FAR) se lisait à la bascule de 32 m : de près les vitres latérales laissent voir l'habitacle clair, le pare-brise et le
+// toit vitré renvoient le ciel. Teintes cherchées dans la page (12 vues à 34,5 m, pixels qui diffèrent du niveau proche), puis
+// ramenées à la règle qui reconnaît le vitrage dans le shader (bleu ≥ 1,5 × rouge en linéaire : VITRAGE_LOIN, VITRE_LOIN). La
+// lunette garde GLASS_FAR. `avant` : SUV, citadine.
+export const VITRE_CUITE = { cote: 0x58666c, avant: [0x6a7a82, 0x4a565c], arriere: GLASS_FAR, toit: 0x80989c };
+export type Vitre = 'cote' | 'avant' | 'arriere' | 'toit';
+export const vitreCuite = (model: number, v: Vitre): number => v === 'avant' ? VITRE_CUITE.avant[model] : VITRE_CUITE[v];
+// T185 (B412) : jante cuite du niveau intermédiaire, [centre, bord] : dégradé du moyeu sombre à la lèvre claire, à la moyenne de la
+// roue proche vue à 34 m (un disque uni gris foncé se lisait comme une roue noire). Le niveau lointain et la coque en prennent la moyenne.
+// Gris neutres : une teinte où le bleu domine serait prise pour du vitrage par la règle du shader (VITRAGE_LOIN).
+export const JANTE_CUITE = [[0x303030, 0xa4a4a4], [0x939393, 0xc4c4c4]], JANTE_LOIN = [0x8a8a8a, 0xb6b6b6];
 // T112 (B137) : vitres latérales du niveau proche. À hauteur d'homme on les regarde presque de face et elles renvoyaient les
 // palais en plein soleil par-dessus l'habitacle, qui ne se lisait plus : réflectance de face abaissée et verre un peu plus
 // transparent, sur les côtés seulement (pare-brise, lunette et toit gardent GLASS). En incidence rasante Fresnel monte toujours à 1.
@@ -364,7 +375,7 @@ function greenhouse(B: Body, o: Out, lv: number, far: Buf | null) {
     const xm = (xs[i] + xs[i + 1]) / 2, z = zoneOf(j), m = pick(xm, z, j);
     const a = R[i][j], b = R[i + 1][j], c = R[i + 1][j + 1], d = R[i][j + 1];
     if (Math.abs(a[1] - d[1]) < 1e-5 && Math.abs(b[1] - c[1]) < 1e-5 && Math.abs(a[2] - d[2]) < 1e-5) continue;
-    const buf = far ?? o[m.b], col = far ? (m.b === 'paint' ? PAINT : m.b === 'glass' ? GLASS_FAR : BLACK) : m.col;
+    const buf = far ?? o[m.b], col = far ? (m.b === 'paint' ? PAINT : m.b === 'glass' ? vitreCuite(s === CAR_MODELS[0] ? 0 : 1, z !== 'top' ? 'cote' : xm > s.aTop ? 'avant' : xm < s.rTop ? 'arriere' : 'toit') : BLACK) : m.col;
     if (m.b === 'glass') { buf.piece = z !== 'top' ? 3 : xm > s.aTop ? 2 : xm < s.rTop ? 4 : 0; buf.bord = q => bordVitre(q, z === 'top'); }
     buf.quad(a, b, c, d, N[i][j], N[i + 1][j], N[i + 1][j + 1], N[i][j + 1], col, true, m.b === 'glass' ? glassA(xm, z) : 1);
     buf.piece = 0; buf.bord = null;
@@ -488,7 +499,7 @@ function details(B: Body, o: Out, model: number, lv: number) {
     const x0 = s.rTop + 0.04, H = roofAt(roof, x0), wt = lerp(beltAt(B, x0)[1], s.roofW, clamp01(H / s.roofH)), slope = Math.atan2(ry(x0 + 0.05) - ry(x0 - 0.05), 0.1);
     o.paint.geo(new THREE.BoxGeometry(0.17, 0.024, 2 * (wt - 0.1)).rotateZ(slope - 0.1).translate(x0 - 0.06, ry(x0 - 0.06) + 0.002, 0), PAINT);
   }
-  if (!near) return;
+  if (!near) { if (lv === 1 && model === 0) barresLoin(B, T); return; }
   feuxProches(B, o, model); garnituresCommunes(B, T, model); if (o.hd) detailsHD(B, o.hd, model);
   // essuie-glaces
   const cw = s.gF - 0.05, cy = beltAt(B, s.gF)[0] + 0.02;   // au pied du pare-brise
@@ -530,12 +541,14 @@ export function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometr
   const lathe = (pts: number[][], seg: number) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg).rotateX(Math.PI / 2);
   if (lv === 0) {   // lointain : bande de roulement et flanc extérieur seulement
     b.geo(new THREE.CylinderGeometry(R, R, w, 7, 1, true).rotateX(Math.PI / 2), TYRE);
-    b.geo(new THREE.CircleGeometry(R, 7).translate(0, 0, w / 2), TYRE); b.geo(new THREE.CircleGeometry(rim, 7).translate(0, 0, w / 2 + 0.003), model === 0 ? 0x5a5e66 : 0x9ea3aa); return b.build();
+    b.geo(new THREE.CircleGeometry(R, 7).translate(0, 0, w / 2), TYRE); b.geo(new THREE.CircleGeometry(rim, 7).translate(0, 0, w / 2 + 0.003), JANTE_LOIN[model]); return b.build();
   }
   // intermédiaire : profil du pneu (de l'intérieur vers l'extérieur), flasque de jante, dos
   const seg = 10, prof = [[rim, -w / 2 + 0.02], [R - 0.04, -w / 2 - 0.006], [R, 0], [R - 0.04, w / 2 + 0.006], [rim, w / 2 - 0.02]];
   b.geo(lathe(prof, seg), TYRE);
-  b.geo(new THREE.CircleGeometry(rim, seg).translate(0, 0, z0 - 0.01), model === 0 ? 0x6b6f76 : 0x80858c);
+  // flasque : éventail à la couleur par sommet (centre sombre, bord clair), autant de triangles que le disque uni d'avant T185
+  const [cc, cb] = JANTE_CUITE[model], zj = z0 - 0.01, pj = (k: number): V3 => [rim * Math.cos(k / seg * 2 * Math.PI), rim * Math.sin(k / seg * 2 * Math.PI), zj];
+  for (let k = 0; k < seg; k++) { b.v([0, 0, zj], [0, 0, 1], cc); b.v(pj(k), [0, 0, 1], cb); b.v(pj(k + 1), [0, 0, 1], cb); }
   b.geo(new THREE.CircleGeometry(rim, seg).rotateY(Math.PI).translate(0, 0, -w / 2 + 0.02), 0x1d1e21);
   return b.build();
 }
@@ -587,20 +600,29 @@ function maskedTint<M extends THREE.Material>(m: M, mask: string): M {
 // teinte). On ajoute à un matériau standard, sans aucune lecture de texture de plus : le reflet d'environnement déjà lu pour la
 // couche de base, repris avec le Fresnel d'un vernis (4 % de face, presque tout en incidence rasante : capot et pavillon renvoient
 // le ciel), et un éclat net du soleil (lobe à la puissance 64 par carrés successifs, première lumière directionnelle, sans ombre
-// portée). `mask` : expression GLSL du sommet qui dit où le vernis s'applique (niveaux lointains, tout peints dans un seul
-// maillage) ; null : partout. Épave (T66) : sa teinte d'instance a le rouge négatif ; la peinture calcinée ne reflète presque plus rien.
-function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null): M {
+// portée). `mask` : expression GLSL du sommet (vec2 : part du reflet du ciel, part de l'éclat du soleil) qui dit où le vernis
+// s'applique (niveaux lointains, tout peints dans un seul maillage) ; null : partout. Les deux gains y sont multipliés par sommet :
+// par pixel, une multiplication de moins qu'avec un masque commun. Épave (T66) : sa teinte d'instance a le rouge négatif ; la peinture calcinée ne reflète presque plus rien.
+function vernis<M extends THREE.MeshStandardMaterial>(m: M, mask: string | null, vitrage = '0.0'): M {
   const avant = m.onBeforeCompile, cle = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r);
-    if (mask) { sh.vertexShader = 'varying float vVernis;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>\n vVernis = ${mask};`); sh.fragmentShader = 'varying float vVernis;\n' + sh.fragmentShader; }
+    // `contreJour` (0 à 1, vitrage cuit seulement) : le rayon réfléchi vers la caméra approche du soleil
+    if (mask) { sh.vertexShader = 'varying vec2 vVernis;\n' + sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+ float vitre = ${vitrage}, versSoleil = - 1.0;
+#ifdef USE_INSTANCING
+ if ( vitre > 0.5 ) versSoleil = dot( vec3( ${SOLEIL_MONDE.map(v => v.toFixed(4)).join(', ')} ), reflect( normalize( ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xyz - cameraPosition ), normalize( mat3( modelMatrix ) * mat3( instanceMatrix ) * normal ) ) );
+#endif
+ float contreJour = vitre * smoothstep( 0.3, 0.9, versSoleil ), partVernis = max( ${mask}, vitre * ( 1.0 - ${(1 - VERNIS_VITRE).toFixed(2)} * contreJour ) );
+ vVernis = vec2( ${VERNIS_ENV.toFixed(2)}, ${VERNIS_SOLEIL.toFixed(2)} ) * partVernis;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n vColor.rgb *= 1.0 - ${(1 - TEINTE_VITRE).toFixed(2)} * contreJour;`); sh.fragmentShader = 'varying vec2 vVernis;\n' + sh.fragmentShader; }
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if defined( USE_ENVMAP ) && NUM_DIR_LIGHTS > 0
  { float vf = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), vf2 = vf * vf; vf = 0.04 + 0.96 * vf2 * vf2 * vf;
    float vs = saturate( dot( reflect( - geometryViewDir, geometryNormal ), directionalLights[ 0 ].direction ) ); vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs; vs *= vs;
-   reflectedLight.indirectSpecular += ( radiance * ( vf * ${VERNIS_ENV.toFixed(2)} ) + directionalLights[ 0 ].color * ( vs * ${VERNIS_SOLEIL.toFixed(2)} ) )${mask ? ' * vVernis' : ''}; }
+   reflectedLight.indirectSpecular += radiance * ( vf * ${mask ? 'vVernis.x' : VERNIS_ENV.toFixed(2)} ) + directionalLights[ 0 ].color * ( vs * ${mask ? 'vVernis.y' : VERNIS_SOLEIL.toFixed(2)} ); }
 #endif
  if ( vColor.r < 0.0 ) { reflectedLight.indirectSpecular *= 0.12; reflectedLight.directSpecular *= 0.12; }`).replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = abs( diffuseColor.rgb );'); };
-  m.customProgramCacheKey = () => 'vernis|' + cle + '|' + (mask ?? ''); return m;
+  m.customProgramCacheKey = () => 'vernis|' + cle + '|' + (mask ?? '') + '|' + vitrage; return m;
 }
 
 // T47 — matière par sommet du modèle détaillé : l'attribut `rm` porte rugosité et métal (chrome, alu brossé, noir laqué, cuir,
@@ -653,6 +675,26 @@ export interface Fleet {
   /** Monde de Noël : les voitures prises dans la glace passent aux niveaux de détail des voitures garées. */
   figees(on: boolean): void;
 }
+// T185 (B412) : part (0 à 1) de l'ombre d'une voiture proche que la carte d'ombre ne rend pas, et que la tache étirée doit donc
+// rendre à sa place. L'ombre réelle n'existe que là où deux choses se recouvrent : la boîte de la lumière, centrée sur le joueur
+// (±OMBRE_DEMI en travers du soleil, ±OMBRE_DEMI / sin(hauteur) le long de son azimut : 47 m à 30°), et ce qui reçoit l'ombre, le
+// sol de la place (`decor/sol.ts` ; ni le sol lointain ni celui des zones ne la reçoivent). 0 : l'ombre tient tout entière dedans,
+// pas de tache ; 1 : rien n'en est rendu, la tache entière. Entre les deux (la voiture chevauche un bord, sur sa propre largeur),
+// la part de l'étendue de l'ombre qui dépasse le bord : la tache sort de sous la caisse pendant que le bord coupe l'ombre réelle,
+// sans seuil, donc sans bascule ni clignotement (un cercle de 23 m puis une boîte rognée de 2,6 m donnaient deux ombres l'une sur
+// l'autre, ou aucune hors de la place). (x, y, h) : la voiture ; hl, hw : sa demi-longueur et sa demi-largeur.
+// OMBRE_H (B138) : hauteur (m) dont la tache d'ombre portée s'allonge, celle de l'épaule de la caisse (1,35 du temps de l'ellipse)
+export const OMBRE_H = 1.2;
+const OP = [0, 0, 0, 0], OMBRE_LONG = OMBRE_DEMI * Math.sqrt(1 + SH.k * SH.k);
+const depasse = (p: number, w: number, lim: number): number => (Math.abs(p) + w - lim) / (2 * w);
+export function ombreSansSol(x: number, y: number, h: number, hl: number, hw: number): number {
+  const c = Math.cos(h), s = Math.sin(h), e = OMBRE_H * SH.k / 2, dx = x - OMBRE_CENTRE.x, dy = y - OMBRE_CENTRE.y;
+  // le soleil dans le repère de la voiture : en long, en travers
+  const cl = Math.abs(SH.dx * c + SH.dy * s), ct = Math.abs(SH.dy * c - SH.dx * s);
+  return Math.min(1, Math.max(0,
+    depasse(dx * SH.dy - dy * SH.dx, ct * hl + cl * hw, OMBRE_DEMI), depasse(dx * SH.dx + dy * SH.dy + e, cl * hl + ct * hw + e, OMBRE_LONG),
+    depasse(x + SH.dx * e, Math.abs(c) * hl + Math.abs(s) * hw + SH.dx * e, WORLD.halfW), depasse(y + SH.dy * e, Math.abs(s) * hl + Math.abs(c) * hw + SH.dy * e, WORLD.halfH)));
+}
 export const TRAFFIC_COLORS = [0xe8e6e1, 0x23262b, 0x8d9299, 0x2c4a7a, 0x7a1f24, 0xd8d2c2, 0x3d4a42, 0x9a6b3a, 0x5b6068, 0xc8ccd2];
 // Niveaux de détail : proche (au plus NEAR_MAX voitures), intermédiaire jusqu'à MID_DIST, lointain au-delà. Hystérésis : une
 // voiture garde son niveau tant qu'elle ne s'est pas éloignée de HYST mètres de plus, pour éviter les bascules répétées.
@@ -664,8 +706,18 @@ export const HD_MAX = 2, HD_DIST = 16, HD_HYST = 4;
 const ENV_METAL = 1.6;   // gain du reflet d'environnement sur le métal du modèle détaillé
 // T38 : couche de base de la peinture (tous niveaux), gains du vernis (reflet d'environnement, éclat du soleil), intensité de
 // la carte d'environnement sur les vitres des voitures proches
+// T185 : le vitrage cuit des niveaux d'un seul tenant, vu à contre-jour. Opaque, peint et verni comme la carrosserie, il lit la carte
+// d'environnement floue de la peinture (rugosité 0,32), où le soleil est un large halo, avec un gain de 1,56 en incidence rasante,
+// et prend l'éclat large du soleil ; la vitre proche lit le ciel net, ne le rend qu'à 0,67 (pare-brise transparent à 58 %) et laisse
+// voir l'habitacle sombre. Le pare-brise intermédiaire était donc presque blanc à contre-jour, celui d'à côté sombre (mesures :
+// `voitures.md`). Quand le rayon réfléchi vers la caméra approche du soleil (`contreJour`, calculé par sommet dans `vernis` : rien de
+// plus par pixel), le vitrage ne garde que VERNIS_VITRE de son vernis (reflet et éclat) et TEINTE_VITRE de sa teinte ; ailleurs, où
+// les deux niveaux se valaient déjà, rien ne change.
+export const VERNIS_VITRE = 0.16, TEINTE_VITRE = 0.4;
+// direction du soleil dans le repère du monde (celle de la lumière de `decor/ciel.ts`)
+const SOLEIL_MONDE = new THREE.Vector3(-SH.dx * SH.k, 1, SH.dy * SH.k).normalize().toArray();
 const PAINT_METAL = 0.4, PAINT_ROUGH = 0.32, VERNIS_ENV = 2.6, VERNIS_SOLEIL = 0.8, GLASS_ENV = 1.6, F1_ENV = 1.3;
-const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VITRAGE_LOIN = 'color.r * 1.5 <= color.b && color.b >= 0.03', VERNIS_LOIN = 'max( step( 0.99, min( color.r, min( color.g, color.b ) ) ), step( color.r * 1.5, color.b ) * step( 0.03, color.b ) )';
+const MASQUE_LOIN = 'step(0.99, min(color.r, min(color.g, color.b)))', VITRAGE_LOIN = 'color.r * 1.5 <= color.b && color.b >= 0.03', VITRE_LOIN = 'step( color.r * 1.5, color.b ) * step( 0.03, color.b )';
 
 // stillFrom (T39) : à partir de cet indice, les voitures sont garées et ne bougent jamais : assise au sol calculée une fois, et
 // niveau intermédiaire jusqu'à STILL_MID seulement (vues de loin, à l'arrêt, le niveau lointain suffit). Modèle détaillé à moins de
@@ -725,13 +777,13 @@ function cabosse<M extends THREE.Material>(m: M, partie: Partie, lueur = 0): M {
  ${partie === 'vitre' ? `vBris = vec3( aPiece, ${EPAVE_GLSL} ? 3.0 : ${VITRE_SOMMET} );` : ''}
  ${partie === 'loin' ? `if ( ${EPAVE_GLSL} ) {
   // épave : tout le vitrage cuit (teinte du ciel : toit et coque compris, qui ne portent pas de marque de vitre) noircit et ne reflète plus
-  if ( ${VITRAGE_LOIN} ) { vColor.rgb *= 0.2;${sh.vertexShader.includes('vVernis') ? ' vVernis = 0.0;' : ''} }
+  if ( ${VITRAGE_LOIN} ) { vColor.rgb *= 0.2;${sh.vertexShader.includes('vVernis') ? ' vVernis = vec2( 0.0 );' : ''} }
  } else if ( aPiece.x > 1.5 && aPiece.x < ${PIECE_ROUE - 0.5} ) { float bv = ${VITRE_SOMMET}; if ( bv > 1.5 ) vColor.rgb *= 0.2; else if ( bv > 0.5 ) vColor.rgb = mix( vColor.rgb, vec3( 0.5 ), 0.5 ); }` : ''}
  ${partie === 'feu' ? `if ( bosseF > 0.7 && abs( position.x ) > 1.4 ) transformed = vec3( 0.0, 0.5, 0.0 );
  if ( ${EPAVE_GLSL} ) vColor.rgb *= 0.06;` : ''}
  ${partie === 'garniture' ? `if ( ${EPAVE_GLSL} ) { vColor.rgb = vColor.rgb * ${SUIE} + 0.006;${sh.vertexShader.includes('vRM') ? ' vRM = vec2( 0.95, 0.0 );' : ''} }${conducteurGLSL(EPAVE_GLSL)}` : ''}
  ${partie === 'loin' ? `// buste du pilote de la monoplace au niveau intermédiaire (B321) : replié sans conducteur, jamais verni comme une vitre
- if ( aPiece.x > ${PIECE_CONDUCTEUR - 0.5} ) {${sh.vertexShader.includes('vVernis') ? ' vVernis = 0.0;' : ''}${conducteurGLSL(EPAVE_GLSL)}
+ if ( aPiece.x > ${PIECE_CONDUCTEUR - 0.5} ) {${sh.vertexShader.includes('vVernis') ? ' vVernis = vec2( 0.0 );' : ''}${conducteurGLSL(EPAVE_GLSL)}
  } else if ( aPiece.x > ${PIECE_ROUE - 0.5} ) {
   // roue cuite : repliée si l'épave l'a perdue ; jante couverte de suie
   if ( abs( ( aPiece.x - ${PIECE_ROUE}.0 ) * 2.0 + step( position.z, 0.0 ) + 1.0 - floor( mod( aBosse2.w, 16.0 ) * 0.5 ) ) < 0.5 ) transformed = vec3( 0.0, 0.5, 0.0 );
@@ -826,7 +878,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   // capacité de n par modèle : le modèle d'une voiture peut changer en jeu (T21 : voiture prise à la circulation)
   const tour = (g: THREE.BufferGeometry, c: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(c * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTour', a); return a; };
   const lampMat = cabosse(maskedTint(new THREE.MeshBasicMaterial({ vertexColors: true }), `step(color.g * ${STOP_RAPPORT.toFixed(1)} + 0.02, color.r)`), 'feu');
-  const farMat = cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), VERNIS_LOIN), 'loin', LUEUR);
+  const farMat = cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: PAINT_ROUGH, metalness: PAINT_METAL }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin', LUEUR);
   const mk = (g: THREE.BufferGeometry, m: THREE.Material, c: number, shadow = false) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, c)); im.frustumCulled = false; im.castShadow = shadow; im.count = 0; scene.add(im);
     // dégâts par instance ; le tampon n'est renvoyé au processeur graphique que lorsqu'une valeur change
     if (g.attributes.aPiece && m !== wheelMat && m !== wheelHDMat) { const b = new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(1, c) * 12), 12).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedInterleavedBuffer;
@@ -845,7 +897,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   const f1 = M[2], moto = M[3];
   f1.paint.material = laque(cabosse(vernis(new THREE.MeshStandardMaterial({ color: 0xffffff }), null), 'tole'), 0.07, 0.85, F1_ENV * 0.65); f1.paint.material.name = 'f1-laque'; f1.paint.material.shadowSide = THREE.DoubleSide;
   f1.trim.material = laque(cabosse(new THREE.MeshStandardMaterial({ vertexColors: true }), 'garniture'), 0.2, 0.3, F1_ENV); f1.trim.material.name = 'f1-garnitures';
-  const farF1 = laque(cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true }), MASQUE_LOIN), VERNIS_LOIN), 'loin'), 0.12, 0.8, F1_ENV * 0.65); farF1.name = 'f1-loin';
+  const farF1 = laque(cabosse(vernis(maskedTint(new THREE.MeshStandardMaterial({ vertexColors: true }), MASQUE_LOIN), MASQUE_LOIN, VITRE_LOIN), 'loin'), 0.12, 0.8, F1_ENV * 0.65); farF1.name = 'f1-loin';
   f1.mid.material = f1.far.material = farF1;
   // la moto partage ces matériaux de course
   moto.paint.material = f1.paint.material; moto.trim.material = f1.trim.material; moto.mid.material = moto.far.material = farF1;
@@ -942,12 +994,14 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       else if (sp.wz === 0) { bequille.setMatrixAt(0, m4); bequille.count = 1; bequille.instanceMatrix.needsUpdate = true; }
       if (boucle) continue;   // en l'air : pas de tache au sol
       const L = sp.xF - sp.xR + 0.7, W = sp.hw.reduce((a, b) => Math.max(a, b[1]), 0) * 2 + 0.55;
-      // T36 : une voiture sans ombre dynamique (hors du niveau proche, qui seul la projette ; hors de sa portée ; ombre coupée par
-      // le garde-fou) allonge sa tache du côté opposé au soleil, de la hauteur de la caisse × l'allongement des ombres.
-      const ext = c.lod !== 2 || !OMBRE_CENTRE.on || Math.hypot(c.x - OMBRE_CENTRE.x, c.y - OMBRE_CENTRE.y) > OMBRE_DYN ? 1.35 * SH.k : 0, ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
+      // T36 : une voiture sans ombre dynamique (hors du niveau proche, qui seul la projette ; hors de sa portée ou du sol qui la
+      // reçoit, `ombreSansSol` ; ombre coupée par le garde-fou) allonge sa tache du côté opposé au soleil, de la hauteur de la caisse
+      // × l'allongement des ombres.
+      const ext = OMBRE_H * SH.k * (c.lod !== 2 || !OMBRE_CENTRE.on ? 1 : ombreSansSol(c.x, c.y, c.h, (L - 0.7) / 2, (W - 0.55) / 2)), ch = Math.cos(c.h), shh = Math.sin(c.h), ex = (SH.dx * ch + SH.dy * shh) * ext, ey = (SH.dy * ch - SH.dx * shh) * ext;
       q.identity();
       // B363 (T172) : l'ombre portée d'une voiture garée est cuite dans le sol (`ombresGarees`, `decor/sol-texture.ts`), pas de tache étirée
-      if (ext && i < stillFrom) { p.set(ex / 2, 0, -ey / 2); tmp.compose(p, q, sz.set(L + Math.abs(ex), 1, W + Math.abs(ey))); tuile.array[shadow.count] = TACHE.OMBRE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
+      // T185 (B138) : tuile à la forme de la voiture, couchée vers l'opposé du soleil (côtés du parallélogramme dans le repère de la voiture)
+      if (ext && i < stillFrom) { ombrePortee(L - 0.7, W - 0.55, ex, ey, OP); tmp.set(OP[0], 0, -OP[2], ex / 2, 0, 1, 0, 0, -OP[1], 0, OP[3], -ey / 2, 0, 0, 0, 1); tuile.array[shadow.count] = TACHE.VOITURE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM)); }
       // T45 : contact sous la caisse, toujours là (bord estompé, noir sous le plancher) : la voiture est posée, ombre dynamique ou non
       const pose = c.cab ? Math.max(0.3, 1 - Math.abs(c.cab) * 1.1) : 1;   // moto sur une roue : le contact se resserre sous la roue posée
       p.set((sp.xF + sp.xR) / 2 + (1 - pose) * (c.cab > 0 ? sp.axR : sp.axF), 0, 0); tmp.compose(p, q, sz.set((L - 0.7 + 2 * CAISSE_MARGE) * pose, 1, W - 0.55 + 2 * CAISSE_MARGE)); tuile.array[shadow.count] = TACHE.CAISSE; shadow.setMatrixAt(shadow.count++, tmp.premultiply(solM));
