@@ -12,6 +12,7 @@ import { look } from '../input';
 import { cam, car as carCfg, foot } from '../tuning';
 import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
+import { fonduBout } from '../cars-bouts';
 import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, crowdShown, specShown, ambShown, me, myProfile } from './monde';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
@@ -178,7 +179,7 @@ export function render(alpha: number, dt: number): void {
     const o = c.pose, z0 = o.z0 ?? o.z, p0 = o.p0 ?? o.p; fleet.tour(i, z0 + (o.z - z0) * alpha, p0 + (o.p - p0) * alpha, o.l);
   });
   for (let i = 0; i < parked.length; i++) fleet.set(cars.length + AI_N + i, parked[i].x, parked[i].y, parked[i].h, 0);
-  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
+  for (let i = 0; i < AI_N; i++) { fleet.set(cars.length + i, ai[i].st.x, ai[i].st.y, ai[i].st.h); fleet.fond(cars.length + i, fonduBout(ai[i].lane, ai[i].s)); fleetColors[cars.length + i] = aiColor(i, ai[i].gen);
     fleet.conduit(cars.length + i, conducteurCirculation(i, ai[i], chocsDe(cars.length + i), battue(cars.length + i))); }
   for (let j = CAR_SPAWNS.length; j < cars.length; j++) if (carSrc[j] >= 0) { const k = Math.floor(carSrc[j] / 1000); fleetModels[j] = aiModel(k); fleetColors[j] = aiColor(k, carSrc[j] % 1000); }
   // T49 — fumée et poussière : mêmes règles pour toutes les voitures (la mienne, les libres, celles des autres, les automatiques)

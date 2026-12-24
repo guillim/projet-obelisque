@@ -648,6 +648,8 @@ export interface Fleet {
   lod(i: number): number;
   /** voiture que la caméra suit (celle qu'on conduit), −1 si aucune : toujours détaillée, quelle que soit la distance de la caméra */
   suivie(i: number): void;
+  /** T177 (B303) : taille de la voiture, 1 entière, 0 pas dessinée (`fonduBout`, cars-bouts.ts : la circulation s'efface au bout de ses rues) */
+  fond(i: number, k: number): void;
   /** Monde de Noël : les voitures prises dans la glace passent aux niveaux de détail des voitures garées. */
   figees(on: boolean): void;
 }
@@ -863,11 +865,11 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 0, hy: 0.4, hz: 0, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -1.08, ty: 1.115, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
 
-  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, spinAr: 0, pat: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, qui: 0, roue: -1, cab: 0 }));
+  const st = Array.from({ length: n }, () => ({ hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, est: true, roll: 0, pitch: 0, spin: 0, spinAr: 0, pat: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, qui: 0, roue: -1, cab: 0, ech: 1 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), eb = new THREE.Euler(0, 0, 0, 'ZYX'), up = new THREE.Vector3(0, 1, 0), axeZ = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number }[] = [];
-  const sz = new THREE.Vector3();
+  const sz = new THREE.Vector3(), echV = new THREE.Vector3();
 
   let suivie = -1, figees = false;
   /** Voiture garée, ou prise dans la glace du monde de Noël (toutes, sauf le scooter qui tient la place de la moto) : mêmes niveaux de détail. */
@@ -878,6 +880,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
     const cp = camera.position;
     for (let i = 0; i < n; i++) { const c = st[i]; sphere.center.set(c.x, 0.8 + c.oz, -c.y); if (!frustum.intersectsSphere(sphere)) { c.hd = false; continue; } const d = sphere.center.distanceTo(cp);
       if (d > 2000) { c.hid = true; c.hd = false; continue; }   // rangée hors du monde (monde de Noël)
+      if (c.ech <= 0.002) { c.hd = false; continue; }   // effacée au bout de sa rue (B303)
       if (i >= stillFrom) c.hid = enCoque(d, c.hid);   // voiture garée très loin : en coque (hystérésis : pas de clignotement à la limite)
       order.push({ i, d }); }
     for (const mm of M) { mm.paint.count = mm.glass.count = mm.trim.count = mm.lamps.count = mm.wheel.count = mm.mid.count = mm.far.count = mm.trimHD.count = mm.wheelHD.count = 0; if (mm.coque) mm.coque.count = 0; }
@@ -905,7 +908,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       // roue perdue (B140) : ce coin descend jusqu'à reposer sur le moyeu
       const bas = (w: number) => (c.roue === w ? sp.wr * (1 - moyeu(models[i])) : c.plat[w] ? PLAT : 0), sFR = bas(0), sFL = bas(1), sRR = bas(2), sRL = bas(3);
       const gp = ((gFR + gFL) - (gRR + gRL)) / 2 / (sp.axF - sp.axR) - ((sFR + sFL) - (sRR + sRL)) / 2 / (sp.axF - sp.axR), gr = ((gFL + gRL) - (gFR + gRR) - (sFL + sRL) + (sFR + sRR)) / 4 / w;
-      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, one); solM.copy(base);   // solM : au sol, pour les ombres
+      p.set(c.x, (gFR + gFL + gRR + gRL) / 4, -c.y); q.setFromAxisAngle(up, c.h); base.compose(p, q, c.ech < 1 ? echV.setScalar(c.ech) : one); solM.copy(base);   // solM : au sol, pour les ombres
       const boucle = c.oz !== 0 || c.op !== 0;   // dans le looping : hauteur, cabré, lacet dans le plan de la piste
       if (boucle) { p.set(0, c.oz, 0); q.setFromEuler(eb.set(0, c.ol, c.op)); base.multiply(tmp.compose(p, q, one)); }
       if (c.cab !== 0) { q.setFromAxisAngle(axeZ, c.cab); sz.set(c.cab > 0 ? sp.axR : sp.axF, sp.wr, 0); p.copy(sz).applyQuaternion(q).negate().add(sz); base.multiply(tmp.compose(p, q, one)); }
@@ -968,7 +971,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
       for (let k = 0; k < 4; k++) c.plat[k] = aPlat(m, k ^ 1);   // les roues d'ici : droite puis gauche
       c.fauss = faussee(m);
     },
-    patine(i, v) { st[i].pat = v; },
+    patine(i, v) { st[i].pat = v; }, fond(i, k) { st[i].ech = k; },
     commit(dt) {
       if (dt > 0) FEU.value = (FEU.value + dt) % 600;
       for (let i = 0; i < n; i++) {
@@ -991,10 +994,10 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
           c.prevVf = c.vf; c.prevH = c.h;
         }
         const L = LAMP[models[i]], sp0 = M[models[i]].spec, cx = Math.cos(c.h), cy = Math.sin(c.h), bk = c.brake ? 1 : 0.05;   // plein jour (T36) : feux arrière éteints hors freinage, feux de jour discrets à l'avant
-        const av = c.suie > 1 || c.op ? 0 : L.av, ar = c.op ? 0 : 1;   // dans le looping, pas de halos
+        const av = (c.suie > 1 || c.op ? 0 : L.av) * c.ech, ar = (c.op ? 0 : 1) * c.ech;   // dans le looping, pas de halos
         for (let k = 0; k < 4; k++) {
-          const head = k < 2, f = head ? L.hx : L.tx, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz), o = (i * 4 + k) * 3;
-          hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = (head ? L.hy : L.ty) + c.z; hp[o + 2] = -(c.y + cy * f - cx * sd);
+          const head = k < 2, f = (head ? L.hx : L.tx) * c.ech, sd = (k % 2 ? 1 : -1) * (head ? L.hz : L.tz) * c.ech, o = (i * 4 + k) * 3;
+          hp[o] = c.x + cx * f + cy * sd; hp[o + 1] = (head ? L.hy : L.ty) * c.ech + c.z; hp[o + 2] = -(c.y + cy * f - cx * sd);
           if (L.tz < 0.03 && !head) {   // moto : le feu suit la moto penchée ou sur une roue
             const y1 = L.ty * Math.cos(c.roll), z1 = L.ty * Math.sin(c.roll), px = c.cab > 0 ? sp0.axR : sp0.axF, py = sp0.wr, ca = Math.cos(c.cab), sa = Math.sin(c.cab), x2 = px + (L.tx - px) * ca - (y1 - py) * sa, y2 = py + (L.tx - px) * sa + (y1 - py) * ca;
             if (sp0.wz === 0) { hp[o] = c.x + cx * x2 + cy * z1; hp[o + 1] = y2 + c.z; hp[o + 2] = -(c.y + cy * x2 - cx * z1); }

@@ -12,6 +12,9 @@ import { visible } from '../../shared/dommages';
 import { buildF1 } from '../src/cars-f1';
 import { allure, allureJoueur, lireAllure, PEAUX, PIECE_CONDUCTEUR, PROFILS_ALLURE, sommetConducteur, TEINTES_CHEVEUX, FIXE, HAUT } from '../src/cars-conducteur';
 import { PLAYER_COLORS } from '../../shared/proto';
+import { BOUT_FONDU, fonduBout } from '../src/cars-bouts';
+import { LANES, LANE_END, lanePoint, WORLD } from '../../shared/world';
+import { hypot } from '../../shared/maths';
 
 interface Som { p: number[]; n: number[]; c: number[] }
 const sommets = (g: THREE.BufferGeometry): Som[] => { const P = g.attributes.position, C = g.attributes.color, N = g.attributes.normal;
@@ -117,5 +120,41 @@ describe('B314 — une roue perdue laisse son frein et son moyeu, pas une roue m
     const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     (roues.material as THREE.Material).onBeforeCompile(sh as never, null as never);
     expect(sh.vertexShader).toContain('if ( abs( aTour.y ) > 2.5 && rm.z > 0.9 ) transformed = vec3( 0.0 );'); expect(sh.vertexShader).toContain('aTour.x * step( 0.5, rm.z )');
+  });
+});
+
+describe('B303 — la circulation s\'efface au bout de ses rues, le saut ne se voit plus', () => {
+  const PAS = 0.25;
+  for (const k of LANES.keys()) it(`file ${k} : taille nulle des deux côtés de chaque saut, entière partout ailleurs, sans à-coup`, () => {
+    const l = LANES[k], ds = l.L / l.n, a = { x: 0, y: 0, h: 0 }, b = { x: 0, y: 0, h: 0 };
+    let sauts = 0, dehors = Infinity, cran = 0;
+    for (let s = 0; s < l.L; s += PAS) {
+      lanePoint(l, s, a); lanePoint(l, s + PAS, b);
+      const f = fonduBout(k, s), g = fonduBout(k, s + PAS);
+      // un saut : deux points consécutifs à plus de 3 m (une voiture y fait au plus PAS + un pas de file)
+      if (hypot(b.x - a.x, b.y - a.y) > 3) { sauts++; expect(f).toBe(0); expect(g).toBe(0); }
+      cran = Math.max(cran, Math.abs(g - f));
+      // une voiture qui n'est pas entière est loin hors de l'aire de jeu
+      if (f < 1) dehors = Math.min(dehors, Math.max(Math.abs(a.x) - WORLD.halfW, Math.abs(a.y) - WORLD.halfH));
+    }
+    expect(sauts).toBeGreaterThanOrEqual(1);
+    // la rampe commence à BOUT_FONDU m et un pas de file du bout, lui-même à LANE_END m de l'aire de jeu (mesuré : 114,7 m au plus près sur les deux files)
+    expect(dehors).toBeGreaterThan(LANE_END - BOUT_FONDU - 2 * ds - 1); expect(dehors).toBeGreaterThan(100);
+    // pas de saut de taille : au plus 3 % par quart de mètre
+    expect(cran).toBeLessThan(0.03);
+    // l'abscisse d'une file est fermée : même valeur un tour plus loin et un tour avant
+    expect(fonduBout(k, l.L * 1.5)).toBeCloseTo(fonduBout(k, l.L * 0.5), 6); expect(fonduBout(k, -3)).toBeCloseTo(fonduBout(k, l.L - 3), 6);
+  });
+  it('flotte réelle : la voiture est dessinée à cette taille, tache au sol comprise, et pas du tout à zéro', () => {
+    const scene = new THREE.Scene(), flotte = buildFleet(scene, [0, 1, 0, 1], [0xffffff, 0xffffff, 0xffffff, 0xffffff], 4, 2);
+    const cam = new THREE.PerspectiveCamera(55, 844 / 390, 0.3, 900); cam.position.set(0, 0.8, 0); cam.lookAt(1, 0.8, 0); cam.updateMatrixWorld(true);
+    const tous = scene.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[], m4 = new THREE.Matrix4();
+    const loin = tous.find(o => o.geometry.attributes.position.count === G[0].far.attributes.position.count)!, taches = tous.find(o => o.name === 'ombres-voitures')!;
+    const image = () => { [[-300, 0], [-300, 0], [90, 0], [-300, 0]].forEach(([x, y], i) => flotte.set(i, x, y, 0, 0)); scene.onBeforeRender(null as never, scene, cam, null as never, null as never, null as never); };
+    const taille = (im: THREE.InstancedMesh) => { im.getMatrixAt(0, m4); const e = m4.elements; return Math.hypot(e[0], e[1], e[2]); };
+    image(); expect(loin.count).toBe(1); expect(taille(loin)).toBeCloseTo(1, 5); const n1 = taches.count, t1 = taille(taches); expect(n1).toBeGreaterThan(0);
+    flotte.fond(2, 0.5); image(); expect(loin.count).toBe(1); expect(taille(loin)).toBeCloseTo(0.5, 5); expect(taches.count).toBe(n1); expect(taille(taches)).toBeCloseTo(t1 * 0.5, 4);
+    flotte.fond(2, 0); image(); expect(loin.count).toBe(0); expect(taches.count).toBe(0); expect(flotte.lod(2)).toBe(0);
+    flotte.fond(2, 1); image(); expect(loin.count).toBe(1); expect(taille(loin)).toBeCloseTo(1, 5);
   });
 });
