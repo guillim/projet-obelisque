@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { OSM_REF } from '@shared/map-data';
 import { buildLointain } from './lointain';
 import { OMBRE_CENTRE, SH } from './soleil';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt, type Prop } from '@shared/world';
 import { SCULPT } from './ornements';
 import { Decor, type Piece } from './decor/contexte';
@@ -80,11 +79,28 @@ export function buildScene(renderer: THREE.WebGLRenderer): World {
 // ---------- Pièces, marqueurs ----------
 
 // Pièces d'or : disques qui tournent, 1 draw call.
+/** Profil d'une face de pièce, du centre au bord : [rayon, hauteur au-dessus du plan médian, teinte]. Un listel, un champ en creux
+ *  plus sombre, un bouton central bombé : une médaille frappée, sans le dessin d'aucune monnaie réelle (T159). */
+export const PIECE: readonly [number, number, number][] = [[0, 0.082, 1], [0.2, 0.062, 1], [0.235, 0.034, 0.5], [0.475, 0.034, 0.5], [0.51, 0.075, 1], [0.62, 0.075, 1]];
+export const PIECE_COTES = 18;
+/** La pièce, axe z : deux faces en relief et la tranche, couleurs de sommets (teinte du métal), facettes nettes. */
+export function pieceGeo(): THREE.BufferGeometry {
+  const p: number[] = [], c: number[] = [], N = PIECE_COTES, tr = (v: number[][]) => { for (const q of v) { p.push(q[0], q[1], q[2]); c.push(q[3], q[3], q[3]); } };
+  for (let k = 0; k < N; k++) { const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+    for (const f of [1, -1]) for (let i = 0; i + 1 < PIECE.length; i++) { const [r0, z0, t0] = PIECE[i], [r1, z1, t1] = PIECE[i + 1];
+      const A = [r0 * c0, r0 * s0, f * z0, t0], B = [r1 * c0, r1 * s0, f * z1, t1], C = [r1 * c1, r1 * s1, f * z1, t1], D = [r0 * c1, r0 * s1, f * z0, t0];
+      tr(f > 0 ? [A, B, C] : [A, C, B]); if (r0 > 0) tr(f > 0 ? [A, C, D] : [A, D, C]); }
+    const [R, Z] = PIECE[PIECE.length - 1];
+    tr([[R * c0, R * s0, -Z, 0.85], [R * c1, R * s1, -Z, 0.85], [R * c1, R * s1, Z, 0.85], [R * c0, R * s0, -Z, 0.85], [R * c1, R * s1, Z, 0.85], [R * c0, R * s0, Z, 0.85]]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  g.computeVertexNormals(); return g;
+}
+/** Matière des pièces : or poli qui renvoie le ciel, lueur propre faible (0,85 jusqu'à T159 : elle aplatissait tout relief en
+ *  disque orange) ; ce qu'il en reste garde la pièce lisible à contre-jour et la nuit. */
+export const PIECE_LUEUR = 0.3;
 export interface Coins { show(i: number, on: boolean): void; update(t: number): void }
 export function buildCoins(scene: THREE.Scene, pts: readonly [number, number][]): Coins {
-  const geo = mergeGeometries([new THREE.CylinderGeometry(0.62, 0.62, 0.12, 20).rotateX(Math.PI / 2), new THREE.TorusGeometry(0.62, 0.07, 6, 20)])!;
-  // Pièces de jeu : plus jaunes, plus lisses et lumineuses que les dorures, avec un éclat qui scintille (revue D-4, corrigé en D-5)
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffd640, metalness: 1, roughness: 0.1, emissive: 0xb07a00, emissiveIntensity: 0.85 }), pts.length);
+  const im = new THREE.InstancedMesh(pieceGeo(), new THREE.MeshStandardMaterial({ color: 0xffc93a, metalness: 1, roughness: 0.22, emissive: 0xb07a00, emissiveIntensity: PIECE_LUEUR, vertexColors: true }), pts.length);
   im.frustumCulled = false; scene.add(im);
   // Éclat : cœur doux et quatre branches effilées qui s'éteignent avant le bord de l'image (revue de D-5 : les branches peintes
   // en rectangles pleins se lisaient comme une barre blanche verticale)
