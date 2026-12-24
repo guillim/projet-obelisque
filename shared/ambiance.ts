@@ -229,5 +229,17 @@ export function stepAmbient(c: AmbCrowd, dt: number, bodies: readonly { x: numbe
     if (a.st[i] !== 0) { const v = a.clock / IDLE_T[0]; c.ph[i] = v - Math.floor(v); }
   }
 }
+/** Ceux qui se trouveraient un jour là où `gene` est vrai : spectateurs et gens debout par leur place (0,7 m de jeu, le temps d'être poussés),
+ *  marcheurs par tout leur trajet, sur la largeur entière de leurs écarts (contournement et poussée, voir stepAmbient). */
+export function surTrajet(c: AmbCrowd, gene: (x: number, y: number) => boolean): number[] {
+  const a = c.amb, l: number[] = [];
+  for (let i = 0; i < c.n; i++) {
+    let oui = false;
+    if (!a.kind[i]) { const x = c.hx[i], y = c.hy[i]; oui = gene(x, y) || gene(x + 0.7, y) || gene(x - 0.7, y) || gene(x, y + 0.7) || gene(x, y - 0.7); }
+    else for (let s = 0; s <= a.len[i] + 0.5 && !oui; s += 0.5) for (let k = -2; k <= 2 && !oui; k++) { const v = a.lat[i] + k * (DV_MAX + 0.7) / 2; oui = gene(a.ax[i] + a.ux[i] * s - a.uy[i] * v, a.ay[i] + a.uy[i] * s + a.ux[i] * v); }
+    if (oui) l.push(i);
+  }
+  return l;
+}
 /** Vitesse d'avance (m/s) de la personne d'ambiance i : celle des marcheurs en marche, 0 sinon. */
 export const ambSpeed = (c: AmbCrowd, i: number) => c.amb.kind[i] && c.loop[i] === A_WALK ? AMB_V : 0;

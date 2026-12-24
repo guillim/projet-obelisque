@@ -1,0 +1,76 @@
+// T170 (relecture) : qui peut se trouver sur la piste de ski, au stand de tir (B400) ou sur la piste des éléphants, et où sont les promeneurs
+// au retour. Les vrais modules jeu/noel.ts, jeu/elephants.ts et jeu/foule.ts, avec la vraie foule et les vrais pas ; page et rendu remplacés.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { knockPed, stepPeds } from '@shared/peds';
+import { specX, specY } from '@shared/concert';
+import { cerclesNoel, dansCouloir, horsCouloir, STAND, surParcours } from '@shared/noel';
+import { STATICS } from '@shared/world';
+import type { Factice } from './monde-factice';
+
+const H = vi.hoisted(() => ({ noel: false, nuit: false, t: 0, chutes: [] as number[], ordre: null as ((i: number) => { dx: number; dy: number; speed: number } | null) | null }));
+const rien = vi.hoisted(() => () => {});
+vi.mock('../src/jeu/monde', async () => (await import('./monde-factice')).mondeFactice());
+vi.mock('../src/jeu/voiture', () => ({ mode: 'foot', driving: 0 }));
+vi.mock('../src/jeu/coups', () => ({ pedAct: [], K_ME: -2 }));
+vi.mock('../src/jeu/reseau', () => ({ remotes: [] }));
+vi.mock('../src/jeu/explosions', () => ({ obstacle: rien }));
+vi.mock('../src/jeu/plaquage', async () => { const { knockPed } = await import('@shared/peds'), M = await import('../src/jeu/monde'); return { knockKey: (k: number, vx: number, vy: number) => { H.chutes.push(k); knockPed(k < 0 ? M.meBody : M.peds[k], vx, vy); } }; });
+vi.mock('../src/decor/nuit', () => ({ heureNuit: () => H.nuit ? H.t : -1 }));
+vi.mock('../src/decor/noel', () => ({ amorcer: rien, enNoel: () => H.noel, heureNoel: () => H.noel ? H.t : -1 }));
+vi.mock('../src/densite', () => ({ fleeBonus: () => 0 }));
+vi.mock('../src/equipement', () => ({ construireEquipement: function* () { return { objets: [], debut: rien, fin: rien, poser: rien }; } }));
+vi.mock('../src/audio', () => ({ crisse: rien, grelots: rien, thud: rien, barrit: rien, petard: rien, souffle: rien }));
+vi.mock('../src/input', () => ({ look: { tapes: 0 }, readStick: () => ({ x: 0, y: 0 }) }));
+vi.mock('../src/net', () => ({ net: { online: false, id: 1 } }));
+
+const M = await import('../src/jeu/monde') as unknown as Factice;
+const { entrerNoel, patiner, sortirNoel } = await import('../src/jeu/noel');
+const { nAbsents, promoGo, promote, stepConcert } = await import('../src/jeu/foule');
+
+const SOLIDES = cerclesNoel().map(c => ({ kind: 'circle' as const, x: c.x, y: c.y, r: c.r, tag: 'noel' }));
+const vus = (f: (x: number, y: number) => boolean) => { const l: number[] = []; for (let i = 0; i < M.crowd.n; i++) if (!M.crowd.out[i] && f(specX(M.crowd, i), specY(M.crowd, i))) l.push(i); return l; };
+/** Un pas du jeu, dans l'ordre de jeu/pas.ts. */
+function pas(): void {
+  H.t += M.DT; M.avoid.length = 0; for (let i = 0; i < M.PED_N; i++) M.pedGo[i] = H.ordre?.(i) ?? null; promoGo(); patiner();
+  stepPeds(M.peds, M.avoid, M.DT, M.pedGo, M.world.props, M.PED_AMB, []); stepConcert();
+}
+const noel = (on: boolean) => { if (on) { STATICS.push(...SOLIDES); H.noel = true; entrerNoel(); } else { sortirNoel(); H.noel = false; STATICS.splice(STATICS.length - SOLIDES.length, SOLIDES.length); } };
+beforeEach(() => { H.chutes.length = 0; H.t = 0; });
+
+describe('monde de Noël : la piste et le couloir de tir restent libres (B400)', () => {
+  it('150 s : personne de la foule sur le parcours, aucun promeneur dans le couloir de tir', () => {
+    noel(true);
+    expect(nAbsents()).toBeGreaterThan(20); expect(nAbsents()).toBeLessThan(45);
+    let foule = 0, couloir = 0, bouge = 0;
+    for (let k = 0; k < 150 * 60; k++) {
+      pas(); if (k % 12 === 0) foule = Math.max(foule, vus(surParcours).length);
+      for (const p of M.pedSt) { if (dansCouloir(p.x, p.y)) couloir++; bouge += Math.hypot(p.vx, p.vy) * M.DT; }
+    }
+    noel(false);
+    expect(bouge).toBeGreaterThan(5000);   // témoin : ils patinent vraiment (m, à eux tous)
+    expect(foule).toBe(0); expect(couloir).toBe(0);
+  });
+  it('jetés autour du stand, ou dedans, ils en ressortent et le contournent ; sans la règle, ils le traversent', () => {
+    const essai = (regle: boolean) => { let dedans = 0, reste = 0;
+      const lieux = [[STAND.x + 6, -14], [STAND.x + 4, -62.5], [STAND.x + 12, -40], [STAND.x - 12, -40], [STAND.x + 3, -40]];
+      lieux.forEach(([x, y], n) => { for (const [cx, cy] of [[0, 0], [59, -36], [90, -10], [40, 30]]) { const s = { x, y }; let entre = false;
+        for (let k = 0; k < 60 * 60; k++) { const d = Math.hypot(cx - s.x, cy - s.y); if (d < 0.5) break; const q = { dx: (cx - s.x) / d, dy: (cy - s.y) / d, speed: 2 }; if (regle) horsCouloir(s.x, s.y, q);
+          s.x += q.dx * q.speed / 60; s.y += q.dy * q.speed / 60; if (dansCouloir(s.x, s.y) && (n !== 4 || k > 6 * 60)) entre = true; }
+        if (entre) dedans++; if (dansCouloir(s.x, s.y)) reste++; } });
+      return [dedans, reste]; };
+    expect(essai(true)).toEqual([0, 0]); expect(essai(false)[0]).toBeGreaterThan(4);
+  });
+  it('dans le jeu : un patineur jeté derrière le pas de tir, et un poursuivant, font le tour du couloir', () => {
+    noel(true); const s = M.pedSt[0], u = M.pedSt[1]; s.x = STAND.x + 7; s.y = -61.5; u.x = STAND.x + 12; u.y = -40; s.vx = s.vy = u.vx = u.vy = 0;
+    H.ordre = i => { if (i !== 1) return null; const d = Math.hypot(u.x - 30, u.y + 5); return { dx: (30 - u.x) / d, dy: (-5 - u.y) / d, speed: d > 1 ? 2.5 : 0 }; };   // il vise un point de l'autre côté du couloir
+    let dedans = 0; for (let k = 0; k < 40 * 60; k++) { pas(); if (dansCouloir(s.x, s.y) || dansCouloir(u.x, u.y)) dedans++; } H.ordre = null; noel(false);
+    expect(dedans).toBe(0); expect(s.x).toBeLessThan(STAND.x - 8.5); expect(u.x).toBeLessThan(STAND.x - 8.5);
+  });
+  it('quelqu\'un sorti de la foule pour un geste ne revient pas prendre une place sur la piste', () => {
+    const i = Array.from({ length: M.crowd.n }, (_, k) => k).find(k => !M.crowd.amb.kind[k] && surParcours(M.crowd.hx[k], M.crowd.hy[k]))!;
+    const p = promote(i); knockPed(M.peds[p], 1, 0); M.minds[p].fr = 1; noel(true); let vu = 0;   // un ami : il me suit dans l'autre monde
+    for (let k = 0; k < 30 * 60; k++) { pas(); if (k === 60) M.minds[p].fr = 0; if (!M.crowd.out[i]) vu++; }
+    noel(false); const q = promote(i); expect(q).toBe(p); M.promo[p - M.PED_AMB] = -1; M.crowd.out[i] = 0;
+    expect(vu).toBe(0); expect(M.crowd.out[i]).toBe(0);
+  });
+});

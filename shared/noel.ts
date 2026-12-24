@@ -48,6 +48,15 @@ export function surParcours(x: number, y: number): boolean {
   return false;
 }
 
+/** Couloir de tir, du pas de tir aux cibles, élargi de `m` : personne n'y entre. */
+export const dansCouloir = (x: number, y: number, m = 0) => Math.abs(x - STAND.x) < 8.5 + m && y > STAND.y0 + 0.8 - m && y < STAND.y1 + 2.5 + m;
+/** Corrige la consigne de quelqu'un qui marche : au bord du couloir de tir il le longe, vers où il allait ; dedans (il y a été jeté), il en sort par le côté le plus proche. */
+export function horsCouloir(x: number, y: number, q: { dx: number; dy: number; speed: number }): void {
+  if (dansCouloir(x, y)) { q.dx = x < STAND.x ? -1 : 1; q.dy = 0; q.speed = Math.max(q.speed, 2); return; }
+  if (!(q.speed > 0) || !(dansCouloir(x + q.dx * 0.6, y + q.dy * 0.6, 0.5) || dansCouloir(x + q.dx * 1.2, y + q.dy * 1.2, 0.5))) return;
+  if (Math.abs(x - STAND.x) >= 8.5) { q.dx = 0; q.dy = q.dy < 0 ? -1 : 1; } else { q.dx = q.dx > 0 ? 1 : -1; q.dy = 0; }
+}
+
 /** Portes du parcours : la première est l'arche de départ et d'arrivée. */
 export const N_PORTES = 15, PORTE_R = 4.2;
 /** Demi-largeur entre les deux drapeaux d'une porte (m). */
